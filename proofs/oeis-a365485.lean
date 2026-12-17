@@ -218,6 +218,14 @@ Supporting lemmas and the proof of the Erdős–Kac theorem, culminating in
 `ErdosKac.erdos_kac_aux`. The advertised statement that is checked by Comparator
 lives in `Challenge.lean` / `Solution.lean`.
 -/
+-- Shortening note (modified file, relative to the merged version): removed `levy_continuity_Icc`
+-- (its hand-made tightness/Lévy argument is replaced inside `levy_counting` by Mathlib's
+-- `ProbabilityMeasure.tendsto_of_tendsto_charFun` plus the portmanteau theorem); added `ek_cf_gen`;
+-- rewrote the proofs of `ek_trunc_small`, `ek_mu_ratio` (now derived from `ek_center`),
+-- `ek_card_small`, `ek_cf_moment_compare`, `levy_counting` and
+-- `DivisorSubsequences.center_tendsto`. All statements other than the removed and added
+-- declarations are unchanged. The header above and this docstring still describe the whole
+-- development; the hand-made Lévy continuity proof in it is gone.
 
 namespace ErdosKac
 
@@ -869,11 +877,9 @@ theorem ek_X_eventually : ∀ᶠ N : ℕ in atTop, 2 ≤ ekX N ∧ ekX N ≤ N :
 
 theorem ek_trunc_small :
     Tendsto (fun N : ℕ => Real.log N / Real.log (ekX N) / Real.sqrt (ekL N)) atTop (𝓝 0) := by
-  have hL : Tendsto ekL atTop atTop :=
-    Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
   have h1 : Tendsto (fun x : ℝ => Real.log x / x ^ (1/2:ℝ)) atTop (𝓝 0) :=
     (isLittleO_log_rpow_atTop (by norm_num : (0:ℝ) < 1/2)).tendsto_div_nhds_zero
-  have h2 := h1.comp hL
+  have h2 := h1.comp ek_L_tendsto
   refine h2.congr' ?_
   filter_upwards [eventually_ge_atTop 2] with N hN
   have hlog : Real.log (N:ℝ) ≠ 0 := by
@@ -921,57 +927,21 @@ theorem ek_center :
       field_simp
 
 theorem ek_mu_ratio : Tendsto (fun N : ℕ => ekMu (ekP (ekX N)) / ekL N) atTop (𝓝 1) := by
-  obtain ⟨C, hC⟩ := mertens_second
-  have hL := ek_L_tendsto
-  have hlim : Tendsto (fun x : ℝ => (Real.log x + C) / x) atTop (𝓝 0) := by
-    have h1 := Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-    have h2 : Tendsto (fun x : ℝ => C / x) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop tendsto_id
-    have h3 := h1.add h2
-    rw [add_zero] at h3
-    refine h3.congr ?_
-    intro x
-    simp only [pow_one, one_mul, add_zero, add_div]
-  have hlim2 := hlim.comp hL
-  have hsq : Tendsto (fun N : ℕ => ekMu (ekP (ekX N)) / ekL N - 1) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' ?_ hlim2
-    filter_upwards [ek_X_eventually, hL.eventually (eventually_ge_atTop (Real.exp 1)),
-      eventually_ge_atTop 2] with N hX hLe hN
-    have hLpos : 0 < ekL N := lt_of_lt_of_le (Real.exp_pos 1) hLe
-    have hlogL : 1 ≤ Real.log (ekL N) := by
-      have := Real.log_le_log (Real.exp_pos 1) hLe
-      rwa [Real.log_exp] at this
-    have hlogN : 0 < Real.log (N : ℝ) := by
-      apply Real.log_pos
-      have : (2:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN
-      linarith
-    have hlogX : Real.log (ekX N) = Real.log N / Real.log (ekL N) := by
-      unfold ekX ekL
-      rw [Real.log_exp]
-    have hll : Real.log (Real.log (ekX N)) = ekL N - Real.log (Real.log (ekL N)) := by
-      rw [hlogX, Real.log_div hlogN.ne' (by linarith)]
-      rfl
-    have hm := hC (ekX N) hX.1
-    have hm' : |ekMu (ekP (ekX N)) - Real.log (Real.log (ekX N))| ≤ C := hm
-    rw [hll] at hm'
-    have h0 : 0 ≤ Real.log (Real.log (ekL N)) := Real.log_nonneg hlogL
-    have h1 : Real.log (Real.log (ekL N)) ≤ Real.log (ekL N) := by
-      have := Real.log_le_sub_one_of_pos (by linarith : 0 < Real.log (ekL N))
-      linarith
-    rw [Real.norm_eq_abs, div_sub_one hLpos.ne', abs_div, abs_of_pos hLpos]
-    show _ ≤ (Real.log (ekL N) + C) / ekL N
-    gcongr
-    rw [abs_le] at hm' ⊢
-    constructor <;> linarith [hm'.1, hm'.2]
-  have := hsq.add_const 1
-  simpa using this
+  have h := (ek_center.mul (tendsto_inv_atTop_zero.comp
+    (Real.tendsto_sqrt_atTop.comp ek_L_tendsto))).const_sub 1
+  rw [mul_zero, sub_zero] at h
+  refine h.congr' ?_
+  filter_upwards [ek_L_tendsto.eventually_gt_atTop 0] with N hN
+  simp only [Function.comp, ← div_eq_mul_inv, div_div, Real.mul_self_sqrt hN.le]
+  field_simp
+  ring
 
 theorem ek_card_small (j : ℕ) :
     Tendsto (fun N : ℕ => (2 * ((ekP (ekX N)).card : ℝ)) ^ j / N) atTop (𝓝 0) := by
   have hlog : Tendsto (fun N : ℕ => Real.log (N:ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   have hL3 : Tendsto (fun N : ℕ => Real.log (Real.log (Real.log (N:ℝ)))) atTop atTop :=
-    Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp hlog)
+    Real.tendsto_log_atTop.comp ek_L_tendsto
   have hup : Tendsto (fun N : ℕ => (4:ℝ)^j * Real.exp (-(Real.log (N:ℝ) / 2))) atTop (𝓝 0) := by
     have h1 : Tendsto (fun N : ℕ => -(Real.log (N:ℝ) / 2)) atTop atBot :=
       tendsto_neg_atTop_atBot.comp (hlog.atTop_div_const (by norm_num))
@@ -1413,6 +1383,24 @@ theorem ek_cf_aux_taylor (τ s : ℝ) (K : ℕ) :
   rw [abs_mul, mul_pow, (even_two_mul K).pow_abs s]
   ring
 
+theorem ek_cf_gen {ι : Type*} (S : Finset ι) (w x : ι → ℝ) (hw : ∀ i ∈ S, 0 ≤ w i) (τ : ℝ)
+    (K : ℕ) :
+    ‖∑ i ∈ S, ((w i : ℝ) : ℂ) * Complex.exp (Complex.I * (τ : ℂ) * ((x i : ℝ) : ℂ)) -
+      ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
+        ((∑ i ∈ S, w i * x i ^ j : ℝ) : ℂ)‖ ≤
+      |τ| ^ (2 * K) / ((2 * K).factorial : ℝ) * ∑ i ∈ S, w i * x i ^ (2 * K) := by
+  have e : ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
+      ((∑ i ∈ S, w i * x i ^ j : ℝ) : ℂ) = ∑ i ∈ S, ((w i : ℝ) : ℂ) * ∑ j ∈ Finset.range (2 * K),
+        (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((x i : ℝ) : ℂ) ^ j := by
+    push_cast
+    simp_rw [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+  rw [e, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)
+  rw [← mul_sub, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (hw i hi)]
+  exact (mul_le_mul_of_nonneg_left (ek_cf_aux_taylor _ _ K) (hw i hi)).trans_eq (by ring)
+
 theorem ek_cf_moment_compare (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (N : ℕ) (hN : 1 ≤ N)
     (τ : ℝ) (K : ℕ) :
     ‖sieveCF P N τ - modelCF P τ‖ ≤
@@ -1429,106 +1417,21 @@ theorem ek_cf_moment_compare (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) (N : �
       have hp1 : (1:ℝ) ≤ p := by exact_mod_cast (hP p (Finset.mem_sdiff.1 hp).1).one_lt.le
       have : 1 / (p:ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; exact hp1
       linarith
-  have hs : sieveCF P N τ = ∑ j ∈ Finset.range (2 * K),
-      (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((sieveMoment P N j : ℝ) : ℂ) +
-      (1 / (N : ℂ)) * ∑ n ∈ Finset.Icc 1 N,
-        (Complex.exp (Complex.I * (τ : ℂ) * ((ekS P n : ℝ) : ℂ)) -
-          ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-            ((ekS P n : ℝ) : ℂ) ^ j) := by
-    unfold sieveCF sieveMoment
-    have : ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-        (((1 / (N : ℝ)) * ∑ n ∈ Finset.Icc 1 N, ekS P n ^ j : ℝ) : ℂ)
-        = (1 / (N : ℂ)) * ∑ n ∈ Finset.Icc 1 N, ∑ j ∈ Finset.range (2 * K),
-          (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((ekS P n : ℝ) : ℂ) ^ j := by
-      push_cast
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun n _ => Finset.sum_congr rfl fun j _ => ?_
-      ring
-    rw [this, ← mul_add, ← Finset.sum_add_distrib]
-    congr 1
-    exact Finset.sum_congr rfl fun n _ => by ring
-  have hm : modelCF P τ = ∑ j ∈ Finset.range (2 * K),
-      (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((modelMoment P j : ℝ) : ℂ) +
-      ∑ A ∈ P.powerset, ((ekW P A : ℝ) : ℂ) *
-        (Complex.exp (Complex.I * (τ : ℂ) * ((ekSA P A : ℝ) : ℂ)) -
-          ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-            ((ekSA P A : ℝ) : ℂ) ^ j) := by
-    unfold modelCF modelMoment
-    have : ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-        ((∑ A ∈ P.powerset, ekW P A * ekSA P A ^ j : ℝ) : ℂ)
-        = ∑ A ∈ P.powerset, ((ekW P A : ℝ) : ℂ) * ∑ j ∈ Finset.range (2 * K),
-          (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((ekSA P A : ℝ) : ℂ) ^ j := by
-      push_cast
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun n _ => Finset.sum_congr rfl fun j _ => ?_
-      ring
-    rw [this, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun n _ => by ring
-  rw [hs, hm]
-  set c : ℝ := |τ| ^ (2 * K) / ((2 * K).factorial : ℝ) with hc
-  have hX : ‖∑ j ∈ Finset.range (2 * K),
-      (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((sieveMoment P N j : ℝ) : ℂ) -
-      ∑ j ∈ Finset.range (2 * K),
-      (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((modelMoment P j : ℝ) : ℂ)‖ ≤
-      ∑ j ∈ Finset.range (2 * K), |τ| ^ j / (j.factorial : ℝ) *
-          |sieveMoment P N j - modelMoment P j| := by
-    rw [← Finset.sum_sub_distrib]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => le_of_eq ?_)
-    rw [← mul_sub, ← Complex.ofReal_sub, norm_mul, norm_div, norm_pow, norm_mul, Complex.norm_I,
-      one_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
-      Complex.norm_natCast]
-  have hB : ‖(1 / (N : ℂ)) * ∑ n ∈ Finset.Icc 1 N,
-        (Complex.exp (Complex.I * (τ : ℂ) * ((ekS P n : ℝ) : ℂ)) -
-          ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-            ((ekS P n : ℝ) : ℂ) ^ j)‖ ≤ c * sieveMoment P N (2 * K) := by
-    rw [norm_mul, norm_div, norm_one, Complex.norm_natCast]
-    calc 1 / (N : ℝ) * ‖∑ n ∈ Finset.Icc 1 N,
-        (Complex.exp (Complex.I * (τ : ℂ) * ((ekS P n : ℝ) : ℂ)) -
-          ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-            ((ekS P n : ℝ) : ℂ) ^ j)‖
-        ≤ 1 / (N : ℝ) * ∑ n ∈ Finset.Icc 1 N, c * ekS P n ^ (2 * K) :=
-          mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans
-            (Finset.sum_le_sum fun n _ => ek_cf_aux_taylor _ _ K)) (by positivity)
-      _ = c * sieveMoment P N (2 * K) := by
-          unfold sieveMoment; rw [← Finset.mul_sum]; ring
-  have hB' : ‖∑ A ∈ P.powerset, ((ekW P A : ℝ) : ℂ) *
-        (Complex.exp (Complex.I * (τ : ℂ) * ((ekSA P A : ℝ) : ℂ)) -
-          ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-            ((ekSA P A : ℝ) : ℂ) ^ j)‖ ≤ c * modelMoment P (2 * K) := by
-    calc _ ≤ ∑ A ∈ P.powerset, ekW P A * (c * ekSA P A ^ (2 * K)) := by
-          refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun A hA => ?_)
-          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (hw A hA)]
-          exact mul_le_mul_of_nonneg_left (ek_cf_aux_taylor _ _ K) (hw A hA)
-      _ = c * modelMoment P (2 * K) := by
-          unfold modelMoment; rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun A _ => by ring
-  have h0 := norm_sub_le
-    ((∑ j ∈ Finset.range (2 * K),
-      (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((sieveMoment P N j : ℝ) : ℂ) -
-      ∑ j ∈ Finset.range (2 * K),
-      (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((modelMoment P j : ℝ) : ℂ)) +
-      (1 / (N : ℂ)) * ∑ n ∈ Finset.Icc 1 N,
-        (Complex.exp (Complex.I * (τ : ℂ) * ((ekS P n : ℝ) : ℂ)) -
-          ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-            ((ekS P n : ℝ) : ℂ) ^ j))
-    (∑ A ∈ P.powerset, ((ekW P A : ℝ) : ℂ) *
-        (Complex.exp (Complex.I * (τ : ℂ) * ((ekSA P A : ℝ) : ℂ)) -
-          ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-            ((ekSA P A : ℝ) : ℂ) ^ j))
-  have h1 := norm_add_le
-    (∑ j ∈ Finset.range (2 * K),
-      (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((sieveMoment P N j : ℝ) : ℂ) -
-      ∑ j ∈ Finset.range (2 * K),
-      (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) * ((modelMoment P j : ℝ) : ℂ))
-    ((1 / (N : ℂ)) * ∑ n ∈ Finset.Icc 1 N,
-        (Complex.exp (Complex.I * (τ : ℂ) * ((ekS P n : ℝ) : ℂ)) -
-          ∑ j ∈ Finset.range (2 * K), (Complex.I * (τ : ℂ)) ^ j / (j.factorial : ℂ) *
-            ((ekS P n : ℝ) : ℂ) ^ j))
-  have heq : ∀ X Y B B' : ℂ, X + B - (Y + B') = (X - Y) + B - B' := fun _ _ _ _ => by ring
-  rw [heq]
-  nlinarith [h0, h1, hX, hB, hB']
+  have h1 := ek_cf_gen (Finset.Icc 1 N) (fun _ => 1 / (N : ℝ)) (ekS P) (fun _ _ => by positivity) τ K
+  simp only [← Finset.mul_sum] at h1
+  have e : sieveCF P N τ = ((1 / (N : ℝ) : ℝ) : ℂ) * ∑ n ∈ Finset.Icc 1 N,
+      Complex.exp (Complex.I * (τ : ℂ) * ((ekS P n : ℝ) : ℂ)) := by
+    unfold sieveCF; push_cast; rfl
+  rw [e, mul_add, add_left_comm]
+  refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add h1
+    ((norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add ?_
+      ((norm_sub_rev _ _).trans_le (ek_cf_gen P.powerset (ekW P) (ekSA P) hw τ K)))))
+  rw [← Finset.sum_sub_distrib]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => le_of_eq ?_)
+  rw [← mul_sub, ← Complex.ofReal_sub, norm_mul, norm_div, norm_pow, norm_mul, Complex.norm_I,
+    one_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+    Complex.norm_natCast]
+  rfl
 
 theorem ek_sieve_model (t : ℝ) :
     Tendsto (fun N : ℕ => sieveCF (ekP (ekX N)) N (t / Real.sqrt (ekL N)) -
@@ -2030,176 +1933,6 @@ theorem gaussian_measureReal_Icc (a b : ℝ) (hab : a ≤ b) :
   funext x
   simp [ProbabilityTheory.gaussianPDFReal_def]
 
-theorem levy_continuity_Icc (μ : ℕ → MeasureTheory.Measure ℝ)
-    (hμ : ∀ N, MeasureTheory.IsProbabilityMeasure (μ N))
-    (h : ∀ t : ℝ, Tendsto (fun N => MeasureTheory.charFun (μ N) t) atTop
-      (𝓝 (MeasureTheory.charFun (ProbabilityTheory.gaussianReal 0 1) t)))
-    (a b : ℝ) :
-    Tendsto (fun N => (μ N).real (Set.Icc a b)) atTop
-      (𝓝 ((ProbabilityTheory.gaussianReal 0 1).real (Set.Icc a b))) := by
-  classical
-  haveI : ∀ N, MeasureTheory.IsProbabilityMeasure (μ N) := hμ
-  have hf : ∀ t : ℝ, MeasureTheory.charFun (ProbabilityTheory.gaussianReal 0 1) t
-      = Complex.exp (-((t:ℂ)^2) / 2) := by
-    intro t; rw [ProbabilityTheory.charFun_gaussianReal]; congr 1; push_cast; ring
-  have hfc : Continuous (fun t : ℝ => MeasureTheory.charFun (ProbabilityTheory.gaussianReal 0 1) t) := by
-    simp_rw [hf]; fun_prop
-  have hf0 : MeasureTheory.charFun (ProbabilityTheory.gaussianReal 0 1) 0 = 1 := by simp [hf]
-  have hmain : ∀ e : ℝ, 0 < e → ∃ R : ℝ, ∀ N, (μ N).real {x | R < |x|} ≤ e := by
-    intro e he
-    obtain ⟨δ, hδ, hδf⟩ := Metric.continuousAt_iff.1 (hfc.continuousAt (x := 0)) (e/4) (by positivity)
-    set r : ℝ := 4 / δ with hr_def
-    have hr : 0 < r := by positivity
-    have hrinv : 0 < r⁻¹ := inv_pos.2 hr
-    have hbound : ∀ t ∈ Set.uIoc (-2 * r⁻¹) (2 * r⁻¹),
-        ‖1 - MeasureTheory.charFun (ProbabilityTheory.gaussianReal 0 1) t‖ ≤ e/4 := by
-      intro t ht
-      have h2 : 2 * r⁻¹ = δ / 2 := by rw [hr_def]; field_simp; ring
-      rw [Set.uIoc_of_le (by linarith)] at ht
-      have habs : |t| < δ := by rw [abs_lt]; constructor <;> linarith [ht.1, ht.2]
-      have := hδf (x := t) (by simpa [Real.dist_eq] using habs)
-      rw [dist_eq_norm, hf0, norm_sub_rev] at this
-      exact this.le
-    have hIf : ‖∫ t in (-2 * r⁻¹)..(2 * r⁻¹),
-        (1 - MeasureTheory.charFun (ProbabilityTheory.gaussianReal 0 1) t)‖ ≤ e / r := by
-      have := intervalIntegral.norm_integral_le_of_norm_le_const hbound
-      have hab : |2 * r⁻¹ - -2 * r⁻¹| = 4 * r⁻¹ := by
-        rw [abs_of_nonneg (by linarith)]; ring
-      rw [hab] at this
-      calc _ ≤ e / 4 * (4 * r⁻¹) := this
-        _ = e / r := by ring
-    have hconv : Tendsto (fun N => ∫ t in (-2 * r⁻¹)..(2 * r⁻¹), (1 - MeasureTheory.charFun (μ N) t))
-        atTop (𝓝 (∫ t in (-2 * r⁻¹)..(2 * r⁻¹),
-          (1 - MeasureTheory.charFun (ProbabilityTheory.gaussianReal 0 1) t))) := by
-      refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 2) ?_ ?_ ?_ ?_
-      · exact Eventually.of_forall fun N =>
-          (MeasureTheory.stronglyMeasurable_const.sub
-            MeasureTheory.stronglyMeasurable_charFun).aestronglyMeasurable
-      · exact Eventually.of_forall fun N =>
-          MeasureTheory.ae_of_all _ fun t _ => MeasureTheory.norm_one_sub_charFun_le_two
-      · exact intervalIntegrable_const
-      · exact MeasureTheory.ae_of_all _ fun t _ => tendsto_const_nhds.sub (h t)
-    have hlt' : ‖∫ t in (-2 * r⁻¹)..(2 * r⁻¹),
-        (1 - MeasureTheory.charFun (ProbabilityTheory.gaussianReal 0 1) t)‖ < e / r + e / r := by
-      have : 0 < e / r := by positivity
-      linarith
-    have hev : ∀ᶠ N in atTop, ‖∫ t in (-2 * r⁻¹)..(2 * r⁻¹), (1 - MeasureTheory.charFun (μ N) t)‖
-        < e / r + e / r :=
-      hconv.norm.eventually (gt_mem_nhds hlt')
-    obtain ⟨N0, hN0⟩ := eventually_atTop.1 hev
-    have hlarge : ∀ N ≥ N0, (μ N).real {x | r < |x|} ≤ e := by
-      intro N hN
-      calc (μ N).real {x | r < |x|}
-          ≤ 2⁻¹ * r * ‖∫ t in (-2 * r⁻¹)..(2 * r⁻¹), (1 - MeasureTheory.charFun (μ N) t)‖ :=
-            MeasureTheory.measureReal_abs_gt_le_integral_charFun hr
-        _ ≤ 2⁻¹ * r * (e / r + e / r) := by gcongr; exact (hN0 N hN).le
-        _ = e * (r * r⁻¹) := by ring
-        _ = e := by rw [mul_inv_cancel₀ hr.ne', mul_one]
-    have hper : ∀ N, ∃ R : ℝ, (μ N).real {x | R < |x|} ≤ e := by
-      intro N
-      have hanti : Antitone (fun n : ℕ => {x : ℝ | (n:ℝ) < |x|}) := by
-        intro m n hmn x hx
-        simp only [Set.mem_setOf_eq] at *
-        exact lt_of_le_of_lt (by exact_mod_cast hmn) hx
-      have hmeas : ∀ n : ℕ, MeasurableSet {x : ℝ | (n:ℝ) < |x|} := fun n =>
-        measurableSet_lt measurable_const continuous_abs.measurable
-      have hinter : (⋂ n : ℕ, {x : ℝ | (n:ℝ) < |x|}) = ∅ := by
-        ext x
-        simp only [Set.mem_iInter, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false,
-          not_forall, not_lt]
-        obtain ⟨n, hn⟩ := exists_nat_ge |x|
-        exact ⟨n, hn⟩
-      have ht := MeasureTheory.tendsto_measure_iInter_atTop (μ := μ N)
-        (fun n => (hmeas n).nullMeasurableSet) hanti ⟨0, MeasureTheory.measure_ne_top _ _⟩
-      rw [hinter, MeasureTheory.measure_empty] at ht
-      obtain ⟨n, hn⟩ := (ht.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 he))).exists
-      refine ⟨n, ?_⟩
-      rw [MeasureTheory.measureReal_def]
-      exact ENNReal.toReal_le_of_le_ofReal he.le hn.le
-    choose Rf hRf using hper
-    refine ⟨|r| + ∑ N ∈ Finset.range N0, |Rf N|, fun N => ?_⟩
-    have hsub : ∀ s : ℝ, s ≤ |r| + ∑ N ∈ Finset.range N0, |Rf N| →
-        {x : ℝ | |r| + ∑ N ∈ Finset.range N0, |Rf N| < |x|} ⊆ {x | s < |x|} :=
-      fun s hs x hx => lt_of_le_of_lt hs hx
-    have hsum_nonneg : 0 ≤ ∑ N ∈ Finset.range N0, |Rf N| :=
-      Finset.sum_nonneg fun _ _ => abs_nonneg _
-    by_cases hN : N0 ≤ N
-    · refine le_trans (MeasureTheory.measureReal_mono (hsub r ?_)) (hlarge N hN)
-      linarith [le_abs_self r]
-    · push_neg at hN
-      refine le_trans (MeasureTheory.measureReal_mono (hsub (Rf N) ?_)) (hRf N)
-      have := Finset.single_le_sum (f := fun N => |Rf N|) (fun _ _ => abs_nonneg _)
-        (Finset.mem_range.2 hN)
-      linarith [le_abs_self (Rf N), abs_nonneg r]
-  have htight : MeasureTheory.IsTightMeasureSet (Set.range μ) := by
-    rw [MeasureTheory.isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
-    intro ε hε
-    obtain ⟨e, -, hpos, hlt⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
-    have he : 0 < e := ENNReal.ofReal_pos.1 hpos
-    obtain ⟨R, hR⟩ := hmain e he
-    refine ⟨Metric.closedBall 0 R, isCompact_closedBall 0 R, ?_⟩
-    rintro _ ⟨N, rfl⟩
-    have hc : (Metric.closedBall (0:ℝ) R)ᶜ = {x | R < |x|} := by
-      ext x; simp [not_le]
-    rw [hc]
-    calc (μ N) {x | R < |x|} = ENNReal.ofReal ((μ N).real {x | R < |x|}) :=
-          (MeasureTheory.ofReal_measureReal (MeasureTheory.measure_ne_top _ _)).symm
-      _ ≤ ENNReal.ofReal e := ENNReal.ofReal_le_ofReal (hR N)
-      _ ≤ ε := hlt.le
-  let ν : ℕ → MeasureTheory.ProbabilityMeasure ℝ := fun N => ⟨μ N, hμ N⟩
-  let ν₀ : MeasureTheory.ProbabilityMeasure ℝ :=
-    ⟨ProbabilityTheory.gaussianReal 0 1, inferInstance⟩
-  have hcpt : IsCompact (closure (Set.range ν)) := by
-    apply isCompact_closure_of_isTightMeasureSet
-    refine htight.subset ?_
-    rintro _ ⟨_, ⟨N, rfl⟩, rfl⟩
-    exact ⟨N, rfl⟩
-  have hcont : ∀ t : ℝ, Continuous (fun ρ : MeasureTheory.ProbabilityMeasure ℝ =>
-      MeasureTheory.charFun (ρ : MeasureTheory.Measure ℝ) t) := by
-    intro t
-    have : (fun ρ : MeasureTheory.ProbabilityMeasure ℝ =>
-        MeasureTheory.charFun (ρ : MeasureTheory.Measure ℝ) t) =
-          fun ρ : MeasureTheory.ProbabilityMeasure ℝ =>
-          ∫ x, (BoundedContinuousFunction.innerProbChar t) x ∂(ρ : MeasureTheory.Measure ℝ) := by
-      funext ρ; exact MeasureTheory.charFun_eq_integral_innerProbChar
-    rw [this, continuous_iff_continuousAt]
-    intro ρ
-    exact (MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1
-      tendsto_id _
-  have hlim : Tendsto ν atTop (𝓝 ν₀) := by
-    refine hcpt.tendsto_nhds_of_unique_mapClusterPt
-      (Eventually.of_forall fun N => subset_closure ⟨N, rfl⟩) ?_
-    intro x _ hx
-    haveI : MeasureTheory.IsProbabilityMeasure x.1 := x.2
-    haveI : MeasureTheory.IsProbabilityMeasure ν₀.1 := ν₀.2
-    apply Subtype.ext
-    apply MeasureTheory.Measure.ext_of_charFun
-    funext t
-    have h1 := MapClusterPt.continuousAt_comp (hcont t).continuousAt hx
-    have h2 : ClusterPt (MeasureTheory.charFun (x : MeasureTheory.Measure ℝ) t)
-        (𝓝 (MeasureTheory.charFun (ProbabilityTheory.gaussianReal 0 1) t)) :=
-      ClusterPt.mono h1 (h t)
-    exact eq_of_nhds_neBot h2
-  have hsub : frontier (Set.Icc a b) ⊆ {a, b} := by
-    intro x hx
-    rw [frontier, isClosed_Icc.closure_eq, interior_Icc] at hx
-    simp only [Set.mem_diff, Set.mem_Icc, Set.mem_Ioo, not_and_or, not_lt] at hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-    rcases hx with ⟨⟨h1, h2⟩, h3 | h3⟩
-    · left; linarith
-    · right; linarith
-  have hnull : (ProbabilityTheory.gaussianReal 0 1) (frontier (Set.Icc a b)) = 0 := by
-    apply MeasureTheory.measure_mono_null hsub
-    apply ProbabilityTheory.gaussianReal_absolutelyContinuous 0 one_ne_zero
-    exact (Set.toFinite _).measure_zero _
-  have hnull' : ν₀ (frontier (Set.Icc a b)) = 0 := by
-    simp [ν₀, hnull]
-  have key := MeasureTheory.ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto
-    hlim hnull'
-  have key2 : Tendsto (fun N => ((ν N (Set.Icc a b) : NNReal) : ℝ)) atTop
-      (𝓝 ((ν₀ (Set.Icc a b) : NNReal) : ℝ)) := (NNReal.continuous_coe.tendsto _).comp key
-  exact key2
-
 theorem levy_counting (X : ℕ → ℕ → ℝ)
     (hX : ∀ t : ℝ, Tendsto (fun N : ℕ => (1 / (N : ℂ)) * ∑ n ∈ Finset.Icc 1 N,
       Complex.exp (Complex.I * (t : ℂ) * ((X N n : ℝ) : ℂ))) atTop
@@ -2256,7 +1989,14 @@ theorem levy_counting (X : ℕ → ℕ → ℝ)
         ring
     · intro n _
       exact MeasureTheory.integrable_dirac (by simp)
-  have hmain := levy_continuity_Icc μ hprob hchar a b
+  haveI := ProbabilityTheory.nullSingletonClass_gaussianReal (μ := 0) one_ne_zero
+  have hmain : Tendsto (fun N => (μ N).real (Set.Icc a b)) atTop
+      (𝓝 ((ProbabilityTheory.gaussianReal 0 1).real (Set.Icc a b))) :=
+    (NNReal.continuous_coe.tendsto _).comp
+      (MeasureTheory.ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto
+        (MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_charFun (μ := fun N => ⟨μ N, hprob N⟩)
+          (μ₀ := ⟨ProbabilityTheory.gaussianReal 0 1, inferInstance⟩) hchar)
+        (by simp [frontier_Icc hab.le, (Set.toFinite {a, b}).measure_zero]))
   rw [gaussian_measureReal_Icc a b hab.le] at hmain
   refine hmain.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with N hN
@@ -2524,7 +2264,7 @@ noncomputable def primeStatistic (N n : ℕ) : ℝ :=
   ((ArithmeticFunction.cardDistinctFactors n : ℝ) - center N) / spread N
 
 theorem center_tendsto : Tendsto center atTop atTop :=
-  Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
+  ErdosKac.ek_L_tendsto
 
 theorem spread_tendsto : Tendsto spread atTop atTop :=
   Real.tendsto_sqrt_atTop.comp center_tendsto

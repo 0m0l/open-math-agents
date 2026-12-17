@@ -20,31 +20,15 @@ private theorem prime_residue (N : ℕ) : ∃ p, p.Prime ∧ N < p ∧ p % 4 = 3
   by_contra! hall
   have hu (p : ℕ) (hp : p ∈ w.primeFactorsList) : p % 4 = 1 := by
     have hprime := Nat.prime_of_mem_primeFactorsList hp
-    have dvd_list : ∀ l : List ℕ, p ∈ l → p ∣ l.prod := by
-      intro l
-      induction l with
-      | nil => simp
-      | cons q l ih =>
-        simp only [List.mem_cons, List.prod_cons]
-        rintro (rfl | hq)
-        · exact dvd_mul_right _ _
-        · exact dvd_mul_of_dvd_right (ih hq) _
-    have hd : p ∣ w := hprod ▸ dvd_list _ hp
+    have hd : p ∣ w := Nat.dvd_of_mem_primeFactorsList hp
     have hgt : N < p := by
       by_contra! hle
-      have hd' : p ∣ 4 * N.factorial := dvd_mul_of_dvd_right
-        (Nat.dvd_factorial hprime.pos hle) 4
-      have h1 := Nat.dvd_sub hd' hd
-      rw [show 4 * N.factorial - w = 1 by dsimp [w]; omega] at h1
-      have := Nat.dvd_one.mp h1
-      exact hprime.ne_one this
-    have htwo : p ≠ 2 := by
-      intro hp2
-      rw [hp2, Nat.dvd_iff_mod_eq_zero] at hd
-      omega
-    have hodd := hprime.odd_of_ne_two htwo
-    obtain ⟨j, hj⟩ := hodd
-    have hnot := hall p hprime hgt
+      have := Nat.dvd_sub (dvd_mul_of_dvd_right (Nat.dvd_factorial hprime.pos hle) 4) hd
+      rw [show 4 * N.factorial - w = 1 by dsimp [w]; omega] at this
+      exact hprime.ne_one (Nat.dvd_one.1 this)
+    have htwo : p ≠ 2 := by rintro rfl; omega
+    obtain ⟨j, hj⟩ := hprime.odd_of_ne_two htwo
+    have := hall p hprime hgt
     omega
   have hp := prod_residue w.primeFactorsList hu
   rw [hprod, hw] at hp
@@ -54,25 +38,16 @@ private theorem nonsquare {p : ℕ} (hp : p.Prime) (hm : p % 4 = 3) :
     ∀ x : ZMod p, x ^ 2 ≠ -1 := by
   letI : Fact (Nat.Prime p) := ⟨hp⟩
   intro x hx
-  have htwo : (2 : ZMod p) ≠ 0 := by
-    intro hz
-    have hd : p ∣ 2 := (CharP.cast_eq_zero_iff (ZMod p) p 2).mp hz
-    have := Nat.le_of_dvd (by decide : 0 < 2) hd
+  have htwo : (2 : ZMod p) ≠ 0 := fun hz => by
+    have := Nat.le_of_dvd two_pos ((CharP.cast_eq_zero_iff (ZMod p) p 2).mp hz)
     omega
-  have hsign : (-1 : ZMod p) ≠ 1 := by
-    intro h
-    apply htwo
-    linear_combination -h
-  have hne : x ≠ 0 := by
-    intro h
-    subst x
-    norm_num at hx
+  have hne : x ≠ 0 := by rintro rfl; norm_num at hx
   have hf := ZMod.pow_card_sub_one_eq_one hne
   have he : p-1 = 2*(p/2) := by omega
   have ho : p/2 = 2*(p/4)+1 := by omega
   rw [he, pow_mul, hx, ho, pow_succ, pow_mul] at hf
   simp at hf
-  exact hsign hf
+  exact htwo (by linear_combination -hf)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a276270.main) := by
   intro h

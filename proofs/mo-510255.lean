@@ -1,90 +1,85 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_510255
-import Mathlib.Algebra.Group.ULift
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 
-open Filter MeasureTheory OMA.S_mo_510255
+namespace OMA.Work
+
+open MeasureTheory Filter
+open OMA.S_mo_510255
 open scoped Topology
 
 universe u
 
-/-- Use a copy of the real line in the universe quantified by the statement. -/
-private abbrev LiftedReal := ULift.{u} ℝ
+instance lifted_locallyCompact : LocallyCompactSpace (ULift.{u} ℝ) :=
+  Topology.IsClosedEmbedding.uliftDown.locallyCompactSpace
 
-private noncomputable def realCharacter (w : ℝ) : Dual LiftedReal.{u} :=
-  ⟨⟨fun x => Real.fourierChar (x.down * w),
-      Real.continuous_fourierChar.comp
-        (Homeomorph.ulift.continuous.mul continuous_const)⟩,
-    fun x y => by
-      change Real.fourierChar ((x.down + y.down) * w) =
-        Real.fourierChar (x.down * w) * Real.fourierChar (y.down * w)
-      simp only [add_mul, AddChar.map_add_eq_mul]⟩
+noncomputable def liftedHaar : Measure (ULift.{u} ℝ) :=
+  volume.map (MeasurableEquiv.ulift.symm : ℝ ≃ᵐ ULift.{u} ℝ)
 
-private theorem realCharacter_kernel (w x : ℝ) :
-    fourierKernel (realCharacter.{u} w) (ULift.up x) =
-      (Real.fourierChar (-(x * w)) : ℂ) := by
-  exact congrArg (fun z : Circle => (z : ℂ))
-    (Real.fourierChar.map_neg_eq_inv (x * w)).symm
+lemma liftedHaar_isAddHaarMeasure : liftedHaar.{u}.IsAddHaarMeasure := by
+  exact (AddEquiv.ulift : ULift.{u} ℝ ≃+ ℝ).symm.isAddHaarMeasure_map
+    (volume : Measure ℝ) continuous_uliftUp continuous_uliftDown
 
-private theorem dirac_transform_norm (χ : Dual LiftedReal.{u}) :
-    ‖fourierStieltjes (VectorMeasure.dirac (ULift.up (1 : ℝ)) (1 : ℂ)) χ‖ = 1 := by
-  rw [fourierStieltjes, complexIntegral, VectorMeasure.integral_dirac]
-  change ‖fourierKernel χ (ULift.up 1) * (1 : ℂ)‖ = 1
-  rw [mul_one]
-  exact Circle.norm_coe _
+lemma liftedHaar_regular : liftedHaar.{u}.Regular := by
+  exact Measure.Regular.map (μ := (volume : Measure ℝ))
+    (Homeomorph.ulift.symm : ℝ ≃ₜ ULift.{u} ℝ)
 
-private theorem dirac_no_integrable_second_transform :
-    ¬ HasSecondTransformOfEqualNorm (volume.map (ULift.up : ℝ → LiftedReal.{u}))
-      (VectorMeasure.dirac (ULift.up (1 : ℝ)) (1 : ℂ)) := by
-  rintro ⟨h, _, hTransform, _⟩
-  have hLimit := (Real.tendsto_integral_exp_smul_cocompact (fun x => h (ULift.up x))).norm
-  simp only [norm_zero] at hLimit
-  have hNorm (w : ℝ) :
-      ‖∫ x : ℝ, Real.fourierChar (-(x * w)) • h (ULift.up x)‖ = 1 := by
-    let χ := realCharacter.{u} w
-    let e : ℝ ≃ᵐ LiftedReal.{u} := Homeomorph.ulift.symm.toMeasurableEquiv
-    have hIntegral := integral_map_equiv (μ := volume) e (fun x => fourierKernel χ x * h x)
-    change (∫ x, fourierKernel χ x * h x ∂(volume.map ULift.up)) =
-      (∫ x : ℝ, fourierKernel χ (ULift.up x) * h (ULift.up x)) at hIntegral
-    calc
-      _ = ‖∫ x : ℝ, fourierKernel χ (ULift.up x) * h (ULift.up x)‖ := by
-        congr 1
-        apply integral_congr_ae
-        refine Eventually.of_forall fun x => ?_
-        change (Real.fourierChar (-(x * w)) : ℂ) * h (ULift.up x) =
-          fourierKernel χ (ULift.up x) * h (ULift.up x)
-        exact congrArg (fun z : ℂ => z * h (ULift.up x)) (realCharacter_kernel.{u} w x).symm
-      _ = 1 := by
-        rw [← hIntegral, hTransform]
-        exact dirac_transform_norm _
-  simp_rw [hNorm] at hLimit
-  exact one_ne_zero (tendsto_const_nhds_iff.mp (hLimit.mono_left atTop_le_cocompact))
+lemma lifted_dirac_regular :
+    (VectorMeasure.dirac (0 : ULift.{u} ℝ) (1 : ℂ)).variation.Regular := by
+  simp only [VectorMeasure.variation_dirac, enorm_one, one_smul]
+  have hm := Measure.Regular.map (μ := Measure.dirac (0 : ℝ))
+    (Homeomorph.ulift.symm : ℝ ≃ₜ ULift.{u} ℝ)
+  change (Measure.map (ULift.up : ℝ → ULift.{u} ℝ) (Measure.dirac 0)).Regular at hm
+  have hz : (ULift.up (0 : ℝ) : ULift.{u} ℝ) = 0 := by
+    apply ULift.ext
+    rfl
+  rw [Measure.map_dirac' measurable_up, hz] at hm
+  exact hm
 
-private theorem second_question_fails_on_real :
-    ¬ (∀ m : Measure LiftedReal.{u}, m.IsAddHaarMeasure → m.Regular →
-      ∀ μ : ComplexMeasure LiftedReal.{u}, IsFiniteMeasure μ.variation → μ.variation.Regular →
-        HasSecondTransformOfEqualNorm m μ) := by
-  intro h
-  let μ : ComplexMeasure LiftedReal.{u} := VectorMeasure.dirac (ULift.up 1) 1
-  have hVariation : μ.variation = Measure.dirac (ULift.up 1) := by
-    simp [μ]
-  have hFinite : IsFiniteMeasure μ.variation := by
-    rw [hVariation]
-    infer_instance
-  have hRegular : μ.variation.Regular := by
-    rw [hVariation]
-    infer_instance
-  let m : Measure LiftedReal.{u} := volume.map ULift.up
-  let e : ℝ ≃+ LiftedReal.{u} := AddEquiv.ulift.symm
-  have he : Continuous e := Homeomorph.ulift.symm.continuous
-  have heInv : Continuous e.symm := Homeomorph.ulift.continuous
-  have hHaar : m.IsAddHaarMeasure := e.isAddHaarMeasure_map volume he heInv
-  have hmRegular : m.Regular := Measure.Regular.map Homeomorph.ulift.symm
-  exact dirac_no_integrable_second_transform (h m hHaar hmRegular μ hFinite hRegular)
+noncomputable def frequencyCharacter (t : ℝ) : Dual (ULift.{u} ℝ) :=
+  ⟨⟨fun x => Real.fourierChar (x.down * t),
+    Real.continuous_fourierChar.comp (continuous_uliftDown.mul continuous_const)⟩,
+    by
+      intro x y
+      change Real.fourierChar ((x.down + y.down) * t) =
+        Real.fourierChar (x.down * t) * Real.fourierChar (y.down * t)
+      rw [add_mul, AddChar.map_add_eq_mul]⟩
 
-local instance : LocallyCompactSpace LiftedReal.{u} :=
-  Homeomorph.ulift.locallyCompactSpace_iff.mpr inferInstance
+lemma frequencyCharacter_kernel (t : ℝ) (x : ULift.{u} ℝ) :
+    fourierKernel (frequencyCharacter t) x =
+      (Real.fourierChar (-(x.down * t)) : ℂ) := by
+  change (↑((Real.fourierChar (x.down * t))⁻¹) : ℂ) = _
+  rw [AddChar.map_neg_eq_inv]
+
+lemma dirac_transform (t : ℝ) :
+    fourierStieltjes (VectorMeasure.dirac (0 : ULift.{u} ℝ) (1 : ℂ))
+      (frequencyCharacter t) = 1 := by
+  simp [fourierStieltjes, complexIntegral, fourierKernel, frequencyCharacter]
+
+lemma dirac_no_second_transform :
+    ¬ HasSecondTransformOfEqualNorm liftedHaar.{u}
+      (VectorMeasure.dirac (0 : ULift.{u} ℝ) (1 : ℂ)) := by
+  rintro ⟨h, _, htransform, _⟩
+  have hconstant (t : ℝ) :
+      (∫ x : ℝ, Real.fourierChar (-(x * t)) • h (ULift.up x)) = 1 := by
+    have ht := (htransform (frequencyCharacter t)).trans (dirac_transform t)
+    change (∫ x, fourierKernel (frequencyCharacter t) x * h x
+      ∂volume.map (MeasurableEquiv.ulift.symm : ℝ ≃ᵐ ULift.{u} ℝ)) = 1 at ht
+    rw [integral_map_equiv] at ht
+    simpa [frequencyCharacter_kernel, Circle.smul_def, smul_eq_mul,
+      MeasurableEquiv.ulift, Equiv.ulift] using ht
+  have hzero := Real.tendsto_integral_exp_smul_cocompact (fun x => h (ULift.up x))
+  simp only [hconstant] at hzero
+  have hbad : (1 : ℂ) = 0 :=
+    tendsto_nhds_unique tendsto_const_nhds hzero
+  exact one_ne_zero hbad
+
+end OMA.Work
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_510255.main) := by
-  intro h
-  exact second_question_fails_on_real (h LiftedReal).2
-
+  intro hmain
+  apply OMA.Work.dirac_no_second_transform
+  exact (hmain (ULift ℝ)).2 OMA.Work.liftedHaar
+    OMA.Work.liftedHaar_isAddHaarMeasure OMA.Work.liftedHaar_regular
+    (MeasureTheory.VectorMeasure.dirac (0 : ULift ℝ) (1 : ℂ))
+    (by infer_instance) OMA.Work.lifted_dirac_regular

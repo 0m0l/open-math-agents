@@ -28,39 +28,22 @@ theorem OMA.solution : OMA.R_Erdos422_erdos_422_R1.H1 := by
     intro n hn
     rw [hg n (by omega)]
     exact PNat.pos _
+  have gsub {p q : ℕ+} (h : q < p) : g ((p : ℕ) - q) = (f (p - q) : ℕ) := by
+    simpa [PNat.sub_coe, h] using hg' (p - q)
   have grec : ∀ n : ℕ, 3 ≤ n → g (n - 1) < n ∧ g (n - 2) < n ∧
       g n = g (n - g (n - 1)) + g (n - g (n - 2)) := by
     intro n hn
-    obtain ⟨p, hpn⟩ : ∃ p : ℕ+, (p : ℕ) = n := ⟨⟨n, by omega⟩, rfl⟩
-    have hp : 2 < p := by
-      rw [← PNat.coe_lt_coe, hpn]
-      simpa using (show 2 < n by omega)
+    obtain ⟨p, rfl⟩ : ∃ p : ℕ+, (p : ℕ) = n := ⟨⟨n, by omega⟩, rfl⟩
+    have hp : 2 < p := by change 2 < (p : ℕ); omega
     obtain ⟨a, b, c⟩ := hrec p hp
-    have e1 : n - 1 = ((p - 1 : ℕ+) : ℕ) := by
-      rw [PNat.sub_coe, if_pos (by rw [← PNat.coe_lt_coe, hpn]; simpa using (show 1 < n by omega))]
-      simp [hpn]
-    have e2 : n - 2 = ((p - 2 : ℕ+) : ℕ) := by
-      rw [PNat.sub_coe, if_pos (by rw [← PNat.coe_lt_coe, hpn]; simpa using (show 2 < n by omega))]
-      simp [hpn]
-    have a' : (f (p - 1) : ℕ) < n := by
-      rw [← hpn]
-      exact (PNat.coe_lt_coe _ _).mpr a
-    have b' : (f (p - 2) : ℕ) < n := by
-      rw [← hpn]
-      exact (PNat.coe_lt_coe _ _).mpr b
-    have r1 : n - (f (p - 1) : ℕ) = ((p - f (p - 1) : ℕ+) : ℕ) := by
-      rw [PNat.sub_coe, if_pos a, hpn]
-    have r2 : n - (f (p - 2) : ℕ) = ((p - f (p - 2) : ℕ+) : ℕ) := by
-      rw [PNat.sub_coe, if_pos b, hpn]
-    have gn : g n = (f p : ℕ) := by
-      rw [← hg' p, hpn]
-    have q1 : g (n - 1) = (f (p - 1) : ℕ) := by
-      rw [e1, hg']
-    have q2 : g (n - 2) = (f (p - 2) : ℕ) := by
-      rw [e2, hg']
+    have q1 : g ((p : ℕ) - 1) = (f (p - 1) : ℕ) := by
+      simpa only [PNat.val_ofNat] using
+        gsub (p := p) (q := 1) (by change 1 < (p : ℕ); omega)
+    have q2 : g ((p : ℕ) - 2) = (f (p - 2) : ℕ) := by
+      simpa only [PNat.val_ofNat] using gsub hp
     rw [q1, q2]
-    refine ⟨a', b', ?_⟩
-    rw [r1, r2, hg', hg', gn, c, PNat.add_coe]
+    rw [gsub a, gsub b, hg', c, PNat.add_coe]
+    exact ⟨a, b, rfl⟩
   have key := H g g0 g1 g2 gpos grec
   apply Set.infinite_of_forall_exists_gt
   intro a

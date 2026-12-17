@@ -26,30 +26,43 @@ private def sandwich (V : Matrix m n D) (W : Matrix n m D) :
   map_add' x y := by simp only [Matrix.mul_add, Matrix.add_mul]
   map_smul' c x := by simp
 
+/-- Pull the outer algebra back to a proper corner. Its unit there is V W. -/
+def recoveredAlgebra (V : Matrix m n D) (W : Matrix n m D) (hWV : W*V = 1)
+    (B : Subalgebra ℂ (Matrix m m D)) (hP : V*W ∈ B) : Subalgebra ℂ (Matrix n n D) where
+  carrier := {x | V*x*W ∈ B}
+  zero_mem' := by simp
+  one_mem' := by simpa using hP
+  add_mem' := by
+    intro x y hx hy
+    change V*(x+y)*W ∈ B
+    simpa only [Matrix.mul_add, Matrix.add_mul] using B.add_mem hx hy
+  mul_mem' := by
+    intro x y hx hy
+    have e : V*(x*y)*W = (V*x*W)*(V*y*W) := by
+      calc
+        _ = V*x*(W*V)*y*W := by rw [hWV, Matrix.mul_one, Matrix.mul_assoc V x y]
+        _ = _ := by simp only [Matrix.mul_assoc]
+    change V*(x*y)*W ∈ B
+    rw [e]
+    exact B.mul_mem hx hy
+  algebraMap_mem' := by
+    intro c
+    change V*algebraMap ℂ (Matrix n n D) c*W ∈ B
+    simpa only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
+      using B.smul_mem hP c
+
 /-- It suffices to recover the old generators inside a proper corner. The next
 generated algebra then has strictly larger dimension, without any irreducibility
 or generation of every ambient matrix. -/
 theorem dimension_grows_in_proper_corner [FiniteDimensional ℂ D] (V : Matrix m n D) (W : Matrix n m D)
     (hWV : W*V = 1) (hproper : V*W ≠ 1) (s : Set (Matrix n n D))
     (B : Subalgebra ℂ (Matrix m m D)) (hP : V*W ∈ B)
-    (hs : ∀ x ∈ s, V*x*W ∈ B) :
+    (hs : s ⊆ recoveredAlgebra V W hWV B hP) :
     Module.finrank ℂ (Algebra.adjoin ℂ s) < Module.finrank ℂ B := by
   let θ := sandwich V W
-  have hmul (x y : Matrix n n D) : θ (x*y) = θ x * θ y := by
-    change V*(x*y)*W = (V*x*W)*(V*y*W)
-    calc
-      _ = V*x*(W*V)*y*W := by rw [hWV, Matrix.mul_one, Matrix.mul_assoc V x y]
-      _ = _ := by simp only [Matrix.mul_assoc]
-  have hin (x : Matrix n n D) (hx : x ∈ Algebra.adjoin ℂ s) : θ x ∈ B := by
-    induction hx using Algebra.adjoin_induction with
-    | mem x hx => exact hs _ hx
-    | algebraMap c =>
-      rw [Algebra.algebraMap_eq_smul_one, map_smul]
-      exact B.smul_mem (by simpa [θ, sandwich] using hP) c
-    | add x y _ _ hx hy => simpa using B.add_mem hx hy
-    | mul x y _ _ hx hy => rw [hmul]; exact B.mul_mem hx hy
   let A := Algebra.adjoin ℂ s
-  let f : A →ₗ[ℂ] B := (θ.comp A.val.toLinearMap).codRestrict B.toSubmodule (fun x => hin x x.property)
+  let f : A →ₗ[ℂ] B := (θ.comp A.val.toLinearMap).codRestrict B.toSubmodule
+    (fun x => Algebra.adjoin_le hs x.2)
   have hretract (x : Matrix n n D) : W*(θ x)*V = x := by
     calc
       _ = (W*V)*x*(W*V) := by simp only [θ, sandwich, LinearMap.coe_mk, AddHom.coe_mk, Matrix.mul_assoc]
@@ -187,10 +200,7 @@ omit [DecidableEq C] [DecidableEq L] [StarModule ℂ A] in
 theorem encoding_retract [Nonempty C] [Nonempty L] (lo hi : I) (hne : lo ≠ hi) (u : C → A)
     (hu : ∀ c, star (u c) * u c = 1) :
     encodingRow (L := L) lo hi u * encodingColumn (L := L) lo hi u = 1 := by
-  have hN : encodingMultiplicity C L ≠ 0 := by
-    unfold encodingMultiplicity
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))
-      (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+  have hN : encodingMultiplicity C L ≠ 0 := by simp [encodingMultiplicity]
   rw [encodingRow, Matrix.smul_mul, encoding_gram lo hi hne u hu, smul_smul, inv_mul_cancel₀ hN, one_smul]
 
 omit [Fintype I] [StarModule ℂ A] in
@@ -236,31 +246,6 @@ noncomputable section
 
 variable {r n A : Type*} [Fintype r] [Fintype n] [DecidableEq r] [DecidableEq n]
   [Ring A] [Algebra ℂ A]
-
-/-- Pull the outer algebra back to a proper corner. Its unit there is V W. -/
-def recoveredAlgebra (V : Matrix r n A) (W : Matrix n r A) (hWV : W*V = 1)
-    (B : Subalgebra ℂ (Matrix r r A)) (hP : V*W ∈ B) : Subalgebra ℂ (Matrix n n A) where
-  carrier := {x | V*x*W ∈ B}
-  zero_mem' := by simp
-  one_mem' := by simpa using hP
-  add_mem' := by
-    intro x y hx hy
-    change V*(x+y)*W ∈ B
-    simpa only [Matrix.mul_add, Matrix.add_mul] using B.add_mem hx hy
-  mul_mem' := by
-    intro x y hx hy
-    have e : V*(x*y)*W = (V*x*W)*(V*y*W) := by
-      calc
-        _ = V*x*(W*V)*y*W := by rw [hWV, Matrix.mul_one, Matrix.mul_assoc V x y]
-        _ = _ := by simp only [Matrix.mul_assoc]
-    change V*(x*y)*W ∈ B
-    rw [e]
-    exact B.mul_mem hx hy
-  algebraMap_mem' := by
-    intro c
-    change V*algebraMap ℂ (Matrix n n A) c*W ∈ B
-    simpa only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
-      using B.smul_mem hP c
 
 theorem compressed_mem_recovered (V : Matrix r n A) (W : Matrix n r A) (hWV : W*V = 1)
     (B : Subalgebra ℂ (Matrix r r A)) (hP : V*W ∈ B) {Y : Matrix r r A} (hY : Y ∈ B) :
@@ -308,9 +293,7 @@ theorem endpoint_mem_recovered [Nonempty C] [Nonempty L] (lo hi : I) (hne : lo �
     exact port_compression lo hi u c l M
   rw [he] at h
   change (encodingMultiplicity C L)⁻¹ • Q ∈ R.comap (Matrix.scalarAlgHom Unit ℂ) at h
-  have hN : encodingMultiplicity C L ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))
-      (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+  have hN : encodingMultiplicity C L ≠ 0 := by simp [encodingMultiplicity]
   simpa [Q, smul_smul, hN] using (R.comap (Matrix.scalarAlgHom Unit ℂ)).smul_mem h (encodingMultiplicity C L)
 
 /-- The second color records an independent phase of the same inner generator. -/
@@ -628,11 +611,6 @@ theorem corner_vanishes (l : List (Mat g)) (hl : ∀ x ∈ l, x ∈ vectors g)
   exact short_product_entry w (fun y hy => hl y (hw.subset hy)) s t
     (lt_of_le_of_lt hw.length_le hd)
 
-theorem opposite_corner_vanishes (l : List (Mat g)) (hl : ∀ x ∈ l, x ∈ vectors g)
-    (h : l.length < g) {x : Mat g} (hx : x ∈ Algebra.adjoin ℂ {y | y ∈ l}) :
-    x (fun _ => false) (fun _ => true) = 0 :=
-  corner_vanishes l hl _ _ (by simpa [distance] using h) hx
-
 end
 end MO35207.Cube
 
@@ -901,41 +879,16 @@ section
 namespace MO35207
 noncomputable section
 
-private def phaseLabel (r : ℝ) : ℂ := ((r : ℂ) + Complex.I) / ((r : ℂ) - Complex.I)
-
-private theorem label_den (r : ℝ) : (r : ℂ) - Complex.I ≠ 0 := by
-  intro h
-  simpa using congrArg Complex.im h
-
-private theorem label_num (r : ℝ) : (r : ℂ) + Complex.I ≠ 0 := by
-  intro h
-  simpa using congrArg Complex.im h
-
-private theorem phaseLabel_injective : Function.Injective phaseLabel := by
-  intro r s h
-  have e := (div_eq_div_iff (label_den r) (label_den s)).mp h
-  have him := congrArg Complex.im e
-  simp [Complex.mul_im] at him
-  linarith
-
-private theorem phaseLabel_unitary (r : ℝ) : phaseLabel r ∈ unitary ℂ := by
-  have hconj : star (phaseLabel r) = ((r : ℂ) - Complex.I) / ((r : ℂ) + Complex.I) := by
-    simp [phaseLabel, sub_eq_add_neg]
-  rw [Unitary.mem_iff, hconj]
-  unfold phaseLabel
-  constructor <;> field_simp [label_den, label_num]
-
 /-- Distinct unitary labels exist for every finite set of ports. -/
 theorem finite_unitary_labels (I : Type*) [Fintype I] :
     ∃ z : I → ℂ, Function.Injective z ∧ ∀ i, z i ∈ unitary ℂ := by
-  let f (i : I) : ℝ := ((Fintype.equivFin I i).val : ℝ)
-  have hf : Function.Injective f := by
-    intro i j h
-    apply (Fintype.equivFin I).injective
-    apply Fin.ext
-    dsimp [f] at h
-    exact_mod_cast h
-  exact ⟨phaseLabel ∘ f, phaseLabel_injective.comp hf, fun i => phaseLabel_unitary (f i)⟩
+  have h := Complex.isPrimitiveRoot_exp (Fintype.card I + 1) (by omega)
+  have hu : Complex.exp (2 * Real.pi * Complex.I / (Fintype.card I + 1 : ℕ)) ∈ unitary ℂ := by
+    rw [Unitary.mem_iff, Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add, ← Complex.exp_add]
+    simp [map_div₀, map_ofNat]
+    constructor <;> ring_nf <;> simp
+  exact ⟨fun i => _ ^ (Fintype.equivFin I i).val, fun i j e => (Fintype.equivFin I).injective
+    (Fin.ext (h.pow_inj (by omega) (by omega) e)), fun i => pow_mem hu _⟩
 
 /-- The reflection in a self-adjoint idempotent is a self-adjoint unitary. -/
 theorem reflection_unitary {D : Type*} [Ring D] [StarRing D] (P : D)
@@ -969,8 +922,7 @@ theorem mixer_reflection_unitary [Nonempty L] :
     change star (_ * (if d = c then (1 : ℂ) else 0)) = _ * (if c = d then 1 else 0)
     by_cases h : c = d <;> simp [h, Ne.symm]
   · simp only [Matrix.smul_mul, Matrix.mul_smul, colorMixer_square, smul_smul]
-    have hn : (Fintype.card L : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-    simp [hn]
+    simp
 
 end
 end MO35207
@@ -1031,10 +983,9 @@ theorem stageTuple_grows [Nonempty L] [FiniteDimensional ℂ A] [Nontrivial A]
   let B := Algebra.adjoin ℂ (Set.range t)
   have h (i : Fin 4) : t i ∈ B := Algebra.subset_adjoin ⟨i, rfl⟩
   have hm := mem_of_refl B _ (show refl ((Fintype.card L : ℂ)⁻¹ • mixingMatrix) ∈ B from h 1)
-  have hn : (Fintype.card L : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   apply stage_dimension_growth lo hi spare hne hs₁ hs₂ u hu z hz a hM hll hhh hlh B
   · exact h 0
-  · simpa [smul_smul, hn, mixingMatrix] using B.smul_mem hm (Fintype.card L : ℂ)
+  · simpa [smul_smul, mixingMatrix] using B.smul_mem hm (Fintype.card L : ℂ)
   · exact h 2
   · exact mem_of_refl B _ (h 3)
 
@@ -1059,15 +1010,9 @@ private theorem scalar_matrix_map_unitary {J D : Type*} [Fintype J] [DecidableEq
 
 private theorem diagonal_unitary {J D : Type*} [Fintype J] [DecidableEq J] [Ring D] [StarRing D]
     (x : J → D) (hx : ∀ j, x j ∈ unitary D) : Matrix.diagonal x ∈ unitary (Matrix J J D) := by
-  rw [Unitary.mem_iff]
-  change (Matrix.diagonal x).conjTranspose * Matrix.diagonal x = 1 ∧
-    Matrix.diagonal x * (Matrix.diagonal x).conjTranspose = 1
-  simp only [Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  constructor
-  · rw [← Matrix.diagonal_one]
-    exact congrArg Matrix.diagonal (funext (fun j => (hx j).1))
-  · rw [← Matrix.diagonal_one]
-    exact congrArg Matrix.diagonal (funext (fun j => (hx j).2))
+  rw [Unitary.mem_iff, Matrix.star_eq_conjTranspose, Matrix.diagonal_conjTranspose,
+    Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  exact ⟨congrArg _ (funext fun j => (hx j).1), congrArg _ (funext fun j => (hx j).2)⟩
 
 omit [StarModule ℂ A] in
 private theorem flatten_unitary {x : Matrix (StageColors × L) (StageColors × L) (Matrix I I A)}
@@ -1351,17 +1296,6 @@ theorem disproof_of_algebraic_adjoin {D : Type} [CStarAlgebra D]
     (StarSubalgebra.inclusion B.le_topologicalClosure).toAlgHom.toLinearMap
     (StarSubalgebra.inclusion_injective B.le_topologicalClosure))
 
-/-- Surjective finite-dimensional images of unbounded dimension witness
-that the algebraic star-subalgebra is infinite-dimensional. -/
-theorem not_finiteDimensional_of_quotients {V : Type*} [AddCommGroup V] [Module ℂ V]
-    {M : ℕ → Type*} [∀ j, AddCommGroup (M j)] [∀ j, Module ℂ (M j)]
-    (q : (j : ℕ) → V →ₗ[ℂ] M j) (hsurj : ∀ j, Function.Surjective (q j))
-    (hgrow : ∀ d : ℕ, ∃ j, d < Module.finrank ℂ (M j)) :
-    ¬ FiniteDimensional ℂ V := by
-  intro h
-  obtain ⟨j, hj⟩ := hgrow (Module.finrank ℂ V)
-  exact hj.not_ge (LinearMap.finrank_le_finrank_of_surjective (hsurj j))
-
 end MO35207
 
 end
@@ -1376,21 +1310,6 @@ namespace MO35207
 section
 variable {D : Type*} [Ring D] [StarRing D] [Algebra ℂ D] [StarModule ℂ D]
 variable {ι : Type*} {a : ι → D}
-
-/-- For self-adjoint generators, ordinary noncommutative polynomials
-already describe the entire algebraic star-subalgebra. -/
-theorem adjoin_selfAdjoint_eq_range (ha : ∀ i, IsSelfAdjoint (a i)) :
-    (StarAlgebra.adjoin ℂ (Set.range a)).toSubalgebra = (FreeAlgebra.lift ℂ a).range := by
-  rw [StarAlgebra.adjoin_toSubalgebra]
-  have h : star (Set.range a) = Set.range a := by
-    ext x
-    change star x ∈ Set.range a ↔ x ∈ Set.range a
-    constructor
-    · rintro ⟨i, hi⟩
-      exact ⟨i, (ha i).symm.trans (by simpa using congrArg star hi)⟩
-    · rintro ⟨i, rfl⟩
-      exact ⟨i, (ha i).symm⟩
-  rw [h, Set.union_self, Algebra.adjoin_range_eq_range_freeAlgebra_lift]
 
 /-- Ordinary free polynomials in generators and their adjoints represent star polynomials. -/
 def withAdjoints (a : ι → D) : ι ⊕ ι → D := Sum.elim a (star ∘ a)
@@ -1425,59 +1344,6 @@ def coordinate (j : ℕ) : lp M ∞ →⋆ₐ[ℂ] M j where
   map_add' _ _ := rfl
   commutes' _ := rfl
   map_star' _ := rfl
-
-theorem coordinate_lift {ι : Type*} (a : ι → lp M ∞) (j : ℕ)
-    (p : FreeAlgebra ℂ ι) :
-    coordinate j (FreeAlgebra.lift ℂ a p) = FreeAlgebra.lift ℂ (fun i => a i j) p := by
-  have h : (coordinate j).toAlgHom.comp (FreeAlgebra.lift ℂ a) =
-      FreeAlgebra.lift ℂ (fun i => a i j) := by
-    apply FreeAlgebra.hom_ext
-    funext i
-    simp [Function.comp_apply, coordinate]
-    rfl
-  exact DFunLike.congr_fun h p
-
-/-- One annihilator per noncommutative polynomial, shared by every
-coordinate, suffices when the algebras generated at individual coordinates
-have unbounded dimension. -/
-theorem disproof_of_uniform_annihilators {n : ℕ} {ι : Type*}
-    (g : Fin n → lp M ∞) (hn : ∀ i, IsStarNormal (g i)) (a : ι → lp M ∞)
-    (hstar : (StarAlgebra.adjoin ℂ (Set.range g)).toSubalgebra = (FreeAlgebra.lift ℂ a).range)
-    (hgrow : ∀ d : ℕ, ∃ j, d < Module.finrank ℂ (FreeAlgebra.lift ℂ (fun i => a i j)).range)
-    (hpoly : ∀ p : FreeAlgebra ℂ ι, ∃ f : ℂ[X], f ≠ 0 ∧
-      ∀ j, Polynomial.aeval (FreeAlgebra.lift ℂ (fun i => a i j) p) f = 0) :
-    ¬ (type_of% @OMA.S_mo_35207.main) := by
-  let : CStarAlgebra (lp M ∞) := {}
-  apply disproof_of_algebraic_adjoin g hn
-  · intro b hb
-    change b ∈ (StarAlgebra.adjoin ℂ (Set.range g)).toSubalgebra at hb
-    rw [hstar] at hb
-    obtain ⟨p, rfl⟩ := hb
-    obtain ⟨f, hf, hz⟩ := hpoly p
-    refine ⟨f, hf, ?_⟩
-    apply lp.ext
-    funext j
-    calc
-      (coordinate j).toAlgHom (Polynomial.aeval (FreeAlgebra.lift ℂ a p) f) =
-          Polynomial.aeval (coordinate j (FreeAlgebra.lift ℂ a p)) f :=
-        (Polynomial.aeval_algHom_apply _ _ _).symm
-      _ = 0 := by rw [coordinate_lift, hz]
-  · let B := StarAlgebra.adjoin ℂ (Set.range g)
-    let E (j : ℕ) := (FreeAlgebra.lift ℂ (fun i => a i j)).range
-    have himage (j : ℕ) (x : B) : coordinate j x.val ∈ E j := by
-      have hx : x.val ∈ (StarAlgebra.adjoin ℂ (Set.range g)).toSubalgebra := x.property
-      rw [hstar] at hx
-      obtain ⟨p, hp⟩ := hx
-      exact ⟨p, (coordinate_lift a j p).symm.trans (congrArg (coordinate j) hp)⟩
-    let q (j : ℕ) := (((coordinate j).comp B.subtype).toAlgHom.codRestrict (E j)
-      (himage j)).toLinearMap
-    apply not_finiteDimensional_of_quotients q _ hgrow
-    intro j y
-    obtain ⟨p, hp⟩ := y.property
-    refine ⟨⟨FreeAlgebra.lift ℂ a p, ?_⟩, Subtype.ext ((coordinate_lift a j p).trans hp)⟩
-    change FreeAlgebra.lift ℂ a p ∈ (StarAlgebra.adjoin ℂ (Set.range g)).toSubalgebra
-    rw [hstar]
-    exact ⟨p, rfl⟩
 
 end
 end MO35207
@@ -1541,65 +1407,6 @@ theorem algebraic_of_uniform_spectrum (b : lp M ∞)
   simp only [f, eval_prod, eval_sub, eval_X, eval_C, Pi.zero_apply]
   exact Finset.prod_eq_zero hmem (sub_self z)
 
-/-- Finite spectra need only be controlled for the Hermitian parts of
-ordinary noncommutative polynomials. This is the scalar-polynomial
-specialization of the spectral estimate in Proposition 4.13 of
-Yang, Hou and Fang, arXiv:2611.20690. -/
-theorem disproof_of_presented_hermitian_spectra {n : ℕ} {ι : Type*}
-    (g : Fin n → lp M ∞) (hn : ∀ i, IsStarNormal (g i)) (a : ι → lp M ∞)
-    (hstar : (StarAlgebra.adjoin ℂ (Set.range g)).toSubalgebra = (FreeAlgebra.lift ℂ a).range)
-    (hgrow : ∀ d : ℕ, ∃ j, d < Module.finrank ℂ (FreeAlgebra.lift ℂ (fun i => a i j)).range)
-    (hspec : ∀ p : FreeAlgebra ℂ ι, ∃ S : Finset ℂ, ∀ j,
-      spectrum ℂ (hermitianPart (FreeAlgebra.lift ℂ (fun i => a i j) p)) ⊆ (S : Set ℂ)) :
-    ¬ (type_of% @OMA.S_mo_35207.main) := by
-  apply disproof_of_uniform_annihilators g hn a hstar hgrow
-  intro p
-  let b := FreeAlgebra.lift ℂ a p
-  have hpoly (p' : FreeAlgebra ℂ ι) :
-      IsAlgebraic ℂ (hermitianPart (FreeAlgebra.lift ℂ a p')) := by
-    obtain ⟨S, hS⟩ := hspec p'
-    apply algebraic_of_uniform_spectrum _ (fun j => (hermitianPart_sa _).isStarNormal) S
-    intro j
-    change spectrum ℂ (hermitianPart (coordinate j (FreeAlgebra.lift ℂ a p'))) ⊆ _
-    rw [coordinate_lift]
-    exact hS j
-  have hreal (r : ℝ) : IsAlgebraic ℂ
-      (hermitianPart b + (r : ℂ) • hermitianPart (-Complex.I • b)) := by
-    rw [hermitianPart_pencil]
-    simpa [b] using hpoly ((1 - (r : ℂ) * Complex.I) • p)
-  have h := algebraic_complex_pencil _ _ hreal Complex.I
-  rw [hermitianPart_recombine] at h
-  obtain ⟨f, hf, hzero⟩ := h
-  refine ⟨f, hf, fun j => ?_⟩
-  have heq := congrArg (coordinate j).toAlgHom hzero
-  rw [map_zero, ← aeval_algHom_apply] at heq
-  change aeval (coordinate j (FreeAlgebra.lift ℂ a p)) f = 0 at heq
-  rwa [coordinate_lift] at heq
-
-/-- The form used for the three self-adjoint generators in the preprint. -/
-theorem disproof_of_uniform_hermitian_spectra {n : ℕ} (a : Fin n → lp M ∞)
-    (ha : ∀ i j, IsSelfAdjoint (a i j))
-    (hgrow : ∀ d : ℕ, ∃ j, d < Module.finrank ℂ (FreeAlgebra.lift ℂ (fun i => a i j)).range)
-    (hspec : ∀ p : FreeAlgebra ℂ (Fin n), ∃ S : Finset ℂ, ∀ j,
-      spectrum ℂ (hermitianPart (FreeAlgebra.lift ℂ (fun i => a i j) p)) ⊆ (S : Set ℂ)) :
-    ¬ (type_of% @OMA.S_mo_35207.main) := by
-  have hsa (i : Fin n) : IsSelfAdjoint (a i) := lp.ext (funext (ha i))
-  exact disproof_of_presented_hermitian_spectra a (fun i => (hsa i).isStarNormal) a
-    (adjoin_selfAdjoint_eq_range hsa) hgrow hspec
-
-/-- Normal coordinates, including unitaries, can be used directly by adjoining their adjoints. -/
-theorem disproof_of_normal_family {n : ℕ} (a : Fin n → lp M ∞)
-    (hn : ∀ i j, IsStarNormal (a i j))
-    (hgrow : ∀ d : ℕ, ∃ j, d < Module.finrank ℂ
-      (FreeAlgebra.lift ℂ (fun i => withAdjoints a i j)).range)
-    (hspec : ∀ p : FreeAlgebra ℂ (Fin n ⊕ Fin n), ∃ S : Finset ℂ, ∀ j,
-      spectrum ℂ (hermitianPart (FreeAlgebra.lift ℂ (fun i => withAdjoints a i j) p)) ⊆
-        (S : Set ℂ)) : ¬ (type_of% @OMA.S_mo_35207.main) := by
-  have hnormal (i : Fin n) : IsStarNormal (a i) :=
-    ⟨lp.ext (funext (fun j => (hn i j).star_comm_self.eq))⟩
-  exact disproof_of_presented_hermitian_spectra a hnormal (withAdjoints a)
-    (adjoin_eq_range_withAdjoints a) hgrow hspec
-
 end
 end MO35207
 
@@ -1627,23 +1434,48 @@ theorem disproof_of_unitary_coordinates {n : ℕ} (u : (j : ℕ) → Fin n → M
     (hspec : ∀ p : FreeAlgebra ℂ (Fin n ⊕ Fin n), ∃ S : Finset ℂ, ∀ j,
       spectrum ℂ (hermitianPart (FreeAlgebra.lift ℂ (withAdjoints (u j)) p)) ⊆ (S : Set ℂ)) :
     ¬ (type_of% @OMA.S_mo_35207.main) := by
+  let : CStarAlgebra (lp M ∞) := {}
   let a (i : Fin n) := boundedUnitary (fun j => u j i) (fun j => hu j i)
-  have he (j : ℕ) : (fun i => withAdjoints a i j) = withAdjoints (u j) := by
-    funext i
-    cases i <;> rfl
-  apply disproof_of_normal_family a
-  · intro i j
-    exact ⟨(hu j i).1.trans (hu j i).2.symm⟩
-  · intro d
-    obtain ⟨j, hj⟩ := hgrow d
-    refine ⟨j, ?_⟩
-    rw [he j]
-    exact hj
-  · intro p
-    obtain ⟨S, hS⟩ := hspec p
-    refine ⟨S, fun j => ?_⟩
-    rw [he j]
-    exact hS j
+  let F := FreeAlgebra.lift ℂ (withAdjoints a)
+  let B := StarAlgebra.adjoin ℂ (Set.range a)
+  have hB : B.toSubalgebra = F.range := adjoin_eq_range_withAdjoints a
+  have hc (j : ℕ) (p) : coordinate j (F p) = FreeAlgebra.lift ℂ (withAdjoints (u j)) p :=
+    DFunLike.congr_fun (FreeAlgebra.hom_ext (funext fun i => by cases i <;> simp [F, coordinate] <;> rfl) :
+      (coordinate j).toAlgHom.comp F = _) p
+  apply disproof_of_algebraic_adjoin a (fun i => ⟨lp.ext (funext fun j => (hu j i).1.trans (hu j i).2.symm)⟩)
+  · intro b hb
+    change b ∈ B.toSubalgebra at hb
+    rw [hB] at hb
+    obtain ⟨p, rfl⟩ := hb
+    have hpoly (p' : FreeAlgebra ℂ (Fin n ⊕ Fin n)) : IsAlgebraic ℂ (hermitianPart (F p')) := by
+      obtain ⟨S, hS⟩ := hspec p'
+      apply algebraic_of_uniform_spectrum _ (fun j => (hermitianPart_sa _).isStarNormal) S
+      intro j
+      change spectrum ℂ (hermitianPart (coordinate j (F p'))) ⊆ _
+      rw [hc]
+      exact hS j
+    have hreal (r : ℝ) : IsAlgebraic ℂ
+        (hermitianPart (F p) + (r : ℂ) • hermitianPart (-Complex.I • F p)) := by
+      rw [hermitianPart_pencil]
+      simpa using hpoly ((1 - (r : ℂ) * Complex.I) • p)
+    have h := algebraic_complex_pencil _ _ hreal Complex.I
+    rwa [hermitianPart_recombine] at h
+  · let E (j : ℕ) := (FreeAlgebra.lift ℂ (withAdjoints (u j))).range
+    have himage (j : ℕ) (x : B) : coordinate j x.val ∈ E j := by
+      have hx : x.val ∈ B.toSubalgebra := x.property
+      rw [hB] at hx
+      obtain ⟨p, hp⟩ := hx
+      exact ⟨p, (hc j p).symm.trans (congrArg (coordinate j) hp)⟩
+    intro h
+    obtain ⟨j, hj⟩ := hgrow (Module.finrank ℂ B)
+    refine hj.not_ge (LinearMap.finrank_le_finrank_of_surjective
+      (f := (((coordinate j).comp B.subtype).toAlgHom.codRestrict (E j) (himage j)).toLinearMap) ?_)
+    intro y
+    obtain ⟨p, hp⟩ := y.property
+    refine ⟨⟨F p, ?_⟩, Subtype.ext ((hc j p).trans hp)⟩
+    change F p ∈ B.toSubalgebra
+    rw [hB]
+    exact ⟨p, rfl⟩
 
 end
 end MO35207
@@ -1677,74 +1509,35 @@ theorem determinant_update (D : (Matrix m m ℂ)ˣ) (V : Matrix m n ℂ)
   rw [h, Matrix.det_mul, Matrix.det_one_add_mul_comm]
   simp only [Matrix.mul_assoc]
 
-private def interpolatingPencil {r : Type*} [Fintype r] [DecidableEq r]
-    (M : Matrix r r ℂ) : Matrix r r ℂ[X] := fun i j =>
-  C ((1 : Matrix r r ℂ) i j) + X * C ((M-1) i j)
-
 private theorem eval_interpolating_det {r : Type*} [Fintype r] [DecidableEq r]
     (M : Matrix r r ℂ) (t : ℂ) :
-    (interpolatingPencil M).det.eval t = (1 + t • (M-1)).det := by
-  change evalRingHom t (interpolatingPencil M).det = _
-  rw [(evalRingHom t).map_det]
+    (1-M).charpolyRev.eval t = (1 + t • (M-1)).det := by
+  rw [Matrix.charpolyRev, ← coe_evalRingHom, RingHom.map_det]
   congr 1
-  apply Matrix.ext
-  intro i j
-  change (interpolatingPencil M i j).eval t = _
-  simp [interpolatingPencil]
+  ext i j
+  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.add_apply,
+    Matrix.smul_apply, Matrix.one_apply]
+  split_ifs <;> simp <;> ring
 
 /-- A deformation starting at the identity can fail to be invertible at only finitely
 many complex parameters. This applies simultaneously to all colors and ports. -/
 theorem finite_singular_parameters (M : Matrix m m ℂ) :
-    {t : ℂ | ¬ IsUnit (1+t • M)}.Finite := by
-  let p := (interpolatingPencil (M+1)).det
-  have he (t : ℂ) : p.eval t = (1+t • M).det := by
-    have hsub : M+1-1 = M := by abel
-    exact (eval_interpolating_det (M+1) t).trans
-      (congrArg (fun Y : Matrix m m ℂ => (1+t • Y).det) hsub)
-  have hp : p ≠ 0 := by
-    intro h
-    have bad := he 0
-    simp [h] at bad
-  apply (Polynomial.finite_setOfPred_isRoot hp).subset
+    {t : ℂ | ¬ IsUnit (1+t • (M-1))}.Finite := by
+  apply (Polynomial.finite_setOfPred_isRoot (p := (1-M).charpolyRev)
+    fun h => one_ne_zero ((Matrix.eval_charpolyRev (M := 1-M)).symm.trans (by rw [h, eval_zero]))).subset
   intro t ht
-  change ¬ IsUnit (1+t • M) at ht
-  rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not] at ht
-  exact (he t).trans ht
-
-theorem simultaneously_invertible {ι : Type*} [Finite ι] {v : ι → Type*}
-    [∀ i, Fintype (v i)] [∀ i, DecidableEq (v i)] (M : (i : ι) → Matrix (v i) (v i) ℂ) :
-    Set.Infinite {t : ℂ | ∀ i, IsUnit (1+t • M i)} := by
-  have hf := Set.finite_iUnion (fun i => finite_singular_parameters (M i))
-  apply hf.infinite_compl.mono
-  intro t ht i
-  by_contra hn
-  exact ht (Set.mem_iUnion.mpr ⟨i,hn⟩)
+  rwa [Set.mem_setOf_eq, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not,
+    ← eval_interpolating_det] at ht
 
 /-- A determinant comparison near the identity suffices at any singular
 specialization too. Infinitely many deformation parameters suffice. -/
 theorem determinant_powers_at_specialization (M : Matrix m m ℂ) (N : Matrix n n ℂ)
     (a b : ℕ) (h : Set.Infinite {t : ℂ |
       (1 + t • (M-1)).det ^ a = (1 + t • (N-1)).det ^ b}) : M.det ^ a = N.det ^ b := by
-  have heq : (interpolatingPencil M).det ^ a = (interpolatingPencil N).det ^ b := by
+  have heq : (1-M).charpolyRev ^ a = (1-N).charpolyRev ^ b := by
     apply eq_of_infinite_eval_eq
     simpa [eval_pow, eval_interpolating_det] using h
   simpa [eval_pow, eval_interpolating_det, add_comm] using congrArg (eval (1 : ℂ)) heq
-
-theorem spectrum_eq_of_charpoly_powers (M : Matrix m m ℂ) (N : Matrix n n ℂ)
-    {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) (h : M.charpoly ^ a = N.charpoly ^ b) :
-    spectrum ℂ M = spectrum ℂ N := by
-  ext z
-  rw [M.mem_spectrum_iff_isRoot_charpoly, N.mem_spectrum_iff_isRoot_charpoly]
-  change M.charpoly.eval z = 0 ↔ N.charpoly.eval z = 0
-  have hval := congrArg (eval z) h
-  simp only [eval_pow] at hval
-  constructor
-  · intro hM
-    apply eq_zero_of_pow_eq_zero (n := b)
-    rw [← hval, hM, zero_pow ha]
-  · intro hN
-    apply eq_zero_of_pow_eq_zero (n := a)
-    rw [hval, hN, zero_pow hb]
 
 end
 end MO35207
@@ -1760,40 +1553,7 @@ noncomputable section
 open scoped Matrix.Norms.L2Operator
 variable {I : ℕ → Type} [∀ j, Fintype (I j)] [∀ j, DecidableEq (I j)]
 
-/-- All exceptional truncations are retained. Beyond the cutoff, equal positive powers
-of the characteristic polynomials give identical sets of roots. -/
-theorem finite_spectral_set_of_stabilization (x : (j : ℕ) → Matrix (I j) (I j) ℂ) (J : ℕ)
-    (h : ∀ j ≥ J, ∃ a b : ℕ, a ≠ 0 ∧ b ≠ 0 ∧ (x j).charpoly ^ a = (x J).charpoly ^ b) :
-    ∃ S : Finset ℂ, ∀ j, spectrum ℂ (x j) ⊆ (S : Set ℂ) := by
-  classical
-  refine ⟨(Finset.range (J+1)).biUnion (fun j => (x j).charpoly.roots.toFinset), ?_⟩
-  intro j z hz
-  have hroot (m : ℕ) (hm : z ∈ spectrum ℂ (x m)) : z ∈ (x m).charpoly.roots.toFinset :=
-    Multiset.mem_toFinset.mpr ((Polynomial.mem_roots (x m).charpoly_monic.ne_zero).mpr
-      ((x m).mem_spectrum_iff_isRoot_charpoly.mp hm))
-  apply Finset.mem_biUnion.mpr
-  by_cases hj : j < J
-  · exact ⟨j, Finset.mem_range.mpr (by omega), hroot j hz⟩
-  · obtain ⟨a,b,ha,hb,he⟩ := h j (by omega)
-    rw [spectrum_eq_of_charpoly_powers _ _ ha hb he] at hz
-    exact ⟨J, Finset.mem_range.mpr (by omega), hroot J hz⟩
-
 variable [∀ j, Nonempty (I j)]
-
-/-- A direct target for the tower construction. All remaining hypotheses concern its
-finite, algebraic matrix models. The bounded product, its closure, and the original
-universal C*-algebra statement are dealt with by the already checked reductions. -/
-theorem disproof_of_matrix_tower {n : ℕ} (u : (j : ℕ) → Fin n → Matrix (I j) (I j) ℂ)
-    (hu : ∀ j i, u j i ∈ unitary (Matrix (I j) (I j) ℂ))
-    (hgrow : ∀ d : ℕ, ∃ j, d < Module.finrank ℂ (FreeAlgebra.lift ℂ (withAdjoints (u j))).range)
-    (hstable : ∀ p : FreeAlgebra ℂ (Fin n ⊕ Fin n),
-      let x (j : ℕ) := hermitianPart (FreeAlgebra.lift ℂ (withAdjoints (u j)) p)
-      ∃ J, ∀ j ≥ J, ∃ a b : ℕ, a ≠ 0 ∧ b ≠ 0 ∧ (x j).charpoly ^ a = (x J).charpoly ^ b) :
-    ¬ (type_of% @OMA.S_mo_35207.main) := by
-  apply disproof_of_unitary_coordinates u hu hgrow
-  intro p
-  obtain ⟨J, hJ⟩ := hstable p
-  exact finite_spectral_set_of_stabilization _ J hJ
 
 end
 end MO35207
@@ -1900,15 +1660,6 @@ theorem unbounded_star_range (d : ℕ) : ∃ j, d < Module.finrank ℂ
     (FreeAlgebra.lift ℂ (withAdjoints (truncation j 0).tuple)).range :=
   ⟨d+1, (Nat.lt_succ_self d).trans_le ((dimension_truncation (d+1) 0).trans
     (dimension_le_star_range _))⟩
-
-/-- For these particular four unitaries only spectral stabilization remains to be proved. -/
-theorem disproof_of_truncation_stabilization
-    (hstable : ∀ p : FreeAlgebra ℂ (Fin 4 ⊕ Fin 4),
-      let x (j : ℕ) := hermitianPart (FreeAlgebra.lift ℂ (withAdjoints (truncation j 0).tuple) p)
-      ∃ J, ∀ j ≥ J, ∃ a b : ℕ, a ≠ 0 ∧ b ≠ 0 ∧ (x j).charpoly ^ a = (x J).charpoly ^ b) :
-    ¬ (type_of% @OMA.S_mo_35207.main) := by
-  apply disproof_of_matrix_tower (I := fun j => (truncation j 0).Index)
-    (fun j => (truncation j 0).tuple) (fun j => (truncation j 0).isUnitary) unbounded_star_range hstable
 
 end MatrixModel
 end
@@ -2257,15 +2008,8 @@ theorem stable_tests (hstep : stageFactorization J) : ∃ K, ∀ d ≥ K,
 
 theorem test_unit_iff {m n : MatrixModel} (h : sameTests J m n) (P : Pencil J) (hP : affine P) :
     IsUnit (test m P) ↔ IsUnit (test n P) := by
-  rw [Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, isUnit_iff_ne_zero]
-  have he := h P hP
-  constructor
-  · intro hm hn
-    rw [hn, zero_pow (Fintype.card_ne_zero (α := m.Index))] at he
-    exact (pow_ne_zero _ hm) he
-  · intro hn hm
-    rw [hm, zero_pow (Fintype.card_ne_zero (α := n.Index))] at he
-    exact (pow_ne_zero _ hn) he.symm
+  rw [Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, isUnit_iff_ne_zero,
+    ← pow_ne_zero_iff (Fintype.card_ne_zero (α := n.Index)), h P hP, pow_ne_zero_iff Fintype.card_ne_zero]
 
 end
 end MO35207.MatrixModel
@@ -2303,17 +2047,6 @@ theorem amplify_star (A : Matrix I I ℂ) :
   ext ⟨i,a⟩ ⟨j,b⟩
   exact congrArg (fun M : Matrix N N ℂ => M a b)
     ((algebraMap_star_comm (A j i) (A := Matrix N N ℂ)).symm)
-
-/-- A background amplified by the inner dimension and a single low-rank update give
-exactly the scalar power required by the normalized determinant comparison. -/
-theorem amplified_update (D : (Matrix I I ℂ)ˣ)
-    (V : Matrix (I × N) (J × N) ℂ) (K : Matrix (J × N) (J × N) ℂ)
-    (W : Matrix (J × N) (I × N) ℂ) :
-    (amplify N (D : Matrix I I ℂ) + V*K*W).det =
-      (D : Matrix I I ℂ).det ^ Fintype.card N *
-        (1 + K*W*amplify N (↑D⁻¹ : Matrix I I ℂ)*V).det := by
-  let D' := Units.map (amplify (I := I) N).toMonoidHom D
-  exact (determinant_update D' V K W).trans (by rw [← amplify_det (N := N)]; rfl)
 
 end
 end MO35207
@@ -2632,21 +2365,6 @@ theorem pencil_entry_algebra {g k : ℕ}
   · intro x hx s t hst
     exact corner_vanishes l hl s t (by simpa [l, pow_two] using hst) hx
 
-/-- If the entries of an invertible k-by-k block pencil are scalars plus
-Clifford vectors, every inverse block has zero opposite-corner entry as
-soon as k² < g. Scalar and matrix coefficients may be non-Hermitian. -/
-theorem inverse_pencil_corner {g k : ℕ} (hk : k ^ 2 < g)
-    (v : Fin k → Fin k → Mat g) (hv : ∀ i j, v i j ∈ vectors g)
-    (c : Fin k → Fin k → ℂ) (u : (Matrix (Fin k) (Fin k) (Mat g))ˣ)
-    (hu : ∀ i j, (u : Matrix (Fin k) (Fin k) (Mat g)) i j =
-      algebraMap ℂ (Mat g) (c i j) + v i j) :
-    ∀ i j, (↑u⁻¹ : Matrix (Fin k) (Fin k) (Mat g)) i j
-      (fun _ => false) (fun _ => true) = 0 := by
-  obtain ⟨B, hB, hvanish⟩ := pencil_entry_algebra v hv c
-  intro i j
-  apply hvanish _ (inverse_entries_mem B u (fun i j => (hu i j).symm ▸ hB i j) i j)
-  simpa [distance] using hk
-
 end
 end MO35207.Cube
 
@@ -2839,31 +2557,6 @@ theorem endpoint_pencil (lo hi : I) (u : A) (hu : star u * u = 1) (M : Matrix I 
   abel
 
 open _root_.MO35207.Cube in
-/-- At a stage with g > k², the compressed background resolvent is a scalar
-matrix tensored with the identity on the entire inner space. Its coefficients
-are independent of the inner unitary and its dimension. -/
-theorem coupled_stage_scalar {g k : ℕ} (hk : k ^ 2 < g)
-    (d : Fin g → (Block g k)ˣ)
-    (hd : ∀ l i j, ∃ a b : ℂ, (d l : Block g k) i j = a • (1 : Mat g) + b • gamma l)
-    (K : Matrix (Fin k) (Fin k) ℂ) (F : (PortMatrix g k)ˣ)
-    (hF : (F : PortMatrix g k) = Matrix.blockDiagonal (fun l => (d l : Block g k)) +
-      portCol g k * K.map (algebraMap ℂ (Mat g)) * portRow g k) :
-    ∃ Z : Matrix (Fin k) (Fin k) ℂ, ∀ (D : Type) [Ring D] [StarRing D] [Algebra ℂ D]
-      (u : D), star u * u = 1 → ∀ i j,
-      (∑ s : Vertex g, star (endColumn (fun _ => false) (fun _ => true) u s) *
-        ∑ t : Vertex g, (portRow g k * (↑F⁻¹ : PortMatrix g k) * portCol g k) i j s t •
-          endColumn (fun _ => false) (fun _ => true) u t) = algebraMap ℂ D (Z i j) := by
-  let G := portRow g k * (↑F⁻¹ : PortMatrix g k) * portCol g k
-  let lo : Vertex g := fun _ => false
-  let hi : Vertex g := fun _ => true
-  refine ⟨fun i j => G i j lo lo + G i j hi hi, ?_⟩
-  intro D _ _ _ u hu i j
-  have h01 : G i j lo hi = 0 := coupled_inverse_corner hk d hd K F hF i j lo
-  have h10 : G i j hi lo = 0 := coupled_inverse_corner hk d hd K F hF i j hi
-  change (∑ s, star (endColumn lo hi u s) * ∑ t, (G i j) s t • endColumn lo hi u t) = _
-  rw [endpoint_pencil lo hi u hu (G i j), h01, h10]
-  simp [Algebra.algebraMap_eq_smul_one]
-
 end
 end MO35207
 
@@ -3259,12 +2952,7 @@ open MatrixModel
 private theorem bad_nested {H V : Type} [Fintype H] [Fintype V] [DecidableEq H] [DecidableEq V]
     (M : Matrix H H (Matrix V V ℂ)) : {t : ℂ | ¬ IsUnit (1+t • (M-1))}.Finite := by
   let e := Matrix.compAlgEquiv H V ℂ ℂ
-  apply (finite_singular_parameters (e (M-1))).subset
-  intro t ht hu
-  apply ht
-  have hh := hu.map e.symm.toMonoidHom
-  change IsUnit (e.symm (1+t • e (M-1))) at hh
-  simpa only [map_add, map_one, map_smul, AlgEquiv.symm_apply_apply] using hh
+  exact (finite_singular_parameters (e M)).subset fun t ht hu => ht (by simpa using hu.map e.symm)
 
 theorem regular_background {k : ℕ} (j : ℕ) (P : Pencil (Fin k)) (hP : affine P) :
     Set.Infinite {t : ℂ | ∃ (D : (Matrix (Fin k × Outer j) (Fin k × Outer j) ℂ)ˣ)
@@ -3511,7 +3199,7 @@ namespace MatrixModel
 Polynomial linearization, iteration through any number of cubes, and passage to the
 infinite-dimensional C*-algebra are all included in the conclusion below. -/
 theorem disproof_of_stage_factorization
-    (hstep : ∀ (J : Type) [Fintype J] [DecidableEq J], stageFactorization J) :
+    (hstep : ∀ k, stageFactorization (Fin k)) :
     ¬ (type_of% @OMA.S_mo_35207.main) := by
   apply disproof_of_unitary_coordinates (M := fun j => Matrix (truncation j 0).Index (truncation j 0).Index ℂ)
     (fun j => (truncation j 0).tuple) (fun j => (truncation j 0).isUnitary) unbounded_star_range
@@ -3526,11 +3214,16 @@ theorem disproof_of_stage_factorization
       map_smul, map_add, show FreeAlgebra.lift ℂ (u d) q =
         star (FreeAlgebra.lift ℂ (u d) p) from hq _]
     rfl
-  obtain ⟨K,hK⟩ := stable_tests (hstep s.State)
+  let e := Fintype.equivFin s.State
+  obtain ⟨K,hK⟩ := stable_tests (hstep (Fintype.card s.State))
   have stable (d : ℕ) (hd : K ≤ d) (z : ℂ) : z ∈ spectrum ℂ (A d) ↔ z ∈ spectrum ℂ (A K) := by
+    have hr (m : MatrixModel) : IsUnit (test m (Matrix.reindex e e (s.pencil z))) ↔
+        IsUnit (test m (s.pencil z)) :=
+      MulEquiv.isUnit_map (f := (Matrix.reindexAlgEquiv ℂ ℂ (e.prodCongr (Equiv.refl m.Index))).toMulEquiv) (x := test m (s.pencil z))
     change z ∈ spectrum ℂ (s.value (u d)) ↔ z ∈ spectrum ℂ (s.value (u K))
     rw [s.spectrum_iff_singular, s.spectrum_iff_singular]
-    exact not_congr (test_unit_iff (hK d hd) _ (s.pencil_affine z))
+    exact not_congr (((hr _).symm.trans (test_unit_iff (hK d hd) _
+      fun i j => s.pencil_affine z _ _)).trans (hr _))
   refine ⟨(Finset.range (K+1)).biUnion (fun j => (A j).charpoly.roots.toFinset), ?_⟩
   intro d z hz
   rw [he] at hz
@@ -3571,46 +3264,11 @@ theorem finite_stage_factorization (k : ℕ) : stageFactorization (Fin k) := by
       D.val.det ^ m.order * M.det) (evaluated_reduction j m t C G).symm)
   · exact fun hw => reduced_scalar_det j t C G (hcut (by simpa only [Fintype.card_fin] using hw))
 
-variable {J K : Type} [Fintype J] [Fintype K] [DecidableEq J] [DecidableEq K]
-
-private theorem test_reindex (m : MatrixModel) (e : J ≃ K) (P : Pencil J) :
-    test m (Matrix.reindex e e P) = Matrix.reindex (e.prodCongr (Equiv.refl m.Index))
-      (e.prodCongr (Equiv.refl m.Index)) (test m P) := rfl
-
-private theorem det_test_reindex (m : MatrixModel) (e : J ≃ K) (P : Pencil J) :
-    (test m (Matrix.reindex e e P)).det = (test m P).det := by
-  rw [test_reindex,Matrix.det_reindex_self]
-
-private theorem deformed_reindex (m : MatrixModel) (e : J ≃ K) (P : Pencil J) (t : ℂ) :
-    (1+t • (test m (Matrix.reindex e e P)-1)).det = (1+t • (test m P-1)).det := by
-  let f := e.prodCongr (Equiv.refl m.Index)
-  let h := Matrix.reindexAlgEquiv ℂ ℂ f
-  have he : 1+t • (test m (Matrix.reindex e e P)-1) = h (1+t • (test m P-1)) := by
-    rw [map_add,map_smul,map_sub,map_one]
-    rfl
-  rw [he]
-  exact Matrix.det_reindex_self _ _
-
-theorem transport_factorization (e : J ≃ K) (h : stageFactorization K) : stageFactorization J := by
-  intro j P hP
-  have ha : affine (Matrix.reindex e e P) := fun i s => hP (e.symm i) (e.symm s)
-  apply (h j _ ha).mono
-  rintro t ⟨c,Q,hQ,hfactor,hcut⟩
-  refine ⟨c, Matrix.reindex e.symm e.symm Q, fun i s => hQ (e i) (e s), ?_, ?_⟩
-  · intro m
-    rw [det_test_reindex, ← deformed_reindex (step j m) e P t]
-    exact hfactor m
-  · intro hw
-    obtain ⟨z,hz⟩ := hcut ((Fintype.card_congr e) ▸ hw)
-    exact ⟨z, fun m => (det_test_reindex m e.symm Q).trans (hz m)⟩
-
 end
 end MO35207.MatrixModel
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_35207.main) := by
-  apply MO35207.MatrixModel.disproof_of_stage_factorization
-  intro J _ _
-  exact MO35207.MatrixModel.transport_factorization (Fintype.equivFin J)
-    (MO35207.MatrixModel.finite_stage_factorization (Fintype.card J))
+  exact MO35207.MatrixModel.disproof_of_stage_factorization
+    MO35207.MatrixModel.finite_stage_factorization
 
 end

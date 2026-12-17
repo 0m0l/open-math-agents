@@ -64,9 +64,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a245094.main := by
       have := h (n - 1) (by omega)
       have := h (n - 2) (by omega)
       have := h (n - 3) (by omega)
-      simp [show 3 ≤ n by omega, show n ≠ 8 by omega, show n ≠ 7 by omega, show n ≠ 6 by omega,
-        show n ≠ 5 by omega, show n ≠ 4 by omega, show n ≠ 3 by omega, show n ≠ 2 by omega,
-        show n ≠ 1 by omega, show n ≠ 0 by omega]
+      simp (disch := omega) [if_pos, if_neg]
       omega
   · have := h (2 * m) (by omega)
     have := h (2 * m + 1) (by omega)

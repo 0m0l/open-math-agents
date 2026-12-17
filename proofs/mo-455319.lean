@@ -1,7 +1,12 @@
 import OMAStatements.S_mo_455319
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic
+
+-- Original proof: @takanashi898 (PR #12719).
+-- Statement formalization: @jared-jasinski.
+-- Bounds use the convexity of a closed interval; the mean uses an existing a.e. equality.
 
 open MeasureTheory ProbabilityTheory Set Filter OMA.S_mo_455319
 open scoped ProbabilityTheory Topology ENNReal
@@ -45,31 +50,16 @@ private noncomputable def p8 (a : ℝ) (t : ℕ) : ℝ := ∫ x : ℝ, |x|^t ∂
 
 private theorem p9 (a : ℝ) (ha : 0 ≤ a) (t : ℕ) :
     a^t ≤ p8 a t ∧ p8 a t ≤ (a+1)^t := by
-  have hx : ∀ᵐ x ∂p1 a, x ∈ Ioc a (a+1) := ae_restrict_mem measurableSet_Ioc
-  constructor
-  · calc
-      a^t = ∫ _ : ℝ, a^t ∂p1 a := by simp
-      _ ≤ _ := integral_mono_ae (integrable_const _) (p5 a t) (hx.mono fun x h => by
-        change a^t ≤ |x|^t
-        rw [abs_of_nonneg (ha.trans h.1.le)]
-        exact pow_le_pow_left₀ ha h.1.le t)
-  · calc
-      _ ≤ ∫ _ : ℝ, (a+1)^t ∂p1 a := integral_mono_ae (p5 a t) (integrable_const _)
-        (hx.mono fun x h => by
-          change |x|^t ≤ (a+1)^t
-          rw [abs_of_nonneg (ha.trans h.1.le)]
-          exact pow_le_pow_left₀ (ha.trans h.1.le) h.2 t)
-      _ = _ := by simp
+  apply (convex_Icc _ _).integral_mem isClosed_Icc _ (p5 a t)
+  filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) measurableSet_Ioc] with x hx
+  rw [abs_of_nonneg (ha.trans hx.1.le)]
+  exact ⟨pow_le_pow_left₀ ha hx.1.le t, pow_le_pow_left₀ (ha.trans hx.1.le) hx.2 t⟩
 
 private theorem p10 (a : ℝ) (ha : 0 ≤ a) : p8 a 1 = a + 1/2 := by
-  unfold p8 p1
-  have e : (∫ x in Ioc a (a+1), |x|^1) = ∫ x in Ioc a (a+1), x^1 := by
-    apply setIntegral_congr_fun measurableSet_Ioc
-    intro x hx
-    change |x|^1 = x^1
-    rw [abs_of_nonneg (ha.trans hx.1.le)]
-  rw [e, ← intervalIntegral.integral_of_le (show a ≤ a+1 by linarith), integral_pow]
-  push_cast
+  simp only [p8, pow_one]
+  rw [integral_congr_ae ((p6 ha).mono fun _ hx => abs_of_nonneg hx)]
+  change (∫ x in Ioc a (a+1), x) = _
+  rw [← intervalIntegral.integral_of_le (show a ≤ a+1 by linarith), integral_id]
   ring
 
 private theorem p11 (a : ℝ) (n m : ℕ) : @powerSumMoment ℝ (model a) 1 obs n m =

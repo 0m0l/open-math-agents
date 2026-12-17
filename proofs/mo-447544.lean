@@ -13,15 +13,15 @@ coefficient-square sum 5, value 3 at 1, and leading coefficient −1. Every
 other coefficient lies in {0,1}. After normalizing G* to be monic, the first
 coefficient where the two products could differ would have to be even.
 
-Divide the exponents by their gcd. For any conjugate z of a repeated factor,
+Divide the q12 by their gcd. For any conjugate z of a repeated factor,
 both z and its inverse are double roots. The five signed powers u_i satisfy
 sum u_i = sum e_i*u_i = 0 and the same equations with u_i inverted. With
 D(T) the product of the five linear factors T−e_i, the values u_i*D'(e_i)
 interpolate a quadratic. The counterpart for inverse powers gives a second
-quadratic, and their product is fixed by its values at the five exponents.
+quadratic, and their product is fixed by its values at the five q12.
 Normalization at zero and degree-two reflection leave at most six choices
 even when the interpolating degree drops. The signed powers determine z.
-This bounds the degree of G by 6, independently of all four exponents.
+This bounds the degree of G by 6, independently of all four q12.
 
 Landau's inequality gives M(G)^4 ≤ 5. Exact integer coefficient bounds,
 Graeffe root squaring, and finite enumeration give either a real root or
@@ -37,24 +37,24 @@ open scoped Polynomial
 
 noncomputable def F (p q r n : ℕ) : ℤ[X] := 1+X^p+X^q+X^r-X^n
 
-private lemma coeff_F (p q r n k : ℕ) : (F p q r n).coeff k =
+private lemma q59 (p q r n k : ℕ) : (F p q r n).coeff k =
     (if k=0 then 1 else 0)+(if k=p then 1 else 0)+(if k=q then 1 else 0)+
       (if k=r then 1 else 0)-(if k=n then 1 else 0) := by
   simp [F,coeff_X_pow,coeff_one,eq_comm]
 
-private lemma moments_F {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n) :
+private lemma q29 {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n) :
     (F p q r n).sum (fun _ a => a^2) = 5 ∧ (F p q r n).eval 1 = 3 ∧
     (F p q r n).natDegree=n ∧ (F p q r n).leadingCoeff = -1 ∧ (F p q r n).coeff 0=1 := by
   classical
   have hc : ∀ k, k ∉ ({0,p,q,r,n}:Finset ℕ) → (F p q r n).coeff k=0 := by
     intro k hk
     simp only [Finset.mem_insert,Finset.mem_singleton,not_or] at hk
-    simp [coeff_F,hk.1,hk.2.1,hk.2.2.1,hk.2.2.2.1,hk.2.2.2.2]
+    simp [q59,hk.1,hk.2.1,hk.2.2.1,hk.2.2.2.1,hk.2.2.2.2]
   have eqs : (F p q r n).support ⊆ ({0,p,q,r,n}:Finset ℕ) := by
     intro k hk
     exact Classical.byContradiction fun h => (mem_support_iff.mp hk) (hc k h)
   have hcoeff : (F p q r n).coeff n = -1 := by
-    simp [coeff_F,show n≠0 by omega,show n≠p by omega,show n≠q by omega,hn.ne']
+    simp [q59,show n≠0 by omega,show n≠p by omega,show n≠q by omega,hn.ne']
   have hd : (F p q r n).natDegree=n := by
     apply natDegree_eq_of_le_of_coeff_ne_zero
     · apply natDegree_le_iff_coeff_eq_zero.mpr
@@ -71,11 +71,11 @@ private lemma moments_F {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r
     have hpr := hq.trans hr
     have hpn := hpr.trans hn
     have hqn := hr.trans hn
-    norm_num [coeff_F,hp.ne,hp.ne',h0q.ne,h0q.ne',h0r.ne,h0r.ne',h0n.ne,h0n.ne',
+    norm_num [q59,hp.ne,hp.ne',h0q.ne,h0q.ne',h0r.ne,h0r.ne',h0n.ne,h0n.ne',
       hq.ne,hq.ne',hr.ne,hr.ne',hn.ne,hn.ne',hpr.ne,hpr.ne',hpn.ne,hpn.ne',hqn.ne,hqn.ne']
-  · simp [coeff_F, hp.ne, show 0≠q by omega,show 0≠r by omega,show 0≠n by omega]
+  · simp [q59, hp.ne, show 0≠q by omega,show 0≠r by omega,show 0≠n by omega]
 
-private lemma binary_coeffs (A : ℤ[X]) (h2 : A.sum (fun _ a => a^2)=5)
+private lemma q38 (A : ℤ[X]) (h2 : A.sum (fun _ a => a^2)=5)
     (h1 : A.eval 1=3) (ht : A.leadingCoeff = -1) {k : ℕ} (hk : k≠A.natDegree) :
     A.coeff k=0 ∨ A.coeff k=1 := by
   classical
@@ -104,7 +104,7 @@ private lemma binary_coeffs (A : ℤ[X]) (h2 : A.sum (fun _ a => a^2)=5)
     · exact Or.inr (by omega)
   · exact Or.inl (notMem_support_iff.mp memk)
 
-private lemma sq_sum_swap (G H : ℤ[X]) :
+private lemma q66 (G H : ℤ[X]) :
     (G.mirror^2*H).sum (fun _ a => a^2) = (G^2*H).sum (fun _ a => a^2) := by
   let a := G.mirror^2*H
   let b := G^2*H
@@ -128,12 +128,12 @@ namespace FiveSparse
 open Polynomial
 open scoped Polynomial
 
-theorem repeated_factor_reciprocal {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r)
+theorem q19 {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r)
     (hn : r<n) {G : ℤ[X]} (hm : G.Monic) (hdvd : G^2 ∣ F p q r n) :
     G.mirror = G ∨ G.mirror = -G := by
   classical
   obtain ⟨H,hH⟩ := hdvd
-  obtain ⟨h2,h1,hdeg,hlead,hzero⟩ := moments_F hp hq hr hn
+  obtain ⟨h2,h1,hdeg,hlead,hzero⟩ := q29 hp hq hr hn
   have hc := congrArg (fun A : ℤ[X] => A.coeff 0) hH
   rw [hzero,coeff_zero_eq_eval_zero,eval_mul,eval_pow,← coeff_zero_eq_eval_zero,
     ← coeff_zero_eq_eval_zero] at hc
@@ -145,7 +145,7 @@ theorem repeated_factor_reciprocal {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q
     rw [trailingCoeff, natTrailingDegree_eq_zero.mpr (Or.inr hunit.ne_zero)]
   have hleadH : H.leadingCoeff = -1 := by simpa [hH,hm.leadingCoeff] using hlead
   let B := G.mirror^2*H
-  have h2b : B.sum (fun _ a => a^2)=5 := (sq_sum_swap G H).trans (hH ▸ h2)
+  have h2b : B.sum (fun _ a => a^2)=5 := (q66 G H).trans (hH ▸ h2)
   have h1b : B.eval 1=3 := by simpa [B,hH,mirror_eval_one] using h1
   have hLb : B.leadingCoeff = -1 := by
     rcases hs with e | e <;> simp [B,ht,e,hleadH]
@@ -183,8 +183,8 @@ theorem repeated_factor_reciprocal {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q
     rw [show (F p q r n).coeff k = -1 from top ▸ hlead,
       show B.coeff k = -1 from btop ▸ hLb] at hk
     omega
-  · have af := binary_coeffs _ h2 h1 hlead top
-    have bf := binary_coeffs B h2b h1b hLb (fun e => top (e.trans hDb))
+  · have af := q38 _ h2 h1 hlead top
+    have bf := q38 B h2b h1b hLb (fun e => top (e.trans hDb))
     omega
 
 end FiveSparse
@@ -193,10 +193,10 @@ namespace FiveSparse
 open Polynomial
 open scoped Polynomial
 
-theorem integral_double_factor {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
+theorem q27 {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
     {z : ℂ} (hz : aeval z (F p q r n)=0) (hd : aeval z (F p q r n).derivative=0) :
     IsIntegral ℤ z ∧ (minpoly ℤ z)^2 ∣ F p q r n := by
-  obtain ⟨_,_,_,hL,_⟩ := moments_F hp hq hr hn
+  obtain ⟨_,_,_,hL,_⟩ := q29 hp hq hr hn
   have hm : (-(F p q r n)).Monic := by rw [Monic,leadingCoeff_neg,hL]; norm_num
   have hi : IsIntegral ℤ z := by
     refine ⟨_,hm,?_⟩
@@ -218,11 +218,11 @@ theorem integral_double_factor {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) 
   obtain ⟨B,hB⟩ := minpoly.isIntegrallyClosed_dvd hi ((mul_eq_zero.mp hd).resolve_left hdg)
   exact ⟨B,by rw [hH,hB,pow_two,mul_assoc]⟩
 
-theorem mahler_bound {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
+theorem q62 {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
     {G : ℤ[X]} (hdiv : G^2 ∣ F p q r n) : ((G.map (Int.castRingHom ℂ)).mahlerMeasure)^4 ≤ 5 := by
   classical
   obtain ⟨H,hH⟩ := hdiv
-  obtain ⟨h2,_,_,hL,_⟩ := moments_F hp hq hr hn
+  obtain ⟨h2,_,_,hL,_⟩ := q29 hp hq hr hn
   have hHnz : H≠0 := by intro h; simp [hH,h] at hL
   let φ := Int.castRingHom ℂ
   let f := F p q r n
@@ -241,13 +241,13 @@ theorem mahler_bound {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
   rw [← sq, ← pow_mul, Real.mul_self_sqrt (by norm_num : (0:ℝ)≤5)] at sqb
   exact sqb
 
-theorem root_of_inverse {K : Type*} [Field K] [CharZero K] {g : ℤ[X]} {x : K} (hx : x≠0)
+theorem q28 {K : Type*} [Field K] [CharZero K] {g : ℤ[X]} {x : K} (hx : x≠0)
     (hr : g.reverse = g) (he : aeval x g=0) : aeval x⁻¹ g=0 := by
   let _ := invertibleOfNonzero hx
   have h := (eval₂_reverse_eq_zero_iff (algebraMap ℤ K) x g).mpr he
   simpa only [invOf_eq_inv,hr,aeval_def] using h
 
-theorem root_and_derivative_of_sq_dvd {K : Type*} [Field K] [CharZero K] {g f : ℤ[X]} {x : K}
+theorem q2 {K : Type*} [Field K] [CharZero K] {g f : ℤ[X]} {x : K}
     (hd : g^2 ∣ f) (h : aeval x g=0) : aeval x f=0 ∧ aeval x f.derivative=0 := by
   obtain ⟨q,rfl⟩ := hd
   simp [pow_two,derivative_mul,h]
@@ -258,33 +258,33 @@ namespace FiveSparse
 open Polynomial
 open scoped Polynomial
 
-private lemma const_eval {K : Type*} [Field K] [CharZero K] {p q r n : ℕ}
+private lemma q54 {K : Type*} [Field K] [CharZero K] {p q r n : ℕ}
     (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n) :
     aeval (0:K) (F p q r n)=1 := by
   simp [F,hp.ne',show q≠0 by omega,show r≠0 by omega,show n≠0 by omega]
 
-private theorem reverse_eq_self {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
+private theorem q47 {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
     {g : ℤ[X]} (hm : g.Monic) (hd : g^2 ∣ F p q r n) : g.reverse=g := by
   have dv : g ∣ F p q r n := (dvd_pow_self g two_ne_zero).trans hd
   have c0 : g.coeff 0 ≠ 0 := by
     intro h
     have dvd := Polynomial.eval_dvd (x:=0) dv
     rw [← coeff_zero_eq_eval_zero,h] at dvd
-    have hc := (moments_F hp hq hr hn).2.2.2.2
+    have hc := (q29 hp hq hr hn).2.2.2.2
     rw [← coeff_zero_eq_eval_zero,hc] at dvd
     simp at dvd
   have hmrev : g.mirror=g.reverse := by
     simp [mirror,natTrailingDegree_eq_zero.mpr (Or.inr c0)]
-  rcases repeated_factor_reciprocal hp hq hr hn hm hd with eq|eq
+  rcases q19 hp hq hr hn hm hd with eq|eq
   · rwa [hmrev] at eq
   · have ev := g.mirror_eval_one
     rw [eq,eval_neg] at ev
     have gz : g.eval 1=0 := by omega
     have dv1 := Polynomial.eval_dvd (x:=1) dv
-    rw [gz,(moments_F hp hq hr hn).2.1] at dv1
+    rw [gz,(q29 hp hq hr hn).2.1] at dv1
     norm_num at dv1
 
-private theorem degree_bound {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
+private theorem q63 {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
     {z : ℂ} (hi : IsIntegral ℤ z) (hd : (minpoly ℤ z)^2 ∣ F p q r n)
     (hrev : (minpoly ℤ z).reverse=minpoly ℤ z)
     (cb : ∀ S : Finset ℂ, (∀ x ∈ S, x≠0) →
@@ -313,16 +313,16 @@ private theorem degree_bound {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (h
     simpa only [IsRoot,G,eval_map_algebraMap] using e
   have nz (x : ℂ) (hx : x∈S) : x≠0 := by
     rintro rfl
-    have e := (root_and_derivative_of_sq_dvd hd (memS 0 hx)).1
-    rw [const_eval hp hq hr hn] at e
+    have e := (q2 hd (memS 0 hx)).1
+    rw [q54 hp hq hr hn] at e
     exact one_ne_zero e
   rw [← show S.card=(minpoly ℤ z).natDegree from degS]
   apply cb S nz
   intro x hx
   have e := memS x hx
-  have i := root_of_inverse (nz x hx) hrev e
-  obtain ⟨a,b⟩ := root_and_derivative_of_sq_dvd hd e
-  exact ⟨a,b,root_and_derivative_of_sq_dvd hd i⟩
+  have i := q28 (nz x hx) hrev e
+  obtain ⟨a,b⟩ := q2 hd e
+  exact ⟨a,b,q2 hd i⟩
 
 end FiveSparse
 
@@ -330,7 +330,7 @@ namespace FiveSparse
 open Polynomial
 open scoped Polynomial
 
-private lemma step_sign (P : ℝ[X]) {k : ℕ} (c : ℝ) (h : P.natDegree<k) (hc : c≠0) :
+private lemma q36 (P : ℝ[X]) {k : ℕ} (c : ℝ) (h : P.natDegree<k) (hc : c≠0) :
     (P+monomial k c).natDegree=k ∧ (P+monomial k c).leadingCoeff=c ∧
     (P+monomial k c).signVariations=P.signVariations+
       (if SignType.sign c = -SignType.sign P.leadingCoeff then 1 else 0) := by
@@ -344,7 +344,7 @@ private lemma step_sign (P : ℝ[X]) {k : ℕ} (c : ℝ) (h : P.natDegree<k) (hc
   have hnz : P+monomial k c≠0 := leadingCoeff_ne_zero.mp (by rwa [hl])
   rw [signVariations_eq_eraseLead_add_ite hnz,hl,he]
 
-private lemma count_two_doubles (P : ℝ[X]) (hP : P≠0) {x y : ℝ} (hx : 0<x) (hy : 0<y)
+private lemma q41 (P : ℝ[X]) (hP : P≠0) {x y : ℝ} (hx : 0<x) (hy : 0<y)
     (hne : x≠y) (hx' : P.IsRoot x ∧ P.derivative.IsRoot x)
     (hy' : P.IsRoot y ∧ P.derivative.IsRoot y) : 4≤P.signVariations := by
   classical
@@ -363,20 +363,20 @@ private lemma count_two_doubles (P : ℝ[X]) (hP : P≠0) {x y : ℝ} (hx : 0<x)
     simpa [hx,hy,Multiset.countP_eq_card_filter,Multiset.filter_singleton] using h
   exact lower.trans P.roots_countP_pos_le_signVariations
 
-private noncomputable def signedF (p q r n : ℕ) (a b c d : ℝ) : ℝ[X] :=
+private noncomputable def q13 (p q r n : ℕ) (a b c d : ℝ) : ℝ[X] :=
   1+monomial p a+monomial q b+monomial r c+monomial n d
 
-private lemma alternating_of_four {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
+private lemma q34 {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
     {a b c d : ℝ} (ha : a=1 ∨ a= -1) (hb : b=1 ∨ b= -1) (hc : c=1 ∨ c= -1) (hd : d=1 ∨ d= -1)
-    (h : 4 ≤ (signedF p q r n a b c d).signVariations) :
+    (h : 4 ≤ (q13 p q r n a b c d).signVariations) :
     a= -1 ∧ b=1 ∧ c= -1 ∧ d=1 := by
   let P : ℝ[X] := 1+monomial p a
   let Q := P+monomial q b
   let R := Q+monomial r c
-  have s0 := step_sign (1:ℝ[X]) a (by simpa using hp) (by rcases ha with h|h <;> norm_num [h])
-  have s1 := step_sign P b (s0.1.trans_lt hq) (by rcases hb with h|h <;> norm_num [h])
-  have s2 := step_sign Q c (s1.1.trans_lt hr) (by rcases hc with h|h <;> norm_num [h])
-  have s3 := step_sign R d (s2.1.trans_lt hn) (by rcases hd with h|h <;> norm_num [h])
+  have s0 := q36 (1:ℝ[X]) a (by simpa using hp) (by rcases ha with h|h <;> norm_num [h])
+  have s1 := q36 P b (s0.1.trans_lt hq) (by rcases hb with h|h <;> norm_num [h])
+  have s2 := q36 Q c (s1.1.trans_lt hr) (by rcases hc with h|h <;> norm_num [h])
+  have s3 := q36 R d (s2.1.trans_lt hn) (by rcases hd with h|h <;> norm_num [h])
   change 4 ≤ (R+monomial n d).signVariations at h
   rw [s3.2.2,s2.2.2,s1.2.2,s0.2.2,s0.2.1,s1.2.1,s2.2.1] at h
   have lone : (1 : ℝ[X]).signVariations=0 := by
@@ -385,19 +385,19 @@ private lemma alternating_of_four {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<
     rcases hd with rfl|rfl <;> norm_num [lone,Left.sign_neg] at h
   all_goals norm_num
 
-theorem signed_real_exclusion {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
+theorem q10 {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (hn : r<n)
     {a b c d : ℝ} (ha : a=1 ∨ a= -1) (hb : b=1 ∨ b= -1) (hc : c=1 ∨ c= -1) (hd : d=1 ∨ d= -1)
     {t u : ℝ} (ht : 0<t) (ht' : t<1) (hu : 0<u) (hne : t≠u)
-    (h1 : (signedF p q r n a b c d).IsRoot t ∧ (signedF p q r n a b c d).derivative.IsRoot t)
-    (h2 : (signedF p q r n a b c d).IsRoot u ∧ (signedF p q r n a b c d).derivative.IsRoot u) : False := by
-  let P := signedF p q r n a b c d
+    (h1 : (q13 p q r n a b c d).IsRoot t ∧ (q13 p q r n a b c d).derivative.IsRoot t)
+    (h2 : (q13 p q r n a b c d).IsRoot u ∧ (q13 p q r n a b c d).derivative.IsRoot u) : False := by
+  let P := q13 p q r n a b c d
   have hc0 : P.coeff 0=1 := by
-    simp [P,signedF,coeff_monomial,hp.ne',show q≠0 by omega,show r≠0 by omega,show n≠0 by omega]
+    simp [P,q13,coeff_monomial,hp.ne',show q≠0 by omega,show r≠0 by omega,show n≠0 by omega]
   have hP : P≠0 := by intro e; simp [e] at hc0
-  obtain ⟨rfl,rfl,rfl,rfl⟩ := alternating_of_four hp hq hr hn ha hb hc hd
-    (count_two_doubles P hP ht hu hne h1 h2)
+  obtain ⟨rfl,rfl,rfl,rfl⟩ := q34 hp hq hr hn ha hb hc hd
+    (q41 P hP ht hu hne h1 h2)
   have h0 := h1.1
-  simp [Polynomial.IsRoot,signedF,eval_monomial] at h0
+  simp [Polynomial.IsRoot,q13,eval_monomial] at h0
   have htp : t^p<1 := pow_lt_one₀ ht.le ht' hp.ne'
   have hqr : t^r≤t^q := pow_le_pow_of_le_one ht.le ht'.le hr.le
   linarith [pow_pos ht n]
@@ -408,13 +408,13 @@ namespace FiveSparse
 open Polynomial
 open scoped Polynomial
 
-private lemma signed_double {p q r n : ℕ} {s t : ℝ}
+private lemma q37 {p q r n : ℕ} {s t : ℝ}
     (hz : aeval (s*t) (F p q r n)=0) (hd : aeval (s*t) (F p q r n).derivative=0) :
-    (signedF p q r n (s^p) (s^q) (s^r) (-(s^n))).IsRoot t ∧
-    (signedF p q r n (s^p) (s^q) (s^r) (-(s^n))).derivative.IsRoot t := by
+    (q13 p q r n (s^p) (s^q) (s^r) (-(s^n))).IsRoot t ∧
+    (q13 p q r n (s^p) (s^q) (s^r) (-(s^n))).derivative.IsRoot t := by
   let f := (F p q r n).map (algebraMap ℤ ℝ)
-  have e : signedF p q r n (s^p) (s^q) (s^r) (-(s^n))=f.comp (C s*X) := by
-    simp [signedF,f,F,← C_mul_X_pow_eq_monomial,mul_pow,sub_eq_add_neg]
+  have e : q13 p q r n (s^p) (s^q) (s^r) (-(s^n))=f.comp (C s*X) := by
+    simp [q13,f,F,← C_mul_X_pow_eq_monomial,mul_pow,sub_eq_add_neg]
   have h0 : f.eval (s*t)=0 := (eval_map_algebraMap _ _).trans hz
   have h1 : f.derivative.eval (s*t)=0 := by
     rw [show f=(F p q r n).map (algebraMap ℤ ℝ) from rfl,derivative_map,eval_map_algebraMap,hd]
@@ -454,13 +454,13 @@ private lemma real_exclusion {p q r n : ℕ} (hp : 0<p) (hq : p<q) (hr : q<r) (h
     intro e
     rw [e,mul_one] at hst
     exact hs.elim (fun h => x1 (hst.symm.trans h)) (fun h => xm (hst.symm.trans h))
-  have H := signed_double (s:=s) (t:=t) (hst ▸ h.1) (hst ▸ h.2)
-  have I := signed_double (s:=s) (t:=t⁻¹) (hsi ▸ hi.1) (hsi ▸ hi.2)
+  have H := q37 (s:=s) (t:=t) (hst ▸ h.1) (hst ▸ h.2)
+  have I := q37 (s:=s) (t:=t⁻¹) (hsi ▸ hi.1) (hsi ▸ hi.2)
   have posi : 0<t⁻¹ := inv_pos.mpr ht
   rcases lt_or_gt_of_ne ht1 with lt|gt
-  · exact signed_real_exclusion hp hq hr hn (signPow _) (signPow _) (signPow _) signN
+  · exact q10 hp hq hr hn (signPow _) (signPow _) (signPow _) signN
       ht lt posi (lt.trans (one_lt_inv₀ ht |>.mpr lt)).ne H I
-  · exact signed_real_exclusion hp hq hr hn (signPow _) (signPow _) (signPow _) signN
+  · exact q10 hp hq hr hn (signPow _) (signPow _) (signPow _) signN
       posi (inv_lt_one_of_one_lt₀ gt) ht ((inv_lt_one_of_one_lt₀ gt).trans gt).ne I H
 
 end FiveSparse
@@ -469,44 +469,44 @@ namespace OMA.S_mo_447544
 namespace Interpolation
 open Polynomial Finset
 
-noncomputable def numerator (e u : Fin 5 → ℂ) : ℂ[X] :=
+noncomputable def q5 (e u : Fin 5 → ℂ) : ℂ[X] :=
     C (u 2 * e 2 * (e 2-e 1)) * (X-C (e 3)) * (X-C (e 4))
   + C (u 3 * e 3 * (e 3-e 1)) * (X-C (e 2)) * (X-C (e 4))
   + C (u 4 * e 4 * (e 4-e 1)) * (X-C (e 2)) * (X-C (e 3))
 
-noncomputable def weight (e : Fin 5 → ℂ) : Fin 5 → ℂ :=
+noncomputable def q14 (e : Fin 5 → ℂ) : Fin 5 → ℂ :=
   ![(e 0-e 1)*(e 0-e 2)*(e 0-e 3)*(e 0-e 4),
     (e 1-e 0)*(e 1-e 2)*(e 1-e 3)*(e 1-e 4),
     (e 2-e 0)*(e 2-e 1)*(e 2-e 3)*(e 2-e 4),
     (e 3-e 0)*(e 3-e 1)*(e 3-e 2)*(e 3-e 4),
     (e 4-e 0)*(e 4-e 1)*(e 4-e 2)*(e 4-e 3)]
 
-lemma weight_ne (e : Fin 5 → ℂ) (he : Function.Injective e) (i : Fin 5) : weight e i ≠ 0 := by
-  fin_cases i <;> simp [weight,he.eq_iff,sub_ne_zero]
+lemma q35 (e : Fin 5 → ℂ) (he : Function.Injective e) (i : Fin 5) : q14 e i ≠ 0 := by
+  fin_cases i <;> simp [q14,he.eq_iff,sub_ne_zero]
 
-lemma numerator_degree (e u : Fin 5 → ℂ) : (numerator e u).natDegree ≤ 2 := by
-  unfold numerator
+lemma q26 (e u : Fin 5 → ℂ) : (q5 e u).natDegree ≤ 2 := by
+  unfold q5
   compute_degree
 
-lemma numerator_eval (e u : Fin 5 → ℂ) (h0 : e 0 = 0)
+lemma q33 (e u : Fin 5 → ℂ) (h0 : e 0 = 0)
     (hu : ∑ i, u i = 0) (heu : ∑ i, e i*u i = 0) (i : Fin 5) :
-    (numerator e u).eval (e i) = u i * weight e i := by
+    (q5 e u).eval (e i) = u i * q14 e i := by
   simp only [Fin.sum_univ_five,h0,zero_mul,zero_add] at hu heu
   fin_cases i
-  · change (numerator e u).eval (e 0) = u 0 * weight e 0
-    simp [numerator,weight,h0]
+  · change (q5 e u).eval (e 0) = u 0 * q14 e 0
+    simp [q5,q14,h0]
     linear_combination (e 2*e 3*e 4)*heu - (e 1*e 2*e 3*e 4)*hu
-  · change (numerator e u).eval (e 1) = u 1 * weight e 1
-    simp [numerator,weight,h0]
+  · change (q5 e u).eval (e 1) = u 1 * q14 e 1
+    simp [q5,q14,h0]
     linear_combination -((e 1-e 2)*(e 1-e 3)*(e 1-e 4))*heu
-  · change (numerator e u).eval (e 2) = u 2 * weight e 2
-    simp [numerator,weight,h0]
+  · change (q5 e u).eval (e 2) = u 2 * q14 e 2
+    simp [q5,q14,h0]
     ring
-  · change (numerator e u).eval (e 3) = u 3 * weight e 3
-    simp [numerator,weight,h0]
+  · change (q5 e u).eval (e 3) = u 3 * q14 e 3
+    simp [q5,q14,h0]
     ring
-  · change (numerator e u).eval (e 4) = u 4 * weight e 4
-    simp [numerator,weight,h0]
+  · change (q5 e u).eval (e 4) = u 4 * q14 e 4
+    simp [q5,q14,h0]
     ring
 
 end Interpolation
@@ -518,7 +518,7 @@ open Interpolation
 
 /-- Four moment equations bound the number of distinct reciprocal profiles at five
 nodes by the number of pairs of roots of a fixed quartic. -/
-theorem reciprocal_profile_bound (S : Finset ℂ) (e : Fin 5 → ℂ) (he : Function.Injective e)
+theorem q22 (S : Finset ℂ) (e : Fin 5 → ℂ) (he : Function.Injective e)
     (he0 : e 0 = 0) (u : ℂ → Fin 5 → ℂ) (hi : Set.InjOn u (↑S : Set ℂ))
     (h0 : ∀ z ∈ S, u z 0 = 1) (hne : ∀ z ∈ S, ∀ i, u z i ≠ 0)
     (h : ∀ z ∈ S, (∑ i, u z i) = 0 ∧ (∑ i, e i * u z i) = 0 ∧
@@ -526,14 +526,14 @@ theorem reciprocal_profile_bound (S : Finset ℂ) (e : Fin 5 → ℂ) (he : Func
   classical
   obtain hs | ⟨z₀,hz₀⟩ := S.eq_empty_or_nonempty
   · simp [hs]
-  let A (z : ℂ) := numerator e (u z)
-  let B (z : ℂ) := numerator e (fun i => (u z i)⁻¹)
-  have ha (z : ℂ) (hz : z ∈ S) (i : Fin 5) : (A z).eval (e i) = u z i * weight e i :=
-    numerator_eval e _ he0 (h z hz).1 (h z hz).2.1 i
-  have hb (z : ℂ) (hz : z ∈ S) (i : Fin 5) : (B z).eval (e i) = (u z i)⁻¹ * weight e i :=
-    numerator_eval e _ he0 (h z hz).2.2.1 (h z hz).2.2.2 i
-  have ha₂ (z) : (A z).natDegree ≤ 2 := numerator_degree e _
-  have hb₂ (z) : (B z).natDegree ≤ 2 := numerator_degree e _
+  let A (z : ℂ) := q5 e (u z)
+  let B (z : ℂ) := q5 e (fun i => (u z i)⁻¹)
+  have ha (z : ℂ) (hz : z ∈ S) (i : Fin 5) : (A z).eval (e i) = u z i * q14 e i :=
+    q33 e _ he0 (h z hz).1 (h z hz).2.1 i
+  have hb (z : ℂ) (hz : z ∈ S) (i : Fin 5) : (B z).eval (e i) = (u z i)⁻¹ * q14 e i :=
+    q33 e _ he0 (h z hz).2.2.1 (h z hz).2.2.2 i
+  have ha₂ (z) : (A z).natDegree ≤ 2 := q26 e _
+  have hb₂ (z) : (B z).natDegree ≤ 2 := q26 e _
   have hab (z) : (A z*B z).natDegree ≤ 4 := (natDegree_mul_le).trans (Nat.add_le_add (ha₂ _) (hb₂ _))
   have eqn (z : ℂ) (hz : z ∈ S) : A z * B z = A z₀ * B z₀ := by
     apply eq_of_natDegree_lt_card_of_eval_eq _ _ he
@@ -544,11 +544,11 @@ theorem reciprocal_profile_bound (S : Finset ℂ) (e : Fin 5 → ℂ) (he : Func
         lt_of_le_of_lt (max_le (hab _) (hab _)) (by decide))
   let f (z : ℂ) := (A z).reflect 2
   let U := (A z₀ * B z₀).reflect 4
-  have coeff (z : ℂ) (hz : z ∈ S) : (f z).coeff 2 = weight e 0 := by
+  have coeff (z : ℂ) (hz : z ∈ S) : (f z).coeff 2 = q14 e 0 := by
     simpa [f,revAt_le,coeff_zero_eq_eval_zero,he0,h0 z hz] using ha z hz 0
   have deg (z : ℂ) (hz : z ∈ S) : (f z).natDegree = 2 :=
     natDegree_eq_of_le_of_coeff_ne_zero (natDegree_reflect_le.trans (max_le (by rfl) (ha₂ z)))
-      ((coeff z hz).trans_ne (weight_ne e he 0))
+      ((coeff z hz).trans_ne (q35 e he 0))
   have hU (z : ℂ) (hz : z ∈ S) : U = f z * (B z).reflect 2 := by
     dsimp [U,f]; rw [← eqn z hz]; exact reflect_mul _ _ (ha₂ z) (hb₂ z)
   have Unz : U ≠ 0 := by
@@ -557,11 +557,11 @@ theorem reciprocal_profile_bound (S : Finset ℂ) (e : Fin 5 → ℂ) (he : Func
     · intro hh
       have heval := ha z₀ hz₀ 0
       simp [hh,h0 z₀ hz₀] at heval
-      exact weight_ne e he 0 heval.symm
+      exact q35 e he 0 heval.symm
     · intro hh
       have heval := hb z₀ hz₀ 0
       simp [hh,h0 z₀ hz₀] at heval
-      exact weight_ne e he 0 heval.symm
+      exact q35 e he 0 heval.symm
   let P := U.roots.powersetCard 2
   have maps : Set.MapsTo (fun z => (f z).roots) (↑S : Set ℂ) (↑P.toFinset : Set (Multiset ℂ)) := by
     intro z hz
@@ -578,7 +578,7 @@ theorem reciprocal_profile_bound (S : Finset ℂ) (e : Fin 5 → ℂ) (he : Func
     have ea : A z = A w := by simpa [f] using congrArg (Polynomial.reflect 2) eqf
     apply hi hz hw; funext i
     have ee := congrArg (fun p : ℂ[X] => p.eval (e i)) ea
-    simpa [ha z hz i,ha w hw i,weight_ne e he i] using ee
+    simpa [ha z hz i,ha w hw i,q35 e he i] using ee
   have hdegU : U.natDegree ≤ 4 := natDegree_reflect_le.trans (max_le (by rfl) (hab z₀))
   calc
     _ ≤ P.toFinset.card := Finset.card_le_card_of_injOn _ maps inj
@@ -591,8 +591,8 @@ end OMA.S_mo_447544
 
 namespace OMA.S_mo_447544
 
-/-- Nonzero complex numbers are determined by their powers at relatively prime exponents. -/
-theorem eq_of_four_powers {p q r n : ℕ} (hg : p.gcd (q.gcd (r.gcd n)) = 1)
+/-- Nonzero complex numbers are determined by their powers at relatively prime q12. -/
+theorem q40 {p q r n : ℕ} (hg : p.gcd (q.gcd (r.gcd n)) = 1)
     {z w : ℂ} (hw : w ≠ 0) (hp : z^p = w^p) (hq : z^q = w^q)
     (hr : z^r = w^r) (hn : z^n = w^n) : z = w := by
   have aux (k : ℕ) (hk : z^k = w^k) : orderOf (z/w) ∣ k :=
@@ -607,50 +607,50 @@ namespace OMA.S_mo_447544
 open Polynomial Finset
 namespace Interpolation
 
-noncomputable def exponents (p q r n : ℕ) : Fin 5 → ℂ := ![0,(p:ℂ),(q:ℂ),(r:ℂ),(n:ℂ)]
+noncomputable def q12 (p q r n : ℕ) : Fin 5 → ℂ := ![0,(p:ℂ),(q:ℂ),(r:ℂ),(n:ℂ)]
 noncomputable def powers (p q r n : ℕ) (z : ℂ) : Fin 5 → ℂ := ![1,z^p,z^q,z^r,-z^n]
 noncomputable def five (p q r n : ℕ) : ℂ[X] := 1 + X^p + X^q + X^r - X^n
 
-lemma euler_xpow (z : ℂ) {k : ℕ} (hk : 0 < k) :
+lemma q24 (z : ℂ) {k : ℕ} (hk : 0 < k) :
     z * (Polynomial.derivative (X^k : ℂ[X])).eval z = (k:ℂ)*z^k := by
   obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
   rw [Polynomial.derivative_X_pow]
   simp only [Nat.succ_sub_one,eval_mul,eval_C,eval_pow,eval_X,pow_succ]
   ring
 
-lemma moments_of_double {p q r n : ℕ} (hp : 0 < p) (hq : 0 < q) (hr : 0 < r) (hn : 0 < n)
+lemma q23 {p q r n : ℕ} (hp : 0 < p) (hq : 0 < q) (hr : 0 < r) (hn : 0 < n)
     (z : ℂ) (h : (five p q r n).IsRoot z) (dh : (five p q r n).derivative.IsRoot z) :
     (∑ i, powers p q r n z i) = 0 ∧
-      (∑ i, exponents p q r n i*powers p q r n z i) = 0 := by
+      (∑ i, q12 p q r n i*powers p q r n z i) = 0 := by
   constructor
   · simpa [five,Polynomial.IsRoot,powers,Fin.sum_univ_five,sub_eq_add_neg,add_assoc] using h
   · have hh := congrArg (z * ·) dh
     change z * (five p q r n).derivative.eval z = z * 0 at hh
     simp only [five,derivative_sub,derivative_add,derivative_one,zero_add,eval_sub,eval_add,
-      mul_sub,mul_add,euler_xpow z hp,euler_xpow z hq,euler_xpow z hr,euler_xpow z hn,mul_zero] at hh
-    simpa [exponents,powers,Fin.sum_univ_five,sub_eq_add_neg,add_assoc] using hh
+      mul_sub,mul_add,q24 z hp,q24 z hq,q24 z hr,q24 z hn,mul_zero] at hh
+    simpa [q12,powers,Fin.sum_univ_five,sub_eq_add_neg,add_assoc] using hh
 
 end Interpolation
 open Interpolation
 
 /-- At most six nonzero numbers can be double roots together with their reciprocals. -/
-theorem reciprocal_double_roots_card (S : Finset ℂ) {p q r n : ℕ} (hp : 0 < p) (hpq : p < q)
+theorem q15 (S : Finset ℂ) {p q r n : ℕ} (hp : 0 < p) (hpq : p < q)
     (hqr : q < r) (hrn : r < n) (hg : p.gcd (q.gcd (r.gcd n)) = 1)
     (hne : ∀ z ∈ S, z ≠ 0) (hh : ∀ z ∈ S, (five p q r n).IsRoot z ∧
       (five p q r n).derivative.IsRoot z ∧ (five p q r n).IsRoot z⁻¹ ∧
       (five p q r n).derivative.IsRoot z⁻¹) : S.card ≤ 6 := by
-  let v := exponents p q r n
+  let v := q12 p q r n
   let u := powers p q r n
   have h₁ : Function.Injective v := by
     have hm : StrictMono (![0,p,q,r,n] : Fin 5 → ℕ) := by
       apply Fin.strictMono_iff_lt_succ.mpr
       intro i; fin_cases i <;> simp_all
     intro i j ee; apply hm.injective
-    have hcv (a : Fin 5) : v a = ((![0,p,q,r,n] a : ℕ) : ℂ) := by fin_cases a <;> simp [v,exponents]
+    have hcv (a : Fin 5) : v a = ((![0,p,q,r,n] a : ℕ) : ℂ) := by fin_cases a <;> simp [v,q12]
     rw [hcv i,hcv j] at ee; exact_mod_cast ee
-  apply reciprocal_profile_bound S v h₁ rfl u
+  apply q22 S v h₁ rfl u
   · intro z hz w hw eqp
-    apply eq_of_four_powers hg (hne w hw)
+    apply q40 hg (hne w hw)
     · exact congrFun eqp 1
     · exact congrFun eqp 2
     · exact congrFun eqp 3
@@ -661,33 +661,14 @@ theorem reciprocal_double_roots_card (S : Finset ℂ) {p q r n : ℕ} (hp : 0 < 
     have hq := hp.trans hpq
     have hr := hq.trans hqr
     obtain ⟨ha,hb,hc,hd⟩ := hh z hz
-    obtain ⟨a,b⟩ := moments_of_double hp hq hr (hr.trans hrn) z ha hb
-    obtain ⟨c,d⟩ := moments_of_double hp hq hr (hr.trans hrn) z⁻¹ hc hd
+    obtain ⟨a,b⟩ := q23 hp hq hr (hr.trans hrn) z ha hb
+    obtain ⟨c,d⟩ := q23 hp hq hr (hr.trans hrn) z⁻¹ hc hd
     have inv (i : Fin 5) : (u z i)⁻¹ = u z⁻¹ i := by fin_cases i <;> simp [u,powers,inv_pow]
     exact ⟨a,b,by simpa only [inv] using c,by simpa only [inv] using d⟩
 
 /-- In particular the degree of a separable rational factor is at most six if each
 complex conjugate and its reciprocal are double roots. -/
-theorem reciprocal_separable_degree (f : ℚ[X]) (hf : f.Separable) {p q r n : ℕ}
-    (hp : 0 < p) (hpq : p < q) (hqr : q < r) (hrn : r < n)
-    (hg : p.gcd (q.gcd (r.gcd n)) = 1)
-    (hh : ∀ z : ℂ, (f.map (algebraMap ℚ ℂ)).IsRoot z → z ≠ 0 ∧
-      (five p q r n).IsRoot z ∧ (five p q r n).derivative.IsRoot z ∧
-      (five p q r n).IsRoot z⁻¹ ∧ (five p q r n).derivative.IsRoot z⁻¹) : f.natDegree ≤ 6 := by
-  classical
-  let s := (f.map (algebraMap ℚ ℂ)).roots.toFinset
-  have hz (z : ℂ) (h : z ∈ s) := hh z (Polynomial.isRoot_of_mem_roots (Multiset.mem_toFinset.mp h))
-  have hc := reciprocal_double_roots_card s hp hpq hqr hrn hg (fun z h => (hz z h).1) (fun z h => (hz z h).2)
-  simpa [s,Multiset.toFinset_card_of_nodup (Polynomial.nodup_roots hf.map), IsAlgClosed.card_roots_eq_natDegree] using hc
-
-end OMA.S_mo_447544
-
-namespace OMA.S_mo_447544
-open Polynomial Interpolation
-
-/-- Removing the common divisor of the exponents is legitimate for multiple roots:
-composition with a power has nonzero derivative at every nonzero complex number. -/
-theorem main_of_coprime (h : ∀ p q r n : ℕ, 0 < p → p < q → q < r → r < n →
+theorem q48 (h : ∀ p q r n : ℕ, 0 < p → p < q → q < r → r < n →
     p.gcd (q.gcd (r.gcd n)) = 1 → ∀ z : ℂ, (five p q r n).IsRoot z →
     ¬ (five p q r n).derivative.IsRoot z) :
     ∀ p q r n : ℕ, 0 < p → p < q → q < r → r < n → ∀ z : ℂ,
@@ -723,7 +704,7 @@ theorem main_of_coprime (h : ∀ p q r n : ℕ, 0 < p → p < q → q < r → r 
   rw [Polynomial.IsRoot,heq,derivative_comp,eval_mul,eval_comp,eval_pow,eval_X] at hd
   have hnz : (Polynomial.derivative (X^d : ℂ[X])).eval z ≠ 0 := by
     intro he
-    have hh := euler_xpow z hdpos
+    have hh := q24 z hdpos
     rw [he,mul_zero] at hh
     exact mul_ne_zero (Nat.cast_ne_zero.mpr hdpos.ne') (pow_ne_zero _ zne) hh.symm
   exact h a b c k hapos hab hbc hck hg (z^d) hz ((mul_eq_zero.mp hd).resolve_left hnz)
@@ -734,7 +715,7 @@ namespace OMA.S_mo_447544
 open Polynomial
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 2500000 in
-private lemma small_order {k : ℕ} (hk : 0 < k) (hd : k.totient ≤ 6) : k ≤ 18 := by
+private lemma q67 {k : ℕ} (hk : 0 < k) (hd : k.totient ≤ 6) : k ≤ 18 := by
   induction k using Nat.strong_induction_on with
   | h k ih =>
     by_cases h1 : k = 1
@@ -761,24 +742,24 @@ private lemma small_order {k : ℕ} (hk : 0 < k) (hd : k.totient ≤ 6) : k ≤ 
     have hc : ∀ j : Fin 127, j.val.totient ≤ 6 → j.val ≤ 18 := by decide
     exact hc ⟨k,by omega⟩ hd
 
-private theorem neg_prime (l : ℕ) (hl : l.Prime) (hodd : ¬ 2 ∣ l)
+private theorem q60 (l : ℕ) (hl : l.Prime) (hodd : ¬ 2 ∣ l)
     (hval : (cyclotomic l ℤ).eval (-1) = 1) : (cyclotomic (l*2) ℤ).eval (-1)=l := by
   have : Fact l.Prime := ⟨hl⟩
   have h := congrArg (Polynomial.eval (-1 : ℤ))
     (cyclotomic_expand_eq_cyclotomic_mul Nat.prime_two hodd (n := l) ℤ)
   simpa [expand_eval,eval_mul,hval] using h.symm
 
-private theorem minus_values (k : ℕ) (h : k = 6 ∨ k = 10 ∨ k = 14 ∨ k = 18) :
+private theorem q61 (k : ℕ) (h : k = 6 ∨ k = 10 ∨ k = 14 ∨ k = 18) :
     (cyclotomic k ℤ).eval (-1) = 3 ∨ (cyclotomic k ℤ).eval (-1) = 5 ∨
       (cyclotomic k ℤ).eval (-1) = 7 := by
   rcases h with rfl|rfl|rfl|rfl
   · left; simp
   · right; left
-    exact neg_prime 5 (by decide) (by decide) (by
+    exact q60 5 (by decide) (by decide) (by
       have : Fact (Nat.Prime 5) := ⟨by decide⟩
       norm_num [cyclotomic_prime,Finset.sum_range_succ])
   · right; right
-    exact neg_prime 7 (by decide) (by decide) (by
+    exact q60 7 (by decide) (by decide) (by
       have : Fact (Nat.Prime 7) := ⟨by decide⟩
       norm_num [cyclotomic_prime,Finset.sum_range_succ])
   · left
@@ -787,7 +768,7 @@ private theorem minus_values (k : ℕ) (h : k = 6 ∨ k = 10 ∨ k = 14 ∨ k = 
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 2500000 in
-private lemma fourth_exclusion (p q r n : ℕ) :
+private lemma q43 (p q r n : ℕ) :
     ¬(cyclotomic 12 ℤ)^2 ∣ (1+X^p+X^q+X^r-X^n : ℤ[X]) := by
   let u : GaussianInt := ⟨0, 1⟩
   have hu : u^4=1 := by decide
@@ -823,18 +804,18 @@ private lemma fourth_exclusion (p q r n : ℕ) :
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 2500000 in
 /-- No cyclotomic polynomial of degree at most six occurs twice in the five-term polynomial. -/
-theorem cyclotomic_sq_not_dvd {k : ℕ} (hk : 0 < k) (hd : k.totient ≤ 6)
+theorem q30 {k : ℕ} (hk : 0 < k) (hd : k.totient ≤ 6)
     (p q r n : ℕ) : ¬ (cyclotomic k ℤ)^2 ∣ (1+X^p+X^q+X^r-X^n : ℤ[X]) := by
   intro h
-  have h18 := small_order hk hd
+  have h18 := q67 hk hd
   by_cases h12 : k=12
-  · exact fourth_exclusion p q r n (h12 ▸ h)
+  · exact q43 p q r n (h12 ▸ h)
   by_cases hminus : k=6 ∨ k=10 ∨ k=14 ∨ k=18
   · have H := map_dvd (evalRingHom (-1 : ℤ)) h
     change eval (-1) _ ∣ eval (-1) _ at H
     simp only [eval_sub,eval_add,eval_pow,eval_one,eval_X] at H
     have hpar (m : ℕ) : (-1:ℤ)^m=1 ∨ (-1:ℤ)^m= -1 := neg_one_pow_eq_or ℤ _
-    rcases minus_values k hminus with he|he|he <;> rw [he] at H <;> norm_num at H <;>
+    rcases q61 k hminus with he|he|he <;> rw [he] at H <;> norm_num at H <;>
       rcases hpar p with hp|hp <;> rcases hpar q with hq|hq <;> rcases hpar r with hr|hr <;>
       rcases hpar n with hn|hn <;> rw [hp,hq,hr,hn] at H <;> norm_num at H
   · have H := map_dvd (evalRingHom (1 : ℤ)) h
@@ -868,7 +849,7 @@ namespace FiveSparse
 open Polynomial OMA.S_mo_447544
 open scoped Polynomial
 
-private lemma eval_five {p q r n : ℕ} (x : ℂ) :
+private lemma q49 {p q r n : ℕ} (x : ℂ) :
     (Interpolation.five p q r n).eval x=aeval x (F p q r n) ∧
     (Interpolation.five p q r n).derivative.eval x=aeval x (F p q r n).derivative := by
   have hmap : (F p q r n).map (algebraMap ℤ ℂ)=Interpolation.five p q r n := by
@@ -882,64 +863,64 @@ private theorem simple_of_classification
       (∃ x : ℝ, aeval x g=0) ∨ ∃ k : ℕ, 0<k ∧ cyclotomic k ℤ ∣ g) :
     ∀ p q r n : ℕ, 0<p → p<q → q<r → r<n → ∀ z : ℂ,
       (Interpolation.five p q r n).IsRoot z → ¬ (Interpolation.five p q r n).derivative.IsRoot z := by
-  apply main_of_coprime
+  apply q48
   intro p q r n hp hq hr hn gcd1 z hz hdz
-  obtain ⟨e,d⟩ := eval_five (p:=p) (q:=q) (r:=r) (n:=n) z
-  obtain ⟨intg,hdiv⟩ := integral_double_factor hp hq hr hn (e.symm.trans hz) (d.symm.trans hdz)
+  obtain ⟨e,d⟩ := q49 (p:=p) (q:=q) (r:=r) (n:=n) z
+  obtain ⟨intg,hdiv⟩ := q27 hp hq hr hn (e.symm.trans hz) (d.symm.trans hdz)
   let g := minpoly ℤ z
   have mon : g.Monic := minpoly.monic intg
-  have rev := reverse_eq_self hp hq hr hn mon hdiv
+  have rev := q47 hp hq hr hn mon hdiv
   have deg : g.natDegree ≤ 6 := by
-    apply degree_bound hp hq hr hn intg hdiv rev
+    apply q63 hp hq hr hn intg hdiv rev
     intro S nz hh
-    apply reciprocal_double_roots_card S hp hq hr hn gcd1 nz
+    apply q15 S hp hq hr hn gcd1 nz
     intro x hx
     obtain ⟨u,v,w,y⟩ := hh x hx
-    obtain ⟨ex,dx⟩ := eval_five (p:=p) (q:=q) (r:=r) (n:=n) x
-    obtain ⟨ei,di⟩ := eval_five (p:=p) (q:=q) (r:=r) (n:=n) x⁻¹
+    obtain ⟨ex,dx⟩ := q49 (p:=p) (q:=q) (r:=r) (n:=n) x
+    obtain ⟨ei,di⟩ := q49 (p:=p) (q:=q) (r:=r) (n:=n) x⁻¹
     exact ⟨ex.trans u,dx.trans v,ei.trans w,di.trans y⟩
-  rcases classify g mon rev (minpoly.natDegree_pos intg) deg (mahler_bound hp hq hr hn hdiv)
+  rcases classify g mon rev (minpoly.natDegree_pos intg) deg (q62 hp hq hr hn hdiv)
       with ⟨x,hx⟩ | ⟨k,hk,hkg⟩
-  · have dbl := root_and_derivative_of_sq_dvd hdiv hx
+  · have dbl := q2 hdiv hx
     have nx : x≠0 := by
       rintro rfl
-      exact one_ne_zero ((const_eval hp hq hr hn).symm.trans dbl.1)
+      exact one_ne_zero ((q54 hp hq hr hn).symm.trans dbl.1)
     exact real_exclusion hp hq hr hn nx dbl
-      (root_and_derivative_of_sq_dvd hdiv (root_of_inverse nx rev hx))
+      (q2 hdiv (q28 nx rev hx))
   · have bound : k.totient ≤ 6 := by
       rw [← natDegree_cyclotomic k ℤ]
       exact (natDegree_le_of_dvd hkg mon.ne_zero).trans deg
-    exact cyclotomic_sq_not_dvd hk bound p q r n ((pow_dvd_pow_of_dvd hkg 2).trans hdiv)
+    exact q30 hk bound p q r n ((pow_dvd_pow_of_dvd hkg 2).trans hdiv)
 
 end FiveSparse
 
 namespace OMA.S_mo_447544.Classification
 /-! Bounded exact integer calculations after root squaring. -/
-abbrev Triple := ℤ × ℤ × ℤ
+abbrev q31 := ℤ × ℤ × ℤ
 abbrev Pair := ℤ × ℤ
 
-def grSix : Triple → Triple
+def grSix : q31 → q31
   | (a,b,c) => (2*b-a*a, b*b+2*b-2*a*c, 2+2*b*b-2*a*a-c*c)
-def grFour : Pair → Pair
+def q42 : Pair → Pair
   | (a,b) => (2*b-a*a,b*b+2-2*a*a)
 
-def within (den num : ℤ) (w : Triple) : Bool :=
+def q46 (den num : ℤ) (w : q31) : Bool :=
   den*w.1.natAbs ≤ num*6 && den*w.2.1.natAbs ≤ num*15 && den*w.2.2.natAbs ≤ num*20
-def withinFour (den num : ℤ) (w : Pair) : Bool :=
+def q20 (den num : ℤ) (w : Pair) : Bool :=
   den*w.1.natAbs ≤ num*4 && den*w.2.natAbs ≤ num*6
 
-def allowed6 (w : Triple) : Bool :=
+def q44 (w : q31) : Bool :=
   let (a,b,c) := w
   0 < 2+2*b+(2*a+c) && 0 < 2+2*b-(2*a+c) &&
-  within 2 3 w && within 4 9 (grSix w) && within 1 5 (grSix (grSix w)) &&
-  within 1 25 (grSix (grSix (grSix w))) &&
-  within 1 625 (grSix (grSix (grSix (grSix w))))
-def allowed4 (w : Pair) : Bool :=
+  q46 2 3 w && q46 4 9 (grSix w) && q46 1 5 (grSix (grSix w)) &&
+  q46 1 25 (grSix (grSix (grSix w))) &&
+  q46 1 625 (grSix (grSix (grSix (grSix w))))
+def q45 (w : Pair) : Bool :=
   let (a,b) := w
   0 < 2+2*a+b && 0 < 2-2*a+b &&
-  withinFour 2 3 w && withinFour 4 9 (grFour w) && withinFour 1 5 (grFour (grFour w))
+  q20 2 3 w && q20 4 9 (q42 w) && q20 1 5 (q42 (q42 w))
 
-def cases4 : List Pair :=
+def q72 : List Pair :=
   [(-2, 3),
    (-1, 1),
    (-1, 2),
@@ -951,7 +932,7 @@ def cases4 : List Pair :=
    (1, 2),
    (2, 3)]
 
-def cases6 : List Triple :=
+def q71 : List q31 :=
   [(-3, 6, -7),
    (-2, 3, -3),
    (-2, 4, -4),
@@ -985,9 +966,9 @@ end OMA.S_mo_447544.Classification
 namespace OMA.S_mo_447544.Classification
 open Polynomial
 
-noncomputable def polyTwo (a : ℤ) : ℤ[X] := X^2+C a*X+1
-noncomputable def polyFour (a b : ℤ) : ℤ[X] := X^4+C a*X^3+C b*X^2+C a*X+1
-noncomputable def polySix (a b c : ℤ) : ℤ[X] := X^6+C a*X^5+C b*X^4+C c*X^3+C b*X^2+C a*X+1
+noncomputable def q8 (a : ℤ) : ℤ[X] := X^2+C a*X+1
+noncomputable def q3 (a b : ℤ) : ℤ[X] := X^4+C a*X^3+C b*X^2+C a*X+1
+noncomputable def q1 (a b c : ℤ) : ℤ[X] := X^6+C a*X^5+C b*X^4+C c*X^3+C b*X^2+C a*X+1
 
 end OMA.S_mo_447544.Classification
 
@@ -995,28 +976,28 @@ namespace OMA.S_mo_447544.Classification
 noncomputable section
 open Polynomial
 
-private def fromRoots (s : Multiset ℂ) : ℂ[X] := (s.map fun z => X-C z).prod
+private def q6 (s : Multiset ℂ) : ℂ[X] := (s.map fun z => X-C z).prod
 
-private def squareRoots (s : Multiset ℂ) : ℂ[X] := (s.map fun z => X-C (z^2)).prod
+private def q4 (s : Multiset ℂ) : ℂ[X] := (s.map fun z => X-C (z^2)).prod
 
-private theorem square_comp (s : Multiset ℂ) : (squareRoots s).comp (X^2) =
-    (-1:ℂ[X])^s.card * fromRoots s * (fromRoots s).comp (-X) := by
+private theorem q65 (s : Multiset ℂ) : (q4 s).comp (X^2) =
+    (-1:ℂ[X])^s.card * q6 s * (q6 s).comp (-X) := by
   induction s using Multiset.induction with
-  | empty => simp [squareRoots,fromRoots]
+  | empty => simp [q4,q6]
   | cons z s ih =>
-    have f : fromRoots (z::ₘs) = (X-C z)*fromRoots s := by simp [fromRoots]
-    have g : squareRoots (z::ₘs) = (X-C (z^2))*squareRoots s := by simp [squareRoots]
+    have f : q6 (z::ₘs) = (X-C z)*q6 s := by simp [q6]
+    have g : q4 (z::ₘs) = (X-C (z^2))*q4 s := by simp [q4]
     rw [f,g,mul_comp,mul_comp,sub_comp,sub_comp,X_comp,X_comp,C_comp,C_comp,ih,
       Multiset.card_cons,pow_succ, map_pow]
     ring
 
-private theorem square_measure (s : Multiset ℂ) :
-    (squareRoots s).mahlerMeasure = (fromRoots s).mahlerMeasure^2 := by
+private theorem q52 (s : Multiset ℂ) :
+    (q4 s).mahlerMeasure = (q6 s).mahlerMeasure^2 := by
   induction s using Multiset.induction with
-  | empty => simp [squareRoots,fromRoots]
+  | empty => simp [q4,q6]
   | cons z s ih =>
-    have f : fromRoots (z::ₘs) = (X-C z)*fromRoots s := by simp [fromRoots]
-    have g : squareRoots (z::ₘs) = (X-C (z^2))*squareRoots s := by simp [squareRoots]
+    have f : q6 (z::ₘs) = (X-C z)*q6 s := by simp [q6]
+    have g : q4 (z::ₘs) = (X-C (z^2))*q4 s := by simp [q4]
     rw [f,g,mahlerMeasure_mul,mahlerMeasure_mul,mahlerMeasure_X_sub_C,mahlerMeasure_X_sub_C,
       norm_pow,ih,mul_pow]
     by_cases hz : ‖z‖≤1
@@ -1024,44 +1005,44 @@ private theorem square_measure (s : Multiset ℂ) :
       simp
     · rw [max_eq_right (le_of_not_ge hz),max_eq_right (by nlinarith [norm_nonneg z])]
 
-theorem mahler_of_root_square {p q : ℂ[X]} (hp : p.Monic) (he : Even p.natDegree)
+theorem q11 {p q : ℂ[X]} (hp : p.Monic) (he : Even p.natDegree)
     (hq : q.comp (X^2) = p*p.comp (-X)) : q.mahlerMeasure=p.mahlerMeasure^2 := by
   have hc : p.roots.card = p.natDegree := (IsAlgClosed.splits p).natDegree_eq_card_roots.symm
-  have hroot : fromRoots p.roots = p := prod_multiset_X_sub_C_of_monic_of_roots_card_eq hp hc
-  have sq := square_comp p.roots
+  have hroot : q6 p.roots = p := prod_multiset_X_sub_C_of_monic_of_roots_card_eq hp hc
+  have sq := q65 p.roots
   rw [hc,he.neg_one_pow,one_mul,hroot,← hq] at sq
-  have eq : squareRoots p.roots = q :=
+  have eq : q4 p.roots = q :=
     Polynomial.expand_injective (R:=ℂ) (by decide : 0<2) sq
-  rw [← eq,square_measure,hroot]
+  rw [← eq,q52,hroot]
 
 end
 end OMA.S_mo_447544.Classification
 
 namespace OMA.S_mo_447544.Classification
 
-private def check6 (i : Fin 19) : Bool :=
+private def q85 (i : Fin 19) : Bool :=
   (List.range 45).all fun j => (List.range 61).all fun k =>
-    let w : Triple := ((i.val:ℤ)-9, (j:ℤ)-22, (k:ℤ)-30)
-    !allowed6 w || cases6.contains w
+    let w : q31 := ((i.val:ℤ)-9, (j:ℤ)-22, (k:ℤ)-30)
+    !q44 w || q71.contains w
 
-private def check4 (i : Fin 13) : Bool :=
+private def q86 (i : Fin 13) : Bool :=
   (List.range 19).all fun j =>
     let w : Pair := ((i.val:ℤ)-6,(j:ℤ)-9)
-    !allowed4 w || cases4.contains w
+    !q45 w || q72.contains w
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 3000000 in
-private theorem check6_ok (i : Fin 19) : check6 i := by
+private theorem q79 (i : Fin 19) : q85 i := by
   fin_cases i <;> decide +kernel
 
-private theorem check4_ok (i : Fin 13) : check4 i := by
+private theorem q80 (i : Fin 13) : q86 i := by
   fin_cases i <;> decide +kernel
 
-theorem finite_six (a b c : ℤ) (ha : -9≤a ∧ a≤9) (hb : -22≤b ∧ b≤22)
-    (hc : -30≤c ∧ c≤30) (hw : allowed6 (a,b,c)) : (a,b,c) ∈ cases6 := by
+theorem q73 (a b c : ℤ) (ha : -9≤a ∧ a≤9) (hb : -22≤b ∧ b≤22)
+    (hc : -30≤c ∧ c≤30) (hw : q44 (a,b,c)) : (a,b,c) ∈ q71 := by
   let i : Fin 19 := ⟨(a+9).toNat, by omega⟩
-  have h := check6_ok i
-  unfold check6 at h
+  have h := q79 i
+  unfold q85 at h
   have hj := List.all_eq_true.mp h (b+22).toNat (List.mem_range.mpr (by omega))
   have hk := List.all_eq_true.mp hj (c+30).toNat (List.mem_range.mpr (by omega))
   dsimp only at hk
@@ -1070,11 +1051,11 @@ theorem finite_six (a b c : ℤ) (ha : -9≤a ∧ a≤9) (hb : -22≤b ∧ b≤2
     show (((c+30).toNat:ℕ):ℤ)-30=c by omega, hw] at hk
   simpa using hk
 
-theorem finite_four (a b : ℤ) (ha : -6≤a ∧ a≤6) (hb : -9≤b ∧ b≤9)
-    (hw : allowed4 (a,b)) : (a,b) ∈ cases4 := by
+theorem q69 (a b : ℤ) (ha : -6≤a ∧ a≤6) (hb : -9≤b ∧ b≤9)
+    (hw : q45 (a,b)) : (a,b) ∈ q72 := by
   let i : Fin 13 := ⟨(a+6).toNat, by omega⟩
-  have h := check4_ok i
-  unfold check4 at h
+  have h := q80 i
+  unfold q86 at h
   have hj := List.all_eq_true.mp h (b+9).toNat (List.mem_range.mpr (by omega))
   dsimp only at hj
   have hi : (i.val:ℤ)-6=a := by dsimp [i]; omega
@@ -1087,180 +1068,180 @@ namespace OMA.S_mo_447544.Classification
 open Polynomial
 noncomputable section
 
-private lemma formula3 : cyclotomic 3 ℤ = 1 + X + X^2 := by
+private lemma q7 : cyclotomic 3 ℤ = 1 + X + X^2 := by
   simp; ring
 
-private lemma formula4 : cyclotomic 4 ℤ = 1 + X^2 := by
+private lemma q9 : cyclotomic 4 ℤ = 1 + X^2 := by
   rw [show 4=2^(1+1) by rfl,cyclotomic_prime_pow_eq_geom_sum (by decide : Nat.Prime 2)]
   simp [Finset.sum_range_succ]
 
-private lemma formula5 : cyclotomic 5 ℤ = 1 + X + X^2 + X^3 + X^4 := by
+private lemma q84 : cyclotomic 5 ℤ = 1 + X + X^2 + X^3 + X^4 := by
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
   simp [cyclotomic_prime, Finset.sum_range_succ]
 
-private lemma formula6 : cyclotomic 6 ℤ = 1 - X + X^2 := by
+private lemma q25 : cyclotomic 6 ℤ = 1 - X + X^2 := by
   simp; ring
 
-private lemma formula7 : cyclotomic 7 ℤ = 1 + X + X^2 + X^3 + X^4 + X^5 + X^6 := by
+private lemma q83 : cyclotomic 7 ℤ = 1 + X + X^2 + X^3 + X^4 + X^5 + X^6 := by
   have : Fact (Nat.Prime 7) := ⟨by decide⟩
   simp [cyclotomic_prime, Finset.sum_range_succ]
 
-private lemma formula8 : cyclotomic 8 ℤ = 1 + X^4 := by
+private lemma q82 : cyclotomic 8 ℤ = 1 + X^4 := by
   rw [show 8=2^(2+1) by rfl,cyclotomic_prime_pow_eq_geom_sum (by decide : Nat.Prime 2)]
   simp [Finset.sum_range_succ]
 
-private lemma formula9 : cyclotomic 9 ℤ = 1 + X^3 + X^6 := by
+private lemma q81 : cyclotomic 9 ℤ = 1 + X^3 + X^6 := by
   rw [show 9=3^(1+1) by rfl,cyclotomic_prime_pow_eq_geom_sum (by decide : Nat.Prime 3)]
   simp [Finset.sum_range_succ]; ring
 
-private lemma formula10 : cyclotomic 10 ℤ = 1 - X + X^2 - X^3 + X^4 := by
+private lemma q78 : cyclotomic 10 ℤ = 1 - X + X^2 - X^3 + X^4 := by
   apply mul_right_cancel₀ (cyclotomic_ne_zero 2 ℤ)
   rw [show 10=2*5 by rfl,← cyclotomic_expand_eq_cyclotomic_mul (by decide : Nat.Prime 5) (by decide)]
   simp; ring
 
-private lemma formula12 : cyclotomic 12 ℤ = 1 - X^2 + X^4 := by
+private lemma q77 : cyclotomic 12 ℤ = 1 - X^2 + X^4 := by
   rw [show 12=6*2 by rfl,← cyclotomic_expand_eq_cyclotomic (by decide : Nat.Prime 2) (by decide),cyclotomic_six]
   simp; ring
 
-private lemma formula14 : cyclotomic 14 ℤ = 1 - X + X^2 - X^3 + X^4 - X^5 + X^6 := by
+private lemma q76 : cyclotomic 14 ℤ = 1 - X + X^2 - X^3 + X^4 - X^5 + X^6 := by
   apply mul_right_cancel₀ (cyclotomic_ne_zero 2 ℤ)
   rw [show 14=2*7 by rfl,← cyclotomic_expand_eq_cyclotomic_mul (by decide : Nat.Prime 7) (by decide)]
   simp; ring
 
-private lemma formula18 : cyclotomic 18 ℤ = 1 - X^3 + X^6 := by
+private lemma q75 : cyclotomic 18 ℤ = 1 - X^3 + X^6 := by
   rw [show 18=6*3 by rfl,← cyclotomic_expand_eq_cyclotomic (by decide : Nat.Prime 3) (by decide),cyclotomic_six]
   simp; ring
 
-theorem survivors_two (a : ℤ) (h : (a = -1 ∨ a = 0 ∨ a = 1)) :
-    ∃ k ∈ ([3,4,5,6,7,8,9,10,12,14,18] : List ℕ), cyclotomic k ℤ ∣ polyTwo a := by
+theorem q55 (a : ℤ) (h : (a = -1 ∨ a = 0 ∨ a = 1)) :
+    ∃ k ∈ ([3,4,5,6,7,8,9,10,12,14,18] : List ℕ), cyclotomic k ℤ ∣ q8 a := by
   rcases h with rfl|rfl|rfl
   · refine ⟨6,by decide, 1, ?_⟩
-    rw [formula6]
-    norm_num [polyTwo]; ring
+    rw [q25]
+    norm_num [q8]; ring
   · refine ⟨4,by decide, 1, ?_⟩
-    rw [formula4]
-    norm_num [polyTwo]; ring
+    rw [q9]
+    norm_num [q8]; ring
   · refine ⟨3,by decide, 1, ?_⟩
-    rw [formula3]
-    norm_num [polyTwo]; ring
+    rw [q7]
+    norm_num [q8]; ring
 
-theorem survivors_four (a b : ℤ) (h : (a,b) ∈ cases4) :
-    ∃ k ∈ ([3,4,5,6,7,8,9,10,12,14,18] : List ℕ), cyclotomic k ℤ ∣ polyFour a b := by
-  simp only [cases4,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at h
+theorem q51 (a b : ℤ) (h : (a,b) ∈ q72) :
+    ∃ k ∈ ([3,4,5,6,7,8,9,10,12,14,18] : List ℕ), cyclotomic k ℤ ∣ q3 a b := by
+  simp only [q72,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at h
   rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
   · refine ⟨6,by decide, 1 - X + X^2, ?_⟩
-    rw [formula6]
-    norm_num [polyFour]; ring
+    rw [q25]
+    norm_num [q3]; ring
   · refine ⟨10,by decide, 1, ?_⟩
-    rw [formula10]
-    norm_num [polyFour]; ring
+    rw [q78]
+    norm_num [q3]; ring
   · refine ⟨4,by decide, 1 - X + X^2, ?_⟩
-    rw [formula4]
-    norm_num [polyFour]; ring
+    rw [q9]
+    norm_num [q3]; ring
   · refine ⟨12,by decide, 1, ?_⟩
-    rw [formula12]
-    norm_num [polyFour]; ring
+    rw [q77]
+    norm_num [q3]; ring
   · refine ⟨8,by decide, 1, ?_⟩
-    rw [formula8]
-    norm_num [polyFour]; ring
+    rw [q82]
+    norm_num [q3]; ring
   · refine ⟨3,by decide, 1 - X + X^2, ?_⟩
-    rw [formula3]
-    norm_num [polyFour]; ring
+    rw [q7]
+    norm_num [q3]; ring
   · refine ⟨4,by decide, 1 + X^2, ?_⟩
-    rw [formula4]
-    norm_num [polyFour]; ring
+    rw [q9]
+    norm_num [q3]; ring
   · refine ⟨5,by decide, 1, ?_⟩
-    rw [formula5]
-    norm_num [polyFour]; ring
+    rw [q84]
+    norm_num [q3]; ring
   · refine ⟨3,by decide, 1 + X^2, ?_⟩
-    rw [formula3]
-    norm_num [polyFour]; ring
+    rw [q7]
+    norm_num [q3]; ring
   · refine ⟨3,by decide, 1 + X + X^2, ?_⟩
-    rw [formula3]
-    norm_num [polyFour]; ring
+    rw [q7]
+    norm_num [q3]; ring
 
-theorem survivors_six (a b c : ℤ) (h : (a,b,c) ∈ cases6) :
-    ∃ k ∈ ([3,4,5,6,7,8,9,10,12,14,18] : List ℕ), cyclotomic k ℤ ∣ polySix a b c := by
-  simp only [cases6,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at h
+theorem q56 (a b c : ℤ) (h : (a,b,c) ∈ q71) :
+    ∃ k ∈ ([3,4,5,6,7,8,9,10,12,14,18] : List ℕ), cyclotomic k ℤ ∣ q1 a b c := by
+  simp only [q71,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at h
   rcases h with ⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩
   · refine ⟨6,by decide, 1 - 2*X + 3*X^2 - 2*X^3 + X^4, ?_⟩
-    rw [formula6]
-    norm_num [polySix]; ring
+    rw [q25]
+    norm_num [q1]; ring
   · refine ⟨6,by decide, 1 - X + X^2 - X^3 + X^4, ?_⟩
-    rw [formula6]
-    norm_num [polySix]; ring
+    rw [q25]
+    norm_num [q1]; ring
   · refine ⟨4,by decide, 1 - 2*X + 3*X^2 - 2*X^3 + X^4, ?_⟩
-    rw [formula4]
-    norm_num [polySix]; ring
+    rw [q9]
+    norm_num [q1]; ring
   · refine ⟨6,by decide, 1 - X^2 + X^4, ?_⟩
-    rw [formula6]
-    norm_num [polySix]; ring
+    rw [q25]
+    norm_num [q1]; ring
   · refine ⟨14,by decide, 1, ?_⟩
-    rw [formula14]
-    norm_num [polySix]; ring
+    rw [q76]
+    norm_num [q1]; ring
   · refine ⟨6,by decide, 1 + X^4, ?_⟩
-    rw [formula6]
-    norm_num [polySix]; ring
+    rw [q25]
+    norm_num [q1]; ring
   · refine ⟨4,by decide, 1 - X + X^2 - X^3 + X^4, ?_⟩
-    rw [formula4]
-    norm_num [polySix]; ring
+    rw [q9]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 - 2*X + 3*X^2 - 2*X^3 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
   · refine ⟨4,by decide, 1 - X + 2*X^2 - X^3 + X^4, ?_⟩
-    rw [formula4]
-    norm_num [polySix]; ring
+    rw [q9]
+    norm_num [q1]; ring
   · refine ⟨18,by decide, 1, ?_⟩
-    rw [formula18]
-    norm_num [polySix]; ring
+    rw [q75]
+    norm_num [q1]; ring
   · refine ⟨4,by decide, 1 - X^2 + X^4, ?_⟩
-    rw [formula4]
-    norm_num [polySix]; ring
+    rw [q9]
+    norm_num [q1]; ring
   · refine ⟨9,by decide, 1, ?_⟩
-    rw [formula9]
-    norm_num [polySix]; ring
+    rw [q81]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 - X + X^2 - X^3 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
   · refine ⟨4,by decide, 1 + X^4, ?_⟩
-    rw [formula4]
-    norm_num [polySix]; ring
+    rw [q9]
+    norm_num [q1]; ring
   · refine ⟨6,by decide, 1 + X + X^2 + X^3 + X^4, ?_⟩
-    rw [formula6]
-    norm_num [polySix]; ring
+    rw [q25]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 - X + 2*X^2 - X^3 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
   · refine ⟨4,by decide, 1 + 2*X^2 + X^4, ?_⟩
-    rw [formula4]
-    norm_num [polySix]; ring
+    rw [q9]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 - X^2 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
   · refine ⟨7,by decide, 1, ?_⟩
-    rw [formula7]
-    norm_num [polySix]; ring
+    rw [q83]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 + X^2 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
   · refine ⟨4,by decide, 1 + X + X^2 + X^3 + X^4, ?_⟩
-    rw [formula4]
-    norm_num [polySix]; ring
+    rw [q9]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 + 2*X^2 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 + X + X^2 + X^3 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 + X + 2*X^2 + X^3 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
   · refine ⟨3,by decide, 1 + 2*X + 3*X^2 + 2*X^3 + X^4, ?_⟩
-    rw [formula3]
-    norm_num [polySix]; ring
+    rw [q7]
+    norm_num [q1]; ring
 
 end
 end OMA.S_mo_447544.Classification
@@ -1270,47 +1251,40 @@ noncomputable section
 open Polynomial
 
 def M (p : ℤ[X]) : ℝ := (p.map (Int.castRingHom ℂ)).mahlerMeasure
-abbrev p6 (w : Triple) := polySix w.1 w.2.1 w.2.2
-abbrev p4 (w : Pair) := polyFour w.1 w.2
+abbrev p6 (w : q31) := q1 w.1 w.2.1 w.2.2
+abbrev p4 (w : Pair) := q3 w.1 w.2
 
-theorem degree_two (a : ℤ) : (polyTwo a).IsMonicOfDegree 2 := by
+theorem q17 (w : Pair) : (p4 w).IsMonicOfDegree 4 := by
   apply (isMonicOfDegree_iff _ _).2
   constructor
-  · unfold polyTwo
+  · unfold p4 q3
     compute_degree
-  · simp only [polyTwo, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num
+  · simp only [p4, q3, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num
 
-theorem degree_four (w : Pair) : (p4 w).IsMonicOfDegree 4 := by
+theorem q16 (w : q31) : (p6 w).IsMonicOfDegree 6 := by
   apply (isMonicOfDegree_iff _ _).2
   constructor
-  · unfold p4 polyFour
+  · unfold p6 q1
     compute_degree
-  · simp only [p4, polyFour, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num
+  · simp only [p6, q1, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num
 
-theorem degree_six (w : Triple) : (p6 w).IsMonicOfDegree 6 := by
-  apply (isMonicOfDegree_iff _ _).2
-  constructor
-  · unfold p6 polySix
-    compute_degree
-  · simp only [p6, polySix, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num
-
-private theorem M_four (w : Pair) : M (p4 (grFour w)) = M (p4 w)^2 := by
+private theorem q87 (w : Pair) : M (p4 (q42 w)) = M (p4 w)^2 := by
   obtain ⟨a,b⟩ := w
-  apply mahler_of_root_square ((degree_four _).monic.map _)
-  · rw [((degree_four _).monic.natDegree_map _),(degree_four _).natDegree_eq]
+  apply q11 ((q17 _).monic.map _)
+  · rw [((q17 _).monic.natDegree_map _),(q17 _).natDegree_eq]
     decide
-  · simp [grFour,p4,polyFour,add_comp,mul_comp,pow_comp,sub_comp]
+  · simp [q42,p4,q3,add_comp,mul_comp,pow_comp,sub_comp]
     ring
 
-private theorem M_six (w : Triple) : M (p6 (grSix w)) = M (p6 w)^2 := by
+private theorem M_six (w : q31) : M (p6 (grSix w)) = M (p6 w)^2 := by
   obtain ⟨a,b,c⟩ := w
-  apply mahler_of_root_square ((degree_six _).monic.map _)
-  · rw [((degree_six _).monic.natDegree_map _),(degree_six _).natDegree_eq]
+  apply q11 ((q16 _).monic.map _)
+  · rw [((q16 _).monic.natDegree_map _),(q16 _).natDegree_eq]
     decide
-  · simp [grSix,p6,polySix,add_comp,mul_comp,pow_comp,sub_comp]
+  · simp [grSix,p6,q1,add_comp,mul_comp,pow_comp,sub_comp]
     ring
 
-private theorem coeff_bound (p : ℤ[X]) {d : ℕ} (hdeg : p.IsMonicOfDegree d)
+private theorem q18 (p : ℤ[X]) {d : ℕ} (hdeg : p.IsMonicOfDegree d)
     (j : ℕ) {a : ℤ} (hc : p.coeff j=a) (den num : ℤ) (hd : 0≤den)
     (hM : (den : ℝ)*M p ≤ num) :
     den * (a.natAbs : ℤ) ≤ num * d.choose j := by
@@ -1329,31 +1303,31 @@ private theorem coeff_bound (p : ℤ[X]) {d : ℕ} (hdeg : p.IsMonicOfDegree d)
   rw [Int.cast_mul,Int.cast_mul,Int.cast_natCast,Int.cast_natCast]
   exact hc'
 
-theorem within4_of (w : Pair) (den num : ℤ) (hd : 0≤den)
-    (hM : (den:ℝ)*M (p4 w)≤num) : withinFour den num w := by
+theorem q39 (w : Pair) (den num : ℤ) (hd : 0≤den)
+    (hM : (den:ℝ)*M (p4 w)≤num) : q20 den num w := by
   obtain ⟨a,b⟩ := w
   apply Bool.and_eq_true_iff.mpr
   constructor
   · apply decide_eq_true
-    exact (coeff_bound (p4 (a,b)) (degree_four _) 1 (a:=a) (by simp only [p4, polyFour, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
+    exact (q18 (p4 (a,b)) (q17 _) 1 (a:=a) (by simp only [p4, q3, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
   · apply decide_eq_true
-    exact (coeff_bound (p4 (a,b)) (degree_four _) 2 (a:=b) (by simp only [p4, polyFour, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
+    exact (q18 (p4 (a,b)) (q17 _) 2 (a:=b) (by simp only [p4, q3, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
 
-theorem within6_of (w : Triple) (den num : ℤ) (hd : 0≤den)
-    (hM : (den:ℝ)*M (p6 w)≤num) : within den num w := by
+theorem q21 (w : q31) (den num : ℤ) (hd : 0≤den)
+    (hM : (den:ℝ)*M (p6 w)≤num) : q46 den num w := by
   obtain ⟨a,b,c⟩ := w
   apply Bool.and_eq_true_iff.mpr
   constructor
   · apply Bool.and_eq_true_iff.mpr
     constructor
     · apply decide_eq_true
-      exact (coeff_bound (p6 (a,b,c)) (degree_six _) 1 (a:=a) (by simp only [p6, polySix, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
+      exact (q18 (p6 (a,b,c)) (q16 _) 1 (a:=a) (by simp only [p6, q1, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
     · apply decide_eq_true
-      exact (coeff_bound (p6 (a,b,c)) (degree_six _) 2 (a:=b) (by simp only [p6, polySix, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
+      exact (q18 (p6 (a,b,c)) (q16 _) 2 (a:=b) (by simp only [p6, q1, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
   · apply decide_eq_true
-    exact (coeff_bound (p6 (a,b,c)) (degree_six _) 3 (a:=c) (by simp only [p6, polySix, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
+    exact (q18 (p6 (a,b,c)) (q16 _) 3 (a:=c) (by simp only [p6, q1, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]; norm_num) den num hd hM)
 
-private theorem margins (x : ℝ) (hx : 0≤x) (h : x^4≤5) :
+private theorem q74 (x : ℝ) (hx : 0≤x) (h : x^4≤5) :
     2*x≤3 ∧ 4*x^2≤9 ∧ x^4≤5 ∧ x^8≤25 ∧ x^16≤625 := by
   have ha : x≤3/2 := by
     by_contra! h'
@@ -1365,36 +1339,36 @@ private theorem margins (x : ℝ) (hx : 0≤x) (h : x^4≤5) :
   have h16 : ((x^4)^2)^2≤(25:ℝ)^2 := by gcongr; norm_num at h8; exact h8
   exact ⟨by linarith,by linarith,h,by nlinarith,by nlinarith⟩
 
-theorem allowed_four (a b : ℤ) (hpos : 0<2+2*a+b ∧ 0<2-2*a+b)
-    (hM : M (polyFour a b)^4≤5) :
-    allowed4 (a,b) ∧ (-6≤a ∧ a≤6) ∧ (-9≤b ∧ b≤9) := by
+theorem q64 (a b : ℤ) (hpos : 0<2+2*a+b ∧ 0<2-2*a+b)
+    (hM : M (q3 a b)^4≤5) :
+    q45 (a,b) ∧ (-6≤a ∧ a≤6) ∧ (-9≤b ∧ b≤9) := by
   let w : Pair := (a,b)
-  obtain ⟨h₀,h₁,h₂,_,_⟩ := margins (M (p4 w)) (mahlerMeasure_nonneg _) hM
-  have f₀ := within4_of w 2 3 (by decide) h₀
-  have f₁ := within4_of (grFour w) 4 9 (by decide) (by rw [M_four]; exact h₁)
-  have f₂ := within4_of (grFour (grFour w)) 1 5 (by decide) (by
-    simp only [M_four,Int.cast_one,one_mul,←pow_mul]; exact h₂)
+  obtain ⟨h₀,h₁,h₂,_,_⟩ := q74 (M (p4 w)) (mahlerMeasure_nonneg _) hM
+  have f₀ := q39 w 2 3 (by decide) h₀
+  have f₁ := q39 (q42 w) 4 9 (by decide) (by rw [q87]; exact h₁)
+  have f₂ := q39 (q42 (q42 w)) 1 5 (by decide) (by
+    simp only [q87,Int.cast_one,one_mul,←pow_mul]; exact h₂)
   have bounds : 2*(a.natAbs:ℤ)≤3*4 ∧ 2*(b.natAbs:ℤ)≤3*6 := by
-    simpa [withinFour,w] using f₀
-  exact ⟨by simp only [allowed4, Bool.and_eq_true,decide_eq_true_eq]; exact ⟨⟨⟨⟨hpos.1,hpos.2⟩,f₀⟩,f₁⟩,f₂⟩,
+    simpa [q20,w] using f₀
+  exact ⟨by simp only [q45, Bool.and_eq_true,decide_eq_true_eq]; exact ⟨⟨⟨⟨hpos.1,hpos.2⟩,f₀⟩,f₁⟩,f₂⟩,
     by omega, by omega⟩
 
-theorem allowed_six (a b c : ℤ) (hpos : 0<2+2*b+(2*a+c) ∧ 0<2+2*b-(2*a+c))
-    (hM : M (polySix a b c)^4≤5) :
-    allowed6 (a,b,c) ∧ (-9≤a ∧ a≤9) ∧ (-22≤b ∧ b≤22) ∧ (-30≤c ∧ c≤30) := by
-  let w : Triple := (a,b,c)
-  obtain ⟨h₀,h₁,h₂,h₃,h₄⟩ := margins (M (p6 w)) (mahlerMeasure_nonneg _) hM
-  have f₀ := within6_of w 2 3 (by decide) h₀
-  have f₁ := within6_of (grSix w) 4 9 (by decide) (by rw [M_six]; exact h₁)
-  have f₂ := within6_of (grSix (grSix w)) 1 5 (by decide) (by
+theorem q70 (a b c : ℤ) (hpos : 0<2+2*b+(2*a+c) ∧ 0<2+2*b-(2*a+c))
+    (hM : M (q1 a b c)^4≤5) :
+    q44 (a,b,c) ∧ (-9≤a ∧ a≤9) ∧ (-22≤b ∧ b≤22) ∧ (-30≤c ∧ c≤30) := by
+  let w : q31 := (a,b,c)
+  obtain ⟨h₀,h₁,h₂,h₃,h₄⟩ := q74 (M (p6 w)) (mahlerMeasure_nonneg _) hM
+  have f₀ := q21 w 2 3 (by decide) h₀
+  have f₁ := q21 (grSix w) 4 9 (by decide) (by rw [M_six]; exact h₁)
+  have f₂ := q21 (grSix (grSix w)) 1 5 (by decide) (by
     simp only [M_six,Int.cast_one,one_mul,←pow_mul];exact h₂)
-  have f₃ := within6_of (grSix (grSix (grSix w))) 1 25 (by decide) (by
+  have f₃ := q21 (grSix (grSix (grSix w))) 1 25 (by decide) (by
     simp only [M_six,Int.cast_one,one_mul,←pow_mul];exact h₃)
-  have f₄ := within6_of (grSix (grSix (grSix (grSix w)))) 1 625 (by decide) (by
+  have f₄ := q21 (grSix (grSix (grSix (grSix w)))) 1 625 (by decide) (by
     simp only [M_six,Int.cast_one,one_mul,←pow_mul];exact h₄)
   have bounds : (2*(a.natAbs:ℤ)≤3*6 ∧ 2*(b.natAbs:ℤ)≤3*15) ∧ 2*(c.natAbs:ℤ)≤3*20 := by
-    simpa [within,w] using f₀
-  exact ⟨by simp only [allowed6, Bool.and_eq_true,decide_eq_true_eq]; exact ⟨⟨⟨⟨⟨⟨hpos.1,hpos.2⟩,f₀⟩,f₁⟩,f₂⟩,f₃⟩,f₄⟩,
+    simpa [q46,w] using f₀
+  exact ⟨by simp only [q44, Bool.and_eq_true,decide_eq_true_eq]; exact ⟨⟨⟨⟨⟨⟨hpos.1,hpos.2⟩,f₀⟩,f₁⟩,f₂⟩,f₃⟩,f₄⟩,
     by omega, by omega, by omega⟩
 
 end
@@ -1404,7 +1378,7 @@ namespace OMA.S_mo_447544.Classification
 open Polynomial Set
 noncomputable section
 
-private theorem eval_pos (p : ℤ[X]) (h0 : aeval (0:ℝ) p=1)
+private theorem q32 (p : ℤ[X]) (h0 : aeval (0:ℝ) p=1)
     (h : ¬ ∃ x : ℝ, aeval x p=0) (x : ℝ) : 0 < aeval x p := by
   by_contra! h'
   have hmem : (0:ℝ) ∈ uIcc (aeval x p) (aeval (0:ℝ) p) :=
@@ -1413,29 +1387,29 @@ private theorem eval_pos (p : ℤ[X]) (h0 : aeval (0:ℝ) p=1)
     (a:=x) (b:=0) (f:=fun s : ℝ => aeval s p) p.continuous_aeval.continuousOn hmem
   exact h ⟨t,ht⟩
 
-theorem endpoints_two (a : ℤ) (h : ¬ ∃ x : ℝ, aeval x (polyTwo a)=0) :
+theorem q57 (a : ℤ) (h : ¬ ∃ x : ℝ, aeval x (q8 a)=0) :
     a = -1 ∨ a=0 ∨ a=1 := by
-  have hp := eval_pos (polyTwo a) (by simp [polyTwo]) h (1:ℝ)
-  have hm := eval_pos (polyTwo a) (by simp [polyTwo]) h (-1:ℝ)
-  norm_num [polyTwo] at hp hm
+  have hp := q32 (q8 a) (by simp [q8]) h (1:ℝ)
+  have hm := q32 (q8 a) (by simp [q8]) h (-1:ℝ)
+  norm_num [q8] at hp hm
   have ha : (-2:ℤ)<a := by exact_mod_cast (show (-2:ℝ)<a by linarith)
   have hb : a<(2:ℤ) := by exact_mod_cast (show (a:ℝ)<2 by linarith)
   omega
 
-theorem endpoints_four (a b : ℤ) (h : ¬ ∃ x : ℝ, aeval x (polyFour a b)=0) :
+theorem q53 (a b : ℤ) (h : ¬ ∃ x : ℝ, aeval x (q3 a b)=0) :
     0<2+2*a+b ∧ 0<2-2*a+b := by
-  have hp := eval_pos (polyFour a b) (by simp [polyFour]) h (1:ℝ)
-  have hm := eval_pos (polyFour a b) (by simp [polyFour]) h (-1:ℝ)
-  norm_num [polyFour] at hp hm
+  have hp := q32 (q3 a b) (by simp [q3]) h (1:ℝ)
+  have hm := q32 (q3 a b) (by simp [q3]) h (-1:ℝ)
+  norm_num [q3] at hp hm
   constructor
   · exact_mod_cast (show (0:ℝ)<2+2*(a:ℝ)+(b:ℝ) by linarith)
   · exact_mod_cast (show (0:ℝ)<2-2*(a:ℝ)+(b:ℝ) by linarith)
 
-theorem endpoints_six (a b c : ℤ) (h : ¬ ∃ x : ℝ, aeval x (polySix a b c)=0) :
+theorem q58 (a b c : ℤ) (h : ¬ ∃ x : ℝ, aeval x (q1 a b c)=0) :
     0<2+2*b+(2*a+c) ∧ 0<2+2*b-(2*a+c) := by
-  have hp := eval_pos (polySix a b c) (by simp [polySix]) h (1:ℝ)
-  have hm := eval_pos (polySix a b c) (by simp [polySix]) h (-1:ℝ)
-  norm_num [polySix] at hp hm
+  have hp := q32 (q1 a b c) (by simp [q1]) h (1:ℝ)
+  have hm := q32 (q1 a b c) (by simp [q1]) h (-1:ℝ)
+  norm_num [q1] at hp hm
   constructor
   · exact_mod_cast (show (0:ℝ)<2+2*(b:ℝ)+(2*(a:ℝ)+(c:ℝ)) by linarith)
   · exact_mod_cast (show (0:ℝ)<2+2*(b:ℝ)-(2*(a:ℝ)+(c:ℝ)) by linarith)
@@ -1446,10 +1420,10 @@ namespace OMA.S_mo_447544.Classification
 open Polynomial
 open scoped Polynomial
 
-theorem shape_cases (g : ℤ[X]) (hm : g.Monic) (hrev : g.reverse=g)
+theorem q68 (g : ℤ[X]) (hm : g.Monic) (hrev : g.reverse=g)
     (hpos : 0<g.natDegree) (hdeg : g.natDegree≤6) :
-    (∃ x : ℝ, aeval x g=0) ∨ (∃ a, g=polyTwo a) ∨ (∃ a b, g=polyFour a b) ∨
-      (∃ a b c, g=polySix a b c) := by
+    (∃ x : ℝ, aeval x g=0) ∨ (∃ a, g=q8 a) ∨ (∃ a b, g=q3 a b) ∨
+      (∃ a b c, g=q1 a b c) := by
   by_cases ho : Odd g.natDegree
   · left
     refine ⟨-1,?_⟩
@@ -1472,20 +1446,20 @@ theorem shape_cases (g : ℤ[X]) (hm : g.Monic) (hrev : g.reverse=g)
     have en : g.coeff 2=1 := d ▸ hm.coeff_natDegree
     calc
       g = _ := g.as_sum_range_C_mul_X_pow
-      _ = _ := by rw [d]; simp [Finset.sum_range_succ,polyTwo,en,c0]; ring
+      _ = _ := by rw [d]; simp [Finset.sum_range_succ,q8,en,c0]; ring
   · right; right; left; refine ⟨g.coeff 1,g.coeff 2,?_⟩
     have en : g.coeff 4=1 := d ▸ hm.coeff_natDegree
     have e3 : g.coeff 3=g.coeff 1 := by simpa [d] using mirror 3 (by omega)
     calc
       g = _ := g.as_sum_range_C_mul_X_pow
-      _ = _ := by rw [d]; simp [Finset.sum_range_succ,polyFour,en,e3,c0]; ring
+      _ = _ := by rw [d]; simp [Finset.sum_range_succ,q3,en,e3,c0]; ring
   · right; right; right; refine ⟨g.coeff 1,g.coeff 2,g.coeff 3,?_⟩
     have en : g.coeff 6=1 := d ▸ hm.coeff_natDegree
     have e4 : g.coeff 4=g.coeff 2 := by simpa [d] using mirror 4 (by omega)
     have e5 : g.coeff 5=g.coeff 1 := by simpa [d] using mirror 5 (by omega)
     calc
       g = _ := g.as_sum_range_C_mul_X_pow
-      _ = _ := by rw [d]; simp [Finset.sum_range_succ,polySix,en,e4,e5,c0]; ring
+      _ = _ := by rw [d]; simp [Finset.sum_range_succ,q1,en,e4,e5,c0]; ring
 
 end OMA.S_mo_447544.Classification
 
@@ -1493,9 +1467,9 @@ namespace OMA.S_mo_447544.Classification
 open Polynomial
 noncomputable section
 
-theorem classify_shapes (g : ℤ[X]) (hM : M g^4 ≤ 5)
-    (hs : (∃ x : ℝ, aeval x g = 0) ∨ (∃ a, g = polyTwo a) ∨
-      (∃ a b, g = polyFour a b) ∨ (∃ a b c, g = polySix a b c)) :
+theorem q50 (g : ℤ[X]) (hM : M g^4 ≤ 5)
+    (hs : (∃ x : ℝ, aeval x g = 0) ∨ (∃ a, g = q8 a) ∨
+      (∃ a b, g = q3 a b) ∨ (∃ a b c, g = q1 a b c)) :
     (∃ x : ℝ, aeval x g = 0) ∨
     ∃ k ∈ ([3,4,5,6,7,8,9,10,12,14,18] : List ℕ), cyclotomic k ℤ ∣ g := by
   by_cases hreal : ∃ x : ℝ, aeval x g = 0
@@ -1503,11 +1477,11 @@ theorem classify_shapes (g : ℤ[X]) (hM : M g^4 ≤ 5)
   right
   rcases hs with hr | ⟨a,rfl⟩ | ⟨a,b,rfl⟩ | ⟨a,b,c,rfl⟩
   · exact (hreal hr).elim
-  · exact survivors_two a (endpoints_two a hreal)
-  · obtain ⟨hw,ha,hb⟩ := allowed_four a b (endpoints_four a b hreal) hM
-    exact survivors_four a b (finite_four a b ha hb hw)
-  · obtain ⟨hw,ha,hb,hc⟩ := allowed_six a b c (endpoints_six a b c hreal) hM
-    exact survivors_six a b c (finite_six a b c ha hb hc hw)
+  · exact q55 a (q57 a hreal)
+  · obtain ⟨hw,ha,hb⟩ := q64 a b (q53 a b hreal) hM
+    exact q51 a b (q69 a b ha hb hw)
+  · obtain ⟨hw,ha,hb,hc⟩ := q70 a b c (q58 a b c hreal) hM
+    exact q56 a b c (q73 a b c ha hb hc hw)
 end
 end OMA.S_mo_447544.Classification
 
@@ -1518,7 +1492,7 @@ theorem classify (g : ℤ[X]) (hm : g.Monic) (hrev : g.reverse=g)
     (hM : (g.map (Int.castRingHom ℂ)).mahlerMeasure ^ 4 ≤ 5) :
     (∃ x : ℝ, aeval x g = 0) ∨
     ∃ k ∈ ([3,4,5,6,7,8,9,10,12,14,18] : List ℕ), cyclotomic k ℤ ∣ g :=
-  classify_shapes g hM (shape_cases g hm hrev hpos hdeg)
+  q50 g hM (q68 g hm hrev hpos hdeg)
 end OMA.S_mo_447544.Classification
 
 theorem OMA.solution : type_of% @OMA.S_mo_447544.main := by

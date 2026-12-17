@@ -3,8 +3,9 @@ import OMAReductions.R_oeis_a083557_R1
 /- A kernel check for the finite basin of attraction. The statement is due to
 Gabriel Blacher (#24049); the reduction and its orbit composition lemma are
 by Shiva Pochampally (#48281). Jud McCranie reported a larger numerical
-periodicity check on OEIS A083557. Here each start need only hit a marked
-cycle or a smaller positive start, rather than trace its whole orbit. -/
+periodicity check on OEIS A083557. Trial division and the descending walk are
+adapted from @bennybuoy's merged proof (#54505). This replacement uses standard
+list lemmas instead of the custom block verifier. -/
 
 open OMA.S_oeis_a083557 OMA.R_oeis_a083557_R1
 
@@ -71,23 +72,11 @@ private theorem walk_sound (m t x : Nat) (ih : ∀ y, 0 < y → y < m → wins y
       refine ⟨1+n, ?_⟩
       simpa only [orbit_add x 1 n, orbit, greatest_spec] using hn
 
-private def block (a : Nat) : Nat → Bool
-  | 0 => true
-  | k+1 => walk (a+k) 37 (a+k) && block a k
-
-private theorem block_sound (a k x : Nat) (h : block a k = true) (h₁ : a ≤ x) (h₂ : x < a+k) :
-    walk x 37 x = true := by
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    obtain ⟨ht, hb⟩ := Bool.and_eq_true_iff.mp h
-    rcases Nat.eq_or_lt_of_le (show x ≤ a+k by omega) with e|e
-    · simpa [e] using ht
-    · exact ih hb e
-
+-- Check each block independently to bound kernel call depth.
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem checks (j : Fin 100) : block (1+100*j.val) 100 = true := by
+private theorem checks (j : Fin 100) :
+    ((List.range' (1+100*j.val) 100).all (fun m => walk m 37 m)) = true := by
   fin_cases j <;> decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a083557_R1.H1 := by
@@ -97,4 +86,7 @@ theorem OMA.solution : OMA.R_oeis_a083557_R1.H1 := by
     intro hp hm
     let j : Fin 100 := ⟨(m-1)/100, by omega⟩
     apply walk_sound m 37 m (fun y hy h => ih y h hy (by omega))
-    apply block_sound _ _ _ (checks j) <;> dsimp [j] <;> omega
+    apply List.all_eq_true.mp (checks j)
+    rw [List.mem_range'_1]
+    dsimp [j]
+    omega

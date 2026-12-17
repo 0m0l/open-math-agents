@@ -9,14 +9,15 @@
  * answer (403/429) pauses every lookup until GitHub's reset time. One KV write per run. Handles in
  * content/country_optout.json are never looked up, and their entries are dropped. Tests: tests/rankings.test.mjs.
  */
-import { countryOf } from "@/lib/country";
+import { countryOf, COUNTRY_TABLE_VERSION } from "@/lib/country";
 
 export type CountryKV = {
   get(k: string, o: { type: "json"; cacheTtl?: number }): Promise<unknown>;
   put(k: string, v: string, o?: { expirationTtl?: number }): Promise<void>;
 };
-/** [when the profile was last read (0: never), country code or null, when the last lookup failed (0: never)] */
-export type Entry = [number, string | null, number];
+/** [when the profile was last read (0: never), country code or null, when the last lookup failed (0: never), the version
+ * of the place tables that read it (lib/country.ts COUNTRY_TABLE_VERSION; absent: before version 1)] */
+export type Entry = [number, string | null, number, number?];
 export type CountryDoc = { v: 1; run: number; pausedUntil: number; users: Record<string, Entry> };
 export const DOC_KEY = "ghcountry:v1";
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -60,6 +61,8 @@ export function countryStore(opts: { kv: () => CountryKV | null; fetchFn?: typeo
     const e = doc.users[h];
     if (!e) return true;
     if (now - e[2] < FAIL_RETRY) return false;
+    // placed nowhere by older tables: read again now that they know more towns and regions
+    if (e[0] > 0 && e[1] === null && (e[3] ?? 0) < COUNTRY_TABLE_VERSION) return true;
     return e[0] === 0 || now - e[0] >= FRESH;
   };
 
@@ -97,16 +100,16 @@ export function countryStore(opts: { kv: () => CountryKV | null; fetchFn?: typeo
       const prev = doc.users[h] ?? [0, null, 0];
       if (r && r.status === 200) {
         const j = (await r.json().catch(() => null)) as { location?: string | null } | null;
-        if (j) { updates.set(h, [now, countryOf(j.location), 0]); continue; }
+        if (j) { updates.set(h, [now, countryOf(j.location), 0, COUNTRY_TABLE_VERSION]); continue; }
       } else if (r && r.status === 404) {
-        updates.set(h, [now, null, 0]); // no such account (renamed or deleted): nothing stated
+        updates.set(h, [now, null, 0, COUNTRY_TABLE_VERSION]); // no such account (renamed or deleted): nothing stated
         continue;
       } else if (r && (r.status === 403 || r.status === 429) && (r.headers.get("x-ratelimit-remaining") === "0" || r.headers.get("retry-after") || r.status === 429)) {
         const reset = Number(r.headers.get("x-ratelimit-reset")) * 1000, after = Number(r.headers.get("retry-after")) * 1000;
         pausedUntil = reset > now ? Math.min(reset, now + DAY) : after > 0 ? now + after : now + HOUR;
         break;
       }
-      updates.set(h, [prev[0], prev[1], now]);
+      updates.set(h, prev[3] === undefined ? [prev[0], prev[1], now] : [prev[0], prev[1], now, prev[3]]);
     }
     // Merge into the latest value (another data centre may have written since) and write once.
     const latest = await load(60);

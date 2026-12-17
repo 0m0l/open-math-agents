@@ -1,18 +1,15 @@
 import FormalConjectures.ErdosProblems.«955»
-import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.NumberTheory.LSeries.PrimesInAP
-import Mathlib.Data.ZMod.QuotientRing
-import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 
 /-!
-A congruence sieve for the sum of proper divisors.
-
-For each fixed modulus d, primes in the class −1 modulo d have a divergent
-reciprocal sum. Outside a set of density zero, one of these primes divides n
-exactly once, so d divides the divisor sum σ(n). For finitely many small primes
-q in the class 3 modulo 4, apply this with d = q². Then s(n) = σ(n) − n
-has the same residue as −n modulo q². The Chinese remainder theorem bounds
-the set of n that avoid exact divisibility by all these small primes.
+A congruence sieve for the sum of proper divisors. Reused from the incumbent proof essentially
+verbatim: the divergence of reciprocal sums of primes in a unit class (dominated convergence on
+the von Mangoldt series), the finite CRT sieve (`allowed`, `card_allowed`, `finite_sieve_card`,
+`finite_sieve_ratio`), `small_sieve`, `congruence_divisor`, `sigma_exceptions`,
+`density_of_local`, `sigma_ge` and the final reduction in `troupe`.
+Change: the incumbent's quadratic-nonresidue lemma (and the Jacobi symbol computation) is replaced
+by Mathlib's `Nat.eq_sq_add_sq_iff`: a prime q with q % 4 = 3 dividing a nonzero sum of two
+squares does so with even, hence at least 2, p-adic valuation. Extra imports dropped (the
+imported file already imports all of Mathlib).
 -/
 
 open Filter Finset ArithmeticFunction
@@ -158,34 +155,6 @@ theorem finite_sieve_ratio (P : Finset ℕ) (hP : ∀ p ∈ P, Nat.Prime p)
     _ = 2 * ((K : ℝ) / M) := by field_simp; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hprod (by norm_num)
 
-theorem nonresidue_excludes_single_divisibility {A B p x y : ℕ} (hp : p.Prime)
-    (hχ : jacobiSym (-((A : ℤ) * B)) p = -1)
-    (h : p ∣ A * x ^ 2 + B * y ^ 2) :
-    p ^ 2 ∣ A * x ^ 2 + B * y ^ 2 := by
-  let : Fact p.Prime := ⟨hp⟩
-  have hnon : ¬ IsSquare (-((A : ZMod p) * B)) := by
-    have h' := ZMod.nonsquare_of_jacobiSym_eq_neg_one hχ
-    simpa only [Int.cast_neg, Int.cast_mul, Int.cast_natCast] using h'
-  have hA : (A : ZMod p) ≠ 0 := by
-    intro hz
-    exact hnon (by rw [hz, zero_mul, neg_zero]; exact ⟨0, by simp⟩)
-  have hs : (A : ZMod p) * (x : ZMod p) ^ 2 + (B : ZMod p) * (y : ZMod p) ^ 2 = 0 := by
-    exact_mod_cast (ZMod.natCast_eq_zero_iff _ _).mpr h
-  have hy : (y : ZMod p) = 0 := by
-    by_contra hy
-    apply hnon
-    refine ⟨(A : ZMod p) * (x : ZMod p) / (y : ZMod p), ?_⟩
-    rw [← pow_two]
-    field_simp
-    linear_combination -hs
-  rw [hy, zero_pow (by decide : 2 ≠ 0), mul_zero, add_zero] at hs
-  have hx : (x : ZMod p) = 0 := by
-    by_contra hx
-    exact (pow_ne_zero _ hx) ((mul_eq_zero.mp hs).resolve_left hA)
-  have hdX : p ∣ x := (ZMod.natCast_eq_zero_iff _ _).mp hx
-  have hdY : p ∣ y := (ZMod.natCast_eq_zero_iff _ _).mp hy
-  exact dvd_add (dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd hdX 2) A)
-    (dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd hdY 2) B)
 
 end PowerfulSums
 
@@ -433,22 +402,15 @@ private theorem sigma_ge (n : ℕ) : n ≤ σ 1 n := by
 
 private theorem troupe : {n | ∃ a b : ℕ, Erdos955.s n = a^2 + b^2}.HasDensity 0 := by
   apply density_of_local
-  intro q hq hres n _ hn hσ hqn
-  obtain ⟨a, b, hab⟩ := hn
-  have hmod : q % 4 = 3 := by
-    have h : (q : ZMod 4) = ((3 : ℕ) : ZMod 4) := by
-      rw [hres]
-      decide
-    simpa using (ZMod.natCast_eq_natCast_iff' _ _ _).mp h
-  have hodd : Odd q := Nat.odd_iff.mpr (by omega)
-  have hχ : jacobiSym (-((1 : ℤ) * (1 : ℕ))) q = -1 := by
-    simpa [jacobiSym.at_neg_one hodd] using ZMod.χ₄_nat_three_mod_four hmod
+  intro q hq hres n _ ⟨a, b, hab⟩ hσ hqn
   have hqs : q ∣ Erdos955.s n := Nat.dvd_sub (dvd_trans (dvd_pow_self q (by decide : 2 ≠ 0)) hσ) hqn
   have hqs₂ : q^2 ∣ Erdos955.s n := by
-    rw [hab] at hqs ⊢
-    simpa only [one_mul] using
-      (PowerfulSums.nonresidue_excludes_single_divisibility (A := 1) (B := 1) hq hχ
-        (show q ∣ 1*a^2 + 1*b^2 by simpa only [one_mul] using hqs))
+    rcases eq_or_ne (Erdos955.s n) 0 with h | h
+    · simp [h]
+    have := Fact.mk hq
+    obtain ⟨k, hk⟩ := Nat.eq_sq_add_sq_iff.mp ⟨a, b, hab⟩ q (Nat.mem_primeFactors.mpr ⟨hq, hqs, h⟩)
+      ((ZMod.natCast_eq_natCast_iff' q 3 4).mp (hres.trans (by decide)))
+    exact (pow_dvd_pow q (by have := one_le_padicValNat_of_dvd h hqs; omega)).trans pow_padicValNat_dvd
   have h := Nat.dvd_sub hσ hqs₂
   rwa [Erdos955.s, Nat.sub_sub_self (sigma_ge n)] at h
 

@@ -120,18 +120,15 @@ private theorem coeff_term (c : ℚ) (n j : ℕ) :
 
 set_option maxRecDepth 15000 in
 private theorem generating : mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 6 * X - 5 * X ^ 2)) = 1 - X ^ 2 - 10 * X ^ 3 := by
-  have hD : (((1 - X) * (1 - 6 * X - 5 * X ^ 2)) : ℚ⟦X⟧) = term (1) 0 + term (-7) 1 + term (1) 2 + term (5) 3 := by simp only [term,map_neg,map_ofNat,map_one]; ring
-  have hN : (1 - X ^ 2 - 10 * X ^ 3 : ℚ⟦X⟧) = term (1) 0 + term (-1) 2 + term (-10) 3 := by simp only [term,map_neg,map_ofNat,map_one]; ring
+  have hD : (((1 - X) * (1 - 6 * X - 5 * X ^ 2)) : ℚ⟦X⟧) = term (1) 0 + term (-7) 1 + term (1) 2 + term (5) 3 := by simp [term, map_neg, map_ofNat]; ring
+  have hN : (1 - X ^ 2 - 10 * X ^ 3 : ℚ⟦X⟧) = term (1) 0 + term (-1) 2 + term (-10) 3 := by simp [term, map_neg, map_ofNat]; ring
   rw [hD,hN]
   ext n
   simp only [mul_add,map_add,coeff_mulTerm,coeff_term,coeff_mk]
   by_cases hn : n ≤ 3
   · interval_cases n <;> simp only [a_zero,count_trace] <;> decide +kernel
   · obtain ⟨m,rfl⟩ : ∃ m, n = m+4 := ⟨n-4, by omega⟩
-    simp only [Nat.zero_le, Nat.sub_zero, if_true, if_false,
-      show 1 ≤ m+4 by omega, show 2 ≤ m+4 by omega, show 3 ≤ m+4 by omega,
-      show m+4 ≠ 0 by omega, show m+4 ≠ 2 by omega, show m+4 ≠ 3 by omega,
-      show m+4-1=m+3 by omega, show m+4-2=m+2 by omega, show m+4-3=m+1 by omega]
+    simp
     linear_combination shifted m
 
 private noncomputable def L : ℝ := (3 - Real.sqrt 14)
@@ -147,10 +144,8 @@ private theorem rootShift (x : ℝ) (hx : x^2 = 6*x+5) (m : ℕ) :
 
 private theorem formulaRec (m : ℕ) :
     (1) * (formula (m+4) : ℝ) + (-7) * (formula (m+3) : ℝ) + (1) * (formula (m+2) : ℝ) + (5) * (formula (m+1) : ℝ) = 0 := by
-  have hL : L^2 = 6*L+5 := by unfold L; nlinarith [radicalSquare]
-  have hR : R^2 = 6*R+5 := by unfold R; nlinarith [radicalSquare]
   unfold formula
-  linear_combination rootShift L hL m + rootShift R hR m
+  linear_combination rootShift L (by unfold L; nlinarith [radicalSquare]) m + rootShift R (by unfold R; nlinarith [radicalSquare]) m
 
 private theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = formula n := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m+1 := ⟨n-1, by omega⟩
@@ -181,11 +176,11 @@ private theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = formula n := by
 
 end OMA.CircularDigitWalks
 
-open OMA.S_oeis_a125370 in
+open OMA.S_oeis_a125370 OMA.CircularDigitWalks in
 theorem OMA.solution : type_of% @OMA.S_oeis_a125370.main := by
-  refine ⟨OMA.CircularDigitWalks.generating, OMA.CircularDigitWalks.closed, ?_⟩
+  refine ⟨generating, closed, ?_⟩
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m+4 := ⟨n-4, by omega⟩
-  simp only [show m+4-1=m+3 by omega, show m+4-2=m+2 by omega, show m+4-3=m+1 by omega]
-  have h : (1) * (a (m+4) : ℤ) + (-7) * (a (m+3) : ℤ) + (1) * (a (m+2) : ℤ) + (5) * (a (m+1) : ℤ) = 0 := by exact_mod_cast OMA.CircularDigitWalks.shifted m
+  simp
+  have h : (1) * (a (m+4) : ℤ) + (-7) * (a (m+3) : ℤ) + (1) * (a (m+2) : ℤ) + (5) * (a (m+1) : ℤ) = 0 := by exact_mod_cast shifted m
   linear_combination h

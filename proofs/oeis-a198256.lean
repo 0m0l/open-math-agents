@@ -8,109 +8,109 @@ open OMA.S_oeis_a198256
 /-! ### Part 1: 8-state automaton representation and structural theorem for meanders -/
 
 /-- The 8 directed states `(isL, dir)` where `true` = `L`, `false` = `R`, and `dir : ZMod 4`. -/
-private abbrev State := Bool × ZMod 4
+private abbrev q6 := Bool × ZMod 4
 
-private def startState : State := (true, 0)
+private def q3 : q6 := (true, 0)
 
 /-- Next state given current state `v` and transition bit `flip : Bool`:
 - `flip = false` (same letter): `L_d ↦ L_{d+1}`, `R_d ↦ R_{d-1}`
 - `flip = true` (change letter): `L_d ↦ R_d`, `R_d ↦ L_d`. -/
-private def nextState : State → Bool → State
+private def q4 : q6 → Bool → q6
   | (true, d),  false => (true, d + 1)
   | (true, d),  true  => (false, d)
   | (false, d), false => (false, d - 1)
   | (false, d), true  => (true, d)
 
-private lemma nextState_fst (v : State) (b : Bool) : (nextState v b).1 = xor v.1 b := by
+private lemma v5 (v : q6) (b : Bool) : (q4 v b).1 = xor v.1 b := by
   rcases v with ⟨_ | _, d⟩ <;> cases b <;> rfl
 
-/-- State visited by word `S` at step `i`. -/
-private def st {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (i : Fin (4 * (n + 1))) : State :=
+/-- q6 visited by word `S` at step `i`. -/
+private def y4 {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (i : Fin (4 * (n + 1))) : q6 :=
   (S i, dirAt S i.1)
 
-private lemma st_zero {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (h0 : S ⟨0, by omega⟩ = true) :
-    st S ⟨0, by omega⟩ = startState := by
-  simp only [st, startState, dirAt, Prod.mk.injEq, and_true]
+private lemma x6 {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (h0 : S ⟨0, by omega⟩ = true) :
+    y4 S ⟨0, by omega⟩ = q3 := by
+  simp only [y4, q3, dirAt, Prod.mk.injEq, and_true]
   exact h0
 
-private lemma st_succ {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) {i : ℕ} (hi : i + 1 < 4 * (n + 1)) :
-    st S ⟨i + 1, hi⟩ = nextState (st S ⟨i, by omega⟩) (xor (S ⟨i, by omega⟩) (S ⟨i + 1, hi⟩)) := by
-  unfold st
+private lemma y1 {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) {i : ℕ} (hi : i + 1 < 4 * (n + 1)) :
+    y4 S ⟨i + 1, hi⟩ = q4 (y4 S ⟨i, by omega⟩) (xor (S ⟨i, by omega⟩) (S ⟨i + 1, hi⟩)) := by
+  unfold y4
   conv_lhs => unfold dirAt
   rw [dif_pos hi]
-  cases h1 : S ⟨i, by omega⟩ <;> cases h2 : S ⟨i + 1, hi⟩ <;> simp [nextState, h1, h2]
+  cases h1 : S ⟨i, by omega⟩ <;> cases h2 : S ⟨i + 1, hi⟩ <;> simp [q4, h1, h2]
 
 /-- Number of visits to `(true, d)` and `(false, d)`. -/
-private def cntState {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : State) : ℕ :=
-  (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => st S i = v)).card
+private def q5 {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : q6) : ℕ :=
+  (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => y4 S i = v)).card
 
-private lemma cntState_add_dir {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (d : ZMod 4) :
-    cntState S (true, d) + cntState S (false, d) =
+private lemma t7 {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (d : ZMod 4) :
+    q5 S (true, d) + q5 S (false, d) =
       (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => dirAt S i.1 = d)).card := by
-  unfold cntState
+  unfold q5
   rw [← Finset.card_union_of_disjoint]
   · congr 1; ext i
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, st, Prod.mk.injEq]
+    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, y4, Prod.mk.injEq]
     cases S i <;> simp
   · rw [Finset.disjoint_left]
     intro i h1 h2
-    simp only [Finset.mem_filter, st, Prod.mk.injEq] at h1 h2
+    simp only [Finset.mem_filter, y4, Prod.mk.injEq] at h1 h2
     rw [h1.2.1] at h2; cases h2.2.1
 
 /-- Key group-transition characterization:
-`nextState v b ∈ {(true, c), (false, c - 1)} ↔ v ∈ {(true, c - 1), (false, c)}`. -/
-private lemma nextState_mem_group_iff (v : State) (b : Bool) (c : ZMod 4) :
-    (nextState v b = (true, c) ∨ nextState v b = (false, c - 1)) ↔
+`q4 v b ∈ {(true, c), (false, c - 1)} ↔ v ∈ {(true, c - 1), (false, c)}`. -/
+private lemma v7 (v : q6) (b : Bool) (c : ZMod 4) :
+    (q4 v b = (true, c) ∨ q4 v b = (false, c - 1)) ↔
     (v = (true, c - 1) ∨ v = (false, c)) := by
   rcases v with ⟨_ | _, d⟩ <;> cases b <;> fin_cases d <;> fin_cases c <;> decide
 
 /-- Structural theorem for meanders:
 every meander has equal number `k + 1` of `L`s in every direction `d : ZMod 4`,
 and ends at either `(true, 3)` or `(false, 0)` (so adding one step closes back to `(true, 0)`). -/
-private lemma meander_structure {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (hM : IsMeander n S) :
-    (∀ d : ZMod 4, cntState S (true, d) = cntState S (true, 0)) ∧
-    1 ≤ cntState S (true, 0) ∧ cntState S (true, 0) ≤ n + 1 ∧
-    (st S ⟨4 * (n + 1) - 1, by omega⟩ = (true, 3) ∨
-     st S ⟨4 * (n + 1) - 1, by omega⟩ = (false, 0)) := by
-  have hsum : ∀ d : ZMod 4, cntState S (true, d) + cntState S (false, d) = n + 1 := fun d => by
-    rw [cntState_add_dir, hM.2 d]
-  have hge1 : 1 ≤ cntState S (true, 0) := by
-    have hst0 : st S ⟨0, by omega⟩ = (true, 0) := st_zero hM.1
+private lemma s9 {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (hM : IsMeander n S) :
+    (∀ d : ZMod 4, q5 S (true, d) = q5 S (true, 0)) ∧
+    1 ≤ q5 S (true, 0) ∧ q5 S (true, 0) ≤ n + 1 ∧
+    (y4 S ⟨4 * (n + 1) - 1, by omega⟩ = (true, 3) ∨
+     y4 S ⟨4 * (n + 1) - 1, by omega⟩ = (false, 0)) := by
+  have hsum : ∀ d : ZMod 4, q5 S (true, d) + q5 S (false, d) = n + 1 := fun d => by
+    rw [t7, hM.2 d]
+  have hge1 : 1 ≤ q5 S (true, 0) := by
+    have hst0 : y4 S ⟨0, by omega⟩ = (true, 0) := x6 hM.1
     exact Finset.card_pos.mpr ⟨⟨0, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hst0⟩⟩
-  have hle : cntState S (true, 0) ≤ n + 1 := by have := hsum 0; omega
+  have hle : q5 S (true, 0) ≤ n + 1 := by have := hsum 0; omega
   -- For every c : ZMod 4, double-count steps i ∈ Fin (4*(n+1) - 1) entering G c = {(true, c), (false, c-1)}
   have hbal : ∀ c : ZMod 4,
-      cntState S (true, c) = cntState S (true, c - 1) ∧
-      ((c = 0) ↔ (st S ⟨4 * (n + 1) - 1, by omega⟩ = (true, c - 1) ∨
-                   st S ⟨4 * (n + 1) - 1, by omega⟩ = (false, c))) := by
+      q5 S (true, c) = q5 S (true, c - 1) ∧
+      ((c = 0) ↔ (y4 S ⟨4 * (n + 1) - 1, by omega⟩ = (true, c - 1) ∨
+                   y4 S ⟨4 * (n + 1) - 1, by omega⟩ = (false, c))) := by
     intro c
     let L := 4 * (n + 1)
-    let P_in : State → Prop := fun v => v = (true, c) ∨ v = (false, c - 1)
-    let P_out : State → Prop := fun v => v = (true, c - 1) ∨ v = (false, c)
-    have hstep_iff : ∀ i : Fin (L - 1), P_in (st S ⟨i.1 + 1, by omega⟩) ↔ P_out (st S ⟨i.1, by omega⟩) := by
+    let P_in : q6 → Prop := fun v => v = (true, c) ∨ v = (false, c - 1)
+    let P_out : q6 → Prop := fun v => v = (true, c - 1) ∨ v = (false, c)
+    have hstep_iff : ∀ i : Fin (L - 1), P_in (y4 S ⟨i.1 + 1, by omega⟩) ↔ P_out (y4 S ⟨i.1, by omega⟩) := by
       intro i
-      rw [st_succ S (by omega)]
-      exact nextState_mem_group_iff _ _ c
+      rw [y1 S (by omega)]
+      exact v7 _ _ c
     have hcard_eq :
-        (Finset.univ.filter (fun i : Fin (L - 1) => P_in (st S ⟨i.1 + 1, by omega⟩))).card =
-        (Finset.univ.filter (fun i : Fin (L - 1) => P_out (st S ⟨i.1, by omega⟩))).card := by
+        (Finset.univ.filter (fun i : Fin (L - 1) => P_in (y4 S ⟨i.1 + 1, by omega⟩))).card =
+        (Finset.univ.filter (fun i : Fin (L - 1) => P_out (y4 S ⟨i.1, by omega⟩))).card := by
       congr 1; ext i; simp [hstep_iff i]
-    -- Relate LHS to cntState S (true, c) + cntState S (false, c - 1) - 1_{c = 0}
+    -- Relate LHS to q5 S (true, c) + q5 S (false, c - 1) - 1_{c = 0}
     have hLHS :
-        (Finset.univ.filter (fun i : Fin (L - 1) => P_in (st S ⟨i.1 + 1, by omega⟩))).card +
+        (Finset.univ.filter (fun i : Fin (L - 1) => P_in (y4 S ⟨i.1 + 1, by omega⟩))).card +
         (if c = 0 then 1 else 0) =
-        cntState S (true, c) + cntState S (false, c - 1) := by
+        q5 S (true, c) + q5 S (false, c - 1) := by
       have hdisj : Disjoint
-          (Finset.univ.filter (fun i : Fin L => st S i = (true, c)))
-          (Finset.univ.filter (fun i : Fin L => st S i = (false, c - 1))) := by
+          (Finset.univ.filter (fun i : Fin L => y4 S i = (true, c)))
+          (Finset.univ.filter (fun i : Fin L => y4 S i = (false, c - 1))) := by
         rw [Finset.disjoint_left]; intro i h1 h2
         simp only [Finset.mem_filter] at h1 h2; rw [h1.2] at h2; cases h2.2
       have hunion :
-          (Finset.univ.filter (fun i : Fin L => st S i = (true, c))) ∪
-          (Finset.univ.filter (fun i : Fin L => st S i = (false, c - 1))) =
-          Finset.univ.filter (fun i : Fin L => P_in (st S i)) := by
+          (Finset.univ.filter (fun i : Fin L => y4 S i = (true, c))) ∪
+          (Finset.univ.filter (fun i : Fin L => y4 S i = (false, c - 1))) =
+          Finset.univ.filter (fun i : Fin L => P_in (y4 S i)) := by
         ext i; simp [P_in]
-      rw [cntState, cntState, ← Finset.card_union_of_disjoint hdisj, hunion]
+      rw [q5, q5, ← Finset.card_union_of_disjoint hdisj, hunion]
       have hsplit : (Finset.univ : Finset (Fin L)) =
           insert ⟨0, by omega⟩
             ((Finset.univ : Finset (Fin (L - 1))).image (fun i : Fin (L - 1) => ⟨i.1 + 1, by omega⟩)) := by
@@ -121,37 +121,37 @@ private lemma meander_structure {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (hM :
       rw [hsplit, Finset.filter_insert]
       have hnotmem : (⟨0, by omega⟩ : Fin L) ∉
           ((Finset.univ : Finset (Fin (L - 1))).image (fun i : Fin (L - 1) => (⟨i.1 + 1, by omega⟩ : Fin L))).filter
-            (fun i => P_in (st S i)) := by
+            (fun i => P_in (y4 S i)) := by
         simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and, not_and]
         rintro ⟨i, hi⟩ _; have := congrArg Fin.val hi; dsimp at this; omega
       have hinj : Function.Injective (fun i : Fin (L - 1) => (⟨i.1 + 1, by omega⟩ : Fin L)) := by
         intro a b hab; exact Fin.ext (by have := congrArg Fin.val hab; dsimp at this; omega)
       have himg : (((Finset.univ : Finset (Fin (L - 1))).image
             (fun i : Fin (L - 1) => (⟨i.1 + 1, by omega⟩ : Fin L))).filter
-            (fun i => P_in (st S i))).card =
-          (Finset.univ.filter (fun i : Fin (L - 1) => P_in (st S ⟨i.1 + 1, by omega⟩))).card := by
+            (fun i => P_in (y4 S i))).card =
+          (Finset.univ.filter (fun i : Fin (L - 1) => P_in (y4 S ⟨i.1 + 1, by omega⟩))).card := by
         rw [Finset.filter_image, Finset.card_image_of_injective _ hinj]
-      have h0iff : P_in (st S ⟨0, by omega⟩) ↔ c = 0 := by
-        rw [st_zero hM.1]; simp [P_in, startState, eq_comm]
+      have h0iff : P_in (y4 S ⟨0, by omega⟩) ↔ c = 0 := by
+        rw [x6 hM.1]; simp [P_in, q3, eq_comm]
       by_cases hc : c = 0
       · rw [if_pos (h0iff.mpr hc), if_pos hc, Finset.card_insert_of_notMem hnotmem, himg]
       · rw [if_neg (fun h => hc (h0iff.mp h)), if_neg hc, himg, add_zero]
-    -- Relate RHS to cntState S (true, c - 1) + cntState S (false, c) - 1_{P_out (st S last)}
+    -- Relate RHS to q5 S (true, c - 1) + q5 S (false, c) - 1_{P_out (y4 S last)}
     have hRHS :
-        (Finset.univ.filter (fun i : Fin (L - 1) => P_out (st S ⟨i.1, by omega⟩))).card +
-        (if P_out (st S ⟨L - 1, by omega⟩) then 1 else 0) =
-        cntState S (true, c - 1) + cntState S (false, c) := by
+        (Finset.univ.filter (fun i : Fin (L - 1) => P_out (y4 S ⟨i.1, by omega⟩))).card +
+        (if P_out (y4 S ⟨L - 1, by omega⟩) then 1 else 0) =
+        q5 S (true, c - 1) + q5 S (false, c) := by
       have hdisj : Disjoint
-          (Finset.univ.filter (fun i : Fin L => st S i = (true, c - 1)))
-          (Finset.univ.filter (fun i : Fin L => st S i = (false, c))) := by
+          (Finset.univ.filter (fun i : Fin L => y4 S i = (true, c - 1)))
+          (Finset.univ.filter (fun i : Fin L => y4 S i = (false, c))) := by
         rw [Finset.disjoint_left]; intro i h1 h2
         simp only [Finset.mem_filter] at h1 h2; rw [h1.2] at h2; cases h2.2
       have hunion :
-          (Finset.univ.filter (fun i : Fin L => st S i = (true, c - 1))) ∪
-          (Finset.univ.filter (fun i : Fin L => st S i = (false, c))) =
-          Finset.univ.filter (fun i : Fin L => P_out (st S i)) := by
+          (Finset.univ.filter (fun i : Fin L => y4 S i = (true, c - 1))) ∪
+          (Finset.univ.filter (fun i : Fin L => y4 S i = (false, c))) =
+          Finset.univ.filter (fun i : Fin L => P_out (y4 S i)) := by
         ext i; simp [P_out]
-      rw [cntState, cntState, ← Finset.card_union_of_disjoint hdisj, hunion]
+      rw [q5, q5, ← Finset.card_union_of_disjoint hdisj, hunion]
       have hsplit : (Finset.univ : Finset (Fin L)) =
           insert ⟨L - 1, by omega⟩
             ((Finset.univ : Finset (Fin (L - 1))).image (fun i : Fin (L - 1) => ⟨i.1, by omega⟩)) := by
@@ -162,22 +162,22 @@ private lemma meander_structure {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (hM :
       rw [hsplit, Finset.filter_insert]
       have hnotmem : (⟨L - 1, by omega⟩ : Fin L) ∉
           ((Finset.univ : Finset (Fin (L - 1))).image (fun i : Fin (L - 1) => (⟨i.1, by omega⟩ : Fin L))).filter
-            (fun i => P_out (st S i)) := by
+            (fun i => P_out (y4 S i)) := by
         simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and, not_and]
         rintro ⟨i, hi⟩ _; have := congrArg Fin.val hi; dsimp at this; omega
       have hinj : Function.Injective (fun i : Fin (L - 1) => (⟨i.1, by omega⟩ : Fin L)) := by
         intro a b hab; exact Fin.ext (by have := congrArg Fin.val hab; dsimp at this; omega)
       have himg : (((Finset.univ : Finset (Fin (L - 1))).image
             (fun i : Fin (L - 1) => (⟨i.1, by omega⟩ : Fin L))).filter
-            (fun i => P_out (st S i))).card =
-          (Finset.univ.filter (fun i : Fin (L - 1) => P_out (st S ⟨i.1, by omega⟩))).card := by
+            (fun i => P_out (y4 S i))).card =
+          (Finset.univ.filter (fun i : Fin (L - 1) => P_out (y4 S ⟨i.1, by omega⟩))).card := by
         rw [Finset.filter_image, Finset.card_image_of_injective _ hinj]
-      by_cases hp : P_out (st S ⟨L - 1, by omega⟩)
+      by_cases hp : P_out (y4 S ⟨L - 1, by omega⟩)
       · rw [if_pos hp, if_pos hp, Finset.card_insert_of_notMem hnotmem, himg]
       · rw [if_neg hp, if_neg hp, himg, add_zero]
     have hs1 := hsum c
     have hs2 := hsum (c - 1)
-    by_cases hc : c = 0 <;> by_cases hp : P_out (st S ⟨L - 1, by omega⟩)
+    by_cases hc : c = 0 <;> by_cases hp : P_out (y4 S ⟨L - 1, by omega⟩)
     · rw [if_pos hc] at hLHS; rw [if_pos hp] at hRHS
       refine ⟨by omega, ?_⟩
       dsimp only [P_out, L] at hp
@@ -206,25 +206,25 @@ private lemma meander_structure {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (hM :
 
 /-! ### Part 2: Case `k = n` (all `L`s) has count 1 -/
 
-private lemma card_meander_all_L (n : ℕ) :
+private lemma w7 (n : ℕ) :
     (Finset.univ.filter (fun S : Fin (4 * (n + 1)) → Bool =>
-      IsMeander n S ∧ cntState S (true, 0) = n + 1)).card = 1 := by
+      IsMeander n S ∧ q5 S (true, 0) = n + 1)).card = 1 := by
   have huniq : Finset.univ.filter (fun S : Fin (4 * (n + 1)) → Bool =>
-      IsMeander n S ∧ cntState S (true, 0) = n + 1) = {fun _ => true} := by
+      IsMeander n S ∧ q5 S (true, 0) = n + 1) = {fun _ => true} := by
     ext S
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     constructor
     · rintro ⟨hM, hx0⟩
-      have hst := meander_structure hM
+      have hst := s9 hM
       funext i
       by_contra hne
       have hfalse : S i = false := by cases h : S i <;> simp_all
-      have hy0 : cntState S (false, dirAt S i.1) = 0 := by
-        have h1 := cntState_add_dir S (dirAt S i.1)
+      have hy0 : q5 S (false, dirAt S i.1) = 0 := by
+        have h1 := t7 S (dirAt S i.1)
         rw [hM.2 (dirAt S i.1), hst.1 (dirAt S i.1), hx0] at h1
         omega
-      have hpos : 0 < cntState S (false, dirAt S i.1) :=
-        Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [st, hfalse]⟩⟩
+      have hpos : 0 < q5 S (false, dirAt S i.1) :=
+        Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [y4, hfalse]⟩⟩
       omega
     · rintro rfl
       have hdir : ∀ i : ℕ, i < 4 * (n + 1) → dirAt (fun _ : Fin (4 * (n + 1)) => true) i = (i : ZMod 4) := by
@@ -263,31 +263,31 @@ private lemma card_meander_all_L (n : ℕ) :
         rw [hbij, Finset.card_image_of_injective _ (fun a b hab => Fin.ext (by
           have := congrArg Fin.val hab; dsimp at this; omega)), Finset.card_univ, Fintype.card_fin]
       refine ⟨⟨rfl, hcard_d⟩, ?_⟩
-      unfold cntState
-      have heq : Finset.univ.filter (fun i : Fin (4 * (n + 1)) => st (fun _ => true) i = (true, 0)) =
+      unfold q5
+      have heq : Finset.univ.filter (fun i : Fin (4 * (n + 1)) => y4 (fun _ => true) i = (true, 0)) =
           Finset.univ.filter (fun i : Fin (4 * (n + 1)) => dirAt (fun _ : Fin (4 * (n + 1)) => true) i.1 = 0) := by
-        ext i; simp [st]
+        ext i; simp [y4]
       rw [heq, hcard_d 0]
   rw [huniq, Finset.card_singleton]
 
 /-! ### Part 3: Arborescences and BEST bijection for fixed `0 ≤ k < n` -/
 
 /-- Out-degree of each state in a meander with `k + 1` visits to each `L_d` and `n - k` to each `R_d`. -/
-private def deg (n k : ℕ) : State → ℕ
+private def r6 (n k : ℕ) : q6 → ℕ
   | (true, _)  => k + 1
   | (false, _) => n - k
 
-private lemma deg_pos {n k : ℕ} (hk : k < n) (v : State) : 1 ≤ deg n k v := by
-  rcases v with ⟨_ | _, d⟩ <;> simp only [deg] <;> omega
+private lemma u9 {n k : ℕ} (hk : k < n) (v : q6) : 1 ≤ r6 n k v := by
+  rcases v with ⟨_ | _, d⟩ <;> simp only [r6] <;> omega
 
-private lemma sum_deg {n k : ℕ} (hk : k < n) : ∑ v : State, deg n k v = 4 * (n + 1) := by
+private lemma y2 {n k : ℕ} (hk : k < n) : ∑ v : q6, r6 n k v = 4 * (n + 1) := by
   rw [Fintype.sum_prod_type]
-  simp only [Fintype.sum_bool, deg, Finset.sum_const, Finset.card_univ, ZMod.card, smul_eq_mul]
+  simp only [Fintype.sum_bool, r6, Finset.sum_const, Finset.card_univ, ZMod.card, smul_eq_mul]
   omega
 
 /-- The 7 non-root states encoded as `Fin 7`:
 `0..2` = `(true, 1..3)`, `3..6` = `(false, 0..3)`. -/
-private def nonRootState : Fin 7 → State
+private def r0 : Fin 7 → q6
   | ⟨0, _⟩ => (true, 1)
   | ⟨1, _⟩ => (true, 2)
   | ⟨2, _⟩ => (true, 3)
@@ -296,61 +296,61 @@ private def nonRootState : Fin 7 → State
   | ⟨5, _⟩ => (false, 2)
   | ⟨6, _⟩ => (false, 3)
 
-/-- Functional step map on `State` induced by a 7-bit last-exit choice `T : Fin 7 → Bool`. -/
-private def stepT (T : Fin 7 → Bool) : State → State
+/-- Functional step map on `q6` induced by a 7-bit last-exit choice `T : Fin 7 → Bool`. -/
+private def s5 (T : Fin 7 → Bool) : q6 → q6
   | (true, d) =>
-    if d = 0 then startState
-    else if d = 1 then nextState (true, 1) (T 0)
-    else if d = 2 then nextState (true, 2) (T 1)
-    else nextState (true, 3) (T 2)
+    if d = 0 then q3
+    else if d = 1 then q4 (true, 1) (T 0)
+    else if d = 2 then q4 (true, 2) (T 1)
+    else q4 (true, 3) (T 2)
   | (false, d) =>
-    if d = 0 then nextState (false, 0) (T 3)
-    else if d = 1 then nextState (false, 1) (T 4)
-    else if d = 2 then nextState (false, 2) (T 5)
-    else nextState (false, 3) (T 6)
+    if d = 0 then q4 (false, 0) (T 3)
+    else if d = 1 then q4 (false, 1) (T 4)
+    else if d = 2 then q4 (false, 2) (T 5)
+    else q4 (false, 3) (T 6)
 
-private def isArb (T : Fin 7 → Bool) : Bool :=
-  decide (∀ v : State, (stepT T)^[8] v = startState)
+private def x3 (T : Fin 7 → Bool) : Bool :=
+  decide (∀ v : q6, (s5 T)^[8] v = q3)
 
-private lemma isArb_iff (T : Fin 7 → Bool) :
-    isArb T = true ↔ ∀ v : State, (stepT T)^[8] v = startState :=
+private lemma x9 (T : Fin 7 → Bool) :
+    x3 T = true ↔ ∀ v : q6, (s5 T)^[8] v = q3 :=
   decide_eq_true_iff
 
-private def cntTrue {m : ℕ} (f : Fin m → Bool) : ℕ :=
+private def q8 {m : ℕ} (f : Fin m → Bool) : ℕ :=
   (Finset.univ.filter (fun j : Fin m => f j = true)).card
 
 /-- Last-exit 7-bit choice extracted from a full local exit profile `P`. -/
-private def lastExits {n k : ℕ} (hk : k < n) (P : ∀ v : State, Fin (deg n k v) → Bool) :
+private def q7 {n k : ℕ} (hk : k < n) (P : ∀ v : q6, Fin (r6 n k v) → Bool) :
     Fin 7 → Bool :=
-  fun i => P (nonRootState i) ⟨deg n k (nonRootState i) - 1, by have := deg_pos hk (nonRootState i); omega⟩
+  fun i => P (r0 i) ⟨r6 n k (r0 i) - 1, by have := u9 hk (r0 i); omega⟩
 
 /-- Local exit stack profile for `(n, k)` (`k < n`):
-at each state `v`, a list of `deg n k v` exit bits satisfying flow balance and arborescence. -/
-private def IsValidStack {n k : ℕ} (hk : k < n) (P : ∀ v : State, Fin (deg n k v) → Bool) : Prop :=
-  (∀ d : ZMod 4, cntTrue (P (false, d)) = cntTrue (P (true, d - 1))) ∧
-  isArb (lastExits hk P) = true
+at each state `v`, a list of `r6 n k v` exit bits satisfying flow balance and arborescence. -/
+private def r2 {n k : ℕ} (hk : k < n) (P : ∀ v : q6, Fin (r6 n k v) → Bool) : Prop :=
+  (∀ d : ZMod 4, q8 (P (false, d)) = q8 (P (true, d - 1))) ∧
+  x3 (q7 hk P) = true
 
-private instance {n k : ℕ} (hk : k < n) (P : ∀ v : State, Fin (deg n k v) → Bool) :
-    Decidable (IsValidStack hk P) := by
-  unfold IsValidStack; infer_instance
+private instance {n k : ℕ} (hk : k < n) (P : ∀ v : q6, Fin (r6 n k v) → Bool) :
+    Decidable (r2 hk P) := by
+  unfold r2; infer_instance
 
 /-- Closing transition bit at step `i` of a meander `S` (wraps last step back to `(true, 0)`). -/
-private def closeBit {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (i : Fin (4 * (n + 1))) : Bool :=
+private def r5 {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (i : Fin (4 * (n + 1))) : Bool :=
   if h : i.1 + 1 < 4 * (n + 1) then
     xor (S i) (S ⟨i.1 + 1, h⟩)
   else
     xor (S i) true
 
-private lemma nextState_closeBit {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (hM : IsMeander n S)
+private lemma t8 {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (hM : IsMeander n S)
     (i : Fin (4 * (n + 1))) :
-    nextState (st S i) (closeBit S i) =
-      if h : i.1 + 1 < 4 * (n + 1) then st S ⟨i.1 + 1, h⟩ else startState := by
-  unfold closeBit
+    q4 (y4 S i) (r5 S i) =
+      if h : i.1 + 1 < 4 * (n + 1) then y4 S ⟨i.1 + 1, h⟩ else q3 := by
+  unfold r5
   split_ifs with h
-  · exact (st_succ S h).symm
+  · exact (y1 S h).symm
   · have hlast : i = ⟨4 * (n + 1) - 1, by omega⟩ := Fin.ext (by have := i.2; dsimp; omega)
     rw [hlast]
-    have hend := (meander_structure hM).2.2.2
+    have hend := (s9 hM).2.2.2
     rcases hend with h1 | h2
     · rw [h1]; have hS : S ⟨4 * (n + 1) - 1, by omega⟩ = true := congrArg Prod.fst h1
       rw [hS]; decide
@@ -358,34 +358,34 @@ private lemma nextState_closeBit {n : ℕ} {S : Fin (4 * (n + 1)) → Bool} (hM 
       rw [hS]; decide
 
 /-- Sorted list of visit indices to state `v` in a word `S`. -/
-private def visitList {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : State) : List (Fin (4 * (n + 1))) :=
-  (List.finRange (4 * (n + 1))).filter (fun i => decide (st S i = v))
+private def r1 {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : q6) : List (Fin (4 * (n + 1))) :=
+  (List.finRange (4 * (n + 1))).filter (fun i => decide (y4 S i = v))
 
-private lemma visitList_sorted {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : State) :
-    (visitList S v).Pairwise (· < ·) := by
-  unfold visitList
+private lemma r9 {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : q6) :
+    (r1 S v).Pairwise (· < ·) := by
+  unfold r1
   exact List.Pairwise.filter _ (List.pairwise_lt_finRange (4 * (n + 1)))
 
-private lemma visitList_length {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : State) :
-    (visitList S v).length = cntState S v := by
-  unfold cntState
-  rw [← List.toFinset_card_of_nodup ((visitList_sorted S v).imp ne_of_lt)]
+private lemma q9 {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : q6) :
+    (r1 S v).length = q5 S v := by
+  unfold q5
+  rw [← List.toFinset_card_of_nodup ((r9 S v).imp ne_of_lt)]
   congr 1; ext i
-  simp [visitList, List.mem_finRange]
+  simp [r1, List.mem_finRange]
 
-private lemma mem_visitList {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : State) (i : Fin (4 * (n + 1))) :
-    i ∈ visitList S v ↔ st S i = v := by
-  simp [visitList, List.mem_finRange]
+private lemma s4 {n : ℕ} (S : Fin (4 * (n + 1)) → Bool) (v : q6) (i : Fin (4 * (n + 1))) :
+    i ∈ r1 S v ↔ y4 S i = v := by
+  simp [r1, List.mem_finRange]
 
-/-- Forward map: extract the local exit stack profile from a meander `S` with `cntState S (true, 0) = k + 1`. -/
-private def meanderToStack {n k : ℕ} (hk : k < n) (S : Fin (4 * (n + 1)) → Bool)
-    (hdeg : ∀ v : State, cntState S v = deg n k v) :
-    ∀ v : State, Fin (deg n k v) → Bool :=
+/-- Forward map: extract the local exit stack profile from a meander `S` with `q5 S (true, 0) = k + 1`. -/
+private def r3 {n k : ℕ} (hk : k < n) (S : Fin (4 * (n + 1)) → Bool)
+    (hdeg : ∀ v : q6, q5 S v = r6 n k v) :
+    ∀ v : q6, Fin (r6 n k v) → Bool :=
   fun v j =>
-    closeBit S ((visitList S v)[j.1]'(by rw [visitList_length, hdeg v]; exact j.2))
+    r5 S ((r1 S v)[j.1]'(by rw [q9, hdeg v]; exact j.2))
 
 /-- Helper: every element of a strictly increasing list is ≤ its last element. -/
-private lemma list_le_last_of_pairwise_lt {α : Type*} [LinearOrder α] :
+private lemma v2 {α : Type*} [LinearOrder α] :
     ∀ (l : List α) (hl : l.Pairwise (· < ·)) (hpos : 0 < l.length) (x : α),
       x ∈ l → x ≤ l[l.length - 1] := by
   intro l
@@ -405,76 +405,76 @@ private lemma list_le_last_of_pairwise_lt {α : Type*} [LinearOrder α] :
         exact le_of_lt hlt
       · exact ih hl.2 (by simp) x hmem
 
-private lemma cntState_eq_deg {n k : ℕ} {S : Fin (4 * (n + 1)) → Bool}
-    (hM : IsMeander n S) (hx0 : cntState S (true, 0) = k + 1) :
-    ∀ v : State, cntState S v = deg n k v := by
-  have hst := meander_structure hM
+private lemma s3 {n k : ℕ} {S : Fin (4 * (n + 1)) → Bool}
+    (hM : IsMeander n S) (hx0 : q5 S (true, 0) = k + 1) :
+    ∀ v : q6, q5 S v = r6 n k v := by
+  have hst := s9 hM
   rintro ⟨_ | _, d⟩
-  · have hsum := cntState_add_dir S d
+  · have hsum := t7 S d
     rw [hM.2 d, hst.1 d, hx0] at hsum
-    simp only [deg]; omega
+    simp only [r6]; omega
   · rw [hst.1 d, hx0]; rfl
 
-private lemma zmod4_cases (d : ZMod 4) : d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 := by
+private lemma t9 (d : ZMod 4) : d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 := by
   revert d; decide
 
-/-- General step-map equality for `lastExits` of any stack profile `P`. -/
-private lemma stepT_lastExits_eq_general {n k : ℕ} (hk : k < n)
-    (P : ∀ v : State, Fin (deg n k v) → Bool) (v : State) (hv : v ≠ startState) :
-    stepT (lastExits hk P) v =
-      nextState v (P v ⟨deg n k v - 1, by have := deg_pos hk v; omega⟩) := by
+/-- General step-map equality for `q7` of any stack profile `P`. -/
+private lemma t5 {n k : ℕ} (hk : k < n)
+    (P : ∀ v : q6, Fin (r6 n k v) → Bool) (v : q6) (hv : v ≠ q3) :
+    s5 (q7 hk P) v =
+      q4 v (P v ⟨r6 n k v - 1, by have := u9 hk v; omega⟩) := by
   rcases v with ⟨_ | _, d⟩
-  · rcases zmod4_cases d with rfl | rfl | rfl | rfl
-    · dsimp only [stepT, lastExits, nonRootState]; rw [if_pos rfl]
-    · dsimp only [stepT, lastExits, nonRootState]; rw [if_neg (by decide), if_pos rfl]
-    · dsimp only [stepT, lastExits, nonRootState]; rw [if_neg (by decide), if_neg (by decide), if_pos rfl]
-    · dsimp only [stepT, lastExits, nonRootState]; rw [if_neg (by decide), if_neg (by decide), if_neg (by decide)]
-  · rcases zmod4_cases d with rfl | rfl | rfl | rfl
+  · rcases t9 d with rfl | rfl | rfl | rfl
+    · dsimp only [s5, q7, r0]; rw [if_pos rfl]
+    · dsimp only [s5, q7, r0]; rw [if_neg (by decide), if_pos rfl]
+    · dsimp only [s5, q7, r0]; rw [if_neg (by decide), if_neg (by decide), if_pos rfl]
+    · dsimp only [s5, q7, r0]; rw [if_neg (by decide), if_neg (by decide), if_neg (by decide)]
+  · rcases t9 d with rfl | rfl | rfl | rfl
     · exact absurd rfl hv
-    · dsimp only [stepT, lastExits, nonRootState]; rw [if_neg (by decide), if_pos rfl]
-    · dsimp only [stepT, lastExits, nonRootState]; rw [if_neg (by decide), if_neg (by decide), if_pos rfl]
-    · dsimp only [stepT, lastExits, nonRootState]; rw [if_neg (by decide), if_neg (by decide), if_neg (by decide)]
+    · dsimp only [s5, q7, r0]; rw [if_neg (by decide), if_pos rfl]
+    · dsimp only [s5, q7, r0]; rw [if_neg (by decide), if_neg (by decide), if_pos rfl]
+    · dsimp only [s5, q7, r0]; rw [if_neg (by decide), if_neg (by decide), if_neg (by decide)]
 
-/-- The forward map `meanderToStack` always produces a valid stack profile! -/
-private lemma meanderToStack_valid {n k : ℕ} (hk : k < n) {S : Fin (4 * (n + 1)) → Bool}
-    (hM : IsMeander n S) (hx0 : cntState S (true, 0) = k + 1) :
-    IsValidStack hk (meanderToStack hk S (cntState_eq_deg hM hx0)) := by
-  have hdeg := cntState_eq_deg hM hx0
-  let P := meanderToStack hk S hdeg
+/-- The forward map `r3` always produces a valid stack profile! -/
+private lemma w3 {n k : ℕ} (hk : k < n) {S : Fin (4 * (n + 1)) → Bool}
+    (hM : IsMeander n S) (hx0 : q5 S (true, 0) = k + 1) :
+    r2 hk (r3 hk S (s3 hM hx0)) := by
+  have hdeg := s3 hM hx0
+  let P := r3 hk S hdeg
   constructor
-  · -- Flow balance: cntTrue (P (false, d)) = cntTrue (P (true, d - 1))
-    -- Express cntTrue (P v) as #{i | st S i = v ∧ closeBit S i = true}
-    have hcnt_eq : ∀ v : State, cntTrue (P v) =
-        (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => st S i = v ∧ closeBit S i = true)).card := by
+  · -- Flow balance: q8 (P (false, d)) = q8 (P (true, d - 1))
+    -- Express q8 (P v) as #{i | y4 S i = v ∧ r5 S i = true}
+    have hcnt_eq : ∀ v : q6, q8 (P v) =
+        (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => y4 S i = v ∧ r5 S i = true)).card := by
       intro v
-      unfold cntTrue P meanderToStack
-      refine Finset.card_bij (fun j _ => (visitList S v)[j.1]'(by rw [visitList_length, hdeg v]; exact j.2)) ?_ ?_ ?_
+      unfold q8 P r3
+      refine Finset.card_bij (fun j _ => (r1 S v)[j.1]'(by rw [q9, hdeg v]; exact j.2)) ?_ ?_ ?_
       · intro j hj
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
-        exact ⟨(mem_visitList S v _).mp (List.getElem_mem _), hj⟩
+        exact ⟨(s4 S v _).mp (List.getElem_mem _), hj⟩
       · intro j₁ _ j₂ _ heq
-        have hnd : (visitList S v).Nodup := (visitList_sorted S v).imp ne_of_lt
+        have hnd : (r1 S v).Nodup := (r9 S v).imp ne_of_lt
         exact Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp heq)
       · intro i hi
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-        have hmem := (mem_visitList S v i).mpr hi.1
+        have hmem := (s4 S v i).mpr hi.1
         rcases List.getElem_of_mem hmem with ⟨idx, hidx, hget⟩
-        refine ⟨⟨idx, by rw [visitList_length, hdeg v] at hidx; exact hidx⟩, ?_, hget⟩
+        refine ⟨⟨idx, by rw [q9, hdeg v] at hidx; exact hidx⟩, ?_, hget⟩
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, hget, hi.2]
-    have hcnt_false : ∀ v : State,
-        (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => st S i = v ∧ closeBit S i = false)).card +
-        cntTrue (P v) = deg n k v := by
+    have hcnt_false : ∀ v : q6,
+        (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => y4 S i = v ∧ r5 S i = false)).card +
+        q8 (P v) = r6 n k v := by
       intro v
       rw [hcnt_eq v, ← Finset.card_union_of_disjoint]
-      · have hu : Finset.univ.filter (fun i : Fin (4 * (n + 1)) => st S i = v ∧ closeBit S i = false) ∪
-            Finset.univ.filter (fun i : Fin (4 * (n + 1)) => st S i = v ∧ closeBit S i = true) =
-            Finset.univ.filter (fun i : Fin (4 * (n + 1)) => st S i = v) := by
+      · have hu : Finset.univ.filter (fun i : Fin (4 * (n + 1)) => y4 S i = v ∧ r5 S i = false) ∪
+            Finset.univ.filter (fun i : Fin (4 * (n + 1)) => y4 S i = v ∧ r5 S i = true) =
+            Finset.univ.filter (fun i : Fin (4 * (n + 1)) => y4 S i = v) := by
           ext i; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-          cases closeBit S i <;> simp
+          cases r5 S i <;> simp
         rw [hu]; exact hdeg v
       · rw [Finset.disjoint_left]; intro i h1 h2
         simp only [Finset.mem_filter] at h1 h2; rw [h1.2.2] at h2; cases h2.2.2
-    -- In the closed walk, #{i | nextState (st S i) (closeBit S i) = (true, d)} = cntState S (true, d) = k + 1
+    -- In the closed walk, #{i | q4 (y4 S i) (r5 S i) = (true, d)} = q5 S (true, d) = k + 1
     intro d
     let nxt : Fin (4 * (n + 1)) → Fin (4 * (n + 1)) :=
       fun i => if h : i.1 + 1 < 4 * (n + 1) then ⟨i.1 + 1, h⟩ else ⟨0, by omega⟩
@@ -493,18 +493,18 @@ private lemma meanderToStack_valid {n k : ℕ} (hk : k < n) {S : Fin (4 * (n + 1
         · refine ⟨⟨j.1 - 1, by omega⟩, ?_⟩
           simp only [nxt, show j.1 - 1 + 1 < 4 * (n + 1) by have := j.2; omega, ↓reduceDIte]
           exact Fin.ext (by dsimp; omega)
-    have hst_nxt : ∀ i : Fin (4 * (n + 1)), st S (nxt i) = nextState (st S i) (closeBit S i) := by
+    have hst_nxt : ∀ i : Fin (4 * (n + 1)), y4 S (nxt i) = q4 (y4 S i) (r5 S i) := by
       intro i
-      rw [nextState_closeBit hM i]
+      rw [t8 hM i]
       simp only [nxt]
       split_ifs with h
       · rfl
-      · exact st_zero hM.1
+      · exact x6 hM.1
     have hin_card : (Finset.univ.filter (fun i : Fin (4 * (n + 1)) =>
-        nextState (st S i) (closeBit S i) = (true, d))).card = k + 1 := by
+        q4 (y4 S i) (r5 S i) = (true, d))).card = k + 1 := by
       have h1 : (Finset.univ.filter (fun i : Fin (4 * (n + 1)) =>
-          nextState (st S i) (closeBit S i) = (true, d))).card =
-          (Finset.univ.filter (fun j : Fin (4 * (n + 1)) => st S j = (true, d))).card := by
+          q4 (y4 S i) (r5 S i) = (true, d))).card =
+          (Finset.univ.filter (fun j : Fin (4 * (n + 1)) => y4 S j = (true, d))).card := by
         refine Finset.card_bij (fun i _ => nxt i) ?_ ?_ ?_
         · intro i hi; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
           rw [hst_nxt i]; exact hi
@@ -514,77 +514,77 @@ private lemma meanderToStack_valid {n k : ℕ} (hk : k < n) {S : Fin (4 * (n + 1
           exact ⟨i, by rw [← hst_nxt i]; exact hj, rfl⟩
       rw [h1]; exact hdeg (true, d)
     have hpre : Finset.univ.filter (fun i : Fin (4 * (n + 1)) =>
-        nextState (st S i) (closeBit S i) = (true, d)) =
-        Finset.univ.filter (fun i : Fin (4 * (n + 1)) => st S i = (true, d - 1) ∧ closeBit S i = false) ∪
-        Finset.univ.filter (fun i : Fin (4 * (n + 1)) => st S i = (false, d) ∧ closeBit S i = true) := by
+        q4 (y4 S i) (r5 S i) = (true, d)) =
+        Finset.univ.filter (fun i : Fin (4 * (n + 1)) => y4 S i = (true, d - 1) ∧ r5 S i = false) ∪
+        Finset.univ.filter (fun i : Fin (4 * (n + 1)) => y4 S i = (false, d) ∧ r5 S i = true) := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-      rcases hst_i : st S i with ⟨_ | _, e⟩ <;> cases hcb : closeBit S i <;>
-        simp [nextState]
+      rcases hst_i : y4 S i with ⟨_ | _, e⟩ <;> cases hcb : r5 S i <;>
+        simp [q4]
       constructor <;> intro h <;> [rw [← h]; rw [h]] <;> ring
     rw [hpre, Finset.card_union_of_disjoint] at hin_card
     · rw [← hcnt_eq (false, d)] at hin_card
       have hcf := hcnt_false (true, d - 1)
-      simp only [deg] at hcf
+      simp only [r6] at hcf
       exact Nat.add_left_cancel (hin_card.trans hcf.symm)
     · rw [Finset.disjoint_left]; intro i h1 h2
       simp only [Finset.mem_filter] at h1 h2; rw [h1.2.1] at h2; cases h2.2.1
-  · -- Arborescence: lastVisit strictly increases along stepT until startState!
-    rw [isArb_iff]
-    let lastIdx : State → ℕ := fun v =>
-      ((visitList S v)[deg n k v - 1]'(by rw [visitList_length, hdeg v]; have := deg_pos hk v; omega)).1
-    have hinc : ∀ v : State, v ≠ startState →
-        stepT (lastExits hk P) v = startState ∨ lastIdx v < lastIdx (stepT (lastExits hk P) v) := by
+  · -- Arborescence: lastVisit strictly increases along s5 until q3!
+    rw [x9]
+    let lastIdx : q6 → ℕ := fun v =>
+      ((r1 S v)[r6 n k v - 1]'(by rw [q9, hdeg v]; have := u9 hk v; omega)).1
+    have hinc : ∀ v : q6, v ≠ q3 →
+        s5 (q7 hk P) v = q3 ∨ lastIdx v < lastIdx (s5 (q7 hk P) v) := by
       intro v hv
-      rw [stepT_lastExits_eq_general hk P v hv]
+      rw [t5 hk P v hv]
       set i : Fin (4 * (n + 1)) :=
-        (visitList S v)[deg n k v - 1]'(by rw [visitList_length, hdeg v]; have := deg_pos hk v; omega)
-      have hst_i : st S i = v := (mem_visitList S v i).mp (List.getElem_mem _)
-      have hcb : P v ⟨deg n k v - 1, by have := deg_pos hk v; omega⟩ = closeBit S i := rfl
-      rw [hcb, ← hst_i, nextState_closeBit hM i]
+        (r1 S v)[r6 n k v - 1]'(by rw [q9, hdeg v]; have := u9 hk v; omega)
+      have hst_i : y4 S i = v := (s4 S v i).mp (List.getElem_mem _)
+      have hcb : P v ⟨r6 n k v - 1, by have := u9 hk v; omega⟩ = r5 S i := rfl
+      rw [hcb, ← hst_i, t8 hM i]
       split_ifs with hlt
       · right
-        set w := st S ⟨i.1 + 1, hlt⟩
-        have hmem_w : (⟨i.1 + 1, hlt⟩ : Fin (4 * (n + 1))) ∈ visitList S w :=
-          (mem_visitList S w _).mpr rfl
-        have hle := list_le_last_of_pairwise_lt (visitList S w) (visitList_sorted S w)
-          (by rw [visitList_length, hdeg w]; exact deg_pos hk w) _ hmem_w
-        have hlen_w : (visitList S w).length - 1 = deg n k w - 1 := by rw [visitList_length, hdeg w]
+        set w := y4 S ⟨i.1 + 1, hlt⟩
+        have hmem_w : (⟨i.1 + 1, hlt⟩ : Fin (4 * (n + 1))) ∈ r1 S w :=
+          (s4 S w _).mpr rfl
+        have hle := v2 (r1 S w) (r9 S w)
+          (by rw [q9, hdeg w]; exact u9 hk w) _ hmem_w
+        have hlen_w : (r1 S w).length - 1 = r6 n k w - 1 := by rw [q9, hdeg w]
         have hle' : i.1 + 1 ≤ lastIdx w := by
-          have h1 : i.1 + 1 ≤ ((visitList S w)[(visitList S w).length - 1]'(by rw [visitList_length, hdeg w]; have := deg_pos hk w; omega)).1 :=
+          have h1 : i.1 + 1 ≤ ((r1 S w)[(r1 S w).length - 1]'(by rw [q9, hdeg w]; have := u9 hk w; omega)).1 :=
             Fin.le_def.mp hle
           simpa only [lastIdx, hlen_w] using h1
-        have hlv : lastIdx (st S i) = i.1 := by rw [hst_i]
+        have hlv : lastIdx (y4 S i) = i.1 := by rw [hst_i]
         rw [hlv]
         omega
       · left; rfl
-    -- Show every v reaches startState in <= 8 steps (by Pigeonhole on 8 states + strict monotonicity of lastIdx!)
-    have hstep_root : stepT (lastExits hk P) startState = startState := by
-      simp [stepT, startState]
-    have hiter_root : ∀ m : ℕ, (stepT (lastExits hk P))^[m] startState = startState := by
+    -- Show every v reaches q3 in <= 8 steps (by Pigeonhole on 8 states + strict monotonicity of lastIdx!)
+    have hstep_root : s5 (q7 hk P) q3 = q3 := by
+      simp [s5, q3]
+    have hiter_root : ∀ m : ℕ, (s5 (q7 hk P))^[m] q3 = q3 := by
       intro m; induction m with | zero => rfl | succ m ih => simp [Function.iterate_succ_apply', ih, hstep_root]
     intro v
     by_contra hne8
-    -- Then for all j <= 8, (stepT)^[j] v ≠ startState
-    have hall_ne : ∀ j ≤ 8, (stepT (lastExits hk P))^[j] v ≠ startState := by
+    -- Then for all j <= 8, (s5)^[j] v ≠ q3
+    have hall_ne : ∀ j ≤ 8, (s5 (q7 hk P))^[j] v ≠ q3 := by
       intro j hj heq
-      have : (stepT (lastExits hk P))^[8] v = startState := by
+      have : (s5 (q7 hk P))^[8] v = q3 := by
         rw [show (8 : ℕ) = (8 - j) + j by omega, Function.iterate_add_apply, heq, hiter_root]
       exact hne8 this
-    -- Therefore lastIdx ((stepT)^[j] v) is strictly increasing on j ∈ Fin 9, so all 9 states are distinct!
+    -- Therefore lastIdx ((s5)^[j] v) is strictly increasing on j ∈ Fin 9, so all 9 states are distinct!
     have hmono : ∀ j < 8,
-        lastIdx ((stepT (lastExits hk P))^[j] v) < lastIdx ((stepT (lastExits hk P))^[j + 1] v) := by
+        lastIdx ((s5 (q7 hk P))^[j] v) < lastIdx ((s5 (q7 hk P))^[j + 1] v) := by
       intro j hj
       rw [Function.iterate_succ_apply']
       rcases hinc _ (hall_ne j (by omega)) with h0 | hlt
       · exact absurd h0 (by simpa [Function.iterate_succ_apply'] using hall_ne (j + 1) (by omega))
       · exact hlt
-    have hinj : Function.Injective (fun j : Fin 9 => (stepT (lastExits hk P))^[j.1] v) := by
-      have hsm : StrictMono (fun j : Fin 9 => lastIdx ((stepT (lastExits hk P))^[j.1] v)) := by
+    have hinj : Function.Injective (fun j : Fin 9 => (s5 (q7 hk P))^[j.1] v) := by
+      have hsm : StrictMono (fun j : Fin 9 => lastIdx ((s5 (q7 hk P))^[j.1] v)) := by
         intro a b hab
         have hlt_nat : ∀ d : ℕ, a.1 + d + 1 ≤ 8 →
-            lastIdx ((stepT (lastExits hk P))^[a.1] v) <
-            lastIdx ((stepT (lastExits hk P))^[a.1 + d + 1] v) := by
+            lastIdx ((s5 (q7 hk P))^[a.1] v) <
+            lastIdx ((s5 (q7 hk P))^[a.1 + d + 1] v) := by
           intro d
           induction d with
           | zero => intro h8; exact hmono a.1 (by omega)
@@ -597,77 +597,77 @@ private lemma meanderToStack_valid {n k : ℕ} (hk : k < n) {S : Fin (4 * (n + 1
       intro a b hab
       exact hsm.injective (congrArg lastIdx hab)
     have hcard := Fintype.card_le_of_injective _ hinj
-    have hcard8 : Fintype.card State = 8 := by decide
+    have hcard8 : Fintype.card q6 = 8 := by decide
     simp only [Fintype.card_fin, hcard8] at hcard
     omega
 
 /-- Greedy walk simulator for a local exit profile `P`:
-returns `(currentState, pointers)` after `t` steps from `startState`. -/
-private def simStep {n k : ℕ} (P : ∀ v : State, Fin (deg n k v) → Bool)
-    (st_ptr : State × (State → ℕ)) : State × (State → ℕ) :=
+returns `(currentState, pointers)` after `t` steps from `q3`. -/
+private def w5 {n k : ℕ} (P : ∀ v : q6, Fin (r6 n k v) → Bool)
+    (st_ptr : q6 × (q6 → ℕ)) : q6 × (q6 → ℕ) :=
   let v := st_ptr.1
   let ptr := st_ptr.2
-  if h : ptr v < deg n k v then
-    (nextState v (P v ⟨ptr v, h⟩), Function.update ptr v (ptr v + 1))
+  if h : ptr v < r6 n k v then
+    (q4 v (P v ⟨ptr v, h⟩), Function.update ptr v (ptr v + 1))
   else
     st_ptr
 
-private def simWalk {n k : ℕ} (P : ∀ v : State, Fin (deg n k v) → Bool) :
-    ℕ → State × (State → ℕ)
-  | 0 => (startState, fun _ => 0)
-  | t + 1 => simStep P (simWalk P t)
+private def q1 {n k : ℕ} (P : ∀ v : q6, Fin (r6 n k v) → Bool) :
+    ℕ → q6 × (q6 → ℕ)
+  | 0 => (q3, fun _ => 0)
+  | t + 1 => w5 P (q1 P t)
 
 /-- Number of edges from `u` to `w` used among the first `m` entries of `P u`. -/
-private def edgeUsed {n k : ℕ} (P : ∀ v : State, Fin (deg n k v) → Bool)
-    (u w : State) (m : ℕ) : ℕ :=
-  (Finset.univ.filter (fun j : Fin (deg n k u) => j.1 < m ∧ nextState u (P u j) = w)).card
+private def r4 {n k : ℕ} (P : ∀ v : q6, Fin (r6 n k v) → Bool)
+    (u w : q6) (m : ℕ) : ℕ :=
+  (Finset.univ.filter (fun j : Fin (r6 n k u) => j.1 < m ∧ q4 u (P u j) = w)).card
 
-private def inUsed {n k : ℕ} (P : ∀ v : State, Fin (deg n k v) → Bool)
-    (ptr : State → ℕ) (w : State) : ℕ :=
-  ∑ u : State, edgeUsed P u w (ptr u)
+private def u3 {n k : ℕ} (P : ∀ v : q6, Fin (r6 n k v) → Bool)
+    (ptr : q6 → ℕ) (w : q6) : ℕ :=
+  ∑ u : q6, r4 P u w (ptr u)
 
-/-- Total incoming edges to `w` in a flow-balanced stack profile equals `deg n k w`. -/
-private lemma inTotal_eq_deg {n k : ℕ} (hk : k < n) {P : ∀ v : State, Fin (deg n k v) → Bool}
-    (hbal : ∀ d : ZMod 4, cntTrue (P (false, d)) = cntTrue (P (true, d - 1))) (w : State) :
-    inUsed P (fun u => deg n k u) w = deg n k w := by
-  have hfalse : ∀ v : State,
-      (Finset.univ.filter (fun j : Fin (deg n k v) => P v j = false)).card + cntTrue (P v) = deg n k v := by
+/-- Total incoming edges to `w` in a flow-balanced stack profile equals `r6 n k w`. -/
+private lemma v3 {n k : ℕ} (hk : k < n) {P : ∀ v : q6, Fin (r6 n k v) → Bool}
+    (hbal : ∀ d : ZMod 4, q8 (P (false, d)) = q8 (P (true, d - 1))) (w : q6) :
+    u3 P (fun u => r6 n k u) w = r6 n k w := by
+  have hfalse : ∀ v : q6,
+      (Finset.univ.filter (fun j : Fin (r6 n k v) => P v j = false)).card + q8 (P v) = r6 n k v := by
     intro v
-    unfold cntTrue
+    unfold q8
     rw [← Finset.card_union_of_disjoint]
-    · have hu : Finset.univ.filter (fun j : Fin (deg n k v) => P v j = false) ∪
-          Finset.univ.filter (fun j : Fin (deg n k v) => P v j = true) = Finset.univ := by
+    · have hu : Finset.univ.filter (fun j : Fin (r6 n k v) => P v j = false) ∪
+          Finset.univ.filter (fun j : Fin (r6 n k v) => P v j = true) = Finset.univ := by
         ext j; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
         cases P v j <;> simp
       rw [hu, Finset.card_univ, Fintype.card_fin]
     · rw [Finset.disjoint_left]; intro j h1 h2
       simp only [Finset.mem_filter] at h1 h2; rw [h1.2] at h2; cases h2.2
-  have hedge_lt : ∀ u : State, edgeUsed P u w (deg n k u) =
-      (Finset.univ.filter (fun j : Fin (deg n k u) => nextState u (P u j) = w)).card := by
-    intro u; unfold edgeUsed; congr 1; ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]; intro _; exact j.2
-  unfold inUsed
+  have hedge_lt : ∀ u : q6, r4 P u w (r6 n k u) =
+      (Finset.univ.filter (fun j : Fin (r6 n k u) => q4 u (P u j) = w)).card := by
+    intro u; unfold r4; congr 1; ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]; intro _; exact j.2
+  unfold u3
   simp_rw [hedge_lt]
   rcases w with ⟨_ | _, d⟩
   · -- w = (false, d): incoming from (false, d + 1) with bit false, and (true, d) with bit true
-    have hsplit : ∑ u : State, (Finset.univ.filter (fun j : Fin (deg n k u) => nextState u (P u j) = (false, d))).card =
-        (Finset.univ.filter (fun j : Fin (deg n k (false, d + 1)) => P (false, d + 1) j = false)).card +
-        (Finset.univ.filter (fun j : Fin (deg n k (true, d)) => P (true, d) j = true)).card := by
+    have hsplit : ∑ u : q6, (Finset.univ.filter (fun j : Fin (r6 n k u) => q4 u (P u j) = (false, d))).card =
+        (Finset.univ.filter (fun j : Fin (r6 n k (false, d + 1)) => P (false, d + 1) j = false)).card +
+        (Finset.univ.filter (fun j : Fin (r6 n k (true, d)) => P (true, d) j = true)).card := by
       rw [Fintype.sum_prod_type, Fintype.sum_bool, add_comm]
       congr 1
       · rw [Finset.sum_eq_single (d + 1)]
         · congr 1; ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          cases P (false, d + 1) j <;> simp [nextState]
+          cases P (false, d + 1) j <;> simp [q4]
         · intro e _ he
           apply Finset.card_eq_zero.mpr; rw [Finset.filter_eq_empty_iff]; intro j _
-          cases P (false, e) j <;> simp only [nextState, Prod.mk.injEq, true_and, Bool.true_eq_false, false_and, not_false_eq_true]
+          cases P (false, e) j <;> simp only [q4, Prod.mk.injEq, true_and, Bool.true_eq_false, false_and, not_false_eq_true]
           intro h; exact he (by rw [← h]; ring)
         · intro h; exact absurd (Finset.mem_univ _) h
       · rw [Finset.sum_eq_single d]
         · congr 1; ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          cases P (true, d) j <;> simp [nextState]
+          cases P (true, d) j <;> simp [q4]
         · intro e _ he
           apply Finset.card_eq_zero.mpr; rw [Finset.filter_eq_empty_iff]; intro j _
-          cases P (true, e) j <;> simp only [nextState, Prod.mk.injEq, true_and, Bool.true_eq_false, false_and, not_false_eq_true]
+          cases P (true, e) j <;> simp only [q4, Prod.mk.injEq, true_and, Bool.true_eq_false, false_and, not_false_eq_true]
           intro h; exact he h
         · intro h; exact absurd (Finset.mem_univ _) h
     rw [hsplit]
@@ -675,57 +675,57 @@ private lemma inTotal_eq_deg {n k : ℕ} (hk : k < n) {P : ∀ v : State, Fin (d
     have h2 := hbal (d + 1)
     have hsub : d + 1 - 1 = d := by ring
     rw [hsub] at h2
-    simp only [deg] at h1 ⊢
-    change _ + cntTrue (P (true, d)) = n - k
+    simp only [r6] at h1 ⊢
+    change _ + q8 (P (true, d)) = n - k
     rw [← h2]
     exact h1
   · -- w = (true, d): incoming from (true, d - 1) with bit false, and (false, d) with bit true
-    have hsplit : ∑ u : State, (Finset.univ.filter (fun j : Fin (deg n k u) => nextState u (P u j) = (true, d))).card =
-        (Finset.univ.filter (fun j : Fin (deg n k (true, d - 1)) => P (true, d - 1) j = false)).card +
-        (Finset.univ.filter (fun j : Fin (deg n k (false, d)) => P (false, d) j = true)).card := by
+    have hsplit : ∑ u : q6, (Finset.univ.filter (fun j : Fin (r6 n k u) => q4 u (P u j) = (true, d))).card =
+        (Finset.univ.filter (fun j : Fin (r6 n k (true, d - 1)) => P (true, d - 1) j = false)).card +
+        (Finset.univ.filter (fun j : Fin (r6 n k (false, d)) => P (false, d) j = true)).card := by
       rw [Fintype.sum_prod_type, Fintype.sum_bool]
       congr 1
       · rw [Finset.sum_eq_single (d - 1)]
         · congr 1; ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          cases P (true, d - 1) j <;> simp [nextState]
+          cases P (true, d - 1) j <;> simp [q4]
         · intro e _ he
           apply Finset.card_eq_zero.mpr; rw [Finset.filter_eq_empty_iff]; intro j _
-          cases P (true, e) j <;> simp only [nextState, Prod.mk.injEq, true_and, Bool.false_eq_true, false_and, not_false_eq_true]
+          cases P (true, e) j <;> simp only [q4, Prod.mk.injEq, true_and, Bool.false_eq_true, false_and, not_false_eq_true]
           intro h; exact he (by rw [← h]; ring)
         · intro h; exact absurd (Finset.mem_univ _) h
       · rw [Finset.sum_eq_single d]
         · congr 1; ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          cases P (false, d) j <;> simp [nextState]
+          cases P (false, d) j <;> simp [q4]
         · intro e _ he
           apply Finset.card_eq_zero.mpr; rw [Finset.filter_eq_empty_iff]; intro j _
-          cases P (false, e) j <;> simp only [nextState, Prod.mk.injEq, true_and, Bool.false_eq_true, false_and, not_false_eq_true]
+          cases P (false, e) j <;> simp only [q4, Prod.mk.injEq, true_and, Bool.false_eq_true, false_and, not_false_eq_true]
           intro h; exact he h
         · intro h; exact absurd (Finset.mem_univ _) h
     rw [hsplit]
     have h1 := hfalse (true, d - 1)
     have h2 := hbal d
-    simp only [deg] at h1 ⊢
-    change _ + cntTrue (P (false, d)) = k + 1
+    simp only [r6] at h1 ⊢
+    change _ + q8 (P (false, d)) = k + 1
     rw [h2]
     exact h1
 
-private lemma edgeUsed_mono {n k : ℕ} (P : ∀ v : State, Fin (deg n k v) → Bool)
-    (u w : State) {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) :
-    edgeUsed P u w m₁ ≤ edgeUsed P u w m₂ := by
-  unfold edgeUsed
+private lemma v6 {n k : ℕ} (P : ∀ v : q6, Fin (r6 n k v) → Bool)
+    (u w : q6) {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) :
+    r4 P u w m₁ ≤ r4 P u w m₂ := by
+  unfold r4
   exact Finset.card_le_card fun j hj => by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
     exact ⟨by omega, hj.2⟩
 
-private lemma edgeUsed_succ {n k : ℕ} (P : ∀ v : State, Fin (deg n k v) → Bool)
-    (u w : State) {m : ℕ} (hm : m < deg n k u) :
-    edgeUsed P u w (m + 1) = edgeUsed P u w m + if nextState u (P u ⟨m, hm⟩) = w then 1 else 0 := by
-  unfold edgeUsed
-  have hset : Finset.univ.filter (fun j : Fin (deg n k u) => j.1 < m + 1 ∧ nextState u (P u j) = w) =
-      if nextState u (P u ⟨m, hm⟩) = w then
-        insert ⟨m, hm⟩ (Finset.univ.filter (fun j : Fin (deg n k u) => j.1 < m ∧ nextState u (P u j) = w))
+private lemma w6 {n k : ℕ} (P : ∀ v : q6, Fin (r6 n k v) → Bool)
+    (u w : q6) {m : ℕ} (hm : m < r6 n k u) :
+    r4 P u w (m + 1) = r4 P u w m + if q4 u (P u ⟨m, hm⟩) = w then 1 else 0 := by
+  unfold r4
+  have hset : Finset.univ.filter (fun j : Fin (r6 n k u) => j.1 < m + 1 ∧ q4 u (P u j) = w) =
+      if q4 u (P u ⟨m, hm⟩) = w then
+        insert ⟨m, hm⟩ (Finset.univ.filter (fun j : Fin (r6 n k u) => j.1 < m ∧ q4 u (P u j) = w))
       else
-        Finset.univ.filter (fun j : Fin (deg n k u) => j.1 < m ∧ nextState u (P u j) = w) := by
+        Finset.univ.filter (fun j : Fin (r6 n k u) => j.1 < m ∧ q4 u (P u j) = w) := by
     split_ifs with hnext
     · ext j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
@@ -753,91 +753,91 @@ private lemma edgeUsed_succ {n k : ℕ} (P : ∀ v : State, Fin (deg n k v) → 
     simp
   · simp
 
-/-- Key invariant of `simWalk P t` for any valid stack profile `P` and `t ≤ 4 * (n + 1)`:
-it NEVER gets stuck before `4 * (n + 1)`, maintains pointer balance, and finishes at `startState`
-with every pointer equal to `deg n k v`. -/
-private lemma simWalk_invariant {n k : ℕ} (hk : k < n) {P : ∀ v : State, Fin (deg n k v) → Bool}
-    (hP : IsValidStack hk P) :
+/-- Key invariant of `q1 P t` for any valid stack profile `P` and `t ≤ 4 * (n + 1)`:
+it NEVER gets stuck before `4 * (n + 1)`, maintains pointer balance, and finishes at `q3`
+with every pointer equal to `r6 n k v`. -/
+private lemma t4 {n k : ℕ} (hk : k < n) {P : ∀ v : q6, Fin (r6 n k v) → Bool}
+    (hP : r2 hk P) :
     ∀ t : ℕ, t ≤ 4 * (n + 1) →
-      let cur := (simWalk P t).1
-      let ptr := (simWalk P t).2
-      (∀ v : State, ptr v ≤ deg n k v) ∧
-      (∑ v : State, ptr v = t) ∧
-      (∀ w : State, inUsed P ptr w + (if w = startState then 1 else 0) =
+      let cur := (q1 P t).1
+      let ptr := (q1 P t).2
+      (∀ v : q6, ptr v ≤ r6 n k v) ∧
+      (∑ v : q6, ptr v = t) ∧
+      (∀ w : q6, u3 P ptr w + (if w = q3 then 1 else 0) =
         ptr w + (if w = cur then 1 else 0)) := by
   intro t
   induction t with
   | zero =>
     intro _
-    refine ⟨fun v => Nat.zero_le _, by simp [simWalk], fun w => ?_⟩
-    simp only [simWalk, inUsed, edgeUsed, Nat.not_lt_zero, false_and, Finset.filter_false,
+    refine ⟨fun v => Nat.zero_le _, by simp [q1], fun w => ?_⟩
+    simp only [q1, u3, r4, Nat.not_lt_zero, false_and, Finset.filter_false,
       Finset.card_empty, Finset.sum_const_zero, zero_add]
     rfl
   | succ t ih =>
     intro ht
     obtain ⟨hle, hsum, hbal_w⟩ := ih (by omega)
-    set cur := (simWalk P t).1
-    set ptr := (simWalk P t).2
-    -- Prove ptr cur < deg n k cur!
-    have hlt_cur : ptr cur < deg n k cur := by
+    set cur := (q1 P t).1
+    set ptr := (q1 P t).2
+    -- Prove ptr cur < r6 n k cur!
+    have hlt_cur : ptr cur < r6 n k cur := by
       by_contra hge
-      have heq_cur : ptr cur = deg n k cur := le_antisymm (hle cur) (by omega)
-      by_cases hroot : cur = startState
-      · -- If cur = startState and ptr startState = deg startState, arborescence forces ALL ptr v = deg v!
-        have hall_full : ∀ m : ℕ, ∀ v : State, (stepT (lastExits hk P))^[m] v = startState →
-            ptr v = deg n k v := by
+      have heq_cur : ptr cur = r6 n k cur := le_antisymm (hle cur) (by omega)
+      by_cases hroot : cur = q3
+      · -- If cur = q3 and ptr q3 = r6 q3, arborescence forces ALL ptr v = r6 v!
+        have hall_full : ∀ m : ℕ, ∀ v : q6, (s5 (q7 hk P))^[m] v = q3 →
+            ptr v = r6 n k v := by
           intro m
           induction m with
           | zero => intro v hv; simp at hv; rw [hv, ← hroot]; exact heq_cur
           | succ m ihm =>
             intro v hv
-            by_cases hv0 : v = startState
+            by_cases hv0 : v = q3
             · rw [hv0, ← hroot]; exact heq_cur
-            · set w := stepT (lastExits hk P) v
-              have hw_full : ptr w = deg n k w := ihm w (by simpa [Function.iterate_succ_apply] using hv)
-              have hin_w : inUsed P ptr w = deg n k w := by
+            · set w := s5 (q7 hk P) v
+              have hw_full : ptr w = r6 n k w := ihm w (by simpa [Function.iterate_succ_apply] using hv)
+              have hin_w : u3 P ptr w = r6 n k w := by
                 have hb := hbal_w w
                 rw [hroot, hw_full] at hb; omega
-              have htot_w := inTotal_eq_deg hk hP.1 w
-              have heq_in : ∑ u : State, edgeUsed P u w (ptr u) =
-                  ∑ u : State, edgeUsed P u w (deg n k u) := by
-                rw [← inUsed, ← inUsed, hin_w, htot_w]
-              have hle_each : ∀ u ∈ (Finset.univ : Finset State),
-                  edgeUsed P u w (ptr u) ≤ edgeUsed P u w (deg n k u) :=
-                fun u _ => edgeUsed_mono P u w (hle u)
-              have heq_v : edgeUsed P v w (ptr v) = edgeUsed P v w (deg n k v) :=
+              have htot_w := v3 hk hP.1 w
+              have heq_in : ∑ u : q6, r4 P u w (ptr u) =
+                  ∑ u : q6, r4 P u w (r6 n k u) := by
+                rw [← u3, ← u3, hin_w, htot_w]
+              have hle_each : ∀ u ∈ (Finset.univ : Finset q6),
+                  r4 P u w (ptr u) ≤ r4 P u w (r6 n k u) :=
+                fun u _ => v6 P u w (hle u)
+              have heq_v : r4 P v w (ptr v) = r4 P v w (r6 n k v) :=
                 (Finset.sum_eq_sum_iff_of_le hle_each).mp heq_in v (Finset.mem_univ v)
-              -- Show that stepT (lastExits hk P) v = nextState v (P v (deg v - 1))
-              have hstep_v : w = nextState v (P v ⟨deg n k v - 1, by have := deg_pos hk v; omega⟩) :=
-                stepT_lastExits_eq_general hk P v hv0
-              -- Since the last entry deg v - 1 goes to w, if ptr v < deg v then edgeUsed P v w (ptr v) < edgeUsed P v w (deg v)!
+              -- Show that s5 (q7 hk P) v = q4 v (P v (r6 v - 1))
+              have hstep_v : w = q4 v (P v ⟨r6 n k v - 1, by have := u9 hk v; omega⟩) :=
+                t5 hk P v hv0
+              -- Since the last entry r6 v - 1 goes to w, if ptr v < r6 v then r4 P v w (ptr v) < r4 P v w (r6 v)!
               by_contra hne_v
-              have hlt_v : ptr v < deg n k v := lt_of_le_of_ne (hle v) hne_v
-              have h1 : edgeUsed P v w (ptr v) ≤ edgeUsed P v w (deg n k v - 1) :=
-                edgeUsed_mono P v w (by omega)
-              have h2 : edgeUsed P v w (deg n k v) = edgeUsed P v w (deg n k v - 1) + 1 := by
-                have hpos := deg_pos hk v
-                have hrew : deg n k v = (deg n k v - 1) + 1 := by omega
+              have hlt_v : ptr v < r6 n k v := lt_of_le_of_ne (hle v) hne_v
+              have h1 : r4 P v w (ptr v) ≤ r4 P v w (r6 n k v - 1) :=
+                v6 P v w (by omega)
+              have h2 : r4 P v w (r6 n k v) = r4 P v w (r6 n k v - 1) + 1 := by
+                have hpos := u9 hk v
+                have hrew : r6 n k v = (r6 n k v - 1) + 1 := by omega
                 conv_lhs => rw [hrew]
-                rw [edgeUsed_succ P v w (by omega)]
+                rw [w6 P v w (by omega)]
                 simp [hstep_v]
               omega
-        have hall : ∀ v : State, ptr v = deg n k v := fun v =>
-          hall_full 8 v ((isArb_iff _).mp hP.2 v)
-        have hsum_full : ∑ v : State, ptr v = 4 * (n + 1) := by
-          simp_rw [hall]; exact sum_deg hk
+        have hall : ∀ v : q6, ptr v = r6 n k v := fun v =>
+          hall_full 8 v ((x9 _).mp hP.2 v)
+        have hsum_full : ∑ v : q6, ptr v = 4 * (n + 1) := by
+          simp_rw [hall]; exact y2 hk
         omega
-      · -- If cur ≠ startState, inUsed P ptr cur ≤ deg n k cur = ptr cur, contradicting hbal_w cur!
+      · -- If cur ≠ q3, u3 P ptr cur ≤ r6 n k cur = ptr cur, contradicting hbal_w cur!
         have hb := hbal_w cur
         rw [if_neg hroot, if_pos rfl, add_zero] at hb
-        have hin_le : inUsed P ptr cur ≤ deg n k cur := by
-          rw [← inTotal_eq_deg hk hP.1 cur]
-          exact Finset.sum_le_sum fun u _ => edgeUsed_mono P u cur (hle u)
+        have hin_le : u3 P ptr cur ≤ r6 n k cur := by
+          rw [← v3 hk hP.1 cur]
+          exact Finset.sum_le_sum fun u _ => v6 P u cur (hle u)
         omega
-    -- Now unfold simWalk (t + 1) = simStep P (cur, ptr) with dif_pos hlt_cur!
-    have hstep_eq : simWalk P (t + 1) =
-        (nextState cur (P cur ⟨ptr cur, hlt_cur⟩), Function.update ptr cur (ptr cur + 1)) := by
-      simp only [simWalk, simStep, cur, ptr, dif_pos hlt_cur]
+    -- Now unfold q1 (t + 1) = w5 P (cur, ptr) with dif_pos hlt_cur!
+    have hstep_eq : q1 P (t + 1) =
+        (q4 cur (P cur ⟨ptr cur, hlt_cur⟩), Function.update ptr cur (ptr cur + 1)) := by
+      simp only [q1, w5, cur, ptr, dif_pos hlt_cur]
     rw [hstep_eq]
     refine ⟨?_, ?_, ?_⟩
     · intro v
@@ -850,21 +850,21 @@ private lemma simWalk_invariant {n k : ℕ} (hk : k < n) {P : ∀ v : State, Fin
       omega
     · intro w
       dsimp only
-      have hin_upd : inUsed P (Function.update ptr cur (ptr cur + 1)) w =
-          inUsed P ptr w + if nextState cur (P cur ⟨ptr cur, hlt_cur⟩) = w then 1 else 0 := by
-        unfold inUsed
+      have hin_upd : u3 P (Function.update ptr cur (ptr cur + 1)) w =
+          u3 P ptr w + if q4 cur (P cur ⟨ptr cur, hlt_cur⟩) = w then 1 else 0 := by
+        unfold u3
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ cur),
             ← Finset.add_sum_erase _ _ (Finset.mem_univ cur)]
         simp only [Function.update_self]
-        rw [edgeUsed_succ P cur w hlt_cur]
-        have hrest : ∑ x ∈ Finset.univ.erase cur, edgeUsed P x w (Function.update ptr cur (ptr cur + 1) x) =
-            ∑ x ∈ Finset.univ.erase cur, edgeUsed P x w (ptr x) := by
+        rw [w6 P cur w hlt_cur]
+        have hrest : ∑ x ∈ Finset.univ.erase cur, r4 P x w (Function.update ptr cur (ptr cur + 1) x) =
+            ∑ x ∈ Finset.univ.erase cur, r4 P x w (ptr x) := by
           refine Finset.sum_congr rfl fun x hx => ?_
           rw [Function.update_of_ne (Finset.mem_erase.mp hx).1]
         rw [hrest]; omega
       rw [hin_upd]
       have hb := hbal_w w
-      set nxt := nextState cur (P cur ⟨ptr cur, hlt_cur⟩)
+      set nxt := q4 cur (P cur ⟨ptr cur, hlt_cur⟩)
       by_cases hw1 : w = cur <;> by_cases hw2 : w = nxt
       · rw [hw1] at hb hw2 ⊢
         rw [if_pos rfl] at hb
@@ -878,61 +878,61 @@ private lemma simWalk_invariant {n k : ℕ} (hk : k < n) {P : ∀ v : State, Fin
         rw [Function.update_of_ne hw1, if_neg hw2, if_neg (Ne.symm hw2)]; omega
 
 /-- Backward map: build a meander word `S` from a valid stack profile `P`. -/
-private def stackToMeander {n k : ℕ} (P : ∀ v : State, Fin (deg n k v) → Bool) :
+private def q2 {n k : ℕ} (P : ∀ v : q6, Fin (r6 n k v) → Bool) :
     Fin (4 * (n + 1)) → Bool :=
-  fun i => (simWalk P i.1).1.1
+  fun i => (q1 P i.1).1.1
 
-private lemma simWalk_step_eq {n k : ℕ} (hk : k < n) {P : ∀ v : State, Fin (deg n k v) → Bool}
-    (hP : IsValidStack hk P) {t : ℕ} (ht : t < 4 * (n + 1)) :
-    ∃ hlt : (simWalk P t).2 (simWalk P t).1 < deg n k (simWalk P t).1,
-      simWalk P (t + 1) =
-        (nextState (simWalk P t).1 (P (simWalk P t).1 ⟨(simWalk P t).2 (simWalk P t).1, hlt⟩),
-         Function.update (simWalk P t).2 (simWalk P t).1 ((simWalk P t).2 (simWalk P t).1 + 1)) := by
-  have hinv := simWalk_invariant hk hP t (by omega)
-  have hinv1 := simWalk_invariant hk hP (t + 1) (by omega)
-  have hlt : (simWalk P t).2 (simWalk P t).1 < deg n k (simWalk P t).1 := by
+private lemma u5 {n k : ℕ} (hk : k < n) {P : ∀ v : q6, Fin (r6 n k v) → Bool}
+    (hP : r2 hk P) {t : ℕ} (ht : t < 4 * (n + 1)) :
+    ∃ hlt : (q1 P t).2 (q1 P t).1 < r6 n k (q1 P t).1,
+      q1 P (t + 1) =
+        (q4 (q1 P t).1 (P (q1 P t).1 ⟨(q1 P t).2 (q1 P t).1, hlt⟩),
+         Function.update (q1 P t).2 (q1 P t).1 ((q1 P t).2 (q1 P t).1 + 1)) := by
+  have hinv := t4 hk hP t (by omega)
+  have hinv1 := t4 hk hP (t + 1) (by omega)
+  have hlt : (q1 P t).2 (q1 P t).1 < r6 n k (q1 P t).1 := by
     by_contra hge
-    have hsame : simWalk P (t + 1) = simWalk P t := by
-      simp [simWalk, simStep, hge]
+    have hsame : q1 P (t + 1) = q1 P t := by
+      simp [q1, w5, hge]
     have hs0 := hinv.2.1
     have hs1 := hinv1.2.1
     rw [hsame] at hs1
     omega
-  exact ⟨hlt, by simp [simWalk, simStep, dif_pos hlt]⟩
+  exact ⟨hlt, by simp [q1, w5, dif_pos hlt]⟩
 
-/-- The state sequence of `stackToMeander P` matches `(simWalk P i.1).1`! -/
-private lemma st_stackToMeander {n k : ℕ} (hk : k < n) {P : ∀ v : State, Fin (deg n k v) → Bool}
-    (hP : IsValidStack hk P) (i : Fin (4 * (n + 1))) :
-    st (stackToMeander P) i = (simWalk P i.1).1 := by
+/-- The state sequence of `q2 P` matches `(q1 P i.1).1`! -/
+private lemma u0 {n k : ℕ} (hk : k < n) {P : ∀ v : q6, Fin (r6 n k v) → Bool}
+    (hP : r2 hk P) (i : Fin (4 * (n + 1))) :
+    y4 (q2 P) i = (q1 P i.1).1 := by
   rcases i with ⟨t, ht⟩
   induction t with
-  | zero => simp [st, stackToMeander, dirAt, simWalk, startState]
+  | zero => simp [y4, q2, dirAt, q1, q3]
   | succ t ih =>
-    rw [st_succ (stackToMeander P) ht, ih (by omega)]
-    obtain ⟨hlt, hstep⟩ := simWalk_step_eq hk hP (by omega : t < 4 * (n + 1))
-    have hfst : (stackToMeander P ⟨t + 1, ht⟩) =
-        xor (simWalk P t).1.1 (P (simWalk P t).1 ⟨(simWalk P t).2 (simWalk P t).1, hlt⟩) := by
-      simp only [stackToMeander, hstep, nextState_fst]
-    have hxor : xor (stackToMeander P ⟨t, by omega⟩) (stackToMeander P ⟨t + 1, ht⟩) =
-        P (simWalk P t).1 ⟨(simWalk P t).2 (simWalk P t).1, hlt⟩ := by
-      rw [hfst]; simp only [stackToMeander]
-      cases (simWalk P t).1.1 <;> cases P (simWalk P t).1 ⟨(simWalk P t).2 (simWalk P t).1, hlt⟩ <;> rfl
+    rw [y1 (q2 P) ht, ih (by omega)]
+    obtain ⟨hlt, hstep⟩ := u5 hk hP (by omega : t < 4 * (n + 1))
+    have hfst : (q2 P ⟨t + 1, ht⟩) =
+        xor (q1 P t).1.1 (P (q1 P t).1 ⟨(q1 P t).2 (q1 P t).1, hlt⟩) := by
+      simp only [q2, hstep, v5]
+    have hxor : xor (q2 P ⟨t, by omega⟩) (q2 P ⟨t + 1, ht⟩) =
+        P (q1 P t).1 ⟨(q1 P t).2 (q1 P t).1, hlt⟩ := by
+      rw [hfst]; simp only [q2]
+      cases (q1 P t).1.1 <;> cases P (q1 P t).1 ⟨(q1 P t).2 (q1 P t).1, hlt⟩ <;> rfl
     rw [hxor, hstep]
 
 /-- At step `t ≤ 4*(n+1)`, `ptr v` equals the number of visits to `v` strictly before `t`. -/
-private lemma simWalk_ptr_eq_visits {n k : ℕ} (hk : k < n) {P : ∀ v : State, Fin (deg n k v) → Bool}
-    (hP : IsValidStack hk P) (t : ℕ) (ht : t ≤ 4 * (n + 1)) (v : State) :
-    (simWalk P t).2 v = (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => i.1 < t ∧ (simWalk P i.1).1 = v)).card := by
+private lemma u2 {n k : ℕ} (hk : k < n) {P : ∀ v : q6, Fin (r6 n k v) → Bool}
+    (hP : r2 hk P) (t : ℕ) (ht : t ≤ 4 * (n + 1)) (v : q6) :
+    (q1 P t).2 v = (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => i.1 < t ∧ (q1 P i.1).1 = v)).card := by
   induction t with
-  | zero => simp [simWalk]
+  | zero => simp [q1]
   | succ t ih =>
-    obtain ⟨hlt, hstep⟩ := simWalk_step_eq hk hP (by omega : t < 4 * (n + 1))
+    obtain ⟨hlt, hstep⟩ := u5 hk hP (by omega : t < 4 * (n + 1))
     rw [hstep]
-    have hset : Finset.univ.filter (fun i : Fin (4 * (n + 1)) => i.1 < t + 1 ∧ (simWalk P i.1).1 = v) =
-        if (simWalk P t).1 = v then
-          insert ⟨t, by omega⟩ (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => i.1 < t ∧ (simWalk P i.1).1 = v))
+    have hset : Finset.univ.filter (fun i : Fin (4 * (n + 1)) => i.1 < t + 1 ∧ (q1 P i.1).1 = v) =
+        if (q1 P t).1 = v then
+          insert ⟨t, by omega⟩ (Finset.univ.filter (fun i : Fin (4 * (n + 1)) => i.1 < t ∧ (q1 P i.1).1 = v))
         else
-          Finset.univ.filter (fun i : Fin (4 * (n + 1)) => i.1 < t ∧ (simWalk P i.1).1 = v) := by
+          Finset.univ.filter (fun i : Fin (4 * (n + 1)) => i.1 < t ∧ (q1 P i.1).1 = v) := by
       split_ifs with hv
       · ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
         constructor
@@ -953,32 +953,32 @@ private lemma simWalk_ptr_eq_visits {n k : ℕ} (hk : k < n) {P : ∀ v : State,
         · rintro ⟨h1, h2⟩; exact ⟨by omega, h2⟩
     rw [hset]
     dsimp only
-    by_cases hv : (simWalk P t).1 = v
+    by_cases hv : (q1 P t).1 = v
     · rw [if_pos hv, Finset.card_insert_of_notMem (by simp), ← ih (by omega), ← hv, Function.update_self]
     · rw [if_neg hv, Function.update_of_ne (Ne.symm hv), ih (by omega)]
 
-/-- `stackToMeander P` produces a valid meander with `cntState = deg` and is a right-inverse of `meanderToStack`. -/
-private lemma stackToMeander_valid {n k : ℕ} (hk : k < n) {P : ∀ v : State, Fin (deg n k v) → Bool}
-    (hP : IsValidStack hk P) :
-    IsMeander n (stackToMeander P) ∧ cntState (stackToMeander P) (true, 0) = k + 1 := by
-  have hinv := simWalk_invariant hk hP (4 * (n + 1)) le_rfl
-  have hall_full : ∀ v : State, (simWalk P (4 * (n + 1))).2 v = deg n k v := by
+/-- `q2 P` produces a valid meander with `q5 = r6` and is a right-inverse of `r3`. -/
+private lemma s6 {n k : ℕ} (hk : k < n) {P : ∀ v : q6, Fin (r6 n k v) → Bool}
+    (hP : r2 hk P) :
+    IsMeander n (q2 P) ∧ q5 (q2 P) (true, 0) = k + 1 := by
+  have hinv := t4 hk hP (4 * (n + 1)) le_rfl
+  have hall_full : ∀ v : q6, (q1 P (4 * (n + 1))).2 v = r6 n k v := by
     intro v
-    have hsum_eq : ∑ u : State, (simWalk P (4 * (n + 1))).2 u = ∑ u : State, deg n k u := by
-      rw [hinv.2.1, sum_deg hk]
+    have hsum_eq : ∑ u : q6, (q1 P (4 * (n + 1))).2 u = ∑ u : q6, r6 n k u := by
+      rw [hinv.2.1, y2 hk]
     exact (Finset.sum_eq_sum_iff_of_le (fun u _ => hinv.1 u)).mp hsum_eq v (Finset.mem_univ v)
-  have hcnt : ∀ v : State, cntState (stackToMeander P) v = deg n k v := by
+  have hcnt : ∀ v : q6, q5 (q2 P) v = r6 n k v := by
     intro v
-    rw [← hall_full v, simWalk_ptr_eq_visits hk hP (4 * (n + 1)) le_rfl v]
-    unfold cntState
+    rw [← hall_full v, u2 hk hP (4 * (n + 1)) le_rfl v]
+    unfold q5
     congr 1; ext i
-    simp [st_stackToMeander hk hP i, i.2]
-  refine ⟨⟨by simp [stackToMeander, simWalk, startState], fun d => ?_⟩, by simpa [deg] using hcnt (true, 0)⟩
-  rw [← cntState_add_dir, hcnt (true, d), hcnt (false, d)]
-  simp only [deg]; omega
+    simp [u0 hk hP i, i.2]
+  refine ⟨⟨by simp [q2, q1, q3], fun d => ?_⟩, by simpa [r6] using hcnt (true, 0)⟩
+  rw [← t7, hcnt (true, d), hcnt (false, d)]
+  simp only [r6]; omega
 
 /-- Helper: cardinality of `{r : Fin m | r.1 < j}` equals `j` when `j ≤ m`. -/
-private lemma card_fin_lt {m j : ℕ} (hj : j ≤ m) :
+private lemma y3 {m j : ℕ} (hj : j ≤ m) :
     (Finset.univ.filter (fun r : Fin m => r.1 < j)).card = j := by
   have hbij : Finset.univ.filter (fun r : Fin m => r.1 < j) =
       (Finset.univ : Finset (Fin j)).image (fun x : Fin j => ⟨x.1, by have := x.2; omega⟩) := by
@@ -989,168 +989,168 @@ private lemma card_fin_lt {m j : ℕ} (hj : j ≤ m) :
     have := congrArg Fin.val hab; dsimp at this; exact this)), Finset.card_univ, Fintype.card_fin]
 
 /-- Helper: in a strictly sorted list `l`, if `l[j] = x`, then the number of elements `< x` in `l` is `j`. -/
-private lemma visitList_getElem_of_count {n k : ℕ} {S : Fin (4 * (n + 1)) → Bool}
-    (hdeg : ∀ v : State, cntState S v = deg n k v) (v : State)
-    (i : Fin (4 * (n + 1))) (hi : st S i = v) :
-    let j := (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ st S idx = v)).card
-    ∃ hj : j < deg n k v,
-      (visitList S v)[j]'(by rw [visitList_length, hdeg v]; exact hj) = i := by
-  have hmem : i ∈ visitList S v := (mem_visitList S v i).mpr hi
+private lemma t6 {n k : ℕ} {S : Fin (4 * (n + 1)) → Bool}
+    (hdeg : ∀ v : q6, q5 S v = r6 n k v) (v : q6)
+    (i : Fin (4 * (n + 1))) (hi : y4 S i = v) :
+    let j := (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ y4 S idx = v)).card
+    ∃ hj : j < r6 n k v,
+      (r1 S v)[j]'(by rw [q9, hdeg v]; exact hj) = i := by
+  have hmem : i ∈ r1 S v := (s4 S v i).mpr hi
   rcases List.getElem_of_mem hmem with ⟨r, hr, hget⟩
-  have hr_deg : r < deg n k v := by rw [visitList_length, hdeg v] at hr; exact hr
-  have hcard : (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ st S idx = v)).card = r := by
-    have hbij : (Finset.univ.filter (fun q : Fin (deg n k v) => q.1 < r)).card =
-        (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ st S idx = v)).card := by
+  have hr_deg : r < r6 n k v := by rw [q9, hdeg v] at hr; exact hr
+  have hcard : (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ y4 S idx = v)).card = r := by
+    have hbij : (Finset.univ.filter (fun q : Fin (r6 n k v) => q.1 < r)).card =
+        (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ y4 S idx = v)).card := by
       refine Finset.card_bij
-        (fun q _ => (visitList S v)[q.1]'(by rw [visitList_length, hdeg v]; exact q.2)) ?_ ?_ ?_
+        (fun q _ => (r1 S v)[q.1]'(by rw [q9, hdeg v]; exact q.2)) ?_ ?_ ?_
       · intro q hq
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
-        refine ⟨?_, (mem_visitList S v _).mp (List.getElem_mem _)⟩
+        refine ⟨?_, (s4 S v _).mp (List.getElem_mem _)⟩
         rw [← hget]
-        exact (List.pairwise_iff_getElem.mp (visitList_sorted S v)) q.1 r
-          (by rw [visitList_length, hdeg v]; exact q.2) hr hq
+        exact (List.pairwise_iff_getElem.mp (r9 S v)) q.1 r
+          (by rw [q9, hdeg v]; exact q.2) hr hq
       · intro q₁ _ q₂ _ heq
-        have hnd : (visitList S v).Nodup := (visitList_sorted S v).imp ne_of_lt
+        have hnd : (r1 S v).Nodup := (r9 S v).imp ne_of_lt
         exact Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp heq)
       · intro idx hidx
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hidx
-        have hmem_idx : idx ∈ visitList S v := (mem_visitList S v idx).mpr hidx.2
+        have hmem_idx : idx ∈ r1 S v := (s4 S v idx).mpr hidx.2
         rcases List.getElem_of_mem hmem_idx with ⟨q, hq, hqget⟩
-        refine ⟨⟨q, by rw [visitList_length, hdeg v] at hq; exact hq⟩, ?_, hqget⟩
+        refine ⟨⟨q, by rw [q9, hdeg v] at hq; exact hq⟩, ?_, hqget⟩
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         by_contra hge
         have hle : r ≤ q := by omega
         rcases eq_or_lt_of_le hle with rfl | hlt
         · rw [hget] at hqget; rw [hqget] at hidx; exact lt_irrefl _ hidx.1
-        · have hgt := (List.pairwise_iff_getElem.mp (visitList_sorted S v)) r q hr hq hlt
+        · have hgt := (List.pairwise_iff_getElem.mp (r9 S v)) r q hr hq hlt
           rw [hget, hqget] at hgt
           exact not_lt_of_gt hgt hidx.1
-    rw [← hbij, card_fin_lt (le_of_lt hr_deg)]
+    rw [← hbij, y3 (le_of_lt hr_deg)]
   refine ⟨by rw [hcard]; exact hr_deg, ?_⟩
   simp only [hcard, hget]
 
-/-- Round-trip 1: `meanderToStack (stackToMeander P) = P`. -/
-private lemma meanderToStack_stackToMeander {n k : ℕ} (hk : k < n)
-    {P : ∀ v : State, Fin (deg n k v) → Bool} (hP : IsValidStack hk P) :
-    meanderToStack hk (stackToMeander P)
-      (cntState_eq_deg (stackToMeander_valid hk hP).1 (stackToMeander_valid hk hP).2) = P := by
-  have hval := stackToMeander_valid hk hP
-  have hdeg := cntState_eq_deg hval.1 hval.2
+/-- Round-trip 1: `r3 (q2 P) = P`. -/
+private lemma u4 {n k : ℕ} (hk : k < n)
+    {P : ∀ v : q6, Fin (r6 n k v) → Bool} (hP : r2 hk P) :
+    r3 hk (q2 P)
+      (s3 (s6 hk hP).1 (s6 hk hP).2) = P := by
+  have hval := s6 hk hP
+  have hdeg := s3 hval.1 hval.2
   funext v j
-  unfold meanderToStack
-  set i := (visitList (stackToMeander P) v)[j.1]'(by rw [visitList_length, hdeg v]; exact j.2)
-  have hi_st : st (stackToMeander P) i = v := (mem_visitList _ v i).mp (List.getElem_mem _)
-  have hi_sim : (simWalk P i.1).1 = v := by rw [← st_stackToMeander hk hP i]; exact hi_st
-  have hptr_eq : (simWalk P i.1).2 v = j.1 := by
-    rw [simWalk_ptr_eq_visits hk hP i.1 (le_of_lt i.2) v]
-    have hfilt : Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ (simWalk P idx.1).1 = v) =
-        Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ st (stackToMeander P) idx = v) := by
-      ext idx; simp [st_stackToMeander hk hP idx]
+  unfold r3
+  set i := (r1 (q2 P) v)[j.1]'(by rw [q9, hdeg v]; exact j.2)
+  have hi_st : y4 (q2 P) i = v := (s4 _ v i).mp (List.getElem_mem _)
+  have hi_sim : (q1 P i.1).1 = v := by rw [← u0 hk hP i]; exact hi_st
+  have hptr_eq : (q1 P i.1).2 v = j.1 := by
+    rw [u2 hk hP i.1 (le_of_lt i.2) v]
+    have hfilt : Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ (q1 P idx.1).1 = v) =
+        Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < i.1 ∧ y4 (q2 P) idx = v) := by
+      ext idx; simp [u0 hk hP idx]
     rw [hfilt]
-    obtain ⟨hj', hget'⟩ := visitList_getElem_of_count hdeg v i hi_st
-    have hnd : (visitList (stackToMeander P) v).Nodup := (visitList_sorted _ v).imp ne_of_lt
+    obtain ⟨hj', hget'⟩ := t6 hdeg v i hi_st
+    have hnd : (r1 (q2 P) v).Nodup := (r9 _ v).imp ne_of_lt
     exact (List.Nodup.getElem_inj_iff hnd).mp hget'
-  obtain ⟨hlt, hstep⟩ := simWalk_step_eq hk hP i.2
-  have hbit_eq : P (simWalk P i.1).1 ⟨(simWalk P i.1).2 (simWalk P i.1).1, hlt⟩ = P v j := by
+  obtain ⟨hlt, hstep⟩ := u5 hk hP i.2
+  have hbit_eq : P (q1 P i.1).1 ⟨(q1 P i.1).2 (q1 P i.1).1, hlt⟩ = P v j := by
     clear hstep
-    have h1 : (simWalk P i.1).1 = v := hi_sim
+    have h1 : (q1 P i.1).1 = v := hi_sim
     revert hlt
     rw [h1]
     intro hlt
-    have hfin : (⟨(simWalk P i.1).2 v, hlt⟩ : Fin (deg n k v)) = j := Fin.ext hptr_eq
+    have hfin : (⟨(q1 P i.1).2 v, hlt⟩ : Fin (r6 n k v)) = j := Fin.ext hptr_eq
     rw [hfin]
-  unfold closeBit
+  unfold r5
   split_ifs with hlt_i
-  · have hnext_fst : stackToMeander P ⟨i.1 + 1, hlt_i⟩ = xor v.1 (P v j) := by
-      dsimp only [stackToMeander]
+  · have hnext_fst : q2 P ⟨i.1 + 1, hlt_i⟩ = xor v.1 (P v j) := by
+      dsimp only [q2]
       rw [hstep]
       dsimp only
-      rw [hbit_eq, hi_sim, nextState_fst]
-    have hcur_fst : stackToMeander P i = v.1 := by
-      simp only [stackToMeander, hi_sim]
+      rw [hbit_eq, hi_sim, v5]
+    have hcur_fst : q2 P i = v.1 := by
+      simp only [q2, hi_sim]
     rw [hcur_fst, hnext_fst]
     cases v.1 <;> cases P v j <;> rfl
-  · -- Last step: (simWalk P (4 * (n + 1))).1 = startState = (true, 0)
+  · -- Last step: (q1 P (4 * (n + 1))).1 = q3 = (true, 0)
     have hlast_idx : i.1 + 1 = 4 * (n + 1) := by have := i.2; omega
-    have hinv_end := simWalk_invariant hk hP (4 * (n + 1)) le_rfl
-    have hall_full : ∀ u : State, (simWalk P (4 * (n + 1))).2 u = deg n k u := by
+    have hinv_end := t4 hk hP (4 * (n + 1)) le_rfl
+    have hall_full : ∀ u : q6, (q1 P (4 * (n + 1))).2 u = r6 n k u := by
       intro u
-      have hsum_eq : ∑ w : State, (simWalk P (4 * (n + 1))).2 w = ∑ w : State, deg n k w := by
-        rw [hinv_end.2.1, sum_deg hk]
+      have hsum_eq : ∑ w : q6, (q1 P (4 * (n + 1))).2 w = ∑ w : q6, r6 n k w := by
+        rw [hinv_end.2.1, y2 hk]
       exact (Finset.sum_eq_sum_iff_of_le (fun w _ => hinv_end.1 w)).mp hsum_eq u (Finset.mem_univ u)
-    have hend_root : (simWalk P (4 * (n + 1))).1 = startState := by
-      have hb := hinv_end.2.2 startState
-      have hin : inUsed P (simWalk P (4 * (n + 1))).2 startState = deg n k startState := by
-        have hfn : (simWalk P (4 * (n + 1))).2 = fun u => deg n k u := funext hall_full
-        rw [hfn]; exact inTotal_eq_deg hk hP.1 startState
-      rw [hin, hall_full startState, if_pos rfl] at hb
+    have hend_root : (q1 P (4 * (n + 1))).1 = q3 := by
+      have hb := hinv_end.2.2 q3
+      have hin : u3 P (q1 P (4 * (n + 1))).2 q3 = r6 n k q3 := by
+        have hfn : (q1 P (4 * (n + 1))).2 = fun u => r6 n k u := funext hall_full
+        rw [hfn]; exact v3 hk hP.1 q3
+      rw [hin, hall_full q3, if_pos rfl] at hb
       by_contra hne
       rw [if_neg (Ne.symm hne)] at hb; omega
-    have hstep_end : nextState v (P v j) = startState := by
-      have h1 : (simWalk P (i.1 + 1)).1 = startState := by rw [hlast_idx]; exact hend_root
+    have hstep_end : q4 v (P v j) = q3 := by
+      have h1 : (q1 P (i.1 + 1)).1 = q3 := by rw [hlast_idx]; exact hend_root
       rw [hstep] at h1
       dsimp only at h1
       rw [hbit_eq, hi_sim] at h1
       exact h1
     have hfst : xor v.1 (P v j) = true := by
       have := congrArg Prod.fst hstep_end
-      simpa [nextState_fst, startState] using this
-    have hcur_fst : stackToMeander P i = v.1 := by simp only [stackToMeander, hi_sim]
+      simpa [v5, q3] using this
+    have hcur_fst : q2 P i = v.1 := by simp only [q2, hi_sim]
     rw [hcur_fst]
     cases h1 : v.1 <;> cases h2 : P v j <;> simp_all
 
-/-- Round-trip 2: `stackToMeander (meanderToStack S) = S`. -/
-private lemma stackToMeander_meanderToStack {n k : ℕ} (hk : k < n) {S : Fin (4 * (n + 1)) → Bool}
-    (hM : IsMeander n S) (hx0 : cntState S (true, 0) = k + 1) :
-    stackToMeander (meanderToStack hk S (cntState_eq_deg hM hx0)) = S := by
-  have hdeg := cntState_eq_deg hM hx0
-  let P := meanderToStack hk S hdeg
+/-- Round-trip 2: `q2 (r3 S) = S`. -/
+private lemma s7 {n k : ℕ} (hk : k < n) {S : Fin (4 * (n + 1)) → Bool}
+    (hM : IsMeander n S) (hx0 : q5 S (true, 0) = k + 1) :
+    q2 (r3 hk S (s3 hM hx0)) = S := by
+  have hdeg := s3 hM hx0
+  let P := r3 hk S hdeg
   have hsim : ∀ t : ℕ, t ≤ 4 * (n + 1) →
-      (simWalk P t).1 = (if h : t < 4 * (n + 1) then st S ⟨t, h⟩ else startState) ∧
-      ∀ v : State, (simWalk P t).2 v =
-        (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t ∧ st S idx = v)).card := by
+      (q1 P t).1 = (if h : t < 4 * (n + 1) then y4 S ⟨t, h⟩ else q3) ∧
+      ∀ v : q6, (q1 P t).2 v =
+        (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t ∧ y4 S idx = v)).card := by
     intro t
     induction t with
     | zero =>
       intro _
-      refine ⟨?_, fun v => by simp [simWalk]⟩
-      simp only [simWalk, show (0 : ℕ) < 4 * (n + 1) by omega, ↓reduceDIte]
-      exact (st_zero hM.1).symm
+      refine ⟨?_, fun v => by simp [q1]⟩
+      simp only [q1, show (0 : ℕ) < 4 * (n + 1) by omega, ↓reduceDIte]
+      exact (x6 hM.1).symm
     | succ t ih =>
       intro ht
       obtain ⟨hcur, hptr⟩ := ih (by omega)
       have ht_lt : t < 4 * (n + 1) := by omega
       rw [dif_pos ht_lt] at hcur
-      set v := st S ⟨t, ht_lt⟩
-      obtain ⟨hj_lt, hget⟩ := visitList_getElem_of_count hdeg v ⟨t, ht_lt⟩ rfl
-      have hptr_v : (simWalk P t).2 v =
-          (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t ∧ st S idx = v)).card := hptr v
-      have hlt_cur : (simWalk P t).2 (simWalk P t).1 < deg n k (simWalk P t).1 := by
+      set v := y4 S ⟨t, ht_lt⟩
+      obtain ⟨hj_lt, hget⟩ := t6 hdeg v ⟨t, ht_lt⟩ rfl
+      have hptr_v : (q1 P t).2 v =
+          (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t ∧ y4 S idx = v)).card := hptr v
+      have hlt_cur : (q1 P t).2 (q1 P t).1 < r6 n k (q1 P t).1 := by
         rw [hcur, hptr_v]; exact hj_lt
-      have hbit : P (simWalk P t).1 ⟨(simWalk P t).2 (simWalk P t).1, hlt_cur⟩ = closeBit S ⟨t, ht_lt⟩ := by
-        have h1 : (simWalk P t).1 = v := hcur
+      have hbit : P (q1 P t).1 ⟨(q1 P t).2 (q1 P t).1, hlt_cur⟩ = r5 S ⟨t, ht_lt⟩ := by
+        have h1 : (q1 P t).1 = v := hcur
         revert hlt_cur
         rw [h1]
         intro hlt_cur
-        change closeBit S ((visitList S v)[(simWalk P t).2 v]'(by rw [visitList_length, hdeg v]; exact hlt_cur)) =
-          closeBit S ⟨t, ht_lt⟩
+        change r5 S ((r1 S v)[(q1 P t).2 v]'(by rw [q9, hdeg v]; exact hlt_cur)) =
+          r5 S ⟨t, ht_lt⟩
         congr 1
         simp only [hptr_v]
         exact hget
-      have hstep : simWalk P (t + 1) =
-          (nextState v (closeBit S ⟨t, ht_lt⟩),
-           Function.update (simWalk P t).2 v ((simWalk P t).2 v + 1)) := by
-        rw [simWalk, simStep, dif_pos hlt_cur, hbit, hcur]
+      have hstep : q1 P (t + 1) =
+          (q4 v (r5 S ⟨t, ht_lt⟩),
+           Function.update (q1 P t).2 v ((q1 P t).2 v + 1)) := by
+        rw [q1, w5, dif_pos hlt_cur, hbit, hcur]
       rw [hstep]
       refine ⟨?_, ?_⟩
-      · exact nextState_closeBit hM ⟨t, ht_lt⟩
+      · exact t8 hM ⟨t, ht_lt⟩
       · intro w
         dsimp only
-        have hset : Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t + 1 ∧ st S idx = w) =
+        have hset : Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t + 1 ∧ y4 S idx = w) =
             if v = w then
-              insert ⟨t, ht_lt⟩ (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t ∧ st S idx = w))
+              insert ⟨t, ht_lt⟩ (Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t ∧ y4 S idx = w))
             else
-              Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t ∧ st S idx = w) := by
+              Finset.univ.filter (fun idx : Fin (4 * (n + 1)) => idx.1 < t ∧ y4 S idx = w) := by
           split_ifs with hvw
           · ext idx; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
             constructor
@@ -1174,43 +1174,43 @@ private lemma stackToMeander_meanderToStack {n k : ℕ} (hk : k < n) {S : Fin (4
         · rw [if_pos hvw, ← hvw, Function.update_self, Finset.card_insert_of_notMem (by simp), hptr v]
         · rw [if_neg hvw, Function.update_of_ne (Ne.symm hvw), hptr w]
   funext i
-  unfold stackToMeander
+  unfold q2
   have h1 := (hsim i.1 (le_of_lt i.2)).1
   rw [dif_pos i.2] at h1
   rw [h1]; rfl
 
-/-- Exact cardinality bijection between meanders with `cntState (true, 0) = k + 1` and `IsValidStack hk`. -/
-private lemma card_meander_k_eq_validStack {n k : ℕ} (hk : k < n) :
+/-- Exact cardinality bijection between meanders with `q5 (true, 0) = k + 1` and `r2 hk`. -/
+private lemma u6 {n k : ℕ} (hk : k < n) :
     (Finset.univ.filter (fun S : Fin (4 * (n + 1)) → Bool =>
-      IsMeander n S ∧ cntState S (true, 0) = k + 1)).card =
-    (Finset.univ.filter (fun P : ∀ v : State, Fin (deg n k v) → Bool => IsValidStack hk P)).card := by
+      IsMeander n S ∧ q5 S (true, 0) = k + 1)).card =
+    (Finset.univ.filter (fun P : ∀ v : q6, Fin (r6 n k v) → Bool => r2 hk P)).card := by
   refine Finset.card_bij
-    (fun S hS => meanderToStack hk S (cntState_eq_deg (Finset.mem_filter.mp hS).2.1 (Finset.mem_filter.mp hS).2.2))
+    (fun S hS => r3 hk S (s3 (Finset.mem_filter.mp hS).2.1 (Finset.mem_filter.mp hS).2.2))
     ?_ ?_ ?_
   · intro S hS
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
-    exact meanderToStack_valid hk hS.1 hS.2
+    exact w3 hk hS.1 hS.2
   · intro S₁ hS₁ S₂ hS₂ heq
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS₁ hS₂
-    have h1 := stackToMeander_meanderToStack hk hS₁.1 hS₁.2
-    have h2 := stackToMeander_meanderToStack hk hS₂.1 hS₂.2
+    have h1 := s7 hk hS₁.1 hS₁.2
+    have h2 := s7 hk hS₂.1 hS₂.2
     rw [← h1, ← h2, heq]
   · intro P hP
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hP
-    have hval := stackToMeander_valid hk hP
-    refine ⟨stackToMeander P, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hval⟩, ?_⟩
-    exact meanderToStack_stackToMeander hk hP
+    have hval := s6 hk hP
+    refine ⟨q2 P, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hval⟩, ?_⟩
+    exact u4 hk hP
 
-/-! ### Part 4: Counting `IsValidStack` via Vandermonde and the 32 arborescences -/
+/-! ### Part 4: Counting `r2` via Vandermonde and the 32 arborescences -/
 
 /-- Shifted binomial coefficient: number of `f : Fin (m + 1) → Bool` with `f last = bit`
-and `cntTrue f = r`. -/
-private def chooseShift (m r : ℕ) (bit : Bool) : ℕ :=
+and `q8 f = r`. -/
+private def q0 (m r : ℕ) (bit : Bool) : ℕ :=
   if bit then (if 1 ≤ r then Nat.choose m (r - 1) else 0) else Nat.choose m r
 
-private lemma card_fin_bool_cntTrue (m r : ℕ) :
-    (Finset.univ.filter (fun f : Fin m → Bool => cntTrue f = r)).card = Nat.choose m r := by
-  have hbij : (Finset.univ.filter (fun f : Fin m → Bool => cntTrue f = r)).card =
+private lemma s8 (m r : ℕ) :
+    (Finset.univ.filter (fun f : Fin m → Bool => q8 f = r)).card = Nat.choose m r := by
+  have hbij : (Finset.univ.filter (fun f : Fin m → Bool => q8 f = r)).card =
       (Finset.powersetCard r (Finset.univ : Finset (Fin m))).card := by
     refine Finset.card_bij (fun f _ => Finset.univ.filter (fun j => f j = true)) ?_ ?_ ?_
     · intro f hf
@@ -1228,24 +1228,24 @@ private lemma card_fin_bool_cntTrue (m r : ℕ) :
       refine ⟨fun j => decide (j ∈ s), ?_, ?_⟩
       · rw [Finset.mem_filter]
         refine ⟨Finset.mem_univ _, ?_⟩
-        unfold cntTrue
+        unfold q8
         have heq : Finset.univ.filter (fun j : Fin m => decide (j ∈ s) = true) = s := by
           ext j; simp
         rw [heq, hs.2]
       · ext j; simp
   rw [hbij, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
 
-private lemma card_fin_bool_cntTrue_last (m r : ℕ) (bit : Bool) :
+private lemma r8 (m r : ℕ) (bit : Bool) :
     (Finset.univ.filter (fun f : Fin (m + 1) → Bool =>
-      cntTrue f = r ∧ f ⟨m, by omega⟩ = bit)).card = chooseShift m r bit := by
-  unfold chooseShift
+      q8 f = r ∧ f ⟨m, by omega⟩ = bit)).card = q0 m r bit := by
+  unfold q0
   let drop : (Fin (m + 1) → Bool) → (Fin m → Bool) := fun f j => f ⟨j.1, by omega⟩
   let addBit : (Fin m → Bool) → (Fin (m + 1) → Bool) :=
     fun g j => if h : j.1 < m then g ⟨j.1, h⟩ else bit
   have hcnt_rel : ∀ f : Fin (m + 1) → Bool,
-      cntTrue f = cntTrue (drop f) + if f ⟨m, by omega⟩ = true then 1 else 0 := by
+      q8 f = q8 (drop f) + if f ⟨m, by omega⟩ = true then 1 else 0 := by
     intro f
-    unfold cntTrue
+    unfold q8
     have huniv : (Finset.univ : Finset (Fin (m + 1))) =
         insert ⟨m, by omega⟩ ((Finset.univ : Finset (Fin m)).image (fun j : Fin m => ⟨j.1, by omega⟩)) := by
       ext j; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_image, true_and, true_iff]
@@ -1269,7 +1269,7 @@ private lemma card_fin_bool_cntTrue_last (m r : ℕ) (bit : Bool) :
   cases bit with
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [← card_fin_bool_cntTrue m r]
+    rw [← s8 m r]
     refine Finset.card_bij (fun f _ => drop f) ?_ ?_ ?_
     · intro f hf
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
@@ -1292,7 +1292,7 @@ private lemma card_fin_bool_cntTrue_last (m r : ℕ) (bit : Bool) :
   | true =>
     simp only [↓reduceIte]
     by_cases hr : 1 ≤ r
-    · rw [if_pos hr, ← card_fin_bool_cntTrue m (r - 1)]
+    · rw [if_pos hr, ← s8 m (r - 1)]
       refine Finset.card_bij (fun f _ => drop f) ?_ ?_ ?_
       · intro f hf
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
@@ -1316,10 +1316,10 @@ private lemma card_fin_bool_cntTrue_last (m r : ℕ) (bit : Bool) :
       intro f _ ⟨hc, hl⟩
       have := hcnt_rel f; rw [hl] at this; simp at this; omega
 
-/-- Vandermonde convolution for `chooseShift`:
-`∑ r ∈ range (A + 2), chooseShift A r bit1 * chooseShift B r bit2`. -/
-private lemma sum_chooseShift_mul (A B : ℕ) (bit1 bit2 : Bool) :
-    ∑ r ∈ Finset.range (A + 2), chooseShift A r bit1 * chooseShift B r bit2 =
+/-- Vandermonde convolution for `q0`:
+`∑ r ∈ range (A + 2), q0 A r bit1 * q0 B r bit2`. -/
+private lemma u8 (A B : ℕ) (bit1 bit2 : Bool) :
+    ∑ r ∈ Finset.range (A + 2), q0 A r bit1 * q0 B r bit2 =
       match bit1, bit2 with
       | false, false => Nat.choose (A + B) A
       | false, true  => if 1 ≤ A then Nat.choose (A + B) (A - 1) else 0
@@ -1340,11 +1340,11 @@ private lemma sum_chooseShift_mul (A B : ℕ) (bit1 bit2 : Bool) :
       rw [Nat.choose_symm hrA, Nat.sub_sub_self hrA]
   cases bit1 <;> cases bit2
   · -- false, false
-    simp only [chooseShift, Bool.false_eq_true, ↓reduceIte]
+    simp only [q0, Bool.false_eq_true, ↓reduceIte]
     rw [Finset.sum_range_succ, Nat.choose_eq_zero_of_lt (by omega), zero_mul, add_zero]
     exact hsum_eq
   · -- false, true
-    simp only [chooseShift, Bool.false_eq_true, ↓reduceIte]
+    simp only [q0, Bool.false_eq_true, ↓reduceIte]
     rw [Finset.sum_range_succ, Nat.choose_eq_zero_of_lt (by omega), zero_mul, add_zero]
     by_cases hA : 1 ≤ A
     · rw [if_pos hA]
@@ -1366,7 +1366,7 @@ private lemma sum_chooseShift_mul (A B : ℕ) (bit1 bit2 : Bool) :
       have hA0 : A = 0 := by omega
       subst hA0; simp
   · -- true, false
-    simp only [chooseShift, Bool.false_eq_true, ↓reduceIte]
+    simp only [q0, Bool.false_eq_true, ↓reduceIte]
     rw [Finset.sum_range_succ' (fun r => (if 1 ≤ r then Nat.choose A (r - 1) else 0) * Nat.choose B r) (A + 1)]
     simp only [show ¬(1 ≤ 0) by omega, ↓reduceIte, zero_mul, add_zero,
       show ∀ x : ℕ, 1 ≤ x + 1 from fun _ => by omega, Nat.add_sub_cancel]
@@ -1381,7 +1381,7 @@ private lemma sum_chooseShift_mul (A B : ℕ) (bit1 bit2 : Bool) :
       have hsub : A + 1 - (A - j) = j + 1 := by omega
       rw [Nat.choose_symm hjA, hsub]
   · -- true, true
-    simp only [chooseShift, ↓reduceIte]
+    simp only [q0, ↓reduceIte]
     rw [Finset.sum_range_succ' (fun r => (if 1 ≤ r then Nat.choose A (r - 1) else 0) * (if 1 ≤ r then Nat.choose B (r - 1) else 0)) (A + 1)]
     simp only [show ¬(1 ≤ 0) by omega, ↓reduceIte, zero_mul, add_zero,
       show ∀ x : ℕ, 1 ≤ x + 1 from fun _ => by omega, Nat.add_sub_cancel]
@@ -1391,26 +1391,26 @@ private lemma sum_chooseShift_mul (A B : ℕ) (bit1 bit2 : Bool) :
 - first coordinate: `0` if `T 4 = false`, `1` if `T 4 = true`
 - remaining three coordinates (`0 ↦ -1, 1 ↦ 0, 2 ↦ +1`):
   `1 + T 0 - T 5`, `1 + T 1 - T 6`, `1 + T 2 - T 3`. -/
-private def diffIdx (a b : Bool) : Fin 3 :=
+private def x1 (a b : Bool) : Fin 3 :=
   match a, b with
   | false, true  => 0
   | false, false => 1
   | true,  true  => 1
   | true,  false => 2
 
-private def sigOf (T : Fin 7 → Bool) : Fin 2 × Fin 3 × Fin 3 × Fin 3 :=
-  (if T 4 then 1 else 0, diffIdx (T 0) (T 5), diffIdx (T 1) (T 6), diffIdx (T 2) (T 3))
+private def w0 (T : Fin 7 → Bool) : Fin 2 × Fin 3 × Fin 3 × Fin 3 :=
+  (if T 4 then 1 else 0, x1 (T 0) (T 5), x1 (T 1) (T 6), x1 (T 2) (T 3))
 
-private def c3 (x y z : ℕ) : Fin 3 → ℕ
+private def y5 (x y z : ℕ) : Fin 3 → ℕ
   | ⟨0, _⟩ => x
   | ⟨1, _⟩ => y
   | ⟨2, _⟩ => z
 
-private def polyTerm (s : Fin 2 × Fin 3 × Fin 3 × Fin 3) (x y z : ℕ) : ℕ :=
-  (if s.1 = 0 then y + z else x + y) * c3 x y z s.2.1 * c3 x y z s.2.2.1 * c3 x y z s.2.2.2
+private def v4 (s : Fin 2 × Fin 3 × Fin 3 × Fin 3) (x y z : ℕ) : ℕ :=
+  (if s.1 = 0 then y + z else x + y) * y5 x y z s.2.1 * y5 x y z s.2.2.1 * y5 x y z s.2.2.2
 
 /-- Exact count of arborescences in `Fin 7 → Bool` for each signature `s`. -/
-private def expectedSigCnt (s : Fin 2 × Fin 3 × Fin 3 × Fin 3) : ℕ :=
+private def u1 (s : Fin 2 × Fin 3 × Fin 3 × Fin 3) : ℕ :=
   match s.1.1, s.2.1.1, s.2.2.1.1, s.2.2.2.1 with
   | 0, 0, 0, 0 => 1 | 0, 0, 0, 1 => 1 | 0, 0, 1, 0 => 1 | 0, 0, 1, 1 => 1
   | 0, 1, 0, 0 => 2 | 0, 1, 0, 1 => 2 | 0, 1, 1, 0 => 3 | 0, 1, 1, 1 => 3
@@ -1421,19 +1421,19 @@ private def expectedSigCnt (s : Fin 2 × Fin 3 × Fin 3 × Fin 3) : ℕ :=
   | _, _, _, _ => 0
 
 /-- Bitmask bijection `Fin 128 ≃ (Fin 7 → Bool)` for fast computable `decide`. -/
-private def maskToT (m : Fin 128) : Fin 7 → Bool :=
+private def v8 (m : Fin 128) : Fin 7 → Bool :=
   fun i => Nat.testBit m.1 i.1
 
-private def tToMask (T : Fin 7 → Bool) : Fin 128 :=
+private def x7 (T : Fin 7 → Bool) : Fin 128 :=
   ⟨∑ i : Fin 7, if T i then 2 ^ i.1 else 0, by
     have h : ∑ i : Fin 7, (if T i then 2 ^ i.1 else 0) ≤ ∑ i : Fin 7, 2 ^ i.1 :=
       Finset.sum_le_sum fun i _ => by cases T i <;> simp
     have h127 : ∑ i : Fin 7, 2 ^ i.1 = 127 := by decide
     omega⟩
 
-private lemma maskToT_tToMask (T : Fin 7 → Bool) : maskToT (tToMask T) = T := by
+private lemma u7 (T : Fin 7 → Bool) : v8 (x7 T) = T := by
   have h : ∀ (b0 b1 b2 b3 b4 b5 b6 : Bool) (i : Fin 7),
-      maskToT (tToMask (fun j : Fin 7 =>
+      v8 (x7 (fun j : Fin 7 =>
         match j.1 with | 0 => b0 | 1 => b1 | 2 => b2 | 3 => b3 | 4 => b4 | 5 => b5 | _ => b6)) i =
       match i.1 with | 0 => b0 | 1 => b1 | 2 => b2 | 3 => b3 | 4 => b4 | 5 => b5 | _ => b6 := by
     decide
@@ -1445,84 +1445,84 @@ private lemma maskToT_tToMask (T : Fin 7 → Bool) : maskToT (tToMask T) = T := 
   funext i
   exact h (T 0) (T 1) (T 2) (T 3) (T 4) (T 5) (T 6) i
 
-private lemma tToMask_maskToT (m : Fin 128) : tToMask (maskToT m) = m := by
+private lemma x4 (m : Fin 128) : x7 (v8 m) = m := by
   revert m; decide
 
-private lemma card_arbs_sig_mask (s : Fin 2 × Fin 3 × Fin 3 × Fin 3) :
-    (Finset.univ.filter (fun m : Fin 128 => isArb (maskToT m) = true ∧ sigOf (maskToT m) = s)).card =
-      expectedSigCnt s := by
+private lemma w8 (s : Fin 2 × Fin 3 × Fin 3 × Fin 3) :
+    (Finset.univ.filter (fun m : Fin 128 => x3 (v8 m) = true ∧ w0 (v8 m) = s)).card =
+      u1 s := by
   revert s; decide
 
 /-- Verified by finite computation on `Fin 128 ≃ (Fin 7 → Bool)`. -/
-private lemma card_arbs_sig (s : Fin 2 × Fin 3 × Fin 3 × Fin 3) :
-    ((Finset.univ.filter (fun T : Fin 7 → Bool => isArb T = true)).filter (fun T => sigOf T = s)).card =
-      expectedSigCnt s := by
-  rw [← card_arbs_sig_mask s]
-  refine Finset.card_bij (fun T _ => tToMask T) ?_ ?_ ?_
+private lemma x8 (s : Fin 2 × Fin 3 × Fin 3 × Fin 3) :
+    ((Finset.univ.filter (fun T : Fin 7 → Bool => x3 T = true)).filter (fun T => w0 T = s)).card =
+      u1 s := by
+  rw [← w8 s]
+  refine Finset.card_bij (fun T _ => x7 T) ?_ ?_ ?_
   · intro T hT
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hT ⊢
-    rw [maskToT_tToMask]; exact hT
+    rw [u7]; exact hT
   · intro T₁ _ T₂ _ heq
-    have := congrArg maskToT heq
-    rwa [maskToT_tToMask, maskToT_tToMask] at this
+    have := congrArg v8 heq
+    rwa [u7, u7] at this
   · intro m hm
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
-    exact ⟨maskToT m, by simp [hm], tToMask_maskToT m⟩
+    exact ⟨v8 m, by simp [hm], x4 m⟩
 
 /-- Pure polynomial identity collapsing the 32-arborescence sum! -/
-private lemma sum_arbs_polyTerm (x y z : ℕ) :
-    ∑ T ∈ Finset.univ.filter (fun T : Fin 7 → Bool => isArb T = true), polyTerm (sigOf T) x y z =
+private lemma x2 (x y z : ℕ) :
+    ∑ T ∈ Finset.univ.filter (fun T : Fin 7 → Bool => x3 T = true), v4 (w0 T) x y z =
       (x + y) ^ 4 + (x + y) ^ 3 * (y + z) + (x + y) ^ 2 * (y + z) ^ 2 + (x + y) * (y + z) ^ 3 := by
   have hfib := Finset.sum_fiberwise_of_maps_to
-    (s := Finset.univ.filter (fun T : Fin 7 → Bool => isArb T = true))
+    (s := Finset.univ.filter (fun T : Fin 7 → Bool => x3 T = true))
     (t := (Finset.univ : Finset (Fin 2 × Fin 3 × Fin 3 × Fin 3)))
-    (g := sigOf) (fun _ _ => Finset.mem_univ _) (fun T => polyTerm (sigOf T) x y z)
+    (g := w0) (fun _ _ => Finset.mem_univ _) (fun T => v4 (w0 T) x y z)
   rw [← hfib]
   have hcongr : ∑ s : Fin 2 × Fin 3 × Fin 3 × Fin 3,
-      ∑ T ∈ (Finset.univ.filter (fun T : Fin 7 → Bool => isArb T = true)).filter (fun T => sigOf T = s),
-        polyTerm (sigOf T) x y z =
-      ∑ s : Fin 2 × Fin 3 × Fin 3 × Fin 3, expectedSigCnt s * polyTerm s x y z := by
+      ∑ T ∈ (Finset.univ.filter (fun T : Fin 7 → Bool => x3 T = true)).filter (fun T => w0 T = s),
+        v4 (w0 T) x y z =
+      ∑ s : Fin 2 × Fin 3 × Fin 3 × Fin 3, u1 s * v4 s x y z := by
     refine Finset.sum_congr rfl fun s _ => ?_
     rw [Finset.sum_congr rfl (fun T hT => by rw [(Finset.mem_filter.mp hT).2]),
-      Finset.sum_const, smul_eq_mul, card_arbs_sig s]
+      Finset.sum_const, smul_eq_mul, x8 s]
   rw [hcongr]
   simp only [Fintype.sum_prod_type, Fin.sum_univ_two, Fin.sum_univ_three,
-    expectedSigCnt, polyTerm, c3, Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two,
+    u1, v4, y5, Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two,
     show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte]
   ring
 
-private lemma card_fin_bool_cntTrue_last' {N : ℕ} (hN : 1 ≤ N) (r : ℕ) (bit : Bool) :
+private lemma r7 {N : ℕ} (hN : 1 ≤ N) (r : ℕ) (bit : Bool) :
     (Finset.univ.filter (fun f : Fin N → Bool =>
-      cntTrue f = r ∧ f ⟨N - 1, by omega⟩ = bit)).card = chooseShift (N - 1) r bit := by
+      q8 f = r ∧ f ⟨N - 1, by omega⟩ = bit)).card = q0 (N - 1) r bit := by
   cases N with
   | zero => omega
-  | succ m => exact card_fin_bool_cntTrue_last m r bit
+  | succ m => exact r8 m r bit
 
-private lemma zmod4_prod (f : ZMod 4 → ℕ) : ∏ d : ZMod 4, f d = f 0 * f 1 * f 2 * f 3 := by
+private lemma v9 (f : ZMod 4 → ℕ) : ∏ d : ZMod 4, f d = f 0 * f 1 * f 2 * f 3 := by
   rw [show (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} by decide]
   rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide),
       Finset.prod_insert (by decide), Finset.prod_singleton]
   ring
 
 /-- Counting valid stacks for fixed `0 ≤ k < n`:
-`#{P | IsValidStack hk P} = C(n,k)^4 + C(n,k)^3*C(n,k+1) + C(n,k)^2*C(n,k+1)^2 + C(n,k)*C(n,k+1)^3`. -/
-private lemma card_validStack_eq {n k : ℕ} (hk : k < n) :
-    (Finset.univ.filter (fun P : ∀ v : State, Fin (deg n k v) → Bool => IsValidStack hk P)).card =
+`#{P | r2 hk P} = C(n,k)^4 + C(n,k)^3*C(n,k+1) + C(n,k)^2*C(n,k+1)^2 + C(n,k)*C(n,k+1)^3`. -/
+private lemma w9 {n k : ℕ} (hk : k < n) :
+    (Finset.univ.filter (fun P : ∀ v : q6, Fin (r6 n k v) → Bool => r2 hk P)).card =
       (Nat.choose n k) ^ 4 + (Nat.choose n k) ^ 3 * Nat.choose n (k + 1) +
       (Nat.choose n k) ^ 2 * (Nat.choose n (k + 1)) ^ 2 +
       Nat.choose n k * (Nat.choose n (k + 1)) ^ 3 := by
-  let Arbs := Finset.univ.filter (fun T : Fin 7 → Bool => isArb T = true)
-  -- Partition valid stacks by their last-exit arborescence T = lastExits hk P
-  have hpartT : (Finset.univ.filter (fun P : ∀ v : State, Fin (deg n k v) → Bool => IsValidStack hk P)).card =
+  let Arbs := Finset.univ.filter (fun T : Fin 7 → Bool => x3 T = true)
+  -- Partition valid stacks by their last-exit arborescence T = q7 hk P
+  have hpartT : (Finset.univ.filter (fun P : ∀ v : q6, Fin (r6 n k v) → Bool => r2 hk P)).card =
       ∑ T ∈ Arbs,
-        (Finset.univ.filter (fun P : ∀ v : State, Fin (deg n k v) → Bool =>
-          (∀ d : ZMod 4, cntTrue (P (false, d)) = cntTrue (P (true, d - 1))) ∧
-          lastExits hk P = T)).card := by
+        (Finset.univ.filter (fun P : ∀ v : q6, Fin (r6 n k v) → Bool =>
+          (∀ d : ZMod 4, q8 (P (false, d)) = q8 (P (true, d - 1))) ∧
+          q7 hk P = T)).card := by
     rw [← Finset.card_biUnion]
     · congr 1; ext P
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Arbs]
-      unfold IsValidStack
-      exact ⟨fun ⟨h1, h2⟩ => ⟨lastExits hk P, h2, h1, rfl⟩,
+      unfold r2
+      exact ⟨fun ⟨h1, h2⟩ => ⟨q7 hk P, h2, h1, rfl⟩,
              fun ⟨T, hT, h1, h2⟩ => ⟨h1, by rw [h2]; exact hT⟩⟩
     · intro T₁ _ T₂ _ hne
       dsimp only [Function.onFun]
@@ -1532,28 +1532,28 @@ private lemma card_validStack_eq {n k : ℕ} (hk : k < n) :
   rw [hpartT]
   -- For each fixed T ∈ Arbs, count by partitioning by b : ZMod 4 → Fin (k + 2)
   have hfixedT : ∀ T ∈ Arbs,
-      (Finset.univ.filter (fun P : ∀ v : State, Fin (deg n k v) → Bool =>
-        (∀ d : ZMod 4, cntTrue (P (false, d)) = cntTrue (P (true, d - 1))) ∧
-        lastExits hk P = T)).card =
-      polyTerm (sigOf T) (if 1 ≤ k then Nat.choose (n - 1) (k - 1) else 0)
+      (Finset.univ.filter (fun P : ∀ v : q6, Fin (r6 n k v) → Bool =>
+        (∀ d : ZMod 4, q8 (P (false, d)) = q8 (P (true, d - 1))) ∧
+        q7 hk P = T)).card =
+      v4 (w0 T) (if 1 ≤ k then Nat.choose (n - 1) (k - 1) else 0)
         (Nat.choose (n - 1) k) (Nat.choose (n - 1) (k + 1)) := by
     intro T _
-    let bOf : (∀ v : State, Fin (deg n k v) → Bool) → (ZMod 4 → Fin (k + 2)) :=
-      fun P d => ⟨cntTrue (P (true, d)), by
-        have hle : cntTrue (P (true, d)) ≤ k + 1 := by
-          unfold cntTrue
-          calc (Finset.univ.filter (fun j : Fin (deg n k (true, d)) => P (true, d) j = true)).card
-              ≤ (Finset.univ : Finset (Fin (deg n k (true, d)))).card := Finset.card_le_card (Finset.filter_subset _ _)
+    let bOf : (∀ v : q6, Fin (r6 n k v) → Bool) → (ZMod 4 → Fin (k + 2)) :=
+      fun P d => ⟨q8 (P (true, d)), by
+        have hle : q8 (P (true, d)) ≤ k + 1 := by
+          unfold q8
+          calc (Finset.univ.filter (fun j : Fin (r6 n k (true, d)) => P (true, d) j = true)).card
+              ≤ (Finset.univ : Finset (Fin (r6 n k (true, d)))).card := Finset.card_le_card (Finset.filter_subset _ _)
             _ = k + 1 := by rw [Finset.card_univ, Fintype.card_fin]; rfl
         omega⟩
-    have hpartB : (Finset.univ.filter (fun P : ∀ v : State, Fin (deg n k v) → Bool =>
-          (∀ d : ZMod 4, cntTrue (P (false, d)) = cntTrue (P (true, d - 1))) ∧
-          lastExits hk P = T)).card =
+    have hpartB : (Finset.univ.filter (fun P : ∀ v : q6, Fin (r6 n k v) → Bool =>
+          (∀ d : ZMod 4, q8 (P (false, d)) = q8 (P (true, d - 1))) ∧
+          q7 hk P = T)).card =
         ∑ b : ZMod 4 → Fin (k + 2),
-          (Finset.univ.filter (fun P : ∀ v : State, Fin (deg n k v) → Bool =>
-            (∀ d : ZMod 4, cntTrue (P (true, d)) = (b d).1) ∧
-            (∀ d : ZMod 4, cntTrue (P (false, d)) = (b (d - 1)).1) ∧
-            lastExits hk P = T)).card := by
+          (Finset.univ.filter (fun P : ∀ v : q6, Fin (r6 n k v) → Bool =>
+            (∀ d : ZMod 4, q8 (P (true, d)) = (b d).1) ∧
+            (∀ d : ZMod 4, q8 (P (false, d)) = (b (d - 1)).1) ∧
+            q7 hk P = T)).card := by
       rw [← Finset.card_biUnion]
       · congr 1; ext P
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
@@ -1571,63 +1571,63 @@ private lemma card_validStack_eq {n k : ℕ} (hk : k < n) :
     rw [hpartB]
     -- For each fixed b, the 8 state slices are completely independent!
     have hprod_b : ∀ b : ZMod 4 → Fin (k + 2),
-        (Finset.univ.filter (fun P : ∀ v : State, Fin (deg n k v) → Bool =>
-          (∀ d : ZMod 4, cntTrue (P (true, d)) = (b d).1) ∧
-          (∀ d : ZMod 4, cntTrue (P (false, d)) = (b (d - 1)).1) ∧
-          lastExits hk P = T)).card =
-        (Nat.choose (k + 1) (b 0).1 * chooseShift (n - k - 1) (b 0).1 (T 4)) *
-        (chooseShift k (b 1).1 (T 0) * chooseShift (n - k - 1) (b 1).1 (T 5)) *
-        (chooseShift k (b 2).1 (T 1) * chooseShift (n - k - 1) (b 2).1 (T 6)) *
-        (chooseShift k (b 3).1 (T 2) * chooseShift (n - k - 1) (b 3).1 (T 3)) := by
+        (Finset.univ.filter (fun P : ∀ v : q6, Fin (r6 n k v) → Bool =>
+          (∀ d : ZMod 4, q8 (P (true, d)) = (b d).1) ∧
+          (∀ d : ZMod 4, q8 (P (false, d)) = (b (d - 1)).1) ∧
+          q7 hk P = T)).card =
+        (Nat.choose (k + 1) (b 0).1 * q0 (n - k - 1) (b 0).1 (T 4)) *
+        (q0 k (b 1).1 (T 0) * q0 (n - k - 1) (b 1).1 (T 5)) *
+        (q0 k (b 2).1 (T 1) * q0 (n - k - 1) (b 2).1 (T 6)) *
+        (q0 k (b 3).1 (T 2) * q0 (n - k - 1) (b 3).1 (T 3)) := by
       intro b
       -- Express filter as Fintype.piFinset over the 8 states!
-      let slice : ∀ v : State, Finset (Fin (deg n k v) → Bool)
+      let slice : ∀ v : q6, Finset (Fin (r6 n k v) → Bool)
         | (true, d) =>
-          if d = 0 then Finset.univ.filter (fun f => cntTrue f = (b 0).1)
-          else if d = 1 then Finset.univ.filter (fun f => cntTrue f = (b 1).1 ∧ f ⟨k, by simp [deg]⟩ = T 0)
-          else if d = 2 then Finset.univ.filter (fun f => cntTrue f = (b 2).1 ∧ f ⟨k, by simp [deg]⟩ = T 1)
-          else Finset.univ.filter (fun f => cntTrue f = (b 3).1 ∧ f ⟨k, by simp [deg]⟩ = T 2)
+          if d = 0 then Finset.univ.filter (fun f => q8 f = (b 0).1)
+          else if d = 1 then Finset.univ.filter (fun f => q8 f = (b 1).1 ∧ f ⟨k, by simp [r6]⟩ = T 0)
+          else if d = 2 then Finset.univ.filter (fun f => q8 f = (b 2).1 ∧ f ⟨k, by simp [r6]⟩ = T 1)
+          else Finset.univ.filter (fun f => q8 f = (b 3).1 ∧ f ⟨k, by simp [r6]⟩ = T 2)
         | (false, d) =>
-          if d = 0 then Finset.univ.filter (fun f => cntTrue f = (b 3).1 ∧ f ⟨n - k - 1, by simp [deg]; omega⟩ = T 3)
-          else if d = 1 then Finset.univ.filter (fun f => cntTrue f = (b 0).1 ∧ f ⟨n - k - 1, by simp [deg]; omega⟩ = T 4)
-          else if d = 2 then Finset.univ.filter (fun f => cntTrue f = (b 1).1 ∧ f ⟨n - k - 1, by simp [deg]; omega⟩ = T 5)
-          else Finset.univ.filter (fun f => cntTrue f = (b 2).1 ∧ f ⟨n - k - 1, by simp [deg]; omega⟩ = T 6)
+          if d = 0 then Finset.univ.filter (fun f => q8 f = (b 3).1 ∧ f ⟨n - k - 1, by simp [r6]; omega⟩ = T 3)
+          else if d = 1 then Finset.univ.filter (fun f => q8 f = (b 0).1 ∧ f ⟨n - k - 1, by simp [r6]; omega⟩ = T 4)
+          else if d = 2 then Finset.univ.filter (fun f => q8 f = (b 1).1 ∧ f ⟨n - k - 1, by simp [r6]; omega⟩ = T 5)
+          else Finset.univ.filter (fun f => q8 f = (b 2).1 ∧ f ⟨n - k - 1, by simp [r6]; omega⟩ = T 6)
       have h10 : (1 : ZMod 4) ≠ 0 := by decide
       have h20 : (2 : ZMod 4) ≠ 0 := by decide
       have h21 : (2 : ZMod 4) ≠ 1 := by decide
       have h30 : (3 : ZMod 4) ≠ 0 := by decide
       have h31 : (3 : ZMod 4) ≠ 1 := by decide
       have h32 : (3 : ZMod 4) ≠ 2 := by decide
-      have hpi : Finset.univ.filter (fun P : ∀ v : State, Fin (deg n k v) → Bool =>
-            (∀ d : ZMod 4, cntTrue (P (true, d)) = (b d).1) ∧
-            (∀ d : ZMod 4, cntTrue (P (false, d)) = (b (d - 1)).1) ∧
-            lastExits hk P = T) = Fintype.piFinset slice := by
+      have hpi : Finset.univ.filter (fun P : ∀ v : q6, Fin (r6 n k v) → Bool =>
+            (∀ d : ZMod 4, q8 (P (true, d)) = (b d).1) ∧
+            (∀ d : ZMod 4, q8 (P (false, d)) = (b (d - 1)).1) ∧
+            q7 hk P = T) = Fintype.piFinset slice := by
         ext P
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset]
         constructor
         · rintro ⟨h1, h2, hT⟩ ⟨_ | _, d⟩
-          · rcases zmod4_cases d with rfl | rfl | rfl | rfl
+          · rcases t9 d with rfl | rfl | rfl | rfl
             · simp only [slice, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
               exact ⟨by simpa [show (0 : ZMod 4) - 1 = 3 by decide] using h2 0,
-                     by simpa [lastExits, nonRootState, deg] using congrFun hT 3⟩
+                     by simpa [q7, r0, r6] using congrFun hT 3⟩
             · simp only [slice, h10, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
               exact ⟨by simpa [show (1 : ZMod 4) - 1 = 0 by decide] using h2 1,
-                     by simpa [lastExits, nonRootState, deg] using congrFun hT 4⟩
+                     by simpa [q7, r0, r6] using congrFun hT 4⟩
             · simp only [slice, h20, h21, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
               exact ⟨by simpa [show (2 : ZMod 4) - 1 = 1 by decide] using h2 2,
-                     by simpa [lastExits, nonRootState, deg] using congrFun hT 5⟩
+                     by simpa [q7, r0, r6] using congrFun hT 5⟩
             · simp only [slice, h30, h31, h32, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
               exact ⟨by simpa [show (3 : ZMod 4) - 1 = 2 by decide] using h2 3,
-                     by simpa [lastExits, nonRootState, deg] using congrFun hT 6⟩
-          · rcases zmod4_cases d with rfl | rfl | rfl | rfl
+                     by simpa [q7, r0, r6] using congrFun hT 6⟩
+          · rcases t9 d with rfl | rfl | rfl | rfl
             · simp only [slice, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
               exact h1 0
             · simp only [slice, h10, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
-              exact ⟨h1 1, by simpa [lastExits, nonRootState, deg] using congrFun hT 0⟩
+              exact ⟨h1 1, by simpa [q7, r0, r6] using congrFun hT 0⟩
             · simp only [slice, h20, h21, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
-              exact ⟨h1 2, by simpa [lastExits, nonRootState, deg] using congrFun hT 1⟩
+              exact ⟨h1 2, by simpa [q7, r0, r6] using congrFun hT 1⟩
             · simp only [slice, h30, h31, h32, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
-              exact ⟨h1 3, by simpa [lastExits, nonRootState, deg] using congrFun hT 2⟩
+              exact ⟨h1 3, by simpa [q7, r0, r6] using congrFun hT 2⟩
         · intro h
           have ht0 := h (true, 0); simp only [slice, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and] at ht0
           have ht1 := h (true, 1); simp only [slice, h10, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and] at ht1
@@ -1639,13 +1639,13 @@ private lemma card_validStack_eq {n k : ℕ} (hk : k < n) :
           have hf3 := h (false, 3); simp only [slice, h30, h31, h32, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and] at hf3
           refine ⟨?_, ?_, ?_⟩
           · intro d
-            rcases zmod4_cases d with rfl | rfl | rfl | rfl
+            rcases t9 d with rfl | rfl | rfl | rfl
             · exact ht0
             · exact ht1.1
             · exact ht2.1
             · exact ht3.1
           · intro d
-            rcases zmod4_cases d with rfl | rfl | rfl | rfl
+            rcases t9 d with rfl | rfl | rfl | rfl
             · rw [show (0 : ZMod 4) - 1 = 3 by decide]; exact hf0.1
             · rw [show (1 : ZMod 4) - 1 = 0 by decide]; exact hf1.1
             · rw [show (2 : ZMod 4) - 1 = 1 by decide]; exact hf2.1
@@ -1658,36 +1658,36 @@ private lemma card_validStack_eq {n k : ℕ} (hk : k < n) :
             · exact hf1.2
             · exact hf2.2
             · exact hf3.2
-      rw [hpi, Fintype.card_piFinset, Fintype.prod_prod_type, Fintype.prod_bool, zmod4_prod, zmod4_prod]
+      rw [hpi, Fintype.card_piFinset, Fintype.prod_prod_type, Fintype.prod_bool, v9, v9]
       have cL0 : (slice (true, 0)).card = Nat.choose (k + 1) (b 0).1 := by
-        simp only [slice, ↓reduceIte]; exact card_fin_bool_cntTrue (k + 1) (b 0).1
-      have cL1 : (slice (true, 1)).card = chooseShift k (b 1).1 (T 0) := by
+        simp only [slice, ↓reduceIte]; exact s8 (k + 1) (b 0).1
+      have cL1 : (slice (true, 1)).card = q0 k (b 1).1 (T 0) := by
         simp only [slice, h10, ↓reduceIte]
-        exact card_fin_bool_cntTrue_last k (b 1).1 (T 0)
-      have cL2 : (slice (true, 2)).card = chooseShift k (b 2).1 (T 1) := by
+        exact r8 k (b 1).1 (T 0)
+      have cL2 : (slice (true, 2)).card = q0 k (b 2).1 (T 1) := by
         simp only [slice, h20, h21, ↓reduceIte]
-        exact card_fin_bool_cntTrue_last k (b 2).1 (T 1)
-      have cL3 : (slice (true, 3)).card = chooseShift k (b 3).1 (T 2) := by
+        exact r8 k (b 2).1 (T 1)
+      have cL3 : (slice (true, 3)).card = q0 k (b 3).1 (T 2) := by
         simp only [slice, h30, h31, h32, ↓reduceIte]
-        exact card_fin_bool_cntTrue_last k (b 3).1 (T 2)
-      have cR0 : (slice (false, 0)).card = chooseShift (n - k - 1) (b 3).1 (T 3) := by
-        simp only [slice, ↓reduceIte, deg]; exact card_fin_bool_cntTrue_last' (by omega) (b 3).1 (T 3)
-      have cR1 : (slice (false, 1)).card = chooseShift (n - k - 1) (b 0).1 (T 4) := by
-        simp only [slice, h10, ↓reduceIte, deg]; exact card_fin_bool_cntTrue_last' (by omega) (b 0).1 (T 4)
-      have cR2 : (slice (false, 2)).card = chooseShift (n - k - 1) (b 1).1 (T 5) := by
-        simp only [slice, h20, h21, ↓reduceIte, deg]; exact card_fin_bool_cntTrue_last' (by omega) (b 1).1 (T 5)
-      have cR3 : (slice (false, 3)).card = chooseShift (n - k - 1) (b 2).1 (T 6) := by
-        simp only [slice, h30, h31, h32, ↓reduceIte, deg]; exact card_fin_bool_cntTrue_last' (by omega) (b 2).1 (T 6)
+        exact r8 k (b 3).1 (T 2)
+      have cR0 : (slice (false, 0)).card = q0 (n - k - 1) (b 3).1 (T 3) := by
+        simp only [slice, ↓reduceIte, r6]; exact r7 (by omega) (b 3).1 (T 3)
+      have cR1 : (slice (false, 1)).card = q0 (n - k - 1) (b 0).1 (T 4) := by
+        simp only [slice, h10, ↓reduceIte, r6]; exact r7 (by omega) (b 0).1 (T 4)
+      have cR2 : (slice (false, 2)).card = q0 (n - k - 1) (b 1).1 (T 5) := by
+        simp only [slice, h20, h21, ↓reduceIte, r6]; exact r7 (by omega) (b 1).1 (T 5)
+      have cR3 : (slice (false, 3)).card = q0 (n - k - 1) (b 2).1 (T 6) := by
+        simp only [slice, h30, h31, h32, ↓reduceIte, r6]; exact r7 (by omega) (b 2).1 (T 6)
       rw [cL0, cL1, cL2, cL3, cR0, cR1, cR2, cR3]
       ring
     simp_rw [hprod_b]
     -- Factor sum over b : ZMod 4 → Fin (k + 2) into product of 4 sums over Fin (k + 2)
     let F : ZMod 4 → Fin (k + 2) → ℕ
       | d, r =>
-        if d = 0 then Nat.choose (k + 1) r.1 * chooseShift (n - k - 1) r.1 (T 4)
-        else if d = 1 then chooseShift k r.1 (T 0) * chooseShift (n - k - 1) r.1 (T 5)
-        else if d = 2 then chooseShift k r.1 (T 1) * chooseShift (n - k - 1) r.1 (T 6)
-        else chooseShift k r.1 (T 2) * chooseShift (n - k - 1) r.1 (T 3)
+        if d = 0 then Nat.choose (k + 1) r.1 * q0 (n - k - 1) r.1 (T 4)
+        else if d = 1 then q0 k r.1 (T 0) * q0 (n - k - 1) r.1 (T 5)
+        else if d = 2 then q0 k r.1 (T 1) * q0 (n - k - 1) r.1 (T 6)
+        else q0 k r.1 (T 2) * q0 (n - k - 1) r.1 (T 3)
     have h10 : (1 : ZMod 4) ≠ 0 := by decide
     have h20 : (2 : ZMod 4) ≠ 0 := by decide
     have h21 : (2 : ZMod 4) ≠ 1 := by decide
@@ -1695,35 +1695,35 @@ private lemma card_validStack_eq {n k : ℕ} (hk : k < n) :
     have h31 : (3 : ZMod 4) ≠ 1 := by decide
     have h32 : (3 : ZMod 4) ≠ 2 := by decide
     have hfac : ∑ b : ZMod 4 → Fin (k + 2),
-        (Nat.choose (k + 1) (b 0).1 * chooseShift (n - k - 1) (b 0).1 (T 4)) *
-        (chooseShift k (b 1).1 (T 0) * chooseShift (n - k - 1) (b 1).1 (T 5)) *
-        (chooseShift k (b 2).1 (T 1) * chooseShift (n - k - 1) (b 2).1 (T 6)) *
-        (chooseShift k (b 3).1 (T 2) * chooseShift (n - k - 1) (b 3).1 (T 3)) =
+        (Nat.choose (k + 1) (b 0).1 * q0 (n - k - 1) (b 0).1 (T 4)) *
+        (q0 k (b 1).1 (T 0) * q0 (n - k - 1) (b 1).1 (T 5)) *
+        (q0 k (b 2).1 (T 1) * q0 (n - k - 1) (b 2).1 (T 6)) *
+        (q0 k (b 3).1 (T 2) * q0 (n - k - 1) (b 3).1 (T 3)) =
         ∏ d : ZMod 4, ∑ r : Fin (k + 2), F d r := by
       rw [Fintype.prod_sum]
       refine Finset.sum_congr rfl fun b _ => ?_
-      rw [zmod4_prod]
+      rw [v9]
       simp only [F, ↓reduceIte, h10, h20, h21, h30, h31, h32]
-    rw [hfac, zmod4_prod]
+    rw [hfac, v9]
     simp only [F, ↓reduceIte, h10, h20, h21, h30, h31, h32]
     -- Evaluate each of the 4 Vandermonde sums!
-    have hsum0 : ∑ r : Fin (k + 2), Nat.choose (k + 1) r.1 * chooseShift (n - k - 1) r.1 (T 4) =
-        if (sigOf T).1 = 0 then Nat.choose (n - 1) k + Nat.choose (n - 1) (k + 1)
+    have hsum0 : ∑ r : Fin (k + 2), Nat.choose (k + 1) r.1 * q0 (n - k - 1) r.1 (T 4) =
+        if (w0 T).1 = 0 then Nat.choose (n - 1) k + Nat.choose (n - 1) (k + 1)
         else (if 1 ≤ k then Nat.choose (n - 1) (k - 1) else 0) + Nat.choose (n - 1) k := by
-      rw [Fin.sum_univ_eq_sum_range (fun r => Nat.choose (k + 1) r * chooseShift (n - k - 1) r (T 4))]
-      have hpad : ∑ r ∈ Finset.range (k + 2), Nat.choose (k + 1) r * chooseShift (n - k - 1) r (T 4) =
-          ∑ r ∈ Finset.range (k + 1 + 2), chooseShift (k + 1) r false * chooseShift (n - k - 1) r (T 4) := by
+      rw [Fin.sum_univ_eq_sum_range (fun r => Nat.choose (k + 1) r * q0 (n - k - 1) r (T 4))]
+      have hpad : ∑ r ∈ Finset.range (k + 2), Nat.choose (k + 1) r * q0 (n - k - 1) r (T 4) =
+          ∑ r ∈ Finset.range (k + 1 + 2), q0 (k + 1) r false * q0 (n - k - 1) r (T 4) := by
         conv_rhs => rw [Finset.sum_range_succ]
-        simp only [chooseShift, Bool.false_eq_true, ↓reduceIte,
+        simp only [q0, Bool.false_eq_true, ↓reduceIte,
           Nat.choose_eq_zero_of_lt (show k + 1 < k + 2 by omega), zero_mul, add_zero]
-      rw [hpad, sum_chooseShift_mul]
+      rw [hpad, u8]
       have hadd : k + 1 + (n - k - 1) = n := by omega
       cases hT4 : T 4
-      · simp only [sigOf, hT4, Bool.false_eq_true, ↓reduceIte, hadd]
+      · simp only [w0, hT4, Bool.false_eq_true, ↓reduceIte, hadd]
         have hch := Nat.choose_succ_succ (n - 1) k
         rw [show (n - 1).succ = n by omega] at hch
         exact hch
-      · simp only [sigOf, hT4, ↓reduceIte, hadd, show 1 ≤ k + 1 by omega, Nat.add_sub_cancel,
+      · simp only [w0, hT4, ↓reduceIte, hadd, show 1 ≤ k + 1 by omega, Nat.add_sub_cancel,
           show (1 : Fin 2) ≠ 0 by decide]
         by_cases hk1 : 1 ≤ k
         · rw [if_pos hk1]
@@ -1734,18 +1734,18 @@ private lemma card_validStack_eq {n k : ℕ} (hk : k < n) :
           have hk0 : k = 0 := by omega
           rw [hk0]; simp
     have hsumD : ∀ (a b : Bool),
-        ∑ r : Fin (k + 2), chooseShift k r.1 a * chooseShift (n - k - 1) r.1 b =
-        c3 (if 1 ≤ k then Nat.choose (n - 1) (k - 1) else 0)
-           (Nat.choose (n - 1) k) (Nat.choose (n - 1) (k + 1)) (diffIdx a b) := by
+        ∑ r : Fin (k + 2), q0 k r.1 a * q0 (n - k - 1) r.1 b =
+        y5 (if 1 ≤ k then Nat.choose (n - 1) (k - 1) else 0)
+           (Nat.choose (n - 1) k) (Nat.choose (n - 1) (k + 1)) (x1 a b) := by
       intro a b
-      rw [Fin.sum_univ_eq_sum_range (fun r => chooseShift k r a * chooseShift (n - k - 1) r b)]
-      rw [sum_chooseShift_mul]
+      rw [Fin.sum_univ_eq_sum_range (fun r => q0 k r a * q0 (n - k - 1) r b)]
+      rw [u8]
       have hadd : k + (n - k - 1) = n - 1 := by omega
       rw [hadd]
-      cases a <;> cases b <;> simp [diffIdx, c3]
+      cases a <;> cases b <;> simp [x1, y5]
     rw [hsum0, hsumD (T 0) (T 5), hsumD (T 1) (T 6), hsumD (T 2) (T 3)]
-    simp only [polyTerm, sigOf]
-  rw [Finset.sum_congr rfl hfixedT, sum_arbs_polyTerm]
+    simp only [v4, w0]
+  rw [Finset.sum_congr rfl hfixedT, x2]
   have hA : (if 1 ≤ k then Nat.choose (n - 1) (k - 1) else 0) + Nat.choose (n - 1) k = Nat.choose n k := by
     by_cases hk1 : 1 ≤ k
     · rw [if_pos hk1]
@@ -1763,7 +1763,7 @@ private lemma card_validStack_eq {n k : ℕ} (hk : k < n) :
 
 /-! ### Part 5: Summing over `k = 0..n` to obtain Peter Bala's formula -/
 
-private lemma sum_row_eq_bala (n : ℕ) :
+private lemma x5 (n : ℕ) :
     (∑ k ∈ Finset.range n,
       ((Nat.choose n k) ^ 4 + (Nat.choose n k) ^ 3 * Nat.choose n (k + 1) +
        (Nat.choose n k) ^ 2 * (Nat.choose n (k + 1)) ^ 2 +
@@ -1823,32 +1823,32 @@ theorem solve :
   have hpart : (Finset.univ.filter (IsMeander n)).card =
       ∑ k ∈ Finset.range (n + 1),
         (Finset.univ.filter (fun S : Fin (4 * (n + 1)) → Bool =>
-          IsMeander n S ∧ cntState S (true, 0) = k + 1)).card := by
+          IsMeander n S ∧ q5 S (true, 0) = k + 1)).card := by
     rw [← Finset.card_biUnion]
     · congr 1; ext S
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Finset.mem_range]
       constructor
       · intro hM
-        have hst := meander_structure hM
-        exact ⟨cntState S (true, 0) - 1, by omega, hM, by omega⟩
+        have hst := s9 hM
+        exact ⟨q5 S (true, 0) - 1, by omega, hM, by omega⟩
       · rintro ⟨_, _, hM, _⟩; exact hM
     · intro k₁ _ k₂ _ hne
       dsimp only [Function.onFun]
       rw [Finset.disjoint_left]; intro S h1 h2
       simp only [Finset.mem_filter] at h1 h2; omega
-  rw [hpart, Finset.sum_range_succ, card_meander_all_L n]
+  rw [hpart, Finset.sum_range_succ, w7 n]
   have hlt : ∑ k ∈ Finset.range n,
       (Finset.univ.filter (fun S : Fin (4 * (n + 1)) → Bool =>
-        IsMeander n S ∧ cntState S (true, 0) = k + 1)).card =
+        IsMeander n S ∧ q5 S (true, 0) = k + 1)).card =
       ∑ k ∈ Finset.range n,
         ((Nat.choose n k) ^ 4 + (Nat.choose n k) ^ 3 * Nat.choose n (k + 1) +
          (Nat.choose n k) ^ 2 * (Nat.choose n (k + 1)) ^ 2 +
          Nat.choose n k * (Nat.choose n (k + 1)) ^ 3) := by
     refine Finset.sum_congr rfl fun k hk => ?_
     have hkn : k < n := Finset.mem_range.mp hk
-    rw [card_meander_k_eq_validStack hkn, card_validStack_eq hkn]
+    rw [u6 hkn, w9 hkn]
   rw [hlt]
-  exact sum_row_eq_bala n
+  exact x5 n
 
 end OMA.A198256Proof
 

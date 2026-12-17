@@ -1,0 +1,22 @@
+{
+  "id": "square-lattice-site-percolation-threshold",
+  "title": "Site percolation threshold of the square lattice",
+  "statement": "Declare each vertex of $\\mathbb Z^2$ open with probability $p\\in[0,1]$, independently, and let $\\theta(p)$ be the probability that the origin lies in an infinite connected set of open vertices, where two vertices are adjacent when they are at Euclidean distance 1. The site percolation threshold is\n$$p_c^{\\rm site}(\\mathbb Z^2)=\\sup\\{p\\in[0,1]:\\ \\theta(p)=0\\}.$$\nIt is the critical density of the most studied lattice model of a random medium (conducting grains, porous rock, epidemics on a grid). Unlike bond percolation on $\\mathbb Z^2$ (where $p_c=1/2$ by self-duality), no exact value is known or expected.\n\n**Question.** Determine $p_c^{\\rm site}(\\mathbb Z^2)$. The checkable form is a rigorous enclosure $p_c\\in[a,b]$ with rational endpoints; progress means a lower end above $0.55855$ or an upper end below $0.63345$ (the best claimed bounds, from unrefereed 2026 preprints; the best refereed bounds are $0.556$ and $0.666894$).",
+  "why_open": "Numerical value (not a bound): $p_c\\approx0.592746050792$ (transfer matrices, Jacobsen 2015) and $0.59274621(13)$ (Monte Carlo, Newman and Ziff 2000). Refereed rigorous bounds: lower $p_c\\gt0.556$ (van den Berg and Ermakov, Random Structures Algorithms 8, 1996, improving Tóth $0.503478$ and Menshikov-Pelikh $0.541$); upper $p_c\\le0.666894$ (Oberly and Wierman, A new upper bound for the site percolation threshold of the square lattice, 2024 book chapter, substitution method, improving Wierman's $0.679492$ of 1995). Unrefereed 2026 claims, collected in Physics Commons issue 98 and PC-639: $0.5567$ (October 2026, lower bound submitted to Physics Commons Problem 18); $0.556921\\le p_c\\le0.6463$ (D. Niedbala Giraudin, Hexagon preprint 2611.00065); $0.55855\\le p_c\\le0.63345$ (Hexagon preprint 2611.01212, with certificate files; the finite part of its upper-bound computation was reproduced independently in issue 98). Even with these, the rigorous window (about $0.075$) is far wider than the numerical uncertainty.",
+  "references": [
+    "https://ir.cwi.nl/pub/4915",
+    "https://www.springerprofessional.de/en/a-new-upper-bound-for-the-site-percolation-threshold-of-the-squa/50252622",
+    "https://github.com/OpenRSI-Foundation/physics-commons/issues/98",
+    "https://hexagonmath.org/2611.01212v1",
+    "https://hexagonmath.org/2611.00065v1",
+    "https://github.com/OpenRSI-Foundation/physics-commons"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. A lower end needs a finite certificate (e.g. a van den Berg-Ermakov type comparison or a finite-box criterion whose polynomial in p is evaluated exactly); an upper end, e.g. a substitution-method or finite coupling criterion evaluated exactly. README.md gives the proof that the finite computation implies the bound. Progress: a above 0.55855 or b below 0.63345. Must run in 10 min in Python.",
+  "quantity": "$p_c^{\\rm site}(\\mathbb Z^2)$ as defined in the statement, a dimensionless probability. Output a closed interval with rational endpoints that provably contains it; for a one-sided bound the other end may be a refereed bound: $0.556$ below (van den Berg and Ermakov 1996) or $0.666894$ above (Oberly and Wierman 2024).",
+  "proposer": "GuillaumeBAUD-coder"
+}

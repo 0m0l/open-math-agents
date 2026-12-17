@@ -91,16 +91,10 @@ private theorem a_succ (n : ℕ) : a (n + 1) = 6 * (cnt 6 n).1 := by
     fun c => F_eq (α := Fin 6) n none c
   simp [h]
 
-private theorem cnt_rec (n : ℕ) :
-    (cnt 6 (n + 3)).1 + 10 * (cnt 6 (n + 1)).1 + 50 * (cnt 6 n).1 = 9 * (cnt 6 (n + 2)).1 := by
-  simp only [cnt]
+private theorem a_rec (n : ℕ) : a (n + 4) + 10 * a (n + 2) + 50 * a (n + 1) = 9 * a (n + 3) := by
+  simp only [a_succ, cnt]
   norm_num
   ring
-
-private theorem a_rec (n : ℕ) : a (n + 4) + 10 * a (n + 2) + 50 * a (n + 1) = 9 * a (n + 3) := by
-  rw [a_succ, a_succ, a_succ, a_succ]
-  have := cnt_rec n
-  omega
 
 private theorem a1 : a 1 = 6 := by rw [a_succ]; rfl
 private theorem a2 : a 2 = 36 := by rw [a_succ]; rfl
@@ -121,33 +115,17 @@ private theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  match n with
+  | 0 | 1 | 2 | 3 => simp [a1, a2, a3]
+  | m + 4 => have := a_rec m; simp; omega
 
 private noncomputable def S (n : ℕ) : ℝ :=
   -84 * 5 ^ n + (231 - 57 * Real.sqrt 14) * (2 - Real.sqrt 14) ^ n +
     3 * (2 + Real.sqrt 14) ^ n * (77 + 19 * Real.sqrt 14)
 
-private theorem root_step (y : ℝ) (h : y ^ 2 = 4 * y + 10) (j : ℕ) :
-    y ^ (j + 3) = 9 * y ^ (j + 2) - 10 * y ^ (j + 1) - 50 * y ^ j := by
-  linear_combination (y ^ j * (y - 5)) * h
-
 private theorem S_rec (j : ℕ) : S (j + 4) = 9 * S (j + 3) - 10 * S (j + 2) - 50 * S (j + 1) := by
-  have hs : Real.sqrt 14 ^ 2 = 14 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step (2 - Real.sqrt 14) (by linear_combination hs) (j + 1)
-  have h2 := root_step (2 + Real.sqrt 14) (by linear_combination hs) (j + 1)
   unfold S
-  rw [h1, h2]
-  ring
+  linear_combination ((231 - 57 * √14) * (2 - √14) ^ (j + 1) * (-3 - √14) + 3 * (77 + 19 * √14) * (2 + √14) ^ (j + 1) * (√14 - 3)) * Real.sq_sqrt (show (0:ℝ) ≤ 14 by norm_num)
 
 private theorem closed (m : ℕ) :
     (a (m + 1) : ℝ) * 350 = S (m + 1) ∧ (a (m + 2) : ℝ) * 350 = S (m + 2) ∧

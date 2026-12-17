@@ -49,32 +49,8 @@ open Filter Topology
 
 /-! ### Final value, per-step factor, equi-topology distance (Definitions 3.1, 6.1, 4.1) -/
 
-/-- Definition 3.1: the final value at constant topology, `fvct(y) = lim_{t→∞} A(y)ᵗ y` (the limit
-of the trajectory from `y` whose topology is held fixed; `limUnder` is that limit when it exists). -/
-noncomputable def fvct (m : Model) {n : ℕ} (r y : Fin n → ℝ) : Fin n → ℝ :=
-  limUnder atTop (fun t : ℕ => (adjMatrix m r y ^ t).mulVec y)
 
-/-- Definition 6.1: the per-step convergence factor of agent `i` at time `t` along `x`,
-`(x_i(t+1) − fvct_i(x(t))) / (x_i(t) − fvct_i(x(t)))`. -/
-noncomputable def perStepFactor (m : Model) {n : ℕ} (r : Fin n → ℝ) (x : ℕ → Fin n → ℝ)
-    (i : Fin n) (t : ℕ) : ℝ :=
-  (x (t + 1) i - fvct m r (x t) i) / (x t i - fvct m r (x t) i)
 
-/-- Definition 4.1(i): the equi-topology distance
-`ε_i(z) = ½ · min {||z_i − z_j| − R| : j ≠ i, R ∈ {r_i, r_j}}` (for `n = 1` the set is empty and
-`sInf ∅ = 0` on `ℝ`). -/
-noncomputable def equiTopologyDistance {n : ℕ} (r z : Fin n → ℝ) (i : Fin n) : ℝ :=
-  (1 / 2) * sInf {d : ℝ | ∃ j, j ≠ i ∧ (d = |(|z i - z j|) - r i| ∨ d = |(|z i - z j|) - r j|)}
-
-/-- `y` lies in the equi-topology neighbourhood of `z` (Definition 4.1(i)): `|y_i − z_i| < ε_i(z)`
-where `ε_i(z) > 0`, and `|y_i − z_i| = ε_i(z)` where `ε_i(z) = 0`. -/
-def EquiTopologyNbhd {n : ℕ} (r z y : Fin n → ℝ) : Prop :=
-  ∀ i, (0 < equiTopologyDistance r z i → |y i - z i| < equiTopologyDistance r z i) ∧
-    (equiTopologyDistance r z i = 0 → |y i - z i| = equiTopologyDistance r z i)
-
-/-! ### The four systems of Hegarty–Ognissanti–Wedin (their §2–§5) -/
-
-/-- Their §2, SBC, seven agents: the initial opinions. -/
 noncomputable def sbc7_x0 : Fin 7 → ℝ := ![0, 38, 69, 84, 99, 130, 168]
 /-- Their §2: the confidence bounds. -/
 noncomputable def sbc7_r : Fin 7 → ℝ := ![18, 42, 48, 12, 48, 42, 18]
@@ -114,80 +90,10 @@ noncomputable def sbi7b_r : Fin 7 → ℝ := ![85, 35, 35, 75, 35, 35, 85]
 /-- Their §5: the limit. -/
 noncomputable def sbi7b_lim : Fin 7 → ℝ := ![0, 70, 100, 110, 120, 150, 220]
 
-/-! ### Two smaller constant-digraph systems (this development) -/
 
-/-- Five SBC agents: the rate `(1 − √2)/3`. -/
-noncomputable def sbc5Rate : ℝ := (1 - Real.sqrt 2) / 3
-/-- Five SBC agents: the initial opinions `(0, 7, 12 − √2, 19, 24)`. -/
-noncomputable def sbc5_x0 : Fin 5 → ℝ := ![0, 7, 12 - Real.sqrt 2, 19, 24]
-/-- Five SBC agents: the confidence bounds. -/
-noncomputable def sbc5_r : Fin 5 → ℝ := ![3, 9, 9, 9, 3]
-/-- Five SBC agents: the limit. -/
-noncomputable def sbc5_lim : Fin 5 → ℝ := ![0, 6, 12, 18, 24]
-/-- Five SBC agents: the offset direction, `x(t) = x_∞ + ((1 − √2)/3)ᵗ v`. -/
-noncomputable def sbc5_v : Fin 5 → ℝ := ![0, 1, -Real.sqrt 2, 1, 0]
 
-/-- Six SBI agents: the rate `(13 − √249)/40`. -/
-noncomputable def sbi6Rate : ℝ := (13 - Real.sqrt 249) / 40
-/-- Six SBI agents: the initial opinions `x_∞ + v`. -/
-noncomputable def sbi6_x0 : Fin 6 → ℝ :=
-  ![0, 25 + 10 / 16, 31 + (-5 - Real.sqrt 249) / 16, 44 + 8 / 16, 55 + 10 / 16, 90]
-/-- Six SBI agents: the influence bounds. -/
-noncomputable def sbi6_r : Fin 6 → ℝ := ![45, 18, 27, 45 / 2, 27, 54]
-/-- Six SBI agents: the limit. -/
-noncomputable def sbi6_lim : Fin 6 → ℝ := ![0, 25, 31, 44, 55, 90]
-/-- Six SBI agents: the offset direction, `x(t) = x_∞ + ((13 − √249)/40)ᵗ v`. -/
-noncomputable def sbi6_v : Fin 6 → ℝ := ![0, 10 / 16, (-5 - Real.sqrt 249) / 16, 8 / 16, 10 / 16, 0]
 
-/-! ### The two spectator systems (their §4 and §5, against Theorem 6.4(iii)(b)) -/
 
-/-- Their §4 with a spectator at `210` (`r = 100`) and two beacons at `280`, `300` (`r = 10`): the
-initial opinions. -/
-noncomputable def sbc9_x0 : Fin 9 → ℝ := ![0, 22, 37, 103, 118, 140, 210, 280, 300]
-/-- Their §4 with the spectator and the beacons: the confidence bounds. -/
-noncomputable def sbc9_r : Fin 9 → ℝ := ![10, 70, 70, 70, 70, 10, 100, 10, 10]
-/-- Their §5 with a spectator at `60` (`r = 1`), which is index `1` when the opinions are listed
-increasingly: the initial opinions. -/
-noncomputable def sbi8_x0 : Fin 8 → ℝ :=
-  ![0, 60, 71, 100 - Real.goldenRatio, 110, 120 + Real.goldenRatio, 149, 220]
-/-- Their §5 with the spectator: the influence bounds. -/
-noncomputable def sbi8_r : Fin 8 → ℝ := ![85, 1, 35, 35, 75, 35, 35, 85]
-
-/-! ### Five SBI agents with complex modes; the near-homogeneous SBC family (this development) -/
-
-/-- Five SBI agents: the influence bounds. -/
-noncomputable def sbi5_r : Fin 5 → ℝ := ![31, 9, 5, 15, 28]
-
-/-- Five SBI agents: the limit. -/
-noncomputable def sbi5_lim : Fin 5 → ℝ := ![0, 10, 18, 20, 42]
-
-/-- Five SBI agents: the averaging map on the offsets of agents `1, 2, 3` under the table
-`{0}, {0, 1, 3}, {0, 1, 2, 3, 4}, {0, 2, 3, 4}, {4}` (agents `0` and `4` have offset `0`). -/
-noncomputable def sbi5LinearStep (z : Fin 3 → ℝ) : Fin 3 → ℝ :=
-  ![(z 0 + z 2) / 3, (z 0 + z 1 + z 2) / 5, (z 1 + z 2) / 4]
-
-/-- Five SBI agents: the offsets of agents `1, 2, 3` after `t` steps of `sbi5LinearStep` from
-`(1/3 − ρ, 1/5, 0)`. -/
-noncomputable def sbi5Offset (ρ : ℝ) (t : ℕ) : Fin 3 → ℝ :=
-  sbi5LinearStep^[t] ![1 / 3 - ρ, 1 / 5, 0]
-
-/-- Five SBI agents: the offsets of agents `1, 2, 3` placed between the zero offsets of agents `0`
-and `4`. -/
-noncomputable def sbi5Lift (z : Fin 3 → ℝ) : Fin 5 → ℝ := ![0, z 0, z 1, z 2, 0]
-
-/-- Five SBI agents: the initial opinions `(0, 31/3 − ρ, 91/5, 20, 42)`; the construction takes `ρ`
-to be the real root of `60ρ³ − 47ρ² + 9ρ − 1`, which lies in `(57/100, 29/50)`. -/
-noncomputable def sbi5_x0 (ρ : ℝ) : Fin 5 → ℝ := sbi5_lim + sbi5Lift (sbi5Offset ρ 0)
-
-/-- The five-agent SBC family: the bounds `(6 − 3δ, 6 + 3δ, 6 + 3δ, 6 + 3δ, 6 − 3δ)`. -/
-noncomputable def sbc5Family_r (δ : ℝ) : Fin 5 → ℝ :=
-  ![6 - 3 * δ, 6 + 3 * δ, 6 + 3 * δ, 6 + 3 * δ, 6 - 3 * δ]
-
-/-- The five-agent SBC family: the initial opinions `sbc5_lim + δ sbc5_v`; `δ = 1` is `sbc5_x0`. -/
-noncomputable def sbc5Family_x0 (δ : ℝ) : Fin 5 → ℝ :=
-  fun i => sbc5_lim i + δ * sbc5_v i
-
-/-- One step, coordinatewise: the average of the out-neighbours' opinions. -/
 theorem step_apply (m : Model) {n : ℕ} (r y : Fin n → ℝ) (i : Fin n) :
     step m r y i = (∑ j ∈ neighbors m r y i, y j) / (neighbors m r y i).card := by
   simp only [step, adjMatrix, Matrix.mulVec, dotProduct, Matrix.of_apply, ite_mul, zero_mul]
@@ -301,13 +207,6 @@ theorem sbiRate_abs_lt_one : |sbiRate| < 1 := by
   rw [sbiRate_eq, abs_lt]
   constructor <;> linarith [Real.one_lt_goldenRatio, Real.goldenRatio_lt_two]
 
-theorem adj_mulVec (m : Model) {n : ℕ} (r y z : Fin n → ℝ) (i : Fin n) :
-    (adjMatrix m r y).mulVec z i = (∑ j ∈ neighbors m r y i, z j) / (neighbors m r y i).card := by
-  simp only [adjMatrix, Matrix.mulVec, dotProduct, Matrix.of_apply, ite_mul, zero_mul]
-  rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_div]
-  exact Finset.sum_congr rfl (fun j _ => by ring)
-
-/-- The SBC-7 table at an even-time offset `0 < u ≤ 1`. -/
 theorem sbc7_table_even (u : ℝ) (h0 : 0 < u) (h1 : u ≤ 1) :
     neighbors .sbc sbc7_r (fun i => sbc7_lim i + u * sbc7_v i) =
       ![{0}, {0, 1, 2}, {1, 2, 3, 4}, {3}, {2, 3, 4, 5}, {4, 5, 6}, {6}] := by
@@ -423,40 +322,7 @@ theorem sbc7_r_pos : ∀ i, 0 < sbc7_r i := by
   intro i
   fin_cases i <;> simp [sbc7_r]
 
-/-- Either parity matrix fixes the limit. -/
-theorem ref_sbc7_adj_lim (t : ℕ) :
-    (adjMatrix .sbc sbc7_r (traj .sbc sbc7_r sbc7_x0 t)).mulVec sbc7_lim = sbc7_lim := by
-  funext i
-  rw [adj_mulVec, sbc7_neighbors_internal]
-  rcases Nat.even_or_odd t with ht | ht
-  · rw [if_pos ht]
-    fin_cases i <;> simp [Finset.sum_insert, sbc7_lim] <;> norm_num
-  · rw [if_neg (Nat.not_even_iff_odd.mpr ht)]
-    fin_cases i <;> simp [Finset.sum_insert, sbc7_lim] <;> norm_num
 
-/-- Either parity matrix scales the offset direction by `−1/6`. -/
-theorem ref_sbc7_adj_v (t : ℕ) :
-    (adjMatrix .sbc sbc7_r (traj .sbc sbc7_r sbc7_x0 t)).mulVec sbc7_v = (-1 / 6 : ℝ) • sbc7_v := by
-  funext i
-  rw [adj_mulVec, sbc7_neighbors_internal]
-  rcases Nat.even_or_odd t with ht | ht
-  · rw [if_pos ht]
-    fin_cases i <;> simp [Finset.sum_insert, sbc7_v] <;> norm_num
-  · rw [if_neg (Nat.not_even_iff_odd.mpr ht)]
-    fin_cases i <;> simp [Finset.sum_insert, sbc7_v] <;> norm_num
-
-theorem ref_sbc7_adj_pow (t k : ℕ) (c : ℝ) :
-    (adjMatrix .sbc sbc7_r (traj .sbc sbc7_r sbc7_x0 t) ^ k).mulVec (sbc7_lim + c • sbc7_v) =
-      sbc7_lim + ((-1 / 6 : ℝ) ^ k * c) • sbc7_v := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', ← Matrix.mulVec_mulVec, ih, Matrix.mulVec_add, Matrix.mulVec_smul,
-      ref_sbc7_adj_lim, ref_sbc7_adj_v, smul_smul, pow_succ]
-    congr 2
-    ring
-
-/-- The SBI-7 table at an even-time offset `0 < w ≤ 1/2`. -/
 theorem sbi7_table_even (w : ℝ) (hw0 : 0 < w) (hw1 : w ≤ 1 / 2) :
     neighbors .sbi sbi7_r (fun i => sbi7_lim i + w * sbi_v i) =
       ![{0}, {0, 1, 2, 3}, {1, 2, 3, 4}, {1, 2, 3, 4, 5}, {2, 3, 4, 5}, {3, 4, 5, 6}, {6}] := by
@@ -573,55 +439,7 @@ theorem sbi7_r_pos : ∀ i, 0 < sbi7_r i := by
   intro i
   fin_cases i <;> simp [sbi7_r]
 
-/-- Either parity matrix fixes the limit. -/
-theorem ref_sbi7_adj_lim (t : ℕ) :
-    (adjMatrix .sbi sbi7_r (traj .sbi sbi7_r sbi7_x0 t)).mulVec sbi7_lim = sbi7_lim := by
-  funext i
-  rw [adj_mulVec, sbi7_neighbors_internal]
-  rcases Nat.even_or_odd t with ht | ht
-  · rw [if_pos ht]
-    fin_cases i <;> simp [Finset.sum_insert, sbi7_lim] <;> norm_num
-  · rw [if_neg (Nat.not_even_iff_odd.mpr ht)]
-    fin_cases i <;> simp [Finset.sum_insert, sbi7_lim] <;> norm_num
 
-/-- Either parity matrix scales the offset direction by `λ`. -/
-theorem ref_sbi7_adj_v (t : ℕ) :
-    (adjMatrix .sbi sbi7_r (traj .sbi sbi7_r sbi7_x0 t)).mulVec sbi_v = sbiRate • sbi_v := by
-  have hsq := Real.goldenRatio_sq
-  funext i
-  rw [adj_mulVec, sbi7_neighbors_internal, sbiRate_eq]
-  rcases Nat.even_or_odd t with ht | ht
-  · rw [if_pos ht]
-    fin_cases i
-    · simp [sbi_v]
-    · simp [Finset.sum_insert, sbi_v]; ring
-    · simp [Finset.sum_insert, sbi_v]; linear_combination (-1 / 4 : ℝ) * hsq
-    · simp [Finset.sum_insert, sbi_v]
-    · simp [Finset.sum_insert, sbi_v]; linear_combination (1 / 4 : ℝ) * hsq
-    · simp [Finset.sum_insert, sbi_v]; ring
-    · simp [sbi_v]
-  · rw [if_neg (Nat.not_even_iff_odd.mpr ht)]
-    fin_cases i
-    · simp [sbi_v]
-    · simp [Finset.sum_insert, sbi_v]; ring
-    · simp [Finset.sum_insert, sbi_v]; linear_combination (-1 / 4 : ℝ) * hsq
-    · simp [Finset.sum_insert, sbi_v]
-    · simp [Finset.sum_insert, sbi_v]; linear_combination (1 / 4 : ℝ) * hsq
-    · simp [Finset.sum_insert, sbi_v]; ring
-    · simp [sbi_v]
-
-theorem ref_sbi7_adj_pow (t k : ℕ) (c : ℝ) :
-    (adjMatrix .sbi sbi7_r (traj .sbi sbi7_r sbi7_x0 t) ^ k).mulVec (sbi7_lim + c • sbi_v) =
-      sbi7_lim + (sbiRate ^ k * c) • sbi_v := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', ← Matrix.mulVec_mulVec, ih, Matrix.mulVec_add, Matrix.mulVec_smul,
-      ref_sbi7_adj_lim, ref_sbi7_adj_v, smul_smul, pow_succ]
-    congr 2
-    ring
-
-/-- The SBC-6 table for every offset `-1/6 ≤ u ≤ 1`. -/
 theorem sbc6_table (u : ℝ) (h0 : -1 / 6 ≤ u) (h1 : u ≤ 1) :
     neighbors .sbc sbc6_r (fun i => sbc6_lim i + u * sbc6_v i) =
       ![{0}, {0, 1, 2}, {0, 1, 2, 3}, {2, 3, 4, 5}, {3, 4, 5}, {5}] := by
@@ -668,58 +486,10 @@ theorem sbc6_r_pos : ∀ i, 0 < sbc6_r i := by
   intro i
   fin_cases i <;> simp [sbc6_r]
 
-theorem sbc6_adj_lim (t : ℕ) :
-    (adjMatrix .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t)).mulVec sbc6_lim = sbc6_lim := by
-  funext i
-  rw [adj_mulVec, sbc6_neighbors_internal]
-  fin_cases i <;> simp [Finset.sum_insert, sbc6_lim] <;> norm_num
 
-theorem sbc6_adj_v (t : ℕ) :
-    (adjMatrix .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t)).mulVec sbc6_v = (-1 / 6 : ℝ) • sbc6_v := by
-  funext i
-  rw [adj_mulVec, sbc6_neighbors_internal]
-  fin_cases i <;> simp [Finset.sum_insert, sbc6_v] <;> norm_num
 
-theorem sbc6_adj_pow (t k : ℕ) (c : ℝ) :
-    (adjMatrix .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t) ^ k).mulVec (sbc6_lim + c • sbc6_v) =
-      sbc6_lim + ((-1 / 6 : ℝ) ^ k * c) • sbc6_v := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', ← Matrix.mulVec_mulVec, ih, Matrix.mulVec_add, Matrix.mulVec_smul,
-      sbc6_adj_lim, sbc6_adj_v, smul_smul, pow_succ]
-    congr 2
-    ring
 
-theorem sbc6_fvct_internal (t : ℕ) : fvct .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t) = sbc6_lim := by
-  have hx : traj .sbc sbc6_r sbc6_x0 t = sbc6_lim + ((-1 / 6 : ℝ) ^ t) • sbc6_v := by
-    rw [sbc6_closed_form_internal]; funext i; simp
-  have hq : |(-1 / 6 : ℝ)| < 1 := by rw [abs_of_neg (by norm_num)]; norm_num
-  have h1 : Tendsto (fun k : ℕ => sbc6_lim + ((-1 / 6 : ℝ) ^ k * (-1 / 6 : ℝ) ^ t) • sbc6_v)
-      atTop (𝓝 sbc6_lim) := by
-    have h0 := ((tendsto_pow_atTop_nhds_zero_of_abs_lt_one hq).mul_const
-      ((-1 / 6 : ℝ) ^ t)).smul_const sbc6_v
-    have h2 := h0.const_add sbc6_lim
-    rwa [zero_mul, zero_smul, add_zero] at h2
-  have hA := sbc6_adj_pow t
-  unfold fvct
-  set A := adjMatrix .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t) with hAdef
-  have hf : (fun k : ℕ => (A ^ k).mulVec (traj .sbc sbc6_r sbc6_x0 t)) =
-      fun k => sbc6_lim + ((-1 / 6 : ℝ) ^ k * (-1 / 6 : ℝ) ^ t) • sbc6_v := by
-    funext k; rw [hx, hA]
-  rw [hf]
-  exact h1.limUnder_eq
 
-theorem sbc6_perStepFactor_internal (t : ℕ) (i : Fin 6) (hi : i ∈ ({1, 2, 3, 4} : Finset (Fin 6))) :
-    perStepFactor .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0) i t = -1 / 6 := by
-  have hv : sbc6_v i ≠ 0 := by
-    fin_cases i <;> simp_all [sbc6_v]
-  have hp : (-1 / 6 : ℝ) ^ t ≠ 0 := pow_ne_zero _ (by norm_num)
-  rw [perStepFactor, sbc6_fvct_internal, sbc6_closed_form_internal, sbc6_closed_form_internal]
-  simp only [add_sub_cancel_left, pow_succ]
-  field_simp
-
-/-- The SBI-7b table for every offset `(1 − φ)/4 ≤ w ≤ 1`. -/
 theorem sbi7b_table (w : ℝ) (hw0 : (1 - Real.goldenRatio) / 4 ≤ w) (hw1 : w ≤ 1) :
     neighbors .sbi sbi7b_r (fun i => sbi7b_lim i + w * sbi_v i) =
       ![{0}, {0, 1, 2, 3}, {1, 2, 3, 4}, {2, 3, 4}, {2, 3, 4, 5}, {3, 4, 5, 6}, {6}] := by
@@ -783,66 +553,10 @@ theorem sbi7b_r_pos : ∀ i, 0 < sbi7b_r i := by
   intro i
   fin_cases i <;> simp [sbi7b_r]
 
-theorem sbi7b_adj_lim (t : ℕ) :
-    (adjMatrix .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0 t)).mulVec sbi7b_lim = sbi7b_lim := by
-  funext i
-  rw [adj_mulVec, sbi7b_neighbors_internal]
-  fin_cases i <;> simp [Finset.sum_insert, sbi7b_lim] <;> norm_num
 
-theorem sbi7b_adj_v (t : ℕ) :
-    (adjMatrix .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0 t)).mulVec sbi_v = sbiRate • sbi_v := by
-  have hsq := Real.goldenRatio_sq
-  funext i
-  rw [adj_mulVec, sbi7b_neighbors_internal, sbiRate_eq]
-  fin_cases i
-  · simp [sbi_v]
-  · simp [Finset.sum_insert, sbi_v]; ring
-  · simp [Finset.sum_insert, sbi_v]; linear_combination (-1 / 4 : ℝ) * hsq
-  · simp [Finset.sum_insert, sbi_v]
-  · simp [Finset.sum_insert, sbi_v]; linear_combination (1 / 4 : ℝ) * hsq
-  · simp [Finset.sum_insert, sbi_v]; ring
-  · simp [sbi_v]
 
-theorem sbi7b_adj_pow (t k : ℕ) (c : ℝ) :
-    (adjMatrix .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0 t) ^ k).mulVec (sbi7b_lim + c • sbi_v) =
-      sbi7b_lim + (sbiRate ^ k * c) • sbi_v := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', ← Matrix.mulVec_mulVec, ih, Matrix.mulVec_add, Matrix.mulVec_smul,
-      sbi7b_adj_lim, sbi7b_adj_v, smul_smul, pow_succ]
-    congr 2
-    ring
 
-theorem sbi7b_fvct_internal (t : ℕ) : fvct .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0 t) = sbi7b_lim := by
-  have hx : traj .sbi sbi7b_r sbi7b_x0 t = sbi7b_lim + (sbiRate ^ t) • sbi_v := by
-    rw [sbi7b_closed_form_internal]; funext i; simp
-  have h1 : Tendsto (fun k : ℕ => sbi7b_lim + (sbiRate ^ k * sbiRate ^ t) • sbi_v)
-      atTop (𝓝 sbi7b_lim) := by
-    have h0 := ((tendsto_pow_atTop_nhds_zero_of_abs_lt_one sbiRate_abs_lt_one).mul_const
-      (sbiRate ^ t)).smul_const sbi_v
-    have h2 := h0.const_add sbi7b_lim
-    rwa [zero_mul, zero_smul, add_zero] at h2
-  have hA := sbi7b_adj_pow t
-  unfold fvct
-  set A := adjMatrix .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0 t) with hAdef
-  have hf : (fun k : ℕ => (A ^ k).mulVec (traj .sbi sbi7b_r sbi7b_x0 t)) =
-      fun k => sbi7b_lim + (sbiRate ^ k * sbiRate ^ t) • sbi_v := by
-    funext k; rw [hx, hA]
-  rw [hf]
-  exact h1.limUnder_eq
 
-theorem sbi7b_perStepFactor_internal (t : ℕ) (i : Fin 7) (hi : i ∈ ({1, 2, 4, 5} : Finset (Fin 7))) :
-    perStepFactor .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0) i t = sbiRate := by
-  have hv : sbi_v i ≠ 0 := by
-    have := Real.goldenRatio_pos.ne'
-    fin_cases i <;> simp_all [sbi_v]
-  have hp : sbiRate ^ t ≠ 0 := pow_ne_zero _ sbiRate_neg.ne
-  rw [perStepFactor, sbi7b_fvct_internal, sbi7b_closed_form_internal, sbi7b_closed_form_internal]
-  simp only [add_sub_cancel_left, pow_succ]
-  field_simp
-
-/-- Conjecture 2.2 fails for SBC. -/
 theorem not_conjecture22_sbc_internal : ¬ Conjecture22For .sbc := by
   intro h
   obtain ⟨τ, hτ⟩ := h 7 sbc7_r sbc7_x0 sbc7_r_pos

@@ -15,7 +15,7 @@ private abbrev V := Fin 7
 private def TF (G : SimpleGraph V) : Prop :=
   ∀ x y z, G.Adj x y → G.Adj y z → G.Adj z x → False
 
-private def Saturated (G : SimpleGraph V) : Prop :=
+private def q44 (G : SimpleGraph V) : Prop :=
   ∀ x y, x ≠ y → ¬ G.Adj x y → ∃ z, G.Adj x z ∧ G.Adj y z
 
 private def Bip (G : SimpleGraph V) : Prop :=
@@ -25,18 +25,18 @@ private def HasC5 (G : SimpleGraph V) (a : Equiv.Perm V) : Prop :=
   G.Adj (a 0) (a 1) ∧ G.Adj (a 1) (a 2) ∧ G.Adj (a 2) (a 3) ∧
     G.Adj (a 3) (a 4) ∧ G.Adj (a 4) (a 0)
 
-private def onCycle (i : Fin 5) : V :=
+private def q45 (i : Fin 5) : V :=
   Fin.castLE (show 5 ≤ 7 by decide) i
 
-private def OutsideTwo (G : SimpleGraph V) (a : Equiv.Perm V) : Prop :=
+private def q40 (G : SimpleGraph V) (a : Equiv.Perm V) : Prop :=
   ∀ u : V, (u = a 5 ∨ u = a 6) →
     ∃ i j : Fin 5, i ≠ j ∧
-      ∀ l : Fin 5, G.Adj u (a (onCycle l)) ↔ l = i ∨ l = j
+      ∀ l : Fin 5, G.Adj u (a (q45 l)) ↔ l = i ∨ l = j
 
-private lemma exists_maximal_tf (k : ℕ) (L : SimpleGraph (Fin k))
+private lemma q16 (k : ℕ) (L : SimpleGraph (Fin k))
     (hk : k ≤ 7) (ht : L.CliqueFree 3) :
     ∃ (f : Fin k ↪ V) (M : SimpleGraph V),
-      TF M ∧ Saturated M ∧ ∀ x y, L.Adj x y → M.Adj (f x) (f y) := by
+      TF M ∧ q44 M ∧ ∀ x y, L.Adj x y → M.Adj (f x) (f y) := by
   classical
     let f : Fin k ↪ V :=
       ⟨Fin.castLE hk, Fin.castLE_injective hk⟩
@@ -250,8 +250,8 @@ private lemma exists_maximal_tf (k : ℕ) (L : SimpleGraph (Fin k))
     · intro i j hij
       exact hSgood.2.2.2 i j hij
 
-private lemma exists_c5_of_not_bipartite (M : SimpleGraph V)
-    (ht : TF M) (hs : Saturated M) (hb : ¬ Bip M) :
+private lemma q1 (M : SimpleGraph V)
+    (ht : TF M) (hs : q44 M) (hb : ¬ Bip M) :
     ∃ a : Equiv.Perm V, HasC5 M a := by
   classical
     by_contra hno
@@ -387,11 +387,11 @@ private lemma exists_c5_of_not_bipartite (M : SimpleGraph V)
           exact False.elim (hno ⟨p4, hcycle⟩)
     exact hb hB
 
-private lemma outside_deg_two_in_c5 (M : SimpleGraph V)
-    (ht : TF M) (hs : Saturated M) (a : Equiv.Perm V) (ha : HasC5 M a) :
-    OutsideTwo M a := by
+private lemma q8 (M : SimpleGraph V)
+    (ht : TF M) (hs : q44 M) (a : Equiv.Perm V) (ha : HasC5 M a) :
+    q40 M a := by
   intro u hu
-  let x : Fin 5 → V := fun i => a (onCycle i)
+  let x : Fin 5 → V := fun i => a (q45 i)
   let P : Fin 5 → Prop := fun i => M.Adj u (x i)
   have five (i : Fin 5) : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by
     have hi : i.val < 5 := i.isLt
@@ -440,7 +440,7 @@ private lemma outside_deg_two_in_c5 (M : SimpleGraph V)
     have hwlt : w.val < 7 := w.isLt
     by_cases h : w.val < 5
     · let i : Fin 5 := ⟨w.val, h⟩
-      have he : w = onCycle i := Fin.ext rfl
+      have he : w = q45 i := Fin.ext rfl
       exact Or.inl ⟨i, hw.symm.trans (congrArg (fun b : V => a b) he)⟩
     · have hv : w.val = 5 ∨ w.val = 6 := by omega
       rcases hv with h5 | h6
@@ -536,137 +536,137 @@ private lemma outside_deg_two_in_c5 (M : SimpleGraph V)
   · rw [h] at hj
     exact False.elim (ind (i + 4) i (edge40 i) hj hi)
 
-private def cycleEdges : List (V × V) :=
+private def q39 : List (V × V) :=
   [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)]
 
-private def templateEdges (t : Fin 3) : List (V × V) :=
-  cycleEdges ++
+private def q26 (t : Fin 3) : List (V × V) :=
+  q39 ++
     (match t.val with
       | 0 => [(5, 0), (5, 2), (6, 0), (6, 2)]
       | 1 => [(5, 0), (5, 2), (6, 1), (6, 3), (5, 6)]
       | _ => [(5, 0), (5, 2), (6, 2), (6, 4)])
 
-private def TemplateAdj (t : Fin 3) (x y : V) : Prop :=
-  (x, y) ∈ templateEdges t ∨ (y, x) ∈ templateEdges t
+private def q36 (t : Fin 3) (x y : V) : Prop :=
+  (x, y) ∈ q26 t ∨ (y, x) ∈ q26 t
 
-private abbrev CoverStep (i j : Fin 5) : Prop := j = i + 1 ∨ i = j + 1
+private abbrev q42 (i j : Fin 5) : Prop := j = i + 1 ∨ i = j + 1
 
-private abbrev CoverDisjoint (i j k l : Fin 5) : Prop :=
+private abbrev q29 (i j k l : Fin 5) : Prop :=
   i ≠ k ∧ i ≠ l ∧ j ≠ k ∧ j ≠ l
 
-private def coverPattern (i j k l : Fin 5) : List (V × V) :=
-  cycleEdges ++
-    ([(5, onCycle i), (5, onCycle j), (6, onCycle k), (6, onCycle l)] ++
-      (if CoverDisjoint i j k l then [(5, 6)] else []))
+private def q32 (i j k l : Fin 5) : List (V × V) :=
+  q39 ++
+    ([(5, q45 i), (5, q45 j), (6, q45 k), (6, q45 l)] ++
+      (if q29 i j k l then [(5, 6)] else []))
 
-private def coverRelabel (r : Fin 5) (b : Bool) (x : V) : V :=
+private def q31 (r : Fin 5) (b : Bool) (x : V) : V :=
   if h : x.val < 5 then
     let m : Fin 5 := ⟨x.val, h⟩
-    onCycle (if b then r - m else r + m)
+    q45 (if b then r - m else r + m)
   else x
 
-private def coverInverse (r : Fin 5) (b : Bool) : Fin 5 :=
+private def q35 (r : Fin 5) (b : Bool) : Fin 5 :=
   if b then r else 0 - r
 
-local instance (t : Fin 3) (x y : V) : Decidable (TemplateAdj t x y) := by
-  unfold TemplateAdj
+local instance (t : Fin 3) (x y : V) : Decidable (q36 t x y) := by
+  unfold q36
   infer_instance
 
-private theorem cover_relabel_inverse :
+private theorem q6 :
     (∀ (r : Fin 5) (b : Bool) (x : V),
-       coverRelabel (coverInverse r b) b (coverRelabel r b x) = x) ∧
+       q31 (q35 r b) b (q31 r b x) = x) ∧
     (∀ (r : Fin 5) (b : Bool) (x : V),
-       coverRelabel r b (coverRelabel (coverInverse r b) b x) = x) := by
+       q31 r b (q31 (q35 r b) b x) = x) := by
   constructor <;> decide
 
-private theorem cover_cycle_facts :
+private theorem q14 :
     (∀ m : Fin 5, m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4) ∧
-    (∀ m : Fin 5, (onCycle m, onCycle (m + 1)) ∈ cycleEdges) ∧
-    (∀ m n : Fin 5, m ≠ n → ¬ CoverStep m n →
-       ∃ z : Fin 5, CoverStep m z ∧ CoverStep n z) := by
+    (∀ m : Fin 5, (q45 m, q45 (m + 1)) ∈ q39) ∧
+    (∀ m n : Fin 5, m ≠ n → ¬ q42 m n →
+       ∃ z : Fin 5, q42 m z ∧ q42 n z) := by
   constructor
   · decide
   · constructor <;> decide
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 0 in
-private theorem cover_pattern_certificate :
-    ∀ i j k l : Fin 5, i ≠ j → k ≠ l → ¬ CoverStep i j → ¬ CoverStep k l →
+private theorem q3 :
+    ∀ i j k l : Fin 5, i ≠ j → k ≠ l → ¬ q42 i j → ¬ q42 k l →
       ∃ (r : Fin 5) (b : Bool) (t : Fin 3),
-        (coverPattern i j k l).all (fun e =>
-          decide (TemplateAdj t (coverRelabel r b e.1) (coverRelabel r b e.2))) = true := by
+        (q32 i j k l).all (fun e =>
+          decide (q36 t (q31 r b e.1) (q31 r b e.2))) = true := by
   decide
 
-private lemma three_templates_cover (M : SimpleGraph V)
-    (ht : TF M) (_hs : Saturated M) (a : Equiv.Perm V)
-    (ha : HasC5 M a) (ho : OutsideTwo M a) :
+private lemma q7 (M : SimpleGraph V)
+    (ht : TF M) (_hs : q44 M) (a : Equiv.Perm V)
+    (ha : HasC5 M a) (ho : q40 M a) :
     ∃ (t : Fin 3) (e : Equiv.Perm V),
-      ∀ x y, M.Adj x y → TemplateAdj t (e x) (e y) := by
+      ∀ x y, M.Adj x y → q36 t (e x) (e y) := by
   obtain ⟨i, j, hij, h5⟩ := ho (a 5) (Or.inl rfl)
   obtain ⟨k, l, hkl, h6⟩ := ho (a 6) (Or.inr rfl)
   have rev {u v : V} (h : M.Adj u v) : M.Adj v u := M.symm.symm u v h
-  have edge (m : Fin 5) : M.Adj (a (onCycle m)) (a (onCycle (m + 1))) := by
-    rcases cover_cycle_facts.1 m with rfl | rfl | rfl | rfl | rfl
+  have edge (m : Fin 5) : M.Adj (a (q45 m)) (a (q45 (m + 1))) := by
+    rcases q14.1 m with rfl | rfl | rfl | rfl | rfl
     · exact ha.1
     · exact ha.2.1
     · exact ha.2.2.1
     · exact ha.2.2.2.1
     · exact ha.2.2.2.2
-  have stepEdge {m n : Fin 5} (h : CoverStep m n) :
-      M.Adj (a (onCycle m)) (a (onCycle n)) := by
+  have stepEdge {m n : Fin 5} (h : q42 m n) :
+      M.Adj (a (q45 m)) (a (q45 n)) := by
     rcases h with h | h
     · rw [h]
       exact edge m
     · rw [h]
       exact rev (edge n)
   have notStep (u : V) {m n : Fin 5}
-      (hm : M.Adj u (a (onCycle m))) (hn : M.Adj u (a (onCycle n))) :
-      ¬ CoverStep m n := by
+      (hm : M.Adj u (a (q45 m))) (hn : M.Adj u (a (q45 n))) :
+      ¬ q42 m n := by
     intro h
-    exact ht u (a (onCycle m)) (a (onCycle n)) hm (stepEdge h) (rev hn)
-  have n5 : ¬ CoverStep i j :=
+    exact ht u (a (q45 m)) (a (q45 n)) hm (stepEdge h) (rev hn)
+  have n5 : ¬ q42 i j :=
     notStep (a 5) ((h5 i).2 (Or.inl rfl)) ((h5 j).2 (Or.inr rfl))
-  have n6 : ¬ CoverStep k l :=
+  have n6 : ¬ q42 k l :=
     notStep (a 6) ((h6 k).2 (Or.inl rfl)) ((h6 l).2 (Or.inr rfl))
-  obtain ⟨r, b, t, hcert⟩ := cover_pattern_certificate i j k l hij hkl n5 n6
-  let P := coverPattern i j k l
-  have base (p : V × V) (h : p ∈ cycleEdges) : p ∈ P :=
+  obtain ⟨r, b, t, hcert⟩ := q3 i j k l hij hkl n5 n6
+  let P := q32 i j k l
+  have base (p : V × V) (h : p ∈ q39) : p ∈ P :=
     List.mem_append.mpr (Or.inl h)
   have leg (p : V × V)
-      (h : p ∈ ([(5, onCycle i), (5, onCycle j),
-                   (6, onCycle k), (6, onCycle l)] : List (V × V))) : p ∈ P :=
+      (h : p ∈ ([(5, q45 i), (5, q45 j),
+                   (6, q45 k), (6, q45 l)] : List (V × V))) : p ∈ P :=
     List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inl h)))
   have cross (h : M.Adj (a 5) (a 6)) : ((5, 6) : V × V) ∈ P := by
     have noCommon (m : Fin 5) (hm : m = i ∨ m = j) (hn : m = k ∨ m = l) : False :=
-      ht (a 5) (a 6) (a (onCycle m)) h ((h6 m).2 hn) (rev ((h5 m).2 hm))
-    have hd : CoverDisjoint i j k l :=
+      ht (a 5) (a 6) (a (q45 m)) h ((h6 m).2 hn) (rev ((h5 m).2 hm))
+    have hd : q29 i j k l :=
       ⟨fun e => noCommon i (Or.inl rfl) (Or.inl e),
        fun e => noCommon i (Or.inl rfl) (Or.inr e),
        fun e => noCommon j (Or.inr rfl) (Or.inl e),
        fun e => noCommon j (Or.inr rfl) (Or.inr e)⟩
-    change ((5, 6) : V × V) ∈ coverPattern i j k l
-    unfold coverPattern
+    change ((5, 6) : V × V) ∈ q32 i j k l
+    unfold q32
     rw [if_pos hd]
     exact List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr (by simp))))
-  have attach5 (m : Fin 5) (h : M.Adj (a 5) (a (onCycle m))) : (5, onCycle m) ∈ P := by
+  have attach5 (m : Fin 5) (h : M.Adj (a 5) (a (q45 m))) : (5, q45 m) ∈ P := by
     apply leg
     rcases (h5 m).1 h with rfl | rfl <;> simp
-  have attach6 (m : Fin 5) (h : M.Adj (a 6) (a (onCycle m))) : (6, onCycle m) ∈ P := by
+  have attach6 (m : Fin 5) (h : M.Adj (a 6) (a (q45 m))) : (6, q45 m) ∈ P := by
     apply leg
     rcases (h6 m).1 h with rfl | rfl <;> simp
-  have cycleSupport (m n : Fin 5) (h : M.Adj (a (onCycle m)) (a (onCycle n))) :
-      (onCycle m, onCycle n) ∈ P ∨ (onCycle n, onCycle m) ∈ P := by
-    by_cases hs' : CoverStep m n
+  have cycleSupport (m n : Fin 5) (h : M.Adj (a (q45 m)) (a (q45 n))) :
+      (q45 m, q45 n) ∈ P ∨ (q45 n, q45 m) ∈ P := by
+    by_cases hs' : q42 m n
     · rcases hs' with hmn | hnm
-      · exact Or.inl (base _ (hmn.symm ▸ cover_cycle_facts.2.1 m))
-      · exact Or.inr (base _ (hnm.symm ▸ cover_cycle_facts.2.1 n))
+      · exact Or.inl (base _ (hmn.symm ▸ q14.2.1 m))
+      · exact Or.inr (base _ (hnm.symm ▸ q14.2.1 n))
     · have hne : m ≠ n := by
         intro he
         subst n
         exact M.loopless.irrefl _ h
-      obtain ⟨z, hmz, hnz⟩ := cover_cycle_facts.2.2 m n hne hs'
+      obtain ⟨z, hmz, hnz⟩ := q14.2.2 m n hne hs'
       exact False.elim (ht _ _ _ h (stepEdge hnz) (rev (stepEdge hmz)))
-  have classify (p : V) : (∃ m : Fin 5, p = onCycle m) ∨ p = 5 ∨ p = 6 := by
+  have classify (p : V) : (∃ m : Fin 5, p = q45 m) ∨ p = 5 ∨ p = 6 := by
     by_cases hp : p.val < 5
     · exact Or.inl ⟨⟨p.val, hp⟩, Fin.ext rfl⟩
     · have hv : p.val = 5 ∨ p.val = 6 := by
@@ -686,44 +686,44 @@ private lemma three_templates_cover (M : SimpleGraph V)
     · exact Or.inr (cross (rev h))
     · exact False.elim (M.loopless.irrefl _ h)
   have covered (p q : V) (h : (p, q) ∈ P) :
-      TemplateAdj t (coverRelabel r b p) (coverRelabel r b q) := by
+      q36 t (q31 r b p) (q31 r b q) := by
     exact of_decide_eq_true (List.all_eq_true.mp hcert (p, q) h)
   let p : Equiv.Perm V :=
-    { toFun := coverRelabel r b
-      invFun := coverRelabel (coverInverse r b) b
-      left_inv := cover_relabel_inverse.1 r b
-      right_inv := cover_relabel_inverse.2 r b }
+    { toFun := q31 r b
+      invFun := q31 (q35 r b) b
+      left_inv := q6.1 r b
+      right_inv := q6.2 r b }
   refine ⟨t, a.symm.trans p, ?_⟩
   intro x y hxy
   have h' : M.Adj (a (a.symm x)) (a (a.symm y)) := by
     simpa only [Equiv.apply_symm_apply] using hxy
-  change TemplateAdj t (coverRelabel r b (a.symm x)) (coverRelabel r b (a.symm y))
+  change q36 t (q31 r b (a.symm x)) (q31 r b (a.symm y))
   rcases support (a.symm x) (a.symm y) h' with h | h
   · exact covered _ _ h
   · exact (covered _ _ h).elim Or.inr Or.inl
 
-private def vertexAssignments : ℕ → List (List Bool)
+private def q13 : ℕ → List (List Bool)
   | 0 => [[]]
   | n + 1 =>
-    let ds := vertexAssignments n
+    let ds := q13 n
     ds.map (fun d => false :: d) ++ ds.map (fun d => true :: d)
 
-private abbrev ColoredEdge := (V × V) × Bool
+private abbrev q38 := (V × V) × Bool
 
-private def edgeAssignments : List (V × V) → List (List ColoredEdge)
+private def q18 : List (V × V) → List (List q38)
   | [] => [[]]
   | e :: es =>
-    let cs := edgeAssignments es
+    let cs := q18 es
     cs.map (fun c => (e, false) :: c) ++ cs.map (fun c => (e, true) :: c)
 
-private lemma edgeAssignments_mem (es : List (V × V)) (c : V → V → Bool) :
-    es.map (fun e => (e, c e.1 e.2)) ∈ edgeAssignments es := by
+private lemma q12 (es : List (V × V)) (c : V → V → Bool) :
+    es.map (fun e => (e, c e.1 e.2)) ∈ q18 es := by
   induction es with
-  | nil => simp [edgeAssignments]
+  | nil => simp [q18]
   | cons e es ih =>
     change (e, c e.1 e.2) :: es.map (fun p => (p, c p.1 p.2)) ∈
-      (edgeAssignments es).map (fun cs => (e, false) :: cs) ++
-      (edgeAssignments es).map (fun cs => (e, true) :: cs)
+      (q18 es).map (fun cs => (e, false) :: cs) ++
+      (q18 es).map (fun cs => (e, true) :: cs)
     rw [List.mem_append]
     cases c e.1 e.2 with
     | false =>
@@ -731,60 +731,60 @@ private lemma edgeAssignments_mem (es : List (V × V)) (c : V → V → Bool) :
     | true =>
       exact Or.inr (List.mem_map.mpr ⟨_, ih, rfl⟩)
 
-private def vertexBit (ds : List Bool) (x : V) : Bool :=
+private def q43 (ds : List Bool) (x : V) : Bool :=
   (ds[x.val]?).getD false
 
-private def edgeOK (ds : List Bool) (p : ColoredEdge) : Bool :=
-  !((vertexBit ds p.1.1 == p.2) && (vertexBit ds p.1.2 == p.2))
+private def q47 (ds : List Bool) (p : q38) : Bool :=
+  !((q43 ds p.1.1 == p.2) && (q43 ds p.1.2 == p.2))
 
-private def templateCheck (t : Fin 3) : Bool :=
-  (edgeAssignments (templateEdges t)).all fun cs =>
-    (vertexAssignments 7).any fun ds => cs.all (edgeOK ds)
+private def q30 (t : Fin 3) : Bool :=
+  (q18 (q26 t)).all fun cs =>
+    (q13 7).any fun ds => cs.all (q47 ds)
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 0 in
-private lemma template_certificate (t : Fin 3) : templateCheck t = true := by
+private lemma q9 (t : Fin 3) : q30 t = true := by
   fin_cases t <;> rfl
 
-private lemma templates_colorable (t : Fin 3) (c : V → V → Bool)
+private lemma q11 (t : Fin 3) (c : V → V → Bool)
     (hc : ∀ x y, c x y = c y x) :
-    ∃ d : V → Bool, ∀ x y, TemplateAdj t x y →
+    ∃ d : V → Bool, ∀ x y, q36 t x y →
       ¬ (d x = c x y ∧ d y = c x y) := by
-  let cs := (templateEdges t).map (fun e => (e, c e.1 e.2))
-  have hm : cs ∈ edgeAssignments (templateEdges t) :=
-    edgeAssignments_mem (templateEdges t) c
-  have hall : (edgeAssignments (templateEdges t)).all
-      (fun bs => (vertexAssignments 7).any (fun ds => bs.all (edgeOK ds))) = true :=
-    template_certificate t
-  have hany : (vertexAssignments 7).any (fun ds => cs.all (edgeOK ds)) = true :=
+  let cs := (q26 t).map (fun e => (e, c e.1 e.2))
+  have hm : cs ∈ q18 (q26 t) :=
+    q12 (q26 t) c
+  have hall : (q18 (q26 t)).all
+      (fun bs => (q13 7).any (fun ds => bs.all (q47 ds))) = true :=
+    q9 t
+  have hany : (q13 7).any (fun ds => cs.all (q47 ds)) = true :=
     List.all_eq_true.mp hall cs hm
   obtain ⟨ds, _, hd⟩ := List.any_eq_true.mp hany
-  have oriented (x y : V) (hxy : (x, y) ∈ templateEdges t) :
-      ¬ (vertexBit ds x = c x y ∧ vertexBit ds y = c x y) := by
+  have oriented (x y : V) (hxy : (x, y) ∈ q26 t) :
+      ¬ (q43 ds x = c x y ∧ q43 ds y = c x y) := by
     have hp : ((x, y), c x y) ∈ cs := List.mem_map.mpr ⟨(x, y), hxy, rfl⟩
-    have hok : edgeOK ds ((x, y), c x y) = true :=
+    have hok : q47 ds ((x, y), c x y) = true :=
       List.all_eq_true.mp hd _ hp
     intro hbad
-    simp [edgeOK, hbad.1, hbad.2] at hok
-  refine ⟨vertexBit ds, ?_⟩
+    simp [q47, hbad.1, hbad.2] at hok
+  refine ⟨q43 ds, ?_⟩
   intro x y hxy
   rcases hxy with hxy | hyx
   · exact oriented x y hxy
   · intro hbad
     exact oriented y x hyx ⟨hbad.2.trans (hc x y), hbad.1.trans (hc x y)⟩
 
-private theorem link_extension : OMA.R_Erdos151_erdos_151_variants_cliqueFree_four_R1_H1_R1_H1_R1_H1_R1.H4 := by
+private theorem q24 : OMA.R_Erdos151_erdos_151_variants_cliqueFree_four_R1_H1_R1_H1_R1_H1_R1.H4 := by
   classical
   intro k L hk ht c hc
-  obtain ⟨f, M, htM, hsM, hmap⟩ := exists_maximal_tf k L hk ht
+  obtain ⟨f, M, htM, hsM, hmap⟩ := q16 k L hk ht
   by_cases hb : Bip M
   · obtain ⟨d, hd⟩ := hb
     refine ⟨fun i => d (f i), ?_⟩
     intro i j hij hbad
     exact hd (f i) (f j) (hmap i j hij) (hbad.1.trans hbad.2.symm)
-  · obtain ⟨a, ha⟩ := exists_c5_of_not_bipartite M htM hsM hb
-    have ho := outside_deg_two_in_c5 M htM hsM a ha
-    obtain ⟨t, e, he⟩ := three_templates_cover M htM hsM a ha ho
+  · obtain ⟨a, ha⟩ := q1 M htM hsM hb
+    have ho := q8 M htM hsM a ha
+    obtain ⟨t, e, he⟩ := q7 M htM hsM a ha ho
     let g : Fin k → V := fun i => e (f i)
     have hg : Function.Injective g := fun _ _ h => f.injective (e.injective h)
     let C (x y : V) : Bool :=
@@ -807,10 +807,10 @@ private theorem link_extension : OMA.R_Erdos151_erdos_151_variants_cliqueFree_fo
           rintro ⟨j, i, hj, hi⟩
           exact h ⟨i, j, hi, hj⟩
         simp only [C, dif_neg h, dif_neg h']
-    obtain ⟨d, hd⟩ := templates_colorable t C C_sym
+    obtain ⟨d, hd⟩ := q11 t C C_sym
     refine ⟨fun i => d (g i), ?_⟩
     intro i j hij
-    have hEdge : TemplateAdj t (g i) (g j) := he (f i) (f j) (hmap i j hij)
+    have hEdge : q36 t (g i) (g j) := he (f i) (f j) (hmap i j hij)
     simpa only [C_eq] using hd (g i) (g j) hEdge
 
 end Erdos151Seven
@@ -820,10 +820,10 @@ namespace Erdos151Research.CoreDensity
 open Finset
 open scoped BigOperators
 
-def Bichromatic {E : Type*} (c : E → Bool) (s : Finset E) : Prop :=
+def q37 {E : Type*} (c : E → Bool) (s : Finset E) : Prop :=
   (∃ i ∈ s, c i = true) ∧ ∃ j ∈ s, c j = false
 
-private theorem has_both_signs {E : Type*} (s : Finset E) (z : E → ℚ)
+private theorem q25 {E : Type*} (s : Finset E) (z : E → ℚ)
     (total : ∑ i ∈ s, z i = 0) (nonzero : ∃ i ∈ s, z i ≠ 0) :
     (∃ i ∈ s, 0 < z i) ∧ ∃ j ∈ s, z j < 0 := by
   obtain ⟨i, hi, hne⟩ := nonzero
@@ -836,8 +836,8 @@ private theorem has_both_signs {E : Type*} (s : Finset E) (z : E → ℚ)
     exact hne ((sum_eq_zero_iff_of_nonneg pos).mp total i hi)
 
 theorem density {E T : Type*} [Fintype E] [Fintype T] (row : T → Finset E)
-    (ramsey : ¬ ∃ c : E → Bool, ∀ t, Bichromatic c (row t))
-    (minimal : ∀ e : E, ∃ c : E → Bool, ∀ t, e ∉ row t → Bichromatic c (row t)) :
+    (ramsey : ¬ ∃ c : E → Bool, ∀ t, q37 c (row t))
+    (minimal : ∀ e : E, ∃ c : E → Bool, ∀ t, e ∉ row t → q37 c (row t)) :
     Fintype.card E ≤ Fintype.card T := by
   classical
   let A : (E → ℚ) →ₗ[ℚ] (T → ℚ) :=
@@ -860,7 +860,7 @@ theorem density {E T : Type*} [Fintype E] [Fintype T] (row : T → Finset E)
              ⟨j, hj, by simp [newColor, zero j hj, hcj]⟩⟩
     · push Not at zero
       have total : ∑ i ∈ row t, z i = 0 := congrFun hz t
-      obtain ⟨⟨i, hi, hpos⟩, j, hj, hneg⟩ := has_both_signs (row t) z total zero
+      obtain ⟨⟨i, hi, hpos⟩, j, hj, hneg⟩ := q25 (row t) z total zero
       exact ⟨⟨i, hi, by simp [newColor, hpos.ne', hpos]⟩,
              ⟨j, hj, by simp [newColor, hneg.ne, hneg.not_gt]⟩⟩
   have inj : Function.Injective A := by
@@ -874,37 +874,37 @@ variable {V : Type*} [DecidableEq V]
 
 def pairs (s : Finset V) : Finset (Sym2 V) := s.sym2.filter (fun e => ¬e.IsDiag)
 
-theorem mk_mem_pairs {a b : V} {s : Finset V} :
+theorem q34 {a b : V} {s : Finset V} :
     s(a,b) ∈ pairs s ↔ a ∈ s ∧ b ∈ s ∧ a ≠ b := by
   simp [pairs, and_assoc]
 
-theorem pairs_are_edges (C : SimpleGraph V) {s : Finset V} (hs : C.IsClique s)
+theorem q19 (C : SimpleGraph V) {s : Finset V} (hs : C.IsClique s)
     {e : Sym2 V} (he : e ∈ pairs s) : e ∈ C.edgeSet := by
   induction e using Sym2.inductionOn with
   | _ a b =>
-    obtain ⟨ha, hb, hab⟩ := mk_mem_pairs.mp he
+    obtain ⟨ha, hb, hab⟩ := q34.mp he
     exact hs ha hb hab
 
-def GoodColoring (C : SimpleGraph V) (c : Sym2 V → Bool) : Prop :=
-  ∀ t : Finset V, C.IsNClique 3 t → Bichromatic c (pairs t)
+def q33 (C : SimpleGraph V) (c : Sym2 V → Bool) : Prop :=
+  ∀ t : Finset V, C.IsNClique 3 t → q37 c (pairs t)
 
-def Arrow (C : SimpleGraph V) : Prop := ¬ ∃ c, GoodColoring C c
+def Arrow (C : SimpleGraph V) : Prop := ¬ ∃ c, q33 C c
 
-theorem colorable_below {C D : SimpleGraph V} (hmin : Minimal Arrow C) (hlt : D < C) :
-    ∃ c, GoodColoring D c := by
+theorem q21 {C D : SimpleGraph V} (hmin : Minimal Arrow C) (hlt : D < C) :
+    ∃ c, q33 D c := by
   by_contra notColorable
   exact hlt.not_ge (hmin.2 (show Arrow D from notColorable) hlt.le)
 
-theorem colorable_delete {C : SimpleGraph V} (hmin : Minimal Arrow C)
-    {e : Sym2 V} (he : e ∈ C.edgeSet) : ∃ c, GoodColoring (C.deleteEdges {e}) c := by
-  apply colorable_below hmin
+theorem q17 {C : SimpleGraph V} (hmin : Minimal Arrow C)
+    {e : Sym2 V} (he : e ∈ C.edgeSet) : ∃ c, q33 (C.deleteEdges {e}) c := by
+  apply q21 hmin
   refine lt_of_le_of_ne (C.deleteEdges_le _) ?_
   intro eqn
   have absent : e ∉ (C.deleteEdges {e}).edgeSet := by simp [SimpleGraph.edgeSet_deleteEdges]
   rw [eqn] at absent
   exact absent he
 
-theorem triangle_survives_delete {C : SimpleGraph V} {t : Finset V} (htri : C.IsNClique 3 t)
+theorem q4 {C : SimpleGraph V} {t : Finset V} (htri : C.IsNClique 3 t)
     {e : Sym2 V} (missing : e ∉ pairs t) : (C.deleteEdges {e}).IsNClique 3 t := by
   refine ⟨?_, htri.card_eq⟩
   intro a ha b hb hab
@@ -912,9 +912,9 @@ theorem triangle_survives_delete {C : SimpleGraph V} {t : Finset V} (htri : C.Is
   refine ⟨htri.isClique ha hb hab, ?_⟩
   intro eqn
   change s(a,b) = e at eqn
-  exact missing (eqn ▸ mk_mem_pairs.mpr ⟨ha,hb,hab⟩)
+  exact missing (eqn ▸ q34.mpr ⟨ha,hb,hab⟩)
 
-theorem minimal_core_density [Fintype V] (C : SimpleGraph V) (hmin : Minimal Arrow C) :
+theorem q10 [Fintype V] (C : SimpleGraph V) (hmin : Minimal Arrow C) :
     Nat.card C.edgeSet ≤ Nat.card (C.cliqueSet 3) := by
   classical
   let E := C.edgeSet
@@ -922,7 +922,7 @@ theorem minimal_core_density [Fintype V] (C : SimpleGraph V) (hmin : Minimal Arr
   let : Fintype E := Fintype.ofFinite E
   let : Fintype T := Fintype.ofFinite T
   let row (t : T) : Finset E := (pairs t.val).subtype (· ∈ C.edgeSet)
-  have hArrow : ¬ ∃ c : E → Bool, ∀ t, Bichromatic c (row t) := by
+  have hArrow : ¬ ∃ c : E → Bool, ∀ t, q37 c (row t) := by
     rintro ⟨c, hc⟩
     apply hmin.1
     refine ⟨fun e => if h : e ∈ C.edgeSet then c ⟨e,h⟩ else false, ?_⟩
@@ -930,15 +930,15 @@ theorem minimal_core_density [Fintype V] (C : SimpleGraph V) (hmin : Minimal Arr
     obtain ⟨⟨e, he, ce⟩, f, hf, cf⟩ := hc ⟨t,ht⟩
     exact ⟨⟨e.val, Finset.mem_subtype.mp he, by simpa [e.property] using ce⟩,
            ⟨f.val, Finset.mem_subtype.mp hf, by simpa [f.property] using cf⟩⟩
-  have minimal (e : E) : ∃ c : E → Bool, ∀ t, e ∉ row t → Bichromatic c (row t) := by
-    obtain ⟨c, hc⟩ := colorable_delete hmin e.property
+  have minimal (e : E) : ∃ c : E → Bool, ∀ t, e ∉ row t → q37 c (row t) := by
+    obtain ⟨c, hc⟩ := q17 hmin e.property
     refine ⟨fun x => c x.val, ?_⟩
     intro t missing
     have htri : C.IsNClique 3 t.val := t.property
-    have survives := triangle_survives_delete htri (fun h => missing (Finset.mem_subtype.mpr h))
+    have survives := q4 htri (fun h => missing (Finset.mem_subtype.mpr h))
     obtain ⟨⟨a, ha, ca⟩, b, hb, cb⟩ := hc t.val survives
-    exact ⟨⟨⟨a,pairs_are_edges C htri.isClique ha⟩, Finset.mem_subtype.mpr ha, ca⟩,
-           ⟨⟨b,pairs_are_edges C htri.isClique hb⟩, Finset.mem_subtype.mpr hb, cb⟩⟩
+    exact ⟨⟨⟨a,q19 C htri.isClique ha⟩, Finset.mem_subtype.mpr ha, ca⟩,
+           ⟨⟨b,q19 C htri.isClique hb⟩, Finset.mem_subtype.mpr hb, cb⟩⟩
   have result := density row hArrow minimal
   simpa only [Nat.card_eq_fintype_card] using result
 
@@ -952,7 +952,7 @@ open scoped Classical
 variable {V : Type*} [Fintype V] (G : SimpleGraph V)
 
 /-- Common neighbors of an edge biject with triangles containing that edge. -/
-theorem common_neighbors_count {v u : V} (hvu : G.Adj v u) :
+theorem q5 {v u : V} (hvu : G.Adj v u) :
     ((G.neighborFinset v).filter (G.Adj u)).card =
       ((G.cliqueFinset 3).filter fun t => v ∈ t ∧ u ∈ t).card := by
   classical
@@ -989,7 +989,7 @@ theorem common_neighbors_count {v u : V} (hvu : G.Adj v u) :
       simp [hvu.ne, hxv, hxu]
 
 /-- For fixed center `v`, each triangle through the center has two other corners. -/
-theorem link_count (v : V) :
+theorem q41 (v : V) :
     (∑ u ∈ G.neighborFinset v, ((G.neighborFinset v).filter (G.Adj u)).card) =
       2 * ((G.cliqueFinset 3).filter fun t => v ∈ t).card := by
   classical
@@ -998,7 +998,7 @@ theorem link_count (v : V) :
     _ = ∑ u ∈ G.neighborFinset v, (Ts.filter fun t => u ∈ t).card := by
       apply Finset.sum_congr rfl
       intro u hu
-      rw [common_neighbors_count G ((G.mem_neighborFinset v u).mp hu)]
+      rw [q5 G ((G.mem_neighborFinset v u).mp hu)]
       simp [Ts, Finset.filter_filter]
     _ = ∑ t ∈ Ts, ((G.neighborFinset v).filter fun u => u ∈ t).card := by
       simp only [Finset.card_filter]
@@ -1018,11 +1018,11 @@ theorem link_count (v : V) :
 
 /-- Across all centers, the two orientations of every triangle are counted at each of
 its three vertices. -/
-theorem sum_link_count :
+theorem q23 :
     (∑ v, ∑ u ∈ G.neighborFinset v, ((G.neighborFinset v).filter (G.Adj u)).card) =
       6 * (G.cliqueFinset 3).card := by
   classical
-  simp_rw [link_count]
+  simp_rw [q41]
   have htranspose : (∑ v : V, ((G.cliqueFinset 3).filter fun t => v ∈ t).card) =
       ∑ t ∈ G.cliqueFinset 3, (Finset.univ.filter fun v => v ∈ t).card := by
     simp only [Finset.card_filter]
@@ -1048,50 +1048,50 @@ section
 
 variable {V : Type*} [DecidableEq V]
 
-private def PairColorable (F : SimpleGraph V) : Prop :=
+private def q27 (F : SimpleGraph V) : Prop :=
   ∃ c : V → V → Bool, (∀ x y, c x y = c y x) ∧
     ∀ x y z, F.Adj x y → F.Adj x z → F.Adj y z → ¬ (c x y = c x z ∧ c x y = c y z)
 
-private lemma triangle_pairs (x y z : V) (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
+private lemma q22 (x y z : V) (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
     pairs {x, y, z} = {s(x,y), s(x,z), s(y,z)} := by
   ext e
   induction e using Sym2.inductionOn with
   | _ a b =>
-    simp only [mk_mem_pairs, mem_insert, mem_singleton, Sym2.eq_iff]
+    simp only [q34, mem_insert, mem_singleton, Sym2.eq_iff]
     grind
 
-private lemma bichromatic_three {E : Type*} [DecidableEq E] (c : E → Bool) (a b d : E) :
-    Bichromatic c {a, b, d} ↔ ¬ (c a = c b ∧ c a = c d) := by
-  cases ha : c a <;> cases hb : c b <;> cases hd : c d <;> simp [Bichromatic, ha, hb, hd]
+private lemma q15 {E : Type*} [DecidableEq E] (c : E → Bool) (a b d : E) :
+    q37 c {a, b, d} ↔ ¬ (c a = c b ∧ c a = c d) := by
+  cases ha : c a <;> cases hb : c b <;> cases hd : c d <;> simp [q37, ha, hb, hd]
 
-private lemma colorable_iff (F : SimpleGraph V) :
-    PairColorable F ↔ ∃ c, GoodColoring F c := by
+private lemma q28 (F : SimpleGraph V) :
+    q27 F ↔ ∃ c, q33 F c := by
   constructor
   · rintro ⟨c, hs, h⟩
     let f := Sym2.lift ⟨c, hs⟩
     refine ⟨f, fun t ht => ?_⟩
     obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := is3Clique_iff.mp ht
-    rw [triangle_pairs x y z hxy.ne hxz.ne hyz.ne, bichromatic_three]
+    rw [q22 x y z hxy.ne hxz.ne hyz.ne, q15]
     exact h x y z hxy hxz hyz
   · rintro ⟨c, h⟩
     refine ⟨fun x y => c s(x,y), fun x y => congrArg c Sym2.eq_swap, ?_⟩
     intro x y z hxy hxz hyz
     have hh := h _ (is3Clique_triple_iff.mpr ⟨hxy, hxz, hyz⟩)
-    rwa [triangle_pairs x y z hxy.ne hxz.ne hyz.ne, bichromatic_three] at hh
+    rwa [q22 x y z hxy.ne hxz.ne hyz.ne, q15] at hh
 
-private lemma density_from_pair_coloring [Fintype V] (F : SimpleGraph V)
-    (hbad : ¬ PairColorable F) (hproper : ∀ F' < F, PairColorable F') :
+private lemma q2 [Fintype V] (F : SimpleGraph V)
+    (hbad : ¬ q27 F) (hproper : ∀ F' < F, q27 F') :
     Nat.card F.edgeSet ≤ Nat.card (F.cliqueSet 3) := by
-  apply minimal_core_density
-  refine ⟨fun h => hbad ((colorable_iff F).mpr h), ?_⟩
+  apply q10
+  refine ⟨fun h => hbad ((q28 F).mpr h), ?_⟩
   intro F' hF' hle
   by_contra h
-  exact hF' ((colorable_iff F').mp (hproper F' (lt_of_le_not_ge hle h)))
+  exact hF' ((q28 F').mp (hproper F' (lt_of_le_not_ge hle h)))
 
 end
 
 open scoped Classical in
-private lemma ordered_density {V : Type*} [Fintype V] (F : SimpleGraph V)
+private lemma q20 {V : Type*} [Fintype V] (F : SimpleGraph V)
     (h : Nat.card F.edgeSet ≤ Nat.card (F.cliqueSet 3)) :
     3 * (∑ v, (univ.filter (F.Adj v)).card) ≤
       ∑ v, ∑ u ∈ univ.filter (F.Adj v), (univ.filter fun z => F.Adj v z ∧ F.Adj u z).card := by
@@ -1105,7 +1105,7 @@ private lemma ordered_density {V : Type*} [Fintype V] (F : SimpleGraph V)
     _ = 6 * F.edgeFinset.card := by omega
     _ ≤ 6 * (F.cliqueFinset 3).card := Nat.mul_le_mul_left 6 h
     _ = ∑ v, ∑ u ∈ F.neighborFinset v, ((F.neighborFinset v).filter (F.Adj u)).card :=
-      (Erdos151.DenseLink.sum_link_count F).symm
+      (Erdos151.DenseLink.q23 F).symm
     _ = _ := by
       apply Finset.sum_congr rfl
       intro v _
@@ -1118,7 +1118,7 @@ private lemma ordered_density {V : Type*} [Fintype V] (F : SimpleGraph V)
 end Erdos151PairColoring
 
 theorem OMA.solution : OMA.R_Erdos151_erdos_151_variants_cliqueFree_four_R1_H1_R1_H1_R1_H1_R1_H1_R1.H4 := by
-  refine ⟨Erdos151Seven.link_extension, ?_⟩
+  refine ⟨Erdos151Seven.q24, ?_⟩
   intro n F hbad hproper
-  exact Erdos151PairColoring.ordered_density F
-    (Erdos151PairColoring.density_from_pair_coloring F hbad hproper)
+  exact Erdos151PairColoring.q20 F
+    (Erdos151PairColoring.q2 F hbad hproper)

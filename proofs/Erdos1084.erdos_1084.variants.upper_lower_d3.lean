@@ -587,83 +587,17 @@ open Finset
 /- Three-dimensional Euclidean space. -/
 abbrev E3 := EuclideanSpace ℝ (Fin 3)
 
-/- A hard-core configuration in space: no two particles closer than `1`. -/
-def HardCore (X : Finset E3) : Prop :=
-  ∀ z ∈ X, ∀ w ∈ X, z ≠ w → 1 ≤ dist z w
 
 open scoped Classical in
 /- The particles bonded to `z`. -/
 noncomputable def neighbors (X : Finset E3) (z : E3) : Finset E3 :=
   X.filter (fun w => dist z w = 1)
 
-/- Twice the contact number. -/
-noncomputable def contactCount (X : Finset E3) : ℕ := ∑ z ∈ X, (neighbors X z).card
-
-/- **The hypothesis this file is conditional on**: the kissing number of `ℝ³` is at most 12.
-
-True (Schütte–van der Waerden 1953); proved in `KissingNumber/Musin.lean` as
-`kissingBound3`. -/
 def KissingBound3 : Prop :=
   ∀ S : Finset E3, (∀ u ∈ S, ‖u‖ = 1) →
     (∀ u ∈ S, ∀ v ∈ S, u ≠ v → 1 ≤ dist u v) → S.card ≤ 12
 
-/- Given the kissing bound, no particle has more than twelve bonds. -/
-theorem card_neighbors_le_twelve (hk : KissingBound3) {X : Finset E3} (hX : HardCore X)
-    (z : E3) : (neighbors X z).card ≤ 12 := by
-  classical
-  have hinj : Set.InjOn (· - z) (neighbors X z) := fun a _ b _ h => by
-    simpa using sub_left_injective h
-  rw [← Finset.card_image_of_injOn hinj]
-  refine hk _ ?_ ?_
-  · intro u hu
-    simp only [Finset.mem_image, neighbors, Finset.mem_filter] at hu
-    obtain ⟨w, ⟨_, hw2⟩, rfl⟩ := hu
-    rw [← hw2, dist_eq_norm]
-    exact norm_sub_rev w z
-  · intro u hu v hv huv
-    simp only [Finset.mem_image, neighbors, Finset.mem_filter] at hu hv
-    obtain ⟨a, ⟨ha1, _⟩, rfl⟩ := hu
-    obtain ⟨b, ⟨hb1, _⟩, rfl⟩ := hv
-    have hab : a ≠ b := fun h => huv (by rw [h])
-    have hd : dist (a - z) (b - z) = dist a b := by
-      simp [dist_eq_norm, sub_sub_sub_cancel_right]
-    rw [hd]
-    exact hX a ha1 b hb1 hab
 
-/- **The bulk bound**: a packing of `N` balls has at most `6N` contacts (`contactCount`
-counts each twice). A handshake; all the content is in the kissing bound it assumes. -/
-theorem contactCount_le (hk : KissingBound3) {X : Finset E3} (hX : HardCore X) :
-    contactCount X ≤ 12 * X.card := by
-  calc contactCount X ≤ ∑ _z ∈ X, 12 :=
-        Finset.sum_le_sum fun z _ => card_neighbors_le_twelve hk hX z
-    _ = 12 * X.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-
-/- ## Building the Delsarte machinery
-
-`KissingBound3` has to come from somewhere. The route is Delsarte's linear-programming bound,
-and computing it (`scripts/delsarte_lp.py`) shows exactly what is needed:
-
-| Legendre degree | bound on the kissing number |
-|---|---|
-| 2 | infeasible |
-| 3 | 24 |
-| 4 | 14 |
-| **5** | **13.2857 → ≤ 13** |
-| 9–12 | 13.16, saturating |
-
-`pd_nine` below is proved anyway: the LP cannot reach 12 at any degree, but Musin's cap
-extension needs degree 9 specifically, and degrees 6–8 are worthless (identical LP optimum to
-degree 5).
-
-Two things follow. Degree 5 suffices for `≤ 13` — the Newton–Gregory bound. And the LP
-**never** reaches 12 however high the degree goes, which is why Musin's cap extension exists.
-
-The engine is: for unit vectors on `S²`, `∑ᵤ∑ᵥ Pₖ(⟨u,v⟩) ≥ 0` for every `k`. Each such fact
-is an explicit sum of squares of the harmonic part of the `k`-th moment tensor. Below are the
-skeleton and rungs `k = 1,2,3`; `k = 4,5` are the remaining work.
--/
-
-/- Dot product in `ℝ³`, written out so no inner-product-space instances are involved. -/
 def dot3 (u v : Fin 3 → ℝ) : ℝ := u 0 * v 0 + u 1 * v 1 + u 2 * v 2
 
 /- The moment matrix `M a b = ∑ᵤ uₐ u_b`. Its harmonic (traceless) part is what makes the
@@ -1221,109 +1155,11 @@ theorem pd_nine {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1)
   linarith [hfin, hnn]
 
 
-/- **The Delsarte bound.** If `f` is non-positive on the off-diagonal inner products and its
-aggregated positivity gives `c₀N² ≤ ∑∑f`, then `N ≤ f(1)/c₀`.
 
-The `hpos` hypothesis is what the degree-by-degree positivity facts above supply, once `f` is
-written with non-negative Legendre coefficients. -/
-theorem lp_bound {S : Finset (Fin 3 → ℝ)} {f : ℝ → ℝ} {c0 : ℝ} (hc0 : 0 < c0)
-    (hne : S.Nonempty) (hunit : ∀ u ∈ S, dot3 u u = 1)
-    (hoff : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → f (dot3 u v) ≤ 0)
-    (hpos : c0 * (S.card : ℝ) ^ 2 ≤ ∑ u ∈ S, ∑ v ∈ S, f (dot3 u v)) :
-    (S.card : ℝ) ≤ f 1 / c0 := by
-  classical
-  have hrow : ∀ u ∈ S, ∑ v ∈ S, f (dot3 u v) ≤ f 1 := by
-    intro u hu
-    rw [← Finset.add_sum_erase S _ hu, hunit u hu]
-    have : ∑ v ∈ S.erase u, f (dot3 u v) ≤ 0 :=
-      Finset.sum_nonpos fun v hv =>
-        hoff u hu v (Finset.mem_of_mem_erase hv) (Ne.symm (Finset.ne_of_mem_erase hv))
-    linarith
-  have hle : ∑ u ∈ S, ∑ v ∈ S, f (dot3 u v) ≤ (S.card : ℝ) * f 1 := by
-    calc ∑ u ∈ S, ∑ v ∈ S, f (dot3 u v) ≤ ∑ _u ∈ S, f 1 := Finset.sum_le_sum hrow
-      _ = (S.card : ℝ) * f 1 := by rw [Finset.sum_const, nsmul_eq_mul]
-  have hN : (0:ℝ) < S.card := by exact_mod_cast Finset.card_pos.mpr hne
-  rw [le_div_iff₀ hc0]
-  nlinarith [hpos, hle]
-
-
-/- ## The bound: at most thirteen
-
-Assembling the certificate. `f(t) = (t + 15/17)²(t + 7/22)²(t − 1/2)` has all six Legendre
-coefficients positive (`c₀ = 121538/524535`), so degrees 1–5 positivity gives
-`c₀N² ≤ ∑∑f`; and its factored form makes `f ≤ 0` on `t ≤ 1/2` immediate. Then
-`N ≤ f(1)/c₀ = 807360/60769 = 13.2857… < 14`.
-
-The rational certificate was found by exact search near the numerical LP optimum
-(`scripts/delsarte_lp.py`); the true optimum `93/7` is not attained at nice rationals but is
-not needed — anything below 14 suffices. -/
-
-/- **At most thirteen unit vectors on `S²` can be pairwise at angle `≥ 60°`.**
-
-This is the Newton–Gregory bound. It is *not* the kissing number, which is 12: no
-linear-programming certificate can reach 12, since the LP optimum saturates near 13.16
-(see `scripts/delsarte_lp.py`). Closing the last unit needs Musin's cap extension. -/
-theorem card_le_thirteen {S : Finset (Fin 3 → ℝ)} (hne : S.Nonempty)
-    (hunit : ∀ u ∈ S, dot3 u u = 1)
-    (hcode : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → dot3 u v ≤ 1 / 2) :
-    S.card ≤ 13 := by
-  have hcard : ∑ u ∈ S, ∑ v ∈ S, (1 : ℝ) = ((S.card : ℝ)) ^ 2 := by
-    simp [Finset.sum_const, nsmul_eq_mul]; ring
-  -- expand ∑∑f in the monomial basis
-  have hexp : ∑ u ∈ S, ∑ v ∈ S,
-        ((dot3 u v + 15/17) ^ 2 * (dot3 u v + 7/22) ^ 2 * (dot3 u v - 1/2))
-      = (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 5)
-        + (711/374) * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 4)
-        + (112215/139876) * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 3)
-        + (-91561/279752) * (∑ u ∈ S, ∑ v ∈ S, (dot3 u v) ^ 2)
-        + (-9030/34969) * (∑ u ∈ S, ∑ v ∈ S, dot3 u v)
-        + (-11025/279752) * ((S.card : ℝ)) ^ 2 := by
-    rw [← hcard]
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
-    ring
-  have key := lp_bound (f := fun t => (t + 15/17) ^ 2 * (t + 7/22) ^ 2 * (t - 1/2))
-    (c0 := 121538/524535) (by norm_num) hne hunit
-    (fun u hu v hv huv => by
-      have h := hcode u hu v hv huv
-      nlinarith [mul_nonneg (sq_nonneg (dot3 u v + 15/17)) (sq_nonneg (dot3 u v + 7/22))])
-    (by
-      rw [hexp]
-      linarith [pd_one S, pd_two hunit, pd_three hunit, pd_four hunit, pd_five hunit])
-  norm_num at key
-  have h14 : (S.card : ℝ) < 14 := lt_of_le_of_lt key (by norm_num)
-  have : S.card < 14 := by exact_mod_cast h14
-  omega
-
-
-/- ## Musin's polynomial
-
-`pd_nine` exists in order to run Musin's `13 → 12` argument, whose engine is the degree-9
-polynomial
-
-`f = P₀ + (8/5)P₁ + (87/25)P₂ + (33/20)P₃ + (49/25)P₄ + (1/10)P₅ + (8/25)P₉`
-
-with every Legendre coefficient nonnegative and `c₀ = 1`. Two properties are needed of it, and
-both are proved here: it is nonpositive on `[-59/100, 1/2]`, and — because of the nonnegative
-coefficients — it aggregates to `S(X) ≥ N²`.
-
-What is *not* here is Musin's Lemma 3, `S(X) < 13N`, which is where the remaining work is. -/
-
-/- Musin's degree-9 polynomial, cleared of denominators. `f(1) = 1011/100`. -/
 noncomputable def musinF (t : ℝ) : ℝ :=
   (12155 * t ^ 9 - 25740 * t ^ 7 + 18333 * t ^ 5 + 3430 * t ^ 4 - 3320 * t ^ 3
     - 852 * t ^ 2 + 40 * t - 2) / 400
 
-theorem musinF_one : musinF 1 = 1011 / 100 := by rw [musinF]; norm_num
-
-/- **Musin's polynomial is nonpositive on `[-59/100, 1/2]`.**
-
-The certificate is Markov–Lukács: `-f = (t + 59/100)·s₁ + (1/2 - t)·s₂` with `s₁, s₂` sums of
-squares, found by semidefinite programming and rounded to exact rationals (the rounding
-fix-up decouples into 2×2 blocks, so the identity below holds in `ℚ` on the nose).
-
-`f(1/2) = -37/204800`, so the bound is tight at the right endpoint; the interior margins are
-about ten times larger. -/
 theorem musin_f_nonpos {t : ℝ} (h1 : -59/100 ≤ t) (h2 : t ≤ 1/2) : musinF t ≤ 0 := by
   rw [musinF, div_nonpos_iff]
   refine Or.inr ⟨?_, by norm_num⟩
@@ -1358,43 +1194,8 @@ theorem musin_lemma2 {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u
   linarith [pd_one S, pd_two hunit, pd_three hunit, pd_four hunit, pd_five hunit,
     pd_nine hunit, hexp]
 
-/- **`f(s) ≤ f(-1) = 277/100` on `[-1, -59/100]`.**
-
-The far half of the picture: a point deep in the cap contributes at most what the antipode
-itself contributes. Markov–Lukács again, but `f(-1) = 277/100` *exactly*, so the polynomial
-`1108 - 400f` has a genuine root at the left endpoint and the Gram matrix there is forced to
-be singular. Dividing that root out first leaves a degree-8 problem that is strictly positive
-and very well conditioned. -/
-theorem musinF_le_antipode {s : ℝ} (h1 : -1 ≤ s) (h2 : s ≤ -59/100) :
-    musinF s ≤ 277/100 := by
-  have h3 : (0:ℝ) ≤ s + 1 := by linarith
-  have h4 : (0:ℝ) ≤ -59/100 - s := by linarith
-  have hs0 : (0:ℝ) ≤ (35603114833/4000000) * ((1) + (1509340609013/1780155741650) * s ^ 1 + (-10241552784/35603114833) * s ^ 2 + (10085189216/35603114833) * s ^ 3 + (15755402900/35603114833) * s ^ 4) ^ 2 + (3179788589364019615154631/356031148330000000000) * ((1) * s ^ 1 + (604008504460331379657700/1059929529788006538384877) * s ^ 2 + (-1179707744912929194870400/3179788589364019615154631) * s ^ 3 + (16363887445731573105000/1059929529788006538384877) * s ^ 4) ^ 2 + (900540702154730556505519399459272333/105992952978800653838487700000000) * ((1) * s ^ 2 + (807694259683317744885137378001063359/1801081404309461113011038798918544666) * s ^ 3 + (-444293271660575187268775948381816800/900540702154730556505519399459272333) * s ^ 4) ^ 2 + (4084651109103329394814576343442985793382100524643/360216280861892222602207759783708933200000000) * ((1) * s ^ 3 + (3855005076418804734659875742891127631865088730468/4084651109103329394814576343442985793382100524643) * s ^ 4) ^ 2 + (296950049373516718456396446358977384488424406011291626196151/306348833182749704611093225758223934503657539348225000000) * ((1) * s ^ 4) ^ 2 := by positivity
-  have hs1 : (0:ℝ) ≤ (528188387/40000) * ((1) + (-4027188384/13204709675) * s ^ 1 + (72781289/2640941935) * s ^ 2 + (-517044726/2640941935) * s ^ 3) ^ 2 + (74469497772628270947/6602354837500000) * ((1) * s ^ 1 + (-918715570409667015/49646331848418847298) * s ^ 2 + (19777273403232150565/74469497772628270947) * s ^ 3) ^ 2 + (1172697552184277282706000807643/49646331848418847298000000) * ((1) * s ^ 2 + (-871746286494808151842503424670/1172697552184277282706000807643) * s ^ 3) ^ 2 + (22310367357327284425966292475722388918889/1759046328276415924059001211464500000) * ((1) * s ^ 3) ^ 2 := by positivity
-  have key : (0:ℝ) ≤ (s + 1) * (((35603114833/4000000) * ((1) + (1509340609013/1780155741650) * s ^ 1 + (-10241552784/35603114833) * s ^ 2 + (10085189216/35603114833) * s ^ 3 + (15755402900/35603114833) * s ^ 4) ^ 2 + (3179788589364019615154631/356031148330000000000) * ((1) * s ^ 1 + (604008504460331379657700/1059929529788006538384877) * s ^ 2 + (-1179707744912929194870400/3179788589364019615154631) * s ^ 3 + (16363887445731573105000/1059929529788006538384877) * s ^ 4) ^ 2 + (900540702154730556505519399459272333/105992952978800653838487700000000) * ((1) * s ^ 2 + (807694259683317744885137378001063359/1801081404309461113011038798918544666) * s ^ 3 + (-444293271660575187268775948381816800/900540702154730556505519399459272333) * s ^ 4) ^ 2 + (4084651109103329394814576343442985793382100524643/360216280861892222602207759783708933200000000) * ((1) * s ^ 3 + (3855005076418804734659875742891127631865088730468/4084651109103329394814576343442985793382100524643) * s ^ 4) ^ 2 + (296950049373516718456396446358977384488424406011291626196151/306348833182749704611093225758223934503657539348225000000) * ((1) * s ^ 4) ^ 2) + (s + 1) * (-59/100 - s) * ((528188387/40000) * ((1) + (-4027188384/13204709675) * s ^ 1 + (72781289/2640941935) * s ^ 2 + (-517044726/2640941935) * s ^ 3) ^ 2 + (74469497772628270947/6602354837500000) * ((1) * s ^ 1 + (-918715570409667015/49646331848418847298) * s ^ 2 + (19777273403232150565/74469497772628270947) * s ^ 3) ^ 2 + (1172697552184277282706000807643/49646331848418847298000000) * ((1) * s ^ 2 + (-871746286494808151842503424670/1172697552184277282706000807643) * s ^ 3) ^ 2 + (22310367357327284425966292475722388918889/1759046328276415924059001211464500000) * ((1) * s ^ 3) ^ 2)) :=
-    mul_nonneg h3 (add_nonneg hs0 (mul_nonneg (mul_nonneg h3 h4) hs1))
-  rw [musinF, div_le_iff₀ (by norm_num : (0:ℝ) < 400)]
-  nlinarith [key]
-
-/- **`h₀ < 13` and `h₁ < 13`**, the first two cases of Musin's Lemma 3.
-
-`h₀ = f(1) = 1011/100`. `h₁ = f(1) + f(-1) = 1288/100 = 12.88`: a single point in the cap
-contributes at most `f(-1)`. Both are comfortably under `13`; the remaining cases `h₂, h₃, h₄`
-need the geometry of several points in the cap and are not proved here. -/
 theorem musin_h_zero : musinF 1 < 13 := by rw [musinF]; norm_num
 
-theorem musin_h_one {s : ℝ} (h1 : -1 ≤ s) (h2 : s ≤ -59/100) :
-    musinF 1 + musinF s < 13 := by
-  have h := musinF_le_antipode h1 h2
-  have h0 : musinF 1 = 1011/100 := by rw [musinF]; norm_num
-  rw [h0]
-  linarith
-
-/- ## Harvesting thirteen
-
-`card_le_thirteen` is unconditional, so the physics it implies should be too. It is stated
-for `Fin 3 → ℝ` with `dot3`; the configurations live in `EuclideanSpace ℝ (Fin 3)` with its
-norm. The two are the same type, and these lemmas are the dictionary. -/
 
 theorem dot3_eq_inner (u v : E3) : dot3 u v = inner ℝ u v := by
   rw [PiLp.inner_apply]
@@ -1412,84 +1213,9 @@ theorem dot3_le_half {u v : E3} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (h : 1 ≤
   rw [dot3_eq_inner]
   linarith
 
-/- **The Newton–Gregory bound, in the configuration's own language.**
 
-`EuclideanSpace ℝ (Fin 3)` is `WithLp 2 (Fin 3 → ℝ)`, which is a *structure*, not a type
-synonym — so the plain-function statement has to be transported across `WithLp.ofLp`. -/
-theorem kissing_le_thirteen (S : Finset E3) (hunit : ∀ u ∈ S, ‖u‖ = 1)
-    (hsep : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → 1 ≤ dist u v) : S.card ≤ 13 := by
-  classical
-  have hinj : Set.InjOn (fun u : E3 => WithLp.ofLp u) ↑S :=
-    fun a _ b _ h => WithLp.ofLp_injective _ h
-  rw [← Finset.card_image_of_injOn hinj]
-  set T : Finset (Fin 3 → ℝ) := S.image (fun u : E3 => WithLp.ofLp u) with hT
-  have hmem : ∀ x ∈ T, ∃ w ∈ S, WithLp.ofLp w = x := by
-    intro x hx
-    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hx
-    exact ⟨w, hw, rfl⟩
-  rcases T.eq_empty_or_nonempty with h | hne
-  · simp [h]
-  refine card_le_thirteen hne (fun x hx => ?_) (fun x hx y hy hxy => ?_)
-  · obtain ⟨w, hw, rfl⟩ := hmem x hx
-    exact dot3_self_of_norm (hunit w hw)
-  · obtain ⟨w, hw, rfl⟩ := hmem x hx
-    obtain ⟨w', hw', rfl⟩ := hmem y hy
-    exact dot3_le_half (hunit w hw) (hunit w' hw')
-      (hsep w hw w' hw' fun h => hxy (by rw [h]))
 
-/- **Unconditional**: no particle has more than thirteen bonds. -/
-theorem card_neighbors_le_thirteen {X : Finset E3} (hX : HardCore X) (z : E3) :
-    (neighbors X z).card ≤ 13 := by
-  classical
-  have hinj : Set.InjOn (· - z) (neighbors X z) := fun a _ b _ h => by
-    simpa using sub_left_injective h
-  rw [← Finset.card_image_of_injOn hinj]
-  refine kissing_le_thirteen _ ?_ ?_
-  · intro u hu
-    simp only [Finset.mem_image, neighbors, Finset.mem_filter] at hu
-    obtain ⟨w, ⟨_, hw2⟩, rfl⟩ := hu
-    rw [← hw2, dist_eq_norm]
-    exact norm_sub_rev w z
-  · intro u hu v hv huv
-    simp only [Finset.mem_image, neighbors, Finset.mem_filter] at hu hv
-    obtain ⟨a, ⟨ha1, _⟩, rfl⟩ := hu
-    obtain ⟨b, ⟨hb1, _⟩, rfl⟩ := hv
-    have hab : a ≠ b := fun h => huv (by rw [h])
-    have hd : dist (a - z) (b - z) = dist a b := by
-      simp [dist_eq_norm, sub_sub_sub_cancel_right]
-    rw [hd]
-    exact hX a ha1 b hb1 hab
 
-/- **Unconditional bulk bound**, `2E ≤ 13N`. -/
-theorem contactCount_le_thirteen {X : Finset E3} (hX : HardCore X) :
-    contactCount X ≤ 13 * X.card := by
-  calc contactCount X ≤ ∑ _z ∈ X, 13 :=
-        Finset.sum_le_sum fun z _ => card_neighbors_le_thirteen hX z
-    _ = 13 * X.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-
-/- The energy of a hard-core configuration in space: `-1` per bond. -/
-noncomputable def energy (X : Finset E3) : ℝ := -(contactCount X : ℝ) / 2
-
-/- **`E ≥ −6.5N`, unconditionally.**
-
-The kissing bound `12` would give `−6N`, and that is the true constant; `13` is what a
-linear-programming certificate can prove, and `13.158` is what the method can *ever* prove
-(`scripts/delsarte_lp.py`). The gap of one half per particle is the whole thirteen-spheres
-problem. -/
-theorem energy_ge_thirteen {X : Finset E3} (hX : HardCore X) :
-    -(13 / 2 : ℝ) * X.card ≤ energy X := by
-  have h := contactCount_le_thirteen hX
-  have hr : (contactCount X : ℝ) ≤ 13 * (X.card : ℝ) := by exact_mod_cast h
-  rw [energy]
-  linarith
-
-/- The conditional bound, for comparison: the kissing number `12` gives `−6N`. -/
-theorem energy_ge_twelve (hk : KissingBound3) {X : Finset E3} (hX : HardCore X) :
-    -6 * (X.card : ℝ) ≤ energy X := by
-  have h := contactCount_le hk hX
-  have hr : (contactCount X : ℝ) ≤ 12 * (X.card : ℝ) := by exact_mod_cast h
-  rw [energy]
-  linarith
 
 end Kissing3D
 
@@ -3854,15 +3580,6 @@ theorem musinH4_holds : MusinH4 :=
 
 /- ### Unconditional statements -/
 
-/- **The kissing number of three-space is twelve.** -/
-theorem card_le_twelve' {S : Finset (Fin 3 → ℝ)} (hunit : ∀ u ∈ S, dot3 u u = 1)
-    (hcode : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → dot3 u v ≤ 1/2) : S.card ≤ 12 :=
-  card_le_twelve musinH3_holds musinH4_holds hunit hcode
-
-
-/- ### Back to the sphere -/
-
-/- **At most twelve unit vectors on `S²` are pairwise at distance one.** -/
 theorem kissing_le_twelve (H3 : MusinH3) (H4 : MusinH4) (S : Finset E3)
     (hunit : ∀ u ∈ S, ‖u‖ = 1) (hsep : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → 1 ≤ dist u v) :
     S.card ≤ 12 := by
@@ -3888,15 +3605,6 @@ to the two remaining polynomial inequalities. -/
 theorem kissingBound3_of (H3 : MusinH3) (H4 : MusinH4) : KissingBound3 :=
   fun S h1 h2 => kissing_le_twelve H3 H4 S h1 h2
 
-/- **`E ≥ −6N`** for a hard-core configuration in `ℝ³`, modulo `h₃` and `h₄`. This is the 3D
-bulk bound: the exact analogue of `E ≥ −3N` in the plane. -/
-theorem energy_ge_six (H3 : MusinH3) (H4 : MusinH4) {X : Finset E3} (hX : HardCore X) :
-    -6 * (X.card : ℝ) ≤ energy X :=
-  energy_ge_twelve (kissingBound3_of H3 H4) hX
-
-/- ### Unconditional forms of the sphere statements -/
-
-/- **`KissingBound3`**, unconditionally. -/
 theorem kissingBound3 : KissingBound3 := kissingBound3_of musinH3_holds musinH4_holds
 end Kissing3D
 

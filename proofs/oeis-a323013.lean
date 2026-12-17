@@ -35,10 +35,6 @@ lemma fin (w v i k j : ℕ) (hk : k = i + 1) (hv : w = v) (h1 : Nat.fib i ≤ v)
   subst hv hk
   exact ⟨i + 1, j, h2, key w i h1, h3⟩
 
-lemma T0e (m : ℕ) : T (2 * m + 2) 0 = Nat.fib (3 * m + 3) := col_even m
-
-lemma T0o (m : ℕ) : T (2 * m + 1) 0 = Nat.fib (3 * m + 2) := col_odd m
-
 lemma T1 (n : ℕ) : T (n + 1) 1 = col (n + 1) + col n := by
   simp [T]
 
@@ -86,21 +82,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a323013.main := by
   interval_cases k
   · rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
     · obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-      obtain ⟨f2, f3, f4, f5, f6, f7, f8, p⟩ := fibs m
-      exact fin _ _ (3 * m + 3) (3 * m + 4) (3 * m + 2) rfl (T0e m) (by omega) (by omega) (by omega)
-    · obtain ⟨f2, f3, f4, f5, f6, f7, f8, p⟩ := fibs m
-      exact fin _ _ (3 * m + 2) (3 * m + 3) (3 * m + 1) rfl (T0o m) (by omega) (by omega) (by omega)
+      have := fibs m
+      exact fin _ _ (3 * m + 3) (3 * m + 4) (3 * m + 2) rfl (col_even m) (by omega) (by omega) (by omega)
+    · have := fibs m
+      exact fin _ _ (3 * m + 2) (3 * m + 3) (3 * m + 1) rfl (col_odd m) (by omega) (by omega) (by omega)
   · rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
     · obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-      obtain ⟨f2, f3, f4, f5, f6, f7, f8, p⟩ := fibs m
+      have := fibs m
       exact fin _ _ (3 * m + 4) (3 * m + 5) (3 * m + 3) rfl (T1e m) (by omega) (by omega) (by omega)
     · obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-      obtain ⟨f2, f3, f4, f5, f6, f7, f8, p⟩ := fibs m
+      have := fibs m
       exact fin _ _ (3 * m + 5) (3 * m + 6) (3 * m + 2) rfl (T1o m) (by omega) (by omega) (by omega)
   · rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
     · obtain ⟨m, rfl⟩ : ∃ m', m = m' + 2 := ⟨m - 2, by omega⟩
-      obtain ⟨f2, f3, f4, f5, f6, f7, f8, p⟩ := fibs m
+      have := fibs m
       exact fin _ _ (3 * m + 7) (3 * m + 8) (3 * m + 2) rfl (T2e m) (by omega) (by omega) (by omega)
     · obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-      obtain ⟨f2, f3, f4, f5, f6, f7, f8, p⟩ := fibs m
+      have := fibs m
       exact fin _ _ (3 * m + 6) (3 * m + 7) (3 * m + 4) rfl (T2o m) (by omega) (by omega) (by omega)

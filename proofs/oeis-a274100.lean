@@ -116,31 +116,22 @@ theorem closed (n : ℕ) (hn : 2 ≤ n) :
   rcases pow_mod n hn with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · have hq := (P4_closed48 (2 ^ n / 12)).1
     rw [show 12 * (2 ^ n / 12) + 4 = 2 ^ n by omega] at hq
-    have hz : (144 : ℤ) * (P4 (2 ^ n) : ℤ) =
-        ((2 ^ n : ℕ) : ℤ) ^ 3 + 15 * ((2 ^ n : ℕ) : ℤ) ^ 2 + 72 * ((2 ^ n : ℕ) : ℤ) + 128 := by
-      exact_mod_cast hq
-    push_cast at hz
-    rw [h2]
-    linear_combination hz
+    norm_num [h2]
+    exact_mod_cast hq
   · have hq := (P4_closed48 (2 ^ n / 12)).2
     rw [show 12 * (2 ^ n / 12) + 8 = 2 ^ n by omega] at hq
-    have hz : (144 : ℤ) * (P4 (2 ^ n) : ℤ) =
-        ((2 ^ n : ℕ) : ℤ) ^ 3 + 15 * ((2 ^ n : ℕ) : ℤ) ^ 2 + 72 * ((2 ^ n : ℕ) : ℤ) + 112 := by
-      exact_mod_cast hq
-    push_cast at hz
     rw [h2]
-    linear_combination hz
+    ring_nf at hq ⊢
+    exact_mod_cast hq
 
 end PA274100
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a274100.main := by
-  have aeq : ∀ n, OMA.S_oeis_a274100.a n = PA274100.P4 (2 ^ n) :=
-    fun n => PA274100.count_eq (2 ^ n)
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
   simp only [show m + 7 - 1 = m + 6 by omega, show m + 7 - 2 = m + 5 by omega,
     show m + 7 - 3 = m + 4 by omega, show m + 7 - 4 = m + 3 by omega, show m + 7 - 5 = m + 2 by omega,
-    aeq]
+    OMA.S_oeis_a274100.a, PA274100.count_eq]
   have h7 := PA274100.closed (m + 7) (by omega)
   have h6 := PA274100.closed (m + 6) (by omega)
   have h5 := PA274100.closed (m + 5) (by omega)

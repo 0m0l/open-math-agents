@@ -1,46 +1,26 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R2_H2_R2_H2_R3
 
-/-!
-# Proof of Erdos101.erdos_101.R3.H2.R2.H2.R3.H2.R2.H2.R2.H2.R3.H2
-
-Rainbow secant projection onto disjoint parts `X ×ˢ Y`: each line meeting both `X` and `Y`
-maps injectively to a pair `(x, y) ∈ X ×ˢ Y` spanning it.
--/
-
 open EuclideanGeometry Finset
 open scoped EuclideanGeometry Classical
 
 private lemma line_eq_of_mem_pair {a b p q : ℝ²} (hpq : p ≠ q)
     (hp : p ∈ line[ℝ, a, b]) (hq : q ∈ line[ℝ, a, b]) :
     line[ℝ, p, q] = line[ℝ, a, b] := by
-  have hle : line[ℝ, p, q] ≤ line[ℝ, a, b] := by
-    rw [affineSpan_le]
-    intro x hx
-    rcases hx with rfl | rfl
-    · exact hp
-    · exact hq
-  apply le_antisymm hle
+  apply le_antisymm (affineSpan_pair_le_of_mem_of_mem hp hq)
   intro r hr
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq] at hp hq hr ⊢
   obtain ⟨tp, htp⟩ := hp
   obtain ⟨tq, htq⟩ := hq
   obtain ⟨tr, htr⟩ := hr
-  have hne : tq - tp ≠ 0 := by
-    intro h0
-    have hteq : tp = tq := by linarith
-    apply hpq
-    rw [← htp, ← htq, hteq]
+  have hne : tq - tp ≠ 0 := fun h0 => hpq (by rw [← htp, ← htq, show tp = tq by linarith])
   refine ⟨(tr - tp) / (tq - tp), ?_⟩
   ext i
   have hp_i : p i = (1 - tp) * a i + tp * b i := by
-    have := congrArg (fun v : ℝ² => v i) htp.symm
-    simpa [AffineMap.lineMap_apply_module] using this
+    simpa [AffineMap.lineMap_apply_module] using congrArg (fun v : ℝ² => v i) htp.symm
   have hq_i : q i = (1 - tq) * a i + tq * b i := by
-    have := congrArg (fun v : ℝ² => v i) htq.symm
-    simpa [AffineMap.lineMap_apply_module] using this
+    simpa [AffineMap.lineMap_apply_module] using congrArg (fun v : ℝ² => v i) htq.symm
   have hr_i : r i = (1 - tr) * a i + tr * b i := by
-    have := congrArg (fun v : ℝ² => v i) htr.symm
-    simpa [AffineMap.lineMap_apply_module] using this
+    simpa [AffineMap.lineMap_apply_module] using congrArg (fun v : ℝ² => v i) htr.symm
   simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
   rw [hp_i, hq_i, hr_i]
   field_simp [hne]
@@ -58,22 +38,13 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R2_H2_R2_H2_R3
     obtain ⟨hL4, hx, hy⟩ := hG L hL
     have hx_spec : px L ∈ X ∧ px L ∈ L := by simpa [px, hx] using hx.choose_spec
     have hy_spec : py L ∈ Y ∧ py L ∈ L := by simpa [py, hy] using hy.choose_spec
-    have hne : px L ≠ py L := by
-      intro heq
-      exact Finset.disjoint_left.mp hdisj hx_spec.1 (heq ▸ hy_spec.1)
     rcases hL4.1 with ⟨a, _, b, _, _, hLeq⟩
-    have hline : line[ℝ, px L, py L] = L := by
-      have hpx : px L ∈ line[ℝ, a, b] := hLeq.symm ▸ hx_spec.2
-      have hpy : py L ∈ line[ℝ, a, b] := hLeq.symm ▸ hy_spec.2
-      exact (line_eq_of_mem_pair hne hpx hpy).trans hLeq
-    exact ⟨hx_spec.1, hy_spec.1, hline⟩
+    exact ⟨hx_spec.1, hy_spec.1, (line_eq_of_mem_pair (fun (heq : px L = py L) => Finset.disjoint_left.mp hdisj hx_spec.1 (heq ▸ hy_spec.1))
+      (hLeq.symm ▸ hx_spec.2 : px L ∈ line[ℝ, a, b]) (hLeq.symm ▸ hy_spec.2 : py L ∈ line[ℝ, a, b])).trans hLeq⟩
   apply Finset.card_le_card_of_injOn f
   · intro L hL
     obtain ⟨hxX, hyY, hline⟩ := hrec L hL
     exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hxX, hyY⟩, by simpa [f, hline] using hL⟩
   · intro L₁ hL₁ L₂ hL₂ hf
-    have h1 := (hrec L₁ hL₁).2.2
-    have h2 := (hrec L₂ hL₂).2.2
-    have hx : px L₁ = px L₂ := congrArg Prod.fst hf
-    have hy : py L₁ = py L₂ := congrArg Prod.snd hf
-    rw [← h1, ← h2, hx, hy]
+    rw [← (hrec L₁ hL₁).2.2, ← (hrec L₂ hL₂).2.2, show px L₁ = px L₂ from congrArg Prod.fst hf,
+      show py L₁ = py L₂ from congrArg Prod.snd hf]

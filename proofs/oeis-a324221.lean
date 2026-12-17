@@ -12,6 +12,9 @@ import Mathlib.Logic.Relation
 import Mathlib.Data.Finite.Perm
 import Mathlib.Tactic
 
+open OMA.S_oeis_a324221
+variable {n : ℕ}
+
 /-
 Proof of the three formulas of OEIS A324221. The 120 relabelings of the five nodes act on all
 2n-regular loopless multigraphs, connected or not. Exactly one class is disconnected (a double
@@ -25,7 +28,6 @@ generating function follow from it.
 
 namespace A324221P
 
-open OMA.S_oeis_a324221
 
 /-- All `2n`-regular loopless multigraphs on `Fin 5`, connected or not. -/
 structure RG (n : ℕ) where
@@ -34,7 +36,6 @@ structure RG (n : ℕ) where
   loopless : ∀ i, mult i i = 0
   regular : ∀ i, ∑ j, mult i j = 2 * n
 
-variable {n : ℕ}
 
 theorem RG.ext' {G H : RG n} (h : G.mult = H.mult) : G = H := by
   obtain ⟨m1, s1, l1, r1⟩ := G
@@ -91,10 +92,6 @@ def mkRG (x01 x02 x03 x04 x12 x13 x14 x23 x24 x34 : ℕ)
       omega
     · show x04 + x14 + x24 + x34 + 0 = 2 * n
       omega
-
-theorem mkRG_mult (x01 x02 x03 x04 x12 x13 x14 x23 x24 x34 : ℕ) (h0 h1 h2 h3 h4) :
-    (mkRG (n := n) x01 x02 x03 x04 x12 x13 x14 x23 x24 x34 h0 h1 h2 h3 h4).mult =
-      mk10 x01 x02 x03 x04 x12 x13 x14 x23 x24 x34 := rfl
 
 /-- Every graph is given by its ten upper entries. -/
 theorem RG.eq_mk10 (G : RG n) :
@@ -404,8 +401,6 @@ def connQ : Orb n → Prop :=
     subst hσ
     exact propext (isConn_smul_iff H σ))
 
-theorem connQ_omk (G : RG n) : connQ (omk G) = IsConn G := rfl
-
 /-- The map from isomorphism classes of connected graphs to connected orbits. -/
 def toConnQ : Quot (@Iso n) → {ω : Orb n // connQ ω} :=
   Quot.lift (fun G => ⟨omk (toRG G), G.connected⟩) (by
@@ -468,9 +463,7 @@ end A324221P
 
 namespace A324221P
 
-open OMA.S_oeis_a324221
 
-variable {n : ℕ}
 
 /-- The number of labeled graphs fixed by a permutation. -/
 noncomputable def F (n : ℕ) (σ : Equiv.Perm (Fin 5)) : ℕ := Nat.card (MulAction.fixedBy (RG n) σ)
@@ -568,12 +561,7 @@ theorem ct7 : r7.cycleType = {5} := by
 
 theorem disj5 : Equiv.Perm.Disjoint (Fin.cycleRange (2 : Fin 5)) (Equiv.swap 3 4) := by
   intro x
-  fin_cases x
-  · exact Or.inr (Equiv.swap_apply_of_ne_of_ne (by decide) (by decide))
-  · exact Or.inr (Equiv.swap_apply_of_ne_of_ne (by decide) (by decide))
-  · exact Or.inr (Equiv.swap_apply_of_ne_of_ne (by decide) (by decide))
-  · exact Or.inl (Fin.cycleRange_of_gt (by decide))
-  · exact Or.inl (Fin.cycleRange_of_gt (by decide))
+  fin_cases x <;> decide
 
 theorem ct5 : r5.cycleType = {3, 2} := by
   rw [r5, disj5.cycleType_mul, Fin.cycleType_cycleRange (i := (2 : Fin 5)) (by decide),
@@ -680,9 +668,7 @@ end A324221P
 
 namespace A324221P
 
-open OMA.S_oeis_a324221
 
-variable {n : ℕ}
 
 /-! Counting tools. -/
 
@@ -810,40 +796,20 @@ theorem r3_eq : (⇑r3 : Fin 5 → Fin 5) = ![1, 0, 3, 2, 4] := by
 
 theorem r4_eq : (⇑r4 : Fin 5 → Fin 5) = ![1, 2, 0, 3, 4] := by
   funext x
-  fin_cases x
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_self _).trans rfl
-  · exact (Fin.cycleRange_of_gt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_gt (by decide)).trans rfl
+  fin_cases x <;> decide
 
 theorem r5_eq : (⇑r5 : Fin 5 → Fin 5) = ![1, 2, 0, 4, 3] := by
   funext x
   show Fin.cycleRange (2 : Fin 5) (Equiv.swap 3 4 x) = _
-  fin_cases x
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_eq (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_gt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_gt (by decide)).trans rfl
+  fin_cases x <;> decide
 
 theorem r6_eq : (⇑r6 : Fin 5 → Fin 5) = ![1, 2, 3, 0, 4] := by
   funext x
-  fin_cases x
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_self _).trans rfl
-  · exact (Fin.cycleRange_of_gt (by decide)).trans rfl
+  fin_cases x <;> decide
 
 theorem r7_eq : (⇑r7 : Fin 5 → Fin 5) = ![1, 2, 3, 4, 0] := by
   funext x
-  fin_cases x
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_of_lt (by decide)).trans rfl
-  · exact (Fin.cycleRange_self _).trans rfl
+  fin_cases x <;> decide
 
 /-! The 5-cycle: two edge values with sum `n`. -/
 
@@ -859,8 +825,8 @@ def fix7Equiv (n : ℕ) :
     have f5 : G.1.mult 3 4 = G.1.mult 2 3 := hf 2 3
     have f6 : G.1.mult 2 3 = G.1.mult 1 2 := hf 1 2
     have f7 : G.1.mult 1 2 = G.1.mult 0 1 := hf 0 1
-    obtain ⟨s10, s20, s21, s30, s31, s32, s40, s41, s42, s43⟩ := G.1.lower
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.lower
+    have := G.1.deg
     omega⟩
   invFun x := ⟨mkRG x.1 (n - x.1) (n - x.1) x.1 x.1 (n - x.1) (n - x.1) x.1 (n - x.1) x.1
       (by have := x.2; omega) (by have := x.2; omega) (by have := x.2; omega)
@@ -881,8 +847,8 @@ def fix7Equiv (n : ℕ) :
     have f6 : G.1.mult 2 3 = G.1.mult 1 2 := hf 1 2
     have f7 : G.1.mult 1 2 = G.1.mult 0 1 := hf 0 1
     have f8 : G.1.mult 4 1 = G.1.mult 3 0 := hf 3 0
-    obtain ⟨s10, s20, s21, s30, s31, s32, s40, s41, s42, s43⟩ := G.1.lower
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.lower
+    have := G.1.deg
     show mk10 _ _ _ _ _ _ _ _ _ _ = G.1.mult
     try dsimp only
     conv_rhs => rw [G.1.eq_mk10]
@@ -907,8 +873,8 @@ def fix6Equiv (n : ℕ) :
     have f5 : G.1.mult 1 4 = G.1.mult 0 4 := hf 0 4
     have f6 : G.1.mult 2 4 = G.1.mult 1 4 := hf 1 4
     have f7 : G.1.mult 3 4 = G.1.mult 2 4 := hf 2 4
-    obtain ⟨s10, s20, s21, s30, s31, s32, s40, s41, s42, s43⟩ := G.1.lower
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.lower
+    have := G.1.deg
     omega⟩
   invFun x := ⟨mkRG x.1 (2 * n - 2 * x.1 - n / 2) x.1 (n / 2) x.1 (2 * n - 2 * x.1 - n / 2)
       (n / 2) x.1 (n / 2) (n / 2)
@@ -929,8 +895,8 @@ def fix6Equiv (n : ℕ) :
     have f5 : G.1.mult 1 4 = G.1.mult 0 4 := hf 0 4
     have f6 : G.1.mult 2 4 = G.1.mult 1 4 := hf 1 4
     have f7 : G.1.mult 3 4 = G.1.mult 2 4 := hf 2 4
-    obtain ⟨s10, s20, s21, s30, s31, s32, s40, s41, s42, s43⟩ := G.1.lower
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.lower
+    have := G.1.deg
     show mk10 _ _ _ _ _ _ _ _ _ _ = G.1.mult
     try dsimp only
     conv_rhs => rw [G.1.eq_mk10]
@@ -960,8 +926,8 @@ def fix4Equiv (n : ℕ) :
     have f4 : G.1.mult 2 3 = G.1.mult 1 3 := hf 1 3
     have f5 : G.1.mult 1 4 = G.1.mult 0 4 := hf 0 4
     have f6 : G.1.mult 2 4 = G.1.mult 1 4 := hf 1 4
-    obtain ⟨s10, s20, s21, s30, s31, s32, s40, s41, s42, s43⟩ := G.1.lower
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.lower
+    have := G.1.deg
     omega⟩
   invFun x := ⟨mkRG (n - x.1) (n - x.1) x.1 x.1 (n - x.1) x.1 x.1 x.1 x.1 (2 * n - 3 * x.1)
       (by have := x.2; omega) (by have := x.2; omega) (by have := x.2; omega)
@@ -980,8 +946,8 @@ def fix4Equiv (n : ℕ) :
     have f4 : G.1.mult 2 3 = G.1.mult 1 3 := hf 1 3
     have f5 : G.1.mult 1 4 = G.1.mult 0 4 := hf 0 4
     have f6 : G.1.mult 2 4 = G.1.mult 1 4 := hf 1 4
-    obtain ⟨s10, s20, s21, s30, s31, s32, s40, s41, s42, s43⟩ := G.1.lower
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.lower
+    have := G.1.deg
     show mk10 _ _ _ _ _ _ _ _ _ _ = G.1.mult
     try dsimp only
     conv_rhs => rw [G.1.eq_mk10]
@@ -1006,8 +972,8 @@ def fix5Equiv (n : ℕ) :
     have f5 : G.1.mult 0 4 = G.1.mult 2 3 := hf 2 3
     have f6 : G.1.mult 1 3 = G.1.mult 0 4 := hf 0 4
     have f7 : G.1.mult 2 4 = G.1.mult 1 3 := hf 1 3
-    obtain ⟨s10, s20, s21, s30, s31, s32, s40, s41, s42, s43⟩ := G.1.lower
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.lower
+    have := G.1.deg
     omega⟩
   invFun x := ⟨mkRG (n - x.1) (n - x.1) x.1 x.1 (n - x.1) x.1 x.1 x.1 x.1 (2 * n - 3 * x.1)
       (by have := x.2; omega) (by have := x.2; omega) (by have := x.2; omega)
@@ -1027,8 +993,8 @@ def fix5Equiv (n : ℕ) :
     have f5 : G.1.mult 0 4 = G.1.mult 2 3 := hf 2 3
     have f6 : G.1.mult 1 3 = G.1.mult 0 4 := hf 0 4
     have f7 : G.1.mult 2 4 = G.1.mult 1 3 := hf 1 3
-    obtain ⟨s10, s20, s21, s30, s31, s32, s40, s41, s42, s43⟩ := G.1.lower
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.lower
+    have := G.1.deg
     show mk10 _ _ _ _ _ _ _ _ _ _ = G.1.mult
     try dsimp only
     conv_rhs => rw [G.1.eq_mk10]
@@ -1045,9 +1011,7 @@ end A324221P
 
 namespace A324221P
 
-open OMA.S_oeis_a324221
 
-variable {n : ℕ}
 
 /-- The triangular number `(k+1)(k+2)/2`, as a rational. -/
 def Tq (k : ℕ) : ℚ := ((k : ℚ) + 1) * ((k : ℚ) + 2) / 2
@@ -1073,7 +1037,7 @@ def fix3Equiv (n : ℕ) :
     have f2 : G.1.mult 1 2 = G.1.mult 0 3 := hf 0 3
     have f3 : G.1.mult 1 4 = G.1.mult 0 4 := hf 0 4
     have f4 : G.1.mult 3 4 = G.1.mult 2 4 := hf 2 4
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.deg
     show G.1.mult 0 4 ≤ n ∧ G.1.mult 0 2 + G.1.mult 0 3 + G.1.mult 0 4 ≤ 2 * n ∧
       G.1.mult 0 2 + G.1.mult 0 3 + n ≤ 2 * n + G.1.mult 0 4
     omega⟩
@@ -1094,7 +1058,7 @@ def fix3Equiv (n : ℕ) :
     have f2 : G.1.mult 1 2 = G.1.mult 0 3 := hf 0 3
     have f3 : G.1.mult 1 4 = G.1.mult 0 4 := hf 0 4
     have f4 : G.1.mult 3 4 = G.1.mult 2 4 := hf 2 4
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.deg
     show mk10 _ _ _ _ _ _ _ _ _ _ = G.1.mult
     try dsimp only
     conv_rhs => rw [G.1.eq_mk10]
@@ -1232,7 +1196,7 @@ def fix2Equiv (n : ℕ) :
     have f1 : G.1.mult 1 2 = G.1.mult 0 2 := hf 0 2
     have f2 : G.1.mult 1 3 = G.1.mult 0 3 := hf 0 3
     have f3 : G.1.mult 1 4 = G.1.mult 0 4 := hf 0 4
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.deg
     show G.1.mult 0 2 + G.1.mult 0 3 ≤ G.1.mult 0 2 + G.1.mult 0 3 + G.1.mult 0 4 ∧
       G.1.mult 0 2 + G.1.mult 0 3 + G.1.mult 0 4 ≤ 2 * n ∧
       G.1.mult 0 2 + G.1.mult 0 3 + G.1.mult 0 4 ≤ n + 2 * G.1.mult 0 2 ∧
@@ -1256,7 +1220,7 @@ def fix2Equiv (n : ℕ) :
     have f1 : G.1.mult 1 2 = G.1.mult 0 2 := hf 0 2
     have f2 : G.1.mult 1 3 = G.1.mult 0 3 := hf 0 3
     have f3 : G.1.mult 1 4 = G.1.mult 0 4 := hf 0 4
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.1.deg
+    have := G.1.deg
     show mk10 _ _ _ _ _ _ _ _ _ _ = G.1.mult
     try dsimp only
     conv_rhs => rw [G.1.eq_mk10]
@@ -1430,9 +1394,7 @@ exclusion over the four events in which a triangle has sum below n; no three of 
 
 namespace A324221P
 
-open OMA.S_oeis_a324221
 
-variable {n : ℕ}
 
 /-- Edge values 01 02 03 12 13 23 of the complete graph on {0,1,2,3}. -/
 abbrev K6 := ℕ × ℕ × ℕ × ℕ × ℕ × ℕ
@@ -1720,22 +1682,21 @@ theorem card_V (n : ℕ) :
 
 def eqvGood (n : ℕ) : RG n ≃ {w : K6 // w ∈ (Wf n).filter (Good n)} where
   toFun G := ⟨(G.mult 0 1, G.mult 0 2, G.mult 0 3, G.mult 1 2, G.mult 1 3, G.mult 2 3), by
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.deg
+    have := G.deg
     rw [mem_Wf_filter]
     simp only [tot, Good, T0, T1, T2, T3]
     exact ⟨by omega, by omega, by omega, by omega, by omega⟩⟩
-  invFun w := mkRG w.1.1 w.1.2.1 w.1.2.2.1 (2 * n - (w.1.1 + w.1.2.1 + w.1.2.2.1)) w.1.2.2.2.1
+  invFun w := by
+    have h := (mem_Wf_filter _ w.1).mp w.2
+    unfold tot Good T0 T1 T2 T3 at h
+    exact mkRG w.1.1 w.1.2.1 w.1.2.2.1 (2 * n - (w.1.1 + w.1.2.1 + w.1.2.2.1)) w.1.2.2.2.1
       w.1.2.2.2.2.1 (2 * n - (w.1.1 + w.1.2.2.2.1 + w.1.2.2.2.2.1)) w.1.2.2.2.2.2
       (2 * n - (w.1.2.1 + w.1.2.2.2.1 + w.1.2.2.2.2.2))
       (2 * n - (w.1.2.2.1 + w.1.2.2.2.2.1 + w.1.2.2.2.2.2))
-      (by have h := (mem_Wf_filter _ w.1).mp w.2; unfold tot Good T0 T1 T2 T3 at h; omega)
-      (by have h := (mem_Wf_filter _ w.1).mp w.2; unfold tot Good T0 T1 T2 T3 at h; omega)
-      (by have h := (mem_Wf_filter _ w.1).mp w.2; unfold tot Good T0 T1 T2 T3 at h; omega)
-      (by have h := (mem_Wf_filter _ w.1).mp w.2; unfold tot Good T0 T1 T2 T3 at h; omega)
-      (by have h := (mem_Wf_filter _ w.1).mp w.2; unfold tot Good T0 T1 T2 T3 at h; omega)
+      (by omega) (by omega) (by omega) (by omega) (by omega)
   left_inv G := by
     apply RG.ext'
-    obtain ⟨d0, d1, d2, d3, d4⟩ := G.deg
+    have := G.deg
     show mk10 _ _ _ _ _ _ _ _ _ _ = G.mult
     try dsimp only
     conv_rhs => rw [G.eq_mk10]
@@ -1818,7 +1779,6 @@ Mathar's formula by splitting n = 12k + r; the recurrence and the generating fun
 
 namespace A324221P
 
-open OMA.S_oeis_a324221
 
 /-- Burnside and the single disconnected class. -/
 theorem key_count (n : ℕ) : 120 * (a324221 n + 1) = ∑ σ : Equiv.Perm (Fin 5), F n σ := by
@@ -1918,25 +1878,13 @@ theorem recurrence (n : ℕ) (hn : n > 11) :
     show j + 12 - 11 = j + 1 by omega, show j + 12 - 12 = j by omega]
   have hL := Mz_rec j
   unfold LopS at hL
-  have m0 : 1152 * (a324221 j : ℤ) = Mz j := mathar j
-  have m1 : 1152 * (a324221 (j + 1) : ℤ) = Mz (j + 1) := mathar _
-  have m2 : 1152 * (a324221 (j + 2) : ℤ) = Mz (j + 2) := mathar _
-  have m3 : 1152 * (a324221 (j + 3) : ℤ) = Mz (j + 3) := mathar _
-  have m4 : 1152 * (a324221 (j + 4) : ℤ) = Mz (j + 4) := mathar _
-  have m5 : 1152 * (a324221 (j + 5) : ℤ) = Mz (j + 5) := mathar _
-  have m6 : 1152 * (a324221 (j + 6) : ℤ) = Mz (j + 6) := mathar _
-  have m7 : 1152 * (a324221 (j + 7) : ℤ) = Mz (j + 7) := mathar _
-  have m8 : 1152 * (a324221 (j + 8) : ℤ) = Mz (j + 8) := mathar _
-  have m9 : 1152 * (a324221 (j + 9) : ℤ) = Mz (j + 9) := mathar _
-  have m10 : 1152 * (a324221 (j + 10) : ℤ) = Mz (j + 10) := mathar _
-  have m11 : 1152 * (a324221 (j + 11) : ℤ) = Mz (j + 11) := mathar _
-  have m12 : 1152 * (a324221 (j + 12) : ℤ) = Mz (j + 12) := mathar _
+  have m : ∀ i : ℕ, 1152 * (a324221 (j + i) : ℤ) = Mz (j + i) := fun i => mathar _
   have key : (1152 : ℤ) * ((a324221 (j + 12) : ℤ) - (3 * a324221 (j + 11) -
       2 * a324221 (j + 10) - a324221 (j + 9) + a324221 (j + 8) - 2 * a324221 (j + 7) +
       4 * a324221 (j + 6) - 2 * a324221 (j + 5) + a324221 (j + 4) - a324221 (j + 3) -
       2 * a324221 (j + 2) + 3 * a324221 (j + 1) - a324221 j)) = 0 := by
-    linear_combination m12 - 3 * m11 + 2 * m10 + m9 - m8 + 2 * m7 - 4 * m6 + 2 * m5 - m4 +
-      m3 + 2 * m2 - 3 * m1 + m0 + hL
+    linear_combination m 12 - 3 * m 11 + 2 * m 10 + m 9 - m 8 + 2 * m 7 - 4 * m 6 + 2 * m 5 - m 4 +
+      m 3 + 2 * m 2 - 3 * m 1 + m 0 + hL
   have := (mul_eq_zero.mp key).resolve_left (by norm_num)
   linarith
 

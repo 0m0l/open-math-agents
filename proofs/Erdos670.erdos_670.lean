@@ -50,7 +50,7 @@ SOFTWARE.
 noncomputable section
 
 open scoped Matrix BigOperators
-namespace Erdos670R29
+namespace R9
 
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
@@ -229,7 +229,7 @@ theorem coarseGram_posDef : coarseGram.PosDef := by
 
 
 
-end Erdos670R29
+end R9
 
 end
 
@@ -237,7 +237,7 @@ end
 section
 
 open scoped Matrix BigOperators
-namespace Erdos670R29
+namespace R9
 
 lemma gram_affine_identity {ι κ : Type*} [Fintype κ]
     (X Y : Matrix ι κ ℝ) (t : ℝ) :
@@ -272,7 +272,7 @@ theorem completion_interpolation {ι κ : Type*} [Fintype ι] [Fintype κ]
   exact h
 
 
-end Erdos670R29
+end R9
 
 end
 
@@ -281,7 +281,7 @@ noncomputable section
 
 open scoped Matrix BigOperators
 
-namespace Erdos670R29
+namespace R9
 
 set_option maxHeartbeats 3000000 in
 def labels : Matrix (Fin 6) (Fin 6) ℝ :=
@@ -386,7 +386,7 @@ theorem sourceCompletion_posSemidef (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1/100
 
 
 
-end Erdos670R29
+end R9
 
 end
 
@@ -394,7 +394,7 @@ end
 section
 
 open scoped Matrix
-namespace Erdos670R29
+namespace R9
 
 /-- The certified five-row budget is equivalent to the six-column residual budget. -/
 theorem schur_transfer {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -412,11 +412,11 @@ theorem schur_transfer {ι κ : Type*} [Fintype ι] [Fintype κ]
   simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hresult
 
 
-end Erdos670R29
+end R9
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.GlobalCompletion.lean
+-- From S67.F.GlobalCompletion.lean
 section
 
 /-! A source-pinned kernel for the three-active-group Gram completion used in
@@ -426,13 +426,13 @@ its final fixed-dimensional configuration theorem. -/
 open scoped BigOperators Matrix
 open Matrix
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.CompletionFactor.lean
+-- From S67.F.CompletionFactor.lean
 section
 
 /-! A fixed-coordinate-count PSD residual factor, for the global completion.
@@ -441,7 +441,7 @@ an unbounded auxiliary dimension. -/
 
 open scoped BigOperators Matrix MatrixOrder
 open Matrix
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 /-- Every real PSD matrix has a Gram factor with exactly the same index type. -/
 theorem psd_same_size_gram_factor {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -454,7 +454,7 @@ theorem psd_same_size_gram_factor {κ : Type*} [Fintype κ] [DecidableEq κ]
   rw [hstar, ← pow_two]
   exact CFC.sq_sqrt Q hQ.nonneg
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
@@ -462,8 +462,8 @@ end
 section
 
 open scoped Matrix BigOperators
-namespace Erdos670R29
-open Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace R9
+open S67.F
 
 /-- A whole-matrix certificate constructs one shared macro/direction/residual family. -/
 theorem gram_completion {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -497,7 +497,7 @@ theorem gram_completion {ι κ : Type*} [Fintype ι] [Fintype κ]
   abel
 
 
-end Erdos670R29
+end R9
 
 end
 
@@ -505,7 +505,7 @@ end
 section
 
 open scoped Matrix BigOperators
-namespace Erdos670R29
+namespace R9
 
 lemma scale_factor {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
     (U : Matrix ι κ ℝ) (W : Matrix κ κ ℝ) (R : ℝ)
@@ -562,11 +562,11 @@ theorem finite_k_completion (k : ℝ) (hk : 100 ≤ k) :
   <;> ring
 
 
-end Erdos670R29
+end R9
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.Defs.lean
+-- From S67.Defs.lean
 section
 
 /-!
@@ -577,7 +577,7 @@ unit separation between distances belonging to distinct unordered pairs; the
 increment Gram construction is developed in later modules.
 -/
 
-namespace Erdos488.Geometry.SeparatedDistances
+namespace S67
 
 open scoped BigOperators
 
@@ -595,70 +595,70 @@ def SeparatedConfiguration {ι E : Type*} [PseudoMetricSpace E]
   ∀ e f : Edge ι, e ≠ f →
     1 ≤ |edgeDistance p e.1 - edgeDistance p f.1|
 
-end Erdos488.Geometry.SeparatedDistances
+end S67
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.TrigonometricChord.lean
+-- From S67.F.TrigonometricChord.lean
 section
 
 /-! Actual trigonometric circle identities and uniform chord lower slope.
 These provide analytic inputs, not an assumed final Euclidean configuration. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.HarmonicLocalModel.lean
+-- From S67.F.HarmonicLocalModel.lean
 section
 
 /-! Literal two-harmonic local distance model: feature monotonicity, cone bounds,
 and uniform lower separation transfer. This is independent of the global Gram construction. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.TrigonometricFeatures.lean
+-- From S67.F.TrigonometricFeatures.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 open scoped BigOperators
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.CompletedTrigonometricFeatures.lean
+-- From S67.F.CompletedTrigonometricFeatures.lean
 section
 
 /-! Exact global factor-to-coordinate feature identities, following C1--C3.
 The matrix factor equality is supplied by the independent global PSD construction. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 open scoped BigOperators Matrix
 open Matrix
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.EuclideanClusterCoordinates.lean
+-- From S67.F.EuclideanClusterCoordinates.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 open scoped BigOperators Matrix
 open Matrix
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.EuclideanCrossCoordinates.lean
+-- From S67.F.EuclideanCrossCoordinates.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 open scoped BigOperators Matrix
 open Matrix
 
@@ -682,11 +682,11 @@ theorem coarse_coordinate_expansion {ι : Type*} [Fintype ι] (a b u v : ι → 
   simp_rw [he]
   simp only [Finset.sum_add_distrib,← Finset.mul_sum,dotProduct,Pi.sub_apply]
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.Pass5CircleGeometry.lean
+-- From S67.F.Pass5CircleGeometry.lean
 section
 
 /-!
@@ -699,7 +699,7 @@ The old nine-block construction is not modified. The whole-matrix quadratic
 budget below is the operator-norm hypothesis, not a columnwise substitute.
 -/
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 namespace Pass5
 open scoped BigOperators Matrix
 open Matrix
@@ -851,17 +851,17 @@ theorem circlePoint_cross_square {ι κ : Type*} [Fintype ι] [Fintype κ]
   linarith
 
 end Pass5
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
 -- From TwoCircleGeometry.lean
 section
 
-namespace Erdos670R29
+namespace R9
 open scoped BigOperators Matrix
-open Matrix Erdos488.Geometry.SeparatedDistances.FixedDimension
-open Erdos488.Geometry.SeparatedDistances.FixedDimension.Pass5
+open Matrix S67.F
+open S67.F.Pass5
 
 abbrev TwoCircleCoordinate (ι κ : Type*) :=
   CircleCoordinate ι κ ⊕ CircleCoordinate (Fin 0) κ
@@ -928,16 +928,16 @@ theorem coordinate_card : Fintype.card (TwoCircleCoordinate (Fin 5) (Fin 6)) = 2
 
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From AnchorInterface.lean
 section
 
-namespace Erdos670R29
+namespace R9
 open scoped BigOperators Matrix
-open Matrix Erdos488.Geometry.SeparatedDistances.FixedDimension
+open Matrix S67.F
 
 def anchor (Q : Matrix (Fin 5) (Fin 5) ℝ) (A : Fin 6) : Fin 5 → ℝ :=
   Fin.cases (fun _ => 0) (fun j i => Q i j) A
@@ -995,16 +995,16 @@ lemma anchored_projection (Q : Matrix (Fin 5) (Fin 5) ℝ)
 
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From ActualCoordinates.lean
 section
 
-namespace Erdos670R29
+namespace R9
 open scoped BigOperators Matrix
-open Matrix Erdos488.Geometry.SeparatedDistances.FixedDimension
+open Matrix S67.F
 
 lemma sourceD_symm (A B : Fin 6) : sourceD A B = sourceD B A := by
   fin_cases A <;> fin_cases B <;> norm_num [sourceD, labels]
@@ -1059,23 +1059,23 @@ theorem actual_cross_square (Q : Matrix (Fin 5) (Fin 5) ℝ)
   ring
 
 
-end Erdos670R29
+end R9
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.PrimeRuler.lean
+-- From S67.F.PrimeRuler.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SineDigits.lean
+-- From S67.F.SineDigits.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 noncomputable def sineDigit (θ center x : ℝ) : ℝ := Real.sin (θ*(x-center))/θ
 
@@ -1144,16 +1144,16 @@ theorem finite_sineDigit_step (θ ε : ℝ) (k i : ℕ) (hθ : 0 < θ)
   norm_num at h
   nlinarith
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.Pass5Ruler.lean
+-- From S67.F.Pass5Ruler.lean
 section
 
 /-! Exact integer-ruler layer. Unlike a residue-only statement, these theorems
 refer to the actual differences of the explicit ruler positions. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 /-- The fifth-pass ruler, with the linear spacing parameter L explicit. -/
 def pass5Ruler (L p k A i : ℕ) : ℤ :=
@@ -1206,39 +1206,39 @@ theorem pass5RulerGap_residue (L p k A i δ : ℕ) :
         Int.mul_emod, Int.natCast_emod]
     _ = _ := congrArg (fun z : ℤ => z % (p : ℤ)) hpoly
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.Pass5Parameters.lean
+-- From S67.F.Pass5Parameters.lean
 section
 
 /-! Exact scalar certificates for the orthogonal-circle fifth-pass manuscript.
 These results prove the numerical hypotheses; they do not assert existence
 of the geometric configuration supplied by the finite criterion. -/
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.Pass5GeometryParameters.lean
+-- From S67.F.Pass5GeometryParameters.lean
 section
 
 /-! The concrete circle scales discharge the macro/completion scalar gates.
 This module constructs no points; the geometry source is kept separate. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.Pass5Local.lean
+-- From S67.F.Pass5Local.lean
 section
 
 /-! Exact local-circle length bounds for the fifth-pass parameters. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 noncomputable def pass5Chord (R θ D x : ℝ) : ℝ := 2*R*Real.sin (θ*x/(2*D))
 
@@ -1279,14 +1279,14 @@ theorem pass5Chord_upper (R θ D x : ℝ) (hR : 0 < R) (hθ : 0 < θ)
   have he : 2*R*(θ*x/(2*D)) = (R*θ/D)*x := by field_simp <;> ring
   simpa only [pass5Chord, he] using hh
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
 -- From TrigBounds.lean
 section
 
-namespace Erdos670R29
+namespace R9
 
 /-- Three angle doublings sharpen the elementary quadratic cosine bound.
 This avoids adding an unformalized Taylor remainder estimate. -/
@@ -1311,14 +1311,14 @@ theorem sin_ruler_upper : Real.sin (879/1000) ≤ (78/100 : ℝ) := by
 
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From LocalNorm.lean
 section
 
-namespace Erdos670R29
+namespace R9
 
 /-- A denominator-free lower secant bound for a two-coordinate norm. -/
 theorem norm_secant_lower (H x y lam : ℝ) (hx : 0 ≤ x) (hxy : x ≤ y)
@@ -1363,15 +1363,15 @@ theorem sin_ruler_ray (x : ℝ) (hx : 0 ≤ x) (hx1 : x ≤ 879/1000) :
 
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From LocalScalar.lean
 section
 
-namespace Erdos670R29
-open Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace R9
+open S67.F
 
 noncomputable def localH (k d : ℝ) : ℝ :=
   pass5Chord ((507/100)*k^2) ((519/1000)/k) 1 d
@@ -1453,15 +1453,15 @@ lemma localB_ray (k p d g : ℝ) (hk : 0 < k) (hp : 0 < p)
 
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From LocalSeparation.lean
 section
 
-namespace Erdos670R29
-open Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace R9
+open S67.F
 
 lemma local_ratio_budget (k p d g : ℝ) (hk : 0 < k) (hp : 0 < p)
     (hd : 0 ≤ d) (hdk : d ≤ k) (hg : p*d ≤ g) (hgup : g ≤ 2*p*k) :
@@ -1522,15 +1522,15 @@ theorem local_ordered_gap (k p d e x y : ℝ) (hk : 0 < k) (hp : 0 < p)
   linarith
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From LocalBounds.lean
 section
 
-namespace Erdos670R29
-open Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace R9
+open S67.F
 
 lemma localB_bounds (k p g : ℝ) (hk : 0 < k) (hp : 0 < p)
     (hg : 0 ≤ g) (hgup : g ≤ 2*p*k) :
@@ -1582,14 +1582,14 @@ theorem localLength_min (k p d g : ℝ) (hk : 100 ≤ k) (hp : 0 < p)
 
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From SharpRulerNext.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 /-- Prime cancellation needs p > m*k, with the odd prime condition explicit. -/
 theorem same_lag_residue_injective_sharp
@@ -1642,15 +1642,15 @@ theorem rulerGap_same_lag_injective_sharp (L p m k δ A B i j : ℕ)
 
 
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
 -- From LocalRuler.lean
 section
 
-namespace Erdos670R29
-open Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace R9
+open S67.F
 
 lemma ruler_window_real (p k A i d : ℕ) (hp : 0 < p) (hd : 0 < d) (hi : i+d < k) :
     (p : ℝ)*d ≤ (pass5RulerGap 2 p k A i d : ℝ) ∧
@@ -1732,16 +1732,16 @@ theorem local_edges_separated (p k A B i j u v : ℕ) (hp : p.Prime) (hk : 100 �
     exact hh
 
 
-end Erdos670R29
+end R9
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SpectrumSeparation.lean
+-- From S67.F.SpectrumSeparation.lean
 section
 
 /-! The finite ordering layer only. No Euclidean realization or local-distance
 geometry is assumed proved by this file. Every scalar guard is explicit. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 /-- Sum adjacent unit gaps over a bounded natural index interval. -/
 theorem bounded_step_sum (f : ℕ → ℝ) (N : ℕ)
@@ -1824,17 +1824,17 @@ theorem rectangular_all_pairs_separated (F : ℕ → ℕ → ℝ) (M k : ℕ) (h
     have h := rectangular_lex_gap F M k hk hfine hcarry ha' hb' ha hb hrev
     exact h.trans (le_abs_self _)
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.Pass5CrossScalar.lean
+-- From S67.F.Pass5CrossScalar.lean
 section
 
 /-! The exact square-root metric used by the fifth-pass orthogonal circles.
 All slope estimates below are algebraic secant estimates; no differentiability
 or approximation error is assumed. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 noncomputable def pass5Phi (ν T : ℝ) : ℝ := Real.sqrt (ν^2 + 2*ν*T)
 
@@ -1935,16 +1935,16 @@ theorem pass5Phi_displacement (ν τ H T : ℝ) (hν : 0 < ν) (hτ : 0 < τ)
 
 
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
 -- From PointFamily.lean
 section
 
-namespace Erdos670R29
+namespace R9
 open scoped Matrix BigOperators
-open Matrix Erdos488.Geometry.SeparatedDistances.FixedDimension
+open Matrix S67.F
 
 noncomputable def angleZ (k i : ℕ) : ℝ := (519/1000)/(k : ℝ)*((i : ℝ)-((k : ℝ)-1)/2)
 noncomputable def angleW (p k A i : ℕ) : ℝ :=
@@ -2010,17 +2010,17 @@ theorem pointFamily_cross {k : ℕ} (p : ℕ)
 
 
 
-end Erdos670R29
+end R9
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.Pass5CrossSeparation.lean
+-- From S67.F.Pass5CrossSeparation.lean
 section
 
 /-! Exhaustive cross-edge separation for the exact orthogonal-circle metric.
 The digit arrays may vary with the cluster. The macro-edge labels only enter
 through their baseline separation, so any proved injective colex code applies. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 /-- Distinct macro baselines remain separate after the two exact displacements. -/
 theorem pass5_different_macro_separated (ν μ τ H T U S : ℝ)
@@ -2037,15 +2037,15 @@ theorem pass5_different_macro_separated (ν μ τ H T U S : ℝ)
   have hid : 2*H/τ = 2*(H/τ) := by ring
   linarith
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
 -- From CrossGeneric.lean
 section
 
-namespace Erdos670R29
-open Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace R9
+open S67.F
 
 noncomputable def crossDigit (sig eta : ℝ) (k : ℕ) (f g : ℕ → ℝ) (i j : ℕ) : ℝ :=
   sig*(k : ℝ)*f i + eta*g j
@@ -2123,16 +2123,16 @@ theorem one_macro_separated (sig eta τ h lam ν : ℝ) (k : ℕ)
 
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From CrossDigits.lean
 section
 
-namespace Erdos670R29
+namespace R9
 
-open Erdos488.Geometry.SeparatedDistances.FixedDimension
+open S67.F
 
 set_option maxHeartbeats 1500000 in
 lemma digit_eq_sineDigit (k i : ℕ) :
@@ -2184,14 +2184,14 @@ lemma concrete_macro_gap (k : ℕ) (hk : 100 ≤ k) :
 
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From MacroLabels.lean
 section
 
-namespace Erdos670R29
+namespace R9
 
 set_option maxHeartbeats 3000000 in
 lemma sourceD_bounds (A B : Fin 6) (hAB : A < B) :
@@ -2207,15 +2207,15 @@ lemma sourceD_spacing (A B C D : Fin 6) (hAB : A < B) (hCD : C < D)
 
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From CrossSpectrum.lean
 section
 
-namespace Erdos670R29
-open Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace R9
+open S67.F
 
 lemma cross_digit_bound (k i j : ℕ) (hk : 0 < k) (hi : i < k) (hj : j < k) :
     |(138/125)*(k : ℝ)*digit k i+(533/500)*digit k j| ≤
@@ -2299,14 +2299,14 @@ theorem cross_edges_separated (k : ℕ) (hk : 100 ≤ k)
 
 
 
-end Erdos670R29
+end R9
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.UnorderedEdgeSeparation.lean
+-- From S67.F.UnorderedEdgeSeparation.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 /-- The independently proved minimum distance implies injectivity. -/
 theorem injective_of_unit_minimum_distance
@@ -2318,17 +2318,17 @@ theorem injective_of_unit_minimum_distance
   rw [heq,dist_self] at h
   norm_num at h
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.ClusterEdgeAssembly.lean
+-- From S67.F.ClusterEdgeAssembly.lean
 section
 
 /-! Exhaustive genuinely unordered cluster-edge classification and assembly.
 Local separation, canonical cross separation and mixed band isolation are
 explicit inputs; this module constructs no Gram matrix or scalar certificate. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
 /-- Each non-diagonal edge is either local with increasing local endpoints,
 or cross-cluster with increasing macro endpoints. -/
@@ -2412,130 +2412,130 @@ theorem cluster_minimum_distance
     · exact hcross A B i j h
     · simpa only [dist_comm] using hcross B A j i h
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.AllNArithmetic.lean
+-- From S67.F.AllNArithmetic.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.DirectCrossSpectrum.lean
+-- From S67.F.DirectCrossSpectrum.lean
 section
 
 /-! Derivative-free cross-spectrum ordering, adopting JRL PR 3002.
 No adjacent quotient-error Lipschitz estimate or physical local-step H is used.
 All geometric inputs are visible as scalar square identities and pointwise errors. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SourceCrossGuards.lean
+-- From S67.F.SourceCrossGuards.lean
 section
 
 /-! Universal source-parameter cross guards, not finite sampled certificates.
 The hypotheses are k≥2 and K≥72247875/4, with the literal source formulas. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SourceCrossSpectrum.lean
+-- From S67.F.SourceCrossSpectrum.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.PrimeRulerSeparation.lean
+-- From S67.F.PrimeRulerSeparation.lean
 section
 
 /-! Exact integer-ruler layer. Unlike a residue-only statement, these theorems
 refer to the actual differences of the explicit ruler positions. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.LocalRulerSeparation.lean
+-- From S67.F.LocalRulerSeparation.lean
 section
 
 /-! All local ruler-distance models, across every cluster and lag, are separated.
 Only explicit scalar guards remain; no local-separation hypothesis is assumed. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SourceLocalGuards.lean
+-- From S67.F.SourceLocalGuards.lean
 section
 
 /-! Coarse rational guards sufficient for all source local distances.
 The budget600 deliberately leaves slack above the source's J² envelope. -/
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SourceLocalSpectrum.lean
+-- From S67.F.SourceLocalSpectrum.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SourceMixedBands.lean
+-- From S67.F.SourceMixedBands.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SourceReserveBudgets.lean
+-- From S67.F.SourceReserveBudgets.lean
 section
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SourceFinalScalar.lean
+-- From S67.F.SourceFinalScalar.lean
 section
 
 /-! Scalar diameter estimates for the literal fixed-dimensional source construction. -/
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.SourceAllNEmbedding.lean
+-- From S67.F.SourceAllNEmbedding.lean
 section
 
 /-! Distance-preserving deletion and coordinate padding for the all-size step. -/
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-open Erdos488.Geometry.SeparatedDistances
+open S67
 
 /-- A family restricted along an injection retains its unit minimum. -/
 theorem source_minimum_restrict {ι κ E : Type*} [PseudoMetricSpace E]
@@ -2648,31 +2648,31 @@ theorem source_pad_properties {ι κ : Type*} [Fintype κ] {D : ℕ}
     rw [sourcePadCoordinates_dist]
     exact hdiam a b
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
--- From Erdos488.Geometry.SeparatedDistances.FixedDimension.Pass5Padding.lean
+-- From S67.F.Pass5Padding.lean
 section
 
 /-! All-size rounding, deletion, and dimension padding for the fifth pass.
 The final theorem here is deliberately conditional on a finite configuration
 source: no geometric existence assertion is hidden in this arithmetic layer. -/
 
-namespace Erdos488.Geometry.SeparatedDistances.FixedDimension
+namespace S67.F
 
-open Erdos488.Geometry.SeparatedDistances
+open S67
 
-end Erdos488.Geometry.SeparatedDistances.FixedDimension
+end S67.F
 
 end
 
 -- From FiniteAssembly.lean
 section
 
-namespace Erdos670R29
-open Erdos488.Geometry.SeparatedDistances.FixedDimension
-open Erdos488.Geometry.SeparatedDistances
+namespace R9
+open S67.F
+open S67
 
 lemma localEdge_min (p k A i j : ℕ) (hk : 100 ≤ k) (hp : 0 < p)
     (hij : i < j) (hj : j < k) : 1 < localEdge p k A i j := by
@@ -2748,14 +2748,14 @@ theorem metric_properties {k p : ℕ} {E : Type*} [PseudoMetricSpace E]
     · rw [dist_comm]; exact crossDiam B A hBA j i
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From PrimeFirst.lean
 section
 
-namespace Erdos670R29
+namespace R9
 
 /-- Arbitrarily large cluster sizes have an admissible prime, using only Euclid's theorem. -/
 theorem admissible_prime_sizes_unbounded (N : ℕ) :
@@ -2764,17 +2764,17 @@ theorem admissible_prime_sizes_unbounded (N : ℕ) :
   refine ⟨(p-1)/6, p, ?_, hprime, ?_, ?_⟩ <;> omega
 
 
-end Erdos670R29
+end R9
 
 end
 
 -- From R29Endpoint.lean
 section
 
-namespace Erdos670R29
+namespace R9
 open scoped Matrix BigOperators
-open Matrix Erdos488.Geometry.SeparatedDistances.FixedDimension
-open Erdos488.Geometry.SeparatedDistances
+open Matrix S67.F
+open S67
 
 /-- Every admissible prime gives one actual separated configuration in R^29. -/
 theorem finite_configuration (k p : ℕ) (hk : 100 ≤ k) (hp : p.Prime)
@@ -2843,7 +2843,7 @@ theorem r29_unbounded_counterexamples (N : ℕ) :
 
 
 
-end Erdos670R29
+end R9
 
 end
 
@@ -2852,11 +2852,11 @@ section
 
 /-!
 Proofs of the two `Challenge` statements from the dimension-29 endpoint
-`Erdos670R29.r29_unbounded_counterexamples`.
+`R9.r29_unbounded_counterexamples`.
 -/
 
 
-open Filter Erdos488.Geometry.SeparatedDistances
+open Filter S67
 
 namespace Erdos670
 
@@ -2866,7 +2866,7 @@ theorem r29_sets_600 (N : ℕ) :
       Erdos670.HasSeparatedDistances A ∧
       Metric.diam (A : Set (EuclideanSpace ℝ (Fin 29))) < (499/500 : ℝ) * (n : ℝ)^2 := by
   classical
-  obtain ⟨n,hN,hn,P,hinj,_,hsep,_,hdiam⟩ := Erdos670R29.r29_unbounded_counterexamples N
+  obtain ⟨n,hN,hn,P,hinj,_,hsep,_,hdiam⟩ := R9.r29_unbounded_counterexamples N
   refine ⟨n,hN,hn,Finset.univ.image P,?_,?_,?_⟩
   · simpa using Finset.card_image_of_injective Finset.univ hinj
   · intro a ha b hb c hc e he hab hce hpairs

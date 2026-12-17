@@ -70,16 +70,6 @@ theorem collinear_finset_of_subset_line {T : Finset ℝ²} {a b : ℝ²}
       exact (collinear_insert_iff_of_mem_affineSpan hmem).mpr hU'
   exact (hgen T hT).subset Set.subset_union_left
 
-/-- Under `NonCollinearFor 5 S`, any line `line[R, a, b]` contains at most four points of `S`. -/
-theorem line_card_le_four {S : Finset ℝ²} (hcap : NonCollinearFor 5 (S : Set ℝ²)) (a b : ℝ²) :
-    (S.filter (fun p => p ∈ line[ℝ, a, b])).card ≤ 4 := by
-  by_contra! hgt
-  obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq (show 5 ≤ (S.filter (fun p => p ∈ line[ℝ, a, b])).card by omega)
-  apply hcap (T : Set ℝ²) (Finset.coe_subset.mpr (hTsub.trans (Finset.filter_subset ..)))
-    T.finite_toSet (by simpa using hTcard)
-  exact collinear_finset_of_subset_line fun p hp => (Finset.mem_filter.mp (hTsub hp)).2
-
-
 set_option maxHeartbeats 1000000 in
 theorem transport : OMA.R_Erdos101_erdos_101_R1_H1_R6_H2_R1_H2_R1.H2 := by
   classical

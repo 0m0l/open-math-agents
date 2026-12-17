@@ -9,58 +9,18 @@ open scoped BigOperators ComplexConjugate
 noncomputable def eChar (q : ℕ) (t : ZMod q) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (q : ℂ))
 
-lemma eChar_zero (q : ℕ) : eChar q 0 = 1 := by
-  simp [eChar]
-
-lemma eChar_natCast (q : ℕ) [NeZero q] (n : ℕ) :
-    eChar q (n : ZMod q) = Complex.exp (2 * Real.pi * Complex.I * (n : ℂ) / (q : ℂ)) := by
-  unfold eChar
-  have hq : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne q)
-  have hval : ((n : ZMod q).val : ℕ) = n % q := by simp [ZMod.val_natCast]
-  rw [hval]
-  have hdiv : (n : ℂ) = ((n % q : ℕ) : ℂ) + (q : ℂ) * ((n / q : ℕ) : ℂ) := by
-    exact_mod_cast (Nat.mod_add_div n q).symm
-  have harg : 2 * Real.pi * Complex.I * (n : ℂ) / (q : ℂ) =
-      2 * Real.pi * Complex.I * ((n % q : ℕ) : ℂ) / (q : ℂ) +
-      ((n / q : ℕ) : ℂ) * (2 * Real.pi * Complex.I) := by
-    rw [hdiv]
-    field_simp [hq]
-  rw [harg, Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, mul_one]
+lemma eS (q : ℕ) [NeZero q] (a : ZMod q) : eChar q a = ZMod.stdAddChar a := by
+  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]; rfl
 
 lemma eChar_add (q : ℕ) [NeZero q] (a b : ZMod q) :
     eChar q (a + b) = eChar q a * eChar q b := by
-  have ha : (a.val : ZMod q) = a := ZMod.natCast_zmod_val a
-  have hb : (b.val : ZMod q) = b := ZMod.natCast_zmod_val b
-  have hab : ((a.val + b.val : ℕ) : ZMod q) = a + b := by
-    push_cast
-    rw [ha, hb]
-  rw [← hab, eChar_natCast]
-  unfold eChar
-  rw [← Complex.exp_add]
-  congr 1
-  push_cast
-  ring
+  simp [eS, AddChar.map_add_eq_mul]
 
-lemma ofReal_norm_sq (z : ℂ) : ((‖z‖ : ℂ) ^ 2) = z * star z := by
-  rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  norm_cast
+lemma ofReal_norm_sq (z : ℂ) : ((‖z‖ : ℂ) ^ 2) = z * star z := (Complex.mul_conj' z).symm
 
 lemma eChar_mul_conj (q : ℕ) [NeZero q] (t : ZMod q) :
     star (eChar q t) = eChar q (-t) := by
-  have h1 : eChar q t * eChar q (-t) = 1 := by
-    rw [← eChar_add, add_neg_cancel, eChar_zero]
-  have hnorm : ‖eChar q t‖ = 1 := by
-    unfold eChar
-    have harg : 2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (q : ℂ) =
-        (((2 * Real.pi * (t.val : ℝ) / (q : ℝ)) : ℝ) : ℂ) * Complex.I := by
-      push_cast
-      ring
-    rw [harg, Complex.norm_exp_ofReal_mul_I]
-  have h2 : eChar q t * star (eChar q t) = 1 := by
-    rw [← ofReal_norm_sq, hnorm]
-    simp
-  have hne : eChar q t ≠ 0 := Complex.exp_ne_zero _
-  exact mul_left_cancel₀ hne (h2.trans h1.symm)
+  rw [eS, eS, ZMod.stdAddChar_apply, ZMod.stdAddChar_apply, AddChar.map_neg_eq_inv, Circle.coe_inv_eq_conj]; rfl
 
 lemma eChar_norm (q : ℕ) (t : ZMod q) : ‖eChar q t‖ = 1 := by
   unfold eChar
@@ -70,60 +30,10 @@ lemma eChar_norm (q : ℕ) (t : ZMod q) : ‖eChar q t‖ = 1 := by
     ring
   rw [harg, Complex.norm_exp_ofReal_mul_I]
 
-lemma eChar_ne_one_of_ne_zero (q : ℕ) [NeZero q] {t : ZMod q} (ht : t ≠ 0) :
-    eChar q t ≠ 1 := by
-  unfold eChar
-  intro h
-  rw [Complex.exp_eq_one_iff] at h
-  obtain ⟨k, hk⟩ := h
-  have hq : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne q)
-  have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-    simp [Real.pi_ne_zero, Complex.I_ne_zero]
-  have hmul : ((t.val : ℕ) : ℂ) = (k : ℂ) * (q : ℂ) := by
-    have h1 : 2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) =
-        (k : ℂ) * (2 * Real.pi * Complex.I) * (q : ℂ) := by
-      have := (div_eq_iff hq).mp hk
-      exact this
-    have h2 : (2 * Real.pi * Complex.I) * ((t.val : ℕ) : ℂ) =
-        (2 * Real.pi * Complex.I) * ((k : ℂ) * (q : ℂ)) := by
-      calc (2 * Real.pi * Complex.I) * ((t.val : ℕ) : ℂ)
-          = (k : ℂ) * (2 * Real.pi * Complex.I) * (q : ℂ) := h1
-        _ = (2 * Real.pi * Complex.I) * ((k : ℂ) * (q : ℂ)) := by ring
-    exact mul_left_cancel₀ hpi h2
-  have hmul_int : (t.val : ℤ) = k * (q : ℤ) := by
-    exact_mod_cast hmul
-  have htpos : 0 < t.val := by
-    by_contra h0
-    have hz : t.val = 0 := by omega
-    apply ht
-    rw [← ZMod.natCast_zmod_val t, hz]
-    simp
-  have htlt : t.val < q := ZMod.val_lt t
-  have hqpos : (0 : ℤ) < (q : ℤ) := by exact_mod_cast NeZero.pos q
-  have hkpos : 0 < k := by nlinarith
-  have hk1 : 1 ≤ k := by omega
-  nlinarith
-
 lemma eChar_orthog (q : ℕ) [NeZero q] (t : ZMod q) :
     ∑ r : ZMod q, eChar q (t * r) = if t = 0 then (q : ℂ) else 0 := by
-  by_cases ht : t = 0
-  · subst ht
-    simp [eChar_zero, ZMod.card]
-  · simp only [ht, if_false]
-    have hshift : eChar q t * (∑ r : ZMod q, eChar q (t * r)) =
-        ∑ r : ZMod q, eChar q (t * r) := by
-      rw [Finset.mul_sum]
-      calc ∑ r : ZMod q, eChar q t * eChar q (t * r)
-          = ∑ r : ZMod q, eChar q (t * (r + 1)) := by
-            refine Finset.sum_congr rfl fun r _ => ?_
-            rw [← eChar_add]
-            congr 1
-            ring
-        _ = ∑ r : ZMod q, eChar q (t * r) := by
-            exact Equiv.sum_comp (Equiv.addRight (1 : ZMod q)) (fun r => eChar q (t * r))
-    have hsub : (eChar q t - 1) * (∑ r : ZMod q, eChar q (t * r)) = 0 := by
-      linear_combination hshift
-    exact (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr (eChar_ne_one_of_ne_zero q ht))
+  simp_rw [eS, mul_comm t, AddChar.sum_mulShift t (ZMod.isPrimitive_stdAddChar q), ZMod.card]
+  push_cast; rfl
 
 lemma parseval_zmod (q : ℕ) [NeZero q] (g : ZMod q → ℝ) :
     ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 =
@@ -314,38 +224,6 @@ lemma fourier_sq_le_sq_card (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (hg : ∀ 
       _ = (q : ℝ) := by simp [ZMod.card]
   nlinarith [norm_nonneg (∑ x : ZMod q, (g x : ℂ) * eChar q (x * r))]
 
-lemma popular_extract {ι : Type*} [Fintype ι] [DecidableEq ι] (F : ι → ℝ) {M η : ℝ}
-    (hM : 0 < M) (_hF0 : ∀ i, 0 ≤ F i) (hFM : ∀ i, F i ≤ M) (hη : 0 ≤ η)
-    (hsum : (Fintype.card ι : ℝ) * M * η ≤ ∑ i : ι, F i) :
-    ∃ H : Finset ι,
-      (Fintype.card ι : ℝ) * η / 2 ≤ (H.card : ℝ) ∧
-      ∀ i ∈ H, M * η / 2 ≤ F i := by
-  classical
-  let H : Finset ι := Finset.univ.filter (fun i => M * η / 2 ≤ F i)
-  refine ⟨H, ?_, fun i hi => (Finset.mem_filter.mp hi).2⟩
-  have hsplit : ∑ i : ι, F i = ∑ i ∈ H, F i + ∑ i ∈ Finset.univ \ H, F i := by
-    rw [add_comm, Finset.sum_sdiff (Finset.subset_univ H)]
-  have hH_le : ∑ i ∈ H, F i ≤ (H.card : ℝ) * M := by
-    calc ∑ i ∈ H, F i ≤ ∑ _i ∈ H, M := Finset.sum_le_sum fun i _ => hFM i
-      _ = (H.card : ℝ) * M := by simp
-  have hHc_le : ∑ i ∈ Finset.univ \ H, F i ≤ (Fintype.card ι : ℝ) * (M * η / 2) := by
-    calc ∑ i ∈ Finset.univ \ H, F i
-        ≤ ∑ _i ∈ Finset.univ \ H, (M * η / 2) := by
-          refine Finset.sum_le_sum fun i hi => ?_
-          have hnot : ¬ (M * η / 2 ≤ F i) := by
-            intro hge
-            exact (Finset.mem_sdiff.mp hi).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hge⟩)
-          linarith
-      _ = ((Finset.univ \ H).card : ℝ) * (M * η / 2) := by simp
-      _ ≤ (Fintype.card ι : ℝ) * (M * η / 2) := by
-          refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-          exact_mod_cast (Finset.card_le_card (Finset.subset_univ _)).trans_eq (Finset.card_univ)
-  have htot : (Fintype.card ι : ℝ) * M * η ≤ (H.card : ℝ) * M + (Fintype.card ι : ℝ) * (M * η / 2) := by
-    linarith [hsum, hsplit, hH_le, hHc_le]
-  have hmul : ((Fintype.card ι : ℝ) * η / 2) * M ≤ (H.card : ℝ) * M := by linarith
-  exact le_of_mul_le_mul_right hmul hM
-
-/-- Gowers (1998) Cauchy-Schwarz additive-quadruple energy of the derivative spectrum `ξ`. -/
 lemma u3_additive_energy (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (ξ : ZMod q → ZMod q) {η : ℝ}
     (hg : ∀ x, |g x| ≤ 1) (hη : 0 ≤ η)
     (hS : (q : ℝ) ^ 3 * η ≤
@@ -925,33 +803,6 @@ lemma u3_parseval_extract (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x,
   rw [hreord, Finset.mul_sum]
   exact Finset.sum_le_sum fun h₁ _ => hξ h₁
 
-lemma u3_parseval_and_energy_poly (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x, |f x| ≤ 1) :
-    ∃ ξ : ZMod q → ZMod q,
-      (∑ x : ZMod q, ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q,
-        f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
-        f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃)) ≤
-      (q : ℝ) * ∑ h : ZMod q,
-        ‖∑ x : ZMod q, ((f x * f (x + h) : ℝ) : ℂ) * eChar q (x * ξ h)‖ ^ 2 ∧
-      (∑ h : ZMod q,
-        ‖∑ x : ZMod q, ((f x * f (x + h) : ℝ) : ℂ) * eChar q (x * ξ h)‖ ^ 2) ^ 4 ≤
-      (q : ℝ) ^ 9 *
-        ((((Finset.univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
-          (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
-            ξ r.1 + ξ r.2.1 = ξ r.2.2.1 + ξ r.2.2.2)).card : ℕ) : ℝ) := by
-  have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (NeZero.pos q)
-  obtain ⟨ξ, hξ⟩ := u3_parseval_extract q f hf
-  refine ⟨ξ, hξ, ?_⟩
-  let S : ℝ := ∑ h : ZMod q, ‖∑ x : ZMod q, ((f x * f (x + h) : ℝ) : ℂ) * eChar q (x * ξ h)‖ ^ 2
-  have hSnn : 0 ≤ S := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  let η : ℝ := S / (q : ℝ) ^ 3
-  have hη : 0 ≤ η := div_nonneg hSnn (by positivity)
-  have hbound : (q : ℝ) ^ 3 * η ≤ S := by
-    dsimp only [η]; field_simp [hqpos.ne']; exact le_rfl
-  have hE := u3_additive_energy q f ξ hf hη hbound
-  have hcalc : S ^ 4 = (q : ℝ) ^ 9 * ((q : ℝ) ^ 3 * η ^ 4) := by
-    dsimp only [η]; field_simp [hqpos.ne']
-  rw [show (∑ h : ZMod q, ‖∑ x : ZMod q, ((f x * f (x + h) : ℝ) : ℂ) * eChar q (x * ξ h)‖ ^ 2) ^ 4 = S ^ 4 from rfl, hcalc]
-  exact mul_le_mul_of_nonneg_left hE (by positivity)
 
 lemma u4_parseval_and_energy_poly (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x, |f x| ≤ 1) :
     ∃ ξ : ZMod q → ZMod q → ZMod q,

@@ -4,7 +4,7 @@ import OMAStatements.S_oeis_a006255
 A006255 from the published Graham-sequence construction.
 Granville and Selfridge's interior case uses a square product with four
 factors when distinct and with a shorter product in the two coincidences.
-The boundary case uses the odd-cycle certificates and finite exceptional
+The a0 case uses the odd-cycle certificates and finite exceptional
 witnesses published at
 https://github.com/kolinhuang0427/open-math-results/blob/8c1bb3ab2f2fa87735d4e5db802d3c4ede8532a5/targets/oeis-A006255/PROOF.md .
 The proof below checks the rational shifts, congruence coverage, distinctness,
@@ -15,15 +15,15 @@ namespace GrahamBase
 
 open OMA.S_oeis_a006255 (b grahamSeq squarefreePart greatestPrimeFactor)
 
-def HasWitness (n m : ℕ) : Prop :=
+def aa (n m : ℕ) : Prop :=
   ∃ s : Finset ℕ, n ∈ s ∧ m ∈ s ∧ (∀ x ∈ s, n ≤ x ∧ x ≤ m) ∧ IsSquare (∏ x ∈ s, x)
 
-theorem kernel_dvd (n : ℕ) : squarefreePart n ∣ n := by
+theorem ab (n : ℕ) : squarefreePart n ∣ n := by
   unfold squarefreePart
   exact (Finset.prod_dvd_prod_of_dvd _ _ (by intro p hp; split_ifs <;> simp)).trans
     (Nat.prod_primeFactors_dvd n)
 
-theorem recoverPrime (n : ℕ) (hn : 0 < n) (h : 2*n ≤ (b n)^2) :
+theorem ac (n : ℕ) (hn : 0 < n) (h : 2*n ≤ (b n)^2) :
     (b n).Prime ∧ b n ∣ n := by
   have hne : b n ≠ 1 := by
     intro hw
@@ -43,10 +43,10 @@ theorem recoverPrime (n : ℕ) (hn : 0 < n) (h : 2*n ≤ (b n)^2) :
     change max 1 (s.sup id) = p
     rw [← hpeq, max_eq_right hprime.one_lt.le]
   rw [he]
-  exact ⟨hprime, hd.trans (kernel_dvd n)⟩
+  exact ⟨hprime, hd.trans (ab n)⟩
 
-theorem least_bound {n p k j : ℕ} (hp : p.Prime) (hn : n = k*p) (hk : k < p)
-    (hk0 : 0 < k) (hw : HasWitness n j) : (k+1)*p ≤ j := by
+theorem ad {n p k j : ℕ} (hp : p.Prime) (hn : n = k*p) (hk : k < p)
+    (hk0 : 0 < k) (hw : aa n j) : (k+1)*p ≤ j := by
   obtain ⟨s, hns, _, hrange, hsq⟩ := hw
   have hd : p ∣ ∏ x ∈ s, x :=
     (show p ∣ n by rw [hn]; exact dvd_mul_left _ _).trans (Finset.dvd_prod_of_mem id hns)
@@ -75,15 +75,15 @@ theorem least_bound {n p k j : ℕ} (hp : p.Prime) (hn : n = k*p) (hk : k < p)
   have hku : k < u := (Nat.mul_lt_mul_right hp.pos).mp (by simpa [hn,mul_comm] using hxn)
   exact (Nat.mul_le_mul_right _ (by omega : k+1 ≤ u)).trans (by simpa [mul_comm] using hxj)
 
-theorem graham_eq_of_witness {k p : ℕ} (hp : p.Prime) (hk : k < p) (hk0 : 0 < k)
-    (hw : HasWitness (k*p) ((k+1)*p)) : grahamSeq (k*p) = (k+1)*p := by
+theorem ae {k p : ℕ} (hp : p.Prime) (hk : k < p) (hk0 : 0 < k)
+    (hw : aa (k*p) ((k+1)*p)) : grahamSeq (k*p) = (k+1)*p := by
   unfold grahamSeq
   apply IsLeast.csInf_eq
-  exact ⟨hw, fun _ h => least_bound hp rfl hk hk0 h⟩
+  exact ⟨hw, fun _ h => ad hp rfl hk hk0 h⟩
 
-theorem attach_endpoints {k p : ℕ} {S : Finset ℕ} {w : ℕ} (hp : 0 < p)
+theorem af {k p : ℕ} {S : Finset ℕ} {w : ℕ} (hp : 0 < p)
     (hrange : ∀ x ∈ S, k*p < x ∧ x < (k+1)*p)
-    (hprod : (∏ x ∈ S, x) = k*(k+1)*w^2) : HasWitness (k*p) ((k+1)*p) := by
+    (hprod : (∏ x ∈ S, x) = k*(k+1)*w^2) : aa (k*p) ((k+1)*p) := by
   have hn : k*p < (k+1)*p := Nat.mul_lt_mul_of_pos_right (by omega) hp
   let n := k*p
   let M := (k+1)*p
@@ -184,15 +184,15 @@ namespace GrahamBase
 
 open OMA.S_oeis_a006255 (b grahamSeq)
 
-theorem solve_from_boundary
-    (boundary : ∀ m : ℕ, (2*m+1).Prime →
+theorem ag
+    (a0 : ∀ m : ℕ, (2*m+1).Prime →
       m*(2*m+1) ≠ 3 → m*(2*m+1) ≠ 10 → m*(2*m+1) ≠ 171 →
-      HasWitness (m*(2*m+1)) ((m+1)*(2*m+1))) :
+      aa (m*(2*m+1)) ((m+1)*(2*m+1))) :
     ∀ n : ℕ, 0 < n → 2*n ≤ (b n)^2 → n ≠ 2 → n ≠ 3 → n ≠ 10 → n ≠ 171 →
       grahamSeq n = n + b n := by
   intro n hn h h₂ h₃ h₁₀ h₁₇₁
   let p := b n
-  obtain ⟨hp, ⟨k, hkp⟩⟩ := recoverPrime n hn h
+  obtain ⟨hp, ⟨k, hkp⟩⟩ := ac n hn h
   change n = p*k at hkp
   have hnEq : n = k*p := by rw [hkp, mul_comm]
   have hk0 : 0 < k := by
@@ -212,17 +212,17 @@ theorem solve_from_boundary
   obtain ⟨m,hm⟩ := hp.odd_of_ne_two hp2
   have hm' : p = 2*m+1 := hm
   have hkm : k ≤ m := by omega
-  have hw : HasWitness (k*p) ((k+1)*p) := by
+  have hw : aa (k*p) ((k+1)*p) := by
     by_cases hlt : k < m
     · obtain ⟨S,hS,w,hW⟩ := GrahamInterior.witness k m hk0 hlt
-      exact attach_endpoints (k := k) (p := p) hp.pos (by rw [hm']; exact hS) hW
+      exact af (k := k) (p := p) hp.pos (by rw [hm']; exact hS) hW
     · have he : k = m := by omega
       have hnm : n = m*(2*m+1) := by rw [hnEq, he, hm']
       rw [he,hm']
-      exact boundary m (hm' ▸ hp) (hnm ▸ h₃) (hnm ▸ h₁₀) (hnm ▸ h₁₇₁)
+      exact a0 m (hm' ▸ hp) (hnm ▸ h₃) (hnm ▸ h₁₀) (hnm ▸ h₁₇₁)
   calc
     grahamSeq n = grahamSeq (k*p) := congrArg grahamSeq hnEq
-    _ = (k+1)*p := graham_eq_of_witness hp hklt hk0 hw
+    _ = (k+1)*p := ae hp hklt hk0 hw
     _ = n + b n := by
       change (k+1)*p = n+p
       rw [hnEq]
@@ -233,7 +233,7 @@ end GrahamBase
 namespace GrahamBoundary
 
 /-- In an odd cycle each vertex occurs exactly twice in the edge product. -/
-theorem cycle_square {ι : Type} [Fintype ι] (e : Equiv.Perm ι) (y : ι → ℚ) (k : ℕ)
+theorem ah {ι : Type} [Fintype ι] (e : Equiv.Perm ι) (y : ι → ℚ) (k : ℕ)
     (hk : Fintype.card ι = 2*k+1) :
     IsSquare (2 * ∏ i, 2 * y i * y (e i)) := by
   refine (isSquare_iff_exists_sq _).2 ⟨2^(k+1) * ∏ i, y i, ?_⟩
@@ -244,7 +244,7 @@ theorem cycle_square {ι : Type} [Fintype ι] (e : Equiv.Perm ι) (y : ι → �
   ring
 
 /-- The two endpoints and the central term absorb the factor of two in the edge product. -/
-theorem endpoints_square (m p c : ℕ) (hc : IsSquare (2 * (c : ℚ))) :
+theorem ai (m p c : ℕ) (hc : IsSquare (2 * (c : ℚ))) :
     IsSquare ((m*p)*((m+1)*p)*(2*m*(m+1))*c) := by
   obtain ⟨w, hw⟩ := (isSquare_iff_exists_sq _).mp hc
   apply Rat.isSquare_natCast_iff.mp
@@ -255,7 +255,7 @@ theorem endpoints_square (m p c : ℕ) (hc : IsSquare (2 * (c : ℚ))) :
     _ = _ := by rw [hw]; ring
 
 /-- An integer point on a progression gives an integer value of each affine offset. -/
-theorem affine_of_progression (a b : ℚ) (D r : ℕ) (step base : ℤ)
+theorem aj (a b : ℚ) (D r : ℕ) (step base : ℤ)
     (hs : a * D = step) (hb : a * r + b = base) (t : ℕ) :
     a * ((D : ℚ) * t + r) + b = ((step * (t : ℤ) + base : ℤ) : ℚ) := by
   push_cast
@@ -263,20 +263,20 @@ theorem affine_of_progression (a b : ℚ) (D r : ℕ) (step base : ℤ)
     _ = (a * D) * t + (a * r + b) := by ring
     _ = _ := by rw [hs,hb]
 
-theorem affine_positive {a b : ℤ} {q₀ q : ℕ} (hq : q₀ ≤ q)
+theorem ak {a b : ℤ} {q₀ q : ℕ} (hq : q₀ ≤ q)
     (ha : 0 ≤ a) (hb : 0 < a*q₀+b) : 0 < a*q+b := by
   have hq' : (q₀ : ℤ) ≤ q := by exact_mod_cast hq
   linarith [mul_le_mul_of_nonneg_left hq' ha]
 
-def AvoidsZero (a b : ℤ) (q₀ : ℕ) : Prop :=
+def al (a b : ℤ) (q₀ : ℕ) : Prop :=
   (a = 0 ∧ b ≠ 0) ∨ (¬ a ∣ b) ∨
     (0 ≤ a ∧ 0 < a*q₀+b) ∨ (a ≤ 0 ∧ a*q₀+b < 0)
 
-instance (a b : ℤ) (q₀ : ℕ) : Decidable (AvoidsZero a b q₀) := by
-  unfold AvoidsZero
+instance (a b : ℤ) (q₀ : ℕ) : Decidable (al a b q₀) := by
+  unfold al
   infer_instance
 
-theorem affine_ne_zero {a b : ℤ} {q₀ q : ℕ} (hq : q₀ ≤ q) (h : AvoidsZero a b q₀) :
+theorem am {a b : ℤ} {q₀ q : ℕ} (hq : q₀ ≤ q) (h : al a b q₀) :
     a*q+b ≠ 0 := by
   rcases h with h | h | h | h
   · simpa [h.1] using h.2
@@ -284,9 +284,9 @@ theorem affine_ne_zero {a b : ℤ} {q₀ q : ℕ} (hq : q₀ ≤ q) (h : AvoidsZ
     apply h
     refine ⟨-(q : ℤ), ?_⟩
     linarith [show a*(-(q : ℤ)) = -(a*q) by ring]
-  · exact (affine_positive hq h.1 h.2).ne'
+  · exact (ak hq h.1 h.2).ne'
   · have hneg : 0 < -a*q + -b :=
-      affine_positive hq (neg_nonneg.mpr h.1) (by linarith [h.2] : 0 < -a*q₀ + -b)
+      ak hq (neg_nonneg.mpr h.1) (by linarith [h.2] : 0 < -a*q₀ + -b)
     linarith
 
 end GrahamBoundary
@@ -295,19 +295,19 @@ namespace GrahamRow
 
 open GrahamBase GrahamBoundary
 
-structure Point where
+structure ao where
   shift : ℚ
   step : ℤ
   base : ℤ
 
-structure Row where
+structure ap where
   modulus : ℕ
   residue : ℕ
   threshold : ℕ
   halfLength : ℕ
-  points : List Point
+  points : List ao
 
-def Valid (row : Row) : Prop :=
+def Valid (row : ap) : Prop :=
   row.points.length = 2 * row.halfLength + 1 ∧
   (∀ i : Fin row.points.length,
     let a := row.points[i]
@@ -320,19 +320,19 @@ def Valid (row : Row) : Prop :=
     0 < (a.step - (row.modulus : ℤ)) * (row.threshold : ℤ) + (a.base - (row.residue : ℤ)) ∧
     0 ≤ 3 * (row.modulus : ℤ) - a.step ∧
     0 < (3 * (row.modulus : ℤ) - a.step) * (row.threshold : ℤ) + (3 * (row.residue : ℤ) + 1 - a.base) ∧
-    AvoidsZero (a.step - 2 * (row.modulus : ℤ)) (a.base - 2 * (row.residue : ℤ)) row.threshold) ∧
+    al (a.step - 2 * (row.modulus : ℤ)) (a.base - 2 * (row.residue : ℤ)) row.threshold) ∧
   (∀ i j : Fin row.points.length, i < j →
-    AvoidsZero (row.points[i].step - row.points[j].step)
+    al (row.points[i].step - row.points[j].step)
       (row.points[i].base - row.points[j].base) row.threshold)
 
-instance (row : Row) : Decidable (Valid row) := by unfold Valid; infer_instance
+instance (row : ap) : Decidable (Valid row) := by unfold Valid; infer_instance
 
-theorem witness (row : Row) (good : Valid row) (q : ℕ) (hq : row.threshold ≤ q)
+theorem witness (row : ap) (good : Valid row) (q : ℕ) (hq : row.threshold ≤ q)
     (m : ℕ) (hm : m = row.modulus * q + row.residue) (hm0 : 0 < m) :
-    HasWitness (m * (2*m+1)) ((m+1) * (2*m+1)) := by
+    aa (m * (2*m+1)) ((m+1) * (2*m+1)) := by
   let I := Fin row.points.length
   let e := finRotate row.points.length
-  let a : I → Point := fun i => row.points[i]
+  let a : I → ao := fun i => row.points[i]
   let y : I → ℚ := fun i => m + (a i).shift
   let d : I → ℤ := fun i => (a i).step * (q : ℤ) + (a i).base
   let x : I → ℕ := fun i => (2*(m : ℤ)^2+d i).toNat
@@ -343,13 +343,13 @@ theorem witness (row : Row) (good : Valid row) (q : ℕ) (hq : row.threshold ≤
   have hmq : (m : ℚ) = (row.modulus : ℚ) * (q : ℚ) + (row.residue : ℚ) := by exact_mod_cast hm
   have hdlo (i : I) : (m : ℤ) < d i := by
     have hv := good.2.1 i
-    have hpos := affine_positive hq hv.2.2.1 hv.2.2.2.1
+    have hpos := ak hq hv.2.2.1 hv.2.2.2.1
     dsimp [d, a]
     rw [hmz]
     linarith only [hpos]
   have hdhi (i : I) : d i < 3*(m : ℤ)+1 := by
     have hv := good.2.1 i
-    have hpos := affine_positive hq hv.2.2.2.2.1 hv.2.2.2.2.2.1
+    have hpos := ak hq hv.2.2.2.2.1 hv.2.2.2.2.2.1
     dsimp [d, a]
     rw [hmz]
     linarith only [hpos]
@@ -374,7 +374,7 @@ theorem witness (row : Row) (good : Valid row) (q : ℕ) (hq : row.threshold ≤
     rw [hx_cast] at he
     dsimp [center, d, a] at he
     have hv := good.2.1 i
-    apply affine_ne_zero hq hv.2.2.2.2.2.2
+    apply am hq hv.2.2.2.2.2.2
     calc
       _ = (row.points[i].step * (q : ℤ) + row.points[i].base) - 2*(m : ℤ) := by rw [hmz]; ring
       _ = 0 := by nlinarith only [he]
@@ -383,7 +383,7 @@ theorem witness (row : Row) (good : Valid row) (q : ℕ) (hq : row.threshold ≤
       have he : (x i : ℤ) = (x j : ℤ) := congrArg (fun n : ℕ => (n : ℤ)) h
       rw [hx_cast, hx_cast] at he
       dsimp [d, a] at he
-      exact affine_ne_zero hq (good.2.2 i j hij) (by linarith only [he])
+      exact am hq (good.2.2 i j hij) (by linarith only [he])
     intro i j h
     rcases lt_trichotomy i j with hlt | he | hgt
     · exact (forward hlt h).elim
@@ -391,7 +391,7 @@ theorem witness (row : Row) (good : Valid row) (q : ℕ) (hq : row.threshold ≤
     · exact (forward hgt h.symm).elim
   have hxr (i : I) : (x i : ℚ) = 2 * y i * y (e i) := by
     have hv := good.2.1 i
-    have hA := affine_of_progression _ _ _ _ _ _ hv.1 hv.2.1 q
+    have hA := aj _ _ _ _ _ _ hv.1 hv.2.1 q
     rw [← hmq] at hA
     have hxi := congrArg (fun t : ℤ => (t : ℚ)) (hx_cast i)
     push_cast at hxi hA
@@ -417,8 +417,8 @@ theorem witness (row : Row) (good : Valid row) (q : ℕ) (hq : row.threshold ≤
     rw [Finset.prod_image (fun _ _ _ _ h => hxinj h)]
     push_cast
     simp_rw [hxr]
-    exact cycle_square e y row.halfLength (by simpa [I] using good.1)
-  change HasWitness lo hi
+    exact ah e y row.halfLength (by simpa [I] using good.1)
+  change aa lo hi
   refine ⟨insert lo (insert hi (insert center S)), by simp,
     by simp, ?_, ?_⟩
   · intro n hn
@@ -431,13 +431,13 @@ theorem witness (row : Row) (good : Valid row) (q : ℕ) (hq : row.threshold ≤
   · rw [Finset.prod_insert (by simp [hnS, hlo.ne, (hlo.trans hhi).ne]),
       Finset.prod_insert (by simp [hMS, hhi.ne']), Finset.prod_insert hz]
     rw [← mul_assoc, ← mul_assoc]
-    exact endpoints_square m (2*m+1) (∏ i ∈ S, i) hcycle
+    exact ai m (2*m+1) (∏ i ∈ S, i) hcycle
 
 end GrahamRow
 
 namespace GrahamRow
 
-def rows : List Row := [
+def rows : List ap := [
   ⟨6, 0, 1, 1, [⟨(2 : ℚ)/3, 8, 0⟩, ⟨(0 : ℚ)/1, 9, 0⟩, ⟨(3 : ℚ)/4, 17, 1⟩]⟩,
   ⟨6, 5, 0, 1, [⟨(1 : ℚ)/3, 16, 14⟩, ⟨(1 : ℚ)/1, 15, 13⟩, ⟨(1 : ℚ)/4, 7, 6⟩]⟩,
   ⟨30, 3, 1, 1, [⟨(1 : ℚ)/3, 65, 7⟩, ⟨(3 : ℚ)/4, 81, 9⟩, ⟨(3 : ℚ)/5, 56, 6⟩]⟩,
@@ -524,13 +524,13 @@ end GrahamRow
 
 namespace GrahamSmall
 
-structure Certificate where
+structure aq where
   prime : ℕ
   middle : List ℕ
   root : ℕ
   deriving DecidableEq
 
-def certificates : List Certificate :=
+def certificates : List aq :=
   [⟨7, [27], 126⟩,
     ⟨17, [147, 150], 21420⟩,
     ⟨43, [910, 918, 935, 936], 790269480⟩,
@@ -542,13 +542,13 @@ def certificates : List Certificate :=
     ⟨1097, [601704, 601798, 602156], 280966413268656⟩,
     ⟨3019, [4557000, 4557180, 4557465], 44334874482129000⟩]
 
-def start (p : ℕ) : ℕ := p*((p-1)/2)
+def ar (p : ℕ) : ℕ := p*((p-1)/2)
 
-def Valid (c : Certificate) : Prop :=
-  (∀ x ∈ c.middle, start c.prime < x ∧ x < start c.prime + c.prime) ∧
-  start c.prime * (start c.prime+c.prime) * (∏ x ∈ c.middle.toFinset, x) = c.root^2
+def Valid (c : aq) : Prop :=
+  (∀ x ∈ c.middle, ar c.prime < x ∧ x < ar c.prime + c.prime) ∧
+  ar c.prime * (ar c.prime+c.prime) * (∏ x ∈ c.middle.toFinset, x) = c.root^2
 
-instance (c : Certificate) : Decidable (Valid c) := by unfold Valid; infer_instance
+instance (c : aq) : Decidable (Valid c) := by unfold Valid; infer_instance
 
 theorem all_valid : ∀ c ∈ certificates, Valid c := by decide +kernel
 
@@ -558,24 +558,24 @@ namespace GrahamFinish
 
 open GrahamBase
 
-private theorem finite_witness (c : GrahamSmall.Certificate) (hc : GrahamSmall.Valid c)
+private theorem as (c : GrahamSmall.aq) (hc : GrahamSmall.Valid c)
     (m : ℕ) (hprime : c.prime = 2*m+1) (hm : 0 < m) :
-    HasWitness (m*(2*m+1)) ((m+1)*(2*m+1)) := by
+    aa (m*(2*m+1)) ((m+1)*(2*m+1)) := by
   let S := c.middle.toFinset
   let lo := m*(2*m+1)
   let hi := (m+1)*(2*m+1)
-  have hlo : GrahamSmall.start c.prime = lo := by
-    unfold GrahamSmall.start
+  have hlo : GrahamSmall.ar c.prime = lo := by
+    unfold GrahamSmall.ar
     rw [hprime, show (2*m+1-1)/2 = m by omega]
     exact mul_comm _ _
-  have hhi : GrahamSmall.start c.prime+c.prime = hi := by rw [hlo, hprime]; dsimp [lo,hi]; ring
+  have hhi : GrahamSmall.ar c.prime+c.prime = hi := by rw [hlo, hprime]; dsimp [lo,hi]; ring
   have hr (x : ℕ) (h : x ∈ S) : lo < x ∧ x < hi := by
     have hx := hc.1 x (List.mem_toFinset.mp h)
     rwa [hhi, hlo] at hx
   have hf : lo < hi := by dsimp [lo,hi]; nlinarith
   have h1 : lo ∉ S := fun h => (hr _ h).1.false
   have h2 : hi ∉ S := fun h => (hr _ h).2.false
-  change HasWitness lo hi
+  change aa lo hi
   refine ⟨insert lo (insert hi S), by simp, by simp, ?_, ?_⟩
   · intro x hx
     simp only [Finset.mem_insert] at hx
@@ -588,57 +588,57 @@ private theorem finite_witness (c : GrahamSmall.Certificate) (hc : GrahamSmall.V
     have hprod := hc.2
     rwa [hhi, hlo] at hprod
 
-open GrahamRow (Row rows)
+open GrahamRow (ap rows)
 
-def hasResidue (row : Row) (m : ℕ) : Bool := m % row.modulus == row.residue
+def au (row : ap) (m : ℕ) : Bool := m % row.modulus == row.residue
 
-def ready (row : Row) (m : ℕ) : Bool :=
-  hasResidue row m && decide (row.threshold ≤ m / row.modulus)
+def av (row : ap) (m : ℕ) : Bool :=
+  au row m && decide (row.threshold ≤ m / row.modulus)
 
-def largeCheck (m : ℕ) : Bool :=
-  !(Nat.gcd (2*m+1) 210 == 1) || rows.any (fun row => hasResidue row m)
+def aw (m : ℕ) : Bool :=
+  !(Nat.gcd (2*m+1) 210 == 1) || rows.any (fun row => au row m)
 
-def smallCheck (m : ℕ) : Bool :=
+def ax (m : ℕ) : Bool :=
   !decide (Nat.Prime (2*m+1)) ||
     ([3,5,19] : List ℕ).contains (2*m+1) ||
     GrahamSmall.certificates.any (fun c => c.prime == 2*m+1) ||
-    rows.any (fun row => ready row m)
+    rows.any (fun row => av row m)
 
-def modulusGood (row : Row) : Prop :=
+def ay (row : ap) : Prop :=
   row.modulus ∣ 2520 ∧ row.modulus * row.threshold + row.residue < 2350 + row.modulus
 
-instance (row : Row) : Decidable (modulusGood row) := by unfold modulusGood; infer_instance
+instance (row : ap) : Decidable (ay row) := by unfold ay; infer_instance
 
-theorem all_moduli : ∀ row ∈ rows, modulusGood row := by decide +kernel
+theorem az : ∀ row ∈ rows, ay row := by decide +kernel
 
-theorem boundary
+theorem a0
     (valid_rows : ∀ row ∈ rows, GrahamRow.Valid row)
-    (large_checked : ∀ m < 2520, largeCheck m = true)
-    (small_checked : ∀ m < 2350, smallCheck m = true) :
+    (cc : ∀ m < 2520, aw m = true)
+    (df : ∀ m < 2350, ax m = true) :
     ∀ m : ℕ, (2*m+1).Prime →
       m*(2*m+1) ≠ 3 → m*(2*m+1) ≠ 10 → m*(2*m+1) ≠ 171 →
-      HasWitness (m*(2*m+1)) ((m+1)*(2*m+1)) := by
+      aa (m*(2*m+1)) ((m+1)*(2*m+1)) := by
   intro m hp h₃ h₁₀ h₁₇₁
   have hm : 0 < m := by
     by_contra! hm
     interval_cases m
     exact Nat.not_prime_one hp
-  have row_witness (row : Row) (hr : row ∈ rows) (hmatch : m % row.modulus = row.residue)
+  have row_witness (row : ap) (hr : row ∈ rows) (hmatch : m % row.modulus = row.residue)
       (hmin : row.threshold ≤ m / row.modulus) := by
     have he := (Nat.mod_add_div m row.modulus).symm
     rw [hmatch, add_comm] at he
     exact GrahamRow.witness row (valid_rows row hr) (m / row.modulus) hmin m he hm
   by_cases hsmall : m < 2350
-  · have h := small_checked m hsmall
+  · have h := df m hsmall
     have hex : 2*m+1 ≠ 3 ∧ 2*m+1 ≠ 5 ∧ 2*m+1 ≠ 19 := by
       refine ⟨fun h => h₃ ?_, fun h => h₁₀ ?_, fun h => h₁₇₁ ?_⟩ <;>
         rw [h] <;> omega
-    simp only [smallCheck, hp, decide_true, Bool.not_true, Bool.false_or,
+    simp only [ax, hp, decide_true, Bool.not_true, Bool.false_or,
       List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false, hex.1, hex.2.1, hex.2.2,
-      false_or, Bool.or_eq_true, List.any_eq_true, beq_iff_eq, ready, hasResidue, Bool.and_eq_true,
+      false_or, Bool.or_eq_true, List.any_eq_true, beq_iff_eq, av, au, Bool.and_eq_true,
       decide_eq_true_eq] at h
     rcases h with ⟨c, hc, hcprime⟩ | ⟨row, hr, hmatch, hmin⟩
-    · exact finite_witness c (GrahamSmall.all_valid c hc) m hcprime hm
+    · exact as c (GrahamSmall.all_valid c hc) m hcprime hm
     · exact row_witness row hr hmatch hmin
   · have hcp : Nat.Coprime (2*m+1) 210 := by
       apply hp.coprime_iff_not_dvd.mpr
@@ -656,11 +656,11 @@ theorem boundary
         _ = Nat.gcd 210 (2*m+1) := by
           rw [Nat.gcd_rec 210 (2*(m % 2520)+1), heq, ← Nat.gcd_rec]
         _ = 1 := (Nat.gcd_comm _ _).trans hcp
-    have hc := large_checked (m % 2520) (Nat.mod_lt _ (by decide))
-    simp only [largeCheck, hcmod, beq_self_eq_true, Bool.not_true, Bool.false_or,
-      List.any_eq_true, hasResidue, beq_iff_eq] at hc
+    have hc := cc (m % 2520) (Nat.mod_lt _ (by decide))
+    simp only [aw, hcmod, beq_self_eq_true, Bool.not_true, Bool.false_or,
+      List.any_eq_true, au, beq_iff_eq] at hc
     obtain ⟨row, hr, hmatch⟩ := hc
-    obtain ⟨hD, hmin⟩ := all_moduli row hr
+    obtain ⟨hD, hmin⟩ := az row hr
     rw [Nat.mod_mod_of_dvd _ hD] at hmatch
     apply row_witness row hr hmatch
     by_contra! hl
@@ -677,44 +677,44 @@ namespace GrahamFinish
 open GrahamRow (rows)
 
 /-- The certificate identifies a covering row, or marks a residue outside the prime classes. -/
-def largeCertificate (m i : ℕ) : Bool :=
+def a1 (m i : ℕ) : Bool :=
   if i = 255 then !(Nat.gcd (2*m+1) 210 == 1)
-  else (rows[i]?).any (fun row => hasResidue row m)
+  else (rows[i]?).any (fun row => au row m)
 
 /-- For the small cases the default branch checks compositeness or a listed exception. -/
-def smallCertificate (m i : ℕ) : Bool :=
+def a2 (m i : ℕ) : Bool :=
   if i = 255 then (2*m+1 == 1) || ([3,5,19] : List ℕ).contains (2*m+1) ||
     GrahamSmall.certificates.any (fun c => c.prime == 2*m+1)
   else if 128 ≤ i then
     let divisor := i - 128
     decide (1 < divisor ∧ divisor < 2*m+1 ∧ divisor ∣ 2*m+1)
-  else (rows[i]?).any (fun row => ready row m)
+  else (rows[i]?).any (fun row => av row m)
 
-theorem largeCertificate_sound (m i : ℕ) (h : largeCertificate m i = true) :
-    largeCheck m = true := by
-  unfold largeCertificate at h
+theorem a3 (m i : ℕ) (h : a1 m i = true) :
+    aw m = true := by
+  unfold a1 at h
   split at h
-  · simp [largeCheck, h]
+  · simp [aw, h]
   · cases he : rows[i]? with
     | none => simp [he] at h
     | some row =>
       simp only [he, Option.any_some] at h
-      have ha : rows.any (fun row => hasResidue row m) = true :=
+      have ha : rows.any (fun row => au row m) = true :=
         List.any_eq_true.mpr ⟨row, List.mem_of_getElem? he, h⟩
-      simp [largeCheck, ha]
+      simp [aw, ha]
 
-theorem smallCertificate_sound (m i : ℕ) (h : smallCertificate m i = true) :
-    smallCheck m = true := by
-  unfold smallCertificate at h
+theorem a4 (m i : ℕ) (h : a2 m i = true) :
+    ax m = true := by
+  unfold a2 at h
   split at h
   · rcases Bool.or_eq_true_iff.mp h with h' | h'
     · rcases Bool.or_eq_true_iff.mp h' with h1 | he
       · have hnp : ¬ (2*m+1).Prime := by
           rw [beq_iff_eq.mp h1]
           exact Nat.not_prime_one
-        simp [smallCheck, hnp]
-      · simp only [smallCheck, he, Bool.or_true, Bool.true_or]
-    · simp [smallCheck, h']
+        simp [ax, hnp]
+      · simp only [ax, he, Bool.or_true, Bool.true_or]
+    · simp [ax, h']
   · split at h
     · have hv := of_decide_eq_true h
       have hnp : ¬ (2*m+1).Prime := by
@@ -722,23 +722,23 @@ theorem smallCertificate_sound (m i : ℕ) (h : smallCertificate m i = true) :
         rcases hp.eq_one_or_self_of_dvd (i-128) hv.2.2 with he | he
         · exact hv.1.ne' he
         · exact hv.2.1.ne he
-      simp [smallCheck, hnp]
+      simp [ax, hnp]
     · cases he : rows[i]? with
       | none => simp [he] at h
       | some row =>
         simp only [he, Option.any_some] at h
-        have ha : rows.any (fun row => ready row m) = true :=
+        have ha : rows.any (fun row => av row m) = true :=
           List.any_eq_true.mpr ⟨row, List.mem_of_getElem? he, h⟩
-        simp [smallCheck, ha]
+        simp [ax, ha]
 
-private def rowCode (packed i : ℕ) : ℕ := (packed / 256^i) % 256
+private def a5 (packed i : ℕ) : ℕ := (packed / 256^i) % 256
 
-private theorem replayCertificate (check : ℕ → ℕ → Bool) (start length packed : ℕ)
-    (h : (List.range length).all (fun i => check (start+i) (rowCode packed i)) = true)
-    {m : ℕ} (h₀ : start ≤ m) (h₁ : m < start+length) :
-    check m (rowCode packed (m-start)) = true := by
-  have he := List.all_eq_true.mp h (m-start) (List.mem_range.mpr (by omega))
-  rwa [show start+(m-start) = m by omega] at he
+private theorem a6 (check : ℕ → ℕ → Bool) (ar length packed : ℕ)
+    (h : (List.range length).all (fun i => check (ar+i) (a5 packed i)) = true)
+    {m : ℕ} (h₀ : ar ≤ m) (h₁ : m < ar+length) :
+    check m (a5 packed (m-ar)) = true := by
+  have he := List.all_eq_true.mp h (m-ar) (List.mem_range.mpr (by omega))
+  rwa [show ar+(m-ar) = m by omega] at he
 
 end GrahamFinish
 
@@ -746,710 +746,558 @@ namespace GrahamFinish
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 800000 in
-private theorem large_0 (m : ℕ) (h₀ : 0 ≤ m) (h₁ : m < 63) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 0 63
+section
+private theorem a7 (m : ℕ) (h₀ : 0 ≤ m) (h₁ : m < 63) :
+    aw m = true :=
+  a3 m _ (a6 a1 0 63
     52373453680457756175994383065676878481340653197716386167890319771885787898667553475467370494729316856423037805334716248340904226991699304475749615927040 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_63 (m : ℕ) (h₀ : 63 ≤ m) (h₁ : m < 126) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 63 63
+private theorem a8 (m : ℕ) (h₀ : 63 ≤ m) (h₁ : m < 126) :
+    aw m = true :=
+  a3 m _ (a6 a1 63 63
     408384023556155138748203309893279321519441149166312312528663134256327384597470058502803346328119614998355693119635632950288996828329174840958607556354 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_126 (m : ℕ) (h₀ : 126 ≤ m) (h₁ : m < 189) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 126 63
+private theorem a9 (m : ℕ) (h₀ : 126 ≤ m) (h₁ : m < 189) :
+    aw m = true :=
+  a3 m _ (a6 a1 126 63
     5113876778910315200542301605409917616913651576912551922489587519166023172540135227343988652916902583934821176620471208564473279670646172193016327372544 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_189 (m : ℕ) (h₀ : 189 ≤ m) (h₁ : m < 252) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 189 63
+private theorem ba (m : ℕ) (h₀ : 189 ≤ m) (h₁ : m < 252) :
+    aw m = true :=
+  a3 m _ (a6 a1 189 63
     408552597977872199533673572614033480278928946904129198923948483934475337001288196951972508827432907783708702904263054806764884530152446862724956290852 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_252 (m : ℕ) (h₀ : 252 ≤ m) (h₁ : m < 315) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 252 63
+private theorem bb (m : ℕ) (h₀ : 252 ≤ m) (h₁ : m < 315) :
+    aw m = true :=
+  a3 m _ (a6 a1 252 63
     1022934564923461562911465934247864914836702914966287008177950265387415003400114374106440062032124139906968491762281975980717936367376160788914905612287 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_315 (m : ℕ) (h₀ : 315 ≤ m) (h₁ : m < 378) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 315 63
+private theorem bc (m : ℕ) (h₀ : 315 ≤ m) (h₁ : m < 378) :
+    aw m = true :=
+  a3 m _ (a6 a1 315 63
     52373469289200506302722151756406028750498015599052567702986159127955037807088799397201087930470169157451619983104357268416812203240445909174236913598213 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_378 (m : ℕ) (h₀ : 378 ≤ m) (h₁ : m < 441) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 378 63
+private theorem bd (m : ℕ) (h₀ : 378 ≤ m) (h₁ : m < 441) :
+    aw m = true :=
+  a3 m _ (a6 a1 378 63
     1431312345027531375226046973774615562496572087875064276004685080273895323314471882881954732905508056182049307120125804397496590725179160789121570897664 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_441 (m : ℕ) (h₀ : 441 ≤ m) (h₁ : m < 504) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 441 63
+private theorem be (m : ℕ) (h₀ : 441 ≤ m) (h₁ : m < 504) :
+    aw m = true :=
+  a3 m _ (a6 a1 441 63
     408427728036044176902787533817123536426560615219235097224926199018942903037366591098933537114260521591957084949684503743916628228259110580498066439969 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_504 (m : ℕ) (h₀ : 504 ≤ m) (h₁ : m < 567) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 504 63
+private theorem bf (m : ℕ) (h₀ : 504 ≤ m) (h₁ : m < 567) :
+    aw m = true :=
+  a3 m _ (a6 a1 504 63
     817551606057240114696985560905965391702134897130298427892152481127958832082240065419936829724502648543190733038567117744030543395380954824750942912256 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_567 (m : ℕ) (h₀ : 567 ≤ m) (h₁ : m < 630) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 567 63
+private theorem bg (m : ℕ) (h₀ : 567 ≤ m) (h₁ : m < 630) :
+    aw m = true :=
+  a3 m _ (a6 a1 567 63
     409173825939385082054565844525337959815361017266022498886556138857633249921885027743588603993256668943187686403145200296716853449154813602894069235711 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_630 (m : ℕ) (h₀ : 630 ≤ m) (h₁ : m < 693) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 630 63
+private theorem bh (m : ℕ) (h₀ : 630 ≤ m) (h₁ : m < 693) :
+    aw m = true :=
+  a3 m _ (a6 a1 630 63
     52373453680457756175994383065558094986948655402592213886161742611566074642403231371751106049177116976409522049286526599241415412725006504842357939109632 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_693 (m : ℕ) (h₀ : 693 ≤ m) (h₁ : m < 756) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 693 63
+private theorem bi (m : ℕ) (h₀ : 693 ≤ m) (h₁ : m < 756) :
+    aw m = true :=
+  a3 m _ (a6 a1 693 63
     408384023556155138748203309893281565586825303195636199358368843651853140503486343254440341657441360966753000406377130952041698517348309479270373261058 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_756 (m : ℕ) (h₀ : 756 ≤ m) (h₁ : m < 819) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 756 63
+private theorem bj (m : ℕ) (h₀ : 756 ≤ m) (h₁ : m < 819) :
+    aw m = true :=
+  a3 m _ (a6 a1 756 63
     13297353298650669875575275847478915497455256490192335689071522917654120062679164614572285974289810576868396438374784033226955597826488129448408060657408 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_819 (m : ℕ) (h₀ : 819 ≤ m) (h₁ : m < 882) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 819 63
+private theorem bk (m : ℕ) (h₀ : 819 ≤ m) (h₁ : m < 882) :
+    aw m = true :=
+  a3 m _ (a6 a1 819 63
     408399632298906715914335874349773615129947265600860463233588744437612159612289332422682526895464439120838432357576332348448167192372282488764057648903 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_882 (m : ℕ) (h₀ : 882 ≤ m) (h₁ : m < 945) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 882 63
+private theorem bl (m : ℕ) (h₀ : 882 ≤ m) (h₁ : m < 945) :
+    aw m = true :=
+  a3 m _ (a6 a1 882 63
     1022934564921262875770471723403953210317841701249867243003465232741601110482104065482541605419665416632770276846407533884395124758307522232229478858751 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_945 (m : ℕ) (h₀ : 945 ≤ m) (h₁ : m < 1008) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 945 63
+private theorem bm (m : ℕ) (h₀ : 945 ≤ m) (h₁ : m < 1008) :
+    aw m = true :=
+  a3 m _ (a6 a1 945 63
     52373469289200506302356159356782081189033664926745680654132549440453148072463490878941651986587208425999760931421330582904893976051653456617118390812421 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1008 (m : ℕ) (h₀ : 1008 ≤ m) (h₁ : m < 1071) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1008 63
+private theorem bn (m : ℕ) (h₀ : 1008 ≤ m) (h₁ : m < 1071) :
+    aw m = true :=
+  a3 m _ (a6 a1 1008 63
     7773506647826306248376601986919018074677117890862635908416033632309181280001608506892902076385377636566537179283662690324285851451544473483360601964288 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1071 (m : ℕ) (h₀ : 1071 ≤ m) (h₁ : m < 1134) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1071 63
+private theorem bo (m : ℕ) (h₀ : 1071 ≤ m) (h₁ : m < 1134) :
+    aw m = true :=
+  a3 m _ (a6 a1 1071 63
     408449580275896388848407204997731822011502682924835331447601535583523130646927051645632894796757905545560757318316220125530795593120453611958638346009 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1134 (m : ℕ) (h₀ : 1134 ≤ m) (h₁ : m < 1197) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1134 63
+private theorem bp (m : ℕ) (h₀ : 1134 ≤ m) (h₁ : m < 1197) :
+    aw m = true :=
+  a3 m _ (a6 a1 1134 63
     817551606048501332714779479260890871559897372743792278011178623872776569375752423328697849529742987037535081320677479261717080126322156859569513692928 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1197 (m : ℕ) (h₀ : 1197 ≤ m) (h₁ : m < 1260) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1197 63
+private theorem bq (m : ℕ) (h₀ : 1197 ≤ m) (h₁ : m < 1260) :
+    aw m = true :=
+  a3 m _ (a6 a1 1197 63
     409173825939385082055822210480486454048607486187477362289294717141708215968006748083598594024180974040703467858815162848202308193377232749109107097599 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1260 (m : ℕ) (h₀ : 1260 ≤ m) (h₁ : m < 1323) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1260 63
+private theorem br (m : ℕ) (h₀ : 1260 ≤ m) (h₁ : m < 1323) :
+    aw m = true :=
+  a3 m _ (a6 a1 1260 63
     52373453680457756175994383065733687978658565186688816389674386033121041426109796392749645000573211097746953185952478946090630867302025472716531633749760 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1323 (m : ℕ) (h₀ : 1323 ≤ m) (h₁ : m < 1386) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1323 63
+private theorem bs (m : ℕ) (h₀ : 1323 ≤ m) (h₁ : m < 1386) :
+    aw m = true :=
+  a3 m _ (a6 a1 1323 63
     408384023556155138748203309893279321519441149166312312528663134211646000076278289871655722471178680145580335821436423961497311404334376281238812098306 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1386 (m : ℕ) (h₀ : 1386 ≤ m) (h₁ : m < 1449) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1386 63
+private theorem bt (m : ℕ) (h₀ : 1386 ≤ m) (h₁ : m < 1449) :
+    aw m = true :=
+  a3 m _ (a6 a1 1386 63
     5113876778910315200542301605409917616913651971394313872781887516227217164499089044353166789861255866800101551171268369499662158759863786066467590962944 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1449 (m : ℕ) (h₀ : 1449 ≤ m) (h₁ : m < 1512) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1449 63
+private theorem bu (m : ℕ) (h₀ : 1449 ≤ m) (h₁ : m < 1512) :
+    aw m = true :=
+  a3 m _ (a6 a1 1449 63
     408468310767013667743426269488829064788673734754277244702875286696565451964340063280229260562650193500487387577122776827946707434809106079021686456100 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1512 (m : ℕ) (h₀ : 1512 ≤ m) (h₁ : m < 1575) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1512 63
+private theorem bv (m : ℕ) (h₀ : 1512 ≤ m) (h₁ : m < 1575) :
+    aw m = true :=
+  a3 m _ (a6 a1 1512 63
     1022934564923461562911465934247864914836702914966287008177950265387415003400114374106427309371804900560141790751117156514304320164417500544973953892351 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1575 (m : ℕ) (h₀ : 1575 ≤ m) (h₁ : m < 1638) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1575 63
+private theorem bw (m : ℕ) (h₀ : 1575 ≤ m) (h₁ : m < 1638) :
+    aw m = true :=
+  a3 m _ (a6 a1 1575 63
     52373469289200506302722151756406028750498015599052567702986159127955037807088799397201087930470169157451619983104357268416812203240445920151761005313797 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1638 (m : ℕ) (h₀ : 1638 ≤ m) (h₁ : m < 1701) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1638 63
+private theorem bx (m : ℕ) (h₀ : 1638 ≤ m) (h₁ : m < 1701) :
+    aw m = true :=
+  a3 m _ (a6 a1 1638 63
     1431312345027531375226046973774615562496572087875064276004685080273895323314471882881954732905508056233201864426707406534625559870249066477079209901824 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1701 (m : ℕ) (h₀ : 1701 ≤ m) (h₁ : m < 1764) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1701 63
+private theorem bz (m : ℕ) (h₀ : 1701 ≤ m) (h₁ : m < 1764) :
+    aw m = true :=
+  a3 m _ (a6 a1 1701 63
     408427728036044176902787533817123536426560615219235097224926199018942903037366591098933537114260521591957084949684503743916628228259110580498066440001 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1764 (m : ℕ) (h₀ : 1764 ≤ m) (h₁ : m < 1827) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1764 63
+private theorem b0 (m : ℕ) (h₀ : 1764 ≤ m) (h₁ : m < 1827) :
+    aw m = true :=
+  a3 m _ (a6 a1 1764 63
     817551606050913710440716598530624077278277705663284333488730064731268741388571781056197814199871481637778134963926474409328236649890753524510295850752 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1827 (m : ℕ) (h₀ : 1827 ≤ m) (h₁ : m < 1890) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1827 63
+private theorem b1 (m : ℕ) (h₀ : 1827 ≤ m) (h₁ : m < 1890) :
+    aw m = true :=
+  a3 m _ (a6 a1 1827 63
     409173825939385082054565844525337959815361017266022498886556138857633249921885027743588603992422991368956642864198259513947085253266219520426189651967 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1890 (m : ℕ) (h₀ : 1890 ≤ m) (h₁ : m < 1953) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1890 63
+private theorem b2 (m : ℕ) (h₀ : 1890 ≤ m) (h₁ : m < 1953) :
+    aw m = true :=
+  a3 m _ (a6 a1 1890 63
     52373453680457756175994383065558094986948655402592213886445428389774320512721320192101749689397788670785014995295118062780303970055247827892282591280896 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_1953 (m : ℕ) (h₀ : 1953 ≤ m) (h₁ : m < 2016) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 1953 63
+private theorem b3 (m : ℕ) (h₀ : 1953 ≤ m) (h₁ : m < 2016) :
+    aw m = true :=
+  a3 m _ (a6 a1 1953 63
     408384023556155138748203309893279713692534072655113222243484136902004301755740631378446948087651361417829740037478394481527718926313191605138224185090 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_2016 (m : ℕ) (h₀ : 2016 ≤ m) (h₁ : m < 2079) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 2016 63
+private theorem b4 (m : ℕ) (h₀ : 2016 ≤ m) (h₁ : m < 2079) :
+    aw m = true :=
+  a3 m _ (a6 a1 2016 63
     6750572082858386135548896453823717193021972398106206110104940181461852469869815504805745789638002262566623070119663891208521084734717343341751005478656 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_2079 (m : ℕ) (h₀ : 2079 ≤ m) (h₁ : m < 2142) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 2079 63
+private theorem b5 (m : ℕ) (h₀ : 2079 ≤ m) (h₁ : m < 2142) :
+    aw m = true :=
+  a3 m _ (a6 a1 2079 63
     408399632298906715914335874349773615129947265596240989702847023253337434908616916099056633057417974455107204836838511614139085242524222658891367972615 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_2142 (m : ℕ) (h₀ : 2142 ≤ m) (h₁ : m < 2205) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 2142 63
+private theorem b6 (m : ℕ) (h₀ : 2142 ≤ m) (h₁ : m < 2205) :
+    aw m = true :=
+  a3 m _ (a6 a1 2142 63
     1022934564921235982737672785949002885336949845082096158273119801973370695344734381828881409696502347563893867594481785671095692909723981451969220116479 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_2205 (m : ℕ) (h₀ : 2205 ≤ m) (h₁ : m < 2268) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 2205 63
+private theorem b7 (m : ℕ) (h₀ : 2205 ≤ m) (h₁ : m < 2268) :
+    aw m = true :=
+  a3 m _ (a6 a1 2205 63
     52373469289200506302356159356782081189033664926745680654132549456864814873986450070069266175432296149314813907733805258440205213525916858030719783403269 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_2268 (m : ℕ) (h₀ : 2268 ≤ m) (h₁ : m < 2331) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 2268 63
+private theorem b8 (m : ℕ) (h₀ : 2268 ≤ m) (h₁ : m < 2331) :
+    aw m = true :=
+  a3 m _ (a6 a1 2268 63
     7773506647826306248376601986919018074677117890862635908416033632309181280001608506892902076385377636566537179283662690324285851451544473483360603864832 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_2331 (m : ℕ) (h₀ : 2331 ≤ m) (h₁ : m < 2394) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 2331 63
+private theorem b9 (m : ℕ) (h₀ : 2331 ≤ m) (h₁ : m < 2394) :
+    aw m = true :=
+  a3 m _ (a6 a1 2331 63
     408449580275896388848407204997731815085368781214868282414176517980153516472754133009128597696471955580491562841769027582318002512182197543596816727833 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_2394 (m : ℕ) (h₀ : 2394 ≤ m) (h₁ : m < 2457) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 2394 63
+private theorem ca (m : ℕ) (h₀ : 2394 ≤ m) (h₁ : m < 2457) :
+    aw m = true :=
+  a3 m _ (a6 a1 2394 63
     817551606048501332714779479260890871559897372743792278011178623872776569375752423331330656821456916704983032012769240069689457511335884640927288131328 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem large_2457 (m : ℕ) (h₀ : 2457 ≤ m) (h₁ : m < 2520) :
-    largeCheck m = true :=
-  largeCertificate_sound m _ (replayCertificate largeCertificate 2457 63
+private theorem cb (m : ℕ) (h₀ : 2457 ≤ m) (h₁ : m < 2520) :
+    aw m = true :=
+  a3 m _ (a6 a1 2457 63
     409173825939385082055822210480486454048607486187487751730237436448348985353585556785084021578977716799776490269195610123205485653698729009641999695871 (by decide +kernel) h₀ h₁)
 
-theorem large_checked (m : ℕ) (hm : m < 2520) : largeCheck m = true := by
+theorem cc (m : ℕ) (hm : m < 2520) : aw m = true := by
   by_cases h0 : m < 63
-  · exact large_0 m (by omega) h0
+  · exact a7 m (by omega) h0
   by_cases h63 : m < 126
-  · exact large_63 m (by omega) h63
+  · exact a8 m (by omega) h63
   by_cases h126 : m < 189
-  · exact large_126 m (by omega) h126
+  · exact a9 m (by omega) h126
   by_cases h189 : m < 252
-  · exact large_189 m (by omega) h189
+  · exact ba m (by omega) h189
   by_cases h252 : m < 315
-  · exact large_252 m (by omega) h252
+  · exact bb m (by omega) h252
   by_cases h315 : m < 378
-  · exact large_315 m (by omega) h315
+  · exact bc m (by omega) h315
   by_cases h378 : m < 441
-  · exact large_378 m (by omega) h378
+  · exact bd m (by omega) h378
   by_cases h441 : m < 504
-  · exact large_441 m (by omega) h441
+  · exact be m (by omega) h441
   by_cases h504 : m < 567
-  · exact large_504 m (by omega) h504
+  · exact bf m (by omega) h504
   by_cases h567 : m < 630
-  · exact large_567 m (by omega) h567
+  · exact bg m (by omega) h567
   by_cases h630 : m < 693
-  · exact large_630 m (by omega) h630
+  · exact bh m (by omega) h630
   by_cases h693 : m < 756
-  · exact large_693 m (by omega) h693
+  · exact bi m (by omega) h693
   by_cases h756 : m < 819
-  · exact large_756 m (by omega) h756
+  · exact bj m (by omega) h756
   by_cases h819 : m < 882
-  · exact large_819 m (by omega) h819
+  · exact bk m (by omega) h819
   by_cases h882 : m < 945
-  · exact large_882 m (by omega) h882
+  · exact bl m (by omega) h882
   by_cases h945 : m < 1008
-  · exact large_945 m (by omega) h945
+  · exact bm m (by omega) h945
   by_cases h1008 : m < 1071
-  · exact large_1008 m (by omega) h1008
+  · exact bn m (by omega) h1008
   by_cases h1071 : m < 1134
-  · exact large_1071 m (by omega) h1071
+  · exact bo m (by omega) h1071
   by_cases h1134 : m < 1197
-  · exact large_1134 m (by omega) h1134
+  · exact bp m (by omega) h1134
   by_cases h1197 : m < 1260
-  · exact large_1197 m (by omega) h1197
+  · exact bq m (by omega) h1197
   by_cases h1260 : m < 1323
-  · exact large_1260 m (by omega) h1260
+  · exact br m (by omega) h1260
   by_cases h1323 : m < 1386
-  · exact large_1323 m (by omega) h1323
+  · exact bs m (by omega) h1323
   by_cases h1386 : m < 1449
-  · exact large_1386 m (by omega) h1386
+  · exact bt m (by omega) h1386
   by_cases h1449 : m < 1512
-  · exact large_1449 m (by omega) h1449
+  · exact bu m (by omega) h1449
   by_cases h1512 : m < 1575
-  · exact large_1512 m (by omega) h1512
+  · exact bv m (by omega) h1512
   by_cases h1575 : m < 1638
-  · exact large_1575 m (by omega) h1575
+  · exact bw m (by omega) h1575
   by_cases h1638 : m < 1701
-  · exact large_1638 m (by omega) h1638
+  · exact bx m (by omega) h1638
   by_cases h1701 : m < 1764
-  · exact large_1701 m (by omega) h1701
+  · exact bz m (by omega) h1701
   by_cases h1764 : m < 1827
-  · exact large_1764 m (by omega) h1764
+  · exact b0 m (by omega) h1764
   by_cases h1827 : m < 1890
-  · exact large_1827 m (by omega) h1827
+  · exact b1 m (by omega) h1827
   by_cases h1890 : m < 1953
-  · exact large_1890 m (by omega) h1890
+  · exact b2 m (by omega) h1890
   by_cases h1953 : m < 2016
-  · exact large_1953 m (by omega) h1953
+  · exact b3 m (by omega) h1953
   by_cases h2016 : m < 2079
-  · exact large_2016 m (by omega) h2016
+  · exact b4 m (by omega) h2016
   by_cases h2079 : m < 2142
-  · exact large_2079 m (by omega) h2079
+  · exact b5 m (by omega) h2079
   by_cases h2142 : m < 2205
-  · exact large_2142 m (by omega) h2142
+  · exact b6 m (by omega) h2142
   by_cases h2205 : m < 2268
-  · exact large_2205 m (by omega) h2205
+  · exact b7 m (by omega) h2205
   by_cases h2268 : m < 2331
-  · exact large_2268 m (by omega) h2268
+  · exact b8 m (by omega) h2268
   by_cases h2331 : m < 2394
-  · exact large_2331 m (by omega) h2331
+  · exact b9 m (by omega) h2331
   by_cases h2394 : m < 2457
-  · exact large_2394 m (by omega) h2394
-  exact large_2457 m (by omega) hm
+  · exact ca m (by omega) h2394
+  exact cb m (by omega) hm
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_0 (m : ℕ) (h₀ : 0 ≤ m) (h₁ : m < 63) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 0 63
+private theorem cd (m : ℕ) (h₀ : 0 ≤ m) (h₁ : m < 63) :
+    ax m = true :=
+  a4 m _ (a6 a2 0 63
     27315185963067974816155734735424861223981378016737220292824866373291996826924764662413495610265397449070038679055799559400874796131337679624256366837759 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_63 (m : ℕ) (h₀ : 63 ≤ m) (h₁ : m < 126) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 63 63
+private theorem ce (m : ℕ) (h₀ : 63 ≤ m) (h₁ : m < 126) :
+    ax m = true :=
+  a4 m _ (a6 a2 63 63
     309719667008495614100574531474747030593042777873279690282371449447488538690782903426782863318433978338903498742620671810831564986164855600299924095746 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_126 (m : ℕ) (h₀ : 126 ≤ m) (h₁ : m < 189) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 126 63
+private theorem cf (m : ℕ) (h₀ : 126 ≤ m) (h₁ : m < 189) :
+    ax m = true :=
+  a4 m _ (a6 a2 126 63
     28951447343943271055448678196881512794274112602146282111454334964131020150022459759056734114337087154855067190670520460319446734815858287059014913065867 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_189 (m : ℕ) (h₀ : 189 ≤ m) (h₁ : m < 252) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 189 63
+private theorem cg (m : ℕ) (h₀ : 189 ≤ m) (h₁ : m < 252) :
+    ax m = true :=
+  a4 m _ (a6 a2 189 63
     309454342797359556103202489961905839273321520750319521422784647892291146594487568993472415327758970702067254819534935749781585596638650880673318011684 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_252 (m : ℕ) (h₀ : 252 ≤ m) (h₁ : m < 315) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 252 63
+private theorem ch (m : ℕ) (h₀ : 252 ≤ m) (h₁ : m < 315) :
+    ax m = true :=
+  a4 m _ (a6 a2 252 63
     29770210188477580344485498095286114924094328766413818937803102124020306543787370441775047465961061186743689776151061395311125551528118776036495079015301 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_315 (m : ℕ) (h₀ : 315 ≤ m) (h₁ : m < 378) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 315 63
+private theorem ci (m : ℕ) (h₀ : 315 ≤ m) (h₁ : m < 378) :
+    ax m = true :=
+  a4 m _ (a6 a2 315 63
     27314767648762231019968886561416246776323363841290988793437343760232530233494999519419444774013356060245485459367980465647008354814377150179366259753733 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_378 (m : ℕ) (h₀ : 378 ≤ m) (h₁ : m < 441) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 378 63
+private theorem cj (m : ℕ) (h₀ : 378 ≤ m) (h₁ : m < 441) :
+    ax m = true :=
+  a4 m _ (a6 a2 378 63
     1332214065456781667911111909772731442018848648968279246956519713898236013620085363554127237245843802179424257403687090029424761447271223848560864166656 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_441 (m : ℕ) (h₀ : 441 ≤ m) (h₁ : m < 504) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 441 63
+private theorem ck (m : ℕ) (h₀ : 441 ≤ m) (h₁ : m < 504) :
+    ax m = true :=
+  a4 m _ (a6 a2 441 63
     30179421475443747932581957372392035030082387078866010462782215206551504555586382054510397494699981043577214142968705177197800934884155096860294775931681 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_504 (m : ℕ) (h₀ : 504 ≤ m) (h₁ : m < 567) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 504 63
+private theorem cl (m : ℕ) (h₀ : 504 ≤ m) (h₁ : m < 567) :
+    ax m = true :=
+  a4 m _ (a6 a2 504 63
     28542273517967055597192899649455415296982040495709293363764300958966280965350256684961447199206959617919018403968496119999810934202697884071987545080576 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_567 (m : ℕ) (h₀ : 567 ≤ m) (h₁ : m < 630) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 567 63
+private theorem cm (m : ℕ) (h₀ : 567 ≤ m) (h₁ : m < 630) :
+    ax m = true :=
+  a4 m _ (a6 a2 567 63
     309694717408867022420098834924149223926453829693022130337693106513398969140671814007285795083420328139049358016612044006051640041590210654457262343045 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_630 (m : ℕ) (h₀ : 630 ≤ m) (h₁ : m < 693) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 630 63
+private theorem cn (m : ℕ) (h₀ : 630 ≤ m) (h₁ : m < 693) :
+    ax m = true :=
+  a4 m _ (a6 a2 630 63
     27314752040019480895065534626103198569801566354465449187662741305292740524402956192710151116127754539632563241585399842644387151165226128228926888444813 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_693 (m : ℕ) (h₀ : 693 ≤ m) (h₁ : m < 756) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 693 63
+private theorem co (m : ℕ) (h₀ : 693 ≤ m) (h₁ : m < 756) :
+    ax m = true :=
+  a4 m _ (a6 a2 693 63
     309713423538747376988804046785441822934824156669205638455827937431781630997503501295350119560516762534542956187305651826540482757513428178083490136979 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_756 (m : ℕ) (h₀ : 756 ≤ m) (h₁ : m < 819) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 756 63
+private theorem cp (m : ℕ) (h₀ : 756 ≤ m) (h₁ : m < 819) :
+    ax m = true :=
+  a4 m _ (a6 a2 756 63
     13198726427474186019206811621937351504911582033466178299706097707762405008676098342005203108849268219930714197787371792093672369655259440597799518176145 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_819 (m : ℕ) (h₀ : 819 ≤ m) (h₁ : m < 882) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 819 63
+private theorem cq (m : ℕ) (h₀ : 819 ≤ m) (h₁ : m < 882) :
+    ax m = true :=
+  a4 m _ (a6 a2 819 63
     34679902760001008118952802155217082634927500497897033431796238625984214314411174006638584031470724998321697347738091423142245998448583662814516683441035 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_882 (m : ℕ) (h₀ : 882 ≤ m) (h₁ : m < 945) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 882 63
+private theorem cr (m : ℕ) (h₀ : 882 ≤ m) (h₁ : m < 945) :
+    ax m = true :=
+  a4 m _ (a6 a2 882 63
     923455456390631427847204466193096429401127008869550169674055618684621187150462577988869218567537494195271340052097428948732847329053280462784809501573 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_945 (m : ℕ) (h₀ : 945 ≤ m) (h₁ : m < 1008) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 945 63
+private theorem cs (m : ℕ) (h₀ : 945 ≤ m) (h₁ : m < 1008) :
+    ax m = true :=
+  a4 m _ (a6 a2 945 63
     27314767648762231019597348822388564085871334889077799135027800357662633416043886756243665013469386752556533849702518420494953936131649556627140655809439 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1008 (m : ℕ) (h₀ : 1008 ≤ m) (h₁ : m < 1071) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1008 63
+private theorem ct (m : ℕ) (h₀ : 1008 ≤ m) (h₁ : m < 1071) :
+    ax m = true :=
+  a4 m _ (a6 a2 1008 63
     7674408368230152800814789824479747571472015394773188641146088647718980554711580471535127475837592296081397467458383921613067712460291244478688807060224 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1071 (m : ℕ) (h₀ : 1071 ≤ m) (h₁ : m < 1134) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1071 63
+private theorem cu (m : ℕ) (h₀ : 1071 ≤ m) (h₁ : m < 1134) :
+    ax m = true :=
+  a4 m _ (a6 a2 1071 63
     309775882901859460316653936618501738927217727739754378484143570492010891312878536025735257794006500992467792597712588988650748859478920348546572190489 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1134 (m : ℕ) (h₀ : 1134 ≤ m) (h₁ : m < 1197) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1134 63
+private theorem cv (m : ℕ) (h₀ : 1134 ≤ m) (h₁ : m < 1197) :
+    ax m = true :=
+  a4 m _ (a6 a2 1134 63
     718453350841008435838455376002271464690523022391083686437370028851164420706886689607692477875385177206872597889775803477276591086245413373574734119680 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1197 (m : ℕ) (h₀ : 1197 ≤ m) (h₁ : m < 1260) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1197 63
+private theorem cw (m : ℕ) (h₀ : 1197 ≤ m) (h₁ : m < 1260) :
+    ax m = true :=
+  a4 m _ (a6 a2 1197 63
     28542688710539322259402940024821374968808560414530040619007016041998717355717327560936053178002044292194193426695075690637923960039077800349476644291461 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1260 (m : ℕ) (h₀ : 1260 ≤ m) (h₁ : m < 1323) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1260 63
+private theorem cx (m : ℕ) (h₀ : 1260 ≤ m) (h₁ : m < 1323) :
+    ax m = true :=
+  a4 m _ (a6 a2 1260 63
     27315210937056377345642295048228968613000479211564255394662422923263363896190094664101603628890648412135897919614352835876324086594696671765162484925184 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1323 (m : ℕ) (h₀ : 1323 ≤ m) (h₁ : m < 1386) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1323 63
+private theorem cy (m : ℕ) (h₀ : 1323 ≤ m) (h₁ : m < 1386) :
+    ax m = true :=
+  a4 m _ (a6 a2 1323 63
     29769801215051257190982893342824034810197772937306095567079412099267349128683407351535494037264184837945542292086950794077119224920947956933287608025858 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1386 (m : ℕ) (h₀ : 1386 ≤ m) (h₁ : m < 1449) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1386 63
+private theorem cz (m : ℕ) (h₀ : 1386 ≤ m) (h₁ : m < 1449) :
+    ax m = true :=
+  a4 m _ (a6 a2 1386 63
     5015212446751227554163566871836589772377899175417147395929403486393571671182077145527787411651877464472184274158192929444072059287429009160207802467247 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1449 (m : ℕ) (h₀ : 1449 ≤ m) (h₁ : m < 1512) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1449 63
+private theorem c0 (m : ℕ) (h₀ : 1449 ≤ m) (h₁ : m < 1512) :
+    ax m = true :=
+  a4 m _ (a6 a2 1449 63
     310075570759988864579001954693498577744697154467404212007309057833313659277599665954069169923417222160441295966782496021806025380973371363949686129549 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1512 (m : ℕ) (h₀ : 1512 ≤ m) (h₁ : m < 1575) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1512 63
+private theorem c1 (m : ℕ) (h₀ : 1512 ≤ m) (h₁ : m < 1575) :
+    ax m = true :=
+  a4 m _ (a6 a2 1512 63
     35907817578311129100764585071327548095949053124066909897312794304375211301590295586671903776958311602004355160430707143456319703923544703294761258025861 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1575 (m : ℕ) (h₀ : 1575 ≤ m) (h₁ : m < 1638) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1575 63
+private theorem c2 (m : ℕ) (h₀ : 1575 ≤ m) (h₁ : m < 1638) :
+    ax m = true :=
+  a4 m _ (a6 a2 1575 63
     27314767648762332777384742606620843703979684122288673480663759392325998748496572657163051088062100812393914638892867235978507146897586622516586481025943 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1638 (m : ℕ) (h₀ : 1638 ≤ m) (h₁ : m < 1701) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1638 63
+private theorem c3 (m : ℕ) (h₀ : 1638 ≤ m) (h₁ : m < 1701) :
+    ax m = true :=
+  a4 m _ (a6 a2 1638 63
     30179502616518232191827295192932137141211708374432629410053865786401813930689699442072071677137203525141313288688389604536205799482090024952317923656605 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1701 (m : ℕ) (h₀ : 1701 ≤ m) (h₁ : m < 1764) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1701 63
+private theorem c4 (m : ℕ) (h₀ : 1701 ≤ m) (h₁ : m < 1764) :
+    ax m = true :=
+  a4 m _ (a6 a2 1701 63
     309719691397252104742155987291616515996008654447763820115653143644431426771726340959369802229923491008973485069585097071679987996199568389776173269929 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1764 (m : ℕ) (h₀ : 1764 ≤ m) (h₁ : m < 1827) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1764 63
+private theorem c5 (m : ℕ) (h₀ : 1764 ≤ m) (h₁ : m < 1827) :
+    ax m = true :=
+  a4 m _ (a6 a2 1764 63
     28951974919452744514665588436047996441773585500271015003400541560364442380671650426166034115175191093891722475965808512570374626080298155191582157144832 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1827 (m : ℕ) (h₀ : 1827 ≤ m) (h₁ : m < 1890) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1827 63
+private theorem c6 (m : ℕ) (h₀ : 1827 ≤ m) (h₁ : m < 1890) :
+    ax m = true :=
+  a4 m _ (a6 a2 1827 63
     309694717408753636038895430078498682967704869670530984744333090506757540305156177928435036001234639717158433966819074331564951864934973920300740215685 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1890 (m : ℕ) (h₀ : 1890 ≤ m) (h₁ : m < 1953) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1890 63
+private theorem c7 (m : ℕ) (h₀ : 1890 ≤ m) (h₁ : m < 1953) :
+    ax m = true :=
+  a4 m _ (a6 a2 1890 63
     27315298346015889402980979586734008465141956750492567960952652263418757409571621375921046007348145877261781234606823724500359832719409702832911818261395 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_1953 (m : ℕ) (h₀ : 1953 ≤ m) (h₁ : m < 2016) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 1953 63
+private theorem c8 (m : ℕ) (h₀ : 1953 ≤ m) (h₁ : m < 2016) :
+    ax m = true :=
+  a4 m _ (a6 a2 1953 63
     32224844170947384923809012130704125299997007976416736223858511649944171053933495802809155946100483829600984777794476862131438962719910025022357263975170 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_2016 (m : ℕ) (h₀ : 2016 ≤ m) (h₁ : m < 2079) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 2016 63
+private theorem c9 (m : ℕ) (h₀ : 2016 ≤ m) (h₁ : m < 2079) :
+    ax m = true :=
+  a4 m _ (a6 a2 2016 63
     6651473827676296253966313845191471162031387225080472027728719720731417243863340023492061518059376663516822322816245731926643136503373555892800155517861 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_2079 (m : ℕ) (h₀ : 2079 ≤ m) (h₁ : m < 2142) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 2079 63
+private theorem da (m : ℕ) (h₀ : 2079 ≤ m) (h₁ : m < 2142) :
+    ax m = true :=
+  a4 m _ (a6 a2 2079 63
     309713447900055531598521206583002251649382044848280933906468286424091876053057886898303833434112514116044751481117467457782165000233944370058049848071 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_2142 (m : ℕ) (h₀ : 2142 ≤ m) (h₁ : m < 2205) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 2142 63
+private theorem db (m : ℕ) (h₀ : 2142 ≤ m) (h₁ : m < 2205) :
+    ax m = true :=
+  a4 m _ (a6 a2 2142 63
     923455456422980840624121647716099705729002568467084426510884657712426699972098867746605984414547433921769104117489348651720048957817089890872245650309 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_2205 (m : ℕ) (h₀ : 2205 ≤ m) (h₁ : m < 2268) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 2205 63
+private theorem dc (m : ℕ) (h₀ : 2205 ≤ m) (h₁ : m < 2268) :
+    ax m = true :=
+  a4 m _ (a6 a2 2205 63
     27315223424050577154463130535589278387908149267597176086146553350518841442570969367314372443704924803409191750053080175126239636126481005948050243683211 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_2268 (m : ℕ) (h₀ : 2268 ≤ m) (h₁ : m < 2331) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 2268 63
+private theorem dd (m : ℕ) (h₀ : 2268 ≤ m) (h₁ : m < 2331) :
+    ax m = true :=
+  a4 m _ (a6 a2 2268 63
     38362445317256482832182464574244293246912998137318493724779548602448971121018483876208403387826457268307769172719073054703942461363405530017650328175501 (by decide +kernel) h₀ h₁)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 800000 in
-private theorem small_2331 (m : ℕ) (h₀ : 2331 ≤ m) (h₁ : m < 2350) :
-    smallCheck m = true :=
-  smallCertificate_sound m _ (replayCertificate smallCertificate 2331 19
+private theorem de (m : ℕ) (h₀ : 2331 ≤ m) (h₁ : m < 2350) :
+    ax m = true :=
+  a4 m _ (a6 a2 2331 19
     3691427880777417382115569131388902465203962649 (by decide +kernel) h₀ h₁)
 
-theorem small_checked (m : ℕ) (hm : m < 2350) : smallCheck m = true := by
+end
+theorem df (m : ℕ) (hm : m < 2350) : ax m = true := by
   by_cases h0 : m < 63
-  · exact small_0 m (by omega) h0
+  · exact cd m (by omega) h0
   by_cases h63 : m < 126
-  · exact small_63 m (by omega) h63
+  · exact ce m (by omega) h63
   by_cases h126 : m < 189
-  · exact small_126 m (by omega) h126
+  · exact cf m (by omega) h126
   by_cases h189 : m < 252
-  · exact small_189 m (by omega) h189
+  · exact cg m (by omega) h189
   by_cases h252 : m < 315
-  · exact small_252 m (by omega) h252
+  · exact ch m (by omega) h252
   by_cases h315 : m < 378
-  · exact small_315 m (by omega) h315
+  · exact ci m (by omega) h315
   by_cases h378 : m < 441
-  · exact small_378 m (by omega) h378
+  · exact cj m (by omega) h378
   by_cases h441 : m < 504
-  · exact small_441 m (by omega) h441
+  · exact ck m (by omega) h441
   by_cases h504 : m < 567
-  · exact small_504 m (by omega) h504
+  · exact cl m (by omega) h504
   by_cases h567 : m < 630
-  · exact small_567 m (by omega) h567
+  · exact cm m (by omega) h567
   by_cases h630 : m < 693
-  · exact small_630 m (by omega) h630
+  · exact cn m (by omega) h630
   by_cases h693 : m < 756
-  · exact small_693 m (by omega) h693
+  · exact co m (by omega) h693
   by_cases h756 : m < 819
-  · exact small_756 m (by omega) h756
+  · exact cp m (by omega) h756
   by_cases h819 : m < 882
-  · exact small_819 m (by omega) h819
+  · exact cq m (by omega) h819
   by_cases h882 : m < 945
-  · exact small_882 m (by omega) h882
+  · exact cr m (by omega) h882
   by_cases h945 : m < 1008
-  · exact small_945 m (by omega) h945
+  · exact cs m (by omega) h945
   by_cases h1008 : m < 1071
-  · exact small_1008 m (by omega) h1008
+  · exact ct m (by omega) h1008
   by_cases h1071 : m < 1134
-  · exact small_1071 m (by omega) h1071
+  · exact cu m (by omega) h1071
   by_cases h1134 : m < 1197
-  · exact small_1134 m (by omega) h1134
+  · exact cv m (by omega) h1134
   by_cases h1197 : m < 1260
-  · exact small_1197 m (by omega) h1197
+  · exact cw m (by omega) h1197
   by_cases h1260 : m < 1323
-  · exact small_1260 m (by omega) h1260
+  · exact cx m (by omega) h1260
   by_cases h1323 : m < 1386
-  · exact small_1323 m (by omega) h1323
+  · exact cy m (by omega) h1323
   by_cases h1386 : m < 1449
-  · exact small_1386 m (by omega) h1386
+  · exact cz m (by omega) h1386
   by_cases h1449 : m < 1512
-  · exact small_1449 m (by omega) h1449
+  · exact c0 m (by omega) h1449
   by_cases h1512 : m < 1575
-  · exact small_1512 m (by omega) h1512
+  · exact c1 m (by omega) h1512
   by_cases h1575 : m < 1638
-  · exact small_1575 m (by omega) h1575
+  · exact c2 m (by omega) h1575
   by_cases h1638 : m < 1701
-  · exact small_1638 m (by omega) h1638
+  · exact c3 m (by omega) h1638
   by_cases h1701 : m < 1764
-  · exact small_1701 m (by omega) h1701
+  · exact c4 m (by omega) h1701
   by_cases h1764 : m < 1827
-  · exact small_1764 m (by omega) h1764
+  · exact c5 m (by omega) h1764
   by_cases h1827 : m < 1890
-  · exact small_1827 m (by omega) h1827
+  · exact c6 m (by omega) h1827
   by_cases h1890 : m < 1953
-  · exact small_1890 m (by omega) h1890
+  · exact c7 m (by omega) h1890
   by_cases h1953 : m < 2016
-  · exact small_1953 m (by omega) h1953
+  · exact c8 m (by omega) h1953
   by_cases h2016 : m < 2079
-  · exact small_2016 m (by omega) h2016
+  · exact c9 m (by omega) h2016
   by_cases h2079 : m < 2142
-  · exact small_2079 m (by omega) h2079
+  · exact da m (by omega) h2079
   by_cases h2142 : m < 2205
-  · exact small_2142 m (by omega) h2142
+  · exact db m (by omega) h2142
   by_cases h2205 : m < 2268
-  · exact small_2205 m (by omega) h2205
+  · exact dc m (by omega) h2205
   by_cases h2268 : m < 2331
-  · exact small_2268 m (by omega) h2268
-  exact small_2331 m (by omega) hm
+  · exact dd m (by omega) h2268
+  exact de m (by omega) hm
 
 end GrahamFinish
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a006255.main :=
-  GrahamBase.solve_from_boundary
-    (GrahamFinish.boundary GrahamRow.all_valid GrahamFinish.large_checked GrahamFinish.small_checked)
+  GrahamBase.ag
+    (GrahamFinish.a0 GrahamRow.all_valid GrahamFinish.cc GrahamFinish.df)

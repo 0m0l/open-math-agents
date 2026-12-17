@@ -42,9 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a078251.main := by
   intro n hn
   have hp : (Nat.nth Nat.Prime (n - 1)).Prime := Nat.prime_nth_prime _
   have hp6 : 6 ≤ Nat.nth Nat.Prime (n - 1) := by
-    have h5 : Nat.nth Nat.Prime 2 = 5 := by
-      have := Nat.nth_count (p := Nat.Prime) Nat.prime_five
-      rwa [show Nat.count Nat.Prime 5 = 2 by decide] at this
+    have h5 : Nat.nth Nat.Prime 2 = 5 := Nat.nth_prime_two_eq_five
     have hlt : Nat.nth Nat.Prime 2 < Nat.nth Nat.Prime (n - 1) :=
       Nat.nth_strictMono Nat.infinite_setOfPred_prime (show 2 < n - 1 by omega)
     omega
@@ -54,7 +52,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a078251.main := by
     have h10 := hp.dvd_of_dvd_pow h
     have hle := Nat.le_of_dvd (by norm_num) h10
     generalize Nat.nth Nat.Prime (n - 1) = p at *
-    interval_cases p <;> first | omega | (norm_num at hp)
+    interval_cases p <;> norm_num at *
   obtain ⟨k, hk, hdvd⟩ := exists_geom_dvd hp hB
   have hex : ∃ k : ℕ, 0 < k ∧ Nat.nth Nat.Prime (n - 1) ∣ repConcat n k :=
     ⟨k, hk, Dvd.dvd.mul_left hdvd n⟩

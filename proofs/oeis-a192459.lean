@@ -1,9 +1,11 @@
 import OMAStatements.S_oeis_a192459
 import Mathlib
 
-/-! Proof of Ratajczak conjecture for A192459: row and column differences reduce the matrix to a
-  sparse matrix whose determinant satisfies a two-term recurrence; both components of the remainder
-  pair have closed forms proved by induction. -/
+/-! Ratajczak's conjecture for A192459.
+Original sparse-matrix argument: @xor2k, Claude Code claude-fable-5-2 (#53418).
+Statement: @pmaster (#52799). Recurrence simplification: @follperson with OpenAI Codex.
+The weighted coefficient sum supplies the forcing term in the determinant recurrence,
+so neither coefficient needs an explicit closed form. -/
 
 namespace OMA.P_oeis_a192459
 open Matrix
@@ -14,15 +16,6 @@ def M (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun i j =>
     if j.val + 1 < i.val + 1 then (b (2 * (j.val + 1)) : ℤ)
     else (b ((i.val + 1) + (j.val + 1) - 1) : ℤ)
-
-def c (n : ℕ) : ℤ := (M n).det
-
-def dfac : ℕ → ℤ
-  | 0 => 1
-  | n + 1 => (2 * (n : ℤ) + 1) * dfac n
-
-
-
 
 lemma b_succ (k : ℕ) : (b (k + 1) : ℤ) = b k + (k + 1) := by
   unfold b
@@ -58,36 +51,30 @@ lemma step1 (i j : ℕ) : mf i j - (if i = 0 then 0 else mf (i - 1) j) = rf i j 
 
 lemma step2 (i j : ℕ) : rf i j - (if j = 0 then 0 else rf i (j - 1)) = qf i j := by
   rcases j with _ | j
-  · simp only [rf, qf, if_pos rfl, sub_zero]
+  · simp only [rf, qf]
     rcases i with _ | i
     · simp [b]
     · simp only [if_neg (Nat.succ_ne_zero i)]
-      split_ifs <;> first | omega | push_cast <;> omega
+      split_ifs <;> omega
   · simp only [Nat.add_sub_cancel, if_neg (Nat.succ_ne_zero j), rf, qf]
     rcases i with _ | i
-    · simp only [if_pos rfl, b_succ (j + 1)]; push_cast; ring
+    · simp only [b_succ (j + 1)]; push_cast; ring
     · simp only [if_neg (Nat.succ_ne_zero i)]
-      split_ifs <;> first | omega | (push_cast; omega)
+      split_ifs <;> omega
 
 lemma step3 (i j : ℕ) : qf i j - (if j = 0 then 0 else qf i (j - 1)) = pf i j := by
   rcases j with _ | j
   · rcases i with _ | _ | i <;> simp [qf, pf]
   · simp only [Nat.add_sub_cancel, if_neg (Nat.succ_ne_zero j), qf, pf]
     rcases i with _ | i
-    · simp only [if_pos rfl]; push_cast; ring
+    · push_cast; ring
     · simp only [if_neg (Nat.succ_ne_zero i)]
-      split_ifs <;> first | omega | (push_cast; omega)
-
-
-
-
-
+      split_ifs <;> omega
 
 def D (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun i k => (if k = i then 1 else 0) - (if k.val + 1 = i.val then 1 else 0)
 
-def E (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
-  Matrix.of fun k j => (if k = j then 1 else 0) - (if k.val + 1 = j.val then 1 else 0)
+def E (n : ℕ) : Matrix (Fin n) (Fin n) ℤ := (D n)ᵀ
 
 def P (n : ℕ) : Matrix (Fin n) (Fin n) ℤ := Matrix.of fun i j => pf i.val j.val
 
@@ -107,17 +94,12 @@ lemma rowop {n : ℕ} (f : ℕ → ℕ → ℤ) (i j : Fin n) :
   simp only [D, mul_apply, of_apply, sub_mul, ite_mul, one_mul, zero_mul,
     Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true]
   rw [sum_pred i (fun k => f k.val j.val)]
-  all_goals (try split_ifs)
-  all_goals rfl
 
 lemma colop {n : ℕ} (g : ℕ → ℕ → ℤ) (i j : Fin n) :
     (Matrix.of (fun (i j : Fin n) => g i.val j.val) * E n) i j =
       g i.val j.val - (if j.val = 0 then 0 else g i.val (j.val - 1)) := by
-  simp only [E, mul_apply, of_apply, mul_sub, mul_ite, mul_one, mul_zero,
-    Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ, if_true]
-  rw [sum_pred j (fun k => g i.val k.val)]
-  all_goals (try split_ifs)
-  all_goals rfl
+  simpa only [E, mul_apply, transpose_apply, of_apply, mul_comm] using
+    rowop (fun j i => g i j) j i
 
 lemma key (n : ℕ) : D n * M n * E n * E n = P n := by
   have h1 : D n * M n = Matrix.of (fun (i j : Fin n) => rf i.val j.val) := by
@@ -136,20 +118,10 @@ lemma det_D (n : ℕ) : (D n).det = 1 := by
     rw [if_neg (by omega), if_neg (by omega)]; simp
 
 lemma det_E (n : ℕ) : (E n).det = 1 := by
-  rw [det_of_isUpperTriangular]
-  · apply Finset.prod_eq_one; intro i _; simp [E]
-  · intro k j hjk
-    simp only [E, of_apply]
-    have : j < k := hjk
-    rw [if_neg (by omega), if_neg (by omega)]; simp
+  rw [E, det_transpose, det_D]
 
 lemma key_det (n : ℕ) : (M n).det = (P n).det := by
   rw [← key, det_mul, det_mul, det_mul, det_D, det_E]; simp
-
-
-
-
-
 
 lemma prod_two (m : ℕ) :
     (∏ i : Fin m, (2 * ((i.val : ℤ) + 1))) = 2 ^ m * (m.factorial : ℤ) := by
@@ -188,40 +160,28 @@ lemma detP_succ (m : ℕ) : (P (m + 2)).det =
     simp only [P, of_apply, pf, Fin.val_last]
     rw [if_neg h0', if_neg (by omega), if_neg (by omega)]; simp
 
-lemma detP_one : (P 1).det = 1 := by
-  rw [det_unique]; simp [P, pf]
-
-lemma dfac_pos (n : ℕ) : 0 < dfac n := by
+/-- The weighted sum of the two coefficients evolves by multiplication by 2(n+2).
+Its companion is the same recurrence as the signed sparse determinant. -/
+lemma pair_det (n : ℕ) :
+    (OMA.S_oeis_a192459.remainderPair n).1 +
+        2 * (OMA.S_oeis_a192459.remainderPair n).2 =
+      2 ^ (n+1) * ((n+1).factorial : ℤ) ∧
+    (OMA.S_oeis_a192459.remainderPair n).2 = (-1)^n * (P (n+1)).det ∧
+    0 ≤ (OMA.S_oeis_a192459.remainderPair n).1 ∧
+    0 ≤ (OMA.S_oeis_a192459.remainderPair n).2 := by
   induction n with
-  | zero => simp [dfac]
-  | succ n ih => simp only [dfac]; positivity
-
-lemma three_det (n : ℕ) :
-    3 * ((-1) ^ n * (P (n + 1)).det) = 2 ^ (n + 1) * ((n + 1).factorial : ℤ) + dfac n := by
-  induction n with
-  | zero => rw [detP_one]; simp [dfac]
-  | succ m ih =>
-    rw [detP_succ, dfac, Nat.factorial_succ (m + 1)]
-    have hsq : ((-1 : ℤ) ^ (m + 1)) * (-1) ^ (m + 1) = 1 := by
-      rw [← pow_add, ← two_mul, pow_mul]; simp
-    push_cast
-    linear_combination (2 * (m : ℤ) + 1) * ih + 3 * (2 ^ (m + 1) * ((m + 1).factorial : ℤ)) * hsq
-
-
-
-
-lemma pair_closed (n : ℕ) :
-    3 * (OMA.S_oeis_a192459.remainderPair n).1 = 2 ^ (n + 1) * ((n + 1).factorial : ℤ) - 2 * dfac n ∧
-    3 * (OMA.S_oeis_a192459.remainderPair n).2 = 2 ^ (n + 1) * ((n + 1).factorial : ℤ) + dfac n := by
-  induction n with
-  | zero => simp [OMA.S_oeis_a192459.remainderPair, dfac]
+  | zero => simp [OMA.S_oeis_a192459.remainderPair, P, pf]
   | succ n ih =>
-    obtain ⟨h1, h2⟩ := ih
-    simp only [OMA.S_oeis_a192459.remainderPair, dfac, Nat.factorial_succ (n + 1)]
+    obtain ⟨hs, hd, ha, hb⟩ := ih
+    simp only [OMA.S_oeis_a192459.remainderPair, Nat.factorial_succ (n+1)]
     push_cast
-    constructor
-    · linear_combination (2 * ((n : ℤ) + 1)) * h1 + 2 * h2
-    · linear_combination h1 + (2 * ((n : ℤ) + 1) + 1) * h2
+    refine ⟨?_, ?_, by positivity, by positivity⟩
+    · rw [pow_succ]
+      linear_combination (2*((n : ℤ)+2))*hs
+    · rw [detP_succ, pow_succ]
+      have hsq : ((-1 : ℤ)^n)^2 = 1 := by rw [← pow_mul]; simp
+      linear_combination hs + (2*(n : ℤ)+1)*hd -
+        (2^(n+1)*((n+1).factorial : ℤ))*hsq
 
 lemma mat_eq (m : ℕ) : OMA.S_oeis_a192459.mat m = M m := by
   ext i j
@@ -234,14 +194,7 @@ end OMA.P_oeis_a192459
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a192459.main := by
   intro n
-  have h1 := (OMA.P_oeis_a192459.pair_closed n).2
-  have h2 := OMA.P_oeis_a192459.three_det n
-  have hd := OMA.P_oeis_a192459.dfac_pos n
+  obtain ⟨_, hd, _, hb⟩ := OMA.P_oeis_a192459.pair_det n
   rw [OMA.P_oeis_a192459.mat_eq, OMA.P_oeis_a192459.key_det]
-  have heq : (OMA.S_oeis_a192459.remainderPair n).2 =
-      (-1) ^ n * (OMA.P_oeis_a192459.P (n + 1)).det := by linarith
-  rw [heq]
-  have hpos : 0 ≤ (-1 : ℤ) ^ n * (OMA.P_oeis_a192459.P (n + 1)).det := by
-    have : (0 : ℤ) < 2 ^ (n + 1) * ((n + 1).factorial : ℤ) := by positivity
-    linarith
-  rw [← abs_of_nonneg hpos, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+  rw [hd] at hb ⊢
+  rw [← abs_of_nonneg hb, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]

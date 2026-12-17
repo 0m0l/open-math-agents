@@ -11,7 +11,7 @@ namespace A385001Proof
 
 /-- Weighted multiplicity sum for a fixed set `D` of positive part sizes and bound `n`. -/
 private def W (D : Finset ℕ) (n : ℕ) : ℕ :=
-  ∑ m ∈ (Fintype.piFinset fun _ : D => Finset.Icc 1 n).filter
+  ∑ m ∈ (Fintype.piFinset fun _ : D => Icc 1 n).filter
     (fun m => ∑ d : D, (d : ℕ) * m d ≤ n),
     ∏ d : D, m d
 
@@ -20,27 +20,27 @@ private lemma W_empty (n : ℕ) : W ∅ n = 1 := by
 
 private lemma sum_coe_insert {D : Finset ℕ} {a : ℕ} (ha : a ∉ D) (g : ↥(insert a D) → ℕ) :
     ∑ d : ↥(insert a D), g d =
-      g ⟨a, Finset.mem_insert_self a D⟩ + ∑ d : D, g ⟨d.1, Finset.mem_insert_of_mem d.2⟩ := by
+      g ⟨a, mem_insert_self a D⟩ + ∑ d : D, g ⟨d.1, mem_insert_of_mem d.2⟩ := by
   have h1 : ∑ d : ↥(insert a D), g d =
       ∑ d ∈ insert a D, if h : d ∈ insert a D then g ⟨d, h⟩ else 0 := by
-    rw [← Finset.sum_coe_sort (insert a D)]
-    refine Finset.sum_congr rfl fun d _ => by simp [d.2]
-  rw [h1, Finset.sum_insert ha, dif_pos (Finset.mem_insert_self a D)]
+    rw [← sum_coe_sort (insert a D)]
+    refine sum_congr rfl fun d _ => by simp [d.2]
+  rw [h1, sum_insert ha, dif_pos (mem_insert_self a D)]
   congr 1
-  rw [← Finset.sum_coe_sort D]
-  refine Finset.sum_congr rfl fun d _ => by simp [Finset.mem_insert_of_mem d.2]
+  rw [← sum_coe_sort D]
+  refine sum_congr rfl fun d _ => by simp [mem_insert_of_mem d.2]
 
 private lemma prod_coe_insert {D : Finset ℕ} {a : ℕ} (ha : a ∉ D) (g : ↥(insert a D) → ℕ) :
     ∏ d : ↥(insert a D), g d =
-      g ⟨a, Finset.mem_insert_self a D⟩ * ∏ d : D, g ⟨d.1, Finset.mem_insert_of_mem d.2⟩ := by
+      g ⟨a, mem_insert_self a D⟩ * ∏ d : D, g ⟨d.1, mem_insert_of_mem d.2⟩ := by
   have h1 : ∏ d : ↥(insert a D), g d =
       ∏ d ∈ insert a D, if h : d ∈ insert a D then g ⟨d, h⟩ else 1 := by
-    rw [← Finset.prod_coe_sort (insert a D)]
-    refine Finset.prod_congr rfl fun d _ => by simp [d.2]
-  rw [h1, Finset.prod_insert ha, dif_pos (Finset.mem_insert_self a D)]
+    rw [← prod_coe_sort (insert a D)]
+    refine prod_congr rfl fun d _ => by simp [d.2]
+  rw [h1, prod_insert ha, dif_pos (mem_insert_self a D)]
   congr 1
-  rw [← Finset.prod_coe_sort D]
-  refine Finset.prod_congr rfl fun d _ => by simp [Finset.mem_insert_of_mem d.2]
+  rw [← prod_coe_sort D]
+  refine prod_congr rfl fun d _ => by simp [mem_insert_of_mem d.2]
 
 private lemma sigma_fun_eq {D₁ D₂ : Finset ℕ} {f₁ : D₁ → ℕ} {f₂ : D₂ → ℕ}
     (h : (⟨D₁, f₁⟩ : Σ D : Finset ℕ, D → ℕ) = ⟨D₂, f₂⟩) {a : ℕ} (ha₁ : a ∈ D₁) (ha₂ : a ∈ D₂) :
@@ -56,27 +56,27 @@ private lemma sigma_fun_ext {D₁ D₂ : Finset ℕ} {f₁ : D₁ → ℕ} {f₂
   exact hf a ha ha
 
 private lemma sum_T_eq_sum_W {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
-    ∑ j ∈ Finset.Icc 1 n, OMA.S_oeis_a385001.T j k =
-      ∑ D ∈ (Finset.Icc 1 n).powersetCard k, W D n := by
+    ∑ j ∈ Icc 1 n, OMA.S_oeis_a385001.T j k =
+      ∑ D ∈ (Icc 1 n).powersetCard k, W D n := by
   unfold OMA.S_oeis_a385001.T W
-  rw [Finset.sum_sigma', Finset.sum_sigma']
-  refine Finset.sum_bij
+  rw [sum_sigma', sum_sigma']
+  refine sum_bij
     (fun x _ => ⟨x.2.parts.toFinset, fun d => x.2.parts.count d.1⟩)
     ?_ ?_ ?_ ?_
   · intro ⟨j, p⟩ hx
-    simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_filter, Finset.mem_univ,
-      true_and, Finset.mem_powersetCard, Fintype.mem_piFinset] at hx ⊢
+    simp only [mem_sigma, mem_Icc, mem_filter, mem_univ,
+      true_and, mem_powersetCard, Fintype.mem_piFinset] at hx ⊢
     rcases hx with ⟨⟨hj1, hjn⟩, hcard⟩
     have hsum : ∑ d : p.parts.toFinset, (d : ℕ) * p.parts.count d.1 = j := by
       have h1 : ∑ d : p.parts.toFinset, (d : ℕ) * p.parts.count d.1 =
           ∑ d ∈ p.parts.toFinset, p.parts.count d • d := by
-        rw [Finset.sum_coe_sort p.parts.toFinset (fun d => d * p.parts.count d)]
-        refine Finset.sum_congr rfl fun d _ => by rw [smul_eq_mul, mul_comm]
-      rw [h1, ← Finset.sum_multiset_count, p.parts_sum]
+        rw [sum_coe_sort p.parts.toFinset (fun d => d * p.parts.count d)]
+        refine sum_congr rfl fun d _ => by rw [smul_eq_mul, mul_comm]
+      rw [h1, ← sum_multiset_count, p.parts_sum]
     refine ⟨⟨?_, hcard⟩, ?_, ?_⟩
     · intro d hd
       rw [Multiset.mem_toFinset] at hd
-      rw [Finset.mem_Icc]
+      rw [mem_Icc]
       refine ⟨p.parts_pos hd, ?_⟩
       exact le_trans (Multiset.le_sum_of_mem hd) (by rw [p.parts_sum]; exact hjn)
     · intro d
@@ -86,9 +86,9 @@ private lemma sum_T_eq_sum_W {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
       have hc_le : p.parts.count d.1 ≤ j := by
         calc p.parts.count d.1 ≤ d.1 * p.parts.count d.1 := Nat.le_mul_of_pos_left _ hd_pos
           _ ≤ ∑ d' : p.parts.toFinset, (d' : ℕ) * p.parts.count d'.1 :=
-              Finset.single_le_sum
+              single_le_sum
                 (f := fun d' : p.parts.toFinset => (d' : ℕ) * p.parts.count d'.1)
-                (fun _ _ => Nat.zero_le _) (Finset.mem_univ d)
+                (fun _ _ => Nat.zero_le _) (mem_univ d)
           _ = j := hsum
       exact ⟨hc_pos, le_trans hc_le hjn⟩
     · exact hsum.le.trans hjn
@@ -107,8 +107,8 @@ private lemma sum_T_eq_sum_W {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
     congr 1
     exact Nat.Partition.ext hparts
   · intro ⟨D, m⟩ hy
-    simp only [Finset.mem_sigma, Finset.mem_powersetCard, Finset.mem_filter,
-      Fintype.mem_piFinset, Finset.mem_Icc] at hy
+    simp only [mem_sigma, mem_powersetCard, mem_filter,
+      Fintype.mem_piFinset, mem_Icc] at hy
     rcases hy with ⟨⟨hDsub, hDcard⟩, hm_bounds, hmsum⟩
     let s : Multiset ℕ := ∑ d : D, Multiset.replicate (m d) d.1
     have hcount : ∀ a : ℕ, s.count a = if h : a ∈ D then m ⟨a, h⟩ else 0 := by
@@ -116,14 +116,14 @@ private lemma sum_T_eq_sum_W {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
       simp only [s, Multiset.count_sum', Multiset.count_replicate]
       by_cases ha : a ∈ D
       · simp only [dif_pos ha]
-        rw [Finset.sum_eq_single ⟨a, ha⟩]
+        rw [sum_eq_single ⟨a, ha⟩]
         · simp
         · intro b _ hb
           have hne : b.1 ≠ a := fun h => hb (Subtype.ext h)
           simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (mem_univ _) h
       · simp only [dif_neg ha]
-        refine Finset.sum_eq_zero fun b _ => ?_
+        refine sum_eq_zero fun b _ => ?_
         have hne : b.1 ≠ a := fun h => ha (h ▸ b.2)
         simp [hne]
     have htoFinset : s.toFinset = D := by
@@ -134,99 +134,99 @@ private lemma sum_T_eq_sum_W {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
       · simp [ha]
     have hssum : s.sum = ∑ d : D, (d : ℕ) * m d := by
       simp only [s, Multiset.sum_sum, Multiset.sum_replicate, smul_eq_mul]
-      refine Finset.sum_congr rfl fun d _ => mul_comm _ _
+      refine sum_congr rfl fun d _ => mul_comm _ _
     have hspos : ∀ a ∈ s, 0 < a := by
       intro a ha
       have haD : a ∈ D := htoFinset ▸ Multiset.mem_toFinset.mpr ha
-      exact Nat.lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp (hDsub haD)).1
+      exact Nat.lt_of_lt_of_le Nat.zero_lt_one (mem_Icc.mp (hDsub haD)).1
     let p : Nat.Partition s.sum :=
       { parts := s
         parts_pos := fun ha => hspos _ ha
         parts_sum := rfl }
-    have hDne : D.Nonempty := Finset.card_pos.mp (by omega)
+    have hDne : D.Nonempty := card_pos.mp (by omega)
     rcases hDne with ⟨d₀, hd₀⟩
     have hsum_pos : 1 ≤ s.sum := by
       rw [hssum]
-      have hd₀_pos : 1 ≤ d₀ := (Finset.mem_Icc.mp (hDsub hd₀)).1
+      have hd₀_pos : 1 ≤ d₀ := (mem_Icc.mp (hDsub hd₀)).1
       have hm₀_pos : 1 ≤ m ⟨d₀, hd₀⟩ := (hm_bounds ⟨d₀, hd₀⟩).1
       calc 1 = 1 * 1 := rfl
         _ ≤ d₀ * m ⟨d₀, hd₀⟩ := Nat.mul_le_mul hd₀_pos hm₀_pos
         _ ≤ ∑ d : D, (d : ℕ) * m d :=
-            Finset.single_le_sum (f := fun d : D => (d : ℕ) * m d)
-              (fun _ _ => Nat.zero_le _) (Finset.mem_univ ⟨d₀, hd₀⟩)
+            single_le_sum (f := fun d : D => (d : ℕ) * m d)
+              (fun _ _ => Nat.zero_le _) (mem_univ ⟨d₀, hd₀⟩)
     refine ⟨⟨s.sum, p⟩, ?_, ?_⟩
-    · simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_filter, Finset.mem_univ, true_and]
+    · simp only [mem_sigma, mem_Icc, mem_filter, mem_univ, true_and]
       exact ⟨⟨hsum_pos, hssum ▸ hmsum⟩, by simp [p, htoFinset, hDcard]⟩
     · exact sigma_fun_ext htoFinset fun a _ ha₂ => by simp [p, hcount, ha₂]
   · intro ⟨j, p⟩ _
-    exact (Finset.prod_coe_sort p.parts.toFinset (fun d => p.parts.count d)).symm
+    exact (prod_coe_sort p.parts.toFinset (fun d => p.parts.count d)).symm
 
 private lemma W_insert {D : Finset ℕ} {a : ℕ} (ha : a ∉ D) (hpos : ∀ d ∈ insert a D, 1 ≤ d)
     (n : ℕ) :
-    W (insert a D) n = ∑ m ∈ Finset.Icc 1 (n / a), m * W D (n - a * m) := by
+    W (insert a D) n = ∑ m ∈ Icc 1 (n / a), m * W D (n - a * m) := by
   unfold W
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_sigma']
-  have ha_pos : 1 ≤ a := hpos a (Finset.mem_insert_self a D)
-  refine Finset.sum_bij
-    (fun f _ => ⟨f ⟨a, Finset.mem_insert_self a D⟩, fun d => f ⟨d.1, Finset.mem_insert_of_mem d.2⟩⟩)
+  simp_rw [mul_sum]
+  rw [sum_sigma']
+  have ha_pos : 1 ≤ a := hpos a (mem_insert_self a D)
+  refine sum_bij
+    (fun f _ => ⟨f ⟨a, mem_insert_self a D⟩, fun d => f ⟨d.1, mem_insert_of_mem d.2⟩⟩)
     ?_ ?_ ?_ ?_
   · intro f hf
-    simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_Icc,
-      Finset.mem_sigma] at hf ⊢
+    simp only [mem_filter, Fintype.mem_piFinset, mem_Icc,
+      mem_sigma] at hf ⊢
     rcases hf with ⟨hf_bounds, hf_sum⟩
     have hsplit : ∑ d : ↥(insert a D), (d : ℕ) * f d =
-        a * f ⟨a, Finset.mem_insert_self a D⟩ +
-        ∑ d : D, (d : ℕ) * f ⟨d.1, Finset.mem_insert_of_mem d.2⟩ :=
+        a * f ⟨a, mem_insert_self a D⟩ +
+        ∑ d : D, (d : ℕ) * f ⟨d.1, mem_insert_of_mem d.2⟩ :=
       sum_coe_insert ha (fun d => (d : ℕ) * f d)
     rw [hsplit] at hf_sum
-    have ham_le : a * f ⟨a, Finset.mem_insert_self a D⟩ ≤ n := le_trans (Nat.le_add_right _ _) hf_sum
-    have hrest_le : ∑ d : D, (d : ℕ) * f ⟨d.1, Finset.mem_insert_of_mem d.2⟩ ≤
-        n - a * f ⟨a, Finset.mem_insert_self a D⟩ := Nat.le_sub_of_add_le' hf_sum
-    refine ⟨⟨(hf_bounds ⟨a, Finset.mem_insert_self a D⟩).1,
+    have ham_le : a * f ⟨a, mem_insert_self a D⟩ ≤ n := le_trans (Nat.le_add_right _ _) hf_sum
+    have hrest_le : ∑ d : D, (d : ℕ) * f ⟨d.1, mem_insert_of_mem d.2⟩ ≤
+        n - a * f ⟨a, mem_insert_self a D⟩ := Nat.le_sub_of_add_le' hf_sum
+    refine ⟨⟨(hf_bounds ⟨a, mem_insert_self a D⟩).1,
       (Nat.le_div_iff_mul_le ha_pos).mpr (by rw [mul_comm]; exact ham_le)⟩, ?_, hrest_le⟩
     intro d
-    refine ⟨(hf_bounds ⟨d.1, Finset.mem_insert_of_mem d.2⟩).1, ?_⟩
-    have hd_pos : 1 ≤ d.1 := hpos d.1 (Finset.mem_insert_of_mem d.2)
-    calc f ⟨d.1, Finset.mem_insert_of_mem d.2⟩
-        ≤ d.1 * f ⟨d.1, Finset.mem_insert_of_mem d.2⟩ := Nat.le_mul_of_pos_left _ hd_pos
-      _ ≤ ∑ d' : D, (d' : ℕ) * f ⟨d'.1, Finset.mem_insert_of_mem d'.2⟩ :=
-          Finset.single_le_sum
-            (f := fun d' : D => (d' : ℕ) * f ⟨d'.1, Finset.mem_insert_of_mem d'.2⟩)
-            (fun _ _ => Nat.zero_le _) (Finset.mem_univ d)
-      _ ≤ n - a * f ⟨a, Finset.mem_insert_self a D⟩ := hrest_le
+    refine ⟨(hf_bounds ⟨d.1, mem_insert_of_mem d.2⟩).1, ?_⟩
+    have hd_pos : 1 ≤ d.1 := hpos d.1 (mem_insert_of_mem d.2)
+    calc f ⟨d.1, mem_insert_of_mem d.2⟩
+        ≤ d.1 * f ⟨d.1, mem_insert_of_mem d.2⟩ := Nat.le_mul_of_pos_left _ hd_pos
+      _ ≤ ∑ d' : D, (d' : ℕ) * f ⟨d'.1, mem_insert_of_mem d'.2⟩ :=
+          single_le_sum
+            (f := fun d' : D => (d' : ℕ) * f ⟨d'.1, mem_insert_of_mem d'.2⟩)
+            (fun _ _ => Nat.zero_le _) (mem_univ d)
+      _ ≤ n - a * f ⟨a, mem_insert_self a D⟩ := hrest_le
   · intro f₁ _ f₂ _ hEq
-    have h1 : f₁ ⟨a, Finset.mem_insert_self a D⟩ = f₂ ⟨a, Finset.mem_insert_self a D⟩ :=
+    have h1 : f₁ ⟨a, mem_insert_self a D⟩ = f₂ ⟨a, mem_insert_self a D⟩ :=
       congrArg Sigma.fst hEq
-    have h2 : (fun d : D => f₁ ⟨d.1, Finset.mem_insert_of_mem d.2⟩) =
-        (fun d : D => f₂ ⟨d.1, Finset.mem_insert_of_mem d.2⟩) := by
+    have h2 : (fun d : D => f₁ ⟨d.1, mem_insert_of_mem d.2⟩) =
+        (fun d : D => f₂ ⟨d.1, mem_insert_of_mem d.2⟩) := by
       simpa using congrArg Sigma.snd hEq
     funext ⟨x, hx⟩
-    rcases Finset.mem_insert.mp hx with rfl | hxD
+    rcases mem_insert.mp hx with rfl | hxD
     · exact h1
     · exact congrFun h2 ⟨x, hxD⟩
   · intro ⟨m₀, g⟩ hg
-    simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_filter,
+    simp only [mem_sigma, mem_Icc, mem_filter,
       Fintype.mem_piFinset] at hg
     rcases hg with ⟨⟨hm₀_pos, hm₀_le⟩, hg_bounds, hg_sum⟩
     have ham₀ : a * m₀ ≤ n := by
       have := (Nat.le_div_iff_mul_le ha_pos).mp hm₀_le
       rwa [mul_comm] at this
     let f : ↥(insert a D) → ℕ := fun x =>
-      if hx : x.1 = a then m₀ else g ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
+      if hx : x.1 = a then m₀ else g ⟨x.1, (mem_insert.mp x.2).resolve_left hx⟩
     refine ⟨f, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_Icc]
+    · simp only [mem_filter, Fintype.mem_piFinset, mem_Icc]
       refine ⟨?_, ?_⟩
       · intro ⟨x, hx⟩
         by_cases hxa : x = a
         · simp only [f, dif_pos hxa]
           exact ⟨hm₀_pos, le_trans (Nat.le_mul_of_pos_left _ ha_pos) ham₀⟩
         · simp only [f, dif_neg hxa]
-          have hxD : x ∈ D := (Finset.mem_insert.mp hx).resolve_left hxa
+          have hxD : x ∈ D := (mem_insert.mp hx).resolve_left hxa
           exact ⟨(hg_bounds ⟨x, hxD⟩).1, le_trans (hg_bounds ⟨x, hxD⟩).2 (Nat.sub_le _ _)⟩
       · rw [sum_coe_insert ha (fun d => (d : ℕ) * f d)]
-        have hfa : f ⟨a, Finset.mem_insert_self a D⟩ = m₀ := by simp [f]
-        have hfd : ∀ d : D, f ⟨d.1, Finset.mem_insert_of_mem d.2⟩ = g d := by
+        have hfa : f ⟨a, mem_insert_self a D⟩ = m₀ := by simp [f]
+        have hfd : ∀ d : D, f ⟨d.1, mem_insert_of_mem d.2⟩ = g d := by
           intro d
           have hne : d.1 ≠ a := fun h => ha (h ▸ d.2)
           simp [f, hne]
@@ -313,18 +313,18 @@ private lemma Fpoly_mono (B : ℝ) (r : ℕ) {x y : ℝ} (hx : 0 ≤ x) (hxy : x
 
 private lemma sum_mul_pow_le {A a : ℝ} (hA : 0 ≤ A) (ha : 0 < a) {q : ℕ}
     (haq : a * (q : ℝ) ≤ A) (r : ℕ) :
-    a ^ 2 * ∑ m ∈ Finset.Icc 1 q, (m : ℝ) * (A - a * (m : ℝ)) ^ r ≤
+    a ^ 2 * ∑ m ∈ Icc 1 q, (m : ℝ) * (A - a * (m : ℝ)) ^ r ≤
       (A + a) ^ (r + 2) / (((r : ℝ) + 1) * ((r : ℝ) + 2)) := by
   by_cases hq : q = 0
   · subst hq
-    simp only [Finset.Icc_eq_empty_of_lt Nat.zero_lt_one, Finset.sum_empty, mul_zero]
+    simp only [Icc_eq_empty_of_lt Nat.zero_lt_one, sum_empty, mul_zero]
     positivity
   · have hq1 : 1 ≤ q := Nat.pos_of_ne_zero hq
-    have hterm : ∀ m ∈ Finset.Icc 1 q,
+    have hterm : ∀ m ∈ Icc 1 q,
         a ^ 2 * ((m : ℝ) * (A - a * (m : ℝ)) ^ r) ≤
           Fpoly (A + a) r (a * ((m : ℝ) + 1)) - Fpoly (A + a) r (a * (m : ℝ)) := by
       intro m hm
-      have hm_le : (m : ℝ) ≤ (q : ℝ) := Nat.cast_le.mpr (Finset.mem_Icc.mp hm).2
+      have hm_le : (m : ℝ) ≤ (q : ℝ) := Nat.cast_le.mpr (mem_Icc.mp hm).2
       have hAm : 0 ≤ A - a * (m : ℝ) := by nlinarith
       have hstep := Fpoly_sub_ge (A + a) r (x := a * (m : ℝ)) (y := a * ((m : ℝ) + 1))
         (c := (a * (m : ℝ)) * (A - a * (m : ℝ)) ^ r) (by linarith) (by
@@ -334,33 +334,33 @@ private lemma sum_mul_pow_le {A a : ℝ} (hA : 0 ≤ A) (ha : 0 < a) {q : ℕ}
           exact mul_le_mul hu1 (pow_le_pow_left₀ hAm hu2 r)
             (pow_nonneg hAm r) (le_trans (by positivity) hu1))
       linarith
-    have hsum : a ^ 2 * ∑ m ∈ Finset.Icc 1 q, (m : ℝ) * (A - a * (m : ℝ)) ^ r ≤
-        ∑ m ∈ Finset.Icc 1 q,
+    have hsum : a ^ 2 * ∑ m ∈ Icc 1 q, (m : ℝ) * (A - a * (m : ℝ)) ^ r ≤
+        ∑ m ∈ Icc 1 q,
           (Fpoly (A + a) r (a * ((m : ℝ) + 1)) - Fpoly (A + a) r (a * (m : ℝ))) := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum hterm
-    have htele : ∑ m ∈ Finset.Icc 1 q,
+      rw [mul_sum]
+      exact sum_le_sum hterm
+    have htele : ∑ m ∈ Icc 1 q,
         (Fpoly (A + a) r (a * ((m : ℝ) + 1)) - Fpoly (A + a) r (a * (m : ℝ))) =
         Fpoly (A + a) r (a * ((q : ℝ) + 1)) - Fpoly (A + a) r a := by
-      have hIcc : Finset.Icc 1 q = (Finset.range q).image (· + 1) := by
+      have hIcc : Icc 1 q = (range q).image (· + 1) := by
         ext m
-        simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
+        simp only [mem_Icc, mem_image, mem_range]
         constructor
         · intro ⟨h1, h2⟩; exact ⟨m - 1, by omega, by omega⟩
         · rintro ⟨j, hj, rfl⟩; omega
-      rw [hIcc, Finset.sum_image (fun _ _ _ _ h => Nat.succ.inj h)]
+      rw [hIcc, sum_image (fun _ _ _ _ h => Nat.succ.inj h)]
       have hshift : ∀ j : ℕ,
           Fpoly (A + a) r (a * (((j + 1 : ℕ) : ℝ) + 1)) - Fpoly (A + a) r (a * ((j + 1 : ℕ) : ℝ)) =
           Fpoly (A + a) r (a * ((j + 1 : ℕ) + 1 : ℝ)) - Fpoly (A + a) r (a * ((j : ℝ) + 1)) := by
         intro j; simp [Nat.cast_add]
-      have htel2 := Finset.sum_range_sub (fun j : ℕ => Fpoly (A + a) r (a * ((j : ℝ) + 1))) q
-      have hcongr : ∑ j ∈ Finset.range q,
+      have htel2 := sum_range_sub (fun j : ℕ => Fpoly (A + a) r (a * ((j : ℝ) + 1))) q
+      have hcongr : ∑ j ∈ range q,
           (Fpoly (A + a) r (a * (((j + 1 : ℕ) : ℝ) + 1)) - Fpoly (A + a) r (a * ((j + 1 : ℕ) : ℝ))) =
-          ∑ j ∈ Finset.range q,
+          ∑ j ∈ range q,
           (Fpoly (A + a) r (a * (((j + 1 : ℕ) : ℝ) + 1)) - Fpoly (A + a) r (a * ((j : ℝ) + 1))) := by
-        refine Finset.sum_congr rfl fun j _ => by push_cast; rfl
+        refine sum_congr rfl fun j _ => by push_cast; rfl
       rw [hcongr]
-      have hcongr2 : ∑ j ∈ Finset.range q,
+      have hcongr2 : ∑ j ∈ range q,
           (Fpoly (A + a) r (a * (((j + 1 : ℕ) : ℝ) + 1)) - Fpoly (A + a) r (a * ((j : ℝ) + 1))) =
           Fpoly (A + a) r (a * ((q : ℝ) + 1)) - Fpoly (A + a) r (a * ((0 : ℝ) + 1)) := by
         simpa [Nat.cast_add] using htel2
@@ -375,7 +375,7 @@ private lemma sum_mul_pow_le {A a : ℝ} (hA : 0 ≤ A) (ha : 0 < a) {q : ℕ}
 
 private lemma le_sum_mul_max_pow {n a : ℕ} (ha : 1 ≤ a) {S : ℝ} (hS : 0 ≤ S) (r : ℕ) :
     (max ((n : ℝ) - S - (a : ℝ)) 0) ^ (r + 2) / (((r : ℝ) + 1) * ((r : ℝ) + 2)) ≤
-      (a : ℝ) ^ 2 * ∑ m ∈ Finset.Icc 1 (n / a),
+      (a : ℝ) ^ 2 * ∑ m ∈ Icc 1 (n / a),
         (m : ℝ) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - S) 0) ^ r := by
   set B : ℝ := (n : ℝ) - S - (a : ℝ)
   by_cases hB : B ≤ 0
@@ -398,12 +398,12 @@ private lemma le_sum_mul_max_pow {n a : ℕ} (ha : 1 ≤ a) {S : ℝ} (hS : 0 �
       have hreal : ((q' + 1) * a : ℝ) ≤ (n : ℝ) := by
         linarith
       exact_mod_cast hreal
-    have hpiece : ∀ m ∈ Finset.Icc 1 q',
+    have hpiece : ∀ m ∈ Icc 1 q',
         Fpoly B r ((a : ℝ) * (m : ℝ)) - Fpoly B r ((a : ℝ) * ((m : ℝ) - 1)) ≤
           (a : ℝ) ^ 2 * ((m : ℝ) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - S) 0) ^ r) := by
       intro m hm
-      have hm_le : (m : ℝ) ≤ (q' : ℝ) := Nat.cast_le.mpr (Finset.mem_Icc.mp hm).2
-      have h1 : 1 ≤ (m : ℝ) := Nat.one_le_cast.mpr (Finset.mem_Icc.mp hm).1
+      have hm_le : (m : ℝ) ≤ (q' : ℝ) := Nat.cast_le.mpr (mem_Icc.mp hm).2
+      have h1 : 1 ≤ (m : ℝ) := Nat.one_le_cast.mpr (mem_Icc.mp hm).1
       have hstep := Fpoly_sub_le B r (x := (a : ℝ) * ((m : ℝ) - 1)) (y := (a : ℝ) * (m : ℝ))
         (c := ((a : ℝ) * (m : ℝ)) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - S) 0) ^ r)
         (by nlinarith) (by
@@ -442,39 +442,39 @@ private lemma le_sum_mul_max_pow {n a : ℕ} (ha : 1 ≤ a) {S : ℝ} (hS : 0 �
           (max ((n : ℝ) - (a : ℝ) * ((q' + 1 : ℕ) : ℝ) - S) 0) ^ r) * (a : ℝ) :=
         mul_le_mul_of_nonneg_left hlen hc_nonneg
       linarith
-    have htele : ∑ m ∈ Finset.Icc 1 q',
+    have htele : ∑ m ∈ Icc 1 q',
         (Fpoly B r ((a : ℝ) * (m : ℝ)) - Fpoly B r ((a : ℝ) * ((m : ℝ) - 1))) =
         Fpoly B r ((a : ℝ) * (q' : ℝ)) - Fpoly B r 0 := by
-      have hIcc : Finset.Icc 1 q' = (Finset.range q').image (· + 1) := by
+      have hIcc : Icc 1 q' = (range q').image (· + 1) := by
         ext m
-        simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
+        simp only [mem_Icc, mem_image, mem_range]
         constructor
         · intro ⟨h1, h2⟩; exact ⟨m - 1, by omega, by omega⟩
         · rintro ⟨j, hj, rfl⟩; omega
-      rw [hIcc, Finset.sum_image (fun _ _ _ _ h => Nat.succ.inj h)]
-      have hcongr : ∑ j ∈ Finset.range q',
+      rw [hIcc, sum_image (fun _ _ _ _ h => Nat.succ.inj h)]
+      have hcongr : ∑ j ∈ range q',
           (Fpoly B r ((a : ℝ) * ((j + 1 : ℕ) : ℝ)) - Fpoly B r ((a : ℝ) * (((j + 1 : ℕ) : ℝ) - 1))) =
-          ∑ j ∈ Finset.range q',
+          ∑ j ∈ range q',
           (Fpoly B r ((a : ℝ) * ((j + 1 : ℕ) : ℝ)) - Fpoly B r ((a : ℝ) * (j : ℝ))) := by
-        refine Finset.sum_congr rfl fun j _ => by push_cast; ring_nf
-      rw [hcongr, Finset.sum_range_sub (fun j : ℕ => Fpoly B r ((a : ℝ) * (j : ℝ))) q']
+        refine sum_congr rfl fun j _ => by push_cast; ring_nf
+      rw [hcongr, sum_range_sub (fun j : ℕ => Fpoly B r ((a : ℝ) * (j : ℝ))) q']
       simp
     have hsum_q' : Fpoly B r B - Fpoly B r 0 ≤
-        (a : ℝ) ^ 2 * ∑ m ∈ Finset.Icc 1 (q' + 1),
+        (a : ℝ) ^ 2 * ∑ m ∈ Icc 1 (q' + 1),
           (m : ℝ) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - S) 0) ^ r := by
-      have hIcc_succ : Finset.Icc 1 (q' + 1) = insert (q' + 1) (Finset.Icc 1 q') := by
-        ext m; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-      have hnotmem : q' + 1 ∉ Finset.Icc 1 q' := by simp
-      rw [hIcc_succ, Finset.sum_insert hnotmem, mul_add, Finset.mul_sum]
-      have h1 := Finset.sum_le_sum hpiece
+      have hIcc_succ : Icc 1 (q' + 1) = insert (q' + 1) (Icc 1 q') := by
+        ext m; simp only [mem_Icc, mem_insert]; omega
+      have hnotmem : q' + 1 ∉ Icc 1 q' := by simp
+      rw [hIcc_succ, sum_insert hnotmem, mul_add, mul_sum]
+      have h1 := sum_le_sum hpiece
       linarith
-    have hsub : Finset.Icc 1 (q' + 1) ⊆ Finset.Icc 1 (n / a) :=
-      Finset.Icc_subset_Icc_right hq'_succ_le
-    have hmono : ∑ m ∈ Finset.Icc 1 (q' + 1),
+    have hsub : Icc 1 (q' + 1) ⊆ Icc 1 (n / a) :=
+      Icc_subset_Icc_right hq'_succ_le
+    have hmono : ∑ m ∈ Icc 1 (q' + 1),
         (m : ℝ) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - S) 0) ^ r ≤
-        ∑ m ∈ Finset.Icc 1 (n / a),
+        ∑ m ∈ Icc 1 (n / a),
         (m : ℝ) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - S) 0) ^ r :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+      sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
     rw [← Fpoly_sub_zero B r]
     exact le_trans hsum_q' (mul_le_mul_of_nonneg_left hmono (by positivity))
 
@@ -489,23 +489,23 @@ private lemma W_le_upper : ∀ D : Finset ℕ, (∀ d ∈ D, 1 ≤ d) → ∀ n 
     simp [W_empty]
   | @insert a D ha ih =>
     intro hpos n
-    have hposD : ∀ d ∈ D, 1 ≤ d := fun d hd => hpos d (Finset.mem_insert_of_mem hd)
-    have ha1 : 1 ≤ a := hpos a (Finset.mem_insert_self a D)
+    have hposD : ∀ d ∈ D, 1 ≤ d := fun d hd => hpos d (mem_insert_of_mem hd)
+    have ha1 : 1 ≤ a := hpos a (mem_insert_self a D)
     have haR : (0 : ℝ) < (a : ℝ) := by positivity
     rw [W_insert ha hpos n]
     push_cast
     set C : ℝ := ((2 * D.card).factorial : ℝ) * ∏ d ∈ D, (d : ℝ) ^ 2
     have hC_pos : 0 < C := by
       have hprod : 0 < ∏ d ∈ D, (d : ℝ) ^ 2 :=
-        Finset.prod_pos fun d hd => by have := hposD d hd; positivity
+        prod_pos fun d hd => by have := hposD d hd; positivity
       positivity
-    have hstep1 : ∑ m ∈ Finset.Icc 1 (n / a), (m : ℝ) * (W D (n - a * m) : ℝ) ≤
-        (∑ m ∈ Finset.Icc 1 (n / a),
+    have hstep1 : ∑ m ∈ Icc 1 (n / a), (m : ℝ) * (W D (n - a * m) : ℝ) ≤
+        (∑ m ∈ Icc 1 (n / a),
           (m : ℝ) * (((n : ℝ) + ∑ d ∈ D, (d : ℝ)) - (a : ℝ) * (m : ℝ)) ^ (2 * D.card)) / C := by
-      rw [Finset.sum_div]
-      refine Finset.sum_le_sum fun m hm => ?_
+      rw [sum_div]
+      refine sum_le_sum fun m hm => ?_
       have ham_le : a * m ≤ n := by
-        have := (Nat.le_div_iff_mul_le ha1).mp (Finset.mem_Icc.mp hm).2
+        have := (Nat.le_div_iff_mul_le ha1).mp (mem_Icc.mp hm).2
         rwa [mul_comm] at this
       have hcast : ((n - a * m : ℕ) : ℝ) = (n : ℝ) - (a : ℝ) * (m : ℝ) := by
         rw [Nat.cast_sub ham_le, Nat.cast_mul]
@@ -521,18 +521,18 @@ private lemma W_le_upper : ∀ D : Finset ℕ, (∀ d ∈ D, 1 ≤ d) → ∀ n 
     have haq : (a : ℝ) * ((n / a : ℕ) : ℝ) ≤ (n : ℝ) + ∑ d ∈ D, (d : ℝ) := by
       have h1 : a * (n / a) ≤ n := Nat.mul_div_le n a
       have h1R : (a : ℝ) * ((n / a : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast h1
-      have hS : 0 ≤ ∑ d ∈ D, (d : ℝ) := Finset.sum_nonneg fun _ _ => by positivity
+      have hS : 0 ≤ ∑ d ∈ D, (d : ℝ) := sum_nonneg fun _ _ => by positivity
       linarith
     have hint := sum_mul_pow_le (A := (n : ℝ) + ∑ d ∈ D, (d : ℝ)) (a := (a : ℝ))
       (by positivity) haR haq (2 * D.card)
     have hfac : ((2 * (insert a D).card).factorial : ℝ) =
         ((2 * D.card).factorial : ℝ) * (((2 * D.card : ℕ) : ℝ) + 1) * (((2 * D.card : ℕ) : ℝ) + 2) := by
-      rw [Finset.card_insert_of_notMem ha]
+      rw [card_insert_of_notMem ha]
       have h2 : 2 * (D.card + 1) = (2 * D.card + 1) + 1 := by omega
       rw [h2, Nat.factorial_succ, Nat.factorial_succ]
       push_cast
       ring
-    rw [Finset.sum_insert ha, Finset.prod_insert ha, Finset.card_insert_of_notMem ha]
+    rw [sum_insert ha, prod_insert ha, card_insert_of_notMem ha]
     have hgoal_eq :
         ((n : ℝ) + ((a : ℝ) + ∑ d ∈ D, (d : ℝ))) ^ (2 * (D.card + 1)) /
           (((2 * (D.card + 1)).factorial : ℝ) * ((a : ℝ) ^ 2 * ∏ d ∈ D, (d : ℝ) ^ 2)) =
@@ -541,7 +541,7 @@ private lemma W_le_upper : ∀ D : Finset ℕ, (∀ d ∈ D, 1 ≤ d) → ∀ n 
           ((a : ℝ) ^ 2 * C) := by
       have hfac' : ((2 * (D.card + 1)).factorial : ℝ) =
           ((2 * D.card).factorial : ℝ) * (((2 * D.card : ℕ) : ℝ) + 1) * (((2 * D.card : ℕ) : ℝ) + 2) := by
-        simpa [Finset.card_insert_of_notMem ha] using hfac
+        simpa [card_insert_of_notMem ha] using hfac
       rw [hfac']
       have hexp : 2 * (D.card + 1) = 2 * D.card + 2 := by omega
       rw [hexp]
@@ -550,10 +550,10 @@ private lemma W_le_upper : ∀ D : Finset ℕ, (∀ d ∈ D, 1 ≤ d) → ∀ n 
       simp only [C]
       ring
     rw [hgoal_eq]
-    calc ∑ m ∈ Finset.Icc 1 (n / a), (m : ℝ) * (W D (n - a * m) : ℝ)
-        ≤ (∑ m ∈ Finset.Icc 1 (n / a),
+    calc ∑ m ∈ Icc 1 (n / a), (m : ℝ) * (W D (n - a * m) : ℝ)
+        ≤ (∑ m ∈ Icc 1 (n / a),
             (m : ℝ) * (((n : ℝ) + ∑ d ∈ D, (d : ℝ)) - (a : ℝ) * (m : ℝ)) ^ (2 * D.card)) / C := hstep1
-      _ = ((a : ℝ) ^ 2 * ∑ m ∈ Finset.Icc 1 (n / a),
+      _ = ((a : ℝ) ^ 2 * ∑ m ∈ Icc 1 (n / a),
             (m : ℝ) * (((n : ℝ) + ∑ d ∈ D, (d : ℝ)) - (a : ℝ) * (m : ℝ)) ^ (2 * D.card)) /
             ((a : ℝ) ^ 2 * C) := by
           have ha2 : (a : ℝ) ^ 2 ≠ 0 := by positivity
@@ -570,24 +570,24 @@ private lemma lower_le_W : ∀ D : Finset ℕ, (∀ d ∈ D, 1 ≤ d) → ∀ n 
     simp [W_empty]
   | @insert a D ha ih =>
     intro hpos n
-    have hposD : ∀ d ∈ D, 1 ≤ d := fun d hd => hpos d (Finset.mem_insert_of_mem hd)
-    have ha1 : 1 ≤ a := hpos a (Finset.mem_insert_self a D)
+    have hposD : ∀ d ∈ D, 1 ≤ d := fun d hd => hpos d (mem_insert_of_mem hd)
+    have ha1 : 1 ≤ a := hpos a (mem_insert_self a D)
     have haR : (0 : ℝ) < (a : ℝ) := by positivity
     rw [W_insert ha hpos n]
     push_cast
     set C : ℝ := ((2 * D.card).factorial : ℝ) * ∏ d ∈ D, (d : ℝ) ^ 2
     have hC_pos : 0 < C := by
       have hprod : 0 < ∏ d ∈ D, (d : ℝ) ^ 2 :=
-        Finset.prod_pos fun d hd => by have := hposD d hd; positivity
+        prod_pos fun d hd => by have := hposD d hd; positivity
       positivity
     have hstep1 :
-        (∑ m ∈ Finset.Icc 1 (n / a),
+        (∑ m ∈ Icc 1 (n / a),
           (m : ℝ) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - ∑ d ∈ D, (d : ℝ)) 0) ^ (2 * D.card)) / C ≤
-        ∑ m ∈ Finset.Icc 1 (n / a), (m : ℝ) * (W D (n - a * m) : ℝ) := by
-      rw [Finset.sum_div]
-      refine Finset.sum_le_sum fun m hm => ?_
+        ∑ m ∈ Icc 1 (n / a), (m : ℝ) * (W D (n - a * m) : ℝ) := by
+      rw [sum_div]
+      refine sum_le_sum fun m hm => ?_
       have ham_le : a * m ≤ n := by
-        have := (Nat.le_div_iff_mul_le ha1).mp (Finset.mem_Icc.mp hm).2
+        have := (Nat.le_div_iff_mul_le ha1).mp (mem_Icc.mp hm).2
         rwa [mul_comm] at this
       have hcast : ((n - a * m : ℕ) : ℝ) = (n : ℝ) - (a : ℝ) * (m : ℝ) := by
         rw [Nat.cast_sub ham_le, Nat.cast_mul]
@@ -596,7 +596,7 @@ private lemma lower_le_W : ∀ D : Finset ℕ, (∀ d ∈ D, 1 ≤ d) → ∀ n 
       calc (m : ℝ) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - ∑ d ∈ D, (d : ℝ)) 0) ^ (2 * D.card) / C
           = (m : ℝ) * ((max ((n : ℝ) - (a : ℝ) * (m : ℝ) - ∑ d ∈ D, (d : ℝ)) 0) ^ (2 * D.card) / C) := by ring
         _ ≤ (m : ℝ) * (W D (n - a * m) : ℝ) := mul_le_mul_of_nonneg_left hih (by positivity)
-    have hS : 0 ≤ ∑ d ∈ D, (d : ℝ) := Finset.sum_nonneg fun _ _ => by positivity
+    have hS : 0 ≤ ∑ d ∈ D, (d : ℝ) := sum_nonneg fun _ _ => by positivity
     have hint := le_sum_mul_max_pow (n := n) ha1 hS (2 * D.card)
     have hfac' : ((2 * (D.card + 1)).factorial : ℝ) =
         ((2 * D.card).factorial : ℝ) * (((2 * D.card : ℕ) : ℝ) + 1) * (((2 * D.card : ℕ) : ℝ) + 2) := by
@@ -604,7 +604,7 @@ private lemma lower_le_W : ∀ D : Finset ℕ, (∀ d ∈ D, 1 ≤ d) → ∀ n 
       rw [h2, Nat.factorial_succ, Nat.factorial_succ]
       push_cast
       ring
-    rw [Finset.sum_insert ha, Finset.prod_insert ha, Finset.card_insert_of_notMem ha]
+    rw [sum_insert ha, prod_insert ha, card_insert_of_notMem ha]
     have hgoal_eq :
         (max ((n : ℝ) - ((a : ℝ) + ∑ d ∈ D, (d : ℝ))) 0) ^ (2 * (D.card + 1)) /
           (((2 * (D.card + 1)).factorial : ℝ) * ((a : ℝ) ^ 2 * ∏ d ∈ D, (d : ℝ) ^ 2)) =
@@ -622,10 +622,10 @@ private lemma lower_le_W : ∀ D : Finset ℕ, (∀ d ∈ D, 1 ≤ d) → ∀ n 
     calc ((max ((n : ℝ) - ∑ d ∈ D, (d : ℝ) - (a : ℝ)) 0) ^ (2 * D.card + 2) /
           ((((2 * D.card : ℕ) : ℝ) + 1) * (((2 * D.card : ℕ) : ℝ) + 2))) /
           ((a : ℝ) ^ 2 * C)
-        ≤ ((a : ℝ) ^ 2 * ∑ m ∈ Finset.Icc 1 (n / a),
+        ≤ ((a : ℝ) ^ 2 * ∑ m ∈ Icc 1 (n / a),
             (m : ℝ) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - ∑ d ∈ D, (d : ℝ)) 0) ^ (2 * D.card)) /
             ((a : ℝ) ^ 2 * C) := div_le_div_of_nonneg_right hint (by positivity)
-      _ = (∑ m ∈ Finset.Icc 1 (n / a),
+      _ = (∑ m ∈ Icc 1 (n / a),
             (m : ℝ) * (max ((n : ℝ) - (a : ℝ) * (m : ℝ) - ∑ d ∈ D, (d : ℝ)) 0) ^ (2 * D.card)) / C := by
           have ha2 : (a : ℝ) ^ 2 ≠ 0 := by positivity
           rw [mul_div_mul_left _ _ ha2]
@@ -641,80 +641,80 @@ private def powSum (S : Finset ℕ) (a : ℕ → ℝ) (m : ℕ) : ℝ :=
 
 private lemma newton_identity (S : Finset ℕ) (a : ℕ → ℝ) {k : ℕ} (_hk : 1 ≤ k) :
     (k : ℝ) * elemSymm S a k =
-      ∑ m ∈ Finset.Icc 1 k, (-1 : ℝ) ^ (m - 1) * powSum S a m * elemSymm S a (k - m) := by
+      ∑ m ∈ Icc 1 k, (-1 : ℝ) ^ (m - 1) * powSum S a m * elemSymm S a (k - m) := by
   let B : ℕ → ℝ := fun r =>
     ∑ E ∈ S.powersetCard (k - r), ∑ d ∈ E, (a d) ^ r * ∏ x ∈ E, a x
-  have hsplit : ∀ m ∈ Finset.Icc 1 k, powSum S a m * elemSymm S a (k - m) = B (m - 1) + B m := by
+  have hsplit : ∀ m ∈ Icc 1 k, powSum S a m * elemSymm S a (k - m) = B (m - 1) + B m := by
     intro m hm
-    have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
-    have hmk : m ≤ k := (Finset.mem_Icc.mp hm).2
+    have hm1 : 1 ≤ m := (mem_Icc.mp hm).1
+    have hmk : m ≤ k := (mem_Icc.mp hm).2
     unfold powSum elemSymm
-    rw [Finset.sum_mul]
-    simp_rw [Finset.mul_sum]
+    rw [sum_mul]
+    simp_rw [mul_sum]
     have hpart : ∀ d ∈ S,
         ∑ D ∈ S.powersetCard (k - m), a d ^ m * ∏ x ∈ D, a x =
         (∑ D ∈ (S.powersetCard (k - m)).filter (fun D => d ∉ D), a d ^ m * ∏ x ∈ D, a x) +
         (∑ D ∈ (S.powersetCard (k - m)).filter (fun D => d ∈ D), a d ^ m * ∏ x ∈ D, a x) := by
       intro d _
       rw [add_comm]
-      exact (Finset.sum_filter_add_sum_filter_not _ _ _).symm
-    rw [Finset.sum_congr rfl hpart, Finset.sum_add_distrib]
+      exact (sum_filter_add_sum_filter_not _ _ _).symm
+    rw [sum_congr rfl hpart, sum_add_distrib]
     congr 1
     · -- First part: `d ∉ D`, map `(d, D) ↦ (insert d D, d)` to give `B (m - 1)`
       dsimp only [B]
-      rw [Finset.sum_sigma', Finset.sum_sigma']
-      refine Finset.sum_bij (fun x _ => ⟨insert x.1 x.2, x.1⟩) ?_ ?_ ?_ ?_
+      rw [sum_sigma', sum_sigma']
+      refine sum_bij (fun x _ => ⟨insert x.1 x.2, x.1⟩) ?_ ?_ ?_ ?_
       · intro ⟨d, D⟩ hx
-        simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_powersetCard] at hx ⊢
+        simp only [mem_sigma, mem_filter, mem_powersetCard] at hx ⊢
         rcases hx with ⟨hdS, ⟨hDsub, hDcard⟩, hdnot⟩
-        refine ⟨⟨Finset.insert_subset_iff.mpr ⟨hdS, hDsub⟩, ?_⟩, Finset.mem_insert_self d D⟩
-        rw [Finset.card_insert_of_notMem hdnot, hDcard]
+        refine ⟨⟨insert_subset_iff.mpr ⟨hdS, hDsub⟩, ?_⟩, mem_insert_self d D⟩
+        rw [card_insert_of_notMem hdnot, hDcard]
         omega
       · intro ⟨d₁, D₁⟩ hx₁ ⟨d₂, D₂⟩ hx₂ hEq
-        simp only [Finset.mem_sigma, Finset.mem_filter] at hx₁ hx₂
+        simp only [mem_sigma, mem_filter] at hx₁ hx₂
         have hd : d₁ = d₂ := congrArg Sigma.snd hEq
         subst hd
         have hE : insert d₁ D₁ = insert d₁ D₂ := congrArg Sigma.fst hEq
         have hD : D₁ = D₂ := by
           have := congrArg (fun E => E.erase d₁) hE
-          simpa [Finset.erase_insert hx₁.2.2, Finset.erase_insert hx₂.2.2] using this
+          simpa [erase_insert hx₁.2.2, erase_insert hx₂.2.2] using this
         subst hD; rfl
       · intro ⟨E, d⟩ hy
-        simp only [Finset.mem_sigma, Finset.mem_powersetCard] at hy
+        simp only [mem_sigma, mem_powersetCard] at hy
         rcases hy with ⟨⟨hEsub, hEcard⟩, hdE⟩
         refine ⟨⟨d, E.erase d⟩, ?_, ?_⟩
-        · simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_powersetCard]
-          refine ⟨hEsub hdE, ⟨(Finset.erase_subset d E).trans hEsub, ?_⟩, Finset.notMem_erase d E⟩
-          rw [Finset.card_erase_of_mem hdE, hEcard]
+        · simp only [mem_sigma, mem_filter, mem_powersetCard]
+          refine ⟨hEsub hdE, ⟨(erase_subset d E).trans hEsub, ?_⟩, notMem_erase d E⟩
+          rw [card_erase_of_mem hdE, hEcard]
           omega
-        · simp [Finset.insert_erase hdE]
+        · simp [insert_erase hdE]
       · intro ⟨d, D⟩ hx
-        simp only [Finset.mem_sigma, Finset.mem_filter] at hx
-        rw [Finset.prod_insert hx.2.2]
+        simp only [mem_sigma, mem_filter] at hx
+        rw [prod_insert hx.2.2]
         have hm_eq : m = (m - 1) + 1 := by omega
         conv_lhs => rw [hm_eq, pow_succ]
         ring
     · -- Second part: `d ∈ D`, swap sums to give `B m`
       dsimp only [B]
-      rw [Finset.sum_sigma', Finset.sum_sigma']
-      refine Finset.sum_bij (fun x _ => ⟨x.2, x.1⟩) ?_ ?_ ?_ ?_
+      rw [sum_sigma', sum_sigma']
+      refine sum_bij (fun x _ => ⟨x.2, x.1⟩) ?_ ?_ ?_ ?_
       · intro ⟨d, D⟩ hx
-        simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_powersetCard] at hx ⊢
+        simp only [mem_sigma, mem_filter, mem_powersetCard] at hx ⊢
         exact ⟨hx.2.1, hx.2.2⟩
       · intro ⟨d₁, D₁⟩ _ ⟨d₂, D₂⟩ _ hEq
         have h1 : D₁ = D₂ := congrArg Sigma.fst hEq
         have h2 : d₁ = d₂ := congrArg Sigma.snd hEq
         subst h1; subst h2; rfl
       · intro ⟨E, d⟩ hy
-        simp only [Finset.mem_sigma, Finset.mem_powersetCard] at hy
+        simp only [mem_sigma, mem_powersetCard] at hy
         exact ⟨⟨d, E⟩, by simp [hy.1.1 hy.2, hy.1.1, hy.1.2, hy.2], rfl⟩
       · intro _ _; rfl
   have hsum_eq :
-      ∑ m ∈ Finset.Icc 1 k, (-1 : ℝ) ^ (m - 1) * powSum S a m * elemSymm S a (k - m) =
-      ∑ m ∈ Finset.Icc 1 k, ((-1 : ℝ) ^ (m - 1) * B (m - 1) - (-1 : ℝ) ^ m * B m) := by
-    refine Finset.sum_congr rfl fun m hm => ?_
+      ∑ m ∈ Icc 1 k, (-1 : ℝ) ^ (m - 1) * powSum S a m * elemSymm S a (k - m) =
+      ∑ m ∈ Icc 1 k, ((-1 : ℝ) ^ (m - 1) * B (m - 1) - (-1 : ℝ) ^ m * B m) := by
+    refine sum_congr rfl fun m hm => ?_
     rw [mul_assoc, hsplit m hm]
-    have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
+    have hm1 : 1 ≤ m := (mem_Icc.mp hm).1
     have hpow : (-1 : ℝ) ^ m = -((-1 : ℝ) ^ (m - 1)) := by
       have : m = (m - 1) + 1 := by omega
       conv_lhs => rw [this, pow_succ]
@@ -722,30 +722,30 @@ private lemma newton_identity (S : Finset ℕ) (a : ℕ → ℝ) {k : ℕ} (_hk 
     rw [hpow]
     ring
   rw [hsum_eq]
-  have hIcc : Finset.Icc 1 k = (Finset.range k).image (· + 1) := by
+  have hIcc : Icc 1 k = (range k).image (· + 1) := by
     ext m
-    simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
+    simp only [mem_Icc, mem_image, mem_range]
     constructor
     · intro ⟨h1, h2⟩; exact ⟨m - 1, by omega, by omega⟩
     · rintro ⟨j, hj, rfl⟩; omega
-  rw [hIcc, Finset.sum_image (fun _ _ _ _ h => Nat.succ.inj h)]
-  have htele := Finset.sum_range_sub' (fun j : ℕ => (-1 : ℝ) ^ j * B j) k
-  have hcongr : ∑ j ∈ Finset.range k,
+  rw [hIcc, sum_image (fun _ _ _ _ h => Nat.succ.inj h)]
+  have htele := sum_range_sub' (fun j : ℕ => (-1 : ℝ) ^ j * B j) k
+  have hcongr : ∑ j ∈ range k,
       ((-1 : ℝ) ^ (j + 1 - 1) * B (j + 1 - 1) - (-1 : ℝ) ^ (j + 1) * B (j + 1)) =
-      ∑ j ∈ Finset.range k, ((-1 : ℝ) ^ j * B j - (-1 : ℝ) ^ (j + 1) * B (j + 1)) :=
-    Finset.sum_congr rfl fun j _ => by simp
+      ∑ j ∈ range k, ((-1 : ℝ) ^ j * B j - (-1 : ℝ) ^ (j + 1) * B (j + 1)) :=
+    sum_congr rfl fun j _ => by simp
   rw [hcongr, htele]
   have hB0 : B 0 = (k : ℝ) * elemSymm S a k := by
-    simp only [B, Nat.sub_zero, pow_zero, one_mul, Finset.sum_const, nsmul_eq_mul, elemSymm]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun E hE => ?_
-    rw [(Finset.mem_powersetCard.mp hE).2]
+    simp only [B, Nat.sub_zero, pow_zero, one_mul, sum_const, nsmul_eq_mul, elemSymm]
+    rw [mul_sum]
+    refine sum_congr rfl fun E hE => ?_
+    rw [(mem_powersetCard.mp hE).2]
   have hBk : B k = 0 := by
-    simp only [B, Nat.sub_self, Finset.powersetCard_zero, Finset.sum_singleton, Finset.sum_empty]
+    simp only [B, Nat.sub_self, powersetCard_zero, sum_singleton, sum_empty]
   simp [hB0, hBk]
 
 private lemma bernoulli_odd_identity {k : ℕ} (hk : 1 ≤ k) :
-    ∑ m ∈ Finset.Icc 1 k,
+    ∑ m ∈ Icc 1 k,
       (2 : ℝ) ^ (2 * m - 1) * (bernoulli (2 * m) : ℝ) / ((2 * m).factorial : ℝ) *
         (1 / ((2 * (k - m) + 1).factorial : ℝ)) =
       (k : ℝ) / ((2 * k + 1).factorial : ℝ) := by
@@ -756,18 +756,18 @@ private lemma bernoulli_odd_identity {k : ℕ} (hk : 1 ≤ k) :
       rw [pow_succ, pow_mul]; norm_num
     rw [hhalf, hpow] at h
     linarith
-  have hsumQ : ∑ j ∈ Finset.range (2 * k + 2),
+  have hsumQ : ∑ j ∈ range (2 * k + 2),
       (2 : ℚ) ^ j * ((2 * k + 1).choose j : ℚ) * bernoulli j = 0 := by
     have hdef : Polynomial.eval (1 / 2 : ℚ) (Polynomial.bernoulli (2 * k + 1)) =
-        ∑ i ∈ Finset.range (2 * k + 2),
+        ∑ i ∈ range (2 * k + 2),
           bernoulli (2 * k + 1 - i) * ((2 * k + 1).choose i : ℚ) * (1 / 2 : ℚ) ^ i := by
       rw [Polynomial.bernoulli_def, Polynomial.eval_finsetSum]
-      refine Finset.sum_congr rfl fun i _ => ?_
+      refine sum_congr rfl fun i _ => ?_
       simp [Polynomial.eval_monomial]
-    have hrefl := Finset.sum_range_reflect
+    have hrefl := sum_range_reflect
       (fun j : ℕ => bernoulli (2 * k + 1 - j) * ((2 * k + 1).choose j : ℚ) * (1 / 2 : ℚ) ^ j)
       (2 * k + 2)
-    have hterm : ∀ j ∈ Finset.range (2 * k + 2),
+    have hterm : ∀ j ∈ range (2 * k + 2),
         (2 : ℚ) ^ (2 * k + 1) *
           (bernoulli (2 * k + 1 - (2 * k + 2 - 1 - j)) *
             ((2 * k + 1).choose (2 * k + 2 - 1 - j) : ℚ) *
@@ -775,7 +775,7 @@ private lemma bernoulli_odd_identity {k : ℕ} (hk : 1 ≤ k) :
         (2 : ℚ) ^ j * ((2 * k + 1).choose j : ℚ) * bernoulli j := by
       intro j hj
       have hjle : j ≤ 2 * k + 1 := by
-        have := Finset.mem_range.mp hj; omega
+        have := mem_range.mp hj; omega
       have h1 : 2 * k + 2 - 1 - j = 2 * k + 1 - j := by omega
       have h2 : 2 * k + 1 - (2 * k + 1 - j) = j := by omega
       rw [h1, h2, Nat.choose_symm hjle]
@@ -790,17 +790,17 @@ private lemma bernoulli_odd_identity {k : ℕ} (hk : 1 ≤ k) :
     have hzero : (2 : ℚ) ^ (2 * k + 1) *
         Polynomial.eval (1 / 2 : ℚ) (Polynomial.bernoulli (2 * k + 1)) = 0 := by
       rw [heval, mul_zero]
-    rw [hdef, ← hrefl, Finset.mul_sum] at hzero
+    rw [hdef, ← hrefl, mul_sum] at hzero
     rw [← hzero]
-    exact (Finset.sum_congr rfl hterm).symm
-  have hQ : ∑ m ∈ Finset.Icc 1 k,
+    exact (sum_congr rfl hterm).symm
+  have hQ : ∑ m ∈ Icc 1 k,
       (2 : ℚ) ^ (2 * m) * ((2 * k + 1).choose (2 * m) : ℚ) * bernoulli (2 * m) = 2 * (k : ℚ) := by
-    have hsplit_range : Finset.range (2 * k + 2) =
-        insert 0 (insert 1 (((Finset.Icc 1 k).image (2 * ·)) ∪
-          ((Finset.Icc 1 k).image (fun m => 2 * m + 1)))) := by
+    have hsplit_range : range (2 * k + 2) =
+        insert 0 (insert 1 (((Icc 1 k).image (2 * ·)) ∪
+          ((Icc 1 k).image (fun m => 2 * m + 1)))) := by
       ext j
-      simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_union, Finset.mem_image,
-        Finset.mem_Icc]
+      simp only [mem_range, mem_insert, mem_union, mem_image,
+        mem_Icc]
       constructor
       · intro hj
         by_cases h0 : j = 0
@@ -812,51 +812,51 @@ private lemma bernoulli_odd_identity {k : ℕ} (hk : 1 ≤ k) :
             · left; exact ⟨m, ⟨by omega, by omega⟩, by omega⟩
             · right; exact ⟨m, ⟨by omega, by omega⟩, by omega⟩
       · rintro (rfl | rfl | ⟨m, ⟨_, hm2⟩, rfl⟩ | ⟨m, ⟨_, hm2⟩, rfl⟩) <;> omega
-    have hodd_zero : ∑ j ∈ (Finset.Icc 1 k).image (fun m => 2 * m + 1),
+    have hodd_zero : ∑ j ∈ (Icc 1 k).image (fun m => 2 * m + 1),
         (2 : ℚ) ^ j * ((2 * k + 1).choose j : ℚ) * bernoulli j = 0 := by
-      refine Finset.sum_eq_zero fun j hj => ?_
-      rcases Finset.mem_image.mp hj with ⟨m, hm, rfl⟩
-      have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
+      refine sum_eq_zero fun j hj => ?_
+      rcases mem_image.mp hj with ⟨m, hm, rfl⟩
+      have hm1 : 1 ≤ m := (mem_Icc.mp hm).1
       rw [bernoulli_eq_zero_of_odd ⟨m, rfl⟩ (by omega), mul_zero]
-    have hdisj_eo : Disjoint ((Finset.Icc 1 k).image (2 * ·))
-        ((Finset.Icc 1 k).image (fun m => 2 * m + 1)) := by
-      rw [Finset.disjoint_left]
+    have hdisj_eo : Disjoint ((Icc 1 k).image (2 * ·))
+        ((Icc 1 k).image (fun m => 2 * m + 1)) := by
+      rw [disjoint_left]
       intro j hj1 hj2
-      rcases Finset.mem_image.mp hj1 with ⟨m₁, _, rfl⟩
-      rcases Finset.mem_image.mp hj2 with ⟨m₂, _, h⟩
+      rcases mem_image.mp hj1 with ⟨m₁, _, rfl⟩
+      rcases mem_image.mp hj2 with ⟨m₂, _, h⟩
       omega
-    have h1_not : 1 ∉ ((Finset.Icc 1 k).image (2 * ·)) ∪
-        ((Finset.Icc 1 k).image (fun m => 2 * m + 1)) := by
-      simp only [Finset.mem_union, Finset.mem_image, Finset.mem_Icc, not_or, not_exists, not_and]
+    have h1_not : 1 ∉ ((Icc 1 k).image (2 * ·)) ∪
+        ((Icc 1 k).image (fun m => 2 * m + 1)) := by
+      simp only [mem_union, mem_image, mem_Icc, not_or, not_exists, not_and]
       exact ⟨fun m hm h => by omega, fun m hm h => by omega⟩
-    have h0_not : 0 ∉ insert 1 (((Finset.Icc 1 k).image (2 * ·)) ∪
-        ((Finset.Icc 1 k).image (fun m => 2 * m + 1))) := by
-      simp only [Finset.mem_insert, Finset.mem_union, Finset.mem_image, Finset.mem_Icc,
+    have h0_not : 0 ∉ insert 1 (((Icc 1 k).image (2 * ·)) ∪
+        ((Icc 1 k).image (fun m => 2 * m + 1))) := by
+      simp only [mem_insert, mem_union, mem_image, mem_Icc,
         not_or, not_exists, not_and]
       exact ⟨by omega, fun m hm h => by omega, fun m hm h => by omega⟩
-    rw [hsplit_range, Finset.sum_insert h0_not, Finset.sum_insert h1_not,
-      Finset.sum_union hdisj_eo, hodd_zero, add_zero,
-      Finset.sum_image (fun _ _ _ _ h => by omega)] at hsumQ
+    rw [hsplit_range, sum_insert h0_not, sum_insert h1_not,
+      sum_union hdisj_eo, hodd_zero, add_zero,
+      sum_image (fun _ _ _ _ h => by omega)] at hsumQ
     simp only [pow_zero, Nat.choose_zero_right, Nat.cast_one, bernoulli_zero, mul_one,
       pow_one, Nat.choose_one_right, bernoulli_one] at hsumQ
     push_cast at hsumQ
     linarith
-  have hR : ∑ m ∈ Finset.Icc 1 k,
+  have hR : ∑ m ∈ Icc 1 k,
       (2 : ℝ) ^ (2 * m) * ((2 * k + 1).choose (2 * m) : ℝ) * (bernoulli (2 * m) : ℝ) =
       2 * (k : ℝ) := by
     exact_mod_cast hQ
   have hfac_pos : ((2 * k + 1).factorial : ℝ) ≠ 0 := by positivity
   have hdiv := congrArg (fun x : ℝ => x / (2 * ((2 * k + 1).factorial : ℝ))) hR
-  rw [Finset.sum_div] at hdiv
-  calc ∑ m ∈ Finset.Icc 1 k,
+  rw [sum_div] at hdiv
+  calc ∑ m ∈ Icc 1 k,
         (2 : ℝ) ^ (2 * m - 1) * (bernoulli (2 * m) : ℝ) / ((2 * m).factorial : ℝ) *
           (1 / ((2 * (k - m) + 1).factorial : ℝ))
-      = ∑ m ∈ Finset.Icc 1 k,
+      = ∑ m ∈ Icc 1 k,
         (2 : ℝ) ^ (2 * m) * ((2 * k + 1).choose (2 * m) : ℝ) * (bernoulli (2 * m) : ℝ) /
           (2 * ((2 * k + 1).factorial : ℝ)) := by
-        refine Finset.sum_congr rfl fun m hm => ?_
-        have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
-        have hmk : m ≤ k := (Finset.mem_Icc.mp hm).2
+        refine sum_congr rfl fun m hm => ?_
+        have hm1 : 1 ≤ m := (mem_Icc.mp hm).1
+        have hmk : m ≤ k := (mem_Icc.mp hm).2
         have h2m_le : 2 * m ≤ 2 * k + 1 := by omega
         have hsub : 2 * k + 1 - 2 * m = 2 * (k - m) + 1 := by omega
         have hch := Nat.choose_mul_factorial_mul_factorial h2m_le
@@ -878,7 +878,7 @@ private lemma bernoulli_odd_identity {k : ℕ} (hk : 1 ≤ k) :
     _ = (k : ℝ) / ((2 * k + 1).factorial : ℝ) := by field_simp [hfac_pos]
 
 private lemma tendsto_powSum_inv_sq {m : ℕ} (hm : 1 ≤ m) :
-    Tendsto (fun M : ℕ => powSum (Finset.Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) m)
+    Tendsto (fun M : ℕ => powSum (Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) m)
       atTop
       (nhds ((-1 : ℝ) ^ (m + 1) * 2 ^ (2 * m - 1) * Real.pi ^ (2 * m) *
         (bernoulli (2 * m) : ℝ) / ((2 * m).factorial : ℝ))) := by
@@ -886,40 +886,40 @@ private lemma tendsto_powSum_inv_sq {m : ℕ} (hm : 1 ≤ m) :
   have hshift := hzeta.comp (tendsto_add_atTop_nat 1)
   refine hshift.congr fun M => ?_
   simp only [Function.comp_apply, powSum]
-  have hrange : Finset.range (M + 1) = insert 0 (Finset.Icc 1 M) := by
-    ext d; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]; omega
-  rw [hrange, Finset.sum_insert (by simp)]
+  have hrange : range (M + 1) = insert 0 (Icc 1 M) := by
+    ext d; simp only [mem_range, mem_insert, mem_Icc]; omega
+  rw [hrange, sum_insert (by simp)]
   have hzero : (1 : ℝ) / ((0 : ℕ) : ℝ) ^ (2 * m) = 0 := by
     simp [zero_pow (by omega : 2 * m ≠ 0)]
   rw [hzero, zero_add]
-  refine Finset.sum_congr rfl fun d _ => ?_
+  refine sum_congr rfl fun d _ => ?_
   rw [div_pow, one_pow, ← pow_mul]
 
 private lemma tendsto_elemSymm : ∀ k : ℕ,
-    Tendsto (fun M : ℕ => elemSymm (Finset.Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) k)
+    Tendsto (fun M : ℕ => elemSymm (Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) k)
       atTop
       (nhds (Real.pi ^ (2 * k) / ((2 * k + 1).factorial : ℝ))) := by
   intro k
   induction k using Nat.strong_induction_on with
   | h k ih =>
     rcases eq_or_ne k 0 with rfl | hk0
-    · simp only [elemSymm, Finset.powersetCard_zero, Finset.sum_singleton, Finset.prod_empty,
+    · simp only [elemSymm, powersetCard_zero, sum_singleton, prod_empty,
         mul_zero, pow_zero, zero_add, Nat.factorial_one, Nat.cast_one, div_one]
       exact tendsto_const_nhds
     · have hk1 : 1 ≤ k := Nat.pos_of_ne_zero hk0
-      have hterm : ∀ m ∈ Finset.Icc 1 k,
+      have hterm : ∀ m ∈ Icc 1 k,
           Tendsto
             (fun M : ℕ =>
               (-1 : ℝ) ^ (m - 1) *
-                powSum (Finset.Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) m *
-                elemSymm (Finset.Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) (k - m))
+                powSum (Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) m *
+                elemSymm (Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) (k - m))
             atTop
             (nhds (Real.pi ^ (2 * k) *
               ((2 : ℝ) ^ (2 * m - 1) * (bernoulli (2 * m) : ℝ) / ((2 * m).factorial : ℝ) *
                 (1 / ((2 * (k - m) + 1).factorial : ℝ))))) := by
         intro m hm
-        have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
-        have hmk : m ≤ k := (Finset.mem_Icc.mp hm).2
+        have hm1 : 1 ≤ m := (mem_Icc.mp hm).1
+        have hmk : m ≤ k := (mem_Icc.mp hm).2
         have hp := tendsto_powSum_inv_sq hm1
         have he := ih (k - m) (by omega)
         have hmul := ((tendsto_const_nhds (x := (-1 : ℝ) ^ (m - 1))).mul hp).mul he
@@ -952,14 +952,14 @@ private lemma tendsto_elemSymm : ∀ k : ℕ,
                 ((2 : ℝ) ^ (2 * m - 1) * (bernoulli (2 * m) : ℝ) / ((2 * m).factorial : ℝ) *
                   (1 / ((2 * (k - m) + 1).factorial : ℝ))) := by rw [hsign, hpi, one_mul]
         rwa [hlim] at hmul
-      have hsum := tendsto_finsetSum (Finset.Icc 1 k) hterm
+      have hsum := tendsto_finsetSum (Icc 1 k) hterm
       have hsum_val :
-          ∑ m ∈ Finset.Icc 1 k,
+          ∑ m ∈ Icc 1 k,
             Real.pi ^ (2 * k) *
               ((2 : ℝ) ^ (2 * m - 1) * (bernoulli (2 * m) : ℝ) / ((2 * m).factorial : ℝ) *
                 (1 / ((2 * (k - m) + 1).factorial : ℝ))) =
           (k : ℝ) * (Real.pi ^ (2 * k) / ((2 * k + 1).factorial : ℝ)) := by
-        rw [← Finset.mul_sum, bernoulli_odd_identity hk1]
+        rw [← mul_sum, bernoulli_odd_identity hk1]
         ring
       rw [hsum_val] at hsum
       have hdiv := hsum.div_const (k : ℝ)
@@ -969,29 +969,29 @@ private lemma tendsto_elemSymm : ∀ k : ℕ,
         field_simp [hkR]
       rw [hgoal] at hdiv
       refine hdiv.congr fun M => ?_
-      rw [← newton_identity (Finset.Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) hk1]
+      rw [← newton_identity (Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) hk1]
       field_simp [hkR]
 
 /-! ### Part 4: Final asymptotic equivalence -/
 
 private lemma elemSymm_mono (k : ℕ) {M N : ℕ} (hMN : M ≤ N) :
-    elemSymm (Finset.Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) k ≤
-      elemSymm (Finset.Icc 1 N) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) k := by
+    elemSymm (Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) k ≤
+      elemSymm (Icc 1 N) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) k := by
   unfold elemSymm
-  refine Finset.sum_le_sum_of_subset_of_nonneg
-    (Finset.powersetCard_mono (Finset.Icc_subset_Icc_right hMN)) ?_
+  refine sum_le_sum_of_subset_of_nonneg
+    (powersetCard_mono (Icc_subset_Icc_right hMN)) ?_
   intro D _ _
-  exact Finset.prod_nonneg fun d _ => by positivity
+  exact prod_nonneg fun d _ => by positivity
 
 private lemma tendsto_scaled_sum {k : ℕ} (hk : 1 ≤ k) :
     Tendsto
       (fun n : ℕ =>
-        ((∑ j ∈ Finset.Icc 1 n, OMA.S_oeis_a385001.T j k : ℕ) : ℝ) *
+        ((∑ j ∈ Icc 1 n, OMA.S_oeis_a385001.T j k : ℕ) : ℝ) *
           ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k))
       atTop
       (nhds (Real.pi ^ (2 * k) / ((2 * k + 1).factorial : ℝ))) := by
   set L : ℝ := Real.pi ^ (2 * k) / ((2 * k + 1).factorial : ℝ)
-  set e : ℕ → ℝ := fun M => elemSymm (Finset.Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) k
+  set e : ℕ → ℝ := fun M => elemSymm (Icc 1 M) (fun d => (1 : ℝ) / (d : ℝ) ^ 2) k
   have he_tendsto : Tendsto e atTop (nhds L) := tendsto_elemSymm k
   have he_le_L : ∀ M : ℕ, e M ≤ L := fun M =>
     ge_of_tendsto he_tendsto (Filter.eventually_atTop.mpr ⟨M, fun N hMN => elemSymm_mono k hMN⟩)
@@ -1045,34 +1045,34 @@ private lemma tendsto_scaled_sum {k : ℕ} (hk : 1 ≤ k) :
     positivity
   have hn_pow_pos : (0 : ℝ) < (n : ℝ) ^ (2 * k) := pow_pos hn_pos _
   -- Rewrite the scaled sum using Part 1
-  have hrew : ((∑ j ∈ Finset.Icc 1 n, OMA.S_oeis_a385001.T j k : ℕ) : ℝ) *
+  have hrew : ((∑ j ∈ Icc 1 n, OMA.S_oeis_a385001.T j k : ℕ) : ℝ) *
       ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k) =
-      ∑ D ∈ (Finset.Icc 1 n).powersetCard k,
+      ∑ D ∈ (Icc 1 n).powersetCard k,
         (W D n : ℝ) * ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k) := by
-    rw [sum_T_eq_sum_W hk n, Nat.cast_sum, Finset.sum_mul, Finset.sum_div]
+    rw [sum_T_eq_sum_W hk n, Nat.cast_sum, sum_mul, sum_div]
   rw [hrew]
   -- Split `(Icc 1 n).powersetCard k` into Head `(Icc 1 M).powersetCard k` and Tail
-  have hsub_head : (Finset.Icc 1 M).powersetCard k ⊆ (Finset.Icc 1 n).powersetCard k :=
-    Finset.powersetCard_mono (Finset.Icc_subset_Icc_right hnM)
-  have hsplit : ∑ D ∈ (Finset.Icc 1 n).powersetCard k,
+  have hsub_head : (Icc 1 M).powersetCard k ⊆ (Icc 1 n).powersetCard k :=
+    powersetCard_mono (Icc_subset_Icc_right hnM)
+  have hsplit : ∑ D ∈ (Icc 1 n).powersetCard k,
         (W D n : ℝ) * ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k) =
-      (∑ D ∈ (Finset.Icc 1 M).powersetCard k,
+      (∑ D ∈ (Icc 1 M).powersetCard k,
         (W D n : ℝ) * ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k)) +
-      (∑ D ∈ (Finset.Icc 1 n).powersetCard k \ (Finset.Icc 1 M).powersetCard k,
+      (∑ D ∈ (Icc 1 n).powersetCard k \ (Icc 1 M).powersetCard k,
         (W D n : ℝ) * ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k)) :=
-    (Finset.sum_sdiff hsub_head).symm.trans (add_comm _ _)
+    (sum_sdiff hsub_head).symm.trans (add_comm _ _)
   -- Head lower bound
   have hhead_low : (1 - ((k * M : ℕ) : ℝ) / (n : ℝ)) ^ (2 * k) * e M ≤
-      ∑ D ∈ (Finset.Icc 1 M).powersetCard k,
+      ∑ D ∈ (Icc 1 M).powersetCard k,
         (W D n : ℝ) * ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k) := by
     simp only [e, elemSymm]
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun D hD => ?_
-    rcases Finset.mem_powersetCard.mp hD with ⟨hDsub, hDcard⟩
-    have hDpos : ∀ d ∈ D, 1 ≤ d := fun d hd => (Finset.mem_Icc.mp (hDsub hd)).1
+    rw [mul_sum]
+    refine sum_le_sum fun D hD => ?_
+    rcases mem_powersetCard.mp hD with ⟨hDsub, hDcard⟩
+    have hDpos : ∀ d ∈ D, 1 ≤ d := fun d hd => (mem_Icc.mp (hDsub hd)).1
     have hDsum_le : ∑ d ∈ D, (d : ℝ) ≤ ((k * M : ℕ) : ℝ) := by
       calc ∑ d ∈ D, (d : ℝ) ≤ ∑ _d ∈ D, (M : ℝ) :=
-            Finset.sum_le_sum fun d hd => Nat.cast_le.mpr (Finset.mem_Icc.mp (hDsub hd)).2
+            sum_le_sum fun d hd => Nat.cast_le.mpr (mem_Icc.mp (hDsub hd)).2
         _ = (D.card : ℝ) * (M : ℝ) := by simp
         _ = ((k * M : ℕ) : ℝ) := by rw [hDcard]; push_cast; rfl
     have hlow := lower_le_W D hDpos n
@@ -1092,9 +1092,9 @@ private lemma tendsto_scaled_sum {k : ℕ} (hk : 1 ≤ k) :
       rw [← mul_pow]
       exact pow_le_pow_left₀ (by positivity) h2 (2 * k)
     have hprod_pos : 0 < ∏ d ∈ D, (d : ℝ) ^ 2 :=
-      Finset.prod_pos fun d hd => by have := hDpos d hd; positivity
+      prod_pos fun d hd => by have := hDpos d hd; positivity
     have hprod_inv : ∏ d ∈ D, (1 : ℝ) / (d : ℝ) ^ 2 = (∏ d ∈ D, (d : ℝ) ^ 2)⁻¹ := by
-      simp only [one_div, Finset.prod_inv_distrib]
+      simp only [one_div, prod_inv_distrib]
     rw [hprod_inv]
     have hfac_pos : (0 : ℝ) < ((2 * k).factorial : ℝ) := by positivity
     have hmul := mul_le_mul_of_nonneg_right hlow hfac_pos.le
@@ -1113,17 +1113,17 @@ private lemma tendsto_scaled_sum {k : ℕ} (hk : 1 ≤ k) :
           mul_le_mul_of_nonneg_right hpow hfac_pos.le
   -- Head upper bound
   have hhead_high :
-      ∑ D ∈ (Finset.Icc 1 M).powersetCard k,
+      ∑ D ∈ (Icc 1 M).powersetCard k,
         (W D n : ℝ) * ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k) ≤
       (1 + ((k * M : ℕ) : ℝ) / (n : ℝ)) ^ (2 * k) * e M := by
     simp only [e, elemSymm]
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun D hD => ?_
-    rcases Finset.mem_powersetCard.mp hD with ⟨hDsub, hDcard⟩
-    have hDpos : ∀ d ∈ D, 1 ≤ d := fun d hd => (Finset.mem_Icc.mp (hDsub hd)).1
+    rw [mul_sum]
+    refine sum_le_sum fun D hD => ?_
+    rcases mem_powersetCard.mp hD with ⟨hDsub, hDcard⟩
+    have hDpos : ∀ d ∈ D, 1 ≤ d := fun d hd => (mem_Icc.mp (hDsub hd)).1
     have hDsum_le : ∑ d ∈ D, (d : ℝ) ≤ ((k * M : ℕ) : ℝ) := by
       calc ∑ d ∈ D, (d : ℝ) ≤ ∑ _d ∈ D, (M : ℝ) :=
-            Finset.sum_le_sum fun d hd => Nat.cast_le.mpr (Finset.mem_Icc.mp (hDsub hd)).2
+            sum_le_sum fun d hd => Nat.cast_le.mpr (mem_Icc.mp (hDsub hd)).2
         _ = (D.card : ℝ) * (M : ℝ) := by simp
         _ = ((k * M : ℕ) : ℝ) := by rw [hDcard]; push_cast; rfl
     have hup := W_le_upper D hDpos n
@@ -1138,9 +1138,9 @@ private lemma tendsto_scaled_sum {k : ℕ} (hk : 1 ≤ k) :
       rw [← mul_pow]
       exact pow_le_pow_left₀ (by positivity) h2 (2 * k)
     have hprod_pos : 0 < ∏ d ∈ D, (d : ℝ) ^ 2 :=
-      Finset.prod_pos fun d hd => by have := hDpos d hd; positivity
+      prod_pos fun d hd => by have := hDpos d hd; positivity
     have hprod_inv : ∏ d ∈ D, (1 : ℝ) / (d : ℝ) ^ 2 = (∏ d ∈ D, (d : ℝ) ^ 2)⁻¹ := by
-      simp only [one_div, Finset.prod_inv_distrib]
+      simp only [one_div, prod_inv_distrib]
     rw [hprod_inv]
     have hfac_pos : (0 : ℝ) < ((2 * k).factorial : ℝ) := by positivity
     have hprod_ne : ∏ d ∈ D, (d : ℝ) ^ 2 ≠ 0 := hprod_pos.ne'
@@ -1155,26 +1155,26 @@ private lemma tendsto_scaled_sum {k : ℕ} (hk : 1 ≤ k) :
           (((2 * k).factorial : ℝ) * (∏ d ∈ D, (d : ℝ) ^ 2) * (n : ℝ) ^ (2 * k)) := by
           field_simp [hprod_ne]
   -- Tail bounds
-  have htail_nonneg : 0 ≤ ∑ D ∈ (Finset.Icc 1 n).powersetCard k \ (Finset.Icc 1 M).powersetCard k,
+  have htail_nonneg : 0 ≤ ∑ D ∈ (Icc 1 n).powersetCard k \ (Icc 1 M).powersetCard k,
       (W D n : ℝ) * ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k) :=
-    Finset.sum_nonneg fun _ _ => by positivity
+    sum_nonneg fun _ _ => by positivity
   have htail_high :
-      ∑ D ∈ (Finset.Icc 1 n).powersetCard k \ (Finset.Icc 1 M).powersetCard k,
+      ∑ D ∈ (Icc 1 n).powersetCard k \ (Icc 1 M).powersetCard k,
         (W D n : ℝ) * ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k) ≤
       K * (e n - e M) := by
     have hdiff : e n - e M =
-        ∑ D ∈ (Finset.Icc 1 n).powersetCard k \ (Finset.Icc 1 M).powersetCard k,
+        ∑ D ∈ (Icc 1 n).powersetCard k \ (Icc 1 M).powersetCard k,
           ∏ d ∈ D, (1 : ℝ) / (d : ℝ) ^ 2 := by
       simp only [e, elemSymm]
-      rw [← Finset.sum_sdiff hsub_head]
+      rw [← sum_sdiff hsub_head]
       ring
-    rw [hdiff, Finset.mul_sum]
-    refine Finset.sum_le_sum fun D hD => ?_
-    rcases Finset.mem_powersetCard.mp (Finset.mem_sdiff.mp hD).1 with ⟨hDsub, hDcard⟩
-    have hDpos : ∀ d ∈ D, 1 ≤ d := fun d hd => (Finset.mem_Icc.mp (hDsub hd)).1
+    rw [hdiff, mul_sum]
+    refine sum_le_sum fun D hD => ?_
+    rcases mem_powersetCard.mp (mem_sdiff.mp hD).1 with ⟨hDsub, hDcard⟩
+    have hDpos : ∀ d ∈ D, 1 ≤ d := fun d hd => (mem_Icc.mp (hDsub hd)).1
     have hDsum_le : ∑ d ∈ D, (d : ℝ) ≤ (k : ℝ) * (n : ℝ) := by
       calc ∑ d ∈ D, (d : ℝ) ≤ ∑ _d ∈ D, (n : ℝ) :=
-            Finset.sum_le_sum fun d hd => Nat.cast_le.mpr (Finset.mem_Icc.mp (hDsub hd)).2
+            sum_le_sum fun d hd => Nat.cast_le.mpr (mem_Icc.mp (hDsub hd)).2
         _ = (D.card : ℝ) * (n : ℝ) := by simp
         _ = (k : ℝ) * (n : ℝ) := by rw [hDcard]
     have hup := W_le_upper D hDpos n
@@ -1184,9 +1184,9 @@ private lemma tendsto_scaled_sum {k : ℕ} (hk : 1 ≤ k) :
       rw [← mul_pow]
       exact pow_le_pow_left₀ (by positivity) (by linarith) (2 * k)
     have hprod_pos : 0 < ∏ d ∈ D, (d : ℝ) ^ 2 :=
-      Finset.prod_pos fun d hd => by have := hDpos d hd; positivity
+      prod_pos fun d hd => by have := hDpos d hd; positivity
     have hprod_inv : ∏ d ∈ D, (1 : ℝ) / (d : ℝ) ^ 2 = (∏ d ∈ D, (d : ℝ) ^ 2)⁻¹ := by
-      simp only [one_div, Finset.prod_inv_distrib]
+      simp only [one_div, prod_inv_distrib]
     rw [hprod_inv]
     have hfac_pos : (0 : ℝ) < ((2 * k).factorial : ℝ) := by positivity
     have hprod_ne : ∏ d ∈ D, (d : ℝ) ^ 2 ≠ 0 := hprod_pos.ne'
@@ -1201,7 +1201,7 @@ private lemma tendsto_scaled_sum {k : ℕ} (hk : 1 ≤ k) :
           (((2 * k).factorial : ℝ) * (∏ d ∈ D, (d : ℝ) ^ 2) * (n : ℝ) ^ (2 * k)) := by
           field_simp [hprod_ne]
   have htail_lt :
-      ∑ D ∈ (Finset.Icc 1 n).powersetCard k \ (Finset.Icc 1 M).powersetCard k,
+      ∑ D ∈ (Icc 1 n).powersetCard k \ (Icc 1 M).powersetCard k,
         (W D n : ℝ) * ((2 * k).factorial : ℝ) / (n : ℝ) ^ (2 * k) < ε / 2 := by
     calc _ ≤ K * (e n - e M) := htail_high
       _ ≤ K * (L - e M) := mul_le_mul_of_nonneg_left (sub_le_sub_right (he_le_L n) _) hKpos.le

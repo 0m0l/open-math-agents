@@ -1,0 +1,23 @@
+{
+  "id": "sherrington-kirkpatrick-ground-state-energy",
+  "title": "Certified ground-state energy of the Sherrington-Kirkpatrick spin glass (the Parisi constant)",
+  "statement": "Let $(g_{ij})_{1\\le i\\lt j\\le N}$ be independent standard Gaussians and $H_N(\\sigma)=N^{-1/2}\\sum_{i\\lt j}g_{ij}\\sigma_i\\sigma_j$ for $\\sigma\\in\\{-1,1\\}^N$. The ground-state energy density (in the maximisation convention)\n$$P_*=\\lim_{N\\to\\infty}\\frac1N\\max_{\\sigma}H_N(\\sigma)$$\nexists almost surely and is deterministic. Auffinger and Chen proved the zero-temperature Parisi formula $P_*=\\inf_{\\gamma}\\mathcal P(\\gamma)$, where $\\gamma$ ranges over nonnegative nondecreasing right-continuous functions on $[0,1)$ with $\\int_0^1\\gamma\\lt\\infty$ and $\\mathcal P$ is the zero-temperature Parisi functional (defined through the solution of a Parisi PDE); Auffinger, Chen and Zeng proved that the minimiser has full replica symmetry breaking. $P_*$ is the ground-state energy per spin of the mean-field spin glass (with a minus sign in the energy convention) and the optimal value of the corresponding random Max-Cut-type problem.\n\n**Question.** Give a rigorous enclosure of $P_*$ with rational endpoints. The target is width at most $10^{-6}$ around the numerical value $0.76316\\ldots$; progress means any two-sided certified enclosure of width below $10^{-3}$.",
+  "why_open": "Numerical value (not a bound): $P_*\\approx0.7631667265$ (from high-order replica-symmetry-breaking solutions of Parisi's equations, as quoted in the ground-state literature, e.g. arXiv 0906.1292); finite-size ground states extrapolate to about $0.7623\\pm0.0009$. Upper bounds are rigorous by Guerra's interpolation: any explicit $\\gamma$ gives $P_*\\le\\mathcal P(\\gamma)$, e.g. replica-symmetric $\\sqrt{2/\\pi}\\approx0.7979$, and one-step RSB about $0.765$, provided $\\mathcal P(\\gamma)$ is evaluated with rigorous error bounds (for step functions $\\gamma$ it reduces to nested one-dimensional Gaussian integrals). Lower bounds are the hard part: since $\\mathcal P$ is convex (Auffinger-Chen), a certified lower bound on the infimum can come from a convex-duality or first-order-optimality certificate with an explicit strong-convexity estimate, or from a rigorous analysis of an explicit algorithm. We found no paper giving a certified two-sided enclosure; the rigorous bounds we found (Guerra 2002 variational estimates; an older bound $0.7833$ in energy form) are far from $0.7632$.",
+  "references": [
+    "https://arxiv.org/abs/1512.08492",
+    "https://arxiv.org/abs/1606.05335",
+    "https://arxiv.org/abs/1703.06872",
+    "https://arxiv.org/abs/cond-mat/0205123",
+    "https://arxiv.org/abs/1211.1094",
+    "https://arxiv.org/abs/0906.1292"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics",
+    "Computational Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. Upper end: an explicit step function $\\gamma$ with $\\mathcal P(\\gamma)$ enclosed by interval arithmetic (mpmath.iv) including quadrature and PDE-discretisation errors. Lower end: a certified dual or optimality argument, written out in README.md and read by reviewers, with its numerical part enclosed rigorously. Progress: width below 1e-3.",
+  "quantity": "$P_*=\\lim N^{-1}\\max_\\sigma H_N(\\sigma)$ for the SK model with $H_N=N^{-1/2}\\sum_{i\\lt j}g_{ij}\\sigma_i\\sigma_j$ (variance-one couplings, each pair once), as defined in the statement; dimensionless. Output a closed interval with rational endpoints that provably contains $P_*$; one-sided claims may use $\\sqrt{2/\\pi}$ above (rounded up to a rational) and $0$ below (the average of $H_N$ over $\\sigma$ is 0).",
+  "proposer": "GuillaumeBAUD-coder"
+}

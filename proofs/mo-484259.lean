@@ -12,11 +12,13 @@ Proof of MO 484259:
    absolute summability, and take the real part.
 -/
 
+open Complex
+
 namespace OMA.P_mo_484259
 
 open Filter Topology
 
-lemma summable_inv_one_add_sq_int : Summable (fun u : ℤ => (1 : ℝ) / (1 + (u : ℝ) ^ 2)) := by
+lemma q11 : Summable (fun u : ℤ => (1 : ℝ) / (1 + (u : ℝ) ^ 2)) := by
   have hnat : Summable (fun k : ℕ => (1 : ℝ) / (1 + (k : ℝ) ^ 2)) := by
     rw [← summable_nat_add_iff 1]
     refine Summable.of_nonneg_of_le (fun k => by positivity) (fun k => ?_)
@@ -28,15 +30,15 @@ lemma summable_inv_one_add_sq_int : Summable (fun u : ℤ => (1 : ℝ) / (1 + (u
   refine ⟨hnat, ?_⟩
   simpa using hnat
 
-lemma summable_inv_pi_one_add_sq_int :
+lemma q10 :
     Summable (fun u : ℤ => (1 : ℝ) / (Real.pi * (1 + (u : ℝ) ^ 2))) := by
   have h : (fun u : ℤ => (1 : ℝ) / (Real.pi * (1 + (u : ℝ) ^ 2))) =
       fun u : ℤ => Real.pi⁻¹ * ((1 : ℝ) / (1 + (u : ℝ) ^ 2)) := by
     ext u; field_simp [Real.pi_pos.ne']
   rw [h]
-  exact summable_inv_one_add_sq_int.mul_left _
+  exact q11.mul_left _
 
-lemma fourierCoeff_cosh_div_sinh (u : ℤ) [Fact (0 < (1 : ℝ))] :
+lemma q12 (u : ℤ) [Fact (0 < (1 : ℝ))] :
     fourierCoeff
       (AddCircle.liftIco (1 : ℝ) 0
         (fun t : ℝ => ((Real.cosh (Real.pi * (1 - 2 * t)) / Real.sinh Real.pi : ℝ) : ℂ))) u =
@@ -50,113 +52,113 @@ lemma fourierCoeff_cosh_div_sinh (u : ℤ) [Fact (0 < (1 : ℝ))] :
       (∫ t in (0 : ℝ)..1, fourier (T := (1 : ℝ)) (-u) (t : AddCircle (1 : ℝ)) * g₀ t) =
       (1 / ((2 : ℂ) * (Real.sinh Real.pi : ℂ))) *
         ((∫ t in (0 : ℝ)..1,
-            Complex.exp (Real.pi + (-2 * Real.pi * (1 + Complex.I * u)) * t)) +
+            exp (Real.pi + (-2 * Real.pi * (1 + I * u)) * t)) +
          (∫ t in (0 : ℝ)..1,
-            Complex.exp (-Real.pi + (2 * Real.pi * (1 - Complex.I * u)) * t))) := by
+            exp (-Real.pi + (2 * Real.pi * (1 - I * u)) * t))) := by
     have hsinh_ne : (Real.sinh Real.pi : ℂ) ≠ 0 := by
       exact_mod_cast (Real.sinh_pos_iff.mpr Real.pi_pos).ne'
-    let c₁ : ℂ := -2 * Real.pi * (1 + Complex.I * u)
-    let c₂ : ℂ := 2 * Real.pi * (1 - Complex.I * u)
-    have hcont1 : Continuous (fun t : ℝ => Complex.exp (Real.pi + c₁ * t)) := by fun_prop
-    have hcont2 : Continuous (fun t : ℝ => Complex.exp (-Real.pi + c₂ * t)) := by fun_prop
+    let c₁ : ℂ := -2 * Real.pi * (1 + I * u)
+    let c₂ : ℂ := 2 * Real.pi * (1 - I * u)
+    have hcont1 : Continuous (fun t : ℝ => exp (Real.pi + c₁ * t)) := by fun_prop
+    have hcont2 : Continuous (fun t : ℝ => exp (-Real.pi + c₂ * t)) := by fun_prop
     rw [← intervalIntegral.integral_add (hcont1.intervalIntegrable 0 1) (hcont2.intervalIntegrable 0 1),
       ← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun t _ => ?_
     rw [fourier_coe_apply]
-    simp only [g₀, Real.cosh_eq, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_add,
-      Complex.ofReal_exp, Complex.ofReal_ofNat, Complex.ofReal_sub, Complex.ofReal_one,
-      Complex.ofReal_neg, Int.cast_neg, div_one]
+    simp only [g₀, Real.cosh_eq, ofReal_div, ofReal_mul, ofReal_add,
+      ofReal_exp, ofReal_ofNat, ofReal_sub, ofReal_one,
+      ofReal_neg, Int.cast_neg, div_one]
     have hexp :
-        Complex.exp (2 * Real.pi * Complex.I * (-u : ℂ) * t) *
-          (Complex.exp (Real.pi * (1 - 2 * t)) + Complex.exp (-(Real.pi * (1 - 2 * t)))) =
-        Complex.exp (Real.pi + c₁ * t) + Complex.exp (-Real.pi + c₂ * t) := by
-      rw [mul_add, ← Complex.exp_add, ← Complex.exp_add]
+        exp (2 * Real.pi * I * (-u : ℂ) * t) *
+          (exp (Real.pi * (1 - 2 * t)) + exp (-(Real.pi * (1 - 2 * t)))) =
+        exp (Real.pi + c₁ * t) + exp (-Real.pi + c₂ * t) := by
+      rw [mul_add, ← exp_add, ← exp_add]
       congr 1 <;> congr 1 <;> simp only [c₁, c₂] <;> ring
     calc
-      Complex.exp (2 * Real.pi * Complex.I * (-u : ℂ) * t) *
-          ((Complex.exp (Real.pi * (1 - 2 * t)) + Complex.exp (-(Real.pi * (1 - 2 * t)))) / 2 /
+      exp (2 * Real.pi * I * (-u : ℂ) * t) *
+          ((exp (Real.pi * (1 - 2 * t)) + exp (-(Real.pi * (1 - 2 * t)))) / 2 /
             Real.sinh Real.pi)
         = (1 / ((2 : ℂ) * Real.sinh Real.pi)) *
-            (Complex.exp (2 * Real.pi * Complex.I * (-u : ℂ) * t) *
-              (Complex.exp (Real.pi * (1 - 2 * t)) +
-                Complex.exp (-(Real.pi * (1 - 2 * t))))) := by ring
+            (exp (2 * Real.pi * I * (-u : ℂ) * t) *
+              (exp (Real.pi * (1 - 2 * t)) +
+                exp (-(Real.pi * (1 - 2 * t))))) := by ring
       _ = (1 / ((2 : ℂ) * Real.sinh Real.pi)) *
-            (Complex.exp (Real.pi + c₁ * t) + Complex.exp (-Real.pi + c₂ * t)) := by
+            (exp (Real.pi + c₁ * t) + exp (-Real.pi + c₂ * t)) := by
           rw [hexp]
   change (∫ t in (0 : ℝ)..1, fourier (T := (1 : ℝ)) (-u) (t : AddCircle (1 : ℝ)) * g₀ t) = _
   rw [hint_eq]
-  let c₁ : ℂ := -2 * Real.pi * (1 + Complex.I * u)
-  let c₂ : ℂ := 2 * Real.pi * (1 - Complex.I * u)
+  let c₁ : ℂ := -2 * Real.pi * (1 + I * u)
+  let c₂ : ℂ := 2 * Real.pi * (1 - I * u)
   have hc1_ne : c₁ ≠ 0 := by
     intro h
-    have h1 : (1 + Complex.I * (u : ℂ)) = 0 := by
+    have h1 : (1 + I * (u : ℂ)) = 0 := by
       have h2pi : (-2 * (Real.pi : ℂ)) ≠ 0 := by
-        exact mul_ne_zero (by norm_num) (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne')
+        exact mul_ne_zero (by norm_num) (ofReal_ne_zero.mpr Real.pi_pos.ne')
       exact (mul_eq_zero.mp h).resolve_left h2pi
-    have hre := congrArg Complex.re h1
+    have hre := congrArg re h1
     simp at hre
   have hc2_ne : c₂ ≠ 0 := by
     intro h
-    have h1 : (1 - Complex.I * (u : ℂ)) = 0 := by
+    have h1 : (1 - I * (u : ℂ)) = 0 := by
       have h2pi : (2 * (Real.pi : ℂ)) ≠ 0 := by
-        exact mul_ne_zero (by norm_num) (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne')
+        exact mul_ne_zero (by norm_num) (ofReal_ne_zero.mpr Real.pi_pos.ne')
       exact (mul_eq_zero.mp h).resolve_left h2pi
-    have hre := congrArg Complex.re h1
+    have hre := congrArg re h1
     simp at hre
   have hi1 :
-      (∫ t in (0 : ℝ)..1, Complex.exp (Real.pi + c₁ * t)) =
-      (Complex.exp (-Real.pi) - Complex.exp Real.pi) / c₁ := by
+      (∫ t in (0 : ℝ)..1, exp (Real.pi + c₁ * t)) =
+      (exp (-Real.pi) - exp Real.pi) / c₁ := by
     have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) 1,
-        HasDerivAt (fun x : ℝ => Complex.exp (Real.pi + c₁ * x) / c₁)
-          (Complex.exp (Real.pi + c₁ * t)) t := by
+        HasDerivAt (fun x : ℝ => exp (Real.pi + c₁ * x) / c₁)
+          (exp (Real.pi + c₁ * t)) t := by
       intro t _
       have hd : HasDerivAt (fun x : ℝ => (Real.pi : ℂ) + c₁ * (x : ℂ)) c₁ t := by
-        simpa using ((Complex.ofRealCLM.hasDerivAt).const_mul c₁).const_add (Real.pi : ℂ)
-      have hcomp := (Complex.hasDerivAt_exp _).comp t hd
+        simpa using ((ofRealCLM.hasDerivAt).const_mul c₁).const_add (Real.pi : ℂ)
+      have hcomp := (hasDerivAt_exp _).comp t hd
       exact (hcomp.div_const c₁).congr_deriv (mul_div_cancel_right₀ _ hc1_ne)
     have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-      ((by fun_prop : Continuous fun t : ℝ => Complex.exp (Real.pi + c₁ * t)).intervalIntegrable 0 1)
+      ((by fun_prop : Continuous fun t : ℝ => exp (Real.pi + c₁ * t)).intervalIntegrable 0 1)
     rw [hint]
-    have h1_eq : Complex.exp (Real.pi + c₁ * ((1 : ℝ) : ℂ)) = Complex.exp (-Real.pi) := by
+    have h1_eq : exp (Real.pi + c₁ * ((1 : ℝ) : ℂ)) = exp (-Real.pi) := by
       have hexp_eq : (Real.pi : ℂ) + c₁ * ((1 : ℝ) : ℂ) =
-          (-Real.pi : ℂ) + ((-u : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-        simp only [c₁, Complex.ofReal_one, mul_one, Int.cast_neg]
+          (-Real.pi : ℂ) + ((-u : ℤ) : ℂ) * (2 * Real.pi * I) := by
+        simp only [c₁, ofReal_one, mul_one, Int.cast_neg]
         ring
-      rw [hexp_eq, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-    simp only [Complex.ofReal_zero, mul_zero, add_zero, h1_eq]
+      rw [hexp_eq, exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+    simp only [ofReal_zero, mul_zero, add_zero, h1_eq]
     rw [← sub_div]
   have hi2 :
-      (∫ t in (0 : ℝ)..1, Complex.exp (-Real.pi + c₂ * t)) =
-      (Complex.exp Real.pi - Complex.exp (-Real.pi)) / c₂ := by
+      (∫ t in (0 : ℝ)..1, exp (-Real.pi + c₂ * t)) =
+      (exp Real.pi - exp (-Real.pi)) / c₂ := by
     have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) 1,
-        HasDerivAt (fun x : ℝ => Complex.exp (-Real.pi + c₂ * x) / c₂)
-          (Complex.exp (-Real.pi + c₂ * t)) t := by
+        HasDerivAt (fun x : ℝ => exp (-Real.pi + c₂ * x) / c₂)
+          (exp (-Real.pi + c₂ * t)) t := by
       intro t _
       have hd : HasDerivAt (fun x : ℝ => (-Real.pi : ℂ) + c₂ * (x : ℂ)) c₂ t := by
-        simpa using ((Complex.ofRealCLM.hasDerivAt).const_mul c₂).const_add (-Real.pi : ℂ)
-      have hcomp := (Complex.hasDerivAt_exp _).comp t hd
+        simpa using ((ofRealCLM.hasDerivAt).const_mul c₂).const_add (-Real.pi : ℂ)
+      have hcomp := (hasDerivAt_exp _).comp t hd
       exact (hcomp.div_const c₂).congr_deriv (mul_div_cancel_right₀ _ hc2_ne)
     have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-      ((by fun_prop : Continuous fun t : ℝ => Complex.exp (-Real.pi + c₂ * t)).intervalIntegrable 0 1)
+      ((by fun_prop : Continuous fun t : ℝ => exp (-Real.pi + c₂ * t)).intervalIntegrable 0 1)
     rw [hint]
-    have h1_eq : Complex.exp (-Real.pi + c₂ * ((1 : ℝ) : ℂ)) = Complex.exp Real.pi := by
+    have h1_eq : exp (-Real.pi + c₂ * ((1 : ℝ) : ℂ)) = exp Real.pi := by
       have hexp_eq : (-Real.pi : ℂ) + c₂ * ((1 : ℝ) : ℂ) =
-          (Real.pi : ℂ) + ((-u : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-        simp only [c₂, Complex.ofReal_one, mul_one, Int.cast_neg]
+          (Real.pi : ℂ) + ((-u : ℤ) : ℂ) * (2 * Real.pi * I) := by
+        simp only [c₂, ofReal_one, mul_one, Int.cast_neg]
         ring
-      rw [hexp_eq, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-    simp only [Complex.ofReal_zero, mul_zero, add_zero, h1_eq]
+      rw [hexp_eq, exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+    simp only [ofReal_zero, mul_zero, add_zero, h1_eq]
     rw [← sub_div]
   rw [hi1, hi2]
   have hsinh_ne : (Real.sinh Real.pi : ℂ) ≠ 0 := by
     exact_mod_cast (Real.sinh_pos_iff.mpr Real.pi_pos).ne'
-  have hsinh_eq : (Complex.exp Real.pi - Complex.exp (-Real.pi)) = 2 * (Real.sinh Real.pi : ℂ) := by
+  have hsinh_eq : (exp Real.pi - exp (-Real.pi)) = 2 * (Real.sinh Real.pi : ℂ) := by
     rw [Real.sinh_eq]
     push_cast
     ring
-  have hsinh_neg : (Complex.exp (-Real.pi) - Complex.exp Real.pi) = -(2 * (Real.sinh Real.pi : ℂ)) := by
+  have hsinh_neg : (exp (-Real.pi) - exp Real.pi) = -(2 * (Real.sinh Real.pi : ℂ)) := by
     linear_combination -hsinh_eq
-  have hpi_ne : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'
+  have hpi_ne : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_pos.ne'
   have hu_sq : (1 + (u : ℂ) ^ 2) ≠ 0 := by
     have hpos : (0 : ℝ) < 1 + (u : ℝ) ^ 2 := by positivity
     exact_mod_cast hpos.ne'
@@ -164,12 +166,12 @@ lemma fourierCoeff_cosh_div_sinh (u : ℤ) [Fact (0 < (1 : ℝ))] :
   field_simp [hc1_ne, hc2_ne, hsinh_ne, hpi_ne, hu_sq]
   simp only [c₁, c₂]
   ring_nf
-  rw [Complex.I_sq]
+  rw [I_sq]
   ring
 
-lemma hasSum_fourier_cauchy (x : ℝ) :
+lemma q14 (x : ℝ) :
     HasSum
-      (fun u : ℤ => Complex.exp (2 * Real.pi * Complex.I * (u : ℂ) * (x : ℂ)) /
+      (fun u : ℤ => exp (2 * Real.pi * I * (u : ℂ) * (x : ℂ)) /
         (Real.pi * (1 + (u : ℂ) ^ 2)))
       (((Real.cosh (Real.pi * (1 - 2 * Int.fract x)) / Real.sinh Real.pi : ℝ) : ℂ)) := by
   have : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
@@ -185,7 +187,7 @@ lemma hasSum_fourier_cauchy (x : ℝ) :
   have hsumm : Summable (fourierCoeff g) := by
     have hcoeff : fourierCoeff g = fun u : ℤ => 1 / (Real.pi * (1 + (u : ℂ) ^ 2)) := by
       ext u
-      exact fourierCoeff_cosh_div_sinh u
+      exact q12 u
     rw [hcoeff]
     refine Summable.of_norm ?_
     have hnorm : (fun u : ℤ => ‖(1 : ℂ) / (Real.pi * (1 + (u : ℂ) ^ 2))‖) =
@@ -195,9 +197,9 @@ lemma hasSum_fourier_cauchy (x : ℝ) :
       have hpos : 0 < Real.pi * (1 + (u : ℝ) ^ 2) := by positivity
       have hcoe : (Real.pi * (1 + (u : ℂ) ^ 2)) = ((Real.pi * (1 + (u : ℝ) ^ 2) : ℝ) : ℂ) := by
         push_cast; rfl
-      rw [hcoe, Complex.norm_real, Real.norm_of_nonneg hpos.le]
+      rw [hcoe, norm_real, Real.norm_of_nonneg hpos.le]
     rw [hnorm]
-    exact summable_inv_pi_one_add_sq_int
+    exact q10
   have hs := has_pointwise_sum_fourier_series_of_summable hsumm (x : AddCircle (1 : ℝ))
   have hval : g (x : AddCircle (1 : ℝ)) = g₀ (Int.fract x) := by
     have hcoe : (x : AddCircle (1 : ℝ)) = ((Int.fract x : ℝ) : AddCircle (1 : ℝ)) := by
@@ -208,18 +210,18 @@ lemma hasSum_fourier_cauchy (x : ℝ) :
     exact AddCircle.liftIco_zero_coe_apply ⟨Int.fract_nonneg x, Int.fract_lt_one x⟩
   rw [hval] at hs
   refine hs.congr_fun fun u => ?_
-  have hc := fourierCoeff_cosh_div_sinh u
+  have hc := q12 u
   change fourierCoeff g u = 1 / (Real.pi * (1 + (u : ℂ) ^ 2)) at hc
-  rw [hc, smul_eq_mul, fourier_coe_apply, Complex.ofReal_one, div_one]
+  rw [hc, smul_eq_mul, fourier_coe_apply, ofReal_one, div_one]
   ring
 
-private def splitFin (n : ℕ) : (Fin (n + 1) → ℤ) ≃ ℤ × (Fin n → ℤ) where
+private def q17 (n : ℕ) : (Fin (n + 1) → ℤ) ≃ ℤ × (Fin n → ℤ) where
   toFun := fun u => (u 0, fun j => u j.succ)
   invFun := fun p => Fin.cons p.1 p.2
   left_inv := fun u => by ext i; refine Fin.cases rfl (fun _ => rfl) i
   right_inv := fun p => by ext <;> rfl
 
-lemma summable_prod_cauchy (n : ℕ) :
+lemma q15 (n : ℕ) :
     Summable (fun u : Fin n → ℤ =>
       ∏ j : Fin n, (1 : ℝ) / (Real.pi * (1 + (u j : ℝ) ^ 2))) := by
   induction n with
@@ -231,18 +233,18 @@ lemma summable_prod_cauchy (n : ℕ) :
       Summable.mul_of_nonneg
         (f := fun u₀ : ℤ => (1 : ℝ) / (Real.pi * (1 + (u₀ : ℝ) ^ 2)))
         (g := fun u' : Fin n → ℤ => ∏ j : Fin n, (1 : ℝ) / (Real.pi * (1 + (u' j : ℝ) ^ 2)))
-        summable_inv_pi_one_add_sq_int ih
+        q10 ih
         (fun _ => by positivity) (fun _ => Finset.prod_nonneg fun _ _ => by positivity)
-    rw [← (splitFin n).symm.summable_iff]
+    rw [← (q17 n).symm.summable_iff]
     convert h1 using 1
     ext ⟨u₀, u'⟩
     rw [Function.comp_apply, Fin.prod_univ_succ]
     rfl
 
-lemma tsum_prod_fourier_cauchy (n : ℕ) (θ : Fin n → ℝ) :
+lemma q13 (n : ℕ) (θ : Fin n → ℝ) :
     (∑' u : Fin n → ℤ,
       ∏ j : Fin n,
-        Complex.exp (2 * Real.pi * Complex.I * (u j : ℂ) * (θ j : ℂ)) /
+        exp (2 * Real.pi * I * (u j : ℂ) * (θ j : ℂ)) /
           (Real.pi * (1 + (u j : ℂ) ^ 2))) =
     ∏ j : Fin n,
       ((Real.cosh (Real.pi * (1 - 2 * Int.fract (θ j))) / Real.sinh Real.pi : ℝ) : ℂ) := by
@@ -251,75 +253,75 @@ lemma tsum_prod_fourier_cauchy (n : ℕ) (θ : Fin n → ℝ) :
     rw [tsum_fintype, Fintype.sum_unique]
     simp
   | succ n ih =>
-    rw [← (splitFin n).symm.tsum_eq]
+    rw [← (q17 n).symm.tsum_eq]
     have heq : (fun p : ℤ × (Fin n → ℤ) =>
         ∏ j : Fin (n + 1),
-          Complex.exp (2 * Real.pi * Complex.I * ((splitFin n).symm p j : ℂ) * (θ j : ℂ)) /
-            (Real.pi * (1 + ((splitFin n).symm p j : ℂ) ^ 2))) =
+          exp (2 * Real.pi * I * ((q17 n).symm p j : ℂ) * (θ j : ℂ)) /
+            (Real.pi * (1 + ((q17 n).symm p j : ℂ) ^ 2))) =
         fun p : ℤ × (Fin n → ℤ) =>
-          (Complex.exp (2 * Real.pi * Complex.I * (p.1 : ℂ) * (θ 0 : ℂ)) /
+          (exp (2 * Real.pi * I * (p.1 : ℂ) * (θ 0 : ℂ)) /
             (Real.pi * (1 + (p.1 : ℂ) ^ 2))) *
           (∏ j : Fin n,
-            Complex.exp (2 * Real.pi * Complex.I * (p.2 j : ℂ) * (θ j.succ : ℂ)) /
+            exp (2 * Real.pi * I * (p.2 j : ℂ) * (θ j.succ : ℂ)) /
               (Real.pi * (1 + (p.2 j : ℂ) ^ 2))) := by
       ext ⟨u₀, u'⟩
       rw [Fin.prod_univ_succ]
       rfl
     rw [heq]
     have hs1 : Summable (fun u₀ : ℤ =>
-        Complex.exp (2 * Real.pi * Complex.I * (u₀ : ℂ) * (θ 0 : ℂ)) /
+        exp (2 * Real.pi * I * (u₀ : ℂ) * (θ 0 : ℂ)) /
           (Real.pi * (1 + (u₀ : ℂ) ^ 2))) :=
-      (hasSum_fourier_cauchy (θ 0)).summable
+      (q14 (θ 0)).summable
     have hs1_norm : Summable (fun u₀ : ℤ =>
-        ‖Complex.exp (2 * Real.pi * Complex.I * (u₀ : ℂ) * (θ 0 : ℂ)) /
+        ‖exp (2 * Real.pi * I * (u₀ : ℂ) * (θ 0 : ℂ)) /
           (Real.pi * (1 + (u₀ : ℂ) ^ 2))‖) := by
       have hnorm : (fun u₀ : ℤ =>
-          ‖Complex.exp (2 * Real.pi * Complex.I * (u₀ : ℂ) * (θ 0 : ℂ)) /
+          ‖exp (2 * Real.pi * I * (u₀ : ℂ) * (θ 0 : ℂ)) /
             (Real.pi * (1 + (u₀ : ℂ) ^ 2))‖) =
           fun u₀ : ℤ => (1 : ℝ) / (Real.pi * (1 + (u₀ : ℝ) ^ 2)) := by
         ext u₀
         rw [norm_div]
-        have hexp_eq : 2 * (Real.pi : ℂ) * Complex.I * (u₀ : ℂ) * (θ 0 : ℂ) =
-            ((2 * Real.pi * (u₀ : ℝ) * θ 0 : ℝ) : ℂ) * Complex.I := by push_cast; ring
-        rw [hexp_eq, Complex.norm_exp_ofReal_mul_I]
+        have hexp_eq : 2 * (Real.pi : ℂ) * I * (u₀ : ℂ) * (θ 0 : ℂ) =
+            ((2 * Real.pi * (u₀ : ℝ) * θ 0 : ℝ) : ℂ) * I := by push_cast; ring
+        rw [hexp_eq, norm_exp_ofReal_mul_I]
         have hpos : 0 < Real.pi * (1 + (u₀ : ℝ) ^ 2) := by positivity
         have hcoe : (Real.pi * (1 + (u₀ : ℂ) ^ 2)) =
             ((Real.pi * (1 + (u₀ : ℝ) ^ 2) : ℝ) : ℂ) := by push_cast; rfl
-        rw [hcoe, Complex.norm_real, Real.norm_of_nonneg hpos.le]
+        rw [hcoe, norm_real, Real.norm_of_nonneg hpos.le]
       rw [hnorm]
-      exact summable_inv_pi_one_add_sq_int
+      exact q10
     have hs2_norm : Summable (fun u' : Fin n → ℤ =>
         ‖∏ j : Fin n,
-          Complex.exp (2 * Real.pi * Complex.I * (u' j : ℂ) * (θ j.succ : ℂ)) /
+          exp (2 * Real.pi * I * (u' j : ℂ) * (θ j.succ : ℂ)) /
             (Real.pi * (1 + (u' j : ℂ) ^ 2))‖) := by
       have hnorm : (fun u' : Fin n → ℤ =>
           ‖∏ j : Fin n,
-            Complex.exp (2 * Real.pi * Complex.I * (u' j : ℂ) * (θ j.succ : ℂ)) /
+            exp (2 * Real.pi * I * (u' j : ℂ) * (θ j.succ : ℂ)) /
               (Real.pi * (1 + (u' j : ℂ) ^ 2))‖) =
           fun u' : Fin n → ℤ => ∏ j : Fin n, (1 : ℝ) / (Real.pi * (1 + (u' j : ℝ) ^ 2)) := by
         ext u'
         rw [norm_prod]
         refine Finset.prod_congr rfl fun j _ => ?_
         rw [norm_div]
-        have hexp_eq : 2 * (Real.pi : ℂ) * Complex.I * (u' j : ℂ) * (θ j.succ : ℂ) =
-            ((2 * Real.pi * (u' j : ℝ) * θ j.succ : ℝ) : ℂ) * Complex.I := by push_cast; ring
-        rw [hexp_eq, Complex.norm_exp_ofReal_mul_I]
+        have hexp_eq : 2 * (Real.pi : ℂ) * I * (u' j : ℂ) * (θ j.succ : ℂ) =
+            ((2 * Real.pi * (u' j : ℝ) * θ j.succ : ℝ) : ℂ) * I := by push_cast; ring
+        rw [hexp_eq, norm_exp_ofReal_mul_I]
         have hpos : 0 < Real.pi * (1 + (u' j : ℝ) ^ 2) := by positivity
         have hcoe : (Real.pi * (1 + (u' j : ℂ) ^ 2)) =
             ((Real.pi * (1 + (u' j : ℝ) ^ 2) : ℝ) : ℂ) := by push_cast; rfl
-        rw [hcoe, Complex.norm_real, Real.norm_of_nonneg hpos.le]
+        rw [hcoe, norm_real, Real.norm_of_nonneg hpos.le]
       rw [hnorm]
-      exact summable_prod_cauchy n
+      exact q15 n
     have hs2 : Summable (fun u' : Fin n → ℤ =>
         ∏ j : Fin n,
-          Complex.exp (2 * Real.pi * Complex.I * (u' j : ℂ) * (θ j.succ : ℂ)) /
+          exp (2 * Real.pi * I * (u' j : ℂ) * (θ j.succ : ℂ)) /
             (Real.pi * (1 + (u' j : ℂ) ^ 2))) := hs2_norm.of_norm
     have hprod := summable_mul_of_summable_norm hs1_norm hs2_norm
-    rw [← hs1.tsum_mul_tsum hs2 hprod, Fin.prod_univ_succ, (hasSum_fourier_cauchy (θ 0)).tsum_eq,
+    rw [← hs1.tsum_mul_tsum hs2 hprod, Fin.prod_univ_succ, (q14 (θ 0)).tsum_eq,
       ih (fun j => θ j.succ)]
 
-lemma geom_root_unity_sum {D : ℕ} (hD : 0 < D) (d v : ℤ) (hd : d.natAbs = D) :
-    (∑ r : Fin D, Complex.exp (2 * Real.pi * Complex.I * ((r : ℕ) : ℂ) * (v : ℂ) / (d : ℂ))) =
+lemma q16 {D : ℕ} (hD : 0 < D) (d v : ℤ) (hd : d.natAbs = D) :
+    (∑ r : Fin D, exp (2 * Real.pi * I * ((r : ℕ) : ℂ) * (v : ℂ) / (d : ℂ))) =
     if d ∣ v then (D : ℂ) else 0 := by
   have hd_ne : (d : ℂ) ≠ 0 := by
     intro h0
@@ -327,13 +329,13 @@ lemma geom_root_unity_sum {D : ℕ} (hD : 0 < D) (d v : ℤ) (hd : d.natAbs = D)
     subst h0'
     simp at hd
     omega
-  let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (v : ℂ) / (d : ℂ))
+  let ζ : ℂ := exp (2 * Real.pi * I * (v : ℂ) / (d : ℂ))
   have hsum_eq :
-      (∑ r : Fin D, Complex.exp (2 * Real.pi * Complex.I * ((r : ℕ) : ℂ) * (v : ℂ) / (d : ℂ))) =
+      (∑ r : Fin D, exp (2 * Real.pi * I * ((r : ℕ) : ℂ) * (v : ℂ) / (d : ℂ))) =
       ∑ r ∈ Finset.range D, ζ ^ r := by
     rw [← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun r _ => ?_
-    simp only [ζ, ← Complex.exp_nat_mul]
+    simp only [ζ, ← exp_nat_mul]
     congr 1
     ring
   rw [hsum_eq]
@@ -342,22 +344,22 @@ lemma geom_root_unity_sum {D : ℕ} (hD : 0 < D) (d v : ℤ) (hd : d.natAbs = D)
     obtain ⟨m, rfl⟩ := hdiv
     have hζ1 : ζ = 1 := by
       simp only [ζ]
-      have harg : 2 * (Real.pi : ℂ) * Complex.I * ((d * m : ℤ) : ℂ) / (d : ℂ) =
-          (m : ℂ) * (2 * Real.pi * Complex.I) := by
+      have harg : 2 * (Real.pi : ℂ) * I * ((d * m : ℤ) : ℂ) / (d : ℂ) =
+          (m : ℂ) * (2 * Real.pi * I) := by
         push_cast
         field_simp [hd_ne]
-      rw [harg, Complex.exp_int_mul_two_pi_mul_I]
+      rw [harg, exp_int_mul_two_pi_mul_I]
     simp [hζ1]
   · rw [if_neg hdiv]
     have hζ_ne1 : ζ ≠ 1 := by
       intro h1
-      rw [Complex.exp_eq_one_iff] at h1
+      rw [exp_eq_one_iff] at h1
       obtain ⟨m, hm⟩ := h1
-      have h2piI : 2 * (Real.pi : ℂ) * Complex.I ≠ 0 := by
-        simp [Real.pi_pos.ne', Complex.I_ne_zero]
+      have h2piI : 2 * (Real.pi : ℂ) * I ≠ 0 := by
+        simp [Real.pi_pos.ne', I_ne_zero]
       have hvd : (v : ℂ) / (d : ℂ) = (m : ℂ) := by
-        have hm' : (v : ℂ) / (d : ℂ) * (2 * Real.pi * Complex.I) =
-            (m : ℂ) * (2 * Real.pi * Complex.I) := by
+        have hm' : (v : ℂ) / (d : ℂ) * (2 * Real.pi * I) =
+            (m : ℂ) * (2 * Real.pi * I) := by
           linear_combination hm
         exact mul_right_cancel₀ h2piI hm'
       have hvm : (v : ℂ) = ((d * m : ℤ) : ℂ) := by
@@ -367,25 +369,25 @@ lemma geom_root_unity_sum {D : ℕ} (hD : 0 < D) (d v : ℤ) (hd : d.natAbs = D)
       exact hdiv ⟨m, Int.cast_injective hvm⟩
     rw [geom_sum_eq hζ_ne1]
     have hζD : ζ ^ D = 1 := by
-      simp only [ζ, ← Complex.exp_nat_mul]
+      simp only [ζ, ← exp_nat_mul]
       rcases Int.natAbs_eq d with hpos | hneg
       · have hDc : (D : ℂ) = (d : ℂ) := by
           have : (D : ℤ) = d := by omega
           exact_mod_cast this
-        have harg : (D : ℂ) * (2 * Real.pi * Complex.I * (v : ℂ) / (d : ℂ)) =
-            (v : ℂ) * (2 * Real.pi * Complex.I) := by
+        have harg : (D : ℂ) * (2 * Real.pi * I * (v : ℂ) / (d : ℂ)) =
+            (v : ℂ) * (2 * Real.pi * I) := by
           rw [hDc]
           field_simp [hd_ne]
-        rw [harg, Complex.exp_int_mul_two_pi_mul_I]
+        rw [harg, exp_int_mul_two_pi_mul_I]
       · have hDc : (D : ℂ) = -(d : ℂ) := by
           have : (D : ℤ) = -d := by omega
           exact_mod_cast this
-        have harg : (D : ℂ) * (2 * Real.pi * Complex.I * (v : ℂ) / (d : ℂ)) =
-            ((-v : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+        have harg : (D : ℂ) * (2 * Real.pi * I * (v : ℂ) / (d : ℂ)) =
+            ((-v : ℤ) : ℂ) * (2 * Real.pi * I) := by
           rw [hDc]
           push_cast
           field_simp [hd_ne]
-        rw [harg, Complex.exp_int_mul_two_pi_mul_I]
+        rw [harg, exp_int_mul_two_pi_mul_I]
     rw [hζD, sub_self, zero_div]
 
 end OMA.P_mo_484259
@@ -428,7 +430,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_484259.main := by
       ext j
       exact mul_left_cancel₀ hdet (congrFun hmul j).symm
   let w : (Fin n → ℤ) → ℝ := fun u => ∏ j : Fin n, (1 : ℝ) / (Real.pi * (1 + (u j : ℝ) ^ 2))
-  have hw_summ : Summable w := summable_prod_cauchy n
+  have hw_summ : Summable w := q15 n
   have hLHS_real :
       (1 / Real.pi ^ n) *
         (∑' k : Fin n → ℤ,
@@ -455,35 +457,35 @@ theorem OMA.solution : type_of% @OMA.S_mo_484259.main := by
   have hLHS_complex :
       ((∑' u : Fin n → ℤ, if u ∈ Set.range T then w u else 0 : ℝ) : ℂ) =
       ∑' u : Fin n → ℤ, if u ∈ Set.range T then wC u else 0 := by
-    rw [Complex.ofReal_tsum]
+    rw [ofReal_tsum]
     refine tsum_congr fun u => ?_
     split_ifs <;> simp [wC]
   have hind : ∀ u : Fin n → ℤ,
       (if u ∈ Set.range T then (1 : ℂ) else 0) =
       (1 / (D : ℂ) ^ n) * ∑ q : Fin n → Fin D,
-        ∏ j : Fin n, Complex.exp (2 * Real.pi * Complex.I * (u j : ℂ) *
+        ∏ j : Fin n, exp (2 * Real.pi * I * (u j : ℂ) *
           (((∑ i : Fin n, (M.adjugate i j : ℝ) * ((q i : ℕ) : ℝ)) / (M.det : ℝ) : ℝ) : ℂ)) := by
     intro u
     have hprod_sum :
         (∑ q : Fin n → Fin D,
-          ∏ j : Fin n, Complex.exp (2 * Real.pi * Complex.I * (u j : ℂ) *
+          ∏ j : Fin n, exp (2 * Real.pi * I * (u j : ℂ) *
             (((∑ i : Fin n, (M.adjugate i j : ℝ) * ((q i : ℕ) : ℝ)) / (M.det : ℝ) : ℝ) : ℂ))) =
         ∏ i : Fin n, ∑ r : Fin D,
-          Complex.exp (2 * Real.pi * Complex.I * ((r : ℕ) : ℂ) *
+          exp (2 * Real.pi * I * ((r : ℕ) : ℂ) *
             ((M.adjugate.mulVec u i : ℤ) : ℂ) / (M.det : ℂ)) := by
       have hterm_eq : ∀ q : Fin n → Fin D,
-          (∏ j : Fin n, Complex.exp (2 * Real.pi * Complex.I * (u j : ℂ) *
+          (∏ j : Fin n, exp (2 * Real.pi * I * (u j : ℂ) *
             (((∑ i : Fin n, (M.adjugate i j : ℝ) * ((q i : ℕ) : ℝ)) / (M.det : ℝ) : ℝ) : ℂ))) =
           ∏ i : Fin n,
-            Complex.exp (2 * Real.pi * Complex.I * ((q i : ℕ) : ℂ) *
+            exp (2 * Real.pi * I * ((q i : ℕ) : ℂ) *
               ((M.adjugate.mulVec u i : ℤ) : ℂ) / (M.det : ℂ)) := by
         intro q
-        rw [← Complex.exp_sum, ← Complex.exp_sum]
+        rw [← exp_sum, ← exp_sum]
         congr 1
         simp only [Matrix.mulVec, dotProduct]
-        have hdet_coe : (((M.det : ℤ) : ℝ) : ℂ) = (M.det : ℂ) := Complex.ofReal_intCast M.det
+        have hdet_coe : (((M.det : ℤ) : ℝ) : ℂ) = (M.det : ℂ) := ofReal_intCast M.det
         set dc : ℂ := (M.det : ℂ)
-        simp only [Complex.ofReal_div, hdet_coe]
+        simp only [ofReal_div, hdet_coe]
         push_cast
         simp_rw [mul_div_assoc', Finset.mul_sum, Finset.sum_div]
         rw [Finset.sum_comm]
@@ -491,10 +493,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_484259.main := by
         ring
       simp_rw [hterm_eq]
       exact (Fintype.prod_sum (fun i (r : Fin D) =>
-        Complex.exp (2 * Real.pi * Complex.I * ((r : ℕ) : ℂ) *
+        exp (2 * Real.pi * I * ((r : ℕ) : ℂ) *
           ((M.adjugate.mulVec u i : ℤ) : ℂ) / (M.det : ℂ)))).symm
     rw [hprod_sum]
-    simp_rw [geom_root_unity_sum hD_pos M.det _ rfl]
+    simp_rw [q16 hD_pos M.det _ rfl]
     by_cases hu : u ∈ Set.range T
     · rw [if_pos hu]
       have hdvd := (hmem_range u).mp hu
@@ -517,14 +519,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_484259.main := by
       (1 / (D : ℂ) ^ n) * ∑ q : Fin n → Fin D,
         ∑' u : Fin n → ℤ,
           ∏ j : Fin n,
-            Complex.exp (2 * Real.pi * Complex.I * (u j : ℂ) *
+            exp (2 * Real.pi * I * (u j : ℂ) *
               (((∑ i : Fin n, (M.adjugate i j : ℝ) * ((q i : ℕ) : ℝ)) / (M.det : ℝ) : ℝ) : ℂ)) /
               (Real.pi * (1 + (u j : ℂ) ^ 2)) := by
     have hrew : (fun u : Fin n → ℤ => if u ∈ Set.range T then wC u else 0) =
         fun u : Fin n → ℤ =>
           (1 / (D : ℂ) ^ n) * ∑ q : Fin n → Fin D,
             ∏ j : Fin n,
-              Complex.exp (2 * Real.pi * Complex.I * (u j : ℂ) *
+              exp (2 * Real.pi * I * (u j : ℂ) *
                 (((∑ i : Fin n, (M.adjugate i j : ℝ) * ((q i : ℕ) : ℝ)) / (M.det : ℝ) : ℝ) : ℂ)) /
                 (Real.pi * (1 + (u j : ℂ) ^ 2)) := by
       ext u
@@ -535,8 +537,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_484259.main := by
       congr 1
       refine Finset.sum_congr rfl fun q _ => ?_
       have hw_coe : wC u = ∏ j : Fin n, ((1 : ℂ) / (Real.pi * (1 + (u j : ℂ) ^ 2))) := by
-        simp only [wC, w, Complex.ofReal_prod, Complex.ofReal_div, Complex.ofReal_one,
-          Complex.ofReal_mul, Complex.ofReal_add, Complex.ofReal_pow, Complex.ofReal_intCast]
+        simp only [wC, w, ofReal_prod, ofReal_div, ofReal_one,
+          ofReal_mul, ofReal_add, ofReal_pow, ofReal_intCast]
       rw [hw_coe, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun j _ => ?_
       ring
@@ -548,17 +550,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_484259.main := by
     refine Finset.prod_le_prod (fun _ _ => norm_nonneg _) fun j _ => ?_
     rw [norm_div]
     have hexp_eq :
-        2 * (Real.pi : ℂ) * Complex.I * (u j : ℂ) *
+        2 * (Real.pi : ℂ) * I * (u j : ℂ) *
           (((∑ i : Fin n, (M.adjugate i j : ℝ) * ((q i : ℕ) : ℝ)) / (M.det : ℝ) : ℝ) : ℂ) =
         ((2 * Real.pi * (u j : ℝ) *
           ((∑ i : Fin n, (M.adjugate i j : ℝ) * ((q i : ℕ) : ℝ)) / (M.det : ℝ)) : ℝ) : ℂ) *
-          Complex.I := by
+          I := by
       push_cast; ring
-    rw [hexp_eq, Complex.norm_exp_ofReal_mul_I]
+    rw [hexp_eq, norm_exp_ofReal_mul_I]
     have hpos : 0 < Real.pi * (1 + (u j : ℝ) ^ 2) := by positivity
     have hcoe : (Real.pi * (1 + (u j : ℂ) ^ 2)) =
         ((Real.pi * (1 + (u j : ℝ) ^ 2) : ℝ) : ℂ) := by push_cast; rfl
-    rw [hcoe, Complex.norm_real, Real.norm_of_nonneg hpos.le]
+    rw [hcoe, norm_real, Real.norm_of_nonneg hpos.le]
   have hcomplex_eq :
       ((∑' u : Fin n → ℤ, if u ∈ Set.range T then w u else 0 : ℝ) : ℂ) =
       ((1 / (D : ℝ) ^ n *
@@ -572,7 +574,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_484259.main := by
     have hq_eq : ∀ q : Fin n → Fin D,
         (∑' u : Fin n → ℤ,
           ∏ j : Fin n,
-            Complex.exp (2 * Real.pi * Complex.I * (u j : ℂ) *
+            exp (2 * Real.pi * I * (u j : ℂ) *
               (((∑ i : Fin n, (M.adjugate i j : ℝ) * ((q i : ℕ) : ℝ)) / (M.det : ℝ) : ℝ) : ℂ)) /
               (Real.pi * (1 + (u j : ℂ) ^ 2))) =
         ∏ j : Fin n,
@@ -580,9 +582,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_484259.main := by
               (Real.pi * (1 - 2 * Int.fract
                 ((∑ i : Fin n, (M.adjugate i j : ℝ) * ((q i : ℕ) : ℝ)) / (M.det : ℝ)))) /
               Real.sinh Real.pi : ℝ) : ℂ) := fun q =>
-      tsum_prod_fourier_cauchy n _
+      q13 n _
     simp_rw [hq_eq]
     push_cast
     rfl
   rw [hLHS_real]
-  exact Complex.ofReal_injective hcomplex_eq
+  exact ofReal_injective hcomplex_eq

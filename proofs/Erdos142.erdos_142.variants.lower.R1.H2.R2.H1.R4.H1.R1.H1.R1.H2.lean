@@ -8,23 +8,10 @@ open scoped NNReal BigOperators
 theorem P0_mem (a c : ℝ) (W : Unit ⊕ Fin 0 → ℕ) (B : ℕ) (hW : W (Sum.inl ()) ≤ B) :
     (C a * X (Sum.inl ()) - C c : MvPolynomial (Unit ⊕ Fin 0) ℝ) ∈
       restrictSupport ℝ {m | Finsupp.weight W m ≤ B} := by
-  refine Submodule.sub_mem _ ?_ ?_
-  · rw [C_mul_X_eq_monomial, mem_restrictSupport_iff]
-    intro m hm
-    have hm' := support_monomial_subset (Finset.mem_coe.mp hm)
-    rw [Finset.mem_singleton] at hm'
-    subst hm'
-    show Finsupp.weight W _ ≤ B
-    rw [Finsupp.weight_single]
-    simpa using hW
-  · rw [C_apply, mem_restrictSupport_iff]
-    intro m hm
-    have hm' := support_monomial_subset (Finset.mem_coe.mp hm)
-    rw [Finset.mem_singleton] at hm'
-    subst hm'
-    show Finsupp.weight W _ ≤ B
-    rw [map_zero]
-    exact Nat.zero_le _
+  rw [C_mul_X_eq_monomial, C_apply]
+  refine Submodule.sub_mem _ ?_ ?_ <;> rw [mem_restrictSupport_iff] <;> intro m hm <;>
+    obtain rfl := Finset.mem_singleton.1 (support_monomial_subset (Finset.mem_coe.1 hm)) <;>
+    simp [Finsupp.weight_single, hW]
 
 theorem aeval_P0 (a c : ℝ) (f : Unit ⊕ Fin 0 → ℝ) :
     aeval f (C a * X (Sum.inl ()) - C c : MvPolynomial (Unit ⊕ Fin 0) ℝ) = a * f (Sum.inl ()) - c := by
@@ -67,40 +54,16 @@ theorem absorb (k : ℕ) (hk : 4 ≤ k) (N d : ℕ) (x : ℝ) (g : ℕ → ℝ) 
         φ' (fun i => (z i : ℝ) - aeval
           (Sum.elim (fun _ => (t : ℝ)) (fun j : Fin i.val => (z (j.castLE i.isLt.le) : ℝ))) (P' i)),
     ⟨w', P', φ', Lv + L, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun t => rfl⟩, ?_⟩
-  · -- monotone
-    intro i j hij
-    induction i using Fin.cases with
-    | zero =>
-      induction j using Fin.cases with
-      | zero => exact le_rfl
-      | succ j =>
-        show (Fin.cons 1 w : Fin (d+1) → ℕ) 0 ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) j.succ
-        rw [Fin.cons_zero, Fin.cons_succ]
-        exact (hw12 j).1
-    | succ i =>
-      induction j using Fin.cases with
-      | zero => exact absurd hij (by simp [Fin.le_def])
-      | succ j =>
-        show (Fin.cons 1 w : Fin (d+1) → ℕ) i.succ ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) j.succ
-        rw [Fin.cons_succ, Fin.cons_succ]
-        exact hmono (Fin.succ_le_succ_iff.mp hij)
+  · intro i j hij
+    cases i using Fin.cases <;> cases j using Fin.cases <;> simp [w'] at hij ⊢
+    exacts [(hw12 _).1, hmono hij]
   · intro i
-    induction i using Fin.cases with
-    | zero =>
-      show 1 ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) 0 ∧ (Fin.cons 1 w : Fin (d+1) → ℕ) 0 ≤ k - 2
-      rw [Fin.cons_zero]
-      omega
-    | succ i =>
-      show 1 ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) i.succ ∧ (Fin.cons 1 w : Fin (d+1) → ℕ) i.succ ≤ k - 2
-      rw [Fin.cons_succ]
-      exact hw12 i
+    cases i using Fin.cases <;> simp [w', hw12] <;> omega
   · -- restrictSupport
     intro i
     induction i using Fin.cases with
     | zero =>
-      refine P0_mem (1/(N:ℝ)) c _ _ ?_
-      show (1 : ℕ) ≤ (Fin.cons 1 w : Fin (d+1) → ℕ) 0
-      rw [Fin.cons_zero]
+      exact P0_mem _ c _ _ (by simp [w'])
     | succ i =>
       show (rename (Sum.map id Fin.succ) (P i) : MvPolynomial (Unit ⊕ Fin (i.val + 1)) ℝ) ∈ _
       rw [mem_restrictSupport_iff]

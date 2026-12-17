@@ -3,19 +3,19 @@ import OMAStatements.S_mo_284895
 namespace OMA.S_mo_284895
 open Matrix Finset
 open scoped ComplexOrder Polynomial
-private def moments {R : Type*} [CommRing R] {n : ℕ} (G : Matrix (Fin n) (Fin n) R) :
+def Q0 {R : Type*} [CommRing R] {n : ℕ} (G : Matrix (Fin n) (Fin n) R) :
     Matrix (Fin n) (Fin n) R := Matrix.of fun i j => (G^(i.val+j.val)).trace
-private noncomputable def cert {n : ℕ} (M : Mat n) := (moments (Mᴴ*M)).det
+private noncomputable def cert {n : ℕ} (M : Mat n) := (Q0 (Mᴴ*M)).det
 
-private lemma moment_diag {n : ℕ} {G : Mat n} (u : Fin n → ℂ)
+lemma Q2 {n : ℕ} {G : Mat n} (u : Fin n → ℂ)
     (h : ∀ k : ℕ,(G^k).trace=∑ i,u i^k) :
-    moments G=(vandermonde u)ᵀ*vandermonde u := by
+    Q0 G=(vandermonde u)ᵀ*vandermonde u := by
   ext i j
   change (G^(i.val+j.val)).trace=_
   rw [h]
   simp only [Matrix.mul_apply,transpose_apply,vandermonde_apply,pow_add]
 
-private lemma cert_nonzero {n : ℕ} (M : Mat n) : cert M≠0 ↔ simple M := by
+lemma Q4 {n : ℕ} (M : Mat n) : cert M≠0 ↔ simple M := by
   let G := Mᴴ*M
   have hp : G.PosSemidef := posSemidef_conjTranspose_mul_self _
   let u (i : Fin n) : ℂ := (hp.1.eigenvalues i:ℂ)
@@ -24,8 +24,8 @@ private lemma cert_nonzero {n : ℕ} (M : Mat n) : cert M≠0 ↔ simple M := by
     rw [←map_pow,Unitary.conjStarAlgAut_apply,Matrix.trace_mul_cycle,Unitary.coe_star_mul_self,one_mul,
       Matrix.diagonal_pow,Matrix.trace_diagonal]
     rfl
-  have hv := moment_diag u htr
-  change (moments G).det≠0 ↔ Function.Injective (singular M)
+  have hv := Q2 u htr
+  change (Q0 G).det≠0 ↔ Function.Injective (singular M)
   rw [hv,Matrix.det_mul,Matrix.det_transpose,mul_self_ne_zero,det_vandermonde_ne_zero_iff]
   have hi (i : Fin n) : singular M i^2 = hp.1.eigenvalues i := Real.sq_sqrt (hp.eigenvalues_nonneg i)
   constructor
@@ -37,27 +37,27 @@ private lemma cert_nonzero {n : ℕ} (M : Mat n) : cert M≠0 ↔ simple M := by
     apply h
     exact congrArg Real.sqrt (Complex.ofReal_injective hij)
 
-private lemma direction_regular (n : ℕ) : cert (direction n) ≠ 0 := by
+lemma Q1 (n : ℕ) : cert (direction n) ≠ 0 := by
   let u (i : Fin n) : ℂ := (i.val+1:ℂ)^2
-  have hgram : (direction n)ᴴ*direction n=diagonal u := by
+  have v0 : (direction n)ᴴ*direction n=diagonal u := by
     simp [direction,u,Matrix.diagonal_mul_diagonal,sq]
   have htr (k : ℕ) : ((diagonal u)^k).trace=∑ i,u i^k := by simp [Matrix.diagonal_pow]
-  rw [cert,hgram,moment_diag u htr,Matrix.det_mul,Matrix.det_transpose,mul_self_ne_zero,det_vandermonde_ne_zero_iff]
+  rw [cert,v0,Q2 u htr,Matrix.det_mul,Matrix.det_transpose,mul_self_ne_zero,det_vandermonde_ne_zero_iff]
   intro i j h
   apply Fin.ext
   dsimp [u] at h
   have hh : (i.val+1)^2=(j.val+1)^2 := by exact_mod_cast h
   nlinarith only [hh]
 
-private lemma cert_scaled {n : ℕ} (M : Mat n) {r : ℝ} (hr : r≠0) :
+lemma Q5 {n : ℕ} (M : Mat n) {r : ℝ} (hr : r≠0) :
     cert ((r:ℂ) • M)≠0 ↔ cert M≠0 := by
   let q : ℂ := (r:ℂ)^2
   let d := diagonal (fun i : Fin n => q^i.val)
   have hg : ((r:ℂ) • M)ᴴ*((r:ℂ) • M)=q • (Mᴴ*M) := by
     simp only [conjTranspose_smul,Complex.star_def,Complex.conj_ofReal,Matrix.mul_smul,Matrix.smul_mul,smul_smul,q,sq]
-  have h : moments (q • (Mᴴ*M))=d*moments (Mᴴ*M)*d := by
+  have h : Q0 (q • (Mᴴ*M))=d*Q0 (Mᴴ*M)*d := by
     ext i j
-    simp only [moments,of_apply,d,Matrix.mul_diagonal,Matrix.diagonal_mul,smul_pow,Matrix.trace_smul,smul_eq_mul]
+    simp only [Q0,of_apply,d,Matrix.mul_diagonal,Matrix.diagonal_mul,smul_pow,Matrix.trace_smul,smul_eq_mul]
     rw [pow_add q]
     ring
   have hq : q≠0 := pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hr)
@@ -72,12 +72,12 @@ namespace OMA.S_mo_284895
 open Matrix Polynomial Finset
 open scoped ComplexOrder Polynomial Matrix.Norms.L2Operator
 
-private lemma cert_polynomial {n : ℕ} (A B : Mat n) :
+lemma Q3 {n : ℕ} (A B : Mat n) :
     ∃ p : ℂ[X], ∀ t : ℝ,p.eval (t:ℂ)=cert ((t:ℂ) • A+B) := by
   let pencil (U V : Mat n) : Matrix (Fin n) (Fin n) ℂ[X] :=
     Matrix.of fun i j => X * C (U i j) + C (V i j)
   let G := pencil Aᴴ Bᴴ * pencil A B
-  refine ⟨(moments G).det,?_⟩
+  refine ⟨(Q0 G).det,?_⟩
   intro t
   let e := Polynomial.evalRingHom (t:ℂ)
   have he (U V : Mat n) : e.mapMatrix (pencil U V)=(t:ℂ) • U+V := by
@@ -88,7 +88,7 @@ private lemma cert_polynomial {n : ℕ} (A B : Mat n) :
     dsimp only [G]
     rw [map_mul,he,he,conjTranspose_add,conjTranspose_smul]
     simp
-  change e (moments G).det=_
+  change e (Q0 G).det=_
   rw [e.map_det]
   apply congrArg Matrix.det
   ext i j
@@ -98,13 +98,13 @@ private lemma cert_polynomial {n : ℕ} (A B : Mat n) :
   rw [map_pow,hg]
   rfl
 
-private lemma finite_bad {n : ℕ} (A : Mat n) : {t : ℝ | ¬simple (A+(t:ℂ) • direction n)}.Finite := by
-  obtain ⟨p,hp⟩ := cert_polynomial A (direction n)
+lemma Q6 {n : ℕ} (A : Mat n) : {t : ℝ | ¬simple (A+(t:ℂ) • direction n)}.Finite := by
+  obtain ⟨p,hp⟩ := Q3 A (direction n)
   have hp0 : p≠0 := by
     intro h
     have e := hp 0
     rw [h] at e
-    apply direction_regular n
+    apply Q1 n
     simpa using e.symm
   let bad : Set ℝ := {s | p.eval (s:ℂ)=0}
   have hb : bad.Finite := (Polynomial.finite_setOfPred_isRoot hp0).preimage Complex.ofReal_injective.injOn
@@ -118,16 +118,16 @@ private lemma finite_bad {n : ℕ} (A : Mat n) : {t : ℝ | ¬simple (A+(t:ℂ) 
   rw [hp]
   have hx : (t⁻¹:ℝ) • (A+(t:ℂ) • direction n) = ((t⁻¹:ℝ):ℂ) • A+direction n := by
     rw [←Complex.coe_smul,smul_add,smul_smul,←Complex.ofReal_mul,inv_mul_cancel₀ hn,Complex.ofReal_one,one_smul]
-  have hh := (cert_scaled (A+(t:ℂ) • direction n) (inv_ne_zero hn)).not.mpr
-    ((cert_nonzero _).not.mpr ht)
+  have hh := (Q5 (A+(t:ℂ) • direction n) (inv_ne_zero hn)).not.mpr
+    ((Q4 _).not.mpr ht)
   rw [←Complex.coe_smul] at hx
   simpa only [hx,not_ne_iff] using hh
 
-private theorem solve (n : ℕ) (A : Mat n) :
+lemma Q7 (n : ℕ) (A : Mat n) :
     {t : ℝ | ¬ simple (A+(t:ℂ) • direction n)}.Finite ∧
     ∀ ε : ℝ, 0 < ε → ∃ (t : ℝ) (S : Mat n), 0 < t ∧ S=(t:ℂ) • direction n ∧ Sᵀ=S ∧
       ‖S‖ < ε ∧ simple (A+S) := by
-  have hf := finite_bad A
+  have hf := Q6 A
   refine ⟨hf,?_⟩
   intro ε hε
   let r := ε/(1+‖direction n‖)
@@ -141,4 +141,4 @@ private theorem solve (n : ℕ) (A : Mat n) :
 end OMA.S_mo_284895
 
 open OMA.S_mo_284895 in
-theorem OMA.solution : type_of% @OMA.S_mo_284895.main := solve
+theorem OMA.solution : type_of% @OMA.S_mo_284895.main := Q7

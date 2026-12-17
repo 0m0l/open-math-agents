@@ -1,5 +1,12 @@
 import OMAStatements.S_oeis_a129453
 
+/-!
+Peter Bala's A129453 square-quotient conjecture. Statement #10068, first proof
+#31633, and the pair count from #131361. For each prime power, the count of
+multiples in the full interval is the sum of the two smaller counts plus a
+carry. Kummer accounts for the carry, leaving an explicit even exponent.
+-/
+
 open scoped BigOperators
 open OMA.S_oeis_a129453
 
@@ -61,119 +68,53 @@ lemma gcd_table_factorization (n p b : ℕ) (hp : p.Prime)
   · intro x hx
     exact Finset.prod_ne_zero_iff.mpr (fun y _ => Nat.gcd_ne_zero_left (Nat.succ_ne_zero _))
 
-lemma oma_square_bound (a b c : ℕ) (h : a + b ≤ c) :
-    a ^ 2 + b ^ 2 + c ≤ c ^ 2 + a + b := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
-  have hd : d ≤ d ^ 2 := by
-    cases d with
-    | zero => simp
-    | succ d => nlinarith
-  nlinarith [Nat.zero_le (a * b), Nat.zero_le (a * d), Nat.zero_le (b * d)]
-
-lemma oma_sq_mod_two (n : ℕ) : n ^ 2 % 2 = n % 2 := by
-  have h : n % 2 = 0 ∨ n % 2 = 1 := by omega
-  rcases h with h | h <;> simp [Nat.pow_mod, h]
-
-lemma oma_sum_sq_mod_two {α : Type*} (s : Finset α) (f : α → ℕ) :
-    (∑ i ∈ s, f i ^ 2) % 2 = (∑ i ∈ s, f i) % 2 := by
-  rw [Finset.sum_nat_mod s 2 (fun i => f i ^ 2), Finset.sum_nat_mod s 2 f]
-  simp_rw [oma_sq_mod_two]
-
-lemma oma_choose_factorization_balance (n k p b : ℕ) (hkn : k ≤ n)
-    (hp : p.Prime) (hb : Nat.log p n < b) :
-    (n.choose k).factorization p + (∑ i ∈ Finset.Ico 1 b, k / p ^ i) +
-      (∑ i ∈ Finset.Ico 1 b, (n-k) / p ^ i) =
-      ∑ i ∈ Finset.Ico 1 b, n / p ^ i := by
-  have hk0 : n.choose k ≠ 0 := Nat.ne_of_gt (Nat.choose_pos hkn)
-  have h := congrArg (fun t : ℕ => t.factorization p)
-    (Nat.choose_mul_factorial_mul_factorial hkn)
-  simpa only [Nat.factorization_mul hk0 (Nat.factorial_ne_zero k),
-    Nat.factorization_mul (mul_ne_zero hk0 (Nat.factorial_ne_zero k))
-      (Nat.factorial_ne_zero (n-k)), Finsupp.add_apply,
-    Nat.factorization_factorial hp hb,
-    Nat.factorization_factorial hp ((Nat.log_mono_right hkn).trans_lt hb),
-    Nat.factorization_factorial hp ((Nat.log_mono_right (Nat.sub_le n k)).trans_lt hb)] using h
-
-lemma oma_exponent_bridge (T : ℕ → ℕ) (hT0 : ∀ n, T n ≠ 0)
-    (hT : ∀ n p b : ℕ, p.Prime → Nat.log p n < b →
-      (T n).factorization p = ∑ i ∈ Finset.Ico 1 b, (n / p ^ i) ^ 2)
-    (n k : ℕ) (hkn : k ≤ n) :
-    T (n-k) * T k * n.choose k ≠ 0 ∧
-      ∀ p : ℕ, p.Prime →
-        (T (n-k) * T k * n.choose k).factorization p ≤ (T n).factorization p ∧
-        Even ((T n).factorization p -
-          (T (n-k) * T k * n.choose k).factorization p) := by
-  have hc0 : n.choose k ≠ 0 := Nat.ne_of_gt (Nat.choose_pos hkn)
-  refine ⟨mul_ne_zero (mul_ne_zero (hT0 _) (hT0 _)) hc0, ?_⟩
-  intro p hp
-  let b := Nat.log p n + 1
-  have hb : Nat.log p n < b := by dsimp [b]; omega
-  have hbk : Nat.log p k < b := (Nat.log_mono_right hkn).trans_lt hb
-  have hbm : Nat.log p (n-k) < b := (Nat.log_mono_right (Nat.sub_le n k)).trans_lt hb
-  have hchoose := oma_choose_factorization_balance n k p b hkn hp hb
-  have hsum :
-      (∑ i ∈ Finset.Ico 1 b, ((n-k) / p ^ i) ^ 2) +
-      (∑ i ∈ Finset.Ico 1 b, (k / p ^ i) ^ 2) +
-      (∑ i ∈ Finset.Ico 1 b, n / p ^ i) ≤
-      (∑ i ∈ Finset.Ico 1 b, (n / p ^ i) ^ 2) +
-      (∑ i ∈ Finset.Ico 1 b, (n-k) / p ^ i) +
-      (∑ i ∈ Finset.Ico 1 b, k / p ^ i) := by
-    simp only [← Finset.sum_add_distrib]
-    apply Finset.sum_le_sum
-    intro i hi
-    apply oma_square_bound
-    have hd := @Nat.div_add_div_le_add_div (n-k) k (p^i)
-    simpa only [Nat.sub_add_cancel hkn] using hd
-  have hd : (T (n-k) * T k * n.choose k).factorization p =
-      (T (n-k)).factorization p + (T k).factorization p +
-      (n.choose k).factorization p := by
-    simp only [Nat.factorization_mul (hT0 (n-k)) (hT0 k),
-      Nat.factorization_mul (mul_ne_zero (hT0 (n-k)) (hT0 k)) hc0,
-      Finsupp.add_apply]
-  rw [hd, hT n p b hp hb, hT k p b hp hbk, hT (n-k) p b hp hbm]
-  have hle :
-      (∑ i ∈ Finset.Ico 1 b, ((n-k) / p ^ i) ^ 2) +
-      (∑ i ∈ Finset.Ico 1 b, (k / p ^ i) ^ 2) +
-      (n.choose k).factorization p ≤
-      (∑ i ∈ Finset.Ico 1 b, (n / p ^ i) ^ 2) := by omega
-  refine ⟨hle, ?_⟩
-  have hnmod := oma_sum_sq_mod_two (Finset.Ico 1 b) (fun i => n / p ^ i)
-  have hkmod := oma_sum_sq_mod_two (Finset.Ico 1 b) (fun i => k / p ^ i)
-  have hmmod := oma_sum_sq_mod_two (Finset.Ico 1 b) (fun i => (n-k) / p ^ i)
-  rw [Nat.even_iff]
-  omega
-
-lemma f02_exists_mul_square_of_factorization {a b : ℕ}
-    (ha : a ≠ 0) (hb : b ≠ 0)
-    (h : ∀ p : ℕ, p.Prime →
-      b.factorization p ≤ a.factorization p ∧
-      Even (a.factorization p - b.factorization p)) :
+private lemma square_ratio {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0)
+    (h : ∀ p : ℕ, p.Prime → ∃ e : ℕ, a.factorization p = b.factorization p + 2 * e) :
     ∃ z : ℕ, a = b * z ^ 2 := by
-  let f := (a.factorization - b.factorization).mapRange (· / 2) (Nat.zero_div 2)
-  let z := f.prod (fun p e => p ^ e)
-  have hf : ∀ p ∈ f.support, p.Prime := by
+  classical
+  let s := (Finset.range (a + b + 1)).filter Nat.Prime
+  let e (p : ℕ) := (a.factorization p - b.factorization p) / 2
+  have expand (v : ℕ) (hv : v ≠ 0) (hv' : v < a+b+1) :
+      v = ∏ p ∈ s, p ^ v.factorization p := by
+    refine (Nat.prod_pow_prime_padicValNat v hv (a+b+1) hv').symm.trans ?_
+    apply Finset.prod_congr rfl
     intro p hp
-    exact Nat.prime_of_mem_primeFactors
-      (Finsupp.support_tsub (Finsupp.support_mapRange hp))
-  have hz : z ≠ 0 := by
-    change (∏ p ∈ f.support, p ^ f p) ≠ 0
-    exact Finset.prod_ne_zero_iff.mpr fun p hp => pow_ne_zero _ (hf p hp).ne_zero
-  refine ⟨z, Nat.eq_of_factorization_eq ha (mul_ne_zero hb (pow_ne_zero 2 hz)) ?_⟩
-  intro p
-  rw [Nat.factorization_mul hb (pow_ne_zero 2 hz), Nat.factorization_pow]
-  have hzf : z.factorization = f := Nat.prod_pow_factorization_eq_self hf
-  rw [hzf]
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, f,
-    Finsupp.mapRange_apply, Finsupp.tsub_apply]
-  by_cases hp : p.Prime
-  · obtain ⟨hle, heven⟩ := h p hp
-    rw [Nat.mul_div_cancel' heven.two_dvd]
-    omega
-  · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
+    rw [Nat.factorization_def v (Finset.mem_filter.mp hp).2]
+  refine ⟨∏ p ∈ s, p ^ e p, ?_⟩
+  calc
+    a = ∏ p ∈ s, p ^ a.factorization p := expand a ha (by omega)
+    _ = ∏ p ∈ s, p ^ b.factorization p * (p ^ e p)^2 := by
+      apply Finset.prod_congr rfl
+      intro p hp
+      obtain ⟨t, ht⟩ := h p (Finset.mem_filter.mp hp).2
+      have he : e p = t := by dsimp [e]; omega
+      rw [he, ht, pow_add, mul_comm 2 t, pow_mul]
+    _ = _ := by rw [Finset.prod_mul_distrib, Finset.prod_pow, ← expand b hb (by omega)]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a129453.main := by
-  intro n k hkn
-  obtain ⟨hden, hexponents⟩ :=
-    oma_exponent_bridge (table 2) gcd_table_nonzero gcd_table_factorization n k hkn
-  exact f02_exists_mul_square_of_factorization (gcd_table_nonzero n) hden hexponents
-
+  intro n k hk
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
+  rw [Nat.add_sub_cancel_left]
+  have hc := (Nat.choose_pos (show k ≤ k+m by omega)).ne'
+  apply square_ratio (gcd_table_nonzero _) (mul_ne_zero (mul_ne_zero (gcd_table_nonzero _) (gcd_table_nonzero _)) hc)
+  intro p hp
+  let b := Nat.log p (k+m) + 1
+  have hlog : Nat.log p (k+m) < b := Nat.lt_succ_self _
+  let I := Finset.Ico 1 b
+  let carry (i : ℕ) : ℕ := if p^i ≤ k % p^i + m % p^i then 1 else 0
+  let half (i : ℕ) := (k / p^i)*(m / p^i) + carry i*(k / p^i + m / p^i)
+  have local_count (i : ℕ) :
+      ((k+m)/p^i)^2 = (m/p^i)^2 + (k/p^i)^2 + carry i + 2 * half i := by
+    rw [Nat.add_div (pow_pos hp.pos i)]
+    dsimp [half, carry]
+    split <;> ring
+  refine ⟨∑ i ∈ I, half i, ?_⟩
+  rw [Nat.factorization_mul (mul_ne_zero (gcd_table_nonzero _) (gcd_table_nonzero _)) hc,
+    Nat.factorization_mul (gcd_table_nonzero _) (gcd_table_nonzero _)]
+  simp only [Finsupp.add_apply]
+  rw [gcd_table_factorization _ _ _ hp hlog,
+    gcd_table_factorization _ _ b hp ((Nat.log_mono_right (Nat.le_add_left m k)).trans_lt hlog),
+    gcd_table_factorization _ _ b hp ((Nat.log_mono_right (Nat.le_add_right k m)).trans_lt hlog),
+    Nat.factorization_choose hp (by omega) hlog, Nat.add_sub_cancel_left]
+  simpa [I, carry, Finset.sum_add_distrib, ← Finset.mul_sum] using
+    Finset.sum_congr (s₁ := I) rfl (fun i _ => local_count i)

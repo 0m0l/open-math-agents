@@ -3,13 +3,8 @@ import Mathlib
 
 open OMA.S_mo_414497
 
-namespace MO414497
 
-theorem solve : ∀ (x : ℝ) (k : ℕ), 2 ≤ x → 1 ≤ k →
-    Summable (fun n : ℕ => ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k / x ^ (n + 1)) ∧
-    Summable (fun n : ℕ => (((n + 1 : ℕ) : ℝ)) ^ k / x ^ (n + 1)) ∧
-    ∑' n : ℕ, ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k / x ^ (n + 1) ≤
-      ∑' n : ℕ, (((n + 1 : ℕ) : ℝ)) ^ k / x ^ (n + 1) := by
+theorem OMA.solution : type_of% @OMA.S_mo_414497.main := by
   intro x k hx _
   have hx0 : 0 < x := by linarith
   have hr : ‖x⁻¹‖ < 1 := by
@@ -30,6 +25,3 @@ theorem solve : ∀ (x : ℝ) (k : ℕ), 2 ≤ x → 1 ≤ k →
   have h1 := Summable.of_nonneg_of_le h0 hle h2
   exact ⟨h1, h2, Summable.tsum_le_tsum hle h1 h2⟩
 
-end MO414497
-
-theorem OMA.solution : type_of% @OMA.S_mo_414497.main := MO414497.solve

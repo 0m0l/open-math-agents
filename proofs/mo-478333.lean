@@ -10,7 +10,7 @@ section Polarization
 
 variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
 
-private lemma polarization_identity (S : W →ₗ[ℂ] W) (x y : W) :
+private lemma q24 (S : W →ₗ[ℂ] W) (x y : W) :
     (4 : ℂ) * ⟪y, S x⟫_ℂ =
       ∑ r : Fin 4, Complex.I ^ r.1 *
         ⟪x + Complex.I ^ r.1 • y, S (x + Complex.I ^ r.1 • y)⟫_ℂ := by
@@ -28,7 +28,7 @@ private lemma polarization_identity (S : W →ₗ[ℂ] W) (x y : W) :
   norm_num [Complex.I_sq]
   ring
 
-private lemma norm_sq_sum_four (x y : W) :
+private lemma q29 (x y : W) :
     ∑ r : Fin 4, ‖x + Complex.I ^ r.1 • y‖ ^ 2 = 4 * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
   have hterm : ∀ r : Fin 4,
       ‖x + Complex.I ^ r.1 • y‖ ^ 2 =
@@ -52,7 +52,7 @@ private lemma norm_sq_sum_four (x y : W) :
       4 * (‖x‖ ^ 2 + ‖y‖ ^ 2)
   linarith
 
-private lemma exists_unit_vector_norm_inner_ge [FiniteDimensional ℂ W] [Nontrivial W]
+private lemma q8 [FiniteDimensional ℂ W] [Nontrivial W]
     (S : W →ₗ[ℂ] W) :
     ∃ u : W, ‖u‖ = 1 ∧ ∀ x : W, ‖S x‖ ≤ 2 * ‖⟪u, S u⟫_ℂ‖ * ‖x‖ := by
   let f : W → ℝ := fun v => ‖⟪v, S v⟫_ℂ‖
@@ -100,7 +100,7 @@ private lemma exists_unit_vector_norm_inner_ge [FiniteDimensional ℂ W] [Nontri
     have hy' : ‖y'‖ = 1 := by
       rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg y)),
         inv_mul_cancel₀ hy_pos.ne']
-    have hpol := congrArg norm (polarization_identity S x' y')
+    have hpol := congrArg norm (q24 S x' y')
     rw [norm_mul, show ‖(4 : ℂ)‖ = 4 by norm_num] at hpol
     have hle : 4 * ‖⟪y', S x'⟫_ℂ‖ ≤ 8 * M := by
       calc 4 * ‖⟪y', S x'⟫_ℂ‖
@@ -114,7 +114,7 @@ private lemma exists_unit_vector_norm_inner_ge [FiniteDimensional ℂ W] [Nontri
         _ ≤ ∑ r : Fin 4, M * ‖x' + Complex.I ^ r.1 • y'‖ ^ 2 :=
               Finset.sum_le_sum fun r _ => hquad _
         _ = M * ∑ r : Fin 4, ‖x' + Complex.I ^ r.1 • y'‖ ^ 2 := (Finset.mul_sum _ _ _).symm
-        _ = M * (4 * (‖x'‖ ^ 2 + ‖y'‖ ^ 2)) := by rw [norm_sq_sum_four]
+        _ = M * (4 * (‖x'‖ ^ 2 + ‖y'‖ ^ 2)) := by rw [q29]
         _ = 8 * M := by rw [hx', hy']; ring
     have hunit : ‖⟪y', S x'⟫_ℂ‖ ≤ 2 * M := by linarith
     have hscale : ‖⟪y', S x'⟫_ℂ‖ = (‖x‖⁻¹ * ‖y‖⁻¹) * ‖⟪y, S x⟫_ℂ‖ := by
@@ -148,7 +148,7 @@ section SchurStep
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
 
-private lemma norm_sq_apply_eq_sum_eigenvalues (T : E →ₗ[ℂ] E) (x : E) :
+private lemma q9 (T : E →ₗ[ℂ] E) (x : E) :
     ‖T x‖ ^ 2 =
       ∑ k : Fin (Module.finrank ℂ E),
         (T.isSymmetric_adjoint_comp_self.eigenvalues rfl k) *
@@ -179,7 +179,7 @@ private lemma norm_sq_apply_eq_sum_eigenvalues (T : E →ₗ[ℂ] E) (x : E) :
   rw [hcm]
   exact Complex.ofReal_re _
 
-private lemma top_space (T : E →ₗ[ℂ] E) {i : ℕ} (hi : i < finrank ℂ E) :
+private lemma q32 (T : E →ₗ[ℂ] E) {i : ℕ} (hi : i < finrank ℂ E) :
     ∃ U : Submodule ℂ E, finrank ℂ U = i + 1 ∧ ∀ x ∈ U, T.singularValues i * ‖x‖ ≤ ‖T x‖ := by
   set hS := T.isSymmetric_adjoint_comp_self
   set b := hS.eigenvectorBasis rfl
@@ -207,7 +207,7 @@ private lemma top_space (T : E →ₗ[ℂ] E) {i : ℕ} (hi : i < finrank ℂ E)
   · rintro _ ⟨w, rfl⟩
     set x := g w
     have hsq : T.singularValues i ^ 2 * ‖x‖ ^ 2 ≤ ‖T x‖ ^ 2 := by
-      rw [norm_sq_apply_eq_sum_eigenvalues T x, ← b.sum_sq_norm_inner_right x, Finset.mul_sum]
+      rw [q9 T x, ← b.sum_sq_norm_inner_right x, Finset.mul_sum]
       refine Finset.sum_le_sum fun k _ => ?_
       by_cases hki : k.1 ≤ i
       · have heq : hS.eigenvalues rfl k = T.singularValues k.1 ^ 2 := (T.sq_singularValues_fin rfl k).symm
@@ -230,35 +230,35 @@ private lemma top_space (T : E →ₗ[ℂ] E) {i : ℕ} (hi : i < finrank ℂ E)
     exact (sq_le_sq₀ (mul_nonneg (T.singularValues_nonneg i) (norm_nonneg x)) (norm_nonneg _)).mp
       (by simpa [mul_pow] using hsq)
 
-private noncomputable def compOp (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) : V →ₗ[ℂ] V :=
+private noncomputable def q2 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) : V →ₗ[ℂ] V :=
   V.orthogonalProjectionOnto.toLinearMap ∘ₗ T ∘ₗ V.subtype
 
-private noncomputable def schurOp (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V) :
+private noncomputable def q1 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V) :
     E →ₗ[ℂ] E :=
   T - T ∘ₗ V.subtype ∘ₗ B_inv ∘ₗ V.orthogonalProjectionOnto.toLinearMap ∘ₗ T
 
-private lemma subtype_adjoint_eq (V : Submodule ℂ E) :
+private lemma q3 (V : Submodule ℂ E) :
     V.subtype.adjoint = V.orthogonalProjectionOnto.toLinearMap := by
   rw [eq_comm, LinearMap.eq_adjoint_iff]
   intro v x
   simp only [ContinuousLinearMap.coe_coe, Submodule.coe_subtype]
   exact Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right x v
 
-private lemma proj_adjoint_eq (V : Submodule ℂ E) :
+private lemma q19 (V : Submodule ℂ E) :
     V.orthogonalProjectionOnto.toLinearMap.adjoint = V.subtype := by
-  rw [← subtype_adjoint_eq, LinearMap.adjoint_adjoint]
+  rw [← q3, LinearMap.adjoint_adjoint]
 
-private lemma compOp_adjoint (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) :
-    (compOp V T).adjoint = compOp V T.adjoint := by
-  simp only [compOp, LinearMap.adjoint_comp, subtype_adjoint_eq, proj_adjoint_eq,
+private lemma q22 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) :
+    (q2 V T).adjoint = q2 V T.adjoint := by
+  simp only [q2, LinearMap.adjoint_comp, q3, q19,
     LinearMap.comp_assoc]
 
-private lemma schurOp_adjoint (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V) :
-    (schurOp V T B_inv).adjoint = schurOp V T.adjoint B_inv.adjoint := by
-  simp only [schurOp, map_sub, LinearMap.adjoint_comp, subtype_adjoint_eq, proj_adjoint_eq,
+private lemma q11 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V) :
+    (q1 V T B_inv).adjoint = q1 V T.adjoint B_inv.adjoint := by
+  simp only [q1, map_sub, LinearMap.adjoint_comp, q3, q19,
     LinearMap.comp_assoc]
 
-private lemma norm_adjoint_le_of_norm_le {T : E →ₗ[ℂ] E} {K : ℝ} (hK : 0 ≤ K)
+private lemma q15 {T : E →ₗ[ℂ] E} {K : ℝ} (hK : 0 ≤ K)
     (hT : ∀ x : E, ‖T x‖ ≤ K * ‖x‖) (z : E) :
     ‖T.adjoint z‖ ≤ K * ‖z‖ := by
   by_cases hz : T.adjoint z = 0
@@ -276,29 +276,29 @@ private lemma norm_adjoint_le_of_norm_le {T : E →ₗ[ℂ] E} {K : ℝ} (hK : 0
       _ = (K * ‖z‖) * ‖T.adjoint z‖ := by ring
   exact le_of_mul_le_mul_right hsq hpos
 
-private lemma schurOp_apply_mem (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
-    (hL : ∀ v : V, B_inv (compOp V T v) = v) (v : V) :
-    schurOp V T B_inv (v : E) = 0 := by
-  simp only [schurOp, LinearMap.sub_apply, LinearMap.comp_apply, Submodule.coe_subtype]
-  have hcomp : V.orthogonalProjectionOnto.toLinearMap (T (v : E)) = compOp V T v := rfl
+private lemma q28 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
+    (hL : ∀ v : V, B_inv (q2 V T v) = v) (v : V) :
+    q1 V T B_inv (v : E) = 0 := by
+  simp only [q1, LinearMap.sub_apply, LinearMap.comp_apply, Submodule.coe_subtype]
+  have hcomp : V.orthogonalProjectionOnto.toLinearMap (T (v : E)) = q2 V T v := rfl
   rw [hcomp, hL v, sub_self]
 
-private lemma proj_schurOp_apply (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
-    (hR : ∀ v : V, compOp V T (B_inv v) = v) (x : E) :
-    V.orthogonalProjectionOnto.toLinearMap (schurOp V T B_inv x) = 0 := by
-  simp only [schurOp, LinearMap.sub_apply, map_sub, LinearMap.comp_apply]
+private lemma q27 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
+    (hR : ∀ v : V, q2 V T (B_inv v) = v) (x : E) :
+    V.orthogonalProjectionOnto.toLinearMap (q1 V T B_inv x) = 0 := by
+  simp only [q1, LinearMap.sub_apply, map_sub, LinearMap.comp_apply]
   have hcomp : V.orthogonalProjectionOnto.toLinearMap
       (T (V.subtype (B_inv (V.orthogonalProjectionOnto.toLinearMap (T x))))) =
-      compOp V T (B_inv (V.orthogonalProjectionOnto.toLinearMap (T x))) := rfl
+      q2 V T (B_inv (V.orthogonalProjectionOnto.toLinearMap (T x))) := rfl
   rw [hcomp, hR, sub_self]
 
-private lemma schurOp_mem_orthogonal (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
-    (hR : ∀ v : V, compOp V T (B_inv v) = v) (x : E) :
-    schurOp V T B_inv x ∈ Vᗮ := by
+private lemma q20 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
+    (hR : ∀ v : V, q2 V T (B_inv v) = v) (x : E) :
+    q1 V T B_inv x ∈ Vᗮ := by
   rw [← Submodule.orthogonalProjectionOnto_eq_zero_iff]
-  exact proj_schurOp_apply V T B_inv hR x
+  exact q27 V T B_inv hR x
 
-private lemma norm_orthogonalProjectionOnto_le' (V : Submodule ℂ E) (z : E) :
+private lemma q7 (V : Submodule ℂ E) (z : E) :
     ‖V.orthogonalProjectionOnto z‖ ≤ ‖z‖ := by
   have hz : z = (V.orthogonalProjectionOnto z : E) + (z - V.orthogonalProjectionOnto z) := by
     simp
@@ -316,15 +316,15 @@ private lemma norm_orthogonalProjectionOnto_le' (V : Submodule ℂ E) (z : E) :
   nlinarith [norm_nonneg z, norm_nonneg (V.orthogonalProjectionOnto z),
     sq_nonneg ‖z - V.orthogonalProjectionOnto z‖]
 
-private lemma exists_unit_vector_schur (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
+private lemma q18 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
     (hfin : finrank ℂ V < finrank ℂ E)
-    (hL : ∀ v : V, B_inv (compOp V T v) = v)
-    (hR : ∀ v : V, compOp V T (B_inv v) = v) :
+    (hL : ∀ v : V, B_inv (q2 V T v) = v)
+    (hR : ∀ v : V, q2 V T (B_inv v) = v) :
     ∃ u : E, u ∈ Vᗮ ∧ ‖u‖ = 1 ∧
-      (∀ z : E, ‖schurOp V T B_inv z‖ ≤ 2 * ‖⟪u, schurOp V T B_inv u⟫_ℂ‖ * ‖z‖) ∧
-      T.singularValues (finrank ℂ V) ≤ 2 * ‖⟪u, schurOp V T B_inv u⟫_ℂ‖ := by
-  let T_V := schurOp V T B_inv
-  have hmem : ∀ x : E, T_V x ∈ Vᗮ := schurOp_mem_orthogonal V T B_inv hR
+      (∀ z : E, ‖q1 V T B_inv z‖ ≤ 2 * ‖⟪u, q1 V T B_inv u⟫_ℂ‖ * ‖z‖) ∧
+      T.singularValues (finrank ℂ V) ≤ 2 * ‖⟪u, q1 V T B_inv u⟫_ℂ‖ := by
+  let T_V := q1 V T B_inv
+  have hmem : ∀ x : E, T_V x ∈ Vᗮ := q20 V T B_inv hR
   let S : Vᗮ →ₗ[ℂ] Vᗮ :=
     { toFun := fun x => ⟨T_V (x : E), hmem x⟩
       map_add' := fun x y => by ext; simp
@@ -335,7 +335,7 @@ private lemma exists_unit_vector_schur (V : Submodule ℂ E) (T : E →ₗ[ℂ] 
   have hnt : Nontrivial Vᗮ := by
     rw [← Module.finrank_pos_iff (R := ℂ)]
     omega
-  obtain ⟨u₀, hu₀_norm, hu₀_op⟩ := exists_unit_vector_norm_inner_ge S
+  obtain ⟨u₀, hu₀_norm, hu₀_op⟩ := q8 S
   let u : E := u₀
   have hu_orth : u ∈ Vᗮ := u₀.2
   have hu_norm : ‖u‖ = 1 := hu₀_norm
@@ -352,7 +352,7 @@ private lemma exists_unit_vector_schur (V : Submodule ℂ E) (T : E →ₗ[ℂ] 
         V.inner_orthogonalProjectionOnto_eq_of_mem_left ⟨w, hw⟩ z
       rw [h1, sub_self]
     have hz_eq : z = (zV : E) + zP := by simp [zP]
-    have hTzV : T_V (zV : E) = 0 := schurOp_apply_mem V T B_inv hL zV
+    have hTzV : T_V (zV : E) = 0 := q28 V T B_inv hL zV
     have hTz : T_V z = T_V zP := by rw [hz_eq, map_add, hTzV, zero_add]
     have hzP_norm : ‖zP‖ ≤ ‖z‖ := by
       have horth : ⟪(zV : E), zP⟫_ℂ = 0 := hzP_mem (zV : E) zV.2
@@ -367,7 +367,7 @@ private lemma exists_unit_vector_schur (V : Submodule ℂ E) (T : E →ₗ[ℂ] 
       _ ≤ 2 * ‖⟪u, T_V u⟫_ℂ‖ * ‖z‖ :=
         mul_le_mul_of_nonneg_left hzP_norm (by positivity)
   refine ⟨u, hu_orth, hu_norm, hT_V_op, ?_⟩
-  obtain ⟨U, hU_dim, hU_lo⟩ := top_space T hfin
+  obtain ⟨U, hU_dim, hU_lo⟩ := q32 T hfin
   let f : U →ₗ[ℂ] V := V.orthogonalProjectionOnto.toLinearMap ∘ₗ T ∘ₗ U.subtype
   have hf_lt : finrank ℂ V < finrank ℂ U := by omega
   have hker : LinearMap.ker f ≠ ⊥ := LinearMap.ker_ne_bot_of_finrank_lt hf_lt
@@ -375,7 +375,7 @@ private lemma exists_unit_vector_schur (V : Submodule ℂ E) (T : E →ₗ[ℂ] 
   rw [LinearMap.mem_ker] at hx_ker
   have hx_eq : T_V (x : E) = T (x : E) := by
     have h1 : V.orthogonalProjectionOnto.toLinearMap (T (x : E)) = 0 := hx_ker
-    simp only [T_V, schurOp, LinearMap.sub_apply, LinearMap.comp_apply, Submodule.coe_subtype]
+    simp only [T_V, q1, LinearMap.sub_apply, LinearMap.comp_apply, Submodule.coe_subtype]
     rw [h1, map_zero, Submodule.coe_zero, map_zero, sub_zero]
   have hx_pos : 0 < ‖(x : E)‖ := norm_pos_iff.mpr (by simpa using hx_ne)
   have h1 : T.singularValues (finrank ℂ V) * ‖(x : E)‖ ≤ ‖T (x : E)‖ := hU_lo x x.2
@@ -383,7 +383,7 @@ private lemma exists_unit_vector_schur (V : Submodule ℂ E) (T : E →ₗ[ℂ] 
     rw [← hx_eq]; exact hT_V_op (x : E)
   exact le_of_mul_le_mul_right (h1.trans h2) hx_pos
 
-private lemma mem_sup_decomp (V : Submodule ℂ E) {u : E} (hu : u ∈ Vᗮ) (hu_norm : ‖u‖ = 1)
+private lemma q23 (V : Submodule ℂ E) {u : E} (hu : u ∈ Vᗮ) (hu_norm : ‖u‖ = 1)
     (x : (V ⊔ Submodule.span ℂ {u} : Submodule ℂ E)) :
     (x : E) = (V.orthogonalProjectionOnto (x : E) : E) + ⟪u, (x : E)⟫_ℂ • u := by
   obtain ⟨w, hw, z, hz, hxz⟩ := Submodule.mem_sup.mp x.2
@@ -400,7 +400,7 @@ private lemma mem_sup_decomp (V : Submodule ℂ E) {u : E} (hu : u ∈ Vᗮ) (hu
     rw [← hxz, inner_add_right, huw, zero_add, inner_smul_right, huu, mul_one]
   rw [hproj, hinner, ← hxz]
 
-private lemma proj_sup_proj (V W : Submodule ℂ E) (hVW : V ≤ W) (y : E) :
+private lemma q16 (V W : Submodule ℂ E) (hVW : V ≤ W) (y : E) :
     V.orthogonalProjectionOnto (W.orthogonalProjectionOnto y : E) = V.orthogonalProjectionOnto y := by
   apply ext_inner_left ℂ
   intro v
@@ -408,37 +408,37 @@ private lemma proj_sup_proj (V W : Submodule ℂ E) (hVW : V ≤ W) (y : E) :
     V.inner_orthogonalProjectionOnto_eq_of_mem_left v]
   exact W.inner_orthogonalProjectionOnto_eq_of_mem_left ⟨v, hVW v.2⟩ y
 
-private lemma bound_inv_proj (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
+private lemma q21 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
     {u : E} (hu : u ∈ Vᗮ) (hu_norm : ‖u‖ = 1)
     {C : ℝ} (hC : ∀ z : E, ‖B_inv (V.orthogonalProjectionOnto (T z))‖ ≤ C * ‖z‖)
-    (hL : ∀ v : V, B_inv (compOp V T v) = v)
+    (hL : ∀ v : V, B_inv (q2 V T v) = v)
     (B_inv' : (V ⊔ Submodule.span ℂ {u} : Submodule ℂ E) →ₗ[ℂ]
       (V ⊔ Submodule.span ℂ {u} : Submodule ℂ E))
-    (hR' : ∀ x, compOp (V ⊔ Submodule.span ℂ {u} : Submodule ℂ E) T (B_inv' x) = x)
-    (hs_ne : ⟪u, schurOp V T B_inv u⟫_ℂ ≠ 0)
-    (hs_op : ∀ z : E, ‖schurOp V T B_inv z‖ ≤ 2 * ‖⟪u, schurOp V T B_inv u⟫_ℂ‖ * ‖z‖)
+    (hR' : ∀ x, q2 (V ⊔ Submodule.span ℂ {u} : Submodule ℂ E) T (B_inv' x) = x)
+    (hs_ne : ⟪u, q1 V T B_inv u⟫_ℂ ≠ 0)
+    (hs_op : ∀ z : E, ‖q1 V T B_inv z‖ ≤ 2 * ‖⟪u, q1 V T B_inv u⟫_ℂ‖ * ‖z‖)
     (z : E) :
     ‖B_inv' ((V ⊔ Submodule.span ℂ {u} : Submodule ℂ E).orthogonalProjectionOnto (T z))‖ ≤
       (3 * C + 2) * ‖z‖ := by
   let V' : Submodule ℂ E := V ⊔ Submodule.span ℂ {u}
   let y : V' := V'.orthogonalProjectionOnto (T z)
   let x : V' := B_inv' y
-  have hy_eq : compOp V' T x = y := hR' y
+  have hy_eq : q2 V' T x = y := hR' y
   set v : V := V.orthogonalProjectionOnto (x : E)
   set α : ℂ := ⟪u, (x : E)⟫_ℂ
-  have hx_decomp : (x : E) = (v : E) + α • u := mem_sup_decomp V hu hu_norm x
+  have hx_decomp : (x : E) = (v : E) + α • u := q23 V hu hu_norm x
   have hPV' : V ≤ V' := le_sup_left
   have huV' : u ∈ V' := Submodule.mem_sup_right (Submodule.mem_span_singleton_self u)
   have hy_V : V.orthogonalProjectionOnto (y : E) = V.orthogonalProjectionOnto (T z) :=
-    proj_sup_proj V V' hPV' (T z)
+    q16 V V' hPV' (T z)
   have hy_u : ⟪u, (y : E)⟫_ℂ = ⟪u, T z⟫_ℂ :=
     V'.inner_orthogonalProjectionOnto_eq_of_mem_left ⟨u, huV'⟩ (T z)
   have hPV_y : V.orthogonalProjectionOnto (y : E) =
-      compOp V T v + α • V.orthogonalProjectionOnto (T u) := by
+      q2 V T v + α • V.orthogonalProjectionOnto (T u) := by
     have h1 : V.orthogonalProjectionOnto (y : E) =
         V.orthogonalProjectionOnto (T (x : E)) := by
       rw [← hy_eq]
-      exact proj_sup_proj V V' hPV' (T (x : E))
+      exact q16 V V' hPV' (T (x : E))
     rw [h1, hx_decomp, map_add, map_add, map_smul, map_smul]
     rfl
   have hv_eq : v = B_inv (V.orthogonalProjectionOnto (T z)) -
@@ -451,25 +451,25 @@ private lemma bound_inv_proj (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv 
       rw [← hy_eq]
       exact V'.inner_orthogonalProjectionOnto_eq_of_mem_left ⟨u, huV'⟩ (T (x : E))
     rw [h1, hx_decomp, map_add, map_smul, inner_add_right, inner_smul_right]
-  have h_αs : α * ⟪u, schurOp V T B_inv u⟫_ℂ = ⟪u, schurOp V T B_inv z⟫_ℂ := by
+  have h_αs : α * ⟪u, q1 V T B_inv u⟫_ℂ = ⟪u, q1 V T B_inv z⟫_ℂ := by
     have hsub : ⟪u, T (v : E)⟫_ℂ = ⟪u, T (V.subtype (B_inv (V.orthogonalProjectionOnto (T z))))⟫_ℂ -
         α * ⟪u, T (V.subtype (B_inv (V.orthogonalProjectionOnto (T u))))⟫_ℂ := by
       rw [hv_eq, Submodule.coe_sub, Submodule.coe_smul, map_sub, map_smul, inner_sub_right,
         inner_smul_right]
       rfl
     rw [hsub, hy_u] at h_uy
-    simp only [schurOp, LinearMap.sub_apply, LinearMap.comp_apply, inner_sub_right]
+    simp only [q1, LinearMap.sub_apply, LinearMap.comp_apply, inner_sub_right]
     linear_combination -h_uy
   have hα_le : ‖α‖ ≤ 2 * ‖z‖ := by
-    have hs_pos : 0 < ‖⟪u, schurOp V T B_inv u⟫_ℂ‖ := norm_pos_iff.mpr hs_ne
-    have h1 : ‖α‖ * ‖⟪u, schurOp V T B_inv u⟫_ℂ‖ ≤ (2 * ‖⟪u, schurOp V T B_inv u⟫_ℂ‖) * ‖z‖ := by
-      calc ‖α‖ * ‖⟪u, schurOp V T B_inv u⟫_ℂ‖
-          = ‖α * ⟪u, schurOp V T B_inv u⟫_ℂ‖ := (norm_mul _ _).symm
-        _ = ‖⟪u, schurOp V T B_inv z⟫_ℂ‖ := by rw [h_αs]
-        _ ≤ ‖u‖ * ‖schurOp V T B_inv z‖ := norm_inner_le_norm _ _
-        _ = ‖schurOp V T B_inv z‖ := by rw [hu_norm, one_mul]
-        _ ≤ 2 * ‖⟪u, schurOp V T B_inv u⟫_ℂ‖ * ‖z‖ := hs_op z
-    have h2 : ‖α‖ * ‖⟪u, schurOp V T B_inv u⟫_ℂ‖ ≤ (2 * ‖z‖) * ‖⟪u, schurOp V T B_inv u⟫_ℂ‖ := by
+    have hs_pos : 0 < ‖⟪u, q1 V T B_inv u⟫_ℂ‖ := norm_pos_iff.mpr hs_ne
+    have h1 : ‖α‖ * ‖⟪u, q1 V T B_inv u⟫_ℂ‖ ≤ (2 * ‖⟪u, q1 V T B_inv u⟫_ℂ‖) * ‖z‖ := by
+      calc ‖α‖ * ‖⟪u, q1 V T B_inv u⟫_ℂ‖
+          = ‖α * ⟪u, q1 V T B_inv u⟫_ℂ‖ := (norm_mul _ _).symm
+        _ = ‖⟪u, q1 V T B_inv z⟫_ℂ‖ := by rw [h_αs]
+        _ ≤ ‖u‖ * ‖q1 V T B_inv z‖ := norm_inner_le_norm _ _
+        _ = ‖q1 V T B_inv z‖ := by rw [hu_norm, one_mul]
+        _ ≤ 2 * ‖⟪u, q1 V T B_inv u⟫_ℂ‖ * ‖z‖ := hs_op z
+    have h2 : ‖α‖ * ‖⟪u, q1 V T B_inv u⟫_ℂ‖ ≤ (2 * ‖z‖) * ‖⟪u, q1 V T B_inv u⟫_ℂ‖ := by
       linarith
     exact le_of_mul_le_mul_right h2 hs_pos
   have hv_le : ‖v‖ ≤ 3 * C * ‖z‖ := by
@@ -493,25 +493,25 @@ private lemma bound_inv_proj (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv 
     _ ≤ 3 * C * ‖z‖ + 2 * ‖z‖ := add_le_add hv_le hα_le
     _ = (3 * C + 2) * ‖z‖ := by ring
 
-private lemma step_subspace (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
+private lemma q30 (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv : V →ₗ[ℂ] V)
     {C D σ : ℝ} (hC0 : 0 ≤ C) (hD0 : 0 ≤ D) (hσ : 0 < σ)
     (hfin : finrank ℂ V < finrank ℂ E)
     (hσ_le : σ ≤ T.singularValues (finrank ℂ V))
-    (hL : ∀ v : V, B_inv (compOp V T v) = v)
-    (hR : ∀ v : V, compOp V T (B_inv v) = v)
+    (hL : ∀ v : V, B_inv (q2 V T v) = v)
+    (hR : ∀ v : V, q2 V T (B_inv v) = v)
     (hC : ∀ z : E, ‖B_inv (V.orthogonalProjectionOnto (T z))‖ ≤ C * ‖z‖)
     (hC' : ∀ z : E, ‖B_inv.adjoint (V.orthogonalProjectionOnto (T.adjoint z))‖ ≤ C * ‖z‖)
-    (hD : ∀ x : V, ‖x‖ ≤ (D / σ) * ‖compOp V T x‖) :
+    (hD : ∀ x : V, ‖x‖ ≤ (D / σ) * ‖q2 V T x‖) :
     ∃ (V' : Submodule ℂ E) (B_inv' : V' →ₗ[ℂ] V'),
       finrank ℂ V' = finrank ℂ V + 1 ∧
-      (∀ v : V', B_inv' (compOp V' T v) = v) ∧
-      (∀ v : V', compOp V' T (B_inv' v) = v) ∧
+      (∀ v : V', B_inv' (q2 V' T v) = v) ∧
+      (∀ v : V', q2 V' T (B_inv' v) = v) ∧
       (∀ z : E, ‖B_inv' (V'.orthogonalProjectionOnto (T z))‖ ≤ (3 * C + 2) * ‖z‖) ∧
       (∀ z : E, ‖B_inv'.adjoint (V'.orthogonalProjectionOnto (T.adjoint z))‖ ≤ (3 * C + 2) * ‖z‖) ∧
-      (∀ x : V', ‖x‖ ≤ ((D + 2 * (C + 1) ^ 2) / σ) * ‖compOp V' T x‖) := by
-  obtain ⟨u, hu, hu_norm, hs_op, hs_sv⟩ := exists_unit_vector_schur V T B_inv hfin hL hR
+      (∀ x : V', ‖x‖ ≤ ((D + 2 * (C + 1) ^ 2) / σ) * ‖q2 V' T x‖) := by
+  obtain ⟨u, hu, hu_norm, hs_op, hs_sv⟩ := q18 V T B_inv hfin hL hR
   set V' : Submodule ℂ E := V ⊔ Submodule.span ℂ {u}
-  set s : ℂ := ⟪u, schurOp V T B_inv u⟫_ℂ
+  set s : ℂ := ⟪u, q1 V T B_inv u⟫_ℂ
   have hs_lo : σ ≤ 2 * ‖s‖ := hσ_le.trans hs_sv
   have hs_pos : 0 < ‖s‖ := by linarith
   have hs_ne : s ≠ 0 := norm_pos_iff.mp hs_pos
@@ -534,18 +534,18 @@ private lemma step_subspace (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv :
     have h := Submodule.finrank_sup_add_finrank_inf_eq V (Submodule.span ℂ {u})
     rw [hinf, finrank_bot, add_zero, finrank_span_singleton hu_ne] at h
     exact h
-  have hbound : ∀ x : V', ‖x‖ ≤ ((D + 2 * (C + 1) ^ 2) / σ) * ‖compOp V' T x‖ := by
+  have hbound : ∀ x : V', ‖x‖ ≤ ((D + 2 * (C + 1) ^ 2) / σ) * ‖q2 V' T x‖ := by
     intro x
-    set y : V' := compOp V' T x
+    set y : V' := q2 V' T x
     set v : V := V.orthogonalProjectionOnto (x : E)
     set α : ℂ := ⟪u, (x : E)⟫_ℂ
-    have hx_decomp : (x : E) = (v : E) + α • u := mem_sup_decomp V hu hu_norm x
+    have hx_decomp : (x : E) = (v : E) + α • u := q23 V hu hu_norm x
     have hPV' : V ≤ V' := le_sup_left
     have huV' : u ∈ V' := Submodule.mem_sup_right (Submodule.mem_span_singleton_self u)
     have hPV_y : V.orthogonalProjectionOnto (y : E) =
-        compOp V T v + α • V.orthogonalProjectionOnto (T u) := by
+        q2 V T v + α • V.orthogonalProjectionOnto (T u) := by
       have h1 : V.orthogonalProjectionOnto (y : E) = V.orthogonalProjectionOnto (T (x : E)) :=
-        proj_sup_proj V V' hPV' (T (x : E))
+        q16 V V' hPV' (T (x : E))
       rw [h1, hx_decomp, map_add, map_add, map_smul, map_smul]
       rfl
     have hv_eq : v = B_inv (V.orthogonalProjectionOnto (y : E)) -
@@ -566,16 +566,16 @@ private lemma step_subspace (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv :
           inner_smul_right]
         rfl
       rw [hsub] at h_uy
-      simp only [s, schurOp, LinearMap.sub_apply, LinearMap.comp_apply, inner_sub_right]
+      simp only [s, q1, LinearMap.sub_apply, LinearMap.comp_apply, inner_sub_right]
       linear_combination -h_uy
     have h_adj_term : ⟪u, T (V.subtype (B_inv (V.orthogonalProjectionOnto (y : E))))⟫_ℂ =
         ⟪B_inv.adjoint (V.orthogonalProjectionOnto (T.adjoint u)),
           V.orthogonalProjectionOnto (y : E)⟫_ℂ := by
       rw [← LinearMap.adjoint_inner_left T, ← LinearMap.adjoint_inner_left V.subtype,
-        subtype_adjoint_eq, ← LinearMap.adjoint_inner_left B_inv]
+        q3, ← LinearMap.adjoint_inner_left B_inv]
       rfl
     have hy_proj_norm : ‖V.orthogonalProjectionOnto (y : E)‖ ≤ ‖y‖ :=
-      norm_orthogonalProjectionOnto_le' V (y : E)
+      q7 V (y : E)
     have hαs_le : ‖α‖ * ‖s‖ ≤ (1 + C) * ‖y‖ := by
       calc ‖α‖ * ‖s‖
           = ‖α * s‖ := (norm_mul _ _).symm
@@ -622,84 +622,84 @@ private lemma step_subspace (V : Submodule ℂ E) (T : E →ₗ[ℂ] E) (B_inv :
       _ ≤ (D / σ) * ‖y‖ + (C + 1) * ‖α‖ := by linarith
       _ ≤ (D / σ) * ‖y‖ + (C + 1) * ((2 * (C + 1) / σ) * ‖y‖) := by gcongr
       _ = ((D + 2 * (C + 1) ^ 2) / σ) * ‖y‖ := by ring
-  have hinj : Function.Injective (compOp V' T) := by
+  have hinj : Function.Injective (q2 V' T) := by
     rw [injective_iff_map_eq_zero]
     intro x hx
     have h1 := hbound x
     rw [hx, norm_zero, mul_zero] at h1
     exact norm_le_zero_iff.mp h1
-  have hbij : Function.Bijective (compOp V' T) :=
+  have hbij : Function.Bijective (q2 V' T) :=
     ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
-  let e := LinearEquiv.ofBijective (compOp V' T) hbij
+  let e := LinearEquiv.ofBijective (q2 V' T) hbij
   let B_inv' : V' →ₗ[ℂ] V' := e.symm.toLinearMap
-  have hL' : ∀ v : V', B_inv' (compOp V' T v) = v := e.left_inv
-  have hR' : ∀ v : V', compOp V' T (B_inv' v) = v := e.right_inv
-  have hR'_adj : ∀ v : V', compOp V' T.adjoint (B_inv'.adjoint v) = v := by
+  have hL' : ∀ v : V', B_inv' (q2 V' T v) = v := e.left_inv
+  have hR' : ∀ v : V', q2 V' T (B_inv' v) = v := e.right_inv
+  have hR'_adj : ∀ v : V', q2 V' T.adjoint (B_inv'.adjoint v) = v := by
     intro v
-    rw [← compOp_adjoint, ← LinearMap.comp_apply, ← LinearMap.adjoint_comp]
-    have hcomp : B_inv' ∘ₗ compOp V' T = LinearMap.id := LinearMap.ext hL'
+    rw [← q22, ← LinearMap.comp_apply, ← LinearMap.adjoint_comp]
+    have hcomp : B_inv' ∘ₗ q2 V' T = LinearMap.id := LinearMap.ext hL'
     rw [hcomp, LinearMap.adjoint_id, LinearMap.id_apply]
-  have hL_adj : ∀ v : V, B_inv.adjoint (compOp V T.adjoint v) = v := by
+  have hL_adj : ∀ v : V, B_inv.adjoint (q2 V T.adjoint v) = v := by
     intro v
-    rw [← compOp_adjoint, ← LinearMap.comp_apply, ← LinearMap.adjoint_comp]
-    have hcomp : compOp V T ∘ₗ B_inv = LinearMap.id := LinearMap.ext hR
+    rw [← q22, ← LinearMap.comp_apply, ← LinearMap.adjoint_comp]
+    have hcomp : q2 V T ∘ₗ B_inv = LinearMap.id := LinearMap.ext hR
     rw [hcomp, LinearMap.adjoint_id, LinearMap.id_apply]
-  have hs_op_adj : ∀ z : E, ‖schurOp V T.adjoint B_inv.adjoint z‖ ≤
-      2 * ‖⟪u, schurOp V T.adjoint B_inv.adjoint u⟫_ℂ‖ * ‖z‖ := by
-    have heq : ‖⟪u, schurOp V T.adjoint B_inv.adjoint u⟫_ℂ‖ = ‖s‖ := by
-      rw [← schurOp_adjoint, LinearMap.adjoint_inner_right, ← inner_conj_symm,
+  have hs_op_adj : ∀ z : E, ‖q1 V T.adjoint B_inv.adjoint z‖ ≤
+      2 * ‖⟪u, q1 V T.adjoint B_inv.adjoint u⟫_ℂ‖ * ‖z‖ := by
+    have heq : ‖⟪u, q1 V T.adjoint B_inv.adjoint u⟫_ℂ‖ = ‖s‖ := by
+      rw [← q11, LinearMap.adjoint_inner_right, ← inner_conj_symm,
         RCLike.norm_conj]
-    rw [heq, ← schurOp_adjoint]
-    exact norm_adjoint_le_of_norm_le (by positivity) hs_op
-  have hs_ne_adj : ⟪u, schurOp V T.adjoint B_inv.adjoint u⟫_ℂ ≠ 0 := by
-    rw [← schurOp_adjoint, LinearMap.adjoint_inner_right]
+    rw [heq, ← q11]
+    exact q15 (by positivity) hs_op
+  have hs_ne_adj : ⟪u, q1 V T.adjoint B_inv.adjoint u⟫_ℂ ≠ 0 := by
+    rw [← q11, LinearMap.adjoint_inner_right]
     intro h
     have h' := congrArg (starRingEnd ℂ) h
     rw [inner_conj_symm, map_zero] at h'
     exact hs_ne h'
   refine ⟨V', B_inv', hdim, hL', hR',
-    bound_inv_proj V T B_inv hu hu_norm hC hL B_inv' hR' hs_ne hs_op,
-    bound_inv_proj V T.adjoint B_inv.adjoint hu hu_norm hC' hL_adj B_inv'.adjoint hR'_adj
+    q21 V T B_inv hu hu_norm hC hL B_inv' hR' hs_ne hs_op,
+    q21 V T.adjoint B_inv.adjoint hu hu_norm hC' hL_adj B_inv'.adjoint hR'_adj
       hs_ne_adj hs_op_adj,
     hbound⟩
 
-private noncomputable def cConst : ℕ → ℝ
+private noncomputable def q10 : ℕ → ℝ
   | 0 => 0
-  | j + 1 => 3 * cConst j + 2
+  | j + 1 => 3 * q10 j + 2
 
-private noncomputable def dConst : ℕ → ℝ
+private noncomputable def q4 : ℕ → ℝ
   | 0 => 0
-  | j + 1 => dConst j + 2 * (cConst j + 1) ^ 2
+  | j + 1 => q4 j + 2 * (q10 j + 1) ^ 2
 
-private lemma cConst_nonneg (j : ℕ) : 0 ≤ cConst j := by
+private lemma q25 (j : ℕ) : 0 ≤ q10 j := by
   induction j with
-  | zero => simp [cConst]
-  | succ j ih => simp [cConst]; linarith
+  | zero => simp [q10]
+  | succ j ih => simp [q10]; linarith
 
-private lemma dConst_nonneg (j : ℕ) : 0 ≤ dConst j := by
+private lemma q26 (j : ℕ) : 0 ≤ q4 j := by
   induction j with
-  | zero => simp [dConst]
-  | succ j ih => simp [dConst]; positivity
+  | zero => simp [q4]
+  | succ j ih => simp [q4]; positivity
 
-private lemma dConst_pos {j : ℕ} (hj : 1 ≤ j) : 0 < dConst j := by
+private lemma q17 {j : ℕ} (hj : 1 ≤ j) : 0 < q4 j := by
   cases j with
   | zero => omega
   | succ m =>
-      simp only [dConst]
-      have hd := dConst_nonneg m
-      have hc := cConst_nonneg m
+      simp only [q4]
+      have hd := q26 m
+      have hc := q25 m
       nlinarith
 
-private lemma ind_subspace (T : E →ₗ[ℂ] E) {k : ℕ} (hk : k ≤ finrank ℂ E)
+private lemma q31 (T : E →ₗ[ℂ] E) {k : ℕ} (hk : k ≤ finrank ℂ E)
     (_hk1 : 1 ≤ k) (hσ : 0 < T.singularValues (k - 1)) :
     ∀ j : ℕ, j ≤ k →
       ∃ (V : Submodule ℂ E) (B_inv : V →ₗ[ℂ] V),
         finrank ℂ V = j ∧
-        (∀ v : V, B_inv (compOp V T v) = v) ∧
-        (∀ v : V, compOp V T (B_inv v) = v) ∧
-        (∀ z : E, ‖B_inv (V.orthogonalProjectionOnto (T z))‖ ≤ cConst j * ‖z‖) ∧
-        (∀ z : E, ‖B_inv.adjoint (V.orthogonalProjectionOnto (T.adjoint z))‖ ≤ cConst j * ‖z‖) ∧
-        (∀ x : V, ‖x‖ ≤ (dConst j / T.singularValues (k - 1)) * ‖compOp V T x‖) := by
+        (∀ v : V, B_inv (q2 V T v) = v) ∧
+        (∀ v : V, q2 V T (B_inv v) = v) ∧
+        (∀ z : E, ‖B_inv (V.orthogonalProjectionOnto (T z))‖ ≤ q10 j * ‖z‖) ∧
+        (∀ z : E, ‖B_inv.adjoint (V.orthogonalProjectionOnto (T.adjoint z))‖ ≤ q10 j * ‖z‖) ∧
+        (∀ x : V, ‖x‖ ≤ (q4 j / T.singularValues (k - 1)) * ‖q2 V T x‖) := by
   intro j
   induction j with
   | zero =>
@@ -707,8 +707,8 @@ private lemma ind_subspace (T : E →ₗ[ℂ] E) {k : ℕ} (hk : k ≤ finrank �
       refine ⟨⊥, 0, finrank_bot ℂ E, ?_, ?_, ?_, ?_, ?_⟩
       · intro v; exact Subsingleton.elim _ _
       · intro v; exact Subsingleton.elim _ _
-      · intro z; simp [cConst]
-      · intro z; simp [cConst]
+      · intro z; simp [q10]
+      · intro z; simp [q10]
       · intro x; have hx : x = 0 := Subsingleton.elim _ _; simp [hx]
   | succ j ih =>
       intro hj
@@ -718,20 +718,20 @@ private lemma ind_subspace (T : E →ₗ[ℂ] E) {k : ℕ} (hk : k ≤ finrank �
         rw [hdim]
         exact T.singularValues_antitone (by omega)
       obtain ⟨V', B_inv', hdim', hL', hR', hC'', hC'''', hD'⟩ :=
-        step_subspace V T B_inv (cConst_nonneg j) (dConst_nonneg j) hσ hfin hσ_le hL hR hC hC' hD
+        q30 V T B_inv (q25 j) (q26 j) hσ hfin hσ_le hL hR hC hC' hD
       exact ⟨V', B_inv', by omega, hL', hR', hC'', hC'''', hD'⟩
 
 end SchurStep
 
 section MatrixBridge
 
-private lemma toEuclideanLin_mul {a b c : ℕ}
+private lemma q14 {a b c : ℕ}
     (A : Matrix (Fin a) (Fin b) ℂ) (B : Matrix (Fin b) (Fin c) ℂ) :
     (A * B).toEuclideanLin = A.toEuclideanLin ∘ₗ B.toEuclideanLin := by
   ext v i
   exact congrFun (Matrix.mulVec_mulVec (WithLp.ofLp v) A B).symm i
 
-private lemma toEuclideanLin_conjTranspose {a b : ℕ} (M : Matrix (Fin a) (Fin b) ℂ) :
+private lemma q12 {a b : ℕ} (M : Matrix (Fin a) (Fin b) ℂ) :
     M.conjTranspose.toEuclideanLin = M.toEuclideanLin.adjoint := by
   rw [LinearMap.eq_adjoint_iff]
   intro y x
@@ -743,7 +743,7 @@ private lemma toEuclideanLin_conjTranspose {a b : ℕ} (M : Matrix (Fin a) (Fin 
   simp only [map_mul, RCLike.star_def, Complex.conj_conj]
   ring
 
-private lemma l2_opNorm_le_one_of_conjTranspose_mul_self_eq_one {n k : ℕ}
+private lemma q5 {n k : ℕ}
     (M : Matrix (Fin n) (Fin k) ℂ) (hM : M.conjTranspose * M = 1) :
     ‖M‖ ≤ 1 := by
   have h1 : ‖(1 : Matrix (Fin k) (Fin k) ℂ)‖ ≤ 1 := by
@@ -756,7 +756,7 @@ private lemma l2_opNorm_le_one_of_conjTranspose_mul_self_eq_one {n k : ℕ}
   push Not at hlt
   nlinarith [norm_nonneg M]
 
-private lemma singularValues_le_l2_opNorm {k : ℕ} (M : Matrix (Fin k) (Fin k) ℂ) (i : ℕ) :
+private lemma q13 {k : ℕ} (M : Matrix (Fin k) (Fin k) ℂ) (i : ℕ) :
     M.toEuclideanLin.singularValues i ≤ ‖M‖ := by
   by_cases hk : k = 0
   · subst hk
@@ -789,7 +789,7 @@ private lemma singularValues_le_l2_opNorm {k : ℕ} (M : Matrix (Fin k) (Fin k) 
       _ = ‖M‖ := by rw [hx_norm, mul_one]
   exact h0.trans (hsv0 ▸ hop)
 
-private lemma exists_unit_vector_norm_le_last_singularValue {k : ℕ} (hk : 1 ≤ k)
+private lemma q6 {k : ℕ} (hk : 1 ≤ k)
     (M : EuclideanSpace ℂ (Fin k) →ₗ[ℂ] EuclideanSpace ℂ (Fin k)) :
     ∃ w : EuclideanSpace ℂ (Fin k), ‖w‖ = 1 ∧ ‖M w‖ ≤ M.singularValues (k - 1) := by
   have hk_lt : k - 1 < Module.finrank ℂ (EuclideanSpace ℂ (Fin k)) := by simp; omega
@@ -815,9 +815,11 @@ end MatrixBridge
 
 end OMA_mo_478333_Aux
 
+open OMA_mo_478333_Aux
+
 theorem OMA.solution : type_of% @OMA.S_mo_478333.main := by
   intro n k hk1 hkn
-  refine ⟨OMA_mo_478333_Aux.dConst k, OMA_mo_478333_Aux.dConst_pos hk1, ?_⟩
+  refine ⟨q4 k, q17 hk1, ?_⟩
   intro A
   set σ : ℝ := A.toEuclideanLin.singularValues (k - 1)
   have hS_bdd : BddAbove {s : ℝ | ∃ U : Matrix (Fin n) (Fin k) ℂ,
@@ -825,11 +827,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_478333.main := by
       s = (U.conjTranspose * A * U).toEuclideanLin.singularValues (k - 1)} := by
     refine ⟨‖A‖, ?_⟩
     rintro s ⟨U, hU, rfl⟩
-    have hUnorm : ‖U‖ ≤ 1 := OMA_mo_478333_Aux.l2_opNorm_le_one_of_conjTranspose_mul_self_eq_one U hU
+    have hUnorm : ‖U‖ ≤ 1 := q5 U hU
     have hUtnorm : ‖U.conjTranspose‖ ≤ 1 := by
       rw [Matrix.l2_opNorm_conjTranspose]; exact hUnorm
     calc (U.conjTranspose * A * U).toEuclideanLin.singularValues (k - 1)
-        ≤ ‖U.conjTranspose * A * U‖ := OMA_mo_478333_Aux.singularValues_le_l2_opNorm _ _
+        ≤ ‖U.conjTranspose * A * U‖ := q13 _ _
       _ ≤ ‖U.conjTranspose * A‖ * ‖U‖ := Matrix.l2_opNorm_mul _ _
       _ ≤ (‖U.conjTranspose‖ * ‖A‖) * ‖U‖ :=
             mul_le_mul_of_nonneg_right (Matrix.l2_opNorm_mul _ _) (norm_nonneg _)
@@ -845,11 +847,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_478333.main := by
       · obtain ⟨s₀, ⟨U₀, hU₀, rfl⟩⟩ := hne
         exact le_trans (LinearMap.singularValues_nonneg _ _) (le_csSup hS_bdd ⟨U₀, hU₀, rfl⟩)
       · rw [Set.not_nonempty_iff_eq_empty.mp hne, Real.sSup_empty]
-    exact hσ0.trans (mul_nonneg (OMA_mo_478333_Aux.dConst_pos hk1).le hS_nonneg)
+    exact hσ0.trans (mul_nonneg (q17 hk1).le hS_nonneg)
   push Not at hσ0
   have hfin_k : k ≤ Module.finrank ℂ (EuclideanSpace ℂ (Fin n)) := by simpa using hkn
   obtain ⟨V, B_inv, hdim, _, _, _, _, hD⟩ :=
-    OMA_mo_478333_Aux.ind_subspace A.toEuclideanLin hfin_k hk1 hσ0 k le_rfl
+    q31 A.toEuclideanLin hfin_k hk1 hσ0 k le_rfl
   let b : OrthonormalBasis (Fin k) ℂ V := (stdOrthonormalBasis ℂ V).reindex (finCongr hdim)
   let U : Matrix (Fin n) (Fin k) ℂ := Matrix.of fun i j => (b j : EuclideanSpace ℂ (Fin n)) i
   have hU_ortho : U.conjTranspose * U = 1 := by
@@ -875,44 +877,44 @@ theorem OMA.solution : type_of% @OMA.S_mo_478333.main := by
     simp [U, Finset.sum_apply, mul_comm]
   have hUt_lin : U.conjTranspose.toEuclideanLin =
       b.repr.toLinearMap ∘ₗ V.orthogonalProjectionOnto.toLinearMap := by
-    rw [OMA_mo_478333_Aux.toEuclideanLin_conjTranspose, hU_lin, LinearMap.adjoint_comp,
-      OMA_mo_478333_Aux.subtype_adjoint_eq]
+    rw [q12, hU_lin, LinearMap.adjoint_comp,
+      q3]
     congr 1
     rw [eq_comm, LinearMap.eq_adjoint_iff]
     intro x y
     have h := b.repr.inner_map_map x (b.repr.symm y)
     simpa using h
   have hM_eq : (U.conjTranspose * A * U).toEuclideanLin =
-      b.repr.toLinearMap ∘ₗ OMA_mo_478333_Aux.compOp V A.toEuclideanLin ∘ₗ
+      b.repr.toLinearMap ∘ₗ q2 V A.toEuclideanLin ∘ₗ
         b.repr.symm.toLinearMap := by
-    rw [OMA_mo_478333_Aux.toEuclideanLin_mul, OMA_mo_478333_Aux.toEuclideanLin_mul,
+    rw [q14, q14,
       hUt_lin, hU_lin]
-    simp only [OMA_mo_478333_Aux.compOp, LinearMap.comp_assoc]
+    simp only [q2, LinearMap.comp_assoc]
   obtain ⟨w, hw_norm, hw_le⟩ :=
-    OMA_mo_478333_Aux.exists_unit_vector_norm_le_last_singularValue hk1
+    q6 hk1
       (U.conjTranspose * A * U).toEuclideanLin
-  have h_lower : 1 ≤ (OMA_mo_478333_Aux.dConst k / σ) *
+  have h_lower : 1 ≤ (q4 k / σ) *
       (U.conjTranspose * A * U).toEuclideanLin.singularValues (k - 1) := by
     calc 1 = ‖w‖ := hw_norm.symm
       _ = ‖b.repr.symm w‖ := (b.repr.symm.norm_map w).symm
-      _ ≤ (OMA_mo_478333_Aux.dConst k / σ) *
-            ‖OMA_mo_478333_Aux.compOp V A.toEuclideanLin (b.repr.symm w)‖ := hD (b.repr.symm w)
-      _ = (OMA_mo_478333_Aux.dConst k / σ) *
-            ‖b.repr (OMA_mo_478333_Aux.compOp V A.toEuclideanLin (b.repr.symm w))‖ := by
+      _ ≤ (q4 k / σ) *
+            ‖q2 V A.toEuclideanLin (b.repr.symm w)‖ := hD (b.repr.symm w)
+      _ = (q4 k / σ) *
+            ‖b.repr (q2 V A.toEuclideanLin (b.repr.symm w))‖ := by
             rw [b.repr.norm_map]
-      _ = (OMA_mo_478333_Aux.dConst k / σ) * ‖(U.conjTranspose * A * U).toEuclideanLin w‖ := by
+      _ = (q4 k / σ) * ‖(U.conjTranspose * A * U).toEuclideanLin w‖ := by
             rw [hM_eq]; rfl
-      _ ≤ (OMA_mo_478333_Aux.dConst k / σ) *
+      _ ≤ (q4 k / σ) *
             (U.conjTranspose * A * U).toEuclideanLin.singularValues (k - 1) :=
             mul_le_mul_of_nonneg_left hw_le
-              (div_nonneg (OMA_mo_478333_Aux.dConst_pos hk1).le hσ0.le)
-  have hσ_bound : σ ≤ OMA_mo_478333_Aux.dConst k *
+              (div_nonneg (q17 hk1).le hσ0.le)
+  have hσ_bound : σ ≤ q4 k *
       (U.conjTranspose * A * U).toEuclideanLin.singularValues (k - 1) := by
     have h1 := mul_le_mul_of_nonneg_right h_lower hσ0.le
     calc σ = 1 * σ := (one_mul σ).symm
-      _ ≤ (OMA_mo_478333_Aux.dConst k / σ) *
+      _ ≤ (q4 k / σ) *
             (U.conjTranspose * A * U).toEuclideanLin.singularValues (k - 1) * σ := h1
-      _ = OMA_mo_478333_Aux.dConst k *
+      _ = q4 k *
             (U.conjTranspose * A * U).toEuclideanLin.singularValues (k - 1) := by
             field_simp [hσ0.ne']
   have h_sup : (U.conjTranspose * A * U).toEuclideanLin.singularValues (k - 1) ≤
@@ -920,4 +922,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_478333.main := by
         U.conjTranspose * U = 1 ∧
         s = (U.conjTranspose * A * U).toEuclideanLin.singularValues (k - 1)} :=
     le_csSup hS_bdd ⟨U, hU_ortho, rfl⟩
-  exact hσ_bound.trans (mul_le_mul_of_nonneg_left h_sup (OMA_mo_478333_Aux.dConst_pos hk1).le)
+  exact hσ_bound.trans (mul_le_mul_of_nonneg_left h_sup (q17 hk1).le)

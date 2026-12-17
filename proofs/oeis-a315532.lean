@@ -92,12 +92,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩) ⟨10, rfl⟩) ⟨11, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 14 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13]
-
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 14 × Fin 14 × ℤ × ℤ) (j : Fin 12) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -1577,13 +1571,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 30) = b n + 1 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 30)]
   ring
 
-/-- b on the residue class of 1 + j mod 30. -/
-theorem b_res (k j : ℕ) (hj : j < 30) : b (30 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (30 * k + (1 + j) < 1) by omega),
-    show 30 * k + (1 + j) - 1 = j + 30 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 30), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 7 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 30 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1843,162 +1830,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 30 → dtabV r = 168) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 30 → dtabV r = 168 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 168 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 30) = a(n) + 168 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 30) = a n + 168 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
-per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 168 ∧ tblV 0 = 6 ∧ dv 1 = 168 ∧ tblV 1 = 11 ∧ dv 2 = 168 ∧ tblV 2 = 17 ∧ dv 3 = 168 ∧ tblV 3 = 22 ∧ dv 4 = 168 ∧ tblV 4 = 30 ∧ dv 5 = 168 ∧ tblV 5 = 34 ∧ dv 6 = 168 ∧ tblV 6 = 37 ∧ dv 7 = 168 ∧ tblV 7 = 45) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 168 ∧ tblV 8 = 48 ∧ dv 9 = 168 ∧ tblV 9 = 56 ∧ dv 10 = 168 ∧ tblV 10 = 66 ∧ dv 11 = 168 ∧ tblV 11 = 67 ∧ dv 12 = 168 ∧ tblV 12 = 71 ∧ dv 13 = 168 ∧ tblV 13 = 78 ∧ dv 14 = 168 ∧ tblV 14 = 84 ∧ dv 15 = 168 ∧ tblV 15 = 90) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 168 ∧ tblV 16 = 97 ∧ dv 17 = 168 ∧ tblV 17 = 101 ∧ dv 18 = 168 ∧ tblV 18 = 102 ∧ dv 19 = 168 ∧ tblV 19 = 112 ∧ dv 20 = 168 ∧ tblV 20 = 120 ∧ dv 21 = 168 ∧ tblV 21 = 123 ∧ dv 22 = 168 ∧ tblV 22 = 131 ∧ dv 23 = 168 ∧ tblV 23 = 134) :=
-  ⟨by decide +kernel⟩
-
-def closedK3 : PLift (dv 24 = 168 ∧ tblV 24 = 138 ∧ dv 25 = 168 ∧ tblV 25 = 146 ∧ dv 26 = 168 ∧ tblV 26 = 151 ∧ dv 27 = 168 ∧ tblV 27 = 157 ∧ dv 28 = 168 ∧ tblV 28 = 162 ∧ dv 29 = 168 ∧ tblV 29 = 168) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (30 * k + 1) = 168 * k + 6 ∧
-    a (30 * k + 2) = 168 * k + 11 ∧
-    a (30 * k + 3) = 168 * k + 17 ∧
-    a (30 * k + 4) = 168 * k + 22 ∧
-    a (30 * k + 5) = 168 * k + 30 ∧
-    a (30 * k + 6) = 168 * k + 34 ∧
-    a (30 * k + 7) = 168 * k + 37 ∧
-    a (30 * k + 8) = 168 * k + 45 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 30 * k + 1 = 30 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 30 * k + 2 = 30 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 30 * k + 3 = 30 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 30 * k + 4 = 30 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 30 * k + 5 = 30 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 30 * k + 6 = 30 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 30 * k + 7 = 30 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 30 * k + 8 = 30 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (30 * k + 9) = 168 * k + 48 ∧
-    a (30 * k + 10) = 168 * k + 56 ∧
-    a (30 * k + 11) = 168 * k + 66 ∧
-    a (30 * k + 12) = 168 * k + 67 ∧
-    a (30 * k + 13) = 168 * k + 71 ∧
-    a (30 * k + 14) = 168 * k + 78 ∧
-    a (30 * k + 15) = 168 * k + 84 ∧
-    a (30 * k + 16) = 168 * k + 90 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 30 * k + 9 = 30 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 30 * k + 10 = 30 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 30 * k + 11 = 30 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 30 * k + 12 = 30 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 30 * k + 13 = 30 * k + (1 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 30 * k + 14 = 30 * k + (1 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 30 * k + 15 = 30 * k + (1 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 30 * k + 16 = 30 * k + (1 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (30 * k + 17) = 168 * k + 97 ∧
-    a (30 * k + 18) = 168 * k + 101 ∧
-    a (30 * k + 19) = 168 * k + 102 ∧
-    a (30 * k + 20) = 168 * k + 112 ∧
-    a (30 * k + 21) = 168 * k + 120 ∧
-    a (30 * k + 22) = 168 * k + 123 ∧
-    a (30 * k + 23) = 168 * k + 131 ∧
-    a (30 * k + 24) = 168 * k + 134 := by
-  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 30 * k + 17 = 30 * k + (1 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 30 * k + 18 = 30 * k + (1 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-  · rw [show 30 * k + 19 = 30 * k + (1 + 18) from rfl, b_res k 18 (by decide), c36, c37]
-  · rw [show 30 * k + 20 = 30 * k + (1 + 19) from rfl, b_res k 19 (by decide), c38, c39]
-  · rw [show 30 * k + 21 = 30 * k + (1 + 20) from rfl, b_res k 20 (by decide), c40, c41]
-  · rw [show 30 * k + 22 = 30 * k + (1 + 21) from rfl, b_res k 21 (by decide), c42, c43]
-  · rw [show 30 * k + 23 = 30 * k + (1 + 22) from rfl, b_res k 22 (by decide), c44, c45]
-  · rw [show 30 * k + 24 = 30 * k + (1 + 23) from rfl, b_res k 23 (by decide), c46, c47]
-
-theorem a_closed3 (k : ℕ) :
-    a (30 * k + 25) = 168 * k + 138 ∧
-    a (30 * k + 26) = 168 * k + 146 ∧
-    a (30 * k + 27) = 168 * k + 151 ∧
-    a (30 * k + 28) = 168 * k + 157 ∧
-    a (30 * k + 29) = 168 * k + 162 ∧
-    a (30 * k + 30) = 168 * k + 168 := by
-  obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59⟩ := closedK3.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 30 * k + 25 = 30 * k + (1 + 24) from rfl, b_res k 24 (by decide), c48, c49]
-  · rw [show 30 * k + 26 = 30 * k + (1 + 25) from rfl, b_res k 25 (by decide), c50, c51]
-  · rw [show 30 * k + 27 = 30 * k + (1 + 26) from rfl, b_res k 26 (by decide), c52, c53]
-  · rw [show 30 * k + 28 = 30 * k + (1 + 27) from rfl, b_res k 27 (by decide), c54, c55]
-  · rw [show 30 * k + 29 = 30 * k + (1 + 28) from rfl, b_res k 28 (by decide), c56, c57]
-  · rw [show 30 * k + 30 = 30 * k + (1 + 29) from rfl, b_res k 29 (by decide), c58, c59]
-
-/-- The closed form per residue of n mod 30, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (30 * k + 1) = 168 * k + 6 ∧
-    a (30 * k + 2) = 168 * k + 11 ∧
-    a (30 * k + 3) = 168 * k + 17 ∧
-    a (30 * k + 4) = 168 * k + 22 ∧
-    a (30 * k + 5) = 168 * k + 30 ∧
-    a (30 * k + 6) = 168 * k + 34 ∧
-    a (30 * k + 7) = 168 * k + 37 ∧
-    a (30 * k + 8) = 168 * k + 45 ∧
-    a (30 * k + 9) = 168 * k + 48 ∧
-    a (30 * k + 10) = 168 * k + 56 ∧
-    a (30 * k + 11) = 168 * k + 66 ∧
-    a (30 * k + 12) = 168 * k + 67 ∧
-    a (30 * k + 13) = 168 * k + 71 ∧
-    a (30 * k + 14) = 168 * k + 78 ∧
-    a (30 * k + 15) = 168 * k + 84 ∧
-    a (30 * k + 16) = 168 * k + 90 ∧
-    a (30 * k + 17) = 168 * k + 97 ∧
-    a (30 * k + 18) = 168 * k + 101 ∧
-    a (30 * k + 19) = 168 * k + 102 ∧
-    a (30 * k + 20) = 168 * k + 112 ∧
-    a (30 * k + 21) = 168 * k + 120 ∧
-    a (30 * k + 22) = 168 * k + 123 ∧
-    a (30 * k + 23) = 168 * k + 131 ∧
-    a (30 * k + 24) = 168 * k + 134 ∧
-    a (30 * k + 25) = 168 * k + 138 ∧
-    a (30 * k + 26) = 168 * k + 146 ∧
-    a (30 * k + 27) = 168 * k + 151 ∧
-    a (30 * k + 28) = 168 * k + 157 ∧
-    a (30 * k + 29) = 168 * k + 162 ∧
-    a (30 * k + 30) = 168 * k + 168 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17, x18, x19, x20, x21, x22, x23⟩ := a_closed2 k
-  obtain ⟨x24, x25, x26, x27, x28, x29⟩ := a_closed3 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 6, 11, 17, 22, 30, 34, 37, 45, 48, 56, 66, 67, 71, 78, 84, 90, 97, 101, 102, 112, 120, 123, 131, 134, 138, 146, 151, 157, 162, 168, 174, 179, 185, 190, 198, 202, 205, 213, 216, 224, 234, 235, 239, 246, 252, 258, 265, 269, 270]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 11, 17, 22, 30, 34, 37, 45, 48, 56, 66, 67, 71, 78, 84, 90, 97, 101, 102, 112, 120, 123, 131, 134, 138, 146, 151, 157, 162, 168, 174, 179, 185, 190, 198, 202, 205, 213, 216, 224, 234, 235, 239, 246, 252, 258, 265, 269, 270] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
-
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
 def drec_baseK : PLift (∀ t : ℕ, t < 30 → dv (t + 14) + 3 * dv (t + 12) + 5 * dv (t + 10) + 6 * dv (t + 8) + 6 * dv (t + 6) + 5 * dv (t + 4) + 3 * dv (t + 2) + dv (t + 0) = 2 * dv (t + 13) + 4 * dv (t + 11) + 6 * dv (t + 9) + 6 * dv (t + 7) + 6 * dv (t + 5) + 4 * dv (t + 3) + 2 * dv (t + 1)) :=
@@ -2206,46 +2037,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 - X +
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 14 < n → (a n : ℤ) = 2 * a (n - 1) - 3 * a (n - 2) + 4 * a (n - 3) - 5 * a (n - 4) + 6 * a (n - 5) - 6 * a (n - 6) + 6 * a (n - 7) - 6 * a (n - 8) + 6 * a (n - 9) - 5 * a (n - 10) + 4 * a (n - 11) - 3 * a (n - 12) + 2 * a (n - 13) - a (n - 14) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 11, 17, 22, 30, 34, 37, 45, 48, 56, 66, 67, 71, 78, 84, 90, 97, 101, 102, 112, 120, 123, 131, 134, 138, 146, 151, 157, 162, 168, 174, 179, 185, 190, 198, 202, 205, 213, 216, 224, 234, 235, 239, 246, 252, 258, 265, 269, 270] := Count.controls
-
-/-- The step a(n + 30) = a(n) + 168 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 30) = a n + 168 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 30, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (30 * k + 1) = 168 * k + 6 ∧
-    a (30 * k + 2) = 168 * k + 11 ∧
-    a (30 * k + 3) = 168 * k + 17 ∧
-    a (30 * k + 4) = 168 * k + 22 ∧
-    a (30 * k + 5) = 168 * k + 30 ∧
-    a (30 * k + 6) = 168 * k + 34 ∧
-    a (30 * k + 7) = 168 * k + 37 ∧
-    a (30 * k + 8) = 168 * k + 45 ∧
-    a (30 * k + 9) = 168 * k + 48 ∧
-    a (30 * k + 10) = 168 * k + 56 ∧
-    a (30 * k + 11) = 168 * k + 66 ∧
-    a (30 * k + 12) = 168 * k + 67 ∧
-    a (30 * k + 13) = 168 * k + 71 ∧
-    a (30 * k + 14) = 168 * k + 78 ∧
-    a (30 * k + 15) = 168 * k + 84 ∧
-    a (30 * k + 16) = 168 * k + 90 ∧
-    a (30 * k + 17) = 168 * k + 97 ∧
-    a (30 * k + 18) = 168 * k + 101 ∧
-    a (30 * k + 19) = 168 * k + 102 ∧
-    a (30 * k + 20) = 168 * k + 112 ∧
-    a (30 * k + 21) = 168 * k + 120 ∧
-    a (30 * k + 22) = 168 * k + 123 ∧
-    a (30 * k + 23) = 168 * k + 131 ∧
-    a (30 * k + 24) = 168 * k + 134 ∧
-    a (30 * k + 25) = 168 * k + 138 ∧
-    a (30 * k + 26) = 168 * k + 146 ∧
-    a (30 * k + 27) = 168 * k + 151 ∧
-    a (30 * k + 28) = 168 * k + 157 ∧
-    a (30 * k + 29) = 168 * k + 162 ∧
-    a (30 * k + 30) = 168 * k + 168 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

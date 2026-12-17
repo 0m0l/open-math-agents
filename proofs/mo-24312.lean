@@ -1,56 +1,56 @@
 import OMAStatements.S_mo_24312
-import Mathlib
 
-open OMA.S_mo_24312
+open MvPowerSeries
 
-abbrev mo24312_PS := MvPowerSeries (Fin 1) (ZMod 4)
+-- Credit: @faddat
 
-noncomputable def mo24312_e1 : Fin 1 →₀ ℕ := Finsupp.single 0 1
-
-theorem mo24312_coeff1_mul (f g : mo24312_PS) :
-    MvPowerSeries.coeff mo24312_e1 (f * g) =
-      MvPowerSeries.coeff 0 f * MvPowerSeries.coeff mo24312_e1 g +
-      MvPowerSeries.coeff mo24312_e1 f * MvPowerSeries.coeff 0 g := by
-  classical
-  rw [MvPowerSeries.coeff_mul, mo24312_e1, Finsupp.antidiagonal_single]
-  rw [show (Finset.HasAntidiagonal.antidiagonal (1 : ℕ)) = {((0 : ℕ), (1 : ℕ)), (1, 0)} from rfl]
-  simp
-
-noncomputable def mo24312_eps (f : mo24312_PS) : ZMod 4 :=
-  MvPowerSeries.constantCoeff f + 2 * MvPowerSeries.coeff mo24312_e1 f
-
-noncomputable def mo24312_h : mo24312_PS →ₐ[ZMod 4] mo24312_PS where
-  toFun f := MvPowerSeries.C (mo24312_eps f)
-  map_one' := by simp [mo24312_eps, mo24312_e1, MvPowerSeries.coeff_one]
+/-- The `ZMod 4`-algebra homomorphism `f ↦ f(2)`, i.e. `a_0 + 2 a_1` (as `2 ^ 2 = 0`). -/
+noncomputable def OMA.evalTwo : MvPowerSeries (Fin 1) (ZMod 4) →ₐ[ZMod 4] ZMod 4 where
+  toFun f := constantCoeff f + 2 * coeff (Finsupp.single 0 1) f
+  map_one' := by
+    have h : (Finsupp.single 0 1 : Fin 1 →₀ ℕ) ≠ 0 := by simp
+    simp [coeff_one, h]
   map_mul' f g := by
-    rw [← map_mul]
-    congr 1
-    unfold mo24312_eps
-    rw [mo24312_coeff1_mul, map_mul]
-    have h4 : (4 : ZMod 4) = 0 := rfl
-    rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, ← MvPowerSeries.coeff_zero_eq_constantCoeff_apply]
-    linear_combination (-MvPowerSeries.coeff mo24312_e1 f * MvPowerSeries.coeff mo24312_e1 g) * h4
-  map_zero' := by simp [mo24312_eps]
+    have h4 : (4 : ZMod 4) = 0 := by decide
+    have hc : coeff (Finsupp.single 0 1) (f * g)
+        = constantCoeff f * coeff (Finsupp.single 0 1) g
+          + coeff (Finsupp.single 0 1) f * constantCoeff g := by
+      classical
+      rw [coeff_mul, Finsupp.antidiagonal_single, Finset.sum_map]
+      have : Finset.HasAntidiagonal.antidiagonal (1 : ℕ) = {((0 : ℕ), (1 : ℕ)), (1, 0)} := by decide
+      rw [this]
+      simp [coeff_zero_eq_constantCoeff_apply]
+    rw [hc, map_mul]
+    linear_combination
+      (-(coeff (Finsupp.single 0 1) f * coeff (Finsupp.single 0 1) g))
+        * h4
+  map_zero' := by simp
   map_add' f g := by
-    rw [← map_add]; congr 1; unfold mo24312_eps; simp only [map_add]; ring
+    simp only [map_add]
+    ring
   commutes' r := by
-    show MvPowerSeries.C (mo24312_eps (MvPowerSeries.C r)) = MvPowerSeries.C r
-    congr 1
-    simp [mo24312_eps, mo24312_e1, MvPowerSeries.coeff_C]
+    have h : (Finsupp.single 0 1 : Fin 1 →₀ ℕ) ≠ 0 := by simp
+    simp [MvPowerSeries.algebraMap_apply, coeff_C, h]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_24312.main) := by
-  intro H
-  have hc : AdicContinuous (m := 1) (n := 1) mo24312_h := by
-    intro k
+  intro hmain
+  have key := hmain (ZMod 4) 1 1
+    ((Algebra.ofId (ZMod 4) (MvPowerSeries (Fin 1) (ZMod 4))).comp OMA.evalTwo) ?_ 0
+  · have hX : OMA.evalTwo (X (0 : Fin 1)) = 2 := by
+      simp [OMA.evalTwo, coeff_X]
+    rw [AlgHom.comp_apply, hX] at key
+    simp [Algebra.ofId_apply, MvPowerSeries.algebraMap_apply] at key
+    revert key
+    decide
+  · intro k
     refine ⟨2, fun f hf => ?_⟩
-    have h0 : MvPowerSeries.coeff 0 f = 0 := hf 0 (by simp)
-    have h1 : MvPowerSeries.coeff mo24312_e1 f = 0 := hf _ (by simp [mo24312_e1])
-    have : mo24312_h f = 0 := by
-      show MvPowerSeries.C (mo24312_eps f) = 0
-      rw [mo24312_eps, ← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, h0, h1]; simp
-    rw [this]; intro d _; simp
-  have := H (ZMod 4) 1 1 mo24312_h hc 0
-  revert this
-  show MvPowerSeries.constantCoeff (MvPowerSeries.C (mo24312_eps (MvPowerSeries.X 0))) ≠ 0
-  simp [mo24312_eps, mo24312_e1, MvPowerSeries.coeff_X]
-  decide
+    have h0 : constantCoeff f = 0 := by
+      rw [← coeff_zero_eq_constantCoeff_apply]
+      exact hf 0 (by simp)
+    have h1 : coeff (Finsupp.single 0 1) f = 0 :=
+      hf _ (by simp)
+    have hz : OMA.evalTwo f = 0 := by
+      simp [OMA.evalTwo, h0, h1]
+    intro d _
+    rw [AlgHom.comp_apply, hz]
+    simp

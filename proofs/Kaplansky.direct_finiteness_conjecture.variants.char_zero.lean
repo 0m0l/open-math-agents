@@ -3,237 +3,126 @@ import FormalConjectures.Wikipedia.Kaplansky
 /-!
 # Direct finiteness of group algebras in characteristic zero
 
-Over the complex numbers, the orthogonal projection onto the range of the idempotent
-`1 - b * a` has the same coefficient at the identity as the idempotent itself.
-For a general field of characteristic zero, adjoining the inverse of a nonzero
-coefficient ensures that it survives specialization to the complex numbers.
+Let `p = 1 - b * a`, an idempotent of trace zero in `ℂ[G]`. Left multiplication by `p` on `ℂ[G]`
+with the ℓ² inner product has an adjoint, left multiplication by some `q`, and is bounded (`adj`).
+On the right ideal of `p` the form `⟨x, p q x⟩ = ‖q x‖²` is at least `‖x‖²`, so a Richardson
+iteration gives `w` with `w p = w` and `e = p - p q w` of arbitrarily small norm. Traciality yields
+`‖q w‖² = -⟨1, e⟩ - ⟨e, q w⟩`, which tends to `0`; as `p = p q w + e`, also `p = 0`. No completion,
+orthogonal projection or extension of operators is used.
+
+Reused from the incumbent proof: passing to the trace-zero idempotent `1 - b * a`, the Hilbert space
+`lp (fun _ : G ↦ ℂ) 2` with left multiplication, the proof of traciality of the coefficient at `1`
+from `coeff_mul_apply_left/right`, and, for a general field, lifting `a`, `b` along a finitely
+generated `ℚ`-algebra (via `range_map` and the finite set of coefficients) and specializing to `ℂ`.
+Here the specialization uses Mathlib's Nullstellensatz for a prime ideal of `MvPolynomial` instead of
+adjoining the inverse of a coefficient and taking a maximal ideal.
 -/
-
-namespace OMA.KaplanskyDF
-
-noncomputable section
-
-open scoped ENNReal
-
-abbrev Hil (G : Type*) := lp (fun _ : G => ℂ) 2
-
-variable {G : Type*}
-
-private def pull (e : G ≃ G) (f : Hil G) : Hil G :=
-  ⟨fun x => f (e x), memℓp_gen <| (e.summable_iff).2 <| f.prop.summable (by norm_num)⟩
-
-private theorem pull_le (e : G ≃ G) (f : Hil G) : ‖pull e f‖ ≤ ‖f‖ := by
-  apply lp.norm_le_of_forall_sum_le (by norm_num) (norm_nonneg f)
-  intro s
-  simpa [pull] using lp.sum_rpow_le_norm_rpow (by norm_num) f (s.map e.toEmbedding)
-
-private def permute (e : G ≃ G) : Hil G ≃ₗᵢ[ℂ] Hil G where
-  toFun := pull e
-  invFun := pull e.symm
-  left_inv f := lp.ext (funext fun x => by simp [pull])
-  right_inv f := lp.ext (funext fun x => by simp [pull])
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  norm_map' f := le_antisymm (pull_le e f) <| by
-    have h := pull_le e.symm (pull e f)
-    have he : pull e.symm (pull e f) = f := lp.ext (funext fun x => by simp [pull])
-    rwa [he] at h
-
-def delta (g : G) : Hil G := by
-  classical
-  exact lp.single 2 g 1
-
-theorem inner_delta (g : G) (f : Hil G) : inner ℂ (delta g) f = f g := by
-  classical
-  simp [delta, lp.inner_single_left, RCLike.inner_apply]
-
-private theorem delta_apply (g x : G) [DecidableEq G] :
-    delta g x = if x = g then 1 else 0 := by
-  classical
-  simp [delta, Pi.single_apply]
-
-variable [Group G]
-
-def right (g : G) : Hil G ≃ₗᵢ[ℂ] Hil G := permute (Equiv.mulRight g)
-
-theorem right_apply (g : G) (f : Hil G) (x : G) : right g f x = f (x * g) := rfl
-
-private def leftAction : G →* (Hil G →L[ℂ] Hil G) where
-  toFun g := (permute (Equiv.mulLeft g⁻¹)).toContinuousLinearEquiv.toContinuousLinearMap
-  map_one' := by
-    ext f x
-    change f (1⁻¹ * x) = f x
-    simp
-  map_mul' g h := by
-    ext f x
-    change f ((g * h)⁻¹ * x) = f (h⁻¹ * (g⁻¹ * x))
-    simp [mul_assoc]
-
-def regular : MonoidAlgebra ℂ G →ₐ[ℂ] (Hil G →L[ℂ] Hil G) :=
-  MonoidAlgebra.lift ℂ _ G leftAction
-
-theorem regular_apply (a : MonoidAlgebra ℂ G) (f : Hil G) (x : G) :
-    regular a f x = ∑ s ∈ a.coeff.support, a.coeff s * f (s⁻¹ * x) := by
-  simp only [regular, MonoidAlgebra.lift_apply, Finsupp.sum, sum_apply, smul_apply,
-    lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply]
-  rfl
-
-theorem right_delta (g : G) : right g⁻¹ (delta 1) = delta g := by
-  classical
-  apply lp.ext
-  funext x
-  simp [right_apply, delta_apply, mul_inv_eq_one]
-
-theorem regular_right (a : MonoidAlgebra ℂ G) (g : G) (f : Hil G) :
-    regular a (right g f) = right g (regular a f) := by
-  apply lp.ext
-  funext x
-  simp [regular_apply, right_apply, mul_assoc]
-
-theorem regular_delta (a : MonoidAlgebra ℂ G) :
-    regular a (delta 1) = ∑ s ∈ a.coeff.support, a.coeff s • delta s := by
-  classical
-  apply lp.ext
-  funext x
-  rw [lp.coeFn_sum, Finset.sum_apply]
-  simp [regular_apply, delta_apply, lp.coeFn_smul, inv_mul_eq_one, eq_comm]
-
-theorem regular_delta_apply (a : MonoidAlgebra ℂ G) (x : G) :
-    regular a (delta 1) x = a.coeff x := by
-  classical
-  simp [regular_apply, delta_apply, inv_mul_eq_one, mul_ite, Finsupp.mem_support_iff, eq_comm]
-
-/-- Orthogonal projection onto the range of an idempotent respects its unitary symmetries. -/
-theorem existsProjection {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (P : H →L[ℂ] H) (hP : ∀ f, P (P f) = P f) :
-    ∃ E : H →L[ℂ] H, (∀ f, E (P f) = P f) ∧ (∀ f, P (E f) = E f) ∧
-      (∀ f, E (E f) = E f) ∧ (∀ u v, inner ℂ (E u) v = inner ℂ u (E v)) ∧
-      (∀ (U : H ≃ₗᵢ[ℂ] H), (∀ f, P (U f) = U (P f)) → ∀ f, E (U f) = U (E f)) := by
-  have h : IsIdempotentElem P := ContinuousLinearMap.ext hP
-  let M := P.range
-  let : M.HasOrthogonalProjection :=
-    ContinuousLinearMap.IsIdempotentElem.hasOrthogonalProjection_range h
-  have hfix {x : H} : x ∈ M ↔ P x = x :=
-    LinearMap.IsIdempotentElem.mem_range_iff (ContinuousLinearMap.IsIdempotentElem.toLinearMap h)
-  refine ⟨M.starProjection, fun f ↦ Submodule.starProjection_eq_self_iff.mpr ⟨f, rfl⟩,
-    fun f ↦ hfix.mp (M.starProjection_apply_mem f),
-    fun f ↦ Submodule.starProjection_eq_self_iff.mpr (M.starProjection_apply_mem f),
-    M.inner_starProjection_left_eq_right, ?_⟩
-  intro U hU f
-  have hm : M.map (U.toLinearEquiv : H →ₗ[ℂ] H) = M := by
-    ext y
-    constructor
-    · rintro ⟨_, ⟨v, rfl⟩, rfl⟩
-      exact ⟨U v, hU v⟩
-    · rintro ⟨v, rfl⟩
-      refine ⟨P (U.symm v), ⟨_, rfl⟩, ?_⟩
-      change U (P (U.symm v)) = P v
-      rw [← hU, U.apply_symm_apply]
-  simpa only [hm, U.symm_apply_apply] using M.starProjection_map_apply U (U f)
-
-private theorem coeff_one_mul_comm (a b : MonoidAlgebra ℂ G) :
-    (a * b).coeff 1 = (b * a).coeff 1 := by
-  simp [MonoidAlgebra.coeff_mul_apply_left a b, MonoidAlgebra.coeff_mul_apply_right b a, mul_comm]
-
-/-- On the identity vector, convolution and a right-translation invariant operator
-have the same identity coefficient in either order. Only the support of `p` is summed. -/
-private theorem trace_comm (p : MonoidAlgebra ℂ G) (E : Hil G →L[ℂ] Hil G)
-    (hE : ∀ g f, E (right g f) = right g (E f)) :
-    regular p (E (delta 1)) 1 = E (regular p (delta 1)) 1 := by
-  have h (s : G) : E (delta s) 1 = E (delta 1) s⁻¹ := by
-    rw [← right_delta s, hE, right_apply, one_mul]
-  rw [regular_apply, regular_delta, map_sum]
-  simp only [map_smul, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply,
-    smul_eq_mul, h, mul_one]
-
-private theorem complex_direct (a b : MonoidAlgebra ℂ G) (hab : a * b = 1) : b * a = 1 := by
-  let p := 1 - b * a
-  have hpp : p * p = p := by
-    apply IsIdempotentElem.one_sub
-    calc
-      (b * a) * (b * a) = b * (a * b) * a := by simp only [mul_assoc]
-      _ = b * a := by rw [hab, mul_one]
-  have hp₁ : p.coeff 1 = 0 := by
-    simp [p, coeff_one_mul_comm b a, hab]
-  obtain ⟨E, hEP, hPE, hEE, hself, hcomm⟩ := existsProjection (regular p) (fun f ↦ by
-    change ((regular p * regular p) f) = _
-    rw [← map_mul, hpp])
-  have hR (g : G) := hcomm (right g) (regular_right p g)
-  have he : E (delta (1 : G)) = 0 := by
-    apply (inner_self_eq_zero (𝕜 := ℂ)).mp
-    rw [hself, hEE, inner_delta, ← hPE (delta 1), trace_comm p E hR, hEP,
-      regular_delta_apply, hp₁]
-  have hd (g : G) : E (delta g) = 0 := by rw [← right_delta g, hR, he, map_zero]
-  have hz : regular p (delta 1) = 0 := by
-    calc
-      _ = E (regular p (delta 1)) := (hEP _).symm
-      _ = 0 := by simp [regular_delta, map_sum, hd]
-  suffices p = 0 from (sub_eq_zero.mp this).symm
-  ext x
-  change p.coeff x = 0
-  rw [← regular_delta_apply, hz]
-  rfl
 
 open MonoidAlgebra
 
-variable {K : Type*} [Field K] [CharZero K]
+noncomputable def v {G : Type*} : ℂ[G] →ₗ[ℂ] lp (fun _ : G ↦ ℂ) 2 where
+  toFun x := ⟨⇑x.coeff, (memℓp_zero x.coeff.hasFiniteSupport).of_exponent_ge zero_le⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
-/-- Specialize a finite type rational algebra at a complex point. -/
-private theorem existsComplexPoint (R : Type*) [CommRing R] [Nontrivial R]
-    [Algebra ℚ R] [Algebra.FiniteType ℚ R] : Nonempty (R →+* ℂ) := by
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
-  let := Ideal.Quotient.field m
-  have := finite_of_finite_type_of_isJacobsonRing ℚ (R ⧸ m)
-  exact ⟨(IsAlgClosed.lift : (R ⧸ m) →ₐ[ℚ] ℂ).toRingHom.comp (Ideal.Quotient.mk m)⟩
+theorem c {G : Type*} (x : ℂ[G]) (g : G) : v x g = x.coeff g := rfl
 
-private theorem liftCoeffs (R : Subalgebra ℚ K) (a : MonoidAlgebra K G)
-    (ha : Set.range a.coeff ⊆ R) :
-    ∃ x, mapRingHom G R.val.toRingHom x = a := by
-  change a ∈ Set.range (MonoidAlgebra.map (M := G) R.val.toRingHom.toAddMonoidHom)
-  rw [range_map]
-  exact fun i => ⟨⟨a.coeff i, ha ⟨i, rfl⟩⟩, rfl⟩
+variable {G : Type*} [Group G] (a b : ℂ[G])
 
-theorem fromComplex (hc : ∀ (a b : MonoidAlgebra ℂ G), a * b = 1 → b * a = 1)
-    (a b : MonoidAlgebra K G) (hab : a * b = 1) : b * a = 1 := by
+theorem adj : ∃ q, ∃ C : ℝ, (∀ x y, inner ℂ (v (a * x)) (v y) = inner ℂ (v x) (v (q * y))) ∧
+    ∀ x, ‖v (a * x)‖ ≤ C * ‖v x‖ := by
+  induction a using MonoidAlgebra.induction_on with
+  | of s =>
+    have h x y : inner ℂ (v (of ℂ G s * x)) (v y) = inner ℂ (v x) (v (of ℂ G s⁻¹ * y)) := by
+      rw [lp.inner_eq_tsum, ← (Equiv.mulLeft s).tsum_eq]
+      simp [c, lp.inner_eq_tsum]
+    refine ⟨_, 1, h, fun x ↦ ?_⟩
+    rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), h, ← mul_assoc, ← map_mul, inv_mul_cancel, map_one,
+      one_mul, ← norm_eq_sqrt_re_inner, one_mul]
+  | add f g h k =>
+    obtain ⟨⟨q, C, h, i⟩, r, D, k, j⟩ := And.intro h k
+    exact ⟨q + r, C + D, by simp [add_mul, h, k], fun x ↦ by
+      grw [add_mul, map_add, norm_add_le, i, j, add_mul]⟩
+  | smul r f h =>
+    obtain ⟨q, C, h, i⟩ := h
+    exact ⟨star r • q, ‖r‖ * C, by simp [h, mul_comm], fun x ↦ by
+      grw [smul_mul_assoc, map_smul, norm_smul, i, mul_assoc]⟩
+
+theorem tr : inner ℂ (v 1) (v (a * b)) = inner ℂ (v 1) (v (b * a)) := by
   classical
-  ext g
-  by_contra hn
-  let c := (1 - b * a).coeff g
-  have hne : c ≠ 0 := sub_ne_zero.mpr (Ne.symm hn)
-  let S := Set.range a.coeff ∪ Set.range b.coeff ∪ {c⁻¹}
-  let R := Algebra.adjoin ℚ S
-  have : Algebra.FiniteType ℚ R :=
-    Algebra.FiniteType.adjoin_of_finite ((a.coeff.finite_range.union b.coeff.finite_range).union
-      (Set.finite_singleton _))
-  obtain ⟨x, hx⟩ := liftCoeffs R a (fun _ hi => Algebra.subset_adjoin (Or.inl (Or.inl hi)))
-  obtain ⟨y, hy⟩ := liftCoeffs R b (fun _ hi => Algebra.subset_adjoin (Or.inl (Or.inr hi)))
-  let I := mapRingHom G R.val.toRingHom
-  have hxy : x * y = 1 := by
-    apply MonoidAlgebra.map_injective (M := G) R.val.toRingHom.toAddMonoidHom Subtype.val_injective
-    change I (x * y) = I 1
-    simpa only [map_mul, map_one, I, hx, hy] using hab
-  let r := (1 - y * x).coeff g
-  have hr : (r : K) = c := by
-    calc
-      _ = (I (1 - y * x)).coeff g := (coeff_mapRingHom R.val.toRingHom _ _).symm
-      _ = c := by simp only [map_sub, map_one, map_mul, I, hx, hy, c]
-  let t : R := ⟨c⁻¹, Algebra.subset_adjoin (Or.inr (Set.mem_singleton _))⟩
-  have hrt : r * t = 1 := Subtype.ext (by change (r : K) * c⁻¹ = 1; rw [hr, mul_inv_cancel₀ hne])
-  obtain ⟨φ⟩ := existsComplexPoint R
-  let J := mapRingHom G φ
-  have hyx := hc (J x) (J y) (by rw [← map_mul, hxy, map_one])
-  have hJ : J (1 - y * x) = 0 := by rw [map_sub, map_one, map_mul, hyx, sub_self]
-  have hz : φ r = 0 := by
-    simpa only [J, coeff_mapRingHom, coeff_zero, Finsupp.zero_apply, r] using
-      congrArg (fun z : MonoidAlgebra ℂ G => z.coeff g) hJ
-  have := congrArg φ hrt
-  simp [hz] at this
+  have h (x : ℂ[G]) : inner ℂ (v 1) (v x) = x.coeff 1 := by
+    simp [c, one_def, Finsupp.single_apply, lp.inner_eq_tsum, apply_ite]
+  simp [h, coeff_mul_apply_left a b, coeff_mul_apply_right b a, mul_comm]
 
-end
+theorem zr {p : ℂ[G]} (pp : p * p = p) (tp : inner ℂ (v 1) (v p) = 0) : v p = 0 := by
+  obtain ⟨q, C, h, hC⟩ := adj p
+  have m := @mul_le_mul_of_nonneg_left ℝ
+  obtain ⟨η, η0, hη⟩ : ∃ η > 0, η * (C ^ 2 + 1) = 1 :=
+    ⟨(C ^ 2 + 1)⁻¹, by positivity, inv_mul_cancel₀ (by positivity)⟩
+  have η1 : 0 ≤ 1 - η := by nlinarith [sq_nonneg C]
+  have l (k : ℕ) : ∃ w e, p - p * (q * w) = e ∧ w * p = w ∧ p * e = e ∧
+      ‖v e‖ ^ 2 ≤ (1 - η) ^ k * ‖v p‖ ^ 2 := by
+    induction k with
+    | zero => exact ⟨0, p, by simp [pp]⟩
+    | succ k ih =>
+      obtain ⟨w, e, he, hw, pe, ih⟩ := ih
+      refine ⟨w + (η : ℂ) • e, _, rfl, by simp [← he, add_mul, sub_mul, mul_assoc, pp, hw],
+        by simp [mul_sub, ← mul_assoc, pp], ?_⟩
+      have i := re_inner_le_norm (𝕜 := ℂ) (v e) (v (q * e))
+      rw [← h, pe, inner_self_eq_norm_sq] at i
+      rw [mul_add, mul_add, ← sub_sub, he, mul_smul_comm, mul_smul_comm, map_sub, map_smul, norm_sub_rev, norm_sub_sq (𝕜 := ℂ), inner_smul_left, h,
+        inner_self_eq_norm_sq_to_K, norm_smul, pow_succ (1 - η)]
+      simp [← Complex.ofReal_pow, abs_of_pos η0]
+      nlinarith [m (pow_le_pow_left₀ (norm_nonneg _) (hC (q * e)) 2) (sq_nonneg η), m (show
+        ‖v e‖ ^ 2 ≤ ‖v (q * e)‖ ^ 2 by nlinarith [sq_nonneg (‖v e‖ - ‖v (q * e)‖)]) η0.le,
+        m ih η1, congr(η * $hη * ‖v (q * e)‖ ^ 2), sq_nonneg (η * ‖v (q * e)‖)]
+  let K := 4 * C ^ 2 * ‖v (1 : ℂ[G])‖ + 2 * (C ^ 2 + 1) * ‖v p‖
+  have H k : ‖v p‖ ^ 4 ≤ (1 - η) ^ k * (‖v p‖ ^ 2 * K ^ 2) := by
+    obtain ⟨w, e, he, hw, pe, l⟩ := l k
+    have hX : ‖v (q * w)‖ ^ 2 ≤ ‖v (1 : ℂ[G])‖ * ‖v e‖ + ‖v e‖ * ‖v (q * w)‖ := by
+      rw [← inner_self_eq_norm_sq (𝕜 := ℂ), ← h, show inner ℂ (v (p * (q * w))) (v w) =
+          -inner ℂ (v 1) (v e) - inner ℂ (v e) (v (q * w)) by
+        rw [← h, pe, ← he, map_sub, inner_sub_right, tp, tr, mul_assoc, hw, ← h, mul_one,
+          inner_sub_left]
+        ring]
+      grw [RCLike.re_le_norm, norm_sub_le, norm_neg, norm_inner_le_norm, norm_inner_le_norm]
+    have i := m (show ‖v e‖ ≤ ‖v p‖ from (sq_le_sq₀ (by simp) (by simp)).1
+      (by grw [l, pow_le_one₀ η1 (by linarith), one_mul])) (norm_nonneg (v e))
+    have j : ‖v p‖ ^ 2 ≤ (C * ‖v (q * w)‖ + ‖v e‖) ^ 2 := by
+      grw [← hC, ← norm_add_le, ← map_add, ← he, add_sub_cancel]
+    have : ‖v p‖ ^ 2 ≤ ‖v e‖ * K := by
+      nlinarith [m hX (sq_nonneg C), m i (sq_nonneg C), sq_nonneg (C * ‖v (q * w)‖ - ‖v e‖),
+        sq_nonneg (C * (‖v (q * w)‖ - ‖v e‖))]
+    grw [pow_mul ‖v p‖ 2 2, this, mul_pow, l, mul_assoc]
+  simpa using ((ge_of_tendsto' ((tendsto_pow_atTop_nhds_zero_of_lt_one η1
+      (by linarith)).mul_const _) H).trans_eq (zero_mul _)).antisymm (by positivity)
 
-end OMA.KaplanskyDF
-
+open MvPolynomial in
 theorem OMA.solution :
     type_of% @Kaplansky.direct_finiteness_conjecture.variants.char_zero := by
   intro K _ _ G _
-  exact ⟨fun {a b} hab ↦ OMA.KaplanskyDF.fromComplex OMA.KaplanskyDF.complex_direct a b hab⟩
+  refine ⟨fun {a b} hab ↦ ?_⟩
+  symm
+  rw [← sub_eq_zero]
+  ext g
+  let S := Set.range a.coeff ∪ Set.range b.coeff
+  have : Finite S := (a.coeff.finite_range.union b.coeff.finite_range).to_subtype
+  let φ := eval₂Hom (algebraMap ℚ K) fun s : S ↦ s.1
+  have l (x : K[G]) (h : ∀ i, x.coeff i ∈ S) : x ∈ Set.range (mapRingHom G φ) :=
+    (MonoidAlgebra.range_map φ.toAddMonoidHom).ge fun i ↦ ⟨.X ⟨_, h i⟩, by simp [φ]⟩
+  obtain ⟨X, hX⟩ := l a fun i ↦ .inl ⟨i, rfl⟩
+  obtain ⟨Y, hY⟩ := l b fun i ↦ .inr ⟨i, rfl⟩
+  have : (1 - Y * X).coeff g ∈ RingHom.ker φ :=
+      (IsPrime.vanishingIdeal_zeroLocus (K := ℂ) _ (h := RingHom.ker_isPrime φ)).le fun x hx ↦ by
+    let ψ := mapRingHom G (eval₂Hom (algebraMap ℚ ℂ) x)
+    have h : ψ X * ψ Y = 1 := by
+      rw [← map_mul, ← sub_eq_zero, ← map_one ψ, ← map_sub]
+      ext i
+      exact (coeff_mapRingHom _ _ _).trans (hx _ ((coeff_mapRingHom φ _ _).symm.trans
+        (by simp [hX, hY, hab])))
+    have : v (ψ (1 - Y * X)) = 0 := by
+      rw [map_sub, map_mul, map_one]
+      exact zr (IsIdempotentElem.one_sub
+        (show _ = _ by rw [mul_assoc, ← mul_assoc (ψ X), h, one_mul])) (by simp [tr (ψ Y), h])
+    exact (coeff_mapRingHom _ _ _).symm.trans congr($this g)
+  simpa [hX, hY] using (coeff_mapRingHom φ _ g).trans this

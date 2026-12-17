@@ -59,50 +59,50 @@ private lemma Mat2.step_zero_collapse (x y : ℕ) :
   simp only [Mat2.mul, Mat2.step, Mat2.mk.injEq, Nat.cast_add]
   exact ⟨by ring, by ring, by ring, by ring⟩
 
-private def matProd : List ℕ → Mat2
+private def q39 : List ℕ → Mat2
   | [] => Mat2.one
-  | x :: xs => Mat2.mul (Mat2.step x) (matProd xs)
+  | x :: xs => Mat2.mul (Mat2.step x) (q39 xs)
 
-private lemma matProd_append (xs ys : List ℕ) :
-    matProd (xs ++ ys) = Mat2.mul (matProd xs) (matProd ys) := by
+private lemma q13 (xs ys : List ℕ) :
+    q39 (xs ++ ys) = Mat2.mul (q39 xs) (q39 ys) := by
   induction xs with
-  | nil => simp [matProd, Mat2.one_mul]
-  | cons x xs ih => simp [matProd, ih, Mat2.mul_assoc]
+  | nil => simp [q39, Mat2.one_mul]
+  | cons x xs ih => simp [q39, ih, Mat2.mul_assoc]
 
-private lemma matProd_reverse (xs : List ℕ) :
-    matProd xs.reverse = (matProd xs).transpose := by
+private lemma q10 (xs : List ℕ) :
+    q39 xs.reverse = (q39 xs).transpose := by
   induction xs with
   | nil => rfl
   | cons x xs ih =>
-    simp [List.reverse_cons, matProd_append, matProd, ih, Mat2.mul_one,
+    simp [List.reverse_cons, q13, q39, ih, Mat2.mul_one,
       Mat2.transpose_mul, Mat2.transpose_step]
 
-private lemma det_matProd (xs : List ℕ) : (matProd xs).det = (-1 : ℤ) ^ xs.length := by
+private lemma q23 (xs : List ℕ) : (q39 xs).det = (-1 : ℤ) ^ xs.length := by
   induction xs with
-  | nil => simp [matProd, Mat2.det_one]
+  | nil => simp [q39, Mat2.det_one]
   | cons x xs ih =>
-    simp [matProd, Mat2.det_mul, Mat2.det_step, ih, pow_succ']
+    simp [q39, Mat2.det_mul, Mat2.det_step, ih, pow_succ']
 
-private lemma matProd_nonneg (xs : List ℕ) :
-    0 ≤ (matProd xs).a ∧ 0 ≤ (matProd xs).b ∧ 0 ≤ (matProd xs).c ∧ 0 ≤ (matProd xs).d := by
+private lemma q15 (xs : List ℕ) :
+    0 ≤ (q39 xs).a ∧ 0 ≤ (q39 xs).b ∧ 0 ≤ (q39 xs).c ∧ 0 ≤ (q39 xs).d := by
   induction xs with
-  | nil => simp [matProd, Mat2.one]
+  | nil => simp [q39, Mat2.one]
   | cons x xs ih =>
     rcases ih with ⟨ha, hb, hc, hd⟩
-    simp only [matProd, Mat2.mul, Mat2.step, one_mul, zero_mul, add_zero]
+    simp only [q39, Mat2.mul, Mat2.step, one_mul, zero_mul, add_zero]
     exact ⟨by positivity, by positivity, ha, hb⟩
 
-private lemma matProd_pos_a (xs : List ℕ) (h : ∀ a ∈ xs, 1 ≤ a) : 0 < (matProd xs).a := by
+private lemma q19 (xs : List ℕ) (h : ∀ a ∈ xs, 1 ≤ a) : 0 < (q39 xs).a := by
   induction xs with
-  | nil => simp [matProd, Mat2.one]
+  | nil => simp [q39, Mat2.one]
   | cons x xs ih =>
     have hx : (1 : ℤ) ≤ (x : ℤ) := by exact_mod_cast h x (by simp)
-    have ha : 0 < (matProd xs).a := ih fun a ha => h a (by simp [ha])
-    have hc : 0 ≤ (matProd xs).c := (matProd_nonneg xs).2.2.1
-    simp only [matProd, Mat2.mul, Mat2.step, one_mul]
+    have ha : 0 < (q39 xs).a := ih fun a ha => h a (by simp [ha])
+    have hc : 0 ≤ (q39 xs).c := (q15 xs).2.2.1
+    simp only [q39, Mat2.mul, Mat2.step, one_mul]
     nlinarith
 
-private lemma folding_identity_one (U : Mat2) (hdet : U.det = -1) :
+private lemma q3 (U : Mat2) (hdet : U.det = -1) :
     let M := Mat2.mul U (Mat2.step 1)
     let M' := Mat2.mul (Mat2.mul (Mat2.mul U (Mat2.step 2)) (Mat2.step 0)) U.transpose
     M'.a = M.a ^ 2 ∧ M'.c = M.c * M.a + 1 := by
@@ -130,73 +130,73 @@ private def d (n : ℕ) : ℕ :=
 termination_by n
 decreasing_by all_goals omega
 
-private lemma d_zero : d 0 = 4 := by rw [d]; simp
+private lemma q41 : d 0 = 4 := by rw [d]; simp
 
-private lemma d_mod8_0 {n : ℕ} (h : n % 8 = 0) : d n = d (n / 2) := by
+private lemma q38 {n : ℕ} (h : n % 8 = 0) : d n = d (n / 2) := by
   by_cases h0 : n = 0
   · subst h0; rfl
   · conv_lhs => rw [d]
     simp [h0, h]
 
-private lemma d_mod8_1 {n : ℕ} (h : n % 8 = 1) : d n = 2 := by
+private lemma q32 {n : ℕ} (h : n % 8 = 1) : d n = 2 := by
   conv_lhs => rw [d]
   have hne : n ≠ 0 := by omega
   simp [hne, h]
 
-private lemma d_mod8_2 {n : ℕ} (h : n % 8 = 2) : d n = 4 := by
+private lemma q36 {n : ℕ} (h : n % 8 = 2) : d n = 4 := by
   conv_lhs => rw [d]
   have hne : n ≠ 0 := by omega
   simp [hne, h]
 
-private lemma d_mod8_3 {n : ℕ} (h : n % 8 = 3) :
+private lemma q34 {n : ℕ} (h : n % 8 = 3) :
     d n = if (n / 8) % 2 = 0 then 4 else 6 := by
   conv_lhs => rw [d]
   have hne : n ≠ 0 := by omega
   simp [hne, h]
 
-private lemma d_mod8_4 {n : ℕ} (h : n % 8 = 4) :
+private lemma q37 {n : ℕ} (h : n % 8 = 4) :
     d n = if (n / 8) % 2 = 0 then 6 else 4 := by
   conv_lhs => rw [d]
   have hne : n ≠ 0 := by omega
   simp [hne, h]
 
-private lemma d_mod8_5 {n : ℕ} (h : n % 8 = 5) : d n = 4 := by
+private lemma q35 {n : ℕ} (h : n % 8 = 5) : d n = 4 := by
   conv_lhs => rw [d]
   have hne : n ≠ 0 := by omega
   simp [hne, h]
 
-private lemma d_mod8_6 {n : ℕ} (h : n % 8 = 6) : d n = 2 := by
+private lemma q31 {n : ℕ} (h : n % 8 = 6) : d n = 2 := by
   conv_lhs => rw [d]
   have hne : n ≠ 0 := by omega
   simp [hne, h]
 
-private lemma d_mod8_7 {n : ℕ} (h : n % 8 = 7) : d n = d (n / 2) := by
+private lemma q29 {n : ℕ} (h : n % 8 = 7) : d n = d (n / 2) := by
   conv_lhs => rw [d]
   have hne : n ≠ 0 := by omega
   simp [hne, h]
 
-private lemma d_ge_two_and_even (n : ℕ) : 2 ≤ d n ∧ Even (d n) := by
+private lemma q8 (n : ℕ) : 2 ≤ d n ∧ Even (d n) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases h0 : n = 0
-    · subst h0; rw [d_zero]; exact ⟨by omega, ⟨2, rfl⟩⟩
+    · subst h0; rw [q41]; exact ⟨by omega, ⟨2, rfl⟩⟩
     · have hdiv : n / 2 < n := by omega
       have hmod : n % 8 = 0 ∨ n % 8 = 1 ∨ n % 8 = 2 ∨ n % 8 = 3 ∨
           n % 8 = 4 ∨ n % 8 = 5 ∨ n % 8 = 6 ∨ n % 8 = 7 := by omega
       rcases hmod with h | h | h | h | h | h | h | h
-      · rw [d_mod8_0 h]; exact ih _ hdiv
-      · rw [d_mod8_1 h]; exact ⟨by omega, ⟨1, rfl⟩⟩
-      · rw [d_mod8_2 h]; exact ⟨by omega, ⟨2, rfl⟩⟩
-      · rw [d_mod8_3 h]; split_ifs <;> exact ⟨by omega, by first | exact ⟨2, rfl⟩ | exact ⟨3, rfl⟩⟩
-      · rw [d_mod8_4 h]; split_ifs <;> exact ⟨by omega, by first | exact ⟨3, rfl⟩ | exact ⟨2, rfl⟩⟩
-      · rw [d_mod8_5 h]; exact ⟨by omega, ⟨2, rfl⟩⟩
-      · rw [d_mod8_6 h]; exact ⟨by omega, ⟨1, rfl⟩⟩
-      · rw [d_mod8_7 h]; exact ih _ hdiv
+      · rw [q38 h]; exact ih _ hdiv
+      · rw [q32 h]; exact ⟨by omega, ⟨1, rfl⟩⟩
+      · rw [q36 h]; exact ⟨by omega, ⟨2, rfl⟩⟩
+      · rw [q34 h]; split_ifs <;> exact ⟨by omega, by first | exact ⟨2, rfl⟩ | exact ⟨3, rfl⟩⟩
+      · rw [q37 h]; split_ifs <;> exact ⟨by omega, by first | exact ⟨3, rfl⟩ | exact ⟨2, rfl⟩⟩
+      · rw [q35 h]; exact ⟨by omega, ⟨2, rfl⟩⟩
+      · rw [q31 h]; exact ⟨by omega, ⟨1, rfl⟩⟩
+      · rw [q29 h]; exact ih _ hdiv
 
-private lemma d_pow_two (k : ℕ) : d (2 ^ (k + 2)) = 6 := by
+private lemma q28 (k : ℕ) : d (2 ^ (k + 2)) = 6 := by
   induction k with
   | zero =>
-    rw [show 2 ^ (0 + 2) = 4 by norm_num, d_mod8_4 (by omega)]
+    rw [show 2 ^ (0 + 2) = 4 by norm_num, q37 (by omega)]
     simp
   | succ k ih =>
     have hpow : 2 ^ (k + 1 + 2) = 2 * 2 ^ (k + 2) := by
@@ -204,12 +204,12 @@ private lemma d_pow_two (k : ℕ) : d (2 ^ (k + 2)) = 6 := by
     have h8 : 8 ∣ 2 ^ (k + 1 + 2) := by
       rw [show k + 1 + 2 = k + 3 by omega, pow_add]
       exact ⟨2 ^ k, by ring⟩
-    rw [d_mod8_0 (Nat.mod_eq_zero_of_dvd h8), hpow, Nat.mul_div_cancel_left _ (by omega), ih]
+    rw [q38 (Nat.mod_eq_zero_of_dvd h8), hpow, Nat.mul_div_cancel_left _ (by omega), ih]
 
-private lemma d_pow_two_sub_one (k : ℕ) : d (2 ^ (k + 2) - 1) = 4 := by
+private lemma q6 (k : ℕ) : d (2 ^ (k + 2) - 1) = 4 := by
   induction k with
   | zero =>
-    rw [show 2 ^ (0 + 2) - 1 = 3 by norm_num, d_mod8_3 (by omega)]
+    rw [show 2 ^ (0 + 2) - 1 = 3 by norm_num, q34 (by omega)]
     simp
   | succ k ih =>
     have h8 : 8 ∣ 2 ^ (k + 1 + 2) := by
@@ -225,9 +225,9 @@ private lemma d_pow_two_sub_one (k : ℕ) : d (2 ^ (k + 2) - 1) = 4 := by
         rw [show k + 1 + 2 = (k + 2) + 1 by omega, pow_succ']
       have hp : 1 ≤ 2 ^ (k + 2) := Nat.one_le_pow _ _ (by omega)
       omega
-    rw [d_mod8_7 hmod7, hdiv, ih]
+    rw [q29 hmod7, hdiv, ih]
 
-private lemma d_reflect (k : ℕ) :
+private lemma q27 (k : ℕ) :
     ∀ j : ℕ, 1 ≤ j → j < 2 ^ (k + 2) → d (2 ^ (k + 2) + j) = d (2 ^ (k + 2) - 1 - j) := by
   induction k with
   | zero =>
@@ -235,11 +235,11 @@ private lemma d_reflect (k : ℕ) :
     have hj : j = 1 ∨ j = 2 ∨ j = 3 := by omega
     rcases hj with rfl | rfl | rfl
     · rw [show 2 ^ (0 + 2) + 1 = 5 by norm_num, show 2 ^ (0 + 2) - 1 - 1 = 2 by norm_num,
-        d_mod8_5 (by omega), d_mod8_2 (by omega)]
+        q35 (by omega), q36 (by omega)]
     · rw [show 2 ^ (0 + 2) + 2 = 6 by norm_num, show 2 ^ (0 + 2) - 1 - 2 = 1 by norm_num,
-        d_mod8_6 (by omega), d_mod8_1 (by omega)]
+        q31 (by omega), q32 (by omega)]
     · rw [show 2 ^ (0 + 2) + 3 = 7 by norm_num, show 2 ^ (0 + 2) - 1 - 3 = 0 by norm_num,
-        d_mod8_7 (by omega), show 7 / 2 = 3 by norm_num, d_mod8_3 (by omega), d_zero]
+        q29 (by omega), show 7 / 2 = 3 by norm_num, q34 (by omega), q41]
       simp
   | succ k ih =>
     intro j hj1 hj2
@@ -262,72 +262,72 @@ private lemma d_reflect (k : ℕ) :
         j % 8 = 4 ∨ j % 8 = 5 ∨ j % 8 = 6 ∨ j % 8 = 7 := by omega
     rcases hmod with h | h | h | h | h | h | h | h
     · -- j % 8 = 0
-      rw [d_mod8_0 (n := 2 * m + j) (by omega),
-          d_mod8_7 (n := 2 * m - 1 - j) (by omega)]
+      rw [q38 (n := 2 * m + j) (by omega),
+          q29 (n := 2 * m - 1 - j) (by omega)]
       have h1 : (2 * m + j) / 2 = m + j / 2 := by omega
       have h2 : (2 * m - 1 - j) / 2 = m - 1 - j / 2 := by omega
       rw [h1, h2]
       exact ih (j / 2) (by omega) (by omega)
     · -- j % 8 = 1
-      rw [d_mod8_1 (by omega), d_mod8_6 (by omega)]
+      rw [q32 (by omega), q31 (by omega)]
     · -- j % 8 = 2
-      rw [d_mod8_2 (by omega), d_mod8_5 (by omega)]
+      rw [q36 (by omega), q35 (by omega)]
     · -- j % 8 = 3
-      rw [d_mod8_3 (by omega), d_mod8_4 (by omega)]
+      rw [q34 (by omega), q37 (by omega)]
       have hopp : ((2 * m + j) / 8 + (2 * m - 1 - j) / 8) % 2 = 1 := by omega
       split_ifs <;> first | rfl | omega
     · -- j % 8 = 4
-      rw [d_mod8_4 (by omega), d_mod8_3 (by omega)]
+      rw [q37 (by omega), q34 (by omega)]
       have hopp : ((2 * m + j) / 8 + (2 * m - 1 - j) / 8) % 2 = 1 := by omega
       split_ifs <;> first | rfl | omega
     · -- j % 8 = 5
-      rw [d_mod8_5 (by omega), d_mod8_2 (by omega)]
+      rw [q35 (by omega), q36 (by omega)]
     · -- j % 8 = 6
-      rw [d_mod8_6 (by omega), d_mod8_1 (by omega)]
+      rw [q31 (by omega), q32 (by omega)]
     · -- j % 8 = 7
-      rw [d_mod8_7 (n := 2 * m + j) (by omega),
-          d_mod8_0 (n := 2 * m - 1 - j) (by omega)]
+      rw [q29 (n := 2 * m + j) (by omega),
+          q38 (n := 2 * m - 1 - j) (by omega)]
       have h1 : (2 * m + j) / 2 = m + j / 2 := by omega
       have h2 : (2 * m - 1 - j) / 2 = m - 1 - j / 2 := by omega
       rw [h1, h2]
       exact ih (j / 2) (by omega) (by omega)
 
-private def foldList : ℕ → List ℕ
+private def q33 : ℕ → List ℕ
   | 0 => [4, 2, 4, 4]
-  | k + 1 => foldList k ++ [6] ++ (foldList k).dropLast.reverse
+  | k + 1 => q33 k ++ [6] ++ (q33 k).dropLast.reverse
 
-private lemma foldList_length (k : ℕ) : (foldList k).length = 2 ^ (k + 2) := by
+private lemma q12 (k : ℕ) : (q33 k).length = 2 ^ (k + 2) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    simp only [foldList, List.length_append, List.length_reverse, List.length_dropLast,
+    simp only [q33, List.length_append, List.length_reverse, List.length_dropLast,
       List.length_cons, List.length_nil, ih]
     have hpos : 1 ≤ 2 ^ (k + 2) := Nat.one_le_pow _ _ (by omega)
     have h2 : 2 ^ (k + 1 + 2) = 2 * 2 ^ (k + 2) := by
       rw [show k + 1 + 2 = (k + 2) + 1 by omega, pow_succ']
     omega
 
-private lemma foldList_getElem (k : ℕ) :
-    ∀ i (hi : i < (foldList k).length), (foldList k)[i] = d i := by
+private lemma q9 (k : ℕ) :
+    ∀ i (hi : i < (q33 k).length), (q33 k)[i] = d i := by
   induction k with
   | zero =>
     intro i hi
     have hi4 : i < 4 := hi
     have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
     rcases hcases with rfl | rfl | rfl | rfl
-    · simp [foldList, d_zero]
-    · simp [foldList, d_mod8_1 (by omega : 1 % 8 = 1)]
-    · simp [foldList, d_mod8_2 (by omega : 2 % 8 = 2)]
-    · simp [foldList, d_mod8_3 (by omega : 3 % 8 = 3)]
+    · simp [q33, q41]
+    · simp [q33, q32 (by omega : 1 % 8 = 1)]
+    · simp [q33, q36 (by omega : 2 % 8 = 2)]
+    · simp [q33, q34 (by omega : 3 % 8 = 3)]
   | succ k ih =>
     intro i hi
     set m := 2 ^ (k + 2)
-    have hlen_k : (foldList k).length = m := foldList_length k
+    have hlen_k : (q33 k).length = m := q12 k
     have hm_pos : 1 ≤ m := Nat.one_le_pow _ _ (by omega)
-    have hlen_next : (foldList (k + 1)).length = 2 * m := by
-      rw [foldList_length, show k + 1 + 2 = (k + 2) + 1 by omega, pow_succ']
+    have hlen_next : (q33 (k + 1)).length = 2 * m := by
+      rw [q12, show k + 1 + 2 = (k + 2) + 1 by omega, pow_succ']
     have hi2m : i < 2 * m := by omega
-    simp only [foldList]
+    simp only [q33]
     by_cases h1 : i < m
     · rw [List.getElem_append_left (by simp [hlen_k]; omega),
           List.getElem_append_left (by omega)]
@@ -336,61 +336,61 @@ private lemma foldList_getElem (k : ℕ) :
       · subst h2
         rw [List.getElem_append_left (by simp [hlen_k]),
             List.getElem_append_right (by omega)]
-        simp [hlen_k, m, d_pow_two k]
+        simp [hlen_k, m, q28 k]
       · rw [List.getElem_append_right (by simp [hlen_k]; omega)]
-        have hlen_pre : (foldList k ++ [6]).length = m + 1 := by simp [hlen_k]
-        have hlen_drop : (foldList k).dropLast.length = m - 1 := by
+        have hlen_pre : (q33 k ++ [6]).length = m + 1 := by simp [hlen_k]
+        have hlen_drop : (q33 k).dropLast.length = m - 1 := by
           rw [List.length_dropLast, hlen_k]
         rw [List.getElem_reverse]
-        have hidx : (foldList k).dropLast.length - 1 - (i - (foldList k ++ [6]).length) =
+        have hidx : (q33 k).dropLast.length - 1 - (i - (q33 k ++ [6]).length) =
             m - 1 - (i - m) := by omega
         rw [List.getElem_dropLast]
         have heq_idx :
-            (foldList k)[(foldList k).dropLast.length - 1 - (i - (foldList k ++ [6]).length)]'(by omega) =
-              (foldList k)[m - 1 - (i - m)]'(by omega) := by
+            (q33 k)[(q33 k).dropLast.length - 1 - (i - (q33 k ++ [6]).length)]'(by omega) =
+              (q33 k)[m - 1 - (i - m)]'(by omega) := by
           congr 1
         rw [heq_idx, ih (m - 1 - (i - m)) (by omega)]
-        have href := d_reflect k (i - m) (by omega) (by omega)
+        have href := q27 k (i - m) (by omega) (by omega)
         have him : m + (i - m) = i := by omega
         rw [him] at href
         exact href.symm
 
-private lemma foldList_dropLast_append_four (k : ℕ) :
-    (foldList k).dropLast ++ [4] = foldList k := by
-  have hlen : (foldList k).length = 2 ^ (k + 2) := foldList_length k
-  have hpos : 1 ≤ (foldList k).length := by
+private lemma q1 (k : ℕ) :
+    (q33 k).dropLast ++ [4] = q33 k := by
+  have hlen : (q33 k).length = 2 ^ (k + 2) := q12 k
+  have hpos : 1 ≤ (q33 k).length := by
     rw [hlen]; exact Nat.one_le_pow _ _ (by omega)
-  have hne : foldList k ≠ [] := by
+  have hne : q33 k ≠ [] := by
     intro h; rw [h] at hpos; simp at hpos
-  have hlast : (foldList k).getLast hne = 4 := by
-    rw [List.getLast_eq_getElem, foldList_getElem k ((foldList k).length - 1) (by omega), hlen]
-    exact d_pow_two_sub_one k
+  have hlast : (q33 k).getLast hne = 4 := by
+    rw [List.getLast_eq_getElem, q9 k ((q33 k).length - 1) (by omega), hlen]
+    exact q6 k
   rw [← hlast, List.dropLast_append_getLast hne]
 
-private def uList (k : ℕ) : List ℕ := 1 :: foldList k
+private def q44 (k : ℕ) : List ℕ := 1 :: q33 k
 
-private lemma matProd_uList (k : ℕ) :
-    (matProd (uList k ++ [1])).a = (2 : ℤ) ^ (2 ^ (k + 3)) ∧
-      ((matProd (uList k ++ [1])).c : ℝ) / ((matProd (uList k ++ [1])).a : ℝ) =
+private lemma q18 (k : ℕ) :
+    (q39 (q44 k ++ [1])).a = (2 : ℤ) ^ (2 ^ (k + 3)) ∧
+      ((q39 (q44 k ++ [1])).c : ℝ) / ((q39 (q44 k ++ [1])).a : ℝ) =
         ∑ r ∈ Finset.range (k + 4), (1 : ℝ) / (2 : ℝ) ^ (2 ^ r) := by
   induction k with
   | zero =>
-    have ha : (matProd (uList 0 ++ [1])).a = 256 := by
-      simp [uList, foldList, matProd, Mat2.mul, Mat2.step, Mat2.one]
-    have hc : (matProd (uList 0 ++ [1])).c = 209 := by
-      simp [uList, foldList, matProd, Mat2.mul, Mat2.step, Mat2.one]
+    have ha : (q39 (q44 0 ++ [1])).a = 256 := by
+      simp [q44, q33, q39, Mat2.mul, Mat2.step, Mat2.one]
+    have hc : (q39 (q44 0 ++ [1])).c = 209 := by
+      simp [q44, q33, q39, Mat2.mul, Mat2.step, Mat2.one]
     refine ⟨by rw [ha]; norm_num, ?_⟩
     rw [ha, hc]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero]
     norm_num
   | succ k ih =>
     rcases ih with ⟨ha_k, hsum_k⟩
-    set U := matProd (uList k)
+    set U := q39 (q44 k)
     have hdet_U : U.det = -1 := by
       dsimp only [U]
-      rw [det_matProd]
-      have hlen : (uList k).length = 2 ^ (k + 2) + 1 := by
-        simp [uList, foldList_length]
+      rw [q23]
+      have hlen : (q44 k).length = 2 ^ (k + 2) + 1 := by
+        simp [q44, q12]
       rw [hlen]
       have heven : Even (2 ^ (k + 2)) := by
         rw [show k + 2 = (k + 1) + 1 by omega, pow_succ']
@@ -398,48 +398,48 @@ private lemma matProd_uList (k : ℕ) :
       rcases heven with ⟨t, ht⟩
       have hodd : Odd (2 ^ (k + 2) + 1) := ⟨t, by omega⟩
       exact hodd.neg_one_pow
-    have hM_eq : matProd (uList k ++ [1]) = Mat2.mul U (Mat2.step 1) := by
-      rw [matProd_append]
-      simp [U, matProd, Mat2.mul_one]
-    have hrev : (uList k).reverse = 4 :: (foldList k).dropLast.reverse ++ [1] := by
-      have h1 : uList k = [1] ++ (foldList k).dropLast ++ [4] := by
-        simp only [uList, List.cons_append]
+    have hM_eq : q39 (q44 k ++ [1]) = Mat2.mul U (Mat2.step 1) := by
+      rw [q13]
+      simp [U, q39, Mat2.mul_one]
+    have hrev : (q44 k).reverse = 4 :: (q33 k).dropLast.reverse ++ [1] := by
+      have h1 : q44 k = [1] ++ (q33 k).dropLast ++ [4] := by
+        simp only [q44, List.cons_append]
         congr 1
-        exact (foldList_dropLast_append_four k).symm
+        exact (q1 k).symm
       rw [h1]
       simp [List.reverse_append]
     have hM'_eq :
-        matProd (uList (k + 1) ++ [1]) =
+        q39 (q44 (k + 1) ++ [1]) =
           Mat2.mul (Mat2.mul (Mat2.mul U (Mat2.step 2)) (Mat2.step 0)) U.transpose := by
-      have h1 : U.transpose = matProd (uList k).reverse := (matProd_reverse (uList k)).symm
+      have h1 : U.transpose = q39 (q44 k).reverse := (q10 (q44 k)).symm
       rw [h1, hrev]
-      have h2 : matProd (4 :: (foldList k).dropLast.reverse ++ [1]) =
-          Mat2.mul (Mat2.step 4) (Mat2.mul (matProd (foldList k).dropLast.reverse) (Mat2.step 1)) := by
-        simp only [List.cons_append, matProd, matProd_append, Mat2.mul_one]
+      have h2 : q39 (4 :: (q33 k).dropLast.reverse ++ [1]) =
+          Mat2.mul (Mat2.step 4) (Mat2.mul (q39 (q33 k).dropLast.reverse) (Mat2.step 1)) := by
+        simp only [List.cons_append, q39, q13, Mat2.mul_one]
       rw [h2]
       have h3 :
           Mat2.mul (Mat2.mul (Mat2.mul U (Mat2.step 2)) (Mat2.step 0))
               (Mat2.mul (Mat2.step 4)
-                (Mat2.mul (matProd (foldList k).dropLast.reverse) (Mat2.step 1))) =
+                (Mat2.mul (q39 (q33 k).dropLast.reverse) (Mat2.step 1))) =
             Mat2.mul U
               (Mat2.mul (Mat2.mul (Mat2.mul (Mat2.step 2) (Mat2.step 0)) (Mat2.step 4))
-                (Mat2.mul (matProd (foldList k).dropLast.reverse) (Mat2.step 1))) := by
+                (Mat2.mul (q39 (q33 k).dropLast.reverse) (Mat2.step 1))) := by
         simp only [Mat2.mul_assoc]
       rw [h3, Mat2.step_zero_collapse 2 4]
-      simp only [uList, foldList, List.cons_append, matProd, matProd_append, Mat2.mul_one,
+      simp only [q44, q33, List.cons_append, q39, q13, Mat2.mul_one,
         Mat2.mul_assoc, U]
-    have hfold := folding_identity_one U hdet_U
+    have hfold := q3 U hdet_U
     rw [← hM_eq, ← hM'_eq] at hfold
     rcases hfold with ⟨ha_next, hc_next⟩
-    have ha_final : (matProd (uList (k + 1) ++ [1])).a = (2 : ℤ) ^ (2 ^ (k + 1 + 3)) := by
+    have ha_final : (q39 (q44 (k + 1) ++ [1])).a = (2 : ℤ) ^ (2 ^ (k + 1 + 3)) := by
       rw [ha_next, ha_k, ← pow_mul, ← pow_succ]
     refine ⟨ha_final, ?_⟩
     rw [hc_next, ha_next, Finset.sum_range_succ, ← hsum_k]
-    have hqk_ne : ((matProd (uList k ++ [1])).a : ℝ) ≠ 0 := by
+    have hqk_ne : ((q39 (q44 k ++ [1])).a : ℝ) ≠ 0 := by
       rw [ha_k]
       exact_mod_cast (pow_ne_zero _ (by omega : (2 : ℤ) ≠ 0))
-    have hqk_sq : (((matProd (uList k ++ [1])).a : ℝ) ^ 2) = (2 : ℝ) ^ (2 ^ (k + 4)) := by
-      have h1 : ((matProd (uList k ++ [1])).a : ℝ) = (2 : ℝ) ^ (2 ^ (k + 3)) := by
+    have hqk_sq : (((q39 (q44 k ++ [1])).a : ℝ) ^ 2) = (2 : ℝ) ^ (2 ^ (k + 4)) := by
+      have h1 : ((q39 (q44 k ++ [1])).a : ℝ) = (2 : ℝ) ^ (2 ^ (k + 3)) := by
         exact_mod_cast ha_k
       rw [h1, ← pow_mul, ← pow_succ]
     push_cast
@@ -447,97 +447,97 @@ private lemma matProd_uList (k : ℕ) :
 
 -- Section 3: Evaluating finite continued fractions, scaling by 1/2, and matching r / c
 
-private noncomputable def cfEval : List ℕ → ℝ → ℝ
+private noncomputable def q43 : List ℕ → ℝ → ℝ
   | [], t => t
-  | a :: ds, t => 1 / ((a : ℝ) + cfEval ds t)
+  | a :: ds, t => 1 / ((a : ℝ) + q43 ds t)
 
-private lemma cfEval_bounds (ds : List ℕ) (t : ℝ)
+private lemma q20 (ds : List ℕ) (t : ℝ)
     (hds : ∀ a ∈ ds, 1 ≤ a) (ht0 : 0 < t) (ht1 : t < 1) :
-    0 < cfEval ds t ∧ cfEval ds t < 1 := by
+    0 < q43 ds t ∧ q43 ds t < 1 := by
   induction ds with
   | nil => exact ⟨ht0, ht1⟩
   | cons a ds ih =>
     have ha : (1 : ℝ) ≤ (a : ℝ) := by exact_mod_cast hds a (by simp)
     rcases ih (fun b hb => hds b (by simp [hb])) with ⟨h0, _⟩
-    have hden : (1 : ℝ) < (a : ℝ) + cfEval ds t := by linarith
-    simp only [cfEval]
+    have hden : (1 : ℝ) < (a : ℝ) + q43 ds t := by linarith
+    simp only [q43]
     refine ⟨by positivity, ?_⟩
     exact (div_lt_one (by linarith)).mpr hden
 
-private lemma cfEval_pos (ds : List ℕ) (t : ℝ) (ht0 : 0 < t) : 0 < cfEval ds t := by
+private lemma q26 (ds : List ℕ) (t : ℝ) (ht0 : 0 < t) : 0 < q43 ds t := by
   induction ds with
   | nil => exact ht0
   | cons a ds ih =>
-    simp only [cfEval]
+    simp only [q43]
     positivity
 
-private lemma cfEval_eq_matProd (ds : List ℕ) (t : ℝ)
+private lemma q5 (ds : List ℕ) (t : ℝ)
     (hds : ∀ a ∈ ds, 1 ≤ a) (ht0 : 0 < t) :
-    cfEval ds t =
-      (((matProd ds).c : ℝ) + ((matProd ds).d : ℝ) * t) /
-        (((matProd ds).a : ℝ) + ((matProd ds).b : ℝ) * t) := by
+    q43 ds t =
+      (((q39 ds).c : ℝ) + ((q39 ds).d : ℝ) * t) /
+        (((q39 ds).a : ℝ) + ((q39 ds).b : ℝ) * t) := by
   induction ds with
-  | nil => simp [cfEval, matProd, Mat2.one]
+  | nil => simp [q43, q39, Mat2.one]
   | cons a ds ih =>
     have hds' : ∀ b ∈ ds, 1 ≤ b := fun b hb => hds b (by simp [hb])
     have ih' := ih hds'
-    have hNa : (0 : ℝ) < ((matProd ds).a : ℝ) := by exact_mod_cast matProd_pos_a ds hds'
-    have hNb : (0 : ℝ) ≤ ((matProd ds).b : ℝ) := by exact_mod_cast (matProd_nonneg ds).2.1
-    have hNc : (0 : ℝ) ≤ ((matProd ds).c : ℝ) := by exact_mod_cast (matProd_nonneg ds).2.2.1
-    have hNd : (0 : ℝ) ≤ ((matProd ds).d : ℝ) := by exact_mod_cast (matProd_nonneg ds).2.2.2
-    have hden_pos : (0 : ℝ) < ((matProd ds).a : ℝ) + ((matProd ds).b : ℝ) * t := by nlinarith
+    have hNa : (0 : ℝ) < ((q39 ds).a : ℝ) := by exact_mod_cast q19 ds hds'
+    have hNb : (0 : ℝ) ≤ ((q39 ds).b : ℝ) := by exact_mod_cast (q15 ds).2.1
+    have hNc : (0 : ℝ) ≤ ((q39 ds).c : ℝ) := by exact_mod_cast (q15 ds).2.2.1
+    have hNd : (0 : ℝ) ≤ ((q39 ds).d : ℝ) := by exact_mod_cast (q15 ds).2.2.2
+    have hden_pos : (0 : ℝ) < ((q39 ds).a : ℝ) + ((q39 ds).b : ℝ) * t := by nlinarith
     have ha_pos : (0 : ℝ) < (a : ℝ) := by
       have := hds a (by simp)
       exact_mod_cast (by omega : 0 < a)
     have hden2_pos :
         (0 : ℝ) <
-          ((a : ℝ) * ((matProd ds).a : ℝ) + ((matProd ds).c : ℝ)) +
-            ((a : ℝ) * ((matProd ds).b : ℝ) + ((matProd ds).d : ℝ)) * t := by nlinarith
-    simp only [cfEval, matProd, Mat2.mul, Mat2.step, one_mul, zero_mul, add_zero, ih']
+          ((a : ℝ) * ((q39 ds).a : ℝ) + ((q39 ds).c : ℝ)) +
+            ((a : ℝ) * ((q39 ds).b : ℝ) + ((q39 ds).d : ℝ)) * t := by nlinarith
+    simp only [q43, q39, Mat2.mul, Mat2.step, one_mul, zero_mul, add_zero, ih']
     push_cast
     field_simp [ne_of_gt hden_pos, ne_of_gt hden2_pos]
     ring
 
-private def scaleCF : List ℕ → List ℕ
+private def q40 : List ℕ → List ℕ
   | [] => []
   | [a] => [2 * a]
-  | a :: b :: rest => (2 * a) :: (b / 2) :: scaleCF rest
+  | a :: b :: rest => (2 * a) :: (b / 2) :: q40 rest
 
-private lemma scaleCF_length (ds : List ℕ) : (scaleCF ds).length = ds.length := by
-  induction ds using scaleCF.induct with
+private lemma q16 (ds : List ℕ) : (q40 ds).length = ds.length := by
+  induction ds using q40.induct with
   | case1 => rfl
   | case2 a => rfl
-  | case3 a b rest ih => simp [scaleCF, ih]
+  | case3 a b rest ih => simp [q40, ih]
 
-private lemma scaleCF_getElem (ds : List ℕ) :
+private lemma q11 (ds : List ℕ) :
     ∀ i (hi : i < ds.length),
-      (scaleCF ds)[i]'(by rw [scaleCF_length]; exact hi) =
+      (q40 ds)[i]'(by rw [q16]; exact hi) =
         if i % 2 = 0 then 2 * ds[i] else ds[i] / 2 := by
-  induction ds using scaleCF.induct with
+  induction ds using q40.induct with
   | case1 => intro i hi; simp at hi
   | case2 a =>
     intro i hi
     have hi0 : i = 0 := by simp at hi; omega
-    subst hi0; simp [scaleCF]
+    subst hi0; simp [q40]
   | case3 a b rest ih =>
     intro i hi
     cases i with
-    | zero => simp [scaleCF]
+    | zero => simp [q40]
     | succ j =>
       cases j with
-      | zero => simp [scaleCF]
+      | zero => simp [q40]
       | succ k =>
         have hk : k < rest.length := by simp at hi; omega
         have hmod : (k + 2) % 2 = k % 2 := by omega
-        simpa [scaleCF, hmod] using ih k hk
+        simpa [q40, hmod] using ih k hk
 
-private lemma cfEval_scaleCF (ds : List ℕ) (t : ℝ)
+private lemma q14 (ds : List ℕ) (t : ℝ)
     (heven_len : Even ds.length)
     (heven_odd : ∀ i (hi : i < ds.length), i % 2 = 1 → Even ds[i])
     (ht0 : 0 < t) :
-    cfEval (scaleCF ds) (t / 2) = cfEval ds t / 2 := by
-  induction ds using scaleCF.induct with
-  | case1 => simp [scaleCF, cfEval]
+    q43 (q40 ds) (t / 2) = q43 ds t / 2 := by
+  induction ds using q40.induct with
+  | case1 => simp [q40, q43]
   | case2 a =>
     simp at heven_len
   | case3 a b rest ih =>
@@ -558,26 +558,26 @@ private lemma cfEval_scaleCF (ds : List ℕ) (t : ℝ)
       rw [this, hb']
       push_cast
       ring
-    have hrest_pos : 0 < cfEval rest t := cfEval_pos rest t ht0
+    have hrest_pos : 0 < q43 rest t := q26 rest t ht0
     have hih := ih heven_rest heven_odd_rest
-    simp only [scaleCF, cfEval, hih, hb_div]
+    simp only [q40, q43, hih, hb_div]
     push_cast
-    have hd1 : (b : ℝ) + cfEval rest t ≠ 0 := by positivity
-    have hd2 : (b : ℝ) / 2 + cfEval rest t / 2 ≠ 0 := by positivity
-    have hd3 : (a : ℝ) + 1 / ((b : ℝ) + cfEval rest t) ≠ 0 := by positivity
-    have hd4 : 2 * (a : ℝ) + 1 / ((b : ℝ) / 2 + cfEval rest t / 2) ≠ 0 := by positivity
+    have hd1 : (b : ℝ) + q43 rest t ≠ 0 := by positivity
+    have hd2 : (b : ℝ) / 2 + q43 rest t / 2 ≠ 0 := by positivity
+    have hd3 : (a : ℝ) + 1 / ((b : ℝ) + q43 rest t) ≠ 0 := by positivity
+    have hd4 : 2 * (a : ℝ) + 1 / ((b : ℝ) / 2 + q43 rest t / 2) ≠ 0 := by positivity
     field_simp [hd1, hd2, hd3, hd4]
 
 private noncomputable def rSeq (z : ℝ) : ℕ → ℝ
   | 0 => z
   | i + 1 => (Int.fract (rSeq z i))⁻¹
 
-private lemma rSeq_x_eq_r (i : ℕ) : rSeq x i = r i := by
+private lemma q24 (i : ℕ) : rSeq x i = r i := by
   induction i with
   | zero => rfl
   | succ i ih => simp [rSeq, r, ih]
 
-private lemma rSeq_int_add (a : ℤ) (z : ℝ) (hz0 : 0 < z) (hz1 : z < 1) (i : ℕ) :
+private lemma q22 (a : ℤ) (z : ℝ) (hz0 : 0 < z) (hz1 : z < 1) (i : ℕ) :
     rSeq ((a : ℝ) + z) (i + 1) = rSeq z (i + 1) := by
   induction i with
   | zero =>
@@ -587,43 +587,43 @@ private lemma rSeq_int_add (a : ℤ) (z : ℝ) (hz0 : 0 < z) (hz1 : z < 1) (i : 
     change (Int.fract (rSeq ((a : ℝ) + z) (i + 1)))⁻¹ = (Int.fract (rSeq z (i + 1)))⁻¹
     rw [ih]
 
-private lemma floor_rSeq_cfEval (ds : List ℕ) (t : ℝ)
+private lemma q7 (ds : List ℕ) (t : ℝ)
     (hds : ∀ a ∈ ds, 1 ≤ a) (ht0 : 0 < t) (ht1 : t < 1) :
-    ∀ i (hi : i < ds.length), ⌊rSeq (cfEval ds t) (i + 1)⌋ = (ds[i] : ℤ) := by
+    ∀ i (hi : i < ds.length), ⌊rSeq (q43 ds t) (i + 1)⌋ = (ds[i] : ℤ) := by
   induction ds with
   | nil => intro i hi; simp at hi
   | cons a ds ih =>
     intro i hi
     have hds' : ∀ b ∈ ds, 1 ≤ b := fun b hb => hds b (by simp [hb])
-    rcases cfEval_bounds ds t hds' ht0 ht1 with ⟨hy0, hy1⟩
-    rcases cfEval_bounds (a :: ds) t hds ht0 ht1 with ⟨hv0, hv1⟩
-    have hfv : Int.fract (cfEval (a :: ds) t) = cfEval (a :: ds) t :=
+    rcases q20 ds t hds' ht0 ht1 with ⟨hy0, hy1⟩
+    rcases q20 (a :: ds) t hds ht0 ht1 with ⟨hv0, hv1⟩
+    have hfv : Int.fract (q43 (a :: ds) t) = q43 (a :: ds) t :=
       Int.fract_eq_self.mpr ⟨le_of_lt hv0, hv1⟩
-    have hinv : (Int.fract (cfEval (a :: ds) t))⁻¹ = ((a : ℤ) : ℝ) + cfEval ds t := by
+    have hinv : (Int.fract (q43 (a :: ds) t))⁻¹ = ((a : ℤ) : ℝ) + q43 ds t := by
       rw [hfv]
-      simp only [cfEval, one_div, inv_inv, Int.cast_natCast]
+      simp only [q43, one_div, inv_inv, Int.cast_natCast]
     cases i with
     | zero =>
       simp only [rSeq, hinv, List.getElem_cons_zero]
       exact Int.floor_eq_iff.mpr ⟨by linarith, by linarith⟩
     | succ j =>
-      have hstep : ∀ m : ℕ, rSeq (cfEval (a :: ds) t) (m + 1) =
-          rSeq (((a : ℤ) : ℝ) + cfEval ds t) m := by
+      have hstep : ∀ m : ℕ, rSeq (q43 (a :: ds) t) (m + 1) =
+          rSeq (((a : ℤ) : ℝ) + q43 ds t) m := by
         intro m
         induction m with
         | zero => simp [rSeq, hinv]
         | succ m ihm =>
-          change (Int.fract (rSeq (cfEval (a :: ds) t) (m + 1)))⁻¹ =
-            (Int.fract (rSeq (((a : ℤ) : ℝ) + cfEval ds t) m))⁻¹
+          change (Int.fract (rSeq (q43 (a :: ds) t) (m + 1)))⁻¹ =
+            (Int.fract (rSeq (((a : ℤ) : ℝ) + q43 ds t) m))⁻¹
           rw [ihm]
-      rw [hstep (j + 1), rSeq_int_add (a : ℤ) (cfEval ds t) hy0 hy1 j]
+      rw [hstep (j + 1), q22 (a : ℤ) (q43 ds t) hy0 hy1 j]
       exact ih hds' j (by simpa using hi)
 
 -- Section 4: Analytic bounds on y = 2 * x
 
 private noncomputable def y : ℝ := ∑' i : ℕ, (1 : ℝ) / (2 : ℝ) ^ (2 ^ i)
 
-private lemma summable_y : Summable fun i : ℕ => (1 : ℝ) / (2 : ℝ) ^ (2 ^ i) := by
+private lemma q25 : Summable fun i : ℕ => (1 : ℝ) / (2 : ℝ) ^ (2 ^ i) := by
   have hgeom : Summable fun i : ℕ => ((1 / 2 : ℝ)) ^ i :=
     summable_geometric_of_lt_one (by positivity) (by norm_num)
   refine Summable.of_nonneg_of_le (fun i => by positivity) (fun i => ?_) hgeom
@@ -632,7 +632,7 @@ private lemma summable_y : Summable fun i : ℕ => (1 : ℝ) / (2 : ℝ) ^ (2 ^ 
   have hpow : (2 : ℝ) ^ i ≤ (2 : ℝ) ^ (2 ^ i) := pow_le_pow_right₀ (by norm_num) hi
   exact inv_anti₀ (by positivity) hpow
 
-private lemma x_eq_y_div_two : x = y / 2 := by
+private lemma q17 : x = y / 2 := by
   have hx : x = ∑' i : ℕ, (1 / 2 : ℝ) * ((1 : ℝ) / (2 : ℝ) ^ (2 ^ i)) := by
     unfold x
     congr 1
@@ -643,7 +643,7 @@ private lemma x_eq_y_div_two : x = y / 2 := by
   unfold y
   ring
 
-private lemma pow_two_add_two_mul_le (j r : ℕ) (hj : 1 ≤ j) : 2 ^ j + 2 * r ≤ 2 ^ (r + j) := by
+private lemma q2 (j r : ℕ) (hj : 1 ≤ j) : 2 ^ j + 2 * r ≤ 2 ^ (r + j) := by
   induction r with
   | zero => simp
   | succ r ih =>
@@ -653,16 +653,16 @@ private lemma pow_two_add_two_mul_le (j r : ℕ) (hj : 1 ≤ j) : 2 ^ j + 2 * r 
     rw [show r + 1 + j = (r + j) + 1 by omega, pow_succ']
     omega
 
-private lemma y_tail_bounds (j : ℕ) (hj : 1 ≤ j) :
+private lemma q21 (j : ℕ) (hj : 1 ≤ j) :
     let eps := y - ∑ r ∈ Finset.range j, (1 : ℝ) / (2 : ℝ) ^ (2 ^ r)
     0 < eps ∧ eps < 2 / (2 : ℝ) ^ (2 ^ j) := by
   intro eps
-  have hsplit := summable_y.sum_add_tsum_nat_add j
+  have hsplit := q25.sum_add_tsum_nat_add j
   have heps : eps = ∑' r : ℕ, (1 : ℝ) / (2 : ℝ) ^ (2 ^ (r + j)) := by
     dsimp only [eps, y]
     linarith [hsplit]
   have hsum_shift : Summable fun r : ℕ => (1 : ℝ) / (2 : ℝ) ^ (2 ^ (r + j)) :=
-    (summable_nat_add_iff j).mpr summable_y
+    (summable_nat_add_iff j).mpr q25
   have hpos : 0 < eps := by
     rw [heps]
     have h0 : (0 : ℝ) < (1 : ℝ) / (2 : ℝ) ^ (2 ^ (0 + j)) := by positivity
@@ -679,7 +679,7 @@ private lemma y_tail_bounds (j : ℕ) (hj : 1 ≤ j) :
           ∑' r : ℕ, ((1 : ℝ) / (2 : ℝ) ^ (2 ^ j)) * ((1 / 4 : ℝ)) ^ r := by
       refine hsum_shift.tsum_le_tsum (fun r => ?_) hdom
       have hexp : (2 : ℝ) ^ (2 ^ j + 2 * r) ≤ (2 : ℝ) ^ (2 ^ (r + j)) :=
-        pow_le_pow_right₀ (by norm_num) (pow_two_add_two_mul_le j r hj)
+        pow_le_pow_right₀ (by norm_num) (q2 j r hj)
       have hinv : (1 : ℝ) / (2 : ℝ) ^ (2 ^ (r + j)) ≤ (1 : ℝ) / (2 : ℝ) ^ (2 ^ j + 2 * r) := by
         rw [one_div, one_div]
         exact inv_anti₀ (by positivity) hexp
@@ -696,53 +696,53 @@ private lemma y_tail_bounds (j : ℕ) (hj : 1 ≤ j) :
 
 -- Section 5: Computing c n for all n >= 1
 
-private lemma c_eq_scaleCF_uList (k i : ℕ) (hi : i < 2 ^ (k + 2)) :
+private lemma q4 (k i : ℕ) (hi : i < 2 ^ (k + 2)) :
     c (i + 1) =
-      ((scaleCF ((uList k).dropLast))[i]'(by
-        rw [scaleCF_length, List.length_dropLast]
-        simp [uList, foldList_length]; exact hi) : ℤ) := by
-  set v := (uList k).dropLast
-  have hv_eq : v = 1 :: (foldList k).dropLast := by
-    have hne : foldList k ≠ [] := by
+      ((q40 ((q44 k).dropLast))[i]'(by
+        rw [q16, List.length_dropLast]
+        simp [q44, q12]; exact hi) : ℤ) := by
+  set v := (q44 k).dropLast
+  have hv_eq : v = 1 :: (q33 k).dropLast := by
+    have hne : q33 k ≠ [] := by
       intro h
-      have hlen := foldList_length k
+      have hlen := q12 k
       rw [h, List.length_nil] at hlen
       have hpos : 0 < 2 ^ (k + 2) := pow_pos (by omega) _
       omega
-    simp [v, uList, List.dropLast_cons_of_ne_nil hne]
+    simp [v, q44, List.dropLast_cons_of_ne_nil hne]
   have hv_len : v.length = 2 ^ (k + 2) := by
-    rw [hv_eq, List.length_cons, List.length_dropLast, foldList_length]
+    rw [hv_eq, List.length_cons, List.length_dropLast, q12]
     have : 1 ≤ 2 ^ (k + 2) := Nat.one_le_pow _ _ (by omega)
     omega
-  have hv_append : v ++ [4, 1] = uList k ++ [1] := by
+  have hv_append : v ++ [4, 1] = q44 k ++ [1] := by
     rw [hv_eq]
-    simp only [uList, List.cons_append]
+    simp only [q44, List.cons_append]
     congr 1
-    have := foldList_dropLast_append_four k
+    have := q1 k
     simpa [List.append_assoc] using congrArg (· ++ [1]) this
-  set M := matProd v
-  have hM_full : matProd (uList k ++ [1]) = Mat2.mul (Mat2.mul M (Mat2.step 4)) (Mat2.step 1) := by
-    rw [← hv_append, matProd_append]
-    simp [M, matProd, Mat2.mul_one, Mat2.mul_assoc]
+  set M := q39 v
+  have hM_full : q39 (q44 k ++ [1]) = Mat2.mul (Mat2.mul M (Mat2.step 4)) (Mat2.step 1) := by
+    rw [← hv_append, q13]
+    simp [M, q39, Mat2.mul_one, Mat2.mul_assoc]
   have hdet_v : M.det = 1 := by
     dsimp only [M]
-    rw [det_matProd, hv_len]
+    rw [q23, hv_len]
     have heven : Even (2 ^ (k + 2)) := by
       rw [show k + 2 = (k + 1) + 1 by omega, pow_succ']
       exact even_two_mul _
     exact heven.neg_one_pow
-  rcases matProd_uList k with ⟨hq_eq, hsum_eq⟩
-  set q : ℝ := ((matProd (uList k ++ [1])).a : ℝ)
-  set p : ℝ := ((matProd (uList k ++ [1])).c : ℝ)
+  rcases q18 k with ⟨hq_eq, hsum_eq⟩
+  set q : ℝ := ((q39 (q44 k ++ [1])).a : ℝ)
+  set p : ℝ := ((q39 (q44 k ++ [1])).c : ℝ)
   have hq_val : q = (2 : ℝ) ^ (2 ^ (k + 3)) := by dsimp only [q]; exact_mod_cast hq_eq
   have hq_pos : 0 < q := by rw [hq_val]; positivity
   have hq_def : q = 5 * (M.a : ℝ) + (M.b : ℝ) := by
-    have : (matProd (uList k ++ [1])).a = 5 * M.a + M.b := by
+    have : (q39 (q44 k ++ [1])).a = 5 * M.a + M.b := by
       simp only [hM_full, Mat2.mul, Mat2.step]
       ring
     dsimp only [q]; exact_mod_cast this
   have hp_def : p = 5 * (M.c : ℝ) + (M.d : ℝ) := by
-    have : (matProd (uList k ++ [1])).c = 5 * M.c + M.d := by
+    have : (q39 (q44 k ++ [1])).c = 5 * M.c + M.d := by
       simp only [hM_full, Mat2.mul, Mat2.step]
       ring
     dsimp only [p]; exact_mod_cast this
@@ -754,25 +754,25 @@ private lemma c_eq_scaleCF_uList (k i : ℕ) (hi : i < 2 ^ (k + 2)) :
     cases j with
     | zero => simp [hv_eq]
     | succ j' =>
-      have hj' : j' < (foldList k).dropLast.length := by
+      have hj' : j' < (q33 k).dropLast.length := by
         rw [hv_eq] at hj; simpa using hj
-      have h1 : v[j' + 1] = (1 :: (foldList k).dropLast)[j' + 1]'(by simpa using hj') := by
+      have h1 : v[j' + 1] = (1 :: (q33 k).dropLast)[j' + 1]'(by simpa using hj') := by
         simp [hv_eq]
       rw [h1, List.getElem_cons_succ, List.getElem_dropLast]
       simp only [Nat.succ_ne_zero, ite_false, Nat.add_sub_cancel]
-      exact foldList_getElem k j' (by rw [List.length_dropLast] at hj'; omega)
+      exact q9 k j' (by rw [List.length_dropLast] at hj'; omega)
   have hv_ge1 : ∀ a ∈ v, 1 ≤ a := by
     intro a ha
     rcases List.mem_iff_getElem.mp ha with ⟨j, hj, rfl⟩
     rw [hv_get j hj]
     split_ifs
     · omega
-    · have := (d_ge_two_and_even (j - 1)).1; omega
-  have hMa_pos : (0 : ℝ) < (M.a : ℝ) := by exact_mod_cast matProd_pos_a v hv_ge1
-  have hMb_nonneg : (0 : ℝ) ≤ (M.b : ℝ) := by exact_mod_cast (matProd_nonneg v).2.1
+    · have := (q8 (j - 1)).1; omega
+  have hMa_pos : (0 : ℝ) < (M.a : ℝ) := by exact_mod_cast q19 v hv_ge1
+  have hMb_nonneg : (0 : ℝ) ≤ (M.b : ℝ) := by exact_mod_cast (q15 v).2.1
   set eps := y - p / q
   have heps_bounds : 0 < eps ∧ eps < 2 / q ^ 2 := by
-    have htb := y_tail_bounds (k + 4) (by omega)
+    have htb := q21 (k + 4) (by omega)
     have hq2 : q ^ 2 = (2 : ℝ) ^ (2 ^ (k + 4)) := by
       rw [hq_val, ← pow_mul, ← pow_succ]
     have heq : eps = y - ∑ r ∈ Finset.range (k + 4), (1 : ℝ) / (2 : ℝ) ^ (2 ^ r) := by
@@ -819,8 +819,8 @@ private lemma c_eq_scaleCF_uList (k i : ℕ) (hi : i < 2 ^ (k + 2)) :
   set t : ℝ := N / D
   have ht0 : 0 < t := div_pos hN_pos hD_pos
   have ht1 : t < 1 := (div_lt_one hD_pos).mpr hN_lt_D
-  have hy_cf : cfEval v t = y := by
-    rw [cfEval_eq_matProd v t hv_ge1 ht0]
+  have hy_cf : q43 v t = y := by
+    rw [q5 v t hv_ge1 ht0]
     change (((M.c : ℝ) + (M.d : ℝ) * t) / ((M.a : ℝ) + (M.b : ℝ) * t)) = y
     have hden_pos : (0 : ℝ) < (M.a : ℝ) + (M.b : ℝ) * t := by nlinarith
     rw [div_eq_iff (ne_of_gt hden_pos)]
@@ -840,70 +840,70 @@ private lemma c_eq_scaleCF_uList (k i : ℕ) (hi : i < 2 ^ (k + 2)) :
     rw [hv_get j hj]
     have hne : j ≠ 0 := by omega
     simp only [hne, ite_false]
-    exact (d_ge_two_and_even (j - 1)).2
-  have hx_cf : cfEval (scaleCF v) (t / 2) = x := by
-    rw [cfEval_scaleCF v t hv_even_len hv_even_odd ht0, hy_cf, x_eq_y_div_two]
-  have hscale_ge1 : ∀ a ∈ scaleCF v, 1 ≤ a := by
+    exact (q8 (j - 1)).2
+  have hx_cf : q43 (q40 v) (t / 2) = x := by
+    rw [q14 v t hv_even_len hv_even_odd ht0, hy_cf, q17]
+  have hscale_ge1 : ∀ a ∈ q40 v, 1 ≤ a := by
     intro a ha
     rcases List.mem_iff_getElem.mp ha with ⟨j, hj, rfl⟩
-    have hj' : j < v.length := by rwa [scaleCF_length] at hj
-    rw [scaleCF_getElem v j hj', hv_get j hj']
+    have hj' : j < v.length := by rwa [q16] at hj
+    rw [q11 v j hj', hv_get j hj']
     split_ifs with hmod h0 h0
     · omega
-    · have := (d_ge_two_and_even (j - 1)).1; omega
+    · have := (q8 (j - 1)).1; omega
     · omega
-    · have := (d_ge_two_and_even (j - 1)).1; omega
-  have hfloor := floor_rSeq_cfEval (scaleCF v) (t / 2) hscale_ge1 (by linarith) (by linarith) i
-    (by rw [scaleCF_length, hv_len]; exact hi)
-  rw [hx_cf, rSeq_x_eq_r] at hfloor
+    · have := (q8 (j - 1)).1; omega
+  have hfloor := q7 (q40 v) (t / 2) hscale_ge1 (by linarith) (by linarith) i
+    (by rw [q16, hv_len]; exact hi)
+  rw [hx_cf, q24] at hfloor
   exact hfloor
 
-private lemma c_one : c 1 = 2 := by
-  have h := c_eq_scaleCF_uList 0 0 (by norm_num)
-  rw [scaleCF_getElem _ 0 (by simp [uList, foldList])] at h
-  simpa [uList, foldList] using h
+private lemma q46 : c 1 = 2 := by
+  have h := q4 0 0 (by norm_num)
+  rw [q11 _ 0 (by simp [q44, q33])] at h
+  simpa [q44, q33] using h
 
-private lemma c_ge_two (n : ℕ) (hn : 2 ≤ n) :
+private lemma q30 (n : ℕ) (hn : 2 ≤ n) :
     c n = if (n - 1) % 2 = 0 then (2 * d (n - 2) : ℤ) else ((d (n - 2) / 2 : ℕ) : ℤ) := by
   have hlt : n - 1 < 2 ^ (n + 2) := by
     have : n < 2 ^ n := Nat.lt_two_pow_self
     have : 2 ^ n ≤ 2 ^ (n + 2) := Nat.pow_le_pow_right (by omega) (by omega)
     omega
-  have h := c_eq_scaleCF_uList n (n - 1) hlt
+  have h := q4 n (n - 1) hlt
   have hn1 : n - 1 + 1 = n := by omega
   rw [hn1] at h
-  have hv_len : n - 1 < (uList n).dropLast.length := by
-    rw [List.length_dropLast]; simp [uList, foldList_length]; exact hlt
-  rw [h, scaleCF_getElem _ (n - 1) hv_len]
-  have hv_eq : (uList n).dropLast = 1 :: (foldList n).dropLast := by
-    have hne : foldList n ≠ [] := by
+  have hv_len : n - 1 < (q44 n).dropLast.length := by
+    rw [List.length_dropLast]; simp [q44, q12]; exact hlt
+  rw [h, q11 _ (n - 1) hv_len]
+  have hv_eq : (q44 n).dropLast = 1 :: (q33 n).dropLast := by
+    have hne : q33 n ≠ [] := by
       intro h0
-      have hlen := foldList_length n
+      have hlen := q12 n
       rw [h0, List.length_nil] at hlen
       have hpos : 0 < 2 ^ (n + 2) := pow_pos (by omega) _
       omega
-    simp [uList, List.dropLast_cons_of_ne_nil hne]
-  have hget : ((uList n).dropLast)[n - 1]'hv_len = d (n - 2) := by
+    simp [q44, List.dropLast_cons_of_ne_nil hne]
+  have hget : ((q44 n).dropLast)[n - 1]'hv_len = d (n - 2) := by
     have hidx : n - 1 = (n - 2) + 1 := by omega
-    have hj' : n - 2 < (foldList n).dropLast.length := by
-      rw [List.length_dropLast, foldList_length]; omega
-    have h1 : ((uList n).dropLast)[n - 1]'hv_len =
-        (1 :: (foldList n).dropLast)[(n - 2) + 1]'(by simpa using hj') := by
+    have hj' : n - 2 < (q33 n).dropLast.length := by
+      rw [List.length_dropLast, q12]; omega
+    have h1 : ((q44 n).dropLast)[n - 1]'hv_len =
+        (1 :: (q33 n).dropLast)[(n - 2) + 1]'(by simpa using hj') := by
       simp [hv_eq, hidx]
     rw [h1, List.getElem_cons_succ, List.getElem_dropLast]
-    exact foldList_getElem n (n - 2) (by rw [foldList_length]; omega)
+    exact q9 n (n - 2) (by rw [q12]; omega)
   rw [hget]
   split_ifs <;> push_cast <;> rfl
 
-private lemma c_odd (n : ℕ) (hn : 2 ≤ n) (hodd : n % 2 = 1) :
+private lemma q45 (n : ℕ) (hn : 2 ≤ n) (hodd : n % 2 = 1) :
     c n = 2 * (d (n - 2) : ℤ) := by
-  rw [c_ge_two n hn]
+  rw [q30 n hn]
   have : (n - 1) % 2 = 0 := by omega
   simp [this]
 
-private lemma c_even (n : ℕ) (hn : 2 ≤ n) (heven : n % 2 = 0) :
+private lemma q42 (n : ℕ) (hn : 2 ≤ n) (heven : n % 2 = 0) :
     c n = ((d (n - 2) / 2 : ℕ) : ℤ) := by
-  rw [c_ge_two n hn]
+  rw [q30 n hn]
   have : (n - 1) % 2 ≠ 0 := by omega
   simp [this]
 
@@ -911,82 +911,82 @@ end OMA.S_oeis_a235063_proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a235063.main := by
   open OMA.S_oeis_a235063_proof in
-  refine ⟨c_one, ?_, ?_, ?_⟩
-  · rw [c_even 2 (by omega) (by omega)]; simp [d_zero]
-  · rw [c_odd 3 (by omega) (by omega), d_mod8_1 (by omega)]; norm_num
+  refine ⟨q46, ?_, ?_, ?_⟩
+  · rw [q42 2 (by omega) (by omega)]; simp [q41]
+  · rw [q45 3 (by omega) (by omega), q32 (by omega)]; norm_num
   · intro n
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · -- c (8 * (n + 1)) = 1
-      rw [c_even (8 * (n + 1)) (by omega) (by omega), d_mod8_6 (by omega)]
+      rw [q42 (8 * (n + 1)) (by omega) (by omega), q31 (by omega)]
       norm_num
     · -- c (8 * n + 4) = 2
-      rw [c_even (8 * n + 4) (by omega) (by omega), d_mod8_2 (by omega)]
+      rw [q42 (8 * n + 4) (by omega) (by omega), q36 (by omega)]
       norm_num
     · -- c (16 * n + 14) = 2
-      rw [c_even (16 * n + 14) (by omega) (by omega),
-          show 16 * n + 14 - 2 = 16 * n + 12 by omega, d_mod8_4 (by omega)]
+      rw [q42 (16 * n + 14) (by omega) (by omega),
+          show 16 * n + 14 - 2 = 16 * n + 12 by omega, q37 (by omega)]
       have h : (16 * n + 12) / 8 % 2 = 1 := by omega
       simp [h]
     · -- c (32 * n + 26) = 2
-      rw [c_even (32 * n + 26) (by omega) (by omega), d_mod8_0 (by omega)]
+      rw [q42 (32 * n + 26) (by omega) (by omega), q38 (by omega)]
       have hdiv : (32 * n + 26 - 2) / 2 = 16 * n + 12 := by omega
-      rw [hdiv, d_mod8_4 (by omega)]
+      rw [hdiv, q37 (by omega)]
       have h : (16 * n + 12) / 8 % 2 = 1 := by omega
       simp [h]
     · -- c (16 * n + 6) = 3
-      rw [c_even (16 * n + 6) (by omega) (by omega),
-          show 16 * n + 6 - 2 = 16 * n + 4 by omega, d_mod8_4 (by omega)]
+      rw [q42 (16 * n + 6) (by omega) (by omega),
+          show 16 * n + 6 - 2 = 16 * n + 4 by omega, q37 (by omega)]
       have h : (16 * n + 4) / 8 % 2 = 0 := by omega
       simp [h]
     · -- c (32 * n + 10) = 3
-      rw [c_even (32 * n + 10) (by omega) (by omega), d_mod8_0 (by omega)]
+      rw [q42 (32 * n + 10) (by omega) (by omega), q38 (by omega)]
       have hdiv : (32 * n + 10 - 2) / 2 = 16 * n + 4 := by omega
-      rw [hdiv, d_mod8_4 (by omega)]
+      rw [hdiv, q37 (by omega)]
       have h : (16 * n + 4) / 8 % 2 = 0 := by omega
       simp [h]
     · -- c (8 * n + 3) = 4
-      rw [c_odd (8 * n + 3) (by omega) (by omega), d_mod8_1 (by omega)]
+      rw [q45 (8 * n + 3) (by omega) (by omega), q32 (by omega)]
       norm_num
     · -- c (8 * n + 7) = 8
-      rw [c_odd (8 * n + 7) (by omega) (by omega), d_mod8_5 (by omega)]
+      rw [q45 (8 * n + 7) (by omega) (by omega), q35 (by omega)]
       norm_num
     · -- c (16 * n + 5) = 8
-      rw [c_odd (16 * n + 5) (by omega) (by omega),
-          show 16 * n + 5 - 2 = 16 * n + 3 by omega, d_mod8_3 (by omega)]
+      rw [q45 (16 * n + 5) (by omega) (by omega),
+          show 16 * n + 5 - 2 = 16 * n + 3 by omega, q34 (by omega)]
       have h : (16 * n + 3) / 8 % 2 = 0 := by omega
       simp [h]
     · -- c (32 * n + 9) = 8
-      rw [c_odd (32 * n + 9) (by omega) (by omega), d_mod8_7 (by omega)]
+      rw [q45 (32 * n + 9) (by omega) (by omega), q29 (by omega)]
       have hdiv : (32 * n + 9 - 2) / 2 = 16 * n + 3 := by omega
-      rw [hdiv, d_mod8_3 (by omega)]
+      rw [hdiv, q34 (by omega)]
       have h : (16 * n + 3) / 8 % 2 = 0 := by omega
       simp [h]
     · -- c (16 * n + 13) = 12
-      rw [c_odd (16 * n + 13) (by omega) (by omega),
-          show 16 * n + 13 - 2 = 16 * n + 11 by omega, d_mod8_3 (by omega)]
+      rw [q45 (16 * n + 13) (by omega) (by omega),
+          show 16 * n + 13 - 2 = 16 * n + 11 by omega, q34 (by omega)]
       have h : (16 * n + 11) / 8 % 2 = 1 := by omega
       simp [h]
     · -- c (32 * n + 25) = 12
-      rw [c_odd (32 * n + 25) (by omega) (by omega), d_mod8_7 (by omega)]
+      rw [q45 (32 * n + 25) (by omega) (by omega), q29 (by omega)]
       have hdiv : (32 * n + 25 - 2) / 2 = 16 * n + 11 := by omega
-      rw [hdiv, d_mod8_3 (by omega)]
+      rw [hdiv, q34 (by omega)]
       have h : (16 * n + 11) / 8 % 2 = 1 := by omega
       simp [h]
     · -- c (8 * n + 1) = c (4 * n + 1)
       cases n with
       | zero => rfl
       | succ m =>
-        rw [c_odd (8 * (m + 1) + 1) (by omega) (by omega),
-            c_odd (4 * (m + 1) + 1) (by omega) (by omega),
-            d_mod8_7 (by omega)]
+        rw [q45 (8 * (m + 1) + 1) (by omega) (by omega),
+            q45 (4 * (m + 1) + 1) (by omega) (by omega),
+            q29 (by omega)]
         have hdiv : (8 * (m + 1) + 1 - 2) / 2 = 4 * (m + 1) + 1 - 2 := by omega
         rw [hdiv]
     · -- c (8 * n + 2) = c (4 * n + 2)
       cases n with
       | zero => rfl
       | succ m =>
-        rw [c_even (8 * (m + 1) + 2) (by omega) (by omega),
-            c_even (4 * (m + 1) + 2) (by omega) (by omega),
-            d_mod8_0 (by omega)]
+        rw [q42 (8 * (m + 1) + 2) (by omega) (by omega),
+            q42 (4 * (m + 1) + 2) (by omega) (by omega),
+            q38 (by omega)]
         have hdiv : (8 * (m + 1) + 2 - 2) / 2 = 4 * (m + 1) + 2 - 2 := by omega
         rw [hdiv]

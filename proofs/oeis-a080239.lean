@@ -14,25 +14,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a080239.main := by
     induction m with
     | zero => decide
     | succ m ih =>
-      have t0 : a (4*m+4) = a (4*m) +
-          Nat.fib (2*m+1+1) * (2*Nat.fib (2*m+1) + Nat.fib (2*m+1+1)) := by
-        rw [st, show 4*m+4 = 2*(2*m+1)+2 by ring, Nat.fib_two_mul_add_two]
-      have t1 : a (4*m+1+4) = a (4*m+1) + (Nat.fib (2*m+2+1)^2 + Nat.fib (2*m+2)^2) := by
-        rw [st, show 4*m+1+4 = 2*(2*m+2)+1 by ring, Nat.fib_two_mul_add_one]
-      have t2 : a (4*m+2+4) = a (4*m+2) +
-          Nat.fib (2*m+2+1) * (2*Nat.fib (2*m+2) + Nat.fib (2*m+2+1)) := by
-        rw [st, show 4*m+2+4 = 2*(2*m+2)+2 by ring, Nat.fib_two_mul_add_two]
-      have t3 : a (4*m+3+4) = a (4*m+3) + (Nat.fib (2*m+3+1)^2 + Nat.fib (2*m+3)^2) := by
-        rw [st, show 4*m+3+4 = 2*(2*m+3)+1 by ring, Nat.fib_two_mul_add_one]
-      simp only [mul_add, mul_one, add_assoc, Nat.reduceAdd, Nat.fib_add_two]
-        at t0 t1 t2 t3 ih ⊢
+      have := st (4*m); have := st (4*m+1); have := st (4*m+2); have := st (4*m+3)
+      have := Nat.fib_two_mul_add_two (2*m+1); have := Nat.fib_two_mul_add_one (2*m+2)
+      have := Nat.fib_two_mul_add_two (2*m+2); have := Nat.fib_two_mul_add_one (2*m+3)
+      simp only [mul_add, mul_one, add_assoc, Nat.reduceAdd, Nat.fib_add_two, ← mul_assoc, Nat.reduceMul] at *
       obtain ⟨h0, h1, h2, h3⟩ := ih
-      refine ⟨by linarith, by linarith, by linarith, by linarith⟩
-  have P (m r : ℕ) (h : r < 4) : p (4*m+r) = 2*m+2+2*(r/3) := by
-    unfold p
-    omega
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
   intro n _
   obtain ⟨m, r, hr, rfl⟩ : ∃ m r, r < 4 ∧ n = 4*m+r := ⟨n/4, n%4, by omega⟩
   obtain ⟨h0, h1, h2, h3⟩ := K m
-  rw [P m r hr]
+  rw [show p (4*m+r) = 2*m+2+2*(r/3) by unfold p; omega]
   interval_cases r <;> simp [q, pow_two, add_assoc, *] <;> omega

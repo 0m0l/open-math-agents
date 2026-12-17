@@ -1,27 +1,9 @@
 import OMAStatements.S_arxiv_2606_16810
 
+-- Stability of the ideal by span_induction with simp-closed cases; the bot case gives sigma = refl.
 theorem OMA.solution : type_of% @OMA.S_arxiv_2606_16810.main := by
-  intro k A _ _ _ D σ hsimple hcomm
-  let generators : Set A := Set.range (fun a : A => σ a - a)
-  let I := Ideal.span generators
-  have stable : ∀ a ∈ I, D a ∈ I := by
-    intro a ha
-    refine Submodule.span_induction (p := fun x _ => D x ∈ I) ?_ ?_ ?_ ?_ ha
-    · rintro _ ⟨x, rfl⟩
-      rw [map_sub, hcomm]
-      exact Ideal.subset_span ⟨D x, rfl⟩
-    · simpa only [map_zero] using I.zero_mem
-    · intro x y _ _ hx hy
-      rw [map_add]
-      exact I.add_mem hx hy
-    · intro b x hx hDx
-      change D (b * x) ∈ I
-      rw [D.leibniz, smul_eq_mul, smul_eq_mul, mul_comm x (D b)]
-      exact I.add_mem (I.mul_mem_left b hDx) (I.mul_mem_left (D b) hx)
-  rcases hsimple I stable with hzero | htop
-  · left
-    ext a
-    apply sub_eq_zero.mp
-    have ha : σ a - a ∈ I := Ideal.subset_span ⟨a, rfl⟩
-    simpa [hzero] using ha
-  · exact Or.inr htop
+  intro k A _ _ _ D σ hs hc
+  refine (hs _ fun a ha => ?_).imp (fun h => AlgEquiv.ext fun a => sub_eq_zero.1 (Ideal.mem_bot.1 ?_)) id
+  · refine Submodule.span_induction (fun _ ⟨x, h⟩ => h ▸ by simp [hc]; exact Ideal.subset_span ⟨_, rfl⟩) (by simp) (fun _ _ _ _ => by simpa using add_mem) (fun b x h hx => by simpa [D.leibniz] using add_mem (Ideal.mul_mem_left _ b hx) (Ideal.mul_mem_right (D b) _ h)) ha
+  · exact h ▸ Ideal.subset_span ⟨a, rfl⟩
+

@@ -178,7 +178,6 @@ lemma a_eq (n : ℕ) : a n = S n := by
     funext j
     rfl
 
-set_option maxRecDepth 100000 in
 lemma rel0 : ∀ s : R, U 5 s + 14 * U 3 s + 9 * U 1 s = 6 * U 4 s + 16 * U 2 s + 2 * U 0 s := by
   decide +kernel
 
@@ -204,15 +203,10 @@ lemma Srec (m : ℕ) : S (m + 5) + 14 * S (m + 3) + 9 * S (m + 1) =
   simp only [S, Finset.mul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl (fun s _ => rel m s)
 
-set_option maxRecDepth 100000 in
 lemma S0 : S 0 = 8 := by decide +kernel
-set_option maxRecDepth 100000 in
 lemma S1 : S 1 = 35 := by decide +kernel
-set_option maxRecDepth 100000 in
 lemma S2 : S 2 = 114 := by decide +kernel
-set_option maxRecDepth 100000 in
 lemma S3 : S 3 = 313 := by decide +kernel
-set_option maxRecDepth 100000 in
 lemma S4 : S 4 = 772 := by decide +kernel
 
 lemma closed (m : ℕ) : (S m : ℚ) =
@@ -241,7 +235,6 @@ end OMA.P_oeis_a251269
 
 open OMA.S_oeis_a251269 OMA.P_oeis_a251269 PowerSeries
 
-set_option maxRecDepth 100000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a251269.main := by
   have hcl : ∀ n : ℕ, (a n : ℚ) =
       8 * (9 * 2 ^ n - 8) - (109 * n) / 3 - 8 * n ^ 2 - (2 * n ^ 3) / 3 := fun n => by
@@ -270,13 +263,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a251269.main := by
   simp only [mul_add, mul_sub, mul_one, map_add, map_sub, mul_left_comm _ (PowerSeries.C _),
     PowerSeries.coeff_C_mul, ps, ps1, PowerSeries.coeff_X, PowerSeries.coeff_mk,
     PowerSeries.coeff_X_pow]
-  have v1 : (a 1 : ℚ) = 35 := by rw [hcl]; norm_num
-  have v2 : (a 2 : ℚ) = 114 := by rw [hcl]; norm_num
-  have v3 : (a 3 : ℚ) = 313 := by rw [hcl]; norm_num
-  have v4 : (a 4 : ℚ) = 772 := by rw [hcl]; norm_num
-  have v5 : (a 5 : ℚ) = 1775 := by rw [hcl]; norm_num
   rcases (show n ≤ 5 ∨ 6 ≤ n by omega) with h | h
-  · interval_cases n <;> simp only [v1, v2, v3, v4, v5] <;> norm_num [v1, v2, v3, v4, v5]
+  · interval_cases n <;> simp only [hcl] <;> norm_num
   · have hq := hrec n h
     simp [show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega,
       show n ≠ 4 by omega, show n ≠ 5 by omega,
@@ -285,5 +273,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a251269.main := by
       show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega, show n - 3 ≠ 0 by omega,
       show n - 4 ≠ 0 by omega, show n - 5 ≠ 0 by omega]
     rw [hq]; ring
-
-

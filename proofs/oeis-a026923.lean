@@ -88,14 +88,13 @@ lemma part_card (r n : ℕ) (Q : ℕ → Prop) (hQ : ∀ x, Q x ↔ x % 2 = r) :
 lemma shift2 (r m : ℕ) : ((F r (m + 4)).filter (fun t => 2 ≤ t.2.1)).card = (F r m).card := by
   apply Finset.card_nbij' (fun t => (t.1, t.2.1 - 2, t.2.2)) (fun t => (t.1, t.2.1 + 2, t.2.2))
   · rintro ⟨x, y, z⟩ h
-    simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_coe, mem_F] at h ⊢
+    simp [mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_coe, mem_F] at h ⊢
+    simp [mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [Finset.coe_filter, Set.mem_setOf_eq,
-      mem_F] at h
+    simp [mem_F] at h
     show (x, y - 2 + 2, z) = (x, y, z)
     rw [Nat.sub_add_cancel (by omega : 2 ≤ y)]
   · rintro ⟨x, y, z⟩ _
@@ -108,16 +107,13 @@ def R (r n : ℕ) : Finset (ℕ × ℕ × ℕ) := (F r n).filter (fun t => ¬ 2 
 lemma shift3 (r m : ℕ) : ((R r (m + 6)).filter (fun t => 3 ≤ t.2.2)).card = (R r m).card := by
   apply Finset.card_nbij' (fun t => (t.1, t.2.1, t.2.2 - 2)) (fun t => (t.1, t.2.1, t.2.2 + 2))
   · rintro ⟨x, y, z⟩ h
-    simp only [R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h ⊢
+    simp [R, mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h ⊢
+    simp [R, mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h
+    simp [R, mem_F] at h
     show (x, y, z - 2 + 2) = (x, y, z)
     rw [Nat.sub_add_cancel (by omega : 2 ≤ z)]
   · rintro ⟨x, y, z⟩ _
@@ -132,20 +128,16 @@ lemma H_succ (r m : ℕ) : (H r (m + 9)).card = (H r (m + 8)).card := by
   apply Finset.card_nbij' (fun t => if t.2.1 = 0 then (t.1 - 1, 1, t.2.2) else (t.1 + 3, 0, t.2.2))
     (fun t => if t.2.1 = 1 then (t.1 + 1, 0, t.2.2) else (t.1 - 3, 1, t.2.2))
   · rintro ⟨x, y, z⟩ h
-    simp only [H, R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h ⊢
+    simp [R, H, mem_F] at h ⊢
     rcases (by omega : y = 0 ∨ y = 1) with rfl | rfl <;> simp <;> omega
   · rintro ⟨x, y, z⟩ h
-    simp only [H, R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h ⊢
+    simp [R, H, mem_F] at h ⊢
     rcases (by omega : y = 0 ∨ y = 1) with rfl | rfl <;> simp <;> omega
   · rintro ⟨x, y, z⟩ h
-    simp only [H, R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h
+    simp [R, H, mem_F] at h
     rcases (by omega : y = 0 ∨ y = 1) with rfl | rfl <;> simp <;> omega
   · rintro ⟨x, y, z⟩ h
-    simp only [H, R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h
+    simp [R, H, mem_F] at h
     rcases (by omega : y = 0 ∨ y = 1) with rfl | rfl <;> simp <;> omega
 
 lemma split_card {α : Type} (s : Finset α) (P : α → Prop) [DecidablePred P] :

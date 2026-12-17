@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a122834
-
 /-!
 # A122834: under the new Mersenne conjecture, the two numbers are prime together
 
@@ -18,8 +17,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a122834.main := by
     rw [Nat.odd_iff] at hodd
     omega
   have h8 : 2 ^ 3 ≤ 2 ^ p := Nat.pow_le_pow_right (by norm_num) hp3
-  by_cases ha : (2 ^ p - 1).Prime
-  · exact Or.inl ⟨ha, h1 ⟨hform, ha⟩⟩
-  · by_cases hb : ((2 ^ p + 1) / 3).Prime
-    · exact absurd (h2 ⟨hform, hb⟩) ha
-    · exact Or.inr ⟨⟨by omega, ha⟩, ⟨by omega, hb⟩⟩
+  grind

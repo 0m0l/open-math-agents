@@ -1663,78 +1663,6 @@ lemma U_gauss_two (a : ℕ) (t : ℤ) {e k m : ℕ}
 
 /-! #### Combined Gauss congruences for `(-1)^n * U a t (2*n - 1)` and `(-1)^n * U a t (2*n)` -/
 
-lemma signed_U_odd_gauss (a : ℕ) (t : ℤ) (r : ℕ) (hr : 1 ≤ r)
-    {p e m : ℕ} (hp : p.Prime) (he : 1 ≤ e) (hm : 1 ≤ m) :
-    ((p ^ e : ℕ) : ℤ) ∣
-      (-1 : ℤ) ^ (p ^ e * m + r) * U a t (2 * (p ^ e * m + r) - 1) -
-      (-1 : ℤ) ^ (p ^ (e - 1) * m + r) * U a t (2 * (p ^ (e - 1) * m + r) - 1) := by
-  by_cases hp2 : p = 2
-  · subst hp2
-    have h2e : 2 ^ e = 2 * 2 ^ (e - 1) := by
-      conv_lhs => rw [show e = (e - 1) + 1 by omega, pow_succ']
-    have hidx : 2 * (2 ^ e * m + r) - 1 = (2 * (2 ^ (e - 1) * m + r) - 1) + 2 ^ e * m := by
-      have hpos : 1 ≤ 2 ^ (e - 1) * m := Nat.mul_pos (by positivity) hm
-      have hmul : 2 ^ e * m = 2 * (2 ^ (e - 1) * m) := by rw [h2e]; ring
-      omega
-    have hk_cond : (e = 1 ∧ 2 ≤ 2 * (2 ^ (e - 1) * m + r) - 1) ∨
-        (2 ≤ e ∧ 2 ^ e ≤ 2 * (2 ^ (e - 1) * m + r) - 1) := by
-      by_cases he1 : e = 1
-      · left; exact ⟨he1, by subst he1; simp; omega⟩
-      · right
-        have hle : 2 ^ (e - 1) ≤ 2 ^ (e - 1) * m := Nat.le_mul_of_pos_right _ hm
-        exact ⟨by omega, by omega⟩
-    have hU := U_gauss_two a t (m := m) hk_cond
-    rw [← hidx] at hU
-    by_cases he1 : e = 1
-    · subst he1
-      simp only [pow_one] at hU ⊢
-      have hdvd2 : (2 : ℤ) ∣ ((-1 : ℤ) ^ (2 * m + r) - (-1 : ℤ) ^ (2 ^ 0 * m + r)) := by
-        rcases neg_one_pow_eq_or ℤ (2 * m + r) with h1 | h1 <;>
-        rcases neg_one_pow_eq_or ℤ (2 ^ 0 * m + r) with h2 | h2 <;>
-        rw [h1, h2] <;> decide
-      have hrew : (-1 : ℤ) ^ (2 * m + r) * U a t (2 * (2 * m + r) - 1) -
-          (-1 : ℤ) ^ (2 ^ 0 * m + r) * U a t (2 * (2 ^ 0 * m + r) - 1) =
-          (-1 : ℤ) ^ (2 * m + r) * (U a t (2 * (2 * m + r) - 1) - U a t (2 * (2 ^ 0 * m + r) - 1)) +
-          ((-1 : ℤ) ^ (2 * m + r) - (-1 : ℤ) ^ (2 ^ 0 * m + r)) * U a t (2 * (2 ^ 0 * m + r) - 1) := by ring
-      rw [hrew]
-      exact dvd_add (dvd_mul_of_dvd_right hU _) (dvd_mul_of_dvd_left hdvd2 _)
-    · have hsign : (-1 : ℤ) ^ (2 ^ e * m + r) = (-1 : ℤ) ^ (2 ^ (e - 1) * m + r) := by
-        have h2e_ev : Even (2 ^ e * m) := Even.mul_right (even_iff_two_dvd.2 (dvd_pow_self 2 (by omega))) m
-        have h2e1_ev : Even (2 ^ (e - 1) * m) := Even.mul_right (even_iff_two_dvd.2 (dvd_pow_self 2 (by omega))) m
-        rw [pow_add, pow_add, h2e_ev.neg_one_pow, h2e1_ev.neg_one_pow]
-      rw [hsign, ← mul_sub]
-      exact dvd_mul_of_dvd_right hU _
-  · have hodd : Odd p := hp.odd_of_ne_two hp2
-    have hpe : p ^ e = p ^ (e - 1) * p := by
-      conv_lhs => rw [show e = (e - 1) + 1 by omega, pow_succ]
-    have hp1 : p = (p - 1) + 1 := by have := hp.one_le; omega
-    have hsign : (-1 : ℤ) ^ (p ^ e * m + r) = (-1 : ℤ) ^ (p ^ (e - 1) * m + r) := by
-      have hdiff : p ^ e * m + r = (p ^ (e - 1) * m + r) + p ^ (e - 1) * (p - 1) * m := by
-        calc p ^ e * m + r = p ^ (e - 1) * ((p - 1) + 1) * m + r := by rw [hpe, ← hp1]
-          _ = (p ^ (e - 1) * m + r) + p ^ (e - 1) * (p - 1) * m := by ring
-      rw [hdiff, pow_add]
-      have hev : Even (p ^ (e - 1) * (p - 1) * m) := by
-        refine Even.mul_right (Even.mul_left ?_ _) _
-        rcases hodd with ⟨q, rfl⟩
-        exact ⟨q, by omega⟩
-      rw [hev.neg_one_pow, mul_one]
-    rw [hsign, ← mul_sub]
-    refine dvd_mul_of_dvd_right ?_ _
-    have hidx : 2 * (p ^ e * m + r) - 1 =
-        (2 * (p ^ (e - 1) * m + r) - 1) + 2 * m * p ^ (e - 1) * (p - 1) := by
-      have hpos : 1 ≤ p ^ (e - 1) * m := Nat.mul_pos (pow_pos hp.pos _) hm
-      have hmul : 2 * (p ^ e * m) = 2 * (p ^ (e - 1) * m) + 2 * m * p ^ (e - 1) * (p - 1) := by
-        calc 2 * (p ^ e * m) = 2 * (p ^ (e - 1) * ((p - 1) + 1) * m) := by rw [hpe, ← hp1]
-          _ = 2 * (p ^ (e - 1) * m) + 2 * m * p ^ (e - 1) * (p - 1) := by ring
-      omega
-    have hk1 : e ≤ 2 * (p ^ (e - 1) * m + r) - 1 := by
-      have h2le : 2 ^ (e - 1) ≤ p ^ (e - 1) := Nat.pow_le_pow_left hp.two_le (e - 1)
-      have hlt : e - 1 < 2 ^ (e - 1) := Nat.lt_two_pow_self
-      have hle : p ^ (e - 1) ≤ p ^ (e - 1) * m := Nat.le_mul_of_pos_right _ hm
-      omega
-    rw [hidx]
-    exact U_gauss_odd_prime a t hp hp2 he hk1
-
 lemma signed_U_even_gauss (a : ℕ) (t : ℤ) (r : ℕ)
     {p e m : ℕ} (hp : p.Prime) (he : 1 ≤ e) (hm : 1 ≤ m) :
     ((p ^ e : ℕ) : ℤ) ∣
@@ -1821,13 +1749,6 @@ lemma eMod_add (M : ℕ) (x y : ℤ) : eMod M (x + y) = eMod M x * eMod M y := b
   push_cast
   ring
 
-lemma eMod_neg (M : ℕ) (x : ℤ) : eMod M (-x) = (eMod M x)⁻¹ := by
-  unfold eMod
-  rw [← Complex.exp_neg]
-  congr 1
-  push_cast
-  ring
-
 lemma eMod_conj (M : ℕ) (x : ℤ) : starRingEnd ℂ (eMod M x) = eMod M (-x) := by
   unfold eMod
   rw [← Complex.exp_conj]
@@ -1869,14 +1790,6 @@ lemma eMod_periodic {M : ℕ} (hM : 1 ≤ M) (x q : ℤ) :
     eMod M (x + q * M) = eMod M x := by
   rw [eMod_add, (eMod_eq_one_iff hM (q * M)).2 (dvd_mul_left _ _), mul_one]
 
-lemma eMod_mod {M : ℕ} (hM : 1 ≤ M) (x : ℕ) :
-    eMod M (x % M : ℕ) = eMod M (x : ℤ) := by
-  have h : (x : ℤ) = ((x % M : ℕ) : ℤ) + ((x / M : ℕ) : ℤ) * (M : ℤ) := by
-    have := (Nat.mod_add_div x M).symm
-    have h' : x = x % M + x / M * M := by linarith
-    exact_mod_cast h'
-  conv_rhs => rw [h, eMod_periodic hM]
-
 lemma eMod_mul_cancel {M d : ℕ} (hd : 1 ≤ d) (k : ℤ) :
     eMod (d * M) ((d : ℤ) * k) = eMod M k := by
   unfold eMod
@@ -1898,16 +1811,6 @@ lemma sum_eMod_range {M : ℕ} (hM : 1 ≤ M) (d : ℤ) :
     rw [Finset.sum_congr rfl hpow]
     have hne : eMod M d ≠ 1 := mt (eMod_eq_one_iff hM d).1 hdiv
     rw [geom_sum_eq hne, eMod_pow, (eMod_eq_one_iff hM _).2 (dvd_mul_right _ _), sub_self, zero_div]
-
-lemma eMod_re (M : ℕ) (k : ℤ) :
-    (eMod M k).re = Real.cos (2 * Real.pi * (k : ℝ) / (M : ℝ)) := by
-  unfold eMod
-  have h : 2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) / (M : ℂ) =
-      (((2 * Real.pi * (k : ℝ) / (M : ℝ) : ℝ) : ℂ)) * Complex.I := by
-    push_cast; ring
-  rw [h, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-  simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-    Complex.I_im, mul_zero, mul_one, sub_zero, add_zero]
 
 lemma eMod_im (M : ℕ) (k : ℤ) :
     (eMod M k).im = Real.sin (2 * Real.pi * (k : ℝ) / (M : ℝ)) := by
@@ -2091,11 +1994,6 @@ lemma GPlus_conj {a : ℕ} (ha : 1 ≤ a) (t : ℕ) :
     have h4a : 4 * a - 1 + 1 = 4 * a := by omega
     rw [h4a, hper, eMod_periodic (by omega : 1 ≤ 4 * a)]
 
-lemma GPlus_im_eq_zero {a : ℕ} (ha : 1 ≤ a) (t : ℕ) : (GPlus a t).im = 0 := by
-  have h := congrArg Complex.im (GPlus_conj ha t)
-  simp only [Complex.conj_im] at h
-  linarith
-
 lemma GMinus_conj {a : ℕ} (ha : 1 ≤ a) (t : ℕ) :
     starRingEnd ℂ (GMinus a t) = -GMinus a t := by
   unfold GMinus
@@ -2240,59 +2138,6 @@ lemma GMinus_half {a : ℕ} (ha : 1 ≤ a) : GMinus a a = Complex.I * GPlus a 0 
 
 /-! ### Finite Fourier inversion for `chiPlus` and `chiMinus` -/
 
-lemma chiPlus_fourier {a : ℕ} (ha : 1 ≤ a) (n : ℕ) :
-    (chiPlus a n : ℝ) = (1 / (4 * (a : ℝ))) *
-      ∑ t ∈ Finset.range (4 * a), (GPlus a t).re * Real.cos (2 * Real.pi * n * ((t : ℝ) / (4 * a))) := by
-  have hC : (chiPlus a n : ℂ) = (1 / (4 * (a : ℂ))) *
-      ∑ t ∈ Finset.range (4 * a), GPlus a t * eMod (4 * a) (-((n : ℤ) * t)) := by
-    unfold GPlus
-    simp_rw [Finset.sum_mul]
-    rw [Finset.sum_comm]
-    have hinner : ∀ r ∈ Finset.range (4 * a),
-        (∑ t ∈ Finset.range (4 * a), (chiPlus a r : ℂ) * eMod (4 * a) ((r : ℤ) * t) * eMod (4 * a) (-((n : ℤ) * t))) =
-        if r = n % (4 * a) then (4 * (a : ℂ)) * (chiPlus a r : ℂ) else 0 := by
-      intro r hr
-      have hterm : ∀ t ∈ Finset.range (4 * a),
-          (chiPlus a r : ℂ) * eMod (4 * a) ((r : ℤ) * t) * eMod (4 * a) (-((n : ℤ) * t)) =
-          (chiPlus a r : ℂ) * eMod (4 * a) ((t : ℤ) * ((r : ℤ) - n)) := by
-        intro t _
-        rw [mul_assoc, ← eMod_add]
-        congr 2; ring
-      rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, sum_eMod_range (by omega : 1 ≤ 4 * a)]
-      have hiff : ((4 * a : ℕ) : ℤ) ∣ (r : ℤ) - n ↔ r = n % (4 * a) := by
-        have hrlt : r < 4 * a := Finset.mem_range.1 hr
-        constructor
-        · intro h
-          have hmod : (r : ℤ) % (4 * a : ℕ) = (n : ℤ) % (4 * a : ℕ) :=
-            Int.ModEq.symm (Int.modEq_iff_dvd.2 h)
-          have hmodN : r % (4 * a) = n % (4 * a) := by exact_mod_cast hmod
-          rwa [Nat.mod_eq_of_lt hrlt] at hmodN
-        · rintro rfl
-          have hmod : ((n % (4 * a) : ℕ) : ℤ) % (4 * a : ℕ) = (n : ℤ) % (4 * a : ℕ) := by
-            exact_mod_cast Nat.mod_mod n (4 * a)
-          exact Int.modEq_iff_dvd.1 hmod.symm
-      by_cases h : r = n % (4 * a)
-      · rw [if_pos (hiff.2 h), if_pos h]; push_cast; ring
-      · rw [if_neg (mt hiff.1 h), if_neg h, mul_zero]
-    rw [Finset.sum_congr rfl hinner, Finset.sum_ite_eq']
-    have hmem : n % (4 * a) ∈ Finset.range (4 * a) := Finset.mem_range.2 (Nat.mod_lt n (by omega))
-    rw [if_pos hmem, ← chiPlus_mod ha n]
-    have ha0 : (a : ℂ) ≠ 0 := by exact_mod_cast (by omega : a ≠ 0)
-    field_simp [ha0]
-  have hre := congrArg Complex.re hC
-  simp only [Complex.intCast_re, Complex.mul_re] at hre
-  have h1div : (1 / (4 * (a : ℂ))).re = 1 / (4 * (a : ℝ)) ∧ (1 / (4 * (a : ℂ))).im = 0 := by
-    have : (1 / (4 * (a : ℂ))) = ((1 / (4 * (a : ℝ)) : ℝ) : ℂ) := by push_cast; rfl
-    rw [this]; exact ⟨Complex.ofReal_re _, Complex.ofReal_im _⟩
-  rw [h1div.1, h1div.2, zero_mul, sub_zero, Complex.re_sum] at hre
-  rw [hre]
-  congr 1
-  refine Finset.sum_congr rfl fun t _ => ?_
-  rw [Complex.mul_re, GPlus_im_eq_zero ha t, zero_mul, sub_zero, eMod_re]
-  congr 1
-  rw [show 2 * Real.pi * (-((n : ℤ) * (t : ℤ)) : ℤ) / ((4 * a : ℕ) : ℝ) =
-      -(2 * Real.pi * n * ((t : ℝ) / (4 * a))) by push_cast; ring, Real.cos_neg]
-
 lemma chiMinus_fourier {a : ℕ} (ha : 1 ≤ a) (n : ℕ) :
     (chiMinus a n : ℝ) = (1 / (4 * (a : ℝ))) *
       ∑ t ∈ Finset.range (4 * a), (GMinus a t).im * Real.sin (2 * Real.pi * n * ((t : ℝ) / (4 * a))) := by
@@ -2372,74 +2217,6 @@ lemma tsum_odd_eq_tsum_all (f : ℕ → ℝ) (hf_even : ∀ k : ℕ, f (2 * k) =
     · refine ⟨⟨k, ?_⟩, hk.symm⟩
       simpa [hk] using hn
   · intro _; rfl
-
-lemma LPlus_eq_bernoulli {a n : ℕ} (ha : 1 ≤ a) (hn : 1 ≤ n) :
-    (∑' k : ℕ, (jacobiSym (a : ℤ) (2 * k + 1) : ℝ) / ((2 * k + 1 : ℝ)) ^ (2 * n)) =
-    (1 / (4 * (a : ℝ))) * ((-1 : ℝ) ^ (n + 1) * (2 * Real.pi) ^ (2 * n) / 2 / ((2 * n).factorial : ℝ)) *
-      ∑ t ∈ Finset.range (2 * a), (GPlus a t).re *
-        ((Polynomial.map (algebraMap ℚ ℝ) (Polynomial.bernoulli (2 * n))).eval ((t : ℝ) / (4 * a)) -
-         (Polynomial.map (algebraMap ℚ ℝ) (Polynomial.bernoulli (2 * n))).eval ((t : ℝ) / (4 * a) + 1 / 2)) := by
-  have hhs : ∀ t ∈ Finset.range (4 * a),
-      HasSum (fun m : ℕ => (1 / (4 * (a : ℝ))) * ((GPlus a t).re *
-        (1 / (m : ℝ) ^ (2 * n) * Real.cos (2 * Real.pi * m * ((t : ℝ) / (4 * a))))))
-      ((1 / (4 * (a : ℝ))) * ((GPlus a t).re *
-        ((-1 : ℝ) ^ (n + 1) * (2 * Real.pi) ^ (2 * n) / 2 / ((2 * n).factorial : ℝ) *
-          (Polynomial.map (algebraMap ℚ ℝ) (Polynomial.bernoulli (2 * n))).eval ((t : ℝ) / (4 * a))))) := by
-    intro t ht
-    have htlt : t < 4 * a := Finset.mem_range.1 ht
-    have hx : (t : ℝ) / (4 * a) ∈ Set.Icc (0 : ℝ) 1 := by
-      constructor
-      · positivity
-      · rw [div_le_one (by positivity)]; exact_mod_cast le_of_lt htlt
-    exact ((hasSum_one_div_nat_pow_mul_cos (by omega : n ≠ 0) hx).mul_left _).mul_left _
-  have hsum := hasSum_finset_sum hhs
-  have hfun : (fun m : ℕ => ∑ t ∈ Finset.range (4 * a),
-      (1 / (4 * (a : ℝ))) * ((GPlus a t).re *
-        (1 / (m : ℝ) ^ (2 * n) * Real.cos (2 * Real.pi * m * ((t : ℝ) / (4 * a)))))) =
-      (fun m : ℕ => (chiPlus a m : ℝ) / (m : ℝ) ^ (2 * n)) := by
-    funext m
-    rw [← Finset.mul_sum]
-    have hpull : (∑ t ∈ Finset.range (4 * a),
-        (GPlus a t).re * (1 / (m : ℝ) ^ (2 * n) * Real.cos (2 * Real.pi * m * ((t : ℝ) / (4 * a))))) =
-        (∑ t ∈ Finset.range (4 * a), (GPlus a t).re * Real.cos (2 * Real.pi * m * ((t : ℝ) / (4 * a)))) *
-        (1 / (m : ℝ) ^ (2 * n)) := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun t _ => by ring
-    rw [hpull, ← mul_assoc, ← chiPlus_fourier ha m]; ring
-  rw [hfun] at hsum
-  have htsum_all : (∑' m : ℕ, (chiPlus a m : ℝ) / (m : ℝ) ^ (2 * n)) =
-      ∑ t ∈ Finset.range (4 * a),
-        (1 / (4 * (a : ℝ))) * ((GPlus a t).re *
-          ((-1 : ℝ) ^ (n + 1) * (2 * Real.pi) ^ (2 * n) / 2 / ((2 * n).factorial : ℝ) *
-            (Polynomial.map (algebraMap ℚ ℝ) (Polynomial.bernoulli (2 * n))).eval ((t : ℝ) / (4 * a)))) :=
-    hsum.tsum_eq
-  have hodd : (∑' k : ℕ, (jacobiSym (a : ℤ) (2 * k + 1) : ℝ) / ((2 * k + 1 : ℝ)) ^ (2 * n)) =
-      ∑' m : ℕ, (chiPlus a m : ℝ) / (m : ℝ) ^ (2 * n) := by
-    have h1 : (fun k : ℕ => (jacobiSym (a : ℤ) (2 * k + 1) : ℝ) / ((2 * k + 1 : ℝ)) ^ (2 * n)) =
-        (fun k : ℕ => (chiPlus a (2 * k + 1) : ℝ) / ((2 * k + 1 : ℕ) : ℝ) ^ (2 * n)) := by
-      funext k
-      have hodd' : Odd (2 * k + 1) := ⟨k, rfl⟩
-      simp [chiPlus, hodd']
-    rw [h1]
-    exact tsum_odd_eq_tsum_all (fun m => (chiPlus a m : ℝ) / (m : ℝ) ^ (2 * n))
-      (fun k => by
-        have hev : ¬ Odd (2 * k) := Nat.not_odd_iff_even.2 ⟨k, by ring⟩
-        simp [chiPlus, hev])
-  rw [hodd, htsum_all, show 4 * a = 2 * a + 2 * a by omega, Finset.sum_range_add]
-  have hshift : ∀ t ∈ Finset.range (2 * a),
-      (GPlus a (t + 2 * a)).re = -(GPlus a t).re ∧
-      (((t + 2 * a : ℕ) : ℝ) / (4 * a)) = (t : ℝ) / (4 * a) + 1 / 2 := by
-    intro t _
-    constructor
-    · rw [GPlus_shift_half ha t, Complex.neg_re]
-    · have ha0 : (a : ℝ) ≠ 0 := by exact_mod_cast (by omega : a ≠ 0)
-      push_cast; field_simp [ha0]; ring
-  rw [← Finset.sum_add_distrib, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun t ht => ?_
-  have hs := hshift t ht
-  have h2a_t : 2 * a + t = t + 2 * a := by omega
-  rw [h2a_t, hs.1, hs.2]
-  ring
 
 lemma LMinus_eq_bernoulli {a n : ℕ} (ha : 1 ≤ a) (hn : 1 ≤ n) :
     (∑' k : ℕ, (jacobiSym (-(a : ℤ)) (2 * k + 1) : ℝ) / ((2 * k + 1 : ℝ)) ^ (2 * n + 1)) =
@@ -4017,13 +3794,6 @@ lemma GPlus_one_zero : GPlus 1 0 = 2 := by
       Nat.cast_one, jacobiSym.one_left, Int.cast_zero, Int.cast_one, add_zero]
   norm_num
 
-lemma GPlus_one_one : GPlus 1 1 = 0 := by
-  have h := GPlus_reflect (a := 1) le_rfl (t := 1) (by omega)
-  have h2 : 2 * 1 - 1 = 1 := rfl
-  rw [h2] at h
-  have : (2 : ℂ) * GPlus 1 1 = 0 := by linear_combination h
-  exact (mul_eq_zero.1 this).resolve_left two_ne_zero
-
 lemma GMinus_one_one : GMinus 1 1 = 2 * Complex.I := by
   rw [GMinus_half (a := 1) le_rfl, GPlus_one_zero]; ring
 
@@ -4046,14 +3816,6 @@ private lemma bernoulli_sub_add_half_eq_U_real {a : ℕ} (ha : 1 ≤ a) (t k : �
       ← Polynomial.eval_map_apply, hx1, hx2] at hR
   have h4a0 : (4 * (a : ℝ)) ^ k ≠ 0 := by positivity
   rw [eq_div_iff h4a0]
-  linarith
-
-private lemma U_half_odd_eq_zero {a n : ℕ} (ha : 1 ≤ a) (hn : 1 ≤ n) :
-    ShanksCore.U a (a : ℤ) (2 * n - 1) = 0 := by
-  have h := ShanksCore.U_reflect ha (a : ℤ) (2 * n - 1)
-  have hsub : 2 * (a : ℤ) - (a : ℤ) = (a : ℤ) := by ring
-  have hodd : Odd (2 * n - 1) := Nat.odd_iff.2 (by omega)
-  rw [hsub, hodd.neg_one_pow] at h
   linarith
 
 private lemma sum_Ico_rev {α : Type*} [AddCommMonoid α] (a : ℕ) (f : ℕ → α) :

@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_144679
 
+/-! A universal category would need one object for each distinct pattern of prime orders.
+Use the Mathlib instances for the morphisms in a single-object category. -/
+
 open CategoryTheory
 
 namespace OMA.P_mo_144679
@@ -27,13 +30,10 @@ theorem mem_iff (S : Set ℕ) (k : ℕ) : k ∈ S ↔ ∃ g : G S, addOrderOf g 
   constructor
   · intro hk
     refine ⟨DFinsupp.single (⟨k, hk⟩ : S) 1, ?_⟩
-    have hinj : Function.Injective (DFinsupp.singleAddHom (fun i : S => ZMod (q i)) ⟨k, hk⟩) := by
-      intro a b h
-      have h' : (DFinsupp.single (⟨k, hk⟩ : S) a : G S) = DFinsupp.single (⟨k, hk⟩ : S) b := h
-      exact DFinsupp.single_injective (β := fun i : S => ZMod (q i)) (i := ⟨k, hk⟩) h'
-    have h1 := addOrderOf_injective _ hinj (1 : ZMod (q k))
-    rw [ZMod.addOrderOf_one] at h1
-    simpa using h1
+    simpa [ZMod.addOrderOf_one] using
+      addOrderOf_injective (DFinsupp.singleAddHom (fun i : S => ZMod (q i)) ⟨k, hk⟩)
+        (fun _ _ h => DFinsupp.single_injective (β := fun i : S => ZMod (q i)) (i := ⟨k, hk⟩) h)
+        (1 : ZMod (q k))
   · rintro ⟨g, hg⟩
     have hq := q_prime k
     have hne : g ≠ 0 := by
@@ -72,13 +72,7 @@ instance (S : Set ℕ) : Countable (M S) := inferInstanceAs (Countable (G S))
 
 theorem countable_single (N : Type) [Monoid N] [Countable N] :
     CountableMorphisms (SingleObj N) := by
-  unfold CountableMorphisms
-  refine Function.Injective.countable (f := fun p : (Σ (X : SingleObj N) (Y : SingleObj N), (X ⟶ Y)) =>
-    (p.2.2 : N)) ?_
-  rintro ⟨X, Y, f⟩ ⟨X', Y', f'⟩ h
-  obtain rfl : X = X' := rfl
-  obtain rfl : Y = Y' := rfl
-  simpa using h
+  exact inferInstanceAs (Countable (Σ (_ : SingleObj N) (_ : SingleObj N), N))
 
 theorem exists_obj {C : Type u} [Category.{v} C]
     (huniv : ∀ (D : Type u') (_ : Category.{v'} D), EssentiallyCountable D →

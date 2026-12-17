@@ -144,9 +144,7 @@ lemma dvd_gen (n : ℕ) (h3 : n % 3 ≠ 0) : (2 * n)! * (n)! * P n ∣ (4 * n)! 
   intro p
   by_cases hp : p.Prime
   · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) hP, fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (4 * n + 1) hp (by omega), fact_val p _ (4 * n + 1) hp (by omega),
-      fact_val p _ (4 * n + 1) hp (by omega), P_val p n (4 * n + 1) hp (by omega)]
-    simp only [← sum_add_distrib]
+    simp (disch := omega) only [fact_val p _ (4 * n + 1) hp, P_val p n (4 * n + 1) hp, ← sum_add_distrib]
     exact sum_le_sum (fun i _ => floor_p p i n hp h3)
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
@@ -190,44 +188,25 @@ lemma a_gen (n : ℕ) (h3 : n % 3 ≠ 0) : ∃ z : ℤ, OMA.S_oeis_a347855.a n =
   push_cast
   field_simp
 
+lemma hd {X Q : ℕ} (c d : ℕ) (h : c * d = 12) : c * X / Q = 12 * X / Q / d := by
+  rw [Nat.div_div_eq_div_mul, ← h, mul_right_comm, Nat.mul_div_mul_right _ _ (Nat.pos_of_ne_zero (by rintro rfl; simp at h))]
+
 lemma floor_three (m q : ℕ) :
     6 * m / q + 3 * m / q + 4 * m / q ≤ 12 * m / q + m / q := by
-  have h1 : m / q = 12 * m / q / 12 := by
-    rw [Nat.div_div_eq_div_mul, show 12 * m = m * 12 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h3 : 3 * m / q = 12 * m / q / 4 := by
-    rw [Nat.div_div_eq_div_mul, show 12 * m = 3 * m * 4 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * m / q = 12 * m / q / 3 := by
-    rw [Nat.div_div_eq_div_mul, show 12 * m = 4 * m * 3 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h6 : 6 * m / q = 12 * m / q / 2 := by
-    rw [Nat.div_div_eq_div_mul, show 12 * m = 6 * m * 2 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  rw [h1, h3, h4, h6]
-  generalize 12 * m / q = j
-  have hr : j % 12 < 12 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 12 * (j / 12) + j % 12 := (Nat.div_add_mod j 12).symm
-  generalize j % 12 = r at *
-  generalize j / 12 = t at *
-  subst hjd
+  have h1 := hd (X := m) (Q := q) 1 12 rfl
+  rw [one_mul] at h1
+  rw [h1, hd 3 4 rfl, hd 4 3 rfl, hd 6 2 rfl]
+  obtain ⟨t, r, hr, h⟩ : ∃ t r, r < 12 ∧ 12 * m / q = 12 * t + r := ⟨_, _, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod _ 12).symm⟩
+  rw [h]
   interval_cases r <;> omega
 
 lemma dvd_three (m : ℕ) :
     (6 * m)! * (3 * m)! * (4 * m)! ∣ (12 * m)! * (m)! := by
-  have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (12 * m + 1) hp (by omega),
-      fact_val p _ (12 * m + 1) hp (by omega),
-      fact_val p _ (12 * m + 1) hp (by omega),
-      fact_val p _ (12 * m + 1) hp (by omega),
-      fact_val p _ (12 * m + 1) hp (by omega)]
-    simp only [← sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (12 * m + 1) hp, ← sum_add_distrib]
     exact sum_le_sum (fun i _ => floor_three m (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
@@ -238,9 +217,8 @@ lemma a_three (m : ℕ) : ∃ z : ℤ, OMA.S_oeis_a347855.a (3 * m) = (z : ℝ) 
   have e0 : (4 * ((3 * m : ℕ) : ℝ) + 1) = ((12 * m : ℕ) : ℝ) + 1 := by push_cast; ring
   have e1 : (((3 * m : ℕ) : ℝ) / 3 + 1) = ((m : ℕ) : ℝ) + 1 := by push_cast; ring
   have e2 : (2 * ((3 * m : ℕ) : ℝ) + 1) = ((6 * m : ℕ) : ℝ) + 1 := by push_cast; ring
-  have e3 : (((3 * m : ℕ) : ℝ) + 1) = ((3 * m : ℕ) : ℝ) + 1 := by push_cast; ring
   have e4 : (4 * ((3 * m : ℕ) : ℝ) / 3 + 1) = ((4 * m : ℕ) : ℝ) + 1 := by push_cast; ring
-  rw [e0, e1, e2, e3, e4]
+  rw [e0, e1, e2, e4]
   simp only [Gamma_nat_eq_factorial]
   have hc' : ((((12 * m)! * (m)! : ℕ) : ℝ)) =
       ((((6 * m)! * (3 * m)! * (4 * m)! * c : ℕ) : ℝ)) := by rw [hc]

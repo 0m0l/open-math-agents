@@ -9,12 +9,6 @@ namespace OMA.S_oeis_a062208
 /-- The function `m ↦ C(m,3)^n` on `ℕ`. -/
 def g (n : ℕ) (m : ℕ) : ℤ := (m.choose 3 : ℤ) ^ n
 
-/-- `coefficient n j` is the iterated forward difference `Δ^j (g n)` at `0`. -/
-lemma coefficient_eq_fwdDiff (n j : ℕ) : coefficient n j = (fwdDiff 1)^[j] (g n) 0 := by
-  rw [fwdDiff_iter_eq_sum_shift]
-  simp [coefficient, g]
-
-/-- Higher differences vanish: `coefficient n j = 0` for `3 n < j`. -/
 lemma coefficient_eq_zero {n j : ℕ} (hj : 3 * n < j) : coefficient n j = 0 := by
   have hdeg : ((descPochhammer ℤ 3) ^ n).natDegree < j := by
     have h1 := Polynomial.natDegree_pow_le (p := descPochhammer ℤ 3) (n := n)
@@ -93,7 +87,6 @@ lemma dvd_pow_add_totient_sub {k n : ℕ} (hk : 0 < k) (hn : ∀ p : ℕ, k.fact
         exact h2
       push_cast
       rw [hc, pow_mul, hx1, one_pow, sub_self]
-    have hne : NeZero (p ^ j) := ⟨pow_ne_zero _ hp.ne_zero⟩
     have := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hx
     exact_mod_cast this
 

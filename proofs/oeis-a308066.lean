@@ -36,14 +36,6 @@ theorem I3_shift (w : ℕ → ℕ → ℕ → ℕ) (r j : ℕ) :
   rw [show r + 3 - (j + 1 + u) - (j + 1) = r - (j + u) - j + 1 by omega,
     show j + 1 + u = j + u + 1 by omega]
 
-theorem H3_shift (w : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) :
-    H3 w (r + 3) (k + 1) = H3 (fun x y z => w (x + 1) (y + 1) (z + 1)) r k := by
-  unfold H3
-  rw [show (r + 3) / 3 + 1 - (k + 1) = r / 3 + 1 - k by omega]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [show k + 1 + s = k + s + 1 by omega]
-  exact I3_shift w r (k + s)
-
 theorem H3_peel (w : ℕ → ℕ → ℕ → ℕ) (r : ℕ) :
     H3 w (r + 3) 1 = H3 (fun x y z => w (x + 1) (y + 1) (z + 1)) r 1 + I3 w (r + 3) 1 := by
   unfold H3
@@ -171,10 +163,6 @@ theorem relS6 (r : ℕ) : J 6 (r + 1) = J 5 r := by
   unfold J
   grind
 
-theorem relS7 (r : ℕ) : J 7 (r + 1) = J 6 r := by
-  unfold J
-  grind
-
 theorem a_eq (n : ℕ) : OMA.S_oeis_a308066.a n = E n := by
   unfold OMA.S_oeis_a308066.a E H3
   rw [icc_range']
@@ -183,6 +171,8 @@ theorem a_eq (n : ℕ) : OMA.S_oeis_a308066.a n = E n := by
   rw [icc_range']
 
 end PA308066
+open PA308066
+
 
 set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a308066.main := by
@@ -190,90 +180,90 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a308066.main := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 18 := ⟨n - 18, by omega⟩
   simp only [show m + 18 - 4 = m + 14 by omega, show m + 18 - 6 = m + 12 by omega, show m + 18 - 8 = m +
     10 by omega, show m + 18 - 10 = m + 8 by omega, show m + 18 - 12 = m + 6 by omega, show m +
-    18 - 14 = m + 4 by omega, show m + 18 - 18 = m by omega, PA308066.a_eq]
+    18 - 14 = m + 4 by omega, show m + 18 - 18 = m by omega, a_eq]
   qify
-  have hA_0 : (PA308066.E (m + 6) : ℚ) = PA308066.E (m) + PA308066.D8 (m) + PA308066.J 0 (m) + PA308066.J 4 (m) := by
-    exact_mod_cast PA308066.relA (m)
-  have hA_4 : (PA308066.E (m + 10) : ℚ) = PA308066.E (m + 4) + PA308066.D8 (m + 4) + PA308066.J 0 (m + 4) + PA308066.J 4 (m + 4) := by
-    exact_mod_cast PA308066.relA (m + 4)
-  have hA_8 : (PA308066.E (m + 14) : ℚ) = PA308066.E (m + 8) + PA308066.D8 (m + 8) + PA308066.J 0 (m + 8) + PA308066.J 4 (m + 8) := by
-    exact_mod_cast PA308066.relA (m + 8)
-  have hA_12 : (PA308066.E (m + 18) : ℚ) = PA308066.E (m + 12) + PA308066.D8 (m + 12) + PA308066.J 0 (m + 12) + PA308066.J 4 (m + 12) := by
-    exact_mod_cast PA308066.relA (m + 12)
-  have hD8_0 : 8 * (PA308066.D8 (m) : ℚ) + 4 * PA308066.J 4 (m) = (m : ℚ) * PA308066.J 0 (m) + (m : ℚ) * PA308066.J 4 (m) := by
-    exact_mod_cast PA308066.relD8 (m)
-  have hD8_4 : 8 * (PA308066.D8 (m + 4) : ℚ) + 4 * PA308066.J 4 (m + 4) = ((m : ℚ) + 4) * PA308066.J 0 (m + 4) + ((m : ℚ) + 4) * PA308066.J 4 (m + 4) := by
-    exact_mod_cast PA308066.relD8 (m + 4)
-  have hD8_8 : 8 * (PA308066.D8 (m + 8) : ℚ) + 4 * PA308066.J 4 (m + 8) = ((m : ℚ) + 8) * PA308066.J 0 (m + 8) + ((m : ℚ) + 8) * PA308066.J 4 (m + 8) := by
-    exact_mod_cast PA308066.relD8 (m + 8)
-  have hD8_12 : 8 * (PA308066.D8 (m + 12) : ℚ) + 4 * PA308066.J 4 (m + 12) = ((m : ℚ) + 12) * PA308066.J 0 (m + 12) + ((m : ℚ) + 12) * PA308066.J 4 (m + 12) := by
-    exact_mod_cast PA308066.relD8 (m + 12)
-  have hS0_2 : (PA308066.J 0 (m + 3) : ℚ) = PA308066.J 7 (m + 2) := by
-    exact_mod_cast PA308066.relS0 (m + 2)
-  have hS0_3 : (PA308066.J 0 (m + 4) : ℚ) = PA308066.J 7 (m + 3) := by
-    exact_mod_cast PA308066.relS0 (m + 3)
-  have hS0_10 : (PA308066.J 0 (m + 11) : ℚ) = PA308066.J 7 (m + 10) := by
-    exact_mod_cast PA308066.relS0 (m + 10)
-  have hS0_11 : (PA308066.J 0 (m + 12) : ℚ) = PA308066.J 7 (m + 11) := by
-    exact_mod_cast PA308066.relS0 (m + 11)
-  have hS1_0 : (PA308066.J 1 (m + 1) : ℚ) = PA308066.J 0 (m) := by
-    exact_mod_cast PA308066.relS1 (m)
-  have hS1_2 : (PA308066.J 1 (m + 3) : ℚ) = PA308066.J 0 (m + 2) := by
-    exact_mod_cast PA308066.relS1 (m + 2)
-  have hS1_4 : (PA308066.J 1 (m + 5) : ℚ) = PA308066.J 0 (m + 4) := by
-    exact_mod_cast PA308066.relS1 (m + 4)
-  have hS1_8 : (PA308066.J 1 (m + 9) : ℚ) = PA308066.J 0 (m + 8) := by
-    exact_mod_cast PA308066.relS1 (m + 8)
-  have hS1_10 : (PA308066.J 1 (m + 11) : ℚ) = PA308066.J 0 (m + 10) := by
-    exact_mod_cast PA308066.relS1 (m + 10)
-  have hS2_1 : (PA308066.J 2 (m + 2) : ℚ) = PA308066.J 1 (m + 1) := by
-    exact_mod_cast PA308066.relS2 (m + 1)
-  have hS2_2 : (PA308066.J 2 (m + 3) : ℚ) = PA308066.J 1 (m + 2) := by
-    exact_mod_cast PA308066.relS2 (m + 2)
-  have hS2_5 : (PA308066.J 2 (m + 6) : ℚ) = PA308066.J 1 (m + 5) := by
-    exact_mod_cast PA308066.relS2 (m + 5)
-  have hS2_9 : (PA308066.J 2 (m + 10) : ℚ) = PA308066.J 1 (m + 9) := by
-    exact_mod_cast PA308066.relS2 (m + 9)
-  have hS2_10 : (PA308066.J 2 (m + 11) : ℚ) = PA308066.J 1 (m + 10) := by
-    exact_mod_cast PA308066.relS2 (m + 10)
-  have hS3_2 : (PA308066.J 3 (m + 3) : ℚ) = PA308066.J 2 (m + 2) := by
-    exact_mod_cast PA308066.relS3 (m + 2)
-  have hS3_6 : (PA308066.J 3 (m + 7) : ℚ) = PA308066.J 2 (m + 6) := by
-    exact_mod_cast PA308066.relS3 (m + 6)
-  have hS3_10 : (PA308066.J 3 (m + 11) : ℚ) = PA308066.J 2 (m + 10) := by
-    exact_mod_cast PA308066.relS3 (m + 10)
-  have hS4_2 : (PA308066.J 4 (m + 3) : ℚ) = PA308066.J 3 (m + 2) := by
-    exact_mod_cast PA308066.relS4 (m + 2)
-  have hS4_3 : (PA308066.J 4 (m + 4) : ℚ) = PA308066.J 3 (m + 3) := by
-    exact_mod_cast PA308066.relS4 (m + 3)
-  have hS4_7 : (PA308066.J 4 (m + 8) : ℚ) = PA308066.J 3 (m + 7) := by
-    exact_mod_cast PA308066.relS4 (m + 7)
-  have hS4_10 : (PA308066.J 4 (m + 11) : ℚ) = PA308066.J 3 (m + 10) := by
-    exact_mod_cast PA308066.relS4 (m + 10)
-  have hS4_11 : (PA308066.J 4 (m + 12) : ℚ) = PA308066.J 3 (m + 11) := by
-    exact_mod_cast PA308066.relS4 (m + 11)
-  have hS5_0 : (PA308066.J 5 (m + 1) : ℚ) = PA308066.J 4 (m) := by
-    exact_mod_cast PA308066.relS5 (m)
-  have hS5_2 : (PA308066.J 5 (m + 3) : ℚ) = PA308066.J 4 (m + 2) := by
-    exact_mod_cast PA308066.relS5 (m + 2)
-  have hS5_8 : (PA308066.J 5 (m + 9) : ℚ) = PA308066.J 4 (m + 8) := by
-    exact_mod_cast PA308066.relS5 (m + 8)
-  have hS5_10 : (PA308066.J 5 (m + 11) : ℚ) = PA308066.J 4 (m + 10) := by
-    exact_mod_cast PA308066.relS5 (m + 10)
-  have hS6_1 : (PA308066.J 6 (m + 2) : ℚ) = PA308066.J 5 (m + 1) := by
-    exact_mod_cast PA308066.relS6 (m + 1)
-  have hS6_2 : (PA308066.J 6 (m + 3) : ℚ) = PA308066.J 5 (m + 2) := by
-    exact_mod_cast PA308066.relS6 (m + 2)
-  have hS6_9 : (PA308066.J 6 (m + 10) : ℚ) = PA308066.J 5 (m + 9) := by
-    exact_mod_cast PA308066.relS6 (m + 9)
-  have hS6_10 : (PA308066.J 6 (m + 11) : ℚ) = PA308066.J 5 (m + 10) := by
-    exact_mod_cast PA308066.relS6 (m + 10)
-  have hU_2 : (PA308066.J 0 (m + 2) : ℚ) + PA308066.J 1 (m + 2) + PA308066.J 2 (m + 2) + PA308066.J 3 (m + 2) + PA308066.J 4 (m + 2) + PA308066.J 5 (m + 2) + PA308066.J 6 (m + 2) + PA308066.J 7 (m + 2) = 1 := by
-    exact_mod_cast PA308066.relU (m + 2)
-  have hU_3 : (PA308066.J 0 (m + 3) : ℚ) + PA308066.J 1 (m + 3) + PA308066.J 2 (m + 3) + PA308066.J 3 (m + 3) + PA308066.J 4 (m + 3) + PA308066.J 5 (m + 3) + PA308066.J 6 (m + 3) + PA308066.J 7 (m + 3) = 1 := by
-    exact_mod_cast PA308066.relU (m + 3)
-  have hU_10 : (PA308066.J 0 (m + 10) : ℚ) + PA308066.J 1 (m + 10) + PA308066.J 2 (m + 10) + PA308066.J 3 (m + 10) + PA308066.J 4 (m + 10) + PA308066.J 5 (m + 10) + PA308066.J 6 (m + 10) + PA308066.J 7 (m + 10) = 1 := by
-    exact_mod_cast PA308066.relU (m + 10)
-  have hU_11 : (PA308066.J 0 (m + 11) : ℚ) + PA308066.J 1 (m + 11) + PA308066.J 2 (m + 11) + PA308066.J 3 (m + 11) + PA308066.J 4 (m + 11) + PA308066.J 5 (m + 11) + PA308066.J 6 (m + 11) + PA308066.J 7 (m + 11) = 1 := by
-    exact_mod_cast PA308066.relU (m + 11)
+  have h1 : (E (m + 6) : ℚ) = E m + D8 m + J 0 m + J 4 m := by
+    exact_mod_cast relA m
+  have h2 : (E (m + 10) : ℚ) = E (m + 4) + D8 (m + 4) + J 0 (m + 4) + J 4 (m + 4) := by
+    exact_mod_cast relA (m + 4)
+  have h3 : (E (m + 14) : ℚ) = E (m + 8) + D8 (m + 8) + J 0 (m + 8) + J 4 (m + 8) := by
+    exact_mod_cast relA (m + 8)
+  have h4 : (E (m + 18) : ℚ) = E (m + 12) + D8 (m + 12) + J 0 (m + 12) + J 4 (m + 12) := by
+    exact_mod_cast relA (m + 12)
+  have h5 : 8 * (D8 m : ℚ) + 4 * J 4 m = (m : ℚ) * J 0 m + (m : ℚ) * J 4 m := by
+    exact_mod_cast relD8 m
+  have h6 : 8 * (D8 (m + 4) : ℚ) + 4 * J 4 (m + 4) = ((m : ℚ) + 4) * J 0 (m + 4) + ((m : ℚ) + 4) * J 4 (m + 4) := by
+    exact_mod_cast relD8 (m + 4)
+  have h7 : 8 * (D8 (m + 8) : ℚ) + 4 * J 4 (m + 8) = ((m : ℚ) + 8) * J 0 (m + 8) + ((m : ℚ) + 8) * J 4 (m + 8) := by
+    exact_mod_cast relD8 (m + 8)
+  have h8 : 8 * (D8 (m + 12) : ℚ) + 4 * J 4 (m + 12) = ((m : ℚ) + 12) * J 0 (m + 12) + ((m : ℚ) + 12) * J 4 (m + 12) := by
+    exact_mod_cast relD8 (m + 12)
+  have h9 : (J 0 (m + 3) : ℚ) = J 7 (m + 2) := by
+    exact_mod_cast relS0 (m + 2)
+  have h10 : (J 0 (m + 4) : ℚ) = J 7 (m + 3) := by
+    exact_mod_cast relS0 (m + 3)
+  have h11 : (J 0 (m + 11) : ℚ) = J 7 (m + 10) := by
+    exact_mod_cast relS0 (m + 10)
+  have h12 : (J 0 (m + 12) : ℚ) = J 7 (m + 11) := by
+    exact_mod_cast relS0 (m + 11)
+  have h13 : (J 1 (m + 1) : ℚ) = J 0 m := by
+    exact_mod_cast relS1 m
+  have h14 : (J 1 (m + 3) : ℚ) = J 0 (m + 2) := by
+    exact_mod_cast relS1 (m + 2)
+  have h15 : (J 1 (m + 5) : ℚ) = J 0 (m + 4) := by
+    exact_mod_cast relS1 (m + 4)
+  have h16 : (J 1 (m + 9) : ℚ) = J 0 (m + 8) := by
+    exact_mod_cast relS1 (m + 8)
+  have h17 : (J 1 (m + 11) : ℚ) = J 0 (m + 10) := by
+    exact_mod_cast relS1 (m + 10)
+  have h18 : (J 2 (m + 2) : ℚ) = J 1 (m + 1) := by
+    exact_mod_cast relS2 (m + 1)
+  have h19 : (J 2 (m + 3) : ℚ) = J 1 (m + 2) := by
+    exact_mod_cast relS2 (m + 2)
+  have h20 : (J 2 (m + 6) : ℚ) = J 1 (m + 5) := by
+    exact_mod_cast relS2 (m + 5)
+  have h21 : (J 2 (m + 10) : ℚ) = J 1 (m + 9) := by
+    exact_mod_cast relS2 (m + 9)
+  have h22 : (J 2 (m + 11) : ℚ) = J 1 (m + 10) := by
+    exact_mod_cast relS2 (m + 10)
+  have h23 : (J 3 (m + 3) : ℚ) = J 2 (m + 2) := by
+    exact_mod_cast relS3 (m + 2)
+  have h24 : (J 3 (m + 7) : ℚ) = J 2 (m + 6) := by
+    exact_mod_cast relS3 (m + 6)
+  have h25 : (J 3 (m + 11) : ℚ) = J 2 (m + 10) := by
+    exact_mod_cast relS3 (m + 10)
+  have h26 : (J 4 (m + 3) : ℚ) = J 3 (m + 2) := by
+    exact_mod_cast relS4 (m + 2)
+  have h27 : (J 4 (m + 4) : ℚ) = J 3 (m + 3) := by
+    exact_mod_cast relS4 (m + 3)
+  have h28 : (J 4 (m + 8) : ℚ) = J 3 (m + 7) := by
+    exact_mod_cast relS4 (m + 7)
+  have h29 : (J 4 (m + 11) : ℚ) = J 3 (m + 10) := by
+    exact_mod_cast relS4 (m + 10)
+  have h30 : (J 4 (m + 12) : ℚ) = J 3 (m + 11) := by
+    exact_mod_cast relS4 (m + 11)
+  have h31 : (J 5 (m + 1) : ℚ) = J 4 m := by
+    exact_mod_cast relS5 m
+  have h32 : (J 5 (m + 3) : ℚ) = J 4 (m + 2) := by
+    exact_mod_cast relS5 (m + 2)
+  have h33 : (J 5 (m + 9) : ℚ) = J 4 (m + 8) := by
+    exact_mod_cast relS5 (m + 8)
+  have h34 : (J 5 (m + 11) : ℚ) = J 4 (m + 10) := by
+    exact_mod_cast relS5 (m + 10)
+  have h35 : (J 6 (m + 2) : ℚ) = J 5 (m + 1) := by
+    exact_mod_cast relS6 (m + 1)
+  have h36 : (J 6 (m + 3) : ℚ) = J 5 (m + 2) := by
+    exact_mod_cast relS6 (m + 2)
+  have h37 : (J 6 (m + 10) : ℚ) = J 5 (m + 9) := by
+    exact_mod_cast relS6 (m + 9)
+  have h38 : (J 6 (m + 11) : ℚ) = J 5 (m + 10) := by
+    exact_mod_cast relS6 (m + 10)
+  have h39 : (J 0 (m + 2) : ℚ) + J 1 (m + 2) + J 2 (m + 2) + J 3 (m + 2) + J 4 (m + 2) + J 5 (m + 2) + J 6 (m + 2) + J 7 (m + 2) = 1 := by
+    exact_mod_cast relU (m + 2)
+  have h40 : (J 0 (m + 3) : ℚ) + J 1 (m + 3) + J 2 (m + 3) + J 3 (m + 3) + J 4 (m + 3) + J 5 (m + 3) + J 6 (m + 3) + J 7 (m + 3) = 1 := by
+    exact_mod_cast relU (m + 3)
+  have h41 : (J 0 (m + 10) : ℚ) + J 1 (m + 10) + J 2 (m + 10) + J 3 (m + 10) + J 4 (m + 10) + J 5 (m + 10) + J 6 (m + 10) + J 7 (m + 10) = 1 := by
+    exact_mod_cast relU (m + 10)
+  have h42 : (J 0 (m + 11) : ℚ) + J 1 (m + 11) + J 2 (m + 11) + J 3 (m + 11) + J 4 (m + 11) + J 5 (m + 11) + J 6 (m + 11) + J 7 (m + 11) = 1 := by
+    exact_mod_cast relU (m + 11)
   grind

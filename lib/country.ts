@@ -2,9 +2,14 @@
  * The country a contributor wrote in the free-text "location" field of their public GitHub profile, as an ISO 3166-1
  * alpha-2 code, or null when it names none we can place ("Earth", "Remote", "", "the internet"). Offline and pure: a
  * small table of country names (English and a few native spellings), common cities and regions, US states, ISO codes
- * and flag emoji. It reads what the person wrote about themselves; it says nothing about nationality and is never
+ * and flag emoji, then every town of 15,000 people or more and every first-level region (lib/places.ts, from GeoNames)
+ * whose name points to one country only. It reads what the person wrote about themselves; it says nothing about nationality and is never
  * verified. Ambiguous names (Georgia, Jersey…) are left unplaced rather than guessed. Tests: tests/rankings.test.mjs.
  */
+import { GAZETTEER, PLACES_VERSION } from "@/lib/places";
+
+/** Bumped whenever the tables change, so profiles placed nowhere by an older table are read again (lib/ghcountry.ts). */
+export const COUNTRY_TABLE_VERSION = PLACES_VERSION;
 
 /** ISO 3166-1 alpha-2 code and English short name. */
 const ISO = `AD Andorra|AE United Arab Emirates|AF Afghanistan|AG Antigua and Barbuda|AL Albania|AM Armenia|AO Angola|AR Argentina|AT Austria|AU Australia|AZ Azerbaijan|BA Bosnia and Herzegovina|BB Barbados|BD Bangladesh|BE Belgium|BF Burkina Faso|BG Bulgaria|BH Bahrain|BI Burundi|BJ Benin|BN Brunei|BO Bolivia|BR Brazil|BS Bahamas|BT Bhutan|BW Botswana|BY Belarus|BZ Belize|CA Canada|CD DR Congo|CF Central African Republic|CG Republic of the Congo|CH Switzerland|CI Côte d'Ivoire|CL Chile|CM Cameroon|CN China|CO Colombia|CR Costa Rica|CU Cuba|CV Cape Verde|CY Cyprus|CZ Czechia|DE Germany|DJ Djibouti|DK Denmark|DM Dominica|DO Dominican Republic|DZ Algeria|EC Ecuador|EE Estonia|EG Egypt|ER Eritrea|ES Spain|ET Ethiopia|FI Finland|FJ Fiji|FR France|GA Gabon|GB United Kingdom|GD Grenada|GE Georgia|GH Ghana|GM Gambia|GN Guinea|GQ Equatorial Guinea|GR Greece|GT Guatemala|GW Guinea-Bissau|GY Guyana|HK Hong Kong|HN Honduras|HR Croatia|HT Haiti|HU Hungary|ID Indonesia|IE Ireland|IL Israel|IN India|IQ Iraq|IR Iran|IS Iceland|IT Italy|JM Jamaica|JO Jordan|JP Japan|KE Kenya|KG Kyrgyzstan|KH Cambodia|KM Comoros|KN Saint Kitts and Nevis|KP North Korea|KR South Korea|KW Kuwait|KZ Kazakhstan|LA Laos|LB Lebanon|LC Saint Lucia|LI Liechtenstein|LK Sri Lanka|LR Liberia|LS Lesotho|LT Lithuania|LU Luxembourg|LV Latvia|LY Libya|MA Morocco|MC Monaco|MD Moldova|ME Montenegro|MG Madagascar|MK North Macedonia|ML Mali|MM Myanmar|MN Mongolia|MO Macao|MR Mauritania|MT Malta|MU Mauritius|MV Maldives|MW Malawi|MX Mexico|MY Malaysia|MZ Mozambique|NA Namibia|NE Niger|NG Nigeria|NI Nicaragua|NL Netherlands|NO Norway|NP Nepal|NZ New Zealand|OM Oman|PA Panama|PE Peru|PG Papua New Guinea|PH Philippines|PK Pakistan|PL Poland|PR Puerto Rico|PS Palestine|PT Portugal|PY Paraguay|QA Qatar|RO Romania|RS Serbia|RU Russia|RW Rwanda|SA Saudi Arabia|SC Seychelles|SD Sudan|SE Sweden|SG Singapore|SI Slovenia|SK Slovakia|SL Sierra Leone|SM San Marino|SN Senegal|SO Somalia|SR Suriname|SS South Sudan|SV El Salvador|SY Syria|SZ Eswatini|TD Chad|TG Togo|TH Thailand|TJ Tajikistan|TL Timor-Leste|TM Turkmenistan|TN Tunisia|TR Türkiye|TT Trinidad and Tobago|TW Taiwan|TZ Tanzania|UA Ukraine|UG Uganda|US United States|UY Uruguay|UZ Uzbekistan|VA Vatican City|VE Venezuela|VN Vietnam|YE Yemen|ZA South Africa|ZM Zambia|ZW Zimbabwe`;
@@ -59,6 +64,12 @@ const PLACES: Record<string, string> = {
   "kuala lumpur": "MY", jakarta: "ID", bangkok: "TH", manila: "PH", hanoi: "VN", "ho chi minh city": "VN", saigon: "VN",
   dhaka: "BD", karachi: "PK", lahore: "PK", islamabad: "PK", tehran: "IR", "tel aviv": "IL", jerusalem: "IL", haifa: "IL",
   dubai: "AE", "abu dhabi": "AE", riyadh: "SA", doha: "QA", almaty: "KZ", tashkent: "UZ", kathmandu: "NP", colombo: "LK",
+  // Regions written in their own language (the GeoNames regions are in English) and research campuses
+  bretagne: "FR", normandie: "FR", "nouvelle-aquitaine": "FR", occitanie: "FR", "auvergne-rhone-alpes": "FR", "hauts-de-france": "FR",
+  "grand est": "FR", "pays de la loire": "FR", "centre-val de loire": "FR", "bourgogne-franche-comte": "FR", corse: "FR",
+  "provence-alpes-cote d'azur": "FR", paca: "FR", "cote d'azur": "FR", saclay: "FR", "paris-saclay": "FR", "sophia antipolis": "FR",
+  bayern: "DE", "baden-wurttemberg": "DE", "nordrhein-westfalen": "DE", niedersachsen: "DE", sachsen: "DE", hessen: "DE",
+  catalunya: "ES", cataluna: "ES", andalucia: "ES", euskadi: "ES", lombardia: "IT", toscana: "IT", piemonte: "IT", lazio: "IT",
   // Oceania, Africa, Americas
   sydney: "AU", melbourne: "AU", brisbane: "AU", perth: "AU", canberra: "AU", adelaide: "AU", auckland: "NZ", wellington: "NZ",
   "cape town": "ZA", johannesburg: "ZA", lagos: "NG", nairobi: "KE", cairo: "EG", casablanca: "MA", accra: "GH", "addis ababa": "ET",
@@ -86,6 +97,22 @@ const WORDS = [...NAMES.entries(), ...PLACE.entries()].filter(([k]) => k.length 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const WORD_RES = WORDS.map(([k, code]) => [new RegExp(`(^|[^\\p{L}])${escape(k)}($|[^\\p{L}])`, "u"), code] as const);
 
+/** Towns and regions from GeoNames (lib/places.ts): read once, on first use. Names the tables above already answer, and
+ * the ambiguous ones, are left to them. */
+let GAZ: Map<string, string> | null = null;
+function gazetteer(): Map<string, string> {
+  if (GAZ) return GAZ;
+  GAZ = new Map();
+  for (const line of GAZETTEER.split("\n")) {
+    const [code, ...names] = line.split("\t");
+    if (!COUNTRY_NAMES[code]) continue;
+    for (const k of names) if (!AMBIGUOUS.has(k) && !NAMES.has(k) && !PLACE.has(k)) GAZ.set(k, code);
+  }
+  return GAZ;
+}
+/** "75005 Paris", "Paris 75005", "Cergy 95000": a postal code around a town's name. */
+const unpostal = (k: string) => k.replace(/^\d{3,6}(-\d{3,4})? /, "").replace(/ \d{3,6}(-\d{3,4})?$/, "").replace(/^[a-z]{1,2}-\d{3,6} /, "");
+
 /** The ISO code of the country a free-text location names, or null. */
 export function countryOf(location: string | null | undefined): string | null {
   if (!location) return null;
@@ -109,6 +136,13 @@ export function countryOf(location: string | null | undefined): string | null {
     if (i > 0 && US_CODES.has(p)) return "US";
     if (p === "UK") return "GB";
     if (COUNTRY_NAMES[p]) return p;
+  }
+  // 3b. A town or region from GeoNames, as a whole part ("Rennes", "Rennes, Bretagne", "75005 Paris"); never inside
+  // other text, where a town's name may be an ordinary word.
+  for (let i = keys.length - 1; i >= 0; i--) {
+    const k = unpostal(keys[i]);
+    const c = NAMES.get(k) ?? PLACE.get(k) ?? gazetteer().get(k);
+    if (c) return c;
   }
   // 4. A name somewhere inside ("Somewhere in France", "Paris area", "based in the USA").
   if (/(^|[^A-Za-z])(USA|U\.S\.A\.)($|[^A-Za-z])/.test(raw)) return "US";

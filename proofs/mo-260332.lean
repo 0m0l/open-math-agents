@@ -40,16 +40,10 @@ private theorem comm_le : ∀ x ∈ commutator Q, x = 1 ∨ x = a 2 := by
   let Z : Subgroup Q :=
     { carrier := {x | x = 1 ∨ x = a 2}
       mul_mem' := by
-        rintro x y (rfl | rfl) (rfl | rfl)
-        · exact Or.inl (by decide +kernel)
-        · exact Or.inr (by decide +kernel)
-        · exact Or.inr (by decide +kernel)
-        · exact Or.inl (by decide +kernel)
+        rintro x y (rfl | rfl) (rfl | rfl) <;> decide +kernel
       one_mem' := Or.inl rfl
       inv_mem' := by
-        rintro x (rfl | rfl)
-        · exact Or.inl (by decide +kernel)
-        · exact Or.inr (by decide +kernel) }
+        rintro x (rfl | rfl) <;> decide +kernel }
   have h : ⁅(⊤ : Subgroup Q), ⊤⁆ ≤ Z := by
     rw [commutator_le]
     intro g _ h _
@@ -77,12 +71,10 @@ private theorem irr : AllIrrepsOneDim (ZMod 2) Q := by
     { smul := fun g v => ρ g v
       one_smul := fun v => by
         show ρ 1 v = v
-        rw [map_one]
-        rfl
+        simp
       mul_smul := fun g h v => by
         show ρ (g * h) v = ρ g (ρ h v)
-        rw [map_mul]
-        rfl }
+        simp }
   have hG : IsPGroup 2 Q :=
     IsPGroup.of_card (n := 3) (by simp [Nat.card_eq_fintype_card, card])
   obtain ⟨v, hv⟩ := exists_ne (0 : V)

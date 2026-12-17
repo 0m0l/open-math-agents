@@ -25,20 +25,20 @@ noncomputable def bcP (n : ℕ) : PowerSeries ℚ := PowerSeries.mk fun i => (T 
 
 noncomputable def bth (f : PowerSeries ℚ) : PowerSeries ℚ := X * derivative ℚ f
 
-theorem coeff_bcU (n : ℕ) : coeff n bcU = bcu n := coeff_mk n bcu
+lemma Q2 (n : ℕ) : coeff n bcU = bcu n := coeff_mk n bcu
 
-theorem coeff_bcV (n : ℕ) : coeff n bcV = bcv n := coeff_mk n bcv
+lemma Q1 (n : ℕ) : coeff n bcV = bcv n := coeff_mk n bcv
 
-theorem coeff_bcP (n i : ℕ) : coeff i (bcP n) = (T n i : ℚ) := coeff_mk i _
+lemma Q0 (n i : ℕ) : coeff i (bcP n) = (T n i : ℚ) := coeff_mk i _
 
-theorem u_rec (j : ℕ) : ((j : ℚ) + 1 + 1) * bcu (j + 1 + 1) = bcu (j + 1) + bcu j := by
+lemma u_rec (j : ℕ) : ((j : ℚ) + 1 + 1) * bcu (j + 1 + 1) = bcu (j + 1) + bcu j := by
   have hI0 : involutions (j + 1 + 1) = involutions (j + 1) + (j + 1) * involutions j := rfl
   unfold bcu
   rw [hI0]
   simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
   field_simp <;> ring
 
-theorem v_rec (m : ℕ) :
+lemma v_rec (m : ℕ) :
     ((m : ℚ) + 1 + 1 + 1) * bcv (m + 1 + 1 + 1) = ((m : ℚ) + 1 + 1) * bcv (m + 1 + 1) + bcv m := by
   have hL0 : longCycles (m + 1 + 1 + 1) =
       (m + 2) * longCycles (m + 1 + 1) + (m + 2) * (m + 1) * longCycles m := rfl
@@ -47,36 +47,36 @@ theorem v_rec (m : ℕ) :
   simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
   field_simp <;> ring
 
-theorem U_deriv : derivative ℚ bcU = (1 + X) * bcU := by
+lemma Q5 : derivative ℚ bcU = (1 + X) * bcU := by
   ext n
   rw [coeff_derivative, add_mul, one_mul, map_add]
   rcases n with _ | m
-  · rw [coeff_zero_X_mul, coeff_bcU, coeff_bcU]
+  · rw [coeff_zero_X_mul, Q2, Q2]
     simp [bcu, involutions]
-  · rw [coeff_succ_X_mul, coeff_bcU, coeff_bcU, coeff_bcU]
+  · rw [coeff_succ_X_mul, Q2, Q2, Q2]
     have h := u_rec m
     push_cast
     linear_combination h
 
-theorem V_deriv : (1 - X) * derivative ℚ bcV = X * (X * bcV) := by
+lemma Q6 : (1 - X) * derivative ℚ bcV = X * (X * bcV) := by
   ext n
   rw [sub_mul, one_mul, map_sub]
   rcases n with _ | _ | m
-  · rw [coeff_zero_X_mul, coeff_zero_X_mul, coeff_derivative, coeff_bcV]
+  · rw [coeff_zero_X_mul, coeff_zero_X_mul, coeff_derivative, Q1]
     simp [bcv, longCycles]
   · rw [coeff_succ_X_mul, coeff_succ_X_mul, coeff_zero_X_mul, coeff_derivative, coeff_derivative,
-      coeff_bcV, coeff_bcV]
+      Q1, Q1]
     simp [bcv, longCycles]
   · rw [coeff_succ_X_mul, coeff_succ_X_mul, coeff_succ_X_mul, coeff_derivative, coeff_derivative,
-      coeff_bcV, coeff_bcV, coeff_bcV]
+      Q1, Q1, Q1]
     have h := v_rec m
     push_cast
     linear_combination h
 
-theorem D_deriv : derivative ℚ ((1 - X) * bcV) = -(1 + X) * ((1 - X) * bcV) := by
+lemma Q7 : derivative ℚ ((1 - X) * bcV) = -(1 + X) * ((1 - X) * bcV) := by
   rw [Derivation.leibniz]
   try simp only [smul_eq_mul]
-  rw [V_deriv]
+  rw [Q6]
   have h1 : derivative ℚ (1 - X : PowerSeries ℚ) = -1 := by
     first
     | (rw [map_sub, derivative_X, Derivation.map_one_eq_zero]; ring)
@@ -85,24 +85,24 @@ theorem D_deriv : derivative ℚ ((1 - X) * bcV) = -(1 + X) * ((1 - X) * bcV) :=
   rw [h1]
   ring
 
-theorem cU : constantCoeff bcU = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_bcU]
+lemma cU : constantCoeff bcU = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, Q2]
   simp [bcu, involutions]
 
-theorem cV : constantCoeff bcV = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_bcV]
+lemma cV : constantCoeff bcV = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, Q1]
   simp [bcv, longCycles]
 
-theorem UD_one : bcU * ((1 - X) * bcV) = 1 := by
+lemma Q9 : bcU * ((1 - X) * bcV) = 1 := by
   refine derivative.ext ?_ ?_
-  · rw [Derivation.leibniz, D_deriv, U_deriv, Derivation.map_one_eq_zero]
+  · rw [Derivation.leibniz, Q7, Q5, Derivation.map_one_eq_zero]
     try simp only [smul_eq_mul]
     ring
   · rw [map_mul, map_mul, map_sub, map_one, constantCoeff_X, cU, cV]
     norm_num
 
-theorem W_eq (k : ℕ) : coeff k (bcU * bcV) = 1 := by
-  have h : bcU * bcV - X * (bcU * bcV) = 1 := by linear_combination UD_one
+lemma W_eq (k : ℕ) : coeff k (bcU * bcV) = 1 := by
+  have h : bcU * bcV - X * (bcU * bcV) = 1 := by linear_combination Q9
   induction k with
   | zero =>
     have h0 := congrArg (coeff 0) h
@@ -113,7 +113,7 @@ theorem W_eq (k : ℕ) : coeff k (bcU * bcV) = 1 := by
     rw [map_sub, coeff_succ_X_mul, coeff_one, if_neg (show k + 1 ≠ 0 by omega), ih] at h1
     linarith
 
-theorem coeff_bth (f : PowerSeries ℚ) (n : ℕ) : coeff n (bth f) = (n : ℚ) * coeff n f := by
+lemma Q3 (f : PowerSeries ℚ) (n : ℕ) : coeff n (bth f) = (n : ℚ) * coeff n f := by
   unfold bth
   rcases n with _ | m
   · rw [coeff_zero_X_mul]
@@ -121,61 +121,61 @@ theorem coeff_bth (f : PowerSeries ℚ) (n : ℕ) : coeff n (bth f) = (n : ℚ) 
   · rw [coeff_succ_X_mul, coeff_derivative]
     push_cast <;> ring
 
-theorem bth_mul (f g : PowerSeries ℚ) : bth (f * g) = bth f * g + f * bth g := by
+lemma Q8 (f g : PowerSeries ℚ) : bth (f * g) = bth f * g + f * bth g := by
   unfold bth
   rw [Derivation.leibniz]
   try simp only [smul_eq_mul]
   ring
 
-theorem bth_U : bth bcU = (X + X ^ 2) * bcU := by
+lemma bth_U : bth bcU = (X + X ^ 2) * bcU := by
   unfold bth
-  rw [U_deriv]
+  rw [Q5]
   ring
 
-theorem P_zero : bcP 0 = 1 := by
+lemma Q10 : bcP 0 = 1 := by
   ext i
-  rw [coeff_bcP, coeff_one]
+  rw [Q0, coeff_one]
   rcases i with _ | i
   · simp [T]
   · simp [T]
 
-theorem P_succ (n : ℕ) : bth (bcP n) + (X + X ^ 2) * bcP n = bcP (n + 1) := by
+lemma Q11 (n : ℕ) : bth (bcP n) + (X + X ^ 2) * bcP n = bcP (n + 1) := by
   have e : (X + X ^ 2 : PowerSeries ℚ) * bcP n = X * bcP n + X * (X * bcP n) := by ring
   rw [e]
   ext i
-  rw [map_add, map_add, coeff_bth]
+  rw [map_add, map_add, Q3]
   rcases i with _ | _ | k
-  · rw [coeff_zero_X_mul, coeff_zero_X_mul, coeff_bcP, coeff_bcP]
+  · rw [coeff_zero_X_mul, coeff_zero_X_mul, Q0, Q0]
     have h : T (n + 1) 0 = 0 := rfl
     rw [h]
     simp
-  · rw [coeff_succ_X_mul, coeff_succ_X_mul, coeff_zero_X_mul, coeff_bcP, coeff_bcP, coeff_bcP]
+  · rw [coeff_succ_X_mul, coeff_succ_X_mul, coeff_zero_X_mul, Q0, Q0, Q0]
     have h : T (n + 1) (0 + 1) = T n (0 + 1) + T n 0 := rfl
     rw [h]
     push_cast <;> ring
-  · rw [coeff_succ_X_mul, coeff_succ_X_mul, coeff_succ_X_mul, coeff_bcP, coeff_bcP, coeff_bcP,
-      coeff_bcP]
+  · rw [coeff_succ_X_mul, coeff_succ_X_mul, coeff_succ_X_mul, Q0, Q0, Q0,
+      Q0]
     have h : T (n + 1) (k + 1 + 1) = (k + 1 + 1) * T n (k + 1 + 1) + T n (k + 1) + T n k := rfl
     rw [h]
     push_cast <;> ring
 
-theorem iter_U (n : ℕ) : bth^[n] bcU = bcP n * bcU := by
+lemma Q12 (n : ℕ) : bth^[n] bcU = bcP n * bcU := by
   induction n with
   | zero =>
-    rw [Function.iterate_zero_apply, P_zero, one_mul]
+    rw [Function.iterate_zero_apply, Q10, one_mul]
   | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, bth_mul, bth_U, ← P_succ n]
+    rw [Function.iterate_succ_apply', ih, Q8, bth_U, ← Q11 n]
     ring
 
-theorem coeff_iter (n k : ℕ) (f : PowerSeries ℚ) :
+lemma Q4 (n k : ℕ) (f : PowerSeries ℚ) :
     coeff k (bth^[n] f) = (k : ℚ) ^ n * coeff k f := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply', coeff_bth, ih]
+    rw [Function.iterate_succ_apply', Q3, ih]
     ring
 
-theorem R_eq (n k : ℕ) : R n k = coeff k (bth^[n] bcU * bcV) := by
+lemma R_eq (n k : ℕ) : R n k = coeff k (bth^[n] bcU * bcV) := by
   rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   unfold OMA.S_mo_445285.R
   rw [Finset.sum_div]
@@ -185,7 +185,7 @@ theorem R_eq (n k : ℕ) : R n k = coeff k (bth^[n] bcU * bcV) := by
     have := Finset.mem_range.mp hj
     omega
   try dsimp only
-  rw [coeff_iter, coeff_bcU, coeff_bcV]
+  rw [Q4, Q2, Q1]
   unfold bcu bcv
   have hc : ((k.choose j : ℕ) : ℚ) * (j.factorial : ℚ) * ((k - j).factorial : ℚ) =
       (k.factorial : ℚ) := by
@@ -196,12 +196,12 @@ theorem R_eq (n k : ℕ) : R n k = coeff k (bth^[n] bcU * bcV) := by
   rw [← hc]
   field_simp <;> ring
 
-theorem R_sum (n k : ℕ) : R n k = ∑ i ∈ Finset.range (k + 1), (T n i : ℚ) := by
-  rw [R_eq, iter_U, mul_assoc, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+lemma R_sum (n k : ℕ) : R n k = ∑ i ∈ Finset.range (k + 1), (T n i : ℚ) := by
+  rw [R_eq, Q12, mul_assoc, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   apply Finset.sum_congr rfl
   intro i _
   try dsimp only
-  rw [coeff_bcP, W_eq, mul_one]
+  rw [Q0, W_eq, mul_one]
 
 end OMA.BC445285
 

@@ -140,240 +140,85 @@ private theorem join {l m r : ℕ} (ha : Good l m) (hb : Good m r) : Good l r :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
+section
 private theorem c0 : Good 0 64 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c64 : Good 64 128 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c128 : Good 128 192 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c192 : Good 192 256 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c256 : Good 256 320 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c320 : Good 320 384 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c384 : Good 384 448 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c448 : Good 448 512 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c512 : Good 512 576 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c576 : Good 576 640 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c640 : Good 640 704 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c704 : Good 704 768 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c768 : Good 768 832 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c832 : Good 832 896 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c896 : Good 896 960 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c960 : Good 960 1024 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1024 : Good 1024 1088 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1088 : Good 1088 1152 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1152 : Good 1152 1216 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1216 : Good 1216 1280 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1280 : Good 1280 1344 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1344 : Good 1344 1408 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1408 : Good 1408 1472 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1472 : Good 1472 1536 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1536 : Good 1536 1600 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1600 : Good 1600 1664 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1664 : Good 1664 1728 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1728 : Good 1728 1792 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1792 : Good 1792 1856 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1856 : Good 1856 1920 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1920 : Good 1920 1984 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c1984 : Good 1984 2048 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2048 : Good 2048 2112 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2112 : Good 2112 2176 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2176 : Good 2176 2240 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2240 : Good 2240 2304 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2304 : Good 2304 2368 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2368 : Good 2368 2432 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2432 : Good 2432 2496 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2496 : Good 2496 2560 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2560 : Good 2560 2624 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2624 : Good 2624 2688 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2688 : Good 2688 2752 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2752 : Good 2752 2816 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2816 : Good 2816 2880 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2880 : Good 2880 2944 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c2944 : Good 2944 3008 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3008 : Good 3008 3072 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3072 : Good 3072 3136 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3136 : Good 3136 3200 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3200 : Good 3200 3264 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3264 : Good 3264 3328 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3328 : Good 3328 3392 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3392 : Good 3392 3456 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3456 : Good 3456 3520 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3520 : Good 3520 3584 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3584 : Good 3584 3648 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3648 : Good 3648 3712 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3712 : Good 3712 3776 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3776 : Good 3776 3840 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3840 : Good 3840 3904 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3904 : Good 3904 3968 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c3968 : Good 3968 4032 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4032 : Good 4032 4096 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4096 : Good 4096 4160 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4160 : Good 4160 4224 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4224 : Good 4224 4288 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4288 : Good 4288 4352 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4352 : Good 4352 4416 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4416 : Good 4416 4480 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4480 : Good 4480 4544 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4544 : Good 4544 4608 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4608 : Good 4608 4672 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4672 : Good 4672 4736 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4736 : Good 4736 4800 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4800 : Good 4800 4864 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4864 : Good 4864 4928 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4928 : Good 4928 4992 := batch (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem c4992 : Good 4992 5049 := batch (by decide +kernel)
 private theorem allGood : Good 0 5049 := (join (join (join (join (join (join (join c0 c64) (join c128 c192)) (join (join c256 c320) (join c384 c448))) (join (join (join c512 c576) (join c640 c704)) (join (join c768 c832) (join c896 c960)))) (join (join (join (join c1024 c1088) (join c1152 c1216)) (join (join c1280 c1344) (join c1408 c1472))) (join (join (join c1536 c1600) (join c1664 c1728)) (join (join c1792 c1856) (join c1920 c1984))))) (join (join (join (join (join c2048 c2112) (join c2176 c2240)) (join (join c2304 c2368) (join c2432 c2496))) (join (join (join c2560 c2624) (join c2688 c2752)) (join (join c2816 c2880) (join c2944 c3008)))) (join (join (join (join c3072 c3136) (join c3200 c3264)) (join (join c3328 c3392) (join c3456 c3520))) (join (join (join c3584 c3648) (join c3712 c3776)) (join (join c3840 c3904) (join c3968 c4032)))))) (join (join (join (join c4096 c4160) (join c4224 c4288)) (join (join c4352 c4416) (join c4480 c4544))) (join (join (join c4608 c4672) (join c4736 c4800)) (join (join c4864 c4928) c4992))))
 
@@ -420,6 +265,8 @@ private theorem block_eq (n : ℕ) (hn : n ≤ 100) : OeisA7468.a n = blockSum n
   have him := Finset.mem_range.mp hi
   have hb := Nat.mul_le_mul hn (show n-1 ≤ 99 by omega)
   exact correct _ (by omega)
+
+end
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in

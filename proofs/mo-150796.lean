@@ -16,11 +16,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_150796.main := by
   have nn (i : ℕ) : 0 ≤ p m i := by unfold p; positivity
   have shift (i : ℕ) : ((i+1 : ℕ) : ℝ) * p m (i+1) = m * p m i := by
     simp only [p, pow_succ, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
-    have h : (i.factorial : ℝ) ≠ 0 := by positivity
-    have h' : (i : ℝ) + 1 ≠ 0 := by positivity
     field_simp
-  have summ : Summable (p m) := (Real.summable_pow_div_factorial m).mul_right _
-  have tail (j : ℕ) : Summable (fun i : ℕ => p m (i+j)) := (summable_nat_add_iff j).2 summ
+  have tail (j : ℕ) : Summable (fun i => p m (i+j)) := (summable_nat_add_iff j).2 ((Real.summable_pow_div_factorial m).mul_right _)
   have weightedPrefix (j : ℕ) :
       (∑ i ∈ range j, ((i+1 : ℕ) : ℝ) * p m (i+1)) = m * A j := by
     simp only [A, mul_sum, shift]
@@ -30,16 +27,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_150796.main := by
     ((tail 1).mul_left (x : ℝ)).of_nonneg_of_le
       (fun i => mul_nonneg (by positivity) (nn _))
       (fun i => mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.min_le_right (i+1) x) (nn _))
-  have moment : (∑' i : ℕ, ((min (i+1) x : ℕ) : ℝ) * p m (i+1)) = m * A x + (x:ℝ) * B := by
+  have moment : (∑' i : ℕ, ((min (i+1) x : ℕ) : ℝ) * p m (i+1)) = m * A x + x * B := by
     rw [← weighted.sum_add_tsum_nat_add x]
     congr 1
     · rw [← weightedPrefix]
-      exact sum_congr rfl (fun i hi => by rw [Nat.min_eq_left (Nat.succ_le_of_lt (mem_range.mp hi))])
-    · change _ = (x : ℝ) * (∑' i : ℕ, p m (i+x+1))
+      exact sum_congr rfl (fun i hi => by rw [Nat.min_eq_left (mem_range.mp hi)])
+    · change _ = x * (∑' i : ℕ, p m (i+x+1))
       rw [← tsum_mul_left]
       exact tsum_congr fun i => by rw [Nat.min_eq_right (by omega)]
-  have upper (h : m ≤ (x : ℝ)) : B ≤ m * p m x := by
-    have term (i : ℕ) : ((x : ℝ)+1) * p m (i+x+1) ≤ m * p m (i+x) := by
+  have upper (h : m ≤ x) : B ≤ m * p m x := by
+    have term (i : ℕ) : (x+1) * p m (i+x+1) ≤ m * p m (i+x) := by
       rw [← shift (i+x)]
       exact mul_le_mul_of_nonneg_right (by push_cast; linarith [show 0 ≤ (i : ℝ) by positivity]) (nn _)
     have hs := ((tail (x+1)).mul_left ((x : ℝ)+1)).tsum_le_tsum term ((tail x).mul_left m)
@@ -49,7 +46,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_150796.main := by
         _ = p m x + ∑' i : ℕ, p m (i+1+x) := by
           simpa only [zero_add] using (tail x).tsum_eq_zero_add
         _ = _ := congrArg (p m x + ·) (tsum_congr fun i => congrArg (p m) (by omega))
-    change ((x:ℝ)+1) * B ≤ _ at hs
+    change (x+1) * B ≤ _ at hs
     rw [split] at hs
     nlinarith only [hs, mul_nonneg (sub_nonneg.mpr h) hB]
   have lower (j : ℕ) (h : (j : ℝ) ≤ m) : A j ≤ (j : ℝ) * p m j := by
@@ -73,7 +70,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_150796.main := by
       nlinarith only [step, bound, mul_nonneg (sub_nonneg.mpr h) (hA (j+1))]
   change B * A x ≤ _
   rw [moment]
-  rcases le_total m (x : ℝ) with h | h
+  rcases le_total m x with h | h
   · nlinarith only [mul_le_mul_of_nonneg_right (upper h) (hA x),
       mul_nonneg (mul_nonneg (nn x) (Nat.cast_nonneg x)) hB]
   · nlinarith only [mul_le_mul_of_nonneg_left (lower x h) hB,

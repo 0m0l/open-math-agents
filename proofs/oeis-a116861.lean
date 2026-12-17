@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a116861
 import Mathlib
+open Finset Multiset Matrix Nat
 
 open OMA.S_oeis_a116861
 
@@ -16,14 +17,14 @@ lemma A137719_eq : ∀ i : ℕ, A137719 i = (if 3 ∣ i + 2 then 1 else 0) + (((
     have h2 : (n + 6 + 1) / 2 = (n + 1) / 2 + 3 := by omega
     rw [h2]; simp only [h1]; push_cast; ring
 
-lemma finset_sum_small (S : Finset ℕ) (k : ℕ) (h : S.sum id = k) : S ⊆ Finset.range (k + 1) := by
+lemma finset_sum_small (S : Finset ℕ) (k : ℕ) (h : S.sum id = k) : S ⊆ range (k + 1) := by
   intro x hx
   have : id x ≤ S.sum id := Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hx
   rw [h] at this; simp only [id] at this
   exact Finset.mem_range.2 (by omega)
 
 lemma parts_set (n : ℕ) (p : Nat.Partition n) : 0 ∉ p.parts.toFinset := by
-  intro h; exact absurd (p.parts_pos (Multiset.mem_toFinset.1 h)) (lt_irrefl 0)
+  intro h; exact absurd (p.parts_pos (mem_toFinset.1 h)) (lt_irrefl 0)
 
 lemma set1 (S : Finset ℕ) (h0 : 0 ∉ S) (h : S.sum id = 1) : S = {1} := by
   have hs := finset_sum_small S 1 h
@@ -49,13 +50,13 @@ lemma set3 (S : Finset ℕ) (h0 : 0 ∉ S) (h : S.sum id = 3) : S = {3} ∨ S = 
 
 /-- partitions all of whose parts equal c -/
 lemma card_const (n c : ℕ) (hc : 0 < c) (hn : 0 < n) :
-    ((Finset.univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset = {c})).card =
+    ((univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset = {c})).card =
       if c ∣ n then 1 else 0 := by
   have key : ∀ p : Nat.Partition n, p.parts.toFinset = {c} →
-      p.parts = Multiset.replicate (Multiset.card p.parts) c := by
+      p.parts = replicate (card p.parts) c := by
     intro p hp
-    apply Multiset.eq_replicate.2 ⟨rfl, fun x hx => ?_⟩
-    have : x ∈ p.parts.toFinset := Multiset.mem_toFinset.2 hx
+    apply eq_replicate.2 ⟨rfl, fun x hx => ?_⟩
+    have : x ∈ p.parts.toFinset := mem_toFinset.2 hx
     rw [hp] at this; simpa using this
   split_ifs with hd
   · obtain ⟨t, rfl⟩ := hd
@@ -64,7 +65,7 @@ lemma card_const (n c : ℕ) (hc : 0 < c) (hn : 0 < n) :
       · subst h; simp at hn
       · exact h
     let p0 : Nat.Partition (c * t) :=
-      ⟨Multiset.replicate t c, fun hx => by rw [Multiset.eq_of_mem_replicate hx]; exact hc,
+      ⟨replicate t c, fun hx => by rw [eq_of_mem_replicate hx]; exact hc,
         by simp [mul_comm]⟩
     rw [Finset.card_eq_one]
     refine ⟨p0, ?_⟩
@@ -75,66 +76,66 @@ lemma card_const (n c : ℕ) (hc : 0 < c) (hn : 0 < n) :
       apply Nat.Partition.ext
       have e := key p hp
       have hs := p.parts_sum
-      rw [e, Multiset.sum_replicate, smul_eq_mul] at hs
-      have : Multiset.card p.parts = t := by
-        have := Nat.eq_of_mul_eq_mul_right hc (show Multiset.card p.parts * c = t * c by
+      rw [e, sum_replicate, smul_eq_mul] at hs
+      have : card p.parts = t := by
+        have := eq_of_mul_eq_mul_right hc (show card p.parts * c = t * c by
           rw [hs]; ring)
         exact this
       rw [e, this]
     · rintro rfl
-      show (Multiset.replicate t c).toFinset = {c}
-      rw [Multiset.toFinset_replicate, if_neg (by omega)]
+      show (replicate t c).toFinset = {c}
+      rw [toFinset_replicate, if_neg (by omega)]
   · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     intro p _ hp
     apply hd
     have hs := p.parts_sum
-    rw [key p hp, Multiset.sum_replicate, smul_eq_mul] at hs
-    exact ⟨Multiset.card p.parts, by rw [mul_comm]; exact hs.symm⟩
+    rw [key p hp, sum_replicate, smul_eq_mul] at hs
+    exact ⟨card p.parts, by rw [mul_comm]; exact hs.symm⟩
 
 lemma T1 (n : ℕ) (hn : 0 < n) : T n 1 = 1 := by
   unfold T
-  rw [show ((Finset.univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset.sum id = 1)) =
-      (Finset.univ.filter (fun p : Nat.Partition n => p.parts.toFinset = {1})) by
+  rw [show ((univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset.sum id = 1)) =
+      (univ.filter (fun p : Nat.Partition n => p.parts.toFinset = {1})) by
     ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨set1 _ (parts_set n p), fun h => by rw [h]; rfl⟩]
   rw [card_const n 1 one_pos hn, if_pos (one_dvd n)]
 
 lemma T2odd (n : ℕ) (hn : 0 < n) (ho : ¬ 2 ∣ n) : T n 2 = 0 := by
   unfold T
-  rw [show ((Finset.univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset.sum id = 2)) =
-      (Finset.univ.filter (fun p : Nat.Partition n => p.parts.toFinset = {2})) by
+  rw [show ((univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset.sum id = 2)) =
+      (univ.filter (fun p : Nat.Partition n => p.parts.toFinset = {2})) by
     ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨set2 _ (parts_set n p), fun h => by rw [h]; rfl⟩]
   rw [card_const n 2 two_pos hn, if_neg ho]
 
 lemma struct12 (n : ℕ) (p : Nat.Partition n) (hp : p.parts.toFinset = {1, 2}) :
-    p.parts = Multiset.replicate (p.parts.count 1) 1 + Multiset.replicate (p.parts.count 2) 2 := by
+    p.parts = replicate (p.parts.count 1) 1 + replicate (p.parts.count 2) 2 := by
   ext x
   rw [Multiset.count_add, Multiset.count_replicate, Multiset.count_replicate]
   by_cases h1 : x = 1
   · subst h1; simp
   by_cases h2 : x = 2
   · subst h2; simp
-  rw [if_neg (Ne.symm h1), if_neg (Ne.symm h2), Multiset.count_eq_zero]
+  rw [if_neg (Ne.symm h1), if_neg (Ne.symm h2), count_eq_zero]
   intro hx
-  have : x ∈ p.parts.toFinset := Multiset.mem_toFinset.2 hx
+  have : x ∈ p.parts.toFinset := mem_toFinset.2 hx
   rw [hp] at this; simp at this; omega
 
 lemma sum12 (n : ℕ) (p : Nat.Partition n) (hp : p.parts.toFinset = {1, 2}) :
     p.parts.count 1 + 2 * p.parts.count 2 = n ∧ 1 ≤ p.parts.count 1 ∧ 1 ≤ p.parts.count 2 := by
   have hs := p.parts_sum
-  rw [struct12 n p hp, Multiset.sum_add, Multiset.sum_replicate, Multiset.sum_replicate,
+  rw [struct12 n p hp, sum_add, sum_replicate, sum_replicate,
     smul_eq_mul, smul_eq_mul] at hs
-  have m1 : (1 : ℕ) ∈ p.parts := Multiset.mem_toFinset.1 (by rw [hp]; simp)
-  have m2 : (2 : ℕ) ∈ p.parts := Multiset.mem_toFinset.1 (by rw [hp]; simp)
-  refine ⟨by omega, Multiset.count_pos.2 m1, Multiset.count_pos.2 m2⟩
+  have m1 : (1 : ℕ) ∈ p.parts := mem_toFinset.1 (by rw [hp]; simp)
+  have m2 : (2 : ℕ) ∈ p.parts := mem_toFinset.1 (by rw [hp]; simp)
+  refine ⟨by omega, count_pos.2 m1, count_pos.2 m2⟩
 
 lemma card12 (n : ℕ) :
-    ((Finset.univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset = {1, 2})).card =
+    ((univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset = {1, 2})).card =
       (n - 1) / 2 := by
   have : (Finset.Icc 1 ((n - 1) / 2)).card = (n - 1) / 2 := by simp
   rw [← this]
-  apply Finset.card_bij (fun p _ => p.parts.count 2)
+  apply card_bij (fun p _ => p.parts.count 2)
   · intro p hp
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
     obtain ⟨h1, h2, h3⟩ := sum12 n p hp
@@ -147,34 +148,34 @@ lemma card12 (n : ℕ) :
     rw [struct12 n p hp, struct12 n q hq, e, show p.parts.count 1 = q.parts.count 1 by omega]
   · intro b hb
     simp only [Finset.mem_Icc] at hb
-    refine ⟨⟨Multiset.replicate (n - 2 * b) 1 + Multiset.replicate b 2, fun hx => ?_, ?_⟩, ?_, ?_⟩
-    · rcases Multiset.mem_add.1 hx with h | h <;> rw [Multiset.eq_of_mem_replicate h] <;> norm_num
-    · rw [Multiset.sum_add, Multiset.sum_replicate, Multiset.sum_replicate, smul_eq_mul,
+    refine ⟨⟨replicate (n - 2 * b) 1 + replicate b 2, fun hx => ?_, ?_⟩, ?_, ?_⟩
+    · rcases mem_add.1 hx with h | h <;> rw [eq_of_mem_replicate h] <;> norm_num
+    · rw [sum_add, sum_replicate, sum_replicate, smul_eq_mul,
         smul_eq_mul]; omega
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [Multiset.toFinset_add, Multiset.toFinset_replicate, Multiset.toFinset_replicate,
+      rw [toFinset_add, toFinset_replicate, toFinset_replicate,
         if_neg (by omega), if_neg (by omega)]; rfl
-    · simp [Multiset.count_replicate]
+    · simp [count_replicate]
 
 lemma T3 (n : ℕ) (hn : 0 < n) : T n 3 = (if 3 ∣ n then 1 else 0) + (n - 1) / 2 := by
   unfold T
-  rw [show ((Finset.univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset.sum id = 3)) =
-      (Finset.univ.filter (fun p : Nat.Partition n => p.parts.toFinset = {3})) ∪
-      (Finset.univ.filter (fun p : Nat.Partition n => p.parts.toFinset = {1, 2})) by
+  rw [show ((univ : Finset (Nat.Partition n)).filter (fun p => p.parts.toFinset.sum id = 3)) =
+      (univ.filter (fun p : Nat.Partition n => p.parts.toFinset = {3})) ∪
+      (univ.filter (fun p : Nat.Partition n => p.parts.toFinset = {1, 2})) by
     ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
     constructor
     · exact set3 _ (parts_set n p)
     · rintro (h | h) <;> rw [h] <;> rfl]
-  rw [Finset.card_union_of_disjoint, card_const n 3 (by norm_num) hn, card12]
-  rw [Finset.disjoint_filter]
+  rw [card_union_of_disjoint, card_const n 3 (by norm_num) hn, card12]
+  rw [disjoint_filter]
   intro p _ h1 h2; rw [h1] at h2
   have : (1 : ℕ) ∈ ({3} : Finset ℕ) := by rw [h2]; simp
   simp at this
 
 lemma sum3 {m : ℕ} (f : Fin m → ℤ) (a b c : Fin m) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (h : ∀ k, k ≠ a → k ≠ b → k ≠ c → f k = 0) : ∑ k, f k = f a + f b + f c := by
-  rw [← Finset.sum_subset (Finset.subset_univ {a, b, c})]
-  · rw [Finset.sum_insert (by simp [hab, hac]), Finset.sum_insert (by simp [hbc]),
+  rw [← sum_subset (subset_univ {a, b, c})]
+  · rw [sum_insert (by simp [hab, hac]), sum_insert (by simp [hbc]),
       Finset.sum_singleton]; ring
   · intro k _ hk
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
@@ -193,12 +194,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a116861.main := by
   intro m i h hi
   set A := B m with hA
   have hdet : A.det = 1 := by
-    rw [Matrix.det_of_isLowerTriangular A (lowerB m)]
+    rw [det_of_isLowerTriangular A (lowerB m)]
     simp [hA, diagB]
   have hu : IsUnit A.det := by rw [hdet]; exact isUnit_one
   have : Invertible A := A.invertibleOfIsUnitDet hu
-  have hN : A⁻¹.BlockTriangular OrderDual.toDual := Matrix.blockTriangular_inv_of_blockTriangular (lowerB m)
-  have hNA : A⁻¹ * A = 1 := Matrix.nonsing_inv_mul A hu
+  have hN : A⁻¹.BlockTriangular OrderDual.toDual := blockTriangular_inv_of_blockTriangular (lowerB m)
+  have hNA : A⁻¹ * A = 1 := nonsing_inv_mul A hu
   set N := A⁻¹
   let a : Fin m := ⟨i - 1, by omega⟩
   let b : Fin m := ⟨i, by omega⟩
@@ -208,7 +209,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a116861.main := by
   have hbc : b ≠ c := by simp [b, c, Fin.ext_iff]
   have col : ∀ d : Fin m, i - 1 ≤ d.val → (N * A) c d = N c a * A a d + N c b * A b d + N c c * A c d := by
     intro d hd
-    rw [Matrix.mul_apply]
+    rw [mul_apply]
     apply sum3 _ a b c hab hac hbc
     intro k ka kb kc
     have ka' : k.val ≠ i - 1 := fun e => ka (Fin.ext e)
@@ -235,20 +236,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a116861.main := by
   have e1 := col c (by simp [c]; omega)
   have e2 := col b (by simp [b])
   have e3 := col a (by simp [a])
-  rw [hNA, Matrix.one_apply_eq] at e1
-  rw [hNA, Matrix.one_apply_ne (Ne.symm hbc)] at e2
-  rw [hNA, Matrix.one_apply_ne (Ne.symm hac)] at e3
+  rw [hNA, one_apply_eq] at e1
+  rw [hNA, one_apply_ne (Ne.symm hbc)] at e2
+  rw [hNA, one_apply_ne (Ne.symm hac)] at e3
   rw [Aac, Abc, Acc] at e1
   rw [Aab, Abb, Acb] at e2
   rw [Aaa, Aba, Aca] at e3
   have hprod : (T (i + 2) 2 : ℤ) * (T (i + 1) 2 : ℤ) = 0 := by
-    rcases Nat.even_or_odd i with ⟨t, ht⟩ | ⟨t, ht⟩
+    rcases even_or_odd i with ⟨t, ht⟩ | ⟨t, ht⟩
     · rw [T2odd (i + 1) (by omega) (by omega)]; simp
     · rw [T2odd (i + 2) (by omega) (by omega)]; simp
   rw [T3 (i + 2) (by omega), A137719_eq i] at *
   show N c a = _
   have hrw : (i + 2 - 1) / 2 = (i + 1) / 2 := by omega
   rw [hrw] at e3
-  simp only [Nat.cast_add, Nat.cast_ite, Nat.cast_one, Nat.cast_zero] at e3
+  simp only [cast_add, cast_ite, cast_one, cast_zero] at e3
   linear_combination (-1 : ℤ) * e3 + (T (i + 1) 2 : ℤ) * e2 +
     ((if 3 ∣ i + 2 then (1 : ℤ) else 0) + (((i + 1) / 2 : ℕ) : ℤ)) * e1 + N c c * hprod

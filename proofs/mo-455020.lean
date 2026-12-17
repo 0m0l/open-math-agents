@@ -9,38 +9,38 @@ progression of entries contains a multiple of that factor.
 -/
 
 section
-namespace Mo455020
+namespace N0
 
 open OMA.S_mo_455020
 
-private theorem entry_bound {m i : ℕ} (hm : 3 ≤ m) (hi : 1 ≤ i) :
+lemma Q0 {m i : ℕ} (hm : 3 ≤ m) (hi : 1 ≤ i) :
     6 ≤ m * (i+1) := Nat.mul_le_mul hm (by omega : 2 ≤ i+1)
 
-private theorem mirror_sum {m n i c : ℕ} (hm : 3 ≤ m)
+lemma Q5 {m n i c : ℕ} (hm : 3 ≤ m)
     (hi : i ∈ Finset.Icc 1 n) (hc : c ≤ 2) :
     target m n c = entry m i c + entry m (n+1-i) c := by
   obtain ⟨hi1, hin⟩ := Finset.mem_Icc.mp hi
   have hj : 1 ≤ n+1-i := by omega
-  have h₁ := entry_bound hm hi1
-  have h₂ := entry_bound hm hj
+  have h₁ := Q0 hm hi1
+  have h₂ := Q0 hm hj
   have hidx : n+3 = (i+1)+(n+1-i+1) := by omega
   unfold entry target
   rw [hidx, Nat.mul_add]
   omega
 
-private theorem tests_at {m n i c : ℕ} (hm : 3 ≤ m)
+lemma Q4 {m n i c : ℕ} (hm : 3 ≤ m)
     (hi : i ∈ Finset.Icc 1 n) (hc : c ≤ 2) :
     Nat.Coprime (entry m i c) (target m n c) ↔
       Nat.Coprime (entry m i c) (entry m (n+1-i) c) := by
-  rw [mirror_sum hm hi hc, Nat.coprime_self_add_right]
+  rw [Q5 hm hi hc, Nat.coprime_self_add_right]
 
-private theorem row {m n i : ℕ} (hm : 3 ≤ m) (hi : i ∈ Finset.Icc 1 n) :
+private lemma row {m n i : ℕ} (hm : 3 ≤ m) (hi : i ∈ Finset.Icc 1 n) :
     finalEntry m n i = m*(i+1) ↔
     Nat.Coprime (entry m i 2) (entry m (n+1-i) 2) ∧
     Nat.Coprime (entry m i 1) (entry m (n+1-i) 1) := by
   obtain ⟨hi1, hin⟩ := Finset.mem_Icc.mp hi
-  have hu := entry_bound hm hi1
-  have hv := entry_bound (m := m) (i := n+1-i) hm (by omega)
+  have hu := Q0 hm hi1
+  have hv := Q0 (m := m) (i := n+1-i) hm (by omega)
   let x := entry m i 2
   let y := entry m (n+1-i) 2
   have hx : 4 ≤ x := by dsimp [x,entry]; omega
@@ -65,42 +65,42 @@ private theorem row {m n i : ℕ} (hm : 3 ≤ m) (hi : i ∈ Finset.Icc 1 n) :
     · rintro ⟨h, h'⟩
       rw [h, h']
 
-theorem passes_iff_tests {m n : ℕ} (hm : 3 ≤ m) :
+lemma Q1 {m n : ℕ} (hm : 3 ≤ m) :
     passes m n ↔ ∀ c, (c=1 ∨ c=2) → ∀ i ∈ Finset.Icc 1 n,
       Nat.Coprime (entry m i c) (target m n c) := by
   constructor
   · rintro h c (rfl | rfl) i hi
-    · exact (tests_at hm hi (by decide)).2 ((row hm hi).1 (h i hi)).2
-    · exact (tests_at hm hi (by decide)).2 ((row hm hi).1 (h i hi)).1
+    · exact (Q4 hm hi (by decide)).2 ((row hm hi).1 (h i hi)).2
+    · exact (Q4 hm hi (by decide)).2 ((row hm hi).1 (h i hi)).1
   · intro h i hi
     apply (row hm hi).2
-    exact ⟨(tests_at hm hi (by decide)).1 (h 2 (Or.inr rfl) i hi),
-      (tests_at hm hi (by decide)).1 (h 1 (Or.inl rfl) i hi)⟩
+    exact ⟨(Q4 hm hi (by decide)).1 (h 2 (Or.inr rfl) i hi),
+      (Q4 hm hi (by decide)).1 (h 1 (Or.inl rfl) i hi)⟩
 
-theorem passes_of_twins {m n : ℕ} (hm : 3 ≤ m) (ht : twins m n) : passes m n := by
-  apply (passes_iff_tests hm).2
+lemma Q2 {m n : ℕ} (hm : 3 ≤ m) (ht : twins m n) : passes m n := by
+  apply (Q1 hm).2
   intro c hc i hi
   have hp : (target m n c).Prime := by rcases hc with rfl|rfl; exact ht.2; exact ht.1
   obtain ⟨hi1, hin⟩ := Finset.mem_Icc.mp hi
   have hci : c ≤ 2 := by rcases hc with rfl|rfl <;> decide
-  have hu := entry_bound hm hi1
-  have hv := entry_bound (m := m) (i := n+1-i) hm (by omega)
+  have hu := Q0 hm hi1
+  have hv := Q0 (m := m) (i := n+1-i) hm (by omega)
   apply (Nat.coprime_of_lt_prime _ _ hp).symm
   · unfold entry
     omega
-  · rw [mirror_sum hm hi hci]
+  · rw [Q5 hm hi hci]
     unfold entry
     omega
 
-end Mo455020
+end N0
 end
 
 section
-namespace Mo455020
+namespace N0
 
 open OMA.S_mo_455020
 
-theorem prime_of_tests {m n c : ℕ} (hm : 3 ≤ m) (hodd : Odd m) (hn : m + 3 ≤ n)
+lemma Q3 {m n c : ℕ} (hm : 3 ≤ m) (hodd : Odd m) (hn : m + 3 ≤ n)
     (hc : c = 1 ∨ c = 2)
     (ht : ∀ i ∈ Finset.Icc 1 n, Nat.Coprime (entry m i c) (target m n c)) :
     (target m n c).Prime := by
@@ -157,16 +157,16 @@ theorem prime_of_tests {m n c : ℕ} (hm : 3 ≤ m) (hodd : Odd m) (hn : m + 3 �
   rw [hone] at hg
   exact hp.not_dvd_one hg
 
-end Mo455020
+end N0
 end
 
 theorem OMA.solution : type_of% @OMA.S_mo_455020.main := by
   intro m hm hodd
-  refine ⟨fun _ _ ht => Mo455020.passes_of_twins hm ht, m+3, ?_⟩
+  refine ⟨fun _ _ ht => N0.Q2 hm ht, m+3, ?_⟩
   intro n hn
   constructor
   · intro h
-    have ht := (Mo455020.passes_iff_tests hm).1 h
-    exact ⟨Mo455020.prime_of_tests hm hodd hn (Or.inr rfl) (ht 2 (Or.inr rfl)),
-      Mo455020.prime_of_tests hm hodd hn (Or.inl rfl) (ht 1 (Or.inl rfl))⟩
-  · exact Mo455020.passes_of_twins hm
+    have ht := (N0.Q1 hm).1 h
+    exact ⟨N0.Q3 hm hodd hn (Or.inr rfl) (ht 2 (Or.inr rfl)),
+      N0.Q3 hm hodd hn (Or.inl rfl) (ht 1 (Or.inl rfl))⟩
+  · exact N0.Q2 hm

@@ -718,43 +718,26 @@ theorem recurrence (n : ℕ) (hn : 13 ≤ n) :
       ← a_initial (n - 8) (by omega), ← a_initial (n - 9) (by omega)] at hok
     exact_mod_cast hok
 
-private lemma v0 : (a 0 : ℚ) = 1 := by exact_mod_cast (show a 0 = 1 by rw [a_initial 0 (by norm_num)]; rfl)
-private lemma v1 : (a 1 : ℚ) = 3 := by exact_mod_cast (show a 1 = 3 by rw [a_initial 1 (by norm_num)]; rfl)
-private lemma v2 : (a 2 : ℚ) = 7 := by exact_mod_cast (show a 2 = 7 by rw [a_initial 2 (by norm_num)]; rfl)
-private lemma v3 : (a 3 : ℚ) = 13 := by exact_mod_cast (show a 3 = 13 by rw [a_initial 3 (by norm_num)]; rfl)
-private lemma v4 : (a 4 : ℚ) = 29 := by exact_mod_cast (show a 4 = 29 by rw [a_initial 4 (by norm_num)]; rfl)
-private lemma v5 : (a 5 : ℚ) = 53 := by exact_mod_cast (show a 5 = 53 by rw [a_initial 5 (by norm_num)]; rfl)
-private lemma v6 : (a 6 : ℚ) = 113 := by exact_mod_cast (show a 6 = 113 by rw [a_initial 6 (by norm_num)]; rfl)
-private lemma v7 : (a 7 : ℚ) = 219 := by exact_mod_cast (show a 7 = 219 by rw [a_initial 7 (by norm_num)]; rfl)
-private lemma v8 : (a 8 : ℚ) = 475 := by exact_mod_cast (show a 8 = 475 by rw [a_initial 8 (by norm_num)]; rfl)
-private lemma v9 : (a 9 : ℚ) = 859 := by exact_mod_cast (show a 9 = 859 by rw [a_initial 9 (by norm_num)]; rfl)
-private lemma v10 : (a 10 : ℚ) = 1819 := by exact_mod_cast (show a 10 = 1819 by rw [a_initial 10 (by norm_num)]; rfl)
-private lemma v11 : (a 11 : ℚ) = 3515 := by exact_mod_cast (show a 11 = 3515 by rw [a_initial 11 (by norm_num)]; rfl)
-private lemma v12 : (a 12 : ℚ) = 7595 := by exact_mod_cast (show a 12 = 7595 by rw [a_initial 12 (by norm_num)]; rfl)
 
-private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 13) : ℚ) + (-1 : ℚ) * (a (m + 12) : ℚ) + (-256 : ℚ) * (a (m + 5) : ℚ) + (256 : ℚ) * (a (m + 4) : ℚ) = 0 := by
+private lemma hr (m : ℕ) : (a (m + 13) : ℚ) = a (m + 12) + 256 * a (m + 5) - 256 * a (m + 4) := by
   have h := recurrence (m + 13) (by omega)
-  rw [show m + 13 - 1 = m + 12 by omega, show m + 13 - 8 = m + 5 by omega, show m + 13 - 9 = m + 4 by omega] at h
+  simp only [Nat.reduceSubDiff] at h
   linarith
 
 set_option maxHeartbeats 0 in
 private lemma generating_function : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) * (1 + 16 * X ^ 4) : PowerSeries ℚ) = 1 + 2 * X + 4 * X ^ 2 + 6 * X ^ 3 + 16 * X ^ 4 + 24 * X ^ 5 + 60 * X ^ 6 + 106 * X ^ 7 - 128 * X ^ 9 - 64 * X ^ 10 + 160 * X ^ 11 - 16 * X ^ 12 := by
-  have el : ∀ S : PowerSeries ℚ, S * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) * (1 + 16 * X ^ 4) : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * (S * X ^ 0) + PowerSeries.C (-1 : ℚ) * (S * X ^ 1) + PowerSeries.C (-256 : ℚ) * (S * X ^ 8) + PowerSeries.C (256 : ℚ) * (S * X ^ 9) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (1 + 2 * X + 4 * X ^ 2 + 6 * X ^ 3 + 16 * X ^ 4 + 24 * X ^ 5 + 60 * X ^ 6 + 106 * X ^ 7 - 128 * X ^ 9 - 64 * X ^ 10 + 160 * X ^ 11 - 16 * X ^ 12 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 1 : PowerSeries ℚ) * PowerSeries.C (2 : ℚ) + (X ^ 2 : PowerSeries ℚ) * PowerSeries.C (4 : ℚ) + (X ^ 3 : PowerSeries ℚ) * PowerSeries.C (6 : ℚ) + (X ^ 4 : PowerSeries ℚ) * PowerSeries.C (16 : ℚ) + (X ^ 5 : PowerSeries ℚ) * PowerSeries.C (24 : ℚ) + (X ^ 6 : PowerSeries ℚ) * PowerSeries.C (60 : ℚ) + (X ^ 7 : PowerSeries ℚ) * PowerSeries.C (106 : ℚ) + (X ^ 9 : PowerSeries ℚ) * PowerSeries.C (-128 : ℚ) + (X ^ 10 : PowerSeries ℚ) * PowerSeries.C (-64 : ℚ) + (X ^ 11 : PowerSeries ℚ) * PowerSeries.C (160 : ℚ) + (X ^ 12 : PowerSeries ℚ) * PowerSeries.C (-16 : ℚ) := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er]
-  ext n
-  simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-  rcases Nat.lt_or_ge n 13 with h | h
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 13 := ⟨n - 13, by omega⟩
-    have hr := recD m
-    simp
-    linarith
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), PowerSeries.coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * PowerSeries.coeff k p :=
+    fun c _ k p => by rw [← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul]
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ : a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 7 ∧ a 3 = 13 ∧ a 4 = 29 ∧ a 5 = 53 ∧ a 6 = 113 ∧ a 7 = 219 ∧ a 8 = 475 ∧ a 9 = 859 ∧ a 10 = 1819 ∧ a 11 = 3515 ∧ a 12 = 7595 := by
+    simp (disch := norm_num) only [a_initial]; decide
+  ext k
+  rw [show ∀ g : PowerSeries ℚ, g * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) * (1 + 16 * X ^ 4) : PowerSeries ℚ) = g - (g * X ^ 1) - 256 * (g * X ^ 8) + 256 * (g * X ^ 9) by intro; ring]
+  rcases Nat.lt_or_ge k 13 with h | h
+  · interval_cases k <;> simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, hr,
+      -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
+  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 13 := ⟨k - 13, by omega⟩
+    simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, hr,
+      -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
 
 end Rule654
 

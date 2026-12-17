@@ -1,76 +1,66 @@
 import OMAReductions.R_Rule30_centerColumn_frequency_half_R1
 
--- Credit: @Oceanswave
-
 /-!
-Proves `Rule30.centerColumn_frequency_half.R1.H1`: proves the integer identity
-`∑ t < N, (±1) = 2 * count(N) - N` by induction on `N`, rewrites `Set.partialDensity` using
-`Set.ncard_coe_finset` on `Finset.range N`, and converts the integer discrepancy bound
-`k * |D(N)| ≤ N` into `Tendsto ... atTop (𝓝 (1 / 2))` via `Metric.tendsto_atTop`.
+# A vanishing signed discrepancy gives density one half
+
+The argument works for every Boolean sequence. The separate hypothesis H2
+in the parent reduction asks for the discrepancy estimate for Rule 30.
 -/
 
-open Filter Topology
+namespace BooleanFrequency
 
-private lemma rademacher_eq_two_mul_count_sub (N : ℕ) :
-    (∑ t ∈ Finset.range N, if Rule30.centerColumn t then (1 : ℤ) else -1) =
-      2 * (((Finset.range N).filter (fun t => Rule30.centerColumn t = true)).card : ℤ) -
-        (N : ℤ) := by
-  induction N with
-  | zero => simp
+def count (b : ℕ → Bool) (n : ℕ) : ℕ :=
+  ((Finset.range n).filter fun j => b j).card
+
+theorem discrepancy (b : ℕ → Bool) (n : ℕ) :
+    (∑ j ∈ Finset.range n, if b j then (1 : ℤ) else -1) =
+      2 * (count b n : ℤ) - n := by
+  induction n with
+  | zero => simp [count]
   | succ n ih =>
-    rw [Finset.sum_range_succ, ih, Finset.range_add_one, Finset.filter_insert]
-    cases hb : Rule30.centerColumn n with
-    | false =>
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      push_cast
-      ring
-    | true =>
-      have hnotmem : n ∉ (Finset.range n).filter (fun t => Rule30.centerColumn t = true) :=
-        fun hm => Finset.notMem_range_self (Finset.mem_filter.mp hm).1
-      simp only [↓reduceIte, Finset.card_insert_of_notMem hnotmem]
-      push_cast
-      ring
+    rw [Finset.sum_range_succ, ih]
+    by_cases h : b n = true <;>
+      simp [count, Finset.range_add_one, Finset.filter_insert, h] <;> omega
+
+theorem partial_eq (b : ℕ → Bool) (n : ℕ) :
+    ({j : ℕ | b j} : Set ℕ).partialDensity Set.univ n = (count b n : ℝ) / n := by
+  have hs : ({j : ℕ | b j} ∩ Set.Iio n : Set ℕ) =
+      ↑((Finset.range n).filter fun j => b j) := by
+    ext x
+    simp [and_comm]
+  simp only [Set.partialDensity, Set.inter_univ, Set.univ_inter, hs, Set.ncard_coe_finset,
+    Set.ncard_Iio_nat, count]
+
+theorem density (b : ℕ → Bool)
+    (h : ∀ k : ℕ, 1 ≤ k → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+      (k : ℤ) * |∑ t ∈ Finset.range N, if b t then (1 : ℤ) else -1| ≤ N) :
+    ({j : ℕ | b j} : Set ℕ).HasDensity (1 / 2) := by
+  rw [Set.HasDensity, Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨k, hk⟩ := exists_nat_gt (1 / ε)
+  have hkpos : 0 < (k : ℝ) := lt_trans (one_div_pos.mpr hε) hk
+  have hk0 : 0 < k := by exact_mod_cast hkpos
+  obtain ⟨A, hA⟩ := h k hk0
+  refine ⟨max A 1, fun n hn => ?_⟩
+  have hn0 : 0 < n := le_trans (le_max_right _ _) hn
+  have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn0
+  have hi := hA n (le_trans (le_max_left _ _) hn)
+  rw [discrepancy] at hi
+  have hr : (k : ℝ) * |2 * (count b n : ℝ) - n| ≤ n := by exact_mod_cast hi
+  have hbound : |2 * (count b n : ℝ) - n| ≤ n / (k : ℝ) :=
+    (le_div_iff₀ hkpos).2 (by simpa [mul_comm] using hr)
+  have hεk : 1 < ε * k := by simpa [mul_comm] using (div_lt_iff₀ hε).mp hk
+  have hstrict : (n : ℝ) / k < ε * n := (div_lt_iff₀ hkpos).2 (by
+    nlinarith [mul_lt_mul_of_pos_right hεk hnpos])
+  rw [Real.dist_eq, partial_eq, show (count b n : ℝ) / n - 1 / 2 =
+      (2 * (count b n : ℝ) - n) / (2 * n) by field_simp,
+      abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * n)]
+  apply (div_lt_iff₀ (by positivity)).2
+  exact (hbound.trans_lt hstrict).trans_le (by nlinarith [mul_pos hε hnpos])
+
+end BooleanFrequency
 
 theorem OMA.solution : OMA.R_Rule30_centerColumn_frequency_half_R1.H1 := by
-  intro h2
-  change Tendsto (fun N : ℕ =>
-    ((({t : ℕ | Rule30.centerColumn t} ∩ Set.univ) ∩ Set.Iio N).ncard : ℝ) /
-      ((Set.univ ∩ Set.Iio N).ncard : ℝ)) atTop (𝓝 (1 / 2))
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
-  obtain ⟨N₀, hN₀⟩ := h2 (m + 1) (Nat.succ_pos m)
-  refine ⟨max N₀ 1, fun N hN => ?_⟩
-  have hN1 : 1 ≤ N := le_trans (le_max_right N₀ 1) hN
-  have hN0 : N₀ ≤ N := le_trans (le_max_left N₀ 1) hN
-  have hnum_set : (({t : ℕ | Rule30.centerColumn t} ∩ Set.univ) ∩ Set.Iio N) =
-      (((Finset.range N).filter (fun t => Rule30.centerColumn t = true) : Finset ℕ) : Set ℕ) := by
-    ext t
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_univ, and_true, Set.mem_Iio,
-      Finset.mem_coe, Finset.mem_filter, Finset.mem_range]
-    exact and_comm
-  have hden_set : (Set.univ ∩ Set.Iio N : Set ℕ) = ((Finset.range N : Finset ℕ) : Set ℕ) := by
-    ext t
-    simp only [Set.mem_inter_iff, Set.mem_univ, true_and, Set.mem_Iio, Finset.mem_coe,
-      Finset.mem_range]
-  rw [hnum_set, hden_set, Set.ncard_coe_finset, Set.ncard_coe_finset, Finset.card_range,
-    Real.dist_eq]
-  set c : ℕ := ((Finset.range N).filter (fun t => Rule30.centerColumn t = true)).card
-  set D : ℤ := ∑ t ∈ Finset.range N, if Rule30.centerColumn t then (1 : ℤ) else -1
-  have hD_real : (D : ℝ) = 2 * (c : ℝ) - (N : ℝ) := by
-    exact_mod_cast rademacher_eq_two_mul_count_sub N
-  have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hdiff : (c : ℝ) / (N : ℝ) - 1 / 2 = (D : ℝ) / (2 * (N : ℝ)) := by
-    field_simp
-    linarith
-  rw [hdiff, abs_div, abs_of_pos (show (0 : ℝ) < 2 * (N : ℝ) by positivity)]
-  have hbound : ((m : ℝ) + 1) * |(D : ℝ)| ≤ (N : ℝ) := by
-    have hcast : ((((m + 1 : ℕ) : ℤ) * |D| : ℤ) : ℝ) ≤ ((N : ℤ) : ℝ) := by
-      exact_mod_cast hN₀ N hN0
-    push_cast at hcast
-    exact hcast
-  have hle : |(D : ℝ)| / (2 * (N : ℝ)) ≤ 1 / ((m : ℝ) + 1) := by
-    rw [div_le_div_iff₀ (show (0 : ℝ) < 2 * (N : ℝ) by positivity)
-      (show (0 : ℝ) < (m : ℝ) + 1 by positivity)]
-    linarith
-  exact hle.trans_lt hm
+  exact BooleanFrequency.density Rule30.centerColumn
+
+

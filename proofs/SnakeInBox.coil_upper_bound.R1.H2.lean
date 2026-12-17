@@ -7,7 +7,7 @@ Formalization of Theorem 1.1 of Gilles Zémor, An upper bound on the size of the
 snake-in-the-box, Combinatorica 17 (1997), 287–298, doi:10.1007/BF01200911.
 
 An edge count reduces the result to a lower bound on the sum of the degrees in
-the complement of the cycle. Short segments produce degree witnesses. Pairs
+the complement of the cycle. Short segments produce q8 witnesses. Pairs
 with a common witness give further contributions by translating the two
 segments. The proof uses fixed blocks of 18 vertices to pack marked segments,
 and accounts for the leftover vertices in the additive constant.
@@ -18,53 +18,53 @@ namespace CoilBound
 open SimpleGraph
 open scoped symmDiff BigOperators
 
-abbrev Cube (n : ℕ) := Finset (Fin n)
+abbrev q15 (n : ℕ) := Finset (Fin n)
 
-def flip {n : ℕ} (v : Cube n) (a : Fin n) : Cube n := v ∆ {a}
+def q1 {n : ℕ} (v : q15 n) (a : Fin n) : q15 n := v ∆ {a}
 
-@[simp] lemma flip_flip {n : ℕ} (v : Cube n) (a : Fin n) :
-    flip (flip v a) a = v := by simp [flip, symmDiff_symmDiff_cancel_right]
+@[simp] lemma q11 {n : ℕ} (v : q15 n) (a : Fin n) :
+    q1 (q1 v a) a = v := by simp [q1, symmDiff_symmDiff_cancel_right]
 
-lemma flip_comm {n : ℕ} (v : Cube n) (a b : Fin n) :
-    flip (flip v a) b = flip (flip v b) a := by rw [flip, flip, flip, flip, symmDiff_right_comm]
+lemma q23 {n : ℕ} (v : q15 n) (a b : Fin n) :
+    q1 (q1 v a) b = q1 (q1 v b) a := by rw [q1, q1, q1, q1, symmDiff_right_comm]
 
-lemma flip_inj {n : ℕ} {v w : Cube n} {a : Fin n} :
-    flip v a = flip w a ↔ v = w := symmDiff_left_inj
+lemma q38 {n : ℕ} {v w : q15 n} {a : Fin n} :
+    q1 v a = q1 w a ↔ v = w := symmDiff_left_inj
 
-lemma label_inj {n : ℕ} {v : Cube n} {a b : Fin n} :
-    flip v a = flip v b ↔ a = b := by simp [flip, symmDiff_right_inj]
+lemma q28 {n : ℕ} {v : q15 n} {a b : Fin n} :
+    q1 v a = q1 v b ↔ a = b := by simp [q1, symmDiff_right_inj]
 
-lemma flip_ne {n : ℕ} (v : Cube n) (a : Fin n) : flip v a ≠ v := by
-  simp [flip, symmDiff_eq_left]
+lemma q135 {n : ℕ} (v : q15 n) (a : Fin n) : q1 v a ≠ v := by
+  simp [q1, symmDiff_eq_left]
 
-lemma adj_iff {n : ℕ} {v w : Cube n} :
-    (SnakeInBox.Hypercube n).Adj v w ↔ ∃ a : Fin n, flip v a = w := by
+lemma q18 {n : ℕ} {v w : q15 n} :
+    (SnakeInBox.Hypercube n).Adj v w ↔ ∃ a : Fin n, q1 v a = w := by
   rw [SnakeInBox.Hypercube, fromRel_adj]
   simp only [symmDiff_comm w v, or_self]
   constructor
   · rintro ⟨_, h⟩
     obtain ⟨a, ha⟩ := Finset.card_eq_one.mp h
     refine ⟨a, ?_⟩
-    rw [flip, ← ha, symmDiff_symmDiff_cancel_left]
+    rw [q1, ← ha, symmDiff_symmDiff_cancel_left]
   · rintro ⟨a, rfl⟩
-    refine ⟨(flip_ne v a).symm, ?_⟩
-    simp [flip, symmDiff_symmDiff_cancel_left]
+    refine ⟨(q135 v a).symm, ?_⟩
+    simp [q1, symmDiff_symmDiff_cancel_left]
 
-lemma adj_flip {n : ℕ} {v w : Cube n} (a : Fin n) :
-    (SnakeInBox.Hypercube n).Adj (flip v a) (flip w a) ↔
+lemma q57 {n : ℕ} {v w : q15 n} (a : Fin n) :
+    (SnakeInBox.Hypercube n).Adj (q1 v a) (q1 w a) ↔
       (SnakeInBox.Hypercube n).Adj v w := by
-  simp only [adj_iff, flip_comm v a, flip_inj]
+  simp only [q18, q23 v a, q38]
 
-structure Coil (n L : ℕ) where
+structure q4 (n L : ℕ) where
   length_min : 3 ≤ L
-  vert : Fin L ↪ Cube n
+  vert : Fin L ↪ q15 n
   adj : ∀ i j : Fin L, (SnakeInBox.Hypercube n).Adj (vert i) (vert j) ↔
     (j.val = (i.val + 1) % L ∨ i.val = (j.val + 1) % L)
 
-lemma exists_coil_of_walk {n : ℕ} {u : Cube n}
+lemma q90 {n : ℕ} {u : q15 n}
     (p : (SnakeInBox.Hypercube n).Walk u u) (hc : p.IsCycle) (hi : p.toSubgraph.IsInduced) :
-    Nonempty (Coil n p.length) := by
-  let v : Fin p.length ↪ Cube n := ⟨fun i => p.getVert i.val, by
+    Nonempty (q4 n p.length) := by
+  let v : Fin p.length ↪ q15 n := ⟨fun i => p.getVert i.val, by
     intro a b hab
     apply Fin.ext
     exact hc.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; have := a.isLt; omega) (by simp only [Set.mem_ofPred_eq]; have := b.isLt; omega) hab⟩
@@ -98,31 +98,31 @@ lemma exists_coil_of_walk {n : ℕ} {u : Cube n}
     · rw [h, ← hmod b b.isLt]
       exact (p.adj_getVert_succ b.isLt).symm
 
-variable {n L : ℕ} (C : Coil n L)
+variable {n L : ℕ} (C : q4 n L)
 
-def Coil.index (i : ℤ) : Fin L :=
+def q4.q64 (i : ℤ) : Fin L :=
   ⟨(i % (L : ℤ)).toNat, by
     have hL : (0 : ℤ) < L := by have := C.length_min; omega
     have h₁ := Int.emod_nonneg i (ne_of_gt hL)
     have h₂ := Int.emod_lt_of_pos i hL
     omega⟩
 
-def Coil.atPos (i : ℤ) : Cube n := C.vert (C.index i)
+def q4.q2 (i : ℤ) : q15 n := C.vert (C.q64 i)
 
-def Coil.inside : Finset (Cube n) := Finset.univ.map C.vert
+def q4.q12 : Finset (q15 n) := Finset.univ.map C.vert
 
-lemma Coil.mem_inside_iff (v : Cube n) : v ∈ C.inside ↔ ∃ i : Fin L, C.vert i = v := by
-  simp [Coil.inside]
+lemma q4.q34 (v : q15 n) : v ∈ C.q12 ↔ ∃ i : Fin L, C.vert i = v := by
+  simp [q4.q12]
 
-@[simp] lemma Coil.atPos_mem (i : ℤ) : C.atPos i ∈ C.inside :=
-  (C.mem_inside_iff _).mpr ⟨C.index i, rfl⟩
+@[simp] lemma q4.q101 (i : ℤ) : C.q2 i ∈ C.q12 :=
+  (C.q34 _).mpr ⟨C.q64 i, rfl⟩
 
-lemma Coil.index_nat (i : Fin L) : C.index i.val = i := by
+lemma q4.q75 (i : Fin L) : C.q64 i.val = i := by
   apply Fin.ext
   have h := i.isLt
-  simp [Coil.index, Int.emod_eq_of_lt (by omega : 0 ≤ (i.val : ℤ)) (by omega : (i.val : ℤ) < L)]
+  simp [q4.q64, Int.emod_eq_of_lt (by omega : 0 ≤ (i.val : ℤ)) (by omega : (i.val : ℤ) < L)]
 
-lemma Coil.index_eq {i j : ℤ} : C.index i = C.index j ↔ i ≡ j [ZMOD (L : ℤ)] := by
+lemma q4.q108 {i j : ℤ} : C.q64 i = C.q64 j ↔ i ≡ j [ZMOD (L : ℤ)] := by
   have hL : (0 : ℤ) < L := by have := C.length_min; omega
   have hi := Int.emod_nonneg i (ne_of_gt hL)
   have hj := Int.emod_nonneg j (ne_of_gt hL)
@@ -131,10 +131,10 @@ lemma Coil.index_eq {i j : ℤ} : C.index i = C.index j ↔ i ≡ j [ZMOD (L : �
   change (i % (L : ℤ)).toNat = (j % (L : ℤ)).toNat ↔ _
   omega
 
-lemma Coil.atPos_eq {i j : ℤ} : C.atPos i = C.atPos j ↔ i ≡ j [ZMOD (L : ℤ)] := by
-  rw [Coil.atPos, Coil.atPos, C.vert.injective.eq_iff, C.index_eq]
+lemma q4.q89 {i j : ℤ} : C.q2 i = C.q2 j ↔ i ≡ j [ZMOD (L : ℤ)] := by
+  rw [q4.q2, q4.q2, C.vert.injective.eq_iff, C.q108]
 
-lemma Coil.index_succ (i : ℤ) : (C.index (i+1)).val = ((C.index i).val+1) % L := by
+lemma q4.q92 (i : ℤ) : (C.q64 (i+1)).val = ((C.q64 i).val+1) % L := by
   have hL : (0 : ℤ) < L := by have := C.length_min; omega
   have hi : 0 ≤ i % (L : ℤ) := Int.emod_nonneg i (ne_of_gt hL)
   have hconv : (((i % (L : ℤ)).toNat + 1 : ℕ) : ℤ) = i % (L : ℤ) + 1 := by omega
@@ -143,49 +143,49 @@ lemma Coil.index_succ (i : ℤ) : (C.index (i+1)).val = ((C.index i).val+1) % L 
   congr 1
   rw [Int.add_emod i 1, Int.add_emod (i % (L : ℤ)) 1, Int.emod_emod]
 
-lemma Coil.adj_atPos {i j : ℤ} :
-    (SnakeInBox.Hypercube n).Adj (C.atPos i) (C.atPos j) ↔
+lemma q4.q77 {i j : ℤ} :
+    (SnakeInBox.Hypercube n).Adj (C.q2 i) (C.q2 j) ↔
       (j ≡ i+1 [ZMOD (L : ℤ)] ∨ i ≡ j+1 [ZMOD (L : ℤ)]) := by
-  rw [Coil.atPos, Coil.atPos, C.adj, ← C.index_succ, ← C.index_succ]
-  simp only [Fin.val_inj, C.index_eq]
+  rw [q4.q2, q4.q2, C.adj, ← C.q92, ← C.q92]
+  simp only [Fin.val_inj, C.q108]
 
-lemma Coil.adj_succ (i : ℤ) :
-    (SnakeInBox.Hypercube n).Adj (C.atPos i) (C.atPos (i+1)) :=
-  C.adj_atPos.mpr (Or.inl (Int.ModEq.refl _))
+lemma q4.q68 (i : ℤ) :
+    (SnakeInBox.Hypercube n).Adj (C.q2 i) (C.q2 (i+1)) :=
+  C.q77.mpr (Or.inl (Int.ModEq.refl _))
 
-lemma Coil.flip_inside_iff (i : ℤ) (a : Fin n) :
-    flip (C.atPos i) a ∈ C.inside ↔
-      flip (C.atPos i) a = C.atPos (i-1) ∨ flip (C.atPos i) a = C.atPos (i+1) := by
+lemma q4.q29 (i : ℤ) (a : Fin n) :
+    q1 (C.q2 i) a ∈ C.q12 ↔
+      q1 (C.q2 i) a = C.q2 (i-1) ∨ q1 (C.q2 i) a = C.q2 (i+1) := by
   constructor
   · intro h
-    obtain ⟨j, hj⟩ := (C.mem_inside_iff _).mp h
-    have he : C.atPos (j.val : ℤ) = flip (C.atPos i) a := by
-      simpa [Coil.atPos, C.index_nat] using hj
-    have ha : (SnakeInBox.Hypercube n).Adj (C.atPos i) (C.atPos (j.val : ℤ)) :=
-      adj_iff.mpr ⟨a, he.symm⟩
-    rcases C.adj_atPos.mp ha with hsucc | hprev
-    · exact Or.inr (he.symm.trans (C.atPos_eq.mpr hsucc))
+    obtain ⟨j, hj⟩ := (C.q34 _).mp h
+    have he : C.q2 (j.val : ℤ) = q1 (C.q2 i) a := by
+      simpa [q4.q2, C.q75] using hj
+    have ha : (SnakeInBox.Hypercube n).Adj (C.q2 i) (C.q2 (j.val : ℤ)) :=
+      q18.mpr ⟨a, he.symm⟩
+    rcases C.q77.mp ha with hsucc | hprev
+    · exact Or.inr (he.symm.trans (C.q89.mpr hsucc))
     · apply Or.inl
       rw [← he]
-      apply C.atPos_eq.mpr
+      apply C.q89.mpr
       have h := hprev.symm.sub (Int.ModEq.refl (1 : ℤ))
       convert h using 1 <;> ring
-  · rintro (h | h) <;> rw [h] <;> exact C.atPos_mem _
+  · rintro (h | h) <;> rw [h] <;> exact C.q101 _
 
-def Coil.outside : Finset (Cube n) := Finset.univ \ C.inside
+def q4.q3 : Finset (q15 n) := Finset.univ \ C.q12
 
-def Coil.degree (v : Cube n) : ℕ :=
-  (Finset.univ.filter fun a : Fin n => flip v a ∈ C.outside).card
+def q4.q8 (v : q15 n) : ℕ :=
+  (Finset.univ.filter fun a : Fin n => q1 v a ∈ C.q3).card
 
-def Coil.totalDegree : ℕ := ∑ v ∈ C.outside, C.degree v
+def q4.q14 : ℕ := ∑ v ∈ C.q3, C.q8 v
 
-@[simp] lemma Coil.mem_outside {v : Cube n} : v ∈ C.outside ↔ v ∉ C.inside := by
-  simp [Coil.outside]
+@[simp] lemma q4.q86 {v : q15 n} : v ∈ C.q3 ↔ v ∉ C.q12 := by
+  simp [q4.q3]
 
-lemma Coil.degree_le (v : Cube n) : C.degree v ≤ n := by
-  simpa [Coil.degree] using
+lemma q4.q133 (v : q15 n) : C.q8 v ≤ n := by
+  simpa [q4.q8] using
      (Finset.card_filter_le (s := (Finset.univ : Finset (Fin n)))
-          (p := fun a => flip v a ∈ C.outside))
+          (p := fun a => q1 v a ∈ C.q3))
 
 end CoilBound
 
@@ -197,84 +197,84 @@ namespace CoilBound
 open SimpleGraph Finset
 open scoped symmDiff BigOperators
 
-variable {n L : ℕ} (C : Coil n L)
+variable {n L : ℕ} (C : q4 n L)
 
-lemma no_mod_gap {a b m : ℤ} (ha : a < b) (hb : b-a < m) : ¬ a ≡ b [ZMOD m] := by
+lemma q63 {a b m : ℤ} (ha : a < b) (hb : b-a < m) : ¬ a ≡ b [ZMOD m] := by
   intro he
   have h0 := Int.emod_eq_zero_of_dvd he.dvd
   rw [Int.emod_eq_of_lt (by omega : 0 ≤ b-a) hb] at h0
   omega
 
-lemma Coil.pos_ne {a b : ℤ} (ha : a < b) (hb : b-a < L) : C.atPos a ≠ C.atPos b :=
-  fun he => no_mod_gap ha hb (C.atPos_eq.mp he)
+lemma q4.q105 {a b : ℤ} (ha : a < b) (hb : b-a < L) : C.q2 a ≠ C.q2 b :=
+  fun he => q63 ha hb (C.q89.mp he)
 
-lemma Coil.no_chord {a b : ℤ} (ha : a+2 ≤ b) (hb : b-a ≤ (L : ℤ)-2) :
-    ¬ (SnakeInBox.Hypercube n).Adj (C.atPos a) (C.atPos b) := by
+lemma q4.q33 {a b : ℤ} (ha : a+2 ≤ b) (hb : b-a ≤ (L : ℤ)-2) :
+    ¬ (SnakeInBox.Hypercube n).Adj (C.q2 a) (C.q2 b) := by
   intro h
-  rcases C.adj_atPos.mp h with he | he
-  · exact no_mod_gap (a := a+1) (b := b) (by omega) (by omega) he.symm
-  · exact no_mod_gap (a := a) (b := b+1) (by omega) (by omega) he
+  rcases C.q77.mp h with he | he
+  · exact q63 (a := a+1) (b := b) (by omega) (by omega) he.symm
+  · exact q63 (a := a) (b := b+1) (by omega) (by omega) he
 
-noncomputable def Coil.step (i : ℤ) : Fin n :=
-  Classical.choose (adj_iff.mp (C.adj_succ i))
+noncomputable def q4.q9 (i : ℤ) : Fin n :=
+  Classical.choose (q18.mp (C.q68 i))
 
-lemma Coil.flip_step (i : ℤ) : flip (C.atPos i) (C.step i) = C.atPos (i+1) :=
-  Classical.choose_spec (adj_iff.mp (C.adj_succ i))
+lemma q4.q20 (i : ℤ) : q1 (C.q2 i) (C.q9 i) = C.q2 (i+1) :=
+  Classical.choose_spec (q18.mp (C.q68 i))
 
-lemma Coil.flip_prev (i : ℤ) : flip (C.atPos i) (C.step (i-1)) = C.atPos (i-1) := by
-  have h := congrArg (fun v => flip v (C.step (i-1))) (C.flip_step (i-1))
-  simp only [sub_add_cancel, flip_flip] at h
+lemma q4.q48 (i : ℤ) : q1 (C.q2 i) (C.q9 (i-1)) = C.q2 (i-1) := by
+  have h := congrArg (fun v => q1 v (C.q9 (i-1))) (C.q20 (i-1))
+  simp only [sub_add_cancel, q11] at h
   exact h.symm
 
-lemma Coil.flip_not_mem (i : ℤ) (a : Fin n) :
-    flip (C.atPos i) a ∈ C.outside ↔ a ≠ C.step (i-1) ∧ a ≠ C.step i := by
-  rw [C.mem_outside, C.flip_inside_iff, ← C.flip_prev i, ← C.flip_step i]
-  simp [label_inj]
+lemma q4.q25 (i : ℤ) (a : Fin n) :
+    q1 (C.q2 i) a ∈ C.q3 ↔ a ≠ C.q9 (i-1) ∧ a ≠ C.q9 i := by
+  rw [C.q86, C.q29, ← C.q48 i, ← C.q20 i]
+  simp [q28]
 
-lemma Coil.distinct_steps (i : ℤ) : C.step i ≠ C.step (i+1) := by
+lemma q4.q27 (i : ℤ) : C.q9 i ≠ C.q9 (i+1) := by
   intro he
-  have h := (C.flip_step (i+1)).symm
-  rw [← he, ← C.flip_step i, flip_flip] at h
-  exact C.pos_ne (a := i) (b := i+1+1) (by omega)
+  have h := (C.q20 (i+1)).symm
+  rw [← he, ← C.q20 i, q11] at h
+  exact C.q105 (a := i) (b := i+1+1) (by omega)
     (by have := C.length_min; omega) h.symm
 
-lemma Coil.distinct_steps_two (hL : 5 ≤ L) (i : ℤ) : C.step i ≠ C.step (i+1+1) := by
+lemma q4.q95 (hL : 5 ≤ L) (i : ℤ) : C.q9 i ≠ C.q9 (i+1+1) := by
   intro he
-  have h := (C.flip_step (i+1+1)).symm
-  rw [← he, ← C.flip_step (i+1), ← C.flip_step i, flip_comm (flip _ _) (C.step (i+1)) (C.step i),
-    flip_flip] at h
-  exact C.no_chord (a := i) (b := i+1+1+1) (by omega) (by omega)
-    (adj_iff.mpr ⟨C.step (i+1), h.symm⟩)
+  have h := (C.q20 (i+1+1)).symm
+  rw [← he, ← C.q20 (i+1), ← C.q20 i, q23 (q1 _ _) (C.q9 (i+1)) (C.q9 i),
+    q11] at h
+  exact C.q33 (a := i) (b := i+1+1+1) (by omega) (by omega)
+    (q18.mpr ⟨C.q9 (i+1), h.symm⟩)
 
-lemma Coil.no_three_inside {u v w x : Cube n} (hu : u ∈ C.inside)
-    (hv : v ∈ C.inside) (hw : w ∈ C.inside) (hx : x ∈ C.inside)
+lemma q4.q103 {u v w x : q15 n} (hu : u ∈ C.q12)
+    (hv : v ∈ C.q12) (hw : w ∈ C.q12) (hx : x ∈ C.q12)
     (ha : (SnakeInBox.Hypercube n).Adj u v) (hb : (SnakeInBox.Hypercube n).Adj u w)
     (hc : (SnakeInBox.Hypercube n).Adj u x) (hvw : v ≠ w) (hvx : v ≠ x) (hwx : w ≠ x) : False := by
-  obtain ⟨i, rfl⟩ := (C.mem_inside_iff u).mp hu
-  have hi : C.atPos (i.val : ℤ) = C.vert i := by simp [Coil.atPos, C.index_nat]
+  obtain ⟨i, rfl⟩ := (C.q34 u).mp hu
+  have hi : C.q2 (i.val : ℤ) = C.vert i := by simp [q4.q2, C.q75]
   rw [← hi] at ha hb hc
-  obtain ⟨a, rfl⟩ := adj_iff.mp ha
-  obtain ⟨b, rfl⟩ := adj_iff.mp hb
-  obtain ⟨c, rfl⟩ := adj_iff.mp hc
-  rcases (C.flip_inside_iff _ _).mp hv with hv | hv <;>
-    rcases (C.flip_inside_iff _ _).mp hw with hw | hw <;>
-    rcases (C.flip_inside_iff _ _).mp hx with hx | hx <;> aesop
+  obtain ⟨a, rfl⟩ := q18.mp ha
+  obtain ⟨b, rfl⟩ := q18.mp hb
+  obtain ⟨c, rfl⟩ := q18.mp hc
+  rcases (C.q29 _ _).mp hv with hv | hv <;>
+    rcases (C.q29 _ _).mp hw with hw | hw <;>
+    rcases (C.q29 _ _).mp hx with hx | hx <;> aesop
 
-lemma Coil.star_degree {u v w x : Cube n}
+lemma q4.q83 {u v w x : q15 n}
     (ha : (SnakeInBox.Hypercube n).Adj u v) (hb : (SnakeInBox.Hypercube n).Adj u w)
     (hc : (SnakeInBox.Hypercube n).Adj u x)
     (hvw : v ≠ w) (hvx : v ≠ x) (hwx : w ≠ x) :
-    n ≤ C.degree u + C.degree v + C.degree w + C.degree x := by
-  let T (z : Cube n) := (univ : Finset (Fin n)).filter fun a => flip z a ∈ C.outside
+    n ≤ C.q8 u + C.q8 v + C.q8 w + C.q8 x := by
+  let T (z : q15 n) := (univ : Finset (Fin n)).filter fun a => q1 z a ∈ C.q3
   have hcover : univ ⊆ T u ∪ T v ∪ T w ∪ T x := by
     intro a _
     by_contra hn
-    simp only [mem_union, T, mem_filter, mem_univ, true_and, C.mem_outside, not_or,
+    simp only [mem_union, T, mem_filter, mem_univ, true_and, C.q86, not_or,
       not_not] at hn
-    exact C.no_three_inside hn.1.1.1 hn.1.1.2 hn.1.2 hn.2
-      ((adj_flip a).mpr ha) ((adj_flip a).mpr hb) ((adj_flip a).mpr hc)
-      (fun h => hvw (flip_inj.mp h)) (fun h => hvx (flip_inj.mp h))
-      (fun h => hwx (flip_inj.mp h))
+    exact C.q103 hn.1.1.1 hn.1.1.2 hn.1.2 hn.2
+      ((q57 a).mpr ha) ((q57 a).mpr hb) ((q57 a).mpr hc)
+      (fun h => hvw (q38.mp h)) (fun h => hvx (q38.mp h))
+      (fun h => hwx (q38.mp h))
   have h0 := card_le_card hcover
   have h1 := card_union_le (T u ∪ T v ∪ T w) (T x)
   have h2 := card_union_le (T u ∪ T v) (T w)
@@ -283,86 +283,86 @@ lemma Coil.star_degree {u v w x : Cube n}
   change n ≤ (T u).card + (T v).card + (T w).card + (T x).card
   omega
 
-lemma Coil.star_heavy {u : Cube n} {a b c : Fin n}
+lemma q4.q39 {u : q15 n} {a b c : Fin n}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
-    n ≤ 4 * C.degree u ∨ n ≤ 4 * C.degree (flip u a) ∨
-      n ≤ 4 * C.degree (flip u b) ∨ n ≤ 4 * C.degree (flip u c) := by
-  have h := C.star_degree (u := u) (adj_iff.mpr ⟨a, rfl⟩) (adj_iff.mpr ⟨b, rfl⟩)
-    (adj_iff.mpr ⟨c, rfl⟩) (fun h => hab (label_inj.mp h))
-    (fun h => hac (label_inj.mp h)) (fun h => hbc (label_inj.mp h))
+    n ≤ 4 * C.q8 u ∨ n ≤ 4 * C.q8 (q1 u a) ∨
+      n ≤ 4 * C.q8 (q1 u b) ∨ n ≤ 4 * C.q8 (q1 u c) := by
+  have h := C.q83 (u := u) (q18.mpr ⟨a, rfl⟩) (q18.mpr ⟨b, rfl⟩)
+    (q18.mpr ⟨c, rfl⟩) (fun h => hab (q28.mp h))
+    (fun h => hac (q28.mp h)) (fun h => hbc (q28.mp h))
   omega
 
-lemma Coil.degree_inside (i : ℤ) : C.degree (C.atPos i) = n - 2 := by
-  have hne : C.step (i-1) ≠ C.step i := by
-    simpa only [sub_add_cancel] using C.distinct_steps (i-1)
-  let t : Finset (Fin n) := {C.step (i-1), C.step i}
+lemma q4.q114 (i : ℤ) : C.q8 (C.q2 i) = n - 2 := by
+  have hne : C.q9 (i-1) ≠ C.q9 i := by
+    simpa only [sub_add_cancel] using C.q27 (i-1)
+  let t : Finset (Fin n) := {C.q9 (i-1), C.q9 i}
   have ht : t.card = 2 := by simp [t, hne]
-  have h : univ.filter (fun a : Fin n => flip (C.atPos i) a ∈ C.outside) = univ \ t := by
+  have h : univ.filter (fun a : Fin n => q1 (C.q2 i) a ∈ C.q3) = univ \ t := by
     ext a
-    simp [t, C.flip_not_mem, not_or]
-  rw [Coil.degree, h, card_sdiff_of_subset (subset_univ _), ht, card_univ, Fintype.card_fin]
+    simp [t, C.q25, not_or]
+  rw [q4.q8, h, card_sdiff_of_subset (subset_univ _), ht, card_univ, Fintype.card_fin]
 
-lemma Coil.card_inside : C.inside.card = L := by
-  simp [Coil.inside]
+lemma q4.q59 : C.q12.card = L := by
+  simp [q4.q12]
 
-lemma Coil.card_outside : C.outside.card = 2 ^ n - L := by
-  rw [Coil.outside, card_sdiff_of_subset (subset_univ _), C.card_inside, card_univ,
+lemma q4.q124 : C.q3.card = 2 ^ n - L := by
+  rw [q4.q3, card_sdiff_of_subset (subset_univ _), C.q59, card_univ,
     Fintype.card_finset, Fintype.card_fin]
 
-def Coil.mixedOut : Finset (Cube n × Fin n) :=
-  (C.outside ×ˢ univ).filter fun q => flip q.1 q.2 ∈ C.inside
+def q4.q44 : Finset (q15 n × Fin n) :=
+  (C.q3 ×ˢ univ).filter fun q => q1 q.1 q.2 ∈ C.q12
 
-def Coil.mixedIn : Finset (Cube n × Fin n) :=
-  (C.inside ×ˢ univ).filter fun q => flip q.1 q.2 ∈ C.outside
+def q4.q54 : Finset (q15 n × Fin n) :=
+  (C.q12 ×ˢ univ).filter fun q => q1 q.1 q.2 ∈ C.q3
 
-lemma Coil.card_mixed_eq : C.mixedOut.card = C.mixedIn.card := by
-  let f (q : Cube n × Fin n) : Cube n × Fin n := (flip q.1 q.2, q.2)
-  have hff (q : Cube n × Fin n) : f (f q) = q := by
+lemma q4.q116 : C.q44.card = C.q54.card := by
+  let f (q : q15 n × Fin n) : q15 n × Fin n := (q1 q.1 q.2, q.2)
+  have hff (q : q15 n × Fin n) : f (f q) = q := by
     rcases q with ⟨v,a⟩
     simp [f]
-  refine card_nbij' (s := C.mixedOut) (t := C.mixedIn) f f ?_ ?_ (fun q _ => hff q)
+  refine card_nbij' (s := C.q44) (t := C.q54) f f ?_ ?_ (fun q _ => hff q)
     (fun q _ => hff q)
   · intro q h
-    simp only [Finset.mem_coe, Coil.mixedOut, mem_filter, mem_product, mem_univ, and_true] at h
-    simpa only [Finset.mem_coe, Coil.mixedIn, mem_filter, mem_product, mem_univ, and_true, f,
-      flip_flip] using h.symm
+    simp only [Finset.mem_coe, q4.q44, mem_filter, mem_product, mem_univ, and_true] at h
+    simpa only [Finset.mem_coe, q4.q54, mem_filter, mem_product, mem_univ, and_true, f,
+      q11] using h.symm
   · intro q h
-    simp only [Finset.mem_coe, Coil.mixedIn, mem_filter, mem_product, mem_univ, and_true] at h
-    simpa only [Finset.mem_coe, Coil.mixedOut, mem_filter, mem_product, mem_univ, and_true, f,
-      flip_flip] using h.symm
+    simp only [Finset.mem_coe, q4.q54, mem_filter, mem_product, mem_univ, and_true] at h
+    simpa only [Finset.mem_coe, q4.q44, mem_filter, mem_product, mem_univ, and_true, f,
+      q11] using h.symm
 
-lemma card_filter_product {α β : Type*} (s : Finset α) (t : Finset β)
+lemma q17 {α β : Type*} (s : Finset α) (t : Finset β)
     (P : α → β → Prop) [DecidableRel P] :
     ((s ×ˢ t).filter fun q => P q.1 q.2).card = ∑ a ∈ s, (t.filter (P a)).card := by
   classical
   rw [card_eq_sum_ones]
   simp only [sum_filter, sum_product, card_eq_sum_ones]
 
-lemma Coil.totalDegree_identity :
-    L * (n - 2) + C.totalDegree + L * n = 2 ^ n * n := by
-  have hIn : C.mixedIn.card = L * (n-2) := by
-    rw [Coil.mixedIn, card_filter_product C.inside univ (fun v (a : Fin n) => flip v a ∈ C.outside)]
-    change (∑ v ∈ C.inside, C.degree v) = _
-    have hdeg (v : Cube n) (hv : v ∈ C.inside) : C.degree v = n - 2 := by
-      obtain ⟨i, rfl⟩ := (C.mem_inside_iff v).mp hv
-      simpa [Coil.atPos, C.index_nat] using C.degree_inside (i.val : ℤ)
+lemma q4.q82 :
+    L * (n - 2) + C.q14 + L * n = 2 ^ n * n := by
+  have hIn : C.q54.card = L * (n-2) := by
+    rw [q4.q54, q17 C.q12 univ (fun v (a : Fin n) => q1 v a ∈ C.q3)]
+    change (∑ v ∈ C.q12, C.q8 v) = _
+    have hdeg (v : q15 n) (hv : v ∈ C.q12) : C.q8 v = n - 2 := by
+      obtain ⟨i, rfl⟩ := (C.q34 v).mp hv
+      simpa [q4.q2, C.q75] using C.q114 (i.val : ℤ)
     rw [sum_congr rfl hdeg]
-    simp [C.card_inside]
-  have hOut : C.mixedOut.card + C.totalDegree = (2^n-L)*n := by
-    rw [Coil.mixedOut, card_filter_product C.outside univ (fun v (a : Fin n) => flip v a ∈ C.inside),
-      Coil.totalDegree, ← sum_add_distrib]
+    simp [C.q59]
+  have hOut : C.q44.card + C.q14 = (2^n-L)*n := by
+    rw [q4.q44, q17 C.q3 univ (fun v (a : Fin n) => q1 v a ∈ C.q12),
+      q4.q14, ← sum_add_distrib]
     calc
-      (∑ x ∈ C.outside, ((univ.filter fun a : Fin n => flip x a ∈ C.inside).card + C.degree x))
-          = ∑ _x ∈ C.outside, n := by
+      (∑ x ∈ C.q3, ((univ.filter fun a : Fin n => q1 x a ∈ C.q12).card + C.q8 x))
+          = ∑ _x ∈ C.q3, n := by
             apply sum_congr rfl
             intro x hx
-            simpa [Coil.degree] using
+            simpa [q4.q8] using
               (card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
-                (p := fun a => flip x a ∈ C.inside))
-      _ = _ := by simp [C.card_outside]
-  have hL : L ≤ 2^n := by simpa [C.card_inside, Fintype.card_finset] using
-    (card_le_univ C.inside : C.inside.card ≤ Fintype.card (Cube n))
-  rw [C.card_mixed_eq, hIn] at hOut
+                (p := fun a => q1 x a ∈ C.q12))
+      _ = _ := by simp [C.q124]
+  have hL : L ≤ 2^n := by simpa [C.q59, Fintype.card_finset] using
+    (card_le_univ C.q12 : C.q12.card ≤ Fintype.card (q15 n))
+  rw [C.q116, hIn] at hOut
   rw [hOut, ← Nat.add_mul, Nat.sub_add_cancel hL]
 
 end CoilBound
@@ -374,75 +374,75 @@ namespace CoilBound
 open SimpleGraph Finset
 open scoped symmDiff BigOperators
 
-variable {n L : ℕ} (C : Coil n L)
+variable {n L : ℕ} (C : q4 n L)
 
-lemma Coil.near_steps_ne (hL : 5 ≤ L) {i j : ℤ} (h1 : i+1 ≤ j) (h2 : j ≤ i+2) :
-    C.step i ≠ C.step j := by
+lemma q4.q10 (hL : 5 ≤ L) {i j : ℤ} (h1 : i+1 ≤ j) (h2 : j ≤ i+2) :
+    C.q9 i ≠ C.q9 j := by
   by_cases h : j = i+1
   · rw [h]
-    exact C.distinct_steps i
+    exact C.q27 i
   · have h' : j = i+1+1 := by omega
     rw [h']
-    exact C.distinct_steps_two hL i
+    exact C.q95 hL i
 
-def Coil.mark (i j : ℤ) : Prop :=
-  flip (C.atPos i) (C.step j) ∈ C.outside ∧
-    n ≤ 4 * C.degree (flip (C.atPos i) (C.step j))
+def q4.q31 (i j : ℤ) : Prop :=
+  q1 (C.q2 i) (C.q9 j) ∈ C.q3 ∧
+    n ≤ 4 * C.q8 (q1 (C.q2 i) (C.q9 j))
 
-def Coil.markIn (p q : ℤ) : Prop :=
-  ∃ i j : ℤ, p ≤ i ∧ i ≤ q ∧ p ≤ j ∧ j < q ∧ i-6 ≤ j ∧ j ≤ i+5 ∧ C.mark i j
+def q4.q51 (p q : ℤ) : Prop :=
+  ∃ i j : ℤ, p ≤ i ∧ i ≤ q ∧ p ≤ j ∧ j < q ∧ i-6 ≤ j ∧ j ≤ i+5 ∧ C.q31 i j
 
-lemma Coil.markIn_mono {p q p' q' : ℤ} (hp : p' ≤ p) (hq : q ≤ q')
-    (h : C.markIn p q) : C.markIn p' q' := by
+lemma q4.q45 {p q p' q' : ℤ} (hp : p' ≤ p) (hq : q ≤ q')
+    (h : C.q51 p q) : C.q51 p' q' := by
   obtain ⟨i,j,hi,hii,hj,hjj,hl,hr,hm⟩ := h
   exact ⟨i,j,by omega,by omega,by omega,by omega,hl,hr,hm⟩
 
-lemma Coil.mark_from {p q i j : ℤ} (hp : p ≤ i) (hq : i ≤ q)
+lemma q4.q99 {p q i j : ℤ} (hp : p ≤ i) (hq : i ≤ q)
     (hp' : p ≤ j) (hq' : j < q) (hnear : i-6 ≤ j ∧ j ≤ i+5)
-    (ho : flip (C.atPos i) (C.step j) ∈ C.outside)
-    (hh : n ≤ 4 * C.degree (flip (C.atPos i) (C.step j))) : C.markIn p q :=
+    (ho : q1 (C.q2 i) (C.q9 j) ∈ C.q3)
+    (hh : n ≤ 4 * C.q8 (q1 (C.q2 i) (C.q9 j))) : C.q51 p q :=
   ⟨i,j,hp,hq,hp',hq',hnear.1,hnear.2,ho,hh⟩
 
-lemma Coil.offs_step (p k : ℤ) :
-    C.atPos (p+(k+1)) = flip (C.atPos (p+k)) (C.step (p+k)) := by
-  rw [← add_assoc, C.flip_step]
+lemma q4.q19 (p k : ℤ) :
+    C.q2 (p+(k+1)) = q1 (C.q2 (p+k)) (C.q9 (p+k)) := by
+  rw [← add_assoc, C.q20]
 
-lemma Coil.offs_outside (p i : ℤ) (a : Fin n) :
-    flip (C.atPos (p+i)) a ∈ C.outside ↔
-      a ≠ C.step (p+(i-1)) ∧ a ≠ C.step (p+i) := by
-  rw [C.flip_not_mem]
+lemma q4.q7 (p i : ℤ) (a : Fin n) :
+    q1 (C.q2 (p+i)) a ∈ C.q3 ↔
+      a ≠ C.q9 (p+(i-1)) ∧ a ≠ C.q9 (p+i) := by
+  rw [C.q25]
   have h : p+i-1 = p+(i-1) := by ring
   rw [h]
 
 set_option maxHeartbeats 400000 in
-lemma Coil.four_edge_mark (hL : 9 ≤ L) (p : ℤ) (had : C.step p ≠ C.step (p+3)) :
-    C.markIn p (p+4) ∨
-      (C.step (p-1) = C.step (p+3) ∧ C.step (p+4) = C.step p) ∨
-      (C.step (p-1) = C.step (p+2) ∧ C.step (p+4) = C.step (p+1)) := by
-  let v (i : ℤ) := C.atPos (p+i)
-  let e (i : ℤ) := C.step (p+i)
+lemma q4.q65 (hL : 9 ≤ L) (p : ℤ) (had : C.q9 p ≠ C.q9 (p+3)) :
+    C.q51 p (p+4) ∨
+      (C.q9 (p-1) = C.q9 (p+3) ∧ C.q9 (p+4) = C.q9 p) ∨
+      (C.q9 (p-1) = C.q9 (p+2) ∧ C.q9 (p+4) = C.q9 (p+1)) := by
+  let v (i : ℤ) := C.q2 (p+i)
+  let e (i : ℤ) := C.q9 (p+i)
   let x := e (-1)
   let a := e 0
   let b := e 1
   let c := e 2
   let d := e 3
   let y := e 4
-  have hab : a ≠ b := C.near_steps_ne (i := p+0) (j := p+1) (by omega) (by omega) (by omega)
-  have hbc : b ≠ c := C.near_steps_ne (i := p+1) (j := p+2) (by omega) (by omega) (by omega)
-  have hcd : c ≠ d := C.near_steps_ne (i := p+2) (j := p+3) (by omega) (by omega) (by omega)
-  have hac : a ≠ c := C.near_steps_ne (i := p+0) (j := p+2) (by omega) (by omega) (by omega)
-  have hbd : b ≠ d := C.near_steps_ne (i := p+1) (j := p+3) (by omega) (by omega) (by omega)
+  have hab : a ≠ b := C.q10 (i := p+0) (j := p+1) (by omega) (by omega) (by omega)
+  have hbc : b ≠ c := C.q10 (i := p+1) (j := p+2) (by omega) (by omega) (by omega)
+  have hcd : c ≠ d := C.q10 (i := p+2) (j := p+3) (by omega) (by omega) (by omega)
+  have hac : a ≠ c := C.q10 (i := p+0) (j := p+2) (by omega) (by omega) (by omega)
+  have hbd : b ≠ d := C.q10 (i := p+1) (j := p+3) (by omega) (by omega) (by omega)
   have had' : a ≠ d := by simpa only [a,d,e,add_zero] using had
-  have hxb : x ≠ b := C.near_steps_ne (i := p+(-1)) (j := p+1) (by omega) (by omega) (by omega)
-  have hyc : y ≠ c := (C.near_steps_ne (i := p+2) (j := p+4) (by omega) (by omega) (by omega)).symm
-  have h1 : v 1 = flip (v 0) a := C.offs_step p 0
-  have h2 : v 2 = flip (v 1) b := C.offs_step p 1
-  have h3 : v 3 = flip (v 2) c := C.offs_step p 2
-  have h4 : v 4 = flip (v 3) d := C.offs_step p 3
-  have mark (i j : ℤ) (hi : 0 ≤ i ∧ i ≤ 4) (hj : 0 ≤ j ∧ j < 4)
-      (ho : flip (v i) (e j) ∈ C.outside)
-      (hh : n ≤ 4 * C.degree (flip (v i) (e j))) : C.markIn p (p+4) :=
-    C.mark_from (i := p+i) (j := p+j) (by omega) (by omega) (by omega) (by omega)
+  have hxb : x ≠ b := C.q10 (i := p+(-1)) (j := p+1) (by omega) (by omega) (by omega)
+  have hyc : y ≠ c := (C.q10 (i := p+2) (j := p+4) (by omega) (by omega) (by omega)).symm
+  have h1 : v 1 = q1 (v 0) a := C.q19 p 0
+  have h2 : v 2 = q1 (v 1) b := C.q19 p 1
+  have h3 : v 3 = q1 (v 2) c := C.q19 p 2
+  have h4 : v 4 = q1 (v 3) d := C.q19 p 3
+  have q31 (i j : ℤ) (hi : 0 ≤ i ∧ i ≤ 4) (hj : 0 ≤ j ∧ j < 4)
+      (ho : q1 (v i) (e j) ∈ C.q3)
+      (hh : n ≤ 4 * C.q8 (q1 (v i) (e j))) : C.q51 p (p+4) :=
+    C.q99 (i := p+i) (j := p+j) (by omega) (by omega) (by omega) (by omega)
       (by omega) ho hh
   by_cases hxd : x = d
   · by_cases hya : y = a
@@ -450,91 +450,91 @@ lemma Coil.four_edge_mark (hL : 9 ≤ L) (p : ℤ) (had : C.step p ≠ C.step (p
       left
       simpa only [x,d,y,a,e,add_zero,sub_eq_add_neg] using And.intro hxd hya
     · left
-      have hout0 : flip (v 0) b ∈ C.outside := (C.offs_outside p 0 b).mpr ⟨hxb.symm, hab.symm⟩
-      have hout1 : flip (v 0) c ∈ C.outside := by
-        apply (C.offs_outside p 0 c).mpr
+      have hout0 : q1 (v 0) b ∈ C.q3 := (C.q7 p 0 b).mpr ⟨hxb.symm, hab.symm⟩
+      have hout1 : q1 (v 0) c ∈ C.q3 := by
+        apply (C.q7 p 0 c).mpr
         refine ⟨?_, hac.symm⟩
         change c ≠ x
         rw [hxd]
         exact hcd
-      have hout3 : flip (v 3) a ∈ C.outside := (C.offs_outside p 3 a).mpr ⟨hac, had'⟩
-      have hout4 : flip (v 4) a ∈ C.outside := (C.offs_outside p 4 a).mpr ⟨had', (Ne.symm hya)⟩
-      have hfa : flip (flip (v 3) a) d = flip (v 4) a := by rw [h4, flip_comm]
-      have hfb : flip (flip (v 3) a) b = flip (v 0) c := by
+      have hout3 : q1 (v 3) a ∈ C.q3 := (C.q7 p 3 a).mpr ⟨hac, had'⟩
+      have hout4 : q1 (v 4) a ∈ C.q3 := (C.q7 p 4 a).mpr ⟨had', (Ne.symm hya)⟩
+      have hfa : q1 (q1 (v 3) a) d = q1 (v 4) a := by rw [h4, q23]
+      have hfb : q1 (q1 (v 3) a) b = q1 (v 0) c := by
         rw [h3,h2,h1]
         calc
-          _ = flip (flip (flip (flip (flip (v 0) a) a) b) b) c := by unfold flip; ac_rfl
+          _ = q1 (q1 (q1 (q1 (q1 (v 0) a) a) b) b) c := by unfold q1; ac_rfl
           _ = _ := by simp
-      have hfc : flip (flip (v 3) a) c = flip (v 0) b := by
+      have hfc : q1 (q1 (v 3) a) c = q1 (v 0) b := by
         rw [h3,h2,h1]
         calc
-          _ = flip (flip (flip (flip (flip (v 0) a) a) c) c) b := by unfold flip; ac_rfl
+          _ = q1 (q1 (q1 (q1 (q1 (v 0) a) a) c) c) b := by unfold q1; ac_rfl
           _ = _ := by simp
-      rcases C.star_heavy (u := flip (v 3) a) hbd.symm hcd.symm hbc with h | h | h | h
-      · exact mark 3 0 (by norm_num) (by norm_num) hout3 h
-      · exact mark 4 0 (by norm_num) (by norm_num) hout4 (hfa ▸ h)
-      · exact mark 0 2 (by norm_num) (by norm_num) hout1 (hfb ▸ h)
-      · exact mark 0 1 (by norm_num) (by norm_num) hout0 (hfc ▸ h)
+      rcases C.q39 (u := q1 (v 3) a) hbd.symm hcd.symm hbc with h | h | h | h
+      · exact q31 3 0 (by norm_num) (by norm_num) hout3 h
+      · exact q31 4 0 (by norm_num) (by norm_num) hout4 (hfa ▸ h)
+      · exact q31 0 2 (by norm_num) (by norm_num) hout1 (hfb ▸ h)
+      · exact q31 0 1 (by norm_num) (by norm_num) hout0 (hfc ▸ h)
   · by_cases hyb : y = b
     · by_cases hxc : x = c
       · right
         right
         simpa only [x,c,y,b,e,sub_eq_add_neg] using And.intro hxc hyb
       · left
-        have hout0 : flip (v 0) b ∈ C.outside := (C.offs_outside p 0 b).mpr ⟨hxb.symm, hab.symm⟩
-        have hout1 : flip (v 0) c ∈ C.outside := (C.offs_outside p 0 c).mpr ⟨(Ne.symm hxc), hac.symm⟩
-        have hout3 : flip (v 3) a ∈ C.outside := (C.offs_outside p 3 a).mpr ⟨hac, had'⟩
-        have hout4 : flip (v 4) a ∈ C.outside := by
-          apply (C.offs_outside p 4 a).mpr
+        have hout0 : q1 (v 0) b ∈ C.q3 := (C.q7 p 0 b).mpr ⟨hxb.symm, hab.symm⟩
+        have hout1 : q1 (v 0) c ∈ C.q3 := (C.q7 p 0 c).mpr ⟨(Ne.symm hxc), hac.symm⟩
+        have hout3 : q1 (v 3) a ∈ C.q3 := (C.q7 p 3 a).mpr ⟨hac, had'⟩
+        have hout4 : q1 (v 4) a ∈ C.q3 := by
+          apply (C.q7 p 4 a).mpr
           refine ⟨had', ?_⟩
           change a ≠ y
           rwa [hyb]
-        have hfa : flip (flip (v 3) a) d = flip (v 4) a := by rw [h4, flip_comm]
-        have hfb : flip (flip (v 3) a) b = flip (v 0) c := by
+        have hfa : q1 (q1 (v 3) a) d = q1 (v 4) a := by rw [h4, q23]
+        have hfb : q1 (q1 (v 3) a) b = q1 (v 0) c := by
           rw [h3,h2,h1]
           calc
-            _ = flip (flip (flip (flip (flip (v 0) a) a) b) b) c := by unfold flip; ac_rfl
+            _ = q1 (q1 (q1 (q1 (q1 (v 0) a) a) b) b) c := by unfold q1; ac_rfl
             _ = _ := by simp
-        have hfc : flip (flip (v 3) a) c = flip (v 0) b := by
+        have hfc : q1 (q1 (v 3) a) c = q1 (v 0) b := by
           rw [h3,h2,h1]
           calc
-            _ = flip (flip (flip (flip (flip (v 0) a) a) c) c) b := by unfold flip; ac_rfl
+            _ = q1 (q1 (q1 (q1 (q1 (v 0) a) a) c) c) b := by unfold q1; ac_rfl
             _ = _ := by simp
-        rcases C.star_heavy (u := flip (v 3) a) hbd.symm hcd.symm hbc with h | h | h | h
-        · exact mark 3 0 (by norm_num) (by norm_num) hout3 h
-        · exact mark 4 0 (by norm_num) (by norm_num) hout4 (hfa ▸ h)
-        · exact mark 0 2 (by norm_num) (by norm_num) hout1 (hfb ▸ h)
-        · exact mark 0 1 (by norm_num) (by norm_num) hout0 (hfc ▸ h)
+        rcases C.q39 (u := q1 (v 3) a) hbd.symm hcd.symm hbc with h | h | h | h
+        · exact q31 3 0 (by norm_num) (by norm_num) hout3 h
+        · exact q31 4 0 (by norm_num) (by norm_num) hout4 (hfa ▸ h)
+        · exact q31 0 2 (by norm_num) (by norm_num) hout1 (hfb ▸ h)
+        · exact q31 0 1 (by norm_num) (by norm_num) hout0 (hfc ▸ h)
     · left
-      have hout0 : flip (v 0) d ∈ C.outside := (C.offs_outside p 0 d).mpr ⟨(Ne.symm hxd), had'.symm⟩
-      have hout1 : flip (v 1) d ∈ C.outside := (C.offs_outside p 1 d).mpr ⟨had'.symm, hbd.symm⟩
-      have houtb : flip (v 4) b ∈ C.outside := (C.offs_outside p 4 b).mpr ⟨hbd, (Ne.symm hyb)⟩
-      have houtc : flip (v 4) c ∈ C.outside := (C.offs_outside p 4 c).mpr ⟨hcd, hyc.symm⟩
-      have hf0 : flip (flip (v 1) d) a = flip (v 0) d := by
-        rw [flip_comm (v 1), h1, flip_flip]
-      have hfb : flip (flip (v 1) d) c = flip (v 4) b := by
+      have hout0 : q1 (v 0) d ∈ C.q3 := (C.q7 p 0 d).mpr ⟨(Ne.symm hxd), had'.symm⟩
+      have hout1 : q1 (v 1) d ∈ C.q3 := (C.q7 p 1 d).mpr ⟨had'.symm, hbd.symm⟩
+      have houtb : q1 (v 4) b ∈ C.q3 := (C.q7 p 4 b).mpr ⟨hbd, (Ne.symm hyb)⟩
+      have houtc : q1 (v 4) c ∈ C.q3 := (C.q7 p 4 c).mpr ⟨hcd, hyc.symm⟩
+      have hf0 : q1 (q1 (v 1) d) a = q1 (v 0) d := by
+        rw [q23 (v 1), h1, q11]
+      have hfb : q1 (q1 (v 1) d) c = q1 (v 4) b := by
         rw [h4,h3,h2]
         symm
         calc
-          _ = flip (flip (flip (flip (v 1) b) b) d) c := by unfold flip; ac_rfl
+          _ = q1 (q1 (q1 (q1 (v 1) b) b) d) c := by unfold q1; ac_rfl
           _ = _ := by simp
-      have hfc : flip (flip (v 1) d) b = flip (v 4) c := by
+      have hfc : q1 (q1 (v 1) d) b = q1 (v 4) c := by
         rw [h4,h3,h2]
         symm
         calc
-          _ = flip (flip (flip (flip (v 1) c) c) d) b := by unfold flip; ac_rfl
+          _ = q1 (q1 (q1 (q1 (v 1) c) c) d) b := by unfold q1; ac_rfl
           _ = _ := by simp
-      rcases C.star_heavy (u := flip (v 1) d) hac hab hbc.symm with h | h | h | h
-      · exact mark 1 3 (by norm_num) (by norm_num) hout1 h
-      · exact mark 0 3 (by norm_num) (by norm_num) hout0 (hf0 ▸ h)
-      · exact mark 4 1 (by norm_num) (by norm_num) houtb (hfb ▸ h)
-      · exact mark 4 2 (by norm_num) (by norm_num) houtc (hfc ▸ h)
+      rcases C.q39 (u := q1 (v 1) d) hac hab hbc.symm with h | h | h | h
+      · exact q31 1 3 (by norm_num) (by norm_num) hout1 h
+      · exact q31 0 3 (by norm_num) (by norm_num) hout0 (hf0 ▸ h)
+      · exact q31 4 1 (by norm_num) (by norm_num) houtb (hfb ▸ h)
+      · exact q31 4 2 (by norm_num) (by norm_num) houtc (hfc ▸ h)
 
 set_option maxHeartbeats 600000 in
-lemma Coil.six_edge_mark (hL : 9 ≤ L) (p : ℤ) (had : C.step p ≠ C.step (p+3)) :
-    C.markIn p (p+6) := by
-  let v (i : ℤ) := C.atPos (p+i)
-  let e (i : ℤ) := C.step (p+i)
+lemma q4.q71 (hL : 9 ≤ L) (p : ℤ) (had : C.q9 p ≠ C.q9 (p+3)) :
+    C.q51 p (p+6) := by
+  let v (i : ℤ) := C.q2 (p+i)
+  let e (i : ℤ) := C.q9 (p+i)
   let x := e (-1)
   let a := e 0
   let b := e 1
@@ -542,41 +542,41 @@ lemma Coil.six_edge_mark (hL : 9 ≤ L) (p : ℤ) (had : C.step p ≠ C.step (p+
   let d := e 3
   let y := e 4
   let z := e 5
-  have h1 : v 1 = flip (v 0) a := C.offs_step p 0
-  have h2 : v 2 = flip (v 1) b := C.offs_step p 1
-  have h3 : v 3 = flip (v 2) c := C.offs_step p 2
-  have h4 : v 4 = flip (v 3) d := C.offs_step p 3
-  have h5 : v 5 = flip (v 4) y := C.offs_step p 4
-  have h6 : v 6 = flip (v 5) z := C.offs_step p 5
-  have h0 : v 0 = flip (v (-1)) x := by simpa [v,x,e] using C.offs_step p (-1)
-  have noEnd (r : Fin n) : v 6 ≠ flip (v (-1)) r := by
+  have h1 : v 1 = q1 (v 0) a := C.q19 p 0
+  have h2 : v 2 = q1 (v 1) b := C.q19 p 1
+  have h3 : v 3 = q1 (v 2) c := C.q19 p 2
+  have h4 : v 4 = q1 (v 3) d := C.q19 p 3
+  have h5 : v 5 = q1 (v 4) y := C.q19 p 4
+  have h6 : v 6 = q1 (v 5) z := C.q19 p 5
+  have h0 : v 0 = q1 (v (-1)) x := by simpa [v,x,e] using C.q19 p (-1)
+  have noEnd (r : Fin n) : v 6 ≠ q1 (v (-1)) r := by
     intro he
-    apply C.no_chord (a := p-1) (b := p+6) (by omega) (by omega)
-    exact adj_iff.mpr ⟨r, by simpa only [v, sub_eq_add_neg] using he.symm⟩
-  have noMiddle (r : Fin n) : v 6 ≠ flip (v 1) r := by
+    apply C.q33 (a := p-1) (b := p+6) (by omega) (by omega)
+    exact q18.mpr ⟨r, by simpa only [v, sub_eq_add_neg] using he.symm⟩
+  have noMiddle (r : Fin n) : v 6 ≠ q1 (v 1) r := by
     intro he
-    apply C.no_chord (a := p+1) (b := p+6) (by omega) (by omega)
-    exact adj_iff.mpr ⟨r, he.symm⟩
-  rcases C.four_edge_mark hL p had with hm | ⟨hxold, hyold⟩ | ⟨hxold,hyold⟩
-  · exact C.markIn_mono le_rfl (by omega) hm
+    apply C.q33 (a := p+1) (b := p+6) (by omega) (by omega)
+    exact q18.mpr ⟨r, he.symm⟩
+  rcases C.q65 hL p had with hm | ⟨hxold, hyold⟩ | ⟨hxold,hyold⟩
+  · exact C.q45 le_rfl (by omega) hm
   · have hx : x = d := by simpa only [x,d,e,sub_eq_add_neg] using hxold
     have hy : y = a := by simpa only [y,a,e,add_zero] using hyold
-    have hshift : C.step (p+1) ≠ C.step (p+1+3) := by
-      have h : b ≠ a := by simpa [a,b,e] using (C.distinct_steps p).symm
+    have hshift : C.q9 (p+1) ≠ C.q9 (p+1+3) := by
+      have h : b ≠ a := by simpa [a,b,e] using (C.q27 p).symm
       have h' : b ≠ y := by simpa only [hy] using h
-      change C.step (p+1) ≠ C.step (p+1+3)
+      change C.q9 (p+1) ≠ C.q9 (p+1+3)
       convert h' using 2 <;> ring
     have hzb : z ≠ b := by
       intro hz
       apply noEnd c
       rw [h6,h5,h4,h3,h2,h1,h0,hx,hy,hz]
       calc
-        _ = flip (flip (flip (flip (flip (flip (flip (v (-1)) a) a) b) b) d) d) c := by
-          unfold flip
+        _ = q1 (q1 (q1 (q1 (q1 (q1 (q1 (v (-1)) a) a) b) b) d) d) c := by
+          unfold q1
           ac_rfl
         _ = _ := by simp
-    rcases C.four_edge_mark hL (p+1) hshift with hm | ⟨_,hh⟩ | ⟨hh,_⟩
-    · exact C.markIn_mono (by omega) (by omega) hm
+    rcases C.q65 hL (p+1) hshift with hm | ⟨_,hh⟩ | ⟨hh,_⟩
+    · exact C.q45 (by omega) (by omega) hm
     · exfalso
       apply hzb
       convert hh using 2 <;> ring
@@ -590,8 +590,8 @@ lemma Coil.six_edge_mark (hL : 9 ≤ L) (p : ℤ) (had : C.step p ≠ C.step (p+
       apply noEnd d
       rw [h6,h5,h4,h3,h2,h1,h0,hx,hy,hz]
       calc
-        _ = flip (flip (flip (flip (flip (flip (flip (v (-1)) a) a) b) b) c) c) d := by
-          unfold flip
+        _ = q1 (q1 (q1 (q1 (q1 (q1 (q1 (v (-1)) a) a) b) b) c) c) d := by
+          unfold q1
           ac_rfl
         _ = _ := by simp
     have hzc : z ≠ c := by
@@ -599,71 +599,71 @@ lemma Coil.six_edge_mark (hL : 9 ≤ L) (p : ℤ) (had : C.step p ≠ C.step (p+
       apply noMiddle d
       rw [h6,h5,h4,h3,h2,hy,hz]
       calc
-        _ = flip (flip (flip (flip (flip (v 1) b) b) c) c) d := by unfold flip; ac_rfl
+        _ = q1 (q1 (q1 (q1 (q1 (v 1) b) b) c) c) d := by unfold q1; ac_rfl
         _ = _ := by simp
     have hzb : z ≠ b := by
-      have h : z ≠ y := (C.near_steps_ne (i := p+4) (j := p+5) (by omega) (by omega) (by omega)).symm
+      have h : z ≠ y := (C.q10 (i := p+4) (j := p+5) (by omega) (by omega) (by omega)).symm
       exact hy ▸ h
-    have hzd : z ≠ d := (C.near_steps_ne (i := p+3) (j := p+5) (by omega) (by omega) (by omega)).symm
-    have hab : a ≠ b := by simpa [a,b,e] using C.distinct_steps p
-    have hac : a ≠ c := C.near_steps_ne (i := p+0) (j := p+2) (by omega) (by omega) (by omega)
-    have hbc : b ≠ c := C.near_steps_ne (i := p+1) (j := p+2) (by omega) (by omega) (by omega)
-    have hbd : b ≠ d := C.near_steps_ne (i := p+1) (j := p+3) (by omega) (by omega) (by omega)
-    have hcd : c ≠ d := C.near_steps_ne (i := p+2) (j := p+3) (by omega) (by omega) (by omega)
+    have hzd : z ≠ d := (C.q10 (i := p+3) (j := p+5) (by omega) (by omega) (by omega)).symm
+    have hab : a ≠ b := by simpa [a,b,e] using C.q27 p
+    have hac : a ≠ c := C.q10 (i := p+0) (j := p+2) (by omega) (by omega) (by omega)
+    have hbc : b ≠ c := C.q10 (i := p+1) (j := p+2) (by omega) (by omega) (by omega)
+    have hbd : b ≠ d := C.q10 (i := p+1) (j := p+3) (by omega) (by omega) (by omega)
+    have hcd : c ≠ d := C.q10 (i := p+2) (j := p+3) (by omega) (by omega) (by omega)
     have had' : a ≠ d := by simpa only [a,d,e,add_zero] using had
-    have hf0 : flip (flip (v 1) z) a = flip (v 0) z := by
-      rw [flip_comm (v 1), h1, flip_flip]
-    have hf2 : flip (flip (v 1) z) b = flip (v 2) z := by rw [h2, flip_comm]
-    have hfc : flip (flip (v 1) z) c = flip (v 6) d := by
+    have hf0 : q1 (q1 (v 1) z) a = q1 (v 0) z := by
+      rw [q23 (v 1), h1, q11]
+    have hf2 : q1 (q1 (v 1) z) b = q1 (v 2) z := by rw [h2, q23]
+    have hfc : q1 (q1 (v 1) z) c = q1 (v 6) d := by
       rw [h6,h5,h4,h3,h2,hy]
       symm
       calc
-        _ = flip (flip (flip (flip (flip (flip (v 1) b) b) d) d) z) c := by
-          unfold flip
+        _ = q1 (q1 (q1 (q1 (q1 (q1 (v 1) b) b) d) d) z) c := by
+          unfold q1
           ac_rfl
         _ = _ := by simp
-    have hfd : flip (flip (v 1) z) d = flip (v 6) c := by
+    have hfd : q1 (q1 (v 1) z) d = q1 (v 6) c := by
       rw [h6,h5,h4,h3,h2,hy]
       symm
       calc
-        _ = flip (flip (flip (flip (flip (flip (v 1) b) b) c) c) z) d := by
-          unfold flip
+        _ = q1 (q1 (q1 (q1 (q1 (q1 (v 1) b) b) c) c) z) d := by
+          unfold q1
           ac_rfl
         _ = _ := by simp
-    have hout0 : flip (v 0) z ∈ C.outside := by
-      apply (C.offs_outside p 0 z).mpr
+    have hout0 : q1 (v 0) z ∈ C.q3 := by
+      apply (C.q7 p 0 z).mpr
       change z ≠ x ∧ z ≠ a
       exact ⟨fun h => hzc (h.trans hx),hza⟩
-    have hout1 : flip (v 1) z ∈ C.outside := (C.offs_outside p 1 z).mpr ⟨hza,hzb⟩
-    have hout2 : flip (v 2) z ∈ C.outside := (C.offs_outside p 2 z).mpr ⟨hzb,hzc⟩
-    have mark (i j : ℤ) (hi : 0 ≤ i ∧ i ≤ 6) (hj : 0 ≤ j ∧ j < 6)
-        (ho : flip (v i) (e j) ∈ C.outside)
-        (hh : n ≤ 4 * C.degree (flip (v i) (e j))) : C.markIn p (p+6) :=
-      C.mark_from (i := p+i) (j := p+j) (by omega) (by omega) (by omega) (by omega)
+    have hout1 : q1 (v 1) z ∈ C.q3 := (C.q7 p 1 z).mpr ⟨hza,hzb⟩
+    have hout2 : q1 (v 2) z ∈ C.q3 := (C.q7 p 2 z).mpr ⟨hzb,hzc⟩
+    have q31 (i j : ℤ) (hi : 0 ≤ i ∧ i ≤ 6) (hj : 0 ≤ j ∧ j < 6)
+        (ho : q1 (v i) (e j) ∈ C.q3)
+        (hh : n ≤ 4 * C.q8 (q1 (v i) (e j))) : C.q51 p (p+6) :=
+      C.q99 (i := p+i) (j := p+j) (by omega) (by omega) (by omega) (by omega)
         (by omega) ho hh
     by_cases hw : c = e 6
-    · have hout6 : flip (v 6) d ∈ C.outside := (C.offs_outside p 6 d).mpr
+    · have hout6 : q1 (v 6) d ∈ C.q3 := (C.q7 p 6 d).mpr
         ⟨hzd.symm, fun hh => hcd (hw.trans hh.symm)⟩
-      rcases C.star_heavy (u := flip (v 1) z) hab hac hbc with h | h | h | h
-      · exact mark 1 5 (by norm_num) (by norm_num) hout1 h
-      · exact mark 0 5 (by norm_num) (by norm_num) hout0 (hf0 ▸ h)
-      · exact mark 2 5 (by norm_num) (by norm_num) hout2 (hf2 ▸ h)
-      · exact mark 6 3 (by norm_num) (by norm_num) hout6 (hfc ▸ h)
-    · have hout6 : flip (v 6) c ∈ C.outside := (C.offs_outside p 6 c).mpr ⟨hzc.symm,hw⟩
-      rcases C.star_heavy (u := flip (v 1) z) hab had' hbd with h | h | h | h
-      · exact mark 1 5 (by norm_num) (by norm_num) hout1 h
-      · exact mark 0 5 (by norm_num) (by norm_num) hout0 (hf0 ▸ h)
-      · exact mark 2 5 (by norm_num) (by norm_num) hout2 (hf2 ▸ h)
-      · exact mark 6 2 (by norm_num) (by norm_num) hout6 (hfd ▸ h)
+      rcases C.q39 (u := q1 (v 1) z) hab hac hbc with h | h | h | h
+      · exact q31 1 5 (by norm_num) (by norm_num) hout1 h
+      · exact q31 0 5 (by norm_num) (by norm_num) hout0 (hf0 ▸ h)
+      · exact q31 2 5 (by norm_num) (by norm_num) hout2 (hf2 ▸ h)
+      · exact q31 6 3 (by norm_num) (by norm_num) hout6 (hfc ▸ h)
+    · have hout6 : q1 (v 6) c ∈ C.q3 := (C.q7 p 6 c).mpr ⟨hzc.symm,hw⟩
+      rcases C.q39 (u := q1 (v 1) z) hab had' hbd with h | h | h | h
+      · exact q31 1 5 (by norm_num) (by norm_num) hout1 h
+      · exact q31 0 5 (by norm_num) (by norm_num) hout0 (hf0 ▸ h)
+      · exact q31 2 5 (by norm_num) (by norm_num) hout2 (hf2 ▸ h)
+      · exact q31 6 2 (by norm_num) (by norm_num) hout6 (hfd ▸ h)
 
-lemma Coil.seven_edge_mark (hL : 9 ≤ L) (p : ℤ) : C.markIn p (p+7) := by
-  by_cases hac : C.step p = C.step (p+3)
-  · have hne : C.step (p+1) ≠ C.step (p+4) := by
+lemma q4.q102 (hL : 9 ≤ L) (p : ℤ) : C.q51 p (p+7) := by
+  by_cases hac : C.q9 p = C.q9 (p+3)
+  · have hne : C.q9 (p+1) ≠ C.q9 (p+4) := by
       intro hb
-      have e (k : ℤ) : C.atPos (p+(k+1)) = flip (C.atPos (p+k)) (C.step (p+k)) :=
-        C.offs_step p k
-      have he : C.atPos (p+5) = flip (C.atPos p) (C.step (p+2)) := by
-        have e' (k : ℤ) : C.atPos (p+(k+1)) = flip (C.atPos (p+k)) (C.step (p+k)) := e k
+      have e (k : ℤ) : C.q2 (p+(k+1)) = q1 (C.q2 (p+k)) (C.q9 (p+k)) :=
+        C.q19 p k
+      have he : C.q2 (p+5) = q1 (C.q2 p) (C.q9 (p+2)) := by
+        have e' (k : ℤ) : C.q2 (p+(k+1)) = q1 (C.q2 (p+k)) (C.q9 (p+k)) := e k
         have e4 := e' 4
         have e3 := e' 3
         have e2 := e' 2
@@ -672,13 +672,13 @@ lemma Coil.seven_edge_mark (hL : 9 ≤ L) (p : ℤ) : C.markIn p (p+7) := by
         norm_num at e4 e3 e2 e1 e0
         rw [e4, e3, e2, e1, e0, ← hac, ← hb]
         calc
-          _ = flip (flip (flip (flip (flip (C.atPos p) (C.step p)) (C.step p))
-              (C.step (p+1))) (C.step (p+1))) (C.step (p+2)) := by unfold flip; ac_rfl
+          _ = q1 (q1 (q1 (q1 (q1 (C.q2 p) (C.q9 p)) (C.q9 p))
+              (C.q9 (p+1))) (C.q9 (p+1))) (C.q9 (p+2)) := by unfold q1; ac_rfl
           _ = _ := by simp
-      exact C.no_chord (a := p) (b := p+5) (by omega) (by omega) (adj_iff.mpr ⟨_, he.symm⟩)
-    have hm := C.six_edge_mark hL (p+1) (by convert hne using 2 <;> ring)
-    exact C.markIn_mono (by omega) (by omega) hm
-  · exact C.markIn_mono le_rfl (by omega) (C.six_edge_mark hL p hac)
+      exact C.q33 (a := p) (b := p+5) (by omega) (by omega) (q18.mpr ⟨_, he.symm⟩)
+    have hm := C.q71 hL (p+1) (by convert hne using 2 <;> ring)
+    exact C.q45 (by omega) (by omega) hm
+  · exact C.q45 le_rfl (by omega) (C.q71 hL p hac)
 end CoilBound
 
 /- Vertex-disjoint marked sections and the orientation of their marked edges. -/
@@ -688,70 +688,70 @@ namespace CoilBound
 open SimpleGraph Finset
 open scoped symmDiff BigOperators
 
-variable {n L : ℕ} (C : Coil n L)
+variable {n L : ℕ} (C : q4 n L)
 
-structure MarkedPacking (k : ℕ) where
+structure q0 (k : ℕ) where
   fits : 18*k ≤ L
   mid : Fin k → ℤ
   lower : ∀ i, (18 : ℤ) * i.val + 5 ≤ mid i
   upper : ∀ i, mid i ≤ (18 : ℤ) * i.val + 12
   label : Fin k → Fin n
-  external : ∀ i, flip (C.atPos (mid i)) (label i) ∈ C.outside
-  high : ∀ i, n ≤ 4 * C.degree (flip (C.atPos (mid i)) (label i))
+  external : ∀ i, q1 (C.q2 (mid i)) (label i) ∈ C.q3
+  high : ∀ i, n ≤ 4 * C.q8 (q1 (C.q2 (mid i)) (label i))
   dir : Fin k → ℤ
   dir_eq : ∀ i, dir i = 1 ∨ dir i = -1
   depth : Fin k → ℕ
   depth_bounds : ∀ i, 1 ≤ depth i ∧ depth i ≤ 5
-  hit : ∀ i, flip (C.atPos (mid i + dir i * (depth i : ℤ))) (label i) =
-    C.atPos (mid i + dir i * ((depth i : ℤ)+1))
+  hit : ∀ i, q1 (C.q2 (mid i + dir i * (depth i : ℤ))) (label i) =
+    C.q2 (mid i + dir i * ((depth i : ℤ)+1))
 
-lemma Coil.orient_mark {i j : ℤ} (hm : C.mark i j) (h₁ : i-6 ≤ j) (h₂ : j ≤ i+5) :
+lemma q4.q127 {i j : ℤ} (hm : C.q31 i j) (h₁ : i-6 ≤ j) (h₂ : j ≤ i+5) :
     ∃ s : ℤ, ∃ d : ℕ, (s = 1 ∨ s = -1) ∧ 1 ≤ d ∧ d ≤ 5 ∧
-      flip (C.atPos (i+s*(d : ℤ))) (C.step j) = C.atPos (i+s*((d : ℤ)+1)) := by
-  have he := (C.flip_not_mem i (C.step j)).mp hm.1
-  have hp : j ≠ i-1 := fun hj => he.1 (congrArg C.step hj)
-  have hq : j ≠ i := fun hj => he.2 (congrArg C.step hj)
+      q1 (C.q2 (i+s*(d : ℤ))) (C.q9 j) = C.q2 (i+s*((d : ℤ)+1)) := by
+  have he := (C.q25 i (C.q9 j)).mp hm.1
+  have hp : j ≠ i-1 := fun hj => he.1 (congrArg C.q9 hj)
+  have hq : j ≠ i := fun hj => he.2 (congrArg C.q9 hj)
   by_cases hh : i < j
   · refine ⟨1,(j-i).toNat,Or.inl rfl,by omega,by omega,?_⟩
     simp only [one_mul]
     have harith : i + (↑(j-i).toNat : ℤ) = j := by omega
-    rw [harith, show i + ((↑(j-i).toNat : ℤ)+1) = j+1 by omega, C.flip_step]
+    rw [harith, show i + ((↑(j-i).toNat : ℤ)+1) = j+1 by omega, C.q20]
   · refine ⟨-1,(i-j-1).toNat,Or.inr rfl,by omega,by omega,?_⟩
     simp only [neg_mul, one_mul]
     rw [show i + -(↑(i-j-1).toNat : ℤ) = j+1 by omega,
       show i + -((↑(i-j-1).toNat : ℤ)+1) = j by omega]
-    simpa only [add_sub_cancel_right] using C.flip_prev (j+1)
+    simpa only [add_sub_cancel_right] using C.q48 (j+1)
 
-lemma Coil.make_packing (hL : 9 ≤ L) : Nonempty (MarkedPacking C (L/18)) := by
+lemma q4.q122 (hL : 9 ≤ L) : Nonempty (q0 C (L/18)) := by
   classical
   have hex (t : Fin (L/18)) :
       ∃ i j : ℤ, (18 : ℤ)*t.val+5 ≤ i ∧ i ≤ (18 : ℤ)*t.val+12 ∧
-        i-6 ≤ j ∧ j ≤ i+5 ∧ C.mark i j := by
-    obtain ⟨i,j,h1,h2,_,_,h3,h4,hm⟩ := C.seven_edge_mark hL (18*(t.val : ℤ)+5)
+        i-6 ≤ j ∧ j ≤ i+5 ∧ C.q31 i j := by
+    obtain ⟨i,j,h1,h2,_,_,h3,h4,hm⟩ := C.q102 hL (18*(t.val : ℤ)+5)
     exact ⟨i,j,h1,by omega,h3,h4,hm⟩
   choose i j hi hi' hj hj' hm using hex
-  have hor (t : Fin (L/18)) := C.orient_mark (hm t) (hj t) (hj' t)
+  have hor (t : Fin (L/18)) := C.q127 (hm t) (hj t) (hj' t)
   choose s d hs hdp hdb hhit using hor
-  exact ⟨⟨by omega,i,hi,hi',fun t => C.step (j t),fun t => (hm t).1,
+  exact ⟨⟨by omega,i,hi,hi',fun t => C.q9 (j t),fun t => (hm t).1,
     fun t => (hm t).2,s,hs,d,fun t => ⟨hdp t,hdb t⟩,hhit⟩⟩
 
-variable {C} {k : ℕ} (P : MarkedPacking C k)
+variable {C} {k : ℕ} (P : q0 C k)
 
-def MarkedPacking.N (i : Fin k) : Cube n := flip (C.atPos (P.mid i)) (P.label i)
+def q0.N (i : Fin k) : q15 n := q1 (C.q2 (P.mid i)) (P.label i)
 
-def MarkedPacking.last (i : Fin k) : ℤ := P.mid i + P.dir i * (P.depth i : ℤ)
+def q0.q40 (i : Fin k) : ℤ := P.mid i + P.dir i * (P.depth i : ℤ)
 
-def MarkedPacking.seg (i : Fin k) : Finset ℤ := Icc (P.mid i-5) (P.mid i+5)
+def q0.seg (i : Fin k) : Finset ℤ := Icc (P.mid i-5) (P.mid i+5)
 
-def MarkedPacking.arc (i : Fin k) : Finset ℤ := Icc (min (P.mid i) (P.last i)) (max (P.mid i) (P.last i))
+def q0.arc (i : Fin k) : Finset ℤ := Icc (min (P.mid i) (P.q40 i)) (max (P.mid i) (P.q40 i))
 
-def MarkedPacking.Far (i j : Fin k) : Prop :=
+def q0.Far (i j : Fin k) : Prop :=
   (P.mid i + 13 ≤ P.mid j ∧ P.mid j + 13 ≤ P.mid i + (L : ℤ)) ∨
   (P.mid j + 13 ≤ P.mid i ∧ P.mid i + 13 ≤ P.mid j + (L : ℤ))
 
-instance MarkedPacking.decFar (i j : Fin k) : Decidable (P.Far i j) := by unfold MarkedPacking.Far; infer_instance
+instance q0.decFar (i j : Fin k) : Decidable (P.Far i j) := by unfold q0.Far; infer_instance
 
-lemma MarkedPacking.mid_sep {i j : Fin k} (hij : i.val < j.val) :
+lemma q0.q30 {i j : Fin k} (hij : i.val < j.val) :
     P.mid i + 11 ≤ P.mid j ∧ P.mid j + 11 ≤ P.mid i + (L : ℤ) := by
   have hloi := P.lower i
   have hloj := P.lower j
@@ -761,115 +761,115 @@ lemma MarkedPacking.mid_sep {i j : Fin k} (hij : i.val < j.val) :
   have hj := j.isLt
   omega
 
-lemma MarkedPacking.seg_range {i : Fin k} {a : ℤ} (ha : a ∈ P.seg i) :
+lemma q0.q96 {i : Fin k} {a : ℤ} (ha : a ∈ P.seg i) :
     0 ≤ a ∧ a < (L : ℤ) := by
   have hi := i.isLt
   have hL := P.fits
   have h0 := P.lower i
   have h1 := P.upper i
-  simp only [MarkedPacking.seg, mem_Icc] at ha
+  simp only [q0.seg, mem_Icc] at ha
   omega
 
-lemma MarkedPacking.mid_mem (i : Fin k) : P.mid i ∈ P.seg i := by
-  simp [MarkedPacking.seg]
+lemma q0.q121 (i : Fin k) : P.mid i ∈ P.seg i := by
+  simp [q0.seg]
 
-lemma MarkedPacking.arc_subset (i : Fin k) : P.arc i ⊆ P.seg i := by
+lemma q0.q67 (i : Fin k) : P.arc i ⊆ P.seg i := by
   have hb := (P.depth_bounds i).2
   rcases P.dir_eq i with hs | hs <;>
-    intro a ha <;> simp only [MarkedPacking.arc, MarkedPacking.last, hs, one_mul, neg_mul, mem_Icc,
-      le_min_iff, min_le_iff, le_max_iff, max_le_iff, MarkedPacking.seg] at ha ⊢ <;> omega
+    intro a ha <;> simp only [q0.arc, q0.q40, hs, one_mul, neg_mul, mem_Icc,
+      le_min_iff, min_le_iff, le_max_iff, max_le_iff, q0.seg] at ha ⊢ <;> omega
 
-lemma MarkedPacking.segment_inj {i j : Fin k} {a b : ℤ}
-    (ha : a ∈ P.seg i) (hb : b ∈ P.seg j) (he : C.atPos a = C.atPos b) : i = j ∧ a = b := by
-  have hra := P.seg_range ha
-  have hrb := P.seg_range hb
+lemma q0.q41 {i j : Fin k} {a b : ℤ}
+    (ha : a ∈ P.seg i) (hb : b ∈ P.seg j) (he : C.q2 a = C.q2 b) : i = j ∧ a = b := by
+  have hra := P.q96 ha
+  have hrb := P.q96 hb
   have hab : a = b := by
     rcases lt_trichotomy a b with h | h | h
-    · exact False.elim (C.pos_ne h (by omega) he)
+    · exact False.elim (C.q105 h (by omega) he)
     · exact h
-    · exact False.elim (C.pos_ne h (by omega) he.symm)
+    · exact False.elim (C.q105 h (by omega) he.symm)
   refine ⟨?_,hab⟩
   rcases lt_trichotomy i.val j.val with h | h | h
-  · have hs := (P.mid_sep h).1
-    simp only [MarkedPacking.seg, mem_Icc] at ha hb
+  · have hs := (P.q30 h).1
+    simp only [q0.seg, mem_Icc] at ha hb
     omega
   · exact Fin.ext h
-  · have hs := (P.mid_sep h).1
-    simp only [MarkedPacking.seg, mem_Icc] at ha hb
+  · have hs := (P.q30 h).1
+    simp only [q0.seg, mem_Icc] at ha hb
     omega
 
-lemma MarkedPacking.label_inj_of_N {i j : Fin k} (he : P.N i = P.N j)
+lemma q0.q46 {i j : Fin k} (he : P.N i = P.N j)
     (hf : P.label i = P.label j) : i = j := by
-  dsimp only [MarkedPacking.N] at he
-  rw [hf, flip_inj] at he
-  exact (P.segment_inj (P.mid_mem i) (P.mid_mem j) he).1
+  dsimp only [q0.N] at he
+  rw [hf, q38] at he
+  exact (P.q41 (P.q121 i) (P.q121 j) he).1
 
-lemma MarkedPacking.no_chord_offsets {i j : Fin k} (h : P.Far i j)
+lemma q0.q98 {i j : Fin k} (h : P.Far i j)
     {a b : ℤ} (ha : P.mid i-5 ≤ a ∧ a ≤ P.mid i+5)
     (hb : P.mid j-6 ≤ b ∧ b ≤ P.mid j+6) :
-    ¬ (SnakeInBox.Hypercube n).Adj (C.atPos a) (C.atPos b) := by
+    ¬ (SnakeInBox.Hypercube n).Adj (C.q2 a) (C.q2 b) := by
   rcases h with h | h
-  · exact C.no_chord (by omega) (by omega)
+  · exact C.q33 (by omega) (by omega)
   · intro he
-    exact C.no_chord (a := b) (b := a) (by omega) (by omega) he.symm
+    exact C.q33 (a := b) (b := a) (by omega) (by omega) he.symm
 
-lemma MarkedPacking.cross_labels {i j : Fin k} (hne : i ≠ j) (hN : P.N i = P.N j) :
+lemma q0.q123 {i j : Fin k} (hne : i ≠ j) (hN : P.N i = P.N j) :
     P.label j ≠ P.label i ∧
-      P.label j ≠ C.step (P.mid i-1) ∧ P.label j ≠ C.step (P.mid i) := by
-  refine ⟨fun he => hne (P.label_inj_of_N hN he.symm), ?_⟩
-  have hflip : flip (flip (C.atPos (P.mid i)) (P.label j)) (P.label i) =
-      C.atPos (P.mid j) := by
-    rw [flip_comm, ← MarkedPacking.N, hN, MarkedPacking.N, flip_flip]
+      P.label j ≠ C.q9 (P.mid i-1) ∧ P.label j ≠ C.q9 (P.mid i) := by
+  refine ⟨fun he => hne (P.q46 hN he.symm), ?_⟩
+  have hflip : q1 (q1 (C.q2 (P.mid i)) (P.label j)) (P.label i) =
+      C.q2 (P.mid j) := by
+    rw [q23, ← q0.N, hN, q0.N, q11]
   have hn (a : ℤ) (ha : P.mid i - 1 ≤ a ∧ a ≤ P.mid i+1) :
-      ¬ (SnakeInBox.Hypercube n).Adj (C.atPos a) (C.atPos (P.mid j)) := by
+      ¬ (SnakeInBox.Hypercube n).Adj (C.q2 a) (C.q2 (P.mid j)) := by
     rcases lt_or_gt_of_ne (fun h : i.val=j.val => hne (Fin.ext h)) with h | h
-    · have hs := P.mid_sep h
-      exact C.no_chord (by omega) (by omega)
-    · have hs := P.mid_sep h
+    · have hs := P.q30 h
+      exact C.q33 (by omega) (by omega)
+    · have hs := P.q30 h
       intro hh
-      exact C.no_chord (a := P.mid j) (b := a) (by omega) (by omega) hh.symm
+      exact C.q33 (a := P.mid j) (b := a) (by omega) (by omega) hh.symm
   refine ⟨fun hl => ?_, fun hl => ?_⟩
-  · exact hn (P.mid i-1) (by omega) (adj_iff.mpr ⟨P.label i, by simpa only [hl, C.flip_prev] using hflip⟩)
-  · exact hn (P.mid i+1) (by omega) (adj_iff.mpr ⟨P.label i, by simpa only [hl, C.flip_step] using hflip⟩)
+  · exact hn (P.mid i-1) (by omega) (q18.mpr ⟨P.label i, by simpa only [hl, C.q48] using hflip⟩)
+  · exact hn (P.mid i+1) (by omega) (q18.mpr ⟨P.label i, by simpa only [hl, C.q20] using hflip⟩)
 
 end CoilBound
 
-/- Counting same-neighbor pairs whose two short translations remain outside the cycle. -/
+/- Counting same-neighbor pairs whose two short translations remain q3 the cycle. -/
 
 namespace CoilBound
 
 open Finset
 open scoped BigOperators
 
-variable {n L k : ℕ} {C : Coil n L} (P : MarkedPacking C k)
+variable {n L k : ℕ} {C : q4 n L} (P : q0 C k)
 
-abbrev MarkPair (k : ℕ) := Fin k × Fin k
+abbrev q6 (k : ℕ) := Fin k × Fin k
 
-noncomputable def MarkedPacking.excluded (i : Fin k) : Finset (Fin n) :=
-  {P.label i, C.step (P.mid i-1), C.step (P.mid i)}
+noncomputable def q0.q26 (i : Fin k) : Finset (Fin n) :=
+  {P.label i, C.q9 (P.mid i-1), C.q9 (P.mid i)}
 
-lemma MarkedPacking.card_excluded (i : Fin k) : (P.excluded i).card = 3 := by
-  have hh := (C.flip_not_mem (P.mid i) (P.label i)).mp (P.external i)
-  have hne : C.step (P.mid i-1) ≠ C.step (P.mid i) := by
-    simpa only [sub_add_cancel] using C.distinct_steps (P.mid i-1)
-  simp [MarkedPacking.excluded, hh.1, hh.2, hne]
+lemma q0.q72 (i : Fin k) : (P.q26 i).card = 3 := by
+  have hh := (C.q25 (P.mid i) (P.label i)).mp (P.external i)
+  have hne : C.q9 (P.mid i-1) ≠ C.q9 (P.mid i) := by
+    simpa only [sub_add_cancel] using C.q27 (P.mid i-1)
+  simp [q0.q26, hh.1, hh.2, hne]
 
-noncomputable def MarkedPacking.leftEdges (i : Fin k) : Finset (Fin n) :=
-  (Icc (P.mid i-6) (P.mid i+5)).image C.step
+noncomputable def q0.q74 (i : Fin k) : Finset (Fin n) :=
+  (Icc (P.mid i-6) (P.mid i+5)).image C.q9
 
-noncomputable def MarkedPacking.rightEdges (i : Fin k) : Finset (Fin n) :=
-  (Icc (min (P.mid i) (P.last i)-1) (max (P.mid i) (P.last i))).image C.step
+noncomputable def q0.q61 (i : Fin k) : Finset (Fin n) :=
+  (Icc (min (P.mid i) (P.q40 i)-1) (max (P.mid i) (P.q40 i))).image C.q9
 
-lemma MarkedPacking.excluded_left (i : Fin k) : P.excluded i ⊆ P.leftEdges i := by
+lemma q0.q113 (i : Fin k) : P.q26 i ⊆ P.q74 i := by
   have hd := P.depth_bounds i
   rcases P.dir_eq i with hs | hs <;>
-    intro a ha <;> simp only [MarkedPacking.excluded, mem_insert, mem_singleton] at ha <;>
+    intro a ha <;> simp only [q0.q26, mem_insert, mem_singleton] at ha <;>
     rcases ha with rfl | rfl | rfl
   · have he := P.hit i
     simp only [hs,one_mul] at he
-    have hh : P.label i = C.step (P.mid i + (P.depth i : ℤ)) := by
-      apply label_inj.mp
-      rw [C.flip_step, he]
+    have hh : P.label i = C.q9 (P.mid i + (P.depth i : ℤ)) := by
+      apply q28.mp
+      rw [C.q20, he]
       congr 1
       ring
     exact mem_image.mpr ⟨_,mem_Icc.mpr (by omega),hh.symm⟩
@@ -877,157 +877,157 @@ lemma MarkedPacking.excluded_left (i : Fin k) : P.excluded i ⊆ P.leftEdges i :
   · exact mem_image.mpr ⟨_,mem_Icc.mpr (by omega),rfl⟩
   · have he := P.hit i
     simp only [hs,neg_mul,one_mul] at he
-    have hh : P.label i = C.step (P.mid i - (P.depth i : ℤ) - 1) := by
+    have hh : P.label i = C.q9 (P.mid i - (P.depth i : ℤ) - 1) := by
       have hidx : P.mid i - (P.depth i : ℤ) = P.mid i + -(P.depth i : ℤ) := by ring
       rw [hidx]
-      apply label_inj.mp
-      rw [C.flip_prev, he]
+      apply q28.mp
+      rw [C.q48, he]
       congr 1
       ring
     exact mem_image.mpr ⟨_,mem_Icc.mpr (by omega),hh.symm⟩
   · exact mem_image.mpr ⟨_,mem_Icc.mpr (by omega),rfl⟩
   · exact mem_image.mpr ⟨_,mem_Icc.mpr (by omega),rfl⟩
 
-lemma MarkedPacking.excluded_right (i : Fin k) : P.excluded i ⊆ P.rightEdges i := by
+lemma q0.q110 (i : Fin k) : P.q26 i ⊆ P.q61 i := by
   have hd := P.depth_bounds i
   rcases P.dir_eq i with hs | hs <;>
-    intro a ha <;> simp only [MarkedPacking.excluded, mem_insert, mem_singleton] at ha <;>
+    intro a ha <;> simp only [q0.q26, mem_insert, mem_singleton] at ha <;>
     rcases ha with rfl | rfl | rfl
   · have he := P.hit i
     simp only [hs,one_mul] at he
-    have hh : P.label i = C.step (P.mid i + (P.depth i : ℤ)) := by
-      apply label_inj.mp
-      rw [C.flip_step, he]
+    have hh : P.label i = C.q9 (P.mid i + (P.depth i : ℤ)) := by
+      apply q28.mp
+      rw [C.q20, he]
       congr 1
       ring
     refine mem_image.mpr ⟨_,?_,hh.symm⟩
-    simp only [mem_Icc, MarkedPacking.last, hs, one_mul, min_le_iff, le_max_iff]
+    simp only [mem_Icc, q0.q40, hs, one_mul, min_le_iff, le_max_iff]
     omega
   · refine mem_image.mpr ⟨_,?_,rfl⟩
-    simp only [mem_Icc, MarkedPacking.last, hs, one_mul, le_max_iff]
+    simp only [mem_Icc, q0.q40, hs, one_mul, le_max_iff]
     have hm := min_le_left (P.mid i) (P.mid i + (P.depth i : ℤ))
     omega
   · refine mem_image.mpr ⟨_,?_,rfl⟩
-    simp only [mem_Icc, MarkedPacking.last, hs, one_mul, le_max_iff]
+    simp only [mem_Icc, q0.q40, hs, one_mul, le_max_iff]
     have hm := min_le_left (P.mid i) (P.mid i + (P.depth i : ℤ))
     omega
   · have he := P.hit i
     simp only [hs,neg_mul,one_mul] at he
-    have hh : P.label i = C.step (P.mid i + -(P.depth i : ℤ) - 1) := by
-      apply label_inj.mp
-      rw [C.flip_prev, he]
+    have hh : P.label i = C.q9 (P.mid i + -(P.depth i : ℤ) - 1) := by
+      apply q28.mp
+      rw [C.q48, he]
       congr 1
       ring
     refine mem_image.mpr ⟨_,?_,hh.symm⟩
-    simp only [mem_Icc, MarkedPacking.last, hs, neg_mul, one_mul, le_max_iff]
+    simp only [mem_Icc, q0.q40, hs, neg_mul, one_mul, le_max_iff]
     have hm := min_le_right (P.mid i) (P.mid i + -(P.depth i : ℤ))
     omega
   · refine mem_image.mpr ⟨_,?_,rfl⟩
-    simp only [mem_Icc, MarkedPacking.last, hs, neg_mul, one_mul, le_max_iff]
+    simp only [mem_Icc, q0.q40, hs, neg_mul, one_mul, le_max_iff]
     have hm := min_le_left (P.mid i) (P.mid i + -(P.depth i : ℤ))
     omega
   · refine mem_image.mpr ⟨_,?_,rfl⟩
-    simp only [mem_Icc, MarkedPacking.last, hs, neg_mul, one_mul, le_max_iff]
+    simp only [mem_Icc, q0.q40, hs, neg_mul, one_mul, le_max_iff]
     have hm := min_le_left (P.mid i) (P.mid i + -(P.depth i : ℤ))
     omega
 
-noncomputable def MarkedPacking.leftBad (i : Fin k) : Finset (Fin n) := P.leftEdges i \ P.excluded i
+noncomputable def q0.q55 (i : Fin k) : Finset (Fin n) := P.q74 i \ P.q26 i
 
-noncomputable def MarkedPacking.rightBad (i : Fin k) : Finset (Fin n) := P.rightEdges i \ P.excluded i
+noncomputable def q0.q42 (i : Fin k) : Finset (Fin n) := P.q61 i \ P.q26 i
 
-lemma MarkedPacking.card_leftBad (i : Fin k) : (P.leftBad i).card ≤ 9 := by
-  rw [MarkedPacking.leftBad, card_sdiff_of_subset (P.excluded_left i), P.card_excluded]
-  have hh := card_image_le (s := Icc (P.mid i-6) (P.mid i+5)) (f := C.step)
+lemma q0.q125 (i : Fin k) : (P.q55 i).card ≤ 9 := by
+  rw [q0.q55, card_sdiff_of_subset (P.q113 i), P.q72]
+  have hh := card_image_le (s := Icc (P.mid i-6) (P.mid i+5)) (f := C.q9)
   rw [Int.card_Icc] at hh
-  change (P.leftEdges i).card ≤ _ at hh
+  change (P.q74 i).card ≤ _ at hh
   omega
 
-lemma MarkedPacking.card_rightBad (i : Fin k) : (P.rightBad i).card ≤ 4 := by
-  rw [MarkedPacking.rightBad, card_sdiff_of_subset (P.excluded_right i), P.card_excluded]
+lemma q0.q115 (i : Fin k) : (P.q42 i).card ≤ 4 := by
+  rw [q0.q42, card_sdiff_of_subset (P.q110 i), P.q72]
   have hh := card_image_le
-    (s := Icc (min (P.mid i) (P.last i)-1) (max (P.mid i) (P.last i))) (f := C.step)
-  change (P.rightEdges i).card ≤ _ at hh
+    (s := Icc (min (P.mid i) (P.q40 i)-1) (max (P.mid i) (P.q40 i))) (f := C.q9)
+  change (P.q61 i).card ≤ _ at hh
   rw [Int.card_Icc] at hh
   have hd := (P.depth_bounds i).2
   rcases P.dir_eq i with hs | hs
-  · have hle : P.mid i ≤ P.last i := by simp [MarkedPacking.last,hs]
-    rw [min_eq_left hle, max_eq_right hle,MarkedPacking.last,hs,one_mul] at hh
+  · have hle : P.mid i ≤ P.q40 i := by simp [q0.q40,hs]
+    rw [min_eq_left hle, max_eq_right hle,q0.q40,hs,one_mul] at hh
     omega
-  · have hle : P.last i ≤ P.mid i := by simp [MarkedPacking.last,hs]
-    rw [min_eq_right hle, max_eq_left hle,MarkedPacking.last,hs,neg_mul,one_mul] at hh
+  · have hle : P.q40 i ≤ P.mid i := by simp [q0.q40,hs]
+    rw [min_eq_right hle, max_eq_left hle,q0.q40,hs,neg_mul,one_mul] at hh
     omega
 
-lemma MarkedPacking.label_not_excluded {i j : Fin k} (hne : i ≠ j) (hN : P.N i = P.N j) :
-    P.label j ∉ P.excluded i := by
-  obtain ⟨h1,h2,h3⟩ := P.cross_labels hne hN
-  simp [MarkedPacking.excluded,h1,h2,h3]
+lemma q0.q52 {i j : Fin k} (hne : i ≠ j) (hN : P.N i = P.N j) :
+    P.label j ∉ P.q26 i := by
+  obtain ⟨h1,h2,h3⟩ := P.q123 hne hN
+  simp [q0.q26,h1,h2,h3]
 
-def MarkedPacking.good (i j : Fin k) : Prop :=
-  P.N i = P.N j ∧ i ≠ j ∧ P.Far i j ∧ P.label j ∉ P.leftBad i ∧ P.label i ∉ P.rightBad j
+def q0.q93 (i j : Fin k) : Prop :=
+  P.N i = P.N j ∧ i ≠ j ∧ P.Far i j ∧ P.label j ∉ P.q55 i ∧ P.label i ∉ P.q42 j
 
-noncomputable instance MarkedPacking.decGood (i j : Fin k) : Decidable (P.good i j) := by unfold MarkedPacking.good; infer_instance
+noncomputable instance q0.decGood (i j : Fin k) : Decidable (P.q93 i j) := by unfold q0.q93; infer_instance
 
-noncomputable def MarkedPacking.goodPairs : Finset (MarkPair k) :=
-  (univ ×ˢ univ).filter fun q => P.good q.1 q.2
+noncomputable def q0.q22 : Finset (q6 k) :=
+  (univ ×ˢ univ).filter fun q => P.q93 q.1 q.2
 
-def MarkedPacking.samePairs : Finset (MarkPair k) :=
+def q0.q32 : Finset (q6 k) :=
   (univ ×ˢ univ).filter fun q => P.N q.1 = P.N q.2
 
-def MarkedPacking.largeVertices : Finset (Cube n) := univ.image P.N
+def q0.q5 : Finset (q15 n) := univ.image P.N
 
-lemma MarkedPacking.left_translate_outside {i j : Fin k} (h : P.good i j) {a : ℤ}
-    (ha : a ∈ P.seg i) : flip (C.atPos a) (P.label j) ∈ C.outside := by
+lemma q0.q79 {i j : Fin k} (h : P.q93 i j) {a : ℤ}
+    (ha : a ∈ P.seg i) : q1 (C.q2 a) (P.label j) ∈ C.q3 := by
   rcases h with ⟨hN,hne,_,hb,_⟩
   by_contra hh
   apply hb
-  refine mem_sdiff.mpr ⟨?_,P.label_not_excluded hne hN⟩
-  simp only [MarkedPacking.seg,mem_Icc] at ha
-  by_cases he : P.label j = C.step (a-1)
+  refine mem_sdiff.mpr ⟨?_,P.q52 hne hN⟩
+  simp only [q0.seg,mem_Icc] at ha
+  by_cases he : P.label j = C.q9 (a-1)
   · exact mem_image.mpr ⟨_,mem_Icc.mpr (by omega),he.symm⟩
-  · have he' : P.label j = C.step a := by
+  · have he' : P.label j = C.q9 a := by
       by_contra hh'
-      exact hh ((C.flip_not_mem a (P.label j)).mpr ⟨he,hh'⟩)
+      exact hh ((C.q25 a (P.label j)).mpr ⟨he,hh'⟩)
     exact mem_image.mpr ⟨_,mem_Icc.mpr (by omega),he'.symm⟩
 
-lemma MarkedPacking.right_translate_outside {i j : Fin k} (h : P.good i j) {a : ℤ}
-    (ha : a ∈ P.arc j) : flip (C.atPos a) (P.label i) ∈ C.outside := by
+lemma q0.q73 {i j : Fin k} (h : P.q93 i j) {a : ℤ}
+    (ha : a ∈ P.arc j) : q1 (C.q2 a) (P.label i) ∈ C.q3 := by
   rcases h with ⟨hN,hne,_,_,hb⟩
   by_contra hh
   apply hb
-  refine mem_sdiff.mpr ⟨?_,P.label_not_excluded hne.symm hN.symm⟩
-  simp only [MarkedPacking.arc,mem_Icc] at ha
-  by_cases he : P.label i = C.step (a-1)
+  refine mem_sdiff.mpr ⟨?_,P.q52 hne.symm hN.symm⟩
+  simp only [q0.arc,mem_Icc] at ha
+  by_cases he : P.label i = C.q9 (a-1)
   · exact mem_image.mpr ⟨_,mem_Icc.mpr (by omega),he.symm⟩
-  · have he' : P.label i = C.step a := by
+  · have he' : P.label i = C.q9 a := by
       by_contra hh'
-      exact hh ((C.flip_not_mem a (P.label i)).mpr ⟨he,hh'⟩)
+      exact hh ((C.q25 a (P.label i)).mpr ⟨he,hh'⟩)
     exact mem_image.mpr ⟨_,mem_Icc.mpr (by omega),he'.symm⟩
 
-lemma MarkedPacking.high_count : n * P.largeVertices.card ≤ 4 * C.totalDegree := by
-  have hm : P.largeVertices ⊆ C.outside := by
+lemma q0.q130 : n * P.q5.card ≤ 4 * C.q14 := by
+  have hm : P.q5 ⊆ C.q3 := by
     intro v hv
     obtain ⟨i,_,rfl⟩ := mem_image.mp hv
     exact P.external i
   calc
-    n * P.largeVertices.card = ∑ _v ∈ P.largeVertices, n := by simp [mul_comm]
-    _ ≤ ∑ v ∈ P.largeVertices, 4*C.degree v := by
+    n * P.q5.card = ∑ _v ∈ P.q5, n := by simp [mul_comm]
+    _ ≤ ∑ v ∈ P.q5, 4*C.q8 v := by
       apply sum_le_sum
       intro v hv
       obtain ⟨i,_,rfl⟩ := mem_image.mp hv
       exact P.high i
-    _ ≤ ∑ v ∈ C.outside, 4*C.degree v := sum_le_sum_of_subset hm
-    _ = _ := by rw [Coil.totalDegree, mul_sum]
+    _ ≤ ∑ v ∈ C.q3, 4*C.q8 v := sum_le_sum_of_subset hm
+    _ = _ := by rw [q4.q14, mul_sum]
 
-lemma MarkedPacking.samePairs_cauchy : k*k ≤ P.largeVertices.card * P.samePairs.card := by
-  let f (v : Cube n) := ((univ : Finset (Fin k)).filter fun i => P.N i = v).card
-  have hf : ∀ i ∈ (univ : Finset (Fin k)), P.N i ∈ P.largeVertices :=
+lemma q0.q97 : k*k ≤ P.q5.card * P.q32.card := by
+  let f (v : q15 n) := ((univ : Finset (Fin k)).filter fun i => P.N i = v).card
+  have hf : ∀ i ∈ (univ : Finset (Fin k)), P.N i ∈ P.q5 :=
     fun i hi => mem_image.mpr ⟨i,hi,rfl⟩
-  have hc : (∑ v ∈ P.largeVertices, f v) = k := by
-    rw [show (∑ v ∈ P.largeVertices, f v) = _ from
-      sum_card_fiberwise_eq_card_filter univ P.largeVertices P.N]
+  have hc : (∑ v ∈ P.q5, f v) = k := by
+    rw [show (∑ v ∈ P.q5, f v) = _ from
+      sum_card_fiberwise_eq_card_filter univ P.q5 P.N]
     simp [hf]
-  have hsq : (∑ v ∈ P.largeVertices, f v ^ 2) = P.samePairs.card := by
-    rw [MarkedPacking.samePairs, card_filter_product (univ : Finset (Fin k)) univ
+  have hsq : (∑ v ∈ P.q5, f v ^ 2) = P.q32.card := by
+    rw [q0.q32, q17 (univ : Finset (Fin k)) univ
       (fun i j => P.N i = P.N j)]
     have hr : (∑ i : Fin k, ({j : Fin k | P.N i = P.N j} : Finset (Fin k)).card) =
         ∑ i : Fin k, f (P.N i) := by simp [f,eq_comm]
@@ -1037,65 +1037,65 @@ lemma MarkedPacking.samePairs_cauchy : k*k ≤ P.largeVertices.card * P.samePair
     rw [pow_two, ← sum_const_nat]
     intro i hi
     rw [(mem_filter.mp hi).2]
-  have h := sq_sum_le_card_mul_sum_sq (s := P.largeVertices) (f := f)
+  have h := sq_sum_le_card_mul_sum_sq (s := P.q5) (f := f)
   rw [hc,hsq] at h
   simpa only [Nat.cast_id,pow_two] using h
 
-def MarkedPacking.cw (i j : Fin k) : ℤ := (P.mid j-P.mid i) % (L : ℤ)
+def q0.cw (i j : Fin k) : ℤ := (P.mid j-P.mid i) % (L : ℤ)
 
-lemma MarkedPacking.cw_eq_of_lt {i j : Fin k} (h : i.val < j.val) :
+lemma q0.q87 {i j : Fin k} (h : i.val < j.val) :
     P.cw i j = P.mid j-P.mid i := by
-  have hs := P.mid_sep h
+  have hs := P.q30 h
   exact Int.emod_eq_of_lt (by omega) (by omega)
 
-lemma MarkedPacking.cw_eq_of_gt {i j : Fin k} (h : j.val < i.val) :
+lemma q0.q88 {i j : Fin k} (h : j.val < i.val) :
     P.cw i j = (L : ℤ)+ (P.mid j-P.mid i) := by
-  have hs := P.mid_sep h
-  unfold MarkedPacking.cw
+  have hs := P.q30 h
+  unfold q0.cw
   rw [← Int.add_emod_left (L : ℤ), Int.emod_eq_of_lt (by omega) (by omega)]
 
-lemma MarkedPacking.cw_bounds {i j : Fin k} (h : i ≠ j) :
+lemma q0.q76 {i j : Fin k} (h : i ≠ j) :
     11 ≤ P.cw i j ∧ P.cw i j ≤ (L : ℤ)-11 := by
   rcases lt_or_gt_of_ne (fun e : i.val=j.val => h (Fin.ext e)) with hl | hl
-  · rw [P.cw_eq_of_lt hl]
-    have hs := P.mid_sep hl
+  · rw [P.q87 hl]
+    have hs := P.q30 hl
     omega
-  · rw [P.cw_eq_of_gt hl]
-    have hs := P.mid_sep hl
+  · rw [P.q88 hl]
+    have hs := P.q30 hl
     omega
 
-lemma MarkedPacking.far_iff_cw {i j : Fin k} (h : i ≠ j) :
+lemma q0.q94 {i j : Fin k} (h : i ≠ j) :
     P.Far i j ↔ 13 ≤ P.cw i j ∧ P.cw i j ≤ (L : ℤ)-13 := by
-  unfold MarkedPacking.Far
+  unfold q0.Far
   rcases lt_or_gt_of_ne (fun e : i.val=j.val => h (Fin.ext e)) with hl | hl
-  · rw [P.cw_eq_of_lt hl]
-    have hs := P.mid_sep hl
+  · rw [P.q87 hl]
+    have hs := P.q30 hl
     omega
-  · rw [P.cw_eq_of_gt hl]
-    have hs := P.mid_sep hl
+  · rw [P.q88 hl]
+    have hs := P.q30 hl
     omega
 
-lemma MarkedPacking.cw_mod_sub (i j l : Fin k) :
+lemma q0.q132 (i j l : Fin k) :
     P.cw i l - P.cw i j ≡ P.mid l - P.mid j [ZMOD (L : ℤ)] := by
   have h := (Int.mod_modEq (P.mid l-P.mid i) (L : ℤ)).sub
     (Int.mod_modEq (P.mid j-P.mid i) (L : ℤ))
-  unfold MarkedPacking.cw
+  unfold q0.cw
   rw [show P.mid l - P.mid j = (P.mid l - P.mid i) - (P.mid j - P.mid i) by ring]
   exact h
 
-lemma MarkedPacking.separated_cw {i j l : Fin k} (hjl : j ≠ l) :
+lemma q0.q119 {i j l : Fin k} (hjl : j ≠ l) :
     ¬ (P.cw i j-1 ≤ P.cw i l ∧ P.cw i l ≤ P.cw i j+1) := by
   intro hh
   have hL : (3 : ℤ) ≤ L := by have := C.length_min; omega
-  have hb := P.cw_bounds hjl
-  have he : (P.cw i l - P.cw i j) % (L : ℤ) = P.cw j l := P.cw_mod_sub i j l
+  have hb := P.q76 hjl
+  have he : (P.cw i l - P.cw i j) % (L : ℤ) = P.cw j l := P.q132 i j l
   by_cases hp : 0 ≤ P.cw i l - P.cw i j
   · rw [Int.emod_eq_of_lt hp (by omega)] at he
     omega
   · rw [← Int.add_emod_left (L : ℤ), Int.emod_eq_of_lt (by omega) (by omega)] at he
     omega
 
-lemma MarkedPacking.close_row (i : Fin k) :
+lemma q0.q134 (i : Fin k) :
     ((univ : Finset (Fin k)).filter fun j => i ≠ j ∧ ¬ P.Far i j).card ≤ 2 := by
   let F (j : Fin k) : Fin 2 := if P.cw i j ≤ 12 then 0 else 1
   suffices h : ((univ : Finset (Fin k)).filter fun j => i ≠ j ∧ ¬ P.Far i j).card ≤
@@ -1103,22 +1103,22 @@ lemma MarkedPacking.close_row (i : Fin k) :
   apply card_le_card_of_injOn F (fun _ _ => by simp)
   intro j hj l hl he
   simp only [mem_coe,mem_filter,mem_univ,true_and] at hj hl
-  have hb := P.cw_bounds hj.1
-  have hb' := P.cw_bounds hl.1
+  have hb := P.q76 hj.1
+  have hb' := P.q76 hl.1
   have hf := hj.2
   have hf' := hl.2
-  rw [P.far_iff_cw hj.1] at hf
-  rw [P.far_iff_cw hl.1] at hf'
+  rw [P.q94 hj.1] at hf
+  rw [P.q94 hl.1] at hf'
   by_contra hn
-  apply P.separated_cw (i := i) hn
+  apply P.q119 (i := i) hn
   dsimp only [F] at he
   split at he <;> split at he <;> first | contradiction | omega
 
-lemma MarkedPacking.bad_rows (t : Fin k → Finset (Fin n)) (c : ℕ)
+lemma q0.q111 (t : Fin k → Finset (Fin n)) (c : ℕ)
     (hc : ∀ i, (t i).card ≤ c) :
-    ((univ ×ˢ univ : Finset (MarkPair k)).filter fun q =>
+    ((univ ×ˢ univ : Finset (q6 k)).filter fun q =>
       P.N q.1 = P.N q.2 ∧ q.1 ≠ q.2 ∧ P.label q.2 ∈ t q.1).card ≤ k*c := by
-  rw [card_filter_product (univ : Finset (Fin k)) univ
+  rw [q17 (univ : Finset (Fin k)) univ
     (fun i j => P.N i = P.N j ∧ i ≠ j ∧ P.label j ∈ t i)]
   calc
     _ ≤ ∑ _i : Fin k, c := by
@@ -1129,83 +1129,83 @@ lemma MarkedPacking.bad_rows (t : Fin k → Finset (Fin n)) (c : ℕ)
       · intro j hj
         exact (mem_filter.mp hj).2.2.2
       · intro j hj l hl he
-        exact P.label_inj_of_N ((mem_filter.mp hj).2.1.symm.trans (mem_filter.mp hl).2.1) he
+        exact P.q46 ((mem_filter.mp hj).2.1.symm.trans (mem_filter.mp hl).2.1) he
     _ = k*c := by simp
 
-lemma MarkedPacking.bad_columns (t : Fin k → Finset (Fin n)) (c : ℕ)
+lemma q0.q129 (t : Fin k → Finset (Fin n)) (c : ℕ)
     (hc : ∀ i, (t i).card ≤ c) :
-    ((univ ×ˢ univ : Finset (MarkPair k)).filter fun q =>
+    ((univ ×ˢ univ : Finset (q6 k)).filter fun q =>
       P.N q.1 = P.N q.2 ∧ q.1 ≠ q.2 ∧ P.label q.1 ∈ t q.2).card ≤ k*c := by
-  refine le_trans ?_ (P.bad_rows t c hc)
+  refine le_trans ?_ (P.q111 t c hc)
   apply card_le_card_of_injOn Prod.swap
   · intro q hq
     simp only [mem_coe,mem_filter,mem_product,mem_univ,true_and,Prod.fst_swap,Prod.snd_swap] at hq ⊢
     exact ⟨hq.1.symm,hq.2.1.symm,hq.2.2⟩
   · exact Prod.swap_injective.injOn
 
-lemma MarkedPacking.good_count :
-    P.samePairs.card ≤ P.goodPairs.card + 16*k := by
-  let J : Finset (MarkPair k) := univ.image fun i : Fin k => (i,i)
-  let K : Finset (MarkPair k) := (univ ×ˢ univ).filter fun q => q.1 ≠ q.2 ∧ ¬ P.Far q.1 q.2
-  let A : Finset (MarkPair k) := (univ ×ˢ univ).filter fun q =>
-    P.N q.1 = P.N q.2 ∧ q.1 ≠ q.2 ∧ P.label q.2 ∈ P.leftBad q.1
-  let B : Finset (MarkPair k) := (univ ×ˢ univ).filter fun q =>
-    P.N q.1 = P.N q.2 ∧ q.1 ≠ q.2 ∧ P.label q.1 ∈ P.rightBad q.2
+lemma q0.q131 :
+    P.q32.card ≤ P.q22.card + 16*k := by
+  let J : Finset (q6 k) := univ.image fun i : Fin k => (i,i)
+  let K : Finset (q6 k) := (univ ×ˢ univ).filter fun q => q.1 ≠ q.2 ∧ ¬ P.Far q.1 q.2
+  let A : Finset (q6 k) := (univ ×ˢ univ).filter fun q =>
+    P.N q.1 = P.N q.2 ∧ q.1 ≠ q.2 ∧ P.label q.2 ∈ P.q55 q.1
+  let B : Finset (q6 k) := (univ ×ˢ univ).filter fun q =>
+    P.N q.1 = P.N q.2 ∧ q.1 ≠ q.2 ∧ P.label q.1 ∈ P.q42 q.2
   have hJ : J.card ≤ k := by
     unfold J
     simpa using (card_image_le (s := (univ : Finset (Fin k))) (f := fun i => (i,i)))
   have hK : K.card ≤ k*2 := by
     unfold K
-    rw [card_filter_product (univ : Finset (Fin k)) univ (fun i j => i ≠ j ∧ ¬ P.Far i j)]
+    rw [q17 (univ : Finset (Fin k)) univ (fun i j => i ≠ j ∧ ¬ P.Far i j)]
     calc
-      _ ≤ ∑ _i : Fin k, 2 := sum_le_sum (fun i _ => P.close_row i)
+      _ ≤ ∑ _i : Fin k, 2 := sum_le_sum (fun i _ => P.q134 i)
       _ = _ := by simp
-  have hA : A.card ≤ k*9 := P.bad_rows P.leftBad 9 P.card_leftBad
-  have hB : B.card ≤ k*4 := P.bad_columns P.rightBad 4 P.card_rightBad
-  have hcover : P.samePairs ⊆ P.goodPairs ∪ J ∪ K ∪ A ∪ B := by
+  have hA : A.card ≤ k*9 := P.q111 P.q55 9 P.q125
+  have hB : B.card ≤ k*4 := P.q129 P.q42 4 P.q115
+  have hcover : P.q32 ⊆ P.q22 ∪ J ∪ K ∪ A ∪ B := by
     rintro ⟨i,j⟩ hm
     have hN : P.N i = P.N j := (mem_filter.mp hm).2
     by_cases he : i = j
     · subst j
       exact mem_union_left B (mem_union_left A (mem_union_left K
-        (mem_union_right P.goodPairs (mem_image.mpr ⟨i,mem_univ _,rfl⟩))))
+        (mem_union_right P.q22 (mem_image.mpr ⟨i,mem_univ _,rfl⟩))))
     · by_cases hf : P.Far i j
-      · by_cases ha : P.label j ∈ P.leftBad i
+      · by_cases ha : P.label j ∈ P.q55 i
         · exact mem_union_left B (mem_union_right _ (mem_filter.mpr ⟨by simp,⟨hN,he,ha⟩⟩))
-        · by_cases hb : P.label i ∈ P.rightBad j
+        · by_cases hb : P.label i ∈ P.q42 j
           · exact mem_union_right _ (mem_filter.mpr ⟨by simp,⟨hN,he,hb⟩⟩)
           · exact mem_union_left B (mem_union_left A (mem_union_left K (mem_union_left J
               (mem_filter.mpr ⟨by simp,⟨hN,he,hf,ha,hb⟩⟩))))
       · exact mem_union_left B (mem_union_left A (mem_union_right _
           (mem_filter.mpr ⟨by simp,⟨he,hf⟩⟩)))
   have h0 := card_le_card hcover
-  have h1 := card_union_le (P.goodPairs ∪ J ∪ K ∪ A) B
-  have h2 := card_union_le (P.goodPairs ∪ J ∪ K) A
-  have h3 := card_union_le (P.goodPairs ∪ J) K
-  have h4 := card_union_le P.goodPairs J
+  have h1 := card_union_le (P.q22 ∪ J ∪ K ∪ A) B
+  have h2 := card_union_le (P.q22 ∪ J ∪ K) A
+  have h3 := card_union_le (P.q22 ∪ J) K
+  have h4 := card_union_le P.q22 J
   omega
 end CoilBound
 
-/- Two translated paths with the same origin yield a star after they diverge. -/
+/- Two translated paths with the same origin yield a q91 after they diverge. -/
 
 namespace CoilBound
 
 open Finset SimpleGraph
 open scoped BigOperators
 
-variable {n L k : ℕ} {C : Coil n L} (P : MarkedPacking C k)
+variable {n L k : ℕ} {C : q4 n L} (P : q0 C k)
 
-structure CubeStar (s : Finset (Cube n)) where
-  vertex : Fin 4 ↪ Cube n
+structure q69 (s : Finset (q15 n)) where
+  vertex : Fin 4 ↪ q15 n
   in_set : ∀ a, vertex a ∈ s
   adj : ∀ a : Fin 3, (SnakeInBox.Hypercube n).Adj (vertex 0) (vertex a.succ)
 
-lemma make_star {s : Finset (Cube n)} {u v w x : Cube n}
+lemma q100 {s : Finset (q15 n)} {u v w x : q15 n}
     (hu : u ∈ s) (hv : v ∈ s) (hw : w ∈ s) (hx : x ∈ s)
     (h₁ : (SnakeInBox.Hypercube n).Adj u v) (h₂ : (SnakeInBox.Hypercube n).Adj u w)
     (h₃ : (SnakeInBox.Hypercube n).Adj u x)
-    (hvw : v ≠ w) (hvx : v ≠ x) (hwx : w ≠ x) : Nonempty (CubeStar s) := by
-  let f : Fin 4 → Cube n := ![u,v,w,x]
+    (hvw : v ≠ w) (hvx : v ≠ x) (hwx : w ≠ x) : Nonempty (q69 s) := by
+  let f : Fin 4 → q15 n := ![u,v,w,x]
   have hinj : Function.Injective f := by
     intro i j h
     fin_cases i <;> fin_cases j <;> simp_all [f,h₁.ne,h₂.ne,h₃.ne,
@@ -1219,78 +1219,78 @@ lemma make_star {s : Finset (Cube n)} {u v w x : Cube n}
     · exact h₂
     · exact h₃
 
-def MarkedPacking.pool (i j : Fin k) : Finset (Cube n) :=
-  ((P.seg i).image fun a => flip (C.atPos a) (P.label j)) ∪
-  ((P.arc j).image fun a => flip (C.atPos a) (P.label i))
+def q0.q106 (i j : Fin k) : Finset (q15 n) :=
+  ((P.seg i).image fun a => q1 (C.q2 a) (P.label j)) ∪
+  ((P.arc j).image fun a => q1 (C.q2 a) (P.label i))
 
-lemma MarkedPacking.pool_outside {i j : Fin k} (h : P.good i j) :
-    P.pool i j ⊆ C.outside := by
+lemma q0.q120 {i j : Fin k} (h : P.q93 i j) :
+    P.q106 i j ⊆ C.q3 := by
   intro v hv
   rcases mem_union.mp hv with hleft | hright
   · obtain ⟨a,ha,he⟩ := mem_image.mp hleft
     rw [← he]
-    exact P.left_translate_outside h ha
+    exact P.q79 h ha
   · obtain ⟨b,hb,he⟩ := mem_image.mp hright
     rw [← he]
-    exact P.right_translate_outside h hb
+    exact P.q73 h hb
 
-lemma MarkedPacking.offset_mem_seg (i : Fin k) {r : ℤ} (h : -5 ≤ r ∧ r ≤ 5) :
+lemma q0.q43 (i : Fin k) {r : ℤ} (h : -5 ≤ r ∧ r ≤ 5) :
     P.mid i + r ∈ P.seg i := by
-  simp only [MarkedPacking.seg,mem_Icc]
+  simp only [q0.seg,mem_Icc]
   omega
 
-lemma MarkedPacking.progress_mem_arc (i : Fin k) {r : ℕ} (hr : r ≤ P.depth i) :
+lemma q0.q37 (i : Fin k) {r : ℕ} (hr : r ≤ P.depth i) :
     P.mid i + P.dir i*(r:ℤ) ∈ P.arc i := by
   rcases P.dir_eq i with hs | hs <;>
-    simp only [MarkedPacking.arc,MarkedPacking.last,hs,one_mul,neg_mul,mem_Icc,min_le_iff,le_max_iff]
+    simp only [q0.arc,q0.q40,hs,one_mul,neg_mul,mem_Icc,min_le_iff,le_max_iff]
   all_goals omega
 
-lemma Coil.adj_sign (x y s : ℤ) (hs : s = 1 ∨ s = -1) (he : y = x+s) :
-    (SnakeInBox.Hypercube n).Adj (C.atPos x) (C.atPos y) := by
+lemma q4.q112 (x y s : ℤ) (hs : s = 1 ∨ s = -1) (he : y = x+s) :
+    (SnakeInBox.Hypercube n).Adj (C.q2 x) (C.q2 y) := by
   subst y
   rcases hs with rfl | rfl
-  · exact C.adj_succ x
-  · have h := (C.adj_succ (x + -1)).symm
+  · exact C.q68 x
+  · have h := (C.q68 (x + -1)).symm
     simpa using h
 
 set_option maxHeartbeats 800000 in
-lemma MarkedPacking.star_of_good {i j : Fin k} (h : P.good i j) :
-    Nonempty (CubeStar (P.pool i j)) := by
-  let A (r : ℤ) := flip (C.atPos (P.mid i+r)) (P.label j)
-  let B (r : ℕ) := flip (C.atPos (P.mid j+P.dir j*(r:ℤ))) (P.label i)
+lemma q0.q118 {i j : Fin k} (h : P.q93 i j) :
+    Nonempty (q69 (P.q106 i j)) := by
+  let A (r : ℤ) := q1 (C.q2 (P.mid i+r)) (P.label j)
+  let B (r : ℕ) := q1 (C.q2 (P.mid j+P.dir j*(r:ℤ))) (P.label i)
   let d := P.depth j
   have hd : 1 ≤ d ∧ d ≤ 5 := P.depth_bounds j
-  have aMem (r : ℤ) (hr : -5 ≤ r ∧ r ≤ 5) : A r ∈ P.pool i j :=
-    mem_union_left _ (mem_image.mpr ⟨_,P.offset_mem_seg i hr,rfl⟩)
-  have bMem (r : ℕ) (hr : r ≤ d) : B r ∈ P.pool i j :=
-    mem_union_right _ (mem_image.mpr ⟨_,P.progress_mem_arc j hr,rfl⟩)
+  have aMem (r : ℤ) (hr : -5 ≤ r ∧ r ≤ 5) : A r ∈ P.q106 i j :=
+    mem_union_left _ (mem_image.mpr ⟨_,P.q43 i hr,rfl⟩)
+  have bMem (r : ℕ) (hr : r ≤ d) : B r ∈ P.q106 i j :=
+    mem_union_right _ (mem_image.mpr ⟨_,P.q37 j hr,rfl⟩)
   have aInj {r s : ℤ} (hr : -5 ≤ r ∧ r ≤ 5) (hs : -5 ≤ s ∧ s ≤ 5)
       (he : A r = A s) : r = s := by
-    change flip (C.atPos (P.mid i+r)) (P.label j) =
-      flip (C.atPos (P.mid i+s)) (P.label j) at he
-    have ht := (P.segment_inj (P.offset_mem_seg i hr) (P.offset_mem_seg i hs) (flip_inj.mp he)).2
+    change q1 (C.q2 (P.mid i+r)) (P.label j) =
+      q1 (C.q2 (P.mid i+s)) (P.label j) at he
+    have ht := (P.q41 (P.q43 i hr) (P.q43 i hs) (q38.mp he)).2
     omega
   have bInj {r t : ℕ} (hr : r ≤ d) (ht : t ≤ d) (he : B r = B t) : r=t := by
-    change flip (C.atPos (P.mid j+P.dir j*(r:ℤ))) (P.label i) =
-      flip (C.atPos (P.mid j+P.dir j*(t:ℤ))) (P.label i) at he
-    have hup := (P.segment_inj (P.arc_subset j (P.progress_mem_arc j hr))
-      (P.arc_subset j (P.progress_mem_arc j ht)) (flip_inj.mp he)).2
+    change q1 (C.q2 (P.mid j+P.dir j*(r:ℤ))) (P.label i) =
+      q1 (C.q2 (P.mid j+P.dir j*(t:ℤ))) (P.label i) at he
+    have hup := (P.q41 (P.q67 j (P.q37 j hr))
+      (P.q67 j (P.q37 j ht)) (q38.mp he)).2
     rcases P.dir_eq j with hs | hs <;> simp only [hs,one_mul,neg_mul] at hup <;> omega
   have aAdj (r s : ℤ) (hs : s = 1 ∨ s = -1) :
       (SnakeInBox.Hypercube n).Adj (A r) (A (r+s)) :=
-    (adj_flip (P.label j)).mpr (C.adj_sign _ _ _ hs (by ring))
+    (q57 (P.label j)).mpr (C.q112 _ _ _ hs (by ring))
   have bAdj (r : ℕ) : (SnakeInBox.Hypercube n).Adj (B r) (B (r+1)) := by
-    apply (adj_flip (P.label i)).mpr
-    apply C.adj_sign _ _ _ (P.dir_eq j)
+    apply (q57 (P.label i)).mpr
+    apply C.q112 _ _ _ (P.dir_eq j)
     push_cast
     ring
   have hcenter : B 0 = A 0 := by
     have hN := h.1
     simp only [A,B,Nat.cast_zero,mul_zero,add_zero]
-    have e := congrArg (fun v => flip (flip v (P.label j)) (P.label i)) hN
-    dsimp only [MarkedPacking.N] at e
-    rw [flip_comm (flip (C.atPos (P.mid i)) (P.label i)) (P.label j) (P.label i),
-      flip_flip, flip_flip] at e
+    have e := congrArg (fun v => q1 (q1 v (P.label j)) (P.label i)) hN
+    dsimp only [q0.N] at e
+    rw [q23 (q1 (C.q2 (P.mid i)) (P.label i)) (P.label j) (P.label i),
+      q11, q11] at e
     exact e.symm
   have hEnds (s : ℤ) (hs : s = 1 ∨ s = -1) : B d ≠ A (s * (d:ℤ)) := by
     intro he
@@ -1299,16 +1299,16 @@ lemma MarkedPacking.star_of_good {i j : Fin k} (h : P.good i j) :
     have hB : P.mid j-6 ≤ P.mid j+P.dir j*((d:ℤ)+1) ∧
         P.mid j+P.dir j*((d:ℤ)+1) ≤ P.mid j+6 := by
       rcases P.dir_eq j with hs | hs <;> simp only [hs,neg_mul,one_mul] <;> omega
-    apply P.no_chord_offsets h.2.2.1 hA hB
-    apply adj_iff.mpr
+    apply P.q98 h.2.2.1 hA hB
+    apply q18.mpr
     refine ⟨P.label i,?_⟩
-    have hp := congrArg (fun v => flip (flip v (P.label j)) (P.label i)) he
+    have hp := congrArg (fun v => q1 (q1 v (P.label j)) (P.label i)) he
     simp only [A,B] at hp
-    rw [flip_comm (flip (C.atPos (P.mid j + P.dir j * (d : ℤ))) (P.label i))
-      (P.label j) (P.label i), flip_flip, flip_flip] at hp
+    rw [q23 (q1 (C.q2 (P.mid j + P.dir j * (d : ℤ))) (P.label i))
+      (P.label j) (P.label i), q11, q11] at hp
     exact hp.symm.trans (P.hit j)
   have branch (s : ℤ) (hs : s = 1 ∨ s = -1) (hfirst : B 1 = A s) :
-      Nonempty (CubeStar (P.pool i j)) := by
+      Nonempty (q69 (P.q106 i j)) := by
     let Q (r : ℕ) := A (s*(r:ℤ))
     have hex : ∃ r : ℕ, r ≤ d ∧ B r ≠ Q r := ⟨d,le_rfl,hEnds s hs⟩
     let r := Nat.find hex
@@ -1344,7 +1344,7 @@ lemma MarkedPacking.star_of_good {i j : Fin k} (h : P.good i j) :
     have hQ₃ : (SnakeInBox.Hypercube n).Adj (Q (r-1)) (B r) := by
       have e := bAdj (r-1)
       rwa [hr1,hmin (r-1) (by omega)] at e
-    refine make_star (aMem _ (hsmall _ (by omega))) (aMem _ (hsmall _ (by omega)))
+    refine q100 (aMem _ (hsmall _ (by omega))) (aMem _ (hsmall _ (by omega)))
       (aMem _ (hsmall _ hbound)) (bMem _ hbound) hQ₁ hQ₂ hQ₃ ?_ ?_ (Ne.symm hsplit)
     · intro e
       have eq := aInj (hsmall (r-2) (by omega)) (hsmall r hbound) e
@@ -1360,7 +1360,7 @@ lemma MarkedPacking.star_of_good {i j : Fin k} (h : P.good i j) :
   have hB₁ : (SnakeInBox.Hypercube n).Adj (A 0) (B 1) := by
     rw [← hcenter]
     exact bAdj 0
-  exact make_star (aMem 0 (by norm_num)) (aMem 1 (by norm_num))
+  exact q100 (aMem 0 (by norm_num)) (aMem 1 (by norm_num))
     (aMem (-1) (by norm_num)) (bMem 1 hd.1) (aAdj 0 1 (Or.inl rfl))
     (aAdj 0 (-1) (Or.inr rfl)) hB₁
     (fun e => by have h := aInj (r := 1) (s := -1) (by norm_num) (by norm_num) e; omega)
@@ -1368,14 +1368,14 @@ lemma MarkedPacking.star_of_good {i j : Fin k} (h : P.good i j) :
 
 end CoilBound
 
-/- The scalar inequalities converting the exterior degree estimate to the coil bound. -/
+/- The scalar inequalities converting the exterior q8 estimate to the coil bound. -/
 
 namespace CoilBound
 
 open Filter SimpleGraph
 open scoped BigOperators
 
-lemma degree_from_two_estimates {n k m D : ℝ} (hn : 0 ≤ n) (hk : 0 < k) (hm : 0 < m)
+lemma q70 {n k m D : ℝ} (hn : 0 ≤ n) (hk : 0 < k) (hm : 0 < m)
     (hD : 0 ≤ D) (h₁ : n*m ≤ 4*D) (h₂ : (2/3:ℝ)*(k*k-16*k*m) ≤ D*m) :
     k * (Real.sqrt n / Real.sqrt 6 - 6) ≤ D := by
   let a := k/m
@@ -1406,26 +1406,26 @@ lemma degree_from_two_estimates {n k m D : ℝ} (hn : 0 ≤ n) (hk : 0 < k) (hm 
     k * (Real.sqrt n / Real.sqrt 6 - 6) ≤ k*t := by gcongr <;> linarith
     _ = D := by simpa only [mul_comm] using htk
 
-variable {n L : ℕ} (C : Coil n L)
+variable {n L : ℕ} (C : q4 n L)
 
-lemma Coil.real_degree_identity (hn : 2 ≤ n) :
-    (L : ℝ)*((n : ℝ)-1) + (C.totalDegree : ℝ)/2 = 2^(n-1)*(n : ℝ) := by
+lemma q4.q84 (hn : 2 ≤ n) :
+    (L : ℝ)*((n : ℝ)-1) + (C.q14 : ℝ)/2 = 2^(n-1)*(n : ℝ) := by
   have hp : 2^n = 2^(n-1)*2 := by
     conv_lhs => rw [show n = (n-1)+1 by omega]
     rw [pow_succ]
-  have he := C.totalDegree_identity
+  have he := C.q82
   rw [hp] at he
   have heR := congrArg (fun a : ℕ => (a : ℝ)) he
   push_cast [Nat.cast_sub hn] at heR
   linarith only [heR]
 
-noncomputable def finalBound (n : ℕ) : ℝ :=
+noncomputable def q16 (n : ℕ) : ℝ :=
   1 + 2 ^ (n-1) * (6*(n:ℝ)) / (6*n + 1/(6*Real.sqrt 6)*Real.sqrt n - 7)
 
-lemma final_bound_arithmetic {n L D : ℕ} (hn : 2 ≤ n)
+lemma q80 {n L D : ℕ} (hn : 2 ≤ n)
     (hidentity : (L : ℝ)*((n : ℝ)-1) + (D : ℝ)/2 = 2^(n-1)*(n : ℝ))
     (hdeficit : 0 ≤ Real.sqrt (n : ℝ)/Real.sqrt 6 - 6 →
-      ((L/18 : ℕ) : ℝ)*(Real.sqrt (n : ℝ)/Real.sqrt 6 - 6) ≤ D) : (L : ℝ) ≤ finalBound n := by
+      ((L/18 : ℕ) : ℝ)*(Real.sqrt (n : ℝ)/Real.sqrt 6 - 6) ≤ D) : (L : ℝ) ≤ q16 n := by
   let α := (Real.sqrt (n : ℝ) / Real.sqrt 6 - 6)/36
   let b := (n : ℝ) - 1 + α
   have hsix : 0 < Real.sqrt 6 := by positivity
@@ -1469,7 +1469,7 @@ lemma final_bound_arithmetic {n L D : ℕ} (hn : 2 ≤ n)
   have kout : (L : ℝ) ≤ 1 + 2^(n-1)*(n : ℝ)/b := by
     have hdiv : (L : ℝ)-1 ≤ 2^(n-1)*(n : ℝ)/b := (le_div_iff₀ hb).mpr (by linarith only [hlarge])
     linarith
-  unfold finalBound
+  unfold q16
   have he : 6*n + 1/(6*Real.sqrt 6)*Real.sqrt n - 7 = 6*b := by
     dsimp [b, α]
     field_simp [hsix.ne']
@@ -1478,28 +1478,28 @@ lemma final_bound_arithmetic {n L D : ℕ} (hn : 2 ≤ n)
   convert kout using 1
   field_simp [hb.ne']
 
-lemma final_of_coils (hn : 2 ≤ n) (h : ∀ {L : ℕ}, Coil n L → (L : ℝ) ≤ finalBound n) :
-    (SnakeInBox.LongestCoilInTheBox n : ℝ) ≤ finalBound n := by
+lemma q109 (hn : 2 ≤ n) (h : ∀ {L : ℕ}, q4 n L → (L : ℝ) ≤ q16 n) :
+    (SnakeInBox.LongestCoilInTheBox n : ℝ) ≤ q16 n := by
   unfold SnakeInBox.LongestCoilInTheBox SnakeInBox.LongestCoilInGraph
   let s := {k | ∃ S : (SnakeInBox.Hypercube n).Subgraph,
     SnakeInBox.IsCoilInGraphOfLength _ S k}
-  change ((sSup s : ℕ) : ℝ) ≤ finalBound n
-  have hs0 : 0 ≤ finalBound n := by
+  change ((sSup s : ℕ) : ℝ) ≤ q16 n
+  have hs0 : 0 ≤ q16 n := by
     have hN : (2 : ℝ) ≤ n := by exact_mod_cast hn
     have hd : 0 ≤ (1 / (6*Real.sqrt 6))*Real.sqrt n := by positivity
     have hh : 0 < 6*(n:ℝ) + 1/(6*Real.sqrt 6)*Real.sqrt n - 7 := by linarith
-    unfold finalBound
+    unfold q16
     positivity
-  have hbound : ∀ k ∈ s, (k : ℝ) ≤ finalBound n := by
+  have hbound : ∀ k ∈ s, (k : ℝ) ≤ q16 n := by
     rintro k ⟨S,hi,u,p,hc,rfl,rfl⟩
-    obtain ⟨c⟩ := exists_coil_of_walk p hc hi
+    obtain ⟨c⟩ := q90 p hc hi
     exact h c
-  have hB : BddAbove s := ⟨⌊finalBound n⌋₊,fun k hk => (Nat.le_floor_iff hs0).2 (hbound k hk)⟩
+  have hB : BddAbove s := ⟨⌊q16 n⌋₊,fun k hk => (Nat.le_floor_iff hs0).2 (hbound k hk)⟩
   by_cases he : s.Nonempty
   · exact hbound _ (Nat.sSup_mem he hB)
   · have hz : s = ∅ := Set.not_nonempty_iff_eq_empty.mp he
     rw [hz, csSup_empty]
-    change ((0 : ℕ) : ℝ) ≤ finalBound n
+    change ((0 : ℕ) : ℝ) ≤ q16 n
     simpa only [Nat.cast_zero] using hs0
 
 end CoilBound
@@ -1511,119 +1511,119 @@ namespace CoilBound
 open Finset SimpleGraph
 open scoped BigOperators
 
-variable {n L k : ℕ} {C : Coil n L} (P : MarkedPacking C k)
+variable {n L k : ℕ} {C : q4 n L} (P : q0 C k)
 
-abbrev MarkedPacking.Active := {q : MarkPair k // q ∈ P.goodPairs}
+abbrev q0.q81 := {q : q6 k // q ∈ P.q22}
 
-abbrev MarkedPacking.Occurrence := P.Active × Fin 4
+abbrev q0.q13 := P.q81 × Fin 4
 
-lemma MarkedPacking.active_good (q : P.Active) : P.good q.1.1 q.1.2 :=
+lemma q0.q47 (q : P.q81) : P.q93 q.1.1 q.1.2 :=
   (mem_filter.mp q.2).2
 
-noncomputable def MarkedPacking.star (q : P.Active) : CubeStar (P.pool q.1.1 q.1.2) :=
-  Classical.choice (P.star_of_good (P.active_good q))
+noncomputable def q0.q91 (q : P.q81) : q69 (P.q106 q.1.1 q.1.2) :=
+  Classical.choice (P.q118 (P.q47 q))
 
-noncomputable def MarkedPacking.output (r : P.Occurrence) : Cube n :=
-  (P.star r.1).vertex r.2
+noncomputable def q0.q21 (r : P.q13) : q15 n :=
+  (P.q91 r.1).vertex r.2
 
-lemma MarkedPacking.output_outside (r : P.Occurrence) : P.output r ∈ C.outside :=
-  P.pool_outside (P.active_good r.1) ((P.star r.1).in_set r.2)
+lemma q0.q107 (r : P.q13) : P.q21 r ∈ C.q3 :=
+  P.q120 (P.q47 r.1) ((P.q91 r.1).in_set r.2)
 
-def MarkPair.source (q : MarkPair k) (b : Bool) : Fin k := if b then q.1 else q.2
+def q6.q50 (q : q6 k) (b : Bool) : Fin k := if b then q.1 else q.2
 
-def MarkPair.other (q : MarkPair k) (b : Bool) : Fin k := if b then q.2 else q.1
+def q6.q53 (q : q6 k) (b : Bool) : Fin k := if b then q.2 else q.1
 
-lemma MarkedPacking.output_origin (r : P.Occurrence) :
-    ∃ b : Bool, ∃ a ∈ P.seg (MarkPair.source r.1.1 b),
-      flip (P.output r) (P.label (MarkPair.other r.1.1 b)) = C.atPos a := by
-  have hv := (P.star r.1).in_set r.2
+lemma q0.q36 (r : P.q13) :
+    ∃ b : Bool, ∃ a ∈ P.seg (q6.q50 r.1.1 b),
+      q1 (P.q21 r) (P.label (q6.q53 r.1.1 b)) = C.q2 a := by
+  have hv := (P.q91 r.1).in_set r.2
   rcases mem_union.mp hv with h | h
   · obtain ⟨a, ha, he⟩ := mem_image.mp h
     refine ⟨true,a,ha,?_⟩
-    change flip (P.output r) (P.label r.1.1.2) = C.atPos a
-    rw [← show flip (C.atPos a) (P.label r.1.1.2) = P.output r from he, flip_flip]
+    change q1 (P.q21 r) (P.label r.1.1.2) = C.q2 a
+    rw [← show q1 (C.q2 a) (P.label r.1.1.2) = P.q21 r from he, q11]
   · obtain ⟨a, ha, he⟩ := mem_image.mp h
-    refine ⟨false,a,P.arc_subset _ ha,?_⟩
-    change flip (P.output r) (P.label r.1.1.1) = C.atPos a
-    rw [← show flip (C.atPos a) (P.label r.1.1.1) = P.output r from he, flip_flip]
+    refine ⟨false,a,P.q67 _ ha,?_⟩
+    change q1 (P.q21 r) (P.label r.1.1.1) = C.q2 a
+    rw [← show q1 (C.q2 a) (P.label r.1.1.1) = P.q21 r from he, q11]
 
-noncomputable def MarkedPacking.side (r : P.Occurrence) : Bool :=
-  Classical.choose (P.output_origin r)
+noncomputable def q0.q60 (r : P.q13) : Bool :=
+  Classical.choose (P.q36 r)
 
-noncomputable def MarkedPacking.position (r : P.Occurrence) : ℤ :=
-  Classical.choose (Classical.choose_spec (P.output_origin r))
+noncomputable def q0.q62 (r : P.q13) : ℤ :=
+  Classical.choose (Classical.choose_spec (P.q36 r))
 
-noncomputable def MarkedPacking.occLabel (r : P.Occurrence) : Fin n :=
-  P.label (MarkPair.other r.1.1 (P.side r))
+noncomputable def q0.q85 (r : P.q13) : Fin n :=
+  P.label (q6.q53 r.1.1 (P.q60 r))
 
-lemma MarkedPacking.position_mem (r : P.Occurrence) :
-    P.position r ∈ P.seg (MarkPair.source r.1.1 (P.side r)) :=
-  (Classical.choose_spec (Classical.choose_spec (P.output_origin r))).1
+lemma q0.q78 (r : P.q13) :
+    P.q62 r ∈ P.seg (q6.q50 r.1.1 (P.q60 r)) :=
+  (Classical.choose_spec (Classical.choose_spec (P.q36 r))).1
 
-lemma MarkedPacking.position_flip (r : P.Occurrence) :
-    flip (P.output r) (P.occLabel r) = C.atPos (P.position r) :=
-  (Classical.choose_spec (Classical.choose_spec (P.output_origin r))).2
+lemma q0.q49 (r : P.q13) :
+    q1 (P.q21 r) (P.q85 r) = C.q2 (P.q62 r) :=
+  (Classical.choose_spec (Classical.choose_spec (P.q36 r))).2
 
-def Coil.insideLabels (C : Coil n L) (v : Cube n) : Finset (Fin n) :=
-  univ.filter fun a => flip v a ∈ C.inside
+def q4.q24 (C : q4 n L) (v : q15 n) : Finset (Fin n) :=
+  univ.filter fun a => q1 v a ∈ C.q12
 
-lemma Coil.card_insideLabels (C : Coil n L) (v : Cube n) :
-    (C.insideLabels v).card = n - C.degree v := by
-  have h : (C.insideLabels v).card + C.degree v = n := by
-    simpa [Coil.insideLabels,Coil.degree] using
-      (card_filter_add_card_filter_not (s := (univ : Finset (Fin n))) (fun a => flip v a ∈ C.inside))
+lemma q4.q56 (C : q4 n L) (v : q15 n) :
+    (C.q24 v).card = n - C.q8 v := by
+  have h : (C.q24 v).card + C.q8 v = n := by
+    simpa [q4.q24,q4.q8] using
+      (card_filter_add_card_filter_not (s := (univ : Finset (Fin n))) (fun a => q1 v a ∈ C.q12))
   omega
 
-lemma MarkedPacking.label_mem_inside (r : P.Occurrence) :
-    P.occLabel r ∈ C.insideLabels (P.output r) := by
-  simp only [Coil.insideLabels,mem_filter,mem_univ,true_and,P.position_flip,C.atPos_mem]
+lemma q0.q58 (r : P.q13) :
+    P.q85 r ∈ C.q24 (P.q21 r) := by
+  simp only [q4.q24,mem_filter,mem_univ,true_and,P.q49,C.q101]
 
-noncomputable def MarkedPacking.fiber (v : Cube n) : Finset P.Occurrence := by
+noncomputable def q0.q66 (v : q15 n) : Finset P.q13 := by
   classical
-  exact univ.filter fun r => P.output r = v
+  exact univ.filter fun r => P.q21 r = v
 
-lemma MarkedPacking.fiber_count (v : Cube n) :
-    (P.fiber v).card ≤ 2 * (n - C.degree v) := by
+lemma q0.q128 (v : q15 n) :
+    (P.q66 v).card ≤ 2 * (n - C.q8 v) := by
   classical
-  have h : (P.fiber v).card ≤ ((univ : Finset Bool) ×ˢ C.insideLabels v).card := by
-    apply card_le_card_of_injOn (fun r => (P.side r,P.occLabel r))
+  have h : (P.q66 v).card ≤ ((univ : Finset Bool) ×ˢ C.q24 v).card := by
+    apply card_le_card_of_injOn (fun r => (P.q60 r,P.q85 r))
     · intro r hr
-      have he : P.output r = v := (mem_filter.mp hr).2
-      have hx := P.label_mem_inside r
+      have he : P.q21 r = v := (mem_filter.mp hr).2
+      have hx := P.q58 r
       rw [he] at hx
       exact mem_product.mpr ⟨mem_univ _,hx⟩
     · rintro ⟨q,r⟩ hx ⟨q',r'⟩ hy he
-      have ev : P.output (q,r) = P.output (q',r') :=
+      have ev : P.q21 (q,r) = P.q21 (q',r') :=
         (mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm
       obtain ⟨eb,el⟩ := Prod.mk.inj he
-      have ht : C.atPos (P.position (q,r)) = C.atPos (P.position (q',r')) := by
-        rw [← P.position_flip,← P.position_flip,ev,el]
-      have hs := (P.segment_inj (P.position_mem (q,r)) (P.position_mem (q',r')) ht).1
-      have hN₁ : P.N (MarkPair.source q.1 (P.side (q,r))) =
-          P.N (MarkPair.other q.1 (P.side (q,r))) := by
-        cases P.side (q,r) <;> simp [MarkPair.source,MarkPair.other,(P.active_good q).1]
-      have hN₂ : P.N (MarkPair.source q'.1 (P.side (q',r'))) =
-          P.N (MarkPair.other q'.1 (P.side (q',r'))) := by
-        cases P.side (q',r') <;> simp [MarkPair.source,MarkPair.other,(P.active_good q').1]
-      have ho : MarkPair.other q.1 (P.side (q,r)) = MarkPair.other q'.1 (P.side (q',r')) :=
-        P.label_inj_of_N (hN₁.symm.trans ((congrArg P.N hs).trans hN₂)) el
+      have ht : C.q2 (P.q62 (q,r)) = C.q2 (P.q62 (q',r')) := by
+        rw [← P.q49,← P.q49,ev,el]
+      have hs := (P.q41 (P.q78 (q,r)) (P.q78 (q',r')) ht).1
+      have hN₁ : P.N (q6.q50 q.1 (P.q60 (q,r))) =
+          P.N (q6.q53 q.1 (P.q60 (q,r))) := by
+        cases P.q60 (q,r) <;> simp [q6.q50,q6.q53,(P.q47 q).1]
+      have hN₂ : P.N (q6.q50 q'.1 (P.q60 (q',r'))) =
+          P.N (q6.q53 q'.1 (P.q60 (q',r'))) := by
+        cases P.q60 (q',r') <;> simp [q6.q50,q6.q53,(P.q47 q').1]
+      have ho : q6.q53 q.1 (P.q60 (q,r)) = q6.q53 q'.1 (P.q60 (q',r')) :=
+        P.q46 (hN₁.symm.trans ((congrArg P.N hs).trans hN₂)) el
       have hq : q = q' := by
         apply Subtype.ext
         rw [← eb] at hs ho
-        cases hb : P.side (q,r)
-        · simp [MarkPair.source,MarkPair.other,hb] at hs ho
+        cases hb : P.q60 (q,r)
+        · simp [q6.q50,q6.q53,hb] at hs ho
           exact Prod.ext ho hs
-        · simp [MarkPair.source,MarkPair.other,hb] at hs ho
+        · simp [q6.q50,q6.q53,hb] at hs ho
           exact Prod.ext hs ho
       subst q'
-      change (P.star q).vertex r = (P.star q).vertex r' at ev
-      exact Prod.ext rfl ((P.star q).vertex.injective ev)
-  simpa only [card_product,card_univ,Fintype.card_bool,C.card_insideLabels] using h
+      change (P.q91 q).vertex r = (P.q91 q).vertex r' at ev
+      exact Prod.ext rfl ((P.q91 q).vertex.injective ev)
+  simpa only [card_product,card_univ,Fintype.card_bool,C.q56] using h
 
-noncomputable def Coil.weight (C : Coil n L) (v : Cube n) : ℝ :=
-  (C.degree v : ℝ) / (2 * ((n : ℝ) - (C.degree v : ℝ)))
+noncomputable def q4.q35 (C : q4 n L) (v : q15 n) : ℝ :=
+  (C.q8 v : ℝ) / (2 * ((n : ℝ) - (C.q8 v : ℝ)))
 
-lemma weight_tangent {n d : ℝ} (hn : 0 < n) (hd : d < n) :
+lemma q104 {n d : ℝ} (hn : 0 < n) (hd : d < n) :
     (8 : ℝ)/(9*n)*d - 1/18 ≤ d/(2*(n-d)) := by
   have hnd : 0 < n-d := sub_pos.mpr hd
   have hpos : 0 < 18*n*(n-d) := by positivity
@@ -1631,18 +1631,18 @@ lemma weight_tangent {n d : ℝ} (hn : 0 < n) (hd : d < n) :
   field_simp
   nlinarith only [sq_nonneg (4*d-n)]
 
-lemma MarkedPacking.star_weight (hn : 0 < n) (q : P.Active) :
-    (2/3 : ℝ) ≤ ∑ r : Fin 4, C.weight (P.output (q,r)) := by
-  let s := P.star q
+lemma q0.q126 (hn : 0 < n) (q : P.q81) :
+    (2/3 : ℝ) ≤ ∑ r : Fin 4, C.q35 (P.q21 (q,r)) := by
+  let s := P.q91 q
   let v (i : Fin 4) := s.vertex i
-  have hd (r : Fin 4) : C.degree (v r) < n := by
-    have hm := P.label_mem_inside (q,r)
+  have hd (r : Fin 4) : C.q8 (v r) < n := by
+    have hm := P.q58 (q,r)
     have hpos := card_pos.mpr ⟨_,hm⟩
-    rw [C.card_insideLabels] at hpos
-    change C.degree (P.output (q,r)) < n
+    rw [C.q56] at hpos
+    change C.q8 (P.q21 (q,r)) < n
     omega
-  have hsum : (n : ℝ) ≤ ∑ r : Fin 4, (C.degree (v r) : ℝ) := by
-    have he := C.star_degree (s.adj 0) (s.adj 1) (s.adj 2)
+  have hsum : (n : ℝ) ≤ ∑ r : Fin 4, (C.q8 (v r) : ℝ) := by
+    have he := C.q83 (s.adj 0) (s.adj 1) (s.adj 2)
       (fun h => by have := s.vertex.injective h; contradiction)
       (fun h => by have := s.vertex.injective h; contradiction)
       (fun h => by have := s.vertex.injective h; contradiction)
@@ -1653,74 +1653,74 @@ lemma MarkedPacking.star_weight (hn : 0 < n) (q : P.Active) :
   let c : ℝ := (8:ℝ)/(9*(n:ℝ))
   calc
     (2/3 : ℝ) = c*(n:ℝ) - 4*(1/18) := by dsimp [c]; field_simp; norm_num
-    _ ≤ c * (∑ r : Fin 4, (C.degree (v r) : ℝ)) - 4*(1/18) := by
+    _ ≤ c * (∑ r : Fin 4, (C.q8 (v r) : ℝ)) - 4*(1/18) := by
       gcongr
-    _ = ∑ r : Fin 4, (c*(C.degree (v r) : ℝ) - 1/18) := by
+    _ = ∑ r : Fin 4, (c*(C.q8 (v r) : ℝ) - 1/18) := by
       rw [sum_sub_distrib,← mul_sum]
       simp
-    _ ≤ ∑ r : Fin 4, C.weight (P.output (q,r)) := by
+    _ ≤ ∑ r : Fin 4, C.q35 (P.q21 (q,r)) := by
       apply sum_le_sum
       intro r _
-      exact weight_tangent (by exact_mod_cast hn) (by have := hd r; exact_mod_cast this)
+      exact q104 (by exact_mod_cast hn) (by have := hd r; exact_mod_cast this)
 
-lemma MarkedPacking.weight_count (hn : 0 < n) :
-    (2/3 : ℝ) * (P.goodPairs.card : ℝ) ≤ (C.totalDegree : ℝ) := by
+lemma q0.q117 (hn : 0 < n) :
+    (2/3 : ℝ) * (P.q22.card : ℝ) ≤ (C.q14 : ℝ) := by
   classical
-  have h₁ : (2/3 : ℝ) * (P.goodPairs.card : ℝ) ≤
-      ∑ r : P.Occurrence, C.weight (P.output r) := by
+  have h₁ : (2/3 : ℝ) * (P.q22.card : ℝ) ≤
+      ∑ r : P.q13, C.q35 (P.q21 r) := by
     rw [Fintype.sum_prod_type]
     calc
-      _ = ∑ _q : P.Active, (2/3 : ℝ) := by simp [mul_comm]
-      _ ≤ _ := sum_le_sum (fun q _ => P.star_weight hn q)
+      _ = ∑ _q : P.q81, (2/3 : ℝ) := by simp [mul_comm]
+      _ ≤ _ := sum_le_sum (fun q _ => P.q126 hn q)
   refine h₁.trans ?_
-  have hm : ∀ r ∈ (univ : Finset P.Occurrence), P.output r ∈ C.outside :=
-    fun r _ => P.output_outside r
-  rw [← sum_fiberwise_of_maps_to hm (fun r => C.weight (P.output r)), Coil.totalDegree, Nat.cast_sum]
+  have hm : ∀ r ∈ (univ : Finset P.q13), P.q21 r ∈ C.q3 :=
+    fun r _ => P.q107 r
+  rw [← sum_fiberwise_of_maps_to hm (fun r => C.q35 (P.q21 r)), q4.q14, Nat.cast_sum]
   apply sum_le_sum
   intro v hv
-  change (∑ r ∈ P.fiber v, C.weight (P.output r)) ≤ _
-  have he : (∑ r ∈ P.fiber v, C.weight (P.output r)) =
-      (P.fiber v).card * C.weight v := by
+  change (∑ r ∈ P.q66 v, C.q35 (P.q21 r)) ≤ _
+  have he : (∑ r ∈ P.q66 v, C.q35 (P.q21 r)) =
+      (P.q66 v).card * C.q35 v := by
     calc
-      _ = (∑ _r ∈ P.fiber v, C.weight v) := by
+      _ = (∑ _r ∈ P.q66 v, C.q35 v) := by
         apply sum_congr rfl
         intro r hr
         rw [(mem_filter.mp hr).2]
       _ = _ := by simp
   rw [he]
-  have hd := C.degree_le v
-  have hcard : ((P.fiber v).card : ℝ) ≤ 2 * ((n : ℝ) - (C.degree v : ℝ)) := by
-    have hcast : ((P.fiber v).card : ℝ) ≤ 2 * (↑(n - C.degree v) : ℝ) := by
-      exact_mod_cast P.fiber_count v
+  have hd := C.q133 v
+  have hcard : ((P.q66 v).card : ℝ) ≤ 2 * ((n : ℝ) - (C.q8 v : ℝ)) := by
+    have hcast : ((P.q66 v).card : ℝ) ≤ 2 * (↑(n - C.q8 v) : ℝ) := by
+      exact_mod_cast P.q128 v
     rwa [Nat.cast_sub hd] at hcast
-  have hnn : 0 ≤ C.weight v := by
-    unfold Coil.weight
+  have hnn : 0 ≤ C.q35 v := by
+    unfold q4.q35
     exact div_nonneg (by positivity) (mul_nonneg (by norm_num) (sub_nonneg.mpr (by exact_mod_cast hd)))
   refine (mul_le_mul_of_nonneg_right hcard hnn).trans ?_
-  unfold Coil.weight
-  by_cases h0 : (2 : ℝ)*((n:ℝ)-(C.degree v:ℝ)) = 0
+  unfold q4.q35
+  by_cases h0 : (2 : ℝ)*((n:ℝ)-(C.q8 v:ℝ)) = 0
   · simp [h0]
   · rw [mul_div_cancel₀ _ h0]
 
-lemma Coil.deficit (C : Coil n L) (hn : 0 < n) :
-    ((L/18 : ℕ) : ℝ)*(Real.sqrt (n : ℝ)/Real.sqrt 6 - 6) ≤ C.totalDegree := by
+lemma q4.q136 (C : q4 n L) (hn : 0 < n) :
+    ((L/18 : ℕ) : ℝ)*(Real.sqrt (n : ℝ)/Real.sqrt 6 - 6) ≤ C.q14 := by
   by_cases hL : 18 ≤ L
-  · obtain ⟨P⟩ := C.make_packing (by omega : 9 ≤ L)
+  · obtain ⟨P⟩ := C.q122 (by omega : 9 ≤ L)
     have hk : 0 < L/18 := by omega
-    have hm : 0 < P.largeVertices.card := by
+    have hm : 0 < P.q5.card := by
       let i : Fin (L/18) := ⟨0,hk⟩
       exact card_pos.mpr ⟨P.N i,mem_image.mpr ⟨i,mem_univ _,rfl⟩⟩
-    have hhigh : (n : ℝ)*(P.largeVertices.card : ℝ) ≤ 4*(C.totalDegree : ℝ) := by
-      exact_mod_cast P.high_count
+    have hhigh : (n : ℝ)*(P.q5.card : ℝ) ≤ 4*(C.q14 : ℝ) := by
+      exact_mod_cast P.q130
     have hpair : ((L/18 : ℕ) : ℝ)*((L/18 : ℕ) : ℝ) ≤
-        (P.largeVertices.card : ℝ)*(P.samePairs.card : ℝ) := by
-      exact_mod_cast P.samePairs_cauchy
-    have hgood : (P.samePairs.card : ℝ) ≤ (P.goodPairs.card : ℝ) + 16*((L/18 : ℕ) : ℝ) := by
-      exact_mod_cast P.good_count
-    have hw := P.weight_count hn
-    have hh := mul_le_mul_of_nonneg_left hgood (show 0 ≤ (P.largeVertices.card : ℝ) by positivity)
-    have hh' := mul_le_mul_of_nonneg_right hw (show 0 ≤ (P.largeVertices.card : ℝ) by positivity)
-    apply degree_from_two_estimates (by positivity) (by exact_mod_cast hk) (by exact_mod_cast hm)
+        (P.q5.card : ℝ)*(P.q32.card : ℝ) := by
+      exact_mod_cast P.q97
+    have hgood : (P.q32.card : ℝ) ≤ (P.q22.card : ℝ) + 16*((L/18 : ℕ) : ℝ) := by
+      exact_mod_cast P.q131
+    have hw := P.q117 hn
+    have hh := mul_le_mul_of_nonneg_left hgood (show 0 ≤ (P.q5.card : ℝ) by positivity)
+    have hh' := mul_le_mul_of_nonneg_right hw (show 0 ≤ (P.q5.card : ℝ) by positivity)
+    apply q70 (by positivity) (by exact_mod_cast hk) (by exact_mod_cast hm)
       (by positivity) hhigh
     nlinarith only [hpair,hh,hh']
   · have hdiv : L/18=0 := by omega
@@ -1730,10 +1730,10 @@ end CoilBound
 
 theorem snake_full : type_of% @SnakeInBox.coil_upper_bound := by
   intro n hn
-  change (SnakeInBox.LongestCoilInTheBox n : ℝ) ≤ CoilBound.finalBound n
-  apply CoilBound.final_of_coils hn
+  change (SnakeInBox.LongestCoilInTheBox n : ℝ) ≤ CoilBound.q16 n
+  apply CoilBound.q109 hn
   intro L C
-  exact CoilBound.final_bound_arithmetic hn (C.real_degree_identity hn) (fun _ => C.deficit (by omega))
+  exact CoilBound.q80 hn (C.q84 hn) (fun _ => C.q136 (by omega))
 
 
 theorem OMA.solution : OMA.R_SnakeInBox_coil_upper_bound_R1.H2 := by

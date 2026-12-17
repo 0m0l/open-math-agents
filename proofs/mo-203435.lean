@@ -1,40 +1,12 @@
 import OMAStatements.S_mo_203435
-import Mathlib
 
-namespace OMA.Helper_mo_203435
-
-def s : ℕ → ℕ × ℕ
-  | 0 => (5, 1)
-  | n + 1 => (55 * (s n).1 + 252 * (s n).2, 12 * (s n).1 + 55 * (s n).2)
-
-lemma s_eq (n : ℕ) : (s n).1 ^ 2 = 21 * (s n).2 ^ 2 + 4 ∧ 0 < (s n).1 ∧ 0 < (s n).2 := by
-  induction n with
-  | zero => simp [s]
-  | succ n ih =>
-    obtain ⟨h, h1, h2⟩ := ih
-    refine ⟨?_, ?_, ?_⟩
-    · simp only [s]; nlinarith [h]
-    · simp only [s]; omega
-    · simp only [s]; omega
-
-lemma s_mono : StrictMono (fun n => (s n).2) := by
-  apply strictMono_nat_of_lt_succ
-  intro n
-  obtain ⟨_, h1, h2⟩ := s_eq n
-  simp only [s]
-  omega
-
-end OMA.Helper_mo_203435
-
-open OMA.Helper_mo_203435 in
-theorem OMA.solution : type_of% @OMA.S_mo_203435.main := by
-  have hinj : Function.Injective (fun n => ((s n).1, (s n).2, (s n).2)) := by
-    intro a b hab
-    have : (s a).2 = (s b).2 := by simpa using congrArg (fun p => p.2.1) hab
-    exact s_mono.injective this
-  refine Set.infinite_of_injective_forall_mem hinj ?_
-  intro n
-  obtain ⟨h, h1, h2⟩ := s_eq n
-  refine ⟨h1, h2, rfl, ?_⟩
-  simp only
-  nlinarith [h]
+-- Use Mathlib Pell sequences for a = 55 (d = 3024 = 21*12^2): x = 2 xn, y = z = 24 yn gives x^2 = 4 + 21 y^2.
+open Pell in
+theorem OMA.solution : type_of% @OMA.S_mo_203435.main :=
+  have a : 1 < 55 := by omega
+  Set.infinite_of_injective_forall_mem (f := fun n => (2 * xn a (n+1), 24 * yn a (n+1), 24 * yn a (n+1)))
+    (fun m n h => Nat.succ_injective <| (strictMono_y a).injective <| mul_left_cancel₀ (by omega) (congrArg (·.2.1) h)) fun n => by
+    have h : _ - 3024 * _ * _ = 1 := pell_eq a (n+1)
+    have := x_pos a (n+1)
+    have := yn_ge_n a (n+1)
+    refine ⟨?_, ?_, rfl, ?_⟩ <;> ring_nf at * <;> omega

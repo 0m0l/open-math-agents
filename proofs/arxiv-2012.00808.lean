@@ -230,100 +230,39 @@ private lemma fin4_B3_nonneg (m : ℕ) (g : TokenVert (Fin 4) m → ℝ) :
       exact le_of_eq (by ring)
     · -- m = 1: 4 singletons
       let v : Fin 4 → TokenVert (Fin 4) 1 := fun i => ⟨{i}, Finset.card_singleton i⟩
-      have hbij : Function.Bijective v := by
-        refine ⟨fun i j h => ?_, fun S => ?_⟩
-        · have := congrArg Subtype.val h
-          exact Finset.singleton_injective this
-        · obtain ⟨i, hi⟩ := Finset.card_eq_one.mp S.property
-          exact ⟨i, Subtype.ext hi.symm⟩
-      have hsum : ∀ F : TokenVert (Fin 4) 1 → ℝ, (∑ S, F S) = ∑ i : Fin 4, F (v i) :=
-        fun F => (Equiv.sum_comp (Equiv.ofBijective v hbij) F).symm
-      have hperm : ∀ (a b i : Fin 4), permToken (Equiv.swap a b) (v i) = v (Equiv.swap a b i) := by
-        intro a b i; ext x; simp [permToken, v]
+      have hsum : ∀ F : TokenVert (Fin 4) 1 → ℝ, ∑ S, F S = ∑ i, F (v i) :=
+        fun F => (Equiv.sum_comp (Equiv.ofBijective v (by decide)) F).symm
+      have hperm : ∀ a b i : Fin 4, permToken (Equiv.swap a b) (v i) = v (Equiv.swap a b i) := by
+        decide
       have hsw : ∀ (a b i : Fin 4), Equiv.swap a b i = if i = a then b else if i = b then a else i :=
         fun a b i => Equiv.swap_apply_def a b i
       unfold ip Mop swapOp
       simp_rw [hsum, hperm, Fin.sum_univ_four]
       simp only [hsw, Fin.isValue, Fin.reduceEq, ↓reduceIte]
       exact le_of_eq (by ring)
-    · -- m = 2: 6 pairs, exact 3-square SOS!
-      let pairs : Fin 6 → Finset (Fin 4) :=
-        ![{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}]
-      let v : Fin 6 → TokenVert (Fin 4) 2 := fun i => ⟨pairs i, by fin_cases i <;> decide⟩
-      have hv_univ : (Finset.univ : Finset (TokenVert (Fin 4) 2)) =
-          ([v 0, v 1, v 2, v 3, v 4, v 5] : List _).toFinset := by
-        ext ⟨S, hS⟩
-        simp only [Finset.mem_univ, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false,
-          true_iff]
-        obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hS
-        fin_cases a <;> fin_cases b <;> simp_all [v, pairs] <;> decide
-      have hnodup : ([v 0, v 1, v 2, v 3, v 4, v 5] : List (TokenVert (Fin 4) 2)).Nodup := by
-        decide
-      have hsum : ∀ F : TokenVert (Fin 4) 2 → ℝ,
-          (∑ S, F S) = F (v 0) + F (v 1) + F (v 2) + F (v 3) + F (v 4) + F (v 5) := by
-        intro F
-        rw [hv_univ, List.sum_toFinset _ hnodup]
-        simp [add_assoc]
-      have h10 : ∀ i : Fin 6, permToken (Equiv.swap 1 0) (v i) = v (![0, 3, 4, 1, 2, 5] i) := by
-        intro i; fin_cases i <;> decide
-      have h20 : ∀ i : Fin 6, permToken (Equiv.swap 2 0) (v i) = v (![3, 1, 5, 0, 4, 2] i) := by
-        intro i; fin_cases i <;> decide
-      have h30 : ∀ i : Fin 6, permToken (Equiv.swap 3 0) (v i) = v (![4, 5, 2, 3, 0, 1] i) := by
-        intro i; fin_cases i <;> decide
-      have h12 : ∀ i : Fin 6, permToken (Equiv.swap 1 2) (v i) = v (![1, 0, 2, 3, 5, 4] i) := by
-        intro i; fin_cases i <;> decide
-      have h13 : ∀ i : Fin 6, permToken (Equiv.swap 1 3) (v i) = v (![2, 1, 0, 5, 4, 3] i) := by
-        intro i; fin_cases i <;> decide
-      have h23 : ∀ i : Fin 6, permToken (Equiv.swap 2 3) (v i) = v (![0, 2, 1, 4, 3, 5] i) := by
-        intro i; fin_cases i <;> decide
+    · let v : Fin 6 → TokenVert (Fin 4) 2 := fun i =>
+        ⟨![{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}] i, by fin_cases i <;> decide⟩
+      have hsum : ∀ F : TokenVert (Fin 4) 2 → ℝ, ∑ S, F S = ∑ i, F (v i) :=
+        fun F => (Equiv.sum_comp (Equiv.ofBijective v (by decide)) F).symm
+      have h10 : ∀ i, permToken (Equiv.swap 1 0) (v i) = v (![0, 3, 4, 1, 2, 5] i) := by decide
+      have h20 : ∀ i, permToken (Equiv.swap 2 0) (v i) = v (![3, 1, 5, 0, 4, 2] i) := by decide
+      have h30 : ∀ i, permToken (Equiv.swap 3 0) (v i) = v (![4, 5, 2, 3, 0, 1] i) := by decide
+      have h12 : ∀ i, permToken (Equiv.swap 1 2) (v i) = v (![1, 0, 2, 3, 5, 4] i) := by decide
+      have h13 : ∀ i, permToken (Equiv.swap 1 3) (v i) = v (![2, 1, 0, 5, 4, 3] i) := by decide
+      have h23 : ∀ i, permToken (Equiv.swap 2 3) (v i) = v (![0, 2, 1, 4, 3, 5] i) := by decide
       unfold ip Mop swapOp
-      simp only [hsum, h10, h20, h30, h12, h13, h23, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val]
-      set x0 := g (v 0); set x1 := g (v 1); set x2 := g (v 2)
-      set x3 := g (v 3); set x4 := g (v 4); set x5 := g (v 5)
-      have hsos :
-          4 * (x0 * x0 + x1 * x1 + x2 * x2 + x3 * x3 + x4 * x4 + x5 * x5) -
-            (2 * (x0 * (x3 + x4 - x0) + x3 * (x1 + x5 - x2) + x4 * (x5 + x2 - x1) +
-                  x1 * (x0 + x3 - x4) + x2 * (x4 + x0 - x3) + x5 * (x2 + x1 - x5)) +
-             2 * ((x0 + x3 - x1) * (x0 + x4 - x2) + (x3 + x1 - x0) * (x3 + x5 - x1) +
-                  (x4 + x5 - x2) * (x4 + x2 - x0) + (x1 + x0 - x3) * (x1 + x3 - x5) +
-                  (x2 + x4 - x5) * (x2 + x0 - x4) + (x5 + x2 - x4) * (x5 + x1 - x3))) =
-          2 * ((x0 + x5 - x1 - x4) ^ 2 + (x1 + x4 - x2 - x3) ^ 2 + (x2 + x3 - x0 - x5) ^ 2) := by
-        ring
-      rw [hsos]
-      positivity
+      simp only [hsum, Fin.sum_univ_succ, Fin.sum_univ_zero, h10, h20, h30, h12, h13, h23]
+      simp
+      linarith [sq_nonneg (g (v 0) + g (v 5) - g (v 1) - g (v 4)),
+        sq_nonneg (g (v 1) + g (v 4) - g (v 2) - g (v 3)),
+        sq_nonneg (g (v 2) + g (v 3) - g (v 0) - g (v 5))]
     · -- m = 3: 4 triples (complement of m = 1)
       let v : Fin 4 → TokenVert (Fin 4) 3 := fun i =>
-        ⟨Finset.univ.erase i, by rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]⟩
-      have hbij : Function.Bijective v := by
-        refine ⟨fun i j h => ?_, fun S => ?_⟩
-        · have heq : Finset.univ.erase i = Finset.univ.erase j := congrArg Subtype.val h
-          by_contra hne
-          have : i ∈ Finset.univ.erase j := Finset.mem_erase.mpr ⟨hne, Finset.mem_univ i⟩
-          rw [← heq] at this
-          exact (Finset.mem_erase.mp this).1 rfl
-        · have hcompl : S.valᶜ.card = 1 := by
-            rw [Finset.card_compl, Fintype.card_fin, S.property]
-          obtain ⟨i, hi⟩ := Finset.card_eq_one.mp hcompl
-          refine ⟨i, Subtype.ext ?_⟩
-          ext x
-          have : x ∈ S.valᶜ ↔ x = i := by rw [hi, Finset.mem_singleton]
-          simp only [Finset.mem_compl] at this
-          simp only [v, Finset.mem_erase, Finset.mem_univ, and_true]
-          tauto
-      have hsum : ∀ F : TokenVert (Fin 4) 3 → ℝ, (∑ S, F S) = ∑ i : Fin 4, F (v i) :=
-        fun F => (Equiv.sum_comp (Equiv.ofBijective v hbij) F).symm
-      have hperm : ∀ (a b i : Fin 4), permToken (Equiv.swap a b) (v i) = v (Equiv.swap a b i) := by
-        intro a b i
-        ext x
-        simp only [permToken, v, Finset.mem_map, Equiv.coe_toEmbedding, Finset.mem_erase,
-          Finset.mem_univ, and_true]
-        constructor
-        · rintro ⟨y, hy, rfl⟩
-          exact fun h => hy ((Equiv.swap a b).injective h)
-        · intro hx
-          refine ⟨Equiv.swap a b x, ?_, by simp⟩
-          intro h; apply hx; rw [← h]; simp
+        ⟨Finset.univ.erase i, by simp⟩
+      have hsum : ∀ F : TokenVert (Fin 4) 3 → ℝ, ∑ S, F S = ∑ i, F (v i) :=
+        fun F => (Equiv.sum_comp (Equiv.ofBijective v (by decide)) F).symm
+      have hperm : ∀ a b i : Fin 4, permToken (Equiv.swap a b) (v i) = v (Equiv.swap a b i) := by
+        decide
       have hsw : ∀ (a b i : Fin 4), Equiv.swap a b i = if i = a then b else if i = b then a else i :=
         fun a b i => Equiv.swap_apply_def a b i
       unfold ip Mop swapOp
@@ -350,186 +289,33 @@ private lemma fin4_B3_nonneg (m : ℕ) (g : TokenVert (Fin 4) m → ℝ) :
     unfold ip
     simp [Finset.univ_eq_empty]
 
-private lemma fin5_B4_sos (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 : ℝ) :
-    6 * (x0 * x0 + x1 * x1 + x2 * x2 + x3 * x3 + x4 * x4 +
-         x5 * x5 + x6 * x6 + x7 * x7 + x8 * x8 + x9 * x9) -
-      (2 * ((x0 + x4 - x1) * (x5 + x6 - x0) + (x4 + x1 - x0) * (x7 + x8 - x1) +
-            (x5 + x7 - x2) * (x2 + x9 - x3) + (x6 + x8 - x3) * (x9 + x3 - x2) +
-            (x1 + x0 - x4) * (x4 + x4 - x4) + (x2 + x5 - x7) * (x0 + x5 - x6) +
-            (x3 + x6 - x8) * (x6 + x0 - x5) + (x7 + x2 - x5) * (x1 + x7 - x8) +
-            (x8 + x3 - x6) * (x8 + x1 - x7) + (x9 + x9 - x9) * (x3 + x2 - x9)) +
-       2 * ((x0 + x5 - x2) * (x4 + x6 - x0) + (x4 + x7 - x1) * (x1 + x8 - x3) +
-            (x5 + x2 - x0) * (x7 + x9 - x2) + (x6 + x9 - x3) * (x8 + x3 - x1) +
-            (x1 + x4 - x7) * (x0 + x4 - x6) + (x2 + x0 - x5) * (x5 + x5 - x5) +
-            (x3 + x6 - x9) * (x6 + x0 - x4) + (x7 + x1 - x4) * (x2 + x7 - x9) +
-            (x8 + x8 - x8) * (x3 + x1 - x8) + (x9 + x3 - x6) * (x9 + x2 - x7)) +
-       2 * ((x0 + x6 - x3) * (x4 + x5 - x0) + (x4 + x8 - x1) * (x1 + x7 - x2) +
-            (x5 + x9 - x2) * (x7 + x2 - x1) + (x6 + x3 - x0) * (x8 + x9 - x3) +
-            (x1 + x4 - x8) * (x0 + x4 - x5) + (x2 + x5 - x9) * (x5 + x0 - x4) +
-            (x3 + x0 - x6) * (x6 + x6 - x6) + (x7 + x7 - x7) * (x2 + x1 - x7) +
-            (x8 + x1 - x4) * (x3 + x8 - x9) + (x9 + x2 - x5) * (x9 + x3 - x8))) =
-    4 * ((x4 - x9 - x0 - x1 + x2 + x3) ^ 2 +
-         (x5 - x8 - x0 + x1 - x2 + x3) ^ 2 +
-         (x6 - x7 - x0 + x1 + x2 - x3) ^ 2) := by
-  ring
-
-private lemma permToken_swap_pair {n : ℕ} (a b p q : Fin n) (hpq : p ≠ q) :
-    permToken (Equiv.swap a b) ⟨{p, q}, Finset.card_pair hpq⟩ =
-      ⟨{Equiv.swap a b p, Equiv.swap a b q}, Finset.card_pair ((Equiv.swap a b).injective.ne hpq)⟩ := by
-  ext x; simp [permToken]
-
 private lemma fin5_B4_nonneg_m2 (h : TokenVert (Fin 5) 2 → ℝ) :
     0 ≤ 6 * ip h h -
       (2 * ip (Mop 0 1 2 h) (Mop 0 3 4 h) +
        2 * ip (Mop 0 1 3 h) (Mop 0 2 4 h) +
        2 * ip (Mop 0 1 4 h) (Mop 0 2 3 h)) := by
-  let v0 : TokenVert (Fin 5) 2 := ⟨{0, 1}, by decide⟩
-  let v1 : TokenVert (Fin 5) 2 := ⟨{0, 2}, by decide⟩
-  let v2 : TokenVert (Fin 5) 2 := ⟨{0, 3}, by decide⟩
-  let v3 : TokenVert (Fin 5) 2 := ⟨{0, 4}, by decide⟩
-  let v4 : TokenVert (Fin 5) 2 := ⟨{1, 2}, by decide⟩
-  let v5 : TokenVert (Fin 5) 2 := ⟨{1, 3}, by decide⟩
-  let v6 : TokenVert (Fin 5) 2 := ⟨{1, 4}, by decide⟩
-  let v7 : TokenVert (Fin 5) 2 := ⟨{2, 3}, by decide⟩
-  let v8 : TokenVert (Fin 5) 2 := ⟨{2, 4}, by decide⟩
-  let v9 : TokenVert (Fin 5) 2 := ⟨{3, 4}, by decide⟩
-  have hv_univ : (Finset.univ : Finset (TokenVert (Fin 5) 2)) =
-      ([v0, v1, v2, v3, v4, v5, v6, v7, v8, v9] : List _).toFinset := by
-    ext ⟨S, hS⟩
-    simp only [Finset.mem_univ, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false,
-      true_iff]
-    obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hS
-    fin_cases a <;> fin_cases b <;> simp_all [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9] <;> decide
-  have hnodup : ([v0, v1, v2, v3, v4, v5, v6, v7, v8, v9] : List _).Nodup := by
-    decide
-  have hsum : ∀ F : TokenVert (Fin 5) 2 → ℝ,
-      (∑ S, F S) = F v0 + F v1 + F v2 + F v3 + F v4 +
-                   F v5 + F v6 + F v7 + F v8 + F v9 := by
-    intro F
-    rw [hv_univ, List.sum_toFinset _ hnodup]
-    simp [add_assoc]
-  have hsw : ∀ (a b p q : Fin 5) (hpq : p ≠ q) (r s : Fin 5) (hrs : r ≠ s),
-      ({(if p = a then b else if p = b then a else p),
-        (if q = a then b else if q = b then a else q)} : Finset (Fin 5)) = {r, s} →
-      permToken (Equiv.swap a b) ⟨{p, q}, Finset.card_pair hpq⟩ = ⟨{r, s}, Finset.card_pair hrs⟩ := by
-    intro a b p q hpq r s hrs heq
-    rw [permToken_swap_pair a b p q hpq]
-    apply Subtype.ext
-    simpa only [Equiv.swap_apply_def] using heq
-  have h10_0 : permToken (Equiv.swap 1 0) v0 = v0 := hsw 1 0 0 1 (by decide) 0 1 (by decide) (by decide)
-  have h10_1 : permToken (Equiv.swap 1 0) v1 = v4 := hsw 1 0 0 2 (by decide) 1 2 (by decide) (by decide)
-  have h10_2 : permToken (Equiv.swap 1 0) v2 = v5 := hsw 1 0 0 3 (by decide) 1 3 (by decide) (by decide)
-  have h10_3 : permToken (Equiv.swap 1 0) v3 = v6 := hsw 1 0 0 4 (by decide) 1 4 (by decide) (by decide)
-  have h10_4 : permToken (Equiv.swap 1 0) v4 = v1 := hsw 1 0 1 2 (by decide) 0 2 (by decide) (by decide)
-  have h10_5 : permToken (Equiv.swap 1 0) v5 = v2 := hsw 1 0 1 3 (by decide) 0 3 (by decide) (by decide)
-  have h10_6 : permToken (Equiv.swap 1 0) v6 = v3 := hsw 1 0 1 4 (by decide) 0 4 (by decide) (by decide)
-  have h10_7 : permToken (Equiv.swap 1 0) v7 = v7 := hsw 1 0 2 3 (by decide) 2 3 (by decide) (by decide)
-  have h10_8 : permToken (Equiv.swap 1 0) v8 = v8 := hsw 1 0 2 4 (by decide) 2 4 (by decide) (by decide)
-  have h10_9 : permToken (Equiv.swap 1 0) v9 = v9 := hsw 1 0 3 4 (by decide) 3 4 (by decide) (by decide)
-  have h20_0 : permToken (Equiv.swap 2 0) v0 = v4 := hsw 2 0 0 1 (by decide) 1 2 (by decide) (by decide)
-  have h20_1 : permToken (Equiv.swap 2 0) v1 = v1 := hsw 2 0 0 2 (by decide) 0 2 (by decide) (by decide)
-  have h20_2 : permToken (Equiv.swap 2 0) v2 = v7 := hsw 2 0 0 3 (by decide) 2 3 (by decide) (by decide)
-  have h20_3 : permToken (Equiv.swap 2 0) v3 = v8 := hsw 2 0 0 4 (by decide) 2 4 (by decide) (by decide)
-  have h20_4 : permToken (Equiv.swap 2 0) v4 = v0 := hsw 2 0 1 2 (by decide) 0 1 (by decide) (by decide)
-  have h20_5 : permToken (Equiv.swap 2 0) v5 = v5 := hsw 2 0 1 3 (by decide) 1 3 (by decide) (by decide)
-  have h20_6 : permToken (Equiv.swap 2 0) v6 = v6 := hsw 2 0 1 4 (by decide) 1 4 (by decide) (by decide)
-  have h20_7 : permToken (Equiv.swap 2 0) v7 = v2 := hsw 2 0 2 3 (by decide) 0 3 (by decide) (by decide)
-  have h20_8 : permToken (Equiv.swap 2 0) v8 = v3 := hsw 2 0 2 4 (by decide) 0 4 (by decide) (by decide)
-  have h20_9 : permToken (Equiv.swap 2 0) v9 = v9 := hsw 2 0 3 4 (by decide) 3 4 (by decide) (by decide)
-  have h30_0 : permToken (Equiv.swap 3 0) v0 = v5 := hsw 3 0 0 1 (by decide) 1 3 (by decide) (by decide)
-  have h30_1 : permToken (Equiv.swap 3 0) v1 = v7 := hsw 3 0 0 2 (by decide) 2 3 (by decide) (by decide)
-  have h30_2 : permToken (Equiv.swap 3 0) v2 = v2 := hsw 3 0 0 3 (by decide) 0 3 (by decide) (by decide)
-  have h30_3 : permToken (Equiv.swap 3 0) v3 = v9 := hsw 3 0 0 4 (by decide) 3 4 (by decide) (by decide)
-  have h30_4 : permToken (Equiv.swap 3 0) v4 = v4 := hsw 3 0 1 2 (by decide) 1 2 (by decide) (by decide)
-  have h30_5 : permToken (Equiv.swap 3 0) v5 = v0 := hsw 3 0 1 3 (by decide) 0 1 (by decide) (by decide)
-  have h30_6 : permToken (Equiv.swap 3 0) v6 = v6 := hsw 3 0 1 4 (by decide) 1 4 (by decide) (by decide)
-  have h30_7 : permToken (Equiv.swap 3 0) v7 = v1 := hsw 3 0 2 3 (by decide) 0 2 (by decide) (by decide)
-  have h30_8 : permToken (Equiv.swap 3 0) v8 = v8 := hsw 3 0 2 4 (by decide) 2 4 (by decide) (by decide)
-  have h30_9 : permToken (Equiv.swap 3 0) v9 = v3 := hsw 3 0 3 4 (by decide) 0 4 (by decide) (by decide)
-  have h40_0 : permToken (Equiv.swap 4 0) v0 = v6 := hsw 4 0 0 1 (by decide) 1 4 (by decide) (by decide)
-  have h40_1 : permToken (Equiv.swap 4 0) v1 = v8 := hsw 4 0 0 2 (by decide) 2 4 (by decide) (by decide)
-  have h40_2 : permToken (Equiv.swap 4 0) v2 = v9 := hsw 4 0 0 3 (by decide) 3 4 (by decide) (by decide)
-  have h40_3 : permToken (Equiv.swap 4 0) v3 = v3 := hsw 4 0 0 4 (by decide) 0 4 (by decide) (by decide)
-  have h40_4 : permToken (Equiv.swap 4 0) v4 = v4 := hsw 4 0 1 2 (by decide) 1 2 (by decide) (by decide)
-  have h40_5 : permToken (Equiv.swap 4 0) v5 = v5 := hsw 4 0 1 3 (by decide) 1 3 (by decide) (by decide)
-  have h40_6 : permToken (Equiv.swap 4 0) v6 = v0 := hsw 4 0 1 4 (by decide) 0 1 (by decide) (by decide)
-  have h40_7 : permToken (Equiv.swap 4 0) v7 = v7 := hsw 4 0 2 3 (by decide) 2 3 (by decide) (by decide)
-  have h40_8 : permToken (Equiv.swap 4 0) v8 = v1 := hsw 4 0 2 4 (by decide) 0 2 (by decide) (by decide)
-  have h40_9 : permToken (Equiv.swap 4 0) v9 = v2 := hsw 4 0 3 4 (by decide) 0 3 (by decide) (by decide)
-  have h12_0 : permToken (Equiv.swap 1 2) v0 = v1 := hsw 1 2 0 1 (by decide) 0 2 (by decide) (by decide)
-  have h12_1 : permToken (Equiv.swap 1 2) v1 = v0 := hsw 1 2 0 2 (by decide) 0 1 (by decide) (by decide)
-  have h12_2 : permToken (Equiv.swap 1 2) v2 = v2 := hsw 1 2 0 3 (by decide) 0 3 (by decide) (by decide)
-  have h12_3 : permToken (Equiv.swap 1 2) v3 = v3 := hsw 1 2 0 4 (by decide) 0 4 (by decide) (by decide)
-  have h12_4 : permToken (Equiv.swap 1 2) v4 = v4 := hsw 1 2 1 2 (by decide) 1 2 (by decide) (by decide)
-  have h12_5 : permToken (Equiv.swap 1 2) v5 = v7 := hsw 1 2 1 3 (by decide) 2 3 (by decide) (by decide)
-  have h12_6 : permToken (Equiv.swap 1 2) v6 = v8 := hsw 1 2 1 4 (by decide) 2 4 (by decide) (by decide)
-  have h12_7 : permToken (Equiv.swap 1 2) v7 = v5 := hsw 1 2 2 3 (by decide) 1 3 (by decide) (by decide)
-  have h12_8 : permToken (Equiv.swap 1 2) v8 = v6 := hsw 1 2 2 4 (by decide) 1 4 (by decide) (by decide)
-  have h12_9 : permToken (Equiv.swap 1 2) v9 = v9 := hsw 1 2 3 4 (by decide) 3 4 (by decide) (by decide)
-  have h13_0 : permToken (Equiv.swap 1 3) v0 = v2 := hsw 1 3 0 1 (by decide) 0 3 (by decide) (by decide)
-  have h13_1 : permToken (Equiv.swap 1 3) v1 = v1 := hsw 1 3 0 2 (by decide) 0 2 (by decide) (by decide)
-  have h13_2 : permToken (Equiv.swap 1 3) v2 = v0 := hsw 1 3 0 3 (by decide) 0 1 (by decide) (by decide)
-  have h13_3 : permToken (Equiv.swap 1 3) v3 = v3 := hsw 1 3 0 4 (by decide) 0 4 (by decide) (by decide)
-  have h13_4 : permToken (Equiv.swap 1 3) v4 = v7 := hsw 1 3 1 2 (by decide) 2 3 (by decide) (by decide)
-  have h13_5 : permToken (Equiv.swap 1 3) v5 = v5 := hsw 1 3 1 3 (by decide) 1 3 (by decide) (by decide)
-  have h13_6 : permToken (Equiv.swap 1 3) v6 = v9 := hsw 1 3 1 4 (by decide) 3 4 (by decide) (by decide)
-  have h13_7 : permToken (Equiv.swap 1 3) v7 = v4 := hsw 1 3 2 3 (by decide) 1 2 (by decide) (by decide)
-  have h13_8 : permToken (Equiv.swap 1 3) v8 = v8 := hsw 1 3 2 4 (by decide) 2 4 (by decide) (by decide)
-  have h13_9 : permToken (Equiv.swap 1 3) v9 = v6 := hsw 1 3 3 4 (by decide) 1 4 (by decide) (by decide)
-  have h14_0 : permToken (Equiv.swap 1 4) v0 = v3 := hsw 1 4 0 1 (by decide) 0 4 (by decide) (by decide)
-  have h14_1 : permToken (Equiv.swap 1 4) v1 = v1 := hsw 1 4 0 2 (by decide) 0 2 (by decide) (by decide)
-  have h14_2 : permToken (Equiv.swap 1 4) v2 = v2 := hsw 1 4 0 3 (by decide) 0 3 (by decide) (by decide)
-  have h14_3 : permToken (Equiv.swap 1 4) v3 = v0 := hsw 1 4 0 4 (by decide) 0 1 (by decide) (by decide)
-  have h14_4 : permToken (Equiv.swap 1 4) v4 = v8 := hsw 1 4 1 2 (by decide) 2 4 (by decide) (by decide)
-  have h14_5 : permToken (Equiv.swap 1 4) v5 = v9 := hsw 1 4 1 3 (by decide) 3 4 (by decide) (by decide)
-  have h14_6 : permToken (Equiv.swap 1 4) v6 = v6 := hsw 1 4 1 4 (by decide) 1 4 (by decide) (by decide)
-  have h14_7 : permToken (Equiv.swap 1 4) v7 = v7 := hsw 1 4 2 3 (by decide) 2 3 (by decide) (by decide)
-  have h14_8 : permToken (Equiv.swap 1 4) v8 = v4 := hsw 1 4 2 4 (by decide) 1 2 (by decide) (by decide)
-  have h14_9 : permToken (Equiv.swap 1 4) v9 = v5 := hsw 1 4 3 4 (by decide) 1 3 (by decide) (by decide)
-  have h23_0 : permToken (Equiv.swap 2 3) v0 = v0 := hsw 2 3 0 1 (by decide) 0 1 (by decide) (by decide)
-  have h23_1 : permToken (Equiv.swap 2 3) v1 = v2 := hsw 2 3 0 2 (by decide) 0 3 (by decide) (by decide)
-  have h23_2 : permToken (Equiv.swap 2 3) v2 = v1 := hsw 2 3 0 3 (by decide) 0 2 (by decide) (by decide)
-  have h23_3 : permToken (Equiv.swap 2 3) v3 = v3 := hsw 2 3 0 4 (by decide) 0 4 (by decide) (by decide)
-  have h23_4 : permToken (Equiv.swap 2 3) v4 = v5 := hsw 2 3 1 2 (by decide) 1 3 (by decide) (by decide)
-  have h23_5 : permToken (Equiv.swap 2 3) v5 = v4 := hsw 2 3 1 3 (by decide) 1 2 (by decide) (by decide)
-  have h23_6 : permToken (Equiv.swap 2 3) v6 = v6 := hsw 2 3 1 4 (by decide) 1 4 (by decide) (by decide)
-  have h23_7 : permToken (Equiv.swap 2 3) v7 = v7 := hsw 2 3 2 3 (by decide) 2 3 (by decide) (by decide)
-  have h23_8 : permToken (Equiv.swap 2 3) v8 = v9 := hsw 2 3 2 4 (by decide) 3 4 (by decide) (by decide)
-  have h23_9 : permToken (Equiv.swap 2 3) v9 = v8 := hsw 2 3 3 4 (by decide) 2 4 (by decide) (by decide)
-  have h24_0 : permToken (Equiv.swap 2 4) v0 = v0 := hsw 2 4 0 1 (by decide) 0 1 (by decide) (by decide)
-  have h24_1 : permToken (Equiv.swap 2 4) v1 = v3 := hsw 2 4 0 2 (by decide) 0 4 (by decide) (by decide)
-  have h24_2 : permToken (Equiv.swap 2 4) v2 = v2 := hsw 2 4 0 3 (by decide) 0 3 (by decide) (by decide)
-  have h24_3 : permToken (Equiv.swap 2 4) v3 = v1 := hsw 2 4 0 4 (by decide) 0 2 (by decide) (by decide)
-  have h24_4 : permToken (Equiv.swap 2 4) v4 = v6 := hsw 2 4 1 2 (by decide) 1 4 (by decide) (by decide)
-  have h24_5 : permToken (Equiv.swap 2 4) v5 = v5 := hsw 2 4 1 3 (by decide) 1 3 (by decide) (by decide)
-  have h24_6 : permToken (Equiv.swap 2 4) v6 = v4 := hsw 2 4 1 4 (by decide) 1 2 (by decide) (by decide)
-  have h24_7 : permToken (Equiv.swap 2 4) v7 = v9 := hsw 2 4 2 3 (by decide) 3 4 (by decide) (by decide)
-  have h24_8 : permToken (Equiv.swap 2 4) v8 = v8 := hsw 2 4 2 4 (by decide) 2 4 (by decide) (by decide)
-  have h24_9 : permToken (Equiv.swap 2 4) v9 = v7 := hsw 2 4 3 4 (by decide) 2 3 (by decide) (by decide)
-  have h34_0 : permToken (Equiv.swap 3 4) v0 = v0 := hsw 3 4 0 1 (by decide) 0 1 (by decide) (by decide)
-  have h34_1 : permToken (Equiv.swap 3 4) v1 = v1 := hsw 3 4 0 2 (by decide) 0 2 (by decide) (by decide)
-  have h34_2 : permToken (Equiv.swap 3 4) v2 = v3 := hsw 3 4 0 3 (by decide) 0 4 (by decide) (by decide)
-  have h34_3 : permToken (Equiv.swap 3 4) v3 = v2 := hsw 3 4 0 4 (by decide) 0 3 (by decide) (by decide)
-  have h34_4 : permToken (Equiv.swap 3 4) v4 = v4 := hsw 3 4 1 2 (by decide) 1 2 (by decide) (by decide)
-  have h34_5 : permToken (Equiv.swap 3 4) v5 = v6 := hsw 3 4 1 3 (by decide) 1 4 (by decide) (by decide)
-  have h34_6 : permToken (Equiv.swap 3 4) v6 = v5 := hsw 3 4 1 4 (by decide) 1 3 (by decide) (by decide)
-  have h34_7 : permToken (Equiv.swap 3 4) v7 = v8 := hsw 3 4 2 3 (by decide) 2 4 (by decide) (by decide)
-  have h34_8 : permToken (Equiv.swap 3 4) v8 = v7 := hsw 3 4 2 4 (by decide) 2 3 (by decide) (by decide)
-  have h34_9 : permToken (Equiv.swap 3 4) v9 = v9 := hsw 3 4 3 4 (by decide) 3 4 (by decide) (by decide)
+  let v : Fin 10 → TokenVert (Fin 5) 2 := fun i =>
+    ⟨![{0, 1}, {0, 2}, {0, 3}, {0, 4}, {1, 2}, {1, 3}, {1, 4}, {2, 3}, {2, 4}, {3, 4}] i, by
+      fin_cases i <;> decide⟩
+  have hsum : ∀ F : TokenVert (Fin 5) 2 → ℝ, ∑ S, F S = ∑ i, F (v i) :=
+    fun F => (Equiv.sum_comp (Equiv.ofBijective v (by decide)) F).symm
+  have h10 : ∀ i, permToken (Equiv.swap 1 0) (v i) = v (![0, 4, 5, 6, 1, 2, 3, 7, 8, 9] i) := by decide
+  have h20 : ∀ i, permToken (Equiv.swap 2 0) (v i) = v (![4, 1, 7, 8, 0, 5, 6, 2, 3, 9] i) := by decide
+  have h30 : ∀ i, permToken (Equiv.swap 3 0) (v i) = v (![5, 7, 2, 9, 4, 0, 6, 1, 8, 3] i) := by decide
+  have h40 : ∀ i, permToken (Equiv.swap 4 0) (v i) = v (![6, 8, 9, 3, 4, 5, 0, 7, 1, 2] i) := by decide
+  have h12 : ∀ i, permToken (Equiv.swap 1 2) (v i) = v (![1, 0, 2, 3, 4, 7, 8, 5, 6, 9] i) := by decide
+  have h13 : ∀ i, permToken (Equiv.swap 1 3) (v i) = v (![2, 1, 0, 3, 7, 5, 9, 4, 8, 6] i) := by decide
+  have h14 : ∀ i, permToken (Equiv.swap 1 4) (v i) = v (![3, 1, 2, 0, 8, 9, 6, 7, 4, 5] i) := by decide
+  have h23 : ∀ i, permToken (Equiv.swap 2 3) (v i) = v (![0, 2, 1, 3, 5, 4, 6, 7, 9, 8] i) := by decide
+  have h24 : ∀ i, permToken (Equiv.swap 2 4) (v i) = v (![0, 3, 2, 1, 6, 5, 4, 9, 8, 7] i) := by decide
+  have h34 : ∀ i, permToken (Equiv.swap 3 4) (v i) = v (![0, 1, 3, 2, 4, 6, 5, 8, 7, 9] i) := by decide
   unfold ip Mop swapOp
-  simp only [hsum,
-    h10_0, h10_1, h10_2, h10_3, h10_4, h10_5, h10_6, h10_7, h10_8, h10_9,
-    h20_0, h20_1, h20_2, h20_3, h20_4, h20_5, h20_6, h20_7, h20_8, h20_9,
-    h30_0, h30_1, h30_2, h30_3, h30_4, h30_5, h30_6, h30_7, h30_8, h30_9,
-    h40_0, h40_1, h40_2, h40_3, h40_4, h40_5, h40_6, h40_7, h40_8, h40_9,
-    h12_0, h12_1, h12_2, h12_3, h12_4, h12_5, h12_6, h12_7, h12_8, h12_9,
-    h13_0, h13_1, h13_2, h13_3, h13_4, h13_5, h13_6, h13_7, h13_8, h13_9,
-    h14_0, h14_1, h14_2, h14_3, h14_4, h14_5, h14_6, h14_7, h14_8, h14_9,
-    h23_0, h23_1, h23_2, h23_3, h23_4, h23_5, h23_6, h23_7, h23_8, h23_9,
-    h24_0, h24_1, h24_2, h24_3, h24_4, h24_5, h24_6, h24_7, h24_8, h24_9,
-    h34_0, h34_1, h34_2, h34_3, h34_4, h34_5, h34_6, h34_7, h34_8, h34_9]
-  rw [fin5_B4_sos (h v0) (h v1) (h v2) (h v3) (h v4) (h v5) (h v6) (h v7) (h v8) (h v9)]
-  positivity
+  simp only [hsum, Fin.sum_univ_succ, Fin.sum_univ_zero, h10, h20, h30, h40, h12, h13, h14, h23,
+    h24, h34]
+  simp
+  linarith [sq_nonneg (h (v 4) - h (v 9) - h (v 0) - h (v 1) + h (v 2) + h (v 3)),
+    sq_nonneg (h (v 5) - h (v 8) - h (v 0) + h (v 1) - h (v 2) + h (v 3)),
+    sq_nonneg (h (v 6) - h (v 7) - h (v 0) + h (v 1) + h (v 2) - h (v 3))]
 
 private lemma fin5_B4_nonneg (m : ℕ) (g : TokenVert (Fin 5) m → ℝ) :
     0 ≤ 6 * ip g g -
@@ -603,14 +389,10 @@ private lemma fin5_B4_nonneg (m : ℕ) (g : TokenVert (Fin 5) m → ℝ) :
       simp only [hfix]
       exact le_of_eq (by ring)
     · let v : Fin 5 → TokenVert (Fin 5) 1 := fun i => ⟨{i}, Finset.card_singleton i⟩
-      have hbij : Function.Bijective v := by
-        refine ⟨fun i j h => Finset.singleton_injective (congrArg Subtype.val h), fun S => ?_⟩
-        obtain ⟨i, hi⟩ := Finset.card_eq_one.mp S.property
-        exact ⟨i, Subtype.ext hi.symm⟩
-      have hsum : ∀ F : TokenVert (Fin 5) 1 → ℝ, (∑ S, F S) = ∑ i : Fin 5, F (v i) :=
-        fun F => (Equiv.sum_comp (Equiv.ofBijective v hbij) F).symm
-      have hperm : ∀ (a b i : Fin 5), permToken (Equiv.swap a b) (v i) = v (Equiv.swap a b i) := by
-        intro a b i; ext x; simp [permToken, v]
+      have hsum : ∀ F : TokenVert (Fin 5) 1 → ℝ, ∑ S, F S = ∑ i, F (v i) :=
+        fun F => (Equiv.sum_comp (Equiv.ofBijective v (by decide)) F).symm
+      have hperm : ∀ a b i : Fin 5, permToken (Equiv.swap a b) (v i) = v (Equiv.swap a b i) := by
+        decide
       have hsw : ∀ (a b i : Fin 5), Equiv.swap a b i = if i = a then b else if i = b then a else i :=
         fun a b i => Equiv.swap_apply_def a b i
       unfold ip Mop swapOp

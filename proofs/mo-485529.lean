@@ -170,10 +170,7 @@ private lemma posDef2_inv_and_cs
     (d : ℝ) (hd : 0 < d)
     (hP : ∀ x : Fin 2 → ℂ, d * normSq2 x ≤ (ip2 x (P.mulVec x)).re) :
     ∃ Pinv : Matrix (Fin 2) (Fin 2) ℂ,
-      Pinv.conjTranspose = Pinv ∧
       P * Pinv = 1 ∧
-      Pinv * P = 1 ∧
-      (∀ y : Fin 2 → ℂ, 0 ≤ (ip2 y (Pinv.mulVec y)).re) ∧
       (∀ x y : Fin 2 → ℂ,
         Complex.normSq (ip2 x y) ≤
           (ip2 x (P.mulVec x)).re * (ip2 y (Pinv.mulVec y)).re) := by
@@ -231,16 +228,6 @@ private lemma posDef2_inv_and_cs
       simp [Pinv, Matrix.conjTranspose_apply, hP00_star, hP11_star, hP01_star, hP10_star,
         star_div₀, Complex.star_def]
   have hPPinv : P * Pinv = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp only [Pinv, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
-        Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-        Matrix.one_apply, ↓reduceIte, Fin.zero_eta, Fin.mk_one, Fin.reduceEq]
-    · field_simp [hdet_ne]; rw [← hdet_eq]; ring
-    · field_simp [hdet_ne]; ring
-    · field_simp [hdet_ne]; ring
-    · field_simp [hdet_ne]; rw [← hdet_eq]; ring
-  have hPinvP : Pinv * P = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp only [Pinv, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
@@ -314,7 +301,7 @@ private lemma posDef2_inv_and_cs
       rw [hquad, Complex.sub_re, Complex.ofReal_re] at hw0
       have hdiv : Complex.normSq (ip2 x y) / qy ≤ (ip2 x (P.mulVec x)).re := by linarith
       exact (div_le_iff₀ hqy_pos).mp hdiv
-  exact ⟨Pinv, hPinvH, hPPinv, hPinvP, hPinv_nn, hcs⟩
+  exact ⟨Pinv, hPPinv, hcs⟩
 
 /-! ### Section 3: Lemma 2 (One-Point Extension Lemma) -/
 
@@ -469,50 +456,28 @@ private lemma sqrt_mul_bound_of_family {α β δ γ : ℝ}
         linarith
   nlinarith [Real.sqrt_nonneg (α * β), Real.sqrt_nonneg δ]
 
+private lemma sum_lt {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → Fin n → M)
+    (h : ∀ p, f p p = 0) :
+    ∑ p, ∑ r, f p r = ∑ p, ∑ r, if p < r then f p r + f r p else 0 := by
+  have e : ∀ p r, f p r = (if p < r then f p r else 0) + if r < p then f p r else 0 := by
+    intro p r; rcases lt_trichotomy p r with h1 | rfl | h1 <;> simp [*, lt_asymm]
+  simp_rw [ite_add_zero, Finset.sum_add_distrib]
+  rw [Finset.sum_comm (γ := Fin n) (f := fun p r => if p < r then f r p else 0), ← Finset.sum_add_distrib]
+  simp_rw [← Finset.sum_add_distrib, ← e]
+
+private lemma sum_lt_sym {n : ℕ} (f : Fin n → Fin n → ℝ) (hs : ∀ p r, f r p = f p r)
+    (h0 : ∀ p, f p p = 0) :
+    ∑ p, ∑ r, (if p < r then f p r else 0) = (1 / 2) * ∑ p, ∑ r, f p r := by
+  rw [sum_lt f h0]
+  simp_rw [Finset.mul_sum, hs, mul_ite]
+  ring_nf
+
 private lemma lagrange_complex_sum {n : ℕ} (a b : Fin n → ℂ) :
     (∑ p : Fin n, ∑ r : Fin n, if p < r then
       Complex.normSq (star (a p) * b r - star (a r) * b p) else 0) =
     (∑ p : Fin n, Complex.normSq (a p)) * (∑ r : Fin n, Complex.normSq (b r)) -
       Complex.normSq (∑ p : Fin n, a p * b p) := by
-  have hsym : ∀ p r : Fin n,
-      Complex.normSq (star (a p) * b r - star (a r) * b p) =
-      Complex.normSq (star (a r) * b p - star (a p) * b r) := by
-    intro p r
-    rw [← neg_sub (star (a r) * b p) (star (a p) * b r), Complex.normSq_neg]
-  have hdouble : 2 * (∑ p : Fin n, ∑ r : Fin n, if p < r then
-      Complex.normSq (star (a p) * b r - star (a r) * b p) else 0) =
-    ∑ p : Fin n, ∑ r : Fin n, Complex.normSq (star (a p) * b r - star (a r) * b p) := by
-    have hsplit : ∀ p r : Fin n,
-        Complex.normSq (star (a p) * b r - star (a r) * b p) =
-        (if p < r then Complex.normSq (star (a p) * b r - star (a r) * b p) else 0) +
-        (if r < p then Complex.normSq (star (a p) * b r - star (a r) * b p) else 0) := by
-      intro p r
-      rcases lt_trichotomy p r with hlt | heq | hgt
-      · simp [hlt, not_lt.mpr (le_of_lt hlt)]
-      · subst heq; simp
-      · simp [hgt, not_lt.mpr (le_of_lt hgt)]
-    have hsplit_sum : (∑ p : Fin n, ∑ r : Fin n,
-        Complex.normSq (star (a p) * b r - star (a r) * b p)) =
-        (∑ p : Fin n, ∑ r : Fin n, if p < r then
-          Complex.normSq (star (a p) * b r - star (a r) * b p) else 0) +
-        (∑ p : Fin n, ∑ r : Fin n, if r < p then
-          Complex.normSq (star (a p) * b r - star (a r) * b p) else 0) := by
-      have h0 : (∑ p : Fin n, ∑ r : Fin n, Complex.normSq (star (a p) * b r - star (a r) * b p)) =
-          ∑ p : Fin n, ∑ r : Fin n,
-            ((if p < r then Complex.normSq (star (a p) * b r - star (a r) * b p) else 0) +
-             (if r < p then Complex.normSq (star (a p) * b r - star (a r) * b p) else 0)) :=
-        Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => hsplit p r
-      rw [h0]
-      simp_rw [Finset.sum_add_distrib]
-    rw [hsplit_sum]
-    have hswap : (∑ p : Fin n, ∑ r : Fin n, if r < p then
-        Complex.normSq (star (a p) * b r - star (a r) * b p) else 0) =
-      (∑ p : Fin n, ∑ r : Fin n, if p < r then
-        Complex.normSq (star (a p) * b r - star (a r) * b p) else 0) := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => ?_
-      split_ifs <;> [exact hsym r p; rfl]
-    rw [hswap]; ring
+  rw [sum_lt_sym _ (fun p r => by rw [← Complex.normSq_neg, neg_sub]) fun p => by simp]
   have hexp : ∀ p r : Fin n,
       Complex.normSq (star (a p) * b r - star (a r) * b p) =
       Complex.normSq (a p) * Complex.normSq (b r) +
@@ -958,7 +923,7 @@ private lemma one_point_extension (n : ℕ)
       intro y
       rw [hPt_quad y]
       linarith [mul_nonneg (le_of_lt hcd_pos) (hStilde_nn y)]
-    obtain ⟨Pinv, hPinvH, hPPinv, hPinvP, hPinv_nn, hPt_cs⟩ :=
+    obtain ⟨Pinv, hPPinv, hPt_cs⟩ :=
       posDef2_inv_and_cs Pt hPtH d hd_pos hPt_lb
     -- Explicit Woodbury vector η
     let w : Fin 2 → ℂ := Pinv.mulVec (Vmul r)
@@ -1294,17 +1259,8 @@ private lemma dHat_conjTranspose_mul {q : ℂ × ℂ} (hq : q ≠ (0, 0)) :
   rw [h1, one_smul]
 
 private lemma dHat_mul_conjTranspose {q : ℂ × ℂ} (hq : q ≠ (0, 0)) :
-    dHat q * (dHat q).conjTranspose = 1 := by
-  have hpos : 0 < qNormSq q := qNormSq_pos_of_ne hq
-  simp only [dHat, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul,
-    dMat_mul_conjTranspose, smul_smul, Complex.star_def, map_inv₀, Complex.conj_ofReal]
-  have h1 : (Real.sqrt (qNormSq q) : ℂ)⁻¹ * ((Real.sqrt (qNormSq q) : ℂ)⁻¹ * (qNormSq q : ℂ)) = 1 := by
-    have hsq : (Real.sqrt (qNormSq q) : ℂ) * (Real.sqrt (qNormSq q) : ℂ) = (qNormSq q : ℂ) := by
-      rw [← Complex.ofReal_mul, Real.mul_self_sqrt (le_of_lt hpos)]
-    have hne : (Real.sqrt (qNormSq q) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.mpr (ne_of_gt (Real.sqrt_pos.mpr hpos))
-    rw [← hsq]; field_simp [hne]
-  rw [h1, one_smul]
+    dHat q * (dHat q).conjTranspose = 1 :=
+  mul_eq_one_comm.mp (dHat_conjTranspose_mul hq)
 
 private noncomputable def Umat (p r : ℂ × ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   dHat (qSub p r)
@@ -1325,9 +1281,8 @@ private lemma dMat_qInv_mul {q : ℂ × ℂ} (hq : q ≠ (0, 0)) :
   rw [dMat_qInv, Matrix.smul_mul, dMat_conjTranspose_mul, smul_smul, inv_mul_cancel₀ hne, one_smul]
 
 private lemma dMat_mul_qInv {q : ℂ × ℂ} (hq : q ≠ (0, 0)) :
-    dMat q * dMat (qInv q) = 1 := by
-  have hne : (qNormSq q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt (qNormSq_pos_of_ne hq))
-  rw [dMat_qInv, Matrix.mul_smul, dMat_mul_conjTranspose, smul_smul, inv_mul_cancel₀ hne, one_smul]
+    dMat q * dMat (qInv q) = 1 :=
+  mul_eq_one_comm.mp (dMat_qInv_mul hq)
 
 private lemma mobius_identities {a b : ℂ × ℂ}
     (ha : a ≠ (0, 0)) (hb : b ≠ (0, 0)) (hab : a ≠ b) :
@@ -1686,41 +1641,10 @@ private lemma Pplus_bound_strict {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
         ip2 (z p) ((Bblock A u v w p r).mulVec (y r)) -
         ip2 (z r) ((Bblock A u v w p r).mulVec (y p))
       else 0 := by
-    have h1 : ∀ p r : Fin n,
-        ip2 (z p) ((Bblock A u v w p r).mulVec (y r)) =
-        (if p < r then ip2 (z p) ((Bblock A u v w p r).mulVec (y r)) else 0) +
-        (if r < p then ip2 (z p) ((Bblock A u v w p r).mulVec (y r)) else 0) := by
-      intro p r
-      rcases lt_trichotomy p r with hlt | heq | hgt
-      · simp [hlt, not_lt.mpr (le_of_lt hlt)]
-      · subst heq; simp [Bblock_diag, ip2]
-      · simp [hgt, not_lt.mpr (le_of_lt hgt)]
-    have h1_sum : (∑ p : Fin n, ∑ r : Fin n, ip2 (z p) ((Bblock A u v w p r).mulVec (y r))) =
-        (∑ p : Fin n, ∑ r : Fin n, if p < r then
-          ip2 (z p) ((Bblock A u v w p r).mulVec (y r)) else 0) +
-        (∑ p : Fin n, ∑ r : Fin n, if r < p then
-          ip2 (z p) ((Bblock A u v w p r).mulVec (y r)) else 0) := by
-      have h0 : (∑ p : Fin n, ∑ r : Fin n, ip2 (z p) ((Bblock A u v w p r).mulVec (y r))) =
-          ∑ p : Fin n, ∑ r : Fin n,
-            ((if p < r then ip2 (z p) ((Bblock A u v w p r).mulVec (y r)) else 0) +
-             (if r < p then ip2 (z p) ((Bblock A u v w p r).mulVec (y r)) else 0)) :=
-        Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => h1 p r
-      rw [h0]
-      simp_rw [Finset.sum_add_distrib]
-    rw [h1_sum]
-    have hswap : (∑ p : Fin n, ∑ r : Fin n, if r < p then
-          ip2 (z p) ((Bblock A u v w p r).mulVec (y r)) else 0) =
-        ∑ p : Fin n, ∑ r : Fin n, if p < r then
-          -ip2 (z r) ((Bblock A u v w p r).mulVec (y p)) else 0 := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => ?_
-      split_ifs
-      · rw [Bblock_skew hA u v w p r, Matrix.neg_mulVec]
-        simp only [ip2, Pi.neg_apply]; ring
-      · rfl
-    rw [hswap]
-    simp_rw [← Finset.sum_add_distrib]
+    rw [sum_lt _ fun p => by simp [Bblock_diag, ip2]]
     refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => ?_
+    rw [Bblock_skew hA u v w p r, Matrix.neg_mulVec]
+    simp only [ip2, Pi.neg_apply]
     split_ifs <;> ring
   -- Factor Bblock p r = (c p r : ℂ) • Umat (q p) (q r) for p < r
   set c : Fin n × Fin n → ℝ := fun pr =>
@@ -1923,9 +1847,6 @@ private def det3 {n : ℕ} (u v w : Fin n → ℂ) (p q r : Fin n) : ℂ :=
 private noncomputable def XaVal {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (u v : Fin n → ℂ) : ℝ :=
   (1 / 2 : ℝ) * ∑ p : Fin n, ∑ q : Fin n, (A p q) ^ 2 * Complex.normSq (u p * v q - u q * v p)
 
-private noncomputable def XbVal {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (v w : Fin n → ℂ) : ℝ :=
-  (1 / 2 : ℝ) * ∑ q : Fin n, ∑ r : Fin n, (A q r) ^ 2 * Complex.normSq (v q * w r - v r * w q)
-
 private def ZVal {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (u v w : Fin n → ℂ) : ℂ :=
   ∑ p : Fin n, ∑ q : Fin n, ∑ r : Fin n,
     ((A p q * A q r : ℝ) : ℂ) * u p * v q * w r * star (det3 u v w p q r)
@@ -1936,93 +1857,13 @@ private lemma XaVal_nonneg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (u v : Fin
   refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => Finset.sum_nonneg fun q _ => ?_)
   exact mul_nonneg (sq_nonneg _) (Complex.normSq_nonneg _)
 
-private lemma XbVal_nonneg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (v w : Fin n → ℂ) :
-    0 ≤ XbVal A v w := by
-  simp only [XbVal]
-  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun q _ => Finset.sum_nonneg fun r _ => ?_)
-  exact mul_nonneg (sq_nonneg _) (Complex.normSq_nonneg _)
-
-private lemma sum_lt_Mentry_eq_Xa {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
-    (hA : ∀ i j, A i j = A j i) (u : Fin n → ℂ) (v : Fin n → ℝ) :
-    (∑ p : Fin n, ∑ r : Fin n, if p < r then Complex.normSq (Mentry A u v p r) else 0) =
-      XaVal A u (fun p => (v p : ℂ)) := by
-  have hdouble : 2 * (∑ p : Fin n, ∑ r : Fin n, if p < r then
-      Complex.normSq (Mentry A u v p r) else 0) =
-      ∑ p : Fin n, ∑ r : Fin n, Complex.normSq (Mentry A u v p r) := by
-    have hsplit : ∀ p r : Fin n,
-        Complex.normSq (Mentry A u v p r) =
-        (if p < r then Complex.normSq (Mentry A u v p r) else 0) +
-        (if r < p then Complex.normSq (Mentry A u v p r) else 0) := by
-      intro p r
-      rcases lt_trichotomy p r with hlt | heq | hgt
-      · simp [hlt, not_lt.mpr (le_of_lt hlt)]
-      · subst heq; simp [Mentry]
-      · simp [hgt, not_lt.mpr (le_of_lt hgt)]
-    have hsplit_sum : (∑ p : Fin n, ∑ r : Fin n, Complex.normSq (Mentry A u v p r)) =
-        (∑ p : Fin n, ∑ r : Fin n, if p < r then Complex.normSq (Mentry A u v p r) else 0) +
-        (∑ p : Fin n, ∑ r : Fin n, if r < p then Complex.normSq (Mentry A u v p r) else 0) := by
-      have h0 : (∑ p : Fin n, ∑ r : Fin n, Complex.normSq (Mentry A u v p r)) =
-          ∑ p : Fin n, ∑ r : Fin n,
-            ((if p < r then Complex.normSq (Mentry A u v p r) else 0) +
-             (if r < p then Complex.normSq (Mentry A u v p r) else 0)) :=
-        Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => hsplit p r
-      rw [h0]
-      simp_rw [Finset.sum_add_distrib]
-    rw [hsplit_sum]
-    have hswap : (∑ p : Fin n, ∑ r : Fin n, if r < p then
-        Complex.normSq (Mentry A u v p r) else 0) =
-        ∑ p : Fin n, ∑ r : Fin n, if p < r then Complex.normSq (Mentry A u v p r) else 0 := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => ?_
-      split_ifs <;> [rw [Mentry_skew hA, Complex.normSq_neg]; rfl]
-    rw [hswap]; ring
-  have heq : (∑ p : Fin n, ∑ r : Fin n, Complex.normSq (Mentry A u v p r)) =
-      ∑ p : Fin n, ∑ r : Fin n, (A p r) ^ 2 * Complex.normSq (u p * (v r : ℂ) - u r * (v p : ℂ)) := by
-    refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => ?_
-    simp only [Mentry, map_mul, Complex.normSq_ofReal, sq]
-  simp only [XaVal]
-  linarith
-
-private lemma sum_lt_Nentry_eq_Xb {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
-    (hA : ∀ i j, A i j = A j i) (v : Fin n → ℝ) (w : Fin n → ℂ) :
-    (∑ p : Fin n, ∑ r : Fin n, if p < r then Complex.normSq (Nentry A v w p r) else 0) =
-      XbVal A (fun p => (v p : ℂ)) w := by
-  have hdouble : 2 * (∑ p : Fin n, ∑ r : Fin n, if p < r then
-      Complex.normSq (Nentry A v w p r) else 0) =
-      ∑ p : Fin n, ∑ r : Fin n, Complex.normSq (Nentry A v w p r) := by
-    have hsplit : ∀ p r : Fin n,
-        Complex.normSq (Nentry A v w p r) =
-        (if p < r then Complex.normSq (Nentry A v w p r) else 0) +
-        (if r < p then Complex.normSq (Nentry A v w p r) else 0) := by
-      intro p r
-      rcases lt_trichotomy p r with hlt | heq | hgt
-      · simp [hlt, not_lt.mpr (le_of_lt hlt)]
-      · subst heq; simp [Nentry]
-      · simp [hgt, not_lt.mpr (le_of_lt hgt)]
-    have hsplit_sum : (∑ p : Fin n, ∑ r : Fin n, Complex.normSq (Nentry A v w p r)) =
-        (∑ p : Fin n, ∑ r : Fin n, if p < r then Complex.normSq (Nentry A v w p r) else 0) +
-        (∑ p : Fin n, ∑ r : Fin n, if r < p then Complex.normSq (Nentry A v w p r) else 0) := by
-      have h0 : (∑ p : Fin n, ∑ r : Fin n, Complex.normSq (Nentry A v w p r)) =
-          ∑ p : Fin n, ∑ r : Fin n,
-            ((if p < r then Complex.normSq (Nentry A v w p r) else 0) +
-             (if r < p then Complex.normSq (Nentry A v w p r) else 0)) :=
-        Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => hsplit p r
-      rw [h0]
-      simp_rw [Finset.sum_add_distrib]
-    rw [hsplit_sum]
-    have hswap : (∑ p : Fin n, ∑ r : Fin n, if r < p then
-        Complex.normSq (Nentry A v w p r) else 0) =
-        ∑ p : Fin n, ∑ r : Fin n, if p < r then Complex.normSq (Nentry A v w p r) else 0 := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => ?_
-      split_ifs <;> [rw [Nentry_skew hA, Complex.normSq_neg]; rfl]
-    rw [hswap]; ring
-  have heq : (∑ p : Fin n, ∑ r : Fin n, Complex.normSq (Nentry A v w p r)) =
-      ∑ p : Fin n, ∑ r : Fin n, (A p r) ^ 2 * Complex.normSq ((v p : ℂ) * w r - (v r : ℂ) * w p) := by
-    refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun r _ => ?_
-    simp only [Nentry, map_mul, Complex.normSq_ofReal, sq]
-  simp only [XbVal]
-  linarith
+private lemma sum_lt_eq_Xa {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
+    (hA : ∀ i j, A i j = A j i) (a b : Fin n → ℂ) :
+    (∑ p, ∑ r, if p < r then Complex.normSq ((A p r : ℂ) * (a p * b r - a r * b p)) else 0) =
+      XaVal A a b := by
+  rw [sum_lt_sym _ (fun p r => by rw [hA, ← Complex.normSq_neg, ← mul_neg, neg_sub])
+    fun p => by simp]
+  simp only [XaVal, map_mul, Complex.normSq_ofReal, sq]
 
 private lemma psd_diff_commutator_bound {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : ∀ i j, A i j = A j i)
@@ -2031,7 +1872,7 @@ private lemma psd_diff_commutator_bound {n : ℕ} {A : Matrix (Fin n) (Fin n) �
     4 * (∑ p : Fin n, ∑ r : Fin n, star (α p) *
       (∑ q : Fin n, (Mentry A u v p q * Nentry A v w q r -
         Nentry A v w p q * Mentry A u v q r)) * β r).re ≤
-      (XaVal A u (fun p => (v p : ℂ)) + XbVal A (fun p => (v p : ℂ)) w) *
+      (XaVal A u (fun p => (v p : ℂ)) + XaVal A (fun p => (v p : ℂ)) w) *
         ((∑ p : Fin n, Complex.normSq (α p)) + (∑ p : Fin n, Complex.normSq (β p))) := by
   let z : Fin n → Fin 2 → ℂ := fun p => ![α p, β p]
   let yP : Fin n → Fin 2 → ℂ := fun q =>
@@ -2122,7 +1963,7 @@ private lemma psd_diff_commutator_bound {n : ℕ} {A : Matrix (Fin n) (Fin n) �
     congr 2; refine Finset.sum_congr rfl fun q _ => by ring
   -- Step B: Bound ∑ normSq2 (yM q) via Pplus_bound_nonneg applied to (u, v, -w)
   have hyM_bound : (∑ q : Fin n, normSq2 (yM q)) ≤
-      (XaVal A u (fun p => (v p : ℂ)) + XbVal A (fun p => (v p : ℂ)) w) *
+      (XaVal A u (fun p => (v p : ℂ)) + XaVal A (fun p => (v p : ℂ)) w) *
         (∑ p : Fin n, normSq2 (z p)) := by
     have hP := Pplus_bound_nonneg hA u (-w) v hv z yM
     have hsum_eq : (∑ p : Fin n, ∑ r : Fin n, ip2 (z p) ((Bblock A u v (-w) p r).mulVec (yM r))) =
@@ -2139,7 +1980,7 @@ private lemma psd_diff_commutator_bound {n : ℕ} {A : Matrix (Fin n) (Fin n) �
       refine Finset.sum_congr rfl fun p _ => ip2_mulVec _ _ _
     have hX_eq : (∑ p : Fin n, ∑ r : Fin n, if p < r then
         Complex.normSq (Mentry A u v p r) + Complex.normSq (Nentry A v (-w) p r) else 0) =
-        XaVal A u (fun p => (v p : ℂ)) + XbVal A (fun p => (v p : ℂ)) w := by
+        XaVal A u (fun p => (v p : ℂ)) + XaVal A (fun p => (v p : ℂ)) w := by
       have hsplit : ∀ p r : Fin n,
           (if p < r then Complex.normSq (Mentry A u v p r) + Complex.normSq (Nentry A v (-w) p r) else 0) =
           (if p < r then Complex.normSq (Mentry A u v p r) else 0) +
@@ -2151,13 +1992,13 @@ private lemma psd_diff_commutator_bound {n : ℕ} {A : Matrix (Fin n) (Fin n) �
           rw [this, Complex.normSq_neg]
         · simp
       simp_rw [hsplit, Finset.sum_add_distrib]
-      rw [sum_lt_Mentry_eq_Xa hA, sum_lt_Nentry_eq_Xb hA]
+      exact congrArg₂ (· + ·) (sum_lt_eq_Xa hA _ _) (sum_lt_eq_Xa hA _ _)
     rw [hsum_eq, Complex.normSq_ofReal, hX_eq] at hP
     set S_yM : ℝ := ∑ q : Fin n, normSq2 (yM q)
     have hS_nn : 0 ≤ S_yM := Finset.sum_nonneg fun q _ => normSq2_nonneg _
     by_cases h0 : S_yM = 0
     · rw [h0]
-      exact mul_nonneg (add_nonneg (XaVal_nonneg _ _ _) (XbVal_nonneg _ _ _))
+      exact mul_nonneg (add_nonneg (XaVal_nonneg _ _ _) (XaVal_nonneg _ _ _))
         (Finset.sum_nonneg fun p _ => normSq2_nonneg _)
     · have hpos : 0 < S_yM := lt_of_le_of_ne hS_nn (Ne.symm h0)
       nlinarith
@@ -2175,12 +2016,12 @@ private lemma normSq_Z_le_Xa_Xb_nonneg {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ
     (hu : ∑ p : Fin n, Complex.normSq (u p) = 1)
     (hw : ∑ p : Fin n, Complex.normSq (w p) = 1) :
     Complex.normSq (ZVal A u (fun p => (v p : ℂ)) w) ≤
-      XaVal A u (fun p => (v p : ℂ)) * XbVal A (fun p => (v p : ℂ)) w := by
+      XaVal A u (fun p => (v p : ℂ)) * XaVal A (fun p => (v p : ℂ)) w := by
   set Z : ℂ := ZVal A u (fun p => (v p : ℂ)) w
   set Xa : ℝ := XaVal A u (fun p => (v p : ℂ))
-  set Xb : ℝ := XbVal A (fun p => (v p : ℂ)) w
+  set Xb : ℝ := XaVal A (fun p => (v p : ℂ)) w
   have hXa_nn : 0 ≤ Xa := XaVal_nonneg _ _ _
-  have hXb_nn : 0 ≤ Xb := XbVal_nonneg _ _ _
+  have hXb_nn : 0 ≤ Xb := XaVal_nonneg _ _ _
   -- Commutator identity: ∑ p, ∑ r, star(u p) * ([M, N]_{p r}) * star(w r) = star Z
   have hcomm_Z : (∑ p : Fin n, ∑ r : Fin n, star (u p) *
       (∑ q : Fin n, (Mentry A u v p q * Nentry A v w q r -
@@ -2266,8 +2107,8 @@ private lemma normSq_Z_le_Xa_Xb_nonneg {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ
       have h1 : (t : ℂ) * u p * (v q : ℂ) - (t : ℂ) * u q * (v p : ℂ) =
           (t : ℂ) * (u p * (v q : ℂ) - u q * (v p : ℂ)) := by ring
       rw [h1, map_mul, Complex.normSq_ofReal]; ring
-    have hXb_sc : XbVal A (fun p => (v p : ℂ)) wt = t⁻¹ ^ 2 * Xb := by
-      simp only [Xb, XbVal, wt]
+    have hXb_sc : XaVal A (fun p => (v p : ℂ)) wt = t⁻¹ ^ 2 * Xb := by
+      simp only [Xb, XaVal, wt]
       rw [mul_left_comm]
       congr 1
       rw [Finset.mul_sum]
@@ -2350,7 +2191,7 @@ private lemma normSq_Z_le_Xa_Xb {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     (u v w : Fin n → ℂ)
     (hu : ∑ p : Fin n, Complex.normSq (u p) = 1)
     (hw : ∑ p : Fin n, Complex.normSq (w p) = 1) :
-    Complex.normSq (ZVal A u v w) ≤ XaVal A u v * XbVal A v w := by
+    Complex.normSq (ZVal A u v w) ≤ XaVal A u v * XaVal A v w := by
   let vR : Fin n → ℝ := fun p => Real.sqrt (Complex.normSq (v p))
   let φ : Fin n → ℂ := fun p => if v p = 0 then 1 else star (v p) / (vR p : ℂ)
   have hφ_norm : ∀ p, Complex.normSq (φ p) = 1 := by
@@ -2384,8 +2225,8 @@ private lemma normSq_Z_le_Xa_Xb {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     have h1 : u' p * (vR q : ℂ) - u' q * (vR p : ℂ) = φ p * φ q * (u p * v q - u q * v p) := by
       simp only [u', ← hφ_mul]; ring
     rw [h1, map_mul, map_mul, hφ_norm p, hφ_norm q, one_mul, one_mul]
-  have hXb_eq : XbVal A (fun p => (vR p : ℂ)) w' = XbVal A v w := by
-    simp only [XbVal]
+  have hXb_eq : XaVal A (fun p => (vR p : ℂ)) w' = XaVal A v w := by
+    simp only [XaVal]
     congr 1; refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun r _ => ?_
     congr 1
     have h1 : (vR q : ℂ) * w' r - (vR r : ℂ) * w' q = φ q * φ r * (v q * w r - v r * w q) := by
@@ -2424,143 +2265,6 @@ private lemma normSq_det_of_unitary {n : ℕ} {U : Matrix (Fin n) (Fin n) ℂ}
     rw [← Matrix.det_conjTranspose, ← Matrix.det_mul, hU, Matrix.det_one]
   rw [star_mul_self_eq] at h1
   exact Complex.ofReal_injective (by simpa using h1)
-
-private lemma restricted_sum_two {n : ℕ} {U : Matrix (Fin n) (Fin n) ℂ}
-    (hU : U.conjTranspose * U = 1)
-    {j0 j1 : Fin n} (hj : j0 ≠ j1) (p q : Fin n) :
-    (∑ σ : Equiv.Perm (Fin n), if σ j0 = p ∧ σ j1 = q then sCoeff U σ else 0) =
-      U.det * (U p j0 * U q j1 * star (U p j0 * U q j1 - U q j0 * U p j1)) := by
-  let M : Matrix (Fin n) (Fin n) ℂ := Matrix.of fun r c =>
-    if c = j0 then (if r = p then U p j0 else 0)
-    else if c = j1 then (if r = q then U q j1 else 0)
-    else U r c
-  have hM_det : M.det = ∑ σ : Equiv.Perm (Fin n), if σ j0 = p ∧ σ j1 = q then sCoeff U σ else 0 := by
-    rw [Matrix.det_apply]
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    rw [unit_smul_complex]
-    by_cases hσ : σ j0 = p ∧ σ j1 = q
-    · rw [if_pos hσ]
-      simp only [sCoeff, productCoeff]
-      congr 1
-      refine Finset.prod_congr rfl fun c _ => ?_
-      simp only [M, Matrix.of_apply]
-      split_ifs with h0 _ h1 _
-      · subst h0; rw [hσ.1]
-      · subst h0; exact absurd hσ.1 ‹_›
-      · subst h1; rw [hσ.2]
-      · subst h1; exact absurd hσ.2 ‹_›
-      · rfl
-    · rw [if_neg hσ]
-      have hprod0 : (∏ c : Fin n, M (σ c) c) = 0 := by
-        by_cases h0 : σ j0 = p
-        · have h1 : σ j1 ≠ q := fun hq => hσ ⟨h0, hq⟩
-          exact Finset.prod_eq_zero (Finset.mem_univ j1) (by simp [M, hj.symm, h1])
-        · exact Finset.prod_eq_zero (Finset.mem_univ j0) (by simp [M, h0])
-      rw [hprod0, mul_zero]
-  let B : Matrix (Fin n) (Fin n) ℂ := U.conjTranspose * M
-  have hB_other : ∀ r c : Fin n, c ≠ j0 → c ≠ j1 → B r c = if r = c then 1 else 0 := by
-    intro r c hc0 hc1
-    have h1 : B r c = (U.conjTranspose * U) r c := by
-      simp only [B, Matrix.mul_apply]
-      refine Finset.sum_congr rfl fun k _ => by simp [M, hc0, hc1]
-    rw [h1, hU, Matrix.one_apply]
-  have hB_j0 : ∀ r : Fin n, B r j0 = star (U p r) * U p j0 := by
-    intro r
-    simp only [B, Matrix.mul_apply, Matrix.conjTranspose_apply, M, Matrix.of_apply, ↓reduceIte]
-    rw [Finset.sum_eq_single p]
-    · simp
-    · intro k _ hk; simp [hk]
-    · intro hp; exact absurd (Finset.mem_univ p) hp
-  have hB_j1 : ∀ r : Fin n, B r j1 = star (U q r) * U q j1 := by
-    intro r
-    simp only [B, Matrix.mul_apply, Matrix.conjTranspose_apply, M, Matrix.of_apply,
-      hj.symm, ↓reduceIte]
-    rw [Finset.sum_eq_single q]
-    · simp
-    · intro k _ hk; simp [hk]
-    · intro hq; exact absurd (Finset.mem_univ q) hq
-  have hB_det : B.det = U p j0 * U q j1 * star (U p j0 * U q j1 - U q j0 * U p j1) := by
-    rw [Matrix.det_apply]
-    let S2 : Finset (Equiv.Perm (Fin n)) := {1, Equiv.swap j0 j1}
-    have hsupp : ∀ σ : Equiv.Perm (Fin n), σ ∉ S2 →
-        Equiv.Perm.sign σ • ∏ c : Fin n, B (σ c) c = 0 := by
-      intro σ hσ
-      rw [unit_smul_complex]
-      suffices h0 : ∏ c : Fin n, B (σ c) c = 0 by rw [h0, mul_zero]
-      by_contra hne
-      have hall : ∀ c : Fin n, c ≠ j0 → c ≠ j1 → σ c = c := by
-        intro c hc0 hc1
-        by_contra hsc
-        apply hne
-        exact Finset.prod_eq_zero (Finset.mem_univ c) (by rw [hB_other (σ c) c hc0 hc1, if_neg hsc])
-      have hj0_mem : σ j0 = j0 ∨ σ j0 = j1 := by
-        by_contra h
-        push Not at h
-        have hfix := hall (σ j0) h.1 h.2
-        have := σ.injective hfix
-        exact h.1 this
-      rcases hj0_mem with h0 | h0
-      · have h1 : σ j1 = j1 := by
-          by_contra hne1
-          by_cases h10 : σ j1 = j0
-          · exact hj.symm (σ.injective (h10.trans h0.symm))
-          · have hfix := hall (σ j1) h10 hne1
-            exact hne1 (σ.injective hfix)
-        have hσ1 : σ = 1 := by
-          apply Equiv.ext; intro c
-          by_cases hc0 : c = j0
-          · subst hc0; exact h0
-          · by_cases hc1 : c = j1
-            · subst hc1; exact h1
-            · exact hall c hc0 hc1
-        exact hσ (by simp [S2, hσ1])
-      · have h1 : σ j1 = j0 := by
-          by_contra hne1
-          by_cases h11 : σ j1 = j1
-          · exact hj.symm (σ.injective (h11.trans h0.symm))
-          · have hfix := hall (σ j1) hne1 h11
-            exact h11 (σ.injective hfix)
-        have hσ2 : σ = Equiv.swap j0 j1 := by
-          apply Equiv.ext; intro c
-          by_cases hc0 : c = j0
-          · subst hc0; simp [h0]
-          · by_cases hc1 : c = j1
-            · subst hc1; simp [h1]
-            · rw [hall c hc0 hc1, Equiv.swap_apply_of_ne_of_ne hc0 hc1]
-        exact hσ (by simp [S2, hσ2])
-    rw [← Finset.sum_subset (Finset.subset_univ S2) (fun σ _ hnot => hsupp σ hnot)]
-    have h1ne : (1 : Equiv.Perm (Fin n)) ≠ Equiv.swap j0 j1 := by
-      intro h
-      have := congr_arg (fun e : Equiv.Perm (Fin n) => e j0) h
-      simp [hj] at this
-    simp only [S2, Finset.sum_pair h1ne, unit_smul_complex, map_one, Units.val_one,
-      Int.cast_one, one_mul, Equiv.Perm.sign_swap hj, Units.val_neg, Int.cast_neg,
-      neg_one_mul]
-    have hprod_eval : ∀ σ : Equiv.Perm (Fin n),
-        (∀ c, c ≠ j0 → c ≠ j1 → σ c = c) →
-        (∏ c : Fin n, B (σ c) c) = B (σ j0) j0 * B (σ j1) j1 := by
-      intro σ hfix
-      have hsub : (∏ c : Fin n, B (σ c) c) = ∏ c ∈ ({j0, j1} : Finset (Fin n)), B (σ c) c := by
-        symm
-        refine Finset.prod_subset (Finset.subset_univ _) fun c _ hc => ?_
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hc
-        rw [hB_other (σ c) c hc.1 hc.2, if_pos (hfix c hc.1 hc.2)]
-      rw [hsub, Finset.prod_pair hj]
-    rw [hprod_eval 1 (fun _ _ _ => rfl),
-      hprod_eval (Equiv.swap j0 j1) (fun c hc0 hc1 => Equiv.swap_apply_of_ne_of_ne hc0 hc1)]
-    simp only [Equiv.Perm.coe_one, id_eq, Equiv.swap_apply_left, Equiv.swap_apply_right,
-      hB_j0, hB_j1, star_sub, star_mul']
-    ring
-  have hBM : star U.det * M.det = B.det := by
-    simp only [B, Matrix.det_mul, Matrix.det_conjTranspose]
-  have hUdet : U.det * star U.det = 1 := by
-    rw [mul_star_self_eq, normSq_det_of_unitary hU]; simp
-  calc (∑ σ : Equiv.Perm (Fin n), if σ j0 = p ∧ σ j1 = q then sCoeff U σ else 0)
-      = M.det := hM_det.symm
-    _ = (U.det * star U.det) * M.det := by rw [hUdet, one_mul]
-    _ = U.det * (star U.det * M.det) := by ring
-    _ = U.det * B.det := by rw [hBM]
-    _ = U.det * (U p j0 * U q j1 * star (U p j0 * U q j1 - U q j0 * U p j1)) := by rw [hB_det]
 
 private lemma restricted_sum_three {n : ℕ} {U : Matrix (Fin n) (Fin n) ℂ}
     (hU : U.conjTranspose * U = 1)
@@ -2816,6 +2520,56 @@ private lemma restricted_sum_three {n : ℕ} {U : Matrix (Fin n) (Fin n) ℂ}
     _ = U.det * (U p j0 * U q j1 * U r j2 *
         star (det3 (fun k => U k j0) (fun k => U k j1) (fun k => U k j2) p q r)) := by rw [hB_det]
 
+private lemma perm_sum3 {n : ℕ} {U : Matrix (Fin n) (Fin n) ℂ} (hU : U.conjTranspose * U = 1)
+    {j0 j1 j2 : Fin n} (h01 : j0 ≠ j1) (h02 : j0 ≠ j2) (h12 : j1 ≠ j2)
+    (f : Fin n → Fin n → Fin n → ℂ) :
+    ∑ σ : Equiv.Perm (Fin n), sCoeff U σ * f (σ j0) (σ j1) (σ j2) =
+      ∑ p, ∑ q, ∑ r, f p q r * (U.det * (U p j0 * U q j1 * U r j2 *
+        star (det3 (fun k => U k j0) (fun k => U k j1) (fun k => U k j2) p q r))) := by
+  simp_rw [← restricted_sum_three hU h01 h02 h12, Finset.mul_sum, mul_ite, mul_zero]
+  simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (Fin n)))
+    (t := (Finset.univ : Finset (Equiv.Perm (Fin n))))]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  simp [ite_and, mul_comm]
+
+private lemma Xa_eq {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} (hA : ∀ i j, A i j = A j i)
+    (a b : Fin n → ℂ) : (XaVal A a b : ℂ) =
+      ∑ p, ∑ q, ((A p q ^ 2 : ℝ) : ℂ) * (a p * b q * star (a p * b q - a q * b p)) := by
+  have h : ∑ p, ∑ q, ((A p q ^ 2 : ℝ) : ℂ) * (a q * b p * star (a p * b q - a q * b p)) =
+      -∑ p, ∑ q, ((A p q ^ 2 : ℝ) : ℂ) * (a p * b q * star (a p * b q - a q * b p)) := by
+    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    rw [hA]; simp only [star_sub]; ring
+  have e : ∑ p, ∑ q, ((A p q ^ 2 : ℝ) : ℂ) * ((a p * b q - a q * b p) * star (a p * b q - a q * b p)) =
+      ∑ p, ∑ q, ((A p q ^ 2 : ℝ) : ℂ) * (a p * b q * star (a p * b q - a q * b p)) -
+      ∑ p, ∑ q, ((A p q ^ 2 : ℝ) : ℂ) * (a q * b p * star (a p * b q - a q * b p)) := by
+    simp_rw [← Finset.sum_sub_distrib, ← mul_sub, ← sub_mul]
+  simp only [XaVal, mul_star_self_eq, Complex.ofReal_mul, Complex.ofReal_sum] at e ⊢
+  push_cast at e h ⊢
+  linear_combination (1 / 2 : ℂ) * e - (1 / 2 : ℂ) * h
+
+private lemma F_eq {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {U : Matrix (Fin n) (Fin n) ℂ}
+    (hU : U.conjTranspose * U = 1) (hA : ∀ i j, A i j = A j i)
+    {j0 j1 j2 : Fin n} (h01 : j0 ≠ j1) (h02 : j0 ≠ j2) (h12 : j1 ≠ j2) :
+    ∑ σ : Equiv.Perm (Fin n), sCoeff U σ * ((A (σ j0) (σ j1) ^ 2 : ℝ) : ℂ) =
+      U.det * (XaVal A (fun k => U k j0) (fun k => U k j1) : ℂ) := by
+  have ho : ∀ i j, ∑ k, U k j * star (U k i) = if i = j then 1 else 0 := by
+    intro i j; rw [← Matrix.one_apply, ← hU]; simp [Matrix.mul_apply, mul_comm]
+  rw [perm_sum3 hU h01 h02 h12 (fun p q _ => ((A p q ^ 2 : ℝ) : ℂ)), Xa_eq hA, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  have h : ∀ r, U r j2 * star (det3 (fun k => U k j0) (fun k => U k j1) (fun k => U k j2) p q r) =
+      star (U p j0 * U q j1 - U q j0 * U p j1) * (U r j2 * star (U r j2)) +
+      (star (U q j0) * star (U p j2) - star (U p j0) * star (U q j2)) * (U r j2 * star (U r j1)) +
+      (star (U p j1) * star (U q j2) - star (U q j1) * star (U p j2)) * (U r j2 * star (U r j0)) :=
+    fun r => by simp only [det3, star_sub, star_add, star_mul']; ring
+  simp_rw [mul_left_comm _ (Matrix.det U), mul_assoc (U p j0 * U q j1), ← Finset.mul_sum, h, Finset.sum_add_distrib,
+    ← Finset.mul_sum, ho]
+  simp [h02, h12]
+
 private lemma main_proof (n : ℕ) (hn : 3 ≤ n)
     (A : Matrix (Fin n) (Fin n) ℝ)
     (hA : ∀ i j, A i j = A j i)
@@ -2888,152 +2642,22 @@ private lemma main_proof (n : ℕ) (hn : 3 ≤ n)
     rw [hconj, show (2 * (Complex.normSq G : ℂ)).re = 2 * Complex.normSq G by
       rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) from by norm_num, ← Complex.ofReal_mul, Complex.ofReal_re]]
     ring
-  -- Evaluate Fa = U.det * XaVal, Fb = U.det * XbVal, G = U.det * ZVal
-  have hFa_eq : Fa = U.det * (XaVal A u v : ℂ) := by
-    have hpart : Fa = ∑ p : Fin n, ∑ q : Fin n, ((A p q ^ 2 : ℝ) : ℂ) *
-        (∑ σ : Equiv.Perm (Fin n), if σ i0 = p ∧ σ i1 = q then sCoeff U σ else 0) := by
-      simp only [Fa]
-      simp_rw [Finset.mul_sum]
-      trans (∑ σ : Equiv.Perm (Fin n), ∑ p : Fin n, ∑ q : Fin n,
-        ((A p q ^ 2 : ℝ) : ℂ) * (if σ i0 = p ∧ σ i1 = q then sCoeff U σ else 0))
-      · refine Finset.sum_congr rfl fun σ _ => ?_
-        rw [Finset.sum_eq_single (σ i0)]
-        · rw [Finset.sum_eq_single (σ i1)]
-          · simp [mul_comm]
-          · intro q _ hq; simp [Ne.symm hq]
-          · intro h; exact absurd (Finset.mem_univ _) h
-        · intro p _ hp
-          refine Finset.sum_eq_zero fun q _ => by simp [Ne.symm hp]
-        · intro h; exact absurd (Finset.mem_univ _) h
-      · rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun p _ => Finset.sum_comm
-    rw [hpart]
-    simp_rw [restricted_sum_two hU h01, ← mul_assoc, mul_comm _ U.det, mul_assoc, ← Finset.mul_sum]
-    congr 1
-    have hsym : 2 * (∑ p : Fin n, ∑ q : Fin n,
-        ((A p q ^ 2 : ℝ) : ℂ) * (u p * (v q * star (u p * v q - u q * v p)))) =
-        ((∑ p : Fin n, ∑ q : Fin n, (A p q) ^ 2 * Complex.normSq (u p * v q - u q * v p) : ℝ) : ℂ) := by
-      have hswap : (∑ p : Fin n, ∑ q : Fin n,
-          ((A p q ^ 2 : ℝ) : ℂ) * (u p * (v q * star (u p * v q - u q * v p)))) =
-          ∑ p : Fin n, ∑ q : Fin n,
-          ((A p q ^ 2 : ℝ) : ℂ) * (-(u q * v p) * star (u p * v q - u q * v p)) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
-        rw [hA q p]
-        have : star (u q * v p - u p * v q) = -star (u p * v q - u q * v p) := by
-          rw [← neg_sub (u p * v q) (u q * v p), star_neg]
-        rw [this]; ring
-      calc 2 * (∑ p : Fin n, ∑ q : Fin n,
-            ((A p q ^ 2 : ℝ) : ℂ) * (u p * (v q * star (u p * v q - u q * v p))))
-          = (∑ p, ∑ q, ((A p q ^ 2 : ℝ) : ℂ) * (u p * (v q * star (u p * v q - u q * v p)))) +
-            (∑ p, ∑ q, ((A p q ^ 2 : ℝ) : ℂ) * (-(u q * v p) * star (u p * v q - u q * v p))) := by
-              rw [← hswap]; ring
-        _ = ∑ p, ∑ q, ((A p q ^ 2 : ℝ) : ℂ) *
-              ((u p * v q - u q * v p) * star (u p * v q - u q * v p)) := by
-              simp_rw [← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => by ring
-        _ = ((∑ p, ∑ q, (A p q) ^ 2 * Complex.normSq (u p * v q - u q * v p) : ℝ) : ℂ) := by
-              simp only [Complex.ofReal_sum, Complex.ofReal_mul, mul_star_self_eq]
-    simp only [XaVal, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_one,
-      Complex.ofReal_ofNat]
-    have h2 : (2 : ℂ) ≠ 0 := two_ne_zero
-    apply mul_left_cancel₀ h2
-    change 2 * (∑ p : Fin n, ∑ q : Fin n,
-      ((A p q ^ 2 : ℝ) : ℂ) * (u p * (v q * star (u p * v q - u q * v p)))) = _
-    rw [hsym]; ring
-  have hFb_eq : Fb = U.det * (XbVal A v w : ℂ) := by
-    have hpart : Fb = ∑ q : Fin n, ∑ r : Fin n, ((A q r ^ 2 : ℝ) : ℂ) *
-        (∑ σ : Equiv.Perm (Fin n), if σ i1 = q ∧ σ i2 = r then sCoeff U σ else 0) := by
-      simp only [Fb]
-      simp_rw [Finset.mul_sum]
-      trans (∑ σ : Equiv.Perm (Fin n), ∑ q : Fin n, ∑ r : Fin n,
-        ((A q r ^ 2 : ℝ) : ℂ) * (if σ i1 = q ∧ σ i2 = r then sCoeff U σ else 0))
-      · refine Finset.sum_congr rfl fun σ _ => ?_
-        rw [Finset.sum_eq_single (σ i1)]
-        · rw [Finset.sum_eq_single (σ i2)]
-          · simp [mul_comm]
-          · intro r _ hr; simp [Ne.symm hr]
-          · intro h; exact absurd (Finset.mem_univ _) h
-        · intro q _ hq
-          refine Finset.sum_eq_zero fun r _ => by simp [Ne.symm hq]
-        · intro h; exact absurd (Finset.mem_univ _) h
-      · rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun q _ => Finset.sum_comm
-    rw [hpart]
-    simp_rw [restricted_sum_two hU h12, ← mul_assoc, mul_comm _ U.det, mul_assoc, ← Finset.mul_sum]
-    congr 1
-    have hsym : 2 * (∑ q : Fin n, ∑ r : Fin n,
-        ((A q r ^ 2 : ℝ) : ℂ) * (v q * (w r * star (v q * w r - v r * w q)))) =
-        ((∑ q : Fin n, ∑ r : Fin n, (A q r) ^ 2 * Complex.normSq (v q * w r - v r * w q) : ℝ) : ℂ) := by
-      have hswap : (∑ q : Fin n, ∑ r : Fin n,
-          ((A q r ^ 2 : ℝ) : ℂ) * (v q * (w r * star (v q * w r - v r * w q)))) =
-          ∑ q : Fin n, ∑ r : Fin n,
-          ((A q r ^ 2 : ℝ) : ℂ) * (-(v r * w q) * star (v q * w r - v r * w q)) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun r _ => ?_
-        rw [hA r q]
-        have : star (v r * w q - v q * w r) = -star (v q * w r - v r * w q) := by
-          rw [← neg_sub (v q * w r) (v r * w q), star_neg]
-        rw [this]; ring
-      calc 2 * (∑ q : Fin n, ∑ r : Fin n,
-            ((A q r ^ 2 : ℝ) : ℂ) * (v q * (w r * star (v q * w r - v r * w q))))
-          = (∑ q, ∑ r, ((A q r ^ 2 : ℝ) : ℂ) * (v q * (w r * star (v q * w r - v r * w q)))) +
-            (∑ q, ∑ r, ((A q r ^ 2 : ℝ) : ℂ) * (-(v r * w q) * star (v q * w r - v r * w q))) := by
-              rw [← hswap]; ring
-        _ = ∑ q, ∑ r, ((A q r ^ 2 : ℝ) : ℂ) *
-              ((v q * w r - v r * w q) * star (v q * w r - v r * w q)) := by
-              simp_rw [← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun r _ => by ring
-        _ = ((∑ q, ∑ r, (A q r) ^ 2 * Complex.normSq (v q * w r - v r * w q) : ℝ) : ℂ) := by
-              simp only [Complex.ofReal_sum, Complex.ofReal_mul, mul_star_self_eq]
-    simp only [XbVal, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_one,
-      Complex.ofReal_ofNat]
-    have h2 : (2 : ℂ) ≠ 0 := two_ne_zero
-    apply mul_left_cancel₀ h2
-    change 2 * (∑ q : Fin n, ∑ r : Fin n,
-      ((A q r ^ 2 : ℝ) : ℂ) * (v q * (w r * star (v q * w r - v r * w q)))) = _
-    rw [hsym]; ring
+  have hFa_eq : Fa = U.det * (XaVal A u v : ℂ) := F_eq hU hA h01 h02 h12
+  have hFb_eq : Fb = U.det * (XaVal A v w : ℂ) := F_eq hU hA h12 h01.symm h02.symm
   have hG_eq : G = U.det * ZVal A u v w := by
-    have hpart : G = ∑ p : Fin n, ∑ q : Fin n, ∑ r : Fin n,
-        ((A p q * A q r : ℝ) : ℂ) *
-        (∑ σ : Equiv.Perm (Fin n), if σ i0 = p ∧ σ i1 = q ∧ σ i2 = r then sCoeff U σ else 0) := by
-      simp only [G]
-      simp_rw [Finset.mul_sum]
-      trans (∑ σ : Equiv.Perm (Fin n), ∑ p : Fin n, ∑ q : Fin n, ∑ r : Fin n,
-        ((A p q * A q r : ℝ) : ℂ) * (if σ i0 = p ∧ σ i1 = q ∧ σ i2 = r then sCoeff U σ else 0))
-      · refine Finset.sum_congr rfl fun σ _ => ?_
-        rw [Finset.sum_eq_single (σ i0)]
-        · rw [Finset.sum_eq_single (σ i1)]
-          · rw [Finset.sum_eq_single (σ i2)]
-            · simp [mul_comm]
-            · intro r _ hr; simp [Ne.symm hr]
-            · intro h; exact absurd (Finset.mem_univ _) h
-          · intro q _ hq
-            refine Finset.sum_eq_zero fun r _ => by simp [Ne.symm hq]
-          · intro h; exact absurd (Finset.mem_univ _) h
-        · intro p _ hp
-          refine Finset.sum_eq_zero fun q _ => Finset.sum_eq_zero fun r _ => by simp [Ne.symm hp]
-        · intro h; exact absurd (Finset.mem_univ _) h
-      · rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun p _ => ?_
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun q _ => Finset.sum_comm
-    rw [hpart]
-    simp_rw [restricted_sum_three hU h01 h02 h12, ← mul_assoc, mul_comm _ U.det, mul_assoc,
-      ← Finset.mul_sum]
-    congr 1
-    simp only [ZVal]
+    rw [show G = _ from perm_sum3 hU h01 h02 h12 fun p q r => ((A p q * A q r : ℝ) : ℂ)]
+    simp only [ZVal, Finset.mul_sum]
     refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ =>
       Finset.sum_congr rfl fun r _ => by ring
   have hdet_ns : Complex.normSq U.det = 1 := normSq_det_of_unitary hU
-  have hFaFb : (star Fa * Fb).re = XaVal A u v * XbVal A v w := by
-    have h1 : star Fa * Fb = ((XaVal A u v * XbVal A v w : ℝ) : ℂ) := by
+  have hFaFb : (star Fa * Fb).re = XaVal A u v * XaVal A v w := by
+    have h1 : star Fa * Fb = ((XaVal A u v * XaVal A v w : ℝ) : ℂ) := by
       rw [hFa_eq, hFb_eq, star_mul']
       have hre : star (XaVal A u v : ℂ) = (XaVal A u v : ℂ) := by simp
       rw [hre]
-      calc star U.det * (XaVal A u v : ℂ) * (U.det * (XbVal A v w : ℂ))
-          = (star U.det * U.det) * ((XaVal A u v : ℂ) * (XbVal A v w : ℂ)) := by ring
-        _ = ((XaVal A u v * XbVal A v w : ℝ) : ℂ) := by
+      calc star U.det * (XaVal A u v : ℂ) * (U.det * (XaVal A v w : ℂ))
+          = (star U.det * U.det) * ((XaVal A u v : ℂ) * (XaVal A v w : ℂ)) := by ring
+        _ = ((XaVal A u v * XaVal A v w : ℝ) : ℂ) := by
             rw [star_mul_self_eq, hdet_ns]; simp
     rw [h1, Complex.ofReal_re]
   have hG_ns : Complex.normSq G = Complex.normSq (ZVal A u v w) := by

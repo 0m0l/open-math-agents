@@ -7,78 +7,28 @@ import Mathlib
 
 open OMA.S_oeis_a262005 PowerSeries Finset
 
-namespace OMA.A262005
-
-theorem sixty : ∀ x : ZMod 60, x ^ 2 * (x - 1) * (x + 1) * (x ^ 2 + 1) = 0 := by
-  decide
-
-def P (n : ℕ) : ℤ :=
-  ∏ k ∈ Finset.range n,
-    (((k + 1 : ℕ) : ℤ) ^ 4 - ((k + 1 : ℕ) : ℤ) ^ 3 + ((k + 1 : ℕ) : ℤ) ^ 2 - ((k + 1 : ℕ) : ℤ) + 1)
-
-theorem cF (m : ℕ) : coeffF m = ((m + 1 : ℕ) : ℤ) * P m := rfl
-
-theorem P_succ (m : ℕ) : P (m + 1) = P m *
-    (((m + 1 : ℕ) : ℤ) ^ 4 - ((m + 1 : ℕ) : ℤ) ^ 3 + ((m + 1 : ℕ) : ℤ) ^ 2 - ((m + 1 : ℕ) : ℤ) + 1) := by
-  unfold P
-  exact Finset.prod_range_succ _ m
-
-theorem key (m : ℕ) :
-    ((((m : ℤ) + 1) * coeffF (m + 1) : ℤ) : ZMod 60) = ((((m : ℤ) + 2) * coeffF m : ℤ) : ZMod 60) := by
-  rw [cF, cF, P_succ]
-  push_cast
-  have h := sixty ((m : ZMod 60) + 1)
-  linear_combination ((P m : ℤ) : ZMod 60) * h
-
-theorem T (n : ℕ) :
-    ((((n : ℤ) + 1) * coeffF (n + 1) : ℤ) : ZMod 60) =
-      2 * ∑ i ∈ range (n + 1), ((coeffF i : ℤ) : ZMod 60) := by
-  induction n with
-  | zero =>
-    rw [sum_range_one, cF, cF, P_succ]
-    simp [P]
-  | succ n ih =>
-    rw [sum_range_succ, mul_add, ← ih]
-    have h := key (n + 1)
-    push_cast at h ⊢
-    linear_combination h
-
-end OMA.A262005
-
-open OMA.A262005 in
+-- key: (m+1) c(m+1) = (m+2) c(m) mod 60 from a generic ZMod 60 identity; T sums it; then strong induction.
 theorem OMA.solution : type_of% @OMA.S_oeis_a262005.main := by
   rintro A ⟨hA0, hA⟩ n hn
-  have hcoeff : ∀ m : ℕ, ∑ k ∈ range (m + 1), coeffF k * coeff (m - k) A = (m : ℤ) * coeffF m := by
-    intro m
-    have h := congrArg (coeff m) hA
-    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i j => coeff i seriesF * coeff j A)] at h
-    simpa [seriesF, xDeriv, coeff_mk] using h
-  have hmain : ∀ n : ℕ, 1 ≤ n → ((coeff n A : ℤ) : ZMod 60) = 2 := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      intro hn
-      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-      have h := hcoeff (m + 1)
-      rw [sum_range_succ, sum_range_succ', Nat.sub_self, hA0, Nat.sub_zero, mul_zero, add_zero] at h
-      have hz := congrArg (Int.cast : ℤ → ZMod 60) h
-      push_cast at hz
-      have hsum : ∑ k ∈ range m, ((coeffF (k + 1) : ℤ) : ZMod 60) *
-          ((coeff (m - k) A : ℤ) : ZMod 60) =
-          ∑ k ∈ range m, ((coeffF (k + 1) : ℤ) : ZMod 60) * 2 := by
-        apply sum_congr rfl
-        intro k hk
-        have hk' := mem_range.1 hk
-        rw [ih (m - k) (by omega) (by omega)]
-      rw [hsum] at hz
-      have hT := T m
-      rw [sum_range_succ'] at hT
-      push_cast at hT
-      have h0 : ((coeffF 0 : ℤ) : ZMod 60) = 1 := by simp [coeffF]
-      rw [h0] at hz hT
-      rw [← sum_mul] at hz
-      linear_combination hz + hT
-  have h2 := hmain n hn
-  have h3 : ((coeff n A : ℤ) : ZMod 60) = ((2 : ℤ) : ZMod 60) := by rw [h2]; norm_num
-  exact (ZMod.intCast_eq_intCast_iff _ _ _).1 h3
+  have key (m : ℕ) : ((m + 1 : ℕ) * coeffF (m + 1) : ZMod 60) = (m + 1 + 1 : ℕ) * coeffF m := by
+    simp only [coeffF, prod_range_succ]
+    push_cast
+    exact (fun x P => by linear_combination P * (by decide : ∀ x : ZMod 60, x ^ 2 * (x - 1) * (x + 1) * (x ^ 2 + 1) = 0) x :
+      ∀ x P : ZMod 60, x * ((x + 1) * (P * (x ^ 4 - x ^ 3 + x ^ 2 - x + 1))) = (x + 1) * (x * P)) _ _
+  have T (n : ℕ) : ((n + 1 : ℕ) * coeffF (n + 1) : ZMod 60) = 2 * ∑ i ∈ range (n + 1), (coeffF i : ZMod 60) := by
+    induction n with
+    | zero => decide
+    | succ n ih => rw [sum_range_succ, mul_add, ← ih, key]; push_cast; ring
+  refine (ZMod.intCast_eq_intCast_iff _ _ 60).1 ?_
+  induction n using Nat.strong_induction_on with | _ n ih => ?_
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have h := congrArg (coeff (m + 1)) hA
+  rw [coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i seriesF * coeff j A),
+    sum_range_succ, sum_range_succ', Nat.sub_self, hA0] at h
+  have h' : ∑ k ∈ range m, (coeffF (k + 1) : ZMod 60) * (coeff (m - k) A : ℤ) = (∑ k ∈ range m, (coeffF (k + 1) : ZMod 60)) * 2 := by
+    rw [sum_mul]; exact sum_congr rfl fun k hk => by simp [ih (m - k) (by omega) (by simp at hk; omega)]
+  have := congrArg (Int.cast : ℤ → ZMod 60) h
+  have T := T m
+  rw [sum_range_succ'] at T
+  simp [seriesF, xDeriv, show coeffF 0 = 1 from rfl] at this T ⊢
+  linear_combination this + T - h'

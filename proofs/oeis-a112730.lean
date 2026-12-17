@@ -1,153 +1,94 @@
 import OMAStatements.S_oeis_a112730
-import Mathlib
+
+/-! A shorter proof of Luke Pebody’s bound for Farideh Firoozbakht’s sequence.
+The original Lean statement and proof were contributed by xor2k. -/
 
 namespace OMA.P_oeis_a112730
+open OMA.S_oeis_a112730 Finset
 
-open OMA.S_oeis_a112730
-
-theorem sigma_ge (p q : ℕ) (hp : 1 < p) (hq : 1 < q) : p * q + p + 1 ≤ sigma (p * q) := by
-  have hsub : ({1, p, p * q} : Finset ℕ) ⊆ Nat.divisors (p * q) := by
-    intro d hd
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hd
-    have h0 : p * q ≠ 0 := by positivity
-    rcases hd with rfl | rfl | rfl <;> simp [Nat.mem_divisors] <;> omega
-  have hlt : p < p * q := by nlinarith
-  have hs : ∑ d ∈ ({1, p, p * q} : Finset ℕ), d = 1 + (p + p * q) := by
-    rw [Finset.sum_insert, Finset.sum_insert, Finset.sum_singleton]
-    · simp only [Finset.mem_singleton]; omega
-    · simp only [Finset.mem_insert, Finset.mem_singleton]; omega
-  have := Finset.sum_le_sum_of_subset (f := fun d => d) hsub
-  unfold sigma
-  omega
-
-theorem totient_le (p q : ℕ) (hp : 1 < p) (hq : 1 < q) : Nat.totient (p * q) + q ≤ p * q := by
-  rw [Nat.totient_eq_card_coprime]
-  have h1 := Finset.card_filter_add_card_filter_not (s := Finset.range (p * q))
-    (fun a => (p * q).Coprime a)
-  rw [Finset.card_range] at h1
-  have hsub : (Finset.range q).image (fun k => p * k) ⊆
-      (Finset.range (p * q)).filter (fun a => ¬ (p * q).Coprime a) := by
-    intro a ha
-    simp only [Finset.mem_image, Finset.mem_range] at ha
-    obtain ⟨k, hk, rfl⟩ := ha
-    simp only [Finset.mem_filter, Finset.mem_range]
-    refine ⟨by nlinarith, fun hc => ?_⟩
-    have : p ∣ Nat.gcd (p * q) (p * k) := Nat.dvd_gcd (dvd_mul_right _ _) (dvd_mul_right _ _)
-    rw [hc] at this
-    have := Nat.le_of_dvd one_pos this
-    omega
-  have h2 := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injective _ (fun a b h => Nat.eq_of_mul_eq_mul_left (by omega) h),
-    Finset.card_range] at h2
-  omega
-
-/-- A solution is 1 (n = 0), a prime (n = 2) or satisfies the bound with n ≥ 5. -/
-theorem key (n x : ℕ) (h : Sol n x) :
-    (x = 1 ∧ n = 0) ∨ (x.Prime ∧ n = 2) ∨ (4 * x ≤ (n - 1) ^ 2 ∧ 5 ≤ n) := by
+/-- Removing x from both divisor sums expresses the difference using only proper divisors. -/
+private theorem proper_sum {n x : ℕ} (h : Sol n x) :
+    n = (∑ d ∈ x.properDivisors, d) + ∑ d ∈ x.properDivisors, d.totient := by
   obtain ⟨hx, he⟩ := h
-  by_cases h1 : x = 1
-  · subst h1
-    left
-    simp [sigma] at he
-    omega
-  by_cases hpr : x.Prime
-  · right; left
-    refine ⟨hpr, ?_⟩
-    have hs : sigma x = x + 1 := by
-      unfold sigma
-      rw [Nat.Prime.sum_divisors hpr]
-    rw [hs, Nat.totient_prime hpr] at he
-    have := hpr.two_le
-    omega
-  · right; right
-    have h2 : 2 ≤ x := by omega
-    obtain ⟨p, q, hpx, hqx, hpq⟩ := (Nat.not_prime_iff_exists_mul_eq h2).mp hpr
-    subst hpq
-    have hp : 1 < p := by
-      by_contra hh
-      have : p = 0 ∨ p = 1 := by omega
-      rcases this with rfl | rfl <;> simp at hqx hx
-    have hq : 1 < q := by
-      by_contra hh
-      have : q = 0 ∨ q = 1 := by omega
-      rcases this with rfl | rfl <;> simp at hpx hx
-    have hs := sigma_ge p q hp hq
-    have ht := totient_le p q hp hq
-    have hn : p + q + 1 ≤ n := by omega
-    refine ⟨?_, by omega⟩
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    have hm : p + q ≤ m := by omega
-    simp only [Nat.add_sub_cancel]
-    nlinarith [sq_nonneg (p - q : ℤ), Nat.mul_le_mul hm hm, sq_nonneg (p + q), 
-      (by nlinarith [Nat.sub_le p q, Nat.sub_le q p, sq_nonneg ((p:ℤ) - q)] : 4 * (p * q) ≤ (p + q) * (p + q))]
+  rw [sigma, Nat.sum_divisors_eq_sum_properDivisors_add_self] at he
+  have ht := Nat.sum_totient x
+  rw [← Nat.insert_self_properDivisors hx.ne', sum_insert Nat.self_notMem_properDivisors] at ht
+  omega
 
-theorem sol_prime (p : ℕ) (hp : p.Prime) : Sol 2 p := by
+private theorem sol_prime {p : ℕ} (hp : p.Prime) : Sol 2 p := by
   refine ⟨hp.pos, ?_⟩
-  have hs : sigma p = p + 1 := by
-    unfold sigma
-    rw [Nat.Prime.sum_divisors hp]
-  rw [hs, Nat.totient_prime hp]
+  rw [sigma, hp.sum_divisors, Nat.totient_prime hp]
   have := hp.two_le
   omega
 
-theorem sol_sq (p : ℕ) (hp : p.Prime) : Sol (2 * p + 1) (p ^ 2) := by
-  refine ⟨by have := hp.pos; positivity, ?_⟩
-  have hs : sigma (p ^ 2) = 1 + p + p ^ 2 := by
-    unfold sigma
-    rw [Nat.sum_divisors_prime_pow hp]
-    simp [Finset.sum_range_succ]
-  rw [hs, Nat.totient_prime_pow hp (by norm_num)]
-  have := hp.two_le
-  obtain ⟨r, rfl⟩ : ∃ r, p = r + 1 := ⟨p - 1, by omega⟩
-  simp
-  push_cast
+private theorem bound {n x : ℕ} (h : Sol n x) :
+    (x = 1 ∧ n = 0) ∨ n = 2 ∨ 4 * x ≤ (n - 1) ^ 2 := by
+  have hx := h.1
+  by_cases one : x = 1
+  · subst x
+    have he := h.2
+    simp [sigma] at he
+    exact Or.inl ⟨rfl, by omega⟩
+  by_cases prime : x.Prime
+  · have hp := (sol_prime prime).2
+    have he := h.2
+    exact Or.inr (Or.inl (by omega))
+  obtain ⟨p, ⟨q, rfl⟩, hp, hlt⟩ := Nat.exists_dvd_of_not_prime2 (by omega) prime
+  -- In the first sum, 1 and p are distinct proper divisors.
+  have hpq := Nat.mem_properDivisors.mpr ⟨dvd_mul_right p q, hlt⟩
+  have hone := Nat.one_mem_properDivisors_iff_one_lt.mpr (show 1 < p * q by omega)
+  have sub : ({1, p} : Finset ℕ) ⊆ (p * q).properDivisors :=
+    insert_subset_iff.mpr ⟨hone, singleton_subset_iff.mpr hpq⟩
+  have sum := sum_le_sum_of_subset (f := fun d => d) sub
+  simp [show (1 : ℕ) ≠ p by omega] at sum
+  -- In the second sum, all divisors of q occur and their totients sum to q.
+  have divs := Nat.divisors_subset_properDivisors hx.ne' (dvd_mul_left q p)
+    (show q ≠ p * q by nlinarith)
+  have tot := sum_le_sum_of_subset (f := Nat.totient) divs
+  rw [Nat.sum_totient] at tot
+  have formula := proper_sum h
+  have pq : p + q ≤ n - 1 := by omega
+  exact Or.inr (Or.inr (by
+    simpa only [mul_assoc] using (four_mul_le_sq_add p q).trans (Nat.pow_le_pow_left pq 2)))
+
+private theorem sol_sq {p : ℕ} (hp : p.Prime) : Sol (2 * p + 1) (p ^ 2) := by
+  refine ⟨pow_pos hp.pos _, ?_⟩
+  rw [sigma, Nat.sum_divisors_prime_pow hp, Nat.totient_prime_pow_succ hp 1]
+  simp [Finset.sum_range_succ, Nat.cast_sub hp.one_le]
   ring
 
-theorem geom2 (m : ℕ) : ∑ k ∈ Finset.range m, 2 ^ k + 1 = 2 ^ m := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, pow_succ]; omega
-
-theorem sol_pow (n : ℕ) : Sol (3 * 2 ^ n - 1) (2 ^ (n + 1)) := by
+private theorem sol_pow (n : ℕ) : Sol (3*2 ^ n - 1) (2 ^ (n + 1)) := by
   refine ⟨by positivity, ?_⟩
-  have hs : sigma (2 ^ (n + 1)) + 1 = 2 ^ (n + 2) := by
-    unfold sigma
-    rw [Nat.sum_divisors_prime_pow Nat.prime_two]
-    exact geom2 (n + 2)
-  have ht : Nat.totient (2 ^ (n + 1)) = 2 ^ n := by
-    rw [Nat.totient_prime_pow Nat.prime_two (by omega)]
-    simp
-  have h1 : 1 ≤ 2 ^ n := Nat.one_le_two_pow
-  have h3 : 2 ^ (n + 2) = 4 * 2 ^ n := by ring
-  rw [ht]
+  have geo : sigma (2 ^ (n + 1)) + 1 = 2 ^ (n + 2) := by
+    rw [sigma, Nat.sum_divisors_prime_pow Nat.prime_two]
+    simpa using geom_sum_mul_add (1 : ℕ) (n + 2)
+  rw [show (2 : ℕ)^(n + 2) = 4 * 2 ^ n by ring] at geo
+  rw [Nat.totient_prime_pow_succ Nat.prime_two]
+  simp only [Nat.reduceSub, mul_one]
+  have := Nat.one_le_two_pow (n := n)
   omega
 
 end OMA.P_oeis_a112730
 
+open OMA.S_oeis_a112730 OMA.P_oeis_a112730 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a112730.main := by
-  open OMA.S_oeis_a112730 OMA.P_oeis_a112730 in
-  refine ⟨?_, ?_, ?_, sol_prime, ?_, ?_⟩
-  · intro n x hn h
-    rcases key n x h with ⟨_, h0⟩ | ⟨_, h0⟩ | ⟨hb, h5⟩
+  refine ⟨?_, Nat.infinite_setOfPred_prime.mono (fun _ hp => sol_prime hp), ?_,
+    fun _ hp => sol_prime hp, ?_, ?_⟩
+  · intro n x hn hx
+    obtain h | h | h := bound hx
     · omega
     · omega
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-      simp only [Nat.add_sub_cancel] at hb
-      have hb' : (4 * x : ℚ) ≤ (m : ℚ) ^ 2 := by exact_mod_cast hb
-      push_cast
-      rw [le_div_iff₀ (by norm_num)]
-      linarith
-  · exact Nat.infinite_setOf_prime.mono (fun p hp => sol_prime p hp)
+    rw [le_div_iff₀ (by norm_num)]
+    have h' : 4 * (x : ℚ) ≤ ((n - 1 : ℕ) : ℚ) ^ 2 := by exact_mod_cast h
+    rw [Nat.cast_sub (by omega : 1 ≤ n)] at h'
+    simpa only [Nat.cast_one, mul_comm] using h'
   · intro n hn
-    refine (Set.finite_Iic ((n - 1) ^ 2 + 1)).subset ?_
+    apply (Set.finite_Iic ((n - 1) ^ 2 + 1)).subset
     intro x hx
-    simp only [Set.mem_Iic]
-    rcases key n x hx with ⟨h1, _⟩ | ⟨_, h0⟩ | ⟨hb, _⟩
-    · omega
-    · omega
-    · omega
+    change x ≤ _
+    rcases bound hx with ⟨rfl, _⟩ | h | h <;> omega
   · intro p hp
-    exact ⟨sol_sq p hp, by omega, _, sol_sq p hp⟩
+    exact ⟨sol_sq hp, by omega, _, sol_sq hp⟩
   · intro n
-    have h1 : 1 ≤ 2 ^ n := Nat.one_le_two_pow
+    have := Nat.one_le_two_pow (n := n)
     exact ⟨sol_pow n, by omega, _, sol_pow n⟩

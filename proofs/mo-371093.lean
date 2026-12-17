@@ -21,20 +21,13 @@ lemma geom_summable (j : ℕ) : Summable (fun n : ℕ => (1 / 2 : ℝ) ^ (n + j)
   simpa [pow_add] using this
 
 lemma geom_tsum (j : ℕ) : ∑' n : ℕ, (1 / 2 : ℝ) ^ (n + j) = 2 * (1 / 2 : ℝ) ^ j := by
-  have : (fun n : ℕ => (1 / 2 : ℝ) ^ (n + j)) = fun n => (1 / 2 : ℝ) ^ n * (1 / 2 : ℝ) ^ j := by
-    funext n; rw [pow_add]
-  rw [this, tsum_mul_right]
-  have h2 := tsum_geometric_two
-  simp only [one_div] at h2 ⊢
-  rw [h2]
+  simp only [pow_add, tsum_mul_right, tsum_geometric_two]
 
 lemma term_summable (x : X) :
     Summable (fun n : ℕ => (1 / 2 : ℝ) ^ (n + 1) * fn U n x) := by
   refine Summable.of_nonneg_of_le (fun n => mul_nonneg (by positivity) (fn_nonneg n x))
     (fun n => ?_) (geom_summable 1)
-  calc (1 / 2 : ℝ) ^ (n + 1) * fn U n x ≤ (1 / 2 : ℝ) ^ (n + 1) * 1 :=
-        mul_le_mul_of_nonneg_left (fn_le_one n x) (by positivity)
-    _ = _ := mul_one _
+  exact mul_le_of_le_one_right (by positivity) (fn_le_one n x)
 
 lemma f_nonneg (x : X) : 0 ≤ fSum U x :=
   tsum_nonneg (fun n => mul_nonneg (by positivity) (fn_nonneg n x))
@@ -43,9 +36,7 @@ lemma f_le_one (x : X) : fSum U x ≤ 1 := by
   unfold fSum
   calc ∑' n : ℕ, (1 / 2 : ℝ) ^ (n + 1) * fn U n x ≤ ∑' n : ℕ, (1 / 2 : ℝ) ^ (n + 1) := by
         refine (term_summable x).tsum_le_tsum (fun n => ?_) (geom_summable 1)
-        calc (1 / 2 : ℝ) ^ (n + 1) * fn U n x ≤ (1 / 2 : ℝ) ^ (n + 1) * 1 :=
-              mul_le_mul_of_nonneg_left (fn_le_one n x) (by positivity)
-          _ = _ := mul_one _
+        exact mul_le_of_le_one_right (by positivity) (fn_le_one n x)
     _ = 1 := by rw [geom_tsum]; norm_num
 
 lemma fn_zero (hU : Antitone U) {x : X} {k n : ℕ} (hx : x ∈ closure (U k)) (hn : n ≤ k) :
@@ -106,13 +97,10 @@ lemma f_le_find (hU : Antitone U) {x : X} (h : ∃ k, x ∉ closure (U k)) :
     exact f_le hU this
 
 lemma f_zero (hU : Antitone U) {x : X} (h : ∀ k, x ∈ closure (U k)) : fSum U x ≤ 0 := by
-  by_contra hc
-  push Not at hc
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hc (by norm_num : (1 / 2 : ℝ) < 1)
-  have h1 := f_le hU (h n)
-  have h2 : (1 / 2 : ℝ) ^ (n + 1) ≤ (1 / 2 : ℝ) ^ n :=
-    pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.le_succ n)
-  linarith
+  unfold fSum
+  apply tsum_nonpos
+  intro n
+  simp [fn_zero hU (h n) le_rfl]
 
 lemma le_upper (g : X → EReal) (y : X) : g y ≤ upperLim g y :=
   le_iInf₂ fun _ hs => le_iSup₂_of_le y (mem_of_mem_nhds hs) le_rfl

@@ -49,27 +49,6 @@ lemma lft_of_projective {R : CommRingCat.{u}} {X : Scheme.{u}} {p : X ⟶ Spec R
   have := toSpec_lft R n
   infer_instance
 
-theorem controls_projective (R : CommRingCat.{u}) (n : ℕ) :
-    IsProjectiveMorphism (ProjectiveSpace.toSpec R n) :=
-  ⟨n, 𝟙 _, inferInstance, Category.id_comp _⟩
-
-theorem controls_noetherian (R : CommRingCat.{u}) [IsNoetherianRing R] (n : ℕ) :
-    AlgebraicGeometry.IsNoetherian (ProjectiveSpace R n) := by
-  have := finiteType_zero R n
-  have := toSpec_lft R n
-  have : IsLocallyNoetherian (ProjectiveSpace R n) :=
-    LocallyOfFiniteType.isLocallyNoetherian (ProjectiveSpace.toSpec R n)
-  have h1 : QuasiCompact
-      (Proj.toSpecZero (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) := inferInstance
-  have h2 : QuasiCompact (Spec.map (CommRingCat.ofHom
-      (algebraMap R (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R 0)))) :=
-    (quasiCompact_iff_compactSpace _).mpr inferInstance
-  have h3 : QuasiCompact (ProjectiveSpace.toSpec R n) := by
-    unfold ProjectiveSpace.toSpec
-    exact MorphismProperty.comp_mem (@QuasiCompact) _ _ h1 h2
-  exact
-    { toCompactSpace := QuasiCompact.compactSpace_of_compactSpace (ProjectiveSpace.toSpec R n) }
-
 end OMA.P_mo_220025
 
 theorem OMA.solution : type_of% @OMA.S_mo_220025.main := by

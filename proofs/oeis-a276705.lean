@@ -7,8 +7,7 @@ open PowerSeries
 namespace P276705
 
 theorem natAbs_sub (n : ℕ) (h : 3 ≤ n) : ((n : ℤ) - 3).natAbs = n - 3 := by
-  have : ((n : ℤ) - 3) = ((n - 3 : ℕ) : ℤ) := by push_cast [Nat.cast_sub h]; ring
-  rw [this, Int.natAbs_natCast]
+  omega
 
 /-- Coprime case: `n` even and not divisible by 3. -/
 theorem L_good (n : ℕ) (h : 4 ≤ n) (hm : n % 6 = 2 ∨ n % 6 = 4) : L n = (n + 3) * (n - 3) := by
@@ -175,28 +174,20 @@ theorem recur (n : ℕ) (hn : 11 < n) :
   have := (mul_eq_zero.mp this).resolve_left (by norm_num)
   linarith
 
+theorem nth_eq (n k : ℕ) (hn : IsRecord n) (hc : Nat.count IsRecord n = k) :
+    Nat.nth IsRecord k = n := by
+  subst hc; exact Nat.nth_count hn
+
 open PowerSeries in
 theorem gf : mk (fun n => if n = 0 then 0 else (a n : ℤ)) * ((1 - X) ^ 3 * (1 + X) ^ 2) =
       (X * (4 + X - 6 * X ^ 2 - X ^ 3 + X ^ 4 + 10 * X ^ 5 + 35 * X ^ 6 + 15 * X ^ 7 + 27 * X ^ 8 -
         X ^ 9 - 13 * X ^ 10) : PowerSeries ℤ) := by
-  have n0 : Nat.nth IsRecord 0 = 1 := by
-    have := Nat.nth_count (p := IsRecord) (n := 1) (by decide)
-    rwa [show Nat.count IsRecord 1 = 0 by decide] at this
-  have n1 : Nat.nth IsRecord 1 = 2 := by
-    have := Nat.nth_count (p := IsRecord) (n := 2) (by decide)
-    rwa [show Nat.count IsRecord 2 = 1 by decide] at this
-  have n2 : Nat.nth IsRecord 2 = 4 := by
-    have := Nat.nth_count (p := IsRecord) (n := 4) (by decide)
-    rwa [show Nat.count IsRecord 4 = 2 by decide] at this
-  have n3 : Nat.nth IsRecord 3 = 5 := by
-    have := Nat.nth_count (p := IsRecord) (n := 5) (by decide)
-    rwa [show Nat.count IsRecord 5 = 3 by decide] at this
-  have n4 : Nat.nth IsRecord 4 = 6 := by
-    have := Nat.nth_count (p := IsRecord) (n := 6) (by decide)
-    rwa [show Nat.count IsRecord 6 = 4 by decide] at this
-  have n5 : Nat.nth IsRecord 5 = 7 := by
-    have := Nat.nth_count (p := IsRecord) (n := 7) (by decide)
-    rwa [show Nat.count IsRecord 7 = 5 by decide] at this
+  have n0 : Nat.nth IsRecord 0 = 1 := nth_eq 1 0 (by decide) (by decide)
+  have n1 : Nat.nth IsRecord 1 = 2 := nth_eq 2 1 (by decide) (by decide)
+  have n2 : Nat.nth IsRecord 2 = 4 := nth_eq 4 2 (by decide) (by decide)
+  have n3 : Nat.nth IsRecord 3 = 5 := nth_eq 5 3 (by decide) (by decide)
+  have n4 : Nat.nth IsRecord 4 = 6 := nth_eq 6 4 (by decide) (by decide)
+  have n5 : Nat.nth IsRecord 5 = 7 := nth_eq 7 5 (by decide) (by decide)
   have v1 : a 1 = 4 := by rw [a, show 1 - 1 = 0 from rfl, n0]; decide
   have v2 : a 2 = 5 := by rw [a, show 2 - 1 = 1 from rfl, n1]; decide
   have v3 : a 3 = 7 := by rw [a, show 3 - 1 = 2 from rfl, n2]; decide
@@ -207,11 +198,11 @@ theorem gf : mk (fun n => if n = 0 then 0 else (a n : ℤ)) * ((1 - X) ^ 3 * (1 
       18 * (k : ℤ) ^ 2) / 2 := by
     intro k hk hk'
     rw [← closed k hk]; omega
-  have v7 : (a 7 : ℤ) = 55 := by rw [w 7 (by norm_num) (by norm_num)]; norm_num
-  have v8 : (a 8 : ℤ) = 91 := by rw [w 8 (by norm_num) (by norm_num)]; norm_num
-  have v9 : (a 9 : ℤ) = 187 := by rw [w 9 (by norm_num) (by norm_num)]; norm_num
-  have v10 : (a 10 : ℤ) = 247 := by rw [w 10 (by norm_num) (by norm_num)]; norm_num
-  have v11 : (a 11 : ℤ) = 391 := by rw [w 11 (by norm_num) (by norm_num)]; norm_num
+  have v7 : (a 7 : ℤ) = 55 := by norm_num [w]
+  have v8 : (a 8 : ℤ) = 91 := by norm_num [w]
+  have v9 : (a 9 : ℤ) = 187 := by norm_num [w]
+  have v10 : (a 10 : ℤ) = 247 := by norm_num [w]
+  have v11 : (a 11 : ℤ) = 391 := by norm_num [w]
   set F : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hF
   have product : F * ((1 - X) ^ 3 * (1 + X) ^ 2) = F + (-1 : ℤ) • (F * X ^ 1) + (-2 : ℤ) • (F * X ^ 2) +
       (2 : ℤ) • (F * X ^ 3) + (1 : ℤ) • (F * X ^ 4) + (-1 : ℤ) • (F * X ^ 5) := by

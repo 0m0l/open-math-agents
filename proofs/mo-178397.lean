@@ -1,442 +1,207 @@
 import OMAStatements.S_mo_178397
-
-namespace OMA.P_mo_178397
+/- References:
+314159., connections and curvature, MathOverflow, 2014, https://mathoverflow.net/questions/178397
+antigravity, Euclidean plane constructions in the staged statement, 2026, https://github.com/lefttosolve2/open-math-agents/pull/158831
+Schwarz theorem on symmetry of second derivatives, Mathlib, https://leanprover-community.github.io/mathlib4_docs/Mathlib/Analysis/Calculus/FDeriv/Symmetric.html
+-/
 
 open OMA.S_mo_178397
 
+namespace OMAMo178397
+
 noncomputable section
 
-private lemma htop_eq : ((⊤ : ℕ∞) : WithTop ℕ∞) + 1 = ((⊤ : ℕ∞) : WithTop ℕ∞) := by simp
+abbrev Bilinear := E →L[ℝ] E →L[ℝ] E
 
-private lemma contDiff_dirDeriv (X Y : VF) :
-    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun p => fderiv ℝ Y.1 p (X.1 p)) := by
-  have hY : ContDiff ℝ (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) Y.1 := by simpa [htop_eq] using Y.2
-  exact (hY.fderiv_right le_rfl).clm_apply X.2
+lemma smoothFDeriv (Y : VF) :
+    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fderiv ℝ Y.1) :=
+  Y.2.fderiv_right (by simp)
 
-private lemma vf_ext {X Y : VF} (h : ∀ p, X.1 p = Y.1 p) : X = Y :=
-  Subtype.ext (funext h)
+def cov (A : Bilinear) (X Y : VF) : VF :=
+  ⟨fun p => fderiv ℝ Y.1 p (X.1 p) + A (X.1 p) (Y.1 p),
+    ((smoothFDeriv Y).clm_apply X.2).add ((A.contDiff.comp X.2).clm_apply Y.2)⟩
 
-private lemma diff_vf (X : VF) (p : E) : DifferentiableAt ℝ X.1 p :=
+lemma cov_apply (A : Bilinear) (X Y : VF) (p : E) :
+    (cov A X Y).1 p = fderiv ℝ Y.1 p (X.1 p) + A (X.1 p) (Y.1 p) := rfl
+
+lemma differentiableVF (X : VF) (p : E) : DifferentiableAt ℝ X.1 p :=
   X.2.differentiable (by simp) p
 
-private lemma diff_sf (f : SF) (p : E) : DifferentiableAt ℝ f.1 p :=
-  f.2.differentiable (by simp) p
+def conn (A : Bilinear) : AffineConnection where
+  cov := cov A
+  add_left := by
+    intro X₁ X₂ Y
+    apply Subtype.ext
+    funext p
+    change _ = (cov A X₁ Y).1 p + (cov A X₂ Y).1 p
+    rw [cov_apply, cov_apply, cov_apply]
+    change fderiv ℝ Y.1 p (X₁.1 p + X₂.1 p) + A (X₁.1 p + X₂.1 p) (Y.1 p) = _
+    simp only [map_add, add_apply]
+    abel
+  fSmul_left := by
+    intro f X Y
+    apply Subtype.ext
+    funext p
+    simp only [cov_apply, fSmul, map_smul, smul_apply, smul_add]
+  add_right := by
+    intro X Y₁ Y₂
+    apply Subtype.ext
+    funext p
+    change _ = (cov A X Y₁).1 p + (cov A X Y₂).1 p
+    rw [cov_apply, cov_apply, cov_apply]
+    change fderiv ℝ (Y₁.1 + Y₂.1) p (X.1 p) + A (X.1 p) (Y₁.1 p + Y₂.1 p) = _
+    rw [fderiv_add (differentiableVF Y₁ p) (differentiableVF Y₂ p)]
+    simp only [add_apply, map_add]
+    abel
+  smul_right := by
+    intro c X Y
+    apply Subtype.ext
+    funext p
+    change _ = c • (cov A X Y).1 p
+    rw [cov_apply, cov_apply]
+    change fderiv ℝ (c • Y.1) p (X.1 p) + A (X.1 p) (c • Y.1 p) = _
+    rw [fderiv_const_smul (differentiableVF Y p) c]
+    simp only [smul_apply, map_smul, smul_add]
+  leibniz := by
+    intro f X Y p
+    rw [cov_apply]
+    change fderiv ℝ (f.1 • Y.1) p (X.1 p) + A (X.1 p) (f.1 p • Y.1 p) = _
+    rw [fderiv_smul (f.2.differentiable (by simp) p) (differentiableVF Y p)]
+    simp only [add_apply, smul_apply,
+      ContinuousLinearMap.smulRight_apply, map_smul]
+    change _ = fderiv ℝ f.1 p (X.1 p) • Y.1 p +
+      f.1 p • (fderiv ℝ Y.1 p (X.1 p) + A (X.1 p) (Y.1 p))
+    rw [smul_add]
+    abel
 
-private lemma fderiv_coord0 (X : VF) (p v : E) :
-    fderiv ℝ (fun q => X.1 q 0) p v = fderiv ℝ X.1 p v 0 := by
-  let proj0 : E →L[ℝ] ℝ := EuclideanSpace.proj (0 : Fin 2)
-  have h : (fun q => X.1 q 0) = proj0 ∘ X.1 := rfl
-  rw [h, fderiv_comp p proj0.differentiableAt (diff_vf X p), proj0.fderiv]
-  rfl
-
-private lemma lieBracket_coord0 (X Y : VF) (p : E) :
-    (lieBracket X Y).1 p 0 =
-      fderiv ℝ (fun q => Y.1 q 0) p (X.1 p) - fderiv ℝ (fun q => X.1 q 0) p (Y.1 p) := by
-  change (fderiv ℝ Y.1 p (X.1 p) - fderiv ℝ X.1 p (Y.1 p)) 0 = _
-  rw [PiLp.sub_apply, fderiv_coord0, fderiv_coord0]
-
-private lemma contDiff_coord0 (X : VF) :
-    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun p => X.1 p 0) := by
-  let proj0 : E →L[ℝ] ℝ := EuclideanSpace.proj (0 : Fin 2)
-  exact proj0.contDiff.comp X.2
-
-/-- Flat Levi-Civita connection `∇_X Y = D_X Y` on `E = ℝ²`. -/
-private def lcConn : AffineConnection where
-  cov X Y := ⟨fun p => fderiv ℝ Y.1 p (X.1 p), contDiff_dirDeriv X Y⟩
-  add_left X₁ X₂ Y := vf_ext fun p => by
-    change fderiv ℝ Y.1 p (X₁.1 p + X₂.1 p) = fderiv ℝ Y.1 p (X₁.1 p) + fderiv ℝ Y.1 p (X₂.1 p)
-    exact (fderiv ℝ Y.1 p).map_add _ _
-  fSmul_left f X Y := vf_ext fun p => by
-    change fderiv ℝ Y.1 p (f.1 p • X.1 p) = f.1 p • fderiv ℝ Y.1 p (X.1 p)
-    exact (fderiv ℝ Y.1 p).map_smul _ _
-  add_right X Y₁ Y₂ := vf_ext fun p => by
-    change fderiv ℝ (Y₁.1 + Y₂.1) p (X.1 p) = fderiv ℝ Y₁.1 p (X.1 p) + fderiv ℝ Y₂.1 p (X.1 p)
-    rw [fderiv_add (diff_vf Y₁ p) (diff_vf Y₂ p)]
-    rfl
-  smul_right c X Y := vf_ext fun p => by
-    change fderiv ℝ (c • Y.1) p (X.1 p) = c • fderiv ℝ Y.1 p (X.1 p)
-    rw [fderiv_const_smul (diff_vf Y p)]
-    rfl
-  leibniz f X Y p := by
-    change fderiv ℝ (fun q => f.1 q • Y.1 q) p (X.1 p) =
-      fderiv ℝ f.1 p (X.1 p) • Y.1 p + f.1 p • fderiv ℝ Y.1 p (X.1 p)
-    have h : fderiv ℝ (fun q => f.1 q • Y.1 q) p = _ :=
-      ((diff_sf f p).hasFDerivAt.smul (diff_vf Y p).hasFDerivAt).fderiv
-    exact (congrArg (fun L : E →L[ℝ] E => L (X.1 p)) h).trans (add_comm _ _)
-
-private lemma lcConn_metric : IsMetricCompatible lcConn := by
+lemma metric (A : Bilinear)
+    (h : ∀ x y z, inner ℝ (A x y) z + inner ℝ y (A x z) = 0) :
+    IsMetricCompatible (conn A) := by
   intro X Y Z p
-  have h : fderiv ℝ (fun q => inner ℝ (Y.1 q) (Z.1 q)) p = _ :=
-    ((diff_vf Y p).hasFDerivAt.inner ℝ (diff_vf Z p).hasFDerivAt).fderiv
-  change fderiv ℝ (fun q => inner ℝ (Y.1 q) (Z.1 q)) p (X.1 p) =
-    inner ℝ (fderiv ℝ Y.1 p (X.1 p)) (Z.1 p) + inner ℝ (Y.1 p) (fderiv ℝ Z.1 p (X.1 p))
-  exact (congrArg (fun L : E →L[ℝ] ℝ => L (X.1 p)) h).trans (add_comm _ _)
+  change _ = inner ℝ ((cov A X Y).1 p) (Z.1 p) + inner ℝ (Y.1 p) ((cov A X Z).1 p)
+  rw [cov_apply, cov_apply,
+    ((differentiableVF Y p).hasFDerivAt.inner ℝ (differentiableVF Z p).hasFDerivAt).fderiv]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply, fderivInnerCLM_apply,
+    inner_add_left, inner_add_right]
+  linarith only [h (X.1 p) (Y.1 p) (Z.1 p)]
 
-private lemma lcConn_torsionFree : IsTorsionFree lcConn := by
+lemma torsionFree (A : Bilinear) (h : ∀ x y, A x y = A y x) :
+    IsTorsionFree (conn A) := by
   intro X Y
-  exact vf_ext fun p => rfl
-
-private lemma dirDeriv_snd_symm (X Y Z : VF) (p : E) :
-    (lcConn.cov X (lcConn.cov Y Z)).1 p - (lcConn.cov Y (lcConn.cov X Z)).1 p =
-      (lcConn.cov (lieBracket X Y) Z).1 p := by
-  have hZ : ContDiffAt ℝ 2 Z.1 p :=
-    (Z.2.contDiffAt).of_le (WithTop.coe_le_coe.mpr le_top)
-  have hsymm := hZ.isSymmSndFDerivAt (by simp)
-  have hderiv : ∀ A B : VF,
-      fderiv ℝ (fun q => fderiv ℝ Z.1 q (B.1 q)) p (A.1 p) =
-        fderiv ℝ (fderiv ℝ Z.1) p (A.1 p) (B.1 p) +
-          fderiv ℝ Z.1 p (fderiv ℝ B.1 p (A.1 p)) := by
-    intro A B
-    have hZ' : ContDiff ℝ (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) Z.1 := by simpa [htop_eq] using Z.2
-    have hZ2 : DifferentiableAt ℝ (fderiv ℝ Z.1) p :=
-      (hZ'.fderiv_right le_rfl).differentiable (by simp) p
-    have hd := (hZ2.hasFDerivAt.clm_apply (diff_vf B p).hasFDerivAt).fderiv
-    rw [hd]
-    exact add_comm _ _
-  change fderiv ℝ (fun q => fderiv ℝ Z.1 q (Y.1 q)) p (X.1 p) -
-      fderiv ℝ (fun q => fderiv ℝ Z.1 q (X.1 q)) p (Y.1 p) =
-    fderiv ℝ Z.1 p (fderiv ℝ Y.1 p (X.1 p) - fderiv ℝ X.1 p (Y.1 p))
-  rw [hderiv X Y, hderiv Y X, (fderiv ℝ Z.1 p).map_sub, hsymm.eq (X.1 p) (Y.1 p)]
+  apply Subtype.ext
+  funext p
+  change (cov A X Y).1 p - (cov A Y X).1 p = _
+  rw [cov_apply, cov_apply, h (X.1 p) (Y.1 p)]
+  change _ = fderiv ℝ Y.1 p (X.1 p) - fderiv ℝ X.1 p (Y.1 p)
   abel
 
-private lemma lcConn_curv_zero (X Y Z : VF) :
-    lcConn.cov X (lcConn.cov Y Z) - lcConn.cov Y (lcConn.cov X Z) -
-      lcConn.cov (lieBracket X Y) Z = 0 :=
-  vf_ext fun p => by
-    change (lcConn.cov X (lcConn.cov Y Z)).1 p - (lcConn.cov Y (lcConn.cov X Z)).1 p -
-      (lcConn.cov (lieBracket X Y) Z).1 p = 0
-    rw [dirDeriv_snd_symm, sub_self]
 
-/-- Standard 90-degree rotation `J(x₀, x₁) = (-x₁, x₀)` in `so(2)`. -/
-private def rotLin : E →ₗ[ℝ] E where
-  toFun u := (EuclideanSpace.equiv (Fin 2) ℝ).symm ![-(u 1), u 0]
-  map_add' u v := by
-    ext i
-    fin_cases i <;> simp [PiLp.add_apply, add_comm]
-  map_smul' c u := by
-    ext i
-    fin_cases i <;> simp [PiLp.smul_apply]
+lemma diffCov (A : Bilinear) (Y Z : VF) (p v : E) :
+    fderiv ℝ (cov A Y Z).1 p v =
+      (fderiv ℝ (fderiv ℝ Z.1) p v) (Y.1 p) +
+      fderiv ℝ Z.1 p (fderiv ℝ Y.1 p v) +
+      A (fderiv ℝ Y.1 p v) (Z.1 p) + A (Y.1 p) (fderiv ℝ Z.1 p v) := by
+  have hY := (differentiableVF Y p).hasFDerivAt
+  have hZ := (differentiableVF Z p).hasFDerivAt
+  have hD := ((smoothFDeriv Z).differentiable (by simp) p).hasFDerivAt
+  have hA := A.hasFDerivAt.comp p hY
+  have h := ((hD.clm_apply hY).add (hA.clm_apply hZ)).fderiv
+  change fderiv ℝ (cov A Y Z).1 p = _ at h
+  rw [h]
+  simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
+    Function.comp_apply]
+  abel
 
-private def rotCLM : E →L[ℝ] E := rotLin.toContinuousLinearMap
+-- The first derivative terms cancel against the Lie bracket, leaving just the commutator.
+lemma flat (A : Bilinear) (comm : ∀ x y z, A x (A y z) = A y (A x z))
+    (X Y Z : VF) : (conn A).cov X ((conn A).cov Y Z) -
+      (conn A).cov Y ((conn A).cov X Z) - (conn A).cov (lieBracket X Y) Z = 0 := by
+  apply Subtype.ext
+  funext p
+  change (cov A X (cov A Y Z)).1 p - (cov A Y (cov A X Z)).1 p -
+    (cov A (lieBracket X Y) Z).1 p = (0 : E)
+  have hessian : IsSymmSndFDerivAt ℝ Z.1 p :=
+    Z.2.contDiffAt.isSymmSndFDerivAt (by
+      simp
+      exact WithTop.coe_le_coe.2 le_top)
+  have bracket : (lieBracket X Y).1 p =
+      fderiv ℝ Y.1 p (X.1 p) - fderiv ℝ X.1 p (Y.1 p) := rfl
+  simp only [cov_apply, diffCov, bracket, map_add, map_sub, sub_apply]
+  rw [hessian (X.1 p) (Y.1 p), comm (X.1 p) (Y.1 p) (Z.1 p)]
+  abel
 
-private lemma rotCLM_skew (u v : E) : inner ℝ (rotCLM u) v + inner ℝ u (rotCLM v) = 0 := by
-  simp only [PiLp.inner_apply, Fin.sum_univ_two, RCLike.inner_apply, conj_trivial]
-  have h0 : (rotCLM u) 0 = -(u 1) := rfl
-  have h1 : (rotCLM u) 1 = u 0 := rfl
-  have k0 : (rotCLM v) 0 = -(v 1) := rfl
-  have k1 : (rotCLM v) 1 = v 0 := rfl
-  rw [h0, h1, k0, k1]
+def rankOne (a : E →L[ℝ] ℝ) (J : E →L[ℝ] E) : Bilinear :=
+  a.smulRight J
+
+lemma rankOne_apply (a : E →L[ℝ] ℝ) (J : E →L[ℝ] E) (x y : E) :
+    rankOne a J x y = a x • J y := rfl
+
+lemma same (a : E →L[ℝ] ℝ) (J : E →L[ℝ] E) :
+    SameCurvature (conn 0) (conn (rankOne a J)) := by
+  intro X Y Z
+  rw [flat 0 (by simp), flat (rankOne a J)]
+  intro x y z
+  simp only [rankOne_apply, map_smul, smul_smul, mul_comm (a x) (a y)]
+
+def basisVec (i : Fin 2) : E := EuclideanSpace.single i 1
+
+def coord (i : Fin 2) : E →L[ℝ] ℝ := innerSL ℝ (basisVec i)
+
+lemma coord_basis (i j : Fin 2) :
+    coord i (basisVec j) = if i = j then 1 else 0 := by
+  change inner ℝ (basisVec i) (basisVec j) = _
+  simp [basisVec, EuclideanSpace.inner_single_left]
+
+lemma basis_ne_zero (i : Fin 2) : basisVec i ≠ 0 := by
+  intro h
+  simpa [h] using coord_basis i i
+
+def rotate : E →L[ℝ] E :=
+  (coord 0).smulRight (basisVec 1) - (coord 1).smulRight (basisVec 0)
+
+def project : E →L[ℝ] E := (coord 0).smulRight (basisVec 0)
+
+lemma skew (x y z : E) :
+    inner ℝ (rankOne (coord 0) rotate x y) z +
+      inner ℝ y (rankOne (coord 0) rotate x z) = 0 := by
+  simp only [rankOne_apply, rotate, sub_apply, ContinuousLinearMap.smulRight_apply,
+    real_inner_smul_left, real_inner_smul_right, inner_sub_left, inner_sub_right]
+  rw [real_inner_comm (basisVec 1) y, real_inner_comm (basisVec 0) y]
+  change coord 0 x * (coord 0 y * coord 1 z - coord 1 y * coord 0 z) +
+    coord 0 x * (coord 0 z * coord 1 y - coord 1 z * coord 0 y) = 0
   ring
 
-private def e0 : E := (EuclideanSpace.equiv (Fin 2) ℝ).symm ![1, 0]
+lemma symmetric (x y : E) :
+    rankOne (coord 0) project x y = rankOne (coord 0) project y x := by
+  simp only [rankOne_apply, project, ContinuousLinearMap.smulRight_apply, smul_smul,
+    mul_comm (coord 0 x) (coord 0 y)]
 
-private lemma e0_zero : e0 0 = 1 := rfl
+lemma diffConn (A : Bilinear) (x y : E) (h : A x y ≠ 0) : conn 0 ≠ conn A := by
+  intro heq
+  let X : VF := ⟨fun _ => x, contDiff_const⟩
+  let Y : VF := ⟨fun _ => y, contDiff_const⟩
+  have he := congrArg (fun c : AffineConnection => (c.cov X Y).1 (0 : E)) heq
+  change (cov 0 X Y).1 0 = (cov A X Y).1 0 at he
+  apply h
+  simpa [cov_apply, X, Y] using he.symm
 
-private lemma rotCLM_e0_one : (rotCLM e0) 1 = 1 := rfl
+lemma rotate_witness :
+    rankOne (coord 0) rotate (basisVec 0) (basisVec 0) ≠ 0 := by
+  simpa [rankOne_apply, rotate, coord_basis] using basis_ne_zero 1
 
-private lemma rotCLM_comp_fderiv (Y : VF) (p v : E) :
-    fderiv ℝ (fun q => rotCLM (Y.1 q)) p v = rotCLM (fderiv ℝ Y.1 p v) := by
-  have h : (fun q => rotCLM (Y.1 q)) = rotCLM ∘ Y.1 := rfl
-  rw [h, fderiv_comp p rotCLM.differentiableAt (diff_vf Y p), rotCLM.fderiv]
-  rfl
-
-/-- Part 1: metric-compatible connection `∇'_X Y = D_X Y + X₀ • J(Y)`. -/
-private def metricAltConn : AffineConnection where
-  cov X Y :=
-    ⟨fun p => fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0) • rotCLM (Y.1 p),
-      (contDiff_dirDeriv X Y).add ((contDiff_coord0 X).smul (rotCLM.contDiff.comp Y.2))⟩
-  add_left X₁ X₂ Y := vf_ext fun p => by
-    change fderiv ℝ Y.1 p (X₁.1 p + X₂.1 p) + (X₁.1 p 0 + X₂.1 p 0) • rotCLM (Y.1 p) =
-      (fderiv ℝ Y.1 p (X₁.1 p) + (X₁.1 p 0) • rotCLM (Y.1 p)) +
-        (fderiv ℝ Y.1 p (X₂.1 p) + (X₂.1 p 0) • rotCLM (Y.1 p))
-    rw [(fderiv ℝ Y.1 p).map_add, add_smul]
-    abel
-  fSmul_left f X Y := vf_ext fun p => by
-    change fderiv ℝ Y.1 p (f.1 p • X.1 p) + (f.1 p * X.1 p 0) • rotCLM (Y.1 p) =
-      f.1 p • (fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0) • rotCLM (Y.1 p))
-    rw [(fderiv ℝ Y.1 p).map_smul, smul_add, mul_smul]
-  add_right X Y₁ Y₂ := vf_ext fun p => by
-    change fderiv ℝ (Y₁.1 + Y₂.1) p (X.1 p) + (X.1 p 0) • rotCLM (Y₁.1 p + Y₂.1 p) =
-      (fderiv ℝ Y₁.1 p (X.1 p) + (X.1 p 0) • rotCLM (Y₁.1 p)) +
-        (fderiv ℝ Y₂.1 p (X.1 p) + (X.1 p 0) • rotCLM (Y₂.1 p))
-    rw [fderiv_add (diff_vf Y₁ p) (diff_vf Y₂ p), rotCLM.map_add, smul_add]
-    change fderiv ℝ Y₁.1 p (X.1 p) + fderiv ℝ Y₂.1 p (X.1 p) + _ = _
-    abel
-  smul_right c X Y := vf_ext fun p => by
-    change fderiv ℝ (c • Y.1) p (X.1 p) + (X.1 p 0) • rotCLM (c • Y.1 p) =
-      c • (fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0) • rotCLM (Y.1 p))
-    rw [fderiv_const_smul (diff_vf Y p), rotCLM.map_smul, smul_add, smul_comm]
-    rfl
-  leibniz f X Y p := by
-    change fderiv ℝ (fun q => f.1 q • Y.1 q) p (X.1 p) + (X.1 p 0) • rotCLM (f.1 p • Y.1 p) =
-      fderiv ℝ f.1 p (X.1 p) • Y.1 p +
-        f.1 p • (fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0) • rotCLM (Y.1 p))
-    have h := (lcConn.leibniz f X Y p)
-    change fderiv ℝ (fun q => f.1 q • Y.1 q) p (X.1 p) =
-      fderiv ℝ f.1 p (X.1 p) • Y.1 p + f.1 p • fderiv ℝ Y.1 p (X.1 p) at h
-    rw [h, rotCLM.map_smul, smul_add, smul_comm (X.1 p 0) (f.1 p)]
-    abel
-
-private lemma metricAltConn_metric : IsMetricCompatible metricAltConn := by
-  intro X Y Z p
-  have hlc := lcConn_metric X Y Z p
-  change fderiv ℝ (fun q => inner ℝ (Y.1 q) (Z.1 q)) p (X.1 p) =
-    inner ℝ (fderiv ℝ Y.1 p (X.1 p)) (Z.1 p) + inner ℝ (Y.1 p) (fderiv ℝ Z.1 p (X.1 p)) at hlc
-  change fderiv ℝ (fun q => inner ℝ (Y.1 q) (Z.1 q)) p (X.1 p) =
-    inner ℝ (fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0) • rotCLM (Y.1 p)) (Z.1 p) +
-      inner ℝ (Y.1 p) (fderiv ℝ Z.1 p (X.1 p) + (X.1 p 0) • rotCLM (Z.1 p))
-  rw [hlc, inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right]
-  have hsk := rotCLM_skew (Y.1 p) (Z.1 p)
-  have hz : X.1 p 0 * inner ℝ (rotCLM (Y.1 p)) (Z.1 p) +
-      X.1 p 0 * inner ℝ (Y.1 p) (rotCLM (Z.1 p)) = 0 := by
-    rw [← mul_add, hsk, mul_zero]
-  linarith
-
-private lemma metricAltConn_ne : lcConn ≠ metricAltConn := by
-  intro h
-  let Xc : VF := ⟨fun _ => e0, contDiff_const⟩
-  have h0 : (lcConn.cov Xc Xc).1 0 1 = (metricAltConn.cov Xc Xc).1 0 1 := by
-    rw [h]
-  have h1 : (lcConn.cov Xc Xc).1 0 1 = 0 := by
-    change (fderiv ℝ (fun _ : E => e0) 0 e0) 1 = 0
-    have hfz : fderiv ℝ (fun _ : E => e0) 0 = 0 := (hasFDerivAt_const e0 (0 : E)).fderiv
-    rw [hfz]
-    rfl
-  have h2 : (metricAltConn.cov Xc Xc).1 0 1 = 1 := by
-    change (fderiv ℝ (fun _ : E => e0) 0 e0 + e0 0 • rotCLM e0) 1 = 1
-    have hfz : fderiv ℝ (fun _ : E => e0) 0 = 0 := (hasFDerivAt_const e0 (0 : E)).fderiv
-    rw [hfz]
-    change ((0 : E) + e0 0 • rotCLM e0) 1 = 1
-    rw [zero_add, PiLp.smul_apply, smul_eq_mul, e0_zero, one_mul, rotCLM_e0_one]
-  linarith
-
-private lemma metricAltConn_sameCurv : SameCurvature lcConn metricAltConn := by
-  intro X Y Z
-  rw [lcConn_curv_zero]
-  refine vf_ext fun p => ?_
-  symm
-  have hterm : ∀ A B C : VF,
-      (metricAltConn.cov A (metricAltConn.cov B C)).1 p =
-        (lcConn.cov A (lcConn.cov B C)).1 p +
-          fderiv ℝ (fun q => B.1 q 0) p (A.1 p) • rotCLM (C.1 p) +
-          (B.1 p 0) • rotCLM (fderiv ℝ C.1 p (A.1 p)) +
-          (A.1 p 0) • rotCLM (fderiv ℝ C.1 p (B.1 p)) +
-          (A.1 p 0 * B.1 p 0) • rotCLM (rotCLM (C.1 p)) := by
-    intro A B C
-    have hsm : fderiv ℝ (fun q => (B.1 q 0) • rotCLM (C.1 q)) p (A.1 p) =
-        fderiv ℝ (fun q => B.1 q 0) p (A.1 p) • rotCLM (C.1 p) +
-          (B.1 p 0) • rotCLM (fderiv ℝ C.1 p (A.1 p)) := by
-      have hd : fderiv ℝ (fun q => (B.1 q 0) • rotCLM (C.1 q)) p = _ :=
-        (((contDiff_coord0 B).differentiable (by simp) p).hasFDerivAt.smul
-          ((rotCLM.contDiff.comp C.2).differentiable (by simp) p).hasFDerivAt).fderiv
-      have hda := congrArg (fun L : E →L[ℝ] E => L (A.1 p)) hd
-      change fderiv ℝ (fun q => (B.1 q 0) • rotCLM (C.1 q)) p (A.1 p) =
-        B.1 p 0 • fderiv ℝ (fun q => rotCLM (C.1 q)) p (A.1 p) +
-          fderiv ℝ (fun q => B.1 q 0) p (A.1 p) • rotCLM (C.1 p) at hda
-      rw [hda, rotCLM_comp_fderiv, add_comm]
-    have hlin : fderiv ℝ (fun q => fderiv ℝ C.1 q (B.1 q) + (B.1 q 0) • rotCLM (C.1 q)) p (A.1 p) =
-        (lcConn.cov A (lcConn.cov B C)).1 p +
-          fderiv ℝ (fun q => (B.1 q 0) • rotCLM (C.1 q)) p (A.1 p) := by
-      have hd : fderiv ℝ (fun q => fderiv ℝ C.1 q (B.1 q) + (B.1 q 0) • rotCLM (C.1 q)) p = _ :=
-        fderiv_add (contDiff_dirDeriv B C |>.differentiable (by simp) p)
-          (((contDiff_coord0 B).smul (rotCLM.contDiff.comp C.2)).differentiable (by simp) p)
-      rw [hd]
-      rfl
-    change fderiv ℝ (fun q => fderiv ℝ C.1 q (B.1 q) + (B.1 q 0) • rotCLM (C.1 q)) p (A.1 p) +
-        (A.1 p 0) • rotCLM (fderiv ℝ C.1 p (B.1 p) + (B.1 p 0) • rotCLM (C.1 p)) = _
-    rw [hlin, hsm, rotCLM.map_add, rotCLM.map_smul, smul_add, mul_smul]
-    abel
-  change (metricAltConn.cov X (metricAltConn.cov Y Z)).1 p -
-      (metricAltConn.cov Y (metricAltConn.cov X Z)).1 p -
-      (metricAltConn.cov (lieBracket X Y) Z).1 p = 0
-  rw [hterm X Y Z, hterm Y X Z]
-  have hbr : (metricAltConn.cov (lieBracket X Y) Z).1 p =
-      (lcConn.cov (lieBracket X Y) Z).1 p +
-        (fderiv ℝ (fun q => Y.1 q 0) p (X.1 p) -
-          fderiv ℝ (fun q => X.1 q 0) p (Y.1 p)) • rotCLM (Z.1 p) := by
-    change fderiv ℝ Z.1 p ((lieBracket X Y).1 p) + (lieBracket X Y).1 p 0 • rotCLM (Z.1 p) = _
-    rw [lieBracket_coord0]
-    rfl
-  rw [hbr, mul_comm (Y.1 p 0) (X.1 p 0), sub_smul]
-  have hcurv : (lcConn.cov X (lcConn.cov Y Z)).1 p =
-      (lcConn.cov (lieBracket X Y) Z).1 p + (lcConn.cov Y (lcConn.cov X Z)).1 p :=
-    eq_add_of_sub_eq (dirDeriv_snd_symm X Y Z p)
-  rw [hcurv]
-  abel
-
-/-- Part 2: torsion-free affine connection `∇''_X Y = D_X Y + (X₀ * Y₀) • e₀`. -/
-private def torsionFreeAltConn : AffineConnection where
-  cov X Y :=
-    ⟨fun p => fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0 * Y.1 p 0) • e0,
-      (contDiff_dirDeriv X Y).add
-        (((contDiff_coord0 X).mul (contDiff_coord0 Y)).smul contDiff_const)⟩
-  add_left X₁ X₂ Y := vf_ext fun p => by
-    change fderiv ℝ Y.1 p (X₁.1 p + X₂.1 p) + ((X₁.1 p 0 + X₂.1 p 0) * Y.1 p 0) • e0 =
-      (fderiv ℝ Y.1 p (X₁.1 p) + (X₁.1 p 0 * Y.1 p 0) • e0) +
-        (fderiv ℝ Y.1 p (X₂.1 p) + (X₂.1 p 0 * Y.1 p 0) • e0)
-    rw [(fderiv ℝ Y.1 p).map_add, add_mul, add_smul]
-    abel
-  fSmul_left f X Y := vf_ext fun p => by
-    change fderiv ℝ Y.1 p (f.1 p • X.1 p) + ((f.1 p * X.1 p 0) * Y.1 p 0) • e0 =
-      f.1 p • (fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0 * Y.1 p 0) • e0)
-    rw [(fderiv ℝ Y.1 p).map_smul, smul_add, mul_assoc, mul_smul]
-  add_right X Y₁ Y₂ := vf_ext fun p => by
-    change fderiv ℝ (Y₁.1 + Y₂.1) p (X.1 p) + (X.1 p 0 * (Y₁.1 p 0 + Y₂.1 p 0)) • e0 =
-      (fderiv ℝ Y₁.1 p (X.1 p) + (X.1 p 0 * Y₁.1 p 0) • e0) +
-        (fderiv ℝ Y₂.1 p (X.1 p) + (X.1 p 0 * Y₂.1 p 0) • e0)
-    rw [fderiv_add (diff_vf Y₁ p) (diff_vf Y₂ p), mul_add, add_smul]
-    change fderiv ℝ Y₁.1 p (X.1 p) + fderiv ℝ Y₂.1 p (X.1 p) + _ = _
-    abel
-  smul_right c X Y := vf_ext fun p => by
-    change fderiv ℝ (c • Y.1) p (X.1 p) + (X.1 p 0 * (c * Y.1 p 0)) • e0 =
-      c • (fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0 * Y.1 p 0) • e0)
-    rw [fderiv_const_smul (diff_vf Y p), smul_add, mul_left_comm, mul_smul]
-    rfl
-  leibniz f X Y p := by
-    change fderiv ℝ (fun q => f.1 q • Y.1 q) p (X.1 p) +
-        (X.1 p 0 * (f.1 p * Y.1 p 0)) • e0 =
-      fderiv ℝ f.1 p (X.1 p) • Y.1 p +
-        f.1 p • (fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0 * Y.1 p 0) • e0)
-    have h := lcConn.leibniz f X Y p
-    change fderiv ℝ (fun q => f.1 q • Y.1 q) p (X.1 p) =
-      fderiv ℝ f.1 p (X.1 p) • Y.1 p + f.1 p • fderiv ℝ Y.1 p (X.1 p) at h
-    rw [h, smul_add, mul_left_comm (X.1 p 0) (f.1 p), mul_smul]
-    abel
-
-private lemma torsionFreeAltConn_tf : IsTorsionFree torsionFreeAltConn := by
-  intro X Y
-  refine vf_ext fun p => ?_
-  change (fderiv ℝ Y.1 p (X.1 p) + (X.1 p 0 * Y.1 p 0) • e0) -
-      (fderiv ℝ X.1 p (Y.1 p) + (Y.1 p 0 * X.1 p 0) • e0) =
-    fderiv ℝ Y.1 p (X.1 p) - fderiv ℝ X.1 p (Y.1 p)
-  rw [mul_comm (Y.1 p 0) (X.1 p 0)]
-  abel
-
-private lemma torsionFreeAltConn_ne : lcConn ≠ torsionFreeAltConn := by
-  intro h
-  let Xc : VF := ⟨fun _ => e0, contDiff_const⟩
-  have h0 : (lcConn.cov Xc Xc).1 0 0 = (torsionFreeAltConn.cov Xc Xc).1 0 0 := by
-    rw [h]
-  have h1 : (lcConn.cov Xc Xc).1 0 0 = 0 := by
-    change (fderiv ℝ (fun _ : E => e0) 0 e0) 0 = 0
-    have hfz : fderiv ℝ (fun _ : E => e0) 0 = 0 := (hasFDerivAt_const e0 (0 : E)).fderiv
-    rw [hfz]
-    rfl
-  have h2 : (torsionFreeAltConn.cov Xc Xc).1 0 0 = 1 := by
-    change (fderiv ℝ (fun _ : E => e0) 0 e0 + (e0 0 * e0 0) • e0) 0 = 1
-    have hfz : fderiv ℝ (fun _ : E => e0) 0 = 0 := (hasFDerivAt_const e0 (0 : E)).fderiv
-    rw [hfz]
-    change ((0 : E) + (e0 0 * e0 0) • e0) 0 = 1
-    rw [zero_add, PiLp.smul_apply, smul_eq_mul, e0_zero, mul_one, mul_one]
-  linarith
-
-private lemma torsionFreeAltConn_sameCurv : SameCurvature lcConn torsionFreeAltConn := by
-  intro X Y Z
-  rw [lcConn_curv_zero]
-  refine vf_ext fun p => ?_
-  symm
-  have hterm : ∀ A B C : VF,
-      (torsionFreeAltConn.cov A (torsionFreeAltConn.cov B C)).1 p =
-        (lcConn.cov A (lcConn.cov B C)).1 p +
-          (fderiv ℝ (fun q => B.1 q 0) p (A.1 p) * C.1 p 0 +
-            B.1 p 0 * fderiv ℝ (fun q => C.1 q 0) p (A.1 p) +
-            A.1 p 0 * fderiv ℝ (fun q => C.1 q 0) p (B.1 p) +
-            A.1 p 0 * B.1 p 0 * C.1 p 0) • e0 := by
-    intro A B C
-    have hmul : fderiv ℝ (fun q => B.1 q 0 * C.1 q 0) p (A.1 p) =
-        fderiv ℝ (fun q => B.1 q 0) p (A.1 p) * C.1 p 0 +
-          B.1 p 0 * fderiv ℝ (fun q => C.1 q 0) p (A.1 p) := by
-      have hd : fderiv ℝ (fun q => B.1 q 0 * C.1 q 0) p = _ :=
-        (((contDiff_coord0 B).differentiable (by simp) p).hasFDerivAt.mul
-          ((contDiff_coord0 C).differentiable (by simp) p).hasFDerivAt).fderiv
-      have hda := congrArg (fun L : E →L[ℝ] ℝ => L (A.1 p)) hd
-      change fderiv ℝ (fun q => B.1 q 0 * C.1 q 0) p (A.1 p) =
-        B.1 p 0 * fderiv ℝ (fun q => C.1 q 0) p (A.1 p) +
-          C.1 p 0 * fderiv ℝ (fun q => B.1 q 0) p (A.1 p) at hda
-      rw [hda]
-      ring
-    have hsm : fderiv ℝ (fun q => (B.1 q 0 * C.1 q 0) • e0) p (A.1 p) =
-        (fderiv ℝ (fun q => B.1 q 0) p (A.1 p) * C.1 p 0 +
-          B.1 p 0 * fderiv ℝ (fun q => C.1 q 0) p (A.1 p)) • e0 := by
-      have hd : fderiv ℝ (fun q => (B.1 q 0 * C.1 q 0) • e0) p = _ :=
-        ((((contDiff_coord0 B).mul (contDiff_coord0 C)).differentiable (by simp) p).hasFDerivAt.smul
-          (hasFDerivAt_const e0 p)).fderiv
-      have hda := congrArg (fun L : E →L[ℝ] E => L (A.1 p)) hd
-      change fderiv ℝ (fun q => (B.1 q 0 * C.1 q 0) • e0) p (A.1 p) =
-        (B.1 p 0 * C.1 p 0) • (0 : E) +
-          fderiv ℝ (fun q => B.1 q 0 * C.1 q 0) p (A.1 p) • e0 at hda
-      rw [hda, smul_zero, zero_add, hmul]
-    have hlin : fderiv ℝ (fun q => fderiv ℝ C.1 q (B.1 q) + (B.1 q 0 * C.1 q 0) • e0) p (A.1 p) =
-        (lcConn.cov A (lcConn.cov B C)).1 p +
-          fderiv ℝ (fun q => (B.1 q 0 * C.1 q 0) • e0) p (A.1 p) := by
-      have hd : fderiv ℝ (fun q => fderiv ℝ C.1 q (B.1 q) + (B.1 q 0 * C.1 q 0) • e0) p = _ :=
-        fderiv_add (contDiff_dirDeriv B C |>.differentiable (by simp) p)
-          ((((contDiff_coord0 B).mul (contDiff_coord0 C)).smul contDiff_const).differentiable
-            (by simp) p)
-      rw [hd]
-      rfl
-    have h0 : (fderiv ℝ C.1 p (B.1 p) + (B.1 p 0 * C.1 p 0) • e0) 0 =
-        fderiv ℝ (fun q => C.1 q 0) p (B.1 p) + B.1 p 0 * C.1 p 0 := by
-      rw [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, e0_zero, mul_one, fderiv_coord0]
-    change fderiv ℝ (fun q => fderiv ℝ C.1 q (B.1 q) + (B.1 q 0 * C.1 q 0) • e0) p (A.1 p) +
-        (A.1 p 0 * (fderiv ℝ C.1 p (B.1 p) + (B.1 p 0 * C.1 p 0) • e0) 0) • e0 = _
-    rw [hlin, hsm, h0, mul_add, add_assoc, ← add_smul]
-    congr 1
-    congr 1
-    ring
-  change (torsionFreeAltConn.cov X (torsionFreeAltConn.cov Y Z)).1 p -
-      (torsionFreeAltConn.cov Y (torsionFreeAltConn.cov X Z)).1 p -
-      (torsionFreeAltConn.cov (lieBracket X Y) Z).1 p = 0
-  rw [hterm X Y Z, hterm Y X Z]
-  have hbr : (torsionFreeAltConn.cov (lieBracket X Y) Z).1 p =
-      (lcConn.cov (lieBracket X Y) Z).1 p +
-        ((fderiv ℝ (fun q => Y.1 q 0) p (X.1 p) -
-          fderiv ℝ (fun q => X.1 q 0) p (Y.1 p)) * Z.1 p 0) • e0 := by
-    change fderiv ℝ Z.1 p ((lieBracket X Y).1 p) + ((lieBracket X Y).1 p 0 * Z.1 p 0) • e0 = _
-    rw [lieBracket_coord0]
-    rfl
-  rw [hbr]
-  have hcurv := dirDeriv_snd_symm X Y Z p
-  have hs0 : (fderiv ℝ (fun q => Y.1 q 0) p (X.1 p) * Z.1 p 0 +
-        Y.1 p 0 * fderiv ℝ (fun q => Z.1 q 0) p (X.1 p) +
-        X.1 p 0 * fderiv ℝ (fun q => Z.1 q 0) p (Y.1 p) +
-        X.1 p 0 * Y.1 p 0 * Z.1 p 0) -
-      (fderiv ℝ (fun q => X.1 q 0) p (Y.1 p) * Z.1 p 0 +
-        X.1 p 0 * fderiv ℝ (fun q => Z.1 q 0) p (Y.1 p) +
-        Y.1 p 0 * fderiv ℝ (fun q => Z.1 q 0) p (X.1 p) +
-        Y.1 p 0 * X.1 p 0 * Z.1 p 0) -
-      (fderiv ℝ (fun q => Y.1 q 0) p (X.1 p) - fderiv ℝ (fun q => X.1 q 0) p (Y.1 p)) *
-        Z.1 p 0 = 0 := by ring
-  calc
-    (lcConn.cov X (lcConn.cov Y Z)).1 p + _ - ((lcConn.cov Y (lcConn.cov X Z)).1 p + _) -
-        ((lcConn.cov (lieBracket X Y) Z).1 p + _)
-      = ((lcConn.cov X (lcConn.cov Y Z)).1 p - (lcConn.cov Y (lcConn.cov X Z)).1 p -
-          (lcConn.cov (lieBracket X Y) Z).1 p) +
-          ((fderiv ℝ (fun q => Y.1 q 0) p (X.1 p) * Z.1 p 0 +
-              Y.1 p 0 * fderiv ℝ (fun q => Z.1 q 0) p (X.1 p) +
-              X.1 p 0 * fderiv ℝ (fun q => Z.1 q 0) p (Y.1 p) +
-              X.1 p 0 * Y.1 p 0 * Z.1 p 0) -
-            (fderiv ℝ (fun q => X.1 q 0) p (Y.1 p) * Z.1 p 0 +
-              X.1 p 0 * fderiv ℝ (fun q => Z.1 q 0) p (Y.1 p) +
-              Y.1 p 0 * fderiv ℝ (fun q => Z.1 q 0) p (X.1 p) +
-              Y.1 p 0 * X.1 p 0 * Z.1 p 0) -
-            (fderiv ℝ (fun q => Y.1 q 0) p (X.1 p) - fderiv ℝ (fun q => X.1 q 0) p (Y.1 p)) *
-              Z.1 p 0) • e0 := by
-          simp only [sub_smul, add_smul]
-          abel
-    _ = 0 := by
-          rw [hcurv, sub_self, hs0, zero_smul, add_zero]
+lemma project_witness :
+    rankOne (coord 0) project (basisVec 0) (basisVec 0) ≠ 0 := by
+  simpa [rankOne_apply, project, coord_basis] using basis_ne_zero 0
 
 end
+end OMAMo178397
 
-end OMA.P_mo_178397
+open OMAMo178397
 
-theorem OMA.solution : type_of% @OMA.S_mo_178397.main :=
-  ⟨⟨OMA.P_mo_178397.lcConn, OMA.P_mo_178397.metricAltConn,
-    OMA.P_mo_178397.lcConn_metric, OMA.P_mo_178397.lcConn_torsionFree,
-    OMA.P_mo_178397.metricAltConn_metric, OMA.P_mo_178397.metricAltConn_ne,
-    OMA.P_mo_178397.metricAltConn_sameCurv⟩,
-   ⟨OMA.P_mo_178397.lcConn, OMA.P_mo_178397.torsionFreeAltConn,
-    OMA.P_mo_178397.lcConn_metric, OMA.P_mo_178397.lcConn_torsionFree,
-    OMA.P_mo_178397.torsionFreeAltConn_tf, OMA.P_mo_178397.torsionFreeAltConn_ne,
-    OMA.P_mo_178397.torsionFreeAltConn_sameCurv⟩⟩
+theorem OMA.solution : type_of% @OMA.S_mo_178397.main := by
+  have hm : IsMetricCompatible (conn 0) := metric 0 (by simp)
+  have ht : IsTorsionFree (conn 0) := torsionFree 0 (by simp)
+  exact ⟨⟨conn 0, conn (rankOne (coord 0) rotate), hm, ht, metric _ skew,
+      diffConn _ _ _ rotate_witness, same _ _⟩,
+    ⟨conn 0, conn (rankOne (coord 0) project), hm, ht, torsionFree _ symmetric,
+      diffConn _ _ _ project_witness, same _ _⟩⟩

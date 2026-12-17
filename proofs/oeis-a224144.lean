@@ -479,9 +479,9 @@ theorem LocOK_congr {cu dg an : Bool} {k : ℕ} {L L' : ℕ → ℕ} {fc fd fa f
 
 section table
 
-variable (cu dg an : Bool) (k b R : ℕ) (dl rowL : List (List ℕ)) (fcL fdL faL : List (List Bool))
+variable (cu dg an : Bool) (k b R : ℕ) (dl : List (List (ℕ × ℕ))) (rowL : List (List ℕ)) (fcL fdL faL : List (List Bool))
 
-def δt (q c : ℕ) : ℕ := (dl.getD q []).getD c R
+def δt (q c : ℕ) : ℕ := ((dl.getD q []).lookup c).getD R
 def Lq (q j : ℕ) : ℕ := (rowL.getD q []).getD j 0
 def Fq (fl : List (List Bool)) (q j : ℕ) : Prop := (fl.getD q []).getD j false = true
 /-- Digit `j` of the row code `c` in base `b`. -/
@@ -656,49 +656,6 @@ theorem colnd_fin :
     · exact h i1 i2 j h' i2.isLt j.isLt
     · rw [h']
 
-theorem colu_fin :
-    (∀ i1 i2 i3 : Fin n, ∀ j : Fin k, i1 < i2 → i2 < i3 → ¬ (x i2 j < x i1 j ∧ x i2 j < x i3 j)) ↔
-      Uni 0 n k X := by
-  constructor
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have e1' : j1 = j2 := by simp only [zero_mul] at e1; omega
-    have e2' : j2 = j3 := by simp only [zero_mul] at e2; omega
-    subst e1' e2'
-    have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23)
-    simp only [Fin.lt_iff_val_lt_val, hX] at this
-    exact this
-  · intro h i1 i2 i3 j h12 h23
-    simp only [Fin.lt_iff_val_lt_val, hX]
-    exact h i1 i2 i3 j j j h12 h23 i3.isLt j.isLt j.isLt j.isLt (by simp) (by simp)
-
-theorem anti_fin :
-    (∀ i1 i2 i3 : Fin n, ∀ j1 j2 j3 : Fin k, i1 < i2 → i2 < i3 → (i1 : ℕ) + j1 = i2 + j2 →
-      (i2 : ℕ) + j2 = i3 + j3 → ¬ (x i2 j2 < x i1 j1 ∧ x i2 j2 < x i3 j3)) ↔ Uni 1 n k X := by
-  constructor
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ ⟨j2, hj2⟩ ⟨j3, hj3⟩
-      (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23) (by show i1 + j1 = i2 + j2; omega)
-      (by show i2 + j2 = i3 + j3; omega)
-    simp only [Fin.lt_iff_val_lt_val, hX] at this
-    exact this
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 e1 e2
-    simp only [Fin.lt_iff_val_lt_val, hX]
-    exact h i1 i2 i3 j1 j2 j3 h12 h23 i3.isLt j1.isLt j2.isLt j3.isLt (by omega) (by omega)
-
-theorem diag_fin :
-    (∀ i1 i2 i3 : Fin n, ∀ j1 j2 j3 : Fin k, i1 < i2 → i2 < i3 → (j1 : ℕ) + i2 = j2 + i1 →
-      (j2 : ℕ) + i3 = j3 + i2 → ¬ (x i2 j2 < x i1 j1 ∧ x i2 j2 < x i3 j3)) ↔ Uni (-1) n k X := by
-  constructor
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ ⟨j2, hj2⟩ ⟨j3, hj3⟩
-      (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23) (by show j1 + i2 = j2 + i1; omega)
-      (by show j2 + i3 = j3 + i2; omega)
-    simp only [Fin.lt_iff_val_lt_val, hX] at this
-    exact this
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 e1 e2
-    simp only [Fin.lt_iff_val_lt_val, hX]
-    exact h i1 i2 i3 j1 j2 j3 h12 h23 i3.isLt j1.isLt j2.isLt j3.isLt (by omega) (by omega)
-
 end finlemmas
 
 theorem arr_val {n k b : ℕ} (x : Fin n → Fin k → Fin b) (i : Fin n) (j : Fin k) :
@@ -719,7 +676,7 @@ theorem count_arrays {cu dg an : Bool} {n k b : ℕ} (pred : (Fin n → Fin k �
   exact h x
 
 open Classical in
-theorem count_words (cu dg an : Bool) (k b R : ℕ) (dl rowL : List (List ℕ)) (fcL fdL faL : List (List Bool))
+theorem count_words (cu dg an : Bool) (k b R : ℕ) (dl : List (List (ℕ × ℕ))) (rowL : List (List ℕ)) (fcL fdL faL : List (List Bool))
     (hT : TableOK cu dg an k b R dl rowL fcL fdL faL) (n : ℕ) (hn : 1 ≤ n) :
     (Finset.univ.filter (fun w : Fin n → Fin (b ^ k) => P cu dg an n k (Xw k b w))).card =
       TMLib.cnt (δA k b R dl) (fun q => decide (q ≠ R)) n 0 := by
@@ -860,15 +817,6 @@ theorem rows_pb (x : Fin n → Fin k → Fin b) (X : ℕ → ℕ → ℕ)
   rw [uniL_iff, nvl_ofFn]
   simp only [Fin.lt_iff_val_lt_val]
 
-theorem colsU_pb (x : Fin n → Fin k → Fin b) (X : ℕ → ℕ → ℕ)
-    (hX : ∀ (i : Fin n) (j : Fin k), ((x i j : Fin b) : ℕ) = X i j) :
-    (∀ j : Fin k, UniL ((List.ofFn x).map fun r => (r j : ℕ))) ↔ Uni 0 n k X := by
-  rw [← colu_fin x X hX]
-  simp only [List.map_ofFn, uniL_iff, nvl_ofFn, Function.comp_apply, Fin.lt_iff_val_lt_val]
-  constructor
-  · intro h i1 i2 i3 j h12 h23; exact h j i1 i2 i3 h12 h23
-  · intro h j i1 i2 i3 h12 h23; exact h i1 i2 i3 j h12 h23
-
 theorem chain_pb (x : Fin n → Fin k → Fin b) :
     (List.ofFn x).IsChain (fun r s => ∀ j : Fin k, r j ≤ s j) ↔
       ∀ i1 i2 : Fin n, ∀ j : Fin k, i1 ≤ i2 → x i1 j ≤ x i2 j := by
@@ -906,10 +854,6 @@ def XL (l : List (Fin k → Fin b)) (i j : ℕ) : ℕ :=
 def adiagG (k b : ℕ) : List (Fin k → Fin b) → ℕ → List ℕ
   | [], _ => []
   | r :: l, j => if h : j < k then (r ⟨j, h⟩ : ℕ) :: (if j = 0 then [] else adiagG k b l (j - 1)) else []
-
-def diagG (k b : ℕ) : List (Fin k → Fin b) → ℕ → List ℕ
-  | [], _ => []
-  | r :: l, j => if h : j < k then (r ⟨j, h⟩ : ℕ) :: diagG k b l (j + 1) else []
 
 theorem XL_cons_zero (r : Fin k → Fin b) (l : List (Fin k → Fin b)) (j : ℕ) (h : j < k) :
     XL (r :: l) 0 j = (r ⟨j, h⟩ : ℕ) := by
@@ -956,34 +900,6 @@ theorem adiag_get (l : List (Fin k → Fin b)) :
           congr 1
           omega
     · simp [adiagG, hj] at h
-
-theorem diag_len (l : List (Fin k → Fin b)) :
-    ∀ j, (diagG k b l j).length = if j < k then min (k - j) l.length else 0 := by
-  induction l with
-  | nil => intro j; simp [diagG]
-  | cons r l ih =>
-    intro j
-    by_cases hj : j < k
-    · simp only [diagG, dif_pos hj, List.length_cons, ih (j + 1), if_pos hj]
-      by_cases hj1 : j + 1 < k
-      · rw [if_pos hj1]; omega
-      · rw [if_neg hj1]; omega
-    · simp [diagG, hj]
-
-theorem diag_get (l : List (Fin k → Fin b)) :
-    ∀ j t, t < (diagG k b l j).length → (diagG k b l j).getD t 0 = XL l t (j + t) := by
-  induction l with
-  | nil => intro j t h; simp [diagG] at h
-  | cons r l ih =>
-    intro j t h
-    by_cases hj : j < k
-    · rcases t with _ | t
-      · simp [diagG, hj, XL_cons_zero r l j hj]
-      · simp only [diagG, dif_pos hj, List.length_cons] at h ⊢
-        rw [List.getD_cons_succ, ih (j + 1) t (by omega), XL_cons_succ]
-        congr 1
-        omega
-    · simp [diagG, hj] at h
 
 variable (l : List (Fin k → Fin b)) (X : ℕ → ℕ → ℕ)
   (hX : ∀ i < l.length, ∀ j < k, XL l i j = X i j)
@@ -1038,55 +954,6 @@ theorem anti_pb (e : ℕ) (he : e + 1 = k) :
       exact hU (i + t1) (i + t2) (i + t3) (e - t1) (e - t2) (e - t3) (by omega) (by omega) (by omega)
         (by omega) (by omega) (by omega) (by omega) (by omega)
 
-theorem diag_pb (hk : 0 < k) :
-    ((∀ j < k, UniL (diagG k b l j)) ∧ (∀ i, UniL (diagG k b (l.drop i) 0))) ↔
-      Uni (-1) l.length k X := by
-  simp only [uniL_iff]
-  constructor
-  · rintro ⟨hA, hB⟩ i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have c1 : j1 + i2 = j2 + i1 := by omega
-    have c2 : j2 + i3 = j3 + i2 := by omega
-    by_cases hc : i1 ≤ j1
-    · set j := j1 - i1 with hjdef
-      have hjk : j < k := by omega
-      have hlen := diag_len l j
-      rw [if_pos hjk] at hlen
-      have := hA j hjk i1 i2 i3 h12 h23 (by rw [hlen]; omega)
-      rw [diag_get l j i1 (by rw [hlen]; omega), diag_get l j i2 (by rw [hlen]; omega),
-        diag_get l j i3 (by rw [hlen]; omega)] at this
-      rw [show j + i1 = j1 by omega, show j + i2 = j2 by omega, show j + i3 = j3 by omega,
-        hX i1 (by omega) j1 hj1, hX i2 (by omega) j2 hj2, hX i3 h3 j3 hj3] at this
-      exact this
-    · set i := i1 - j1 with hidef
-      have hlen := diag_len (l.drop i) 0
-      rw [if_pos (by omega), List.length_drop] at hlen
-      have := hB i j1 j2 j3 (by omega) (by omega) (by rw [hlen]; omega)
-      rw [diag_get _ 0 j1 (by rw [hlen]; omega), diag_get _ 0 j2 (by rw [hlen]; omega),
-        diag_get _ 0 j3 (by rw [hlen]; omega), XL_drop, XL_drop, XL_drop] at this
-      rw [show i + j1 = i1 by omega, show i + j2 = i2 by omega, show i + j3 = i3 by omega,
-        show 0 + j1 = j1 by omega, show 0 + j2 = j2 by omega, show 0 + j3 = j3 by omega,
-        hX i1 (by omega) j1 hj1, hX i2 (by omega) j2 hj2, hX i3 h3 j3 hj3] at this
-      exact this
-  · intro hU
-    refine ⟨fun j hj t1 t2 t3 h12 h23 h3 => ?_, fun i t1 t2 t3 h12 h23 h3 => ?_⟩
-    · have hlen := diag_len l j
-      rw [if_pos hj] at hlen
-      rw [hlen] at h3
-      rw [diag_get l j t1 (by rw [hlen]; omega), diag_get l j t2 (by rw [hlen]; omega),
-        diag_get l j t3 (by rw [hlen]; omega), hX t1 (by omega) (j + t1) (by omega),
-        hX t2 (by omega) (j + t2) (by omega), hX t3 (by omega) (j + t3) (by omega)]
-      exact hU t1 t2 t3 (j + t1) (j + t2) (j + t3) h12 h23 (by omega) (by omega) (by omega)
-        (by omega) (by omega) (by omega)
-    · have hlen := diag_len (l.drop i) 0
-      rw [if_pos hk, List.length_drop] at hlen
-      rw [hlen] at h3
-      rw [diag_get _ 0 t1 (by rw [hlen]; omega), diag_get _ 0 t2 (by rw [hlen]; omega),
-        diag_get _ 0 t3 (by rw [hlen]; omega), XL_drop, XL_drop, XL_drop,
-        hX (i + t1) (by omega) (0 + t1) (by omega), hX (i + t2) (by omega) (0 + t2) (by omega),
-        hX (i + t3) (by omega) (0 + t3) (by omega)]
-      exact hU (i + t1) (i + t2) (i + t3) (0 + t1) (0 + t2) (0 + t3) (by omega) (by omega)
-        (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-
 end lines
 
 theorem natcard_lists {R : Type} [Fintype R] (n : ℕ) (Q : List R → Prop) [DecidablePred Q] :
@@ -1110,7 +977,66 @@ namespace OMA.S_oeis_a224144
 
 open UniLib Finset PowerSeries
 
-def dl : List (List ℕ) := [[1, 2, 3, 4, 5, 58, 6, 7, 8, 58, 58, 58, 9, 58, 10, 11, 12, 58, 58, 58, 58, 58, 58, 58, 13, 58, 58, 58, 14, 58, 15, 16, 17, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 18, 58, 58, 58, 58, 58, 58, 58, 19, 58, 58, 58, 20, 58, 21, 22], [1, 2, 3, 4, 5, 58, 6, 7, 8, 58, 58, 58, 9, 58, 10, 11, 12, 58, 58, 58, 58, 58, 58, 58, 13, 58, 58, 58, 14, 58, 15, 16, 17, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 18, 58, 58, 58, 58, 58, 58, 58, 19, 58, 58, 58, 20, 58, 21, 22], [58, 2, 58, 4, 58, 58, 58, 7, 58, 58, 58, 58, 58, 58, 58, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 22], [58, 58, 23, 4, 58, 58, 24, 7, 58, 58, 58, 58, 58, 58, 25, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 26, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 4, 58, 58, 58, 7, 58, 58, 58, 58, 58, 58, 58, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 22], [58, 58, 58, 58, 28, 58, 6, 7, 58, 58, 58, 58, 29, 58, 10, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 30, 58, 15, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 31, 58, 21, 22], [58, 58, 58, 58, 58, 58, 24, 7, 58, 58, 58, 58, 58, 58, 25, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 26, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 58, 58, 58, 58, 7, 58, 58, 58, 58, 58, 58, 58, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 22], [58, 58, 58, 58, 58, 58, 58, 58, 32, 58, 58, 58, 9, 58, 10, 11, 58, 58, 58, 58, 58, 58, 58, 58, 33, 58, 58, 58, 14, 58, 15, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 34, 58, 58, 58, 20, 58, 21, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 29, 58, 10, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 30, 58, 15, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 31, 58, 21, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 25, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 26, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 35, 58, 58, 58, 58, 58, 58, 58, 13, 58, 58, 58, 14, 58, 15, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 36, 58, 58, 58, 58, 58, 58, 58, 19, 58, 58, 58, 20, 58, 21, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 33, 58, 58, 58, 14, 58, 15, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 34, 58, 58, 58, 20, 58, 21, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 30, 58, 15, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 31, 58, 21, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 26, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 37, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 18, 58, 58, 58, 58, 58, 58, 58, 19, 58, 58, 58, 20, 58, 21, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 36, 58, 58, 58, 58, 58, 58, 58, 19, 58, 58, 58, 20, 58, 21, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 34, 58, 58, 58, 20, 58, 21, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 31, 58, 21, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 22], [58, 58, 23, 4, 58, 58, 24, 7, 58, 58, 58, 58, 58, 58, 25, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 26, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 58, 58, 58, 24, 7, 58, 58, 58, 58, 58, 58, 25, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 26, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 25, 11, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 26, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 26, 16, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 27, 22], [58, 58, 58, 58, 38, 58, 24, 58, 58, 58, 58, 58, 39, 58, 25, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 40, 58, 26, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 41, 58, 27, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 39, 58, 25, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 40, 58, 26, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 41, 58, 27, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 40, 58, 26, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 41, 58, 27, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 41, 58, 27, 58], [58, 58, 58, 58, 58, 58, 58, 58, 42, 58, 58, 58, 29, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 43, 58, 58, 58, 30, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 44, 58, 58, 58, 31, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 43, 58, 58, 58, 30, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 44, 58, 58, 58, 31, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 44, 58, 58, 58, 31, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 45, 58, 58, 58, 58, 58, 58, 58, 33, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 46, 58, 58, 58, 58, 58, 58, 58, 34, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 46, 58, 58, 58, 58, 58, 58, 58, 34, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 47, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 36, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 38, 58, 24, 58, 58, 58, 58, 58, 39, 58, 25, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 40, 58, 26, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 41, 58, 27, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 39, 58, 25, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 40, 58, 26, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 41, 58, 27, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 40, 58, 26, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 41, 58, 27, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 41, 58, 27, 58], [58, 58, 58, 58, 58, 58, 58, 58, 48, 58, 58, 58, 39, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 49, 58, 58, 58, 40, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 41, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 49, 58, 58, 58, 40, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 41, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 41, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 51, 58, 58, 58, 58, 58, 58, 58, 43, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 58, 58, 58, 58, 58, 58, 58, 44, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 58, 58, 58, 58, 58, 58, 58, 44, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 53, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 46, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 48, 58, 58, 58, 39, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 49, 58, 58, 58, 40, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 41, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 49, 58, 58, 58, 40, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 41, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 41, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 54, 58, 58, 58, 58, 58, 58, 58, 49, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 55, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 55, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 56, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 54, 58, 58, 58, 58, 58, 58, 58, 49, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 55, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 55, 58, 58, 58, 58, 58, 58, 58, 50, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 57, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 55, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58], [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 57, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 55, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58]]
+-- Each row lists the accepted codes and their destinations.
+def dl : List (List (ℕ × ℕ)) := [
+  [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (6, 6), (7, 7), (8, 8), (12, 9), (14, 10), (15, 11), (16, 12), (24, 13), (28, 14), (30, 15), (31, 16), (32, 17), (48, 18), (56, 19), (60, 20), (62, 21), (63, 22)],
+  [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (6, 6), (7, 7), (8, 8), (12, 9), (14, 10), (15, 11), (16, 12), (24, 13), (28, 14), (30, 15), (31, 16), (32, 17), (48, 18), (56, 19), (60, 20), (62, 21), (63, 22)],
+  [(1, 2), (3, 4), (7, 7), (15, 11), (31, 16), (63, 22)],
+  [(2, 23), (3, 4), (6, 24), (7, 7), (14, 25), (15, 11), (30, 26), (31, 16), (62, 27), (63, 22)],
+  [(3, 4), (7, 7), (15, 11), (31, 16), (63, 22)],
+  [(4, 28), (6, 6), (7, 7), (12, 29), (14, 10), (15, 11), (28, 30), (30, 15), (31, 16), (60, 31), (62, 21), (63, 22)],
+  [(6, 24), (7, 7), (14, 25), (15, 11), (30, 26), (31, 16), (62, 27), (63, 22)],
+  [(7, 7), (15, 11), (31, 16), (63, 22)],
+  [(8, 32), (12, 9), (14, 10), (15, 11), (24, 33), (28, 14), (30, 15), (31, 16), (56, 34), (60, 20), (62, 21), (63, 22)],
+  [(12, 29), (14, 10), (15, 11), (28, 30), (30, 15), (31, 16), (60, 31), (62, 21), (63, 22)],
+  [(14, 25), (15, 11), (30, 26), (31, 16), (62, 27), (63, 22)],
+  [(15, 11), (31, 16), (63, 22)],
+  [(16, 35), (24, 13), (28, 14), (30, 15), (31, 16), (48, 36), (56, 19), (60, 20), (62, 21), (63, 22)],
+  [(24, 33), (28, 14), (30, 15), (31, 16), (56, 34), (60, 20), (62, 21), (63, 22)],
+  [(28, 30), (30, 15), (31, 16), (60, 31), (62, 21), (63, 22)],
+  [(30, 26), (31, 16), (62, 27), (63, 22)],
+  [(31, 16), (63, 22)],
+  [(32, 37), (48, 18), (56, 19), (60, 20), (62, 21), (63, 22)],
+  [(48, 36), (56, 19), (60, 20), (62, 21), (63, 22)],
+  [(56, 34), (60, 20), (62, 21), (63, 22)],
+  [(60, 31), (62, 21), (63, 22)],
+  [(62, 27), (63, 22)],
+  [(63, 22)],
+  [(2, 23), (3, 4), (6, 24), (7, 7), (14, 25), (15, 11), (30, 26), (31, 16), (62, 27), (63, 22)],
+  [(6, 24), (7, 7), (14, 25), (15, 11), (30, 26), (31, 16), (62, 27), (63, 22)],
+  [(14, 25), (15, 11), (30, 26), (31, 16), (62, 27), (63, 22)],
+  [(30, 26), (31, 16), (62, 27), (63, 22)],
+  [(62, 27), (63, 22)],
+  [(4, 38), (6, 24), (12, 39), (14, 25), (28, 40), (30, 26), (60, 41), (62, 27)],
+  [(12, 39), (14, 25), (28, 40), (30, 26), (60, 41), (62, 27)],
+  [(28, 40), (30, 26), (60, 41), (62, 27)],
+  [(60, 41), (62, 27)],
+  [(8, 42), (12, 29), (24, 43), (28, 30), (56, 44), (60, 31)],
+  [(24, 43), (28, 30), (56, 44), (60, 31)],
+  [(56, 44), (60, 31)],
+  [(16, 45), (24, 33), (48, 46), (56, 34)],
+  [(48, 46), (56, 34)],
+  [(32, 47), (48, 36)],
+  [(4, 38), (6, 24), (12, 39), (14, 25), (28, 40), (30, 26), (60, 41), (62, 27)],
+  [(12, 39), (14, 25), (28, 40), (30, 26), (60, 41), (62, 27)],
+  [(28, 40), (30, 26), (60, 41), (62, 27)],
+  [(60, 41), (62, 27)],
+  [(8, 48), (12, 39), (24, 49), (28, 40), (56, 50), (60, 41)],
+  [(24, 49), (28, 40), (56, 50), (60, 41)],
+  [(56, 50), (60, 41)],
+  [(16, 51), (24, 43), (48, 52), (56, 44)],
+  [(48, 52), (56, 44)],
+  [(32, 53), (48, 46)],
+  [(8, 48), (12, 39), (24, 49), (28, 40), (56, 50), (60, 41)],
+  [(24, 49), (28, 40), (56, 50), (60, 41)],
+  [(56, 50), (60, 41)],
+  [(16, 54), (24, 49), (48, 55), (56, 50)],
+  [(48, 55), (56, 50)],
+  [(32, 56), (48, 52)],
+  [(16, 54), (24, 49), (48, 55), (56, 50)],
+  [(48, 55), (56, 50)],
+  [(32, 57), (48, 55)],
+  [(32, 57), (48, 55)]]
 def rowL : List (List ℕ) := [[], [0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0], [0, 1, 1, 0, 0, 0], [1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 0, 0], [0, 0, 1, 1, 0, 0], [0, 1, 1, 1, 0, 0], [1, 1, 1, 1, 0, 0], [0, 0, 0, 0, 1, 0], [0, 0, 0, 1, 1, 0], [0, 0, 1, 1, 1, 0], [0, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 0], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 1, 1], [0, 0, 0, 1, 1, 1], [0, 0, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [0, 1, 0, 0, 0, 0], [0, 1, 1, 0, 0, 0], [0, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 0], [0, 1, 1, 1, 1, 1], [0, 0, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0], [0, 0, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1], [0, 0, 0, 1, 0, 0], [0, 0, 0, 1, 1, 0], [0, 0, 0, 1, 1, 1], [0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 1], [0, 0, 1, 0, 0, 0], [0, 0, 1, 1, 0, 0], [0, 0, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1], [0, 0, 0, 1, 0, 0], [0, 0, 0, 1, 1, 0], [0, 0, 0, 1, 1, 1], [0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 1], [0, 0, 0, 1, 0, 0], [0, 0, 0, 1, 1, 0], [0, 0, 0, 1, 1, 1], [0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 1]]
 def fcL : List (List Bool) := [[], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false]]
 def fdL : List (List Bool) := [[], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false], [false, false, false, false, false, false]]

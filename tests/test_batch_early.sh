@@ -54,9 +54,14 @@ prepare() {
 }
 sandbox() {
   printf '%s\n' '{"ok":true,"verdict":"accepted","file":"proofs/shared.lean","reason":"kernel accepted"}' > "$1/verdict.json"
+  echo 'wall=1.00 cpu=0.90 maxrss_mb=12 lint=0.10 lintread=0.00 total=0.80' > "$1/times"
 }
-early_check "$seed" "$BATCH_EARLY_RESULTS"
+early_check "$seed" "$BATCH_EARLY_RESULTS" > "$T/early.log"; cat "$T/early.log"
 [[ $(ls "$BATCH_EARLY_RESULTS") == 11.json && ! -s "$BC/verdicts.jsonl" && ! -s "$BC/done.tsv" ]]
+# each check it compiles logs its times line (tools/batch_check.sh check_times) after its start
+[[ $(grep -E ' early shard 0: (starting #|#[0-9]+ [0-9a-f]{10} check times: )' "$T/early.log" | sed -E 's/^[0-9:]+ //') == \
+   "early shard 0: starting #11 $(head 11 | cut -c1-10)
+early shard 0: #11 $(head 11 | cut -c1-10) check times: wall=1.00 cpu=0.90 maxrss_mb=12 lint=0.10 lintread=0.00 total=0.80" ]]
 
 # The ordinary shard uses its own complete discovery and selects the older PR.
 declare -a LANE_ITEM=()

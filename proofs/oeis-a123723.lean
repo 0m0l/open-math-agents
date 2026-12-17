@@ -3,15 +3,15 @@ import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.Ring
 
 /-!
-# Classification of the multiples of four in A123723
+# Primality of the quotients by four in A123723
 
 Translation by 2q and reflection show that all squares modulo 4q are
 represented by 0,1,...,q. If q=uv is composite, the two representatives
-u+v and |u-v| have the same square. For odd prime q a col would
-force the sum or difference of two representatives of the same parity
-to equal q. The prime 2 can be checked directly.
+u+v and |u-v| have the same square. This collision proves the
+necessary primality condition requested by the conjecture.
 
-Source: https://oeis.org/A123723. Credit: @Solitude1312
+Source: https://oeis.org/A123723. Original proof: @Solitude1312, PR #26936.
+Previous proof revision: @colorcatalyst (ffdffe4de19a2fa39fad63c1211652996e8dab7f).
 -/
 
 open OMA.S_oeis_a123723
@@ -84,58 +84,6 @@ lemma pfc {q : ℕ} (hq : 2 ≤ q)
   · have he' : v * u = q := (Nat.mul_comm v u).trans he
     exact col v u hu2 hvu (he' ▸ hi)
 
-lemma om {p z : ℕ} (hz : 0 < z) (hlt : z < 2 * p) (hd : p ∣ z) :
-    z = p := by
-  obtain ⟨k, hk⟩ := hd
-  have hklt : k < 2 := by
-    by_contra! h
-    have := Nat.mul_le_mul_left p h
-    omega
-  rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl <;> simp_all
-
-lemma fcp {p : ℕ} (hp : p.Prime) :
-    (squares (4 * p)).card = p + 1 := by
-  by_cases hp2 : p = 2
-  · subst p
-    decide
-  have hodd := hp.odd_of_ne_two hp2
-  have ord (x y : ℕ) (hlt : x < y) (hy : y ≤ p) (hm : x ^ 2 ≡ y ^ 2 [MOD 4 * p]) : False := by
-    have hpar := hm.of_dvd (show 2 ∣ 4 * p from ⟨2*p, by ring⟩)
-    have sm2 (z : ℕ) : z ^ 2 % 2 = z % 2 := by
-      rw [Nat.pow_mod]
-      rcases Nat.mod_two_eq_zero_or_one z with h | h <;> rw [h]
-    change x ^ 2 % 2 = y ^ 2 % 2 at hpar
-    rw [sm2, sm2] at hpar
-    have hf : y ^ 2 - x ^ 2 = (y - x) * (y + x) := by
-      obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hlt.le
-      rw [hd, Nat.add_sub_cancel_left]
-      apply Nat.sub_eq_of_eq_add
-      ring
-    have hdiv := (Nat.modEq_iff_dvd' (Nat.pow_le_pow_left hlt.le 2)).mp hm
-    rw [hf] at hdiv
-    have hprime := hp.dvd_mul.mp ((show p ∣ 4 * p from dvd_mul_left _ _).trans hdiv)
-    obtain ⟨t, ht⟩ := hodd
-    rcases hprime with hd | hd
-    · have := om (show 0 < y - x by omega) (by omega) hd
-      omega
-    · have := om (show 0 < y + x by omega) (by omega) hd
-      omega
-  rw [fld p hp.pos]
-  refine (Finset.card_image_of_injOn ?_).trans (Finset.card_range _)
-  intro x hx y hy he
-  have hx' := Finset.mem_range.mp hx
-  have hy' := Finset.mem_range.mp hy
-  by_contra hn
-  rcases lt_or_gt_of_ne hn with h | h
-  · exact ord x y h (by omega) he
-  · exact ord y x h (by omega) he.symm
-
-/-- For every q>1, not only the listed ones, the bound is attained
-exactly when q is prime. -/
-theorem cls (q : ℕ) (hq : 1 < q) :
-    (squares (4 * q)).card = q + 1 ↔ q.Prime :=
-  ⟨pfc hq, fcp⟩
-
 lemma conjecture (m : ℕ) (hm : qualifies m) (hi : 4 ≤ preceding m) (hd : 4 ∣ m) :
     (m / 4).Prime := by
   have hr : preceding m ≤ m - 1 := by
@@ -147,7 +95,7 @@ lemma conjecture (m : ℕ) (hm : qualifies m) (hi : 4 ≤ preceding m) (hd : 4 �
   have hc := hm.2
   rw [he, show (4 * q + 4) / 4 = q + 1 by omega] at hc
   rw [he, Nat.mul_div_cancel_left _ (by decide)]
-  exact (cls q hq).mp hc
+  exact pfc hq hc
 
 end OMA.A123723
 

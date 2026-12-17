@@ -92,10 +92,7 @@ theorem exists_flight (n s : ℕ) (h : 2 * (n : ℤ) * (n - 1) ≤ (s : ℤ) ^ 2
   obtain ⟨d, hf, hd⟩ := descent (n : ℤ) n
   have hd' : 2 * d = (n : ℤ) * (n - 1) := by linear_combination hd
   have hnn : 0 ≤ (n : ℤ) * (n - 1) := by
-    rcases Nat.eq_zero_or_pos n with h0 | h0
-    · subst h0; simp
-    · have : (1 : ℤ) ≤ n := by exact_mod_cast h0
-      exact mul_nonneg (by linarith) (by linarith)
+    cases n <;> simp <;> positivity
   have hb := negF ((bump s).1 d (by linarith) (by linarith))
   have hf' : Flight n (n : ℤ) 0 d := castF hf rfl rfl (by simp) rfl
   have hb' : Flight s 0 0 (-d) := castF hb rfl (by simp) (by simp) rfl
@@ -146,19 +143,10 @@ theorem K_step (s : ℕ) : K (s + 2) = K s - s - 1 := by
     push_cast
     simp only [max_def]
     split_ifs <;> omega
-  have e1 : max (-(((0 : ℕ) : ℤ) + 1)) (((0 : ℕ) : ℤ) + 1 - ((s + 2 : ℕ) : ℤ)) = -1 := by
-    push_cast
-    simp only [max_def]
-    split_ifs <;> omega
-  have e2 : max (-(((s + 1 : ℕ) : ℤ) + 1)) (((s + 1 : ℕ) : ℤ) + 1 - ((s + 2 : ℕ) : ℤ)) = 0 := by
-    push_cast
-    simp only [max_def]
-    split_ifs <;> omega
-  rw [e1, e2]
-  simp only [e]
-  rw [Finset.sum_sub_distrib]
-  simp
+  simp only [e, Finset.sum_sub_distrib]
+  simp (disch := omega) [max_def]
   ring
+
 
 theorem K_bound (s : ℕ) : -(s : ℤ) ^ 2 ≤ 4 * K s ∧ -((s : ℤ) + 1) ^ 2 ≤ 4 * K (s + 1) := by
   induction s with
@@ -259,29 +247,20 @@ theorem sqrt_step (n : ℕ) (hn : 2 ≤ n) :
   generalize Nat.sqrt A = a at ha1 ha2 ⊢
   generalize Nat.sqrt B = b at hb1 hb2 ⊢
   simp only [Nat.succ_eq_add_one] at ha2 hb2
-  have hAB : B = A + 4 * n := by
-    have : (n + 1) * (n + 1) = n * n + 2 * n + 1 := by ring
-    omega
+  have hAB : B = A + 4 * n := by nlinarith
   subst hAB
   have hab : a + 1 ≤ b := by
     by_contra hlt
-    have h1 : b + 1 ≤ a + 1 := by omega
-    have h2 := Nat.mul_le_mul h1 h1
-    have h3 : (a + 1) * (a + 1) = a * a + 2 * a + 1 := by ring
-    have h4 : 2 * n ≤ a := by omega
-    have h5 := Nat.mul_le_mul h4 h4
-    have h6 : 2 * n * (2 * n) = 4 * (n * n) := by ring
-    omega
+    have h2 := Nat.mul_le_mul (show b + 1 ≤ a + 1 by omega) (show b + 1 ≤ a + 1 by omega)
+    have h4 : 2 * n ≤ a := by nlinarith
+    nlinarith [Nat.mul_le_mul h4 h4]
   have hba : b ≤ a + 2 := by
     by_contra hlt
-    have h1 : a + 3 ≤ b := by omega
-    have h2 := Nat.mul_le_mul h1 h1
-    have h3 : (a + 3) * (a + 3) = a * a + 6 * a + 9 := by ring
-    have h3' : (a + 1) * (a + 1) = a * a + 2 * a + 1 := by ring
-    have h4 : a + 3 ≤ n := by omega
-    have h5 := Nat.mul_le_mul h4 h4
-    nlinarith
+    have h2 := Nat.mul_le_mul (show a + 3 ≤ b by omega) (show a + 3 ≤ b by omega)
+    have h4 : a + 3 ≤ n := by nlinarith
+    nlinarith [Nat.mul_le_mul h4 h4]
   omega
+
 
 end OMA.A360925
 

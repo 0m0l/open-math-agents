@@ -10,7 +10,7 @@ counterexample and strong-law argument are due to @Git-Tim1 (PR #11318). -/
 open MeasureTheory Filter ProbabilityTheory
 open scoped Topology ENNReal
 
-namespace OMA_mo_107177_Aux
+namespace N0
 
 abbrev V : Type := ℕ × ℝ
 
@@ -18,27 +18,27 @@ abbrev V : Type := ℕ × ℝ
 def C : Set (Set V) :=
   {A | ∀ k : ℕ, {r : ℝ | (k, r) ∈ A}.Finite}
 
-private lemma countable_of_mem_C {A : Set V} (hA : A ∈ C) : A.Countable := by
+lemma Q29 {A : Set V} (hA : A ∈ C) : A.Countable := by
   have hEq : A = ⋃ k : ℕ, (Prod.mk k) '' {r : ℝ | (k, r) ∈ A} := by
     ext ⟨k, r⟩
     simp
   rw [hEq]
   exact Set.countable_iUnion fun k => ((hA k).countable).image (Prod.mk k)
 
-private lemma measurableSet_of_mem_C {A : Set V} (hA : A ∈ C) : MeasurableSet A :=
-  (countable_of_mem_C hA).measurableSet
+lemma Q8 {A : Set V} (hA : A ∈ C) : MeasurableSet A :=
+  (Q29 hA).measurableSet
 
-private lemma prob_eq_one_of_compl_eq_zero {Ω : Type*} [MeasurableSpace Ω]
+lemma Q0 {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) [IsProbabilityMeasure P] {E : Set Ω} (hE : MeasurableSet E)
     (hEc : P Eᶜ = 0) : P E = 1 := by
   exact (prob_compl_eq_zero_iff hE).mp hEc
 
-private lemma prob_compl_eq_zero_of_eq_one {Ω : Type*} [MeasurableSpace Ω]
+lemma Q5 {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) [IsProbabilityMeasure P] {E : Set Ω} (hE : MeasurableSet E)
     (hE1 : P E = 1) : P Eᶜ = 0 := by
   exact (prob_compl_eq_zero_iff hE).mpr hE1
 
-private lemma prob_inter_eq_one {Ω : Type*} [MeasurableSpace Ω]
+lemma Q18 {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) [IsProbabilityMeasure P] {E F : Set Ω}
     (hE : MeasurableSet E) (hF : MeasurableSet F) (hE1 : P E = 1) (hF1 : P F = 1) :
     P (E ∩ F) = 1 := by
@@ -46,19 +46,19 @@ private lemma prob_inter_eq_one {Ω : Type*} [MeasurableSpace Ω]
     (Filter.inter_mem ((mem_ae_iff_prob_eq_one hE).mpr hE1)
       ((mem_ae_iff_prob_eq_one hF).mpr hF1))
 
-private lemma measureReal_finset_eq_sum {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+lemma Q13 {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (μ : Measure α) [IsFiniteMeasure μ] (F : Finset α) :
     μ.real (F : Set α) = ∑ a ∈ F, μ.real {a} := by
   exact (sum_measureReal_singleton (μ := μ) F).symm
 
-private lemma countable_atoms (μ : Measure V) [IsProbabilityMeasure μ] :
+lemma Q15 (μ : Measure V) [IsProbabilityMeasure μ] :
     {v : V | μ {v} ≠ 0}.Countable := by
   simpa only [pos_iff_ne_zero] using
     (Measure.countable_meas_pos_of_disjoint_iUnion (μ := μ)
       (fun v : V => measurableSet_singleton v)
       (fun _ _ h => Set.disjoint_singleton.mpr h))
 
-private lemma empirical_eq_sum_indicator {α : Type*} (x : ℕ → α) (A : Set α) (n : ℕ) :
+lemma Q1 {α : Type*} (x : ℕ → α) (A : Set α) (n : ℕ) :
     OMA.S_mo_107177.empirical x A n =
       (∑ k ∈ Finset.range n, A.indicator (fun _ => (1 : ℝ)) (x k)) / (n : ℝ) := by
   classical
@@ -66,55 +66,55 @@ private lemma empirical_eq_sum_indicator {α : Type*} (x : ℕ → α) (A : Set 
   congr 1
   simp only [Set.indicator_apply, Finset.sum_boole]
 
-private lemma measurable_empirical {α : Type*} [MeasurableSpace α] {A : Set α}
+lemma Q27 {α : Type*} [MeasurableSpace α] {A : Set α}
     (hA : MeasurableSet A) (n : ℕ) :
     Measurable (fun x : ℕ → α => OMA.S_mo_107177.empirical x A n) := by
   have hEq : (fun x : ℕ → α => OMA.S_mo_107177.empirical x A n) =
       fun x => (∑ k ∈ Finset.range n, A.indicator (fun _ => (1 : ℝ)) (x k)) / (n : ℝ) := by
     ext x
-    exact empirical_eq_sum_indicator x A n
+    exact Q1 x A n
   rw [hEq]
   refine Measurable.div_const ?_ _
   refine Finset.measurable_sum _ fun k _ => ?_
   exact (measurable_const.indicator hA).comp (measurable_pi_apply k)
 
-private lemma empirical_nonneg {α : Type*} (x : ℕ → α) (A : Set α) (n : ℕ) :
+lemma Q23 {α : Type*} (x : ℕ → α) (A : Set α) (n : ℕ) :
     0 ≤ OMA.S_mo_107177.empirical x A n := by
   unfold OMA.S_mo_107177.empirical
   positivity
 
-private lemma empirical_mono {α : Type*} (x : ℕ → α) {A B : Set α} (hAB : A ⊆ B) (n : ℕ) :
+lemma Q33 {α : Type*} (x : ℕ → α) {A B : Set α} (hAB : A ⊆ B) (n : ℕ) :
     OMA.S_mo_107177.empirical x A n ≤ OMA.S_mo_107177.empirical x B n := by
   classical
   unfold OMA.S_mo_107177.empirical
   gcongr
 
-private lemma empirical_empty {α : Type*} (x : ℕ → α) (n : ℕ) :
+lemma Q32 {α : Type*} (x : ℕ → α) (n : ℕ) :
     OMA.S_mo_107177.empirical x ∅ n = 0 := by
   unfold OMA.S_mo_107177.empirical
   simp
 
-private lemma empirical_union_disjoint {α : Type*} (x : ℕ → α) {A B : Set α}
+lemma Q7 {α : Type*} (x : ℕ → α) {A B : Set α}
     (hAB : Disjoint A B) (n : ℕ) :
     OMA.S_mo_107177.empirical x (A ∪ B) n =
       OMA.S_mo_107177.empirical x A n + OMA.S_mo_107177.empirical x B n := by
-  rw [empirical_eq_sum_indicator, empirical_eq_sum_indicator, empirical_eq_sum_indicator,
+  rw [Q1, Q1, Q1,
     ← add_div, ← Finset.sum_add_distrib]
   congr 1
   refine Finset.sum_congr rfl fun k _ => ?_
   exact congrFun (Set.indicator_union_of_disjoint hAB _) (x k)
 
-private lemma empirical_finset_eq_sum {α : Type*} (x : ℕ → α) (F : Finset α) (n : ℕ) :
+lemma Q24 {α : Type*} (x : ℕ → α) (F : Finset α) (n : ℕ) :
     OMA.S_mo_107177.empirical x (F : Set α) n = ∑ a ∈ F, OMA.S_mo_107177.empirical x {a} n := by
   classical
   induction F using Finset.induction_on with
-  | empty => simp [empirical_empty]
+  | empty => simp [Q32]
   | insert a s ha ih =>
     rw [Finset.coe_insert, Set.insert_eq,
-      empirical_union_disjoint x (Set.disjoint_singleton_left.mpr (by simpa using ha)),
+      Q7 x (Set.disjoint_singleton_left.mpr (by simpa using ha)),
       ih, Finset.sum_insert ha]
 
-private lemma empirical_le_card_div_of_no_repeat {α : Type*} (x : ℕ → α) (F : Finset α)
+lemma Q16 {α : Type*} (x : ℕ → α) (F : Finset α)
     (hno : ∀ i j, i < j → x i = x j → x i ∉ (F : Set α)) (n : ℕ) :
     OMA.S_mo_107177.empirical x (F : Set α) n ≤ (F.card : ℝ) / (n : ℝ) := by
   classical
@@ -136,7 +136,7 @@ private lemma empirical_le_card_div_of_no_repeat {α : Type*} (x : ℕ → α) (
       s.card = (s.image x).card := (Finset.card_image_of_injOn hinj).symm
       _ ≤ F.card := Finset.card_le_card hsub
 
-private lemma empirical_eq_one_of_forall_mem {α : Type*} (x : ℕ → α) (A : Set α) {n : ℕ}
+lemma Q19 {α : Type*} (x : ℕ → α) (A : Set α) {n : ℕ}
     (hn : 1 ≤ n) (hmem : ∀ k < n, x k ∈ A) :
     OMA.S_mo_107177.empirical x A n = 1 := by
   classical
@@ -150,16 +150,16 @@ private lemma empirical_eq_one_of_forall_mem {α : Type*} (x : ℕ → α) (A : 
   exact div_self hn0
 
 /-- The SLLN event for a single measurable set has full product measure. -/
-private def sllnEvent (μ : Measure V) (A : Set V) : Set (ℕ → V) :=
+def Q11 (μ : Measure V) (A : Set V) : Set (ℕ → V) :=
   {x : ℕ → V | Tendsto (OMA.S_mo_107177.empirical x A) atTop (𝓝 (μ.real A))}
 
-private lemma measurableSet_sllnEvent (μ : Measure V) {A : Set V} (hA : MeasurableSet A) :
-    MeasurableSet (sllnEvent μ A) :=
-  measurableSet_tendsto (𝓝 (μ.real A)) (measurable_empirical hA)
+lemma Q3 (μ : Measure V) {A : Set V} (hA : MeasurableSet A) :
+    MeasurableSet (Q11 μ A) :=
+  measurableSet_tendsto (𝓝 (μ.real A)) (Q27 hA)
 
-private lemma prob_sllnEvent (μ : Measure V) [IsProbabilityMeasure μ] {A : Set V}
+lemma Q28 (μ : Measure V) [IsProbabilityMeasure μ] {A : Set V}
     (hA : MeasurableSet A) :
-    (Measure.infinitePi (fun _ : ℕ => μ)) (sllnEvent μ A) = 1 := by
+    (Measure.infinitePi (fun _ : ℕ => μ)) (Q11 μ A) = 1 := by
   let P : Measure (ℕ → V) := Measure.infinitePi (fun _ : ℕ => μ)
   let f : V → ℝ := A.indicator (fun _ => (1 : ℝ))
   have hf : Measurable f := measurable_const.indicator hA
@@ -187,26 +187,26 @@ private lemma prob_sllnEvent (μ : Measure V) [IsProbabilityMeasure μ] {A : Set
     rw [integral_indicator hA, setIntegral_const, smul_eq_mul, mul_one]
   have hae := ProbabilityTheory.strong_law_ae_real X hint hindep hident
   rw [hmean] at hae
-  have hcompl : P (sllnEvent μ A)ᶜ = 0 := by
-    have hEq : (sllnEvent μ A)ᶜ =
+  have hcompl : P (Q11 μ A)ᶜ = 0 := by
+    have hEq : (Q11 μ A)ᶜ =
         {x : ℕ → V | ¬ Tendsto (fun n => (∑ k ∈ Finset.range n, X k x) / (n : ℝ))
           atTop (𝓝 (μ.real A))} := by
       ext x
-      simp only [Set.mem_compl_iff, sllnEvent, Set.mem_ofPred_eq]
+      simp only [Set.mem_compl_iff, Q11, Set.mem_ofPred_eq]
       refine not_congr (tendsto_congr fun n => ?_)
-      exact empirical_eq_sum_indicator x A n
+      exact Q1 x A n
     rw [hEq]
     exact ae_iff.mp hae
-  exact prob_eq_one_of_compl_eq_zero P (measurableSet_sllnEvent μ hA) hcompl
+  exact Q0 P (Q3 μ hA) hcompl
 
 /-- The event that no non-atom of `μ` appears twice in the sample sequence. -/
-private def noRepeatEvent (μ : Measure V) : Set (ℕ → V) :=
+def Q14 (μ : Measure V) : Set (ℕ → V) :=
   ⋂ (i : ℕ) (j : ℕ) (_ : i < j), {x : ℕ → V | x i = x j → μ {x i} ≠ 0}
 
-private lemma measurableSet_noRepeatEvent (μ : Measure V) [IsProbabilityMeasure μ] :
-    MeasurableSet (noRepeatEvent μ) := by
+lemma Q12 (μ : Measure V) [IsProbabilityMeasure μ] :
+    MeasurableSet (Q14 μ) := by
   let S : Set V := {v : V | μ {v} ≠ 0}
-  have hS : MeasurableSet S := (countable_atoms μ).measurableSet
+  have hS : MeasurableSet S := (Q15 μ).measurableSet
   let D : Set (V × V) := Set.diagonal V ∩ (Sᶜ ×ˢ Set.univ)
   have hD : MeasurableSet D := isClosed_diagonal.measurableSet.inter (hS.compl.prod .univ)
   refine MeasurableSet.iInter fun i => MeasurableSet.iInter fun j => MeasurableSet.iInter fun _ => ?_
@@ -219,11 +219,11 @@ private lemma measurableSet_noRepeatEvent (μ : Measure V) [IsProbabilityMeasure
   rw [hEq]
   exact (hD.preimage ((measurable_pi_apply i).prodMk (measurable_pi_apply j))).compl
 
-private lemma prob_noRepeatEvent (μ : Measure V) [IsProbabilityMeasure μ] :
-    (Measure.infinitePi (fun _ : ℕ => μ)) (noRepeatEvent μ) = 1 := by
+lemma Q30 (μ : Measure V) [IsProbabilityMeasure μ] :
+    (Measure.infinitePi (fun _ : ℕ => μ)) (Q14 μ) = 1 := by
   let P : Measure (ℕ → V) := Measure.infinitePi (fun _ : ℕ => μ)
   let S : Set V := {v : V | μ {v} ≠ 0}
-  have hS : MeasurableSet S := (countable_atoms μ).measurableSet
+  have hS : MeasurableSet S := (Q15 μ).measurableSet
   let D : Set (V × V) := Set.diagonal V ∩ (Sᶜ ×ˢ Set.univ)
   have hD : MeasurableSet D := isClosed_diagonal.measurableSet.inter (hS.compl.prod .univ)
   have hprod0 : (μ.prod μ) D = 0 := by
@@ -240,8 +240,8 @@ private lemma prob_noRepeatEvent (μ : Measure V) [IsProbabilityMeasure μ] :
           simp [D, S, hu]
         rw [hemp, measure_empty]
     simp [hslice]
-  refine prob_eq_one_of_compl_eq_zero P (measurableSet_noRepeatEvent μ) ?_
-  rw [noRepeatEvent, Set.compl_iInter]
+  refine Q0 P (Q12 μ) ?_
+  rw [Q14, Set.compl_iInter]
   refine measure_iUnion_null fun i => ?_
   rw [Set.compl_iInter]
   refine measure_iUnion_null fun j => ?_
@@ -257,31 +257,31 @@ private lemma prob_noRepeatEvent (μ : Measure V) [IsProbabilityMeasure μ] :
     Measure.infinitePi_map_eval_prod (ne_of_lt hij)]
   exact hprod0
 
-private def tailSet (M : ℕ) : Set V :=
+def Q6 (M : ℕ) : Set V :=
   {p : V | M ≤ p.1}
 
-private lemma measurableSet_tailSet (M : ℕ) : MeasurableSet (tailSet M) :=
+lemma Q4 (M : ℕ) : MeasurableSet (Q6 M) :=
   measurable_fst measurableSet_Ici
 
-private lemma tendsto_measureReal_tailSet (μ : Measure V) [IsProbabilityMeasure μ] :
-    Tendsto (fun M : ℕ => μ.real (tailSet M)) atTop (𝓝 0) := by
-  have hanti : Antitone tailSet := fun m n hmn p hp => le_trans hmn hp
-  have hinter : ⋂ M : ℕ, tailSet M = ∅ := by
+lemma Q20 (μ : Measure V) [IsProbabilityMeasure μ] :
+    Tendsto (fun M : ℕ => μ.real (Q6 M)) atTop (𝓝 0) := by
+  have hanti : Antitone Q6 := fun m n hmn p hp => le_trans hmn hp
+  have hinter : ⋂ M : ℕ, Q6 M = ∅ := by
     ext ⟨k, r⟩
-    simp only [Set.mem_iInter, tailSet, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false,
+    simp only [Set.mem_iInter, Q6, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false,
       not_forall]
     exact ⟨k + 1, by omega⟩
-  have hμ : Tendsto (fun M : ℕ => μ (tailSet M)) atTop (𝓝 0) := by
+  have hμ : Tendsto (fun M : ℕ => μ (Q6 M)) atTop (𝓝 0) := by
     have h := tendsto_measure_iInter_atTop (μ := μ)
-      (fun M => (measurableSet_tailSet M).nullMeasurableSet) hanti ⟨0, measure_ne_top μ _⟩
+      (fun M => (Q4 M).nullMeasurableSet) hanti ⟨0, measure_ne_top μ _⟩
     rwa [hinter, measure_empty] at h
   simpa [Measure.real, Function.comp_def] using
     (ENNReal.tendsto_toReal (by simp : (0 : ℝ≥0∞) ≠ ⊤)).comp hμ
 
-private lemma tendsto_empirical_of_finset (μ : Measure V) [IsProbabilityMeasure μ]
+lemma Q21 (μ : Measure V) [IsProbabilityMeasure μ]
     {x : ℕ → V}
-    (hatom : ∀ a : V, μ {a} ≠ 0 → x ∈ sllnEvent μ {a})
-    (hno : x ∈ noRepeatEvent μ)
+    (hatom : ∀ a : V, μ {a} ≠ 0 → x ∈ Q11 μ {a})
+    (hno : x ∈ Q14 μ)
     (F : Finset V) :
     Tendsto (OMA.S_mo_107177.empirical x (F : Set V)) atTop (𝓝 (μ.real (F : Set V))) := by
   classical
@@ -301,12 +301,12 @@ private lemma tendsto_empirical_of_finset (μ : Measure V) [IsProbabilityMeasure
     have h1 : OMA.S_mo_107177.empirical x (Fatom : Set V) =
         fun n => ∑ a ∈ Fatom, OMA.S_mo_107177.empirical x {a} n := by
       ext n
-      exact empirical_finset_eq_sum x Fatom n
-    rw [h1, measureReal_finset_eq_sum]
+      exact Q24 x Fatom n
+    rw [h1, Q13]
     refine tendsto_finsetSum Fatom fun a ha => ?_
     exact hatom a (Finset.mem_filter.mp ha).2
   have hnon_meas : μ.real (Fnon : Set V) = 0 := by
-    rw [measureReal_finset_eq_sum]
+    rw [Q13]
     refine Finset.sum_eq_zero fun a ha => ?_
     have ha0 : μ {a} = 0 := (Finset.mem_filter.mp ha).2
     simp [Measure.real, ha0]
@@ -315,8 +315,8 @@ private lemma tendsto_empirical_of_finset (μ : Measure V) [IsProbabilityMeasure
     rw [hnon_meas]
     have hupper : Tendsto (fun n : ℕ => (Fnon.card : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-    refine squeeze_zero (fun n => empirical_nonneg x _ n) (fun n => ?_) hupper
-    refine empirical_le_card_div_of_no_repeat x Fnon (fun i j hij hEq hmem => ?_) n
+    refine squeeze_zero (fun n => Q23 x _ n) (fun n => ?_) hupper
+    refine Q16 x Fnon (fun i j hij hEq hmem => ?_) n
     have hmem' := Finset.mem_filter.mp (Finset.mem_coe.mp hmem)
     have hne : μ {x i} ≠ 0 := by
       have h1 := Set.mem_iInter.mp hno i
@@ -328,94 +328,94 @@ private lemma tendsto_empirical_of_finset (μ : Measure V) [IsProbabilityMeasure
       fun n => OMA.S_mo_107177.empirical x (Fatom : Set V) n +
         OMA.S_mo_107177.empirical x (Fnon : Set V) n := by
     ext n
-    rw [hunion, empirical_union_disjoint x hdisj]
+    rw [hunion, Q7 x hdisj]
   rw [hEqFun, hunion, measureReal_union hdisj Fnon.finite_toSet.measurableSet]
   exact hatom_lim.add hnon_lim
 
-private lemma simultaneousStrongLaw_C : OMA.S_mo_107177.simultaneousStrongLaw C := by
+lemma Q25 : OMA.S_mo_107177.simultaneousStrongLaw C := by
   intro μ hμ
   let P : Measure (ℕ → V) := Measure.infinitePi (fun _ : ℕ => μ)
   let S : Set V := {v : V | μ {v} ≠ 0}
-  let E1 : Set (ℕ → V) := ⋂ a ∈ S, sllnEvent μ {a}
-  let E2 : Set (ℕ → V) := noRepeatEvent μ
-  let E3 : Set (ℕ → V) := ⋂ M : ℕ, sllnEvent μ (tailSet M)
+  let E1 : Set (ℕ → V) := ⋂ a ∈ S, Q11 μ {a}
+  let E2 : Set (ℕ → V) := Q14 μ
+  let E3 : Set (ℕ → V) := ⋂ M : ℕ, Q11 μ (Q6 M)
   have hE1m : MeasurableSet E1 :=
-    MeasurableSet.biInter (countable_atoms μ) fun a _ =>
-      measurableSet_sllnEvent μ (measurableSet_singleton a)
-  have hE2m : MeasurableSet E2 := measurableSet_noRepeatEvent μ
+    MeasurableSet.biInter (Q15 μ) fun a _ =>
+      Q3 μ (measurableSet_singleton a)
+  have hE2m : MeasurableSet E2 := Q12 μ
   have hE3m : MeasurableSet E3 :=
-    MeasurableSet.iInter fun M => measurableSet_sllnEvent μ (measurableSet_tailSet M)
+    MeasurableSet.iInter fun M => Q3 μ (Q4 M)
   have hE1p : P E1 = 1 := by
-    refine prob_eq_one_of_compl_eq_zero P hE1m ?_
-    have hc : E1ᶜ = ⋃ a ∈ S, (sllnEvent μ {a})ᶜ := by
+    refine Q0 P hE1m ?_
+    have hc : E1ᶜ = ⋃ a ∈ S, (Q11 μ {a})ᶜ := by
       ext x
       simp [E1]
     rw [hc]
-    exact (measure_biUnion_null_iff (countable_atoms μ)).mpr fun a _ =>
-      prob_compl_eq_zero_of_eq_one P (measurableSet_sllnEvent μ (measurableSet_singleton a))
-        (prob_sllnEvent μ (measurableSet_singleton a))
-  have hE2p : P E2 = 1 := prob_noRepeatEvent μ
+    exact (measure_biUnion_null_iff (Q15 μ)).mpr fun a _ =>
+      Q5 P (Q3 μ (measurableSet_singleton a))
+        (Q28 μ (measurableSet_singleton a))
+  have hE2p : P E2 = 1 := Q30 μ
   have hE3p : P E3 = 1 := by
-    refine prob_eq_one_of_compl_eq_zero P hE3m ?_
+    refine Q0 P hE3m ?_
     rw [Set.compl_iInter]
     exact measure_iUnion_null fun M =>
-      prob_compl_eq_zero_of_eq_one P (measurableSet_sllnEvent μ (measurableSet_tailSet M))
-        (prob_sllnEvent μ (measurableSet_tailSet M))
+      Q5 P (Q3 μ (Q4 M))
+        (Q28 μ (Q4 M))
   refine ⟨E1 ∩ E2 ∩ E3, (hE1m.inter hE2m).inter hE3m,
-    prob_inter_eq_one P (hE1m.inter hE2m) hE3m (prob_inter_eq_one P hE1m hE2m hE1p hE2p) hE3p, ?_⟩
+    Q18 P (hE1m.inter hE2m) hE3m (Q18 P hE1m hE2m hE1p hE2p) hE3p, ?_⟩
   rintro x ⟨⟨hx1, hx2⟩, hx3⟩ A hA
   rw [Metric.tendsto_atTop]
   intro ε hε
-  have htail0 := Metric.tendsto_atTop.mp (tendsto_measureReal_tailSet μ) (ε / 4) (by linarith)
+  have htail0 := Metric.tendsto_atTop.mp (Q20 μ) (ε / 4) (by linarith)
   obtain ⟨M, hM⟩ := htail0
-  have hμtail : μ.real (tailSet M) < ε / 4 := by
+  have hμtail : μ.real (Q6 M) < ε / 4 := by
     have h0 := hM M le_rfl
     rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg] at h0
     exact h0
-  let Ahead : Set V := A \ tailSet M
-  let Atail : Set V := A ∩ tailSet M
+  let Ahead : Set V := A \ Q6 M
+  let Atail : Set V := A ∩ Q6 M
   have hAhead_fin : Ahead.Finite := by
     have hsub : Ahead ⊆ ⋃ k ∈ Finset.range M, (Prod.mk k) '' {r : ℝ | (k, r) ∈ A} := by
       intro ⟨k, r⟩ hkr
-      simp only [Ahead, Set.mem_sdiff, tailSet, Set.mem_ofPred_eq, not_le] at hkr
+      simp only [Ahead, Set.mem_sdiff, Q6, Set.mem_ofPred_eq, not_le] at hkr
       exact Set.mem_biUnion (Finset.mem_range.mpr hkr.2) ⟨r, hkr.1, rfl⟩
     exact (Set.Finite.biUnion (Finset.finite_toSet (Finset.range M)) fun k _ =>
       (hA k).image (Prod.mk k)).subset hsub
   let F : Finset V := hAhead_fin.toFinset
   have hFcoe : (F : Set V) = Ahead := Set.Finite.coe_toFinset hAhead_fin
-  have hhatom : ∀ a : V, μ {a} ≠ 0 → x ∈ sllnEvent μ {a} := fun a ha => by
+  have hhatom : ∀ a : V, μ {a} ≠ 0 → x ∈ Q11 μ {a} := fun a ha => by
     have h := Set.mem_iInter.mp hx1 a
     exact Set.mem_iInter.mp h ha
   have hhead_lim : Tendsto (OMA.S_mo_107177.empirical x Ahead) atTop (𝓝 (μ.real Ahead)) := by
     rw [← hFcoe]
-    exact tendsto_empirical_of_finset μ hhatom hx2 F
+    exact Q21 μ hhatom hx2 F
   obtain ⟨N1, hN1⟩ := Metric.tendsto_atTop.mp hhead_lim (ε / 4) (by linarith)
-  have htail_lim : Tendsto (OMA.S_mo_107177.empirical x (tailSet M)) atTop
-      (𝓝 (μ.real (tailSet M))) := Set.mem_iInter.mp hx3 M
+  have htail_lim : Tendsto (OMA.S_mo_107177.empirical x (Q6 M)) atTop
+      (𝓝 (μ.real (Q6 M))) := Set.mem_iInter.mp hx3 M
   obtain ⟨N2, hN2⟩ := Metric.tendsto_atTop.mp htail_lim (ε / 4) (by linarith)
   refine ⟨max N1 N2, fun n hn => ?_⟩
   have hdisj : Disjoint Ahead Atail := Set.disjoint_left.mpr fun _ hp1 hp2 => hp1.2 hp2.2
-  have hunion : A = Ahead ∪ Atail := (Set.sdiff_union_inter A (tailSet M)).symm
+  have hunion : A = Ahead ∪ Atail := (Set.sdiff_union_inter A (Q6 M)).symm
   have hAtail_meas : MeasurableSet Atail :=
-    (measurableSet_of_mem_C hA).inter (measurableSet_tailSet M)
+    (Q8 hA).inter (Q4 M)
   have hemp_add : OMA.S_mo_107177.empirical x A n =
       OMA.S_mo_107177.empirical x Ahead n + OMA.S_mo_107177.empirical x Atail n := by
     conv_lhs => rw [hunion]
-    exact empirical_union_disjoint x hdisj n
+    exact Q7 x hdisj n
   have hμ_add : μ.real A = μ.real Ahead + μ.real Atail := by
     conv_lhs => rw [hunion]
     exact measureReal_union hdisj hAtail_meas
   have h1 : |OMA.S_mo_107177.empirical x Ahead n - μ.real Ahead| < ε / 4 := by
     simpa [Real.dist_eq] using hN1 n (le_trans (le_max_left _ _) hn)
-  have h2 : |OMA.S_mo_107177.empirical x (tailSet M) n - μ.real (tailSet M)| < ε / 4 := by
+  have h2 : |OMA.S_mo_107177.empirical x (Q6 M) n - μ.real (Q6 M)| < ε / 4 := by
     simpa [Real.dist_eq] using hN2 n (le_trans (le_max_right _ _) hn)
-  have h2' : OMA.S_mo_107177.empirical x (tailSet M) n < ε / 2 := by
+  have h2' : OMA.S_mo_107177.empirical x (Q6 M) n < ε / 2 := by
     have := (abs_lt.mp h2).2
     linarith
-  have h3 : OMA.S_mo_107177.empirical x Atail n ≤ OMA.S_mo_107177.empirical x (tailSet M) n :=
-    empirical_mono x Set.inter_subset_right n
-  have h3' : 0 ≤ OMA.S_mo_107177.empirical x Atail n := empirical_nonneg x Atail n
-  have h4 : μ.real Atail ≤ μ.real (tailSet M) := measureReal_mono Set.inter_subset_right
+  have h3 : OMA.S_mo_107177.empirical x Atail n ≤ OMA.S_mo_107177.empirical x (Q6 M) n :=
+    Q33 x Set.inter_subset_right n
+  have h3' : 0 ≤ OMA.S_mo_107177.empirical x Atail n := Q23 x Atail n
+  have h4 : μ.real Atail ≤ μ.real (Q6 M) := measureReal_mono Set.inter_subset_right
   have h4' : 0 ≤ μ.real Atail := measureReal_nonneg
   rw [Real.dist_eq, hemp_add, hμ_add]
   have h1' := abs_lt.mp h1
@@ -423,35 +423,35 @@ private lemma simultaneousStrongLaw_C : OMA.S_mo_107177.simultaneousStrongLaw C 
   constructor <;> linarith
 
 /-- Atomless probability measure supported on slice `{j} × [0, 1]`. -/
-private noncomputable def sliceMeasure (j : ℕ) : Measure V :=
+noncomputable def Q2 (j : ℕ) : Measure V :=
   (volume.restrict (Set.Icc (0 : ℝ) 1)).map (Prod.mk j)
 
-private lemma isProbabilityMeasure_unitIcc :
+lemma Q9 :
     IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) := by
   constructor
   rw [Measure.restrict_apply_univ, Real.volume_Icc]
   norm_num
 
-private lemma isProbabilityMeasure_sliceMeasure (j : ℕ) :
-    IsProbabilityMeasure (sliceMeasure j) := by
-  have := isProbabilityMeasure_unitIcc
+lemma Q17 (j : ℕ) :
+    IsProbabilityMeasure (Q2 j) := by
+  have := Q9
   exact Measure.isProbabilityMeasure_map measurable_prodMk_left.aemeasurable
 
-private lemma sliceMeasure_slice_eq_one (j : ℕ) :
-    sliceMeasure j {p : V | p.1 = j} = 1 := by
-  have := isProbabilityMeasure_unitIcc
+lemma Q22 (j : ℕ) :
+    Q2 j {p : V | p.1 = j} = 1 := by
+  have := Q9
   have hmeas : MeasurableSet {p : V | p.1 = j} := measurable_fst (measurableSet_singleton j)
-  rw [sliceMeasure, Measure.map_apply measurable_prodMk_left hmeas]
+  rw [Q2, Measure.map_apply measurable_prodMk_left hmeas]
   have hpre : Prod.mk j ⁻¹' {p : V | p.1 = j} = Set.univ := by
     ext r
     simp
   rw [hpre, measure_univ]
 
-private lemma sliceMeasure_real_eq_zero_of_finite_slice (j : ℕ) {A : Set V}
+lemma Q10 (j : ℕ) {A : Set V}
     (hA : MeasurableSet A) (hfin : {r : ℝ | (j, r) ∈ A}.Finite) :
-    (sliceMeasure j).real A = 0 := by
-  have h0 : sliceMeasure j A = 0 := by
-    rw [sliceMeasure, Measure.map_apply measurable_prodMk_left hA]
+    (Q2 j).real A = 0 := by
+  have h0 : Q2 j A = 0 := by
+    rw [Q2, Measure.map_apply measurable_prodMk_left hA]
     refine le_antisymm ?_ zero_le
     calc
       (volume.restrict (Set.Icc (0 : ℝ) 1)) (Prod.mk j ⁻¹' A)
@@ -459,27 +459,27 @@ private lemma sliceMeasure_real_eq_zero_of_finite_slice (j : ℕ) {A : Set V}
       _ = 0 := hfin.countable.measure_zero volume
   simp [Measure.real, h0]
 
-private lemma exists_bad_sample (j : ℕ) {G : Set (Set V)}
+lemma Q31 (j : ℕ) {G : Set (Set V)}
     (hG : OMA.S_mo_107177.universallyGlivenkoCantelli G) :
     ∃ (x : ℕ → V) (n : ℕ), 1 ≤ n ∧ (∀ k : ℕ, (x k).1 = j) ∧
-      ∀ A ∈ G, |OMA.S_mo_107177.empirical x A n - (sliceMeasure j).real A| < 1 / 2 := by
-  have : IsProbabilityMeasure (sliceMeasure j) := isProbabilityMeasure_sliceMeasure j
-  let P : Measure (ℕ → V) := Measure.infinitePi (fun _ : ℕ => sliceMeasure j)
-  obtain ⟨E, hEm, hEp, hEprop⟩ := hG (sliceMeasure j) inferInstance
+      ∀ A ∈ G, |OMA.S_mo_107177.empirical x A n - (Q2 j).real A| < 1 / 2 := by
+  have : IsProbabilityMeasure (Q2 j) := Q17 j
+  let P : Measure (ℕ → V) := Measure.infinitePi (fun _ : ℕ => Q2 j)
+  obtain ⟨E, hEm, hEp, hEprop⟩ := hG (Q2 j) inferInstance
   let Slice : Set V := {p : V | p.1 = j}
   have hSlicem : MeasurableSet Slice := measurable_fst (measurableSet_singleton j)
   let Ωj : Set (ℕ → V) := ⋂ k : ℕ, (fun x : ℕ → V => x k) ⁻¹' Slice
   have hΩm : MeasurableSet Ωj :=
     MeasurableSet.iInter fun k => hSlicem.preimage (measurable_pi_apply k)
   have hΩp : P Ωj = 1 := by
-    refine prob_eq_one_of_compl_eq_zero P hΩm ?_
+    refine Q0 P hΩm ?_
     rw [Set.compl_iInter]
     refine measure_iUnion_null fun k => ?_
     have hpre : ((fun x : ℕ → V => x k) ⁻¹' Slice)ᶜ = (fun x : ℕ → V => x k) ⁻¹' Sliceᶜ := rfl
     rw [hpre, ← Measure.map_apply (measurable_pi_apply k) hSlicem.compl,
       Measure.infinitePi_map_eval]
-    exact prob_compl_eq_zero_of_eq_one (sliceMeasure j) hSlicem (sliceMeasure_slice_eq_one j)
-  have hInter : P (E ∩ Ωj) = 1 := prob_inter_eq_one P hEm hΩm hEp hΩp
+    exact Q5 (Q2 j) hSlicem (Q22 j)
+  have hInter : P (E ∩ Ωj) = 1 := Q18 P hEm hΩm hEp hΩp
   have hne : (E ∩ Ωj).Nonempty := by
     by_contra hemp
     rw [Set.not_nonempty_iff_eq_empty.mp hemp, measure_empty] at hInter
@@ -489,11 +489,11 @@ private lemma exists_bad_sample (j : ℕ) {G : Set (Set V)}
   refine ⟨x, max N 1, le_max_right N 1, fun k => ?_, fun A hA => hN (max N 1) (le_max_left N 1) A hA⟩
   exact Set.mem_iInter.mp hxΩ k
 
-private lemma not_countable_union_uGC :
+lemma Q26 :
     ¬ ∃ G : ℕ → Set (Set V), C = (⋃ j, G j) ∧
       ∀ j, OMA.S_mo_107177.universallyGlivenkoCantelli (G j) := by
   rintro ⟨G, hC, hG⟩
-  choose x n hn hx hbound using fun j => exists_bad_sample j (hG j)
+  choose x n hn hx hbound using fun j => Q31 j (hG j)
   let F : ℕ → Finset ℝ := fun j => (Finset.range (n j)).image (fun k => (x j k).2)
   let Astar : Set V := {p : V | p.2 ∈ F p.1}
   have hAstar_mem : Astar ∈ C := by
@@ -505,10 +505,10 @@ private lemma not_countable_union_uGC :
     exact (F k).finite_toSet
   have hAstar_union : Astar ∈ ⋃ j, G j := by rwa [← hC]
   obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hAstar_union
-  have hμ0 : (sliceMeasure j).real Astar = 0 :=
-    sliceMeasure_real_eq_zero_of_finite_slice j (measurableSet_of_mem_C hAstar_mem) (hAstar_mem j)
+  have hμ0 : (Q2 j).real Astar = 0 :=
+    Q10 j (Q8 hAstar_mem) (hAstar_mem j)
   have hemp1 : OMA.S_mo_107177.empirical (x j) Astar (n j) = 1 := by
-    refine empirical_eq_one_of_forall_mem (x j) Astar (hn j) fun k hk => ?_
+    refine Q19 (x j) Astar (hn j) fun k hk => ?_
     show (x j k).2 ∈ F (x j k).1
     rw [hx j k]
     exact Finset.mem_image_of_mem (fun k => (x j k).2) (Finset.mem_range.mpr hk)
@@ -516,11 +516,11 @@ private lemma not_countable_union_uGC :
   rw [hemp1, hμ0] at hlt
   norm_num at hlt
 
-end OMA_mo_107177_Aux
+end N0
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_107177.main) := by
   intro hmain
-  have h := hmain OMA_mo_107177_Aux.V OMA_mo_107177_Aux.C
-    (fun _ hA => OMA_mo_107177_Aux.measurableSet_of_mem_C hA)
-    OMA_mo_107177_Aux.simultaneousStrongLaw_C
-  exact OMA_mo_107177_Aux.not_countable_union_uGC h
+  have h := hmain N0.V N0.C
+    (fun _ hA => N0.Q8 hA)
+    N0.Q25
+  exact N0.Q26 h

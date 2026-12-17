@@ -22,16 +22,6 @@ noncomputable def Ψ : R × R →ₗ[R] R where
   map_add' p q := by ext; simp; abel
   map_smul' r p := by ext; simp [Module.End.mul_apply]
 
-lemma ΨΦ (x : R) : Ψ (Φ x) = x := by
-  refine LinearMap.ext fun v => ?_
-  change (LinearMap.coprod (x ∘ₗ (σ.symm : V × V →ₗ[ℚ] V) ∘ₗ LinearMap.inl ℚ V V)
-    (x ∘ₗ (σ.symm : V × V →ₗ[ℚ] V) ∘ₗ LinearMap.inr ℚ V V)) (σ v) = x v
-  rw [LinearMap.coprod_apply]
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, LinearMap.inl_apply,
-    LinearMap.inr_apply]
-  rw [← map_add, ← map_add, Prod.mk_add_mk, add_zero, zero_add, Prod.mk.eta,
-    LinearEquiv.symm_apply_apply]
-
 lemma ΦΨ (p : R × R) : Φ (Ψ p) = p := by
   ext v <;> simp [Ψ, Φ]
 

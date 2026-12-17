@@ -87,12 +87,7 @@ theorem gf : (1 - X) ^ 5 * mk terms = (X * (9 - 3*X + 23*X^2 - 7*X^3 + 2*X^4) : 
     have e4 : m + 1 + 1 + 1 + 1 + 1 + 1 - 4 = (m + 1) + 1 := by omega
     have e5 : m + 1 + 1 + 1 + 1 + 1 + 1 - 5 = m + 1 := by omega
     have e0 : m + 1 + 1 + 1 + 1 + 1 + 1 = (m + 5) + 1 := by omega
-    simp only [e1, e2, e3, e4, e5, show 1 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 by omega,
-      show 2 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 by omega, show 3 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 by omega,
-      show 4 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 by omega, show 5 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 by omega,
-      if_true, show m + 1 + 1 + 1 + 1 + 1 + 1 ≠ 2 by omega,
-      show m + 1 + 1 + 1 + 1 + 1 + 1 ≠ 4 by omega,
-      if_false, coeff_C, Nat.add_one_ne_zero]
+    simp (disch := omega) only [e1, e2, e3, e4, e5, coeff_C, Nat.add_one_ne_zero, if_pos, if_neg]
     rw [e0, terms_succ, terms_succ, terms_succ, terms_succ, terms_succ, terms_succ]
     push_cast
     ring

@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a307792_R1_H2_R1
 import Mathlib
-/-! A digit `0` of `T = n(n+1)/2` makes the digit product `0`; a digit `4` or `8` makes it divisible
-by `4`, while `4 ∤ n`. The digit at position `p` is fixed by `n mod 2·10^(p+1)`. -/
+
 lemma OMA.A307792.digit (i : ℕ) : ∀ x : ℕ, 0 < x / 10 ^ i → x / 10 ^ i % 10 ∈ Nat.digits 10 x := by
   induction i with
   | zero =>
@@ -44,33 +43,20 @@ lemma OMA.A307792.facts (i : Fin 2) (u v w : ℕ) :
   rcases (show i.val = 0 ∨ i.val = 1 by omega) with h0 | h0 <;> rw [h0] <;> constructor <;> norm_num <;> omega
 
 
-lemma OMA.A307792.c20_0 (n : ℕ) (hn : 0 < n) (h4 : ¬ 4 ∣ n) (hr : n % 20 = 0)
-    (h : (Nat.digits 10 (n * (n + 1) / 2)).prod = n) : False := by
-  obtain ⟨q, hq⟩ : ∃ q, n = 20 * q + 0 := ⟨n / 20, by omega⟩
-  have e : n * (n + 1) = 20 * (20 * q * q + 1 * q) + 0 := by rw [hq]; ring
+lemma OMA.A307792.c20 (n Q t : ℕ) (hn : 0 < n) (h4 : ¬ 4 ∣ n) (ht : t % 20 = 0)
+    (e : n * (n + 1) = 20 * Q + t) (h : (Nat.digits 10 (n * (n + 1) / 2)).prod = n) : False := by
   have h2 : 2 * (n * (n + 1) / 2) = n * (n + 1) := Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self n)
   have hX0 : 0 < n * (n + 1) / 2 := Nat.div_pos (by nlinarith) (by norm_num)
   generalize n * (n + 1) / 2 = X at h2 h hX0
-  generalize 20 * q * q + 1 * q = Q at e
   rw [e] at h2
   exact OMA.A307792.core n X 0 0 hn h4 (by norm_num; omega) (by norm_num; omega) (by norm_num) h
-
-lemma OMA.A307792.c20_15 (n : ℕ) (hn : 0 < n) (h4 : ¬ 4 ∣ n) (hr : n % 20 = 15)
-    (h : (Nat.digits 10 (n * (n + 1) / 2)).prod = n) : False := by
-  obtain ⟨q, hq⟩ : ∃ q, n = 20 * q + 15 := ⟨n / 20, by omega⟩
-  have e : n * (n + 1) = 20 * (20 * q * q + 31 * q) + 240 := by rw [hq]; ring
-  have h2 : 2 * (n * (n + 1) / 2) = n * (n + 1) := Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self n)
-  have hX0 : 0 < n * (n + 1) / 2 := Nat.div_pos (by nlinarith) (by norm_num)
-  generalize n * (n + 1) / 2 = X at h2 h hX0
-  generalize 20 * q * q + 31 * q = Q at e
-  rw [e] at h2
-  exact OMA.A307792.core n X 0 0 hn h4 (by norm_num; omega) (by norm_num; omega) (by norm_num) h
-
 set_option maxRecDepth 100000 in
 theorem OMA.solution : OMA.R_oeis_a307792_R1_H2_R1.H1 := by
   intro i u v w n hr h
   obtain ⟨hn, h4⟩ := OMA.A307792.facts i u v w
   exfalso
   rcases hr with hr | hr
-  · exact OMA.A307792.c20_0 n hn h4 hr h
-  · exact OMA.A307792.c20_15 n hn h4 hr h
+  · obtain ⟨q, hq⟩ : ∃ q, n = 20 * q := ⟨n / 20, by omega⟩
+    exact OMA.A307792.c20 n (20 * q * q + q) 0 hn h4 rfl (by rw [hq]; ring) h
+  · obtain ⟨q, hq⟩ : ∃ q, n = 20 * q + 15 := ⟨n / 20, by omega⟩
+    exact OMA.A307792.c20 n (20 * q * q + 31 * q) 240 hn h4 rfl (by rw [hq]; ring) h

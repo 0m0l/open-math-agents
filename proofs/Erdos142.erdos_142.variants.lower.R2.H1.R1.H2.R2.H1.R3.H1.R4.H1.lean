@@ -577,6 +577,7 @@ end Bulk70940
 
 namespace Bulk70940
 open Finset
+open Bulk70940
 
 theorem selectMultiplier {α : Type*} (F : Finset α) (step : α → ℕ) (M N : ℕ)
     (hm : 0 < M) (hd : ∀ x ∈ F, 0 < step x ∧ step x ≤ N) :
@@ -1255,89 +1256,8 @@ denomination. Behrend's bound supplies labels and equal-cardinality empty option
 
 namespace Tuning70940
 open Finset
+open Bulk70940
 
-abbrev Tr := ℕ × ℕ × ℕ
-
-def ordered (A : Finset ℕ) : Finset Tr :=
-  (A ×ˢ (A ×ˢ A)).filter (fun t => t.1 + t.2.2 = 2*t.2.1)
-
-@[simp] theorem mem_ord {A : Finset ℕ} {x y z : ℕ} :
-    (x,y,z) ∈ ordered A ↔ x∈A ∧ y∈A ∧ z∈A ∧ x+z=2*y := by
-  simp [ordered,and_assoc]
-
-def fourFree (A : Finset ℕ) : Prop :=
-  ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A, ∀ w ∈ A, x+z=2*y → y+w=2*z → x=y
-
-def glue (M : ℕ) (C : Finset ℕ) (f : ℕ → Finset ℕ) :=
-  C.biUnion fun i => (f i).image (fun x => M*i+x)
-
-theorem unpack {M x : ℕ} {C : Finset ℕ} {f : ℕ → Finset ℕ}
-    (hm : 0<M) (small : ∀ i∈C, ∀ e∈f i, e<M) :
-    x∈glue M C f ↔ x/M∈C ∧ x%M∈f (x/M) := by
-  constructor
-  · intro h
-    obtain ⟨i,hi,h⟩ := mem_biUnion.mp h
-    obtain ⟨e,he,rfl⟩ := mem_image.mp h
-    have hel := small i hi e he
-    simpa [Nat.mul_add_div hm,Nat.div_eq_of_lt hel,Nat.mod_eq_of_lt hel,Nat.mul_add_mod] using And.intro hi he
-  · rintro ⟨hi,he⟩
-    exact mem_biUnion.mpr ⟨_,hi,mem_image.mpr ⟨_,he,Nat.div_add_mod x M⟩⟩
-
-theorem split_eq {M x y z : ℕ}
-    (hx : 2*(x%M)<M) (hy : 2*(y%M)<M) (hz : 2*(z%M)<M) (eq : x+z=2*y) :
-    x/M+z/M=2*(y/M) ∧ x%M+z%M=2*(y%M) := by
-  have hr : x%M+z%M<M := by omega
-  have parts : M*(x/M+z/M)+(x%M+z%M)=M*(2*(y/M))+2*(y%M) := by
-    calc
-      _ = (M*(x/M)+x%M)+(M*(z/M)+z%M) := by ring
-      _ = 2*(M*(y/M)+y%M) := by simpa only [Nat.div_add_mod] using eq
-      _ = _ := by ring
-  have low := congrArg (· % M) parts
-  simp only [Nat.mul_add_mod, Nat.mod_eq_of_lt hr,Nat.mod_eq_of_lt hy] at low
-  have high := congrArg (· / M) parts
-  have hm : 0<M := by omega
-  simp only [Nat.mul_add_div hm,Nat.div_eq_of_lt hr,Nat.div_eq_of_lt hy,Nat.add_zero] at high
-  exact ⟨high,low⟩
-
-theorem four_glue {M : ℕ} {C : Finset ℕ} {f : ℕ → Finset ℕ}
-    (hm : 0<M) (small : ∀ i∈C, ∀ e∈f i, 2*e<M)
-    (hC : fourFree C) (hf : ∀ i∈C, fourFree (f i)) : fourFree (glue M C f) := by
-  have un (x) := (unpack (x:=x) hm (fun i hi e he => lt_of_le_of_lt (by omega : e ≤ 2*e) (small i hi e he))).mp
-  intro x hx y hy z hz w hw p q
-  obtain ⟨cx,ex⟩ := un _ hx
-  obtain ⟨cy,ey⟩ := un _ hy
-  obtain ⟨cz,ez⟩ := un _ hz
-  obtain ⟨cw,ew⟩ := un _ hw
-  obtain ⟨p₁,p₂⟩ := split_eq (small _ cx _ ex) (small _ cy _ ey) (small _ cz _ ez) p
-  obtain ⟨q₁,q₂⟩ := split_eq (small _ cy _ ey) (small _ cz _ ez) (small _ cw _ ew) q
-  have eq₁ := hC _ cx _ cy _ cz _ cw p₁ q₁
-  have eq₂ : z/M=x/M := by omega
-  have eq₃ : w/M=x/M := by omega
-  rw [←eq₁] at ey
-  rw [eq₂] at ez
-  rw [eq₃] at ew
-  have el := hf _ cx _ ex _ ey _ ez _ ew p₂ q₂
-  have X := Nat.div_add_mod x M
-  have Y := Nat.div_add_mod y M
-  rw [eq₁,el] at X
-  omega
-
-theorem glue_card (M : ℕ) (C : Finset ℕ) (f : ℕ → Finset ℕ)
-    (hm : 0<M) (small : ∀ i∈C, ∀ e∈f i, e<M) :
-    (glue M C f).card = ∑ i∈C, (f i).card := by
-  unfold glue
-  rw [card_biUnion]
-  · apply sum_congr rfl
-    intro i hi
-    exact card_image_of_injective _ (fun x y h => Nat.add_left_cancel h)
-  · intro i hi j hj ij
-    apply disjoint_left.mpr
-    intro v hv hv'
-    obtain ⟨e,he,rfl⟩ := mem_image.mp hv
-    obtain ⟨g,hg,eq⟩ := mem_image.mp hv'
-    have H := congrArg (· / M) eq
-    simp only [Nat.mul_add_div hm,Nat.div_eq_of_lt (small _ hi _ he),Nat.div_eq_of_lt (small _ hj _ hg),Nat.add_zero] at H
-    exact ij H.symm
 
 def map3 (f : ℕ → ℕ) (t : Tr) : Tr := (f t.1, f t.2.1, f t.2.2)
 
@@ -1475,7 +1395,6 @@ theorem ordered_uniform_labels (M : ℕ) (C : Finset ℕ) (f : ℕ → Finset �
     subst y; subst z; rfl
   · intro _ _; rfl
 
-def forward (A : Finset ℕ) := (ordered A).filter fun t => t.1<t.2.1
 
 theorem oriented_count (A : Finset ℕ) :
     (ordered A).card = A.card + 2*(forward A).card := by
@@ -1520,53 +1439,6 @@ theorem oriented_count (A : Finset ℕ) :
     _ = (D∪R∪forward A).card := congrArg card whole
     _ = _ := by rw [card_union_of_disjoint ds,card_union_of_disjoint dr,dc,rc]; omega
 
-def edges (n : ℕ) : Finset (Finset ℕ) :=
-  (((Icc 1 n) ×ˢ (Icc 1 n)).filter fun ad => ad.1+2*ad.2≤n).image
-    (fun ad => {ad.1,ad.1+ad.2,ad.1+2*ad.2})
-
-theorem edge_count {n : ℕ} {A : Finset ℕ} (hs : A⊆Icc 1 n) :
-    ((edges n).filter (·⊆A)).card=(forward A).card := by
-  symm
-  apply card_bij (fun t _ => ({t.1,t.2.1,t.2.2} : Finset ℕ))
-  · rintro ⟨x,y,z⟩ ht
-    obtain ⟨ht,lt⟩ := mem_filter.mp ht
-    obtain ⟨hx,hy,hz,m⟩ := mem_ord.mp ht
-    change x<y at lt
-    have ⟨xl,xn⟩ := mem_Icc.mp (hs hx)
-    have ⟨_,zn⟩ := mem_Icc.mp (hs hz)
-    have y' : x+(y-x)=y := by omega
-    have z' : x+2*(y-x)=z := by omega
-    apply mem_filter.mpr
-    constructor
-    · apply mem_image.mpr
-      refine ⟨(x,y-x),mem_filter.mpr ⟨mem_product.mpr ⟨hs hx,mem_Icc.mpr ⟨by omega,by omega⟩⟩,?_⟩,?_⟩
-      · change x+2*(y-x)≤n; omega
-      · simp [y',z']
-    · exact (insert_subset_iff.mpr ⟨hx,insert_subset_iff.mpr ⟨hy,singleton_subset_iff.mpr hz⟩⟩)
-  · rintro ⟨x,y,z⟩ ht ⟨u,v,w⟩ hu eq
-    obtain ⟨ht,l⟩ := mem_filter.mp ht
-    obtain ⟨hu,r⟩ := mem_filter.mp hu
-    obtain ⟨_,_,_,p⟩ := mem_ord.mp ht
-    obtain ⟨_,_,_,q⟩ := mem_ord.mp hu
-    change x<y at l
-    change u<v at r
-    change ({x,y,z}:Finset ℕ)={u,v,w} at eq
-    have xm : x∈({u,v,w}:Finset ℕ) := eq ▸ (by simp : x∈({x,y,z}:Finset ℕ))
-    have zm : z∈({u,v,w}:Finset ℕ) := eq ▸ (by simp : z∈({x,y,z}:Finset ℕ))
-    have um : u∈({x,y,z}:Finset ℕ) := eq.symm ▸ (by simp : u∈({u,v,w}:Finset ℕ))
-    have wm : w∈({x,y,z}:Finset ℕ) := eq.symm ▸ (by simp : w∈({u,v,w}:Finset ℕ))
-    simp only [mem_insert,mem_singleton] at xm zm um wm
-    have xu : x=u := by omega
-    have yv : y=v := by omega
-    have zw : z=w := by omega
-    subst u; subst v; subst w; rfl
-  · intro e he
-    obtain ⟨he,hsub⟩ := mem_filter.mp he
-    obtain ⟨⟨x,d⟩,h,rfl⟩ := mem_image.mp he
-    have hd := (mem_Icc.mp (mem_product.mp (mem_filter.mp h).1).2).1
-    simp only [insert_subset_iff,singleton_subset_iff] at hsub
-    refine ⟨(x,x+d,x+2*d),mem_filter.mpr ⟨mem_ord.mpr ⟨hsub.1,hsub.2.1,hsub.2.2,by omega⟩,?_⟩,rfl⟩
-    change x<x+d; omega
 open Filter Finset Real
 
 theorem eventually_roth_mul_pow {B b : ℕ} (hb : 0<b) (h : b<B) (k : ℕ) :

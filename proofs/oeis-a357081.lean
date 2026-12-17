@@ -4,8 +4,8 @@ namespace A357081Proof
 
 open OMA.S_oeis_a357081
 
-lemma state_next (n : ℕ) : state (n+1) = step (state n) := by
-  exact Function.iterate_succ_apply' _ _ _
+lemma state_next (n : ℕ) : state (n+1) = step (state n) :=
+  Function.iterate_succ_apply' _ _ _
 
 lemma state_lower (n i : ℕ) : 3 ≤ state n i := by
   induction n generalizing i with
@@ -41,33 +41,26 @@ lemma state_spread (n : ℕ) : state n = spread (slot n) (state (countMoves n)) 
   induction n with
   | zero =>
     funext i
-    change i + 3 = spread 0 (fun j => j+3) i
-    cases i <;> simp [spread]
+    cases i <;> rfl
   | succ n ih =>
     rw [state_next n, ih]
     by_cases hn : n % 4 = 0
-    · have h0 : slot n = 0 := by simp [slot, hn]
-      have h3 : slot (n+1) = 3 := by unfold slot; omega
-      have hc : countMoves (n+1) = countMoves n := by unfold countMoves; omega
-      rw [h0, h3, hc, step_zero]
+    · rw [show slot n = 0 by simp [slot, hn], show slot (n+1) = 3 by unfold slot; omega,
+        show countMoves (n+1) = countMoves n by unfold countMoves; omega, step_zero]
     · have hp : slot n = slot (n+1) + 1 := by unfold slot; omega
-      have hc : countMoves (n+1) = countMoves n + 1 := by unfold countMoves; omega
       have hq : slot (n+1) < state (countMoves n) 0 := by
         have := state_lower (countMoves n) 0
         unfold slot
         omega
-      rw [hp, step_pos _ _ hq, hc, state_next]
+      rw [hp, step_pos _ _ hq, show countMoves (n+1) = countMoves n + 1 by unfold countMoves; omega, state_next]
 
 lemma leader_four (n : ℕ) (hn : n % 4 = 0) : a n = 3 := by
-  unfold a
-  rw [state_spread n]
+  rw [a, state_spread n]
   simp [slot, spread, hn]
 
 lemma leader_other (n : ℕ) (hn : n % 4 ≠ 0) : a n = a (countMoves n) + 1 := by
-  unfold a
-  rw [state_spread n]
-  have hp : 0 < slot n := by unfold slot; omega
-  simp [spread, hp]
+  rw [a, state_spread n]
+  simp [spread, a, show 0 < slot n by unfold slot; omega]
 
 lemma leader_b (n : ℕ) : a n = b (n+1) + 2 := by
   induction n using Nat.strong_induction_on with
@@ -76,35 +69,25 @@ lemma leader_b (n : ℕ) : a n = b (n+1) + 2 := by
     · rw [leader_four n hn, b]
       have hm : (n+1) % 4 = 1 := by omega
       split <;> simp_all
-    · have hlt : countMoves n < n := by unfold countMoves; omega
-      have he : n + 1 - (n+1+3)/4 = countMoves n + 1 := by unfold countMoves; omega
-      have h1 : ¬ n+1 ≤ 1 := by omega
-      have h2 : (n+1)%4 ≠ 1 := by omega
-      rw [leader_other n hn, ih _ hlt]
+    · have he : n + 1 - (n+1+3)/4 = countMoves n + 1 := by unfold countMoves; omega
+      rw [leader_other n hn, ih _ (by unfold countMoves; omega)]
       conv_rhs => rw [b]
-      simp [h1, h2, he]
+      simp [show ¬ n+1 ≤ 1 by omega, show (n+1)%4 ≠ 1 by omega, he]
 
 lemma many (m : ℕ) (hm : 3 ≤ m) : Set.Infinite {n : ℕ | a n = m} := by
   induction m, hm using Nat.le_induction with
   | base =>
-    apply Set.infinite_of_forall_exists_gt
-    intro k
-    exact ⟨4*(k+1), leader_four _ (by omega), by omega⟩
+    exact Set.infinite_of_forall_exists_gt fun k => ⟨4*(k+1), leader_four _ (by omega), by omega⟩
   | succ m hm ih =>
-    apply Set.infinite_of_forall_exists_gt
-    intro k
-    obtain ⟨t, ht, hkt⟩ := Set.infinite_iff_exists_gt.mp ih k
+    refine Set.infinite_of_forall_exists_gt fun k => ?_
+    obtain ⟨t, ht, hkt⟩ := Set.infinite_iff_exists_gt.1 ih k
     change a t = m at ht
     let n := 4*(t/3) + t%3 + 1
     have hn : n % 4 ≠ 0 := by unfold n; omega
     have hc : countMoves n = t := by unfold countMoves n; omega
-    refine ⟨n, ?_, ?_⟩
-    · change a n = m+1
-      rw [leader_other _ hn, hc, ht]
-    · unfold n
-      omega
+    exact ⟨n, by rw [Set.mem_setOf_eq, leader_other _ hn, hc, ht], by unfold n; omega⟩
 
 end A357081Proof
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a357081.main := by
-  exact ⟨A357081Proof.many, A357081Proof.leader_b⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a357081.main :=
+  ⟨A357081Proof.many, A357081Proof.leader_b⟩

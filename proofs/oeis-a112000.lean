@@ -22,7 +22,7 @@ theorem L1 (m : ℕ) : 3 * T (m + 1) 1 = 2 * (m : ℤ) * T (m + 1) 0 := by
   | succ j ih =>
     rw [T, T, if_neg (by omega)]
     push_cast
-    linear_combination -(2 * (j : ℤ) + 2) * ih
+    linear_combination -(2 * j + 2) * ih
 
 theorem L2 (m : ℕ) :
     9 * T (m + 2) 2 = -((m : ℤ) + 1) * (m : ℤ) * (4 * (m : ℤ) + 5) * T (m + 1) 0 := by
@@ -32,7 +32,7 @@ theorem L2 (m : ℕ) :
     have l1 := L1 (j + 1)
     rw [T, T, if_neg (by omega)]
     push_cast at l1 ⊢
-    linear_combination -(2 * (j : ℤ) + 3) * (ih + 3 * l1 + 6 * ((j : ℤ) + 1) * e0 j)
+    linear_combination -(2 * j + 3) * (ih + 3 * l1 + 6 * (j + 1) * e0 j)
 
 end P1A112000
 
@@ -40,14 +40,14 @@ open OMA.S_oeis_a112000 P1A112000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a112000.main := by
   intro n hn
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
-  rw [show j + 1 - 1 = j by omega]
-  have q2 := congrArg (Int.cast : ℤ → ℚ) (L2 (j + 2))
-  have q1 := congrArg (Int.cast : ℤ → ℚ) (L2 (j + 1))
-  have q0 := congrArg (Int.cast : ℤ → ℚ) (e0 (j + 1))
-  push_cast at q2 q1 q0
+  rw [Nat.add_sub_cancel]
+  have x := congrArg ((↑) : ℤ → ℚ) (L2 (j + 2))
+  have y := congrArg ((↑) : ℤ → ℚ) (L2 (j + 1))
+  have z := congrArg ((↑) : ℤ → ℚ) (e0 (j + 1))
   unfold a
-  push_cast
-  linear_combination (1 / 18 : ℚ) * (((j : ℚ) + 1) * (4 * (j : ℚ) + 9) * q2
-    + (2 * (j : ℚ) + 5) * ((j : ℚ) + 3) * (4 * (j : ℚ) + 13) * q1
-    - ((j : ℚ) + 1) * (4 * (j : ℚ) + 9) * ((j : ℚ) + 3) * ((j : ℚ) + 2) * (4 * (j : ℚ) + 13) * q0)
+  push_cast at x y z ⊢
+  linear_combination 1 / 18 * ((j + 1) * (4 * j + 9) * x
+    + (2 * j + 5) * (j + 3) * (4 * j + 13) * y
+    - (j + 1) * (4 * j + 9) * (j + 3) * (j + 2) * (4 * j + 13) * z)
+
 

@@ -65,8 +65,6 @@ lemma move_back {n : ℕ} (p q : Cell n) (d : Fin 4) (h : move p d = some q) : m
   · right; right; right; exact ⟨rfl, h1.symm, h2⟩
   · right; right; left; exact ⟨rfl, h1.symm, h2⟩
 
-lemma opp_opp (d : Fin 4) : opp (opp d) = d := by fin_cases d <;> rfl
-
 /-- valid direction fields -/
 def VD {n : ℕ} (D : Cell n → Fin 4) : Prop :=
   ∀ p, ∃ q, move p (D p) = some q ∧ D q = opp (D p)
@@ -96,43 +94,6 @@ lemma dirOf_eq {n : ℕ} (m : Cell n → Cell n) (p : Cell n) (h : Adj p (m p)) 
   move_uniq _ _ _ _ (dirOf_spec m p h) hd
 
 def mOf {n : ℕ} (D : Cell n → Fin 4) (p : Cell n) : Cell n := (move p (D p)).getD p
-
-theorem card_tilings_VD (n : ℕ) :
-    ((univ : Finset (Cell n → Cell n)).filter IsTiling).card =
-      ((univ : Finset (Cell n → Fin 4)).filter VD).card := by
-  refine Finset.card_bij' (fun m _ => dirOf m) (fun D _ => mOf D) ?_ ?_ ?_ ?_
-  · intro m hm
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm ⊢
-    intro p
-    refine ⟨m p, dirOf_spec m p (hm p).1, ?_⟩
-    have h1 := dirOf_spec m p (hm p).1
-    have h2 := move_back _ _ _ h1
-    have h3 : move (m p) (opp (dirOf m p)) = some (m (m p)) := by rw [(hm p).2]; exact h2
-    exact dirOf_eq m (m p) (hm (m p)).1 _ h3
-  · intro D hD
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hD ⊢
-    intro p
-    obtain ⟨q, hq, hDq⟩ := hD p
-    have hm : mOf D p = q := by unfold mOf; rw [hq]; rfl
-    refine ⟨(adj_iff_move _ _).mpr ⟨_, hm ▸ hq⟩, ?_⟩
-    rw [hm]
-    have := move_back _ _ _ hq
-    rw [← hDq] at this
-    unfold mOf; rw [this]; rfl
-  · intro m hm
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
-    funext p
-    unfold mOf; rw [dirOf_spec m p (hm p).1]; rfl
-  · intro D hD
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hD
-    funext p
-    obtain ⟨q, hq, _⟩ := hD p
-    have hm : mOf D p = q := by unfold mOf; rw [hq]; rfl
-    have hadj : Adj p (mOf D p) := (adj_iff_move _ _).mpr ⟨_, hm ▸ hq⟩
-    exact dirOf_eq _ p hadj _ (hm ▸ hq)
-
-
-/-! ### Columns -/
 
 abbrev Col := Fin 3 → Fin 4
 
@@ -244,22 +205,6 @@ theorem VD_chain {n : ℕ} (D : Cell n → Fin 4) : VD D ↔ ChainOK (toS D) := 
     · have hj : j.val + 1 ≠ 2 * n := fun h0 => hr j h0 r e
       refine ⟨(r, ⟨j.val + 1, by omega⟩), rfl, rfl, ?_⟩
       exact ((hp j ⟨j.val + 1, by omega⟩ rfl r).mp e)
-
-theorem card_VD_chain (n : ℕ) :
-    ((univ : Finset (Cell n → Fin 4)).filter VD).card =
-      ((univ : Finset (Fin (2 * n) → Col)).filter ChainOK).card := by
-  refine Finset.card_bij' (fun D _ => toS D) (fun S _ => fun p => S p.2 p.1) ?_ ?_ ?_ ?_
-  · intro D hD
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hD ⊢
-    exact (VD_chain D).mp hD
-  · intro S hS
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
-    exact (VD_chain _).mpr hS
-  · intro D _; rfl
-  · intro S _; rfl
-
-
-/-! ### Symmetries -/
 
 def tau (g : Fin 4) (d : Fin 4) : Fin 4 := ![![0, 1, 2, 3], ![1, 0, 2, 3], ![0, 1, 3, 2], ![1, 0, 3, 2]] g d
 
@@ -804,9 +749,13 @@ lemma cd_bij : Function.Bijective cd := by
 lemma sum_col (f : Col → ℤ) : ∑ c : Col, f c = ∑ i : Fin 64, f (cd i) :=
   (Fintype.sum_bijective cd cd_bij _ _ (fun _ => rfl)).symm
 
+def row0 : List ℤ := [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def row1 : List ℤ := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+
 set_option maxRecDepth 100000 in
 def TF : List (List ℤ) := [
-  [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  row0,
   [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1],
   [3, 3, 3, 0, 3, 3, 3, 0, 3, 3, 3, 0, 0, 0, 0, 1, 3, 3, 3, 0, 3, 3, 3, 0, 3, 3, 3, 0, 0, 0, 0, 1, 3, 3, 3, 0, 3, 3, 3, 0, 3, 3, 3, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0],
   [0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 0, 4, 4, 4, 0, 4, 4, 4, 0, 4, 4, 4, 0, 0, 0, 0, 3],
@@ -823,19 +772,19 @@ def TF : List (List ℤ) := [
 
 set_option maxRecDepth 100000 in
 def TR : List (List ℤ) := [
-  [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  row0,
+  row1,
+  row0,
+  row1,
+  row0,
+  row1,
+  row0,
+  row1,
+  row0,
+  row1,
+  row0,
+  row1,
+  row0,
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]]
 
 set_option maxRecDepth 100000 in

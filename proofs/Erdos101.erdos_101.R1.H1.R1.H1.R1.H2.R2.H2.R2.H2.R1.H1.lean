@@ -1,9 +1,8 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R2_H2_R2_H2_R1
 import Mathlib
-namespace OMAProof71115H1
 open EuclideanGeometry
 open scoped Classical
-theorem main : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R2_H2_R2_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R2_H2_R2_H2_R1.H1 := by
   intro η hη
   refine ⟨η ^ 3 / 16, div_pos (pow_pos hη 3) (by norm_num), ⌈4 / η⌉₊ + 1, ?_⟩
   intro X Y _ P W n hN hY hP hW
@@ -66,7 +65,3 @@ theorem main : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R2_H2_R2_H2_R1.H1 := b
     linarith
   have k3 : 0 < η ^ 3 * (n : ℝ) ^ 4 := mul_pos (pow_pos hη 3) (pow_pos hnpos 4)
   linarith
-
-end OMAProof71115H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R2_H2_R2_H2_R1.H1 := OMAProof71115H1.main

@@ -602,21 +602,8 @@ lemma g_nonneg (x : ℝ) : 0 ≤ g x := Real.log_nonneg (by have := Real.exp_pos
 lemma g_le (x : ℝ) : g x ≤ Real.exp (-x) := by
   have := Real.log_le_sub_one_of_pos (show 0 < 1 + Real.exp (-x) by positivity)
   unfold g; linarith
-lemma g_anti : Antitone g := by
-  intro a b h
-  unfold g
-  exact Real.log_le_log (by positivity) (by
-    have := Real.exp_le_exp.2 (neg_le_neg h); linarith)
-lemma g_le_log2 (x : ℝ) (hx : 0 ≤ x) : g x ≤ Real.log 2 := by
-  have := g_anti hx
-  refine this.trans (le_of_eq ?_)
-  unfold g; norm_num
 
-lemma exp_int : IntegrableOn (fun x : ℝ => Real.exp (-x)) (Set.Ioi 0) := integrableOn_exp_neg_Ioi 0
 
-lemma g_int : IntegrableOn g (Set.Ioi 0) := by
-  refine Integrable.mono' exp_int g_cont.aestronglyMeasurable ?_
-  exact Eventually.of_forall fun x => by rw [Real.norm_of_nonneg (g_nonneg x)]; exact g_le x
 
 lemma alt_sum : HasSum (fun m : ℕ => (-1 : ℝ) ^ m / ((m:ℝ) + 1) ^ 2) κ := by
   have h2 := hasSum_zeta_two
@@ -746,15 +733,7 @@ lemma r_pos (y : ℝ) : 0 < r y := mul_pos (P_pos y) (by linarith [P_lt y])
 lemma r_le (y : ℝ) : r y ≤ P y := mul_le_of_le_one_right (P_pos y).le (by linarith [P_pos y])
 lemma P_cont : Continuous P := by
   unfold P; exact continuous_const.div (by fun_prop) (fun y => by positivity)
-lemma r_cont : Continuous r := by unfold r; have := P_cont; fun_prop
 
-lemma P_deriv (y : ℝ) : HasDerivAt P (-r y) y := by
-  have h := ((Real.hasDerivAt_exp y).const_add 1).inv (by positivity)
-  refine (show HasDerivAt P _ y from h.congr_of_eventuallyEq (Eventually.of_forall fun z => by unfold P; rw [one_div]; rfl)).congr_deriv ?_
-  unfold r P
-  have : 1 + Real.exp y ≠ 0 := by positivity
-  field_simp
-  ring
 
 lemma g_deriv (y : ℝ) : HasDerivAt g (-P y) y := by
   have h0 : HasDerivAt (fun y : ℝ => 1 + Real.exp (-y)) (Real.exp (-y) * (-1)) y :=
@@ -767,30 +746,7 @@ lemma g_deriv (y : ℝ) : HasDerivAt g (-P y) y := by
   field_simp
   ring
 
-lemma r_deriv (y : ℝ) : HasDerivAt r (-(r y * (1 - 2 * P y))) y := by
-  have h := (P_deriv y).mul ((P_deriv y).const_sub 1)
-  refine (show HasDerivAt r _ y from h).congr_deriv ?_
-  unfold r; ring
 
-lemma r_ge (y : ℝ) (h1 : |y| ≤ 1) : 19/100 ≤ r y := by
-  have e1 := Real.exp_one_lt_d9
-  have e2 := Real.exp_one_gt_d9
-  have h := abs_le.1 h1
-  have a1 : Real.exp y ≤ Real.exp 1 := Real.exp_le_exp.2 h.2
-  have a2 : Real.exp (-1) ≤ Real.exp y := Real.exp_le_exp.2 h.1
-  have a3 : Real.exp (-1) * Real.exp 1 = 1 := by rw [← Real.exp_add]; simp
-  have hp := Real.exp_pos y
-  set x := Real.exp y with hx
-  have hr : r y = x / (1 + x) ^ 2 := by
-    unfold r P; rw [← hx]; field_simp; ring
-  rw [hr, le_div_iff₀ (by positivity)]
-  have b1 : 1 ≤ x * Real.exp 1 := by
-    have := mul_le_mul_of_nonneg_right a2 (Real.exp_pos 1).le
-    linarith
-  have b2 : (x - Real.exp 1) * (x * Real.exp 1 - 1) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
-  nlinarith
-
-/-! ### Riemann sums -/
 
 lemma riemann (h β : ℝ → ℝ) (hc : Continuous h) (hβ : ∀ x y, 0 ≤ x → x ≤ y → |h y - h x| ≤ β y - β x)
     (s : ℝ) (hs : 0 < s) (n : ℕ) :
@@ -821,51 +777,6 @@ lemma riemann (h β : ℝ → ℝ) (hc : Continuous h) (hβ : ∀ x y, 0 ≤ x �
     rw [abs_le]
     constructor <;> push_cast at * <;> linarith
 
-lemma trapezoid (f f' : ℝ → ℝ) (hf : ∀ u, HasDerivAt f (f' u) u) (hm : Monotone f') (s : ℝ) (hs : 0 < s) (n : ℕ) :
-    |∑ i ∈ range n, s * f (s * (i + 1)) + s * (f 0 - f (s * n)) / 2 - ∫ u in (0:ℝ)..(s * n), f u| ≤
-      s ^ 2 / 2 * (f' (s * n) - f' 0) := by
-  have hc : Continuous f := continuous_iff_continuousAt.2 fun u => (hf u).continuousAt
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hi : ∀ a b, IntervalIntegrable f volume a b := fun a b => hc.intervalIntegrable a b
-    rw [sum_range_succ, ← intervalIntegral.integral_add_adjacent_intervals (hi 0 (s * n)) (hi (s * n) (s * ((n + 1 : ℕ) : ℝ)))]
-    set a := s * (n:ℝ) with ha
-    have hb : s * ((n + 1 : ℕ) : ℝ) = a + s := by rw [ha]; push_cast; ring
-    have hb' : s * ((n:ℝ) + 1) = a + s := by rw [ha]; ring
-    rw [hb, hb']
-    have key : ∀ u, a ≤ u → u ≤ a + s → f a + f' a * (u - a) ≤ f u ∧ f u ≤ f a + f' (a+s) * (u - a) := by
-      intro u h1 h2
-      rcases h1.eq_or_lt with h | h
-      · subst h; simp
-      · obtain ⟨c, hc1, hc2⟩ := exists_hasDerivAt_eq_slope f f' h hc.continuousOn (fun x _ => hf x)
-        have hu : 0 < u - a := by linarith
-        rw [eq_div_iff hu.ne'] at hc2
-        have m1 : f' a ≤ f' c := hm hc1.1.le
-        have m2 : f' c ≤ f' (a+s) := hm (by linarith [hc1.2])
-        constructor <;> nlinarith
-    have hlin : ∀ d : ℝ, ∫ u in a..(a+s), (f a + d * (u - a)) = s * f a + d * (s ^ 2 / 2) := by
-      intro d
-      rw [intervalIntegral.integral_add (by simp) (Continuous.intervalIntegrable (by fun_prop) _ _),
-        intervalIntegral.integral_const, intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _) (by simp), integral_id,
-        intervalIntegral.integral_const]
-      simp only [smul_eq_mul]; ring
-    have l1 : s * f a + f' a * (s ^ 2 / 2) ≤ ∫ u in a..(a+s), f u := by
-      rw [← hlin]
-      exact intervalIntegral.integral_mono_on (by linarith) (Continuous.intervalIntegrable (by fun_prop) _ _) (hi _ _)
-        fun u hu => (key u hu.1 hu.2).1
-    have l2 : ∫ u in a..(a+s), f u ≤ s * f a + f' (a+s) * (s ^ 2 / 2) := by
-      rw [← hlin]
-      exact intervalIntegral.integral_mono_on (by linarith) (hi _ _) (Continuous.intervalIntegrable (by fun_prop) _ _)
-        fun u hu => (key u hu.1 hu.2).2
-    obtain ⟨k1, k2⟩ := key (a+s) (by linarith) le_rfl
-    rw [add_sub_cancel_left] at k1 k2
-    have := abs_le.1 ih
-    rw [abs_le]
-    constructor <;> nlinarith
-
-/-! ### the integrals -/
 
 noncomputable def Dd (ℓ x : ℝ) : ℝ := ∫ u in (0:ℝ)..x, g (u - ℓ)
 
@@ -888,34 +799,8 @@ lemma g_tail (x : ℝ) : κ - Real.exp (-x) ≤ ∫ v in (0:ℝ)..x, g v ∧ (0 
   · linarith
   · intro _; linarith
 
-lemma g_neg (v : ℝ) : g (-v) = v + g v := by
-  unfold g
-  rw [neg_neg]
-  have : 1 + Real.exp v = Real.exp v * (1 + Real.exp (-v)) := by
-    rw [mul_add, ← Real.exp_add]; simp; ring
-  rw [this, Real.log_mul (Real.exp_pos v).ne' (by positivity), Real.log_exp]
 
-lemma Dd_eq (ℓ x : ℝ) : Dd ℓ x = ℓ ^ 2 / 2 + (∫ v in (0:ℝ)..ℓ, g v) + ∫ v in (0:ℝ)..(x - ℓ), g v := by
-  have hi : ∀ a b, IntervalIntegrable g volume a b := fun a b => g_cont.intervalIntegrable a b
-  unfold Dd
-  rw [intervalIntegral.integral_comp_sub_right g ℓ, zero_sub,
-    ← intervalIntegral.integral_add_adjacent_intervals (hi (-ℓ) 0) (hi 0 (x - ℓ))]
-  congr 1
-  have h := intervalIntegral.integral_comp_neg (a := 0) (b := ℓ) g
-  rw [neg_zero] at h
-  rw [← h]
-  simp only [g_neg]
-  rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _) (hi _ _), integral_id]
-  ring
 
-lemma Dd_bounds (ℓ x : ℝ) (h0 : 0 ≤ ℓ) (hx : ℓ ≤ x) :
-    ℓ ^ 2 / 2 + 2 * κ - Real.exp (-ℓ) - Real.exp (-(x - ℓ)) ≤ Dd ℓ x ∧ Dd ℓ x ≤ ℓ ^ 2 / 2 + 2 * κ := by
-  rw [Dd_eq]
-  have a := g_tail ℓ
-  have b := g_tail (x - ℓ)
-  have := a.2 h0
-  have := b.2 (by linarith)
-  constructor <;> linarith [a.1, b.1]
 
 lemma int_uP (ℓ x : ℝ) : ∫ u in (0:ℝ)..x, u * P (u - ℓ) = Dd ℓ x - x * g (x - ℓ) := by
   have hc : Continuous fun u => u * P (u - ℓ) := by have := P_cont; fun_prop
@@ -927,16 +812,6 @@ lemma int_uP (ℓ x : ℝ) : ∫ u in (0:ℝ)..x, u * P (u - ℓ) = Dd ℓ x - x
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hc.intervalIntegrable _ _)]
   simp [Dd]
 
-lemma int_u2r (ℓ x : ℝ) : ∫ u in (0:ℝ)..x, u ^ 2 * r (u - ℓ) = 2 * Dd ℓ x - 2 * x * g (x - ℓ) - x ^ 2 * P (x - ℓ) := by
-  have hc : Continuous fun u => u ^ 2 * r (u - ℓ) := by have := r_cont; fun_prop
-  have hd : ∀ u ∈ Set.uIcc 0 x, HasDerivAt (fun u => 2 * (Dd ℓ u - u * g (u - ℓ)) - u ^ 2 * P (u - ℓ)) (u ^ 2 * r (u - ℓ)) u := by
-    intro u _
-    have h1 : HasDerivAt (fun u => g (u - ℓ)) (-P (u - ℓ)) u := (g_deriv (u - ℓ)).comp_sub_const u ℓ
-    have h2 : HasDerivAt (fun u => P (u - ℓ)) (-r (u - ℓ)) u := (P_deriv (u - ℓ)).comp_sub_const u ℓ
-    refine ((((Dd_deriv ℓ u).sub ((hasDerivAt_id u).mul h1)).const_mul 2).sub ((hasDerivAt_pow 2 u).mul h2)).congr_deriv ?_
-    simp; ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hc.intervalIntegrable _ _)]
-  simp [Dd]; ring
 
 lemma mono_of_deriv (β h β' h' : ℝ → ℝ) (hβ : ∀ u, HasDerivAt β (β' u) u) (hh : ∀ u, HasDerivAt h (h' u) u)
     (hle : ∀ u, 0 ≤ u → |h' u| ≤ β' u) (x y : ℝ) (hx : 0 ≤ x) (hxy : x ≤ y) : |h y - h x| ≤ β y - β x := by
@@ -954,93 +829,8 @@ section sums
 variable (ℓ s : ℝ) (hs : 0 < s) (n : ℕ)
 include hs
 
-lemma sum_g : |∑ i ∈ range n, g (s * (i + 1) - ℓ) + (g (-ℓ) - g (s * n - ℓ)) / 2 - Dd ℓ (s * n) / s| ≤ s / 2 := by
-  have h := trapezoid (fun u => g (u - ℓ)) (fun u => -P (u - ℓ)) (fun u => (g_deriv (u - ℓ)).comp_sub_const u ℓ) ?_ s hs n
-  · have e : ∑ i ∈ range n, s * g (s * (i + 1) - ℓ) + s * (g (0 - ℓ) - g (s * n - ℓ)) / 2 - ∫ u in (0:ℝ)..(s * n), g (u - ℓ) =
-        s * (∑ i ∈ range n, g (s * (i + 1) - ℓ) + (g (-ℓ) - g (s * n - ℓ)) / 2 - Dd ℓ (s * n) / s) := by
-      rw [← mul_sum, zero_sub]; unfold Dd; field_simp
-    beta_reduce at h
-    rw [e, abs_mul, abs_of_pos hs] at h
-    have h3 : s ^ 2 / 2 * (-P (s * n - ℓ) - -P (0 - ℓ)) ≤ s * (s / 2) := by
-      have := P_pos (s * n - ℓ)
-      have := P_lt (0 - ℓ)
-      nlinarith [sq_nonneg s]
-    exact le_of_mul_le_mul_left (h.trans h3) hs
-  · have : Antitone P := antitone_of_deriv_nonpos (fun y => (P_deriv y).differentiableAt) fun y => by
-      rw [(P_deriv y).deriv]; linarith [r_pos y]
-    intro a b hab
-    exact neg_le_neg (this (by linarith))
 
-lemma sum_P : |s ^ 2 * ∑ i ∈ range n, ((i:ℝ) + 1) * P (s * (i + 1) - ℓ) - (Dd ℓ (s * n) - s * n * g (s * n - ℓ))| ≤
-    2 * s * g (-ℓ) := by
-  have hU : 0 ≤ s * n := by positivity
-  have h := riemann (fun u => u * P (u - ℓ)) (fun u => -(u * P (u - ℓ)) - 2 * g (u - ℓ)) (by have := P_cont; fun_prop)
-    (fun x y hx hxy => mono_of_deriv _ _ (fun u => P (u - ℓ) + u * r (u - ℓ)) (fun u => P (u - ℓ) - u * r (u - ℓ))
-      (fun u => by
-        have h1 : HasDerivAt (fun u => g (u - ℓ)) (-P (u - ℓ)) u := (g_deriv (u - ℓ)).comp_sub_const u ℓ
-        have h2 : HasDerivAt (fun u => P (u - ℓ)) (-r (u - ℓ)) u := (P_deriv (u - ℓ)).comp_sub_const u ℓ
-        refine (((hasDerivAt_id u).mul h2).neg.sub (h1.const_mul 2)).congr_deriv ?_
-        simp; ring)
-      (fun u => by
-        have h2 : HasDerivAt (fun u => P (u - ℓ)) (-r (u - ℓ)) u := (P_deriv (u - ℓ)).comp_sub_const u ℓ
-        refine ((hasDerivAt_id u).mul h2).congr_deriv ?_
-        simp; ring)
-      (fun u hu => by
-        have := P_pos (u - ℓ)
-        have := mul_nonneg hu (r_pos (u - ℓ)).le
-        rw [abs_le]; constructor <;> linarith) x y hx hxy) s hs n
-  rw [int_uP] at h
-  have e : ∑ i ∈ range n, s * (s * ((i:ℝ) + 1) * P (s * (i + 1) - ℓ)) = s ^ 2 * ∑ i ∈ range n, ((i:ℝ) + 1) * P (s * (i + 1) - ℓ) := by
-    rw [mul_sum]; exact sum_congr rfl fun i _ => by ring
-  beta_reduce at h
-  rw [e] at h
-  refine h.trans ?_
-  rw [zero_sub, zero_mul]
-  have a1 := mul_nonneg hU (P_pos (s * n - ℓ)).le
-  have a2 := g_nonneg (s * n - ℓ)
-  have : s * (-(s * n * P (s * n - ℓ)) - 2 * g (s * n - ℓ) - (-0 - 2 * g (-ℓ))) ≤ s * (2 * g (-ℓ)) :=
-    mul_le_mul_of_nonneg_left (by linarith) hs.le
-  linarith
 
-lemma sum_r : |s ^ 3 * ∑ i ∈ range n, ((i:ℝ) + 1) ^ 2 * r (s * (i + 1) - ℓ) -
-    (2 * Dd ℓ (s * n) - 2 * (s * n) * g (s * n - ℓ) - (s * n) ^ 2 * P (s * n - ℓ))| ≤ s * (2 * g (-ℓ) + 2 * Dd ℓ (s * n)) := by
-  have hU : 0 ≤ s * n := by positivity
-  have h := riemann (fun u => u ^ 2 * r (u - ℓ)) (fun u => -((2 * u + u ^ 2) * P (u - ℓ)) - 2 * g (u - ℓ) + 2 * (Dd ℓ u - u * g (u - ℓ)))
-    (by have := r_cont; fun_prop)
-    (fun x y hx hxy => mono_of_deriv _ _ (fun u => (2 * u + u ^ 2) * r (u - ℓ))
-      (fun u => 2 * u * r (u - ℓ) - u ^ 2 * (r (u - ℓ) * (1 - 2 * P (u - ℓ))))
-      (fun u => by
-        have h1 : HasDerivAt (fun u => g (u - ℓ)) (-P (u - ℓ)) u := (g_deriv (u - ℓ)).comp_sub_const u ℓ
-        have h2 : HasDerivAt (fun u => P (u - ℓ)) (-r (u - ℓ)) u := (P_deriv (u - ℓ)).comp_sub_const u ℓ
-        have h3 : HasDerivAt (fun u : ℝ => 2 * u + u ^ 2) (2 * 1 + 2 * u) u := by
-          refine (((hasDerivAt_id u).const_mul 2).add (hasDerivAt_pow 2 u)).congr_deriv ?_
-          simp
-        refine (((h3.mul h2).neg.sub (h1.const_mul 2)).add (((Dd_deriv ℓ u).sub ((hasDerivAt_id u).mul h1)).const_mul 2)).congr_deriv ?_
-        simp; ring)
-      (fun u => by
-        have h2 : HasDerivAt (fun u => r (u - ℓ)) (-(r (u - ℓ) * (1 - 2 * P (u - ℓ)))) u := (r_deriv (u - ℓ)).comp_sub_const u ℓ
-        refine ((hasDerivAt_pow 2 u).mul h2).congr_deriv ?_
-        simp; ring)
-      (fun u hu => by
-        have a0 := (r_pos (u - ℓ)).le
-        have a1 := mul_nonneg hu a0
-        have a2 := mul_nonneg (sq_nonneg u) a0
-        have a3 := mul_nonneg a2 (P_pos (u - ℓ)).le
-        have a4 := mul_nonneg a2 (sub_nonneg.2 (P_lt (u - ℓ)).le)
-        rw [abs_le]; constructor <;> nlinarith) x y hx hxy) s hs n
-  rw [int_u2r] at h
-  have e : ∑ i ∈ range n, s * ((s * ((i:ℝ) + 1)) ^ 2 * r (s * (i + 1) - ℓ)) = s ^ 3 * ∑ i ∈ range n, ((i:ℝ) + 1) ^ 2 * r (s * (i + 1) - ℓ) := by
-    rw [mul_sum]; exact sum_congr rfl fun i _ => by ring
-  beta_reduce at h
-  rw [e] at h
-  refine h.trans (mul_le_mul_of_nonneg_left ?_ hs.le)
-  have a1 := mul_nonneg (by positivity : 0 ≤ 2 * (s * n) + (s * n) ^ 2) (P_pos (s * n - ℓ)).le
-  have a2 := g_nonneg (s * n - ℓ)
-  have a3 := mul_nonneg hU a2
-  have : Dd ℓ 0 = 0 := by simp [Dd]
-  rw [this, zero_sub]
-  norm_num
-  linarith
 
 lemma sum_exp : s * ∑ i ∈ range n, Real.exp (-(s * (i + 1)) / 4) ≤ 4 := by
   have h : ∀ i ∈ range n, s * Real.exp (-(s * (i + 1)) / 4) ≤ 4 * Real.exp (-(s * i) / 4) - 4 * Real.exp (-(s * ((i + 1 : ℕ) : ℝ)) / 4) := by
@@ -1135,7 +925,6 @@ noncomputable def h2 (u : ℝ) : ℝ := h1 u ^ 2 * Real.exp u
 
 lemma em_pos (u : ℝ) (h : 0 < u) : 0 < Real.exp u - 1 := by have := Real.one_lt_exp_iff.2 h; linarith
 lemma bm_pos (u : ℝ) (h : 0 < u) : 0 < bm u := one_div_pos.2 (em_pos u h)
-lemma br_pos (u : ℝ) (h : 0 < u) : 0 < br u := by have := bm_pos u h; unfold br; positivity
 lemma h1_bm (u : ℝ) (h : 0 < u) : h1 u = u * bm u := by rw [h1_eq u h.ne']; unfold bm; ring
 lemma h2_br (u : ℝ) (h : 0 < u) : h2 u = u ^ 2 * br u := by
   have := (em_pos u h).ne'
@@ -2828,20 +2617,6 @@ lemma FF_step : Tendsto (fun n : ℕ => (FF (n+1) - FF n) / HR n) atTop (𝓝 1)
   field_simp
   ring
 
-lemma FF_top : Tendsto FF atTop atTop := by
-  have hp := Real.pi_pos
-  have hc := cc_pos
-  have h1 : Tendsto (fun n : ℕ => Real.sqrt n) atTop atTop := Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-  have h2 : Tendsto (fun n : ℕ => cc ^ 2 / 2 / (2 * π * Real.sqrt 2) * Real.sqrt n) atTop atTop := h1.const_mul_atTop (by positivity)
-  refine tendsto_atTop_mono' _ ?_ h2
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn0 : (0:ℝ) < n := by exact_mod_cast hn
-  have hs : 0 < Real.sqrt (n:ℝ) := Real.sqrt_pos.2 hn0
-  rw [FF_eq]
-  have := Real.pow_div_factorial_le_exp (cc * Real.sqrt n) (by positivity) 2
-  norm_num [Nat.factorial] at this
-  calc cc ^ 2 / 2 / (2 * π * Real.sqrt 2) * Real.sqrt n = ((cc * Real.sqrt n) ^ 2 / 2) / (2 * π * Real.sqrt 2 * Real.sqrt n) := by field_simp
-    _ ≤ _ := div_le_div_of_nonneg_right this (by positivity)
 
 lemma pp_pos (n : ℕ) : 0 < pp n := by
   unfold pp

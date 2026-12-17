@@ -479,26 +479,6 @@ lemma levelIndex_le (r i : ℕ) (hi : i < 3 * r + 1) (h0 : i ≠ 0) (h1 : i ≠ 
   unfold levelIndex
   omega
 
-lemma two_level_lt {r i : ℕ} (hr : 1 ≤ r) (hle : levelIndex i ≤ r - 1) :
-    2 * levelIndex i < 2 * r := by
-  have hpos := levelIndex_pos i
-  omega
-
-lemma two_level_sub2_lt {r i : ℕ} (hr : 1 ≤ r) (hle : levelIndex i ≤ r - 1) :
-    2 * levelIndex i - 2 < 2 * r := by
-  have hpos := levelIndex_pos i
-  omega
-
-lemma two_level_sub1_lt {r i : ℕ} (hr : 1 ≤ r) (hle : levelIndex i ≤ r - 1) :
-    2 * levelIndex i - 1 < 2 * r := by
-  have hpos := levelIndex_pos i
-  omega
-
-lemma two_level_add1_lt {r i : ℕ} (hr : 1 ≤ r) (hle : levelIndex i ≤ r - 1) :
-    2 * levelIndex i + 1 < 2 * r := by
-  have hpos := levelIndex_pos i
-  omega
-
 def rowFun (r : ℕ) (t : ℝ) (i k : ℕ) : ℝ :=
   if i = 0 then
     if k = 0 then 1 else 0
@@ -580,14 +560,6 @@ lemma sum_sparse3 {d : ℕ} (k1 k2 k3 : Fin d) (h12 : k1 ≠ k2) (h13 : k1 ≠ k
         · simp only [if_neg h1, if_neg h2, if_neg h3, zero_mul, mul_zero, add_zero]
   rw [Finset.sum_congr rfl (fun k _ => hfun k), Finset.sum_add_distrib, Finset.sum_add_distrib,
     sum_sparse1, sum_sparse1, sum_sparse1]
-
-lemma ite_nat_fin {d : ℕ} (k : Fin d) (n : ℕ) (hn : n < d) :
-    (k.val = n) ↔ k = ⟨n, hn⟩ := by
-  constructor
-  · intro h
-    exact Fin.ext h
-  · intro h
-    simp [h]
 
 lemma inner_headU {r : ℕ} (t : ℝ) (x : Space (2 * r)) (i : Fin (3 * r + 1)) (hi : i.val = 0)
     (k : Fin (2 * r)) (hk : k.val = 0) : inner ℝ (row r t i) x = x k := by
@@ -1670,11 +1642,6 @@ lemma cBound_nonneg (n j : ℕ) : 0 ≤ cBound n j := by
   unfold cBound
   positivity
 
-lemma cBound_mono (n j₁ j₂ : ℕ) (h : j₁ ≤ j₂) : cBound n j₁ ≤ cBound n j₂ := by
-  unfold cBound
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) h)
-    (Nat.cast_nonneg n)
-
 lemma rpow_mul_rpow {t : ℝ} (ht : 0 < t) (e : ℝ) : t * t ^ e = t ^ (1 + e) := by
   calc
     t * t ^ e = t ^ (1 : ℝ) * t ^ e := by rw [Real.rpow_one]
@@ -2274,18 +2241,6 @@ lemma minimizer_coord_le {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t) {s k : 
           mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le ht1 hexp')
             (by unfold widthK; positivity)
 
-lemma coord_le_dom_scale {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t) {s k : ℕ}
-    (hs : s ≤ 2 ^ (r - 1)) (hk : k < 2 * r) {x : Space (2 * r)} (hx : x ∈ strictSet r t)
-    (hmin : IsMinOn (barrier r t (t ^ lamOf r s)) (strictSet r t) x) :
-    natCoord x k ≤ widthK r * t ^ (domExp r s) := by
-  have h := minimizer_coord_le hr ht hs hk hx hmin
-  have ht1 : (1 : ℝ) ≤ t := le_of_lt ht
-  have hδ : 0 ≤ deltaExp r := by unfold deltaExp; positivity
-  have hexp : (if k = domCoord r s then domExp r s else domExp r s - deltaExp r) ≤ domExp r s := by
-    split_ifs <;> linarith
-  exact le_trans h (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le ht1 hexp)
-    (by unfold widthK; positivity))
-
 lemma tilde_objective {r : ℕ} (hr : 1 ≤ r) (t lam : ℝ) :
     inner ℝ (objective r) (tildePoint r t lam) = (1 / 2) * t ^ lam := by
   rw [inner_objective hr t, tilde_nat t lam 0 (by omega)]
@@ -2411,66 +2366,6 @@ lemma natCoord_sub {d : ℕ} (x y : Space d) (k : ℕ) (hk : k < d) :
   rw [natCoord_of_lt _ _ hk, natCoord_of_lt x _ hk, natCoord_of_lt y _ hk]
   simp
 
-lemma abs_natCoord_le_norm {d : ℕ} (x : Space d) (k : ℕ) (hk : k < d) :
-    |natCoord x k| ≤ ‖x‖ := by
-  rw [natCoord_of_lt _ _ hk]
-  have hsq : ‖x‖ ^ 2 = ∑ i : Fin d, ‖x i‖ ^ 2 :=
-    PiLp.norm_sq_eq_of_L2 (fun _ : Fin d => ℝ) x
-  have hone : ‖x ⟨k, hk⟩‖ ^ 2 ≤ ∑ i : Fin d, ‖x i‖ ^ 2 :=
-    Finset.single_le_sum (fun i _ => sq_nonneg ‖x i‖) (Finset.mem_univ (⟨k, hk⟩ : Fin d))
-  rw [← hsq] at hone
-  have hle : ‖x ⟨k, hk⟩‖ ≤ ‖x‖ := le_of_sq_le_sq hone (norm_nonneg _)
-  simpa [Real.norm_eq_abs] using hle
-
-lemma inner_coords {r : ℕ} (x y : Space (2 * r)) :
-    inner ℝ x y = ∑ k : Fin (2 * r), natCoord x k.val * natCoord y k.val := by
-  simp only [PiLp.inner_apply]
-  refine Finset.sum_congr rfl ?_
-  intro k _
-  simp only [Real.inner_apply, fin_natCoord x k, fin_natCoord y k]
-
-lemma eight_clear {K L T : ℝ} (hK : 0 < K) (hL : 0 < L) (hKL : 1 ≤ K / L)
-    (hT : 64 * (K / L) ^ 2 ≤ T) : 8 * K ^ 2 * T ≤ (L * T - K) ^ 2 := by
-  set ρ : ℝ := K / L with hρ
-  have hρ1 : 1 ≤ ρ := by simpa [hρ] using hKL
-  have hρ0 : 0 < ρ := lt_of_lt_of_le zero_lt_one hρ1
-  have hKeq : K = ρ * L := by rw [hρ]; field_simp [hL.ne']
-  set u : ℝ := T / (64 * ρ ^ 2) with hu
-  have hu1 : 1 ≤ u := by
-    have hden : 0 < 64 * ρ ^ 2 := by positivity
-    rw [hu, le_div_iff₀ hden]
-    have hT' : 64 * ρ ^ 2 ≤ T := by simpa [hρ] using hT
-    simpa using hT'
-  have hTeq : T = 64 * ρ ^ 2 * u := by rw [hu]; field_simp
-  rw [hKeq, hTeq]
-  have hleft : 8 * (ρ * L) ^ 2 * (64 * ρ ^ 2 * u) = 512 * ρ ^ 4 * L ^ 2 * u := by ring
-  have hright : (L * (64 * ρ ^ 2 * u) - ρ * L) ^ 2 = ρ ^ 2 * L ^ 2 * (64 * ρ * u - 1) ^ 2 := by
-    ring
-  rw [hleft, hright]
-  have hgoal : 512 * ρ ^ 2 * u ≤ (64 * ρ * u - 1) ^ 2 := by
-    have hρu : 1 ≤ ρ * u := by nlinarith
-    have hlo : 63 * ρ * u ≤ 64 * ρ * u - 1 := by linarith
-    have hsq : (63 * ρ * u) ^ 2 ≤ (64 * ρ * u - 1) ^ 2 :=
-      pow_le_pow_left₀ (by positivity) hlo 2
-    have hnum : 512 * ρ ^ 2 * u ≤ 3969 * ρ ^ 2 * u ^ 2 := by
-      have h512 : (512 : ℝ) ≤ 3969 * u := by nlinarith
-      have hc : 0 ≤ ρ ^ 2 * u := by positivity
-      calc
-        512 * ρ ^ 2 * u = 512 * (ρ ^ 2 * u) := by ring
-        _ ≤ (3969 * u) * (ρ ^ 2 * u) := mul_le_mul_of_nonneg_right h512 hc
-        _ = 3969 * ρ ^ 2 * u ^ 2 := by ring
-    have hstep : 3969 * ρ ^ 2 * u ^ 2 = (63 * ρ * u) ^ 2 := by ring
-    have hnum' : 512 * ρ ^ 2 * u ≤ (63 * ρ * u) ^ 2 := by
-      rw [← hstep]
-      exact hnum
-    exact le_trans hnum' hsq
-  have hfac : 0 ≤ ρ ^ 2 * L ^ 2 := by positivity
-  have hmulL : 512 * ρ ^ 4 * L ^ 2 * u = (ρ ^ 2 * L ^ 2) * (512 * ρ ^ 2 * u) := by ring
-  have hmulR : ρ ^ 2 * L ^ 2 * (64 * ρ * u - 1) ^ 2 =
-      (ρ ^ 2 * L ^ 2) * (64 * ρ * u - 1) ^ 2 := by ring
-  rw [hmulL, hmulR]
-  exact mul_le_mul_of_nonneg_left hgoal hfac
-
 lemma width_floor_one (r : ℕ) (hr : 1 ≤ r) : 1 ≤ widthK r / floorL r := by
   have hL : 0 < floorL r := by unfold floorL; positivity
   rw [le_div_iff₀ hL]
@@ -2484,31 +2379,6 @@ lemma width_floor_one (r : ℕ) (hr : 1 ≤ r) : 1 ≤ widthK r / floorL r := by
       simpa using pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (show 0 ≤ r by omega)
     have hn : (1 : ℝ) ≤ ↑(3 * r + 1) := by exact_mod_cast (show 1 ≤ 3 * r + 1 by omega)
     exact le_trans hn (le_mul_of_one_le_right (by positivity) hone)
-  linarith
-
-lemma two_mul_le_ratio (r : ℕ) (hr : 1 ≤ r) : ↑(2 * r) ≤ widthK r / floorL r := by
-  have hL : 0 < floorL r := by unfold floorL; positivity
-  rw [le_div_iff₀ hL]
-  unfold floorL widthK
-  have hden : (0 : ℝ) < ↑(3 * r + 1) + 1 := by positivity
-  have hsmall : (↑(2 * r) : ℝ) / (↑(3 * r + 1) + 1) ≤ 1 := by
-    rw [div_le_one hden]
-    exact_mod_cast (show 2 * r ≤ 3 * r + 2 by omega)
-  have hK : (1 : ℝ) ≤ ↑(3 * r + 1) * (2 : ℝ) ^ r := by
-    have hone : (1 : ℝ) ≤ (2 : ℝ) ^ r := by
-      simpa using pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (show 0 ≤ r by omega)
-    have hn : (1 : ℝ) ≤ ↑(3 * r + 1) := by exact_mod_cast (show 1 ≤ 3 * r + 1 by omega)
-    exact le_trans hn (le_mul_of_one_le_right (by positivity) hone)
-  have hleft : ↑(2 * r) * ((1 / 2 : ℝ) ^ r / (↑(3 * r + 1) + 1)) ≤
-      ↑(2 * r) / (↑(3 * r + 1) + 1) := by
-    have hpow : (1 / 2 : ℝ) ^ r ≤ 1 := half_pow_le_one r
-    have hdiv : (1 / 2 : ℝ) ^ r / (↑(3 * r + 1) + 1) ≤ 1 / (↑(3 * r + 1) + 1) :=
-      div_le_div_of_nonneg_right hpow (le_of_lt hden)
-    calc
-      ↑(2 * r) * ((1 / 2 : ℝ) ^ r / (↑(3 * r + 1) + 1)) ≤
-          ↑(2 * r) * (1 / (↑(3 * r + 1) + 1)) :=
-        mul_le_mul_of_nonneg_left hdiv (by positivity)
-      _ = ↑(2 * r) / (↑(3 * r + 1) + 1) := by ring
   linarith
 
 lemma exists_base_pow {δ target : ℝ} (hδ : 0 < δ) : ∃ t : ℝ, 1 < t ∧ target ≤ t ^ δ := by
@@ -2578,37 +2448,6 @@ lemma sample_gap {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t)
   have hlow : floorL r * (t ^ (domExp r (τ - 1)) * t ^ deltaExp r) ≤ natCoord p (domCoord r τ) := by
     simpa [hscale, mul_comm, mul_left_comm, mul_assoc] using hp
   linarith
-
-lemma sample_ne {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t)
-    (hT : 64 * (widthK r / floorL r) ^ 2 ≤ t ^ deltaExp r)
-    (path : ℝ → Space (2 * r))
-    (hpath : ∀ μ, 0 < μ → path μ ∈ strictSet r t ∧
-      IsMinOn (barrier r t μ) (strictSet r t) (path μ))
-    {τ : ℕ} (hτ : 1 ≤ τ) (hτ2 : τ ≤ 2 ^ (r - 1)) :
-    path (t ^ lamOf r (τ - 1)) ≠ path (t ^ lamOf r τ) := by
-  intro hsame
-  have hgap := sample_gap hr ht hT path hpath hτ hτ2
-  rw [hsame, sub_self] at hgap
-  have hzero : natCoord (0 : Space (2 * r)) (domCoord r τ) = 0 := by
-    unfold natCoord
-    split_ifs <;> simp
-  rw [hzero] at hgap
-  have hL : 0 < floorL r := by unfold floorL; positivity
-  have hKL : 1 ≤ widthK r / floorL r := width_floor_one r (by omega)
-  have h64 : widthK r / floorL r < 64 * (widthK r / floorL r) ^ 2 := by
-    nlinarith [hKL]
-  have hTL : widthK r / floorL r < t ^ deltaExp r := lt_of_lt_of_le h64 hT
-  have hA : 0 < floorL r * t ^ deltaExp r - widthK r := by
-    have hmul : widthK r < t ^ deltaExp r * floorL r := (div_lt_iff₀ hL).mp hTL
-    linarith
-  have hpos : 0 < t ^ (domExp r (τ - 1)) :=
-    Real.rpow_pos_of_pos (by linarith) _
-  nlinarith
-
-lemma abs_sub_le_of_nonneg_le {a b M : ℝ} (ha0 : 0 ≤ a) (hb0 : 0 ≤ b) (ha : a ≤ M) (hb : b ≤ M) :
-    |a - b| ≤ M := by
-  rw [abs_le]
-  constructor <;> linarith
 
 lemma osc_sign {r : ℕ} (hr : 3 ≤ r) {t : ℝ} (ht : 1 < t)
     (hT : 64 * (widthK r / floorL r) ^ 2 ≤ t ^ deltaExp r)

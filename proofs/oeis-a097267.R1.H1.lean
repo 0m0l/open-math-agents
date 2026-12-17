@@ -251,34 +251,34 @@ This file proves the prime-power recursion for `Nat.threeSquareRepresentationCou
 Legendre symbol and a geometric sum.
 -/
 
-private abbrev r3legIntVec := (ℤ × ℤ) × ℤ
+private abbrev c7 := (ℤ × ℤ) × ℤ
 
-private abbrev r3legModVec (p : ℕ) := (ZMod p × ZMod p) × ZMod p
+private abbrev c8 (p : ℕ) := (ZMod p × ZMod p) × ZMod p
 
-private def r3legQ {R : Type*} [Semiring R] (x : (R × R) × R) : R :=
+private def cC {R : Type*} [Semiring R] (x : (R × R) × R) : R :=
   x.1.1 ^ 2 + x.1.2 ^ 2 + x.2 ^ 2
 
-private def r3legB {R : Type*} [Semiring R] (x y : (R × R) × R) : R :=
+private def cD {R : Type*} [Semiring R] (x y : (R × R) × R) : R :=
   x.1.1 * y.1.1 + x.1.2 * y.1.2 + x.2 * y.2
 
-private def r3legRed (p : ℕ) (x : r3legIntVec) : r3legModVec p :=
+private def cp (p : ℕ) (x : c7) : c8 p :=
   (((x.1.1 : ZMod p), (x.1.2 : ZMod p)), (x.2 : ZMod p))
 
-private def r3legScale (c : ℤ) (x : r3legIntVec) : r3legIntVec :=
+private def cf (c : ℤ) (x : c7) : c7 :=
   ((c * x.1.1, c * x.1.2), c * x.2)
 
-private def r3legAdd {R : Type*} [Add R] (x y : (R × R) × R) : (R × R) × R :=
+private def ct {R : Type*} [Add R] (x y : (R × R) × R) : (R × R) × R :=
   ((x.1.1 + y.1.1, x.1.2 + y.1.2), x.2 + y.2)
 
-private def r3legSub {R : Type*} [Sub R] (x y : (R × R) × R) : (R × R) × R :=
+private def cu {R : Type*} [Sub R] (x y : (R × R) × R) : (R × R) × R :=
   ((x.1.1 - y.1.1, x.1.2 - y.1.2), x.2 - y.2)
 
-private def r3legRep (n : ℕ) : Finset r3legIntVec :=
+private def cw (n : ℕ) : Finset c7 :=
   ((((Finset.Icc (-(n : ℤ)) (n : ℤ)) ×ˢ (Finset.Icc (-(n : ℤ)) (n : ℤ))) ×ˢ
       (Finset.Icc (-(n : ℤ)) (n : ℤ))).filter
-      (fun x => r3legQ x = (n : ℤ)))
+      (fun x => cC x = (n : ℤ)))
 
-private lemma r3leg_coord_mem (n : ℕ) (a b c : ℤ)
+private lemma bG (n : ℕ) (a b c : ℤ)
     (h : a ^ 2 + b ^ 2 + c ^ 2 = (n : ℤ)) :
     a ∈ Finset.Icc (-(n : ℤ)) (n : ℤ) := by
   rw [Finset.mem_Icc]
@@ -290,243 +290,243 @@ private lemma r3leg_coord_mem (n : ℕ) (a b c : ℤ)
   rw [show (-a) ^ 2 = a ^ 2 by ring] at hneg
   omega
 
-private lemma r3leg_mem_rep {n : ℕ} {x : r3legIntVec} :
-    x ∈ r3legRep n ↔ r3legQ x = (n : ℤ) := by
-  rw [r3legRep, Finset.mem_filter]
+private lemma bT {n : ℕ} {x : c7} :
+    x ∈ cw n ↔ cC x = (n : ℤ) := by
+  rw [cw, Finset.mem_filter]
   constructor
   · exact fun h => h.2
   · intro h
     refine ⟨?_, h⟩
     rw [Finset.mem_product, Finset.mem_product]
-    have h₁ := r3leg_coord_mem n x.1.1 x.1.2 x.2 h
-    have h₂ := r3leg_coord_mem n x.1.2 x.1.1 x.2 (by
-      dsimp [r3legQ] at h ⊢
+    have h₁ := bG n x.1.1 x.1.2 x.2 h
+    have h₂ := bG n x.1.2 x.1.1 x.2 (by
+      dsimp [cC] at h ⊢
       linear_combination h)
-    have h₃ := r3leg_coord_mem n x.2 x.1.1 x.1.2 (by
-      dsimp [r3legQ] at h ⊢
+    have h₃ := bG n x.2 x.1.1 x.1.2 (by
+      dsimp [cC] at h ⊢
       linear_combination h)
     exact ⟨⟨h₁, h₂⟩, h₃⟩
 
-private lemma r3leg_rep_card (n : ℕ) :
-    (r3legRep n).card = Nat.threeSquareRepresentationCount n := by
+private lemma bN (n : ℕ) :
+    (cw n).card = Nat.threeSquareRepresentationCount n := by
   rfl
 
-private def r3legPure (x : r3legIntVec) : Quaternion ℤ :=
+private def cj (x : c7) : Quaternion ℤ :=
   { re := 0, imI := x.1.1, imJ := x.1.2, imK := x.2 }
 
-private def r3legVec (q : Quaternion ℤ) : r3legIntVec :=
+private def cx (q : Quaternion ℤ) : c7 :=
   ((q.imI, q.imJ), q.imK)
 
-private def r3legPhi (q : Quaternion ℤ) (x : r3legIntVec) : r3legIntVec :=
-  r3legVec (q * r3legPure x * star q)
+private def cq (q : Quaternion ℤ) (x : c7) : c7 :=
+  cx (q * cj x * star q)
 
-private lemma r3leg_pure_injective : Function.Injective r3legPure := by
+private lemma aT : Function.Injective cj := by
   intro x y h
   have hI := congrArg (fun q : Quaternion ℤ => q.imI) h
   have hJ := congrArg (fun q : Quaternion ℤ => q.imJ) h
   have hK := congrArg (fun q : Quaternion ℤ => q.imK) h
   exact Prod.ext (Prod.ext hI hJ) hK
 
-private lemma r3leg_normSq_pure (x : r3legIntVec) :
-    Quaternion.normSq (r3legPure x) = r3legQ x := by
+private lemma bq (x : c7) :
+    Quaternion.normSq (cj x) = cC x := by
   rw [Quaternion.normSq_def']
-  simp [r3legPure, r3legQ]
+  simp [cj, cC]
 
-private lemma r3leg_sandwich_re (q : Quaternion ℤ) (x : r3legIntVec) :
-    (q * r3legPure x * star q).re = 0 := by
+private lemma bu (q : Quaternion ℤ) (x : c7) :
+    (q * cj x * star q).re = 0 := by
   simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
     Quaternion.imK_mul, Quaternion.re_star, Quaternion.imI_star,
     Quaternion.imJ_star, Quaternion.imK_star]
-  simp only [r3legPure]
+  simp only [cj]
   ring
 
-private lemma r3leg_pure_phi (q : Quaternion ℤ) (x : r3legIntVec) :
-    r3legPure (r3legPhi q x) = q * r3legPure x * star q := by
+private lemma bJ (q : Quaternion ℤ) (x : c7) :
+    cj (cq q x) = q * cj x * star q := by
   apply Quaternion.ext
-  · exact (r3leg_sandwich_re q x).symm
+  · exact (bu q x).symm
   · rfl
   · rfl
   · rfl
 
-private lemma r3leg_phi_comp (q r : Quaternion ℤ) (x : r3legIntVec) :
-    r3legPhi q (r3legPhi r x) = r3legPhi (q * r) x := by
-  apply r3leg_pure_injective
+private lemma bL (q r : Quaternion ℤ) (x : c7) :
+    cq q (cq r x) = cq (q * r) x := by
+  apply aT
   calc
-    r3legPure (r3legPhi q (r3legPhi r x)) =
-        q * r3legPure (r3legPhi r x) * star q := r3leg_pure_phi q _
-    _ = q * (r * r3legPure x * star r) * star q := by
-      rw [r3leg_pure_phi]
-    _ = (q * r) * r3legPure x * star (q * r) := by
+    cj (cq q (cq r x)) =
+        q * cj (cq r x) * star q := bJ q _
+    _ = q * (r * cj x * star r) * star q := by
+      rw [bJ]
+    _ = (q * r) * cj x * star (q * r) := by
       rw [star_mul]
       simp only [mul_assoc]
-    _ = r3legPure (r3legPhi (q * r) x) := (r3leg_pure_phi _ _).symm
+    _ = cj (cq (q * r) x) := (bJ _ _).symm
 
-private lemma r3leg_q_phi (q : Quaternion ℤ) (x : r3legIntVec) :
-    r3legQ (r3legPhi q x) = Quaternion.normSq q ^ 2 * r3legQ x := by
+private lemma cc (q : Quaternion ℤ) (x : c7) :
+    cC (cq q x) = Quaternion.normSq q ^ 2 * cC x := by
   calc
-    r3legQ (r3legPhi q x) =
-        Quaternion.normSq (r3legPure (r3legPhi q x)) :=
-      (r3leg_normSq_pure _).symm
-    _ = Quaternion.normSq (q * r3legPure x * star q) := by
-      rw [r3leg_pure_phi]
-    _ = Quaternion.normSq q ^ 2 * r3legQ x := by
-      rw [map_mul, map_mul, Quaternion.normSq_star, r3leg_normSq_pure]
+    cC (cq q x) =
+        Quaternion.normSq (cj (cq q x)) :=
+      (bq _).symm
+    _ = Quaternion.normSq (q * cj x * star q) := by
+      rw [bJ]
+    _ = Quaternion.normSq q ^ 2 * cC x := by
+      rw [map_mul, map_mul, Quaternion.normSq_star, bq]
       ring
 
-private lemma r3leg_phi_fst_fst (q : Quaternion ℤ) (x : r3legIntVec) :
-    (r3legPhi q x).1.1 =
+private lemma bo (q : Quaternion ℤ) (x : c7) :
+    (cq q x).1.1 =
       (q.re ^ 2 + q.imI ^ 2 - q.imJ ^ 2 - q.imK ^ 2) * x.1.1 +
       2 * (q.imI * q.imJ - q.re * q.imK) * x.1.2 +
       2 * (q.imI * q.imK + q.re * q.imJ) * x.2 := by
-  simp only [r3legPhi, r3legVec, Quaternion.imI_mul,
+  simp only [cq, cx, Quaternion.imI_mul,
     Quaternion.re_mul, Quaternion.imJ_mul, Quaternion.imK_mul,
     Quaternion.re_star, Quaternion.imI_star, Quaternion.imJ_star,
     Quaternion.imK_star]
-  simp only [r3legPure]
+  simp only [cj]
   ring
 
-private lemma r3leg_phi_fst_snd (q : Quaternion ℤ) (x : r3legIntVec) :
-    (r3legPhi q x).1.2 =
+private lemma bn (q : Quaternion ℤ) (x : c7) :
+    (cq q x).1.2 =
       2 * (q.imI * q.imJ + q.re * q.imK) * x.1.1 +
       (q.re ^ 2 - q.imI ^ 2 + q.imJ ^ 2 - q.imK ^ 2) * x.1.2 +
       2 * (q.imJ * q.imK - q.re * q.imI) * x.2 := by
-  simp only [r3legPhi, r3legVec, Quaternion.imJ_mul,
+  simp only [cq, cx, Quaternion.imJ_mul,
     Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imK_mul,
     Quaternion.re_star, Quaternion.imI_star, Quaternion.imJ_star,
     Quaternion.imK_star]
-  simp only [r3legPure]
+  simp only [cj]
   ring
 
-private lemma r3leg_phi_snd (q : Quaternion ℤ) (x : r3legIntVec) :
-    (r3legPhi q x).2 =
+private lemma bS (q : Quaternion ℤ) (x : c7) :
+    (cq q x).2 =
       2 * (q.imI * q.imK - q.re * q.imJ) * x.1.1 +
       2 * (q.imJ * q.imK + q.re * q.imI) * x.1.2 +
       (q.re ^ 2 - q.imI ^ 2 - q.imJ ^ 2 + q.imK ^ 2) * x.2 := by
-  simp only [r3legPhi, r3legVec, Quaternion.imK_mul,
+  simp only [cq, cx, Quaternion.imK_mul,
     Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
     Quaternion.re_star, Quaternion.imI_star, Quaternion.imJ_star,
     Quaternion.imK_star]
-  simp only [r3legPure]
+  simp only [cj]
   ring
 
-private lemma r3leg_phi_smul (c : ℤ) (q : Quaternion ℤ) (x : r3legIntVec) :
-    r3legPhi (c • q) x = r3legScale (c ^ 2) (r3legPhi q x) := by
+private lemma bQ (c : ℤ) (q : Quaternion ℤ) (x : c7) :
+    cq (c • q) x = cf (c ^ 2) (cq q x) := by
   apply Prod.ext
   · apply Prod.ext
-    · simp only [r3legScale]
-      rw [r3leg_phi_fst_fst, r3leg_phi_fst_fst]
+    · simp only [cf]
+      rw [bo, bo]
       simp
       ring
-    · simp only [r3legScale]
-      rw [r3leg_phi_fst_snd, r3leg_phi_fst_snd]
+    · simp only [cf]
+      rw [bn, bn]
       simp
       ring
-  · simp only [r3legScale]
-    rw [r3leg_phi_snd, r3leg_phi_snd]
+  · simp only [cf]
+    rw [bS, bS]
     simp
     ring
 
-private lemma r3leg_phi_intCast (c : ℤ) (x : r3legIntVec) :
-    r3legPhi (c : Quaternion ℤ) x = r3legScale (c ^ 2) x := by
+private lemma bs (c : ℤ) (x : c7) :
+    cq (c : Quaternion ℤ) x = cf (c ^ 2) x := by
   apply Prod.ext
   · apply Prod.ext
-    · simp only [r3legScale]
-      rw [r3leg_phi_fst_fst]
+    · simp only [cf]
+      rw [bo]
       simp
-    · simp only [r3legScale]
-      rw [r3leg_phi_fst_snd]
+    · simp only [cf]
+      rw [bn]
       simp
-  · simp only [r3legScale]
-    rw [r3leg_phi_snd]
+  · simp only [cf]
+    rw [bS]
     simp
 
-private lemma r3leg_phi_star_phi (q : Quaternion ℤ) (x : r3legIntVec) :
-    r3legPhi q (r3legPhi (star q) x) =
-      r3legScale (Quaternion.normSq q ^ 2) x := by
-  rw [r3leg_phi_comp, Quaternion.self_mul_star]
-  exact r3leg_phi_intCast _ _
+private lemma bh (q : Quaternion ℤ) (x : c7) :
+    cq q (cq (star q) x) =
+      cf (Quaternion.normSq q ^ 2) x := by
+  rw [bL, Quaternion.self_mul_star]
+  exact bs _ _
 
-private lemma r3leg_phi_phi_star (q : Quaternion ℤ) (x : r3legIntVec) :
-    r3legPhi (star q) (r3legPhi q x) =
-      r3legScale (Quaternion.normSq q ^ 2) x := by
-  rw [r3leg_phi_comp, Quaternion.star_mul_self]
-  exact r3leg_phi_intCast _ _
+private lemma bd (q : Quaternion ℤ) (x : c7) :
+    cq (star q) (cq q x) =
+      cf (Quaternion.normSq q ^ 2) x := by
+  rw [bL, Quaternion.star_mul_self]
+  exact bs _ _
 
-private lemma r3leg_phi_adjoint (q : Quaternion ℤ) (z u : r3legIntVec) :
-    r3legB (r3legPhi (star q) z) u = r3legB z (r3legPhi q u) := by
-  simp only [r3legB]
-  rw [r3leg_phi_fst_fst, r3leg_phi_fst_snd, r3leg_phi_snd,
-    r3leg_phi_fst_fst, r3leg_phi_fst_snd, r3leg_phi_snd]
+private lemma bp (q : Quaternion ℤ) (z u : c7) :
+    cD (cq (star q) z) u = cD z (cq q u) := by
+  simp only [cD]
+  rw [bo, bn, bS,
+    bo, bn, bS]
   simp only [Quaternion.re_star, Quaternion.imI_star, Quaternion.imJ_star,
     Quaternion.imK_star]
   ring
 
-private def r3legAligned (p : ℕ) (q : Quaternion ℤ) (w : r3legModVec p) : Prop :=
-  ∀ x, ∃ t : ZMod p, r3legRed p (r3legPhi q x) = t • w
+private def c1 (p : ℕ) (q : Quaternion ℤ) (w : c8 p) : Prop :=
+  ∀ x, ∃ t : ZMod p, cp p (cq q x) = t • w
 
-private lemma r3leg_red_scale (p : ℕ) (c : ℤ) (x : r3legIntVec) :
-    r3legRed p (r3legScale c x) = (c : ZMod p) • r3legRed p x := by
+private lemma bF (p : ℕ) (c : ℤ) (x : c7) :
+    cp p (cf c x) = (c : ZMod p) • cp p x := by
   apply Prod.ext
-  · apply Prod.ext <;> simp [r3legRed, r3legScale]
-  · simp [r3legRed, r3legScale]
+  · apply Prod.ext <;> simp [cp, cf]
+  · simp [cp, cf]
 
-private lemma r3leg_aligned_transfer {p : ℕ} [Fact (Nat.Prime p)]
+private lemma aD {p : ℕ} [Fact (Nat.Prime p)]
     {q q' r : Quaternion ℤ}
-    {w : r3legModVec p} {c : ℤ} (hc : (c : ZMod p) ≠ 0)
-    (hqr : c • q' = q * r) (hq : r3legAligned p q w) :
-    r3legAligned p q' w := by
+    {w : c8 p} {c : ℤ} (hc : (c : ZMod p) ≠ 0)
+    (hqr : c • q' = q * r) (hq : c1 p q w) :
+    c1 p q' w := by
   intro x
-  obtain ⟨t, ht⟩ := hq (r3legPhi r x)
-  have hs : ((c : ZMod p) ^ 2) • r3legRed p (r3legPhi q' x) = t • w := by
+  obtain ⟨t, ht⟩ := hq (cq r x)
+  have hs : ((c : ZMod p) ^ 2) • cp p (cq q' x) = t • w := by
     calc
-      ((c : ZMod p) ^ 2) • r3legRed p (r3legPhi q' x) =
-          r3legRed p (r3legScale (c ^ 2) (r3legPhi q' x)) := by
+      ((c : ZMod p) ^ 2) • cp p (cq q' x) =
+          cp p (cf (c ^ 2) (cq q' x)) := by
         rw [← Int.cast_pow]
-        exact (r3leg_red_scale p (c ^ 2) (r3legPhi q' x)).symm
-      _ = r3legRed p (r3legPhi (c • q') x) := by
-        rw [r3leg_phi_smul]
-      _ = r3legRed p (r3legPhi (q * r) x) := by rw [hqr]
-      _ = r3legRed p (r3legPhi q (r3legPhi r x)) := by
-        rw [r3leg_phi_comp]
+        exact (bF p (c ^ 2) (cq q' x)).symm
+      _ = cp p (cq (c • q') x) := by
+        rw [bQ]
+      _ = cp p (cq (q * r) x) := by rw [hqr]
+      _ = cp p (cq q (cq r x)) := by
+        rw [bL]
       _ = t • w := ht
   refine ⟨(((c : ZMod p) ^ 2)⁻¹ * t), ?_⟩
-  have hi := congrArg (fun v : r3legModVec p => ((c : ZMod p) ^ 2)⁻¹ • v) hs
+  have hi := congrArg (fun v : c8 p => ((c : ZMod p) ^ 2)⁻¹ • v) hs
   have hc2 : (c : ZMod p) ^ 2 ≠ 0 := pow_ne_zero 2 hc
   simpa [smul_smul, hc2] using hi
 
-private def r3legEpsI : Quaternion ℤ :=
+private def co : Quaternion ℤ :=
   { re := 1, imI := -1, imJ := 0, imK := 0 }
 
-private def r3legEpsJ : Quaternion ℤ :=
+private def cn : Quaternion ℤ :=
   { re := 1, imI := 0, imJ := -1, imK := 0 }
 
-private def r3legEpsK : Quaternion ℤ :=
+private def cm : Quaternion ℤ :=
   { re := 1, imI := 0, imJ := 0, imK := -1 }
 
-private lemma r3leg_zmod_two_parity :
+private lemma aI :
     ∀ a b c d : ZMod 2, a + b + c + d = 0 →
       (a = b ∧ c = d) ∨ (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
   decide
 
-private lemma r3leg_zmod_two_sq (a : ZMod 2) : a ^ 2 = a := by
+private lemma bt (a : ZMod 2) : a ^ 2 = a := by
   revert a
   decide
 
-private lemma r3leg_zmod_two_add_self (a : ZMod 2) : a + a = 0 := by
+private lemma aq (a : ZMod 2) : a + a = 0 := by
   revert a
   decide
 
-private lemma r3leg_eps_norm (e : Quaternion ℤ)
-    (h : e = r3legEpsI ∨ e = r3legEpsJ ∨ e = r3legEpsK) :
+private lemma bM (e : Quaternion ℤ)
+    (h : e = co ∨ e = cn ∨ e = cm) :
     Quaternion.normSq e = 2 := by
   rcases h with rfl | rfl | rfl <;>
-    rw [Quaternion.normSq_def'] <;> norm_num [r3legEpsI, r3legEpsJ, r3legEpsK]
+    rw [Quaternion.normSq_def'] <;> norm_num [co, cn, cm]
 
-private lemma r3leg_two_dvd_of_cast_eq_zero (z : ℤ) (h : (z : ZMod 2) = 0) :
+private lemma a9 (z : ℤ) (h : (z : ZMod 2) = 0) :
     (2 : ℤ) ∣ z := by
   exact (ZMod.intCast_zmod_eq_zero_iff_dvd z 2).mp h
 
-private lemma r3leg_even_right_factor (q : Quaternion ℤ)
+private lemma aA (q : Quaternion ℤ)
     (h2 : (2 : ℤ) ∣ Quaternion.normSq q) :
     ∃ e : Quaternion ℤ,
       Quaternion.normSq e = 2 ∧
@@ -537,87 +537,87 @@ private lemma r3leg_even_right_factor (q : Quaternion ℤ)
   have hsum : (q.re : ZMod 2) + q.imI + q.imJ + q.imK = 0 := by
     rw [Quaternion.normSq_def'] at hn
     push_cast at hn
-    simpa only [r3leg_zmod_two_sq] using hn
-  rcases r3leg_zmod_two_parity _ _ _ _ hsum with h | h | h
-  · refine ⟨r3legEpsI, r3leg_eps_norm _ (Or.inl rfl), ?_⟩
+    simpa only [bt] using hn
+  rcases aI _ _ _ _ hsum with h | h | h
+  · refine ⟨co, bM _ (Or.inl rfl), ?_⟩
     obtain ⟨h₁, h₂⟩ := h
     simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
       Quaternion.imK_mul]
-    dsimp only [r3legEpsI]
+    dsimp only [co]
     constructor
-    · apply r3leg_two_dvd_of_cast_eq_zero
+    · apply a9
       push_cast
       rw [h₁]
       simp
     constructor
-    · apply r3leg_two_dvd_of_cast_eq_zero
+    · apply a9
       push_cast
       rw [h₁]
-      simp [r3leg_zmod_two_add_self]
+      simp [aq]
     constructor
-    · apply r3leg_two_dvd_of_cast_eq_zero
+    · apply a9
       push_cast
       rw [h₂]
-      simp [r3leg_zmod_two_add_self]
-    · apply r3leg_two_dvd_of_cast_eq_zero
+      simp [aq]
+    · apply a9
       push_cast
       rw [h₂]
-      simp [r3leg_zmod_two_add_self]
-  · refine ⟨r3legEpsJ, r3leg_eps_norm _ (Or.inr (Or.inl rfl)), ?_⟩
+      simp [aq]
+  · refine ⟨cn, bM _ (Or.inr (Or.inl rfl)), ?_⟩
     obtain ⟨h₁, h₂⟩ := h
     simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
       Quaternion.imK_mul]
-    dsimp only [r3legEpsJ]
+    dsimp only [cn]
     constructor
-    · apply r3leg_two_dvd_of_cast_eq_zero
+    · apply a9
       push_cast
       rw [h₁]
       simp
     constructor
-    · apply r3leg_two_dvd_of_cast_eq_zero
+    · apply a9
       push_cast
       rw [h₂]
       simp
     constructor
-    · apply r3leg_two_dvd_of_cast_eq_zero
+    · apply a9
       push_cast
       rw [h₁]
-      simp [r3leg_zmod_two_add_self]
-    · apply r3leg_two_dvd_of_cast_eq_zero
+      simp [aq]
+    · apply a9
       push_cast
       rw [h₂]
-      simp [r3leg_zmod_two_add_self]
-  · refine ⟨r3legEpsK, r3leg_eps_norm _ (Or.inr (Or.inr rfl)), ?_⟩
+      simp [aq]
+  · refine ⟨cm, bM _ (Or.inr (Or.inr rfl)), ?_⟩
     obtain ⟨h₁, h₂⟩ := h
     simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
       Quaternion.imK_mul]
-    dsimp only [r3legEpsK]
+    dsimp only [cm]
     constructor
-    · apply r3leg_two_dvd_of_cast_eq_zero
+    · apply a9
       push_cast
       rw [h₁]
       simp
     constructor
-    · apply r3leg_two_dvd_of_cast_eq_zero
+    · apply a9
       push_cast
       rw [h₂]
-      simp [r3leg_zmod_two_add_self]
+      simp [aq]
     constructor
-    · apply r3leg_two_dvd_of_cast_eq_zero
+    · apply a9
       push_cast
       rw [h₂]
-      simp [r3leg_zmod_two_add_self]
-    · apply r3leg_two_dvd_of_cast_eq_zero
+      simp [aq]
+    · apply a9
       push_cast
       rw [h₁]
-      simp [r3leg_zmod_two_add_self]
+      simp [aq]
 
-private def r3legQuatDiv (q : Quaternion ℤ) (c : ℤ) : Quaternion ℤ :=
+private def c4 (q : Quaternion ℤ) (c : ℤ) : Quaternion ℤ :=
   { re := q.re / c, imI := q.imI / c, imJ := q.imJ / c, imK := q.imK / c }
 
-private lemma r3leg_smul_quatDiv (q : Quaternion ℤ) (c : ℤ)
+private lemma bg (q : Quaternion ℤ) (c : ℤ)
     (hre : c ∣ q.re) (hI : c ∣ q.imI) (hJ : c ∣ q.imJ) (hK : c ∣ q.imK) :
-    c • r3legQuatDiv q c = q := by
+    c • c4 q c = q := by
   apply Quaternion.ext
   · change c * (q.re / c) = q.re
     exact Int.mul_ediv_cancel' hre
@@ -628,24 +628,24 @@ private lemma r3leg_smul_quatDiv (q : Quaternion ℤ) (c : ℤ)
   · change c * (q.imK / c) = q.imK
     exact Int.mul_ediv_cancel' hK
 
-private lemma r3leg_descend_even {p m : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (q : Quaternion ℤ) (w : r3legModVec p)
+private lemma bm {p m : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (q : Quaternion ℤ) (w : c8 p)
     (hm : 0 < m) (hm2 : 2 ∣ m)
     (hnorm : Quaternion.normSq q = (m : ℤ) * p)
-    (halign : r3legAligned p q w) :
+    (halign : c1 p q w) :
     ∃ q' : Quaternion ℤ,
       Quaternion.normSq q' = ((m / 2 : ℕ) : ℤ) * p ∧
-      0 < m / 2 ∧ m / 2 < m ∧ r3legAligned p q' w := by
+      0 < m / 2 ∧ m / 2 < m ∧ c1 p q' w := by
   have hnorm2 : (2 : ℤ) ∣ Quaternion.normSq q := by
     obtain ⟨k, hk⟩ := hm2
     refine ⟨(k : ℤ) * p, ?_⟩
     rw [hnorm, hk]
     push_cast
     ring
-  obtain ⟨e, he, hre, hI, hJ, hK⟩ := r3leg_even_right_factor q hnorm2
-  let q' := r3legQuatDiv (q * e) 2
+  obtain ⟨e, he, hre, hI, hJ, hK⟩ := aA q hnorm2
+  let q' := c4 (q * e) 2
   have hscale : (2 : ℤ) • q' = q * e := by
-    exact r3leg_smul_quatDiv _ _ hre hI hJ hK
+    exact bg _ _ hre hI hJ hK
   have hnscale := congrArg Quaternion.normSq hscale
   rw [Quaternion.normSq_smul, map_mul, he, hnorm] at hnscale
   have hnorm' : Quaternion.normSq q' = ((m / 2 : ℕ) : ℤ) * p := by
@@ -662,9 +662,9 @@ private lemma r3leg_descend_even {p m : ℕ} [Fact (Nat.Prime p)]
     have hp_le : p ≤ 2 := Nat.le_of_dvd (by decide) hd
     omega
   refine ⟨q', hnorm', hmdivpos, hmdivlt, ?_⟩
-  exact r3leg_aligned_transfer htwo hscale halign
+  exact aD htwo hscale halign
 
-private lemma r3leg_bmod_sq_le (z : ℤ) (k : ℕ) :
+private lemma bB (z : ℤ) (k : ℕ) :
     (z.bmod (2 * k + 1)) ^ 2 ≤ (k : ℤ) ^ 2 := by
   have hlo := Int.le_bmod (x := z) (m := 2 * k + 1) (by omega)
   have hhi := Int.bmod_lt (x := z) (m := 2 * k + 1) (by omega)
@@ -675,18 +675,18 @@ private lemma r3leg_bmod_sq_le (z : ℤ) (k : ℕ) :
   rw [hdivhi] at hhi
   nlinarith
 
-private def r3legQuatBmod (q : Quaternion ℤ) (m : ℕ) : Quaternion ℤ :=
+private def bU (q : Quaternion ℤ) (m : ℕ) : Quaternion ℤ :=
   { re := q.re.bmod m, imI := q.imI.bmod m,
     imJ := q.imJ.bmod m, imK := q.imK.bmod m }
 
-private lemma r3leg_bmod_cast (z : ℤ) (m : ℕ) :
+private lemma bD (z : ℤ) (m : ℕ) :
     ((z.bmod m : ℤ) : ZMod m) = (z : ZMod m) := by
   apply (ZMod.intCast_eq_intCast_iff _ _ _).mpr
   exact Int.bmod_emod
 
-private lemma r3leg_norm_bmod_dvd (q : Quaternion ℤ) (m p : ℕ)
+private lemma b6 (q : Quaternion ℤ) (m p : ℕ)
     (hnorm : Quaternion.normSq q = (m : ℤ) * p) :
-    (m : ℤ) ∣ Quaternion.normSq (r3legQuatBmod q m) := by
+    (m : ℤ) ∣ Quaternion.normSq (bU q m) := by
   have hz : ((Quaternion.normSq q : ℤ) : ZMod m) = 0 := by
     rw [hnorm]
     push_cast
@@ -694,36 +694,36 @@ private lemma r3leg_norm_bmod_dvd (q : Quaternion ℤ) (m p : ℕ)
   apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
   rw [Quaternion.normSq_def']
   push_cast
-  simp only [r3legQuatBmod, r3leg_bmod_cast]
+  simp only [bU, bD]
   rw [Quaternion.normSq_def'] at hz
   push_cast at hz
   exact hz
 
-private lemma r3leg_norm_bmod_ne_zero {p m : ℕ} [Fact (Nat.Prime p)]
+private lemma ay {p m : ℕ} [Fact (Nat.Prime p)]
     (q : Quaternion ℤ) (hm3 : 3 ≤ m) (hmp : m < p)
     (hnorm : Quaternion.normSq q = (m : ℤ) * p) :
-    Quaternion.normSq (r3legQuatBmod q m) ≠ 0 := by
+    Quaternion.normSq (bU q m) ≠ 0 := by
   intro hz
-  have hqzero : r3legQuatBmod q m = 0 := Quaternion.normSq_eq_zero.mp hz
+  have hqzero : bU q m = 0 := Quaternion.normSq_eq_zero.mp hz
   have hre0 : q.re.bmod m = 0 := congrArg (fun a : Quaternion ℤ => a.re) hqzero
   have hI0 : q.imI.bmod m = 0 := congrArg (fun a : Quaternion ℤ => a.imI) hqzero
   have hJ0 : q.imJ.bmod m = 0 := congrArg (fun a : Quaternion ℤ => a.imJ) hqzero
   have hK0 : q.imK.bmod m = 0 := congrArg (fun a : Quaternion ℤ => a.imK) hqzero
   have hre : (m : ℤ) ∣ q.re := by
     apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-    rw [← r3leg_bmod_cast q.re m, hre0]
+    rw [← bD q.re m, hre0]
     simp
   have hI : (m : ℤ) ∣ q.imI := by
     apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-    rw [← r3leg_bmod_cast q.imI m, hI0]
+    rw [← bD q.imI m, hI0]
     simp
   have hJ : (m : ℤ) ∣ q.imJ := by
     apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-    rw [← r3leg_bmod_cast q.imJ m, hJ0]
+    rw [← bD q.imJ m, hJ0]
     simp
   have hK : (m : ℤ) ∣ q.imK := by
     apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-    rw [← r3leg_bmod_cast q.imK m, hK0]
+    rw [← bD q.imK m, hK0]
     simp
   obtain ⟨a, ha⟩ := hre
   obtain ⟨b, hb⟩ := hI
@@ -744,17 +744,17 @@ private lemma r3leg_norm_bmod_ne_zero {p m : ℕ} [Fact (Nat.Prime p)]
   · omega
   · omega
 
-private lemma r3leg_mul_star_bmod_dvd (q : Quaternion ℤ) (m : ℕ)
-    (hr : (m : ℤ) ∣ Quaternion.normSq (r3legQuatBmod q m)) :
-    (m : ℤ) ∣ (q * star (r3legQuatBmod q m)).re ∧
-      (m : ℤ) ∣ (q * star (r3legQuatBmod q m)).imI ∧
-      (m : ℤ) ∣ (q * star (r3legQuatBmod q m)).imJ ∧
-      (m : ℤ) ∣ (q * star (r3legQuatBmod q m)).imK := by
-  let r := r3legQuatBmod q m
-  have hre : (r.re : ZMod m) = q.re := r3leg_bmod_cast q.re m
-  have hI : (r.imI : ZMod m) = q.imI := r3leg_bmod_cast q.imI m
-  have hJ : (r.imJ : ZMod m) = q.imJ := r3leg_bmod_cast q.imJ m
-  have hK : (r.imK : ZMod m) = q.imK := r3leg_bmod_cast q.imK m
+private lemma az (q : Quaternion ℤ) (m : ℕ)
+    (hr : (m : ℤ) ∣ Quaternion.normSq (bU q m)) :
+    (m : ℤ) ∣ (q * star (bU q m)).re ∧
+      (m : ℤ) ∣ (q * star (bU q m)).imI ∧
+      (m : ℤ) ∣ (q * star (bU q m)).imJ ∧
+      (m : ℤ) ∣ (q * star (bU q m)).imK := by
+  let r := bU q m
+  have hre : (r.re : ZMod m) = q.re := bD q.re m
+  have hI : (r.imI : ZMod m) = q.imI := bD q.imI m
+  have hJ : (r.imJ : ZMod m) = q.imJ := bD q.imJ m
+  have hK : (r.imK : ZMod m) = q.imK := bD q.imK m
   have hrzero : ((Quaternion.normSq r : ℤ) : ZMod m) = 0 :=
     (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hr
   constructor
@@ -787,34 +787,34 @@ private lemma r3leg_mul_star_bmod_dvd (q : Quaternion ℤ) (m : ℕ)
     rw [← hre, ← hI, ← hJ, ← hK]
     ring
 
-private lemma r3leg_descend_odd {p m : ℕ} [Fact (Nat.Prime p)]
-    (q : Quaternion ℤ) (w : r3legModVec p)
+private lemma bw {p m : ℕ} [Fact (Nat.Prime p)]
+    (q : Quaternion ℤ) (w : c8 p)
     (hm3 : 3 ≤ m) (hmp : m < p) (hodd : Odd m)
     (hnorm : Quaternion.normSq q = (m : ℤ) * p)
-    (halign : r3legAligned p q w) :
+    (halign : c1 p q w) :
     ∃ m' : ℕ, ∃ q' : Quaternion ℤ,
       0 < m' ∧ m' < m ∧ Quaternion.normSq q' = (m' : ℤ) * p ∧
-      r3legAligned p q' w := by
-  let r := r3legQuatBmod q m
+      c1 p q' w := by
+  let r := bU q m
   have hrdiv : (m : ℤ) ∣ Quaternion.normSq r := by
-    simpa [r] using r3leg_norm_bmod_dvd q m p hnorm
+    simpa [r] using b6 q m p hnorm
   have hrne : Quaternion.normSq r ≠ 0 := by
-    simpa [r] using r3leg_norm_bmod_ne_zero q hm3 hmp hnorm
+    simpa [r] using ay q hm3 hmp hnorm
   have hrpos : 0 < Quaternion.normSq r := by
     have hrnonneg : 0 ≤ Quaternion.normSq r := Quaternion.normSq_nonneg
     omega
   obtain ⟨k, hk⟩ := hodd.exists_bit1
   have hrlt : Quaternion.normSq r < (m : ℤ) ^ 2 := by
-    have h₀ := r3leg_bmod_sq_le q.re k
-    have h₁ := r3leg_bmod_sq_le q.imI k
-    have h₂ := r3leg_bmod_sq_le q.imJ k
-    have h₃ := r3leg_bmod_sq_le q.imK k
+    have h₀ := bB q.re k
+    have h₁ := bB q.imI k
+    have h₂ := bB q.imJ k
+    have h₃ := bB q.imK k
     rw [Quaternion.normSq_def']
-    dsimp [r, r3legQuatBmod]
+    dsimp [r, bU]
     rw [hk]
     push_cast
     nlinarith
-  have hcoords := r3leg_mul_star_bmod_dvd q m (by simpa [r] using hrdiv)
+  have hcoords := az q m (by simpa [r] using hrdiv)
   obtain ⟨t, ht⟩ := hrdiv
   have htpos : 0 < t := by
     have hmpos : (0 : ℤ) < m := by exact_mod_cast (show 0 < m by omega)
@@ -832,9 +832,9 @@ private lemma r3leg_descend_odd {p m : ℕ} [Fact (Nat.Prime p)]
   have hrnorm : Quaternion.normSq r = (m : ℤ) * m' := by
     rw [ht, htcast]
   obtain ⟨hre, hI, hJ, hK⟩ := hcoords
-  let q' := r3legQuatDiv (q * star r) m
+  let q' := c4 (q * star r) m
   have hscale : (m : ℤ) • q' = q * star r := by
-    exact r3leg_smul_quatDiv _ _ hre hI hJ hK
+    exact bg _ _ hre hI hJ hK
   have hnscale := congrArg Quaternion.normSq hscale
   rw [Quaternion.normSq_smul, map_mul, Quaternion.normSq_star, hnorm, hrnorm] at hnscale
   have hnorm' : Quaternion.normSq q' = (m' : ℤ) * p := by
@@ -847,67 +847,67 @@ private lemma r3leg_descend_odd {p m : ℕ} [Fact (Nat.Prime p)]
     have hple : p ≤ m := Nat.le_of_dvd (by omega) hd
     omega
   refine ⟨m', q', hm'pos, hm'lt, hnorm', ?_⟩
-  exact r3leg_aligned_transfer hmcast hscale halign
+  exact aD hmcast hscale halign
 
-private def r3legLift {p : ℕ} (w : r3legModVec p) : r3legIntVec :=
+private def cl {p : ℕ} (w : c8 p) : c7 :=
   ((w.1.1.valMinAbs, w.1.2.valMinAbs), w.2.valMinAbs)
 
-private lemma r3leg_red_lift {p : ℕ} (w : r3legModVec p) :
-    r3legRed p (r3legLift w) = w := by
+private lemma bP {p : ℕ} (w : c8 p) :
+    cp p (cl w) = w := by
   apply Prod.ext
-  · apply Prod.ext <;> simp [r3legRed, r3legLift, ZMod.coe_valMinAbs]
-  · simp [r3legRed, r3legLift, ZMod.coe_valMinAbs]
+  · apply Prod.ext <;> simp [cp, cl, ZMod.coe_valMinAbs]
+  · simp [cp, cl, ZMod.coe_valMinAbs]
 
-private lemma r3leg_pure_aligned {p : ℕ} (u : r3legIntVec)
-    (hu : r3legQ (r3legRed p u) = 0) :
-    r3legAligned p (r3legPure u) (r3legRed p u) := by
+private lemma bj {p : ℕ} (u : c7)
+    (hu : cC (cp p u) = 0) :
+    c1 p (cj u) (cp p u) := by
   intro x
-  refine ⟨2 * r3legB (r3legRed p x) (r3legRed p u), ?_⟩
+  refine ⟨2 * cD (cp p x) (cp p u), ?_⟩
   apply Prod.ext
   · apply Prod.ext
-    · change ((r3legPhi (r3legPure u) x).1.1 : ZMod p) =
-        (2 * r3legB (r3legRed p x) (r3legRed p u)) * (u.1.1 : ZMod p)
-      rw [r3leg_phi_fst_fst]
-      simp only [r3legPure]
+    · change ((cq (cj u) x).1.1 : ZMod p) =
+        (2 * cD (cp p x) (cp p u)) * (u.1.1 : ZMod p)
+      rw [bo]
+      simp only [cj]
       push_cast
-      dsimp [r3legB, r3legRed, r3legQ] at hu ⊢
+      dsimp [cD, cp, cC] at hu ⊢
       linear_combination -(x.1.1 : ZMod p) * hu
-    · change ((r3legPhi (r3legPure u) x).1.2 : ZMod p) =
-        (2 * r3legB (r3legRed p x) (r3legRed p u)) * (u.1.2 : ZMod p)
-      rw [r3leg_phi_fst_snd]
-      simp only [r3legPure]
+    · change ((cq (cj u) x).1.2 : ZMod p) =
+        (2 * cD (cp p x) (cp p u)) * (u.1.2 : ZMod p)
+      rw [bn]
+      simp only [cj]
       push_cast
-      dsimp [r3legB, r3legRed, r3legQ] at hu ⊢
+      dsimp [cD, cp, cC] at hu ⊢
       linear_combination -(x.1.2 : ZMod p) * hu
-  · change ((r3legPhi (r3legPure u) x).2 : ZMod p) =
-      (2 * r3legB (r3legRed p x) (r3legRed p u)) * (u.2 : ZMod p)
-    rw [r3leg_phi_snd]
-    simp only [r3legPure]
+  · change ((cq (cj u) x).2 : ZMod p) =
+      (2 * cD (cp p x) (cp p u)) * (u.2 : ZMod p)
+    rw [bS]
+    simp only [cj]
     push_cast
-    dsimp [r3legB, r3legRed, r3legQ] at hu ⊢
+    dsimp [cD, cp, cC] at hu ⊢
     linear_combination -(x.2 : ZMod p) * hu
 
-private lemma r3leg_valMinAbs_sq_le {p : ℕ} [NeZero p] (a : ZMod p) :
+private lemma aH {p : ℕ} [NeZero p] (a : ZMod p) :
     a.valMinAbs ^ 2 ≤ ((p / 2 : ℕ) : ℤ) ^ 2 := by
   have h := ZMod.natAbs_valMinAbs_le a
   have hsq := Nat.pow_le_pow_left h 2
   rw [← Int.natAbs_sq]
   exact_mod_cast hsq
 
-private lemma r3leg_initial_aligned_factor {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legModVec p) (hwne : w ≠ 0) (hwq : r3legQ w = 0) :
+private lemma ac {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : c8 p) (hwne : w ≠ 0) (hwq : cC w = 0) :
     ∃ m : ℕ, ∃ q : Quaternion ℤ,
       0 < m ∧ m < p ∧ Quaternion.normSq q = (m : ℤ) * p ∧
-      r3legAligned p q w := by
-  let u := r3legLift w
-  let q := r3legPure u
-  have hred : r3legRed p u = w := r3leg_red_lift w
-  have huq : r3legQ (r3legRed p u) = 0 := by rw [hred]; exact hwq
+      c1 p q w := by
+  let u := cl w
+  let q := cj u
+  have hred : cp p u = w := bP w
+  have huq : cC (cp p u) = 0 := by rw [hred]; exact hwq
   have hune : u ≠ 0 := by
     intro hu
     apply hwne
     rw [← hred, hu]
-    simp [r3legRed]
+    simp [cp]
   have hqne : q ≠ 0 := by
     intro hq
     apply hune
@@ -921,17 +921,17 @@ private lemma r3leg_initial_aligned_factor {p : ℕ} [Fact (Nat.Prime p)]
     omega
   have hpdvd : (p : ℤ) ∣ Quaternion.normSq q := by
     apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-    rw [r3leg_normSq_pure]
-    dsimp [r3legQ, r3legRed] at huq ⊢
+    rw [bq]
+    dsimp [cC, cp] at huq ⊢
     push_cast
     exact huq
   have hnormlt : Quaternion.normSq q < (p : ℤ) ^ 2 := by
-    have h₁ := r3leg_valMinAbs_sq_le w.1.1
-    have h₂ := r3leg_valMinAbs_sq_le w.1.2
-    have h₃ := r3leg_valMinAbs_sq_le w.2
+    have h₁ := aH w.1.1
+    have h₂ := aH w.1.2
+    have h₃ := aH w.2
     have hhalf : 2 * (p / 2) ≤ p := Nat.mul_div_le p 2
-    rw [r3leg_normSq_pure, r3legQ]
-    dsimp [q, u, r3legLift]
+    rw [bq, cC]
+    dsimp [q, u, cl]
     have hhalf' : (2 : ℤ) * (p / 2 : ℕ) ≤ p := by exact_mod_cast hhalf
     have hp' : (3 : ℤ) ≤ p := by exact_mod_cast hp3
     nlinarith
@@ -952,14 +952,14 @@ private lemma r3leg_initial_aligned_factor {p : ℕ} [Fact (Nat.Prime p)]
   · rw [ht, htcast]
     ring
   · rw [← hred]
-    exact r3leg_pure_aligned u huq
+    exact bj u huq
 
-private lemma r3leg_descend_to_one {p m : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legModVec p) (q : Quaternion ℤ)
+private lemma aV {p m : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : c8 p) (q : Quaternion ℤ)
     (hmpos : 0 < m) (hmp : m < p)
     (hnorm : Quaternion.normSq q = (m : ℤ) * p)
-    (halign : r3legAligned p q w) :
-    ∃ π : Quaternion ℤ, Quaternion.normSq π = p ∧ r3legAligned p π w := by
+    (halign : c1 p q w) :
+    ∃ π : Quaternion ℤ, Quaternion.normSq π = p ∧ c1 p π w := by
   induction m using Nat.strong_induction_on generalizing q with
   | h m ih =>
       by_cases hm1 : m = 1
@@ -969,29 +969,29 @@ private lemma r3leg_descend_to_one {p m : ℕ} [Fact (Nat.Prime p)]
       rcases Nat.even_or_odd m with heven | hodd
       · have hm2 : 2 ∣ m := heven.two_dvd
         obtain ⟨q', hnorm', hmpos', hmlt, halign'⟩ :=
-          r3leg_descend_even hp3 q w hmpos hm2 hnorm halign
+          bm hp3 q w hmpos hm2 hnorm halign
         exact ih (m / 2) hmlt q' hmpos' (lt_trans hmlt hmp) hnorm' halign'
       · have hm3 : 3 ≤ m := by
           obtain ⟨k, hk⟩ := hodd.exists_bit1
           omega
         obtain ⟨m', q', hmpos', hmlt, hnorm', halign'⟩ :=
-          r3leg_descend_odd q w hm3 hmp hodd hnorm halign
+          bw q w hm3 hmp hodd hnorm halign
         exact ih m' hmlt q' hmpos' (lt_trans hmlt hmp) hnorm' halign'
 
-private lemma r3leg_aligned_norm_prime {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legModVec p) (hwne : w ≠ 0) (hwq : r3legQ w = 0) :
-    ∃ π : Quaternion ℤ, Quaternion.normSq π = p ∧ r3legAligned p π w := by
+private lemma am {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : c8 p) (hwne : w ≠ 0) (hwq : cC w = 0) :
+    ∃ π : Quaternion ℤ, Quaternion.normSq π = p ∧ c1 p π w := by
   obtain ⟨m, q, hmpos, hmp, hnorm, halign⟩ :=
-    r3leg_initial_aligned_factor hp3 w hwne hwq
-  exact r3leg_descend_to_one hp3 w q hmpos hmp hnorm halign
+    ac hp3 w hwne hwq
+  exact aV hp3 w q hmpos hmp hnorm halign
 
-private def r3legE₁ : r3legIntVec := ((1, 0), 0)
+private def cB : c7 := ((1, 0), 0)
 
-private def r3legE₂ : r3legIntVec := ((0, 1), 0)
+private def cA : c7 := ((0, 1), 0)
 
-private def r3legE₃ : r3legIntVec := ((0, 0), 1)
+private def cz : c7 := ((0, 0), 1)
 
-private lemma r3leg_two_ne_zero {p : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
+private lemma br {p : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
     ((2 : ℤ) : ZMod p) ≠ 0 := by
   intro h
   have hnat : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
@@ -999,38 +999,38 @@ private lemma r3leg_two_ne_zero {p : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
   have hp_le : p ≤ 2 := Nat.le_of_dvd (by decide) hd
   omega
 
-private lemma r3leg_nonzero_column {p : ℕ} [Fact (Nat.Prime p)]
+private lemma aQ {p : ℕ} [Fact (Nat.Prime p)]
     (hp3 : 3 ≤ p) (π : Quaternion ℤ) (hnorm : Quaternion.normSq π = p) :
-    ∃ e : r3legIntVec,
-      (e = r3legE₁ ∨ e = r3legE₂ ∨ e = r3legE₃) ∧
-      r3legQ e = 1 ∧ r3legRed p (r3legPhi π e) ≠ 0 := by
-  by_cases h₁ : r3legRed p (r3legPhi π r3legE₁) ≠ 0
-  · exact ⟨r3legE₁, Or.inl rfl, by decide, h₁⟩
-  by_cases h₂ : r3legRed p (r3legPhi π r3legE₂) ≠ 0
-  · exact ⟨r3legE₂, Or.inr (Or.inl rfl), by decide, h₂⟩
-  by_cases h₃ : r3legRed p (r3legPhi π r3legE₃) ≠ 0
-  · exact ⟨r3legE₃, Or.inr (Or.inr rfl), by decide, h₃⟩
+    ∃ e : c7,
+      (e = cB ∨ e = cA ∨ e = cz) ∧
+      cC e = 1 ∧ cp p (cq π e) ≠ 0 := by
+  by_cases h₁ : cp p (cq π cB) ≠ 0
+  · exact ⟨cB, Or.inl rfl, by decide, h₁⟩
+  by_cases h₂ : cp p (cq π cA) ≠ 0
+  · exact ⟨cA, Or.inr (Or.inl rfl), by decide, h₂⟩
+  by_cases h₃ : cp p (cq π cz) ≠ 0
+  · exact ⟨cz, Or.inr (Or.inr rfl), by decide, h₃⟩
   have h₁' := not_ne_iff.mp h₁
   have h₂' := not_ne_iff.mp h₂
   have h₃' := not_ne_iff.mp h₃
   have hd₁ :
       ((π.re ^ 2 + π.imI ^ 2 - π.imJ ^ 2 - π.imK ^ 2 : ℤ) : ZMod p) = 0 := by
-    have h := congrArg (fun v : r3legModVec p => v.1.1) h₁'
-    change ((r3legPhi π r3legE₁).1.1 : ZMod p) = 0 at h
-    rw [r3leg_phi_fst_fst] at h
-    simpa [r3legE₁] using h
+    have h := congrArg (fun v : c8 p => v.1.1) h₁'
+    change ((cq π cB).1.1 : ZMod p) = 0 at h
+    rw [bo] at h
+    simpa [cB] using h
   have hd₂ :
       ((π.re ^ 2 - π.imI ^ 2 + π.imJ ^ 2 - π.imK ^ 2 : ℤ) : ZMod p) = 0 := by
-    have h := congrArg (fun v : r3legModVec p => v.1.2) h₂'
-    change ((r3legPhi π r3legE₂).1.2 : ZMod p) = 0 at h
-    rw [r3leg_phi_fst_snd] at h
-    simpa [r3legE₂] using h
+    have h := congrArg (fun v : c8 p => v.1.2) h₂'
+    change ((cq π cA).1.2 : ZMod p) = 0 at h
+    rw [bn] at h
+    simpa [cA] using h
   have hd₃ :
       ((π.re ^ 2 - π.imI ^ 2 - π.imJ ^ 2 + π.imK ^ 2 : ℤ) : ZMod p) = 0 := by
-    have h := congrArg (fun v : r3legModVec p => v.2) h₃'
-    change ((r3legPhi π r3legE₃).2 : ZMod p) = 0 at h
-    rw [r3leg_phi_snd] at h
-    simpa [r3legE₃] using h
+    have h := congrArg (fun v : c8 p => v.2) h₃'
+    change ((cq π cz).2 : ZMod p) = 0 at h
+    rw [bS] at h
+    simpa [cz] using h
   have hn :
       (π.re : ZMod p) ^ 2 + π.imI ^ 2 + π.imJ ^ 2 + π.imK ^ 2 = 0 := by
     have h := congrArg (fun z : ℤ => (z : ZMod p)) hnorm
@@ -1038,7 +1038,7 @@ private lemma r3leg_nonzero_column {p : ℕ} [Fact (Nat.Prime p)]
     push_cast at h
     simpa using h
   push_cast at hd₁ hd₂ hd₃
-  have htwo := r3leg_two_ne_zero hp3
+  have htwo := br hp3
   have hAB : (π.re : ZMod p) ^ 2 + π.imI ^ 2 = 0 := by
     have h : (2 : ZMod p) * ((π.re : ZMod p) ^ 2 + π.imI ^ 2) = 0 := by
       linear_combination hd₁ + hn
@@ -1084,70 +1084,70 @@ private lemma r3leg_nonzero_column {p : ℕ} [Fact (Nat.Prime p)]
   have : p ≤ 1 := Nat.le_of_dvd (by decide) hpdiv'
   omega
 
-private lemma r3leg_phi_scale (q : Quaternion ℤ) (c : ℤ) (x : r3legIntVec) :
-    r3legPhi q (r3legScale c x) = r3legScale c (r3legPhi q x) := by
+private lemma bE (q : Quaternion ℤ) (c : ℤ) (x : c7) :
+    cq q (cf c x) = cf c (cq q x) := by
   apply Prod.ext
   · apply Prod.ext
-    · simp only [r3legScale]
-      rw [r3leg_phi_fst_fst, r3leg_phi_fst_fst]
+    · simp only [cf]
+      rw [bo, bo]
       ring
-    · simp only [r3legScale]
-      rw [r3leg_phi_fst_snd, r3leg_phi_fst_snd]
+    · simp only [cf]
+      rw [bn, bn]
       ring
-  · simp only [r3legScale]
-    rw [r3leg_phi_snd, r3leg_phi_snd]
+  · simp only [cf]
+    rw [bS, bS]
     ring
 
-private lemma r3leg_phi_add (q : Quaternion ℤ) (x y : r3legIntVec) :
-    r3legPhi q (r3legAdd x y) = r3legAdd (r3legPhi q x) (r3legPhi q y) := by
+private lemma bZ (q : Quaternion ℤ) (x y : c7) :
+    cq q (ct x y) = ct (cq q x) (cq q y) := by
   apply Prod.ext
   · apply Prod.ext
-    · simp only [r3legAdd]
-      rw [r3leg_phi_fst_fst, r3leg_phi_fst_fst, r3leg_phi_fst_fst]
+    · simp only [ct]
+      rw [bo, bo, bo]
       ring
-    · simp only [r3legAdd]
-      rw [r3leg_phi_fst_snd, r3leg_phi_fst_snd, r3leg_phi_fst_snd]
+    · simp only [ct]
+      rw [bn, bn, bn]
       ring
-  · simp only [r3legAdd]
-    rw [r3leg_phi_snd, r3leg_phi_snd, r3leg_phi_snd]
+  · simp only [ct]
+    rw [bS, bS, bS]
     ring
 
-private lemma r3leg_red_sub (p : ℕ) (x y : r3legIntVec) :
-    r3legRed p (r3legSub x y) = r3legSub (r3legRed p x) (r3legRed p y) := by
+private lemma bY (p : ℕ) (x y : c7) :
+    cp p (cu x y) = cu (cp p x) (cp p y) := by
   apply Prod.ext
-  · apply Prod.ext <;> simp [r3legRed, r3legSub]
-  · simp [r3legRed, r3legSub]
+  · apply Prod.ext <;> simp [cp, cu]
+  · simp [cp, cu]
 
-private lemma r3leg_q_add_scaled (c d : ℤ) (x y : r3legIntVec) :
-    r3legQ (r3legAdd (r3legScale c x) (r3legScale d y)) =
-      c ^ 2 * r3legQ x + 2 * c * d * r3legB x y + d ^ 2 * r3legQ y := by
-  simp only [r3legQ, r3legB, r3legAdd, r3legScale]
+private lemma bi (c d : ℤ) (x y : c7) :
+    cC (ct (cf c x) (cf d y)) =
+      c ^ 2 * cC x + 2 * c * d * cD x y + d ^ 2 * cC y := by
+  simp only [cC, cD, ct, cf]
   ring
 
-private lemma r3leg_scale_left_cancel {c : ℤ} (hc : c ≠ 0) {x y : r3legIntVec}
-    (h : r3legScale c x = r3legScale c y) : x = y := by
-  have h₁ := congrArg (fun z : r3legIntVec => z.1.1) h
-  have h₂ := congrArg (fun z : r3legIntVec => z.1.2) h
-  have h₃ := congrArg (fun z : r3legIntVec => z.2) h
-  simp only [r3legScale] at h₁ h₂ h₃
+private lemma ar {c : ℤ} (hc : c ≠ 0) {x y : c7}
+    (h : cf c x = cf c y) : x = y := by
+  have h₁ := congrArg (fun z : c7 => z.1.1) h
+  have h₂ := congrArg (fun z : c7 => z.1.2) h
+  have h₃ := congrArg (fun z : c7 => z.2) h
+  simp only [cf] at h₁ h₂ h₃
   exact Prod.ext (Prod.ext (mul_left_cancel₀ hc h₁) (mul_left_cancel₀ hc h₂))
     (mul_left_cancel₀ hc h₃)
 
-private lemma r3leg_phi_injective (q : Quaternion ℤ)
-    (hnorm : Quaternion.normSq q ≠ 0) : Function.Injective (r3legPhi q) := by
+private lemma b4 (q : Quaternion ℤ)
+    (hnorm : Quaternion.normSq q ≠ 0) : Function.Injective (cq q) := by
   intro x y h
-  have h' := congrArg (r3legPhi (star q)) h
-  rw [r3leg_phi_phi_star, r3leg_phi_phi_star] at h'
-  exact r3leg_scale_left_cancel (pow_ne_zero 2 hnorm) h'
+  have h' := congrArg (cq (star q)) h
+  rw [bd, bd] at h'
+  exact ar (pow_ne_zero 2 hnorm) h'
 
-private def r3legVecDvd (c : ℤ) (x : r3legIntVec) : Prop :=
+private def c9 (c : ℤ) (x : c7) : Prop :=
   c ∣ x.1.1 ∧ c ∣ x.1.2 ∧ c ∣ x.2
 
-private def r3legVecDiv (x : r3legIntVec) (c : ℤ) : r3legIntVec :=
+private def ca (x : c7) (c : ℤ) : c7 :=
   ((x.1.1 / c, x.1.2 / c), x.2 / c)
 
-private lemma r3leg_scale_vecDiv {c : ℤ} {x : r3legIntVec}
-    (h : r3legVecDvd c x) : r3legScale c (r3legVecDiv x c) = x := by
+private lemma ba {c : ℤ} {x : c7}
+    (h : c9 c x) : cf c (ca x c) = x := by
   obtain ⟨h₁, h₂, h₃⟩ := h
   apply Prod.ext
   · apply Prod.ext
@@ -1155,151 +1155,151 @@ private lemma r3leg_scale_vecDiv {c : ℤ} {x : r3legIntVec}
     · exact Int.mul_ediv_cancel' h₂
   · exact Int.mul_ediv_cancel' h₃
 
-private noncomputable def r3legImageRep (p n : ℕ) (π : Quaternion ℤ) :
-    Finset r3legIntVec := by
+private noncomputable def bW (p n : ℕ) (π : Quaternion ℤ) :
+    Finset c7 := by
   classical
-  exact (r3legRep (p ^ 2 * n)).filter
-    (fun y => r3legVecDvd ((p : ℤ) ^ 2) (r3legPhi (star π) y))
+  exact (cw (p ^ 2 * n)).filter
+    (fun y => c9 ((p : ℤ) ^ 2) (cq (star π) y))
 
-private lemma r3leg_mem_imageRep {p n : ℕ} {π : Quaternion ℤ} {y : r3legIntVec} :
-    y ∈ r3legImageRep p n π ↔
-      r3legQ y = (p ^ 2 * n : ℕ) ∧
-      r3legVecDvd ((p : ℤ) ^ 2) (r3legPhi (star π) y) := by
+private lemma bb {p n : ℕ} {π : Quaternion ℤ} {y : c7} :
+    y ∈ bW p n π ↔
+      cC y = (p ^ 2 * n : ℕ) ∧
+      c9 ((p : ℤ) ^ 2) (cq (star π) y) := by
   classical
-  rw [r3legImageRep, Finset.mem_filter, r3leg_mem_rep]
+  rw [bW, Finset.mem_filter, bT]
 
-private lemma r3leg_imageRep_card {p n : ℕ} [Fact (Nat.Prime p)]
+private lemma b9 {p n : ℕ} [Fact (Nat.Prime p)]
     (π : Quaternion ℤ) (hnorm : Quaternion.normSq π = p) :
-    (r3legImageRep p n π).card = Nat.threeSquareRepresentationCount n := by
-  rw [← r3leg_rep_card]
+    (bW p n π).card = Nat.threeSquareRepresentationCount n := by
+  rw [← bN]
   symm
-  refine Finset.card_bij (fun x _ => r3legPhi π x) ?_ ?_ ?_
+  refine Finset.card_bij (fun x _ => cq π x) ?_ ?_ ?_
   · intro x hx
-    rw [r3leg_mem_imageRep]
-    have hxq := r3leg_mem_rep.mp hx
+    rw [bb]
+    have hxq := bT.mp hx
     constructor
-    · rw [r3leg_q_phi, hnorm, hxq]
+    · rw [cc, hnorm, hxq]
       push_cast
       ring
-    · rw [r3leg_phi_phi_star, hnorm]
-      simp [r3legVecDvd, r3legScale]
+    · rw [bd, hnorm]
+      simp [c9, cf]
   · intro x₁ _ x₂ _ h
-    apply r3leg_phi_injective π (by rw [hnorm]; exact_mod_cast (Fact.out : Nat.Prime p).ne_zero)
+    apply b4 π (by rw [hnorm]; exact_mod_cast (Fact.out : Nat.Prime p).ne_zero)
     exact h
   · intro y hy
-    rw [r3leg_mem_imageRep] at hy
-    let x := r3legVecDiv (r3legPhi (star π) y) ((p : ℤ) ^ 2)
-    have hscale : r3legScale ((p : ℤ) ^ 2) x = r3legPhi (star π) y := by
-      exact r3leg_scale_vecDiv hy.2
-    have happly := congrArg (r3legPhi π) hscale
-    rw [r3leg_phi_scale, r3leg_phi_star_phi, hnorm] at happly
+    rw [bb] at hy
+    let x := ca (cq (star π) y) ((p : ℤ) ^ 2)
+    have hscale : cf ((p : ℤ) ^ 2) x = cq (star π) y := by
+      exact ba hy.2
+    have happly := congrArg (cq π) hscale
+    rw [bE, bh, hnorm] at happly
     have hp2 : (p : ℤ) ^ 2 ≠ 0 := pow_ne_zero 2 (by
       exact_mod_cast (Fact.out : Nat.Prime p).ne_zero)
-    have hphi : r3legPhi π x = y := r3leg_scale_left_cancel hp2 happly
-    have hxq : r3legQ x = (n : ℤ) := by
-      have hq := r3leg_q_phi π x
+    have hphi : cq π x = y := ar hp2 happly
+    have hxq : cC x = (n : ℤ) := by
+      have hq := cc π x
       rw [hphi, hnorm, hy.1] at hq
       push_cast at hq
       have hp : (0 : ℤ) < p := by exact_mod_cast (Fact.out : Nat.Prime p).pos
       nlinarith
-    refine ⟨x, r3leg_mem_rep.mpr hxq, hphi⟩
+    refine ⟨x, bT.mpr hxq, hphi⟩
 
-private abbrev r3legIso (p : ℕ) :=
-  {w : r3legModVec p // w ≠ 0 ∧ r3legQ w = 0}
+private abbrev cr (p : ℕ) :=
+  {w : c8 p // w ≠ 0 ∧ cC w = 0}
 
-private noncomputable def r3legPi {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) : Quaternion ℤ :=
-  Classical.choose (r3leg_aligned_norm_prime hp3 w w.property.1 w.property.2)
+private noncomputable def cy {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) : Quaternion ℤ :=
+  Classical.choose (am hp3 w w.property.1 w.property.2)
 
-private lemma r3legPi_norm {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) : Quaternion.normSq (r3legPi hp3 w) = p :=
-  (Classical.choose_spec (r3leg_aligned_norm_prime hp3 w w.property.1 w.property.2)).1
+private lemma c3 {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) : Quaternion.normSq (cy hp3 w) = p :=
+  (Classical.choose_spec (am hp3 w w.property.1 w.property.2)).1
 
-private lemma r3legPi_aligned {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) : r3legAligned p (r3legPi hp3 w) w :=
-  (Classical.choose_spec (r3leg_aligned_norm_prime hp3 w w.property.1 w.property.2)).2
+private lemma bH {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) : c1 p (cy hp3 w) w :=
+  (Classical.choose_spec (am hp3 w w.property.1 w.property.2)).2
 
-private def r3legInc {p : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p)
-    (w : r3legIso p) (y : r3legIntVec) : Prop :=
-  r3legVecDvd ((p : ℤ) ^ 2) (r3legPhi (star (r3legPi hp3 w)) y)
+private def cs {p : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p)
+    (w : cr p) (y : c7) : Prop :=
+  c9 ((p : ℤ) ^ 2) (cq (star (cy hp3 w)) y)
 
-private lemma r3leg_cast_b (p : ℕ) (x y : r3legIntVec) :
-    ((r3legB x y : ℤ) : ZMod p) = r3legB (r3legRed p x) (r3legRed p y) := by
-  simp [r3legB, r3legRed]
+private lemma c2 (p : ℕ) (x y : c7) :
+    ((cD x y : ℤ) : ZMod p) = cD (cp p x) (cp p y) := by
+  simp [cD, cp]
 
-private lemma r3leg_psi_red_eq_zero_iff {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) (x : r3legIntVec) :
-    r3legRed p (r3legPhi (star (r3legPi hp3 w)) x) = 0 ↔
-      r3legB (r3legRed p x) w = 0 := by
-  let π := r3legPi hp3 w
-  have hnorm : Quaternion.normSq π = p := r3legPi_norm hp3 w
-  have halign : r3legAligned p π w := r3legPi_aligned hp3 w
+private lemma ak {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) (x : c7) :
+    cp p (cq (star (cy hp3 w)) x) = 0 ↔
+      cD (cp p x) w = 0 := by
+  let π := cy hp3 w
+  have hnorm : Quaternion.normSq π = p := c3 hp3 w
+  have halign : c1 p π w := bH hp3 w
   constructor
   · intro hpsi
-    obtain ⟨e, _, _, he⟩ := r3leg_nonzero_column hp3 π hnorm
+    obtain ⟨e, _, _, he⟩ := aQ hp3 π hnorm
     obtain ⟨μ, hμ⟩ := halign e
     have hμne : μ ≠ 0 := by
       intro h
       apply he
       rw [hμ, h]
       simp
-    have hzero : ((r3legB (r3legPhi (star π) x) e : ℤ) : ZMod p) = 0 := by
-      rw [r3leg_cast_b, hpsi]
-      simp [r3legB]
-    rw [r3leg_phi_adjoint] at hzero
-    rw [r3leg_cast_b, hμ] at hzero
-    have hmul : μ * r3legB (r3legRed p x) w = 0 := by
-      dsimp [r3legB] at hzero ⊢
+    have hzero : ((cD (cq (star π) x) e : ℤ) : ZMod p) = 0 := by
+      rw [c2, hpsi]
+      simp [cD]
+    rw [bp] at hzero
+    rw [c2, hμ] at hzero
+    have hmul : μ * cD (cp p x) w = 0 := by
+      dsimp [cD] at hzero ⊢
       linear_combination hzero
     exact (mul_eq_zero.mp hmul).resolve_left hμne
   · intro hb
     apply Prod.ext
     · apply Prod.ext
-      · obtain ⟨μ, hμ⟩ := halign r3legE₁
-        change ((r3legPhi (star π) x).1.1 : ZMod p) = 0
+      · obtain ⟨μ, hμ⟩ := halign cB
+        change ((cq (star π) x).1.1 : ZMod p) = 0
         calc
-          ((r3legPhi (star π) x).1.1 : ZMod p) =
-              ((r3legB (r3legPhi (star π) x) r3legE₁ : ℤ) : ZMod p) := by
-            simp [r3legB, r3legE₁]
-          _ = ((r3legB x (r3legPhi π r3legE₁) : ℤ) : ZMod p) := by
-            rw [r3leg_phi_adjoint]
-          _ = r3legB (r3legRed p x) (r3legRed p (r3legPhi π r3legE₁)) :=
-            r3leg_cast_b p _ _
+          ((cq (star π) x).1.1 : ZMod p) =
+              ((cD (cq (star π) x) cB : ℤ) : ZMod p) := by
+            simp [cD, cB]
+          _ = ((cD x (cq π cB) : ℤ) : ZMod p) := by
+            rw [bp]
+          _ = cD (cp p x) (cp p (cq π cB)) :=
+            c2 p _ _
           _ = 0 := by
             rw [hμ]
-            dsimp [r3legB] at hb ⊢
+            dsimp [cD] at hb ⊢
             linear_combination μ * hb
-      · obtain ⟨μ, hμ⟩ := halign r3legE₂
-        change ((r3legPhi (star π) x).1.2 : ZMod p) = 0
+      · obtain ⟨μ, hμ⟩ := halign cA
+        change ((cq (star π) x).1.2 : ZMod p) = 0
         calc
-          ((r3legPhi (star π) x).1.2 : ZMod p) =
-              ((r3legB (r3legPhi (star π) x) r3legE₂ : ℤ) : ZMod p) := by
-            simp [r3legB, r3legE₂]
-          _ = ((r3legB x (r3legPhi π r3legE₂) : ℤ) : ZMod p) := by
-            rw [r3leg_phi_adjoint]
-          _ = r3legB (r3legRed p x) (r3legRed p (r3legPhi π r3legE₂)) :=
-            r3leg_cast_b p _ _
+          ((cq (star π) x).1.2 : ZMod p) =
+              ((cD (cq (star π) x) cA : ℤ) : ZMod p) := by
+            simp [cD, cA]
+          _ = ((cD x (cq π cA) : ℤ) : ZMod p) := by
+            rw [bp]
+          _ = cD (cp p x) (cp p (cq π cA)) :=
+            c2 p _ _
           _ = 0 := by
             rw [hμ]
-            dsimp [r3legB] at hb ⊢
+            dsimp [cD] at hb ⊢
             linear_combination μ * hb
-    · obtain ⟨μ, hμ⟩ := halign r3legE₃
-      change ((r3legPhi (star π) x).2 : ZMod p) = 0
+    · obtain ⟨μ, hμ⟩ := halign cz
+      change ((cq (star π) x).2 : ZMod p) = 0
       calc
-        ((r3legPhi (star π) x).2 : ZMod p) =
-            ((r3legB (r3legPhi (star π) x) r3legE₃ : ℤ) : ZMod p) := by
-          simp [r3legB, r3legE₃]
-        _ = ((r3legB x (r3legPhi π r3legE₃) : ℤ) : ZMod p) := by
-          rw [r3leg_phi_adjoint]
-        _ = r3legB (r3legRed p x) (r3legRed p (r3legPhi π r3legE₃)) :=
-          r3leg_cast_b p _ _
+        ((cq (star π) x).2 : ZMod p) =
+            ((cD (cq (star π) x) cz : ℤ) : ZMod p) := by
+          simp [cD, cz]
+        _ = ((cD x (cq π cz) : ℤ) : ZMod p) := by
+          rw [bp]
+        _ = cD (cp p x) (cp p (cq π cz)) :=
+          c2 p _ _
         _ = 0 := by
           rw [hμ]
-          dsimp [r3legB] at hb ⊢
+          dsimp [cD] at hb ⊢
           linear_combination μ * hb
 
-private lemma r3leg_vecDvd_iff_red_eq_zero (p : ℕ) (x : r3legIntVec) :
-    r3legVecDvd (p : ℤ) x ↔ r3legRed p x = 0 := by
+private lemma ab (p : ℕ) (x : c7) :
+    c9 (p : ℤ) x ↔ cp p x = 0 := by
   constructor
   · intro h
     obtain ⟨h₁, h₂, h₃⟩ := h
@@ -1309,14 +1309,14 @@ private lemma r3leg_vecDvd_iff_red_eq_zero (p : ℕ) (x : r3legIntVec) :
       · exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr h₂
     · exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr h₃
   · intro h
-    have h₁ := congrArg (fun z : r3legModVec p => z.1.1) h
-    have h₂ := congrArg (fun z : r3legModVec p => z.1.2) h
-    have h₃ := congrArg (fun z : r3legModVec p => z.2) h
+    have h₁ := congrArg (fun z : c8 p => z.1.1) h
+    have h₂ := congrArg (fun z : c8 p => z.1.2) h
+    have h₃ := congrArg (fun z : c8 p => z.2) h
     exact ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h₁,
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h₂,
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h₃⟩
 
-private lemma r3leg_sq_dvd_mul_iff {p : ℕ} (hp : 0 < p) (a : ℤ) :
+private lemma aO {p : ℕ} (hp : 0 < p) (a : ℤ) :
     (p : ℤ) ^ 2 ∣ (p : ℤ) * a ↔ (p : ℤ) ∣ a := by
   constructor
   · intro h
@@ -1326,36 +1326,36 @@ private lemma r3leg_sq_dvd_mul_iff {p : ℕ} (hp : 0 < p) (a : ℤ) :
   · rintro ⟨k, rfl⟩
     refine ⟨k, by ring⟩
 
-private lemma r3leg_inc_scale_iff {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) (x : r3legIntVec) :
-    r3legInc hp3 w (r3legScale p x) ↔ r3legB (r3legRed p x) w = 0 := by
-  rw [r3legInc, r3leg_phi_scale]
+private lemma aZ {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) (x : c7) :
+    cs hp3 w (cf p x) ↔ cD (cp p x) w = 0 := by
+  rw [cs, bE]
   have hp : 0 < p := by omega
   have hdiv :
-      r3legVecDvd ((p : ℤ) ^ 2)
-          (r3legScale p (r3legPhi (star (r3legPi hp3 w)) x)) ↔
-        r3legVecDvd (p : ℤ) (r3legPhi (star (r3legPi hp3 w)) x) := by
-    simp only [r3legVecDvd, r3legScale]
-    exact and_congr (r3leg_sq_dvd_mul_iff hp _)
-      (and_congr (r3leg_sq_dvd_mul_iff hp _) (r3leg_sq_dvd_mul_iff hp _))
-  rw [hdiv, r3leg_vecDvd_iff_red_eq_zero,
-    r3leg_psi_red_eq_zero_iff hp3 w x]
+      c9 ((p : ℤ) ^ 2)
+          (cf p (cq (star (cy hp3 w)) x)) ↔
+        c9 (p : ℤ) (cq (star (cy hp3 w)) x) := by
+    simp only [c9, cf]
+    exact and_congr (aO hp _)
+      (and_congr (aO hp _) (aO hp _))
+  rw [hdiv, ab,
+    ak hp3 w x]
 
-private lemma r3leg_inc_primitive_forward {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) (y : r3legIntVec)
-    (hyne : r3legRed p y ≠ 0) (hinc : r3legInc hp3 w y) :
-    ∃ κ : ZMod p, κ ≠ 0 ∧ r3legRed p y = κ • (w : r3legModVec p) := by
-  let π := r3legPi hp3 w
-  have hnorm : Quaternion.normSq π = p := r3legPi_norm hp3 w
-  have halign : r3legAligned p π w := r3legPi_aligned hp3 w
-  let x := r3legVecDiv (r3legPhi (star π) y) ((p : ℤ) ^ 2)
-  have hscale : r3legScale ((p : ℤ) ^ 2) x = r3legPhi (star π) y := by
-    exact r3leg_scale_vecDiv hinc
-  have happly := congrArg (r3legPhi π) hscale
-  rw [r3leg_phi_scale, r3leg_phi_star_phi, hnorm] at happly
+private lemma ah {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) (y : c7)
+    (hyne : cp p y ≠ 0) (hinc : cs hp3 w y) :
+    ∃ κ : ZMod p, κ ≠ 0 ∧ cp p y = κ • (w : c8 p) := by
+  let π := cy hp3 w
+  have hnorm : Quaternion.normSq π = p := c3 hp3 w
+  have halign : c1 p π w := bH hp3 w
+  let x := ca (cq (star π) y) ((p : ℤ) ^ 2)
+  have hscale : cf ((p : ℤ) ^ 2) x = cq (star π) y := by
+    exact ba hinc
+  have happly := congrArg (cq π) hscale
+  rw [bE, bh, hnorm] at happly
   have hp2 : (p : ℤ) ^ 2 ≠ 0 := pow_ne_zero 2 (by
     exact_mod_cast (Fact.out : Nat.Prime p).ne_zero)
-  have hphi : r3legPhi π x = y := r3leg_scale_left_cancel hp2 happly
+  have hphi : cq π x = y := ar hp2 happly
   obtain ⟨κ, hκ⟩ := halign x
   refine ⟨κ, ?_, ?_⟩
   · intro hκ0
@@ -1365,35 +1365,35 @@ private lemma r3leg_inc_primitive_forward {p : ℕ} [Fact (Nat.Prime p)]
   · rw [← hphi]
     exact hκ
 
-private lemma r3leg_vecDvd_add_scale_sq (p k : ℤ) (e v : r3legIntVec)
-    (hv : r3legVecDvd p v) :
-    r3legVecDvd (p ^ 2)
-      (r3legAdd (r3legScale k (r3legScale (p ^ 2) e)) (r3legScale p v)) := by
+private lemma al (p k : ℤ) (e v : c7)
+    (hv : c9 p v) :
+    c9 (p ^ 2)
+      (ct (cf k (cf (p ^ 2) e)) (cf p v)) := by
   obtain ⟨⟨v₁, hv₁⟩, ⟨v₂, hv₂⟩, v₃, hv₃⟩ := hv
   constructor
   · refine ⟨k * e.1.1 + v₁, ?_⟩
-    simp only [r3legAdd, r3legScale]
+    simp only [ct, cf]
     rw [hv₁]
     ring
   constructor
   · refine ⟨k * e.1.2 + v₂, ?_⟩
-    simp only [r3legAdd, r3legScale]
+    simp only [ct, cf]
     rw [hv₂]
     ring
   · refine ⟨k * e.2 + v₃, ?_⟩
-    simp only [r3legAdd, r3legScale]
+    simp only [ct, cf]
     rw [hv₃]
     ring
 
-private lemma r3leg_inc_primitive_backward {p n : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) (y : r3legIntVec)
-    (hyq : r3legQ y = (p ^ 2 * n : ℕ)) {κ : ZMod p} (hκne : κ ≠ 0)
-    (hyred : r3legRed p y = κ • (w : r3legModVec p)) : r3legInc hp3 w y := by
-  let π := r3legPi hp3 w
-  have hnorm : Quaternion.normSq π = p := r3legPi_norm hp3 w
-  have halign : r3legAligned p π w := r3legPi_aligned hp3 w
-  obtain ⟨e, _, heq, hecol⟩ := r3leg_nonzero_column hp3 π hnorm
-  let a := r3legPhi π e
+private lemma ad {p n : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) (y : c7)
+    (hyq : cC y = (p ^ 2 * n : ℕ)) {κ : ZMod p} (hκne : κ ≠ 0)
+    (hyred : cp p y = κ • (w : c8 p)) : cs hp3 w y := by
+  let π := cy hp3 w
+  have hnorm : Quaternion.normSq π = p := c3 hp3 w
+  have halign : c1 p π w := bH hp3 w
+  obtain ⟨e, _, heq, hecol⟩ := aQ hp3 π hnorm
+  let a := cq π e
   obtain ⟨μ, hμ⟩ := halign e
   have hμne : μ ≠ 0 := by
     intro h
@@ -1402,96 +1402,96 @@ private lemma r3leg_inc_primitive_backward {p n : ℕ} [Fact (Nat.Prime p)]
     simp
   let k : ℤ := (κ * μ⁻¹).valMinAbs
   have hkcast : (k : ZMod p) = κ * μ⁻¹ := ZMod.coe_valMinAbs _
-  let d := r3legSub y (r3legScale k a)
-  have hdred : r3legRed p d = 0 := by
+  let d := cu y (cf k a)
+  have hdred : cp p d = 0 := by
     dsimp [d]
-    rw [r3leg_red_sub, r3leg_red_scale, hyred]
-    change r3legSub (κ • (w : r3legModVec p))
-      ((k : ZMod p) • r3legRed p a) = 0
-    rw [show r3legRed p a = μ • (w : r3legModVec p) by exact hμ, hkcast]
+    rw [bY, bF, hyred]
+    change cu (κ • (w : c8 p))
+      ((k : ZMod p) • cp p a) = 0
+    rw [show cp p a = μ • (w : c8 p) by exact hμ, hkcast]
     apply Prod.ext
-    · apply Prod.ext <;> simp [r3legSub, smul_smul, hμne]
-    · simp [r3legSub, smul_smul, hμne]
-  have hddiv : r3legVecDvd (p : ℤ) d :=
-    (r3leg_vecDvd_iff_red_eq_zero p d).mpr hdred
-  let z := r3legVecDiv d p
-  have hzscale : r3legScale p z = d := r3leg_scale_vecDiv hddiv
-  have hydecomp : y = r3legAdd (r3legScale k a) (r3legScale p z) := by
+    · apply Prod.ext <;> simp [cu, smul_smul, hμne]
+    · simp [cu, smul_smul, hμne]
+  have hddiv : c9 (p : ℤ) d :=
+    (ab p d).mpr hdred
+  let z := ca d p
+  have hzscale : cf p z = d := ba hddiv
+  have hydecomp : y = ct (cf k a) (cf p z) := by
     apply Prod.ext
     · apply Prod.ext
-      · have h := congrArg (fun v : r3legIntVec => v.1.1) hzscale
-        dsimp [d, r3legScale, r3legSub, r3legAdd] at h ⊢
+      · have h := congrArg (fun v : c7 => v.1.1) hzscale
+        dsimp [d, cf, cu, ct] at h ⊢
         linear_combination -h
-      · have h := congrArg (fun v : r3legIntVec => v.1.2) hzscale
-        dsimp [d, r3legScale, r3legSub, r3legAdd] at h ⊢
+      · have h := congrArg (fun v : c7 => v.1.2) hzscale
+        dsimp [d, cf, cu, ct] at h ⊢
         linear_combination -h
-    · have h := congrArg (fun v : r3legIntVec => v.2) hzscale
-      dsimp [d, r3legScale, r3legSub, r3legAdd] at h ⊢
+    · have h := congrArg (fun v : c7 => v.2) hzscale
+      dsimp [d, cf, cu, ct] at h ⊢
       linear_combination -h
-  have haq : r3legQ a = (p : ℤ) ^ 2 := by
+  have haq : cC a = (p : ℤ) ^ 2 := by
     dsimp [a]
-    rw [r3leg_q_phi, hnorm, heq]
+    rw [cc, hnorm, heq]
     ring
-  have hq := congrArg r3legQ hydecomp
-  rw [r3leg_q_add_scaled, hyq, haq] at hq
+  have hq := congrArg cC hydecomp
+  rw [bi, hyq, haq] at hq
   push_cast at hq
   have hpne : (p : ℤ) ≠ 0 := by exact_mod_cast (Fact.out : Nat.Prime p).ne_zero
   have hcancel :
-      (p : ℤ) * (2 * k * r3legB a z) =
-        (p : ℤ) * ((p : ℤ) * ((n : ℤ) - k ^ 2 - r3legQ z)) := by
+      (p : ℤ) * (2 * k * cD a z) =
+        (p : ℤ) * ((p : ℤ) * ((n : ℤ) - k ^ 2 - cC z)) := by
     linear_combination -hq
-  have hmiddle : 2 * k * r3legB a z =
-      (p : ℤ) * ((n : ℤ) - k ^ 2 - r3legQ z) :=
+  have hmiddle : 2 * k * cD a z =
+      (p : ℤ) * ((n : ℤ) - k ^ 2 - cC z) :=
     mul_left_cancel₀ hpne hcancel
-  have hbdvd : (p : ℤ) ∣ 2 * k * r3legB a z :=
-    ⟨(n : ℤ) - k ^ 2 - r3legQ z, hmiddle⟩
-  have hprod : (((2 * k * r3legB a z : ℤ) : ZMod p)) = 0 :=
+  have hbdvd : (p : ℤ) ∣ 2 * k * cD a z :=
+    ⟨(n : ℤ) - k ^ 2 - cC z, hmiddle⟩
+  have hprod : (((2 * k * cD a z : ℤ) : ZMod p)) = 0 :=
     (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hbdvd
   push_cast at hprod
   have hkne : (k : ZMod p) ≠ 0 := by
     rw [hkcast]
     exact mul_ne_zero hκne (inv_ne_zero hμne)
   have h2kne : (2 : ZMod p) * (k : ZMod p) ≠ 0 :=
-    mul_ne_zero (by exact_mod_cast r3leg_two_ne_zero hp3) hkne
-  have hbcast : ((r3legB a z : ℤ) : ZMod p) = 0 :=
+    mul_ne_zero (by exact_mod_cast br hp3) hkne
+  have hbcast : ((cD a z : ℤ) : ZMod p) = 0 :=
     (mul_eq_zero.mp hprod).resolve_left h2kne
-  rw [r3leg_cast_b, hμ] at hbcast
-  have hmub : μ * r3legB (r3legRed p z) w = 0 := by
-    dsimp [r3legB] at hbcast ⊢
+  rw [c2, hμ] at hbcast
+  have hmub : μ * cD (cp p z) w = 0 := by
+    dsimp [cD] at hbcast ⊢
     linear_combination hbcast
-  have hbzw : r3legB (r3legRed p z) w = 0 :=
+  have hbzw : cD (cp p z) w = 0 :=
     (mul_eq_zero.mp hmub).resolve_left hμne
-  have hpsiz : r3legVecDvd (p : ℤ) (r3legPhi (star π) z) :=
-    (r3leg_vecDvd_iff_red_eq_zero p _).mpr
-      ((r3leg_psi_red_eq_zero_iff hp3 w z).mpr hbzw)
-  have hpsia : r3legPhi (star π) a = r3legScale ((p : ℤ) ^ 2) e := by
+  have hpsiz : c9 (p : ℤ) (cq (star π) z) :=
+    (ab p _).mpr
+      ((ak hp3 w z).mpr hbzw)
+  have hpsia : cq (star π) a = cf ((p : ℤ) ^ 2) e := by
     dsimp [a]
-    rw [r3leg_phi_phi_star, hnorm]
-  have hpsiy := congrArg (r3legPhi (star π)) hydecomp
-  rw [r3leg_phi_add, r3leg_phi_scale, r3leg_phi_scale, hpsia] at hpsiy
-  change r3legVecDvd ((p : ℤ) ^ 2) (r3legPhi (star π) y)
+    rw [bd, hnorm]
+  have hpsiy := congrArg (cq (star π)) hydecomp
+  rw [bZ, bE, bE, hpsia] at hpsiy
+  change c9 ((p : ℤ) ^ 2) (cq (star π) y)
   rw [hpsiy]
-  exact r3leg_vecDvd_add_scale_sq p k e (r3legPhi (star π) z) hpsiz
+  exact al p k e (cq (star π) z) hpsiz
 
-private lemma r3leg_inc_primitive_iff {p n : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) (y : r3legIntVec)
-    (hyq : r3legQ y = (p ^ 2 * n : ℕ)) (hyne : r3legRed p y ≠ 0) :
-    r3legInc hp3 w y ↔
-      ∃ κ : ZMod p, κ ≠ 0 ∧ r3legRed p y = κ • (w : r3legModVec p) := by
+private lemma au {p n : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) (y : c7)
+    (hyq : cC y = (p ^ 2 * n : ℕ)) (hyne : cp p y ≠ 0) :
+    cs hp3 w y ↔
+      ∃ κ : ZMod p, κ ≠ 0 ∧ cp p y = κ • (w : c8 p) := by
   constructor
-  · exact r3leg_inc_primitive_forward hp3 w y hyne
+  · exact ah hp3 w y hyne
   · rintro ⟨κ, hκ, hy⟩
-    exact r3leg_inc_primitive_backward hp3 w y hyq hκ hy
+    exact ad hp3 w y hyq hκ hy
 
-private abbrev r3legSqrtPairs (p : ℕ) (Δ : ZMod p) :=
+private abbrev bK (p : ℕ) (Δ : ZMod p) :=
   {z : ZMod p × ZMod p // z.1 ^ 2 = Δ * z.2 ^ 2}
 
-private abbrev r3legSqrts (p : ℕ) (Δ : ZMod p) :=
+private abbrev ch (p : ℕ) (Δ : ZMod p) :=
   {z : ZMod p // z ^ 2 = Δ}
 
-private noncomputable def r3leg_sqrtPairEquiv {p : ℕ} [Fact (Nat.Prime p)]
+private noncomputable def b3 {p : ℕ} [Fact (Nat.Prime p)]
     (Δ : ZMod p) :
-    r3legSqrtPairs p Δ ≃ Option ((ZMod p)ˣ × r3legSqrts p Δ) where
+    bK p Δ ≃ Option ((ZMod p)ˣ × ch p Δ) where
   toFun z := if ht : z.1.2 = 0 then none else
     some (Units.mk0 z.1.2 ht, ⟨z.1.1 / z.1.2, by
       field_simp [ht]
@@ -1521,18 +1521,18 @@ private noncomputable def r3leg_sqrtPairEquiv {p : ℕ} [Fact (Nat.Prime p)]
         have ht : (z.1 : ZMod p) ≠ 0 := Units.ne_zero z.1
         simp [ht]
 
-private lemma r3leg_sqrtPairs_card {p : ℕ} [Fact (Nat.Prime p)]
+private lemma aR {p : ℕ} [Fact (Nat.Prime p)]
     (hp3 : 3 ≤ p) (Δ : ZMod p) :
-    (Fintype.card (r3legSqrtPairs p Δ) : ℤ) =
+    (Fintype.card (bK p Δ) : ℤ) =
       1 + ((p : ℤ) - 1) * (1 + quadraticChar (ZMod p) Δ) := by
   classical
   have hchar : ringChar (ZMod p) ≠ 2 := by
     rw [ZMod.ringChar_zmod_n]
     omega
-  have hsqrt : (Fintype.card (r3legSqrts p Δ) : ℤ) =
+  have hsqrt : (Fintype.card (ch p Δ) : ℤ) =
       quadraticChar (ZMod p) Δ + 1 := by
     let s := {x : ZMod p | x ^ 2 = Δ}.toFinset
-    let e : r3legSqrts p Δ ≃ ↥s := Equiv.subtypeEquiv (Equiv.refl _) (by
+    let e : ch p Δ ≃ ↥s := Equiv.subtypeEquiv (Equiv.refl _) (by
       intro x
       simp [s])
     have hc := Fintype.card_congr e
@@ -1541,19 +1541,19 @@ private lemma r3leg_sqrtPairs_card {p : ℕ} [Fact (Nat.Prime p)]
     simpa [s] using quadraticChar_card_sqrts hchar Δ
   have hu : Fintype.card (ZMod p)ˣ = p - 1 := by
     rw [Fintype.card_units, ZMod.card]
-  have hcard := Fintype.card_congr (r3leg_sqrtPairEquiv Δ)
+  have hcard := Fintype.card_congr (b3 Δ)
   rw [Fintype.card_option, Fintype.card_prod, hu] at hcard
-  have hcard' : (Fintype.card (r3legSqrtPairs p Δ) : ℤ) =
-      ((p - 1 : ℕ) : ℤ) * Fintype.card (r3legSqrts p Δ) + 1 := by
+  have hcard' : (Fintype.card (bK p Δ) : ℤ) =
+      ((p - 1 : ℕ) : ℤ) * Fintype.card (ch p Δ) + 1 := by
     exact_mod_cast hcard
   have hsub : ((p - 1 : ℕ) : ℤ) = (p : ℤ) - 1 := by omega
   rw [hsub, hsqrt] at hcard'
   linear_combination hcard'
 
-private abbrev r3legBinaryZeros (p : ℕ) (a b d : ZMod p) :=
+private abbrev bA (p : ℕ) (a b d : ZMod p) :=
   {z : ZMod p × ZMod p // a * z.1 ^ 2 + 2 * b * z.1 * z.2 + d * z.2 ^ 2 = 0}
 
-private noncomputable def r3leg_binaryLinearEquiv {p : ℕ} [Fact (Nat.Prime p)]
+private noncomputable def aB {p : ℕ} [Fact (Nat.Prime p)]
     (a b : ZMod p) (ha : a ≠ 0) : ZMod p × ZMod p ≃ ZMod p × ZMod p where
   toFun z := (a * z.1 + b * z.2, z.2)
   invFun z := ((z.1 - b * z.2) / a, z.2)
@@ -1570,10 +1570,10 @@ private noncomputable def r3leg_binaryLinearEquiv {p : ℕ} [Fact (Nat.Prime p)]
       ring
     · rfl
 
-private noncomputable def r3leg_binarySqrtEquiv {p : ℕ} [Fact (Nat.Prime p)]
+private noncomputable def aM {p : ℕ} [Fact (Nat.Prime p)]
     (a b d : ZMod p) (ha : a ≠ 0) :
-    r3legBinaryZeros p a b d ≃ r3legSqrtPairs p (b ^ 2 - a * d) :=
-  Equiv.subtypeEquiv (r3leg_binaryLinearEquiv a b ha) (fun z => by
+    bA p a b d ≃ bK p (b ^ 2 - a * d) :=
+  Equiv.subtypeEquiv (aB a b ha) (fun z => by
     change a * z.1 ^ 2 + 2 * b * z.1 * z.2 + d * z.2 ^ 2 = 0 ↔
       (a * z.1 + b * z.2) ^ 2 = (b ^ 2 - a * d) * z.2 ^ 2
     constructor
@@ -1584,26 +1584,26 @@ private noncomputable def r3leg_binarySqrtEquiv {p : ℕ} [Fact (Nat.Prime p)]
         linear_combination h
       exact (mul_eq_zero.mp h').resolve_left ha)
 
-private lemma r3leg_binary_card_of_left_ne_zero {p : ℕ} [Fact (Nat.Prime p)]
+private lemma a3 {p : ℕ} [Fact (Nat.Prime p)]
     (hp3 : 3 ≤ p) (a b d : ZMod p) (ha : a ≠ 0) :
-    (Fintype.card (r3legBinaryZeros p a b d) : ℤ) =
+    (Fintype.card (bA p a b d) : ℤ) =
       1 + ((p : ℤ) - 1) *
         (1 + quadraticChar (ZMod p) (b ^ 2 - a * d)) := by
-  rw [Fintype.card_congr (r3leg_binarySqrtEquiv a b d ha)]
-  exact r3leg_sqrtPairs_card hp3 _
+  rw [Fintype.card_congr (aM a b d ha)]
+  exact aR hp3 _
 
-private def r3leg_binarySwapEquiv {p : ℕ} (a b d : ZMod p) :
-    r3legBinaryZeros p a b d ≃ r3legBinaryZeros p d b a :=
+private def aL {p : ℕ} (a b d : ZMod p) :
+    bA p a b d ≃ bA p d b a :=
   Equiv.subtypeEquiv (Equiv.prodComm _ _) (fun z => by
     change a * z.1 ^ 2 + 2 * b * z.1 * z.2 + d * z.2 ^ 2 = 0 ↔
       d * z.2 ^ 2 + 2 * b * z.2 * z.1 + a * z.1 ^ 2 = 0
     constructor <;> intro h <;> linear_combination h)
 
-private abbrev r3legZeroProd (p : ℕ) :=
+private abbrev bV (p : ℕ) :=
   {z : ZMod p × ZMod p // z.1 * z.2 = 0}
 
-private noncomputable def r3leg_zeroProdEquiv {p : ℕ} [Fact (Nat.Prime p)] :
-    r3legZeroProd p ≃ (ZMod p ⊕ (ZMod p)ˣ) where
+private noncomputable def b1 {p : ℕ} [Fact (Nat.Prime p)] :
+    bV p ≃ (ZMod p ⊕ (ZMod p)ˣ) where
   toFun z := if ht : z.1.2 = 0 then Sum.inl z.1.1 else Sum.inr (Units.mk0 z.1.2 ht)
   invFun z := match z with
     | Sum.inl s => ⟨(s, 0), by simp⟩
@@ -1626,19 +1626,19 @@ private noncomputable def r3leg_zeroProdEquiv {p : ℕ} [Fact (Nat.Prime p)] :
         have ht : (t : ZMod p) ≠ 0 := Units.ne_zero t
         simp [ht]
 
-private lemma r3leg_zeroProd_card {p : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
-    (Fintype.card (r3legZeroProd p) : ℤ) = 2 * (p : ℤ) - 1 := by
-  have hcard := Fintype.card_congr (r3leg_zeroProdEquiv (p := p))
+private lemma b0 {p : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
+    (Fintype.card (bV p) : ℤ) = 2 * (p : ℤ) - 1 := by
+  have hcard := Fintype.card_congr (b1 (p := p))
   rw [Fintype.card_sum, ZMod.card, Fintype.card_units, ZMod.card] at hcard
-  have hcard' : (Fintype.card (r3legZeroProd p) : ℤ) =
+  have hcard' : (Fintype.card (bV p) : ℤ) =
       (p : ℤ) + ((p - 1 : ℕ) : ℤ) := by exact_mod_cast hcard
   have hsub : ((p - 1 : ℕ) : ℤ) = (p : ℤ) - 1 := by omega
   rw [hsub] at hcard'
   linear_combination hcard'
 
-private lemma r3leg_binary_card {p : ℕ} [Fact (Nat.Prime p)]
+private lemma bx {p : ℕ} [Fact (Nat.Prime p)]
     (hp3 : 3 ≤ p) (a b d : ZMod p) (hcoeff : a ≠ 0 ∨ b ≠ 0 ∨ d ≠ 0) :
-    (Fintype.card (r3legBinaryZeros p a b d) : ℤ) =
+    (Fintype.card (bA p a b d) : ℤ) =
       1 + ((p : ℤ) - 1) *
         (1 + quadraticChar (ZMod p) (b ^ 2 - a * d)) := by
   by_cases ha : a = 0
@@ -1647,8 +1647,8 @@ private lemma r3leg_binary_card {p : ℕ} [Fact (Nat.Prime p)]
     · subst d
       have hb : b ≠ 0 := by tauto
       have h2b : (2 : ZMod p) * b ≠ 0 :=
-        mul_ne_zero (by exact_mod_cast r3leg_two_ne_zero hp3) hb
-      let e : r3legBinaryZeros p 0 b 0 ≃ r3legZeroProd p :=
+        mul_ne_zero (by exact_mod_cast br hp3) hb
+      let e : bA p 0 b 0 ≃ bV p :=
         Equiv.subtypeEquiv (Equiv.refl _) (fun z => by
           change 0 * z.1 ^ 2 + 2 * b * z.1 * z.2 + 0 * z.2 ^ 2 = 0 ↔
             z.1 * z.2 = 0
@@ -1659,26 +1659,26 @@ private lemma r3leg_binary_card {p : ℕ} [Fact (Nat.Prime p)]
             exact (mul_eq_zero.mp h').resolve_left h2b
           · intro h
             linear_combination ((2 : ZMod p) * b) * h)
-      rw [Fintype.card_congr e, r3leg_zeroProd_card hp3]
+      rw [Fintype.card_congr e, b0 hp3]
       simp only [zero_mul, sub_zero]
       rw [quadraticChar_sq_one' hb]
       ring
-    · have hswap := r3leg_binary_card_of_left_ne_zero hp3 d b 0 hd
-      rw [Fintype.card_congr (r3leg_binarySwapEquiv 0 b d)]
+    · have hswap := a3 hp3 d b 0 hd
+      rw [Fintype.card_congr (aL 0 b d)]
       simpa [mul_comm] using hswap
-  · exact r3leg_binary_card_of_left_ne_zero hp3 a b d ha
+  · exact a3 hp3 a b d ha
 
-private abbrev r3legPlane (p : ℕ) (x : r3legModVec p) :=
-  {w : r3legModVec p // r3legB w x = 0}
+private abbrev ci (p : ℕ) (x : c8 p) :=
+  {w : c8 p // cD w x = 0}
 
-private abbrev r3legOrthCone (p : ℕ) (x : r3legModVec p) :=
-  {w : r3legModVec p // r3legQ w = 0 ∧ r3legB w x = 0}
+private abbrev bR (p : ℕ) (x : c8 p) :=
+  {w : c8 p // cC w = 0 ∧ cD w x = 0}
 
-private noncomputable def r3leg_planeEquiv {p : ℕ} [Fact (Nat.Prime p)]
-    (x : r3legModVec p) (hx : x.2 ≠ 0) :
-    ZMod p × ZMod p ≃ r3legPlane p x where
+private noncomputable def bC {p : ℕ} [Fact (Nat.Prime p)]
+    (x : c8 p) (hx : x.2 ≠ 0) :
+    ZMod p × ZMod p ≃ ci p x where
   toFun z := ⟨((z.1, z.2), -(x.1.1 * z.1 + x.1.2 * z.2) / x.2), by
-    dsimp [r3legB]
+    dsimp [cD]
     field_simp [hx]
     ring⟩
   invFun w := (w.1.1.1, w.1.1.2)
@@ -1689,49 +1689,49 @@ private noncomputable def r3leg_planeEquiv {p : ℕ} [Fact (Nat.Prime p)]
     · rfl
     · apply (div_eq_iff hx).mpr
       have hw := w.2
-      dsimp [r3legB] at hw
+      dsimp [cD] at hw
       linear_combination -hw
 
-private def r3leg_planeOrthEquiv {p : ℕ} (x : r3legModVec p) :
-    {w : r3legPlane p x // r3legQ (w : r3legModVec p) = 0} ≃
-      r3legOrthCone p x where
+private def aU {p : ℕ} (x : c8 p) :
+    {w : ci p x // cC (w : c8 p) = 0} ≃
+      bR p x where
   toFun w := ⟨w.1, w.2, w.1.2⟩
   invFun w := ⟨⟨w.1, w.2.2⟩, w.2.1⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
-private noncomputable def r3leg_binaryOrthEquiv {p : ℕ} [Fact (Nat.Prime p)]
-    (x : r3legModVec p) (hx : x.2 ≠ 0) :
-    r3legBinaryZeros p (x.1.1 ^ 2 + x.2 ^ 2) (x.1.1 * x.1.2)
-        (x.1.2 ^ 2 + x.2 ^ 2) ≃ r3legOrthCone p x := by
-  let e : r3legBinaryZeros p (x.1.1 ^ 2 + x.2 ^ 2) (x.1.1 * x.1.2)
+private noncomputable def aN {p : ℕ} [Fact (Nat.Prime p)]
+    (x : c8 p) (hx : x.2 ≠ 0) :
+    bA p (x.1.1 ^ 2 + x.2 ^ 2) (x.1.1 * x.1.2)
+        (x.1.2 ^ 2 + x.2 ^ 2) ≃ bR p x := by
+  let e : bA p (x.1.1 ^ 2 + x.2 ^ 2) (x.1.1 * x.1.2)
       (x.1.2 ^ 2 + x.2 ^ 2) ≃
-      {w : r3legPlane p x // r3legQ (w : r3legModVec p) = 0} :=
-    Equiv.subtypeEquiv (r3leg_planeEquiv x hx) (fun z => by
-      let w : r3legModVec p :=
+      {w : ci p x // cC (w : c8 p) = 0} :=
+    Equiv.subtypeEquiv (bC x hx) (fun z => by
+      let w : c8 p :=
         ((z.1, z.2), -(x.1.1 * z.1 + x.1.2 * z.2) / x.2)
-      have hid : x.2 ^ 2 * r3legQ w =
+      have hid : x.2 ^ 2 * cC w =
           (x.1.1 ^ 2 + x.2 ^ 2) * z.1 ^ 2 +
             2 * (x.1.1 * x.1.2) * z.1 * z.2 +
             (x.1.2 ^ 2 + x.2 ^ 2) * z.2 ^ 2 := by
-        dsimp [w, r3legQ]
+        dsimp [w, cC]
         field_simp [hx]
         ring
       change (x.1.1 ^ 2 + x.2 ^ 2) * z.1 ^ 2 +
           2 * (x.1.1 * x.1.2) * z.1 * z.2 +
-          (x.1.2 ^ 2 + x.2 ^ 2) * z.2 ^ 2 = 0 ↔ r3legQ w = 0
+          (x.1.2 ^ 2 + x.2 ^ 2) * z.2 ^ 2 = 0 ↔ cC w = 0
       constructor
       · intro h
-        have h' : x.2 ^ 2 * r3legQ w = 0 := by rw [hid, h]
+        have h' : x.2 ^ 2 * cC w = 0 := by rw [hid, h]
         exact (mul_eq_zero.mp h').resolve_left (pow_ne_zero 2 hx)
       · intro h
         rw [← hid, h, mul_zero])
-  exact e.trans (r3leg_planeOrthEquiv x)
+  exact e.trans (aU x)
 
-private lemma r3leg_orthCone_card_of_third_ne_zero {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (x : r3legModVec p) (hx : x.2 ≠ 0) :
-    (Fintype.card (r3legOrthCone p x) : ℤ) =
-      (p : ℤ) + ((p : ℤ) - 1) * quadraticChar (ZMod p) (-r3legQ x) := by
+private lemma a2 {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (x : c8 p) (hx : x.2 ≠ 0) :
+    (Fintype.card (bR p x) : ℤ) =
+      (p : ℤ) + ((p : ℤ) - 1) * quadraticChar (ZMod p) (-cC x) := by
   let a := x.1.1 ^ 2 + x.2 ^ 2
   let b := x.1.1 * x.1.2
   let d := x.1.2 ^ 2 + x.2 ^ 2
@@ -1744,49 +1744,49 @@ private lemma r3leg_orthCone_card_of_third_ne_zero {p : ℕ} [Fact (Nat.Prime p)
         simp [d, h₂, hx]
       · right; left
         exact mul_ne_zero h₁ h₂
-  have hcard := r3leg_binary_card hp3 a b d hcoeff
-  rw [Fintype.card_congr (r3leg_binaryOrthEquiv x hx)] at hcard
-  have hdisc : b ^ 2 - a * d = x.2 ^ 2 * (-r3legQ x) := by
-    dsimp [a, b, d, r3legQ]
+  have hcard := bx hp3 a b d hcoeff
+  rw [Fintype.card_congr (aN x hx)] at hcard
+  have hdisc : b ^ 2 - a * d = x.2 ^ 2 * (-cC x) := by
+    dsimp [a, b, d, cC]
     ring
   have hchar : quadraticChar (ZMod p) (b ^ 2 - a * d) =
-      quadraticChar (ZMod p) (-r3legQ x) := by
+      quadraticChar (ZMod p) (-cC x) := by
     rw [hdisc, map_mul, quadraticChar_sq_one' hx, one_mul]
   rw [hchar] at hcard
   linear_combination hcard
 
-private def r3legRot {R : Type*} : ((R × R) × R) ≃ ((R × R) × R) where
+private def cv {R : Type*} : ((R × R) × R) ≃ ((R × R) × R) where
   toFun x := ((x.1.2, x.2), x.1.1)
   invFun x := ((x.2, x.1.1), x.1.2)
   left_inv _ := rfl
   right_inv _ := rfl
 
-private lemma r3leg_q_rot {R : Type*} [CommSemiring R] (x : (R × R) × R) :
-    r3legQ (r3legRot x) = r3legQ x := by
+private lemma cb {R : Type*} [CommSemiring R] (x : (R × R) × R) :
+    cC (cv x) = cC x := by
   change x.1.2 ^ 2 + x.2 ^ 2 + x.1.1 ^ 2 =
     x.1.1 ^ 2 + x.1.2 ^ 2 + x.2 ^ 2
   ring
 
-private lemma r3leg_b_rot {R : Type*} [CommSemiring R] (x y : (R × R) × R) :
-    r3legB (r3legRot x) (r3legRot y) = r3legB x y := by
+private lemma ce {R : Type*} [CommSemiring R] (x y : (R × R) × R) :
+    cD (cv x) (cv y) = cD x y := by
   change x.1.2 * y.1.2 + x.2 * y.2 + x.1.1 * y.1.1 =
     x.1.1 * y.1.1 + x.1.2 * y.1.2 + x.2 * y.2
   ring
 
-private def r3leg_rotOrthEquiv {p : ℕ} (x : r3legModVec p) :
-    r3legOrthCone p x ≃ r3legOrthCone p (r3legRot x) :=
-  Equiv.subtypeEquiv r3legRot (fun w => by
+private def bf {p : ℕ} (x : c8 p) :
+    bR p x ≃ bR p (cv x) :=
+  Equiv.subtypeEquiv cv (fun w => by
     constructor
     · rintro ⟨hq, hb⟩
-      exact ⟨by rw [r3leg_q_rot, hq], by rw [r3leg_b_rot, hb]⟩
+      exact ⟨by rw [cb, hq], by rw [ce, hb]⟩
     · rintro ⟨hq, hb⟩
-      exact ⟨by rw [r3leg_q_rot] at hq; exact hq,
-        by rw [r3leg_b_rot] at hb; exact hb⟩)
+      exact ⟨by rw [cb] at hq; exact hq,
+        by rw [ce] at hb; exact hb⟩)
 
-private lemma r3leg_orthCone_card {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (x : r3legModVec p) (hx : x ≠ 0) :
-    (Fintype.card (r3legOrthCone p x) : ℤ) =
-      (p : ℤ) + ((p : ℤ) - 1) * quadraticChar (ZMod p) (-r3legQ x) := by
+private lemma b5 {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (x : c8 p) (hx : x ≠ 0) :
+    (Fintype.card (bR p x) : ℤ) =
+      (p : ℤ) + ((p : ℤ) - 1) * quadraticChar (ZMod p) (-cC x) := by
   by_cases h₃ : x.2 = 0
   · by_cases h₁ : x.1.1 = 0
     · have h₂ : x.1.2 ≠ 0 := by
@@ -1795,39 +1795,39 @@ private lemma r3leg_orthCone_card {p : ℕ} [Fact (Nat.Prime p)]
         apply Prod.ext
         · exact Prod.ext h₁ h₂
         · exact h₃
-      let x' := r3legRot (r3legRot x)
-      have hx' : x'.2 ≠ 0 := by simpa [x', r3legRot] using h₂
-      have hcard := r3leg_orthCone_card_of_third_ne_zero hp3 x' hx'
-      have hc₁ := Fintype.card_congr (r3leg_rotOrthEquiv x)
-      have hc₂ := Fintype.card_congr (r3leg_rotOrthEquiv (r3legRot x))
-      have hq : r3legQ x' = r3legQ x := by
+      let x' := cv (cv x)
+      have hx' : x'.2 ≠ 0 := by simpa [x', cv] using h₂
+      have hcard := a2 hp3 x' hx'
+      have hc₁ := Fintype.card_congr (bf x)
+      have hc₂ := Fintype.card_congr (bf (cv x))
+      have hq : cC x' = cC x := by
         dsimp [x']
-        rw [r3leg_q_rot, r3leg_q_rot]
+        rw [cb, cb]
       rw [hq] at hcard
-      have hc : Fintype.card (r3legOrthCone p x) =
-          Fintype.card (r3legOrthCone p x') := hc₁.trans hc₂
-      have hc' : (Fintype.card (r3legOrthCone p x) : ℤ) =
-          Fintype.card (r3legOrthCone p x') := by exact_mod_cast hc
+      have hc : Fintype.card (bR p x) =
+          Fintype.card (bR p x') := hc₁.trans hc₂
+      have hc' : (Fintype.card (bR p x) : ℤ) =
+          Fintype.card (bR p x') := by exact_mod_cast hc
       rw [hc']
       exact hcard
-    · let x' := r3legRot x
-      have hx' : x'.2 ≠ 0 := by simpa [x', r3legRot] using h₁
-      have hcard := r3leg_orthCone_card_of_third_ne_zero hp3 x' hx'
-      have hc := Fintype.card_congr (r3leg_rotOrthEquiv x)
-      have hq : r3legQ x' = r3legQ x := by
+    · let x' := cv x
+      have hx' : x'.2 ≠ 0 := by simpa [x', cv] using h₁
+      have hcard := a2 hp3 x' hx'
+      have hc := Fintype.card_congr (bf x)
+      have hq : cC x' = cC x := by
         dsimp [x']
-        rw [r3leg_q_rot]
+        rw [cb]
       rw [hq] at hcard
-      have hc' : (Fintype.card (r3legOrthCone p x) : ℤ) =
-          Fintype.card (r3legOrthCone p x') := by exact_mod_cast hc
+      have hc' : (Fintype.card (bR p x) : ℤ) =
+          Fintype.card (bR p x') := by exact_mod_cast hc
       rw [hc']
       exact hcard
-  · exact r3leg_orthCone_card_of_third_ne_zero hp3 x h₃
+  · exact a2 hp3 x h₃
 
-private abbrev r3legTwoSq (p : ℕ) (c : ZMod p) :=
+private abbrev cg (p : ℕ) (c : ZMod p) :=
   {z : ZMod p × ZMod p // z.1 ^ 2 + z.2 ^ 2 = c}
 
-private noncomputable def r3leg_twoSqLinearEquiv {p : ℕ} [Fact (Nat.Prime p)]
+private noncomputable def aF {p : ℕ} [Fact (Nat.Prime p)]
     (α β c : ZMod p) (hc : c ≠ 0) (hab : α ^ 2 + β ^ 2 = c) :
     ZMod p × ZMod p ≃ ZMod p × ZMod p where
   toFun z := (α * z.1 - β * z.2, β * z.1 + α * z.2)
@@ -1849,13 +1849,13 @@ private noncomputable def r3leg_twoSqLinearEquiv {p : ℕ} [Fact (Nat.Prime p)]
       field_simp [hc]
       linear_combination z.2 * hab
 
-private noncomputable def r3leg_twoSqEquivOne {p : ℕ} [Fact (Nat.Prime p)]
-    (c : ZMod p) (hc : c ≠ 0) : r3legTwoSq p 1 ≃ r3legTwoSq p c := by
+private noncomputable def b2 {p : ℕ} [Fact (Nat.Prime p)]
+    (c : ZMod p) (hc : c ≠ 0) : cg p 1 ≃ cg p c := by
   let h := ZMod.sq_add_sq p c
   let α := Classical.choose h
   let β := Classical.choose (Classical.choose_spec h)
   have hab : α ^ 2 + β ^ 2 = c := Classical.choose_spec (Classical.choose_spec h)
-  exact Equiv.subtypeEquiv (r3leg_twoSqLinearEquiv α β c hc hab) (fun z => by
+  exact Equiv.subtypeEquiv (aF α β c hc hab) (fun z => by
     change z.1 ^ 2 + z.2 ^ 2 = 1 ↔
       (α * z.1 - β * z.2) ^ 2 + (β * z.1 + α * z.2) ^ 2 = c
     constructor
@@ -1876,14 +1876,14 @@ private noncomputable def r3leg_twoSqEquivOne {p : ℕ} [Fact (Nat.Prime p)]
           _ = c * 1 := by ring
       exact mul_left_cancel₀ hc hmul)
 
-private lemma r3leg_twoSq_card_eq_one {p : ℕ} [Fact (Nat.Prime p)]
+private lemma av {p : ℕ} [Fact (Nat.Prime p)]
     (c : ZMod p) (hc : c ≠ 0) :
-    Fintype.card (r3legTwoSq p c) = Fintype.card (r3legTwoSq p 1) := by
+    Fintype.card (cg p c) = Fintype.card (cg p 1) := by
   symm
-  exact Fintype.card_congr (r3leg_twoSqEquivOne c hc)
+  exact Fintype.card_congr (b2 c hc)
 
-private noncomputable def r3leg_twoSqSigmaEquiv {p : ℕ} [Fact (Nat.Prime p)] :
-    (Σ c : ZMod p, r3legTwoSq p c) ≃ ZMod p × ZMod p where
+private noncomputable def aK {p : ℕ} [Fact (Nat.Prime p)] :
+    (Σ c : ZMod p, cg p c) ≃ ZMod p × ZMod p where
   toFun z := z.2
   invFun z := ⟨z.1 ^ 2 + z.2 ^ 2, ⟨z, rfl⟩⟩
   left_inv z := by
@@ -1892,45 +1892,45 @@ private noncomputable def r3leg_twoSqSigmaEquiv {p : ℕ} [Fact (Nat.Prime p)] :
     rfl
   right_inv _ := rfl
 
-private abbrev r3legCone (p : ℕ) :=
-  {w : r3legModVec p // r3legQ w = 0}
+private abbrev ck (p : ℕ) :=
+  {w : c8 p // cC w = 0}
 
-private noncomputable def r3leg_coneSigmaEquiv {p : ℕ} [Fact (Nat.Prime p)] :
-    r3legCone p ≃ (Σ t : ZMod p, r3legTwoSq p (-t ^ 2)) where
+private noncomputable def aW {p : ℕ} [Fact (Nat.Prime p)] :
+    ck p ≃ (Σ t : ZMod p, cg p (-t ^ 2)) where
   toFun w := ⟨w.1.2, ⟨w.1.1, by
     have hw := w.2
-    dsimp [r3legQ] at hw
+    dsimp [cC] at hw
     linear_combination hw⟩⟩
   invFun z := ⟨(z.2.1, z.1), by
-    dsimp [r3legQ]
+    dsimp [cC]
     linear_combination z.2.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
-private lemma r3leg_sum_twoSq_comp {p : ℕ} [Fact (Nat.Prime p)]
+private lemma aP {p : ℕ} [Fact (Nat.Prime p)]
     (g : ZMod p → ZMod p) (hg : ∀ t, g t = 0 ↔ t = 0) :
-    (∑ t : ZMod p, Fintype.card (r3legTwoSq p (g t))) =
-      Fintype.card (r3legTwoSq p 0) +
-        (p - 1) * Fintype.card (r3legTwoSq p 1) := by
+    (∑ t : ZMod p, Fintype.card (cg p (g t))) =
+      Fintype.card (cg p 0) +
+        (p - 1) * Fintype.card (cg p 1) := by
   classical
-  let f := fun t : ZMod p => Fintype.card (r3legTwoSq p (g t))
+  let f := fun t : ZMod p => Fintype.card (cg p (g t))
   have hzero : g 0 = 0 := (hg 0).mpr rfl
   have herase :
       (∑ t ∈ (Finset.univ.erase (0 : ZMod p)), f t) =
-        (p - 1) * Fintype.card (r3legTwoSq p 1) := by
+        (p - 1) * Fintype.card (cg p 1) := by
     calc
       (∑ t ∈ (Finset.univ.erase (0 : ZMod p)), f t) =
           ∑ _t ∈ (Finset.univ.erase (0 : ZMod p)),
-            Fintype.card (r3legTwoSq p 1) := by
+            Fintype.card (cg p 1) := by
         apply Finset.sum_congr rfl
         intro t ht
-        apply r3leg_twoSq_card_eq_one
+        apply av
         intro hgt
         have ht0 := (hg t).mp hgt
         exact (Finset.mem_erase.mp ht).1 ht0
       _ = (Finset.univ.erase (0 : ZMod p)).card *
-          Fintype.card (r3legTwoSq p 1) := by simp
-      _ = (p - 1) * Fintype.card (r3legTwoSq p 1) := by
+          Fintype.card (cg p 1) := by simp
+      _ = (p - 1) * Fintype.card (cg p 1) := by
         rw [Finset.card_erase_of_mem (Finset.mem_univ 0), Finset.card_univ, ZMod.card]
   have hsplit := Finset.sum_erase_add Finset.univ f (Finset.mem_univ (0 : ZMod p))
   rw [herase] at hsplit
@@ -1938,11 +1938,11 @@ private lemma r3leg_sum_twoSq_comp {p : ℕ} [Fact (Nat.Prime p)]
   rw [hzero] at hsplit
   omega
 
-private lemma r3leg_cone_card {p : ℕ} [Fact (Nat.Prime p)] :
-    Fintype.card (r3legCone p) = p ^ 2 := by
-  have hcone := Fintype.card_congr (r3leg_coneSigmaEquiv (p := p))
+private lemma bI {p : ℕ} [Fact (Nat.Prime p)] :
+    Fintype.card (ck p) = p ^ 2 := by
+  have hcone := Fintype.card_congr (aW (p := p))
   rw [Fintype.card_sigma,
-    r3leg_sum_twoSq_comp (fun t : ZMod p => -t ^ 2) (by
+    aP (fun t : ZMod p => -t ^ 2) (by
       intro t
       constructor
       · intro h
@@ -1950,46 +1950,46 @@ private lemma r3leg_cone_card {p : ℕ} [Fact (Nat.Prime p)] :
         exact sq_eq_zero_iff.mp this
       · rintro rfl
         simp)] at hcone
-  have hpairs := Fintype.card_congr (r3leg_twoSqSigmaEquiv (p := p))
+  have hpairs := Fintype.card_congr (aK (p := p))
   rw [Fintype.card_sigma,
-    r3leg_sum_twoSq_comp (fun t : ZMod p => t) (fun t => Iff.rfl),
+    aP (fun t : ZMod p => t) (fun t => Iff.rfl),
     Fintype.card_prod, ZMod.card] at hpairs
   rw [pow_two]
   omega
 
-private noncomputable def r3leg_isoConeEquiv {p : ℕ} [Fact (Nat.Prime p)] :
-    r3legIso p ≃ {w : r3legCone p // (w.1 : r3legModVec p) ≠ 0} where
+private noncomputable def bk {p : ℕ} [Fact (Nat.Prime p)] :
+    cr p ≃ {w : ck p // (w.1 : c8 p) ≠ 0} where
   toFun w := ⟨⟨w, w.2.2⟩, w.2.1⟩
   invFun w := ⟨w.1, w.2, w.1.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
-private lemma r3leg_iso_card {p : ℕ} [Fact (Nat.Prime p)] :
-    Fintype.card (r3legIso p) = p ^ 2 - 1 := by
-  rw [Fintype.card_congr (r3leg_isoConeEquiv (p := p)),
-    Fintype.card_subtype_compl, r3leg_cone_card]
+private lemma bO {p : ℕ} [Fact (Nat.Prime p)] :
+    Fintype.card (cr p) = p ^ 2 - 1 := by
+  rw [Fintype.card_congr (bk (p := p)),
+    Fintype.card_subtype_compl, bI]
   have hzero :
-      Fintype.card {w : r3legCone p // (w.1 : r3legModVec p) = 0} = 1 := by
-    let z : r3legCone p := ⟨(0 : r3legModVec p), by simp [r3legQ]⟩
+      Fintype.card {w : ck p // (w.1 : c8 p) = 0} = 1 := by
+    let z : ck p := ⟨(0 : c8 p), by simp [cC]⟩
     calc
-      Fintype.card {w : r3legCone p // (w.1 : r3legModVec p) = 0} =
-          Fintype.card {w : r3legCone p // w = z} :=
+      Fintype.card {w : ck p // (w.1 : c8 p) = 0} =
+          Fintype.card {w : ck p // w = z} :=
         Fintype.card_congr (Equiv.subtypeEquivRight fun w => by
           simp [z, Subtype.ext_iff])
       _ = 1 := Fintype.card_subtype_eq z
   rw [hzero]
 
-private lemma r3leg_q_red (p : ℕ) (x : r3legIntVec) :
-    r3legQ (r3legRed p x) = ((r3legQ x : ℤ) : ZMod p) := by
-  simp [r3legQ, r3legRed]
+private lemma cd (p : ℕ) (x : c7) :
+    cC (cp p x) = ((cC x : ℤ) : ZMod p) := by
+  simp [cC, cp]
 
-private lemma r3leg_q_smul {R : Type*} [CommSemiring R] (c : R) (x : (R × R) × R) :
-    r3legQ (c • x) = c ^ 2 * r3legQ x := by
-  simp [r3legQ]
+private lemma c6 {R : Type*} [CommSemiring R] (c : R) (x : (R × R) × R) :
+    cC (c • x) = c ^ 2 * cC x := by
+  simp [cC]
   ring
 
-private lemma r3leg_smul_right_injective {p : ℕ} [Fact (Nat.Prime p)]
-    (v : r3legModVec p) (hv : v ≠ 0) :
+private lemma ai {p : ℕ} [Fact (Nat.Prime p)]
+    (v : c8 p) (hv : v ≠ 0) :
     Function.Injective (fun c : ZMod p => c • v) := by
   intro a b hab
   rcases v with ⟨⟨x, y⟩, z⟩
@@ -1999,344 +1999,344 @@ private lemma r3leg_smul_right_injective {p : ℕ} [Fact (Nat.Prime p)]
         intro hz
         apply hv
         simp [hx, hy, hz]
-      have h := congrArg (fun w : r3legModVec p => w.2) hab
+      have h := congrArg (fun w : c8 p => w.2) hab
       exact mul_right_cancel₀ hz (by simpa using h)
-    · have h := congrArg (fun w : r3legModVec p => w.1.2) hab
+    · have h := congrArg (fun w : c8 p => w.1.2) hab
       exact mul_right_cancel₀ hy (by simpa using h)
-  · have h := congrArg (fun w : r3legModVec p => w.1.1) hab
+  · have h := congrArg (fun w : c8 p => w.1.1) hab
     exact mul_right_cancel₀ hx (by simpa using h)
 
-private def r3leg_primitiveUnitMap {p n : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (y : r3legIntVec) (hyq : r3legQ y = (p ^ 2 * n : ℕ))
-    (hyne : r3legRed p y ≠ 0) :
-    (ZMod p)ˣ → {w : r3legIso p // r3legInc hp3 w y} := by
-  let v := r3legRed p y
+private def aC {p n : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (y : c7) (hyq : cC y = (p ^ 2 * n : ℕ))
+    (hyne : cp p y ≠ 0) :
+    (ZMod p)ˣ → {w : cr p // cs hp3 w y} := by
+  let v := cp p y
   have hvne : v ≠ 0 := hyne
-  have hvq : r3legQ v = 0 := by
+  have hvq : cC v = 0 := by
     dsimp [v]
-    rw [r3leg_q_red, hyq]
+    rw [cd, hyq]
     push_cast
     simp
   intro u
-  let w : r3legIso p :=
+  let w : cr p :=
     ⟨(u : ZMod p) • v, smul_ne_zero (Units.ne_zero u) hvne, by
-      rw [r3leg_q_smul, hvq, mul_zero]⟩
-  refine ⟨w, (r3leg_inc_primitive_iff hp3 w y hyq hyne).2 ?_⟩
+      rw [c6, hvq, mul_zero]⟩
+  refine ⟨w, (au hp3 w y hyq hyne).2 ?_⟩
   refine ⟨((u⁻¹ : (ZMod p)ˣ) : ZMod p), Units.ne_zero u⁻¹, ?_⟩
   change v = ((u⁻¹ : (ZMod p)ˣ) : ZMod p) • ((u : ZMod p) • v)
   rw [smul_smul, Units.inv_mul, one_smul]
 
-private noncomputable instance r3legIncDecidable {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (y : r3legIntVec) :
-    DecidablePred (fun w : r3legIso p => r3legInc hp3 w y) :=
+private noncomputable instance bz {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (y : c7) :
+    DecidablePred (fun w : cr p => cs hp3 w y) :=
   Classical.decPred _
 
-private lemma r3leg_primitiveUnitMap_injective {p n : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (y : r3legIntVec) (hyq : r3legQ y = (p ^ 2 * n : ℕ))
-    (hyne : r3legRed p y ≠ 0) :
-    Function.Injective (r3leg_primitiveUnitMap hp3 y hyq hyne) := by
+private lemma a7 {p n : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (y : c7) (hyq : cC y = (p ^ 2 * n : ℕ))
+    (hyne : cp p y ≠ 0) :
+    Function.Injective (aC hp3 y hyq hyne) := by
   intro u v huv
   apply Units.ext
-  apply r3leg_smul_right_injective (r3legRed p y) hyne
+  apply ai (cp p y) hyne
   have h := congrArg
-    (fun w : {w : r3legIso p // r3legInc hp3 w y} => (w.1.1 : r3legModVec p)) huv
+    (fun w : {w : cr p // cs hp3 w y} => (w.1.1 : c8 p)) huv
   exact h
 
-private lemma r3leg_primitiveUnitMap_surjective {p n : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (y : r3legIntVec) (hyq : r3legQ y = (p ^ 2 * n : ℕ))
-    (hyne : r3legRed p y ≠ 0) :
-    Function.Surjective (r3leg_primitiveUnitMap hp3 y hyq hyne) := by
+private lemma a5 {p n : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (y : c7) (hyq : cC y = (p ^ 2 * n : ℕ))
+    (hyne : cp p y ≠ 0) :
+    Function.Surjective (aC hp3 y hyq hyne) := by
   intro w
-  obtain ⟨κ, hκ, hyred⟩ := (r3leg_inc_primitive_iff hp3 w.1 y hyq hyne).mp w.2
+  obtain ⟨κ, hκ, hyred⟩ := (au hp3 w.1 y hyq hyne).mp w.2
   let u : (ZMod p)ˣ := Units.mk0 κ hκ
   refine ⟨u⁻¹, ?_⟩
   apply Subtype.ext
   apply Subtype.ext
-  change ((u⁻¹ : (ZMod p)ˣ) : ZMod p) • r3legRed p y = (w.1.1 : r3legModVec p)
-  change r3legRed p y = (u : ZMod p) • (w.1.1 : r3legModVec p) at hyred
+  change ((u⁻¹ : (ZMod p)ˣ) : ZMod p) • cp p y = (w.1.1 : c8 p)
+  change cp p y = (u : ZMod p) • (w.1.1 : c8 p) at hyred
   rw [hyred, smul_smul, Units.inv_mul, one_smul]
 
-private lemma r3leg_primitive_inc_card {p n : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (y : r3legIntVec) (hyq : r3legQ y = (p ^ 2 * n : ℕ))
-    (hyne : r3legRed p y ≠ 0) :
-    Fintype.card {w : r3legIso p // r3legInc hp3 w y} = p - 1 := by
-  let e := Equiv.ofBijective (r3leg_primitiveUnitMap hp3 y hyq hyne)
-    ⟨r3leg_primitiveUnitMap_injective hp3 y hyq hyne,
-      r3leg_primitiveUnitMap_surjective hp3 y hyq hyne⟩
+private lemma ap {p n : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (y : c7) (hyq : cC y = (p ^ 2 * n : ℕ))
+    (hyne : cp p y ≠ 0) :
+    Fintype.card {w : cr p // cs hp3 w y} = p - 1 := by
+  let e := Equiv.ofBijective (aC hp3 y hyq hyne)
+    ⟨a7 hp3 y hyq hyne,
+      a5 hp3 y hyq hyne⟩
   calc
-    Fintype.card {w : r3legIso p // r3legInc hp3 w y} =
+    Fintype.card {w : cr p // cs hp3 w y} =
         Fintype.card (ZMod p)ˣ := (Fintype.card_congr e).symm
     _ = p - 1 := by rw [Fintype.card_units, ZMod.card]
 
-private lemma r3leg_b_comm {R : Type*} [CommSemiring R] (x y : (R × R) × R) :
-    r3legB x y = r3legB y x := by
-  simp [r3legB]
+private lemma c5 {R : Type*} [CommSemiring R] (x y : (R × R) × R) :
+    cD x y = cD y x := by
+  simp [cD]
   ring
 
-private def r3leg_scaledIncOrthEquiv {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (x : r3legIntVec) :
-    {w : r3legIso p // r3legInc hp3 w (r3legScale p x)} ≃
-      {w : r3legOrthCone p (r3legRed p x) // (w.1 : r3legModVec p) ≠ 0} where
+private def ao {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (x : c7) :
+    {w : cr p // cs hp3 w (cf p x)} ≃
+      {w : bR p (cp p x) // (w.1 : c8 p) ≠ 0} where
   toFun w := ⟨⟨w.1.1, w.1.2.2, by
-    rw [r3leg_b_comm]
-    exact (r3leg_inc_scale_iff hp3 w.1 x).mp w.2⟩, w.1.2.1⟩
+    rw [c5]
+    exact (aZ hp3 w.1 x).mp w.2⟩, w.1.2.1⟩
   invFun w := ⟨⟨w.1.1, w.2, w.1.2.1⟩, by
-    apply (r3leg_inc_scale_iff hp3 _ x).mpr
-    rw [r3leg_b_comm]
+    apply (aZ hp3 _ x).mpr
+    rw [c5]
     exact w.1.2.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
-private lemma r3leg_scaled_inc_card_of_ne {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (x : r3legIntVec) (hx : r3legRed p x ≠ 0) :
-    (Fintype.card {w : r3legIso p // r3legInc hp3 w (r3legScale p x)} : ℤ) =
-      ((p : ℤ) - 1) * (1 + quadraticChar (ZMod p) (-r3legQ (r3legRed p x))) := by
-  let z : r3legOrthCone p (r3legRed p x) :=
-    ⟨(0 : r3legModVec p), by simp [r3legQ, r3legB]⟩
+private lemma af {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (x : c7) (hx : cp p x ≠ 0) :
+    (Fintype.card {w : cr p // cs hp3 w (cf p x)} : ℤ) =
+      ((p : ℤ) - 1) * (1 + quadraticChar (ZMod p) (-cC (cp p x))) := by
+  let z : bR p (cp p x) :=
+    ⟨(0 : c8 p), by simp [cC, cD]⟩
   have hzero :
       Fintype.card
-          {w : r3legOrthCone p (r3legRed p x) // (w.1 : r3legModVec p) = 0} = 1 := by
+          {w : bR p (cp p x) // (w.1 : c8 p) = 0} = 1 := by
     calc
       Fintype.card
-          {w : r3legOrthCone p (r3legRed p x) // (w.1 : r3legModVec p) = 0} =
-          Fintype.card {w : r3legOrthCone p (r3legRed p x) // w = z} :=
+          {w : bR p (cp p x) // (w.1 : c8 p) = 0} =
+          Fintype.card {w : bR p (cp p x) // w = z} :=
         Fintype.card_congr (Equiv.subtypeEquivRight fun w => by
           simp [z, Subtype.ext_iff])
       _ = 1 := Fintype.card_subtype_eq z
   have hcard :
-      Fintype.card {w : r3legIso p // r3legInc hp3 w (r3legScale p x)} =
-        Fintype.card (r3legOrthCone p (r3legRed p x)) - 1 := by
-    rw [Fintype.card_congr (r3leg_scaledIncOrthEquiv hp3 x),
+      Fintype.card {w : cr p // cs hp3 w (cf p x)} =
+        Fintype.card (bR p (cp p x)) - 1 := by
+    rw [Fintype.card_congr (ao hp3 x),
       Fintype.card_subtype_compl, hzero]
-  have hpos : 0 < Fintype.card (r3legOrthCone p (r3legRed p x)) :=
+  have hpos : 0 < Fintype.card (bR p (cp p x)) :=
     Fintype.card_pos_iff.mpr ⟨z⟩
   have hcard' :
-      Fintype.card {w : r3legIso p // r3legInc hp3 w (r3legScale p x)} + 1 =
-        Fintype.card (r3legOrthCone p (r3legRed p x)) := by
+      Fintype.card {w : cr p // cs hp3 w (cf p x)} + 1 =
+        Fintype.card (bR p (cp p x)) := by
     omega
   have hcardz :
-      (Fintype.card {w : r3legIso p // r3legInc hp3 w (r3legScale p x)} : ℤ) + 1 =
-        Fintype.card (r3legOrthCone p (r3legRed p x)) := by
+      (Fintype.card {w : cr p // cs hp3 w (cf p x)} : ℤ) + 1 =
+        Fintype.card (bR p (cp p x)) := by
     exact_mod_cast hcard'
-  have horth := r3leg_orthCone_card hp3 (r3legRed p x) hx
+  have horth := b5 hp3 (cp p x) hx
   calc
-    (Fintype.card {w : r3legIso p // r3legInc hp3 w (r3legScale p x)} : ℤ) =
-        (Fintype.card (r3legOrthCone p (r3legRed p x)) : ℤ) - 1 := by
+    (Fintype.card {w : cr p // cs hp3 w (cf p x)} : ℤ) =
+        (Fintype.card (bR p (cp p x)) : ℤ) - 1 := by
       omega
     _ = (p : ℤ) + ((p : ℤ) - 1) *
-          quadraticChar (ZMod p) (-r3legQ (r3legRed p x)) - 1 := by rw [horth]
+          quadraticChar (ZMod p) (-cC (cp p x)) - 1 := by rw [horth]
     _ = ((p : ℤ) - 1) *
-          (1 + quadraticChar (ZMod p) (-r3legQ (r3legRed p x))) := by ring
+          (1 + quadraticChar (ZMod p) (-cC (cp p x))) := by ring
 
-private lemma r3leg_scaled_inc_card_of_eq {p : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (x : r3legIntVec) (hx : r3legRed p x = 0) :
-    Fintype.card {w : r3legIso p // r3legInc hp3 w (r3legScale p x)} = p ^ 2 - 1 := by
-  let e : {w : r3legIso p // r3legInc hp3 w (r3legScale p x)} ≃ r3legIso p :=
+private lemma ag {p : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (x : c7) (hx : cp p x = 0) :
+    Fintype.card {w : cr p // cs hp3 w (cf p x)} = p ^ 2 - 1 := by
+  let e : {w : cr p // cs hp3 w (cf p x)} ≃ cr p :=
     { toFun := fun w => w.1
-      invFun := fun w => ⟨w, (r3leg_inc_scale_iff hp3 w x).mpr (by
+      invFun := fun w => ⟨w, (aZ hp3 w x).mpr (by
         rw [hx]
-        simp [r3legB])⟩
+        simp [cD])⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-  rw [Fintype.card_congr e, r3leg_iso_card]
+  rw [Fintype.card_congr e, bO]
 
-private abbrev r3legRepType (n : ℕ) :=
-  {x : r3legIntVec // x ∈ r3legRep n}
+private abbrev c0 (n : ℕ) :=
+  {x : c7 // x ∈ cw n}
 
-private lemma r3leg_repType_card (n : ℕ) :
-    Fintype.card (r3legRepType n) = Nat.threeSquareRepresentationCount n := by
-  rw [Fintype.card_coe, r3leg_rep_card]
+private lemma bc (n : ℕ) :
+    Fintype.card (c0 n) = Nat.threeSquareRepresentationCount n := by
+  rw [Fintype.card_coe, bN]
 
-private lemma r3leg_q_scale (c : ℤ) (x : r3legIntVec) :
-    r3legQ (r3legScale c x) = c ^ 2 * r3legQ x := by
-  simp [r3legQ, r3legScale]
+private lemma bX (c : ℤ) (x : c7) :
+    cC (cf c x) = c ^ 2 * cC x := by
+  simp [cC, cf]
   ring
 
-private noncomputable def r3leg_scaleRepEquiv {p : ℕ} [Fact (Nat.Prime p)] (n : ℕ) :
-    r3legRepType n ≃
-      {y : r3legRepType (p ^ 2 * n) // r3legRed p (y : r3legIntVec) = 0} where
-  toFun x := ⟨⟨r3legScale p x, r3leg_mem_rep.mpr (by
-    rw [r3leg_q_scale, r3leg_mem_rep.mp x.2]
+private noncomputable def aY {p : ℕ} [Fact (Nat.Prime p)] (n : ℕ) :
+    c0 n ≃
+      {y : c0 (p ^ 2 * n) // cp p (y : c7) = 0} where
+  toFun x := ⟨⟨cf p x, bT.mpr (by
+    rw [bX, bT.mp x.2]
     push_cast
     ring)⟩, by
-      rw [r3leg_red_scale]
-      change ((p : ℤ) : ZMod p) • r3legRed p x = 0
+      rw [bF]
+      change ((p : ℤ) : ZMod p) • cp p x = 0
       simp⟩
-  invFun y := ⟨r3legVecDiv y p, r3leg_mem_rep.mpr (by
-    have hdiv : r3legVecDvd (p : ℤ) y :=
-      (r3leg_vecDvd_iff_red_eq_zero p y).mpr y.2
-    have hscale : r3legScale p (r3legVecDiv y p) = y := r3leg_scale_vecDiv hdiv
-    have hq := congrArg r3legQ hscale
-    rw [r3leg_q_scale, r3leg_mem_rep.mp y.1.2] at hq
+  invFun y := ⟨ca y p, bT.mpr (by
+    have hdiv : c9 (p : ℤ) y :=
+      (ab p y).mpr y.2
+    have hscale : cf p (ca y p) = y := ba hdiv
+    have hq := congrArg cC hscale
+    rw [bX, bT.mp y.1.2] at hq
     push_cast at hq
     have hp : (0 : ℤ) < p := by exact_mod_cast (Fact.out : Nat.Prime p).pos
     nlinarith)⟩
   left_inv x := by
     apply Subtype.ext
     have hpne : (p : ℤ) ≠ 0 := by exact_mod_cast (Fact.out : Nat.Prime p).ne_zero
-    apply r3leg_scale_left_cancel hpne
-    exact r3leg_scale_vecDiv
-      ⟨⟨(x : r3legIntVec).1.1, rfl⟩, ⟨(x : r3legIntVec).1.2, rfl⟩,
-        (x : r3legIntVec).2, rfl⟩
+    apply ar hpne
+    exact ba
+      ⟨⟨(x : c7).1.1, rfl⟩, ⟨(x : c7).1.2, rfl⟩,
+        (x : c7).2, rfl⟩
   right_inv y := by
     apply Subtype.ext
     apply Subtype.ext
-    exact r3leg_scale_vecDiv ((r3leg_vecDvd_iff_red_eq_zero p y).mpr y.2)
+    exact ba ((ab p y).mpr y.2)
 
-private lemma r3leg_sq_dvd_of_red_eq_zero {p n : ℕ} (x : r3legRepType n)
-    (hx : r3legRed p (x : r3legIntVec) = 0) : p ^ 2 ∣ n := by
-  have hdiv := (r3leg_vecDvd_iff_red_eq_zero p x).mpr hx
+private lemma ae {p n : ℕ} (x : c0 n)
+    (hx : cp p (x : c7) = 0) : p ^ 2 ∣ n := by
+  have hdiv := (ab p x).mpr hx
   obtain ⟨⟨a, ha⟩, ⟨b, hb⟩, c, hc⟩ := hdiv
   apply Int.natCast_dvd_natCast.mp
   change (p : ℤ) ^ 2 ∣ (n : ℤ)
-  rw [← r3leg_mem_rep.mp x.2]
+  rw [← bT.mp x.2]
   refine ⟨a ^ 2 + b ^ 2 + c ^ 2, ?_⟩
-  simp only [r3legQ]
+  simp only [cC]
   rw [ha, hb, hc]
   ring
 
-private lemma r3leg_zeroRed_rep_card_of_dvd {p n : ℕ} [Fact (Nat.Prime p)]
+private lemma aa {p n : ℕ} [Fact (Nat.Prime p)]
     (hdiv : p ^ 2 ∣ n) :
-    Fintype.card {x : r3legRepType n // r3legRed p (x : r3legIntVec) = 0} =
+    Fintype.card {x : c0 n // cp p (x : c7) = 0} =
       Nat.threeSquareRepresentationCount (n / p ^ 2) := by
   have hmul : p ^ 2 * (n / p ^ 2) = n := Nat.mul_div_cancel' hdiv
-  have hcard := Fintype.card_congr (r3leg_scaleRepEquiv (p := p) (n / p ^ 2))
-  rw [hmul, r3leg_repType_card] at hcard
+  have hcard := Fintype.card_congr (aY (p := p) (n / p ^ 2))
+  rw [hmul, bc] at hcard
   exact hcard.symm
 
-private lemma r3leg_zeroRed_rep_card_of_not_dvd {p n : ℕ} [Fact (Nat.Prime p)]
+private lemma a4 {p n : ℕ} [Fact (Nat.Prime p)]
     (hdiv : ¬p ^ 2 ∣ n) :
-    Fintype.card {x : r3legRepType n // r3legRed p (x : r3legIntVec) = 0} = 0 := by
+    Fintype.card {x : c0 n // cp p (x : c7) = 0} = 0 := by
   rw [Fintype.card_eq_zero_iff]
-  exact ⟨fun x => hdiv (r3leg_sq_dvd_of_red_eq_zero x.1 x.2)⟩
+  exact ⟨fun x => hdiv (ae x.1 x.2)⟩
 
-private lemma r3leg_zeroRed_rep_card {p n : ℕ} [Fact (Nat.Prime p)] :
-    Fintype.card {x : r3legRepType n // r3legRed p (x : r3legIntVec) = 0} =
+private lemma aE {p n : ℕ} [Fact (Nat.Prime p)] :
+    Fintype.card {x : c0 n // cp p (x : c7) = 0} =
       if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0 := by
   split_ifs with h
-  · exact r3leg_zeroRed_rep_card_of_dvd h
-  · exact r3leg_zeroRed_rep_card_of_not_dvd h
+  · exact aa h
+  · exact a4 h
 
-private noncomputable instance r3legIncRepDecidable {p n : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) :
-    DecidablePred (fun y : r3legRepType (p ^ 2 * n) => r3legInc hp3 w y) :=
+private noncomputable instance aX {p n : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) :
+    DecidablePred (fun y : c0 (p ^ 2 * n) => cs hp3 w y) :=
   Classical.decPred _
 
-private def r3leg_incRepImageEquiv {p n : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) :
-    {y : r3legRepType (p ^ 2 * n) // r3legInc hp3 w y} ≃
-      (r3legImageRep p n (r3legPi hp3 w) : Type) where
-  toFun y := ⟨y.1, r3leg_mem_imageRep.mpr
-    ⟨r3leg_mem_rep.mp y.1.2, y.2⟩⟩
-  invFun y := ⟨⟨y, r3leg_mem_rep.mpr (r3leg_mem_imageRep.mp y.2).1⟩,
-    (r3leg_mem_imageRep.mp y.2).2⟩
+private def aG {p n : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) :
+    {y : c0 (p ^ 2 * n) // cs hp3 w y} ≃
+      (bW p n (cy hp3 w) : Type) where
+  toFun y := ⟨y.1, bb.mpr
+    ⟨bT.mp y.1.2, y.2⟩⟩
+  invFun y := ⟨⟨y, bT.mpr (bb.mp y.2).1⟩,
+    (bb.mp y.2).2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
-private lemma r3leg_incRep_card {p n : ℕ} [Fact (Nat.Prime p)]
-    (hp3 : 3 ≤ p) (w : r3legIso p) :
-    Fintype.card {y : r3legRepType (p ^ 2 * n) // r3legInc hp3 w y} =
+private lemma bv {p n : ℕ} [Fact (Nat.Prime p)]
+    (hp3 : 3 ≤ p) (w : cr p) :
+    Fintype.card {y : c0 (p ^ 2 * n) // cs hp3 w y} =
       Nat.threeSquareRepresentationCount n := by
-  rw [Fintype.card_congr (r3leg_incRepImageEquiv hp3 w), Fintype.card_coe,
-    r3leg_imageRep_card _ (r3legPi_norm hp3 w)]
+  rw [Fintype.card_congr (aG hp3 w), Fintype.card_coe,
+    b9 _ (c3 hp3 w)]
 
-private def r3leg_incidenceSwap {p n : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
-    (Σ w : r3legIso p,
-      {y : r3legRepType (p ^ 2 * n) // r3legInc hp3 w y}) ≃
-    (Σ y : r3legRepType (p ^ 2 * n),
-      {w : r3legIso p // r3legInc hp3 w y}) where
+private def b8 {p n : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
+    (Σ w : cr p,
+      {y : c0 (p ^ 2 * n) // cs hp3 w y}) ≃
+    (Σ y : c0 (p ^ 2 * n),
+      {w : cr p // cs hp3 w y}) where
   toFun z := ⟨z.2.1, ⟨z.1, z.2.2⟩⟩
   invFun z := ⟨z.2.1, ⟨z.1, z.2.2⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
-private lemma r3leg_incidence_sum {p n : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
-    ∑ y : r3legRepType (p ^ 2 * n),
-        Fintype.card {w : r3legIso p // r3legInc hp3 w y} =
+private lemma b7 {p n : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
+    ∑ y : c0 (p ^ 2 * n),
+        Fintype.card {w : cr p // cs hp3 w y} =
       (p ^ 2 - 1) * Nat.threeSquareRepresentationCount n := by
-  have hswap := Fintype.card_congr (r3leg_incidenceSwap (n := n) hp3)
+  have hswap := Fintype.card_congr (b8 (n := n) hp3)
   rw [Fintype.card_sigma, Fintype.card_sigma] at hswap
   calc
-    ∑ y : r3legRepType (p ^ 2 * n),
-        Fintype.card {w : r3legIso p // r3legInc hp3 w y} =
-        ∑ w : r3legIso p,
-          Fintype.card {y : r3legRepType (p ^ 2 * n) // r3legInc hp3 w y} := hswap.symm
-    _ = ∑ _w : r3legIso p, Nat.threeSquareRepresentationCount n := by
+    ∑ y : c0 (p ^ 2 * n),
+        Fintype.card {w : cr p // cs hp3 w y} =
+        ∑ w : cr p,
+          Fintype.card {y : c0 (p ^ 2 * n) // cs hp3 w y} := hswap.symm
+    _ = ∑ _w : cr p, Nat.threeSquareRepresentationCount n := by
       apply Finset.sum_congr rfl
       intro w _
-      exact r3leg_incRep_card hp3 w
-    _ = Fintype.card (r3legIso p) * Nat.threeSquareRepresentationCount n := by simp
-    _ = (p ^ 2 - 1) * Nat.threeSquareRepresentationCount n := by rw [r3leg_iso_card]
+      exact bv hp3 w
+    _ = Fintype.card (cr p) * Nat.threeSquareRepresentationCount n := by simp
+    _ = (p ^ 2 - 1) * Nat.threeSquareRepresentationCount n := by rw [bO]
 
-private lemma r3leg_quadraticChar_rep {p n : ℕ} [Fact (Nat.Prime p)]
-    (x : r3legRepType n) :
-    quadraticChar (ZMod p) (-r3legQ (r3legRed p x)) = legendreSym p (-(n : ℤ)) := by
-  rw [r3leg_q_red, r3leg_mem_rep.mp x.2]
+private lemma aw {p n : ℕ} [Fact (Nat.Prime p)]
+    (x : c0 n) :
+    quadraticChar (ZMod p) (-cC (cp p x)) = legendreSym p (-(n : ℤ)) := by
+  rw [cd, bT.mp x.2]
   simp [legendreSym]
 
-private lemma r3leg_zeroRed_filter_card {p n : ℕ} [Fact (Nat.Prime p)] :
+private lemma aj {p n : ℕ} [Fact (Nat.Prime p)] :
     (Finset.univ.filter
-      (fun x : r3legRepType n => r3legRed p (x : r3legIntVec) = 0)).card =
+      (fun x : c0 n => cp p (x : c7) = 0)).card =
       if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0 := by
   rw [← Fintype.card_subtype]
-  exact r3leg_zeroRed_rep_card
+  exact aE
 
-private lemma r3leg_nonzeroRed_filter_card_add {p n : ℕ} [Fact (Nat.Prime p)] :
+private lemma a8 {p n : ℕ} [Fact (Nat.Prime p)] :
     (Finset.univ.filter
-        (fun x : r3legRepType n => r3legRed p (x : r3legIntVec) ≠ 0)).card +
+        (fun x : c0 n => cp p (x : c7) ≠ 0)).card +
       (if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0) =
       Nat.threeSquareRepresentationCount n := by
   have h := Finset.card_filter_add_card_filter_not (s := Finset.univ)
-    (fun x : r3legRepType n => r3legRed p (x : r3legIntVec) = 0)
-  rw [r3leg_zeroRed_filter_card, Finset.card_univ, r3leg_repType_card] at h
+    (fun x : c0 n => cp p (x : c7) = 0)
+  rw [aj, Finset.card_univ, bc] at h
   simpa only [ne_eq, add_comm] using h
 
-private lemma r3leg_zeroRed_scaled_filter_card {p n : ℕ} [Fact (Nat.Prime p)] :
-    (Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-      r3legRed p (y : r3legIntVec) = 0)).card =
+private lemma a6 {p n : ℕ} [Fact (Nat.Prime p)] :
+    (Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+      cp p (y : c7) = 0)).card =
       Nat.threeSquareRepresentationCount n := by
   rw [← Fintype.card_subtype]
   calc
     Fintype.card
-        {y : r3legRepType (p ^ 2 * n) // r3legRed p (y : r3legIntVec) = 0} =
-        Fintype.card (r3legRepType n) :=
-      (Fintype.card_congr (r3leg_scaleRepEquiv (p := p) n)).symm
-    _ = Nat.threeSquareRepresentationCount n := r3leg_repType_card n
+        {y : c0 (p ^ 2 * n) // cp p (y : c7) = 0} =
+        Fintype.card (c0 n) :=
+      (Fintype.card_congr (aY (p := p) n)).symm
+    _ = Nat.threeSquareRepresentationCount n := bc n
 
-private lemma r3leg_nonzeroRed_scaled_filter_card_add {p n : ℕ}
+private lemma a0 {p n : ℕ}
     [Fact (Nat.Prime p)] :
-    (Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-        r3legRed p (y : r3legIntVec) ≠ 0)).card +
+    (Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+        cp p (y : c7) ≠ 0)).card +
       Nat.threeSquareRepresentationCount n =
       Nat.threeSquareRepresentationCount (p ^ 2 * n) := by
   have h := Finset.card_filter_add_card_filter_not (s := Finset.univ)
-    (fun y : r3legRepType (p ^ 2 * n) => r3legRed p (y : r3legIntVec) = 0)
-  rw [r3leg_zeroRed_scaled_filter_card, Finset.card_univ, r3leg_repType_card] at h
+    (fun y : c0 (p ^ 2 * n) => cp p (y : c7) = 0)
+  rw [a6, Finset.card_univ, bc] at h
   simpa only [ne_eq, add_comm] using h
 
-private lemma r3leg_primitive_inc_sum {p n : ℕ} [Fact (Nat.Prime p)]
+private lemma ax {p n : ℕ} [Fact (Nat.Prime p)]
     (hp3 : 3 ≤ p) :
-    (∑ y ∈ Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-        r3legRed p (y : r3legIntVec) ≠ 0),
-      (Fintype.card {w : r3legIso p // r3legInc hp3 w y} : ℤ)) =
+    (∑ y ∈ Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+        cp p (y : c7) ≠ 0),
+      (Fintype.card {w : cr p // cs hp3 w y} : ℤ)) =
       ((Nat.threeSquareRepresentationCount (p ^ 2 * n) : ℤ) -
         Nat.threeSquareRepresentationCount n) * ((p : ℤ) - 1) := by
-  let s := Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-    r3legRed p (y : r3legIntVec) ≠ 0)
-  have hcount := r3leg_nonzeroRed_scaled_filter_card_add (p := p) (n := n)
+  let s := Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+    cp p (y : c7) ≠ 0)
+  have hcount := a0 (p := p) (n := n)
   have hcountz : (s.card : ℤ) + Nat.threeSquareRepresentationCount n =
       Nat.threeSquareRepresentationCount (p ^ 2 * n) := by
     exact_mod_cast hcount
   have hp1 : 1 ≤ p := by omega
   calc
-    (∑ y ∈ Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-        r3legRed p (y : r3legIntVec) ≠ 0),
-      (Fintype.card {w : r3legIso p // r3legInc hp3 w y} : ℤ)) =
+    (∑ y ∈ Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+        cp p (y : c7) ≠ 0),
+      (Fintype.card {w : cr p // cs hp3 w y} : ℤ)) =
         ∑ _y ∈ s, ((p - 1 : ℕ) : ℤ) := by
       apply Finset.sum_congr rfl
       intro y hy
-      have hyne : r3legRed p (y : r3legIntVec) ≠ 0 := (Finset.mem_filter.mp hy).2
-      exact_mod_cast r3leg_primitive_inc_card hp3 y (r3leg_mem_rep.mp y.2) hyne
+      have hyne : cp p (y : c7) ≠ 0 := (Finset.mem_filter.mp hy).2
+      exact_mod_cast ap hp3 y (bT.mp y.2) hyne
     _ = (s.card : ℤ) * ((p - 1 : ℕ) : ℤ) := by simp
     _ = (s.card : ℤ) * ((p : ℤ) - 1) := by rw [Nat.cast_sub hp1]; norm_num
     _ = ((Nat.threeSquareRepresentationCount (p ^ 2 * n) : ℤ) -
@@ -2345,53 +2345,53 @@ private lemma r3leg_primitive_inc_sum {p n : ℕ} [Fact (Nat.Prime p)]
           (Nat.threeSquareRepresentationCount (p ^ 2 * n) : ℤ) -
             Nat.threeSquareRepresentationCount n by omega]
 
-private lemma r3leg_zeroRed_inc_sum {p n : ℕ} [Fact (Nat.Prime p)]
+private lemma aJ {p n : ℕ} [Fact (Nat.Prime p)]
     (hp3 : 3 ≤ p) :
-    (∑ y ∈ Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-        r3legRed p (y : r3legIntVec) = 0),
-      (Fintype.card {w : r3legIso p // r3legInc hp3 w y} : ℤ)) =
-      ∑ x : r3legRepType n,
+    (∑ y ∈ Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+        cp p (y : c7) = 0),
+      (Fintype.card {w : cr p // cs hp3 w y} : ℤ)) =
+      ∑ x : c0 n,
         (Fintype.card
-          {w : r3legIso p // r3legInc hp3 w (r3legScale p (x : r3legIntVec))} : ℤ) := by
-  let e := r3leg_scaleRepEquiv (p := p) n
+          {w : cr p // cs hp3 w (cf p (x : c7))} : ℤ) := by
+  let e := aY (p := p) n
   calc
-    (∑ y ∈ Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-        r3legRed p (y : r3legIntVec) = 0),
-      (Fintype.card {w : r3legIso p // r3legInc hp3 w y} : ℤ)) =
-        ∑ y : {y : r3legRepType (p ^ 2 * n) //
-            r3legRed p (y : r3legIntVec) = 0},
-          (Fintype.card {w : r3legIso p // r3legInc hp3 w y} : ℤ) := by
+    (∑ y ∈ Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+        cp p (y : c7) = 0),
+      (Fintype.card {w : cr p // cs hp3 w y} : ℤ)) =
+        ∑ y : {y : c0 (p ^ 2 * n) //
+            cp p (y : c7) = 0},
+          (Fintype.card {w : cr p // cs hp3 w y} : ℤ) := by
       apply Finset.sum_subtype
       intro y
       simp
-    _ = ∑ x : r3legRepType n,
+    _ = ∑ x : c0 n,
         (Fintype.card
-          {w : r3legIso p // r3legInc hp3 w (r3legScale p (x : r3legIntVec))} : ℤ) := by
+          {w : cr p // cs hp3 w (cf p (x : c7))} : ℤ) := by
       symm
       apply Fintype.sum_equiv e
       intro x
       rfl
 
-private lemma r3leg_scaled_inc_sum {p n : ℕ} [Fact (Nat.Prime p)]
+private lemma aS {p n : ℕ} [Fact (Nat.Prime p)]
     (hp3 : 3 ≤ p) :
-    (∑ x : r3legRepType n,
+    (∑ x : c0 n,
       (Fintype.card
-        {w : r3legIso p // r3legInc hp3 w (r3legScale p (x : r3legIntVec))} : ℤ)) =
+        {w : cr p // cs hp3 w (cf p (x : c7))} : ℤ)) =
       ((Nat.threeSquareRepresentationCount n : ℤ) -
           (if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0)) *
           ((p : ℤ) - 1) * (1 + legendreSym p (-(n : ℤ))) +
         (if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0) *
           ((p : ℤ) ^ 2 - 1) := by
-  let f := fun x : r3legRepType n =>
+  let f := fun x : c0 n =>
     (Fintype.card
-      {w : r3legIso p // r3legInc hp3 w (r3legScale p (x : r3legIntVec))} : ℤ)
+      {w : cr p // cs hp3 w (cf p (x : c7))} : ℤ)
   let r' := if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0
   let s₀ := Finset.univ.filter
-    (fun x : r3legRepType n => r3legRed p (x : r3legIntVec) = 0)
+    (fun x : c0 n => cp p (x : c7) = 0)
   let s₁ := Finset.univ.filter
-    (fun x : r3legRepType n => r3legRed p (x : r3legIntVec) ≠ 0)
-  have hzeroCard : s₀.card = r' := r3leg_zeroRed_filter_card
-  have hnonzeroCard := r3leg_nonzeroRed_filter_card_add (p := p) (n := n)
+    (fun x : c0 n => cp p (x : c7) ≠ 0)
+  have hzeroCard : s₀.card = r' := aj
+  have hnonzeroCard := a8 (p := p) (n := n)
   have hnonzeroCardz : (s₁.card : ℤ) + (r' : ℤ) =
       Nat.threeSquareRepresentationCount n := by
     exact_mod_cast hnonzeroCard
@@ -2402,9 +2402,9 @@ private lemma r3leg_scaled_inc_sum {p n : ℕ} [Fact (Nat.Prime p)]
       (∑ x ∈ s₀, f x) = ∑ _x ∈ s₀, ((p ^ 2 - 1 : ℕ) : ℤ) := by
         apply Finset.sum_congr rfl
         intro x hx
-        have hx0 : r3legRed p (x : r3legIntVec) = 0 := (Finset.mem_filter.mp hx).2
+        have hx0 : cp p (x : c7) = 0 := (Finset.mem_filter.mp hx).2
         dsimp [f]
-        exact_mod_cast r3leg_scaled_inc_card_of_eq hp3 x hx0
+        exact_mod_cast ag hp3 x hx0
       _ = (s₀.card : ℤ) * ((p ^ 2 - 1 : ℕ) : ℤ) := by simp
       _ = (r' : ℤ) * ((p ^ 2 - 1 : ℕ) : ℤ) := by rw [hzeroCard]
       _ = (r' : ℤ) * ((p : ℤ) ^ 2 - 1) := by
@@ -2420,9 +2420,9 @@ private lemma r3leg_scaled_inc_sum {p n : ℕ} [Fact (Nat.Prime p)]
             (((p : ℤ) - 1) * (1 + legendreSym p (-(n : ℤ)))) := by
         apply Finset.sum_congr rfl
         intro x hx
-        have hxne : r3legRed p (x : r3legIntVec) ≠ 0 := (Finset.mem_filter.mp hx).2
+        have hxne : cp p (x : c7) ≠ 0 := (Finset.mem_filter.mp hx).2
         dsimp [f]
-        rw [r3leg_scaled_inc_card_of_ne hp3 x hxne, r3leg_quadraticChar_rep]
+        rw [af hp3 x hxne, aw]
       _ = (s₁.card : ℤ) *
           (((p : ℤ) - 1) * (1 + legendreSym p (-(n : ℤ)))) := by simp
       _ = ((Nat.threeSquareRepresentationCount n : ℤ) - (r' : ℤ)) *
@@ -2431,7 +2431,7 @@ private lemma r3leg_scaled_inc_sum {p n : ℕ} [Fact (Nat.Prime p)]
             (Nat.threeSquareRepresentationCount n : ℤ) - (r' : ℤ) by omega]
         ring
   have hsplit := Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
-    (p := fun x : r3legRepType n => r3legRed p (x : r3legIntVec) = 0) f
+    (p := fun x : c0 n => cp p (x : c7) = 0) f
   have hsplit' : (∑ x ∈ s₀, f x) + (∑ x ∈ s₁, f x) = ∑ x, f x := by
     simpa only [s₀, s₁, ne_eq] using hsplit
   change (∑ x, f x) = _
@@ -2439,7 +2439,7 @@ private lemma r3leg_scaled_inc_sum {p n : ℕ} [Fact (Nat.Prime p)]
   dsimp [r']
   ring
 
-private lemma r3leg_double_count {p n : ℕ} [Fact (Nat.Prime p)]
+private lemma bl {p n : ℕ} [Fact (Nat.Prime p)]
     (hp3 : 3 ≤ p) :
     ((p : ℤ) ^ 2 - 1) * Nat.threeSquareRepresentationCount n =
       ((p : ℤ) - 1) *
@@ -2450,36 +2450,36 @@ private lemma r3leg_double_count {p n : ℕ} [Fact (Nat.Prime p)]
             (if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0)) +
         ((p : ℤ) ^ 2 - 1) *
           (if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0) := by
-  let f := fun y : r3legRepType (p ^ 2 * n) =>
-    (Fintype.card {w : r3legIso p // r3legInc hp3 w y} : ℤ)
+  let f := fun y : c0 (p ^ 2 * n) =>
+    (Fintype.card {w : cr p // cs hp3 w y} : ℤ)
   have hp2 : 1 ≤ p ^ 2 :=
     Nat.one_le_iff_ne_zero.mpr (pow_ne_zero 2 (Fact.out : Nat.Prime p).ne_zero)
-  have htotalNat := r3leg_incidence_sum (n := n) hp3
-  have htotalCast : (∑ y : r3legRepType (p ^ 2 * n), f y) =
+  have htotalNat := b7 (n := n) hp3
+  have htotalCast : (∑ y : c0 (p ^ 2 * n), f y) =
       ((((p ^ 2 - 1) * Nat.threeSquareRepresentationCount n : ℕ) : ℤ)) := by
     dsimp [f]
     exact_mod_cast htotalNat
-  have htotal : (∑ y : r3legRepType (p ^ 2 * n), f y) =
+  have htotal : (∑ y : c0 (p ^ 2 * n), f y) =
       ((p : ℤ) ^ 2 - 1) * Nat.threeSquareRepresentationCount n := by
     rw [htotalCast, Nat.cast_mul, Nat.cast_sub hp2]
     push_cast
     rfl
   have hsplit := Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
-    (p := fun y : r3legRepType (p ^ 2 * n) => r3legRed p (y : r3legIntVec) = 0) f
+    (p := fun y : c0 (p ^ 2 * n) => cp p (y : c7) = 0) f
   have hsplit' :
-      (∑ y ∈ Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-          r3legRed p (y : r3legIntVec) = 0), f y) +
-        (∑ y ∈ Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-          r3legRed p (y : r3legIntVec) ≠ 0), f y) = ∑ y, f y := by
+      (∑ y ∈ Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+          cp p (y : c7) = 0), f y) +
+        (∑ y ∈ Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+          cp p (y : c7) ≠ 0), f y) = ∑ y, f y := by
     simpa only [ne_eq] using hsplit
   calc
     ((p : ℤ) ^ 2 - 1) * Nat.threeSquareRepresentationCount n = ∑ y, f y :=
       htotal.symm
     _ =
-        (∑ y ∈ Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-          r3legRed p (y : r3legIntVec) = 0), f y) +
-        (∑ y ∈ Finset.univ.filter (fun y : r3legRepType (p ^ 2 * n) =>
-          r3legRed p (y : r3legIntVec) ≠ 0), f y) := hsplit'.symm
+        (∑ y ∈ Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+          cp p (y : c7) = 0), f y) +
+        (∑ y ∈ Finset.univ.filter (fun y : c0 (p ^ 2 * n) =>
+          cp p (y : c7) ≠ 0), f y) := hsplit'.symm
     _ =
         (((Nat.threeSquareRepresentationCount n : ℤ) -
             (if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0)) *
@@ -2488,11 +2488,11 @@ private lemma r3leg_double_count {p n : ℕ} [Fact (Nat.Prime p)]
             ((p : ℤ) ^ 2 - 1)) +
         (((Nat.threeSquareRepresentationCount (p ^ 2 * n) : ℤ) -
             Nat.threeSquareRepresentationCount n) * ((p : ℤ) - 1)) := by
-      rw [r3leg_zeroRed_inc_sum hp3, r3leg_scaled_inc_sum hp3,
-        r3leg_primitive_inc_sum hp3]
+      rw [aJ hp3, aS hp3,
+        ax hp3]
     _ = _ := by ring
 
-private lemma r3leg_legendre_mul_correction_eq_zero {p n : ℕ}
+private lemma a1 {p n : ℕ}
     [Fact (Nat.Prime p)] :
     legendreSym p (-(n : ℤ)) *
       (if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0) = 0 := by
@@ -2512,8 +2512,8 @@ lemma r3leg_alpha_one {p n : ℕ} [Fact (Nat.Prime p)] (hp3 : 3 ≤ p) :
           Nat.threeSquareRepresentationCount n -
         (p : ℤ) *
           (if p ^ 2 ∣ n then Nat.threeSquareRepresentationCount (n / p ^ 2) else 0) := by
-  have hcount := r3leg_double_count (n := n) hp3
-  have hleg := r3leg_legendre_mul_correction_eq_zero (p := p) (n := n)
+  have hcount := bl (n := n) hp3
+  have hleg := a1 (p := p) (n := n)
   have hpne : (p : ℤ) - 1 ≠ 0 := by
     have : (1 : ℤ) < p := by exact_mod_cast (show 1 < p by omega)
     omega

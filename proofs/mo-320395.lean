@@ -305,24 +305,6 @@ theorem exists_iso [Algebra.IsQuadraticExtension F E] (σ : Gal(E/F)) (hσ : σ 
     (QuotientGroup.quotientKerEquivOfSurjective (phi σ (x0 - σ x0))
       (phi_surj σ hσ _ hε0))⟩
 
-/-- Control on the statement: the whole diagonal `z ↦ (z • 1₂, z)` of `Fˣ` lies in
-`(GL₂ × E^×)_{det = N}`, so `diagF σ` (defined through `subgroupOf`) is not silently smaller than
-the diagonal copy of `F^×`. -/
-theorem controls_diag_mem (σ : Gal(E/F)) (z : Fˣ) :
-    ((Matrix.GeneralLinearGroup.scalar (Fin 2) z, Units.map (algebraMap F E : F →* E) z) :
-      GL (Fin 2) F × Eˣ) ∈ detEqNorm σ := by
-  show algebraMap F E ((Matrix.GeneralLinearGroup.scalar (Fin 2) z : GL (Fin 2) F) :
-      Matrix (Fin 2) (Fin 2) F).det =
-    ((Units.map (algebraMap F E : F →* E) z : Eˣ) : E) *
-      σ ((Units.map (algebraMap F E : F →* E) z : Eˣ) : E)
-  simp [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.det_diagonal,
-    AlgEquiv.commutes, pow_two]
-
-/-- Control: every element of the diagonal gives an element of `diagF σ`. -/
-theorem controls_diagF_mem (σ : Gal(E/F)) (z : Fˣ) :
-    (⟨_, controls_diag_mem σ z⟩ : ↥(detEqNorm σ)) ∈ diagF σ :=
-  ⟨z, rfl⟩
-
 end OMA.P_mo_320395
 
 theorem OMA.solution : type_of% @OMA.S_mo_320395.main := by

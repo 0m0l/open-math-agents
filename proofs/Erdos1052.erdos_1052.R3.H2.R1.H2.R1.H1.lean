@@ -324,257 +324,257 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
   have ncd : c ≠ d := by
     rintro rfl; rw [Nat.coprime_self] at ccd; omega
   rcases Nat.lt_or_gt_of_ne nab with o0 | o0
-  · show False
+  ·
     rcases Nat.lt_or_gt_of_ne nac with o1 | o1
-    · show False
+    ·
       rcases Nat.lt_or_gt_of_ne nad with o2 | o2
-      · show False
+      ·
         rcases Nat.lt_or_gt_of_ne nbc with o3 | o3
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four a b c d (by omega) (by omega) (by omega) (by omega) cab cac cad cbc cbd ccd (by linarith [h])
-            · show False
+            ·
               exact upd1052_four a b d c (by omega) (by omega) (by omega) (by omega) cab cad cac cbd cbc ccd.symm (by linarith [h])
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               exact upd1052_four a d b c (by omega) (by omega) (by omega) (by omega) cad cab cac cbd.symm ccd.symm cbc (by linarith [h])
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four a c b d (by omega) (by omega) (by omega) (by omega) cac cab cad cbc.symm ccd cbd (by linarith [h])
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four a c d b (by omega) (by omega) (by omega) (by omega) cac cad cab ccd cbc.symm cbd.symm (by linarith [h])
-            · show False
+            ·
               exact upd1052_four a d c b (by omega) (by omega) (by omega) (by omega) cad cac cab ccd.symm cbd.symm cbc.symm (by linarith [h])
-      · show False
+      ·
         rcases Nat.lt_or_gt_of_ne nbc with o3 | o3
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               exact upd1052_four d a b c (by omega) (by omega) (by omega) (by omega) cad.symm cbd.symm ccd.symm cab cac cbc (by linarith [h])
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               exact upd1052_four d a c b (by omega) (by omega) (by omega) (by omega) cad.symm ccd.symm cbd.symm cac cab cbc.symm (by linarith [h])
-    · show False
+    ·
       rcases Nat.lt_or_gt_of_ne nad with o2 | o2
-      · show False
+      ·
         rcases Nat.lt_or_gt_of_ne nbc with o3 | o3
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four c a b d (by omega) (by omega) (by omega) (by omega) cac.symm cbc.symm ccd cab cad cbd (by linarith [h])
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four c a d b (by omega) (by omega) (by omega) (by omega) cac.symm ccd cbc.symm cad cab cbd.symm (by linarith [h])
-            · show False
+            ·
               omega
-      · show False
+      ·
         rcases Nat.lt_or_gt_of_ne nbc with o3 | o3
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four c d a b (by omega) (by omega) (by omega) (by omega) ccd cac.symm cbc.symm cad.symm cbd.symm cab (by linarith [h])
-            · show False
+            ·
               exact upd1052_four d c a b (by omega) (by omega) (by omega) (by omega) ccd.symm cad.symm cbd.symm cac.symm cbc.symm cab (by linarith [h])
-  · show False
+  ·
     rcases Nat.lt_or_gt_of_ne nac with o1 | o1
-    · show False
+    ·
       rcases Nat.lt_or_gt_of_ne nad with o2 | o2
-      · show False
+      ·
         rcases Nat.lt_or_gt_of_ne nbc with o3 | o3
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four b a c d (by omega) (by omega) (by omega) (by omega) cab.symm cbc cbd cac cad ccd (by linarith [h])
-            · show False
+            ·
               exact upd1052_four b a d c (by omega) (by omega) (by omega) (by omega) cab.symm cbd cbc cad cac ccd.symm (by linarith [h])
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-      · show False
+      ·
         rcases Nat.lt_or_gt_of_ne nbc with o3 | o3
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               exact upd1052_four b d a c (by omega) (by omega) (by omega) (by omega) cbd cab.symm cbc cad.symm ccd.symm cac (by linarith [h])
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               exact upd1052_four d b a c (by omega) (by omega) (by omega) (by omega) cbd.symm cad.symm ccd.symm cab.symm cbc cac (by linarith [h])
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-    · show False
+    ·
       rcases Nat.lt_or_gt_of_ne nad with o2 | o2
-      · show False
+      ·
         rcases Nat.lt_or_gt_of_ne nbc with o3 | o3
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four b c a d (by omega) (by omega) (by omega) (by omega) cbc cab.symm cbd cac.symm ccd cad (by linarith [h])
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four c b a d (by omega) (by omega) (by omega) (by omega) cbc.symm cac.symm ccd cab.symm cbd cad (by linarith [h])
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               omega
-      · show False
+      ·
         rcases Nat.lt_or_gt_of_ne nbc with o3 | o3
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four b c d a (by omega) (by omega) (by omega) (by omega) cbc cbd cab.symm ccd cac.symm cad.symm (by linarith [h])
-            · show False
+            ·
               exact upd1052_four b d c a (by omega) (by omega) (by omega) (by omega) cbd cbc cab.symm ccd.symm cad.symm cac.symm (by linarith [h])
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               omega
-            · show False
+            ·
               exact upd1052_four d b c a (by omega) (by omega) (by omega) (by omega) cbd.symm ccd.symm cad.symm cbc cab.symm cac.symm (by linarith [h])
-        · show False
+        ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four c b d a (by omega) (by omega) (by omega) (by omega) cbc.symm ccd cac.symm cbd cab.symm cad.symm (by linarith [h])
-            · show False
+            ·
               omega
-          · show False
+          ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
-            · show False
+            ·
               exact upd1052_four c d b a (by omega) (by omega) (by omega) (by omega) ccd cbc.symm cac.symm cbd.symm cad.symm cab.symm (by linarith [h])
-            · show False
+            ·
               exact upd1052_four d c b a (by omega) (by omega) (by omega) (by omega) ccd.symm cbd.symm cad.symm cbc.symm cac.symm cab.symm (by linarith [h])
 
 theorem upd1052_main : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1.H1 := by

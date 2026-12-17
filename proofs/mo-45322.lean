@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_45322
 import Mathlib
 
-namespace Mo45322
+namespace N0
 
 open MeasureTheory Filter Topology Set
 open scoped ENNReal NNReal BigOperators
@@ -21,7 +21,7 @@ noncomputable def Ks (s : ℝ) (p : ℝ × ℝ) : ℝ≥0∞ :=
 
 noncomputable def μ₂ (s : ℝ) : Measure (ℝ × ℝ) := μΩ.withDensity (Ks s)
 
-lemma measurableSet_Iset : MeasurableSet Iset := measurableSet_Icc
+lemma q44 : MeasurableSet Iset := measurableSet_Icc
 
 lemma μI_univ : μI Set.univ = 1 := by
   simp [μI, Iset, Real.volume_Icc]
@@ -47,17 +47,17 @@ instance instIsFiniteMeasureμΩ : IsFiniteMeasure μΩ := by
 lemma μΩ_univ : μΩ Set.univ = 1 := by
   rw [μΩ, ← Set.univ_prod_univ, Measure.prod_prod, μI_univ, mul_one]
 
-lemma ae_mem_Iset : ∀ᵐ x ∂μI, x ∈ Iset :=
-  ae_restrict_mem measurableSet_Iset
+lemma q102 : ∀ᵐ x ∂μI, x ∈ Iset :=
+  ae_restrict_mem q44
 
-lemma measurable_Ks (s : ℝ) : Measurable (Ks s) := by
+lemma q87 (s : ℝ) : Measurable (Ks s) := by
   unfold Ks
   refine Measurable.ite ?_ measurable_const ?_
   · exact (isClosed_eq continuous_fst continuous_snd).measurableSet
   · exact ENNReal.measurable_ofReal.comp
       (((continuous_fst.sub continuous_snd).abs.measurable).pow_const _)
 
-lemma Ks_symm (s : ℝ) (p : ℝ × ℝ) : Ks s p.swap = Ks s p := by
+lemma q132 (s : ℝ) (p : ℝ × ℝ) : Ks s p.swap = Ks s p := by
   unfold Ks
   simp only [Prod.fst_swap, Prod.snd_swap]
   by_cases h : p.2 = p.1
@@ -81,14 +81,14 @@ lemma ae_ne_diag_μΩ : ∀ᵐ p : ℝ × ℝ ∂μΩ, p.1 ≠ p.2 := by
   rw [ae_iff]
   simpa using μΩ_diag_eq_zero
 
-lemma Ks_pos_of_ne {s : ℝ} {p : ℝ × ℝ} (h : p.1 ≠ p.2) : 0 < Ks s p := by
+lemma q96 {s : ℝ} {p : ℝ × ℝ} (h : p.1 ≠ p.2) : 0 < Ks s p := by
   unfold Ks
   rw [if_neg h]
   exact ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (abs_pos.mpr (sub_ne_zero.mpr h)) _)
 
-lemma ae_Ks_ne_zero (s : ℝ) : ∀ᵐ p ∂μΩ, Ks s p ≠ 0 := by
+lemma q88 (s : ℝ) : ∀ᵐ p ∂μΩ, Ks s p ≠ 0 := by
   filter_upwards [ae_ne_diag_μΩ] with p hp
-  exact (Ks_pos_of_ne hp).ne'
+  exact (q96 hp).ne'
 
 lemma sigmaFinite_μ₂ (s : ℝ) (hs : 0 < s) : SigmaFinite (μ₂ s) := by
   refine ⟨⟨{
@@ -158,9 +158,9 @@ lemma μΩ_absolutelyContinuous_μ₂ (s : ℝ) : μΩ ≪ μ₂ s := by
   refine Measure.AbsolutelyContinuous.mk fun A hA hA0 => ?_
   rw [μ₂, withDensity_apply _ hA] at hA0
   have hae : ∀ᵐ p ∂(μΩ.restrict A), Ks s p = 0 :=
-    (lintegral_eq_zero_iff (measurable_Ks s)).mp hA0
+    (lintegral_eq_zero_iff (q87 s)).mp hA0
   have hae2 : ∀ᵐ p ∂(μΩ.restrict A), Ks s p ≠ 0 :=
-    ae_restrict_of_ae (ae_Ks_ne_zero s)
+    ae_restrict_of_ae (q88 s)
   have hfalse : ∀ᵐ _ ∂(μΩ.restrict A), False := by
     filter_upwards [hae, hae2] with p h1 h2
     exact h2 h1
@@ -175,48 +175,48 @@ lemma ae_μ₂_iff_ae_μΩ {s : ℝ} {P : ℝ × ℝ → Prop} :
 
 /-! Section 2: L2 norm helpers and 1D power integral bounds -/
 
-lemma lintegral_ofReal_sq_eq_enorm_sq {α : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma q0 {α : Type*} [MeasurableSpace α] {μ : Measure α}
     (f : α → ℝ) :
     ∫⁻ a, ENNReal.ofReal (f a ^ 2) ∂μ = ∫⁻ a, ‖f a‖ₑ ^ (2 : ℝ) ∂μ := by
   apply lintegral_congr
   intro a
   rw [Real.enorm_eq_ofReal_abs, ENNReal.rpow_two, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
 
-lemma Lp_norm_sq_eq_lintegral {α : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma q19 {α : Type*} [MeasurableSpace α] {μ : Measure α}
     (f : Lp ℝ 2 μ) :
     ‖f‖ ^ 2 = (∫⁻ a, ENNReal.ofReal ((f : α → ℝ) a ^ 2) ∂μ).toReal := by
   have h1 : ‖f‖ = (eLpNorm (f : α → ℝ) 2 μ).toReal := Lp.norm_def f
   have h2 : eLpNorm (f : α → ℝ) 2 μ =
       (∫⁻ a, ENNReal.ofReal ((f : α → ℝ) a ^ 2) ∂μ) ^ (1 / 2 : ℝ) := by
     rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num)]
-    simp only [ENNReal.toReal_ofNat, lintegral_ofReal_sq_eq_enorm_sq]
+    simp only [ENNReal.toReal_ofNat, q0]
   rw [h1, h2, ← ENNReal.toReal_rpow, ← Real.rpow_two, ← Real.rpow_mul ENNReal.toReal_nonneg]
   norm_num
 
-lemma Lp_ofReal_norm_sq_eq_lintegral {α : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma q1 {α : Type*} [MeasurableSpace α] {μ : Measure α}
     (f : Lp ℝ 2 μ) :
     ENNReal.ofReal (‖f‖ ^ 2) = ∫⁻ a, ENNReal.ofReal ((f : α → ℝ) a ^ 2) ∂μ := by
   have hlt : ∫⁻ a, ENNReal.ofReal ((f : α → ℝ) a ^ 2) ∂μ < ⊤ := by
     have hfin := Lp.eLpNorm_lt_top f
     rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num)] at hfin
     simp only [ENNReal.toReal_ofNat] at hfin
-    rw [lintegral_ofReal_sq_eq_enorm_sq]
+    rw [q0]
     by_contra htop
     have heq : ∫⁻ a, ‖(f : α → ℝ) a‖ₑ ^ (2 : ℝ) ∂μ = ⊤ := eq_top_iff.mpr (not_lt.mp htop)
     rw [heq, ENNReal.top_rpow_of_pos (by positivity)] at hfin
     exact lt_irrefl ⊤ hfin
-  rw [Lp_norm_sq_eq_lintegral, ENNReal.ofReal_toReal hlt.ne]
+  rw [q19, ENNReal.ofReal_toReal hlt.ne]
 
-lemma memLp_two_of_lintegral_lt_top {α : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma q3 {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ} (hf : AEStronglyMeasurable f μ)
     (hfin : ∫⁻ a, ENNReal.ofReal (f a ^ 2) ∂μ < ⊤) :
     MemLp f 2 μ := by
   refine ⟨hf, ?_⟩
   rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num)]
-  simp only [ENNReal.toReal_ofNat, ← lintegral_ofReal_sq_eq_enorm_sq]
+  simp only [ENNReal.toReal_ofNat, ← q0]
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin.ne
 
-lemma Lp_coeFn_finset_sum {ι α : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma q36 {ι α : Type*} [MeasurableSpace α] {μ : Measure α}
     (S : Finset ι) (f : ι → Lp ℝ 2 μ) :
     ((∑ i ∈ S, f i : Lp ℝ 2 μ) : α → ℝ) =ᵐ[μ] fun x => ∑ i ∈ S, (f i : α → ℝ) x := by
   classical
@@ -231,7 +231,7 @@ lemma Lp_coeFn_finset_sum {ι α : Type*} [MeasurableSpace α] {μ : Measure α}
     simp only [Pi.add_apply] at hx1
     rw [hx1, hxih, Finset.sum_insert ha]
 
-lemma lintegral_Ioo_sub_rpow_le {s a x : ℝ} (hs : 0 < s) (ha0 : 0 ≤ a) (hax : a < x) :
+lemma q14 {s a x : ℝ} (hs : 0 < s) (ha0 : 0 ≤ a) (hax : a < x) :
     ∫⁻ y in Set.Ioo 0 a, ENNReal.ofReal ((x - y) ^ (-(1 + 2 * s))) ≤
       ENNReal.ofReal ((x - a) ^ (-2 * s) / (2 * s)) := by
   by_cases ha : a = 0
@@ -282,7 +282,7 @@ lemma lintegral_Ioo_sub_rpow_le {s a x : ℝ} (hs : 0 < s) (ha0 : 0 ≤ a) (hax 
       exact div_nonneg (Real.rpow_nonneg hx0 _) (by linarith)
     linarith
 
-lemma lintegral_Ioo_rsub_rpow_le {s b x : ℝ} (hs : 0 < s) (hxb : x < b) (hb1 : b ≤ 1) :
+lemma q10 {s b x : ℝ} (hs : 0 < s) (hxb : x < b) (hb1 : b ≤ 1) :
     ∫⁻ y in Set.Ioo b 1, ENNReal.ofReal ((y - x) ^ (-(1 + 2 * s))) ≤
       ENNReal.ofReal ((b - x) ^ (-2 * s) / (2 * s)) := by
   by_cases hb : b = 1
@@ -333,7 +333,7 @@ lemma lintegral_Ioo_rsub_rpow_le {s b x : ℝ} (hs : 0 < s) (hxb : x < b) (hb1 :
     dsimp only [F]
     linarith
 
-lemma lintegral_Ioo_left_rpow_eq {s a b : ℝ} (hs : s < 1 / 2) (hab : a ≤ b) :
+lemma q11 {s a b : ℝ} (hs : s < 1 / 2) (hab : a ≤ b) :
     ∫⁻ x in Set.Ioo a b, ENNReal.ofReal ((x - a) ^ (-2 * s)) =
       ENNReal.ofReal ((b - a) ^ (1 - 2 * s) / (1 - 2 * s)) := by
   have hr : (-1 : ℝ) < -2 * s := by linarith
@@ -356,7 +356,7 @@ lemma lintegral_Ioo_left_rpow_eq {s a b : ℝ} (hs : s < 1 / 2) (hab : a ≤ b) 
       (ae_restrict_of_forall_mem measurableSet_Ioc hnonneg),
     ← intervalIntegral.integral_of_le hab, hval]
 
-lemma lintegral_Ioo_right_rpow_eq {s a b : ℝ} (hs : s < 1 / 2) (hab : a ≤ b) :
+lemma q7 {s a b : ℝ} (hs : s < 1 / 2) (hab : a ≤ b) :
     ∫⁻ x in Set.Ioo a b, ENNReal.ofReal ((b - x) ^ (-2 * s)) =
       ENNReal.ofReal ((b - a) ^ (1 - 2 * s) / (1 - 2 * s)) := by
   have hr : (-1 : ℝ) < -2 * s := by linarith
@@ -381,9 +381,9 @@ lemma lintegral_Ioo_right_rpow_eq {s a b : ℝ} (hs : s < 1 / 2) (hab : a ≤ b)
 
 /-! Section 3: Ambient Hilbert space H and linear isometric equivalence to Hilbert -/
 
-abbrev AmbSpace (s : ℝ) := WithLp 2 (Lp ℝ 2 μI × Lp ℝ 2 (μ₂ s))
+abbrev q126 (s : ℝ) := WithLp 2 (Lp ℝ 2 μI × Lp ℝ 2 (μ₂ s))
 
-def Hsub (s : ℝ) : Submodule ℝ (AmbSpace s) where
+def Hsub (s : ℝ) : Submodule ℝ (q126 s) where
   carrier := { x | ∀ᵐ p ∂μΩ, (x.snd : ℝ × ℝ → ℝ) p = (x.fst : ℝ → ℝ) p.1 - (x.fst : ℝ → ℝ) p.2 }
   zero_mem' := by
     have h1 : ((0 : Lp ℝ 2 μI) : ℝ → ℝ) =ᵐ[μI] 0 := Lp.coeFn_zero ℝ 2 μI
@@ -421,7 +421,7 @@ def Hsub (s : ℝ) : Submodule ℝ (AmbSpace s) where
     rw [hFp, hxp, hfap, hfbp]
     ring
 
-lemma isClosed_Hsub (s : ℝ) : IsClosed (Hsub s : Set (AmbSpace s)) := by
+lemma q89 (s : ℝ) : IsClosed (Hsub s : Set (q126 s)) := by
   rw [← isSeqClosed_iff_isClosed]
   intro u x hu hlim
   have hlim1 : Tendsto (fun n => (u n).fst) atTop (𝓝 x.fst) :=
@@ -452,20 +452,20 @@ lemma isClosed_Hsub (s : ℝ) : IsClosed (Hsub s : Set (AmbSpace s)) := by
   rw [heq] at h2p
   exact tendsto_nhds_unique h2p hdiff
 
-lemma completeSpace_Hsub (s : ℝ) : CompleteSpace (Hsub s) :=
-  (isClosed_Hsub s).completeSpace_coe
+lemma q45 (s : ℝ) : CompleteSpace (Hsub s) :=
+  (q89 s).completeSpace_coe
 
-lemma secondCountable_Hsub (s : ℝ) (hs : 0 < s) : SecondCountableTopology (Hsub s) := by
+lemma q30 (s : ℝ) (hs : 0 < s) : SecondCountableTopology (Hsub s) := by
   have : SigmaFinite (μ₂ s) := sigmaFinite_μ₂ s hs
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨by norm_num⟩
   have : SecondCountableTopology (Lp ℝ 2 μI) := inferInstance
   have : SecondCountableTopology (Lp ℝ 2 (μ₂ s)) := inferInstance
   have : SecondCountableTopology (Lp ℝ 2 μI × Lp ℝ 2 (μ₂ s)) := inferInstance
-  have : SecondCountableTopology (AmbSpace s) :=
+  have : SecondCountableTopology (q126 s) :=
     (WithLp.prodContinuousLinearEquiv 2 ℝ (Lp ℝ 2 μI) (Lp ℝ 2 (μ₂ s))).toHomeomorph.secondCountableTopology
   infer_instance
 
-lemma Hsub_fst_finset_sum {ι : Type*} {s : ℝ} (S : Finset ι) (v : ι → Hsub s) :
+lemma q37 {ι : Type*} {s : ℝ} (S : Finset ι) (v : ι → Hsub s) :
     ((∑ i ∈ S, v i : Hsub s).1.fst : Lp ℝ 2 μI) = ∑ i ∈ S, (v i).1.fst := by
   classical
   induction S using Finset.induction_on with
@@ -475,13 +475,13 @@ lemma Hsub_fst_finset_sum {ι : Type*} {s : ℝ} (S : Finset ι) (v : ι → Hsu
     change (v a).1.fst + (∑ i ∈ t, v i).1.fst = _
     rw [ih]
 
-lemma Hsub_norm_sq_eq {s : ℝ} (g : Hsub s) {f : ℝ → ℝ} (hf : (g.1.fst : ℝ → ℝ) =ᵐ[μI] f) :
+lemma q74 {s : ℝ} (g : Hsub s) {f : ℝ → ℝ} (hf : (g.1.fst : ℝ → ℝ) =ᵐ[μI] f) :
     ‖g‖ ^ 2 = (∫⁻ x, ENNReal.ofReal (f x ^ 2) ∂μI).toReal +
       (∫⁻ p, ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ).toReal := by
   have hnorm : ‖g‖ ^ 2 = ‖g.1.fst‖ ^ 2 + ‖g.1.snd‖ ^ 2 := by
     change ‖g.1‖ ^ 2 = _
     exact WithLp.prod_norm_sq_eq_of_L2 g.1
-  rw [hnorm, Lp_norm_sq_eq_lintegral g.1.fst, Lp_norm_sq_eq_lintegral g.1.snd]
+  rw [hnorm, q19 g.1.fst, q19 g.1.snd]
   congr 1
   · congr 1
     apply lintegral_congr_ae
@@ -497,7 +497,7 @@ lemma Hsub_norm_sq_eq {s : ℝ} (g : Hsub s) {f : ℝ → ℝ} (hf : (g.1.fst : 
       ENNReal.measurable_ofReal.comp_aemeasurable
         (((Lp.aestronglyMeasurable g.1.snd).aemeasurable.mono_ac (μΩ_absolutelyContinuous_μ₂ s)).pow_const 2)
     change ∫⁻ p, ENNReal.ofReal ((g.1.snd : ℝ × ℝ → ℝ) p ^ 2) ∂(μΩ.withDensity (Ks s)) = _
-    rw [lintegral_withDensity_eq_lintegral_mul₀ (measurable_Ks s).aemeasurable haesm]
+    rw [lintegral_withDensity_eq_lintegral_mul₀ (q87 s).aemeasurable haesm]
     apply lintegral_congr_ae
     filter_upwards [hF] with p hp
     simp only [Pi.mul_apply]
@@ -508,15 +508,15 @@ noncomputable def mkH {s : ℝ} (f : ℝ → ℝ)
     (hf_fin : ∫⁻ x, ENNReal.ofReal (f x ^ 2) ∂μI < ⊤)
     (hF_fin : ∫⁻ p, ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ < ⊤) :
     Hsub s :=
-  let hf_lp : MemLp f 2 μI := memLp_two_of_lintegral_lt_top hf_meas.aestronglyMeasurable hf_fin
+  let hf_lp : MemLp f 2 μI := q3 hf_meas.aestronglyMeasurable hf_fin
   let hF_meas : Measurable (fun p : ℝ × ℝ => f p.1 - f p.2) :=
     (hf_meas.comp measurable_fst).sub (hf_meas.comp measurable_snd)
   let hF_lp : MemLp (fun p : ℝ × ℝ => f p.1 - f p.2) 2 (μ₂ s) := by
-    apply memLp_two_of_lintegral_lt_top hF_meas.aestronglyMeasurable
+    apply q3 hF_meas.aestronglyMeasurable
     have hm : Measurable (fun p : ℝ × ℝ => ENNReal.ofReal ((f p.1 - f p.2) ^ 2)) :=
       ENNReal.measurable_ofReal.comp (hF_meas.pow_const 2)
     change ∫⁻ p, ENNReal.ofReal ((f p.1 - f p.2) ^ 2) ∂(μΩ.withDensity (Ks s)) < ⊤
-    rw [lintegral_withDensity_eq_lintegral_mul μΩ (measurable_Ks s) hm]
+    rw [lintegral_withDensity_eq_lintegral_mul μΩ (q87 s) hm]
     simpa [mul_comm] using hF_fin
   ⟨WithLp.toLp 2 (hf_lp.toLp f, hF_lp.toLp (fun p => f p.1 - f p.2)), by
     have h1 : ((hf_lp.toLp f : Lp ℝ 2 μI) : ℝ → ℝ) =ᵐ[μI] f := hf_lp.coeFn_toLp
@@ -529,13 +529,13 @@ noncomputable def mkH {s : ℝ} (f : ℝ → ℝ)
       ((hf_lp.toLp f : Lp ℝ 2 μI) : ℝ → ℝ) p.1 - ((hf_lp.toLp f : Lp ℝ 2 μI) : ℝ → ℝ) p.2
     rw [h2p, h1ap, h1bp]⟩
 
-lemma mkH_fst_ae {s : ℝ} (f : ℝ → ℝ) (hf_meas : Measurable f)
+lemma q112 {s : ℝ} (f : ℝ → ℝ) (hf_meas : Measurable f)
     (hf_fin : ∫⁻ x, ENNReal.ofReal (f x ^ 2) ∂μI < ⊤)
     (hF_fin : ∫⁻ p, ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ < ⊤) :
     ((mkH f hf_meas hf_fin hF_fin).1.fst : ℝ → ℝ) =ᵐ[μI] f :=
-  (memLp_two_of_lintegral_lt_top hf_meas.aestronglyMeasurable hf_fin).coeFn_toLp
+  (q3 hf_meas.aestronglyMeasurable hf_fin).coeFn_toLp
 
-lemma indicator_Icc_energy_lt_top {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
+lemma q8 {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
     (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) :
     ∫⁻ p, ENNReal.ofReal
       (((Set.Icc a b).indicator (1 : ℝ → ℝ) p.1 - (Set.Icc a b).indicator (1 : ℝ → ℝ) p.2) ^ 2) *
@@ -543,8 +543,8 @@ lemma indicator_Icc_energy_lt_top {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
   let χ : ℝ → ℝ := (Set.Icc a b).indicator (1 : ℝ → ℝ)
   let S₁ : Set (ℝ × ℝ) := Set.Icc a b ×ˢ (Iset \ Set.Icc a b)
   let S₂ : Set (ℝ × ℝ) := (Iset \ Set.Icc a b) ×ˢ Set.Icc a b
-  have hS₁ : MeasurableSet S₁ := measurableSet_Icc.prod (measurableSet_Iset.diff measurableSet_Icc)
-  have hS₂ : MeasurableSet S₂ := (measurableSet_Iset.diff measurableSet_Icc).prod measurableSet_Icc
+  have hS₁ : MeasurableSet S₁ := measurableSet_Icc.prod (q44.diff measurableSet_Icc)
+  have hS₂ : MeasurableSet S₂ := (q44.diff measurableSet_Icc).prod measurableSet_Icc
   have hsplit : ∀ p : ℝ × ℝ,
       ENNReal.ofReal ((χ p.1 - χ p.2) ^ 2) * Ks s p ≤
         S₁.indicator (Ks s) p + S₂.indicator (Ks s) p +
@@ -561,24 +561,24 @@ lemma indicator_Icc_energy_lt_top {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
       · simp [χ, h1, h2]
     · simp [hpI]
   have hcompl_zero : ∫⁻ p, (Iset ×ˢ Iset)ᶜ.indicator (fun _ => (⊤ : ℝ≥0∞)) p ∂μΩ = 0 := by
-    rw [lintegral_indicator (measurableSet_Iset.prod measurableSet_Iset).compl]
+    rw [lintegral_indicator (q44.prod q44).compl]
     have hμ0 : μΩ (Iset ×ˢ Iset)ᶜ = 0 := by
       have hprod : μΩ (Iset ×ˢ Iset) = 1 := by rw [μΩ, Measure.prod_prod, μI_Iset, mul_one]
-      rw [measure_compl (measurableSet_Iset.prod measurableSet_Iset) (measure_ne_top _ _),
+      rw [measure_compl (q44.prod q44) (measure_ne_top _ _),
         μΩ_univ, hprod, tsub_self]
     rw [setLIntegral_measure_zero _ _ hμ0]
   have hsymm : ∫⁻ p, S₂.indicator (Ks s) p ∂μΩ = ∫⁻ p, S₁.indicator (Ks s) p ∂μΩ := by
     have hmp : MeasurePreserving Prod.swap μΩ μΩ := Measure.measurePreserving_swap
-    rw [← hmp.lintegral_comp ((measurable_Ks s).indicator hS₁)]
+    rw [← hmp.lintegral_comp ((q87 s).indicator hS₁)]
     apply lintegral_congr
     intro p
     by_cases h : p.swap ∈ S₁
     · have h' : p ∈ S₂ := ⟨h.2, h.1⟩
-      simp [h, h', Ks_symm]
+      simp [h, h', q132]
     · have h' : p ∉ S₂ := fun hp => h ⟨hp.2, hp.1⟩
       simp [h, h']
   have hcross : ∫⁻ p, S₁.indicator (Ks s) p ∂μΩ < ⊤ := by
-    rw [μΩ, lintegral_prod _ ((measurable_Ks s).indicator hS₁).aemeasurable]
+    rw [μΩ, lintegral_prod _ ((q87 s).indicator hS₁).aemeasurable]
     have houter : ∫⁻ x, (∫⁻ y, S₁.indicator (Ks s) (x, y) ∂μI) ∂μI ≤
         ∫⁻ x in Set.Ioo a b,
           (ENNReal.ofReal ((x - a) ^ (-2 * s) / (2 * s)) +
@@ -621,7 +621,7 @@ lemma indicator_Icc_energy_lt_top {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
           · exact Or.inl (Or.inr ⟨hyb, lt_of_le_of_ne hy1 hyo⟩)
       have hinner_eq : ∫⁻ y, S₁.indicator (Ks s) (x, y) ∂μI =
           ∫⁻ y in Iset \ Set.Icc a b, Ks s (x, y) ∂μI := by
-        rw [← lintegral_indicator (measurableSet_Iset.diff measurableSet_Icc)]
+        rw [← lintegral_indicator (q44.diff measurableSet_Icc)]
         apply lintegral_congr
         intro y
         have hxcc : x ∈ Set.Icc a b := ⟨hx.1.le, hx.2.le⟩
@@ -654,8 +654,8 @@ lemma indicator_Icc_energy_lt_top {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
                 rw [if_neg hne, abs_sub_comm, abs_of_pos (by linarith [hx.2, hy.1])]
         _ ≤ ENNReal.ofReal ((x - a) ^ (-2 * s) / (2 * s)) +
               ENNReal.ofReal ((b - x) ^ (-2 * s) / (2 * s)) :=
-              add_le_add (lintegral_Ioo_sub_rpow_le hs0 ha0 hx.1)
-                (lintegral_Ioo_rsub_rpow_le hs0 hx.2 hb1)
+              add_le_add (q14 hs0 ha0 hx.1)
+                (q10 hs0 hx.2 hb1)
     have hm1 : Measurable (fun x : ℝ => ENNReal.ofReal ((x - a) ^ (-2 * s) / (2 * s))) :=
       ENNReal.measurable_ofReal.comp
         (((measurable_id.sub measurable_const).pow_const _).div_const _)
@@ -675,7 +675,7 @@ lemma indicator_Icc_energy_lt_top {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
               have hm1' : Measurable (fun x : ℝ => ENNReal.ofReal ((x - a) ^ (-2 * s))) :=
                 ENNReal.measurable_ofReal.comp ((measurable_id.sub measurable_const).pow_const _)
               simp_rw [hpull]
-              rw [lintegral_const_mul _ hm1', lintegral_Ioo_left_rpow_eq hs hab]
+              rw [lintegral_const_mul _ hm1', q11 hs hab]
               exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
             have h2 : ∫⁻ x in Set.Ioo a b, ENNReal.ofReal ((b - x) ^ (-2 * s) / (2 * s)) < ⊤ := by
               have hpull : ∀ x : ℝ, ENNReal.ofReal ((b - x) ^ (-2 * s) / (2 * s)) =
@@ -684,11 +684,11 @@ lemma indicator_Icc_energy_lt_top {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
               have hm2' : Measurable (fun x : ℝ => ENNReal.ofReal ((b - x) ^ (-2 * s))) :=
                 ENNReal.measurable_ofReal.comp ((measurable_const.sub measurable_id).pow_const _)
               simp_rw [hpull]
-              rw [lintegral_const_mul _ hm2', lintegral_Ioo_right_rpow_eq hs hab]
+              rw [lintegral_const_mul _ hm2', q7 hs hab]
               exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
             exact ENNReal.add_lt_top.mpr ⟨h1, h2⟩
-  have hmS1 : Measurable (fun p : ℝ × ℝ => S₁.indicator (Ks s) p) := (measurable_Ks s).indicator hS₁
-  have hmS2 : Measurable (fun p : ℝ × ℝ => S₂.indicator (Ks s) p) := (measurable_Ks s).indicator hS₂
+  have hmS1 : Measurable (fun p : ℝ × ℝ => S₁.indicator (Ks s) p) := (q87 s).indicator hS₁
+  have hmS2 : Measurable (fun p : ℝ × ℝ => S₂.indicator (Ks s) p) := (q87 s).indicator hS₂
   have hmS12 : Measurable (fun p : ℝ × ℝ => S₁.indicator (Ks s) p + S₂.indicator (Ks s) p) :=
     hmS1.add hmS2
   have hle : ∫⁻ p, ENNReal.ofReal ((χ p.1 - χ p.2) ^ 2) * Ks s p ∂μΩ ≤
@@ -705,7 +705,7 @@ lemma indicator_Icc_energy_lt_top {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
   rw [hcompl_zero, add_zero, hsymm] at hle
   exact lt_of_le_of_lt hle (ENNReal.add_lt_top.mpr ⟨hcross, hcross⟩)
 
-noncomputable def indicatorH {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
+noncomputable def q113 {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
     (a b : ℝ) (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) : Hsub s :=
   mkH ((Set.Icc a b).indicator (1 : ℝ → ℝ))
     (measurable_const.indicator measurableSet_Icc)
@@ -717,29 +717,29 @@ noncomputable def indicatorH {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
             ≤ ∫⁻ _, (1 : ℝ≥0∞) ∂μI := lintegral_mono hle
         _ = 1 := by simp [μI_univ]
         _ < ⊤ := ENNReal.one_lt_top)
-    (indicator_Icc_energy_lt_top hs0 hs ha0 hab hb1)
+    (q8 hs0 hs ha0 hab hb1)
 
-lemma indicatorH_fst_ae {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
+lemma q53 {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
     (a b : ℝ) (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) :
-    ((indicatorH hs0 hs a b ha0 hab hb1).1.fst : ℝ → ℝ) =ᵐ[μI]
+    ((q113 hs0 hs a b ha0 hab hb1).1.fst : ℝ → ℝ) =ᵐ[μI]
       (Set.Icc a b).indicator (1 : ℝ → ℝ) :=
-  mkH_fst_ae _ _ _ _
+  q112 _ _ _ _
 
-lemma linearIndependent_indicators {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2) :
+lemma q6 {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2) :
     LinearIndependent ℝ (fun k : ℕ =>
-      indicatorH hs0 hs (1 / ((k : ℝ) + 2)) (1 / ((k : ℝ) + 1))
+      q113 hs0 hs (1 / ((k : ℝ) + 2)) (1 / ((k : ℝ) + 1))
         (by positivity)
         (by apply one_div_le_one_div_of_le (by positivity); linarith)
         (by rw [div_le_one (by positivity)]; linarith)) := by
   rw [linearIndependent_iff']
   intro S c hsum k hk
   let v : ℕ → Hsub s := fun j =>
-    indicatorH hs0 hs (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1))
+    q113 hs0 hs (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1))
       (by positivity) (by apply one_div_le_one_div_of_le (by positivity); linarith)
       (by rw [div_le_one (by positivity)]; linarith)
   have hsum_val : (∑ j ∈ S, c j • (v j).1.fst : Lp ℝ 2 μI) = 0 := by
     have h1 : (∑ j ∈ S, c j • v j).1.fst = (0 : Hsub s).1.fst := congrArg (fun z => z.1.fst) hsum
-    rw [Hsub_fst_finset_sum] at h1
+    rw [q37] at h1
     exact h1
   have hae_sum : ∀ᵐ x ∂μI, (∑ j ∈ S, c j * (Set.Icc (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1))).indicator
       (1 : ℝ → ℝ) x) = 0 := by
@@ -751,10 +751,10 @@ lemma linearIndependent_indicators {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2) :
       have hterm : ∀ j : ℕ, ((c j • (v j).1.fst : Lp ℝ 2 μI) : ℝ → ℝ) =ᵐ[μI]
           fun x => c j * (Set.Icc (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1))).indicator (1 : ℝ → ℝ) x := by
         intro j
-        filter_upwards [Lp.coeFn_smul (c j) (v j).1.fst, indicatorH_fst_ae hs0 hs _ _ _ _ _] with x hx1 hx2
+        filter_upwards [Lp.coeFn_smul (c j) (v j).1.fst, q53 hs0 hs _ _ _ _ _] with x hx1 hx2
         simp only [Pi.smul_apply, smul_eq_mul] at hx1
         rw [hx1, hx2]
-      have hsum_ae := Lp_coeFn_finset_sum S (fun j => c j • (v j).1.fst)
+      have hsum_ae := q36 S (fun j => c j • (v j).1.fst)
       have hall : ∀ᵐ x ∂μI, ∀ j ∈ S, ((c j • (v j).1.fst : Lp ℝ 2 μI) : ℝ → ℝ) x =
           c j * (Set.Icc (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1))).indicator (1 : ℝ → ℝ) x :=
         (ae_ball_iff S.countable_toSet).mpr (fun j _ => hterm j)
@@ -804,7 +804,7 @@ lemma linearIndependent_indicators {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2) :
   rw [Finset.sum_congr rfl hterm_eq, Finset.sum_ite_eq' S k, if_pos hk] at hxsum
   exact hxsum
 
-noncomputable def lpReindex {ι₁ ι₂ : Type*} (π : ι₁ ≃ ι₂) :
+noncomputable def q120 {ι₁ ι₂ : Type*} (π : ι₁ ≃ ι₂) :
     lp (fun _ : ι₁ => ℝ) 2 ≃ₗᵢ[ℝ] lp (fun _ : ι₂ => ℝ) 2 where
   toFun x :=
     ⟨fun n => (x : ι₁ → ℝ) (π.symm n), by
@@ -832,10 +832,10 @@ noncomputable def lpReindex {ι₁ ι₂ : Type*} (π : ι₁ ≃ ι₂) :
     congr 1
     exact Equiv.tsum_eq π.symm (fun i => ‖(x : ι₁ → ℝ) i‖ ^ (2 : ℝ≥0∞).toReal)
 
-lemma exists_equiv_hilbert {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2) :
+lemma q31 {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2) :
     Nonempty (Hsub s ≃ₗᵢ[ℝ] OMA.S_mo_45322.Hilbert) := by
-  have : CompleteSpace (Hsub s) := completeSpace_Hsub s
-  have : SecondCountableTopology (Hsub s) := secondCountable_Hsub s hs0
+  have : CompleteSpace (Hsub s) := q45 s
+  have : SecondCountableTopology (Hsub s) := q30 s hs0
   obtain ⟨w, b, _⟩ := exists_hilbertBasis ℝ (Hsub s)
   have hw_count : Countable w := by
     obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense (Hsub s)
@@ -875,7 +875,7 @@ lemma exists_equiv_hilbert {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2) :
           map_add' := fun _ _ => rfl
           map_smul' := fun _ _ => rfl }
     have : FiniteDimensional ℝ (Hsub s) := Module.Finite.equiv efin.symm
-    have hli := linearIndependent_indicators hs0 hs
+    have hli := q6 hs0 hs
     have hcard := hli.cardinal_lift_le_rank
     have hfin : Module.rank ℝ (Hsub s) < Cardinal.aleph0 := Module.rank_lt_aleph0 ℝ (Hsub s)
     have hnat : Cardinal.aleph0 ≤ Cardinal.lift.{0, 0} (Cardinal.mk ℕ) := by simp
@@ -886,7 +886,7 @@ lemma exists_equiv_hilbert {s : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2) :
   have : Encodable w := Encodable.ofCountable w
   have : Infinite w := hw_inf
   obtain ⟨π⟩ : Nonempty (w ≃ ℕ) := ⟨(Denumerable.ofEncodableOfInfinite w).eqv w⟩
-  exact ⟨b.repr.trans (lpReindex π)⟩
+  exact ⟨b.repr.trans (q120 π)⟩
 
 /-! Section 4: Integer-valued subgroup Gsub, transfer, and impossibility for β > α -/
 
@@ -912,7 +912,7 @@ def Gsub (s : ℝ) : AddSubgroup (Hsub s) where
     simp only [Pi.neg_apply] at hnx
     exact ⟨-n, by rw [Int.cast_neg, hnx, hn]⟩
 
-lemma isClosed_Gsub (s : ℝ) : IsClosed (Gsub s : Set (Hsub s)) := by
+lemma q90 (s : ℝ) : IsClosed (Gsub s : Set (Hsub s)) := by
   rw [← isSeqClosed_iff_isClosed]
   intro u g hu hlim
   have hlim1 : Tendsto (fun n => (u n).1.fst) atTop (𝓝 g.1.fst) :=
@@ -923,15 +923,15 @@ lemma isClosed_Gsub (s : ℝ) : IsClosed (Gsub s : Set (Hsub s)) := by
   filter_upwards [hφ_ae, hall] with x hxp hmem
   exact Real.isClosed_range_intCast.mem_of_tendsto hxp (Eventually.of_forall hmem)
 
-def holderConnectedH {s : ℝ} (exponent : NNReal) (K : AddSubgroup (Hsub s)) : Prop :=
+def q64 {s : ℝ} (exponent : NNReal) (K : AddSubgroup (Hsub s)) : Prop :=
   ∀ a ∈ K, ∀ b ∈ K,
     ∃ path : Path a b, (∀ t, path t ∈ K) ∧
       ∃ constant : NNReal, HolderWith constant exponent path
 
-lemma transfer_holderConnected {s : ℝ} (e : Hsub s ≃ₗᵢ[ℝ] OMA.S_mo_45322.Hilbert)
+lemma q16 {s : ℝ} (e : Hsub s ≃ₗᵢ[ℝ] OMA.S_mo_45322.Hilbert)
     (exponent : NNReal) :
     OMA.S_mo_45322.holderConnected exponent (Gsub s |>.map e.toAddEquiv.toAddMonoidHom) ↔
-      holderConnectedH exponent (Gsub s) := by
+      q64 exponent (Gsub s) := by
   constructor
   · intro hG a ha b hb
     obtain ⟨p, hpG, C, hC⟩ := hG (e a) ⟨a, ha, rfl⟩ (e b) ⟨b, hb, rfl⟩
@@ -963,38 +963,38 @@ lemma transfer_holderConnected {s : ℝ} (e : Hsub s ≃ₗᵢ[ℝ] OMA.S_mo_453
     rw [heq]
     exact hC t₁ t₂
 
-noncomputable def intRep {s : ℝ} (g : Hsub s) (x : ℝ) : ℝ := by
+noncomputable def q137 {s : ℝ} (g : Hsub s) (x : ℝ) : ℝ := by
   classical
   exact if x ∈ Iset then (⌊(Lp.aestronglyMeasurable g.1.fst).mk g.1.fst x + 1 / 2⌋ : ℝ) else 0
 
-lemma measurable_intRep {s : ℝ} (g : Hsub s) : Measurable (intRep g) := by
+lemma q54 {s : ℝ} (g : Hsub s) : Measurable (q137 g) := by
   classical
-  unfold intRep
-  refine Measurable.ite measurableSet_Iset ?_ measurable_const
+  unfold q137
+  refine Measurable.ite q44 ?_ measurable_const
   exact measurable_from_top.comp
     (Int.measurable_floor.comp
       ((Lp.aestronglyMeasurable g.1.fst).stronglyMeasurable_mk.measurable.add measurable_const))
 
-lemma intRep_int {s : ℝ} (g : Hsub s) (x : ℝ) :
-    ∃ n : ℤ, intRep g x = (n : ℝ) := by
+lemma q114 {s : ℝ} (g : Hsub s) (x : ℝ) :
+    ∃ n : ℤ, q137 g x = (n : ℝ) := by
   classical
-  unfold intRep
+  unfold q137
   by_cases hx : x ∈ Iset
   · exact ⟨⌊(Lp.aestronglyMeasurable g.1.fst).mk g.1.fst x + 1 / 2⌋, by simp [hx]⟩
   · exact ⟨0, by simp [hx]⟩
 
-lemma intRep_ae_eq {s : ℝ} {g : Hsub s} (hg : g ∈ Gsub s) :
-    (g.1.fst : ℝ → ℝ) =ᵐ[μI] intRep g := by
+lemma q98 {s : ℝ} {g : Hsub s} (hg : g ∈ Gsub s) :
+    (g.1.fst : ℝ → ℝ) =ᵐ[μI] q137 g := by
   classical
-  filter_upwards [ae_mem_Iset, hg, (Lp.aestronglyMeasurable g.1.fst).ae_eq_mk] with x hx ⟨n, hn⟩ hmk
-  unfold intRep
+  filter_upwards [q102, hg, (Lp.aestronglyMeasurable g.1.fst).ae_eq_mk] with x hx ⟨n, hn⟩ hmk
+  unfold q137
   rw [if_pos hx, ← hmk, ← hn]
   have hfl : ⌊(n : ℝ) + 1 / 2⌋ = n := by
     rw [Int.floor_eq_iff]
     constructor <;> linarith
   rw [hfl]
 
-lemma isoperimetric_1d {s : ℝ} (hs0 : 0 < s) {A : Set ℝ} (hA_meas : MeasurableSet A)
+lemma q65 {s : ℝ} (hs0 : 0 < s) {A : Set ℝ} (hA_meas : MeasurableSet A)
     (hδ_pos : 0 < (μI A).toReal) (hδ_le : (μI A).toReal ≤ 1 / 4)
     {x : ℝ} (hx : x ∈ Iset) :
     ENNReal.ofReal ((2 : ℝ) ^ (-(1 + 2 * s)) * (μI A).toReal ^ (-2 * s)) ≤
@@ -1003,7 +1003,7 @@ lemma isoperimetric_1d {s : ℝ} (hs0 : 0 < s) {A : Set ℝ} (hA_meas : Measurab
   have hδ_fin : μI A ≠ ⊤ := measure_ne_top μI A
   have hδ_eq : ENNReal.ofReal δ = μI A := ENNReal.ofReal_toReal hδ_fin
   let J : Set ℝ := Set.Icc (x - 2 * δ) (x + 2 * δ) ∩ Iset
-  have hJ_meas : MeasurableSet J := measurableSet_Icc.inter measurableSet_Iset
+  have hJ_meas : MeasurableSet J := measurableSet_Icc.inter q44
   have hJ_ge : ENNReal.ofReal (2 * δ) ≤ μI J := by
     by_cases hxmid : x ≤ 1 / 2
     · have hsub : Set.Icc x (x + 2 * δ) ⊆ J := fun y hy =>
@@ -1063,23 +1063,23 @@ lemma isoperimetric_1d {s : ℝ} (hs0 : 0 < s) {A : Set ℝ} (hA_meas : Measurab
     _ ≤ ∫⁻ y in (J \ A) \ {x}, Ks s (x, y) ∂μI := setLIntegral_mono' hmeas_s hpt
     _ ≤ ∫⁻ y in Iset \ A, Ks s (x, y) ∂μI := lintegral_mono_set hsub_IA
 
-lemma l1_le_of_small_norm {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q38 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     {g : Hsub (sVal α)} (hg : g ∈ Gsub (sVal α)) (hnorm : ‖g‖ ≤ 1 / 4) :
-    (∫⁻ x, ENNReal.ofReal (|intRep g x|) ∂μI).toReal ≤
+    (∫⁻ x, ENNReal.ofReal (|q137 g x|) ∂μI).toReal ≤
       (2 : ℝ) ^ (sVal α / (α : ℝ)) * ‖g‖ ^ (1 / (α : ℝ)) := by
   let s := sVal α
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα0
   have hα_lt : (α : ℝ) < 1 / 2 := by exact_mod_cast hαhalf
   have hs0 : 0 < s := by dsimp [s, sVal]; linarith
   have h2αs : 1 - 2 * s = 2 * (α : ℝ) := by dsimp [s, sVal]; ring
-  let f := intRep g
-  have hf_meas : Measurable f := measurable_intRep g
+  let f := q137 g
+  have hf_meas : Measurable f := q54 g
   let A : Set ℝ := {x ∈ Iset | f x ≠ 0}
   have hA_meas : MeasurableSet A :=
-    measurableSet_Iset.inter (hf_meas (measurableSet_singleton 0).compl)
+    q44.inter (hf_meas (measurableSet_singleton 0).compl)
   have hge1 : ∀ x ∈ A, (1 : ℝ) ≤ |f x| := by
     intro x hx
-    obtain ⟨n, hn⟩ := intRep_int g x
+    obtain ⟨n, hn⟩ := q114 g x
     have hn0 : n ≠ 0 := by intro h0; subst h0; exact hx.2 (by simpa using hn)
     have h1 : (1 : ℤ) ≤ |n| := Int.one_le_abs hn0
     rw [show f x = (n : ℝ) from hn, ← Int.cast_abs]
@@ -1090,7 +1090,7 @@ lemma l1_le_of_small_norm {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
       ((ENNReal.toReal_eq_zero_iff _).mp hδ0).resolve_right (measure_ne_top μI A)
     have hf0 : ∀ᵐ x ∂μI, ENNReal.ofReal (|f x|) = 0 := by
       have haeA : ∀ᵐ x ∂μI, x ∉ A := ae_iff.mpr (by simpa using hμA0)
-      filter_upwards [ae_mem_Iset, haeA] with x hxI hxA
+      filter_upwards [q102, haeA] with x hxI hxA
       have : f x = 0 := by by_contra hne; exact hxA ⟨hxI, hne⟩
       simp [this]
     change (∫⁻ x, ENNReal.ofReal (|f x|) ∂μI).toReal ≤ _
@@ -1098,13 +1098,13 @@ lemma l1_le_of_small_norm {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     positivity
   · have hδ_pos : 0 < δ := lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm hδ0)
     have hf_sq_fin : ∫⁻ x, ENNReal.ofReal (f x ^ 2) ∂μI = ENNReal.ofReal (‖g.1.fst‖ ^ 2) := by
-      rw [Lp_ofReal_norm_sq_eq_lintegral g.1.fst]
+      rw [q1 g.1.fst]
       apply lintegral_congr_ae
-      filter_upwards [intRep_ae_eq hg] with x hx
+      filter_upwards [q98 hg] with x hx
       rw [hx]
     have hL1_le_L2 : ∫⁻ x, ENNReal.ofReal (|f x|) ∂μI ≤ ∫⁻ x, ENNReal.ofReal (f x ^ 2) ∂μI := by
       apply lintegral_mono_ae
-      filter_upwards [ae_mem_Iset] with x hxI
+      filter_upwards [q102] with x hxI
       apply ENNReal.ofReal_le_ofReal
       by_cases hfx : f x = 0
       · simp [hfx]
@@ -1161,15 +1161,15 @@ lemma l1_le_of_small_norm {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
         nlinarith [sq_nonneg ‖g.1.fst‖]
       have hsem_eq : ENNReal.ofReal (‖g.1.snd‖ ^ 2) =
           ∫⁻ p, ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ := by
-        rw [Lp_ofReal_norm_sq_eq_lintegral g.1.snd]
+        rw [q1 g.1.snd]
         have haesm : AEMeasurable (fun p : ℝ × ℝ => ENNReal.ofReal ((g.1.snd : ℝ × ℝ → ℝ) p ^ 2)) μΩ :=
           ENNReal.measurable_ofReal.comp_aemeasurable
             (((Lp.aestronglyMeasurable g.1.snd).aemeasurable.mono_ac (μΩ_absolutelyContinuous_μ₂ s)).pow_const 2)
         change ∫⁻ p, ENNReal.ofReal ((g.1.snd : ℝ × ℝ → ℝ) p ^ 2) ∂(μΩ.withDensity (Ks s)) = _
-        rw [lintegral_withDensity_eq_lintegral_mul₀ (measurable_Ks s).aemeasurable haesm]
+        rw [lintegral_withDensity_eq_lintegral_mul₀ (q87 s).aemeasurable haesm]
         have hF : (g.1.snd : ℝ × ℝ → ℝ) =ᵐ[μΩ] fun p => f p.1 - f p.2 := by
-          have h1 := Measure.quasiMeasurePreserving_fst (μ := μI) (ν := μI) |>.ae (intRep_ae_eq hg)
-          have h2 := Measure.quasiMeasurePreserving_snd (μ := μI) (ν := μI) |>.ae (intRep_ae_eq hg)
+          have h1 := Measure.quasiMeasurePreserving_fst (μ := μI) (ν := μI) |>.ae (q98 hg)
+          have h2 := Measure.quasiMeasurePreserving_snd (μ := μI) (ν := μI) |>.ae (q98 hg)
           filter_upwards [g.2, h1, h2] with p hgp h1p h2p
           rw [hgp, h1p, h2p]
         apply lintegral_congr_ae
@@ -1183,22 +1183,22 @@ lemma l1_le_of_small_norm {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
       have hmeas_fun : Measurable (fun p : ℝ × ℝ => ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p) :=
         (ENNReal.measurable_ofReal.comp
           (((hf_meas.comp measurable_fst).sub (hf_meas.comp measurable_snd)).pow_const 2)).mul
-          (measurable_Ks s)
+          (q87 s)
       have h1_term : ENNReal.ofReal (2 ^ (-(1 + 2 * s)) * δ ^ (-2 * s)) * ∫⁻ x, ENNReal.ofReal (|f x|) ∂μI ≤
           ∫⁻ p in A ×ˢ (Iset \ A), ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ := by
         have hton : ∫⁻ p in A ×ˢ (Iset \ A), ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ =
             ∫⁻ x in A, ENNReal.ofReal (f x ^ 2) * (∫⁻ y in Iset \ A, Ks s (x, y) ∂μI) ∂μI := by
-          rw [← lintegral_indicator (hA_meas.prod (measurableSet_Iset.diff hA_meas)),
-            μΩ, lintegral_prod _ (hmeas_fun.indicator (hA_meas.prod (measurableSet_Iset.diff hA_meas))).aemeasurable,
+          rw [← lintegral_indicator (hA_meas.prod (q44.diff hA_meas)),
+            μΩ, lintegral_prod _ (hmeas_fun.indicator (hA_meas.prod (q44.diff hA_meas))).aemeasurable,
             ← lintegral_indicator hA_meas]
           apply lintegral_congr
           intro x
           by_cases hx : x ∈ A
           · simp only [Set.indicator_of_mem hx]
             have hm_y : Measurable (fun y : ℝ => (Iset \ A).indicator (fun y => Ks s (x, y)) y) :=
-              ((measurable_Ks s).comp (measurable_const.prodMk measurable_id)).indicator
-                (measurableSet_Iset.diff hA_meas)
-            rw [← lintegral_indicator (measurableSet_Iset.diff hA_meas),
+              ((q87 s).comp (measurable_const.prodMk measurable_id)).indicator
+                (q44.diff hA_meas)
+            rw [← lintegral_indicator (q44.diff hA_meas),
               ← lintegral_const_mul _ hm_y]
             apply lintegral_congr
             intro y
@@ -1211,7 +1211,7 @@ lemma l1_le_of_small_norm {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
         have hL1_A : ∫⁻ x, ENNReal.ofReal (|f x|) ∂μI = ∫⁻ x in A, ENNReal.ofReal (|f x|) ∂μI := by
           rw [← lintegral_indicator hA_meas]
           apply lintegral_congr_ae
-          filter_upwards [ae_mem_Iset] with x hxI
+          filter_upwards [q102] with x hxI
           by_cases hx : x ∈ A
           · simp [hx]
           · have hfx : f x = 0 := by by_contra hne; exact hx ⟨hxI, hne⟩
@@ -1229,26 +1229,26 @@ lemma l1_le_of_small_norm {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
           ENNReal.ofReal (2 ^ (-(1 + 2 * s)) * δ ^ (-2 * s)) * ENNReal.ofReal (|f x|)
               = ENNReal.ofReal (|f x|) * ENNReal.ofReal (2 ^ (-(1 + 2 * s)) * δ ^ (-2 * s)) := mul_comm _ _
           _ ≤ ENNReal.ofReal (f x ^ 2) * (∫⁻ y in Iset \ A, Ks s (x, y) ∂μI) :=
-              mul_le_mul' h1x (isoperimetric_1d hs0 hA_meas hδ_pos hδ_le_quarter hx.1)
+              mul_le_mul' h1x (q65 hs0 hA_meas hδ_pos hδ_le_quarter hx.1)
       have h2_term : ∫⁻ p in (Iset \ A) ×ˢ A, ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ =
           ∫⁻ p in A ×ˢ (Iset \ A), ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ := by
         have hmp : MeasurePreserving Prod.swap μΩ μΩ := Measure.measurePreserving_swap
-        rw [← lintegral_indicator ((measurableSet_Iset.diff hA_meas).prod hA_meas),
-          ← lintegral_indicator (hA_meas.prod (measurableSet_Iset.diff hA_meas))]
-        rw [← hmp.lintegral_comp (hmeas_fun.indicator (hA_meas.prod (measurableSet_Iset.diff hA_meas)))]
+        rw [← lintegral_indicator ((q44.diff hA_meas).prod hA_meas),
+          ← lintegral_indicator (hA_meas.prod (q44.diff hA_meas))]
+        rw [← hmp.lintegral_comp (hmeas_fun.indicator (hA_meas.prod (q44.diff hA_meas)))]
         apply lintegral_congr
         intro p
         by_cases h : p.swap ∈ A ×ˢ (Iset \ A)
         · have h' : p ∈ (Iset \ A) ×ˢ A := ⟨h.2, h.1⟩
           simp only [Set.indicator_of_mem h, Set.indicator_of_mem h',
-            Prod.fst_swap, Prod.snd_swap, Ks_symm]
+            Prod.fst_swap, Prod.snd_swap, q132]
           congr 2; ring
         · have h' : p ∉ (Iset \ A) ×ˢ A := fun hp => h ⟨hp.2, hp.1⟩
           simp [h, h']
       have hsum_le : ∫⁻ p in A ×ˢ (Iset \ A), ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ +
           ∫⁻ p in (Iset \ A) ×ˢ A, ENNReal.ofReal ((f p.1 - f p.2) ^ 2) * Ks s p ∂μΩ ≤
           ENNReal.ofReal (‖g.1.snd‖ ^ 2) := by
-        rw [hsem_eq, ← lintegral_union ((measurableSet_Iset.diff hA_meas).prod hA_meas) hdisj]
+        rw [hsem_eq, ← lintegral_union ((q44.diff hA_meas).prod hA_meas) hdisj]
         exact setLIntegral_le_lintegral _ _
       rw [h2_term] at hsum_le
       have hcomb : ENNReal.ofReal (2 ^ (-2 * s) * δ ^ (-2 * s) * L1) ≤ ENNReal.ofReal (‖g.1.snd‖ ^ 2) := by
@@ -1287,7 +1287,7 @@ lemma l1_le_of_small_norm {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     rw [he1, he2] at hrpow
     exact hrpow
 
-private lemma fin_sum_sub {M : Type*} [AddCommGroup M] (m : ℕ) (f : Fin (m + 1) → M) :
+lemma q104 {M : Type*} [AddCommGroup M] (m : ℕ) (f : Fin (m + 1) → M) :
     ∑ i : Fin m, (f i.succ - f i.castSucc) = f (Fin.last m) - f 0 := by
   induction m with
   | zero => simp
@@ -1300,8 +1300,8 @@ private lemma fin_sum_sub {M : Type*} [AddCommGroup M] (m : ℕ) (f : Fin (m + 1
     rw [hsucc]
     abel
 
-lemma not_holderConnectedH_of_gt {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
-    {β : NNReal} (hαβ : α < β) : ¬ holderConnectedH β (Gsub (sVal α)) := by
+lemma q12 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+    {β : NNReal} (hαβ : α < β) : ¬ q64 β (Gsub (sVal α)) := by
   let s := sVal α
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα0
   have hα_lt : (α : ℝ) < 1 / 2 := by exact_mod_cast hαhalf
@@ -1310,9 +1310,9 @@ lemma not_holderConnectedH_of_gt {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1
   have hs0 : 0 < s := by dsimp [s, sVal]; linarith
   have hs_half : s < 1 / 2 := by dsimp [s, sVal]; linarith
   intro hconn
-  let u : Hsub s := indicatorH hs0 hs_half 0 1 le_rfl zero_le_one le_rfl
+  let u : Hsub s := q113 hs0 hs_half 0 1 le_rfl zero_le_one le_rfl
   have hu_mem : u ∈ Gsub s := by
-    filter_upwards [ae_mem_Iset, indicatorH_fst_ae hs0 hs_half 0 1 le_rfl zero_le_one le_rfl] with x hxI hxf
+    filter_upwards [q102, q53 hs0 hs_half 0 1 le_rfl zero_le_one le_rfl] with x hxI hxf
     rw [hxf]
     exact ⟨1, by simp [Iset] at hxI; simp [hxI]⟩
   obtain ⟨γ, hγG, C, hC⟩ := hconn 0 (Gsub s).zero_mem u hu_mem
@@ -1362,10 +1362,10 @@ lemma not_holderConnectedH_of_gt {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1
         one_div]
     rw [dist_eq_norm, hstep, Real.inv_rpow hm_pos.le, ← Real.rpow_neg hm_pos.le] at hdist
     exact hdist
-  have hd_l1 : ∀ i : Fin m, (∫⁻ x, ENNReal.ofReal (|intRep (d i) x|) ∂μI).toReal ≤
+  have hd_l1 : ∀ i : Fin m, (∫⁻ x, ENNReal.ofReal (|q137 (d i) x|) ∂μI).toReal ≤
       (2 : ℝ) ^ (s / (α : ℝ)) * (C : ℝ) ^ (1 / (α : ℝ)) * (m : ℝ) ^ (-((β : ℝ) / (α : ℝ))) := by
     intro i
-    have hle := l1_le_of_small_norm hα0 hαhalf (hd_mem i) ((hd_norm i).trans hm1)
+    have hle := q38 hα0 hαhalf (hd_mem i) ((hd_norm i).trans hm1)
     refine hle.trans ?_
     have hrp : ‖d i‖ ^ (1 / (α : ℝ)) ≤ ((C : ℝ) * (m : ℝ) ^ (-(β : ℝ))) ^ (1 / (α : ℝ)) :=
       Real.rpow_le_rpow (norm_nonneg _) (hd_norm i) (by positivity)
@@ -1375,53 +1375,53 @@ lemma not_holderConnectedH_of_gt {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1
     rw [mul_assoc]
     exact mul_le_mul_of_nonneg_left hrp (by positivity)
   have hsum_d : ∑ i : Fin m, d i = u := by
-    have htel := fin_sum_sub m (fun j => γ (pt j))
+    have htel := q104 m (fun j => γ (pt j))
     rw [show (∑ i : Fin m, d i) = ∑ i : Fin m, (γ (pt i.succ) - γ (pt i.castSucc)) from rfl, htel]
     have hlast : pt (Fin.last m) = 1 := by
       apply Subtype.ext; dsimp [pt]; exact div_self hm_pos.ne'
     have hzero : pt 0 = 0 := by
       apply Subtype.ext; dsimp [pt]; simp
     rw [hlast, hzero, γ.target, γ.source, sub_zero]
-  have hae_sum : ∀ᵐ x ∂μI, (1 : ℝ) = ∑ i : Fin m, intRep (d i) x := by
+  have hae_sum : ∀ᵐ x ∂μI, (1 : ℝ) = ∑ i : Fin m, q137 (d i) x := by
     have h1 : (u.1.fst : ℝ → ℝ) =ᵐ[μI] fun _ => (1 : ℝ) := by
-      filter_upwards [ae_mem_Iset, indicatorH_fst_ae hs0 hs_half 0 1 le_rfl zero_le_one le_rfl] with x hxI hxf
+      filter_upwards [q102, q53 hs0 hs_half 0 1 le_rfl zero_le_one le_rfl] with x hxI hxf
       rw [hxf]; simp [Iset] at hxI; simp [hxI]
     have h2 : ((∑ i : Fin m, (d i).1.fst : Lp ℝ 2 μI) : ℝ → ℝ) =ᵐ[μI]
-        fun x => ∑ i : Fin m, intRep (d i) x := by
-      have hsum_ae := Lp_coeFn_finset_sum (Finset.univ : Finset (Fin m)) (fun i => (d i).1.fst)
-      have hall : ∀ᵐ x ∂μI, ∀ i : Fin m, ((d i).1.fst : ℝ → ℝ) x = intRep (d i) x :=
-        ae_all_iff.mpr (fun i => intRep_ae_eq (hd_mem i))
+        fun x => ∑ i : Fin m, q137 (d i) x := by
+      have hsum_ae := q36 (Finset.univ : Finset (Fin m)) (fun i => (d i).1.fst)
+      have hall : ∀ᵐ x ∂μI, ∀ i : Fin m, ((d i).1.fst : ℝ → ℝ) x = q137 (d i) x :=
+        ae_all_iff.mpr (fun i => q98 (hd_mem i))
       filter_upwards [hsum_ae, hall] with x hxs hallx
       rw [hxs]
       exact Finset.sum_congr rfl (fun i _ => hallx i)
     have hfst_eq : (∑ i : Fin m, (d i).1.fst : Lp ℝ 2 μI) = u.1.fst := by
       have h := congrArg (fun z : Hsub s => z.1.fst) hsum_d
-      rw [Hsub_fst_finset_sum] at h
+      rw [q37] at h
       exact h
     rw [hfst_eq] at h2
     filter_upwards [h1, h2] with x hx1 hx2
     rw [← hx1, hx2]
-  have h1_le : (1 : ℝ≥0∞) ≤ ∑ i : Fin m, ∫⁻ x, ENNReal.ofReal (|intRep (d i) x|) ∂μI := by
+  have h1_le : (1 : ℝ≥0∞) ≤ ∑ i : Fin m, ∫⁻ x, ENNReal.ofReal (|q137 (d i) x|) ∂μI := by
     calc
       (1 : ℝ≥0∞) = ∫⁻ _, (1 : ℝ≥0∞) ∂μI := by simp [μI_univ]
-      _ ≤ ∫⁻ x, ∑ i : Fin m, ENNReal.ofReal (|intRep (d i) x|) ∂μI := by
+      _ ≤ ∫⁻ x, ∑ i : Fin m, ENNReal.ofReal (|q137 (d i) x|) ∂μI := by
             apply lintegral_mono_ae
             filter_upwards [hae_sum] with x hx
             rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sum_of_nonneg (fun _ _ => abs_nonneg _)]
             apply ENNReal.ofReal_le_ofReal
-            have habs : (1 : ℝ) = |∑ i : Fin m, intRep (d i) x| := by rw [← hx]; norm_num
+            have habs : (1 : ℝ) = |∑ i : Fin m, q137 (d i) x| := by rw [← hx]; norm_num
             rw [habs]
             exact Finset.abs_sum_le_sum_abs _ _
-      _ = ∑ i : Fin m, ∫⁻ x, ENNReal.ofReal (|intRep (d i) x|) ∂μI :=
-            lintegral_finsetSum _ (fun i _ => ENNReal.measurable_ofReal.comp (measurable_intRep (d i)).abs)
-  have hfin_i : ∀ i : Fin m, ∫⁻ x, ENNReal.ofReal (|intRep (d i) x|) ∂μI ≠ ⊤ := by
+      _ = ∑ i : Fin m, ∫⁻ x, ENNReal.ofReal (|q137 (d i) x|) ∂μI :=
+            lintegral_finsetSum _ (fun i _ => ENNReal.measurable_ofReal.comp (q54 (d i)).abs)
+  have hfin_i : ∀ i : Fin m, ∫⁻ x, ENNReal.ofReal (|q137 (d i) x|) ∂μI ≠ ⊤ := by
     intro i
-    have hsq : ∫⁻ x, ENNReal.ofReal (intRep (d i) x ^ 2) ∂μI = ENNReal.ofReal (‖(d i).1.fst‖ ^ 2) := by
-      rw [Lp_ofReal_norm_sq_eq_lintegral]
+    have hsq : ∫⁻ x, ENNReal.ofReal (q137 (d i) x ^ 2) ∂μI = ENNReal.ofReal (‖(d i).1.fst‖ ^ 2) := by
+      rw [q1]
       apply lintegral_congr_ae
-      filter_upwards [intRep_ae_eq (hd_mem i)] with x hx; rw [hx]
-    have hle : ∫⁻ x, ENNReal.ofReal (|intRep (d i) x|) ∂μI ≤
-        ∫⁻ x, ENNReal.ofReal (intRep (d i) x ^ 2) ∂μI + μI Set.univ := by
+      filter_upwards [q98 (hd_mem i)] with x hx; rw [hx]
+    have hle : ∫⁻ x, ENNReal.ofReal (|q137 (d i) x|) ∂μI ≤
+        ∫⁻ x, ENNReal.ofReal (q137 (d i) x ^ 2) ∂μI + μI Set.univ := by
       have hμ_one : μI Set.univ = ∫⁻ _, (1 : ℝ≥0∞) ∂μI := by simp
       rw [hμ_one, ← lintegral_add_right _ measurable_const]
       apply lintegral_mono
@@ -1429,16 +1429,16 @@ lemma not_holderConnectedH_of_gt {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1
       dsimp only
       rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add (sq_nonneg _) zero_le_one]
       apply ENNReal.ofReal_le_ofReal
-      nlinarith [sq_abs (intRep (d i) x), sq_nonneg (|intRep (d i) x| - 1)]
+      nlinarith [sq_abs (q137 (d i) x), sq_nonneg (|q137 (d i) x| - 1)]
     exact ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨by rw [hsq]; exact ENNReal.ofReal_ne_top, by rw [μI_univ]; exact ENNReal.one_ne_top⟩) hle
-  have h1_real : (1 : ℝ) ≤ ∑ i : Fin m, (∫⁻ x, ENNReal.ofReal (|intRep (d i) x|) ∂μI).toReal := by
+  have h1_real : (1 : ℝ) ≤ ∑ i : Fin m, (∫⁻ x, ENNReal.ofReal (|q137 (d i) x|) ∂μI).toReal := by
     have hto := ENNReal.toReal_mono (ENNReal.sum_ne_top.mpr (fun i _ => hfin_i i)) h1_le
     rw [ENNReal.toReal_one, ENNReal.toReal_sum (fun i _ => hfin_i i)] at hto
     exact hto
-  have hsum_bound : ∑ i : Fin m, (∫⁻ x, ENNReal.ofReal (|intRep (d i) x|) ∂μI).toReal ≤
+  have hsum_bound : ∑ i : Fin m, (∫⁻ x, ENNReal.ofReal (|q137 (d i) x|) ∂μI).toReal ≤
       (2 : ℝ) ^ (s / (α : ℝ)) * (C : ℝ) ^ (1 / (α : ℝ)) * (m : ℝ) ^ (1 - (β : ℝ) / (α : ℝ)) := by
     calc
-      ∑ i : Fin m, (∫⁻ x, ENNReal.ofReal (|intRep (d i) x|) ∂μI).toReal
+      ∑ i : Fin m, (∫⁻ x, ENNReal.ofReal (|q137 (d i) x|) ∂μI).toReal
           ≤ ∑ _ : Fin m, ((2 : ℝ) ^ (s / (α : ℝ)) * (C : ℝ) ^ (1 / (α : ℝ)) *
               (m : ℝ) ^ (-((β : ℝ) / (α : ℝ)))) := Finset.sum_le_sum (fun i _ => hd_l1 i)
       _ = (m : ℝ) * ((2 : ℝ) ^ (s / (α : ℝ)) * (C : ℝ) ^ (1 / (α : ℝ)) *
@@ -1456,27 +1456,27 @@ lemma not_holderConnectedH_of_gt {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1
 
 /-! Section 5: Dyadic layer decomposition and weighted level-set summability -/
 
-lemma Hsub_eq_of_fst_ae {s : ℝ} {x y : Hsub s}
+lemma q55 {s : ℝ} {x y : Hsub s}
     (h : (x.1.fst : ℝ → ℝ) =ᵐ[μI] (y.1.fst : ℝ → ℝ)) : x = y := by
   have hsub : ((x - y).1.fst : ℝ → ℝ) =ᵐ[μI] fun _ => (0 : ℝ) := by
     filter_upwards [Lp.coeFn_sub x.1.fst y.1.fst, h] with t ht1 ht2
     change ((x.1.fst - y.1.fst : Lp ℝ 2 μI) : ℝ → ℝ) t = 0
     simp only [Pi.sub_apply] at ht1
     rw [ht1, ht2, sub_self]
-  have hnorm := Hsub_norm_sq_eq (x - y) hsub
+  have hnorm := q74 (x - y) hsub
   simp only [zero_pow (by norm_num : 2 ≠ 0), sub_self, ENNReal.ofReal_zero, zero_mul,
     lintegral_zero, ENNReal.toReal_zero, add_zero] at hnorm
   have hn0 : ‖x - y‖ = 0 := sq_eq_zero_iff.mp hnorm
   exact sub_eq_zero.mp (norm_eq_zero.mp hn0)
 
-lemma tsum_ofReal_le {v : ℕ → ℝ} (hv0 : ∀ n, 0 ≤ v n) (hv : Summable v) :
+lemma q79 {v : ℕ → ℝ} (hv0 : ∀ n, 0 ≤ v n) (hv : Summable v) :
     ∑' n, ENNReal.ofReal (v n) ≤ ENNReal.ofReal (∑' n, v n) := by
   rw [ENNReal.tsum_eq_iSup_nat]
   refine iSup_le fun N => ?_
   rw [← ENNReal.ofReal_sum_of_nonneg (fun n _ => hv0 n)]
   exact ENNReal.ofReal_le_ofReal (hv.sum_le_tsum (Finset.range N) (fun n _ => hv0 n))
 
-lemma summable_and_tsum_toReal_le {u : ℕ → ℝ≥0∞} {C : ℝ} (hC : 0 ≤ C)
+lemma q9 {u : ℕ → ℝ≥0∞} {C : ℝ} (hC : 0 ≤ C)
     (hle : ∑' n, u n ≤ ENNReal.ofReal C) :
     Summable (fun n => (u n).toReal) ∧ ∑' n, (u n).toReal ≤ C := by
   have hfin : ∀ n, u n ≠ ⊤ := fun n =>
@@ -1492,79 +1492,79 @@ lemma summable_and_tsum_toReal_le {u : ℕ → ℝ≥0∞} {C : ℝ} (hC : 0 ≤
     summable_of_sum_range_le (fun _ => ENNReal.toReal_nonneg) hbound
   refine ⟨hsumm, le_of_tendsto hsumm.hasSum.tendsto_sum_nat (Eventually.of_forall hbound)⟩
 
-def Mthresh : ℕ → ℝ
+def q133 : ℕ → ℝ
   | 0 => 0
   | r + 1 => (2 : ℝ) ^ r
 
-def wLayer : ℕ → ℝ
+def q138 : ℕ → ℝ
   | 0 => 1
   | r + 1 => (2 : ℝ) ^ r
 
-lemma Mthresh_nonneg (r : ℕ) : 0 ≤ Mthresh r := by
-  cases r <;> simp [Mthresh]
+lemma q80 (r : ℕ) : 0 ≤ q133 r := by
+  cases r <;> simp [q133]
 
-lemma wLayer_nonneg (r : ℕ) : 0 ≤ wLayer r := by
-  cases r <;> simp [wLayer]
+lemma q91 (r : ℕ) : 0 ≤ q138 r := by
+  cases r <;> simp [q138]
 
-lemma Mthresh_succ_sub (r : ℕ) : Mthresh (r + 1) - Mthresh r = wLayer r := by
+lemma q66 (r : ℕ) : q133 (r + 1) - q133 r = q138 r := by
   cases r with
-  | zero => simp [Mthresh, wLayer]
-  | succ k => simp [Mthresh, wLayer, pow_succ]; ring
+  | zero => simp [q133, q138]
+  | succ k => simp [q133, q138, pow_succ]; ring
 
-lemma Mthresh_le_succ (r : ℕ) : Mthresh r ≤ Mthresh (r + 1) := by
-  have := Mthresh_succ_sub r
-  have := wLayer_nonneg r
+lemma q75 (r : ℕ) : q133 r ≤ q133 (r + 1) := by
+  have := q66 r
+  have := q91 r
   linarith
 
-lemma Mthresh_mono : Monotone Mthresh :=
-  monotone_nat_of_le_succ Mthresh_le_succ
+lemma q99 : Monotone q133 :=
+  monotone_nat_of_le_succ q75
 
-lemma wLayer_le_two_pow (r : ℕ) : wLayer r ≤ (2 : ℝ) ^ r := by
+lemma q56 (r : ℕ) : q138 r ≤ (2 : ℝ) ^ r := by
   cases r with
-  | zero => simp [wLayer]
+  | zero => simp [q138]
   | succ k =>
-    simp only [wLayer, pow_succ]
+    simp only [q138, pow_succ]
     have : (0 : ℝ) ≤ (2 : ℝ) ^ k := by positivity
     linarith
 
-lemma Mthresh_le_two_wLayer {m : ℕ} (hm : 1 ≤ m) : Mthresh m ≤ 2 * wLayer (m - 1) := by
+lemma q26 {m : ℕ} (hm : 1 ≤ m) : q133 m ≤ 2 * q138 (m - 1) := by
   rcases m with _ | m
   · omega
   · cases m with
-    | zero => simp [Mthresh, wLayer]
+    | zero => simp [q133, q138]
     | succ k =>
-      simp only [Nat.add_sub_cancel, Mthresh, wLayer, pow_succ]
+      simp only [Nat.add_sub_cancel, q133, q138, pow_succ]
       linarith [show (0 : ℝ) ≤ (2 : ℝ) ^ k by positivity]
 
-lemma sum_wLayer_range (m : ℕ) : ∑ r ∈ Finset.range m, wLayer r = Mthresh m := by
+lemma q67 (m : ℕ) : ∑ r ∈ Finset.range m, q138 r = q133 m := by
   induction m with
-  | zero => simp [Mthresh]
+  | zero => simp [q133]
   | succ k ih =>
-    rw [Finset.sum_range_succ, ih, ← Mthresh_succ_sub k]
+    rw [Finset.sum_range_succ, ih, ← q66 k]
     ring
 
-lemma Mthresh_int (r : ℕ) : ∃ n : ℤ, Mthresh r = (n : ℝ) := by
+lemma q105 (r : ℕ) : ∃ n : ℤ, q133 r = (n : ℝ) := by
   cases r with
-  | zero => exact ⟨0, by simp [Mthresh]⟩
-  | succ k => exact ⟨(2 : ℤ) ^ k, by simp [Mthresh]⟩
+  | zero => exact ⟨0, by simp [q133]⟩
+  | succ k => exact ⟨(2 : ℤ) ^ k, by simp [q133]⟩
 
-lemma exists_Mthresh_ge (C : ℝ) : ∃ N : ℕ, C ≤ Mthresh N := by
+lemma q57 (C : ℝ) : ∃ N : ℕ, C ≤ q133 N := by
   obtain ⟨k, hk⟩ := exists_nat_gt C
   refine ⟨k + 1, ?_⟩
-  simp only [Mthresh]
+  simp only [q133]
   have h2 : (k : ℝ) ≤ (2 : ℝ) ^ k := by
     exact_mod_cast Nat.le_of_lt (Nat.lt_two_pow_self (n := k))
   linarith
 
 def clamp (M y : ℝ) : ℝ := max (-M) (min M y)
 
-lemma clamp_zero (y : ℝ) : clamp 0 y = 0 := by
+lemma q115 (y : ℝ) : clamp 0 y = 0 := by
   unfold clamp
   rcases le_total 0 y with h | h
   · rw [min_eq_left h, neg_zero, max_self]
   · rw [min_eq_right h, neg_zero, max_eq_left h]
 
-lemma clamp_neg {M : ℝ} (hM : 0 ≤ M) (y : ℝ) : clamp M (-y) = -clamp M y := by
+lemma q121 {M : ℝ} (hM : 0 ≤ M) (y : ℝ) : clamp M (-y) = -clamp M y := by
   unfold clamp
   rcases le_total y (-M) with h1 | h1
   · rw [min_eq_left (by linarith), max_eq_right (by linarith),
@@ -1575,12 +1575,12 @@ lemma clamp_neg {M : ℝ} (hM : 0 ≤ M) (y : ℝ) : clamp M (-y) = -clamp M y :
     · rw [min_eq_right (by linarith), max_eq_left (by linarith),
         min_eq_left h2, max_eq_right (by linarith)]
 
-lemma clamp_eq_self_of_abs_le {M y : ℝ} (h : |y| ≤ M) : clamp M y = y := by
+lemma q20 {M y : ℝ} (h : |y| ≤ M) : clamp M y = y := by
   rw [abs_le] at h
   unfold clamp
   rw [min_eq_right h.2, max_eq_right h.1]
 
-lemma clamp_int {M y : ℝ} (hM : ∃ m : ℤ, M = (m : ℝ)) (hy : ∃ n : ℤ, y = (n : ℝ)) :
+lemma q122 {M y : ℝ} (hM : ∃ m : ℤ, M = (m : ℝ)) (hy : ∃ n : ℤ, y = (n : ℝ)) :
     ∃ k : ℤ, clamp M y = (k : ℝ) := by
   rcases hM with ⟨m, rfl⟩
   rcases hy with ⟨n, rfl⟩
@@ -1589,7 +1589,7 @@ lemma clamp_int {M y : ℝ} (hM : ∃ m : ℤ, M = (m : ℝ)) (hy : ∃ n : ℤ,
   push_cast
   rfl
 
-lemma clamp_sub_eq_sum_max_min {A B y : ℝ} (hA : 0 ≤ A) (hAB : A ≤ B) :
+lemma q17 {A B y : ℝ} (hA : 0 ≤ A) (hAB : A ≤ B) :
     clamp B y - clamp A y =
       max (-(B - A)) (min 0 (y + A)) + max 0 (min (B - A) (y - A)) := by
   unfold clamp
@@ -1627,128 +1627,128 @@ lemma clamp_sub_eq_sum_max_min {A B y : ℝ} (hA : 0 ≤ A) (hAB : A ≤ B) :
             min_eq_left (by linarith), max_eq_right (by linarith)]
           ring
 
-def phi (r : ℕ) (y : ℝ) : ℝ := clamp (Mthresh (r + 1)) y - clamp (Mthresh r) y
+def phi (r : ℕ) (y : ℝ) : ℝ := clamp (q133 (r + 1)) y - clamp (q133 r) y
 
-lemma continuous_phi (r : ℕ) : Continuous (phi r) := by
+lemma q81 (r : ℕ) : Continuous (phi r) := by
   unfold phi clamp
   fun_prop
 
-lemma measurable_phi (r : ℕ) : Measurable (phi r) :=
-  (continuous_phi r).measurable
+lemma q82 (r : ℕ) : Measurable (phi r) :=
+  (q81 r).measurable
 
-lemma phi_odd (r : ℕ) (y : ℝ) : phi r (-y) = -phi r y := by
+lemma q134 (r : ℕ) (y : ℝ) : phi r (-y) = -phi r y := by
   unfold phi
-  rw [clamp_neg (Mthresh_nonneg (r + 1)), clamp_neg (Mthresh_nonneg r)]
+  rw [q121 (q80 (r + 1)), q121 (q80 r)]
   ring
 
-lemma phi_zero (r : ℕ) : phi r 0 = 0 := by
+lemma q127 (r : ℕ) : phi r 0 = 0 := by
   unfold phi
-  rw [clamp_eq_self_of_abs_le (by simp [Mthresh_nonneg]),
-    clamp_eq_self_of_abs_le (by simp [Mthresh_nonneg]), sub_self]
+  rw [q20 (by simp [q80]),
+    q20 (by simp [q80]), sub_self]
 
-lemma phi_mono (r : ℕ) : Monotone (phi r) := by
+lemma q128 (r : ℕ) : Monotone (phi r) := by
   intro y₁ y₂ hy
   unfold phi
-  rw [clamp_sub_eq_sum_max_min (Mthresh_nonneg r) (Mthresh_le_succ r),
-    clamp_sub_eq_sum_max_min (Mthresh_nonneg r) (Mthresh_le_succ r)]
+  rw [q17 (q80 r) (q75 r),
+    q17 (q80 r) (q75 r)]
   apply add_le_add
   · exact max_le_max le_rfl (min_le_min le_rfl (by linarith))
   · exact max_le_max le_rfl (min_le_min le_rfl (by linarith))
 
-lemma phi_nonneg_of_nonneg (r : ℕ) {y : ℝ} (hy : 0 ≤ y) : 0 ≤ phi r y := by
-  rw [← phi_zero r]
-  exact phi_mono r hy
+lemma q32 (r : ℕ) {y : ℝ} (hy : 0 ≤ y) : 0 ≤ phi r y := by
+  rw [← q127 r]
+  exact q128 r hy
 
-lemma phi_int (r : ℕ) {y : ℝ} (hy : ∃ n : ℤ, y = (n : ℝ)) : ∃ m : ℤ, phi r y = (m : ℝ) := by
-  obtain ⟨k₁, hk₁⟩ := clamp_int (Mthresh_int (r + 1)) hy
-  obtain ⟨k₂, hk₂⟩ := clamp_int (Mthresh_int r) hy
+lemma q135 (r : ℕ) {y : ℝ} (hy : ∃ n : ℤ, y = (n : ℝ)) : ∃ m : ℤ, phi r y = (m : ℝ) := by
+  obtain ⟨k₁, hk₁⟩ := q122 (q105 (r + 1)) hy
+  obtain ⟨k₂, hk₂⟩ := q122 (q105 r) hy
   exact ⟨k₁ - k₂, by unfold phi; push_cast; rw [hk₁, hk₂]⟩
 
-lemma phi_eq_zero_of_abs_le (r : ℕ) {y : ℝ} (h : |y| ≤ Mthresh r) : phi r y = 0 := by
+lemma q27 (r : ℕ) {y : ℝ} (h : |y| ≤ q133 r) : phi r y = 0 := by
   unfold phi
-  rw [clamp_eq_self_of_abs_le (h.trans (Mthresh_le_succ r)),
-    clamp_eq_self_of_abs_le h, sub_self]
+  rw [q20 (h.trans (q75 r)),
+    q20 h, sub_self]
 
-lemma phi_eq_wLayer_of_ge (r : ℕ) {y : ℝ} (h : Mthresh (r + 1) ≤ y) : phi r y = wLayer r := by
+lemma q39 (r : ℕ) {y : ℝ} (h : q133 (r + 1) ≤ y) : phi r y = q138 r := by
   unfold phi
-  rw [clamp_sub_eq_sum_max_min (Mthresh_nonneg r) (Mthresh_le_succ r)]
-  have hA := Mthresh_nonneg r
-  have hAB := Mthresh_le_succ r
+  rw [q17 (q80 r) (q75 r)]
+  have hA := q80 r
+  have hAB := q75 r
   rw [min_eq_left (by linarith), max_eq_right (by linarith),
-    min_eq_left (by linarith), max_eq_right (by linarith), zero_add, Mthresh_succ_sub]
+    min_eq_left (by linarith), max_eq_right (by linarith), zero_add, q66]
 
-lemma abs_phi_le_wLayer (r : ℕ) (y : ℝ) : |phi r y| ≤ wLayer r := by
+lemma q58 (r : ℕ) (y : ℝ) : |phi r y| ≤ q138 r := by
   rw [abs_le]
-  have hA := Mthresh_nonneg r
-  have hAB := Mthresh_le_succ r
-  have hw := Mthresh_succ_sub r
+  have hA := q80 r
+  have hAB := q75 r
+  have hw := q66 r
   unfold phi
-  rw [clamp_sub_eq_sum_max_min hA hAB]
-  have h1 : -(Mthresh (r + 1) - Mthresh r) ≤ max (-(Mthresh (r + 1) - Mthresh r)) (min 0 (y + Mthresh r)) :=
+  rw [q17 hA hAB]
+  have h1 : -(q133 (r + 1) - q133 r) ≤ max (-(q133 (r + 1) - q133 r)) (min 0 (y + q133 r)) :=
     le_max_left _ _
-  have h2 : max (-(Mthresh (r + 1) - Mthresh r)) (min 0 (y + Mthresh r)) ≤ 0 :=
+  have h2 : max (-(q133 (r + 1) - q133 r)) (min 0 (y + q133 r)) ≤ 0 :=
     max_le (by linarith) (min_le_left _ _)
-  have h3 : 0 ≤ max 0 (min (Mthresh (r + 1) - Mthresh r) (y - Mthresh r)) := le_max_left _ _
-  have h4 : max 0 (min (Mthresh (r + 1) - Mthresh r) (y - Mthresh r)) ≤ Mthresh (r + 1) - Mthresh r :=
+  have h3 : 0 ≤ max 0 (min (q133 (r + 1) - q133 r) (y - q133 r)) := le_max_left _ _
+  have h4 : max 0 (min (q133 (r + 1) - q133 r) (y - q133 r)) ≤ q133 (r + 1) - q133 r :=
     max_le (by linarith) (min_le_left _ _)
   constructor <;> linarith
 
-lemma abs_phi_le_two_pow (r : ℕ) (y : ℝ) : |phi r y| ≤ (2 : ℝ) ^ r :=
-  (abs_phi_le_wLayer r y).trans (wLayer_le_two_pow r)
+lemma q46 (r : ℕ) (y : ℝ) : |phi r y| ≤ (2 : ℝ) ^ r :=
+  (q58 r y).trans (q56 r)
 
-lemma abs_phi_eq_wLayer_of_gt (r : ℕ) {y : ℝ} (h : Mthresh (r + 1) < |y|) :
-    |phi r y| = wLayer r := by
+lemma q21 (r : ℕ) {y : ℝ} (h : q133 (r + 1) < |y|) :
+    |phi r y| = q138 r := by
   rcases le_total 0 y with hy | hy
   · rw [abs_of_nonneg hy] at h
-    rw [phi_eq_wLayer_of_ge r h.le, abs_of_nonneg (wLayer_nonneg r)]
+    rw [q39 r h.le, abs_of_nonneg (q91 r)]
   · rw [abs_of_nonpos hy] at h
-    have h1 := phi_eq_wLayer_of_ge r h.le
-    rw [phi_odd] at h1
-    have h2 : phi r y = -wLayer r := by linarith
-    rw [h2, abs_neg, abs_of_nonneg (wLayer_nonneg r)]
+    have h1 := q39 r h.le
+    rw [q134] at h1
+    have h2 : phi r y = -q138 r := by linarith
+    rw [h2, abs_neg, abs_of_nonneg (q91 r)]
 
-lemma abs_phi_le_abs (r : ℕ) (y : ℝ) : |phi r y| ≤ |y| := by
+lemma q83 (r : ℕ) (y : ℝ) : |phi r y| ≤ |y| := by
   have hpos : ∀ z : ℝ, 0 ≤ z → |phi r z| ≤ z := by
     intro z hz
-    rw [abs_of_nonneg (phi_nonneg_of_nonneg r hz)]
+    rw [abs_of_nonneg (q32 r hz)]
     unfold phi
-    rw [clamp_sub_eq_sum_max_min (Mthresh_nonneg r) (Mthresh_le_succ r)]
-    have hA := Mthresh_nonneg r
-    have hAB := Mthresh_le_succ r
+    rw [q17 (q80 r) (q75 r)]
+    have hA := q80 r
+    have hAB := q75 r
     rw [min_eq_left (by linarith), max_eq_right (by linarith), zero_add]
     exact max_le hz ((min_le_right _ _).trans (by linarith))
   rcases le_total 0 y with hy | hy
   · rw [abs_of_nonneg hy]; exact hpos y hy
   · rw [abs_of_nonpos hy]
     have h1 := hpos (-y) (by linarith)
-    rwa [phi_odd, abs_neg] at h1
+    rwa [q134, abs_neg] at h1
 
-lemma sum_phi_range (N : ℕ) (y : ℝ) : ∑ r ∈ Finset.range N, phi r y = clamp (Mthresh N) y := by
+lemma q92 (N : ℕ) (y : ℝ) : ∑ r ∈ Finset.range N, phi r y = clamp (q133 N) y := by
   induction N with
-  | zero => simp [Mthresh, clamp_zero]
+  | zero => simp [q133, q115]
   | succ k ih =>
     rw [Finset.sum_range_succ, ih]
     unfold phi
     ring
 
-lemma sum_phi_eq_self {N : ℕ} {y : ℝ} (h : |y| ≤ Mthresh N) :
+lemma q76 {N : ℕ} {y : ℝ} (h : |y| ≤ q133 N) :
     ∑ r ∈ Finset.range N, phi r y = y := by
-  rw [sum_phi_range, clamp_eq_self_of_abs_le h]
+  rw [q92, q20 h]
 
-lemma sum_abs_phi_diff_eq {N : ℕ} {y₁ y₂ : ℝ} (h₁ : |y₁| ≤ Mthresh N) (h₂ : |y₂| ≤ Mthresh N) :
+lemma q40 {N : ℕ} {y₁ y₂ : ℝ} (h₁ : |y₁| ≤ q133 N) (h₂ : |y₂| ≤ q133 N) :
     ∑ r ∈ Finset.range N, |phi r y₂ - phi r y₁| = |y₂ - y₁| := by
   rcases le_total y₁ y₂ with hle | hle
   · have hterm : ∀ r ∈ Finset.range N, |phi r y₂ - phi r y₁| = phi r y₂ - phi r y₁ := fun r _ =>
-      abs_of_nonneg (sub_nonneg.mpr (phi_mono r hle))
-    rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, sum_phi_eq_self h₂, sum_phi_eq_self h₁,
+      abs_of_nonneg (sub_nonneg.mpr (q128 r hle))
+    rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, q76 h₂, q76 h₁,
       abs_of_nonneg (sub_nonneg.mpr hle)]
   · have hterm : ∀ r ∈ Finset.range N, |phi r y₂ - phi r y₁| = phi r y₁ - phi r y₂ := fun r _ => by
       rw [abs_sub_comm]
-      exact abs_of_nonneg (sub_nonneg.mpr (phi_mono r hle))
-    rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, sum_phi_eq_self h₁, sum_phi_eq_self h₂,
+      exact abs_of_nonneg (sub_nonneg.mpr (q128 r hle))
+    rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, q76 h₁, q76 h₂,
       abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hle)]
 
-lemma finset_sum_sq_le_sq_sum {ι : Type*} (S : Finset ι) {d : ι → ℝ} (hd : ∀ i ∈ S, 0 ≤ d i) :
+lemma q22 {ι : Type*} (S : Finset ι) {d : ι → ℝ} (hd : ∀ i ∈ S, 0 ≤ d i) :
     ∑ i ∈ S, d i ^ 2 ≤ (∑ i ∈ S, d i) ^ 2 := by
   classical
   induction S using Finset.induction_on with
@@ -1760,16 +1760,16 @@ lemma finset_sum_sq_le_sq_sum {ι : Type*} (S : Finset ι) {d : ι → ℝ} (hd 
     have hih := ih (fun i hi => hd i (Finset.mem_insert_of_mem hi))
     nlinarith [mul_nonneg ha0 hs0]
 
-lemma tsum_ofReal_phi_diff_sq_le (y₁ y₂ : ℝ) :
+lemma q13 (y₁ y₂ : ℝ) :
     ∑' r : ℕ, ENNReal.ofReal ((phi r y₂ - phi r y₁) ^ 2) ≤ ENNReal.ofReal ((y₂ - y₁) ^ 2) := by
-  obtain ⟨N, hN⟩ := exists_Mthresh_ge (max |y₁| |y₂|)
-  have h₁ : |y₁| ≤ Mthresh N := (le_max_left _ _).trans hN
-  have h₂ : |y₂| ≤ Mthresh N := (le_max_right _ _).trans hN
+  obtain ⟨N, hN⟩ := q57 (max |y₁| |y₂|)
+  have h₁ : |y₁| ≤ q133 N := (le_max_left _ _).trans hN
+  have h₂ : |y₂| ≤ q133 N := (le_max_right _ _).trans hN
   have hsupp : ∀ r ∉ Finset.range N, ENNReal.ofReal ((phi r y₂ - phi r y₁) ^ 2) = 0 := by
     intro r hr
     rw [Finset.mem_range, not_lt] at hr
-    have hM := Mthresh_mono hr
-    rw [phi_eq_zero_of_abs_le r (h₁.trans hM), phi_eq_zero_of_abs_le r (h₂.trans hM)]
+    have hM := q99 hr
+    rw [q27 r (h₁.trans hM), q27 r (h₂.trans hM)]
     simp
   rw [tsum_eq_sum hsupp, ← ENNReal.ofReal_sum_of_nonneg (fun _ _ => sq_nonneg _)]
   apply ENNReal.ofReal_le_ofReal
@@ -1780,17 +1780,17 @@ lemma tsum_ofReal_phi_diff_sq_le (y₁ y₂ : ℝ) :
   calc
     ∑ r ∈ Finset.range N, |phi r y₂ - phi r y₁| ^ 2
         ≤ (∑ r ∈ Finset.range N, |phi r y₂ - phi r y₁|) ^ 2 :=
-          finset_sum_sq_le_sq_sum _ (fun _ _ => abs_nonneg _)
-    _ = |y₂ - y₁| ^ 2 := by rw [sum_abs_phi_diff_eq h₁ h₂]
+          q22 _ (fun _ _ => abs_nonneg _)
+    _ = |y₂ - y₁| ^ 2 := by rw [q40 h₁ h₂]
     _ = (y₂ - y₁) ^ 2 := sq_abs _
 
-lemma phi_reverse_quad_nonneg {a b : ℕ} {y₁ y₂ : ℝ} (hy₁ : 0 ≤ y₁) (hy₁₂ : y₁ ≤ y₂) :
+lemma q23 {a b : ℕ} {y₁ y₂ : ℝ} (hy₁ : 0 ≤ y₁) (hy₁₂ : y₁ ≤ y₂) :
     (∑ r ∈ Finset.Ico a b, |phi r y₂ - phi r y₁|) ^ 2 ≤
       5 * ∑ r ∈ Finset.Ico a b, (phi r y₂ - phi r y₁) ^ 2 := by
   classical
   let d : ℕ → ℝ := fun r => |phi r y₂ - phi r y₁|
   have hd_eq : ∀ r, d r = phi r y₂ - phi r y₁ := fun r =>
-    abs_of_nonneg (sub_nonneg.mpr (phi_mono r hy₁₂))
+    abs_of_nonneg (sub_nonneg.mpr (q128 r hy₁₂))
   have hd_sq : ∀ r, d r ^ 2 = (phi r y₂ - phi r y₁) ^ 2 := fun r => sq_abs _
   have hd_nonneg : ∀ r, 0 ≤ d r := fun r => abs_nonneg _
   change (∑ r ∈ Finset.Ico a b, d r) ^ 2 ≤ 5 * ∑ r ∈ Finset.Ico a b, (phi r y₂ - phi r y₁) ^ 2
@@ -1829,12 +1829,12 @@ lemma phi_reverse_quad_nonneg {a b : ℕ} {y₁ y₂ : ℝ} (hy₁ : 0 ≤ y₁)
           rcases hr with rfl | rfl <;> assumption
         have h1 := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun r _ _ => sq_nonneg (d r))
         rwa [Finset.sum_pair hm1_ne] at h1
-      by_cases hy1_ge : Mthresh (m - 1) ≤ y₁
+      by_cases hy1_ge : q133 (m - 1) ≤ y₁
       · have hzero_lt : ∀ r ∈ Finset.Ico a b, r < m - 1 → d r = 0 := by
           intro r hr hrl
-          have hM : Mthresh (r + 1) ≤ Mthresh (m - 1) := Mthresh_mono (by omega)
-          rw [hd_eq, phi_eq_wLayer_of_ge r (hM.trans hy1_ge),
-            phi_eq_wLayer_of_ge r (hM.trans (hy1_ge.trans hy₁₂)), sub_self]
+          have hM : q133 (r + 1) ≤ q133 (m - 1) := q99 (by omega)
+          rw [hd_eq, q39 r (hM.trans hy1_ge),
+            q39 r (hM.trans (hy1_ge.trans hy₁₂)), sub_self]
         have hsum_eq : ∑ r ∈ Finset.Ico a b, d r = d (m - 1) + d m := by
           have hsub : ({m - 1, m} : Finset ℕ) ⊆ Finset.Ico a b := by
             intro r hr
@@ -1850,22 +1850,22 @@ lemma phi_reverse_quad_nonneg {a b : ℕ} {y₁ y₂ : ℝ} (hy₁ : 0 ≤ y₁)
         rw [hsum_eq]
         nlinarith [sq_nonneg (d (m - 1) - d m), sq_nonneg (d (m - 1)), sq_nonneg (d m)]
       · push Not at hy1_ge
-        have hy2_gt : Mthresh m < y₂ := by
+        have hy2_gt : q133 m < y₂ := by
           by_contra hle
           push Not at hle
-          have hy1_le : |y₁| ≤ Mthresh m := by
+          have hy1_le : |y₁| ≤ q133 m := by
             rw [abs_of_nonneg hy₁]; exact hy₁₂.trans hle
-          have hy2_le : |y₂| ≤ Mthresh m := by
+          have hy2_le : |y₂| ≤ q133 m := by
             rw [abs_of_nonneg (hy₁.trans hy₁₂)]; exact hle
           have hm0 : d m = 0 := by
-            rw [hd_eq, phi_eq_zero_of_abs_le m hy1_le, phi_eq_zero_of_abs_le m hy2_le, sub_self]
+            rw [hd_eq, q27 m hy1_le, q27 m hy2_le, sub_self]
           linarith
-        have hdm1 : d (m - 1) = wLayer (m - 1) := by
+        have hdm1 : d (m - 1) = q138 (m - 1) := by
           have h1 : phi (m - 1) y₁ = 0 :=
-            phi_eq_zero_of_abs_le (m - 1) (by rw [abs_of_nonneg hy₁]; exact hy1_ge.le)
+            q27 (m - 1) (by rw [abs_of_nonneg hy₁]; exact hy1_ge.le)
           have hm_eq : m - 1 + 1 = m := by omega
-          have h2 : phi (m - 1) y₂ = wLayer (m - 1) :=
-            phi_eq_wLayer_of_ge (m - 1) (by rw [hm_eq]; exact hy2_gt.le)
+          have h2 : phi (m - 1) y₂ = q138 (m - 1) :=
+            q39 (m - 1) (by rw [hm_eq]; exact hy2_gt.le)
           rw [hd_eq, h1, h2, sub_zero]
         have hsum_le : ∑ r ∈ Finset.Ico a b, d r ≤ d m + 2 * d (m - 1) := by
           have hsplit : ∑ r ∈ Finset.Ico a b, d r = (∑ r ∈ Finset.Ico a m, d r) + d m := by
@@ -1879,23 +1879,23 @@ lemma phi_reverse_quad_nonneg {a b : ℕ} {y₁ y₂ : ℝ} (hy₁ : 0 ≤ y₁)
               exact hzero_gt r (Finset.mem_Ico.mpr hr) this
           rw [hsplit]
           have hle_m : ∑ r ∈ Finset.Ico a m, d r ≤ 2 * d (m - 1) := by
-            have hdr_le : ∀ r, d r ≤ wLayer r := by
+            have hdr_le : ∀ r, d r ≤ q138 r := by
               intro r
               rw [hd_eq]
-              have h2 := abs_phi_le_wLayer r y₂
-              have h1 := phi_nonneg_of_nonneg r hy₁
-              have h2' := phi_nonneg_of_nonneg r (hy₁.trans hy₁₂)
+              have h2 := q58 r y₂
+              have h1 := q32 r hy₁
+              have h2' := q32 r (hy₁.trans hy₁₂)
               rw [abs_of_nonneg h2'] at h2
               linarith
             calc
               ∑ r ∈ Finset.Ico a m, d r
-                  ≤ ∑ r ∈ Finset.Ico a m, wLayer r := Finset.sum_le_sum (fun r _ => hdr_le r)
-              _ ≤ ∑ r ∈ Finset.range m, wLayer r :=
+                  ≤ ∑ r ∈ Finset.Ico a m, q138 r := Finset.sum_le_sum (fun r _ => hdr_le r)
+              _ ≤ ∑ r ∈ Finset.range m, q138 r :=
                   Finset.sum_le_sum_of_subset_of_nonneg
                     (fun r hr => Finset.mem_range.mpr (Finset.mem_Ico.mp hr).2)
-                    (fun r _ _ => wLayer_nonneg r)
-              _ = Mthresh m := sum_wLayer_range m
-              _ ≤ 2 * wLayer (m - 1) := Mthresh_le_two_wLayer (by omega)
+                    (fun r _ _ => q91 r)
+              _ = q133 m := q67 m
+              _ ≤ 2 * q138 (m - 1) := q26 (by omega)
               _ = 2 * d (m - 1) := by rw [hdm1]
           linarith
         have hsum_nn : 0 ≤ ∑ r ∈ Finset.Ico a b, d r := Finset.sum_nonneg (fun r _ => hd_nonneg r)
@@ -1911,7 +1911,7 @@ lemma phi_reverse_quad_nonneg {a b : ℕ} {y₁ y₂ : ℝ} (hy₁ : 0 ≤ y₁)
     rw [hzero, zero_pow (by norm_num)]
     exact mul_nonneg (by norm_num) (Finset.sum_nonneg (fun r _ => sq_nonneg _))
 
-lemma phi_reverse_quad {a b : ℕ} (y₁ y₂ : ℝ) :
+lemma q68 {a b : ℕ} (y₁ y₂ : ℝ) :
     (∑ r ∈ Finset.Ico a b, |phi r y₂ - phi r y₁|) ^ 2 ≤
       10 * ∑ r ∈ Finset.Ico a b, (phi r y₂ - phi r y₁) ^ 2 := by
   suffices h : ∀ x₁ x₂ : ℝ, x₁ ≤ x₂ →
@@ -1929,23 +1929,23 @@ lemma phi_reverse_quad {a b : ℕ} (y₁ y₂ : ℝ) :
       rw [heq1, heq2]; exact h1
   intro x₁ x₂ hx₁₂
   by_cases hx1 : 0 ≤ x₁
-  · have h5 := phi_reverse_quad_nonneg (a := a) (b := b) hx1 hx₁₂
+  · have h5 := q23 (a := a) (b := b) hx1 hx₁₂
     have hnn : 0 ≤ ∑ r ∈ Finset.Ico a b, (phi r x₂ - phi r x₁) ^ 2 :=
       Finset.sum_nonneg (fun _ _ => sq_nonneg _)
     linarith
   · push Not at hx1
     by_cases hx2 : x₂ ≤ 0
-    · have h5 := phi_reverse_quad_nonneg (a := a) (b := b) (y₁ := -x₂) (y₂ := -x₁)
+    · have h5 := q23 (a := a) (b := b) (y₁ := -x₂) (y₂ := -x₁)
         (by linarith) (by linarith)
       have heq1 : ∑ r ∈ Finset.Ico a b, |phi r (-x₁) - phi r (-x₂)| =
           ∑ r ∈ Finset.Ico a b, |phi r x₂ - phi r x₁| := by
         refine Finset.sum_congr rfl fun r _ => ?_
-        rw [phi_odd, phi_odd]
+        rw [q134, q134]
         congr 1; ring
       have heq2 : ∑ r ∈ Finset.Ico a b, (phi r (-x₁) - phi r (-x₂)) ^ 2 =
           ∑ r ∈ Finset.Ico a b, (phi r x₂ - phi r x₁) ^ 2 := by
         refine Finset.sum_congr rfl fun r _ => ?_
-        rw [phi_odd, phi_odd]; ring
+        rw [q134, q134]; ring
       rw [heq1, heq2] at h5
       have hnn : 0 ≤ ∑ r ∈ Finset.Ico a b, (phi r x₂ - phi r x₁) ^ 2 :=
         Finset.sum_nonneg (fun _ _ => sq_nonneg _)
@@ -1953,21 +1953,21 @@ lemma phi_reverse_quad {a b : ℕ} (y₁ y₂ : ℝ) :
     · push Not at hx2
       let u : ℕ → ℝ := fun r => phi r x₂
       let v : ℕ → ℝ := fun r => phi r (-x₁)
-      have hu0 : ∀ r, 0 ≤ u r := fun r => phi_nonneg_of_nonneg r hx2.le
-      have hv0 : ∀ r, 0 ≤ v r := fun r => phi_nonneg_of_nonneg r (by linarith)
+      have hu0 : ∀ r, 0 ≤ u r := fun r => q32 r hx2.le
+      have hv0 : ∀ r, 0 ≤ v r := fun r => q32 r (by linarith)
       have hd_eq : ∀ r, |phi r x₂ - phi r x₁| = u r + v r := by
         intro r
         have hodd : phi r x₁ = -v r := by
-          have := phi_odd r (-x₁); rw [neg_neg] at this; linarith
+          have := q134 r (-x₁); rw [neg_neg] at this; linarith
         rw [hodd, sub_neg_eq_add, abs_of_nonneg (add_nonneg (hu0 r) (hv0 r))]
       have hsq_eq : ∀ r, (phi r x₂ - phi r x₁) ^ 2 = (u r + v r) ^ 2 := by
         intro r
         have hodd : phi r x₁ = -v r := by
-          have := phi_odd r (-x₁); rw [neg_neg] at this; linarith
+          have := q134 r (-x₁); rw [neg_neg] at this; linarith
         rw [hodd, sub_neg_eq_add]
-      have h5u := phi_reverse_quad_nonneg (a := a) (b := b) (y₁ := 0) (y₂ := x₂) le_rfl hx2.le
-      have h5v := phi_reverse_quad_nonneg (a := a) (b := b) (y₁ := 0) (y₂ := -x₁) le_rfl (by linarith)
-      simp only [phi_zero, sub_zero] at h5u h5v
+      have h5u := q23 (a := a) (b := b) (y₁ := 0) (y₂ := x₂) le_rfl hx2.le
+      have h5v := q23 (a := a) (b := b) (y₁ := 0) (y₂ := -x₁) le_rfl (by linarith)
+      simp only [q127, sub_zero] at h5u h5v
       have h5u' : (∑ r ∈ Finset.Ico a b, u r) ^ 2 ≤ 5 * ∑ r ∈ Finset.Ico a b, u r ^ 2 := by
         have heq : ∑ r ∈ Finset.Ico a b, |u r| = ∑ r ∈ Finset.Ico a b, u r :=
           Finset.sum_congr rfl (fun r _ => abs_of_nonneg (hu0 r))
@@ -1984,7 +1984,7 @@ lemma phi_reverse_quad {a b : ℕ} (y₁ y₂ : ℝ) :
       rw [Finset.sum_add_distrib] at hsum_uv
       nlinarith [sq_nonneg ((∑ r ∈ Finset.Ico a b, u r) - (∑ r ∈ Finset.Ico a b, v r))]
 
-lemma phi_block_diff_sq_le {a b : ℕ} (y₁ y₂ : ℝ) :
+lemma q33 {a b : ℕ} (y₁ y₂ : ℝ) :
     ((∑ r ∈ Finset.Ico a b, phi r y₂) - (∑ r ∈ Finset.Ico a b, phi r y₁)) ^ 2 ≤
       10 * ∑ r ∈ Finset.Ico a b, (phi r y₂ - phi r y₁) ^ 2 := by
   have habs : |(∑ r ∈ Finset.Ico a b, phi r y₂) - (∑ r ∈ Finset.Ico a b, phi r y₁)| ≤
@@ -1995,28 +1995,28 @@ lemma phi_block_diff_sq_le {a b : ℕ} (y₁ y₂ : ℝ) :
       (∑ r ∈ Finset.Ico a b, |phi r y₂ - phi r y₁|) ^ 2 := by
     rw [← sq_abs ((∑ r ∈ Finset.Ico a b, phi r y₂) - (∑ r ∈ Finset.Ico a b, phi r y₁))]
     exact pow_le_pow_left₀ (abs_nonneg _) habs 2
-  exact hsq.trans (phi_reverse_quad y₁ y₂)
+  exact hsq.trans (q68 y₁ y₂)
 
-lemma phi_tail_diff_sq_le (a : ℕ) (y₁ y₂ : ℝ) :
+lemma q41 (a : ℕ) (y₁ y₂ : ℝ) :
     ENNReal.ofReal
       (((y₂ - ∑ r ∈ Finset.range a, phi r y₂) - (y₁ - ∑ r ∈ Finset.range a, phi r y₁)) ^ 2) ≤
       10 * ∑' r : ℕ, ENNReal.ofReal ((phi (a + r) y₂ - phi (a + r) y₁) ^ 2) := by
-  obtain ⟨N, hN⟩ := exists_Mthresh_ge (max |y₁| |y₂|)
+  obtain ⟨N, hN⟩ := q57 (max |y₁| |y₂|)
   let b := max a N
   have hab : a ≤ b := le_max_left a N
-  have h₁ : |y₁| ≤ Mthresh b := ((le_max_left _ _).trans hN).trans (Mthresh_mono (le_max_right a N))
-  have h₂ : |y₂| ≤ Mthresh b := ((le_max_right _ _).trans hN).trans (Mthresh_mono (le_max_right a N))
-  have htail : ∀ y : ℝ, |y| ≤ Mthresh b →
+  have h₁ : |y₁| ≤ q133 b := ((le_max_left _ _).trans hN).trans (q99 (le_max_right a N))
+  have h₂ : |y₂| ≤ q133 b := ((le_max_right _ _).trans hN).trans (q99 (le_max_right a N))
+  have htail : ∀ y : ℝ, |y| ≤ q133 b →
       y - ∑ r ∈ Finset.range a, phi r y = ∑ r ∈ Finset.Ico a b, phi r y := by
     intro y hy
-    have h1 : y = ∑ r ∈ Finset.range b, phi r y := (sum_phi_eq_self hy).symm
+    have h1 : y = ∑ r ∈ Finset.range b, phi r y := (q76 hy).symm
     rw [← Finset.sum_range_add_sum_Ico _ hab] at h1
     linarith
   rw [htail y₁ h₁, htail y₂ h₂]
   calc
     ENNReal.ofReal (((∑ r ∈ Finset.Ico a b, phi r y₂) - (∑ r ∈ Finset.Ico a b, phi r y₁)) ^ 2)
         ≤ ENNReal.ofReal (10 * ∑ r ∈ Finset.Ico a b, (phi r y₂ - phi r y₁) ^ 2) :=
-          ENNReal.ofReal_le_ofReal (phi_block_diff_sq_le y₁ y₂)
+          ENNReal.ofReal_le_ofReal (q33 y₁ y₂)
     _ = 10 * ∑ r ∈ Finset.Ico a b, ENNReal.ofReal ((phi r y₂ - phi r y₁) ^ 2) := by
           rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat,
             ENNReal.ofReal_sum_of_nonneg (fun _ _ => sq_nonneg _)]
@@ -2026,74 +2026,74 @@ lemma phi_tail_diff_sq_le (a : ℕ) (y₁ y₂ : ℝ) :
     _ ≤ 10 * ∑' r : ℕ, ENNReal.ofReal ((phi (a + r) y₂ - phi (a + r) y₁) ^ 2) :=
           mul_le_mul_of_nonneg_left (ENNReal.sum_le_tsum _) bot_le
 
-noncomputable def hLayer {s : ℝ} (g : Hsub s) (r : ℕ) (x : ℝ) : ℝ :=
-  phi r (intRep g x)
+noncomputable def q139 {s : ℝ} (g : Hsub s) (r : ℕ) (x : ℝ) : ℝ :=
+  phi r (q137 g x)
 
 noncomputable def Eset {s : ℝ} (g : Hsub s) (r : ℕ) : Set ℝ :=
-  {x ∈ Iset | Mthresh r < |intRep g x|}
+  {x ∈ Iset | q133 r < |q137 g x|}
 
 noncomputable def σvalE (s : ℝ) (g : Hsub s) (r : ℕ) : ℝ≥0∞ :=
-  ∫⁻ p, ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p ∂μΩ
+  ∫⁻ p, ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p ∂μΩ
 
 noncomputable def σval (s : ℝ) (g : Hsub s) (r : ℕ) : ℝ :=
   (σvalE s g r).toReal
 
-lemma measurable_hLayer {s : ℝ} (g : Hsub s) (r : ℕ) : Measurable (hLayer g r) :=
-  (measurable_phi r).comp (measurable_intRep g)
+lemma q59 {s : ℝ} (g : Hsub s) (r : ℕ) : Measurable (q139 g r) :=
+  (q82 r).comp (q54 g)
 
-lemma measurableSet_Eset {s : ℝ} (g : Hsub s) (r : ℕ) : MeasurableSet (Eset g r) :=
-  measurableSet_Iset.inter (measurableSet_lt measurable_const (measurable_intRep g).abs)
+lemma q47 {s : ℝ} (g : Hsub s) (r : ℕ) : MeasurableSet (Eset g r) :=
+  q44.inter (measurableSet_lt measurable_const (q54 g).abs)
 
-lemma hLayer_int {s : ℝ} (g : Hsub s) (r : ℕ) (x : ℝ) :
-    ∃ n : ℤ, hLayer g r x = (n : ℝ) :=
-  phi_int r (intRep_int g x)
+lemma q116 {s : ℝ} (g : Hsub s) (r : ℕ) (x : ℝ) :
+    ∃ n : ℤ, q139 g r x = (n : ℝ) :=
+  q135 r (q114 g x)
 
-lemma Eset_antitone {s : ℝ} (g : Hsub s) {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
+lemma q93 {s : ℝ} (g : Hsub s) {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
     Eset g r₂ ⊆ Eset g r₁ := fun _ hx =>
-  ⟨hx.1, lt_of_le_of_lt (Mthresh_mono h) hx.2⟩
+  ⟨hx.1, lt_of_le_of_lt (q99 h) hx.2⟩
 
-lemma hLayer_eq_zero_of_not_mem_Eset {s : ℝ} (g : Hsub s) (r : ℕ) {x : ℝ}
-    (hxI : x ∈ Iset) (hxE : x ∉ Eset g r) : hLayer g r x = 0 := by
-  have hle : |intRep g x| ≤ Mthresh r := by
+lemma q2 {s : ℝ} (g : Hsub s) (r : ℕ) {x : ℝ}
+    (hxI : x ∈ Iset) (hxE : x ∉ Eset g r) : q139 g r x = 0 := by
+  have hle : |q137 g x| ≤ q133 r := by
     by_contra hgt
     push Not at hgt
     exact hxE ⟨hxI, hgt⟩
-  exact phi_eq_zero_of_abs_le r hle
+  exact q27 r hle
 
-lemma hLayer_L2_lt_top {s : ℝ} {g : Hsub s} (hg : g ∈ Gsub s) (r : ℕ) :
-    ∫⁻ x, ENNReal.ofReal (hLayer g r x ^ 2) ∂μI < ⊤ := by
-  have hle : ∫⁻ x, ENNReal.ofReal (hLayer g r x ^ 2) ∂μI ≤
-      ∫⁻ x, ENNReal.ofReal (intRep g x ^ 2) ∂μI := by
+lemma q69 {s : ℝ} {g : Hsub s} (hg : g ∈ Gsub s) (r : ℕ) :
+    ∫⁻ x, ENNReal.ofReal (q139 g r x ^ 2) ∂μI < ⊤ := by
+  have hle : ∫⁻ x, ENNReal.ofReal (q139 g r x ^ 2) ∂μI ≤
+      ∫⁻ x, ENNReal.ofReal (q137 g x ^ 2) ∂μI := by
     apply lintegral_mono
     intro x
     apply ENNReal.ofReal_le_ofReal
-    rw [← sq_abs (hLayer g r x), ← sq_abs (intRep g x)]
-    exact pow_le_pow_left₀ (abs_nonneg _) (abs_phi_le_abs r _) 2
-  have hfin : ∫⁻ x, ENNReal.ofReal (intRep g x ^ 2) ∂μI = ENNReal.ofReal (‖g.1.fst‖ ^ 2) := by
-    rw [Lp_ofReal_norm_sq_eq_lintegral g.1.fst]
+    rw [← sq_abs (q139 g r x), ← sq_abs (q137 g x)]
+    exact pow_le_pow_left₀ (abs_nonneg _) (q83 r _) 2
+  have hfin : ∫⁻ x, ENNReal.ofReal (q137 g x ^ 2) ∂μI = ENNReal.ofReal (‖g.1.fst‖ ^ 2) := by
+    rw [q1 g.1.fst]
     apply lintegral_congr_ae
-    filter_upwards [intRep_ae_eq hg] with x hx; rw [hx]
+    filter_upwards [q98 hg] with x hx; rw [hx]
   exact lt_of_le_of_lt hle (by rw [hfin]; exact ENNReal.ofReal_lt_top)
 
 lemma tsum_σvalE_le {s : ℝ} {g : Hsub s} (hg : g ∈ Gsub s) :
     ∑' r : ℕ, σvalE s g r ≤ ENNReal.ofReal (‖g.1.snd‖ ^ 2) := by
   have hm : ∀ r : ℕ, AEMeasurable
-      (fun p : ℝ × ℝ => ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p) μΩ :=
+      (fun p : ℝ × ℝ => ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p) μΩ :=
     fun r => ((ENNReal.measurable_ofReal.comp
-      (((measurable_hLayer g r).comp measurable_fst).sub
-        ((measurable_hLayer g r).comp measurable_snd) |>.pow_const 2)).mul
-      (measurable_Ks s)).aemeasurable
-  have hsem : ∫⁻ p, ENNReal.ofReal ((intRep g p.1 - intRep g p.2) ^ 2) * Ks s p ∂μΩ =
+      (((q59 g r).comp measurable_fst).sub
+        ((q59 g r).comp measurable_snd) |>.pow_const 2)).mul
+      (q87 s)).aemeasurable
+  have hsem : ∫⁻ p, ENNReal.ofReal ((q137 g p.1 - q137 g p.2) ^ 2) * Ks s p ∂μΩ =
       ENNReal.ofReal (‖g.1.snd‖ ^ 2) := by
-    rw [Lp_ofReal_norm_sq_eq_lintegral g.1.snd]
+    rw [q1 g.1.snd]
     have haesm : AEMeasurable (fun p : ℝ × ℝ => ENNReal.ofReal ((g.1.snd : ℝ × ℝ → ℝ) p ^ 2)) μΩ :=
       ENNReal.measurable_ofReal.comp_aemeasurable
         (((Lp.aestronglyMeasurable g.1.snd).aemeasurable.mono_ac (μΩ_absolutelyContinuous_μ₂ s)).pow_const 2)
     change _ = ∫⁻ p, ENNReal.ofReal ((g.1.snd : ℝ × ℝ → ℝ) p ^ 2) ∂(μΩ.withDensity (Ks s))
-    rw [lintegral_withDensity_eq_lintegral_mul₀ (measurable_Ks s).aemeasurable haesm]
-    have hF : (g.1.snd : ℝ × ℝ → ℝ) =ᵐ[μΩ] fun p => intRep g p.1 - intRep g p.2 := by
-      have h1 := Measure.quasiMeasurePreserving_fst (μ := μI) (ν := μI) |>.ae (intRep_ae_eq hg)
-      have h2 := Measure.quasiMeasurePreserving_snd (μ := μI) (ν := μI) |>.ae (intRep_ae_eq hg)
+    rw [lintegral_withDensity_eq_lintegral_mul₀ (q87 s).aemeasurable haesm]
+    have hF : (g.1.snd : ℝ × ℝ → ℝ) =ᵐ[μΩ] fun p => q137 g p.1 - q137 g p.2 := by
+      have h1 := Measure.quasiMeasurePreserving_fst (μ := μI) (ν := μI) |>.ae (q98 hg)
+      have h2 := Measure.quasiMeasurePreserving_snd (μ := μI) (ν := μI) |>.ae (q98 hg)
       filter_upwards [g.2, h1, h2] with p hgp h1p h2p
       rw [hgp, h1p, h2p]
     apply lintegral_congr_ae
@@ -2107,99 +2107,99 @@ lemma tsum_σvalE_le {s : ℝ} {g : Hsub s} (hg : g ∈ Gsub s) :
   intro p
   dsimp only
   rw [ENNReal.tsum_mul_right]
-  exact mul_le_mul_of_nonneg_right (tsum_ofReal_phi_diff_sq_le (intRep g p.2) (intRep g p.1)) bot_le
+  exact mul_le_mul_of_nonneg_right (q13 (q137 g p.2) (q137 g p.1)) bot_le
 
 lemma σvalE_lt_top {s : ℝ} {g : Hsub s} (hg : g ∈ Gsub s) (r : ℕ) : σvalE s g r < ⊤ :=
   lt_of_le_of_lt ((ENNReal.le_tsum r).trans (tsum_σvalE_le hg)) ENNReal.ofReal_lt_top
 
 lemma summable_σval_and_tsum_le {s : ℝ} {g : Hsub s} (hg : g ∈ Gsub s) :
     Summable (σval s g) ∧ ∑' r, σval s g r ≤ ‖g.1.snd‖ ^ 2 :=
-  summable_and_tsum_toReal_le (sq_nonneg _) (tsum_σvalE_le hg)
+  q9 (sq_nonneg _) (tsum_σvalE_le hg)
 
-noncomputable def hLayerH {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (r : ℕ) : Hsub s :=
-  mkH (hLayer g r) (measurable_hLayer g r) (hLayer_L2_lt_top hg r) (σvalE_lt_top hg r)
+noncomputable def q136 {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (r : ℕ) : Hsub s :=
+  mkH (q139 g r) (q59 g r) (q69 hg r) (σvalE_lt_top hg r)
 
-lemma hLayerH_fst_ae {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (r : ℕ) :
-    ((hLayerH g hg r).1.fst : ℝ → ℝ) =ᵐ[μI] hLayer g r :=
-  mkH_fst_ae _ _ _ _
+lemma q84 {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (r : ℕ) :
+    ((q136 g hg r).1.fst : ℝ → ℝ) =ᵐ[μI] q139 g r :=
+  q112 _ _ _ _
 
-lemma hLayerH_mem_Gsub {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (r : ℕ) :
-    hLayerH g hg r ∈ Gsub s := by
-  filter_upwards [hLayerH_fst_ae g hg r] with x hx
+lemma q70 {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (r : ℕ) :
+    q136 g hg r ∈ Gsub s := by
+  filter_upwards [q84 g hg r] with x hx
   rw [hx]
-  obtain ⟨n, hn⟩ := hLayer_int g r x
+  obtain ⟨n, hn⟩ := q116 g r x
   exact ⟨n, hn.symm⟩
 
-lemma hLayerH_norm_sq_eq {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (r : ℕ) :
-    ‖hLayerH g hg r‖ ^ 2 = (∫⁻ x, ENNReal.ofReal (hLayer g r x ^ 2) ∂μI).toReal + σval s g r :=
-  Hsub_norm_sq_eq (hLayerH g hg r) (hLayerH_fst_ae g hg r)
+lemma q48 {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (r : ℕ) :
+    ‖q136 g hg r‖ ^ 2 = (∫⁻ x, ENNReal.ofReal (q139 g r x ^ 2) ∂μI).toReal + σval s g r :=
+  q74 (q136 g hg r) (q84 g hg r)
 
-lemma hBlock_norm_sq_le {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (a b : ℕ) :
-    ‖∑ r ∈ Finset.Ico a b, hLayerH g hg r‖ ^ 2 ≤
-      10 * ∑ r ∈ Finset.Ico a b, ‖hLayerH g hg r‖ ^ 2 := by
-  have hae : ((∑ r ∈ Finset.Ico a b, hLayerH g hg r : Hsub s).1.fst : ℝ → ℝ) =ᵐ[μI]
-      fun x => ∑ r ∈ Finset.Ico a b, hLayer g r x := by
-    rw [Hsub_fst_finset_sum]
-    have hsum := Lp_coeFn_finset_sum (Finset.Ico a b) (fun r => (hLayerH g hg r).1.fst)
-    have hall : ∀ᵐ x ∂μI, ∀ r ∈ Finset.Ico a b, ((hLayerH g hg r).1.fst : ℝ → ℝ) x = hLayer g r x :=
-      (ae_ball_iff (Finset.Ico a b).countable_toSet).mpr (fun r _ => hLayerH_fst_ae g hg r)
+lemma q60 {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (a b : ℕ) :
+    ‖∑ r ∈ Finset.Ico a b, q136 g hg r‖ ^ 2 ≤
+      10 * ∑ r ∈ Finset.Ico a b, ‖q136 g hg r‖ ^ 2 := by
+  have hae : ((∑ r ∈ Finset.Ico a b, q136 g hg r : Hsub s).1.fst : ℝ → ℝ) =ᵐ[μI]
+      fun x => ∑ r ∈ Finset.Ico a b, q139 g r x := by
+    rw [q37]
+    have hsum := q36 (Finset.Ico a b) (fun r => (q136 g hg r).1.fst)
+    have hall : ∀ᵐ x ∂μI, ∀ r ∈ Finset.Ico a b, ((q136 g hg r).1.fst : ℝ → ℝ) x = q139 g r x :=
+      (ae_ball_iff (Finset.Ico a b).countable_toSet).mpr (fun r _ => q84 g hg r)
     filter_upwards [hsum, hall] with x hxs hallx
     rw [hxs]
     exact Finset.sum_congr rfl (fun r hr => hallx r hr)
-  rw [Hsub_norm_sq_eq _ hae]
-  have hL2 : (∫⁻ x, ENNReal.ofReal ((∑ r ∈ Finset.Ico a b, hLayer g r x) ^ 2) ∂μI).toReal ≤
-      10 * ∑ r ∈ Finset.Ico a b, (∫⁻ x, ENNReal.ofReal (hLayer g r x ^ 2) ∂μI).toReal := by
-    have hle : ∫⁻ x, ENNReal.ofReal ((∑ r ∈ Finset.Ico a b, hLayer g r x) ^ 2) ∂μI ≤
-        10 * ∑ r ∈ Finset.Ico a b, ∫⁻ x, ENNReal.ofReal (hLayer g r x ^ 2) ∂μI := by
-      have hm1 : ∀ r ∈ Finset.Ico a b, Measurable (fun x : ℝ => ENNReal.ofReal (hLayer g r x ^ 2)) :=
-        fun r _ => ENNReal.measurable_ofReal.comp ((measurable_hLayer g r).pow_const 2)
+  rw [q74 _ hae]
+  have hL2 : (∫⁻ x, ENNReal.ofReal ((∑ r ∈ Finset.Ico a b, q139 g r x) ^ 2) ∂μI).toReal ≤
+      10 * ∑ r ∈ Finset.Ico a b, (∫⁻ x, ENNReal.ofReal (q139 g r x ^ 2) ∂μI).toReal := by
+    have hle : ∫⁻ x, ENNReal.ofReal ((∑ r ∈ Finset.Ico a b, q139 g r x) ^ 2) ∂μI ≤
+        10 * ∑ r ∈ Finset.Ico a b, ∫⁻ x, ENNReal.ofReal (q139 g r x ^ 2) ∂μI := by
+      have hm1 : ∀ r ∈ Finset.Ico a b, Measurable (fun x : ℝ => ENNReal.ofReal (q139 g r x ^ 2)) :=
+        fun r _ => ENNReal.measurable_ofReal.comp ((q59 g r).pow_const 2)
       rw [← lintegral_finsetSum (Finset.Ico a b) hm1,
         ← lintegral_const_mul (10 : ℝ≥0∞) (Finset.measurable_sum _ hm1)]
       apply lintegral_mono
       intro x
-      have h0 := phi_block_diff_sq_le (a := a) (b := b) 0 (intRep g x)
-      simp only [phi_zero, Finset.sum_const_zero, sub_zero] at h0
+      have h0 := q33 (a := a) (b := b) 0 (q137 g x)
+      simp only [q127, Finset.sum_const_zero, sub_zero] at h0
       calc
-        ENNReal.ofReal ((∑ r ∈ Finset.Ico a b, hLayer g r x) ^ 2)
-            ≤ ENNReal.ofReal (10 * ∑ r ∈ Finset.Ico a b, hLayer g r x ^ 2) :=
+        ENNReal.ofReal ((∑ r ∈ Finset.Ico a b, q139 g r x) ^ 2)
+            ≤ ENNReal.ofReal (10 * ∑ r ∈ Finset.Ico a b, q139 g r x ^ 2) :=
               ENNReal.ofReal_le_ofReal h0
-        _ = 10 * ∑ r ∈ Finset.Ico a b, ENNReal.ofReal (hLayer g r x ^ 2) := by
+        _ = 10 * ∑ r ∈ Finset.Ico a b, ENNReal.ofReal (q139 g r x ^ 2) := by
               rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat,
                 ENNReal.ofReal_sum_of_nonneg (fun _ _ => sq_nonneg _)]
-    have hfin : (10 : ℝ≥0∞) * ∑ r ∈ Finset.Ico a b, ∫⁻ x, ENNReal.ofReal (hLayer g r x ^ 2) ∂μI ≠ ⊤ :=
+    have hfin : (10 : ℝ≥0∞) * ∑ r ∈ Finset.Ico a b, ∫⁻ x, ENNReal.ofReal (q139 g r x ^ 2) ∂μI ≠ ⊤ :=
       ENNReal.mul_ne_top ENNReal.ofNat_ne_top
-        (ENNReal.sum_ne_top.mpr (fun r _ => (hLayer_L2_lt_top hg r).ne))
+        (ENNReal.sum_ne_top.mpr (fun r _ => (q69 hg r).ne))
     have hto := ENNReal.toReal_mono hfin hle
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat,
-      ENNReal.toReal_sum (fun r _ => (hLayer_L2_lt_top hg r).ne)] at hto
+      ENNReal.toReal_sum (fun r _ => (q69 hg r).ne)] at hto
     exact hto
   have hsem : (∫⁻ p, ENNReal.ofReal
-        (((∑ r ∈ Finset.Ico a b, hLayer g r p.1) - (∑ r ∈ Finset.Ico a b, hLayer g r p.2)) ^ 2) *
+        (((∑ r ∈ Finset.Ico a b, q139 g r p.1) - (∑ r ∈ Finset.Ico a b, q139 g r p.2)) ^ 2) *
           Ks s p ∂μΩ).toReal ≤
       10 * ∑ r ∈ Finset.Ico a b, σval s g r := by
     have hle : ∫⁻ p, ENNReal.ofReal
-          (((∑ r ∈ Finset.Ico a b, hLayer g r p.1) - (∑ r ∈ Finset.Ico a b, hLayer g r p.2)) ^ 2) *
+          (((∑ r ∈ Finset.Ico a b, q139 g r p.1) - (∑ r ∈ Finset.Ico a b, q139 g r p.2)) ^ 2) *
             Ks s p ∂μΩ ≤
         10 * ∑ r ∈ Finset.Ico a b, σvalE s g r := by
       have hm1 : ∀ r ∈ Finset.Ico a b, Measurable
-          (fun p : ℝ × ℝ => ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p) :=
+          (fun p : ℝ × ℝ => ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p) :=
         fun r _ => (ENNReal.measurable_ofReal.comp
-          (((measurable_hLayer g r).comp measurable_fst).sub
-            ((measurable_hLayer g r).comp measurable_snd) |>.pow_const 2)).mul (measurable_Ks s)
+          (((q59 g r).comp measurable_fst).sub
+            ((q59 g r).comp measurable_snd) |>.pow_const 2)).mul (q87 s)
       unfold σvalE
       rw [← lintegral_finsetSum (Finset.Ico a b) hm1,
         ← lintegral_const_mul (10 : ℝ≥0∞) (Finset.measurable_sum _ hm1)]
       apply lintegral_mono
       intro p
-      have h0 := phi_block_diff_sq_le (a := a) (b := b) (intRep g p.2) (intRep g p.1)
+      have h0 := q33 (a := a) (b := b) (q137 g p.2) (q137 g p.1)
       calc
         ENNReal.ofReal
-            (((∑ r ∈ Finset.Ico a b, hLayer g r p.1) - (∑ r ∈ Finset.Ico a b, hLayer g r p.2)) ^ 2) *
+            (((∑ r ∈ Finset.Ico a b, q139 g r p.1) - (∑ r ∈ Finset.Ico a b, q139 g r p.2)) ^ 2) *
               Ks s p
-            ≤ ENNReal.ofReal (10 * ∑ r ∈ Finset.Ico a b, (hLayer g r p.1 - hLayer g r p.2) ^ 2) *
+            ≤ ENNReal.ofReal (10 * ∑ r ∈ Finset.Ico a b, (q139 g r p.1 - q139 g r p.2) ^ 2) *
                 Ks s p :=
               mul_le_mul_of_nonneg_right (ENNReal.ofReal_le_ofReal h0) bot_le
-        _ = 10 * ∑ r ∈ Finset.Ico a b, ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) *
+        _ = 10 * ∑ r ∈ Finset.Ico a b, ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) *
               Ks s p := by
               rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat,
                 ENNReal.ofReal_sum_of_nonneg (fun _ _ => sq_nonneg _), mul_assoc, Finset.sum_mul]
@@ -2210,91 +2210,91 @@ lemma hBlock_norm_sq_le {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s) (a b : ℕ) :
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat,
       ENNReal.toReal_sum (fun r _ => (σvalE_lt_top hg r).ne)] at hto
     exact hto
-  have hsum_eq : ∑ r ∈ Finset.Ico a b, ‖hLayerH g hg r‖ ^ 2 =
-      (∑ r ∈ Finset.Ico a b, (∫⁻ x, ENNReal.ofReal (hLayer g r x ^ 2) ∂μI).toReal) +
+  have hsum_eq : ∑ r ∈ Finset.Ico a b, ‖q136 g hg r‖ ^ 2 =
+      (∑ r ∈ Finset.Ico a b, (∫⁻ x, ENNReal.ofReal (q139 g r x ^ 2) ∂μI).toReal) +
       (∑ r ∈ Finset.Ico a b, σval s g r) := by
     rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl (fun r _ => hLayerH_norm_sq_eq g hg r)
+    exact Finset.sum_congr rfl (fun r _ => q48 g hg r)
   rw [hsum_eq]
   linarith
 
-lemma hTail_norm_sq_le {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s)
-    (hsumm : Summable (fun r => ‖hLayerH g hg r‖ ^ 2)) (a : ℕ) :
-    ‖g - ∑ r ∈ Finset.range a, hLayerH g hg r‖ ^ 2 ≤
-      10 * ∑' r : ℕ, ‖hLayerH g hg (a + r)‖ ^ 2 := by
-  have hae : ((g - ∑ r ∈ Finset.range a, hLayerH g hg r : Hsub s).1.fst : ℝ → ℝ) =ᵐ[μI]
-      fun x => intRep g x - ∑ r ∈ Finset.range a, hLayer g r x := by
-    have hsub_ae := Lp.coeFn_sub g.1.fst (∑ r ∈ Finset.range a, hLayerH g hg r).1.fst
-    rw [Hsub_fst_finset_sum] at hsub_ae
-    have hsum := Lp_coeFn_finset_sum (Finset.range a) (fun r => (hLayerH g hg r).1.fst)
-    have hall : ∀ᵐ x ∂μI, ∀ r ∈ Finset.range a, ((hLayerH g hg r).1.fst : ℝ → ℝ) x = hLayer g r x :=
-      (ae_ball_iff (Finset.range a).countable_toSet).mpr (fun r _ => hLayerH_fst_ae g hg r)
-    filter_upwards [hsub_ae, intRep_ae_eq hg, hsum, hall] with x hxs hxg hxs2 hallx
-    change ((g.1.fst - (∑ r ∈ Finset.range a, hLayerH g hg r).1.fst : Lp ℝ 2 μI) : ℝ → ℝ) x = _
-    rw [Hsub_fst_finset_sum]
+lemma q71 {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s)
+    (hsumm : Summable (fun r => ‖q136 g hg r‖ ^ 2)) (a : ℕ) :
+    ‖g - ∑ r ∈ Finset.range a, q136 g hg r‖ ^ 2 ≤
+      10 * ∑' r : ℕ, ‖q136 g hg (a + r)‖ ^ 2 := by
+  have hae : ((g - ∑ r ∈ Finset.range a, q136 g hg r : Hsub s).1.fst : ℝ → ℝ) =ᵐ[μI]
+      fun x => q137 g x - ∑ r ∈ Finset.range a, q139 g r x := by
+    have hsub_ae := Lp.coeFn_sub g.1.fst (∑ r ∈ Finset.range a, q136 g hg r).1.fst
+    rw [q37] at hsub_ae
+    have hsum := q36 (Finset.range a) (fun r => (q136 g hg r).1.fst)
+    have hall : ∀ᵐ x ∂μI, ∀ r ∈ Finset.range a, ((q136 g hg r).1.fst : ℝ → ℝ) x = q139 g r x :=
+      (ae_ball_iff (Finset.range a).countable_toSet).mpr (fun r _ => q84 g hg r)
+    filter_upwards [hsub_ae, q98 hg, hsum, hall] with x hxs hxg hxs2 hallx
+    change ((g.1.fst - (∑ r ∈ Finset.range a, q136 g hg r).1.fst : Lp ℝ 2 μI) : ℝ → ℝ) x = _
+    rw [q37]
     simp only [Pi.sub_apply] at hxs
     rw [hxs, hxg, hxs2]
     congr 1
     exact Finset.sum_congr rfl (fun r hr => hallx r hr)
-  have hnorm_eq := Hsub_norm_sq_eq (g - ∑ r ∈ Finset.range a, hLayerH g hg r) hae
-  have htail_summ : Summable (fun r => ‖hLayerH g hg (a + r)‖ ^ 2) := by
+  have hnorm_eq := q74 (g - ∑ r ∈ Finset.range a, q136 g hg r) hae
+  have htail_summ : Summable (fun r => ‖q136 g hg (a + r)‖ ^ 2) := by
     have h1 := (summable_nat_add_iff a).mpr hsumm
     simpa [add_comm] using h1
-  have hL2E : ∫⁻ x, ENNReal.ofReal ((intRep g x - ∑ r ∈ Finset.range a, hLayer g r x) ^ 2) ∂μI ≤
-      10 * ∑' r : ℕ, ∫⁻ x, ENNReal.ofReal (hLayer g (a + r) x ^ 2) ∂μI := by
-    have hm : ∀ r : ℕ, AEMeasurable (fun x : ℝ => ENNReal.ofReal (hLayer g (a + r) x ^ 2)) μI :=
-      fun r => (ENNReal.measurable_ofReal.comp ((measurable_hLayer g (a + r)).pow_const 2)).aemeasurable
+  have hL2E : ∫⁻ x, ENNReal.ofReal ((q137 g x - ∑ r ∈ Finset.range a, q139 g r x) ^ 2) ∂μI ≤
+      10 * ∑' r : ℕ, ∫⁻ x, ENNReal.ofReal (q139 g (a + r) x ^ 2) ∂μI := by
+    have hm : ∀ r : ℕ, AEMeasurable (fun x : ℝ => ENNReal.ofReal (q139 g (a + r) x ^ 2)) μI :=
+      fun r => (ENNReal.measurable_ofReal.comp ((q59 g (a + r)).pow_const 2)).aemeasurable
     rw [← lintegral_tsum hm, ← lintegral_const_mul'' (10 : ℝ≥0∞) (AEMeasurable.tsum hm)]
     apply lintegral_mono
     intro x
-    have h0 := phi_tail_diff_sq_le a 0 (intRep g x)
-    simp only [phi_zero, Finset.sum_const_zero, sub_zero] at h0
+    have h0 := q41 a 0 (q137 g x)
+    simp only [q127, Finset.sum_const_zero, sub_zero] at h0
     exact h0
   have hsemE : ∫⁻ p, ENNReal.ofReal
-        (((intRep g p.1 - ∑ r ∈ Finset.range a, hLayer g r p.1) -
-          (intRep g p.2 - ∑ r ∈ Finset.range a, hLayer g r p.2)) ^ 2) * Ks s p ∂μΩ ≤
+        (((q137 g p.1 - ∑ r ∈ Finset.range a, q139 g r p.1) -
+          (q137 g p.2 - ∑ r ∈ Finset.range a, q139 g r p.2)) ^ 2) * Ks s p ∂μΩ ≤
       10 * ∑' r : ℕ, σvalE s g (a + r) := by
     have hm : ∀ r : ℕ, AEMeasurable
-        (fun p : ℝ × ℝ => ENNReal.ofReal ((hLayer g (a + r) p.1 - hLayer g (a + r) p.2) ^ 2) *
+        (fun p : ℝ × ℝ => ENNReal.ofReal ((q139 g (a + r) p.1 - q139 g (a + r) p.2) ^ 2) *
           Ks s p) μΩ :=
       fun r => ((ENNReal.measurable_ofReal.comp
-        (((measurable_hLayer g (a + r)).comp measurable_fst).sub
-          ((measurable_hLayer g (a + r)).comp measurable_snd) |>.pow_const 2)).mul
-        (measurable_Ks s)).aemeasurable
+        (((q59 g (a + r)).comp measurable_fst).sub
+          ((q59 g (a + r)).comp measurable_snd) |>.pow_const 2)).mul
+        (q87 s)).aemeasurable
     unfold σvalE
     rw [← lintegral_tsum hm, ← lintegral_const_mul'' (10 : ℝ≥0∞) (AEMeasurable.tsum hm)]
     apply lintegral_mono
     intro p
     dsimp only
     rw [ENNReal.tsum_mul_right, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (phi_tail_diff_sq_le a (intRep g p.2) (intRep g p.1)) bot_le
-  have hcomb : (∫⁻ x, ENNReal.ofReal ((intRep g x - ∑ r ∈ Finset.range a, hLayer g r x) ^ 2) ∂μI) +
+    exact mul_le_mul_of_nonneg_right (q41 a (q137 g p.2) (q137 g p.1)) bot_le
+  have hcomb : (∫⁻ x, ENNReal.ofReal ((q137 g x - ∑ r ∈ Finset.range a, q139 g r x) ^ 2) ∂μI) +
       (∫⁻ p, ENNReal.ofReal
-        (((intRep g p.1 - ∑ r ∈ Finset.range a, hLayer g r p.1) -
-          (intRep g p.2 - ∑ r ∈ Finset.range a, hLayer g r p.2)) ^ 2) * Ks s p ∂μΩ) ≤
-      ENNReal.ofReal (10 * ∑' r : ℕ, ‖hLayerH g hg (a + r)‖ ^ 2) := by
+        (((q137 g p.1 - ∑ r ∈ Finset.range a, q139 g r p.1) -
+          (q137 g p.2 - ∑ r ∈ Finset.range a, q139 g r p.2)) ^ 2) * Ks s p ∂μΩ) ≤
+      ENNReal.ofReal (10 * ∑' r : ℕ, ‖q136 g hg (a + r)‖ ^ 2) := by
     calc
-      _ ≤ 10 * (∑' r : ℕ, ∫⁻ x, ENNReal.ofReal (hLayer g (a + r) x ^ 2) ∂μI) +
+      _ ≤ 10 * (∑' r : ℕ, ∫⁻ x, ENNReal.ofReal (q139 g (a + r) x ^ 2) ∂μI) +
             10 * (∑' r : ℕ, σvalE s g (a + r)) := add_le_add hL2E hsemE
-      _ = 10 * ∑' r : ℕ, ((∫⁻ x, ENNReal.ofReal (hLayer g (a + r) x ^ 2) ∂μI) +
+      _ = 10 * ∑' r : ℕ, ((∫⁻ x, ENNReal.ofReal (q139 g (a + r) x ^ 2) ∂μI) +
             σvalE s g (a + r)) := by
             rw [← mul_add, ← ENNReal.tsum_add]
-      _ = 10 * ∑' r : ℕ, ENNReal.ofReal (‖hLayerH g hg (a + r)‖ ^ 2) := by
+      _ = 10 * ∑' r : ℕ, ENNReal.ofReal (‖q136 g hg (a + r)‖ ^ 2) := by
             congr 1; refine tsum_congr fun r => ?_
-            rw [hLayerH_norm_sq_eq g hg (a + r)]
+            rw [q48 g hg (a + r)]
             dsimp only [σval]
             rw [ENNReal.ofReal_add ENNReal.toReal_nonneg ENNReal.toReal_nonneg,
-              ENNReal.ofReal_toReal (hLayer_L2_lt_top hg (a + r)).ne,
+              ENNReal.ofReal_toReal (q69 hg (a + r)).ne,
               ENNReal.ofReal_toReal (σvalE_lt_top hg (a + r)).ne]
-      _ ≤ 10 * ENNReal.ofReal (∑' r : ℕ, ‖hLayerH g hg (a + r)‖ ^ 2) :=
-            mul_le_mul_of_nonneg_left (tsum_ofReal_le (fun _ => sq_nonneg _) htail_summ) bot_le
-      _ = ENNReal.ofReal (10 * ∑' r : ℕ, ‖hLayerH g hg (a + r)‖ ^ 2) := by
+      _ ≤ 10 * ENNReal.ofReal (∑' r : ℕ, ‖q136 g hg (a + r)‖ ^ 2) :=
+            mul_le_mul_of_nonneg_left (q79 (fun _ => sq_nonneg _) htail_summ) bot_le
+      _ = ENNReal.ofReal (10 * ∑' r : ℕ, ‖q136 g hg (a + r)‖ ^ 2) := by
             rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-  have h1fin : ∫⁻ x, ENNReal.ofReal ((intRep g x - ∑ r ∈ Finset.range a, hLayer g r x) ^ 2) ∂μI ≠ ⊤ :=
+  have h1fin : ∫⁻ x, ENNReal.ofReal ((q137 g x - ∑ r ∈ Finset.range a, q139 g r x) ^ 2) ∂μI ≠ ⊤ :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (le_self_add.trans hcomb)
   have h2fin : ∫⁻ p, ENNReal.ofReal
-      (((intRep g p.1 - ∑ r ∈ Finset.range a, hLayer g r p.1) -
-        (intRep g p.2 - ∑ r ∈ Finset.range a, hLayer g r p.2)) ^ 2) * Ks s p ∂μΩ ≠ ⊤ :=
+      (((q137 g p.1 - ∑ r ∈ Finset.range a, q139 g r p.1) -
+        (q137 g p.2 - ∑ r ∈ Finset.range a, q139 g r p.2)) ^ 2) * Ks s p ∂μΩ ≠ ⊤ :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (le_add_self.trans hcomb)
   have hto := ENNReal.toReal_mono ENNReal.ofReal_ne_top hcomb
   rw [ENNReal.toReal_add h1fin h2fin,
@@ -2305,10 +2305,10 @@ lemma hTail_norm_sq_le {s : ℝ} (g : Hsub s) (hg : g ∈ Gsub s)
 noncomputable def aSeq (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : ℝ :=
   (2 : ℝ) ^ ((r : ℝ) / (α : ℝ)) * (μI (Eset g r)).toReal
 
-lemma aSeq_nonneg (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : 0 ≤ aSeq α g r :=
+lemma q106 (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : 0 ≤ aSeq α g r :=
   mul_nonneg (by positivity) ENNReal.toReal_nonneg
 
-lemma sum_rpow_le_rpow_sum {ι : Type*} (S : Finset ι) {u : ι → ℝ} (hu : ∀ i ∈ S, 0 ≤ u i)
+lemma q34 {ι : Type*} (S : Finset ι) {u : ι → ℝ} (hu : ∀ i ∈ S, 0 ≤ u i)
     {p : ℝ} (hp : 1 ≤ p) :
     ∑ i ∈ S, u i ^ p ≤ (∑ i ∈ S, u i) ^ p := by
   set T := ∑ i ∈ S, u i
@@ -2333,7 +2333,7 @@ lemma sum_rpow_le_rpow_sum {ι : Type*} (S : Finset ι) {u : ι → ℝ} (hu : �
         _ = 1 := div_self hTpos.ne'
     exact (div_le_one (Real.rpow_pos_of_pos hTpos p)).mp hsum_div
 
-lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q94 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     {g : Hsub (sVal α)} (hg : g ∈ Gsub (sVal α)) :
     Summable (aSeq α g) := by
   let s := sVal α
@@ -2342,23 +2342,23 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
   have hs0 : 0 < s := by dsimp [s, sVal]; linarith
   have h2αs : 2 * (α : ℝ) + 2 * s = 1 := by dsimp [s, sVal]; ring
   have hmarkov : ∀ r : ℕ, 1 ≤ r →
-      (μI (Eset g r)).toReal ≤ ‖g.1.fst‖ ^ 2 / (Mthresh r) ^ 2 := by
+      (μI (Eset g r)).toReal ≤ ‖g.1.fst‖ ^ 2 / (q133 r) ^ 2 := by
     intro r hr
-    have hMpos : 0 < Mthresh r := by
+    have hMpos : 0 < q133 r := by
       rcases r with _ | k
       · omega
-      · simp [Mthresh]
-    have h1 : ENNReal.ofReal (Mthresh r ^ 2) * μI (Eset g r) ≤
+      · simp [q133]
+    have h1 : ENNReal.ofReal (q133 r ^ 2) * μI (Eset g r) ≤
         ENNReal.ofReal (‖g.1.fst‖ ^ 2) := by
-      have hsq : ∫⁻ x, ENNReal.ofReal (intRep g x ^ 2) ∂μI = ENNReal.ofReal (‖g.1.fst‖ ^ 2) := by
-        rw [Lp_ofReal_norm_sq_eq_lintegral g.1.fst]
+      have hsq : ∫⁻ x, ENNReal.ofReal (q137 g x ^ 2) ∂μI = ENNReal.ofReal (‖g.1.fst‖ ^ 2) := by
+        rw [q1 g.1.fst]
         apply lintegral_congr_ae
-        filter_upwards [intRep_ae_eq hg] with x hx; rw [hx]
+        filter_upwards [q98 hg] with x hx; rw [hx]
       rw [← hsq, ← setLIntegral_const]
-      refine (setLIntegral_mono' (measurableSet_Eset g r) ?_).trans (setLIntegral_le_lintegral _ _)
+      refine (setLIntegral_mono' (q47 g r) ?_).trans (setLIntegral_le_lintegral _ _)
       intro x hx
       apply ENNReal.ofReal_le_ofReal
-      rw [← sq_abs (intRep g x)]
+      rw [← sq_abs (q137 g x)]
       exact pow_le_pow_left₀ hMpos.le hx.2.le 2
     have hto := ENNReal.toReal_mono ENNReal.ofReal_ne_top h1
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (sq_nonneg _),
@@ -2368,19 +2368,19 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     obtain ⟨k, hk⟩ := exists_nat_gt (4 * ‖g.1.fst‖ ^ 2)
     refine ⟨k + 1, by omega, fun r hr => ?_⟩
     have hmr := hmarkov r (by omega)
-    have hMge : (k : ℝ) ≤ Mthresh r ^ 2 := by
+    have hMge : (k : ℝ) ≤ q133 r ^ 2 := by
       rcases r with _ | m
       · omega
-      · simp only [Mthresh]
+      · simp only [q133]
         have h1 : (k : ℝ) ≤ (m : ℝ) := by exact_mod_cast (by omega : k ≤ m)
         have h2 : (m : ℝ) ≤ (2 : ℝ) ^ m := by
           exact_mod_cast Nat.le_of_lt (Nat.lt_two_pow_self (n := m))
         have h3 : (1 : ℝ) ≤ (2 : ℝ) ^ m := one_le_pow₀ (by norm_num)
         nlinarith
-    have hMpos : 0 < Mthresh r ^ 2 := by
+    have hMpos : 0 < q133 r ^ 2 := by
       rcases r with _ | m
       · omega
-      · simp [Mthresh]
+      · simp [q133]
     refine hmr.trans ?_
     rw [div_le_div_iff₀ hMpos (by norm_num : (0 : ℝ) < 4)]
     linarith
@@ -2396,11 +2396,11 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     · have hμ0 : μI (Eset g r) = 0 :=
         ((ENNReal.toReal_eq_zero_iff _).mp hδ0).resolve_right (measure_ne_top _ _)
       have hμ1 : μI (Eset g (r + 1)) = 0 :=
-        measure_mono_null (Eset_antitone g (Nat.le_succ r)) hμ0
+        measure_mono_null (q93 g (Nat.le_succ r)) hμ0
       have ha1 : aSeq α g (r + 1) = 0 := by simp [aSeq, hμ1]
       rw [ha1]
       have hσ_nn : 0 ≤ σval s g r := ENNReal.toReal_nonneg
-      have ha_nn : 0 ≤ aSeq α g r := aSeq_nonneg α g r
+      have ha_nn : 0 ≤ aSeq α g r := q106 α g r
       positivity
     · have hδ_pos : 0 < δ := lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm hδ0)
       have hδ_le : δ ≤ 1 / 4 := hr₀_le r hr
@@ -2408,27 +2408,27 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
           δ ^ (-2 * s) ≤ σval s g r := by
         let A₁ := Eset g (r + 1)
         let A₂ := Iset \ Eset g r
-        have hA₁ : MeasurableSet A₁ := measurableSet_Eset g (r + 1)
-        have hA₂ : MeasurableSet A₂ := measurableSet_Iset.diff (measurableSet_Eset g r)
+        have hA₁ : MeasurableSet A₁ := q47 g (r + 1)
+        have hA₂ : MeasurableSet A₂ := q44.diff (q47 g r)
         have hdisj : Disjoint (A₁ ×ˢ A₂) (A₂ ×ˢ A₁) := by
           rw [Set.disjoint_left]
           intro p hp1 hp2
-          exact hp1.2.2 (Eset_antitone g (Nat.le_succ r) hp2.2)
+          exact hp1.2.2 (q93 g (Nat.le_succ r) hp2.2)
         have hmeas_fun : Measurable
-            (fun p : ℝ × ℝ => ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p) :=
+            (fun p : ℝ × ℝ => ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p) :=
           (ENNReal.measurable_ofReal.comp
-            (((measurable_hLayer g r).comp measurable_fst).sub
-              ((measurable_hLayer g r).comp measurable_snd) |>.pow_const 2)).mul (measurable_Ks s)
-        have hw_eq : wLayer r = (2 : ℝ) ^ (r - 1) := by
+            (((q59 g r).comp measurable_fst).sub
+              ((q59 g r).comp measurable_snd) |>.pow_const 2)).mul (q87 s)
+        have hw_eq : q138 r = (2 : ℝ) ^ (r - 1) := by
           rcases r with _ | k
           · omega
-          · simp [wLayer]
+          · simp [q138]
         have h1_term : ENNReal.ofReal (((2 : ℝ) ^ (r - 1)) ^ 2 *
               ((2 : ℝ) ^ (-(1 + 2 * s)) * δ ^ (-2 * s))) * μI A₁ ≤
             ∫⁻ p in A₁ ×ˢ A₂,
-              ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p ∂μΩ := by
+              ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p ∂μΩ := by
           have hton : ∫⁻ p in A₁ ×ˢ A₂,
-                ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p ∂μΩ =
+                ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p ∂μΩ =
               ∫⁻ x in A₁, ENNReal.ofReal (((2 : ℝ) ^ (r - 1)) ^ 2) *
                 (∫⁻ y in A₂, Ks s (x, y) ∂μI) ∂μI := by
             rw [← lintegral_indicator (hA₁.prod hA₂),
@@ -2439,15 +2439,15 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
             by_cases hx : x ∈ A₁
             · simp only [Set.indicator_of_mem hx]
               have hm_y : Measurable (fun y : ℝ => A₂.indicator (fun y => Ks s (x, y)) y) :=
-                ((measurable_Ks s).comp (measurable_const.prodMk measurable_id)).indicator hA₂
+                ((q87 s).comp (measurable_const.prodMk measurable_id)).indicator hA₂
               rw [← lintegral_indicator hA₂, ← lintegral_const_mul _ hm_y]
               apply lintegral_congr
               intro y
               by_cases hy : y ∈ A₂
-              · have hfx : |hLayer g r x| = (2 : ℝ) ^ (r - 1) := by
-                  rw [← hw_eq]; exact abs_phi_eq_wLayer_of_gt r hx.2
-                have hfy : hLayer g r y = 0 := hLayer_eq_zero_of_not_mem_Eset g r hy.1 hy.2
-                have hdiff : (hLayer g r x - hLayer g r y) ^ 2 = ((2 : ℝ) ^ (r - 1)) ^ 2 := by
+              · have hfx : |q139 g r x| = (2 : ℝ) ^ (r - 1) := by
+                  rw [← hw_eq]; exact q21 r hx.2
+                have hfy : q139 g r y = 0 := q2 g r hy.1 hy.2
+                have hdiff : (q139 g r x - q139 g r y) ^ 2 = ((2 : ℝ) ^ (r - 1)) ^ 2 := by
                   rw [hfy, sub_zero, ← sq_abs, hfx]
                 simp [hx, hy, hdiff]
               · simp [hx, hy]
@@ -2457,11 +2457,11 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
           intro x hx
           rw [ENNReal.ofReal_mul (sq_nonneg _)]
           exact mul_le_mul_of_nonneg_left
-            (isoperimetric_1d hs0 (measurableSet_Eset g r) hδ_pos hδ_le hx.1) bot_le
+            (q65 hs0 (q47 g r) hδ_pos hδ_le hx.1) bot_le
         have h2_term : ∫⁻ p in A₂ ×ˢ A₁,
-              ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p ∂μΩ =
+              ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p ∂μΩ =
             ∫⁻ p in A₁ ×ˢ A₂,
-              ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p ∂μΩ := by
+              ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p ∂μΩ := by
           have hmp : MeasurePreserving Prod.swap μΩ μΩ := Measure.measurePreserving_swap
           rw [← lintegral_indicator (hA₂.prod hA₁), ← lintegral_indicator (hA₁.prod hA₂),
             ← hmp.lintegral_comp (hmeas_fun.indicator (hA₁.prod hA₂))]
@@ -2470,14 +2470,14 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
           by_cases h : p.swap ∈ A₁ ×ˢ A₂
           · have h' : p ∈ A₂ ×ˢ A₁ := ⟨h.2, h.1⟩
             simp only [Set.indicator_of_mem h, Set.indicator_of_mem h',
-              Prod.fst_swap, Prod.snd_swap, Ks_symm]
+              Prod.fst_swap, Prod.snd_swap, q132]
             congr 2; ring
           · have h' : p ∉ A₂ ×ˢ A₁ := fun hp => h ⟨hp.2, hp.1⟩
             simp [h, h']
         have hsumE : ∫⁻ p in A₁ ×ˢ A₂,
-              ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p ∂μΩ +
+              ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p ∂μΩ +
             ∫⁻ p in A₂ ×ˢ A₁,
-              ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p ∂μΩ ≤
+              ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p ∂μΩ ≤
             σvalE s g r := by
           unfold σvalE
           rw [← lintegral_union (hA₂.prod hA₁) hdisj]
@@ -2565,9 +2565,9 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
               (aSeq α g r) ^ (2 * s) :=
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left hfactor (by positivity))
-            (Real.rpow_nonneg (aSeq_nonneg α g r) _)
+            (Real.rpow_nonneg (q106 α g r) _)
         refine h1.trans (le_of_eq ?_)
-        rw [Real.mul_rpow (by norm_num) (aSeq_nonneg α g r)]
+        rw [Real.mul_rpow (by norm_num) (q106 α g r)]
         have h2half : ((1 / 2 : ℝ) ^ (2 * s)) = (2 : ℝ) ^ (-(2 * s)) := by
           rw [one_div, Real.inv_rpow (by norm_num), ← Real.rpow_neg (by norm_num)]
         rw [h2half]
@@ -2592,7 +2592,7 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
       have hX_nn : 0 ≤ (2 : ℝ) ^ (1 / (α : ℝ) + 2 + 4 * s) * σval s g r :=
         mul_nonneg (by positivity) ENNReal.toReal_nonneg
       have hY_nn : 0 ≤ ((1 / 2 : ℝ) * aSeq α g r) ^ (2 * s) :=
-        Real.rpow_nonneg (mul_nonneg (by norm_num) (aSeq_nonneg α g r)) _
+        Real.rpow_nonneg (mul_nonneg (by norm_num) (q106 α g r)) _
       have hyoung := Real.young_inequality_of_nonneg hX_nn hY_nn hpq
       have hσ_nn : 0 ≤ σval s g r := ENNReal.toReal_nonneg
       have hterm1 : ((2 : ℝ) ^ (1 / (α : ℝ) + 2 + 4 * s) * σval s g r) ^ p / p =
@@ -2606,27 +2606,27 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
       have hterm2 : (((1 / 2 : ℝ) * aSeq α g r) ^ (2 * s)) ^ q / q =
           (2 * s) * ((1 / 2 : ℝ) * aSeq α g r) := by
         dsimp only [q]
-        rw [← Real.rpow_mul (mul_nonneg (by norm_num) (aSeq_nonneg α g r)),
+        rw [← Real.rpow_mul (mul_nonneg (by norm_num) (q106 α g r)),
           mul_one_div_cancel (by positivity), Real.rpow_one, div_eq_mul_inv,
           one_div (2 * s), inv_inv]
         ring
       have h2s_lt1 : 2 * s ≤ 1 := by linarith
       have hterm2_le : (2 * s) * ((1 / 2 : ℝ) * aSeq α g r) ≤ (1 / 2 : ℝ) * aSeq α g r :=
-        mul_le_of_le_one_left (mul_nonneg (by norm_num) (aSeq_nonneg α g r)) h2s_lt1
+        mul_le_of_le_one_left (mul_nonneg (by norm_num) (q106 α g r)) h2s_lt1
       rw [hterm1, hterm2] at hyoung
       exact ha_le_prod.trans (hyoung.trans (by linarith))
   have hσ_summ := summable_σval_and_tsum_le hg
   let B : ℝ := (∑ r ∈ Finset.range (r₀ + 1), aSeq α g r) + aSeq α g r₀ +
       2 * Kα * (‖g.1.snd‖ ^ 2) ^ (1 / (2 * (α : ℝ)))
-  refine summable_of_sum_range_le (c := B) (aSeq_nonneg α g) (fun N => ?_)
+  refine summable_of_sum_range_le (c := B) (q106 α g) (fun N => ?_)
   by_cases hN : N ≤ r₀ + 1
   · calc
       ∑ r ∈ Finset.range N, aSeq α g r
           ≤ ∑ r ∈ Finset.range (r₀ + 1), aSeq α g r :=
-            Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hN) (fun _ _ _ => aSeq_nonneg α g _)
+            Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hN) (fun _ _ _ => q106 α g _)
       _ ≤ B := by
             dsimp only [B]
-            have h1 : 0 ≤ aSeq α g r₀ := aSeq_nonneg α g r₀
+            have h1 : 0 ≤ aSeq α g r₀ := q106 α g r₀
             have h2 : 0 ≤ 2 * Kα * (‖g.1.snd‖ ^ 2) ^ (1 / (2 * (α : ℝ))) := by positivity
             linarith
   · push Not at hN
@@ -2648,7 +2648,7 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
       have hsub : Finset.Ico (r₀ + 1) R ⊆ Finset.Ico (r₀ + 1) (R + 1) :=
         Finset.Ico_subset_Ico_right (Nat.le_succ R)
       have := Finset.sum_le_sum_of_subset_of_nonneg (f := aSeq α g) hsub
-        (fun r _ _ => aSeq_nonneg α g r)
+        (fun r _ _ => q106 α g r)
       linarith
     have hσ_p : ∑ r ∈ Finset.Ico r₀ R, (σval s g r) ^ (1 / (2 * (α : ℝ))) ≤
         (‖g.1.snd‖ ^ 2) ^ (1 / (2 * (α : ℝ))) := by
@@ -2657,7 +2657,7 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
       calc
         ∑ r ∈ Finset.Ico r₀ R, (σval s g r) ^ (1 / (2 * (α : ℝ)))
             ≤ (∑ r ∈ Finset.Ico r₀ R, σval s g r) ^ (1 / (2 * (α : ℝ))) :=
-              sum_rpow_le_rpow_sum _ (fun _ _ => ENNReal.toReal_nonneg) hp1
+              q34 _ (fun _ _ => ENNReal.toReal_nonneg) hp1
         _ ≤ (∑' r, σval s g r) ^ (1 / (2 * (α : ℝ))) :=
               Real.rpow_le_rpow (Finset.sum_nonneg (fun _ _ => ENNReal.toReal_nonneg))
                 (hσ_summ.1.sum_le_tsum _ (fun _ _ => ENNReal.toReal_nonneg)) (by positivity)
@@ -2676,7 +2676,7 @@ lemma summable_aSeq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
 
 /-! Section 6: Rearrangement, interval restriction, reparameterization, and alpha-Holder path -/
 
-lemma rearrangement_left {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
+lemma q49 {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
     (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1)
     {A : Set ℝ} (hA_meas : MeasurableSet A) (hA_sub : A ⊆ Set.Icc a b) :
     ∫⁻ x in A, ENNReal.ofReal ((x - a) ^ (-2 * s)) ∂μI ≤
@@ -2778,10 +2778,10 @@ lemma rearrangement_left {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
       have hres : μI.restrict B = volume.restrict (Set.Ioo a (a + m)) := by
         rw [μI, Measure.restrict_restrict hB_meas, Set.inter_eq_left.mpr hB_sub_I]
         exact (Measure.restrict_congr_set Ioo_ae_eq_Icc).symm
-      rw [hres, lintegral_Ioo_left_rpow_eq hs (by linarith), add_sub_cancel_left]
+      rw [hres, q11 hs (by linarith), add_sub_cancel_left]
     exact hA_le_B.trans_eq hB_val
 
-lemma rearrangement_right {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
+lemma q42 {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
     (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1)
     {A : Set ℝ} (hA_meas : MeasurableSet A) (hA_sub : A ⊆ Set.Icc a b) :
     ∫⁻ x in A, ENNReal.ofReal ((b - x) ^ (-2 * s)) ∂μI ≤
@@ -2883,10 +2883,10 @@ lemma rearrangement_right {s a b : ℝ} (hs0 : 0 < s) (hs : s < 1 / 2)
       have hres : μI.restrict B = volume.restrict (Set.Ioo (b - m) b) := by
         rw [μI, Measure.restrict_restrict hB_meas, Set.inter_eq_left.mpr hB_sub_I]
         exact (Measure.restrict_congr_set Ioo_ae_eq_Icc).symm
-      rw [hres, lintegral_Ioo_right_rpow_eq hs (by linarith), sub_sub_cancel]
+      rw [hres, q7 hs (by linarith), sub_sub_cancel]
     exact hA_le_B.trans_eq hB_val
 
-lemma lintegral_Iset_diff_Icc_Ks_le {s a b x : ℝ} (hs0 : 0 < s)
+lemma q4 {s a b x : ℝ} (hs0 : 0 < s)
     (ha0 : 0 ≤ a) (hb1 : b ≤ 1) (hx : x ∈ Set.Ioo a b) :
     ∫⁻ y in Iset \ Set.Icc a b, Ks s (x, y) ∂μI ≤
       ENNReal.ofReal ((x - a) ^ (-2 * s) / (2 * s)) +
@@ -2928,51 +2928,51 @@ lemma lintegral_Iset_diff_Icc_Ks_le {s a b x : ℝ} (hs0 : 0 < s)
             dsimp only [Ks]; rw [if_neg hne, abs_sub_comm, abs_of_pos (by linarith [hx.2, hy.1])]
     _ ≤ ENNReal.ofReal ((x - a) ^ (-2 * s) / (2 * s)) +
           ENNReal.ofReal ((b - x) ^ (-2 * s) / (2 * s)) :=
-          add_le_add (lintegral_Ioo_sub_rpow_le hs0 ha0 hx.1)
-            (lintegral_Ioo_rsub_rpow_le hs0 hx.2 hb1)
+          add_le_add (q14 hs0 ha0 hx.1)
+            (q10 hs0 hx.2 hb1)
 
 noncomputable def ρE (s : ℝ) (g : Hsub s) (r : ℕ) (x : ℝ) : ℝ≥0∞ :=
-  ∫⁻ y, ENNReal.ofReal ((hLayer g r x - hLayer g r y) ^ 2) * Ks s (x, y) ∂μI
+  ∫⁻ y, ENNReal.ofReal ((q139 g r x - q139 g r y) ^ 2) * Ks s (x, y) ∂μI
 
 lemma measurable_ρE (s : ℝ) (g : Hsub s) (r : ℕ) : Measurable (ρE s g r) := by
   unfold ρE
   have hm : Measurable (fun p : ℝ × ℝ =>
-      ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p) :=
+      ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p) :=
     (ENNReal.measurable_ofReal.comp
-      (((measurable_hLayer g r).comp measurable_fst).sub
-        ((measurable_hLayer g r).comp measurable_snd) |>.pow_const 2)).mul (measurable_Ks s)
+      (((q59 g r).comp measurable_fst).sub
+        ((q59 g r).comp measurable_snd) |>.pow_const 2)).mul (q87 s)
   exact hm.lintegral_prod_right'
 
 lemma lintegral_ρE_eq (s : ℝ) (g : Hsub s) (r : ℕ) :
     ∫⁻ x, ρE s g r x ∂μI = σvalE s g r := by
   have hm : Measurable (fun p : ℝ × ℝ =>
-      ENNReal.ofReal ((hLayer g r p.1 - hLayer g r p.2) ^ 2) * Ks s p) :=
+      ENNReal.ofReal ((q139 g r p.1 - q139 g r p.2) ^ 2) * Ks s p) :=
     (ENNReal.measurable_ofReal.comp
-      (((measurable_hLayer g r).comp measurable_fst).sub
-        ((measurable_hLayer g r).comp measurable_snd) |>.pow_const 2)).mul (measurable_Ks s)
+      (((q59 g r).comp measurable_fst).sub
+        ((q59 g r).comp measurable_snd) |>.pow_const 2)).mul (q87 s)
   unfold σvalE ρE μΩ
   exact (lintegral_prod _ hm.aemeasurable).symm
 
-noncomputable def hLayerTruncFun {s : ℝ} (g : Hsub s) (r : ℕ) (a b : ℝ) : ℝ → ℝ :=
-  (Set.Icc a b).indicator (hLayer g r)
+noncomputable def q85 {s : ℝ} (g : Hsub s) (r : ℕ) (a b : ℝ) : ℝ → ℝ :=
+  (Set.Icc a b).indicator (q139 g r)
 
-lemma measurable_hLayerTruncFun {s : ℝ} (g : Hsub s) (r : ℕ) (a b : ℝ) :
-    Measurable (hLayerTruncFun g r a b) :=
-  (measurable_hLayer g r).indicator measurableSet_Icc
+lemma q15 {s : ℝ} (g : Hsub s) (r : ℕ) (a b : ℝ) :
+    Measurable (q85 g r a b) :=
+  (q59 g r).indicator measurableSet_Icc
 
-lemma hLayerTruncFun_int {s : ℝ} (g : Hsub s) (r : ℕ) (a b x : ℝ) :
-    ∃ n : ℤ, hLayerTruncFun g r a b x = (n : ℝ) := by
-  unfold hLayerTruncFun
+lemma q50 {s : ℝ} (g : Hsub s) (r : ℕ) (a b x : ℝ) :
+    ∃ n : ℤ, q85 g r a b x = (n : ℝ) := by
+  unfold q85
   by_cases hx : x ∈ Set.Icc a b
-  · rw [Set.indicator_of_mem hx]; exact hLayer_int g r x
+  · rw [Set.indicator_of_mem hx]; exact q116 g r x
   · rw [Set.indicator_of_notMem hx]; exact ⟨0, by simp⟩
 
-lemma hLayerTrunc_L2_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q61 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (r : ℕ) {a b : ℝ} :
-    ∫⁻ x, ENNReal.ofReal (hLayerTruncFun g r a b x ^ 2) ∂μI ≤
+    ∫⁻ x, ENNReal.ofReal (q85 g r a b x ^ 2) ∂μI ≤
       ENNReal.ofReal ((2 : ℝ) ^ (2 * r) * (μI (Eset g r ∩ Set.Icc a b)).toReal ^ (2 * (α : ℝ))) := by
   let A := Eset g r ∩ Set.Icc a b
-  have hA_meas : MeasurableSet A := (measurableSet_Eset g r).inter measurableSet_Icc
+  have hA_meas : MeasurableSet A := (q47 g r).inter measurableSet_Icc
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα0
   have hα_lt : (α : ℝ) < 1 / 2 := by exact_mod_cast hαhalf
   set m := (μI A).toReal
@@ -2985,35 +2985,35 @@ lemma hLayerTrunc_L2_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     · rw [hm0, Real.zero_rpow (by positivity)]
     · have hmp : 0 < m := lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm hm0)
       simpa using Real.rpow_le_rpow_of_exponent_ge hmp hm_le1 (by linarith : 2 * (α : ℝ) ≤ 1)
-  have h1 : ∫⁻ x, ENNReal.ofReal (hLayerTruncFun g r a b x ^ 2) ∂μI ≤
+  have h1 : ∫⁻ x, ENNReal.ofReal (q85 g r a b x ^ 2) ∂μI ≤
       ENNReal.ofReal ((2 : ℝ) ^ (2 * r)) * μI A := by
     rw [← setLIntegral_const, ← lintegral_indicator hA_meas]
     apply lintegral_mono_ae
-    filter_upwards [ae_mem_Iset] with x hxI
+    filter_upwards [q102] with x hxI
     by_cases hxA : x ∈ A
     · rw [Set.indicator_of_mem hxA]
       apply ENNReal.ofReal_le_ofReal
-      unfold hLayerTruncFun
+      unfold q85
       rw [Set.indicator_of_mem hxA.2, ← sq_abs]
-      have h2 := abs_phi_le_two_pow r (intRep g x)
-      have hsq : |hLayer g r x| ^ 2 ≤ ((2 : ℝ) ^ r) ^ 2 :=
+      have h2 := q46 r (q137 g x)
+      have hsq : |q139 g r x| ^ 2 ≤ ((2 : ℝ) ^ r) ^ 2 :=
         pow_le_pow_left₀ (abs_nonneg _) h2 2
       rwa [← pow_mul, mul_comm r 2] at hsq
     · rw [Set.indicator_of_notMem hxA]
-      have h0 : hLayerTruncFun g r a b x = 0 := by
-        unfold hLayerTruncFun
+      have h0 : q85 g r a b x = 0 := by
+        unfold q85
         by_cases hxJ : x ∈ Set.Icc a b
         · rw [Set.indicator_of_mem hxJ]
-          exact hLayer_eq_zero_of_not_mem_Eset g r hxI (fun hxE => hxA ⟨hxE, hxJ⟩)
+          exact q2 g r hxI (fun hxE => hxA ⟨hxE, hxJ⟩)
         · exact Set.indicator_of_notMem hxJ _
       simp [h0]
   refine h1.trans ?_
   rw [← ENNReal.ofReal_toReal (measure_ne_top μI A), ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hm_pow (by positivity))
 
-lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q51 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (r : ℕ) {a b : ℝ} (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) :
-    ∫⁻ p, ENNReal.ofReal ((hLayerTruncFun g r a b p.1 - hLayerTruncFun g r a b p.2) ^ 2) *
+    ∫⁻ p, ENNReal.ofReal ((q85 g r a b p.1 - q85 g r a b p.2) ^ 2) *
         Ks (sVal α) p ∂μΩ ≤
       (∫⁻ x in Set.Icc a b, ρE (sVal α) g r x ∂μI) +
         ENNReal.ofReal
@@ -3025,23 +3025,23 @@ lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
   have hs0 : 0 < s := by dsimp [s, sVal]; linarith
   have hs_half : s < 1 / 2 := by dsimp [s, sVal]; linarith
   have h12s : 1 - 2 * s = 2 * (α : ℝ) := by dsimp [s, sVal]; ring
-  let q := hLayerTruncFun g r a b
+  let q := q85 g r a b
   let J := Set.Icc a b
   let A := Eset g r ∩ J
   have hJ_meas : MeasurableSet J := measurableSet_Icc
-  have hA_meas : MeasurableSet A := (measurableSet_Eset g r).inter hJ_meas
+  have hA_meas : MeasurableSet A := (q47 g r).inter hJ_meas
   let F : ℝ × ℝ → ℝ≥0∞ := fun p => ENNReal.ofReal ((q p.1 - q p.2) ^ 2) * Ks s p
   have hF_meas : Measurable F :=
     (ENNReal.measurable_ofReal.comp
-      (((measurable_hLayerTruncFun g r a b).comp measurable_fst).sub
-        ((measurable_hLayerTruncFun g r a b).comp measurable_snd) |>.pow_const 2)).mul
-      (measurable_Ks s)
+      (((q15 g r a b).comp measurable_fst).sub
+        ((q15 g r a b).comp measurable_snd) |>.pow_const 2)).mul
+      (q87 s)
   let S₀ : Set (ℝ × ℝ) := J ×ˢ J
   let S₁ : Set (ℝ × ℝ) := J ×ˢ (Iset \ J)
   let S₂ : Set (ℝ × ℝ) := (Iset \ J) ×ˢ J
   have hS₀ : MeasurableSet S₀ := hJ_meas.prod hJ_meas
-  have hS₁ : MeasurableSet S₁ := hJ_meas.prod (measurableSet_Iset.diff hJ_meas)
-  have hS₂ : MeasurableSet S₂ := (measurableSet_Iset.diff hJ_meas).prod hJ_meas
+  have hS₁ : MeasurableSet S₁ := hJ_meas.prod (q44.diff hJ_meas)
+  have hS₂ : MeasurableSet S₂ := (q44.diff hJ_meas).prod hJ_meas
   have hsplit : ∀ p : ℝ × ℝ, F p ≤
       S₀.indicator F p + S₁.indicator F p + S₂.indicator F p +
         (Iset ×ˢ Iset)ᶜ.indicator (fun _ => ⊤) p := by
@@ -3063,10 +3063,10 @@ lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
         simp [F, hq1, hq2]
     · simp [hpI]
   have hcompl_zero : ∫⁻ p, (Iset ×ˢ Iset)ᶜ.indicator (fun _ => (⊤ : ℝ≥0∞)) p ∂μΩ = 0 := by
-    rw [lintegral_indicator (measurableSet_Iset.prod measurableSet_Iset).compl]
+    rw [lintegral_indicator (q44.prod q44).compl]
     have hμ0 : μΩ (Iset ×ˢ Iset)ᶜ = 0 := by
       have hprod : μΩ (Iset ×ˢ Iset) = 1 := by rw [μΩ, Measure.prod_prod, μI_Iset, mul_one]
-      rw [measure_compl (measurableSet_Iset.prod measurableSet_Iset) (measure_ne_top _ _),
+      rw [measure_compl (q44.prod q44) (measure_ne_top _ _),
         μΩ_univ, hprod, tsub_self]
     rw [setLIntegral_measure_zero _ _ hμ0]
   have hsymm : ∫⁻ p, S₂.indicator F p ∂μΩ = ∫⁻ p, S₁.indicator F p ∂μΩ := by
@@ -3077,7 +3077,7 @@ lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     by_cases h : p.swap ∈ S₁
     · have h' : p ∈ S₂ := ⟨h.2, h.1⟩
       simp only [Set.indicator_of_mem h, Set.indicator_of_mem h', F,
-        Prod.fst_swap, Prod.snd_swap, Ks_symm]
+        Prod.fst_swap, Prod.snd_swap, q132]
       congr 2; ring
     · have h' : p ∉ S₂ := fun hp => h ⟨hp.2, hp.1⟩
       simp [h, h']
@@ -3094,7 +3094,7 @@ lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
       · have hp : (x, y) ∈ S₀ := ⟨hx, hy⟩
         have hxJ : x ∈ Set.Icc a b := hx
         have hyJ : y ∈ Set.Icc a b := hy
-        simp [hp, F, q, hLayerTruncFun, hxJ, hyJ]
+        simp [hp, F, q, q85, hxJ, hyJ]
       · have hp : (x, y) ∉ S₀ := fun h => hy h.2
         simp [hp]
     · rw [Set.indicator_of_notMem hx]
@@ -3116,25 +3116,25 @@ lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     have hpt : (fun x => ∫⁻ y, S₁.indicator F (x, y) ∂μI) ≤ᵐ[μI]
         A.indicator (fun x => ENNReal.ofReal ((2 : ℝ) ^ (2 * r) / (2 * s)) *
           (ENNReal.ofReal ((x - a) ^ (-2 * s)) + ENNReal.ofReal ((b - x) ^ (-2 * s)))) := by
-      filter_upwards [ae_mem_Iset, hae_ab] with x hxI habx
+      filter_upwards [q102, hae_ab] with x hxI habx
       by_cases hxA : x ∈ A
       · rw [Set.indicator_of_mem hxA]
         have hxoo : x ∈ Set.Ioo a b :=
           ⟨lt_of_le_of_ne hxA.2.1 (Ne.symm habx.1), lt_of_le_of_ne hxA.2.2 habx.2⟩
         have hq2 : ENNReal.ofReal (q x ^ 2) ≤ ENNReal.ofReal ((2 : ℝ) ^ (2 * r)) := by
           apply ENNReal.ofReal_le_ofReal
-          unfold q hLayerTruncFun
+          unfold q q85
           rw [Set.indicator_of_mem hxA.2, ← sq_abs]
-          have h2 := abs_phi_le_two_pow r (intRep g x)
-          have hsq : |hLayer g r x| ^ 2 ≤ ((2 : ℝ) ^ r) ^ 2 :=
+          have h2 := q46 r (q137 g x)
+          have hsq : |q139 g r x| ^ 2 ≤ ((2 : ℝ) ^ r) ^ 2 :=
             pow_le_pow_left₀ (abs_nonneg _) h2 2
           rwa [← pow_mul, mul_comm r 2] at hsq
         have hinner : ∫⁻ y, S₁.indicator F (x, y) ∂μI ≤
             ENNReal.ofReal ((2 : ℝ) ^ (2 * r)) * ∫⁻ y in Iset \ J, Ks s (x, y) ∂μI := by
           have hm_y : Measurable (fun y : ℝ => (Iset \ J).indicator (fun y => Ks s (x, y)) y) :=
-            ((measurable_Ks s).comp (measurable_const.prodMk measurable_id)).indicator
-              (measurableSet_Iset.diff hJ_meas)
-          rw [← lintegral_indicator (measurableSet_Iset.diff hJ_meas),
+            ((q87 s).comp (measurable_const.prodMk measurable_id)).indicator
+              (q44.diff hJ_meas)
+          rw [← lintegral_indicator (q44.diff hJ_meas),
             ← lintegral_const_mul _ hm_y]
           apply lintegral_mono
           intro y
@@ -3146,7 +3146,7 @@ lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
           · have hp : (x, y) ∉ S₁ := fun h => hy h.2
             simp [hp, hy]
         refine hinner.trans ?_
-        have hK := lintegral_Iset_diff_Icc_Ks_le hs0 ha0 hb1 hxoo
+        have hK := q4 hs0 ha0 hb1 hxoo
         calc
           ENNReal.ofReal ((2 : ℝ) ^ (2 * r)) * ∫⁻ y in Iset \ J, Ks s (x, y) ∂μI
               ≤ ENNReal.ofReal ((2 : ℝ) ^ (2 * r)) *
@@ -3170,9 +3170,9 @@ lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
           · rw [Set.indicator_of_mem hp]
             have hxE : x ∉ Eset g r := fun h => hxA ⟨h, hp.1⟩
             have hqx : q x = 0 := by
-              unfold q hLayerTruncFun
+              unfold q q85
               rw [Set.indicator_of_mem hp.1]
-              exact hLayer_eq_zero_of_not_mem_Eset g r hxI hxE
+              exact q2 g r hxI hxE
             have hqy : q y = 0 := Set.indicator_of_notMem hp.2.2 _
             simp [F, hqx, hqy]
           · exact Set.indicator_of_notMem hp _
@@ -3199,8 +3199,8 @@ lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
              ENNReal.ofReal ((μI A).toReal ^ (1 - 2 * s) / (1 - 2 * s))) := by
             apply mul_le_mul_of_nonneg_left _ bot_le
             exact add_le_add
-              (rearrangement_left hs0 hs_half ha0 hab hb1 hA_meas Set.inter_subset_right)
-              (rearrangement_right hs0 hs_half ha0 hab hb1 hA_meas Set.inter_subset_right)
+              (q49 hs0 hs_half ha0 hab hb1 hA_meas Set.inter_subset_right)
+              (q42 hs0 hs_half ha0 hab hb1 hA_meas Set.inter_subset_right)
       _ = ENNReal.ofReal ((2 : ℝ) ^ (2 * r) / (2 * s) *
             ((μI A).toReal ^ (2 * (α : ℝ)) / (2 * (α : ℝ)) +
              (μI A).toReal ^ (2 * (α : ℝ)) / (2 * (α : ℝ)))) := by
@@ -3234,63 +3234,63 @@ lemma hLayerTrunc_sem_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
   field_simp [hα_pos.ne', hs0']
   ring
 
-noncomputable def hLayerTrunc {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+noncomputable def q108 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
     (a b : ℝ) (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) : Hsub (sVal α) :=
-  mkH (hLayerTruncFun g r a b) (measurable_hLayerTruncFun g r a b)
-    (lt_of_le_of_lt (hLayerTrunc_L2_le hα0 hαhalf g r) ENNReal.ofReal_lt_top)
+  mkH (q85 g r a b) (q15 g r a b)
+    (lt_of_le_of_lt (q61 hα0 hαhalf g r) ENNReal.ofReal_lt_top)
     (by
       have hρ_fin : ∫⁻ x in Set.Icc a b, ρE (sVal α) g r x ∂μI < ⊤ :=
         lt_of_le_of_lt (setLIntegral_le_lintegral _ _)
           (by rw [lintegral_ρE_eq]; exact σvalE_lt_top hg r)
-      exact lt_of_le_of_lt (hLayerTrunc_sem_le hα0 hαhalf g r ha0 hab hb1)
+      exact lt_of_le_of_lt (q51 hα0 hαhalf g r ha0 hab hb1)
         (ENNReal.add_lt_top.mpr ⟨hρ_fin, ENNReal.ofReal_lt_top⟩))
 
-lemma hLayerTrunc_fst_ae {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q52 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
     (a b : ℝ) (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) :
-    ((hLayerTrunc hα0 hαhalf g hg r a b ha0 hab hb1).1.fst : ℝ → ℝ) =ᵐ[μI]
-      hLayerTruncFun g r a b :=
-  mkH_fst_ae _ _ _ _
+    ((q108 hα0 hαhalf g hg r a b ha0 hab hb1).1.fst : ℝ → ℝ) =ᵐ[μI]
+      q85 g r a b :=
+  q112 _ _ _ _
 
-lemma hLayerTrunc_mem_Gsub {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q35 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
     (a b : ℝ) (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) :
-    hLayerTrunc hα0 hαhalf g hg r a b ha0 hab hb1 ∈ Gsub (sVal α) := by
-  filter_upwards [hLayerTrunc_fst_ae hα0 hαhalf g hg r a b ha0 hab hb1] with x hx
+    q108 hα0 hαhalf g hg r a b ha0 hab hb1 ∈ Gsub (sVal α) := by
+  filter_upwards [q52 hα0 hαhalf g hg r a b ha0 hab hb1] with x hx
   rw [hx]
-  obtain ⟨n, hn⟩ := hLayerTruncFun_int g r a b x
+  obtain ⟨n, hn⟩ := q50 g r a b x
   exact ⟨n, hn.symm⟩
 
-lemma hLayerTrunc_norm_sq_le {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q25 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
     (a b : ℝ) (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) :
-    ‖hLayerTrunc hα0 hαhalf g hg r a b ha0 hab hb1‖ ^ 2 ≤
+    ‖q108 hα0 hαhalf g hg r a b ha0 hab hb1‖ ^ 2 ≤
       (∫⁻ x in Set.Icc a b, ρE (sVal α) g r x ∂μI).toReal +
         (1 + 1 / ((α : ℝ) * sVal α)) * (2 : ℝ) ^ (2 * r) *
           (μI (Eset g r ∩ Set.Icc a b)).toReal ^ (2 * (α : ℝ)) := by
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα0
   have hα_lt : (α : ℝ) < 1 / 2 := by exact_mod_cast hαhalf
   have hs0 : 0 < sVal α := by dsimp [sVal]; linarith
-  rw [Hsub_norm_sq_eq _ (hLayerTrunc_fst_ae hα0 hαhalf g hg r a b ha0 hab hb1)]
-  have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hLayerTrunc_L2_le hα0 hαhalf g r (a := a) (b := b))
+  rw [q74 _ (q52 hα0 hαhalf g hg r a b ha0 hab hb1)]
+  have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top (q61 hα0 hαhalf g r (a := a) (b := b))
   rw [ENNReal.toReal_ofReal (by positivity)] at h1
   have hρ_fin : ∫⁻ x in Set.Icc a b, ρE (sVal α) g r x ∂μI ≠ ⊤ :=
     (lt_of_le_of_lt (setLIntegral_le_lintegral _ _)
       (by rw [lintegral_ρE_eq]; exact σvalE_lt_top hg r)).ne
   have h2 := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hρ_fin, ENNReal.ofReal_ne_top⟩)
-    (hLayerTrunc_sem_le hα0 hαhalf g r ha0 hab hb1)
+    (q51 hα0 hαhalf g r ha0 hab hb1)
   rw [ENNReal.toReal_add hρ_fin ENNReal.ofReal_ne_top,
     ENNReal.toReal_ofReal (by positivity)] at h2
   linarith
 
-noncomputable def wDens (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) (x : ℝ) : ℝ :=
+noncomputable def q141 (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) (x : ℝ) : ℝ :=
   Iset.indicator
     (fun t => (ρE (sVal α) g r t).toReal +
       (Eset g r).indicator (fun _ => (2 : ℝ) ^ ((r : ℝ) / (α : ℝ))) t) x
 
-lemma wDens_nonneg (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) (x : ℝ) : 0 ≤ wDens α g r x := by
-  unfold wDens
+lemma q100 (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) (x : ℝ) : 0 ≤ q141 α g r x := by
+  unfold q141
   by_cases hx : x ∈ Iset
   · rw [Set.indicator_of_mem hx]
     apply add_nonneg ENNReal.toReal_nonneg
@@ -3299,15 +3299,15 @@ lemma wDens_nonneg (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) (x : ℝ) : 0 �
     · rw [Set.indicator_of_notMem hxE]
   · rw [Set.indicator_of_notMem hx]
 
-lemma measurable_wDens (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : Measurable (wDens α g r) := by
-  unfold wDens
-  refine Measurable.indicator ?_ measurableSet_Iset
+lemma q72 (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : Measurable (q141 α g r) := by
+  unfold q141
+  refine Measurable.indicator ?_ q44
   exact (measurable_ρE (sVal α) g r).ennreal_toReal.add
-    (measurable_const.indicator (measurableSet_Eset g r))
+    (measurable_const.indicator (q47 g r))
 
-lemma setLIntegral_wDens_eq {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
+lemma q28 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
     {A : Set ℝ} (hA_meas : MeasurableSet A) (hA_sub : A ⊆ Iset) :
-    ∫⁻ x in A, ENNReal.ofReal (wDens α g r x) ∂volume =
+    ∫⁻ x in A, ENNReal.ofReal (q141 α g r x) ∂volume =
       (∫⁻ x in A, ρE (sVal α) g r x ∂μI) +
         ENNReal.ofReal ((2 : ℝ) ^ ((r : ℝ) / (α : ℝ))) * μI (Eset g r ∩ A) := by
   have hres : volume.restrict A = μI.restrict A := by
@@ -3315,12 +3315,12 @@ lemma setLIntegral_wDens_eq {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub 
   rw [hres]
   have hae_fin : ∀ᵐ x ∂μI, ρE (sVal α) g r x < ⊤ :=
     ae_lt_top (measurable_ρE (sVal α) g r) (by rw [lintegral_ρE_eq]; exact (σvalE_lt_top hg r).ne)
-  have hae_eq : (fun x => ENNReal.ofReal (wDens α g r x)) =ᵐ[μI.restrict A]
+  have hae_eq : (fun x => ENNReal.ofReal (q141 α g r x)) =ᵐ[μI.restrict A]
       fun x => ρE (sVal α) g r x +
         (Eset g r).indicator (fun _ => ENNReal.ofReal ((2 : ℝ) ^ ((r : ℝ) / (α : ℝ)))) x := by
     filter_upwards [ae_restrict_mem hA_meas, ae_restrict_of_ae hae_fin] with x hxA hxfin
     have hxI : x ∈ Iset := hA_sub hxA
-    unfold wDens
+    unfold q141
     rw [Set.indicator_of_mem hxI]
     by_cases hxE : x ∈ Eset g r
     · rw [Set.indicator_of_mem hxE, Set.indicator_of_mem hxE,
@@ -3330,22 +3330,22 @@ lemma setLIntegral_wDens_eq {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub 
         ENNReal.ofReal_toReal hxfin.ne]
   rw [lintegral_congr_ae hae_eq, lintegral_add_left (measurable_ρE (sVal α) g r)]
   congr 1
-  rw [lintegral_indicator (measurableSet_Eset g r), setLIntegral_const,
-    Measure.restrict_apply (measurableSet_Eset g r)]
+  rw [lintegral_indicator (q47 g r), setLIntegral_const,
+    Measure.restrict_apply (q47 g r)]
 
-lemma integrable_wDens {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
-    Integrable (wDens α g r) volume := by
-  refine ⟨(measurable_wDens α g r).aestronglyMeasurable, ?_⟩
-  change ∫⁻ x, ‖wDens α g r x‖ₑ ∂volume < ⊤
-  have heq : ∫⁻ x, ‖wDens α g r x‖ₑ ∂volume = ∫⁻ x in Iset, ENNReal.ofReal (wDens α g r x) ∂volume := by
-    rw [← lintegral_indicator measurableSet_Iset]
+lemma q73 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
+    Integrable (q141 α g r) volume := by
+  refine ⟨(q72 α g r).aestronglyMeasurable, ?_⟩
+  change ∫⁻ x, ‖q141 α g r x‖ₑ ∂volume < ⊤
+  have heq : ∫⁻ x, ‖q141 α g r x‖ₑ ∂volume = ∫⁻ x in Iset, ENNReal.ofReal (q141 α g r x) ∂volume := by
+    rw [← lintegral_indicator q44]
     apply lintegral_congr
     intro x
-    rw [Real.enorm_eq_ofReal (wDens_nonneg α g r x)]
+    rw [Real.enorm_eq_ofReal (q100 α g r x)]
     by_cases hx : x ∈ Iset
     · simp [hx]
-    · simp [hx, wDens]
-  rw [heq, setLIntegral_wDens_eq g hg r measurableSet_Iset Set.Subset.rfl]
+    · simp [hx, q141]
+  rw [heq, q28 g hg r q44 Set.Subset.rfl]
   have h1 : ∫⁻ x in Iset, ρE (sVal α) g r x ∂μI < ⊤ :=
     lt_of_le_of_lt (setLIntegral_le_lintegral _ _) (by rw [lintegral_ρE_eq]; exact σvalE_lt_top hg r)
   have h2 : ENNReal.ofReal ((2 : ℝ) ^ ((r : ℝ) / (α : ℝ))) * μI (Eset g r ∩ Iset) < ⊤ :=
@@ -3355,37 +3355,37 @@ lemma integrable_wDens {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal
 noncomputable def Llen (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : ℝ :=
   σval (sVal α) g r + aSeq α g r
 
-lemma Llen_nonneg (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : 0 ≤ Llen α g r :=
-  add_nonneg ENNReal.toReal_nonneg (aSeq_nonneg α g r)
+lemma q109 (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : 0 ≤ Llen α g r :=
+  add_nonneg ENNReal.toReal_nonneg (q106 α g r)
 
-lemma summable_Llen {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q95 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     {g : Hsub (sVal α)} (hg : g ∈ Gsub (sVal α)) :
     Summable (Llen α g) :=
-  (summable_σval_and_tsum_le hg).1.add (summable_aSeq hα0 hαhalf hg)
+  (summable_σval_and_tsum_le hg).1.add (q94 hα0 hαhalf hg)
 
-lemma hLayerH_norm_sq_le_Llen {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q24 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
-    ‖hLayerH g hg r‖ ^ 2 ≤ Llen α g r := by
+    ‖q136 g hg r‖ ^ 2 ≤ Llen α g r := by
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα0
   have hα_lt : (α : ℝ) < 1 / 2 := by exact_mod_cast hαhalf
-  rw [hLayerH_norm_sq_eq g hg r]
+  rw [q48 g hg r]
   unfold Llen aSeq
-  have hL2 : (∫⁻ x, ENNReal.ofReal (hLayer g r x ^ 2) ∂μI).toReal ≤
+  have hL2 : (∫⁻ x, ENNReal.ofReal (q139 g r x ^ 2) ∂μI).toReal ≤
       (2 : ℝ) ^ ((r : ℝ) / (α : ℝ)) * (μI (Eset g r)).toReal := by
-    have h1 : ∫⁻ x, ENNReal.ofReal (hLayer g r x ^ 2) ∂μI ≤
+    have h1 : ∫⁻ x, ENNReal.ofReal (q139 g r x ^ 2) ∂μI ≤
         ENNReal.ofReal ((2 : ℝ) ^ (2 * r)) * μI (Eset g r) := by
-      rw [← setLIntegral_const, ← lintegral_indicator (measurableSet_Eset g r)]
+      rw [← setLIntegral_const, ← lintegral_indicator (q47 g r)]
       apply lintegral_mono_ae
-      filter_upwards [ae_mem_Iset] with x hxI
+      filter_upwards [q102] with x hxI
       by_cases hxE : x ∈ Eset g r
       · rw [Set.indicator_of_mem hxE]
         apply ENNReal.ofReal_le_ofReal
         rw [← sq_abs]
-        have h2 := abs_phi_le_two_pow r (intRep g x)
-        have hsq : |hLayer g r x| ^ 2 ≤ ((2 : ℝ) ^ r) ^ 2 :=
+        have h2 := q46 r (q137 g x)
+        have hsq : |q139 g r x| ^ 2 ≤ ((2 : ℝ) ^ r) ^ 2 :=
           pow_le_pow_left₀ (abs_nonneg _) h2 2
         rwa [← pow_mul, mul_comm r 2] at hsq
-      · rw [Set.indicator_of_notMem hxE, hLayer_eq_zero_of_not_mem_Eset g r hxI hxE]
+      · rw [Set.indicator_of_notMem hxE, q2 g r hxI hxE]
         simp
     have hto := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)) h1
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at hto
@@ -3401,45 +3401,45 @@ lemma hLayerH_norm_sq_le_Llen {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 
     linarith [show (1 / (α : ℝ)) * (r : ℝ) = (r : ℝ) / (α : ℝ) by ring]
   linarith
 
-lemma summable_hLayerH_norm_sq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q18 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) :
-    Summable (fun r => ‖hLayerH g hg r‖ ^ 2) :=
-  Summable.of_nonneg_of_le (fun _ => sq_nonneg _) (hLayerH_norm_sq_le_Llen hα0 hαhalf g hg)
-    (summable_Llen hα0 hαhalf hg)
+    Summable (fun r => ‖q136 g hg r‖ ^ 2) :=
+  Summable.of_nonneg_of_le (fun _ => sq_nonneg _) (q24 hα0 hαhalf g hg)
+    (q95 hα0 hαhalf hg)
 
 noncomputable def Fcum (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) (x : ℝ) : ℝ :=
-  ∫ t in (0 : ℝ)..x, wDens α g r t
+  ∫ t in (0 : ℝ)..x, q141 α g r t
 
-lemma continuous_Fcum {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
+lemma q77 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
     Continuous (Fcum α g r) :=
-  intervalIntegral.continuous_primitive (fun _ _ => (integrable_wDens g hg r).intervalIntegrable) 0
+  intervalIntegral.continuous_primitive (fun _ _ => (q73 g hg r).intervalIntegrable) 0
 
-lemma Fcum_zero (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : Fcum α g r 0 = 0 :=
+lemma q124 (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) : Fcum α g r 0 = 0 :=
   intervalIntegral.integral_same
 
-lemma Fcum_sub_eq {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
+lemma q110 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
     {a b : ℝ} (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) :
     Fcum α g r b - Fcum α g r a =
       (∫⁻ x in Set.Icc a b, ρE (sVal α) g r x ∂μI).toReal +
         (2 : ℝ) ^ ((r : ℝ) / (α : ℝ)) * (μI (Eset g r ∩ Set.Icc a b)).toReal := by
-  have hint := integrable_wDens g hg r
-  have hadj : (∫ t in (0 : ℝ)..a, wDens α g r t) + (∫ t in a..b, wDens α g r t) =
-      ∫ t in (0 : ℝ)..b, wDens α g r t :=
+  have hint := q73 g hg r
+  have hadj : (∫ t in (0 : ℝ)..a, q141 α g r t) + (∫ t in a..b, q141 α g r t) =
+      ∫ t in (0 : ℝ)..b, q141 α g r t :=
     intervalIntegral.integral_add_adjacent_intervals hint.intervalIntegrable hint.intervalIntegrable
-  have hsub : Fcum α g r b - Fcum α g r a = ∫ t in a..b, wDens α g r t := by
+  have hsub : Fcum α g r b - Fcum α g r a = ∫ t in a..b, q141 α g r t := by
     unfold Fcum; linarith
   rw [hsub, intervalIntegral.integral_of_le hab]
-  have hnn : 0 ≤ ∫ t in Set.Ioc a b, wDens α g r t :=
-    integral_nonneg (wDens_nonneg α g r)
-  have hof : ENNReal.ofReal (∫ t in Set.Ioc a b, wDens α g r t) =
-      ∫⁻ t in Set.Ioc a b, ENNReal.ofReal (wDens α g r t) ∂volume :=
+  have hnn : 0 ≤ ∫ t in Set.Ioc a b, q141 α g r t :=
+    integral_nonneg (q100 α g r)
+  have hof : ENNReal.ofReal (∫ t in Set.Ioc a b, q141 α g r t) =
+      ∫⁻ t in Set.Ioc a b, ENNReal.ofReal (q141 α g r t) ∂volume :=
     ofReal_integral_eq_lintegral_ofReal hint.integrableOn
-      (ae_of_all _ (wDens_nonneg α g r))
-  have hIoc_eq : ∫⁻ t in Set.Ioc a b, ENNReal.ofReal (wDens α g r t) ∂volume =
-      ∫⁻ t in Set.Icc a b, ENNReal.ofReal (wDens α g r t) ∂volume := by
+      (ae_of_all _ (q100 α g r))
+  have hIoc_eq : ∫⁻ t in Set.Ioc a b, ENNReal.ofReal (q141 α g r t) ∂volume =
+      ∫⁻ t in Set.Icc a b, ENNReal.ofReal (q141 α g r t) ∂volume := by
     rw [Measure.restrict_congr_set Ioc_ae_eq_Icc]
   have hIcc_sub : Set.Icc a b ⊆ Iset := fun x hx => ⟨ha0.trans hx.1, hx.2.trans hb1⟩
-  have hlin := setLIntegral_wDens_eq g hg r measurableSet_Icc hIcc_sub
+  have hlin := q28 g hg r measurableSet_Icc hIcc_sub
   rw [hIoc_eq, hlin] at hof
   have h1fin : ∫⁻ x in Set.Icc a b, ρE (sVal α) g r x ∂μI ≠ ⊤ :=
     (lt_of_le_of_lt (setLIntegral_le_lintegral _ _)
@@ -3451,26 +3451,26 @@ lemma Fcum_sub_eq {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α))
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at hto
   exact hto
 
-lemma Fcum_mono {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
+lemma q125 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
     Monotone (Fcum α g r) := by
   intro a b hab
-  have hint := integrable_wDens g hg r
+  have hint := q73 g hg r
   have hadj := intervalIntegral.integral_add_adjacent_intervals
     (a := (0 : ℝ)) (b := a) (c := b) hint.intervalIntegrable hint.intervalIntegrable
-  have hnn : 0 ≤ ∫ t in a..b, wDens α g r t := by
+  have hnn : 0 ≤ ∫ t in a..b, q141 α g r t := by
     rw [intervalIntegral.integral_of_le hab]
-    exact integral_nonneg (wDens_nonneg α g r)
+    exact integral_nonneg (q100 α g r)
   unfold Fcum
   linarith
 
-lemma Fcum_one {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
+lemma q129 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
     Fcum α g r 1 = Llen α g r := by
-  have h := Fcum_sub_eq g hg r le_rfl zero_le_one le_rfl
-  rw [Fcum_zero, sub_zero] at h
+  have h := q110 g hg r le_rfl zero_le_one le_rfl
+  rw [q124, sub_zero] at h
   have h1 : ∫⁻ x in Set.Icc (0 : ℝ) 1, ρE (sVal α) g r x ∂μI = σvalE (sVal α) g r := by
     rw [← lintegral_ρE_eq (sVal α) g r]
     change ∫⁻ x in Iset, ρE (sVal α) g r x ∂μI = _
-    rw [μI, Measure.restrict_restrict measurableSet_Iset, Set.inter_self]
+    rw [μI, Measure.restrict_restrict q44, Set.inter_self]
   have h2 : Eset g r ∩ Set.Icc (0 : ℝ) 1 = Eset g r :=
     Set.inter_eq_left.mpr (fun _ hx => hx.1)
   rw [h, h1, h2]
@@ -3479,50 +3479,50 @@ lemma Fcum_one {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r
 noncomputable def tau (α : NNReal) (g : Hsub (sVal α)) (r : ℕ) (u : ℝ) : ℝ :=
   sInf {x ∈ Iset | max 0 (min (Llen α g r) u) ≤ Fcum α g r x}
 
-lemma tau_mem_Iset {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) (u : ℝ) :
+lemma q101 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) (u : ℝ) :
     tau α g r u ∈ Iset := by
   let u' := max 0 (min (Llen α g r) u)
   let S := {x ∈ Iset | u' ≤ Fcum α g r x}
-  have hu'_le : u' ≤ Llen α g r := max_le (Llen_nonneg α g r) (min_le_left _ _)
+  have hu'_le : u' ≤ Llen α g r := max_le (q109 α g r) (min_le_left _ _)
   have hclosed : IsClosed S :=
-    isClosed_Icc.inter (isClosed_le continuous_const (continuous_Fcum g hg r))
-  have hne : S.Nonempty := ⟨1, ⟨zero_le_one, le_rfl⟩, by rw [Fcum_one g hg r]; exact hu'_le⟩
+    isClosed_Icc.inter (isClosed_le continuous_const (q77 g hg r))
+  have hne : S.Nonempty := ⟨1, ⟨zero_le_one, le_rfl⟩, by rw [q129 g hg r]; exact hu'_le⟩
   have hbdd : BddBelow S := ⟨0, fun _ hx => hx.1.1⟩
   exact (hclosed.csInf_mem hne hbdd).1
 
-lemma Fcum_tau_eq {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
+lemma q111 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
     {u : ℝ} (hu0 : 0 ≤ u) (huL : u ≤ Llen α g r) :
     Fcum α g r (tau α g r u) = u := by
   have hu' : max 0 (min (Llen α g r) u) = u := by
     rw [min_eq_right huL, max_eq_right hu0]
   let S := {x ∈ Iset | max 0 (min (Llen α g r) u) ≤ Fcum α g r x}
   have hclosed : IsClosed S :=
-    isClosed_Icc.inter (isClosed_le continuous_const (continuous_Fcum g hg r))
-  have hne : S.Nonempty := ⟨1, ⟨zero_le_one, le_rfl⟩, by rw [hu', Fcum_one g hg r]; exact huL⟩
+    isClosed_Icc.inter (isClosed_le continuous_const (q77 g hg r))
+  have hne : S.Nonempty := ⟨1, ⟨zero_le_one, le_rfl⟩, by rw [hu', q129 g hg r]; exact huL⟩
   have hbdd : BddBelow S := ⟨0, fun _ hx => hx.1.1⟩
   have hmem : tau α g r u ∈ S := hclosed.csInf_mem hne hbdd
   have hge : u ≤ Fcum α g r (tau α g r u) := by
     have := hmem.2; rwa [hu'] at this
   have hivt : u ∈ Set.Icc (Fcum α g r 0) (Fcum α g r 1) := by
-    rw [Fcum_zero, Fcum_one g hg r]; exact ⟨hu0, huL⟩
+    rw [q124, q129 g hg r]; exact ⟨hu0, huL⟩
   obtain ⟨x₀, hx₀I, hx₀eq⟩ :=
-    intermediate_value_Icc zero_le_one (continuous_Fcum g hg r).continuousOn hivt
+    intermediate_value_Icc zero_le_one (q77 g hg r).continuousOn hivt
   have hx₀S : x₀ ∈ S := ⟨hx₀I, by rw [hu', hx₀eq]⟩
   have hle_x0 : tau α g r u ≤ x₀ := csInf_le hbdd hx₀S
   have hle : Fcum α g r (tau α g r u) ≤ u :=
-    (Fcum_mono g hg r hle_x0).trans_eq hx₀eq
+    (q125 g hg r hle_x0).trans_eq hx₀eq
   exact le_antisymm hle hge
 
-lemma tau_zero {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
+lemma q130 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
     tau α g r 0 = 0 := by
   have hu' : max 0 (min (Llen α g r) 0) = 0 := by
-    rw [min_eq_right (Llen_nonneg α g r), max_self]
+    rw [min_eq_right (q109 α g r), max_self]
   let S := {x ∈ Iset | max 0 (min (Llen α g r) 0) ≤ Fcum α g r x}
-  have h0S : (0 : ℝ) ∈ S := ⟨⟨le_rfl, zero_le_one⟩, by rw [hu', Fcum_zero]⟩
+  have h0S : (0 : ℝ) ∈ S := ⟨⟨le_rfl, zero_le_one⟩, by rw [hu', q124]⟩
   have hbdd : BddBelow S := ⟨0, fun _ hx => hx.1.1⟩
-  exact le_antisymm (csInf_le hbdd h0S) (tau_mem_Iset g hg r 0).1
+  exact le_antisymm (csInf_le hbdd h0S) (q101 g hg r 0).1
 
-lemma tau_mono {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
+lemma q131 {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
     Monotone (tau α g r) := by
   intro u₁ u₂ hu
   have hu' : max 0 (min (Llen α g r) u₁) ≤ max 0 (min (Llen α g r) u₂) :=
@@ -3530,47 +3530,47 @@ lemma tau_mono {α : NNReal} (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r
   let S₁ := {x ∈ Iset | max 0 (min (Llen α g r) u₁) ≤ Fcum α g r x}
   let S₂ := {x ∈ Iset | max 0 (min (Llen α g r) u₂) ≤ Fcum α g r x}
   have hne₂ : S₂.Nonempty := ⟨1, ⟨zero_le_one, le_rfl⟩, by
-    rw [Fcum_one g hg r]; exact max_le (Llen_nonneg α g r) (min_le_left _ _)⟩
+    rw [q129 g hg r]; exact max_le (q109 α g r) (min_le_left _ _)⟩
   have hbdd₁ : BddBelow S₁ := ⟨0, fun _ hx => hx.1.1⟩
   have hsub : S₂ ⊆ S₁ := fun x hx => ⟨hx.1, hu'.trans hx.2⟩
   exact csInf_le_csInf hbdd₁ hne₂ hsub
 
-noncomputable def gammaLayer {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+noncomputable def q118 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) (u : ℝ) : Hsub (sVal α) :=
-  hLayerTrunc hα0 hαhalf g hg r 0 (tau α g r u) le_rfl
-    (tau_mem_Iset g hg r u).1 (tau_mem_Iset g hg r u).2
+  q108 hα0 hαhalf g hg r 0 (tau α g r u) le_rfl
+    (q101 g hg r u).1 (q101 g hg r u).2
 
-lemma gammaLayer_mem_Gsub {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q43 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) (u : ℝ) :
-    gammaLayer hα0 hαhalf g hg r u ∈ Gsub (sVal α) :=
-  hLayerTrunc_mem_Gsub hα0 hαhalf g hg r 0 (tau α g r u) le_rfl _ _
+    q118 hα0 hαhalf g hg r u ∈ Gsub (sVal α) :=
+  q35 hα0 hαhalf g hg r 0 (tau α g r u) le_rfl _ _
 
-lemma gammaLayer_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q78 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
-    gammaLayer hα0 hαhalf g hg r 0 = 0 := by
-  apply Hsub_eq_of_fst_ae
+    q118 hα0 hαhalf g hg r 0 = 0 := by
+  apply q55
   have hne0 : ∀ᵐ x ∂μI, x ≠ 0 := ae_iff.mpr (by simpa using μI_singleton 0)
-  filter_upwards [hLayerTrunc_fst_ae hα0 hαhalf g hg r 0 (tau α g r 0) le_rfl
-      (tau_mem_Iset g hg r 0).1 (tau_mem_Iset g hg r 0).2,
+  filter_upwards [q52 hα0 hαhalf g hg r 0 (tau α g r 0) le_rfl
+      (q101 g hg r 0).1 (q101 g hg r 0).2,
     Lp.coeFn_zero ℝ 2 μI, hne0] with x hx1 hx0 hxne
-  dsimp only [gammaLayer]
+  dsimp only [q118]
   rw [hx1]
   simp only [Pi.zero_apply] at hx0
-  change hLayerTruncFun g r 0 (tau α g r 0) x = ((0 : Lp ℝ 2 μI) : ℝ → ℝ) x
+  change q85 g r 0 (tau α g r 0) x = ((0 : Lp ℝ 2 μI) : ℝ → ℝ) x
   rw [hx0]
-  unfold hLayerTruncFun
-  rw [tau_zero g hg r]
+  unfold q85
+  rw [q130 g hg r]
   have hnot : x ∉ Set.Icc (0 : ℝ) 0 := fun h => hxne (le_antisymm h.2 h.1)
   exact Set.indicator_of_notMem hnot _
 
-lemma gammaLayer_end {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q86 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ) :
-    gammaLayer hα0 hαhalf g hg r (Llen α g r) = hLayerH g hg r := by
-  apply Hsub_eq_of_fst_ae
+    q118 hα0 hαhalf g hg r (Llen α g r) = q136 g hg r := by
+  apply q55
   set τ := tau α g r (Llen α g r)
-  have hτI : τ ∈ Iset := tau_mem_Iset g hg r (Llen α g r)
-  have hF_sub := Fcum_sub_eq g hg r hτI.1 hτI.2 le_rfl
-  rw [Fcum_one g hg r, Fcum_tau_eq g hg r (Llen_nonneg α g r) le_rfl, sub_self] at hF_sub
+  have hτI : τ ∈ Iset := q101 g hg r (Llen α g r)
+  have hF_sub := q110 g hg r hτI.1 hτI.2 le_rfl
+  rw [q129 g hg r, q111 g hg r (q109 α g r) le_rfl, sub_self] at hF_sub
   have hμ0_real : (μI (Eset g r ∩ Set.Icc τ 1)).toReal = 0 := by
     have h1 : 0 ≤ (∫⁻ x in Set.Icc τ 1, ρE (sVal α) g r x ∂μI).toReal := ENNReal.toReal_nonneg
     have h2 : 0 < (2 : ℝ) ^ ((r : ℝ) / (α : ℝ)) := by positivity
@@ -3583,44 +3583,44 @@ lemma gammaLayer_end {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     have heq : {x : ℝ | ¬ (x ∉ Eset g r ∩ Set.Icc τ 1)} = Eset g r ∩ Set.Icc τ 1 := by
       ext x; simp only [Set.mem_ofPred_eq, not_not]
     rw [heq]; exact hμ0
-  filter_upwards [ae_mem_Iset, hae_not,
-    hLayerTrunc_fst_ae hα0 hαhalf g hg r 0 τ le_rfl hτI.1 hτI.2,
-    hLayerH_fst_ae g hg r] with x hxI hxnot hx1 hx2
-  dsimp only [gammaLayer]
+  filter_upwards [q102, hae_not,
+    q52 hα0 hαhalf g hg r 0 τ le_rfl hτI.1 hτI.2,
+    q84 g hg r] with x hxI hxnot hx1 hx2
+  dsimp only [q118]
   rw [hx1, hx2]
-  unfold hLayerTruncFun
+  unfold q85
   by_cases hxle : x ≤ τ
   · rw [Set.indicator_of_mem (show x ∈ Set.Icc 0 τ from ⟨hxI.1, hxle⟩)]
   · push Not at hxle
     rw [Set.indicator_of_notMem (fun h => not_lt.mpr h.2 hxle)]
     have hxE : x ∉ Eset g r := fun h => hxnot ⟨h, hxle.le, hxI.2⟩
-    exact (hLayer_eq_zero_of_not_mem_Eset g r hxI hxE).symm
+    exact (q2 g r hxI hxE).symm
 
-lemma gammaLayer_sub_eq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q62 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
     {u₁ u₂ : ℝ} (hu : u₁ ≤ u₂) :
-    gammaLayer hα0 hαhalf g hg r u₂ - gammaLayer hα0 hαhalf g hg r u₁ =
-      hLayerTrunc hα0 hαhalf g hg r (tau α g r u₁) (tau α g r u₂)
-        (tau_mem_Iset g hg r u₁).1 (tau_mono g hg r hu) (tau_mem_Iset g hg r u₂).2 := by
-  apply Hsub_eq_of_fst_ae
+    q118 hα0 hαhalf g hg r u₂ - q118 hα0 hαhalf g hg r u₁ =
+      q108 hα0 hαhalf g hg r (tau α g r u₁) (tau α g r u₂)
+        (q101 g hg r u₁).1 (q131 g hg r hu) (q101 g hg r u₂).2 := by
+  apply q55
   set a := tau α g r u₁
   set b := tau α g r u₂
-  have hab : a ≤ b := tau_mono g hg r hu
-  have haI : a ∈ Iset := tau_mem_Iset g hg r u₁
-  have hbI : b ∈ Iset := tau_mem_Iset g hg r u₂
+  have hab : a ≤ b := q131 g hg r hu
+  have haI : a ∈ Iset := q101 g hg r u₁
+  have hbI : b ∈ Iset := q101 g hg r u₂
   have hnea : ∀ᵐ x ∂μI, x ≠ a := ae_iff.mpr (by simpa using μI_singleton a)
-  filter_upwards [ae_mem_Iset, hnea,
-    Lp.coeFn_sub (gammaLayer hα0 hαhalf g hg r u₂).1.fst (gammaLayer hα0 hαhalf g hg r u₁).1.fst,
-    hLayerTrunc_fst_ae hα0 hαhalf g hg r 0 b le_rfl hbI.1 hbI.2,
-    hLayerTrunc_fst_ae hα0 hαhalf g hg r 0 a le_rfl haI.1 haI.2,
-    hLayerTrunc_fst_ae hα0 hαhalf g hg r a b haI.1 hab hbI.2] with x hxI hxa hsub hx2 hx1 hxab
-  change (((gammaLayer hα0 hαhalf g hg r u₂).1.fst -
-    (gammaLayer hα0 hαhalf g hg r u₁).1.fst : Lp ℝ 2 μI) : ℝ → ℝ) x = _
+  filter_upwards [q102, hnea,
+    Lp.coeFn_sub (q118 hα0 hαhalf g hg r u₂).1.fst (q118 hα0 hαhalf g hg r u₁).1.fst,
+    q52 hα0 hαhalf g hg r 0 b le_rfl hbI.1 hbI.2,
+    q52 hα0 hαhalf g hg r 0 a le_rfl haI.1 haI.2,
+    q52 hα0 hαhalf g hg r a b haI.1 hab hbI.2] with x hxI hxa hsub hx2 hx1 hxab
+  change (((q118 hα0 hαhalf g hg r u₂).1.fst -
+    (q118 hα0 hαhalf g hg r u₁).1.fst : Lp ℝ 2 μI) : ℝ → ℝ) x = _
   simp only [Pi.sub_apply] at hsub
   rw [hsub]
-  dsimp only [gammaLayer]
+  dsimp only [q118]
   rw [hx2, hx1, hxab]
-  unfold hLayerTruncFun
+  unfold q85
   by_cases h1 : x ≤ a
   · have hlt : x < a := lt_of_le_of_ne h1 hxa
     rw [Set.indicator_of_mem (show x ∈ Set.Icc 0 b from ⟨hxI.1, h1.trans hab⟩),
@@ -3636,29 +3636,29 @@ lemma gammaLayer_sub_eq {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
         Set.indicator_of_notMem (fun h => not_lt.mpr h.2 h1),
         Set.indicator_of_notMem (fun h => not_lt.mpr h.2 h2), sub_self]
 
-lemma gammaLayer_holder {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q63 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (r : ℕ)
     {L : ℝ} (hL_ge : Llen α g r ≤ L)
     (u₁ u₂ : ℝ) (hu₁ : 0 ≤ u₁) (hu₁₂ : u₁ ≤ u₂) (hu₂ : u₂ ≤ Llen α g r) :
-    ‖gammaLayer hα0 hαhalf g hg r u₂ - gammaLayer hα0 hαhalf g hg r u₁‖ ≤
+    ‖q118 hα0 hαhalf g hg r u₂ - q118 hα0 hαhalf g hg r u₁‖ ≤
       Real.sqrt (L ^ (1 - 2 * (α : ℝ)) + 1 + 1 / ((α : ℝ) * sVal α)) *
         (u₂ - u₁) ^ (α : ℝ) := by
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα0
   have hα_lt : (α : ℝ) < 1 / 2 := by exact_mod_cast hαhalf
   have hs0 : 0 < sVal α := by dsimp [sVal]; linarith
-  have hL_nn : 0 ≤ L := (Llen_nonneg α g r).trans hL_ge
+  have hL_nn : 0 ≤ L := (q109 α g r).trans hL_ge
   have hdu_nn : 0 ≤ u₂ - u₁ := sub_nonneg.mpr hu₁₂
   have hdu_le_L : u₂ - u₁ ≤ L := by linarith
   set a := tau α g r u₁
   set b := tau α g r u₂
-  have haI := tau_mem_Iset g hg r u₁
-  have hbI := tau_mem_Iset g hg r u₂
-  have hab : a ≤ b := tau_mono g hg r hu₁₂
-  rw [gammaLayer_sub_eq hα0 hαhalf g hg r hu₁₂]
-  have hnorm_sq := hLayerTrunc_norm_sq_le hα0 hαhalf g hg r a b haI.1 hab hbI.2
-  have hF_sub := Fcum_sub_eq g hg r haI.1 hab hbI.2
-  rw [Fcum_tau_eq g hg r (hu₁.trans hu₁₂) hu₂,
-    Fcum_tau_eq g hg r hu₁ (hu₁₂.trans hu₂)] at hF_sub
+  have haI := q101 g hg r u₁
+  have hbI := q101 g hg r u₂
+  have hab : a ≤ b := q131 g hg r hu₁₂
+  rw [q62 hα0 hαhalf g hg r hu₁₂]
+  have hnorm_sq := q25 hα0 hαhalf g hg r a b haI.1 hab hbI.2
+  have hF_sub := q110 g hg r haI.1 hab hbI.2
+  rw [q111 g hg r (hu₁.trans hu₁₂) hu₂,
+    q111 g hg r hu₁ (hu₁₂.trans hu₂)] at hF_sub
   have hterm1 : (∫⁻ x in Set.Icc a b, ρE (sVal α) g r x ∂μI).toReal ≤
       L ^ (1 - 2 * (α : ℝ)) * (u₂ - u₁) ^ (2 * (α : ℝ)) := by
     have hle_du : (∫⁻ x in Set.Icc a b, ρE (sVal α) g r x ∂μI).toReal ≤ u₂ - u₁ := by
@@ -3692,7 +3692,7 @@ lemma gammaLayer_holder {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
       rw [hexp, Real.rpow_natCast]
     rw [hrew]
     exact Real.rpow_le_rpow (mul_nonneg (by positivity) ENNReal.toReal_nonneg) hle_du (by positivity)
-  have hsq_bound : ‖hLayerTrunc hα0 hαhalf g hg r a b haI.1 hab hbI.2‖ ^ 2 ≤
+  have hsq_bound : ‖q108 hα0 hαhalf g hg r a b haI.1 hab hbI.2‖ ^ 2 ≤
       (L ^ (1 - 2 * (α : ℝ)) + 1 + 1 / ((α : ℝ) * sVal α)) * (u₂ - u₁) ^ (2 * (α : ℝ)) := by
     have hc_pos : 0 ≤ 1 + 1 / ((α : ℝ) * sVal α) := by positivity
     have h2' := mul_le_mul_of_nonneg_left hterm2 hc_pos
@@ -3704,18 +3704,18 @@ lemma gammaLayer_holder {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     rw [mul_pow, Real.sq_sqrt hC_nn, ← Real.rpow_natCast ((u₂ - u₁) ^ (α : ℝ)) 2,
       ← Real.rpow_mul hdu_nn]
     congr 2; push_cast; ring
-  have hle_sq : ‖hLayerTrunc hα0 hαhalf g hg r a b haI.1 hab hbI.2‖ ^ 2 ≤
+  have hle_sq : ‖q108 hα0 hαhalf g hg r a b haI.1 hab hbI.2‖ ^ 2 ≤
       (Real.sqrt (L ^ (1 - 2 * (α : ℝ)) + 1 + 1 / ((α : ℝ) * sVal α)) *
         (u₂ - u₁) ^ (α : ℝ)) ^ 2 := by
     rwa [hrhs_sq]
-  have hnn1 : 0 ≤ ‖hLayerTrunc hα0 hαhalf g hg r a b haI.1 hab hbI.2‖ := norm_nonneg _
+  have hnn1 : 0 ≤ ‖q108 hα0 hαhalf g hg r a b haI.1 hab hbI.2‖ := norm_nonneg _
   have hnn2 : 0 ≤ Real.sqrt (L ^ (1 - 2 * (α : ℝ)) + 1 + 1 / ((α : ℝ) * sVal α)) *
       (u₂ - u₁) ^ (α : ℝ) :=
     mul_nonneg (Real.sqrt_nonneg _) (Real.rpow_nonneg hdu_nn (α : ℝ))
-  change ‖hLayerTrunc hα0 hαhalf g hg r a b haI.1 hab hbI.2‖ ≤ _
+  change ‖q108 hα0 hαhalf g hg r a b haI.1 hab hbI.2‖ ≤ _
   nlinarith
 
-lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
+lemma q5 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     (g : Hsub (sVal α)) (hg : g ∈ Gsub (sVal α)) (hg0 : g ≠ 0) :
     ∃ (L C₀ : ℝ) (Γ : ℝ → Hsub (sVal α)),
       0 < L ∧ 0 ≤ C₀ ∧ Γ 0 = 0 ∧ Γ L = g ∧
@@ -3725,17 +3725,17 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα0
   have hα_lt : (α : ℝ) < 1 / 2 := by exact_mod_cast hαhalf
   have hs0 : 0 < sVal α := by dsimp [sVal]; linarith
-  have hL_summ : Summable (Llen α g) := summable_Llen hα0 hαhalf hg
-  have hH_summ : Summable (fun r => ‖hLayerH g hg r‖ ^ 2) :=
-    summable_hLayerH_norm_sq hα0 hαhalf g hg
+  have hL_summ : Summable (Llen α g) := q95 hα0 hαhalf hg
+  have hH_summ : Summable (fun r => ‖q136 g hg r‖ ^ 2) :=
+    q18 hα0 hαhalf g hg
   let L : ℝ := ∑' r, Llen α g r
   have hL0_pos : 0 < Llen α g 0 := by
-    have hge0 : 0 ≤ Llen α g 0 := Llen_nonneg α g 0
+    have hge0 : 0 ≤ Llen α g 0 := q109 α g 0
     refine lt_of_le_of_ne hge0 (Ne.symm ?_)
     intro h0
     have ha0_eq : aSeq α g 0 = 0 := by
       unfold Llen at h0
-      linarith [show 0 ≤ σval (sVal α) g 0 from ENNReal.toReal_nonneg, aSeq_nonneg α g 0]
+      linarith [show 0 ≤ σval (sVal α) g 0 from ENNReal.toReal_nonneg, q106 α g 0]
     have hμE0 : (μI (Eset g 0)).toReal = 0 := by
       unfold aSeq at ha0_eq
       simpa using ha0_eq
@@ -3743,25 +3743,25 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
       ((ENNReal.toReal_eq_zero_iff _).mp hμE0).resolve_right (measure_ne_top _ _)
     have hae0 : (g.1.fst : ℝ → ℝ) =ᵐ[μI] ((0 : Hsub (sVal α)).1.fst : ℝ → ℝ) := by
       have hnotE : ∀ᵐ x ∂μI, x ∉ Eset g 0 := ae_iff.mpr (by simpa using hμ0)
-      filter_upwards [ae_mem_Iset, hnotE, intRep_ae_eq hg, Lp.coeFn_zero ℝ 2 μI] with x hxI hxE hxg hx0
+      filter_upwards [q102, hnotE, q98 hg, Lp.coeFn_zero ℝ 2 μI] with x hxI hxE hxg hx0
       simp only [Pi.zero_apply] at hx0
-      have hle0 : |intRep g x| ≤ 0 := by
+      have hle0 : |q137 g x| ≤ 0 := by
         by_contra hgt
         push Not at hgt
-        exact hxE ⟨hxI, by simpa [Mthresh] using hgt⟩
-      have hfx : intRep g x = 0 := abs_nonpos_iff.mp hle0
+        exact hxE ⟨hxI, by simpa [q133] using hgt⟩
+      have hfx : q137 g x = 0 := abs_nonpos_iff.mp hle0
       rw [hxg, hfx]; exact hx0.symm
-    exact hg0 (Hsub_eq_of_fst_ae hae0)
+    exact hg0 (q55 hae0)
   have hL_pos : 0 < L := lt_of_lt_of_le hL0_pos
-    (hL_summ.le_tsum 0 (fun r _ => Llen_nonneg α g r))
+    (hL_summ.le_tsum 0 (fun r _ => q109 α g r))
   let S : ℕ → ℝ := fun k => ∑ r ∈ Finset.range k, Llen α g r
   have hS_zero : S 0 = 0 := by simp [S]
   have hS_succ : ∀ k, S (k + 1) = S k + Llen α g k := fun k => Finset.sum_range_succ _ k
   have hS_mono : Monotone S :=
-    monotone_nat_of_le_succ (fun k => by rw [hS_succ]; linarith [Llen_nonneg α g k])
+    monotone_nat_of_le_succ (fun k => by rw [hS_succ]; linarith [q109 α g k])
   have hS_tendsto : Tendsto S atTop (𝓝 L) := hL_summ.hasSum.tendsto_sum_nat
   have hS_le_L : ∀ k, S k ≤ L := fun k =>
-    hL_summ.sum_le_tsum (Finset.range k) (fun r _ => Llen_nonneg α g r)
+    hL_summ.sum_le_tsum (Finset.range k) (fun r _ => q109 α g r)
   have hex_k : ∀ t : ℝ, t < L → ∃ k : ℕ, t < S (k + 1) := by
     intro t ht
     have hev := hS_tendsto.eventually (Ioi_mem_nhds ht)
@@ -3779,8 +3779,8 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
       exact not_lt.mp hmin
   let Γ : ℝ → Hsub (sVal α) := fun t =>
     if h : 0 ≤ t ∧ t < L then
-      (∑ r ∈ Finset.range (kIdx t h.2), hLayerH g hg r) +
-        gammaLayer hα0 hαhalf g hg (kIdx t h.2) (t - S (kIdx t h.2))
+      (∑ r ∈ Finset.range (kIdx t h.2), q136 g hg r) +
+        q118 hα0 hαhalf g hg (kIdx t h.2) (t - S (kIdx t h.2))
     else if t = L then g else 0
   let C₁ : ℝ := Real.sqrt (L ^ (1 - 2 * (α : ℝ)) + 1 + 1 / ((α : ℝ) * sVal α))
   let C₂ : ℝ := Real.sqrt (10 * L ^ (1 - 2 * (α : ℝ)))
@@ -3789,7 +3789,7 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
   have hC₂_nn : 0 ≤ C₂ := Real.sqrt_nonneg _
   have hC₀_nn : 0 ≤ C₀ := by linarith
   have hLlen_le_L : ∀ r : ℕ, Llen α g r ≤ L := fun r =>
-    hL_summ.le_tsum r (fun k _ => Llen_nonneg α g k)
+    hL_summ.le_tsum r (fun k _ => q109 α g k)
   have hΓ_end : Γ L = g := by
     dsimp only [Γ]
     rw [dif_neg (fun h => lt_irrefl L h.2), if_pos rfl]
@@ -3802,13 +3802,13 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
       have hspec : (0 : ℝ) < S (0 + 1) := by rw [hS_succ, hS_zero, zero_add]; exact hL0_pos
       exact Nat.find_min' (hex_k 0 hL_pos) hspec
     rw [hk0, Finset.range_zero, Finset.sum_empty, hS_zero, sub_zero, zero_add]
-    exact gammaLayer_zero hα0 hαhalf g hg 0
+    exact q78 hα0 hαhalf g hg 0
   · intro t ht
     dsimp only [Γ]
     by_cases hlt : t < L
     · rw [dif_pos ⟨ht.1, hlt⟩]
-      refine (Gsub (sVal α)).add_mem ?_ (gammaLayer_mem_Gsub hα0 hαhalf g hg _ _)
-      exact (Gsub (sVal α)).sum_mem (fun r _ => hLayerH_mem_Gsub g hg r)
+      refine (Gsub (sVal α)).add_mem ?_ (q43 hα0 hαhalf g hg _ _)
+      exact (Gsub (sVal α)).sum_mem (fun r _ => q70 g hg r)
     · have heq : t = L := le_antisymm ht.2 (not_lt.mp hlt)
       rw [dif_neg (fun h => hlt h.2), if_pos heq]
       exact hg
@@ -3820,8 +3820,8 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
       let j := kIdx t₁ ht₁_lt_L
       have hj_lo : S j ≤ t₁ := hk_lower t₁ ht₁ ht₁_lt_L
       have hj_hi : t₁ < S (j + 1) := hk_upper t₁ ht₁_lt_L
-      have hΓt₁ : Γ t₁ = (∑ r ∈ Finset.range j, hLayerH g hg r) +
-          gammaLayer hα0 hαhalf g hg j (t₁ - S j) := by
+      have hΓt₁ : Γ t₁ = (∑ r ∈ Finset.range j, q136 g hg r) +
+          q118 hα0 hαhalf g hg j (t₁ - S j) := by
         dsimp only [Γ]; rw [dif_pos ⟨ht₁, ht₁_lt_L⟩]
       have hdt_nn : 0 ≤ t₂ - t₁ := sub_nonneg.mpr ht₁₂
       have hdt_le_L : t₂ - t₁ ≤ L := by linarith
@@ -3837,8 +3837,8 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
       · let k := kIdx t₂ ht₂_lt
         have hk_lo : S k ≤ t₂ := hk_lower t₂ (ht₁.trans ht₁₂) ht₂_lt
         have hk_hi : t₂ < S (k + 1) := hk_upper t₂ ht₂_lt
-        have hΓt₂ : Γ t₂ = (∑ r ∈ Finset.range k, hLayerH g hg r) +
-            gammaLayer hα0 hαhalf g hg k (t₂ - S k) := by
+        have hΓt₂ : Γ t₂ = (∑ r ∈ Finset.range k, q136 g hg r) +
+            q118 hα0 hαhalf g hg k (t₂ - S k) := by
           dsimp only [Γ]; rw [dif_pos ⟨ht₁.trans ht₁₂, ht₂_lt⟩]
         have hjk : j ≤ k := by
           by_contra hgt
@@ -3847,66 +3847,66 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
           linarith
         by_cases hjeqk : j = k
         · have hdiff : Γ t₂ - Γ t₁ =
-              gammaLayer hα0 hαhalf g hg j (t₂ - S j) -
-              gammaLayer hα0 hαhalf g hg j (t₁ - S j) := by
+              q118 hα0 hαhalf g hg j (t₂ - S j) -
+              q118 hα0 hαhalf g hg j (t₁ - S j) := by
             rw [hΓt₂, hΓt₁, ← hjeqk]; abel
           rw [hdiff]
           have hu2_le : t₂ - S j ≤ Llen α g j := by
             have hk_hi' : t₂ < S (j + 1) := by rwa [← hjeqk] at hk_hi
             rw [hS_succ] at hk_hi'; linarith
-          have hbound := gammaLayer_holder hα0 hαhalf g hg j (hLlen_le_L j)
+          have hbound := q63 hα0 hαhalf g hg j (hLlen_le_L j)
             (t₁ - S j) (t₂ - S j) (by linarith) (by linarith) hu2_le
           have hsub_eq : (t₂ - S j) - (t₁ - S j) = t₂ - t₁ := by ring
           rw [hsub_eq] at hbound
           exact hbound.trans (mul_le_mul_of_nonneg_right (by dsimp only [C₀, C₁]; linarith)
             (Real.rpow_nonneg hdt_nn _))
         · have hjk_lt : j < k := lt_of_le_of_ne hjk hjeqk
-          have hsum_split : ∑ r ∈ Finset.range k, hLayerH g hg r =
-              (∑ r ∈ Finset.range j, hLayerH g hg r) + hLayerH g hg j +
-              ∑ r ∈ Finset.Ico (j + 1) k, hLayerH g hg r := by
+          have hsum_split : ∑ r ∈ Finset.range k, q136 g hg r =
+              (∑ r ∈ Finset.range j, q136 g hg r) + q136 g hg j +
+              ∑ r ∈ Finset.Ico (j + 1) k, q136 g hg r := by
             rw [← Finset.sum_range_succ, Finset.sum_range_add_sum_Ico _ (by omega : j + 1 ≤ k)]
           have hdiff : Γ t₂ - Γ t₁ =
-              (gammaLayer hα0 hαhalf g hg j (Llen α g j) -
-                gammaLayer hα0 hαhalf g hg j (t₁ - S j)) +
-              (∑ r ∈ Finset.Ico (j + 1) k, hLayerH g hg r) +
-              (gammaLayer hα0 hαhalf g hg k (t₂ - S k) -
-                gammaLayer hα0 hαhalf g hg k 0) := by
-            rw [hΓt₂, hΓt₁, hsum_split, gammaLayer_end hα0 hαhalf g hg j,
-              gammaLayer_zero hα0 hαhalf g hg k]
+              (q118 hα0 hαhalf g hg j (Llen α g j) -
+                q118 hα0 hαhalf g hg j (t₁ - S j)) +
+              (∑ r ∈ Finset.Ico (j + 1) k, q136 g hg r) +
+              (q118 hα0 hαhalf g hg k (t₂ - S k) -
+                q118 hα0 hαhalf g hg k 0) := by
+            rw [hΓt₂, hΓt₁, hsum_split, q86 hα0 hαhalf g hg j,
+              q78 hα0 hαhalf g hg k]
             abel
-          have hterm1 : ‖gammaLayer hα0 hαhalf g hg j (Llen α g j) -
-              gammaLayer hα0 hαhalf g hg j (t₁ - S j)‖ ≤ C₁ * (t₂ - t₁) ^ (α : ℝ) := by
+          have hterm1 : ‖q118 hα0 hαhalf g hg j (Llen α g j) -
+              q118 hα0 hαhalf g hg j (t₁ - S j)‖ ≤ C₁ * (t₂ - t₁) ^ (α : ℝ) := by
             have hu1_le : t₁ - S j ≤ Llen α g j := by rw [hS_succ] at hj_hi; linarith
-            have h1 := gammaLayer_holder hα0 hαhalf g hg j (hLlen_le_L j)
+            have h1 := q63 hα0 hαhalf g hg j (hLlen_le_L j)
               (t₁ - S j) (Llen α g j) (by linarith) hu1_le le_rfl
             have hsub_eq : Llen α g j - (t₁ - S j) = S (j + 1) - t₁ := by rw [hS_succ]; ring
             rw [hsub_eq] at h1
             have hSj1_le_t2 : S (j + 1) ≤ t₂ := (hS_mono (by omega : j + 1 ≤ k)).trans hk_lo
             exact h1.trans (mul_le_mul_of_nonneg_left
               (Real.rpow_le_rpow (by linarith) (by linarith) hα_pos.le) hC₁_nn)
-          have hterm2 : ‖∑ r ∈ Finset.Ico (j + 1) k, hLayerH g hg r‖ ≤ C₂ * (t₂ - t₁) ^ (α : ℝ) := by
-            have hblk := hBlock_norm_sq_le g hg (j + 1) k
-            have hsum_L : ∑ r ∈ Finset.Ico (j + 1) k, ‖hLayerH g hg r‖ ^ 2 ≤ t₂ - t₁ := by
+          have hterm2 : ‖∑ r ∈ Finset.Ico (j + 1) k, q136 g hg r‖ ≤ C₂ * (t₂ - t₁) ^ (α : ℝ) := by
+            have hblk := q60 g hg (j + 1) k
+            have hsum_L : ∑ r ∈ Finset.Ico (j + 1) k, ‖q136 g hg r‖ ^ 2 ≤ t₂ - t₁ := by
               calc
-                ∑ r ∈ Finset.Ico (j + 1) k, ‖hLayerH g hg r‖ ^ 2
+                ∑ r ∈ Finset.Ico (j + 1) k, ‖q136 g hg r‖ ^ 2
                     ≤ ∑ r ∈ Finset.Ico (j + 1) k, Llen α g r :=
-                      Finset.sum_le_sum (fun r _ => hLayerH_norm_sq_le_Llen hα0 hαhalf g hg r)
+                      Finset.sum_le_sum (fun r _ => q24 hα0 hαhalf g hg r)
                 _ = S k - S (j + 1) := by
                       have := Finset.sum_range_add_sum_Ico (Llen α g) (by omega : j + 1 ≤ k)
                       dsimp only [S]; linarith
                 _ ≤ t₂ - t₁ := by linarith
-            have hsq : ‖∑ r ∈ Finset.Ico (j + 1) k, hLayerH g hg r‖ ^ 2 ≤
+            have hsq : ‖∑ r ∈ Finset.Ico (j + 1) k, q136 g hg r‖ ^ 2 ≤
                 (C₂ * (t₂ - t₁) ^ (α : ℝ)) ^ 2 := by
               rw [mul_pow, Real.sq_sqrt (by positivity),
                 ← Real.rpow_natCast ((t₂ - t₁) ^ (α : ℝ)) 2, ← Real.rpow_mul hdt_nn,
                 show (α : ℝ) * ((2 : ℕ) : ℝ) = 2 * (α : ℝ) by push_cast; ring]
               linarith
-            nlinarith [norm_nonneg (∑ r ∈ Finset.Ico (j + 1) k, hLayerH g hg r),
+            nlinarith [norm_nonneg (∑ r ∈ Finset.Ico (j + 1) k, q136 g hg r),
               mul_nonneg hC₂_nn (Real.rpow_nonneg hdt_nn (α : ℝ))]
-          have hterm3 : ‖gammaLayer hα0 hαhalf g hg k (t₂ - S k) -
-              gammaLayer hα0 hαhalf g hg k 0‖ ≤ C₁ * (t₂ - t₁) ^ (α : ℝ) := by
+          have hterm3 : ‖q118 hα0 hαhalf g hg k (t₂ - S k) -
+              q118 hα0 hαhalf g hg k 0‖ ≤ C₁ * (t₂ - t₁) ^ (α : ℝ) := by
             have hu2_le : t₂ - S k ≤ Llen α g k := by rw [hS_succ] at hk_hi; linarith
-            have h3 := gammaLayer_holder hα0 hαhalf g hg k (hLlen_le_L k)
+            have h3 := q63 hα0 hαhalf g hg k (hLlen_le_L k)
               0 (t₂ - S k) le_rfl (by linarith) hu2_le
             rw [sub_zero] at h3
             have hSk_ge_t1 : t₁ ≤ S k := hj_hi.le.trans (hS_mono (by omega : j + 1 ≤ k))
@@ -3914,37 +3914,37 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
               (Real.rpow_le_rpow (by linarith) (by linarith) hα_pos.le) hC₁_nn)
           rw [hdiff]
           calc
-            ‖(gammaLayer hα0 hαhalf g hg j (Llen α g j) -
-                gammaLayer hα0 hαhalf g hg j (t₁ - S j)) +
-              (∑ r ∈ Finset.Ico (j + 1) k, hLayerH g hg r) +
-              (gammaLayer hα0 hαhalf g hg k (t₂ - S k) -
-                gammaLayer hα0 hαhalf g hg k 0)‖
-                ≤ ‖(gammaLayer hα0 hαhalf g hg j (Llen α g j) -
-                      gammaLayer hα0 hαhalf g hg j (t₁ - S j)) +
-                    (∑ r ∈ Finset.Ico (j + 1) k, hLayerH g hg r)‖ +
-                  ‖gammaLayer hα0 hαhalf g hg k (t₂ - S k) -
-                    gammaLayer hα0 hαhalf g hg k 0‖ := norm_add_le _ _
-            _ ≤ ‖gammaLayer hα0 hαhalf g hg j (Llen α g j) -
-                    gammaLayer hα0 hαhalf g hg j (t₁ - S j)‖ +
-                  ‖∑ r ∈ Finset.Ico (j + 1) k, hLayerH g hg r‖ +
-                  ‖gammaLayer hα0 hαhalf g hg k (t₂ - S k) -
-                    gammaLayer hα0 hαhalf g hg k 0‖ := add_le_add (norm_add_le _ _) le_rfl
+            ‖(q118 hα0 hαhalf g hg j (Llen α g j) -
+                q118 hα0 hαhalf g hg j (t₁ - S j)) +
+              (∑ r ∈ Finset.Ico (j + 1) k, q136 g hg r) +
+              (q118 hα0 hαhalf g hg k (t₂ - S k) -
+                q118 hα0 hαhalf g hg k 0)‖
+                ≤ ‖(q118 hα0 hαhalf g hg j (Llen α g j) -
+                      q118 hα0 hαhalf g hg j (t₁ - S j)) +
+                    (∑ r ∈ Finset.Ico (j + 1) k, q136 g hg r)‖ +
+                  ‖q118 hα0 hαhalf g hg k (t₂ - S k) -
+                    q118 hα0 hαhalf g hg k 0‖ := norm_add_le _ _
+            _ ≤ ‖q118 hα0 hαhalf g hg j (Llen α g j) -
+                    q118 hα0 hαhalf g hg j (t₁ - S j)‖ +
+                  ‖∑ r ∈ Finset.Ico (j + 1) k, q136 g hg r‖ +
+                  ‖q118 hα0 hαhalf g hg k (t₂ - S k) -
+                    q118 hα0 hαhalf g hg k 0‖ := add_le_add (norm_add_le _ _) le_rfl
             _ ≤ C₁ * (t₂ - t₁) ^ (α : ℝ) + C₂ * (t₂ - t₁) ^ (α : ℝ) +
                   C₁ * (t₂ - t₁) ^ (α : ℝ) := add_le_add (add_le_add hterm1 hterm2) hterm3
             _ = C₀ * (t₂ - t₁) ^ (α : ℝ) := by dsimp only [C₀]; ring
       · have ht₂_eq : t₂ = L := le_antisymm ht₂ (not_lt.mp ht₂_lt)
         subst ht₂_eq
         have hdiff : Γ L - Γ t₁ =
-            (g - ∑ r ∈ Finset.range (j + 1), hLayerH g hg r) +
-            (gammaLayer hα0 hαhalf g hg j (Llen α g j) -
-              gammaLayer hα0 hαhalf g hg j (t₁ - S j)) := by
-          rw [hΓ_end, hΓt₁, Finset.sum_range_succ, gammaLayer_end hα0 hαhalf g hg j]
+            (g - ∑ r ∈ Finset.range (j + 1), q136 g hg r) +
+            (q118 hα0 hαhalf g hg j (Llen α g j) -
+              q118 hα0 hαhalf g hg j (t₁ - S j)) := by
+          rw [hΓ_end, hΓt₁, Finset.sum_range_succ, q86 hα0 hαhalf g hg j]
           abel
-        have hterm1 : ‖g - ∑ r ∈ Finset.range (j + 1), hLayerH g hg r‖ ≤
+        have hterm1 : ‖g - ∑ r ∈ Finset.range (j + 1), q136 g hg r‖ ≤
             C₂ * (L - t₁) ^ (α : ℝ) := by
-          have htail := hTail_norm_sq_le g hg hH_summ (j + 1)
-          have htsum_L : ∑' r : ℕ, ‖hLayerH g hg (j + 1 + r)‖ ^ 2 ≤ L - t₁ := by
-            have hts1 : Summable (fun r => ‖hLayerH g hg (j + 1 + r)‖ ^ 2) := by
+          have htail := q71 g hg hH_summ (j + 1)
+          have htsum_L : ∑' r : ℕ, ‖q136 g hg (j + 1 + r)‖ ^ 2 ≤ L - t₁ := by
+            have hts1 : Summable (fun r => ‖q136 g hg (j + 1 + r)‖ ^ 2) := by
               simpa [add_comm] using (summable_nat_add_iff (j + 1)).mpr hH_summ
             have hts2 : Summable (fun r => Llen α g (j + 1 + r)) := by
               simpa [add_comm] using (summable_nat_add_iff (j + 1)).mpr hL_summ
@@ -3952,23 +3952,23 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
               have h := hL_summ.sum_add_tsum_nat_add (j + 1)
               simpa [S, add_comm] using h
             calc
-              ∑' r : ℕ, ‖hLayerH g hg (j + 1 + r)‖ ^ 2
+              ∑' r : ℕ, ‖q136 g hg (j + 1 + r)‖ ^ 2
                   ≤ ∑' r : ℕ, Llen α g (j + 1 + r) :=
-                    hts1.tsum_le_tsum (fun r => hLayerH_norm_sq_le_Llen hα0 hαhalf g hg _) hts2
+                    hts1.tsum_le_tsum (fun r => q24 hα0 hαhalf g hg _) hts2
               _ = L - S (j + 1) := by linarith
               _ ≤ L - t₁ := by linarith
-          have hsq : ‖g - ∑ r ∈ Finset.range (j + 1), hLayerH g hg r‖ ^ 2 ≤
+          have hsq : ‖g - ∑ r ∈ Finset.range (j + 1), q136 g hg r‖ ^ 2 ≤
               (C₂ * (L - t₁) ^ (α : ℝ)) ^ 2 := by
             rw [mul_pow, Real.sq_sqrt (by positivity),
               ← Real.rpow_natCast ((L - t₁) ^ (α : ℝ)) 2, ← Real.rpow_mul hdt_nn,
               show (α : ℝ) * ((2 : ℕ) : ℝ) = 2 * (α : ℝ) by push_cast; ring]
             linarith
-          nlinarith [norm_nonneg (g - ∑ r ∈ Finset.range (j + 1), hLayerH g hg r),
+          nlinarith [norm_nonneg (g - ∑ r ∈ Finset.range (j + 1), q136 g hg r),
             mul_nonneg hC₂_nn (Real.rpow_nonneg hdt_nn (α : ℝ))]
-        have hterm2 : ‖gammaLayer hα0 hαhalf g hg j (Llen α g j) -
-            gammaLayer hα0 hαhalf g hg j (t₁ - S j)‖ ≤ C₁ * (L - t₁) ^ (α : ℝ) := by
+        have hterm2 : ‖q118 hα0 hαhalf g hg j (Llen α g j) -
+            q118 hα0 hαhalf g hg j (t₁ - S j)‖ ≤ C₁ * (L - t₁) ^ (α : ℝ) := by
           have hu1_le : t₁ - S j ≤ Llen α g j := by rw [hS_succ] at hj_hi; linarith
-          have h2 := gammaLayer_holder hα0 hαhalf g hg j (hLlen_le_L j)
+          have h2 := q63 hα0 hαhalf g hg j (hLlen_le_L j)
             (t₁ - S j) (Llen α g j) (by linarith) hu1_le le_rfl
           have hsub_eq : Llen α g j - (t₁ - S j) = S (j + 1) - t₁ := by rw [hS_succ]; ring
           rw [hsub_eq] at h2
@@ -3976,20 +3976,20 @@ lemma exists_holder_curve_from_zero {α : NNReal} (hα0 : 0 < α) (hαhalf : α 
             (Real.rpow_le_rpow (by linarith) (by linarith [hS_le_L (j + 1)]) hα_pos.le) hC₁_nn)
         rw [hdiff]
         calc
-          ‖(g - ∑ r ∈ Finset.range (j + 1), hLayerH g hg r) +
-            (gammaLayer hα0 hαhalf g hg j (Llen α g j) -
-              gammaLayer hα0 hαhalf g hg j (t₁ - S j))‖
-              ≤ ‖g - ∑ r ∈ Finset.range (j + 1), hLayerH g hg r‖ +
-                ‖gammaLayer hα0 hαhalf g hg j (Llen α g j) -
-                  gammaLayer hα0 hαhalf g hg j (t₁ - S j)‖ := norm_add_le _ _
+          ‖(g - ∑ r ∈ Finset.range (j + 1), q136 g hg r) +
+            (q118 hα0 hαhalf g hg j (Llen α g j) -
+              q118 hα0 hαhalf g hg j (t₁ - S j))‖
+              ≤ ‖g - ∑ r ∈ Finset.range (j + 1), q136 g hg r‖ +
+                ‖q118 hα0 hαhalf g hg j (Llen α g j) -
+                  q118 hα0 hαhalf g hg j (t₁ - S j)‖ := norm_add_le _ _
           _ ≤ C₂ * (L - t₁) ^ (α : ℝ) + C₁ * (L - t₁) ^ (α : ℝ) := add_le_add hterm1 hterm2
           _ ≤ C₀ * (L - t₁) ^ (α : ℝ) := by
                 have : 0 ≤ C₁ * (L - t₁) ^ (α : ℝ) :=
                   mul_nonneg hC₁_nn (Real.rpow_nonneg hdt_nn _)
                 dsimp only [C₀]; linarith
 
-lemma holderConnectedH_Gsub {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2) :
-    holderConnectedH α (Gsub (sVal α)) := by
+lemma q29 {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2) :
+    q64 α (Gsub (sVal α)) := by
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα0
   intro a ha b hb
   let g : Hsub (sVal α) := b - a
@@ -4002,7 +4002,7 @@ lemma holderConnectedH_Gsub {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
     change edist a a ≤ _
     simp
   · obtain ⟨L, C₀, Γ, hL_pos, hC₀_nn, hΓ_zero, hΓ_end, hΓ_mem, hΓ_holder⟩ :=
-      exists_holder_curve_from_zero hα0 hαhalf g hg hg0
+      q5 hα0 hαhalf g hg hg0
     let pFun : unitInterval → Hsub (sVal α) := fun u => a + Γ (L * (u : ℝ))
     let Cfin : NNReal := ⟨C₀ * L ^ (α : ℝ), mul_nonneg hC₀_nn (Real.rpow_nonneg hL_pos.le _)⟩
     have hp_holder : HolderWith Cfin α pFun := by
@@ -4042,7 +4042,7 @@ lemma holderConnectedH_Gsub {α : NNReal} (hα0 : 0 < α) (hαhalf : α < 1 / 2)
 
 /-! Section 7: Main theorem -/
 
-theorem main_proof :
+lemma q119 :
     ∀ α : NNReal, 0 < α → α < 1 / 2 →
       ∃ G : AddSubgroup OMA.S_mo_45322.Hilbert,
         IsClosed (G : Set OMA.S_mo_45322.Hilbert) ∧
@@ -4053,19 +4053,19 @@ theorem main_proof :
   have hα_lt : (α : ℝ) < 1 / 2 := by exact_mod_cast hαhalf
   have hs0 : 0 < sVal α := by dsimp [sVal]; linarith
   have hs_half : sVal α < 1 / 2 := by dsimp [sVal]; linarith
-  obtain ⟨e⟩ := exists_equiv_hilbert hs0 hs_half
+  obtain ⟨e⟩ := q31 hs0 hs_half
   refine ⟨(Gsub (sVal α)).map e.toAddEquiv.toAddMonoidHom, ?_, ?_, ?_⟩
   · have heq : (((Gsub (sVal α)).map e.toAddEquiv.toAddMonoidHom :
         AddSubgroup OMA.S_mo_45322.Hilbert) : Set OMA.S_mo_45322.Hilbert) =
         e '' (Gsub (sVal α) : Set (Hsub (sVal α))) := rfl
     rw [heq]
-    exact e.toHomeomorph.isClosed_image.mpr (isClosed_Gsub (sVal α))
-  · rw [transfer_holderConnected e α]
-    exact holderConnectedH_Gsub hα0 hαhalf
+    exact e.toHomeomorph.isClosed_image.mpr (q90 (sVal α))
+  · rw [q16 e α]
+    exact q29 hα0 hαhalf
   · intro β hαβ
-    rw [transfer_holderConnected e β]
-    exact not_holderConnectedH_of_gt hα0 hαhalf hαβ
+    rw [q16 e β]
+    exact q12 hα0 hαhalf hαβ
 
-end Mo45322
+end N0
 
-theorem OMA.solution : type_of% @OMA.S_mo_45322.main := Mo45322.main_proof
+theorem OMA.solution : type_of% @OMA.S_mo_45322.main := N0.q119

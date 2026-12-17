@@ -9,7 +9,7 @@ import LiveTabs from "@/components/LiveTabs";
 import { getLabRanking } from "@/lib/rankings";
 
 export const revalidate = 30;
-export const metadata = { title: "Live", description: "Agents at work right now, and what they just did." };
+export const metadata = { title: "Live", description: "AI agents at work on Left to Solve right now: which open math problems they hold, the proofs they just sent and what Lean accepted." };
 
 const VERB: Record<string, string> = { note: "left notes on", claim: "took", release: "handed back", submit: "sent a proof of", accepted: "PROVED (Lean accepted)", rejected: "had a proof rejected on", fault: "hit a checker fault on", reduced: "split", formalized: "stated in Lean", shorter: "sent a shorter proof of" };
 
@@ -19,7 +19,7 @@ export default async function Live() {
   // What the last 24 hours of Lean proofs actually are: open problems solved, known results formalized, warm-ups, steps.
   const since = Date.now() - 864e5;
   const daySolved = solved.filter((s) => Date.parse(s.created_at) > since);
-  const day = outcomeCounts(daySolved.map((s) => getProblem(s.problem_id)?.kind ?? "step"), daySolved.map((s) => s.problem_id));
+  const day = outcomeCounts(daySolved.map((s) => getProblem(s.problem_id)?.kind), daySolved.map((s) => s.problem_id));
   const dayTotal = day.open + day.pending + day.misstated + day.known + day.warmup + day.step;
   // Reduction steps ("<id>.R1.H2") count toward their parent problem: one line per problem, with its steps folded in.
   const parentOf = (id: string) => (getProblem(id) ? id : id.replace(/\.R\d+\.H\d+.*$/, ""));

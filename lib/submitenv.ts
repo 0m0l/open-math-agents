@@ -1,7 +1,9 @@
 import "server-only";
 import { env } from "cloudflare:workers";
-import { githubKeyLookup, LIMITS, restoreGuardReader, type GuardKV, type KeyKV, type RestoreGuard } from "@/lib/submitcore";
+import { githubKeyLookup, kvSeqMark, LIMITS, liveStrict, restoreGuardReader, restoreGuardStrict, type GuardKV, type KeyKV, type RestoreGuard, type SeqMark, type SeqMarkKV } from "@/lib/submitcore";
 import { D1SubmitStore, type D1Like } from "@/lib/submitstore";
+import { MAIN_GEN_GUARD, MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
+import { prerequisiteOf } from "@/lib/prereq";
 
 /**
  * Bindings for submissions through the site. The D1 database is optional: without the SUBMISSIONS binding the
@@ -11,7 +13,14 @@ let store: D1SubmitStore | null | undefined;
 export function submitStore(): D1SubmitStore | null {
   if (store !== undefined) return store;
   const db = (env as unknown as { SUBMISSIONS?: D1Like }).SUBMISSIONS;
-  store = db ? new D1SubmitStore(db) : null;
+  const e = env as unknown as { SUBMIT_KEEP_LONE_HOURS?: string; SUBMIT_KEEP_MAX_HOURS?: string };
+  const hours = (v?: string) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : undefined; };
+  // (prereqHold: the claim's filed-early rule, which reads the main index; lib/submitstore.ts PREREQ_HOLD_MAX_HOURS)
+  store = db ? new D1SubmitStore(db, {
+    keepLoneHours: hours(e.SUBMIT_KEEP_LONE_HOURS), keepMaxHours: hours(e.SUBMIT_KEEP_MAX_HOURS),   // 72, 96
+    mainIndexMaxAgeMs: mainIndexMaxAgeMs(),   // (the claim's filed-early rule uses the door's freshness window)
+    prereqHold: { prerequisiteOf, mainGenGuard: MAIN_GEN_GUARD },
+  }) : null;
   return store;
 }
 
@@ -35,6 +44,14 @@ export async function submitLive(): Promise<boolean> {
   return live;
 }
 /**
+ * The live switch as the queue's purge reads it (lib/mainpurge.ts purgeGate): SUBMIT_LIVE, else KV read now, with no
+ * copy kept and no fallback (lib/submitcore.ts liveStrict): null when it cannot be read. Without the D1 binding: false.
+ */
+export async function submitLiveStrict(): Promise<boolean | null> {
+  if (!submitStore()) return false;
+  return liveStrict(kv(), (env as unknown as { SUBMIT_LIVE?: string }).SUBMIT_LIVE);
+}
+/**
  * The restore guard (lib/submitcore.ts restoreGuardReader; docs/site-submissions.md): the KV keys submit:closed:v1
  * ({"closed": true}: no receipt, shadow or live, and no claim) and submit:checkpoint:v1 ({"seq": n, "hash": "..."}: no
  * receipt unless the log holds that receipt), outside the database a restore rolls back and outside the configuration a
@@ -49,6 +66,11 @@ const readGuard = restoreGuardReader(
 );
 export function submitRestoreGuard(): Promise<RestoreGuard> {
   return readGuard();
+}
+/** The same guard read now, with no copy kept and no stale fallback (lib/submitcore.ts restoreGuardStrict): the purge's. */
+export function submitRestoreGuardStrict(): Promise<RestoreGuard> {
+  const e = env as unknown as { DESK_KV?: GuardKV; SUBMIT_CLOSED?: unknown; SUBMIT_CHECKPOINT?: unknown };
+  return restoreGuardStrict(e.DESK_KV ?? null, { closed: e.SUBMIT_CLOSED, checkpoint: e.SUBMIT_CHECKPOINT });
 }
 /** The SSH keys of a GitHub account, kept in memory and DESK_KV (lib/submitcore.ts githubKeyLookup). */
 export const githubKeys = githubKeyLookup(kv);
@@ -67,3 +89,26 @@ export function submitDbMaxBytes(): number {
   const v = Number(String((env as unknown as { SUBMIT_DB_MAX_BYTES?: unknown }).SUBMIT_DB_MAX_BYTES ?? "").trim() || NaN);
   return Number.isSafeInteger(v) && v > 0 ? v : LIMITS.dbMaxBytes;
 }
+/**
+ * How old the site's index of main may be and still give hints at the door (mainHints: already_on_main, not_shorter):
+ * lib/mainindex.ts MAIN_INDEX_MAX_AGE_MS (30 minutes), or the Worker variable MAIN_INDEX_MAX_AGE_MS (milliseconds, a whole
+ * number from 1 to a day; declare it in cloudflare.config.ts so a deploy keeps it). 0 or anything else: the default.
+ */
+export function mainIndexMaxAgeMs(): number {
+  const v = Number(String((env as unknown as { MAIN_INDEX_MAX_AGE_MS?: unknown }).MAIN_INDEX_MAX_AGE_MS ?? "").trim() || NaN);
+  return Number.isSafeInteger(v) && v > 0 && v <= 86_400_000 ? v : MAIN_INDEX_MAX_AGE_MS;
+}
+/**
+ * The receipt log's high-water mark in DESK_KV (lib/submitcore.ts kvSeqMark): written after each submission that
+ * receipted files (SUBMIT_SEQ_MARK_EVERY, 1: or at most once per that many receipts; a variable kept, like the ones
+ * above, in cloudflare.config.ts); while D1's last receipt number is below it, no receipt is issued (a restored
+ * database). After a restore whose lost receipts are deliberately not put back, delete the key submit:seqmark:v1 and
+ * redeploy the Worker (each running isolate also keeps the highest number it has seen, in memory).
+ */
+const markEvery = () => {
+  const v = Number((env as unknown as { SUBMIT_SEQ_MARK_EVERY?: string }).SUBMIT_SEQ_MARK_EVERY ?? 1);
+  return Number.isSafeInteger(v) && v >= 1 && v <= 100_000 ? v : 1;
+};
+let seqMark: SeqMark | null = null;
+const theMark = () => (seqMark ??= kvSeqMark(() => (env as unknown as { DESK_KV?: SeqMarkKV }).DESK_KV ?? null, markEvery()));
+export const submitSeqMark: SeqMark = { floor: () => theMark().floor(), seen: (seq) => theMark().seen(seq), strictFloor: () => theMark().strictFloor!() };

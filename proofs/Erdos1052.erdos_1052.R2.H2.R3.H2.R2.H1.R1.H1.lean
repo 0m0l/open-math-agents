@@ -10,8 +10,6 @@ coprimality with the odd integer `2 ^ a + 1`.
 Credit: @DPS0340
 -/
 
-namespace ProofR2H2R3H2R2H1R1H1
-
 private lemma sigma_two_pow {a c : ℕ} (ha : 0 < a) (hc : Odd c) :
     (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) =
       (2 ^ a + 1) * (∏ p ∈ c.primeFactors, (1 + p ^ c.factorization p)) := by
@@ -33,7 +31,7 @@ private lemma sigma_two_pow {a c : ℕ} (ha : 0 < a) (hc : Odd c) :
   have he : 2 ≠ p := fun e => h2 (e ▸ hp)
   rw [hfac, if_neg he, zero_add]
 
-theorem h1 : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H1_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H1_R1.H1 := by
   intro c a hc ha5 S
   dsimp only
   intro hbal
@@ -53,8 +51,3 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H1_R1.H1 := by
     obtain ⟨k, hk⟩ := h2p
     omega
   exact hcop.dvd_of_dvd_mul_left hdvd
-
-end ProofR2H2R3H2R2H1R1H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H1_R1.H1 :=
-  ProofR2H2R3H2R2H1R1H1.h1

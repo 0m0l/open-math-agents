@@ -1,20 +1,4 @@
 import OMAStatements.S_mo_260379
-import Mathlib.Algebra.Order.Field.GeomSum
-import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Analysis.Convex.Jensen
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Tactic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Order.MonotoneConvergence
-import Mathlib.Topology.Semicontinuity.Basic
 
 namespace OMA.TetIter260379
 
@@ -30,7 +14,7 @@ noncomputable def e : ℕ → ℝ → ℝ
   | 0, _ => 0
   | n + 1, l => Real.exp (-v n l) * (2 * d n l + l * (e n l - (d n l) ^ 2))
 
-theorem hasDerivAt_v (n : ℕ) (l : ℝ) : HasDerivAt (v n) (d n l) l := by
+lemma Q7 (n : ℕ) (l : ℝ) : HasDerivAt (v n) (d n l) l := by
   induction n with
   | zero => exact hasDerivAt_id l
   | succ n ih =>
@@ -46,12 +30,12 @@ theorem hasDerivAt_v (n : ℕ) (l : ℝ) : HasDerivAt (v n) (d n l) l := by
     rw [hc] at h
     exact h
 
-theorem hasDerivAt_d (n : ℕ) (l : ℝ) : HasDerivAt (d n) (e n l) l := by
+lemma Q28 (n : ℕ) (l : ℝ) : HasDerivAt (d n) (e n l) l := by
   induction n with
   | zero => exact hasDerivAt_const l (1 : ℝ)
   | succ n ih =>
     have hExp : HasDerivAt (fun x : ℝ => Real.exp (-v n x))
-        (Real.exp (-v n l) * -d n l) l := (hasDerivAt_v n l).neg.exp
+        (Real.exp (-v n l) * -d n l) l := (Q7 n l).neg.exp
     have h : HasDerivAt (fun x : ℝ => 1 - Real.exp (-v n x) + x * Real.exp (-v n x) * d n x)
         (0 - Real.exp (-v n l) * -d n l +
           ((1 * Real.exp (-v n l) + l * (Real.exp (-v n l) * -d n l)) * d n l +
@@ -65,23 +49,23 @@ theorem hasDerivAt_d (n : ℕ) (l : ℝ) : HasDerivAt (d n) (e n l) l := by
     rw [hc] at h
     exact h
 
-theorem v_pos (n : ℕ) {l : ℝ} (hl : 0 < l) : 0 < v n l := by
+lemma v_pos (n : ℕ) {l : ℝ} (hl : 0 < l) : 0 < v n l := by
   induction n with
   | zero => exact hl
   | succ n ih =>
     change 0 < l * (1 - Real.exp (-v n l))
     exact mul_pos hl (sub_pos.mpr (Real.exp_lt_one_iff.mpr (neg_neg_of_pos ih)))
 
-theorem v_step_le_mul (n : ℕ) {l : ℝ} (hl : 0 ≤ l) : v (n + 1) l ≤ l * v n l := by
+lemma Q3 (n : ℕ) {l : ℝ} (hl : 0 ≤ l) : v (n + 1) l ≤ l * v n l := by
   change l * (1 - Real.exp (-v n l)) ≤ l * v n l
   exact mul_le_mul_of_nonneg_left (by linarith [Real.one_sub_le_exp_neg (v n l)]) hl
 
-private theorem exp_neg_ge_third {l : ℝ} (hl1 : l ≤ 1) : (1 : ℝ) / 3 ≤ Real.exp (-l) := by
+lemma Q5 {l : ℝ} (hl1 : l ≤ 1) : (1 : ℝ) / 3 ≤ Real.exp (-l) := by
   rw [Real.exp_neg, ← one_div]
   exact one_div_le_one_div_of_le (Real.exp_pos l)
     ((Real.exp_le_exp.mpr hl1).trans Real.exp_one_lt_three.le)
 
-private theorem exp_two_thirds_lt_two : Real.exp (2 / 3 : ℝ) < 2 := by
+lemma Q9 : Real.exp (2 / 3 : ℝ) < 2 := by
   have hpow : (Real.exp (2 / 3 : ℝ)) ^ (3 : ℕ) = (Real.exp 1) ^ (2 : ℕ) := by
     rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]
     norm_num
@@ -93,12 +77,12 @@ private theorem exp_two_thirds_lt_two : Real.exp (2 / 3 : ℝ) < 2 := by
       pow_le_pow_left₀ (Real.exp_pos 1).le hone 2
     _ < (2 : ℝ) ^ (3 : ℕ) := by norm_num
 
-private theorem exp_neg_ge_half {x : ℝ} (hx : x ≤ 2 / 3) : (1 : ℝ) / 2 ≤ Real.exp (-x) := by
+lemma Q19 {x : ℝ} (hx : x ≤ 2 / 3) : (1 : ℝ) / 2 ≤ Real.exp (-x) := by
   rw [Real.exp_neg, ← one_div]
   exact one_div_le_one_div_of_le (Real.exp_pos x)
-    ((Real.exp_le_exp.mpr hx).trans exp_two_thirds_lt_two.le)
+    ((Real.exp_le_exp.mpr hx).trans Q9.le)
 
-theorem first_bounds (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
+lemma Q1 (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
     0 < d n l ∧ d n l ≤ 1 ∧ v n l ≤ d n l := by
   induction n with
   | zero => exact ⟨zero_lt_one, le_rfl, hl1⟩
@@ -118,21 +102,21 @@ theorem first_bounds (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
     refine ⟨add_pos_of_pos_of_nonneg hgap hProd, by linarith, ?_⟩
     exact (mul_le_of_le_one_left hgap.le hl1).trans (le_add_of_nonneg_right hProd)
 
-theorem v_le_two_thirds (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
+lemma Q8 (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
     v (n + 1) l ≤ 2 / 3 := by
   induction n with
   | zero =>
     have hgap : 0 ≤ 1 - Real.exp (-l) :=
       sub_nonneg.mpr (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hl.le))
     change l * (1 - Real.exp (-l)) ≤ 2 / 3
-    exact (mul_le_of_le_one_left hgap hl1).trans (by linarith [exp_neg_ge_third hl1])
+    exact (mul_le_of_le_one_left hgap hl1).trans (by linarith [Q5 hl1])
   | succ n ih =>
-    exact (v_step_le_mul (n + 1) hl.le).trans
+    exact (Q3 (n + 1) hl.le).trans
       ((mul_le_of_le_one_left (v_pos (n + 1) hl).le hl1).trans ih)
 
-private theorem d_step_le_two (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
+lemma Q23 (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
     d (n + 1) l ≤ 2 * d n l := by
-  obtain ⟨hd, _, hvd⟩ := first_bounds n hl hl1
+  obtain ⟨hd, _, hvd⟩ := Q1 n hl hl1
   have hg : 1 - Real.exp (-v n l) ≤ d n l :=
     (show 1 - Real.exp (-v n l) ≤ v n l by linarith [Real.one_sub_le_exp_neg (v n l)]).trans hvd
   have hProd : l * Real.exp (-v n l) ≤ 1 :=
@@ -141,22 +125,22 @@ private theorem d_step_le_two (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
   change 1 - Real.exp (-v n l) + l * Real.exp (-v n l) * d n l ≤ 2 * d n l
   linarith only [hg, mul_le_of_le_one_left hd.le hProd]
 
-theorem second_bound (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
+lemma Q29 (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
     (d (n + 1) l) ^ 2 / 3 ≤ e (n + 1) l := by
   induction n with
   | zero =>
-    obtain ⟨hd, hd1, _⟩ := first_bounds 1 hl hl1
+    obtain ⟨hd, hd1, _⟩ := Q1 1 hl hl1
     change (d 1 l) ^ 2 / 3 ≤ Real.exp (-l) * (2 * 1 + l * (0 - (1 : ℝ) ^ 2))
     calc
       (d 1 l) ^ 2 / 3 ≤ (1 : ℝ) / 3 := by
         have h := pow_le_pow_left₀ hd.le hd1 2
         linarith only [h]
-      _ ≤ Real.exp (-l) := exp_neg_ge_third hl1
+      _ ≤ Real.exp (-l) := Q5 hl1
       _ ≤ Real.exp (-l) * (2 * 1 + l * (0 - (1 : ℝ) ^ 2)) :=
         le_mul_of_one_le_right (Real.exp_pos _).le (by linarith only [hl1])
   | succ n ih =>
-    obtain ⟨hd, hd1, _⟩ := first_bounds (n + 1) hl hl1
-    obtain ⟨hds, hds1, _⟩ := first_bounds (n + 2) hl hl1
+    obtain ⟨hd, hd1, _⟩ := Q1 (n + 1) hl hl1
+    obtain ⟨hds, hds1, _⟩ := Q1 (n + 2) hl hl1
     have hMul : l * (d (n + 1) l) ^ 2 ≤ d (n + 1) l := by
       rw [pow_two, ← mul_assoc]
       exact mul_le_of_le_one_left hd.le ((mul_le_of_le_one_left hd.le hl1).trans hd1)
@@ -170,17 +154,17 @@ theorem second_bound (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
       exact mul_le_of_le_one_left hds.le hds1
     calc
       (d (n + 2) l) ^ 2 / 3 ≤ (2 / 3 : ℝ) * d (n + 1) l := by
-        linarith only [hsquare, d_step_le_two (n + 1) hl hl1]
+        linarith only [hsquare, Q23 (n + 1) hl hl1]
       _ = (1 / 2 : ℝ) * ((4 / 3 : ℝ) * d (n + 1) l) := by ring
       _ ≤ Real.exp (-v (n + 1) l) * ((4 / 3 : ℝ) * d (n + 1) l) :=
-        mul_le_mul_of_nonneg_right (exp_neg_ge_half (v_le_two_thirds n hl hl1)) (by positivity)
+        mul_le_mul_of_nonneg_right (Q19 (Q8 n hl hl1)) (by positivity)
       _ ≤ e (n + 2) l := mul_le_mul_of_nonneg_left hInner (Real.exp_pos _).le
 
-theorem iter_bounds (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
+lemma Q31 (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l ≤ 1) :
     0 < v (n + 1) l ∧ v (n + 1) l ≤ 2 / 3 ∧ 0 < d (n + 1) l ∧
       d (n + 1) l ≤ 1 ∧ (d (n + 1) l) ^ 2 / 3 ≤ e (n + 1) l :=
-  ⟨v_pos (n + 1) hl, v_le_two_thirds n hl hl1, (first_bounds (n + 1) hl hl1).1,
-    (first_bounds (n + 1) hl hl1).2.1, second_bound n hl hl1⟩
+  ⟨v_pos (n + 1) hl, Q8 n hl hl1, (Q1 (n + 1) hl hl1).1,
+    (Q1 (n + 1) hl hl1).2.1, Q29 n hl hl1⟩
 
 end OMA.TetIter260379
 
@@ -204,10 +188,10 @@ def g1 (x : ℝ) : ℝ := moment 1 x / q x
 
 def g2 (x : ℝ) : ℝ := moment 2 x / q x - (g1 x) ^ 2
 
-private theorem hi {f : ℝ → ℝ} (hf : Continuous f) : IntervalIntegrable f volume 0 1 :=
+private lemma hi {f : ℝ → ℝ} (hf : Continuous f) : IntervalIntegrable f volume 0 1 :=
   hf.intervalIntegrable _ _
 
-private theorem hasDerivAt_moment (n : ℕ) (x : ℝ) :
+lemma Q2 (n : ℕ) (x : ℝ) :
     HasDerivAt (moment n) (moment (n + 1) x) x := by
   unfold moment
   refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
@@ -248,14 +232,14 @@ private theorem hasDerivAt_moment (n : ℕ) (x : ℝ) :
       ring
     exact heq ▸ h
 
-private theorem hasDerivAt_q (x : ℝ) : HasDerivAt q (moment 1 x) x := by
+lemma Q13 (x : ℝ) : HasDerivAt q (moment 1 x) x := by
   have heq : moment 0 = q := by
     funext y
     simp [moment, q]
   rw [← heq]
-  exact hasDerivAt_moment 0 x
+  exact Q2 0 x
 
-theorem q_pos (x : ℝ) : 0 < q x := by
+lemma q_pos (x : ℝ) : 0 < q x := by
   calc
     0 < exp (-|x|) := exp_pos _
     _ = ∫ _t in (0 : ℝ)..1, exp (-|x|) := by simp
@@ -268,7 +252,7 @@ theorem q_pos (x : ℝ) : 0 < q x := by
         _ ≤ -|x| * t := mul_le_mul_of_nonpos_left ht.2 (neg_nonpos.mpr (abs_nonneg _))
         _ ≤ -x * t := mul_le_mul_of_nonneg_right (neg_le_neg (le_abs_self x)) ht.1
 
-theorem q_eq (x : ℝ) (hx : 0 < x) : q x = (1 - exp (-x)) / x := by
+lemma q_eq (x : ℝ) (hx : 0 < x) : q x = (1 - exp (-x)) / x := by
   have hd (t : ℝ) :
       HasDerivAt (fun t : ℝ => exp (-x * t) / -x) (exp (-x * t)) t := by
     have h : HasDerivAt (fun s : ℝ => exp (-x * s) / -x)
@@ -279,7 +263,7 @@ theorem q_eq (x : ℝ) (hx : 0 < x) : q x = (1 - exp (-x)) / x := by
   simp only [mul_one, mul_zero, exp_zero]
   ring
 
-theorem q_lower (x : ℝ) (_hx : 0 ≤ x) : 1 - x / 2 ≤ q x := by
+lemma Q38 (x : ℝ) (_hx : 0 ≤ x) : 1 - x / 2 ≤ q x := by
   calc
     1 - x / 2 = ∫ t in (0 : ℝ)..1, 1 - x * t := by
       rw [integral_sub (hi continuous_const) (hi (by fun_prop)),
@@ -291,23 +275,23 @@ theorem q_lower (x : ℝ) (_hx : 0 ≤ x) : 1 - x / 2 ≤ q x := by
       intro t _
       linarith [add_one_le_exp (-x * t)]
 
-theorem hasDerivAt_g (x : ℝ) : HasDerivAt g (g1 x) x := by
+lemma Q30 (x : ℝ) : HasDerivAt g (g1 x) x := by
   change HasDerivAt (fun y => log (q y)) (g1 x) x
   simpa [g1, div_eq_mul_inv, mul_comm] using
-    (hasDerivAt_q x).log (q_pos x).ne'
+    (Q13 x).log (q_pos x).ne'
 
-theorem hasDerivAt_g1 (x : ℝ) : HasDerivAt g1 (g2 x) x := by
+lemma Q4 (x : ℝ) : HasDerivAt g1 (g2 x) x := by
   have hq : q x ≠ 0 := (q_pos x).ne'
   have h : HasDerivAt g1
       ((moment 2 x * q x - moment 1 x * moment 1 x) / (q x) ^ 2) x :=
-    (hasDerivAt_moment 1 x).div (hasDerivAt_q x) hq
+    (Q2 1 x).div (Q13 x) hq
   have hc : moment 2 x * q x / (q x) ^ 2 = moment 2 x / q x := by
     rw [pow_two, ← div_div, mul_div_cancel_right₀ _ hq]
   have heq : (moment 2 x * q x - moment 1 x * moment 1 x) / (q x) ^ 2 = g2 x := by
     rw [g2, g1, sub_div, hc, ← pow_two (moment 1 x), ← div_pow]
   exact heq ▸ h
 
-private theorem centered_integral :
+lemma Q14 :
     (∫ t in (0 : ℝ)..1, (t - 1 / 2) ^ 2) = 1 / 12 := by
   calc
     _ = ∫ t in (0 : ℝ)..1, t ^ 2 - t + 1 / 4 := by
@@ -320,10 +304,10 @@ private theorem centered_integral :
         integral_pow, integral_id]
       norm_num
 
-private theorem g2_le_div_q (x : ℝ) (hx : 0 ≤ x) : g2 x ≤ (1 / 12) / q x := by
+lemma Q32 (x : ℝ) (hx : 0 ≤ x) : g2 x ≤ (1 / 12) / q x := by
   let c : ℝ := ∫ t in (0 : ℝ)..1, (t - 1 / 2) ^ 2 * exp (-x * t)
   have hc : c ≤ 1 / 12 := by
-    rw [← centered_integral]
+    rw [← Q14]
     apply integral_mono_on zero_le_one (hi (by fun_prop)) (hi (by fun_prop))
     intro t ht
     have he : exp (-x * t) ≤ 1 := by
@@ -350,11 +334,11 @@ private theorem g2_le_div_q (x : ℝ) (hx : 0 ≤ x) : g2 x ≤ (1 / 12) / q x :
       nlinarith [sq_nonneg (g1 x + 1 / 2)]
     _ ≤ (1 / 12) / q x := div_le_div_of_nonneg_right hc (q_pos x).le
 
-theorem g2_le_eighth (x : ℝ) (hx : 0 ≤ x) (hx' : x ≤ 2 / 3) : g2 x ≤ 1 / 8 := by
-  refine (g2_le_div_q x hx).trans ((div_le_iff₀ (q_pos x)).2 ?_)
-  linarith [q_lower x hx]
+lemma Q15 (x : ℝ) (hx : 0 ≤ x) (hx' : x ≤ 2 / 3) : g2 x ≤ 1 / 8 := by
+  refine (Q32 x hx).trans ((div_le_iff₀ (q_pos x)).2 ?_)
+  linarith [Q38 x hx]
 
-theorem g1_zero : g1 0 = -1 / 2 := by
+lemma Q36 : g1 0 = -1 / 2 := by
   have hq : q 0 = 1 := by simp [q]
   have hm : moment 1 0 = -1 / 2 := by
     simp only [moment, pow_one, neg_zero, zero_mul, exp_zero, mul_one]
@@ -362,18 +346,18 @@ theorem g1_zero : g1 0 = -1 / 2 := by
     norm_num
   rw [g1, hm, hq, div_one]
 
-theorem g1_le (x : ℝ) (hx : 0 ≤ x) (hx' : x ≤ 2 / 3) : g1 x ≤ -5 / 12 := by
+lemma g1_le (x : ℝ) (hx : 0 ≤ x) (hx' : x ≤ 2 / 3) : g1 x ≤ -5 / 12 := by
   rcases hx.eq_or_lt with h | h
-  · rw [← h, g1_zero]
+  · rw [← h, Q36]
     norm_num
   · obtain ⟨c, hc, ht⟩ := exists_hasDerivAt_eq_slope g1 g2 h
-      (fun y _ => (hasDerivAt_g1 y).continuousAt.continuousWithinAt) (fun y _ => hasDerivAt_g1 y)
-    have hle := g2_le_eighth c hc.1.le (hc.2.le.trans hx')
-    rw [ht, sub_zero, g1_zero] at hle
+      (fun y _ => (Q4 y).continuousAt.continuousWithinAt) (fun y _ => Q4 y)
+    have hle := Q15 c hc.1.le (hc.2.le.trans hx')
+    rw [ht, sub_zero, Q36] at hle
     have hm := (div_le_iff₀ h).1 hle
     linarith
 
-theorem min_le_of_concave_log {f : ℝ → ℝ} {s : Set ℝ}
+lemma Q10 {f : ℝ → ℝ} {s : Set ℝ}
     (h : ConcaveOn ℝ s (fun t => log (f t))) (hf : ∀ t ∈ s, 0 < f t)
     {x y z : ℝ} (hx : x ∈ s) (hy : y ∈ s) (hz : z ∈ Icc x y) :
     min (f x) (f y) ≤ f z := by
@@ -391,9 +375,9 @@ namespace OMA.TetIter260379
 open Filter Set
 open scoped Topology
 
-theorem tendsto_v_one : Tendsto (fun n => v n 1) atTop (𝓝 0) := by
+lemma Q24 : Tendsto (fun n => v n 1) atTop (𝓝 0) := by
   have hanti : Antitone (fun n => v n 1) := antitone_nat_of_succ_le fun n => by
-    simpa only [one_mul] using v_step_le_mul n (l := 1) zero_le_one
+    simpa only [one_mul] using Q3 n (l := 1) zero_le_one
   have hbdd : BddBelow (range fun n => v n 1) := by
     refine ⟨0, ?_⟩
     rintro _ ⟨n, rfl⟩
@@ -413,17 +397,17 @@ theorem tendsto_v_one : Tendsto (fun n => v n 1) atTop (𝓝 0) := by
     linarith only [hfix, Real.one_sub_lt_exp_neg hn]
   simpa only [ha] using hlim
 
-private theorem v_le_geometric (n : ℕ) {l : ℝ} (hl : 0 ≤ l) :
+lemma Q20 (n : ℕ) {l : ℝ} (hl : 0 ≤ l) :
     v n l ≤ l ^ (n + 1) := by
   induction n with
   | zero => simp [v]
   | succ n ih =>
     calc
-      v (n + 1) l ≤ l * v n l := v_step_le_mul n hl
+      v (n + 1) l ≤ l * v n l := Q3 n hl
       _ ≤ l * l ^ (n + 1) := mul_le_mul_of_nonneg_left ih hl
       _ = l ^ (n + 1 + 1) := by rw [pow_succ l (n + 1), mul_comm]
 
-private theorem v_step_ge_exp (n : ℕ) {l : ℝ} (hl : 0 ≤ l) :
+lemma Q25 (n : ℕ) {l : ℝ} (hl : 0 ≤ l) :
     l * (v n l * Real.exp (-v n l)) ≤ v (n + 1) l := by
   have h := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (v n l))
     (Real.exp_pos (-v n l)).le
@@ -431,7 +415,7 @@ private theorem v_step_ge_exp (n : ℕ) {l : ℝ} (hl : 0 ≤ l) :
   change _ ≤ l * (1 - Real.exp (-v n l))
   exact mul_le_mul_of_nonneg_left (by linarith only [h]) hl
 
-theorem v_ge_geometric_exp (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l < 1) :
+lemma Q12 (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l < 1) :
     l ^ (n + 1) * Real.exp (-(l / (1 - l))) ≤ v n l := by
   have hgeom : (∑ i ∈ Finset.range n, l ^ i) ≤ (1 - l)⁻¹ := by
     rw [← one_div, le_div_iff₀ (sub_pos.mpr hl1), geom_sum_mul_neg]
@@ -439,7 +423,7 @@ theorem v_ge_geometric_exp (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l < 1) :
   have hsum : (∑ i ∈ Finset.range n, v i l) ≤ l / (1 - l) := by
     calc
       (∑ i ∈ Finset.range n, v i l) ≤ ∑ i ∈ Finset.range n, l ^ (i + 1) :=
-        Finset.sum_le_sum fun i _ => v_le_geometric i hl.le
+        Finset.sum_le_sum fun i _ => Q20 i hl.le
       _ = (∑ i ∈ Finset.range n, l ^ i) * l := by simp only [Finset.sum_mul, pow_succ]
       _ ≤ (1 - l)⁻¹ * l := mul_le_mul_of_nonneg_right hgeom hl.le
       _ = l / (1 - l) := by rw [div_eq_mul_inv, mul_comm]
@@ -457,7 +441,7 @@ theorem v_ge_geometric_exp (n : ℕ) {l : ℝ} (hl : 0 < l) (hl1 : l < 1) :
         _ ≤ l * (v m l * Real.exp (-v m l)) := by
           exact mul_le_mul_of_nonneg_left
             (mul_le_mul_of_nonneg_right ih (Real.exp_pos _).le) hl.le
-        _ ≤ v (m + 1) l := v_step_ge_exp m hl.le
+        _ ≤ v (m + 1) l := Q25 m hl.le
   exact (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (neg_le_neg hsum))
     (pow_nonneg hl.le _)).trans (hprod n)
 
@@ -467,7 +451,7 @@ namespace OMA.TetConcavity260379
 
 open Set OMA.TetIter260379 OMA.TetLog260379
 
-private theorem concaveOn_Ioo_of_hasDerivAt2 {a b : ℝ} {f f₁ f₂ : ℝ → ℝ}
+lemma Q0 {a b : ℝ} {f f₁ f₂ : ℝ → ℝ}
     (h₁ : ∀ x ∈ Ioo a b, HasDerivAt f (f₁ x) x)
     (h₂ : ∀ x ∈ Ioo a b, HasDerivAt f₁ (f₂ x) x)
     (h₂₀ : ∀ x ∈ Ioo a b, f₂ x ≤ 0) : ConcaveOn ℝ (Ioo a b) f := by
@@ -478,11 +462,11 @@ private theorem concaveOn_Ioo_of_hasDerivAt2 {a b : ℝ} {f f₁ f₂ : ℝ → 
   · exact fun x hx => (h₂ x (interior_subset hx)).hasDerivWithinAt
   · exact fun x hx => h₂₀ x (interior_subset hx)
 
-theorem log_exp_sub_one_concave :
+lemma Q6 :
     ConcaveOn ℝ (Ioo (0 : ℝ) 1) (fun x => Real.log (Real.exp x - 1)) := by
   have hpos (x : ℝ) (hx : x ∈ Ioo (0 : ℝ) 1) : 0 < Real.exp x - 1 :=
     sub_pos.mpr (Real.one_lt_exp_iff.mpr hx.1)
-  refine concaveOn_Ioo_of_hasDerivAt2
+  refine Q0
     (f₁ := fun x => Real.exp x / (Real.exp x - 1))
     (f₂ := fun x => -Real.exp x / (Real.exp x - 1) ^ 2) ?_ ?_ ?_
   · intro x hx
@@ -495,29 +479,29 @@ theorem log_exp_sub_one_concave :
   · intro x _
     exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (Real.exp_pos x).le) (sq_nonneg _)
 
-theorem comp_iter_concave (n : ℕ) :
+lemma Q16 (n : ℕ) :
     ConcaveOn ℝ (Ioo (0 : ℝ) 1) (fun x => g (v (n + 1) x)) := by
-  refine concaveOn_Ioo_of_hasDerivAt2
+  refine Q0
     (f₁ := fun x => g1 (v (n + 1) x) * d (n + 1) x)
     (f₂ := fun x => g2 (v (n + 1) x) * (d (n + 1) x) ^ 2 +
       g1 (v (n + 1) x) * e (n + 1) x) ?_ ?_ ?_
   · intro x _
-    exact (hasDerivAt_g (v (n + 1) x)).comp x (hasDerivAt_v (n + 1) x)
+    exact (Q30 (v (n + 1) x)).comp x (Q7 (n + 1) x)
   · intro x _
     have hh : HasDerivAt (fun y : ℝ => g1 (v (n + 1) y))
         (g2 (v (n + 1) x) * d (n + 1) x) x :=
-      (hasDerivAt_g1 (v (n + 1) x)).comp x (hasDerivAt_v (n + 1) x)
+      (Q4 (v (n + 1) x)).comp x (Q7 (n + 1) x)
     have h : HasDerivAt (fun y : ℝ => g1 (v (n + 1) y) * d (n + 1) y)
         (g2 (v (n + 1) x) * d (n + 1) x * d (n + 1) x +
           g1 (v (n + 1) x) * e (n + 1) x) x :=
-      hh.fun_mul (hasDerivAt_d (n + 1) x)
+      hh.fun_mul (Q28 (n + 1) x)
     have hc : g2 (v (n + 1) x) * d (n + 1) x * d (n + 1) x +
         g1 (v (n + 1) x) * e (n + 1) x =
         g2 (v (n + 1) x) * (d (n + 1) x) ^ 2 + g1 (v (n + 1) x) * e (n + 1) x := by
       ring
     rwa [hc] at h
   · intro x hx
-    obtain ⟨hv, hvbound, _, _, he⟩ := iter_bounds n hx.1 hx.2.le
+    obtain ⟨hv, hvbound, _, _, he⟩ := Q31 n hx.1 hx.2.le
     have he₀ : 0 ≤ e (n + 1) x := le_trans (by positivity) he
     have hd₂ : 0 ≤ (d (n + 1) x) ^ 2 := sq_nonneg _
     have hnonpos : (-5 / 12 : ℝ) ≤ 0 := by norm_num
@@ -525,7 +509,7 @@ theorem comp_iter_concave (n : ℕ) :
     calc
       g2 (v (n + 1) x) * (d (n + 1) x) ^ 2 + g1 (v (n + 1) x) * e (n + 1) x
           ≤ (1 / 8 : ℝ) * (d (n + 1) x) ^ 2 + (-5 / 12 : ℝ) * e (n + 1) x :=
-        add_le_add (mul_le_mul_of_nonneg_right (g2_le_eighth _ hv.le hvbound) hd₂)
+        add_le_add (mul_le_mul_of_nonneg_right (Q15 _ hv.le hvbound) hd₂)
           (mul_le_mul_of_nonneg_right (g1_le _ hv.le hvbound) he₀)
       _ ≤ (1 / 8 : ℝ) * (d (n + 1) x) ^ 2 + (-5 / 12 : ℝ) * ((d (n + 1) x) ^ 2 / 3) :=
         add_le_add le_rfl hprod
@@ -538,7 +522,7 @@ namespace OMA.Peak260379
 open Filter Set
 open scoped Topology
 
-theorem peak_of_approx {c : ℝ → ℝ} {f : ℕ → ℝ → ℝ}
+lemma peak_of_approx {c : ℝ → ℝ} {f : ℕ → ℝ → ℝ}
     (hcont : ∀ n, ContinuousOn (f n) (Ioo 0 1))
     (hle : ∀ n x, x ∈ Ioo 0 1 → c x ≤ f n x)
     (hconv : ∀ x ∈ Ioo 0 1, Tendsto (fun n => f n x) atTop (𝓝 (c x)))
@@ -625,27 +609,27 @@ open OMA.S_mo_260379 OMA.TetIter260379
 noncomputable def f (n : ℕ) (l : ℝ) : ℝ :=
   (Real.exp l - tet (base l) n) / l ^ n
 
-theorem f_zero (l : ℝ) : f 0 l = Real.exp l - 1 := by
+lemma Q34 (l : ℝ) : f 0 l = Real.exp l - 1 := by
   simp [f, tet]
 
-private theorem tet_succ (l : ℝ) (n : ℕ) :
+lemma Q33 (l : ℝ) (n : ℕ) :
     tet (base l) (n + 1) = Real.exp ((l * Real.exp (-l)) * tet (base l) n) := by
   rw [tet, base, ← Real.exp_mul]
 
 -- The recurrence v measures the error after removing the factor exp l / l.
-private theorem v_tet (n : ℕ) (l : ℝ) :
+private lemma v_tet (n : ℕ) (l : ℝ) :
     v (n + 1) l = l * (1 - Real.exp (-l) * tet (base l) n) := by
   induction n with
   | zero =>
       simp [v, tet]
   | succ n ih =>
-      rw [v, ih, tet_succ]
+      rw [v, ih, Q33]
       congr 1
       rw [← Real.exp_add]
       congr 2
       ring
 
-theorem f_eq (n : ℕ) {l : ℝ} (hl : 0 < l) :
+lemma f_eq (n : ℕ) {l : ℝ} (hl : 0 < l) :
     f n l = Real.exp l * v (n + 1) l / l ^ (n + 1) := by
   have hprod : Real.exp l * Real.exp (-l) = 1 := by
     rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
@@ -655,56 +639,56 @@ theorem f_eq (n : ℕ) {l : ℝ} (hl : 0 < l) :
   rw [f, v_tet, ← mul_left_comm, hnum, pow_succ]
   field_simp [hl.ne']
 
-theorem f_pos (n : ℕ) {l : ℝ} (hl : 0 < l) : 0 < f n l := by
+lemma f_pos (n : ℕ) {l : ℝ} (hl : 0 < l) : 0 < f n l := by
   rw [f_eq n hl]
   exact div_pos (mul_pos (Real.exp_pos _) (v_pos _ hl)) (pow_pos hl _)
 
-theorem f_succ (n : ℕ) {l : ℝ} (hl : 0 < l) :
+lemma Q37 (n : ℕ) {l : ℝ} (hl : 0 < l) :
     f (n + 1) l = f n l * ((1 - Real.exp (-v (n + 1) l)) / v (n + 1) l) := by
   have hv := (v_pos (n + 1) hl).ne'
   rw [f_eq (n + 1) hl, f_eq n hl, v.eq_2, pow_succ l (n + 1)]
   field_simp [hl.ne', hv]
 
-theorem f_antitone {l : ℝ} (hl : 0 < l) : Antitone (fun n => f n l) := by
+lemma Q21 {l : ℝ} (hl : 0 < l) : Antitone (fun n => f n l) := by
   refine antitone_nat_of_succ_le fun n => ?_
-  rw [f_succ n hl]
+  rw [Q37 n hl]
   apply mul_le_of_le_one_right (f_pos n hl).le
   rw [div_le_one (v_pos _ hl)]
   linarith [Real.add_one_le_exp (-v (n + 1) l)]
 
-private theorem f_bddBelow {l : ℝ} (hl : 0 < l) : BddBelow (range (fun n => f n l)) := by
+lemma Q35 {l : ℝ} (hl : 0 < l) : BddBelow (range (fun n => f n l)) := by
   refine ⟨0, ?_⟩
   rintro _ ⟨n, rfl⟩
   exact (f_pos n hl).le
 
-theorem f_tendsto {l : ℝ} (hl : 0 < l) :
+lemma Q18 {l : ℝ} (hl : 0 < l) :
     Tendsto (fun n => f n l) atTop (𝓝 (c l)) := by
-  have h := tendsto_atTop_ciInf (f_antitone hl) (f_bddBelow hl)
+  have h := tendsto_atTop_ciInf (Q21 hl) (Q35 hl)
   have heq : c l = ⨅ n, f n l := h.limUnder_eq
   rw [heq]
   exact h
 
-theorem c_le_f (n : ℕ) {l : ℝ} (hl : 0 < l) : c l ≤ f n l := by
+lemma Q39 (n : ℕ) {l : ℝ} (hl : 0 < l) : c l ≤ f n l := by
   have h : ∀ᶠ m in atTop, f m l ≤ f n l :=
-    (eventually_ge_atTop n).mono fun _ hm => f_antitone hl hm
-  exact le_of_tendsto (f_tendsto hl) h
+    (eventually_ge_atTop n).mono fun _ hm => Q21 hl hm
+  exact le_of_tendsto (Q18 hl) h
 
-private theorem continuous_tet (n : ℕ) : Continuous (fun l : ℝ => tet (base l) n) := by
+lemma Q22 (n : ℕ) : Continuous (fun l : ℝ => tet (base l) n) := by
   induction n with
   | zero =>
       simpa only [tet] using (continuous_const : Continuous fun _ : ℝ => (1 : ℝ))
   | succ n ih =>
-      simp only [tet_succ]
+      simp only [Q33]
       have hneg : Continuous (fun l : ℝ => -l) := continuous_id.neg
       exact Real.continuous_exp.comp
         ((continuous_id.mul (Real.continuous_exp.comp hneg)).mul ih)
 
-theorem continuousAt_f (n : ℕ) {l : ℝ} (hl : l ≠ 0) : ContinuousAt (f n) l := by
-  exact (Real.continuous_exp.sub (continuous_tet n)).continuousAt.div
+lemma Q11 (n : ℕ) {l : ℝ} (hl : l ≠ 0) : ContinuousAt (f n) l := by
+  exact (Real.continuous_exp.sub (Q22 n)).continuousAt.div
     (continuous_id.pow n).continuousAt (pow_ne_zero n hl)
 
-theorem continuous_f_zero : Continuous (f 0) := by
-  rw [show f 0 = (fun l => Real.exp l - 1) from funext f_zero]
+lemma Q17 : Continuous (f 0) := by
+  rw [show f 0 = (fun l => Real.exp l - 1) from funext Q34]
   exact Real.continuous_exp.sub continuous_const
 
 end OMA.TetCore260379
@@ -715,22 +699,22 @@ open Filter Set Topology
 open OMA.S_mo_260379 OMA.TetIter260379 OMA.TetLog260379 OMA.TetConcavity260379
 
 -- Each recurrence step adds a concave logarithmic factor.
-private theorem f_log_concave (n : ℕ) :
+lemma Q26 (n : ℕ) :
     ConcaveOn ℝ (Ioo 0 1) (fun l => Real.log (f n l)) := by
   induction n with
   | zero =>
-      exact log_exp_sub_one_concave.congr fun l _ => by rw [f_zero]
+      exact Q6.congr fun l _ => by rw [Q34]
   | succ n ih =>
-      refine (ih.add (comp_iter_concave n)).congr fun l hl => ?_
+      refine (ih.add (Q16 n)).congr fun l hl => ?_
       have hl0 : 0 < l := hl.1
       change Real.log (f n l) + g (v (n + 1) l) = Real.log (f (n + 1) l)
-      rw [f_succ n hl0, ← q_eq _ (v_pos _ hl0),
+      rw [Q37 n hl0, ← q_eq _ (v_pos _ hl0),
         Real.log_mul (f_pos n hl0).ne' (q_pos _).ne']
       rfl
 
-private theorem f_tendsto_one : Tendsto (fun n => f n 1) atTop (𝓝 0) := by
+lemma Q27 : Tendsto (fun n => f n 1) atTop (𝓝 0) := by
   have hshift : Tendsto (fun n : ℕ => v (n + 1) 1) atTop (𝓝 0) :=
-    (tendsto_add_atTop_iff_nat 1).2 tendsto_v_one
+    (tendsto_add_atTop_iff_nat 1).2 Q24
   have hscaled : Tendsto (fun n : ℕ => Real.exp 1 * v (n + 1) 1) atTop (𝓝 0) := by
     simpa only [mul_zero] using tendsto_const_nhds.mul hshift
   have hfun : (fun n => f n 1) = (fun n => Real.exp 1 * v (n + 1) 1) := by
@@ -739,7 +723,7 @@ private theorem f_tendsto_one : Tendsto (fun n => f n 1) atTop (𝓝 0) := by
   rw [hfun]
   exact hscaled
 
-private theorem c_pos {l : ℝ} (hl : 0 < l) (hl1 : l < 1) : 0 < c l := by
+private lemma c_pos {l : ℝ} (hl : 0 < l) (hl1 : l < 1) : 0 < c l := by
   let b := Real.exp l * (l * Real.exp (-(l / (1 - l))))
   have hbound (n : ℕ) : b ≤ f n l := by
     rw [f_eq n hl, le_div_iff₀ (pow_pos hl _)]
@@ -750,18 +734,18 @@ private theorem c_pos {l : ℝ} (hl : 0 < l) (hl1 : l < 1) : 0 < c l := by
             rw [pow_succ l (n + 1)]
             ring
       _ ≤ Real.exp l * v (n + 1) l :=
-        mul_le_mul_of_nonneg_left (v_ge_geometric_exp (n + 1) hl hl1) (Real.exp_pos _).le
+        mul_le_mul_of_nonneg_left (Q12 (n + 1) hl hl1) (Real.exp_pos _).le
   exact (mul_pos (Real.exp_pos _) (mul_pos hl (Real.exp_pos _))).trans_le
-    (ge_of_tendsto' (f_tendsto hl) hbound)
+    (ge_of_tendsto' (Q18 hl) hbound)
 
-theorem unimodal : ∃ μ ∈ Ioo (0 : ℝ) 1, MonotoneOn c (Ioc 0 μ) ∧ AntitoneOn c (Ico μ 1) := by
+lemma unimodal : ∃ μ ∈ Ioo (0 : ℝ) 1, MonotoneOn c (Ioc 0 μ) ∧ AntitoneOn c (Ico μ 1) := by
   refine OMA.Peak260379.peak_of_approx
-    (fun n l hl => (continuousAt_f n (ne_of_gt hl.1)).continuousWithinAt)
-    (fun n _ hl => c_le_f n hl.1) (fun _ hl => f_tendsto hl.1)
+    (fun n l hl => (Q11 n (ne_of_gt hl.1)).continuousWithinAt)
+    (fun n _ hl => Q39 n hl.1) (fun _ hl => Q18 hl.1)
     (fun n _ _ _ hx hy hz =>
-      min_le_of_concave_log (f_log_concave n) (fun _ h => f_pos n h.1) hx hy hz)
-    continuous_f_zero.continuousAt (by rw [f_zero, Real.exp_zero, sub_self])
-    (fun n => continuousAt_f n one_ne_zero) f_tendsto_one ?_
+      Q10 (Q26 n) (fun _ h => f_pos n h.1) hx hy hz)
+    Q17.continuousAt (by rw [Q34, Real.exp_zero, sub_self])
+    (fun n => Q11 n one_ne_zero) Q27 ?_
   exact ⟨1 / 2, ⟨by norm_num, by norm_num⟩, c_pos (by norm_num) (by norm_num)⟩
 
 end OMA.TetCore260379

@@ -2,7 +2,8 @@ import FormalConjectures.WrittenOnTheWallII.GraphConjecture18
 
 /-! Formalization of Benny John’s bound. Short geodesics use two nonadjacent
 neighbors of a maximum-degree endpoint. Longer geodesics use disjoint pairs
-of consecutive positions spaced three layers apart. Credit: @Deldor14. -/
+of consecutive positions spaced three layers apart. Original proof: @Deldor14, PR248.
+Prior simplification: @MMexicann, PR36169. -/
 
 open SimpleGraph
 
@@ -17,12 +18,9 @@ lemma two_sets {s t : Finset V} (hs : G.IsIndepSet s) (ht : G.IsIndepSet t)
     apply (induce_isBipartite_iff_exists_coloring G _).mpr
     refine ⟨fun v => if v ∈ s then 0 else 1, ?_⟩
     intro v hv w hw h
-    by_cases hvs : v ∈ s <;> by_cases hws : w ∈ s
-    · exact False.elim (hs hvs hws h.ne h)
-    · simp [hvs,hws]
-    · simp [hvs,hws]
-    · exact False.elim (ht ((Finset.mem_union.mp hv).resolve_left hvs)
-        ((Finset.mem_union.mp hw).resolve_left hws) h.ne h)
+    simp only [Finset.mem_union] at hv hw
+    dsimp only
+    split_ifs <;> grind [Set.Pairwise, Adj.ne]
   unfold largestInducedBipartiteSubgraphSize
   apply le_csSup
   · exact ⟨Fintype.card V, fun _ ⟨z, _, hz⟩ => hz ▸ z.card_le_univ⟩
@@ -111,25 +109,18 @@ private lemma outside_near (s : Finset V) (hs : G.IsIndepSet s) {a b : V}
 private lemma two_out (s : Finset V) (hs : G.IsIndepSet s) {x y : V}
     (hx : x ∉ s) (hy : y ∉ s) (hne : x ≠ y) (hxy : ¬ G.Adj x y) :
     s.card + 2 ≤ G.largestInducedBipartiteSubgraphSize := by
-  classical
   have ht : G.IsIndepSet ({x,y} : Finset V) := by
-    intro a ha b hb hab had
-    simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at ha hb
-    grind [adj_comm]
-  have hdis : Disjoint s ({x,y} : Finset V) := by simp [Finset.disjoint_left]; grind
+    simp [IsIndepSet, Set.pairwise_pair, hxy, adj_comm]
+  have hdis : Disjoint s ({x,y} : Finset V) := by simp [hx,hy]
   simpa [hne] using two_sets hs ht hdis
 
 private lemma three_out (s : Finset V) (hs : G.IsIndepSet s) {x y z : V}
     (hx : x ∉ s) (hy : y ∉ s) (hz : z ∉ s) (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
     (h₁ : ¬ G.Adj x y) (h₂ : ¬ G.Adj x z) (h₃ : ¬ G.Adj y z) :
     s.card + 3 ≤ G.largestInducedBipartiteSubgraphSize := by
-  classical
   have ht : G.IsIndepSet ({x,y,z} : Finset V) := by
-    intro a ha b hb hab had
-    simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at ha hb
-    grind [adj_comm]
-  have hdis : Disjoint s ({x,y,z} : Finset V) := by
-    simp [Finset.disjoint_left]; grind
+    simp [IsIndepSet, Set.pairwise_insert, h₁, h₂, h₃, adj_comm]
+  have hdis : Disjoint s ({x,y,z} : Finset V) := by simp [hx,hy,hz]
   simpa [hxy,hxz,hyz] using two_sets hs ht hdis
 
 private lemma far {v w : V} (hd : 2 ≤ G.dist v w) : v ≠ w ∧ ¬ G.Adj v w := by
@@ -196,11 +187,7 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture18.conjecture
   have ha : G.degree a = G.maxDegree := by simpa [M] using (Finset.mem_product.mp hab).1
   have hb : G.degree b = G.maxDegree := by simpa [M] using (Finset.mem_product.mp hab).2
   have heq : G.distMaxSet {v | G.degree v = G.maxDegree} = G.dist a b := by
-    rw [← hmax]
-    unfold distMaxSet
-    apply congrArg (fun t : Finset (V × V) => t.sup (fun p => G.dist p.1 p.2))
-    ext z
-    simp [M]
+    simpa [distMaxSet, M, Finset.filter_product] using hmax
   dsimp only
   rw [heq]
   obtain ⟨s,hs⟩ := G.exists_isNIndepSet_indepNum
@@ -209,11 +196,11 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture18.conjecture
   have basic := two_sets hs.isIndepSet ht hd
   rw [hcard,hp] at basic
   suffices h : ∃ k : ℕ, s.card + k ≤ G.largestInducedBipartiteSubgraphSize ∧
-      G.dist a b ≤ k*k by
+      G.dist a b ≤ k^2 by
     obtain ⟨k,hk,hk'⟩ := h
     have hceil : ⌈Real.sqrt (G.dist a b : ℝ)⌉ ≤ (k : ℤ) := Int.ceil_le.2 <| by
       apply Real.sqrt_le_iff.mpr
-      exact ⟨by positivity, by exact_mod_cast (show G.dist a b ≤ k^2 by simpa [pow_two] using hk')⟩
+      exact ⟨by positivity, by exact_mod_cast hk'⟩
     rw [hs.card_eq] at hk
     unfold SimpleGraph.b
     norm_cast
@@ -227,5 +214,5 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture18.conjecture
     let k := (G.dist a b + 2)/3
     have hk : 3 ≤ k := by dsimp [k]; omega
     have hk' : G.dist a b ≤ 3*k := by dsimp [k]; omega
-    exact ⟨k,basic,hk'.trans (Nat.mul_le_mul_right k hk)⟩
+    exact ⟨k,basic,by nlinarith⟩
   · exact ⟨_,basic,by rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (show G.dist a b ≤ 1 by omega) with h|h <;> simp [h]⟩

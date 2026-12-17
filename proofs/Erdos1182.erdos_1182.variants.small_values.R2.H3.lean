@@ -739,108 +739,12 @@ private def hostC (a : Fin 3) : SimpleGraph (Fin 17) :=
 
 private instance (a : Fin 3) : DecidableRel (hostC a).Adj :=
   fun _ _ => inferInstanceAs (Decidable (_ ∧ _))
+private def cAdj (a : Fin 3) (i j : ℕ) : Bool :=
+  i != j && (masks a).testBit (min i j * 17 + max i j)
 
-private def c0Adj (i j : ℕ) : Bool :=
-  if i.ble 8 then
-    if i.ble 4 then
-      if i.ble 2 then
-        if i.ble 1 then
-          if i.ble 0 then (j.beq 5 || j.beq 7 || j.beq 9 || j.beq 11 || j.beq 14 || j.beq 16)
-          else (j.beq 6 || j.beq 8 || j.beq 9 || j.beq 11 || j.beq 14 || j.beq 16)
-        else (j.beq 3 || j.beq 6 || j.beq 8 || j.beq 12 || j.beq 14 || j.beq 16)
-      else
-        if i.ble 3 then (j.beq 2 || j.beq 5 || j.beq 7 || j.beq 9 || j.beq 11 || j.beq 15)
-        else (j.beq 5 || j.beq 7 || j.beq 10 || j.beq 13 || j.beq 14 || j.beq 16)
-    else
-      if i.ble 6 then
-        if i.ble 5 then (j.beq 0 || j.beq 3 || j.beq 4 || j.beq 6 || j.beq 8 || j.beq 12)
-        else (j.beq 1 || j.beq 2 || j.beq 5 || j.beq 7 || j.beq 10 || j.beq 13)
-      else
-        if i.ble 7 then (j.beq 0 || j.beq 3 || j.beq 4 || j.beq 6 || j.beq 8 || j.beq 12)
-        else (j.beq 1 || j.beq 2 || j.beq 5 || j.beq 7 || j.beq 10 || j.beq 13)
-  else
-    if i.ble 12 then
-      if i.ble 10 then
-        if i.ble 9 then (j.beq 0 || j.beq 1 || j.beq 3 || j.beq 10 || j.beq 12 || j.beq 13)
-        else (j.beq 4 || j.beq 6 || j.beq 8 || j.beq 9 || j.beq 11 || j.beq 15)
-      else
-        if i.ble 11 then (j.beq 0 || j.beq 1 || j.beq 3 || j.beq 10 || j.beq 12 || j.beq 13)
-        else (j.beq 2 || j.beq 5 || j.beq 7 || j.beq 9 || j.beq 11 || j.beq 15)
-    else
-      if i.ble 14 then
-        if i.ble 13 then (j.beq 4 || j.beq 6 || j.beq 8 || j.beq 9 || j.beq 11 || j.beq 15)
-        else (j.beq 0 || j.beq 1 || j.beq 2 || j.beq 4 || j.beq 15)
-      else
-        if i.ble 15 then (j.beq 3 || j.beq 10 || j.beq 12 || j.beq 13 || j.beq 14 || j.beq 16)
-        else (j.beq 0 || j.beq 1 || j.beq 2 || j.beq 4 || j.beq 15)
-
-private def c1Adj (i j : ℕ) : Bool :=
-  if i.ble 8 then
-    if i.ble 4 then
-      if i.ble 2 then
-        if i.ble 1 then
-          if i.ble 0 then (j.beq 5 || j.beq 7 || j.beq 9 || j.beq 11 || j.beq 13)
-          else (j.beq 6 || j.beq 8 || j.beq 9 || j.beq 12 || j.beq 13)
-        else (j.beq 3 || j.beq 6 || j.beq 11 || j.beq 13 || j.beq 15)
-      else
-        if i.ble 3 then (j.beq 2 || j.beq 7 || j.beq 9 || j.beq 12 || j.beq 14)
-        else (j.beq 5 || j.beq 7 || j.beq 10 || j.beq 12 || j.beq 13)
-    else
-      if i.ble 6 then
-        if i.ble 5 then (j.beq 0 || j.beq 4 || j.beq 6 || j.beq 8 || j.beq 14)
-        else (j.beq 1 || j.beq 2 || j.beq 5 || j.beq 10 || j.beq 16)
-      else
-        if i.ble 7 then (j.beq 0 || j.beq 3 || j.beq 4 || j.beq 8 || j.beq 16)
-        else (j.beq 1 || j.beq 5 || j.beq 7 || j.beq 10 || j.beq 15)
-  else
-    if i.ble 12 then
-      if i.ble 10 then
-        if i.ble 9 then (j.beq 0 || j.beq 1 || j.beq 3 || j.beq 10 || j.beq 15)
-        else (j.beq 4 || j.beq 6 || j.beq 8 || j.beq 9 || j.beq 11)
-      else
-        if i.ble 11 then (j.beq 0 || j.beq 2 || j.beq 10 || j.beq 12 || j.beq 14)
-        else (j.beq 1 || j.beq 3 || j.beq 4 || j.beq 11 || j.beq 15)
-    else
-      if i.ble 14 then
-        if i.ble 13 then (j.beq 0 || j.beq 1 || j.beq 2 || j.beq 4 || j.beq 14)
-        else (j.beq 3 || j.beq 5 || j.beq 11 || j.beq 13 || j.beq 16)
-      else
-        if i.ble 15 then (j.beq 2 || j.beq 8 || j.beq 9 || j.beq 12 || j.beq 16)
-        else (j.beq 6 || j.beq 7 || j.beq 14 || j.beq 15)
-
-private def c2Adj (i j : ℕ) : Bool :=
-  if i.ble 8 then
-    if i.ble 4 then
-      if i.ble 2 then
-        if i.ble 1 then
-          if i.ble 0 then (j.beq 2 || j.beq 5 || j.beq 7 || j.beq 9 || j.beq 11 || j.beq 14 || j.beq 15)
-          else (j.beq 4 || j.beq 6 || j.beq 8 || j.beq 11 || j.beq 14 || j.beq 15 || j.beq 16)
-        else (j.beq 0 || j.beq 3 || j.beq 4 || j.beq 6 || j.beq 8 || j.beq 12 || j.beq 16)
-      else
-        if i.ble 3 then (j.beq 2 || j.beq 5 || j.beq 7 || j.beq 9 || j.beq 11 || j.beq 14 || j.beq 15)
-        else (j.beq 1 || j.beq 2 || j.beq 5 || j.beq 7 || j.beq 10 || j.beq 13)
-    else
-      if i.ble 6 then
-        if i.ble 5 then (j.beq 0 || j.beq 3 || j.beq 4 || j.beq 6 || j.beq 8 || j.beq 12 || j.beq 16)
-        else (j.beq 1 || j.beq 2 || j.beq 5 || j.beq 7 || j.beq 10 || j.beq 13)
-      else
-        if i.ble 7 then (j.beq 0 || j.beq 3 || j.beq 4 || j.beq 6 || j.beq 8 || j.beq 12 || j.beq 16)
-        else (j.beq 1 || j.beq 2 || j.beq 5 || j.beq 7 || j.beq 10 || j.beq 13)
-  else
-    if i.ble 12 then
-      if i.ble 10 then
-        if i.ble 9 then (j.beq 0 || j.beq 3 || j.beq 10 || j.beq 12 || j.beq 13 || j.beq 16)
-        else (j.beq 4 || j.beq 6 || j.beq 8 || j.beq 9 || j.beq 11 || j.beq 14 || j.beq 15)
-      else
-        if i.ble 11 then (j.beq 0 || j.beq 1 || j.beq 3 || j.beq 10 || j.beq 12 || j.beq 13)
-        else (j.beq 2 || j.beq 5 || j.beq 7 || j.beq 9 || j.beq 11 || j.beq 14 || j.beq 15)
-    else
-      if i.ble 14 then
-        if i.ble 13 then (j.beq 4 || j.beq 6 || j.beq 8 || j.beq 9 || j.beq 11 || j.beq 14 || j.beq 15)
-        else (j.beq 0 || j.beq 1 || j.beq 3 || j.beq 10 || j.beq 12 || j.beq 13)
-      else
-        if i.ble 15 then (j.beq 0 || j.beq 1 || j.beq 3 || j.beq 10 || j.beq 12 || j.beq 13)
-        else (j.beq 1 || j.beq 2 || j.beq 5 || j.beq 7 || j.beq 9)
+private abbrev c0Adj := cAdj 0
+private abbrev c1Adj := cAdj 1
+private abbrev c2Adj := cAdj 2
 
 private lemma c0Adj_iff : ∀ i j : Fin 17, (hostC 0).Adj i j ↔ c0Adj i.val j.val = true := by
   decide +kernel
@@ -850,6 +754,7 @@ private lemma c1Adj_iff : ∀ i j : Fin 17, (hostC 1).Adj i j ↔ c1Adj i.val j.
 
 private lemma c2Adj_iff : ∀ i j : Fin 17, (hostC 2).Adj i j ↔ c2Adj i.val j.val = true := by
   decide +kernel
+
 
 private def listAll (p : ℕ → Bool) : List ℕ → Bool
   | [] => true

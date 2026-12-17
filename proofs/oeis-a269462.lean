@@ -10,24 +10,10 @@ private theorem card_cons {α : Type} [Fintype α] [DecidableEq α] (n : ℕ) (P
   rw [← (Fin.consEquiv fun _ => α).sum_comp, Fintype.sum_prod_type]
   simp [List.ofFn_succ, Fin.consEquiv]
 
-private theorem sum_one {α : Type} [Fintype α] [DecidableEq α] (p : α) (A B : ℕ) :
-    ∑ c : α, (if c = p then A else B) = A + (Fintype.card α - 1) * B := by
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ p), if_pos rfl,
-    Finset.sum_congr rfl (fun c hc => if_neg (Finset.ne_of_mem_erase hc)), Finset.sum_const,
-    Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, smul_eq_mul]
-
-private theorem sum_two {α : Type} [Fintype α] [DecidableEq α] (p q : α) (h : q ≠ p)
-    (A B C : ℕ) : ∑ c : α, (if c = p then A else if c = q then B else C) =
-      A + B + (Fintype.card α - 2) * C := by
-  have hq : q ∈ Finset.univ.erase p := Finset.mem_erase.2 ⟨h, Finset.mem_univ _⟩
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ p), if_pos rfl,
-    ← Finset.add_sum_erase _ _ hq, if_neg h, if_pos rfl,
-    Finset.sum_congr rfl (g := fun _ => C) (fun _ h => by
-      simp only [Finset.mem_erase, Finset.mem_univ, and_true] at h
-      simp [h.1, h.2]),
-    Finset.sum_const, Finset.card_erase_of_mem hq,
-    Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, smul_eq_mul,
-    Nat.sub_sub, add_assoc]
+private theorem sum_states {α : Type} [Fintype α] [DecidableEq α]
+    (s : Finset α) (A B : ℕ) :
+    ∑ c : α, (if c ∈ s then A else B) = s.card * A + (Fintype.card α - s.card) * B := by
+  simp [Finset.sum_ite, Finset.filter_notMem_eq_sdiff, Finset.card_univ_sdiff, smul_eq_mul]
 
 -- Counts of the completions of length n from the three kinds of state: no repeat yet; the
 -- last repeated value equals the current letter; it differs from the current letter.
@@ -48,9 +34,7 @@ private theorem F_eq {α : Type} [Fintype α] [DecidableEq α] (n : ℕ) :
   induction n with
   | zero =>
     intro r p
-    cases r with
-    | none => simp [F, ok, cls, cnt]
-    | some q => simp [F, ok, cls, cnt]
+    cases r <;> simp [F, ok, cls, cnt]
   | succ n ih =>
     intro r p
     have key : ∀ c : α, (Finset.univ.filter fun x : Fin n → α =>
@@ -60,45 +44,40 @@ private theorem F_eq {α : Type} [Fintype α] [DecidableEq α] (n : ℕ) :
       by_cases hc : c = p <;> by_cases hr : r = some c <;> simp_all [ok, F]
     rw [F, card_cons, Finset.sum_congr rfl (fun c _ => key c)]
     simp only [ih]
-    set V := cnt (Fintype.card α) n
+    let V := cnt (Fintype.card α) n
     cases r with
-    | none => simp [cls, cnt, sum_one, add_comm]
+    | none =>
+      rw [Finset.sum_congr rfl (g := fun c => if c ∈ ({p} : Finset α) then V.2.1 else V.1)
+        (fun c _ => by by_cases h : c = p <;> simp [h, cls, V]), sum_states]
+      simp [cls, cnt, V, add_comm]
     | some q =>
       by_cases hq : q = p
       · subst q
-        rw [Finset.sum_congr rfl (g := fun c => if c = p then 0 else V.2.2)
+        rw [Finset.sum_congr rfl (g := fun c => if c ∈ ({p} : Finset α) then 0 else V.2.2)
           (fun c _ => by
-            by_cases h : c = p
-            · subst c; simp
-            · simp [h, Ne.symm h, cls, V]), sum_one]
+            rcases eq_or_ne c p with rfl | h
+            · simp
+            · simp [h, Ne.symm h, cls, V]), sum_states]
         simp [cls, cnt, V]
       · rw [Finset.sum_congr rfl
-          (g := fun c => if c = p then V.2.1 else if c = q then V.2.1 else V.2.2)
+          (g := fun c => if c ∈ ({q, p} : Finset α) then V.2.1 else V.2.2)
           (fun c _ => by
-            by_cases h : c = p
-            · subst c; simp [hq, cls, V]
-            · by_cases h' : q = c
-              · subst c; simp [h, cls, V]
-              · simp [h, h', Ne.symm h', cls, V]),
-          sum_two p q hq]
-        simp only [cls, if_neg hq, cnt, V]
-        ring
+            rcases eq_or_ne c p with rfl | h
+            · simp [hq, cls, V]
+            rcases eq_or_ne c q with rfl | hc
+            · simp [h, cls, V]
+            · simp [h, hc, Ne.symm hc, cls, V]), sum_states]
+        simp [Finset.card_insert_of_notMem, hq, cls, cnt, V]
 
 private theorem a_succ (n : ℕ) : a (n + 1) = 4 * (cnt 4 n).1 := by
   rw [a, card_cons]
   change (∑ c : Fin 4, F none c n) = _
   simp [F_eq, cls]
 
-private theorem cnt_rec (n : ℕ) :
-    (cnt 4 (n + 3)).1 + 18 * (cnt 4 n).1 = 5 * (cnt 4 (n + 2)).1 := by
-  simp only [cnt]
+private theorem a_rec (n : ℕ) : a (n + 4) + 18 * a (n + 1) = 5 * a (n + 3) := by
+  simp only [a_succ, cnt]
   norm_num
   ring
-
-private theorem a_rec (n : ℕ) : a (n + 4) + 18 * a (n + 1) = 5 * a (n + 3) := by
-  rw [a_succ, a_succ, a_succ]
-  have := cnt_rec n
-  omega
 
 private theorem a1 : a 1 = 4 := by rw [a_succ]; rfl
 private theorem a2 : a 2 = 16 := by rw [a_succ]; rfl
@@ -119,33 +98,17 @@ private theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  rcases n with _ | _ | _ | _ | m <;> simp [a1, a2, a3, Nat.succ_sub_succ_eq_sub, Nat.add_assoc]
+  have := a_rec m
+  omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   (-28 * 3 ^ n + (49 - 17 * Real.sqrt 7) * (1 - Real.sqrt 7) ^ n +
     (1 + Real.sqrt 7) ^ n * (49 + 17 * Real.sqrt 7)) / 63
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = 2 * x + 6) (j : ℕ) :
-    x ^ (j + 3) = 5 * x ^ (j + 2) - 18 * x ^ j := by
-  linear_combination (x ^ j * (x - 3)) * h
-
-private theorem R_rec (j : ℕ) : R (j + 4) = 5 * R (j + 3) - 18 * R (j + 1) := by
-  have hs : Real.sqrt 7 ^ 2 = 7 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step (1 - Real.sqrt 7) (by linear_combination hs) (j + 1)
-  have h2 := root_step (1 + Real.sqrt 7) (by linear_combination hs) (j + 1)
-  have h3 : (3 : ℝ) ^ (j + 1 + 3) = 5 * 3 ^ (j + 1 + 2) - 18 * 3 ^ (j + 1) := by ring
+private theorem R_rec (j : ℕ) : R (j + 3) = 5 * R (j + 2) - 18 * R j := by
   unfold R
-  rw [show j + 4 = j + 1 + 3 by ring, show j + 3 = j + 1 + 2 by ring, h1, h2, h3]
-  ring
+  linear_combination (((49 - 17 * √7) * (1 - √7) ^ j * (-2 - √7) + (49 + 17 * √7) * (1 + √7) ^ j * (√7 - 2)) / 63) * Real.sq_sqrt (show (0:ℝ) ≤ 7 by norm_num)
 
 private theorem closed (m : ℕ) :
     (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) := by
@@ -162,11 +125,12 @@ private theorem closed (m : ℕ) :
     refine ⟨h2, h3, ?_⟩
     have hr : ((a (m + 4) : ℕ) : ℝ) + 18 * (a (m + 1) : ℝ) = 5 * (a (m + 3) : ℝ) := by
       exact_mod_cast a_rec m
-    rw [show m + 1 + 3 = m + 4 by ring, R_rec]
-    rw [show m + 1 + 2 = m + 3 by ring] at h3
+    change (a (m + 4) : ℝ) = R (m + 1 + 3)
+    rw [R_rec, ← h1, ← h3]
     linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a269462.main := by
   refine ⟨gf, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [(closed m).1, R]
+  cases n with
+  | zero => omega
+  | succ m => exact (closed m).1

@@ -38,6 +38,13 @@ The proof is completely elementary and self-contained, organized into six sectio
 6. `LandauMain`: Two-case excess bound on `Re h - log ell`, center shift for the extremal
    case, and the final theorem `OMA.solution`.
 -/
+-- Changes in this version: removed `LandauLog.a_le_one`, `LandauLog.abs_p_le_of_a_close`,
+-- `LandauAngle.norm_g_sub_id_le`, `LandauAngle.im_unit_close`, `LandauMain.baseline_ray_bound`,
+-- `LandauMain.re_h_sub_log_ell`, `LandauMain.cubic_term_abs_le`, `LandauMain.case1_disk_cover`,
+-- `LandauMain.case2a_ray`, `LandauMain.case2b_ray`; added `LandauLog.two_point`,
+-- `LandauAngle.im_close` (reusing the mean-value argument of the old `norm_g_sub_id_le`) and
+-- `LandauMain.excess_lb`; rewrote `LandauMain.excess_ray_bound` (now allows `A = 0`, which
+-- replaces the baseline case) and `LandauMain.normalized_rotated_disk_cover` (all cases merged).
 
 open Metric Set Filter
 open scoped ComplexConjugate Topology NNReal ENNReal BigOperators
@@ -723,118 +730,29 @@ theorem rotation_normalization {g h : ℂ → ℂ}
   · rw [coeff_rot hh hα_norm 3]
     exact hα_c3
 
-theorem a_le_one {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1))
+theorem two_point {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1))
     (hh0 : h 0 = 0) (hh1 : deriv h 0 = 0)
     (hre : ∀ z ∈ ball (0 : ℂ) 1, (h z).re ≤ -Real.log (1 - ‖z‖ ^ 2))
-    (hc2_im : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).im = 0) :
-    ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re ≤ 1 := by
-  set a := ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re
-  set p := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re
-  have hc2 : (cauchyPowerSeries h 0 (1 / 2)).coeff 2 = (a : ℂ) :=
-    Complex.ext rfl hc2_im
-  have hstep : ∀ r : ℝ, 0 < r → r ≤ 1 / 4 → a ≤ 1 + 193 * r ^ 2 := by
-    intro r hr0 hr4
-    have hpos_r : ‖(r : ℂ)‖ = r := by simp [abs_of_pos hr0]
-    have hneg_r : ‖(-(r : ℂ))‖ = r := by simp [abs_of_pos hr0]
-    have ht1 := tail_bound_192 hh hh0 hh1 hre (z := (r : ℂ)) (by rw [hpos_r]; exact hr4)
-    have ht2 := tail_bound_192 hh hh0 hh1 hre (z := -(r : ℂ)) (by rw [hneg_r]; exact hr4)
-    rw [hpos_r] at ht1
-    rw [hneg_r] at ht2
-    have hre1 : (h (r : ℂ)).re ≤ r ^ 2 + r ^ 4 := by
-      have h1 := hre (r : ℂ) (by rw [mem_ball_zero_iff, hpos_r]; linarith)
-      rw [hpos_r] at h1
-      have h2 := neg_log_one_sub_le (t := r ^ 2) (sq_nonneg r) (by nlinarith)
-      linarith
-    have hre2 : (h (-(r : ℂ))).re ≤ r ^ 2 + r ^ 4 := by
-      have h1 := hre (-(r : ℂ)) (by rw [mem_ball_zero_iff, hneg_r]; linarith)
-      rw [hneg_r] at h1
-      have h2 := neg_log_one_sub_le (t := r ^ 2) (sq_nonneg r) (by nlinarith)
-      linarith
-    have he1 : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2 * (r : ℂ) ^ 2 +
-        (cauchyPowerSeries h 0 (1 / 2)).coeff 3 * (r : ℂ) ^ 3).re = a * r ^ 2 + p * r ^ 3 := by
-      rw [hc2, ← Complex.ofReal_pow, ← Complex.ofReal_pow, ← Complex.ofReal_mul]
-      simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
-        mul_zero, sub_zero]
-      rfl
-    have he2 : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2 * (-(r : ℂ)) ^ 2 +
-        (cauchyPowerSeries h 0 (1 / 2)).coeff 3 * (-(r : ℂ)) ^ 3).re = a * r ^ 2 - p * r ^ 3 := by
-      rw [hc2]
-      have hsq : (-(r : ℂ)) ^ 2 = ((r ^ 2 : ℝ) : ℂ) := by push_cast; ring
-      have hcb : (-(r : ℂ)) ^ 3 = ((-(r ^ 3) : ℝ) : ℂ) := by push_cast; ring
-      rw [hsq, hcb, ← Complex.ofReal_mul]
-      simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
-        mul_zero, sub_zero]
-      dsimp [p]
-      ring
-    have hd1 := (neg_le_abs _).trans (Complex.abs_re_le_norm _) |>.trans ht1
-    have hd2 := (neg_le_abs _).trans (Complex.abs_re_le_norm _) |>.trans ht2
-    simp only [Complex.sub_re, he1] at hd1
-    simp only [Complex.sub_re, he2] at hd2
-    have hsum : 2 * a * r ^ 2 ≤ 2 * (r ^ 2 + 193 * r ^ 4) := by linarith
-    have hr2 : 0 < r ^ 2 := sq_pos_of_pos hr0
-    nlinarith
-  by_contra! hgt
-  let r : ℝ := min (1 / 4) ((a - 1) / 400)
-  have hr0 : 0 < r := lt_min (by norm_num) (by linarith)
-  have hr4 : r ≤ 1 / 4 := min_le_left _ _
-  have hr2 : r ≤ (a - 1) / 400 := min_le_right _ _
-  have hle := hstep r hr0 hr4
-  nlinarith
-
-theorem abs_p_le_of_a_close {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1))
-    (hh0 : h 0 = 0) (hh1 : deriv h 0 = 0)
-    (hre : ∀ z ∈ ball (0 : ℂ) 1, (h z).re ≤ -Real.log (1 - ‖z‖ ^ 2))
-    (hc2_im : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).im = 0)
-    (ha : 1 - 1 / (10 : ℝ) ^ 8 < ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re) :
-    |((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re| ≤ 1 / 50 := by
-  set a := ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re
-  set p := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re
-  have hc2 : (cauchyPowerSeries h 0 (1 / 2)).coeff 2 = (a : ℂ) :=
-    Complex.ext rfl hc2_im
-  let r : ℝ := 1 / 10000
-  have hr0 : 0 < r := by norm_num [r]
-  have hr4 : r ≤ 1 / 4 := by norm_num [r]
-  have hpos_r : ‖(r : ℂ)‖ = r := by simp [abs_of_pos hr0]
-  have hneg_r : ‖(-(r : ℂ))‖ = r := by simp [abs_of_pos hr0]
-  have ht1 := tail_bound_192 hh hh0 hh1 hre (z := (r : ℂ)) (by rw [hpos_r]; exact hr4)
-  have ht2 := tail_bound_192 hh hh0 hh1 hre (z := -(r : ℂ)) (by rw [hneg_r]; exact hr4)
-  rw [hpos_r] at ht1
-  rw [hneg_r] at ht2
-  have hre1 : (h (r : ℂ)).re ≤ r ^ 2 + r ^ 4 := by
-    have h1 := hre (r : ℂ) (by rw [mem_ball_zero_iff, hpos_r]; norm_num [r])
-    rw [hpos_r] at h1
-    have h2 := neg_log_one_sub_le (t := r ^ 2) (sq_nonneg r) (by norm_num [r])
+    (r : ℝ) (hr0 : 0 < r) (hr4 : r ≤ 1 / 4) :
+    ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re * r ^ 2 +
+      |((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re| * r ^ 3 ≤ r ^ 2 + 193 * r ^ 4 := by
+  have key (s : ℝ) (hs : |s| = r) :
+      ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re * r ^ 2 +
+        ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re * s ^ 3 ≤ r ^ 2 + 193 * r ^ 4 := by
+    have hn : ‖(s : ℂ)‖ = r := by rw [Complex.norm_real, Real.norm_eq_abs, hs]
+    have hd := (neg_le_abs _).trans (Complex.abs_re_le_norm _) |>.trans
+      (tail_bound_192 hh hh0 hh1 hre (z := s) (hn ▸ hr4))
+    have h1 := hre s (by rw [mem_ball_zero_iff, hn]; linarith)
+    have h2 := neg_log_one_sub_le (t := r ^ 2) (sq_nonneg r) (by nlinarith)
+    have e1 : s ^ 2 = r ^ 2 := by rw [← sq_abs, hs]
+    simp only [Complex.sub_re, Complex.add_re, Complex.mul_re, ← Complex.ofReal_pow,
+      Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero, hn, e1] at hd h1
     linarith
-  have hre2 : (h (-(r : ℂ))).re ≤ r ^ 2 + r ^ 4 := by
-    have h1 := hre (-(r : ℂ)) (by rw [mem_ball_zero_iff, hneg_r]; norm_num [r])
-    rw [hneg_r] at h1
-    have h2 := neg_log_one_sub_le (t := r ^ 2) (sq_nonneg r) (by norm_num [r])
-    linarith
-  have he1 : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2 * (r : ℂ) ^ 2 +
-      (cauchyPowerSeries h 0 (1 / 2)).coeff 3 * (r : ℂ) ^ 3).re = a * r ^ 2 + p * r ^ 3 := by
-    rw [hc2, ← Complex.ofReal_pow, ← Complex.ofReal_pow, ← Complex.ofReal_mul]
-    simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
-      mul_zero, sub_zero]
-    rfl
-  have he2 : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2 * (-(r : ℂ)) ^ 2 +
-      (cauchyPowerSeries h 0 (1 / 2)).coeff 3 * (-(r : ℂ)) ^ 3).re = a * r ^ 2 - p * r ^ 3 := by
-    rw [hc2]
-    have hsq : (-(r : ℂ)) ^ 2 = ((r ^ 2 : ℝ) : ℂ) := by push_cast; ring
-    have hcb : (-(r : ℂ)) ^ 3 = ((-(r ^ 3) : ℝ) : ℂ) := by push_cast; ring
-    rw [hsq, hcb, ← Complex.ofReal_mul]
-    simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
-      mul_zero, sub_zero]
-    dsimp [p]
-    ring
-  have hd1 := (neg_le_abs _).trans (Complex.abs_re_le_norm _) |>.trans ht1
-  have hd2 := (neg_le_abs _).trans (Complex.abs_re_le_norm _) |>.trans ht2
-  simp only [Complex.sub_re, he1] at hd1
-  simp only [Complex.sub_re, he2] at hd2
-  norm_num at ha
-  have hrval : r = 1 / 10000 := rfl
-  rw [hrval] at hre1 hre2 hd1 hd2
-  rw [abs_le]
-  constructor <;> linarith
+  rcases abs_cases ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re with ⟨he, -⟩ | ⟨he, -⟩
+  · rw [he]
+    exact key r (abs_of_pos hr0)
+  · rw [he]
+    linarith [key (-r) (by rw [abs_neg, abs_of_pos hr0])]
 
 end LandauLog
 
@@ -1981,14 +1899,15 @@ end LandauEscape
 
 namespace LandauAngle
 
-theorem norm_g_sub_id_le {g h : ℂ → ℂ}
+theorem im_close {g h : ℂ → ℂ}
     (hg : DifferentiableOn ℂ g (ball 0 1)) (hg0 : g 0 = 0) (hg1 : deriv g 0 = 1)
     (hW : ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv g z‖ ≤ 1)
     (hh : DifferentiableOn ℂ h (ball 0 1)) (hh0 : h 0 = 0)
     (hexp : ∀ z ∈ ball (0 : ℂ) 1, Complex.exp (h z) = deriv g z)
     (hc2_le : ‖(cauchyPowerSeries h 0 (1 / 2)).coeff 2‖ ≤ 1)
-    {z : ℂ} (hz : ‖z‖ ≤ 1 / 500) :
-    ‖g z - z‖ ≤ 4 * ‖z‖ ^ 3 := by
+    {z u : ℂ} {t : ℝ} (hz : ‖z‖ ≤ 1 / 500)
+    (hu : ‖u‖ = 1) (ht : 0 ≤ t) (hgz : g z = (t : ℂ) * u) :
+    |z.im - ‖z‖ * u.im| ≤ ‖z‖ / 100 := by
   have hh1 := LandauLog.deriv_log_zero hg hg1 hW hh hh0 hexp
   have hre : ∀ w ∈ ball (0 : ℂ) 1, (h w).re ≤ -Real.log (1 - ‖w‖ ^ 2) :=
     fun w hw => LandauLog.re_log_le hW hexp hw
@@ -2035,112 +1954,27 @@ theorem norm_g_sub_id_le {g h : ℂ → ℂ}
     (x := 0) (y := z) hk_diff hk_bound (mem_closedBall_self (norm_nonneg z))
     (by rw [mem_closedBall_zero_iff])
   have hk0 : k 0 = 0 := by simp [k, hg0]
-  calc
-    ‖g z - z‖ ≤ 4 * ‖z‖ ^ 2 * ‖z‖ := by simpa [k, hk0] using hmvt
-    _ = 4 * ‖z‖ ^ 3 := by ring
-
-theorem im_unit_close {g h : ℂ → ℂ}
-    (hg : DifferentiableOn ℂ g (ball 0 1)) (hg0 : g 0 = 0) (hg1 : deriv g 0 = 1)
-    (hW : ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv g z‖ ≤ 1)
-    (hh : DifferentiableOn ℂ h (ball 0 1)) (hh0 : h 0 = 0)
-    (hexp : ∀ z ∈ ball (0 : ℂ) 1, Complex.exp (h z) = deriv g z)
-    (hc2_le : ‖(cauchyPowerSeries h 0 (1 / 2)).coeff 2‖ ≤ 1)
-    {z u : ℂ} {t : ℝ} (hz0 : 0 < ‖z‖) (hz500 : ‖z‖ ≤ 1 / 500)
-    (hu : ‖u‖ = 1) (ht : 0 ≤ t) (hgz : g z = (t : ℂ) * u) :
-    |(z / (‖z‖ : ℂ)).im - u.im| < 1 / 100 := by
-  have hdiff := norm_g_sub_id_le hg hg0 hg1 hW hh hh0 hexp hc2_le hz500
+  have hdiff : ‖g z - z‖ ≤ 4 * ‖z‖ ^ 2 * ‖z‖ := by simpa [k, hk0] using hmvt
   rw [hgz] at hdiff
-  have ht_norm : ‖(t : ℂ) * u‖ = t := by
-    rw [norm_mul, hu, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht]
-  have htr : |t - ‖z‖| ≤ 4 * ‖z‖ ^ 3 := by
-    rw [← ht_norm]
-    exact (abs_norm_sub_norm_le ((t : ℂ) * u) z).trans hdiff
-  have hzu : ‖z - (‖z‖ : ℂ) * u‖ ≤ 8 * ‖z‖ ^ 3 := by
-    have hsplit : z - (‖z‖ : ℂ) * u = (z - (t : ℂ) * u) + ((t - ‖z‖ : ℝ) : ℂ) * u := by
-      push_cast; ring
-    rw [hsplit]
-    calc
-      ‖(z - (t : ℂ) * u) + ((t - ‖z‖ : ℝ) : ℂ) * u‖
-        ≤ ‖z - (t : ℂ) * u‖ + ‖((t - ‖z‖ : ℝ) : ℂ) * u‖ := norm_add_le _ _
-      _ = ‖(t : ℂ) * u - z‖ + |t - ‖z‖| := by
-        rw [norm_sub_rev, norm_mul, hu, mul_one, Complex.norm_real, Real.norm_eq_abs]
-      _ ≤ 4 * ‖z‖ ^ 3 + 4 * ‖z‖ ^ 3 := add_le_add hdiff htr
-      _ = 8 * ‖z‖ ^ 3 := by ring
-  have hunit : ‖z / (‖z‖ : ℂ) - u‖ ≤ 8 * ‖z‖ ^ 2 := by
-    have hrC : (‖z‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hz0.ne'
-    have heq : z / (‖z‖ : ℂ) - u = (z - (‖z‖ : ℂ) * u) / (‖z‖ : ℂ) := by
-      field_simp [hrC]
-    rw [heq, norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hz0, div_le_iff₀ hz0]
-    nlinarith
-  have him : |(z / (‖z‖ : ℂ)).im - u.im| ≤ ‖z / (‖z‖ : ℂ) - u‖ := by
-    simpa [Complex.sub_im] using Complex.abs_im_le_norm (z / (‖z‖ : ℂ) - u)
-  nlinarith
+  have htr := (abs_norm_sub_norm_le ((t : ℂ) * u) z).trans hdiff
+  rw [norm_mul, hu, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht] at htr
+  have h1 := (Complex.abs_im_le_norm _).trans hdiff
+  simp only [Complex.sub_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
+    add_zero] at h1
+  have h2 := Complex.abs_im_le_norm u
+  rw [hu] at h2
+  have h3 := mul_le_mul htr h2 (abs_nonneg _) (by positivity)
+  rw [← abs_mul] at h3
+  have h4 := mul_le_mul_of_nonneg_left (mul_le_mul hz hz (norm_nonneg z) (by norm_num))
+    (norm_nonneg z)
+  rw [abs_le] at h1 h3 ⊢
+  constructor <;> linarith
 
 end LandauAngle
 
 /- ## Section 6: Excess bounds, center shift, and final theorem -/
 
 namespace LandauMain
-
-private theorem baseline_ray_bound {g h : ℂ → ℂ}
-    (hg : DifferentiableOn ℂ g (ball 0 1)) (hg0 : g 0 = 0) (hg1 : deriv g 0 = 1)
-    (hgne : ∀ z ∈ ball (0 : ℂ) 1, deriv g z ≠ 0)
-    (hW : ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv g z‖ ≤ 1)
-    (hh : DifferentiableOn ℂ h (ball 0 1)) (hh0 : h 0 = 0)
-    (hexp : ∀ z ∈ ball (0 : ℂ) 1, Complex.exp (h z) = deriv g z)
-    {u : ℂ} (hu : ‖u‖ = 1) {R_target : ℝ} (hR0 : 0 < R_target) (hR : R_target < 1 / 2) :
-    (R_target : ℂ) * u ∈ g '' ball 0 1 := by
-  rcases LandauEscape.ray_lift_or_escape hg hg0 hgne hu hR0 with
-    ⟨γ, hγ⟩ | ⟨T₀, ⟨hT₀_pos, hT₀_le⟩, γ, hγ, hlim⟩
-  · have hmem := hγ.2.2.2 R_target (right_mem_Icc.mpr hR0.le)
-    exact ⟨γ R_target, hmem.1, hmem.2⟩
-  · exfalso
-    let ω : ℝ → ℝ := fun s => LandauLiuMinda.ell (max 0 s)
-    have hω_cont : ContinuousOn ω (Iio 1) := by
-      have hmax_lt : ∀ s ∈ Iio (1 : ℝ), 1 - max 0 s ≠ 0 := by
-        intro s hs
-        have : max 0 s < 1 := max_lt zero_lt_one hs
-        linarith
-      refine ContinuousOn.div ?_ ?_ (fun s hs => pow_ne_zero 2 (hmax_lt s hs))
-      · refine ContinuousOn.rexp (ContinuousOn.div ?_ ?_ hmax_lt)
-        · exact continuousOn_const.mul (continuous_const.max continuous_id).continuousOn
-        · exact continuousOn_const.sub (continuous_const.max continuous_id).continuousOn
-      · exact (continuousOn_const.sub (continuous_const.max continuous_id).continuousOn).pow 2
-    have hω_nn : ∀ s < 1, 0 ≤ ω s := fun s hs =>
-      (LandauLiuMinda.ell_pos (max_lt zero_lt_one hs)).le
-    have hω_le : ∀ t ∈ Ico 0 T₀, ω ‖γ t‖ ≤ ‖deriv g (γ t)‖ := by
-      intro t ht
-      have hzt := ((hγ t ht).2.2.2 t (right_mem_Icc.mpr ht.1)).1
-      simpa [ω, max_eq_right (norm_nonneg (γ t))] using
-        LandauLiuMinda.liu_minda hg hg1 hW hh hh0 hexp hzt
-    have hE_le : ∀ r ∈ Ioo (0 : ℝ) 1, LandauLiuMinda.E_fn r ≤ T₀ := by
-      intro r ⟨hr0, hr1⟩
-      have hint := LandauEscape.escape_integral_bound hg hgne hu hT₀_pos hγ hlim
-        hω_cont hω_nn hω_le hr0.le hr1
-      have hftc : (∫ s in (0 : ℝ)..r, ω s) = LandauLiuMinda.E_fn r := by
-        have hcongr : (∫ s in (0 : ℝ)..r, ω s) = ∫ s in (0 : ℝ)..r, LandauLiuMinda.ell s := by
-          refine intervalIntegral.integral_congr (fun s hs => ?_)
-          rw [uIcc_of_le hr0.le] at hs
-          simp [ω, max_eq_right hs.1]
-        rw [hcongr]
-        have h1 : ∀ s ∈ uIcc (0 : ℝ) r,
-            HasDerivAt LandauLiuMinda.E_fn (LandauLiuMinda.ell s) s := by
-          intro s hs
-          rw [uIcc_of_le hr0.le] at hs
-          exact LandauLiuMinda.hasDerivAt_E_fn (hs.2.trans_lt hr1)
-        have h2 : IntervalIntegrable LandauLiuMinda.ell MeasureTheory.volume 0 r := by
-          refine (hω_cont.mono (fun s hs => ?_)).congr (fun s hs => ?_) |>.intervalIntegrable
-          · rw [uIcc_of_le hr0.le] at hs
-            exact hs.2.trans_lt hr1
-          · rw [uIcc_of_le hr0.le] at hs
-            simp [ω, max_eq_right hs.1]
-        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt h1 h2, LandauLiuMinda.E_fn_zero,
-          sub_zero]
-      linarith
-    have hhalf : (1 / 2 : ℝ) ≤ T₀ :=
-      le_of_tendsto LandauLiuMinda.tendsto_E_fn
-        (Filter.mem_of_superset (Ioo_mem_nhdsLT zero_lt_one) hE_le)
-    linarith
 
 private theorem excess_ray_bound {g h : ℂ → ℂ}
     (hg : DifferentiableOn ℂ g (ball 0 1)) (hg0 : g 0 = 0) (hg1 : deriv g 0 = 1)
@@ -2149,7 +1983,7 @@ private theorem excess_ray_bound {g h : ℂ → ℂ}
     (hh : DifferentiableOn ℂ h (ball 0 1)) (hh0 : h 0 = 0)
     (hexp : ∀ z ∈ ball (0 : ℂ) 1, Complex.exp (h z) = deriv g z)
     {u : ℂ} (hu : ‖u‖ = 1) {A r₁ : ℝ} {k : ℕ}
-    (hA : 0 < A) (hr₁0 : 0 < r₁) (hr₁5 : r₁ ≤ 1 / 5) (hk : 1 ≤ k)
+    (hA : 0 ≤ A) (hr₁0 : 0 < r₁) (hr₁5 : r₁ ≤ 1 / 5) (hk : 1 ≤ k)
     (hexcess : ∀ z ∈ ball (0 : ℂ) 1, ∀ t : ℝ, 0 ≤ t → g z = (t : ℂ) * u →
       0 < ‖z‖ → ‖z‖ < r₁ → A * ‖z‖ ^ k ≤ (h z).re - Real.log (LandauLiuMinda.ell ‖z‖))
     {R_target : ℝ} (hR0 : 0 < R_target)
@@ -2181,7 +2015,7 @@ private theorem excess_ray_bound {g h : ℂ → ℂ}
     have hω_cont : ContinuousOn ω (Iio 1) := hell_cont.add hbump_cont
     have hbump_nn : ∀ s < 1, 0 ≤ bump s := fun s hs =>
       mul_nonneg (LandauLiuMinda.ell_pos (max_lt zero_lt_one hs)).le
-        (mul_nonneg (mul_nonneg hA.le (pow_nonneg (le_max_left 0 s) k)) (le_max_left _ _))
+        (mul_nonneg (mul_nonneg hA (pow_nonneg (le_max_left 0 s) k)) (le_max_left _ _))
     have hω_nn : ∀ s < 1, 0 ≤ ω s := fun s hs =>
       add_nonneg (LandauLiuMinda.ell_pos (max_lt zero_lt_one hs)).le (hbump_nn s hs)
     have hω_le : ∀ t ∈ Ico 0 T₀, ω ‖γ t‖ ≤ ‖deriv g (γ t)‖ := by
@@ -2209,7 +2043,7 @@ private theorem excess_ray_bound {g h : ℂ → ℂ}
             have : 0 ≤ s / r₁ := div_nonneg hs0 hr₁0.le
             linarith
           have h1 : 1 + A * s ^ k * max 0 (1 - s / r₁) ≤ 1 + A * s ^ k := by
-            have : 0 ≤ A * s ^ k := mul_nonneg hA.le (pow_nonneg hs0 k)
+            have : 0 ≤ A * s ^ k := mul_nonneg hA (pow_nonneg hs0 k)
             nlinarith
           have h2 : 1 + A * s ^ k ≤ Real.exp (A * s ^ k) := by
             linarith [Real.add_one_le_exp (A * s ^ k)]
@@ -2309,8 +2143,8 @@ private theorem excess_ray_bound {g h : ℂ → ℂ}
           have hfac_ge : A * (r₁ / 4) ^ k * (1 / 2) ≤
               A * s ^ k * max 0 (1 - s / r₁) := by
             have h1 : A * (r₁ / 4) ^ k ≤ A * s ^ k :=
-              mul_le_mul_of_nonneg_left h_pow hA.le
-            exact mul_le_mul h1 h_lin (by norm_num) (mul_nonneg hA.le (pow_nonneg hs0 k))
+              mul_le_mul_of_nonneg_left h_pow hA
+            exact mul_le_mul h1 h_lin (by norm_num) (mul_nonneg hA (pow_nonneg hs0 k))
           exact mul_le_mul h_ell hfac_ge (by positivity) (LandauLiuMinda.ell_pos (by linarith)).le
         have hmid_eq : (r₁ / 4) * ((1 / 2) * (A * (r₁ / 4) ^ k * (1 / 2))) =
             A * r₁ ^ (k + 1) / (4 : ℝ) ^ (k + 2) := by
@@ -2327,300 +2161,18 @@ private theorem excess_ray_bound {g h : ℂ → ℂ}
       le_of_tendsto hlim_sum (Filter.mem_of_superset (Ioo_mem_nhdsLT hr₁_lt1) hE_le)
     linarith
 
-private theorem re_h_sub_log_ell {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1))
+
+private theorem excess_lb {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1))
     (hh0 : h 0 = 0) (hh1 : deriv h 0 = 0)
     (hre : ∀ z ∈ ball (0 : ℂ) 1, (h z).re ≤ -Real.log (1 - ‖z‖ ^ 2))
-    (hc2_im : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).im = 0)
-    {z : ℂ} (hz0 : 0 < ‖z‖) (hz4 : ‖z‖ ≤ 1 / 4) :
-    let a := ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re
-    let p := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re
-    let v := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).im
-    let w := z / (‖z‖ : ℂ)
-    let y := w.im
-    (1 + a * (1 - 2 * y ^ 2)) * ‖z‖ ^ 2 +
-      (4 / 3 + p * (w ^ 3).re - v * (3 * y - 4 * y ^ 3)) * ‖z‖ ^ 3 - 192 * ‖z‖ ^ 4 ≤
-      (h z).re - Real.log (LandauLiuMinda.ell ‖z‖) := by
-  dsimp only
-  set c2 := (cauchyPowerSeries h 0 (1 / 2)).coeff 2
-  set c3 := (cauchyPowerSeries h 0 (1 / 2)).coeff 3
-  set a := c2.re
-  set p := c3.re
-  set v := c3.im
-  set r := ‖z‖
-  set w := z / (r : ℂ)
-  set y := w.im
-  have hc2 : c2 = (a : ℂ) := Complex.ext rfl hc2_im
-  have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hz0.ne'
-  have hzw : z = (r : ℂ) * w := by
-    dsimp [w]
-    exact (mul_div_cancel₀ z hrC).symm
-  have hw_norm : ‖w‖ = 1 := by
-    dsimp [w]
-    rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hz0, div_self hz0.ne']
-  have hxy : w.re ^ 2 + y ^ 2 = 1 := by
-    have h1 := congrArg (fun t : ℝ => t ^ 2) hw_norm
-    rw [Complex.sq_norm, Complex.normSq_apply] at h1
-    dsimp [y]
-    nlinarith
-  have hw2_re : (w ^ 2).re = 1 - 2 * y ^ 2 := by
-    simp only [sq, Complex.mul_re]
-    dsimp [y]
-    linarith
-  have hw3_im : (w ^ 3).im = 3 * y - 4 * y ^ 3 := by
-    have hpow : w ^ 3 = w * (w * w) := by ring
-    have hre2 : w.re ^ 2 = 1 - y ^ 2 := by linarith
-    rw [hpow]
-    simp only [Complex.mul_im, Complex.mul_re]
-    dsimp [y]
-    calc
-      w.re * (w.re * w.im + w.im * w.re) + w.im * (w.re * w.re - w.im * w.im)
-        = 3 * w.re ^ 2 * w.im - w.im ^ 3 := by ring
-      _ = 3 * (1 - w.im ^ 2) * w.im - w.im ^ 3 := by rw [hre2]
-      _ = 3 * w.im - 4 * w.im ^ 3 := by ring
-  have hmain_re : (c2 * z ^ 2 + c3 * z ^ 3).re =
-      a * (1 - 2 * y ^ 2) * r ^ 2 + (p * (w ^ 3).re - v * (3 * y - 4 * y ^ 3)) * r ^ 3 := by
-    rw [hzw, mul_pow, mul_pow, hc2]
-    have h1 : ((a : ℂ) * ((r : ℂ) ^ 2 * w ^ 2)).re = a * r ^ 2 * (w ^ 2).re := by
-      rw [← Complex.ofReal_pow, ← mul_assoc, ← Complex.ofReal_mul]
-      simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
-    have h2 : (c3 * ((r : ℂ) ^ 3 * w ^ 3)).re = r ^ 3 * (p * (w ^ 3).re - v * (w ^ 3).im) := by
-      rw [← Complex.ofReal_pow, show c3 * ((r ^ 3 : ℝ) * w ^ 3) =
-        ((r ^ 3 : ℝ) : ℂ) * (c3 * w ^ 3) by ring]
-      simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
-      rfl
-    rw [Complex.add_re, h1, h2, hw2_re, hw3_im]
-    ring
-  have ht := LandauLog.tail_bound_192 hh hh0 hh1 hre hz4
-  have hd := (neg_le_abs _).trans (Complex.abs_re_le_norm _) |>.trans ht
-  rw [Complex.sub_re, hmain_re] at hd
-  have hlog := LandauLiuMinda.log_ell_le (norm_nonneg z) (by linarith)
-  linarith
-
-private theorem cubic_term_abs_le {c3 w : ℂ} (hw : ‖w‖ = 1) (hc3 : ‖c3‖ ≤ 48) :
-    |c3.re * (w ^ 3).re - c3.im * (3 * w.im - 4 * w.im ^ 3)| ≤ 48 := by
-  have hxy : w.re ^ 2 + w.im ^ 2 = 1 := by
-    have h1 := congrArg (fun t : ℝ => t ^ 2) hw
-    rw [Complex.sq_norm, Complex.normSq_apply] at h1
-    nlinarith
-  have hw3_im : (w ^ 3).im = 3 * w.im - 4 * w.im ^ 3 := by
-    have hpow : w ^ 3 = w * (w * w) := by ring
-    have hre2 : w.re ^ 2 = 1 - w.im ^ 2 := by linarith
-    rw [hpow]
-    simp only [Complex.mul_im, Complex.mul_re]
-    calc
-      w.re * (w.re * w.im + w.im * w.re) + w.im * (w.re * w.re - w.im * w.im)
-        = 3 * w.re ^ 2 * w.im - w.im ^ 3 := by ring
-      _ = 3 * (1 - w.im ^ 2) * w.im - w.im ^ 3 := by rw [hre2]
-      _ = 3 * w.im - 4 * w.im ^ 3 := by ring
-  have hre_eq : c3.re * (w ^ 3).re - c3.im * (3 * w.im - 4 * w.im ^ 3) =
-      (c3 * w ^ 3).re := by
-    rw [← hw3_im]
-    simp [Complex.mul_re]
-  rw [hre_eq]
-  calc
-    |(c3 * w ^ 3).re| ≤ ‖c3 * w ^ 3‖ := Complex.abs_re_le_norm _
-    _ = ‖c3‖ := by rw [norm_mul, norm_pow, hw, one_pow, mul_one]
-    _ ≤ 48 := hc3
-
-private theorem case1_disk_cover {G h : ℂ → ℂ}
-    (hgα : DifferentiableOn ℂ G (ball 0 1)) (hgα0 : G 0 = 0) (hgα1 : deriv G 0 = 1)
-    (hgαne : ∀ z ∈ ball (0 : ℂ) 1, deriv G z ≠ 0)
-    (hWα : ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv G z‖ ≤ 1)
-    (hh : DifferentiableOn ℂ h (ball 0 1)) (hh0 : h 0 = 0) (hh1 : deriv h 0 = 0)
-    (hexp : ∀ z ∈ ball (0 : ℂ) 1, Complex.exp (h z) = deriv G z)
-    (hre : ∀ z ∈ ball (0 : ℂ) 1, (h z).re ≤ -Real.log (1 - ‖z‖ ^ 2))
-    (hc2_im : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).im = 0)
-    (hc2_re : 0 ≤ ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re)
-    (hc3_norm : ‖(cauchyPowerSeries h 0 (1 / 2)).coeff 3‖ ≤ 48)
-    (ha_case : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re ≤ 1 - 1 / (10 : ℝ) ^ 8) :
-    ∃ c, ball c (1 / 2 + 1 / (10 : ℝ) ^ 44) ⊆ G '' ball 0 1 := by
-  set a := ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re
-  set p := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re
-  set v := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).im
-  refine ⟨0, ?_⟩
-  intro w hw
-  rcases eq_or_ne w 0 with rfl | hwne
-  · exact ⟨0, mem_ball_self zero_lt_one, hgα0⟩
-  have hwn : 0 < ‖w‖ := norm_pos_iff.mpr hwne
-  let u := w / (‖w‖ : ℂ)
-  have hu : ‖u‖ = 1 := by
-    dsimp [u]
-    rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hwn, div_self hwn.ne']
-  have hwu : (‖w‖ : ℂ) * u = w := mul_div_cancel₀ w (Complex.ofReal_ne_zero.mpr hwn.ne')
-  rw [← hwu]
-  refine excess_ray_bound hgα hgα0 hgα1 hgαne hWα hh hh0 hexp hu
-    (A := 5 / (10 : ℝ) ^ 9) (r₁ := 1 / (10 : ℝ) ^ 11) (k := 2)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ hwn ?_
-  · intro z _ t _ _ hz0 hzr₁
-    have hre_lb := re_h_sub_log_ell hh hh0 hh1 hre hc2_im hz0 (by linarith)
-    set wz := z / (‖z‖ : ℂ)
-    have hwz_norm : ‖wz‖ = 1 := by
-      dsimp [wz]
-      rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hz0, div_self hz0.ne']
-    have hy2 : wz.im ^ 2 ≤ 1 := by
-      have := Complex.abs_im_le_norm wz
-      rw [hwz_norm, abs_le] at this
-      nlinarith
-    have hquad : 1 / (10 : ℝ) ^ 8 ≤ 1 + a * (1 - 2 * wz.im ^ 2) := by
-      nlinarith [hc2_re]
-    have hcub_abs := cubic_term_abs_le hwz_norm hc3_norm
-    have hcub : -48 ≤ 4 / 3 + p * (wz ^ 3).re - v * (3 * wz.im - 4 * wz.im ^ 3) := by
-      linarith [(neg_le_abs _).trans hcub_abs]
-    have hq_mul : (1 / (10 : ℝ) ^ 8) * ‖z‖ ^ 2 ≤ (1 + a * (1 - 2 * wz.im ^ 2)) * ‖z‖ ^ 2 :=
-      mul_le_mul_of_nonneg_right hquad (sq_nonneg _)
-    have hc_mul : (-48 : ℝ) * ‖z‖ ^ 3 ≤
-        (4 / 3 + p * (wz ^ 3).re - v * (3 * wz.im - 4 * wz.im ^ 3)) * ‖z‖ ^ 3 :=
-      mul_le_mul_of_nonneg_right hcub (pow_nonneg hz0.le 3)
-    have h1 : (1 / (10 : ℝ) ^ 8) * ‖z‖ ^ 2 - 48 * ‖z‖ ^ 3 - 192 * ‖z‖ ^ 4 ≤
-        (h z).re - Real.log (LandauLiuMinda.ell ‖z‖) := by linarith
-    have h3 : 48 * ‖z‖ + 192 * ‖z‖ ^ 2 ≤ 5 / (10 : ℝ) ^ 9 := by
-      have hz2 : ‖z‖ ^ 2 ≤ (1 / (10 : ℝ) ^ 11) ^ 2 := by nlinarith [hz0, hzr₁]
-      linarith
-    have h3m : (48 * ‖z‖ + 192 * ‖z‖ ^ 2) * ‖z‖ ^ 2 ≤ (5 / (10 : ℝ) ^ 9) * ‖z‖ ^ 2 :=
-      mul_le_mul_of_nonneg_right h3 (sq_nonneg _)
-    have h3eq : (48 * ‖z‖ + 192 * ‖z‖ ^ 2) * ‖z‖ ^ 2 = 48 * ‖z‖ ^ 3 + 192 * ‖z‖ ^ 4 := by ring
-    linarith
-  · have hwlt : ‖w‖ < 1 / 2 + 1 / (10 : ℝ) ^ 44 := mem_ball_zero_iff.mp hw
-    have hnum : (1 : ℝ) / (10 : ℝ) ^ 44 ≤
-        (5 / (10 : ℝ) ^ 9) * (1 / (10 : ℝ) ^ 11) ^ (2 + 1) / (4 : ℝ) ^ (2 + 2) := by
-      norm_num
-    linarith
-
-private theorem case2a_ray {G h : ℂ → ℂ}
-    (hgα : DifferentiableOn ℂ G (ball 0 1)) (hgα0 : G 0 = 0) (hgα1 : deriv G 0 = 1)
-    (hgαne : ∀ z ∈ ball (0 : ℂ) 1, deriv G z ≠ 0)
-    (hWα : ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv G z‖ ≤ 1)
-    (hh : DifferentiableOn ℂ h (ball 0 1)) (hh0 : h 0 = 0) (hh1 : deriv h 0 = 0)
-    (hexp : ∀ z ∈ ball (0 : ℂ) 1, Complex.exp (h z) = deriv G z)
-    (hre : ∀ z ∈ ball (0 : ℂ) 1, (h z).re ≤ -Real.log (1 - ‖z‖ ^ 2))
-    (hc2_im : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).im = 0)
-    (hc2_norm : ‖(cauchyPowerSeries h 0 (1 / 2)).coeff 2‖ ≤ 1)
-    (hc3_norm : ‖(cauchyPowerSeries h 0 (1 / 2)).coeff 3‖ ≤ 48)
-    (ha_le : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re ≤ 1)
-    (ha_gt : 1 - 1 / (10 : ℝ) ^ 8 < ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re)
-    {u : ℂ} (hu : ‖u‖ = 1) (huim : |u.im| ≤ 19 / 20)
-    {t : ℝ} (ht0 : 0 < t) (htlt : t < 1 / 2 + 1 / (10 : ℝ) ^ 15) :
-    (t : ℂ) * u ∈ G '' ball 0 1 := by
-  set a := ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re
-  set p := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re
-  set v := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).im
-  refine excess_ray_bound hgα hgα0 hgα1 hgαne hWα hh hh0 hexp hu
-    (A := 1 / 20) (r₁ := 1 / 500) (k := 2)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ht0 ?_
-  · intro z _ s hs0 hgz hz0 hzr₁
-    have him_cl := LandauAngle.im_unit_close hgα hgα0 hgα1 hWα hh hh0 hexp hc2_norm
-      hz0 hzr₁.le hu hs0 hgz
-    set wz := z / (‖z‖ : ℂ)
-    have hwz_norm : ‖wz‖ = 1 := by
-      dsimp [wz]
-      rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hz0, div_self hz0.ne']
-    have hy_abs : |wz.im| ≤ 24 / 25 := by
-      rw [abs_le] at huim ⊢
-      rw [abs_lt] at him_cl
-      constructor <;> linarith
-    have hy2 : wz.im ^ 2 ≤ (24 / 25 : ℝ) ^ 2 := by
-      rw [← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) hy_abs 2
-    have hquad : (3 / 20 : ℝ) ≤ 1 + a * (1 - 2 * wz.im ^ 2) := by
-      have : 1 + a * (1 - 2 * wz.im ^ 2) = (1 - a) + 2 * a * (1 - wz.im ^ 2) := by ring
-      rw [this]
-      nlinarith
-    have hcub_abs := cubic_term_abs_le hwz_norm hc3_norm
-    have hre_lb := re_h_sub_log_ell hh hh0 hh1 hre hc2_im hz0 (by linarith)
-    have hcub : -48 ≤ 4 / 3 + p * (wz ^ 3).re - v * (3 * wz.im - 4 * wz.im ^ 3) := by
-      linarith [(neg_le_abs _).trans hcub_abs]
-    have hq_mul : (3 / 20 : ℝ) * ‖z‖ ^ 2 ≤ (1 + a * (1 - 2 * wz.im ^ 2)) * ‖z‖ ^ 2 :=
-      mul_le_mul_of_nonneg_right hquad (sq_nonneg _)
-    have hc_mul : (-48 : ℝ) * ‖z‖ ^ 3 ≤
-        (4 / 3 + p * (wz ^ 3).re - v * (3 * wz.im - 4 * wz.im ^ 3)) * ‖z‖ ^ 3 :=
-      mul_le_mul_of_nonneg_right hcub (pow_nonneg hz0.le 3)
-    have h1 : (3 / 20 : ℝ) * ‖z‖ ^ 2 - 48 * ‖z‖ ^ 3 - 192 * ‖z‖ ^ 4 ≤
-        (h z).re - Real.log (LandauLiuMinda.ell ‖z‖) := by linarith
-    have h3 : 48 * ‖z‖ + 192 * ‖z‖ ^ 2 ≤ 1 / 10 := by
-      have hz2 : ‖z‖ ^ 2 ≤ (1 / 500 : ℝ) ^ 2 := by nlinarith [hz0, hzr₁]
-      linarith
-    have h3m : (48 * ‖z‖ + 192 * ‖z‖ ^ 2) * ‖z‖ ^ 2 ≤ (1 / 10 : ℝ) * ‖z‖ ^ 2 :=
-      mul_le_mul_of_nonneg_right h3 (sq_nonneg _)
-    have h3eq : (48 * ‖z‖ + 192 * ‖z‖ ^ 2) * ‖z‖ ^ 2 = 48 * ‖z‖ ^ 3 + 192 * ‖z‖ ^ 4 := by ring
-    linarith
-  · have hnum : (1 : ℝ) / (10 : ℝ) ^ 15 ≤
-        (1 / 20 : ℝ) * (1 / 500 : ℝ) ^ (2 + 1) / (4 : ℝ) ^ (2 + 2) := by
-      norm_num
-    linarith
-
-private theorem case2b_ray {G h : ℂ → ℂ}
-    (hgα : DifferentiableOn ℂ G (ball 0 1)) (hgα0 : G 0 = 0) (hgα1 : deriv G 0 = 1)
-    (hgαne : ∀ z ∈ ball (0 : ℂ) 1, deriv G z ≠ 0)
-    (hWα : ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv G z‖ ≤ 1)
-    (hh : DifferentiableOn ℂ h (ball 0 1)) (hh0 : h 0 = 0) (hh1 : deriv h 0 = 0)
-    (hexp : ∀ z ∈ ball (0 : ℂ) 1, Complex.exp (h z) = deriv G z)
-    (hre : ∀ z ∈ ball (0 : ℂ) 1, (h z).re ≤ -Real.log (1 - ‖z‖ ^ 2))
-    (hc2_im : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).im = 0)
-    (hc2_re : 0 ≤ ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re)
-    (hc2_norm : ‖(cauchyPowerSeries h 0 (1 / 2)).coeff 2‖ ≤ 1)
-    (hc3_im : 0 ≤ ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).im)
-    (ha_le : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re ≤ 1)
-    (hp_le : |((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re| ≤ 1 / 50)
-    {u : ℂ} (hu : ‖u‖ = 1) (huim : 19 / 20 < u.im)
-    {t : ℝ} (ht0 : 0 < t) (htlt : t < 1 / 2 + 1 / (10 : ℝ) ^ 15) :
-    (t : ℂ) * u ∈ G '' ball 0 1 := by
-  set a := ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re
-  set p := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re
-  set v := ((cauchyPowerSeries h 0 (1 / 2)).coeff 3).im
-  refine excess_ray_bound hgα hgα0 hgα1 hgαne hWα hh hh0 hexp hu
-    (A := 1 / 2) (r₁ := 1 / 500) (k := 3)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ht0 ?_
-  · intro z _ s hs0 hgz hz0 hzr₁
-    have him_cl := LandauAngle.im_unit_close hgα hgα0 hgα1 hWα hh hh0 hexp hc2_norm
-      hz0 hzr₁.le hu hs0 hgz
-    set wz := z / (‖z‖ : ℂ)
-    have hwz_norm : ‖wz‖ = 1 := by
-      dsimp [wz]
-      rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hz0, div_self hz0.ne']
-    have hy_gt : 47 / 50 < wz.im := by
-      rw [abs_lt] at him_cl
-      linarith
-    have hsin3_neg : 3 * wz.im - 4 * wz.im ^ 3 ≤ 0 := by
-      have : 3 * wz.im - 4 * wz.im ^ 3 = wz.im * (3 - 4 * wz.im ^ 2) := by ring
-      rw [this]
-      nlinarith
-    have hw3_re_abs : |(wz ^ 3).re| ≤ 1 := by
-      calc
-        |(wz ^ 3).re| ≤ ‖wz ^ 3‖ := Complex.abs_re_le_norm _
-        _ = 1 := by rw [norm_pow, hwz_norm, one_pow]
-    have hp_term : -(1 / 50 : ℝ) ≤ p * (wz ^ 3).re := by
-      have h1 : |p * (wz ^ 3).re| ≤ 1 / 50 := by
-        rw [abs_mul]
-        nlinarith [abs_nonneg p, abs_nonneg (wz ^ 3).re]
-      exact (neg_le_abs _).trans h1 |> fun h => by linarith
-    have hcub : 1 ≤ 4 / 3 + p * (wz ^ 3).re - v * (3 * wz.im - 4 * wz.im ^ 3) := by
-      have hv_term : 0 ≤ -(v * (3 * wz.im - 4 * wz.im ^ 3)) := by
-        nlinarith [hc3_im]
-      linarith
-    have hy2 : wz.im ^ 2 ≤ 1 := by
-      have := Complex.abs_im_le_norm wz
-      rw [hwz_norm, abs_le] at this
-      nlinarith
-    have hquad : 0 ≤ 1 + a * (1 - 2 * wz.im ^ 2) := by
-      nlinarith [hc2_re, ha_le]
-    have hre_lb := re_h_sub_log_ell hh hh0 hh1 hre hc2_im hz0 (by linarith)
-    have hq_mul : 0 ≤ (1 + a * (1 - 2 * wz.im ^ 2)) * ‖z‖ ^ 2 :=
-      mul_nonneg hquad (sq_nonneg _)
-    have hc_mul : 1 * ‖z‖ ^ 3 ≤
-        (4 / 3 + p * (wz ^ 3).re - v * (3 * wz.im - 4 * wz.im ^ 3)) * ‖z‖ ^ 3 :=
-      mul_le_mul_of_nonneg_right hcub (pow_nonneg hz0.le 3)
-    have h1 : 1 * ‖z‖ ^ 3 - 192 * ‖z‖ ^ 4 ≤
-        (h z).re - Real.log (LandauLiuMinda.ell ‖z‖) := by linarith
-    have hrem : 192 * ‖z‖ ^ 4 ≤ (1 / 2 : ℝ) * ‖z‖ ^ 3 := by
-      have h3 : 192 * ‖z‖ ≤ 1 / 2 := by linarith
-      have h3m := mul_le_mul_of_nonneg_right h3 (pow_nonneg hz0.le 3)
-      have h3eq : (192 * ‖z‖) * ‖z‖ ^ 3 = 192 * ‖z‖ ^ 4 := by ring
-      linarith
-    linarith
-  · have hnum : (1 : ℝ) / (10 : ℝ) ^ 15 ≤
-        (1 / 2 : ℝ) * (1 / 500 : ℝ) ^ (3 + 1) / (4 : ℝ) ^ (3 + 2) := by
-      norm_num
-    linarith
+    (z : ℂ) (hz4 : ‖z‖ ≤ 1 / 4) :
+    ((cauchyPowerSeries h 0 (1 / 2)).coeff 2 * z ^ 2).re +
+      ((cauchyPowerSeries h 0 (1 / 2)).coeff 3 * z ^ 3).re + ‖z‖ ^ 2 + 4 / 3 * ‖z‖ ^ 3 -
+      192 * ‖z‖ ^ 4 ≤ (h z).re - Real.log (LandauLiuMinda.ell ‖z‖) := by
+  have hd := (neg_le_abs _).trans (Complex.abs_re_le_norm _) |>.trans
+    (LandauLog.tail_bound_192 hh hh0 hh1 hre hz4)
+  rw [Complex.sub_re, Complex.add_re] at hd
+  linarith [LandauLiuMinda.log_ell_le (norm_nonneg z) (by linarith)]
 
 private theorem normalized_rotated_disk_cover {G h : ℂ → ℂ}
     (hgα : DifferentiableOn ℂ G (ball 0 1)) (hgα0 : G 0 = 0) (hgα1 : deriv G 0 = 1)
@@ -2635,109 +2187,122 @@ private theorem normalized_rotated_disk_cover {G h : ℂ → ℂ}
   have hh1 := LandauLog.deriv_log_zero hgα hgα1 hWα hh hh0 hexp
   have hre : ∀ z ∈ ball (0 : ℂ) 1, (h z).re ≤ -Real.log (1 - ‖z‖ ^ 2) :=
     fun z hz => LandauLog.re_log_le hWα hexp hz
-  have ha_le : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re ≤ 1 :=
-    LandauLog.a_le_one hh hh0 hh1 hre hc2_im
-  have hc2_norm : ‖(cauchyPowerSeries h 0 (1 / 2)).coeff 2‖ ≤ 1 := by
-    have hc2_eq : (cauchyPowerSeries h 0 (1 / 2)).coeff 2 =
-        (((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re : ℂ) := Complex.ext rfl hc2_im
-    rw [hc2_eq, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc2_re]
-    exact ha_le
-  have hc3_norm : ‖(cauchyPowerSeries h 0 (1 / 2)).coeff 3‖ ≤ 48 := by
-    have := LandauLog.coeff_bound_six hh hh0 hre 3
-    norm_num at this
-    exact this
-  by_cases ha_case : ((cauchyPowerSeries h 0 (1 / 2)).coeff 2).re ≤ 1 - 1 / (10 : ℝ) ^ 8
-  · exact case1_disk_cover hgα hgα0 hgα1 hgαne hWα hh hh0 hh1 hexp hre
-      hc2_im hc2_re hc3_norm ha_case
-  · push Not at ha_case
-    have hp_le : |((cauchyPowerSeries h 0 (1 / 2)).coeff 3).re| ≤ 1 / 50 :=
-      LandauLog.abs_p_le_of_a_close hh hh0 hh1 hre hc2_im ha_case
-    let ε : ℝ := 1 / (10 : ℝ) ^ 16
-    let c : ℂ := (ε : ℂ) * Complex.I
-    refine ⟨c, ?_⟩
+  have hc3_norm := LandauLog.coeff_bound_six hh hh0 hre 3
+  norm_num at hc3_norm
+  have lb := excess_lb hh hh0 hh1 hre
+  have tp := LandauLog.two_point hh hh0 hh1 hre
+  have ang := LandauAngle.im_close hgα hgα0 hgα1 hWα hh hh0 hexp
+  generalize (cauchyPowerSeries h 0 (1 / 2)).coeff 2 = c2 at *
+  generalize (cauchyPowerSeries h 0 (1 / 2)).coeff 3 = c3 at *
+  have hc2n : ‖c2‖ = c2.re := by
+    nth_rw 1 [show c2 = (c2.re : ℂ) from Complex.ext rfl hc2_im]
+    exact Complex.norm_of_nonneg hc2_re
+  have ha_le : c2.re ≤ 1 := by
+    by_contra! hgt
+    set r := min (1 / 4 : ℝ) ((c2.re - 1) / 400)
+    have hr0 : 0 < r := lt_min (by norm_num) (by linarith)
+    have h1 := tp r hr0 (min_le_left _ _)
+    have h2 := mul_le_mul (min_le_left (1 / 4 : ℝ) ((c2.re - 1) / 400))
+      (min_le_right (1 / 4 : ℝ) ((c2.re - 1) / 400)) hr0.le (by norm_num)
+    have h3 := le_of_mul_le_mul_right (by nlinarith [abs_nonneg c3.re, pow_pos hr0 3] :
+      c2.re * r ^ 2 ≤ (1 + 193 * r ^ 2) * r ^ 2) (pow_pos hr0 2)
+    linarith
+  have hc2_norm : ‖c2‖ ≤ 1 := hc2n ▸ ha_le
+  have nre (c z : ℂ) (n : ℕ) : -(‖c‖ * ‖z‖ ^ n) ≤ (c * z ^ n).re := by
+    rw [← norm_pow, ← norm_mul]
+    exact neg_le_of_abs_le (Complex.abs_re_le_norm _)
+  have polar (c : ℂ) (ρ : ℝ) (H : ∀ w ∈ ball c ρ, ∀ u : ℂ, ‖u‖ = 1 → (‖w‖ : ℂ) * u = w →
+      0 < ‖w‖ → (‖w‖ : ℂ) * u ∈ G '' ball 0 1) : ball c ρ ⊆ G '' ball 0 1 := by
     intro w hw
-    have hwR : ‖w - c‖ < 1 / 2 + ε / 2 := by
-      have h1 : ‖w - c‖ < 1 / 2 + 1 / (10 : ℝ) ^ 44 := mem_ball_iff_norm.mp hw
-      have h2 : (1 : ℝ) / (10 : ℝ) ^ 44 ≤ ε / 2 := by norm_num [ε]
-      linarith
     rcases eq_or_ne w 0 with rfl | hwne
     · exact ⟨0, mem_ball_self zero_lt_one, hgα0⟩
     have hwn : 0 < ‖w‖ := norm_pos_iff.mpr hwne
-    let u := w / (‖w‖ : ℂ)
-    have hu : ‖u‖ = 1 := by
-      dsimp [u]
-      rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hwn, div_self hwn.ne']
-    have hwu : (‖w‖ : ℂ) * u = w := mul_div_cancel₀ w (Complex.ofReal_ne_zero.mpr hwn.ne')
+    have hwu : (‖w‖ : ℂ) * (w / ‖w‖) = w :=
+      mul_div_cancel₀ w (Complex.ofReal_ne_zero.mpr hwn.ne')
     rw [← hwu]
-    by_cases him : -(19 / 20 : ℝ) ≤ u.im
-    · have ht_lt : ‖w‖ < 1 / 2 + 1 / (10 : ℝ) ^ 15 := by
-        have hc_norm : ‖c‖ = ε := by
-          dsimp [c]
-          rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
-            abs_of_pos (by norm_num [ε])]
-        have htri : ‖w‖ ≤ ‖w - c‖ + ‖c‖ := by
-          simpa using norm_add_le (w - c) c
-        have hnum : ε / 2 + ε < 1 / (10 : ℝ) ^ 15 := by norm_num [ε]
-        rw [hc_norm] at htri
-        calc
-          ‖w‖ ≤ ‖w - c‖ + ε := htri
-          _ < (1 / 2 + ε / 2) + ε := add_lt_add_of_lt_of_le hwR le_rfl
-          _ = 1 / 2 + (ε / 2 + ε) := by ring
-          _ < 1 / 2 + 1 / (10 : ℝ) ^ 15 := add_lt_add_of_le_of_lt le_rfl hnum
-      by_cases him2 : u.im ≤ 19 / 20
-      · exact case2a_ray hgα hgα0 hgα1 hgαne hWα hh hh0 hh1 hexp hre
-          hc2_im hc2_norm hc3_norm ha_le ha_case hu (abs_le.mpr ⟨him, him2⟩) hwn ht_lt
-      · push Not at him2
-        exact case2b_ray hgα hgα0 hgα1 hgαne hWα hh hh0 hh1 hexp hre
-          hc2_im hc2_re hc2_norm hc3_im ha_le hp_le hu him2 hwn ht_lt
-    · push Not at him
-      have ht_half : ‖w‖ < 1 / 2 := by
-        have hwim : w.im = ‖w‖ * u.im := by
-          have := congrArg Complex.im hwu.symm
-          simpa [Complex.mul_im] using this
-        have hsq : ‖w - c‖ ^ 2 = ‖w‖ ^ 2 + ε ^ 2 - 2 * ‖w‖ * ε * u.im := by
-          have h1 : ‖w - c‖ ^ 2 = w.re ^ 2 + (w.im - ε) ^ 2 := by
-            rw [Complex.sq_norm, Complex.normSq_apply]
-            simp [c]
-            ring
-          have h2 : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by
-            rw [Complex.sq_norm, Complex.normSq_apply]
-            ring
-          rw [h1, h2, hwim]
-          ring
-        have hsq_lt : ‖w - c‖ ^ 2 < (1 / 2 + ε / 2) ^ 2 :=
-          pow_lt_pow_left₀ hwR (norm_nonneg _) two_ne_zero
-        have hε_pos : 0 < ε := by norm_num [ε]
-        by_contra! hge
-        have hpos : 0 < ‖w‖ * ε := mul_pos hwn hε_pos
-        have h1 : (19 / 10 : ℝ) * (‖w‖ * ε) < -(2 * ‖w‖ * ε * u.im) := by
-          have : -(2 * ‖w‖ * ε * u.im) = (-2 * u.im) * (‖w‖ * ε) := by ring
-          rw [this]
-          nlinarith
-        have h2 : (1 / 4 : ℝ) ≤ ‖w‖ ^ 2 := by nlinarith
-        have h3 : (1 / 2 : ℝ) * ε ≤ ‖w‖ * ε := mul_le_mul_of_nonneg_right hge hε_pos.le
-        have hexp_R : (1 / 2 + ε / 2) ^ 2 = 1 / 4 + ε / 2 + ε ^ 2 / 4 := by ring
-        rw [hexp_R] at hsq_lt
-        have h4 : (19 / 20 : ℝ) * ε < -(2 * ‖w‖ * ε * u.im) := by
-          have h4a : (19 / 20 : ℝ) * ε ≤ 19 / 10 * (‖w‖ * ε) := by
-            have := mul_le_mul_of_nonneg_left h3 (by norm_num : (0 : ℝ) ≤ 19 / 10)
-            have heq : (19 / 10 : ℝ) * ((1 / 2 : ℝ) * ε) = (19 / 20 : ℝ) * ε := by ring
-            rwa [heq] at this
-          exact h4a.trans_lt h1
-        have hsq_eq : ‖w - c‖ ^ 2 = ‖w‖ ^ 2 + ε ^ 2 + -(2 * ‖w‖ * ε * u.im) := by
-          rw [hsq]; ring
-        have hstep1 : 1 / 4 + ε ^ 2 + (19 / 20 : ℝ) * ε < ‖w - c‖ ^ 2 := by
-          rw [hsq_eq]
-          exact add_lt_add_of_le_of_lt (add_le_add h2 le_rfl) h4
-        have hstep2 : 1 / 4 + ε / 2 + ε ^ 2 / 4 < 1 / 4 + ε ^ 2 + (19 / 20 : ℝ) * ε := by
-          have hsub : (1 / 4 + ε ^ 2 + (19 / 20 : ℝ) * ε) - (1 / 4 + ε / 2 + ε ^ 2 / 4) =
-              (3 / 4 : ℝ) * ε ^ 2 + (9 / 20 : ℝ) * ε := by ring
-          have hpos2 : (0 : ℝ) < (3 / 4 : ℝ) * ε ^ 2 + (9 / 20 : ℝ) * ε :=
-            add_pos (mul_pos (by norm_num) (sq_pos_of_pos hε_pos))
-              (mul_pos (by norm_num) hε_pos)
-          exact sub_pos.mp (hsub.symm ▸ hpos2)
-        exact lt_irrefl (‖w - c‖ ^ 2) (hsq_lt.trans (hstep2.trans hstep1))
-      exact baseline_ray_bound hgα hgα0 hgα1 hgαne hWα hh hh0 hexp hu hwn ht_half
+    exact H w hw _ (by rw [norm_div, Complex.norm_real, norm_norm, div_self hwn.ne']) hwu hwn
+  by_cases ha_case : c2.re ≤ 1 - 1 / (10 : ℝ) ^ 8
+  · refine ⟨0, polar 0 _ fun w hw u hu _ hwn => excess_ray_bound hgα hgα0 hgα1 hgαne hWα hh hh0
+      hexp hu (A := 5 / (10 : ℝ) ^ 9) (r₁ := 1 / (10 : ℝ) ^ 11) (k := 2)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (fun z _ _ _ _ _ hzr => ?_) hwn ?_⟩
+    · have M (n : ℕ) := mul_le_mul_of_nonneg_right hzr.le (pow_nonneg (norm_nonneg z) n)
+      linarith [lb z (by linarith [show (1 : ℝ) / 10 ^ 11 ≤ 1 / 4 by norm_num]),
+        nre c2 z 2, nre c3 z 3, mul_le_mul_of_nonneg_right (hc2n ▸ ha_case) (sq_nonneg ‖z‖),
+        mul_le_mul_of_nonneg_right hc3_norm (pow_nonneg (norm_nonneg z) 3), M 2, M 3,
+        sq_nonneg ‖z‖]
+    · have := mem_ball_zero_iff.mp hw
+      norm_num at this ⊢
+      linarith
+  push Not at ha_case
+  have hp : |c3.re| ≤ 1 / 50 := by
+    have := tp (1 / 10000) (by norm_num) (by norm_num)
+    linarith
+  refine ⟨((1 / (10 : ℝ) ^ 16 : ℝ) : ℂ) * Complex.I, polar _ _ fun w hw u hu hwu hwn => ?_⟩
+  have hn := mem_ball_iff_norm.mp hw
+  have hwim : ‖w‖ * u.im = w.im := by simpa using congrArg Complex.im hwu
+  by_cases him : u.im < -(19 / 20)
+  · refine excess_ray_bound hgα hgα0 hgα1 hgαne hWα hh hh0 hexp hu (A := 0) (r₁ := 1 / 5)
+      (k := 1) le_rfl (by norm_num) le_rfl le_rfl (fun z hz _ _ _ _ _ => ?_) hwn ?_
+    · have := Real.log_le_log (LandauLiuMinda.ell_pos (mem_ball_zero_iff.mp hz))
+        (LandauLiuMinda.liu_minda hgα hgα1 hWα hh hh0 hexp hz)
+      rw [← hexp z hz, Complex.norm_exp, Real.log_exp] at this
+      linarith
+    · have hsq : ‖w - ((1 / (10 : ℝ) ^ 16 : ℝ) : ℂ) * Complex.I‖ ^ 2 =
+          ‖w‖ ^ 2 + (1 / (10 : ℝ) ^ 16) ^ 2 - 2 * (1 / (10 : ℝ) ^ 16) * w.im := by
+        simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
+          Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+          Complex.I_im]
+        ring
+      by_contra! hge
+      have hge' : 1 / 2 ≤ ‖w‖ := by linarith
+      linarith [mul_self_lt_mul_self (norm_nonneg _) hn, mul_self_le_mul_self (by norm_num) hge',
+        mul_lt_mul_of_pos_left him hwn]
+  push Not at him
+  have ht : ‖w‖ < 1 / 2 + 1 / (10 : ℝ) ^ 15 := by
+    have := norm_sub_norm_le w (((1 / (10 : ℝ) ^ 16 : ℝ) : ℂ) * Complex.I)
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_of_nonneg (by norm_num)] at this
+    linarith
+  have hlb (z : ℂ) (hz : ‖z‖ < 1 / 500) := lb z (by linarith)
+  have hang {z : ℂ} {s : ℝ} (hz : ‖z‖ < 1 / 500) (hs : 0 ≤ s) (hgz : G z = (s : ℂ) * u) :=
+    abs_le.mp (ang hc2_norm hz.le hu hs hgz)
+  have hnz (z : ℂ) : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    ring
+  by_cases him2 : u.im ≤ 19 / 20
+  · refine excess_ray_bound hgα hgα0 hgα1 hgαne hWα hh hh0 hexp hu (A := 1 / 20)
+      (r₁ := 1 / 500) (k := 2) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (fun z _ s hs0 hgz _ hzr => ?_) hwn (by norm_num; linarith)
+    have e2 : (c2 * z ^ 2).re = c2.re * (‖z‖ ^ 2 - 2 * z.im ^ 2) := by
+      rw [Complex.mul_re, hc2_im, zero_mul, sub_zero, hnz]
+      simp only [sq, Complex.mul_re]
+      ring
+    have hy := hang hzr hs0 hgz
+    have hy2 : z.im ^ 2 ≤ (24 / 25 * ‖z‖) ^ 2 :=
+      sq_le_sq' (by nlinarith) (by nlinarith)
+    have M (n : ℕ) := mul_le_mul_of_nonneg_right hzr.le (pow_nonneg (norm_nonneg z) n)
+    linarith [hlb z hzr, nre c3 z 3, mul_le_mul_of_nonneg_left hy2 hc2_re,
+      mul_le_mul_of_nonneg_right ha_le (sq_nonneg ‖z‖),
+      mul_le_mul_of_nonneg_right hc3_norm (pow_nonneg (norm_nonneg z) 3), M 2, M 3, sq_nonneg ‖z‖]
+  · push Not at him2
+    refine excess_ray_bound hgα hgα0 hgα1 hgαne hWα hh hh0 hexp hu (A := 1 / 2)
+      (r₁ := 1 / 500) (k := 3) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (fun z _ s hs0 hgz _ hzr => ?_) hwn (by norm_num; linarith)
+    have e3 : (c3 * z ^ 3).re = c3.re * (z ^ 3).re - c3.im * (z.im * (3 * ‖z‖ ^ 2 - 4 * z.im ^ 2)) := by
+      rw [Complex.mul_re, hnz]
+      simp only [pow_succ, pow_zero, one_mul, Complex.mul_im, Complex.mul_re]
+      ring
+    have hy := hang hzr hs0 hgz
+    have hy0 : 47 / 50 * ‖z‖ ≤ z.im := by nlinarith
+    have hneg := mul_nonneg hc3_im (mul_nonneg ((by positivity : (0 : ℝ) ≤ 47 / 50 * ‖z‖).trans hy0)
+      (by nlinarith [mul_self_le_mul_self (by positivity) hy0] : 0 ≤ 4 * z.im ^ 2 - 3 * ‖z‖ ^ 2))
+    have h5 : |c3.re * (z ^ 3).re| ≤ 1 / 50 * ‖z‖ ^ 3 := by
+      rw [abs_mul]
+      exact mul_le_mul hp ((Complex.abs_re_le_norm _).trans_eq (norm_pow z 3))
+        (abs_nonneg _) (by norm_num)
+    have M := mul_le_mul_of_nonneg_right hzr.le (pow_nonneg (norm_nonneg z) 3)
+    linarith [hlb z hzr, nre c2 z 2, mul_le_mul_of_nonneg_right hc2_norm (sq_nonneg ‖z‖),
+      neg_abs_le (c3.re * (z ^ 3).re), pow_nonneg (norm_nonneg z) 3]
 
 theorem normalized_disk_cover {g : ℂ → ℂ}
     (hg : DifferentiableOn ℂ g (ball 0 1)) (hg0 : g 0 = 0) (hg1 : deriv g 0 = 1)

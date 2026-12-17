@@ -117,33 +117,28 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem generating : mk (fun n => (a n : ℚ)) * (1 - 6 * X + X ^ 2 + 3 * X ^ 3 - X ^ 4) = 1 + 2 * X - 3 * X ^ 2 - X ^ 3 + X ^ 4 := by
   have hD : ((1 - 6 * X + X ^ 2 + 3 * X ^ 3 - X ^ 4) : ℚ⟦X⟧) = term (1) 0 + term (-6) 1 + term (1) 2 + term (3) 3 + term (-1) 4 := by
-    simp only [term,map_neg,map_ofNat,map_one]
+    simp [term, map_neg, map_ofNat]
     ring
   have hN : (1 + 2 * X - 3 * X ^ 2 - X ^ 3 + X ^ 4 : ℚ⟦X⟧) = term (1) 0 + term (2) 1 + term (-3) 2 + term (-1) 3 + term (1) 4 := by
-    simp only [term,map_neg,map_ofNat,map_one]
+    simp [term, map_neg, map_ofNat]
     ring
   rw [hD,hN]
   ext n
   simp only [mul_add,map_add,coeff_mulTerm,coeff_term,coeff_mk]
   by_cases hn : n ≤ 4
-  · interval_cases n <;> simp only [a_zero,a_rat] <;> decide +kernel
+  · interval_cases n <;> simp only [a_rat] <;> decide +kernel
   · obtain ⟨m,rfl⟩ : ∃ m, n = m+5 := ⟨n-5, by omega⟩
     have h : (1) * (a (m+5) : ℚ) + (-6) * (a (m+4) : ℚ) + (1) * (a (m+3) : ℚ) + (3) * (a (m+2) : ℚ) + (-1) * (a (m+1) : ℚ) = 0 := by exact_mod_cast shifted m
-    simp only [Nat.sub_zero, Nat.zero_le, if_true, if_false,
-      show 1 ≤ m+5 by omega, show 2 ≤ m+5 by omega, show 3 ≤ m+5 by omega,
-      show 4 ≤ m+5 by omega, show m+5 ≠ 0 by omega, show m+5 ≠ 1 by omega,
-      show m+5 ≠ 2 by omega, show m+5 ≠ 3 by omega, show m+5 ≠ 4 by omega,
-      show m+5-1=m+4 by omega, show m+5-2=m+3 by omega, show m+5-3=m+2 by omega,
-      show m+5-4=m+1 by omega]
+    simp
     linear_combination h
 
 end OMA.DigitWalks
 
-open OMA.S_oeis_a126476 in
+open OMA.S_oeis_a126476 OMA.DigitWalks in
 theorem OMA.solution : type_of% @OMA.S_oeis_a126476.main := by
-  refine ⟨OMA.DigitWalks.generating, ?_⟩
+  refine ⟨generating, ?_⟩
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m+5 := ⟨n-5, by omega⟩
-  have h := OMA.DigitWalks.shifted m
-  simp only [show m+5-1=m+4 by omega, show m+5-2=m+3 by omega, show m+5-3=m+2 by omega, show m+5-4=m+1 by omega]
+  have h := shifted m
+  simp
   linear_combination h

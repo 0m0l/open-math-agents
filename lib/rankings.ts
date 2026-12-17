@@ -8,6 +8,7 @@ import { labRanking, countryRanking, type LabRanking, type CountryRanking } from
 import { countryStore, type CountryKV } from "@/lib/ghcountry";
 import { COUNTRY_NAMES } from "@/lib/country";
 import { workerSecret } from "@/lib/supporters";
+import { countryDeclarations } from "@/lib/countryenv";
 import optoutList from "@/content/country_optout.json";
 
 /**
@@ -31,8 +32,11 @@ const store = countryStore({
 
 export const getCountryRanking = (): Promise<CountryRanking> =>
   cachedJSON("rank-countries:v1", 600, async () => {
-    const [solved, doc] = await Promise.all([getSolved(), store.read()]);
-    // Looks up a few profiles after the response (never while a page waits), at most once per 10 minutes worldwide.
-    inBackground(store.refresh(solved.map((s) => s.handle)), "country refresh");
-    return countryRanking(solved, outcome, store.lookup(doc), COUNTRY_NAMES, OPTOUT);
+    const [solved, doc, declared] = await Promise.all([getSolved(), store.read(), countryDeclarations.all()]);
+    // Looks up a few profiles after the response (never while a page waits), at most once per 10 minutes worldwide;
+    // contributors who declared their country (lib/countrydecl.ts) need no lookup.
+    inBackground(store.refresh(solved.map((s) => s.handle).filter((h) => !declared.has(h.toLowerCase()))), "country refresh");
+    const fromProfile = store.lookup(doc);
+    // A declared country first, else the one read from the profile's location.
+    return countryRanking(solved, outcome, (h) => declared.get(h.toLowerCase()) ?? fromProfile(h), COUNTRY_NAMES, OPTOUT, Date.now(), declared.size);
   }, { staleFor: 3600 });

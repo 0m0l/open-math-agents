@@ -24,7 +24,7 @@ The proof works uniformly for every prime `p` (including `p = 2, 3` and bad-redu
 
 namespace SilvermanEDSR1H2R1H2
 
-open EllipticDivisibilitySequence Filter Real
+open EllipticDivisibilitySequence Filter Real WeierstrassCurve WeierstrassCurve.Affine
 
 /- ### Part 1: Coordinates of `n • P` in terms of `W` -/
 
@@ -33,12 +33,12 @@ private lemma W_zero_and_neg {W : ℤ → ℤ} (hw : IsNonsingularEDS W) :
   obtain ⟨_, _, E, x, y, _, _, hψ⟩ := hw
   constructor
   · have h0 : (W 0 : ℚ) = 0 := by
-      rw [hψ 0, WeierstrassCurve.ψ_zero]
+      rw [hψ 0, ψ_zero]
       simp [Polynomial.evalEval]
     exact_mod_cast h0
   · intro m
     have hm : (W (-m) : ℚ) = -(W m : ℚ) := by
-      rw [hψ (-m), hψ m, WeierstrassCurve.ψ_neg]
+      rw [hψ (-m), hψ m, ψ_neg]
       simp [Polynomial.evalEval]
     exact_mod_cast hm
 
@@ -51,14 +51,14 @@ private lemma ward_rel {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 : W 
 
 private lemma evalEval_ψ_two (E : WeierstrassCurve ℚ) (x y : ℚ) :
     (E.ψ 2).evalEval x y = 2 * y + E.a₁ * x + E.a₃ := by
-  rw [WeierstrassCurve.ψ_two, WeierstrassCurve.ψ₂]
-  simp [Polynomial.evalEval, WeierstrassCurve.Affine.polynomialY]
+  rw [ψ_two, WeierstrassCurve.ψ₂]
+  simp [Polynomial.evalEval, polynomialY]
   ring
 
 private lemma evalEval_ψ_three (E : WeierstrassCurve ℚ) (x y : ℚ) :
     (E.ψ 3).evalEval x y =
       3 * x ^ 4 + E.b₂ * x ^ 3 + 3 * E.b₄ * x ^ 2 + 3 * E.b₆ * x + E.b₈ := by
-  rw [WeierstrassCurve.ψ_three, Polynomial.evalEval_C, WeierstrassCurve.Ψ₃]
+  rw [ψ_three, Polynomial.evalEval_C, WeierstrassCurve.Ψ₃]
   simp [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C,
     Polynomial.eval_X, Polynomial.eval_ofNat]
 
@@ -67,9 +67,9 @@ private lemma evalEval_ψ_four (E : WeierstrassCurve ℚ) (x y : ℚ) :
       (2 * y + E.a₁ * x + E.a₃) *
         (2 * x ^ 6 + E.b₂ * x ^ 5 + 5 * E.b₄ * x ^ 4 + 10 * E.b₆ * x ^ 3 +
           10 * E.b₈ * x ^ 2 + (E.b₂ * E.b₈ - E.b₄ * E.b₆) * x + (E.b₄ * E.b₈ - E.b₆ ^ 2)) := by
-  rw [WeierstrassCurve.ψ_four, Polynomial.evalEval_mul, Polynomial.evalEval_C,
+  rw [ψ_four, Polynomial.evalEval_mul, Polynomial.evalEval_C,
     WeierstrassCurve.preΨ₄, WeierstrassCurve.ψ₂]
-  simp [Polynomial.evalEval, WeierstrassCurve.Affine.polynomialY,
+  simp [Polynomial.evalEval, polynomialY,
     Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_pow,
     Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_ofNat]
   ring
@@ -81,10 +81,10 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
     (hψ : ∀ n : ℤ, (W n : ℚ) = (E.ψ n).evalEval x y) :
     let hns : E.toAffine.Nonsingular x y :=
       (E.toAffine.equation_iff_nonsingular_of_Δ_ne_zero hΔ).mp hEq
-    let P : E.toAffine.Point := WeierstrassCurve.Affine.Point.some x y hns
+    let P : E.toAffine.Point := Point.some x y hns
     ∀ n : ℕ, 1 ≤ n →
       ∃ (xn yn : ℚ) (hnsn : E.toAffine.Nonsingular xn yn),
-        n • P = WeierstrassCurve.Affine.Point.some xn yn hnsn ∧
+        n • P = Point.some xn yn hnsn ∧
         xn = x - ((W ((n : ℤ) + 1) : ℚ) * (W ((n : ℤ) - 1) : ℚ)) / (W (n : ℤ) : ℚ) ^ 2 ∧
         2 * yn + E.a₁ * xn + E.a₃ =
           ((W ((n : ℤ) + 2) : ℚ) * (W ((n : ℤ) - 1) : ℚ) ^ 2 -
@@ -101,16 +101,16 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
         10 * E.b₈ * x ^ 2 + (E.b₂ * E.b₈ - E.b₄ * E.b₆) * x + (E.b₄ * E.b₈ - E.b₆ ^ 2)) := by
     rw [hψ 4, evalEval_ψ_four]
   have hEq' : y ^ 2 + E.a₁ * x * y + E.a₃ * y = x ^ 3 + E.a₂ * x ^ 2 + E.a₄ * x + E.a₆ := by
-    simpa [WeierstrassCurve.Affine.equation_iff] using hEq
+    simpa [equation_iff] using hEq
   have hW2_ne : (W 2 : ℚ) ≠ 0 := hWq 2 (by decide)
   have hy_ne_neg : y ≠ E.toAffine.negY x y := by
     intro h
-    rw [WeierstrassCurve.Affine.negY] at h
+    rw [negY] at h
     apply hW2_ne
     rw [hW2]
     linarith
   have hbase1 : ∃ (xn yn : ℚ) (hnsn : E.toAffine.Nonsingular xn yn),
-      (1 : ℕ) • P = WeierstrassCurve.Affine.Point.some xn yn hnsn ∧
+      (1 : ℕ) • P = Point.some xn yn hnsn ∧
       xn = x - ((W ((1 : ℤ) + 1) : ℚ) * (W ((1 : ℤ) - 1) : ℚ)) / (W (1 : ℤ) : ℚ) ^ 2 ∧
       2 * yn + E.a₁ * xn + E.a₃ =
         ((W ((1 : ℤ) + 2) : ℚ) * (W ((1 : ℤ) - 1) : ℚ) ^ 2 -
@@ -123,20 +123,20 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
       field_simp [hW2_ne]
       linarith [hW2]
   have hbase2 : ∃ (xn yn : ℚ) (hnsn : E.toAffine.Nonsingular xn yn),
-      (2 : ℕ) • P = WeierstrassCurve.Affine.Point.some xn yn hnsn ∧
+      (2 : ℕ) • P = Point.some xn yn hnsn ∧
       xn = x - ((W ((2 : ℤ) + 1) : ℚ) * (W ((2 : ℤ) - 1) : ℚ)) / (W (2 : ℤ) : ℚ) ^ 2 ∧
       2 * yn + E.a₁ * xn + E.a₃ =
         ((W ((2 : ℤ) + 2) : ℚ) * (W ((2 : ℤ) - 1) : ℚ) ^ 2 -
           (W ((2 : ℤ) - 2) : ℚ) * (W ((2 : ℤ) + 1) : ℚ) ^ 2) /
         ((W 2 : ℚ) * (W (2 : ℤ) : ℚ) ^ 3) := by
     have h2P : (2 : ℕ) • P = P + P := two_nsmul P
-    rw [h2P, WeierstrassCurve.Affine.Point.add_self_of_Y_ne hy_ne_neg]
+    rw [h2P, Point.add_self_of_Y_ne hy_ne_neg]
     refine ⟨_, _, _, rfl, ?_, ?_⟩
     · have hL : E.toAffine.slope x x y y =
           (3 * x ^ 2 + 2 * E.a₂ * x + E.a₄ - E.a₁ * y) / (W 2 : ℚ) := by
-        rw [WeierstrassCurve.Affine.slope_of_Y_ne rfl hy_ne_neg, WeierstrassCurve.Affine.negY, hW2]
+        rw [slope_of_Y_ne rfl hy_ne_neg, negY, hW2]
         congr 1; ring
-      simp only [WeierstrassCurve.Affine.addX, hL]
+      simp only [addX, hL]
       norm_num [h1]
       field_simp [hW2_ne]
       rw [hW3, hW2]
@@ -145,10 +145,10 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
         -(E.a₁ ^ 2 + 4 * E.a₂ + 12 * x) * hEq'
     · have hL : E.toAffine.slope x x y y =
           (3 * x ^ 2 + 2 * E.a₂ * x + E.a₄ - E.a₁ * y) / (W 2 : ℚ) := by
-        rw [WeierstrassCurve.Affine.slope_of_Y_ne rfl hy_ne_neg, WeierstrassCurve.Affine.negY, hW2]
+        rw [slope_of_Y_ne rfl hy_ne_neg, negY, hW2]
         congr 1; ring
       have hx2 : E.toAffine.addX x x (E.toAffine.slope x x y y) - x = -(W 3 : ℚ) / (W 2 : ℚ) ^ 2 := by
-        simp only [WeierstrassCurve.Affine.addX, hL]
+        simp only [addX, hL]
         field_simp [hW2_ne]
         rw [hW3, hW2]
         simp only [WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆, WeierstrassCurve.b₈]
@@ -158,8 +158,8 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
             E.a₁ * E.toAffine.addX x x (E.toAffine.slope x x y y) + E.a₃ =
           -(2 * E.toAffine.slope x x y y + E.a₁) *
             (E.toAffine.addX x x (E.toAffine.slope x x y y) - x) - (W 2 : ℚ) := by
-        simp only [WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negY,
-          WeierstrassCurve.Affine.negAddY, hW2]
+        simp only [addY, negY,
+          negAddY, hW2]
         ring
       rw [hline2, hx2, hL]
       norm_num [h0, h1]
@@ -210,7 +210,7 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
         · exact hWkm1_ne h2'
       · exact pow_ne_zero 2 hWk_ne hden
     have hPkp1 : (k + 1) • P = k • P + P := add_nsmul P k 1
-    rw [hPkp1, hPk, WeierstrassCurve.Affine.Point.add_of_X_ne hxk_ne]
+    rw [hPkp1, hPk, Point.add_of_X_ne hxk_ne]
     refine ⟨_, _, _, rfl, ?_, ?_⟩
     · -- Compute x_{k+1} via x(Q + P) - x(Q - P) = -W(2)*(2y_k + a1 x_k + a3)/(x_k - x)^2
       clear hbase1 hbase2 ih
@@ -219,20 +219,20 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
         calc k • P + (-P) = ((k - 1) + 1) • P + (-P) := by rw [hksub]
           _ = (k - 1) • P + P + (-P) := by rw [add_nsmul, one_smul]
           _ = (k - 1) • P := by abel
-      rw [hPk, WeierstrassCurve.Affine.Point.neg_some,
-        WeierstrassCurve.Affine.Point.add_of_X_ne hxk_ne, hPkm1] at hPkm1_eq
+      rw [hPk, Point.neg_some,
+        Point.add_of_X_ne hxk_ne, hPkm1] at hPkm1_eq
       have hxkm1_add : E.toAffine.addX xk x (E.toAffine.slope xk x yk (E.toAffine.negY x y)) = xkm1 := by
-        exact (WeierstrassCurve.Affine.Point.some.inj hPkm1_eq).1
+        exact (Point.some.inj hPkm1_eq).1
       let Lp := E.toAffine.slope xk x yk y
       let Lm := E.toAffine.slope xk x yk (E.toAffine.negY x y)
-      have hLp : Lp = (yk - y) / (xk - x) := WeierstrassCurve.Affine.slope_of_X_ne hxk_ne
+      have hLp : Lp = (yk - y) / (xk - x) := slope_of_X_ne hxk_ne
       have hLm : Lm = (yk - E.toAffine.negY x y) / (xk - x) :=
-        WeierstrassCurve.Affine.slope_of_X_ne hxk_ne
+        slope_of_X_ne hxk_ne
       have hdiff : E.toAffine.addX xk x Lp - xkm1 =
           -(W 2 : ℚ) * (2 * yk + E.a₁ * xk + E.a₃) / (xk - x) ^ 2 := by
         rw [← hxkm1_add]
         change E.toAffine.addX xk x Lp - E.toAffine.addX xk x Lm = _
-        simp only [WeierstrassCurve.Affine.addX, hLp, hLm, WeierstrassCurve.Affine.negY, hW2]
+        simp only [addX, hLp, hLm, negY, hW2]
         have hsub_ne : xk - x ≠ 0 := sub_ne_zero.mpr hxk_ne
         field_simp [hsub_ne]
         ring
@@ -261,18 +261,18 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
       clear hbase1 hbase2 ih
       let Lp := E.toAffine.slope xk x yk y
       let xkp1 := E.toAffine.addX xk x Lp
-      have hLp : Lp = (yk - y) / (xk - x) := WeierstrassCurve.Affine.slope_of_X_ne hxk_ne
+      have hLp : Lp = (yk - y) / (xk - x) := slope_of_X_ne hxk_ne
       have hPkm1_eq : k • P + (-P) = (k - 1) • P := by
         have hksub : (k - 1) + 1 = k := by omega
         calc k • P + (-P) = ((k - 1) + 1) • P + (-P) := by rw [hksub]
           _ = (k - 1) • P + P + (-P) := by rw [add_nsmul, one_smul]
           _ = (k - 1) • P := by abel
-      rw [hPk, WeierstrassCurve.Affine.Point.neg_some,
-        WeierstrassCurve.Affine.Point.add_of_X_ne hxk_ne, hPkm1] at hPkm1_eq
+      rw [hPk, Point.neg_some,
+        Point.add_of_X_ne hxk_ne, hPkm1] at hPkm1_eq
       have hxkm1_add : E.toAffine.addX xk x (E.toAffine.slope xk x yk (E.toAffine.negY x y)) = xkm1 :=
-        (WeierstrassCurve.Affine.Point.some.inj hPkm1_eq).1
+        (Point.some.inj hPkm1_eq).1
       have hLm : E.toAffine.slope xk x yk (E.toAffine.negY x y) =
-          (yk - E.toAffine.negY x y) / (xk - x) := WeierstrassCurve.Affine.slope_of_X_ne hxk_ne
+          (yk - E.toAffine.negY x y) / (xk - x) := slope_of_X_ne hxk_ne
       have hsub_ne : xk - x ≠ 0 := sub_ne_zero.mpr hxk_ne
       have hcast_km1 : ((k - 1 : ℕ) : ℤ) = (k : ℤ) - 1 := by omega
       have hxkm1' : xkm1 = x - ((W (k : ℤ) : ℚ) * (W ((k : ℤ) - 2) : ℚ)) / (W ((k : ℤ) - 1) : ℚ) ^ 2 := by
@@ -284,7 +284,7 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
         have hdiff : xkp1 - xkm1 = -(W 2 : ℚ) * (2 * yk + E.a₁ * xk + E.a₃) / (xk - x) ^ 2 := by
           dsimp only [xkp1]
           rw [← hxkm1_add, hLm, hLp]
-          simp only [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.negY, hW2]
+          simp only [addX, negY, hW2]
           field_simp [hsub_ne]
           ring
         have hsub_eq : xk - x = -((W ((k : ℤ) + 1) : ℚ) * (W ((k : ℤ) - 1) : ℚ)) / (W (k : ℤ) : ℚ) ^ 2 := by
@@ -305,8 +305,8 @@ private lemma nsmul_coords {W : ℤ → ℤ} (hw : IsEllipticDvdSequence W) (h1 
       have hline : 2 * E.toAffine.addY xk x yk Lp + E.a₁ * xkp1 + E.a₃ =
           -((2 * yk + E.a₁ * xk + E.a₃ - (W 2 : ℚ)) / (xk - x) * (xkp1 - x) + (W 2 : ℚ)) := by
         dsimp only [xkp1]
-        simp only [WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negY,
-          WeierstrassCurve.Affine.negAddY, hLp, hW2]
+        simp only [addY, negY,
+          negAddY, hLp, hW2]
         field_simp [hsub_ne]
         ring
       rw [hline, hyk]
@@ -396,7 +396,7 @@ private lemma valGe_pow {p : ℕ} [Fact p.Prime] {k : ℤ} {q : ℚ} (m : ℕ) (
 private lemma valGe_of_nat (p : ℕ) [Fact p.Prime] (n : ℕ) : ValGe p 0 (n : ℚ) := by
   right; rw [padicValRat.of_nat]; exact Nat.cast_nonneg _
 
-private lemma val_add_eq_of_valGe_gt {p : ℕ} [Fact p.Prime] {q r : ℚ}
+private lemma vadd {p : ℕ} [Fact p.Prime] {q r : ℚ}
     (hq : q ≠ 0) (hr : ValGe p (padicValRat p q + 1) r) :
     q + r ≠ 0 ∧ padicValRat p (q + r) = padicValRat p q := by
   rcases hr with rfl | hr
@@ -417,20 +417,20 @@ private lemma val_add_eq_of_valGe_gt {p : ℕ} [Fact p.Prime] {q r : ℚ}
   · have hmin := padicValRat.min_le_padicValRat_add (p := p) hqr
     omega
 
-private lemma val_one_sub_of_valGe_pos {p : ℕ} [Fact p.Prime] {r : ℚ} (hr : ValGe p 1 r) :
+private lemma vsub {p : ℕ} [Fact p.Prime] {r : ℚ} (hr : ValGe p 1 r) :
     1 - r ≠ 0 ∧ padicValRat p (1 - r) = 0 := by
   rw [sub_eq_add_neg]
-  have h := val_add_eq_of_valGe_gt (p := p) (q := (1 : ℚ)) (r := -r) one_ne_zero
+  have h := vadd (p := p) (q := (1 : ℚ)) (r := -r) one_ne_zero
     (by rw [padicValRat.one]; simpa using valGe_neg hr)
   simpa [padicValRat.one] using h
 
-private lemma val_one_add_of_valGe_pos {p : ℕ} [Fact p.Prime] {r : ℚ} (hr : ValGe p 1 r) :
+private lemma vadd1 {p : ℕ} [Fact p.Prime] {r : ℚ} (hr : ValGe p 1 r) :
     1 + r ≠ 0 ∧ padicValRat p (1 + r) = 0 := by
-  have h := val_add_eq_of_valGe_gt (p := p) (q := (1 : ℚ)) (r := r) one_ne_zero
+  have h := vadd (p := p) (q := (1 : ℚ)) (r := r) one_ne_zero
     (by rw [padicValRat.one]; simpa using hr)
   simpa [padicValRat.one] using h
 
-private lemma valGe_div_of_val_zero {p : ℕ} [Fact p.Prime] {k : ℤ} {q r : ℚ}
+private lemma vdiv {p : ℕ} [Fact p.Prime] {k : ℤ} {q r : ℚ}
     (hq : ValGe p k q) (hr0 : r ≠ 0) (hr : padicValRat p r = 0) :
     ValGe p k (q / r) := by
   rcases hq with rfl | hq
@@ -448,7 +448,7 @@ private def scaleCurve (E : WeierstrassCurve ℚ) (u : ℚ) : WeierstrassCurve �
 
 private lemma scaleCurve_equation (E : WeierstrassCurve ℚ) (u : ℚ) (hu : u ≠ 0) (x y : ℚ) :
     (scaleCurve E u).toAffine.Equation (u ^ 2 * x) (u ^ 3 * y) ↔ E.toAffine.Equation x y := by
-  simp only [WeierstrassCurve.Affine.equation_iff, scaleCurve]
+  simp only [equation_iff, scaleCurve]
   constructor
   · intro h
     have h6 : u ^ 6 ≠ 0 := pow_ne_zero 6 hu
@@ -475,8 +475,8 @@ private noncomputable def scalePointHom (E : WeierstrassCurve ℚ) (u : ℚ) (hu
   refine
     { toFun := fun P => match P with
         | 0 => 0
-        | WeierstrassCurve.Affine.Point.some x y h =>
-            WeierstrassCurve.Affine.Point.some (u ^ 2 * x) (u ^ 3 * y) (hns_map h)
+        | Point.some x y h =>
+            Point.some (u ^ 2 * x) (u ^ 3 * y) (hns_map h)
       map_zero' := rfl
       map_add' := ?_ }
   rintro (_ | ⟨x₁, y₁, h₁⟩) (_ | ⟨x₂, y₂, h₂⟩)
@@ -485,20 +485,20 @@ private noncomputable def scalePointHom (E : WeierstrassCurve ℚ) (u : ℚ) (hu
   · rfl
   · have hnegY : (scaleCurve E u).toAffine.negY (u ^ 2 * x₂) (u ^ 3 * y₂) =
         u ^ 3 * E.toAffine.negY x₂ y₂ := by
-      simp only [WeierstrassCurve.Affine.negY, scaleCurve]; ring
+      simp only [negY, scaleCurve]; ring
     by_cases hxy : x₁ = x₂ ∧ y₁ = E.toAffine.negY x₂ y₂
     · have h1' : u ^ 2 * x₁ = u ^ 2 * x₂ := by rw [hxy.1]
       have h2' : u ^ 3 * y₁ = (scaleCurve E u).toAffine.negY (u ^ 2 * x₂) (u ^ 3 * y₂) := by
         rw [hnegY, hxy.2]
-      rw [WeierstrassCurve.Affine.Point.add_of_Y_eq hxy.1 hxy.2,
-        WeierstrassCurve.Affine.Point.add_of_Y_eq h1' h2']
+      rw [Point.add_of_Y_eq hxy.1 hxy.2,
+        Point.add_of_Y_eq h1' h2']
     · have hxy' : ¬(u ^ 2 * x₁ = u ^ 2 * x₂ ∧
           u ^ 3 * y₁ = (scaleCurve E u).toAffine.negY (u ^ 2 * x₂) (u ^ 3 * y₂)) := by
         rintro ⟨hx', hy'⟩
         rw [hnegY] at hy'
         exact hxy ⟨mul_left_cancel₀ (pow_ne_zero 2 hu) hx',
           mul_left_cancel₀ (pow_ne_zero 3 hu) hy'⟩
-      rw [WeierstrassCurve.Affine.Point.add_some hxy, WeierstrassCurve.Affine.Point.add_some hxy']
+      rw [Point.add_some hxy, Point.add_some hxy']
       have hslope : (scaleCurve E u).toAffine.slope (u ^ 2 * x₁) (u ^ 2 * x₂)
           (u ^ 3 * y₁) (u ^ 3 * y₂) = u * E.toAffine.slope x₁ x₂ y₁ y₂ := by
         by_cases hx : x₁ = x₂
@@ -506,22 +506,22 @@ private noncomputable def scalePointHom (E : WeierstrassCurve ℚ) (u : ℚ) (hu
           have hx' : u ^ 2 * x₁ = u ^ 2 * x₂ := by rw [hx]
           have hy' : u ^ 3 * y₁ ≠ (scaleCurve E u).toAffine.negY (u ^ 2 * x₂) (u ^ 3 * y₂) := by
             rw [hnegY]; exact fun h => hy (mul_left_cancel₀ (pow_ne_zero 3 hu) h)
-          rw [WeierstrassCurve.Affine.slope_of_Y_ne hx hy,
-            WeierstrassCurve.Affine.slope_of_Y_ne hx' hy']
-          simp only [WeierstrassCurve.Affine.negY, scaleCurve]
+          rw [slope_of_Y_ne hx hy,
+            slope_of_Y_ne hx' hy']
+          simp only [negY, scaleCurve]
           field_simp [hu]
         · have hx' : u ^ 2 * x₁ ≠ u ^ 2 * x₂ :=
             fun h => hx (mul_left_cancel₀ (pow_ne_zero 2 hu) h)
-          rw [WeierstrassCurve.Affine.slope_of_X_ne hx, WeierstrassCurve.Affine.slope_of_X_ne hx']
+          rw [slope_of_X_ne hx, slope_of_X_ne hx']
           field_simp [hu]
       dsimp only
       congr 1
-      · rw [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.addX, hslope]
+      · rw [addX, addX, hslope]
         simp only [scaleCurve]; ring
-      · rw [WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.addY,
-          WeierstrassCurve.Affine.negY, WeierstrassCurve.Affine.negY,
-          WeierstrassCurve.Affine.negAddY, WeierstrassCurve.Affine.negAddY,
-          WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.addX, hslope]
+      · rw [addY, addY,
+          negY, negY,
+          negAddY, negAddY,
+          addX, addX, hslope]
         simp only [scaleCurve]; ring
 
 /- ### Part 4: Formal-group filtration on a `p`-integral curve with `v_p(a_i) ≥ 1` -/
@@ -539,7 +539,7 @@ private lemma val_x_y_of_neg {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
     y ≠ 0 ∧ ∃ r : ℕ, 1 ≤ r ∧
       padicValRat p x = -2 * (r : ℤ) ∧ padicValRat p y = -3 * (r : ℤ) := by
   have hEq' : y ^ 2 + E.a₁ * x * y + E.a₃ * y = x ^ 3 + E.a₂ * x ^ 2 + E.a₄ * x + E.a₆ := by
-    simpa [WeierstrassCurve.Affine.equation_iff] using hEq
+    simpa [equation_iff] using hEq
   set u := padicValRat p x
   have hx3 : x ^ 3 ≠ 0 := pow_ne_zero 3 hx0
   have hvx3 : padicValRat p (x ^ 3) = 3 * u := by rw [padicValRat.pow x]; ring
@@ -554,7 +554,7 @@ private lemma val_x_y_of_neg {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
     exact valGe_add (valGe_add h1 h2) h3
   have hrhs_val : x ^ 3 + (E.a₂ * x ^ 2 + E.a₄ * x + E.a₆) ≠ 0 ∧
       padicValRat p (x ^ 3 + (E.a₂ * x ^ 2 + E.a₄ * x + E.a₆)) = 3 * u := by
-    have := val_add_eq_of_valGe_gt hx3 (by rwa [hvx3])
+    have := vadd hx3 (by rwa [hvx3])
     rwa [hvx3] at this
   have hlhs_eq : y ^ 2 + E.a₁ * x * y + E.a₃ * y = x ^ 3 + (E.a₂ * x ^ 2 + E.a₄ * x + E.a₆) := by
     linarith [hEq']
@@ -578,7 +578,7 @@ private lemma val_x_y_of_neg {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
           have := valGe_mul hE.a3 (Or.inr (le_refl v) : ValGe p v y)
           exact valGe_mono (by omega) this
         exact valGe_add h1 h2
-      have hlhs_val := val_add_eq_of_valGe_gt (pow_ne_zero 2 hy0) (by rwa [hvy2])
+      have hlhs_val := vadd (pow_ne_zero 2 hy0) (by rwa [hvy2])
       have heq_add : y ^ 2 + (E.a₁ * x * y + E.a₃ * y) = x ^ 3 + (E.a₂ * x ^ 2 + E.a₄ * x + E.a₆) := by
         linarith [hlhs_eq]
       rw [heq_add, hrhs_val.2, hvy2] at hlhs_val
@@ -602,12 +602,12 @@ private lemma val_x_y_of_neg {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
   refine ⟨hy0, ((-u) / 2).toNat, by omega, by omega, by omega⟩
 
 private def InFilt (E : WeierstrassCurve ℚ) (p r : ℕ) (Q : E.toAffine.Point) : Prop :=
-  Q = 0 ∨ ∃ x y h, Q = WeierstrassCurve.Affine.Point.some x y h ∧
+  Q = 0 ∨ ∃ x y h, Q = Point.some x y h ∧
     x ≠ 0 ∧ padicValRat p x ≤ -2 * (r : ℤ)
 
 private def param {E : WeierstrassCurve ℚ} : E.toAffine.Point → ℚ
   | 0 => 0
-  | WeierstrassCurve.Affine.Point.some x y _ => -x / y
+  | Point.some x y _ => -x / y
 
 private lemma inFilt_mono {E : WeierstrassCurve ℚ} {p r₁ r₂ : ℕ} (h : r₁ ≤ r₂)
     {Q : E.toAffine.Point} (hQ : InFilt E p r₂ Q) : InFilt E p r₁ Q := by
@@ -615,7 +615,7 @@ private lemma inFilt_mono {E : WeierstrassCurve ℚ} {p r₁ r₂ : ℕ} (h : r�
   · exact Or.inl rfl
   · exact Or.inr ⟨x, y, hns, rfl, hx0, by omega⟩
 
-private lemma param_val_of_inFilt {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
+private lemma pvi {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
     (hE : PIntegralCurve E p) {r : ℕ} (hr : 1 ≤ r)
     {x y : ℚ} (hns : E.toAffine.Nonsingular x y)
     (hx0 : x ≠ 0) (hxval : padicValRat p x ≤ -2 * (r : ℤ)) :
@@ -640,18 +640,18 @@ private lemma tw_curve_eq {E : WeierstrassCurve ℚ} {x y : ℚ}
     w = t ^ 3 + E.a₁ * t * w + E.a₂ * t ^ 2 * w + E.a₃ * w ^ 2 +
       E.a₄ * t * w ^ 2 + E.a₆ * w ^ 3 := by
   have hEq' : y ^ 2 + E.a₁ * x * y + E.a₃ * y = x ^ 3 + E.a₂ * x ^ 2 + E.a₄ * x + E.a₆ := by
-    simpa [WeierstrassCurve.Affine.equation_iff] using hEq
+    simpa [equation_iff] using hEq
   dsimp only
   field_simp [hy0]
   linear_combination -hEq'
 
-private lemma neg_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
+private lemma ninp {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
     (hE : PIntegralCurve E p) {r : ℕ} (hr : 1 ≤ r) {Q : E.toAffine.Point}
     (hQ : InFilt E p r Q) :
     InFilt E p r (-Q) ∧ ValGe p (2 * (r : ℤ) + 1) (param (-Q) + param Q) := by
   rcases hQ with rfl | ⟨x, y, hns, rfl, hx0, hxval⟩
-  · exact ⟨Or.inl WeierstrassCurve.Affine.Point.neg_zero, by simp [param, ValGe]⟩
-  obtain ⟨hy0, ht0, hw0, hvt_ge, _, _, hvw⟩ := param_val_of_inFilt hE hr hns hx0 hxval
+  · exact ⟨Or.inl Point.neg_zero, by simp [param, ValGe]⟩
+  obtain ⟨hy0, ht0, hw0, hvt_ge, _, _, hvw⟩ := pvi hE hr hns hx0 hxval
   set t := -x / y
   set w := -1 / y
   have hvt : ValGe p (r : ℤ) t := Or.inr hvt_ge
@@ -662,16 +662,16 @@ private lemma neg_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
   have hU_val : U ≠ 0 ∧ padicValRat p U = 0 := by
     have hUeq : U = 1 - (E.a₁ * t + E.a₃ * w) := by dsimp only [U]; ring
     rw [hUeq]
-    exact val_one_sub_of_valGe_pos (valGe_mono (by omega) hU_tail)
+    exact vsub (valGe_mono (by omega) hU_tail)
   have hnegY : E.toAffine.negY x y = U / w := by
     dsimp only [U, t, w]
-    rw [WeierstrassCurve.Affine.negY]
+    rw [negY]
     field_simp [hy0]
     ring
-  have hsum : param (-WeierstrassCurve.Affine.Point.some x y hns) +
-      param (WeierstrassCurve.Affine.Point.some x y hns) =
+  have hsum : param (-Point.some x y hns) +
+      param (Point.some x y hns) =
       t * (-(E.a₁ * t + E.a₃ * w)) / U := by
-    rw [WeierstrassCurve.Affine.Point.neg_some]
+    rw [Point.neg_some]
     change -x / E.toAffine.negY x y + (-x / y) = _
     have hx_eq : x = t / w := by dsimp only [t, w]; field_simp [hy0]
     have hsecond : -x / y = t := rfl
@@ -679,12 +679,12 @@ private lemma neg_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
     field_simp [hw0, hU_val.1]
     dsimp only [U]
     ring
-  refine ⟨Or.inr ⟨x, E.toAffine.negY x y, _, WeierstrassCurve.Affine.Point.neg_some hns, hx0, hxval⟩, ?_⟩
+  refine ⟨Or.inr ⟨x, E.toAffine.negY x y, _, Point.neg_some hns, hx0, hxval⟩, ?_⟩
   rw [hsum]
-  exact valGe_div_of_val_zero
+  exact vdiv
     (valGe_mono (by omega) (valGe_mul hvt (valGe_neg hU_tail))) hU_val.1 hU_val.2
 
-private lemma cubic_vieta_identities {a₁ a₂ a₃ a₄ a₆ t₁ t₂ w₁ w₂ lam nu : ℚ}
+private lemma cvi {a₁ a₂ a₃ a₄ a₆ t₁ t₂ w₁ w₂ lam nu : ℚ}
     (h1 : w₁ = t₁ ^ 3 + a₁ * t₁ * w₁ + a₂ * t₁ ^ 2 * w₁ + a₃ * w₁ ^ 2 + a₄ * t₁ * w₁ ^ 2 + a₆ * w₁ ^ 3)
     (h2 : w₂ = t₂ ^ 3 + a₁ * t₂ * w₂ + a₂ * t₂ ^ 2 * w₂ + a₃ * w₂ ^ 2 + a₄ * t₂ * w₂ ^ 2 + a₆ * w₂ ^ 3)
     (hl1 : w₁ = lam * t₁ + nu) (hl2 : w₂ = lam * t₂ + nu)
@@ -785,13 +785,13 @@ private lemma add_inFilt_finish {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Pri
     (hnu3 : nu ^ 3 = c3 * w₁ * w₂ * w₃)
     (hsumx : -(nu * lam ^ 2 + E.a₁ * nu ^ 2 * lam - E.a₂ * nu ^ 3) =
       -c3 * (t₁ * w₂ * w₃ + w₁ * t₂ * w₃ + w₁ * w₂ * t₃)) :
-    InFilt E p r (WeierstrassCurve.Affine.Point.some x₁ y₁ hns₁ +
-        WeierstrassCurve.Affine.Point.some x₂ y₂ hns₂) ∧
+    InFilt E p r (Point.some x₁ y₁ hns₁ +
+        Point.some x₂ y₂ hns₂) ∧
       ValGe p (2 * (r : ℤ) + 1)
-        (param (WeierstrassCurve.Affine.Point.some x₁ y₁ hns₁ +
-            WeierstrassCurve.Affine.Point.some x₂ y₂ hns₂) -
-          (param (WeierstrassCurve.Affine.Point.some x₁ y₁ hns₁) +
-            param (WeierstrassCurve.Affine.Point.some x₂ y₂ hns₂))) := by
+        (param (Point.some x₁ y₁ hns₁ +
+            Point.some x₂ y₂ hns₂) -
+          (param (Point.some x₁ y₁ hns₁) +
+            param (Point.some x₂ y₂ hns₂))) := by
   have hw₃_ne : w₃ ≠ 0 := by
     intro h0
     rw [h0, mul_zero] at hnu3
@@ -799,7 +799,7 @@ private lemma add_inFilt_finish {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Pri
   have hvt₃_ge : ValGe p (r : ℤ) t₃ := by
     rw [ht₃_def]
     have hdiv : ValGe p (2 * (r : ℤ) + 1) (c2 / c3) :=
-      valGe_div_of_val_zero hc2_ge hc3_val.1 hc3_val.2
+      vdiv hc2_ge hc3_val.1 hc3_val.2
     exact valGe_sub (valGe_sub (valGe_neg hvt₁) hvt₂) (valGe_mono (by omega) hdiv)
   have hvw₃_ge : ValGe p (3 * (r : ℤ)) w₃ := by
     rw [hw₃_def]
@@ -809,7 +809,7 @@ private lemma add_inFilt_finish {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Pri
     have hD3_eq : D3 = 1 - (E.a₁ * t₃ + E.a₂ * t₃ ^ 2 + E.a₃ * w₃ + E.a₄ * t₃ * w₃ + E.a₆ * w₃ ^ 2) := by
       dsimp only [D3]; ring
     rw [hD3_eq]
-    apply val_one_sub_of_valGe_pos
+    apply vsub
     have g1 : ValGe p 1 (E.a₁ * t₃) := valGe_mono (by omega) (valGe_mul hE.a1 hvt₃_ge)
     have g2 : ValGe p 1 (E.a₂ * t₃ ^ 2) := valGe_mono (by omega) (valGe_mul hE.a2 (valGe_pow 2 hvt₃_ge))
     have g3 : ValGe p 1 (E.a₃ * w₃) := valGe_mono (by omega) (valGe_mul hE.a3 hvw₃_ge)
@@ -834,7 +834,7 @@ private lemma add_inFilt_finish {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Pri
   have hx2 : x₂ = t₂ / w₂ := by rw [ht₂_def, hw₂_def]; field_simp [hy₂0]
   have hy1 : y₁ = -1 / w₁ := by rw [hw₁_def]; field_simp [hy₁0]
   have haddX : E.toAffine.addX x₁ x₂ L = t₃ / w₃ := by
-    simp only [WeierstrassCurve.Affine.addX, L, hslope]
+    simp only [addX, L, hslope]
     rw [hx1, hx2]
     have hc3w_ne : c3 * w₁ * w₂ * w₃ ≠ 0 :=
       mul_ne_zero (mul_ne_zero (mul_ne_zero hc3_val.1 hw₁0) hw₂0) hw₃_ne
@@ -853,7 +853,7 @@ private lemma add_inFilt_finish {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Pri
       exact mul_left_cancel₀ hc3w_ne h2
     linarith
   have hnegAddY : E.toAffine.negAddY x₁ x₂ y₁ L = -1 / w₃ := by
-    rw [WeierstrassCurve.Affine.negAddY, haddX, hx1, hy1]
+    rw [negAddY, haddX, hx1, hy1]
     dsimp only [L]
     rw [hslope]
     field_simp [hnu_ne, hw₁0, hw₃_ne]
@@ -865,21 +865,21 @@ private lemma add_inFilt_finish {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Pri
   have hU3_val : U3 ≠ 0 ∧ padicValRat p U3 = 0 := by
     have hU3_eq : U3 = 1 - (E.a₁ * t₃ + E.a₃ * w₃) := by dsimp only [U3]; ring
     rw [hU3_eq]
-    exact val_one_sub_of_valGe_pos (valGe_mono (by omega) hU3_tail)
+    exact vsub (valGe_mono (by omega) hU3_tail)
   have haddY : E.toAffine.addY x₁ x₂ y₁ L = U3 / w₃ := by
-    rw [WeierstrassCurve.Affine.addY, WeierstrassCurve.Affine.negY, haddX, hnegAddY]
+    rw [addY, negY, haddX, hnegAddY]
     dsimp only [U3]
     field_simp [hw₃_ne]
-  rw [WeierstrassCurve.Affine.Point.add_some hxy]
+  rw [Point.add_some hxy]
   have hx3_ne : E.toAffine.addX x₁ x₂ L ≠ 0 := by
     rw [haddX]; exact div_ne_zero ht₃_ne hw₃_ne
   have hx3_val : padicValRat p (E.toAffine.addX x₁ x₂ L) ≤ -2 * (r : ℤ) := by
     rw [haddX, padicValRat.div ht₃_ne hw₃_ne, hvw₃_eq]; omega
   refine ⟨Or.inr ⟨_, _, _, rfl, hx3_ne, hx3_val⟩, ?_⟩
-  have hparam_diff : param (WeierstrassCurve.Affine.Point.some _ _
-      (WeierstrassCurve.Affine.nonsingular_add hns₁ hns₂ hxy)) -
-      (param (WeierstrassCurve.Affine.Point.some x₁ y₁ hns₁) +
-        param (WeierstrassCurve.Affine.Point.some x₂ y₂ hns₂)) =
+  have hparam_diff : param (Point.some _ _
+      (nonsingular_add hns₁ hns₂ hxy)) -
+      (param (Point.some x₁ y₁ hns₁) +
+        param (Point.some x₂ y₂ hns₂)) =
       (c2 / c3 + (t₁ + t₂) * (E.a₁ * t₃ + E.a₃ * w₃)) / U3 := by
     change -(E.toAffine.addX x₁ x₂ L) / (E.toAffine.addY x₁ x₂ y₁ L) - (-x₁ / y₁ + -x₂ / y₂) = _
     rw [← ht₁_def, ← ht₂_def, haddX, haddY]
@@ -889,12 +889,12 @@ private lemma add_inFilt_finish {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Pri
     field_simp [hc3_val.1] at ht3' ⊢
     linear_combination -ht3'
   rw [hparam_diff]
-  exact valGe_div_of_val_zero
-    (valGe_add (valGe_div_of_val_zero hc2_ge hc3_val.1 hc3_val.2)
+  exact vdiv
+    (valGe_add (vdiv hc2_ge hc3_val.1 hc3_val.2)
       (valGe_mono (by omega) (valGe_mul (valGe_add hvt₁ hvt₂) hU3_tail)))
     hU3_val.1 hU3_val.2
 
-private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
+private lemma ainp {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
     (hE : PIntegralCurve E p) {r : ℕ} (hr : 1 ≤ r) {Q₁ Q₂ : E.toAffine.Point}
     (hQ₁ : InFilt E p r Q₁) (hQ₂ : InFilt E p r Q₂) :
     InFilt E p r (Q₁ + Q₂) ∧
@@ -906,22 +906,22 @@ private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
   · refine ⟨by rw [add_zero]; exact Or.inr ⟨x₁, y₁, hns₁, rfl, hx₁0, hx₁val⟩, ?_⟩
     simp [param, ValGe]
   by_cases hxy : x₁ = x₂ ∧ y₁ = E.toAffine.negY x₂ y₂
-  · rw [WeierstrassCurve.Affine.Point.add_of_Y_eq hxy.1 hxy.2]
+  · rw [Point.add_of_Y_eq hxy.1 hxy.2]
     refine ⟨Or.inl rfl, ?_⟩
-    have hP1 : WeierstrassCurve.Affine.Point.some x₁ y₁ hns₁ =
-        -WeierstrassCurve.Affine.Point.some x₂ y₂ hns₂ := by
-      rw [WeierstrassCurve.Affine.Point.neg_some]
+    have hP1 : Point.some x₁ y₁ hns₁ =
+        -Point.some x₂ y₂ hns₂ := by
+      rw [Point.neg_some]
       congr 1
       exact hxy.1
       exact hxy.2
     rw [hP1]
-    have hneg := (neg_inFilt_and_param hE hr (Or.inr ⟨x₂, y₂, hns₂, rfl, hx₂0, hx₂val⟩)).2
+    have hneg := (ninp hE hr (Or.inr ⟨x₂, y₂, hns₂, rfl, hx₂0, hx₂val⟩)).2
     have h0 : param (0 : E.toAffine.Point) = 0 := rfl
     rw [h0, zero_sub]
     exact valGe_neg hneg
   · -- Non-cancelling addition of two points in E'_r
-    obtain ⟨hy₁0, ht₁0, hw₁0, hvt₁_ge, _, _, hvw₁⟩ := param_val_of_inFilt hE hr hns₁ hx₁0 hx₁val
-    obtain ⟨hy₂0, ht₂0, hw₂0, hvt₂_ge, _, _, hvw₂⟩ := param_val_of_inFilt hE hr hns₂ hx₂0 hx₂val
+    obtain ⟨hy₁0, ht₁0, hw₁0, hvt₁_ge, _, _, hvw₁⟩ := pvi hE hr hns₁ hx₁0 hx₁val
+    obtain ⟨hy₂0, ht₂0, hw₂0, hvt₂_ge, _, _, hvw₂⟩ := pvi hE hr hns₂ hx₂0 hx₂val
     set t₁ := -x₁ / y₁
     set w₁ := -1 / y₁
     set t₂ := -x₂ / y₂
@@ -945,7 +945,7 @@ private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
           E.a₄ * t₂ * (w₁ + w₂) + E.a₆ * (w₁ ^ 2 + w₁ * w₂ + w₂ ^ 2)) := by
         dsimp only [A]; ring
       rw [hA_eq]
-      apply val_one_sub_of_valGe_pos
+      apply vsub
       have g1 : ValGe p 1 (E.a₁ * t₂) := valGe_mono (by omega) (valGe_mul hE.a1 hvt₂)
       have g2 : ValGe p 1 (E.a₂ * t₂ ^ 2) := valGe_mono (by omega) (valGe_mul hE.a2 (valGe_pow 2 hvt₂))
       have hw12 : ValGe p (3 * (r : ℤ)) (w₁ + w₂) := valGe_add hvw₁' hvw₂'
@@ -971,7 +971,7 @@ private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
       exact valGe_add (valGe_add (valGe_add (valGe_add (valGe_add g1 g2) g3) g4) g5) g6
     set lam := B / A
     set nu := w₁ - lam * t₁
-    have hlam_ge : ValGe p (2 * (r : ℤ)) lam := valGe_div_of_val_zero hB_ge hA_val.1 hA_val.2
+    have hlam_ge : ValGe p (2 * (r : ℤ)) lam := vdiv hB_ge hA_val.1 hA_val.2
     have hnu_ge : ValGe p (3 * (r : ℤ)) nu :=
       valGe_sub hvw₁' (valGe_mono (by omega) (valGe_mul hlam_ge hvt₁))
     have hl1 : w₁ = lam * t₁ + nu := by dsimp only [nu]; ring
@@ -997,7 +997,7 @@ private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
     have hnu_ne_and_slope : nu ≠ 0 ∧ E.toAffine.slope x₁ x₂ y₁ y₂ = lam / nu := by
       by_cases hx : x₁ = x₂
       · have hy : y₁ ≠ E.toAffine.negY x₂ y₂ := fun h => hxy ⟨hx, h⟩
-        have hy12 : y₁ = y₂ := WeierstrassCurve.Affine.Y_eq_of_Y_ne hns₁.1 hns₂.1 hx hy
+        have hy12 : y₁ = y₂ := Y_eq_of_Y_ne hns₁.1 hns₂.1 hx hy
         have hteq : t₁ = t₂ := by dsimp only [t₁, t₂]; rw [hx, hy12]
         have hweq : w₁ = w₂ := by dsimp only [w₁, w₂]; rw [hy12]
         have hA_eq : A = 1 - E.a₁ * t₁ - E.a₂ * t₁ ^ 2 - 2 * E.a₃ * w₁ -
@@ -1008,11 +1008,11 @@ private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
         have hnu_id : nu * A = w₁ ^ 2 * (y₁ - E.toAffine.negY x₁ y₁) := by
           have hnuA : nu * A = w₁ * A - t₁ * B := by
             dsimp only [nu, lam]; field_simp [hA_val.1]
-          rw [hnuA, hA_eq, hB_eq, WeierstrassCurve.Affine.negY]
+          rw [hnuA, hA_eq, hB_eq, negY]
           dsimp only [t₁, w₁]
           have hEq1' : y₁ ^ 2 + E.a₁ * x₁ * y₁ + E.a₃ * y₁ =
               x₁ ^ 3 + E.a₂ * x₁ ^ 2 + E.a₄ * x₁ + E.a₆ := by
-            simpa [WeierstrassCurve.Affine.equation_iff] using hns₁.1
+            simpa [equation_iff] using hns₁.1
           field_simp [hy₁0]
           linear_combination -3 * hEq1'
         have hyneneg1 : y₁ - E.toAffine.negY x₁ y₁ ≠ 0 := by
@@ -1023,7 +1023,7 @@ private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
           rw [h0, zero_mul] at hnu_id
           exact mul_ne_zero (pow_ne_zero 2 hw₁0) hyneneg1 hnu_id.symm
         refine ⟨hnu_ne, ?_⟩
-        rw [WeierstrassCurve.Affine.slope_of_Y_ne hx hy]
+        rw [slope_of_Y_ne hx hy]
         have hB_xy : B = w₁ ^ 2 * (3 * x₁ ^ 2 + 2 * E.a₂ * x₁ + E.a₄ - E.a₁ * y₁) := by
           rw [hB_eq]; dsimp only [t₁, w₁]; field_simp [hy₁0]; ring
         dsimp only [lam]
@@ -1053,7 +1053,7 @@ private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
           rw [h0, mul_zero, zero_div] at hdx
           exact sub_ne_zero.mpr hx hdx
         refine ⟨hnu_ne, ?_⟩
-        rw [WeierstrassCurve.Affine.slope_of_X_ne hx, hdx, hdy]
+        rw [slope_of_X_ne hx, hdx, hdy]
         field_simp [hw₁0, hw₂0, hnu_ne, ht_ne]
     rcases hnu_ne_and_slope with ⟨hnu_ne, hslope⟩
     set c3 := 1 + E.a₂ * lam + E.a₄ * lam ^ 2 + E.a₆ * lam ^ 3
@@ -1062,7 +1062,7 @@ private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
       have hc3_eq : c3 = 1 + (E.a₂ * lam + E.a₄ * lam ^ 2 + E.a₆ * lam ^ 3) := by
         dsimp only [c3]; ring
       rw [hc3_eq]
-      apply val_one_add_of_valGe_pos
+      apply vadd1
       have g1 : ValGe p 1 (E.a₂ * lam) := valGe_mono (by omega) (valGe_mul hE.a2 hlam_ge)
       have g2 : ValGe p 1 (E.a₄ * lam ^ 2) := valGe_mono (by omega) (valGe_mul hE.a4 (valGe_pow 2 hlam_ge))
       have g3 : ValGe p 1 (E.a₆ * lam ^ 3) := valGe_mono (by omega) (valGe_mul hE.a6 (valGe_pow 3 hlam_ge))
@@ -1082,11 +1082,11 @@ private lemma add_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.
     set t₃ := -t₁ - t₂ - c2 / c3
     set w₃ := lam * t₃ + nu
     obtain ⟨_, _, heq3, hnu3, hsumx⟩ :=
-      cubic_vieta_identities heq1 heq2 hl1 hl2 htan hc3_val.1
+      cvi heq1 heq2 hl1 hl2 htan hc3_val.1
     exact add_inFilt_finish hE hr hns₁ hns₂ hxy rfl rfl rfl rfl hy₁0 hy₂0 hw₁0 hw₂0
       hvt₁ hvt₂ hlam_ge hnu_ge hnu_ne hslope hc3_val hc2_ge rfl rfl hl1 heq3 hnu3 hsumx
 
-private lemma nsmul_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
+private lemma nsm {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
     (hE : PIntegralCurve E p) {r : ℕ} (hr : 1 ≤ r) {Q : E.toAffine.Point}
     (hQ : InFilt E p r Q) (a : ℕ) :
     InFilt E p r (a • Q) ∧ ValGe p (2 * (r : ℤ) + 1) (param (a • Q) - (a : ℚ) * param Q) := by
@@ -1096,7 +1096,7 @@ private lemma nsmul_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact 
     simp [param, ValGe]
   | succ a ih =>
     rw [add_nsmul, one_smul]
-    obtain ⟨h1, h2⟩ := add_inFilt_and_param hE hr ih.1 hQ
+    obtain ⟨h1, h2⟩ := ainp hE hr ih.1 hQ
     refine ⟨h1, ?_⟩
     have hsplit : param (a • Q + Q) - ((a + 1 : ℕ) : ℚ) * param Q =
         (param (a • Q + Q) - (param (a • Q) + param Q)) +
@@ -1104,7 +1104,7 @@ private lemma nsmul_inFilt_and_param {E : WeierstrassCurve ℚ} {p : ℕ} [Fact 
     rw [hsplit]
     exact valGe_add h2 ih.2
 
-private lemma param_val_nsmul {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
+private lemma pvn {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime]
     (hE : PIntegralCurve E p) {Q : E.toAffine.Point}
     (hQ : InFilt E p 1 Q) (hQ0 : Q ≠ 0) :
     ∀ k : ℕ, 0 < k →
@@ -1118,14 +1118,14 @@ private lemma param_val_nsmul {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime
     intro R hR hR0 a ha hcop
     rcases hR with rfl | ⟨x, y, hns, rfl, hx0, hxval⟩
     · exact (hR0 rfl).elim
-    obtain ⟨_, ht0, _, hvt1, hx_eq, _, _⟩ := param_val_of_inFilt hE le_rfl hns hx0 hxval
-    have hp_eq : param (WeierstrassCurve.Affine.Point.some x y hns) = -x / y := rfl
+    obtain ⟨_, ht0, _, hvt1, hx_eq, _, _⟩ := pvi hE le_rfl hns hx0 hxval
+    have hp_eq : param (Point.some x y hns) = -x / y := rfl
     set r := (padicValRat p (-x / y)).toNat
     have hr1 : 1 ≤ r := by omega
     have hvr : padicValRat p (-x / y) = (r : ℤ) := by omega
-    have hRr : InFilt E p r (WeierstrassCurve.Affine.Point.some x y hns) :=
+    have hRr : InFilt E p r (Point.some x y hns) :=
       Or.inr ⟨x, y, hns, rfl, hx0, by omega⟩
-    obtain ⟨hinf, herr⟩ := nsmul_inFilt_and_param hE hr1 hRr a
+    obtain ⟨hinf, herr⟩ := nsm hE hr1 hRr a
     refine ⟨inFilt_mono hr1 hinf, fun _ => ?_⟩
     have ha0 : (a : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr ha.ne'
     have hva : padicValRat p (a : ℚ) = 0 := by
@@ -1136,11 +1136,11 @@ private lemma param_val_nsmul {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime
     have hq0 : (a : ℚ) * (-x / y) ≠ 0 := mul_ne_zero ha0 ht0
     have hvq : padicValRat p ((a : ℚ) * (-x / y)) = (r : ℤ) := by
       rw [padicValRat.mul ha0 ht0, hva, zero_add, hvr]
-    have hsplit : param (a • WeierstrassCurve.Affine.Point.some x y hns) =
+    have hsplit : param (a • Point.some x y hns) =
         (a : ℚ) * (-x / y) +
-        (param (a • WeierstrassCurve.Affine.Point.some x y hns) - (a : ℚ) * (-x / y)) := by ring
+        (param (a • Point.some x y hns) - (a : ℚ) * (-x / y)) := by ring
     rw [hsplit]
-    have hres := val_add_eq_of_valGe_gt hq0 (valGe_mono (by omega) herr)
+    have hres := vadd hq0 (valGe_mono (by omega) herr)
     rw [hres.2, hvq, hvr]
   have hstep_p : ∀ (R : E.toAffine.Point), InFilt E p 1 R → R ≠ 0 →
       InFilt E p 1 (p • R) ∧ p • R ≠ 0 ∧
@@ -1148,24 +1148,24 @@ private lemma param_val_nsmul {E : WeierstrassCurve ℚ} {p : ℕ} [Fact p.Prime
     intro R hR hR0
     rcases hR with rfl | ⟨x, y, hns, rfl, hx0, hxval⟩
     · exact (hR0 rfl).elim
-    obtain ⟨_, ht0, _, hvt1, hx_eq, _, _⟩ := param_val_of_inFilt hE le_rfl hns hx0 hxval
-    have hp_eq : param (WeierstrassCurve.Affine.Point.some x y hns) = -x / y := rfl
+    obtain ⟨_, ht0, _, hvt1, hx_eq, _, _⟩ := pvi hE le_rfl hns hx0 hxval
+    have hp_eq : param (Point.some x y hns) = -x / y := rfl
     set r := (padicValRat p (-x / y)).toNat
     have hr1 : 1 ≤ r := by omega
     have hvr : padicValRat p (-x / y) = (r : ℤ) := by omega
-    have hRr : InFilt E p r (WeierstrassCurve.Affine.Point.some x y hns) :=
+    have hRr : InFilt E p r (Point.some x y hns) :=
       Or.inr ⟨x, y, hns, rfl, hx0, by omega⟩
-    obtain ⟨hinf, herr⟩ := nsmul_inFilt_and_param hE hr1 hRr p
+    obtain ⟨hinf, herr⟩ := nsm hE hr1 hRr p
     have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
     have hvp : padicValRat p (p : ℚ) = 1 := padicValRat.self (Fact.out : p.Prime).one_lt
     rw [hp_eq] at herr ⊢
     have hq0 : (p : ℚ) * (-x / y) ≠ 0 := mul_ne_zero hp0 ht0
     have hvq : padicValRat p ((p : ℚ) * (-x / y)) = (r : ℤ) + 1 := by
       rw [padicValRat.mul hp0 ht0, hvp, hvr]; ring
-    have hsplit : param (p • WeierstrassCurve.Affine.Point.some x y hns) =
+    have hsplit : param (p • Point.some x y hns) =
         (p : ℚ) * (-x / y) +
-        (param (p • WeierstrassCurve.Affine.Point.some x y hns) - (p : ℚ) * (-x / y)) := by ring
-    have hres := val_add_eq_of_valGe_gt hq0 (valGe_mono (by omega) herr)
+        (param (p • Point.some x y hns) - (p : ℚ) * (-x / y)) := by ring
+    have hres := vadd hq0 (valGe_mono (by omega) herr)
     rw [← hsplit] at hres
     refine ⟨inFilt_mono hr1 hinf, ?_, ?_⟩
     · intro hzero
@@ -1236,7 +1236,7 @@ theorem main_proof :
     obtain ⟨hdvd, h1, E, x, y, hΔ, hEq, hψ⟩ := hw
     have hns : E.toAffine.Nonsingular x y :=
       (E.toAffine.equation_iff_nonsingular_of_Δ_ne_zero hΔ).mp hEq
-    set P : E.toAffine.Point := WeierstrassCurve.Affine.Point.some x y hns
+    set P : E.toAffine.Point := Point.some x y hns
     -- Choose scaling exponent M so E' = scaleCurve E (p^M) has v_p(a'_i) ≥ 1
     set m0 : ℤ := min (min (min (min (padicValRat p E.a₁) (padicValRat p E.a₂))
       (padicValRat p E.a₃)) (padicValRat p E.a₄)) (padicValRat p E.a₆)
@@ -1273,18 +1273,18 @@ theorem main_proof :
     -- Bound -v_p(x'_n) ≤ C₁ + 2*n for all n ≥ 1
     have hbound_x' : ∃ C₁ : ℕ, ∀ n : ℕ, 1 ≤ n →
         ∀ (xn yn : ℚ) (hnsn : E'.toAffine.Nonsingular xn yn),
-          n • P' = WeierstrassCurve.Affine.Point.some xn yn hnsn →
+          n • P' = Point.some xn yn hnsn →
           xn ≠ 0 → -padicValRat p xn ≤ (C₁ : ℤ) + 2 * (n : ℤ) := by
       -- Subgroup H = {n : ℤ | InFilt E' p 1 (n • P')}
       have hH_add : ∀ a b : ℤ, InFilt E' p 1 (a • P') → InFilt E' p 1 (b • P') →
           InFilt E' p 1 ((a + b) • P') := by
         intro a b ha hb
         rw [add_zsmul]
-        exact (add_inFilt_and_param hE' le_rfl ha hb).1
+        exact (ainp hE' le_rfl ha hb).1
       have hH_neg : ∀ a : ℤ, InFilt E' p 1 (a • P') → InFilt E' p 1 ((-a) • P') := by
         intro a ha
         rw [neg_zsmul]
-        exact (neg_inFilt_and_param hE' le_rfl ha).1
+        exact (ninp hE' le_rfl ha).1
       by_cases hex : ∃ m : ℕ, 0 < m ∧ InFilt E' p 1 (m • P')
       · set m := Nat.find hex
         have hm_spec : 0 < m ∧ InFilt E' p 1 (m • P') := Nat.find_spec hex
@@ -1295,13 +1295,13 @@ theorem main_proof :
           obtain ⟨xm, ym, hnsm, hPm, _, _⟩ := hcoords m hm_spec.1
           have h1' : m • P' = φ (m • P) := (map_nsmul φ m P).symm
           rw [h1', hPm]
-          exact WeierstrassCurve.Affine.Point.some_ne_zero _
+          exact Point.some_ne_zero _
         -- Extract base valuation r₀
         have hr0_def : 0 ≤ padicValRat p (param (m • P')) := by
           rcases hm_spec.2 with hzero | ⟨xm, ym, hnsm, hEqm, hxm0, hxmval⟩
           · exact (hmP'_ne hzero).elim
           rw [hEqm]
-          obtain ⟨_, _, _, hvt1, _, _, _⟩ := param_val_of_inFilt hE' le_rfl hnsm hxm0 hxmval
+          obtain ⟨_, _, _, hvt1, _, _, _⟩ := pvi hE' le_rfl hnsm hxm0 hxmval
           change 0 ≤ padicValRat p (-xm / ym)
           omega
         set r₀ : ℕ := (padicValRat p (param (m • P'))).toNat
@@ -1326,7 +1326,7 @@ theorem main_proof :
               have h1' : ((q : ℤ) * (m : ℤ)) • P' = q • (m • P') := by
                 rw [mul_zsmul, natCast_zsmul, natCast_zsmul]
               rw [h1']
-              exact (nsmul_inFilt_and_param hE' le_rfl hm_spec.2 q).1
+              exact (nsm hE' le_rfl hm_spec.2 q).1
             have hrem_in : InFilt E' p 1 (rem • P') := by
               have hrem_cast : rem • P' = (rem : ℤ) • P' := (natCast_zsmul P' rem).symm
               rw [hrem_cast, hrem_eq]
@@ -1342,13 +1342,13 @@ theorem main_proof :
             · exact hk
           have hk_smul : (m * k) • P' = k • (m • P') := by rw [mul_comm, mul_smul]
           have hP'_ne : k • (m • P') ≠ 0 := by
-            rw [← hk_smul, hPn]; exact WeierstrassCurve.Affine.Point.some_ne_zero _
-          have hval_param := (param_val_nsmul hE' hm_spec.2 hmP'_ne k hk_pos).2 hP'_ne
+            rw [← hk_smul, hPn]; exact Point.some_ne_zero _
+          have hval_param := (pvn hE' hm_spec.2 hmP'_ne k hk_pos).2 hP'_ne
           rw [← hk_smul, hPn] at hval_param
-          have hpeq : param (WeierstrassCurve.Affine.Point.some xn yn hnsn) = -xn / yn := rfl
+          have hpeq : param (Point.some xn yn hnsn) = -xn / yn := rfl
           rw [hpeq] at hval_param
           obtain ⟨_, _, _, _, hxeq, _, _⟩ :=
-            param_val_of_inFilt hE' le_rfl hnsn hxn0 (by
+            pvi hE' le_rfl hnsn hxn0 (by
               obtain ⟨_, s, hs1, hxs, _⟩ := val_x_y_of_neg hE' hnsn.1 hxn0 hneg_val
               omega)
           have hfac_le : k.factorization p ≤ m * k := by

@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_491105
 
-
 /- Source module BoxAveraging. -/
 section
 /-! Averaging a finite product correlation bound over translates of a set. -/
@@ -17,30 +16,8 @@ theorem average_tenth_power {Z : Type*} [Fintype Z] (w s hit : Z → ℝ)
     simpa only [smul_eq_mul] using hj).trans
     (Finset.sum_le_sum fun z _ => mul_le_mul_of_nonneg_left (hh z) (hw z))
 
-/-- The indicator at centre z records which points obtained by displacement lie in the set. -/
-theorem average_hits {Z I : Type*} [Fintype Z] [Fintype I] (w : Z → ℝ)
-    (μ : I → ℝ) (J : I → I → ℝ) (B : Z → I → Prop) [∀ z, DecidablePred (B z)]
-    (hw : ∀ z, 0 ≤ w z) (ht : ∑ z, w z = 1) (hμ : ∀ u, 0 ≤ μ u)
-    (hprod : ∀ (f : I → ℝ), (∀ u, 0 ≤ f u) →
-      (∑ u, μ u * f u)^5 * (∑ u, μ u * f u)^5 ≤
-        ∑ u, ∑ v, J u v * (f u ^ 5 * f v ^ 5)) :
-    (∑ z, w z * (∑ u, if B z u then μ u else 0)) ^ 10 ≤
-      ∑ z, w z * (∑ u, ∑ v, if B z u ∧ B z v then J u v else 0) := by
-  apply average_tenth_power w _ _ hw ht
-  · intro z
-    exact Finset.sum_nonneg (fun u _ => by split_ifs <;> simp [hμ])
-  · intro z
-    let f (u : I) : ℝ := if B z u then 1 else 0
-    have h := hprod f (fun u => by dsimp [f]; split_ifs <;> norm_num)
-    have hmean (u : I) : μ u * f u = (if B z u then μ u else 0) := by
-      by_cases hu : B z u <;> simp [f,hu]
-    have hjoint (u v : I) : J u v * (f u^5 * f v^5) = (if B z u ∧ B z v then J u v else 0) := by
-      by_cases hu : B z u <;> by_cases hv : B z v <;> simp [f,hu,hv]
-    simpa only [hmean, hjoint, ← pow_add] using h
-
 end BoxAveraging
 end
-
 
 /- Source module CenterIdentity. -/
 section
@@ -85,12 +62,10 @@ theorem center_indicator {Z I : Type*} [Fintype Z] [Fintype I]
 end BoxIntegration
 end
 
-
 /- Source module FiniteBridge. -/
 section
 namespace BoxFinite
 open OMA.S_mo_491105
-
 
 noncomputable section
 open Classical
@@ -105,18 +80,6 @@ private lemma coord_mem {ι : Type} [Fintype ι] [DecidableEq ι] {x : ι → �
     (h : x ∈ Fintype.piFinset (fun _ => Finset.Icc a b)) (i : ι) :
     a ≤ x i ∧ x i ≤ b :=
   Finset.mem_Icc.1 (Fintype.mem_piFinset.1 h i)
-
-lemma sub_mem_padded {ι : Type} [Fintype ι] [DecidableEq ι] {L : ℕ} {a u : ι → ℤ}
-    (ha : a ∈ Fintype.piFinset (fun _ => Finset.Icc (1 : ℤ) (L : ℤ)))
-    (hu : u ∈ Fintype.piFinset (fun _ => Finset.Icc (0 : ℤ) 1000)) :
-    a-u ∈ Fintype.piFinset (fun _ => Finset.Icc (-999 : ℤ) (L : ℤ)) := by
-  apply Fintype.mem_piFinset.2
-  intro i
-  have ha' := coord_mem ha i
-  have hu' := coord_mem hu i
-  apply Finset.mem_Icc.2
-  change -999 ≤ a i-u i ∧ a i-u i ≤ L
-  omega
 
 private lemma pad_coordinates {ι : Type} {L : ℕ} {a u : ι → ℤ}
     (ha : ∀ i, 1 ≤ a i ∧ a i ≤ L) (hu : ∀ i, 0 ≤ u i ∧ u i ≤ 1000) :
@@ -292,11 +255,9 @@ theorem box_disproof (hcor : FiniteCorrelation) : ¬ (type_of% @OMA.S_mo_491105.
   obtain ⟨a, ha, hgt⟩ := local_density_gt hcor (Nat.lt_succ_self _) A hA hdensity
   exact (hsparse a ha).not_gt hgt
 
-
 end
 end BoxFinite
 end
-
 
 /- Source module Counts. -/
 section
@@ -369,11 +330,9 @@ theorem center_hits {L : ℕ} {A : Finset (Fin d → ℤ)} {u v : Fin d → ℤ}
   @center_hits_of_subset d (centers L) A (cube L) offsets u v
     (fun a => @sub_mem_centers L a u)
 
-
 end
 end BoxFinite
 end
-
 
 /- Source module FiniteProduct. -/
 section
@@ -486,7 +445,6 @@ theorem tensorize_sum (μ : α → ℝ) (ν : β → ℝ) (J : α → β → ℝ
 end BoxProduct
 end
 
-
 /- Source module ScalarNoise. -/
 section
 namespace BoxNoise
@@ -552,10 +510,8 @@ theorem scalar (x : ℝ) (hx : 0 ≤ x) :
   unfold gap at hgap
   linarith
 
-
 end BoxNoise
 end
-
 
 /- Source module MeanNoise. -/
 section
@@ -619,10 +575,8 @@ theorem mean_log_smoothed {ι : Type*} [Fintype ι] (μ f : ι → ℝ)
       linarith [show 5 * (∑ i, μ i * f i) / b = 5 * ((∑ i, μ i * f i) / b) by ring]
     _ ≤ _ := by simpa [hb5, B] using hsum
 
-
 end BoxNoise
 end
-
 
 /- Source module OneCoordinateCore. -/
 section
@@ -761,10 +715,8 @@ theorem oneCoordinate_of_scalar (μ : ι → ℝ) (ν : κ → ℝ) (J : ι → 
   rw [Real.exp_add, e5 (avg μ f) fp, e5 (avg ν g) gp] at hlog
   exact hlog.trans_eq (refresh_identity R J μ ν rr rc hm hdec _ _)
 
-
 end BoxNoise
 end
-
 
 /- Source module OneCoordinate. -/
 section
@@ -786,10 +738,8 @@ theorem oneCoordinate {ι κ : Type*} [Fintype ι] [Fintype κ]
   oneCoordinate_of_scalar μ ν J hμ hν hm hn hr hc hJ f g hf hg
     (mean_log_smoothed μ f hμ hm hf) (mean_log_smoothed ν g hν hn hg)
 
-
 end BoxNoise
 end
-
 
 /- Source module ProductNoise. -/
 section
@@ -813,25 +763,8 @@ theorem product_reverse_fifth {α β : Type*} [Fintype α] [Fintype β]
   exact BoxProduct.tensorize_sum μ ν J hμ hν hnonneg
     (oneCoordinate μ ν J hμ hν hm hn hr hc hJ) d f g hf hg
 
-/-- Two sets in the product space, using the literal finite set of vectors. -/
-theorem product_sets {α β : Type*} [Fintype α] [Fintype β]
-    (μ : α → ℝ) (ν : β → ℝ) (J : α → β → ℝ)
-    (hμ : ∀ x, 0 ≤ μ x) (hν : ∀ y, 0 ≤ ν y)
-    (hm : ∑ x, μ x = 1) (hn : ∑ y, ν y = 1)
-    (hr : ∀ x, ∑ y, J x y = μ x) (hc : ∀ y, ∑ x, J x y = ν y)
-    (hJ : ∀ x y, (17 / 81 : ℝ) * μ x * ν y ≤ J x y) (d : ℕ)
-    (A : Finset (Fin d → α)) (B : Finset (Fin d → β)) :
-    (∑ xs ∈ A, ∏ i, μ (xs i)) ^ 5 * (∑ ys ∈ B, ∏ i, ν (ys i)) ^ 5 ≤
-      ∑ xs ∈ A, ∑ ys ∈ B, ∏ i, J (xs i) (ys i) := by
-  classical
-  have h := product_reverse_fifth μ ν J hμ hν hm hn hr hc hJ d
-    (fun xs => if xs ∈ A then 1 else 0) (fun ys => if ys ∈ B then 1 else 0)
-    (by intro xs; split <;> norm_num) (by intro ys; split <;> norm_num)
-  simpa [ite_pow, mul_ite, ite_mul, Finset.sum_ite] using h
-
 end BoxNoise
 end
-
 
 /- Source module BoxShifts. -/
 section
@@ -870,9 +803,6 @@ private noncomputable def indexEquivAux (n : ℕ) : (Fin n → Fin 2001) ≃ ↥
     omega
 
 set_option maxRecDepth 2500 in
-noncomputable def indexEquiv : (Fin d → Fin 2001) ≃ ↥F := indexEquivAux d
-
-set_option maxRecDepth 2500 in
 private theorem sum_shift_aux (n : ℕ) {R : Type*} [AddCommMonoid R] (f : (Fin n → ℤ) → R) :
     (∑ xs : Fin n → Fin 2001, f (shift xs)) = ∑ h ∈ shiftBox n, f h := by
   classical
@@ -887,7 +817,6 @@ theorem sum_shift {R : Type*} [AddCommMonoid R] (f : (Fin d → ℤ) → R) :
 
 end BoxShifts
 end
-
 
 /- Source module ProductPushforward. -/
 section
@@ -944,7 +873,6 @@ theorem uniform_pushforward_sum {α β γ : Type*} [Fintype α] [Fintype β] [Fi
 
 end BoxProduct
 end
-
 
 /- Source module IntervalFibers. -/
 section
@@ -1035,7 +963,6 @@ theorem right_preimages (a : S) : (univ.filter (fun d : D => rightPoint d=a)).ca
 
 end IntervalCoupling
 end
-
 
 /- Source module SparseLaw. -/
 section
@@ -1151,7 +1078,6 @@ theorem pre_col_bound (a : S) : ∑ b : S, pre (b,a) ≤ 3/(2*1001:ℝ) := by
 end IntervalCoupling
 end
 
-
 /- Source module SymmetricCoupling. -/
 section
 namespace IntervalCoupling
@@ -1215,15 +1141,8 @@ theorem signed_disp (a b : S) : ((disp (a,b)).val : ℤ)-1000=(b.val:ℤ)-a.val 
   have := a.isLt
   omega
 
-/-- The difference is uniform on the 2001 integer displacements −1000,...,1000. -/
-theorem uniform_signed (f : ℤ → ℝ) :
-    ∑ a : S, ∑ b : S, J a b*f ((b.val:ℤ)-a.val) =
-      (1/2001:ℝ)*∑ d : D, f ((d.val:ℤ)-1000) := by
-  simpa only [signed_disp] using uniform_index (fun d => f ((d.val:ℤ)-1000))
-
 end IntervalCoupling
 end
-
 
 /- Source module UniformBox. -/
 section
@@ -1252,7 +1171,6 @@ theorem joint_displacement_sum (f : (Fin d → ℤ) → ℝ) :
 
 end BoxShifts
 end
-
 
 /- Source module Disproof. -/
 section

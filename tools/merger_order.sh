@@ -39,7 +39,8 @@ finish_ordered_review() {
     # Workers finish independently. Only the local receipt snapshot takes an
     # exclusive lock. A failed lock leaves the original row available to retry.
     ( flock -s -w 30 9 && rm -f -- "${OMA_WRITER_TURN:-$ORDER_ROW}" "$ORDER_ROW" \
-      "$ORDER_ROWS/.pr/${ORDER_ROW##*/}" "$ORDER_ROWS/.graphql-merge/${ORDER_ROW##*/}" ) 9>> "$ROOT/review-checkpoint.lock"
+      "$ORDER_ROWS/.pr/${ORDER_ROW##*/}" "$ORDER_ROWS/.graphql-merge/${ORDER_ROW##*/}" \
+      "$ORDER_ROWS/.fails/${ORDER_ROW##*/}" ) 9>> "$ROOT/review-checkpoint.lock"
   fi
 }
 # A saved batch row whose head can never take its verdict: the pull request was closed, merged or deleted, or its head
@@ -88,6 +89,9 @@ batch_row_dead() {  # $1 pr, $2 head, $3 verdict time (unix); sets DEAD_REASON
 #   gives it a new verdict (a new row);
 # - the head can no longer take a verdict (batch_row_dead: closed, merged, deleted, moved): dropped likewise;
 # - otherwise the row stays for a later retry (ORDER_RETRY), as before.
+# A row held by the land audit's stop (done/landhold.<pr>.<head>: tools/verdict_one.sh land_audit_hold) is never dropped
+# for its age: it keeps its place (its row and its file turn) until the batch checker's stock verdict for the head (the
+# census lists it at once) gives the head its verdict, whenever that is. A head that can take no verdict is still dropped.
 missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
   local id=$1 sha=$2 att=$3 url=$4 title=$5 pr="" run="" when="" upd="" entry expiry extra now covered=0
   now=${EPOCHSECONDS:-$(date -u +%s)}
@@ -100,7 +104,9 @@ missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
     if [[ $url =~ ^https://github\.com/[^/]+/[^/]+/actions/runs/([1-9][0-9]*)\#pr- ]]; then run=${BASH_REMATCH[1]}; fi
     if [[ -n ${ORDER_ROW:-} && -r $ORDER_ROW ]]; then IFS=$'\t' read -r _ _ _ _ upd _ < "$ORDER_ROW" || upd=""; fi
     if [[ $upd =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then when=$(date -u -d "$upd" +%s 2>/dev/null) || when=""; fi
-    if [[ -n $run && $when =~ ^[1-9][0-9]*$ && ${START:-} =~ ^[1-9][0-9]*$ ]] && (( when < START - 10800 )); then
+    if [[ -e "$ROOT/done/landhold.$pr.$sha" ]]; then
+      :   # (held by the land audit's stop: never left to the census for its age, above)
+    elif [[ -n $run && $when =~ ^[1-9][0-9]*$ && ${START:-} =~ ^[1-9][0-9]*$ ]] && (( when < START - 10800 )); then
       if [[ -r "$ROOT/base/.github/merger-batch-recovery" ]]; then
         while read -r entry expiry extra; do
           if [[ $entry == "$run" && $expiry =~ ^[1-9][0-9]{9}$ && -z $extra ]] && (( now < expiry )); then covered=1; fi

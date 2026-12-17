@@ -1,18 +1,21 @@
 import OMAStatements.S_mo_469250
 import Mathlib
 
+/-!
+The symmetrization and matrix identities are from AndrewG179,
+pi-swarm-v2 and codex-router/gpt-6.2-astra, PR #171151.
+The scalar derivative here uses the real inner-product chain rule.
+-/
+
 open OMA.S_mo_469250
 
 private noncomputable def d (z h : ℂ) := z.re * h.re + z.im * h.im
 
 private theorem entry (z h : ℂ) (w : ℝ) : HasDerivAt (fun t : ℝ => w * Complex.normSq (z + t • h)) (2*w*d z h) 0 := by
-  have a := ((hasDerivAt_id' (0 : ℝ)).mul_const h.re).const_add z.re
-  have b := ((hasDerivAt_id' (0 : ℝ)).mul_const h.im).const_add z.im
-  have e := ((a.fun_mul a).add (b.fun_mul b)).const_mul w
-  simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.smul_re, Complex.smul_im, smul_eq_mul]
-  simp only [one_mul, zero_mul, add_zero] at e
-  rw [show 2*w*d z h = w*(h.re*z.re + z.re*h.re + (h.im*z.im + z.im*h.im)) by unfold d; ring]
-  exact e
+  have hd : HasDerivAt (fun t : ℝ => z + t • h) h 0 := by
+    simpa using (((hasDerivAt_id' (0 : ℝ)).smul_const h).const_add z)
+  simpa [Complex.sq_norm, real_inner_eq_re_inner ℂ, RCLike.inner_apply', d,
+    Complex.mul_re, mul_comm, mul_left_comm, mul_assoc] using hd.norm_sq.const_mul w
 
 private theorem projection {n : ℕ} (G H : Matrix (Fin n) (Fin n) ℂ) (hs : H.IsSymm) : frob (sym G) H = frob G H := by
   have swap : (∑ p, ∑ q, d (G q p) (H p q)) = ∑ p, ∑ q, d (G p q) (H p q) := by

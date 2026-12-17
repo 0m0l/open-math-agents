@@ -1,66 +1,43 @@
 import OMAStatements.S_oeis_a000364
 
-section Aux
-open OMA.S_oeis_a000364
+-- Credit the published modulus-27 counterexample and prior formalization
+-- in incumbent blob 6e170e15f4cf41db0003841cbcfda417aa1bc0ab.
+open OMA.S_oeis_a000364 Finset
 
-lemma sec_succ (n : ℕ) : secantNumber (n + 1) = ∑ j ∈ Finset.range (n + 1),
-    (-1 : ℤ) ^ (j + 2) * ((2 * (n + 1)).choose (2 * (j + 1)) : ℤ) * secantNumber (n - j) := by
-  rw [secantNumber]
-  exact Fin.sum_univ_eq_sum_range (fun j => (-1 : ℤ) ^ (j + 2) * ((2 * (n + 1)).choose (2 * (j + 1)) : ℤ) * secantNumber (n - j)) (n + 1)
+private def residue (n : ℕ) : ZMod 27 :=
+  (([1,1,5,7,8,4,11,1,14,25,17,22,20,19,23,16,26,13,2,10] : List ℕ)[n]?.getD 0 : ℕ)
 
-@[simp] lemma s0 : secantNumber 0 = 1 := by rw [secantNumber]
+-- The table is checked against the recurrence in the finite ring, not trusted.
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 2000000 in
+private theorem step (n : ℕ) (hn : n < 19) :
+    residue (n+1) = ∑ j : Fin (n+1),
+      (-1 : ZMod 27) ^ (j.val+2) * ((2*(n+1)).choose (2*(j.val+1)) : ZMod 27) * residue (n-j.val) := by
+  interval_cases n <;> decide +kernel
 
-@[simp] lemma s1 : secantNumber (0 + 1) = 1 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s2 : secantNumber (1 + 1) = 5 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s3 : secantNumber (2 + 1) = 61 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s4 : secantNumber (3 + 1) = 1385 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s5 : secantNumber (4 + 1) = 50521 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s6 : secantNumber (5 + 1) = 2702765 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s7 : secantNumber (6 + 1) = 199360981 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s8 : secantNumber (7 + 1) = 19391512145 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s9 : secantNumber (8 + 1) = 2404879675441 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s10 : secantNumber (9 + 1) = 370371188237525 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s11 : secantNumber (10 + 1) = 69348874393137901 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s12 : secantNumber (11 + 1) = 15514534163557086905 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s13 : secantNumber (12 + 1) = 4087072509293123892361 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s14 : secantNumber (13 + 1) = 1252259641403629865468285 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s15 : secantNumber (14 + 1) = 441543893249023104553682821 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s16 : secantNumber (15 + 1) = 177519391579539289436664789665 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s17 : secantNumber (16 + 1) = 80723299235887898062168247453281 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s18 : secantNumber (17 + 1) = 41222060339517702122347079671259045 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-@[simp] lemma s19 : secantNumber (18 + 1) = 23489580527043108252017828576198947741 := by
-  rw [sec_succ]; simp only [Finset.sum_range_succ]; norm_num [Nat.choose]
-
-end Aux
+private theorem correct (n : ℕ) (hn : n ≤ 19) : (secantNumber n : ZMod 27) = residue n := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    cases n with
+    | zero => rw [secantNumber]; decide
+    | succ n =>
+      rw [secantNumber, step n (by omega), Int.cast_sum]
+      push_cast
+      exact sum_congr rfl fun j _ => by rw [ih _ (by omega) (by omega)]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a000364.main) := by
-  open OMA.S_oeis_a000364 in
   intro h
-  obtain ⟨p, hp, hd, hmod⟩ := h 27 (by norm_num)
-  have ht : Nat.totient 27 = 18 := by decide
-  rw [ht] at hd
-  have hp18 : p ≤ 18 := Nat.le_of_dvd (by norm_num) hd
-  have h1 := hmod 1 le_rfl
-  have h2 := hmod 2 (by norm_num)
-  interval_cases p <;> first
-    | (exfalso; revert hd; decide)
-    | (norm_num [Int.ModEq] at h1; done)
-    | (norm_num [Int.ModEq] at h2; done)
+  obtain ⟨p,hp,hd,hper⟩ := h 27 (by decide)
+  rw [show Nat.totient 27 = 18 by decide] at hd
+  obtain ⟨m,hm⟩ := hd
+  have multiple (k : ℕ) : Int.ModEq 27 (secantNumber (1+p*k)) (secantNumber 1) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Nat.mul_succ, ← Nat.add_assoc]
+      exact (hper (1+p*k) (by omega)).trans ih
+  have bad := multiple m
+  rw [← hm] at bad
+  have e := (ZMod.intCast_eq_intCast_iff _ _ 27).2 bad
+  rw [correct _ (by decide), correct _ (by decide)] at e
+  exact (by decide : residue 19 ≠ residue 1) e

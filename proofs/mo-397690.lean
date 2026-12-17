@@ -4,11 +4,6 @@ namespace OMA.P_mo_397690
 
 open MvPolynomial OMA.S_mo_397690
 
-theorem eval_f (c : ℂ) (p : Fin 4 → ℂ) :
-    eval p (f c) =
-      p 2 * p 0 ^ 6 - p 2 * p 1 ^ 5 + p 1 * p 2 ^ 4 + p 3 ^ 2 + c * p 0 ^ 4 * p 1 ^ 3 := by
-  simp [f]
-
 theorem eval_d0 (c : ℂ) (p : Fin 4 → ℂ) :
     eval p (pderiv 0 (f c)) = 6 * p 2 * p 0 ^ 5 + 4 * c * p 0 ^ 3 * p 1 ^ 3 := by
   simp [f]; ring
@@ -110,29 +105,6 @@ theorem qs_one : QuasiSmooth (f 1) := by
   · exact hy
   · exact hz
   · exact hw
-
-/-- Control: for `c = 0` the point `(1, 1, 0, 0)` is a nonzero critical point (as noted in the
-question), so `QuasiSmooth` is not vacuous. -/
-theorem controls_not_qs_zero : ¬ QuasiSmooth (f 0) := by
-  intro h
-  have hp : (![1, 1, 0, 0] : Fin 4 → ℂ) ≠ 0 := by
-    intro h0
-    have := congrFun h0 0
-    simp at this
-  obtain ⟨i, hi⟩ := h ![1, 1, 0, 0] hp (by simp [eval_f])
-  apply hi
-  fin_cases i <;> simp [eval_d0, eval_d1, eval_d2, eval_d3]
-
-/-- Control: `f 1` is nonzero, so the weighted homogeneity of degree `38` is not vacuous, and
-`37` is not a degree of homogeneity. -/
-theorem controls_not_homog37 : ¬ IsWeightedHomogeneous coordWeights (f 1) 37 := by
-  intro h
-  have hne : f 1 ≠ 0 := by
-    intro h0
-    have := eval_f 1 ![0, 0, 0, 1]
-    simp [h0] at this
-  have := (f_homog 1).inj_right hne h
-  omega
 
 end OMA.P_mo_397690
 

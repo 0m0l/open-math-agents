@@ -16,9 +16,9 @@ private theorem smallPrimes_sound :
     ∀ i : Fin 513, smallPrimes.testBit i.val = true → i.val.Prime := by
   decide +kernel
 
-private def denominator : ℕ := 347728979313260536328304591754560471199225065564351457034247483155161041206635254347320985033950225364432243311021394545295001702070069013264153113260937941358711864044716186861040899557497361427588282356254968425012480396855239725120562512065555822121708786443620799246550959187232026838081415178588172535280020786313470076859739980965720873849904291373826841584712798618430387338042329771801724767691095019545758986942732515033551529595009876999279553931070378592917099002397061907147143424113252117585950817850896618433994140232823316432187410356341262386332496954319973130407342567282027398579382543048456876800862349928140411905431276197435674603281842530744177527365885721629512253872386613118821540847897493107398381956081763695236422795880296204301770808809477147632428639299038833046264585834888158847387737841843413664892833586209196366979775748895821826924040057845140287522238675082137570315954526727437094904914796782641000740777897919134093393530422760955140211387173650047358347353379234387609261306673773281412893026941927424000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+private def denominator : ℕ := Nat.factorial 512
 
-private theorem denominator_eq : denominator = Nat.factorial 512 := by decide +kernel
+private theorem denominator_eq : denominator = Nat.factorial 512 := rfl
 
 private def primeFlag (n : ℕ) : Bool :=
   if n ≤ 512 then smallPrimes.testBit n
@@ -213,89 +213,53 @@ private theorem combine {f : ℕ → Bool} {a b c : ℕ} (l : Band f a b) (r : B
 private theorem bandOf {f : ℕ → Bool} {a len : ℕ} (h : checkRange f a len = true) :
     Band f a (a+len) := fun _ lo hi => checkRange_sound h lo hi
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock0 : Band checked 0 32 := bandOf (f := checked) (a := 0) (len := 32) (by decide +kernel)
+private theorem cb (a len : ℕ) (h : checkRange checked a len = true) : Band checked a (a+len) := bandOf h
 
 set_option maxRecDepth 8192 in
+section
 set_option maxHeartbeats 8000000 in
-private theorem checkedBlock32 : Band checked 32 64 := bandOf (f := checked) (a := 32) (len := 32) (by decide +kernel)
+private theorem checkedBlock0 : Band checked 0 32 := cb 0 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock64 : Band checked 64 96 := bandOf (f := checked) (a := 64) (len := 32) (by decide +kernel)
+private theorem checkedBlock32 : Band checked 32 64 := cb 32 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock96 : Band checked 96 128 := bandOf (f := checked) (a := 96) (len := 32) (by decide +kernel)
+private theorem checkedBlock64 : Band checked 64 96 := cb 64 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock128 : Band checked 128 160 := bandOf (f := checked) (a := 128) (len := 32) (by decide +kernel)
+private theorem checkedBlock96 : Band checked 96 128 := cb 96 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock160 : Band checked 160 192 := bandOf (f := checked) (a := 160) (len := 32) (by decide +kernel)
+private theorem checkedBlock128 : Band checked 128 160 := cb 128 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock192 : Band checked 192 224 := bandOf (f := checked) (a := 192) (len := 32) (by decide +kernel)
+private theorem checkedBlock160 : Band checked 160 192 := cb 160 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock224 : Band checked 224 256 := bandOf (f := checked) (a := 224) (len := 32) (by decide +kernel)
+private theorem checkedBlock192 : Band checked 192 224 := cb 192 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock256 : Band checked 256 288 := bandOf (f := checked) (a := 256) (len := 32) (by decide +kernel)
+private theorem checkedBlock224 : Band checked 224 256 := cb 224 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock288 : Band checked 288 320 := bandOf (f := checked) (a := 288) (len := 32) (by decide +kernel)
+private theorem checkedBlock256 : Band checked 256 288 := cb 256 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock320 : Band checked 320 352 := bandOf (f := checked) (a := 320) (len := 32) (by decide +kernel)
+private theorem checkedBlock288 : Band checked 288 320 := cb 288 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock352 : Band checked 352 384 := bandOf (f := checked) (a := 352) (len := 32) (by decide +kernel)
+private theorem checkedBlock320 : Band checked 320 352 := cb 320 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock384 : Band checked 384 416 := bandOf (f := checked) (a := 384) (len := 32) (by decide +kernel)
+private theorem checkedBlock352 : Band checked 352 384 := cb 352 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock416 : Band checked 416 448 := bandOf (f := checked) (a := 416) (len := 32) (by decide +kernel)
+private theorem checkedBlock384 : Band checked 384 416 := cb 384 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock448 : Band checked 448 480 := bandOf (f := checked) (a := 448) (len := 32) (by decide +kernel)
+private theorem checkedBlock416 : Band checked 416 448 := cb 416 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock480 : Band checked 480 512 := bandOf (f := checked) (a := 480) (len := 32) (by decide +kernel)
+private theorem checkedBlock448 : Band checked 448 480 := cb 448 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock512 : Band checked 512 544 := bandOf (f := checked) (a := 512) (len := 32) (by decide +kernel)
+private theorem checkedBlock480 : Band checked 480 512 := cb 480 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock544 : Band checked 544 576 := bandOf (f := checked) (a := 544) (len := 32) (by decide +kernel)
+private theorem checkedBlock512 : Band checked 512 544 := cb 512 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock576 : Band checked 576 608 := bandOf (f := checked) (a := 576) (len := 32) (by decide +kernel)
+private theorem checkedBlock544 : Band checked 544 576 := cb 544 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock608 : Band checked 608 640 := bandOf (f := checked) (a := 608) (len := 32) (by decide +kernel)
+private theorem checkedBlock576 : Band checked 576 608 := cb 576 32 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem checkedBlock640 : Band checked 640 654 := bandOf (f := checked) (a := 640) (len := 14) (by decide +kernel)
+private theorem checkedBlock608 : Band checked 608 640 := cb 608 32 (by decide +kernel)
+
+private theorem checkedBlock640 : Band checked 640 654 := cb 640 14 (by decide +kernel)
+end
 
 private theorem checkedJoin0 : Band checked 0 64 := combine checkedBlock0 checkedBlock32
 
@@ -337,165 +301,91 @@ private theorem checkedJoin18 : Band checked 0 512 := combine checkedJoin15 chec
 
 private theorem checkedJoin19 : Band checked 0 654 := combine checkedJoin18 checkedJoin17
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock3 : Band row 3 259 := bandOf (f := row) (a := 3) (len := 256) (by decide +kernel)
+private theorem rb (a len : ℕ) (h : checkRange row a len = true) : Band row a (a+len) := bandOf h
 
 set_option maxRecDepth 8192 in
+section
 set_option maxHeartbeats 8000000 in
-private theorem rowBlock259 : Band row 259 515 := bandOf (f := row) (a := 259) (len := 256) (by decide +kernel)
+private theorem rowBlock3 : Band row 3 259 := rb 3 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock515 : Band row 515 771 := bandOf (f := row) (a := 515) (len := 256) (by decide +kernel)
+private theorem rowBlock259 : Band row 259 515 := rb 259 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock771 : Band row 771 1027 := bandOf (f := row) (a := 771) (len := 256) (by decide +kernel)
+private theorem rowBlock515 : Band row 515 771 := rb 515 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock1027 : Band row 1027 1283 := bandOf (f := row) (a := 1027) (len := 256) (by decide +kernel)
+private theorem rowBlock771 : Band row 771 1027 := rb 771 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock1283 : Band row 1283 1539 := bandOf (f := row) (a := 1283) (len := 256) (by decide +kernel)
+private theorem rowBlock1027 : Band row 1027 1283 := rb 1027 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock1539 : Band row 1539 1795 := bandOf (f := row) (a := 1539) (len := 256) (by decide +kernel)
+private theorem rowBlock1283 : Band row 1283 1539 := rb 1283 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock1795 : Band row 1795 2051 := bandOf (f := row) (a := 1795) (len := 256) (by decide +kernel)
+private theorem rowBlock1539 : Band row 1539 1795 := rb 1539 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock2051 : Band row 2051 2307 := bandOf (f := row) (a := 2051) (len := 256) (by decide +kernel)
+private theorem rowBlock1795 : Band row 1795 2051 := rb 1795 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock2307 : Band row 2307 2563 := bandOf (f := row) (a := 2307) (len := 256) (by decide +kernel)
+private theorem rowBlock2051 : Band row 2051 2307 := rb 2051 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock2563 : Band row 2563 2819 := bandOf (f := row) (a := 2563) (len := 256) (by decide +kernel)
+private theorem rowBlock2307 : Band row 2307 2563 := rb 2307 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock2819 : Band row 2819 3075 := bandOf (f := row) (a := 2819) (len := 256) (by decide +kernel)
+private theorem rowBlock2563 : Band row 2563 2819 := rb 2563 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock3075 : Band row 3075 3331 := bandOf (f := row) (a := 3075) (len := 256) (by decide +kernel)
+private theorem rowBlock2819 : Band row 2819 3075 := rb 2819 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock3331 : Band row 3331 3587 := bandOf (f := row) (a := 3331) (len := 256) (by decide +kernel)
+private theorem rowBlock3075 : Band row 3075 3331 := rb 3075 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock3587 : Band row 3587 3843 := bandOf (f := row) (a := 3587) (len := 256) (by decide +kernel)
+private theorem rowBlock3331 : Band row 3331 3587 := rb 3331 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock3843 : Band row 3843 4099 := bandOf (f := row) (a := 3843) (len := 256) (by decide +kernel)
+private theorem rowBlock3587 : Band row 3587 3843 := rb 3587 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock4099 : Band row 4099 4355 := bandOf (f := row) (a := 4099) (len := 256) (by decide +kernel)
+private theorem rowBlock3843 : Band row 3843 4099 := rb 3843 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock4355 : Band row 4355 4611 := bandOf (f := row) (a := 4355) (len := 256) (by decide +kernel)
+private theorem rowBlock4099 : Band row 4099 4355 := rb 4099 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock4611 : Band row 4611 4867 := bandOf (f := row) (a := 4611) (len := 256) (by decide +kernel)
+private theorem rowBlock4355 : Band row 4355 4611 := rb 4355 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock4867 : Band row 4867 5123 := bandOf (f := row) (a := 4867) (len := 256) (by decide +kernel)
+private theorem rowBlock4611 : Band row 4611 4867 := rb 4611 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock5123 : Band row 5123 5379 := bandOf (f := row) (a := 5123) (len := 256) (by decide +kernel)
+private theorem rowBlock4867 : Band row 4867 5123 := rb 4867 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock5379 : Band row 5379 5635 := bandOf (f := row) (a := 5379) (len := 256) (by decide +kernel)
+private theorem rowBlock5123 : Band row 5123 5379 := rb 5123 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock5635 : Band row 5635 5891 := bandOf (f := row) (a := 5635) (len := 256) (by decide +kernel)
+private theorem rowBlock5379 : Band row 5379 5635 := rb 5379 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock5891 : Band row 5891 6147 := bandOf (f := row) (a := 5891) (len := 256) (by decide +kernel)
+private theorem rowBlock5635 : Band row 5635 5891 := rb 5635 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock6147 : Band row 6147 6403 := bandOf (f := row) (a := 6147) (len := 256) (by decide +kernel)
+private theorem rowBlock5891 : Band row 5891 6147 := rb 5891 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock6403 : Band row 6403 6659 := bandOf (f := row) (a := 6403) (len := 256) (by decide +kernel)
+private theorem rowBlock6147 : Band row 6147 6403 := rb 6147 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock6659 : Band row 6659 6915 := bandOf (f := row) (a := 6659) (len := 256) (by decide +kernel)
+private theorem rowBlock6403 : Band row 6403 6659 := rb 6403 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock6915 : Band row 6915 7171 := bandOf (f := row) (a := 6915) (len := 256) (by decide +kernel)
+private theorem rowBlock6659 : Band row 6659 6915 := rb 6659 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock7171 : Band row 7171 7427 := bandOf (f := row) (a := 7171) (len := 256) (by decide +kernel)
+private theorem rowBlock6915 : Band row 6915 7171 := rb 6915 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock7427 : Band row 7427 7683 := bandOf (f := row) (a := 7427) (len := 256) (by decide +kernel)
+private theorem rowBlock7171 : Band row 7171 7427 := rb 7171 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock7683 : Band row 7683 7939 := bandOf (f := row) (a := 7683) (len := 256) (by decide +kernel)
+private theorem rowBlock7427 : Band row 7427 7683 := rb 7427 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock7939 : Band row 7939 8195 := bandOf (f := row) (a := 7939) (len := 256) (by decide +kernel)
+private theorem rowBlock7683 : Band row 7683 7939 := rb 7683 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock8195 : Band row 8195 8451 := bandOf (f := row) (a := 8195) (len := 256) (by decide +kernel)
+private theorem rowBlock7939 : Band row 7939 8195 := rb 7939 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock8451 : Band row 8451 8707 := bandOf (f := row) (a := 8451) (len := 256) (by decide +kernel)
+private theorem rowBlock8195 : Band row 8195 8451 := rb 8195 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock8707 : Band row 8707 8963 := bandOf (f := row) (a := 8707) (len := 256) (by decide +kernel)
+private theorem rowBlock8451 : Band row 8451 8707 := rb 8451 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock8963 : Band row 8963 9219 := bandOf (f := row) (a := 8963) (len := 256) (by decide +kernel)
+private theorem rowBlock8707 : Band row 8707 8963 := rb 8707 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock9219 : Band row 9219 9475 := bandOf (f := row) (a := 9219) (len := 256) (by decide +kernel)
+private theorem rowBlock8963 : Band row 8963 9219 := rb 8963 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock9475 : Band row 9475 9731 := bandOf (f := row) (a := 9475) (len := 256) (by decide +kernel)
+private theorem rowBlock9219 : Band row 9219 9475 := rb 9219 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock9731 : Band row 9731 9987 := bandOf (f := row) (a := 9731) (len := 256) (by decide +kernel)
+private theorem rowBlock9475 : Band row 9475 9731 := rb 9475 256 (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem rowBlock9987 : Band row 9987 10001 := bandOf (f := row) (a := 9987) (len := 14) (by decide +kernel)
+private theorem rowBlock9731 : Band row 9731 9987 := rb 9731 256 (by decide +kernel)
+
+private theorem rowBlock9987 : Band row 9987 10001 := rb 9987 14 (by decide +kernel)
+end
 
 private theorem rowJoin0 : Band row 3 515 := combine rowBlock3 rowBlock259
 

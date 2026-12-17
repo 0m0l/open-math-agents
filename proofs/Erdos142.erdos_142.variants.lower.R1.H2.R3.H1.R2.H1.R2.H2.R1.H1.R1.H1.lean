@@ -101,52 +101,6 @@ lemma bertrand_embed {k N : ℕ} (hk : 2 ≤ k) (hN : 1 ≤ N) {S : Finset ℕ}
   obtain ⟨hcard, hfp⟩ := wraparound_free_embed hk hp hgt hS hfree
   exact ⟨p, hp, hgt, h4, hcard, hfp⟩
 
-lemma apFree_iff_nat {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
-    A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
-  have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
-  constructor
-  · rintro hA ⟨a, d, hd, hterms⟩
-    let f (i : ℕ) := a + i * d
-    let T := (Finset.range k).image f
-    have hf : Function.Injective f := fun i j hij =>
-      Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
-    have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (k : ℕ∞))} := by
-      ext x; simp [T, f]
-    have hcard : T.card = k := by simp [T, Finset.card_image_of_injective _ hf]
-    have hsub : (T : Set ℕ) ⊆ A := by
-      intro x hx
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-      exact hterms i (Finset.mem_range.mp hi)
-    exact hk'.not_ge (hA _ hsub ⟨a, d, by simp [hcard], hT⟩)
-  · intro hno T hsub hT
-    obtain ⟨a, d, hcard, hterms⟩ := hT
-    have hmem (i : ℕ) (hi : i < k) : a + i * d ∈ T := by
-      rw [hterms]; exact ⟨i, by exact_mod_cast hi, by simp⟩
-    have hd : 0 < d := by
-      by_contra! h
-      have he : d = 0 := Nat.eq_zero_of_le_zero h
-      have hs : T = {a} := by
-        apply Set.Subset.antisymm
-        · rw [hterms, he]; rintro _ ⟨i, -, rfl⟩; simp
-        · apply Set.singleton_subset_iff.mpr; simpa using hmem 0 (by omega)
-      rw [hs] at hcard; exact hk'.ne (by simpa using hcard)
-    exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
-
-lemma exists_maximizer_r {k : ℕ} (hk : 2 ≤ k) (N : ℕ) :
-    ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧
-      (¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) ∧
-      Erdos142.r k N = S.card := by
-  have hk1 : 1 < k := by omega
-  let C : Set ℕ := {m | ∃ S : Finset ℕ, ∃ _ : S ⊆ Finset.Icc 1 N,
-    ∃ _ : (S : Set ℕ).IsAPOfLengthFree k, S.card = m}
-  have hz : 0 ∈ C := by
-    refine ⟨∅, Finset.empty_subset _, (apFree_iff_nat hk1).mpr ?_, rfl⟩
-    rintro ⟨a, d, -, h⟩; simpa using h 0 (by omega)
-  have hb : BddAbove C := by
-    refine ⟨N, ?_⟩; rintro _ ⟨S, hS, -, rfl⟩; simpa using Finset.card_le_card hS
-  obtain ⟨S, hS, hf, he⟩ := Nat.sSup_mem ⟨0, hz⟩ hb
-  exact ⟨S, hS, (apFree_iff_nat hk1).mp hf, he.symm⟩
-
 end CyclicEmbed
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R2_H1_R2_H2_R1_H1_R1.H1 := by

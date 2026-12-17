@@ -1,0 +1,25 @@
+{
+  "id": "minimum-symmetric-qubit-code-three-errors",
+  "title": "Minimum length of a permutation-invariant qubit code correcting three errors",
+  "statement": "Is $37$ the least number $n$ of physical qubits in a fully permutation-invariant code encoding one logical qubit and correcting all errors on at most three qubits?\n\nLet $H_n=(\\mathbb C^2)^{\\otimes n}$ with its computational basis. An admissible code is the span of two orthonormal vectors $c_0,c_1\\in H_n$, each fixed by every permutation of the tensor factors. For every $P=P_1\\otimes\\cdots\\otimes P_n$ with $P_i\\in\\{I,X,Y,Z\\}$ and at most six factors other than $I$, require\n$$\\langle c_a,P c_b\\rangle=\\lambda_P\\delta_{ab}\\qquad(a,b\\in\\{0,1\\})$$\nfor some $\\lambda_P\\in\\mathbb C$. Here $I$ is the identity and the single-qubit Pauli matrices act by $X|b\\rangle=|1-b\\rangle$, $Y|b\\rangle=i(-1)^b|1-b\\rangle$, and $Z|b\\rangle=(-1)^b|b\\rangle$ for $b\\in\\{0,1\\}$. This is the Knill–Laflamme condition for correcting arbitrary errors on up to three qubits.\n\nThe target asks whether an admissible code exists at $n=37$ and whether every admissible code has $n\\ge37$.",
+  "why_open": "Bond, Minář, Ozols, Safavi-Naini and Visnevskyi write in Conjecture 3.1, “Minimal qubit PI codes have block length scaling $n_{\\rm min}(t)=3t^2+3t+1$.” This is its $t=3$ case. Their numerical search first meets its tolerance at $n=37$ for $t=3$ (Section 3.1, Figures 1 and 2). The quantum Singleton bound gives $n\\ge13$. Aydin, Alekseyev and Barg's Theorem 5.3 gives an explicit $43$-qubit code with $(g,m,\\delta,\\epsilon)=(6,3,6,-1)$. Zhang's November 2026 manuscript treats $t=2$ only.",
+  "references": [
+    "https://arxiv.org/html/2603.10981v1#S3.Thmconjecture1",
+    "https://doi.org/10.22331/q-2024-04-30-1321",
+    "https://yuxuanzhang1995.github.io/assets/pdf/agentic/symmetric-two-error-code-length-v1.pdf"
+  ],
+  "fields": [
+    "Quantum Information"
+  ],
+  "verify": "lean",
+  "verify_note": "Check a Lean 4 proof or disproof that $37$ is the least $n$ admitting an orthonormal pair of complex vectors with the stated permutation invariance and scalar Pauli compressions. Index the vectors by binary strings and the Pauli operators by strings on four symbols. The quantified codewords have arbitrary complex amplitudes.",
+  "proposer": "rpinho",
+  "authors": [
+    "Liam J. Bond",
+    "Jiří Minář",
+    "Māris Ozols",
+    "Arghavan Safavi-Naini",
+    "Vladyslav Visnevskyi"
+  ],
+  "year": 2026
+}

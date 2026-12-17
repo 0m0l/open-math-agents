@@ -4,29 +4,29 @@ open OMA.S_oeis_a285594
 
 namespace OEIS_A285594_Proof
 
-private def finalState : Bool → List ℕ → Bool
+private def q2 : Bool → List ℕ → Bool
   | b, [] => b
-  | _, x :: xs => finalState (decide (x ≠ 0)) xs
+  | _, x :: xs => q2 (decide (x ≠ 0)) xs
 
-private def prefixTrans : Bool → List ℕ → List ℕ
+private def q1 : Bool → List ℕ → List ℕ
   | _, [] => []
   | false, x :: xs =>
-      if x = 0 then 1 :: prefixTrans false xs
-      else 0 :: 1 :: prefixTrans true xs
+      if x = 0 then 1 :: q1 false xs
+      else 0 :: 1 :: q1 true xs
   | true, x :: xs =>
-      0 :: 1 :: prefixTrans (decide (x ≠ 0)) xs
+      0 :: 1 :: q1 (decide (x ≠ 0)) xs
 
-private def trans (b : Bool) (w : List ℕ) : List ℕ :=
-  prefixTrans b w ++ if finalState b w then [0] else []
+private def q29 (b : Bool) (w : List ℕ) : List ℕ :=
+  q1 b w ++ if q2 b w then [0] else []
 
-private lemma finalState_append (b : Bool) (u v : List ℕ) :
-    finalState b (u ++ v) = finalState (finalState b u) v := by
+private lemma q8 (b : Bool) (u v : List ℕ) :
+    q2 b (u ++ v) = q2 (q2 b u) v := by
   induction u generalizing b with
   | nil => rfl
   | cons x xs ih => exact ih (decide (x ≠ 0))
 
-private lemma prefixTrans_append (b : Bool) (u v : List ℕ) :
-    prefixTrans b (u ++ v) = prefixTrans b u ++ prefixTrans (finalState b u) v := by
+private lemma q14 (b : Bool) (u v : List ℕ) :
+    q1 b (u ++ v) = q1 b u ++ q1 (q2 b u) v := by
   induction u generalizing b with
   | nil => rfl
   | cons x xs ih =>
@@ -34,32 +34,32 @@ private lemma prefixTrans_append (b : Bool) (u v : List ℕ) :
     | false =>
       by_cases hx : x = 0
       · subst hx
-        simp [prefixTrans, finalState, ih]
-      · simp [prefixTrans, finalState, hx, ih]
+        simp [q1, q2, ih]
+      · simp [q1, q2, hx, ih]
     | true =>
-      simp [prefixTrans, finalState, ih]
+      simp [q1, q2, ih]
 
-private lemma reduce_sigma_eq (w : List ℕ) :
-    reduce (sigma w) = trans false w ∧ reduce (0 :: sigma w) = trans true w := by
+private lemma q27 (w : List ℕ) :
+    reduce (sigma w) = q29 false w ∧ reduce (0 :: sigma w) = q29 true w := by
   induction w with
   | nil =>
-    simp [sigma, reduce, trans, prefixTrans, finalState]
+    simp [sigma, reduce, q29, q1, q2]
   | cons x xs ih =>
     rcases ih with ⟨ih0, ih1⟩
     by_cases hx : x = 0
     · subst hx
       constructor
-      · simp [sigma, reduce, trans, prefixTrans, finalState] at ih0 ⊢
+      · simp [sigma, reduce, q29, q1, q2] at ih0 ⊢
         exact ih0
-      · simp [sigma, reduce, trans, prefixTrans, finalState] at ih0 ⊢
+      · simp [sigma, reduce, q29, q1, q2] at ih0 ⊢
         exact ih0
     · constructor
-      · simp [sigma, reduce, trans, prefixTrans, finalState, hx] at ih1 ⊢
+      · simp [sigma, reduce, q29, q1, q2, hx] at ih1 ⊢
         exact ih1
-      · simp [sigma, reduce, trans, prefixTrans, finalState, hx] at ih1 ⊢
+      · simp [sigma, reduce, q29, q1, q2, hx] at ih1 ⊢
         exact ih1
 
-private lemma onePositions_cons (x : ℕ) (w : List ℕ) :
+private lemma q4 (x : ℕ) (w : List ℕ) :
     onePositions (x :: w) =
       (if x = 1 then [1] else []) ++ (onePositions w).map (· + 1) := by
   unfold onePositions
@@ -74,58 +74,58 @@ private lemma onePositions_cons (x : ℕ) (w : List ℕ) :
     simp [List.map_map, Function.comp_def]
   · simp [hx, List.map_map, Function.comp_def]
 
-private lemma onePositions_nil : onePositions [] = [] := rfl
+private lemma q6 : onePositions [] = [] := rfl
 
-private lemma onePositions_append (u v : List ℕ) :
+private lemma q13 (u v : List ℕ) :
     onePositions (u ++ v) = onePositions u ++ (onePositions v).map (· + u.length) := by
   induction u with
-  | nil => simp [onePositions_nil]
+  | nil => simp [q6]
   | cons x xs ih =>
-    rw [List.cons_append, onePositions_cons, onePositions_cons, ih, List.map_append,
+    rw [List.cons_append, q4, q4, ih, List.map_append,
       List.map_map, List.append_assoc]
     congr 2
 
-private lemma onePositions_append_zero (u : List ℕ) :
+private lemma q16 (u : List ℕ) :
     onePositions (u ++ [0]) = onePositions u := by
-  rw [onePositions_append]
+  rw [q13]
   have : onePositions [0] = [] := by
-    rw [onePositions_cons, onePositions_nil]
+    rw [q4, q6]
     simp
   simp [this]
 
-private lemma onePositions_trans (b : Bool) (w : List ℕ) :
-    onePositions (trans b w) = onePositions (prefixTrans b w) := by
-  unfold trans
-  cases finalState b w
+private lemma q21 (b : Bool) (w : List ℕ) :
+    onePositions (q29 b w) = onePositions (q1 b w) := by
+  unfold q29
+  cases q2 b w
   · simp
-  · simpa using onePositions_append_zero (prefixTrans b w)
+  · simpa using q16 (q1 b w)
 
-private lemma onePositions_prefixTrans_length (b : Bool) (w : List ℕ) :
-    (onePositions (prefixTrans b w)).length = w.length := by
+private lemma q3 (b : Bool) (w : List ℕ) :
+    (onePositions (q1 b w)).length = w.length := by
   induction w generalizing b with
-  | nil => simp [prefixTrans, onePositions_nil]
+  | nil => simp [q1, q6]
   | cons x xs ih =>
     cases b with
     | false =>
       by_cases hx : x = 0
       · subst hx
-        simp [prefixTrans, onePositions_cons, ih]
-      · simp [prefixTrans, onePositions_cons, hx, ih]
+        simp [q1, q4, ih]
+      · simp [q1, q4, hx, ih]
     | true =>
-      simp [prefixTrans, onePositions_cons, ih]
+      simp [q1, q4, ih]
 
-private lemma onePositions_cons_one (w : List ℕ) :
+private lemma q11 (w : List ℕ) :
     onePositions (1 :: w) = 1 :: (onePositions w).map (· + 1) := by
-  rw [onePositions_cons]; simp
+  rw [q4]; simp
 
-private lemma onePositions_cons_zero_one (w : List ℕ) :
+private lemma q5 (w : List ℕ) :
     onePositions (0 :: 1 :: w) = 2 :: (onePositions w).map (· + 2) := by
-  rw [onePositions_cons, onePositions_cons_one]
+  rw [q4, q11]
   simp only [show (0 : ℕ) ≠ 1 by decide, ↓reduceIte, List.nil_append, List.map_cons, List.map_map]
   congr 1
 
-private lemma onePositions_prefixTrans_last (b : Bool) (w : List ℕ) (hw : w ≠ []) :
-    (onePositions (prefixTrans b w)).getD (w.length - 1) 0 = (prefixTrans b w).length := by
+private lemma q12 (b : Bool) (w : List ℕ) (hw : w ≠ []) :
+    (onePositions (q1 b w)).getD (w.length - 1) 0 = (q1 b w).length := by
   have hmap : ∀ (L : List ℕ) (k c : ℕ), k < L.length →
       (L.map (· + c)).getD k 0 = L.getD k 0 + c := by
     intro L k c hk
@@ -139,55 +139,55 @@ private lemma onePositions_prefixTrans_last (b : Bool) (w : List ℕ) (hw : w �
       | false =>
         by_cases hx : x = 0
         · subst hx; decide
-        · simp [prefixTrans, hx, onePositions_cons_zero_one, onePositions_nil]
+        · simp [q1, hx, q5, q6]
       | true =>
-        simp [prefixTrans, onePositions_cons_zero_one, onePositions_nil]
+        simp [q1, q5, q6]
     | cons y ys =>
       have hne : y :: ys ≠ [] := List.cons_ne_nil _ _
       cases b with
       | false =>
         by_cases hx : x = 0
         · subst hx
-          change (onePositions (1 :: prefixTrans false (y :: ys))).getD (y :: ys).length 0 =
-            (1 :: prefixTrans false (y :: ys)).length
-          rw [onePositions_cons_one, show (y :: ys).length = ((y :: ys).length - 1) + 1 by simp,
+          change (onePositions (1 :: q1 false (y :: ys))).getD (y :: ys).length 0 =
+            (1 :: q1 false (y :: ys)).length
+          rw [q11, show (y :: ys).length = ((y :: ys).length - 1) + 1 by simp,
             List.getD_cons_succ, hmap]
           · rw [ih false hne]; simp
-          · rw [onePositions_prefixTrans_length]; simp
-        · change (onePositions (if x = 0 then 1 :: prefixTrans false (y :: ys)
-            else 0 :: 1 :: prefixTrans true (y :: ys))).getD (y :: ys).length 0 =
-            (if x = 0 then 1 :: prefixTrans false (y :: ys)
-            else 0 :: 1 :: prefixTrans true (y :: ys)).length
-          rw [if_neg hx, onePositions_cons_zero_one,
+          · rw [q3]; simp
+        · change (onePositions (if x = 0 then 1 :: q1 false (y :: ys)
+            else 0 :: 1 :: q1 true (y :: ys))).getD (y :: ys).length 0 =
+            (if x = 0 then 1 :: q1 false (y :: ys)
+            else 0 :: 1 :: q1 true (y :: ys)).length
+          rw [if_neg hx, q5,
             show (y :: ys).length = ((y :: ys).length - 1) + 1 by simp,
             List.getD_cons_succ, hmap]
           · rw [ih true hne]; simp
-          · rw [onePositions_prefixTrans_length]; simp
+          · rw [q3]; simp
       | true =>
-        change (onePositions (0 :: 1 :: prefixTrans (decide (x ≠ 0)) (y :: ys))).getD (y :: ys).length 0 =
-          (0 :: 1 :: prefixTrans (decide (x ≠ 0)) (y :: ys)).length
-        rw [onePositions_cons_zero_one,
+        change (onePositions (0 :: 1 :: q1 (decide (x ≠ 0)) (y :: ys))).getD (y :: ys).length 0 =
+          (0 :: 1 :: q1 (decide (x ≠ 0)) (y :: ys)).length
+        rw [q5,
           show (y :: ys).length = ((y :: ys).length - 1) + 1 by simp,
           List.getD_cons_succ, hmap]
         · rw [ih (decide (x ≠ 0)) hne]; simp
-        · rw [onePositions_prefixTrans_length]; simp
+        · rw [q3]; simp
 
-private def pLen (b : Bool) (w : List ℕ) : ℕ :=
-  (prefixTrans b w).length
+private def q7 (b : Bool) (w : List ℕ) : ℕ :=
+  (q1 b w).length
 
-private lemma pLen_append (b : Bool) (u v : List ℕ) :
-    pLen b (u ++ v) = pLen b u + pLen (finalState b u) v := by
-  simp [pLen, prefixTrans_append]
+private lemma q20 (b : Bool) (u v : List ℕ) :
+    q7 b (u ++ v) = q7 b u + q7 (q2 b u) v := by
+  simp [q7, q14]
 
-private lemma onePositions_trans_getD (w : List ℕ) (n : ℕ) (hn1 : 1 ≤ n) (hn2 : n ≤ w.length) :
-    (onePositions (trans false w)).getD (n - 1) 0 = pLen false (w.take n) := by
-  rw [onePositions_trans]
+private lemma q18 (w : List ℕ) (n : ℕ) (hn1 : 1 ≤ n) (hn2 : n ≤ w.length) :
+    (onePositions (q29 false w)).getD (n - 1) 0 = q7 false (w.take n) := by
+  rw [q21]
   have hw : w = w.take n ++ w.drop n := (List.take_append_drop n w).symm
   conv_lhs => rw [hw]
-  rw [prefixTrans_append, onePositions_append]
-  have hlen : (onePositions (prefixTrans false (w.take n))).length = n := by
-    rw [onePositions_prefixTrans_length, List.length_take, Nat.min_eq_left hn2]
-  have hlt : n - 1 < (onePositions (prefixTrans false (w.take n))).length := by omega
+  rw [q14, q13]
+  have hlen : (onePositions (q1 false (w.take n))).length = n := by
+    rw [q3, List.length_take, Nat.min_eq_left hn2]
+  have hlt : n - 1 < (onePositions (q1 false (w.take n))).length := by omega
   have hget : ∀ (L₁ L₂ : List ℕ) (k : ℕ), k < L₁.length →
       (L₁ ++ L₂).getD k 0 = L₁.getD k 0 := by
     intro L₁ L₂ k hk
@@ -200,32 +200,32 @@ private lemma onePositions_trans_getD (w : List ℕ) (n : ℕ) (hn1 : 1 ≤ n) (
     omega
   have htake_len : (w.take n).length = n := by
     rw [List.length_take, Nat.min_eq_left hn2]
-  simpa [htake_len, pLen] using onePositions_prefixTrans_last false (w.take n) hne
+  simpa [htake_len, q7] using q12 false (w.take n) hne
 
 -- Block words A_k = sigma^[2k] [0], B_k = sigma^[2k] [1]
 private def A (k : ℕ) : List ℕ := sigma^[2 * k] [0]
 private def B (k : ℕ) : List ℕ := sigma^[2 * k] [1]
 
-private lemma sigma_append (u v : List ℕ) : sigma (u ++ v) = sigma u ++ sigma v := by
+private lemma q35 (u v : List ℕ) : sigma (u ++ v) = sigma u ++ sigma v := by
   simp [sigma, List.flatMap_append]
 
-private lemma sigma_iter_append (m : ℕ) (u v : List ℕ) :
+private lemma q17 (m : ℕ) (u v : List ℕ) :
     sigma^[m] (u ++ v) = sigma^[m] u ++ sigma^[m] v := by
   induction m with
   | zero => rfl
   | succ m ih =>
-    simp only [Function.iterate_succ_apply', ih, sigma_append]
+    simp only [Function.iterate_succ_apply', ih, q35]
 
-private lemma A_succ (k : ℕ) :
+private lemma q31 (k : ℕ) :
     A (k + 1) = A k ++ B k ++ B k ++ A k ++ A k ++ B k ++ B k ++ A k := by
   unfold A B
   rw [show 2 * (k + 1) = 2 * k + 2 by omega, Function.iterate_add_apply]
   have h2 : sigma^[2] [0] = [0] ++ [1] ++ [1] ++ [0] ++ [0] ++ [1] ++ [1] ++ [0] := by
     decide
   rw [h2]
-  simp only [sigma_iter_append]
+  simp only [q17]
 
-private lemma B_succ (k : ℕ) :
+private lemma q36 (k : ℕ) :
     B (k + 1) =
       B k ++ B k ++ A k ++ B k ++ B k ++ A k ++ A k ++ B k ++ B k ++ A k ++ B k ++ B k := by
   unfold A B
@@ -234,106 +234,106 @@ private lemma B_succ (k : ℕ) :
       [1] ++ [1] ++ [0] ++ [1] ++ [1] ++ [0] ++ [0] ++ [1] ++ [1] ++ [0] ++ [1] ++ [1] := by
     decide
   rw [h2]
-  simp only [sigma_iter_append]
+  simp only [q17]
 
-private lemma A_prefix_succ (k : ℕ) : A k <+: A (k + 1) := by
-  rw [A_succ]
+private lemma q33 (k : ℕ) : A k <+: A (k + 1) := by
+  rw [q31]
   simp only [List.append_assoc]
   exact List.prefix_append _ _
 
-private lemma A_prefix_of_le {k m : ℕ} (h : k ≤ m) : A k <+: A m := by
+private lemma q30 {k m : ℕ} (h : k ≤ m) : A k <+: A m := by
   induction h with
   | refl => exact List.prefix_refl _
-  | step _ ih => exact ih.trans (A_prefix_succ _)
+  | step _ ih => exact ih.trans (q33 _)
 
-private lemma A_finalState (k : ℕ) (b : Bool) : finalState b (A k) = false := by
+private lemma q24 (k : ℕ) (b : Bool) : q2 b (A k) = false := by
   induction k generalizing b with
   | zero => rfl
   | succ k ih =>
-    rw [A_succ]
-    simp only [finalState_append, ih]
+    rw [q31]
+    simp only [q8, ih]
 
-private lemma B_finalState (k : ℕ) (b : Bool) : finalState b (B k) = true := by
+private lemma q25 (k : ℕ) (b : Bool) : q2 b (B k) = true := by
   induction k generalizing b with
   | zero => rfl
   | succ k ih =>
-    rw [B_succ]
-    simp only [finalState_append, ih]
+    rw [q36]
+    simp only [q8, ih]
 
-private lemma A_head_zero (k : ℕ) : ∃ t, A k = 0 :: t := by
+private lemma q38 (k : ℕ) : ∃ t, A k = 0 :: t := by
   induction k with
   | zero => exact ⟨[], rfl⟩
   | succ k ih =>
     rcases ih with ⟨t, ht⟩
-    rw [A_succ, ht]
+    rw [q31, ht]
     simp only [List.append_assoc, List.cons_append]
     exact ⟨_, rfl⟩
 
-private lemma B_head_one (k : ℕ) : ∃ t, B k = 1 :: t := by
+private lemma q41 (k : ℕ) : ∃ t, B k = 1 :: t := by
   induction k with
   | zero => exact ⟨[], rfl⟩
   | succ k ih =>
     rcases ih with ⟨t, ht⟩
-    rw [B_succ, ht]
+    rw [q36, ht]
     simp only [List.append_assoc, List.cons_append]
     exact ⟨_, rfl⟩
 
-private lemma pLen_A_true_eq (k : ℕ) : pLen true (A k) = pLen false (A k) + 1 := by
-  rcases A_head_zero k with ⟨t, ht⟩
+private lemma q10 (k : ℕ) : q7 true (A k) = q7 false (A k) + 1 := by
+  rcases q38 k with ⟨t, ht⟩
   rw [ht]
-  simp [pLen, prefixTrans]
+  simp [q7, q1]
 
-private lemma pLen_B_true_eq (k : ℕ) : pLen true (B k) = pLen false (B k) := by
-  rcases B_head_one k with ⟨t, ht⟩
+private lemma q15 (k : ℕ) : q7 true (B k) = q7 false (B k) := by
+  rcases q41 k with ⟨t, ht⟩
   rw [ht]
-  simp [pLen, prefixTrans]
+  simp [q7, q1]
 
-private lemma len_A_succ (k : ℕ) :
+private lemma q22 (k : ℕ) :
     (A (k + 1)).length = 4 * (A k).length + 4 * (B k).length := by
-  rw [A_succ]
+  rw [q31]
   simp only [List.length_append]
   omega
 
-private lemma len_B_succ (k : ℕ) :
+private lemma q23 (k : ℕ) :
     (B (k + 1)).length = 4 * (A k).length + 8 * (B k).length := by
-  rw [B_succ]
+  rw [q36]
   simp only [List.length_append]
   omega
 
-private lemma len_lower_bound (k : ℕ) : 8 ^ k ≤ (A k).length ∧ 8 ^ k ≤ (B k).length := by
+private lemma q9 (k : ℕ) : 8 ^ k ≤ (A k).length ∧ 8 ^ k ≤ (B k).length := by
   induction k with
   | zero => simp [A, B]
   | succ k ih =>
     rcases ih with ⟨hA, hB⟩
-    rw [len_A_succ, len_B_succ, pow_succ]
+    rw [q22, q23, pow_succ]
     constructor <;> omega
 
-private lemma len_upper_bound (k : ℕ) : (A k).length ≤ 12 ^ k ∧ (B k).length ≤ 12 ^ k := by
+private lemma q28 (k : ℕ) : (A k).length ≤ 12 ^ k ∧ (B k).length ≤ 12 ^ k := by
   induction k with
   | zero => simp [A, B]
   | succ k ih =>
     rcases ih with ⟨hA, hB⟩
-    rw [len_A_succ, len_B_succ, pow_succ]
+    rw [q22, q23, pow_succ]
     constructor <;> omega
 
-private lemma pLen_A_pos (k : ℕ) : 1 ≤ pLen true (A k) := by
-  rw [pLen_A_true_eq]; omega
+private lemma q32 (k : ℕ) : 1 ≤ q7 true (A k) := by
+  rw [q10]; omega
 
-private lemma pLen_A_succ (k : ℕ) :
-    pLen true (A (k + 1)) = 4 * pLen true (A k) + 4 * pLen true (B k) - 1 := by
-  rw [A_succ]
-  simp only [pLen_append, finalState_append, A_finalState, B_finalState, pLen_B_true_eq]
-  have hA := pLen_A_true_eq k
+private lemma q39 (k : ℕ) :
+    q7 true (A (k + 1)) = 4 * q7 true (A k) + 4 * q7 true (B k) - 1 := by
+  rw [q31]
+  simp only [q20, q8, q24, q25, q15]
+  have hA := q10 k
   omega
 
-private lemma pLen_B_succ (k : ℕ) :
-    pLen true (B (k + 1)) = 4 * pLen true (A k) + 8 * pLen true (B k) - 1 := by
-  rw [B_succ]
-  simp only [pLen_append, finalState_append, A_finalState, B_finalState, pLen_B_true_eq]
-  have hA := pLen_A_true_eq k
+private lemma q40 (k : ℕ) :
+    q7 true (B (k + 1)) = 4 * q7 true (A k) + 8 * q7 true (B k) - 1 := by
+  rw [q36]
+  simp only [q20, q8, q24, q25, q15]
+  have hA := q10 k
   omega
 
--- Spectral analysis of (pLen true (A k), pLen true (B k)) vs α * (len A k, len B k)
+-- Spectral analysis of (q7 true (A k), q7 true (B k)) vs α * (len A k, len B k)
 private noncomputable def α : ℝ := 1 + Real.sqrt (4 / 5)
 
 private lemma α_eq : α = 1 + 2 * Real.sqrt 5 / 5 := by
@@ -348,25 +348,25 @@ private lemma α_eq : α = 1 + 2 * Real.sqrt 5 / 5 := by
   rw [hsq]
 
 private noncomputable def dA (k : ℕ) : ℝ :=
-  (pLen true (A k) : ℝ) - 3 / 5 - α * ((A k).length : ℝ)
+  (q7 true (A k) : ℝ) - 3 / 5 - α * ((A k).length : ℝ)
 
 private noncomputable def dB (k : ℕ) : ℝ :=
-  (pLen true (B k) : ℝ) + 1 / 5 - α * ((B k).length : ℝ)
+  (q7 true (B k) : ℝ) + 1 / 5 - α * ((B k).length : ℝ)
 
-private lemma d_closed_form (k : ℕ) :
+private lemma q34 (k : ℕ) :
     dA k = (6 - 2 * Real.sqrt 5) ^ k * dA 0 ∧
     dB k = (6 - 2 * Real.sqrt 5) ^ k * dB 0 := by
   have hs5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   have hdA0 : dA 0 = (2 - 2 * Real.sqrt 5) / 5 := by
     unfold dA
-    have hp : pLen true (A 0) = 2 := rfl
+    have hp : q7 true (A 0) = 2 := rfl
     have hl : (A 0).length = 1 := rfl
     rw [hp, hl, α_eq]
     push_cast
     ring
   have hdB0 : dB 0 = (6 - 2 * Real.sqrt 5) / 5 := by
     unfold dB
-    have hp : pLen true (B 0) = 2 := rfl
+    have hp : q7 true (B 0) = 2 := rfl
     have hl : (B 0).length = 1 := rfl
     rw [hp, hl, α_eq]
     push_cast
@@ -375,26 +375,26 @@ private lemma d_closed_form (k : ℕ) :
   | zero => simp
   | succ k ih =>
     rcases ih with ⟨ihA, ihB⟩
-    have hA1 : 1 ≤ 4 * pLen true (A k) + 4 * pLen true (B k) := by
-      have := pLen_A_pos k; omega
-    have hB1 : 1 ≤ 4 * pLen true (A k) + 8 * pLen true (B k) := by
-      have := pLen_A_pos k; omega
-    have hpA : (pLen true (A (k + 1)) : ℝ) =
-        4 * (pLen true (A k) : ℝ) + 4 * (pLen true (B k) : ℝ) - 1 := by
-      rw [pLen_A_succ, Nat.cast_sub hA1]
+    have hA1 : 1 ≤ 4 * q7 true (A k) + 4 * q7 true (B k) := by
+      have := q32 k; omega
+    have hB1 : 1 ≤ 4 * q7 true (A k) + 8 * q7 true (B k) := by
+      have := q32 k; omega
+    have hpA : (q7 true (A (k + 1)) : ℝ) =
+        4 * (q7 true (A k) : ℝ) + 4 * (q7 true (B k) : ℝ) - 1 := by
+      rw [q39, Nat.cast_sub hA1]
       push_cast
       ring
-    have hpB : (pLen true (B (k + 1)) : ℝ) =
-        4 * (pLen true (A k) : ℝ) + 8 * (pLen true (B k) : ℝ) - 1 := by
-      rw [pLen_B_succ, Nat.cast_sub hB1]
+    have hpB : (q7 true (B (k + 1)) : ℝ) =
+        4 * (q7 true (A k) : ℝ) + 8 * (q7 true (B k) : ℝ) - 1 := by
+      rw [q40, Nat.cast_sub hB1]
       push_cast
       ring
     have hlA : ((A (k + 1)).length : ℝ) =
         4 * ((A k).length : ℝ) + 4 * ((B k).length : ℝ) := by
-      rw [len_A_succ]; push_cast; ring
+      rw [q22]; push_cast; ring
     have hlB : ((B (k + 1)).length : ℝ) =
         4 * ((A k).length : ℝ) + 8 * ((B k).length : ℝ) := by
-      rw [len_B_succ]; push_cast; ring
+      rw [q23]; push_cast; ring
     have hrecA : dA (k + 1) = 4 * dA k + 4 * dB k := by
       unfold dA dB; rw [hpA, hlA]; ring
     have hrecB : dB (k + 1) = 4 * dA k + 8 * dB k := by
@@ -419,17 +419,17 @@ private lemma d_closed_form (k : ℕ) :
         _ = (6 - 2 * Real.sqrt 5) ^ k * (dB 0 * (6 - 2 * Real.sqrt 5)) := by rw [heig]
         _ = (6 - 2 * Real.sqrt 5) ^ k * (6 - 2 * Real.sqrt 5) * dB 0 := by ring
 
-private lemma sqrt5_bounds : (2 : ℝ) < Real.sqrt 5 ∧ Real.sqrt 5 < 3 := by
+private lemma q26 : (2 : ℝ) < Real.sqrt 5 ∧ Real.sqrt 5 < 3 := by
   constructor
   · rw [show (2 : ℝ) = Real.sqrt 4 by norm_num]
     exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
   · rw [show (3 : ℝ) = Real.sqrt 9 by norm_num]
     exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
 
-private lemma block_err (k : ℕ) (b : Bool) :
-    |(pLen b (A k) : ℝ) - α * ((A k).length : ℝ)| ≤ 2 + (2 : ℝ) ^ k ∧
-    |(pLen b (B k) : ℝ) - α * ((B k).length : ℝ)| ≤ 2 + (2 : ℝ) ^ k := by
-  have ⟨hs_gt, hs_lt⟩ := sqrt5_bounds
+private lemma q37 (k : ℕ) (b : Bool) :
+    |(q7 b (A k) : ℝ) - α * ((A k).length : ℝ)| ≤ 2 + (2 : ℝ) ^ k ∧
+    |(q7 b (B k) : ℝ) - α * ((B k).length : ℝ)| ≤ 2 + (2 : ℝ) ^ k := by
+  have ⟨hs_gt, hs_lt⟩ := q26
   have hμ_pos : 0 < 6 - 2 * Real.sqrt 5 := by linarith
   have hμ_lt2 : 6 - 2 * Real.sqrt 5 ≤ 2 := by linarith
   have hμ_pow : (6 - 2 * Real.sqrt 5) ^ k ≤ (2 : ℝ) ^ k :=
@@ -437,18 +437,18 @@ private lemma block_err (k : ℕ) (b : Bool) :
   have hdA0_le : |dA 0| ≤ 1 := by
     have : dA 0 = (2 - 2 * Real.sqrt 5) / 5 := by
       unfold dA
-      have hp : pLen true (A 0) = 2 := rfl
+      have hp : q7 true (A 0) = 2 := rfl
       have hl : (A 0).length = 1 := rfl
       rw [hp, hl, α_eq]; push_cast; ring
     rw [this, abs_le]; constructor <;> linarith
   have hdB0_le : |dB 0| ≤ 1 := by
     have : dB 0 = (6 - 2 * Real.sqrt 5) / 5 := by
       unfold dB
-      have hp : pLen true (B 0) = 2 := rfl
+      have hp : q7 true (B 0) = 2 := rfl
       have hl : (B 0).length = 1 := rfl
       rw [hp, hl, α_eq]; push_cast; ring
     rw [this, abs_le]; constructor <;> linarith
-  have ⟨hdA, hdB⟩ := d_closed_form k
+  have ⟨hdA, hdB⟩ := q34 k
   have habsA : |dA k| ≤ (2 : ℝ) ^ k := by
     rw [hdA, abs_mul, abs_of_nonneg (pow_nonneg (le_of_lt hμ_pos) k)]
     nlinarith [pow_nonneg (le_of_lt hμ_pos) k]
@@ -456,30 +456,30 @@ private lemma block_err (k : ℕ) (b : Bool) :
     rw [hdB, abs_mul, abs_of_nonneg (pow_nonneg (le_of_lt hμ_pos) k)]
     nlinarith [pow_nonneg (le_of_lt hμ_pos) k]
   constructor
-  · have hdiff : |(pLen b (A k) : ℝ) - (pLen true (A k) : ℝ)| ≤ 1 := by
+  · have hdiff : |(q7 b (A k) : ℝ) - (q7 true (A k) : ℝ)| ≤ 1 := by
       cases b
-      · have hA := pLen_A_true_eq k
-        have : (pLen true (A k) : ℝ) = (pLen false (A k) : ℝ) + 1 := by exact_mod_cast hA
+      · have hA := q10 k
+        have : (q7 true (A k) : ℝ) = (q7 false (A k) : ℝ) + 1 := by exact_mod_cast hA
         rw [this, abs_le]; constructor <;> linarith
       · simp
-    have hdecomp : (pLen b (A k) : ℝ) - α * ((A k).length : ℝ) =
-        ((pLen b (A k) : ℝ) - (pLen true (A k) : ℝ)) + 3 / 5 + dA k := by
+    have hdecomp : (q7 b (A k) : ℝ) - α * ((A k).length : ℝ) =
+        ((q7 b (A k) : ℝ) - (q7 true (A k) : ℝ)) + 3 / 5 + dA k := by
       unfold dA; ring
     rw [hdecomp]
     calc
-      |((pLen b (A k) : ℝ) - (pLen true (A k) : ℝ)) + 3 / 5 + dA k|
-          ≤ |((pLen b (A k) : ℝ) - (pLen true (A k) : ℝ)) + 3 / 5| + |dA k| := abs_add_le _ _
-      _ ≤ |(pLen b (A k) : ℝ) - (pLen true (A k) : ℝ)| + |(3 / 5 : ℝ)| + |dA k| := by
-            linarith [abs_add_le ((pLen b (A k) : ℝ) - (pLen true (A k) : ℝ)) (3 / 5)]
+      |((q7 b (A k) : ℝ) - (q7 true (A k) : ℝ)) + 3 / 5 + dA k|
+          ≤ |((q7 b (A k) : ℝ) - (q7 true (A k) : ℝ)) + 3 / 5| + |dA k| := abs_add_le _ _
+      _ ≤ |(q7 b (A k) : ℝ) - (q7 true (A k) : ℝ)| + |(3 / 5 : ℝ)| + |dA k| := by
+            linarith [abs_add_le ((q7 b (A k) : ℝ) - (q7 true (A k) : ℝ)) (3 / 5)]
       _ ≤ 1 + 3 / 5 + (2 : ℝ) ^ k := by
             have : |(3 / 5 : ℝ)| = 3 / 5 := abs_of_pos (by norm_num)
             linarith
       _ ≤ 2 + (2 : ℝ) ^ k := by linarith
-  · have hBeq : (pLen b (B k) : ℝ) = (pLen true (B k) : ℝ) := by
+  · have hBeq : (q7 b (B k) : ℝ) = (q7 true (B k) : ℝ) := by
       cases b
-      · exact_mod_cast (pLen_B_true_eq k).symm
+      · exact_mod_cast (q15 k).symm
       · rfl
-    have hdecomp : (pLen b (B k) : ℝ) - α * ((B k).length : ℝ) = dB k - 1 / 5 := by
+    have hdecomp : (q7 b (B k) : ℝ) - α * ((B k).length : ℝ) = dB k - 1 / 5 := by
       rw [hBeq]; unfold dB; ring
     rw [hdecomp]
     calc
@@ -489,18 +489,18 @@ private lemma block_err (k : ℕ) (b : Bool) :
             linarith
       _ ≤ 2 + (2 : ℝ) ^ k := by linarith
 
-private lemma flatten_take_err (k : ℕ)
+private lemma q19 (k : ℕ)
     (ih : ∀ (b : Bool) (u : List ℕ), (u = A k ∨ u = B k) →
-      ∀ n ≤ u.length, |(pLen b (u.take n) : ℝ) - α * n| ≤ 36 * (2 : ℝ) ^ k)
+      ∀ n ≤ u.length, |(q7 b (u.take n) : ℝ) - α * n| ≤ 36 * (2 : ℝ) ^ k)
     (ws : List (List ℕ)) (hws : ∀ u ∈ ws, u = A k ∨ u = B k)
     (b : Bool) (n : ℕ) (hn : n ≤ ws.flatten.length) :
-    |(pLen b (ws.flatten.take n) : ℝ) - α * n| ≤
+    |(q7 b (ws.flatten.take n) : ℝ) - α * n| ≤
       (ws.length : ℝ) * (2 + (2 : ℝ) ^ k) + 36 * (2 : ℝ) ^ k := by
   induction ws generalizing b n with
   | nil =>
     simp only [List.flatten_nil, List.length_nil, Nat.le_zero] at hn
     subst hn
-    simp only [List.flatten_nil, List.take_nil, pLen, prefixTrans, List.length_nil,
+    simp only [List.flatten_nil, List.take_nil, q7, q1, List.length_nil,
       Nat.cast_zero, mul_zero, sub_self, abs_zero]
     positivity
   | cons u us ih_us =>
@@ -513,88 +513,88 @@ private lemma flatten_take_err (k : ℕ)
       have h2 : (0 : ℝ) ≤ ((u :: us).length : ℝ) * (2 + (2 : ℝ) ^ k) := by positivity
       linarith
     · push Not at hle
-      rw [List.take_append, List.take_of_length_le (le_of_lt hle), pLen_append]
+      rw [List.take_append, List.take_of_length_le (le_of_lt hle), q20]
       have hn' : n - u.length ≤ us.flatten.length := by
         rw [List.length_append] at hn; omega
-      have h_rest := ih_us hus (finalState b u) (n - u.length) hn'
-      have h_blk : |(pLen b u : ℝ) - α * (u.length : ℝ)| ≤ 2 + (2 : ℝ) ^ k := by
+      have h_rest := ih_us hus (q2 b u) (n - u.length) hn'
+      have h_blk : |(q7 b u : ℝ) - α * (u.length : ℝ)| ≤ 2 + (2 : ℝ) ^ k := by
         rcases hu with rfl | rfl
-        · exact (block_err k b).1
-        · exact (block_err k b).2
+        · exact (q37 k b).1
+        · exact (q37 k b).2
       have hncast : (n : ℝ) = (u.length : ℝ) + ((n - u.length : ℕ) : ℝ) := by
         have : n = u.length + (n - u.length) := by omega
         exact_mod_cast this
       have hsplit :
-          ((pLen b u + pLen (finalState b u) (us.flatten.take (n - u.length)) : ℕ) : ℝ) - α * (n : ℝ) =
-          ((pLen b u : ℝ) - α * (u.length : ℝ)) +
-          ((pLen (finalState b u) (us.flatten.take (n - u.length)) : ℝ) - α * ((n - u.length : ℕ) : ℝ)) := by
+          ((q7 b u + q7 (q2 b u) (us.flatten.take (n - u.length)) : ℕ) : ℝ) - α * (n : ℝ) =
+          ((q7 b u : ℝ) - α * (u.length : ℝ)) +
+          ((q7 (q2 b u) (us.flatten.take (n - u.length)) : ℝ) - α * ((n - u.length : ℕ) : ℝ)) := by
         rw [Nat.cast_add, hncast]; ring
       rw [hsplit]
       have hlen_cons : ((u :: us).length : ℝ) = (us.length : ℝ) + 1 := by simp
       rw [hlen_cons]
-      linarith [abs_add_le ((pLen b u : ℝ) - α * (u.length : ℝ))
-        ((pLen (finalState b u) (us.flatten.take (n - u.length)) : ℝ) - α * ((n - u.length : ℕ) : ℝ))]
+      linarith [abs_add_le ((q7 b u : ℝ) - α * (u.length : ℝ))
+        ((q7 (q2 b u) (us.flatten.take (n - u.length)) : ℝ) - α * ((n - u.length : ℕ) : ℝ))]
 
-private lemma prefix_err (k : ℕ) :
+private lemma q42 (k : ℕ) :
     ∀ (b : Bool) (u : List ℕ), (u = A k ∨ u = B k) →
-      ∀ n ≤ u.length, |(pLen b (u.take n) : ℝ) - α * n| ≤ 36 * (2 : ℝ) ^ k := by
+      ∀ n ≤ u.length, |(q7 b (u.take n) : ℝ) - α * n| ≤ 36 * (2 : ℝ) ^ k := by
   induction k with
   | zero =>
     intro b u hu n hn
-    have ⟨hs_gt, hs_lt⟩ := sqrt5_bounds
+    have ⟨hs_gt, hs_lt⟩ := q26
     have hα_lo : 1 ≤ α := by rw [α_eq]; linarith
     have hα_hi : α ≤ 3 := by rw [α_eq]; linarith
     rcases hu with rfl | rfl
     · have hlen : (A 0).length = 1 := rfl
       have hcases : n = 0 ∨ n = 1 := by omega
       rcases hcases with rfl | rfl
-      · simp [pLen, prefixTrans]
+      · simp [q7, q1]
       · cases b <;>
-        · simp [A, pLen, prefixTrans, abs_le]; constructor <;> linarith
+        · simp [A, q7, q1, abs_le]; constructor <;> linarith
     · have hlen : (B 0).length = 1 := rfl
       have hcases : n = 0 ∨ n = 1 := by omega
       rcases hcases with rfl | rfl
-      · simp [pLen, prefixTrans]
+      · simp [q7, q1]
       · cases b <;>
-        · simp [B, pLen, prefixTrans, abs_le]; constructor <;> linarith
+        · simp [B, q7, q1, abs_le]; constructor <;> linarith
   | succ k ih =>
     intro b u hu n hn
     have hpow_ge : (1 : ℝ) ≤ (2 : ℝ) ^ k := one_le_pow₀ (by norm_num)
     rcases hu with rfl | rfl
     · let ws := [A k, B k, B k, A k, A k, B k, B k, A k]
       have hflat : ws.flatten = A (k + 1) := by
-        simp [ws, A_succ, List.append_assoc]
+        simp [ws, q31, List.append_assoc]
       have hws : ∀ v ∈ ws, v = A k ∨ v = B k := by
         intro v hv; simp [ws] at hv; tauto
       rw [← hflat] at hn ⊢
-      have h := flatten_take_err k ih ws hws b n hn
+      have h := q19 k ih ws hws b n hn
       have hlen : (ws.length : ℝ) = 8 := by norm_num [ws]
       rw [hlen] at h
       rw [pow_succ]
       linarith
     · let ws := [B k, B k, A k, B k, B k, A k, A k, B k, B k, A k, B k, B k]
       have hflat : ws.flatten = B (k + 1) := by
-        simp [ws, B_succ, List.append_assoc]
+        simp [ws, q36, List.append_assoc]
       have hws : ∀ v ∈ ws, v = A k ∨ v = B k := by
         intro v hv; simp [ws] at hv; tauto
       rw [← hflat] at hn ⊢
-      have h := flatten_take_err k ih ws hws b n hn
+      have h := q19 k ih ws hws b n hn
       have hlen : (ws.length : ℝ) = 12 := by norm_num [ws]
       rw [hlen] at h
       rw [pow_succ]
       linarith
 
-private lemma a_eq_pLen (n : ℕ) (hn : 1 ≤ n) :
-    a n = pLen false ((A n).take n) := by
+private lemma q43 (n : ℕ) (hn : 1 ≤ n) :
+    a n = q7 false ((A n).take n) := by
   unfold a
   have hsig : sigma^[2 * n + 1] [0] = sigma (A n) := by
     unfold A
     rw [Function.iterate_succ_apply']
-  rw [hsig, (reduce_sigma_eq (A n)).1]
+  rw [hsig, (q27 (A n)).1]
   have hn_le : n ≤ (A n).length := by
     have h1 : n ≤ 8 ^ n := le_trans (Nat.lt_two_pow_self.le) (Nat.pow_le_pow_left (by norm_num) n)
-    exact le_trans h1 (len_lower_bound n).1
-  exact onePositions_trans_getD (A n) n hn hn_le
+    exact le_trans h1 (q9 n).1
+  exact q18 (A n) n hn hn_le
 
 private lemma main_proof :
     Filter.Tendsto (fun n : ℕ => (a n : ℝ) / n) Filter.atTop
@@ -618,7 +618,7 @@ private lemma main_proof :
   have hex : ∃ k, n ≤ (A k).length := by
     refine ⟨n, ?_⟩
     have h1 : n ≤ 8 ^ n := le_trans (Nat.lt_two_pow_self.le) (Nat.pow_le_pow_left (by norm_num) n)
-    exact le_trans h1 (len_lower_bound n).1
+    exact le_trans h1 (q9 n).1
   classical
   let k := Nat.find hex
   have hk_le : n ≤ (A k).length := Nat.find_spec hex
@@ -632,15 +632,15 @@ private lemma main_proof :
   have hk_le_n : k ≤ n := by
     apply Nat.find_min'
     have h1 : n ≤ 8 ^ n := le_trans (Nat.lt_two_pow_self.le) (Nat.pow_le_pow_left (by norm_num) n)
-    exact le_trans h1 (len_lower_bound n).1
+    exact le_trans h1 (q9 n).1
   have htake : (A n).take n = (A k).take n := by
-    rcases A_prefix_of_le hk_le_n with ⟨t, ht⟩
+    rcases q30 hk_le_n with ⟨t, ht⟩
     rw [← ht, List.take_append_of_le_length hk_le]
-  have ha : a n = pLen false ((A k).take n) := by
-    rw [a_eq_pLen n (by omega), htake]
+  have ha : a n = q7 false ((A k).take n) := by
+    rw [q43 n (by omega), htake]
   have herr : |(a n : ℝ) - α * n| ≤ 36 * (2 : ℝ) ^ k := by
     rw [ha]
-    exact prefix_err k false (A k) (Or.inl rfl) n hk_le
+    exact q42 k false (A k) (Or.inl rfl) n hk_le
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
   rw [Real.dist_eq]
   have hdiv : |(a n : ℝ) / n - α| = |(a n : ℝ) - α * n| / n := by
@@ -648,11 +648,11 @@ private lemma main_proof :
       abs_div, abs_of_pos hn_pos]
   rw [hdiv]
   have h8lt : (8 : ℝ) ^ (k - 1) < (n : ℝ) := by
-    have h1 : 8 ^ (k - 1) ≤ (A (k - 1)).length := (len_lower_bound (k - 1)).1
+    have h1 : 8 ^ (k - 1) ≤ (A (k - 1)).length := (q9 (k - 1)).1
     have h2 : (A (k - 1)).length < n := hk_min (k - 1) (by omega)
     exact_mod_cast lt_of_le_of_lt h1 h2
   have hK_le : K ≤ k - 1 := by
-    have h1 : n ≤ 12 ^ k := le_trans hk_le (len_upper_bound k).1
+    have h1 : n ≤ 12 ^ k := le_trans hk_le (q28 k).1
     have h2 : 12 ^ K < 12 ^ k := lt_of_lt_of_le hnK h1
     have h3 : K < k := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 12)).mp h2
     omega

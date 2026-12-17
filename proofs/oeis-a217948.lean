@@ -75,9 +75,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a217948.main := by
     have hfact : Fact (2 * n - 1).Prime := ⟨hprime⟩
     unfold IsA001122
     refine ⟨hprime, ?_⟩
-    have h2ne : (2 : ZMod (2 * n - 1)) ≠ 0 := hu2.ne_zero
     have hdvd : orderOf (2 : ZMod (2 * n - 1)) ∣ 2 * n - 1 - 1 :=
-      orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one h2ne)
+      orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one hu2.ne_zero)
     have hle : orderOf (2 : ZMod (2 * n - 1)) ≤ 2 * n - 1 - 1 := Nat.le_of_dvd (by omega) hdvd
     have hpos : 0 < orderOf (2 : ZMod (2 * n - 1)) := Nat.pos_of_dvd_of_pos hdvd (by omega)
     have hsub : Finset.univ.erase (0 : ZMod (2 * n - 1)) ⊆
@@ -115,20 +114,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a217948.main := by
     rw [Finset.mem_Icc] at hr hs
     obtain ⟨hr1, hr2⟩ := hr
     obtain ⟨hs1, hs2⟩ := hs
-    have hu : ((r - 1 : ℕ) : ZMod (2 * n - 1)) ≠ 0 := by
-      intro h0
-      have h2 : ((r - 1 : ℕ) : ZMod (2 * n - 1)) = ((0 : ℕ) : ZMod (2 * n - 1)) := by
-        rw [Nat.cast_zero]
-        exact h0
-      have h20 := hcast _ (r - 1) 0 (by omega) (by omega) h2
+    have hnz : ∀ x : ℕ, 2 ≤ x → x ≤ 2 * n - 1 → ((x - 1 : ℕ) : ZMod (2 * n - 1)) ≠ 0 := by
+      intro x h1 h2 h0
+      have h20 := hcast (2 * n - 1) (x - 1) 0 (by omega) (by omega) (by rw [Nat.cast_zero]; exact h0)
       omega
-    have hv : ((s - 1 : ℕ) : ZMod (2 * n - 1)) ≠ 0 := by
-      intro h0
-      have h2 : ((s - 1 : ℕ) : ZMod (2 * n - 1)) = ((0 : ℕ) : ZMod (2 * n - 1)) := by
-        rw [Nat.cast_zero]
-        exact h0
-      have h20 := hcast _ (s - 1) 0 (by omega) (by omega) h2
-      omega
+    have hu := hnz r hr1 hr2
+    have hv := hnz s hs1 hs2
     have : NeZero (2 * n - 1 - 1) := ⟨by omega⟩
     have hroot : IsPrimitiveRoot (2 : ZMod (2 * n - 1)) (2 * n - 1 - 1) := by
       rw [← hord]
@@ -153,12 +144,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a217948.main := by
       obtain ⟨n, hn, rfl, horb⟩ := hm
       exact ⟨2 * n - 1, hfwd n hn horb, by omega⟩
     · rintro ⟨p, hp, rfl⟩
-      have hp' := hp
-      unfold IsA001122 at hp'
-      obtain ⟨hpp, hpo⟩ := hp'
+      obtain ⟨hpp, hpo⟩ := id hp
       have hp2 : p ≠ 2 := by
         rintro rfl
-        have h1 : (2 : ZMod 2) ^ orderOf (2 : ZMod 2) = 1 := pow_orderOf_eq_one _
+        have h1 := pow_orderOf_eq_one (2 : ZMod 2)
         rw [hpo] at h1
         revert h1
         decide
@@ -176,6 +165,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a217948.main := by
   refine ⟨?_, hchar⟩
   intro m hm
   obtain ⟨p, hp, rfl⟩ := (hchar m).mp hm
-  unfold IsA001122 at hp
   rw [Nat.add_sub_cancel]
   exact hp.1

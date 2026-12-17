@@ -5,23 +5,6 @@ namespace C3Axes
 open Filter Set OMA.S_mo_229761
 open scoped Topology ContDiff
 
-lemma smoothExtension : ExtensionClaim false := by
-  intro n₁ n₂ m half₁ half₂ halfT f₁ f₂ _ _ _ X₁ X₂ T hf₁ hf₂ hagree _ _
-  let F := fun p : (Fin n₁ → ℝ) × (Fin n₂ → ℝ) × (Fin m → ℝ) =>
-    f₁ (p.1, p.2.2) + f₂ (p.2.1, p.2.2) - f₁ (0, p.2.2)
-  refine ⟨F, ?_, ⟨?_, ?_⟩, by simp⟩
-  · apply ContDiffOn.sub (ContDiffOn.add (hf₁.comp (by fun_prop) ?_)
-      (hf₂.comp (by fun_prop) ?_)) (hf₁.comp (by fun_prop) ?_)
-    · exact fun p hp => ⟨hp.1, hp.2.2⟩
-    · exact fun p hp => ⟨hp.2.1, hp.2.2⟩
-    · exact fun p hp => ⟨fun _ _ => le_rfl, hp.2.2⟩
-  · intro x _ t ht
-    dsimp [F]
-    rw [← hagree t ht, add_sub_cancel_right]
-  · intro y _ t _
-    dsimp [F]
-    ring
-
 noncomputable def a (t : ℝ) := expNegInvGlue t + expNegInvGlue (-t)
 
 noncomputable def b (t : ℝ) := expNegInvGlue t - expNegInvGlue (-t)

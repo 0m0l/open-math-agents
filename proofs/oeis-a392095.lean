@@ -17,14 +17,6 @@ namespace OMA.S_oeis_a392095
 
 open PowerSeries
 
-theorem cc_subst {u : ℚ⟦X⟧} (h : constantCoeff u = 0) (f : ℚ⟦X⟧) :
-    constantCoeff (f.subst u : ℚ⟦X⟧) = constantCoeff f := by
-  have hs : HasSubst u := HasSubst.of_constantCoeff_zero' h
-  conv_lhs => rw [eq_shift_mul_X_add_const f]
-  rw [subst_add hs, subst_mul hs, subst_X hs, subst_C]
-  rw [map_add, map_mul, h, mul_zero, zero_add]
-  rfl
-
 theorem subst_C' (u : ℚ⟦X⟧) (r : ℚ) : ((C r : ℚ⟦X⟧).subst u : ℚ⟦X⟧) = C r := by
   rw [subst_C]; rfl
 
@@ -34,32 +26,18 @@ theorem subst_one' {u : ℚ⟦X⟧} (h : constantCoeff u = 0) : ((1 : ℚ⟦X⟧
 /-- Composition with u = X * w, w a unit, has trivial kernel. -/
 theorem subst_inj {w : ℚ⟦X⟧} (hw : constantCoeff w ≠ 0) :
     ∀ g : ℚ⟦X⟧, (g.subst (X * w) : ℚ⟦X⟧) = 0 → g = 0 := by
-  have h0 : constantCoeff (X * w) = 0 := by simp
-  have hs : HasSubst (X * w) := HasSubst.of_constantCoeff_zero' h0
-  have hu : (X * w : ℚ⟦X⟧) ≠ 0 := by
-    intro h; apply hw
-    have := congrArg (coeff 1) h
-    simpa [coeff_succ_X_mul] using this
-  have key : ∀ m (g : ℚ⟦X⟧), (g.subst (X * w) : ℚ⟦X⟧) = 0 → X ^ m ∣ g := by
-    intro m
-    induction m with
-    | zero => intro g _; exact one_dvd g
-    | succ m ih =>
-      intro g hg
-      have hcc : constantCoeff g = 0 := by
-        rw [← cc_subst h0 g, hg, map_zero]
-      obtain ⟨g', rfl⟩ := X_dvd_iff.mpr hcc
-      rw [subst_mul hs, subst_X hs] at hg
-      have hg' : (g'.subst (X * w) : ℚ⟦X⟧) = 0 := by
-        rcases mul_eq_zero.mp hg with h | h
-        · exact absurd h hu
-        · exact h
-      rw [pow_succ']
-      exact mul_dvd_mul_left X (ih g' hg')
+  let u : ℚ⟦X⟧ := X * w
+  have h0 : constantCoeff u = 0 := by simp [u]
+  have h1 : IsUnit (coeff 1 u) := by
+    simpa [u, coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply] using
+      (isUnit_iff_ne_zero.mpr hw)
+  let v := u.substInvOfIsUnit h1
+  have hv : HasSubst v := HasSubst.substInvOfIsUnit u h1
   intro g hg
-  ext m
-  rw [map_zero]
-  exact X_pow_dvd_iff.mp (key (m + 1) g hg) m (Nat.lt_succ_self m)
+  have he := congrArg (fun f : ℚ⟦X⟧ => f.subst v) hg
+  rw [subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' h0) hv,
+    subst_substInvOfIsUnit_right u h0 h1] at he
+  simpa [← coe_substAlgHom hv, ← map_algebraMap_eq_subst_X] using he
 
 section
 variable (P : ℚ⟦X⟧)
@@ -75,11 +53,7 @@ noncomputable def Ψ (f : ℚ⟦X⟧) : ℚ⟦X⟧ :=
   mk fun m => if m = 0 then 0 else constantCoeff ((Lp P)^[m - 1] f)
 
 theorem X_mul_Cp (hP : constantCoeff P = 1) : X * Cp P = P - 1 := by
-  ext m
-  rcases m with _ | m
-  · simp [hP]
-  · rw [coeff_succ_X_mul, map_sub]
-    simp [Cp, coeff_one]
+  simpa [Cp, hP] using (sub_const_eq_X_mul_shift P).symm
 
 theorem X_mul_Lp (f : ℚ⟦X⟧) : X * Lp P f = f - C (constantCoeff f) + X * Cp P * f := by
   have := eq_X_mul_shift_add_const f
@@ -97,12 +71,7 @@ theorem Ψ_eq (f : ℚ⟦X⟧) : Ψ P f = X * C (constantCoeff f) + X * Ψ P (Lp
 end
 
 theorem F0_eq : (mk fun _ => (1 : ℚ)) = (1 - X : ℚ⟦X⟧)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one (by simp)]
-  ext m
-  rcases m with _ | m
-  · simp
-  · rw [mul_sub, mul_one, map_sub, mul_comm, coeff_succ_X_mul]
-    simp [coeff_one]
+  exact (eq_inv_iff_mul_eq_one (by simp)).mpr (mk_one_mul_one_sub_eq_one ℚ)
 
 theorem col (P : ℚ⟦X⟧) (hP : constantCoeff P = 1)
     (hfun : P.subst (PowerSeries.X * P⁻¹) = (1 - PowerSeries.X : PowerSeries ℚ)⁻¹) (n : ℕ) :

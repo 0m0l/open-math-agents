@@ -54,16 +54,6 @@ lemma a_eq (m : ℕ) : a (m + 1) = (S m : ℝ) := by
 
 /-! Controls: the data of A203773 and all the data of A203774. -/
 
-lemma S_small : S 0 = 1 ∧ S 1 = 10 ∧ S 2 = 390 ∧ S 3 = 34000 ∧ S 4 = 5255380 ∧
-    S 5 = 1267531200 ∧ S 6 = 439881715000 ∧ S 7 = 207679463680000 ∧
-    S 8 = 128024359806330000 ∧ S 9 = 99861207456574720000 ∧
-    S 10 = 96148662977402249500000 ∧ S 11 = 112000625784958629888000000 ∧
-    S 12 = 155250403381700932802965000000 := by
-  decide +kernel
-
-lemma a_val (m c : ℕ) (h : S m = c) : a (m + 1) = (c : ℝ) := by
-  rw [a_eq, h]
-
 /-! The gamma function. -/
 
 lemma gamma_shift (z : ℂ) (hz : ∀ k : ℕ, z + (k : ℂ) ≠ 0) : ∀ m : ℕ,

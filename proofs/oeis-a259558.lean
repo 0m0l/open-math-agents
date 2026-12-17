@@ -11,18 +11,12 @@ def bv : Fin 4 → ℕ := ![233, 239, 467, 479]
 lemma comp (x q : ℕ) (h1 : 4620 * x + 467 < q) (h2 : q < 4620 * x + 479) : ¬ q.Prime := by
   obtain ⟨j, rfl⟩ : ∃ j, q = 4620 * x + 468 + j := ⟨q - (4620 * x + 468), by omega⟩
   have hj : j ≤ 10 := by omega
-  interval_cases j
-  · exact Nat.not_prime_of_dvd_of_lt (m := 2) ⟨2310 * x + 234, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 7) ⟨660 * x + 67, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 2) ⟨2310 * x + 235, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 3) ⟨1540 * x + 157, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 2) ⟨2310 * x + 236, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 11) ⟨420 * x + 43, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 2) ⟨2310 * x + 237, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 5) ⟨924 * x + 95, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 2) ⟨2310 * x + 238, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 3) ⟨1540 * x + 159, by ring⟩ (by norm_num) (by omega)
-  · exact Nat.not_prime_of_dvd_of_lt (m := 2) ⟨2310 * x + 239, by ring⟩ (by norm_num) (by omega)
+  interval_cases j <;> first
+    | (refine Nat.not_prime_of_dvd_of_lt (m := 2) ?_ ?_ ?_ <;> omega)
+    | (refine Nat.not_prime_of_dvd_of_lt (m := 3) ?_ ?_ ?_ <;> omega)
+    | (refine Nat.not_prime_of_dvd_of_lt (m := 5) ?_ ?_ ?_ <;> omega)
+    | (refine Nat.not_prime_of_dvd_of_lt (m := 7) ?_ ?_ ?_ <;> omega)
+    | (refine Nat.not_prime_of_dvd_of_lt (m := 11) ?_ ?_ ?_ <;> omega)
 
 lemma small_dvd (l : ℕ) (hl : l.Prime) (h : l ∣ 4620) : l ≤ 11 := by
   have e : (4620 : ℕ) = 2 ^ 2 * 3 * 5 * 7 * 11 := by norm_num

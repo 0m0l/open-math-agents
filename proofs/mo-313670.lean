@@ -14,7 +14,7 @@ MathOverflow 313639 uses four terms in the first factor. Rickard's
 three-term example on MathOverflow 208506 uses a fixed finite group.
 Credit: @Mapika. -/
 open Finset MonoidAlgebra
-namespace TriangleAnnihilator
+namespace N0
 
 private abbrev V (m : ℕ) := ZMod m × ZMod m × ZMod m
 private abbrev G (m : ℕ) := Equiv.Perm (V m)
@@ -33,30 +33,30 @@ private def half (m : ℕ) : G m where
 
 private abbrev turn (m : ℕ) := rot m * half m
 
-private lemma rot_three (m : ℕ) : rot m ^ 3 = 1 := by
+lemma Q5 (m : ℕ) : rot m ^ 3 = 1 := by
   ext v <;> rfl
 
-private lemma half_two (m : ℕ) : half m ^ 2 = 1 := by
+lemma Q11 (m : ℕ) : half m ^ 2 = 1 := by
   apply Equiv.ext
   intro v
   change (1-(1-v.1),-(-v.2.1),-(-v.2.2)) = v
   simp
 
-private lemma turn_six (m : ℕ) : turn m ^ 6 = 1 := by
+lemma Q12 (m : ℕ) : turn m ^ 6 = 1 := by
   apply Equiv.ext
   intro v
   simp [turn, pow_succ, Equiv.Perm.mul_apply, rot, half]
 
-private lemma orbit_moves (m : ℕ) [Fact (1 < m)] (j : Fin 5) :
+lemma Q8 (m : ℕ) [Fact (1 < m)] (j : Fin 5) :
     (turn m ^ (j.val+1)) (0,0,0) ≠ (0,0,0) := by
   fin_cases j <;> norm_num [turn, pow_succ, Equiv.Perm.mul_apply, rot, half]
 
-private lemma rotation_moves (m : ℕ) [Fact (1 < m)] : rot m ≠ 1 := by
+lemma Q2 (m : ℕ) [Fact (1 < m)] : rot m ≠ 1 := by
   intro h
   have := DFunLike.congr_fun h (1,0,0)
   simp [rot] at this
 
-private lemma trans_power (m k : ℕ) (v : V m) :
+lemma Q9 (m k : ℕ) (v : V m) :
     ((rot m * half m * (rot m)⁻¹ * half m)^k) v =
       (v.1 - (k:ZMod m),v.2.1 + (k:ZMod m),v.2.2) := by
   induction k generalizing v with
@@ -66,37 +66,37 @@ private lemma trans_power (m k : ℕ) (v : V m) :
     simp [rot, half, Equiv.Perm.mul_apply]
     constructor <;> abel
 
-private lemma exponent_bound (m : ℕ) [NeZero m] :
+lemma Q6 (m : ℕ) [NeZero m] :
     m ≤ Monoid.exponent (Subgroup.closure ({rot m, rot m^2 * half m} : Set (G m))) := by
   let H := Subgroup.closure ({rot m, rot m^2 * half m} : Set (G m))
   have ha : rot m ∈ H := Subgroup.subset_closure (by simp)
   have hy : rot m^2 * half m ∈ H := Subgroup.subset_closure (by simp)
   have hb : half m ∈ H := by
     have h := H.mul_mem ha hy
-    simpa [← mul_assoc, ← pow_succ', rot_three] using h
+    simpa [← mul_assoc, ← pow_succ', Q5] using h
   let g : H := ⟨_, H.mul_mem (H.mul_mem (H.mul_mem ha hb) (H.inv_mem ha)) hb⟩
   let e := Monoid.exponent H
   have h := congrArg (fun u : H => (u.val (0,0,0)).2.1) (Monoid.pow_exponent_eq_one g)
   change (((rot m * half m * (rot m)⁻¹ * half m)^e) (0,0,0)).2.1 = 0 at h
-  rw [trans_power] at h
+  rw [Q9] at h
   have hd : m ∣ e := (ZMod.natCast_eq_zero_iff e m).mp (by simpa using h)
   exact Nat.le_of_dvd (Monoid.exponent_pos.mpr Monoid.ExponentExists.of_finite) hd
 
 
 private def alternating {R : Type*} [Ring R] (t : R) := 1-t+t^2-t^3+t^4-t^5
 
-private lemma alternating_shift {R : Type*} [Ring R] {t : R} (ht : t^6=1) :
+lemma Q4 {R : Type*} [Ring R] {t : R} (ht : t^6=1) :
     t * alternating t = -alternating t := by
   apply eq_neg_of_add_eq_zero_left
   calc
     t * alternating t + alternating t = 1-t^6 := by unfold alternating; noncomm_ring
     _ = 0 := by rw [ht, sub_self]
 
-private lemma sparse_annihilation {R : Type*} [Ring R] (a b : R)
+lemma Q3 {R : Type*} [Ring R] (a b : R)
     (ha : a^3=1) (hb : b^2=1) (ht : (a*b)^6=1) :
     (1+a+a^2*b)*((1-a^2)*alternating (a*b))=0 := by
   let u := alternating (a*b)
-  have hturn : (a*b)*u = -u := alternating_shift ht
+  have hturn : (a*b)*u = -u := Q4 ht
   have bru : b*u = -(a^2*u) := by
     calc
       b*u = (a^2*(a*b))*u := by rw [← mul_assoc, ← pow_succ, ha, one_mul]
@@ -116,14 +116,14 @@ private lemma sparse_annihilation {R : Type*} [Ring R] (a b : R)
       rw [h,ha,one_mul]
       noncomm_ring
 
-private lemma alternating_coeff {K : Type*} [Group K] [DecidableEq K] (t g : K) :
+lemma Q0 {K : Type*} [Group K] [DecidableEq K] (t g : K) :
     (alternating (of ℂ K t)).coeff g =
         (if 1=g then 1 else 0) - (if t=g then 1 else 0) +
         (if t^2=g then 1 else 0) - (if t^3=g then 1 else 0) +
         (if t^4=g then 1 else 0) - (if t^5=g then 1 else 0) := by
   simp [alternating, MonoidAlgebra.one_def, of_apply, Finsupp.single_apply]
 
-private lemma size_bound {K : Type*} [Group K] [DecidableEq K] (a t : K) :
+lemma Q10 {K : Type*} [Group K] [DecidableEq K] (a t : K) :
     (((1-of ℂ K a) * alternating (of ℂ K t)).coeff.support.card) ≤ 12 := by
   let u := alternating (of ℂ K t)
   let s : Finset K := {1,t,t^2,t^3,t^4,t^5}
@@ -135,7 +135,7 @@ private lemma size_bound {K : Type*} [Group K] [DecidableEq K] (a t : K) :
     rcases nh with ⟨n₀,n₁,n₂,n₃,n₄,n₅⟩
     apply (Finsupp.mem_support_iff.mp hg)
     dsimp only [u]
-    rw [alternating_coeff]
+    rw [Q0]
     simp [n₀.symm,n₁.symm,n₂.symm,n₃.symm,n₄.symm,n₅.symm]
   have sc : s.card ≤ 6 := by
     dsimp [s]
@@ -159,31 +159,31 @@ private lemma size_bound {K : Type*} [Group K] [DecidableEq K] (a t : K) :
     omega))
 
 
-private lemma at_fixed_origin (m : ℕ) [Fact (1 < m)] (g : G m)
+lemma Q1 (m : ℕ) [Fact (1 < m)] (g : G m)
     (hg : g (0,0,0) = (0,0,0)) :
     (alternating (of ℂ (G m) (turn m))).coeff g = if 1=g then 1 else 0 := by
   have notEq (j : Fin 5) : turn m ^ (j.val+1) ≠ g := by
     intro eqn
-    exact orbit_moves m j ((DFunLike.congr_fun eqn _).trans hg)
+    exact Q8 m j ((DFunLike.congr_fun eqn _).trans hg)
   have h₁ : turn m ≠ g := by simpa using notEq 0
   have h₂ : turn m ^ 2 ≠ g := notEq 1
   have h₃ : turn m ^ 3 ≠ g := notEq 2
   have h₄ : turn m ^ 4 ≠ g := notEq 3
   have h₅ : turn m ^ 5 ≠ g := notEq 4
-  rw [alternating_coeff]
+  rw [Q0]
   simp only [if_neg h₁,if_neg h₂,if_neg h₃,if_neg h₄,if_neg h₅,sub_zero,add_zero]
 
-private lemma witness_coeff (m : ℕ) [Fact (1 < m)] :
+lemma Q7 (m : ℕ) [Fact (1 < m)] :
     (((1-of ℂ (G m) (rot m ^ 2)) * alternating (of ℂ (G m) (turn m))).coeff 1) = 1 := by
   rw [sub_mul,one_mul, coeff_sub, Finsupp.sub_apply]
-  rw [at_fixed_origin m 1 rfl, if_pos rfl, of_apply, coeff_single_mul_apply]
-  have hi : (rot m^2)⁻¹ = rot m := inv_eq_of_mul_eq_one_right (by rw [← pow_succ,rot_three])
-  rw [mul_one,hi,at_fixed_origin m (rot m) rfl,if_neg (rotation_moves m).symm]
+  rw [Q1 m 1 rfl, if_pos rfl, of_apply, coeff_single_mul_apply]
+  have hi : (rot m^2)⁻¹ = rot m := inv_eq_of_mul_eq_one_right (by rw [← pow_succ,Q5])
+  rw [mul_one,hi,Q1 m (rot m) rfl,if_neg (Q2 m).symm]
   ring
 
-end TriangleAnnihilator
+end N0
 
-open TriangleAnnihilator in
+open N0 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_313670.main) := by
   classical
   rintro ⟨f,hf⟩
@@ -193,21 +193,21 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_313670.main) := by
   let : NeZero m := ⟨by omega⟩
   let φ := of ℂ (G m)
   let β := (1-φ (rot m ^ 2)) * alternating (φ (turn m))
-  have hc : β.coeff 1 = 1 := witness_coeff m
+  have hc : β.coeff 1 = 1 := Q7 m
   have hn : β ≠ 0 := by intro h; simp [h] at hc
   have hs : (1 : G m) ∈ β.coeff.support := Finsupp.mem_support_iff.mpr (by rw [hc]; exact one_ne_zero)
-  have ha : φ (rot m)^3=1 := by rw [← map_pow,rot_three,map_one]
-  have hb : φ (half m)^2=1 := by rw [← map_pow,half_two,map_one]
-  have ht : (φ (rot m)*φ (half m))^6=1 := by rw [← map_mul,← map_pow,turn_six,map_one]
+  have ha : φ (rot m)^3=1 := by rw [← map_pow,Q5,map_one]
+  have hb : φ (half m)^2=1 := by rw [← map_pow,Q11,map_one]
+  have ht : (φ (rot m)*φ (half m))^6=1 := by rw [← map_mul,← map_pow,Q12,map_one]
   have hzero : (1+φ (rot m)+φ (rot m^2*half m))*β=0 := by
-    simpa only [β,turn,map_mul,map_pow] using sparse_annihilation (φ (rot m)) (φ (half m)) ha hb ht
+    simpa only [β,turn,map_mul,map_pow] using Q3 (φ (rot m)) (φ (half m)) ha hb ht
   have hmoves : (rot m^2*half m) (0,0,0) ≠ (0,0,0) := by
     simp [rot,half,pow_succ,Equiv.Perm.mul_apply]
   have hdistinct : rot m ≠ rot m^2*half m := fun h => hmoves ((DFunLike.congr_fun h _).symm.trans rfl)
   have hnon : rot m^2*half m ≠ 1 := fun h => hmoves (DFunLike.congr_fun h _)
-  have hu := hf (G m) β (rot m) (rot m^2*half m) hn hs hdistinct (rotation_moves m) hnon (Or.inl hzero)
-  have hc' : β.coeff.support.card ≤ 12 := size_bound (rot m^2) (turn m)
+  have hu := hf (G m) β (rot m) (rot m^2*half m) hn hs hdistinct (Q2 m) hnon (Or.inl hzero)
+  have hc' : β.coeff.support.card ≤ 12 := Q10 (rot m^2) (turn m)
   have hf' : f β.coeff.support.card ≤ (Finset.range 13).sup f :=
     Finset.le_sup (Finset.mem_range.mpr (by omega))
-  have hl := exponent_bound m
+  have hl := Q6 m
   exact (Nat.not_lt_of_ge (hl.trans (hu.trans hf'))) (by dsimp [m]; omega)

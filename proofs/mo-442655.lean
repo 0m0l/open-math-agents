@@ -5,9 +5,9 @@ import OMAStatements.S_mo_442655
 namespace OMA.S_mo_442655
 open Matrix Complex Finset
 
-private lemma euclid_nonneg {n : ℕ} (x : Fin n → ℂ) : 0 ≤ euclid x := norm_nonneg _
+lemma Q0 {n : ℕ} (x : Fin n → ℂ) : 0 ≤ euclid x := norm_nonneg _
 
-private lemma sq_dot {n : ℕ} (x : Fin n → ℂ) :
+lemma Q1 {n : ℕ} (x : Fin n → ℂ) :
     euclid x ^ 2 = (star x ⬝ᵥ x).re := by
   rw [euclid, EuclideanSpace.norm_sq_eq, dotProduct, Complex.re_sum]
   apply sum_congr rfl
@@ -17,23 +17,23 @@ private lemma sq_dot {n : ℕ} (x : Fin n → ℂ) :
 
 private lemma isometry {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) (x : Fin n → ℂ) :
     euclid ((U : Mat n) *ᵥ x) = euclid x := by
-  apply (sq_eq_sq₀ (euclid_nonneg _) (euclid_nonneg _)).mp
-  rw [sq_dot,sq_dot,star_mulVec,dotProduct_mulVec,vecMul_vecMul]
+  apply (sq_eq_sq₀ (Q0 _) (Q0 _)).mp
+  rw [Q1,Q1,star_mulVec,dotProduct_mulVec,vecMul_vecMul]
   have h : (U : Mat n)ᴴ * (U : Mat n) = 1 := U.2.1
   rw [h,vecMul_one]
 
-private lemma conj_iso {n : ℕ} (x : Fin n → ℂ) : euclid (star x) = euclid x := by
-  apply (sq_eq_sq₀ (euclid_nonneg _) (euclid_nonneg _)).mp
-  rw [sq_dot,sq_dot,star_star,dotProduct_comm]
+lemma Q2 {n : ℕ} (x : Fin n → ℂ) : euclid (star x) = euclid x := by
+  apply (sq_eq_sq₀ (Q0 _) (Q0 _)).mp
+  rw [Q1,Q1,star_star,dotProduct_comm]
 
-private lemma sub_sq {n : ℕ} (x y : Fin n → ℂ) :
+lemma Q6 {n : ℕ} (x y : Fin n → ℂ) :
     euclid (x-y)^2 = euclid x^2 + euclid y^2 - 2*(star x ⬝ᵥ y).re := by
-  simp only [sq_dot, star_sub, sub_dotProduct, dotProduct_sub, Complex.sub_re]
+  simp only [Q1, star_sub, sub_dotProduct, dotProduct_sub, Complex.sub_re]
   have hh := congrArg Complex.re (star_dotProduct y x)
   simp only [Complex.star_def, Complex.conj_re] at hh
   linarith
 
-private lemma mul_I_iso {n : ℕ} (x : Fin n → ℂ) : euclid (I • x) = euclid x := by
+lemma Q4 {n : ℕ} (x : Fin n → ℂ) : euclid (I • x) = euclid x := by
   change ‖I • (WithLp.toLp 2 x : EuclideanSpace ℂ (Fin n))‖ = _
   simp [norm_smul,euclid]
 
@@ -57,23 +57,23 @@ private lemma sqrt_lower {n : ℕ} (hn : 0<n) {r : ℝ} (hr : r ∈ radii n) : �
   have hx : euclid x = 1 := by
     rw [euclid, EuclideanSpace.norm_eq]
     simp [x,Pi.single_apply,apply_ite]
-  have hy : euclid y = 1 := (isometry W _).trans ((conj_iso x).trans hx)
+  have hy : euclid y = 1 := (isometry W _).trans ((Q2 x).trans hx)
   have h₁ := h x
   change euclid (x-y) ≤ _ at h₁
   rw [hx,mul_one] at h₁
   have h₂ := h (I • x)
   have he : (I • x) - (W : Mat n) *ᵥ star (I • x) = I • (x - -y) := by
     simp [y,star_smul,mulVec_neg,mulVec_smul]
-  rw [he,mul_I_iso,mul_I_iso,hx,mul_one] at h₂
-  have h₃ := sq_le_sq' ((neg_nonpos.mpr hr.1).trans (euclid_nonneg _)) h₁
-  have h₄ := sq_le_sq' ((neg_nonpos.mpr hr.1).trans (euclid_nonneg _)) h₂
+  rw [he,Q4,Q4,hx,mul_one] at h₂
+  have h₃ := sq_le_sq' ((neg_nonpos.mpr hr.1).trans (Q0 _)) h₁
+  have h₄ := sq_le_sq' ((neg_nonpos.mpr hr.1).trans (Q0 _)) h₂
   have hy' : euclid (-y) = euclid y := by
     change ‖-(WithLp.toLp 2 y : EuclideanSpace ℂ (Fin n))‖ = _
     exact norm_neg _
-  simp only [sub_sq,hx,hy',hy,dotProduct_neg,Complex.neg_re] at h₃ h₄
+  simp only [Q6,hx,hy',hy,dotProduct_neg,Complex.neg_re] at h₃ h₄
   nlinarith [hr.1,Real.sq_sqrt (by norm_num : (0:ℝ)≤2)]
 
-private lemma odd_antivector {n : ℕ} (ho : Odd n) (W : Matrix.unitaryGroup (Fin n) ℂ) :
+lemma Q3 {n : ℕ} (ho : Odd n) (W : Matrix.unitaryGroup (Fin n) ℂ) :
     ∃ z : Fin n → ℂ, z ≠ 0 ∧ (W : Mat n) *ᵥ star z = -z := by
   let M : Mat n := (W : Mat n) - (W : Mat n)ᵀ
   have ht : Mᵀ = -M := by simp [M, neg_sub]
@@ -103,7 +103,7 @@ private lemma odd_antivector {n : ℕ} (ho : Odd n) (W : Matrix.unitaryGroup (Fi
 
 private lemma odd_lower {n : ℕ} (ho : Odd n) {r : ℝ} (hr : r ∈ radii n) : 2 ≤ r := by
   obtain ⟨W,hW⟩ := reduced hr
-  obtain ⟨z,hz,hT⟩ := odd_antivector ho W
+  obtain ⟨z,hz,hT⟩ := Q3 ho W
   have h := hW z
   rw [hT,sub_neg_eq_add,←two_smul ℂ z] at h
   have he : euclid ((2:ℂ) • z) = 2 * euclid z := by
@@ -119,10 +119,10 @@ private lemma two_mem (n : ℕ) : 2 ∈ radii n := by
   refine ⟨by norm_num,1,1,fun x => ?_⟩
   simp only [Matrix.UnitaryGroup.one_val,one_mulVec]
   have h : euclid (x-star x) ≤ euclid x + euclid (star x) := norm_sub_le _ _
-  rw [conj_iso] at h
+  rw [Q2] at h
   linarith
 
-private lemma even_skew {n : ℕ} (he : Even n) : ∃ W : Matrix.unitaryGroup (Fin n) ℂ,
+lemma Q5 {n : ℕ} (he : Even n) : ∃ W : Matrix.unitaryGroup (Fin n) ℂ,
     (W : Mat n)ᵀ = -(W : Mat n) := by
   obtain ⟨m,hm⟩ := he
   let e : Fin n ≃ Fin m ⊕ Fin m := Fintype.equivOfCardEq (by simp [hm])
@@ -141,15 +141,15 @@ private lemma even_skew {n : ℕ} (he : Even n) : ∃ W : Matrix.unitaryGroup (F
   rfl
 
 private lemma sqrt_mem {n : ℕ} (he : Even n) : √2 ∈ radii n := by
-  obtain ⟨W,hW⟩ := even_skew he
+  obtain ⟨W,hW⟩ := Q5 he
   refine ⟨Real.sqrt_nonneg _,1,W, fun x => ?_⟩
   simp only [Matrix.UnitaryGroup.one_val,one_mulVec]
   have h := dotProduct_transpose_mulVec (W : Mat n) (star x) (star x)
   rw [hW,neg_mulVec,dotProduct_neg] at h
   have hz : star x ⬝ᵥ ((W : Mat n) *ᵥ star x) = 0 := by linear_combination -h/2
-  have hn := sub_sq x ((W : Mat n) *ᵥ star x)
-  rw [hz,isometry,conj_iso] at hn
-  apply (sq_le_sq₀ (euclid_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) (euclid_nonneg _))).mp
+  have hn := Q6 x ((W : Mat n) *ᵥ star x)
+  rw [hz,isometry,Q2] at hn
+  apply (sq_le_sq₀ (Q0 _) (mul_nonneg (Real.sqrt_nonneg _) (Q0 _))).mp
   rw [mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ)≤2)]
   simp at hn
   linarith

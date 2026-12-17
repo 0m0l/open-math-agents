@@ -3,228 +3,81 @@ import Mathlib
 
 open OMA.S_oeis_a173195
 
-private theorem choose_parity (n k : ℕ) :
-    n.choose k % 2 = 1 ↔ k%2 ≤ n%2 ∧ (n/2).choose (k/2) % 2 = 1 := by
-  let _ : Fact (Nat.Prime 2) := ⟨by decide⟩
-  have h := Choose.choose_modEq_choose_mod_mul_choose_div_nat (n := n) (k := k) (p := 2)
-  change n.choose k % 2 = ((n%2).choose (k%2) * (n/2).choose (k/2)) % 2 at h
-  rw [h]
-  have hn : n%2 = 0 ∨ n%2 = 1 := by omega
-  have hk : k%2 = 0 ∨ k%2 = 1 := by omega
-  rcases hn with hn | hn <;> rcases hk with hk | hk <;> simp [hn,hk]
+theorem P (n k : ℕ) : n.choose k % 2 = 1 ↔ k%2 ≤ n%2 ∧ (n/2).choose (k/2) % 2 = 1 := by
+  rw [show n.choose k % 2 = _ from Choose.choose_modEq_choose_mod_mul_choose_div_nat]
+  rcases n.mod_two_eq_zero_or_one with h | h <;> rcases k.mod_two_eq_zero_or_one with g | g <;> simp [h, g]
 
-private theorem no_shift_choose (u : ℕ) (hu : 0 < u) :
-    (4*u).choose u % 2 ≠ 1 := by
+theorem Q {n k i j : ℕ} (hi : i < 2) (hj : j < 2) :
+    (2*n+i).choose (2*k+j) % 2 = 1 ↔ j ≤ i ∧ n.choose k % 2 = 1 := by
+  rw [P, show (2*n+i)/2 = n by omega, show (2*k+j)/2 = k by omega, show (2*n+i)%2 = i by omega, show (2*k+j)%2 = j by omega]
+
+theorem N (u) (hu : 0 < u) : (4*u).choose u % 2 ≠ 1 := by
   induction u using Nat.strong_induction_on with
   | h u ih =>
     intro hh
-    obtain ⟨hodd,hsub⟩ := (choose_parity (4*u) u).mp hh
-    have he : u = 2*(u/2) := by omega
-    have h1 : (4*u)/2 = 4*(u/2) := by omega
-    rw [h1] at hsub
-    exact ih (u/2) (by omega) (by omega) hsub
+    obtain ⟨h1,h⟩ := (P _ _).1 hh
+    rw [show 4*u/2 = 4*(u/2) by omega] at h
+    exact ih _ (by omega) (by omega) h
 
-private theorem binomial_double (u : ℕ) (hu : 0 < u) :
-    binomialOdd (2*u) ↔ binomialOdd u := by
-  unfold binomialOdd
-  rw [choose_parity]
-  have h₁ : (4*(2*u)-1)%2 = 1 := by omega
-  have h₂ : (4*(2*u)-1)/2 = 4*u-1 := by omega
-  have h₃ : (2*u)/2 = u := by omega
-  simp [h₁,h₂,h₃]
+theorem D (t u) (hu : 0 < u) : binomialOdd (2^t*u) ↔ binomialOdd u := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    unfold binomialOdd at *
+    have := Nat.mul_pos (Nat.two_pow_pos t) hu
+    rw [pow_succ, mul_comm _ 2, mul_assoc, show 4*(2*(2^t*u))-1 = 2*(4*(2^t*u)-1)+1 by omega,
+      show 2*(2^t*u) = 2*(2^t*u)+0 from rfl]
+    simp (disch := omega) only [Q, zero_le, true_and, ih]
 
-private theorem binomial_four_one (u : ℕ) :
-    binomialOdd (4*u+1) ↔ u=0 := by
-  unfold binomialOdd
-  rw [choose_parity]
-  have h₁ : (4*(4*u+1)-1)%2 = 1 := by omega
-  have h₂ : (4*(4*u+1)-1)/2 = 8*u+1 := by omega
-  have h₃ : (4*u+1)/2 = 2*u := by omega
-  rw [h₁,h₂,h₃]
-  have h₄ : (4*u+1)%2 = 1 := by omega
-  rw [h₄]
-  simp only [le_refl, true_and, choose_parity (8*u+1) (2*u)]
-  have h₅ : (8*u+1)%2 = 1 := by omega
-  have h₆ : (8*u+1)/2 = 4*u := by omega
-  have h₇ : (2*u)/2 = u := by omega
-  simp only [h₅,h₆,h₇, Nat.mul_mod_right, Nat.zero_le, true_and]
-  constructor
-  · intro h
-    by_contra hh
-    exact no_shift_choose u (by omega) h
-  · rintro rfl
-    decide
+theorem O (m) (hm : m % 2 = 1) : binomialOdd m ↔ ∃ j, 3*m = 2*4^j+1 := by
+  induction m using Nat.strong_induction_on with | h m ih => ?_
+  unfold binomialOdd at *
+  rcases (by omega : m%4=1 ∨ m%8=3 ∨ m%8=7) with h|h|h
+  · obtain ⟨u,rfl⟩ : ∃ u, m = 4*u+1 := ⟨m/4, by omega⟩
+    rw [show 4*(4*u+1)-1 = 2*(2*(4*u)+1)+1 by omega, show 4*u+1 = 2*(2*u+0)+1 by omega]
+    simp (disch := omega) only [Q, le_refl, zero_le, true_and]
+    constructor
+    · intro h; by_contra c; rcases u with _|u
+      · exact c ⟨0, rfl⟩
+      · exact N _ (by omega) h
+    · rintro ⟨_|j, h⟩ <;> simp only [pow_succ, pow_zero] at h
+      · obtain rfl : u = 0 := by omega
+        decide
+      · omega
+  · obtain ⟨v,rfl⟩ : ∃ v, m = 8*v+3 := ⟨m/8, by omega⟩
+    have := ih (2*v+1) (by omega) (by omega)
+    rw [show 4*(2*v+1)-1 = 2*(4*v+1)+1 by omega] at this
+    rw [show 4*(8*v+3)-1 = 2*(2*(2*(4*v+1)+0)+1)+1 by omega, show 8*v+3 = 2*(2*(2*v+0)+1)+1 by omega]
+    simp (disch := omega) only [Q, le_refl, true_and] at this ⊢
+    rw [this]
+    constructor
+    · rintro ⟨j,h⟩; exact ⟨j+1, by rw [pow_succ]; omega⟩
+    · rintro ⟨_|j,h⟩ <;> simp only [pow_succ, pow_zero] at h
+      · omega
+      · exact ⟨j, by omega⟩
+  · obtain ⟨v,rfl⟩ : ∃ v, m = 8*v+7 := ⟨m/8, by omega⟩
+    rw [show 4*(8*v+7)-1 = 2*(2*(2*(4*v+3)+0)+1)+1 by omega, show 8*v+7 = 2*(2*(2*v+1)+1)+1 by omega]
+    simp (disch := omega) only [Q]
+    refine iff_of_false (by omega) ?_
+    rintro ⟨_|j,h⟩ <;> simp only [pow_succ, pow_zero] at h <;> omega
 
-private theorem binomial_four_three (u : ℕ) :
-    binomialOdd (4*u+3) ↔ u%2 = 0 ∧ binomialOdd (u+1) := by
-  unfold binomialOdd
-  rw [choose_parity]
-  have h₁ : (4*(4*u+3)-1)%2 = 1 := by omega
-  have h₂ : (4*(4*u+3)-1)/2 = 8*u+5 := by omega
-  have h₃ : (4*u+3)/2 = 2*u+1 := by omega
-  have h₄ : (4*u+3)%2 = 1 := by omega
-  rw [h₁,h₂,h₃,h₄]
-  simp only [le_refl, true_and, choose_parity (8*u+5) (2*u+1)]
-  have h₅ : (8*u+5)%2 = 1 := by omega
-  have h₆ : (8*u+5)/2 = 4*u+2 := by omega
-  have h₇ : (2*u+1)/2 = u := by omega
-  have h₈ : (2*u+1)%2 = 1 := by omega
-  rw [h₅,h₆,h₇,h₈]
-  simp only [le_refl, true_and, choose_parity (4*u+2) u]
-  have h₉ : (4*u+2)%2 = 0 := by omega
-  have h₁₀ : (4*u+2)/2 = 2*u+1 := by omega
-  rw [h₉,h₁₀]
-  simp only [Nat.le_zero]
-  constructor
-  · rintro ⟨he,h⟩
-    refine ⟨he, ?_⟩
-    rw [choose_parity]
-    have h1 : (u+1)%2 = 1 := by omega
-    have h2 : (4*(u+1)-1)%2 = 1 := by omega
-    have h3 : (4*(u+1)-1)/2 = 2*u+1 := by omega
-    have h4 : (u+1)/2 = u/2 := by omega
-    simpa [h1,h2,h3,h4]
-  · rintro ⟨he,h⟩
-    refine ⟨he, ?_⟩
-    rw [choose_parity] at h
-    have h3 : (4*(u+1)-1)/2 = 2*u+1 := by omega
-    have h4 : (u+1)/2 = u/2 := by omega
-    simpa [h3,h4] using h.2
+theorem E (x : ℕ) : 4^x = (2^x)^2 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
 
-private theorem binomial_odd_shape (m : ℕ) (hm : m%2 = 1) :
-    binomialOdd m ↔ ∃ j : ℕ, 3*m = 2^(2*j+1)+1 := by
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    have hm4 : m = 4*(m/4)+1 ∨ m = 4*(m/4)+3 := by omega
-    rcases hm4 with h1 | h3
-    · have hb : binomialOdd m ↔ m=1 := by
-        conv_lhs => rw [h1, binomial_four_one]
-        omega
-      rw [hb]
-      constructor
-      · rintro rfl
-        exact ⟨0,by decide⟩
-      · rintro ⟨j,hj⟩
-        cases j with
-        | zero => norm_num at hj; omega
-        | succ j =>
-          rw [show 2*(j+1)+1 = (2*j+1)+2 by omega, pow_add] at hj
-          norm_num at hj
-          omega
-    · have hu : m/4+1 < m := by omega
-      constructor
-      · intro hb
-        have hh : binomialOdd (4*(m/4)+3) := h3 ▸ hb
-        obtain ⟨he,hb'⟩ := (binomial_four_three _).mp hh
-        obtain ⟨j,hj⟩ := (ih (m/4+1) hu (by omega)).mp hb'
-        refine ⟨j+1, ?_⟩
-        rw [show 2*(j+1)+1 = (2*j+1)+2 by omega, pow_add]
-        norm_num
-        omega
-      · rintro ⟨j,hj⟩
-        cases j with
-        | zero => norm_num at hj; omega
-        | succ j =>
-          rw [show 2*(j+1)+1 = (2*j+1)+2 by omega, pow_add] at hj
-          norm_num at hj
-          have hnew : 3*(m/4+1) = 2^(2*j+1)+1 := by omega
-          have hpow : (2^(2*j+1):ℕ)%2 = 0 := by
-            rw [pow_succ]
-            omega
-          have he : (m/4)%2 = 0 := by omega
-          have hb' := (ih (m/4+1) hu (by omega)).mpr ⟨j,hnew⟩
-          have hh := (binomial_four_three (m/4)).mpr ⟨he,hb'⟩
-          rw [← h3] at hh
-          exact hh
-
-private theorem binomial_shape (m : ℕ) (hm : 0 < m) :
-    binomialOdd m ↔ ∃ t j : ℕ, 3*m = 2^t*(2^(2*j+1)+1) := by
-  constructor
-  · intro hb
-    induction m using Nat.strong_induction_on with
-    | h m ih =>
-      by_cases he : m%2 = 0
-      · have hp : 0 < m/2 := by omega
-        have hm2 : m = 2*(m/2) := by omega
-        have hb2 : binomialOdd (2*(m/2)) := hm2 ▸ hb
-        obtain ⟨t,j,hh⟩ := ih (m/2) (by omega) hp ((binomial_double _ hp).mp hb2)
-        refine ⟨t+1,j,?_⟩
-        rw [pow_succ, mul_assoc, mul_comm 2, ← mul_assoc]
-        omega
-      · obtain ⟨j,hj⟩ := (binomial_odd_shape m (by omega)).mp hb
-        exact ⟨0,j,by simpa using hj⟩
-  · rintro ⟨t,j,hj⟩
-    induction t generalizing m with
-    | zero =>
-      simp only [pow_zero, one_mul] at hj
-      have hpow : (2^(2*j+1):ℕ)%2 = 0 := by rw [pow_succ]; omega
-      exact (binomial_odd_shape m (by omega)).mpr ⟨j,hj⟩
-    | succ t ih =>
-      have hh : 3*m = 2*(2^t*(2^(2*j+1)+1)) := by
-        rw [pow_succ] at hj
-        nlinarith only [hj]
-      have hm2 : m = 2*(m/2) := by omega
-      have hp : 0 < m/2 := by omega
-      have hb := (binomial_double (m/2) hp).mpr (ih (m/2) hp (by omega))
-      simpa only [← hm2] using hb
-
-private theorem four_pow_mod {n : ℕ} (hn : 0 < n) : (4^n : ℕ)%4 = 0 :=
+theorem F {n : ℕ} (hn : 0 < n) : (4^n : ℕ)%4 = 0 :=
   Nat.mod_eq_zero_of_dvd (dvd_pow_self _ hn.ne')
 
-private theorem sum_pow_mod (a b : ℕ) (hab : a ≤ b) :
-    (1+4^a+4^b : ℕ)%4 ≠ 0 := by
-  by_cases ha : a=0
-  · by_cases hb : b=0
-    · subst a; subst b; decide
-    · have h := four_pow_mod (n := b) (by omega)
-      subst a
-      simp only [pow_zero]
-      omega
-  · have h₁ := four_pow_mod (n := a) (by omega)
-    have h₂ := four_pow_mod (n := b) (by omega)
-    omega
+theorem S (a b : ℕ) : (1+4^a+4^b : ℕ)%4 ≠ 0 := by
+  rcases a with _|a <;> rcases b with _|b <;> simp [pow_succ] <;> omega
 
-private theorem square_scale {s k : ℕ} (x : ℕ) (hk : k^2 = 4^x*s) :
-    ∃ r : ℕ, k=2^x*r ∧ r^2=s := by
-  induction x generalizing k with
-  | zero => exact ⟨k, by simp, by simpa using hk⟩
-  | succ x ih =>
-    have hmod : (k*k)%2=0 := by
-      rw [← pow_two, hk, pow_succ 4 x]
-      exact Nat.mod_eq_zero_of_dvd ⟨2*(4^x*s), by ring⟩
-    have hke : k%2=0 := by
-      by_contra h
-      have he : k%2=1 := by omega
-      rw [Nat.mul_mod, he] at hmod
-      contradiction
-    have he : k=2*(k/2) := by omega
-    have hh : (k/2)^2=4^x*s := by
-      have ht : k^2 = (2*(k/2))^2 := congrArg (·^2) he
-      rw [pow_succ 4 x] at hk
-      nlinarith only [ht,hk]
-    obtain ⟨r,hr,hrs⟩ := ih hh
-    refine ⟨r, ?_, hrs⟩
-    calc
-      k = 2*(k/2) := he
-      _ = 2^(x+1)*r := by rw [hr,pow_succ]; ring
-
-private theorem reduce_scale {s k : ℕ} (hs : s%4 ≠ 0) (x h : ℕ)
-    (he : 4^x*s=4^h*k^2) : ∃ t r : ℕ, k=2^t*r ∧ r^2=s := by
+theorem R {s k : ℕ} (hs : s%4 ≠ 0) (x h) (he : 4^x*s = 4^h*k^2) : ∃ t r, k = 2^t*r ∧ r^2 = s := by
   induction h generalizing x with
   | zero =>
-    obtain ⟨r,hr,he⟩ := square_scale x (by simpa using he.symm)
-    exact ⟨x,r,hr,he⟩
-  | succ h ih =>
-    cases x with
-    | zero =>
-      rw [pow_zero, one_mul, pow_succ 4 h] at he
-      exact False.elim (hs (Nat.mod_eq_zero_of_dvd ⟨4^h*k^2, by nlinarith only [he]⟩))
-    | succ x =>
-      apply ih x
-      rw [pow_succ 4 x, pow_succ 4 h] at he
-      nlinarith only [he]
+    rw [pow_zero, one_mul, E] at he
+    obtain ⟨r, rfl⟩ := (Nat.pow_dvd_pow_iff two_ne_zero).1 (⟨s, he.symm⟩ : (2^x)^2 ∣ k^2)
+    exact ⟨x, r, rfl, by rw [mul_pow] at he; exact (Nat.eq_of_mul_eq_mul_left (by positivity) he).symm⟩
+  | succ h ih => rcases x with _|x <;> simp [pow_succ', mul_assoc] at he <;> first | omega | exact ih x (by rwa [sq])
 
-private theorem sq_power {a b r : ℕ} (hab : a ≤ b)
+theorem sq_power {a b r : ℕ} (hab : a ≤ b)
     (he : r^2 = 1+4^a+4^b) : b+1 = 2*a ∧ r=2^b+1 := by
   have ha : 0 < a := by
     by_contra hh
@@ -236,7 +89,7 @@ private theorem sq_power {a b r : ℕ} (hab : a ≤ b)
     by_cases hb : b=0
     · rw [he,haz,hb] at hr
       norm_num at hr
-    · have hbm := four_pow_mod (n := b) (by omega)
+    · have hbm := F (n := b) (by omega)
       rw [he,haz,pow_zero] at hr
       omega
   have hbb : 0 < b := by omega
@@ -265,8 +118,8 @@ private theorem sq_power {a b r : ℕ} (hab : a ≤ b)
     have heo : r%2=1 := by
       have hm : (r*r)%2=1 := by
         rw [← pow_two, he, ← hpf]
-        have ha4 := four_pow_mod ha
-        have hb4 := four_pow_mod hbb
+        have ha4 := F ha
+        have hb4 := F hbb
         omega
       by_contra h0
       have hr0 : r%2=0 := by omega
@@ -330,35 +183,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a173195.main := by
   intro k hk
   constructor
   · rintro ⟨h,x,a,b,hab,he⟩
-    obtain ⟨t,r,hr,hs⟩ := reduce_scale (sum_pow_mod a b hab) x h he
-    obtain ⟨heq,hroot⟩ := sq_power hab hs
-    have ha : 0 < a := by omega
-    have hb : b = 2*(a-1)+1 := by omega
-    have ht : (2^(2*(a-1)+1)+1 : ℕ) % 3 = 0 := by
-      have heven : (4:ℕ)^(a-1) % 3 = 1 := by
-        induction (a-1) with
-        | zero => decide
-        | succ n ih => rw [pow_succ 4 n, Nat.mul_mod, ih]
-      rw [pow_succ, pow_mul]
-      norm_num only [show (2:ℕ)^2=4 by decide]
-      omega
-    let m := k/3
-    have hm : k = 3*m := by
-      have e : r % 3 = 0 := by simpa [hroot,hb] using ht
-      have hd : 3 ∣ r := Nat.dvd_of_mod_eq_zero e
-      have hdk : 3 ∣ k := by rw [hr]; exact dvd_mul_of_dvd_right hd _
-      have hk3 := Nat.mod_eq_zero_of_dvd hdk
-      dsimp [m]
-      omega
-    have hmpos : 0 < m := by omega
-    refine ⟨m, hmpos, (binomial_shape m hmpos).mpr ⟨t,a-1,?_⟩, hm⟩
-    rw [← hm, hr, hroot, hb]
-  · rintro ⟨m,hm,hb,he⟩
-    obtain ⟨t,j,hs⟩ := (binomial_shape m hm).mp hb
+    obtain ⟨t,r,rfl,hs⟩ := R (S a b) x h he
+    obtain ⟨hb,rfl⟩ := sq_power hab hs
+    obtain ⟨j, rfl⟩ : ∃ j, b = 2*j+1 := ⟨a-1, by omega⟩
+    rw [pow_succ', pow_mul] at *
+    norm_num at *
+    have : (2*4^j+1)%3 = 0 := by simp [Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
+    refine ⟨2^t*((2*4^j+1)/3), Nat.mul_pos (by positivity) (by omega), (D _ _ (by omega)).2 ((O _ (by omega)).2 ⟨j, by omega⟩), ?_⟩
+    rw [← mul_assoc, mul_comm 3, mul_assoc, Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero this)]
+  · rintro ⟨m,hm,hb,rfl⟩
+    obtain ⟨t,u,hu,rfl⟩ := Nat.exists_eq_two_pow_mul_odd hm.ne'
+    obtain ⟨j,hj⟩ := (O u (Nat.odd_iff.1 hu)).1 ((D t u hu.pos).1 hb)
     refine ⟨0,t,j+1,2*j+1,by omega,?_⟩
-    have heq : (4^(j+1) : ℕ) = 2*2^(2*j+1) := by
-      rw [← show (2:ℕ)^2=4 by decide, ← pow_mul, show 2*(j+1)=2*j+1+1 by omega,pow_succ,mul_comm]
-    have hp : (4^(2*j+1) : ℕ) = (2^(2*j+1))^2 := by rw [← pow_mul,mul_comm (2*j+1) 2,pow_mul]; norm_num
-    have ht : (4^t : ℕ) = (2^t)^2 := by rw [← pow_mul,mul_comm t 2,pow_mul]; norm_num
-    rw [he,hs,heq,hp,ht,pow_zero,one_mul]
+    rw [show 3*(2^t*u) = 2^t*(3*u) by ring, hj, E]
     ring

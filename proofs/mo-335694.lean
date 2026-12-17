@@ -5,14 +5,14 @@ import Mathlib
 highest coefficient, first for f and then for its difference from a shifted
 power, gives the classification. -/
 open Polynomial
-namespace PolynomialRemainders
+namespace N0
 variable {K : Type*} [Field K] [CharZero K]
 noncomputable section
 
 def op (a b z : K) (f : K[X]) : K[X] :=
   C b * ((X - C a) * derivative f) - C z * f
 
-lemma top_coeff (a b z : K) (f : K[X]) :
+lemma Q5 (a b z : K) (f : K[X]) :
     (op a b z f).coeff f.natDegree = (b * (f.natDegree:K) - z) * f.leadingCoeff := by
   have h : (X * derivative f).coeff f.natDegree = f.leadingCoeff * (f.natDegree:K) := by
     generalize hn : f.natDegree = n
@@ -24,15 +24,15 @@ lemma top_coeff (a b z : K) (f : K[X]) :
   simp only [op,sub_mul,coeff_sub,coeff_C_mul,h,hd,coeff_natDegree]
   ring
 
-lemma high_root {a b z : K} {f : K[X]} {m : ℕ} (hm : 0 < m) (hf : m ≤ f.natDegree)
+lemma Q2 {a b z : K} {f : K[X]} {m : ℕ} (hm : 0 < m) (hf : m ≤ f.natDegree)
     (hr : (op a b z f).natDegree < m) : b*(f.natDegree:K) = z := by
   have h := coeff_eq_zero_of_natDegree_lt (lt_of_lt_of_le hr hf)
-  rw [top_coeff] at h
+  rw [Q5] at h
   apply sub_eq_zero.mp
   exact (mul_eq_zero.mp h).resolve_right (leadingCoeff_ne_zero.mpr (by
     intro he; simp [he] at hf; omega))
 
-lemma power_op (a b c : K) (d : ℕ) :
+lemma Q3 (a b c : K) (d : ℕ) :
     op a b (b*d) (C c * (X-C a)^d) = 0 := by
   cases d with
   | zero => simp [op]
@@ -42,11 +42,11 @@ lemma power_op (a b c : K) (d : ℕ) :
       derivative_sub,derivative_X,sub_zero,mul_one,Nat.cast_succ,map_mul,pow_succ]
     ring
 
-lemma monomial_shape {a b z : K} {f : K[X]} {m : ℕ}
+lemma Q1 {a b z : K} {f : K[X]} {m : ℕ}
     (hm : 0 < m) (hd : m ≤ f.natDegree) (hb : b≠0) (hr : (op a b z f).natDegree < m) :
     ∃ (c:K) (r:K[X]), c≠0 ∧ r.natDegree < m ∧ f = C c * (X-C a)^f.natDegree+r := by
   have fn : f ≠ 0 := by intro h; simp [h] at hd; omega
-  have hz := high_root hm hd hr
+  have hz := Q2 hm hd hr
   subst z
   let g := C f.leadingCoeff * (X-C a)^f.natDegree
   let r := f-g
@@ -63,7 +63,7 @@ lemma monomial_shape {a b z : K} {f : K[X]} {m : ℕ}
     change (f-g).coeff f.natDegree = 0
     rw [coeff_sub,coeff_natDegree,← dg,coeff_natDegree,cg,sub_self]
   have oper : op a b (b*f.natDegree) r = op a b (b*f.natDegree) f := by
-    have zero := power_op a b f.leadingCoeff f.natDegree
+    have zero := Q3 a b f.leadingCoeff f.natDegree
     change op a b (b*f.natDegree) g = 0 at zero
     calc
       _ = op a b (b*f.natDegree) f - op a b (b*f.natDegree) g := by
@@ -71,24 +71,24 @@ lemma monomial_shape {a b z : K} {f : K[X]} {m : ℕ}
       _ = _ := by rw [zero,sub_zero]
   refine ⟨_,r,lc,?_,by simp [r,g]⟩
   by_contra! bad
-  have same := high_root hm bad (oper ▸ hr)
+  have same := Q2 hm bad (oper ▸ hr)
   have hn : (r.natDegree:K) = (f.natDegree:K) := mul_left_cancel₀ hb same
   exact dr.ne (by exact_mod_cast hn)
 
 end
-end PolynomialRemainders
+end N0
 
 open Polynomial
-namespace PolynomialRemainders
+namespace N0
 variable {K : Type*} [Field K] [CharZero K]
 noncomputable section
 
-lemma iter_degree (g : K[X]) (k : ℕ) : (derivative^[k] g).natDegree = g.natDegree-k := by
+lemma Q4 (g : K[X]) (k : ℕ) : (derivative^[k] g).natDegree = g.natDegree-k := by
   induction k with
   | zero => simp
   | succ k ih => rw [Function.iterate_succ_apply',natDegree_derivative,ih]; omega
 
-lemma quotient_degree {D f P R : K[X]} {m : ℕ} (fn : f ≠ 0) (fd : m ≤ f.natDegree)
+lemma Q0 {D f P R : K[X]} {m : ℕ} (fn : f ≠ 0) (fd : m ≤ f.natDegree)
     (dd : m ≤ D.natDegree) (eqn : D = P*f+R) (hr : R.natDegree < m) :
     D.natDegree = P.natDegree + f.natDegree := by
   have pn : P ≠ 0 := by
@@ -99,7 +99,7 @@ lemma quotient_degree {D f P R : K[X]} {m : ℕ} (fn : f ≠ 0) (fd : m ≤ f.na
   rw [eqn,natDegree_add_eq_left_of_natDegree_lt, natDegree_mul pn fn]
   rw [natDegree_mul pn fn]; omega
 
-lemma extract {f Q : K[X]} {m : ℕ} (hm : 0 < m) (fd : m ≤ f.natDegree)
+lemma Q7 {f Q : K[X]} {m : ℕ} (hm : 0 < m) (fd : m ≤ f.natDegree)
     (hq : 0 < Q.natDegree) (hyp : ∀ k : ℕ, 1 ≤ k → k ≤ Q.natDegree →
       ∃ P R : K[X], (derivative^[k]) (Q*f) = P*f+R ∧ R.natDegree < m) :
     ∃ a b z : K, b ≠ 0 ∧ (C b * ((X-C a) * derivative f) - C z * f).natDegree < m := by
@@ -107,14 +107,14 @@ lemma extract {f Q : K[X]} {m : ℕ} (hm : 0 < m) (fd : m ≤ f.natDegree)
   have qn : Q ≠ 0 := by intro h; simp [h] at hq
   obtain ⟨s,hs⟩ : ∃ s, Q.natDegree = s+1 := ⟨Q.natDegree-1,by omega⟩
   have ds (t : ℕ) : (derivative^[t] (Q*f)).natDegree = s+1+f.natDegree-t := by
-    rw [iter_degree,natDegree_mul qn fn,hs]
+    rw [Q4,natDegree_mul qn fn,hs]
   obtain ⟨P,R,e,r⟩ : ∃ P R : K[X], (derivative^[s]) (Q*f) = P*f+R ∧ R.natDegree < m := by
     by_cases sz : s=0
     · subst s; exact ⟨Q,0,by simp,by simpa using hm⟩
     · exact hyp s (by omega) (by omega)
   obtain ⟨P',R',e',r'⟩ := hyp (s+1) (by omega) hs.ge
-  have dP := quotient_degree fn fd (D:=derivative^[s] (Q*f)) (by rw [ds]; omega) e r
-  have dP' := quotient_degree fn fd (D:=derivative^[s+1] (Q*f)) (by rw [ds]; omega) e' r'
+  have dP := Q0 fn fd (D:=derivative^[s] (Q*f)) (by rw [ds]; omega) e r
+  have dP' := Q0 fn fd (D:=derivative^[s+1] (Q*f)) (by rw [ds]; omega) e' r'
   rw [ds] at dP dP'
   have pd : P.natDegree = 1 := by omega
   have pd' : P'.natDegree = 0 := by omega
@@ -140,14 +140,14 @@ lemma extract {f Q : K[X]} {m : ℕ} (hm : 0 < m) (fd : m ≤ f.natDegree)
   exact max_lt r' ((natDegree_derivative_le _).trans_lt (by omega))
 
 end
-end PolynomialRemainders
+end N0
 
 open Polynomial
-namespace PolynomialRemainders
+namespace N0
 variable {K : Type*} [Field K] [CharZero K]
 noncomputable section
 
-lemma converse {f r : K[X]} {m : ℕ} (a c : K) (d : ℕ) (hm : 2 ≤ m)
+lemma Q6 {f r : K[X]} {m : ℕ} (a c : K) (d : ℕ) (hm : 2 ≤ m)
     (hr : r.natDegree < m) (hf : f = C c * (X-C a)^d + r) :
     ∃ Q : K[X], 0 < Q.natDegree ∧ ∀ k : ℕ, 1 ≤ k → k ≤ Q.natDegree →
       ∃ P R : K[X], (derivative^[k]) (Q*f) = P*f+R ∧ R.natDegree < m := by
@@ -156,7 +156,7 @@ lemma converse {f r : K[X]} {m : ℕ} (a c : K) (d : ℕ) (hm : 2 ≤ m)
   rw [natDegree_X_sub_C] at hQ
   obtain rfl : k = 1 := by omega
   refine ⟨1+C (d:K),op a 1 d r,?_,?_⟩
-  · have h := power_op a (1:K) c d
+  · have h := Q3 a (1:K) c d
     simp only [op,one_mul,map_one] at h
     rw [Function.iterate_one,derivative_mul,derivative_sub,derivative_X,derivative_C,sub_zero,one_mul,hf]
     simp only [map_add,op,map_one,one_mul]
@@ -168,27 +168,27 @@ lemma converse {f r : K[X]} {m : ℕ} (a c : K) (d : ℕ) (hm : 2 ≤ m)
     rw [natDegree_X_sub_C,natDegree_derivative]
     omega
 
-lemma result (f : K[X]) (m : ℕ) (hm : 2 ≤ m) (hd : 2*m ≤ f.natDegree) :
+lemma Q8 (f : K[X]) (m : ℕ) (hm : 2 ≤ m) (hd : 2*m ≤ f.natDegree) :
     ((∃ Q : K[X], 0 < Q.natDegree ∧ ∀ k : ℕ, 1 ≤ k → k ≤ Q.natDegree →
       ∃ P R : K[X], (derivative^[k]) (Q*f) = P*f+R ∧ R.natDegree < m) ↔
     ∃ (a c : K) (r : K[X]), c ≠ 0 ∧ r.natDegree < m ∧
       f = C c * (X-C a)^f.natDegree + r) := by
   constructor
   · rintro ⟨Q,hq,h⟩
-    obtain ⟨a,b,z,hb,hr⟩ := extract (by omega) (by omega) hq h
-    exact ⟨a,monomial_shape (a:=a) (b:=b) (z:=z) (f:=f) (by omega) (by omega) hb hr⟩
+    obtain ⟨a,b,z,hb,hr⟩ := Q7 (by omega) (by omega) hq h
+    exact ⟨a,Q1 (a:=a) (b:=b) (z:=z) (f:=f) (by omega) (by omega) hb hr⟩
   · rintro ⟨a,c,r,_,hr,hf⟩
-    exact converse a c _ hm hr hf
+    exact Q6 a c _ hm hr hf
 
 end
-end PolynomialRemainders
+end N0
 
 open Polynomial
-namespace PolynomialRemainders
+namespace N0
 variable {K : Type*} [Field K] [CharZero K]
 noncomputable section
 
 end
-end PolynomialRemainders
+end N0
 
-theorem OMA.solution : type_of% @OMA.S_mo_335694.main := @PolynomialRemainders.result
+theorem OMA.solution : type_of% @OMA.S_mo_335694.main := @N0.Q8

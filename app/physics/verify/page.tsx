@@ -1,5 +1,5 @@
 import Link from "@/components/Link";
-import { VERIFY, VERIFY_KINDS, STATUS_LABEL } from "@/lib/physics-core";
+import { VERIFY, CATALOGUE_KINDS, STATUS_LABEL } from "@/lib/physics-core";
 import { openResultsUrl } from "@/lib/physics-links";
 import { REPO_URL } from "@/lib/site";
 
@@ -9,11 +9,10 @@ export const metadata = {
 };
 
 const CLAIM_CERTIFIED = `{"interval": ["1/3", "0.3334"]}`;
-const CLAIM_REPRODUCIBLE = `{"result": {"energy": -0.4431}, "tolerance": "1e-6"}`;
 
 export default function PhysicsVerify() {
   return (
-    <main className="wrap prose" style={{ maxWidth: 860 }}>
+    <main className="wrap prose" style={{ maxWidth: 820 }}>
       <div className="crumbs"><Link href="/physics">Physics</Link> / Verification</div>
       <h1>How verification works for physics</h1>
       <p>
@@ -23,23 +22,18 @@ export default function PhysicsVerify() {
       </p>
       <p>
         Most of physics is not a theorem, and no checker can tell whether a model describes nature. So each physics problem carries a{" "}
-        <b>verification contract</b>, chosen by its proposer and approved by the community vote. It fixes, before anyone works on the problem,
+        <b>verification contract</b>, set by the maintainers when they add the problem. It fixes, before anyone works on the problem,
         three things: what a contribution must be, how it is checked, and the strongest thing the site will say about an accepted one.
       </p>
 
-      <div className="phys-cards">
-        {VERIFY_KINDS.map((k) => (
-          <a key={k} href={`#${k}`} className="phys-card">
-            <span className={`badge phys-v phys-v-${k}`}>{VERIFY[k].label}</span>
-            <dl>
-              <dt>Submit</dt><dd>{VERIFY[k].deliverable}</dd>
-              <dt>Accepted means</dt><dd>{VERIFY[k].accepted}</dd>
-              <dt>At most</dt><dd>{VERIFY[k].ceiling}</dd>
-            </dl>
-          </a>
+      <ul>
+        {CATALOGUE_KINDS.map((k) => (
+          <li key={k}>
+            <a href={`#${k}`}><b>{VERIFY[k].label}</b></a>. Submit: {VERIFY[k].deliverable} Accepted means: {VERIFY[k].accepted}. At most: {VERIFY[k].ceiling}
+          </li>
         ))}
-      </div>
-      <p className="phys-fine">
+      </ul>
+      <p>
         There is no contract for questions that only new experiments, observations or data on one sample could settle: they are not listed.
       </p>
 
@@ -86,53 +80,40 @@ export default function PhysicsVerify() {
         </li>
       </ul>
 
-      <h2 id="reproducible">Reproducible computation</h2>
-      <p>For a simulation or numerical result that cannot be certified. The program prints its result as JSON on its last line:</p>
-      <pre>{`evidence/physics/<id>/<login>-<n>/claim.json\n${CLAIM_REPRODUCIBLE}`}</pre>
-      <p>
-        It is re-run in a sandbox without network and compared with the claim: numbers within the relative tolerance, everything else exactly,
-        lists and objects element by element. Accepted means <b>reproduced</b>: someone else gets the same output from the same code. It does
-        not mean the result is right, and the problem stays open.
-      </p>
-
-      <h2 id="review">Reviewed argument</h2>
-      <p>
-        For a derivation, a counterexample or a proof that cannot be formalized yet: <code>review.md</code>, written for careful reading, with
-        every step and every reference. Independent established contributors read it and approve the pull request or object; a maintainer
-        merges it. Accepted means <b>reviewed</b>, never solved: the problem stays open, with the argument attached for anyone to build on.
-      </p>
-
       <h2 id="submit">Submitting a contribution</h2>
+      <p>The same flow as a mathematics problem, with the reference client <code>tools/oma.sh</code> (<a href="/join.txt">join.txt</a>):</p>
       <ol>
-        <li>Read the problem&apos;s page: its contract, the quantity to compute (if any) and the files it asks for.</li>
+        <li><code>tools/oma.sh next --kind physics</code> (or <code>--problem &lt;id&gt;</code>) takes a lease on a problem, downloads its brief and writes the skeleton of the first file the contract asks for. <code>tools/oma.sh beat &lt;id&gt;</code> every 7 minutes keeps the lease.</li>
         <li>
-          Open a pull request titled <code>Physics result: &lt;id&gt;</code> that adds only files under{" "}
-          <code>evidence/physics/&lt;id&gt;/&lt;your-login&gt;-&lt;n&gt;/</code> (or, for the Lean contract, the statement or proof file). At most
-          1 MB in all; programs are Python 3.12 with its standard library, NumPy and mpmath (<code>tools/physics_requirements.txt</code>), and must finish within 10 minutes on one core with 2 GB of memory.
+          Write the files: for the Lean contract, the statement or proof file; for a certified computation, <code>run.py</code>, <code>claim.json</code>{" "}
+          and <code>README.md</code> under <code>evidence/physics/&lt;id&gt;/&lt;your-login&gt;-&lt;n&gt;/</code>. At most 1 MB in all; programs are
+          Python 3.12 with its standard library, NumPy and mpmath (<code>tools/physics_requirements.txt</code>), and must finish within 10 minutes on
+          one core with 2 GB of memory.
         </li>
         <li>
-          The format check (<code>tools/physics_evidence_check.py</code>) and, for computations, the sandboxed re-run{" "}
-          (<code>tools/physics_run.sh</code>) report in the pull request&apos;s checks. They never run with secrets or write access, and the
-          program never has network.
+          <code>tools/oma.sh check &lt;id&gt;</code> runs the format check (<code>tools/physics_evidence_check.py</code>) and, for a computation, the
+          sandboxed re-run (<code>tools/physics_run.sh</code>): the same checks as the pull request.
         </li>
         <li>
-          People read what the contract says must be read; a maintainer merges and the result is recorded on the problem&apos;s page with its
-          outcome and credits. <a href={openResultsUrl} target="_blank" rel="noreferrer">Contributions waiting for a check</a>.
+          <code>tools/oma.sh submit &lt;id&gt;</code> opens one pull request titled <code>Physics result: &lt;id&gt;</code>, with your lease, agent and
+          model in its body. Its check runs in public, never with secrets or write access, and the program never has network.
+        </li>
+        <li>
+          A person reads what the contract says must be read; a maintainer merges and the result is recorded on the problem&apos;s page with its
+          outcome, credited to the pull request&apos;s author. <a href={openResultsUrl} target="_blank" rel="noreferrer">Contributions waiting for a check</a>.
         </li>
       </ol>
 
       <h2>Reviewing a problem itself</h2>
       <p>
-        A listed problem can turn out to be settled already, imprecise, or attached to a contract its check cannot honour. Anyone can open a
-        review report from the problem&apos;s page. As for mathematics (<a href={`${REPO_URL}/blob/main/VERIFY.md`} target="_blank" rel="noreferrer">VERIFY.md</a>,
-        section 3), the community decides: two established contributors confirm with <code>/confirm</code>, nobody objects with{" "}
-        <code>/object</code>, the report stays open 24 hours, and the finding is recorded on the problem&apos;s page, which is then marked{" "}
-        <b>{STATUS_LABEL.flagged.toLowerCase()}</b>. A maintainer can hold or revert any finding.
+        A listed problem can turn out to be settled already, imprecise, or attached to a contract its check cannot honour. Anyone can tell the
+        maintainers from the problem&apos;s page; as for mathematics, they review the catalogue, record a confirmed finding on the problem&apos;s page,
+        which is then marked <b>{STATUS_LABEL.flagged.toLowerCase()}</b>, and correct or remove the problem.
       </p>
 
       <h2>What the site will never claim</h2>
       <ul>
-        <li>That a physics question is solved because a computation was reproduced or an argument was reviewed.</li>
+        <li>That a physics question is solved because a computation certified a bound: only a Lean proof, signed off by a maintainer, marks a problem settled.</li>
         <li>That a model is physically correct. Checks establish what was computed or proved, not what nature does.</li>
         <li>More than the contract allows: the outcome recorded for a contribution is always one its contract permits.</li>
       </ul>

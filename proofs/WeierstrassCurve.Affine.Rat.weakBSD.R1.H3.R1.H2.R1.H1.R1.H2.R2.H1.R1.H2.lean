@@ -17,8 +17,12 @@ private theorem succ_le_geometric (r : ℝ) (hr : 1 < r) (a : ℕ) :
     (a : ℝ) + 1 ≤ r ^ a / (r - 1) + r ^ a := add_le_add h₁ h₂
     _ = (1 + (r - 1)⁻¹) * r ^ a := by ring
 
-private theorem divisors_card_le_rpow (ε : ℝ) (hε : 0 < ε) :
-    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, (n.divisors.card : ℝ) ≤ C * (n : ℝ) ^ ε := by
+end A7DivBound
+
+theorem OMA.solution :
+    OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R1_H1_R1_H2_R2_H1_R1.H2 := by
+  classical
+  intro ε hε
   let r : ℝ := (2 : ℝ) ^ ε
   have hr : 1 < r := Real.one_lt_rpow (by norm_num) hε
   let c : ℝ := 1 + (r - 1)⁻¹
@@ -30,8 +34,9 @@ private theorem divisors_card_le_rpow (ε : ℝ) (hε : 0 < ε) :
   have ht : Tendsto (fun p : ℕ => (p : ℝ) ^ ε) atTop atTop :=
     (tendsto_rpow_atTop hε).comp tendsto_natCast_atTop_atTop
   obtain ⟨N, hN⟩ := eventually_atTop.mp (ht.eventually (eventually_ge_atTop (2 : ℝ)))
-  refine ⟨c ^ N, pow_pos hc0 _, ?_⟩
+  refine Asymptotics.IsBigO.of_bound (c ^ N) (Filter.Eventually.of_forall ?_)
   intro n
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
   by_cases hn : n = 0
   · simp [hn, Real.zero_rpow hε.ne']
   have hfactor (p : ℕ) (hp : p ∈ n.primeFactors) :
@@ -40,7 +45,7 @@ private theorem divisors_card_le_rpow (ε : ℝ) (hε : 0 < ε) :
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).two_le
     by_cases hsmall : p < N
     · rw [if_pos hsmall]
-      exact (succ_le_geometric r hr _).trans (mul_le_mul_of_nonneg_left
+      exact (A7DivBound.succ_le_geometric r hr _).trans (mul_le_mul_of_nonneg_left
         (pow_le_pow_left₀ (by positivity) (Real.rpow_le_rpow (by norm_num) hp2 hε.le) _)
         hc0.le)
     · rw [if_neg hsmall, one_mul]
@@ -73,12 +78,3 @@ private theorem divisors_card_le_rpow (ε : ℝ) (hε : 0 < ε) :
       rw [Finset.prod_mul_distrib, hpowers]
     _ ≤ c ^ N * (n : ℝ) ^ ε := mul_le_mul_of_nonneg_right hconstant (by positivity)
 
-end A7DivBound
-
-theorem OMA.solution :
-    OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R1_H1_R1_H2_R2_H1_R1.H2 := by
-  intro ε hε
-  obtain ⟨C, _, hC⟩ := A7DivBound.divisors_card_le_rpow ε hε
-  refine Asymptotics.IsBigO.of_bound C (Filter.Eventually.of_forall fun n => ?_)
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-  exact hC n

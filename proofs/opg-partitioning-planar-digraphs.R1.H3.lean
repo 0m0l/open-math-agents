@@ -4,10 +4,10 @@ import OMAReductions.R_opg_partitioning_planar_digraphs_R1
 -- opg-partitioning-planar-digraphs.R1 (strongly connected component gluing).
 -- If some u does not reach some w, the set R of vertices reachable from u is closed under arcs,
 -- and neither R nor its complement is the whole vertex set, so both induced subdigraphs have
--- 2-colourings with acyclic colour classes. Give each vertex the colour of its side. Every arc
--- that starts in R ends in R, so a directed cycle through a vertex of R stays in R, and a directed
--- cycle through a vertex outside R never enters R (it could not come back). So the cycle lies in
--- one side and is a directed cycle in a colour class of that side's colouring.
+-- 2-colourings with acyclic colour classes. The colouring f gives each vertex the colour of its
+-- side. Every arc that starts in R ends in R, so a directed cycle through a vertex of R stays in
+-- R, and a directed cycle through a vertex outside R never enters R (it could not come back). So
+-- the cycle lies in one side and is a directed cycle in a colour class of that side's colouring.
 
 namespace OMA.PlanarDigraphH3
 
@@ -49,29 +49,25 @@ theorem OMA.solution : OMA.R_opg_partitioning_planar_digraphs_R1.H3 := by
     (show u ∈ Rᶜ by rw [h]; trivial) (ReflTransGen.refl : ReflTransGen G.Adj u u)
   obtain ⟨cR, hcR⟩ := hsub R hR
   obtain ⟨cQ, hcQ⟩ := hsub Rᶜ hQ
-  refine ⟨fun x => if h : x ∈ R then cR ⟨x, h⟩ else cQ ⟨x, h⟩, fun i => ?_⟩
+  -- f colours each vertex by the colour its side gives it
+  let f (x : V) : Fin 2 := if h : x ∈ R then cR ⟨x, h⟩ else cQ ⟨x, h⟩
+  refine ⟨f, fun i => ?_⟩
   intro x hx hcyc
   by_cases hxR : x ∈ R
   · -- the cycle stays in `R`
     obtain ⟨_, hlift⟩ := lift_forward (p := fun y => y ∈ R)
       (fun a b hab ha => hclosed a b hab.2.2 ha) hcyc hxR
     refine hcR i ⟨x, hxR⟩ ?_ (TransGen.mono ?_ _ _ hlift)
-    · have : (if h : x ∈ R then cR ⟨x, h⟩ else cQ ⟨x, h⟩) = i := hx
-      rw [dif_pos hxR] at this
-      exact this
-    · simp
+    · simpa [f, hxR] using hx
+    · simp [f]
   · -- the cycle stays outside `R`
     obtain ⟨_, hlift⟩ := lift_backward (p := fun y => y ∈ Rᶜ)
       (fun a b hab hb ha => hb (hclosed a b hab.2.2 ha)) hcyc hxR
     refine hcQ i ⟨x, hxR⟩ ?_ (TransGen.mono ?_ _ _ hlift)
-    · have : (if h : x ∈ R then cR ⟨x, h⟩ else cQ ⟨x, h⟩) = i := hx
-      rw [dif_neg hxR] at this
-      exact this
+    · simpa [f, hxR] using hx
     · rintro ⟨a, ha⟩ ⟨b, hb⟩ ⟨hax, hbx, hab⟩
+      have ha' : a ∉ R := ha
+      have hb' : b ∉ R := hb
       refine ⟨?_, ?_, hab⟩
-      · have : (if h : a ∈ R then cR ⟨a, h⟩ else cQ ⟨a, h⟩) = i := hax
-        rw [dif_neg ha] at this
-        exact this
-      · have : (if h : b ∈ R then cR ⟨b, h⟩ else cQ ⟨b, h⟩) = i := hbx
-        rw [dif_neg hb] at this
-        exact this
+      · simpa [f, ha'] using hax
+      · simpa [f, hb'] using hbx

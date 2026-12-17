@@ -141,6 +141,9 @@ private lemma G_fun_eq_LSeries {z : ℂ} (hz : 0 < z.re) :
   ring
 
 /- Part 3: Laplace transform of `f_psi` equals `G_fun` on `Re(z) > 0` -/
+-- Shortening note (Part 3): rewritten `integrableOn_cexp_neg_mul_Ioi` and `integral_cexp_neg_mul_Ioi`
+-- (now direct from Mathlib's `integrableOn_exp_mul_complex_Ioi` / `integral_exp_mul_complex_Ioi`) and
+-- `integral_psi_cexp_Ioi` (its real exponential integral now uses `integral_exp_mul_Ioi`).
 
 private noncomputable def f_psi (t : ℝ) : ℝ :=
   Real.exp (-t) * Chebyshev.psi (Real.exp t) - 1
@@ -166,48 +169,12 @@ private lemma f_psi_abs_le {t : ℝ} : |f_psi t| ≤ Real.log 4 + 4 := by
   constructor <;> linarith
 
 private lemma integrableOn_cexp_neg_mul_Ioi {z : ℂ} (hz : 0 < z.re) (a : ℝ) :
-    IntegrableOn (fun t : ℝ => Complex.exp (-z * (t : ℂ))) (Set.Ioi a) volume := by
-  have hmeas : AEStronglyMeasurable (fun t : ℝ => Complex.exp (-z * (t : ℂ)))
-      (volume.restrict (Set.Ioi a)) :=
-    (Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)).aestronglyMeasurable
-  have hnorm : ∀ t : ℝ, ‖Complex.exp (-z * (t : ℂ))‖ = Real.exp ((-z.re) * t) := fun t => by
-    rw [Complex.norm_exp]
-    simp
-  have hint : IntegrableOn (fun t : ℝ => Real.exp ((-z.re) * t)) (Set.Ioi a) volume :=
-    integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hz) a
-  exact hint.mono' hmeas (Filter.Eventually.of_forall fun t => by rw [hnorm])
+    IntegrableOn (fun t : ℝ => Complex.exp (-z * (t : ℂ))) (Set.Ioi a) volume :=
+  integrableOn_exp_mul_complex_Ioi (by simpa using hz) a
 
 private lemma integral_cexp_neg_mul_Ioi {z : ℂ} (hz : 0 < z.re) (a : ℝ) :
-    ∫ t in Set.Ioi a, Complex.exp (-z * (t : ℂ)) = Complex.exp (-z * (a : ℂ)) / z := by
-  have hz0 : z ≠ 0 := by
-    intro h
-    rw [h] at hz
-    simp at hz
-  have hderiv : ∀ t ∈ Set.Ici a,
-      HasDerivAt (fun x : ℝ => -Complex.exp (-z * (x : ℂ)) / z) (Complex.exp (-z * (t : ℂ))) t := by
-    intro t _
-    have h1 : HasDerivAt (fun x : ℝ => -z * (x : ℂ)) (-z) t := by
-      simpa using (Complex.ofRealCLM.hasDerivAt (x := t)).const_mul (-z)
-    have h2 : HasDerivAt (fun x : ℝ => Complex.exp (-z * (x : ℂ)))
-        (Complex.exp (-z * (t : ℂ)) * (-z)) t := h1.cexp
-    have h3 : HasDerivAt (fun x : ℝ => -Complex.exp (-z * (x : ℂ)) / z)
-        (-(Complex.exp (-z * (t : ℂ)) * (-z)) / z) t := (h2.neg).div_const z
-    have h4 : -(Complex.exp (-z * (t : ℂ)) * (-z)) / z = Complex.exp (-z * (t : ℂ)) := by
-      rw [mul_neg, neg_neg, mul_div_cancel_right₀ _ hz0]
-    exact h4 ▸ h3
-  have htend : Tendsto (fun x : ℝ => -Complex.exp (-z * (x : ℂ)) / z) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    have hnorm : (fun x : ℝ => ‖-Complex.exp (-z * (x : ℂ)) / z‖) =
-        fun x : ℝ => Real.exp ((-z.re) * x) / ‖z‖ := by
-      ext x
-      rw [norm_div, norm_neg, Complex.norm_exp]
-      simp
-    rw [hnorm]
-    have hexp : Tendsto (fun x : ℝ => Real.exp ((-z.re) * x)) atTop (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp (Tendsto.const_mul_atTop_of_neg (neg_lt_zero.mpr hz) tendsto_id)
-    simpa using hexp.div_const ‖z‖
-  rw [integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (integrableOn_cexp_neg_mul_Ioi hz a) htend]
-  ring
+    ∫ t in Set.Ioi a, Complex.exp (-z * (t : ℂ)) = Complex.exp (-z * (a : ℂ)) / z :=
+  (integral_exp_mul_complex_Ioi (by simpa using hz) a).trans (neg_div_neg_eq _ _)
 
 private lemma integral_psi_cexp_Ioi {s : ℂ} (hs : 1 < s.re) :
     ∫ t in Set.Ioi (0 : ℝ), (Chebyshev.psi (Real.exp t) : ℂ) * Complex.exp (-s * (t : ℂ)) =
@@ -291,20 +258,7 @@ private lemma integral_psi_cexp_Ioi {s : ℂ} (hs : 1 < s.re) :
         integral_const_mul]
       have hreal_int : ∫ t in Set.Ioi (Real.log (n : ℝ)), Real.exp ((-s.re) * t) =
           Real.exp ((-s.re) * Real.log (n : ℝ)) / s.re := by
-        have h := congrArg Complex.re (integral_cexp_neg_mul_Ioi (z := (s.re : ℂ)) (by simpa using hs0) (Real.log n))
-        have hre_int : (∫ t in Set.Ioi (Real.log (n : ℝ)), Complex.exp (-(s.re : ℂ) * (t : ℂ))).re =
-            ∫ t in Set.Ioi (Real.log (n : ℝ)), Real.exp ((-s.re) * t) := by
-          have hc := Complex.reCLM.integral_comp_comm (integrableOn_cexp_neg_mul_Ioi (z := (s.re : ℂ)) (by simpa using hs0) (Real.log n))
-          have h1 : (∫ t in Set.Ioi (Real.log (n : ℝ)), Complex.reCLM (Complex.exp (-(s.re : ℂ) * (t : ℂ)))) =
-              ∫ t in Set.Ioi (Real.log (n : ℝ)), Real.exp ((-s.re) * t) := by
-            congr 1 with t
-            rw [Complex.reCLM_apply,
-              show -(s.re : ℂ) * (t : ℂ) = (((-s.re) * t : ℝ) : ℂ) by push_cast; ring,
-              ← Complex.ofReal_exp, Complex.ofReal_re]
-          rw [← h1, hc, Complex.reCLM_apply]
-        rw [hre_int] at h
-        rw [h, show -(s.re : ℂ) * (Real.log (n : ℝ) : ℂ) = (((-s.re) * Real.log (n : ℝ) : ℝ) : ℂ) by
-          push_cast; ring, ← Complex.ofReal_exp, ← Complex.ofReal_div, Complex.ofReal_re]
+        rw [integral_exp_mul_Ioi (by linarith) _, neg_div_neg_eq]
       rw [hreal_int, LSeries.term_of_ne_zero hn.ne', norm_div, Complex.norm_real,
         Real.norm_of_nonneg ArithmeticFunction.vonMangoldt_nonneg,
         Complex.norm_natCast_cpow_of_re_ne_zero n hs0.ne']
@@ -386,6 +340,10 @@ private lemma G_fun_eq_laplace {z : ℂ} (hz : 0 < z.re) :
   ring
 
 /- Part 4: Newman's Analytic Theorem -/
+-- Shortening note (Part 4): added `circle_mem_rect`; rewritten `integral_comp_exp_complex` (now via
+-- `intervalIntegral.integral_deriv_smul_comp'`), `contour_formula_G` (uses `circle_mem_rect`; the final
+-- `ε → 0⁺` step uses `ge_of_tendsto`) and `newman_tauberian` (uses `circle_mem_rect`,
+-- `intervalIntegral.integral_interval_add_Ioi` and `integral_exp_mul_Ioi`).
 
 private noncomputable def laplaceTrunc (f : ℝ → ℝ) (T : ℝ) (z : ℂ) : ℂ :=
   ∫ t in (0 : ℝ)..T, (f t : ℂ) * Complex.exp (-z * (t : ℂ))
@@ -470,6 +428,15 @@ private lemma exists_delta_rect_subset {U : Set ℂ} (hU_open : IsOpen U)
       rw [hsub, Complex.norm_real, Real.norm_eq_abs, abs_of_neg hre]
       linarith [hz.1.1]
 
+private lemma circle_mem_rect {R δ r θ : ℝ} (hδ : 0 ≤ δ) (hr : 0 ≤ r) (hrR : r ≤ R)
+    (hθ : θ ∈ Set.Icc (-π / 2) (π / 2)) :
+    (r : ℂ) * Complex.exp ((θ : ℂ) * I) ∈ Set.Icc (-δ) R ×ℂ Set.Icc (-R) R := by
+  simp only [Complex.mem_reProdIm, Set.mem_Icc, Complex.re_ofReal_mul, Complex.im_ofReal_mul,
+    Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+  have := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], hθ.2⟩
+  refine ⟨⟨by nlinarith, by nlinarith [Real.cos_le_one θ]⟩, by nlinarith [Real.neg_one_le_sin θ],
+    by nlinarith [Real.sin_le_one θ]⟩
+
 /-- Key algebraic norm identity on the circle `z = R * exp(θ * I)`:
 `(I * z) * (1 / z + z / R^2) = I * exp(θ * I) * (2 * cos θ)`. -/
 private lemma circle_kernel_eq (R θ : ℝ) (hR : 0 < R) :
@@ -499,51 +466,9 @@ private lemma integral_comp_exp_complex {g : ℝ → ℂ} {a b : ℝ}
     (hg : ContinuousOn g (Set.uIcc (Real.exp a) (Real.exp b))) :
     (∫ x : ℝ in a..b, g (Real.exp x) * (Real.exp x : ℂ)) =
       ∫ u : ℝ in Real.exp a..Real.exp b, g u := by
-  have hge_cont : ContinuousOn (fun x : ℝ => g (Real.exp x) * (Real.exp x : ℂ)) (Set.uIcc a b) := by
-    refine (hg.comp Real.continuous_exp.continuousOn fun x hx => ?_).mul
-      (Complex.continuous_ofReal.comp Real.continuous_exp).continuousOn
-    rcases le_total a b with hab | hba
-    · rw [Set.uIcc_of_le hab] at hx
-      rw [Set.uIcc_of_le (Real.exp_le_exp.mpr hab)]
-      exact ⟨Real.exp_le_exp.mpr hx.1, Real.exp_le_exp.mpr hx.2⟩
-    · rw [Set.uIcc_of_ge hba] at hx
-      rw [Set.uIcc_of_ge (Real.exp_le_exp.mpr hba)]
-      exact ⟨Real.exp_le_exp.mpr hx.1, Real.exp_le_exp.mpr hx.2⟩
-  have hint1 : IntervalIntegrable (fun x : ℝ => g (Real.exp x) * (Real.exp x : ℂ)) volume a b :=
-    hge_cont.intervalIntegrable
-  have hint2 : IntervalIntegrable g volume (Real.exp a) (Real.exp b) := hg.intervalIntegrable
-  have himg : Real.exp '' Set.uIcc a b ⊆ Set.uIcc (Real.exp a) (Real.exp b) := by
-    rintro _ ⟨x, hx, rfl⟩
-    rcases le_total a b with hab | hba
-    · rw [Set.uIcc_of_le hab] at hx
-      rw [Set.uIcc_of_le (Real.exp_le_exp.mpr hab)]
-      exact ⟨Real.exp_le_exp.mpr hx.1, Real.exp_le_exp.mpr hx.2⟩
-    · rw [Set.uIcc_of_ge hba] at hx
-      rw [Set.uIcc_of_ge (Real.exp_le_exp.mpr hba)]
-      exact ⟨Real.exp_le_exp.mpr hx.1, Real.exp_le_exp.mpr hx.2⟩
-  apply Complex.ext
-  · have hre1 := Complex.reCLM.intervalIntegral_comp_comm hint1
-    have hre2 := Complex.reCLM.intervalIntegral_comp_comm hint2
-    simp only [Complex.reCLM_apply] at hre1 hre2
-    rw [← hre1, ← hre2]
-    have hcomp := intervalIntegral.integral_comp_mul_deriv'
-      (f := Real.exp) (f' := Real.exp) (g := fun u => (g u).re)
-      (fun x _ => Real.hasDerivAt_exp x) Real.continuous_exp.continuousOn
-      ((Complex.continuous_re.comp_continuousOn hg).mono himg)
-    refine Eq.trans ?_ hcomp
-    refine intervalIntegral.integral_congr fun x _ => ?_
-    simp [Complex.exp_ofReal_re, mul_comm]
-  · have him1 := Complex.imCLM.intervalIntegral_comp_comm hint1
-    have him2 := Complex.imCLM.intervalIntegral_comp_comm hint2
-    simp only [Complex.imCLM_apply] at him1 him2
-    rw [← him1, ← him2]
-    have hcomp := intervalIntegral.integral_comp_mul_deriv'
-      (f := Real.exp) (f' := Real.exp) (g := fun u => (g u).im)
-      (fun x _ => Real.hasDerivAt_exp x) Real.continuous_exp.continuousOn
-      ((Complex.continuous_im.comp_continuousOn hg).mono himg)
-    refine Eq.trans ?_ hcomp
-    refine intervalIntegral.integral_congr fun x _ => ?_
-    simp [Complex.exp_ofReal_re, mul_comm]
+  simpa [Complex.real_smul, mul_comm] using intervalIntegral.integral_deriv_smul_comp'
+    (fun x _ => Real.hasDerivAt_exp x) Real.continuous_exp.continuousOn
+    (hg.mono (Real.exp_monotone.mapsTo_uIcc.image_subset))
 
 private lemma inv_left_rect_integral {R δ : ℝ} (hR : 0 < R) (hδ : 0 < δ) :
     -(∫ x : ℝ in (-δ)..0, (1 : ℂ) / ((x : ℂ) + ((-R : ℝ) : ℂ) * I)) +
@@ -741,23 +666,10 @@ private lemma contour_formula_G {G : ℂ → ℂ} {U : Set ℂ} {R δ T : ℝ}
         have hre_le : Real.log ε ≤ Real.log R := Real.log_le_log hε hεR.le
         have him_le : -π / 2 ≤ π / 2 := by linarith [Real.pi_pos]
         simp only [z₂, w₂, Set.uIcc_of_le hre_le, Set.uIcc_of_le him_le] at hw
-        refine ⟨hrect ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩, Complex.exp_ne_zero w⟩
-        · have hcos : 0 ≤ Real.cos w.im := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hw.2.1], hw.2.2⟩
-          rw [Complex.exp_re]
-          linarith [mul_nonneg (Real.exp_nonneg w.re) hcos]
-        · rw [Complex.exp_re]
-          calc Real.exp w.re * Real.cos w.im ≤ Real.exp w.re * 1 :=
-                mul_le_mul_of_nonneg_left (Real.cos_le_one _) (Real.exp_nonneg _)
-            _ ≤ Real.exp (Real.log R) := by rw [mul_one]; exact Real.exp_le_exp.mpr hw.1.2
-            _ = R := Real.exp_log hR
-        · rw [Complex.exp_im]
-          have h1 : -1 ≤ Real.sin w.im := Real.neg_one_le_sin _
-          have h2 : Real.exp w.re ≤ R := (Real.exp_le_exp.mpr hw.1.2).trans_eq (Real.exp_log hR)
-          nlinarith [Real.exp_nonneg w.re]
-        · rw [Complex.exp_im]
-          have h1 : Real.sin w.im ≤ 1 := Real.sin_le_one _
-          have h2 : Real.exp w.re ≤ R := (Real.exp_le_exp.mpr hw.1.2).trans_eq (Real.exp_log hR)
-          nlinarith [Real.exp_nonneg w.re]
+        refine ⟨hrect ?_, Complex.exp_ne_zero w⟩
+        rw [← Complex.re_add_im w, Complex.exp_add, ← Complex.ofReal_exp]
+        exact circle_mem_rect hδ.le (Real.exp_nonneg _)
+          ((Real.exp_le_exp.mpr hw.1.2).trans_eq (Real.exp_log hR)) hw.2
       have hpol_diff : DifferentiableOn ℂ g_pol (Set.uIcc z₂.re w₂.re ×ℂ Set.uIcc z₂.im w₂.im) := by
         intro w hw
         have hm := hpol_mem w hw
@@ -829,10 +741,6 @@ private lemma contour_formula_G {G : ℂ → ℂ} {U : Set ℂ} {R δ T : ℝ}
     -- Take limit as `ε → 0⁺`
     have hK_comp : IsCompact (Set.Icc (-δ) R ×ℂ Set.Icc (-R) R) := isCompact_Icc.reProdIm isCompact_Icc
     obtain ⟨M, hM⟩ := hK_comp.exists_bound_of_continuousOn (hF_cont.mono hrect)
-    have hM_nonneg : 0 ≤ M := by
-      have h0 := hM 0 ⟨⟨by simp; linarith, by simp; exact hR.le⟩,
-        ⟨by simp; linarith, by simp; exact hR.le⟩⟩
-      exact (norm_nonneg _).trans h0
     have hcont_axis : ContinuousOn (fun y : ℝ => F ((y : ℂ) * I)) (Set.Icc (-R) R) := by
       refine hF_cont.comp (Complex.continuous_ofReal.mul continuous_const).continuousOn fun y hy => ?_
       apply hrect
@@ -881,21 +789,7 @@ private lemma contour_formula_G {G : ℂ → ℂ} {U : Set ℂ} {R δ T : ℝ}
             rw [Set.uIoc_of_le (by linarith [Real.pi_pos])] at hθ
             rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
               Real.norm_of_nonneg hε.le, Complex.norm_exp_ofReal_mul_I, mul_one]
-            have hmem : (ε : ℂ) * Complex.exp ((θ : ℂ) * I) ∈ Set.Icc (-δ) R ×ℂ Set.Icc (-R) R := by
-              refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-              · rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-                  Complex.exp_ofReal_mul_I_re]
-                have hcos : 0 ≤ Real.cos θ := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], hθ.2⟩
-                linarith [mul_nonneg hε.le hcos]
-              · rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-                  Complex.exp_ofReal_mul_I_re]
-                nlinarith [Real.cos_le_one θ]
-              · rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-                  Complex.exp_ofReal_mul_I_im]
-                nlinarith [Real.neg_one_le_sin θ]
-              · rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-                  Complex.exp_ofReal_mul_I_im]
-                nlinarith [Real.sin_le_one θ]
+            have hmem := circle_mem_rect hδ.le hε.le hεR.le ⟨hθ.1.le, hθ.2⟩
             have hFle := hM _ hmem
             nlinarith)
         calc _ ≤ M * ε * |π / 2 - -π / 2| := hb
@@ -924,32 +818,10 @@ private lemma contour_formula_G {G : ℂ → ℂ} {U : Set ℂ} {R δ T : ℝ}
             ‖I * (∫ y : ℝ in (-ε)..ε, F ((y : ℂ) * I))‖ := norm_sub_le _ _
         _ ≤ M * ε * π + 2 * M * ε := add_le_add hnorm1 hnorm2
         _ = (π + 2) * M * ε := by ring
-    apply sub_eq_zero.mp
-    rw [← norm_eq_zero]
-    refine le_antisymm ?_ (norm_nonneg _)
-    by_contra! hpos
-    set c := ‖(∫ θ : ℝ in (-π / 2)..(π / 2),
-        (I * (R * Complex.exp ((θ : ℂ) * I))) * F (R * Complex.exp ((θ : ℂ) * I))) -
-      I * (∫ y : ℝ in (-R)..R, F ((y : ℂ) * I))‖
-    let ε := min (R / 2) (c / (2 * ((π + 2) * M + 1)))
-    have hε_pos : 0 < ε := by
-      refine lt_min (half_pos hR) (div_pos hpos ?_)
-      have : 0 ≤ (π + 2) * M := mul_nonneg (by linarith [Real.pi_pos]) hM_nonneg
-      linarith
-    have hεR : ε < R := (min_le_left _ _).trans_lt (half_lt_self hR)
-    have hle := hdiff_bound ε hε_pos hεR
-    have hε_le : ε ≤ c / (2 * ((π + 2) * M + 1)) := min_le_right _ _
-    have hden_pos : 0 < 2 * ((π + 2) * M + 1) := by
-      have : 0 ≤ (π + 2) * M := mul_nonneg (by linarith [Real.pi_pos]) hM_nonneg
-      linarith
-    have hlt : (π + 2) * M * ε < c := by
-      calc (π + 2) * M * ε ≤ (π + 2) * M * (c / (2 * ((π + 2) * M + 1))) :=
-            mul_le_mul_of_nonneg_left hε_le (mul_nonneg (by linarith [Real.pi_pos]) hM_nonneg)
-        _ < ((π + 2) * M + 1) * (c / (2 * ((π + 2) * M + 1))) :=
-            mul_lt_mul_of_pos_right (by linarith) (div_pos hpos hden_pos)
-        _ = c / 2 := by field_simp [hden_pos.ne']
-        _ < c := half_lt_self hpos
-    linarith
+    refine sub_eq_zero.mp (norm_le_zero_iff.mp (ge_of_tendsto (x := 𝓝[>] (0 : ℝ))
+      (tendsto_nhdsWithin_of_tendsto_nhds (by simpa using (continuous_const_mul ((π + 2) * M)).tendsto 0))
+      ?_))
+    filter_upwards [Ioo_mem_nhdsGT hR] with ε hε using hdiff_bound ε hε.1 hε.2
   -- Step 3: Combine `hsemi` and `hrect_left` and peel off `G 0 / z`
   have hF_eq :
       (∫ θ : ℝ in (-π / 2)..(π / 2), (I * (R * Complex.exp ((θ : ℂ) * I))) * F (R * Complex.exp ((θ : ℂ) * I))) =
@@ -994,20 +866,8 @@ private lemma contour_formula_G {G : ℂ → ℂ} {U : Set ℂ} {R δ T : ℝ}
         continuous_const.mul (Complex.continuous_exp.comp (Complex.continuous_ofReal.mul continuous_const))
       refine (continuous_const.mul hmap).continuousOn.mul (hH_cont.comp hmap.continuousOn fun θ hθ => ?_)
       rw [Set.uIcc_of_le (by linarith [Real.pi_pos])] at hθ
-      refine ⟨hrect ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩,
+      exact ⟨hrect (circle_mem_rect hδ.le hR.le le_rfl hθ),
         mul_ne_zero (Complex.ofReal_ne_zero.mpr hR.ne') (Complex.exp_ne_zero _)⟩
-      · rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-          Complex.exp_ofReal_mul_I_re]
-        linarith [mul_nonneg hR.le (Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], hθ.2⟩)]
-      · rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-          Complex.exp_ofReal_mul_I_re]
-        nlinarith [Real.cos_le_one θ]
-      · rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-          Complex.exp_ofReal_mul_I_im]
-        nlinarith [Real.neg_one_le_sin θ]
-      · rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-          Complex.exp_ofReal_mul_I_im]
-        nlinarith [Real.sin_le_one θ]
     · exact intervalIntegrable_const
   have hbot_split :
       (∫ x : ℝ in (-δ)..0, F ((x : ℂ) + ((-R : ℝ) : ℂ) * I)) =
@@ -1217,19 +1077,7 @@ private lemma newman_tauberian
             ((continuousAt_const.div continuousAt_id hz0).add (continuousAt_id.div_const _))).continuousWithinAt
         refine (continuous_const.mul hmap).continuousOn.mul (hH_cont.comp hmap.continuousOn fun θ hθ => ?_)
         rw [Set.uIcc_of_le (by linarith [Real.pi_pos])] at hθ
-        refine ⟨hrect ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩, hmap_ne θ⟩
-        · rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-            Complex.exp_ofReal_mul_I_re]
-          linarith [mul_nonneg hR.le (Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], hθ.2⟩)]
-        · rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-            Complex.exp_ofReal_mul_I_re]
-          nlinarith [Real.cos_le_one θ]
-        · rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-            Complex.exp_ofReal_mul_I_im]
-          nlinarith [Real.neg_one_le_sin θ]
-        · rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-            Complex.exp_ofReal_mul_I_im]
-          nlinarith [Real.sin_le_one θ]
+        exact ⟨hrect (circle_mem_rect hδ.le hR.le le_rfl hθ), hmap_ne θ⟩
       have hg_int : IntervalIntegrable
           (fun θ : ℝ => (I * (R * Complex.exp ((θ : ℂ) * I))) * H_g (R * Complex.exp ((θ : ℂ) * I)))
           volume (-π / 2) (π / 2) := by
@@ -1267,20 +1115,6 @@ private lemma newman_tauberian
           have hz_re_pos : 0 < z.re := by rw [hz_re]; positivity
           have htail : G z - laplaceTrunc f T z =
               ∫ t in Set.Ioi T, (f t : ℂ) * Complex.exp (-z * (t : ℂ)) := by
-            rw [hG_lap z hz_re_pos, laplaceTrunc, intervalIntegral.integral_of_le hT.le]
-            have hunion : Set.Ioi (0 : ℝ) = Set.Ioc 0 T ∪ Set.Ioi T := by
-              ext t
-              simp only [Set.mem_Ioi, Set.mem_union, Set.mem_Ioc]
-              constructor
-              · intro ht
-                rcases le_or_gt t T with hle | hgt
-                · exact Or.inl ⟨ht, hle⟩
-                · exact Or.inr hgt
-              · rintro (⟨ht, _⟩ | ht)
-                · exact ht
-                · exact hT.trans ht
-            have hdisj : Disjoint (Set.Ioc (0 : ℝ) T) (Set.Ioi T) :=
-              Set.disjoint_left.mpr fun t ht1 ht2 => not_lt_of_ge ht1.2 ht2
             have hint_all : IntegrableOn (fun t : ℝ => (f t : ℂ) * Complex.exp (-z * (t : ℂ)))
                 (Set.Ioi (0 : ℝ)) volume := by
               have hmeas : AEStronglyMeasurable (fun t : ℝ => (f t : ℂ) * Complex.exp (-z * (t : ℂ)))
@@ -1295,10 +1129,8 @@ private lemma newman_tauberian
               have hre : (-z * (t : ℂ)).re = (-z.re) * t := by simp
               rw [hre]
               exact mul_le_mul_of_nonneg_right (hf_bound t ht.le) (Real.exp_nonneg _)
-            rw [hunion, setIntegral_union hdisj measurableSet_Ioi
-              (hint_all.mono_set (by rw [hunion]; exact Set.subset_union_left))
-              (hint_all.mono_set (by rw [hunion]; exact Set.subset_union_right)),
-              add_sub_cancel_left]
+            rw [hG_lap z hz_re_pos, laplaceTrunc, ← intervalIntegral.integral_interval_add_Ioi hint_all
+              (hint_all.mono_set (Set.Ioi_subset_Ioi hT.le)), add_sub_cancel_left]
           have htail_norm : ‖G z - laplaceTrunc f T z‖ ≤ B * Real.exp (-z.re * T) / z.re := by
             rw [htail]
             have hdom : IntegrableOn (fun t : ℝ => B * Real.exp ((-z.re) * t)) (Set.Ioi T) volume :=
@@ -1323,24 +1155,7 @@ private lemma newman_tauberian
                 exact mul_le_mul_of_nonneg_right (hf_bound t (hT.trans ht).le) (Real.exp_nonneg _)
             have hreal_int : ∫ t in Set.Ioi T, B * Real.exp ((-z.re) * t) =
                 B * Real.exp (-z.re * T) / z.re := by
-              rw [integral_const_mul]
-              have h := congrArg Complex.re
-                (integral_cexp_neg_mul_Ioi (z := (z.re : ℂ)) (by simpa using hz_re_pos) T)
-              have hre_int : (∫ t in Set.Ioi T, Complex.exp (-(z.re : ℂ) * (t : ℂ))).re =
-                  ∫ t in Set.Ioi T, Real.exp ((-z.re) * t) := by
-                have hc := Complex.reCLM.integral_comp_comm
-                  (integrableOn_cexp_neg_mul_Ioi (z := (z.re : ℂ)) (by simpa using hz_re_pos) T)
-                have h1 : (∫ t in Set.Ioi T, Complex.reCLM (Complex.exp (-(z.re : ℂ) * (t : ℂ)))) =
-                    ∫ t in Set.Ioi T, Real.exp ((-z.re) * t) := by
-                  congr 1 with t
-                  rw [Complex.reCLM_apply,
-                    show -(z.re : ℂ) * (t : ℂ) = (((-z.re) * t : ℝ) : ℂ) by push_cast; ring,
-                    ← Complex.ofReal_exp, Complex.ofReal_re]
-                rw [← h1, hc, Complex.reCLM_apply]
-              rw [hre_int] at h
-              rw [h, show -(z.re : ℂ) * (T : ℂ) = (((-z.re) * T : ℝ) : ℂ) by push_cast; ring,
-                ← Complex.ofReal_exp, ← Complex.ofReal_div, Complex.ofReal_re]
-              ring
+              rw [integral_const_mul, integral_exp_mul_Ioi (by linarith) _, neg_div_neg_eq, mul_div_assoc]
             exact hle.trans_eq hreal_int
           have hexp_norm : ‖Complex.exp (z * (T : ℂ))‖ = Real.exp (z.re * T) := by
             rw [Complex.norm_exp]; simp

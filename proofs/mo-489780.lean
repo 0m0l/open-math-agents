@@ -1,10 +1,7 @@
 import OMAStatements.S_mo_489780
 import Mathlib
 
-private theorem main :
-    ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-      (A : H →L[ℂ] H) (s t : ℝ),
-      0 ≤ A → 0 ≤ s → s ≤ t → CFC.rpow A s ≤ CFC.rpow A t + 1 := by
+private theorem main : type_of% @OMA.S_mo_489780.main := by
   intro H _ _ _ A s t hA hs hst
   have hsa : IsSelfAdjoint A := .of_nonneg hA
   have hcs : Continuous (fun x : ℝ => x ^ s) := Real.continuous_rpow_const hs

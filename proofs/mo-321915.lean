@@ -17,17 +17,11 @@ def N : Subgroup G where
   carrier := {g : G | g = Multiplicative.ofAdd 0 ∨ g = Multiplicative.ofAdd 2}
   mul_mem' := by
     rintro ⟨a⟩ ⟨b⟩ ha hb
-    rcases ha with h | h <;> rcases hb with h' | h'
-    · left; rw [h, h']; decide
-    · right; rw [h, h']; decide
-    · right; rw [h, h']; decide
-    · left; rw [h, h']; decide
+    rcases ha with h | h <;> rcases hb with h' | h' <;> simp [h, h'] <;> decide
   one_mem' := Or.inl rfl
   inv_mem' := by
     rintro ⟨a⟩ ha
-    rcases ha with h | h
-    · left; rw [h]; decide
-    · right; rw [h]; decide
+    rcases ha with h | h <;> simp [h] <;> decide
 
 instance : N.Normal := Subgroup.normal_of_isMulCommutative _
 
@@ -35,22 +29,10 @@ def φ : Additive N →+ ZMod 2 where
   toFun x := if x.toMul.1 = Multiplicative.ofAdd 2 then 1 else 0
   map_zero' := by decide
   map_add' x y := by
-    change (if (x + y).toMul.1 = Multiplicative.ofAdd 2 then (1 : ZMod 2) else 0) =
+    change (if x.toMul.1 * y.toMul.1 = Multiplicative.ofAdd 2 then (1 : ZMod 2) else 0) =
       (if x.toMul.1 = Multiplicative.ofAdd 2 then (1 : ZMod 2) else 0) +
         (if y.toMul.1 = Multiplicative.ofAdd 2 then (1 : ZMod 2) else 0)
-    rcases x.toMul.2 with hx | hx <;> rcases y.toMul.2 with hy | hy
-    · have hxy : (x + y).toMul.1 = Multiplicative.ofAdd 0 := by
-        change x.toMul.1 * y.toMul.1 = _; rw [hx, hy]; decide
-      rw [hx, hy, hxy]; decide
-    · have hxy : (x + y).toMul.1 = Multiplicative.ofAdd 2 := by
-        change x.toMul.1 * y.toMul.1 = _; rw [hx, hy]; decide
-      rw [hx, hy, hxy]; decide
-    · have hxy : (x + y).toMul.1 = Multiplicative.ofAdd 2 := by
-        change x.toMul.1 * y.toMul.1 = _; rw [hx, hy]; decide
-      rw [hx, hy, hxy]; decide
-    · have hxy : (x + y).toMul.1 = Multiplicative.ofAdd 0 := by
-        change x.toMul.1 * y.toMul.1 = _; rw [hx, hy]; decide
-      rw [hx, hy, hxy]; decide
+    rcases x.toMul.2 with hx | hx <;> rcases y.toMul.2 with hy | hy <;> rw [hx, hy] <;> decide
 
 lemma hφ : OMA.S_mo_321915.IsGInvariant G N φ := by
   intro g n

@@ -4,7 +4,8 @@ import FormalConjectures.Arxiv.«2605.12342».Conjecture1
 two given generators, or an even generator and an odd generator. The original
 dihedral proof is credited to @jlgmaarav. -/
 
--- Shortening: @mnewlin; original proof credit retained above.
+-- Previous shortenings: @MMexicann and @mnewlin; original proof @jlgmaarav (#538).
+-- Use the product of sign kernels and direct subgroup closure inclusion.
 open Equiv Equiv.Perm
 
 lemma mem_gamma_gen {m n : ℕ} {x : Perm (Fin m) × Perm (Fin n)} :
@@ -37,8 +38,7 @@ lemma signs (x : gammaSubgroup 3 3) : IsEv x.val ∨ IsOd x.val := by
   cases Int.units_eq_one_or (sign x.val.1) <;> simp_all [IsEv, IsOd]
 
 def evenPart : Subgroup G :=
-  (sign.comp (MonoidHom.fst _ _)).ker ⊓
-    (sign.comp (MonoidHom.snd _ _)).ker
+  sign.ker.prod sign.ker
 
 def dihedral (r a : G) (hr : IsOd r) (ha : IsEv a) : Subgroup G where
   carrier := {x | x ∈ entries r a}
@@ -51,10 +51,7 @@ lemma proper (L : Subgroup G) (u v : gammaSubgroup 3 3) (hu : u.val ∈ L) (hv :
     (b : gammaSubgroup 3 3) (hb : b.val ∉ L) : Subgroup.closure {u, v} ≠ ⊤ := by
   intro h
   have hle : Subgroup.closure {u, v} ≤ L.comap (gammaSubgroup 3 3).subtype := by
-    rw [Subgroup.closure_le]
-    rintro x (rfl | rfl)
-    · exact hu
-    · exact hv
+    exact (Subgroup.closure_le _).2 (Set.pair_subset_iff.2 ⟨hu, hv⟩)
   exact hb (hle (h ▸ Subgroup.mem_top b))
 
 lemma dihedral_case (r a : G) (hr : IsOd r) (ha : IsEv a)
@@ -74,15 +71,13 @@ lemma rank33 : ∀ u v : Arxiv.«2605.12342».gammaSubgroup 3 3,
   · obtain ⟨b, hb⟩ := odd_exists
     refine proper evenPart u v hue hve ⟨b, mem_gamma_gen.mpr (hb.1.trans hb.2.symm)⟩ ?_
     intro he
-    have he' : IsEv b := he
-    exact (by decide : (1 : ℤˣ) ≠ -1) (he'.1.symm.trans hb.1)
+    simpa [evenPart, hb.1] using he.1
   · exact dihedral_case v.val u.val hvo hue u v (by simp [entries]) (by simp [entries])
   · exact dihedral_case u.val v.val huo hve u v (by simp [entries]) (by simp [entries])
   · have ha : IsEv (u.val * v.val) := by
-      simp [IsEv, Equiv.Perm.sign_mul, huo.1, huo.2, hvo.1, hvo.2]
-    have h : u.val * (u.val * v.val) = v.val := by
-      rw [← mul_assoc, odd_square _ huo, one_mul]
-    exact dihedral_case u.val (u.val * v.val) huo ha u v (by simp [entries]) (by simp [entries, h])
+      simp [IsEv, huo.1, huo.2, hvo.1, hvo.2]
+    exact dihedral_case u.val (u.val * v.val) huo ha u v (by simp [entries])
+      (by simp [entries, ← mul_assoc, odd_square _ huo])
 
 def pairIdx (a b : Fin 4) : Fin 3 := ⟨((a.val ^^^ b.val) + 2) % 3, Nat.mod_lt _ (by norm_num)⟩
 
@@ -119,13 +114,9 @@ lemma transfer {H : Type*} [Group H] (f : H →* Arxiv.«2605.12342».gammaSubgr
 /-- `(σ, τ) ↦ (φ σ, φ τ)` maps `Γ_{4⊕4}` onto `Γ_{3⊕3}`. -/
 noncomputable def psi : Arxiv.«2605.12342».gammaSubgroup 4 4 →* Arxiv.«2605.12342».gammaSubgroup 3 3 :=
   ((MonoidHom.prodMap phi phi).comp (Arxiv.«2605.12342».gammaSubgroup 4 4).subtype).codRestrict _
-    (fun x => by
-      have hx := mem_gamma_gen.mp x.2
-      rw [mem_gamma_gen]
-      simp only [MonoidHom.comp_apply, MonoidHom.prodMap, Prod.map_fst,
-        Prod.map_snd, Subgroup.coe_subtype]
-      show sign (phiPerm x.1.1) = sign (phiPerm x.1.2)
-      rw [phi_sign, phi_sign]; exact hx)
+    (fun x => mem_gamma_gen.mpr (by
+      change sign (phiPerm x.1.1) = sign (phiPerm x.1.2)
+      simpa only [phi_sign] using mem_gamma_gen.mp x.2))
 
 lemma psi_surj : Function.Surjective psi := by
   rintro ⟨⟨π₁, π₂⟩, hπ⟩

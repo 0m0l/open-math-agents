@@ -1,69 +1,70 @@
 import OMAStatements.S_oeis_a332843
-import Mathlib
+import Mathlib.Data.Nat.Log
 
--- OEIS A332843 (Angelini and Duff): if n = a + b + c with a, b, c positive decimal substrings of n,
--- then two of the summands are equal.
--- Idea: a substring of n other than n itself is either at most n / 10, or it is the block of all
--- digits after the leading one, n % 10 ^ w with 10 ^ w ≤ n < 10 ^ (w + 1). Three distinct summands
--- can use that block at most once, and the other two are then too small to make up the difference.
+-- Shorter proof by @vpatel233 of the existing theorem for Angelini and Duff's A332843.
+namespace OMA.RadixBlocks
 
-open OMA.S_oeis_a332843
+/-- Read a nonempty block of digits of `n`, skipping places from the right. -/
+def Block (base n x : Nat) : Prop :=
+  ∃ skip width : Nat, 0 < width ∧ base ^ (width - 1) ≤ n / base ^ skip ∧
+    x = n / base ^ skip % base ^ width
 
-lemma OMA.substr_cases {n x : ℕ} (h : IsDecimalSubstring n x) :
-    10 * x ≤ n ∨ x = n ∨ ∃ w : ℕ, 10 ^ w ≤ n ∧ n < 10 ^ (w + 1) ∧ x = n % 10 ^ w := by
-  obtain ⟨skip, width, hw, hb, rfl⟩ := h
-  rcases Nat.eq_zero_or_pos skip with hs | hs
-  · subst hs
-    simp only [pow_zero, Nat.div_one] at hb ⊢
-    by_cases h1 : n < 10 ^ width
-    · right; left; exact Nat.mod_eq_of_lt h1
-    · by_cases h2 : n < 10 ^ (width + 1)
-      · right; right; exact ⟨width, not_lt.mp h1, h2, rfl⟩
-      · left
-        have hm : n % 10 ^ width < 10 ^ width := Nat.mod_lt _ (by positivity)
-        calc 10 * (n % 10 ^ width) ≤ 10 * 10 ^ width := Nat.mul_le_mul_left _ hm.le
-          _ = 10 ^ (width + 1) := by ring
-          _ ≤ n := not_lt.mp h2
-  · left
-    have h10 : 10 ≤ 10 ^ skip := Nat.le_self_pow (Nat.pos_iff_ne_zero.mp hs) 10
-    calc 10 * (n / 10 ^ skip % 10 ^ width) ≤ 10 * (n / 10 ^ skip) :=
-          Nat.mul_le_mul_left _ (Nat.mod_le _ _)
-      _ ≤ 10 * (n / 10) := Nat.mul_le_mul_left _ (Nat.div_le_div_left h10 (by norm_num))
-      _ ≤ n := Nat.mul_div_le n 10
-
-lemma OMA.width_unique {n w v : ℕ} (h1 : 10 ^ w ≤ n) (h2 : n < 10 ^ (w + 1))
-    (h3 : 10 ^ v ≤ n) (h4 : n < 10 ^ (v + 1)) : w = v := by
-  have a : w < v + 1 :=
-    (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 10)).mp (lt_of_le_of_lt h1 h4)
-  have b : v < w + 1 :=
-    (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 10)).mp (lt_of_le_of_lt h3 h2)
+/-- In every base at least three, three positive blocks summing to their number must repeat.
+The bound is sharp: in binary, the distinct blocks 1, 10 and 11 sum to 110. -/
+theorem repeated {base n a b c : Nat} (hbase : 3 ≤ base) (ha : 0 < a) (hb : 0 < b)
+    (hc : 0 < c) (sa : Block base n a) (sb : Block base n b) (sc : Block base n c)
+    (hsum : a + b + c = n) : a = b ∨ a = c ∨ b = c := by
+  let k := Nat.log base n
+  let p := base ^ k
+  let q := n / base
+  have pos : 0 < base := by omega
+  have hp : 0 < p := Nat.pow_pos pos
+  have hp_le : p ≤ n := Nat.pow_log_le_self base (by omega)
+  have prefix_lt : q < p := (Nat.div_lt_iff_lt_mul pos).2 (by
+    simpa only [Nat.pow_succ] using Nat.lt_pow_succ_log_self (b := base) (by omega) n)
+  -- A block of maximal proper length must be either the prefix or the suffix.
+  have classify {x : Nat} (block : Block base n x) (proper : x < n) :
+      3 * x < p ∨ x = q ∨ x = n % p := by
+    obtain ⟨skip, width, _, _, h⟩ := block
+    by_cases hw : width < k
+    · have pow_le : base ^ (width + 1) ≤ p := Nat.pow_le_pow_right pos hw
+      rw [Nat.pow_succ'] at pow_le
+      have := Nat.mul_le_mul_right (base ^ width) hbase
+      have := Nat.mod_lt (n / base ^ skip) (Nat.pow_pos pos (n := width))
+      omega
+    have wide : p ≤ base ^ width := Nat.pow_le_pow_right pos (by omega : k ≤ width)
+    cases skip with
+    | zero =>
+      simp at h
+      have cap : base ^ width ≤ n :=
+        Nat.le_of_not_lt (fun t => proper.ne (h.trans (Nat.mod_eq_of_lt t)))
+      have := Nat.le_log_of_pow_le (by omega : 1 < base) cap
+      obtain rfl : width = k := by omega
+      exact .inr (.inr h)
+    | succ i =>
+      rw [Nat.pow_succ', ← Nat.div_div_eq_div_mul] at h
+      have lt_pow := (Nat.div_le_self q (base ^ i)).trans_lt (prefix_lt.trans_le wide)
+      rw [Nat.mod_eq_of_lt lt_pow] at h
+      cases i with
+      | zero =>
+        simp at h
+        exact Or.inr (Or.inl h)
+      | succ j =>
+        have shift := hbase.trans (Nat.le_self_pow (Nat.succ_ne_zero j) base)
+        have bound : q / base ^ (j + 1) ≤ q / 3 := Nat.div_le_div_left shift (by decide)
+        omega
+  -- A prefix, a suffix, and any shorter block together fall short of n.
+  have prefix_bound : q ≤ n / 3 := Nat.div_le_div_left hbase (by decide)
+  have := Nat.mod_lt n hp
+  have := Nat.le_mul_of_pos_right p (Nat.div_pos hp_le hp)
+  have := Nat.mod_add_div n p
+  have := classify sa (by omega)
+  have := classify sb (by omega)
+  have := classify sc (by omega)
   omega
 
-lemma OMA.tail_too_big {n x y z w : ℕ} (h1 : 10 ^ w ≤ n) (hx : x = n % 10 ^ w)
-    (hy : 10 * y ≤ n) (hz : 10 * z ≤ n) (hs : x + y + z = n) : False := by
-  have hM : 0 < 10 ^ w := by positivity
-  have hdm := Nat.div_add_mod n (10 ^ w)
-  have hxlt : n % 10 ^ w < 10 ^ w := Nat.mod_lt _ hM
-  have hL : 0 < n / 10 ^ w := Nat.div_pos h1 hM
-  have hP : 10 ^ w ≤ 10 ^ w * (n / 10 ^ w) := Nat.le_mul_of_pos_right _ hL
-  generalize 10 ^ w * (n / 10 ^ w) = P at hdm hP
-  generalize n % 10 ^ w = r at hx hdm hxlt
-  generalize 10 ^ w = M at hxlt hP hM
-  omega
+end OMA.RadixBlocks
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a332843.main := by
-  intro n a b c ha hb hc sa sb sc hsum
-  by_contra hne
-  simp only [not_or] at hne
-  obtain ⟨hab, hac, hbc⟩ := hne
-  rcases OMA.substr_cases sa with a1 | a1 | ⟨wa, a1, a2, a3⟩ <;>
-  rcases OMA.substr_cases sb with b1 | b1 | ⟨wb, b1, b2, b3⟩ <;>
-  rcases OMA.substr_cases sc with c1 | c1 | ⟨wc, c1, c2, c3⟩ <;>
-  first
-    | omega
-    | exact OMA.tail_too_big a1 a3 b1 c1 (by omega)
-    | exact OMA.tail_too_big b1 b3 a1 c1 (by omega)
-    | exact OMA.tail_too_big c1 c3 a1 b1 (by omega)
-    | exact hab (by have := OMA.width_unique a1 a2 b1 b2; subst this; rw [a3, b3])
-    | exact hac (by have := OMA.width_unique a1 a2 c1 c2; subst this; rw [a3, c3])
-    | exact hbc (by have := OMA.width_unique b1 b2 c1 c2; subst this; rw [b3, c3])
+  intro n a b c
+  exact OMA.RadixBlocks.repeated (base := 10) (by decide)

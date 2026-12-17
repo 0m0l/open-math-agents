@@ -20,8 +20,7 @@ theorem key {S : Set (ℝ × ℝ)} (hS : Convex ℝ S) {A B C D : ℝ × ℝ} (h
     (h2 : (1 - s) * A.2 + s * C.2 = (1 - t) * B.2 + t * D.2) : A + C - B ∈ S := by
   have ht1 : 0 < 1 - t := by linarith
   have hw : ∑ i : Fin 3, ![(s - t) / (1 - t), (1 - s - t) / (1 - t), t / (1 - t)] i = 1 := by
-    simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    simp [Fin.sum_univ_three, Matrix.cons_val_two]
     field_simp
     ring
   have hmem := hS.sum_mem (t := Finset.univ)
@@ -40,13 +39,12 @@ theorem key {S : Set (ℝ × ℝ)} (hS : Convex ℝ S) {A B C D : ℝ × ℝ} (h
       · exact hC
       · exact hD)
   convert hmem using 1
-  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+  simp [Fin.sum_univ_three, Matrix.cons_val_two]
   ext
-  · simp only [Prod.fst_add, Prod.fst_sub, Prod.smul_fst, smul_eq_mul]
+  · simp
     field_simp
     linear_combination h1
-  · simp only [Prod.snd_add, Prod.snd_sub, Prod.smul_snd, smul_eq_mul]
+  · simp
     field_simp
     linear_combination h2
 
@@ -69,13 +67,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_303825.main := by
       (1 - t) * (toPlane (x (σ 1))).1 + t * (toPlane (x (σ 3))).1 := by
     have h1 := congrArg Prod.fst hO1
     have h2 := congrArg Prod.fst hO2
-    simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul] at h1 h2
+    simp at h1 h2
     rw [h1, h2]
   have e2 : (1 - s) * (toPlane (x (σ 0))).2 + s * (toPlane (x (σ 2))).2 =
       (1 - t) * (toPlane (x (σ 1))).2 + t * (toPlane (x (σ 3))).2 := by
     have h1 := congrArg Prod.snd hO1
     have h2 := congrArg Prod.snd hO2
-    simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul] at h1 h2
+    simp at h1 h2
     rw [h1, h2]
   have hsum : ∑ i, x i = x (σ 0) + x (σ 1) + x (σ 2) + x (σ 3) := by
     rw [← Equiv.sum_comp σ x, Fin.sum_univ_four]

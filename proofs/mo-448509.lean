@@ -6,14 +6,11 @@ open OMA.S_mo_448509 Finset
 
 lemma uniq {ι : Type*} [Fintype ι] (M : Mat ι) (v : ℕ) (h : freq M v = 1) (x y : ι × ι)
     (hx : entry M x = v) (hy : entry M y = v) : x = y := by
-  have h' : (univ.filter (fun p => entry M p = v)).card ≤ 1 := by
-    unfold freq at h; omega
-  exact Finset.card_le_one.mp h' x (by simp [hx]) y (by simp [hy])
+  exact Finset.card_le_one.mp h.le x (by simp [hx]) y (by simp [hy])
 
 lemma exists_of {ι : Type*} [Fintype ι] (M : Mat ι) (v : ℕ) (h : freq M v = 1) :
     ∃ x : ι × ι, entry M x = v := by
-  have h' : 0 < (univ.filter (fun p => entry M p = v)).card := by unfold freq at h; omega
-  obtain ⟨x, hx⟩ := Finset.card_pos.mp h'
+  obtain ⟨x, hx⟩ := Finset.card_pos.mp (show 0 < freq M v by omega)
   exact ⟨x, (Finset.mem_filter.mp hx).2⟩
 
 lemma not_free {ι : Type*} [Fintype ι] (A : Mat ι) (i j : ι) (h : freq A (A i j) = 1) :
@@ -41,18 +38,10 @@ lemma mem_cand {ι : Type*} [Fintype ι] [DecidableEq ι] (A B : Mat ι) (p : Eq
 
 lemma freq_perm {ι : Type*} [Fintype ι] (A B : Mat ι) (p : Equiv.Perm ι)
     (h : ∀ i j, B (p i) (p j) = A i j) (v : ℕ) : freq A v = freq B v := by
-  unfold freq
-  apply Finset.card_nbij' (fun x => (p x.1, p x.2)) (fun y => (p.symm y.1, p.symm y.2))
-  · intro x hx
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hx ⊢
-    simp only [entry] at hx ⊢
-    rw [h]; exact hx
-  · intro y hy
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hy ⊢
-    simp only [entry] at hy ⊢
-    rw [← h]; simpa using hy
-  · intro x _; simp
-  · intro y _; simp
+  apply Finset.card_equiv (Equiv.prodCongr p p)
+  rintro ⟨i, j⟩
+  simp only [Finset.mem_filter]
+  simp [entry, h]
 
 lemma part1 {ι : Type*} [Fintype ι] (A : Mat ι) :
     (Fintype.card ι)^2-(Fintype.card ι-(free A).card)^2 ≤
@@ -261,19 +250,13 @@ lemma part5a' {n m : ℕ} (A B : Mat (Fin n)) :
   all_goals rfl
 
 lemma part5b {n : ℕ} (A : Mat (Fin n)) (m : ℕ) : m^2 ≤ (labels (padded A m)).card := by
-  have : (range (m^2)).card ≤ (labels (padded A m)).card := by
-    apply card_le_card_of_injOn (fun k => 3 + k)
-    · intro k hk
-      simp only [coe_range, Set.mem_Iio] at hk
-      rw [sq] at hk
-      simp only [labels, coe_image, coe_univ, Set.image_univ, Set.mem_range]
-      refine ⟨(.inr (finProdFinEquiv.symm ⟨k, hk⟩).1, .inr (finProdFinEquiv.symm ⟨k, hk⟩).2), ?_⟩
-      show 3 + (finProdFinEquiv ((finProdFinEquiv.symm ⟨k, hk⟩).1,
-        (finProdFinEquiv.symm ⟨k, hk⟩).2)).val = 3 + k
-      simp only [Prod.mk.eta, Equiv.apply_symm_apply]
-    · intro a _ b _ h
-      simpa using h
-  simpa using this
+  have h : (univ : Finset (Fin m × Fin m)).card ≤ (labels (padded A m)).card := by
+    apply card_le_card_of_injOn (fun p => 3 + (finProdFinEquiv p).val)
+    · intro p _
+      exact mem_image.mpr ⟨(.inr p.1, .inr p.2), mem_univ _, rfl⟩
+    · intro p _ q _ h
+      exact finProdFinEquiv.injective (Fin.ext (Nat.add_left_cancel h))
+  simpa [sq] using h
 
 lemma part5c {n : ℕ} (A : Mat (Fin n)) (h : ℕ) :
     ((n+n^h)^2-(labels (padded A (n^h))).card)^h ≤ 2^h*(n+n^h)^(h+1) := by

@@ -279,10 +279,7 @@ private theorem a2 : a 2 = 27 := (a_succ 1).trans rfl
 private theorem a3 : a 3 = 231 := (a_succ 2).trans rfl
 
 private theorem a_rec (m : ℕ) : a (m + 4) + 4 * a (m + 2) = 9 * a (m + 3) := by
-  have h1 : a (m + 4) = 6 * (w (m + 3)).1 + 3 * (w (m + 3)).2.2 := a_succ (m + 3)
-  have h2 : a (m + 2) = 6 * (w (m + 1)).1 + 3 * (w (m + 1)).2.2 := a_succ (m + 1)
-  have h3 : a (m + 3) = 6 * (w (m + 2)).1 + 3 * (w (m + 2)).2.2 := a_succ (m + 2)
-  rw [h1, h2, h3]
+  rw [a_succ, a_succ, a_succ]
   simp only [w]
   ring
 
@@ -299,31 +296,16 @@ private theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega]
-    simp
-    omega
+  match n with
+  | 0 | 1 | 2 | 3 => simp [a1, a2, a3]
+  | m + 4 => have := a_rec m; simp; omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   3 / Real.sqrt 65 * (((9 + Real.sqrt 65) / 2) ^ n - ((9 - Real.sqrt 65) / 2) ^ n)
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = 9 * x - 4) (j : ℕ) :
-    x ^ (j + 2) = 9 * x ^ (j + 1) - 4 * x ^ j := by
-  linear_combination x ^ j * h
-
 private theorem R_rec (j : ℕ) : R (j + 2) = 9 * R (j + 1) - 4 * R j := by
-  have hs : Real.sqrt 65 ^ 2 = 65 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step ((9 + Real.sqrt 65) / 2) (by linear_combination hs / 4) j
-  have h2 := root_step ((9 - Real.sqrt 65) / 2) (by linear_combination hs / 4) j
   unfold R
-  rw [h1, h2]
-  ring
+  linear_combination (3 / √65 * (((9 + √65) / 2) ^ j - ((9 - √65) / 2) ^ j) / 4) * Real.sq_sqrt (show (0:ℝ) ≤ 65 by norm_num)
 
 private theorem closed (m : ℕ) :
     (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) := by
@@ -331,21 +313,17 @@ private theorem closed (m : ℕ) :
   have hs : Real.sqrt 65 ^ 2 = 65 := Real.sq_sqrt (by norm_num)
   induction m with
   | zero =>
-    simp only [zero_add]
     refine ⟨?_, ?_, ?_⟩
     · rw [a1, R]; field_simp; ring
     · rw [a2, R]; field_simp; ring
-    · rw [a3, R]; field_simp; linear_combination (-6 * Real.sqrt 65) * hs
+    · rw [a3, R]; field_simp; linear_combination (-3 / 4 * √65) * hs
   | succ m ih =>
     obtain ⟨-, h2, h3⟩ := ih
     refine ⟨h2, h3, ?_⟩
     have hr : (a (m + 4) : ℝ) + 4 * (a (m + 2) : ℝ) = 9 * (a (m + 3) : ℝ) := by
       exact_mod_cast a_rec m
     have hR := R_rec (m + 2)
-    rw [show m + 2 + 2 = m + 4 from rfl, show m + 2 + 1 = m + 3 from rfl] at hR
-    rw [show m + 1 + 3 = m + 4 from rfl, hR]
-    rw [show m + 1 + 2 = m + 3 from rfl] at h3
-    rw [show m + 1 + 1 = m + 2 from rfl] at h2
+    simp only [Nat.add_assoc, Nat.reduceAdd] at *
     linarith
 
 private theorem aR (n : ℕ) : (if n = 0 then 0 else (a n : ℝ)) = R n := by

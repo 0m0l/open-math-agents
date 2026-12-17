@@ -97,8 +97,9 @@ include hR
 
 /-- Gamma forcing at a common head: edges `xy` and `zy` of the incomparability graph with `x, z`
 comparable are oriented the same way by `l₁`. -/
-theorem force_in {x y z : Fin 7} (hxy : ¬ R x y ∧ ¬ R y x) (hzy : ¬ R z y ∧ ¬ R y z)
-    (hxz : R x z ∨ R z x) (hne : x ≠ z) (h : l₁ x y) : l₁ z y := by
+theorem force_in {x y z : Fin 7} (h : l₁ x y) (hxy : ¬ R x y ∧ ¬ R y x := by decide)
+    (hzy : ¬ R z y ∧ ¬ R y z := by decide) (hxz : R x z ∨ R z x := by decide)
+    (hne : x ≠ z := by decide) : l₁ z y := by
   by_contra hzy'
   have h1 : l₁ y z := (total_of l₁ z y).resolve_left hzy'
   have h2 : l₂ y x := (total_of l₂ x y).resolve_left (fun h' => hxy.1 ((hR x y).2 ⟨h, h'⟩))
@@ -110,8 +111,9 @@ theorem force_in {x y z : Fin 7} (hxy : ¬ R x y ∧ ¬ R y x) (hzy : ¬ R z y �
   · exact hne (antisymm_of l₁ h4 ((hR z x).1 hxz).1)
 
 /-- Gamma forcing at a common tail. -/
-theorem force_out {x y z : Fin 7} (hxy : ¬ R x y ∧ ¬ R y x) (hxz : ¬ R x z ∧ ¬ R z x)
-    (hyz : R y z ∨ R z y) (hne : y ≠ z) (h : l₁ x y) : l₁ x z := by
+theorem force_out {x y z : Fin 7} (h : l₁ x y) (hxy : ¬ R x y ∧ ¬ R y x := by decide)
+    (hxz : ¬ R x z ∧ ¬ R z x := by decide) (hyz : R y z ∨ R z y := by decide)
+    (hne : y ≠ z := by decide) : l₁ x z := by
   by_contra hxz'
   have h1 : l₁ z x := (total_of l₁ x z).resolve_left hxz'
   have h2 : l₂ y x := (total_of l₂ x y).resolve_left (fun h' => hxy.1 ((hR x y).2 ⟨h, h'⟩))
@@ -124,25 +126,25 @@ theorem force_out {x y z : Fin 7} (hxy : ¬ R x y ∧ ¬ R y x) (hxz : ¬ R x z 
 
 theorem contradiction : False := by
   rcases total_of l₁ (0 : Fin 7) 1 with h | h
-  · have h : l₁ 3 1 := force_in hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 3 5 := force_out hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 6 5 := force_in hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 2 5 := force_in hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 2 0 := force_out hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 2 4 := force_out hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 6 4 := force_in hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 1 4 := force_in hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 1 0 := force_out hR (by decide) (by decide) (by decide) (by decide) h
+  · have h : l₁ 3 1 := force_in hR h
+    have h : l₁ 3 5 := force_out hR h
+    have h : l₁ 6 5 := force_in hR h
+    have h : l₁ 2 5 := force_in hR h
+    have h : l₁ 2 0 := force_out hR h
+    have h : l₁ 2 4 := force_out hR h
+    have h : l₁ 6 4 := force_in hR h
+    have h : l₁ 1 4 := force_in hR h
+    have h : l₁ 1 0 := force_out hR h
     exact absurd (antisymm_of l₁ ‹l₁ 0 1› h) (by decide)
-  · have h : l₁ 1 4 := force_out hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 6 4 := force_in hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 2 4 := force_in hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 2 0 := force_out hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 2 5 := force_out hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 6 5 := force_in hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 3 5 := force_in hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 3 1 := force_out hR (by decide) (by decide) (by decide) (by decide) h
-    have h : l₁ 0 1 := force_in hR (by decide) (by decide) (by decide) (by decide) h
+  · have h : l₁ 1 4 := force_out hR h
+    have h : l₁ 6 4 := force_in hR h
+    have h : l₁ 2 4 := force_in hR h
+    have h : l₁ 2 0 := force_out hR h
+    have h : l₁ 2 5 := force_out hR h
+    have h : l₁ 6 5 := force_in hR h
+    have h : l₁ 3 5 := force_in hR h
+    have h : l₁ 3 1 := force_out hR h
+    have h : l₁ 0 1 := force_in hR h
     exact absurd (antisymm_of l₁ ‹l₁ 1 0› h) (by decide)
 
 end Forcing

@@ -2,25 +2,17 @@ import OMAReductions.R_SierpinskiNumber_prime_sierpinski_problem_R1_H1_R1_H2_R1
 
 namespace ModCertificates
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 400000000 in
 private def modularPower (m a : ℕ) : ℕ → ℕ :=
   Nat.binaryRec 1 (fun b _ x => (x * x * (if b then a else 1)) % m)
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 400000000 in
 private def squareChain (m : ℕ) : ℕ → ℕ → ℕ
   | 0, x => x
   | t + 1, x => squareChain m t ((x * x) % m)
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 400000000 in
 private theorem cast_mod {d m : ℕ} (hd : d ∣ m) (x : ℕ) :
     ((x % m : ℕ) : ZMod d) = x := by
   rw [ZMod.natCast_eq_natCast_iff', Nat.mod_mod_of_dvd _ hd]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 400000000 in
 private theorem cast_modularPower {d m : ℕ} (hd : d ∣ m) (a k : ℕ) :
     ((modularPower m a k : ℕ) : ZMod d) = (a : ZMod d) ^ k := by
   induction k using Nat.binaryRec with
@@ -37,8 +29,6 @@ private theorem cast_modularPower {d m : ℕ} (hd : d ∣ m) (a k : ℕ) :
       rw [ih]
       cases b <;> simp [Nat.bit, two_mul, pow_add, mul_assoc]
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 400000000 in
 private theorem cast_squareChain {d m : ℕ} (hd : d ∣ m) (t x : ℕ) :
     ((squareChain m t x : ℕ) : ZMod d) = (x : ZMod d) ^ (2 ^ t) := by
   induction t generalizing x with
@@ -47,8 +37,6 @@ private theorem cast_squareChain {d m : ℕ} (hd : d ∣ m) (t x : ℕ) :
     rw [squareChain, ih, cast_mod hd, Nat.cast_mul, ← pow_two, ← pow_mul,
       pow_succ']
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 400000000 in
 private theorem prime_of_certificate (k t a : ℕ) (hk : 0 < k) (hsize : k < 2 ^ (t + 1))
     (hc : let m := k * 2 ^ (t + 1) + 1
           squareChain m t (modularPower m a k) + 1 = m) :
@@ -110,134 +98,33 @@ private theorem prime_of_certificate (k t a : ℕ) (hk : 0 < k) (hsize : k < 2 ^
     nlinarith
   omega
 
+private def T : List ℕ := [
+  48612492, 89291966, 93233013, 125272435, 130071655, 165193434, 169872748, 175973799,
+  227271371, 241512508, 251712456, 253431989, 296291498, 300912184, 418091402, 422572667,
+  424091506, 457372375, 480911476, 565432501, 574671259, 607371411, 615191290, 655391822,
+  738491202, 762612156, 775213336, 822672904, 880072843, 890031285, 895211564, 900193470,
+  905292518, 912913432, 983272911, 1013631953, 1040893550, 1042071371, 1066371579, 1096391426,
+  1114391366, 1167311736, 1245613236, 1267432117, 1277111496, 1328871363, 1364291462, 1381431225,
+  1434011324, 1436292082, 1456371531, 1486691718, 1492391666, 1548233725, 1568873627, 1585071651,
+  1601591906, 1659312204, 1681091834, 1702671595, 1727411440, 1757591482, 1829571843, 1851772279,
+  1860234089, 1902831857, 1910712176, 1920133768, 1954432873, 2017092726, 2019471463, 2022193110,
+  2043012492, 2046231909, 2059133641, 2087292426, 2091791398, 2093713540, 2124192302, 2138592246,
+  2139012192, 2154171271, 2160232073, 2185213668, 2207712968, 2212514064, 2260992386, 2282331597,
+  2292493446, 2317992102, 2342112992, 2355772351, 2388011992, 2394311716, 2395431949, 2423573507,
+  2431371231, 2476091438, 2484012368, 2490792842, 2491072023, 2529831913, 2537331293, 2581733161,
+  2584433857, 2586912180, 2602071223, 2603633621, 2615931229, 2633871419, 2660034089, 2675113748,
+  2702411600
+]
 
+private def expW (k : ℕ) : ℕ :=
+  ((T.find? fun t => t / 10000 == k).map (· % 10000)).getD 0
 
-/-- Kernel-checkable exponents for the first coefficient tier. -/
-private def expW : ℕ → ℕ
-  | 4861 => 2492
-  | 8929 => 1966
-  | 9323 => 3013
-  | 12527 => 2435
-  | 13007 => 1655
-  | 16519 => 3434
-  | 16987 => 2748
-  | 17597 => 3799
-  | 22727 => 1371
-  | 24151 => 2508
-  | 25171 => 2456
-  | 25343 => 1989
-  | 29629 => 1498
-  | 30091 => 2184
-  | 41809 => 1402
-  | 42257 => 2667
-  | 42409 => 1506
-  | 45737 => 2375
-  | 48091 => 1476
-  | 56543 => 2501
-  | 57467 => 1259
-  | 60737 => 1411
-  | 61519 => 1290
-  | 65539 => 1822
-  | 73849 => 1202
-  | 76261 => 2156
-  | 77521 => 3336
-  | 82267 => 2904
-  | 88007 => 2843
-  | 89003 => 1285
-  | 89521 => 1564
-  | 90019 => 3470
-  | 90529 => 2518
-  | 91291 => 3432
-  | 98327 => 2911
-  | 101363 => 1953
-  | 104089 => 3550
-  | 104207 => 1371
-  | 106637 => 1579
-  | 109639 => 1426
-  | 111439 => 1366
-  | 116731 => 1736
-  | 124561 => 3236
-  | 126743 => 2117
-  | 127711 => 1496
-  | 132887 => 1363
-  | 136429 => 1462
-  | 138143 => 1225
-  | 143401 => 1324
-  | 143629 => 2082
-  | 145637 => 1531
-  | 148669 => 1718
-  | 149239 => 1666
-  | 154823 => 3725
-  | 156887 => 3627
-  | 158507 => 1651
-  | 160159 => 1906
-  | 165931 => 2204
-  | 168109 => 1834
-  | 170267 => 1595
-  | 172741 => 1440
-  | 175759 => 1482
-  | 182957 => 1843
-  | 185177 => 2279
-  | 186023 => 4089
-  | 190283 => 1857
-  | 191071 => 2176
-  | 192013 => 3768
-  | 195443 => 2873
-  | 201709 => 2726
-  | 201947 => 1463
-  | 202219 => 3110
-  | 204301 => 2492
-  | 204623 => 1909
-  | 205913 => 3641
-  | 208729 => 2426
-  | 209179 => 1398
-  | 209371 => 3540
-  | 212419 => 2302
-  | 213859 => 2246
-  | 213901 => 2192
-  | 215417 => 1271
-  | 216023 => 2073
-  | 218521 => 3668
-  | 220771 => 2968
-  | 221251 => 4064
-  | 226099 => 2386
-  | 228233 => 1597
-  | 229249 => 3446
-  | 231799 => 2102
-  | 234211 => 2992
-  | 235577 => 2351
-  | 238801 => 1992
-  | 239431 => 1716
-  | 239543 => 1949
-  | 242357 => 3507
-  | 243137 => 1231
-  | 247609 => 1438
-  | 248401 => 2368
-  | 249079 => 2842
-  | 249107 => 2023
-  | 252983 => 1913
-  | 253733 => 1293
-  | 258173 => 3161
-  | 258443 => 3857
-  | 258691 => 2180
-  | 260207 => 1223
-  | 260363 => 3621
-  | 261593 => 1229
-  | 263387 => 1419
-  | 266003 => 4089
-  | 267511 => 3748
-  | 270241 => 1600
-  | _ => 0
-
-/-- The certificate data needed by `prime_of_certificate` for coefficient `k`. -/
 private def certOk (k : ℕ) : Prop :=
   let t := expW k - 1
   let m := k * 2 ^ (t + 1) + 1
   0 < k ∧ 0 < expW k ∧ k < 2 ^ (t + 1) ∧
     squareChain m t (modularPower m 3 k) + 1 = m
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 400000000 in
 private theorem primeCert (k : ℕ) (h : certOk k) : (k * 2 ^ expW k + 1).Prime := by
   dsimp [certOk] at h
   obtain ⟨hk0, hn0, hsize, hc⟩ := h
@@ -245,18 +132,16 @@ private theorem primeCert (k : ℕ) (h : certOk k) : (k * 2 ^ expW k + 1).Prime 
   have hp := prime_of_certificate k (expW k - 1) 3 hk0 hsize hc
   rwa [hs] at hp
 
-
 end ModCertificates
 
 open ModCertificates
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 400000000 in
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : OMA.R_SierpinskiNumber_prime_sierpinski_problem_R1_H1_R1_H2_R1.H1 := by
   intro k hk
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
   refine ⟨expW k, ?_, ?_⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-    rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  · exact primeCert k (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-      rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp [certOk] <;> decide +kernel)
+  · repeat' rcases hk with rfl | hk
+    all_goals decide
+  · repeat' rcases hk with rfl | hk
+    all_goals exact primeCert _ (by dsimp [certOk]; decide +kernel)

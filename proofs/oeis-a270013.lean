@@ -21,146 +21,75 @@ private theorem state_specializes (t : ℕ) (p : ℤ × ℤ) : state t p = state
   | zero => rfl
   | succ t ih => simp only [state, stateOf, rule, ruleOf, ih]
 
--- For the first two steps it suffices to check which cells in the stencil
--- coincide with the origin. The coordinate splits work on the entire plane.
-set_option maxHeartbeats 1000000 in
-private theorem stage_one (p : ℤ × ℤ) :
-    stateOf 7 1 p = true ∧ stateOf 5 1 p = !(decide (p = (0, 0))) := by
-  obtain ⟨x, y⟩ := p
-  by_cases hx : x = 0 <;> by_cases hxPlus : x + 1 = 0 <;> by_cases hxMinus : x - 1 = 0 <;>
-    by_cases hy : y = 0 <;> by_cases hyPlus : y + 1 = 0 <;> by_cases hyMinus : y - 1 = 0
-  all_goals
-    first
-    | omega
-    | simp only [stateOf, nbrs, List.countP_cons, List.countP_nil, Prod.mk.injEq,
-        hx, hxPlus, hxMinus, hy, hyPlus, hyMinus, true_and, and_true, false_and, and_false,
-        decide_true, decide_false] <;> decide +kernel
+private abbrev seed (p : ℤ × ℤ) := decide (p = (0, 0))
 
-set_option maxHeartbeats 1000000 in
-private theorem stage_two_five (p : ℤ × ℤ) : stateOf 5 2 p = false := by
-  change ruleOf 5 (stateOf 5 1 p) ((nbrs p).countP (stateOf 5 1)) = false
-  rw [show stateOf 5 1 = (fun q => !(decide (q = (0, 0)))) from
-    funext (fun q => (stage_one q).2)]
-  obtain ⟨x, y⟩ := p
-  by_cases hx : x = 0 <;> by_cases hxPlus : x + 1 = 0 <;> by_cases hxMinus : x - 1 = 0 <;>
-    by_cases hy : y = 0 <;> by_cases hyPlus : y + 1 = 0 <;> by_cases hyMinus : y - 1 = 0
-  all_goals
-    first
-    | omega
-    | simp only [nbrs, List.countP_cons, List.countP_nil, Prod.mk.injEq,
-        hx, hxPlus, hxMinus, hy, hyPlus, hyMinus, true_and, and_true, false_and, and_false,
-        decide_true, decide_false] <;> decide +kernel
+-- All three initial updates depend on the same five tests for the origin.
+set_option maxHeartbeats 1200000 in
+private theorem initial (p : ℤ × ℤ) :
+    stateOf 7 1 p = true ∧ stateOf 5 1 p = !seed p ∧
+    ruleOf 5 (!seed p) ((nbrs p).countP fun q => !seed q) = false := by
+  obtain ⟨x,y⟩ := p
+  by_cases h : x = 0 <;> by_cases i : x + 1 = 0 <;> by_cases j : x - 1 = 0 <;>
+    by_cases k : y = 0 <;> by_cases l : y + 1 = 0 <;> by_cases m : y - 1 = 0
+  all_goals first | omega |
+    simp only [stateOf, seed, nbrs, List.countP_cons, List.countP_nil, Prod.mk.injEq,
+      h, i, j, k, l, m, true_and, and_true, false_and, and_false, decide_true, decide_false]
+      <;> decide +kernel
 
-private def profile (t : ℕ) (_ : ℤ × ℤ) : Bool := decide (t % 2 = 1)
+private def profile (t : ℕ) (_ : ℤ × ℤ) := decide (t % 2 = 1)
 
-private theorem step_profile {r : ℕ} (hr : r = 5 ∨ r = 7) {t : ℕ}
-    (ht : stateOf r t = profile t) : stateOf r (t + 1) = profile (t + 1) := by
+private theorem step {r t : ℕ} (hr : r = 5 ∨ r = 7)
+    (ht : stateOf r t = profile t) : stateOf r (t+1) = profile (t+1) := by
   funext p
-  change ruleOf r (stateOf r t p) ((nbrs p).countP (stateOf r t)) = profile (t + 1) p
-  rw [ht]
-  by_cases h : t % 2 = 1
-  · have h' : ¬ ((t + 1) % 2 = 1) := by omega
-    rcases hr with rfl | rfl <;>
-      simp only [profile, h, h', decide_true, decide_false, nbrs,
-        List.countP_cons, List.countP_nil] <;> decide +kernel
-  · have h' : (t + 1) % 2 = 1 := by omega
-    rcases hr with rfl | rfl <;>
-      simp only [profile, h, h', decide_true, decide_false, nbrs,
-        List.countP_cons, List.countP_nil] <;> decide +kernel
+  rw [stateOf, ht]
+  rcases hr with rfl | rfl <;> by_cases h : t % 2 = 1 <;>
+    simp (disch := omega) only [profile, h, decide_true, decide_false, nbrs,
+      List.countP_cons, List.countP_nil, show (t+1)%2 = 1 ↔ ¬ t%2 = 1 by omega, not_true_eq_false,
+      not_false_eq_true] <;> decide +kernel
 
-private theorem seven_profile (t : ℕ) (ht : 0 < t) : stateOf 7 t = profile t := by
+private theorem seven (t : ℕ) (ht : 0 < t) : stateOf 7 t = profile t := by
   induction t with
   | zero => omega
   | succ t ih =>
     by_cases h : t = 0
     · subst t
-      exact funext (fun p => (stage_one p).1)
-    · exact step_profile (Or.inr rfl) (ih (by omega))
+      exact funext fun p => (initial p).1
+    · exact step (Or.inr rfl) (ih (by omega))
 
-private theorem five_profile (t : ℕ) (ht : 1 < t) : stateOf 5 t = profile t := by
+private theorem five (t : ℕ) (ht : 1 < t) : stateOf 5 t = profile t := by
   induction t with
   | zero => omega
   | succ t ih =>
     by_cases h : t = 1
     · subst t
-      exact funext stage_two_five
-    · exact step_profile (Or.inl rfl) (ih (by omega))
-
-private theorem same_differences (n : ℕ) (hn : 1 < n) : a n = aOf 5 n := by
-  have hs : ∀ t : ℕ, 1 < t → ∀ p, state t p = stateOf 5 t p := by
-    intro t ht p
-    rw [state_specializes, seven_profile t (by omega), five_profile t ht]
-  simp only [a, aOf, hs n hn, hs (n + 1) (by omega)]
+      funext p
+      rw [stateOf, show stateOf 5 1 = _ from funext fun q => (initial q).2.1]
+      exact (initial p).2.2
+    · exact step (Or.inl rfl) (ih (by omega))
 
 private def window (t : ℕ) : ℕ :=
-  ∑ x ∈ Finset.range (2 * t + 1), ∑ y ∈ Finset.range (2 * t + 1),
-    if state t ((x : ℤ) - t, (y : ℤ) - t) then 1 else 0
+  ∑ x ∈ Finset.range (2*t+1), ∑ y ∈ Finset.range (2*t+1),
+    if state t ((x : ℤ)-t, (y : ℤ)-t) then 1 else 0
 
-private theorem window_positive (t : ℕ) (ht : 0 < t) :
-    window t = if t % 2 = 1 then (2 * t + 1) ^ 2 else 0 := by
-  have hs := seven_profile t ht
-  by_cases h : t % 2 = 1 <;>
-    simp [window, state_specializes, hs, profile, h, Finset.sum_const, pow_two]
+private theorem window_pos (t : ℕ) (ht : 0 < t) :
+    window t = if t%2 = 1 then (2*t+1)^2 else 0 := by
+  by_cases h : t%2 = 1 <;> simp [window, state_specializes, seven t ht, profile, h, pow_two]
 
 private theorem small_zero : a 0 = 8 := by
   change (window 1 : ℤ) - (window 0 : ℤ) = 8
-  have h0 : window 0 = 1 := by decide +kernel
-  rw [window_positive 1 (by decide), h0] <;> decide +kernel
+  rw [window_pos 1 (by decide), show window 0 = 1 by decide +kernel]
+  decide
 
 private theorem form (R : Type*) [CommRing R] (n : ℕ) (hn : 0 < n) :
-    (a n : R) = if n % 2 = 1 then -(2 * (n : R) + 1) ^ 2 else (2 * (n : R) + 3) ^ 2 := by
-  have ha : a n = (window (n + 1) : ℤ) - (window n : ℤ) := rfl
-  rw [ha, window_positive (n + 1) (by omega), window_positive n hn]
-  by_cases h : n % 2 = 1
-  · have h' : ¬ ((n + 1) % 2 = 1) := by omega
-    simp only [if_pos h, if_neg h']
-    push_cast <;> ring
-  · have h' : (n + 1) % 2 = 1 := by omega
-    simp only [if_neg h, if_pos h']
-    push_cast <;> ring
-
-private theorem even_form (n : ℕ) (hn : 0 < n) (he : Even n) :
-    (a n : ℚ) = 4 * n ^ 2 + 12 * n + 9 := by
-  have h : ¬ (n % 2 = 1) := by obtain ⟨k, hk⟩ := he; omega
-  rw [form ℚ n hn, if_neg h]
-  ring
-
-private theorem odd_form (n : ℕ) (hn : 0 < n) (ho : Odd n) :
-    (a n : ℚ) = -4 * n ^ 2 - 4 * n - 1 := by
-  have h : n % 2 = 1 := by obtain ⟨k, hk⟩ := ho; omega
-  rw [form ℚ n hn, if_pos h]
-  ring
-
-private theorem barker_form (n : ℕ) (hn : 0 < n) :
-    (a n : ℚ) = 4 + 5 * (-1) ^ n + (4 + 8 * (-1) ^ n) * n + 4 * (-1) ^ n * n ^ 2 := by
-  rcases Nat.even_or_odd n with he | ho
-  · rw [even_form n hn he, he.neg_one_pow]
-    ring
-  · rw [odd_form n hn ho, ho.neg_one_pow]
-    ring
-
-private theorem recurrence_from (R : Type*) [CommRing R] (m : ℕ) (hm : 0 < m) :
-    (a (m + 5) : R) = -(a (m + 4) : R) + 2 * a (m + 3) + 2 * a (m + 2) -
-      a (m + 1) - a m := by
-  rw [form R (m + 5) (by omega), form R (m + 4) (by omega), form R (m + 3) (by omega),
-    form R (m + 2) (by omega), form R (m + 1) (by omega), form R m hm]
-  by_cases h : m % 2 = 1
-  · simp only [if_pos h, if_neg (show ¬ ((m + 1) % 2 = 1) by omega),
-      if_pos (show (m + 2) % 2 = 1 by omega), if_neg (show ¬ ((m + 3) % 2 = 1) by omega),
-      if_pos (show (m + 4) % 2 = 1 by omega), if_neg (show ¬ ((m + 5) % 2 = 1) by omega)]
-    push_cast <;> ring
-  · simp only [if_neg h, if_pos (show (m + 1) % 2 = 1 by omega),
-      if_neg (show ¬ ((m + 2) % 2 = 1) by omega), if_pos (show (m + 3) % 2 = 1 by omega),
-      if_neg (show ¬ ((m + 4) % 2 = 1) by omega), if_pos (show (m + 5) % 2 = 1 by omega)]
-    push_cast <;> ring
+    (a n : R) = if n%2 = 1 then -(2*(n:R)+1)^2 else (2*(n:R)+3)^2 := by
+  change ((↑(window (n+1)) - ↑(window n) : ℤ) : R) = _
+  rw [window_pos (n+1) (by omega), window_pos n hn]
+  by_cases h : n%2 = 1 <;> simp (disch := omega) only [if_pos, if_neg] <;> push_cast <;> ring
 
 private theorem recurrence (R : Type*) [CommRing R] (n : ℕ) (hn : 5 < n) :
-    (a n : R) = -(a (n - 1) : R) + 2 * a (n - 2) + 2 * a (n - 3) -
-      a (n - 4) - a (n - 5) := by
-  have h := recurrence_from R (n - 5) (by omega)
-  rwa [show n - 5 + 5 = n by omega, show n - 5 + 4 = n - 1 by omega,
-    show n - 5 + 3 = n - 2 by omega, show n - 5 + 2 = n - 3 by omega,
-    show n - 5 + 1 = n - 4 by omega] at h
+    (a n : R) = -(a (n-1) : R) + 2*a (n-2) + 2*a (n-3) - a (n-4) - a (n-5) := by
+  by_cases h : n%2 = 1 <;>
+    simp (disch := omega) only [form R, if_pos, if_neg, Nat.cast_sub] <;> push_cast <;> ring
 
 set_option maxHeartbeats 1000000 in
 private theorem generating :
@@ -181,26 +110,28 @@ private theorem generating :
     simp only [map_sub, map_add, coeff_C_mul_X_pow]
     simp only [coeff_C_mul, coeff_mul_X_pow', coeff_C, A, coeff_mk]
     by_cases hn : n < 6
-    · have h1 : (a 1 : ℚ) = -9 := by norm_num [form ℚ 1 (by decide)]
-      have h2 : (a 2 : ℚ) = 49 := by norm_num [form ℚ 2 (by decide)]
-      have h3 : (a 3 : ℚ) = -49 := by norm_num [form ℚ 3 (by decide)]
-      have h4 : (a 4 : ℚ) = 121 := by norm_num [form ℚ 4 (by decide)]
-      have h5 : (a 5 : ℚ) = -121 := by norm_num [form ℚ 5 (by decide)]
-      interval_cases n <;> norm_num [small_zero, h1, h2, h3, h4, h5]
-    · have h := recurrence ℚ n (by omega)
-      simp only [if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-        if_pos (show 3 ≤ n by omega), if_pos (show 4 ≤ n by omega), if_pos (show 5 ≤ n by omega),
-        if_neg (show n ≠ 0 by omega), if_neg (show n ≠ 1 by omega),
-        if_neg (show n ≠ 2 by omega), if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 5 by omega),
-        mul_zero, add_zero, sub_zero]
-      linarith only [h]
-  have hD0 : constantCoeff D ≠ 0 := by simp [D]
-  calc
-    A = (A * D) * D⁻¹ := by rw [mul_assoc, PowerSeries.mul_inv_cancel D hD0, mul_one]
-    _ = N * D⁻¹ := by rw [hprod]
+    · interval_cases n <;> norm_num [small_zero] <;> simp (disch := decide) only [form ℚ] <;> norm_num
+    · simp (disch := omega) only [if_pos, if_neg, mul_zero, add_zero, sub_zero]
+      linarith only [recurrence ℚ n (by omega)]
+  rw [← hprod, mul_assoc, PowerSeries.mul_inv_cancel D (by simp [D]), mul_one]
 
 end OMA.S_oeis_a270013
 
 open OMA.S_oeis_a270013 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a270013.main := by
-  exact ⟨barker_form, same_differences, even_form, odd_form, recurrence ℤ, generating⟩
+  refine ⟨?_, ?_, ?_, ?_, recurrence ℤ, generating⟩
+  · intro n hn
+    rw [form ℚ n hn]
+    rcases Nat.even_or_odd n with h | h
+    · rw [h.neg_one_pow]
+      obtain ⟨k, hk⟩ := h
+      simp (disch := omega) only [if_neg] <;> ring
+    · rw [h.neg_one_pow]
+      obtain ⟨k, hk⟩ := h
+      simp (disch := omega) only [if_pos] <;> ring
+  · intro n hn
+    simp (disch := omega) only [a, aOf, state_specializes, seven, five]
+  all_goals
+    rintro n hn ⟨k, hk⟩
+    rw [form ℚ n hn]
+    simp (disch := omega) only [if_pos, if_neg] <;> ring

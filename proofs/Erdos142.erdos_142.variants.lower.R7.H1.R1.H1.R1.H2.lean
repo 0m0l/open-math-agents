@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R7_H1_R1_H1_R1
-import Mathlib
 
 /-!
 # A scale t between the two thresholds for M = 2^(2^j)
@@ -35,15 +34,11 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R7_H1_R1_H1_R1.H2
     (tendsto_natCast_atTop_atTop (R := ℝ)).eventually (Filter.eventually_ge_atTop T)] with j hj hT
   intro M
   have hlog2 : (1 : ℝ) / 2 ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
-  have hlog2' : Real.log 2 ≤ 1 := by linarith [Real.log_two_lt_d9]
   have hM : Real.log (M : ℝ) = (2 : ℝ) ^ j * Real.log 2 := by
     show Real.log (((2 ^ (2 ^ j : ℕ) : ℕ) : ℝ)) = _
     rw [Nat.cast_pow, Real.log_pow]
     push_cast
     ring
-  have hMpos : (0 : ℝ) < (M : ℝ) := by
-    show (0 : ℝ) < ((2 ^ (2 ^ j : ℕ) : ℕ) : ℝ)
-    positivity
   have h2j : (0 : ℝ) < 2 ^ (j - 1) := by positivity
   refine ⟨3 * j, by linarith, ?_, ?_⟩
   · have h1 := hm₀ (j - 1) (by omega)
@@ -58,13 +53,14 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R7_H1_R1_H1_R1.H2
       rw [hM, h4]
       nlinarith
     calc Real.exp (((3 : ℝ) * j) ^ D) ≤ Real.exp (Real.log (M : ℝ)) := Real.exp_le_exp.mpr h5
-      _ = M := Real.exp_log hMpos
+      _ = M := Real.exp_log (by positivity)
   · rw [hM]
-    have he : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have h1 : (2 : ℝ) ^ j ≤ Real.exp j := by
-      calc (2 : ℝ) ^ j ≤ Real.exp 1 ^ j := pow_le_pow_left₀ (by norm_num) he j
+      calc (2 : ℝ) ^ j ≤ Real.exp 1 ^ j :=
+          pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (1 : ℝ)]) j
         _ = Real.exp j := by rw [← Real.exp_nat_mul, mul_one]
     have h0 : (0 : ℝ) ≤ 2 ^ j * Real.log 2 := mul_nonneg (by positivity) (by linarith)
     calc ((2 : ℝ) ^ j * Real.log 2) ^ 3 ≤ Real.exp j ^ 3 :=
-          pow_le_pow_left₀ h0 ((mul_le_of_le_one_right (by positivity) hlog2').trans h1) 3
+          pow_le_pow_left₀ h0 ((mul_le_of_le_one_right (by positivity)
+        (by linarith [Real.log_two_lt_d9])).trans h1) 3
       _ = Real.exp (3 * j) := by rw [← Real.exp_nat_mul]; norm_num

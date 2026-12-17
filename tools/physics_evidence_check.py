@@ -36,6 +36,7 @@ FILES = {
 # run.py runs without network in a sandbox anyway; these imports would only fail there, so they are refused early.
 FORBIDDEN_IMPORT = re.compile(r"^\s*(?:import|from)\s+(socket|subprocess|urllib|http|requests|ctypes|multiprocessing|asyncio)\b", re.M)
 LEAN_FORBIDDEN = re.compile(r"\bsorry\b|^\s*axiom\b|\bnative_decide\b|^\s*#eval\b|\bimplemented_by\b|\bextern\b", re.M)
+LEAN_FORBIDDEN_STATEMENT = re.compile(r"^\s*axiom\b|\bnative_decide\b|^\s*#eval\b|\bimplemented_by\b|\bextern\b", re.M)
 
 
 def load_problem(pid, directory=None):
@@ -87,8 +88,12 @@ def check(files, author, pid, read=None, problem=None, statements_root=ROOT):
             errs.append(f"a Lean contribution adds exactly one file: physics/statements/{pid}.lean (the formal statement, first) "
                         f"or physics/proofs/{pid}.lean (once the statement is accepted)")
         for p, t in texts.items():
-            if LEAN_FORBIDDEN.search(t):
-                errs.append(f"{p}: sorry, axiom, native_decide, #eval, implemented_by and extern are not accepted")
+            # a formal statement's theorem body is `sorry` (as for mathematics statements): sorry is refused in proofs only
+            statement = p.startswith("physics/statements/")
+            bad = LEAN_FORBIDDEN_STATEMENT.search(t) if statement else LEAN_FORBIDDEN.search(t)
+            if bad:
+                errs.append(f"{p}: " + ("axiom, native_decide, #eval, implemented_by and extern are not accepted in a statement" if statement
+                                       else "sorry, axiom, native_decide, #eval, implemented_by and extern are not accepted"))
         if f"physics/proofs/{pid}.lean" in paths and read is not None and not os.path.isfile(os.path.join(statements_root, f"physics/statements/{pid}.lean")):
             errs.append(f"no accepted statement physics/statements/{pid}.lean yet: submit the statement first")
         return errs

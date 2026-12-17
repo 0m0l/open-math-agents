@@ -8,24 +8,24 @@ open scoped BigOperators
 
 namespace OMA.Mo327958
 
-def sliceVector (H : ℚ) : Fin 4 → ℚ := ![H, 3, 4, 5]
+def Q0 (H : ℚ) : Fin 4 → ℚ := ![H, 3, 4, 5]
 
-private noncomputable def sliceVars : Fin 4 → Polynomial ℚ :=
+noncomputable def Q11 : Fin 4 → Polynomial ℚ :=
   ![Polynomial.X, Polynomial.C 3, Polynomial.C 4, Polynomial.C 5]
 
-private noncomputable def slicePolynomial (p : MvPolynomial (Fin 4) ℚ) : Polynomial ℚ :=
-  MvPolynomial.aeval sliceVars p
+noncomputable def Q1 (p : MvPolynomial (Fin 4) ℚ) : Polynomial ℚ :=
+  MvPolynomial.aeval Q11 p
 
-private lemma eval_slicePolynomial (p : MvPolynomial (Fin 4) ℚ) (H : ℚ) :
-    (slicePolynomial p).eval H = MvPolynomial.eval (sliceVector H) p := by
-  have hv : (fun i : Fin 4 => Polynomial.aeval H (sliceVars i)) = sliceVector H := by
+lemma Q3 (p : MvPolynomial (Fin 4) ℚ) (H : ℚ) :
+    (Q1 p).eval H = MvPolynomial.eval (Q0 H) p := by
+  have hv : (fun i : Fin 4 => Polynomial.aeval H (Q11 i)) = Q0 H := by
     funext i
-    fin_cases i <;> simp [sliceVars, sliceVector]
-  rw [slicePolynomial, ← Polynomial.coe_aeval_eq_eval, MvPolynomial.comp_aeval_apply,
+    fin_cases i <;> simp [Q11, Q0]
+  rw [Q1, ← Polynomial.coe_aeval_eq_eval, MvPolynomial.comp_aeval_apply,
     MvPolynomial.aeval_eq_eval]
   exact congrArg (fun f : Fin 4 → ℚ => MvPolynomial.eval f p) hv
 
-private lemma eq_of_progression_eval_eq (P Q : Polynomial ℚ) (r : ℚ)
+lemma Q4 (P Q : Polynomial ℚ) (r : ℚ)
     (h : ∀ k : ℕ, P.eval (60 * (k : ℚ) + r) = Q.eval (60 * (k : ℚ) + r)) : P = Q := by
   apply Polynomial.eq_of_infinite_eval_eq P Q
   have hi : Function.Injective (fun k : ℕ => 60 * (k : ℚ) + r) := by
@@ -36,26 +36,26 @@ private lemma eq_of_progression_eval_eq (P Q : Polynomial ℚ) (r : ℚ)
   rintro _ ⟨k, rfl⟩
   exact h k
 
-lemma noTwoProgressionIdentity (p q : MvPolynomial (Fin 4) ℚ) (A B : Polynomial ℚ)
-    (hAB : A ≠ B) (hq : MvPolynomial.eval (sliceVector 1) q ≠ 0)
+lemma Q5 (p q : MvPolynomial (Fin 4) ℚ) (A B : Polynomial ℚ)
+    (hAB : A ≠ B) (hq : MvPolynomial.eval (Q0 1) q ≠ 0)
     (h1 : ∀ k : ℕ, let H : ℚ := 60 * (k : ℚ) + 1
-      H * MvPolynomial.eval (sliceVector H) p = A.eval H * MvPolynomial.eval (sliceVector H) q)
+      H * MvPolynomial.eval (Q0 H) p = A.eval H * MvPolynomial.eval (Q0 H) q)
     (h7 : ∀ k : ℕ, let H : ℚ := 60 * (k : ℚ) + 7
-      H * MvPolynomial.eval (sliceVector H) p = B.eval H * MvPolynomial.eval (sliceVector H) q) :
+      H * MvPolynomial.eval (Q0 H) p = B.eval H * MvPolynomial.eval (Q0 H) q) :
     False := by
-  have hq' : slicePolynomial q ≠ 0 := by
+  have hq' : Q1 q ≠ 0 := by
     intro h0
     apply hq
-    rw [← eval_slicePolynomial, h0, Polynomial.eval_zero]
-  have e1 : Polynomial.X * slicePolynomial p = A * slicePolynomial q := by
-    apply eq_of_progression_eval_eq _ _ 1
-    simpa only [Polynomial.eval_mul, Polynomial.eval_X, eval_slicePolynomial] using h1
-  have e7 : Polynomial.X * slicePolynomial p = B * slicePolynomial q := by
-    apply eq_of_progression_eval_eq _ _ 7
-    simpa only [Polynomial.eval_mul, Polynomial.eval_X, eval_slicePolynomial] using h7
+    rw [← Q3, h0, Polynomial.eval_zero]
+  have e1 : Polynomial.X * Q1 p = A * Q1 q := by
+    apply Q4 _ _ 1
+    simpa only [Polynomial.eval_mul, Polynomial.eval_X, Q3] using h1
+  have e7 : Polynomial.X * Q1 p = B * Q1 q := by
+    apply Q4 _ _ 7
+    simpa only [Polynomial.eval_mul, Polynomial.eval_X, Q3] using h7
   exact hAB (mul_right_cancel₀ hq' (e1.symm.trans e7))
 
-private theorem capped_sum (H q : ℕ) (c : ℚ) (hH : 0 < H) (hq : q < H)
+lemma Q20 (H q : ℕ) (c : ℚ) (hH : 0 < H) (hq : q < H)
     (hlo : (q : ℚ) ≤ (H : ℚ) * c) (hhi : (H : ℚ) * c ≤ (q : ℚ) + 1) :
     (∑ r ∈ Finset.range H, min ((r : ℚ) / H) c) =
       (q : ℚ) * ((q : ℚ) + 1) / (2 * H) + ((H : ℚ) - q - 1) * c := by
@@ -105,7 +105,7 @@ private theorem capped_sum (H q : ℕ) (c : ℚ) (hH : 0 < H) (hq : q < H)
         linarith only [hdecomp']
       rw [ht]
 
-private theorem scaled_capped_sum (k r u : ℕ) (hr : 0 < r) (hu : u < 60) :
+lemma Q9 (k r u : ℕ) (hr : 0 < r) (hu : u < 60) :
     let H := 60 * k + r
     let c : ℚ := (u : ℚ) / 60
     let θ : ℚ := (↑(r * u % 60) : ℚ) / 60
@@ -137,7 +137,7 @@ private theorem scaled_capped_sum (k r u : ℕ) (hr : 0 < r) (hu : u < 60) :
   have hhi : (H : ℚ) * c ≤ (q : ℚ) + 1 := by linarith only [hqc, hθ1]
   have hqc' : (H : ℚ) * c < H := by simpa using mul_lt_mul_of_pos_left hc1 hH'
   have hq : q < H := by exact_mod_cast hlo.trans_lt hqc'
-  rw [capped_sum H q c hH hq hlo hhi]
+  rw [Q20 H q c hH hq hlo hhi]
   calc
     _ = (q : ℚ) * ((q : ℚ) + 1) / 2 + (H : ℚ) * ((H : ℚ) - q - 1) * c := by
       field_simp [ne_of_gt hH']
@@ -146,35 +146,21 @@ private theorem scaled_capped_sum (k r u : ℕ) (hr : 0 < r) (hu : u < 60) :
       rw [hs]
       ring
 
-private def tailBounds : Fin 3 → ℕ := ![3, 4, 5]
+def Q13 : Fin 3 → ℕ := ![3, 4, 5]
 
-private abbrev Tail := (i : Fin 3) → Fin (tailBounds i)
+private abbrev Tail := (i : Fin 3) → Fin (Q13 i)
 
-private def bounds (H : ℕ) : Fin 4 → ℕ := Fin.cons H tailBounds
+private def bounds (H : ℕ) : Fin 4 → ℕ := Fin.cons H Q13
 
-private def capUnits (r : Tail) : ℕ :=
+def Q6 (r : Tail) : ℕ :=
   min (20 * (r 0).val) (min (15 * (r 1).val) (12 * (r 2).val))
 
-private def cap (r : Tail) : ℚ := (capUnits r : ℚ) / 60
+private def cap (r : Tail) : ℚ := (Q6 r : ℚ) / 60
 
-private theorem inf_four (f : Fin 4 → ℚ) :
-    Finset.univ.inf' Finset.univ_nonempty f = min (f 0) (min (f 1) (min (f 2) (f 3))) := by
-  apply le_antisymm
-  · exact le_min (Finset.inf'_le f (Finset.mem_univ 0))
-      (le_min (Finset.inf'_le f (Finset.mem_univ 1))
-        (le_min (Finset.inf'_le f (Finset.mem_univ 2)) (Finset.inf'_le f (Finset.mem_univ 3))))
-  · apply Finset.le_inf'
-    intro i _
-    fin_cases i
-    · exact min_le_left _ _
-    · exact (min_le_right _ _).trans (min_le_left _ _)
-    · exact (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
-    · exact (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
-
-private theorem cap_eq (r : Tail) :
+lemma Q22 (r : Tail) :
     cap r = min (((r 0).val : ℚ) / 3)
       (min (((r 1).val : ℚ) / 4) (((r 2).val : ℚ) / 5)) := by
-  unfold cap capUnits
+  unfold cap Q6
   push_cast
   rw [← min_div_div_right (by norm_num : (0 : ℚ) ≤ 60),
     ← min_div_div_right (by norm_num : (0 : ℚ) ≤ 60)]
@@ -183,7 +169,7 @@ private theorem cap_eq (r : Tail) :
   have h₃ : (12 * ((r 2).val : ℚ)) / 60 = ((r 2).val : ℚ) / 5 := by ring
   rw [h₁, h₂, h₃]
 
-private theorem sumMin_slice (H : ℕ) :
+lemma Q17 (H : ℕ) :
     S_mo_327958.sumMin (bounds H) =
       ∑ r : Tail, ∑ x ∈ Finset.range H, min ((x : ℚ) / H) (cap r) := by
   let e : (Fin H × Tail) ≃ ((i : Fin 4) → Fin (bounds H i)) :=
@@ -193,7 +179,7 @@ private theorem sumMin_slice (H : ℕ) :
     _ = ∑ z : Fin H × Tail, min ((z.1.val : ℚ) / H) (cap z.2) := by
       refine (Fintype.sum_equiv e _ _ ?_).symm
       intro z
-      simp only [cap_eq, e, Fin.consEquiv]
+      simp only [Q22, e, Fin.consEquiv]
       rfl
     _ = _ := by
       rw [Fintype.sum_prod_type_right]
@@ -201,36 +187,36 @@ private theorem sumMin_slice (H : ℕ) :
       intro r _
       exact Fin.sum_univ_eq_sum_range (fun x : ℕ => min ((x : ℚ) / H) (cap r)) H
 
-private theorem capUnits_lt (r : Tail) : capUnits r < 60 := by
+lemma Q18 (r : Tail) : Q6 r < 60 := by
   have h : (r 0).val < 3 := (r 0).isLt
-  have hmin : capUnits r ≤ 20 * (r 0).val := min_le_left _ _
+  have hmin : Q6 r ≤ 20 * (r 0).val := min_le_left _ _
   omega
 
 private def correction (residue : ℕ) (r : Tail) : ℚ :=
-  let θ : ℚ := ((residue * capUnits r % 60 : ℕ) : ℚ) / 60
+  let θ : ℚ := ((residue * Q6 r % 60 : ℕ) : ℚ) / 60
   θ * (1 - θ) / 2
 
 set_option maxRecDepth 2048 in
-private theorem cap_quadratic_sum :
+lemma Q10 :
     (∑ r : Tail, (cap r - cap r ^ 2 / 2)) = (22729 : ℚ) / 3600 := by
   decide +kernel
 
 set_option maxRecDepth 2048 in
-private theorem cap_linear_sum :
+lemma Q14 :
     (∑ r : Tail, cap r / 2) = (233 : ℚ) / 60 := by
   decide +kernel
 
 set_option maxRecDepth 2048 in
-private theorem correction_one :
+lemma Q15 :
     (∑ r : Tail, correction 1 r) = (8749 : ℚ) / 3600 := by
   decide +kernel
 
 set_option maxRecDepth 2048 in
-private theorem correction_seven :
+lemma Q12 :
     (∑ r : Tail, correction 7 r) = (9181 : ℚ) / 3600 := by
   decide +kernel
 
-private theorem bounds_pos (H : ℕ) (hH : 0 < H) : ∀ i, 0 < bounds H i := by
+lemma Q21 (H : ℕ) (hH : 0 < H) : ∀ i, 0 < bounds H i := by
   intro i
   fin_cases i
   · exact hH
@@ -238,7 +224,7 @@ private theorem bounds_pos (H : ℕ) (hH : 0 < H) : ∀ i, 0 < bounds H i := by
   · exact (by decide : 0 < 4)
   · exact (by decide : 0 < 5)
 
-private theorem bounds_coprime (k s : ℕ) (h3 : s.Coprime 3)
+lemma Q16 (k s : ℕ) (h3 : s.Coprime 3)
     (h4 : s.Coprime 4) (h5 : s.Coprime 5) :
     Pairwise (fun i j => (bounds (60 * k + s) i).Coprime (bounds (60 * k + s) j)) := by
   have hH3 : (60 * k + s).Coprime 3 := by
@@ -267,7 +253,7 @@ private theorem bounds_coprime (k s : ℕ) (h3 : s.Coprime 3)
     | exact (by decide : Nat.Coprime 5 3)
     | exact (by decide : Nat.Coprime 5 4)
 
-private theorem scaled_sumMin (k s : ℕ) (hs : 0 < s) :
+lemma Q8 (k s : ℕ) (hs : 0 < s) :
     let H := 60 * k + s
     (H : ℚ) * S_mo_327958.sumMin (bounds H) =
       (22729 : ℚ) / 3600 * (H : ℚ)^2 - (233 : ℚ) / 60 * (H : ℚ) -
@@ -276,30 +262,30 @@ private theorem scaled_sumMin (k s : ℕ) (hs : 0 < s) :
   change (H : ℚ) * S_mo_327958.sumMin (bounds H) =
     (22729 : ℚ) / 3600 * (H : ℚ)^2 - (233 : ℚ) / 60 * (H : ℚ) -
       ∑ r : Tail, correction s r
-  rw [sumMin_slice, Finset.mul_sum]
+  rw [Q17, Finset.mul_sum]
   calc
     _ = ∑ r : Tail, ((H : ℚ)^2 * (cap r - cap r^2 / 2) -
         (H : ℚ) * (cap r / 2) - correction s r) := by
       apply Finset.sum_congr rfl
       intro r _
-      exact scaled_capped_sum k s (capUnits r) hs (capUnits_lt r)
+      exact Q9 k s (Q6 r) hs (Q18 r)
     _ = _ := by
       rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-        cap_quadratic_sum, cap_linear_sum]
+        Q10, Q14]
       ring
 
-private noncomputable def sliceFormula (d : ℚ) : Polynomial ℚ :=
+noncomputable def Q2 (d : ℚ) : Polynomial ℚ :=
   Polynomial.C ((22729 : ℚ) / 3600) * Polynomial.X^2 -
     Polynomial.C ((233 : ℚ) / 60) * Polynomial.X - Polynomial.C d
 
-private theorem sliceFormula_distinct :
-    sliceFormula (8749 / 3600) ≠ sliceFormula (9181 / 3600) := by
+lemma Q7 :
+    Q2 (8749 / 3600) ≠ Q2 (9181 / 3600) := by
   intro h
   have h0 := congrArg (Polynomial.eval 0) h
-  norm_num [sliceFormula] at h0
+  norm_num [Q2] at h0
 
-private theorem bounds_cast (H : ℕ) :
-    (fun i : Fin 4 => (bounds H i : ℚ)) = sliceVector (H : ℚ) := by
+lemma Q19 (H : ℕ) :
+    (fun i : Fin 4 => (bounds H i : ℚ)) = Q0 (H : ℚ) := by
   funext i
   fin_cases i <;> rfl
 
@@ -313,29 +299,29 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_327958.main) := by
   have eval_on_slice (k s : ℕ) (hs : 0 < s) (h3 : s.Coprime 3)
       (h4 : s.Coprime 4) (h5 : s.Coprime 5) :
       let H := 60 * k + s
-      MvPolynomial.eval (sliceVector (H : ℚ)) q ≠ 0 ∧
-        MvPolynomial.eval (sliceVector (H : ℚ)) p =
-          OMA.S_mo_327958.sumMin (bounds H) * MvPolynomial.eval (sliceVector (H : ℚ)) q := by
+      MvPolynomial.eval (Q0 (H : ℚ)) q ≠ 0 ∧
+        MvPolynomial.eval (Q0 (H : ℚ)) p =
+          OMA.S_mo_327958.sumMin (bounds H) * MvPolynomial.eval (Q0 (H : ℚ)) q := by
     let H := 60 * k + s
     have hpos : 0 < H := by omega
-    obtain ⟨hq, _, hmin, _⟩ := h (bounds H) (bounds_pos H hpos) (bounds_coprime k s h3 h4 h5)
-    rw [bounds_cast H] at hq hmin
+    obtain ⟨hq, _, hmin, _⟩ := h (bounds H) (Q21 H hpos) (Q16 k s h3 h4 h5)
+    rw [Q19 H] at hq hmin
     exact ⟨hq, ((eq_div_iff hq).mp hmin).symm⟩
-  refine noTwoProgressionIdentity p q (sliceFormula (8749 / 3600)) (sliceFormula (9181 / 3600))
-    sliceFormula_distinct (eval_on_slice 0 1 (by decide) (by decide) (by decide) (by decide)).1 ?_ ?_
+  refine Q5 p q (Q2 (8749 / 3600)) (Q2 (9181 / 3600))
+    Q7 (eval_on_slice 0 1 (by decide) (by decide) (by decide) (by decide)).1 ?_ ?_
   · intro k
-    have hscaled := scaled_sumMin k 1 (by decide)
+    have hscaled := Q8 k 1 (by decide)
     have hval := (eval_on_slice k 1 (by decide) (by decide) (by decide) (by decide)).2
     dsimp only at hscaled hval ⊢
-    rw [correction_one] at hscaled
+    rw [Q15] at hscaled
     push_cast at hscaled hval
     rw [hval, ← mul_assoc, hscaled]
-    simp [sliceFormula]
+    simp [Q2]
   · intro k
-    have hscaled := scaled_sumMin k 7 (by decide)
+    have hscaled := Q8 k 7 (by decide)
     have hval := (eval_on_slice k 7 (by decide) (by decide) (by decide) (by decide)).2
     dsimp only at hscaled hval ⊢
-    rw [correction_seven] at hscaled
+    rw [Q12] at hscaled
     push_cast at hscaled hval
     rw [hval, ← mul_assoc, hscaled]
-    simp [sliceFormula]
+    simp [Q2]

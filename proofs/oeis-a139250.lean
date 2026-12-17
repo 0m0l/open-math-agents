@@ -1,5489 +1,3870 @@
 import OMAStatements.S_oeis_a139250
-import Mathlib
-
-namespace OMA.S_oeis_a139250
-
-open Finset
 
 /-!
-## Layer 1: General Face Properties, Monotonicity, and Dihedral Isometries
+# Proof of OEIS A139250 (rectangular faces and hidden crosses in the toothpick sequence)
+
+We establish:
+1. Face monotonicity and uniqueness of faces containing a unit cell.
+2. Rigid-motion equivariance (Iso) and four-fold symmetry of stage n for n >= 2.
+3. Exact quadrant recursion via a unified inductive invariant QuadInv m.
+4. Cross decomposition, pairwise disjointness, counts, cell tiling, and face verification.
 -/
 
-/-- Generalization of `face` to an arbitrary wall set `W : Finset Stick`. -/
-def faceW (W : Finset Stick) (b : Box) : Prop :=
-  b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ ∧ rim b ⊆ W ∧ Disjoint (interiorWalls b) W
+namespace OMA.A139250Proof
 
-lemma face_iff_faceW (n : ℕ) (b : Box) : face n b ↔ faceW (walls (stage n)) b := Iff.rfl
+open Finset OMA.S_oeis_a139250
 
-/-- Membership characterization of `walls s`. -/
-lemma mem_walls_iff {s : Finset Stick} {w : Stick} :
+/-! ## Section 1: Membership lemmas, face monotonicity, and cell uniqueness -/
+
+lemma mem_ends_iff (u : Stick) (p : Pt) :
+    p ∈ ends u ↔
+      (u.2 = true ∧ (p = (u.1.1 - 1, u.1.2) ∨ p = (u.1.1 + 1, u.1.2))) ∨
+      (u.2 = false ∧ (p = (u.1.1, u.1.2 - 1) ∨ p = (u.1.1, u.1.2 + 1))) := by
+  rcases u with ⟨⟨x, y⟩, _ | _⟩ <;> simp [ends]
+
+lemma mem_occupied_iff (u : Stick) (p : Pt) :
+    p ∈ occupied u ↔ p = u.1 ∨ p ∈ ends u := by
+  simp [occupied]
+
+lemma mem_walls_iff (s : Finset Stick) (w : Stick) :
     w ∈ walls s ↔
-      if w.2 then
-        ((w.1.1 + 1, w.1.2), true) ∈ s ∨ (w.1, true) ∈ s
-      else
-        ((w.1.1, w.1.2 + 1), false) ∈ s ∨ (w.1, false) ∈ s := by
+      ∃ u ∈ s,
+        (u.2 = true ∧ w.2 = true ∧ (w.1 = (u.1.1 - 1, u.1.2) ∨ w.1 = u.1)) ∨
+        (u.2 = false ∧ w.2 = false ∧ (w.1 = (u.1.1, u.1.2 - 1) ∨ w.1 = u.1)) := by
   simp only [walls, mem_biUnion]
-  rcases w with ⟨⟨x, y⟩, h⟩
-  cases h
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    constructor
-    · rintro ⟨⟨⟨a, b⟩, o⟩, hu, hw⟩
-      cases o <;> simp only [Bool.false_eq_true, ↓reduceIte, mem_insert, mem_singleton,
-        Prod.mk.injEq, and_false, or_self, and_true] at hw
-      rcases hw with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
-      · left
-        have : b = y + 1 := by omega
-        subst this
-        exact hu
-      · right; exact hu
-    · rintro (h1 | h2)
-      · exact ⟨((x, y + 1), false), h1, by simp⟩
-      · exact ⟨((x, y), false), h2, by simp⟩
-  · simp only [↓reduceIte]
-    constructor
-    · rintro ⟨⟨⟨a, b⟩, o⟩, hu, hw⟩
-      cases o
-      · simp at hw
-      · simp only [↓reduceIte, mem_insert, mem_singleton, Prod.mk.injEq, and_true] at hw
-        rcases hw with ⟨h1, rfl⟩ | ⟨rfl, rfl⟩
-        · left
-          have : a = x + 1 := by omega
-          subst this
-          exact hu
-        · right; exact hu
-    · rintro (h1 | h2)
-      · exact ⟨((x + 1, y), true), h1, by simp⟩
-      · exact ⟨((x, y), true), h2, by simp⟩
+  constructor
+  · rintro ⟨⟨⟨x, y⟩, _ | _⟩, hu, hw⟩
+    · simp only [Bool.false_eq_true, ↓reduceIte, mem_insert, mem_singleton] at hw
+      refine ⟨((x, y), false), hu, Or.inr ⟨rfl, ?_⟩⟩
+      rcases hw with rfl | rfl <;> simp
+    · simp only [↓reduceIte, mem_insert, mem_singleton] at hw
+      refine ⟨((x, y), true), hu, Or.inl ⟨rfl, ?_⟩⟩
+      rcases hw with rfl | rfl <;> simp
+  · rintro ⟨⟨⟨x, y⟩, _ | _⟩, hu, h⟩
+    · refine ⟨((x, y), false), hu, ?_⟩
+      rcases h with ⟨h0, _⟩ | ⟨_, hw2, h1 | h1⟩
+      · cases h0
+      · rcases w with ⟨wp, wb⟩; simp only at hw2 h1; subst hw2; subst h1; simp
+      · rcases w with ⟨wp, wb⟩; simp only at hw2 h1; subst hw2; subst h1; simp
+    · refine ⟨((x, y), true), hu, ?_⟩
+      rcases h with ⟨_, hw2, h1 | h1⟩ | ⟨h0, _⟩
+      · rcases w with ⟨wp, wb⟩; simp only at hw2 h1; subst hw2; subst h1; simp
+      · rcases w with ⟨wp, wb⟩; simp only at hw2 h1; subst hw2; subst h1; simp
+      · cases h0
 
-lemma mem_rim_horiz {b : Box} {x y : ℤ} (hx0 : b.x₀ ≤ x) (hx1 : x < b.x₁)
-    (hy : y = b.y₀ ∨ y = b.y₁) : ((x, y), true) ∈ rim b := by
-  simp only [rim, mem_union, mem_biUnion, mem_range, mem_insert, mem_singleton]
-  left
-  refine ⟨(x - b.x₀).toNat, ?_, ?_⟩
-  · simp only [width]; omega
-  · have hx : b.x₀ + ↑(x - b.x₀).toNat = x := by omega
-    rcases hy with rfl | rfl
-    · left; rw [hx]
-    · right; rw [hx]
+lemma mem_next_iff (s : Finset Stick) (u : Stick) :
+    u ∈ next s ↔
+      u ∈ s ∨ ∃ v ∈ s, u.1 ∈ ends v ∧ u.2 = !v.2 ∧ ∀ w ∈ s.erase v, u.1 ∉ occupied w := by
+  simp only [next, mem_union, mem_biUnion, mem_image, mem_filter]
+  constructor
+  · rintro (h | ⟨v, hv, p, ⟨hp, hfree⟩, rfl⟩)
+    · exact Or.inl h
+    · exact Or.inr ⟨v, hv, hp, rfl, hfree⟩
+  · rintro (h | ⟨v, hv, hp, hb, hfree⟩)
+    · exact Or.inl h
+    · refine Or.inr ⟨v, hv, u.1, ⟨hp, hfree⟩, ?_⟩
+      rcases u with ⟨up, ub⟩
+      simp only at hb
+      simp [hb]
 
-lemma mem_rim_vert {b : Box} {x y : ℤ} (hy0 : b.y₀ ≤ y) (hy1 : y < b.y₁)
-    (hx : x = b.x₀ ∨ x = b.x₁) : ((x, y), false) ∈ rim b := by
-  simp only [rim, mem_union, mem_biUnion, mem_range, mem_insert, mem_singleton]
-  right
-  refine ⟨(y - b.y₀).toNat, ?_, ?_⟩
-  · simp only [height]; omega
-  · have hy : b.y₀ + ↑(y - b.y₀).toNat = y := by omega
-    rcases hx with rfl | rfl
-    · left; rw [hy]
-    · right; rw [hy]
-
-lemma mem_interiorWalls_horiz {b : Box} {x y : ℤ}
-    (hx0 : b.x₀ ≤ x) (hx1 : x < b.x₁) (hy0 : b.y₀ < y) (hy1 : y < b.y₁) :
-    ((x, y), true) ∈ interiorWalls b := by
-  simp only [interiorWalls, mem_union, mem_image, mem_product, mem_range]
-  left
-  refine ⟨((x - b.x₀).toNat, (y - b.y₀ - 1).toNat), ⟨?_, ?_⟩, ?_⟩
-  · simp only [width]; omega
-  · simp only [height]; omega
-  · ext <;> simp <;> omega
-
-lemma mem_interiorWalls_vert {b : Box} {x y : ℤ}
-    (hx0 : b.x₀ < x) (hx1 : x < b.x₁) (hy0 : b.y₀ ≤ y) (hy1 : y < b.y₁) :
-    ((x, y), false) ∈ interiorWalls b := by
-  simp only [interiorWalls, mem_union, mem_image, mem_product, mem_range]
-  right
-  refine ⟨((x - b.x₀ - 1).toNat, (y - b.y₀).toNat), ⟨?_, ?_⟩, ?_⟩
-  · simp only [width]; omega
-  · simp only [height]; omega
-  · ext <;> simp <;> omega
-
-lemma mem_interiorWalls_iff {b : Box} {w : Stick} :
-    w ∈ interiorWalls b ↔
-      if w.2 then
-        b.x₀ ≤ w.1.1 ∧ w.1.1 < b.x₁ ∧ b.y₀ < w.1.2 ∧ w.1.2 < b.y₁
-      else
-        b.x₀ < w.1.1 ∧ w.1.1 < b.x₁ ∧ b.y₀ ≤ w.1.2 ∧ w.1.2 < b.y₁ := by
-  rcases w with ⟨⟨x, y⟩, h⟩
-  cases h
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    constructor
-    · intro hw
-      simp only [interiorWalls, mem_union, mem_image, mem_product, mem_range] at hw
-      rcases hw with ⟨⟨i, j⟩, _, hEq⟩ | ⟨⟨i, j⟩, ⟨hi, hj⟩, hEq⟩
-      · cases hEq
-      · simp only [Prod.mk.injEq, and_true] at hEq
-        simp only [width, height] at hi hj
-        omega
-    · rintro ⟨h1, h2, h3, h4⟩
-      exact mem_interiorWalls_vert h1 h2 h3 h4
-  · simp only [↓reduceIte]
-    constructor
-    · intro hw
-      simp only [interiorWalls, mem_union, mem_image, mem_product, mem_range] at hw
-      rcases hw with ⟨⟨i, j⟩, ⟨hi, hj⟩, hEq⟩ | ⟨⟨i, j⟩, _, hEq⟩
-      · simp only [Prod.mk.injEq, and_true] at hEq
-        simp only [width, height] at hi hj
-        omega
-      · cases hEq
-    · rintro ⟨h1, h2, h3, h4⟩
-      exact mem_interiorWalls_horiz h1 h2 h3 h4
-
-lemma mem_rim_iff {b : Box} {w : Stick} :
+lemma mem_rim_iff (b : Box) (w : Stick) :
     w ∈ rim b ↔
-      if w.2 then
-        b.x₀ ≤ w.1.1 ∧ w.1.1 < b.x₁ ∧ (w.1.2 = b.y₀ ∨ w.1.2 = b.y₁)
-      else
-        b.y₀ ≤ w.1.2 ∧ w.1.2 < b.y₁ ∧ (w.1.1 = b.x₀ ∨ w.1.1 = b.x₁) := by
-  rcases w with ⟨⟨x, y⟩, h⟩
-  cases h
-  · simp only [Bool.false_eq_true, ↓reduceIte]
+      (w.2 = true ∧ b.x₀ ≤ w.1.1 ∧ w.1.1 < b.x₁ ∧ (w.1.2 = b.y₀ ∨ w.1.2 = b.y₁)) ∨
+      (w.2 = false ∧ b.y₀ ≤ w.1.2 ∧ w.1.2 < b.y₁ ∧ (w.1.1 = b.x₀ ∨ w.1.1 = b.x₁)) := by
+  rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+  · simp only [rim, width, height, mem_union, mem_biUnion, mem_range, mem_insert, mem_singleton,
+      Prod.mk.injEq, Bool.false_eq_true, and_false, or_self, exists_false, false_or, and_true,
+      true_and, false_and]
     constructor
-    · intro hw
-      simp only [rim, mem_union, mem_biUnion, mem_range, mem_insert, mem_singleton] at hw
-      rcases hw with ⟨i, _, hEq⟩ | ⟨j, hj, hEq⟩
-      · rcases hEq with hEq | hEq <;> cases hEq
-      · simp only [height] at hj
-        rcases hEq with hEq | hEq <;> simp only [Prod.mk.injEq, and_true] at hEq <;> omega
-    · rintro ⟨h1, h2, h3⟩
-      exact mem_rim_vert h1 h2 h3
-  · simp only [↓reduceIte]
+    · rintro ⟨j, hj, ⟨hx, hy⟩ | ⟨hx, hy⟩⟩ <;> exact ⟨by omega, by omega, by omega⟩
+    · rintro ⟨hy0, hy1, hx | hx⟩
+      · exact ⟨(wy - b.y₀).toNat, by omega, Or.inl ⟨hx, by omega⟩⟩
+      · exact ⟨(wy - b.y₀).toNat, by omega, Or.inr ⟨hx, by omega⟩⟩
+  · simp only [rim, width, height, mem_union, mem_biUnion, mem_range, mem_insert, mem_singleton,
+      Prod.mk.injEq, and_true, Bool.true_eq_false, and_false, or_self, exists_false, or_false,
+      true_and, false_and]
     constructor
-    · intro hw
-      simp only [rim, mem_union, mem_biUnion, mem_range, mem_insert, mem_singleton] at hw
-      rcases hw with ⟨i, hi, hEq⟩ | ⟨j, _, hEq⟩
-      · simp only [width] at hi
-        rcases hEq with hEq | hEq <;> simp only [Prod.mk.injEq, and_true] at hEq <;> omega
-      · rcases hEq with hEq | hEq <;> cases hEq
-    · rintro ⟨h1, h2, h3⟩
-      exact mem_rim_horiz h1 h2 h3
-
-/-- Tiling uniqueness: two faces of the same wall set that share any unit cell must be equal. -/
-lemma faceW_eq_of_shared_cell {W : Finset Stick} {b₁ b₂ : Box}
-    (h₁ : faceW W b₁) (h₂ : faceW W b₂) {x y : ℤ}
-    (hx1 : b₁.x₀ ≤ x) (hx1' : x < b₁.x₁) (hy1 : b₁.y₀ ≤ y) (hy1' : y < b₁.y₁)
-    (hx2 : b₂.x₀ ≤ x) (hx2' : x < b₂.x₁) (hy2 : b₂.y₀ ≤ y) (hy2' : y < b₂.y₁) :
-    b₁ = b₂ := by
-  have hx0 : b₁.x₀ = b₂.x₀ := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hin : ((b₂.x₀, y), false) ∈ interiorWalls b₁ :=
-        mem_interiorWalls_vert hlt (by omega) hy1 hy1'
-      have hrim : ((b₂.x₀, y), false) ∈ rim b₂ :=
-        mem_rim_vert hy2 hy2' (Or.inl rfl)
-      exact Finset.disjoint_left.mp h₁.2.2.2 hin (h₂.2.2.1 hrim)
-    · have hin : ((b₁.x₀, y), false) ∈ interiorWalls b₂ :=
-        mem_interiorWalls_vert hgt (by omega) hy2 hy2'
-      have hrim : ((b₁.x₀, y), false) ∈ rim b₁ :=
-        mem_rim_vert hy1 hy1' (Or.inl rfl)
-      exact Finset.disjoint_left.mp h₂.2.2.2 hin (h₁.2.2.1 hrim)
-  have hx1_eq : b₁.x₁ = b₂.x₁ := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hin : ((b₁.x₁, y), false) ∈ interiorWalls b₂ :=
-        mem_interiorWalls_vert (by omega) hlt hy2 hy2'
-      have hrim : ((b₁.x₁, y), false) ∈ rim b₁ :=
-        mem_rim_vert hy1 hy1' (Or.inr rfl)
-      exact Finset.disjoint_left.mp h₂.2.2.2 hin (h₁.2.2.1 hrim)
-    · have hin : ((b₂.x₁, y), false) ∈ interiorWalls b₁ :=
-        mem_interiorWalls_vert (by omega) hgt hy1 hy1'
-      have hrim : ((b₂.x₁, y), false) ∈ rim b₂ :=
-        mem_rim_vert hy2 hy2' (Or.inr rfl)
-      exact Finset.disjoint_left.mp h₁.2.2.2 hin (h₂.2.2.1 hrim)
-  have hy0 : b₁.y₀ = b₂.y₀ := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hin : ((x, b₂.y₀), true) ∈ interiorWalls b₁ :=
-        mem_interiorWalls_horiz hx1 hx1' hlt (by omega)
-      have hrim : ((x, b₂.y₀), true) ∈ rim b₂ :=
-        mem_rim_horiz hx2 hx2' (Or.inl rfl)
-      exact Finset.disjoint_left.mp h₁.2.2.2 hin (h₂.2.2.1 hrim)
-    · have hin : ((x, b₁.y₀), true) ∈ interiorWalls b₂ :=
-        mem_interiorWalls_horiz hx2 hx2' hgt (by omega)
-      have hrim : ((x, b₁.y₀), true) ∈ rim b₁ :=
-        mem_rim_horiz hx1 hx1' (Or.inl rfl)
-      exact Finset.disjoint_left.mp h₂.2.2.2 hin (h₁.2.2.1 hrim)
-  have hy1_eq : b₁.y₁ = b₂.y₁ := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hin : ((x, b₁.y₁), true) ∈ interiorWalls b₂ :=
-        mem_interiorWalls_horiz hx2 hx2' (by omega) hlt
-      have hrim : ((x, b₁.y₁), true) ∈ rim b₁ :=
-        mem_rim_horiz hx1 hx1' (Or.inr rfl)
-      exact Finset.disjoint_left.mp h₂.2.2.2 hin (h₁.2.2.1 hrim)
-    · have hin : ((x, b₂.y₁), true) ∈ interiorWalls b₁ :=
-        mem_interiorWalls_horiz hx1 hx1' (by omega) hgt
-      have hrim : ((x, b₂.y₁), true) ∈ rim b₂ :=
-        mem_rim_horiz hx2 hx2' (Or.inr rfl)
-      exact Finset.disjoint_left.mp h₁.2.2.2 hin (h₂.2.2.1 hrim)
-  cases b₁; cases b₂
-  simp only at hx0 hx1_eq hy0 hy1_eq
-  subst hx0; subst hx1_eq; subst hy0; subst hy1_eq; rfl
-
-/-- Monotonicity of faces under `next`: once a rectangular face is enclosed, no future toothpick
-can ever enter its interior. -/
-lemma faceW_next {s : Finset Stick} {b : Box} (hb : faceW (walls s) b) :
-    faceW (walls (next s)) b := by
-  refine ⟨hb.1, hb.2.1, ?_, ?_⟩
-  · intro w hw
-    have hw' := hb.2.2.1 hw
-    simp only [walls, mem_biUnion] at hw' ⊢
-    rcases hw' with ⟨u, hu, hwu⟩
-    exact ⟨u, mem_union_left _ hu, hwu⟩
-  · rw [Finset.disjoint_left]
-    intro w hwin hwnext
-    simp only [walls, mem_biUnion] at hwnext
-    rcases hwnext with ⟨u, hu, hwu⟩
-    simp only [next, mem_union] at hu
-    rcases hu with hus | hunew
-    · exact Finset.disjoint_left.mp hb.2.2.2 hwin (mem_biUnion.mpr ⟨u, hus, hwu⟩)
-    · simp only [mem_biUnion, mem_image, mem_filter] at hunew
-      rcases hunew with ⟨v, hvs, p, ⟨hpends, hpexp⟩, rfl⟩
-      rcases p with ⟨x, y⟩
-      rcases v with ⟨⟨vx, vy⟩, vo⟩
-      cases vo
-      · -- v is vertical, so new stick u = ((x, y), true) is horizontal
-        simp only [Bool.not_false, ↓reduceIte, mem_insert, mem_singleton] at hwu
-        simp only [ends, Bool.false_eq_true, ↓reduceIte, mem_insert, mem_singleton,
-          Prod.mk.injEq] at hpends
-        have hbounds : b.x₀ ≤ x ∧ x ≤ b.x₁ ∧ b.y₀ < y ∧ y < b.y₁ := by
-          rcases hwu with rfl | rfl <;> rw [mem_interiorWalls_iff] at hwin <;>
-            simp only [↓reduceIte] at hwin <;> omega
-        by_cases hx_int : b.x₀ < x ∧ x < b.x₁
-        · -- Strictly inside b: v puts a vertical wall inside interiorWalls b
-          rcases hpends with ⟨hx_eq, hy_eq⟩ | ⟨hx_eq, hy_eq⟩
-          · have hvw : ((vx, vy - 1), false) ∈ walls s := by
-              rw [mem_walls_iff]; simp only [Bool.false_eq_true, ↓reduceIte]
-              left; convert hvs using 1; simp
-            have hvin : ((vx, vy - 1), false) ∈ interiorWalls b :=
-              mem_interiorWalls_vert (by omega) (by omega) (by omega) (by omega)
-            exact Finset.disjoint_left.mp hb.2.2.2 hvin hvw
-          · have hvw : ((vx, vy), false) ∈ walls s := by
-              rw [mem_walls_iff]; simp only [Bool.false_eq_true, ↓reduceIte]
-              right; exact hvs
-            have hvin : ((vx, vy), false) ∈ interiorWalls b :=
-              mem_interiorWalls_vert (by omega) (by omega) (by omega) (by omega)
-            exact Finset.disjoint_left.mp hb.2.2.2 hvin hvw
-        · -- On the left or right vertical rim of b: (x, y) is covered by two walls on rim b
-          have hx_edge : x = b.x₀ ∨ x = b.x₁ := by omega
-          have hw1 : ((x, y - 1), false) ∈ walls s :=
-            hb.2.2.1 (mem_rim_vert (by omega) (by omega) hx_edge)
-          have hw2 : ((x, y), false) ∈ walls s :=
-            hb.2.2.1 (mem_rim_vert (by omega) (by omega) hx_edge)
-          rw [mem_walls_iff] at hw1 hw2
-          simp only [Bool.false_eq_true, ↓reduceIte] at hw1 hw2
-          have h1 : ((x, y), false) ∈ s ∨ ((x, y - 1), false) ∈ s := by
-            rcases hw1 with h | h
-            · left; convert h using 1; simp
-            · right; exact h
-          have h2 : ((x, y + 1), false) ∈ s ∨ ((x, y), false) ∈ s := hw2
-          have hnot_center : ((x, y), false) ≠ ((vx, vy), false) := by
-            intro hEq
-            simp only [Prod.mk.injEq, and_true] at hEq
-            rcases hpends with ⟨hx_eq, hy_eq⟩ | ⟨hx_eq, hy_eq⟩ <;> omega
-          have hocc_mid : (x, y) ∈ occupied ((x, y), false) := by
-            simp [occupied]
-          have hocc_lo : (x, y) ∈ occupied ((x, y - 1), false) := by
-            simp [occupied, ends]
-          have hocc_hi : (x, y) ∈ occupied ((x, y + 1), false) := by
-            simp [occupied, ends]
-          rcases h1 with hm | hlo
-          · exact hpexp ((x, y), false) (mem_erase.mpr ⟨hnot_center, hm⟩) hocc_mid
-          · rcases h2 with hhi | hm
-            · by_cases hEq : ((x, y - 1), false) = ((vx, vy), false)
-              · have hne : ((x, y + 1), false) ≠ ((vx, vy), false) := by
-                  intro hEq2
-                  simp only [Prod.mk.injEq, and_true] at hEq hEq2
-                  omega
-                exact hpexp ((x, y + 1), false) (mem_erase.mpr ⟨hne, hhi⟩) hocc_hi
-              · exact hpexp ((x, y - 1), false) (mem_erase.mpr ⟨hEq, hlo⟩) hocc_lo
-            · exact hpexp ((x, y), false) (mem_erase.mpr ⟨hnot_center, hm⟩) hocc_mid
-      · -- v is horizontal, so new stick u = ((x, y), false) is vertical
-        simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, mem_insert, mem_singleton] at hwu
-        simp only [ends, ↓reduceIte, mem_insert, mem_singleton, Prod.mk.injEq] at hpends
-        have hbounds : b.x₀ < x ∧ x < b.x₁ ∧ b.y₀ ≤ y ∧ y ≤ b.y₁ := by
-          rcases hwu with rfl | rfl <;> rw [mem_interiorWalls_iff] at hwin <;>
-            simp only [Bool.false_eq_true, ↓reduceIte] at hwin <;> omega
-        by_cases hy_int : b.y₀ < y ∧ y < b.y₁
-        · rcases hpends with ⟨hx_eq, hy_eq⟩ | ⟨hx_eq, hy_eq⟩
-          · have hvw : ((vx - 1, vy), true) ∈ walls s := by
-              rw [mem_walls_iff]; simp only [↓reduceIte]
-              left; convert hvs using 1; simp
-            have hvin : ((vx - 1, vy), true) ∈ interiorWalls b :=
-              mem_interiorWalls_horiz (by omega) (by omega) (by omega) (by omega)
-            exact Finset.disjoint_left.mp hb.2.2.2 hvin hvw
-          · have hvw : ((vx, vy), true) ∈ walls s := by
-              rw [mem_walls_iff]; simp only [↓reduceIte]
-              right; exact hvs
-            have hvin : ((vx, vy), true) ∈ interiorWalls b :=
-              mem_interiorWalls_horiz (by omega) (by omega) (by omega) (by omega)
-            exact Finset.disjoint_left.mp hb.2.2.2 hvin hvw
-        · have hy_edge : y = b.y₀ ∨ y = b.y₁ := by omega
-          have hw1 : ((x - 1, y), true) ∈ walls s :=
-            hb.2.2.1 (mem_rim_horiz (by omega) (by omega) hy_edge)
-          have hw2 : ((x, y), true) ∈ walls s :=
-            hb.2.2.1 (mem_rim_horiz (by omega) (by omega) hy_edge)
-          rw [mem_walls_iff] at hw1 hw2
-          simp only [↓reduceIte] at hw1 hw2
-          have h1 : ((x, y), true) ∈ s ∨ ((x - 1, y), true) ∈ s := by
-            rcases hw1 with h | h
-            · left; convert h using 1; simp
-            · right; exact h
-          have h2 : ((x + 1, y), true) ∈ s ∨ ((x, y), true) ∈ s := hw2
-          have hnot_center : ((x, y), true) ≠ ((vx, vy), true) := by
-            intro hEq
-            simp only [Prod.mk.injEq, and_true] at hEq
-            rcases hpends with ⟨hx_eq, hy_eq⟩ | ⟨hx_eq, hy_eq⟩ <;> omega
-          have hocc_mid : (x, y) ∈ occupied ((x, y), true) := by simp [occupied]
-          have hocc_lo : (x, y) ∈ occupied ((x - 1, y), true) := by simp [occupied, ends]
-          have hocc_hi : (x, y) ∈ occupied ((x + 1, y), true) := by simp [occupied, ends]
-          rcases h1 with hm | hlo
-          · exact hpexp ((x, y), true) (mem_erase.mpr ⟨hnot_center, hm⟩) hocc_mid
-          · rcases h2 with hhi | hm
-            · by_cases hEq : ((x - 1, y), true) = ((vx, vy), true)
-              · have hne : ((x + 1, y), true) ≠ ((vx, vy), true) := by
-                  intro hEq2
-                  simp only [Prod.mk.injEq, and_true] at hEq hEq2
-                  omega
-                exact hpexp ((x + 1, y), true) (mem_erase.mpr ⟨hne, hhi⟩) hocc_hi
-              · exact hpexp ((x - 1, y), true) (mem_erase.mpr ⟨hEq, hlo⟩) hocc_lo
-            · exact hpexp ((x, y), true) (mem_erase.mpr ⟨hnot_center, hm⟩) hocc_mid
-
-lemma face_zero_false (b : Box) : ¬ face 0 b := by
-  intro hb
-  have hmem : ((b.x₀, b.y₀), true) ∈ rim b := mem_rim_horiz (le_refl _) hb.1 (Or.inl rfl)
-  have hw := hb.2.2.1 hmem
-  simp [stage, walls] at hw
-
-lemma face_mono {n m : ℕ} {b : Box} (hnm : n ≤ m) (hb : face n b) : face m b := by
-  by_cases hn : n = 0
-  · subst hn; exact absurd hb (face_zero_false b)
-  · induction m with
-    | zero => omega
-    | succ m ih =>
-      by_cases hEq : n = m + 1
-      · subst hEq; exact hb
-      · have hle : n ≤ m := by omega
-        have hbm : face m b := ih hle
-        have hm0 : m ≠ 0 := by omega
-        change faceW (walls (stage (m + 1))) b
-        simp only [stage, hm0, ↓reduceIte]
-        exact faceW_next hbm
-
-/-- Rigid dihedral isometry on grid points. -/
-def mapPt (sw fx fy : Bool) (p q : Pt) : Pt :=
-  let r := if sw then (q.2, q.1) else q
-  (p.1 + (if fx then -r.1 else r.1), p.2 + (if fy then -r.2 else r.2))
-
-/-- Rigid dihedral isometry on toothpicks. -/
-def mapStick (sw fx fy : Bool) (p : Pt) (u : Stick) : Stick :=
-  (mapPt sw fx fy p u.1, xor sw u.2)
-
-/-- Rigid dihedral isometry on unit walls. -/
-def mapWall (sw fx fy : Bool) (p : Pt) (w : Stick) : Stick :=
-  let q := mapPt sw fx fy p w.1
-  if xor sw w.2 then
-    ((if fx then q.1 - 1 else q.1, q.2), true)
-  else
-    ((q.1, if fy then q.2 - 1 else q.2), false)
-
-lemma mapPt_injective (sw fx fy : Bool) (p : Pt) : Function.Injective (mapPt sw fx fy p) := by
-  rintro ⟨x1, y1⟩ ⟨x2, y2⟩ h
-  cases sw <;> cases fx <;> cases fy <;>
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at h ⊢ <;>
-    constructor <;> omega
-
-lemma mapStick_injective (sw fx fy : Bool) (p : Pt) : Function.Injective (mapStick sw fx fy p) := by
-  rintro ⟨q1, o1⟩ ⟨q2, o2⟩ h
-  simp only [mapStick, Prod.mk.injEq] at h
-  have hq := mapPt_injective sw fx fy p h.1
-  cases sw <;> cases o1 <;> cases o2 <;> simp_all
-
-lemma mapWall_injective (sw fx fy : Bool) (p : Pt) : Function.Injective (mapWall sw fx fy p) := by
-  rintro ⟨⟨x1, y1⟩, o1⟩ ⟨⟨x2, y2⟩, o2⟩ h
-  cases sw <;> cases fx <;> cases fy <;> cases o1 <;> cases o2 <;>
-    simp [mapWall, mapPt] at h ⊢ <;> omega
-
-lemma place_injective (sw fx fy : Bool) (p : Pt) : Function.Injective (place sw fx fy p) := by
-  rintro ⟨a0, b0, a1, b1⟩ ⟨c0, d0, c1, d1⟩ h
-  cases sw <;> cases fx <;> cases fy <;>
-    simp only [place, Bool.false_eq_true, ↓reduceIte, Box.mk.injEq] at h ⊢ <;>
-    omega
-
-lemma place_comp (u1 v1 w1 u2 v2 w2 : Bool) (p1 p2 : Pt) :
-    ∃ u3 v3 w3 : Bool, ∃ p3 : Pt, ∀ b : Box,
-      place u1 v1 w1 p1 (place u2 v2 w2 p2 b) = place u3 v3 w3 p3 b := by
-  refine ⟨xor u1 u2, xor v1 (if u1 then w2 else v2), xor w1 (if u1 then v2 else w2),
-    mapPt u1 v1 w1 p1 p2, fun b => ?_⟩
-  rcases b with ⟨x0, y0, x1, y1⟩
-  cases u1 <;> cases v1 <;> cases w1 <;> cases u2 <;> cases v2 <;> cases w2 <;>
-    simp only [place, mapPt, Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true,
-      Bool.false_eq_true, ↓reduceIte, Box.mk.injEq] <;> omega
-
-lemma isHidden_image_place {s : ℕ} {g : Finset Box} (hg : IsHidden s g)
-    (u v w : Bool) (p : Pt) : IsHidden s (g.image (place u v w p)) := by
-  rcases hg with ⟨u2, v2, w2, p2, rfl⟩
-  rcases place_comp u v w u2 v2 w2 p p2 with ⟨u3, v3, w3, p3, hcomp⟩
-  refine ⟨u3, v3, w3, p3, ?_⟩
-  rw [Finset.image_image]
-  congr 1
-  funext b
-  exact hcomp b
-
-def invPt (sw fx fy : Bool) (p q : Pt) : Pt :=
-  let a := if fx then p.1 - q.1 else q.1 - p.1
-  let b := if fy then p.2 - q.2 else q.2 - p.2
-  if sw then (b, a) else (a, b)
-
-def invWall (sw fx fy : Bool) (p : Pt) (w : Stick) : Stick :=
-  let q := if w.2 then
-    (if fx then w.1.1 + 1 else w.1.1, w.1.2)
-  else
-    (w.1.1, if fy then w.1.2 + 1 else w.1.2)
-  (invPt sw fx fy p q, xor sw w.2)
-
-lemma mapWall_invWall (sw fx fy : Bool) (p : Pt) (w : Stick) :
-    mapWall sw fx fy p (invWall sw fx fy p w) = w := by
-  rcases w with ⟨⟨x, y⟩, o⟩
-  cases sw <;> cases fx <;> cases fy <;> cases o <;>
-    simp [mapWall, invWall, mapPt, invPt] <;> omega
-
-lemma ends_mapStick (sw fx fy : Bool) (p : Pt) (u : Stick) :
-    ends (mapStick sw fx fy p u) = (ends u).image (mapPt sw fx fy p) := by
-  rcases u with ⟨⟨x, y⟩, o⟩
-  cases sw <;> cases fx <;> cases fy <;> cases o <;>
-    ext ⟨a, b⟩ <;> simp [mapStick, mapPt, ends] <;> omega
-
-lemma occupied_mapStick (sw fx fy : Bool) (p : Pt) (u : Stick) :
-    occupied (mapStick sw fx fy p u) = (occupied u).image (mapPt sw fx fy p) := by
-  rw [occupied, occupied, image_insert, ← ends_mapStick]
-  rfl
-
-lemma walls_singleton_mapStick (sw fx fy : Bool) (p : Pt) (u : Stick) :
-    walls {mapStick sw fx fy p u} = (walls {u}).image (mapWall sw fx fy p) := by
-  rcases u with ⟨⟨x, y⟩, o⟩
-  cases sw <;> cases fx <;> cases fy <;> cases o <;>
-    (ext ⟨⟨a, b⟩, h⟩; simp only [walls, singleton_biUnion, mapStick, mapWall, mapPt,
-      image_insert, image_singleton, mem_insert, mem_singleton, Prod.mk.injEq,
-      Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true, Bool.false_eq_true,
-      Bool.true_eq_false, ↓reduceIte];
-     constructor <;> rintro (⟨⟨h1, h2⟩, rfl⟩ | ⟨⟨h1, h2⟩, rfl⟩) <;>
-       first | (left; exact ⟨⟨by omega, by omega⟩, rfl⟩) | (right; exact ⟨⟨by omega, by omega⟩, rfl⟩))
-
-lemma walls_image_mapStick (sw fx fy : Bool) (p : Pt) (s : Finset Stick) :
-    walls (s.image (mapStick sw fx fy p)) = (walls s).image (mapWall sw fx fy p) := by
-  ext w
-  simp only [walls, mem_biUnion, mem_image]
-  constructor
-  · rintro ⟨_, ⟨u, hu, rfl⟩, hw⟩
-    have h1 : w ∈ walls {mapStick sw fx fy p u} := by simpa [walls] using hw
-    rw [walls_singleton_mapStick, mem_image] at h1
-    rcases h1 with ⟨w0, hw0, rfl⟩
-    simp only [walls, singleton_biUnion] at hw0
-    exact ⟨w0, ⟨u, hu, hw0⟩, rfl⟩
-  · rintro ⟨w0, ⟨u, hu, hw0⟩, rfl⟩
-    have h1 : mapWall sw fx fy p w0 ∈ (walls {u}).image (mapWall sw fx fy p) :=
-      mem_image_of_mem _ (by simpa [walls] using hw0)
-    rw [← walls_singleton_mapStick] at h1
-    simp only [walls, singleton_biUnion] at h1
-    exact ⟨mapStick sw fx fy p u, ⟨u, hu, rfl⟩, h1⟩
-
-lemma rim_place (sw fx fy : Bool) (p : Pt) (b : Box) :
-    rim (place sw fx fy p b) = (rim b).image (mapWall sw fx fy p) := by
-  ext w
-  rw [mem_rim_iff, mem_image]
-  constructor
-  · intro hw
-    refine ⟨invWall sw fx fy p w, ?_, mapWall_invWall sw fx fy p w⟩
-    rw [mem_rim_iff]
-    rcases w with ⟨⟨wx, wy⟩, wo⟩
-    cases sw <;> cases fx <;> cases fy <;> cases wo <;>
-      simp only [place, invWall, invPt, Bool.xor_false, Bool.xor_true, Bool.not_false,
-        Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hw ⊢ <;> omega
-  · rintro ⟨⟨⟨x, y⟩, o⟩, hr, rfl⟩
-    rw [mem_rim_iff] at hr
-    cases sw <;> cases fx <;> cases fy <;> cases o <;>
-      simp only [mapWall, mapPt, place, Bool.xor_false, Bool.xor_true, Bool.not_false,
-        Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr ⊢ <;> omega
-
-lemma interiorWalls_place (sw fx fy : Bool) (p : Pt) (b : Box) :
-    interiorWalls (place sw fx fy p b) = (interiorWalls b).image (mapWall sw fx fy p) := by
-  ext w
-  rw [mem_interiorWalls_iff, mem_image]
-  constructor
-  · intro hw
-    refine ⟨invWall sw fx fy p w, ?_, mapWall_invWall sw fx fy p w⟩
-    rw [mem_interiorWalls_iff]
-    rcases w with ⟨⟨wx, wy⟩, wo⟩
-    cases sw <;> cases fx <;> cases fy <;> cases wo <;>
-      simp only [place, invWall, invPt, Bool.xor_false, Bool.xor_true, Bool.not_false,
-        Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hw ⊢ <;> omega
-  · rintro ⟨⟨⟨x, y⟩, o⟩, hr, rfl⟩
-    rw [mem_interiorWalls_iff] at hr
-    cases sw <;> cases fx <;> cases fy <;> cases o <;>
-      simp only [mapWall, mapPt, place, Bool.xor_false, Bool.xor_true, Bool.not_false,
-        Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr ⊢ <;> omega
-
-lemma faceW_image_mapWall {W : Finset Stick} {b : Box}
-    (sw fx fy : Bool) (p : Pt) (hb : faceW W b) :
-    faceW (W.image (mapWall sw fx fy p)) (place sw fx fy p b) := by
-  have hbx := hb.1
-  have hby := hb.2.1
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · cases sw <;> cases fx <;> cases fy <;> simp only [place, Bool.false_eq_true, ↓reduceIte] <;>
-      omega
-  · cases sw <;> cases fx <;> cases fy <;> simp only [place, Bool.false_eq_true, ↓reduceIte] <;>
-      omega
-  · rw [rim_place]
-    exact Finset.image_subset_image hb.2.2.1
-  · rw [interiorWalls_place, Finset.disjoint_left]
-    intro w hw1 hw2
-    rcases mem_image.mp hw1 with ⟨w1, hw1', rfl⟩
-    rcases mem_image.mp hw2 with ⟨w2, hw2', hEq⟩
-    have := mapWall_injective sw fx fy p hEq
-    subst this
-    exact Finset.disjoint_left.mp hb.2.2.2 hw1' hw2'
-
-/-!
-## Layer 2: Corner Automaton `Q` and Self-Similar Block `B`
--/
-
-/-- The L-shaped blocked quadrant `{ (x, y) | x ≤ -1 ∧ y ≤ 0 }`. -/
-def blocked (p : Pt) : Prop := p.1 ≤ -1 ∧ p.2 ≤ 0
-
-instance instDecidablePredBlocked : DecidablePred blocked :=
-  fun p => inferInstanceAs (Decidable (p.1 ≤ -1 ∧ p.2 ≤ 0))
-
-/-- New sticks added in one step, avoiding points satisfying `blk`. -/
-def stepFrom (blk : Pt → Prop) [DecidablePred blk] (s : Finset Stick) : Finset Stick :=
-  s.biUnion fun u =>
-    ((ends u).filter fun p => ¬ blk p ∧ ∀ v ∈ s.erase u, p ∉ occupied v).image
-      fun p => (p, !u.2)
-
-lemma next_eq_union_stepFrom (s : Finset Stick) :
-    next s = s ∪ stepFrom (fun _ => False) s := by
-  ext u
-  simp [next, stepFrom]
-
-def nextQ (s : Finset Stick) : Finset Stick :=
-  s ∪ stepFrom blocked s
-
-def Q : ℕ → Finset Stick
-  | 0 => ∅
-  | n + 1 => if n = 0 then {((0, 0), false)} else nextQ (Q n)
-
-lemma Q_zero : Q 0 = ∅ := rfl
-lemma Q_one : Q 1 = {((0, 0), false)} := rfl
-lemma Q_succ_succ (n : ℕ) : Q (n + 2) = nextQ (Q (n + 1)) := rfl
-
-lemma Q_mono {a b : ℕ} (hab : a ≤ b) : Q a ⊆ Q b := by
-  induction b with
-  | zero =>
-    have ha : a = 0 := by omega
-    subst ha; exact Subset.rfl
-  | succ b ih =>
-    by_cases hEq : a = b + 1
-    · subst hEq; exact Subset.rfl
-    · have hle : a ≤ b := by omega
-      have hsub := ih hle
-      cases b with
-      | zero =>
-        have ha : a = 0 := by omega
-        subst ha; simp [Q]
-      | succ k =>
-        exact hsub.trans subset_union_left
-
-lemma mem_Q_one_of_pos {t : ℕ} (ht : 1 ≤ t) : ((0, 0), false) ∈ Q t :=
-  Q_mono ht (by simp [Q_one])
-
-lemma Q_stepFrom_ne_origin {t : ℕ} (ht : 1 ≤ t) {v : Stick} (hv : v ∈ Q t) {p : Pt}
-    (hend : p ∈ ends v) (hexp : ∀ w ∈ (Q t).erase v, p ∉ occupied w) : p ≠ (0, 0) := by
-  intro hp
-  subst hp
-  have horig : ((0, 0), false) ∈ Q t := mem_Q_one_of_pos ht
-  by_cases hEq : ((0, 0), false) = v
-  · subst hEq; simp [ends] at hend
-  · exact hexp ((0, 0), false) (mem_erase.mpr ⟨hEq, horig⟩) (by simp [occupied])
-
-lemma mem_stepFrom_iff {blk : Pt → Prop} [DecidablePred blk] {s : Finset Stick} {u : Stick} :
-    u ∈ stepFrom blk s ↔
-      ∃ v ∈ s, u.1 ∈ ends v ∧ u.2 = !v.2 ∧ ¬ blk u.1 ∧
-        ∀ w ∈ s.erase v, u.1 ∉ occupied w := by
-  simp only [stepFrom, mem_biUnion, mem_image, mem_filter]
-  constructor
-  · rintro ⟨v, hv, p, ⟨hp1, hp2, hp3⟩, rfl⟩
-    exact ⟨v, hv, hp1, rfl, hp2, hp3⟩
-  · rintro ⟨v, hv, h1, h2, h3, h4⟩
-    exact ⟨v, hv, u.1, ⟨h1, h3, h4⟩, Prod.ext rfl h2.symm⟩
-
-lemma occupied_of_mem_walls_horiz {s : Finset Stick} {x y : ℤ}
-    (hw : ((x, y), true) ∈ walls s) :
-    (∃ u ∈ s, (x, y) ∈ occupied u) ∧ (∃ u ∈ s, (x + 1, y) ∈ occupied u) := by
-  rw [mem_walls_iff] at hw
-  simp only [↓reduceIte] at hw
-  rcases hw with h1 | h2
-  · exact ⟨⟨((x + 1, y), true), h1, by simp [occupied, ends]⟩,
-           ⟨((x + 1, y), true), h1, by simp [occupied]⟩⟩
-  · exact ⟨⟨((x, y), true), h2, by simp [occupied]⟩,
-           ⟨((x, y), true), h2, by simp [occupied, ends]⟩⟩
-
-lemma occupied_of_mem_walls_vert {s : Finset Stick} {x y : ℤ}
-    (hw : ((x, y), false) ∈ walls s) :
-    (∃ u ∈ s, (x, y) ∈ occupied u) ∧ (∃ u ∈ s, (x, y + 1) ∈ occupied u) := by
-  rw [mem_walls_iff] at hw
-  simp only [Bool.false_eq_true, ↓reduceIte] at hw
-  rcases hw with h1 | h2
-  · exact ⟨⟨((x, y + 1), false), h1, by simp [occupied, ends]⟩,
-           ⟨((x, y + 1), false), h1, by simp [occupied]⟩⟩
-  · exact ⟨⟨((x, y), false), h2, by simp [occupied]⟩,
-           ⟨((x, y), false), h2, by simp [occupied, ends]⟩⟩
-
-lemma mapStick_not_orient (sw fx fy : Bool) (p : Pt) (q : Pt) (o : Bool) :
-    (mapPt sw fx fy p q, !(mapStick sw fx fy p (q, o)).2) = mapStick sw fx fy p (q, !o) := by
-  cases sw <;> cases o <;> simp [mapStick]
-
-/-- Key locality lemma: how an isometrically embedded piece `C₀.image f ⊆ S` contributes to
-`stepFrom blk S`. -/
-lemma piece_stepFrom_iff {blk : Pt → Prop} [DecidablePred blk]
-    (sw fx fy : Bool) (p₀ : Pt) {C₀ S : Finset Stick}
-    (hsub : C₀.image (mapStick sw fx fy p₀) ⊆ S) {v : Stick} (hv : v ∈ C₀) {u : Stick} :
-    (u.1 ∈ ends (mapStick sw fx fy p₀ v) ∧ u.2 = !(mapStick sw fx fy p₀ v).2 ∧
-      ¬ blk u.1 ∧ ∀ w ∈ S.erase (mapStick sw fx fy p₀ v), u.1 ∉ occupied w) ↔
-    (∃ q ∈ ends v, u = mapStick sw fx fy p₀ (q, !v.2) ∧
-      ¬ blk (mapPt sw fx fy p₀ q) ∧
-      (∀ w₀ ∈ C₀.erase v, q ∉ occupied w₀) ∧
-      (∀ w ∈ S, w ∉ C₀.image (mapStick sw fx fy p₀) → mapPt sw fx fy p₀ q ∉ occupied w)) := by
-  rcases v with ⟨vp, vo⟩
-  let f := mapStick sw fx fy p₀
-  let fp := mapPt sw fx fy p₀
-  have hfinj : Function.Injective f := mapStick_injective sw fx fy p₀
-  have hfpinj : Function.Injective fp := mapPt_injective sw fx fy p₀
-  constructor
-  · rintro ⟨hend, ho, hblk, hexp⟩
-    rw [ends_mapStick, mem_image] at hend
-    rcases hend with ⟨q, hq, hqu⟩
-    refine ⟨q, hq, ?_, ?_, ?_, ?_⟩
-    · apply Prod.ext
-      · exact hqu.symm
-      · rw [ho]; cases sw <;> cases vo <;> simp [mapStick]
-    · rwa [hqu]
-    · intro w₀ hw₀ hmem
-      have hw₀_ne : w₀ ≠ (vp, vo) := (mem_erase.mp hw₀).1
-      have hw₀_in : w₀ ∈ C₀ := (mem_erase.mp hw₀).2
-      have hfw : f w₀ ∈ S.erase (f (vp, vo)) :=
-        mem_erase.mpr ⟨fun h => hw₀_ne (hfinj h), hsub (mem_image_of_mem f hw₀_in)⟩
-      have hocc : mapPt sw fx fy p₀ q ∈ occupied (f w₀) := by
-        rw [occupied_mapStick]
-        exact mem_image_of_mem (mapPt sw fx fy p₀) hmem
-      rw [hqu] at hocc
-      exact hexp (f w₀) hfw hocc
-    · intro w hwS hwNot hocc
-      have hne : w ≠ f (vp, vo) := fun h => hwNot (h ▸ mem_image_of_mem f hv)
-      rw [hqu] at hocc
-      exact hexp w (mem_erase.mpr ⟨hne, hwS⟩) hocc
-  · rintro ⟨q, hq, rfl, hblk, hexpC, hexpOut⟩
-    refine ⟨?_, ?_, hblk, ?_⟩
-    · rw [ends_mapStick]
-      exact mem_image_of_mem fp hq
-    · cases sw <;> cases vo <;> simp [mapStick]
-    · intro w hw hocc
-      have hne : w ≠ f (vp, vo) := (mem_erase.mp hw).1
-      have hwS : w ∈ S := (mem_erase.mp hw).2
-      by_cases hwC : w ∈ C₀.image f
-      · rcases mem_image.mp hwC with ⟨w₀, hw₀C, rfl⟩
-        have hw₀ne : w₀ ≠ (vp, vo) := fun h => hne (by rw [h])
-        rw [occupied_mapStick, mem_image] at hocc
-        rcases hocc with ⟨q', hq', hq'eq⟩
-        have : q' = q := hfpinj hq'eq
-        subst this
-        exact hexpC w₀ (mem_erase.mpr ⟨hw₀ne, hw₀C⟩) hq'
-      · exact hexpOut w hwS hwC hocc
-
-/-- The three child isometries of `B j` inside `B (j + 1)`. -/
-def tNE (m : ℤ) : Stick → Stick := mapStick false false false (m, m)
-def tNW (m : ℤ) : Stick → Stick := mapStick false true false (-m, m)
-def tSE (m : ℤ) : Stick → Stick := mapStick true false true (m - 1, -m)
-
-def pNE (m : ℤ) : Pt → Pt := mapPt false false false (m, m)
-def pNW (m : ℤ) : Pt → Pt := mapPt false true false (-m, m)
-def pSE (m : ℤ) : Pt → Pt := mapPt true false true (m - 1, -m)
-
-lemma pNE_apply (m : ℤ) (q : Pt) : pNE m q = (m + q.1, m + q.2) := by
-  simp [pNE, mapPt]
-lemma pNW_apply (m : ℤ) (q : Pt) : pNW m q = (-m - q.1, m + q.2) := by
-  simp [pNW, mapPt]; omega
-lemma pSE_apply (m : ℤ) (q : Pt) : pSE m q = (m - 1 + q.2, -m - q.1) := by
-  simp [pSE, mapPt]; omega
-
-/-- Recursive definition of the self-similar corner block `B j` (`j ≥ 1`). -/
-def B : ℕ → Finset Stick
-  | 0 => ∅
-  | 1 => {((0, 0), false), ((0, 1), true)}
-  | j + 2 =>
-    let m : ℤ := (2 : ℤ) ^ j
-    B (j + 1) ∪ (B (j + 1)).image (tNE m) ∪ (B (j + 1)).image (tNW m) ∪ (B (j + 1)).image (tSE m)
-
-lemma B_one : B 1 = {((0, 0), false), ((0, 1), true)} := rfl
-
-lemma B_succ (j : ℕ) (hj : 1 ≤ j) :
-    B (j + 1) =
-      B j ∪ (B j).image (tNE (2 ^ (j - 1))) ∪
-      (B j).image (tNW (2 ^ (j - 1))) ∪ (B j).image (tSE (2 ^ (j - 1))) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
-  simp [B]
-
-lemma mem_B_origin {j : ℕ} (hj : 1 ≤ j) : ((0, 0), false) ∈ B j := by
-  induction j with
-  | zero => omega
-  | succ k ih =>
-    cases k with
-    | zero => simp [B_one]
-    | succ k' =>
-      rw [B_succ (k' + 1) (by omega)]
-      exact mem_union_left _ (mem_union_left _ (mem_union_left _ (ih (by omega))))
-
-/-- Full inductive invariant for `Q` and `B` at level `j ≥ 2` (`m = 2^(j-1)`, `n = 2^j`). -/
-structure QInv (j : ℕ) : Prop where
-  q_eq : Q (2 ^ j) = insert ((2 ^ (j - 1) - 1, -(2 ^ (j - 1))), true) (B j)
-  q_sub : Q (2 ^ j - 1) ⊆ B j
-  q_extra_not_mem : ((2 ^ (j - 1) - 1, -(2 ^ (j - 1))), true) ∉ B j
-  b_bounds : ∀ u ∈ B j, ∀ p ∈ occupied u,
-    -(2 ^ (j - 1) : ℤ) ≤ p.1 ∧ p.1 ≤ 2 ^ (j - 1) ∧
-    -(2 ^ (j - 1) : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ^ (j - 1) ∧
-    ¬ (p.1 ≤ -2 ∧ p.2 ≤ -1) ∧
-    (p.1 = -(2 ^ (j - 1) : ℤ) → p.2 = 2 ^ (j - 1)) ∧
-    (p.1 = 2 ^ (j - 1) → p.2 = 2 ^ (j - 1)) ∧
-    (p.2 = -(2 ^ (j - 1) : ℤ) → p.1 = 2 ^ (j - 1) - 1)
-  q_bounds : ∀ t, t ≤ 2 ^ j - 1 → ∀ u ∈ Q t, ∀ p ∈ occupied u,
-    -(2 ^ (j - 1) : ℤ) + 1 ≤ p.1 ∧ p.1 ≤ 2 ^ (j - 1) - 1 ∧
-    -(2 ^ (j - 1) : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ^ (j - 1) ∧
-    ¬ (p.1 ≤ -2 ∧ p.2 ≤ -1) ∧
-    (p.2 = -(2 ^ (j - 1) : ℤ) → p.1 = 2 ^ (j - 1) - 1) ∧
-    (t ≤ 2 ^ j - 2 → -(2 ^ (j - 1) : ℤ) + 1 ≤ p.2)
-  wall_top : ∀ x : ℤ, -(2 ^ (j - 1) : ℤ) ≤ x → x < 2 ^ (j - 1) →
-    ((x, 2 ^ (j - 1)), true) ∈ walls (B j)
-  wall_right : ∀ y : ℤ, -(2 ^ (j - 1) : ℤ) ≤ y → y < 2 ^ (j - 1) →
-    ((2 ^ (j - 1) - 1, y), false) ∈ walls (B j)
-  wall_left : ∀ y : ℤ, 0 ≤ y → y < 2 ^ (j - 1) →
-    ((-(2 ^ (j - 1) : ℤ) + 1, y), false) ∈ walls (B j)
-  wall_bot : ∀ x : ℤ, -1 ≤ x → x < 2 ^ (j - 1) - 1 →
-    ((x, -(2 ^ (j - 1) : ℤ) + 1), true) ∈ walls (B j)
-  step_B : stepFrom blocked (B j) =
-    {((-(2 ^ (j - 1) : ℤ), 2 ^ (j - 1)), false),
-     ((2 ^ (j - 1), 2 ^ (j - 1)), false),
-     ((2 ^ (j - 1) - 1, -(2 ^ (j - 1))), true)}
-
-/-- Occupied boundary points of `B j` derived directly from its four solid walls. -/
-lemma QInv.occ_top {j : ℕ} (hj : 2 ≤ j) (h : QInv j) {x : ℤ}
-    (hx1 : -(2 ^ (j - 1) : ℤ) ≤ x) (hx2 : x ≤ 2 ^ (j - 1)) :
-    ∃ u ∈ B j, (x, (2 ^ (j - 1) : ℤ)) ∈ occupied u := by
-  have hm : (2 : ℤ) ≤ 2 ^ (j - 1) := by
-    have : 1 ≤ j - 1 := by omega
-    calc (2 : ℤ) = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ (j - 1) := pow_le_pow_right₀ (by norm_num) this
-  by_cases hlt : x < 2 ^ (j - 1)
-  · exact (occupied_of_mem_walls_horiz (h.wall_top x hx1 hlt)).1
-  · have hx : x = 2 ^ (j - 1) := by omega
-    subst hx
-    have h2 := (occupied_of_mem_walls_horiz (h.wall_top (2 ^ (j - 1) - 1) (by omega) (by omega))).2
-    simpa [sub_add_cancel] using h2
-
-lemma QInv.occ_right {j : ℕ} (hj : 2 ≤ j) (h : QInv j) {y : ℤ}
-    (hy1 : -(2 ^ (j - 1) : ℤ) ≤ y) (hy2 : y ≤ 2 ^ (j - 1)) :
-    ∃ u ∈ B j, ((2 ^ (j - 1) : ℤ) - 1, y) ∈ occupied u := by
-  have hm : (2 : ℤ) ≤ 2 ^ (j - 1) := by
-    have : 1 ≤ j - 1 := by omega
-    calc (2 : ℤ) = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ (j - 1) := pow_le_pow_right₀ (by norm_num) this
-  by_cases hlt : y < 2 ^ (j - 1)
-  · exact (occupied_of_mem_walls_vert (h.wall_right y hy1 hlt)).1
-  · have hy : y = 2 ^ (j - 1) := by omega
-    subst hy
-    have h2 := (occupied_of_mem_walls_vert (h.wall_right (2 ^ (j - 1) - 1) (by omega) (by omega))).2
-    simpa [sub_add_cancel] using h2
-
-lemma QInv.occ_left {j : ℕ} (hj : 2 ≤ j) (h : QInv j) {y : ℤ}
-    (hy1 : 0 ≤ y) (hy2 : y ≤ 2 ^ (j - 1)) :
-    ∃ u ∈ B j, (-(2 ^ (j - 1) : ℤ) + 1, y) ∈ occupied u := by
-  have hm : (2 : ℤ) ≤ 2 ^ (j - 1) := by
-    have : 1 ≤ j - 1 := by omega
-    calc (2 : ℤ) = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ (j - 1) := pow_le_pow_right₀ (by norm_num) this
-  by_cases hlt : y < 2 ^ (j - 1)
-  · exact (occupied_of_mem_walls_vert (h.wall_left y hy1 hlt)).1
-  · have hy : y = 2 ^ (j - 1) := by omega
-    subst hy
-    have h2 := (occupied_of_mem_walls_vert (h.wall_left (2 ^ (j - 1) - 1) (by omega) (by omega))).2
-    simpa [sub_add_cancel] using h2
-
-lemma QInv.occ_bot {j : ℕ} (hj : 2 ≤ j) (h : QInv j) {x : ℤ}
-    (hx1 : -1 ≤ x) (hx2 : x ≤ 2 ^ (j - 1) - 1) :
-    ∃ u ∈ B j, (x, -(2 ^ (j - 1) : ℤ) + 1) ∈ occupied u := by
-  have hm : (2 : ℤ) ≤ 2 ^ (j - 1) := by
-    have : 1 ≤ j - 1 := by omega
-    calc (2 : ℤ) = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ (j - 1) := pow_le_pow_right₀ (by norm_num) this
-  by_cases hlt : x < 2 ^ (j - 1) - 1
-  · exact (occupied_of_mem_walls_horiz (h.wall_bot x hx1 hlt)).1
-  · have hx : x = 2 ^ (j - 1) - 1 := by omega
-    subst hx
-    rcases (occupied_of_mem_walls_horiz (h.wall_bot (2 ^ (j - 1) - 2) (by omega) (by omega))).2 with ⟨u, hu, hocc⟩
-    exact ⟨u, hu, by convert hocc using 1; ext <;> dsimp <;> try omega⟩
-
-/-- Any `Q`-step from `Q (2^j - 1)` produces `B j` plus the single extra stick. -/
-lemma QInv.B_eq_union_erase {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    B j = Q (2 ^ j - 1) ∪ (stepFrom blocked (Q (2 ^ j - 1))).erase
-      ((2 ^ (j - 1) - 1, -(2 ^ (j - 1))), true) := by
-  have hpow : 2 ≤ 2 ^ j := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have hQstep : Q (2 ^ j) = Q (2 ^ j - 1) ∪ stepFrom blocked (Q (2 ^ j - 1)) := by
-    obtain ⟨r, hr⟩ : ∃ r, 2 ^ j = r + 2 := ⟨2 ^ j - 2, by omega⟩
-    rw [hr]; simp [Q_succ_succ, nextQ]
-  have hEq : insert ((2 ^ (j - 1) - 1, -(2 ^ (j - 1))), true) (B j) =
-      Q (2 ^ j - 1) ∪ stepFrom blocked (Q (2 ^ j - 1)) := by
-    rw [← h.q_eq, hQstep]
-  ext u
-  constructor
-  · intro hu
-    have hu_ne : u ≠ ((2 ^ (j - 1) - 1, -(2 ^ (j - 1))), true) :=
-      fun heq => h.q_extra_not_mem (heq ▸ hu)
-    have hmem : u ∈ Q (2 ^ j - 1) ∪ stepFrom blocked (Q (2 ^ j - 1)) := by
-      rw [← hEq]; exact mem_insert_of_mem hu
-    rcases mem_union.mp hmem with h1 | h2
-    · exact mem_union_left _ h1
-    · exact mem_union_right _ (mem_erase.mpr ⟨hu_ne, h2⟩)
-  · intro hu
-    rcases mem_union.mp hu with h1 | h2
-    · exact h.q_sub h1
-    · have hne := (mem_erase.mp h2).1
-      have hst := (mem_erase.mp h2).2
-      have hmem : u ∈ insert ((2 ^ (j - 1) - 1, -(2 ^ (j - 1))), true) (B j) := by
-        rw [hEq]; exact mem_union_right _ hst
-      exact (mem_insert.mp hmem).resolve_left hne
-
-/-- Base case `j = 2`: verified directly by finite evaluation. -/
-lemma QInv_two : QInv 2 := by
-  have hq_eq : Q 4 = insert ((1, -2), true) (B 2) := by decide
-  have hq_sub : Q 3 ⊆ B 2 := by decide
-  have hq_extra : ((1, -2), true) ∉ B 2 := by decide
-  have hstep_B : stepFrom blocked (B 2) =
-      {((-2, 2), false), ((2, 2), false), ((1, -2), true)} := by decide
-  refine ⟨by simpa using hq_eq, by simpa using hq_sub, by simpa using hq_extra,
-    ?_, ?_, ?_, ?_, ?_, ?_, by simpa using hstep_B⟩
-  · have hb : ∀ u ∈ B 2, ∀ p ∈ occupied u,
-        (-2 : ℤ) ≤ p.1 ∧ p.1 ≤ 2 ∧ (-2 : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ∧
-        ¬ (p.1 ≤ -2 ∧ p.2 ≤ -1) ∧
-        (p.1 = -2 → p.2 = 2) ∧ (p.1 = 2 → p.2 = 2) ∧ (p.2 = -2 → p.1 = 1) := by decide
-    simpa using hb
-  · intro t ht
-    have h0 : ∀ u ∈ Q 0, ∀ p ∈ occupied u,
-        (-1 : ℤ) ≤ p.1 ∧ p.1 ≤ 1 ∧ (-2 : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ∧
-        ¬ (p.1 ≤ -2 ∧ p.2 ≤ -1) ∧ (p.2 = -2 → p.1 = 1) ∧ (-1 : ℤ) ≤ p.2 := by decide
-    have h1 : ∀ u ∈ Q 1, ∀ p ∈ occupied u,
-        (-1 : ℤ) ≤ p.1 ∧ p.1 ≤ 1 ∧ (-2 : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ∧
-        ¬ (p.1 ≤ -2 ∧ p.2 ≤ -1) ∧ (p.2 = -2 → p.1 = 1) ∧ (-1 : ℤ) ≤ p.2 := by decide
-    have h2 : ∀ u ∈ Q 2, ∀ p ∈ occupied u,
-        (-1 : ℤ) ≤ p.1 ∧ p.1 ≤ 1 ∧ (-2 : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ∧
-        ¬ (p.1 ≤ -2 ∧ p.2 ≤ -1) ∧ (p.2 = -2 → p.1 = 1) ∧ (-1 : ℤ) ≤ p.2 := by decide
-    have h3 : ∀ u ∈ Q 3, ∀ p ∈ occupied u,
-        (-1 : ℤ) ≤ p.1 ∧ p.1 ≤ 1 ∧ (-2 : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ∧
-        ¬ (p.1 ≤ -2 ∧ p.2 ≤ -1) ∧ (p.2 = -2 → p.1 = 1) := by decide
-    have ht' : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
-    have hpow2 : (2 : ℤ) ^ (2 - 1) = 2 := by norm_num
-    have hpow4 : (2 : ℕ) ^ 2 - 2 = 2 := by norm_num
-    rw [hpow2, hpow4]
-    rcases ht' with rfl | rfl | rfl | rfl
-    · intro u hu p hp; have := h0 u hu p hp; refine ⟨by omega, by omega, by omega, by omega, this.2.2.2.2.1, by omega, fun _ => by omega⟩
-    · intro u hu p hp; have := h1 u hu p hp; refine ⟨by omega, by omega, by omega, by omega, this.2.2.2.2.1, by omega, fun _ => by omega⟩
-    · intro u hu p hp; have := h2 u hu p hp; refine ⟨by omega, by omega, by omega, by omega, this.2.2.2.2.1, by omega, fun _ => by omega⟩
-    · intro u hu p hp; have := h3 u hu p hp; refine ⟨by omega, by omega, by omega, by omega, this.2.2.2.2.1, by omega, fun hle => by omega⟩
-  · intro x hx1 hx2
-    have hw : ((-2, 2), true) ∈ walls (B 2) ∧ ((-1, 2), true) ∈ walls (B 2) ∧
-        ((0, 2), true) ∈ walls (B 2) ∧ ((1, 2), true) ∈ walls (B 2) := by decide
-    have hx : x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 := by norm_num at hx1 hx2; omega
-    rcases hx with rfl | rfl | rfl | rfl <;> norm_num <;> tauto
-  · intro y hy1 hy2
-    have hw : ((1, -2), false) ∈ walls (B 2) ∧ ((1, -1), false) ∈ walls (B 2) ∧
-        ((1, 0), false) ∈ walls (B 2) ∧ ((1, 1), false) ∈ walls (B 2) := by decide
-    have hy : y = -2 ∨ y = -1 ∨ y = 0 ∨ y = 1 := by norm_num at hy1 hy2; omega
-    rcases hy with rfl | rfl | rfl | rfl <;> norm_num <;> tauto
-  · intro y hy1 hy2
-    have hw : ((-1, 0), false) ∈ walls (B 2) ∧ ((-1, 1), false) ∈ walls (B 2) := by decide
-    have hy : y = 0 ∨ y = 1 := by norm_num at hy1 hy2; omega
-    rcases hy with rfl | rfl <;> norm_num <;> tauto
-  · intro x hx1 hx2
-    have hw : ((-1, -1), true) ∈ walls (B 2) ∧ ((0, -1), true) ∈ walls (B 2) := by decide
-    have hx : x = -1 ∨ x = 0 := by norm_num at hx1 hx2; omega
-    rcases hx with rfl | rfl <;> norm_num <;> tauto
-
-lemma two_le_pow_sub_one {j : ℕ} (hj : 2 ≤ j) : (2 : ℤ) ≤ 2 ^ (j - 1) := by
-  have : 1 ≤ j - 1 := by omega
-  calc (2 : ℤ) = 2 ^ 1 := by norm_num
-    _ ≤ 2 ^ (j - 1) := pow_le_pow_right₀ (by norm_num) this
-
-lemma pow_succ_eq_two_mul_int {j : ℕ} (hj : 1 ≤ j) :
-    (2 : ℤ) ^ j = 2 * (2 : ℤ) ^ (j - 1) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
-  simp [pow_succ, mul_comm]
-
-lemma QInv.occ_extra_point {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    ∃ u ∈ Q (2 ^ j - 1), ((2 ^ (j - 1) : ℤ) - 1, -(2 ^ (j - 1) : ℤ)) ∈ occupied u := by
-  have hpow : 2 ≤ 2 ^ j := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have hQstep : Q (2 ^ j) = Q (2 ^ j - 1) ∪ stepFrom blocked (Q (2 ^ j - 1)) := by
-    obtain ⟨r, hr⟩ : ∃ r, 2 ^ j = r + 2 := ⟨2 ^ j - 2, by omega⟩
-    rw [hr]; simp [Q_succ_succ, nextQ]
-  have hmem : ((2 ^ (j - 1) - 1, -(2 ^ (j - 1))), true) ∈ Q (2 ^ j) := by
-    rw [h.q_eq]; exact mem_insert_self _ _
-  rw [hQstep, mem_union] at hmem
-  rcases hmem with h1 | h2
-  · exact absurd (h.q_sub h1) h.q_extra_not_mem
-  · rw [mem_stepFrom_iff] at h2
-    rcases h2 with ⟨v, hv, hend, _, _, _⟩
-    exact ⟨v, hv, mem_insert_of_mem hend⟩
-
-lemma QInv.b_bounds_succ {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    ∀ u ∈ B (j + 1), ∀ p ∈ occupied u,
-      -(2 ^ j : ℤ) ≤ p.1 ∧ p.1 ≤ 2 ^ j ∧
-      -(2 ^ j : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ^ j ∧
-      ¬ (p.1 ≤ -2 ∧ p.2 ≤ -1) ∧
-      (p.1 = -(2 ^ j : ℤ) → p.2 = 2 ^ j) ∧
-      (p.1 = 2 ^ j → p.2 = 2 ^ j) ∧
-      (p.2 = -(2 ^ j : ℤ) → p.1 = 2 ^ j - 1) := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  have h2m : (2 : ℤ) ^ j = 2 * (2 : ℤ) ^ (j - 1) := pow_succ_eq_two_mul_int (by omega)
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  intro u hu p hp
-  rw [B_succ j (by omega)] at hu
-  simp only [mem_union, mem_image] at hu
-  rcases hu with ((huB | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩
-  · have hb := h.b_bounds u huB p hp
-    omega
-  · rw [tNE, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := h.b_bounds u0 hu0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]
-    omega
-  · rw [tNW, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := h.b_bounds u0 hu0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]
-    omega
-  · rw [tSE, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := h.b_bounds u0 hu0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]
-    omega
-
-lemma QInv.walls_succ {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    (∀ x : ℤ, -(2 ^ j : ℤ) ≤ x → x < 2 ^ j → ((x, 2 ^ j), true) ∈ walls (B (j + 1))) ∧
-    (∀ y : ℤ, -(2 ^ j : ℤ) ≤ y → y < 2 ^ j → ((2 ^ j - 1, y), false) ∈ walls (B (j + 1))) ∧
-    (∀ y : ℤ, 0 ≤ y → y < 2 ^ j → ((-(2 ^ j : ℤ) + 1, y), false) ∈ walls (B (j + 1))) ∧
-    (∀ x : ℤ, -1 ≤ x → x < 2 ^ j - 1 → ((x, -(2 ^ j : ℤ) + 1), true) ∈ walls (B (j + 1))) := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  have h2m : (2 : ℤ) ^ j = 2 * (2 : ℤ) ^ (j - 1) := pow_succ_eq_two_mul_int (by omega)
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have hsubNE : ((walls (B j)).image (mapWall false false false (m, m))) ⊆ walls (B (j + 1)) := by
-    rw [← walls_image_mapStick]
-    intro w hw
-    simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩
-    refine ⟨u, ?_, hwu⟩
-    rw [B_succ j (by omega)]
-    exact mem_union_left _ (mem_union_left _ (mem_union_right _ hu))
-  have hsubNW : ((walls (B j)).image (mapWall false true false (-m, m))) ⊆ walls (B (j + 1)) := by
-    rw [← walls_image_mapStick]
-    intro w hw
-    simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩
-    refine ⟨u, ?_, hwu⟩
-    rw [B_succ j (by omega)]
-    exact mem_union_left _ (mem_union_right _ hu)
-  have hsubSE : ((walls (B j)).image (mapWall true false true (m - 1, -m))) ⊆ walls (B (j + 1)) := by
-    rw [← walls_image_mapStick]
-    intro w hw
-    simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩
-    refine ⟨u, ?_, hwu⟩
-    rw [B_succ j (by omega)]
-    exact mem_union_right _ hu
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro x hx1 hx2
-    by_cases hx0 : 0 ≤ x
-    · have hw := h.wall_top (x - m) (by omega) (by omega)
-      have := hsubNE (mem_image_of_mem _ hw)
-      convert this using 1; simp [mapWall, mapPt]; omega
-    · have hw := h.wall_top (-m - x - 1) (by omega) (by omega)
-      have := hsubNW (mem_image_of_mem _ hw)
-      convert this using 1; simp [mapWall, mapPt]; omega
-  · intro y hy1 hy2
-    by_cases hy0 : 0 ≤ y
-    · have hw := h.wall_right (y - m) (by omega) (by omega)
-      have := hsubNE (mem_image_of_mem _ hw)
-      convert this using 1; simp [mapWall, mapPt]; omega
-    · have hw := h.wall_top (-m - y - 1) (by omega) (by omega)
-      have := hsubSE (mem_image_of_mem _ hw)
-      convert this using 1; simp [mapWall, mapPt]; omega
-  · intro y hy1 hy2
-    have hw := h.wall_right (y - m) (by omega) (by omega)
-    have := hsubNW (mem_image_of_mem _ hw)
-    convert this using 1; simp [mapWall, mapPt]; omega
-  · intro x hx1 hx2
-    have hw := h.wall_right (x - m + 1) (by omega) (by omega)
-    have := hsubSE (mem_image_of_mem _ hw)
-    convert this using 1; simp [mapWall, mapPt]; omega
-
-lemma Q_center_not_blocked (t : ℕ) : ∀ u ∈ Q t, ¬ blocked u.1 := by
-  induction t with
-  | zero => intro u hu; simp [Q_zero] at hu
-  | succ k ih =>
-    cases k with
-    | zero =>
-      intro u hu
-      simp only [Q, ↓reduceIte, mem_singleton] at hu
-      subst hu
-      decide
-    | succ k' =>
-      intro u hu
-      rw [Q_succ_succ, nextQ, mem_union] at hu
-      rcases hu with h1 | h2
-      · exact ih u h1
-      · rw [mem_stepFrom_iff] at h2
-        rcases h2 with ⟨_, _, _, _, hnb, _⟩
-        exact hnb
-
-lemma QInv.B_center_bounds {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    ∀ u ∈ B j,
-      -((2 : ℤ) ^ (j - 1) - 1) ≤ u.1.1 ∧ u.1.1 ≤ (2 : ℤ) ^ (j - 1) - 1 ∧
-      -((2 : ℤ) ^ (j - 1) - 1) ≤ u.1.2 ∧ u.1.2 ≤ (2 : ℤ) ^ (j - 1) ∧ ¬ blocked u.1 := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  intro u hu
-  have hc := h.b_bounds u hu u.1 (mem_insert_self _ _)
-  have hnb : ¬ blocked u.1 := Q_center_not_blocked (2 ^ j) u (by rw [h.q_eq]; exact mem_insert_of_mem hu)
-  have hx_ne_neg : u.1.1 ≠ -m := by
-    intro hx
-    have hy := hc.2.2.2.2.2.1 hx
-    cases ho : u.2
-    · have := h.b_bounds u hu (u.1.1, u.1.2 + 1) (by simp [occupied, ends, ho]); omega
-    · have := h.b_bounds u hu (u.1.1 - 1, u.1.2) (by simp [occupied, ends, ho]); omega
-  have hx_ne_pos : u.1.1 ≠ m := by
-    intro hx
-    have hy := hc.2.2.2.2.2.2.1 hx
-    cases ho : u.2
-    · have := h.b_bounds u hu (u.1.1, u.1.2 + 1) (by simp [occupied, ends, ho]); omega
-    · have := h.b_bounds u hu (u.1.1 + 1, u.1.2) (by simp [occupied, ends, ho]); omega
-  have hy_ne_neg : u.1.2 ≠ -m := by
-    intro hy
-    have hx := hc.2.2.2.2.2.2.2 hy
-    cases ho : u.2
-    · have := h.b_bounds u hu (u.1.1, u.1.2 - 1) (by simp [occupied, ends, ho]); omega
-    · have := h.b_bounds u hu (u.1.1 + 1, u.1.2) (by simp [occupied, ends, ho]); omega
-  exact ⟨by omega, by omega, by omega, hc.2.2.2.1, hnb⟩
-
-/-- Every `blocked` point reachable inside `Q t` (`t ≤ 2^j - 1`) or `B j` maps under `NE/NW/SE`
-into an occupied boundary point of `B j`. -/
-lemma QInv.blocked_pt_occ_in_B {j : ℕ} (hj : 2 ≤ j) (h : QInv j) {q : Pt}
-    (hqx : -(2 ^ (j - 1) : ℤ) + 1 ≤ q.1) (hqy : -(2 ^ (j - 1) : ℤ) + 1 ≤ q.2)
-    (hqL : ¬ (q.1 ≤ -2 ∧ q.2 ≤ -1)) (hblk : blocked q) :
-    let m : ℤ := (2 : ℤ) ^ (j - 1)
-    (∃ w ∈ B j, pNE m q ∈ occupied w) ∧
-    (∃ w ∈ B j, pNW m q ∈ occupied w) ∧
-    (∃ w ∈ B j, pSE m q ∈ occupied w) := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have hcases : (q.2 = 0 ∧ -(m - 1) ≤ q.1 ∧ q.1 ≤ -1) ∨ (q.1 = -1 ∧ -(m - 1) ≤ q.2 ∧ q.2 ≤ 0) := by
-    simp only [blocked] at hblk; omega
-  rcases hcases with ⟨hy0, hx1, hx2⟩ | ⟨hx1, hy1, hy2⟩
-  · refine ⟨?_, ?_, ?_⟩
-    · rcases h.occ_top hj (x := m + q.1) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by rw [pNE_apply, hy0]; simpa using hocc⟩
-    · rcases h.occ_top hj (x := -m - q.1) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by rw [pNW_apply, hy0]; simpa using hocc⟩
-    · rcases h.occ_right hj (y := -m - q.1) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by rw [pSE_apply, hy0]; simpa using hocc⟩
-  · refine ⟨?_, ?_, ?_⟩
-    · rcases h.occ_right hj (y := m + q.2) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by rw [pNE_apply, hx1]; convert hocc using 1; ext <;> dsimp <;> try omega⟩
-    · rcases h.occ_left hj (y := m + q.2) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by rw [pNW_apply, hx1]; convert hocc using 1; ext <;> dsimp <;> try omega⟩
-    · rcases h.occ_bot hj (x := m - 1 + q.2) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by rw [pSE_apply, hx1]; convert hocc using 1; ext <;> dsimp <;> try omega⟩
-
-/-- Every stick in `B j` is disjoint from any image of `B j` (or `Q t` for `t ≤ 2^j - 1`) under
-`tNE m`, `tNW m`, `tSE m`, and the three child images are pairwise disjoint as stick sets. -/
-lemma QInv.pieces_disjoint_B {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    let m : ℤ := (2 : ℤ) ^ (j - 1)
-    (∀ u ∈ B j, u ∉ (B j).image (tNE m) ∧ u ∉ (B j).image (tNW m) ∧ u ∉ (B j).image (tSE m)) ∧
-    (∀ u ∈ (B j).image (tNE m), u ∉ (B j).image (tNW m) ∧ u ∉ (B j).image (tSE m)) ∧
-    (∀ u ∈ (B j).image (tNW m), u ∉ (B j).image (tSE m)) := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have hcb := h.B_center_bounds hj
-  refine ⟨?_, ?_, ?_⟩
-  · rintro ⟨⟨ux, uy⟩, uo⟩ hu
-    have hu_c := hcb _ hu; dsimp only at hu_c
-    refine ⟨?_, ?_, ?_⟩
-    · intro hne
-      rcases mem_image.mp hne with ⟨⟨⟨vx, vy⟩, vo⟩, hv, hEq⟩
-      have hv_c := hcb _ hv; dsimp only at hv_c
-      have hp : (ux, uy) = pNE m (vx, vy) := congrArg Prod.fst hEq.symm
-      rw [pNE_apply, Prod.mk.injEq] at hp
-      simp only [blocked] at hv_c
-      omega
-    · intro hnw
-      rcases mem_image.mp hnw with ⟨⟨⟨vx, vy⟩, vo⟩, hv, hEq⟩
-      have hv_c := hcb _ hv; dsimp only at hv_c
-      have hp : (ux, uy) = pNW m (vx, vy) := congrArg Prod.fst hEq.symm
-      rw [pNW_apply, Prod.mk.injEq] at hp
-      simp only [blocked] at hv_c
-      omega
-    · intro hse
-      rcases mem_image.mp hse with ⟨⟨⟨vx, vy⟩, vo⟩, hv, hEq⟩
-      have hv_c := hcb _ hv; dsimp only at hv_c
-      have hp : (ux, uy) = pSE m (vx, vy) := congrArg Prod.fst hEq.symm
-      rw [pSE_apply, Prod.mk.injEq] at hp
-      simp only [blocked] at hv_c
-      omega
-  · intro u hu
-    rcases mem_image.mp hu with ⟨v1, hv1, rfl⟩
-    have hv1_c := hcb v1 hv1
-    refine ⟨?_, ?_⟩
-    · intro hnw
-      rcases mem_image.mp hnw with ⟨v2, hv2, hEq⟩
-      have hv2_c := hcb v2 hv2
-      have hp : pNE m v1.1 = pNW m v2.1 := congrArg Prod.fst hEq.symm
-      rw [pNE_apply, pNW_apply, Prod.mk.injEq] at hp
-      omega
-    · intro hse
-      rcases mem_image.mp hse with ⟨v2, hv2, hEq⟩
-      have hv2_c := hcb v2 hv2
-      have hp : pNE m v1.1 = pSE m v2.1 := congrArg Prod.fst hEq.symm
-      rw [pNE_apply, pSE_apply, Prod.mk.injEq] at hp
-      omega
-  · intro u hu hse
-    rcases mem_image.mp hu with ⟨v1, hv1, rfl⟩
-    rcases mem_image.mp hse with ⟨v2, hv2, hEq⟩
-    have hv1_c := hcb v1 hv1
-    have hv2_c := hcb v2 hv2
-    have hp : pNW m v1.1 = pSE m v2.1 := congrArg Prod.fst hEq.symm
-    rw [pNW_apply, pSE_apply, Prod.mk.injEq] at hp
-    omega
-
-/-- Exposed ends of `B (j + 1)` with `blocked` are the exact three outer corners. -/
-lemma QInv.step_B_succ {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    stepFrom blocked (B (j + 1)) =
-      {((-(2 ^ j : ℤ), 2 ^ j), false),
-       ((2 ^ j, 2 ^ j), false),
-       ((2 ^ j - 1, -(2 ^ j)), true)} := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  have h2m : (2 : ℤ) ^ j = 2 * (2 : ℤ) ^ (j - 1) := pow_succ_eq_two_mul_int (by omega)
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have hB1 : B (j + 1) = B j ∪ (B j).image (tNE m) ∪ (B j).image (tNW m) ∪ (B j).image (tSE m) :=
-    B_succ j (by omega)
-  have hdisj := h.pieces_disjoint_B hj
-  have hsubB : B j ⊆ B (j + 1) := by rw [hB1]; intro x hx; simp [hx]
-  have hsubNE : (B j).image (tNE m) ⊆ B (j + 1) := by rw [hB1]; intro x hx; simp [hx]
-  have hsubNW : (B j).image (tNW m) ⊆ B (j + 1) := by rw [hB1]; intro x hx; simp [hx]
-  have hsubSE : (B j).image (tSE m) ⊆ B (j + 1) := by rw [hB1]; intro x hx; simp [hx]
-  have horig : ((0, 0), false) ∈ B j := mem_B_origin (by omega)
-  have hocc_top_m : ∃ w ∈ B j, (-m, m) ∈ occupied w := h.occ_top hj (by omega) (by omega)
-  -- Helper: check each of the 3 outer corners is actually in stepFrom blocked (B (j + 1))
-  have hmem_corner : ∀ u ∈ ({((-2 * m, 2 * m), false), ((2 * m, 2 * m), false),
-      ((2 * m - 1, -2 * m), true)} : Finset Stick), u ∈ stepFrom blocked (B (j + 1)) := by
-    intro u hu
-    simp only [mem_insert, mem_singleton] at hu
-    rcases hu with rfl | rfl | rfl
-    · -- ((-2m, 2m), false) comes from NW m of ((m, m), false)
-      have hst : ((m, m), false) ∈ stepFrom blocked (B j) := by rw [h.step_B]; simp [m]
-      rw [mem_stepFrom_iff] at hst
-      rcases hst with ⟨v, hv, hend, ho, _, hexp⟩
-      rw [mem_stepFrom_iff]
-      refine ⟨tNW m v, hsubNW (mem_image_of_mem _ hv), ?_⟩
-      apply (piece_stepFrom_iff false true false (-m, m) hsubNW hv (u := ((-2 * m, 2 * m), false))).mpr
-      refine ⟨(m, m), hend, ?_, ?_, hexp, ?_⟩
-      · simp [tNW, mapStick, mapPt, ← ho]; omega
-      · simp [mapPt, blocked]; omega
-      · intro w hw hnot hocc
-        rw [hB1] at hw
-        simp only [mem_union] at hw
-        have hp : mapPt false true false (-m, m) (m, m) = (-2 * m, 2 * m) := by simp [mapPt, m]; try omega
-        rw [hp] at hocc
-        rcases hw with ((hwB | hwNE) | hwNW) | hwSE
-        · have := h.b_bounds w hwB _ hocc; omega
-        · rcases mem_image.mp hwNE with ⟨w0, hw0, rfl⟩
-          rw [tNE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩
-          have := h.b_bounds w0 hw0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq
-          omega
-        · exact hnot hwNW
-        · rcases mem_image.mp hwSE with ⟨w0, hw0, rfl⟩
-          rw [tSE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩
-          have := h.b_bounds w0 hw0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq
-          omega
-    · -- ((2m, 2m), false) comes from NE m of ((m, m), false)
-      have hst : ((m, m), false) ∈ stepFrom blocked (B j) := by rw [h.step_B]; simp [m]
-      rw [mem_stepFrom_iff] at hst
-      rcases hst with ⟨v, hv, hend, ho, _, hexp⟩
-      rw [mem_stepFrom_iff]
-      refine ⟨tNE m v, hsubNE (mem_image_of_mem _ hv), ?_⟩
-      apply (piece_stepFrom_iff false false false (m, m) hsubNE hv (u := ((2 * m, 2 * m), false))).mpr
-      refine ⟨(m, m), hend, ?_, ?_, hexp, ?_⟩
-      · simp [tNE, mapStick, mapPt, ← ho]; omega
-      · simp [mapPt, blocked]; omega
-      · intro w hw hnot hocc
-        rw [hB1] at hw
-        simp only [mem_union] at hw
-        have hp : mapPt false false false (m, m) (m, m) = (2 * m, 2 * m) := by simp [mapPt, m]; try omega
-        rw [hp] at hocc
-        rcases hw with ((hwB | hwNE) | hwNW) | hwSE
-        · have := h.b_bounds w hwB _ hocc; omega
-        · exact hnot hwNE
-        · rcases mem_image.mp hwNW with ⟨w0, hw0, rfl⟩
-          rw [tNW, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩
-          have := h.b_bounds w0 hw0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq
-          omega
-        · rcases mem_image.mp hwSE with ⟨w0, hw0, rfl⟩
-          rw [tSE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩
-          have := h.b_bounds w0 hw0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq
-          omega
-    · -- ((2m - 1, -2m), true) comes from SE m of ((m, m), false)
-      have hst : ((m, m), false) ∈ stepFrom blocked (B j) := by rw [h.step_B]; simp [m]
-      rw [mem_stepFrom_iff] at hst
-      rcases hst with ⟨v, hv, hend, ho, _, hexp⟩
-      rw [mem_stepFrom_iff]
-      refine ⟨tSE m v, hsubSE (mem_image_of_mem _ hv), ?_⟩
-      apply (piece_stepFrom_iff true false true (m - 1, -m) hsubSE hv (u := ((2 * m - 1, -2 * m), true))).mpr
-      refine ⟨(m, m), hend, ?_, ?_, hexp, ?_⟩
-      · simp [tSE, mapStick, mapPt, ← ho]; omega
-      · simp [mapPt, blocked]; omega
-      · intro w hw hnot hocc
-        rw [hB1] at hw
-        simp only [mem_union] at hw
-        have hp : mapPt true false true (m - 1, -m) (m, m) = (2 * m - 1, -2 * m) := by
-          simp [mapPt]; omega
-        rw [hp] at hocc
-        rcases hw with ((hwB | hwNE) | hwNW) | hwSE
-        · have := h.b_bounds w hwB _ hocc; omega
-        · rcases mem_image.mp hwNE with ⟨w0, hw0, rfl⟩
-          rw [tNE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩
-          have := h.b_bounds w0 hw0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq
-          omega
-        · rcases mem_image.mp hwNW with ⟨w0, hw0, rfl⟩
-          rw [tNW, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩
-          have := h.b_bounds w0 hw0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq
-          omega
-        · exact hnot hwSE
-  ext u
-  rw [h2m]
-  constructor
-  · intro hu
-    rw [mem_stepFrom_iff] at hu
-    rcases hu with ⟨v, hv, hend, ho, hblk, hexp⟩
-    rw [hB1] at hv
-    simp only [mem_union] at hv
-    rcases hv with ((hvB | hvNE) | hvNW) | hvSE
-    · -- v ∈ B j: u must be in stepFrom blocked (B j), whose 3 points are all occupied in child pieces
-      have huB : u ∈ stepFrom blocked (B j) := by
-        rw [mem_stepFrom_iff]
-        exact ⟨v, hvB, hend, ho, hblk, fun w hw => hexp w (mem_erase.mpr ⟨(mem_erase.mp hw).1, hsubB (mem_erase.mp hw).2⟩)⟩
-      rw [h.step_B] at huB
-      simp only [mem_insert, mem_singleton] at huB
-      rcases huB with rfl | rfl | rfl
-      · exfalso
-        have hne : tNW m ((0, 0), false) ≠ v := fun hEq => (hdisj.1 v hvB).2.1 (hEq ▸ mem_image_of_mem _ horig)
-        exact hexp _ (mem_erase.mpr ⟨hne, hsubNW (mem_image_of_mem _ horig)⟩) (by simp [tNW, mapStick, mapPt, occupied, m])
-      · exfalso
-        have hne : tNE m ((0, 0), false) ≠ v := fun hEq => (hdisj.1 v hvB).1 (hEq ▸ mem_image_of_mem _ horig)
-        exact hexp _ (mem_erase.mpr ⟨hne, hsubNE (mem_image_of_mem _ horig)⟩) (by simp [tNE, mapStick, mapPt, occupied, m])
-      · exfalso
-        have hne : tSE m ((0, 0), false) ≠ v := fun hEq => (hdisj.1 v hvB).2.2 (hEq ▸ mem_image_of_mem _ horig)
-        exact hexp _ (mem_erase.mpr ⟨hne, hsubSE (mem_image_of_mem _ horig)⟩) (by simp [tSE, mapStick, mapPt, occupied, m])
-    · -- v ∈ NE m (B j)
-      rcases mem_image.mp hvNE with ⟨v0, hv0, rfl⟩
-      have hp := (piece_stepFrom_iff false false false (m, m) hsubNE hv0).mp ⟨hend, ho, hblk, hexp⟩
-      rcases hp with ⟨q, hq, rfl, hblkNE, hexp0, hexpOut⟩
-      have hqb := h.b_bounds v0 hv0 q (mem_insert_of_mem hq)
-      by_cases hqblk : blocked q
-      · exfalso
-        have hq1 : -(m - 1) ≤ q.1 := by simp only [blocked] at hqblk; omega
-        have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-        rcases (h.blocked_pt_occ_in_B hj (by omega) (by omega) hqb.2.2.2.2.1 hqblk).1 with ⟨w, hw, hocc⟩
-        exact hexpOut w (hsubB hw) (hdisj.1 w hw).1 hocc
-      · have hu0 : (q, !v0.2) ∈ stepFrom blocked (B j) := by
-          rw [mem_stepFrom_iff]; exact ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-        rw [h.step_B] at hu0
-        simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hu0
-        rcases hu0 with ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩
-        · exfalso
-          rcases hocc_top_m with ⟨w0, hw0, hocc⟩
-          have hw_in : tNW m w0 ∈ B (j + 1) := hsubNW (mem_image_of_mem _ hw0)
-          have hw_not : tNW m w0 ∉ (B j).image (tNE m) :=
-            fun hmem => (hdisj.2.1 _ hmem).1 (mem_image_of_mem _ hw0)
-          have hocc' : mapPt false false false (m, m) (-m, m) ∈ occupied (tNW m w0) := by
-            rw [tNW, occupied_mapStick, mem_image]
-            exact ⟨(-m, m), hocc, by simp [mapPt, m]; try omega⟩
-          exact hexpOut _ hw_in hw_not hocc'
-        · simp [tNE, mapStick, mapPt, ho', m] <;> omega
-        · exfalso
-          rcases hocc_top_m with ⟨w0, hw0, hocc⟩
-          have hw_in : tSE m w0 ∈ B (j + 1) := hsubSE (mem_image_of_mem _ hw0)
-          have hw_not : tSE m w0 ∉ (B j).image (tNE m) :=
-            fun hmem => (hdisj.2.1 _ hmem).2 (mem_image_of_mem _ hw0)
-          have hocc' : mapPt false false false (m, m) (m - 1, -m) ∈ occupied (tSE m w0) := by
-            rw [tSE, occupied_mapStick, mem_image]
-            exact ⟨(-m, m), hocc, by simp [mapPt, m]; try omega⟩
-          exact hexpOut _ hw_in hw_not hocc'
-    · -- v ∈ NW m (B j)
-      rcases mem_image.mp hvNW with ⟨v0, hv0, rfl⟩
-      have hp := (piece_stepFrom_iff false true false (-m, m) hsubNW hv0).mp ⟨hend, ho, hblk, hexp⟩
-      rcases hp with ⟨q, hq, rfl, hblkNW, hexp0, hexpOut⟩
-      have hqb := h.b_bounds v0 hv0 q (mem_insert_of_mem hq)
-      by_cases hqblk : blocked q
-      · exfalso
-        have hq1 : -(m - 1) ≤ q.1 := by simp only [blocked] at hqblk; omega
-        have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-        rcases (h.blocked_pt_occ_in_B hj (by omega) (by omega) hqb.2.2.2.2.1 hqblk).2.1 with ⟨w, hw, hocc⟩
-        exact hexpOut w (hsubB hw) (hdisj.1 w hw).2.1 hocc
-      · have hu0 : (q, !v0.2) ∈ stepFrom blocked (B j) := by
-          rw [mem_stepFrom_iff]; exact ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-        rw [h.step_B] at hu0
-        simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hu0
-        rcases hu0 with ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩
-        · exfalso
-          rcases hocc_top_m with ⟨w0, hw0, hocc⟩
-          have hw_in : tNE m w0 ∈ B (j + 1) := hsubNE (mem_image_of_mem _ hw0)
-          have hw_not : tNE m w0 ∉ (B j).image (tNW m) :=
-            (hdisj.2.1 _ (mem_image_of_mem _ hw0)).1
-          have hocc' : mapPt false true false (-m, m) (-m, m) ∈ occupied (tNE m w0) := by
-            rw [tNE, occupied_mapStick, mem_image]
-            exact ⟨(-m, m), hocc, by simp [mapPt, m]; try omega⟩
-          exact hexpOut _ hw_in hw_not hocc'
-        · simp [tNW, mapStick, mapPt, ho', m] <;> omega
-        · exfalso
-          simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte] at hblkNW
-          omega
-    · -- v ∈ SE m (B j)
-      rcases mem_image.mp hvSE with ⟨v0, hv0, rfl⟩
-      have hp := (piece_stepFrom_iff true false true (m - 1, -m) hsubSE hv0).mp ⟨hend, ho, hblk, hexp⟩
-      rcases hp with ⟨q, hq, rfl, hblkSE, hexp0, hexpOut⟩
-      have hqb := h.b_bounds v0 hv0 q (mem_insert_of_mem hq)
-      by_cases hqblk : blocked q
-      · exfalso
-        have hq1 : -(m - 1) ≤ q.1 := by simp only [blocked] at hqblk; omega
-        have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-        rcases (h.blocked_pt_occ_in_B hj (by omega) (by omega) hqb.2.2.2.2.1 hqblk).2.2 with ⟨w, hw, hocc⟩
-        exact hexpOut w (hsubB hw) (hdisj.1 w hw).2.2 hocc
-      · have hu0 : (q, !v0.2) ∈ stepFrom blocked (B j) := by
-          rw [mem_stepFrom_iff]; exact ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-        rw [h.step_B] at hu0
-        simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hu0
-        rcases hu0 with ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩
-        · exfalso
-          rcases h.occ_right hj (y := -m) (by omega) (by omega) with ⟨w0, hw0, hocc⟩
-          have hw_in : tNE m w0 ∈ B (j + 1) := hsubNE (mem_image_of_mem _ hw0)
-          have hw_not : tNE m w0 ∉ (B j).image (tSE m) :=
-            (hdisj.2.1 _ (mem_image_of_mem _ hw0)).2
-          have hocc' : mapPt true false true (m - 1, -m) (-m, m) ∈ occupied (tNE m w0) := by
-            rw [tNE, occupied_mapStick, mem_image]
-            exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩
-          exact hexpOut _ hw_in hw_not hocc'
-        · simp [tSE, mapStick, mapPt, ho', m] <;> omega
-        · exfalso
-          simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte] at hblkSE
-          omega
-  · exact hmem_corner u
-
-/-- Main step-by-step recursion for `Q (2^j + t)` for `0 ≤ t ≤ 2^j - 2`. -/
-lemma QInv.Q_add_eq {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    ∀ t, t ≤ 2 ^ j - 2 →
-      Q (2 ^ j + t) =
-        B j ∪ (Q t).image (tNE (2 ^ (j - 1))) ∪
-        (Q t).image (tNW (2 ^ (j - 1))) ∪ (Q (t + 1)).image (tSE (2 ^ (j - 1))) := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  have hn4 : 4 ≤ 2 ^ j := by
-    calc 4 = 2 ^ 2 := by norm_num
-      _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hj
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have hcb := h.B_center_bounds hj
-  have hdisj_t : ∀ t, t ≤ 2 ^ j - 2 →
-      (∀ u ∈ B j, u ∉ (Q t).image (tNE m) ∧ u ∉ (Q t).image (tNW m) ∧ u ∉ (Q (t + 1)).image (tSE m)) ∧
-      (∀ u ∈ (Q t).image (tNE m), u ∉ (Q t).image (tNW m) ∧ u ∉ (Q (t + 1)).image (tSE m)) ∧
-      (∀ u ∈ (Q t).image (tNW m), u ∉ (Q (t + 1)).image (tSE m)) := by
-    intro t ht
-    have hqt : Q t ⊆ B j := (Q_mono (by omega : t ≤ 2 ^ j - 1)).trans h.q_sub
-    have hqt1 : Q (t + 1) ⊆ B j := (Q_mono (by omega : t + 1 ≤ 2 ^ j - 1)).trans h.q_sub
-    have hd := h.pieces_disjoint_B hj
-    refine ⟨fun u hu => ⟨fun h1 => (hd.1 u hu).1 (image_subset_image hqt h1),
-      fun h1 => (hd.1 u hu).2.1 (image_subset_image hqt h1),
-      fun h1 => (hd.1 u hu).2.2 (image_subset_image hqt1 h1)⟩,
-      fun u hu => ⟨fun h1 => (hd.2.1 u (image_subset_image hqt hu)).1 (image_subset_image hqt h1),
-        fun h1 => (hd.2.1 u (image_subset_image hqt hu)).2 (image_subset_image hqt1 h1)⟩,
-      fun u hu h1 => hd.2.2 u (image_subset_image hqt hu) (image_subset_image hqt1 h1)⟩
-  intro t ht
-  induction t with
-  | zero =>
-    simp only [Nat.add_zero, Q_zero, image_empty, union_empty, Q_one, image_singleton]
-    rw [h.q_eq]
-    ext u
-    simp [Q_one, tSE, mapStick, mapPt, m, or_comm]
-  | succ t ih =>
-    have ht_le : t ≤ 2 ^ j - 2 := by omega
-    have hprev := ih ht_le
-    set S := B j ∪ (Q t).image (tNE m) ∪ (Q t).image (tNW m) ∪ (Q (t + 1)).image (tSE m)
-    have hstep_lhs : Q (2 ^ j + (t + 1)) = S ∪ stepFrom blocked S := by
-      have h1 : 2 ^ j + (t + 1) = (2 ^ j + t - 1) + 2 := by omega
-      have h2 : 2 ^ j + t = (2 ^ j + t - 1) + 1 := by omega
-      rw [h1, Q_succ_succ, ← h2, hprev, nextQ]
-    rw [hstep_lhs]
-    have hsubB : B j ⊆ S := fun x hx => by simp [S, hx]
-    have hsubNE : (Q t).image (tNE m) ⊆ S := fun x hx => by simp [S, hx]
-    have hsubNW : (Q t).image (tNW m) ⊆ S := fun x hx => by simp [S, hx]
-    have hsubSE : (Q (t + 1)).image (tSE m) ⊆ S := fun x hx => by simp [S, hx]
-    have hdt := hdisj_t t ht_le
-    -- Pairwise occupancy bounds for Q t (t ≤ n - 3) and Q (t + 1) (t + 1 ≤ n - 2)
-    have hoccNE : ∀ w ∈ (Q t).image (tNE m), ∀ p ∈ occupied w,
-        1 ≤ p.1 ∧ p.1 ≤ 2 * m - 1 ∧ 1 ≤ p.2 ∧ p.2 ≤ 2 * m := by
-      intro w hw p hp
-      rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-      rw [tNE, occupied_mapStick, mem_image] at hp
-      rcases hp with ⟨q, hq, rfl⟩
-      have hb := h.q_bounds t (by omega) w0 hw0 q hq
-      have h2 := hb.2.2.2.2.2.2 (by omega)
-      simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    have hoccNW : ∀ w ∈ (Q t).image (tNW m), ∀ p ∈ occupied w,
-        -(2 * m - 1) ≤ p.1 ∧ p.1 ≤ -1 ∧ 1 ≤ p.2 ∧ p.2 ≤ 2 * m := by
-      intro w hw p hp
-      rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-      rw [tNW, occupied_mapStick, mem_image] at hp
-      rcases hp with ⟨q, hq, rfl⟩
-      have hb := h.q_bounds t (by omega) w0 hw0 q hq
-      have h2 := hb.2.2.2.2.2.2 (by omega)
-      simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    have hoccSE : ∀ w ∈ (Q (t + 1)).image (tSE m), ∀ p ∈ occupied w,
-        0 ≤ p.1 ∧ p.1 ≤ 2 * m - 1 ∧ -(2 * m - 1) ≤ p.2 ∧ p.2 ≤ -1 := by
-      intro w hw p hp
-      rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-      rw [tSE, occupied_mapStick, mem_image] at hp
-      rcases hp with ⟨q, hq, rfl⟩
-      have hb := h.q_bounds (t + 1) (by omega) w0 hw0 q hq
-      have h2 := hb.2.2.2.2.2.2 (by omega)
-      simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    -- Compute stepFrom blocked S!
-    -- Wait: handle t = 0 vs t ≥ 1 cleanly inside ext u
-    have hQt1 : Q (t + 1) = if t = 0 then {((0, 0), false)} else Q t ∪ stepFrom blocked (Q t) := by
-      cases t with
-      | zero => simp [Q_one]
-      | succ t' => simp [Q_succ_succ, nextQ]
-    have hQt2 : Q (t + 2) = Q (t + 1) ∪ stepFrom blocked (Q (t + 1)) := by
-      simp [Q_succ_succ, nextQ]
-    ext u
+    · rintro ⟨i, hi, ⟨hx, hy⟩ | ⟨hx, hy⟩⟩ <;> exact ⟨by omega, by omega, by omega⟩
+    · rintro ⟨hx0, hx1, hy | hy⟩
+      · exact ⟨(wx - b.x₀).toNat, by omega, Or.inl ⟨by omega, hy⟩⟩
+      · exact ⟨(wx - b.x₀).toNat, by omega, Or.inr ⟨by omega, hy⟩⟩
+
+lemma mem_interiorWalls_iff (b : Box) (w : Stick) :
+    w ∈ interiorWalls b ↔
+      (w.2 = true ∧ b.x₀ ≤ w.1.1 ∧ w.1.1 < b.x₁ ∧ b.y₀ < w.1.2 ∧ w.1.2 < b.y₁) ∨
+      (w.2 = false ∧ b.x₀ < w.1.1 ∧ w.1.1 < b.x₁ ∧ b.y₀ ≤ w.1.2 ∧ w.1.2 < b.y₁) := by
+  rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+  · simp only [interiorWalls, width, height, mem_union, mem_image, mem_product, mem_range,
+      Prod.mk.injEq, Bool.true_eq_false, and_false, exists_false, false_or, and_true,
+      Bool.false_eq_true, true_and, false_and]
     constructor
-    · intro hu
-      rcases mem_union.mp hu with huS | huStep
-      · -- u ∈ S ⊆ RHS
-        simp only [S, mem_union] at huS
-        rcases huS with ((h1 | h2) | h3) | h4
-        · simp [h1]
-        · exact mem_union_left _ (mem_union_left _ (mem_union_right _ (image_subset_image (Q_mono (by omega)) h2)))
-        · exact mem_union_left _ (mem_union_right _ (image_subset_image (Q_mono (by omega)) h3))
-        · exact mem_union_right _ (image_subset_image (Q_mono (by omega)) h4)
-      · rw [mem_stepFrom_iff] at huStep
-        rcases huStep with ⟨v, hv, hend, ho, hblk, hexp⟩
-        simp only [S, mem_union] at hv
-        rcases hv with ((hvB | hvNE) | hvNW) | hvSE
-        · -- v ∈ B j: can only spawn ((-m, m), false) or ((m, m), false), and only when t = 0
-          have huB : u ∈ stepFrom blocked (B j) := by
-            rw [mem_stepFrom_iff]
-            exact ⟨v, hvB, hend, ho, hblk, fun w hw => hexp w (mem_erase.mpr ⟨(mem_erase.mp hw).1, hsubB (mem_erase.mp hw).2⟩)⟩
-          rw [h.step_B] at huB
-          simp only [mem_insert, mem_singleton] at huB
-          rcases huB with rfl | rfl | rfl
-          · have : ((0, 0), false) ∈ Q (t + 1) := mem_Q_one_of_pos (by omega)
-            have hmem : tNW m ((0, 0), false) ∈ (Q (t + 1)).image (tNW m) := mem_image_of_mem _ this
-            have heq : tNW m ((0, 0), false) = ((-m, m), false) := by simp [tNW, mapStick, mapPt]
-            rw [heq] at hmem
-            exact mem_union_left _ (mem_union_right _ hmem)
-          · have : ((0, 0), false) ∈ Q (t + 1) := mem_Q_one_of_pos (by omega)
-            have hmem : tNE m ((0, 0), false) ∈ (Q (t + 1)).image (tNE m) := mem_image_of_mem _ this
-            have heq : tNE m ((0, 0), false) = ((m, m), false) := by simp [tNE, mapStick, mapPt]
-            rw [heq] at hmem
-            exact mem_union_left _ (mem_union_left _ (mem_union_right _ hmem))
-          · exfalso
-            have horig : ((0, 0), false) ∈ Q (t + 1) := mem_Q_one_of_pos (by omega)
-            have hne : tSE m ((0, 0), false) ≠ v := fun hEq => (hdt.1 v hvB).2.2 (hEq ▸ mem_image_of_mem _ horig)
-            exact hexp _ (mem_erase.mpr ⟨hne, hsubSE (mem_image_of_mem _ horig)⟩)
-              (by simp [tSE, mapStick, mapPt, occupied, m])
-        · -- v ∈ NE m (Q t)
-          rcases mem_image.mp hvNE with ⟨v0, hv0, rfl⟩
-          have hp := (piece_stepFrom_iff false false false (m, m) hsubNE hv0).mp ⟨hend, ho, hblk, hexp⟩
-          rcases hp with ⟨q, hq, rfl, hblkNE, hexp0, hexpOut⟩
-          have hqb := h.q_bounds t (by omega) v0 hv0 q (mem_insert_of_mem hq)
-          have hq2 := hqb.2.2.2.2.2.2 (by omega)
-          by_cases hqblk : blocked q
-          · exfalso
-            rcases (h.blocked_pt_occ_in_B hj hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).1 with ⟨w, hw, hocc⟩
-            exact hexpOut w (hsubB hw) (hdt.1 w hw).1 hocc
-          · have hu0 : (q, !v0.2) ∈ stepFrom blocked (Q t) := by
-              rw [mem_stepFrom_iff]; exact ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-            have ht0 : t ≠ 0 := by intro h0; subst h0; simp [Q_zero] at hv0
-            have hu_in : (q, !v0.2) ∈ Q (t + 1) := by rw [hQt1, if_neg ht0]; exact mem_union_right _ hu0
-            exact mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu_in)))
-        · -- v ∈ NW m (Q t)
-          rcases mem_image.mp hvNW with ⟨v0, hv0, rfl⟩
-          have hp := (piece_stepFrom_iff false true false (-m, m) hsubNW hv0).mp ⟨hend, ho, hblk, hexp⟩
-          rcases hp with ⟨q, hq, rfl, hblkNW, hexp0, hexpOut⟩
-          have hqb := h.q_bounds t (by omega) v0 hv0 q (mem_insert_of_mem hq)
-          have hq2 := hqb.2.2.2.2.2.2 (by omega)
-          by_cases hqblk : blocked q
-          · exfalso
-            rcases (h.blocked_pt_occ_in_B hj hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.1 with ⟨w, hw, hocc⟩
-            exact hexpOut w (hsubB hw) (hdt.1 w hw).2.1 hocc
-          · have hu0 : (q, !v0.2) ∈ stepFrom blocked (Q t) := by
-              rw [mem_stepFrom_iff]; exact ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-            have ht0 : t ≠ 0 := by intro h0; subst h0; simp [Q_zero] at hv0
-            have hu_in : (q, !v0.2) ∈ Q (t + 1) := by rw [hQt1, if_neg ht0]; exact mem_union_right _ hu0
-            exact mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu_in))
-        · -- v ∈ SE m (Q (t + 1))
-          rcases mem_image.mp hvSE with ⟨v0, hv0, rfl⟩
-          have hp := (piece_stepFrom_iff true false true (m - 1, -m) hsubSE hv0).mp ⟨hend, ho, hblk, hexp⟩
-          rcases hp with ⟨q, hq, rfl, hblkSE, hexp0, hexpOut⟩
-          have hqb := h.q_bounds (t + 1) (by omega) v0 hv0 q (mem_insert_of_mem hq)
-          have hq2 := hqb.2.2.2.2.2.2 (by omega)
-          by_cases hqblk : blocked q
-          · exfalso
-            rcases (h.blocked_pt_occ_in_B hj hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.2 with ⟨w, hw, hocc⟩
-            exact hexpOut w (hsubB hw) (hdt.1 w hw).2.2 hocc
-          · have hu0 : (q, !v0.2) ∈ stepFrom blocked (Q (t + 1)) := by
-              rw [mem_stepFrom_iff]; exact ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-            have hu_in : (q, !v0.2) ∈ Q (t + 2) := by rw [hQt2]; exact mem_union_right _ hu0
-            exact mem_union_right _ (mem_image_of_mem _ hu_in)
-    · -- RHS ⊆ S ∪ stepFrom blocked S
-      intro hu
-      simp only [mem_union] at hu
-      rcases hu with ((huB | huNE) | huNW) | huSE
-      · exact mem_union_left _ (hsubB huB)
-      · rcases mem_image.mp huNE with ⟨u0, hu0, rfl⟩
-        by_cases ht0 : t = 0
-        · subst ht0
-          simp only [Nat.zero_add, Q_one, mem_singleton] at hu0
-          subst hu0
-          -- tNE m ((0, 0), false) = ((m, m), false) spawns from B j!
-          apply mem_union_right
-          have hst : ((m, m), false) ∈ stepFrom blocked (B j) := by rw [h.step_B]; simp [m]
-          rw [mem_stepFrom_iff] at hst
-          rcases hst with ⟨v, hv, hend, ho, hblkB, hexpB⟩
-          rw [mem_stepFrom_iff]
-          refine ⟨v, hsubB hv, by simpa [tNE, mapStick, mapPt] using hend,
-            by simpa [tNE, mapStick, mapPt] using ho,
-            by simpa [tNE, mapStick, mapPt] using hblkB, ?_⟩
-          intro w hw hocc
-          have hne := (mem_erase.mp hw).1
-          have hwS := (mem_erase.mp hw).2
-          simp only [S, Q_zero, image_empty, union_empty, mem_union] at hwS
-          rcases hwS with hwB | hwSE
-          · exact hexpB w (mem_erase.mpr ⟨hne, hwB⟩) (by simpa [tNE, mapStick, mapPt] using hocc)
-          · have := hoccSE w hwSE _ hocc
-            simp only [tNE, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte] at this
-            omega
-        · rw [hQt1, if_neg ht0, mem_union] at hu0
-          rcases hu0 with hOld | hNew
-          · exact mem_union_left _ (hsubNE (mem_image_of_mem _ hOld))
-          · apply mem_union_right
-            rw [mem_stepFrom_iff] at hNew
-            rcases hNew with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-            rw [mem_stepFrom_iff]
-            refine ⟨tNE m v0, hsubNE (mem_image_of_mem _ hv0), ?_⟩
-            dsimp only [tNE, tNW, tSE]; rw [piece_stepFrom_iff false false false (m, m) hsubNE hv0]
-            have hqb := h.q_bounds t (by omega) v0 hv0 u0.1 (mem_insert_of_mem hend)
-            have hq2 := hqb.2.2.2.2.2.2 (by omega)
-            refine ⟨u0.1, hend, by rw [← ho], ?_, hexp0, ?_⟩
-            · simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte]; omega
-            · intro w hwS hnot hocc
-              simp only [S, mem_union] at hwS
-              rcases hwS with ((hwB | hwNE) | hwNW) | hwSE
-              · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-                have := h.b_bounds w hwB _ hocc
-                simp [mapPt] at this
-                simp only [blocked] at hnb
-                have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-                omega
-              · exact hnot hwNE
-              · have := hoccNW w hwNW _ hocc
-                simp [mapPt] at this; omega
-              · have := hoccSE w hwSE _ hocc
-                simp [mapPt] at this; omega
-      · rcases mem_image.mp huNW with ⟨u0, hu0, rfl⟩
-        by_cases ht0 : t = 0
-        · subst ht0
-          simp only [Nat.zero_add, Q_one, mem_singleton] at hu0
-          subst hu0
-          apply mem_union_right
-          have hst : ((-m, m), false) ∈ stepFrom blocked (B j) := by rw [h.step_B]; simp [m]
-          rw [mem_stepFrom_iff] at hst
-          rcases hst with ⟨v, hv, hend, ho, hblkB, hexpB⟩
-          rw [mem_stepFrom_iff]
-          refine ⟨v, hsubB hv, by simpa [tNW, mapStick, mapPt] using hend,
-            by simpa [tNW, mapStick, mapPt] using ho,
-            by simpa [tNW, mapStick, mapPt] using hblkB, ?_⟩
-          intro w hw hocc
-          have hne := (mem_erase.mp hw).1
-          have hwS := (mem_erase.mp hw).2
-          simp only [S, Q_zero, image_empty, union_empty, mem_union] at hwS
-          rcases hwS with hwB | hwSE
-          · exact hexpB w (mem_erase.mpr ⟨hne, hwB⟩) (by simpa [tNW, mapStick, mapPt] using hocc)
-          · have := hoccSE w hwSE _ hocc
-            simp only [tNW, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte] at this
-            omega
-        · rw [hQt1, if_neg ht0, mem_union] at hu0
-          rcases hu0 with hOld | hNew
-          · exact mem_union_left _ (hsubNW (mem_image_of_mem _ hOld))
-          · apply mem_union_right
-            rw [mem_stepFrom_iff] at hNew
-            rcases hNew with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-            rw [mem_stepFrom_iff]
-            refine ⟨tNW m v0, hsubNW (mem_image_of_mem _ hv0), ?_⟩
-            dsimp only [tNE, tNW, tSE]; rw [piece_stepFrom_iff false true false (-m, m) hsubNW hv0]
-            have hqb := h.q_bounds t (by omega) v0 hv0 u0.1 (mem_insert_of_mem hend)
-            have hq2 := hqb.2.2.2.2.2.2 (by omega)
-            refine ⟨u0.1, hend, by rw [← ho], ?_, hexp0, ?_⟩
-            · simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte]; omega
-            · intro w hwS hnot hocc
-              simp only [S, mem_union] at hwS
-              rcases hwS with ((hwB | hwNE) | hwNW) | hwSE
-              · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-                have := h.b_bounds w hwB _ hocc
-                simp [mapPt] at this
-                simp only [blocked] at hnb
-                have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-                omega
-              · have := hoccNE w hwNE _ hocc
-                simp [mapPt] at this; omega
-              · exact hnot hwNW
-              · have := hoccSE w hwSE _ hocc
-                simp [mapPt] at this; omega
-      · rcases mem_image.mp huSE with ⟨u0, hu0, rfl⟩
-        rw [hQt2, mem_union] at hu0
-        rcases hu0 with hOld | hNew
-        · exact mem_union_left _ (hsubSE (mem_image_of_mem _ hOld))
-        · apply mem_union_right
-          rw [mem_stepFrom_iff] at hNew
-          rcases hNew with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-          rw [mem_stepFrom_iff]
-          refine ⟨tSE m v0, hsubSE (mem_image_of_mem _ hv0), ?_⟩
-          dsimp only [tNE, tNW, tSE]; rw [piece_stepFrom_iff true false true (m - 1, -m) hsubSE hv0]
-          have hqb := h.q_bounds (t + 1) (by omega) v0 hv0 u0.1 (mem_insert_of_mem hend)
-          have hq2 := hqb.2.2.2.2.2.2 (by omega)
-          refine ⟨u0.1, hend, by rw [← ho], ?_, hexp0, ?_⟩
-          · simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte]; omega
-          · intro w hwS hnot hocc
-            simp only [S, mem_union] at hwS
-            rcases hwS with ((hwB | hwNE) | hwNW) | hwSE
-            · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-              have := h.b_bounds w hwB _ hocc
-              simp [mapPt] at this
-              simp only [blocked] at hnb
-              have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-              omega
-            · have := hoccNE w hwNE _ hocc
-              simp [mapPt] at this; omega
-            · have := hoccNW w hwNW _ hocc
-              simp [mapPt] at this; omega
-            · exact hnot hwSE
-
-lemma QInv.stepFrom_y_ne_neg_m {j : ℕ} (hj : 2 ≤ j) (h : QInv j) {u0 v0 : Stick}
-    (hv0 : v0 ∈ Q (2 ^ j - 1)) (hend : u0.1 ∈ ends v0) (ho : u0.2 = !v0.2)
-    (hne : u0 ≠ ((2 ^ (j - 1) - 1, -(2 ^ (j - 1))), true)) :
-    u0.1.2 ≠ -(2 ^ (j - 1) : ℤ) := by
-  rcases u0 with ⟨⟨ux, uy⟩, uo⟩
-  rcases v0 with ⟨⟨vx, vy⟩, vo⟩
-  intro hy; dsimp only at hy
-  have hqb := h.q_bounds (2 ^ j - 1) le_rfl ((vx, vy), vo) hv0 (ux, uy) (mem_insert_of_mem hend)
-  dsimp only at hqb
-  have hx : ux = 2 ^ (j - 1) - 1 := hqb.2.2.2.2.2.1 hy
-  cases uo
-  · have hvo : vo = true := by cases vo <;> simp at ho ⊢
-    subst hvo
-    have hvc := h.q_bounds (2 ^ j - 1) le_rfl ((vx, vy), true) hv0 (vx, vy) (mem_insert_self _ _)
-    dsimp only at hvc
-    simp only [ends, ↓reduceIte, mem_insert, mem_singleton, Prod.mk.injEq] at hend
-    have hm := two_le_pow_sub_one hj
-    rcases hend with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> (have := hvc.2.2.2.2.2.1 (by omega); omega)
-  · exact hne (by simp [hx, hy])
-
-/-- Step `t = 2^j - 2 → 2^j - 1`: `Q (2^(j+1) - 1)`. -/
-lemma QInv.Q_double_sub_one {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    Q (2 ^ (j + 1) - 1) =
-      B j ∪ (Q (2 ^ j - 1)).image (tNE (2 ^ (j - 1))) ∪
-      (Q (2 ^ j - 1)).image (tNW (2 ^ (j - 1))) ∪ (B j).image (tSE (2 ^ (j - 1))) := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  have hn4 : 4 ≤ 2 ^ j := by
-    calc 4 = 2 ^ 2 := by norm_num
-      _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hj
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have hprev := h.Q_add_eq hj (2 ^ j - 2) le_rfl
-  set S := B j ∪ (Q (2 ^ j - 2)).image (tNE m) ∪
-    (Q (2 ^ j - 2)).image (tNW m) ∪ (Q (2 ^ j - 1)).image (tSE m)
-  have hS_eq : Q (2 ^ (j + 1) - 2) = S := by
-    have h1 : 2 ^ (j + 1) - 2 = 2 ^ j + (2 ^ j - 2) := by rw [pow_succ]; omega
-    have h2 : 2 ^ j - 2 + 1 = 2 ^ j - 1 := by omega
-    rw [h1, hprev, h2]
-  have hstep : Q (2 ^ (j + 1) - 1) = S ∪ stepFrom blocked S := by
-    have h1 : 2 ^ (j + 1) - 1 = (2 ^ (j + 1) - 3) + 2 := by rw [pow_succ]; omega
-    have h2 : 2 ^ (j + 1) - 2 = (2 ^ (j + 1) - 3) + 1 := by rw [pow_succ]; omega
-    rw [h1, Q_succ_succ, ← h2, hS_eq, nextQ]
-  rw [hstep]
-  have hsubB : B j ⊆ S := fun x hx => by simp [S, hx]
-  have hsubNE : (Q (2 ^ j - 2)).image (tNE m) ⊆ S := fun x hx => by simp [S, hx]
-  have hsubNW : (Q (2 ^ j - 2)).image (tNW m) ⊆ S := fun x hx => by simp [S, hx]
-  have hsubSE : (Q (2 ^ j - 1)).image (tSE m) ⊆ S := fun x hx => by simp [S, hx]
-  have hd := h.pieces_disjoint_B hj
-  have hq2_sub : Q (2 ^ j - 2) ⊆ B j := (Q_mono (by omega : 2 ^ j - 2 ≤ 2 ^ j - 1)).trans h.q_sub
-  have hoccNE : ∀ w ∈ (Q (2 ^ j - 2)).image (tNE m), ∀ p ∈ occupied w,
-      1 ≤ p.1 ∧ p.1 ≤ 2 * m - 1 ∧ 1 ≤ p.2 ∧ p.2 ≤ 2 * m := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [tNE, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := h.q_bounds (2 ^ j - 2) (by omega) w0 hw0 q hq
-    have h2 := hb.2.2.2.2.2.2 le_rfl
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  have hoccNW : ∀ w ∈ (Q (2 ^ j - 2)).image (tNW m), ∀ p ∈ occupied w,
-      -(2 * m - 1) ≤ p.1 ∧ p.1 ≤ -1 ∧ 1 ≤ p.2 ∧ p.2 ≤ 2 * m := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [tNW, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := h.q_bounds (2 ^ j - 2) (by omega) w0 hw0 q hq
-    have h2 := hb.2.2.2.2.2.2 le_rfl
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  have hoccSE : ∀ w ∈ (Q (2 ^ j - 1)).image (tSE m), ∀ p ∈ occupied w,
-      -1 ≤ p.1 ∧ p.1 ≤ 2 * m - 1 ∧ -(2 * m - 1) ≤ p.2 ∧ p.2 ≤ -1 := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [tSE, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := h.q_bounds (2 ^ j - 1) le_rfl w0 hw0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  have hQnm1_step : Q (2 ^ j - 1) = Q (2 ^ j - 2) ∪ stepFrom blocked (Q (2 ^ j - 2)) := by
-    have h1 : 2 ^ j - 1 = (2 ^ j - 3) + 2 := by omega
-    have h2 : 2 ^ j - 2 = (2 ^ j - 3) + 1 := by omega
-    rw [h1, h2, Q_succ_succ, nextQ]
-  have hB_erase := h.B_eq_union_erase hj
-  ext u
-  constructor
-  · intro hu
-    rcases mem_union.mp hu with huS | huStep
-    · simp only [S, mem_union] at huS
-      rcases huS with ((h1 | h2) | h3) | h4
-      · simp [h1]
-      · exact mem_union_left _ (mem_union_left _ (mem_union_right _ (image_subset_image (Q_mono (by omega)) h2)))
-      · exact mem_union_left _ (mem_union_right _ (image_subset_image (Q_mono (by omega)) h3))
-      · exact mem_union_right _ (image_subset_image h.q_sub h4)
-    · rw [mem_stepFrom_iff] at huStep
-      rcases huStep with ⟨v, hv, hend, ho, hblk, hexp⟩
-      simp only [S, mem_union] at hv
-      rcases hv with ((hvB | hvNE) | hvNW) | hvSE
-      · exfalso
-        have huB : u ∈ stepFrom blocked (B j) := by
-          rw [mem_stepFrom_iff]
-          exact ⟨v, hvB, hend, ho, hblk, fun w hw => hexp w (mem_erase.mpr ⟨(mem_erase.mp hw).1, hsubB (mem_erase.mp hw).2⟩)⟩
-        rw [h.step_B] at huB
-        simp only [mem_insert, mem_singleton] at huB
-        have horig2 : ((0, 0), false) ∈ Q (2 ^ j - 2) := mem_Q_one_of_pos (by omega)
-        have horig1 : ((0, 0), false) ∈ Q (2 ^ j - 1) := mem_Q_one_of_pos (by omega)
-        rcases huB with rfl | rfl | rfl
-        · have hne : tNW m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvB).2.1 (hEq ▸ image_subset_image hq2_sub (mem_image_of_mem _ horig2))
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubNW (mem_image_of_mem _ horig2)⟩)
-            (by simp [tNW, mapStick, mapPt, occupied, m])
-        · have hne : tNE m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvB).1 (hEq ▸ image_subset_image hq2_sub (mem_image_of_mem _ horig2))
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubNE (mem_image_of_mem _ horig2)⟩)
-            (by simp [tNE, mapStick, mapPt, occupied, m])
-        · have hne : tSE m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvB).2.2 (hEq ▸ image_subset_image h.q_sub (mem_image_of_mem _ horig1))
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubSE (mem_image_of_mem _ horig1)⟩)
-            (by simp [tSE, mapStick, mapPt, occupied, m])
-      · rcases mem_image.mp hvNE with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff false false false (m, m) hsubNE hv0).mp ⟨hend, ho, hblk, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := h.q_bounds (2 ^ j - 2) (by omega) v0 hv0 q (mem_insert_of_mem hq)
-        have hq2 := hqb.2.2.2.2.2.2 le_rfl
-        by_cases hqblk : blocked q
-        · exfalso
-          rcases (h.blocked_pt_occ_in_B hj hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubB hw) (fun h1 => (hd.1 w hw).1 (image_subset_image hq2_sub h1)) hocc
-        · have hu0 : (q, !v0.2) ∈ Q (2 ^ j - 1) := by
-            rw [hQnm1_step]; exact mem_union_right _ (mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩)
-          exact mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0)))
-      · rcases mem_image.mp hvNW with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff false true false (-m, m) hsubNW hv0).mp ⟨hend, ho, hblk, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := h.q_bounds (2 ^ j - 2) (by omega) v0 hv0 q (mem_insert_of_mem hq)
-        have hq2 := hqb.2.2.2.2.2.2 le_rfl
-        by_cases hqblk : blocked q
-        · exfalso
-          rcases (h.blocked_pt_occ_in_B hj hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubB hw) (fun h1 => (hd.1 w hw).2.1 (image_subset_image hq2_sub h1)) hocc
-        · have hu0 : (q, !v0.2) ∈ Q (2 ^ j - 1) := by
-            rw [hQnm1_step]; exact mem_union_right _ (mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩)
-          exact mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0))
-      · rcases mem_image.mp hvSE with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff true false true (m - 1, -m) hsubSE hv0).mp ⟨hend, ho, hblk, hexp⟩
-        rcases hp with ⟨q, hq, rfl, hblkSE, hexp0, hexpOut⟩
-        have hqb := h.q_bounds (2 ^ j - 1) le_rfl v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_B hj hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.2 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubB hw) (fun h1 => (hd.1 w hw).2.2 (image_subset_image h.q_sub h1)) hocc
-        · have hne : (q, !v0.2) ≠ ((m - 1, -m), true) := by
-            intro hEq
-            have hqeq : q = (m - 1, -m) := congrArg Prod.fst hEq
-            rw [hqeq] at hblkSE
-            simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte] at hblkSE
-            omega
-          have hu0 : (q, !v0.2) ∈ B j := by
-            rw [hB_erase]
-            exact mem_union_right _ (mem_erase.mpr ⟨hne, mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩⟩)
-          exact mem_union_right _ (mem_image_of_mem _ hu0)
-  · intro hu
-    simp only [mem_union] at hu
-    rcases hu with ((huB | huNE) | huNW) | huSE
-    · exact mem_union_left _ (hsubB huB)
-    · rcases mem_image.mp huNE with ⟨u0, hu0, rfl⟩
-      rw [hQnm1_step, mem_union] at hu0
-      rcases hu0 with hOld | hNew
-      · exact mem_union_left _ (hsubNE (mem_image_of_mem _ hOld))
-      · apply mem_union_right
-        rw [mem_stepFrom_iff] at hNew
-        rcases hNew with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-        rw [mem_stepFrom_iff]
-        refine ⟨tNE m v0, hsubNE (mem_image_of_mem _ hv0), ?_⟩
-        dsimp only [tNE, tNW, tSE]; rw [piece_stepFrom_iff false false false (m, m) hsubNE hv0]
-        have hqb := h.q_bounds (2 ^ j - 2) (by omega) v0 hv0 u0.1 (mem_insert_of_mem hend)
-        have hq2 := hqb.2.2.2.2.2.2 le_rfl
-        refine ⟨u0.1, hend, by rw [← ho], ?_, hexp0, ?_⟩
-        · simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte]; omega
-        · intro w hwS hnot hocc
-          simp only [S, mem_union] at hwS
-          rcases hwS with ((hwB | hwNE) | hwNW) | hwSE
-          · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-            have := h.b_bounds w hwB _ hocc
-            simp [mapPt] at this
-            simp only [blocked] at hnb
-            have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-            omega
-          · exact hnot hwNE
-          · have := hoccNW w hwNW _ hocc
-            simp [mapPt] at this; omega
-          · have := hoccSE w hwSE _ hocc
-            simp [mapPt] at this; omega
-    · rcases mem_image.mp huNW with ⟨u0, hu0, rfl⟩
-      rw [hQnm1_step, mem_union] at hu0
-      rcases hu0 with hOld | hNew
-      · exact mem_union_left _ (hsubNW (mem_image_of_mem _ hOld))
-      · apply mem_union_right
-        rw [mem_stepFrom_iff] at hNew
-        rcases hNew with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-        rw [mem_stepFrom_iff]
-        refine ⟨tNW m v0, hsubNW (mem_image_of_mem _ hv0), ?_⟩
-        dsimp only [tNE, tNW, tSE]; rw [piece_stepFrom_iff false true false (-m, m) hsubNW hv0]
-        have hqb := h.q_bounds (2 ^ j - 2) (by omega) v0 hv0 u0.1 (mem_insert_of_mem hend)
-        have hq2 := hqb.2.2.2.2.2.2 le_rfl
-        refine ⟨u0.1, hend, by rw [← ho], ?_, hexp0, ?_⟩
-        · simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte]; omega
-        · intro w hwS hnot hocc
-          simp only [S, mem_union] at hwS
-          rcases hwS with ((hwB | hwNE) | hwNW) | hwSE
-          · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-            have := h.b_bounds w hwB _ hocc
-            simp [mapPt] at this
-            simp only [blocked] at hnb
-            have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-            omega
-          · have := hoccNE w hwNE _ hocc
-            simp [mapPt] at this; omega
-          · exact hnot hwNW
-          · have := hoccSE w hwSE _ hocc
-            simp [mapPt] at this; omega
-    · rcases mem_image.mp huSE with ⟨u0, hu0, rfl⟩
-      rw [hB_erase, mem_union] at hu0
-      rcases hu0 with hOld | hNew
-      · exact mem_union_left _ (hsubSE (mem_image_of_mem _ hOld))
-      · apply mem_union_right
-        have hne := (mem_erase.mp hNew).1
-        have hst := (mem_erase.mp hNew).2
-        rw [mem_stepFrom_iff] at hst
-        rcases hst with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-        rw [mem_stepFrom_iff]
-        refine ⟨tSE m v0, hsubSE (mem_image_of_mem _ hv0), ?_⟩
-        dsimp only [tNE, tNW, tSE]; rw [piece_stepFrom_iff true false true (m - 1, -m) hsubSE hv0]
-        have hqb := h.q_bounds (2 ^ j - 1) le_rfl v0 hv0 u0.1 (mem_insert_of_mem hend)
-        have hqy_ne : u0.1.2 ≠ -m := h.stepFrom_y_ne_neg_m hj hv0 hend ho hne
-        refine ⟨u0.1, hend, by rw [← ho], ?_, hexp0, ?_⟩
-        · simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte]; omega
-        · intro w hwS hnot hocc
-          simp only [S, mem_union] at hwS
-          rcases hwS with ((hwB | hwNE) | hwNW) | hwSE
-          · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-            have := h.b_bounds w hwB _ hocc
-            simp [mapPt] at this
-            simp only [blocked] at hnb
-            have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-            omega
-          · have := hoccNE w hwNE _ hocc
-            simp [mapPt] at this; omega
-          · have := hoccNW w hwNW _ hocc
-            simp [mapPt] at this; omega
-          · exact hnot hwSE
-
-/-- Step `t = 2^j - 1 → 2^j`: `Q (2^(j+1)) = insert ((2^j - 1, -2^j), true) (B (j + 1))`. -/
-lemma QInv.Q_double {j : ℕ} (hj : 2 ≤ j) (h : QInv j) :
-    Q (2 ^ (j + 1)) = insert ((2 ^ j - 1, -(2 ^ j)), true) (B (j + 1)) := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  have h2m : (2 : ℤ) ^ j = 2 * (2 : ℤ) ^ (j - 1) := pow_succ_eq_two_mul_int (by omega)
-  have hn4 : 4 ≤ 2 ^ j := by
-    calc 4 = 2 ^ 2 := by norm_num
-      _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hj
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have hprev := h.Q_double_sub_one hj
-  set S := B j ∪ (Q (2 ^ j - 1)).image (tNE m) ∪ (Q (2 ^ j - 1)).image (tNW m) ∪ (B j).image (tSE m)
-  have hstep : Q (2 ^ (j + 1)) = S ∪ stepFrom blocked S := by
-    have h1 : 2 ^ (j + 1) = (2 ^ (j + 1) - 2) + 2 := by rw [pow_succ]; omega
-    have h2 : 2 ^ (j + 1) - 1 = (2 ^ (j + 1) - 2) + 1 := by rw [pow_succ]; omega
-    rw [h1, Q_succ_succ, ← h2, hprev, nextQ]
-  rw [hstep, B_succ j (by omega), h2m]
-  have hsubB : B j ⊆ S := fun x hx => by simp [S, hx]
-  have hsubNE : (Q (2 ^ j - 1)).image (tNE m) ⊆ S := fun x hx => by simp [S, hx]
-  have hsubNW : (Q (2 ^ j - 1)).image (tNW m) ⊆ S := fun x hx => by simp [S, hx]
-  have hsubSE : (B j).image (tSE m) ⊆ S := fun x hx => by simp [S, hx]
-  have hd := h.pieces_disjoint_B hj
-  have hB_erase := h.B_eq_union_erase hj
-  have hoccNE : ∀ w ∈ (Q (2 ^ j - 1)).image (tNE m), ∀ p ∈ occupied w,
-      1 ≤ p.1 ∧ p.1 ≤ 2 * m - 1 ∧ 0 ≤ p.2 ∧ p.2 ≤ 2 * m ∧ (p.2 = 0 → p.1 = 2 * m - 1) := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [tNE, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := h.q_bounds (2 ^ j - 1) le_rfl w0 hw0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  have hoccNW : ∀ w ∈ (Q (2 ^ j - 1)).image (tNW m), ∀ p ∈ occupied w,
-      -(2 * m - 1) ≤ p.1 ∧ p.1 ≤ -1 ∧ 0 ≤ p.2 ∧ p.2 ≤ 2 * m ∧ (p.2 = 0 → p.1 = -(2 * m - 1)) := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [tNW, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := h.q_bounds (2 ^ j - 1) le_rfl w0 hw0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  have hoccSE : ∀ w ∈ (B j).image (tSE m), ∀ p ∈ occupied w,
-      -1 ≤ p.1 ∧ p.1 ≤ 2 * m - 1 ∧ -(2 * m) ≤ p.2 ∧ p.2 ≤ 0 ∧
-      (p.2 = 0 → p.1 = 2 * m - 1) ∧ (p.2 = -2 * m → p.1 = 2 * m - 1) ∧
-      (p.1 = -1 → p.2 = -(2 * m - 1)) := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [tSE, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := h.b_bounds w0 hw0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  ext u
-  constructor
-  · intro hu
-    rcases mem_union.mp hu with huS | huStep
-    · simp only [S, mem_union] at huS
-      rcases huS with ((h1 | h2) | h3) | h4
-      · exact mem_insert_of_mem (mem_union_left _ (mem_union_left _ (mem_union_left _ h1)))
-      · exact mem_insert_of_mem (mem_union_left _ (mem_union_left _ (mem_union_right _ (image_subset_image h.q_sub h2))))
-      · exact mem_insert_of_mem (mem_union_left _ (mem_union_right _ (image_subset_image h.q_sub h3)))
-      · exact mem_insert_of_mem (mem_union_right _ h4)
-    · rw [mem_stepFrom_iff] at huStep
-      rcases huStep with ⟨v, hv, hend, ho, hblk, hexp⟩
-      simp only [S, mem_union] at hv
-      rcases hv with ((hvB | hvNE) | hvNW) | hvSE
-      · exfalso
-        have huB : u ∈ stepFrom blocked (B j) := by
-          rw [mem_stepFrom_iff]
-          exact ⟨v, hvB, hend, ho, hblk, fun w hw => hexp w (mem_erase.mpr ⟨(mem_erase.mp hw).1, hsubB (mem_erase.mp hw).2⟩)⟩
-        rw [h.step_B] at huB
-        simp only [mem_insert, mem_singleton] at huB
-        have horig1 : ((0, 0), false) ∈ Q (2 ^ j - 1) := mem_Q_one_of_pos (by omega)
-        have horigB : ((0, 0), false) ∈ B j := mem_B_origin (by omega)
-        rcases huB with rfl | rfl | rfl
-        · have hne : tNW m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvB).2.1 (hEq ▸ image_subset_image h.q_sub (mem_image_of_mem _ horig1))
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubNW (mem_image_of_mem _ horig1)⟩)
-            (by simp [tNW, mapStick, mapPt, occupied, m])
-        · have hne : tNE m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvB).1 (hEq ▸ image_subset_image h.q_sub (mem_image_of_mem _ horig1))
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubNE (mem_image_of_mem _ horig1)⟩)
-            (by simp [tNE, mapStick, mapPt, occupied, m])
-        · have hne : tSE m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvB).2.2 (hEq ▸ mem_image_of_mem _ horigB)
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubSE (mem_image_of_mem _ horigB)⟩)
-            (by simp [tSE, mapStick, mapPt, occupied, m])
-      · rcases mem_image.mp hvNE with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff false false false (m, m) hsubNE hv0).mp ⟨hend, ho, hblk, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := h.q_bounds (2 ^ j - 1) le_rfl v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_B hj hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubB hw) (fun h1 => (hd.1 w hw).1 (image_subset_image h.q_sub h1)) hocc
-        · have hne : (q, !v0.2) ≠ ((m - 1, -m), true) := by
-            intro hEq
-            have hqeq : q = (m - 1, -m) := congrArg Prod.fst hEq
-            rcases h.occ_top hj (x := -m) (by omega) (by omega) with ⟨w0, hw0, hocc⟩
-            have hocc' : mapPt false false false (m, m) q ∈ occupied (tSE m w0) := by
-              rw [hqeq, tSE, occupied_mapStick, mem_image]
-              exact ⟨(-m, m), hocc, by simp [mapPt, m]; try omega⟩
-            exact hexpOut (tSE m w0) (hsubSE (mem_image_of_mem _ hw0))
-              (fun h1 => (hd.2.1 _ (image_subset_image h.q_sub h1)).2 (mem_image_of_mem _ hw0)) hocc'
-          have hu0 : (q, !v0.2) ∈ B j := by
-            rw [hB_erase]
-            exact mem_union_right _ (mem_erase.mpr ⟨hne, mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩⟩)
-          exact mem_insert_of_mem (mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0))))
-      · rcases mem_image.mp hvNW with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff false true false (-m, m) hsubNW hv0).mp ⟨hend, ho, hblk, hexp⟩
-        rcases hp with ⟨q, hq, rfl, hblkNW, hexp0, hexpOut⟩
-        have hqb := h.q_bounds (2 ^ j - 1) le_rfl v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_B hj hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubB hw) (fun h1 => (hd.1 w hw).2.1 (image_subset_image h.q_sub h1)) hocc
-        · have hne : (q, !v0.2) ≠ ((m - 1, -m), true) := by
-            intro hEq
-            have hqeq : q = (m - 1, -m) := congrArg Prod.fst hEq
-            rw [hqeq] at hblkNW
-            simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte] at hblkNW
-            omega
-          have hu0 : (q, !v0.2) ∈ B j := by
-            rw [hB_erase]
-            exact mem_union_right _ (mem_erase.mpr ⟨hne, mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩⟩)
-          exact mem_insert_of_mem (mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0)))
-      · rcases mem_image.mp hvSE with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff true false true (m - 1, -m) hsubSE hv0).mp ⟨hend, ho, hblk, hexp⟩
-        rcases hp with ⟨q, hq, rfl, hblkSE, hexp0, hexpOut⟩
-        have hqb := h.b_bounds v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq1 : -(m - 1) ≤ q.1 := by simp only [blocked] at hqblk; omega
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_B hj (by omega) (by omega) hqb.2.2.2.2.1 hqblk).2.2 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubB hw) (hd.1 w hw).2.2 hocc
-        · have hu0 : (q, !v0.2) ∈ stepFrom blocked (B j) := by
-            rw [mem_stepFrom_iff]; exact ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-          rw [h.step_B] at hu0
-          simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hu0
-          rcases hu0 with ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩
-          · exfalso
-            rcases h.occ_extra_point hj with ⟨w0, hw0, hocc⟩
-            have hocc' : mapPt true false true (m - 1, -m) (-m, m) ∈ occupied (tNE m w0) := by
-              rw [tNE, occupied_mapStick, mem_image]
-              exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩
-            exact hexpOut (tNE m w0) (hsubNE (mem_image_of_mem _ hw0))
-              (fun h1 => (hd.2.1 _ (image_subset_image h.q_sub (mem_image_of_mem _ hw0))).2 h1) hocc'
-          · apply mem_insert.mpr; left
-            simp [tSE, mapStick, mapPt, ho', m] <;> omega
-          · exfalso
-            simp only [mapPt, blocked, Bool.false_eq_true, ↓reduceIte] at hblkSE
-            omega
-  · intro hu
-    rcases mem_insert.mp hu with rfl | huB1
-    · -- ((2m - 1, -2m), true) spawns from SE m (B j)
-      apply mem_union_right
-      have hst : ((m, m), false) ∈ stepFrom blocked (B j) := by rw [h.step_B]; simp [m]
-      rw [mem_stepFrom_iff] at hst
-      rcases hst with ⟨v0, hv0, hend, ho, _, hexp0⟩
-      rw [mem_stepFrom_iff]
-      refine ⟨tSE m v0, hsubSE (mem_image_of_mem _ hv0), ?_⟩
-      apply (piece_stepFrom_iff true false true (m - 1, -m) hsubSE hv0 (u := ((2 * m - 1, -2 * m), true))).mpr
-      refine ⟨(m, m), hend, by simp [tSE, mapStick, mapPt, ← ho]; omega,
-        by simp [mapPt, blocked]; omega, hexp0, ?_⟩
-      intro w hwS hnot hocc
-      have hp : mapPt true false true (m - 1, -m) (m, m) = (2 * m - 1, -2 * m) := by simp [mapPt, m]; try omega
-      rw [hp] at hocc
-      simp only [S, mem_union] at hwS
-      rcases hwS with ((hwB | hwNE) | hwNW) | hwSE
-      · have := h.b_bounds w hwB _ hocc; omega
-      · have := hoccNE w hwNE _ hocc; omega
-      · have := hoccNW w hwNW _ hocc; omega
-      · exact hnot hwSE
-    · simp only [mem_union] at huB1
-      rcases huB1 with ((h1 | h2) | h3) | h4
-      · exact mem_union_left _ (hsubB h1)
-      · rcases mem_image.mp h2 with ⟨u0, hu0, rfl⟩
-        rw [hB_erase, mem_union] at hu0
-        rcases hu0 with hOld | hNew
-        · exact mem_union_left _ (hsubNE (mem_image_of_mem _ hOld))
-        · apply mem_union_right
-          have hne := (mem_erase.mp hNew).1
-          have hst := (mem_erase.mp hNew).2
-          rw [mem_stepFrom_iff] at hst
-          rcases hst with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-          rw [mem_stepFrom_iff]
-          refine ⟨tNE m v0, hsubNE (mem_image_of_mem _ hv0), ?_⟩
-          dsimp only [tNE, tNW, tSE]; rw [piece_stepFrom_iff false false false (m, m) hsubNE hv0]
-          have hqb := h.q_bounds (2 ^ j - 1) le_rfl v0 hv0 u0.1 (mem_insert_of_mem hend)
-          have hqy_ne : u0.1.2 ≠ -m := h.stepFrom_y_ne_neg_m hj hv0 hend ho hne
-          refine ⟨u0.1, hend, by rw [← ho], by simp [mapPt, blocked]; omega, hexp0, ?_⟩
-          intro w hwS hnot hocc
-          simp only [S, mem_union] at hwS
-          rcases hwS with ((hwB | hwNE) | hwNW) | hwSE
-          · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-            have := h.b_bounds w hwB _ hocc
-            simp [mapPt] at this
-            simp only [blocked] at hnb
-            have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-            omega
-          · exact hnot hwNE
-          · have := hoccNW w hwNW _ hocc
-            simp [mapPt] at this; omega
-          · have := hoccSE w hwSE _ hocc
-            simp [mapPt] at this; omega
-      · rcases mem_image.mp h3 with ⟨u0, hu0, rfl⟩
-        rw [hB_erase, mem_union] at hu0
-        rcases hu0 with hOld | hNew
-        · exact mem_union_left _ (hsubNW (mem_image_of_mem _ hOld))
-        · apply mem_union_right
-          have hne := (mem_erase.mp hNew).1
-          have hst := (mem_erase.mp hNew).2
-          rw [mem_stepFrom_iff] at hst
-          rcases hst with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-          rw [mem_stepFrom_iff]
-          refine ⟨tNW m v0, hsubNW (mem_image_of_mem _ hv0), ?_⟩
-          dsimp only [tNE, tNW, tSE]; rw [piece_stepFrom_iff false true false (-m, m) hsubNW hv0]
-          have hqb := h.q_bounds (2 ^ j - 1) le_rfl v0 hv0 u0.1 (mem_insert_of_mem hend)
-          have hqy_ne : u0.1.2 ≠ -m := h.stepFrom_y_ne_neg_m hj hv0 hend ho hne
-          refine ⟨u0.1, hend, by rw [← ho], by simp [mapPt, blocked]; omega, hexp0, ?_⟩
-          intro w hwS hnot hocc
-          simp only [S, mem_union] at hwS
-          rcases hwS with ((hwB | hwNE) | hwNW) | hwSE
-          · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-            have := h.b_bounds w hwB _ hocc
-            simp [mapPt] at this
-            simp only [blocked] at hnb
-            have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-            omega
-          · have := hoccNE w hwNE _ hocc
-            simp [mapPt] at this; omega
-          · exact hnot hwNW
-          · have := hoccSE w hwSE _ hocc
-            simp [mapPt] at this; omega
-      · exact mem_union_left _ (hsubSE h4)
-
-lemma QInv_succ {j : ℕ} (hj : 2 ≤ j) (h : QInv j) : QInv (j + 1) := by
-  have hm2 : (2 : ℤ) ≤ 2 ^ (j - 1) := two_le_pow_sub_one hj
-  have h2m : (2 : ℤ) ^ j = 2 * (2 : ℤ) ^ (j - 1) := pow_succ_eq_two_mul_int (by omega)
-  have hn4 : 4 ≤ 2 ^ j := by
-    calc 4 = 2 ^ 2 := by norm_num
-      _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hj
-  have hbb := h.b_bounds_succ hj
-  have hw := h.walls_succ hj
-  have hstepB := h.step_B_succ hj
-  have hQdbl := h.Q_double hj
-  have hQsub1 := h.Q_double_sub_one hj
-  refine ⟨by simpa using hQdbl, ?_, ?_, by simpa using hbb, ?_,
-    by simpa using hw.1, by simpa using hw.2.1, by simpa using hw.2.2.1, by simpa using hw.2.2.2,
-    by simpa using hstepB⟩
-  · -- q_sub : Q (2^(j+1) - 1) ⊆ B (j + 1)
-    rw [hQsub1, B_succ j (by omega)]
-    intro u hu
-    simp only [mem_union] at hu ⊢
-    rcases hu with ((h1 | h2) | h3) | h4
-    · exact Or.inl (Or.inl (Or.inl h1))
-    · exact Or.inl (Or.inl (Or.inr (image_subset_image h.q_sub h2)))
-    · exact Or.inl (Or.inr (image_subset_image h.q_sub h3))
-    · exact Or.inr h4
-  · -- q_extra_not_mem
-    intro hmem
-    have hpt := hbb _ hmem (2 ^ j, -(2 ^ j)) (by simp [occupied, ends])
-    omega
-  · -- q_bounds for j + 1
-    intro t ht u hu p hp
-    simp only [Nat.add_sub_cancel]
-    by_cases ht_small : t ≤ 2 ^ j - 1
-    · have hb := h.q_bounds t ht_small u hu p hp
-      refine ⟨by omega, by omega, by omega, by omega, hb.2.2.2.2.1, by omega, fun _ => by omega⟩
-    · by_cases ht_mid : t ≤ 2 ^ (j + 1) - 2
-      · have hk : t - 2 ^ j ≤ 2 ^ j - 2 := by rw [pow_succ] at ht_mid; omega
-        have ht_eq : t = 2 ^ j + (t - 2 ^ j) := by omega
-        rw [ht_eq, h.Q_add_eq hj (t - 2 ^ j) hk] at hu
-        simp only [mem_union, mem_image] at hu
-        rcases hu with ((huB | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩
-        · have hb := h.b_bounds u huB p hp
-          refine ⟨?_, ?_, ?_, ?_, hb.2.2.2.2.1, ?_, fun _ => ?_⟩ <;> omega
-        · rw [tNE, occupied_mapStick, mem_image] at hp
-          rcases hp with ⟨q, hq, rfl⟩
-          have hb := h.q_bounds (t - 2 ^ j) (by omega) u0 hu0 q hq
-          have hq2 := hb.2.2.2.2.2.2 hk
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte]
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun _ => ?_⟩ <;> omega
-        · rw [tNW, occupied_mapStick, mem_image] at hp
-          rcases hp with ⟨q, hq, rfl⟩
-          have hb := h.q_bounds (t - 2 ^ j) (by omega) u0 hu0 q hq
-          have hq2 := hb.2.2.2.2.2.2 hk
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte]
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun _ => ?_⟩ <;> omega
-        · rw [tSE, occupied_mapStick, mem_image] at hp
-          rcases hp with ⟨q, hq, rfl⟩
-          have hb := h.q_bounds (t - 2 ^ j + 1) (by omega) u0 hu0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte]
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun _ => ?_⟩ <;> omega
-      · have ht_top : t = 2 ^ (j + 1) - 1 := by omega
-        subst ht_top
-        rw [hQsub1] at hu
-        simp only [mem_union, mem_image] at hu
-        rcases hu with ((huB | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩
-        · have hb := h.b_bounds u huB p hp
-          refine ⟨?_, ?_, ?_, ?_, hb.2.2.2.2.1, ?_, fun hle => ?_⟩ <;> omega
-        · rw [tNE, occupied_mapStick, mem_image] at hp
-          rcases hp with ⟨q, hq, rfl⟩
-          have hb := h.q_bounds (2 ^ j - 1) le_rfl u0 hu0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte]
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun hle => ?_⟩ <;> omega
-        · rw [tNW, occupied_mapStick, mem_image] at hp
-          rcases hp with ⟨q, hq, rfl⟩
-          have hb := h.q_bounds (2 ^ j - 1) le_rfl u0 hu0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte]
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun hle => ?_⟩ <;> omega
-        · rw [tSE, occupied_mapStick, mem_image] at hp
-          rcases hp with ⟨q, hq, rfl⟩
-          have hb := h.b_bounds u0 hu0 q hq
-          simp only [mapPt, Bool.false_eq_true, ↓reduceIte]
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun hle => ?_⟩ <;> omega
-
-lemma QInv_all : ∀ j : ℕ, 2 ≤ j → QInv j := by
-  intro j hj
-  induction j with
-  | zero => omega
-  | succ k ih =>
-    by_cases hk : k = 1
-    · subst hk; exact QInv_two
-    · exact QInv_succ (by omega) (ih (by omega))
-
-/-!
-## Layer 3: Dyadic Self-Similarity of `stage (2^k)`
--/
-
-/-- The four quadrant isometries around `(±m, ±m)` for `stage (2^(k+1)) \ stage (2^k)`. -/
-def qNE (m : ℤ) : Stick → Stick := mapStick false false false (m, m)
-def qNW (m : ℤ) : Stick → Stick := mapStick false true false (-m, m)
-def qSE (m : ℤ) : Stick → Stick := mapStick false false true (m, -m)
-def qSW (m : ℤ) : Stick → Stick := mapStick false true true (-m, -m)
-
-def pqNE (m : ℤ) : Pt → Pt := mapPt false false false (m, m)
-def pqNW (m : ℤ) : Pt → Pt := mapPt false true false (-m, m)
-def pqSE (m : ℤ) : Pt → Pt := mapPt false false true (m, -m)
-def pqSW (m : ℤ) : Pt → Pt := mapPt false true true (-m, -m)
-
-/-- Inductive invariant for `stage (2^k)` (`k ≥ 2`, `m = 2^(k-1)`). -/
-structure StageInv (k : ℕ) : Prop where
-  s_bounds : ∀ u ∈ stage (2 ^ k), ∀ p ∈ occupied u,
-    -(2 ^ (k - 1) : ℤ) ≤ p.1 ∧ p.1 ≤ 2 ^ (k - 1) ∧
-    -(2 ^ (k - 1) : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ^ (k - 1) ∧
-    (p.1 = -(2 ^ (k - 1) : ℤ) → p.2 = -(2 ^ (k - 1) : ℤ) ∨ p.2 = 2 ^ (k - 1)) ∧
-    (p.1 = 2 ^ (k - 1) → p.2 = -(2 ^ (k - 1) : ℤ) ∨ p.2 = 2 ^ (k - 1))
-  wall_top : ∀ x : ℤ, -(2 ^ (k - 1) : ℤ) ≤ x → x < 2 ^ (k - 1) →
-    ((x, 2 ^ (k - 1)), true) ∈ walls (stage (2 ^ k))
-  wall_bot : ∀ x : ℤ, -(2 ^ (k - 1) : ℤ) ≤ x → x < 2 ^ (k - 1) →
-    ((x, -(2 ^ (k - 1))), true) ∈ walls (stage (2 ^ k))
-  wall_right : ∀ y : ℤ, -(2 ^ (k - 1) : ℤ) ≤ y → y < 2 ^ (k - 1) →
-    ((2 ^ (k - 1) - 1, y), false) ∈ walls (stage (2 ^ k))
-  wall_left : ∀ y : ℤ, -(2 ^ (k - 1) : ℤ) ≤ y → y < 2 ^ (k - 1) →
-    ((-(2 ^ (k - 1) : ℤ) + 1, y), false) ∈ walls (stage (2 ^ k))
-  step_stage : stepFrom (fun _ => False) (stage (2 ^ k)) =
-    {((-(2 ^ (k - 1) : ℤ), -(2 ^ (k - 1) : ℤ)), false),
-     ((-(2 ^ (k - 1) : ℤ), 2 ^ (k - 1)), false),
-     ((2 ^ (k - 1), -(2 ^ (k - 1) : ℤ)), false),
-     ((2 ^ (k - 1), 2 ^ (k - 1)), false)}
-
-lemma StageInv.occ_top {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) {x : ℤ}
-    (hx1 : -(2 ^ (k - 1) : ℤ) ≤ x) (hx2 : x ≤ 2 ^ (k - 1)) :
-    ∃ u ∈ stage (2 ^ k), (x, (2 ^ (k - 1) : ℤ)) ∈ occupied u := by
-  have hm := two_le_pow_sub_one hk
-  by_cases hlt : x < 2 ^ (k - 1)
-  · exact (occupied_of_mem_walls_horiz (h.wall_top x hx1 hlt)).1
-  · have hx : x = 2 ^ (k - 1) := by omega
-    subst hx
-    simpa [sub_add_cancel] using (occupied_of_mem_walls_horiz (h.wall_top (2 ^ (k - 1) - 1) (by omega) (by omega))).2
-
-lemma StageInv.occ_bot {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) {x : ℤ}
-    (hx1 : -(2 ^ (k - 1) : ℤ) ≤ x) (hx2 : x ≤ 2 ^ (k - 1)) :
-    ∃ u ∈ stage (2 ^ k), (x, -(2 ^ (k - 1) : ℤ)) ∈ occupied u := by
-  have hm := two_le_pow_sub_one hk
-  by_cases hlt : x < 2 ^ (k - 1)
-  · exact (occupied_of_mem_walls_horiz (h.wall_bot x hx1 hlt)).1
-  · have hx : x = 2 ^ (k - 1) := by omega
-    subst hx
-    simpa [sub_add_cancel] using (occupied_of_mem_walls_horiz (h.wall_bot (2 ^ (k - 1) - 1) (by omega) (by omega))).2
-
-lemma StageInv.occ_right {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) {y : ℤ}
-    (hy1 : -(2 ^ (k - 1) : ℤ) ≤ y) (hy2 : y ≤ 2 ^ (k - 1)) :
-    ∃ u ∈ stage (2 ^ k), ((2 ^ (k - 1) : ℤ) - 1, y) ∈ occupied u := by
-  have hm := two_le_pow_sub_one hk
-  by_cases hlt : y < 2 ^ (k - 1)
-  · exact (occupied_of_mem_walls_vert (h.wall_right y hy1 hlt)).1
-  · have hy : y = 2 ^ (k - 1) := by omega
-    subst hy
-    simpa [sub_add_cancel] using (occupied_of_mem_walls_vert (h.wall_right (2 ^ (k - 1) - 1) (by omega) (by omega))).2
-
-lemma StageInv.occ_left {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) {y : ℤ}
-    (hy1 : -(2 ^ (k - 1) : ℤ) ≤ y) (hy2 : y ≤ 2 ^ (k - 1)) :
-    ∃ u ∈ stage (2 ^ k), (-(2 ^ (k - 1) : ℤ) + 1, y) ∈ occupied u := by
-  have hm := two_le_pow_sub_one hk
-  by_cases hlt : y < 2 ^ (k - 1)
-  · exact (occupied_of_mem_walls_vert (h.wall_left y hy1 hlt)).1
-  · have hy : y = 2 ^ (k - 1) := by omega
-    subst hy
-    simpa [sub_add_cancel] using (occupied_of_mem_walls_vert (h.wall_left (2 ^ (k - 1) - 1) (by omega) (by omega))).2
-
-lemma StageInv.blocked_pt_occ_in_stage {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) {q : Pt}
-    (hqx : -(2 ^ (k - 1) : ℤ) + 1 ≤ q.1) (hqy : -(2 ^ (k - 1) : ℤ) + 1 ≤ q.2)
-    (hqL : ¬ (q.1 ≤ -2 ∧ q.2 ≤ -1)) (hblk : blocked q) :
-    let m : ℤ := (2 : ℤ) ^ (k - 1)
-    (∃ w ∈ stage (2 ^ k), pqNE m q ∈ occupied w) ∧
-    (∃ w ∈ stage (2 ^ k), pqNW m q ∈ occupied w) ∧
-    (∃ w ∈ stage (2 ^ k), pqSE m q ∈ occupied w) ∧
-    (∃ w ∈ stage (2 ^ k), pqSW m q ∈ occupied w) := by
-  have hm := two_le_pow_sub_one hk
-  set m : ℤ := (2 : ℤ) ^ (k - 1) with hm_def
-  have hcases : (q.2 = 0 ∧ -(m - 1) ≤ q.1 ∧ q.1 ≤ -1) ∨ (q.1 = -1 ∧ -(m - 1) ≤ q.2 ∧ q.2 ≤ 0) := by
-    simp only [blocked] at hblk; omega
-  rcases hcases with ⟨hy0, hx1, hx2⟩ | ⟨hx1, hy1, hy2⟩
-  · refine ⟨?_, ?_, ?_, ?_⟩
-    · rcases h.occ_top hk (x := m + q.1) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by simp [pqNE, mapPt, hy0]; exact hocc⟩
-    · rcases h.occ_top hk (x := -m - q.1) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by simp [pqNW, mapPt, hy0]; convert hocc using 1; ext <;> dsimp <;> try omega⟩
-    · rcases h.occ_bot hk (x := m + q.1) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by simp [pqSE, mapPt, hy0]; exact hocc⟩
-    · rcases h.occ_bot hk (x := -m - q.1) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by simp [pqSW, mapPt, hy0]; convert hocc using 1; ext <;> dsimp <;> try omega⟩
-  · refine ⟨?_, ?_, ?_, ?_⟩
-    · rcases h.occ_right hk (y := m + q.2) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by simp only [pqNE, mapPt, hx1, Bool.false_eq_true, ↓reduceIte]; convert hocc using 1; ext <;> dsimp <;> omega⟩
-    · rcases h.occ_left hk (y := m + q.2) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by simp only [pqNW, mapPt, hx1, Bool.false_eq_true, ↓reduceIte]; convert hocc using 1; ext <;> dsimp <;> omega⟩
-    · rcases h.occ_right hk (y := -m - q.2) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by simp only [pqSE, mapPt, hx1, Bool.false_eq_true, ↓reduceIte]; convert hocc using 1; ext <;> dsimp <;> omega⟩
-    · rcases h.occ_left hk (y := -m - q.2) (by omega) (by omega) with ⟨w, hw, hocc⟩
-      exact ⟨w, hw, by simp only [pqSW, mapPt, hx1, Bool.false_eq_true, ↓reduceIte]; convert hocc using 1; ext <;> dsimp <;> omega⟩
-
-lemma StageInv.center_bounds {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) :
-    ∀ u ∈ stage (2 ^ k),
-      -((2 : ℤ) ^ (k - 1) - 1) ≤ u.1.1 ∧ u.1.1 ≤ (2 : ℤ) ^ (k - 1) - 1 ∧
-      -(2 : ℤ) ^ (k - 1) ≤ u.1.2 ∧ u.1.2 ≤ (2 : ℤ) ^ (k - 1) := by
-  have hm := two_le_pow_sub_one hk
-  set m : ℤ := (2 : ℤ) ^ (k - 1) with hm_def
-  intro u hu
-  have hc := h.s_bounds u hu u.1 (mem_insert_self _ _)
-  have hx1 : u.1.1 ≠ -m := by
-    intro hx
-    rcases hc.2.2.2.2.1 hx with hy | hy <;> cases ho : u.2
-    · have := h.s_bounds u hu (u.1.1, u.1.2 - 1) (by simp [occupied, ends, ho]); omega
-    · have := h.s_bounds u hu (u.1.1 - 1, u.1.2) (by simp [occupied, ends, ho]); omega
-    · have := h.s_bounds u hu (u.1.1, u.1.2 + 1) (by simp [occupied, ends, ho]); omega
-    · have := h.s_bounds u hu (u.1.1 - 1, u.1.2) (by simp [occupied, ends, ho]); omega
-  have hx2 : u.1.1 ≠ m := by
-    intro hx
-    rcases hc.2.2.2.2.2 hx with hy | hy <;> cases ho : u.2
-    · have := h.s_bounds u hu (u.1.1, u.1.2 - 1) (by simp [occupied, ends, ho]); omega
-    · have := h.s_bounds u hu (u.1.1 + 1, u.1.2) (by simp [occupied, ends, ho]); omega
-    · have := h.s_bounds u hu (u.1.1, u.1.2 + 1) (by simp [occupied, ends, ho]); omega
-    · have := h.s_bounds u hu (u.1.1 + 1, u.1.2) (by simp [occupied, ends, ho]); omega
-  exact ⟨by omega, by omega, hc.2.2.1, hc.2.2.2.1⟩
-
-lemma StageInv.pieces_disjoint {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) :
-    let m : ℤ := (2 : ℤ) ^ (k - 1)
-    (∀ u ∈ stage (2 ^ k),
-      u ∉ (B k).image (qNE m) ∧ u ∉ (B k).image (qNW m) ∧
-      u ∉ (B k).image (qSE m) ∧ u ∉ (B k).image (qSW m)) ∧
-    (∀ u ∈ (B k).image (qNE m), u ∉ (B k).image (qNW m) ∧ u ∉ (B k).image (qSE m) ∧ u ∉ (B k).image (qSW m)) ∧
-    (∀ u ∈ (B k).image (qNW m), u ∉ (B k).image (qSE m) ∧ u ∉ (B k).image (qSW m)) ∧
-    (∀ u ∈ (B k).image (qSE m), u ∉ (B k).image (qSW m)) := by
-  have hm := two_le_pow_sub_one hk
-  set m : ℤ := (2 : ℤ) ^ (k - 1) with hm_def
-  have hsc := h.center_bounds hk
-  have hQ := QInv_all k hk
-  have hBc := hQ.B_center_bounds hk
-  have hqB : ∀ sw fx fy p, ∀ u ∈ (B k).image (mapStick sw fx fy p),
-      ∃ v ∈ B k, u.1 = mapPt sw fx fy p v.1 := by
-    intro sw fx fy p u hu
-    rcases mem_image.mp hu with ⟨v, hv, rfl⟩
-    exact ⟨v, hv, rfl⟩
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rintro ⟨⟨ux, uy⟩, uo⟩ hu
-    have hc := hsc _ hu; dsimp only at hc
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro h1; rcases mem_image.mp h1 with ⟨⟨⟨vx, vy⟩, vo⟩, hv, hEq⟩
-      have hv_c := hBc _ hv; dsimp only at hv_c; have hp := congrArg Prod.fst hEq.symm
-      simp only [qNE, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq, blocked] at hp hv_c; omega
-    · intro h1; rcases mem_image.mp h1 with ⟨⟨⟨vx, vy⟩, vo⟩, hv, hEq⟩
-      have hv_c := hBc _ hv; dsimp only at hv_c; have hp := congrArg Prod.fst hEq.symm
-      simp only [qNW, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq, blocked] at hp hv_c; omega
-    · intro h1; rcases mem_image.mp h1 with ⟨⟨⟨vx, vy⟩, vo⟩, hv, hEq⟩
-      have hv_c := hBc _ hv; dsimp only at hv_c; have hp := congrArg Prod.fst hEq.symm
-      simp only [qSE, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq, blocked] at hp hv_c; omega
-    · intro h1; rcases mem_image.mp h1 with ⟨⟨⟨vx, vy⟩, vo⟩, hv, hEq⟩
-      have hv_c := hBc _ hv; dsimp only at hv_c; have hp := congrArg Prod.fst hEq.symm
-      simp only [qSW, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq, blocked] at hp hv_c; omega
-  · intro u hu
-    rcases mem_image.mp hu with ⟨v1, hv1, rfl⟩
-    have hv1_c := hBc v1 hv1
-    refine ⟨?_, ?_, ?_⟩
-    · intro h1; rcases mem_image.mp h1 with ⟨v2, hv2, hEq⟩
-      have hv2_c := hBc v2 hv2; have hp := congrArg Prod.fst hEq.symm
-      simp only [qNE, qNW, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hp; omega
-    · intro h1; rcases mem_image.mp h1 with ⟨v2, hv2, hEq⟩
-      have hv2_c := hBc v2 hv2; have hp := congrArg Prod.fst hEq.symm
-      simp only [qNE, qSE, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hp; omega
-    · intro h1; rcases mem_image.mp h1 with ⟨v2, hv2, hEq⟩
-      have hv2_c := hBc v2 hv2; have hp := congrArg Prod.fst hEq.symm
-      simp only [qNE, qSW, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hp; omega
-  · intro u hu
-    rcases mem_image.mp hu with ⟨v1, hv1, rfl⟩
-    have hv1_c := hBc v1 hv1
-    refine ⟨?_, ?_⟩
-    · intro h1; rcases mem_image.mp h1 with ⟨v2, hv2, hEq⟩
-      have hv2_c := hBc v2 hv2; have hp := congrArg Prod.fst hEq.symm
-      simp only [qNW, qSE, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hp; omega
-    · intro h1; rcases mem_image.mp h1 with ⟨v2, hv2, hEq⟩
-      have hv2_c := hBc v2 hv2; have hp := congrArg Prod.fst hEq.symm
-      simp only [qNW, qSW, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hp; omega
-  · intro u hu h1
-    rcases mem_image.mp hu with ⟨v1, hv1, rfl⟩
-    rcases mem_image.mp h1 with ⟨v2, hv2, hEq⟩
-    have hv1_c := hBc v1 hv1; have hv2_c := hBc v2 hv2
-    have hp := congrArg Prod.fst hEq.symm
-    simp only [qSE, qSW, mapStick, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hp; omega
-
-/-- Helper: one-step evolution of a single quadrant `C.image (mapStick false fx fy (sx*m, sy*m))`
-inside `stage (2^k) ∪ 4 quadrants` for `0 ≤ t ≤ 2^k - 2`. -/
-lemma StageInv.stage_add_eq {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) :
-    ∀ t, t ≤ 2 ^ k - 1 →
-      stage (2 ^ k + t) =
-        stage (2 ^ k) ∪
-        (Q t).image (qNE (2 ^ (k - 1))) ∪ (Q t).image (qNW (2 ^ (k - 1))) ∪
-        (Q t).image (qSE (2 ^ (k - 1))) ∪ (Q t).image (qSW (2 ^ (k - 1))) := by
-  have hm := two_le_pow_sub_one hk
-  have hn4 : 4 ≤ 2 ^ k := by
-    calc 4 = 2 ^ 2 := by norm_num
-      _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
-  set m : ℤ := (2 : ℤ) ^ (k - 1) with hm_def
-  have hQ := QInv_all k hk
-  have hd := h.pieces_disjoint hk
-  intro t ht
-  induction t with
-  | zero => simp [Q_zero]
-  | succ t ih =>
-    have ht_le : t ≤ 2 ^ k - 2 := by omega
-    have hprev := ih (by omega)
-    set S := stage (2 ^ k) ∪ (Q t).image (qNE m) ∪ (Q t).image (qNW m) ∪
-      (Q t).image (qSE m) ∪ (Q t).image (qSW m)
-    have hstep : stage (2 ^ k + (t + 1)) = S ∪ stepFrom (fun _ => False) S := by
-      have hne : 2 ^ k + t ≠ 0 := by omega
-      change stage ((2 ^ k + t) + 1) = _
-      simp only [stage, hne, ↓reduceIte, hprev, next_eq_union_stepFrom]
-    rw [hstep]
-    have hqt_sub : Q t ⊆ B k := (Q_mono (by omega : t ≤ 2 ^ k - 1)).trans hQ.q_sub
-    have hsubS : stage (2 ^ k) ⊆ S := fun x hx => by simp [S, hx]
-    have hsubNE : (Q t).image (qNE m) ⊆ S := fun x hx => by simp [S, hx]
-    have hsubNW : (Q t).image (qNW m) ⊆ S := fun x hx => by simp [S, hx]
-    have hsubSE : (Q t).image (qSE m) ⊆ S := fun x hx => by simp [S, hx]
-    have hsubSW : (Q t).image (qSW m) ⊆ S := fun x hx => by simp [S, hx]
-    have hoccNE : ∀ w ∈ (Q t).image (qNE m), ∀ p ∈ occupied w, 1 ≤ p.1 ∧ 1 ≤ p.2 := by
-      intro w hw p hp
-      rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-      rw [qNE, occupied_mapStick, mem_image] at hp
-      rcases hp with ⟨q, hq, rfl⟩
-      have hb := hQ.q_bounds t (by omega) w0 hw0 q hq
-      have h2 := hb.2.2.2.2.2.2 ht_le
-      simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    have hoccNW : ∀ w ∈ (Q t).image (qNW m), ∀ p ∈ occupied w, p.1 ≤ -1 ∧ 1 ≤ p.2 := by
-      intro w hw p hp
-      rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-      rw [qNW, occupied_mapStick, mem_image] at hp
-      rcases hp with ⟨q, hq, rfl⟩
-      have hb := hQ.q_bounds t (by omega) w0 hw0 q hq
-      have h2 := hb.2.2.2.2.2.2 ht_le
-      simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    have hoccSE : ∀ w ∈ (Q t).image (qSE m), ∀ p ∈ occupied w, 1 ≤ p.1 ∧ p.2 ≤ -1 := by
-      intro w hw p hp
-      rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-      rw [qSE, occupied_mapStick, mem_image] at hp
-      rcases hp with ⟨q, hq, rfl⟩
-      have hb := hQ.q_bounds t (by omega) w0 hw0 q hq
-      have h2 := hb.2.2.2.2.2.2 ht_le
-      simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    have hoccSW : ∀ w ∈ (Q t).image (qSW m), ∀ p ∈ occupied w, p.1 ≤ -1 ∧ p.2 ≤ -1 := by
-      intro w hw p hp
-      rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-      rw [qSW, occupied_mapStick, mem_image] at hp
-      rcases hp with ⟨q, hq, rfl⟩
-      have hb := hQ.q_bounds t (by omega) w0 hw0 q hq
-      have h2 := hb.2.2.2.2.2.2 ht_le
-      simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    have hQt1 : Q (t + 1) = if t = 0 then {((0, 0), false)} else Q t ∪ stepFrom blocked (Q t) := by
-      cases t with
-      | zero => simp [Q_one]
-      | succ t' => simp [Q_succ_succ, nextQ]
-    ext u
+    · rintro ⟨⟨i, j⟩, ⟨hi, hj⟩, hx, hy⟩; omega
+    · rintro ⟨hx0, hx1, hy0, hy1⟩
+      exact ⟨((wx - b.x₀ - 1).toNat, (wy - b.y₀).toNat), ⟨by omega, by omega⟩,
+        ⟨by omega, by omega⟩⟩
+  · simp only [interiorWalls, width, height, mem_union, mem_image, mem_product, mem_range,
+      Prod.mk.injEq, and_true, Bool.false_eq_true, and_false, exists_false, or_false,
+      Bool.true_eq_false, true_and, false_and]
     constructor
-    · intro hu
-      rcases mem_union.mp hu with huS | huStep
-      · simp only [S, mem_union] at huS
-        rcases huS with (((h1 | h2) | h3) | h4) | h5
-        · simp [h1]
-        · exact mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_right _ (image_subset_image (Q_mono (by omega)) h2))))
-        · exact mem_union_left _ (mem_union_left _ (mem_union_right _ (image_subset_image (Q_mono (by omega)) h3)))
-        · exact mem_union_left _ (mem_union_right _ (image_subset_image (Q_mono (by omega)) h4))
-        · exact mem_union_right _ (image_subset_image (Q_mono (by omega)) h5)
-      · rw [mem_stepFrom_iff] at huStep
-        rcases huStep with ⟨v, hv, hend, ho, _, hexp⟩
-        simp only [S, mem_union] at hv
-        rcases hv with (((hvS | hvNE) | hvNW) | hvSE) | hvSW
-        · have huSt : u ∈ stepFrom (fun _ => False) (stage (2 ^ k)) := by
-            rw [mem_stepFrom_iff]
-            exact ⟨v, hvS, hend, ho, not_false, fun w hw => hexp w (mem_erase.mpr ⟨(mem_erase.mp hw).1, hsubS (mem_erase.mp hw).2⟩)⟩
-          rw [h.step_stage] at huSt
-          simp only [mem_insert, mem_singleton] at huSt
-          have horig : ((0, 0), false) ∈ Q (t + 1) := mem_Q_one_of_pos (by omega)
-          rcases huSt with rfl | rfl | rfl | rfl
-          · have hmem : qSW m ((0, 0), false) ∈ (Q (t + 1)).image (qSW m) := mem_image_of_mem _ horig
-            have heq : qSW m ((0, 0), false) = ((-m, -m), false) := by simp [qSW, mapStick, mapPt]
-            rw [heq] at hmem; exact mem_union_right _ hmem
-          · have hmem : qNW m ((0, 0), false) ∈ (Q (t + 1)).image (qNW m) := mem_image_of_mem _ horig
-            have heq : qNW m ((0, 0), false) = ((-m, m), false) := by simp [qNW, mapStick, mapPt]
-            rw [heq] at hmem; exact mem_union_left _ (mem_union_left _ (mem_union_right _ hmem))
-          · have hmem : qSE m ((0, 0), false) ∈ (Q (t + 1)).image (qSE m) := mem_image_of_mem _ horig
-            have heq : qSE m ((0, 0), false) = ((m, -m), false) := by simp [qSE, mapStick, mapPt]
-            rw [heq] at hmem; exact mem_union_left _ (mem_union_right _ hmem)
-          · have hmem : qNE m ((0, 0), false) ∈ (Q (t + 1)).image (qNE m) := mem_image_of_mem _ horig
-            have heq : qNE m ((0, 0), false) = ((m, m), false) := by simp [qNE, mapStick, mapPt]
-            rw [heq] at hmem; exact mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_right _ hmem)))
-        · rcases mem_image.mp hvNE with ⟨v0, hv0, rfl⟩
-          have hp := (piece_stepFrom_iff (blk := fun _ => False) false false false (m, m) hsubNE hv0).mp ⟨hend, ho, not_false, hexp⟩
-          rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-          have hqb := hQ.q_bounds t (by omega) v0 hv0 q (mem_insert_of_mem hq)
-          have hq2 := hqb.2.2.2.2.2.2 ht_le
-          by_cases hqblk : blocked q
-          · exfalso
-            rcases (h.blocked_pt_occ_in_stage hk hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).1 with ⟨w, hw, hocc⟩
-            exact hexpOut w (hsubS hw) (fun h1 => (hd.1 w hw).1 (image_subset_image hqt_sub h1)) hocc
-          · have ht0 : t ≠ 0 := by intro h0; subst h0; simp [Q_zero] at hv0
-            have hu0 : (q, !v0.2) ∈ Q (t + 1) := by
-              rw [hQt1, if_neg ht0]; exact mem_union_right _ (mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩)
-            exact mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0))))
-        · rcases mem_image.mp hvNW with ⟨v0, hv0, rfl⟩
-          have hp := (piece_stepFrom_iff (blk := fun _ => False) false true false (-m, m) hsubNW hv0).mp ⟨hend, ho, not_false, hexp⟩
-          rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-          have hqb := hQ.q_bounds t (by omega) v0 hv0 q (mem_insert_of_mem hq)
-          have hq2 := hqb.2.2.2.2.2.2 ht_le
-          by_cases hqblk : blocked q
-          · exfalso
-            rcases (h.blocked_pt_occ_in_stage hk hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.1 with ⟨w, hw, hocc⟩
-            exact hexpOut w (hsubS hw) (fun h1 => (hd.1 w hw).2.1 (image_subset_image hqt_sub h1)) hocc
-          · have ht0 : t ≠ 0 := by intro h0; subst h0; simp [Q_zero] at hv0
-            have hu0 : (q, !v0.2) ∈ Q (t + 1) := by
-              rw [hQt1, if_neg ht0]; exact mem_union_right _ (mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩)
-            exact mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0)))
-        · rcases mem_image.mp hvSE with ⟨v0, hv0, rfl⟩
-          have hp := (piece_stepFrom_iff (blk := fun _ => False) false false true (m, -m) hsubSE hv0).mp ⟨hend, ho, not_false, hexp⟩
-          rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-          have hqb := hQ.q_bounds t (by omega) v0 hv0 q (mem_insert_of_mem hq)
-          have hq2 := hqb.2.2.2.2.2.2 ht_le
-          by_cases hqblk : blocked q
-          · exfalso
-            rcases (h.blocked_pt_occ_in_stage hk hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.2.1 with ⟨w, hw, hocc⟩
-            exact hexpOut w (hsubS hw) (fun h1 => (hd.1 w hw).2.2.1 (image_subset_image hqt_sub h1)) hocc
-          · have ht0 : t ≠ 0 := by intro h0; subst h0; simp [Q_zero] at hv0
-            have hu0 : (q, !v0.2) ∈ Q (t + 1) := by
-              rw [hQt1, if_neg ht0]; exact mem_union_right _ (mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩)
-            exact mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0))
-        · rcases mem_image.mp hvSW with ⟨v0, hv0, rfl⟩
-          have hp := (piece_stepFrom_iff (blk := fun _ => False) false true true (-m, -m) hsubSW hv0).mp ⟨hend, ho, not_false, hexp⟩
-          rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-          have hqb := hQ.q_bounds t (by omega) v0 hv0 q (mem_insert_of_mem hq)
-          have hq2 := hqb.2.2.2.2.2.2 ht_le
-          by_cases hqblk : blocked q
-          · exfalso
-            rcases (h.blocked_pt_occ_in_stage hk hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.2.2 with ⟨w, hw, hocc⟩
-            exact hexpOut w (hsubS hw) (fun h1 => (hd.1 w hw).2.2.2 (image_subset_image hqt_sub h1)) hocc
-          · have ht0 : t ≠ 0 := by intro h0; subst h0; simp [Q_zero] at hv0
-            have hu0 : (q, !v0.2) ∈ Q (t + 1) := by
-              rw [hQt1, if_neg ht0]; exact mem_union_right _ (mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩)
-            exact mem_union_right _ (mem_image_of_mem _ hu0)
-    · intro hu
-      simp only [mem_union] at hu
-      rcases hu with (((huS | huNE) | huNW) | huSE) | huSW
-      · exact mem_union_left _ (hsubS huS)
-      · rcases mem_image.mp huNE with ⟨u0, hu0, rfl⟩
-        by_cases ht0 : t = 0
-        · subst ht0
-          simp only [Nat.zero_add, Q_one, mem_singleton] at hu0; subst hu0
-          apply mem_union_right
-          have hst : ((m, m), false) ∈ stepFrom (fun _ => False) (stage (2 ^ k)) := by rw [h.step_stage]; simp [m]
-          simpa [S, Q_zero, qNE, mapStick, mapPt] using hst
-        · rw [hQt1, if_neg ht0, mem_union] at hu0
-          rcases hu0 with hOld | hNew
-          · exact mem_union_left _ (hsubNE (mem_image_of_mem _ hOld))
-          · apply mem_union_right
-            rw [mem_stepFrom_iff] at hNew
-            rcases hNew with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-            rw [mem_stepFrom_iff]
-            refine ⟨qNE m v0, hsubNE (mem_image_of_mem _ hv0), ?_⟩
-            dsimp only [qNE, qNW, qSE, qSW]; rw [piece_stepFrom_iff (blk := fun _ => False) false false false (m, m) hsubNE hv0]
-            have hqb := hQ.q_bounds t (by omega) v0 hv0 u0.1 (mem_insert_of_mem hend)
-            have hq2 := hqb.2.2.2.2.2.2 ht_le
-            refine ⟨u0.1, hend, by rw [← ho], not_false, hexp0, ?_⟩
-            intro w hwS hnot hocc
-            simp only [S, mem_union] at hwS
-            rcases hwS with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-            · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-              have := h.s_bounds w hwSt _ hocc
-              simp [mapPt] at this
-              simp only [blocked] at hnb
-              have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-              omega
-            · exact hnot hwNE
-            · have := hoccNW w hwNW _ hocc; simp [mapPt] at this; omega
-            · have := hoccSE w hwSE _ hocc; simp [mapPt] at this; omega
-            · have := hoccSW w hwSW _ hocc; simp [mapPt] at this; omega
-      · rcases mem_image.mp huNW with ⟨u0, hu0, rfl⟩
-        by_cases ht0 : t = 0
-        · subst ht0
-          simp only [Nat.zero_add, Q_one, mem_singleton] at hu0; subst hu0
-          apply mem_union_right
-          have hst : ((-m, m), false) ∈ stepFrom (fun _ => False) (stage (2 ^ k)) := by rw [h.step_stage]; simp [m]
-          simpa [S, Q_zero, qNW, mapStick, mapPt] using hst
-        · rw [hQt1, if_neg ht0, mem_union] at hu0
-          rcases hu0 with hOld | hNew
-          · exact mem_union_left _ (hsubNW (mem_image_of_mem _ hOld))
-          · apply mem_union_right
-            rw [mem_stepFrom_iff] at hNew
-            rcases hNew with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-            rw [mem_stepFrom_iff]
-            refine ⟨qNW m v0, hsubNW (mem_image_of_mem _ hv0), ?_⟩
-            dsimp only [qNE, qNW, qSE, qSW]; rw [piece_stepFrom_iff (blk := fun _ => False) false true false (-m, m) hsubNW hv0]
-            have hqb := hQ.q_bounds t (by omega) v0 hv0 u0.1 (mem_insert_of_mem hend)
-            have hq2 := hqb.2.2.2.2.2.2 ht_le
-            refine ⟨u0.1, hend, by rw [← ho], not_false, hexp0, ?_⟩
-            intro w hwS hnot hocc
-            simp only [S, mem_union] at hwS
-            rcases hwS with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-            · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-              have := h.s_bounds w hwSt _ hocc
-              simp [mapPt] at this
-              simp only [blocked] at hnb
-              have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-              omega
-            · have := hoccNE w hwNE _ hocc; simp [mapPt] at this; omega
-            · exact hnot hwNW
-            · have := hoccSE w hwSE _ hocc; simp [mapPt] at this; omega
-            · have := hoccSW w hwSW _ hocc; simp [mapPt] at this; omega
-      · rcases mem_image.mp huSE with ⟨u0, hu0, rfl⟩
-        by_cases ht0 : t = 0
-        · subst ht0
-          simp only [Nat.zero_add, Q_one, mem_singleton] at hu0; subst hu0
-          apply mem_union_right
-          have hst : ((m, -m), false) ∈ stepFrom (fun _ => False) (stage (2 ^ k)) := by rw [h.step_stage]; simp [m]
-          simpa [S, Q_zero, qSE, mapStick, mapPt] using hst
-        · rw [hQt1, if_neg ht0, mem_union] at hu0
-          rcases hu0 with hOld | hNew
-          · exact mem_union_left _ (hsubSE (mem_image_of_mem _ hOld))
-          · apply mem_union_right
-            rw [mem_stepFrom_iff] at hNew
-            rcases hNew with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-            rw [mem_stepFrom_iff]
-            refine ⟨qSE m v0, hsubSE (mem_image_of_mem _ hv0), ?_⟩
-            dsimp only [qNE, qNW, qSE, qSW]; rw [piece_stepFrom_iff (blk := fun _ => False) false false true (m, -m) hsubSE hv0]
-            have hqb := hQ.q_bounds t (by omega) v0 hv0 u0.1 (mem_insert_of_mem hend)
-            have hq2 := hqb.2.2.2.2.2.2 ht_le
-            refine ⟨u0.1, hend, by rw [← ho], not_false, hexp0, ?_⟩
-            intro w hwS hnot hocc
-            simp only [S, mem_union] at hwS
-            rcases hwS with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-            · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-              have := h.s_bounds w hwSt _ hocc
-              simp [mapPt] at this
-              simp only [blocked] at hnb
-              have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-              omega
-            · have := hoccNE w hwNE _ hocc; simp [mapPt] at this; omega
-            · have := hoccNW w hwNW _ hocc; simp [mapPt] at this; omega
-            · exact hnot hwSE
-            · have := hoccSW w hwSW _ hocc; simp [mapPt] at this; omega
-      · rcases mem_image.mp huSW with ⟨u0, hu0, rfl⟩
-        by_cases ht0 : t = 0
-        · subst ht0
-          simp only [Nat.zero_add, Q_one, mem_singleton] at hu0; subst hu0
-          apply mem_union_right
-          have hst : ((-m, -m), false) ∈ stepFrom (fun _ => False) (stage (2 ^ k)) := by rw [h.step_stage]; simp [m]
-          simpa [S, Q_zero, qSW, mapStick, mapPt] using hst
-        · rw [hQt1, if_neg ht0, mem_union] at hu0
-          rcases hu0 with hOld | hNew
-          · exact mem_union_left _ (hsubSW (mem_image_of_mem _ hOld))
-          · apply mem_union_right
-            rw [mem_stepFrom_iff] at hNew
-            rcases hNew with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-            rw [mem_stepFrom_iff]
-            refine ⟨qSW m v0, hsubSW (mem_image_of_mem _ hv0), ?_⟩
-            dsimp only [qNE, qNW, qSE, qSW]; rw [piece_stepFrom_iff (blk := fun _ => False) false true true (-m, -m) hsubSW hv0]
-            have hqb := hQ.q_bounds t (by omega) v0 hv0 u0.1 (mem_insert_of_mem hend)
-            have hq2 := hqb.2.2.2.2.2.2 ht_le
-            refine ⟨u0.1, hend, by rw [← ho], not_false, hexp0, ?_⟩
-            intro w hwS hnot hocc
-            simp only [S, mem_union] at hwS
-            rcases hwS with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-            · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0
-              have := h.s_bounds w hwSt _ hocc
-              simp [mapPt] at this
-              simp only [blocked] at hnb
-              have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2)
-              omega
-            · have := hoccNE w hwNE _ hocc; simp [mapPt] at this; omega
-            · have := hoccNW w hwNW _ hocc; simp [mapPt] at this; omega
-            · have := hoccSE w hwSE _ hocc; simp [mapPt] at this; omega
-            · exact hnot hwSW
+    · rintro ⟨⟨i, j⟩, ⟨hi, hj⟩, hx, hy⟩; omega
+    · rintro ⟨hx0, hx1, hy0, hy1⟩
+      exact ⟨((wx - b.x₀).toNat, (wy - b.y₀ - 1).toNat), ⟨by omega, by omega⟩,
+        ⟨by omega, by omega⟩⟩
 
-/-- Exact decomposition `stage (2^(k+1)) = stage (2^k) ∪ 4 quadrant copies of B k`. -/
-lemma StageInv.stage_double {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) :
-    stage (2 ^ (k + 1)) =
-      stage (2 ^ k) ∪
-      (B k).image (qNE (2 ^ (k - 1))) ∪ (B k).image (qNW (2 ^ (k - 1))) ∪
-      (B k).image (qSE (2 ^ (k - 1))) ∪ (B k).image (qSW (2 ^ (k - 1))) := by
-  have hm := two_le_pow_sub_one hk
-  have hn4 : 4 ≤ 2 ^ k := by
-    calc 4 = 2 ^ 2 := by norm_num
-      _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
-  set m : ℤ := (2 : ℤ) ^ (k - 1) with hm_def
-  have hQ := QInv_all k hk
-  have hd := h.pieces_disjoint hk
-  have hB_erase := hQ.B_eq_union_erase hk
-  have hprev := h.stage_add_eq hk (2 ^ k - 1) le_rfl
-  set S := stage (2 ^ k) ∪ (Q (2 ^ k - 1)).image (qNE m) ∪ (Q (2 ^ k - 1)).image (qNW m) ∪
-    (Q (2 ^ k - 1)).image (qSE m) ∪ (Q (2 ^ k - 1)).image (qSW m)
-  have hstep : stage (2 ^ (k + 1)) = S ∪ stepFrom (fun _ => False) S := by
-    have h1 : 2 ^ (k + 1) = (2 ^ k + (2 ^ k - 1)) + 1 := by rw [pow_succ]; omega
-    have hne : 2 ^ k + (2 ^ k - 1) ≠ 0 := by omega
-    rw [h1]
-    simp only [stage, hne, ↓reduceIte, hprev, next_eq_union_stepFrom]
-  rw [hstep]
-  have hsubS : stage (2 ^ k) ⊆ S := fun x hx => by simp [S, hx]
-  have hsubNE : (Q (2 ^ k - 1)).image (qNE m) ⊆ S := fun x hx => by simp [S, hx]
-  have hsubNW : (Q (2 ^ k - 1)).image (qNW m) ⊆ S := fun x hx => by simp [S, hx]
-  have hsubSE : (Q (2 ^ k - 1)).image (qSE m) ⊆ S := fun x hx => by simp [S, hx]
-  have hsubSW : (Q (2 ^ k - 1)).image (qSW m) ⊆ S := fun x hx => by simp [S, hx]
-  have hoccNE : ∀ w ∈ (Q (2 ^ k - 1)).image (qNE m), ∀ p ∈ occupied w,
-      1 ≤ p.1 ∧ 0 ≤ p.2 ∧ (p.2 = 0 → p.1 = 2 * m - 1) := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [qNE, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := hQ.q_bounds (2 ^ k - 1) le_rfl w0 hw0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  have hoccNW : ∀ w ∈ (Q (2 ^ k - 1)).image (qNW m), ∀ p ∈ occupied w,
-      p.1 ≤ -1 ∧ 0 ≤ p.2 ∧ (p.2 = 0 → p.1 = -(2 * m - 1)) := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [qNW, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := hQ.q_bounds (2 ^ k - 1) le_rfl w0 hw0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  have hoccSE : ∀ w ∈ (Q (2 ^ k - 1)).image (qSE m), ∀ p ∈ occupied w,
-      1 ≤ p.1 ∧ p.2 ≤ 0 ∧ (p.2 = 0 → p.1 = 2 * m - 1) := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [qSE, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := hQ.q_bounds (2 ^ k - 1) le_rfl w0 hw0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  have hoccSW : ∀ w ∈ (Q (2 ^ k - 1)).image (qSW m), ∀ p ∈ occupied w,
-      p.1 ≤ -1 ∧ p.2 ≤ 0 ∧ (p.2 = 0 → p.1 = -(2 * m - 1)) := by
-    intro w hw p hp
-    rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [qSW, occupied_mapStick, mem_image] at hp
-    rcases hp with ⟨q, hq, rfl⟩
-    have hb := hQ.q_bounds (2 ^ k - 1) le_rfl w0 hw0 q hq
-    simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  have horig : ((0, 0), false) ∈ Q (2 ^ k - 1) := mem_Q_one_of_pos (by omega)
-  ext u
-  constructor
-  · intro hu
-    rcases mem_union.mp hu with huS | huStep
-    · simp only [S, mem_union] at huS
-      rcases huS with (((h1 | h2) | h3) | h4) | h5
-      · simp [h1]
-      · exact mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_right _ (image_subset_image hQ.q_sub h2))))
-      · exact mem_union_left _ (mem_union_left _ (mem_union_right _ (image_subset_image hQ.q_sub h3)))
-      · exact mem_union_left _ (mem_union_right _ (image_subset_image hQ.q_sub h4))
-      · exact mem_union_right _ (image_subset_image hQ.q_sub h5)
-    · rw [mem_stepFrom_iff] at huStep
-      rcases huStep with ⟨v, hv, hend, ho, _, hexp⟩
-      simp only [S, mem_union] at hv
-      rcases hv with (((hvS | hvNE) | hvNW) | hvSE) | hvSW
-      · exfalso
-        have huSt : u ∈ stepFrom (fun _ => False) (stage (2 ^ k)) := by
-          rw [mem_stepFrom_iff]
-          exact ⟨v, hvS, hend, ho, not_false, fun w hw => hexp w (mem_erase.mpr ⟨(mem_erase.mp hw).1, hsubS (mem_erase.mp hw).2⟩)⟩
-        rw [h.step_stage] at huSt
-        simp only [mem_insert, mem_singleton] at huSt
-        rcases huSt with rfl | rfl | rfl | rfl
-        · have hne : qSW m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvS).2.2.2 (hEq ▸ image_subset_image hQ.q_sub (mem_image_of_mem _ horig))
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubSW (mem_image_of_mem _ horig)⟩) (by simp [qSW, mapStick, mapPt, occupied, m])
-        · have hne : qNW m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvS).2.1 (hEq ▸ image_subset_image hQ.q_sub (mem_image_of_mem _ horig))
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubNW (mem_image_of_mem _ horig)⟩) (by simp [qNW, mapStick, mapPt, occupied, m])
-        · have hne : qSE m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvS).2.2.1 (hEq ▸ image_subset_image hQ.q_sub (mem_image_of_mem _ horig))
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubSE (mem_image_of_mem _ horig)⟩) (by simp [qSE, mapStick, mapPt, occupied, m])
-        · have hne : qNE m ((0, 0), false) ≠ v := fun hEq =>
-            (hd.1 v hvS).1 (hEq ▸ image_subset_image hQ.q_sub (mem_image_of_mem _ horig))
-          exact hexp _ (mem_erase.mpr ⟨hne, hsubNE (mem_image_of_mem _ horig)⟩) (by simp [qNE, mapStick, mapPt, occupied, m])
-      · rcases mem_image.mp hvNE with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff (blk := fun _ => False) false false false (m, m) hsubNE hv0).mp ⟨hend, ho, not_false, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := hQ.q_bounds (2 ^ k - 1) le_rfl v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_stage hk hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubS hw) (fun h1 => (hd.1 w hw).1 (image_subset_image hQ.q_sub h1)) hocc
-        · have hne : (q, !v0.2) ≠ ((m - 1, -m), true) := by
-            intro hEq
-            have hqeq : q = (m - 1, -m) := congrArg Prod.fst hEq
-            rcases hQ.occ_extra_point hk with ⟨w0, hw0, hocc⟩
-            have hocc' : mapPt false false false (m, m) q ∈ occupied (qSE m w0) := by
-              rw [hqeq, qSE, occupied_mapStick, mem_image]
-              exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩
-            exact hexpOut (qSE m w0) (hsubSE (mem_image_of_mem _ hw0))
-              (fun h1 => (hd.2.1 _ (image_subset_image hQ.q_sub h1)).2.1 (image_subset_image hQ.q_sub (mem_image_of_mem _ hw0))) hocc'
-          have hu0 : (q, !v0.2) ∈ B k := by
-            rw [hB_erase]; exact mem_union_right _ (mem_erase.mpr ⟨hne, mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩⟩)
-          exact mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0))))
-      · rcases mem_image.mp hvNW with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff (blk := fun _ => False) false true false (-m, m) hsubNW hv0).mp ⟨hend, ho, not_false, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := hQ.q_bounds (2 ^ k - 1) le_rfl v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_stage hk hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubS hw) (fun h1 => (hd.1 w hw).2.1 (image_subset_image hQ.q_sub h1)) hocc
-        · have hne : (q, !v0.2) ≠ ((m - 1, -m), true) := by
-            intro hEq
-            have hqeq : q = (m - 1, -m) := congrArg Prod.fst hEq
-            rcases hQ.occ_extra_point hk with ⟨w0, hw0, hocc⟩
-            have hocc' : mapPt false true false (-m, m) q ∈ occupied (qSW m w0) := by
-              rw [hqeq, qSW, occupied_mapStick, mem_image]
-              exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩
-            exact hexpOut (qSW m w0) (hsubSW (mem_image_of_mem _ hw0))
-              (fun h1 => (hd.2.2.1 _ (image_subset_image hQ.q_sub h1)).2 (image_subset_image hQ.q_sub (mem_image_of_mem _ hw0))) hocc'
-          have hu0 : (q, !v0.2) ∈ B k := by
-            rw [hB_erase]; exact mem_union_right _ (mem_erase.mpr ⟨hne, mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩⟩)
-          exact mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0)))
-      · rcases mem_image.mp hvSE with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff (blk := fun _ => False) false false true (m, -m) hsubSE hv0).mp ⟨hend, ho, not_false, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := hQ.q_bounds (2 ^ k - 1) le_rfl v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_stage hk hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.2.1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubS hw) (fun h1 => (hd.1 w hw).2.2.1 (image_subset_image hQ.q_sub h1)) hocc
-        · have hne : (q, !v0.2) ≠ ((m - 1, -m), true) := by
-            intro hEq
-            have hqeq : q = (m - 1, -m) := congrArg Prod.fst hEq
-            rcases hQ.occ_extra_point hk with ⟨w0, hw0, hocc⟩
-            have hocc' : mapPt false false true (m, -m) q ∈ occupied (qNE m w0) := by
-              rw [hqeq, qNE, occupied_mapStick, mem_image]
-              exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩
-            exact hexpOut (qNE m w0) (hsubNE (mem_image_of_mem _ hw0))
-              (fun h1 => (hd.2.1 _ (image_subset_image hQ.q_sub (mem_image_of_mem _ hw0))).2.1 (image_subset_image hQ.q_sub h1)) hocc'
-          have hu0 : (q, !v0.2) ∈ B k := by
-            rw [hB_erase]; exact mem_union_right _ (mem_erase.mpr ⟨hne, mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩⟩)
-          exact mem_union_left _ (mem_union_right _ (mem_image_of_mem _ hu0))
-      · rcases mem_image.mp hvSW with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff (blk := fun _ => False) false true true (-m, -m) hsubSW hv0).mp ⟨hend, ho, not_false, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := hQ.q_bounds (2 ^ k - 1) le_rfl v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_stage hk hqb.1 (by omega) hqb.2.2.2.2.1 hqblk).2.2.2 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubS hw) (fun h1 => (hd.1 w hw).2.2.2 (image_subset_image hQ.q_sub h1)) hocc
-        · have hne : (q, !v0.2) ≠ ((m - 1, -m), true) := by
-            intro hEq
-            have hqeq : q = (m - 1, -m) := congrArg Prod.fst hEq
-            rcases hQ.occ_extra_point hk with ⟨w0, hw0, hocc⟩
-            have hocc' : mapPt false true true (-m, -m) q ∈ occupied (qNW m w0) := by
-              rw [hqeq, qNW, occupied_mapStick, mem_image]
-              exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩
-            exact hexpOut (qNW m w0) (hsubNW (mem_image_of_mem _ hw0))
-              (fun h1 => (hd.2.2.1 _ (image_subset_image hQ.q_sub (mem_image_of_mem _ hw0))).2 (image_subset_image hQ.q_sub h1)) hocc'
-          have hu0 : (q, !v0.2) ∈ B k := by
-            rw [hB_erase]; exact mem_union_right _ (mem_erase.mpr ⟨hne, mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩⟩)
-          exact mem_union_right _ (mem_image_of_mem _ hu0)
-  · intro hu
-    simp only [mem_union] at hu
-    rcases hu with (((huS | huNE) | huNW) | huSE) | huSW
-    · exact mem_union_left _ (hsubS huS)
-    · rcases mem_image.mp huNE with ⟨u0, hu0, rfl⟩
-      rw [hB_erase, mem_union] at hu0
-      rcases hu0 with hOld | hNew
-      · exact mem_union_left _ (hsubNE (mem_image_of_mem _ hOld))
-      · apply mem_union_right
-        have hne := (mem_erase.mp hNew).1
-        have hst := (mem_erase.mp hNew).2
-        rw [mem_stepFrom_iff] at hst
-        rcases hst with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-        rw [mem_stepFrom_iff]
-        refine ⟨qNE m v0, hsubNE (mem_image_of_mem _ hv0), ?_⟩
-        dsimp only [qNE, qNW, qSE, qSW]; rw [piece_stepFrom_iff (blk := fun _ => False) false false false (m, m) hsubNE hv0]
-        have hqb := hQ.q_bounds (2 ^ k - 1) le_rfl v0 hv0 u0.1 (mem_insert_of_mem hend)
-        have hqy_ne : u0.1.2 ≠ -m := hQ.stepFrom_y_ne_neg_m hk hv0 hend ho hne
-        refine ⟨u0.1, hend, by rw [← ho], not_false, hexp0, ?_⟩
-        intro w hwS hnot hocc
-        simp only [S, mem_union] at hwS
-        rcases hwS with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-        · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0; have := h.s_bounds w hwSt _ hocc; simp [mapPt] at this; simp only [blocked] at hnb; have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by { by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2) }; omega
-        · exact hnot hwNE
-        · have := hoccNW w hwNW _ hocc; simp [mapPt] at this; omega
-        · have := hoccSE w hwSE _ hocc; simp [mapPt] at this; omega
-        · have := hoccSW w hwSW _ hocc; simp [mapPt] at this; omega
-    · rcases mem_image.mp huNW with ⟨u0, hu0, rfl⟩
-      rw [hB_erase, mem_union] at hu0
-      rcases hu0 with hOld | hNew
-      · exact mem_union_left _ (hsubNW (mem_image_of_mem _ hOld))
-      · apply mem_union_right
-        have hne := (mem_erase.mp hNew).1
-        have hst := (mem_erase.mp hNew).2
-        rw [mem_stepFrom_iff] at hst
-        rcases hst with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-        rw [mem_stepFrom_iff]
-        refine ⟨qNW m v0, hsubNW (mem_image_of_mem _ hv0), ?_⟩
-        dsimp only [qNE, qNW, qSE, qSW]; rw [piece_stepFrom_iff (blk := fun _ => False) false true false (-m, m) hsubNW hv0]
-        have hqb := hQ.q_bounds (2 ^ k - 1) le_rfl v0 hv0 u0.1 (mem_insert_of_mem hend)
-        have hqy_ne : u0.1.2 ≠ -m := hQ.stepFrom_y_ne_neg_m hk hv0 hend ho hne
-        refine ⟨u0.1, hend, by rw [← ho], not_false, hexp0, ?_⟩
-        intro w hwS hnot hocc
-        simp only [S, mem_union] at hwS
-        rcases hwS with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-        · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0; have := h.s_bounds w hwSt _ hocc; simp [mapPt] at this; simp only [blocked] at hnb; have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by { by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2) }; omega
-        · have := hoccNE w hwNE _ hocc; simp [mapPt] at this; omega
-        · exact hnot hwNW
-        · have := hoccSE w hwSE _ hocc; simp [mapPt] at this; omega
-        · have := hoccSW w hwSW _ hocc; simp [mapPt] at this; omega
-    · rcases mem_image.mp huSE with ⟨u0, hu0, rfl⟩
-      rw [hB_erase, mem_union] at hu0
-      rcases hu0 with hOld | hNew
-      · exact mem_union_left _ (hsubSE (mem_image_of_mem _ hOld))
-      · apply mem_union_right
-        have hne := (mem_erase.mp hNew).1
-        have hst := (mem_erase.mp hNew).2
-        rw [mem_stepFrom_iff] at hst
-        rcases hst with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-        rw [mem_stepFrom_iff]
-        refine ⟨qSE m v0, hsubSE (mem_image_of_mem _ hv0), ?_⟩
-        dsimp only [qNE, qNW, qSE, qSW]; rw [piece_stepFrom_iff (blk := fun _ => False) false false true (m, -m) hsubSE hv0]
-        have hqb := hQ.q_bounds (2 ^ k - 1) le_rfl v0 hv0 u0.1 (mem_insert_of_mem hend)
-        have hqy_ne : u0.1.2 ≠ -m := hQ.stepFrom_y_ne_neg_m hk hv0 hend ho hne
-        refine ⟨u0.1, hend, by rw [← ho], not_false, hexp0, ?_⟩
-        intro w hwS hnot hocc
-        simp only [S, mem_union] at hwS
-        rcases hwS with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-        · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0; have := h.s_bounds w hwSt _ hocc; simp [mapPt] at this; simp only [blocked] at hnb; have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by { by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2) }; omega
-        · have := hoccNE w hwNE _ hocc; simp [mapPt] at this; omega
-        · have := hoccNW w hwNW _ hocc; simp [mapPt] at this; omega
-        · exact hnot hwSE
-        · have := hoccSW w hwSW _ hocc; simp [mapPt] at this; omega
-    · rcases mem_image.mp huSW with ⟨u0, hu0, rfl⟩
-      rw [hB_erase, mem_union] at hu0
-      rcases hu0 with hOld | hNew
-      · exact mem_union_left _ (hsubSW (mem_image_of_mem _ hOld))
-      · apply mem_union_right
-        have hne := (mem_erase.mp hNew).1
-        have hst := (mem_erase.mp hNew).2
-        rw [mem_stepFrom_iff] at hst
-        rcases hst with ⟨v0, hv0, hend, ho, hnb, hexp0⟩
-        rw [mem_stepFrom_iff]
-        refine ⟨qSW m v0, hsubSW (mem_image_of_mem _ hv0), ?_⟩
-        dsimp only [qNE, qNW, qSE, qSW]; rw [piece_stepFrom_iff (blk := fun _ => False) false true true (-m, -m) hsubSW hv0]
-        have hqb := hQ.q_bounds (2 ^ k - 1) le_rfl v0 hv0 u0.1 (mem_insert_of_mem hend)
-        have hqy_ne : u0.1.2 ≠ -m := hQ.stepFrom_y_ne_neg_m hk hv0 hend ho hne
-        refine ⟨u0.1, hend, by rw [← ho], not_false, hexp0, ?_⟩
-        intro w hwS hnot hocc
-        simp only [S, mem_union] at hwS
-        rcases hwS with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-        · have hne0 := Q_stepFrom_ne_origin (by omega) hv0 hend hexp0; have := h.s_bounds w hwSt _ hocc; simp [mapPt] at this; simp only [blocked] at hnb; have : u0.1.1 ≠ 0 ∨ u0.1.2 ≠ 0 := by { by_contra h0; push Not at h0; exact hne0 (Prod.ext h0.1 h0.2) }; omega
-        · have := hoccNE w hwNE _ hocc; simp [mapPt] at this; omega
-        · have := hoccNW w hwNW _ hocc; simp [mapPt] at this; omega
-        · have := hoccSE w hwSE _ hocc; simp [mapPt] at this; omega
-        · exact hnot hwSW
-
-lemma StageInv_two : StageInv 2 := by
-  have hstep : stepFrom (fun _ => False) (stage 4) =
-      {((-2, -2), false), ((-2, 2), false), ((2, -2), false), ((2, 2), false)} := by decide
-  refine ⟨?_, ?_, ?_, ?_, ?_, by simpa using hstep⟩
-  · have hb : ∀ u ∈ stage 4, ∀ p ∈ occupied u,
-        (-2 : ℤ) ≤ p.1 ∧ p.1 ≤ 2 ∧ (-2 : ℤ) ≤ p.2 ∧ p.2 ≤ 2 ∧
-        (p.1 = -2 → p.2 = -2 ∨ p.2 = 2) ∧ (p.1 = 2 → p.2 = -2 ∨ p.2 = 2) := by decide
-    simpa using hb
-  · intro x hx1 hx2
-    have hw : ((-2, 2), true) ∈ walls (stage 4) ∧ ((-1, 2), true) ∈ walls (stage 4) ∧
-        ((0, 2), true) ∈ walls (stage 4) ∧ ((1, 2), true) ∈ walls (stage 4) := by decide
-    have hx : x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 := by norm_num at hx1 hx2; omega
-    rcases hx with rfl | rfl | rfl | rfl <;> norm_num <;> tauto
-  · intro x hx1 hx2
-    have hw : ((-2, -2), true) ∈ walls (stage 4) ∧ ((-1, -2), true) ∈ walls (stage 4) ∧
-        ((0, -2), true) ∈ walls (stage 4) ∧ ((1, -2), true) ∈ walls (stage 4) := by decide
-    have hx : x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 := by norm_num at hx1 hx2; omega
-    rcases hx with rfl | rfl | rfl | rfl <;> norm_num <;> tauto
-  · intro y hy1 hy2
-    have hw : ((1, -2), false) ∈ walls (stage 4) ∧ ((1, -1), false) ∈ walls (stage 4) ∧
-        ((1, 0), false) ∈ walls (stage 4) ∧ ((1, 1), false) ∈ walls (stage 4) := by decide
-    have hy : y = -2 ∨ y = -1 ∨ y = 0 ∨ y = 1 := by norm_num at hy1 hy2; omega
-    rcases hy with rfl | rfl | rfl | rfl <;> norm_num <;> tauto
-  · intro y hy1 hy2
-    have hw : ((-1, -2), false) ∈ walls (stage 4) ∧ ((-1, -1), false) ∈ walls (stage 4) ∧
-        ((-1, 0), false) ∈ walls (stage 4) ∧ ((-1, 1), false) ∈ walls (stage 4) := by decide
-    have hy : y = -2 ∨ y = -1 ∨ y = 0 ∨ y = 1 := by norm_num at hy1 hy2; omega
-    rcases hy with rfl | rfl | rfl | rfl <;> norm_num <;> tauto
-
-lemma StageInv_succ {k : ℕ} (hk : 2 ≤ k) (h : StageInv k) : StageInv (k + 1) := by
-  have hm := two_le_pow_sub_one hk
-  have h2m : (2 : ℤ) ^ k = 2 * (2 : ℤ) ^ (k - 1) := pow_succ_eq_two_mul_int (by omega)
-  set m : ℤ := (2 : ℤ) ^ (k - 1) with hm_def
-  have h2m1 : (2 : ℤ) ^ (k + 1 - 1) = 2 * m := by rw [Nat.add_sub_cancel]; exact h2m
-  have hQ := QInv_all k hk
-  have hdbl := h.stage_double hk
-  have hd := h.pieces_disjoint hk
-  have hsubSt : stage (2 ^ k) ⊆ stage (2 ^ (k + 1)) := by rw [hdbl]; intro x hx; simp [hx, m]
-  have hsubNE : (B k).image (qNE m) ⊆ stage (2 ^ (k + 1)) := by rw [hdbl]; intro x hx; simp [hx, m]
-  have hsubNW : (B k).image (qNW m) ⊆ stage (2 ^ (k + 1)) := by rw [hdbl]; intro x hx; simp [hx, m]
-  have hsubSE : (B k).image (qSE m) ⊆ stage (2 ^ (k + 1)) := by rw [hdbl]; intro x hx; simp [hx, m]
-  have hsubSW : (B k).image (qSW m) ⊆ stage (2 ^ (k + 1)) := by rw [hdbl]; intro x hx; simp [hx, m]
-  have hW_NE : ((walls (B k)).image (mapWall false false false (m, m))) ⊆ walls (stage (2 ^ (k + 1))) := by
-    rw [← walls_image_mapStick]; intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, hsubNE hu, hwu⟩
-  have hW_NW : ((walls (B k)).image (mapWall false true false (-m, m))) ⊆ walls (stage (2 ^ (k + 1))) := by
-    rw [← walls_image_mapStick]; intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, hsubNW hu, hwu⟩
-  have hW_SE : ((walls (B k)).image (mapWall false false true (m, -m))) ⊆ walls (stage (2 ^ (k + 1))) := by
-    rw [← walls_image_mapStick]; intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, hsubSE hu, hwu⟩
-  have hW_SW : ((walls (B k)).image (mapWall false true true (-m, -m))) ⊆ walls (stage (2 ^ (k + 1))) := by
-    rw [← walls_image_mapStick]; intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, hsubSW hu, hwu⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- s_bounds
-    intro u hu p hp
-    simp only [Nat.add_sub_cancel]
-    rw [hdbl] at hu
-    simp only [mem_union, mem_image] at hu
-    rcases hu with (((huS | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩
-    · have hb := h.s_bounds u huS p hp; omega
-    · rw [qNE, occupied_mapStick, mem_image] at hp; rcases hp with ⟨q, hq, rfl⟩
-      have hb := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    · rw [qNW, occupied_mapStick, mem_image] at hp; rcases hp with ⟨q, hq, rfl⟩
-      have hb := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    · rw [qSE, occupied_mapStick, mem_image] at hp; rcases hp with ⟨q, hq, rfl⟩
-      have hb := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-    · rw [qSW, occupied_mapStick, mem_image] at hp; rcases hp with ⟨q, hq, rfl⟩
-      have hb := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte]; omega
-  · -- wall_top
-    intro x hx1 hx2; simp only [Nat.add_sub_cancel] at hx1 hx2 ⊢
-    by_cases hx0 : 0 ≤ x
-    · have := hW_NE (mem_image_of_mem _ (hQ.wall_top (x - m) (by omega) (by omega)))
-      convert this using 1; simp [mapWall, mapPt]; omega
-    · have := hW_NW (mem_image_of_mem _ (hQ.wall_top (-m - x - 1) (by omega) (by omega)))
-      convert this using 1; simp [mapWall, mapPt]; omega
-  · -- wall_bot
-    intro x hx1 hx2; simp only [Nat.add_sub_cancel] at hx1 hx2 ⊢
-    by_cases hx0 : 0 ≤ x
-    · have := hW_SE (mem_image_of_mem _ (hQ.wall_top (x - m) (by omega) (by omega)))
-      convert this using 1; simp [mapWall, mapPt]; omega
-    · have := hW_SW (mem_image_of_mem _ (hQ.wall_top (-m - x - 1) (by omega) (by omega)))
-      convert this using 1; simp [mapWall, mapPt]; omega
-  · -- wall_right
-    intro y hy1 hy2; simp only [Nat.add_sub_cancel] at hy1 hy2 ⊢
-    by_cases hy0 : 0 ≤ y
-    · have := hW_NE (mem_image_of_mem _ (hQ.wall_right (y - m) (by omega) (by omega)))
-      convert this using 1; simp [mapWall, mapPt]; omega
-    · have := hW_SE (mem_image_of_mem _ (hQ.wall_right (-m - y - 1) (by omega) (by omega)))
-      convert this using 1; simp [mapWall, mapPt]; omega
-  · -- wall_left
-    intro y hy1 hy2; simp only [Nat.add_sub_cancel] at hy1 hy2 ⊢
-    by_cases hy0 : 0 ≤ y
-    · have := hW_NW (mem_image_of_mem _ (hQ.wall_right (y - m) (by omega) (by omega)))
-      convert this using 1; simp [mapWall, mapPt]; omega
-    · have := hW_SW (mem_image_of_mem _ (hQ.wall_right (-m - y - 1) (by omega) (by omega)))
-      convert this using 1; simp [mapWall, mapPt]; omega
-  · -- step_stage
-    simp only [Nat.add_sub_cancel, h2m]
-    have horigB : ((0, 0), false) ∈ B k := mem_B_origin (by omega)
-    have hocc_top_m := hQ.occ_top hk (x := -m) (by omega) (by omega)
-    have hocc_bot_m := hQ.occ_right hk (y := -m) (by omega) (by omega)
-    ext u
-    constructor
-    · intro hu
-      rw [mem_stepFrom_iff] at hu
-      rcases hu with ⟨v, hv, hend, ho, _, hexp⟩
-      rw [hdbl] at hv
-      simp only [mem_union] at hv
-      rcases hv with (((hvSt | hvNE) | hvNW) | hvSE) | hvSW
-      · exfalso
-        have huSt : u ∈ stepFrom (fun _ => False) (stage (2 ^ k)) := by
-          rw [mem_stepFrom_iff]
-          exact ⟨v, hvSt, hend, ho, not_false, fun w hw => hexp w (mem_erase.mpr ⟨(mem_erase.mp hw).1, hsubSt (mem_erase.mp hw).2⟩)⟩
-        rw [h.step_stage] at huSt
-        simp only [mem_insert, mem_singleton] at huSt
-        rcases huSt with rfl | rfl | rfl | rfl
-        · exact hexp _ (mem_erase.mpr ⟨fun hEq => (hd.1 v hvSt).2.2.2 (hEq ▸ mem_image_of_mem _ horigB), hsubSW (mem_image_of_mem _ horigB)⟩) (by simp [qSW, mapStick, mapPt, occupied, m])
-        · exact hexp _ (mem_erase.mpr ⟨fun hEq => (hd.1 v hvSt).2.1 (hEq ▸ mem_image_of_mem _ horigB), hsubNW (mem_image_of_mem _ horigB)⟩) (by simp [qNW, mapStick, mapPt, occupied, m])
-        · exact hexp _ (mem_erase.mpr ⟨fun hEq => (hd.1 v hvSt).2.2.1 (hEq ▸ mem_image_of_mem _ horigB), hsubSE (mem_image_of_mem _ horigB)⟩) (by simp [qSE, mapStick, mapPt, occupied, m])
-        · exact hexp _ (mem_erase.mpr ⟨fun hEq => (hd.1 v hvSt).1 (hEq ▸ mem_image_of_mem _ horigB), hsubNE (mem_image_of_mem _ horigB)⟩) (by simp [qNE, mapStick, mapPt, occupied, m])
-      · rcases mem_image.mp hvNE with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff (blk := fun _ => False) false false false (m, m) hsubNE hv0).mp ⟨hend, ho, not_false, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := hQ.b_bounds v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq1 : -(m - 1) ≤ q.1 := by simp only [blocked] at hqblk; omega
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_stage hk (by omega) (by omega) hqb.2.2.2.2.1 hqblk).1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubSt hw) (hd.1 w hw).1 hocc
-        · have hu0 : (q, !v0.2) ∈ stepFrom blocked (B k) := mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-          rw [hQ.step_B] at hu0; simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hu0
-          rcases hu0 with ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩
-          · exfalso; rcases hocc_top_m with ⟨w0, hw0, hocc⟩
-            exact hexpOut (qNW m w0) (hsubNW (mem_image_of_mem _ hw0)) (fun h1 => (hd.2.1 _ h1).1 (mem_image_of_mem _ hw0))
-              (by rw [qNW, occupied_mapStick, mem_image]; exact ⟨(-m, m), hocc, by simp [mapPt, m]; try omega⟩)
-          · simp [qNE, mapStick, mapPt, ho', m] <;> omega
-          · exfalso; rcases hocc_bot_m with ⟨w0, hw0, hocc⟩
-            exact hexpOut (qSE m w0) (hsubSE (mem_image_of_mem _ hw0)) (fun h1 => (hd.2.1 _ h1).2.1 (mem_image_of_mem _ hw0))
-              (by rw [qSE, occupied_mapStick, mem_image]; exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩)
-      · rcases mem_image.mp hvNW with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff (blk := fun _ => False) false true false (-m, m) hsubNW hv0).mp ⟨hend, ho, not_false, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := hQ.b_bounds v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq1 : -(m - 1) ≤ q.1 := by simp only [blocked] at hqblk; omega
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_stage hk (by omega) (by omega) hqb.2.2.2.2.1 hqblk).2.1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubSt hw) (hd.1 w hw).2.1 hocc
-        · have hu0 : (q, !v0.2) ∈ stepFrom blocked (B k) := mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-          rw [hQ.step_B] at hu0; simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hu0
-          rcases hu0 with ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩
-          · exfalso; rcases hocc_top_m with ⟨w0, hw0, hocc⟩
-            exact hexpOut (qNE m w0) (hsubNE (mem_image_of_mem _ hw0)) (hd.2.1 _ (mem_image_of_mem _ hw0)).1
-              (by rw [qNE, occupied_mapStick, mem_image]; exact ⟨(-m, m), hocc, by simp [mapPt, m]; try omega⟩)
-          · simp [qNW, mapStick, mapPt, ho', m] <;> omega
-          · exfalso; rcases hocc_bot_m with ⟨w0, hw0, hocc⟩
-            exact hexpOut (qSW m w0) (hsubSW (mem_image_of_mem _ hw0)) (fun h1 => (hd.2.2.1 _ h1).2 (mem_image_of_mem _ hw0))
-              (by rw [qSW, occupied_mapStick, mem_image]; exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩)
-      · rcases mem_image.mp hvSE with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff (blk := fun _ => False) false false true (m, -m) hsubSE hv0).mp ⟨hend, ho, not_false, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := hQ.b_bounds v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq1 : -(m - 1) ≤ q.1 := by simp only [blocked] at hqblk; omega
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_stage hk (by omega) (by omega) hqb.2.2.2.2.1 hqblk).2.2.1 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubSt hw) (hd.1 w hw).2.2.1 hocc
-        · have hu0 : (q, !v0.2) ∈ stepFrom blocked (B k) := mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-          rw [hQ.step_B] at hu0; simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hu0
-          rcases hu0 with ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩
-          · exfalso; rcases hocc_top_m with ⟨w0, hw0, hocc⟩
-            exact hexpOut (qSW m w0) (hsubSW (mem_image_of_mem _ hw0)) (fun h1 => hd.2.2.2 _ h1 (mem_image_of_mem _ hw0))
-              (by rw [qSW, occupied_mapStick, mem_image]; exact ⟨(-m, m), hocc, by simp [mapPt, m]; try omega⟩)
-          · simp [qSE, mapStick, mapPt, ho', m] <;> omega
-          · exfalso; rcases hocc_bot_m with ⟨w0, hw0, hocc⟩
-            exact hexpOut (qNE m w0) (hsubNE (mem_image_of_mem _ hw0)) (hd.2.1 _ (mem_image_of_mem _ hw0)).2.1
-              (by rw [qNE, occupied_mapStick, mem_image]; exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩)
-      · rcases mem_image.mp hvSW with ⟨v0, hv0, rfl⟩
-        have hp := (piece_stepFrom_iff (blk := fun _ => False) false true true (-m, -m) hsubSW hv0).mp ⟨hend, ho, not_false, hexp⟩
-        rcases hp with ⟨q, hq, rfl, _, hexp0, hexpOut⟩
-        have hqb := hQ.b_bounds v0 hv0 q (mem_insert_of_mem hq)
-        by_cases hqblk : blocked q
-        · exfalso
-          have hq1 : -(m - 1) ≤ q.1 := by simp only [blocked] at hqblk; omega
-          have hq2 : -(m - 1) ≤ q.2 := by simp only [blocked] at hqblk; omega
-          rcases (h.blocked_pt_occ_in_stage hk (by omega) (by omega) hqb.2.2.2.2.1 hqblk).2.2.2 with ⟨w, hw, hocc⟩
-          exact hexpOut w (hsubSt hw) (hd.1 w hw).2.2.2 hocc
-        · have hu0 : (q, !v0.2) ∈ stepFrom blocked (B k) := mem_stepFrom_iff.mpr ⟨v0, hv0, hq, rfl, hqblk, hexp0⟩
-          rw [hQ.step_B] at hu0; simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hu0
-          rcases hu0 with ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩ | ⟨rfl, ho'⟩
-          · exfalso; rcases hocc_top_m with ⟨w0, hw0, hocc⟩
-            exact hexpOut (qSE m w0) (hsubSE (mem_image_of_mem _ hw0)) (hd.2.2.2 _ (mem_image_of_mem _ hw0))
-              (by rw [qSE, occupied_mapStick, mem_image]; exact ⟨(-m, m), hocc, by simp [mapPt, m]; try omega⟩)
-          · simp [qSW, mapStick, mapPt, ho', m] <;> omega
-          · exfalso; rcases hocc_bot_m with ⟨w0, hw0, hocc⟩
-            exact hexpOut (qNW m w0) (hsubNW (mem_image_of_mem _ hw0)) (hd.2.2.1 _ (mem_image_of_mem _ hw0)).2
-              (by rw [qNW, occupied_mapStick, mem_image]; exact ⟨(m - 1, -m), hocc, by simp [mapPt, m]; try omega⟩)
-    · -- All 4 corners ((±2m, ±2m), false) are indeed in stepFrom
-      intro hu
-      have hst : ((m, m), false) ∈ stepFrom blocked (B k) := by rw [hQ.step_B]; simp [m]
-      rw [mem_stepFrom_iff] at hst
-      rcases hst with ⟨v0, hv0, hend, ho, _, hexp0⟩
-      simp only [mem_insert, mem_singleton] at hu
-      rcases hu with rfl | rfl | rfl | rfl
-      · rw [mem_stepFrom_iff]; refine ⟨qSW m v0, hsubSW (mem_image_of_mem _ hv0), ?_⟩
-        apply (piece_stepFrom_iff (blk := fun _ => False) false true true (-m, -m) hsubSW hv0 (u := ((-2 * m, -2 * m), false))).mpr
-        refine ⟨(m, m), hend, by simp [qSW, mapStick, mapPt, ← ho]; omega, not_false, hexp0, ?_⟩
-        intro w hw hnot hocc; rw [hdbl] at hw; simp only [mem_union] at hw
-        have hp : mapPt false true true (-m, -m) (m, m) = (-2 * m, -2 * m) := by simp [mapPt, m]; try omega
-        rw [hp] at hocc
-        rcases hw with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-        · have := h.s_bounds w hwSt _ hocc; omega
-        · rcases mem_image.mp hwNE with ⟨w0, hw0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hwNW with ⟨w0, hw0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hwSE with ⟨w0, hw0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · exact hnot hwSW
-      · rw [mem_stepFrom_iff]; refine ⟨qNW m v0, hsubNW (mem_image_of_mem _ hv0), ?_⟩
-        apply (piece_stepFrom_iff (blk := fun _ => False) false true false (-m, m) hsubNW hv0 (u := ((-2 * m, 2 * m), false))).mpr
-        refine ⟨(m, m), hend, by simp [qNW, mapStick, mapPt, ← ho]; omega, not_false, hexp0, ?_⟩
-        intro w hw hnot hocc; rw [hdbl] at hw; simp only [mem_union] at hw
-        have hp : mapPt false true false (-m, m) (m, m) = (-2 * m, 2 * m) := by simp [mapPt, m]; try omega
-        rw [hp] at hocc
-        rcases hw with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-        · have := h.s_bounds w hwSt _ hocc; omega
-        · rcases mem_image.mp hwNE with ⟨w0, hw0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · exact hnot hwNW
-        · rcases mem_image.mp hwSE with ⟨w0, hw0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hwSW with ⟨w0, hw0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-      · rw [mem_stepFrom_iff]; refine ⟨qSE m v0, hsubSE (mem_image_of_mem _ hv0), ?_⟩
-        apply (piece_stepFrom_iff (blk := fun _ => False) false false true (m, -m) hsubSE hv0 (u := ((2 * m, -2 * m), false))).mpr
-        refine ⟨(m, m), hend, by simp [qSE, mapStick, mapPt, ← ho]; omega, not_false, hexp0, ?_⟩
-        intro w hw hnot hocc; rw [hdbl] at hw; simp only [mem_union] at hw
-        have hp : mapPt false false true (m, -m) (m, m) = (2 * m, -2 * m) := by simp [mapPt, m]; try omega
-        rw [hp] at hocc
-        rcases hw with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-        · have := h.s_bounds w hwSt _ hocc; omega
-        · rcases mem_image.mp hwNE with ⟨w0, hw0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hwNW with ⟨w0, hw0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · exact hnot hwSE
-        · rcases mem_image.mp hwSW with ⟨w0, hw0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-      · rw [mem_stepFrom_iff]; refine ⟨qNE m v0, hsubNE (mem_image_of_mem _ hv0), ?_⟩
-        apply (piece_stepFrom_iff (blk := fun _ => False) false false false (m, m) hsubNE hv0 (u := ((2 * m, 2 * m), false))).mpr
-        refine ⟨(m, m), hend, by simp [qNE, mapStick, mapPt, ← ho]; omega, not_false, hexp0, ?_⟩
-        intro w hw hnot hocc; rw [hdbl] at hw; simp only [mem_union] at hw
-        have hp : mapPt false false false (m, m) (m, m) = (2 * m, 2 * m) := by simp [mapPt, m]; try omega
-        rw [hp] at hocc
-        rcases hw with (((hwSt | hwNE) | hwNW) | hwSE) | hwSW
-        · have := h.s_bounds w hwSt _ hocc; omega
-        · exact hnot hwNE
-        · rcases mem_image.mp hwNW with ⟨w0, hw0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hwSE with ⟨w0, hw0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hwSW with ⟨w0, hw0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hocc
-          rcases hocc with ⟨q, hq, hEq⟩; have := hQ.b_bounds w0 hw0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-
-lemma StageInv_all : ∀ k : ℕ, 2 ≤ k → StageInv k := by
-  intro k hk
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    by_cases hk1 : k = 1
-    · subst hk1; exact StageInv_two
-    · exact StageInv_succ (by omega) (ih (by omega))
-
-/-!
-## Layer 4: Cross Decomposition of `B j + Lwalls` and `stage (2^k)`
--/
-
-/-- Unit cell `(x, y)` lies inside box `b` (representing `[x, x+1] × [y, y+1]`). -/
 def inBox (b : Box) (c : Pt) : Prop :=
   b.x₀ ≤ c.1 ∧ c.1 < b.x₁ ∧ b.y₀ ≤ c.2 ∧ c.2 < b.y₁
 
-/-- The L-shaped cell polygon tiled by `B j + Lwalls (2^(j-1))`. -/
-def inLPoly (m : ℤ) (c : Pt) : Prop :=
-  (-m + 1 ≤ c.1 ∧ c.1 < m - 1 ∧ 0 ≤ c.2 ∧ c.2 < m) ∨
-  (-1 ≤ c.1 ∧ c.1 < m - 1 ∧ -m + 1 ≤ c.2 ∧ c.2 < 0)
+lemma wall_mem_of_stick {s : Finset Stick} {u : Stick} (hu : u ∈ s) :
+    (u.2 = true → ((u.1.1 - 1, u.1.2), true) ∈ walls s ∧ (u.1, true) ∈ walls s) ∧
+    (u.2 = false → ((u.1.1, u.1.2 - 1), false) ∈ walls s ∧ (u.1, false) ∈ walls s) := by
+  constructor
+  · intro hb
+    rw [mem_walls_iff, mem_walls_iff]
+    exact ⟨⟨u, hu, Or.inl ⟨hb, rfl, Or.inl rfl⟩⟩, ⟨u, hu, Or.inl ⟨hb, rfl, Or.inr rfl⟩⟩⟩
+  · intro hb
+    rw [mem_walls_iff, mem_walls_iff]
+    exact ⟨⟨u, hu, Or.inr ⟨hb, rfl, Or.inl rfl⟩⟩, ⟨u, hu, Or.inr ⟨hb, rfl, Or.inr rfl⟩⟩⟩
 
-/-- The outer rectangle of cells tiled by `stage (2^k)` (`m = 2^(k-1)`). -/
-def inRect (m : ℤ) (c : Pt) : Prop :=
-  -m + 1 ≤ c.1 ∧ c.1 < m - 1 ∧ -m ≤ c.2 ∧ c.2 < m
+lemma walls_mono {s t : Finset Stick} (h : s ⊆ t) : walls s ⊆ walls t := by
+  intro w hw
+  rw [mem_walls_iff] at hw ⊢
+  rcases hw with ⟨u, hu, h'⟩
+  exact ⟨u, h hu, h'⟩
 
-/-- The L-shaped boundary walls bordering `B j` along `y = 0` (`x < 0`) and `x = -1` (`y < 0`). -/
-def Lwalls (m : ℤ) : Finset Stick :=
-  ((Finset.range m.toNat).image fun i : ℕ => ((-(i : ℤ) - 1, 0), true)) ∪
-  ((Finset.range m.toNat).image fun i : ℕ => ((-1, -(i : ℤ) - 1), false))
+lemma subset_next (s : Finset Stick) : s ⊆ next s :=
+  Finset.subset_union_left
 
-def BW (j : ℕ) : Finset Stick :=
-  walls (B j) ∪ Lwalls ((2 : ℤ) ^ (j - 1))
+lemma stage_mono {n m : ℕ} (h : n ≤ m) : stage n ⊆ stage m := by
+  induction m, h using Nat.le_induction with
+  | base => exact Subset.rfl
+  | succ k hk ih =>
+    rcases k with _ | k
+    · obtain rfl : n = 0 := by omega
+      exact Finset.empty_subset _
+    · exact ih.trans (subset_next _)
 
-lemma mem_Lwalls_iff {m : ℤ} {w : Stick} :
-    w ∈ Lwalls m ↔
-      (w.2 = true ∧ w.1.2 = 0 ∧ -m ≤ w.1.1 ∧ w.1.1 < 0) ∨
-      (w.2 = false ∧ w.1.1 = -1 ∧ -m ≤ w.1.2 ∧ w.1.2 < 0) := by
-  rcases w with ⟨⟨x, y⟩, o⟩
-  simp only [Lwalls, mem_union, mem_image, mem_range, Prod.mk.injEq]
-  cases o
-  · constructor
-    · rintro (⟨i, _, _, h⟩ | ⟨i, hi, ⟨rfl, rfl⟩, _⟩)
-      · cases h
-      · right; exact ⟨rfl, rfl, by omega, by omega⟩
-    · rintro (⟨h, _⟩ | ⟨_, rfl, h1, h2⟩)
-      · cases h
-      · right; exact ⟨(-y - 1).toNat, by omega, ⟨rfl, by omega⟩, rfl⟩
-  · constructor
-    · rintro (⟨i, hi, ⟨rfl, rfl⟩, _⟩ | ⟨i, _, _, h⟩)
-      · left; exact ⟨rfl, rfl, by omega, by omega⟩
-      · cases h
-    · rintro (⟨_, rfl, h1, h2⟩ | ⟨h, _⟩)
-      · left; exact ⟨(-x - 1).toNat, by omega, ⟨by omega, rfl⟩, rfl⟩
-      · cases h
+lemma no_stick_strict_inside {s : Finset Stick} {b : Box}
+    (hdisj : Disjoint (interiorWalls b) (walls s))
+    {v : Stick} (hv : v ∈ s) {p : Pt} (hp : p ∈ ends v)
+    (hx0 : b.x₀ < p.1) (hx1 : p.1 < b.x₁) (hy0 : b.y₀ < p.2) (hy1 : p.2 < b.y₁) : False := by
+  rw [mem_ends_iff] at hp
+  rcases v with ⟨⟨vx, vy⟩, _ | _⟩
+  · simp only [Bool.false_eq_true, false_and, false_or, true_and] at hp
+    rcases hp with rfl | rfl
+    · have hw : ((vx, vy - 1), false) ∈ walls s := (wall_mem_of_stick hv).2 rfl |>.1
+      have hi : ((vx, vy - 1), false) ∈ interiorWalls b := by
+        rw [mem_interiorWalls_iff]; right; dsimp only at *; refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> omega
+      exact Finset.disjoint_left.1 hdisj hi hw
+    · have hw : ((vx, vy), false) ∈ walls s := (wall_mem_of_stick hv).2 rfl |>.2
+      have hi : ((vx, vy), false) ∈ interiorWalls b := by
+        rw [mem_interiorWalls_iff]; right; dsimp only at *; refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> omega
+      exact Finset.disjoint_left.1 hdisj hi hw
+  · simp only [true_and, Bool.true_eq_false, false_and, or_false] at hp
+    rcases hp with rfl | rfl
+    · have hw : ((vx - 1, vy), true) ∈ walls s := (wall_mem_of_stick hv).1 rfl |>.1
+      have hi : ((vx - 1, vy), true) ∈ interiorWalls b := by
+        rw [mem_interiorWalls_iff]; left; dsimp only at *; refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> omega
+      exact Finset.disjoint_left.1 hdisj hi hw
+    · have hw : ((vx, vy), true) ∈ walls s := (wall_mem_of_stick hv).1 rfl |>.2
+      have hi : ((vx, vy), true) ∈ interiorWalls b := by
+        rw [mem_interiorWalls_iff]; left; dsimp only at *; refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> omega
+      exact Finset.disjoint_left.1 hdisj hi hw
 
-lemma endpoints_of_mem_walls {s : Finset Stick} {w : Stick} (hw : w ∈ walls s) :
-    ∃ u ∈ s, w.1 ∈ occupied u ∧
-      (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u := by
-  rcases w with ⟨⟨x, y⟩, o⟩
-  rw [mem_walls_iff] at hw
-  cases o
-  · simp only [Bool.false_eq_true, ↓reduceIte] at hw ⊢
-    rcases hw with h1 | h2
-    · exact ⟨((x, y + 1), false), h1, by simp [occupied, ends], by simp [occupied]⟩
-    · exact ⟨((x, y), false), h2, by simp [occupied], by simp [occupied, ends]⟩
-  · simp only [↓reduceIte] at hw ⊢
-    rcases hw with h1 | h2
-    · exact ⟨((x + 1, y), true), h1, by simp [occupied, ends], by simp [occupied]⟩
-    · exact ⟨((x, y), true), h2, by simp [occupied], by simp [occupied, ends]⟩
+lemma blocked_of_two_walls_horiz {s : Finset Stick} {x y : ℤ}
+    (hL : ((x - 1, y), true) ∈ walls s) (hR : ((x, y), true) ∈ walls s)
+    {v : Stick} (hv : v ∈ s) (hend : (x, y) ∈ ends v) :
+    ∃ w ∈ s.erase v, (x, y) ∈ occupied w := by
+  rw [mem_walls_iff] at hL hR
+  rcases hL with ⟨a, ha, ⟨ha2, _, ha1⟩ | ⟨_, h0, _⟩⟩
+  · rcases hR with ⟨c, hc, ⟨hc2, _, hc1⟩ | ⟨_, h0, _⟩⟩
+    · have ha_occ : (x, y) ∈ occupied a := by
+        rw [mem_occupied_iff, mem_ends_iff]
+        rcases a with ⟨⟨ax, ay⟩, ab⟩
+        dsimp only at ha1 ha2 ⊢
+        simp only [Prod.mk.injEq] at ha1
+        rcases ha1 with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · left; exact Prod.ext (by omega) (by omega)
+        · right; left; exact ⟨ha2, Or.inr (Prod.ext (by omega) (by omega))⟩
+      have hc_occ : (x, y) ∈ occupied c := by
+        rw [mem_occupied_iff, mem_ends_iff]
+        rcases c with ⟨⟨cx, cy⟩, cb⟩
+        dsimp only at hc1 hc2 ⊢
+        simp only [Prod.mk.injEq] at hc1
+        rcases hc1 with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · right; left; exact ⟨hc2, Or.inl (Prod.ext (by omega) (by omega))⟩
+        · left; exact Prod.ext (by omega) (by omega)
+      by_cases hav : a = v
+      · by_cases hcv : c = v
+        · rw [hav] at ha1 ha2; rw [hcv] at hc1
+          rw [mem_ends_iff] at hend
+          rcases v with ⟨⟨vx, vy⟩, vb⟩
+          dsimp only at ha1 hc1 hend ha2
+          subst ha2
+          simp only [true_and, Bool.true_eq_false, false_and, or_false, Prod.mk.injEq] at ha1 hc1 hend
+          omega
+        · exact ⟨c, mem_erase.2 ⟨hcv, hc⟩, hc_occ⟩
+      · exact ⟨a, mem_erase.2 ⟨hav, ha⟩, ha_occ⟩
+    · cases h0
+  · cases h0
 
-/-- Box isometries corresponding to `tNE`, `tNW`, `tSE`, and `qNE`, `qNW`, `qSE`, `qSW`. -/
-def bNE (m : ℤ) : Box → Box := place false false false (m, m)
-def bNW (m : ℤ) : Box → Box := place false true false (-m, m)
-def bSE (m : ℤ) : Box → Box := place true false true (m - 1, -m)
+lemma blocked_of_two_walls_vert {s : Finset Stick} {x y : ℤ}
+    (hD : ((x, y - 1), false) ∈ walls s) (hU : ((x, y), false) ∈ walls s)
+    {v : Stick} (hv : v ∈ s) (hend : (x, y) ∈ ends v) :
+    ∃ w ∈ s.erase v, (x, y) ∈ occupied w := by
+  rw [mem_walls_iff] at hD hU
+  rcases hD with ⟨a, ha, ⟨_, h0, _⟩ | ⟨ha2, _, ha1⟩⟩
+  · cases h0
+  · rcases hU with ⟨c, hc, ⟨_, h0, _⟩ | ⟨hc2, _, hc1⟩⟩
+    · cases h0
+    · have ha_occ : (x, y) ∈ occupied a := by
+        rw [mem_occupied_iff, mem_ends_iff]
+        rcases a with ⟨⟨ax, ay⟩, ab⟩
+        dsimp only at ha1 ha2 ⊢
+        simp only [Prod.mk.injEq] at ha1
+        rcases ha1 with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · left; exact Prod.ext (by omega) (by omega)
+        · right; right; exact ⟨ha2, Or.inr (Prod.ext (by omega) (by omega))⟩
+      have hc_occ : (x, y) ∈ occupied c := by
+        rw [mem_occupied_iff, mem_ends_iff]
+        rcases c with ⟨⟨cx, cy⟩, cb⟩
+        dsimp only at hc1 hc2 ⊢
+        simp only [Prod.mk.injEq] at hc1
+        rcases hc1 with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · right; right; exact ⟨hc2, Or.inl (Prod.ext (by omega) (by omega))⟩
+        · left; exact Prod.ext (by omega) (by omega)
+      by_cases hav : a = v
+      · by_cases hcv : c = v
+        · rw [hav] at ha1 ha2; rw [hcv] at hc1
+          rw [mem_ends_iff] at hend
+          rcases v with ⟨⟨vx, vy⟩, vb⟩
+          dsimp only at ha1 hc1 hend ha2
+          subst ha2
+          simp only [Bool.false_eq_true, false_and, false_or, true_and, Prod.mk.injEq] at ha1 hc1 hend
+          omega
+        · exact ⟨c, mem_erase.2 ⟨hcv, hc⟩, hc_occ⟩
+      · exact ⟨a, mem_erase.2 ⟨hav, ha⟩, ha_occ⟩
 
-def bqNE (m : ℤ) : Box → Box := place false false false (m, m)
-def bqNW (m : ℤ) : Box → Box := place false true false (-m, m)
-def bqSE (m : ℤ) : Box → Box := place false false true (m, -m)
-def bqSW (m : ℤ) : Box → Box := place false true true (-m, -m)
+lemma face_next {s : Finset Stick} {b : Box}
+    (_hx : b.x₀ < b.x₁) (_hy : b.y₀ < b.y₁)
+    (hrim : rim b ⊆ walls s) (hdisj : Disjoint (interiorWalls b) (walls s)) :
+    rim b ⊆ walls (next s) ∧ Disjoint (interiorWalls b) (walls (next s)) := by
+  refine ⟨hrim.trans (walls_mono (subset_next s)), ?_⟩
+  rw [Finset.disjoint_left]
+  intro w hwi hwn
+  rw [mem_walls_iff] at hwn
+  rcases hwn with ⟨u, hu, huw⟩
+  rw [mem_next_iff] at hu
+  rcases hu with hus | ⟨v, hv, huv, hub, hfree⟩
+  · exact Finset.disjoint_left.1 hdisj hwi (by rw [mem_walls_iff]; exact ⟨u, hus, huw⟩)
+  rw [mem_interiorWalls_iff] at hwi
+  rcases u with ⟨⟨ux, uy⟩, _ | _⟩
+  · simp only [Bool.false_eq_true, false_and, false_or, true_and] at huw
+    rcases huw with ⟨hw2, hw1⟩
+    simp only [hw2, Bool.false_eq_true, false_and, false_or, true_and] at hwi
+    have hux0 : b.x₀ < ux := by rcases hw1 with hw1 | hw1 <;> rw [hw1] at hwi <;> omega
+    have hux1 : ux < b.x₁ := by rcases hw1 with hw1 | hw1 <;> rw [hw1] at hwi <;> omega
+    have huy_lo : b.y₀ ≤ uy := by rcases hw1 with hw1 | hw1 <;> rw [hw1] at hwi <;> omega
+    have huy_hi : uy ≤ b.y₁ := by rcases hw1 with hw1 | hw1 <;> rw [hw1] at hwi <;> omega
+    by_cases hy_strict : b.y₀ < uy ∧ uy < b.y₁
+    · exact no_stick_strict_inside hdisj hv huv hux0 hux1 hy_strict.1 hy_strict.2
+    · have hrimL : ((ux - 1, uy), true) ∈ walls s :=
+        hrim (by rw [mem_rim_iff]; left; dsimp only; refine ⟨rfl, ?_, ?_, ?_⟩ <;> omega)
+      have hrimR : ((ux, uy), true) ∈ walls s :=
+        hrim (by rw [mem_rim_iff]; left; dsimp only; refine ⟨rfl, ?_, ?_, ?_⟩ <;> omega)
+      obtain ⟨z, hz, hocc⟩ := blocked_of_two_walls_horiz hrimL hrimR hv huv
+      exact hfree z hz hocc
+  · simp only [true_and, Bool.true_eq_false, false_and, or_false] at huw
+    rcases huw with ⟨hw2, hw1⟩
+    simp only [hw2, true_and, Bool.true_eq_false, false_and, or_false] at hwi
+    have huy0 : b.y₀ < uy := by rcases hw1 with hw1 | hw1 <;> rw [hw1] at hwi <;> omega
+    have huy1 : uy < b.y₁ := by rcases hw1 with hw1 | hw1 <;> rw [hw1] at hwi <;> omega
+    have hux_lo : b.x₀ ≤ ux := by rcases hw1 with hw1 | hw1 <;> rw [hw1] at hwi <;> omega
+    have hux_hi : ux ≤ b.x₁ := by rcases hw1 with hw1 | hw1 <;> rw [hw1] at hwi <;> omega
+    by_cases hx_strict : b.x₀ < ux ∧ ux < b.x₁
+    · exact no_stick_strict_inside hdisj hv huv hx_strict.1 hx_strict.2 huy0 huy1
+    · have hrimD : ((ux, uy - 1), false) ∈ walls s :=
+        hrim (by rw [mem_rim_iff]; right; dsimp only; refine ⟨rfl, ?_, ?_, ?_⟩ <;> omega)
+      have hrimU : ((ux, uy), false) ∈ walls s :=
+        hrim (by rw [mem_rim_iff]; right; dsimp only; refine ⟨rfl, ?_, ?_, ?_⟩ <;> omega)
+      obtain ⟨z, hz, hocc⟩ := blocked_of_two_walls_vert hrimD hrimU hv huv
+      exact hfree z hz hocc
 
-lemma inBox_bNE (m : ℤ) (b : Box) (c : Pt) :
-    inBox (bNE m b) c ↔ inBox b (c.1 - m, c.2 - m) := by
-  simp [inBox, bNE, place]; omega
+lemma face_mono {n m : ℕ} (h : n ≤ m) {b : Box} (hb : face n b) : face m b := by
+  induction h with
+  | refl => exact hb
+  | @step k hk ih =>
+    rcases k with _ | k
+    · rcases ih with ⟨hx, hy, hrim, _⟩
+      have hmem : ((b.x₀, b.y₀), true) ∈ walls (stage 0) :=
+        hrim (by rw [mem_rim_iff]; left; exact ⟨rfl, le_refl _, hx, Or.inl rfl⟩)
+      simp [stage, walls] at hmem
+    · rcases ih with ⟨hx, hy, hrim, hdisj⟩
+      obtain ⟨hrim', hdisj'⟩ := face_next hx hy hrim hdisj
+      exact ⟨hx, hy, hrim', hdisj'⟩
 
-lemma inBox_bNW (m : ℤ) (b : Box) (c : Pt) :
-    inBox (bNW m b) c ↔ inBox b (-m - c.1 - 1, c.2 - m) := by
-  simp [inBox, bNW, place]; omega
+lemma face_eq_of_inBox {n : ℕ} {b₁ b₂ : Box} {c : Pt}
+    (h1 : face n b₁) (h2 : face n b₂) (hc1 : inBox b₁ c) (hc2 : inBox b₂ c) :
+    b₁ = b₂ := by
+  rcases h1 with ⟨_, _, hrim1, hdisj1⟩
+  rcases h2 with ⟨_, _, hrim2, hdisj2⟩
+  rcases hc1 with ⟨hx10, hx11, hy10, hy11⟩
+  rcases hc2 with ⟨hx20, hx21, hy20, hy21⟩
+  have hx0 : b₁.x₀ = b₂.x₀ := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hw : ((b₂.x₀, c.2), false) ∈ walls (stage n) :=
+        hrim2 (by rw [mem_rim_iff]; right; exact ⟨rfl, hy20, hy21, Or.inl rfl⟩)
+      have hi : ((b₂.x₀, c.2), false) ∈ interiorWalls b₁ := by
+        rw [mem_interiorWalls_iff]; right; dsimp only; exact ⟨rfl, hlt, by omega, hy10, hy11⟩
+      exact Finset.disjoint_left.1 hdisj1 hi hw
+    · have hw : ((b₁.x₀, c.2), false) ∈ walls (stage n) :=
+        hrim1 (by rw [mem_rim_iff]; right; exact ⟨rfl, hy10, hy11, Or.inl rfl⟩)
+      have hi : ((b₁.x₀, c.2), false) ∈ interiorWalls b₂ := by
+        rw [mem_interiorWalls_iff]; right; dsimp only; exact ⟨rfl, hgt, by omega, hy20, hy21⟩
+      exact Finset.disjoint_left.1 hdisj2 hi hw
+  have hx1 : b₁.x₁ = b₂.x₁ := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hw : ((b₁.x₁, c.2), false) ∈ walls (stage n) :=
+        hrim1 (by rw [mem_rim_iff]; right; exact ⟨rfl, hy10, hy11, Or.inr rfl⟩)
+      have hi : ((b₁.x₁, c.2), false) ∈ interiorWalls b₂ := by
+        rw [mem_interiorWalls_iff]; right; dsimp only; exact ⟨rfl, by omega, hlt, hy20, hy21⟩
+      exact Finset.disjoint_left.1 hdisj2 hi hw
+    · have hw : ((b₂.x₁, c.2), false) ∈ walls (stage n) :=
+        hrim2 (by rw [mem_rim_iff]; right; exact ⟨rfl, hy20, hy21, Or.inr rfl⟩)
+      have hi : ((b₂.x₁, c.2), false) ∈ interiorWalls b₁ := by
+        rw [mem_interiorWalls_iff]; right; dsimp only; exact ⟨rfl, by omega, hgt, hy10, hy11⟩
+      exact Finset.disjoint_left.1 hdisj1 hi hw
+  have hy0 : b₁.y₀ = b₂.y₀ := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hw : ((c.1, b₂.y₀), true) ∈ walls (stage n) :=
+        hrim2 (by rw [mem_rim_iff]; left; exact ⟨rfl, hx20, hx21, Or.inl rfl⟩)
+      have hi : ((c.1, b₂.y₀), true) ∈ interiorWalls b₁ := by
+        rw [mem_interiorWalls_iff]; left; dsimp only; exact ⟨rfl, hx10, hx11, hlt, by omega⟩
+      exact Finset.disjoint_left.1 hdisj1 hi hw
+    · have hw : ((c.1, b₁.y₀), true) ∈ walls (stage n) :=
+        hrim1 (by rw [mem_rim_iff]; left; exact ⟨rfl, hx10, hx11, Or.inl rfl⟩)
+      have hi : ((c.1, b₁.y₀), true) ∈ interiorWalls b₂ := by
+        rw [mem_interiorWalls_iff]; left; dsimp only; exact ⟨rfl, hx20, hx21, hgt, by omega⟩
+      exact Finset.disjoint_left.1 hdisj2 hi hw
+  have hy1 : b₁.y₁ = b₂.y₁ := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hw : ((c.1, b₁.y₁), true) ∈ walls (stage n) :=
+        hrim1 (by rw [mem_rim_iff]; left; exact ⟨rfl, hx10, hx11, Or.inr rfl⟩)
+      have hi : ((c.1, b₁.y₁), true) ∈ interiorWalls b₂ := by
+        rw [mem_interiorWalls_iff]; left; dsimp only; exact ⟨rfl, hx20, hx21, by omega, hlt⟩
+      exact Finset.disjoint_left.1 hdisj2 hi hw
+    · have hw : ((c.1, b₂.y₁), true) ∈ walls (stage n) :=
+        hrim2 (by rw [mem_rim_iff]; left; exact ⟨rfl, hx20, hx21, Or.inr rfl⟩)
+      have hi : ((c.1, b₂.y₁), true) ∈ interiorWalls b₁ := by
+        rw [mem_interiorWalls_iff]; left; dsimp only; exact ⟨rfl, hx10, hx11, by omega, hgt⟩
+      exact Finset.disjoint_left.1 hdisj1 hi hw
+  cases b₁; cases b₂; simp_all
 
-lemma inBox_bqNE (m : ℤ) (b : Box) (c : Pt) :
-    inBox (bqNE m b) c ↔ inBox b (c.1 - m, c.2 - m) := by
-  simp [inBox, bqNE, place]; omega
+/-! ## Section 2: Rigid-motion group Iso and four-fold symmetry -/
 
-lemma inBox_bqNW (m : ℤ) (b : Box) (c : Pt) :
-    inBox (bqNW m b) c ↔ inBox b (-m - c.1 - 1, c.2 - m) := by
-  simp [inBox, bqNW, place]; omega
+structure Iso where
+  sw : Bool
+  fx : Bool
+  fy : Bool
+  p : Pt
+  deriving DecidableEq
 
-lemma inBox_bSE (m : ℤ) (b : Box) (c : Pt) :
-    inBox (bSE m b) c ↔ inBox b (-m - c.2 - 1, c.1 - m + 1) := by
-  simp [inBox, bSE, place]; omega
+def Iso.applyPt (g : Iso) (q : Pt) : Pt :=
+  let a := if g.sw then q.2 else q.1
+  let b := if g.sw then q.1 else q.2
+  (g.p.1 + (if g.fx then -a else a), g.p.2 + (if g.fy then -b else b))
 
-lemma inBox_bqSE (m : ℤ) (b : Box) (c : Pt) :
-    inBox (bqSE m b) c ↔ inBox b (c.1 - m, -m - c.2 - 1) := by
-  simp [inBox, bqSE, place]; omega
+def Iso.applyStick (g : Iso) (u : Stick) : Stick :=
+  (g.applyPt u.1, bne u.2 g.sw)
 
-lemma inBox_bqSW (m : ℤ) (b : Box) (c : Pt) :
-    inBox (bqSW m b) c ↔ inBox b (-m - c.1 - 1, -m - c.2 - 1) := by
-  simp [inBox, bqSW, place]; omega
+def Iso.applyWall (g : Iso) (w : Stick) : Stick :=
+  let q :=
+    if w.2 then
+      if (if g.sw then g.fy else g.fx) then (w.1.1 + 1, w.1.2) else w.1
+    else
+      if (if g.sw then g.fx else g.fy) then (w.1.1, w.1.2 + 1) else w.1
+  (g.applyPt q, bne w.2 g.sw)
 
-/-- The main hidden cross of `B j` (`j ≥ 2`, size `j - 1`). -/
-def mainB (j : ℕ) : Finset Box :=
-  ((range (j - 1)).biUnion hiddenLayer).image (place false false true (-1, 1))
+def Iso.applyBox (g : Iso) (b : Box) : Box :=
+  place g.sw g.fx g.fy g.p b
 
-/-- The single `i`-th layer of `mainB`. -/
-def mainLayer (i : ℕ) : Finset Box :=
-  (hiddenLayer i).image (place false false true (-1, 1))
+def Iso.applyCell (g : Iso) (c : Pt) : Pt :=
+  let b := g.applyBox ⟨c.1, c.2, c.1 + 1, c.2 + 1⟩
+  (b.x₀, b.y₀)
 
-lemma mainB_succ (j : ℕ) (hj : 1 ≤ j) :
-    mainB (j + 1) = mainB j ∪ mainLayer (j - 1) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
-  simp [mainB, mainLayer, range_add_one, biUnion_insert, image_union, union_comm]
+def Iso.inv (g : Iso) : Iso :=
+  let fx' := if g.sw then g.fy else g.fx
+  let fy' := if g.sw then g.fx else g.fy
+  let px' := -(if fx' then -(if g.sw then g.p.2 else g.p.1) else (if g.sw then g.p.2 else g.p.1))
+  let py' := -(if fy' then -(if g.sw then g.p.1 else g.p.2) else (if g.sw then g.p.1 else g.p.2))
+  ⟨g.sw, fx', fy', (px', py')⟩
 
-/-- Frozen hidden crosses inside `B j` (`j ≥ 2`, all crosses strictly smaller than `j - 1`). -/
-def frozenB : ℕ → Finset (Finset Box)
+def Iso.comp (g h : Iso) : Iso :=
+  let sw' := bne g.sw h.sw
+  let fx' := bne g.fx (if g.sw then h.fy else h.fx)
+  let fy' := bne g.fy (if g.sw then h.fx else h.fy)
+  ⟨sw', fx', fy', g.applyPt h.p⟩
+
+lemma Iso.applyPt_inv_left (g : Iso) (q : Pt) : g.inv.applyPt (g.applyPt q) = q := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases q with ⟨x, y⟩
+  cases sw <;> cases fx <;> cases fy <;> simp [Iso.inv, Iso.applyPt]
+
+lemma Iso.applyPt_inv_right (g : Iso) (q : Pt) : g.applyPt (g.inv.applyPt q) = q := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases q with ⟨x, y⟩
+  cases sw <;> cases fx <;> cases fy <;> simp [Iso.inv, Iso.applyPt]
+
+lemma Iso.applyPt_injective (g : Iso) : Function.Injective g.applyPt :=
+  Function.LeftInverse.injective g.applyPt_inv_left
+
+lemma Iso.applyStick_inv_left (g : Iso) (u : Stick) :
+    g.inv.applyStick (g.applyStick u) = u := by
+  rcases u with ⟨q, b⟩
+  refine Prod.ext (g.applyPt_inv_left q) ?_
+  rcases g with ⟨sw, fx, fy, p⟩
+  cases sw <;> cases b <;> rfl
+
+lemma Iso.applyStick_inv_right (g : Iso) (u : Stick) :
+    g.applyStick (g.inv.applyStick u) = u := by
+  rcases u with ⟨q, b⟩
+  refine Prod.ext (g.applyPt_inv_right q) ?_
+  rcases g with ⟨sw, fx, fy, p⟩
+  cases sw <;> cases b <;> rfl
+
+lemma Iso.applyStick_injective (g : Iso) : Function.Injective g.applyStick :=
+  Function.LeftInverse.injective g.applyStick_inv_left
+
+lemma Iso.applyWall_inv_left (g : Iso) (w : Stick) :
+    g.inv.applyWall (g.applyWall w) = w := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases w with ⟨⟨x, y⟩, b⟩
+  cases sw <;> cases fx <;> cases fy <;> cases b <;>
+    simp [Iso.inv, Iso.applyWall, Iso.applyPt] <;> omega
+
+lemma Iso.applyWall_inv_right (g : Iso) (w : Stick) :
+    g.applyWall (g.inv.applyWall w) = w := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases w with ⟨⟨x, y⟩, b⟩
+  cases sw <;> cases fx <;> cases fy <;> cases b <;>
+    simp [Iso.inv, Iso.applyWall, Iso.applyPt] <;> omega
+
+lemma Iso.applyWall_injective (g : Iso) : Function.Injective g.applyWall :=
+  Function.LeftInverse.injective g.applyWall_inv_left
+
+lemma Iso.applyBox_inv_left (g : Iso) (b : Box) : g.inv.applyBox (g.applyBox b) = b := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases b with ⟨x0, y0, x1, y1⟩
+  cases sw <;> cases fx <;> cases fy <;>
+    simp [Iso.inv, Iso.applyBox, place]
+
+lemma Iso.applyBox_inv_right (g : Iso) (b : Box) : g.applyBox (g.inv.applyBox b) = b := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases b with ⟨x0, y0, x1, y1⟩
+  cases sw <;> cases fx <;> cases fy <;>
+    simp [Iso.inv, Iso.applyBox, place]
+
+lemma Iso.applyBox_injective (g : Iso) : Function.Injective g.applyBox :=
+  Function.LeftInverse.injective g.applyBox_inv_left
+
+lemma Iso.applyBox_comp (g h : Iso) (b : Box) :
+    (g.comp h).applyBox b = g.applyBox (h.applyBox b) := by
+  rcases g with ⟨sw1, fx1, fy1, ⟨px1, py1⟩⟩
+  rcases h with ⟨sw2, fx2, fy2, ⟨px2, py2⟩⟩
+  rcases b with ⟨x0, y0, x1, y1⟩
+  cases sw1 <;> cases fx1 <;> cases fy1 <;> cases sw2 <;> cases fx2 <;> cases fy2 <;>
+    simp [Iso.comp, Iso.applyBox, Iso.applyPt, place] <;> omega
+
+lemma Iso.applyCell_inv_left (g : Iso) (c : Pt) : g.inv.applyCell (g.applyCell c) = c := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases c with ⟨x, y⟩
+  cases sw <;> cases fx <;> cases fy <;>
+    simp [Iso.inv, Iso.applyCell, Iso.applyBox, place] <;> omega
+
+lemma Iso.applyCell_inv_right (g : Iso) (c : Pt) : g.applyCell (g.inv.applyCell c) = c := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases c with ⟨x, y⟩
+  cases sw <;> cases fx <;> cases fy <;>
+    simp [Iso.inv, Iso.applyCell, Iso.applyBox, place] <;> omega
+
+lemma Iso.applyPt_mem_ends_iff (g : Iso) (u : Stick) (q : Pt) :
+    g.applyPt q ∈ ends (g.applyStick u) ↔ q ∈ ends u := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases u with ⟨⟨ux, uy⟩, b⟩
+  rcases q with ⟨qx, qy⟩
+  cases sw <;> cases fx <;> cases fy <;> cases b <;>
+    simp [Iso.applyStick, Iso.applyPt, mem_ends_iff] <;>
+    omega
+
+lemma Iso.applyPt_mem_occupied_iff (g : Iso) (u : Stick) (q : Pt) :
+    g.applyPt q ∈ occupied (g.applyStick u) ↔ q ∈ occupied u := by
+  simp only [mem_occupied_iff, Iso.applyStick, g.applyPt_injective.eq_iff]
+  exact or_congr_right (g.applyPt_mem_ends_iff u q)
+
+lemma Iso.applyWall_mem_walls_iff (g : Iso) (s : Finset Stick) (w : Stick) :
+    g.applyWall w ∈ walls (s.image g.applyStick) ↔ w ∈ walls s := by
+  simp only [mem_walls_iff, mem_image]
+  constructor
+  · rintro ⟨u', ⟨u, hu, rfl⟩, h⟩
+    refine ⟨u, hu, ?_⟩
+    rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+    rcases u with ⟨⟨ux, uy⟩, bu⟩
+    rcases w with ⟨⟨wx, wy⟩, bw⟩
+    cases sw <;> cases fx <;> cases fy <;> cases bu <;> cases bw <;>
+      simp [Iso.applyStick, Iso.applyWall, Iso.applyPt] at h ⊢ <;>
+      omega
+  · rintro ⟨u, hu, h⟩
+    refine ⟨g.applyStick u, ⟨u, hu, rfl⟩, ?_⟩
+    rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+    rcases u with ⟨⟨ux, uy⟩, bu⟩
+    rcases w with ⟨⟨wx, wy⟩, bw⟩
+    cases sw <;> cases fx <;> cases fy <;> cases bu <;> cases bw <;>
+      simp [Iso.applyStick, Iso.applyWall, Iso.applyPt] at h ⊢ <;>
+      omega
+
+lemma Iso.walls_image (g : Iso) (s : Finset Stick) :
+    walls (s.image g.applyStick) = (walls s).image g.applyWall := by
+  ext w
+  obtain ⟨w0, rfl⟩ : ∃ w0, w = g.applyWall w0 := ⟨g.inv.applyWall w, (g.applyWall_inv_right w).symm⟩
+  rw [g.applyWall_mem_walls_iff, mem_image]
+  constructor
+  · intro h; exact ⟨w0, h, rfl⟩
+  · rintro ⟨w', hw', h⟩
+    rwa [← g.applyWall_injective h]
+
+lemma Iso.applyWall_mem_rim_iff (g : Iso) (b : Box) (w : Stick) :
+    g.applyWall w ∈ rim (g.applyBox b) ↔ w ∈ rim b := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases b with ⟨x0, y0, x1, y1⟩
+  rcases w with ⟨⟨wx, wy⟩, bw⟩
+  cases sw <;> cases fx <;> cases fy <;> cases bw <;>
+    simp [Iso.applyWall, Iso.applyBox, Iso.applyPt, place, mem_rim_iff] <;>
+    omega
+
+lemma Iso.applyWall_mem_interiorWalls_iff (g : Iso) (b : Box) (w : Stick) :
+    g.applyWall w ∈ interiorWalls (g.applyBox b) ↔ w ∈ interiorWalls b := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases b with ⟨x0, y0, x1, y1⟩
+  rcases w with ⟨⟨wx, wy⟩, bw⟩
+  cases sw <;> cases fx <;> cases fy <;> cases bw <;>
+    simp [Iso.applyWall, Iso.applyBox, Iso.applyPt, place, mem_interiorWalls_iff] <;>
+    omega
+
+lemma Iso.inBox_applyBox_iff (g : Iso) (b : Box) (c : Pt) :
+    inBox (g.applyBox b) (g.applyCell c) ↔ inBox b c := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases b with ⟨x0, y0, x1, y1⟩
+  rcases c with ⟨cx, cy⟩
+  cases sw <;> cases fx <;> cases fy <;>
+    simp [Iso.applyBox, Iso.applyCell, place, inBox] <;>
+    omega
+
+lemma Iso.applyBox_lt (g : Iso) {b : Box} (hx : b.x₀ < b.x₁) (hy : b.y₀ < b.y₁) :
+    (g.applyBox b).x₀ < (g.applyBox b).x₁ ∧ (g.applyBox b).y₀ < (g.applyBox b).y₁ := by
+  rcases g with ⟨sw, fx, fy, ⟨px, py⟩⟩
+  rcases b with ⟨x0, y0, x1, y1⟩
+  dsimp only at hx hy
+  cases sw <;> cases fx <;> cases fy <;>
+    simp [Iso.applyBox, place] <;> omega
+
+lemma Iso.next_image (g : Iso) (s : Finset Stick) :
+    next (s.image g.applyStick) = (next s).image g.applyStick := by
+  ext u
+  obtain ⟨v, rfl⟩ : ∃ v, u = g.applyStick v := ⟨g.inv.applyStick u, (g.applyStick_inv_right u).symm⟩
+  simp only [mem_next_iff, mem_image]
+  constructor
+  · rintro (⟨u0, hu0, heq⟩ | ⟨w', ⟨w, hw, rfl⟩, hEnd, hOr, hFree⟩)
+    · have := g.applyStick_injective heq
+      subst this
+      exact ⟨u0, Or.inl hu0, rfl⟩
+    · refine ⟨v, Or.inr ⟨w, hw, ?_, ?_, ?_⟩, rfl⟩
+      · exact (g.applyPt_mem_ends_iff w v.1).1 hEnd
+      · simp only [Iso.applyStick] at hOr
+        rcases g with ⟨sw, fx, fy, p⟩; rcases v with ⟨vp, vb⟩; rcases w with ⟨wp, wb⟩
+        cases sw <;> cases vb <;> cases wb <;> simp_all
+      · intro z hz hocc
+        rw [mem_erase] at hz
+        have hmem : g.applyStick z ∈ (s.image g.applyStick).erase (g.applyStick w) := by
+          rw [mem_erase]
+          exact ⟨fun heq => hz.1 (g.applyStick_injective heq), mem_image_of_mem _ hz.2⟩
+        exact hFree (g.applyStick z) hmem ((g.applyPt_mem_occupied_iff z v.1).2 hocc)
+  · rintro ⟨u0, hu0, heq⟩
+    have := g.applyStick_injective heq
+    subst this
+    rcases hu0 with h | ⟨w, hw, hEnd, hOr, hFree⟩
+    · exact Or.inl ⟨u0, h, rfl⟩
+    · refine Or.inr ⟨g.applyStick w, ⟨w, hw, rfl⟩,
+        (g.applyPt_mem_ends_iff w u0.1).2 hEnd, ?_, ?_⟩
+      · simp only [Iso.applyStick]
+        rcases g with ⟨sw, fx, fy, p⟩; rcases u0 with ⟨up, ub⟩; rcases w with ⟨wp, wb⟩
+        cases sw <;> cases ub <;> cases wb <;> simp_all
+      · intro z' hz' hocc
+        rw [mem_erase, mem_image] at hz'
+        rcases hz' with ⟨hne, z, hz, rfl⟩
+        have hne' : z ≠ w := fun heq => hne (congrArg g.applyStick heq)
+        exact hFree z (mem_erase.2 ⟨hne', hz⟩) ((g.applyPt_mem_occupied_iff z u0.1).1 hocc)
+
+lemma Iso.face_of_stage_eq (g : Iso) {n : ℕ} (hinv : (stage n).image g.applyStick = stage n)
+    {b : Box} (hb : face n b) : face n (g.applyBox b) := by
+  rcases hb with ⟨hx, hy, hrim, hdisj⟩
+  obtain ⟨hx', hy'⟩ := g.applyBox_lt hx hy
+  refine ⟨hx', hy', ?_, ?_⟩
+  · intro w hw
+    rw [← g.applyWall_inv_right w] at hw ⊢
+    rw [g.applyWall_mem_rim_iff] at hw
+    rw [← hinv, g.applyWall_mem_walls_iff]
+    exact hrim hw
+  · rw [Finset.disjoint_left]
+    intro w hwi hws
+    rw [← g.applyWall_inv_right w] at hwi hws
+    rw [g.applyWall_mem_interiorWalls_iff] at hwi
+    rw [← hinv, g.applyWall_mem_walls_iff] at hws
+    exact Finset.disjoint_left.1 hdisj hwi hws
+
+def isoRefl (fx fy : Bool) : Iso := ⟨false, fx, fy, (0, 0)⟩
+def isoReflX : Iso := isoRefl true false
+def isoReflY : Iso := isoRefl false true
+def isoReflXY : Iso := isoRefl true true
+
+def spine : Finset Stick := {((0, 0), false), ((0, 1), true), ((0, -1), true)}
+
+def Q (n : ℕ) : Finset Stick := (stage n).filter fun u => 0 < u.1.1 ∧ 0 < u.1.2
+
+def mirror4 (q : Finset Stick) : Finset Stick :=
+  spine ∪ q ∪ q.image isoReflX.applyStick ∪ q.image isoReflY.applyStick ∪
+    q.image isoReflXY.applyStick
+
+lemma stage_two : stage 2 = spine := by
+  decide
+
+lemma stage_refl_inv (fx fy : Bool) :
+    ∀ n, (stage n).image (isoRefl fx fy).applyStick = stage n
+  | 0 => by simp [stage]
+  | 1 => by cases fx <;> cases fy <;> decide
+  | n + 2 => by
+    have ih := stage_refl_inv fx fy (n + 1)
+    change (next (stage (n + 1))).image (isoRefl fx fy).applyStick = next (stage (n + 1))
+    rw [← Iso.next_image, ih]
+
+lemma spine_subset_stage {n : ℕ} (hn : 2 ≤ n) : spine ⊆ stage n := by
+  rw [← stage_two]
+  exact stage_mono hn
+
+lemma axis_blocked {s : Finset Stick} (hsp : spine ⊆ s)
+    (haxis : ∀ v ∈ s, (v.1.1 = 0 ∨ v.1.2 = 0) → v ∈ spine)
+    (hX : s.image isoReflX.applyStick = s) (hY : s.image isoReflY.applyStick = s)
+    {u : Stick} (hu : u ∈ next s) (hnot : u ∉ s) :
+    u.1.1 ≠ 0 ∧ u.1.2 ≠ 0 := by
+  rw [mem_next_iff] at hu
+  rcases hu with hs | ⟨v, hv, hEnd, hOr, hFree⟩
+  · exact absurd hs hnot
+  constructor
+  · intro hx0
+    by_cases hvx : v.1.1 = 0
+    · have hvsp := haxis v hv (Or.inl hvx)
+      simp only [spine, mem_insert, mem_singleton] at hvsp
+      rcases hvsp with rfl | rfl | rfl
+      · rw [mem_ends_iff] at hEnd
+        simp only [Bool.false_eq_true, false_and, false_or, true_and] at hEnd
+        rcases hEnd with he | he
+        · exact hFree ((0, -1), true)
+            (mem_erase.2 ⟨by decide, hsp (by decide)⟩)
+            (by rw [he]; decide)
+        · exact hFree ((0, 1), true)
+            (mem_erase.2 ⟨by decide, hsp (by decide)⟩)
+            (by rw [he]; decide)
+      · rw [mem_ends_iff] at hEnd
+        simp only [true_and, Bool.true_eq_false, false_and, or_false] at hEnd
+        rcases hEnd with he | he <;> rw [he] at hx0 <;> norm_num at hx0
+      · rw [mem_ends_iff] at hEnd
+        simp only [true_and, Bool.true_eq_false, false_and, or_false] at hEnd
+        rcases hEnd with he | he <;> rw [he] at hx0 <;> norm_num at hx0
+    · have hv' : isoReflX.applyStick v ∈ s := by
+        rw [← hX]; exact mem_image_of_mem _ hv
+      have hne : isoReflX.applyStick v ≠ v := by
+        intro heq
+        have := congrArg (fun z : Stick => z.1.1) heq
+        simp [isoReflX, isoRefl, Iso.applyStick, Iso.applyPt] at this
+        omega
+      have hocc : u.1 ∈ occupied (isoReflX.applyStick v) := by
+        have hfix : isoReflX.applyPt u.1 = u.1 := by
+          rcases u with ⟨⟨ux, uy⟩, ub⟩
+          simp only at hx0
+          simp [isoReflX, isoRefl, Iso.applyPt, hx0]
+        rw [← hfix, Iso.applyPt_mem_occupied_iff]
+        exact (mem_occupied_iff v u.1).2 (Or.inr hEnd)
+      exact hFree (isoReflX.applyStick v) (mem_erase.2 ⟨hne, hv'⟩) hocc
+  · intro hy0
+    by_cases hvy : v.1.2 = 0
+    · have hvsp := haxis v hv (Or.inr hvy)
+      simp only [spine, mem_insert, mem_singleton] at hvsp
+      rcases hvsp with rfl | rfl | rfl
+      · rw [mem_ends_iff] at hEnd
+        simp only [Bool.false_eq_true, false_and, false_or, true_and] at hEnd
+        rcases hEnd with he | he <;> rw [he] at hy0 <;> norm_num at hy0
+      · simp at hvy
+      · simp at hvy
+    · have hv' : isoReflY.applyStick v ∈ s := by
+        rw [← hY]; exact mem_image_of_mem _ hv
+      have hne : isoReflY.applyStick v ≠ v := by
+        intro heq
+        have := congrArg (fun z : Stick => z.1.2) heq
+        simp [isoReflY, isoRefl, Iso.applyStick, Iso.applyPt] at this
+        omega
+      have hocc : u.1 ∈ occupied (isoReflY.applyStick v) := by
+        have hfix : isoReflY.applyPt u.1 = u.1 := by
+          rcases u with ⟨⟨ux, uy⟩, ub⟩
+          simp only at hy0
+          simp [isoReflY, isoRefl, Iso.applyPt, hy0]
+        rw [← hfix, Iso.applyPt_mem_occupied_iff]
+        exact (mem_occupied_iff v u.1).2 (Or.inr hEnd)
+      exact hFree (isoReflY.applyStick v) (mem_erase.2 ⟨hne, hv'⟩) hocc
+
+lemma stage_axis_subset_spine {n : ℕ} (hn : 2 ≤ n) :
+    ∀ u ∈ stage n, (u.1.1 = 0 ∨ u.1.2 = 0) → u ∈ spine := by
+  induction n, hn using Nat.le_induction with
+  | base =>
+    intro u hu _
+    rwa [stage_two] at hu
+  | succ k hk ih =>
+    intro u hu hax
+    have hstep : stage (k + 1) = next (stage k) := by
+      cases k with
+      | zero => omega
+      | succ k' => rfl
+    rw [hstep] at hu
+    by_cases hmem : u ∈ stage k
+    · exact ih u hmem hax
+    · have hne := axis_blocked (spine_subset_stage hk) ih
+        (stage_refl_inv true false k) (stage_refl_inv false true k) hu hmem
+      rcases hax with h | h
+      · exact absurd h hne.1
+      · exact absurd h hne.2
+
+lemma stage_eq_mirror4 {n : ℕ} (hn : 2 ≤ n) : stage n = mirror4 (Q n) := by
+  ext u
+  simp only [mirror4, mem_union, mem_image, Q, mem_filter]
+  constructor
+  · intro hu
+    by_cases hax : u.1.1 = 0 ∨ u.1.2 = 0
+    · left; left; left; left; exact stage_axis_subset_spine hn u hu hax
+    · replace hax := not_or.1 hax
+      rcases lt_or_gt_of_ne hax.1 with hx | hx <;> rcases lt_or_gt_of_ne hax.2 with hy | hy
+      · -- x < 0, y < 0: reflXY
+        right
+        refine ⟨isoReflXY.applyStick u, ⟨?_, ?_, ?_⟩, ?_⟩
+        · rw [← stage_refl_inv true true n]; exact mem_image_of_mem _ hu
+        · simp [isoReflXY, isoRefl, Iso.applyStick, Iso.applyPt]; omega
+        · simp [isoReflXY, isoRefl, Iso.applyStick, Iso.applyPt]; omega
+        · rcases u with ⟨⟨x, y⟩, b⟩; simp [isoReflXY, isoRefl, Iso.applyStick, Iso.applyPt]
+      · -- x < 0, y > 0: reflX
+        left; left; right
+        refine ⟨isoReflX.applyStick u, ⟨?_, ?_, ?_⟩, ?_⟩
+        · rw [← stage_refl_inv true false n]; exact mem_image_of_mem _ hu
+        · simp [isoReflX, isoRefl, Iso.applyStick, Iso.applyPt]; omega
+        · simp [isoReflX, isoRefl, Iso.applyStick, Iso.applyPt]; omega
+        · rcases u with ⟨⟨x, y⟩, b⟩; simp [isoReflX, isoRefl, Iso.applyStick, Iso.applyPt]
+      · -- x > 0, y < 0: reflY
+        left; right
+        refine ⟨isoReflY.applyStick u, ⟨?_, ?_, ?_⟩, ?_⟩
+        · rw [← stage_refl_inv false true n]; exact mem_image_of_mem _ hu
+        · simp [isoReflY, isoRefl, Iso.applyStick, Iso.applyPt]; omega
+        · simp [isoReflY, isoRefl, Iso.applyStick, Iso.applyPt]; omega
+        · rcases u with ⟨⟨x, y⟩, b⟩; simp [isoReflY, isoRefl, Iso.applyStick, Iso.applyPt]
+      · -- x > 0, y > 0: Q n
+        left; left; left; right
+        exact ⟨hu, hx, hy⟩
+  · rintro ((((hsp | ⟨hu, _, _⟩) | ⟨v, ⟨hv, _, _⟩, rfl⟩) | ⟨v, ⟨hv, _, _⟩, rfl⟩) | ⟨v, ⟨hv, _, _⟩, rfl⟩)
+    · exact spine_subset_stage hn hsp
+    · exact hu
+    · rw [← stage_refl_inv true false n]; exact mem_image_of_mem _ hv
+    · rw [← stage_refl_inv false true n]; exact mem_image_of_mem _ hv
+    · rw [← stage_refl_inv true true n]; exact mem_image_of_mem _ hv
+
+/-! ## Section 3: Exact quadrant recursion via QuadInv -/
+
+def isoT2 (t : ℤ) : Iso := ⟨false, false, false, (t, t)⟩
+def isoT3 (t : ℤ) : Iso := ⟨false, true, false, (t, t)⟩
+def isoT4 (t : ℤ) : Iso := ⟨true, false, true, (t - 1, t)⟩
+
+lemma Q_mono {n₁ n₂ : ℕ} (h : n₁ ≤ n₂) : Q n₁ ⊆ Q n₂ :=
+  Finset.filter_subset_filter _ (stage_mono h)
+
+lemma mem_Q_iff {n : ℕ} {u : Stick} : u ∈ Q n ↔ u ∈ stage n ∧ 0 < u.1.1 ∧ 0 < u.1.2 := by
+  simp [Q]
+
+lemma stage_succ_eq_next {n : ℕ} (hn : 1 ≤ n) : stage (n + 1) = next (stage n) := by
+  cases n with
+  | zero => omega
+  | succ k => rfl
+
+lemma mem_occupied_mirror4_pos {q : Finset Stick} (hq : ∀ u ∈ q, 0 < u.1.1 ∧ 0 < u.1.2)
+    {v : Stick} (hv : v ∈ mirror4 q) {p : Pt} (hx : 0 < p.1) (hy : 0 < p.2)
+    (hp : p ∈ occupied v) :
+    v ∈ q ∨ (v = ((0, 1), true) ∧ p = (1, 1)) := by
+  rcases p with ⟨px, py⟩
+  dsimp only at hx hy
+  simp only [mirror4, mem_union, mem_image] at hv
+  rcases hv with (((hsp | hvq) | ⟨u, hu, rfl⟩) | ⟨u, hu, rfl⟩) | ⟨u, hu, rfl⟩
+  · simp only [spine, mem_insert, mem_singleton] at hsp
+    rcases hsp with rfl | rfl | rfl
+    · rw [mem_occupied_iff, mem_ends_iff] at hp; simp at hp; omega
+    · rw [mem_occupied_iff, mem_ends_iff] at hp; simp at hp
+      right; exact ⟨rfl, Prod.ext (by omega) (by omega)⟩
+    · rw [mem_occupied_iff, mem_ends_iff] at hp; simp at hp; omega
+  · exact Or.inl hvq
+  · have hu' := hq u hu
+    rw [mem_occupied_iff, mem_ends_iff] at hp
+    rcases u with ⟨⟨ux, uy⟩, _ | _⟩ <;>
+      simp [isoReflX, isoRefl, Iso.applyStick, Iso.applyPt] at hp hu' <;> omega
+  · have hu' := hq u hu
+    rw [mem_occupied_iff, mem_ends_iff] at hp
+    rcases u with ⟨⟨ux, uy⟩, _ | _⟩ <;>
+      simp [isoReflY, isoRefl, Iso.applyStick, Iso.applyPt] at hp hu' <;> omega
+  · have hu' := hq u hu
+    rw [mem_occupied_iff, mem_ends_iff] at hp
+    rcases u with ⟨⟨ux, uy⟩, _ | _⟩ <;>
+      simp [isoReflXY, isoRefl, Iso.applyStick, Iso.applyPt] at hp hu' <;> omega
+
+structure QuadInv (m : ℕ) : Prop where
+  bounds : ∀ n, 2 ≤ n → n ≤ 2 ^ (m + 2) → ∀ u ∈ Q n,
+    1 ≤ u.1.1 ∧ u.1.1 ≤ (2 : ℤ) ^ (m + 1) - 1 ∧
+    1 ≤ u.1.2 ∧ u.1.2 ≤ (2 : ℤ) ^ (m + 1) ∧
+    (u.2 = false → u.1.2 ≤ (2 : ℤ) ^ (m + 1) - 1) ∧
+    (u.1.1 = (2 : ℤ) ^ (m + 1) - 1 ∧ u.2 = true → u.1.2 = (2 : ℤ) ^ (m + 1))
+  corner_iff : ∀ n, 2 ≤ n → n ≤ 2 ^ (m + 2) →
+    ((((2 : ℤ) ^ (m + 1) - 1, (2 : ℤ) ^ (m + 1)), true) ∈ Q n ↔ n = 2 ^ (m + 2))
+  touch_y0 : ∀ n, 2 ≤ n → n ≤ 2 ^ (m + 2) → ∀ x : ℤ,
+    (∃ u ∈ Q n, (x, 0) ∈ occupied u) ↔
+      ∃ r : ℕ, 1 ≤ r ∧ r ≤ m + 1 ∧ x = (2 : ℤ) ^ r - 1 ∧ 2 ^ (r + 1) - 1 ≤ n
+  touch_x0 : ∀ n, 2 ≤ n → n ≤ 2 ^ (m + 2) → ∀ y : ℤ,
+    (∃ u ∈ Q n, (0, y) ∈ occupied u) ↔
+      ∃ r : ℕ, 1 ≤ r ∧ r ≤ m + 1 ∧ y = (2 : ℤ) ^ r ∧ 2 ^ (r + 1) ≤ n
+  top_wall : ∀ x : ℤ, 0 ≤ x → x < (2 : ℤ) ^ (m + 1) →
+    ((x, (2 : ℤ) ^ (m + 1)), true) ∈ walls (Q (2 ^ (m + 2)))
+  right_wall : ∀ y : ℤ, 0 ≤ y → y < (2 : ℤ) ^ (m + 1) →
+    (((2 : ℤ) ^ (m + 1) - 1, y), false) ∈ walls (Q (2 ^ (m + 2)))
+  step_next :
+    Q (2 ^ (m + 2) + 1) = insert (((2 : ℤ) ^ (m + 1), (2 : ℤ) ^ (m + 1)), false) (Q (2 ^ (m + 2)))
+
+lemma Q_two : Q 2 = ∅ := by decide
+lemma Q_three : Q 3 = {((1, 1), false)} := by decide
+lemma Q_four : Q 4 = {((1, 1), false), ((1, 2), true)} := by decide
+lemma Q_five : Q 5 = {((1, 1), false), ((1, 2), true), ((2, 2), false)} := by decide
+
+lemma quadInv_zero : QuadInv 0 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro n hn1 hn2 u hu
+    have : n = 2 ∨ n = 3 ∨ n = 4 := by omega
+    rcases this with rfl | rfl | rfl
+    · rw [Q_two] at hu; simp at hu
+    · rw [Q_three] at hu; simp at hu; subst hu; norm_num
+    · rw [Q_four] at hu; simp at hu; rcases hu with rfl | rfl <;> norm_num
+  · intro n hn1 hn2
+    have : n = 2 ∨ n = 3 ∨ n = 4 := by omega
+    rcases this with rfl | rfl | rfl
+    · simp [Q_two]
+    · simp [Q_three]
+    · simp [Q_four]
+  · intro n hn1 hn2 x
+    have : n = 2 ∨ n = 3 ∨ n = 4 := by omega
+    rcases this with rfl | rfl | rfl
+    · simp only [Q_two, notMem_empty, false_and, exists_false, false_iff]
+      rintro ⟨r, hr1, hr2, _, hle⟩
+      have : r = 1 := by omega
+      subst this; norm_num at hle
+    · simp only [Q_three, mem_singleton, exists_eq_left, mem_occupied_iff, mem_ends_iff]
+      constructor
+      · intro hx
+        simp at hx
+        exact ⟨1, le_refl 1, le_refl 1, by omega, by norm_num⟩
+      · rintro ⟨r, hr1, hr2, hx, _⟩
+        have : r = 1 := by omega
+        subst this; simp [hx]
+    · simp only [Q_four, mem_insert, mem_singleton, exists_eq_or_imp, exists_eq_left,
+        mem_occupied_iff, mem_ends_iff]
+      constructor
+      · intro hx
+        simp at hx
+        exact ⟨1, le_refl 1, le_refl 1, by omega, by norm_num⟩
+      · rintro ⟨r, hr1, hr2, hx, _⟩
+        have : r = 1 := by omega
+        subst this; left; simp [hx]
+  · intro n hn1 hn2 y
+    have : n = 2 ∨ n = 3 ∨ n = 4 := by omega
+    rcases this with rfl | rfl | rfl
+    · simp only [Q_two, notMem_empty, false_and, exists_false, false_iff]
+      rintro ⟨r, hr1, hr2, _, hle⟩
+      have : r = 1 := by omega
+      subst this; norm_num at hle
+    · simp only [Q_three, mem_singleton, exists_eq_left, mem_occupied_iff, mem_ends_iff]
+      constructor
+      · intro hy; simp at hy
+      · rintro ⟨r, hr1, hr2, _, hle⟩
+        have : r = 1 := by omega
+        subst this; norm_num at hle
+    · simp only [Q_four, mem_insert, mem_singleton, exists_eq_or_imp, exists_eq_left,
+        mem_occupied_iff, mem_ends_iff]
+      constructor
+      · intro hy
+        simp at hy
+        exact ⟨1, le_refl 1, le_refl 1, by omega, by norm_num⟩
+      · rintro ⟨r, hr1, hr2, hy, _⟩
+        have : r = 1 := by omega
+        subst this; right; simp [hy]
+  · intro x hx0 hx1
+    have : x = 0 ∨ x = 1 := by omega
+    rcases this with rfl | rfl <;> (rw [show (2 ^ (0 + 2) : ℕ) = 4 by norm_num, Q_four]; decide)
+  · intro y hy0 hy1
+    have : y = 0 ∨ y = 1 := by omega
+    rcases this with rfl | rfl <;> (rw [show (2 ^ (0 + 2) : ℕ) = 4 by norm_num, Q_four]; decide)
+  · rw [show (2 ^ (0 + 2) + 1 : ℕ) = 5 by norm_num, show (2 ^ (0 + 2) : ℕ) = 4 by norm_num,
+      Q_five, Q_four]
+    decide
+
+def QRec (m j : ℕ) : Finset Stick :=
+  Q (2 ^ (m + 2)) ∪
+    {(((2 : ℤ) ^ (m + 1), (2 : ℤ) ^ (m + 1)), false),
+     (((2 : ℤ) ^ (m + 1), (2 : ℤ) ^ (m + 1) + 1), true)} ∪
+    (Q j).image (isoT2 ((2 : ℤ) ^ (m + 1))).applyStick ∪
+    (Q j).image (isoT3 ((2 : ℤ) ^ (m + 1))).applyStick ∪
+    (Q (min (j + 1) (2 ^ (m + 2)))).image (isoT4 ((2 : ℤ) ^ (m + 1))).applyStick
+
+lemma two_pow_ge_two (m : ℕ) : (2 : ℤ) ≤ (2 : ℤ) ^ (m + 1) := by
+  have : (2 : ℤ) ^ 1 ≤ (2 : ℤ) ^ (m + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+  simpa using this
+
+lemma two_pow_nat_ge_four (m : ℕ) : 4 ≤ 2 ^ (m + 2) := by
+  have : 2 ^ 2 ≤ 2 ^ (m + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  simpa using this
+
+lemma occupied_Q_bounds {m n : ℕ} (hm : QuadInv m) (hn1 : 2 ≤ n) (hn2 : n ≤ 2 ^ (m + 2))
+    {u : Stick} (hu : u ∈ Q n) {p : Pt} (hp : p ∈ occupied u) :
+    0 ≤ p.1 ∧ p.1 ≤ (2 : ℤ) ^ (m + 1) ∧ 0 ≤ p.2 ∧ p.2 ≤ (2 : ℤ) ^ (m + 1) ∧
+    (p.1 = (2 : ℤ) ^ (m + 1) →
+      u = (((2 : ℤ) ^ (m + 1) - 1, (2 : ℤ) ^ (m + 1)), true) ∧
+      p = ((2 : ℤ) ^ (m + 1), (2 : ℤ) ^ (m + 1))) := by
+  have hb := hm.bounds n hn1 hn2 u hu
+  rw [mem_occupied_iff, mem_ends_iff] at hp
+  rcases u with ⟨⟨ux, uy⟩, _ | _⟩
+  · rcases p with ⟨px, py⟩
+    have huy : uy ≤ (2 : ℤ) ^ (m + 1) - 1 := hb.2.2.2.2.1 rfl
+    simp only [Bool.false_eq_true, false_and, false_or, true_and, Prod.mk.injEq] at hp hb ⊢
+    refine ⟨by omega, by omega, by omega, by omega, ?_⟩
+    intro h; omega
+  · rcases p with ⟨px, py⟩
+    simp only [true_and, Bool.true_eq_false, false_and, or_false, Prod.mk.injEq] at hp hb ⊢
+    refine ⟨by omega, by omega, by omega, by omega, ?_⟩
+    intro h
+    have hux : ux = (2 : ℤ) ^ (m + 1) - 1 := by omega
+    have huy : uy = (2 : ℤ) ^ (m + 1) := hb.2.2.2.2.2 ⟨hux, trivial⟩
+    exact ⟨⟨⟨hux, huy⟩, trivial⟩, ⟨h, by omega⟩⟩
+
+lemma mem_Q_stage_pos {n : ℕ} (hn : 2 ≤ n) {v : Stick} (hv : v ∈ stage n) {p : Pt}
+    (hx : 0 < p.1) (hy : 0 < p.2) (hp : p ∈ occupied v) :
+    v ∈ Q n ∨ (v = ((0, 1), true) ∧ p = (1, 1)) := by
+  rw [stage_eq_mirror4 hn] at hv
+  exact mem_occupied_mirror4_pos (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) hv hx hy hp
+
+lemma mem_stage_of_QRec_T2 {m j : ℕ} (hm : QuadInv m) (hj1 : 2 ≤ j) (hj2 : j ≤ 2 ^ (m + 2))
+    (hQ : Q (2 ^ (m + 2) + j) = QRec m j)
+    {p : Pt} (hpx : 0 < p.1) (hpy : 0 < p.2) :
+    (∀ w ∈ stage (2 ^ (m + 2) + j), (isoT2 ((2 : ℤ) ^ (m + 1))).applyPt p ∈ occupied w →
+      ∃ w0 ∈ stage j, w = (isoT2 ((2 : ℤ) ^ (m + 1))).applyStick w0) ∧
+    (∀ w0 ∈ stage j, p ∈ occupied w0 →
+      (isoT2 ((2 : ℤ) ^ (m + 1))).applyStick w0 ∈ stage (2 ^ (m + 2) + j)) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  constructor
+  · intro w hw hocc
+    have hp' : 0 < ((isoT2 t).applyPt p).1 ∧ 0 < ((isoT2 t).applyPt p).2 := by
+      rcases p with ⟨px, py⟩; simp [isoT2, Iso.applyPt]; omega
+    have hwQ := mem_Q_stage_pos (by omega) hw hp'.1 hp'.2 hocc
+    rcases hwQ with hwQ | ⟨rfl, hp11⟩
+    · rw [hQ] at hwQ
+      simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hwQ
+      rcases hwQ with ((((hQN | rfl | rfl) | ⟨u, hu, rfl⟩) | ⟨u, hu, rfl⟩) | ⟨u, hu, rfl⟩)
+      · have hb := occupied_Q_bounds hm (by omega) (le_refl N) hQN hocc
+        rcases p with ⟨px, py⟩; simp [isoT2, Iso.applyPt] at hb; omega
+      · rw [mem_occupied_iff, mem_ends_iff] at hocc
+        rcases p with ⟨px, py⟩; simp [isoT2, Iso.applyPt] at hocc; omega
+      · refine ⟨((0, 1), true), spine_subset_stage hj1 (by decide), ?_⟩
+        simp [isoT2, Iso.applyStick, Iso.applyPt, t]
+      · exact ⟨u, (mem_Q_iff.1 hu).1, rfl⟩
+      · have hocc' : (isoT3 t).inv.applyPt ((isoT2 t).applyPt p) ∈ occupied u := by
+          rw [← (isoT3 t).applyPt_mem_occupied_iff, (isoT3 t).applyPt_inv_right]
+          exact hocc
+        have hb := occupied_Q_bounds hm hj1 hj2 hu hocc'
+        rcases p with ⟨px, py⟩; simp [isoT2, isoT3, Iso.inv, Iso.applyPt] at hb; omega
+      · have hocc' : (isoT4 t).inv.applyPt ((isoT2 t).applyPt p) ∈ occupied u := by
+          rw [← (isoT4 t).applyPt_mem_occupied_iff, (isoT4 t).applyPt_inv_right]
+          exact hocc
+        have hb := occupied_Q_bounds hm (by omega) (Nat.min_le_right _ _) hu hocc'
+        rcases p with ⟨px, py⟩; simp [isoT2, isoT4, Iso.inv, Iso.applyPt] at hb; omega
+    · rcases p with ⟨px, py⟩; simp [isoT2, Iso.applyPt] at hp11; omega
+  · intro w0 hw0 hocc
+    rcases mem_Q_stage_pos hj1 hw0 hpx hpy hocc with hw0Q | ⟨rfl, _⟩
+    · apply (mem_Q_iff.1 _).1
+      rw [hQ]; simp only [QRec, mem_union, mem_image]
+      left; left; right; exact ⟨w0, hw0Q, rfl⟩
+    · apply (mem_Q_iff.1 _).1
+      rw [hQ]; simp only [QRec, mem_union, mem_insert, mem_singleton]
+      left; left; left; right; right
+      simp [isoT2, Iso.applyStick, Iso.applyPt, t]
+
+lemma mem_stage_of_QRec_T3 {m j : ℕ} (hm : QuadInv m) (hj1 : 2 ≤ j) (hj2 : j ≤ 2 ^ (m + 2))
+    (hQ : Q (2 ^ (m + 2) + j) = QRec m j)
+    {p : Pt} (hpx : 0 < p.1) (hpx' : p.1 ≤ (2 : ℤ) ^ (m + 1) - 1) (hpy : 0 < p.2) :
+    (∀ w ∈ stage (2 ^ (m + 2) + j), (isoT3 ((2 : ℤ) ^ (m + 1))).applyPt p ∈ occupied w →
+      ∃ w0 ∈ stage j, w = (isoT3 ((2 : ℤ) ^ (m + 1))).applyStick w0) ∧
+    (∀ w0 ∈ stage j, p ∈ occupied w0 →
+      (isoT3 ((2 : ℤ) ^ (m + 1))).applyStick w0 ∈ stage (2 ^ (m + 2) + j)) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  constructor
+  · intro w hw hocc
+    have hp' : 0 < ((isoT3 t).applyPt p).1 ∧ 0 < ((isoT3 t).applyPt p).2 := by
+      rcases p with ⟨px, py⟩; simp [isoT3, Iso.applyPt]; omega
+    have hwQ := mem_Q_stage_pos (by omega) hw hp'.1 hp'.2 hocc
+    rcases hwQ with hwQ | ⟨rfl, hp11⟩
+    · rw [hQ] at hwQ
+      simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hwQ
+      rcases hwQ with ((((hQN | rfl | rfl) | ⟨u, hu, rfl⟩) | ⟨u, hu, rfl⟩) | ⟨u, hu, rfl⟩)
+      · have hb := occupied_Q_bounds hm (by omega) (le_refl N) hQN hocc
+        rcases p with ⟨px, py⟩; simp [isoT3, Iso.applyPt] at hb; omega
+      · rw [mem_occupied_iff, mem_ends_iff] at hocc
+        rcases p with ⟨px, py⟩; simp [isoT3, Iso.applyPt] at hocc; omega
+      · refine ⟨((0, 1), true), spine_subset_stage hj1 (by decide), ?_⟩
+        simp [isoT3, Iso.applyStick, Iso.applyPt, t]
+      · have hocc' : (isoT2 t).inv.applyPt ((isoT3 t).applyPt p) ∈ occupied u := by
+          rw [← (isoT2 t).applyPt_mem_occupied_iff, (isoT2 t).applyPt_inv_right]
+          exact hocc
+        have hb := occupied_Q_bounds hm hj1 hj2 hu hocc'
+        rcases p with ⟨px, py⟩; simp [isoT2, isoT3, Iso.inv, Iso.applyPt] at hb; omega
+      · exact ⟨u, (mem_Q_iff.1 hu).1, rfl⟩
+      · have hocc' : (isoT4 t).inv.applyPt ((isoT3 t).applyPt p) ∈ occupied u := by
+          rw [← (isoT4 t).applyPt_mem_occupied_iff, (isoT4 t).applyPt_inv_right]
+          exact hocc
+        have hb := occupied_Q_bounds hm (by omega) (Nat.min_le_right _ _) hu hocc'
+        rcases p with ⟨px, py⟩; simp [isoT3, isoT4, Iso.inv, Iso.applyPt] at hb; omega
+    · rcases p with ⟨px, py⟩; simp [isoT3, Iso.applyPt] at hp11; omega
+  · intro w0 hw0 hocc
+    rcases mem_Q_stage_pos hj1 hw0 hpx hpy hocc with hw0Q | ⟨rfl, _⟩
+    · apply (mem_Q_iff.1 _).1
+      rw [hQ]; simp only [QRec, mem_union, mem_image]
+      left; right; exact ⟨w0, hw0Q, rfl⟩
+    · apply (mem_Q_iff.1 _).1
+      rw [hQ]; simp only [QRec, mem_union, mem_insert, mem_singleton]
+      left; left; left; right; right
+      simp [isoT3, Iso.applyStick, Iso.applyPt, t]
+
+lemma mem_stage_of_QRec_T4 {m j : ℕ} (hm : QuadInv m) (hj1 : 2 ≤ j) (hj2 : j ≤ 2 ^ (m + 2))
+    (hQ : Q (2 ^ (m + 2) + j) = QRec m j)
+    {p : Pt} (hpx : 0 < p.1) (hpx' : p.1 ≤ (2 : ℤ) ^ (m + 1) - 1) (hpy : 0 < p.2) :
+    (∀ w ∈ stage (2 ^ (m + 2) + j), (isoT4 ((2 : ℤ) ^ (m + 1))).applyPt p ∈ occupied w →
+      ∃ w0 ∈ stage (min (j + 1) (2 ^ (m + 2))), w = (isoT4 ((2 : ℤ) ^ (m + 1))).applyStick w0) ∧
+    (∀ w0 ∈ stage (min (j + 1) (2 ^ (m + 2))), p ∈ occupied w0 →
+      (isoT4 ((2 : ℤ) ^ (m + 1))).applyStick w0 ∈ stage (2 ^ (m + 2) + j)) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  constructor
+  · intro w hw hocc
+    have hp' : 0 < ((isoT4 t).applyPt p).1 ∧ 0 < ((isoT4 t).applyPt p).2 := by
+      rcases p with ⟨px, py⟩; simp [isoT4, Iso.applyPt]; omega
+    have hwQ := mem_Q_stage_pos (by omega) hw hp'.1 hp'.2 hocc
+    rcases hwQ with hwQ | ⟨rfl, hp11⟩
+    · rw [hQ] at hwQ
+      simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hwQ
+      rcases hwQ with ((((hQN | rfl | rfl) | ⟨u, hu, rfl⟩) | ⟨u, hu, rfl⟩) | ⟨u, hu, rfl⟩)
+      · have hb := occupied_Q_bounds hm (by omega) (le_refl N) hQN hocc
+        rcases p with ⟨px, py⟩; simp [isoT4, Iso.applyPt] at hb
+        have : py = 1 := by omega
+        have := hb.2.2.2.2 (by omega)
+        omega
+      · refine ⟨((0, 1), true), spine_subset_stage (by omega) (by decide), ?_⟩
+        simp [isoT4, Iso.applyStick, Iso.applyPt, t]
+      · rw [mem_occupied_iff, mem_ends_iff] at hocc
+        rcases p with ⟨px, py⟩; simp [isoT4, Iso.applyPt] at hocc; omega
+      · have hocc' : (isoT2 t).inv.applyPt ((isoT4 t).applyPt p) ∈ occupied u := by
+          rw [← (isoT2 t).applyPt_mem_occupied_iff, (isoT2 t).applyPt_inv_right]
+          exact hocc
+        have hb := occupied_Q_bounds hm hj1 hj2 hu hocc'
+        rcases p with ⟨px, py⟩; simp [isoT2, isoT4, Iso.inv, Iso.applyPt] at hb; omega
+      · have hocc' : (isoT3 t).inv.applyPt ((isoT4 t).applyPt p) ∈ occupied u := by
+          rw [← (isoT3 t).applyPt_mem_occupied_iff, (isoT3 t).applyPt_inv_right]
+          exact hocc
+        have hb := occupied_Q_bounds hm hj1 hj2 hu hocc'
+        rcases p with ⟨px, py⟩; simp [isoT3, isoT4, Iso.inv, Iso.applyPt] at hb; omega
+      · exact ⟨u, (mem_Q_iff.1 hu).1, rfl⟩
+    · rcases p with ⟨px, py⟩; simp [isoT4, Iso.applyPt] at hp11; omega
+  · intro w0 hw0 hocc
+    rcases mem_Q_stage_pos (by omega) hw0 hpx hpy hocc with hw0Q | ⟨rfl, _⟩
+    · apply (mem_Q_iff.1 _).1
+      rw [hQ]; simp only [QRec, mem_union, mem_image]
+      right; exact ⟨w0, hw0Q, rfl⟩
+    · apply (mem_Q_iff.1 _).1
+      rw [hQ]; simp only [QRec, mem_union, mem_insert, mem_singleton]
+      left; left; left; right; left
+      simp [isoT4, Iso.applyStick, Iso.applyPt, t]
+
+lemma local_next_iff {g : Iso} {s₁ s₂ : Finset Stick} {u : Stick}
+    (h1 : ∀ w ∈ s₂, g.applyPt u.1 ∈ occupied w → ∃ w0 ∈ s₁, w = g.applyStick w0)
+    (h2 : ∀ w0 ∈ s₁, u.1 ∈ occupied w0 → g.applyStick w0 ∈ s₂) :
+    g.applyStick u ∈ next s₂ ↔ u ∈ next s₁ := by
+  rw [mem_next_iff, mem_next_iff]
+  constructor
+  · rintro (hm | ⟨v, hv, hEnd, hOr, hFree⟩)
+    · obtain ⟨w0, hw0, heq⟩ := h1 (g.applyStick u) hm
+        ((mem_occupied_iff _ _).2 (Or.inl rfl))
+      have := g.applyStick_injective heq
+      subst this; exact Or.inl hw0
+    · obtain ⟨v0, hv0, rfl⟩ := h1 v hv ((mem_occupied_iff _ _).2 (Or.inr hEnd))
+      refine Or.inr ⟨v0, hv0, (g.applyPt_mem_ends_iff v0 u.1).1 hEnd, ?_, ?_⟩
+      · simp only [Iso.applyStick] at hOr
+        rcases g with ⟨sw, fx, fy, p⟩; rcases u with ⟨up, ub⟩; rcases v0 with ⟨vp, vb⟩
+        cases sw <;> cases ub <;> cases vb <;> simp_all
+      · intro w0 hw0 hocc
+        rw [mem_erase] at hw0
+        have hw2 : g.applyStick w0 ∈ s₂.erase (g.applyStick v0) := by
+          rw [mem_erase]
+          exact ⟨fun heq => hw0.1 (g.applyStick_injective heq), h2 w0 hw0.2 hocc⟩
+        exact hFree (g.applyStick w0) hw2 ((g.applyPt_mem_occupied_iff w0 u.1).2 hocc)
+  · rintro (hm | ⟨v0, hv0, hEnd, hOr, hFree⟩)
+    · exact Or.inl (h2 u hm ((mem_occupied_iff _ _).2 (Or.inl rfl)))
+    · refine Or.inr ⟨g.applyStick v0, h2 v0 hv0 ((mem_occupied_iff _ _).2 (Or.inr hEnd)),
+        (g.applyPt_mem_ends_iff v0 u.1).2 hEnd, ?_, ?_⟩
+      · simp only [Iso.applyStick]
+        rcases g with ⟨sw, fx, fy, p⟩; rcases u with ⟨up, ub⟩; rcases v0 with ⟨vp, vb⟩
+        cases sw <;> cases ub <;> cases vb <;> simp_all
+      · intro w hw hocc
+        rw [mem_erase] at hw
+        obtain ⟨w0, hw0, rfl⟩ := h1 w hw.2 hocc
+        have hne : w0 ≠ v0 := fun heq => hw.1 (congrArg g.applyStick heq)
+        exact hFree w0 (mem_erase.2 ⟨hne, hw0⟩) ((g.applyPt_mem_occupied_iff w0 u.1).1 hocc)
+
+lemma QRec_no_new_seam {m j : ℕ} (hm : QuadInv m) (hj1 : 2 ≤ j) (hj2 : j ≤ 2 ^ (m + 2))
+    (hQ : Q (2 ^ (m + 2) + j) = QRec m j)
+    {u : Stick} (hu : u ∈ Q (2 ^ (m + 2) + j + 1)) (hnot : u ∉ Q (2 ^ (m + 2) + j)) :
+    let t : ℤ := (2 : ℤ) ^ (m + 1)
+    (t < u.1.1 ∧ t < u.1.2) ∨
+    (1 ≤ u.1.1 ∧ u.1.1 ≤ t - 1 ∧ t < u.1.2) ∨
+    (t ≤ u.1.1 ∧ 1 ≤ u.1.2 ∧ u.1.2 ≤ t - 1) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  have hu_pos : 0 < u.1.1 ∧ 0 < u.1.2 := ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩
+  have hu_next : u ∈ next (stage (N + j)) := by
+    rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu).1
+  rw [mem_next_iff] at hu_next
+  rcases hu_next with hmem | ⟨v, hv, hEnd, hOr, hFree⟩
+  · exact absurd (mem_Q_iff.2 ⟨hmem, hu_pos.1, hu_pos.2⟩) hnot
+  by_contra hreg
+  have hcase : (1 ≤ u.1.1 ∧ u.1.1 ≤ t - 1 ∧ 1 ≤ u.1.2 ∧ u.1.2 ≤ t) ∨
+      (u.1 = (t, t)) ∨ (u.1 = (t, t + 1)) ∨
+      (u.1.1 = t ∧ t + 2 ≤ u.1.2) ∨ (t + 1 ≤ u.1.1 ∧ u.1.2 = t) := by
+    rcases u with ⟨⟨ux, uy⟩, ub⟩
+    simp only [Prod.mk.injEq] at hreg hu_pos ⊢
+    omega
+  have hQN_sub : Q N ⊆ stage (N + j) := fun z hz => (mem_Q_iff.1 (Q_mono (by omega) hz)).1
+  rcases hcase with ⟨hx1, hx2, hy1, hy2⟩ | hct | hct1 | ⟨hxt, hyt⟩ | ⟨hxt, hyt⟩
+  · -- Region 1: 1 <= x <= t-1, 1 <= y <= t
+    by_cases hyt' : u.1.2 = t
+    · have hL : ((u.1.1 - 1, u.1.2), true) ∈ walls (stage (N + j)) := by
+        rw [hyt']; exact walls_mono hQN_sub (hm.top_wall (u.1.1 - 1) (by omega) (by omega))
+      have hR : ((u.1.1, u.1.2), true) ∈ walls (stage (N + j)) := by
+        rw [hyt']; exact walls_mono hQN_sub (hm.top_wall u.1.1 (by omega) (by omega))
+      obtain ⟨w, hw, hocc⟩ := blocked_of_two_walls_horiz hL hR hv hEnd
+      exact hFree w hw hocc
+    · by_cases hxt' : u.1.1 = t - 1
+      · have hD : ((u.1.1, u.1.2 - 1), false) ∈ walls (stage (N + j)) := by
+          rw [hxt']; exact walls_mono hQN_sub (hm.right_wall (u.1.2 - 1) (by omega) (by omega))
+        have hU : ((u.1.1, u.1.2), false) ∈ walls (stage (N + j)) := by
+          rw [hxt']; exact walls_mono hQN_sub (hm.right_wall u.1.2 (by omega) (by omega))
+        obtain ⟨w, hw, hocc⟩ := blocked_of_two_walls_vert hD hU hv hEnd
+        exact hFree w hw hocc
+      · -- Strictly inside: 1 <= x <= t-2, 1 <= y <= t-1; v must be in stage N!
+        have hvN : v ∈ stage N := by
+          rcases mem_Q_stage_pos (by omega) hv hu_pos.1 hu_pos.2
+              ((mem_occupied_iff _ _).2 (Or.inr hEnd)) with hvQ | ⟨rfl, _⟩
+          · rw [hQ] at hvQ
+            simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hvQ
+            rcases hvQ with ((((hQN | rfl | rfl) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩)
+            · exact (mem_Q_iff.1 hQN).1
+            · rw [mem_ends_iff] at hEnd; rcases u with ⟨⟨ux, uy⟩, ub⟩; dsimp only at *; simp at hEnd; omega
+            · rw [mem_ends_iff] at hEnd; rcases u with ⟨⟨ux, uy⟩, ub⟩; dsimp only at *; simp at hEnd; omega
+            · have hocc' : (isoT2 t).inv.applyPt u.1 ∈ occupied z := by
+                rw [← (isoT2 t).applyPt_mem_occupied_iff, (isoT2 t).applyPt_inv_right]
+                exact (mem_occupied_iff _ _).2 (Or.inr hEnd)
+              have hb := occupied_Q_bounds hm hj1 hj2 hz hocc'
+              rcases u with ⟨⟨ux, uy⟩, ub⟩; dsimp only at *; simp [isoT2, Iso.inv, Iso.applyPt] at hb; omega
+            · have hocc' : (isoT3 t).inv.applyPt u.1 ∈ occupied z := by
+                rw [← (isoT3 t).applyPt_mem_occupied_iff, (isoT3 t).applyPt_inv_right]
+                exact (mem_occupied_iff _ _).2 (Or.inr hEnd)
+              have hb := occupied_Q_bounds hm hj1 hj2 hz hocc'
+              rcases u with ⟨⟨ux, uy⟩, ub⟩; dsimp only at *; simp [isoT3, Iso.inv, Iso.applyPt] at hb; omega
+            · have hocc' : (isoT4 t).inv.applyPt u.1 ∈ occupied z := by
+                rw [← (isoT4 t).applyPt_mem_occupied_iff, (isoT4 t).applyPt_inv_right]
+                exact (mem_occupied_iff _ _).2 (Or.inr hEnd)
+              have hb := occupied_Q_bounds hm (by omega) (Nat.min_le_right _ _) hz hocc'
+              rcases u with ⟨⟨ux, uy⟩, ub⟩; dsimp only at *; simp [isoT4, Iso.inv, Iso.applyPt] at hb; omega
+          · exact spine_subset_stage (by omega) (by decide)
+        have huN1 : u ∈ Q (N + 1) := by
+          rw [mem_Q_iff, stage_succ_eq_next (by omega), mem_next_iff]
+          refine ⟨Or.inr ⟨v, hvN, hEnd, hOr, ?_⟩, hu_pos.1, hu_pos.2⟩
+          intro w hw
+          rw [mem_erase] at hw
+          exact hFree w (mem_erase.2 ⟨hw.1, stage_mono (by omega) hw.2⟩)
+        exact hnot (Q_mono (by omega) huN1)
+  · -- u.1 = (t, t), occupied by center stick ((t, t), false)
+    have hmem : ((t, t), false) ∈ stage (N + j) := by
+      apply (mem_Q_iff.1 _).1
+      rw [hQ]; simp [QRec, t]
+    have hne : ((t, t), false) ≠ v := by
+      intro heq; subst heq; rw [hct, mem_ends_iff] at hEnd; simp at hEnd; omega
+    exact hFree ((t, t), false) (mem_erase.2 ⟨hne, hmem⟩) (by rw [hct, mem_occupied_iff]; left; rfl)
+  · -- u.1 = (t, t + 1), occupied by center stick ((t, t + 1), true)
+    have hmem : ((t, t + 1), true) ∈ stage (N + j) := by
+      apply (mem_Q_iff.1 _).1
+      rw [hQ]; simp [QRec, t]
+    have hne : ((t, t + 1), true) ≠ v := by
+      intro heq; subst heq; rw [hct1, mem_ends_iff] at hEnd; simp at hEnd; omega
+    exact hFree ((t, t + 1), true) (mem_erase.2 ⟨hne, hmem⟩) (by rw [hct1, mem_occupied_iff]; left; rfl)
+  · -- x = t, y >= t + 2: T2 / T3 symmetry collision
+    rcases mem_Q_stage_pos (by omega) hv hu_pos.1 hu_pos.2
+        ((mem_occupied_iff _ _).2 (Or.inr hEnd)) with hvQ | ⟨rfl, hp11⟩
+    · rw [hQ] at hvQ
+      simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hvQ
+      rcases hvQ with ((((hQN | rfl | rfl) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩)
+      · have hb := occupied_Q_bounds hm (by omega) (le_refl N) hQN
+          ((mem_occupied_iff _ _).2 (Or.inr hEnd))
+        omega
+      · rw [mem_ends_iff] at hEnd; rcases u with ⟨⟨ux, uy⟩, ub⟩; simp at hEnd hxt hyt; omega
+      · rw [mem_ends_iff] at hEnd; rcases u with ⟨⟨ux, uy⟩, ub⟩; simp at hEnd hxt hyt; omega
+      · -- v = T2(z), collide with T3(z)!
+        have hw : (isoT3 t).applyStick z ∈ stage (N + j) := by
+          apply (mem_Q_iff.1 _).1; rw [hQ]; simp only [QRec, mem_union, mem_image]
+          left; right; exact ⟨z, hz, rfl⟩
+        have hne : (isoT3 t).applyStick z ≠ (isoT2 t).applyStick z := by
+          intro heq
+          have h1 := congrArg (fun a : Stick => a.1.1) heq
+          have hzpos := (mem_Q_iff.1 hz).2.1
+          simp [isoT2, isoT3, Iso.applyStick, Iso.applyPt] at h1; omega
+        have hocc : u.1 ∈ occupied ((isoT3 t).applyStick z) := by
+          have h0 : (isoT2 t).inv.applyPt u.1 ∈ occupied z := by
+            rw [← (isoT2 t).applyPt_mem_occupied_iff, (isoT2 t).applyPt_inv_right]
+            exact (mem_occupied_iff _ _).2 (Or.inr hEnd)
+          have hfix : (isoT3 t).applyPt ((isoT2 t).inv.applyPt u.1) = u.1 := by
+            rcases u with ⟨⟨ux, uy⟩, ub⟩
+            dsimp only at hxt
+            simp [isoT2, isoT3, Iso.inv, Iso.applyPt]; omega
+          rw [← hfix, (isoT3 t).applyPt_mem_occupied_iff]; exact h0
+        exact hFree _ (mem_erase.2 ⟨hne, hw⟩) hocc
+      · -- v = T3(z), collide with T2(z)!
+        have hw : (isoT2 t).applyStick z ∈ stage (N + j) := by
+          apply (mem_Q_iff.1 _).1; rw [hQ]; simp only [QRec, mem_union, mem_image]
+          left; left; right; exact ⟨z, hz, rfl⟩
+        have hne : (isoT2 t).applyStick z ≠ (isoT3 t).applyStick z := by
+          intro heq
+          have h1 := congrArg (fun a : Stick => a.1.1) heq
+          have hzpos := (mem_Q_iff.1 hz).2.1
+          simp [isoT2, isoT3, Iso.applyStick, Iso.applyPt] at h1; omega
+        have hocc : u.1 ∈ occupied ((isoT2 t).applyStick z) := by
+          have h0 : (isoT3 t).inv.applyPt u.1 ∈ occupied z := by
+            rw [← (isoT3 t).applyPt_mem_occupied_iff, (isoT3 t).applyPt_inv_right]
+            exact (mem_occupied_iff _ _).2 (Or.inr hEnd)
+          have hfix : (isoT2 t).applyPt ((isoT3 t).inv.applyPt u.1) = u.1 := by
+            rcases u with ⟨⟨ux, uy⟩, ub⟩
+            dsimp only at hxt
+            simp [isoT2, isoT3, Iso.inv, Iso.applyPt]; omega
+          rw [← hfix, (isoT2 t).applyPt_mem_occupied_iff]; exact h0
+        exact hFree _ (mem_erase.2 ⟨hne, hw⟩) hocc
+      · have hocc' : (isoT4 t).inv.applyPt u.1 ∈ occupied z := by
+          rw [← (isoT4 t).applyPt_mem_occupied_iff, (isoT4 t).applyPt_inv_right]
+          exact (mem_occupied_iff _ _).2 (Or.inr hEnd)
+        have hb := occupied_Q_bounds hm (by omega) (Nat.min_le_right _ _) hz hocc'
+        rcases u with ⟨⟨ux, uy⟩, ub⟩; simp [isoT4, Iso.inv, Iso.applyPt] at hb hxt hyt; omega
+    · rw [hp11] at hxt; dsimp only at hxt; omega
+  · -- x >= t + 1, y = t: T2 / T4 collision via touch_y0 and touch_x0!
+    rcases mem_Q_stage_pos (by omega) hv hu_pos.1 hu_pos.2
+        ((mem_occupied_iff _ _).2 (Or.inr hEnd)) with hvQ | ⟨rfl, hp11⟩
+    · rw [hQ] at hvQ
+      simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hvQ
+      rcases hvQ with ((((hQN | rfl | rfl) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩)
+      · have hb := occupied_Q_bounds hm (by omega) (le_refl N) hQN
+          ((mem_occupied_iff _ _).2 (Or.inr hEnd))
+        omega
+      · rw [mem_ends_iff] at hEnd; rcases u with ⟨⟨ux, uy⟩, ub⟩; simp at hEnd hxt hyt; omega
+      · rw [mem_ends_iff] at hEnd; rcases u with ⟨⟨ux, uy⟩, ub⟩; simp at hEnd hxt hyt; omega
+      · -- v = T2(z) occupies (ux, t), so z occupies (ux - t, 0)
+        have hzocc : (u.1.1 - t, 0) ∈ occupied z := by
+          have h0 : (isoT2 t).inv.applyPt u.1 ∈ occupied z := by
+            rw [← (isoT2 t).applyPt_mem_occupied_iff, (isoT2 t).applyPt_inv_right]
+            exact (mem_occupied_iff _ _).2 (Or.inr hEnd)
+          convert h0 using 1
+          rcases u with ⟨⟨ux, uy⟩, ub⟩
+          dsimp only at hyt ⊢
+          simp [isoT2, Iso.inv, Iso.applyPt]; omega
+        obtain ⟨r, hr1, hr2, hrx, hrle⟩ := (hm.touch_y0 j hj1 hj2 (u.1.1 - t)).1 ⟨z, hz, hzocc⟩
+        have hrle' : 2 ^ (r + 1) ≤ min (j + 1) N := by
+          have hpow : 2 ^ (r + 1) ≤ N := Nat.pow_le_pow_right (by norm_num) (by omega)
+          omega
+        obtain ⟨z', hz', hz'occ⟩ :=
+          (hm.touch_x0 (min (j + 1) N) (by omega) (Nat.min_le_right _ _) (u.1.1 - t + 1)).2
+            ⟨r, hr1, hr2, by omega, hrle'⟩
+        have hw : (isoT4 t).applyStick z' ∈ stage (N + j) := by
+          apply (mem_Q_iff.1 _).1; rw [hQ]; simp only [QRec, mem_union, mem_image]
+          right; exact ⟨z', hz', rfl⟩
+        have hne : (isoT4 t).applyStick z' ≠ (isoT2 t).applyStick z := by
+          intro heq
+          have h1 := congrArg (fun a : Stick => a.1.2) heq
+          have hzpos := (mem_Q_iff.1 hz).2.2
+          have hz'pos := (mem_Q_iff.1 hz').2.1
+          simp [isoT2, isoT4, Iso.applyStick, Iso.applyPt] at h1; omega
+        have hocc : u.1 ∈ occupied ((isoT4 t).applyStick z') := by
+          have heq : (isoT4 t).applyPt (0, u.1.1 - t + 1) = u.1 := by
+            rcases u with ⟨⟨ux, uy⟩, ub⟩
+            dsimp only at hyt ⊢
+            simp [isoT4, Iso.applyPt]; omega
+          rw [← heq, (isoT4 t).applyPt_mem_occupied_iff]; exact hz'occ
+        exact hFree _ (mem_erase.2 ⟨hne, hw⟩) hocc
+      · have hocc' : (isoT3 t).inv.applyPt u.1 ∈ occupied z := by
+          rw [← (isoT3 t).applyPt_mem_occupied_iff, (isoT3 t).applyPt_inv_right]
+          exact (mem_occupied_iff _ _).2 (Or.inr hEnd)
+        have hb := occupied_Q_bounds hm hj1 hj2 hz hocc'
+        rcases u with ⟨⟨ux, uy⟩, ub⟩; simp [isoT3, Iso.inv, Iso.applyPt] at hb hxt hyt; omega
+      · -- v = T4(z) occupies (ux, t), so z occupies (0, ux - t + 1)
+        have hzocc : (0, u.1.1 - t + 1) ∈ occupied z := by
+          have h0 : (isoT4 t).inv.applyPt u.1 ∈ occupied z := by
+            rw [← (isoT4 t).applyPt_mem_occupied_iff, (isoT4 t).applyPt_inv_right]
+            exact (mem_occupied_iff _ _).2 (Or.inr hEnd)
+          convert h0 using 1
+          rcases u with ⟨⟨ux, uy⟩, ub⟩
+          dsimp only at hyt ⊢
+          simp [isoT4, Iso.inv, Iso.applyPt]; omega
+        obtain ⟨r, hr1, hr2, hry, hrle⟩ :=
+          (hm.touch_x0 (min (j + 1) N) (by omega) (Nat.min_le_right _ _) (u.1.1 - t + 1)).1
+            ⟨z, hz, hzocc⟩
+        have hrle' : 2 ^ (r + 1) - 1 ≤ j := by
+          have : 2 ^ (r + 1) ≤ j + 1 := le_trans hrle (Nat.min_le_left _ _)
+          omega
+        obtain ⟨z', hz', hz'occ⟩ :=
+          (hm.touch_y0 j hj1 hj2 (u.1.1 - t)).2 ⟨r, hr1, hr2, by omega, hrle'⟩
+        have hw : (isoT2 t).applyStick z' ∈ stage (N + j) := by
+          apply (mem_Q_iff.1 _).1; rw [hQ]; simp only [QRec, mem_union, mem_image]
+          left; left; right; exact ⟨z', hz', rfl⟩
+        have hne : (isoT2 t).applyStick z' ≠ (isoT4 t).applyStick z := by
+          intro heq
+          have h1 := congrArg (fun a : Stick => a.1.2) heq
+          have hzpos := (mem_Q_iff.1 hz).2.1
+          have hz'pos := (mem_Q_iff.1 hz').2.2
+          simp [isoT2, isoT4, Iso.applyStick, Iso.applyPt] at h1; omega
+        have hocc : u.1 ∈ occupied ((isoT2 t).applyStick z') := by
+          have heq : (isoT2 t).applyPt (u.1.1 - t, 0) = u.1 := by
+            rcases u with ⟨⟨ux, uy⟩, ub⟩
+            dsimp only at hyt ⊢
+            simp [isoT2, Iso.applyPt]; omega
+          rw [← heq, (isoT2 t).applyPt_mem_occupied_iff]; exact hz'occ
+        exact hFree _ (mem_erase.2 ⟨hne, hw⟩) hocc
+    · rw [hp11] at hxt; dsimp only at hxt; omega
+
+lemma Q_add_eq_QRec {m : ℕ} (hm : QuadInv m) :
+    ∀ j, 2 ≤ j → j ≤ 2 ^ (m + 2) → Q (2 ^ (m + 2) + j) = QRec m j := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  intro j hj1 hj2
+  induction j, hj1 using Nat.le_induction with
+  | base =>
+    -- j = 2: Q (N + 2) = QRec m 2
+    ext u
+    have hmin3 : min (2 + 1) (2 ^ (m + 2)) = 3 := Nat.min_eq_left (by omega)
+    simp only [QRec, Q_two, image_empty, union_empty, hmin3, Q_three, image_singleton,
+      mem_union, mem_insert, mem_singleton]
+    have hT4_11 : (isoT4 ((2 : ℤ) ^ (m + 1))).applyStick ((1, 1), false) = ((t, t - 1), true) := by
+      simp [isoT4, Iso.applyStick, Iso.applyPt, t]; omega
+    rw [hT4_11]
+    constructor
+    · intro hu
+      by_cases h1 : u ∈ Q (N + 1)
+      · rw [hm.step_next, mem_insert] at h1
+        rcases h1 with rfl | hQN
+        · left; right; left; rfl
+        · left; left; exact hQN
+      · have hu_pos : 0 < u.1.1 ∧ 0 < u.1.2 := ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩
+        have hu_next : u ∈ next (stage (N + 1)) := by
+          rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu).1
+        rw [mem_next_iff] at hu_next
+        rcases hu_next with hmem | ⟨v, hv, hEnd, hOr, hFree⟩
+        · exact absurd (mem_Q_iff.2 ⟨hmem, hu_pos.1, hu_pos.2⟩) h1
+        have hv_not : v ∉ stage N := by
+          intro hvN
+          have : u ∈ stage (N + 1) := by
+            rw [stage_succ_eq_next (by omega), mem_next_iff]
+            exact Or.inr ⟨v, hvN, hEnd, hOr,
+              fun w hw => hFree w (mem_erase.2 ⟨(mem_erase.1 hw).1,
+                stage_mono (by omega) (mem_erase.1 hw).2⟩)⟩
+          exact h1 (mem_Q_iff.2 ⟨this, hu_pos.1, hu_pos.2⟩)
+        rcases mem_Q_stage_pos (by omega) hv hu_pos.1 hu_pos.2
+            ((mem_occupied_iff _ _).2 (Or.inr hEnd)) with hvQ | ⟨rfl, _⟩
+        · rw [hm.step_next, mem_insert] at hvQ
+          rcases hvQ with rfl | hvQN
+          · rw [mem_ends_iff] at hEnd
+            rcases u with ⟨⟨ux, uy⟩, ub⟩
+            simp at hEnd hOr
+            subst hOr
+            rcases hEnd with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+            · right; rfl
+            · left; right; right; rfl
+          · exact absurd (mem_Q_iff.1 hvQN).1 hv_not
+        · exact absurd (spine_subset_stage (by omega) (by decide)) hv_not
+    · rintro ((hQN | rfl | rfl) | rfl)
+      · exact Q_mono (by omega) hQN
+      · exact Q_mono (n₁ := N + 1) (by omega) (by rw [hm.step_next]; exact mem_insert_self _ _)
+      · rw [mem_Q_iff, stage_succ_eq_next (by omega), mem_next_iff]
+        dsimp only
+        refine ⟨Or.inr ⟨((t, t), false),
+          (mem_Q_iff.1 (by rw [hm.step_next]; exact mem_insert_self _ _)).1,
+          by simp [mem_ends_iff, t], rfl, ?_⟩, by omega, by omega⟩
+        intro w hw hocc
+        rw [mem_erase] at hw
+        rcases mem_Q_stage_pos (by omega) hw.2 (by dsimp only; omega) (by dsimp only; omega) hocc with hwQ | ⟨rfl, hp11⟩
+        · rw [hm.step_next, mem_insert] at hwQ
+          rcases hwQ with rfl | hwQN
+          · exact hw.1 rfl
+          · have hb := occupied_Q_bounds hm (by omega) (le_refl N) hwQN hocc
+            dsimp only at hb; omega
+        · simp at hp11
+      · rw [mem_Q_iff, stage_succ_eq_next (by omega), mem_next_iff]
+        dsimp only
+        refine ⟨Or.inr ⟨((t, t), false),
+          (mem_Q_iff.1 (by rw [hm.step_next]; exact mem_insert_self _ _)).1,
+          by simp [mem_ends_iff, t], rfl, ?_⟩, by omega, by omega⟩
+        intro w hw hocc
+        rw [mem_erase] at hw
+        rcases mem_Q_stage_pos (by omega) hw.2 (by dsimp only; omega) (by dsimp only; omega) hocc with hwQ | ⟨rfl, hp11⟩
+        · rw [hm.step_next, mem_insert] at hwQ
+          rcases hwQ with rfl | hwQN
+          · exact hw.1 rfl
+          · have hb := occupied_Q_bounds hm (by omega) (le_refl N) hwQN hocc
+            have := hb.2.2.2.2 rfl
+            simp at this; omega
+        · simp at hp11; omega
+  | succ k hk ih =>
+    have hkN : k ≤ N := by omega
+    have hQ : Q (N + k) = QRec m k := ih hkN
+    ext u
+    have h_step : N + (k + 1) = N + k + 1 := by omega
+    rw [h_step]
+    constructor
+    · intro hu
+      by_cases hmem : u ∈ Q (N + k)
+      · rw [hQ] at hmem
+        simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hmem ⊢
+        rcases hmem with ((((h1 | h2 | h3) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩)
+        · left; left; left; left; exact h1
+        · left; left; left; right; left; exact h2
+        · left; left; left; right; right; exact h3
+        · left; left; right; exact ⟨z, Q_mono (by omega) hz, rfl⟩
+        · left; right; exact ⟨z, Q_mono (by omega) hz, rfl⟩
+        · right; exact ⟨z, Q_mono (by omega) hz, rfl⟩
+      · have hreg := QRec_no_new_seam hm hk hkN hQ hu hmem
+        rcases hreg with ⟨hx, hy⟩ | ⟨hx1, hx2, hy⟩ | ⟨hx, hy1, hy2⟩
+        · -- T2 region
+          obtain ⟨u0, rfl⟩ : ∃ u0, u = (isoT2 t).applyStick u0 :=
+            ⟨(isoT2 t).inv.applyStick u, ((isoT2 t).applyStick_inv_right u).symm⟩
+          have hu0_pos : 0 < u0.1.1 ∧ 0 < u0.1.2 := by
+            rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only; simp [isoT2, Iso.applyStick, Iso.applyPt] at hx hy; omega
+          obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T2 hm hk hkN hQ hu0_pos.1 hu0_pos.2
+          have hu0_next : u0 ∈ next (stage k) :=
+            (local_next_iff h1 h2).1 (by rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu).1)
+          have hu0_Q : u0 ∈ Q (k + 1) :=
+            mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]; exact hu0_next, hu0_pos.1, hu0_pos.2⟩
+          simp only [QRec, mem_union, mem_image]
+          left; left; right; exact ⟨u0, hu0_Q, rfl⟩
+        · -- T3 region
+          obtain ⟨u0, rfl⟩ : ∃ u0, u = (isoT3 t).applyStick u0 :=
+            ⟨(isoT3 t).inv.applyStick u, ((isoT3 t).applyStick_inv_right u).symm⟩
+          have hu0_pos : 0 < u0.1.1 ∧ u0.1.1 ≤ t - 1 ∧ 0 < u0.1.2 := by
+            rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only; simp [isoT3, Iso.applyStick, Iso.applyPt] at hx1 hx2 hy; omega
+          obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T3 hm hk hkN hQ hu0_pos.1 hu0_pos.2.1 hu0_pos.2.2
+          have hu0_next : u0 ∈ next (stage k) :=
+            (local_next_iff h1 h2).1 (by rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu).1)
+          have hu0_Q : u0 ∈ Q (k + 1) :=
+            mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]; exact hu0_next, hu0_pos.1, hu0_pos.2.2⟩
+          simp only [QRec, mem_union, mem_image]
+          left; right; exact ⟨u0, hu0_Q, rfl⟩
+        · -- T4 region
+          obtain ⟨u0, rfl⟩ : ∃ u0, u = (isoT4 t).applyStick u0 :=
+            ⟨(isoT4 t).inv.applyStick u, ((isoT4 t).applyStick_inv_right u).symm⟩
+          have hu0_pos : 0 < u0.1.1 ∧ u0.1.1 ≤ t - 1 ∧ 0 < u0.1.2 := by
+            rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only; simp [isoT4, Iso.applyStick, Iso.applyPt] at hx hy1 hy2; omega
+          obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T4 hm hk hkN hQ hu0_pos.1 hu0_pos.2.1 hu0_pos.2.2
+          have hu0_next : u0 ∈ next (stage (min (k + 1) N)) :=
+            (local_next_iff h1 h2).1 (by rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu).1)
+          have hu0_Q : u0 ∈ Q (min (k + 1) N + 1) :=
+            mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]; exact hu0_next, hu0_pos.1, hu0_pos.2.2⟩
+          have hu0_min : u0 ∈ Q (min (k + 1 + 1) N) := by
+            by_cases hlt : k + 1 < N
+            · have e1 : min (k + 1) N + 1 = k + 2 := by omega
+              have e2 : min (k + 1 + 1) N = k + 2 := by omega
+              rwa [e2, ← e1]
+            · have e1 : min (k + 1) N = N := by omega
+              have e2 : min (k + 1 + 1) N = N := by omega
+              rw [e1, hm.step_next, mem_insert] at hu0_Q
+              rcases hu0_Q with rfl | hu0N
+              · simp at hu0_pos; omega
+              · rwa [e2]
+          simp only [QRec, mem_union, mem_image]
+          right; exact ⟨u0, hu0_min, rfl⟩
+    · intro hu
+      simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hu
+      rcases hu with ((((hQN | rfl | rfl) | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩) | ⟨u0, hu0, rfl⟩)
+      · exact Q_mono (by omega) hQN
+      · exact Q_mono (n₁ := N + k) (by omega) (by rw [hQ]; simp only [QRec, mem_union, mem_insert, mem_singleton]; left; left; left; right; left; trivial)
+      · exact Q_mono (n₁ := N + k) (by omega) (by rw [hQ]; simp only [QRec, mem_union, mem_insert, mem_singleton]; left; left; left; right; right; trivial)
+      · have hu0_pos : 0 < u0.1.1 ∧ 0 < u0.1.2 := ⟨(mem_Q_iff.1 hu0).2.1, (mem_Q_iff.1 hu0).2.2⟩
+        obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T2 hm hk hkN hQ hu0_pos.1 hu0_pos.2
+        have hmem : (isoT2 t).applyStick u0 ∈ next (stage (N + k)) :=
+          (local_next_iff h1 h2).2 (by rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu0).1)
+        refine mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]; exact hmem, ?_, ?_⟩
+        · rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only at hu0_pos; simp [isoT2, Iso.applyStick, Iso.applyPt]; omega
+        · rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only at hu0_pos; simp [isoT2, Iso.applyStick, Iso.applyPt]; omega
+      · have hb := hm.bounds (k + 1) (by omega) hj2 u0 hu0
+        obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T3 hm hk hkN hQ (by omega) hb.2.1 (by omega)
+        have hmem : (isoT3 t).applyStick u0 ∈ next (stage (N + k)) :=
+          (local_next_iff h1 h2).2 (by rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu0).1)
+        refine mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]; exact hmem, ?_, ?_⟩
+        · rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only at hb; simp [isoT3, Iso.applyStick, Iso.applyPt]; omega
+        · rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only at hb; simp [isoT3, Iso.applyStick, Iso.applyPt]; omega
+      · have hb := hm.bounds (min (k + 1 + 1) N) (by omega) (Nat.min_le_right _ _) u0 hu0
+        obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T4 hm hk hkN hQ (by omega) hb.2.1 (by omega)
+        have hu0' : u0 ∈ stage (min (k + 1) N + 1) :=
+          stage_mono (by omega) (mem_Q_iff.1 hu0).1
+        have hmem : (isoT4 t).applyStick u0 ∈ next (stage (N + k)) :=
+          (local_next_iff h1 h2).2 (by rw [← stage_succ_eq_next (by omega)]; exact hu0')
+        refine mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]; exact hmem, ?_, ?_⟩
+        · rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only at hb; simp [isoT4, Iso.applyStick, Iso.applyPt]; omega
+        · rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only at hb; simp [isoT4, Iso.applyStick, Iso.applyPt]; omega
+
+lemma Q_pow2_succ {m : ℕ} (hm : QuadInv m) :
+    Q (2 ^ (m + 3)) = QRec m (2 ^ (m + 2)) := by
+  have h : 2 ^ (m + 3) = 2 ^ (m + 2) + 2 ^ (m + 2) := by ring
+  rw [h]
+  exact Q_add_eq_QRec hm (2 ^ (m + 2)) (by have := two_pow_nat_ge_four m; omega) (le_refl _)
+
+lemma quadInv_succ {m : ℕ} (hm : QuadInv m) : QuadInv (m + 1) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  have ht2_eq : (2 : ℤ) ^ (m + 1 + 1) = 2 * t := by ring
+  have hN2_eq : 2 ^ (m + 1 + 2) = N + N := by ring
+  have hQN2 : Q (N + N) = QRec m N := Q_add_eq_QRec hm N (by omega) (le_refl N)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · -- 1. bounds
+    intro n hn1 hn2 u hu
+    rw [ht2_eq]
+    rw [hN2_eq] at hn2
+    by_cases hle : n ≤ N
+    · have hb := hm.bounds n hn1 hle u hu
+      exact ⟨hb.1, by omega, hb.2.2.1, by omega, fun hf => by have := hb.2.2.2.2.1 hf; omega,
+        fun ⟨hx, _⟩ => by omega⟩
+    · by_cases hN1 : n = N + 1
+      · rw [hN1, hm.step_next, mem_insert] at hu
+        rcases hu with rfl | huN
+        · dsimp only; refine ⟨by omega, by omega, by omega, by omega, fun _ => by omega, fun ⟨hx, _⟩ => by omega⟩
+        · have hb := hm.bounds N (by omega) (le_refl N) u huN
+          exact ⟨hb.1, by omega, hb.2.2.1, by omega, fun hf => by have := hb.2.2.2.2.1 hf; omega,
+            fun ⟨hx, _⟩ => by omega⟩
+      · obtain ⟨j, rfl⟩ : ∃ j, n = N + j := ⟨n - N, by omega⟩
+        have hj1 : 2 ≤ j := by omega
+        have hj2 : j ≤ N := by omega
+        rw [Q_add_eq_QRec hm j hj1 hj2] at hu
+        simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hu
+        rcases hu with ((((huN | rfl | rfl) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩)
+        · have hb := hm.bounds N (by omega) (le_refl N) u huN
+          exact ⟨hb.1, by omega, hb.2.2.1, by omega, fun hf => by have := hb.2.2.2.2.1 hf; omega,
+            fun ⟨hx, _⟩ => by omega⟩
+        · dsimp only; refine ⟨by omega, by omega, by omega, by omega, fun _ => by omega, fun ⟨hx, _⟩ => by omega⟩
+        · dsimp only; refine ⟨by omega, by omega, by omega, by omega, fun h => Bool.noConfusion h, fun ⟨hx, _⟩ => by omega⟩
+        · have hb := hm.bounds j hj1 hj2 z hz
+          rcases z with ⟨⟨zx, zy⟩, _ | _⟩
+          · have hzy := hb.2.2.2.2.1 rfl
+            simp [isoT2, Iso.applyStick, Iso.applyPt] at hb ⊢; omega
+          · simp [isoT2, Iso.applyStick, Iso.applyPt] at hb ⊢
+            refine ⟨by omega, by omega, by omega, by omega, fun hx => ?_⟩
+            have := hb.2.2.2.2 (by omega); omega
+        · have hb := hm.bounds j hj1 hj2 z hz
+          rcases z with ⟨⟨zx, zy⟩, _ | _⟩
+          · have hzy := hb.2.2.2.2.1 rfl
+            simp [isoT3, Iso.applyStick, Iso.applyPt] at hb ⊢; omega
+          · simp [isoT3, Iso.applyStick, Iso.applyPt] at hb ⊢; omega
+        · have hb := hm.bounds (min (j + 1) N) (by omega) (Nat.min_le_right _ _) z hz
+          rcases z with ⟨⟨zx, zy⟩, _ | _⟩
+          · have hzy := hb.2.2.2.2.1 rfl
+            simp [isoT4, Iso.applyStick, Iso.applyPt] at hb ⊢; omega
+          · simp [isoT4, Iso.applyStick, Iso.applyPt] at hb ⊢; omega
+  · -- 2. corner_iff
+    intro n hn1 hn2
+    rw [hN2_eq] at hn2 ⊢; rw [ht2_eq]
+    by_cases hle : n ≤ N
+    · constructor
+      · intro hu
+        have hb := hm.bounds n hn1 hle _ hu; dsimp only at hb; omega
+      · intro h; omega
+    · by_cases hN1 : n = N + 1
+      · rw [hN1, hm.step_next, mem_insert]
+        constructor
+        · rintro (heq | huN)
+          · simp at heq
+          · have hb := hm.bounds N (by omega) (le_refl N) _ huN; dsimp only at hb; omega
+        · intro h; omega
+      · obtain ⟨j, rfl⟩ : ∃ j, n = N + j := ⟨n - N, by omega⟩
+        have hj1 : 2 ≤ j := by omega
+        have hj2 : j ≤ N := by omega
+        rw [Q_add_eq_QRec hm j hj1 hj2]
+        simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image]
+        constructor
+        · rintro ((((huN | heq | heq) | ⟨z, hz, heq⟩) | ⟨z, hz, heq⟩) | ⟨z, hz, heq⟩)
+          · have hb := hm.bounds N (by omega) (le_refl N) _ huN; dsimp only at hb; omega
+          · simp at heq
+          · simp at heq; dsimp only [t] at heq; omega
+          · have hz_eq : z = ((t - 1, t), true) := by
+              rcases z with ⟨⟨zx, zy⟩, _ | _⟩
+              · simp [isoT2, Iso.applyStick, Iso.applyPt] at heq
+              · simp [isoT2, Iso.applyStick, Iso.applyPt] at heq ⊢; omega
+            rw [hz_eq, hm.corner_iff j hj1 hj2] at hz; omega
+          · have hb := hm.bounds j hj1 hj2 z hz
+            rcases z with ⟨⟨zx, zy⟩, _ | _⟩
+            · simp [isoT3, Iso.applyStick, Iso.applyPt] at heq
+            · simp [isoT3, Iso.applyStick, Iso.applyPt] at heq hb; omega
+          · have hb := hm.bounds (min (j + 1) N) (by omega) (Nat.min_le_right _ _) z hz
+            rcases z with ⟨⟨zx, zy⟩, _ | _⟩
+            · simp [isoT4, Iso.applyStick, Iso.applyPt] at heq hb; omega
+            · simp [isoT4, Iso.applyStick, Iso.applyPt] at heq
+        · intro heq
+          have hjN : j = N := by omega
+          subst hjN
+          left; left; right
+          refine ⟨((t - 1, t), true), (hm.corner_iff N (by omega) (le_refl N)).2 rfl, ?_⟩
+          simp [isoT2, Iso.applyStick, Iso.applyPt]; omega
+  · -- 3. touch_y0
+    intro n hn1 hn2 x
+    rw [hN2_eq] at hn2
+    by_cases hle : n ≤ N
+    · rw [hm.touch_y0 n hn1 hle x]
+      constructor
+      · rintro ⟨r, hr1, hr2, hrx, hrle⟩; exact ⟨r, hr1, by omega, hrx, hrle⟩
+      · rintro ⟨r, hr1, hr2, hrx, hrle⟩
+        by_cases hrm : r ≤ m + 1
+        · exact ⟨r, hr1, hrm, hrx, hrle⟩
+        · have hr_eq : r = m + 2 := by omega
+          subst hr_eq
+          have : 2 ^ (m + 2 + 1) = N + N := by ring
+          omega
+    · by_cases hN1 : n = N + 1
+      · rw [hN1, hm.step_next]
+        have hstep_iff : (∃ u ∈ insert ((t, t), false) (Q N), (x, 0) ∈ occupied u) ↔
+            (∃ u ∈ Q N, (x, 0) ∈ occupied u) := by
+          simp only [mem_insert, exists_eq_or_imp, or_iff_right_iff_imp]
+          intro hocc; rw [mem_occupied_iff, mem_ends_iff] at hocc; simp at hocc; omega
+        rw [hstep_iff, hm.touch_y0 N (by omega) (le_refl N) x]
+        constructor
+        · rintro ⟨r, hr1, hr2, hrx, hrle⟩; exact ⟨r, hr1, by omega, hrx, by omega⟩
+        · rintro ⟨r, hr1, hr2, hrx, hrle⟩
+          by_cases hrm : r ≤ m + 1
+          · exact ⟨r, hr1, hrm, hrx, by
+              have : 2 ^ (r + 1) ≤ N := Nat.pow_le_pow_right (by norm_num) (by omega)
+              omega⟩
+          · have hr_eq : r = m + 2 := by omega
+            subst hr_eq
+            have : 2 ^ (m + 2 + 1) = N + N := by ring
+            omega
+      · obtain ⟨j, rfl⟩ : ∃ j, n = N + j := ⟨n - N, by omega⟩
+        have hj1 : 2 ≤ j := by omega
+        have hj2 : j ≤ N := by omega
+        rw [Q_add_eq_QRec hm j hj1 hj2]
+        constructor
+        · rintro ⟨u, hu, hocc⟩
+          simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hu
+          rcases hu with ((((huN | rfl | rfl) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩)
+          · obtain ⟨r, hr1, hr2, hrx, hrle⟩ := (hm.touch_y0 N (by omega) (le_refl N) x).1 ⟨u, huN, hocc⟩
+            exact ⟨r, hr1, by omega, hrx, by omega⟩
+          · rw [mem_occupied_iff, mem_ends_iff] at hocc; simp at hocc; omega
+          · rw [mem_occupied_iff, mem_ends_iff] at hocc; simp at hocc; omega
+          · have hocc' : (isoT2 t).inv.applyPt (x, 0) ∈ occupied z := by
+              rw [← (isoT2 t).applyPt_mem_occupied_iff, (isoT2 t).applyPt_inv_right]; exact hocc
+            have hb := occupied_Q_bounds hm hj1 hj2 hz hocc'
+            simp [isoT2, Iso.inv, Iso.applyPt] at hb; omega
+          · have hocc' : (isoT3 t).inv.applyPt (x, 0) ∈ occupied z := by
+              rw [← (isoT3 t).applyPt_mem_occupied_iff, (isoT3 t).applyPt_inv_right]; exact hocc
+            have hb := occupied_Q_bounds hm hj1 hj2 hz hocc'
+            simp [isoT3, Iso.inv, Iso.applyPt] at hb; omega
+          · have hocc' : (isoT4 t).inv.applyPt (x, 0) ∈ occupied z := by
+              rw [← (isoT4 t).applyPt_mem_occupied_iff, (isoT4 t).applyPt_inv_right]; exact hocc
+            have hb := occupied_Q_bounds hm (by omega) (Nat.min_le_right _ _) hz hocc'
+            simp [isoT4, Iso.inv, Iso.applyPt] at hb
+            obtain ⟨hz_eq, hp_eq⟩ := hb.2.2.2.2 (by omega)
+            rw [hz_eq, hm.corner_iff (min (j + 1) N) (by omega) (Nat.min_le_right _ _)] at hz
+            refine ⟨m + 2, by omega, le_refl _, ?_, ?_⟩
+            · rw [show (2 : ℤ) ^ (m + 2) = 2 * t by ring]; omega
+            · rw [show 2 ^ (m + 2 + 1) = N + N by ring]; omega
+        · rintro ⟨r, hr1, hr2, hrx, hrle⟩
+          by_cases hrm : r ≤ m + 1
+          · have hrN : 2 ^ (r + 1) - 1 ≤ N := by
+              have : 2 ^ (r + 1) ≤ N := Nat.pow_le_pow_right (by norm_num) (by omega)
+              omega
+            obtain ⟨u, huN, hocc⟩ := (hm.touch_y0 N (by omega) (le_refl N) x).2 ⟨r, hr1, hrm, hrx, hrN⟩
+            exact ⟨u, by simp only [QRec, mem_union]; left; left; left; left; exact huN, hocc⟩
+          · have hr_eq : r = m + 2 := by omega
+            subst hr_eq
+            have hminN : min (j + 1) N = N := by
+              rw [show 2 ^ (m + 2 + 1) = N + N by ring] at hrle; omega
+            have hcorn : ((t - 1, t), true) ∈ Q (min (j + 1) N) := by
+              rw [hminN, hm.corner_iff N (by omega) (le_refl N)]
+            refine ⟨(isoT4 t).applyStick ((t - 1, t), true), ?_, ?_⟩
+            · simp only [QRec, mem_union, mem_image]; right; exact ⟨_, hcorn, rfl⟩
+            · rw [hrx, show (2 : ℤ) ^ (m + 2) = 2 * t by ring]
+              rw [mem_occupied_iff, mem_ends_iff]
+              simp [isoT4, Iso.applyStick, Iso.applyPt]; omega
+  · -- 4. touch_x0
+    intro n hn1 hn2 y
+    rw [hN2_eq] at hn2
+    by_cases hle : n ≤ N
+    · rw [hm.touch_x0 n hn1 hle y]
+      constructor
+      · rintro ⟨r, hr1, hr2, hry, hrle⟩; exact ⟨r, hr1, by omega, hry, hrle⟩
+      · rintro ⟨r, hr1, hr2, hry, hrle⟩
+        by_cases hrm : r ≤ m + 1
+        · exact ⟨r, hr1, hrm, hry, hrle⟩
+        · have hr_eq : r = m + 2 := by omega
+          subst hr_eq
+          have : 2 ^ (m + 2 + 1) = N + N := by ring
+          omega
+    · by_cases hN1 : n = N + 1
+      · rw [hN1, hm.step_next]
+        have hstep_iff : (∃ u ∈ insert ((t, t), false) (Q N), (0, y) ∈ occupied u) ↔
+            (∃ u ∈ Q N, (0, y) ∈ occupied u) := by
+          simp only [mem_insert, exists_eq_or_imp, or_iff_right_iff_imp]
+          intro hocc; rw [mem_occupied_iff, mem_ends_iff] at hocc; simp at hocc; omega
+        rw [hstep_iff, hm.touch_x0 N (by omega) (le_refl N) y]
+        constructor
+        · rintro ⟨r, hr1, hr2, hry, hrle⟩; exact ⟨r, hr1, by omega, hry, by omega⟩
+        · rintro ⟨r, hr1, hr2, hry, hrle⟩
+          by_cases hrm : r ≤ m + 1
+          · exact ⟨r, hr1, hrm, hry, Nat.pow_le_pow_right (by norm_num) (by omega)⟩
+          · have hr_eq : r = m + 2 := by omega
+            subst hr_eq
+            have : 2 ^ (m + 2 + 1) = N + N := by ring
+            omega
+      · obtain ⟨j, rfl⟩ : ∃ j, n = N + j := ⟨n - N, by omega⟩
+        have hj1 : 2 ≤ j := by omega
+        have hj2 : j ≤ N := by omega
+        rw [Q_add_eq_QRec hm j hj1 hj2]
+        constructor
+        · rintro ⟨u, hu, hocc⟩
+          simp only [QRec, mem_union, mem_insert, mem_singleton, mem_image] at hu
+          rcases hu with ((((huN | rfl | rfl) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩)
+          · obtain ⟨r, hr1, hr2, hry, hrle⟩ := (hm.touch_x0 N (by omega) (le_refl N) y).1 ⟨u, huN, hocc⟩
+            exact ⟨r, hr1, by omega, hry, by omega⟩
+          · rw [mem_occupied_iff, mem_ends_iff] at hocc; simp at hocc; omega
+          · rw [mem_occupied_iff, mem_ends_iff] at hocc; simp at hocc; omega
+          · have hocc' : (isoT2 t).inv.applyPt (0, y) ∈ occupied z := by
+              rw [← (isoT2 t).applyPt_mem_occupied_iff, (isoT2 t).applyPt_inv_right]; exact hocc
+            have hb := occupied_Q_bounds hm hj1 hj2 hz hocc'
+            simp [isoT2, Iso.inv, Iso.applyPt] at hb; omega
+          · have hocc' : (isoT3 t).inv.applyPt (0, y) ∈ occupied z := by
+              rw [← (isoT3 t).applyPt_mem_occupied_iff, (isoT3 t).applyPt_inv_right]; exact hocc
+            have hb := occupied_Q_bounds hm hj1 hj2 hz hocc'
+            simp [isoT3, Iso.inv, Iso.applyPt] at hb
+            obtain ⟨hz_eq, hp_eq⟩ := hb.2.2.2.2 (by omega)
+            rw [hz_eq, hm.corner_iff j hj1 hj2] at hz
+            refine ⟨m + 2, by omega, le_refl _, ?_, ?_⟩
+            · rw [show (2 : ℤ) ^ (m + 2) = 2 * t by ring]; omega
+            · rw [show 2 ^ (m + 2 + 1) = N + N by ring]; omega
+          · have hocc' : (isoT4 t).inv.applyPt (0, y) ∈ occupied z := by
+              rw [← (isoT4 t).applyPt_mem_occupied_iff, (isoT4 t).applyPt_inv_right]; exact hocc
+            have hb := occupied_Q_bounds hm (by omega) (Nat.min_le_right _ _) hz hocc'
+            simp [isoT4, Iso.inv, Iso.applyPt] at hb; omega
+        · rintro ⟨r, hr1, hr2, hry, hrle⟩
+          by_cases hrm : r ≤ m + 1
+          · have hrN : 2 ^ (r + 1) ≤ N := Nat.pow_le_pow_right (by norm_num) (by omega)
+            obtain ⟨u, huN, hocc⟩ := (hm.touch_x0 N (by omega) (le_refl N) y).2 ⟨r, hr1, hrm, hry, hrN⟩
+            exact ⟨u, by simp only [QRec, mem_union]; left; left; left; left; exact huN, hocc⟩
+          · have hr_eq : r = m + 2 := by omega
+            subst hr_eq
+            have hjN : j = N := by
+              rw [show 2 ^ (m + 2 + 1) = N + N by ring] at hrle; omega
+            subst hjN
+            have hcorn : ((t - 1, t), true) ∈ Q N := (hm.corner_iff N (by omega) (le_refl N)).2 rfl
+            refine ⟨(isoT3 t).applyStick ((t - 1, t), true), ?_, ?_⟩
+            · simp only [QRec, mem_union, mem_image]; left; right; exact ⟨_, hcorn, rfl⟩
+            · rw [hry, show (2 : ℤ) ^ (m + 2) = 2 * t by ring]
+              rw [mem_occupied_iff, mem_ends_iff]
+              simp [isoT3, Iso.applyStick, Iso.applyPt]; omega
+  · -- 5. top_wall
+    intro x hx0 hx1
+    rw [ht2_eq] at hx1 ⊢
+    rw [hN2_eq, hQN2]
+    by_cases hxt : x < t
+    · have hw : ((t - 1 - x, t), true) ∈ walls (Q N) := hm.top_wall (t - 1 - x) (by omega) (by omega)
+      have heq : (isoT3 t).applyWall ((t - 1 - x, t), true) = ((x, 2 * t), true) := by
+        simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+      rw [← heq]
+      apply walls_mono (show (Q N).image (isoT3 t).applyStick ⊆ QRec m N by
+        intro z hz; simp only [QRec, mem_union]; left; right; exact hz)
+      rwa [(isoT3 t).applyWall_mem_walls_iff]
+    · have hw : ((x - t, t), true) ∈ walls (Q N) := hm.top_wall (x - t) (by omega) (by omega)
+      have heq : (isoT2 t).applyWall ((x - t, t), true) = ((x, 2 * t), true) := by
+        simp [isoT2, Iso.applyWall, Iso.applyPt]; try omega
+      rw [← heq]
+      apply walls_mono (show (Q N).image (isoT2 t).applyStick ⊆ QRec m N by
+        intro z hz; simp only [QRec, mem_union]; left; left; right; exact hz)
+      rwa [(isoT2 t).applyWall_mem_walls_iff]
+  · -- 6. right_wall
+    intro y hy0 hy1
+    rw [ht2_eq] at hy1 ⊢
+    rw [hN2_eq, hQN2]
+    by_cases hyt : y < t
+    · have hw : ((t - 1 - y, t), true) ∈ walls (Q N) := hm.top_wall (t - 1 - y) (by omega) (by omega)
+      have heq : (isoT4 t).applyWall ((t - 1 - y, t), true) = ((2 * t - 1, y), false) := by
+        simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+      rw [← heq]
+      apply walls_mono (show (Q N).image (isoT4 t).applyStick ⊆ QRec m N by
+        intro z hz; simp only [QRec, mem_union]
+        right; rwa [show min (N + 1) N = N by omega])
+      rwa [(isoT4 t).applyWall_mem_walls_iff]
+    · have hw : ((t - 1, y - t), false) ∈ walls (Q N) := hm.right_wall (y - t) (by omega) (by omega)
+      have heq : (isoT2 t).applyWall ((t - 1, y - t), false) = ((2 * t - 1, y), false) := by
+        simp [isoT2, Iso.applyWall, Iso.applyPt]; try omega
+      rw [← heq]
+      apply walls_mono (show (Q N).image (isoT2 t).applyStick ⊆ QRec m N by
+        intro z hz; simp only [QRec, mem_union]; left; left; right; exact hz)
+      rwa [(isoT2 t).applyWall_mem_walls_iff]
+  · -- 7. step_next
+    rw [ht2_eq, hN2_eq]
+    ext u
+    rw [mem_insert]
+    constructor
+    · intro hu
+      by_cases hmem : u ∈ Q (N + N)
+      · exact Or.inr hmem
+      · have hreg := QRec_no_new_seam hm (by omega) (le_refl N) hQN2 hu hmem
+        rcases hreg with ⟨hx, hy⟩ | ⟨hx1, hx2, hy⟩ | ⟨hx, hy1, hy2⟩
+        · obtain ⟨u0, rfl⟩ : ∃ u0, u = (isoT2 t).applyStick u0 :=
+            ⟨(isoT2 t).inv.applyStick u, ((isoT2 t).applyStick_inv_right u).symm⟩
+          have hu0_pos : 0 < u0.1.1 ∧ 0 < u0.1.2 := by
+            rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only; simp [isoT2, Iso.applyStick, Iso.applyPt] at hx hy; omega
+          obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T2 hm (by omega) (le_refl N) hQN2 hu0_pos.1 hu0_pos.2
+          have hu0_Q : u0 ∈ Q (N + 1) :=
+            mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]
+                            exact (local_next_iff h1 h2).1 (by rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu).1),
+                         hu0_pos.1, hu0_pos.2⟩
+          rw [hm.step_next, mem_insert] at hu0_Q
+          rcases hu0_Q with rfl | hu0N
+          · left; simp [isoT2, Iso.applyStick, Iso.applyPt]; omega
+          · exact absurd (by rw [hQN2]; simp only [QRec, mem_union, mem_image]; left; left; right; exact ⟨u0, hu0N, rfl⟩) hmem
+        · obtain ⟨u0, rfl⟩ : ∃ u0, u = (isoT3 t).applyStick u0 :=
+            ⟨(isoT3 t).inv.applyStick u, ((isoT3 t).applyStick_inv_right u).symm⟩
+          have hu0_pos : 0 < u0.1.1 ∧ u0.1.1 ≤ t - 1 ∧ 0 < u0.1.2 := by
+            rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only; simp [isoT3, Iso.applyStick, Iso.applyPt] at hx1 hx2 hy; omega
+          obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T3 hm (by omega) (le_refl N) hQN2 hu0_pos.1 hu0_pos.2.1 hu0_pos.2.2
+          have hu0_Q : u0 ∈ Q (N + 1) :=
+            mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]
+                            exact (local_next_iff h1 h2).1 (by rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu).1),
+                         hu0_pos.1, hu0_pos.2.2⟩
+          rw [hm.step_next, mem_insert] at hu0_Q
+          rcases hu0_Q with rfl | hu0N
+          · simp at hu0_pos; omega
+          · exact absurd (by rw [hQN2]; simp only [QRec, mem_union, mem_image]; left; right; exact ⟨u0, hu0N, rfl⟩) hmem
+        · obtain ⟨u0, rfl⟩ : ∃ u0, u = (isoT4 t).applyStick u0 :=
+            ⟨(isoT4 t).inv.applyStick u, ((isoT4 t).applyStick_inv_right u).symm⟩
+          have hu0_pos : 0 < u0.1.1 ∧ u0.1.1 ≤ t - 1 ∧ 0 < u0.1.2 := by
+            rcases u0 with ⟨⟨ux, uy⟩, ub⟩; dsimp only; simp [isoT4, Iso.applyStick, Iso.applyPt] at hx hy1 hy2; omega
+          obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T4 hm (by omega) (le_refl N) hQN2 hu0_pos.1 hu0_pos.2.1 hu0_pos.2.2
+          have hmin : min (N + 1) N = N := by omega
+          rw [hmin] at h1 h2
+          have hu0_Q : u0 ∈ Q (N + 1) :=
+            mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]
+                            exact (local_next_iff h1 h2).1 (by rw [← stage_succ_eq_next (by omega)]; exact (mem_Q_iff.1 hu).1),
+                         hu0_pos.1, hu0_pos.2.2⟩
+          rw [hm.step_next, mem_insert] at hu0_Q
+          rcases hu0_Q with rfl | hu0N
+          · simp at hu0_pos; omega
+          · exact absurd (by rw [hQN2]; simp only [QRec, mem_union, mem_image]; right; rw [hmin]; exact ⟨u0, hu0N, rfl⟩) hmem
+    · rintro (rfl | huN2)
+      · have heq : (isoT2 t).applyStick ((t, t), false) = ((2 * t, 2 * t), false) := by
+          simp [isoT2, Iso.applyStick, Iso.applyPt]; omega
+        rw [← heq]
+        obtain ⟨h1, h2⟩ := mem_stage_of_QRec_T2 hm (by omega) (le_refl N) hQN2 (p := (t, t)) (by omega) (by omega)
+        have hmem : (isoT2 t).applyStick ((t, t), false) ∈ next (stage (N + N)) :=
+          (local_next_iff h1 h2).2 (by
+            rw [← stage_succ_eq_next (by omega)]
+            exact (mem_Q_iff.1 (by rw [hm.step_next]; exact mem_insert_self _ _)).1)
+        refine mem_Q_iff.2 ⟨by rw [stage_succ_eq_next (by omega)]; exact hmem, ?_, ?_⟩
+        · simp [isoT2, Iso.applyStick, Iso.applyPt]; omega
+        · simp [isoT2, Iso.applyStick, Iso.applyPt]; omega
+      · exact Q_mono (by omega) huN2
+
+lemma quadInv_all : ∀ m, QuadInv m
+  | 0 => quadInv_zero
+  | m + 1 => quadInv_succ (quadInv_all m)
+
+/-! ## Section 4: Cross decomposition, disjointness, counts, and cell tiling -/
+
+def isoHidden (t : ℤ) : Iso := ⟨false, false, true, (t - 1, t + 1)⟩
+
+def hiddenCross (s : ℕ) (g : Iso) : Finset Box :=
+  ((range s).biUnion hiddenLayer).image g.applyBox
+
+def mapGroup (g : Iso) (S : Finset (Finset Box)) : Finset (Finset Box) :=
+  S.image fun h => h.image g.applyBox
+
+def q1Crosses : ℕ → Finset (Finset Box)
   | 0 => ∅
-  | 1 => ∅
-  | 2 => ∅
-  | j + 3 =>
-    let m : ℤ := (2 : ℤ) ^ (j + 1)
-    let prev := insert (mainB (j + 2)) (frozenB (j + 2))
-    frozenB (j + 2) ∪
-      prev.image (Finset.image (bNE m)) ∪
-      prev.image (Finset.image (bNW m)) ∪
-      prev.image (Finset.image (bSE m))
+  | m + 1 =>
+    let t : ℤ := (2 : ℤ) ^ (m + 1)
+    insert (hiddenCross (m + 1) (isoHidden t))
+      (q1Crosses m ∪
+       mapGroup (isoT2 t) (q1Crosses m) ∪
+       mapGroup (isoT3 t) (q1Crosses m) ∪
+       mapGroup (isoT4 t) (q1Crosses m))
 
-def groupsB (j : ℕ) : Finset (Finset Box) :=
-  insert (mainB j) (frozenB j)
+def fullGroups (m : ℕ) : Finset (Finset Box) :=
+  insert (central (m + 1))
+    (q1Crosses m ∪
+     mapGroup isoReflX (q1Crosses m) ∪
+     mapGroup isoReflY (q1Crosses m) ∪
+     mapGroup isoReflXY (q1Crosses m))
 
-lemma frozenB_two : frozenB 2 = ∅ := rfl
+lemma mapGroup_injective (g : Iso) :
+    Function.Injective (fun h : Finset Box => h.image g.applyBox) := by
+  intro h₁ h₂ heq
+  ext b
+  have h1 : g.applyBox b ∈ h₁.image g.applyBox ↔ g.applyBox b ∈ h₂.image g.applyBox :=
+    iff_of_eq (congrArg (fun s => g.applyBox b ∈ s) heq)
+  simpa [mem_image, g.applyBox_injective.eq_iff] using h1
 
-lemma frozenB_succ (j : ℕ) (hj : 2 ≤ j) :
-    frozenB (j + 1) =
-      frozenB j ∪
-      (groupsB j).image (Finset.image (bNE (2 ^ (j - 1)))) ∪
-      (groupsB j).image (Finset.image (bNW (2 ^ (j - 1)))) ∪
-      (groupsB j).image (Finset.image (bSE (2 ^ (j - 1)))) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj
-  have h1 : k + 2 + 1 = k + 3 := by omega
-  have h2 : k + 2 - 1 = k + 1 := by omega
-  rw [h1, h2]
-  rfl
+lemma card_mapGroup (g : Iso) (S : Finset (Finset Box)) :
+    (mapGroup g S).card = S.card :=
+  Finset.card_image_of_injective S (mapGroup_injective g)
 
-/-- All hidden crosses inside `stage (2^k)` (`k ≥ 2`). -/
-def hiddenS : ℕ → Finset (Finset Box)
-  | 0 => ∅
-  | 1 => ∅
-  | 2 => ∅
-  | k + 3 =>
-    let m : ℤ := (2 : ℤ) ^ (k + 1)
-    hiddenS (k + 2) ∪
-      (groupsB (k + 2)).image (Finset.image (bqNE m)) ∪
-      (groupsB (k + 2)).image (Finset.image (bqNW m)) ∪
-      (groupsB (k + 2)).image (Finset.image (bqSE m)) ∪
-      (groupsB (k + 2)).image (Finset.image (bqSW m))
+lemma card_filter_mapGroup (g : Iso) (S : Finset (Finset Box)) (c : ℕ) :
+    ((mapGroup g S).filter fun h => h.card = c).card =
+      (S.filter fun h => h.card = c).card := by
+  have heq : (mapGroup g S).filter (fun h => h.card = c) =
+      mapGroup g (S.filter fun h => h.card = c) := by
+    ext h
+    simp only [mapGroup, mem_filter, mem_image]
+    constructor
+    · rintro ⟨⟨h0, hh0, rfl⟩, hcard⟩
+      rw [Finset.card_image_of_injective _ g.applyBox_injective] at hcard
+      exact ⟨h0, ⟨hh0, hcard⟩, rfl⟩
+    · rintro ⟨h0, ⟨hh0, hcard⟩, rfl⟩
+      exact ⟨⟨h0, hh0, rfl⟩, by rw [Finset.card_image_of_injective _ g.applyBox_injective]; exact hcard⟩
+  rw [heq, card_mapGroup]
 
-def groupsS (k : ℕ) : Finset (Finset Box) :=
-  insert (central (k - 1)) (hiddenS k)
-
-lemma hiddenS_two : hiddenS 2 = ∅ := rfl
-
-lemma hiddenS_succ (k : ℕ) (hk : 2 ≤ k) :
-    hiddenS (k + 1) =
-      hiddenS k ∪
-      (groupsB k).image (Finset.image (bqNE (2 ^ (k - 1)))) ∪
-      (groupsB k).image (Finset.image (bqNW (2 ^ (k - 1)))) ∪
-      (groupsB k).image (Finset.image (bqSE (2 ^ (k - 1)))) ∪
-      (groupsB k).image (Finset.image (bqSW (2 ^ (k - 1)))) := by
-  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have h1 : r + 2 + 1 = r + 3 := by omega
-  have h2 : r + 2 - 1 = r + 1 := by omega
-  rw [h1, h2]
-  rfl
-
-/-- Cardinality of `central s` is `4 * s`, and cardinality of `hidden (s)` is `4 * s`. -/
 lemma centralLayer_card (i : ℕ) : (centralLayer i).card = 4 := by
-  have ht : (1 : ℤ) ≤ 2 ^ i := one_le_pow₀ (by norm_num)
+  have hpos : (1 : ℤ) ≤ (2 : ℤ) ^ i := one_le_pow₀ (by norm_num)
   simp only [centralLayer]
   rw [card_insert_of_notMem, card_insert_of_notMem, card_insert_of_notMem, card_singleton]
-  all_goals (simp only [mem_insert, mem_singleton, Box.mk.injEq]; omega)
-
-lemma central_card (s : ℕ) : (central s).card = 4 * s := by
-  induction s with
-  | zero => simp [central]
-  | succ s ih =>
-    have hdisj : Disjoint (central s) (centralLayer s) := by
-      rw [Finset.disjoint_left]
-      intro b hb1 hb2
-      simp only [central, mem_biUnion, mem_range] at hb1
-      rcases hb1 with ⟨i, hi, hbi⟩
-      have hpow : (2 : ℤ) ^ i * 2 ≤ (2 : ℤ) ^ s := by
-        have hle : i + 1 ≤ s := by omega
-        calc (2 : ℤ) ^ i * 2 = (2 : ℤ) ^ (i + 1) := by rw [pow_succ]
-          _ ≤ (2 : ℤ) ^ s := pow_le_pow_right₀ (by norm_num) hle
-      have hti : (1 : ℤ) ≤ 2 ^ i := one_le_pow₀ (by norm_num)
-      simp only [centralLayer, mem_insert, mem_singleton] at hbi hb2
-      rcases hbi with rfl | rfl | rfl | rfl <;>
-        rcases hb2 with h | h | h | h <;>
-        simp only [Box.mk.injEq] at h <;> omega
-    have hunion : central (s + 1) = central s ∪ centralLayer s := by
-      simp [central, range_add_one, biUnion_insert, union_comm]
-    rw [hunion, card_union_of_disjoint hdisj, ih, centralLayer_card]
-    omega
+  · simp [Box.mk.injEq]; omega
+  · simp [Box.mk.injEq]; omega
+  · simp [Box.mk.injEq]; omega
 
 lemma hiddenLayer_card (i : ℕ) : (hiddenLayer i).card = 4 := by
-  have ht : (1 : ℤ) ≤ 2 ^ i := one_le_pow₀ (by norm_num)
+  have hpos : (1 : ℤ) ≤ (2 : ℤ) ^ i := one_le_pow₀ (by norm_num)
   simp only [hiddenLayer]
   rw [card_insert_of_notMem, card_insert_of_notMem, card_insert_of_notMem, card_singleton]
-  all_goals (simp only [mem_insert, mem_singleton, Box.mk.injEq]; omega)
+  · simp [Box.mk.injEq]; omega
+  · simp [Box.mk.injEq]
+  · simp [Box.mk.injEq]; omega
 
-lemma hidden_union_card (s : ℕ) : ((range s).biUnion hiddenLayer).card = 4 * s := by
-  induction s with
-  | zero => simp
-  | succ s ih =>
-    have hdisj : Disjoint ((range s).biUnion hiddenLayer) (hiddenLayer s) := by
-      rw [Finset.disjoint_left]
-      intro b hb1 hb2
-      simp only [mem_biUnion, mem_range] at hb1
-      rcases hb1 with ⟨i, hi, hbi⟩
-      have hpow : (2 : ℤ) ^ i * 2 ≤ (2 : ℤ) ^ s := by
-        have hle : i + 1 ≤ s := by omega
-        calc (2 : ℤ) ^ i * 2 = (2 : ℤ) ^ (i + 1) := by rw [pow_succ]
-          _ ≤ (2 : ℤ) ^ s := pow_le_pow_right₀ (by norm_num) hle
-      have hti : (1 : ℤ) ≤ 2 ^ i := one_le_pow₀ (by norm_num)
-      simp only [hiddenLayer, mem_insert, mem_singleton] at hbi hb2
-      rcases hbi with rfl | rfl | rfl | rfl <;>
-        rcases hb2 with h | h | h | h <;>
-        simp only [Box.mk.injEq] at h <;> omega
-    rw [range_add_one, biUnion_insert, union_comm, card_union_of_disjoint hdisj, ih, hiddenLayer_card]
-    omega
+lemma centralLayer_disjoint {i j : ℕ} (h : i ≠ j) :
+    Disjoint (centralLayer i) (centralLayer j) := by
+  have hne : (2 : ℤ) ^ i ≠ (2 : ℤ) ^ j := by
+    intro heq
+    have := (StrictMono.injective (show StrictMono (fun n : ℕ => (2 : ℤ) ^ n) from
+      fun a b hab => pow_lt_pow_right₀ (by norm_num) hab)) heq
+    exact h this
+  have hi : (1 : ℤ) ≤ (2 : ℤ) ^ i := one_le_pow₀ (by norm_num)
+  have hj : (1 : ℤ) ≤ (2 : ℤ) ^ j := one_le_pow₀ (by norm_num)
+  rw [Finset.disjoint_left]
+  intro b hbi hbj
+  simp only [centralLayer, mem_insert, mem_singleton] at hbi hbj
+  rcases hbi with rfl | rfl | rfl | rfl <;> rcases hbj with h1 | h1 | h1 | h1 <;>
+    simp [Box.mk.injEq] at h1 <;> omega
 
-lemma mainB_card (j : ℕ) : (mainB j).card = 4 * (j - 1) := by
-  rw [mainB, card_image_of_injective _ (place_injective false false true (-1, 1)), hidden_union_card]
+lemma hiddenLayer_disjoint {i j : ℕ} (h : i ≠ j) :
+    Disjoint (hiddenLayer i) (hiddenLayer j) := by
+  have hne : (2 : ℤ) ^ i ≠ (2 : ℤ) ^ j := by
+    intro heq
+    have := (StrictMono.injective (show StrictMono (fun n : ℕ => (2 : ℤ) ^ n) from
+      fun a b hab => pow_lt_pow_right₀ (by norm_num) hab)) heq
+    exact h this
+  have hi : (1 : ℤ) ≤ (2 : ℤ) ^ i := one_le_pow₀ (by norm_num)
+  have hj : (1 : ℤ) ≤ (2 : ℤ) ^ j := one_le_pow₀ (by norm_num)
+  rw [Finset.disjoint_left]
+  intro b hbi hbj
+  simp only [hiddenLayer, mem_insert, mem_singleton] at hbi hbj
+  rcases hbi with rfl | rfl | rfl | rfl <;> rcases hbj with h1 | h1 | h1 | h1 <;>
+    simp [Box.mk.injEq] at h1 <;> omega
 
-lemma isHidden_mainB (j : ℕ) : IsHidden (j - 1) (mainB j) :=
-  ⟨false, false, true, (-1, 1), rfl⟩
+lemma central_card (s : ℕ) : (central s).card = 4 * s := by
+  rw [central, Finset.card_biUnion (fun i _ j _ h => centralLayer_disjoint h)]
+  simp [centralLayer_card, mul_comm]
 
-/-- Cell-level characterization of `mainLayer i` (`t = 2^i`). -/
-lemma mem_mainLayer_iff {i : ℕ} {b : Box} :
-    b ∈ mainLayer i ↔
-      b = ⟨1 - 2 * 2 ^ i, 0, 1 - 2 ^ i, 1⟩ ∨
-      b = ⟨-1, 1 - 2 * 2 ^ i, 0, 1 - 2 ^ i⟩ ∨
-      b = ⟨-1, 2 ^ i, 1, 2 * 2 ^ i⟩ ∨
-      b = ⟨2 ^ i - 1, -1, 2 * 2 ^ i - 1, 1⟩ := by
-  rcases b with ⟨x0, y0, x1, y1⟩
-  simp only [mainLayer, hiddenLayer, image_insert, image_singleton, place, Bool.false_eq_true,
-    ↓reduceIte, mem_insert, mem_singleton, Box.mk.injEq]
-  constructor <;> intro h <;> rcases h with h | h | h | h
-  · left; omega
-  · right; left; omega
-  · right; right; left; omega
-  · right; right; right; omega
-  · left; omega
-  · right; left; omega
-  · right; right; left; omega
-  · right; right; right; omega
+lemma hiddenCross_card (s : ℕ) (g : Iso) : (hiddenCross s g).card = 4 * s := by
+  rw [hiddenCross, Finset.card_image_of_injective _ g.applyBox_injective,
+    Finset.card_biUnion (fun i _ j _ h => hiddenLayer_disjoint h)]
+  simp [hiddenLayer_card, mul_comm]
 
-/-- Every box in `mainLayer (j - 1)` is a face of `BW (j + 1)` (`j ≥ 2`). -/
-lemma faceW_mainLayer_BW {j : ℕ} (hj : 2 ≤ j) {b : Box} (hb : b ∈ mainLayer (j - 1)) :
-    faceW (BW (j + 1)) b := by
-  have hm := two_le_pow_sub_one hj
-  have h2m : (2 : ℤ) ^ j = 2 * (2 : ℤ) ^ (j - 1) := pow_succ_eq_two_mul_int (by omega)
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have h2m1 : (2 : ℤ) ^ (j + 1 - 1) = 2 * m := by rw [Nat.add_sub_cancel]; exact h2m
-  have hQ := QInv_all j hj
-  have hQ1 := QInv_all (j + 1) (by omega)
-  have hB1 : B (j + 1) = B j ∪ (B j).image (tNE m) ∪ (B j).image (tNW m) ∪ (B j).image (tSE m) :=
-    B_succ j (by omega)
-  have hsubB : walls (B j) ⊆ BW (j + 1) := by
-    intro w hw; rw [BW]; apply mem_union_left; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hB1]; simp only [tNE, tNW, tSE] at hu ⊢; simp [hu, m], hwu⟩
-  have hsubNE : (walls (B j)).image (mapWall false false false (m, m)) ⊆ BW (j + 1) := by
-    rw [← walls_image_mapStick]; intro w hw; rw [BW]; apply mem_union_left
-    simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hB1]; simp only [tNE, tNW, tSE] at hu ⊢; simp [hu, m], hwu⟩
-  have hsubNW : (walls (B j)).image (mapWall false true false (-m, m)) ⊆ BW (j + 1) := by
-    rw [← walls_image_mapStick]; intro w hw; rw [BW]; apply mem_union_left
-    simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hB1]; simp only [tNE, tNW, tSE] at hu ⊢; simp [hu, m], hwu⟩
-  have hsubSE : (walls (B j)).image (mapWall true false true (m - 1, -m)) ⊆ BW (j + 1) := by
-    rw [← walls_image_mapStick]; intro w hw; rw [BW]; apply mem_union_left
-    simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hB1]; simp only [tNE, tNW, tSE] at hu ⊢; simp [hu, m], hwu⟩
-  have hsubL : Lwalls (2 * m) ⊆ BW (j + 1) := by
-    rw [BW, Nat.add_sub_cancel, h2m]; exact subset_union_right
-  -- Helper: any wall in BW (j + 1) comes from B j, NE, NW, SE, or Lwalls (2m)
-  have hno_int : ∀ w ∈ BW (j + 1),
-      (∃ u ∈ B j, w.1 ∈ occupied u ∧ (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u) ∨
-      (∃ u ∈ (B j).image (tNE m), w.1 ∈ occupied u ∧ (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u) ∨
-      (∃ u ∈ (B j).image (tNW m), w.1 ∈ occupied u ∧ (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u) ∨
-      (∃ u ∈ (B j).image (tSE m), w.1 ∈ occupied u ∧ (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u) ∨
-      w ∈ Lwalls (2 * m) := by
-    intro w hw
-    rw [BW, Nat.add_sub_cancel, h2m, mem_union] at hw
-    rcases hw with hwB | hwL
-    · rcases endpoints_of_mem_walls hwB with ⟨u, hu, hp1, hp2⟩
-      rw [hB1] at hu; simp only [mem_union] at hu
-      rcases hu with ((h1 | h2) | h3) | h4
-      · exact Or.inl ⟨u, h1, hp1, hp2⟩
-      · exact Or.inr (Or.inl ⟨u, h2, hp1, hp2⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨u, h3, hp1, hp2⟩))
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨u, h4, hp1, hp2⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr hwL)))
-  rw [mem_mainLayer_iff] at hb
-  rcases hb with rfl | rfl | rfl | rfl <;> dsimp only [faceW]
-  · -- Box 1: ⟨1 - 2m, 0, 1 - m, 1⟩ (height 1, width m)
-    refine ⟨by omega, by omega, ?_, ?_⟩
-    · intro w hw; rw [mem_rim_iff] at hw; try dsimp only at hw
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hw
-      · rcases hw with ⟨hy1, hy2, hx | hx⟩
-        · subst hx
-          have := hQ1.wall_left y (by omega) (by omega)
-          rw [BW]; apply mem_union_left; convert this using 1; simp [m]; omega
-        · subst hx; convert hsubB (hQ.wall_left y (by omega) (by omega)) using 1; simp; omega
-      · rcases hw with ⟨hx1, hx2, hy | hy⟩
-        · subst hy; exact hsubL (mem_Lwalls_iff.mpr (Or.inl ⟨rfl, rfl, by dsimp; omega, by dsimp; omega⟩))
-        · subst hy
-          have := hsubNW (mem_image_of_mem _ (hQ.wall_bot (-m - x - 1) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-    · rw [Finset.disjoint_left]; intro w hwin hwBW
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hwin
-      · rcases hno_int _ hwBW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | hwL
-        · have hb1 := hQ.b_bounds u hu _ hp1; have hb2 := hQ.b_bounds u hu _ hp2; simp only [Bool.false_eq_true, ↓reduceIte] at hb1 hb2; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tSE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rw [mem_Lwalls_iff] at hwL; simp at hwL; omega
-      · omega
-  · -- Box 2: ⟨-1, 1 - 2m, 0, 1 - m⟩ (width 1, height m)
-    refine ⟨by omega, by omega, ?_, ?_⟩
-    · intro w hw; rw [mem_rim_iff] at hw; try dsimp only at hw
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hw
-      · rcases hw with ⟨hy1, hy2, hx | hx⟩
-        · subst hx; exact hsubL (mem_Lwalls_iff.mpr (Or.inr ⟨rfl, rfl, by dsimp; omega, by dsimp; omega⟩))
-        · subst hx
-          have := hsubSE (mem_image_of_mem _ (hQ.wall_bot (-m - y - 1) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-      · rcases hw with ⟨hx1, hx2, hy | hy⟩
-        · subst hy
-          have := hQ1.wall_bot x (by omega) (by omega)
-          rw [BW]; apply mem_union_left; convert this using 1; simp [m]; omega
-        · subst hy; convert hsubB (hQ.wall_bot x (by omega) (by omega)) using 1; simp; omega
-    · rw [Finset.disjoint_left]; intro w hwin hwBW
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hwin
-      · omega
-      · rcases hno_int _ hwBW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | hwL
-        · have hb1 := hQ.b_bounds u hu _ hp1; have hb2 := hQ.b_bounds u hu _ hp2; simp only [Bool.false_eq_true, ↓reduceIte] at hb1 hb2; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tSE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rw [mem_Lwalls_iff] at hwL; simp at hwL; omega
-  · -- Box 3: ⟨-1, m, 1, 2m⟩ (width 2, height m)
-    refine ⟨by omega, by omega, ?_, ?_⟩
-    · intro w hw; rw [mem_rim_iff] at hw; try dsimp only at hw
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hw
-      · rcases hw with ⟨hy1, hy2, hx | hx⟩
-        · subst hx
-          have := hsubNW (mem_image_of_mem _ (hQ.wall_left (y - m) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-        · subst hx
-          have := hsubNE (mem_image_of_mem _ (hQ.wall_left (y - m) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-      · rcases hw with ⟨hx1, hx2, hy | hy⟩
-        · subst hy; exact hsubB (hQ.wall_top x (by omega) (by omega))
-        · subst hy
-          have := hQ1.wall_top x (by omega) (by omega)
-          rw [BW]; apply mem_union_left; convert this using 1; simp [m]; omega
-    · rw [Finset.disjoint_left]; intro w hwin hwBW
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hwin
-      · -- Vertical wall at x = 0, m ≤ y < 2m: check endpoints (0, y) and (0, y + 1)!
-        rcases hno_int _ hwBW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | hwL
-        · have hb2 := hQ.b_bounds u hu _ hp2; simp only [Bool.false_eq_true, ↓reduceIte] at hb2; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tSE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rw [mem_Lwalls_iff] at hwL; simp at hwL; omega
-      · -- Horizontal wall at x ∈ {-1, 0}, m < y < 2m: either (0, y) is an endpoint!
-        rcases hno_int _ hwBW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | hwL
-        · have hb1 := hQ.b_bounds u hu _ hp1; simp only [Bool.false_eq_true, ↓reduceIte] at hb1; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNW, occupied_mapStick, mem_image] at hp2; rcases hp2 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tSE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rw [mem_Lwalls_iff] at hwL; simp at hwL; omega
-  · -- Box 4: ⟨m - 1, -1, 2m - 1, 1⟩ (width m, height 2)
-    refine ⟨by omega, by omega, ?_, ?_⟩
-    · intro w hw; rw [mem_rim_iff] at hw; try dsimp only at hw
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hw
-      · rcases hw with ⟨hy1, hy2, hx | hx⟩
-        · subst hx; exact hsubB (hQ.wall_right y (by omega) (by omega))
-        · subst hx
-          have := hQ1.wall_right y (by omega) (by omega)
-          rw [BW]; apply mem_union_left; convert this using 1; simp [m]; omega
-      · rcases hw with ⟨hx1, hx2, hy | hy⟩
-        · subst hy
-          have := hsubSE (mem_image_of_mem _ (hQ.wall_left (x - m + 1) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-        · subst hy
-          have := hsubNE (mem_image_of_mem _ (hQ.wall_bot (x - m) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-    · rw [Finset.disjoint_left]; intro w hwin hwBW
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hwin
-      · -- Vertical wall at m ≤ x < 2m - 1, y ∈ {-1, 0}
-        rcases hno_int _ hwBW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | hwL
-        · have hb1 := hQ.b_bounds u hu _ hp1; simp only [Bool.false_eq_true, ↓reduceIte] at hb1; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tSE, occupied_mapStick, mem_image] at hp2; rcases hp2 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rw [mem_Lwalls_iff] at hwL; simp at hwL; omega
-      · -- Horizontal wall at y = 0, m - 1 ≤ x < 2m - 1
-        rcases hno_int _ hwBW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | hwL
-        · have hb2 := hQ.b_bounds u hu _ hp2; simp only [Bool.false_eq_true, ↓reduceIte] at hb2; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tNW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-          rw [tSE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-          have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rw [mem_Lwalls_iff] at hwL; simp at hwL; omega
+lemma hiddenCross_isHidden (s : ℕ) (g : Iso) : IsHidden s (hiddenCross s g) :=
+  ⟨g.sw, g.fx, g.fy, g.p, rfl⟩
 
-/-- Face preservation for each of the four sub-blocks of `BW (j + 1)`. -/
-lemma faceW_BW_lift {j : ℕ} (hj : 2 ≤ j) {b : Box}
-    (hb : faceW (BW j) b) (hcells : ∀ c, inBox b c → inLPoly ((2 : ℤ) ^ (j - 1)) c) :
-    let m : ℤ := (2 : ℤ) ^ (j - 1)
-    faceW (BW (j + 1)) b ∧
-    faceW (BW (j + 1)) (bNE m b) ∧
-    faceW (BW (j + 1)) (bNW m b) ∧
-    faceW (BW (j + 1)) (bSE m b) := by
-  have hm := two_le_pow_sub_one hj
-  have h2m : (2 : ℤ) ^ j = 2 * (2 : ℤ) ^ (j - 1) := pow_succ_eq_two_mul_int (by omega)
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have h2m1 : (2 : ℤ) ^ (j + 1 - 1) = 2 * m := by rw [Nat.add_sub_cancel]; exact h2m
-  have hQ := QInv_all j hj
-  have hB1 : B (j + 1) = B j ∪ (B j).image (tNE m) ∪ (B j).image (tNW m) ∪ (B j).image (tSE m) :=
-    B_succ j (by omega)
-  have hbx := hb.1; have hby := hb.2.1
-  have hbl := hcells (b.x₀, b.y₀) ⟨le_rfl, hbx, le_rfl, hby⟩
-  have htr := hcells (b.x₁ - 1, b.y₁ - 1) ⟨by omega, by omega, by omega, by omega⟩
-  have hb_box : -m + 1 ≤ b.x₀ ∧ b.x₁ ≤ m - 1 ∧ -m + 1 ≤ b.y₀ ∧ b.y₁ ≤ m ∧
-      (b.y₀ < 0 → -1 ≤ b.x₀) ∧ (b.x₀ < -1 → 0 ≤ b.y₀) := by
-    simp only [inLPoly] at hbl htr
-    omega
-  have hBW_sub : BW j ⊆ BW (j + 1) := by
-    intro w hw; rw [BW, mem_union] at hw
-    rw [BW, Nat.add_sub_cancel, h2m, mem_union]
-    rcases hw with hwB | hwL
-    · left; simp only [walls, mem_biUnion] at hwB ⊢
-      rcases hwB with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hB1]; simp only [tNE, tNW, tSE] at hu ⊢; simp [hu, m], hwu⟩
-    · right; rw [mem_Lwalls_iff] at hwL ⊢
-      rcases hwL with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩
-      · left; exact ⟨h1, h2, by omega, h4⟩
-      · right; exact ⟨h1, h2, by omega, h4⟩
-  have hBW_NE : (BW j).image (mapWall false false false (m, m)) ⊆ BW (j + 1) := by
-    intro w hw; rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [BW, mem_union] at hw0
-    rw [BW, Nat.add_sub_cancel, h2m, mem_union]; left
-    rcases hw0 with hwB | hwL
-    · have : mapWall false false false (m, m) w0 ∈ walls ((B j).image (tNE m)) := by
-        rw [tNE, walls_image_mapStick]; exact mem_image_of_mem _ hwB
-      simp only [walls, mem_biUnion] at this ⊢
-      rcases this with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hB1]; simp only [tNE, tNW, tSE] at hu ⊢; simp [hu, m], hwu⟩
-    · rw [mem_Lwalls_iff] at hwL
-      rcases w0 with ⟨⟨x, y⟩, o⟩
-      dsimp only at hwL
-      rcases hwL with ⟨rfl, rfl, hx1, hx2⟩ | ⟨rfl, rfl, hy1, hy2⟩
-      · have hw1 := hQ.wall_top (m + x) (by omega) (by omega)
-        simp only [walls, mem_biUnion] at hw1 ⊢
-        rcases hw1 with ⟨u, hu, hwu⟩
-        refine ⟨u, by rw [hB1]; simp [hu], ?_⟩
-        convert hwu using 1; simp [mapWall, mapPt, m]
-      · have hw1 := hQ.wall_right (m + y) (by omega) (by omega)
-        simp only [walls, mem_biUnion] at hw1 ⊢
-        rcases hw1 with ⟨u, hu, hwu⟩
-        refine ⟨u, by rw [hB1]; simp [hu], ?_⟩
-        convert hwu using 1; simp [mapWall, mapPt]; omega
-  have hBW_NW : (BW j).image (mapWall false true false (-m, m)) ⊆ BW (j + 1) := by
-    intro w hw; rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [BW, mem_union] at hw0
-    rw [BW, Nat.add_sub_cancel, h2m, mem_union]; left
-    rcases hw0 with hwB | hwL
-    · have : mapWall false true false (-m, m) w0 ∈ walls ((B j).image (tNW m)) := by
-        rw [tNW, walls_image_mapStick]; exact mem_image_of_mem _ hwB
-      simp only [walls, mem_biUnion] at this ⊢
-      rcases this with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hB1]; simp only [tNE, tNW, tSE] at hu ⊢; simp [hu, m], hwu⟩
-    · rw [mem_Lwalls_iff] at hwL
-      rcases w0 with ⟨⟨x, y⟩, o⟩
-      dsimp only at hwL
-      rcases hwL with ⟨rfl, rfl, hx1, hx2⟩ | ⟨rfl, rfl, hy1, hy2⟩
-      · have hw1 := hQ.wall_top (-m - x - 1) (by omega) (by omega)
-        simp only [walls, mem_biUnion] at hw1 ⊢
-        rcases hw1 with ⟨u, hu, hwu⟩
-        refine ⟨u, by rw [hB1]; simp [hu], ?_⟩
-        convert hwu using 1; simp [mapWall, mapPt]; omega
-      · have hw1 := hQ.wall_left (m + y) (by omega) (by omega)
-        simp only [walls, mem_biUnion] at hw1 ⊢
-        rcases hw1 with ⟨u, hu, hwu⟩
-        refine ⟨u, by rw [hB1]; simp [hu], ?_⟩
-        convert hwu using 1; simp [mapWall, mapPt]; omega
-  have hBW_SE : (BW j).image (mapWall true false true (m - 1, -m)) ⊆ BW (j + 1) := by
-    intro w hw; rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩
-    rw [BW, mem_union] at hw0
-    rw [BW, Nat.add_sub_cancel, h2m, mem_union]; left
-    rcases hw0 with hwB | hwL
-    · have : mapWall true false true (m - 1, -m) w0 ∈ walls ((B j).image (tSE m)) := by
-        rw [tSE, walls_image_mapStick]; exact mem_image_of_mem _ hwB
-      simp only [walls, mem_biUnion] at this ⊢
-      rcases this with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hB1]; simp only [tNE, tNW, tSE] at hu ⊢; simp [hu, m], hwu⟩
-    · rw [mem_Lwalls_iff] at hwL
-      rcases w0 with ⟨⟨x, y⟩, o⟩
-      dsimp only at hwL
-      rcases hwL with ⟨rfl, rfl, hx1, hx2⟩ | ⟨rfl, rfl, hy1, hy2⟩
-      · have hw1 := hQ.wall_right (-m - x - 1) (by omega) (by omega)
-        simp only [walls, mem_biUnion] at hw1 ⊢
-        rcases hw1 with ⟨u, hu, hwu⟩
-        refine ⟨u, by rw [hB1]; simp [hu], ?_⟩
-        convert hwu using 1; simp [mapWall, mapPt]; omega
-      · have hw1 := hQ.wall_bot (m - 1 + y) (by omega) (by omega)
-        simp only [walls, mem_biUnion] at hw1 ⊢
-        rcases hw1 with ⟨u, hu, hwu⟩
-        refine ⟨u, by rw [hB1]; simp [hu], ?_⟩
-        convert hwu using 1; simp [mapWall, mapPt]; omega
-  -- Helper: split any wall in BW (j + 1) into its 5 sources
-  have hsplit : ∀ w ∈ BW (j + 1),
-      w ∈ walls (B j) ∨ w ∈ walls ((B j).image (tNE m)) ∨
-      w ∈ walls ((B j).image (tNW m)) ∨ w ∈ walls ((B j).image (tSE m)) ∨
-      w ∈ Lwalls (2 * m) := by
-    intro w hw; rw [BW, Nat.add_sub_cancel, h2m, mem_union] at hw
-    rcases hw with hwB | hwL
-    · simp only [walls, mem_biUnion] at hwB
-      rcases hwB with ⟨u, hu, hwu⟩
-      rw [hB1] at hu; simp only [mem_union] at hu
-      rcases hu with ((h1 | h2) | h3) | h4
-      · exact Or.inl (mem_biUnion.mpr ⟨u, h1, hwu⟩)
-      · exact Or.inr (Or.inl (mem_biUnion.mpr ⟨u, h2, hwu⟩))
-      · exact Or.inr (Or.inr (Or.inl (mem_biUnion.mpr ⟨u, h3, hwu⟩)))
-      · exact Or.inr (Or.inr (Or.inr (Or.inl (mem_biUnion.mpr ⟨u, h4, hwu⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr hwL)))
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · -- Inner b
-    refine ⟨hb.1, hb.2.1, hb.2.2.1.trans hBW_sub, ?_⟩
-    rw [Finset.disjoint_left]; intro w hwin hwBW
-    rcases hsplit w hwBW with h1 | h2 | h3 | h4 | h5
-    · exact Finset.disjoint_left.mp hb.2.2.2 hwin (mem_union_left _ h1)
-    · rcases endpoints_of_mem_walls h2 with ⟨_, hu, hp1, _⟩
-      rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [tNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-      have := hQ.b_bounds u0 hu0 q hq
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin hEq <;> omega
-    · rcases endpoints_of_mem_walls h3 with ⟨_, hu, hp1, hp2⟩
-      rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [tNW, occupied_mapStick, mem_image] at hp1 hp2
-      rcases hp1 with ⟨q1, hq1, hEq1⟩; rcases hp2 with ⟨q2, hq2, hEq2⟩
-      have := hQ.b_bounds u0 hu0 q1 hq1; have := hQ.b_bounds u0 hu0 q2 hq2
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin hEq1 hEq2 <;> omega
-    · rcases endpoints_of_mem_walls h4 with ⟨_, hu, hp1, hp2⟩
-      rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [tSE, occupied_mapStick, mem_image] at hp1 hp2
-      rcases hp1 with ⟨q1, hq1, hEq1⟩; rcases hp2 with ⟨q2, hq2, hEq2⟩
-      have := hQ.b_bounds u0 hu0 q1 hq1; have := hQ.b_bounds u0 hu0 q2 hq2
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin hEq1 hEq2 <;> omega
-    · rw [mem_interiorWalls_iff] at hwin; rw [mem_Lwalls_iff] at h5
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o
-      · simp at hwin h5
-        exact Finset.disjoint_left.mp hb.2.2.2 (mem_interiorWalls_vert hwin.1 hwin.2.1 hwin.2.2.1 hwin.2.2.2)
-          (mem_union_right _ (mem_Lwalls_iff.mpr (Or.inr ⟨rfl, h5.1, by dsimp; omega, h5.2.2⟩)))
-      · simp at hwin h5
-        exact Finset.disjoint_left.mp hb.2.2.2 (mem_interiorWalls_horiz hwin.1 hwin.2.1 hwin.2.2.1 hwin.2.2.2)
-          (mem_union_right _ (mem_Lwalls_iff.mpr (Or.inl ⟨rfl, h5.1, by dsimp; omega, h5.2.2⟩)))
-  · -- bNE m b
-    have hmap := faceW_image_mapWall false false false (m, m) hb
-    refine ⟨hmap.1, hmap.2.1, hmap.2.2.1.trans hBW_NE, ?_⟩
-    rw [Finset.disjoint_left]; intro w hwin hwBW
-    have hwin' : w ∈ interiorWalls (bNE m b) := hwin
-    rw [mem_interiorWalls_iff] at hwin'
-    rcases hsplit w hwBW with h1 | h2 | h3 | h4 | h5
-    · by_cases hL : invWall false false false (m, m) w ∈ Lwalls m
-      · exact Finset.disjoint_left.mp hmap.2.2.2 hwin
-          (by rw [← mapWall_invWall false false false (m, m) w]; exact mem_image_of_mem _ (mem_union_right _ hL))
-      · rw [mem_Lwalls_iff] at hL
-        rcases endpoints_of_mem_walls h1 with ⟨u, hu, hp1, hp2⟩
-        rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte, invWall, invPt, Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true, true_and, false_and, or_false, false_or, eq_self] at hp1 hp2 hL <;> have hb1 := hQ.b_bounds u hu _ hp1 <;> have hb2 := hQ.b_bounds u hu _ hp2 <;> simp only [bNE, place, Bool.false_eq_true, ↓reduceIte] at hwin' <;> dsimp only at * <;> (rcases not_and_or.mp hL with hL | hL) <;> first | omega | (rcases not_and_or.mp hL with hL | hL <;> omega)
-    · rw [tNE, walls_image_mapStick] at h2
-      exact Finset.disjoint_left.mp hmap.2.2.2 hwin (image_subset_image subset_union_left h2)
-    · rcases endpoints_of_mem_walls h3 with ⟨_, hu, hp1, _⟩
-      rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [tNW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-      have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bNE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-    · rcases endpoints_of_mem_walls h4 with ⟨_, hu, hp1, hp2⟩
-      rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [tSE, occupied_mapStick, mem_image] at hp1 hp2
-      rcases hp1 with ⟨q1, hq1, hEq1⟩; rcases hp2 with ⟨q2, hq2, hEq2⟩
-      have := hQ.b_bounds u0 hu0 q1 hq1; have := hQ.b_bounds u0 hu0 q2 hq2
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bNE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq1 hEq2 <;> omega
-    · rw [mem_Lwalls_iff] at h5
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bNE, place, Bool.false_eq_true, ↓reduceIte] at hwin' h5 <;> omega
-  · -- bNW m b
-    have hmap := faceW_image_mapWall false true false (-m, m) hb
-    refine ⟨hmap.1, hmap.2.1, hmap.2.2.1.trans hBW_NW, ?_⟩
-    rw [Finset.disjoint_left]; intro w hwin hwBW
-    have hwin' : w ∈ interiorWalls (bNW m b) := hwin
-    rw [mem_interiorWalls_iff] at hwin'
-    rcases hsplit w hwBW with h1 | h2 | h3 | h4 | h5
-    · by_cases hL : invWall false true false (-m, m) w ∈ Lwalls m
-      · exact Finset.disjoint_left.mp hmap.2.2.2 hwin
-          (by rw [← mapWall_invWall false true false (-m, m) w]; exact mem_image_of_mem _ (mem_union_right _ hL))
-      · rw [mem_Lwalls_iff] at hL
-        rcases endpoints_of_mem_walls h1 with ⟨u, hu, hp1, hp2⟩
-        rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte, invWall, invPt, Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true, true_and, false_and, or_false, false_or, eq_self] at hp1 hp2 hL <;> have hb1 := hQ.b_bounds u hu _ hp1 <;> have hb2 := hQ.b_bounds u hu _ hp2 <;> simp only [bNW, place, Bool.false_eq_true, ↓reduceIte] at hwin' <;> dsimp only at * <;> (rcases not_and_or.mp hL with hL | hL) <;> first | omega | (rcases not_and_or.mp hL with hL | hL <;> omega)
-    · rcases endpoints_of_mem_walls h2 with ⟨_, hu, hp1, _⟩
-      rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [tNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-      have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bNW, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-    · rw [tNW, walls_image_mapStick] at h3
-      exact Finset.disjoint_left.mp hmap.2.2.2 hwin (image_subset_image subset_union_left h3)
-    · rcases endpoints_of_mem_walls h4 with ⟨_, hu, hp1, hp2⟩
-      rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [tSE, occupied_mapStick, mem_image] at hp1 hp2
-      rcases hp1 with ⟨q1, hq1, hEq1⟩; rcases hp2 with ⟨q2, hq2, hEq2⟩
-      have := hQ.b_bounds u0 hu0 q1 hq1; have := hQ.b_bounds u0 hu0 q2 hq2
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bNW, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq1 hEq2 <;> omega
-    · rw [mem_Lwalls_iff] at h5
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bNW, place, Bool.false_eq_true, ↓reduceIte] at hwin' h5 <;> omega
-  · -- bSE m b
-    have hmap := faceW_image_mapWall true false true (m - 1, -m) hb
-    refine ⟨hmap.1, hmap.2.1, hmap.2.2.1.trans hBW_SE, ?_⟩
-    rw [Finset.disjoint_left]; intro w hwin hwBW
-    have hwin' : w ∈ interiorWalls (bSE m b) := hwin
-    rw [mem_interiorWalls_iff] at hwin'
-    rcases hsplit w hwBW with h1 | h2 | h3 | h4 | h5
-    · by_cases hL : invWall true false true (m - 1, -m) w ∈ Lwalls m
-      · exact Finset.disjoint_left.mp hmap.2.2.2 hwin
-          (by rw [← mapWall_invWall true false true (m - 1, -m) w]; exact mem_image_of_mem _ (mem_union_right _ hL))
-      · rw [mem_Lwalls_iff] at hL
-        rcases endpoints_of_mem_walls h1 with ⟨u, hu, hp1, hp2⟩
-        rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte, invWall, invPt, Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true, true_and, false_and, or_false, false_or, eq_self] at hp1 hp2 hL <;> have hb1 := hQ.b_bounds u hu _ hp1 <;> have hb2 := hQ.b_bounds u hu _ hp2 <;> simp only [bSE, place, Bool.false_eq_true, ↓reduceIte] at hwin' <;> dsimp only at * <;> (rcases not_and_or.mp hL with hL | hL) <;> first | omega | (rcases not_and_or.mp hL with hL | hL <;> omega)
-    · rcases endpoints_of_mem_walls h2 with ⟨_, hu, hp1, hp2⟩
-      rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [tNE, occupied_mapStick, mem_image] at hp1 hp2
-      rcases hp1 with ⟨q1, hq1, hEq1⟩; rcases hp2 with ⟨q2, hq2, hEq2⟩
-      have := hQ.b_bounds u0 hu0 q1 hq1; have := hQ.b_bounds u0 hu0 q2 hq2
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bSE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq1 hEq2 <;> omega
-    · rcases endpoints_of_mem_walls h3 with ⟨_, hu, hp1, _⟩
-      rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [tNW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩
-      have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bSE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-    · rw [tSE, walls_image_mapStick] at h4
-      exact Finset.disjoint_left.mp hmap.2.2.2 hwin (image_subset_image subset_union_left h4)
-    · rw [mem_Lwalls_iff] at h5
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bSE, place, Bool.false_eq_true, ↓reduceIte] at hwin' h5 <;> omega
+lemma isHidden_image (s : ℕ) (g : Iso) {h : Finset Box} (hh : IsHidden s h) :
+    IsHidden s (h.image g.applyBox) := by
+  rcases hh with ⟨u, v, w, p, rfl⟩
+  let k : Iso := ⟨u, v, w, p⟩
+  refine ⟨(g.comp k).sw, (g.comp k).fx, (g.comp k).fy, (g.comp k).p, ?_⟩
+  ext b
+  simp only [mem_image]
+  constructor
+  · rintro ⟨_, ⟨b0, hb0, rfl⟩, rfl⟩
+    exact ⟨b0, hb0, g.applyBox_comp k b0⟩
+  · rintro ⟨b0, hb0, rfl⟩
+    exact ⟨k.applyBox b0, ⟨b0, hb0, rfl⟩, (g.applyBox_comp k b0).symm⟩
 
-/-- Inductive invariant for the cross decomposition of `B j + Lwalls (2^(j-1))` (`j ≥ 2`). -/
-structure BDecompInv (j : ℕ) : Prop where
-  all_faces : ∀ g ∈ groupsB j, ∀ b ∈ g, faceW (BW j) b
-  all_cells_in : ∀ g ∈ groupsB j, ∀ b ∈ g, ∀ c, inBox b c → inLPoly ((2 : ℤ) ^ (j - 1)) c
-  cover_cells : ∀ c, inLPoly ((2 : ℤ) ^ (j - 1)) c → ∃ g ∈ groupsB j, ∃ b ∈ g, inBox b c
-  cell_disjoint_groups : ∀ g₁ ∈ groupsB j, ∀ g₂ ∈ groupsB j, g₁ ≠ g₂ →
-    ∀ b₁ ∈ g₁, ∀ b₂ ∈ g₂, ∀ c, ¬ (inBox b₁ c ∧ inBox b₂ c)
-  frozen_spec : ∀ g ∈ frozenB j, ∃ s : ℕ, 0 < s ∧ s < j - 1 ∧ g.card = 4 * s ∧ IsHidden s g
-  main_not_mem_frozen : mainB j ∉ frozenB j
-  card_filter : ∀ s : ℕ, 1 ≤ s → s ≤ j - 2 →
-    ((groupsB j).filter fun g => g.card = 4 * s).card = 3 * 4 ^ (j - 2 - s)
-  card_total : (groupsB j).card = 4 ^ (j - 2)
-
-lemma BDecompInv_two : BDecompInv 2 := by
-  have hmain : mainB 2 = {⟨-1, 0, 0, 1⟩, ⟨-1, -1, 0, 0⟩, ⟨-1, 1, 1, 2⟩, ⟨0, -1, 1, 1⟩} := by
-    decide
-  have hfaces : ∀ b ∈ mainB 2, faceW (BW 2) b := by
-    intro b hb
-    rw [hmain] at hb
-    simp only [mem_insert, mem_singleton] at hb
-    have hdec : faceW (BW 2) ⟨-1, 0, 0, 1⟩ ∧ faceW (BW 2) ⟨-1, -1, 0, 0⟩ ∧
-        faceW (BW 2) ⟨-1, 1, 1, 2⟩ ∧ faceW (BW 2) ⟨0, -1, 1, 1⟩ := by
-      refine ⟨⟨by decide, by decide, by decide, by decide⟩,
-              ⟨by decide, by decide, by decide, by decide⟩,
-              ⟨by decide, by decide, by decide, by decide⟩,
-              ⟨by decide, by decide, by decide, by decide⟩⟩
-    rcases hb with rfl | rfl | rfl | rfl <;> tauto
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro g hg b hb
-    simp only [groupsB, frozenB_two, insert_empty_eq, mem_singleton] at hg
-    subst hg; exact hfaces b hb
-  · intro g hg b hb c hc
-    simp only [groupsB, frozenB_two, insert_empty_eq, mem_singleton] at hg
-    subst hg; rw [hmain] at hb
-    simp only [mem_insert, mem_singleton] at hb
-    simp only [inBox, inLPoly] at hc ⊢
-    rcases hb with rfl | rfl | rfl | rfl <;> dsimp only at hc <;> norm_num <;> omega
-  · intro c hc
-    simp only [inLPoly] at hc; norm_num at hc
-    refine ⟨mainB 2, by simp [groupsB], ?_⟩
-    by_cases hy0 : 0 ≤ c.2
-    · by_cases hy1 : c.2 = 0
-      · by_cases hx : c.1 = -1
-        · exact ⟨⟨-1, 0, 0, 1⟩, by rw [hmain]; simp, by simp [inBox]; omega⟩
-        · exact ⟨⟨0, -1, 1, 1⟩, by rw [hmain]; simp, by simp [inBox]; omega⟩
-      · exact ⟨⟨-1, 1, 1, 2⟩, by rw [hmain]; simp, by simp [inBox]; omega⟩
-    · by_cases hx : c.1 = -1
-      · exact ⟨⟨-1, -1, 0, 0⟩, by rw [hmain]; simp, by simp [inBox]; omega⟩
-      · exact ⟨⟨0, -1, 1, 1⟩, by rw [hmain]; simp, by simp [inBox]; omega⟩
-  · intro g₁ hg₁ g₂ hg₂ hne
-    simp only [groupsB, frozenB_two, insert_empty_eq, mem_singleton] at hg₁ hg₂
-    exact absurd (hg₁.trans hg₂.symm) hne
-  · intro g hg; simp [frozenB_two] at hg
-  · simp [frozenB_two]
-  · intro s hs1 hs2; omega
-  · simp [groupsB, frozenB_two]
-
-lemma BDecompInv_succ {j : ℕ} (hj : 2 ≤ j) (h : BDecompInv j) : BDecompInv (j + 1) := by
-  have hm := two_le_pow_sub_one hj
-  have h2m : (2 : ℤ) ^ j = 2 * (2 : ℤ) ^ (j - 1) := pow_succ_eq_two_mul_int (by omega)
-  set m : ℤ := (2 : ℤ) ^ (j - 1) with hm_def
-  have h2m1 : (2 : ℤ) ^ (j + 1 - 1) = 2 * m := by rw [Nat.add_sub_cancel]; exact h2m
-  have hfrz := frozenB_succ j hj
-  -- Cell disjointness among the 5 sub-regions of LPoly (2m)
-  have hreg_disj : ∀ c : Pt,
-      (inLPoly m c → ¬ inLPoly m (c.1 - m, c.2 - m) ∧ ¬ inLPoly m (-m - c.1 - 1, c.2 - m) ∧
-        ¬ inLPoly m (-m - c.2 - 1, c.1 - m + 1) ∧ ∀ b ∈ mainLayer (j - 1), ¬ inBox b c) ∧
-      (inLPoly m (c.1 - m, c.2 - m) → ¬ inLPoly m (-m - c.1 - 1, c.2 - m) ∧
-        ¬ inLPoly m (-m - c.2 - 1, c.1 - m + 1) ∧ ∀ b ∈ mainLayer (j - 1), ¬ inBox b c) ∧
-      (inLPoly m (-m - c.1 - 1, c.2 - m) →
-        ¬ inLPoly m (-m - c.2 - 1, c.1 - m + 1) ∧ ∀ b ∈ mainLayer (j - 1), ¬ inBox b c) ∧
-      (inLPoly m (-m - c.2 - 1, c.1 - m + 1) → ∀ b ∈ mainLayer (j - 1), ¬ inBox b c) := by
-    intro c
-    have hML : ∀ b ∈ mainLayer (j - 1), inBox b c →
-        (1 - 2 * m ≤ c.1 ∧ c.1 < 1 - m ∧ c.2 = 0) ∨
-        (c.1 = -1 ∧ 1 - 2 * m ≤ c.2 ∧ c.2 < 1 - m) ∨
-        (-1 ≤ c.1 ∧ c.1 < 1 ∧ m ≤ c.2 ∧ c.2 < 2 * m) ∨
-        (m - 1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ -1 ≤ c.2 ∧ c.2 < 1) := by
-      intro b hb hc; rw [mem_mainLayer_iff] at hb
-      simp only [inBox] at hc
-      rcases hb with rfl | rfl | rfl | rfl <;> dsimp only at hc <;> omega
-    refine ⟨fun h1 => ⟨by simp only [inLPoly] at h1 ⊢; omega, by simp only [inLPoly] at h1 ⊢; omega,
-        by simp only [inLPoly] at h1 ⊢; omega, fun b hb hc => by have := hML b hb hc; simp only [inLPoly] at h1; omega⟩,
-      fun h2 => ⟨by simp only [inLPoly] at h2 ⊢; omega, by simp only [inLPoly] at h2 ⊢; omega,
-        fun b hb hc => by have := hML b hb hc; simp only [inLPoly] at h2; omega⟩,
-      fun h3 => ⟨by simp only [inLPoly] at h3 ⊢; omega,
-        fun b hb hc => by have := hML b hb hc; simp only [inLPoly] at h3; omega⟩,
-      fun h4 b hb hc => by have := hML b hb hc; simp only [inLPoly] at h4; omega⟩
-  -- Helper: every group in groupsB j is nonempty (so it has at least one box with at least one cell!)
-  have hgroup_cell : ∀ g ∈ groupsB j, ∃ b ∈ g, ∃ c, inBox b c := by
-    intro g hg
-    have hcard_pos : 0 < g.card := by
-      rcases mem_insert.mp hg with rfl | hgf
-      · rw [mainB_card]; omega
-      · rcases h.frozen_spec g hgf with ⟨s, hs, _, hcard, _⟩; omega
-    rcases Finset.card_pos.mp hcard_pos with ⟨b, hb⟩
-    have hf := h.all_faces g hg b hb
-    exact ⟨b, hb, (b.x₀, b.y₀), le_rfl, hf.1, le_rfl, hf.2.1⟩
-  -- Pairwise disjointness of the 4 pieces of frozenB (j + 1)
-  have hfrz_disj :
-      Disjoint (frozenB j) ((groupsB j).image (Finset.image (bNE m))) ∧
-      Disjoint (frozenB j) ((groupsB j).image (Finset.image (bNW m))) ∧
-      Disjoint (frozenB j) ((groupsB j).image (Finset.image (bSE m))) ∧
-      Disjoint ((groupsB j).image (Finset.image (bNE m))) ((groupsB j).image (Finset.image (bNW m))) ∧
-      Disjoint ((groupsB j).image (Finset.image (bNE m))) ((groupsB j).image (Finset.image (bSE m))) ∧
-      Disjoint ((groupsB j).image (Finset.image (bNW m))) ((groupsB j).image (Finset.image (bSE m))) := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [Finset.disjoint_left]; intro g hg1 hg2
-      rcases mem_image.mp hg2 with ⟨g0, hg0, rfl⟩
-      rcases hgroup_cell g0 hg0 with ⟨b0, hb0, c0, hc0⟩
-      have h1 := h.all_cells_in _ (mem_insert_of_mem hg1) (bNE m b0) (mem_image_of_mem _ hb0)
-        (c0.1 + m, c0.2 + m) ((inBox_bNE m b0 _).mpr (by simpa using hc0))
-      have h2 := h.all_cells_in g0 hg0 b0 hb0 c0 hc0
-      have := (hreg_disj (c0.1 + m, c0.2 + m)).1 h1
-      exact this.1 (by simpa using h2)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2
-      rcases mem_image.mp hg2 with ⟨g0, hg0, rfl⟩
-      rcases hgroup_cell g0 hg0 with ⟨b0, hb0, c0, hc0⟩
-      have h1 := h.all_cells_in _ (mem_insert_of_mem hg1) (bNW m b0) (mem_image_of_mem _ hb0)
-        (-m - c0.1 - 1, c0.2 + m) ((inBox_bNW m b0 _).mpr (by convert hc0 using 2 <;> omega))
-      have h2 := h.all_cells_in g0 hg0 b0 hb0 c0 hc0
-      have := (hreg_disj (-m - c0.1 - 1, c0.2 + m)).1 h1
-      exact this.2.1 (by convert h2 using 2 <;> omega)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2
-      rcases mem_image.mp hg2 with ⟨g0, hg0, rfl⟩
-      rcases hgroup_cell g0 hg0 with ⟨b0, hb0, c0, hc0⟩
-      have h1 := h.all_cells_in _ (mem_insert_of_mem hg1) (bSE m b0) (mem_image_of_mem _ hb0)
-        (c0.2 + m - 1, -m - c0.1 - 1) ((inBox_bSE m b0 _).mpr (by convert hc0 using 2 <;> omega))
-      have h2 := h.all_cells_in g0 hg0 b0 hb0 c0 hc0
-      have := (hreg_disj (c0.2 + m - 1, -m - c0.1 - 1)).1 h1
-      exact this.2.2.1 (by convert h2 using 2 <;> omega)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2
-      rcases mem_image.mp hg1 with ⟨g1, hg1', rfl⟩
-      rcases mem_image.mp hg2 with ⟨g2, hg2', hEq⟩
-      rcases hgroup_cell g1 hg1' with ⟨b1, hb1, c1, hc1⟩
-      have hmem : bNE m b1 ∈ g2.image (bNW m) := hEq ▸ mem_image_of_mem _ hb1
-      rcases mem_image.mp hmem with ⟨b2, hb2, hbEq⟩
-      have hc2 : inBox (bNW m b2) (c1.1 + m, c1.2 + m) := hbEq ▸ (inBox_bNE m b1 _).mpr (by simpa using hc1)
-      have h1 := h.all_cells_in g1 hg1' b1 hb1 c1 hc1
-      have h2 := h.all_cells_in g2 hg2' b2 hb2 _ ((inBox_bNW m b2 _).mp hc2)
-      exact (hreg_disj (c1.1 + m, c1.2 + m)).2.1 (by simpa using h1) |>.1 h2
-    · rw [Finset.disjoint_left]; intro g hg1 hg2
-      rcases mem_image.mp hg1 with ⟨g1, hg1', rfl⟩
-      rcases mem_image.mp hg2 with ⟨g2, hg2', hEq⟩
-      rcases hgroup_cell g1 hg1' with ⟨b1, hb1, c1, hc1⟩
-      have hmem : bNE m b1 ∈ g2.image (bSE m) := hEq ▸ mem_image_of_mem _ hb1
-      rcases mem_image.mp hmem with ⟨b2, hb2, hbEq⟩
-      have hc2 : inBox (bSE m b2) (c1.1 + m, c1.2 + m) := hbEq ▸ (inBox_bNE m b1 _).mpr (by simpa using hc1)
-      have h1 := h.all_cells_in g1 hg1' b1 hb1 c1 hc1
-      have h2 := h.all_cells_in g2 hg2' b2 hb2 _ ((inBox_bSE m b2 _).mp hc2)
-      exact (hreg_disj (c1.1 + m, c1.2 + m)).2.1 (by simpa using h1) |>.2.1 h2
-    · rw [Finset.disjoint_left]; intro g hg1 hg2
-      rcases mem_image.mp hg1 with ⟨g1, hg1', rfl⟩
-      rcases mem_image.mp hg2 with ⟨g2, hg2', hEq⟩
-      rcases hgroup_cell g1 hg1' with ⟨b1, hb1, c1, hc1⟩
-      have hmem : bNW m b1 ∈ g2.image (bSE m) := hEq ▸ mem_image_of_mem _ hb1
-      rcases mem_image.mp hmem with ⟨b2, hb2, hbEq⟩
-      have hc2 : inBox (bSE m b2) (-m - c1.1 - 1, c1.2 + m) :=
-        hbEq ▸ (inBox_bNW m b1 _).mpr (by convert hc1 using 2 <;> omega)
-      have h1 := h.all_cells_in g1 hg1' b1 hb1 c1 hc1
-      have h2 := h.all_cells_in g2 hg2' b2 hb2 _ ((inBox_bSE m b2 _).mp hc2)
-      exact (hreg_disj (-m - c1.1 - 1, c1.2 + m)).2.2.1 (by convert h1 using 2 <;> omega) |>.1 h2
-  -- Frozen spec for j + 1
-  have hfrz_spec : ∀ g ∈ frozenB (j + 1), ∃ s : ℕ, 0 < s ∧ s < j ∧ g.card = 4 * s ∧ IsHidden s g := by
-    intro g hg
-    rw [hfrz] at hg; simp only [mem_union, mem_image] at hg
-    rcases hg with ((h1 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩
-    · rcases h.frozen_spec g h1 with ⟨s, hs1, hs2, hcard, hhid⟩
-      exact ⟨s, hs1, by omega, hcard, hhid⟩
-    · rcases mem_insert.mp hg0 with rfl | hgf
-      · exact ⟨j - 1, by omega, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), mainB_card],
-          isHidden_image_place (isHidden_mainB j) _ _ _ _⟩
-      · rcases h.frozen_spec g0 hgf with ⟨s, hs1, hs2, hcard, hhid⟩
-        exact ⟨s, hs1, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), hcard],
-          isHidden_image_place hhid _ _ _ _⟩
-    · rcases mem_insert.mp hg0 with rfl | hgf
-      · exact ⟨j - 1, by omega, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), mainB_card],
-          isHidden_image_place (isHidden_mainB j) _ _ _ _⟩
-      · rcases h.frozen_spec g0 hgf with ⟨s, hs1, hs2, hcard, hhid⟩
-        exact ⟨s, hs1, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), hcard],
-          isHidden_image_place hhid _ _ _ _⟩
-    · rcases mem_insert.mp hg0 with rfl | hgf
-      · exact ⟨j - 1, by omega, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), mainB_card],
-          isHidden_image_place (isHidden_mainB j) _ _ _ _⟩
-      · rcases h.frozen_spec g0 hgf with ⟨s, hs1, hs2, hcard, hhid⟩
-        exact ⟨s, hs1, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), hcard],
-          isHidden_image_place hhid _ _ _ _⟩
-  have hmain_not_mem : mainB (j + 1) ∉ frozenB (j + 1) := by
-    intro hmem
-    rcases hfrz_spec _ hmem with ⟨s, _, hs2, hcard, _⟩
-    rw [mainB_card] at hcard; omega
-  have hinj_img : ∀ sw fx fy p, Function.Injective (Finset.image (place sw fx fy p)) :=
-    fun sw fx fy p => Finset.image_injective (place_injective sw fx fy p)
-  refine ⟨?_, ?_, ?_, ?_, by simpa using hfrz_spec, hmain_not_mem, ?_, ?_⟩
-  · -- all_faces
-    intro g hg b hb
-    rcases mem_insert.mp hg with rfl | hgf
-    · rw [mainB_succ j (by omega), mem_union] at hb
-      rcases hb with hb1 | hb2
-      · exact (faceW_BW_lift hj (h.all_faces _ (mem_insert_self _ _) b hb1)
-          (h.all_cells_in _ (mem_insert_self _ _) b hb1)).1
-      · exact faceW_mainLayer_BW hj hb2
-    · rw [hfrz] at hgf; simp only [mem_union, mem_image] at hgf
-      rcases hgf with ((h1 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩
-      · exact (faceW_BW_lift hj (h.all_faces g (mem_insert_of_mem h1) b hb)
-          (h.all_cells_in g (mem_insert_of_mem h1) b hb)).1
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        exact (faceW_BW_lift hj (h.all_faces g0 hg0 b0 hb0) (h.all_cells_in g0 hg0 b0 hb0)).2.1
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        exact (faceW_BW_lift hj (h.all_faces g0 hg0 b0 hb0) (h.all_cells_in g0 hg0 b0 hb0)).2.2.1
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        exact (faceW_BW_lift hj (h.all_faces g0 hg0 b0 hb0) (h.all_cells_in g0 hg0 b0 hb0)).2.2.2
-  · -- all_cells_in
-    intro g hg b hb c hc
-    simp only [Nat.add_sub_cancel, h2m]
-    rcases mem_insert.mp hg with rfl | hgf
-    · rw [mainB_succ j (by omega), mem_union] at hb
-      rcases hb with hb1 | hb2
-      · have := h.all_cells_in _ (mem_insert_self _ _) b hb1 c hc
-        simp only [inLPoly] at this ⊢; omega
-      · rw [mem_mainLayer_iff] at hb2
-        simp only [inBox, inLPoly] at hc ⊢
-        rcases hb2 with rfl | rfl | rfl | rfl <;> dsimp only at hc <;> omega
-    · rw [hfrz] at hgf; simp only [mem_union, mem_image] at hgf
-      rcases hgf with ((h1 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩
-      · have := h.all_cells_in g (mem_insert_of_mem h1) b hb c hc
-        simp only [inLPoly] at this ⊢; omega
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        have := h.all_cells_in g0 hg0 b0 hb0 _ ((inBox_bNE m b0 c).mp hc)
-        simp only [inLPoly] at this ⊢; omega
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        have := h.all_cells_in g0 hg0 b0 hb0 _ ((inBox_bNW m b0 c).mp hc)
-        simp only [inLPoly] at this ⊢; omega
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        have := h.all_cells_in g0 hg0 b0 hb0 _ ((inBox_bSE m b0 c).mp hc)
-        simp only [inLPoly] at this ⊢; omega
-  · -- cover_cells
-    intro c hc
-    simp only [Nat.add_sub_cancel, h2m] at hc
-    by_cases h1 : inLPoly m c
-    · rcases h.cover_cells c h1 with ⟨g, hg, b, hb, hbc⟩
-      rcases mem_insert.mp hg with rfl | hgf
-      · exact ⟨mainB (j + 1), mem_insert_self _ _, b, by rw [mainB_succ j (by omega)]; exact mem_union_left _ hb, hbc⟩
-      · exact ⟨g, mem_insert_of_mem (by rw [hfrz]; simp [hgf]), b, hb, hbc⟩
-    · by_cases h2 : inLPoly m (c.1 - m, c.2 - m)
-      · rcases h.cover_cells _ h2 with ⟨g, hg, b, hb, hbc⟩
-        exact ⟨g.image (bNE m), mem_insert_of_mem (by rw [hfrz]; simp [mem_image_of_mem _ hg, m]),
-          bNE m b, mem_image_of_mem _ hb, (inBox_bNE m b c).mpr hbc⟩
-      · by_cases h3 : inLPoly m (-m - c.1 - 1, c.2 - m)
-        · rcases h.cover_cells _ h3 with ⟨g, hg, b, hb, hbc⟩
-          exact ⟨g.image (bNW m), mem_insert_of_mem (by rw [hfrz]; simp [mem_image_of_mem _ hg, m]),
-            bNW m b, mem_image_of_mem _ hb, (inBox_bNW m b c).mpr hbc⟩
-        · by_cases h4 : inLPoly m (-m - c.2 - 1, c.1 - m + 1)
-          · rcases h.cover_cells _ h4 with ⟨g, hg, b, hb, hbc⟩
-            exact ⟨g.image (bSE m), mem_insert_of_mem (by rw [hfrz]; simp [mem_image_of_mem _ hg, m]),
-              bSE m b, mem_image_of_mem _ hb, (inBox_bSE m b c).mpr hbc⟩
-          · -- Must lie in one of the 4 seam boxes of mainLayer (j - 1)!
-            refine ⟨mainB (j + 1), mem_insert_self _ _, ?_⟩
-            have h1a : ¬ (-m + 1 ≤ c.1 ∧ c.1 < m - 1 ∧ 0 ≤ c.2 ∧ c.2 < m) := fun h => h1 (Or.inl h)
-            have h1b : ¬ (-1 ≤ c.1 ∧ c.1 < m - 1 ∧ -m + 1 ≤ c.2 ∧ c.2 < 0) := fun h => h1 (Or.inr h)
-            have h2a : ¬ (1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ m ≤ c.2 ∧ c.2 < 2 * m) := fun h => h2 (Or.inl (by omega))
-            have h2b : ¬ (m - 1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ 1 ≤ c.2 ∧ c.2 < m) := fun h => h2 (Or.inr (by omega))
-            have h3a : ¬ (-(2 * m - 1) ≤ c.1 ∧ c.1 < -1 ∧ m ≤ c.2 ∧ c.2 < 2 * m) := fun h => h3 (Or.inl (by omega))
-            have h3b : ¬ (-(2 * m - 1) ≤ c.1 ∧ c.1 < -(m - 1) ∧ 1 ≤ c.2 ∧ c.2 < m) := fun h => h3 (Or.inr (by omega))
-            have h4a : ¬ (m - 1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ -(2 * m - 1) ≤ c.2 ∧ c.2 < -1) := fun h => h4 (Or.inl (by omega))
-            have h4b : ¬ (0 ≤ c.1 ∧ c.1 < m - 1 ∧ -(2 * m - 1) ≤ c.2 ∧ c.2 < -(m - 1)) := fun h => h4 (Or.inr (by omega))
-            by_cases ha : 1 - 2 * m ≤ c.1 ∧ c.1 < 1 - m ∧ c.2 = 0
-            · exact ⟨⟨1 - 2 * m, 0, 1 - m, 1⟩, by rw [mainB_succ j (by omega)]; exact mem_union_right _ (mem_mainLayer_iff.mpr (Or.inl rfl)), by simp [inBox]; omega⟩
-            · by_cases hb' : c.1 = -1 ∧ 1 - 2 * m ≤ c.2 ∧ c.2 < 1 - m
-              · exact ⟨⟨-1, 1 - 2 * m, 0, 1 - m⟩, by rw [mainB_succ j (by omega)]; exact mem_union_right _ (mem_mainLayer_iff.mpr (Or.inr (Or.inl rfl))), by simp [inBox]; omega⟩
-              · by_cases hc' : -1 ≤ c.1 ∧ c.1 < 1 ∧ m ≤ c.2 ∧ c.2 < 2 * m
-                · exact ⟨⟨-1, m, 1, 2 * m⟩, by rw [mainB_succ j (by omega)]; exact mem_union_right _ (mem_mainLayer_iff.mpr (Or.inr (Or.inr (Or.inl rfl)))), by simp [inBox]; omega⟩
-                · have hgoal : m - 1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ -1 ≤ c.2 ∧ c.2 < 1 := by
-                    rcases hc with hc | hc
-                    · by_cases hy : c.2 < m
-                      · by_cases hy0 : c.2 = 0
-                        · by_cases hx : c.1 < 1 - m <;> [exact absurd ⟨by omega, hx, hy0⟩ ha; omega]
-                        · by_cases hx1 : c.1 < 1 - m
-                          · exact absurd ⟨by omega, by omega, by omega, hy⟩ h3b
-                          · by_cases hx2 : c.1 < m - 1
-                            · exact absurd ⟨by omega, hx2, by omega, hy⟩ h1a
-                            · exact absurd ⟨by omega, by omega, by omega, hy⟩ h2b
-                      · by_cases hx1 : c.1 < -1
-                        · exact absurd ⟨by omega, hx1, by omega, by omega⟩ h3a
-                        · by_cases hx2 : c.1 < 1
-                          · exact absurd ⟨by omega, hx2, by omega, by omega⟩ hc'
-                          · exact absurd ⟨by omega, by omega, by omega, by omega⟩ h2a
-                    · by_cases hy : c.2 < 1 - m
-                      · by_cases hx : c.1 = -1
-                        · exact absurd ⟨hx, by omega, hy⟩ hb'
-                        · by_cases hx2 : c.1 < m - 1
-                          · exact absurd ⟨by omega, hx2, by omega, by omega⟩ h4b
-                          · exact absurd ⟨by omega, by omega, by omega, by omega⟩ h4a
-                      · by_cases hx2 : c.1 < m - 1
-                        · exact absurd ⟨by omega, hx2, by omega, by omega⟩ h1b
-                        · by_cases hy1 : c.2 < -1
-                          · exact absurd ⟨by omega, by omega, by omega, hy1⟩ h4a
-                          · omega
-                  exact ⟨⟨m - 1, -1, 2 * m - 1, 1⟩, by rw [mainB_succ j (by omega)]; exact mem_union_right _ (mem_mainLayer_iff.mpr (Or.inr (Or.inr (Or.inr rfl)))), by simp [inBox]; omega⟩
-  · -- cell_disjoint_groups
-    intro g1 hg1 g2 hg2 hne b1 hb1 b2 hb2 c ⟨hc1, hc2⟩
-    -- Classify g1 and g2 into {main, frozen_old, NE, NW, SE}
-    have hclass : ∀ g ∈ groupsB (j + 1), ∀ b ∈ g, inBox b c →
-        (g = mainB (j + 1) ∧ (b ∈ mainB j ∧ inLPoly m c ∨ b ∈ mainLayer (j - 1))) ∨
-        (g ∈ frozenB j ∧ inLPoly m c) ∨
-        (∃ g0 ∈ groupsB j, g = g0.image (bNE m) ∧ inLPoly m (c.1 - m, c.2 - m) ∧ ∃ b0 ∈ g0, inBox b0 (c.1 - m, c.2 - m)) ∨
-        (∃ g0 ∈ groupsB j, g = g0.image (bNW m) ∧ inLPoly m (-m - c.1 - 1, c.2 - m) ∧ ∃ b0 ∈ g0, inBox b0 (-m - c.1 - 1, c.2 - m)) ∨
-        (∃ g0 ∈ groupsB j, g = g0.image (bSE m) ∧ inLPoly m (-m - c.2 - 1, c.1 - m + 1) ∧ ∃ b0 ∈ g0, inBox b0 (-m - c.2 - 1, c.1 - m + 1)) := by
-      intro g hg b hb hc
-      rcases mem_insert.mp hg with rfl | hgf
-      · left; refine ⟨rfl, ?_⟩
-        rw [mainB_succ j (by omega), mem_union] at hb
-        rcases hb with hb1 | hb2
-        · exact Or.inl ⟨hb1, h.all_cells_in _ (mem_insert_self _ _) b hb1 c hc⟩
-        · exact Or.inr hb2
-      · rw [hfrz] at hgf; simp only [mem_union, mem_image] at hgf
-        rcases hgf with ((h1 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩
-        · exact Or.inr (Or.inl ⟨h1, h.all_cells_in g (mem_insert_of_mem h1) b hb c hc⟩)
-        · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-          have hc0 := (inBox_bNE m b0 c).mp hc
-          exact Or.inr (Or.inr (Or.inl ⟨g0, hg0, rfl, h.all_cells_in g0 hg0 b0 hb0 _ hc0, b0, hb0, hc0⟩))
-        · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-          have hc0 := (inBox_bNW m b0 c).mp hc
-          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨g0, hg0, rfl, h.all_cells_in g0 hg0 b0 hb0 _ hc0, b0, hb0, hc0⟩)))
-        · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-          have hc0 := (inBox_bSE m b0 c).mp hc
-          exact Or.inr (Or.inr (Or.inr (Or.inr ⟨g0, hg0, rfl, h.all_cells_in g0 hg0 b0 hb0 _ hc0, b0, hb0, hc0⟩)))
-    have hd := hreg_disj c
-    rcases hclass g1 hg1 b1 hb1 hc1 with ⟨rfl, h1 | h1⟩ | ⟨hf1, hl1⟩ | ⟨a1, ha1, rfl, hl1, x1, hx1, hcx1⟩ | ⟨a1, ha1, rfl, hl1, x1, hx1, hcx1⟩ | ⟨a1, ha1, rfl, hl1, x1, hx1, hcx1⟩ <;>
-    rcases hclass g2 hg2 b2 hb2 hc2 with ⟨rfl, h2 | h2⟩ | ⟨hf2, hl2⟩ | ⟨a2, ha2, rfl, hl2, x2, hx2, hcx2⟩ | ⟨a2, ha2, rfl, hl2, x2, hx2, hcx2⟩ | ⟨a2, ha2, rfl, hl2, x2, hx2, hcx2⟩
-    · exact hne rfl
-    · exact hne rfl
-    · exact h.cell_disjoint_groups _ (mem_insert_self _ _) g2 (mem_insert_of_mem hf2)
-        (fun hEq => h.main_not_mem_frozen (hEq ▸ hf2)) b1 h1.1 b2 hb2 c ⟨hc1, hc2⟩
-    · exact (hd.1 h1.2).1 hl2
-    · exact (hd.1 h1.2).2.1 hl2
-    · exact (hd.1 h1.2).2.2.1 hl2
-    · exact hne rfl
-    · exact hne rfl
-    · exact (hd.1 hl2).2.2.2 b1 h1 hc1
-    · exact (hd.2.1 hl2).2.2 b1 h1 hc1
-    · exact (hd.2.2.1 hl2).2 b1 h1 hc1
-    · exact hd.2.2.2 hl2 b1 h1 hc1
-    · exact h.cell_disjoint_groups g1 (mem_insert_of_mem hf1) _ (mem_insert_self _ _)
-        (fun hEq => h.main_not_mem_frozen (hEq ▸ hf1)) b1 hb1 b2 h2.1 c ⟨hc1, hc2⟩
-    · exact (hd.1 hl1).2.2.2 b2 h2 hc2
-    · exact h.cell_disjoint_groups g1 (mem_insert_of_mem hf1) g2 (mem_insert_of_mem hf2) hne b1 hb1 b2 hb2 c ⟨hc1, hc2⟩
-    · exact (hd.1 hl1).1 hl2
-    · exact (hd.1 hl1).2.1 hl2
-    · exact (hd.1 hl1).2.2.1 hl2
-    · exact (hd.1 h2.2).1 hl1
-    · exact (hd.2.1 hl1).2.2 b2 h2 hc2
-    · exact (hd.1 hl2).1 hl1
-    · exact h.cell_disjoint_groups a1 ha1 a2 ha2 (fun hEq => hne (by rw [hEq])) x1 hx1 x2 hx2 _ ⟨hcx1, hcx2⟩
-    · exact (hd.2.1 hl1).1 hl2
-    · exact (hd.2.1 hl1).2.1 hl2
-    · exact (hd.1 h2.2).2.1 hl1
-    · exact (hd.2.2.1 hl1).2 b2 h2 hc2
-    · exact (hd.1 hl2).2.1 hl1
-    · exact (hd.2.1 hl2).1 hl1
-    · exact h.cell_disjoint_groups a1 ha1 a2 ha2 (fun hEq => hne (by rw [hEq])) x1 hx1 x2 hx2 _ ⟨hcx1, hcx2⟩
-    · exact (hd.2.2.1 hl1).1 hl2
-    · exact (hd.1 h2.2).2.2.1 hl1
-    · exact hd.2.2.2 hl1 b2 h2 hc2
-    · exact (hd.1 hl2).2.2.1 hl1
-    · exact (hd.2.1 hl2).2.1 hl1
-    · exact (hd.2.2.1 hl2).1 hl1
-    · exact h.cell_disjoint_groups a1 ha1 a2 ha2 (fun hEq => hne (by rw [hEq])) x1 hx1 x2 hx2 _ ⟨hcx1, hcx2⟩
-  · -- card_filter
-    intro s hs1 hs2
-    have hj12 : j + 1 - 2 = j - 1 := by omega
-    rw [hj12] at hs2 ⊢
-    have hfilt_main : (mainB (j + 1)).card ≠ 4 * s := by rw [mainB_card]; omega
-    rw [groupsB, filter_insert, if_neg hfilt_main, hfrz]
-    rw [filter_union, filter_union, filter_union]
-    have hcard_union :
-        (((frozenB j).filter fun g => g.card = 4 * s) ∪
-          (((groupsB j).image (Finset.image (bNE m))).filter fun g => g.card = 4 * s) ∪
-          (((groupsB j).image (Finset.image (bNW m))).filter fun g => g.card = 4 * s) ∪
-          (((groupsB j).image (Finset.image (bSE m))).filter fun g => g.card = 4 * s)).card =
-        ((frozenB j).filter fun g => g.card = 4 * s).card +
-        (((groupsB j).image (Finset.image (bNE m))).filter fun g => g.card = 4 * s).card +
-        (((groupsB j).image (Finset.image (bNW m))).filter fun g => g.card = 4 * s).card +
-        (((groupsB j).image (Finset.image (bSE m))).filter fun g => g.card = 4 * s).card := by
-      have hd12 : Disjoint ((frozenB j).filter fun g => g.card = 4 * s)
-          (((groupsB j).image (Finset.image (bNE m))).filter fun g => g.card = 4 * s) :=
-        hfrz_disj.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)
-      have hd12_3 : Disjoint (((frozenB j).filter fun g => g.card = 4 * s) ∪
-          (((groupsB j).image (Finset.image (bNE m))).filter fun g => g.card = 4 * s))
-          (((groupsB j).image (Finset.image (bNW m))).filter fun g => g.card = 4 * s) :=
-        Finset.disjoint_union_left.mpr ⟨hfrz_disj.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _),
-          hfrz_disj.2.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)⟩
-      have hd123_4 : Disjoint ((((frozenB j).filter fun g => g.card = 4 * s) ∪
-          (((groupsB j).image (Finset.image (bNE m))).filter fun g => g.card = 4 * s)) ∪
-          (((groupsB j).image (Finset.image (bNW m))).filter fun g => g.card = 4 * s))
-          (((groupsB j).image (Finset.image (bSE m))).filter fun g => g.card = 4 * s) :=
-        Finset.disjoint_union_left.mpr ⟨Finset.disjoint_union_left.mpr
-            ⟨hfrz_disj.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _),
-             hfrz_disj.2.2.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)⟩,
-          hfrz_disj.2.2.2.2.2.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)⟩
-      rw [card_union_of_disjoint hd123_4, card_union_of_disjoint hd12_3, card_union_of_disjoint hd12]
-    rw [hcard_union]
-    have himg_filt : ∀ sw fx fy p,
-        (((groupsB j).image (Finset.image (place sw fx fy p))).filter fun g => g.card = 4 * s).card =
-        ((groupsB j).filter fun g => g.card = 4 * s).card := by
-      intro sw fx fy p
-      rw [filter_image, card_image_of_injective _ (hinj_img sw fx fy p)]
-      congr 1; ext g; simp [card_image_of_injective _ (place_injective sw fx fy p)]
-    dsimp only [bNE, bNW, bSE]
-    rw [himg_filt, himg_filt, himg_filt]
-    by_cases htop : s = j - 1
-    · subst htop
-      have hfrz0 : ((frozenB j).filter fun g => g.card = 4 * (j - 1)).card = 0 := by
-        rw [card_eq_zero, filter_eq_empty_iff]
-        intro g hg; rcases h.frozen_spec g hg with ⟨s', _, hs', hcard, _⟩; omega
-      have hgrp1 : ((groupsB j).filter fun g => g.card = 4 * (j - 1)).card = 1 := by
-        rw [groupsB, filter_insert, if_pos (mainB_card j)]
-        have : (frozenB j).filter (fun g => g.card = 4 * (j - 1)) = ∅ := card_eq_zero.mp hfrz0
-        rw [this]; simp
-      rw [hfrz0, hgrp1, Nat.sub_self]; norm_num
-    · have hs_le : s ≤ j - 2 := by omega
-      have hfrz_eq : ((frozenB j).filter fun g => g.card = 4 * s).card =
-          ((groupsB j).filter fun g => g.card = 4 * s).card := by
-        rw [groupsB, filter_insert, if_neg (by rw [mainB_card]; omega)]
-      rw [hfrz_eq, h.card_filter s hs1 hs_le]
-      have hexp : j - 1 - s = (j - 2 - s) + 1 := by omega
-      rw [hexp, pow_succ]
-      ring
-  · -- card_total
-    rw [groupsB, card_insert_of_notMem hmain_not_mem, hfrz]
-    have hd12_3 : Disjoint (frozenB j ∪ (groupsB j).image (Finset.image (bNE m)))
-        ((groupsB j).image (Finset.image (bNW m))) :=
-      Finset.disjoint_union_left.mpr ⟨hfrz_disj.2.1, hfrz_disj.2.2.2.1⟩
-    have hd123_4 : Disjoint (frozenB j ∪ (groupsB j).image (Finset.image (bNE m)) ∪
-        (groupsB j).image (Finset.image (bNW m)))
-        ((groupsB j).image (Finset.image (bSE m))) :=
-      Finset.disjoint_union_left.mpr ⟨Finset.disjoint_union_left.mpr ⟨hfrz_disj.2.2.1, hfrz_disj.2.2.2.2.1⟩,
-        hfrz_disj.2.2.2.2.2⟩
-    rw [card_union_of_disjoint hd123_4, card_union_of_disjoint hd12_3, card_union_of_disjoint hfrz_disj.1]
-    dsimp only [bNE, bNW, bSE]
-    rw [card_image_of_injective _ (hinj_img _ _ _ _),
-        card_image_of_injective _ (hinj_img _ _ _ _),
-        card_image_of_injective _ (hinj_img _ _ _ _)]
-    have hfrz_card : (frozenB j).card + 1 = (groupsB j).card := by
-      have := card_insert_of_notMem h.main_not_mem_frozen
-      rw [← groupsB] at this; omega
-    have htot := h.card_total
-    have hexp : j + 1 - 2 = (j - 2) + 1 := by omega
-    rw [hexp, pow_succ]; omega
-
-lemma BDecompInv_all : ∀ j : ℕ, 2 ≤ j → BDecompInv j := by
-  intro j hj
-  induction j with
-  | zero => omega
-  | succ k ih =>
-    by_cases hk : k = 1
-    · subst hk; exact BDecompInv_two
-    · exact BDecompInv_succ (by omega) (ih (by omega))
-
-/-- Every box in `centralLayer (k - 1)` is a face of `stage (2^(k + 1))` (`k ≥ 2`). -/
-lemma face_centralLayer_stage {k : ℕ} (hk : 2 ≤ k) {b : Box} (hb : b ∈ centralLayer (k - 1)) :
-    face (2 ^ (k + 1)) b := by
-  have hm := two_le_pow_sub_one hk
-  have h2m : (2 : ℤ) ^ k = 2 * (2 : ℤ) ^ (k - 1) := pow_succ_eq_two_mul_int (by omega)
-  set m : ℤ := (2 : ℤ) ^ (k - 1) with hm_def
-  have h2m1 : (2 : ℤ) ^ (k + 1 - 1) = 2 * m := by rw [Nat.add_sub_cancel]; exact h2m
-  have hQ := QInv_all k hk
-  have hS := StageInv_all k hk
-  have hS1 := StageInv_all (k + 1) (by omega)
-  have hdbl := hS.stage_double hk
-  have hsubSt : walls (stage (2 ^ k)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-  have hsubNE : (walls (B k)).image (mapWall false false false (m, m)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    rw [← walls_image_mapStick]; intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-  have hsubNW : (walls (B k)).image (mapWall false true false (-m, m)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    rw [← walls_image_mapStick]; intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-  have hsubSE : (walls (B k)).image (mapWall false false true (m, -m)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    rw [← walls_image_mapStick]; intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-  have hsubSW : (walls (B k)).image (mapWall false true true (-m, -m)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    rw [← walls_image_mapStick]; intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-  have hno_int : ∀ w ∈ walls (stage (2 ^ (k + 1))),
-      (∃ u ∈ stage (2 ^ k), w.1 ∈ occupied u ∧ (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u) ∨
-      (∃ u ∈ (B k).image (qNE m), w.1 ∈ occupied u ∧ (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u) ∨
-      (∃ u ∈ (B k).image (qNW m), w.1 ∈ occupied u ∧ (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u) ∨
-      (∃ u ∈ (B k).image (qSE m), w.1 ∈ occupied u ∧ (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u) ∨
-      (∃ u ∈ (B k).image (qSW m), w.1 ∈ occupied u ∧ (if w.2 then (w.1.1 + 1, w.1.2) else (w.1.1, w.1.2 + 1)) ∈ occupied u) := by
-    intro w hw
-    rcases endpoints_of_mem_walls hw with ⟨u, hu, hp1, hp2⟩
-    rw [hdbl] at hu; simp only [mem_union] at hu
-    rcases hu with (((h1 | h2) | h3) | h4) | h5
-    · exact Or.inl ⟨u, h1, hp1, hp2⟩
-    · exact Or.inr (Or.inl ⟨u, h2, hp1, hp2⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨u, h3, hp1, hp2⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨u, h4, hp1, hp2⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨u, h5, hp1, hp2⟩)))
+lemma box_lt_centralLayer {i : ℕ} {b : Box} (hb : b ∈ centralLayer i) :
+    b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := by
+  have hi : (1 : ℤ) ≤ (2 : ℤ) ^ i := one_le_pow₀ (by norm_num)
   simp only [centralLayer, mem_insert, mem_singleton] at hb
-  rcases hb with rfl | rfl | rfl | rfl <;> dsimp only [face]
-  · -- Top arm: ⟨-1, m, 1, 2m⟩
-    refine ⟨by omega, by omega, ?_, ?_⟩
-    · intro w hw; rw [mem_rim_iff] at hw; try dsimp only at hw
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hw
-      · rcases hw with ⟨hy1, hy2, hx | hx⟩
-        · subst hx; have := hsubNW (mem_image_of_mem _ (hQ.wall_left (y - m) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-        · subst hx; have := hsubNE (mem_image_of_mem _ (hQ.wall_left (y - m) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-      · rcases hw with ⟨hx1, hx2, hy | hy⟩
-        · subst hy; exact hsubSt (hS.wall_top x (by omega) (by omega))
-        · subst hy; have := hS1.wall_top x (by omega) (by omega); convert this using 1; simp [m]; omega
-    · rw [Finset.disjoint_left]; intro w hwin hwW
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hwin
-      · rcases hno_int _ hwW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩
-        · have hb2 := hS.s_bounds u hu _ hp2; simp only [Bool.false_eq_true, ↓reduceIte] at hb2; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-      · rcases hno_int _ hwW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩
-        · have hb1 := hS.s_bounds u hu _ hp1; simp only [Bool.false_eq_true, ↓reduceIte] at hb1; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hp2
-          rcases hp2 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-  · -- Bottom arm: ⟨-1, -2m, 1, -m⟩
-    refine ⟨by omega, by omega, ?_, ?_⟩
-    · intro w hw; rw [mem_rim_iff] at hw; try dsimp only at hw
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hw
-      · rcases hw with ⟨hy1, hy2, hx | hx⟩
-        · subst hx; have := hsubSW (mem_image_of_mem _ (hQ.wall_left (-m - y - 1) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-        · subst hx; have := hsubSE (mem_image_of_mem _ (hQ.wall_left (-m - y - 1) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-      · rcases hw with ⟨hx1, hx2, hy | hy⟩
-        · subst hy; have := hS1.wall_bot x (by omega) (by omega); convert this using 1; simp [m]; omega
-        · subst hy; exact hsubSt (hS.wall_bot x (by omega) (by omega))
-    · rw [Finset.disjoint_left]; intro w hwin hwW
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hwin
-      · rcases hno_int _ hwW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩
-        · have hb1 := hS.s_bounds u hu _ hp1; simp only [Bool.false_eq_true, ↓reduceIte] at hb1; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hp2
-          rcases hp2 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hp2
-          rcases hp2 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-      · rcases hno_int _ hwW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩
-        · have hb1 := hS.s_bounds u hu _ hp1; simp only [Bool.false_eq_true, ↓reduceIte] at hb1; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hp2
-          rcases hp2 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-  · -- Right arm: ⟨m - 1, -1, 2m - 1, 1⟩
-    refine ⟨by omega, by omega, ?_, ?_⟩
-    · intro w hw; rw [mem_rim_iff] at hw; try dsimp only at hw
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hw
-      · rcases hw with ⟨hy1, hy2, hx | hx⟩
-        · subst hx; exact hsubSt (hS.wall_right y (by omega) (by omega))
-        · subst hx; have := hS1.wall_right y (by omega) (by omega); convert this using 1; simp [m]; omega
-      · rcases hw with ⟨hx1, hx2, hy | hy⟩
-        · subst hy; have := hsubSE (mem_image_of_mem _ (hQ.wall_bot (x - m) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-        · subst hy; have := hsubNE (mem_image_of_mem _ (hQ.wall_bot (x - m) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-    · rw [Finset.disjoint_left]; intro w hwin hwW
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hwin
-      · rcases hno_int _ hwW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩
-        · have hb1 := hS.s_bounds u hu _ hp1; simp only [Bool.false_eq_true, ↓reduceIte] at hb1; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hp2
-          rcases hp2 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-      · rcases hno_int _ hwW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩
-        · have hb2 := hS.s_bounds u hu _ hp2; simp only [Bool.false_eq_true, ↓reduceIte] at hb2; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-  · -- Left arm: ⟨1 - 2m, -1, 1 - m, 1⟩
-    refine ⟨by omega, by omega, ?_, ?_⟩
-    · intro w hw; rw [mem_rim_iff] at hw; try dsimp only at hw
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hw
-      · rcases hw with ⟨hy1, hy2, hx | hx⟩
-        · subst hx; have := hS1.wall_left y (by omega) (by omega); convert this using 1; simp [m]; omega
-        · subst hx; convert hsubSt (hS.wall_left y (by omega) (by omega)) using 1; simp; omega
-      · rcases hw with ⟨hx1, hx2, hy | hy⟩
-        · subst hy; have := hsubSW (mem_image_of_mem _ (hQ.wall_bot (-m - x - 1) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-        · subst hy; have := hsubNW (mem_image_of_mem _ (hQ.wall_bot (-m - x - 1) (by omega) (by omega)))
-          convert this using 1; simp [mapWall, mapPt]; omega
-    · rw [Finset.disjoint_left]; intro w hwin hwW
-      rw [mem_interiorWalls_iff] at hwin; try dsimp only at hwin
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, ↓reduceIte] at hwin
-      · rcases hno_int _ hwW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩
-        · have hb1 := hS.s_bounds u hu _ hp1; simp only [Bool.false_eq_true, ↓reduceIte] at hb1; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hp2
-          rcases hp2 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-      · rcases hno_int _ hwW with ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩ | ⟨u, hu, hp1, hp2⟩
-        · have hb1 := hS.s_bounds u hu _ hp1; simp only [Bool.false_eq_true, ↓reduceIte] at hb1; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qNW, occupied_mapStick, mem_image] at hp2
-          rcases hp2 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSE, occupied_mapStick, mem_image] at hp1
-          rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
-        · rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩; rw [qSW, occupied_mapStick, mem_image] at hp2
-          rcases hp2 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq; simp only [mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hEq; omega
+  rcases hb with rfl | rfl | rfl | rfl <;> dsimp only <;> omega
 
-/-- Lifting faces of `BW k` into the four quadrants of `stage (2^(k + 1))`. -/
-lemma face_BW_to_stage {k : ℕ} (hk : 2 ≤ k) {b : Box}
-    (hb : faceW (BW k) b) (hcells : ∀ c, inBox b c → inLPoly ((2 : ℤ) ^ (k - 1)) c) :
-    let m : ℤ := (2 : ℤ) ^ (k - 1)
-    face (2 ^ (k + 1)) (bqNE m b) ∧
-    face (2 ^ (k + 1)) (bqNW m b) ∧
-    face (2 ^ (k + 1)) (bqSE m b) ∧
-    face (2 ^ (k + 1)) (bqSW m b) := by
-  have hm := two_le_pow_sub_one hk
-  set m : ℤ := (2 : ℤ) ^ (k - 1) with hm_def
-  have hQ := QInv_all k hk
-  have hS := StageInv_all k hk
-  have hdbl := hS.stage_double hk
-  have hbx := hb.1; have hby := hb.2.1
-  have hbl := hcells (b.x₀, b.y₀) ⟨le_rfl, hbx, le_rfl, hby⟩
-  have htr := hcells (b.x₁ - 1, b.y₁ - 1) ⟨by omega, by omega, by omega, by omega⟩
-  have hb_box : -m + 1 ≤ b.x₀ ∧ b.x₁ ≤ m - 1 ∧ -m + 1 ≤ b.y₀ ∧ b.y₁ ≤ m ∧
-      (b.y₀ < 0 → -1 ≤ b.x₀) ∧ (b.x₀ < -1 → 0 ≤ b.y₀) := by
-    simp only [inLPoly] at hbl htr; omega
-  have hsplit : ∀ w ∈ walls (stage (2 ^ (k + 1))),
-      w ∈ walls (stage (2 ^ k)) ∨ w ∈ walls ((B k).image (qNE m)) ∨
-      w ∈ walls ((B k).image (qNW m)) ∨ w ∈ walls ((B k).image (qSE m)) ∨
-      w ∈ walls ((B k).image (qSW m)) := by
-    intro w hw; simp only [walls, mem_biUnion] at hw
-    rcases hw with ⟨u, hu, hwu⟩; rw [hdbl] at hu; simp only [mem_union] at hu
-    rcases hu with (((h1 | h2) | h3) | h4) | h5
-    · exact Or.inl (mem_biUnion.mpr ⟨u, h1, hwu⟩)
-    · exact Or.inr (Or.inl (mem_biUnion.mpr ⟨u, h2, hwu⟩))
-    · exact Or.inr (Or.inr (Or.inl (mem_biUnion.mpr ⟨u, h3, hwu⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl (mem_biUnion.mpr ⟨u, h4, hwu⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (mem_biUnion.mpr ⟨u, h5, hwu⟩))))
-  have hsubSt : walls (stage (2 ^ k)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    intro w hw; simp only [walls, mem_biUnion] at hw ⊢
-    rcases hw with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-  have hBW_NE : (BW k).image (mapWall false false false (m, m)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    intro w hw; rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩; rw [BW, mem_union] at hw0
-    rcases hw0 with hwB | hwL
-    · have : mapWall false false false (m, m) w0 ∈ walls ((B k).image (qNE m)) := by
-        rw [qNE, walls_image_mapStick]; exact mem_image_of_mem _ hwB
-      simp only [walls, mem_biUnion] at this ⊢; rcases this with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-    · rw [mem_Lwalls_iff] at hwL; rcases w0 with ⟨⟨x, y⟩, o⟩; dsimp only at hwL
-      rcases hwL with ⟨rfl, rfl, hx1, hx2⟩ | ⟨rfl, rfl, hy1, hy2⟩
-      · have := hsubSt (hS.wall_top (m + x) (by omega) (by omega)); convert this using 1; simp [mapWall, mapPt, m]
-      · have := hsubSt (hS.wall_right (m + y) (by omega) (by omega)); convert this using 1; simp [mapWall, mapPt]; omega
-  have hBW_NW : (BW k).image (mapWall false true false (-m, m)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    intro w hw; rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩; rw [BW, mem_union] at hw0
-    rcases hw0 with hwB | hwL
-    · have : mapWall false true false (-m, m) w0 ∈ walls ((B k).image (qNW m)) := by
-        rw [qNW, walls_image_mapStick]; exact mem_image_of_mem _ hwB
-      simp only [walls, mem_biUnion] at this ⊢; rcases this with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-    · rw [mem_Lwalls_iff] at hwL; rcases w0 with ⟨⟨x, y⟩, o⟩; dsimp only at hwL
-      rcases hwL with ⟨rfl, rfl, hx1, hx2⟩ | ⟨rfl, rfl, hy1, hy2⟩
-      · have := hsubSt (hS.wall_top (-m - x - 1) (by omega) (by omega)); convert this using 1; simp [mapWall, mapPt]; omega
-      · have := hsubSt (hS.wall_left (m + y) (by omega) (by omega)); convert this using 1; simp [mapWall, mapPt]; omega
-  have hBW_SE : (BW k).image (mapWall false false true (m, -m)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    intro w hw; rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩; rw [BW, mem_union] at hw0
-    rcases hw0 with hwB | hwL
-    · have : mapWall false false true (m, -m) w0 ∈ walls ((B k).image (qSE m)) := by
-        rw [qSE, walls_image_mapStick]; exact mem_image_of_mem _ hwB
-      simp only [walls, mem_biUnion] at this ⊢; rcases this with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-    · rw [mem_Lwalls_iff] at hwL; rcases w0 with ⟨⟨x, y⟩, o⟩; dsimp only at hwL
-      rcases hwL with ⟨rfl, rfl, hx1, hx2⟩ | ⟨rfl, rfl, hy1, hy2⟩
-      · have := hsubSt (hS.wall_bot (m + x) (by omega) (by omega)); convert this using 1; simp [mapWall, mapPt, m]
-      · have := hsubSt (hS.wall_right (-m - y - 1) (by omega) (by omega)); convert this using 1; simp [mapWall, mapPt]; omega
-  have hBW_SW : (BW k).image (mapWall false true true (-m, -m)) ⊆ walls (stage (2 ^ (k + 1))) := by
-    intro w hw; rcases mem_image.mp hw with ⟨w0, hw0, rfl⟩; rw [BW, mem_union] at hw0
-    rcases hw0 with hwB | hwL
-    · have : mapWall false true true (-m, -m) w0 ∈ walls ((B k).image (qSW m)) := by
-        rw [qSW, walls_image_mapStick]; exact mem_image_of_mem _ hwB
-      simp only [walls, mem_biUnion] at this ⊢; rcases this with ⟨u, hu, hwu⟩; exact ⟨u, by rw [hdbl]; simp only [qNE, qNW, qSE, qSW] at hu ⊢; simp [hu, m], hwu⟩
-    · rw [mem_Lwalls_iff] at hwL; rcases w0 with ⟨⟨x, y⟩, o⟩; dsimp only at hwL
-      rcases hwL with ⟨rfl, rfl, hx1, hx2⟩ | ⟨rfl, rfl, hy1, hy2⟩
-      · have := hsubSt (hS.wall_bot (-m - x - 1) (by omega) (by omega)); convert this using 1; simp [mapWall, mapPt]; omega
-      · have := hsubSt (hS.wall_left (-m - y - 1) (by omega) (by omega)); convert this using 1; simp [mapWall, mapPt]; omega
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · have hmap := faceW_image_mapWall false false false (m, m) hb
-    refine ⟨hmap.1, hmap.2.1, hmap.2.2.1.trans hBW_NE, ?_⟩
-    rw [Finset.disjoint_left]; intro w hwin hwW
-    have hwin' := hwin; rw [mem_interiorWalls_iff] at hwin'
-    rcases hsplit w hwW with h1 | h2 | h3 | h4 | h5
-    · by_cases hL : invWall false false false (m, m) w ∈ Lwalls m
-      · exact Finset.disjoint_left.mp hmap.2.2.2 hwin
-          (by rw [← mapWall_invWall false false false (m, m) w]; exact mem_image_of_mem _ (mem_union_right _ hL))
-      · rw [mem_Lwalls_iff] at hL
-        rcases endpoints_of_mem_walls h1 with ⟨u, hu, hp1, hp2⟩
-        rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte, invWall, invPt, Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true, true_and, false_and, or_false, false_or, eq_self] at hp1 hp2 hL <;> have hb1 := hS.s_bounds u hu _ hp1 <;> have hb2 := hS.s_bounds u hu _ hp2 <;> simp only [bqNE, place, Bool.false_eq_true, ↓reduceIte] at hwin' <;> dsimp only at * <;> (rcases not_and_or.mp hL with hL | hL) <;> first | omega | (rcases not_and_or.mp hL with hL | hL <;> omega)
-    · rw [qNE, walls_image_mapStick] at h2
-      exact Finset.disjoint_left.mp hmap.2.2.2 hwin (image_subset_image subset_union_left h2)
-    · rcases endpoints_of_mem_walls h3 with ⟨_, hu, hp1, _⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qNW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqNE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-    · rcases endpoints_of_mem_walls h4 with ⟨_, hu, hp1, hp2⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qSE, occupied_mapStick, mem_image] at hp1 hp2; rcases hp1 with ⟨q1, hq1, hEq1⟩; rcases hp2 with ⟨q2, hq2, hEq2⟩
-      have := hQ.b_bounds u0 hu0 q1 hq1; have := hQ.b_bounds u0 hu0 q2 hq2
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqNE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq1 hEq2 <;> omega
-    · rcases endpoints_of_mem_walls h5 with ⟨_, hu, hp1, _⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qSW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqNE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-  · have hmap := faceW_image_mapWall false true false (-m, m) hb
-    refine ⟨hmap.1, hmap.2.1, hmap.2.2.1.trans hBW_NW, ?_⟩
-    rw [Finset.disjoint_left]; intro w hwin hwW
-    have hwin' := hwin; rw [mem_interiorWalls_iff] at hwin'
-    rcases hsplit w hwW with h1 | h2 | h3 | h4 | h5
-    · by_cases hL : invWall false true false (-m, m) w ∈ Lwalls m
-      · exact Finset.disjoint_left.mp hmap.2.2.2 hwin
-          (by rw [← mapWall_invWall false true false (-m, m) w]; exact mem_image_of_mem _ (mem_union_right _ hL))
-      · rw [mem_Lwalls_iff] at hL
-        rcases endpoints_of_mem_walls h1 with ⟨u, hu, hp1, hp2⟩
-        rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte, invWall, invPt, Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true, true_and, false_and, or_false, false_or, eq_self] at hp1 hp2 hL <;> have hb1 := hS.s_bounds u hu _ hp1 <;> have hb2 := hS.s_bounds u hu _ hp2 <;> simp only [bqNW, place, Bool.false_eq_true, ↓reduceIte] at hwin' <;> dsimp only at * <;> (rcases not_and_or.mp hL with hL | hL) <;> first | omega | (rcases not_and_or.mp hL with hL | hL <;> omega)
-    · rcases endpoints_of_mem_walls h2 with ⟨_, hu, hp1, _⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqNW, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-    · rw [qNW, walls_image_mapStick] at h3
-      exact Finset.disjoint_left.mp hmap.2.2.2 hwin (image_subset_image subset_union_left h3)
-    · rcases endpoints_of_mem_walls h4 with ⟨_, hu, hp1, _⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qSE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqNW, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-    · rcases endpoints_of_mem_walls h5 with ⟨_, hu, hp1, hp2⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qSW, occupied_mapStick, mem_image] at hp1 hp2; rcases hp1 with ⟨q1, hq1, hEq1⟩; rcases hp2 with ⟨q2, hq2, hEq2⟩
-      have := hQ.b_bounds u0 hu0 q1 hq1; have := hQ.b_bounds u0 hu0 q2 hq2
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqNW, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq1 hEq2 <;> omega
-  · have hmap := faceW_image_mapWall false false true (m, -m) hb
-    refine ⟨hmap.1, hmap.2.1, hmap.2.2.1.trans hBW_SE, ?_⟩
-    rw [Finset.disjoint_left]; intro w hwin hwW
-    have hwin' := hwin; rw [mem_interiorWalls_iff] at hwin'
-    rcases hsplit w hwW with h1 | h2 | h3 | h4 | h5
-    · by_cases hL : invWall false false true (m, -m) w ∈ Lwalls m
-      · exact Finset.disjoint_left.mp hmap.2.2.2 hwin
-          (by rw [← mapWall_invWall false false true (m, -m) w]; exact mem_image_of_mem _ (mem_union_right _ hL))
-      · rw [mem_Lwalls_iff] at hL
-        rcases endpoints_of_mem_walls h1 with ⟨u, hu, hp1, hp2⟩
-        rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte, invWall, invPt, Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true, true_and, false_and, or_false, false_or, eq_self] at hp1 hp2 hL <;> have hb1 := hS.s_bounds u hu _ hp1 <;> have hb2 := hS.s_bounds u hu _ hp2 <;> simp only [bqSE, place, Bool.false_eq_true, ↓reduceIte] at hwin' <;> dsimp only at * <;> (rcases not_and_or.mp hL with hL | hL) <;> first | omega | (rcases not_and_or.mp hL with hL | hL <;> omega)
-    · rcases endpoints_of_mem_walls h2 with ⟨_, hu, hp1, hp2⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qNE, occupied_mapStick, mem_image] at hp1 hp2; rcases hp1 with ⟨q1, hq1, hEq1⟩; rcases hp2 with ⟨q2, hq2, hEq2⟩
-      have := hQ.b_bounds u0 hu0 q1 hq1; have := hQ.b_bounds u0 hu0 q2 hq2
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqSE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq1 hEq2 <;> omega
-    · rcases endpoints_of_mem_walls h3 with ⟨_, hu, hp1, _⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qNW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqSE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-    · rw [qSE, walls_image_mapStick] at h4
-      exact Finset.disjoint_left.mp hmap.2.2.2 hwin (image_subset_image subset_union_left h4)
-    · rcases endpoints_of_mem_walls h5 with ⟨_, hu, hp1, _⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qSW, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqSE, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-  · have hmap := faceW_image_mapWall false true true (-m, -m) hb
-    refine ⟨hmap.1, hmap.2.1, hmap.2.2.1.trans hBW_SW, ?_⟩
-    rw [Finset.disjoint_left]; intro w hwin hwW
-    have hwin' := hwin; rw [mem_interiorWalls_iff] at hwin'
-    rcases hsplit w hwW with h1 | h2 | h3 | h4 | h5
-    · by_cases hL : invWall false true true (-m, -m) w ∈ Lwalls m
-      · exact Finset.disjoint_left.mp hmap.2.2.2 hwin
-          (by rw [← mapWall_invWall false true true (-m, -m) w]; exact mem_image_of_mem _ (mem_union_right _ hL))
-      · rw [mem_Lwalls_iff] at hL
-        rcases endpoints_of_mem_walls h1 with ⟨u, hu, hp1, hp2⟩
-        rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte, invWall, invPt, Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true, true_and, false_and, or_false, false_or, eq_self] at hp1 hp2 hL <;> have hb1 := hS.s_bounds u hu _ hp1 <;> have hb2 := hS.s_bounds u hu _ hp2 <;> simp only [bqSW, place, Bool.false_eq_true, ↓reduceIte] at hwin' <;> dsimp only at * <;> (rcases not_and_or.mp hL with hL | hL) <;> first | omega | (rcases not_and_or.mp hL with hL | hL <;> omega)
-    · rcases endpoints_of_mem_walls h2 with ⟨_, hu, hp1, _⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qNE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqSW, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-    · rcases endpoints_of_mem_walls h3 with ⟨_, hu, hp1, hp2⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qNW, occupied_mapStick, mem_image] at hp1 hp2; rcases hp1 with ⟨q1, hq1, hEq1⟩; rcases hp2 with ⟨q2, hq2, hEq2⟩
-      have := hQ.b_bounds u0 hu0 q1 hq1; have := hQ.b_bounds u0 hu0 q2 hq2
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqSW, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq1 hEq2 <;> omega
-    · rcases endpoints_of_mem_walls h4 with ⟨_, hu, hp1, _⟩; rcases mem_image.mp hu with ⟨u0, hu0, rfl⟩
-      rw [qSE, occupied_mapStick, mem_image] at hp1; rcases hp1 with ⟨q, hq, hEq⟩; have := hQ.b_bounds u0 hu0 q hq
-      rcases w with ⟨⟨x, y⟩, o⟩; cases o <;> simp only [bqSW, place, mapPt, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hwin' hEq <;> omega
-    · rw [qSW, walls_image_mapStick] at h5
-      exact Finset.disjoint_left.mp hmap.2.2.2 hwin (image_subset_image subset_union_left h5)
+lemma box_lt_hiddenLayer {i : ℕ} {b : Box} (hb : b ∈ hiddenLayer i) :
+    b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := by
+  have hi : (1 : ℤ) ≤ (2 : ℤ) ^ i := one_le_pow₀ (by norm_num)
+  simp only [hiddenLayer, mem_insert, mem_singleton] at hb
+  rcases hb with rfl | rfl | rfl | rfl <;> dsimp only <;> omega
 
-/-- Full inductive invariant for the cross decomposition of `stage (2^k)` (`k ≥ 2`). -/
-structure SDecompInv (k : ℕ) : Prop where
-  all_faces : ∀ g ∈ groupsS k, ∀ b ∈ g, face (2 ^ k) b
-  all_cells_in : ∀ g ∈ groupsS k, ∀ b ∈ g, ∀ c, inBox b c → inRect ((2 : ℤ) ^ (k - 1)) c
-  cover_cells : ∀ c, inRect ((2 : ℤ) ^ (k - 1)) c → ∃ g ∈ groupsS k, ∃ b ∈ g, inBox b c
-  cell_disjoint_groups : ∀ g₁ ∈ groupsS k, ∀ g₂ ∈ groupsS k, g₁ ≠ g₂ →
-    ∀ b₁ ∈ g₁, ∀ b₂ ∈ g₂, ∀ c, ¬ (inBox b₁ c ∧ inBox b₂ c)
-  hidden_spec : ∀ g ∈ hiddenS k, ∃ s : ℕ, 0 < s ∧ s < k - 1 ∧ g.card = 4 * s ∧ IsHidden s g
-  central_not_mem_hidden : central (k - 1) ∉ hiddenS k
-  card_filter : ∀ m : ℕ, 1 ≤ m → m ≤ k - 1 →
-    ((groupsS k).filter fun g => g.card = 4 * (k - m)).card = 4 ^ (m - 1)
-  card_total : (groupsS k).card = (4 ^ (k - 1) - 1) / 3
+lemma box_dims_centralLayer {i : ℕ} {b : Box} (hb : b ∈ centralLayer i) :
+    (∃ u : ℕ, width b = 2 ^ u) ∧ (∃ v : ℕ, height b = 2 ^ v) ∧
+    (∃ w : ℕ, width b * height b = 2 ^ w) ∧ (width b ≤ 2 ∨ height b ≤ 2) := by
+  have hi : (1 : ℤ) ≤ (2 : ℤ) ^ i := one_le_pow₀ (by norm_num)
+  have h2i : ((2 : ℤ) ^ i).toNat = 2 ^ i := by
+    have : ((2 ^ i : ℕ) : ℤ) = (2 : ℤ) ^ i := by push_cast; rfl
+    rw [← this, Int.toNat_natCast]
+  simp only [centralLayer, mem_insert, mem_singleton] at hb
+  rcases hb with rfl | rfl | rfl | rfl
+  · have hw : width ⟨-1, 2 ^ i, 1, 2 * 2 ^ i⟩ = 2 ^ 1 := by simp [width]
+    have hh : height ⟨-1, 2 ^ i, 1, 2 * 2 ^ i⟩ = 2 ^ i := by
+      simp only [height]; rw [show 2 * (2 : ℤ) ^ i - (2 : ℤ) ^ i = (2 : ℤ) ^ i by ring, h2i]
+    exact ⟨⟨1, hw⟩, ⟨i, hh⟩, ⟨1 + i, by rw [hw, hh, pow_add]⟩, Or.inl (by omega)⟩
+  · have hw : width ⟨-1, -2 * 2 ^ i, 1, -2 ^ i⟩ = 2 ^ 1 := by simp [width]
+    have hh : height ⟨-1, -2 * 2 ^ i, 1, -2 ^ i⟩ = 2 ^ i := by
+      simp only [height]; rw [show -((2 : ℤ) ^ i) - -2 * (2 : ℤ) ^ i = (2 : ℤ) ^ i by ring, h2i]
+    exact ⟨⟨1, hw⟩, ⟨i, hh⟩, ⟨1 + i, by rw [hw, hh, pow_add]⟩, Or.inl (by omega)⟩
+  · have hw : width ⟨2 ^ i - 1, -1, 2 * 2 ^ i - 1, 1⟩ = 2 ^ i := by
+      simp only [width]; rw [show 2 * (2 : ℤ) ^ i - 1 - ((2 : ℤ) ^ i - 1) = (2 : ℤ) ^ i by ring, h2i]
+    have hh : height ⟨2 ^ i - 1, -1, 2 * 2 ^ i - 1, 1⟩ = 2 ^ 1 := by simp [height]
+    exact ⟨⟨i, hw⟩, ⟨1, hh⟩, ⟨i + 1, by rw [hw, hh, pow_add]⟩, Or.inr (by omega)⟩
+  · have hw : width ⟨1 - 2 * 2 ^ i, -1, 1 - 2 ^ i, 1⟩ = 2 ^ i := by
+      simp only [width]; rw [show 1 - (2 : ℤ) ^ i - (1 - 2 * (2 : ℤ) ^ i) = (2 : ℤ) ^ i by ring, h2i]
+    have hh : height ⟨1 - 2 * 2 ^ i, -1, 1 - 2 ^ i, 1⟩ = 2 ^ 1 := by simp [height]
+    exact ⟨⟨i, hw⟩, ⟨1, hh⟩, ⟨i + 1, by rw [hw, hh, pow_add]⟩, Or.inr (by omega)⟩
 
-lemma SDecompInv_two : SDecompInv 2 := by
-  have hcent : central 1 = {⟨-1, 1, 1, 2⟩, ⟨-1, -2, 1, -1⟩, ⟨0, -1, 1, 1⟩, ⟨-1, -1, 0, 1⟩} := by
-    decide
-  have hfaces : ∀ b ∈ central 1, face 4 b := by
-    intro b hb; rw [hcent] at hb; simp only [mem_insert, mem_singleton] at hb
-    have hdec : face 4 ⟨-1, 1, 1, 2⟩ ∧ face 4 ⟨-1, -2, 1, -1⟩ ∧
-        face 4 ⟨0, -1, 1, 1⟩ ∧ face 4 ⟨-1, -1, 0, 1⟩ := by
-      refine ⟨⟨by decide, by decide, by decide, by decide⟩,
-              ⟨by decide, by decide, by decide, by decide⟩,
-              ⟨by decide, by decide, by decide, by decide⟩,
-              ⟨by decide, by decide, by decide, by decide⟩⟩
-    rcases hb with rfl | rfl | rfl | rfl <;> tauto
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro g hg b hb
-    simp only [groupsS, hiddenS_two, insert_empty_eq, mem_singleton] at hg
-    subst hg; exact hfaces b hb
-  · intro g hg b hb c hc
-    simp only [groupsS, hiddenS_two, insert_empty_eq, mem_singleton] at hg
-    subst hg; rw [hcent] at hb; simp only [mem_insert, mem_singleton] at hb
-    simp only [inBox, inRect] at hc ⊢
-    rcases hb with rfl | rfl | rfl | rfl <;> dsimp only at hc <;> norm_num <;> omega
-  · intro c hc
-    simp only [inRect] at hc; norm_num at hc
-    refine ⟨central 1, by simp [groupsS], ?_⟩
-    by_cases hy1 : 1 ≤ c.2
-    · exact ⟨⟨-1, 1, 1, 2⟩, by rw [hcent]; simp, by simp [inBox]; omega⟩
-    · by_cases hy2 : c.2 < -1
-      · exact ⟨⟨-1, -2, 1, -1⟩, by rw [hcent]; simp, by simp [inBox]; omega⟩
-      · by_cases hx : 0 ≤ c.1
-        · exact ⟨⟨0, -1, 1, 1⟩, by rw [hcent]; simp, by simp [inBox]; omega⟩
-        · exact ⟨⟨-1, -1, 0, 1⟩, by rw [hcent]; simp, by simp [inBox]; omega⟩
-  · intro g₁ hg₁ g₂ hg₂ hne
-    simp only [groupsS, hiddenS_two, insert_empty_eq, mem_singleton] at hg₁ hg₂
-    exact absurd (hg₁.trans hg₂.symm) hne
-  · intro g hg; simp [hiddenS_two] at hg
-  · simp [hiddenS_two]
-  · intro m hm1 hm2
-    have hm : m = 1 := by omega
-    subst hm; simp [groupsS, hiddenS_two, filter_singleton, central_card]
-  · simp [groupsS, hiddenS_two]
+lemma box_dims_hiddenLayer {i : ℕ} {b : Box} (hb : b ∈ hiddenLayer i) :
+    (∃ u : ℕ, width b = 2 ^ u) ∧ (∃ v : ℕ, height b = 2 ^ v) ∧
+    (∃ w : ℕ, width b * height b = 2 ^ w) ∧ (width b ≤ 2 ∨ height b ≤ 2) := by
+  have h2i : ((2 : ℤ) ^ i).toNat = 2 ^ i := by
+    have : ((2 ^ i : ℕ) : ℤ) = (2 : ℤ) ^ i := by push_cast; rfl
+    rw [← this, Int.toNat_natCast]
+  simp only [hiddenLayer, mem_insert, mem_singleton] at hb
+  rcases hb with rfl | rfl | rfl | rfl
+  · have hw : width ⟨2 - 2 * 2 ^ i, 0, 2 - 2 ^ i, 1⟩ = 2 ^ i := by
+      simp only [width]; rw [show 2 - (2 : ℤ) ^ i - (2 - 2 * (2 : ℤ) ^ i) = (2 : ℤ) ^ i by ring, h2i]
+    have hh : height ⟨2 - 2 * 2 ^ i, 0, 2 - 2 ^ i, 1⟩ = 2 ^ 0 := by simp [height]
+    exact ⟨⟨i, hw⟩, ⟨0, hh⟩, ⟨i + 0, by rw [hw, hh, pow_add]⟩, Or.inr (by omega)⟩
+  · have hw : width ⟨0, 2 ^ i, 1, 2 * 2 ^ i⟩ = 2 ^ 0 := by simp [width]
+    have hh : height ⟨0, 2 ^ i, 1, 2 * 2 ^ i⟩ = 2 ^ i := by
+      simp only [height]; rw [show 2 * (2 : ℤ) ^ i - (2 : ℤ) ^ i = (2 : ℤ) ^ i by ring, h2i]
+    exact ⟨⟨0, hw⟩, ⟨i, hh⟩, ⟨0 + i, by rw [hw, hh, pow_add]⟩, Or.inl (by omega)⟩
+  · have hw : width ⟨0, 1 - 2 * 2 ^ i, 2, 1 - 2 ^ i⟩ = 2 ^ 1 := by simp [width]
+    have hh : height ⟨0, 1 - 2 * 2 ^ i, 2, 1 - 2 ^ i⟩ = 2 ^ i := by
+      simp only [height]; rw [show 1 - (2 : ℤ) ^ i - (1 - 2 * (2 : ℤ) ^ i) = (2 : ℤ) ^ i by ring, h2i]
+    exact ⟨⟨1, hw⟩, ⟨i, hh⟩, ⟨1 + i, by rw [hw, hh, pow_add]⟩, Or.inl (by omega)⟩
+  · have hw : width ⟨2 ^ i, 0, 2 * 2 ^ i, 2⟩ = 2 ^ i := by
+      simp only [width]; rw [show 2 * (2 : ℤ) ^ i - (2 : ℤ) ^ i = (2 : ℤ) ^ i by ring, h2i]
+    have hh : height ⟨2 ^ i, 0, 2 * 2 ^ i, 2⟩ = 2 ^ 1 := by simp [height]
+    exact ⟨⟨i, hw⟩, ⟨1, hh⟩, ⟨i + 1, by rw [hw, hh, pow_add]⟩, Or.inr (by omega)⟩
 
-lemma SDecompInv_succ {k : ℕ} (hk : 2 ≤ k) (h : SDecompInv k) : SDecompInv (k + 1) := by
-  have hm := two_le_pow_sub_one hk
-  have h2m : (2 : ℤ) ^ k = 2 * (2 : ℤ) ^ (k - 1) := pow_succ_eq_two_mul_int (by omega)
-  set m : ℤ := (2 : ℤ) ^ (k - 1) with hm_def
-  have h2m1 : (2 : ℤ) ^ (k + 1 - 1) = 2 * m := by rw [Nat.add_sub_cancel]; exact h2m
-  have hB := BDecompInv_all k hk
-  have hhid := hiddenS_succ k hk
-  have hcent_succ : central k = central (k - 1) ∪ centralLayer (k - 1) := by
-    obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    simp [central, range_add_one, biUnion_insert, union_comm]
-  -- Pairwise cell disjointness among the 6 sub-regions of Rect (2m)
-  have hreg_disj : ∀ c : Pt,
-      (inRect m c → ¬ inLPoly m (c.1 - m, c.2 - m) ∧ ¬ inLPoly m (-m - c.1 - 1, c.2 - m) ∧
-        ¬ inLPoly m (c.1 - m, -m - c.2 - 1) ∧ ¬ inLPoly m (-m - c.1 - 1, -m - c.2 - 1) ∧
-        ∀ b ∈ centralLayer (k - 1), ¬ inBox b c) ∧
-      (inLPoly m (c.1 - m, c.2 - m) → ¬ inLPoly m (-m - c.1 - 1, c.2 - m) ∧
-        ¬ inLPoly m (c.1 - m, -m - c.2 - 1) ∧ ¬ inLPoly m (-m - c.1 - 1, -m - c.2 - 1) ∧
-        ∀ b ∈ centralLayer (k - 1), ¬ inBox b c) ∧
-      (inLPoly m (-m - c.1 - 1, c.2 - m) → ¬ inLPoly m (c.1 - m, -m - c.2 - 1) ∧
-        ¬ inLPoly m (-m - c.1 - 1, -m - c.2 - 1) ∧ ∀ b ∈ centralLayer (k - 1), ¬ inBox b c) ∧
-      (inLPoly m (c.1 - m, -m - c.2 - 1) → ¬ inLPoly m (-m - c.1 - 1, -m - c.2 - 1) ∧
-        ∀ b ∈ centralLayer (k - 1), ¬ inBox b c) ∧
-      (inLPoly m (-m - c.1 - 1, -m - c.2 - 1) → ∀ b ∈ centralLayer (k - 1), ¬ inBox b c) := by
-    intro c
-    have hCL : ∀ b ∈ centralLayer (k - 1), inBox b c →
-        (-1 ≤ c.1 ∧ c.1 < 1 ∧ m ≤ c.2 ∧ c.2 < 2 * m) ∨
-        (-1 ≤ c.1 ∧ c.1 < 1 ∧ -2 * m ≤ c.2 ∧ c.2 < -m) ∨
-        (m - 1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ -1 ≤ c.2 ∧ c.2 < 1) ∨
-        (1 - 2 * m ≤ c.1 ∧ c.1 < 1 - m ∧ -1 ≤ c.2 ∧ c.2 < 1) := by
-      intro b hb hc; simp only [centralLayer, mem_insert, mem_singleton] at hb
-      simp only [inBox] at hc
-      rcases hb with rfl | rfl | rfl | rfl <;> dsimp only at hc <;> omega
-    refine ⟨fun h1 => ⟨by simp only [inRect, inLPoly] at h1 ⊢; omega, by simp only [inRect, inLPoly] at h1 ⊢; omega,
-        by simp only [inRect, inLPoly] at h1 ⊢; omega, by simp only [inRect, inLPoly] at h1 ⊢; omega,
-        fun b hb hc => by have := hCL b hb hc; simp only [inRect] at h1; omega⟩,
-      fun h2 => ⟨by simp only [inLPoly] at h2 ⊢; omega, by simp only [inLPoly] at h2 ⊢; omega,
-        by simp only [inLPoly] at h2 ⊢; omega, fun b hb hc => by have := hCL b hb hc; simp only [inLPoly] at h2; omega⟩,
-      fun h3 => ⟨by simp only [inLPoly] at h3 ⊢; omega, by simp only [inLPoly] at h3 ⊢; omega,
-        fun b hb hc => by have := hCL b hb hc; simp only [inLPoly] at h3; omega⟩,
-      fun h4 => ⟨by simp only [inLPoly] at h4 ⊢; omega,
-        fun b hb hc => by have := hCL b hb hc; simp only [inLPoly] at h4; omega⟩,
-      fun h5 b hb hc => by have := hCL b hb hc; simp only [inLPoly] at h5; omega⟩
-  have hBcell : ∀ g ∈ groupsB k, ∃ b ∈ g, ∃ c, inBox b c := by
-    intro g hg
-    have hpos : 0 < g.card := by
-      rcases mem_insert.mp hg with rfl | hgf
-      · rw [mainB_card]; omega
-      · rcases hB.frozen_spec g hgf with ⟨s, hs, _, hcard, _⟩; omega
-    rcases Finset.card_pos.mp hpos with ⟨b, hb⟩
-    have hf := hB.all_faces g hg b hb
-    exact ⟨b, hb, (b.x₀, b.y₀), le_rfl, hf.1, le_rfl, hf.2.1⟩
-  -- Pairwise disjointness of the 5 pieces of hiddenS (k + 1)
-  have hhid_disj :
-      Disjoint (hiddenS k) ((groupsB k).image (Finset.image (bqNE m))) ∧
-      Disjoint (hiddenS k) ((groupsB k).image (Finset.image (bqNW m))) ∧
-      Disjoint (hiddenS k) ((groupsB k).image (Finset.image (bqSE m))) ∧
-      Disjoint (hiddenS k) ((groupsB k).image (Finset.image (bqSW m))) ∧
-      Disjoint ((groupsB k).image (Finset.image (bqNE m))) ((groupsB k).image (Finset.image (bqNW m))) ∧
-      Disjoint ((groupsB k).image (Finset.image (bqNE m))) ((groupsB k).image (Finset.image (bqSE m))) ∧
-      Disjoint ((groupsB k).image (Finset.image (bqNE m))) ((groupsB k).image (Finset.image (bqSW m))) ∧
-      Disjoint ((groupsB k).image (Finset.image (bqNW m))) ((groupsB k).image (Finset.image (bqSE m))) ∧
-      Disjoint ((groupsB k).image (Finset.image (bqNW m))) ((groupsB k).image (Finset.image (bqSW m))) ∧
-      Disjoint ((groupsB k).image (Finset.image (bqSE m))) ((groupsB k).image (Finset.image (bqSW m))) := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg2 with ⟨g0, hg0, rfl⟩
-      rcases hBcell g0 hg0 with ⟨b0, hb0, c0, hc0⟩
-      have h1 := h.all_cells_in _ (mem_insert_of_mem hg1) (bqNE m b0) (mem_image_of_mem _ hb0)
-        (c0.1 + m, c0.2 + m) ((inBox_bqNE m b0 _).mpr (by simpa using hc0))
-      exact (hreg_disj _).1 h1 |>.1 (by simpa using hB.all_cells_in g0 hg0 b0 hb0 c0 hc0)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg2 with ⟨g0, hg0, rfl⟩
-      rcases hBcell g0 hg0 with ⟨b0, hb0, c0, hc0⟩
-      have h1 := h.all_cells_in _ (mem_insert_of_mem hg1) (bqNW m b0) (mem_image_of_mem _ hb0)
-        (-m - c0.1 - 1, c0.2 + m) ((inBox_bqNW m b0 _).mpr (by convert hc0 using 2 <;> omega))
-      exact (hreg_disj _).1 h1 |>.2.1 (by convert hB.all_cells_in g0 hg0 b0 hb0 c0 hc0 using 2 <;> omega)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg2 with ⟨g0, hg0, rfl⟩
-      rcases hBcell g0 hg0 with ⟨b0, hb0, c0, hc0⟩
-      have h1 := h.all_cells_in _ (mem_insert_of_mem hg1) (bqSE m b0) (mem_image_of_mem _ hb0)
-        (c0.1 + m, -m - c0.2 - 1) ((inBox_bqSE m b0 _).mpr (by convert hc0 using 2 <;> omega))
-      exact (hreg_disj _).1 h1 |>.2.2.1 (by convert hB.all_cells_in g0 hg0 b0 hb0 c0 hc0 using 2 <;> omega)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg2 with ⟨g0, hg0, rfl⟩
-      rcases hBcell g0 hg0 with ⟨b0, hb0, c0, hc0⟩
-      have h1 := h.all_cells_in _ (mem_insert_of_mem hg1) (bqSW m b0) (mem_image_of_mem _ hb0)
-        (-m - c0.1 - 1, -m - c0.2 - 1) ((inBox_bqSW m b0 _).mpr (by convert hc0 using 2 <;> omega))
-      exact (hreg_disj _).1 h1 |>.2.2.2.1 (by convert hB.all_cells_in g0 hg0 b0 hb0 c0 hc0 using 2 <;> omega)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg1 with ⟨g1, hg1', rfl⟩
-      rcases mem_image.mp hg2 with ⟨g2, hg2', hEq⟩; rcases hBcell g1 hg1' with ⟨b1, hb1, c1, hc1⟩
-      rcases mem_image.mp (hEq ▸ mem_image_of_mem _ hb1) with ⟨b2, hb2, hbEq⟩
-      have hc2 := (inBox_bqNW m b2 (c1.1 + m, c1.2 + m)).mp (hbEq ▸ (inBox_bqNE m b1 _).mpr (by simpa using hc1))
-      exact (hreg_disj _).2.1 (by simpa using hB.all_cells_in g1 hg1' b1 hb1 c1 hc1) |>.1 (hB.all_cells_in g2 hg2' b2 hb2 _ hc2)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg1 with ⟨g1, hg1', rfl⟩
-      rcases mem_image.mp hg2 with ⟨g2, hg2', hEq⟩; rcases hBcell g1 hg1' with ⟨b1, hb1, c1, hc1⟩
-      rcases mem_image.mp (hEq ▸ mem_image_of_mem _ hb1) with ⟨b2, hb2, hbEq⟩
-      have hc2 := (inBox_bqSE m b2 (c1.1 + m, c1.2 + m)).mp (hbEq ▸ (inBox_bqNE m b1 _).mpr (by simpa using hc1))
-      exact (hreg_disj _).2.1 (by simpa using hB.all_cells_in g1 hg1' b1 hb1 c1 hc1) |>.2.1 (hB.all_cells_in g2 hg2' b2 hb2 _ hc2)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg1 with ⟨g1, hg1', rfl⟩
-      rcases mem_image.mp hg2 with ⟨g2, hg2', hEq⟩; rcases hBcell g1 hg1' with ⟨b1, hb1, c1, hc1⟩
-      rcases mem_image.mp (hEq ▸ mem_image_of_mem _ hb1) with ⟨b2, hb2, hbEq⟩
-      have hc2 := (inBox_bqSW m b2 (c1.1 + m, c1.2 + m)).mp (hbEq ▸ (inBox_bqNE m b1 _).mpr (by simpa using hc1))
-      exact (hreg_disj _).2.1 (by simpa using hB.all_cells_in g1 hg1' b1 hb1 c1 hc1) |>.2.2.1 (hB.all_cells_in g2 hg2' b2 hb2 _ hc2)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg1 with ⟨g1, hg1', rfl⟩
-      rcases mem_image.mp hg2 with ⟨g2, hg2', hEq⟩; rcases hBcell g1 hg1' with ⟨b1, hb1, c1, hc1⟩
-      rcases mem_image.mp (hEq ▸ mem_image_of_mem _ hb1) with ⟨b2, hb2, hbEq⟩
-      have hc2 := (inBox_bqSE m b2 (-m - c1.1 - 1, c1.2 + m)).mp (hbEq ▸ (inBox_bqNW m b1 _).mpr (by convert hc1 using 2 <;> omega))
-      exact (hreg_disj _).2.2.1 (by convert hB.all_cells_in g1 hg1' b1 hb1 c1 hc1 using 2 <;> omega) |>.1 (hB.all_cells_in g2 hg2' b2 hb2 _ hc2)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg1 with ⟨g1, hg1', rfl⟩
-      rcases mem_image.mp hg2 with ⟨g2, hg2', hEq⟩; rcases hBcell g1 hg1' with ⟨b1, hb1, c1, hc1⟩
-      rcases mem_image.mp (hEq ▸ mem_image_of_mem _ hb1) with ⟨b2, hb2, hbEq⟩
-      have hc2 := (inBox_bqSW m b2 (-m - c1.1 - 1, c1.2 + m)).mp (hbEq ▸ (inBox_bqNW m b1 _).mpr (by convert hc1 using 2 <;> omega))
-      exact (hreg_disj _).2.2.1 (by convert hB.all_cells_in g1 hg1' b1 hb1 c1 hc1 using 2 <;> omega) |>.2.1 (hB.all_cells_in g2 hg2' b2 hb2 _ hc2)
-    · rw [Finset.disjoint_left]; intro g hg1 hg2; rcases mem_image.mp hg1 with ⟨g1, hg1', rfl⟩
-      rcases mem_image.mp hg2 with ⟨g2, hg2', hEq⟩; rcases hBcell g1 hg1' with ⟨b1, hb1, c1, hc1⟩
-      rcases mem_image.mp (hEq ▸ mem_image_of_mem _ hb1) with ⟨b2, hb2, hbEq⟩
-      have hc2 := (inBox_bqSW m b2 (c1.1 + m, -m - c1.2 - 1)).mp (hbEq ▸ (inBox_bqSE m b1 _).mpr (by convert hc1 using 2 <;> omega))
-      exact (hreg_disj _).2.2.2.1 (by convert hB.all_cells_in g1 hg1' b1 hb1 c1 hc1 using 2 <;> omega) |>.1 (hB.all_cells_in g2 hg2' b2 hb2 _ hc2)
-  have hhid_spec : ∀ g ∈ hiddenS (k + 1), ∃ s : ℕ, 0 < s ∧ s < k ∧ g.card = 4 * s ∧ IsHidden s g := by
-    intro g hg; rw [hhid] at hg; simp only [mem_union, mem_image] at hg
-    rcases hg with (((h1 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩
-    · rcases h.hidden_spec g h1 with ⟨s, hs1, hs2, hcard, hhid'⟩; exact ⟨s, hs1, by omega, hcard, hhid'⟩
-    · rcases mem_insert.mp hg0 with rfl | hgf
-      · exact ⟨k - 1, by omega, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), mainB_card], isHidden_image_place (isHidden_mainB k) _ _ _ _⟩
-      · rcases hB.frozen_spec g0 hgf with ⟨s, hs1, hs2, hcard, hhid'⟩
-        exact ⟨s, hs1, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), hcard], isHidden_image_place hhid' _ _ _ _⟩
-    · rcases mem_insert.mp hg0 with rfl | hgf
-      · exact ⟨k - 1, by omega, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), mainB_card], isHidden_image_place (isHidden_mainB k) _ _ _ _⟩
-      · rcases hB.frozen_spec g0 hgf with ⟨s, hs1, hs2, hcard, hhid'⟩
-        exact ⟨s, hs1, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), hcard], isHidden_image_place hhid' _ _ _ _⟩
-    · rcases mem_insert.mp hg0 with rfl | hgf
-      · exact ⟨k - 1, by omega, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), mainB_card], isHidden_image_place (isHidden_mainB k) _ _ _ _⟩
-      · rcases hB.frozen_spec g0 hgf with ⟨s, hs1, hs2, hcard, hhid'⟩
-        exact ⟨s, hs1, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), hcard], isHidden_image_place hhid' _ _ _ _⟩
-    · rcases mem_insert.mp hg0 with rfl | hgf
-      · exact ⟨k - 1, by omega, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), mainB_card], isHidden_image_place (isHidden_mainB k) _ _ _ _⟩
-      · rcases hB.frozen_spec g0 hgf with ⟨s, hs1, hs2, hcard, hhid'⟩
-        exact ⟨s, hs1, by omega, by dsimp only [bNE, bNW, bSE, bqNE, bqNW, bqSE, bqSW]; rw [card_image_of_injective _ (place_injective _ _ _ _), hcard], isHidden_image_place hhid' _ _ _ _⟩
-  have hcent_not_mem : central k ∉ hiddenS (k + 1) := by
-    intro hmem; rcases hhid_spec _ hmem with ⟨s, _, hs2, hcard, _⟩; rw [central_card] at hcard; omega
-  have hinj_img : ∀ sw fx fy p, Function.Injective (Finset.image (place sw fx fy p)) :=
-    fun sw fx fy p => Finset.image_injective (place_injective sw fx fy p)
-  have hpow_le : 2 ^ k ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by norm_num) (Nat.le_succ k)
-  refine ⟨?_, ?_, ?_, ?_, by simpa using hhid_spec, by simpa using hcent_not_mem, ?_, ?_⟩
-  · -- all_faces
-    intro g hg b hb
-    simp only [groupsS, Nat.add_sub_cancel, mem_insert] at hg
-    rcases hg with rfl | hgh
-    · rw [hcent_succ, mem_union] at hb
-      rcases hb with hb1 | hb2
-      · exact face_mono hpow_le (h.all_faces _ (mem_insert_self _ _) b hb1)
-      · exact face_centralLayer_stage hk hb2
-    · rw [hhid] at hgh; simp only [mem_union, mem_image] at hgh
-      rcases hgh with (((h1 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩
-      · exact face_mono hpow_le (h.all_faces g (mem_insert_of_mem h1) b hb)
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        exact (face_BW_to_stage hk (hB.all_faces g0 hg0 b0 hb0) (hB.all_cells_in g0 hg0 b0 hb0)).1
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        exact (face_BW_to_stage hk (hB.all_faces g0 hg0 b0 hb0) (hB.all_cells_in g0 hg0 b0 hb0)).2.1
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        exact (face_BW_to_stage hk (hB.all_faces g0 hg0 b0 hb0) (hB.all_cells_in g0 hg0 b0 hb0)).2.2.1
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        exact (face_BW_to_stage hk (hB.all_faces g0 hg0 b0 hb0) (hB.all_cells_in g0 hg0 b0 hb0)).2.2.2
-  · -- all_cells_in
-    intro g hg b hb c hc
-    simp only [groupsS, Nat.add_sub_cancel, h2m, mem_insert] at hg ⊢
-    rcases hg with rfl | hgh
-    · rw [hcent_succ, mem_union] at hb
-      rcases hb with hb1 | hb2
-      · have := h.all_cells_in _ (mem_insert_self _ _) b hb1 c hc; simp only [inRect] at this ⊢; omega
-      · simp only [centralLayer, mem_insert, mem_singleton] at hb2
-        simp only [inBox, inRect] at hc ⊢; rcases hb2 with rfl | rfl | rfl | rfl <;> dsimp only at hc <;> omega
-    · rw [hhid] at hgh; simp only [mem_union, mem_image] at hgh
-      rcases hgh with (((h1 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩
-      · have := h.all_cells_in g (mem_insert_of_mem h1) b hb c hc; simp only [inRect] at this ⊢; omega
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        have := hB.all_cells_in g0 hg0 b0 hb0 _ ((inBox_bqNE m b0 c).mp hc); simp only [inLPoly, inRect] at this ⊢; omega
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        have := hB.all_cells_in g0 hg0 b0 hb0 _ ((inBox_bqNW m b0 c).mp hc); simp only [inLPoly, inRect] at this ⊢; omega
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        have := hB.all_cells_in g0 hg0 b0 hb0 _ ((inBox_bqSE m b0 c).mp hc); simp only [inLPoly, inRect] at this ⊢; omega
-      · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩
-        have := hB.all_cells_in g0 hg0 b0 hb0 _ ((inBox_bqSW m b0 c).mp hc); simp only [inLPoly, inRect] at this ⊢; omega
-  · -- cover_cells
-    intro c hc
-    simp only [Nat.add_sub_cancel, h2m] at hc
-    by_cases h1 : inRect m c
-    · rcases h.cover_cells c h1 with ⟨g, hg, b, hb, hbc⟩
-      rcases mem_insert.mp hg with rfl | hgh
-      · exact ⟨central k, by simp [groupsS], b, by rw [hcent_succ]; exact mem_union_left _ hb, hbc⟩
-      · exact ⟨g, by simp [groupsS]; right; rw [hhid]; simp [hgh], b, hb, hbc⟩
-    · by_cases h2 : inLPoly m (c.1 - m, c.2 - m)
-      · rcases hB.cover_cells _ h2 with ⟨g, hg, b, hb, hbc⟩
-        exact ⟨g.image (bqNE m), by simp [groupsS]; right; rw [hhid]; simp [mem_image_of_mem _ hg, m],
-          bqNE m b, mem_image_of_mem _ hb, (inBox_bqNE m b c).mpr hbc⟩
-      · by_cases h3 : inLPoly m (-m - c.1 - 1, c.2 - m)
-        · rcases hB.cover_cells _ h3 with ⟨g, hg, b, hb, hbc⟩
-          exact ⟨g.image (bqNW m), by simp [groupsS]; right; rw [hhid]; simp [mem_image_of_mem _ hg, m],
-            bqNW m b, mem_image_of_mem _ hb, (inBox_bqNW m b c).mpr hbc⟩
-        · by_cases h4 : inLPoly m (c.1 - m, -m - c.2 - 1)
-          · rcases hB.cover_cells _ h4 with ⟨g, hg, b, hb, hbc⟩
-            exact ⟨g.image (bqSE m), by simp [groupsS]; right; rw [hhid]; simp [mem_image_of_mem _ hg, m],
-              bqSE m b, mem_image_of_mem _ hb, (inBox_bqSE m b c).mpr hbc⟩
-          · by_cases h5 : inLPoly m (-m - c.1 - 1, -m - c.2 - 1)
-            · rcases hB.cover_cells _ h5 with ⟨g, hg, b, hb, hbc⟩
-              exact ⟨g.image (bqSW m), by simp [groupsS]; right; rw [hhid]; simp [mem_image_of_mem _ hg, m],
-                bqSW m b, mem_image_of_mem _ hb, (inBox_bqSW m b c).mpr hbc⟩
-            · refine ⟨central k, by simp [groupsS], ?_⟩
-              simp only [inRect] at hc h1
-              have h2a : ¬ (1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ m ≤ c.2 ∧ c.2 < 2 * m) := fun h => h2 (Or.inl (by omega))
-              have h2b : ¬ (m - 1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ 1 ≤ c.2 ∧ c.2 < m) := fun h => h2 (Or.inr (by omega))
-              have h3a : ¬ (-(2 * m - 1) ≤ c.1 ∧ c.1 < -1 ∧ m ≤ c.2 ∧ c.2 < 2 * m) := fun h => h3 (Or.inl (by omega))
-              have h3b : ¬ (-(2 * m - 1) ≤ c.1 ∧ c.1 < -(m - 1) ∧ 1 ≤ c.2 ∧ c.2 < m) := fun h => h3 (Or.inr (by omega))
-              have h4a : ¬ (1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ -2 * m ≤ c.2 ∧ c.2 < -m) := fun h => h4 (Or.inl (by omega))
-              have h4b : ¬ (m - 1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ -m ≤ c.2 ∧ c.2 < -1) := fun h => h4 (Or.inr (by omega))
-              have h5a : ¬ (-(2 * m - 1) ≤ c.1 ∧ c.1 < -1 ∧ -2 * m ≤ c.2 ∧ c.2 < -m) := fun h => h5 (Or.inl (by omega))
-              have h5b : ¬ (-(2 * m - 1) ≤ c.1 ∧ c.1 < -(m - 1) ∧ -m ≤ c.2 ∧ c.2 < -1) := fun h => h5 (Or.inr (by omega))
-              by_cases ha : -1 ≤ c.1 ∧ c.1 < 1 ∧ m ≤ c.2 ∧ c.2 < 2 * m
-              · exact ⟨⟨-1, m, 1, 2 * m⟩, by rw [hcent_succ]; exact mem_union_right _ (by simp [centralLayer, m]), by simp [inBox]; omega⟩
-              · by_cases hb' : -1 ≤ c.1 ∧ c.1 < 1 ∧ -2 * m ≤ c.2 ∧ c.2 < -m
-                · exact ⟨⟨-1, -2 * m, 1, -m⟩, by rw [hcent_succ]; exact mem_union_right _ (by simp [centralLayer, m]), by simp [inBox]; omega⟩
-                · by_cases hc' : m - 1 ≤ c.1 ∧ c.1 < 2 * m - 1 ∧ -1 ≤ c.2 ∧ c.2 < 1
-                  · exact ⟨⟨m - 1, -1, 2 * m - 1, 1⟩, by rw [hcent_succ]; exact mem_union_right _ (by simp [centralLayer, m]), by simp [inBox]; omega⟩
-                  · have hgoal : 1 - 2 * m ≤ c.1 ∧ c.1 < 1 - m ∧ -1 ≤ c.2 ∧ c.2 < 1 := by
-                      by_cases hy1 : m ≤ c.2
-                      · by_cases hx1 : c.1 < -1
-                        · exact absurd ⟨by omega, hx1, hy1, by omega⟩ h3a
-                        · by_cases hx2 : c.1 < 1
-                          · exact absurd ⟨by omega, hx2, hy1, by omega⟩ ha
-                          · exact absurd ⟨by omega, by omega, hy1, by omega⟩ h2a
-                      · by_cases hy2 : c.2 < -m
-                        · by_cases hx1 : c.1 < -1
-                          · exact absurd ⟨by omega, hx1, by omega, hy2⟩ h5a
-                          · by_cases hx2 : c.1 < 1
-                            · exact absurd ⟨by omega, hx2, by omega, hy2⟩ hb'
-                            · exact absurd ⟨by omega, by omega, by omega, hy2⟩ h4a
-                        · by_cases hx1 : c.1 < 1 - m
-                          · by_cases hy3 : 1 ≤ c.2
-                            · exact absurd ⟨by omega, by omega, hy3, by omega⟩ h3b
-                            · by_cases hy4 : c.2 < -1
-                              · exact absurd ⟨by omega, by omega, by omega, hy4⟩ h5b
-                              · omega
-                          · by_cases hx2 : c.1 < m - 1
-                            · exact absurd ⟨by omega, hx2, by omega, by omega⟩ h1
-                            · by_cases hy3 : 1 ≤ c.2
-                              · exact absurd ⟨by omega, by omega, hy3, by omega⟩ h2b
-                              · by_cases hy4 : c.2 < -1
-                                · exact absurd ⟨by omega, by omega, by omega, hy4⟩ h4b
-                                · exact absurd ⟨by omega, by omega, by omega, by omega⟩ hc'
-                    exact ⟨⟨1 - 2 * m, -1, 1 - m, 1⟩, by rw [hcent_succ]; exact mem_union_right _ (by simp [centralLayer, m]), by simp [inBox]; omega⟩
-  · -- cell_disjoint_groups
-    intro g1 hg1 g2 hg2 hne b1 hb1 b2 hb2 c ⟨hc1, hc2⟩
-    have hclass : ∀ g ∈ groupsS (k + 1), ∀ b ∈ g, inBox b c →
-        (g = central k ∧ (b ∈ central (k - 1) ∧ inRect m c ∨ b ∈ centralLayer (k - 1))) ∨
-        (g ∈ hiddenS k ∧ inRect m c) ∨
-        (∃ g0 ∈ groupsB k, g = g0.image (bqNE m) ∧ inLPoly m (c.1 - m, c.2 - m) ∧ ∃ b0 ∈ g0, inBox b0 (c.1 - m, c.2 - m)) ∨
-        (∃ g0 ∈ groupsB k, g = g0.image (bqNW m) ∧ inLPoly m (-m - c.1 - 1, c.2 - m) ∧ ∃ b0 ∈ g0, inBox b0 (-m - c.1 - 1, c.2 - m)) ∨
-        (∃ g0 ∈ groupsB k, g = g0.image (bqSE m) ∧ inLPoly m (c.1 - m, -m - c.2 - 1) ∧ ∃ b0 ∈ g0, inBox b0 (c.1 - m, -m - c.2 - 1)) ∨
-        (∃ g0 ∈ groupsB k, g = g0.image (bqSW m) ∧ inLPoly m (-m - c.1 - 1, -m - c.2 - 1) ∧ ∃ b0 ∈ g0, inBox b0 (-m - c.1 - 1, -m - c.2 - 1)) := by
-      intro g hg b hb hc
-      simp only [groupsS, Nat.add_sub_cancel, mem_insert] at hg
-      rcases hg with rfl | hgh
-      · left; refine ⟨rfl, ?_⟩; rw [hcent_succ, mem_union] at hb
-        rcases hb with hb1' | hb2'
-        · exact Or.inl ⟨hb1', h.all_cells_in _ (mem_insert_self _ _) b hb1' c hc⟩
-        · exact Or.inr hb2'
-      · rw [hhid] at hgh; simp only [mem_union, mem_image] at hgh
-        rcases hgh with (((h1 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩
-        · exact Or.inr (Or.inl ⟨h1, h.all_cells_in g (mem_insert_of_mem h1) b hb c hc⟩)
-        · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩; have hc0 := (inBox_bqNE m b0 c).mp hc
-          exact Or.inr (Or.inr (Or.inl ⟨g0, hg0, rfl, hB.all_cells_in g0 hg0 b0 hb0 _ hc0, b0, hb0, hc0⟩))
-        · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩; have hc0 := (inBox_bqNW m b0 c).mp hc
-          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨g0, hg0, rfl, hB.all_cells_in g0 hg0 b0 hb0 _ hc0, b0, hb0, hc0⟩)))
-        · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩; have hc0 := (inBox_bqSE m b0 c).mp hc
-          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨g0, hg0, rfl, hB.all_cells_in g0 hg0 b0 hb0 _ hc0, b0, hb0, hc0⟩))))
-        · rcases mem_image.mp hb with ⟨b0, hb0, rfl⟩; have hc0 := (inBox_bqSW m b0 c).mp hc
-          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨g0, hg0, rfl, hB.all_cells_in g0 hg0 b0 hb0 _ hc0, b0, hb0, hc0⟩))))
-    have hd := hreg_disj c
-    rcases hclass g1 hg1 b1 hb1 hc1 with ⟨rfl, h1 | h1⟩ | ⟨hf1, hl1⟩ | ⟨a1, ha1, rfl, hl1, x1, hx1, hcx1⟩ | ⟨a1, ha1, rfl, hl1, x1, hx1, hcx1⟩ | ⟨a1, ha1, rfl, hl1, x1, hx1, hcx1⟩ | ⟨a1, ha1, rfl, hl1, x1, hx1, hcx1⟩ <;>
-    rcases hclass g2 hg2 b2 hb2 hc2 with ⟨rfl, h2 | h2⟩ | ⟨hf2, hl2⟩ | ⟨a2, ha2, rfl, hl2, x2, hx2, hcx2⟩ | ⟨a2, ha2, rfl, hl2, x2, hx2, hcx2⟩ | ⟨a2, ha2, rfl, hl2, x2, hx2, hcx2⟩ | ⟨a2, ha2, rfl, hl2, x2, hx2, hcx2⟩
-    · exact hne rfl
-    · exact hne rfl
-    · exact h.cell_disjoint_groups _ (mem_insert_self _ _) g2 (mem_insert_of_mem hf2) (fun hEq => h.central_not_mem_hidden (hEq ▸ hf2)) b1 h1.1 b2 hb2 c ⟨hc1, hc2⟩
-    · exact (hd.1 h1.2).1 hl2
-    · exact (hd.1 h1.2).2.1 hl2
-    · exact (hd.1 h1.2).2.2.1 hl2
-    · exact (hd.1 h1.2).2.2.2.1 hl2
-    · exact hne rfl
-    · exact hne rfl
-    · exact (hd.1 hl2).2.2.2.2 b1 h1 hc1
-    · exact (hd.2.1 hl2).2.2.2 b1 h1 hc1
-    · exact (hd.2.2.1 hl2).2.2 b1 h1 hc1
-    · exact (hd.2.2.2.1 hl2).2 b1 h1 hc1
-    · exact hd.2.2.2.2 hl2 b1 h1 hc1
-    · exact h.cell_disjoint_groups g1 (mem_insert_of_mem hf1) _ (mem_insert_self _ _) (fun hEq => h.central_not_mem_hidden (hEq ▸ hf1)) b1 hb1 b2 h2.1 c ⟨hc1, hc2⟩
-    · exact (hd.1 hl1).2.2.2.2 b2 h2 hc2
-    · exact h.cell_disjoint_groups g1 (mem_insert_of_mem hf1) g2 (mem_insert_of_mem hf2) hne b1 hb1 b2 hb2 c ⟨hc1, hc2⟩
-    · exact (hd.1 hl1).1 hl2
-    · exact (hd.1 hl1).2.1 hl2
-    · exact (hd.1 hl1).2.2.1 hl2
-    · exact (hd.1 hl1).2.2.2.1 hl2
-    · exact (hd.1 h2.2).1 hl1
-    · exact (hd.2.1 hl1).2.2.2 b2 h2 hc2
-    · exact (hd.1 hl2).1 hl1
-    · exact hB.cell_disjoint_groups a1 ha1 a2 ha2 (fun hEq => hne (by rw [hEq])) x1 hx1 x2 hx2 _ ⟨hcx1, hcx2⟩
-    · exact (hd.2.1 hl1).1 hl2
-    · exact (hd.2.1 hl1).2.1 hl2
-    · exact (hd.2.1 hl1).2.2.1 hl2
-    · exact (hd.1 h2.2).2.1 hl1
-    · exact (hd.2.2.1 hl1).2.2 b2 h2 hc2
-    · exact (hd.1 hl2).2.1 hl1
-    · exact (hd.2.1 hl2).1 hl1
-    · exact hB.cell_disjoint_groups a1 ha1 a2 ha2 (fun hEq => hne (by rw [hEq])) x1 hx1 x2 hx2 _ ⟨hcx1, hcx2⟩
-    · exact (hd.2.2.1 hl1).1 hl2
-    · exact (hd.2.2.1 hl1).2.1 hl2
-    · exact (hd.1 h2.2).2.2.1 hl1
-    · exact (hd.2.2.2.1 hl1).2 b2 h2 hc2
-    · exact (hd.1 hl2).2.2.1 hl1
-    · exact (hd.2.1 hl2).2.1 hl1
-    · exact (hd.2.2.1 hl2).1 hl1
-    · exact hB.cell_disjoint_groups a1 ha1 a2 ha2 (fun hEq => hne (by rw [hEq])) x1 hx1 x2 hx2 _ ⟨hcx1, hcx2⟩
-    · exact (hd.2.2.2.1 hl1).1 hl2
-    · exact (hd.1 h2.2).2.2.2.1 hl1
-    · exact hd.2.2.2.2 hl1 b2 h2 hc2
-    · exact (hd.1 hl2).2.2.2.1 hl1
-    · exact (hd.2.1 hl2).2.2.1 hl1
-    · exact (hd.2.2.1 hl2).2.1 hl1
-    · exact (hd.2.2.2.1 hl2).1 hl1
-    · exact hB.cell_disjoint_groups a1 ha1 a2 ha2 (fun hEq => hne (by rw [hEq])) x1 hx1 x2 hx2 _ ⟨hcx1, hcx2⟩
-  · -- card_filter
-    intro m' hm1 hm2
-    simp only [Nat.add_sub_cancel] at hm2 ⊢
-    by_cases hm_one : m' = 1
-    · subst hm_one
-      have hhid0 : ((hiddenS (k + 1)).filter fun g => g.card = 4 * k).card = 0 := by
-        rw [card_eq_zero, filter_eq_empty_iff]
-        intro g hg; rcases hhid_spec g hg with ⟨s, _, hs2, hcard, _⟩; omega
-      rw [groupsS, Nat.add_sub_cancel, filter_insert, if_pos (central_card k)]
-      have : (hiddenS (k + 1)).filter (fun g => g.card = 4 * k) = ∅ := card_eq_zero.mp hhid0
-      rw [this]; simp
-    · set s := k + 1 - m'
-      have hs1 : 1 ≤ s := by omega
-      have hs_lt : s < k := by omega
-      have hfilt_cent : (central k).card ≠ 4 * s := by rw [central_card]; omega
-      rw [groupsS, Nat.add_sub_cancel, filter_insert, if_neg hfilt_cent, hhid]
-      rw [filter_union, filter_union, filter_union, filter_union]
-      have hcard_u :
-          (((hiddenS k).filter fun g => g.card = 4 * s) ∪
-            (((groupsB k).image (Finset.image (bqNE m))).filter fun g => g.card = 4 * s) ∪
-            (((groupsB k).image (Finset.image (bqNW m))).filter fun g => g.card = 4 * s) ∪
-            (((groupsB k).image (Finset.image (bqSE m))).filter fun g => g.card = 4 * s) ∪
-            (((groupsB k).image (Finset.image (bqSW m))).filter fun g => g.card = 4 * s)).card =
-          ((hiddenS k).filter fun g => g.card = 4 * s).card +
-          (((groupsB k).image (Finset.image (bqNE m))).filter fun g => g.card = 4 * s).card +
-          (((groupsB k).image (Finset.image (bqNW m))).filter fun g => g.card = 4 * s).card +
-          (((groupsB k).image (Finset.image (bqSE m))).filter fun g => g.card = 4 * s).card +
-          (((groupsB k).image (Finset.image (bqSW m))).filter fun g => g.card = 4 * s).card := by
-        have d12 := hhid_disj.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)
-        have d12_3 := Finset.disjoint_union_left.mpr ⟨hhid_disj.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _),
-          hhid_disj.2.2.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)⟩
-        have d123_4 := Finset.disjoint_union_left.mpr ⟨Finset.disjoint_union_left.mpr
-            ⟨hhid_disj.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _),
-             hhid_disj.2.2.2.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)⟩,
-          hhid_disj.2.2.2.2.2.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)⟩
-        have d1234_5 := Finset.disjoint_union_left.mpr ⟨Finset.disjoint_union_left.mpr
-            ⟨Finset.disjoint_union_left.mpr
-              ⟨hhid_disj.2.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _),
-               hhid_disj.2.2.2.2.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)⟩,
-             hhid_disj.2.2.2.2.2.2.2.2.1.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)⟩,
-          hhid_disj.2.2.2.2.2.2.2.2.2.mono (filter_subset (fun g : Finset Box => g.card = 4 * s) _) (filter_subset (fun g : Finset Box => g.card = 4 * s) _)⟩
-        rw [card_union_of_disjoint d1234_5, card_union_of_disjoint d123_4, card_union_of_disjoint d12_3, card_union_of_disjoint d12]
-      rw [hcard_u]
-      have himg_filt : ∀ sw fx fy p,
-          (((groupsB k).image (Finset.image (place sw fx fy p))).filter fun g => g.card = 4 * s).card =
-          ((groupsB k).filter fun g => g.card = 4 * s).card := by
-        intro sw fx fy p
-        rw [filter_image, card_image_of_injective _ (hinj_img sw fx fy p)]
-        congr 1; ext g; simp [card_image_of_injective _ (place_injective sw fx fy p)]
-      dsimp only [bqNE, bqNW, bqSE, bqSW]
-      rw [himg_filt, himg_filt, himg_filt, himg_filt]
-      by_cases hm_two : m' = 2
-      · subst hm_two
-        have hs_eq : s = k - 1 := by omega
-        have hhid0 : ((hiddenS k).filter fun g => g.card = 4 * s).card = 0 := by
-          rw [card_eq_zero, filter_eq_empty_iff]
-          intro g hg; rcases h.hidden_spec g hg with ⟨s', _, hs', hcard, _⟩; omega
-        have hB1 : ((groupsB k).filter fun g => g.card = 4 * s).card = 1 := by
-          rw [groupsB, filter_insert, if_pos (by rw [mainB_card, hs_eq])]
-          have hf0 : (frozenB k).filter (fun g => g.card = 4 * s) = ∅ := by
-            rw [filter_eq_empty_iff]; intro g hg; rcases hB.frozen_spec g hg with ⟨s', _, hs', hcard, _⟩; omega
-          rw [hf0]; simp
-        rw [hhid0, hB1]; norm_num
-      · have hs_le : s ≤ k - 2 := by omega
-        have hhid_eq : ((hiddenS k).filter fun g => g.card = 4 * s).card =
-            ((groupsS k).filter fun g => g.card = 4 * (k - (m' - 1))).card := by
-          have hs_m : k - (m' - 1) = s := by omega
-          rw [hs_m, groupsS, filter_insert, if_neg (by rw [central_card]; omega)]
-        rw [hhid_eq, h.card_filter (m' - 1) (by omega) (by omega), hB.card_filter s hs1 hs_le]
-        have he1 : k - 2 - s = m' - 3 := by omega
-        have he2 : m' - 1 - 1 = m' - 2 := by omega
-        have he3 : m' - 1 = (m' - 2) + 1 := by omega
-        have he4 : m' - 2 = (m' - 3) + 1 := by omega
-        rw [he1, he2, he3, he4, pow_succ, pow_succ]
-        ring
-  · -- card_total
-    rw [groupsS, Nat.add_sub_cancel, card_insert_of_notMem hcent_not_mem, hhid]
-    have d12_3 := Finset.disjoint_union_left.mpr ⟨hhid_disj.2.1, hhid_disj.2.2.2.2.1⟩
-    have d123_4 := Finset.disjoint_union_left.mpr ⟨Finset.disjoint_union_left.mpr ⟨hhid_disj.2.2.1, hhid_disj.2.2.2.2.2.1⟩,
-      hhid_disj.2.2.2.2.2.2.2.1⟩
-    have d1234_5 := Finset.disjoint_union_left.mpr ⟨Finset.disjoint_union_left.mpr
-        ⟨Finset.disjoint_union_left.mpr ⟨hhid_disj.2.2.2.1, hhid_disj.2.2.2.2.2.2.1⟩,
-         hhid_disj.2.2.2.2.2.2.2.2.1⟩,
-      hhid_disj.2.2.2.2.2.2.2.2.2⟩
-    rw [card_union_of_disjoint d1234_5, card_union_of_disjoint d123_4, card_union_of_disjoint d12_3,
-        card_union_of_disjoint hhid_disj.1]
-    dsimp only [bqNE, bqNW, bqSE, bqSW]
-    rw [card_image_of_injective _ (hinj_img _ _ _ _), card_image_of_injective _ (hinj_img _ _ _ _),
-        card_image_of_injective _ (hinj_img _ _ _ _), card_image_of_injective _ (hinj_img _ _ _ _)]
-    have hhid_card : (hiddenS k).card + 1 = (groupsS k).card := by
-      have := card_insert_of_notMem h.central_not_mem_hidden
-      rw [← groupsS] at this; omega
-    have hBtot := hB.card_total
-    have hStot := h.card_total
-    have hpow_div : 3 ∣ 4 ^ (k - 1) - 1 := by
-      have h1 : (4 : ℕ) ^ (k - 1) % 3 = 1 := by
-        induction (k - 1) with
-        | zero => simp
-        | succ r ih => rw [pow_succ]; omega
-      have hpos : 1 ≤ 4 ^ (k - 1) := Nat.one_le_pow _ _ (by norm_num)
-      omega
-    have hpow_eq : 4 ^ k = 4 * 4 ^ (k - 1) := by
-      obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-      simp [pow_succ, mul_comm]
-    have hpow2 : 4 ^ (k - 1) = 4 * 4 ^ (k - 2) := by
-      have : k - 1 = (k - 2) + 1 := by omega
-      rw [this, pow_succ, mul_comm]
-    omega
+lemma box_dims_place (sw fx fy : Bool) (p : Pt) (b : Box) :
+    (width (place sw fx fy p b) = if sw then height b else width b) ∧
+    (height (place sw fx fy p b) = if sw then width b else height b) := by
+  rcases b with ⟨x0, y0, x1, y1⟩
+  constructor <;> (cases sw <;> cases fx <;> cases fy <;> simp [place, width, height] <;>
+    try (congr 1; ring))
 
-lemma SDecompInv_all : ∀ k : ℕ, 2 ≤ k → SDecompInv k := by
-  intro k hk
-  induction k with
-  | zero => omega
+lemma dyadic_cover {s : ℕ} {z : ℤ} (hz1 : 1 ≤ z) (hz2 : z < (2 : ℤ) ^ s) :
+    ∃ i < s, (2 : ℤ) ^ i ≤ z ∧ z < 2 * (2 : ℤ) ^ i := by
+  induction s with
+  | zero => norm_num at hz2; omega
   | succ k ih =>
-    by_cases hk1 : k = 1
-    · subst hk1; exact SDecompInv_two
-    · exact SDecompInv_succ (by omega) (ih (by omega))
+    by_cases hlt : z < (2 : ℤ) ^ k
+    · obtain ⟨i, hi, h1, h2⟩ := ih hlt
+      exact ⟨i, by omega, h1, h2⟩
+    · refine ⟨k, by omega, by omega, ?_⟩
+      rw [pow_succ'] at hz2; exact hz2
 
-/-- Every face of `stage (2^k)` has its bottom-left cell inside `inRect (2^(k-1))`. -/
-lemma face_cell_inRect {k : ℕ} (hk : 2 ≤ k) {b : Box} (hb : face (2 ^ k) b) :
-    inRect ((2 : ℤ) ^ (k - 1)) (b.x₀, b.y₀) := by
-  have hm := two_le_pow_sub_one hk
-  have hS := StageInv_all k hk
-  have hwL : ((b.x₀, b.y₀), false) ∈ walls (stage (2 ^ k)) :=
-    hb.2.2.1 (mem_rim_vert le_rfl hb.2.1 (Or.inl rfl))
-  have hwR : ((b.x₁, b.y₀), false) ∈ walls (stage (2 ^ k)) :=
-    hb.2.2.1 (mem_rim_vert le_rfl hb.2.1 (Or.inr rfl))
-  rcases endpoints_of_mem_walls hwL with ⟨uL, huL, hpL1, hpL2⟩
-  rcases endpoints_of_mem_walls hwR with ⟨uR, huR, hpR1, hpR2⟩
-  have hL1 := hS.s_bounds uL huL _ hpL1
-  have hL2 := hS.s_bounds uL huL _ hpL2
-  have hR1 := hS.s_bounds uR huR _ hpR1
-  have hR2 := hS.s_bounds uR huR _ hpR2
-  simp only [Bool.false_eq_true, ↓reduceIte] at hL2 hR2
-  dsimp only at hL1 hL2 hR1 hR2
-  simp only [inRect]
-  have hx0 : -(2 ^ (k - 1) : ℤ) + 1 ≤ b.x₀ := by
-    by_contra hlt
-    have heq : b.x₀ = -(2 ^ (k - 1) : ℤ) := by omega
-    have c1 := hL1.2.2.2.2.1 heq
-    have c2 := hL2.2.2.2.2.1 heq
+lemma cell_in_hiddenCross_iff (m : ℕ) (c : Pt) :
+    (∃ b ∈ hiddenCross (m + 1) (isoHidden ((2 : ℤ) ^ (m + 1))), inBox b c) ↔
+      let t : ℤ := (2 : ℤ) ^ (m + 1)
+      (1 ≤ c.1 ∧ c.1 < t ∧ c.2 = t) ∨
+      (c.1 = t - 1 ∧ 1 ≤ c.2 ∧ c.2 < t) ∨
+      (t - 1 ≤ c.1 ∧ c.1 < t + 1 ∧ t + 1 ≤ c.2 ∧ c.2 < 2 * t) ∨
+      (t ≤ c.1 ∧ c.1 < 2 * t - 1 ∧ t - 1 ≤ c.2 ∧ c.2 < t + 1) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  constructor
+  · rintro ⟨b, hb, hc⟩
+    simp only [hiddenCross, mem_image, mem_biUnion, mem_range] at hb
+    rcases hb with ⟨b0, ⟨i, hi, hb0⟩, rfl⟩
+    have h2i_lo : (1 : ℤ) ≤ (2 : ℤ) ^ i := one_le_pow₀ (by norm_num)
+    have h2i_hi : 2 * (2 : ℤ) ^ i ≤ t := by
+      have : (2 : ℤ) ^ (i + 1) ≤ (2 : ℤ) ^ (m + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+      rw [pow_succ'] at this; exact this
+    simp only [hiddenLayer, mem_insert, mem_singleton] at hb0
+    rcases hb0 with rfl | rfl | rfl | rfl
+    · simp [isoHidden, Iso.applyBox, place, inBox] at hc
+      left; omega
+    · simp [isoHidden, Iso.applyBox, place, inBox] at hc
+      right; left; omega
+    · simp [isoHidden, Iso.applyBox, place, inBox] at hc
+      right; right; left; omega
+    · simp [isoHidden, Iso.applyBox, place, inBox] at hc
+      right; right; right; omega
+  · rintro (⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+    · obtain ⟨i, hi, hlo, hhi⟩ := dyadic_cover (s := m + 1) (z := t - c.1) (by omega) (by omega)
+      refine ⟨(isoHidden t).applyBox ⟨2 - 2 * 2 ^ i, 0, 2 - 2 ^ i, 1⟩, ?_, ?_⟩
+      · simp only [hiddenCross, mem_image, mem_biUnion, mem_range]
+        exact ⟨_, ⟨i, hi, by simp [hiddenLayer]⟩, rfl⟩
+      · simp [isoHidden, Iso.applyBox, place, inBox]; omega
+    · obtain ⟨i, hi, hlo, hhi⟩ := dyadic_cover (s := m + 1) (z := t - c.2) (by omega) (by omega)
+      refine ⟨(isoHidden t).applyBox ⟨0, 2 ^ i, 1, 2 * 2 ^ i⟩, ?_, ?_⟩
+      · simp only [hiddenCross, mem_image, mem_biUnion, mem_range]
+        exact ⟨_, ⟨i, hi, by simp [hiddenLayer]⟩, rfl⟩
+      · simp [isoHidden, Iso.applyBox, place, inBox]; omega
+    · obtain ⟨i, hi, hlo, hhi⟩ := dyadic_cover (s := m + 1) (z := c.2 - t) (by omega) (by omega)
+      refine ⟨(isoHidden t).applyBox ⟨0, 1 - 2 * 2 ^ i, 2, 1 - 2 ^ i⟩, ?_, ?_⟩
+      · simp only [hiddenCross, mem_image, mem_biUnion, mem_range]
+        exact ⟨_, ⟨i, hi, by simp [hiddenLayer]⟩, rfl⟩
+      · simp [isoHidden, Iso.applyBox, place, inBox]; omega
+    · obtain ⟨i, hi, hlo, hhi⟩ := dyadic_cover (s := m + 1) (z := c.1 - (t - 1)) (by omega) (by omega)
+      refine ⟨(isoHidden t).applyBox ⟨2 ^ i, 0, 2 * 2 ^ i, 2⟩, ?_, ?_⟩
+      · simp only [hiddenCross, mem_image, mem_biUnion, mem_range]
+        exact ⟨_, ⟨i, hi, by simp [hiddenLayer]⟩, rfl⟩
+      · simp [isoHidden, Iso.applyBox, place, inBox]; omega
+
+lemma cell_in_central_iff (m : ℕ) (c : Pt) :
+    (∃ b ∈ central (m + 1), inBox b c) ↔
+      let t : ℤ := (2 : ℤ) ^ (m + 1)
+      (-1 ≤ c.1 ∧ c.1 < 1 ∧ -t ≤ c.2 ∧ c.2 < t) ∨
+      (-(t - 1) ≤ c.1 ∧ c.1 < t - 1 ∧ -1 ≤ c.2 ∧ c.2 < 1) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  constructor
+  · rintro ⟨b, hb, hc⟩
+    simp only [central, mem_biUnion, mem_range] at hb
+    rcases hb with ⟨i, hi, hb⟩
+    have h2i_lo : (1 : ℤ) ≤ (2 : ℤ) ^ i := one_le_pow₀ (by norm_num)
+    have h2i_hi : 2 * (2 : ℤ) ^ i ≤ t := by
+      have : (2 : ℤ) ^ (i + 1) ≤ (2 : ℤ) ^ (m + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+      rw [pow_succ'] at this; exact this
+    simp only [centralLayer, mem_insert, mem_singleton] at hb
+    rcases hb with rfl | rfl | rfl | rfl <;> simp only [inBox] at hc <;> omega
+  · rintro (⟨hx1, hx2, hy1, hy2⟩ | ⟨hx1, hx2, hy1, hy2⟩)
+    · by_cases hy : 1 ≤ c.2
+      · obtain ⟨i, hi, hlo, hhi⟩ := dyadic_cover (s := m + 1) (z := c.2) hy hy2
+        refine ⟨⟨-1, 2 ^ i, 1, 2 * 2 ^ i⟩, ?_, ?_⟩
+        · simp only [central, mem_biUnion, mem_range]; exact ⟨i, hi, by simp [centralLayer]⟩
+        · simp only [inBox]; omega
+      · by_cases hy' : c.2 < -1
+        · obtain ⟨i, hi, hlo, hhi⟩ := dyadic_cover (s := m + 1) (z := -c.2 - 1) (by omega) (by omega)
+          refine ⟨⟨-1, -(2 * 2 ^ i), 1, -(2 ^ i)⟩, ?_, ?_⟩
+          · simp only [central, mem_biUnion, mem_range]; exact ⟨i, hi, by simp [centralLayer]⟩
+          · simp only [inBox]; omega
+        · -- c.2 ∈ {-1, 0}, c.1 ∈ {-1, 0}: covered by layer 0 horizontal arms!
+          by_cases hx : 0 ≤ c.1
+          · refine ⟨⟨0, -1, 1, 1⟩, ?_, ?_⟩
+            · simp only [central, mem_biUnion, mem_range]
+              exact ⟨0, by omega, by simp [centralLayer]⟩
+            · simp only [inBox]; omega
+          · refine ⟨⟨-1, -1, 0, 1⟩, ?_, ?_⟩
+            · simp only [central, mem_biUnion, mem_range]
+              exact ⟨0, by omega, by simp [centralLayer]⟩
+            · simp only [inBox]; omega
+    · by_cases hx : 0 ≤ c.1
+      · obtain ⟨i, hi, hlo, hhi⟩ := dyadic_cover (s := m + 1) (z := c.1 + 1) (by omega) (by omega)
+        refine ⟨⟨2 ^ i - 1, -1, 2 * 2 ^ i - 1, 1⟩, ?_, ?_⟩
+        · simp only [central, mem_biUnion, mem_range]; exact ⟨i, hi, by simp [centralLayer]⟩
+        · simp only [inBox]; omega
+      · obtain ⟨i, hi, hlo, hhi⟩ := dyadic_cover (s := m + 1) (z := -c.1) (by omega) (by omega)
+        refine ⟨⟨1 - 2 * 2 ^ i, -1, 1 - 2 ^ i, 1⟩, ?_, ?_⟩
+        · simp only [central, mem_biUnion, mem_range]; exact ⟨i, hi, by simp [centralLayer]⟩
+        · simp only [inBox]; omega
+
+lemma q1Crosses_cell_bounds : ∀ m, ∀ g ∈ q1Crosses m,
+    (∃ b ∈ g, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁) ∧
+    (∀ b ∈ g, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ ∧
+      ∀ c, inBox b c → 1 ≤ c.1 ∧ c.1 < (2 : ℤ) ^ (m + 1) - 1 ∧ 1 ≤ c.2 ∧ c.2 < (2 : ℤ) ^ (m + 1))
+  | 0 => by simp [q1Crosses]
+  | m + 1 => by
+    have ih := q1Crosses_cell_bounds m
+    set t : ℤ := (2 : ℤ) ^ (m + 1)
+    have ht2 : 2 ≤ t := two_pow_ge_two m
+    have ht2_eq : (2 : ℤ) ^ (m + 1 + 1) = 2 * t := by ring
+    intro g hg
+    simp only [q1Crosses, mem_insert, mem_union, mapGroup, mem_image] at hg
+    rcases hg with rfl | (((hg0 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩)
+    · constructor
+      · refine ⟨(isoHidden t).applyBox ⟨0, 1, 1, 2⟩, ?_, ?_⟩
+        · simp only [hiddenCross, mem_image, mem_biUnion, mem_range]
+          exact ⟨_, ⟨0, by omega, by simp [hiddenLayer]⟩, rfl⟩
+        · exact (isoHidden t).applyBox_lt (by dsimp only; omega) (by dsimp only; omega)
+      · intro b hb
+        have hlt : b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := by
+          simp only [hiddenCross, mem_image, mem_biUnion, mem_range] at hb
+          rcases hb with ⟨b0, ⟨i, _, hb0⟩, rfl⟩
+          exact (isoHidden t).applyBox_lt (box_lt_hiddenLayer hb0).1 (box_lt_hiddenLayer hb0).2
+        refine ⟨hlt.1, hlt.2, fun c hc => ?_⟩
+        have hcell := (cell_in_hiddenCross_iff m c).1 ⟨b, hb, hc⟩
+        rw [ht2_eq]; dsimp only at hcell; omega
+    · obtain ⟨⟨b0, hb0, hlt0⟩, hbound⟩ := ih g hg0
+      refine ⟨⟨b0, hb0, hlt0⟩, fun b hb => ?_⟩
+      obtain ⟨hx, hy, hc⟩ := hbound b hb
+      refine ⟨hx, hy, fun c hbc => ?_⟩
+      have := hc c hbc; rw [ht2_eq]; omega
+    · obtain ⟨⟨b0, hb0, hlt0⟩, hbound⟩ := ih g0 hg0
+      refine ⟨⟨(isoT2 t).applyBox b0, mem_image_of_mem _ hb0, (isoT2 t).applyBox_lt hlt0.1 hlt0.2⟩,
+        fun b hb => ?_⟩
+      rw [mem_image] at hb; rcases hb with ⟨b1, hb1, rfl⟩
+      obtain ⟨hx, hy, hc⟩ := hbound b1 hb1
+      obtain ⟨hx', hy'⟩ := (isoT2 t).applyBox_lt hx hy
+      refine ⟨hx', hy', fun c hbc => ?_⟩
+      have hbc' : inBox b1 ((isoT2 t).inv.applyCell c) := by
+        rw [← (isoT2 t).inBox_applyBox_iff, (isoT2 t).applyCell_inv_right]; exact hbc
+      have := hc _ hbc'
+      rcases c with ⟨cx, cy⟩
+      simp [isoT2, Iso.inv, Iso.applyCell, Iso.applyBox, place] at this
+      rw [ht2_eq]; dsimp only; omega
+    · obtain ⟨⟨b0, hb0, hlt0⟩, hbound⟩ := ih g0 hg0
+      refine ⟨⟨(isoT3 t).applyBox b0, mem_image_of_mem _ hb0, (isoT3 t).applyBox_lt hlt0.1 hlt0.2⟩,
+        fun b hb => ?_⟩
+      rw [mem_image] at hb; rcases hb with ⟨b1, hb1, rfl⟩
+      obtain ⟨hx, hy, hc⟩ := hbound b1 hb1
+      obtain ⟨hx', hy'⟩ := (isoT3 t).applyBox_lt hx hy
+      refine ⟨hx', hy', fun c hbc => ?_⟩
+      have hbc' : inBox b1 ((isoT3 t).inv.applyCell c) := by
+        rw [← (isoT3 t).inBox_applyBox_iff, (isoT3 t).applyCell_inv_right]; exact hbc
+      have := hc _ hbc'
+      rcases c with ⟨cx, cy⟩
+      simp [isoT3, Iso.inv, Iso.applyCell, Iso.applyBox, place] at this
+      rw [ht2_eq]; dsimp only; omega
+    · obtain ⟨⟨b0, hb0, hlt0⟩, hbound⟩ := ih g0 hg0
+      refine ⟨⟨(isoT4 t).applyBox b0, mem_image_of_mem _ hb0, (isoT4 t).applyBox_lt hlt0.1 hlt0.2⟩,
+        fun b hb => ?_⟩
+      rw [mem_image] at hb; rcases hb with ⟨b1, hb1, rfl⟩
+      obtain ⟨hx, hy, hc⟩ := hbound b1 hb1
+      obtain ⟨hx', hy'⟩ := (isoT4 t).applyBox_lt hx hy
+      refine ⟨hx', hy', fun c hbc => ?_⟩
+      have hbc' : inBox b1 ((isoT4 t).inv.applyCell c) := by
+        rw [← (isoT4 t).inBox_applyBox_iff, (isoT4 t).applyCell_inv_right]; exact hbc
+      have := hc _ hbc'
+      rcases c with ⟨cx, cy⟩
+      simp [isoT4, Iso.inv, Iso.applyCell, Iso.applyBox, place] at this
+      rw [ht2_eq]; dsimp only; omega
+
+lemma q1Crosses_tiling : ∀ m c,
+    1 ≤ c.1 → c.1 < (2 : ℤ) ^ (m + 1) - 1 → 1 ≤ c.2 → c.2 < (2 : ℤ) ^ (m + 1) →
+    ∃ g ∈ q1Crosses m, ∃ b ∈ g, inBox b c
+  | 0 => by intro c h1 h2; norm_num at h2; omega
+  | m + 1 => by
+    intro c hx1 hx2 hy1 hy2
+    set t : ℤ := (2 : ℤ) ^ (m + 1)
+    have ht2 : 2 ≤ t := two_pow_ge_two m
+    have ht2_eq : (2 : ℤ) ^ (m + 1 + 1) = 2 * t := by ring
+    rw [ht2_eq] at hx2 hy2
+    by_cases hH : (1 ≤ c.1 ∧ c.1 < t ∧ c.2 = t) ∨
+        (c.1 = t - 1 ∧ 1 ≤ c.2 ∧ c.2 < t) ∨
+        (t - 1 ≤ c.1 ∧ c.1 < t + 1 ∧ t + 1 ≤ c.2 ∧ c.2 < 2 * t) ∨
+        (t ≤ c.1 ∧ c.1 < 2 * t - 1 ∧ t - 1 ≤ c.2 ∧ c.2 < t + 1)
+    · obtain ⟨b, hb, hbc⟩ := (cell_in_hiddenCross_iff m c).2 hH
+      exact ⟨hiddenCross (m + 1) (isoHidden t), by simp [q1Crosses, t], b, hb, hbc⟩
+    · by_cases h1 : c.1 < t - 1 ∧ c.2 < t
+      · obtain ⟨g, hg, b, hb, hbc⟩ := q1Crosses_tiling m c hx1 h1.1 hy1 h1.2
+        exact ⟨g, by simp only [q1Crosses, mem_insert, mem_union]; right; left; left; left; exact hg,
+          b, hb, hbc⟩
+      · by_cases h2 : t + 1 ≤ c.1 ∧ t + 1 ≤ c.2
+        · let c0 := (isoT2 t).inv.applyCell c
+          have hc0 : 1 ≤ c0.1 ∧ c0.1 < t - 1 ∧ 1 ≤ c0.2 ∧ c0.2 < t := by
+            rcases c with ⟨cx, cy⟩; simp [c0, isoT2, Iso.inv, Iso.applyCell, Iso.applyBox, place]; omega
+          obtain ⟨g, hg, b, hb, hbc⟩ := q1Crosses_tiling m c0 hc0.1 hc0.2.1 hc0.2.2.1 hc0.2.2.2
+          refine ⟨g.image (isoT2 t).applyBox,
+            by simp only [q1Crosses, mem_insert, mem_union, mapGroup, mem_image]
+               right; left; left; right; exact ⟨g, hg, rfl⟩,
+            (isoT2 t).applyBox b, mem_image_of_mem _ hb, ?_⟩
+          have := (isoT2 t).inBox_applyBox_iff b c0 |>.2 hbc
+          rwa [(isoT2 t).applyCell_inv_right] at this
+        · by_cases h3 : c.1 < t - 1 ∧ t + 1 ≤ c.2
+          · let c0 := (isoT3 t).inv.applyCell c
+            have hc0 : 1 ≤ c0.1 ∧ c0.1 < t - 1 ∧ 1 ≤ c0.2 ∧ c0.2 < t := by
+              rcases c with ⟨cx, cy⟩; simp [c0, isoT3, Iso.inv, Iso.applyCell, Iso.applyBox, place]; omega
+            obtain ⟨g, hg, b, hb, hbc⟩ := q1Crosses_tiling m c0 hc0.1 hc0.2.1 hc0.2.2.1 hc0.2.2.2
+            refine ⟨g.image (isoT3 t).applyBox,
+              by simp only [q1Crosses, mem_insert, mem_union, mapGroup, mem_image]
+                 right; left; right; exact ⟨g, hg, rfl⟩,
+              (isoT3 t).applyBox b, mem_image_of_mem _ hb, ?_⟩
+            have := (isoT3 t).inBox_applyBox_iff b c0 |>.2 hbc
+            rwa [(isoT3 t).applyCell_inv_right] at this
+          · -- Must be T4 region: t <= c.1 < 2t - 1 and 1 <= c.2 < t - 1
+            have h4 : t ≤ c.1 ∧ c.2 < t - 1 := by omega
+            let c0 := (isoT4 t).inv.applyCell c
+            have hc0 : 1 ≤ c0.1 ∧ c0.1 < t - 1 ∧ 1 ≤ c0.2 ∧ c0.2 < t := by
+              rcases c with ⟨cx, cy⟩; simp [c0, isoT4, Iso.inv, Iso.applyCell, Iso.applyBox, place]; omega
+            obtain ⟨g, hg, b, hb, hbc⟩ := q1Crosses_tiling m c0 hc0.1 hc0.2.1 hc0.2.2.1 hc0.2.2.2
+            refine ⟨g.image (isoT4 t).applyBox,
+              by simp only [q1Crosses, mem_insert, mem_union, mapGroup, mem_image]
+                 right; right; exact ⟨g, hg, rfl⟩,
+              (isoT4 t).applyBox b, mem_image_of_mem _ hb, ?_⟩
+            have := (isoT4 t).inBox_applyBox_iff b c0 |>.2 hbc
+            rwa [(isoT4 t).applyCell_inv_right] at this
+
+lemma fullGroups_tiling (m : ℕ) (c : Pt)
+    (hx1 : -((2 : ℤ) ^ (m + 1) - 1) ≤ c.1) (hx2 : c.1 < (2 : ℤ) ^ (m + 1) - 1)
+    (hy1 : -(2 : ℤ) ^ (m + 1) ≤ c.2) (hy2 : c.2 < (2 : ℤ) ^ (m + 1)) :
+    ∃ g ∈ fullGroups m, ∃ b ∈ g, inBox b c := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  by_cases hC : (-1 ≤ c.1 ∧ c.1 < 1 ∧ -t ≤ c.2 ∧ c.2 < t) ∨
+      (-(t - 1) ≤ c.1 ∧ c.1 < t - 1 ∧ -1 ≤ c.2 ∧ c.2 < 1)
+  · obtain ⟨b, hb, hbc⟩ := (cell_in_central_iff m c).2 hC
+    exact ⟨central (m + 1), by simp [fullGroups], b, hb, hbc⟩
+  · by_cases h1 : 1 ≤ c.1 ∧ 1 ≤ c.2
+    · obtain ⟨g, hg, b, hb, hbc⟩ := q1Crosses_tiling m c h1.1 hx2 h1.2 hy2
+      exact ⟨g, by simp only [fullGroups, mem_insert, mem_union]; right; left; left; left; exact hg,
+        b, hb, hbc⟩
+    · by_cases h2 : c.1 < -1 ∧ 1 ≤ c.2
+      · let c0 := isoReflX.inv.applyCell c
+        have hc0 : 1 ≤ c0.1 ∧ c0.1 < t - 1 ∧ 1 ≤ c0.2 ∧ c0.2 < t := by
+          rcases c with ⟨cx, cy⟩; simp [c0, isoReflX, isoRefl, Iso.inv, Iso.applyCell, Iso.applyBox, place]; omega
+        obtain ⟨g, hg, b, hb, hbc⟩ := q1Crosses_tiling m c0 hc0.1 hc0.2.1 hc0.2.2.1 hc0.2.2.2
+        refine ⟨g.image isoReflX.applyBox,
+          by simp only [fullGroups, mem_insert, mem_union, mapGroup, mem_image]
+             right; left; left; right; exact ⟨g, hg, rfl⟩,
+          isoReflX.applyBox b, mem_image_of_mem _ hb, ?_⟩
+        have := isoReflX.inBox_applyBox_iff b c0 |>.2 hbc
+        rwa [isoReflX.applyCell_inv_right] at this
+      · by_cases h3 : 1 ≤ c.1 ∧ c.2 < -1
+        · let c0 := isoReflY.inv.applyCell c
+          have hc0 : 1 ≤ c0.1 ∧ c0.1 < t - 1 ∧ 1 ≤ c0.2 ∧ c0.2 < t := by
+            rcases c with ⟨cx, cy⟩; simp [c0, isoReflY, isoRefl, Iso.inv, Iso.applyCell, Iso.applyBox, place]; omega
+          obtain ⟨g, hg, b, hb, hbc⟩ := q1Crosses_tiling m c0 hc0.1 hc0.2.1 hc0.2.2.1 hc0.2.2.2
+          refine ⟨g.image isoReflY.applyBox,
+            by simp only [fullGroups, mem_insert, mem_union, mapGroup, mem_image]
+               right; left; right; exact ⟨g, hg, rfl⟩,
+            isoReflY.applyBox b, mem_image_of_mem _ hb, ?_⟩
+          have := isoReflY.inBox_applyBox_iff b c0 |>.2 hbc
+          rwa [isoReflY.applyCell_inv_right] at this
+        · have h4 : c.1 < -1 ∧ c.2 < -1 := by omega
+          let c0 := isoReflXY.inv.applyCell c
+          have hc0 : 1 ≤ c0.1 ∧ c0.1 < t - 1 ∧ 1 ≤ c0.2 ∧ c0.2 < t := by
+            rcases c with ⟨cx, cy⟩; simp [c0, isoReflXY, isoRefl, Iso.inv, Iso.applyCell, Iso.applyBox, place]; omega
+          obtain ⟨g, hg, b, hb, hbc⟩ := q1Crosses_tiling m c0 hc0.1 hc0.2.1 hc0.2.2.1 hc0.2.2.2
+          refine ⟨g.image isoReflXY.applyBox,
+            by simp only [fullGroups, mem_insert, mem_union, mapGroup, mem_image]
+               right; right; exact ⟨g, hg, rfl⟩,
+            isoReflXY.applyBox b, mem_image_of_mem _ hb, ?_⟩
+          have := isoReflXY.inBox_applyBox_iff b c0 |>.2 hbc
+          rwa [isoReflXY.applyCell_inv_right] at this
+
+lemma disjoint_of_cell_disjoint {g₁ g₂ : Finset Box}
+    (h : ∀ b ∈ g₁, ∀ b' ∈ g₂, ∀ c, inBox b c → ¬ inBox b' c)
+    (hlt : ∀ b ∈ g₁, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁) :
+    Disjoint g₁ g₂ := by
+  rw [Finset.disjoint_left]
+  intro b hb1 hb2
+  obtain ⟨hx, hy⟩ := hlt b hb1
+  exact h b hb1 b hb2 (b.x₀, b.y₀) ⟨le_refl _, hx, le_refl _, hy⟩ ⟨le_refl _, hx, le_refl _, hy⟩
+
+lemma ne_of_disjoint_nonempty {g₁ g₂ : Finset Box} (h : Disjoint g₁ g₂)
+    (hne : g₁.Nonempty) : g₁ ≠ g₂ := by
+  intro heq; subst heq
+  rcases hne with ⟨b, hb⟩
+  exact Finset.disjoint_left.1 h hb hb
+
+lemma q1Crosses_piece_disjoint (m : ℕ) :
+    let t : ℤ := (2 : ℤ) ^ (m + 1)
+    let H := hiddenCross (m + 1) (isoHidden t)
+    let S0 := q1Crosses m
+    let S2 := mapGroup (isoT2 t) (q1Crosses m)
+    let S3 := mapGroup (isoT3 t) (q1Crosses m)
+    let S4 := mapGroup (isoT4 t) (q1Crosses m)
+    (∀ g ∈ S0 ∪ S2 ∪ S3 ∪ S4, Disjoint H g) ∧
+    (∀ g ∈ S0, ∀ h ∈ S2 ∪ S3 ∪ S4, Disjoint g h) ∧
+    (∀ g ∈ S2, ∀ h ∈ S3 ∪ S4, Disjoint g h) ∧
+    (∀ g ∈ S3, ∀ h ∈ S4, Disjoint g h) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have cell_S0 : ∀ g ∈ q1Crosses m, ∀ b ∈ g, ∀ c, inBox b c →
+      1 ≤ c.1 ∧ c.1 < t - 1 ∧ 1 ≤ c.2 ∧ c.2 < t := fun g hg b hb c hc =>
+    (q1Crosses_cell_bounds m g hg).2 b hb |>.2.2 c hc
+  have cell_S2 : ∀ g ∈ mapGroup (isoT2 t) (q1Crosses m), ∀ b ∈ g, ∀ c, inBox b c →
+      t + 1 ≤ c.1 ∧ c.1 < 2 * t - 1 ∧ t + 1 ≤ c.2 ∧ c.2 < 2 * t := by
+    intro g hg b hb c hc
+    simp only [mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    have hc' : inBox b0 ((isoT2 t).inv.applyCell c) := by
+      rw [← (isoT2 t).inBox_applyBox_iff, (isoT2 t).applyCell_inv_right]; exact hc
+    have h0 := cell_S0 g0 hg0 b0 hb0 _ hc'
+    rcases c with ⟨cx, cy⟩; simp [isoT2, Iso.inv, Iso.applyCell, Iso.applyBox, place] at h0; omega
+  have cell_S3 : ∀ g ∈ mapGroup (isoT3 t) (q1Crosses m), ∀ b ∈ g, ∀ c, inBox b c →
+      1 ≤ c.1 ∧ c.1 < t - 1 ∧ t + 1 ≤ c.2 ∧ c.2 < 2 * t := by
+    intro g hg b hb c hc
+    simp only [mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    have hc' : inBox b0 ((isoT3 t).inv.applyCell c) := by
+      rw [← (isoT3 t).inBox_applyBox_iff, (isoT3 t).applyCell_inv_right]; exact hc
+    have h0 := cell_S0 g0 hg0 b0 hb0 _ hc'
+    rcases c with ⟨cx, cy⟩; simp [isoT3, Iso.inv, Iso.applyCell, Iso.applyBox, place] at h0; omega
+  have cell_S4 : ∀ g ∈ mapGroup (isoT4 t) (q1Crosses m), ∀ b ∈ g, ∀ c, inBox b c →
+      t ≤ c.1 ∧ c.1 < 2 * t - 1 ∧ 1 ≤ c.2 ∧ c.2 < t - 1 := by
+    intro g hg b hb c hc
+    simp only [mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    have hc' : inBox b0 ((isoT4 t).inv.applyCell c) := by
+      rw [← (isoT4 t).inBox_applyBox_iff, (isoT4 t).applyCell_inv_right]; exact hc
+    have h0 := cell_S0 g0 hg0 b0 hb0 _ hc'
+    rcases c with ⟨cx, cy⟩; simp [isoT4, Iso.inv, Iso.applyCell, Iso.applyBox, place] at h0; omega
+  have hlt_H : ∀ b ∈ hiddenCross (m + 1) (isoHidden t), b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := by
+    intro b hb; simp only [hiddenCross, mem_image, mem_biUnion, mem_range] at hb
+    rcases hb with ⟨b0, ⟨_, _, hb0⟩, rfl⟩
+    exact (isoHidden t).applyBox_lt (box_lt_hiddenLayer hb0).1 (box_lt_hiddenLayer hb0).2
+  have hlt_S0 : ∀ g ∈ q1Crosses m, ∀ b ∈ g, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := fun g hg b hb =>
+    ⟨(q1Crosses_cell_bounds m g hg).2 b hb |>.1, (q1Crosses_cell_bounds m g hg).2 b hb |>.2.1⟩
+  have hlt_S2 : ∀ g ∈ mapGroup (isoT2 t) (q1Crosses m), ∀ b ∈ g, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := by
+    intro g hg b hb; simp only [mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    exact (isoT2 t).applyBox_lt (hlt_S0 g0 hg0 b0 hb0).1 (hlt_S0 g0 hg0 b0 hb0).2
+  have hlt_S3 : ∀ g ∈ mapGroup (isoT3 t) (q1Crosses m), ∀ b ∈ g, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := by
+    intro g hg b hb; simp only [mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    exact (isoT3 t).applyBox_lt (hlt_S0 g0 hg0 b0 hb0).1 (hlt_S0 g0 hg0 b0 hb0).2
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro g hg
+    apply disjoint_of_cell_disjoint _ hlt_H
+    intro b hb b' hb' c hc hc'
+    have hH := (cell_in_hiddenCross_iff m c).1 ⟨b, hb, hc⟩
+    simp only [mem_union] at hg
+    rcases hg with ((hg | hg) | hg) | hg
+    · have := cell_S0 g hg b' hb' c hc'; dsimp only at hH; omega
+    · have := cell_S2 g hg b' hb' c hc'; dsimp only at hH; omega
+    · have := cell_S3 g hg b' hb' c hc'; dsimp only at hH; omega
+    · have := cell_S4 g hg b' hb' c hc'; dsimp only at hH; omega
+  · intro g hg h hh
+    apply disjoint_of_cell_disjoint _ (hlt_S0 g hg)
+    intro b hb b' hb' c hc hc'
+    have h0 := cell_S0 g hg b hb c hc
+    simp only [mem_union] at hh
+    rcases hh with (hh | hh) | hh
+    · have := cell_S2 h hh b' hb' c hc'; omega
+    · have := cell_S3 h hh b' hb' c hc'; omega
+    · have := cell_S4 h hh b' hb' c hc'; omega
+  · intro g hg h hh
+    apply disjoint_of_cell_disjoint _ (hlt_S2 g hg)
+    intro b hb b' hb' c hc hc'
+    have h2 := cell_S2 g hg b hb c hc
+    simp only [mem_union] at hh
+    rcases hh with hh | hh
+    · have := cell_S3 h hh b' hb' c hc'; omega
+    · have := cell_S4 h hh b' hb' c hc'; omega
+  · intro g hg h hh
+    apply disjoint_of_cell_disjoint _ (hlt_S3 g hg)
+    intro b hb b' hb' c hc hc'
+    have h3 := cell_S3 g hg b hb c hc
+    have h4 := cell_S4 h hh b' hb' c hc'
     omega
-  have hx1 : b.x₁ ≤ 2 ^ (k - 1) - 1 := by
-    by_contra hgt
-    have heq : b.x₁ = 2 ^ (k - 1) := by omega
-    have c1 := hR1.2.2.2.2.2 heq
-    have c2 := hR2.2.2.2.2.2 heq
+
+lemma q1Crosses_props : ∀ m,
+    (∀ g ∈ q1Crosses m, ∀ h ∈ q1Crosses m, g ≠ h → Disjoint g h) ∧
+    (∀ g ∈ q1Crosses m, ∃ s : ℕ, 1 ≤ s ∧ s ≤ m ∧ g.card = 4 * s ∧ IsHidden s g) ∧
+    3 * (q1Crosses m).card + 1 = 4 ^ m ∧
+    (∀ s : ℕ, 1 ≤ s → s ≤ m →
+      ((q1Crosses m).filter fun g => g.card = 4 * s).card = 4 ^ (m - s))
+  | 0 => by
+    refine ⟨by simp [q1Crosses], by simp [q1Crosses], by simp [q1Crosses], ?_⟩
+    intro s h1 h2; omega
+  | m + 1 => by
+    obtain ⟨ih_disj, ih_struct, ih_card, ih_filt⟩ := q1Crosses_props m
+    set t : ℤ := (2 : ℤ) ^ (m + 1)
+    set H := hiddenCross (m + 1) (isoHidden t)
+    set S0 := q1Crosses m
+    set S2 := mapGroup (isoT2 t) (q1Crosses m)
+    set S3 := mapGroup (isoT3 t) (q1Crosses m)
+    set S4 := mapGroup (isoT4 t) (q1Crosses m)
+    obtain ⟨hH, h0, h2, h3⟩ := q1Crosses_piece_disjoint m
+    have hne_g : ∀ g ∈ q1Crosses m, g.Nonempty := fun g hg =>
+      let ⟨b, hb, _⟩ := (q1Crosses_cell_bounds m g hg).1; ⟨b, hb⟩
+    have hne_H : H.Nonempty := by
+      have : H.card = 4 * (m + 1) := hiddenCross_card (m + 1) (isoHidden t)
+      exact Finset.card_pos.1 (by omega)
+    have hdisj_map : ∀ (f : Iso), ∀ g ∈ mapGroup f S0, ∀ h ∈ mapGroup f S0, g ≠ h → Disjoint g h := by
+      intro f g hg h hh hne
+      simp only [mapGroup, mem_image] at hg hh
+      rcases hg with ⟨g0, hg0, rfl⟩; rcases hh with ⟨h0, hh0, rfl⟩
+      have hne0 : g0 ≠ h0 := fun heq => hne (by rw [heq])
+      have hd0 := ih_disj g0 hg0 h0 hh0 hne0
+      rw [Finset.disjoint_left] at hd0 ⊢
+      intro b hb1 hb2
+      rw [mem_image] at hb1 hb2
+      rcases hb1 with ⟨b1, hb1, rfl⟩; rcases hb2 with ⟨b2, hb2, heq⟩
+      have := f.applyBox_injective heq; subst this
+      exact hd0 hb1 hb2
+    have hH_not : H ∉ S0 ∪ S2 ∪ S3 ∪ S4 := fun hm =>
+      ne_of_disjoint_nonempty (hH H hm) hne_H rfl
+    have hD0 : Disjoint S0 (S2 ∪ S3 ∪ S4) := by
+      rw [Finset.disjoint_left]; intro g hg1 hg2
+      exact ne_of_disjoint_nonempty (h0 g hg1 g hg2) (hne_g g hg1) rfl
+    have hD2 : Disjoint S2 (S3 ∪ S4) := by
+      rw [Finset.disjoint_left]; intro g hg1 hg2
+      have hne2 : g.Nonempty := by
+        simp only [S2, mapGroup, mem_image] at hg1
+        rcases hg1 with ⟨g0, hg0, rfl⟩
+        exact (hne_g g0 hg0).image _
+      exact ne_of_disjoint_nonempty (h2 g hg1 g hg2) hne2 rfl
+    have hD3 : Disjoint S3 S4 := by
+      rw [Finset.disjoint_left]; intro g hg1 hg2
+      have hne3 : g.Nonempty := by
+        simp only [S3, mapGroup, mem_image] at hg1
+        rcases hg1 with ⟨g0, hg0, rfl⟩
+        exact (hne_g g0 hg0).image _
+      exact ne_of_disjoint_nonempty (h3 g hg1 g hg2) hne3 rfl
+    have hD02 : Disjoint S0 S2 := Disjoint.mono_right (by intro x hx; simp [hx]) hD0
+    have hD023 : Disjoint (S0 ∪ S2) S3 := by
+      rw [Finset.disjoint_union_left]
+      exact ⟨Disjoint.mono_right (by intro x hx; simp [hx]) hD0,
+        Disjoint.mono_right (by intro x hx; simp [hx]) hD2⟩
+    have hD0234 : Disjoint (S0 ∪ S2 ∪ S3) S4 := by
+      rw [Finset.disjoint_union_left, Finset.disjoint_union_left]
+      exact ⟨⟨Disjoint.mono_right (by intro x hx; simp [hx]) hD0,
+        Disjoint.mono_right (by intro x hx; simp [hx]) hD2⟩, hD3⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · -- pairwise disjoint
+      intro g hg h hh hne
+      change g ∈ insert H (S0 ∪ S2 ∪ S3 ∪ S4) at hg
+      change h ∈ insert H (S0 ∪ S2 ∪ S3 ∪ S4) at hh
+      rw [mem_insert] at hg hh
+      rcases hg with rfl | hg <;> rcases hh with rfl | hh
+      · exact absurd rfl hne
+      · exact hH h hh
+      · exact (hH g hg).symm
+      · simp only [mem_union] at hg hh
+        rcases hg with ((hg | hg) | hg) | hg <;> rcases hh with ((hh | hh) | hh) | hh
+        · exact ih_disj g hg h hh hne
+        · exact h0 g hg h (mem_union_left _ (mem_union_left _ hh))
+        · exact h0 g hg h (mem_union_left _ (mem_union_right _ hh))
+        · exact h0 g hg h (mem_union_right _ hh)
+        · exact (h0 h hh g (mem_union_left _ (mem_union_left _ hg))).symm
+        · exact hdisj_map (isoT2 t) g hg h hh hne
+        · exact h2 g hg h (mem_union_left _ hh)
+        · exact h2 g hg h (mem_union_right _ hh)
+        · exact (h0 h hh g (mem_union_left _ (mem_union_right _ hg))).symm
+        · exact (h2 h hh g (mem_union_left _ hg)).symm
+        · exact hdisj_map (isoT3 t) g hg h hh hne
+        · exact h3 g hg h hh
+        · exact (h0 h hh g (mem_union_right _ hg)).symm
+        · exact (h2 h hh g (mem_union_right _ hg)).symm
+        · exact (h3 h hh g hg).symm
+        · exact hdisj_map (isoT4 t) g hg h hh hne
+    · -- structure (s, card, IsHidden)
+      intro g hg
+      change g ∈ insert H (S0 ∪ S2 ∪ S3 ∪ S4) at hg
+      rw [mem_insert] at hg
+      rcases hg with rfl | hg
+      · exact ⟨m + 1, by omega, le_refl _, hiddenCross_card (m + 1) (isoHidden t),
+          hiddenCross_isHidden (m + 1) (isoHidden t)⟩
+      · simp only [mem_union] at hg
+        rcases hg with ((hg | hg) | hg) | hg
+        · obtain ⟨s, hs1, hs2, hcard, hhid⟩ := ih_struct g hg
+          exact ⟨s, hs1, by omega, hcard, hhid⟩
+        · simp only [S2, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+          obtain ⟨s, hs1, hs2, hcard, hhid⟩ := ih_struct g0 hg0
+          exact ⟨s, hs1, by omega,
+            by rw [Finset.card_image_of_injective _ (isoT2 t).applyBox_injective]; exact hcard,
+            isHidden_image s (isoT2 t) hhid⟩
+        · simp only [S3, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+          obtain ⟨s, hs1, hs2, hcard, hhid⟩ := ih_struct g0 hg0
+          exact ⟨s, hs1, by omega,
+            by rw [Finset.card_image_of_injective _ (isoT3 t).applyBox_injective]; exact hcard,
+            isHidden_image s (isoT3 t) hhid⟩
+        · simp only [S4, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+          obtain ⟨s, hs1, hs2, hcard, hhid⟩ := ih_struct g0 hg0
+          exact ⟨s, hs1, by omega,
+            by rw [Finset.card_image_of_injective _ (isoT4 t).applyBox_injective]; exact hcard,
+            isHidden_image s (isoT4 t) hhid⟩
+    · -- cardinality: 3 * card + 1 = 4^(m+1)
+      change 3 * (insert H (S0 ∪ S2 ∪ S3 ∪ S4)).card + 1 = 4 ^ (m + 1)
+      rw [card_insert_of_notMem hH_not, card_union_of_disjoint hD0234,
+        card_union_of_disjoint hD023, card_union_of_disjoint hD02]
+      simp only [S2, S3, S4, card_mapGroup]
+      dsimp only [S0] at *
+      rw [pow_succ]; omega
+    · -- filter counts
+      intro s hs1 hs2
+      change ((insert H (S0 ∪ S2 ∪ S3 ∪ S4)).filter fun g => g.card = 4 * s).card = 4 ^ (m + 1 - s)
+      rw [filter_insert, filter_union, filter_union, filter_union]
+      have hH_card : H.card = 4 * (m + 1) := hiddenCross_card (m + 1) (isoHidden t)
+      by_cases hsm : s = m + 1
+      · subst hsm
+        simp only [hH_card, ↓reduceIte, Nat.sub_self, pow_zero]
+        have hempty : ∀ S' ∈ [S0, S2, S3, S4], (S'.filter fun g => g.card = 4 * (m + 1)) = ∅ := by
+          intro S' hS'
+          rw [Finset.filter_eq_empty_iff]
+          intro g hg
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hS'
+          rcases hS' with rfl | rfl | rfl | rfl
+          · obtain ⟨s', _, hs'2, hc, _⟩ := ih_struct g hg; omega
+          · simp only [S2, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+            obtain ⟨s', _, hs'2, hc, _⟩ := ih_struct g0 hg0
+            rw [Finset.card_image_of_injective _ (isoT2 t).applyBox_injective]; omega
+          · simp only [S3, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+            obtain ⟨s', _, hs'2, hc, _⟩ := ih_struct g0 hg0
+            rw [Finset.card_image_of_injective _ (isoT3 t).applyBox_injective]; omega
+          · simp only [S4, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+            obtain ⟨s', _, hs'2, hc, _⟩ := ih_struct g0 hg0
+            rw [Finset.card_image_of_injective _ (isoT4 t).applyBox_injective]; omega
+        rw [hempty S0 (by simp), hempty S2 (by simp), hempty S3 (by simp), hempty S4 (by simp)]
+        simp
+      · have hne_card : ¬ H.card = 4 * s := by omega
+        simp only [hne_card, ↓reduceIte]
+        have fD02 : Disjoint (S0.filter fun g => g.card = 4 * s) (S2.filter fun g => g.card = 4 * s) :=
+          Disjoint.mono (filter_subset _ _) (filter_subset _ _) hD02
+        have fD023 : Disjoint ((S0.filter fun g => g.card = 4 * s) ∪ (S2.filter fun g => g.card = 4 * s))
+            (S3.filter fun g => g.card = 4 * s) := by
+          rw [← filter_union]
+          exact Disjoint.mono (filter_subset _ _) (filter_subset _ _) hD023
+        have fD0234 : Disjoint ((S0.filter fun g => g.card = 4 * s) ∪ (S2.filter fun g => g.card = 4 * s) ∪
+            (S3.filter fun g => g.card = 4 * s)) (S4.filter fun g => g.card = 4 * s) := by
+          rw [← filter_union, ← filter_union]
+          exact Disjoint.mono (filter_subset _ _) (filter_subset _ _) hD0234
+        rw [card_union_of_disjoint fD0234, card_union_of_disjoint fD023, card_union_of_disjoint fD02]
+        simp only [S2, S3, S4, card_filter_mapGroup]
+        rw [ih_filt s hs1 (by omega), show m + 1 - s = (m - s) + 1 by omega, pow_succ]
+        omega
+
+lemma fullGroups_props (m : ℕ) :
+    central (m + 1) ∈ fullGroups m ∧
+    (∀ g ∈ fullGroups m, ∀ h ∈ fullGroups m, g ≠ h → Disjoint g h) ∧
+    (∀ g ∈ fullGroups m, ∃ s : ℕ, 0 < s ∧ g.card = 4 * s ∧
+      ((g = central (m + 1) ∧ s = m + 1) ∨ IsHidden s g)) ∧
+    (∀ r : ℕ, 1 ≤ r → r ≤ m + 1 →
+      ((fullGroups m).filter fun g => g.card = 4 * (m + 2 - r)).card = 4 ^ (r - 1)) ∧
+    (fullGroups m).card = (4 ^ (m + 1) - 1) / 3 := by
+  obtain ⟨q_disj, q_struct, q_card, q_filt⟩ := q1Crosses_props m
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set C := central (m + 1)
+  set S0 := q1Crosses m
+  set SX := mapGroup isoReflX (q1Crosses m)
+  set SY := mapGroup isoReflY (q1Crosses m)
+  set SXY := mapGroup isoReflXY (q1Crosses m)
+  have cell_S0 : ∀ g ∈ S0, ∀ b ∈ g, ∀ c, inBox b c → 1 ≤ c.1 ∧ c.1 < t - 1 ∧ 1 ≤ c.2 ∧ c.2 < t :=
+    fun g hg b hb c hc => (q1Crosses_cell_bounds m g hg).2 b hb |>.2.2 c hc
+  have cell_SX : ∀ g ∈ SX, ∀ b ∈ g, ∀ c, inBox b c → -(t - 1) ≤ c.1 ∧ c.1 < -1 ∧ 1 ≤ c.2 ∧ c.2 < t := by
+    intro g hg b hb c hc
+    simp only [SX, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    have hc' : inBox b0 (isoReflX.inv.applyCell c) := by
+      rw [← isoReflX.inBox_applyBox_iff, isoReflX.applyCell_inv_right]; exact hc
+    have h0 := cell_S0 g0 hg0 b0 hb0 _ hc'
+    rcases c with ⟨cx, cy⟩; simp [isoReflX, isoRefl, Iso.inv, Iso.applyCell, Iso.applyBox, place] at h0; omega
+  have cell_SY : ∀ g ∈ SY, ∀ b ∈ g, ∀ c, inBox b c → 1 ≤ c.1 ∧ c.1 < t - 1 ∧ -t ≤ c.2 ∧ c.2 < -1 := by
+    intro g hg b hb c hc
+    simp only [SY, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    have hc' : inBox b0 (isoReflY.inv.applyCell c) := by
+      rw [← isoReflY.inBox_applyBox_iff, isoReflY.applyCell_inv_right]; exact hc
+    have h0 := cell_S0 g0 hg0 b0 hb0 _ hc'
+    rcases c with ⟨cx, cy⟩; simp [isoReflY, isoRefl, Iso.inv, Iso.applyCell, Iso.applyBox, place] at h0; omega
+  have cell_SXY : ∀ g ∈ SXY, ∀ b ∈ g, ∀ c, inBox b c → -(t - 1) ≤ c.1 ∧ c.1 < -1 ∧ -t ≤ c.2 ∧ c.2 < -1 := by
+    intro g hg b hb c hc
+    simp only [SXY, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    have hc' : inBox b0 (isoReflXY.inv.applyCell c) := by
+      rw [← isoReflXY.inBox_applyBox_iff, isoReflXY.applyCell_inv_right]; exact hc
+    have h0 := cell_S0 g0 hg0 b0 hb0 _ hc'
+    rcases c with ⟨cx, cy⟩; simp [isoReflXY, isoRefl, Iso.inv, Iso.applyCell, Iso.applyBox, place] at h0; omega
+  have hlt_C : ∀ b ∈ C, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := by
+    intro b hb; simp only [C, central, mem_biUnion, mem_range] at hb
+    rcases hb with ⟨_, _, hb⟩; exact box_lt_centralLayer hb
+  have hlt_S0 : ∀ g ∈ S0, ∀ b ∈ g, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := fun g hg b hb =>
+    ⟨(q1Crosses_cell_bounds m g hg).2 b hb |>.1, (q1Crosses_cell_bounds m g hg).2 b hb |>.2.1⟩
+  have hlt_SX : ∀ g ∈ SX, ∀ b ∈ g, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := by
+    intro g hg b hb; simp only [SX, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    exact isoReflX.applyBox_lt (hlt_S0 g0 hg0 b0 hb0).1 (hlt_S0 g0 hg0 b0 hb0).2
+  have hlt_SY : ∀ g ∈ SY, ∀ b ∈ g, b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ := by
+    intro g hg b hb; simp only [SY, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+    rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+    exact isoReflY.applyBox_lt (hlt_S0 g0 hg0 b0 hb0).1 (hlt_S0 g0 hg0 b0 hb0).2
+  have hC_disj : ∀ g ∈ S0 ∪ SX ∪ SY ∪ SXY, Disjoint C g := by
+    intro g hg
+    apply disjoint_of_cell_disjoint _ hlt_C
+    intro b hb b' hb' c hc hc'
+    have hC' := (cell_in_central_iff m c).1 ⟨b, hb, hc⟩
+    simp only [mem_union] at hg
+    rcases hg with ((hg | hg) | hg) | hg
+    · have := cell_S0 g hg b' hb' c hc'; dsimp only at hC'; omega
+    · have := cell_SX g hg b' hb' c hc'; dsimp only at hC'; omega
+    · have := cell_SY g hg b' hb' c hc'; dsimp only at hC'; omega
+    · have := cell_SXY g hg b' hb' c hc'; dsimp only at hC'; omega
+  have h0_disj : ∀ g ∈ S0, ∀ h ∈ SX ∪ SY ∪ SXY, Disjoint g h := by
+    intro g hg h hh
+    apply disjoint_of_cell_disjoint _ (hlt_S0 g hg)
+    intro b hb b' hb' c hc hc'
+    have h0 := cell_S0 g hg b hb c hc
+    simp only [mem_union] at hh
+    rcases hh with (hh | hh) | hh
+    · have := cell_SX h hh b' hb' c hc'; omega
+    · have := cell_SY h hh b' hb' c hc'; omega
+    · have := cell_SXY h hh b' hb' c hc'; omega
+  have hX_disj : ∀ g ∈ SX, ∀ h ∈ SY ∪ SXY, Disjoint g h := by
+    intro g hg h hh
+    apply disjoint_of_cell_disjoint _ (hlt_SX g hg)
+    intro b hb b' hb' c hc hc'
+    have hX := cell_SX g hg b hb c hc
+    simp only [mem_union] at hh
+    rcases hh with hh | hh
+    · have := cell_SY h hh b' hb' c hc'; omega
+    · have := cell_SXY h hh b' hb' c hc'; omega
+  have hY_disj : ∀ g ∈ SY, ∀ h ∈ SXY, Disjoint g h := by
+    intro g hg h hh
+    apply disjoint_of_cell_disjoint _ (hlt_SY g hg)
+    intro b hb b' hb' c hc hc'
+    have hY := cell_SY g hg b hb c hc
+    have hXY := cell_SXY h hh b' hb' c hc'
     omega
-  have hx_lt : b.x₀ < b.x₁ := hb.1
+  have hne_g : ∀ g ∈ S0, g.Nonempty := fun g hg =>
+    let ⟨b, hb, _⟩ := (q1Crosses_cell_bounds m g hg).1; ⟨b, hb⟩
+  have hne_C : C.Nonempty := Finset.card_pos.1 (by rw [central_card]; omega)
+  have hC_not : C ∉ S0 ∪ SX ∪ SY ∪ SXY := fun hm =>
+    ne_of_disjoint_nonempty (hC_disj C hm) hne_C rfl
+  have hD0 : Disjoint S0 (SX ∪ SY ∪ SXY) := by
+    rw [Finset.disjoint_left]; intro g hg1 hg2
+    exact ne_of_disjoint_nonempty (h0_disj g hg1 g hg2) (hne_g g hg1) rfl
+  have hDX : Disjoint SX (SY ∪ SXY) := by
+    rw [Finset.disjoint_left]; intro g hg1 hg2
+    have hneX : g.Nonempty := by
+      simp only [SX, mapGroup, mem_image] at hg1; rcases hg1 with ⟨g0, hg0, rfl⟩
+      exact (hne_g g0 hg0).image _
+    exact ne_of_disjoint_nonempty (hX_disj g hg1 g hg2) hneX rfl
+  have hDY : Disjoint SY SXY := by
+    rw [Finset.disjoint_left]; intro g hg1 hg2
+    have hneY : g.Nonempty := by
+      simp only [SY, mapGroup, mem_image] at hg1; rcases hg1 with ⟨g0, hg0, rfl⟩
+      exact (hne_g g0 hg0).image _
+    exact ne_of_disjoint_nonempty (hY_disj g hg1 g hg2) hneY rfl
+  have hD0X : Disjoint S0 SX := Disjoint.mono_right (by intro x hx; simp [hx]) hD0
+  have hD0XY : Disjoint (S0 ∪ SX) SY := by
+    rw [Finset.disjoint_union_left]
+    exact ⟨Disjoint.mono_right (by intro x hx; simp [hx]) hD0,
+      Disjoint.mono_right (by intro x hx; simp [hx]) hDX⟩
+  have hD0XY2 : Disjoint (S0 ∪ SX ∪ SY) SXY := by
+    rw [Finset.disjoint_union_left, Finset.disjoint_union_left]
+    exact ⟨⟨Disjoint.mono_right (by intro x hx; simp [hx]) hD0,
+      Disjoint.mono_right (by intro x hx; simp [hx]) hDX⟩, hDY⟩
+  have hdisj_map : ∀ (f : Iso), ∀ g ∈ mapGroup f S0, ∀ h ∈ mapGroup f S0, g ≠ h → Disjoint g h := by
+    intro f g hg h hh hne
+    simp only [mapGroup, mem_image] at hg hh
+    rcases hg with ⟨g0, hg0, rfl⟩; rcases hh with ⟨h0, hh0, rfl⟩
+    have hne0 : g0 ≠ h0 := fun heq => hne (by rw [heq])
+    have hd0 := q_disj g0 hg0 h0 hh0 hne0
+    rw [Finset.disjoint_left] at hd0 ⊢
+    intro b hb1 hb2
+    rw [mem_image] at hb1 hb2
+    rcases hb1 with ⟨b1, hb1, rfl⟩; rcases hb2 with ⟨b2, hb2, heq⟩
+    have := f.applyBox_injective heq; subst this
+    exact hd0 hb1 hb2
+  refine ⟨by simp [fullGroups, C], ?_, ?_, ?_, ?_⟩
+  · -- pairwise disjoint
+    intro g hg h hh hne
+    change g ∈ insert C (S0 ∪ SX ∪ SY ∪ SXY) at hg
+    change h ∈ insert C (S0 ∪ SX ∪ SY ∪ SXY) at hh
+    rw [mem_insert] at hg hh
+    rcases hg with rfl | hg <;> rcases hh with rfl | hh
+    · exact absurd rfl hne
+    · exact hC_disj h hh
+    · exact (hC_disj g hg).symm
+    · simp only [mem_union] at hg hh
+      rcases hg with ((hg | hg) | hg) | hg <;> rcases hh with ((hh | hh) | hh) | hh
+      · exact q_disj g hg h hh hne
+      · exact h0_disj g hg h (mem_union_left _ (mem_union_left _ hh))
+      · exact h0_disj g hg h (mem_union_left _ (mem_union_right _ hh))
+      · exact h0_disj g hg h (mem_union_right _ hh)
+      · exact (h0_disj h hh g (mem_union_left _ (mem_union_left _ hg))).symm
+      · exact hdisj_map isoReflX g hg h hh hne
+      · exact hX_disj g hg h (mem_union_left _ hh)
+      · exact hX_disj g hg h (mem_union_right _ hh)
+      · exact (h0_disj h hh g (mem_union_left _ (mem_union_right _ hg))).symm
+      · exact (hX_disj h hh g (mem_union_left _ hg)).symm
+      · exact hdisj_map isoReflY g hg h hh hne
+      · exact hY_disj g hg h hh
+      · exact (h0_disj h hh g (mem_union_right _ hg)).symm
+      · exact (hX_disj h hh g (mem_union_right _ hg)).symm
+      · exact (hY_disj h hh g hg).symm
+      · exact hdisj_map isoReflXY g hg h hh hne
+  · -- structure
+    intro g hg
+    change g ∈ insert C (S0 ∪ SX ∪ SY ∪ SXY) at hg
+    rw [mem_insert] at hg
+    rcases hg with rfl | hg
+    · exact ⟨m + 1, by omega, central_card (m + 1), Or.inl ⟨rfl, rfl⟩⟩
+    · simp only [mem_union] at hg
+      rcases hg with ((hg | hg) | hg) | hg
+      · obtain ⟨s, hs1, _, hcard, hhid⟩ := q_struct g hg
+        exact ⟨s, by omega, hcard, Or.inr hhid⟩
+      · simp only [SX, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+        obtain ⟨s, hs1, _, hcard, hhid⟩ := q_struct g0 hg0
+        exact ⟨s, by omega,
+          by rw [Finset.card_image_of_injective _ isoReflX.applyBox_injective]; exact hcard,
+          Or.inr (isHidden_image s isoReflX hhid)⟩
+      · simp only [SY, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+        obtain ⟨s, hs1, _, hcard, hhid⟩ := q_struct g0 hg0
+        exact ⟨s, by omega,
+          by rw [Finset.card_image_of_injective _ isoReflY.applyBox_injective]; exact hcard,
+          Or.inr (isHidden_image s isoReflY hhid)⟩
+      · simp only [SXY, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+        obtain ⟨s, hs1, _, hcard, hhid⟩ := q_struct g0 hg0
+        exact ⟨s, by omega,
+          by rw [Finset.card_image_of_injective _ isoReflXY.applyBox_injective]; exact hcard,
+          Or.inr (isHidden_image s isoReflXY hhid)⟩
+  · -- filter counts
+    intro r hr1 hr2
+    change ((insert C (S0 ∪ SX ∪ SY ∪ SXY)).filter fun g => g.card = 4 * (m + 2 - r)).card = 4 ^ (r - 1)
+    rw [filter_insert, filter_union, filter_union, filter_union]
+    have hC_card : C.card = 4 * (m + 1) := central_card (m + 1)
+    by_cases hr_one : r = 1
+    · subst hr_one
+      have hsub : m + 2 - 1 = m + 1 := by omega
+      simp only [hsub, hC_card, ↓reduceIte, Nat.sub_self, pow_zero]
+      have hempty : ∀ S' ∈ [S0, SX, SY, SXY], (S'.filter fun g => g.card = 4 * (m + 1)) = ∅ := by
+        intro S' hS'
+        rw [Finset.filter_eq_empty_iff]
+        intro g hg
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hS'
+        rcases hS' with rfl | rfl | rfl | rfl
+        · obtain ⟨s', _, hs'2, hc, _⟩ := q_struct g hg; omega
+        · simp only [SX, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+          obtain ⟨s', _, hs'2, hc, _⟩ := q_struct g0 hg0
+          rw [Finset.card_image_of_injective _ isoReflX.applyBox_injective]; omega
+        · simp only [SY, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+          obtain ⟨s', _, hs'2, hc, _⟩ := q_struct g0 hg0
+          rw [Finset.card_image_of_injective _ isoReflY.applyBox_injective]; omega
+        · simp only [SXY, mapGroup, mem_image] at hg; rcases hg with ⟨g0, hg0, rfl⟩
+          obtain ⟨s', _, hs'2, hc, _⟩ := q_struct g0 hg0
+          rw [Finset.card_image_of_injective _ isoReflXY.applyBox_injective]; omega
+      rw [hempty S0 (by simp), hempty SX (by simp), hempty SY (by simp), hempty SXY (by simp)]
+      simp
+    · have hne_card : ¬ C.card = 4 * (m + 2 - r) := by omega
+      simp only [hne_card, ↓reduceIte]
+      have fD0X : Disjoint (S0.filter fun g => g.card = 4 * (m + 2 - r))
+          (SX.filter fun g => g.card = 4 * (m + 2 - r)) :=
+        Disjoint.mono (filter_subset _ _) (filter_subset _ _) hD0X
+      have fD0XY : Disjoint ((S0.filter fun g => g.card = 4 * (m + 2 - r)) ∪
+          (SX.filter fun g => g.card = 4 * (m + 2 - r)))
+          (SY.filter fun g => g.card = 4 * (m + 2 - r)) := by
+        rw [← filter_union]
+        exact Disjoint.mono (filter_subset _ _) (filter_subset _ _) hD0XY
+      have fD0XY2 : Disjoint ((S0.filter fun g => g.card = 4 * (m + 2 - r)) ∪
+          (SX.filter fun g => g.card = 4 * (m + 2 - r)) ∪
+          (SY.filter fun g => g.card = 4 * (m + 2 - r)))
+          (SXY.filter fun g => g.card = 4 * (m + 2 - r)) := by
+        rw [← filter_union, ← filter_union]
+        exact Disjoint.mono (filter_subset _ _) (filter_subset _ _) hD0XY2
+      rw [card_union_of_disjoint fD0XY2, card_union_of_disjoint fD0XY, card_union_of_disjoint fD0X]
+      simp only [SX, SY, SXY, card_filter_mapGroup]
+      rw [q_filt (m + 2 - r) (by omega) (by omega),
+        show m - (m + 2 - r) = r - 2 by omega,
+        show r - 1 = (r - 2) + 1 by omega, pow_succ]
+      omega
+  · -- total cardinality
+    change (insert C (S0 ∪ SX ∪ SY ∪ SXY)).card = (4 ^ (m + 1) - 1) / 3
+    rw [card_insert_of_notMem hC_not, card_union_of_disjoint hD0XY2,
+      card_union_of_disjoint hD0XY, card_union_of_disjoint hD0X]
+    simp only [SX, SY, SXY, card_mapGroup]
+    dsimp only [S0] at *
+    have h4 : 4 ^ (m + 1) = 4 * 4 ^ m := by rw [pow_succ']
+    omega
+
+/-! ## Section 5: Face verification, tiling completeness, and main theorem -/
+
+lemma walls_union (s t : Finset Stick) : walls (s ∪ t) = walls s ∪ walls t :=
+  Finset.union_biUnion
+
+lemma wall_pos_of_mirror4 {q : Finset Stick} (hq : ∀ u ∈ q, 0 < u.1.1 ∧ 0 < u.1.2)
+    {w : Stick} (hw : w ∈ walls (mirror4 q))
+    (hpos : (w.2 = true ∧ 0 ≤ w.1.1 ∧ 1 ≤ w.1.2) ∨ (w.2 = false ∧ 1 ≤ w.1.1 ∧ 0 ≤ w.1.2)) :
+    w ∈ walls q ∨ w = ((0, 1), true) := by
+  rw [mem_walls_iff] at hw
+  rcases hw with ⟨u, hu, huw⟩
+  simp only [mirror4, mem_union, mem_image] at hu
+  rcases hu with (((hsp | huq) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩
+  · simp only [spine, mem_insert, mem_singleton] at hsp
+    rcases hsp with rfl | rfl | rfl
+    · rcases huw with ⟨h0, _⟩ | ⟨_, hw2, h1 | h1⟩
+      · cases h0
+      · rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1 hpos; omega
+      · rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1 hpos; omega
+    · rcases huw with ⟨_, hw2, h1 | h1⟩ | ⟨h0, _⟩
+      · rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1 hpos; omega
+      · rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1; subst hw2; rcases h1 with ⟨rfl, rfl⟩; right; rfl
+      · cases h0
+    · rcases huw with ⟨_, hw2, h1 | h1⟩ | ⟨h0, _⟩
+      · rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1 hpos; omega
+      · rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1 hpos; omega
+      · cases h0
+  · left; rw [mem_walls_iff]; exact ⟨u, huq, huw⟩
+  · have hz' := hq z hz
+    rcases z with ⟨⟨zx, zy⟩, _ | _⟩ <;> rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;>
+      simp [isoReflX, isoRefl, Iso.applyStick, Iso.applyPt] at huw hpos hz' <;> omega
+  · have hz' := hq z hz
+    rcases z with ⟨⟨zx, zy⟩, _ | _⟩ <;> rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;>
+      simp [isoReflY, isoRefl, Iso.applyStick, Iso.applyPt] at huw hpos hz' <;> omega
+  · have hz' := hq z hz
+    rcases z with ⟨⟨zx, zy⟩, _ | _⟩ <;> rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;>
+      simp [isoReflXY, isoRefl, Iso.applyStick, Iso.applyPt] at huw hpos hz' <;> omega
+
+lemma wall_bounds_Q {m : ℕ} {w : Stick} (hw : w ∈ walls (Q (2 ^ (m + 2)))) :
+    let t : ℤ := (2 : ℤ) ^ (m + 1)
+    (w.2 = true ∧ 0 ≤ w.1.1 ∧ w.1.1 ≤ t - 1 ∧ 1 ≤ w.1.2 ∧ w.1.2 ≤ t ∧
+      (w.1.1 = t - 1 → w.1.2 = t)) ∨
+    (w.2 = false ∧ 1 ≤ w.1.1 ∧ w.1.1 ≤ t - 1 ∧ 0 ≤ w.1.2 ∧ w.1.2 ≤ t - 1) := by
+  have hm := quadInv_all m
+  rw [mem_walls_iff] at hw
+  rcases hw with ⟨u, hu, huw⟩
+  have hb := hm.bounds (2 ^ (m + 2)) (by have := two_pow_nat_ge_four m; omega) (le_refl _) u hu
+  rcases u with ⟨⟨ux, uy⟩, _ | _⟩
+  · rcases huw with ⟨h0, _⟩ | ⟨_, hw2, h1 | h1⟩
+    · cases h0
+    · right; have huy := hb.2.2.2.2.1 rfl
+      rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1 hb ⊢; exact ⟨hw2, by omega, by omega, by omega, by omega⟩
+    · right; have huy := hb.2.2.2.2.1 rfl
+      rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1 hb ⊢; exact ⟨hw2, by omega, by omega, by omega, by omega⟩
+  · rcases huw with ⟨_, hw2, h1 | h1⟩ | ⟨h0, _⟩
+    · left; rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1 hb ⊢
+      refine ⟨hw2, by omega, by omega, by omega, by omega, fun h => ?_⟩
+      omega
+    · left; rcases w with ⟨⟨wx, wy⟩, wb⟩; simp at hw2 h1 hb ⊢
+      refine ⟨hw2, by omega, by omega, by omega, by omega, fun h => ?_⟩
+      have := hb.2.2.2.2 (by omega); omega
+    · cases h0
+
+lemma wall_stage_succ_T2_iff (m : ℕ) {w : Stick}
+    (hw : (w.2 = true ∧ 0 ≤ w.1.1 ∧ 1 ≤ w.1.2) ∨ (w.2 = false ∧ 1 ≤ w.1.1 ∧ 0 ≤ w.1.2)) :
+    (isoT2 ((2 : ℤ) ^ (m + 1))).applyWall w ∈ walls (stage (2 ^ (m + 3))) ↔
+      w ∈ walls (stage (2 ^ (m + 2))) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have hm := quadInv_all m
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  have hQ2 : Q (2 ^ (m + 3)) = QRec m N := Q_pow2_succ hm
+  have hmin : min (N + 1) (2 ^ (m + 2)) = N := by omega
+  have hpos' : (((isoT2 t).applyWall w).2 = true ∧ 0 ≤ ((isoT2 t).applyWall w).1.1 ∧
+      1 ≤ ((isoT2 t).applyWall w).1.2) ∨
+      (((isoT2 t).applyWall w).2 = false ∧ 1 ≤ ((isoT2 t).applyWall w).1.1 ∧
+      0 ≤ ((isoT2 t).applyWall w).1.2) := by
+    rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> simp [isoT2, Iso.applyWall, Iso.applyPt] at hw ⊢ <;> omega
+  constructor
+  · intro h
+    rw [stage_eq_mirror4 (by have : 4 ≤ 2 ^ (m + 3) := two_pow_nat_ge_four (m + 1); omega)] at h
+    rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h hpos' with
+      h | heq
+    · rw [hQ2] at h
+      simp only [QRec, hmin, walls_union, mem_union] at h
+      rcases h with (((hQN | hC) | hT2) | hT3) | hT4
+      · have hb := wall_bounds_Q hQN
+        rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> simp [isoT2, Iso.applyWall, Iso.applyPt] at hw hb <;> omega
+      · rw [mem_walls_iff] at hC
+        rcases hC with ⟨u, hu, huw⟩
+        simp only [mem_insert, mem_singleton] at hu
+        rcases hu with rfl | rfl
+        · rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> (simp [isoT2, Iso.applyWall, Iso.applyPt] at hw huw; try omega)
+        · have hw0 : w = ((0, 1), true) := by
+            rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> (simp [isoT2, Iso.applyWall, Iso.applyPt] at hw huw ⊢; try omega)
+          rw [hw0]
+          exact (wall_mem_of_stick (spine_subset_stage (by omega) (by decide : ((0, 1), true) ∈ spine))).1 rfl |>.2
+      · rw [(isoT2 t).applyWall_mem_walls_iff] at hT2
+        exact walls_mono (fun z hz => (mem_Q_iff.1 hz).1) hT2
+      · have h3 : (isoT3 t).inv.applyWall ((isoT2 t).applyWall w) ∈ walls (Q N) := by
+          rw [← (isoT3 t).applyWall_mem_walls_iff, (isoT3 t).applyWall_inv_right]; exact hT3
+        have hb := wall_bounds_Q h3
+        rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;>
+          simp [isoT2, isoT3, Iso.inv, Iso.applyWall, Iso.applyPt] at hw hb <;> omega
+      · have h4 : (isoT4 t).inv.applyWall ((isoT2 t).applyWall w) ∈ walls (Q N) := by
+          rw [← (isoT4 t).applyWall_mem_walls_iff, (isoT4 t).applyWall_inv_right]; exact hT4
+        have hb := wall_bounds_Q h4
+        rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;>
+          simp [isoT2, isoT4, Iso.inv, Iso.applyWall, Iso.applyPt] at hw hb <;> omega
+    · rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> (simp [isoT2, Iso.applyWall, Iso.applyPt] at hw heq; try omega)
+  · intro h
+    rw [stage_eq_mirror4 (by omega)] at h
+    rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h hw with
+      hQN | rfl
+    · apply walls_mono (show (Q N).image (isoT2 t).applyStick ⊆ stage (2 ^ (m + 3)) by
+        intro z hz; apply (mem_Q_iff.1 _).1; rw [hQ2]
+        simp only [QRec, mem_union]; left; left; right; exact hz)
+      rwa [(isoT2 t).applyWall_mem_walls_iff]
+    · have hmem : ((t, t + 1), true) ∈ stage (2 ^ (m + 3)) := by
+        apply (mem_Q_iff.1 _).1; rw [hQ2]; simp [QRec, t]
+      have heq : (isoT2 t).applyWall ((0, 1), true) = ((t, t + 1), true) := by
+        simp [isoT2, Iso.applyWall, Iso.applyPt]
+      rw [heq]
+      exact (wall_mem_of_stick hmem).1 rfl |>.2
+
+lemma wall_stage_succ_T3_iff (m : ℕ) {w : Stick}
+    (hw : (w.2 = true ∧ 0 ≤ w.1.1 ∧ w.1.1 ≤ (2 : ℤ) ^ (m + 1) - 1 ∧ 1 ≤ w.1.2) ∨
+      (w.2 = false ∧ 1 ≤ w.1.1 ∧ w.1.1 ≤ (2 : ℤ) ^ (m + 1) - 1 ∧ 0 ≤ w.1.2)) :
+    (isoT3 ((2 : ℤ) ^ (m + 1))).applyWall w ∈ walls (stage (2 ^ (m + 3))) ↔
+      w ∈ walls (stage (2 ^ (m + 2))) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have hm := quadInv_all m
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  have hQ2 : Q (2 ^ (m + 3)) = QRec m N := Q_pow2_succ hm
+  have hmin : min (N + 1) (2 ^ (m + 2)) = N := by omega
+  have hpos' : (((isoT3 t).applyWall w).2 = true ∧ 0 ≤ ((isoT3 t).applyWall w).1.1 ∧
+      1 ≤ ((isoT3 t).applyWall w).1.2) ∨
+      (((isoT3 t).applyWall w).2 = false ∧ 1 ≤ ((isoT3 t).applyWall w).1.1 ∧
+      0 ≤ ((isoT3 t).applyWall w).1.2) := by
+    rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> simp [isoT3, Iso.applyWall, Iso.applyPt] at hw ⊢ <;> omega
+  have hpos : (w.2 = true ∧ 0 ≤ w.1.1 ∧ 1 ≤ w.1.2) ∨ (w.2 = false ∧ 1 ≤ w.1.1 ∧ 0 ≤ w.1.2) := by
+    rcases hw with h | h
+    · left; exact ⟨h.1, h.2.1, h.2.2.2⟩
+    · right; exact ⟨h.1, h.2.1, h.2.2.2⟩
+  constructor
+  · intro h
+    rw [stage_eq_mirror4 (by have : 4 ≤ 2 ^ (m + 3) := two_pow_nat_ge_four (m + 1); omega)] at h
+    rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h hpos' with
+      h | heq
+    · rw [hQ2] at h
+      simp only [QRec, hmin, walls_union, mem_union] at h
+      rcases h with (((hQN | hC) | hT2) | hT3) | hT4
+      · have hb := wall_bounds_Q hQN
+        rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> simp [isoT3, Iso.applyWall, Iso.applyPt] at hw hb <;> omega
+      · rw [mem_walls_iff] at hC
+        rcases hC with ⟨u, hu, huw⟩
+        simp only [mem_insert, mem_singleton] at hu
+        rcases hu with rfl | rfl
+        · rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> (simp [isoT3, Iso.applyWall, Iso.applyPt] at hw huw; try omega)
+        · have hw0 : w = ((0, 1), true) := by
+            rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> (simp [isoT3, Iso.applyWall, Iso.applyPt] at hw huw ⊢; try omega)
+          rw [hw0]
+          exact (wall_mem_of_stick (spine_subset_stage (by omega) (by decide : ((0, 1), true) ∈ spine))).1 rfl |>.2
+      · have h2 : (isoT2 t).inv.applyWall ((isoT3 t).applyWall w) ∈ walls (Q N) := by
+          rw [← (isoT2 t).applyWall_mem_walls_iff, (isoT2 t).applyWall_inv_right]; exact hT2
+        have hb := wall_bounds_Q h2
+        rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;>
+          simp [isoT2, isoT3, Iso.inv, Iso.applyWall, Iso.applyPt] at hw hb <;> omega
+      · rw [(isoT3 t).applyWall_mem_walls_iff] at hT3
+        exact walls_mono (fun z hz => (mem_Q_iff.1 hz).1) hT3
+      · have h4 : (isoT4 t).inv.applyWall ((isoT3 t).applyWall w) ∈ walls (Q N) := by
+          rw [← (isoT4 t).applyWall_mem_walls_iff, (isoT4 t).applyWall_inv_right]; exact hT4
+        have hb := wall_bounds_Q h4
+        rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;>
+          simp [isoT3, isoT4, Iso.inv, Iso.applyWall, Iso.applyPt] at hw hb <;> omega
+    · rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> (simp [isoT3, Iso.applyWall, Iso.applyPt] at hw heq; try omega)
+  · intro h
+    rw [stage_eq_mirror4 (by omega)] at h
+    rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h hpos with
+      hQN | rfl
+    · apply walls_mono (show (Q N).image (isoT3 t).applyStick ⊆ stage (2 ^ (m + 3)) by
+        intro z hz; apply (mem_Q_iff.1 _).1; rw [hQ2]
+        simp only [QRec, mem_union]; left; right; exact hz)
+      rwa [(isoT3 t).applyWall_mem_walls_iff]
+    · have hmem : ((t, t + 1), true) ∈ stage (2 ^ (m + 3)) := by
+        apply (mem_Q_iff.1 _).1; rw [hQ2]; simp [QRec, t]
+      have heq : (isoT3 t).applyWall ((0, 1), true) = ((t - 1, t + 1), true) := by
+        simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+      rw [heq]
+      exact (wall_mem_of_stick hmem).1 rfl |>.1
+
+lemma wall_stage_succ_T4_iff (m : ℕ) {w : Stick}
+    (hw : (w.2 = true ∧ 0 ≤ w.1.1 ∧ w.1.1 ≤ (2 : ℤ) ^ (m + 1) - 1 ∧ 1 ≤ w.1.2) ∨
+      (w.2 = false ∧ 1 ≤ w.1.1 ∧ w.1.1 ≤ (2 : ℤ) ^ (m + 1) - 1 ∧ 0 ≤ w.1.2)) :
+    (isoT4 ((2 : ℤ) ^ (m + 1))).applyWall w ∈ walls (stage (2 ^ (m + 3))) ↔
+      w ∈ walls (stage (2 ^ (m + 2))) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have hm := quadInv_all m
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  have hQ2 : Q (2 ^ (m + 3)) = QRec m N := Q_pow2_succ hm
+  have hmin : min (N + 1) (2 ^ (m + 2)) = N := by omega
+  have hpos' : (((isoT4 t).applyWall w).2 = true ∧ 0 ≤ ((isoT4 t).applyWall w).1.1 ∧
+      1 ≤ ((isoT4 t).applyWall w).1.2) ∨
+      (((isoT4 t).applyWall w).2 = false ∧ 1 ≤ ((isoT4 t).applyWall w).1.1 ∧
+      0 ≤ ((isoT4 t).applyWall w).1.2) := by
+    rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> simp [isoT4, Iso.applyWall, Iso.applyPt] at hw ⊢ <;> omega
+  have hpos : (w.2 = true ∧ 0 ≤ w.1.1 ∧ 1 ≤ w.1.2) ∨ (w.2 = false ∧ 1 ≤ w.1.1 ∧ 0 ≤ w.1.2) := by
+    rcases hw with h | h
+    · left; exact ⟨h.1, h.2.1, h.2.2.2⟩
+    · right; exact ⟨h.1, h.2.1, h.2.2.2⟩
+  constructor
+  · intro h
+    rw [stage_eq_mirror4 (by have : 4 ≤ 2 ^ (m + 3) := two_pow_nat_ge_four (m + 1); omega)] at h
+    rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h hpos' with
+      h | heq
+    · rw [hQ2] at h
+      simp only [QRec, hmin, walls_union, mem_union] at h
+      rcases h with (((hQN | hC) | hT2) | hT3) | hT4
+      · have hb := wall_bounds_Q hQN
+        rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+        · simp [isoT4, Iso.applyWall, Iso.applyPt] at hw hb
+          have : wy = 0 := by omega
+          have := hb.2.2.2.2 (by omega); omega
+        · simp [isoT4, Iso.applyWall, Iso.applyPt] at hw hb; omega
+      · rw [mem_walls_iff] at hC
+        rcases hC with ⟨u, hu, huw⟩
+        simp only [mem_insert, mem_singleton] at hu
+        rcases hu with rfl | rfl
+        · have hw0 : w = ((0, 1), true) := by
+            rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> (simp [isoT4, Iso.applyWall, Iso.applyPt] at hw huw ⊢; try omega)
+          rw [hw0]
+          exact (wall_mem_of_stick (spine_subset_stage (by omega) (by decide : ((0, 1), true) ∈ spine))).1 rfl |>.2
+        · rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> (simp [isoT4, Iso.applyWall, Iso.applyPt] at hw huw; try omega)
+      · have h2 : (isoT2 t).inv.applyWall ((isoT4 t).applyWall w) ∈ walls (Q N) := by
+          rw [← (isoT2 t).applyWall_mem_walls_iff, (isoT2 t).applyWall_inv_right]; exact hT2
+        have hb := wall_bounds_Q h2
+        rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;>
+          simp [isoT2, isoT4, Iso.inv, Iso.applyWall, Iso.applyPt] at hw hb <;> omega
+      · have h3 : (isoT3 t).inv.applyWall ((isoT4 t).applyWall w) ∈ walls (Q N) := by
+          rw [← (isoT3 t).applyWall_mem_walls_iff, (isoT3 t).applyWall_inv_right]; exact hT3
+        have hb := wall_bounds_Q h3
+        rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;>
+          simp [isoT3, isoT4, Iso.inv, Iso.applyWall, Iso.applyPt] at hw hb <;> omega
+      · rw [(isoT4 t).applyWall_mem_walls_iff] at hT4
+        exact walls_mono (fun z hz => (mem_Q_iff.1 hz).1) hT4
+    · rcases w with ⟨⟨wx, wy⟩, _ | _⟩ <;> (simp [isoT4, Iso.applyWall, Iso.applyPt] at hw heq; try omega)
+  · intro h
+    rw [stage_eq_mirror4 (by omega)] at h
+    rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h hpos with
+      hQN | rfl
+    · apply walls_mono (show (Q N).image (isoT4 t).applyStick ⊆ stage (2 ^ (m + 3)) by
+        intro z hz; apply (mem_Q_iff.1 _).1; rw [hQ2]
+        simp only [QRec, mem_union]; right; rwa [show min (N + 1) N = N by omega])
+      rwa [(isoT4 t).applyWall_mem_walls_iff]
+    · have hmem : ((t, t), false) ∈ stage (2 ^ (m + 3)) := by
+        apply (mem_Q_iff.1 _).1; rw [hQ2]; simp [QRec, t]
+      have heq : (isoT4 t).applyWall ((0, 1), true) = ((t, t - 1), false) := by
+        simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+      rw [heq]
+      exact (wall_mem_of_stick hmem).2 rfl |>.1
+
+lemma no_wall_seam_vert (m : ℕ) {wy : ℤ} (hwy : (2 : ℤ) ^ (m + 1) + 1 ≤ wy) :
+    (((2 : ℤ) ^ (m + 1), wy), false) ∉ walls (stage (2 ^ (m + 3))) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have hm := quadInv_all m
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hQ2 : Q (2 ^ (m + 3)) = QRec m N := Q_pow2_succ hm
+  have hmin : min (N + 1) (2 ^ (m + 2)) = N := by omega
+  intro h
+  rw [stage_eq_mirror4 (by have : 4 ≤ 2 ^ (m + 3) := two_pow_nat_ge_four (m + 1); omega)] at h
+  rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h
+      (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩) with h | heq
+  · rw [hQ2] at h
+    simp only [QRec, hmin, walls_union, mem_union] at h
+    rcases h with (((hQN | hC) | hT2) | hT3) | hT4
+    · have hb := wall_bounds_Q hQN; simp at hb; omega
+    · rw [mem_walls_iff] at hC; rcases hC with ⟨u, hu, huw⟩
+      simp only [mem_insert, mem_singleton] at hu
+      rcases hu with rfl | rfl <;> (simp at huw; try omega)
+    · have h2 : (isoT2 t).inv.applyWall ((t, wy), false) ∈ walls (Q N) := by
+        rw [← (isoT2 t).applyWall_mem_walls_iff, (isoT2 t).applyWall_inv_right]; exact hT2
+      have hb := wall_bounds_Q h2; simp [isoT2, Iso.inv, Iso.applyWall, Iso.applyPt] at hb; try omega
+    · have h3 : (isoT3 t).inv.applyWall ((t, wy), false) ∈ walls (Q N) := by
+        rw [← (isoT3 t).applyWall_mem_walls_iff, (isoT3 t).applyWall_inv_right]; exact hT3
+      have hb := wall_bounds_Q h3; simp [isoT3, Iso.inv, Iso.applyWall, Iso.applyPt] at hb; try omega
+    · have h4 : (isoT4 t).inv.applyWall ((t, wy), false) ∈ walls (Q N) := by
+        rw [← (isoT4 t).applyWall_mem_walls_iff, (isoT4 t).applyWall_inv_right]; exact hT4
+      have hb := wall_bounds_Q h4; simp [isoT4, Iso.inv, Iso.applyWall, Iso.applyPt] at hb; try omega
+  · simp at heq
+
+lemma no_wall_seam_horiz (m : ℕ) {wx : ℤ} (hwx : (2 : ℤ) ^ (m + 1) ≤ wx) :
+    ((wx, (2 : ℤ) ^ (m + 1)), true) ∉ walls (stage (2 ^ (m + 3))) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have hm := quadInv_all m
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hQ2 : Q (2 ^ (m + 3)) = QRec m N := Q_pow2_succ hm
+  have hmin : min (N + 1) (2 ^ (m + 2)) = N := by omega
+  intro h
+  rw [stage_eq_mirror4 (by have : 4 ≤ 2 ^ (m + 3) := two_pow_nat_ge_four (m + 1); omega)] at h
+  rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h
+      (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩) with h | heq
+  · rw [hQ2] at h
+    simp only [QRec, hmin, walls_union, mem_union] at h
+    rcases h with (((hQN | hC) | hT2) | hT3) | hT4
+    · have hb := wall_bounds_Q hQN; simp at hb; omega
+    · rw [mem_walls_iff] at hC; rcases hC with ⟨u, hu, huw⟩
+      simp only [mem_insert, mem_singleton] at hu
+      rcases hu with rfl | rfl <;> (simp at huw; try omega)
+    · have h2 : (isoT2 t).inv.applyWall ((wx, t), true) ∈ walls (Q N) := by
+        rw [← (isoT2 t).applyWall_mem_walls_iff, (isoT2 t).applyWall_inv_right]; exact hT2
+      have hb := wall_bounds_Q h2; simp [isoT2, Iso.inv, Iso.applyWall, Iso.applyPt] at hb; try omega
+    · have h3 : (isoT3 t).inv.applyWall ((wx, t), true) ∈ walls (Q N) := by
+        rw [← (isoT3 t).applyWall_mem_walls_iff, (isoT3 t).applyWall_inv_right]; exact hT3
+      have hb := wall_bounds_Q h3; simp [isoT3, Iso.inv, Iso.applyWall, Iso.applyPt] at hb; try omega
+    · have h4 : (isoT4 t).inv.applyWall ((wx, t), true) ∈ walls (Q N) := by
+        rw [← (isoT4 t).applyWall_mem_walls_iff, (isoT4 t).applyWall_inv_right]; exact hT4
+      have hb := wall_bounds_Q h4; simp [isoT4, Iso.inv, Iso.applyWall, Iso.applyPt] at hb; try omega
+  · simp at heq; omega
+
+lemma face_transfer_q1 (m : ℕ) {b : Box}
+    (hb : face (2 ^ (m + 2)) b)
+    (hx1 : 1 ≤ b.x₀) (hx2 : b.x₁ ≤ (2 : ℤ) ^ (m + 1) - 1)
+    (hy1 : 1 ≤ b.y₀) (_hy2 : b.y₁ ≤ (2 : ℤ) ^ (m + 1)) :
+    face (2 ^ (m + 3)) ((isoT2 ((2 : ℤ) ^ (m + 1))).applyBox b) ∧
+    face (2 ^ (m + 3)) ((isoT3 ((2 : ℤ) ^ (m + 1))).applyBox b) ∧
+    face (2 ^ (m + 3)) ((isoT4 ((2 : ℤ) ^ (m + 1))).applyBox b) := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  rcases hb with ⟨hbx, hby, hrim, hdisj⟩
+  have hw_cond : ∀ w, (w ∈ rim b ∨ w ∈ interiorWalls b) →
+      (w.2 = true ∧ 0 ≤ w.1.1 ∧ w.1.1 ≤ t - 1 ∧ 1 ≤ w.1.2) ∨
+      (w.2 = false ∧ 1 ≤ w.1.1 ∧ w.1.1 ≤ t - 1 ∧ 0 ≤ w.1.2) := by
+    intro w hw
+    rcases hw with hw | hw
+    · rw [mem_rim_iff] at hw
+      rcases hw with ⟨h2, h3, h4, h5⟩ | ⟨h2, h3, h4, h5⟩
+      · left; exact ⟨h2, by omega, by omega, by omega⟩
+      · right; exact ⟨h2, by omega, by omega, by omega⟩
+    · rw [mem_interiorWalls_iff] at hw
+      rcases hw with ⟨h2, h3, h4, h5, h6⟩ | ⟨h2, h3, h4, h5, h6⟩
+      · left; exact ⟨h2, by omega, by omega, by omega⟩
+      · right; exact ⟨h2, by omega, by omega, by omega⟩
+  refine ⟨?_, ?_, ?_⟩
+  · obtain ⟨hx', hy'⟩ := (isoT2 t).applyBox_lt hbx hby
+    refine ⟨hx', hy', ?_, ?_⟩
+    · intro w hw
+      rw [← (isoT2 t).applyWall_inv_right w] at hw ⊢
+      rw [(isoT2 t).applyWall_mem_rim_iff] at hw
+      have hc := hw_cond _ (Or.inl hw)
+      rw [wall_stage_succ_T2_iff m (hc.elim (fun h => Or.inl ⟨h.1, h.2.1, h.2.2.2⟩) (fun h => Or.inr ⟨h.1, h.2.1, h.2.2.2⟩))]
+      exact hrim hw
+    · rw [Finset.disjoint_left]; intro w hwi hws
+      rw [← (isoT2 t).applyWall_inv_right w] at hwi hws
+      rw [(isoT2 t).applyWall_mem_interiorWalls_iff] at hwi
+      have hc := hw_cond _ (Or.inr hwi)
+      rw [wall_stage_succ_T2_iff m (hc.elim (fun h => Or.inl ⟨h.1, h.2.1, h.2.2.2⟩) (fun h => Or.inr ⟨h.1, h.2.1, h.2.2.2⟩))] at hws
+      exact Finset.disjoint_left.1 hdisj hwi hws
+  · obtain ⟨hx', hy'⟩ := (isoT3 t).applyBox_lt hbx hby
+    refine ⟨hx', hy', ?_, ?_⟩
+    · intro w hw
+      rw [← (isoT3 t).applyWall_inv_right w] at hw ⊢
+      rw [(isoT3 t).applyWall_mem_rim_iff] at hw
+      rw [wall_stage_succ_T3_iff m (hw_cond _ (Or.inl hw))]
+      exact hrim hw
+    · rw [Finset.disjoint_left]; intro w hwi hws
+      rw [← (isoT3 t).applyWall_inv_right w] at hwi hws
+      rw [(isoT3 t).applyWall_mem_interiorWalls_iff] at hwi
+      rw [wall_stage_succ_T3_iff m (hw_cond _ (Or.inr hwi))] at hws
+      exact Finset.disjoint_left.1 hdisj hwi hws
+  · obtain ⟨hx', hy'⟩ := (isoT4 t).applyBox_lt hbx hby
+    refine ⟨hx', hy', ?_, ?_⟩
+    · intro w hw
+      rw [← (isoT4 t).applyWall_inv_right w] at hw ⊢
+      rw [(isoT4 t).applyWall_mem_rim_iff] at hw
+      rw [wall_stage_succ_T4_iff m (hw_cond _ (Or.inl hw))]
+      exact hrim hw
+    · rw [Finset.disjoint_left]; intro w hwi hws
+      rw [← (isoT4 t).applyWall_inv_right w] at hwi hws
+      rw [(isoT4 t).applyWall_mem_interiorWalls_iff] at hwi
+      rw [wall_stage_succ_T4_iff m (hw_cond _ (Or.inr hwi))] at hws
+      exact Finset.disjoint_left.1 hdisj hwi hws
+
+lemma face_centralLayer_succ (m : ℕ) :
+    ∀ b ∈ centralLayer (m + 1), face (2 ^ (m + 3)) b := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have hm := quadInv_all m
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  have hQ2 : Q (2 ^ (m + 3)) = QRec m N := Q_pow2_succ hm
+  have hmin : min (N + 1) (2 ^ (m + 2)) = N := by omega
+  have hQN_sub : Q N ⊆ stage (2 ^ (m + 3)) :=
+    fun z hz => (mem_Q_iff.1 (Q_mono (Nat.pow_le_pow_right (by norm_num) (by omega)) hz)).1
+  have hT3_sub : (Q N).image (isoT3 t).applyStick ⊆ stage (2 ^ (m + 3)) := by
+    intro z hz; apply (mem_Q_iff.1 _).1; rw [hQ2]; simp only [QRec, mem_union]; left; right; exact hz
+  have hT4_sub : (Q N).image (isoT4 t).applyStick ⊆ stage (2 ^ (m + 3)) := by
+    intro z hz; apply (mem_Q_iff.1 _).1; rw [hQ2]; simp only [QRec, hmin, mem_union]; right; exact hz
+  have hU : face (2 ^ (m + 3)) ⟨-1, t, 1, 2 * t⟩ := by
+    refine ⟨by dsimp only; omega, by dsimp only; omega, ?_, ?_⟩
+    · intro w hw
+      rw [mem_rim_iff] at hw
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hw
+        rcases hw with ⟨hy1, hy2, rfl | rfl⟩
+        · -- left rim x = -1: reflX of right rim x = 1
+          have hR : ((1, wy), false) ∈ walls (stage (2 ^ (m + 3))) := by
+            have hw0 : ((t - 1, wy - t), false) ∈ walls (Q N) := hm.right_wall (wy - t) (by omega) (by omega)
+            have heq : (isoT3 t).applyWall ((t - 1, wy - t), false) = ((1, wy), false) := by
+              simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+            rw [← heq]; exact walls_mono hT3_sub ((isoT3 t).applyWall_mem_walls_iff _ _ |>.2 hw0)
+          have heq : isoReflX.applyWall ((1, wy), false) = ((-1, wy), false) := by
+            simp [isoReflX, isoRefl, Iso.applyWall, Iso.applyPt]
+          rw [← heq, ← stage_refl_inv true false (2 ^ (m + 3))]; exact (isoRefl true false).applyWall_mem_walls_iff _ _ |>.2 hR
+        · have hw0 : ((t - 1, wy - t), false) ∈ walls (Q N) := hm.right_wall (wy - t) (by omega) (by omega)
+          have heq : (isoT3 t).applyWall ((t - 1, wy - t), false) = ((1, wy), false) := by
+            simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq]; exact walls_mono hT3_sub ((isoT3 t).applyWall_mem_walls_iff _ _ |>.2 hw0)
+      · simp at hw
+        have hwx : wx = -1 ∨ wx = 0 := by omega
+        rcases hw.2.2 with rfl | rfl
+        · -- bottom rim y = t
+          rcases hwx with rfl | rfl
+          · have hR : ((0, t), true) ∈ walls (stage (2 ^ (m + 3))) :=
+              walls_mono hQN_sub (hm.top_wall 0 (by omega) (by omega))
+            have heq : isoReflX.applyWall ((0, t), true) = ((-1, t), true) := by
+              simp [isoReflX, isoRefl, Iso.applyWall, Iso.applyPt]
+            rw [← heq, ← stage_refl_inv true false (2 ^ (m + 3))]; exact (isoRefl true false).applyWall_mem_walls_iff _ _ |>.2 hR
+          · exact walls_mono hQN_sub (hm.top_wall 0 (by omega) (by omega))
+        · -- top rim y = 2t
+          rcases hwx with rfl | rfl
+          · have hR : ((0, 2 * t), true) ∈ walls (stage (2 ^ (m + 3))) := by
+              have hw0 : ((t - 1, t), true) ∈ walls (Q N) := hm.top_wall (t - 1) (by omega) (by omega)
+              have heq : (isoT3 t).applyWall ((t - 1, t), true) = ((0, 2 * t), true) := by
+                simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+              rw [← heq]; exact walls_mono hT3_sub ((isoT3 t).applyWall_mem_walls_iff _ _ |>.2 hw0)
+            have heq : isoReflX.applyWall ((0, 2 * t), true) = ((-1, 2 * t), true) := by
+              simp [isoReflX, isoRefl, Iso.applyWall, Iso.applyPt]
+            rw [← heq, ← stage_refl_inv true false (2 ^ (m + 3))]; exact (isoRefl true false).applyWall_mem_walls_iff _ _ |>.2 hR
+          · have hw0 : ((t - 1, t), true) ∈ walls (Q N) := hm.top_wall (t - 1) (by omega) (by omega)
+            have heq : (isoT3 t).applyWall ((t - 1, t), true) = ((0, 2 * t), true) := by
+              simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+            rw [← heq]; exact walls_mono hT3_sub ((isoT3 t).applyWall_mem_walls_iff _ _ |>.2 hw0)
+    · rw [Finset.disjoint_left]; intro w hwi hws
+      rw [mem_interiorWalls_iff] at hwi
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hwi
+        have hwx : wx = 0 := by omega
+        subst hwx
+        rw [mem_walls_iff] at hws
+        rcases hws with ⟨u, hu, ⟨_, h0, _⟩ | ⟨hu2, _, hu1⟩⟩
+        · cases h0
+        · have hux : u.1.1 = 0 := by rcases u with ⟨⟨ux, uy⟩, ub⟩; dsimp only; rcases hu1 with h | h <;> simp at h <;> omega
+          have hsp := stage_axis_subset_spine (by have : 4 ≤ 2 ^ (m + 3) := two_pow_nat_ge_four (m + 1); omega) u hu (Or.inl hux)
+          simp only [spine, mem_insert, mem_singleton] at hsp
+          rcases hsp with rfl | rfl | rfl <;> (simp at hu1 hu2; try omega)
+      · simp at hwi
+        have hwx : wx = -1 ∨ wx = 0 := by omega
+        have h0 : ((0, wy), true) ∈ walls (stage (2 ^ (m + 3))) := by
+          rcases hwx with rfl | rfl
+          · have heq : isoReflX.applyWall ((-1, wy), true) = ((0, wy), true) := by
+              simp [isoReflX, isoRefl, Iso.applyWall, Iso.applyPt]
+            rw [← heq, ← stage_refl_inv true false (2 ^ (m + 3))]; exact (isoRefl true false).applyWall_mem_walls_iff _ _ |>.2 hws
+          · exact hws
+        have h_eq : (isoT3 t).applyWall ((t - 1, wy - t), true) = ((0, wy), true) := by
+          simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+        rw [← h_eq, wall_stage_succ_T3_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)] at h0
+        rw [stage_eq_mirror4 (by omega)] at h0
+        rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h0
+            (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩) with hQN | heq
+        · have hb := wall_bounds_Q hQN; simp at hb; have := hb.2.2.2.2 rfl; omega
+        · simp at heq; omega
+  have hR : face (2 ^ (m + 3)) ⟨t - 1, -1, 2 * t - 1, 1⟩ := by
+    refine ⟨by dsimp only; omega, by dsimp only; omega, ?_, ?_⟩
+    · intro w hw
+      rw [mem_rim_iff] at hw
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hw
+        have hwy : wy = -1 ∨ wy = 0 := by omega
+        rcases hw.2.2 with rfl | rfl
+        · rcases hwy with rfl | rfl
+          · have hU' : ((t - 1, 0), false) ∈ walls (stage (2 ^ (m + 3))) :=
+              walls_mono hQN_sub (hm.right_wall 0 (by omega) (by omega))
+            have heq : isoReflY.applyWall ((t - 1, 0), false) = ((t - 1, -1), false) := by
+              simp [isoReflY, isoRefl, Iso.applyWall, Iso.applyPt]
+            rw [← heq, ← stage_refl_inv false true (2 ^ (m + 3))]; exact (isoRefl false true).applyWall_mem_walls_iff _ _ |>.2 hU'
+          · exact walls_mono hQN_sub (hm.right_wall 0 (by omega) (by omega))
+        · rcases hwy with rfl | rfl
+          · have hU' : ((2 * t - 1, 0), false) ∈ walls (stage (2 ^ (m + 3))) := by
+              have hw0 : ((t - 1, t), true) ∈ walls (Q N) := hm.top_wall (t - 1) (by omega) (by omega)
+              have heq : (isoT4 t).applyWall ((t - 1, t), true) = ((2 * t - 1, 0), false) := by
+                simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+              rw [← heq]; exact walls_mono hT4_sub ((isoT4 t).applyWall_mem_walls_iff _ _ |>.2 hw0)
+            have heq : isoReflY.applyWall ((2 * t - 1, 0), false) = ((2 * t - 1, -1), false) := by
+              simp [isoReflY, isoRefl, Iso.applyWall, Iso.applyPt]
+            rw [← heq, ← stage_refl_inv false true (2 ^ (m + 3))]; exact (isoRefl false true).applyWall_mem_walls_iff _ _ |>.2 hU'
+          · have hw0 : ((t - 1, t), true) ∈ walls (Q N) := hm.top_wall (t - 1) (by omega) (by omega)
+            have heq : (isoT4 t).applyWall ((t - 1, t), true) = ((2 * t - 1, 0), false) := by
+              simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+            rw [← heq]; exact walls_mono hT4_sub ((isoT4 t).applyWall_mem_walls_iff _ _ |>.2 hw0)
+      · simp at hw
+        rcases hw with ⟨hx1, hx2, rfl | rfl⟩
+        · have hU' : ((wx, 1), true) ∈ walls (stage (2 ^ (m + 3))) := by
+            have hw0 : ((t - 1, wx - (t - 1)), false) ∈ walls (Q N) :=
+              hm.right_wall (wx - (t - 1)) (by omega) (by omega)
+            have heq : (isoT4 t).applyWall ((t - 1, wx - (t - 1)), false) = ((wx, 1), true) := by
+              simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+            rw [← heq]; exact walls_mono hT4_sub ((isoT4 t).applyWall_mem_walls_iff _ _ |>.2 hw0)
+          have heq : isoReflY.applyWall ((wx, 1), true) = ((wx, -1), true) := by
+            simp [isoReflY, isoRefl, Iso.applyWall, Iso.applyPt]
+          rw [← heq, ← stage_refl_inv false true (2 ^ (m + 3))]; exact (isoRefl false true).applyWall_mem_walls_iff _ _ |>.2 hU'
+        · have hw0 : ((t - 1, wx - (t - 1)), false) ∈ walls (Q N) :=
+            hm.right_wall (wx - (t - 1)) (by omega) (by omega)
+          have heq : (isoT4 t).applyWall ((t - 1, wx - (t - 1)), false) = ((wx, 1), true) := by
+            simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq]; exact walls_mono hT4_sub ((isoT4 t).applyWall_mem_walls_iff _ _ |>.2 hw0)
+    · rw [Finset.disjoint_left]; intro w hwi hws
+      rw [mem_interiorWalls_iff] at hwi
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hwi
+        have hwy : wy = -1 ∨ wy = 0 := by omega
+        have h0 : ((wx, 0), false) ∈ walls (stage (2 ^ (m + 3))) := by
+          rcases hwy with rfl | rfl
+          · have heq : isoReflY.applyWall ((wx, -1), false) = ((wx, 0), false) := by
+              simp [isoReflY, isoRefl, Iso.applyWall, Iso.applyPt]
+            rw [← heq, ← stage_refl_inv false true (2 ^ (m + 3))]; exact (isoRefl false true).applyWall_mem_walls_iff _ _ |>.2 hws
+          · exact hws
+        have h_eq : (isoT4 t).applyWall ((t - 1, wx - (t - 1)), true) = ((wx, 0), false) := by
+          simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+        rw [← h_eq, wall_stage_succ_T4_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)] at h0
+        rw [stage_eq_mirror4 (by omega)] at h0
+        rcases wall_pos_of_mirror4 (fun u hu => ⟨(mem_Q_iff.1 hu).2.1, (mem_Q_iff.1 hu).2.2⟩) h0
+            (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩) with hQN | heq
+        · have hb := wall_bounds_Q hQN; simp at hb; have := hb.2.2.2.2 rfl; omega
+        · simp at heq; omega
+      · simp at hwi
+        have hwy : wy = 0 := by omega
+        subst hwy
+        rw [mem_walls_iff] at hws
+        rcases hws with ⟨u, hu, ⟨hu2, _, hu1⟩ | ⟨_, h0, _⟩⟩
+        · have huy : u.1.2 = 0 := by rcases u with ⟨⟨ux, uy⟩, ub⟩; dsimp only; rcases hu1 with h | h <;> simp at h <;> omega
+          have hsp := stage_axis_subset_spine (by have : 4 ≤ 2 ^ (m + 3) := two_pow_nat_ge_four (m + 1); omega) u hu (Or.inr huy)
+          simp only [spine, mem_insert, mem_singleton] at hsp
+          rcases hsp with rfl | rfl | rfl <;> (simp at hu1 hu2; try omega)
+        · cases h0
+  intro b hb
+  simp only [centralLayer, mem_insert, mem_singleton] at hb
+  rcases hb with rfl | rfl | rfl | rfl
+  · exact hU
+  · have heq : isoReflY.applyBox ⟨-1, t, 1, 2 * t⟩ = ⟨-1, -2 * t, 1, -t⟩ := by
+      simp [isoReflY, isoRefl, Iso.applyBox, place, neg_mul]
+    rw [← heq]
+    exact isoReflY.face_of_stage_eq (stage_refl_inv false true _) hU
+  · exact hR
+  · have heq : isoReflX.applyBox ⟨t - 1, -1, 2 * t - 1, 1⟩ = ⟨1 - 2 * t, -1, 1 - t, 1⟩ := by
+      simp [isoReflX, isoRefl, Iso.applyBox, place]
+    rw [← heq]
+    exact isoReflX.face_of_stage_eq (stage_refl_inv true false _) hR
+
+lemma face_hiddenCross_succ (m : ℕ)
+    (ihC : ∀ b ∈ central (m + 1), face (2 ^ (m + 2)) b) :
+    ∀ b ∈ hiddenCross (m + 1) (isoHidden ((2 : ℤ) ^ (m + 1))), face (2 ^ (m + 3)) b := by
+  set t : ℤ := (2 : ℤ) ^ (m + 1)
+  set N : ℕ := 2 ^ (m + 2)
+  have hm := quadInv_all m
+  have ht2 : 2 ≤ t := two_pow_ge_two m
+  have hN4 : 4 ≤ N := two_pow_nat_ge_four m
+  have hQN_sub : Q N ⊆ stage (2 ^ (m + 3)) :=
+    fun z hz => (mem_Q_iff.1 (Q_mono (Nat.pow_le_pow_right (by norm_num) (by omega)) hz)).1
+  intro b hb
+  simp only [hiddenCross, mem_image, mem_biUnion, mem_range] at hb
+  rcases hb with ⟨b0, ⟨i, hi, hb0⟩, rfl⟩
+  set s : ℤ := (2 : ℤ) ^ i
+  have hs1 : 1 ≤ s := one_le_pow₀ (by norm_num)
+  have hs2 : 2 * s ≤ t := by
+    have : (2 : ℤ) ^ (i + 1) ≤ (2 : ℤ) ^ (m + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+    rw [pow_succ'] at this; exact this
+  have hCU : face N ⟨-1, s, 1, 2 * s⟩ :=
+    ihC _ (by simp only [central, mem_biUnion, mem_range]; exact ⟨i, hi, by simp [centralLayer, s]⟩)
+  have hCR : face N ⟨s - 1, -1, 2 * s - 1, 1⟩ :=
+    ihC _ (by simp only [central, mem_biUnion, mem_range]; exact ⟨i, hi, by simp [centralLayer, s]⟩)
+  rcases hCU with ⟨_, _, hCU_rim, hCU_disj⟩
+  rcases hCR with ⟨_, _, hCR_rim, hCR_disj⟩
+  simp only [hiddenLayer, mem_insert, mem_singleton] at hb0
+  rcases hb0 with rfl | rfl | rfl | rfl
+  · -- Arm 1: ⟨t + 1 - 2s, t, t + 1 - s, t + 1⟩ (top half of T3(C_R))
+    have hbox : (isoHidden t).applyBox ⟨2 - 2 * s, 0, 2 - s, 1⟩ = ⟨t + 1 - 2 * s, t, t + 1 - s, t + 1⟩ := by
+      simp [isoHidden, Iso.applyBox, place, Box.mk.injEq]; omega
+    rw [hbox]
+    refine ⟨by dsimp only; omega, by dsimp only; omega, ?_, ?_⟩
+    · intro w hw
+      rw [mem_rim_iff] at hw
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hw
+        have hwy : wy = t := by omega
+        subst hwy
+        by_cases hwx : wx = t
+        · subst hwx
+          have hmem : ((t, t), false) ∈ stage (2 ^ (m + 3)) := by
+            apply (mem_Q_iff.1 _).1; rw [Q_pow2_succ hm]; simp [QRec, t]
+          exact (wall_mem_of_stick hmem).2 rfl |>.2
+        · have heq : (isoT3 t).applyWall ((t - wx, 0), false) = ((wx, t), false) := by
+            simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T3_iff m (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCR_rim (by rw [mem_rim_iff]; right; dsimp only; exact ⟨rfl, by omega, by omega, by omega⟩)
+      · simp at hw
+        rcases hw.2.2 with rfl | rfl
+        · exact walls_mono hQN_sub (hm.top_wall wx (by omega) (by omega))
+        · have heq : (isoT3 t).applyWall ((t - 1 - wx, 1), true) = ((wx, t + 1), true) := by
+            simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T3_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCR_rim (by rw [mem_rim_iff]; left; dsimp only; exact ⟨rfl, by omega, by omega, by omega⟩)
+    · rw [Finset.disjoint_left]; intro w hwi hws
+      rw [mem_interiorWalls_iff] at hwi
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hwi
+        have hwy : wy = t := by omega
+        subst hwy
+        have heq : (isoT3 t).applyWall ((t - wx, 0), false) = ((wx, t), false) := by
+          simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+        rw [← heq, wall_stage_succ_T3_iff m (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)] at hws
+        exact Finset.disjoint_left.1 hCR_disj
+          (by rw [mem_interiorWalls_iff]; right; dsimp only; exact ⟨rfl, by omega, by omega, by omega, by omega⟩) hws
+      · simp at hwi; omega
+  · -- Arm 2: ⟨t - 1, t + 1 - 2s, t, t + 1 - s⟩ (right half of T4(C_R))
+    have hbox : (isoHidden t).applyBox ⟨0, s, 1, 2 * s⟩ = ⟨t - 1, t + 1 - 2 * s, t, t + 1 - s⟩ := by
+      simp [isoHidden, Iso.applyBox, place, Box.mk.injEq]; omega
+    rw [hbox]
+    refine ⟨by dsimp only; omega, by dsimp only; omega, ?_, ?_⟩
+    · intro w hw
+      rw [mem_rim_iff] at hw
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hw
+        rcases hw.2.2 with rfl | rfl
+        · exact walls_mono hQN_sub (hm.right_wall wy (by omega) (by omega))
+        · have heq : (isoT4 t).applyWall ((t - 1 - wy, 1), true) = ((t, wy), false) := by
+            simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T4_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCR_rim (by rw [mem_rim_iff]; left; dsimp only; exact ⟨rfl, by omega, by omega, by omega⟩)
+      · simp at hw
+        have hwx : wx = t - 1 := by omega
+        subst hwx
+        by_cases hwy : wy = t
+        · subst hwy
+          exact walls_mono hQN_sub (hm.top_wall (t - 1) (by omega) (by omega))
+        · have heq : (isoT4 t).applyWall ((t - wy, 0), false) = ((t - 1, wy), true) := by
+            simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T4_iff m (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCR_rim (by rw [mem_rim_iff]; right; dsimp only; exact ⟨rfl, by omega, by omega, by omega⟩)
+    · rw [Finset.disjoint_left]; intro w hwi hws
+      rw [mem_interiorWalls_iff] at hwi
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hwi; omega
+      · simp at hwi
+        have hwx : wx = t - 1 := by omega
+        subst hwx
+        have heq : (isoT4 t).applyWall ((t - wy, 0), false) = ((t - 1, wy), true) := by
+          simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+        rw [← heq, wall_stage_succ_T4_iff m (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)] at hws
+        exact Finset.disjoint_left.1 hCR_disj
+          (by rw [mem_interiorWalls_iff]; right; dsimp only; exact ⟨rfl, by omega, by omega, by omega, by omega⟩) hws
+  · -- Arm 3: ⟨t - 1, t + s, t + 1, t + 2s⟩ (T2/T3 of C_U)
+    have hbox : (isoHidden t).applyBox ⟨0, 1 - 2 * s, 2, 1 - s⟩ = ⟨t - 1, t + s, t + 1, t + 2 * s⟩ := by
+      simp [isoHidden, Iso.applyBox, place, Box.mk.injEq]; omega
+    rw [hbox]
+    refine ⟨by dsimp only; omega, by dsimp only; omega, ?_, ?_⟩
+    · intro w hw
+      rw [mem_rim_iff] at hw
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hw
+        rcases hw.2.2 with rfl | rfl
+        · have heq : (isoT3 t).applyWall ((1, wy - t), false) = ((t - 1, wy), false) := by
+            simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T3_iff m (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCU_rim (by rw [mem_rim_iff]; right; dsimp only; exact ⟨rfl, by omega, by omega, Or.inr rfl⟩)
+        · have heq : (isoT2 t).applyWall ((1, wy - t), false) = ((t + 1, wy), false) := by
+            simp [isoT2, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T2_iff m (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCU_rim (by rw [mem_rim_iff]; right; dsimp only; exact ⟨rfl, by omega, by omega, Or.inr rfl⟩)
+      · simp at hw
+        have hwx : wx = t - 1 ∨ wx = t := by omega
+        rcases hwx with rfl | rfl
+        · have heq : (isoT3 t).applyWall ((0, wy - t), true) = ((t - 1, wy), true) := by
+            simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T3_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCU_rim (by rw [mem_rim_iff]; left; dsimp only; exact ⟨rfl, by omega, by omega, by omega⟩)
+        · have heq : (isoT2 t).applyWall ((0, wy - t), true) = ((t, wy), true) := by
+            simp [isoT2, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T2_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCU_rim (by rw [mem_rim_iff]; left; dsimp only; exact ⟨rfl, by omega, by omega, by omega⟩)
+    · rw [Finset.disjoint_left]; intro w hwi hws
+      rw [mem_interiorWalls_iff] at hwi
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hwi
+        have hwx : wx = t := by omega
+        subst hwx
+        exact no_wall_seam_vert m (by omega) hws
+      · simp at hwi
+        have hwx : wx = t - 1 ∨ wx = t := by omega
+        rcases hwx with rfl | rfl
+        · have heq : (isoT3 t).applyWall ((0, wy - t), true) = ((t - 1, wy), true) := by
+            simp [isoT3, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T3_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)] at hws
+          exact Finset.disjoint_left.1 hCU_disj
+            (by rw [mem_interiorWalls_iff]; left; dsimp only; exact ⟨rfl, by omega, by omega, by omega, by omega⟩) hws
+        · have heq : (isoT2 t).applyWall ((0, wy - t), true) = ((t, wy), true) := by
+            simp [isoT2, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T2_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩)] at hws
+          exact Finset.disjoint_left.1 hCU_disj
+            (by rw [mem_interiorWalls_iff]; left; dsimp only; exact ⟨rfl, by omega, by omega, by omega, by omega⟩) hws
+  · -- Arm 4: ⟨t - 1 + s, t - 1, t - 1 + 2s, t + 1⟩ (T2(C_R) / T4(C_U))
+    have hbox : (isoHidden t).applyBox ⟨s, 0, 2 * s, 2⟩ = ⟨t - 1 + s, t - 1, t - 1 + 2 * s, t + 1⟩ := by
+      simp [isoHidden, Iso.applyBox, place, Box.mk.injEq]; omega
+    rw [hbox]
+    refine ⟨by dsimp only; omega, by dsimp only; omega, ?_, ?_⟩
+    · intro w hw
+      rw [mem_rim_iff] at hw
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hw
+        have hwy : wy = t - 1 ∨ wy = t := by omega
+        rcases hwy with rfl | rfl
+        · have heq : (isoT4 t).applyWall ((0, wx - (t - 1)), true) = ((wx, t - 1), false) := by
+            simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T4_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCU_rim (by rw [mem_rim_iff]; left; dsimp only; exact ⟨rfl, by omega, by omega, by omega⟩)
+        · by_cases hwx : wx = t
+          · subst hwx
+            have hmem : ((t, t), false) ∈ stage (2 ^ (m + 3)) := by
+              apply (mem_Q_iff.1 _).1; rw [Q_pow2_succ hm]; simp [QRec, t]
+            exact (wall_mem_of_stick hmem).2 rfl |>.2
+          · have heq : (isoT2 t).applyWall ((wx - t, 0), false) = ((wx, t), false) := by
+              simp [isoT2, Iso.applyWall, Iso.applyPt]; try omega
+            rw [← heq, wall_stage_succ_T2_iff m (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩)]
+            exact hCR_rim (by rw [mem_rim_iff]; right; dsimp only; exact ⟨rfl, by omega, by omega, by omega⟩)
+      · simp at hw
+        rcases hw.2.2 with rfl | rfl
+        · have heq : (isoT4 t).applyWall ((1, wx - (t - 1)), false) = ((wx, t - 1), true) := by
+            simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T4_iff m (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCU_rim (by rw [mem_rim_iff]; right; dsimp only; exact ⟨rfl, by omega, by omega, Or.inr rfl⟩)
+        · have heq : (isoT2 t).applyWall ((wx - t, 1), true) = ((wx, t + 1), true) := by
+            simp [isoT2, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T2_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩)]
+          exact hCR_rim (by rw [mem_rim_iff]; left; dsimp only; exact ⟨rfl, by omega, by omega, Or.inr rfl⟩)
+    · rw [Finset.disjoint_left]; intro w hwi hws
+      rw [mem_interiorWalls_iff] at hwi
+      rcases w with ⟨⟨wx, wy⟩, _ | _⟩
+      · simp at hwi
+        have hwy : wy = t - 1 ∨ wy = t := by omega
+        rcases hwy with rfl | rfl
+        · have heq : (isoT4 t).applyWall ((0, wx - (t - 1)), true) = ((wx, t - 1), false) := by
+            simp [isoT4, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T4_iff m (Or.inl ⟨rfl, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩)] at hws
+          exact Finset.disjoint_left.1 hCU_disj
+            (by rw [mem_interiorWalls_iff]; left; dsimp only; exact ⟨rfl, by omega, by omega, by omega, by omega⟩) hws
+        · have heq : (isoT2 t).applyWall ((wx - t, 0), false) = ((wx, t), false) := by
+            simp [isoT2, Iso.applyWall, Iso.applyPt]; try omega
+          rw [← heq, wall_stage_succ_T2_iff m (Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega⟩)] at hws
+          exact Finset.disjoint_left.1 hCR_disj
+            (by rw [mem_interiorWalls_iff]; right; dsimp only; exact ⟨rfl, by omega, by omega, by omega, by omega⟩) hws
+      · simp at hwi
+        have hwy : wy = t := by omega
+        subst hwy
+        exact no_wall_seam_horiz m (by omega) hws
+
+lemma central_one_face : ∀ b ∈ central 1, face 4 b := by
+  intro b hb
+  have hmem : b ∈ ({⟨-1, 1, 1, 2⟩, ⟨-1, -2, 1, -1⟩, ⟨0, -1, 1, 1⟩, ⟨-1, -1, 0, 1⟩} : Finset Box) := by
+    simpa [central, centralLayer] using hb
+  simp only [mem_insert, mem_singleton] at hmem
+  rcases hmem with rfl | rfl | rfl | rfl <;>
+    (rw [face, Finset.disjoint_iff_inter_eq_empty, stage_eq_mirror4 (by omega), Q_four]; decide)
+
+lemma fullGroups_face : ∀ m, ∀ g ∈ fullGroups m, ∀ b ∈ g, face (2 ^ (m + 2)) b
+  | 0 => by
+    intro g hg b hb
+    simp only [fullGroups, q1Crosses, mapGroup, image_empty, union_empty, mem_insert,
+      notMem_empty, or_false] at hg
+    subst hg
+    exact central_one_face b hb
+  | m + 1 => by
+    have ih := fullGroups_face m
+    have ihC : ∀ b ∈ central (m + 1), face (2 ^ (m + 2)) b :=
+      fun b hb => ih _ (by simp [fullGroups]) b hb
+    have ihQ1 : ∀ g ∈ q1Crosses m, ∀ b ∈ g, face (2 ^ (m + 2)) b :=
+      fun g hg b hb => ih g (by simp only [fullGroups, mem_insert, mem_union]; right; left; left; left; exact hg) b hb
+    have hQ1_succ : ∀ g ∈ q1Crosses (m + 1), ∀ b ∈ g, face (2 ^ (m + 3)) b := by
+      intro g hg b hb
+      simp only [q1Crosses, mem_insert, mem_union, mapGroup, mem_image] at hg
+      rcases hg with rfl | (((hg0 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩)
+      · exact face_hiddenCross_succ m ihC b hb
+      · exact face_mono (Nat.pow_le_pow_right (by norm_num) (by omega)) (ihQ1 g hg0 b hb)
+      · rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+        have hb0_f := ihQ1 g0 hg0 b0 hb0
+        obtain ⟨hx, hy, hcell⟩ := (q1Crosses_cell_bounds m g0 hg0).2 b0 hb0
+        have hc1 := hcell (b0.x₀, b0.y₀) ⟨le_refl _, hx, le_refl _, hy⟩
+        have hc2 := hcell (b0.x₁ - 1, b0.y₁ - 1) ⟨by omega, by omega, by omega, by omega⟩
+        exact (face_transfer_q1 m hb0_f hc1.1 (by omega) hc1.2.2.1 (by omega)).1
+      · rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+        have hb0_f := ihQ1 g0 hg0 b0 hb0
+        obtain ⟨hx, hy, hcell⟩ := (q1Crosses_cell_bounds m g0 hg0).2 b0 hb0
+        have hc1 := hcell (b0.x₀, b0.y₀) ⟨le_refl _, hx, le_refl _, hy⟩
+        have hc2 := hcell (b0.x₁ - 1, b0.y₁ - 1) ⟨by omega, by omega, by omega, by omega⟩
+        exact (face_transfer_q1 m hb0_f hc1.1 (by omega) hc1.2.2.1 (by omega)).2.1
+      · rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+        have hb0_f := ihQ1 g0 hg0 b0 hb0
+        obtain ⟨hx, hy, hcell⟩ := (q1Crosses_cell_bounds m g0 hg0).2 b0 hb0
+        have hc1 := hcell (b0.x₀, b0.y₀) ⟨le_refl _, hx, le_refl _, hy⟩
+        have hc2 := hcell (b0.x₁ - 1, b0.y₁ - 1) ⟨by omega, by omega, by omega, by omega⟩
+        exact (face_transfer_q1 m hb0_f hc1.1 (by omega) hc1.2.2.1 (by omega)).2.2
+    intro g hg b hb
+    simp only [fullGroups, mem_insert, mem_union, mapGroup, mem_image] at hg
+    rcases hg with rfl | (((hg0 | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩) | ⟨g0, hg0, rfl⟩)
+    · simp only [central, mem_biUnion, mem_range] at hb
+      rcases hb with ⟨i, hi, hb⟩
+      by_cases hil : i < m + 1
+      · exact face_mono (Nat.pow_le_pow_right (by norm_num) (by omega))
+          (ihC b (by simp only [central, mem_biUnion, mem_range]; exact ⟨i, hil, hb⟩))
+      · have hi_eq : i = m + 1 := by omega
+        subst hi_eq
+        exact face_centralLayer_succ m b hb
+    · exact hQ1_succ g hg0 b hb
+    · rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+      exact isoReflX.face_of_stage_eq (stage_refl_inv true false _) (hQ1_succ g0 hg0 b0 hb0)
+    · rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+      exact isoReflY.face_of_stage_eq (stage_refl_inv false true _) (hQ1_succ g0 hg0 b0 hb0)
+    · rw [mem_image] at hb; rcases hb with ⟨b0, hb0, rfl⟩
+      exact isoReflXY.face_of_stage_eq (stage_refl_inv true true _) (hQ1_succ g0 hg0 b0 hb0)
+
+lemma vert_wall_bounds_stage (m : ℕ) {wx wy : ℤ}
+    (hw : ((wx, wy), false) ∈ walls (stage (2 ^ (m + 2)))) :
+    -((2 : ℤ) ^ (m + 1) - 1) ≤ wx ∧ wx ≤ (2 : ℤ) ^ (m + 1) - 1 ∧
+    -(2 : ℤ) ^ (m + 1) ≤ wy ∧ wy < (2 : ℤ) ^ (m + 1) := by
+  have hm := quadInv_all m
+  have ht2 : (2 : ℤ) ≤ (2 : ℤ) ^ (m + 1) := two_pow_ge_two m
+  have hN4 : 4 ≤ 2 ^ (m + 2) := two_pow_nat_ge_four m
+  rw [stage_eq_mirror4 (by omega)] at hw
+  rw [mem_walls_iff] at hw
+  rcases hw with ⟨u, hu, ⟨_, h0, _⟩ | ⟨hu2, _, hu1⟩⟩
+  · cases h0
+  · simp only [mirror4, mem_union, mem_image] at hu
+    rcases hu with (((hsp | huQ) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩) | ⟨z, hz, rfl⟩
+    · simp only [spine, mem_insert, mem_singleton] at hsp
+      rcases hsp with rfl | rfl | rfl <;> (simp at hu1 hu2; try omega)
+    · have hb := hm.bounds (2 ^ (m + 2)) (by omega) (le_refl _) u huQ
+      have huy := hb.2.2.2.2.1 hu2
+      rcases u with ⟨⟨ux, uy⟩, ub⟩; simp at hu1 hb huy; omega
+    · have hb := hm.bounds (2 ^ (m + 2)) (by omega) (le_refl _) z hz
+      rcases z with ⟨⟨zx, zy⟩, _ | _⟩
+      · have hzy := hb.2.2.2.2.1 rfl
+        simp [isoReflX, isoRefl, Iso.applyStick, Iso.applyPt] at hu1 hb hzy; omega
+      · simp [isoReflX, isoRefl, Iso.applyStick] at hu2
+    · have hb := hm.bounds (2 ^ (m + 2)) (by omega) (le_refl _) z hz
+      rcases z with ⟨⟨zx, zy⟩, _ | _⟩
+      · have hzy := hb.2.2.2.2.1 rfl
+        simp [isoReflY, isoRefl, Iso.applyStick, Iso.applyPt] at hu1 hb hzy; omega
+      · simp [isoReflY, isoRefl, Iso.applyStick] at hu2
+    · have hb := hm.bounds (2 ^ (m + 2)) (by omega) (le_refl _) z hz
+      rcases z with ⟨⟨zx, zy⟩, _ | _⟩
+      · have hzy := hb.2.2.2.2.1 rfl
+        simp [isoReflXY, isoRefl, Iso.applyStick, Iso.applyPt] at hu1 hb hzy; omega
+      · simp [isoReflXY, isoRefl, Iso.applyStick] at hu2
+
+lemma face_cell_in_rect (m : ℕ) {b : Box} (hb : face (2 ^ (m + 2)) b) :
+    -((2 : ℤ) ^ (m + 1) - 1) ≤ b.x₀ ∧ b.x₀ < (2 : ℤ) ^ (m + 1) - 1 ∧
+    -(2 : ℤ) ^ (m + 1) ≤ b.y₀ ∧ b.y₀ < (2 : ℤ) ^ (m + 1) := by
+  rcases hb with ⟨hx, hy, hrim, _⟩
+  have hL : ((b.x₀, b.y₀), false) ∈ walls (stage (2 ^ (m + 2))) :=
+    hrim (by rw [mem_rim_iff]; right; exact ⟨rfl, le_refl _, hy, Or.inl rfl⟩)
+  have hR : ((b.x₁, b.y₀), false) ∈ walls (stage (2 ^ (m + 2))) :=
+    hrim (by rw [mem_rim_iff]; right; exact ⟨rfl, le_refl _, hy, Or.inr rfl⟩)
+  have bL := vert_wall_bounds_stage m hL
+  have bR := vert_wall_bounds_stage m hR
   omega
 
-/-- Part 2 of the main theorem: `groupsS k` is a valid `CrossDecomposition` with exact counts. -/
-lemma main_part2 (k : ℕ) (hk : 2 ≤ k) :
-    ∃ groups : Finset (Finset Box), CrossDecomposition k groups ∧
+lemma face_iff_mem_fullGroups (m : ℕ) (b : Box) :
+    face (2 ^ (m + 2)) b ↔ ∃ g ∈ fullGroups m, b ∈ g := by
+  constructor
+  · intro hb
+    have hrect := face_cell_in_rect m hb
+    obtain ⟨g, hg, b', hb', hbc'⟩ := fullGroups_tiling m (b.x₀, b.y₀) hrect.1 hrect.2.1 hrect.2.2.1 hrect.2.2.2
+    have hb'_face := fullGroups_face m g hg b' hb'
+    have hbc : inBox b (b.x₀, b.y₀) := ⟨le_refl _, hb.1, le_refl _, hb.2.1⟩
+    have heq : b = b' := face_eq_of_inBox hb hb'_face hbc hbc'
+    subst heq
+    exact ⟨g, hg, hb'⟩
+  · rintro ⟨g, hg, hb⟩
+    exact fullGroups_face m g hg b hb
+
+lemma part2 : ∀ k : ℕ, 2 ≤ k → ∃ groups : Finset (Finset Box), CrossDecomposition k groups ∧
+    (∀ m : ℕ, 1 ≤ m → m ≤ k - 1 →
+      (groups.filter fun g => g.card = 4 * (k - m)).card = 4 ^ (m - 1)) ∧
+    groups.card = (4 ^ (k - 1) - 1) / 3 := by
+  intro k hk
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 2 := ⟨k - 2, by omega⟩
+  obtain ⟨hC, hdisj, hstruct, hfilt, hcard⟩ := fullGroups_props m
+  refine ⟨fullGroups m, ?_, ?_, ?_⟩
+  · refine ⟨hC, face_iff_mem_fullGroups m, hdisj, hstruct⟩
+  · intro r hr1 hr2
+    exact hfilt r hr1 (by omega)
+  · exact hcard
+
+lemma box_dims_of_mem_fullGroups (m : ℕ) {g : Finset Box} (hg : g ∈ fullGroups m) {b : Box} (hb : b ∈ g) :
+    (∃ u : ℕ, width b = 2 ^ u) ∧ (∃ v : ℕ, height b = 2 ^ v) ∧
+    (∃ w : ℕ, width b * height b = 2 ^ w) ∧ (width b ≤ 2 ∨ height b ≤ 2) := by
+  obtain ⟨s, _, _, ⟨rfl, _⟩ | ⟨u, v, w, p, rfl⟩⟩ := (fullGroups_props m).2.2.1 g hg
+  · simp only [central, mem_biUnion, mem_range] at hb
+    rcases hb with ⟨i, _, hb⟩
+    exact box_dims_centralLayer hb
+  · simp only [mem_image, mem_biUnion, mem_range] at hb
+    rcases hb with ⟨b0, ⟨i, _, hb0⟩, rfl⟩
+    obtain ⟨⟨u0, hu0⟩, ⟨v0, hv0⟩, ⟨w0, hw0⟩, hle⟩ := box_dims_hiddenLayer hb0
+    obtain ⟨hp1, hp2⟩ := box_dims_place u v w p b0
+    cases u
+    · simp only [Bool.false_eq_true, ↓reduceIte] at hp1 hp2
+      rw [hp1, hp2]; exact ⟨⟨u0, hu0⟩, ⟨v0, hv0⟩, ⟨w0, hw0⟩, hle⟩
+    · simp only [↓reduceIte] at hp1 hp2
+      rw [hp1, hp2]
+      exact ⟨⟨v0, hv0⟩, ⟨u0, hu0⟩, ⟨w0, by rw [mul_comm, hw0]⟩, hle.symm⟩
+
+lemma part1 : ∀ n b, face n b → (∃ u : ℕ, width b = 2 ^ u) ∧ (∃ v : ℕ, height b = 2 ^ v) ∧
+    (∃ w : ℕ, width b * height b = 2 ^ w) ∧ (width b ≤ 2 ∨ height b ≤ 2) := by
+  intro n b hb
+  let k := max n 2
+  have hk2 : 2 ≤ k := le_max_right n 2
+  have hnk : n ≤ 2 ^ k := le_trans (le_max_left n 2) (Nat.le_of_lt (Nat.lt_two_pow_self))
+  have hbf : face (2 ^ k) b := face_mono hnk hb
+  obtain ⟨m, hm⟩ : ∃ m, k = m + 2 := ⟨k - 2, by omega⟩
+  rw [hm, face_iff_mem_fullGroups m] at hbf
+  rcases hbf with ⟨g, hg, hbg⟩
+  exact box_dims_of_mem_fullGroups m hg hbg
+
+theorem main_proof :
+    (∀ n b, face n b → (∃ u : ℕ, width b = 2 ^ u) ∧ (∃ v : ℕ, height b = 2 ^ v) ∧
+      (∃ w : ℕ, width b * height b = 2 ^ w) ∧ (width b ≤ 2 ∨ height b ≤ 2)) ∧
+    (∀ k : ℕ, 2 ≤ k → ∃ groups : Finset (Finset Box), CrossDecomposition k groups ∧
       (∀ m : ℕ, 1 ≤ m → m ≤ k - 1 →
         (groups.filter fun g => g.card = 4 * (k - m)).card = 4 ^ (m - 1)) ∧
-      groups.card = (4 ^ (k - 1) - 1) / 3 := by
-  have hD := SDecompInv_all k hk
-  refine ⟨groupsS k, ⟨?_, ?_, ?_, ?_⟩, hD.card_filter, hD.card_total⟩
-  · exact mem_insert_self _ _
-  · intro b
-    constructor
-    · intro hb
-      have hcell := face_cell_inRect hk hb
-      rcases hD.cover_cells (b.x₀, b.y₀) hcell with ⟨g, hg, b', hb', hbox⟩
-      have hb'face := hD.all_faces g hg b' hb'
-      have hEq : b = b' :=
-        faceW_eq_of_shared_cell hb hb'face le_rfl hb.1 le_rfl hb.2.1 hbox.1 hbox.2.1 hbox.2.2.1 hbox.2.2.2
-      exact ⟨g, hg, hEq ▸ hb'⟩
-    · rintro ⟨g, hg, hb⟩
-      exact hD.all_faces g hg b hb
-  · intro g₁ hg₁ g₂ hg₂ hne
-    rw [Finset.disjoint_left]
-    intro b hb₁ hb₂
-    have hf := hD.all_faces g₁ hg₁ b hb₁
-    exact hD.cell_disjoint_groups g₁ hg₁ g₂ hg₂ hne b hb₁ b hb₂ (b.x₀, b.y₀)
-      ⟨⟨le_rfl, hf.1, le_rfl, hf.2.1⟩, ⟨le_rfl, hf.1, le_rfl, hf.2.1⟩⟩
-  · intro g hg
-    rcases mem_insert.mp hg with rfl | hgh
-    · exact ⟨k - 1, by omega, central_card (k - 1), Or.inl ⟨rfl, rfl⟩⟩
-    · rcases hD.hidden_spec g hgh with ⟨s, hs1, _, hcard, hhid⟩
-      exact ⟨s, hs1, hcard, Or.inr hhid⟩
+      groups.card = (4 ^ (k - 1) - 1) / 3) :=
+  ⟨part1, part2⟩
 
-/-!
-## Layer 5: Part 1 (Dimensions of Arbitrary-Stage Faces) and Final Theorem
--/
+end OMA.A139250Proof
 
-def GoodDims (b : Box) : Prop :=
-  (∃ u : ℕ, width b = 2 ^ u) ∧ (∃ v : ℕ, height b = 2 ^ v) ∧
-  (∃ w : ℕ, width b * height b = 2 ^ w) ∧ (width b ≤ 2 ∨ height b ≤ 2)
+theorem OMA.solution : type_of% @OMA.S_oeis_a139250.main := OMA.A139250Proof.main_proof
 
-lemma goodDims_place (sw fx fy : Bool) (p : Pt) {b : Box}
-    (hx : b.x₀ < b.x₁) (hy : b.y₀ < b.y₁) (hg : GoodDims b) :
-    GoodDims (place sw fx fy p b) := by
-  have hw_eq : width (place sw fx fy p b) = if sw then height b else width b := by
-    cases sw <;> cases fx <;> cases fy <;> simp [place, width, height] <;> omega
-  have hh_eq : height (place sw fx fy p b) = if sw then width b else height b := by
-    cases sw <;> cases fx <;> cases fy <;> simp [place, width, height] <;> omega
-  rcases hg with ⟨⟨u, hu⟩, ⟨v, hv⟩, ⟨w, hw⟩, hle⟩
-  cases sw
-  · simp only [Bool.false_eq_true, ↓reduceIte] at hw_eq hh_eq
-    exact ⟨⟨u, by rw [hw_eq, hu]⟩, ⟨v, by rw [hh_eq, hv]⟩, ⟨w, by rw [hw_eq, hh_eq, hw]⟩, by rwa [hw_eq, hh_eq]⟩
-  · simp only [↓reduceIte] at hw_eq hh_eq
-    exact ⟨⟨v, by rw [hw_eq, hv]⟩, ⟨u, by rw [hh_eq, hu]⟩, ⟨w, by rw [hw_eq, hh_eq, mul_comm, hw]⟩,
-      by rw [hw_eq, hh_eq]; exact hle.symm⟩
 
-lemma toNat_two_pow (i : ℕ) : ((2 : ℤ) ^ i).toNat = 2 ^ i := by
-  have h : ((2 : ℤ) ^ i) = ((2 ^ i : ℕ) : ℤ) := by norm_cast
-  rw [h, Int.toNat_natCast]
 
-lemma goodDims_centralLayer (i : ℕ) {b : Box} (hb : b ∈ centralLayer i) : GoodDims b := by
-  have ht : (1 : ℤ) ≤ 2 ^ i := one_le_pow₀ (by norm_num)
-  have htoNat := toNat_two_pow i
-  simp only [centralLayer, mem_insert, mem_singleton] at hb
-  rcases hb with rfl | rfl | rfl | rfl <;> dsimp only [GoodDims, width, height]
-  · have h1 : (1 - (-1 : ℤ)).toNat = 2 := by decide
-    have h2 : (2 * (2 : ℤ) ^ i - 2 ^ i).toNat = 2 ^ i := by
-      have : 2 * (2 : ℤ) ^ i - 2 ^ i = 2 ^ i := by ring
-      rw [this, htoNat]
-    exact ⟨⟨1, by rw [h1]; rfl⟩, ⟨i, h2⟩, ⟨i + 1, by rw [h1, h2, pow_succ]; ring⟩, Or.inl (by rw [h1])⟩
-  · have h1 : (1 - (-1 : ℤ)).toNat = 2 := by decide
-    have h2 : (-(2 : ℤ) ^ i - -(2 * 2 ^ i)).toNat = 2 ^ i := by
-      have : -(2 : ℤ) ^ i - -(2 * 2 ^ i) = 2 ^ i := by ring
-      rw [this, htoNat]
-    exact ⟨⟨1, by rw [h1]; rfl⟩, ⟨i, by convert h2 using 2; ring⟩,
-      ⟨i + 1, by rw [h1]; convert (show 2 * 2 ^ i = 2 ^ (i + 1) by rw [pow_succ]; ring) using 2; convert h2 using 2; ring⟩,
-      Or.inl (by rw [h1])⟩
-  · have h1 : (1 - (-1 : ℤ)).toNat = 2 := by decide
-    have h2 : (2 * (2 : ℤ) ^ i - 1 - (2 ^ i - 1)).toNat = 2 ^ i := by
-      have : 2 * (2 : ℤ) ^ i - 1 - (2 ^ i - 1) = 2 ^ i := by ring
-      rw [this, htoNat]
-    exact ⟨⟨i, h2⟩, ⟨1, by rw [h1]; rfl⟩, ⟨i + 1, by rw [h1, h2, pow_succ]⟩, Or.inr (by rw [h1])⟩
-  · have h1 : (1 - (-1 : ℤ)).toNat = 2 := by decide
-    have h2 : (1 - (2 : ℤ) ^ i - (1 - 2 * 2 ^ i)).toNat = 2 ^ i := by
-      have : 1 - (2 : ℤ) ^ i - (1 - 2 * 2 ^ i) = 2 ^ i := by ring
-      rw [this, htoNat]
-    exact ⟨⟨i, h2⟩, ⟨1, by rw [h1]; rfl⟩, ⟨i + 1, by rw [h1, h2, pow_succ]⟩, Or.inr (by rw [h1])⟩
 
-lemma goodDims_hiddenLayer (i : ℕ) {b : Box} (hb : b ∈ hiddenLayer i) :
-    b.x₀ < b.x₁ ∧ b.y₀ < b.y₁ ∧ GoodDims b := by
-  have ht : (1 : ℤ) ≤ 2 ^ i := one_le_pow₀ (by norm_num)
-  have htoNat := toNat_two_pow i
-  simp only [hiddenLayer, mem_insert, mem_singleton] at hb
-  rcases hb with rfl | rfl | rfl | rfl <;> dsimp only [GoodDims, width, height]
-  · have h1 : (1 - (0 : ℤ)).toNat = 1 := by decide
-    have h2 : (2 - (2 : ℤ) ^ i - (2 - 2 * 2 ^ i)).toNat = 2 ^ i := by
-      have : 2 - (2 : ℤ) ^ i - (2 - 2 * 2 ^ i) = 2 ^ i := by ring
-      rw [this, htoNat]
-    exact ⟨by omega, by omega, ⟨i, h2⟩, ⟨0, by rw [h1]; rfl⟩, ⟨i, by rw [h1, h2, mul_one]⟩, Or.inr (by rw [h1]; omega)⟩
-  · have h1 : (1 - (0 : ℤ)).toNat = 1 := by decide
-    have h2 : (2 * (2 : ℤ) ^ i - 2 ^ i).toNat = 2 ^ i := by
-      have : 2 * (2 : ℤ) ^ i - 2 ^ i = 2 ^ i := by ring
-      rw [this, htoNat]
-    exact ⟨by omega, by omega, ⟨0, by rw [h1]; rfl⟩, ⟨i, h2⟩, ⟨i, by rw [h1, h2, one_mul]⟩, Or.inl (by rw [h1]; omega)⟩
-  · have h1 : (2 - (0 : ℤ)).toNat = 2 := by decide
-    have h2 : (1 - (2 : ℤ) ^ i - (1 - 2 * 2 ^ i)).toNat = 2 ^ i := by
-      have : 1 - (2 : ℤ) ^ i - (1 - 2 * 2 ^ i) = 2 ^ i := by ring
-      rw [this, htoNat]
-    exact ⟨by omega, by omega, ⟨1, by rw [h1]; rfl⟩, ⟨i, h2⟩, ⟨i + 1, by rw [h1, h2, pow_succ]; ring⟩, Or.inl (by rw [h1])⟩
-  · have h1 : (2 - (0 : ℤ)).toNat = 2 := by decide
-    have h2 : (2 * (2 : ℤ) ^ i - 2 ^ i).toNat = 2 ^ i := by
-      have : 2 * (2 : ℤ) ^ i - 2 ^ i = 2 ^ i := by ring
-      rw [this, htoNat]
-    exact ⟨by omega, by omega, ⟨i, h2⟩, ⟨1, by rw [h1]; rfl⟩, ⟨i + 1, by rw [h1, h2, pow_succ]⟩, Or.inr (by rw [h1])⟩
-
-lemma main_part1 (n : ℕ) (b : Box) (hb : face n b) : GoodDims b := by
-  let k := max 2 n
-  have hk : 2 ≤ k := le_max_left 2 n
-  have hnk : n ≤ 2 ^ k := by
-    have h1 : n ≤ k := le_max_right 2 n
-    have h2 : k ≤ 2 ^ k := Nat.le_of_lt Nat.lt_two_pow_self
-    omega
-  have hb2 : face (2 ^ k) b := face_mono hnk hb
-  rcases main_part2 k hk with ⟨groups, hcd, _, _⟩
-  rcases hcd.2.1 b |>.mp hb2 with ⟨g, hg, hbg⟩
-  rcases hcd.2.2.2 g hg with ⟨s, _, _, ⟨rfl, _⟩ | ⟨u, v, w, p, rfl⟩⟩
-  · simp only [central, mem_biUnion, mem_range] at hbg
-    rcases hbg with ⟨i, _, hbi⟩
-    exact goodDims_centralLayer i hbi
-  · simp only [mem_image, mem_biUnion, mem_range] at hbg
-    rcases hbg with ⟨b0, ⟨i, _, hbi⟩, rfl⟩
-    rcases goodDims_hiddenLayer i hbi with ⟨hx, hy, hgd⟩
-    exact goodDims_place u v w p hx hy hgd
-
-end OMA.S_oeis_a139250
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a139250.main :=
-  ⟨OMA.S_oeis_a139250.main_part1, OMA.S_oeis_a139250.main_part2⟩
 

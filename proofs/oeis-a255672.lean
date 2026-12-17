@@ -304,61 +304,11 @@ def InI (p N : ℕ) (D : PowerSeries ℤ) : Prop :=
 def PS (p : ℕ) (G : PowerSeries ℤ) : Prop :=
   ∀ j, ¬ p ∣ j → PowerSeries.coeff j G = 0
 
-lemma InI_add {p N : ℕ} {A B : PowerSeries ℤ} (hA : InI p N A) (hB : InI p N B) :
-    InI p N (A + B) := by
-  intro j
-  rw [map_add]
-  exact ⟨dvd_add (hA j).1 (hB j).1, fun h => dvd_add ((hA j).2 h) ((hB j).2 h)⟩
-
 lemma InI_sub {p N : ℕ} {A B : PowerSeries ℤ} (hA : InI p N A) (hB : InI p N B) :
     InI p N (A - B) := by
   intro j
   rw [map_sub]
   exact ⟨dvd_sub (hA j).1 (hB j).1, fun h => dvd_sub ((hA j).2 h) ((hB j).2 h)⟩
-
-lemma InI_mul {p N : ℕ} {A B : PowerSeries ℤ} (hA : InI p N A) (hB : InI p N B) :
-    InI p N (A * B) := by
-  have key : ∀ j, ((N : ℤ) ^ 2) ∣ PowerSeries.coeff j (A * B) := by
-    intro j
-    rw [PowerSeries.coeff_mul]
-    refine Finset.dvd_sum fun x _ => ?_
-    rw [sq]
-    exact mul_dvd_mul (hA x.1).1 (hB x.2).1
-  intro j
-  exact ⟨dvd_trans (dvd_pow_self _ two_ne_zero) (key j), fun _ => key j⟩
-
-lemma InI_mul_PS {p N : ℕ} {A G : PowerSeries ℤ} (hA : InI p N A) (hG : PS p G) :
-    InI p N (A * G) := by
-  intro j
-  rw [PowerSeries.coeff_mul]
-  constructor
-  · refine Finset.dvd_sum fun x _ => ?_
-    exact Dvd.dvd.mul_right (hA x.1).1 _
-  · intro hj
-    refine Finset.dvd_sum fun x hx => ?_
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-    by_cases h2 : p ∣ x.2
-    · have h1 : p ∣ x.1 := by
-        have h3 : p ∣ x.2 + x.1 := by rw [add_comm, hx]; exact hj
-        exact (Nat.dvd_add_right h2).mp h3
-      exact Dvd.dvd.mul_right ((hA x.1).2 h1) _
-    · rw [hG x.2 h2, mul_zero]; exact dvd_zero _
-
-lemma PS_mul {p : ℕ} {A B : PowerSeries ℤ} (hA : PS p A) (hB : PS p B) : PS p (A * B) := by
-  intro j hj
-  rw [PowerSeries.coeff_mul]
-  refine Finset.sum_eq_zero fun x hx => ?_
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-  by_cases h1 : p ∣ x.1
-  · have h2 : ¬ p ∣ x.2 := fun h2 => hj (hx ▸ dvd_add h1 h2)
-    rw [hB x.2 h2, mul_zero]
-  · rw [hA x.1 h1, zero_mul]
-
-lemma InI_mul_sub {p N : ℕ} {A A' B B' : PowerSeries ℤ} (hA : InI p N (A - A'))
-    (hB : InI p N (B - B')) (hA' : PS p A') (hB' : PS p B') : InI p N (A * B - A' * B') := by
-  have h : A * B - A' * B' = (A - A') * (B - B') + (A - A') * B' + (B - B') * A' := by ring
-  rw [h]
-  exact InI_add (InI_add (InI_mul hA hB) (InI_mul_PS hA hB')) (InI_mul_PS hB hA')
 
 /-- Division by a series `U` with constant coefficient `1` whose coefficients off the multiples of
 `p` are divisible by `N`. -/

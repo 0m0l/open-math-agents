@@ -1,408 +1,310 @@
 import OMAReductions.R_oeis_a401368_R1
 
-namespace OMA.A401368Window
+/-! Explicit witnesses for the existing finite range 3 <= n <= 300.
+Reduction and recorded finite assertion: @dogaozden.
+Conjecture attribution in the statement: Ali Ashter.
+The two prime predicates retain both neighbor directions in the naturals. -/
 
-open OMA.S_oeis_a401368
-
-private def Claim (n : ℕ) : Prop :=
-  ∃ p q : ℕ, IsTwinPrime p ∧ IsCousinPrime q ∧ p + q = 2 * n
-
-private theorem block3 (n : ℕ) (hl : 3 ≤ n) (hu : n ≤ 18) : Claim n := by
+theorem OMA.solution : OMA.R_oeis_a401368_R1.H1 := by
+  intro n hmax hpos
+  have hmin : 3 ≤ n := by omega
+  simp only [OMA.S_oeis_a401368.IsTwinPrime, OMA.S_oeis_a401368.IsCousinPrime]
   interval_cases n
-  · exact ⟨3, 3, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 3, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 7, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 7, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 11, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 13, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 13, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 17, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 19, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 19, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 23, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 23, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 23, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 19, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 23, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 23, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block19 (n : ℕ) (hl : 19 ≤ n) (hu : n ≤ 34) : Claim n := by
-  interval_cases n
-  · exact ⟨19, 19, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 37, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 37, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 41, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 43, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 43, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 47, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 47, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 47, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 43, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 47, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 47, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 43, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 47, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 47, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 37, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block35 (n : ℕ) (hl : 35 ≤ n) (hu : n ≤ 50) : Claim n := by
-  interval_cases n
-  · exact ⟨3, 67, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 67, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 71, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 71, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 71, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 67, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 79, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 79, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 83, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 83, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 83, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 79, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 83, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 83, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 79, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 97, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block51 (n : ℕ) (hl : 51 ≤ n) (hu : n ≤ 66) : Claim n := by
-  interval_cases n
-  · exact ⟨5, 97, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 101, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 103, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 103, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 107, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 109, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 109, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 113, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 113, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 113, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 109, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 113, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 113, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 109, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 127, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 127, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block67 (n : ℕ) (hl : 67 ≤ n) (hu : n ≤ 82) : Claim n := by
-  interval_cases n
-  · exact ⟨3, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 127, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 127, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨43, 109, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨41, 113, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 127, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 127, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨61, 103, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block83 (n : ℕ) (hl : 83 ≤ n) (hu : n ≤ 98) : Claim n := by
-  interval_cases n
-  · exact ⟨3, 163, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 163, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 167, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 167, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 167, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 163, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 167, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 167, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 163, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 167, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 167, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨61, 127, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨59, 131, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 163, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 163, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 193, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block99 (n : ℕ) (hl : 99 ≤ n) (hu : n ≤ 114) : Claim n := by
-  interval_cases n
-  · exact ⟨5, 193, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 197, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 197, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 197, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 193, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 197, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 197, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 193, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 197, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 197, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨109, 109, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨107, 113, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 193, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 193, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 223, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 223, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block115 (n : ℕ) (hl : 115 ≤ n) (hu : n ≤ 130) : Claim n := by
-  interval_cases n
-  · exact ⟨3, 227, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 229, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 229, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 229, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 229, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 223, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 227, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 229, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 229, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block131 (n : ℕ) (hl : 131 ≤ n) (hu : n ≤ 146) : Claim n := by
-  interval_cases n
-  · exact ⟨29, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨43, 223, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨41, 227, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨41, 229, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨43, 229, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨41, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨43, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨151, 127, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 277, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 277, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 281, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 281, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 281, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 277, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 281, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block147 (n : ℕ) (hl : 147 ≤ n) (hu : n ≤ 162) : Claim n := by
-  interval_cases n
-  · exact ⟨13, 281, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 277, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 281, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 281, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨73, 229, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨71, 233, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 277, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 277, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 307, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 307, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 311, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 313, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 313, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block163 (n : ℕ) (hl : 163 ≤ n) (hu : n ≤ 178) : Claim n := by
-  interval_cases n
-  · exact ⟨13, 313, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 313, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 307, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 311, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 313, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 313, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨43, 307, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 349, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 349, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 353, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block179 (n : ℕ) (hl : 179 ≤ n) (hu : n ≤ 194) : Claim n := by
-  interval_cases n
-  · exact ⟨5, 353, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 353, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 349, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 353, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 353, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 349, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 353, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 353, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨61, 313, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨59, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 349, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 349, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 379, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 379, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 383, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 383, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block195 (n : ℕ) (hl : 195 ≤ n) (hu : n ≤ 210) : Claim n := by
-  interval_cases n
-  · exact ⟨7, 383, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 379, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 383, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 383, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 379, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 397, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 397, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 401, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 401, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 401, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 397, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 401, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 401, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 397, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 401, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 401, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block211 (n : ℕ) (hl : 211 ≤ n) (hu : n ≤ 226) : Claim n := by
-  interval_cases n
-  · exact ⟨43, 379, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨41, 383, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 397, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 397, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 401, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 401, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨241, 193, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨239, 197, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨41, 397, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨43, 397, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 439, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 439, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 443, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 443, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 443, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 439, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block227 (n : ℕ) (hl : 227 ≤ n) (hu : n ≤ 242) : Claim n := by
-  interval_cases n
-  · exact ⟨11, 443, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 443, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 439, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 457, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 457, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 461, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 463, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 463, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 463, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 463, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block243 (n : ℕ) (hl : 243 ≤ n) (hu : n ≤ 258) : Claim n := by
-  interval_cases n
-  · exact ⟨19, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 457, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 487, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 487, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 491, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 491, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 491, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 487, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨3, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨5, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨7, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨11, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨13, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block259 (n : ℕ) (hl : 259 ≤ n) (hu : n ≤ 274) : Claim n := by
-  interval_cases n
-  · exact ⟨19, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨17, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨19, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨61, 463, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨59, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨29, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨31, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨73, 463, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨71, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨41, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨43, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨41, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨43, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨61, 487, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block275 (n : ℕ) (hl : 275 ≤ n) (hu : n ≤ 290) : Claim n := by
-  interval_cases n
-  · exact ⟨59, 491, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨61, 491, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨241, 313, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨239, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨59, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨61, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨59, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨61, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨103, 463, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨101, 467, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨71, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨73, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨71, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨73, 503, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨139, 439, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨137, 443, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-private theorem block291 (n : ℕ) (hl : 291 ≤ n) (hu : n ≤ 300) : Claim n := by
-  interval_cases n
-  · exact ⟨139, 443, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨271, 313, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨269, 317, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨101, 487, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨103, 487, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨101, 491, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨103, 491, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨109, 487, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨107, 491, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-  · exact ⟨101, 499, by unfold IsTwinPrime; decide +kernel, by unfold IsCousinPrime; decide +kernel, by decide⟩
-
-theorem solve : OMA.R_oeis_a401368_R1.H1 := by
-  intro n hn hlo
-  by_cases h3 : n ≤ 18
-  · exact block3 n (by omega) h3
-  by_cases h19 : n ≤ 34
-  · exact block19 n (by omega) h19
-  by_cases h35 : n ≤ 50
-  · exact block35 n (by omega) h35
-  by_cases h51 : n ≤ 66
-  · exact block51 n (by omega) h51
-  by_cases h67 : n ≤ 82
-  · exact block67 n (by omega) h67
-  by_cases h83 : n ≤ 98
-  · exact block83 n (by omega) h83
-  by_cases h99 : n ≤ 114
-  · exact block99 n (by omega) h99
-  by_cases h115 : n ≤ 130
-  · exact block115 n (by omega) h115
-  by_cases h131 : n ≤ 146
-  · exact block131 n (by omega) h131
-  by_cases h147 : n ≤ 162
-  · exact block147 n (by omega) h147
-  by_cases h163 : n ≤ 178
-  · exact block163 n (by omega) h163
-  by_cases h179 : n ≤ 194
-  · exact block179 n (by omega) h179
-  by_cases h195 : n ≤ 210
-  · exact block195 n (by omega) h195
-  by_cases h211 : n ≤ 226
-  · exact block211 n (by omega) h211
-  by_cases h227 : n ≤ 242
-  · exact block227 n (by omega) h227
-  by_cases h243 : n ≤ 258
-  · exact block243 n (by omega) h243
-  by_cases h259 : n ≤ 274
-  · exact block259 n (by omega) h259
-  by_cases h275 : n ≤ 290
-  · exact block275 n (by omega) h275
-  exact block291 n (by omega) hn
-
-end OMA.A401368Window
-
-theorem OMA.solution : OMA.R_oeis_a401368_R1.H1 :=
-  OMA.A401368Window.solve
+  · exact ⟨3, 3, by norm_num⟩ -- n = 3
+  · exact ⟨5, 3, by norm_num⟩ -- n = 4
+  · exact ⟨3, 7, by norm_num⟩ -- n = 5
+  · exact ⟨5, 7, by norm_num⟩ -- n = 6
+  · exact ⟨3, 11, by norm_num⟩ -- n = 7
+  · exact ⟨3, 13, by norm_num⟩ -- n = 8
+  · exact ⟨5, 13, by norm_num⟩ -- n = 9
+  · exact ⟨3, 17, by norm_num⟩ -- n = 10
+  · exact ⟨3, 19, by norm_num⟩ -- n = 11
+  · exact ⟨5, 19, by norm_num⟩ -- n = 12
+  · exact ⟨3, 23, by norm_num⟩ -- n = 13
+  · exact ⟨5, 23, by norm_num⟩ -- n = 14
+  · exact ⟨7, 23, by norm_num⟩ -- n = 15
+  · exact ⟨13, 19, by norm_num⟩ -- n = 16
+  · exact ⟨11, 23, by norm_num⟩ -- n = 17
+  · exact ⟨13, 23, by norm_num⟩ -- n = 18
+  · exact ⟨19, 19, by norm_num⟩ -- n = 19
+  · exact ⟨3, 37, by norm_num⟩ -- n = 20
+  · exact ⟨5, 37, by norm_num⟩ -- n = 21
+  · exact ⟨3, 41, by norm_num⟩ -- n = 22
+  · exact ⟨3, 43, by norm_num⟩ -- n = 23
+  · exact ⟨5, 43, by norm_num⟩ -- n = 24
+  · exact ⟨3, 47, by norm_num⟩ -- n = 25
+  · exact ⟨5, 47, by norm_num⟩ -- n = 26
+  · exact ⟨7, 47, by norm_num⟩ -- n = 27
+  · exact ⟨13, 43, by norm_num⟩ -- n = 28
+  · exact ⟨11, 47, by norm_num⟩ -- n = 29
+  · exact ⟨13, 47, by norm_num⟩ -- n = 30
+  · exact ⟨19, 43, by norm_num⟩ -- n = 31
+  · exact ⟨17, 47, by norm_num⟩ -- n = 32
+  · exact ⟨19, 47, by norm_num⟩ -- n = 33
+  · exact ⟨31, 37, by norm_num⟩ -- n = 34
+  · exact ⟨3, 67, by norm_num⟩ -- n = 35
+  · exact ⟨5, 67, by norm_num⟩ -- n = 36
+  · exact ⟨3, 71, by norm_num⟩ -- n = 37
+  · exact ⟨5, 71, by norm_num⟩ -- n = 38
+  · exact ⟨7, 71, by norm_num⟩ -- n = 39
+  · exact ⟨13, 67, by norm_num⟩ -- n = 40
+  · exact ⟨3, 79, by norm_num⟩ -- n = 41
+  · exact ⟨5, 79, by norm_num⟩ -- n = 42
+  · exact ⟨3, 83, by norm_num⟩ -- n = 43
+  · exact ⟨5, 83, by norm_num⟩ -- n = 44
+  · exact ⟨7, 83, by norm_num⟩ -- n = 45
+  · exact ⟨13, 79, by norm_num⟩ -- n = 46
+  · exact ⟨11, 83, by norm_num⟩ -- n = 47
+  · exact ⟨13, 83, by norm_num⟩ -- n = 48
+  · exact ⟨19, 79, by norm_num⟩ -- n = 49
+  · exact ⟨3, 97, by norm_num⟩ -- n = 50
+  · exact ⟨5, 97, by norm_num⟩ -- n = 51
+  · exact ⟨3, 101, by norm_num⟩ -- n = 52
+  · exact ⟨3, 103, by norm_num⟩ -- n = 53
+  · exact ⟨5, 103, by norm_num⟩ -- n = 54
+  · exact ⟨3, 107, by norm_num⟩ -- n = 55
+  · exact ⟨3, 109, by norm_num⟩ -- n = 56
+  · exact ⟨5, 109, by norm_num⟩ -- n = 57
+  · exact ⟨3, 113, by norm_num⟩ -- n = 58
+  · exact ⟨5, 113, by norm_num⟩ -- n = 59
+  · exact ⟨7, 113, by norm_num⟩ -- n = 60
+  · exact ⟨13, 109, by norm_num⟩ -- n = 61
+  · exact ⟨11, 113, by norm_num⟩ -- n = 62
+  · exact ⟨13, 113, by norm_num⟩ -- n = 63
+  · exact ⟨19, 109, by norm_num⟩ -- n = 64
+  · exact ⟨3, 127, by norm_num⟩ -- n = 65
+  · exact ⟨5, 127, by norm_num⟩ -- n = 66
+  · exact ⟨3, 131, by norm_num⟩ -- n = 67
+  · exact ⟨5, 131, by norm_num⟩ -- n = 68
+  · exact ⟨7, 131, by norm_num⟩ -- n = 69
+  · exact ⟨13, 127, by norm_num⟩ -- n = 70
+  · exact ⟨11, 131, by norm_num⟩ -- n = 71
+  · exact ⟨13, 131, by norm_num⟩ -- n = 72
+  · exact ⟨19, 127, by norm_num⟩ -- n = 73
+  · exact ⟨17, 131, by norm_num⟩ -- n = 74
+  · exact ⟨19, 131, by norm_num⟩ -- n = 75
+  · exact ⟨43, 109, by norm_num⟩ -- n = 76
+  · exact ⟨41, 113, by norm_num⟩ -- n = 77
+  · exact ⟨29, 127, by norm_num⟩ -- n = 78
+  · exact ⟨31, 127, by norm_num⟩ -- n = 79
+  · exact ⟨29, 131, by norm_num⟩ -- n = 80
+  · exact ⟨31, 131, by norm_num⟩ -- n = 81
+  · exact ⟨61, 103, by norm_num⟩ -- n = 82
+  · exact ⟨3, 163, by norm_num⟩ -- n = 83
+  · exact ⟨5, 163, by norm_num⟩ -- n = 84
+  · exact ⟨3, 167, by norm_num⟩ -- n = 85
+  · exact ⟨5, 167, by norm_num⟩ -- n = 86
+  · exact ⟨7, 167, by norm_num⟩ -- n = 87
+  · exact ⟨13, 163, by norm_num⟩ -- n = 88
+  · exact ⟨11, 167, by norm_num⟩ -- n = 89
+  · exact ⟨13, 167, by norm_num⟩ -- n = 90
+  · exact ⟨19, 163, by norm_num⟩ -- n = 91
+  · exact ⟨17, 167, by norm_num⟩ -- n = 92
+  · exact ⟨19, 167, by norm_num⟩ -- n = 93
+  · exact ⟨61, 127, by norm_num⟩ -- n = 94
+  · exact ⟨59, 131, by norm_num⟩ -- n = 95
+  · exact ⟨29, 163, by norm_num⟩ -- n = 96
+  · exact ⟨31, 163, by norm_num⟩ -- n = 97
+  · exact ⟨3, 193, by norm_num⟩ -- n = 98
+  · exact ⟨5, 193, by norm_num⟩ -- n = 99
+  · exact ⟨3, 197, by norm_num⟩ -- n = 100
+  · exact ⟨5, 197, by norm_num⟩ -- n = 101
+  · exact ⟨7, 197, by norm_num⟩ -- n = 102
+  · exact ⟨13, 193, by norm_num⟩ -- n = 103
+  · exact ⟨11, 197, by norm_num⟩ -- n = 104
+  · exact ⟨13, 197, by norm_num⟩ -- n = 105
+  · exact ⟨19, 193, by norm_num⟩ -- n = 106
+  · exact ⟨17, 197, by norm_num⟩ -- n = 107
+  · exact ⟨19, 197, by norm_num⟩ -- n = 108
+  · exact ⟨109, 109, by norm_num⟩ -- n = 109
+  · exact ⟨107, 113, by norm_num⟩ -- n = 110
+  · exact ⟨29, 193, by norm_num⟩ -- n = 111
+  · exact ⟨31, 193, by norm_num⟩ -- n = 112
+  · exact ⟨3, 223, by norm_num⟩ -- n = 113
+  · exact ⟨5, 223, by norm_num⟩ -- n = 114
+  · exact ⟨3, 227, by norm_num⟩ -- n = 115
+  · exact ⟨3, 229, by norm_num⟩ -- n = 116
+  · exact ⟨5, 229, by norm_num⟩ -- n = 117
+  · exact ⟨3, 233, by norm_num⟩ -- n = 118
+  · exact ⟨5, 233, by norm_num⟩ -- n = 119
+  · exact ⟨7, 233, by norm_num⟩ -- n = 120
+  · exact ⟨13, 229, by norm_num⟩ -- n = 121
+  · exact ⟨11, 233, by norm_num⟩ -- n = 122
+  · exact ⟨13, 233, by norm_num⟩ -- n = 123
+  · exact ⟨19, 229, by norm_num⟩ -- n = 124
+  · exact ⟨17, 233, by norm_num⟩ -- n = 125
+  · exact ⟨19, 233, by norm_num⟩ -- n = 126
+  · exact ⟨31, 223, by norm_num⟩ -- n = 127
+  · exact ⟨29, 227, by norm_num⟩ -- n = 128
+  · exact ⟨29, 229, by norm_num⟩ -- n = 129
+  · exact ⟨31, 229, by norm_num⟩ -- n = 130
+  · exact ⟨29, 233, by norm_num⟩ -- n = 131
+  · exact ⟨31, 233, by norm_num⟩ -- n = 132
+  · exact ⟨43, 223, by norm_num⟩ -- n = 133
+  · exact ⟨41, 227, by norm_num⟩ -- n = 134
+  · exact ⟨41, 229, by norm_num⟩ -- n = 135
+  · exact ⟨43, 229, by norm_num⟩ -- n = 136
+  · exact ⟨41, 233, by norm_num⟩ -- n = 137
+  · exact ⟨43, 233, by norm_num⟩ -- n = 138
+  · exact ⟨151, 127, by norm_num⟩ -- n = 139
+  · exact ⟨3, 277, by norm_num⟩ -- n = 140
+  · exact ⟨5, 277, by norm_num⟩ -- n = 141
+  · exact ⟨3, 281, by norm_num⟩ -- n = 142
+  · exact ⟨5, 281, by norm_num⟩ -- n = 143
+  · exact ⟨7, 281, by norm_num⟩ -- n = 144
+  · exact ⟨13, 277, by norm_num⟩ -- n = 145
+  · exact ⟨11, 281, by norm_num⟩ -- n = 146
+  · exact ⟨13, 281, by norm_num⟩ -- n = 147
+  · exact ⟨19, 277, by norm_num⟩ -- n = 148
+  · exact ⟨17, 281, by norm_num⟩ -- n = 149
+  · exact ⟨19, 281, by norm_num⟩ -- n = 150
+  · exact ⟨73, 229, by norm_num⟩ -- n = 151
+  · exact ⟨71, 233, by norm_num⟩ -- n = 152
+  · exact ⟨29, 277, by norm_num⟩ -- n = 153
+  · exact ⟨31, 277, by norm_num⟩ -- n = 154
+  · exact ⟨3, 307, by norm_num⟩ -- n = 155
+  · exact ⟨5, 307, by norm_num⟩ -- n = 156
+  · exact ⟨3, 311, by norm_num⟩ -- n = 157
+  · exact ⟨3, 313, by norm_num⟩ -- n = 158
+  · exact ⟨5, 313, by norm_num⟩ -- n = 159
+  · exact ⟨3, 317, by norm_num⟩ -- n = 160
+  · exact ⟨5, 317, by norm_num⟩ -- n = 161
+  · exact ⟨7, 317, by norm_num⟩ -- n = 162
+  · exact ⟨13, 313, by norm_num⟩ -- n = 163
+  · exact ⟨11, 317, by norm_num⟩ -- n = 164
+  · exact ⟨13, 317, by norm_num⟩ -- n = 165
+  · exact ⟨19, 313, by norm_num⟩ -- n = 166
+  · exact ⟨17, 317, by norm_num⟩ -- n = 167
+  · exact ⟨19, 317, by norm_num⟩ -- n = 168
+  · exact ⟨31, 307, by norm_num⟩ -- n = 169
+  · exact ⟨29, 311, by norm_num⟩ -- n = 170
+  · exact ⟨29, 313, by norm_num⟩ -- n = 171
+  · exact ⟨31, 313, by norm_num⟩ -- n = 172
+  · exact ⟨29, 317, by norm_num⟩ -- n = 173
+  · exact ⟨31, 317, by norm_num⟩ -- n = 174
+  · exact ⟨43, 307, by norm_num⟩ -- n = 175
+  · exact ⟨3, 349, by norm_num⟩ -- n = 176
+  · exact ⟨5, 349, by norm_num⟩ -- n = 177
+  · exact ⟨3, 353, by norm_num⟩ -- n = 178
+  · exact ⟨5, 353, by norm_num⟩ -- n = 179
+  · exact ⟨7, 353, by norm_num⟩ -- n = 180
+  · exact ⟨13, 349, by norm_num⟩ -- n = 181
+  · exact ⟨11, 353, by norm_num⟩ -- n = 182
+  · exact ⟨13, 353, by norm_num⟩ -- n = 183
+  · exact ⟨19, 349, by norm_num⟩ -- n = 184
+  · exact ⟨17, 353, by norm_num⟩ -- n = 185
+  · exact ⟨19, 353, by norm_num⟩ -- n = 186
+  · exact ⟨61, 313, by norm_num⟩ -- n = 187
+  · exact ⟨59, 317, by norm_num⟩ -- n = 188
+  · exact ⟨29, 349, by norm_num⟩ -- n = 189
+  · exact ⟨31, 349, by norm_num⟩ -- n = 190
+  · exact ⟨3, 379, by norm_num⟩ -- n = 191
+  · exact ⟨5, 379, by norm_num⟩ -- n = 192
+  · exact ⟨3, 383, by norm_num⟩ -- n = 193
+  · exact ⟨5, 383, by norm_num⟩ -- n = 194
+  · exact ⟨7, 383, by norm_num⟩ -- n = 195
+  · exact ⟨13, 379, by norm_num⟩ -- n = 196
+  · exact ⟨11, 383, by norm_num⟩ -- n = 197
+  · exact ⟨13, 383, by norm_num⟩ -- n = 198
+  · exact ⟨19, 379, by norm_num⟩ -- n = 199
+  · exact ⟨3, 397, by norm_num⟩ -- n = 200
+  · exact ⟨5, 397, by norm_num⟩ -- n = 201
+  · exact ⟨3, 401, by norm_num⟩ -- n = 202
+  · exact ⟨5, 401, by norm_num⟩ -- n = 203
+  · exact ⟨7, 401, by norm_num⟩ -- n = 204
+  · exact ⟨13, 397, by norm_num⟩ -- n = 205
+  · exact ⟨11, 401, by norm_num⟩ -- n = 206
+  · exact ⟨13, 401, by norm_num⟩ -- n = 207
+  · exact ⟨19, 397, by norm_num⟩ -- n = 208
+  · exact ⟨17, 401, by norm_num⟩ -- n = 209
+  · exact ⟨19, 401, by norm_num⟩ -- n = 210
+  · exact ⟨43, 379, by norm_num⟩ -- n = 211
+  · exact ⟨41, 383, by norm_num⟩ -- n = 212
+  · exact ⟨29, 397, by norm_num⟩ -- n = 213
+  · exact ⟨31, 397, by norm_num⟩ -- n = 214
+  · exact ⟨29, 401, by norm_num⟩ -- n = 215
+  · exact ⟨31, 401, by norm_num⟩ -- n = 216
+  · exact ⟨241, 193, by norm_num⟩ -- n = 217
+  · exact ⟨239, 197, by norm_num⟩ -- n = 218
+  · exact ⟨41, 397, by norm_num⟩ -- n = 219
+  · exact ⟨43, 397, by norm_num⟩ -- n = 220
+  · exact ⟨3, 439, by norm_num⟩ -- n = 221
+  · exact ⟨5, 439, by norm_num⟩ -- n = 222
+  · exact ⟨3, 443, by norm_num⟩ -- n = 223
+  · exact ⟨5, 443, by norm_num⟩ -- n = 224
+  · exact ⟨7, 443, by norm_num⟩ -- n = 225
+  · exact ⟨13, 439, by norm_num⟩ -- n = 226
+  · exact ⟨11, 443, by norm_num⟩ -- n = 227
+  · exact ⟨13, 443, by norm_num⟩ -- n = 228
+  · exact ⟨19, 439, by norm_num⟩ -- n = 229
+  · exact ⟨3, 457, by norm_num⟩ -- n = 230
+  · exact ⟨5, 457, by norm_num⟩ -- n = 231
+  · exact ⟨3, 461, by norm_num⟩ -- n = 232
+  · exact ⟨3, 463, by norm_num⟩ -- n = 233
+  · exact ⟨5, 463, by norm_num⟩ -- n = 234
+  · exact ⟨3, 467, by norm_num⟩ -- n = 235
+  · exact ⟨5, 467, by norm_num⟩ -- n = 236
+  · exact ⟨7, 467, by norm_num⟩ -- n = 237
+  · exact ⟨13, 463, by norm_num⟩ -- n = 238
+  · exact ⟨11, 467, by norm_num⟩ -- n = 239
+  · exact ⟨13, 467, by norm_num⟩ -- n = 240
+  · exact ⟨19, 463, by norm_num⟩ -- n = 241
+  · exact ⟨17, 467, by norm_num⟩ -- n = 242
+  · exact ⟨19, 467, by norm_num⟩ -- n = 243
+  · exact ⟨31, 457, by norm_num⟩ -- n = 244
+  · exact ⟨3, 487, by norm_num⟩ -- n = 245
+  · exact ⟨5, 487, by norm_num⟩ -- n = 246
+  · exact ⟨3, 491, by norm_num⟩ -- n = 247
+  · exact ⟨5, 491, by norm_num⟩ -- n = 248
+  · exact ⟨7, 491, by norm_num⟩ -- n = 249
+  · exact ⟨13, 487, by norm_num⟩ -- n = 250
+  · exact ⟨3, 499, by norm_num⟩ -- n = 251
+  · exact ⟨5, 499, by norm_num⟩ -- n = 252
+  · exact ⟨3, 503, by norm_num⟩ -- n = 253
+  · exact ⟨5, 503, by norm_num⟩ -- n = 254
+  · exact ⟨7, 503, by norm_num⟩ -- n = 255
+  · exact ⟨13, 499, by norm_num⟩ -- n = 256
+  · exact ⟨11, 503, by norm_num⟩ -- n = 257
+  · exact ⟨13, 503, by norm_num⟩ -- n = 258
+  · exact ⟨19, 499, by norm_num⟩ -- n = 259
+  · exact ⟨17, 503, by norm_num⟩ -- n = 260
+  · exact ⟨19, 503, by norm_num⟩ -- n = 261
+  · exact ⟨61, 463, by norm_num⟩ -- n = 262
+  · exact ⟨59, 467, by norm_num⟩ -- n = 263
+  · exact ⟨29, 499, by norm_num⟩ -- n = 264
+  · exact ⟨31, 499, by norm_num⟩ -- n = 265
+  · exact ⟨29, 503, by norm_num⟩ -- n = 266
+  · exact ⟨31, 503, by norm_num⟩ -- n = 267
+  · exact ⟨73, 463, by norm_num⟩ -- n = 268
+  · exact ⟨71, 467, by norm_num⟩ -- n = 269
+  · exact ⟨41, 499, by norm_num⟩ -- n = 270
+  · exact ⟨43, 499, by norm_num⟩ -- n = 271
+  · exact ⟨41, 503, by norm_num⟩ -- n = 272
+  · exact ⟨43, 503, by norm_num⟩ -- n = 273
+  · exact ⟨61, 487, by norm_num⟩ -- n = 274
+  · exact ⟨59, 491, by norm_num⟩ -- n = 275
+  · exact ⟨61, 491, by norm_num⟩ -- n = 276
+  · exact ⟨241, 313, by norm_num⟩ -- n = 277
+  · exact ⟨239, 317, by norm_num⟩ -- n = 278
+  · exact ⟨59, 499, by norm_num⟩ -- n = 279
+  · exact ⟨61, 499, by norm_num⟩ -- n = 280
+  · exact ⟨59, 503, by norm_num⟩ -- n = 281
+  · exact ⟨61, 503, by norm_num⟩ -- n = 282
+  · exact ⟨103, 463, by norm_num⟩ -- n = 283
+  · exact ⟨101, 467, by norm_num⟩ -- n = 284
+  · exact ⟨71, 499, by norm_num⟩ -- n = 285
+  · exact ⟨73, 499, by norm_num⟩ -- n = 286
+  · exact ⟨71, 503, by norm_num⟩ -- n = 287
+  · exact ⟨73, 503, by norm_num⟩ -- n = 288
+  · exact ⟨139, 439, by norm_num⟩ -- n = 289
+  · exact ⟨137, 443, by norm_num⟩ -- n = 290
+  · exact ⟨139, 443, by norm_num⟩ -- n = 291
+  · exact ⟨271, 313, by norm_num⟩ -- n = 292
+  · exact ⟨269, 317, by norm_num⟩ -- n = 293
+  · exact ⟨101, 487, by norm_num⟩ -- n = 294
+  · exact ⟨103, 487, by norm_num⟩ -- n = 295
+  · exact ⟨101, 491, by norm_num⟩ -- n = 296
+  · exact ⟨103, 491, by norm_num⟩ -- n = 297
+  · exact ⟨109, 487, by norm_num⟩ -- n = 298
+  · exact ⟨107, 491, by norm_num⟩ -- n = 299
+  · exact ⟨101, 499, by norm_num⟩ -- n = 300

@@ -92,32 +92,7 @@ theorem prime_2690041 : Nat.Prime 2690041 := by
       subst q
       exact pow_eq_residue_ne 2690041 11 12 3480 1374060 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_214457 : Nat.Prime 214457 := by
-  apply lucas_primality 214457 (a := (6 : ZMod 214457))
-  · change ((6 : ℕ) : ZMod 214457) ^ 214456 = ((1 : ℕ) : ZMod 214457)
-    exact pow_eq_residue 214457 6 18 214456 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 214456 at hd
-    change q ∣ 2 ^ 3 * (11 * (2437)) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hd := hq.dvd_of_dvd_pow hd
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 214457 6 17 107228 214456 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 11 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 214457 6 15 19496 26932 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 2437 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 214457 6 7 88 213973 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_214457 : Nat.Prime 214457 := by norm_num
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -156,132 +131,15 @@ theorem prime_212312431 : Nat.Prime 212312431 := by
       subst q
       exact pow_eq_residue_ne 212312431 3 10 990 111031079 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_5527 : Nat.Prime 5527 := by
-  apply lucas_primality 5527 (a := (5 : ZMod 5527))
-  · change ((5 : ℕ) : ZMod 5527) ^ 5526 = ((1 : ℕ) : ZMod 5527)
-    exact pow_eq_residue 5527 5 13 5526 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 5526 at hd
-    change q ∣ 2 * (3 ^ 2 * (307)) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 5527 5 12 2763 5526 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_5527 : Nat.Prime 5527 := by norm_num
 
-    · have hp : Nat.Prime 3 := by norm_num
-      have hd := hq.dvd_of_dvd_pow hd
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 5527 5 11 1842 876 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_7151 : Nat.Prime 7151 := by norm_num
 
-    · have hp : Nat.Prime 307 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 5527 5 5 18 1925 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_14303 : Nat.Prime 14303 := by norm_num
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_7151 : Nat.Prime 7151 := by
-  apply lucas_primality 7151 (a := (7 : ZMod 7151))
-  · change ((7 : ℕ) : ZMod 7151) ^ 7150 = ((1 : ℕ) : ZMod 7151)
-    exact pow_eq_residue 7151 7 13 7150 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 7150 at hd
-    change q ∣ 2 * (5 ^ 2 * (11 * (13))) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd | hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 7151 7 12 3575 7150 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_85819 : Nat.Prime 85819 := by norm_num
 
-    · have hp : Nat.Prime 5 := by norm_num
-      have hd := hq.dvd_of_dvd_pow hd
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 7151 7 11 1430 6521 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 11 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 7151 7 10 650 5825 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 13 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 7151 7 10 550 1350 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_14303 : Nat.Prime 14303 := by
-  apply lucas_primality 14303 (a := (5 : ZMod 14303))
-  · change ((5 : ℕ) : ZMod 14303) ^ 14302 = ((1 : ℕ) : ZMod 14303)
-    exact pow_eq_residue 14303 5 14 14302 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 14302 at hd
-    change q ∣ 2 * (7151) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 14303 5 13 7151 14302 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 7151 := prime_7151
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 14303 5 2 2 25 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_85819 : Nat.Prime 85819 := by
-  apply lucas_primality 85819 (a := (2 : ZMod 85819))
-  · change ((2 : ℕ) : ZMod 85819) ^ 85818 = ((1 : ℕ) : ZMod 85819)
-    exact pow_eq_residue 85819 2 17 85818 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 85818 at hd
-    change q ∣ 2 * (3 * (14303)) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 85819 2 16 42909 85818 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 3 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 85819 2 15 28606 49996 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 14303 := prime_14303
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 85819 2 3 6 64 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_28607 : Nat.Prime 28607 := by
-  apply lucas_primality 28607 (a := (5 : ZMod 28607))
-  · change ((5 : ℕ) : ZMod 28607) ^ 28606 = ((1 : ℕ) : ZMod 28607)
-    exact pow_eq_residue 28607 5 15 28606 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 28606 at hd
-    change q ∣ 2 * (14303) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 28607 5 14 14303 28606 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 14303 := prime_14303
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 28607 5 2 2 25 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_28607 : Nat.Prime 28607 := by norm_num
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -343,59 +201,9 @@ theorem prime_7070469846317 : Nat.Prime 7070469846317 := by
       subst q
       exact pow_eq_residue_ne 7070469846317 2 19 343276 1261231781738 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_647617 : Nat.Prime 647617 := by
-  apply lucas_primality 647617 (a := (15 : ZMod 647617))
-  · change ((15 : ℕ) : ZMod 647617) ^ 647616 = ((1 : ℕ) : ZMod 647617)
-    exact pow_eq_residue 647617 15 20 647616 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 647616 at hd
-    change q ∣ 2 ^ 6 * (3 * (3373)) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hd := hq.dvd_of_dvd_pow hd
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 647617 15 19 323808 647616 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_647617 : Nat.Prime 647617 := by norm_num
 
-    · have hp : Nat.Prime 3 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 647617 15 18 215872 56349 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 3373 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 647617 15 8 192 330304 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_21397 : Nat.Prime 21397 := by
-  apply lucas_primality 21397 (a := (2 : ZMod 21397))
-  · change ((2 : ℕ) : ZMod 21397) ^ 21396 = ((1 : ℕ) : ZMod 21397)
-    exact pow_eq_residue 21397 2 15 21396 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 21396 at hd
-    change q ∣ 2 ^ 2 * (3 * (1783)) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hd := hq.dvd_of_dvd_pow hd
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 21397 2 14 10698 21396 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 3 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 21397 2 13 7132 913 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 1783 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 21397 2 4 12 4096 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_21397 : Nat.Prime 21397 := by norm_num
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -683,54 +491,9 @@ theorem prime_143934205356066201563895827 : Nat.Prime 14393420535606620156389582
       subst q
       exact pow_eq_residue_ne 143934205356066201563895827 2 5 22 4194304 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_12437 : Nat.Prime 12437 := by
-  apply lucas_primality 12437 (a := (2 : ZMod 12437))
-  · change ((2 : ℕ) : ZMod 12437) ^ 12436 = ((1 : ℕ) : ZMod 12437)
-    exact pow_eq_residue 12437 2 14 12436 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 12436 at hd
-    change q ∣ 2 ^ 2 * (3109) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hd := hq.dvd_of_dvd_pow hd
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 12437 2 13 6218 12436 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_12437 : Nat.Prime 12437 := by norm_num
 
-    · have hp : Nat.Prime 3109 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 12437 2 3 4 16 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_15809 : Nat.Prime 15809 := by
-  apply lucas_primality 15809 (a := (3 : ZMod 15809))
-  · change ((3 : ℕ) : ZMod 15809) ^ 15808 = ((1 : ℕ) : ZMod 15809)
-    exact pow_eq_residue 15809 3 14 15808 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 15808 at hd
-    change q ∣ 2 ^ 6 * (13 * (19)) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hd := hq.dvd_of_dvd_pow hd
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 15809 3 13 7904 15808 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 13 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 15809 3 11 1216 5877 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 19 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 15809 3 10 832 5893 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_15809 : Nat.Prime 15809 := by norm_num
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
@@ -791,59 +554,9 @@ theorem prime_205719441953 : Nat.Prime 205719441953 := by
       subst q
       exact pow_eq_residue_ne 205719441953 3 17 86752 10834566385 (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_19267 : Nat.Prime 19267 := by
-  apply lucas_primality 19267 (a := (3 : ZMod 19267))
-  · change ((3 : ℕ) : ZMod 19267) ^ 19266 = ((1 : ℕ) : ZMod 19267)
-    exact pow_eq_residue 19267 3 15 19266 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 19266 at hd
-    change q ∣ 2 * (3 * (13 ^ 2 * (19))) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd | hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 19267 3 14 9633 19266 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_19267 : Nat.Prime 19267 := by norm_num
 
-    · have hp : Nat.Prime 3 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 19267 3 13 6422 7149 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 13 := by norm_num
-      have hd := hq.dvd_of_dvd_pow hd
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 19267 3 11 1482 17399 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 19 := by norm_num
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 19267 3 10 1014 11161 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-theorem prime_77069 : Nat.Prime 77069 := by
-  apply lucas_primality 77069 (a := (2 : ZMod 77069))
-  · change ((2 : ℕ) : ZMod 77069) ^ 77068 = ((1 : ℕ) : ZMod 77069)
-    exact pow_eq_residue 77069 2 17 77068 1 (by decide +kernel) (by decide +kernel)
-  · intro q hq hd
-    change q ∣ 77068 at hd
-    change q ∣ 2 ^ 2 * (19267) at hd
-    simp only [hq.dvd_mul] at hd
-    rcases hd with hd | hd
-    · have hp : Nat.Prime 2 := by norm_num
-      have hd := hq.dvd_of_dvd_pow hd
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 77069 2 16 38534 77068 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-    · have hp : Nat.Prime 19267 := prime_19267
-      have hq' := (Nat.prime_dvd_prime_iff_eq hq hp).mp hd
-      subst q
-      exact pow_eq_residue_ne 77069 2 3 4 16 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem prime_77069 : Nat.Prime 77069 := by norm_num
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in

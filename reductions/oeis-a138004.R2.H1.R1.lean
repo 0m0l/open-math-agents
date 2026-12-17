@@ -1,0 +1,923 @@
+import OMAReductions.R_oeis_a138004_R2
+
+-- Credit: @Deldor14
+namespace OMA.R_oeis_a138004_R2_H1_R1
+
+-- Credit: @Deldor14
+namespace DucciBitArithmetic
+variable {K : Type*} [Field K]
+
+private def value (z : K) (a : ℕ) : K := (a.bitIndices.map (fun i => z^i)).sum
+
+@[simp] theorem value_zero (z : K) : value z 0 = 0 := by simp [value]
+@[simp] theorem value_one (z : K) : value z 1 = 1 := by simp [value]
+
+theorem value_shift (z : K) (k a : ℕ) : value z (2^k*a) = value z a*z^k := by
+  simp [value,List.map_map,Function.comp_def,pow_add,List.sum_map_mul_right]
+
+theorem value_bit (z : K) (b : Bool) (a : ℕ) :
+    value z (Nat.bit b a) = (if b then 1 else 0)+value z a*z := by
+  cases b <;> simp [value,List.map_map,
+    Function.comp_def,pow_succ,List.sum_map_mul_right]
+
+variable [CharP K 2]
+
+theorem value_xor (z : K) (a b : ℕ) : value z (a ^^^ b)=value z a+value z b := by
+  induction a using Nat.binaryRec generalizing b with
+  | zero => simp
+  | bit c a ih =>
+    obtain ⟨e,t,rfl⟩ : ∃ (e : Bool) (t : ℕ), b=Nat.bit e t :=
+      ⟨b.bodd,b.div2,b.bit_bodd_div2.symm⟩
+    rw [Nat.xor_bit,value_bit,value_bit,value_bit,ih]
+    cases c <;> cases e <;> simp [add_mul,add_assoc,add_left_comm,add_comm,CharTwo.add_self_eq_zero,CharTwo.add_cancel_left]
+
+private def reduceBits (n a : ℕ) := (a % 2^n) ^^^ (a / 2^n)
+
+theorem split_bits (a n : ℕ) : a = (a % 2^n) ^^^ ((a / 2^n) <<< n) := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  by_cases h : i < n
+  · simp [Nat.testBit_xor,Nat.testBit_mod_two_pow,Nat.testBit_shiftLeft,h,show ¬ (n ≤ i) by omega]
+  · simp [Nat.testBit_xor,Nat.testBit_mod_two_pow,Nat.testBit_shiftLeft,Nat.testBit_div_two_pow,
+      h,show n ≤ i by omega,Nat.sub_add_cancel (by omega : n ≤ i)]
+
+theorem value_reduce (z : K) {n : ℕ} (h : z^n=1) (a : ℕ) :
+    value z (reduceBits n a)=value z a := by
+  conv_rhs => rw [split_bits a n]
+  simp only [reduceBits,value_xor,Nat.shiftLeft_eq,Nat.mul_comm (a / 2^n),value_shift,h,mul_one]
+
+private def rawMul : ℕ → ℕ → ℕ → ℕ
+  | 0,_,_ => 0
+  | k+1,a,b => (if a.bodd then b else 0) ^^^ (2*rawMul k a.div2 b)
+
+theorem value_rawMul (z : K) (k a b : ℕ) (ha : a<2^k) :
+    value z (rawMul k a b) = value z a * value z b := by
+  induction k generalizing a with
+  | zero =>
+    have eq : a=0 := by simpa using ha
+    simp [rawMul,eq]
+  | succ k ih =>
+    have small : a.div2 < 2^k := by
+      rw [pow_succ] at ha
+      dsimp [Nat.div2]
+      omega
+    have repr := value_bit z a.bodd a.div2
+    rw [Nat.bit_bodd_div2] at repr
+    rw [rawMul,value_xor,show (2:ℕ)=2^1 by decide,value_shift,ih a.div2 small,pow_one,repr]
+    cases a.bodd <;> simp [add_mul] <;> ring
+
+private def mul (n a b : ℕ) := reduceBits n (rawMul n a b)
+
+theorem value_mul (z : K) {n : ℕ} (h : z^n=1) (a b : ℕ) (ha : a<2^n) :
+    value z (mul n a b) = value z a * value z b :=
+  (value_reduce z h _).trans (value_rawMul z n a b ha)
+
+
+omit [CharP K 2] in
+theorem value_pow_two (z : K) (j : ℕ) : value z (2^j)=z^j := by simp [value]
+
+omit [CharP K 2] in
+private theorem pow_remainder (z : K) {n : ℕ} (h : z^n=1) (j : ℕ) :
+    z^(j%n)=z^j := by
+  conv_rhs => rw [← Nat.mod_add_div j n,pow_add,pow_mul,h,one_pow,mul_one]
+
+private def rotate (n k a : ℕ) := reduceBits n (a <<< k)
+
+theorem value_rotate (z : K) {n : ℕ} (h : z^n=1) (k a : ℕ) :
+    value z (rotate n k a) = value z a*z^k := by
+  rw [rotate,value_reduce z h,Nat.shiftLeft_eq,Nat.mul_comm,value_shift]
+
+/-- Multiply by the selected Frobenius factors of (1+z^t)^e in the cyclic ring. -/
+private def sparse : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0,_,_,_,a => a
+  | k+1,n,e,t,a =>
+    sparse k n e.div2 ((2*t)%n) (if e.bodd then a ^^^ rotate n t a else a)
+
+theorem value_sparse (z : K) {n : ℕ} (h : z^n=1) (k e t a : ℕ) (he : e<2^k) :
+    value z (sparse k n e t a) = value z a * (1+z^t)^e := by
+  induction k generalizing e t a with
+  | zero =>
+    have eq : e=0 := by simpa using he
+    simp [sparse,eq]
+  | succ k ih =>
+    have small : e.div2 < 2^k := by
+      rw [pow_succ] at he
+      dsimp [Nat.div2]
+      omega
+    have square : (1+z^t)^2 = 1+z^(2*t) := by
+      rw [add_pow_char _ _ 2,one_pow,← pow_mul,Nat.mul_comm]
+    have repr := e.bit_bodd_div2
+    rw [sparse,ih _ _ _ small,pow_remainder z h,← square,← pow_mul]
+    cases hb : e.bodd
+    · rw [hb,Nat.bit_false] at repr
+      simp [repr]
+    · rw [hb,Nat.bit_true] at repr
+      simp only [if_true,value_xor,value_rotate z h]
+      conv_rhs => rw [← repr,pow_succ]
+      ring
+
+/-- Horner evaluation of the Frobenius map in the cyclic binary polynomial ring. -/
+private def frobBits : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0,_,_,_ => 0
+  | s+1,n,t,a => (if a.bodd then 1 else 0) ^^^ rotate n t (frobBits s n t a.div2)
+
+theorem value_frobBits (z : K) {n : ℕ} (h : z^n=1) (k s a : ℕ) (ha : a<2^s) :
+    value z (frobBits s n (2^k%n) a)=(value z a)^(2^k) := by
+  induction s generalizing a with
+  | zero =>
+    have eq : a=0 := by simpa using ha
+    simp [frobBits,eq]
+  | succ s ih =>
+    have small : a.div2 < 2^s := by
+      rw [pow_succ] at ha
+      dsimp [Nat.div2]
+      omega
+    have repr := value_bit z a.bodd a.div2
+    rw [Nat.bit_bodd_div2] at repr
+    rw [frobBits,value_xor,value_rotate z h,ih _ small,pow_remainder z h]
+    conv_rhs => rw [repr,add_pow_char_pow,mul_pow]
+    cases a.bodd <;> simp
+open Polynomial
+
+private noncomputable def maskPoly (K : Type*) [Field K] (a : ℕ) : K[X] :=
+  (a.bitIndices.map (fun i => (X : K[X])^i)).sum
+
+omit [CharP K 2] in
+private theorem mask_eval (z : K) (a : ℕ) : (maskPoly K a).eval z = value z a := by
+  simp [maskPoly,value,eval_listSum,List.map_map,Function.comp_def]
+
+omit [CharP K 2] in
+private theorem mask_degree {n a : ℕ} (hn : 0 < n) (ha : a < 2^n) :
+    (maskPoly K a).natDegree < n := by
+  have less (i : ℕ) (hi : i ∈ a.bitIndices) : i<n := by
+    by_contra! h
+    have hpow := Nat.pow_le_pow_right (n:=2) (by decide) h
+    have hv := Nat.two_pow_le_of_mem_bitIndices hi
+    omega
+  suffices ∀ (l : List ℕ), (∀ i ∈ l, i<n) →
+      ((l.map (fun i => (X : K[X])^i)).sum).natDegree < n from this _ less
+  intro l
+  induction l with
+  | nil => simpa
+  | cons i l ih =>
+    intro bound
+    simp only [List.map_cons,List.sum_cons]
+    apply (natDegree_add_le _ _).trans_lt
+    apply max_lt
+    · simpa using bound i (by simp)
+    · exact ih (fun j hj => bound j (by simp [hj]))
+
+omit [CharP K 2] in
+/-- A degree-bounded cyclic mask with constant coefficient one cannot vanish on
+every n-th root. This allows certificates to exhibit a witness without building
+a particular representation of the extension field. -/
+theorem root_with_value {n a : ℕ} (hn : 0 < n) (ha : a < 2^n) (odd : a.bodd=true)
+    {g : K} (hg : IsPrimitiveRoot g n) : ∃ z : K, z^n=1 ∧ value z a≠0 := by
+  classical
+  by_contra! h
+  have dvd : (X^n-1 : K[X]) ∣ maskPoly K a := by
+    rw [X_pow_sub_one_eq_prod hn hg]
+    refine Finset.prod_dvd_of_coprime (fun i _ j _ hij => ?_) (fun i hi => ?_)
+    · exact pairwise_coprime_X_sub_C (Function.injective_id : Function.Injective (id : K → K)) hij
+    · apply dvd_iff_isRoot.mpr
+      rw [IsRoot.def,mask_eval]
+      exact h i ((mem_nthRootsFinset hn 1).mp hi)
+  have nz : maskPoly K a ≠ 0 := by
+    intro eq
+    have he := mask_eval (0:K) a
+    have val := value_bit (0:K) a.bodd a.div2
+    rw [Nat.bit_bodd_div2,odd] at val
+    simp [eq,val] at he
+  have deg := natDegree_le_of_dvd dvd nz
+  have high : (X^n-1 : K[X]).natDegree=n := by
+    calc
+      _ = (X^n-C (1:K)).natDegree := by rw [map_one]
+      _ = n := natDegree_X_pow_sub_C
+  rw [high] at deg
+  exact (mask_degree (K:=K) hn ha).not_ge deg
+
+theorem primitive_of_dvd {F : Type*} [Field F] [Finite F] {n : ℕ}
+    (hn : n ∣ Nat.card F - 1) : ∃ g : F, IsPrimitiveRoot g n := by
+  obtain ⟨u,hu⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := Fˣ)
+  have hd : n ∣ orderOf u := by rwa [hu,Nat.card_units]
+  let v := u^(orderOf u / n)
+  have order : orderOf v = n := orderOf_pow_orderOf_div (orderOf_pos u).ne' hd
+  exact ⟨(v:F),IsPrimitiveRoot.iff_orderOf.mpr (orderOf_units.trans order)⟩
+
+end DucciBitArithmetic
+namespace DucciSeparation
+variable {K : Type*} [Field K] [CharP K 2]
+
+private def flag (a : K) := 1+(1+a)^7
+
+theorem flag_value [DecidableEq K] (a : K) (h : a^8=a) :
+    flag a = if a=1 then 1 else 0 := by
+  by_cases eq : a=1
+  · simp [eq,flag,CharTwo.add_self_eq_zero]
+  · have nz : 1+a≠0 := by
+      intro hz
+      apply eq
+      rw [← CharTwo.add_cancel_left (1:K) a,hz,add_zero]
+    have pow8 : (1+a)^8=1+a := by
+      have eq8 := add_pow_char_pow (1:K) a 2 3
+      change (1+a)^8 = 1^8+a^8 at eq8
+      simpa only [one_pow,h] using eq8
+    have pow7 : (1+a)^7=1 := by
+      apply mul_right_cancel₀ nz
+      simpa only [one_mul,← pow_succ] using pow8
+    simp [flag,pow7,eq,CharTwo.add_self_eq_zero]
+
+omit [CharP K 2] in
+theorem norm_fixed (e : ℕ) (he : 0 < e) (h : ∀ a : K, a≠0 → a^(e*7)=1)
+    (y : K) : (y^e)^8=y^e := by
+  by_cases eq : y=0
+  · simp [eq,he.ne']
+  · have hz : (y^e)^7=1 := by rw [← pow_mul,h y eq]
+    rw [show 8=7+1 by decide,pow_succ,hz,one_mul]
+
+/-- A nonzero value of this filter exhibits two different translated orders.
+The first factor removes the trivial p-th root. The other factors test membership
+in the kernel of the norm to the field of eight elements. -/
+theorem orders_differ {p t e : ℕ} (he : 0 < e)
+    (all : ∀ y : K, y≠0 → y^(e*7)=1)
+    (square : ∀ u : K, u≠1 → u^p=1 → ((1+u)^t)^(p^2)=1)
+    (u : K) (hu : u^p=1)
+    (test : (1+u)*(1+flag ((1+u)^e))*flag ((1+(1+u)^t)^e) ≠ 0) :
+    ∃ a b : K, a≠1 ∧ a^(p^2)=1 ∧ b≠1 ∧ b^(p^2)=1 ∧
+      orderOf (1+a) ≠ orderOf (1+b) := by
+  classical
+  have pair : (1+u)*(1+flag ((1+u)^e)) ≠ 0 ∧ flag ((1+(1+u)^t)^e) ≠ 0 := mul_ne_zero_iff.mp test
+  have sides := mul_ne_zero_iff.mp pair.1
+  have une : u≠1 := by rintro rfl; exact sides.1 (CharTwo.add_self_eq_zero 1)
+  have afail : (1+u)^e≠1 := by
+    intro eq
+    apply sides.2
+    rw [flag_value _ (norm_fixed e he all _),if_pos eq,CharTwo.add_self_eq_zero]
+  have bpass : (1+(1+u)^t)^e=1 := by
+    by_contra hb
+    exact pair.2 (by rw [flag_value _ (norm_fixed e he all _),if_neg hb])
+  have bne : (1+u)^t≠1 := by
+    intro h
+    rw [h,CharTwo.add_self_eq_zero,zero_pow he.ne'] at bpass
+    exact zero_ne_one bpass
+  refine ⟨u,(1+u)^t,une,by rw [pow_two,pow_mul,hu,one_pow],bne,square u une hu,?_⟩
+  intro same
+  apply afail
+  apply orderOf_dvd_iff_pow_eq_one.mp
+  rw [same]
+  exact orderOf_dvd_of_pow_eq_one bpass
+
+end DucciSeparation
+
+namespace Ducci3511
+open DucciBitArithmetic DucciSeparation
+
+private def s : ℕ := (2^1755-1)/3511^2
+private def e : ℕ := (2^1755-1)/7
+private def t : ℕ := s*7
+variable {K : Type*} [Field K]
+private theorem seven2 (x : K) : x*x=x^2 := (pow_two _).symm
+private theorem seven3 (x : K) : x^2*x=x^3 := (pow_succ _ _).symm
+private theorem seven4 (x : K) : x^2*x^2=x^4 := (pow_add _ 2 2).symm
+private theorem seven7 (x : K) : x^4*x^3=x^7 := (pow_add _ 4 3).symm
+private theorem one_more (x : K) (j : ℕ) : x*x^j=x^(1+j) := by rw [pow_add,pow_one]
+private def seed : ℕ := 0x6a62b9da7b30089a43ff850cb2511e87cd8915dbb42abacc07ad0a2399a4121f1edf393b651e11b584245040bba1dd5ee56ac34e0c1c94a1972d2943f0fd6105978ae05d886574be13ec812cf0943157b842aebc45a2efb6840e66d9333c8f3b893ab4106b4893ca5aec3c9db72786eb4a79225ac105ab923b9e2799936cce042dbee8b447aea843bd518521e69026f90fa5d4c23740ea3d3410d7e1f852969d30a527060e586ad4ef5770bba041448435b10f14db939f6f1f0904b3388a16bc066baa85bb7512367c2f1149a6143ff84b22019bcb73a8cae855637ad6e317b3646d1ed12f3fe4a50cd3738831f6168ca0fdfced68491d9acc9b16cdb6f11d8bb0dc642a9bf683f6cbf2f7ebb661ffa35fb8372cdaa8b9f9b0d700c52cb117fa8ef42a26430407912b83dae97e2fc5d886a4a889484b4cb053d5394c4210557957d2a907aaba52ccd29755782552faa7aa82108ca72af2834cb484a445495846e8fd1fa5d6f0752278083099150bdc57fa234d28c03ac367e74556cd3b077eb17fe19b75fbd3f4dbf05bf655098ec3746e23db6cda364cd66e2485adcfefc14c5a1be30473b2cc2949ff3d22de2d89b37a31dad7b1aa85
+private def normA : ℕ := 0x42914c180d02a840b30901a427041ade60c40501fc89071a0401189ae5200c5303310840fdd80bb0441a2b200c0080128808a724d82e254203901239001200208020b0c8123a878a10580422a82034b40007255000103290ac4cb6606b822c033b4ed10823c096921906230344840a62203124c0d845907c8aea20878584d56349c8a13400661e6698b60533628519012021413743c521921238362200036088828ab5c0a28418498a6a0843a16618b9051c02581096908f01101af3f411dc2030410f4448ac7c2820041430390410b530012a8083316744cb0c25c3a430d322e68cc10154800cad08209c0c282004143e351222f0820c043b882fcf580880f10969081a4038a09d186685c21056519218214503ad51411106c000446c1c484984a3c2ec8284048098a146cca06d19667866002c851392c6ab21a1e10457513e09a21b03248c0446502122c0c46098496903c4108b72dcc03441d6066d3235094c08000aa4e0002d2c041544201a0851e15c48130d0401040048009c4809c042a4741b24e510114801003004d458220dd01bbf02108cc0ca3004a75918802058e0913f80a023067b5820e4258090cd021540b018328942
+private def seedPow2 : ℕ := 0x6cd93c5c8f83b7cd2f9e1a145181d6d9210effafd57610e49b08725307bd856ae0a781d71623b6cada6408dddbddf0f4513ec8b24189594bc6d2d861470916fa53edb6ff0b835bca6d6702f952169a26c4614d75364025559edacd57a6f737fced673c9ca15f75ec05b157e5c2259d06d27b4ce648c7615feb45aaf33d020072932ed0cda90137f7c4c07c773a24ceac161aada090021de1ab04c7600f53667ecb95740cddf89bf160629c4cb8eeca68c13040b86d38f2c70a1b0ff191af4b9ad0920e898a311315699b35d1864ee18837ccece54eb186f2da7b0c6b9539b99f608c3b930c5d66ccb54644628c8b82485ace97ac4c7f86c2871a78e5b0e8106418b29bb8e991ca30347ec8fdd981754e9bf3365780371906ac3dc200482daac341ab9922e771f0191f7f6404ad985ba64a700205e67aad16bfd43718933996f25b05cd221d3f546d01bd77d429c9e735b9ff677b2f559adbcd552013657594311b22cb4254fa0735b29ed60e87fb6dbe52fb44871430da5b1e94d48c12689be451787ddeddd88132da9b6e23475c0f283ab50def06527086c93843755faffb8424db5c0c5142c3cfa59f6e0f89d1e4d9bdc523666c4a3b
+private def seedPow3 : ℕ := 0x5e4c4086a5360f506af41971f04c361f803996e40c44c92b73a19adb9e3103c34bae8b3e8730a56247f828fc45010d8cee6790749e9162445b635eb490445feac0eb0e9eda407693cacb52e3349f46416b72ebbd63ae72cece497557c2cc8f8bef9a23bcd74d09d7a7e5eb90b2eb3dc459f7d1f13343eaae9273734e75c6bdd74ed68262f92cc74ad353c96e025b7970d70357fa22092d7ac6da224689792e09e67731b080a23f141fe246a50ce17cd175d2c3c08c79db5985ced493223027699c01f86c320f8e982f560af06ca56102327b7154dda9ca3f6eb580a587066b28106d03f754ed42695594e203bab4809cba51bd6002204d120f18674d7a7d2a5bb986238981fdf78e70a4f15add03c6c6966909db4fa56853e9f792311fdee8229eabeaf4884c509496fe71fdf6d2481ff499c3e6e53413c00e4c8ef9d67f372000e1b4e0aa0e5b0e0009d9fcd73ee264e00790594ecf87325ff02496df7f1cfed2521464225eafaaf2882ef7f11893df2f942d4be5b7212cd2c6c78176b51e4a1ce3df7f032388c33bb4a97cbd65cc31e0916408800d7b14ba72025abb808e53552c856e55df816c1029acc1c34a035aedf8a72b76551d
+private def seedPow4 : ℕ := 0x6de1b3874be563e1d5be804ada2fe5e30daad2b9539c167072479112b638b2960c4250e8efea8cbae2336e785641bd64d29a50957f48365a046a9fa3c43768dcb945887ec003a23e1229484f8e69e5cde2dc696101d0e6a7a28fb2b7fe50ea7573534be8a1959b187443c5d72787349bb568a20db7816902346e50875378ae88221ae8a6db6ceefa059a814e67cbe18c2cf63d3f015daa836309573dd79c1828b064794360b36f661e3864150822262293fcb69de4e6732b9c6dff7b1a2fbfa1e8e32d2f4be196f58c1367aa3b72f9a40423db07773bb836f1080967d3b71579b20c6bda61f4bd2d31c5e17f7d1637bfed8e753399c9ee5b4ff2511911042a09871e19bdb341b0a7898345060e7aef3aa431b0556ea03f2f1bcd0c61f4f99ca0566817ddcdb6d945d611045d47b2b8429d8b1025a07b6c1145ab764b38793ae8f08b86366a6145f4b2b3ab95c29ffb537c517959c2e021a58ed1ece9e59c7c84a5121f117000df8468a74ec5bb08f17e5588169b04bfaa429652c9af609a879db311d74c55fdc5c2908c1a53471b52227893839a0e72a752d56c31e9fd16d4805f6ae1f1a9f4b87361eddb52912caf1cb69c7a9a44a56d
+private def seedPow7 : ℕ := 0x69bd3383520f03bfbc712bb30ffada473107a2c5d100c57ae22c9eda1baf2ce53b8e8dceff1d0abd6d453772e39a9a36cd6f6d6df9b6cd718019cb28811d096e5d8619f057cdeac731d6216306cea93650419abb40880146262959c8a236810b795e3f1ea7b4205b1144e6a51918a00440b75660829b255cd831a11ae338d5ecfa83e6186e9da42e204534e60063acdb67edadbdacdb165671d3bb28adaf542e3fdcec5c7729cd3d7616de4d11d7a8c022e8d178233896d7fc3375238f7f703c12b0732f65834184fb94ff9f5e9d5503dbe78650f9eb01f5e45e9248fda7d37e9d8395504e7edb98ae40777ce8e6d9fc5f500c9549d3d427213ecf516fb90660f2788ab15a5b98e86bcf4f3f1efbad0f6115c70bbaff9a70fd98d2445dccb9133042e25f45594ee53df27771bc2ed8426dca830aa33ddc5ce09cbd3bfd380e5fee5e9c839d1dde62a860a9db210dba1ec77727de53b94d517d23a106644e99dd11258cdf872cffaee871d443785aefbc7e7979eb0b8ced2d46a88f2783304efb4579be427215e5c95498057d1fcdb38b9f77013a8cedbf390554e0dcbf65f2df8924bd13d7c06bcf8530f3ede0555cbd7cff94ef90c160
+private def y : ℕ := 0x69bd3383520f03bfbc712bb30ffada473107a2c5d100c57ae22c9eda1baf2ce53b8e8dceff1d0abd6d453772e39a9a36cd6f6d6df9b6cd718019cb28811d096e5d8619f057cdeac731d6216306cea93650419abb40880146262959c8a236810b795e3f1ea7b4205b1144e6a51918a00440b75660829b255cd831a11ae338d5ecfa83e6186e9da42e204534e60063acdb67edadbdacdb165671d3bb28adaf542e3fdcec5c7729cd3d7616de4d11d7a8c022e8d178233896d7fc3375238f7f703c12b0732f65834184fb94ff9f5e9d5503dbe78650f9eb01f5e45e9248fda7d37e9d8395504e7edb98ae40777ce8e6d9fc5f500c9549d3d427213ecf516fb90660f2788ab15a5b98e86bcf4f3f1efbad0f6115c70bbaff9a70fd98d2445dccb9133042e25f45594ee53df27771bc2ed8426dca830aa33ddc5ce09cbd3bfd380e5fee5e9c839d1dde62a860a9db210dba1ec77727de53b94d517d23a106644e99dd11258cdf872cffaee871d443785aefbc7e7979eb0b8ced2d46a88f2783304efb4579be427215e5c95498057d1fcdb38b9f77013a8cedbf390554e0dcbf65f2df8924bd13d7c06bcf8530f3ede0555cbd7cff94ef90c161
+private def frobenius2 : ℕ := 0x5b90f444ed180b98cb4d939d9c860bb7140f9bad4b5f949cd7447c0c347f98e87dbd0be60863962c3e5a0338bb84959555172e0a5f44c39bf50cb08b82eeb58ae722d1d6b3ca54611ab8ddb3427a6eba4c4eae329f2ce5ca89078d896b76838c4e766351fd9389938da8ca97d52af147e4c371a0b05bdd1b62ea4a4f20ffadcd0a58f1a50b3b5ff04f2525746d8bbda0d058ec327e28f54abe95315b1c991c9bf8ac66e7231c16ed691b1e09153a734f94c7572325d765e42cdbb1d58862a53cd6b8b44e751ad7741d10d30afd9c322fa5074e8aaa9a921dd1cc05a7c3469c61067d0bdbe1719fe2c303e22eb3929fad2b5d9f028edd06139b9c9b2d319d018b7222f09da40aebe2881f386e99a4e84fa821117da7c201a6f6ae6f30f4ddbd33c5f6f790abc9bfab17642ed2b2be3efc1b333253e805f1739f56bea39ba5399f76b6861885ea11fe7e875b6454ee16af7f05dfa86ee3c1cd0db5b2f15b6adb51e9b5b6167078eec2bf741fdead0ee544db5c2fcff10af4230c2daddf3394bb38afad5f39d1f402f949999b07ef8fa9a96e84dd1abfb27aa13dedf47997b765e19eceadecb0087cb7d11082be42e4b32ec39f0228faea05
+private def norm2 : ℕ := 0x5280055edff5c72bee76dced5e60cb952bdc274e1acf16c857bedd00c4e71601698c32097f692aae2514043c2b6893d1a5cb94095ff3a92b847d7ef31eaa71314ad7cadf8f586179ea44327c1963fcb1c1b6d2575177ac5c4f470fff8032fb72c9caf5a7a80d39efa7afbc3b5ced2748ed1a11723ee78c766460c554df9ae271a3f387739a98f97e7e527b102ed3efce67d22368a55fddf9534291ee39e593967b3cb00bc8b3de43615ca83e09840c2f60bc3154d6d3737cb81bdb5ebbde7e929eba36579502cdbe13c89cf36be2d5d54707a03c4f83570f20bcb2964e226117da470b326f13a936815316f44300b372d14aaa8dbecdea838646ae1266bf37821521ecfa335a1770890239ff9eb7ea86b183467ffd621cb8406e92281c93f494a64258cce7589bafbb787f7d561d287f77348ab8e44f17184f976866808f3d72fca83098ff0c57d470b7a072a427af1753ae99011cd8e7ffc4009080e768c2c2ee771a83552cadc66cf8b767a1c7e424151d0eb2a10dc232a758c41fed755e594ecb3ea475551d366d7cc3e625824f22458fc30c37a472c6555b656e5ea1e758949df39027443617bb81f37cc40ab070e55331d7222046
+private def frobenius4 : ℕ := 0x77e65d69552cc1d6bf0d937ff241bb2523133b2fc2915058f7f271d506dcc68a660cc6772c70fdad37c758c8af02b4ecf52822a400bbd1577de68e3932d318cfbbf5bc59f7fa89b739e7e7d9a9867848625725d9a0a81d0c515a88c472d926db162851af689e7c40504b78241bb21dff69c8979999ec25811f4b28c127c6b453573d0fd221bee622050a779749d7bf9e5ed08f27bde757eb51fbd81f1d7736f050d9bafd37cd948bd58d026db031049c49d1e66fb4af95468b7e8532188f21b2019b794350799b2cef6fb9ce5b14508650e061a92f095b089990622a80ebc835b7dd1cf1126c3bba9dd9e9ea2259330a9de1b0167330595b58bb6e2ab47d1a3ed232dc5845b186a1e6f64435c0dd5db656ef5693c58a12d9d7e44d10ff2590539d8738ebb172dcfd93518952d985c931d25c5d93693aeeadcf84399f82f55c5195f865b28ffafcf5a020b61e00bf7701bd5c5400a57d9ce5ee04e9d53e55d87613ce945b7c01be9687cedfa0a660ae0d79ef6b3271985a97bce2669c77372e7de615f85e4d32255ccf91492cdc3bf65327495a51b21d08a62fdb030da618c8bf182c9e68364cbdccb9b4bea9150183709b03e3ea4ada76
+private def norm4 : ℕ := 0x215f0ca549a5c80ea3ff1af45c688c3f106775f0cb497484e47e0e0d8f64443070b17563bb297e622851f1f7d213fd1ff5e9f1e4208a0c91ab6d27136f35a127d9f3dc44a51defe40f94dc6147ef0d581599e32326f6754f49d7c5647662db6f473bbfccca7890b19dd0788c98a21bc5e914cf574d9c196e6e02242f1a176a5e1b4717f3fc31eaa7ab11a33f16951569bd03ec2d8b2a8b662540cc4c18415f087bd6b2ca22da344dff9f1282975f81106cf6cd72c3a85390199bb46c066cfe0159186c1b2fd1be382ab0266c4392f58259220db2a5d6ccb3b221686f82c6d2b3602a9ad438c5293d4b5f54bf81b75b79d2f0aa235f418cc3335732c3d1a6faf1315baaa5622dbf448a13d3c885ca22c4612771e84ae9736c15980ec79cb215cbad11faf9d3091e331f54896cf25ca7486cfae653b0cc2b8420effdee65eaa4c8f3c795c0321c7bb83cf696c125e8e31ea1bac9a36bc64576c97d34cbc11849d09d65f05944e0c67a2ece2aeb40ce30e2fc5cd0793ea2222dbc296881a5a19be50f039dff66c187a3d2a1f4510a18e5ab37c81967cd198748640f3e6a788dfe0a2f60b955c12517c157a9983de64379cbd1d915a3398ece
+private def frobenius8 : ℕ := 0x4acd1fe44759983a9e8858260d3454ddc8a4331e170675460e93364916192fce186969204c3482d038d522f4b3d42215889ba87f6841ee0626c7ef0a9f9969fc06fbe69a595cc86d4992501807b3bd9a06cb8e76f5f3fe25138bfe432473e8b0359f33d252748e73c8cb5adb6ecf24c0db290e30471cf0e9149fb0af29aab185d15d9e00ec1b4c062b5274e3220da1630a83acf6d6cc9ac5f48243ccc013ba22fd012e0ef91426ec62bdd745e466244c451166375f78585386891592b5078c593efaa4d5c454288dee1bd2ceaea7ae8fb644407f70d70caa39b90eef077a514bc0bba973aa29d8b6cc0007b73587c267b3a7e058ee2adb06e9dd774870348a96963c215b89d6540449c7c81ca8517e4c8c895b30f456958e2bae3def35715d10d3f4baea04ab9aa3a68531bb9767a2c7d1051bbbfd3825b9f5704d296e9f84f1f139d393e78bef6199526cb90f1ac6b15b8f81b12057ca5feac5fc60a96f977e2f1d67ee6c769b139d4cbfc5e24b756d914f6c003e1332d8ca883e95d500751bde3dbc5bcfc219320eaa134b19296bf4486b2bf8fa9f6c4557f9373f404bc99779a66ad35151dee96a9482c9ea081d616f98c500a4fdd4
+private def norm8 : ℕ := 0x5a7936ead6392fa9766896f49ade2509f154a7616126ffc1300a268243c0b315223fbfbe7e47aded9b9fe82b746183ea803bb7227b3dc06dc3be72cf0d5ca4e00a5dd5b0f8f0a9969043f230b225cc8da9073e86a6f3d8bafee86a5422ed8faa244aa47fc19a68ba545c537db8dcdbdf8cb4e56e6aa47eb99de86cb51eb29a29a87b0aa7d475657a1bb7cebf87a5ab40553b643cdd7d1986ea4a481952b3d51c7468bb851dca57b9cd0a0f67bf48a4dede04e73e90cc6aa037d1c431ff2326be475aa66dae1ab86d300559a522e678b1f752aec2737a7f1d9c9776204b8bfa9a30d89f3c07ef7b2e9e6535efa66dd8abc97e8c7e2279636acaed8479d8cf1df8c0aad369ac102c947d6e2096a95eb502fe5edd30df18d563556208c6e58b836e5cbde5327cb9f41dfbbf9c905185262d74f061f28cb52d4252cb8a5b03404b49d12ea581fe39341bd42cf5764a0145b179675d6d0bf6dbd03169cdd08ad73dba389966851f030a9cc7cf580fce229fd4ef671db91713ec2d9d06606597ae8e5a8ce1c157e748ad778f8b38e9791a5755c55e5217f7c47e9f29f21b567147d71c108281fd1cf4ac8559602dfb08e302b7d13c204f5aa22
+private def frobenius9 : ℕ := 0x253c31168476f39568e2176ff3e8aa982635e37f76bcde4ed8f97a8d84fb50fb2585799dc17ca025c3cd7e413080a7ac4a66b97e13d421fdd2e58ebb5bbb5ca11359bb1adcd0e333a7a533208aae1fa87f2d469a296f9b54eef839d9f5eabd76867b12db5b09e7ee00a72e98ce6fd5f2fb8e22157ed54841b539bc375e2558ad6e1d87ebc8ae985d226bd635c80b87719b2e168d3ee518289da2cc4cc4c3606f353fc73db39d5a5b0b31812f46b65a758e8e6cbfafabe58fb5d0a5cece5735357d5bb81c7f9ea12056492347711962a279ae087c10811b04bff950f1322f4a776bc86439f13d241a0af1f4a9d42e502f396f65bd7ae7ca591587f67468719363da0ebe1870a34a6e4eb45f2c72c2f4c8ddd0d1884cceea92f683bf9d29d7cbaff8b94c2aa4c5a1ef88c621118313463ba2bef38c43f87789fc66abd2e49a2ea7fe69e2cb7401df9a72adc09d3f22c69492d2b8a283e235a5523d41294b91739a13f588309ed0e556ca7e4b4bddc21a043d2d90de780a3254638ac5a097e746b977910da1783d625e7419720a31c189d53cf4be9e1ddca668e2dabc150ed03b6703b3545780efd3ea69fa897c7dbac6d6dd14aa9cfb4e
+private def norm9 : ℕ := 0x4edc35bf2f9569f7488fdc395e1efc84a26dcdbec11dba3288900aa554e4b9b970c5bc1b5fef97e8aa90202a220aafc3db21a733352e66051e371bbb24060eaf7b1d97b391b6c881553e94a057a370670769244dded8e4d77ee75ef622962e4ca77f940c829116e6fb38963a268ae787b5a122bc99002ca379bca5123658b5a738c571cdacaeae935788ac9fb92d335c1f9924a870836d3df7a9bc8d5c9cb90cea8217888b166b80183a4942413fce926a3eeff3b92bba52bd2e22ec13bd43238b20701857516f2052a63845ac65f4c8a9ce01dbc31e0330a0c81179f63e838b5b9ff1da178f7c085ce03d16e4f993a7c80b06409e19b9dbfec95fb30d455c1fe7b870e2055997f9502831d8912697f542b7f1bb15a7cc6fd9335c25f546bec516d04dbc8431a0f613701279a1d5d8a1abb012dc03acd3673767e9851e546e2fac7bf3b5601cc4aec6c1103a73e01ac040d6eeeb5f11905ae65145f4bb5cddaafc4b4e512945ca1162e7245b2efbde9cc679241e6413f3e5c70a5d61adcf76f8fcf1981e9532b1a44404588791615381ef57a77dabb76839b301faa752b9a92207d95cbd4e953c7146c5bcf7658e58e40520082fee838a
+private def frobenius18 : ℕ := 0x6af2fbb4c285fb906485033a42d1b319450756a97efe0700590c5fac9d61a086190296d117d0790bdff9bd4701e7d19ae36ff3e11b6602e677511bd7b2572b2d22415943717a95ab0415947fbe6db0413f89554338131a30b5babf1c87ba373d048e25360befc845edcf7162c0553bb158883c2d9cfa12e356639c096c370ff06ee769db4ba7557c0abc1a0d053decc288a72f7b8644ec262b3c972ac452ebf205ffb539ab6778eda268e5788e28901edaba17806da11ed221c9d4d932e90ac5ed906404ba73713cacbde3fbb08ed2d026b0b12d12b65691c759efc8c60f97378ef929649bbf39ed98031abfd6f5eb20db1d4846e5fc7f3e4d916ab0a12aa8e1b763f75063c1340447228d5904da0a4f3e525546eae776fabd0495b5b2b120272e6c99618b3457074942512237b072f2ced74ef4f47bd83aef646d1bc7676102c0ad7ef30bfd3d523718e2a2a1c330a382710dcc955b738370366c2a619fc886cfbb8e872a77143c637e91439c28b04e700faa4a7382ed4650ea82b16ced3622403f087e2c09770fb260ee93e5e3fa990a0ea559fac8781913e26d6b7bfafa9a9782b96cc99ef45f0794724392ed1dcd2f66703850e456
+private def norm18 : ℕ := 0x75b7a0fce71c443975efe21eba53c7b66e36a03fb36b700d3d7f499bc970f0401246c1c817b4f75a0efb91d54e6a562e37194be3f40a442dfd24d766073c0cf3c995462b618ed33bb0df016041883366cb506bf993f0ba36c4ce21034cc3d502ccf1738ad1aa85dc1c1007485adae5b71c8a4cb2b34be3a045306144bb39e901d83f2b52158d144caa216d090d28a90406245b21fd5b163cc132a8121f0d411dff79912fd42e29b98eb99d12d30721c21600a9d29929dba580f1a9f860d687c942739bc061ea7d9cbd5bae9131402c52ba047276cc61dfa151f27932b542c08e8fe84e348e0f185174d714d0d757845759060869be3ad0a1fffed0fe29d3230ac79f32e83963b7e05ed57ed880d31b988fd90fb3c2a76320755c4efa5cca8d8ede79ca1864fc64c277d8630b0c5003e608583d0b063161e9cb046867bbc2e9f3ff0f73989d141cdf02c3a0155c8df11fc974d59bb0f842ab6acd46abcf83adac281fd188c6c0669a03faa315547a70db32e12c21283736e31948cbd3135b0fc205ba9926f9c53f7e5818804d98d8be078bcf8a879156d2b857151fc73052b29f0e7832bc8eed5e420a8bb2a8b1f138a28dfd44f300a756
+private def frobenius36 : ℕ := 0x2abba498668f5626ad31bc351eb88b838ced1b76700ce9b94d0da228ca87c07c2b2281a2817975f8769ee21f7619ba5259f440037b6126982a0a8af9b70645eaae48bc321737fb650949f2150453df8b6540fcbe240e5e12af8a34cfd63cef101fb978e0504908ced46b28212721b066f181bb872589b1687931c6cf57ce87542618b3e1d82e04184c30faa1a1ca265d85b2128d2e060efb6294bcc40ae45611ea9beb96dfdede4ecd5400d89f54c18a4b0a3c9501fa15beae68fbf2169cfdc1133cc69c4ec8be57a95aeff763e1636370001ee843d1328f01ce863a71a99b35d39427e935f10f13f912814697ef2a79f2847a9202a65a33c6b80166c800a2c4331328a82e3a54b10fc6615dfa4e3d494f900d013be2715e71d82a89478647161ed237b84e0eae17de4f831959dc418bdb13b2250acc532feed5635bc6ff780ffcdc2ea582990ba9bfb54f68a4b5f6ce964b4da508966f34e0030d9b79e121334186ca249e2b7d198e67609fe3992f415ddb3fc73d37e6825a1506ba280bc634828a2ea846734ee8be27f4faaed55dc1f82310715e528b55a4d3d61811b2251eb61e8ce3266348611b5a202d41893ed1ea79182b7de266
+private def norm36 : ℕ := 0x327681575b171586aad36ffaabdaebfd8db2669bcf51ec373e5882b4cf43a0057d36f37df6b2ac104b75e8e38c61ae347bc5c97a71c5483c13b12ac769ad73d8fb58fccdb00daf8aa5e6429cb382614a1cbd738e2d278ded304843afddd7a36f05823d934dc64ef9fc9fbfbdaefa46fa22d2d3b433ccd90be004a731f3453185484f9d9641fded23d61aba498c6691d90abc01c14972692960b58703926309c279a2eb9aeb5a86f74e36da91ecf01c38ce15defbcf5b7a3ea1c819be5093a07485a9483bedcbf4e60aa7404f5bc740b363dab6bf9388bd0847c1b0cb2d28dcf1aa128e1daee6588068ba2cd03714a4894426f4f357fcec657689da004251bc3df62e89d2a736e0dd153136c6db95074542bf0528e195ffb13011272ad745fd6277d28d912db7e3a4482c9b7e60d50fb504c917ee52b3dbd00045e4f0fbf6bd5cac2ac6798230107c723378221a50ea01b5ee76c1ca0e3b5dca417d7c5db6a531bfa12c348aa5f572cf8527383098bf0660ac55e35e5f17a959d6b64f5caf83a182130a038c4f7acd987924693935997ac7ea9d3ced82fa23bc9e3e1b9c028c55da5657a88ccf09b2e9b3bc3d8498ed942fc0bb5b63535
+private def frobenius72 : ℕ := 0x482a1b52ec3962e7dcf5a20df7aa4f73536bde75f746f5d82fa7d167b005cce2533249a4ad50e7ec06d8f16ae7f86dbe18402ad693ddadf7694272032193500979ebec84e48d4b8614e429369e1bfb0e6fea22fd5d2dc3672b68634706cfd6944d8859205d9156bc390811b15cd32ed1b7e92b931494af66b83f9e6c34510786b5b1c4075b61084407852133babe230e5152772cb790905cdf252ea1fc085517dee5785d50a5740a4b1c0e6c22430eec3f63f56d8243eee69c036110ad0bbcd36f958beb0ad8125ab78525db37984b3e3732bfc2bd06ef97ce452e72e9fe2a993d739fbabf14e758e83aa54e60f8f463e16e92bac3c0be8027a7bbc2ade1e6303a4c8d2084eb008438abab8f53f584d89e236df6f968ec35f66af3871430dab9f00929fc751975c80cd84080ec9ce8966f69d272b6e08314514ecd80ad580cfff3bee73feb373c3c743c4ed1160509d2c36544db3dc75e26c0af3ff27ac82e65ae3f2de9f18f759c3e8f28e5618db94b659ed673a3e9a66928587481a42b5251be21cd379c8fd45a0d8835f12eb99cff51370fd3a6b6d5048f4dc4fc212125e17942ae5d64e3e072c5bd00a9d0938439defe67786ef2a9
+private def norm72 : ℕ := 0x2b90aa0bff8292f16a66be896cd5fd6b1d2a3fb143f124784ad766a30e1ee028a32d2d62d8b5aa4d88ad05284dc466ad71e7216c4a3cb0a01c7d5787d22f6e9948bb2d05bea7341310b7d8f2ae68c8236ab56b63efe97339aa3aeff40a90a0e1b6c35816ed966d37517d10f0d45c09238961d58668bb9678bb7b34a4abfc30a70fccd69aa56573560c2fafd904ae0811a92c6fb305080ef859a2238c0ebd0b48b1f81dff828b66a3ec3223d347814137e70365a00007e23d850d19456f7db14404fd377f41be99025b2601669c4ae1693a139a09d86d83f6dfe686e1ca98f2df1dabc85c5c067592b002e183b8a2a37f773178f91074212dbcb41c312898e0de298aed3f1c41d9b843e55110b2bdd9ef3238c8a27def7b359576c2415a40033c9769d35588270db481c026f30857ff1c362b88b29c8cdf367b168b3b7b11d9c1b4ea385e9e4b6678270a1d8cede9a74aa79d5e72a86d7c130de81399d02e8acef2b82c793861d6044139bfff6201b8bddabb802fd828ae0609c4e92a596d58e984f023a519b07c9855287cbe60a287713811885f821c9b29af62915875d175696347327b6bd5c27d72ab3247dd79e0f031b009a37160e8
+private def frobenius73 : ℕ := 0x5482588b0ca09589331b867852460cbc35e652cc5def0f42355e36fd1ac7dedeecabad84b2d3edce79650a4e168862ad111ff93f48f645ce90f5c7326e66c839fab316c16a852a688bd22336e0a402874fb9c5e3f8be49f2391379b971608a73b19a06aca2482fc6d736c270d540e194c2bcd4af9b6dc461a5a36aec26e7a206010b8deca00cc85c12b510fe168b2120768ac1c892faf6f162fdbd454929a91acc7e6a462d8afcb4c8bfc903647adb2000f34b36cd0f2a1ae3d0a1ba580b3d1ab3166db135955cf7a152f604f998eb22ce93405082ed20d702c74d2444ace67f2d655cbd92bb7b7d6e75e28af0f94cd5f9d5461150113e591df045f4062968e30792584057bb945f5282568be713da0e27b742eacf28c203f5c5413a4df578cddd5ce5e4136b25bf32a78c29e007c5af669a06dc1b8a221dfb075d83843b989b4f4b4c9603223dec5da075f4b965c40645532e1ebb22da4d22f208ed551d192f940301e58c57c0a3f17b5b0ecc793545d9840a428ce47da105f35cb0e272be44a581c258106fdbf6a5df344886a8884e1cf65d7a78558b58b7a23cfcab3d161bd95f5ed032ad2e1577eab0e0a06a2fbb31e6955c5a42
+private def norm73 : ℕ := 0x74bf9875cf3853e2675b73e021960762573db4cba5ce13e2e74796beeda70afab5b799261d93a92e8126f8fa7c3903c26ccb0d8b3c6ce9c0f90f8d549a01fed9538f2380b92640a3340cce58c288320c23c43c62b34f6a97d9d43851a288696ba613606bf76b3db03a67b7c643c630bb8ab6477972926f76e49b0e0e8fff5660e63b2a0c4e23b2479dce22af2345d5084aa718686a0ae4dfe6d76769a3d4c7271a02b292964596f282ef459680b0e04bb46c3384315e16e6e4362fb9a4e85e70b19641e04d68ada3f91394ebaaa4ee8b894d9530f1e7dfec16ada3e50dd235a901aedf3a051531ccc2d8a6c3a9fe5715410cdd66dcfbcae2dbe495794b6cc7012d4b7399ce83dcde52f21f63971c9208316e671b82138a663eae00ff3257137b45945b0d8fea280c84f927ee256aa4807f6a86d63db6dfdf3d1c659b006b815dbea8eae0cf89e8489f309353aa664f1fa0d5c7398c7d2949cc4d655fcb9b20a2db76ea2e03e3d5d6e12c7f3690afe7b8079942d2aec7f4d27e7647049f3d47e52ad361a342d1a2b1d63d0b215297bae8361a44b00daa00cf195a48391a7bc704146994971d3a1387ebe2d72819c873a902f9783e3cad49
+private def frobenius146 : ℕ := 0x55b5c1a477d33e64eed7560c58ae10efc1f0773da2bab40644d8df40fd8024ed268db4f5db4b05bae932bfc92fe986673457032a8c8525bdf045d895675f3d670110043a5e387544dff141927e5b0b9fc535cc2ab7c22412ee18172e8c993edfb65713ee317e1a075a84df441e2d9da862acab2ccc05a27f7f4acff7d04537b1c90ecb587bbf75e0298712d0f4df8c5ad5480faa46c448071fb2d247bd087250dd95a0aa70323461d4ba2c22e233ff63fff74ed81c54f9493017f65edab9603f93bcc680c4eb043f566fd2aafd53d01f2003f159496a0c377987b32a947397f25c70d7ba7ff5dcd54379862c91ce64156eaf39bf51f8534b89f253e258ad1e6a0cc92ea832fa6e8509663841208c1e5b25b4102feabff5121d984274020725404d5622bf95e37d54766f32c9b152b56a6c3b4b4c692dbc55921eec18e8699fa426c178261dfdea0891f7eef08e928f2e823f4f193b24321dbdf20f78d009cbcec05df223e519cd0b98db4b9150fac34dae517f276b2a80e4a1896264997df513ea0d3c128083b734617e872362fd0c98362df8aa48a7aa40706b6d48a3f56a2778b9bd83eef45658a19122dc14ec694039678836e57a71
+private def norm146 : ℕ := 0x647aac50b649e628f092dbf4f9270773f1def2b7fcfb6e74ff49ecfe5eed2e70dd52ca29d9966a8f8c0242d73e23d45a62d3400b9df5cd8b3c81947c9ea16b31436686b8d60ea789cdf9c91bae5a11e248df5675f87a8da8c1289c3f50ade56eeab4e4b188d10b18c1d88e1758eb302fa23d32c32340d1a632dd73891d5db6671f671aa5fe711bf5dc1d8b3d9f816ea15b817af42d8f1ae3097006cd7433a5e5f0b917fb5208b072a717bb5f7e2668ab41b457abe4a2ee5b5c1cf9aab27e3ce7fe3427de92f6c0d863f4994fc10f06f07d05b3c5a7855b1ef5c510124f4b1ee5c863197bb608dabab213c0729f05c0e906d0e641d87e820edbce3a23255e465bc67f789d3a1633a94b337fe07116ea9054a679f82ca1639617c7a8b3061d9947db1ac247af20bf7a47a4ba9cd422212486a61b66fbc1ec18b178043fb77281c50084b463acbbd604871d901e321c046dce4bcacbfe351d9585db9c0b6f67d35ee1547f5bb53a218489b1507e141fe1b56517276925de3fcee94eecfcde2e3cefd41664310d13f469c29ba47f4f3407762cdf4648148bf191769aeadf2d6c2ebb38e02fee40526092818ac3508023e25f6ed55db127cb26
+private def frobenius292 : ℕ := 0x39f7d43ee1ffccd94fbed0b2b9578e236f2397eed8a474820c6bfed443041be2c0f39ee02e32cde2d5901139ff9fc7072a2690e410e2666aeba5139092f83a889db03bb611142df830789f0b30728f9b85092665b17c7dfa9cdbb297c121fa8e4361d835fd2fc3fa625c549fd0b03c2a00f18ac75d1c81f519922283924ed59195a47abd695d21b915e622fdb459d4696dccd0e40aacc6b2d5b555f9474c47ddd035f0eac0ff2ddacfd8d3568486bbb57491c5c26fe0133ba77194f14ebbd0b28239b575b63dc41cc2d6f91668a98e4d4743923d30254819e107830399ae8e919e688bc2986159b37007305ab44348df10d87ea25f774c8a0ebcb7b3fdbcfed4557582d0645b34b7f003d28403608ef0e5fd34b401beef7bd549ffcd21e4d6c1cedf76f507672bf5679ddb28ff762e602e2c1625b993ae1f06f176e97676b690cf7fc63bfc2538dab23927b749a8899434dbbbeda313af81895dfc4bc97da99835e4e2bf32efae9af4a73a93f245bc918d1f0ee0a0336fd8eb3052b6774abe31fa51b26d75c4dc4a1b5069d6846068c0b2e6e6aa29e7d47a435244cbfe524060b6edd115814bf7e4ed88c3eb35736e138195320010de48
+private def norm292 : ℕ := 0x1ac400329c561aeb65b6f6529ad9bf2c6b98aa2b688d75b89bfd51a6182cf002f1f97f5bc501334ddbd4d5703665b01225e812cd9027b7473066b865c1d9c00bcde81f72893fd0885221330dbe0caf5306685f7ff1d1dfdbde1417da9c005b24479be39478bd720c9faf6b037b737dd007b04cf909c308c0cc411dd6877747682e4a73a77c6517a88ddab81f18911a5fbac6de2e0ea4e6186fe1ac3cbf638b8635ba89c7dca715e3c04ddd43aa8eb384b59a6c1aa3fbf5d1fb5ab89e6486a3c7c5e0af3f94d9c93dfd65fedeb97136d64c90d047b056ebf46590aa204c1c1ae4ccc0641403b457b712d4c3cf8df74eeb12b43bbff3f46bc0aac87fad0ad32c80ae45e4e0b1b9dc724539192943125896de2e7b276a5d0778324280b928e372ea4aaaaebb274d8c6517df6f064b75fd8643c811085f69d44e2c2100a53069878575d030fce6057784ad4efae6b0f83474b3eadb08a3a799c8057174f1138b2c07499d12f9872415d011ad70a0665b8b542a915d575b8c288bf85a83aef3c243a1af78e8f3f300d8d9bb27e0e4623642ee342658843e812a7dab76fbfc5e56fbd0cec982cd44cb093ece77fcbe77bc13aef80fa6c81b260d
+private def frobenius584 : ℕ := 0x6b59e820cce7fc8a2698c97639c09901edcd7e914c3864c0588cbde0a346b4e7699af88d914d3c4bca002ddf675336885cb2cb6cbf50a522df5568fb263685a21f1c001308ab1b13885363cb2cc71393eb77f17fcad5bb74b0b91c2b1ecd9d3da52f2b072dc7886640bafe394d8d6bdcbb14c1261d7ce47879fa67e216b20fac57cea6e55b7ab87667501e4e3f4f5c6b656a48ac985d199fa1a57c15209dda3ccdb94e306a9dcfb45f6b5c445622d0d07b8374f87ed947c41f164ed1b4cbd9f121ca819e380216a830a3e3f0be5afe4e05502156adbbe331f0a55638db06d8fc820a3b5436d0eaae315f5673987ad3f71df1cdd3d0d3df4e42a5f2bd85b5c20ce72a5f66df50e0ea057667aa068dd9fe22d7750ddf8f19706aa7ac46f4f89e40481eb3e6c5211a96d4d41084751a2b043f0462020dd90c5212964e6383575c095dfad86c38f53301a0f0f1f4ac3688bf2f37040fd8d5510ebec262363aa7d6ce09612f62d9acd8033749955b5ba390b9b312d3f844e0a556e81fa8e1fc1b220b2c40e421681a78913cd93015fcb1096aefb2636bcfd54d67f51ff690640556aa5522e5527cbcd7cf0fcf80b9bfa3f7f606cf103cf5d891
+private def norm584 : ℕ := 0x78df1e42234f3458d1cd512abfe471a1663f8c4b376480e21603e5bcd0a5e48f58c096a85a9f0b3729ed15ddab2b7b89654038a233758badabea12e9960e30c8cd99a537de9febdccd61e3dca09f4426465e37371fa4e817821862033545323fee70bc24412e7e6bd68fb7ced65f8cb371b72c83e23cbe4c95839b9bf1c476eee7471a524fa922aa470e2b63bf18f275c926ecdac2b7a3a0353ea1c4a797634c2af957d9ce48d62bb35a6500872db5ea5849590c09730c42298acd2b4cad41e98d68083bfbd4b3316492a7781d64d72a721739a2e5356722790cf8a10c55b296d8233b85f400e934b67abd7c18374b5b940fa9d955a69c081716171ada023810721cda38398cdb98c5d6073471ff789bde4dce1282757cc4226cb287c558552970b6655018fdf765bb815bc889ffc8d6355ed5d4007a0b5c8026e06fa333a3f878d7a99e50b4997173cd285e418b286dd034627a9bd39dfe7be31ed28b8defe91b770e133995ed43c1495690c6f15792856afb77c7736f0b3c4860ff57da0ac97a65e19faddd611b45d5760dac67e5748f3555393aa74b5ff128b3ab70fa51b8239c044eeef23b784c0b82a6aa377ee4c19347e947d386
+private def frobenius585 : ℕ := 0x71f5a7cf90436030cfc922d4b1ec91cb717b42eeaaf08d5f04b03d116d33976d247dde413b4eb5b94bd02701d190c9c63321baae20c24f4e28860dd9e825212497da708e297c29bbb3c8553487d475a253c337905f790eb04c76a2499302df1be42ba4c1dfa2eadce1effa0255eb7f5f2fe3baa26b6449dedf6be76c034a0eff4ac8d42177f3d5282c53f3a2a3c0ebbaf50e6968b38c07246cf54f69861e87fc6c61df9f4ce3e69f22d9867217a70316bf4c1a2d4c576970e9b2f3093f0be51b1f2701de269ec558300d720b3a04e8c1a08fd9305ed745fdae2f96d5c4876770f98711c27016665be7298f2f60c340dee5e8ad4026b2773ba47d5d5d90f6b49a0c913eb0fc2f554bfcc20d3323301260803238a041d0be0e8d24d047b311026b338720b5a50bbc6bc5172df2c2b7e288781b71219a19d39c6901adc760a69cfe3b20b241f3504ecefae6e65dbec751c71a1a50c66ebb02bf8cf108cefff770afaa13a045ae0fd486163df32a8b1b95bc458dbbd1a357c4e1a73b6e5ed57448ef31acd26024dc19cb76e4552c58196f6a1f5a9a8aa35f694fed53a4637a36f35a4d66daa80f69c5fd3de8ebb056b977d78c28623ccd5fe4
+private def norm585 : ℕ := 0x1a2321f8d30cd07b6b00ea13032fccab5464ef3d5f752781a6d4a7c39816010787fb1fdb2e4defdc014a0158e2d47971fb8278bd215d083745d8a0aebf4988852ae4853dad1fd9a0441d186b1655315a9bcdf972b721e53e0a5a0fab233fe4a6693c2f6e4344f49e50789651b2c9c695da81282ee4e36448fc7fc920fb7fb2ac6eeb26da25ab05093493e0113a846b238d9e983deedfe7b5651ea7bbf4ce218f2fb14ec1a4d884e26388bdaa40b37dca221fcc067086c3aac2213241721b3281e435cb0640c09e7283f11e8b41d63847c879cd1725e5c8a5cac27f595a738087f52b65e9e71e1f4f144b1edd50afc55a47361042232e2b857750614d148cc3a4ca08067a73c0e4cea6ab8797ad4797d5393a6080dfdcb5e082b32f998964eee46358b5509bfdb5444e801a44a7a435f6d8b3a477e1c4e4f3e6df7ee597a96e2c2f653c77300d5fef33b26f4aad7e9230462106667f4e4aa513bd12d39d686575eb8ced443b53d977a0ae7d9238a22a547aa4fdafac2355a511dafde94d1262aeb4ce9f99fb51cec69f2b771e540aa23627a9cbd9e853212ab06cbe9afdab45d9043fc53c57052cae6bd424edd7901bdc1e707b07b64d1a
+private def plusA : ℕ := 0x42914c180d02a840b30901a427041ade60c40501fc89071a0401189ae5200c5303310840fdd80bb0441a2b200c0080128808a724d82e254203901239001200208020b0c8123a878a10580422a82034b40007255000103290ac4cb6606b822c033b4ed10823c096921906230344840a62203124c0d845907c8aea20878584d56349c8a13400661e6698b60533628519012021413743c521921238362200036088828ab5c0a28418498a6a0843a16618b9051c02581096908f01101af3f411dc2030410f4448ac7c2820041430390410b530012a8083316744cb0c25c3a430d322e68cc10154800cad08209c0c282004143e351222f0820c043b882fcf580880f10969081a4038a09d186685c21056519218214503ad51411106c000446c1c484984a3c2ec8284048098a146cca06d19667866002c851392c6ab21a1e10457513e09a21b03248c0446502122c0c46098496903c4108b72dcc03441d6066d3235094c08000aa4e0002d2c041544201a0851e15c48130d0401040048009c4809c042a4741b24e510114801003004d458220dd01bbf02108cc0ca3004a75918802058e0913f80a023067b5820e4258090cd021540b018328943
+private def indicatorA2 : ℕ := 0x254c920720f1078404f61448d8d021008b1b10c20002d864592a402402c9f2a87804e02400221003baa5d487112b068c047500420680d288b8274d4040a4775a551b4a0240c02055aba2e394418aca016430028d48ce084151a1401494401358848100919c3b0961a68148ac09323108054ed31103180b83010016580000081090145801da10e09043481acc857a84dc524026c01020184888c148440b309e705044003e59236314141542141e088204d8e031a18f692c503ccec50c09e4015e0b8a30b9b71301855c0ae1448629c70807861068580a101a34318024018c2c5808501a160861e010e394612287503aa180c8ed9d0c51d07a80279030a3733c0a3496f1858c071b204110782842a82828c6c49a7c00220a0e790cd022128311121804080364024a3b215ea1335812c20907085b801a2809081000001a680080c1d018c088cb72a0108c4c90351281658690dc39890081211ac802292802858a82107312b1400c268053518229c745d5aa0403024052d8aa5aee250202b2e41d114b01604200ae203160d488e12ba55dc00844002407201e154f93402402549a261b40004308d8d100840b1b12286f2021e08f04e04932a5
+private def indicatorA3 : ℕ := 0x3d6eb3e7f2fd57bf4cf6fe5bd8fbe5219f3bfafe0376f8e5fbfee7651adff3acfccef7bf0227f44fbbe5d4dff3ff7fed77f758db27d1dabdfc6fedc6ffedffdf7fdf4f37edc57875efa7fbdd57dfcb4bfff8daafffefcd6f53b3499f947dd3fcc4b12ef7dc3f696de6f9dcfcbb7bf59ddfcedb3f27ba6f837515df787a7b2a9cb6375ecbff99e1996749facc9d7ae6fedfdebec8bc3ade6dedc7c9ddfffc9f777d754a3f5d7be7b67595f7bc5e99e746fae3fda7ef696f70feefe50c0bee23dfcfbef0bbb75383d7dffbebcfc6fbef4acffed57f7cce98bb34f3da3c5bcf2cdd19733efeab7ff352f7df63f3d7dffbebc1caeddd0f7df3fbc477d030a7f77f0ef696f7e5bfc75f62e7997a3defa9ae6de7debafc52aebeeef93fffbb93e3b7b67b5c3d137d7bfb7f675eb9335f92e6998799ffd37aec6d3954de5e1efba8aec1f65de4fcdb73fbb9afdedd3f3b9f67b696fc3bef748d233fcbbe29f992cdcaf6b3f7fff55b1fffd2d3fbeabbdfe5f7ae1ea3b7ecf2fbfefbffb7ff63b7f63fbd5b8be4db1aefeeb7feffcffb2ba7ddf22fe440fdef733f35cffb58a6e77fdfa71f6ec07f5fdcf984a7df1bda7f6f32fdeabf4fe7cd76bd
+private def indicatorA4 : ℕ := 0x182221e0d20c503b4800ea13002bc4211420ea3c03742081a2d4a7411816010484ca179b0205e44c01400058e2d4796173825899215108354448a086bf4988852ac40535ad055820440518491655014a9bc8d822b721c52e0212098b003dc0a440302e664004600c40789450b249c495da80082e24a264007415c9207a7b228c262306ca258901092401e000180062228d9e9808ac1ac62565068199f4cc01072d314a01045884a26180b5a8409165422203cc0660004320c2212000020a2281c434c0020040825283f10a8b40d22842c878c51724c488a100c25a185a430085112324e8a31e1342144b02d1508fc14a41020040032c23814450400004844304c200066033c04442a6890215ad018645211a2080528cb4e080332f998160a6a4635835101979b14446001800078024908091a45360c4643144de5e0493a82e002645247410015ba923924d0a291e023006200266740c022503bc00d190484074a384ed441b13d95280aa689218a022041aa0b5aca02354a11192fd61051222ac108a84991a41ce869e2b471a0002803227a040d9e853212080681882e52b4581042ec03c5704288423d400c8570012dc0a304b07844419
+private def indicatorA7 : ℕ := 0x1
+private def flagA : ℕ := 0x0
+private def plusB : ℕ := 0x1a2321f8d30cd07b6b00ea13032fccab5464ef3d5f752781a6d4a7c39816010787fb1fdb2e4defdc014a0158e2d47971fb8278bd215d083745d8a0aebf4988852ae4853dad1fd9a0441d186b1655315a9bcdf972b721e53e0a5a0fab233fe4a6693c2f6e4344f49e50789651b2c9c695da81282ee4e36448fc7fc920fb7fb2ac6eeb26da25ab05093493e0113a846b238d9e983deedfe7b5651ea7bbf4ce218f2fb14ec1a4d884e26388bdaa40b37dca221fcc067086c3aac2213241721b3281e435cb0640c09e7283f11e8b41d63847c879cd1725e5c8a5cac27f595a738087f52b65e9e71e1f4f144b1edd50afc55a47361042232e2b857750614d148cc3a4ca08067a73c0e4cea6ab8797ad4797d5393a6080dfdcb5e082b32f998964eee46358b5509bfdb5444e801a44a7a435f6d8b3a477e1c4e4f3e6df7ee597a96e2c2f653c77300d5fef33b26f4aad7e9230462106667f4e4aa513bd12d39d686575eb8ced443b53d977a0ae7d9238a22a547aa4fdafac2355a511dafde94d1262aeb4ce9f99fb51cec69f2b771e540aa23627a9cbd9e853212ab06cbe9afdab45d9043fc53c57052cae6bd424edd7901bdc1e707b07b64d1b
+private def indicatorB2 : ℕ := 0x43994c1f0d42aac0b75f11a4e7143bde69de1501fc89571a550b18bae5a1dcdb73312864fdfa1bb366ba3f271c2b80128c2ca724dc2ee54a939517390016013ad12bbaca52faa7ce18f864a2e8aab6b5441725d8005632d0fc4cb6646fc23f43bfced1183fc19ff3190763a744940a6a2073f7d1d84599fc8aea24c78584d56349c8e93490765ef698b607bbe2c79911206147f753c5399a123876620a03669892ceb5e6ba873b5d9e7b4847ad661abd15dc23d810fe98df0d5e1efbfd35dc7c39c31fe449be7cac700e7534bb25d2bd37052a80d3397756df0da5c7a43cd732e6ccd1175cc10cada830bc0e29203494beb57fbaf4924c44bb8b2fefdb098cf12de9f99e483cb39d1976cdca507651921a25c71bad5143171fcc80647c9f594b84a7c2ec86844eb3b8bde6eeb87fdb667d6652ac8d3b9bcebb21a1f94c57d1fe49badb0324bca446dc65b2d0d461fd49695fc5918bf2dcd83441df0e6fb7b5895c1912aae4e4042d3e04956ce15acdd9e15c48130f0c21066e4d029e5a4dd443ec755b66e59a11796100b005d7f83b0dd01bbf0213acd0ce7416e7791a84307ef1d13fc3a0a3477b5823fc37a095cd22b5cdb4187bab67
+private def indicatorB3 : ℕ := 0x2f6db37fa3fdc7d46ff6de4bdbf66daacb5f9dc75c77ffe55fbae5e692d9f3affb7dfc772c6aff9fbbafd59fd1eb2ebc9df5687627cdd2affdbf6dec58ed7f5b55bfca3fe4dfa1d5efbbe3b7558afa11e7f533ffedcee85559fb4634b76fb7fead8d27dbdf7ffdfff6d9dafd0bbbf31c1dcffb1de7d96bcbe97e9e58ab3db830dcfc7e11fa32e49153db5adda7fecfdfdf5e26fdd6ef3bf8c8db6f762fb2bff95bd40cfef9ab6376779dce965eaadb8ed8ffbda3bfefaedabeced74d79f513de2f8f3bbff7939da7dd4bffcc872dd74dcfffdd785dab509ffeb3ad6d4bbeac5efd7a5ff74c61ec5df7df7fee877d7ebbc6fefd9f2f5fdbfeb777f17db7ffbeaebe9ef3bfce07ffae65bafdbeceee39b9ffeefafccff62f6e7bbedbb31ba7fdf23b0c9c43ff874e3f2ddebb77fd36f77fdfbbfbf79be8cdfbf2432affee81e8edf97cd8cfeb7ee7d7bc6ebf75b6e5f586d0dd3dad1bcf6b9ada0b3bfb9fa5efd7f8ff5ab1735c3ef7f3ffd73bff67ddfe7e07da43fedaff7fef6de7cafbe65d1bff4d7bd3e9fe66f3ebfcfce77faf7fc608edcb35c7613e1f7ff7f6bc5af69f7e1b51c55f4eddfdaacd9b3f3facff29f5fccf3ee17b7bae
+private def indicatorB4 : ℕ := 0x354e928770f117af04f63458d8d9a1019f3b72fa0302d864f96e42250acff2a87c86e3ac02271043bae5d4c7333f57cd667710cb0690da98b867cd42e7a4f7de7f5b4f0249c07875aba6fbdc43dfcb4b7c38ca8d5aef0d6b53a1499f94505358c4b108b59c3b0961a6a14cacb9723589c74ed333033a0f831501577850420a9cb21758cbdf99e1986748bacc9d7aa4fc52c0bec03830dc4dadc5c8cddb7c9e767465423f5d73e7941415733c1e19a644fae071a5cf696d707cefe50c0bee215fcbbaf0b9b75303d55ebae147c6fbef0a0786106f784e983a3471d23411cd2cd908513a1eab7ff312e3946133d7d2bbe181c8eddd0c71f07bc0279030a3737d0a7496f5c5bdc71b60c3117a2963a9ae6cc6d49a7c102a9a8ef90df42a92c3131658542913647afb7b635ea1335a92c28907085f807a2c2908149c541a792886c1d619e4b8db73b8388fdcd03f1b9b67b696fc3bcb6481213fc9b6292802cd8aa21373b7f5480fe7805351aaa9c7c5f7aa04a327ec52f9aadafeb71a23b6f43fb54b83e44a12afa83574d78bf92ba5ddf02f4400ec2f321f35cf9b4826a75ddaa71f6e006319d8d104a64f1bd27b6f3229e2bf45e6cd36b5
+private def indicatorB7 : ℕ := 0x6cf4ff60aebf6d14d8a9cfef3ce25674a28188c6a0fea8ff0ab1fd5c77782f74884cd413d190e42cdd15eab8cdc0aeae11d9cf52fbe337e56e2a7ad558fb7e61849470f5b625061bf7438715bd204ca4a3e21627ed98da85a5b7f050d8ad88bd1243f6c3e0be620cefdeb95a4f2ff9763dbc0ccc3f9cf2376394ba9f2eb96d53953497256a44ba67cb6d5d66453956ceff3f610a852a0262dae3191425b1d961c91ab918432c582be9e686d1f3ccc133cd239e7baf113605b390c9b684c0cfa2164c245bbe2de10bad458af83c0805f0f8faf7f88e9227c921be08aaef827b6c1bb68ee010a0e0f05fefc3e0ae5d4a2f784b8225dbcd97ba0cfcde926cf6325f93770a21863b4c337ccc30749e98682be5cb3de762a76c7964725bd76738a4b9bfab5eaf7903008c95635d9945492c19a2dda95b16d3563549628b06a2d63913b0c603cccfc24391600b0da5628408cfb982f83c903db742ee4ae4f5f0125a5ea4e6481b97b83adacdfb42571e3d10279f5b9250f1d6de798120e554a1ab8958133820b50c64778a8afc4ce2a85744cbd8f67437d4cdeed10be111c54072af00ea80fa9cee7ebad195b8c3080c6ae4d749028af900d0c9
+private def flagB : ℕ := 0x6cf4ff60aebf6d14d8a9cfef3ce25674a28188c6a0fea8ff0ab1fd5c77782f74884cd413d190e42cdd15eab8cdc0aeae11d9cf52fbe337e56e2a7ad558fb7e61849470f5b625061bf7438715bd204ca4a3e21627ed98da85a5b7f050d8ad88bd1243f6c3e0be620cefdeb95a4f2ff9763dbc0ccc3f9cf2376394ba9f2eb96d53953497256a44ba67cb6d5d66453956ceff3f610a852a0262dae3191425b1d961c91ab918432c582be9e686d1f3ccc133cd239e7baf113605b390c9b684c0cfa2164c245bbe2de10bad458af83c0805f0f8faf7f88e9227c921be08aaef827b6c1bb68ee010a0e0f05fefc3e0ae5d4a2f784b8225dbcd97ba0cfcde926cf6325f93770a21863b4c337ccc30749e98682be5cb3de762a76c7964725bd76738a4b9bfab5eaf7903008c95635d9945492c19a2dda95b16d3563549628b06a2d63913b0c603cccfc24391600b0da5628408cfb982f83c903db742ee4ae4f5f0125a5ea4e6481b97b83adacdfb42571e3d10279f5b9250f1d6de798120e554a1ab8958133820b50c64778a8afc4ce2a85744cbd8f67437d4cdeed10be111c54072af00ea80fa9cee7ebad195b8c3080c6ae4d749028af900d0c8
+private def opposite : ℕ := 0x1
+private def linear : ℕ := 0x3
+private def maskPair : ℕ := 0x3
+private def maskW : ℕ := 0x351d01a1f3c1b73d69fa50314526fa9de782994be103f9011fd207e49988719d98d57c3472b12c75673e3fc95641f3f2326a51f70c25582fb27e8f7fe90d82a28dbc911eda6f0a2c19c4893ec760d5ede4263a6836a96f8eeed810f169f699c736c41b4421c2a6153063cbeed1700b9a46c4155440a51659a4bdcfa173cbb7f4bf5db96fbecdcea85db7e7aacf4bfb530141a31f8f7e06a76f252b3c6ed26ba25b2fcb28c574e87c3a2b8b72145543545764a28cf1335a0ed4b15adb8d4150e63ad46cecc276231cf7ce9f0844180e11090f180993b6685b62c219ff30868db42cdb932031e12110e0304421f2e7de7188dc866e6c56b8ce150563b6b51a56e0b5991e628a4dd4558554509da3a8b87c2e5d4629a7e9b48bac96ec79a949edcac0fde3f18b050195bfa5e6abcfdb742ae766fbed3b75fa5fdba79d0be77a4b34d14a04555046c4b3a01d16efa78c1950ca870845b046d9c732df2d1e1036eee3ed2ad82cb8c84f6f560dc6f922473068a1ecb6f1127b628a83612ffde2fc9be8354861df14ac989f9f04d527f8f9cd5c691a9c587d5633731c23324fc097f1013f810fa53283cf72bec9451814bf2d79db079f0b017159
+private def witness : ℕ := 0x351d01a1f3c1b73d69fa50314526fa9de782994be103f9011fd207e49988719d98d57c3472b12c75673e3fc95641f3f2326a51f70c25582fb27e8f7fe90d82a28dbc911eda6f0a2c19c4893ec760d5ede4263a6836a96f8eeed810f169f699c736c41b4421c2a6153063cbeed1700b9a46c4155440a51659a4bdcfa173cbb7f4bf5db96fbecdcea85db7e7aacf4bfb530141a31f8f7e06a76f252b3c6ed26ba25b2fcb28c574e87c3a2b8b72145543545764a28cf1335a0ed4b15adb8d4150e63ad46cecc276231cf7ce9f0844180e11090f180993b6685b62c219ff30868db42cdb932031e12110e0304421f2e7de7188dc866e6c56b8ce150563b6b51a56e0b5991e628a4dd4558554509da3a8b87c2e5d4629a7e9b48bac96ec79a949edcac0fde3f18b050195bfa5e6abcfdb742ae766fbed3b75fa5fdba79d0be77a4b34d14a04555046c4b3a01d16efa78c1950ca870845b046d9c732df2d1e1036eee3ed2ad82cb8c84f6f560dc6f922473068a1ecb6f1127b628a83612ffde2fc9be8354861df14ac989f9f04d527f8f9cd5c691a9c587d5633731c23324fc097f1013f810fa53283cf72bec9451814bf2d79db079f0b017159
+
+private structure Certificate : Prop where
+  c_seed : seed = sparse 1755 3511 s 1 1
+  c_normA : normA = sparse 1755 3511 e 1 1
+  c_seedPow2 : seedPow2 = mul 3511 seed seed
+  c_seedPow3 : seedPow3 = mul 3511 seedPow2 seed
+  c_seedPow4 : seedPow4 = mul 3511 seedPow2 seedPow2
+  c_seedPow7 : seedPow7 = mul 3511 seedPow4 seedPow3
+  c_y : y = 1 ^^^ seedPow7
+  c_frobenius2 : frobenius2 = frobBits 3511 3511 (2^3%3511) y
+  c_norm2 : norm2 = mul 3511 y frobenius2
+  c_frobenius4 : frobenius4 = frobBits 3511 3511 (2^6%3511) norm2
+  c_norm4 : norm4 = mul 3511 norm2 frobenius4
+  c_frobenius8 : frobenius8 = frobBits 3511 3511 (2^12%3511) norm4
+  c_norm8 : norm8 = mul 3511 norm4 frobenius8
+  c_frobenius9 : frobenius9 = frobBits 3511 3511 (2^3%3511) norm8
+  c_norm9 : norm9 = mul 3511 frobenius9 y
+  c_frobenius18 : frobenius18 = frobBits 3511 3511 (2^27%3511) norm9
+  c_norm18 : norm18 = mul 3511 norm9 frobenius18
+  c_frobenius36 : frobenius36 = frobBits 3511 3511 (2^54%3511) norm18
+  c_norm36 : norm36 = mul 3511 norm18 frobenius36
+  c_frobenius72 : frobenius72 = frobBits 3511 3511 (2^108%3511) norm36
+  c_norm72 : norm72 = mul 3511 norm36 frobenius72
+  c_frobenius73 : frobenius73 = frobBits 3511 3511 (2^3%3511) norm72
+  c_norm73 : norm73 = mul 3511 frobenius73 y
+  c_frobenius146 : frobenius146 = frobBits 3511 3511 (2^219%3511) norm73
+  c_norm146 : norm146 = mul 3511 norm73 frobenius146
+  c_frobenius292 : frobenius292 = frobBits 3511 3511 (2^438%3511) norm146
+  c_norm292 : norm292 = mul 3511 norm146 frobenius292
+  c_frobenius584 : frobenius584 = frobBits 3511 3511 (2^876%3511) norm292
+  c_norm584 : norm584 = mul 3511 norm292 frobenius584
+  c_frobenius585 : frobenius585 = frobBits 3511 3511 (2^3%3511) norm584
+  c_norm585 : norm585 = mul 3511 frobenius585 y
+  c_plusA : plusA = 1 ^^^ normA
+  c_indicatorA2 : indicatorA2 = mul 3511 plusA plusA
+  c_indicatorA3 : indicatorA3 = mul 3511 indicatorA2 plusA
+  c_indicatorA4 : indicatorA4 = mul 3511 indicatorA2 indicatorA2
+  c_indicatorA7 : indicatorA7 = mul 3511 indicatorA4 indicatorA3
+  c_flagA : flagA = 1 ^^^ indicatorA7
+  c_plusB : plusB = 1 ^^^ norm585
+  c_indicatorB2 : indicatorB2 = mul 3511 plusB plusB
+  c_indicatorB3 : indicatorB3 = mul 3511 indicatorB2 plusB
+  c_indicatorB4 : indicatorB4 = mul 3511 indicatorB2 indicatorB2
+  c_indicatorB7 : indicatorB7 = mul 3511 indicatorB4 indicatorB3
+  c_flagB : flagB = 1 ^^^ indicatorB7
+  c_opposite : opposite = 1 ^^^ flagA
+  c_linear : linear = 1 ^^^ 2^1
+  c_maskPair : maskPair = mul 3511 linear opposite
+  c_maskW : maskW = mul 3511 maskPair flagB
+  c_witness : witness = rotate 3511 0 maskW
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem evaluate [CharP K 2] (c : Certificate) (z : K) (hz : z^3511=1) :
+    value z witness = ((1+z)*(1+flag ((1+z)^e))*flag ((1+(1+z)^t)^e))*z^0 := by
+  have h_seed : value z seed = ((1:K)+z)^s := by
+    rw [c.c_seed,value_sparse z hz _ _ _ _ (by decide +kernel),value_one,pow_one,one_mul]
+  have h_normA : value z normA = ((1:K)+z)^e := by
+    rw [c.c_normA,value_sparse z hz _ _ _ _ (by decide +kernel),value_one,pow_one,one_mul]
+  have h_seedPow2 : value z seedPow2 = (((1:K)+z)^s)^2 := by
+    rw [c.c_seedPow2,value_mul z hz _ _ (by decide +kernel),h_seed]
+    exact seven2 _
+  have h_seedPow3 : value z seedPow3 = (((1:K)+z)^s)^3 := by
+    rw [c.c_seedPow3,value_mul z hz _ _ (by decide +kernel),h_seedPow2,h_seed]
+    exact seven3 _
+  have h_seedPow4 : value z seedPow4 = (((1:K)+z)^s)^4 := by
+    rw [c.c_seedPow4,value_mul z hz _ _ (by decide +kernel),h_seedPow2]
+    exact seven4 _
+  have h_seedPow7 : value z seedPow7 = (((1:K)+z)^s)^7 := by
+    rw [c.c_seedPow7,value_mul z hz _ _ (by decide +kernel),h_seedPow4,h_seedPow3]
+    exact seven7 _
+  have h_y : value z y = (1+((1:K)+z)^t) := by
+    rw [c.c_y,value_xor,value_one,h_seedPow7,← pow_mul]
+    rfl
+  have h_frobenius2 : value z frobenius2 = (1+((1:K)+z)^t)^8 := by
+    rw [c.c_frobenius2,value_frobBits z hz 3 3511 _ (by decide +kernel),h_y]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm2 : value z norm2 = (1+((1:K)+z)^t)^9 := by
+    rw [c.c_norm2,value_mul z hz _ _ (by decide +kernel),h_y,h_frobenius2]
+    exact one_more _ _
+  have h_frobenius4 : value z frobenius4 = (1+((1:K)+z)^t)^576 := by
+    rw [c.c_frobenius4,value_frobBits z hz 6 3511 _ (by decide +kernel),h_norm2,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm4 : value z norm4 = (1+((1:K)+z)^t)^585 := by
+    rw [c.c_norm4,value_mul z hz _ _ (by decide +kernel),h_norm2,h_frobenius4,← pow_add]
+  have h_frobenius8 : value z frobenius8 = (1+((1:K)+z)^t)^2396160 := by
+    rw [c.c_frobenius8,value_frobBits z hz 12 3511 _ (by decide +kernel),h_norm4,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm8 : value z norm8 = (1+((1:K)+z)^t)^2396745 := by
+    rw [c.c_norm8,value_mul z hz _ _ (by decide +kernel),h_norm4,h_frobenius8,← pow_add]
+  have h_frobenius9 : value z frobenius9 = (1+((1:K)+z)^t)^19173960 := by
+    rw [c.c_frobenius9,value_frobBits z hz 3 3511 _ (by decide +kernel),h_norm8,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm9 : value z norm9 = (1+((1:K)+z)^t)^19173961 := by
+    rw [c.c_norm9,value_mul z hz _ _ (by decide +kernel),h_frobenius9,h_y]
+    exact (pow_succ _ _).symm
+  have h_frobenius18 : value z frobenius18 = (1+((1:K)+z)^t)^2573485482180608 := by
+    rw [c.c_frobenius18,value_frobBits z hz 27 3511 _ (by decide +kernel),h_norm9,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm18 : value z norm18 = (1+((1:K)+z)^t)^2573485501354569 := by
+    rw [c.c_norm18,value_mul z hz _ _ (by decide +kernel),h_norm9,h_frobenius18,← pow_add]
+  have h_frobenius36 : value z frobenius36 = (1+((1:K)+z)^t)^46359793379775244109822501584896 := by
+    rw [c.c_frobenius36,value_frobBits z hz 54 3511 _ (by decide +kernel),h_norm18,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm36 : value z norm36 = (1+((1:K)+z)^t)^46359793379775246683308002939465 := by
+    rw [c.c_norm36,value_mul z hz _ _ (by decide +kernel),h_norm18,h_frobenius36,← pow_add]
+  have h_frobenius72 : value z frobenius72 = (1+((1:K)+z)^t)^15044613095508169528274003954810015400048776710546046871184343040 := by
+    rw [c.c_frobenius72,value_frobBits z hz 108 3511 _ (by decide +kernel),h_norm36,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm72 : value z norm72 = (1+((1:K)+z)^t)^15044613095508169528274003954810061759842156485792730179187282505 := by
+    rw [c.c_norm72,value_mul z hz _ _ (by decide +kernel),h_norm36,h_frobenius72,← pow_add]
+  have h_frobenius73 : value z frobenius73 = (1+((1:K)+z)^t)^120356904764065356226192031638480494078737251886341841433498260040 := by
+    rw [c.c_frobenius73,value_frobBits z hz 3 3511 _ (by decide +kernel),h_norm72,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm73 : value z norm73 = (1+((1:K)+z)^t)^120356904764065356226192031638480494078737251886341841433498260041 := by
+    rw [c.c_norm73,value_mul z hz _ _ (by decide +kernel),h_frobenius73,h_y]
+    exact (pow_succ _ _).symm
+  have h_frobenius146 : value z frobenius146 = (1+((1:K)+z)^t)^101400491670704086293153433020089918297103984470887006177663253233785793780698814572092871963027195504911569891844988785454699511808 := by
+    rw [c.c_frobenius146,value_frobBits z hz 219 3511 _ (by decide +kernel),h_norm73,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm146 : value z norm146 = (1+((1:K)+z)^t)^101400491670704086293153433020089918297103984470887006177663253233906150685462879928319063994665675998990307143731330626888197771849 := by
+    rw [c.c_norm146,value_mul z hz _ _ (by decide +kernel),h_norm73,h_frobenius146,← pow_add]
+  have h_frobenius292 : value z frobenius292 = (1+((1:K)+z)^t)^71974417977423701470557592244354875635262533737744130015776594574338899688274500639018638595534350244613973752874255681566830711296890974643824478831566002618123377031030240115491009301144490254138300524736550049190794898008710023022266943337879168685585995923456 := by
+    rw [c.c_frobenius292,value_frobBits z hz 438 3511 _ (by decide +kernel),h_norm146,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm292 : value z norm292 = (1+((1:K)+z)^t)^71974417977423701470557592244354875635262533737744130015776594574338899688274500639018638595534350244613973752874255681566830711296992375135495182917859156051143466949327344099961896307322153507372206675422012929119113962003375699021257250481610499312474193695305 := by
+    rw [c.c_norm292,value_mul z hz _ _ (by decide +kernel),h_norm146,h_frobenius292,← pow_add]
+  have h_frobenius584 : value z frobenius584 = (1+((1:K)+z)^t)^36262217902322244742055600508796107391115835051051785430378981084300599738474894078756746676958867091194084786415853686434424214873430862226700212623580720393092997941090475563966683187891881404046495216107348391318608275628472030518403112164729627403822985528139759491460135568515986939231420464375038860249879054621634078310191082606991639923651484840125185696881327483762248158545605337258456582632629349664486761204909004429387632002736727323451632259878888621262859682130096151046666971517272801290263789946221552446996480 := by
+    rw [c.c_frobenius584,value_frobBits z hz 876 3511 _ (by decide +kernel),h_norm292,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm584 : value z norm584 = (1+((1:K)+z)^t)^36262217902322244742055600508796107391115835051051785430378981084300599738474894078756746676958867091194084786415853686434424214873430862226700212623580720393092997941090475563966683187891881404046495216107348391318608275628472030518403112164729627403822985528139831465878112992217457496823664819250674122783616798751649854904765421506679914424290503478720720047125941457515122414227172167969753575007764844847404620360960147896336959346836689219758954413386260827938281695059215265008670347216294058540745400445534026640691785 := by
+    rw [c.c_norm584,value_mul z hz _ _ (by decide +kernel),h_norm292,h_frobenius584,← pow_add]
+  have h_frobenius585 : value z frobenius585 = (1+((1:K)+z)^t)^290097743218577957936444804070368859128926680408414283443031848674404797907799152630053973415670936729552678291326829491475393718987446897813601700988645763144743983528723804511733465503135051232371961728858787130548866205027776244147224897317837019230583884225118651727024903937739659974589318554005392982268934390013198839238123372053439315394324027829765760377007531660120979313817377343758028600062118758779236962887681183170695674774693513758071635307090086623506253560473722120069362777730352468325963203564272213125534280 := by
+    rw [c.c_frobenius585,value_frobBits z hz 3 3511 _ (by decide +kernel),h_norm584,← pow_mul]
+    exact congrArg (fun m : ℕ => _^m) (by decide +kernel)
+  have h_norm585 : value z norm585 = (1+((1:K)+z)^t)^290097743218577957936444804070368859128926680408414283443031848674404797907799152630053973415670936729552678291326829491475393718987446897813601700988645763144743983528723804511733465503135051232371961728858787130548866205027776244147224897317837019230583884225118651727024903937739659974589318554005392982268934390013198839238123372053439315394324027829765760377007531660120979313817377343758028600062118758779236962887681183170695674774693513758071635307090086623506253560473722120069362777730352468325963203564272213125534281 := by
+    rw [c.c_norm585,value_mul z hz _ _ (by decide +kernel),h_frobenius585,h_y]
+    exact (pow_succ _ _).symm
+  have h_plusA : value z plusA = (1+(((1:K)+z)^e)) := by
+    rw [c.c_plusA,value_xor,value_one,h_normA]
+  have h_indicatorA2 : value z indicatorA2 = (1+(((1:K)+z)^e))^2 := by
+    rw [c.c_indicatorA2,value_mul z hz _ _ (by decide +kernel),h_plusA]
+    exact seven2 _
+  have h_indicatorA3 : value z indicatorA3 = (1+(((1:K)+z)^e))^3 := by
+    rw [c.c_indicatorA3,value_mul z hz _ _ (by decide +kernel),h_indicatorA2,h_plusA]
+    exact seven3 _
+  have h_indicatorA4 : value z indicatorA4 = (1+(((1:K)+z)^e))^4 := by
+    rw [c.c_indicatorA4,value_mul z hz _ _ (by decide +kernel),h_indicatorA2]
+    exact seven4 _
+  have h_indicatorA7 : value z indicatorA7 = (1+(((1:K)+z)^e))^7 := by
+    rw [c.c_indicatorA7,value_mul z hz _ _ (by decide +kernel),h_indicatorA4,h_indicatorA3]
+    exact seven7 _
+  have h_flagA : value z flagA = flag (((1:K)+z)^e) := by
+    rw [c.c_flagA,value_xor,value_one,h_indicatorA7]
+    rfl
+  have h_plusB : value z plusB = (1+((1+((1:K)+z)^t)^e)) := by
+    rw [c.c_plusB,value_xor,value_one,h_norm585]
+    rw [show e=290097743218577957936444804070368859128926680408414283443031848674404797907799152630053973415670936729552678291326829491475393718987446897813601700988645763144743983528723804511733465503135051232371961728858787130548866205027776244147224897317837019230583884225118651727024903937739659974589318554005392982268934390013198839238123372053439315394324027829765760377007531660120979313817377343758028600062118758779236962887681183170695674774693513758071635307090086623506253560473722120069362777730352468325963203564272213125534281 by decide +kernel]
+  have h_indicatorB2 : value z indicatorB2 = (1+((1+((1:K)+z)^t)^e))^2 := by
+    rw [c.c_indicatorB2,value_mul z hz _ _ (by decide +kernel),h_plusB]
+    exact seven2 _
+  have h_indicatorB3 : value z indicatorB3 = (1+((1+((1:K)+z)^t)^e))^3 := by
+    rw [c.c_indicatorB3,value_mul z hz _ _ (by decide +kernel),h_indicatorB2,h_plusB]
+    exact seven3 _
+  have h_indicatorB4 : value z indicatorB4 = (1+((1+((1:K)+z)^t)^e))^4 := by
+    rw [c.c_indicatorB4,value_mul z hz _ _ (by decide +kernel),h_indicatorB2]
+    exact seven4 _
+  have h_indicatorB7 : value z indicatorB7 = (1+((1+((1:K)+z)^t)^e))^7 := by
+    rw [c.c_indicatorB7,value_mul z hz _ _ (by decide +kernel),h_indicatorB4,h_indicatorB3]
+    exact seven7 _
+  have h_flagB : value z flagB = flag ((1+((1:K)+z)^t)^e) := by
+    rw [c.c_flagB,value_xor,value_one,h_indicatorB7]
+    rfl
+  have h_opposite : value z opposite = (1+flag (((1:K)+z)^e)) := by
+    rw [c.c_opposite,value_xor,value_one,h_flagA]
+  have h_linear : value z linear = ((1:K)+z) := by
+    rw [c.c_linear,value_xor,value_one,value_pow_two,pow_one]
+  have h_maskPair : value z maskPair = ((1:K)+z)*(1+flag (((1:K)+z)^e)) := by
+    rw [c.c_maskPair,value_mul z hz _ _ (by decide +kernel),h_linear,h_opposite]
+  have h_maskW : value z maskW = ((1:K)+z)*(1+flag (((1:K)+z)^e))*flag ((1+((1:K)+z)^t)^e) := by
+    rw [c.c_maskW,value_mul z hz _ _ (by decide +kernel),h_maskPair,h_flagB]
+  have h_witness : value z witness = (((1:K)+z)*(1+flag (((1:K)+z)^e))*flag ((1+((1:K)+z)^t)^e))*z^0 := by
+    rw [c.c_witness,value_rotate z hz,h_maskW]
+  exact h_witness
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem different_of_certificate (c : Certificate) :
+    ∃ a b : GaloisField 2 1755, a≠1 ∧ a^(3511^2)=1 ∧ b≠1 ∧ b^(3511^2)=1 ∧
+      orderOf (1+a) ≠ orderOf (1+b) := by
+  let K := GaloisField 2 1755
+  let _ : Fintype K := Fintype.ofFinite K
+  have card : Nat.card K=2^1755 := GaloisField.card 2 1755 (by decide)
+  have size : Fintype.card K-1=2^1755-1 := by rw [← Nat.card_eq_fintype_card,card]
+  have cycle (a : K) (ha : a≠0) : a^(2^1755-1)=1 := by
+    simpa only [size] using FiniteField.pow_card_sub_one_eq_one a ha
+  have full (a : K) (ha : a≠0) : a^(e*7)=1 := by
+    rw [show e*7=2^1755-1 by decide +kernel]
+    exact cycle a ha
+  have lift (u : K) (hu : u≠1) (_ : u^3511=1) : ((1+u)^t)^(3511^2)=1 := by
+    have nz : 1+u ≠ 0 := by
+      intro hh
+      apply hu
+      rw [← CharTwo.add_cancel_left (1:K) u,hh,add_zero]
+    rw [← pow_mul,show t*3511^2=(2^1755-1)*7 by decide +kernel,pow_mul,cycle _ nz,one_pow]
+  obtain ⟨g,hg⟩ := primitive_of_dvd (F:=K) (n:=3511) (by rw [card]; decide +kernel)
+  obtain ⟨z,hz,nonzero⟩ := root_with_value (a:=witness) (by decide) (by decide +kernel) (by decide +kernel) hg
+  rw [evaluate c z hz] at nonzero
+  exact orders_differ (p:=3511) (t:=t) (e:=e) (by decide +kernel) full lift z hz
+    (mul_ne_zero_iff.mp nonzero).1
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem checked : Certificate where
+  c_seed := by decide +kernel
+  c_normA := by decide +kernel
+  c_seedPow2 := by decide +kernel
+  c_seedPow3 := by decide +kernel
+  c_seedPow4 := by decide +kernel
+  c_seedPow7 := by decide +kernel
+  c_y := by decide +kernel
+  c_frobenius2 := by decide +kernel
+  c_norm2 := by decide +kernel
+  c_frobenius4 := by decide +kernel
+  c_norm4 := by decide +kernel
+  c_frobenius8 := by decide +kernel
+  c_norm8 := by decide +kernel
+  c_frobenius9 := by decide +kernel
+  c_norm9 := by decide +kernel
+  c_frobenius18 := by decide +kernel
+  c_norm18 := by decide +kernel
+  c_frobenius36 := by decide +kernel
+  c_norm36 := by decide +kernel
+  c_frobenius72 := by decide +kernel
+  c_norm72 := by decide +kernel
+  c_frobenius73 := by decide +kernel
+  c_norm73 := by decide +kernel
+  c_frobenius146 := by decide +kernel
+  c_norm146 := by decide +kernel
+  c_frobenius292 := by decide +kernel
+  c_norm292 := by decide +kernel
+  c_frobenius584 := by decide +kernel
+  c_norm584 := by decide +kernel
+  c_frobenius585 := by decide +kernel
+  c_norm585 := by decide +kernel
+  c_plusA := by decide +kernel
+  c_indicatorA2 := by decide +kernel
+  c_indicatorA3 := by decide +kernel
+  c_indicatorA4 := by decide +kernel
+  c_indicatorA7 := by decide +kernel
+  c_flagA := by decide +kernel
+  c_plusB := by decide +kernel
+  c_indicatorB2 := by decide +kernel
+  c_indicatorB3 := by decide +kernel
+  c_indicatorB4 := by decide +kernel
+  c_indicatorB7 := by decide +kernel
+  c_flagB := by decide +kernel
+  c_opposite := by decide +kernel
+  c_linear := by decide +kernel
+  c_maskPair := by decide +kernel
+  c_maskW := by decide +kernel
+  c_witness := by decide +kernel
+
+/-- At the prime square 3511², there are two nontrivial roots with distinct translated orders. -/
+theorem distinct_3511 :
+    ∃ a b : GaloisField 2 1755, a≠1 ∧ a^(3511^2)=1 ∧ b≠1 ∧ b^(3511^2)=1 ∧
+      orderOf (1+a) ≠ orderOf (1+b) := different_of_certificate checked
+
+/-- The extension degree at the prime 3511. -/
+theorem degree_3511 : orderOf (2 : ZMod 3511) = 1755 := by
+  apply orderOf_eq_of_pow_and_pow_div_prime (by decide) (by decide +kernel)
+  intro q hq hd
+  have mem := Nat.mem_primeFactors.mpr ⟨hq,hd,(by decide : 1755 ≠ 0)⟩
+  have factors : (1755:ℕ).primeFactors = {3,5,13} := by decide +kernel
+  rw [factors] at mem
+  simp only [Finset.mem_insert, Finset.mem_singleton] at mem
+  rcases mem with rfl | rfl | rfl <;> decide +kernel
+
+/-- Specialization of the prime-square separation statement to 3511, for every target period. -/
+theorem separates_3511 (m : ℕ) :
+    ∃ b : GaloisField 2 (orderOf (2 : ZMod 3511)),
+      b≠1 ∧ b^(3511^2)=1 ∧ orderOf (1+b)≠m := by
+  rw [degree_3511]
+  obtain ⟨a,b,ha,pa,hb,pb,apart⟩ := distinct_3511
+  by_cases eq : orderOf (1+a)=m
+  · exact ⟨b,hb,pb,fun h => apart (eq.trans h.symm)⟩
+  · exact ⟨a,ha,pa,eq⟩
+
+/-- At width 12,327,121, the nonzero periodic binary Ducci configurations
+cannot all have the same least period. -/
+theorem width_12327121 (m : ℕ) :
+    OMA.S_oeis_a138004.nontrivialCycleLengths 12327121 ≠ {m} := by
+  intro uniform
+  obtain ⟨a,b,ha,pa,hb,pb,apart⟩ := distinct_3511
+  have common (u : GaloisField 2 1755) (hne : u≠1) (hp : u^(3511^2)=1) :
+      orderOf (1+u)=m := by
+    apply OMA.R_oeis_a138004_R2.root_order (by decide : 0<12327121) uniform u hp
+    apply IsOfFinOrder.orderOf_pos
+    apply IsUnit.isOfFinOrder
+    apply isUnit_iff_ne_zero.mpr
+    intro hz
+    apply hne
+    rw [← CharTwo.add_cancel_left (1:GaloisField 2 1755) u,hz,add_zero]
+  exact apart ((common a ha pa).trans (common b hb pb).symm)
+
+end Ducci3511
+
+-- Credit: @Deldor14. The translated-root setting is from the merged A138004 reduction.
+namespace DucciPolynomial
+open Polynomial Finset
+
+private noncomputable def allPowers (K : Type*) [CommRing K] (n m : ℕ) : K[X] :=
+  (1 + X)^m - 1 - ∑ i ∈ range n, X^i
+
+private theorem sum_at_root {K : Type*} [Field K] {b : K} {n : ℕ}
+    (hn : b^n=1) (hne : b≠1) : ∑ i ∈ range n, b^i = 0 := by
+  have h := geom_sum_mul b n
+  rw [hn,sub_self] at h
+  exact (mul_eq_zero.mp h).resolve_right (sub_ne_zero.mpr hne)
+
+private theorem cast_odd {K : Type*} [Field K] [CharP K 2] {n : ℕ} (h : Odd n) :
+    (n:K)=1 := by
+  obtain ⟨k,hk⟩ := h
+  rw [hk]
+  push_cast
+  simp [CharTwo.two_eq_zero (R := K)]
+
+private theorem dvd_roots_iff {K : Type*} [Field K] {z : K} {n : ℕ}
+    (hn : 0 < n) (hz : IsPrimitiveRoot z n) (f : K[X]) :
+    (X^n-1 : K[X]) ∣ f ↔ ∀ b : K, b^n=1 → f.eval b=0 := by
+  classical
+  rw [X_pow_sub_one_eq_prod hn hz]
+  constructor
+  · intro h b hb
+    have mem := (mem_nthRootsFinset hn 1).mpr hb
+    have lin := Finset.dvd_prod_of_mem (fun a : K => (X-C a : K[X])) mem
+    exact dvd_iff_isRoot.mp (lin.trans h)
+  · intro h
+    refine Finset.prod_dvd_of_coprime (fun a _ b _ hab => ?_) (fun a ha => ?_)
+    · exact pairwise_coprime_X_sub_C (Function.injective_id : Function.Injective (id : K → K)) hab
+    · exact dvd_iff_isRoot.mpr (h a ((mem_nthRootsFinset hn 1).mp ha))
+
+/-- In characteristic two, the all-one geometric sum corrects precisely the trivial
+root. The resulting single divisibility test detects failure of an exponent at
+any of the nontrivial roots. -/
+theorem full_power_test {K : Type*} [Field K] [CharP K 2] {n m : ℕ} {z : K}
+    (hn : Odd n) (hm : 0 < m) (hz : IsPrimitiveRoot z n) :
+    (∀ b : K, b≠1 → b^n=1 → (1+b)^m=1) ↔ (X^n-1 : K[X]) ∣ allPowers K n m := by
+  rw [dvd_roots_iff hn.pos hz]
+  have one : (1:K)+1=0 := CharTwo.add_self_eq_zero _
+  constructor
+  · intro h b hb
+    by_cases h1 : b=1
+    · subst b
+      simp [allPowers,one,hm.ne',cast_odd hn,CharTwo.neg_eq]
+    · simp [allPowers,h b h1 hb,sum_at_root hb h1]
+  · intro h b h1 hb
+    have eq := h b hb
+    apply sub_eq_zero.mp
+    simpa [allPowers,sum_at_root hb h1] using eq
+
+/-- The divisibility is tested over the binary field, even when the roots lie in
+a much larger extension field. -/
+theorem binary_power_test {K : Type*} [Field K] [CharP K 2] [Algebra (ZMod 2) K]
+    {n m : ℕ} {z : K} (hn : Odd n) (hm : 0 < m) (hz : IsPrimitiveRoot z n) :
+    (∀ b : K, b≠1 → b^n=1 → (1+b)^m=1) ↔
+      (X^n-1 : (ZMod 2)[X]) ∣ allPowers (ZMod 2) n m := by
+  rw [full_power_test hn hm hz]
+  let f := algebraMap (ZMod 2) K
+  have mon : (X^n-1 : (ZMod 2)[X]).Monic := by
+    simpa using monic_X_pow_sub_C (1 : ZMod 2) hn.pos.ne'
+  simpa [f,allPowers,Polynomial.map_sum] using (map_dvd_map f f.injective (y:=allPowers (ZMod 2) n m) mon)
+
+
+private noncomputable def translatedPower (K : Type*) [CommRing K] (e : ℕ) : K[X] := (1+X)^e-1
+
+private theorem coprime_roots_iff {K : Type*} [Field K] {z : K} {n : ℕ}
+    (hn : 0 < n) (hz : IsPrimitiveRoot z n) (f : K[X]) :
+    IsCoprime (X^n-1 : K[X]) f ↔ ∀ b : K, b^n=1 → f.eval b ≠ 0 := by
+  classical
+  rw [X_pow_sub_one_eq_prod hn hz,IsCoprime.prod_left_iff]
+  constructor
+  · intro h b hb
+    have hc := h b ((mem_nthRootsFinset hn 1).mpr hb)
+    exact fun h0 => ((irreducible_X_sub_C b).coprime_iff_not_dvd.mp hc) (dvd_iff_isRoot.mpr h0)
+  · intro h b hb
+    exact (irreducible_X_sub_C b).coprime_iff_not_dvd.mpr (fun hd =>
+      h b ((mem_nthRootsFinset hn 1).mp hb) (dvd_iff_isRoot.mp hd))
+
+private theorem coprime_descent {k F : Type*} [Field k] [Field F] (f : k →+* F) (n e : ℕ) :
+    IsCoprime (X^n-1 : F[X]) (translatedPower F e) ↔
+      IsCoprime (X^n-1 : k[X]) (translatedPower k e) := by
+  have t := Polynomial.isCoprime_map (p := (X^n-1 : k[X])) (q := translatedPower k e) f
+  simp only [translatedPower,Polynomial.map_pow,Polynomial.map_sub,Polynomial.map_add,Polynomial.map_one,Polynomial.map_X] at t
+  exact t
+
+theorem binary_no_root_test {K : Type*} [Field K] [CharP K 2] [Algebra (ZMod 2) K]
+    {n e : ℕ} {z : K} (hn : Odd n) (he : 0 < e) (hz : IsPrimitiveRoot z n) :
+    (∀ b : K, b≠1 → b^n=1 → (1+b)^e ≠ 1) ↔
+      IsCoprime (X^n-1 : (ZMod 2)[X]) (translatedPower (ZMod 2) e) := by
+  rw [← coprime_descent (algebraMap (ZMod 2) K) n e,
+    coprime_roots_iff hn.pos hz (translatedPower K e)]
+  constructor
+  · intro h b hb
+    by_cases h1 : b=1
+    · subst b
+      simp [translatedPower,CharTwo.add_self_eq_zero,he.ne']
+    · simpa [translatedPower,sub_eq_zero] using h b h1 hb
+  · intro h b _ hb
+    simpa [translatedPower,sub_eq_zero] using h b hb
+
+/-- Exact common order of translated roots is decided by one divisibility and
+one coprimality comparison for each prime factor of m, all over F₂. -/
+theorem binary_order_test {K : Type*} [Field K] [CharP K 2] [Algebra (ZMod 2) K]
+    {n m : ℕ} {z : K} (hn : Odd n) (hm : 0 < m) (hz : IsPrimitiveRoot z n) :
+    (∀ b : K, b≠1 → b^n=1 → orderOf (1+b)=m) ↔
+      ((X^n-1 : (ZMod 2)[X]) ∣ allPowers (ZMod 2) n m) ∧
+      ∀ q : ℕ, q.Prime → q ∣ m →
+        IsCoprime (X^n-1 : (ZMod 2)[X]) (translatedPower (ZMod 2) (m/q)) := by
+  rw [← binary_power_test hn hm hz]
+  constructor
+  · intro h
+    refine ⟨fun b hb hr => h b hb hr ▸ pow_orderOf_eq_one _,?_⟩
+    intro q hq hqm
+    apply (binary_no_root_test hn (Nat.div_pos (Nat.le_of_dvd hm hqm) hq.pos) hz).mp
+    intro b hb hr he
+    have hd := orderOf_dvd_of_pow_eq_one he
+    rw [h b hb hr] at hd
+    have non := Nat.div_pos (Nat.le_of_dvd hm hqm) hq.pos
+    have := Nat.le_of_dvd non hd
+    have := Nat.div_lt_self hm hq.one_lt
+    omega
+  · rintro ⟨hpow,htest⟩ b hb hr
+    refine orderOf_eq_of_pow_and_pow_div_prime hm (hpow b hb hr) (fun q hq hqm => ?_)
+    exact (binary_no_root_test hn (Nat.div_pos (Nat.le_of_dvd hm hqm) hq.pos) hz).mpr (htest q hq hqm) b hb hr
+
+end DucciPolynomial
+
+-- Credit: @Deldor14
+namespace DucciWieferichSieve
+
+private def allowed (p : ℕ) : Bool :=
+  p==1093 || p==3511 || (2^(p-1) % (p*p) != 1)
+
+private def scan : ℕ → ℕ → Bool
+  | 0, start => allowed start
+  | k+1, start => scan k start && scan k (start+2*2^k)
+
+private theorem scanned (k s i : ℕ) (h : scan k s=true) (hi : i<2^k) :
+    allowed (s+2*i)=true := by
+  induction k generalizing s i with
+  | zero =>
+    have eq : i=0 := by simpa using hi
+    simpa [eq,scan] using h
+  | succ k ih =>
+    rw [scan,Bool.and_eq_true] at h
+    by_cases small : i<2^k
+    · exact ih s i h.1 small
+    · have hj : i-2^k<2^k := by rw [pow_succ] at hi; omega
+      have hh := ih (s+2*2^k) (i-2^k) h.2 hj
+      rwa [show s+2*2^k+2*(i-2^k)=s+2*i by omega] at hh
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem certificate : scan 15 3=true := by decide +kernel
+
+/-- Among odd bases between 3 and 65537, only 1093 and 3511 satisfy the
+divisibility needed for a Wieferich prime to base two. -/
+theorem classified {p : ℕ} (hodd : Odd p) (lo : 3≤p) (hi : p≤65537)
+    (test : 2^(p-1) % (p*p)=1) : p=1093 ∨ p=3511 := by
+  obtain ⟨j,hj⟩ := hodd
+  have sm : j-1<2^15 := by omega
+  have result := scanned 15 3 (j-1) certificate sm
+  rw [show 3+2*(j-1)=p by omega] at result
+  simpa [allowed,test] using result
+
+private theorem degree_1093 : orderOf (2 : ZMod 1093)=364 := by
+  apply orderOf_eq_of_pow_and_pow_div_prime (by decide) (by decide +kernel)
+  intro q hq hd
+  have mem := Nat.mem_primeFactors.mpr ⟨hq,hd,(by decide : 364≠0)⟩
+  have factors : (364:ℕ).primeFactors = {2,7,13} := by decide +kernel
+  rw [factors] at mem
+  simp only [Finset.mem_insert, Finset.mem_singleton] at mem
+  rcases mem with rfl | rfl | rfl <;> decide +kernel
+
+/-- In the bounded range, the hypotheses of the translated-root prime-square
+problem force the prime to be 3511. -/
+theorem only_3511 {p m : ℕ} (prime : p.Prime) (odd : Odd p) (hi : p≤65537)
+    (degree : Odd (orderOf (2 : ZMod p))) (dm : p^2 ∣ m) (md : m ∣ 2^orderOf (2 : ZMod p)-1) :
+    p=3511 := by
+  let _ : Fact p.Prime := ⟨prime⟩
+  have lo : 3≤p := by have := prime.two_le; obtain ⟨i,hi⟩ := odd; omega
+  have hn : (2 : ZMod p)≠0 := by
+    change ((2:ℕ) : ZMod p)≠0
+    rw [Ne,ZMod.natCast_eq_zero_iff]
+    exact Nat.not_dvd_of_pos_of_lt (by decide) (by omega)
+  have ord := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one hn)
+  have one : 1 ≡ 2^(orderOf (2 : ZMod p)) [MOD p^2] :=
+    (Nat.modEq_iff_dvd' (Nat.one_le_pow _ _ (by decide))).mpr (dm.trans md)
+  obtain ⟨j,hj⟩ := ord
+  have pushed : 1 ≡ 2^(p-1) [MOD p^2] := by
+    rw [hj,pow_mul]
+    simpa using one.pow j
+  have modulus : 1<p^2 := by nlinarith
+  have test : 2^(p-1) % (p*p)=1 := by
+    have hh := pushed.symm
+    change (2^(p-1))%(p^2) = 1%(p^2) at hh
+    rw [Nat.mod_eq_of_lt modulus] at hh
+    simpa only [pow_two] using hh
+  rcases classified odd lo hi test with eq|eq
+  · subst p
+    rw [degree_1093] at degree
+    obtain ⟨j,hj⟩ := degree
+    omega
+  · exact eq
+
+end DucciWieferichSieve
+open Polynomial
+open DucciPolynomial
+
+/-- All translated roots have period m, expressed by tests in the binary polynomial ring. -/
+private def common (n m : ℕ) : Prop :=
+  (X^n-1 : (ZMod 2)[X]) ∣ allPowers (ZMod 2) n m ∧
+  ∀ q : ℕ, q.Prime → q ∣ m →
+    IsCoprime (X^n-1 : (ZMod 2)[X]) (translatedPower (ZMod 2) (m/q))
+
+private noncomputable def groupSize (p : ℕ) : ℕ := 2^(orderOf (2 : ZMod p))-1
+
+private def admissible (p m : ℕ) : Prop :=
+  65537<p ∧ p.Prime ∧ Odd p ∧ Odd (orderOf (2 : ZMod p)) ∧
+  (∀ a : ℕ, 2≤a → ¬ (2^a-1) ∣ p^2) ∧ p^2 ∣ m ∧ m ∣ groupSize p ∧ common p m
+
+/-- In the maximal-period case, the translated group order already annihilates each
+nonzero translate. It remains to exhibit a common factor for one prime quotient. -/
+def H1 : Prop := ∀ p : ℕ, admissible p (groupSize p) →
+  ∃ q : ℕ, q.Prime ∧ q ∣ groupSize p ∧
+    ¬ IsCoprime (X^(p^2)-1 : (ZMod 2)[X]) (translatedPower (ZMod 2) (groupSize p/q))
+
+/-- For a proper candidate period, rule out simultaneous satisfaction of the binary
+power divisibility and all prime-quotient coprimality tests at the square. -/
+def H2 : Prop := ∀ p m : ℕ, admissible p m → m<groupSize p → ¬ common (p^2) m
+
+/-- Every positive multiple of 3511² fails the singleton condition. -/
+theorem excludes_multiples (k m : ℕ) (hk : 0<k) (hd : 12327121 ∣ k) :
+    OMA.S_oeis_a138004.nontrivialCycleLengths k ≠ {m} := by
+  intro uniform
+  obtain ⟨b,hn,hp,different⟩ := Ducci3511.separates_3511 m
+  apply different
+  obtain ⟨j,hj⟩ := hd
+  have hbase : b^12327121=1 := hp
+  have powk : b^k=1 := by rw [hj,pow_mul,hbase,one_pow]
+  apply OMA.R_oeis_a138004_R2.root_order hk uniform b powk
+  apply IsOfFinOrder.orderOf_pos
+  apply IsUnit.isOfFinOrder
+  apply isUnit_iff_ne_zero.mpr
+  intro hz
+  apply hn
+  rw [← CharTwo.add_cancel_left 1 b,hz,add_zero]
+
+theorem main : H1 → H2 → OMA.R_oeis_a138004_R2.H1 := by
+  intro maximal proper p prime odd
+  dsimp only
+  intro oddR noM m dm md small
+  by_cases bounded : p≤65537
+  · have eq := DucciWieferichSieve.only_3511 prime odd bounded oddR dm md
+    subst p
+    exact Ducci3511.separates_3511 m
+  let r := orderOf (2 : ZMod p)
+  let K := GaloisField 2 r
+  have hr : r≠0 := oddR.pos.ne'
+  have card : Nat.card K=2^r := GaloisField.card 2 r hr
+  have posG : 0<groupSize p := by
+    change 0<2^r-1
+    have := Nat.one_lt_pow hr (by decide : 1<(2:ℕ))
+    omega
+  have hm : 0 < m := Nat.pos_of_dvd_of_pos md posG
+  have sq : p^2 ∣ Nat.card K-1 := by rw [card]; exact dm.trans md
+  obtain ⟨g2,hg2⟩ := DucciBitArithmetic.primitive_of_dvd (F:=K) sq
+  have pd : p ∣ p^2 := by rw [pow_two]; exact dvd_mul_right p p
+  obtain ⟨g,hg⟩ := DucciBitArithmetic.primitive_of_dvd (F:=K) (pd.trans sq)
+  have atPrime : common p m := (binary_order_test odd hm hg).mp small
+  have ready : admissible p m := ⟨by omega,prime,odd,oddR,noM,dm,md,atPrime⟩
+  by_contra! same
+  have atSquare : common (p^2) m := (binary_order_test (odd.pow) hm hg2).mp same
+  have bound : m≤groupSize p := Nat.le_of_dvd posG md
+  rcases bound.eq_or_lt with maxEq | less
+  · subst m
+    obtain ⟨q,hq,dq,bad⟩ := maximal p ready
+    exact bad (atSquare.2 q hq dq)
+  · exact proper p m ready less atSquare
+
+end OMA.R_oeis_a138004_R2_H1_R1

@@ -1,157 +1,120 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_238683
-import Mathlib.Algebra.BigOperators.Ring.Multiset
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic
 
-open Polynomial OMA.S_mo_238683
+namespace OMA.Work
 
-noncomputable section
+open OMA.S_mo_238683 Polynomial
 
-private def centeredMoment (k : ℕ) (s : Multiset ℂ) : ℂ :=
-  (s.map (fun z => ((s.card : ℂ) * z - s.sum) ^ k)).sum
-
-private theorem centeredMoment_affine (k : ℕ) (s : Multiset ℂ) (a b : ℂ) :
-    centeredMoment k (s.map (fun z => a * z + b)) = a ^ k * centeredMoment k s := by
-  have hsum : (s.map (fun z => a * z + b)).sum = a * s.sum + (s.card : ℂ) * b := by
-    rw [Multiset.sum_map_add, Multiset.sum_map_mul_left]
-    simp [nsmul_eq_mul]
-  unfold centeredMoment
-  rw [Multiset.card_map, Multiset.map_map, hsum, ← Multiset.sum_map_mul_left]
-  congr 1
-  apply congrArg (fun f => s.map f)
-  funext z
-  simp only [Function.comp_apply, ← mul_pow]
-  congr 1
-  ring
-
-/-- The square of the third moment divided by the cube of the second moment
-is preserved by an invertible affine change. The equality is cross-multiplied
-so it also applies when a second moment vanishes. -/
-private theorem moment_constraint {s t : Multiset ℂ} {a b c d : ℂ} (ha : a ≠ 0)
-    (h : s.map (fun z => a * z + b) = t.map (fun z => c * z + d)) :
-    centeredMoment 3 s ^ 2 * centeredMoment 2 t ^ 3 =
-      centeredMoment 3 t ^ 2 * centeredMoment 2 s ^ 3 := by
-  have h2 := congrArg (centeredMoment 2) h
-  have h3 := congrArg (centeredMoment 3) h
-  rw [centeredMoment_affine, centeredMoment_affine] at h2 h3
-  apply mul_left_cancel₀ (pow_ne_zero 6 ha)
-  calc
-    _ = (a ^ 3 * centeredMoment 3 s) ^ 2 * centeredMoment 2 t ^ 3 := by ring
-    _ = (c ^ 3 * centeredMoment 3 t) ^ 2 * centeredMoment 2 t ^ 3 := by rw [h3]
-    _ = centeredMoment 3 t ^ 2 * (c ^ 2 * centeredMoment 2 t) ^ 3 := by ring
-    _ = centeredMoment 3 t ^ 2 * (a ^ 2 * centeredMoment 2 s) ^ 3 := by rw [← h2]
-    _ = _ := by ring
-
-private theorem roots_affine (s : Multiset ℂ) (a b : ℂ) :
-    (s.map (fun z => X - C (a * z + b))).prod.roots = s.map (fun z => a * z + b) := by
-  simpa only [Multiset.map_map, Function.comp_apply] using
-    Polynomial.roots_multiset_prod_X_sub_C (s.map (fun z => a * z + b))
-
-private def original (i : Fin 7) : ℂ :=
+noncomputable def F : BinarySextic := fun i =>
   match i.val with
-  | 0 => 10368
-  | 1 => 11232
-  | 2 => -216
-  | 3 => -1230
-  | 4 => -143
-  | 5 => 8
-  | _ => 1
+  | 3 => -2
+  | 4 => 5
+  | 5 => -4
+  | 6 => 1
+  | _ => 0
 
-private def transformed (i : Fin 7) : ℂ :=
+noncomputable def G : BinarySextic := fun i =>
   match i.val with
-  | 0 => 1
-  | 1 => -8
-  | 2 => -143
-  | 3 => 1230
-  | 4 => -216
-  | 5 => -11232
-  | _ => 10368
+  | 3 => -2
+  | 4 => 11
+  | 5 => -20
+  | 6 => 12
+  | _ => 0
 
-private def originalRoots (i : Fin 6) : ℂ :=
+noncomputable def r : Fin 6 → ℂ := fun i =>
   match i.val with
-  | 0 => -12
-  | 1 => -6
-  | 2 => -4
-  | 3 => -1
-  | 4 => 3
-  | _ => 12
-
-private def transformedRoots (i : Fin 6) : ℂ :=
-  match i.val with
-  | 0 => 1 / 12
-  | 1 => 1 / 6
-  | 2 => 1 / 4
   | 3 => 1
-  | 4 => -(1 / 3)
-  | _ => -(1 / 12)
+  | 4 => 1
+  | 5 => 2
+  | _ => 0
 
-private theorem original_hasRoots : HasRoots original originalRoots := by
-  refine ⟨by norm_num [original], ?_⟩
-  intro x y
-  norm_num [binaryEval, original, originalRoots, Fin.sum_univ_succ, Fin.prod_univ_succ]
-  ring
+noncomputable def s : Fin 6 → ℂ := fun i =>
+  match i.val with
+  | 3 => 1 / 2
+  | 4 => 1 / 2
+  | 5 => 2 / 3
+  | _ => 0
 
-private theorem transformed_hasRoots : HasRoots transformed transformedRoots := by
-  refine ⟨by norm_num [transformed], ?_⟩
-  intro x y
-  norm_num [binaryEval, transformed, transformedRoots, Fin.sum_univ_succ, Fin.prod_univ_succ]
-  ring
+lemma F_hasRoots : HasRoots F r := by
+  constructor
+  · norm_num [F]
+  · intro x y
+    norm_num [binaryEval, F, r, Fin.sum_univ_succ, Fin.prod_univ_succ] <;> ring
 
-private theorem same_orbit (x y : ℂ) :
-    binaryEval transformed x y = binaryEval original (-y) x := by
-  norm_num [binaryEval, original, transformed, Fin.sum_univ_succ]
-  ring
+lemma G_hasRoots : HasRoots G s := by
+  constructor
+  · norm_num [G]
+  · intro x y
+    norm_num [binaryEval, G, s, Fin.sum_univ_succ, Fin.prod_univ_succ] <;> ring
 
-private theorem orbit_moment_constraint {n : ℕ} {R : (Fin 6 → ℂ) → Multiset ℂ}
-    (h : HasInvariantTranslate n R) :
-    centeredMoment 3 (R originalRoots) ^ 2 * centeredMoment 2 (R transformedRoots) ^ 3 =
-      centeredMoment 3 (R transformedRoots) ^ 2 * centeredMoment 2 (R originalRoots) ^ 3 := by
-  obtain ⟨I, hI, scale, shift, hf⟩ := h
-  obtain ⟨ha, hp⟩ := hf original originalRoots original_hasRoots
-  obtain ⟨_, hq⟩ := hf transformed transformedRoots transformed_hasRoots
-  have hinv (i : Fin n) : MvPolynomial.eval original (I i) =
-      MvPolynomial.eval transformed (I i) := by
-    apply hI i 0 (-1) 1 0 (by norm_num) original transformed
+lemma substitution (x y : ℂ) :
+    binaryEval G x y = binaryEval F x (-x + y) := by
+  norm_num [binaryEval, F, G, Fin.sum_univ_succ] <;> ring
+
+lemma affine_roots (T : Multiset ℂ) (u v : ℂ) :
+    ((T.map (fun z => (X : Polynomial ℂ) - C (u * z + v))).prod).roots =
+      T.map (fun z => u * z + v) := by
+  simpa only [Multiset.map_map, Function.comp_def] using
+    (Polynomial.roots_multiset_prod_X_sub_C (T.map (fun z => u * z + v)))
+
+lemma mem_affine_s (z u v : ℂ) :
+    z ∈ (resolvent15Roots s).map (fun a => u * a + v) ↔
+      z = v ∨ z = u * (1 / 4) + v ∨ z = u * (1 / 3) + v := by
+  norm_num [resolvent15Roots, s] <;> tauto
+
+lemma no_affine_triple (u t w v : ℂ) (hu : u ≠ 0) (hw : w ≠ 0)
+    (h0 : t = v ∨ t = w * (1 / 4) + v ∨ t = w * (1 / 3) + v)
+    (h1 : u + t = v ∨ u + t = w * (1 / 4) + v ∨ u + t = w * (1 / 3) + v)
+    (h2 : u * 2 + t = v ∨ u * 2 + t = w * (1 / 4) + v ∨
+      u * 2 + t = w * (1 / 3) + v) : False := by
+  rcases h0 with h0 | h0 | h0 <;>
+    rcases h1 with h1 | h1 | h1 <;>
+      rcases h2 with h2 | h2 | h2
+  all_goals first
+    | exact hu (by linear_combination h1 - h0)
+    | exact hu (by linear_combination (1 / 2 : ℂ) * h2 - (1 / 2 : ℂ) * h0)
+    | exact hu (by linear_combination h2 - h1)
+    | exact hw (by linear_combination 6 * h0 - 12 * h1 + 6 * h2)
+    | exact hw (by
+        linear_combination (12 / 5 : ℂ) * h0 - (24 / 5 : ℂ) * h1 +
+          (12 / 5 : ℂ) * h2)
+    | exact hw (by
+        linear_combination (-12 / 7 : ℂ) * h0 + (24 / 7 : ℂ) * h1 -
+          (12 / 7 : ℂ) * h2)
+
+lemma no_translate15 : ¬ HasInvariantTranslate 15 resolvent15Roots := by
+  rintro ⟨I, hI, scale, shift, h⟩
+  obtain ⟨hu, hF⟩ := h F r F_hasRoots
+  obtain ⟨hw, hG⟩ := h G s G_hasRoots
+  have he (i : Fin 15) : MvPolynomial.eval F (I i) = MvPolynomial.eval G (I i) := by
+    apply hI i 1 0 (-1) 1 (by norm_num) F G
     intro x y
-    simpa using same_orbit x y
-  have heq : monicFromCoeffs I original = monicFromCoeffs I transformed := by
+    simpa using substitution x y
+  have hp : monicFromCoeffs I F = monicFromCoeffs I G := by
     unfold monicFromCoeffs
-    congr 1
-    exact Finset.sum_congr rfl (fun i _ => by rw [hinv i])
-  apply moment_constraint ha (b := shift original) (c := scale transformed)
-    (d := shift transformed)
-  simpa only [roots_affine] using congrArg Polynomial.roots (hp.symm.trans (heq.trans hq))
+    simp_rw [he]
+  rw [hF, hG] at hp
+  have hm := congrArg Polynomial.roots hp
+  rw [affine_roots, affine_roots] at hm
+  have hmem (z : ℂ) (hz : z ∈ resolvent15Roots r) :
+      scale F * z + shift F ∈
+        (resolvent15Roots s).map (fun a => scale G * a + shift G) := by
+    rw [← hm]
+    exact Multiset.mem_map_of_mem _ hz
+  have e0 := (mem_affine_s _ _ _).mp
+    (hmem 0 (by norm_num [resolvent15Roots, r]))
+  have e1 := (mem_affine_s _ _ _).mp
+    (hmem 1 (by norm_num [resolvent15Roots, r]))
+  have e2 := (mem_affine_s _ _ _).mp
+    (hmem 2 (by norm_num [resolvent15Roots, r]))
+  apply no_affine_triple (scale F) (shift F) (scale G) (shift G) hu hw
+  · simpa only [mul_zero, zero_add] using e0
+  · simpa only [mul_one] using e1
+  · exact e2
 
-/-- The degree 10 resolvent admits no invariant affine normalization. -/
-theorem OMA.noDecicTranslate : ¬ HasInvariantTranslate 10 resolvent10Roots := by
-  intro h
-  have original2 : centeredMoment 2 (resolvent10Roots originalRoots) = 10552560 := by
-    norm_num [centeredMoment, resolvent10Roots, originalRoots, Multiset.sum_coe]
-  have original3 : centeredMoment 3 (resolvent10Roots originalRoots) = -9920461440 := by
-    norm_num [centeredMoment, resolvent10Roots, originalRoots, Multiset.sum_coe]
-  have transformed2 : centeredMoment 2 (resolvent10Roots transformedRoots) = 52415 / 864 := by
-    norm_num [centeredMoment, resolvent10Roots, transformedRoots, Multiset.sum_coe]
-  have transformed3 : centeredMoment 3 (resolvent10Roots transformedRoots) = -147565 / 1944 := by
-    norm_num [centeredMoment, resolvent10Roots, transformedRoots, Multiset.sum_coe]
-  have heq := orbit_moment_constraint h
-  rw [original2, original3, transformed2, transformed3] at heq
-  norm_num at heq
-
-/-- The degree 15 resolvent admits no invariant affine normalization. -/
-theorem OMA.noPentadecicTranslate : ¬ HasInvariantTranslate 15 resolvent15Roots := by
-  intro h
-  have original2 : centeredMoment 2 (resolvent15Roots originalRoots) = 23743260 := by
-    norm_num [centeredMoment, resolvent15Roots, originalRoots, Multiset.sum_coe]
-  have original3 : centeredMoment 3 (resolvent15Roots originalRoots) = 2342413080 := by
-    norm_num [centeredMoment, resolvent15Roots, originalRoots, Multiset.sum_coe]
-  have transformed2 : centeredMoment 2 (resolvent15Roots transformedRoots) = 52415 / 384 := by
-    norm_num [centeredMoment, resolvent15Roots, transformedRoots, Multiset.sum_coe]
-  have transformed3 : centeredMoment 3 (resolvent15Roots transformedRoots) = -295015 / 2048 := by
-    norm_num [centeredMoment, resolvent15Roots, transformedRoots, Multiset.sum_coe]
-  have heq := orbit_moment_constraint h
-  rw [original2, original3, transformed2, transformed3] at heq
-  norm_num at heq
+end OMA.Work
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_238683.main) := by
   intro h
-  exact OMA.noDecicTranslate h.1
+  exact OMA.Work.no_translate15 h.2

@@ -178,44 +178,6 @@ lemma fun2_boolSingleObj_skeletal {X : Type} [Bicategory.{0, 0} X]
     simpa [(heq x).2, (heq y).2] using hn
   exact heq_of_eq (boolLe_antisymm h2 h1)
 
-lemma fun2_fun2_boolSingleObj_skeletal {B C : Type} [Bicategory.{0, 0} B] [Bicategory.{0, 0} C]
-    {Φ₁ Φ₂ : Fun₂ B (Fun₂ C BoolSingleObj)} (e : Φ₁ ≌ Φ₂) : Φ₁ = Φ₂ := by
-  have heq : ∀ (b : B) (c : C),
-      ((e.hom.hom.app b).hom.app c : Bool) = false ∧
-      ((e.inv.hom.app b).hom.app c : Bool) = false := by
-    intro b c
-    have hle : boolLe (((e.hom.hom.app b).hom.app c : Bool) ||
-        ((e.inv.hom.app b).hom.app c : Bool)) false :=
-      (e.unit.inv.hom.as.app b).hom.as.app c |>.down
-    exact bool_or_le_false hle
-  have hobj : ∀ b : B, Φ₁.obj b = Φ₂.obj b := fun b =>
-    fun2_boolSingleObj_skeletal
-      { hom := e.hom.hom.app b
-        inv := e.inv.hom.app b
-        unit := Iso.mk (InducedBicategory.Hom₂.mk (e.unit.hom.hom.as.app b).hom)
-          (InducedBicategory.Hom₂.mk (e.unit.inv.hom.as.app b).hom)
-          (@Subsingleton.elim _ fun2_boolSingleObj_hom₂_subsingleton _ _)
-          (@Subsingleton.elim _ fun2_boolSingleObj_hom₂_subsingleton _ _)
-        counit := Iso.mk (InducedBicategory.Hom₂.mk (e.counit.hom.hom.as.app b).hom)
-          (InducedBicategory.Hom₂.mk (e.counit.inv.hom.as.app b).hom)
-          (@Subsingleton.elim _ fun2_boolSingleObj_hom₂_subsingleton _ _)
-          (@Subsingleton.elim _ fun2_boolSingleObj_hom₂_subsingleton _ _) }
-  apply strictlyUnitary_ext (fun {_ _ _ _} => fun2_boolSingleObj_hom₂_subsingleton) hobj
-  intro b₁ b₂ f
-  apply heq_fun2_boolSingleObj_hom (hobj b₁) (hobj b₂)
-  intro c
-  have h1 : boolLe ((Φ₂.map f).hom.app c : Bool) ((Φ₁.map f).hom.app c : Bool) := by
-    have hn := ((e.hom.hom.naturality f).hom.as.app c).down
-    change boolLe (((e.hom.hom.app b₁).hom.app c : Bool) || ((Φ₂.map f).hom.app c : Bool))
-      (((Φ₁.map f).hom.app c : Bool) || ((e.hom.hom.app b₂).hom.app c : Bool)) at hn
-    simpa [(heq b₁ c).1, (heq b₂ c).1] using hn
-  have h2 : boolLe ((Φ₁.map f).hom.app c : Bool) ((Φ₂.map f).hom.app c : Bool) := by
-    have hn := ((e.inv.hom.naturality f).hom.as.app c).down
-    change boolLe (((e.inv.hom.app b₁).hom.app c : Bool) || ((Φ₁.map f).hom.app c : Bool))
-      (((Φ₂.map f).hom.app c : Bool) || ((e.inv.hom.app b₂).hom.app c : Bool)) at hn
-    simpa [(heq b₁ c).2, (heq b₂ c).2] using hn
-  exact boolLe_antisymm h2 h1
-
 inductive Two : Type
   | two0
   | two1

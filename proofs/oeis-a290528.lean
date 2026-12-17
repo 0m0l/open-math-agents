@@ -8,21 +8,12 @@ proofs/oeis-a270079.lean.) -/
 
 open OMA.S_oeis_a290528 PowerSeries in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a290528.main) := by
-  rintro ⟨hg, -, -, hr⟩
-  have el : ∀ S : PowerSeries ℚ, S * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2)) =
-      C (1 : ℚ) * (S * X ^ 0) + C (-1 : ℚ) * (S * X ^ 1) + C (-6 : ℚ) * (S * X ^ 2) +
-        C (6 : ℚ) * (S * X ^ 3) + C (8 : ℚ) * (S * X ^ 4) + C (-8 : ℚ) * (S * X ^ 5) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (1 - 2 * X ^ 2 + 10 * X ^ 3 - 28 * X ^ 4 + 48 * X ^ 6 - 32 * X ^ 7 : PowerSeries ℚ) =
-      C (1 : ℚ) * X ^ 0 + C (-2 : ℚ) * X ^ 2 + C (10 : ℚ) * X ^ 3 + C (-28 : ℚ) * X ^ 4 +
-        C (48 : ℚ) * X ^ 6 + C (-32 : ℚ) * X ^ 7 := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er] at hg
-  have hc := congrArg (coeff (R := ℚ) 6) hg
-  simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_mk] at hc
-  have h6 := hr 6 (by norm_num)
-  norm_num at hc h6
+  rintro ⟨h, -, -, r⟩
+  generalize a = f at h r
+  rw [show ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : ℚ⟦X⟧) =
+    1 - X ^ 1 - 6 * X ^ 2 + 6 * X ^ 3 + 8 * X ^ 4 - 8 * X ^ 5 by ring] at h
+  have h := congrArg (coeff 6) h
+  simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', ← map_ofNat (C : ℚ →+* _)] at h
+  have := r 6 (by norm_num)
+  norm_num at this
   linarith

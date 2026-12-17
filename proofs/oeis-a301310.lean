@@ -1,497 +1,255 @@
 import OMAStatements.S_oeis_a301310
-import Mathlib.Algebra.Polynomial.Degree.Operations
+import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic
 
 namespace OMA.P_oeis_a301310
 
-open OMA.S_oeis_a301310
+open Finset
 
-/-- Forward difference operator on `ℤ → ℤ`. -/
-private def Δ (f : ℤ → ℤ) : ℤ → ℤ := fun n => f (n + 1) - f n
+private lemma sum_range_choose (n d : ℕ) :
+    ∑ k ∈ range (n + 1), k.choose d = (n + 1).choose (d + 1) := by
+  induction n with
+  | zero => cases d <;> simp [Nat.choose_eq_zero_of_lt]
+  | succ n ih => rw [sum_range_succ, ih, add_comm, ← Nat.choose_succ_succ]
 
-/-- Iterated forward difference `Δ^k f`. -/
-private def fwdDiff : ℕ → (ℤ → ℤ) → (ℤ → ℤ)
-  | 0, f => f
-  | k + 1, f => fwdDiff k (Δ f)
-
-/-- Shift operator `(shift f)(n) = f(n + 1)`. -/
-private def shift (f : ℤ → ℤ) : ℤ → ℤ := fun n => f (n + 1)
-
-/-- Reflection operator `(ref f)(n) = f(-n)`. -/
-private def ref (f : ℤ → ℤ) : ℤ → ℤ := fun n => f (-n)
-
-private lemma fwdDiff_succ_right (k : ℕ) (f : ℤ → ℤ) :
-    fwdDiff (k + 1) f = Δ (fwdDiff k f) := by
-  induction k generalizing f with
-  | zero => rfl
-  | succ k ih => exact ih (Δ f)
-
-private lemma fwdDiff_zero_fun (k : ℕ) : fwdDiff k (fun _ => (0 : ℤ)) = fun _ => 0 := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have h : Δ (fun _ => (0 : ℤ)) = fun _ => 0 := by ext n; simp [Δ]
-    rw [fwdDiff, h, ih]
-
-private lemma fwdDiff_eq_zero_of_le {k m : ℕ} (hkm : k ≤ m) {f : ℤ → ℤ}
-    (hf : fwdDiff k f = fun _ => 0) : fwdDiff m f = fun _ => 0 := by
-  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hkm
-  clear hkm
-  induction r with
-  | zero => simpa using hf
-  | succ r ih =>
-    rw [← Nat.add_assoc, fwdDiff_succ_right, ih]
-    ext n; simp [Δ]
-
-private lemma fwdDiff_add (k : ℕ) (f g : ℤ → ℤ) :
-    fwdDiff k (fun n => f n + g n) = fun n => fwdDiff k f n + fwdDiff k g n := by
-  induction k generalizing f g with
-  | zero => rfl
-  | succ k ih =>
-    have h : Δ (fun n => f n + g n) = fun n => Δ f n + Δ g n := by ext n; dsimp [Δ]; ring
-    rw [fwdDiff, h, ih]
-    rfl
-
-private lemma fwdDiff_sub (k : ℕ) (f g : ℤ → ℤ) :
-    fwdDiff k (fun n => f n - g n) = fun n => fwdDiff k f n - fwdDiff k g n := by
-  induction k generalizing f g with
-  | zero => rfl
-  | succ k ih =>
-    have h : Δ (fun n => f n - g n) = fun n => Δ f n - Δ g n := by ext n; dsimp [Δ]; ring
-    rw [fwdDiff, h, ih]
-    rfl
-
-private lemma fwdDiff_const_mul (k : ℕ) (c : ℤ) (f : ℤ → ℤ) :
-    fwdDiff k (fun n => c * f n) = fun n => c * fwdDiff k f n := by
-  induction k generalizing f with
-  | zero => rfl
-  | succ k ih =>
-    have h : Δ (fun n => c * f n) = fun n => c * Δ f n := by ext n; dsimp [Δ]; ring
-    rw [fwdDiff, h, ih]
-    rfl
-
-private lemma fwdDiff_shift (k : ℕ) (f : ℤ → ℤ) :
-    fwdDiff k (shift f) = shift (fwdDiff k f) := by
-  induction k generalizing f with
-  | zero => rfl
-  | succ k ih =>
-    have h : Δ (shift f) = shift (Δ f) := by ext n; rfl
-    rw [fwdDiff, h, ih]
-    rfl
-
-private lemma fwdDiff_ref (k : ℕ) (f : ℤ → ℤ) :
-    ∀ n : ℤ, fwdDiff k (ref f) n = (-1 : ℤ) ^ k * fwdDiff k f (-n - k) := by
-  induction k generalizing f with
-  | zero => intro n; simp [fwdDiff, ref]
-  | succ k ih =>
-    intro n
-    have hstep' : Δ (ref f) = fun x => (-1 : ℤ) * ref (fun t => Δ f (t - 1)) x := by
-      ext x; dsimp [Δ, ref]; ring
-    rw [fwdDiff, hstep', fwdDiff_const_mul]
-    dsimp only
-    rw [ih]
-    have hshift : ∀ m : ℕ, ∀ g : ℤ → ℤ, ∀ x : ℤ,
-        fwdDiff m (fun t => g (t - 1)) x = fwdDiff m g (x - 1) := by
-      intro m
-      induction m with
-      | zero => intro g x; rfl
-      | succ m ihm =>
-        intro g x
-        have hd : Δ (fun t => g (t - 1)) = fun t => Δ g (t - 1) := by
-          ext t; dsimp [Δ]; ring_nf
-        rw [fwdDiff, hd, ihm]
-        rfl
-    rw [hshift k (Δ f) (-n - k)]
-    have harg : -n - (k : ℤ) - 1 = -n - ((k + 1 : ℕ) : ℤ) := by push_cast; ring
-    rw [harg, pow_succ', mul_assoc]
-    rfl
-
-private lemma fwdDiff_pow_le_eq_zero :
-    ∀ d : ℕ, ∀ j : ℕ, j ≤ d → fwdDiff (d + 1) (fun n : ℤ => n ^ j) = fun _ => 0 := by
-  intro d
+private lemma hasSum_choose_23 (d : ℕ) :
+    HasSum (fun n : ℕ => (2 : ℝ) ^ n * (n.choose d : ℝ) / (3 : ℝ) ^ (n + 1)) ((2 : ℝ) ^ d) := by
+  have h0 : HasSum (fun n : ℕ => (2 : ℝ) ^ n / (3 : ℝ) ^ (n + 1)) 1 := by
+    have h := (hasSum_geometric_of_lt_one (r := (2 / 3 : ℝ)) (by norm_num) (by norm_num)).mul_left (1 / 3)
+    rw [show (1 / 3 : ℝ) * (1 - 2 / 3)⁻¹ = 1 by norm_num] at h
+    exact h.congr_fun fun n => by rw [div_pow, pow_succ]; ring
   induction d with
-  | zero =>
-    intro j hj
-    have hj0 : j = 0 := by omega
-    subst hj0
-    ext n; simp [fwdDiff, Δ]
+  | zero => simpa using h0
   | succ d ih =>
-    intro j hj
-    rcases eq_or_lt_of_le hj with rfl | hlt
-    · have hΔ : Δ (fun n : ℤ => n ^ (d + 1)) =
-          fun n => ∑ i ∈ Finset.range (d + 1), ((d + 1).choose i : ℤ) * n ^ i := by
-        ext n
-        dsimp [Δ]
-        rw [add_pow, Finset.sum_range_succ, Nat.choose_self, Nat.cast_one, one_pow, mul_one,
-          mul_one, add_sub_cancel_right]
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        rw [one_pow, mul_one, mul_comm]
-      rw [fwdDiff, hΔ]
-      have hlin : ∀ (s : Finset ℕ) (c : ℕ → ℤ),
-          (∀ i ∈ s, fwdDiff (d + 1) (fun n : ℤ => n ^ i) = fun _ => 0) →
-          fwdDiff (d + 1) (fun n : ℤ => ∑ i ∈ s, c i * n ^ i) = fun _ => 0 := by
-        intro s c hs
-        induction s using Finset.induction with
-        | empty => simp [fwdDiff_zero_fun]
-        | insert a s ha ihs =>
-          have hsum : (fun n : ℤ => ∑ i ∈ insert a s, c i * n ^ i) =
-              fun n => c a * n ^ a + ∑ i ∈ s, c i * n ^ i := by
-            ext n; rw [Finset.sum_insert ha]
-          rw [hsum, fwdDiff_add, fwdDiff_const_mul, hs a (Finset.mem_insert_self a s),
-            ihs (fun i hi => hs i (Finset.mem_insert_of_mem hi))]
-          ext n; simp
-      exact hlin _ _ (fun i hi => ih i (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)))
-    · exact fwdDiff_eq_zero_of_le (Nat.le_succ _) (ih j (Nat.lt_succ_iff.mp hlt))
+    have hs1 : Summable (fun n : ℕ => ‖(2 : ℝ) ^ n * (n.choose d : ℝ) / (3 : ℝ) ^ (n + 1)‖) :=
+      ih.summable.congr fun n => (Real.norm_of_nonneg (by positivity)).symm
+    have hs2 : Summable (fun n : ℕ => ‖(2 : ℝ) ^ n / (3 : ℝ) ^ (n + 1)‖) :=
+      h0.summable.congr fun n => (Real.norm_of_nonneg (by positivity)).symm
+    have hp := (hasSum_sum_range_mul_of_summable_norm hs1 hs2).mul_left 2
+    rw [ih.tsum_eq, h0.tsum_eq, mul_one, ← pow_succ'] at hp
+    have hsh : HasSum (fun n : ℕ => (2 : ℝ) ^ (n + 1) * ((n + 1).choose (d + 1) : ℝ) / (3 : ℝ) ^ (n + 2))
+        ((2 : ℝ) ^ (d + 1)) := by
+      refine hp.congr_fun fun n => ?_
+      have ht : ∀ k ∈ range (n + 1),
+          ((2 : ℝ) ^ k * (k.choose d : ℝ) / (3 : ℝ) ^ (k + 1)) *
+            ((2 : ℝ) ^ (n - k) / (3 : ℝ) ^ (n - k + 1)) =
+            (2 : ℝ) ^ n * (k.choose d : ℝ) / (3 : ℝ) ^ (n + 2) := by
+        intro k hk
+        have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+        rw [div_mul_div_comm,
+          show (3 : ℝ) ^ (k + 1) * (3 : ℝ) ^ (n - k + 1) = (3 : ℝ) ^ (n + 2) by
+            rw [← pow_add]; congr 1; omega]
+        congr 1
+        rw [mul_right_comm, ← pow_add, Nat.add_sub_of_le hkn]
+      rw [sum_congr rfl ht, ← sum_div, ← mul_sum, ← Nat.cast_sum, sum_range_choose, pow_succ]
+      ring
+    simpa using (hasSum_nat_add_iff' 1
+      (f := fun n : ℕ => (2 : ℝ) ^ n * (n.choose (d + 1) : ℝ) / (3 : ℝ) ^ (n + 1))).mp
+      (by simpa using hsh)
 
-private lemma fwdDiff_poly_eq_zero (P : Polynomial ℤ) (d : ℕ) (hd : P.natDegree ≤ d) :
-    fwdDiff (d + 1) (fun n : ℤ => P.eval n) = fun _ => 0 := by
-  have heval : (fun n : ℤ => P.eval n) =
-      fun n => ∑ i ∈ Finset.range (d + 1), P.coeff i * n ^ i := by
-    ext n
-    rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hd)]
-  rw [heval]
-  have hlin : ∀ (s : Finset ℕ) (c : ℕ → ℤ),
-      (∀ i ∈ s, fwdDiff (d + 1) (fun n : ℤ => n ^ i) = fun _ => 0) →
-      fwdDiff (d + 1) (fun n : ℤ => ∑ i ∈ s, c i * n ^ i) = fun _ => 0 := by
-    intro s c hs
-    induction s using Finset.induction with
-    | empty => simp [fwdDiff_zero_fun]
-    | insert a s ha ihs =>
-      have hsum : (fun n : ℤ => ∑ i ∈ insert a s, c i * n ^ i) =
-          fun n => c a * n ^ a + ∑ i ∈ s, c i * n ^ i := by
-        ext n; rw [Finset.sum_insert ha]
-      rw [hsum, fwdDiff_add, fwdDiff_const_mul, hs a (Finset.mem_insert_self a s),
-        ihs (fun i hi => hs i (Finset.mem_insert_of_mem hi))]
-      ext n; simp
-  exact hlin _ _ (fun i hi => fwdDiff_pow_le_eq_zero d i (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)))
+private lemma hasSum_choose_add_23 {a d : ℕ} (had : a ≤ d) :
+    HasSum (fun n : ℕ => (2 : ℝ) ^ n * ((n + a).choose d : ℝ) / (3 : ℝ) ^ (n + 1))
+      ((3 : ℝ) ^ a * (2 : ℝ) ^ (d - a)) := by
+  have h1 := (hasSum_nat_add_iff' a
+    (f := fun n : ℕ => (2 : ℝ) ^ n * (n.choose d : ℝ) / (3 : ℝ) ^ (n + 1))).mpr
+    (hasSum_choose_23 d)
+  have hzero : ∑ i ∈ range a, (2 : ℝ) ^ i * (i.choose d : ℝ) / (3 : ℝ) ^ (i + 1) = 0 :=
+    sum_eq_zero fun i hi => by
+      rw [Nat.choose_eq_zero_of_lt (lt_of_lt_of_le (mem_range.mp hi) had), Nat.cast_zero,
+        mul_zero, zero_div]
+  rw [hzero, sub_zero] at h1
+  have h2 := h1.mul_left ((3 / 2 : ℝ) ^ a)
+  rw [div_pow, show (2 : ℝ) ^ d = (2 : ℝ) ^ a * (2 : ℝ) ^ (d - a) by
+    rw [← pow_add, Nat.add_sub_of_le had], ← mul_assoc,
+    div_mul_cancel₀ _ (by positivity : (2 : ℝ) ^ a ≠ 0)] at h2
+  refine h2.congr_fun fun n => ?_
+  rw [show (3 : ℝ) ^ (n + a + 1) = (3 : ℝ) ^ a * (3 : ℝ) ^ (n + 1) by
+    rw [← pow_add]; congr 1; omega,
+    show (2 : ℝ) ^ (n + a) = (2 : ℝ) ^ a * (2 : ℝ) ^ n by rw [← pow_add, add_comm]]
+  field_simp [show (2 : ℝ) ^ a ≠ 0 by positivity, show (3 : ℝ) ^ a ≠ 0 by positivity]
 
-/-- Euler transform value `∑_{k=0}^d p^k (Δ^k f)(0)`. -/
-private def eulerVal (p d : ℕ) (f : ℤ → ℤ) : ℤ :=
-  ∑ k ∈ Finset.range (d + 1), (p : ℤ) ^ k * fwdDiff k f 0
+private noncomputable def evenPoly (j : ℕ) : Polynomial ℚ :=
+  Polynomial.C (2 / ((2 * j).factorial : ℚ)) * Polynomial.X *
+    ∏ i ∈ Ico 1 j, (Polynomial.X - Polynomial.C ((i : ℚ) ^ 2))
 
-private lemma eulerVal_sub (p d : ℕ) (f g : ℤ → ℤ) :
-    eulerVal p d (fun n => f n - g n) = eulerVal p d f - eulerVal p d g := by
-  simp only [eulerVal, fwdDiff_sub, mul_sub, Finset.sum_sub_distrib]
+private lemma natDegree_evenPoly_le {j : ℕ} (hj : 1 ≤ j) : (evenPoly j).natDegree ≤ j := by
+  have h1 : (Polynomial.C (2 / ((2 * j).factorial : ℚ)) * Polynomial.X).natDegree ≤ 1 :=
+    (Polynomial.natDegree_C_mul_le _ _).trans (by simp)
+  have h2 : (∏ i ∈ Ico 1 j, (Polynomial.X - Polynomial.C ((i : ℚ) ^ 2))).natDegree ≤ j - 1 :=
+    (Polynomial.natDegree_prod_le _ _).trans (by
+      simp only [Polynomial.natDegree_X_sub_C, sum_const, Nat.card_Ico, smul_eq_mul, mul_one, le_refl])
+  exact (Polynomial.natDegree_mul_le).trans (by omega)
 
-private lemma eulerVal_succ_of_zero {p d : ℕ} {f : ℤ → ℤ}
-    (hf : fwdDiff (d + 1) f = fun _ => 0) :
-    eulerVal p (d + 1) f = eulerVal p d f := by
-  simp only [eulerVal, Finset.sum_range_succ, hf, mul_zero, add_zero]
+private lemma descFactorial_odd_eq (n : ℕ) : ∀ j : ℕ, 1 ≤ j → j ≤ n →
+    ((n + j - 1).descFactorial (2 * j - 1) : ℚ) =
+      (n : ℚ) * ∏ i ∈ Ico 1 j, ((n : ℚ) ^ 2 - (i : ℚ) ^ 2)
+  | 0, hj, _ => by omega
+  | 1, _, _ => by simp
+  | j + 2, _, hjn => by
+    have ih := descFactorial_odd_eq n (j + 1) (by omega) (by omega)
+    have hstep : (n + (j + 2) - 1).descFactorial (2 * (j + 2) - 1) =
+        (n + j + 1) * (n - (j + 1)) * (n + (j + 1) - 1).descFactorial (2 * (j + 1) - 1) := by
+      rw [show n + (j + 2) - 1 = (n + j) + 1 by omega,
+        show 2 * (j + 2) - 1 = (2 * j + 2) + 1 by omega,
+        Nat.succ_descFactorial_succ, Nat.descFactorial_succ,
+        show n + j - (2 * j + 1) = n - (j + 1) by omega,
+        show n + (j + 1) - 1 = n + j by omega,
+        show 2 * (j + 1) - 1 = 2 * j + 1 by omega]
+      ring
+    rw [hstep, Nat.cast_mul, Nat.cast_mul, ih,
+      show Ico 1 (j + 2) = insert (j + 1) (Ico 1 (j + 1)) by ext; simp; omega,
+      prod_insert (by simp), Nat.cast_sub (by omega : j + 1 ≤ n)]
+    push_cast; ring
 
-private lemma eulerVal_rec {p d : ℕ} {f : ℤ → ℤ}
-    (hf : fwdDiff (d + 1) f = fun _ => 0) :
-    eulerVal p d f = f 0 + (p : ℤ) * eulerVal p d (Δ f) := by
-  rw [← eulerVal_succ_of_zero hf]
-  unfold eulerVal
-  rw [Finset.sum_range_succ']
-  simp only [pow_zero, one_mul, fwdDiff, Finset.mul_sum]
-  rw [add_comm]
-  congr 1
-  refine Finset.sum_congr rfl (fun k _ => ?_)
-  rw [pow_succ', mul_assoc]
+private lemma eval_evenPoly {j : ℕ} (hj : 1 ≤ j) (n : ℕ) :
+    (evenPoly j).eval ((n : ℚ) ^ 2) =
+      (((n + j).choose (2 * j) + (n + j - 1).choose (2 * j) : ℕ) : ℚ) := by
+  unfold evenPoly
+  rw [Polynomial.eval_mul, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
+    Polynomial.eval_prod]
+  simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+  by_cases h : n < j
+  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega), add_zero,
+      Nat.cast_zero]
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp
+    · rw [prod_eq_zero (mem_Ico.mpr ⟨hn, h⟩) (sub_self _), mul_zero]
+  · have hle : j ≤ n := not_lt.mp h
+    have hfac_ne : ((2 * j).factorial : ℚ) ≠ 0 := by positivity
+    apply mul_left_cancel₀ hfac_ne
+    have hsum : ((2 * j).factorial : ℚ) *
+        (((n + j).choose (2 * j) + (n + j - 1).choose (2 * j) : ℕ) : ℚ) =
+        ((n + j).descFactorial (2 * j) + (n + j - 1).descFactorial (2 * j) : ℚ) := by
+      rw [Nat.cast_add, mul_add, ← Nat.cast_mul, ← Nat.cast_mul,
+        ← Nat.descFactorial_eq_factorial_mul_choose, ← Nat.descFactorial_eq_factorial_mul_choose]
+    have hdesc : ((n + j).descFactorial (2 * j) + (n + j - 1).descFactorial (2 * j) : ℚ) =
+        2 * (n : ℚ) * ((n + j - 1).descFactorial (2 * j - 1) : ℚ) := by
+      have h1 : (n + j).descFactorial (2 * j) =
+          (n + j) * (n + j - 1).descFactorial (2 * j - 1) := by
+        conv_lhs => rw [show n + j = (n + j - 1) + 1 by omega, show 2 * j = (2 * j - 1) + 1 by omega]
+        rw [Nat.succ_descFactorial_succ, show n + j - 1 + 1 = n + j by omega]
+      have h2 : (n + j - 1).descFactorial (2 * j) =
+          (n - j) * (n + j - 1).descFactorial (2 * j - 1) := by
+        conv_lhs => rw [show 2 * j = (2 * j - 1) + 1 by omega]
+        rw [Nat.descFactorial_succ, show n + j - 1 - (2 * j - 1) = n - j by omega, mul_comm]
+      rw [h1, h2, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hle]
+      push_cast; ring
+    rw [hsum, hdesc, descFactorial_odd_eq n j hj hle]
+    field_simp [hfac_ne]
 
-private lemma eulerVal_shift_rec {p d : ℕ} {f : ℤ → ℤ}
-    (hf : fwdDiff (d + 1) f = fun _ => 0) :
-    ((p : ℤ) + 1) * eulerVal p d f - (p : ℤ) * eulerVal p d (shift f) = f 0 := by
-  have hrec := eulerVal_rec (p := p) hf
-  have hΔ : Δ f = fun n => shift f n - f n := rfl
-  rw [hΔ, eulerVal_sub] at hrec
-  linarith
-
-private lemma dvd_eulerVal_add_shift {p d : ℕ} {f : ℤ → ℤ}
-    (hf : fwdDiff (d + 1) f = fun _ => 0) :
-    (2 * (p : ℤ) + 1) ∣ (eulerVal p d f + eulerVal p d (shift f) - 2 * f 0) := by
-  have h := eulerVal_shift_rec (p := p) hf
-  refine ⟨eulerVal p d (shift f) - eulerVal p d f, ?_⟩
-  linarith
-
-private lemma dvd_eulerVal_sub_shift_ref (p : ℕ) :
-    ∀ d : ℕ, ∀ f : ℤ → ℤ, fwdDiff (d + 1) f = (fun _ => 0) →
-      (2 * (p : ℤ) + 1) ∣ (eulerVal p d f - eulerVal p d (shift (ref f))) := by
-  intro d
-  induction d with
-  | zero =>
-    intro f hf
-    have hconst : ∀ n : ℤ, f (n + 1) = f n := by
+private lemma even_poly_expand : ∀ t u : ℕ, 1 ≤ u → ∀ Q : Polynomial ℚ,
+    Q.natDegree < u + t → (∀ i < u, Q.eval ((i : ℚ) ^ 2) = 0) →
+    (∀ n : ℕ, ∃ z : ℤ, Q.eval ((n : ℚ) ^ 2) = (z : ℚ)) →
+    ∃ c : ℕ → ℤ, ∀ n : ℕ, Q.eval ((n : ℚ) ^ 2) =
+      ∑ j ∈ Ico u (u + t), (c j : ℚ) *
+        (((n + j).choose (2 * j) + (n + j - 1).choose (2 * j) : ℕ) : ℚ)
+  | 0, u, _, Q, hdeg, hroot, _ => by
+    have hQ0 : Q = 0 := by
+      apply Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero' Q
+        ((range u).image (fun i : ℕ => (i : ℚ) ^ 2))
+      · intro x hx
+        rcases mem_image.mp hx with ⟨i, hi, rfl⟩
+        exact hroot i (mem_range.mp hi)
+      · rw [card_image_of_injective _ (fun a b h => by
+          have : (a : ℚ) ^ 2 = (b : ℚ) ^ 2 := h
+          have : a ^ 2 = b ^ 2 := by exact_mod_cast this
+          nlinarith), card_range]
+        omega
+    exact ⟨fun _ => 0, fun n => by simp [hQ0]⟩
+  | t + 1, u, hu, Q, hdeg, hroot, hint => by
+    obtain ⟨cu, hcu⟩ := hint u
+    let Q' : Polynomial ℚ := Q - Polynomial.C (cu : ℚ) * evenPoly u
+    have hdeg' : Q'.natDegree < (u + 1) + t := by
+      have h1 : (Polynomial.C (cu : ℚ) * evenPoly u).natDegree ≤ u :=
+        (Polynomial.natDegree_C_mul_le _ _).trans (natDegree_evenPoly_le hu)
+      exact lt_of_le_of_lt (Polynomial.natDegree_sub_le _ _) (max_lt (by omega) (by omega))
+    have hroot' : ∀ i < u + 1, Q'.eval ((i : ℚ) ^ 2) = 0 := by
+      intro i hi
+      simp only [Q', Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C, eval_evenPoly hu]
+      rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp hi) with hlt | rfl
+      · rw [hroot i hlt, Nat.choose_eq_zero_of_lt (by omega),
+          Nat.choose_eq_zero_of_lt (by omega), add_zero, Nat.cast_zero, mul_zero, sub_zero]
+      · rw [hcu, show i + i = 2 * i by omega, Nat.choose_self,
+          Nat.choose_eq_zero_of_lt (by omega : 2 * i - 1 < 2 * i), add_zero, Nat.cast_one,
+          mul_one, sub_self]
+    have hint' : ∀ n : ℕ, ∃ z : ℤ, Q'.eval ((n : ℚ) ^ 2) = (z : ℚ) := by
       intro n
-      have h0 := congr_fun hf n
-      dsimp [fwdDiff, Δ] at h0
-      linarith
-    have hf1 : f (-1) = f 0 := by
-      have := hconst (-1)
-      simpa using this.symm
-    have hval : eulerVal p 0 f - eulerVal p 0 (shift (ref f)) = 0 := by
-      simp [eulerVal, fwdDiff, shift, ref, hf1]
-    rw [hval]
-    exact dvd_zero _
-  | succ d ih =>
-    intro f hf
-    have hΔf : fwdDiff (d + 1) (Δ f) = fun _ => 0 := hf
-    have hSf : fwdDiff (d + 2) (shift f) = fun _ => 0 := by
-      rw [fwdDiff_shift, hf]; rfl
-    have hrf : fwdDiff (d + 2) (ref f) = fun _ => 0 := by
-      ext n; rw [fwdDiff_ref, hf]; simp
-    have hSrf : fwdDiff (d + 2) (shift (ref f)) = fun _ => 0 := by
-      rw [fwdDiff_shift, hrf]; rfl
-    have hih : (2 * (p : ℤ) + 1) ∣ (eulerVal p d (Δ f) - eulerVal p d (shift (ref (Δ f)))) :=
-      ih (Δ f) hΔf
-    have hΔ_sref : fwdDiff (d + 1) (shift (ref (Δ f))) = fun _ => 0 := by
-      rw [fwdDiff_shift]
-      ext n; dsimp [shift]; rw [fwdDiff_ref, hΔf]; simp
-    have hih' : (2 * (p : ℤ) + 1) ∣
-        (eulerVal p (d + 1) (Δ f) - eulerVal p (d + 1) (shift (ref (Δ f)))) := by
-      rw [eulerVal_succ_of_zero hΔf, eulerVal_succ_of_zero hΔ_sref]
-      exact hih
-    -- Note `shift (ref (Δ f)) = fun n => ref f n - shift (ref f) n`!
-    have hsrΔ : shift (ref (Δ f)) = fun n => ref f n - shift (ref f) n := by
-      ext n
-      dsimp [shift, ref, Δ]
-      have h1 : -(n + 1) + 1 = -n := by ring
-      rw [h1]
-    have hΔ_eq : eulerVal p (d + 1) (Δ f) =
-        eulerVal p (d + 1) (shift f) - eulerVal p (d + 1) f :=
-      eulerVal_sub p (d + 1) (shift f) f
-    have hsrΔ_eq : eulerVal p (d + 1) (shift (ref (Δ f))) =
-        eulerVal p (d + 1) (ref f) - eulerVal p (d + 1) (shift (ref f)) := by
-      rw [hsrΔ]; exact eulerVal_sub p (d + 1) (ref f) (shift (ref f))
-    rw [hΔ_eq, hsrΔ_eq] at hih'
-    have h1 := dvd_eulerVal_add_shift (p := p) hf
-    have h2 := dvd_eulerVal_add_shift (p := p) hrf
-    have href0 : ref f 0 = f 0 := by simp [ref]
-    rw [href0] at h2
-    have h2K : (2 * (p : ℤ) + 1) ∣ (2 * (eulerVal p (d + 1) f - eulerVal p (d + 1) (shift (ref f)))) := by
-      have hcomb := dvd_sub (dvd_sub h1 h2) hih'
-      have heq : 2 * (eulerVal p (d + 1) f - eulerVal p (d + 1) (shift (ref f))) =
-          ((eulerVal p (d + 1) f + eulerVal p (d + 1) (shift f) - 2 * f 0) -
-            (eulerVal p (d + 1) (ref f) + eulerVal p (d + 1) (shift (ref f)) - 2 * f 0)) -
-          ((eulerVal p (d + 1) (shift f) - eulerVal p (d + 1) f) -
-            (eulerVal p (d + 1) (ref f) - eulerVal p (d + 1) (shift (ref f)))) := by ring
-      rw [heq]
-      exact hcomb
-    have hcop : IsCoprime (2 * (p : ℤ) + 1) 2 := ⟨-1, (p : ℤ) + 1, by ring⟩
-    exact hcop.dvd_of_dvd_mul_left h2K
-
-private lemma dvd_eulerVal_even {p d : ℕ} {f : ℤ → ℤ}
-    (hf : fwdDiff (d + 1) f = fun _ => 0)
-    (heven : ref f = f) (h0 : f 0 = 0) :
-    ((p : ℤ) * (2 * (p : ℤ) + 1)) ∣ eulerVal p d f := by
-  have hdvd_p : (p : ℤ) ∣ eulerVal p d f := by
-    unfold eulerVal
-    rw [Finset.sum_range_succ']
-    simp only [pow_zero, one_mul, fwdDiff, h0, add_zero]
-    refine Finset.dvd_sum (fun k _ => ?_)
-    rw [pow_succ', mul_assoc]
-    exact dvd_mul_right _ _
-  have hdvd_M : (2 * (p : ℤ) + 1) ∣ eulerVal p d f := by
-    have h1 := dvd_eulerVal_add_shift (p := p) hf
-    rw [h0, mul_zero, sub_zero] at h1
-    have h2 := dvd_eulerVal_sub_shift_ref p d f hf
-    rw [heven] at h2
-    have h2A : (2 * (p : ℤ) + 1) ∣ (2 * eulerVal p d f) := by
-      have hcomb := dvd_add h1 h2
-      have heq : 2 * eulerVal p d f =
-          (eulerVal p d f + eulerVal p d (shift f)) +
-          (eulerVal p d f - eulerVal p d (shift f)) := by ring
-      rw [heq]
-      exact hcomb
-    have hcop : IsCoprime (2 * (p : ℤ) + 1) 2 := ⟨-1, (p : ℤ) + 1, by ring⟩
-    exact hcop.dvd_of_dvd_mul_left h2A
-  have hcop : IsCoprime (p : ℤ) (2 * (p : ℤ) + 1) := ⟨-2, 1, by ring⟩
-  exact hcop.mul_dvd hdvd_p hdvd_M
-
-/-- Every `f : ℤ → ℤ` with `Δ^(d+1) f = 0` is polynomially bounded on `ℕ`, hence
-`n ↦ f(n) * (p / (p + 1))^n` is summable. -/
-private lemma summable_of_fwdDiff_zero (p : ℕ) :
-    ∀ d : ℕ, ∀ f : ℤ → ℤ, fwdDiff (d + 1) f = (fun _ => 0) →
-      Summable (fun n : ℕ => (f n : ℝ) * ((p : ℝ) / ((p : ℝ) + 1)) ^ n) := by
-  have hr0 : (0 : ℝ) ≤ (p : ℝ) / ((p : ℝ) + 1) := by positivity
-  have hr1 : (p : ℝ) / ((p : ℝ) + 1) < 1 := by
-    rw [div_lt_one (by positivity)]; linarith
-  have hnorm : ‖(p : ℝ) / ((p : ℝ) + 1)‖ < 1 := by
-    rw [Real.norm_of_nonneg hr0]; exact hr1
-  have hpoly_bound : ∀ d : ℕ, ∀ f : ℤ → ℤ, fwdDiff (d + 1) f = (fun _ => 0) →
-      ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, ‖(f n : ℝ)‖ ≤ C * ((n : ℝ) + 1) ^ d := by
-    intro d
-    induction d with
-    | zero =>
-      intro f hf
-      have hconst : ∀ n : ℕ, f n = f 0 := by
-        intro n
-        induction n with
-        | zero => rfl
-        | succ n ihn =>
-          have h0 := congr_fun hf n
-          dsimp [fwdDiff, Δ] at h0
-          push_cast; linarith
-      refine ⟨‖(f 0 : ℝ)‖, norm_nonneg _, fun n => ?_⟩
-      rw [hconst n, pow_zero, mul_one]
-    | succ d ih =>
-      intro f hf
-      obtain ⟨C, hC0, hC⟩ := ih (Δ f) hf
-      refine ⟨‖(f 0 : ℝ)‖ + C, add_nonneg (norm_nonneg _) hC0, fun n => ?_⟩
-      have htele : (f n : ℝ) = (f 0 : ℝ) + ∑ k ∈ Finset.range n, (Δ f k : ℝ) := by
-        induction n with
-        | zero => simp
-        | succ n ihn =>
-          rw [Finset.sum_range_succ, ← add_assoc, ← ihn]
-          dsimp [Δ]; push_cast; ring
-      rw [htele]
-      have hsum_le : ‖∑ k ∈ Finset.range n, (Δ f k : ℝ)‖ ≤ C * (n : ℝ) * ((n : ℝ) + 1) ^ d := by
-        calc ‖∑ k ∈ Finset.range n, (Δ f k : ℝ)‖
-            ≤ ∑ k ∈ Finset.range n, ‖(Δ f k : ℝ)‖ := norm_sum_le _ _
-          _ ≤ ∑ k ∈ Finset.range n, C * ((k : ℝ) + 1) ^ d :=
-              Finset.sum_le_sum (fun k _ => hC k)
-          _ ≤ ∑ _k ∈ Finset.range n, C * ((n : ℝ) + 1) ^ d := by
-              refine Finset.sum_le_sum (fun k hk => ?_)
-              have hkn : (k : ℝ) ≤ n := Nat.cast_le.mpr (le_of_lt (Finset.mem_range.mp hk))
-              exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith) d) hC0
-          _ = C * (n : ℝ) * ((n : ℝ) + 1) ^ d := by
-              rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
-      have h1 : (1 : ℝ) ≤ ((n : ℝ) + 1) ^ (d + 1) := one_le_pow₀ (by linarith)
-      calc ‖(f 0 : ℝ) + ∑ k ∈ Finset.range n, (Δ f k : ℝ)‖
-          ≤ ‖(f 0 : ℝ)‖ + ‖∑ k ∈ Finset.range n, (Δ f k : ℝ)‖ := norm_add_le _ _
-        _ ≤ ‖(f 0 : ℝ)‖ * ((n : ℝ) + 1) ^ (d + 1) + C * (n : ℝ) * ((n : ℝ) + 1) ^ d := by
-            have := mul_le_mul_of_nonneg_left h1 (norm_nonneg (f 0 : ℝ))
-            linarith
-        _ ≤ ‖(f 0 : ℝ)‖ * ((n : ℝ) + 1) ^ (d + 1) + C * ((n : ℝ) + 1) * ((n : ℝ) + 1) ^ d := by
-            have : (n : ℝ) ≤ (n : ℝ) + 1 := by linarith
-            have hpow : (0 : ℝ) ≤ ((n : ℝ) + 1) ^ d := by positivity
-            nlinarith
-        _ = (‖(f 0 : ℝ)‖ + C) * ((n : ℝ) + 1) ^ (d + 1) := by rw [pow_succ']; ring
-  intro d f hf
-  obtain ⟨C, hC0, hC⟩ := hpoly_bound d f hf
-  have hsum_maj : Summable (fun n : ℕ =>
-      C * (((n : ℝ) + 1) ^ d * ((p : ℝ) / ((p : ℝ) + 1)) ^ n)) := by
-    have hpow : Summable (fun n : ℕ =>
-        ∑ j ∈ Finset.range (d + 1), (d.choose j : ℝ) * ((n : ℝ) ^ j * ((p : ℝ) / ((p : ℝ) + 1)) ^ n)) := by
-      refine summable_sum (fun j _ => ?_)
-      exact (summable_pow_mul_geometric_of_norm_lt_one j hnorm).mul_left _
-    have heq : (fun n : ℕ => C * (((n : ℝ) + 1) ^ d * ((p : ℝ) / ((p : ℝ) + 1)) ^ n)) =
-        fun n : ℕ => C * ∑ j ∈ Finset.range (d + 1),
-          (d.choose j : ℝ) * ((n : ℝ) ^ j * ((p : ℝ) / ((p : ℝ) + 1)) ^ n) := by
-      ext n
-      congr 1
-      rw [add_pow, Finset.sum_mul]
-      refine Finset.sum_congr rfl (fun j _ => ?_)
-      rw [one_pow, mul_one]; ring
-    rw [heq]
-    exact hpow.mul_left C
-  refine Summable.of_norm_bounded hsum_maj (fun n => ?_)
-  rw [norm_mul, norm_pow, Real.norm_of_nonneg hr0, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (hC n) (pow_nonneg hr0 n)
-
-private lemma hasSum_eulerVal (p : ℕ) :
-    ∀ d : ℕ, ∀ f : ℤ → ℤ, fwdDiff (d + 1) f = (fun _ => 0) →
-      HasSum (fun n : ℕ => (p : ℝ) ^ n * (f n : ℝ) / ((p : ℝ) + 1) ^ (n + 1))
-        (eulerVal p d f : ℝ) := by
-  have hq : (0 : ℝ) < (p : ℝ) + 1 := by positivity
-  have hr0 : (0 : ℝ) ≤ (p : ℝ) / ((p : ℝ) + 1) := by positivity
-  have hr1 : (p : ℝ) / ((p : ℝ) + 1) < 1 := by rw [div_lt_one hq]; linarith
-  intro d
-  induction d with
-  | zero =>
-    intro f hf
-    have hconst : ∀ n : ℕ, f n = f 0 := by
-      intro n
-      induction n with
-      | zero => rfl
-      | succ n ihn =>
-        have h0 := congr_fun hf n
-        dsimp [fwdDiff, Δ] at h0
-        push_cast; linarith
-    have hgeom := hasSum_geometric_of_lt_one hr0 hr1
-    have hmul := hgeom.mul_left ((f 0 : ℝ) / ((p : ℝ) + 1))
-    have hval : (f 0 : ℝ) / ((p : ℝ) + 1) * (1 - (p : ℝ) / ((p : ℝ) + 1))⁻¹ =
-        (eulerVal p 0 f : ℝ) := by
-      simp [eulerVal, fwdDiff]
-      field_simp <;> ring
-    rw [hval] at hmul
-    refine hmul.congr_fun (fun n => ?_)
-    rw [hconst n, div_pow, pow_succ]
-    field_simp
-  | succ d ih =>
-    intro f hf
-    have hΔ := ih (Δ f) hf
-    let a : ℕ → ℝ := fun n => (f n : ℝ) * ((p : ℝ) / ((p : ℝ) + 1)) ^ n
-    have hsum_a : Summable a := summable_of_fwdDiff_zero p (d + 1) f hf
-    have ha0 : HasSum a (∑' n, a n) := hsum_a.hasSum
-    have ha1 : HasSum (fun n => a (n + 1)) ((∑' n, a n) - a 0) := by
-      have h := (hasSum_nat_add_iff' (f := a) 1).mpr ha0
-      simpa using h
-    have htele : HasSum (fun n => a n - a (n + 1)) (a 0) := by
-      have h := ha0.sub ha1
-      simpa using h
-    have hcomb := htele.add (hΔ.mul_left (p : ℝ))
-    have hsum_eq : a 0 + (p : ℝ) * (eulerVal p d (Δ f) : ℝ) = (eulerVal p (d + 1) f : ℝ) := by
-      have hrec := congrArg (Int.cast (R := ℝ)) (eulerVal_rec (p := p) hf)
-      rw [eulerVal_succ_of_zero (p := p) (d := d) (f := Δ f) hf] at hrec
-      simpa [a] using hrec.symm
-    rw [hsum_eq] at hcomb
-    refine hcomb.congr_fun (fun n => ?_)
-    dsimp [a, Δ]
-    push_cast
-    rw [div_pow, div_pow, pow_succ, pow_succ]
-    field_simp
-    ring
-
-private lemma choose_sq_fwdDiff_zero (m : ℕ) :
-    fwdDiff (2 * m + 1) (fun z : ℤ => (Nat.choose (z.natAbs ^ 2) m : ℤ)) = fun _ => 0 := by
-  let P : Polynomial ℤ := ∏ j ∈ Finset.range m, (Polynomial.X ^ 2 - Polynomial.C (j : ℤ))
-  have hdeg : P.natDegree ≤ 2 * m := by
-    calc P.natDegree
-        ≤ ∑ j ∈ Finset.range m, (Polynomial.X ^ 2 - Polynomial.C (j : ℤ)).natDegree :=
-          Polynomial.natDegree_prod_le _ _
-      _ ≤ ∑ _j ∈ Finset.range m, 2 := by
-          refine Finset.sum_le_sum (fun j _ => ?_)
-          exact le_trans (Polynomial.natDegree_sub_le _ _) (by simp)
-      _ = 2 * m := by simp [mul_comm]
-  have hmul : (fun z : ℤ => (m.factorial : ℤ) * (Nat.choose (z.natAbs ^ 2) m : ℤ)) =
-      fun z : ℤ => P.eval z := by
-    ext z
-    dsimp [P]
-    rw [Polynomial.eval_prod]
-    rw [← Nat.cast_mul, ← Nat.descFactorial_eq_factorial_mul_choose,
-      ← descPochhammer_eval_eq_descFactorial (R := ℤ), descPochhammer_eval_eq_prod_range]
-    simp [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
-  have h0 : fwdDiff (2 * m + 1) (fun z : ℤ => (m.factorial : ℤ) * (Nat.choose (z.natAbs ^ 2) m : ℤ)) =
-      fun _ => 0 := by
-    rw [hmul]; exact fwdDiff_poly_eq_zero P (2 * m) hdeg
-  rw [fwdDiff_const_mul] at h0
-  ext z
-  have hz := congr_fun h0 z
-  have hfac : (m.factorial : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-  exact (mul_eq_zero.mp hz).resolve_left hfac
+      obtain ⟨z, hz⟩ := hint n
+      refine ⟨z - cu * ((n + u).choose (2 * u) + (n + u - 1).choose (2 * u) : ℕ), ?_⟩
+      simp only [Q', Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C, eval_evenPoly hu, hz]
+      push_cast; ring
+    obtain ⟨c', hc'⟩ := even_poly_expand t (u + 1) (by omega) Q' hdeg' hroot' hint'
+    refine ⟨fun j => if j = u then cu else c' j, fun n => ?_⟩
+    have hQ : Q.eval ((n : ℚ) ^ 2) =
+        (cu : ℚ) * (((n + u).choose (2 * u) + (n + u - 1).choose (2 * u) : ℕ) : ℚ) +
+          Q'.eval ((n : ℚ) ^ 2) := by
+      simp [Q', eval_evenPoly hu]
+    rw [hQ, hc' n, show u + (t + 1) = (u + 1) + t by omega,
+      sum_eq_sum_Ico_succ_bot (by omega : u < (u + 1) + t)]
+    simp only [ite_true]
+    congr 1
+    refine sum_congr rfl fun j hj => ?_
+    rw [if_neg (by have := (mem_Ico.mp hj).1; omega)]
 
 private lemma prove_a301310 (m : ℕ) (hm : 1 ≤ m) :
     ∃ k : ℕ, HasSum (fun n : ℕ => (2 : ℝ) ^ n * (Nat.choose (n ^ 2) m : ℝ) / (3 : ℝ) ^ (n + 1))
       ((10 * k : ℕ) : ℝ) := by
-  let f : ℤ → ℤ := fun z => (Nat.choose (z.natAbs ^ 2) m : ℤ)
-  have hf : fwdDiff (2 * m + 1) f = fun _ => 0 := choose_sq_fwdDiff_zero m
-  have heven : ref f = f := by
-    ext z; simp [ref, f]
-  have hf0 : f 0 = 0 := by
-    dsimp [f]; rw [Nat.choose_eq_zero_of_lt (by omega)]; rfl
-  have hdvd : (10 : ℤ) ∣ eulerVal 2 (2 * m) f := by
-    simpa using dvd_eulerVal_even (p := 2) hf heven hf0
-  have hsum := hasSum_eulerVal 2 (2 * m) f hf
-  have hsum' : HasSum (fun n : ℕ => (2 : ℝ) ^ n * (Nat.choose (n ^ 2) m : ℝ) / (3 : ℝ) ^ (n + 1))
-      (eulerVal 2 (2 * m) f : ℝ) := by
-    refine hsum.congr_fun (fun n => ?_)
-    norm_num [f]
-  have hnonneg : (0 : ℝ) ≤ (eulerVal 2 (2 * m) f : ℝ) :=
-    hsum'.nonneg (fun n => by positivity)
-  have heul_nn : 0 ≤ eulerVal 2 (2 * m) f := by exact_mod_cast hnonneg
-  obtain ⟨q, hq⟩ := hdvd
-  have hq_nn : 0 ≤ q := by omega
-  refine ⟨q.toNat, ?_⟩
-  have hcast : ((10 * q.toNat : ℕ) : ℝ) = (eulerVal 2 (2 * m) f : ℝ) := by
-    rw [hq]
-    have : (q.toNat : ℤ) = q := Int.toNat_of_nonneg hq_nn
-    exact_mod_cast congr_arg (10 * ·) this
+  let P : Polynomial ℚ := Polynomial.C ((m.factorial : ℚ)⁻¹) * descPochhammer ℚ m
+  have hP : ∀ n : ℕ, P.eval ((n : ℚ) ^ 2) = (((n ^ 2).choose m : ℕ) : ℚ) := by
+    intro n
+    rw [Nat.cast_choose_eq_descPochhammer_div (K := ℚ)]
+    simp [P, div_eq_inv_mul]
+  have hdegP : P.natDegree ≤ m :=
+    (Polynomial.natDegree_C_mul_le _ _).trans (by rw [descPochhammer_natDegree])
+  obtain ⟨c, hc⟩ := even_poly_expand m 1 le_rfl P (lt_of_le_of_lt hdegP (by omega))
+    (fun i hi => by
+      have hi0 : i = 0 := by omega
+      rw [hi0, hP 0, show 0 ^ 2 = 0 by norm_num, Nat.choose_eq_zero_of_lt hm, Nat.cast_zero])
+    (fun n => ⟨((n ^ 2).choose m : ℕ), by simpa using hP n⟩)
+  let z : ℤ := ∑ j ∈ Ico 1 (1 + m), c j * ((2 : ℤ) ^ (j - 1) * (3 : ℤ) ^ (j - 1))
+  have hz : HasSum (fun n : ℕ => (2 : ℝ) ^ n * ((n ^ 2).choose m : ℝ) / (3 : ℝ) ^ (n + 1))
+      ((10 * z : ℤ) : ℝ) := by
+    have hsum : HasSum (fun n : ℕ => ∑ j ∈ Ico 1 (1 + m),
+        (c j : ℝ) * ((2 : ℝ) ^ n * (((n + j).choose (2 * j) + (n + j - 1).choose (2 * j) : ℕ) : ℝ) /
+          (3 : ℝ) ^ (n + 1)))
+        (∑ j ∈ Ico 1 (1 + m), (c j : ℝ) * ((3 : ℝ) ^ j * (2 : ℝ) ^ (2 * j - j) +
+          (3 : ℝ) ^ (j - 1) * (2 : ℝ) ^ (2 * j - (j - 1)))) := by
+      refine hasSum_sum fun j hj => ?_
+      have hj1 : 1 ≤ j := (mem_Ico.mp hj).1
+      have h1 := hasSum_choose_add_23 (a := j) (d := 2 * j) (by omega)
+      have h2 := hasSum_choose_add_23 (a := j - 1) (d := 2 * j) (by omega)
+      refine ((h1.add h2).mul_left (c j : ℝ)).congr_fun fun n => ?_
+      rw [show n + j - 1 = n + (j - 1) by omega, Nat.cast_add, mul_add, add_div]
+    have hval : ∑ j ∈ Ico 1 (1 + m), (c j : ℝ) * ((3 : ℝ) ^ j * (2 : ℝ) ^ (2 * j - j) +
+        (3 : ℝ) ^ (j - 1) * (2 : ℝ) ^ (2 * j - (j - 1))) = ((10 * z : ℤ) : ℝ) := by
+      dsimp only [z]
+      push_cast [mul_sum]
+      refine sum_congr rfl fun j hj => ?_
+      have hj1 : 1 ≤ j := (mem_Ico.mp hj).1
+      rw [show (3 : ℝ) ^ j = 3 * (3 : ℝ) ^ (j - 1) by
+          conv_lhs => rw [← Nat.sub_add_cancel hj1, pow_succ, mul_comm],
+        show (2 : ℝ) ^ (2 * j - j) = 2 * (2 : ℝ) ^ (j - 1) by
+          rw [show 2 * j - j = (j - 1) + 1 by omega, pow_succ, mul_comm],
+        show (2 : ℝ) ^ (2 * j - (j - 1)) = 4 * (2 : ℝ) ^ (j - 1) by
+          rw [show 2 * j - (j - 1) = (j - 1) + 2 by omega, pow_add]; ring]
+      ring
+    rw [hval] at hsum
+    refine hsum.congr_fun fun n => ?_
+    have hq : (((n ^ 2).choose m : ℕ) : ℝ) =
+        ∑ j ∈ Ico 1 (1 + m), (c j : ℝ) *
+          (((n + j).choose (2 * j) + (n + j - 1).choose (2 * j) : ℕ) : ℝ) := by
+      have := congr_arg (Rat.cast (K := ℝ)) ((hP n).symm.trans (hc n))
+      simpa using this
+    rw [hq, mul_sum, sum_div]
+    refine sum_congr rfl fun j _ => by ring
+  have hnn : (0 : ℤ) ≤ 10 * z := by exact_mod_cast (hz.nonneg fun n => by positivity)
+  refine ⟨z.toNat, ?_⟩
+  have hcast : ((10 * z.toNat : ℕ) : ℝ) = ((10 * z : ℤ) : ℝ) := by
+    have : ((10 * z.toNat : ℕ) : ℤ) = 10 * z := by
+      rw [Nat.cast_mul, Int.toNat_of_nonneg (by omega)]; norm_num
+    rw [← this, Int.cast_natCast]
   rwa [hcast]
 
 end OMA.P_oeis_a301310

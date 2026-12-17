@@ -1,64 +1,30 @@
 import FormalConjectures.ErdosProblems.«23»
-import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
-/-! Twenty-five edge-disjoint pentagons in the balanced blow-up of the five-cycle.
-The Latin-square labeling follows the general blowupC5_tight proof by @steveDOTdigital. -/
-namespace OMA.AffinePentagons
+/-! The blow-up of the 5-cycle, pulled back from `cycleGraph 5` along the layer map.
+Each pentagon has a monochromatic side missing from the bipartite subgraph,
+and that side recovers its pentagon. -/
 
-open SimpleGraph
-
-abbrev Parameters := Fin 5 × Fin 5
-
-def encode : Parameters ≃ Fin 25 := finProdFinEquiv
-
-def layer (x : Fin 25) : Fin 5 := (encode.symm x).1
-
-def pentagonGraph : SimpleGraph (Fin 25) :=
-  fromRel fun x y => layer x + 1 = layer y
-
-def vertex (p : Parameters) (i : Fin 5) : Fin 25 :=
-  encode (i, ![p.1, p.2, p.1, p.2, p.1 + p.2] i)
-
-lemma layers_triangleFree : pentagonGraph.CliqueFree 3 := by
-  intro t ht
-  obtain ⟨x, y, z, hxy, hxz, hyz, _⟩ := is3Clique_iff.mp ht
-  simp only [pentagonGraph, fromRel_adj] at hxy hxz hyz
-  have incompatible : ∀ a b c : Fin 5,
-      (a + 1 = b ∨ b + 1 = a) → (a + 1 = c ∨ c + 1 = a) →
-      ¬ (b + 1 = c ∨ c + 1 = b) := by decide +kernel
-  exact incompatible _ _ _ hxy.2 hxz.2 hyz.2
-
-lemma adjacent : ∀ (p : Parameters) (i : Fin 5),
-    pentagonGraph.Adj (vertex p i) (vertex p (i + 1)) := by
-  simp only [pentagonGraph, fromRel_adj]
-  decide +kernel
-
-lemma recover {p q : Parameters} {i j : Fin 5}
-    (h : s(vertex p i, vertex p (i + 1)) = s(vertex q j, vertex q (j + 1))) : p = q := by
-  rcases Sym2.eq_iff.mp h with ⟨hx, hy⟩ | ⟨hx, hy⟩
-  all_goals
-    have h₁ := encode.injective hx
-    have h₂ := encode.injective hy
-    fin_cases i <;> fin_cases j <;> simp_all [vertex, Prod.ext_iff]
-
-lemma oddCycle : ∀ c : Fin 5 → Fin 2, ∃ i, c i = c (i + 1) := by decide +kernel
-
-end OMA.AffinePentagons
-
-open SimpleGraph OMA.AffinePentagons
+open SimpleGraph Finset
 
 theorem OMA.solution : type_of% @Erdos23.erdos_23.variants.n5_tight := by
   classical
-  refine ⟨pentagonGraph, layers_triangleFree, ?_⟩
-  intro H _ hBip
-  obtain ⟨c⟩ := hBip
-  refine (show 25 ≤ (Finset.univ : Finset Parameters).card by decide).trans ?_
-  apply Finset.card_le_card_of_forall_subsingleton fun p e =>
-    ∃ i, e = s(vertex p i, vertex p (i + 1))
+  let e : Fin 5 × Fin 5 ≃ Fin 25 := finProdFinEquiv
+  let v (p : Fin 5 × Fin 5) (i : Fin 5) := e (i, ![p.1, p.2, p.1, p.2, p.1 + p.2] i)
+  refine ⟨(cycleGraph 5).comap fun x => (e.symm x).1,
+    fun t h => (by
+    obtain ⟨a, b, c, x, y, z, -⟩ := is3Clique_iff.1 h
+    exact (by decide +kernel : ∀ a b c : Fin 5, (cycleGraph 5).Adj a b →
+      (cycleGraph 5).Adj a c → ¬(cycleGraph 5).Adj b c) _ _ _ x y z),
+    fun H _ ⟨c⟩ => ?_⟩
+  refine (le_of_eq (by simp : 25 = (univ : Finset (Fin 5 × Fin 5)).card)).trans ?_
+  apply card_le_card_of_forall_subsingleton fun p e => ∃ i, e = s(v p i, v p (i + 1))
   · intro p _
-    obtain ⟨i, hi⟩ := oddCycle (fun j => c (vertex p j))
-    exact ⟨_, Finset.mem_sdiff.mpr ⟨mem_edgeFinset.mpr (adjacent p i),
-      fun h => c.valid (mem_edgeFinset.mp h) hi⟩, i, rfl⟩
-  · rintro e _ p ⟨_, i, rfl⟩ q ⟨_, j, h⟩
-    exact recover h
+    obtain ⟨i, h⟩ := (by decide : ∀ f : Fin 5 → Fin 2, ∃ i, f i = f (i + 1)) (c ∘ v p)
+    refine ⟨_, ?_, i, rfl⟩
+    simp only [mem_sdiff, mem_edgeFinset]
+    refine ⟨?_, fun a => c.valid a h⟩
+    fin_cases i <;> simp [v, cycleGraph_adj] <;> decide
+  · rintro _ _ p ⟨_, i, rfl⟩ q ⟨_, j, h⟩
+    fin_cases i <;> fin_cases j <;> simp_all [v, Prod.ext_iff] <;> first
+      | exact (by decide : ∀ a b c d : Fin 5, b = d → a + b = c + d → a = c) _ _ _ _ h.1 h.2
+      | exact (by decide : ∀ a b c d : Fin 5, a + b = c + d → a = c → b = d) _ _ _ _ h.1 h.2

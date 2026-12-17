@@ -1,5 +1,4 @@
 import OMAReductions.R_arxiv_2603_15098_R1_H1_R1
-import Mathlib
 
 /-! Port of the disk-remainder argument in SliceReduction.circle_of_disk_remainder. -/
 open Set OMA.S_arxiv_2603_15098
@@ -22,5 +21,5 @@ theorem OMA.solution : OMA.R_arxiv_2603_15098_R1_H1_R1.H2 := by
       rw [connectedComponentIn_eq hi, ← connectedComponentIn_eq hz]
       exact mem_connectedComponentIn hp
     have hs := ht _ hsub isPreconnected_connectedComponentIn
-    exact Or.inl ⟨p, Set.Subset.antisymm (fun z hz => Set.mem_singleton_iff.mpr
-      (hs hz (mem_connectedComponentIn hp))) (singleton_subset_iff.mpr (mem_connectedComponentIn hp))⟩
+    exact Or.inl ⟨p, Set.eq_singleton_iff_unique_mem.mpr
+      ⟨mem_connectedComponentIn hp, fun z hz => hs hz (mem_connectedComponentIn hp)⟩⟩

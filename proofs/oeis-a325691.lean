@@ -35,14 +35,6 @@ theorem I3_shift (w : ℕ → ℕ → ℕ → ℕ) (r j : ℕ) :
   rw [show r + 3 - (j + 1 + u) - (j + 1) = r - (j + u) - j + 1 by omega,
     show j + 1 + u = j + u + 1 by omega]
 
-theorem H3_shift (w : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) :
-    H3 w (r + 3) (k + 1) = H3 (fun x y z => w (x + 1) (y + 1) (z + 1)) r k := by
-  unfold H3
-  rw [show (r + 3) / 3 + 1 - (k + 1) = r / 3 + 1 - k by omega]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [show k + 1 + s = k + s + 1 by omega]
-  exact I3_shift w r (k + s)
-
 theorem H3_peel (w : ℕ → ℕ → ℕ → ℕ) (r : ℕ) :
     H3 w (r + 3) 1 = H3 (fun x y z => w (x + 1) (y + 1) (z + 1)) r 1 + I3 w (r + 3) 1 := by
   unfold H3

@@ -1,15 +1,12 @@
 import OMAReductions.R_Erdos22_erdos_22_variants_fox_loh_zhao_R1
 import Mathlib
-
 /-! Step Erdos22.erdos_22.variants.fox_loh_zhao.R1.H1.
-
 Everything below up to `flz_seed_H1` is copied unchanged, with its credits, from the merged
 root proof `proofs/Erdos22.erdos_22.variants.fox_loh_zhao.lean` on main. Its final
 `OMA.solution` is dropped. `flz_seed_H1` repeats the root's `fox_loh_zhao_proof` verbatim up to
 the seed graph built by `exists_seed_on_fin` (with its two triangle-free sides). It stops there,
 before the densification: that seed already has the stated independence and edge bounds
 (constant `C = 100000`). -/
-
 /-!
 Self-contained proof of `Erdos22.erdos_22.variants.fox_loh_zhao`:
 for sufficiently large `n`, constructs a `K₄`-free graph on `Fin n` with at least `n^2 / 8`
@@ -19,14 +16,10 @@ edges and independence number `O(n * (log log n)^(3/2) / (log n)^(1/2))`, via:
 3. Direct unweighted Bollobás–Erdős twin seed on `Fin n` with `|A| ≤ (2d+1)^d ≤ n^(1/3)`;
 4. Deterministic greedy vertex-replacement densification pushing edge count to `≥ n^2 / 8`.
 -/
-
 open Filter SimpleGraph BigOperators
 open scoped Classical
-
 namespace Erdos22FLZ
-
 noncomputable section
-
 private lemma floor_mul_ge (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     a * b - a - b ≤ (Nat.floor a : ℝ) * (Nat.floor b : ℝ) := by
   by_cases ha1 : a ≤ 1
@@ -43,44 +36,27 @@ private lemma floor_mul_ge (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
       have ha' : 0 ≤ a - 1 := by linarith
       have hb' : 0 ≤ b - 1 := by linarith
       nlinarith
-
-
 private def ip {d : ℕ} (x y : Fin d → ℤ) : ℝ :=
   ∑ r : Fin d, (x r : ℝ) * (y r : ℝ)
-
 private def normSq {d : ℕ} (x : Fin d → ℤ) : ℝ :=
   ∑ r : Fin d, (x r : ℝ) ^ 2
-
-private lemma normSq_eq_ip {d : ℕ} (x : Fin d → ℤ) : normSq x = ip x x := by
-  simp only [normSq, ip, sq]
-
 private lemma normSq_nonneg {d : ℕ} (x : Fin d → ℤ) : 0 ≤ normSq x :=
   Finset.sum_nonneg fun _ _ => sq_nonneg _
-
 private lemma normSq_neg {d : ℕ} (x : Fin d → ℤ) : normSq (-x) = normSq x := by
   simp [normSq]
-
-private lemma ip_comm {d : ℕ} (x y : Fin d → ℤ) : ip x y = ip y x := by
-  simp only [ip]
-  refine Finset.sum_congr rfl fun r _ => mul_comm _ _
-
 private lemma ip_neg_right {d : ℕ} (x y : Fin d → ℤ) : ip x (-y) = -ip x y := by
   simp only [ip, Pi.neg_apply, Int.cast_neg, mul_neg, Finset.sum_neg_distrib]
-
 private lemma ip_add_left {d : ℕ} (x₁ x₂ y : Fin d → ℤ) :
     ip (x₁ + x₂) y = ip x₁ y + ip x₂ y := by
   simp only [ip, Pi.add_apply, Int.cast_add, add_mul, Finset.sum_add_distrib]
-
 private lemma ip_add_right {d : ℕ} (x y₁ y₂ : Fin d → ℤ) :
     ip x (y₁ + y₂) = ip x y₁ + ip x y₂ := by
   simp only [ip, Pi.add_apply, Int.cast_add, mul_add, Finset.sum_add_distrib]
-
 private lemma ip_sq_le_normSq_mul {d : ℕ} (x y : Fin d → ℤ) :
     (ip x y) ^ 2 ≤ normSq x * normSq y := by
   simpa [ip, normSq] using
     (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun r : Fin d => (x r : ℝ))
       (fun r : Fin d => (y r : ℝ)))
-
 private lemma normSq_triangle_bound {d : ℕ} (x y z : Fin d → ℤ) (C : ℝ)
     (hxy : normSq (x + y) ≤ 4 * C ^ 2)
     (hyz : normSq (y + z) ≤ 4 * C ^ 2)
@@ -99,18 +75,13 @@ private lemma normSq_triangle_bound {d : ℕ} (x y z : Fin d → ℤ) (C : ℝ)
     simp only [normSq, Pi.add_apply, Int.cast_add, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum fun r _ => hcoord r
   linarith
-
-
 /- ### Module 3A: Elementary 1D and d-D Discrete Prékopa–Leindler on `[-M, M]^d` -/
-
 private def segLen (p q : ℝ) (k : ℤ) : ℝ :=
   min q (max p ((k : ℝ) + 1)) - min q (max p (k : ℝ))
-
 private lemma segLen_nonneg (p q : ℝ) (k : ℤ) : 0 ≤ segLen p q k := by
   unfold segLen
   have h1 : max p (k : ℝ) ≤ max p ((k : ℝ) + 1) := max_le_max_left p (by linarith)
   linarith [min_le_min_left q h1]
-
 private lemma clamp_add (p r q t : ℝ) (hpr : p ≤ r) (hrq : r ≤ q) :
     min q (max p t) = min r (max p t) + min q (max r t) - r := by
   by_cases ht1 : t ≤ p
@@ -129,14 +100,12 @@ private lemma clamp_add (p r q t : ℝ) (hpr : p ≤ r) (hrq : r ≤ q) :
       · push Not at ht3
         rw [max_eq_right ht1.le, max_eq_right ht2.le, min_eq_left ht3.le, min_eq_left ht2.le]
         ring
-
 private lemma segLen_add (p r q : ℝ) (hpr : p ≤ r) (hrq : r ≤ q) (k : ℤ) :
     segLen p r k + segLen r q k = segLen p q k := by
   unfold segLen
   have h1 := clamp_add p r q ((k : ℝ) + 1) hpr hrq
   have h2 := clamp_add p r q (k : ℝ) hpr hrq
   linarith
-
 private lemma segLen_le_one (p q : ℝ) (_hpq : p ≤ q) (k : ℤ) : segLen p q k ≤ 1 := by
   unfold segLen
   have h1 : min q (max p ((k : ℝ) + 1)) ≤ min q (max p (k : ℝ) + 1) := by
@@ -149,7 +118,6 @@ private lemma segLen_le_one (p q : ℝ) (_hpq : p ≤ q) (k : ℤ) : segLen p q 
     · rw [min_eq_right h]
       exact min_le_right _ _
   linarith
-
 private lemma segLen_pos_imp {p q : ℝ} {k : ℤ} (h : 0 < segLen p q k) :
     p < (k : ℝ) + 1 ∧ (k : ℝ) < q := by
   unfold segLen at h
@@ -167,7 +135,6 @@ private lemma segLen_pos_imp {p q : ℝ} {k : ℤ} (h : 0 < segLen p q k) :
       min_eq_left (by linarith [le_max_right p ((k : ℝ) + 1)])
     rw [h1, h2] at h
     linarith
-
 private lemma sum_Icc_segLen (p q : ℝ) (a b : ℤ) (hab : a ≤ b) :
     ∑ k ∈ Finset.Icc a b, segLen p q k =
       min q (max p ((b : ℝ) + 1)) - min q (max p (a : ℝ)) := by
@@ -191,14 +158,11 @@ private lemma sum_Icc_segLen (p q : ℝ) (a b : ℤ) (hab : a ≤ b) :
     push_cast
     simp only [add_assoc]
     ring
-
 private def stepInt (S : Finset ℤ) (c : ℤ → ℝ) (p q : ℝ) : ℝ :=
   ∑ k ∈ S, c k * segLen p q k
-
 private lemma stepInt_nonneg (S : Finset ℤ) (c : ℤ → ℝ) (hc : ∀ k, 0 ≤ c k) (p q : ℝ) :
     0 ≤ stepInt S c p q :=
   Finset.sum_nonneg fun k _ => mul_nonneg (hc k) (segLen_nonneg p q k)
-
 private lemma stepInt_add (S : Finset ℤ) (c : ℤ → ℝ) (p r q : ℝ)
     (hpr : p ≤ r) (hrq : r ≤ q) :
     stepInt S c p r + stepInt S c r q = stepInt S c p q := by
@@ -206,7 +170,6 @@ private lemma stepInt_add (S : Finset ℤ) (c : ℤ → ℝ) (p r q : ℝ)
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [← mul_add, segLen_add p r q hpr hrq k]
-
 private lemma stepInt_mono (S : Finset ℤ) (c : ℤ → ℝ) (hc : ∀ k, 0 ≤ c k)
     (p₁ p₂ q₂ q₁ : ℝ) (hp : p₁ ≤ p₂) (h2 : p₂ ≤ q₂) (hq : q₂ ≤ q₁) :
     stepInt S c p₂ q₂ ≤ stepInt S c p₁ q₁ := by
@@ -215,7 +178,6 @@ private lemma stepInt_mono (S : Finset ℤ) (c : ℤ → ℝ) (hc : ∀ k, 0 ≤
   have hn1 := stepInt_nonneg S c hc p₁ p₂
   have hn2 := stepInt_nonneg S c hc q₂ q₁
   linarith
-
 private lemma stepInt_le_sum (S : Finset ℤ) (c : ℤ → ℝ) (hc : ∀ k, 0 ≤ c k)
     (p q : ℝ) (hpq : p ≤ q) :
     stepInt S c p q ≤ ∑ k ∈ S, c k := by
@@ -223,7 +185,6 @@ private lemma stepInt_le_sum (S : Finset ℤ) (c : ℤ → ℝ) (hc : ∀ k, 0 �
   refine Finset.sum_le_sum fun k _ => ?_
   have := mul_le_mul_of_nonneg_left (segLen_le_one p q hpq k) (hc k)
   linarith
-
 private lemma stepInt_ge_mul_sub (S : Finset ℤ) (c : ℤ → ℝ) (hc : ∀ k, 0 ≤ c k)
     (p q M : ℝ) (hpq : p ≤ q) (_hM : 0 ≤ M)
     (hbound : ∀ k : ℤ, p < (k : ℝ) + 1 → (k : ℝ) < q → k ∈ S ∧ M ≤ c k) :
@@ -260,22 +221,18 @@ private lemma stepInt_ge_mul_sub (S : Finset ℤ) (c : ℤ → ℝ) (hc : ∀ k,
     intro k _ _
     exact mul_nonneg (hc k) (segLen_nonneg p q k)
   exact hstep1.trans hstep2
-
 private inductive ValidSegs : ℝ → ℝ → List (ℝ × ℝ × ℝ) → Prop
   | nil {p q : ℝ} (hpq : p ≤ q) : ValidSegs p q []
   | cons {p q x y a : ℝ} {rest : List (ℝ × ℝ × ℝ)}
       (hpx : p ≤ x) (hxy : x < y) (ha : 0 < a) (hrest : ValidSegs y q rest) :
       ValidSegs p q ((x, y, a) :: rest)
-
 private lemma ValidSegs.le {p q : ℝ} {L : List (ℝ × ℝ × ℝ)} (h : ValidSegs p q L) : p ≤ q := by
   induction h with
   | nil hpq => exact hpq
   | cons hpx hxy _ _ ih => linarith
-
 private def segMass : List (ℝ × ℝ × ℝ) → ℝ
   | [] => 0
   | (x, y, a) :: rest => a * (y - x) + segMass rest
-
 private lemma am_gm_step (m a b : ℝ) (hm : 0 ≤ m) (ha : 0 < a) (hb : 0 < b) :
     m ≤ Real.sqrt (a * b) * ((m / a + m / b) / 2) := by
   have hsq : 0 ≤ (Real.sqrt a - Real.sqrt b) ^ 2 := sq_nonneg _
@@ -297,7 +254,6 @@ private lemma am_gm_step (m a b : ℝ) (hm : 0 ≤ m) (ha : 0 < a) (hb : 0 < b) 
   have hrew2 : m * (Real.sqrt (a * b) * ((1 / a + 1 / b) / 2)) =
       Real.sqrt (a * b) * ((m / a + m / b) / 2) := by ring
   linarith
-
 private lemma step_pl_aux (S : Finset ℤ) (c : ℤ → ℝ) (hc : ∀ k, 0 ≤ c k) :
     ∀ (n : ℕ) (pF qF pG qG : ℝ) (F G : List (ℝ × ℝ × ℝ)),
       F.length + G.length ≤ n →
@@ -461,13 +417,11 @@ private lemma step_pl_aux (S : Finset ℤ) (c : ℤ → ℝ) (hc : ∀ k, 0 ≤ 
                   dsimp [x', mF]; field_simp; ring
                 linarith
               exact hcomb.trans (stepInt_mono S c hc _ _ _ _ hp_le (hstart_le.trans hmid_le) le_rfl)
-
 private def buildSegs (f : ℤ → ℝ) : List ℤ → List (ℝ × ℝ × ℝ)
   | [] => []
   | i :: rest =>
     if 0 < f i then ((i : ℝ), (i : ℝ) + 1, f i) :: buildSegs f rest
     else buildSegs f rest
-
 private lemma buildSegs_valid (f : ℤ → ℝ) :
     ∀ (L : List ℤ) (p q : ℝ),
       L.Pairwise (· < ·) →
@@ -493,7 +447,6 @@ private lemma buildSegs_valid (f : ℤ → ℝ) :
       have hij' : (i : ℝ) + 1 ≤ (j : ℝ) := by exact_mod_cast (Int.add_one_le_iff.mpr hij)
       exact ⟨hij', hjbd.2⟩
     · exact ih p q hpw.2 (fun j hj => hbd j (List.mem_cons_of_mem _ hj)) hpq
-
 private lemma buildSegs_mass (f : ℤ → ℝ) (hf : ∀ i, 0 ≤ f i) :
     ∀ L : List ℤ, segMass (buildSegs f L) = (L.map f).sum := by
   intro L
@@ -506,7 +459,6 @@ private lemma buildSegs_mass (f : ℤ → ℝ) (hf : ∀ i, 0 ≤ f i) :
       ring
     · have h0 : f i = 0 := le_antisymm (not_lt.mp hpos) (hf i)
       simp [ih, h0]
-
 private lemma buildSegs_mem (f : ℤ → ℝ) :
     ∀ (L : List ℤ) (s : ℝ × ℝ × ℝ),
       s ∈ buildSegs f L → ∃ i ∈ L, s = ((i : ℝ), (i : ℝ) + 1, f i) := by
@@ -523,7 +475,6 @@ private lemma buildSegs_mem (f : ℤ → ℝ) :
         exact ⟨j, List.mem_cons_of_mem _ hj, rfl⟩
     · obtain ⟨j, hj, rfl⟩ := ih s hs
       exact ⟨j, List.mem_cons_of_mem _ hj, rfl⟩
-
 private lemma int_mem_Icc_of_mid_close {M : ℕ} {i j k : ℤ}
     (hi : i ∈ Finset.Icc (-(M : ℤ)) M) (hj : j ∈ Finset.Icc (-(M : ℤ)) M)
     (hk : |i + j - 2 * k| ≤ 1) :
@@ -531,7 +482,6 @@ private lemma int_mem_Icc_of_mid_close {M : ℕ} {i j k : ℤ}
   rw [Finset.mem_Icc] at hi hj ⊢
   rw [abs_le] at hk
   omega
-
 private lemma discrete_PL_1d (M : ℕ) (f g h : ℤ → ℝ)
     (hf : ∀ i, 0 ≤ f i) (hg : ∀ j, 0 ≤ g j) (hh : ∀ k, 0 ≤ h k)
     (hpl : ∀ i ∈ Finset.Icc (-(M : ℤ)) M, ∀ j ∈ Finset.Icc (-(M : ℤ)) M,
@@ -635,14 +585,11 @@ private lemma discrete_PL_1d (M : ℕ) (f g h : ℤ → ℝ)
       simp [h', ← Finset.sum_div]
     linarith
   exact (one_le_div (Real.sqrt_pos.mpr (mul_pos hApos hBpos))).mp h1
-
 private def box (d M : ℕ) : Finset (Fin d → ℤ) :=
   Fintype.piFinset (fun _ : Fin d => Finset.Icc (-(M : ℤ)) M)
-
 private lemma mem_box_iff {d M : ℕ} {x : Fin d → ℤ} :
     x ∈ box d M ↔ ∀ r : Fin d, -(M : ℤ) ≤ x r ∧ x r ≤ (M : ℤ) := by
   simp [box, Fintype.mem_piFinset, Finset.mem_Icc]
-
 private lemma sum_box_succ {d M : ℕ} (φ : (Fin (d + 1) → ℤ) → ℝ) :
     ∑ x ∈ box (d + 1) M, φ x =
       ∑ a ∈ Finset.Icc (-(M : ℤ)) M, ∑ x' ∈ box d M, φ (Fin.cons a x') := by
@@ -669,7 +616,6 @@ private lemma sum_box_succ {d M : ℕ} (φ : (Fin (d + 1) → ℤ) → ℝ) :
   · intro x _
     congr 1
     exact (Fin.cons_self_tail x).symm
-
 private lemma discrete_PL_nd (d M : ℕ) :
     ∀ (f g h : (Fin d → ℤ) → ℝ),
       (∀ x, 0 ≤ f x) → (∀ y, 0 ≤ g y) → (∀ z, 0 ≤ h z) →
@@ -714,9 +660,7 @@ private lemma discrete_PL_nd (d M : ℕ) :
       exact Fin.cases habc hclose r
     rw [sum_box_succ f, sum_box_succ g, sum_box_succ h]
     exact discrete_PL_1d M F G H hF hG hH hpl1
-
 /- ### Module 3B: Truncated discrete Gaussian, moments, Chebyshev, Fejér anti-concentration -/
-
 private lemma cos_bounds {a : ℝ} (ha : |a| ≤ 1) :
     1 / 2 ≤ Real.cos a ∧ Real.cos a ≤ 1 - a ^ 2 / 3 := by
   constructor
@@ -749,7 +693,6 @@ private lemma cos_bounds {a : ℝ} (ha : |a| ≤ 1) :
         nlinarith [Real.sin_gt_sub_cube hpos]
       have habs_sq : |a| ^ 2 = a ^ 2 := sq_abs a
       nlinarith
-
 private lemma exp_neg_half_ge : (1 / 2 : ℝ) ≤ Real.exp (-1 / 2) := by
   have h1 : Real.exp 1 < 4 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have h2 : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by
@@ -759,7 +702,6 @@ private lemma exp_neg_half_ge : (1 / 2 : ℝ) ≤ Real.exp (-1 / 2) := by
   calc (1 / 2 : ℝ) = (2 : ℝ)⁻¹ := by norm_num
     _ ≤ (Real.exp (1 / 2))⁻¹ := inv_anti₀ (Real.exp_pos (1 / 2)) h3.le
     _ = Real.exp (-1 / 2) := by rw [← Real.exp_neg]; congr 1; ring
-
 private lemma sum_sq_Icc_ge (n : ℕ) :
     (n : ℝ) ^ 3 / 3 ≤ ∑ k ∈ Finset.Icc (1 : ℤ) (n : ℤ), (k : ℝ) ^ 2 := by
   induction n with
@@ -776,39 +718,28 @@ private lemma sum_sq_Icc_ge (n : ℕ) :
     rw [hIcc, Finset.sum_insert hnot]
     push_cast
     nlinarith [Nat.cast_nonneg (α := ℝ) n]
-
 private def w1 (σ : ℕ) (k : ℤ) : ℝ :=
   Real.exp (-((k : ℝ) ^ 2) / (2 * (σ : ℝ) ^ 2))
-
 private def Z1 (σ : ℕ) : ℝ :=
   ∑ k ∈ Finset.Icc (-(σ : ℤ)) σ, w1 σ k
-
 private def p1 (σ : ℕ) (k : ℤ) : ℝ :=
   w1 σ k / Z1 σ
-
 private def v1 (σ : ℕ) : ℝ :=
   ∑ k ∈ Finset.Icc (-(σ : ℤ)) σ, p1 σ k * (k : ℝ) ^ 2
-
 private lemma w1_pos (σ : ℕ) (k : ℤ) : 0 < w1 σ k := Real.exp_pos _
-
 private lemma w1_neg (σ : ℕ) (k : ℤ) : w1 σ (-k) = w1 σ k := by
   simp [w1]
-
 private lemma Z1_pos (σ : ℕ) : 0 < Z1 σ := by
   unfold Z1
   refine Finset.sum_pos (fun k _ => w1_pos σ k) ?_
   exact ⟨0, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
-
 private lemma p1_nonneg (σ : ℕ) (k : ℤ) : 0 ≤ p1 σ k :=
   div_nonneg (w1_pos σ k).le (Z1_pos σ).le
-
 private lemma p1_neg (σ : ℕ) (k : ℤ) : p1 σ (-k) = p1 σ k := by
   simp [p1, w1_neg]
-
 private lemma sum_p1 (σ : ℕ) : ∑ k ∈ Finset.Icc (-(σ : ℤ)) σ, p1 σ k = 1 := by
   simp only [p1, ← Finset.sum_div]
   exact div_self (Z1_pos σ).ne'
-
 private lemma v1_bounds (σ : ℕ) (hσ : 1 ≤ σ) :
     (σ : ℝ) ^ 2 / 9 ≤ v1 σ ∧ v1 σ ≤ (σ : ℝ) ^ 2 ∧
     ∑ k ∈ Finset.Icc (-(σ : ℤ)) σ, p1 σ k * (k : ℝ) ^ 4 ≤ (σ : ℝ) ^ 4 := by
@@ -902,16 +833,12 @@ private lemma v1_bounds (σ : ℕ) (hσ : 1 ≤ σ) :
           nlinarith [sq_nonneg (k : ℝ)]
       _ = (∑ k ∈ I, p1 σ k) * (σ : ℝ) ^ 4 := by rw [← Finset.sum_mul]
       _ = (σ : ℝ) ^ 4 := by rw [sum_p1 σ, one_mul]
-
 private def pd (d σ : ℕ) (x : Fin d → ℤ) : ℝ :=
   ∏ r : Fin d, p1 σ (x r)
-
 private lemma pd_nonneg (d σ : ℕ) (x : Fin d → ℤ) : 0 ≤ pd d σ x :=
   Finset.prod_nonneg fun _ _ => p1_nonneg σ _
-
 private lemma pd_neg (d σ : ℕ) (x : Fin d → ℤ) : pd d σ (-x) = pd d σ x := by
   simp [pd, p1_neg]
-
 private lemma pd_eq_exp_div (d σ : ℕ) (x : Fin d → ℤ) :
     pd d σ x = Real.exp (-normSq x / (2 * (σ : ℝ) ^ 2)) / (Z1 σ) ^ d := by
   unfold pd p1 w1 normSq
@@ -920,7 +847,6 @@ private lemma pd_eq_exp_div (d σ : ℕ) (x : Fin d → ℤ) :
   rw [← Real.exp_sum]
   congr 1
   rw [← Finset.sum_div, Finset.sum_neg_distrib]
-
 -- Direct elementary proof of product factorization over `box d σ` by induction on `d`
 private lemma sum_box_prod (d σ : ℕ) (f : Fin d → ℤ → ℝ) :
     ∑ x ∈ box d σ, (∏ r : Fin d, f r (x r)) =
@@ -936,12 +862,10 @@ private lemma sum_box_prod (d σ : ℕ) (f : Fin d → ℤ → ℝ) :
     rw [sum_box_succ]
     simp_rw [Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ, ← Finset.mul_sum]
     rw [← Finset.sum_mul, ih (fun r => f r.succ)]
-
 private lemma sum_box_pd (d σ : ℕ) : ∑ x ∈ box d σ, pd d σ x = 1 := by
   unfold pd
   rw [sum_box_prod]
   simp [sum_p1]
-
 private lemma sum_box_single (d σ : ℕ) (r : Fin d) (g : ℤ → ℝ) :
     ∑ x ∈ box d σ, pd d σ x * g (x r) = ∑ a ∈ Finset.Icc (-(σ : ℤ)) σ, p1 σ a * g a := by
   have hrew : ∀ x : Fin d → ℤ,
@@ -962,7 +886,6 @@ private lemma sum_box_single (d σ : ℕ) (r : Fin d) (g : ℤ → ℝ) :
   simp_rw [h1]
   rw [Finset.prod_ite_eq']
   simp
-
 private lemma sum_box_pair (d σ : ℕ) (r s : Fin d) (hrs : r ≠ s) (g₁ g₂ : ℤ → ℝ) :
     ∑ x ∈ box d σ, pd d σ x * (g₁ (x r) * g₂ (x s)) =
       (∑ a ∈ Finset.Icc (-(σ : ℤ)) σ, p1 σ a * g₁ a) *
@@ -993,7 +916,6 @@ private lemma sum_box_pair (d σ : ℕ) (r s : Fin d) (hrs : r ≠ s) (g₁ g₂
   simp_rw [h1]
   rw [Finset.prod_mul_distrib, Finset.prod_ite_eq', Finset.prod_ite_eq']
   simp
-
 private lemma chebyshev_shell (d σ : ℕ) (hd : 1 ≤ d) (hσ : 1 ≤ σ) :
     1 - 324 / (d : ℝ) ≤
       ∑ x ∈ (box d σ).filter (fun x => (d : ℝ) / 2 * v1 σ ≤ normSq x), pd d σ x := by
@@ -1085,7 +1007,6 @@ private lemma chebyshev_shell (d σ : ℕ) (hd : 1 ≤ d) (hσ : 1 ≤ σ) :
     rw [le_div_iff₀ hdpos]
     linarith
   linarith
-
 private lemma sum_Icc_sin_eq_zero (σ : ℕ) (θ : ℝ) :
     ∑ a ∈ Finset.Icc (-(σ : ℤ)) σ, p1 σ a * Real.sin (θ * (a : ℝ)) = 0 := by
   let I := Finset.Icc (-(σ : ℤ)) σ
@@ -1100,7 +1021,6 @@ private lemma sum_Icc_sin_eq_zero (σ : ℕ) (θ : ℝ) :
       rw [p1_neg]
       simp [Real.sin_neg]
   linarith
-
 private lemma sum_box_cos (d σ : ℕ) (α : ℝ) :
     ∀ x : Fin d → ℤ,
       ∑ y ∈ box d σ, pd d σ y * Real.cos (α * ip x y) =
@@ -1135,14 +1055,11 @@ private lemma sum_box_cos (d σ : ℕ) (α : ℝ) :
     rw [sum_Icc_sin_eq_zero σ (α * (x 0 : ℝ)), zero_mul, sub_zero]
     rw [ih (Fin.tail x), Fin.prod_univ_succ]
     rfl
-
 private def fejer (N : ℕ) (h s : ℝ) : ℝ :=
   (∑ j ∈ Finset.range N, Real.cos ((j : ℝ) * h * s)) ^ 2 +
   (∑ j ∈ Finset.range N, Real.sin ((j : ℝ) * h * s)) ^ 2
-
 private lemma fejer_nonneg (N : ℕ) (h s : ℝ) : 0 ≤ fejer N h s :=
   add_nonneg (sq_nonneg _) (sq_nonneg _)
-
 private lemma fejer_expand (N : ℕ) (h s : ℝ) :
     fejer N h s = ∑ j ∈ Finset.range N, ∑ k ∈ Finset.range N,
       Real.cos (((j : ℝ) - (k : ℝ)) * h * s) := by
@@ -1153,7 +1070,6 @@ private lemma fejer_expand (N : ℕ) (h s : ℝ) :
   refine Finset.sum_congr rfl fun k _ => ?_
   have h1 : ((j : ℝ) - (k : ℝ)) * h * s = (j : ℝ) * h * s - (k : ℝ) * h * s := by ring
   rw [h1, Real.cos_sub]
-
 private lemma fejer_ge_of_small (N : ℕ) (h E s : ℝ) (hN : 1 ≤ N) (hE : 0 < E)
     (hh : h = 1 / ((N : ℝ) * E)) (hs : |s| ≤ E) :
     (N : ℝ) ^ 2 / 4 ≤ fejer N h s := by
@@ -1178,11 +1094,7 @@ private lemma fejer_ge_of_small (N : ℕ) (h E s : ℝ) (hN : 1 ≤ N) (hE : 0 <
   have hsq : ((N : ℝ) / 2) ^ 2 ≤ (∑ j ∈ Finset.range N, Real.cos ((j : ℝ) * h * s)) ^ 2 := by
     nlinarith [Nat.cast_nonneg (α := ℝ) N]
   nlinarith [sq_nonneg (∑ j ∈ Finset.range N, Real.sin ((j : ℝ) * h * s))]
-
-
-
 /- ### Module 3C: Sharp block-summed Fejér anti-concentration (no `C0` factor) -/
-
 private lemma sum_geom_half_le_two (N : ℕ) :
     ∑ b ∈ Finset.range N, ((1 / 2 : ℝ) ^ b) ≤ 2 := by
   have h := geom_sum_eq (show (1 / 2 : ℝ) ≠ 1 by norm_num) N
@@ -1190,7 +1102,6 @@ private lemma sum_geom_half_le_two (N : ℕ) :
   have hnn : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ N := by positivity
   have hdiv : ((1 / 2 : ℝ) ^ N - 1) / (1 / 2 - 1) = 2 - 2 * (1 / 2 : ℝ) ^ N := by ring
   linarith
-
 private lemma exp_neg_nat_le_half_pow (b : ℕ) :
     Real.exp (-(b : ℝ)) ≤ (1 / 2 : ℝ) ^ b := by
   have h1 : Real.exp (-1 : ℝ) ≤ 1 / 2 := by
@@ -1202,7 +1113,6 @@ private lemma exp_neg_nat_le_half_pow (b : ℕ) :
     congr 1; ring
   rw [h2]
   exact pow_le_pow_left₀ (Real.exp_pos _).le h1 b
-
 private lemma card_fiber_natAbs_div (N j L b : ℕ) (hL : 1 ≤ L) :
     ((Finset.range N).filter (fun k : ℕ => Int.natAbs ((j : ℤ) - (k : ℤ)) / L = b)).card ≤ 2 * L := by
   let S : Finset ℕ := (Finset.range N).filter (fun k : ℕ => Int.natAbs ((j : ℤ) - (k : ℤ)) / L = b)
@@ -1245,7 +1155,6 @@ private lemma card_fiber_natAbs_div (N j L b : ℕ) (hL : 1 ≤ L) :
     _ ≤ (I1 ∪ I2).card := Finset.card_le_card hsub
     _ ≤ I1.card + I2.card := Finset.card_union_le I1 I2
     _ = 2 * L := by omega
-
 private lemma fejer_anticoncentration_sharp
     (d σ N : ℕ) (ε : ℝ)
     (hd : 1 ≤ d) (hσ : 1 ≤ σ) (hN : 1 ≤ N)
@@ -1478,7 +1387,6 @@ private lemma fejer_anticoncentration_sharp
       field_simp [hNpos.ne']; ring
     linarith
   nlinarith
-
 private lemma discrete_gaussian_indep_bound (d : ℕ) (hd : 1 ≤ d) (C : ℝ) (_hC : 0 ≤ C)
     (I : Finset (Fin d → ℤ)) (hI_sub : I ⊆ box d d)
     (hI_sep : ∀ x ∈ I, ∀ y ∈ I, 4 * C ^ 2 < normSq (x + y)) :
@@ -1598,11 +1506,7 @@ private lemma discrete_gaussian_indep_bound (d : ℕ) (hd : 1 ≤ d) (C : ℝ) (
     simp_rw [pd_eq_exp_div, ← Finset.sum_div]
   rw [hI_pd, div_le_iff₀ hZd_pos]
   exact hpl_res
-
-
-
 /- ### Module 4: Direct unweighted Bollobás–Erdős seed on `Fin n` -/
-
 set_option maxHeartbeats 600000 in
 private lemma exists_seed_on_fin
     {d : ℕ} (A : Finset (Fin d → ℤ)) (w : (Fin d → ℤ) → ℝ)
@@ -2165,220 +2069,13 @@ private lemma exists_seed_on_fin
       nlinarith [Nat.cast_nonneg (α := ℝ) A.card]
     linarith
   exact ⟨G, side, hcf, htri, hbal, hindG, hedgeG⟩
-
 /- ### Module 5: Deterministic greedy vertex-replacement densification -/
-
-private lemma card_edges_incident {n : ℕ} (G : SimpleGraph (Fin n)) (v0 : Fin n) :
-    (G.edgeFinset.filter (fun e => v0 ∈ e)).card = G.degree v0 := by
-  rw [← SimpleGraph.card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun e he =>
-    Classical.choose (Sym2.mem_iff_exists.mp (Finset.mem_filter.mp he).2)) ?_ ?_ ?_
-  · intro e he
-    have heE := (Finset.mem_filter.mp he).1
-    have hv := (Finset.mem_filter.mp he).2
-    have hspec : e = s(v0, Classical.choose (Sym2.mem_iff_exists.mp hv)) :=
-      Classical.choose_spec (Sym2.mem_iff_exists.mp hv)
-    rw [SimpleGraph.mem_neighborFinset]
-    rw [SimpleGraph.mem_edgeFinset, hspec] at heE
-    exact heE
-  · intro e1 he1 e2 he2 hcho
-    have h1 := Classical.choose_spec (Sym2.mem_iff_exists.mp (Finset.mem_filter.mp he1).2)
-    have h2 := Classical.choose_spec (Sym2.mem_iff_exists.mp (Finset.mem_filter.mp he2).2)
-    rw [h1, h2, hcho]
-  · intro u hu
-    rw [SimpleGraph.mem_neighborFinset] at hu
-    refine ⟨s(v0, u), ?_, ?_⟩
-    · rw [Finset.mem_filter, SimpleGraph.mem_edgeFinset]
-      exact ⟨hu, Sym2.mem_mk_left v0 u⟩
-    · have hspec := Classical.choose_spec (Sym2.mem_iff_exists.mp (Sym2.mem_mk_left v0 u))
-      rw [Sym2.eq_iff] at hspec
-      rcases hspec with ⟨_, h⟩ | ⟨_, h'⟩
-      · exact h.symm
-      · exfalso; exact G.ne_of_adj hu h'.symm
-
-private lemma densify_step {n : ℕ} (hn : 6 ≤ n)
-    (side : Fin n → Bool)
-    (hbal : ∀ b : Bool, n ≤ 3 * (Finset.univ.filter fun v : Fin n => side v = b).card)
-    (G : SimpleGraph (Fin n))
-    (hcf : G.CliqueFree 4)
-    (htri : ∀ b : Bool, ∀ s : Finset (Fin n), (∀ v ∈ s, side v = b) → ¬ G.IsNClique 3 s)
-    (hlt : (G.edgeFinset.card : ℝ) < (n : ℝ) ^ 2 / 8) :
-    ∃ G' : SimpleGraph (Fin n),
-      G'.CliqueFree 4 ∧
-      (∀ b : Bool, ∀ s : Finset (Fin n), (∀ v ∈ s, side v = b) → ¬ G'.IsNClique 3 s) ∧
-      G'.indepNum ≤ G.indepNum + 1 ∧
-      (G.edgeFinset.card : ℝ) + (n : ℝ) / 12 ≤ G'.edgeFinset.card := by
-  have hsum_deg : ∑ v : Fin n, (G.degree v : ℝ) < ∑ _v : Fin n, ((n : ℝ) / 4) := by
-    have hhs := G.sum_degrees_eq_twice_card_edges
-    have hhsR : ∑ v : Fin n, (G.degree v : ℝ) = 2 * (G.edgeFinset.card : ℝ) := by
-      exact_mod_cast hhs
-    rw [hhsR, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    nlinarith
-  obtain ⟨v0, _, hv0_deg⟩ := Finset.exists_lt_of_sum_lt hsum_deg
-  let G' : SimpleGraph (Fin n) :=
-    { Adj := fun u w =>
-        (u = v0 ∧ side w ≠ side v0) ∨
-        (w = v0 ∧ side u ≠ side v0) ∨
-        (u ≠ v0 ∧ w ≠ v0 ∧ G.Adj u w)
-      symm := ⟨by
-        intro u w h
-        rcases h with ⟨rfl, hw⟩ | ⟨rfl, hu⟩ | ⟨hu, hw, hadj⟩
-        · exact Or.inr (Or.inl ⟨rfl, hw⟩)
-        · exact Or.inl ⟨rfl, hu⟩
-        · exact Or.inr (Or.inr ⟨hw, hu, hadj.symm⟩)⟩
-      loopless := ⟨by
-        intro u h
-        rcases h with ⟨rfl, hu⟩ | ⟨rfl, hu⟩ | ⟨_, _, hadj⟩
-        · exact hu rfl
-        · exact hu rfl
-        · exact G.loopless.irrefl u hadj⟩ }
-  have htri' : ∀ b : Bool, ∀ s : Finset (Fin n), (∀ v ∈ s, side v = b) → ¬ G'.IsNClique 3 s := by
-    intro b s hsb hs
-    by_cases hv0s : v0 ∈ s
-    · obtain ⟨u, hu, huv⟩ := Finset.exists_mem_ne (by rw [hs.card_eq]; omega : 1 < s.card) v0
-      have hadj := hs.1 hv0s hu huv.symm
-      have hside_eq : side u = side v0 := (hsb u hu).trans (hsb v0 hv0s).symm
-      rcases hadj with ⟨_, hne⟩ | ⟨huv', _⟩ | ⟨h0, _, _⟩
-      · exact hne hside_eq
-      · exact huv huv'
-      · exact h0 rfl
-    · refine htri b s hsb ⟨?_, hs.card_eq⟩
-      intro u hu w hw huw
-      have hu0 : u ≠ v0 := fun h => hv0s (h ▸ hu)
-      have hw0 : w ≠ v0 := fun h => hv0s (h ▸ hw)
-      rcases hs.1 hu hw huw with ⟨h1, _⟩ | ⟨h2, _⟩ | ⟨_, _, hadj⟩
-      · exact (hu0 h1).elim
-      · exact (hw0 h2).elim
-      · exact hadj
-  have hcf' : G'.CliqueFree 4 := by
-    intro s hs
-    by_cases hv0s : v0 ∈ s
-    · let t := s.erase v0
-      have htcard : t.card = 3 := by rw [Finset.card_erase_of_mem hv0s, hs.card_eq]
-      have htside : ∀ u ∈ t, side u = !side v0 := by
-        intro u hu
-        have hus : u ∈ s := Finset.mem_of_mem_erase hu
-        have huv : u ≠ v0 := Finset.ne_of_mem_erase hu
-        have hadj := hs.1 hv0s hus huv.symm
-        rcases hadj with ⟨_, hne⟩ | ⟨h1, _⟩ | ⟨h0, _, _⟩
-        · cases h1 : side u <;> cases h2 : side v0 <;> simp [h1, h2] at hne ⊢
-        · exact (huv h1).elim
-        · exact (h0 rfl).elim
-      have htG : G.IsNClique 3 t := by
-        refine ⟨?_, htcard⟩
-        intro u hu w hw huw
-        have hu0 : u ≠ v0 := Finset.ne_of_mem_erase hu
-        have hw0 : w ≠ v0 := Finset.ne_of_mem_erase hw
-        rcases hs.1 (Finset.mem_of_mem_erase hu) (Finset.mem_of_mem_erase hw) huw with
-          ⟨h1, _⟩ | ⟨h2, _⟩ | ⟨_, _, hadj⟩
-        · exact (hu0 h1).elim
-        · exact (hw0 h2).elim
-        · exact hadj
-      exact htri (!side v0) t htside htG
-    · refine hcf s ⟨?_, hs.card_eq⟩
-      intro u hu w hw huw
-      have hu0 : u ≠ v0 := fun h => hv0s (h ▸ hu)
-      have hw0 : w ≠ v0 := fun h => hv0s (h ▸ hw)
-      rcases hs.1 hu hw huw with ⟨h1, _⟩ | ⟨h2, _⟩ | ⟨_, _, hadj⟩
-      · exact (hu0 h1).elim
-      · exact (hw0 h2).elim
-      · exact hadj
-  have hind' : G'.indepNum ≤ G.indepNum + 1 := by
-    obtain ⟨I, hIind, hIcard⟩ := G'.exists_isNIndepSet_indepNum
-    rw [← hIcard]
-    let J := I.erase v0
-    have hJind : G.IsIndepSet (J : Set (Fin n)) := by
-      intro u hu w hw huw hadj
-      have hu0 : u ≠ v0 := Finset.ne_of_mem_erase hu
-      have hw0 : w ≠ v0 := Finset.ne_of_mem_erase hw
-      exact hIind (Finset.mem_of_mem_erase hu) (Finset.mem_of_mem_erase hw) huw
-        (Or.inr (Or.inr ⟨hu0, hw0, hadj⟩))
-    have hJle : J.card ≤ G.indepNum := hJind.card_le_indepNum
-    have hIJ : I.card ≤ J.card + 1 := by
-      by_cases hv0I : v0 ∈ I
-      · rw [Finset.card_erase_of_mem hv0I]; omega
-      · dsimp [J]; rw [Finset.erase_eq_of_notMem hv0I]; omega
-    omega
-  have hedge' : (G.edgeFinset.card : ℝ) + (n : ℝ) / 12 ≤ G'.edgeFinset.card := by
-    have hsame_out : G'.edgeFinset.filter (fun e => v0 ∉ e) = G.edgeFinset.filter (fun e => v0 ∉ e) := by
-      ext e
-      refine Sym2.ind (fun u w => ?_) e
-      simp only [Finset.mem_filter, SimpleGraph.mem_edgeFinset, Sym2.mem_iff, not_or]
-      constructor
-      · rintro ⟨hadj, hu, hw⟩
-        rcases hadj with ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨_, _, h⟩
-        · exact (hu rfl).elim
-        · exact (hw rfl).elim
-        · exact ⟨h, hu, hw⟩
-      · rintro ⟨hadj, hu, hw⟩
-        exact ⟨Or.inr (Or.inr ⟨Ne.symm hu, Ne.symm hw, hadj⟩), hu, hw⟩
-    have hGsplit : (G.edgeFinset.filter (fun e => v0 ∈ e)).card +
-        (G.edgeFinset.filter (fun e => v0 ∉ e)).card = G.edgeFinset.card := by
-      simp only [Finset.card_eq_sum_ones]; exact Finset.sum_filter_add_sum_filter_not _ _ _
-    have hG'split : (G'.edgeFinset.filter (fun e => v0 ∈ e)).card +
-        (G'.edgeFinset.filter (fun e => v0 ∉ e)).card = G'.edgeFinset.card := by
-      simp only [Finset.card_eq_sum_ones]; exact Finset.sum_filter_add_sum_filter_not _ _ _
-    rw [card_edges_incident G v0] at hGsplit
-    have hG'inc : (G'.edgeFinset.filter (fun e => v0 ∈ e)).card = G'.degree v0 := by
-      convert card_edges_incident G' v0
-    rw [hG'inc, hsame_out] at hG'split
-    have hdeg' : G'.degree v0 = (Finset.univ.filter fun u : Fin n => side u = !side v0).card := by
-      rw [← SimpleGraph.card_neighborFinset_eq_degree]
-      congr 1; ext u
-      simp only [SimpleGraph.mem_neighborFinset, Finset.mem_filter, Finset.mem_univ, true_and, G']
-      constructor
-      · intro hne; cases h1 : side u <;> cases h2 : side v0 <;> simp [h1, h2] at hne ⊢
-      · intro hu; rw [hu]; left; cases side v0 <;> decide
-    have hbal' : (n : ℝ) / 3 ≤ (G'.degree v0 : ℝ) := by
-      rw [hdeg']
-      have hb := hbal (!side v0)
-      have hbR : (n : ℝ) ≤ 3 * ((Finset.univ.filter fun u : Fin n => side u = !side v0).card : ℝ) := by
-        exact_mod_cast hb
-      linarith
-    have heq_nat : G'.edgeFinset.card + G.degree v0 = G.edgeFinset.card + G'.degree v0 := by omega
-    have heq_R : (G'.edgeFinset.card : ℝ) + (G.degree v0 : ℝ) = (G.edgeFinset.card : ℝ) + (G'.degree v0 : ℝ) := by
-      exact_mod_cast heq_nat
-    linarith
-  refine ⟨G', hcf', htri', hind', ?_⟩
-  convert hedge'
-
-private lemma densify_iter {n : ℕ} (hn : 6 ≤ n)
-    (side : Fin n → Bool)
-    (hbal : ∀ b : Bool, n ≤ 3 * (Finset.univ.filter fun v : Fin n => side v = b).card) :
-    ∀ (k : ℕ) (G : SimpleGraph (Fin n)),
-      G.CliqueFree 4 →
-      (∀ b : Bool, ∀ s : Finset (Fin n), (∀ v ∈ s, side v = b) → ¬ G.IsNClique 3 s) →
-      (n : ℝ) ^ 2 / 8 ≤ (G.edgeFinset.card : ℝ) + (k : ℝ) * ((n : ℝ) / 12) →
-      ∃ H : SimpleGraph (Fin n),
-        H.CliqueFree 4 ∧
-        H.indepNum ≤ G.indepNum + k ∧
-        (n : ℝ) ^ 2 / 8 ≤ H.edgeFinset.card := by
-  intro k
-  induction k with
-  | zero =>
-    intro G hcf _ hedge
-    simp only [Nat.cast_zero, zero_mul, add_zero] at hedge
-    exact ⟨G, hcf, le_rfl, hedge⟩
-  | succ k ih =>
-    intro G hcf htri hedge
-    by_cases hdone : (n : ℝ) ^ 2 / 8 ≤ (G.edgeFinset.card : ℝ)
-    · exact ⟨G, hcf, Nat.le_add_right _ _, hdone⟩
-    · push Not at hdone
-      obtain ⟨G', hcf', htri', hind', hedge'⟩ := densify_step hn side hbal G hcf htri hdone
-      have hnext : (n : ℝ) ^ 2 / 8 ≤ (G'.edgeFinset.card : ℝ) + (k : ℝ) * ((n : ℝ) / 12) := by
-        push_cast at hedge
-        linarith
-      obtain ⟨H, hHcf, hHind, hHedge⟩ := ih G' hcf' htri' hnext
-      exact ⟨H, hHcf, by omega, hHedge⟩
-
 /- ### Module 6: Asymptotic parameter tuning and final theorem -/
-
 private lemma box_card_eq (d σ : ℕ) : (box d σ).card = (2 * σ + 1) ^ d := by
   dsimp [box]
   rw [Fintype.card_piFinset_const, Int.card_Icc]
   have : (σ : ℤ) + 1 - -(σ : ℤ) = ((2 * σ + 1 : ℕ) : ℤ) := by push_cast; ring
   rw [this, Int.toNat_natCast]
-
 private lemma eventually_flz_params :
     ∀ᶠ n : ℕ in atTop,
       let L := Real.log (n : ℝ)
@@ -2453,329 +2150,7 @@ private lemma eventually_flz_params :
   have h2 : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 2 : ℝ) := Real.one_le_rpow (by linarith) (by norm_num)
   have h3 : (1 : ℝ) / Real.log (n : ℝ) ≤ 1 := (div_le_one hLpos).mpr h1
   linarith
-
 set_option maxHeartbeats 600000 in
-private lemma fox_loh_zhao_proof :
-    type_of% @Erdos22.erdos_22.variants.fox_loh_zhao := by
-  refine ⟨100000, by norm_num, ?_⟩
-  filter_upwards [eventually_flz_params] with n hn
-  rcases hn with ⟨hn6, hLL10, hL_ge, hA_small, _⟩
-  set L : ℝ := Real.log (n : ℝ)
-  set LL : ℝ := Real.log L
-  have hLL_pos : 0 < LL := by linarith
-  have hL_pos : 0 < L := by nlinarith
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hn_ge1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 1 ≤ n)
-  let d : ℕ := Nat.floor (L / (3 * LL))
-  have hd_real_le : (d : ℝ) ≤ L / (3 * LL) := Nat.floor_le (by positivity)
-  have hd_real_gt : L / (3 * LL) - 1 < (d : ℝ) := Nat.sub_one_lt_floor _
-  have hL_div_ge : (6600 : ℝ) ≤ L / (3 * LL) := by
-    rw [le_div_iff₀ (by positivity : (0 : ℝ) < 3 * LL)]
-    nlinarith
-  have hd_ge_650 : (650 : ℝ) ≤ (d : ℝ) := by linarith
-  have hd1 : 1 ≤ d := by
-    have : (1 : ℝ) ≤ (d : ℝ) := by linarith
-    exact Nat.one_le_cast.mp this
-  have hdpos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hd_ge_quarter : L / (4 * LL) ≤ (d : ℝ) := by
-    have hdiff : L / (3 * LL) - L / (4 * LL) = L / (12 * LL) := by
-      field_simp [hLL_pos.ne']; ring
-    have h12 : (1 : ℝ) ≤ L / (12 * LL) := by
-      rw [one_le_div (by positivity : (0 : ℝ) < 12 * LL)]
-      nlinarith
-    linarith
-  have hsqrt_d_pos : 0 < Real.sqrt (d : ℝ) := Real.sqrt_pos.mpr hdpos
-  have hsqrt_d_ge : L ^ (1 / 2 : ℝ) / (2 * LL ^ (1 / 2 : ℝ)) ≤ Real.sqrt (d : ℝ) := by
-    have h1 : (L ^ (1 / 2 : ℝ) / (2 * LL ^ (1 / 2 : ℝ))) ^ 2 = L / (4 * LL) := by
-      have hA : (L ^ (1 / 2 : ℝ)) ^ 2 = L := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul hL_pos.le]; norm_num
-      have hB : (LL ^ (1 / 2 : ℝ)) ^ 2 = LL := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul hLL_pos.le]; norm_num
-      rw [div_pow, mul_pow, hA, hB]; ring
-    rw [← Real.sqrt_sq (by positivity : 0 ≤ L ^ (1 / 2 : ℝ) / (2 * LL ^ (1 / 2 : ℝ)))]
-    rw [h1]
-    exact Real.sqrt_le_sqrt hd_ge_quarter
-  let ε : ℝ := 50 * LL / Real.sqrt (d : ℝ)
-  have hε_pos : 0 < ε := by positivity
-  have hε_sqrt : ε * Real.sqrt (d : ℝ) = 50 * LL := by
-    dsimp [ε]; field_simp [hsqrt_d_pos.ne']
-  have hsmall : 9 ≤ ε * Real.sqrt (d : ℝ) := by rw [hε_sqrt]; linarith
-  have hε_le_rate : ε ≤ 100 * LL ^ (3 / 2 : ℝ) / L ^ (1 / 2 : ℝ) := by
-    dsimp [ε]
-    have hLL_32 : LL * LL ^ (1 / 2 : ℝ) = LL ^ (3 / 2 : ℝ) := by
-      rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, Real.rpow_add hLL_pos, Real.rpow_one]
-    rw [div_le_div_iff₀ hsqrt_d_pos (Real.rpow_pos_of_pos hL_pos _)]
-    have hmul := mul_le_mul_of_nonneg_left hsqrt_d_ge (by positivity : 0 ≤ 100 * LL ^ (1 / 2 : ℝ))
-    have hstep1 : 100 * LL ^ (1 / 2 : ℝ) * (L ^ (1 / 2 : ℝ) / (2 * LL ^ (1 / 2 : ℝ))) =
-        50 * L ^ (1 / 2 : ℝ) := by
-      have hpos : LL ^ (1 / 2 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos hLL_pos _).ne'
-      field_simp [hpos]; ring
-    have hstep2 : 50 * LL * L ^ (1 / 2 : ℝ) = LL * (50 * L ^ (1 / 2 : ℝ)) := by ring
-    have hstep3 : 100 * LL ^ (3 / 2 : ℝ) * Real.sqrt (d : ℝ) =
-        LL * (100 * LL ^ (1 / 2 : ℝ) * Real.sqrt (d : ℝ)) := by rw [← hLL_32]; ring
-    rw [hstep2, hstep3]
-    exact mul_le_mul_of_nonneg_left (by linarith) hLL_pos.le
-  have h18ε : 18 * ε < Real.sqrt (d : ℝ) := by
-    have h1 : 900 * LL < (d : ℝ) := by
-      have h2 : 900 * LL < L / (4 * LL) := by
-        rw [lt_div_iff₀ (by positivity : (0 : ℝ) < 4 * LL)]
-        nlinarith
-      linarith
-    have h2 : 18 * ε * Real.sqrt (d : ℝ) = 900 * LL := by
-      have := hε_sqrt; linarith
-    have h3 : (Real.sqrt (d : ℝ)) * (Real.sqrt (d : ℝ)) = (d : ℝ) := Real.mul_self_sqrt hdpos.le
-    nlinarith
-  -- Choose N for sharp Fejér anti-concentration: 16 / N ≤ ε
-  let N : ℕ := Nat.ceil (16 / ε) + 1
-  have hN1 : 1 ≤ N := by omega
-  have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hN_bd : 16 / (N : ℝ) ≤ ε := by
-    have h1 : 16 / ε ≤ (N : ℝ) := by
-      have := Nat.le_ceil (16 / ε)
-      dsimp [N]; push_cast; linarith
-    have h2 : 16 ≤ (N : ℝ) * ε := (div_le_iff₀ hε_pos).mp h1
-    exact (div_le_iff₀ hNpos).mpr (by linarith)
-  -- Define shell A, weights w, thresholds E, C_thr
-  obtain ⟨hv1_lo, hv1_hi, _⟩ := v1_bounds d hd1
-  have hv1_pos : 0 < v1 d := by nlinarith
-  let E : ℝ := ε * v1 d * Real.sqrt (d : ℝ)
-  have hE_pos : 0 < E := by positivity
-  let C_thr : ℝ := Real.sqrt E
-  have hC_nn : 0 ≤ C_thr := Real.sqrt_nonneg E
-  have hC_sq : C_thr ^ 2 = E := Real.sq_sqrt hE_pos.le
-  let A : Finset (Fin d → ℤ) := (box d d).filter (fun x => (d : ℝ) / 2 * v1 d ≤ normSq x)
-  let pA : ℝ := ∑ x ∈ A, pd d d x
-  have hpA_ge : 1 / 2 ≤ pA := by
-    have hcheb := chebyshev_shell d d hd1 hd1
-    have h324 : 324 / (d : ℝ) ≤ 1 / 2 := by rw [div_le_iff₀ hdpos]; linarith
-    linarith
-  have hpA_pos : 0 < pA := by linarith
-  let w : (Fin d → ℤ) → ℝ := fun x => pd d d x / pA
-  have hw0 : ∀ x ∈ A, 0 ≤ w x := fun x _ => div_nonneg (pd_nonneg d d x) hpA_pos.le
-  have hw1 : ∑ x ∈ A, w x = 1 := by
-    simp only [w, ← Finset.sum_div]; exact div_self hpA_pos.ne'
-  have hnorm : ∀ x ∈ A, 9 * C_thr ^ 2 < normSq x := by
-    intro x hx
-    have hx_n : (d : ℝ) / 2 * v1 d ≤ normSq x := (Finset.mem_filter.mp hx).2
-    rw [hC_sq]; dsimp [E]
-    have hsq : Real.sqrt (d : ℝ) * Real.sqrt (d : ℝ) = (d : ℝ) := Real.mul_self_sqrt hdpos.le
-    have h2 : 18 * ε * Real.sqrt (d : ℝ) < (d : ℝ) := by
-      have := mul_lt_mul_of_pos_right h18ε hsqrt_d_pos
-      linarith
-    nlinarith
-  have hA_card_le : (A.card : ℝ) ≤ (n : ℝ) ^ (1 / 3 : ℝ) := by
-    have hsub : A.card ≤ (box d d).card := Finset.card_le_card (Finset.filter_subset _ _)
-    rw [box_card_eq d d] at hsub
-    have hsubR : (A.card : ℝ) ≤ ((2 * d + 1 : ℕ) : ℝ) ^ d := by exact_mod_cast hsub
-    have h2d1_le_L : ((2 * d + 1 : ℕ) : ℝ) ≤ L := by
-      push_cast
-      have h1 : 2 * (d : ℝ) ≤ 2 * (L / (3 * LL)) := by linarith
-      have h2 : 2 * (L / (3 * LL)) + 1 ≤ L := by
-        have h3 : 2 * L / (3 * LL) ≤ L / 2 := by
-          rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < 3 * LL) (by norm_num)]
-          nlinarith only [hLL10, hL_pos]
-        have h4 : 2 * (L / (3 * LL)) = 2 * L / (3 * LL) := by ring
-        have hL2 : (2 : ℝ) ≤ L := by nlinarith only [hL_ge, hLL10]
-        linarith only [h3, h4, hL2]
-      linarith
-    have h2d1_pos : (0 : ℝ) < ((2 * d + 1 : ℕ) : ℝ) := by positivity
-    have hlog_bd : (d : ℝ) * Real.log ((2 * d + 1 : ℕ) : ℝ) ≤ L / 3 := by
-      have hlog_le : Real.log ((2 * d + 1 : ℕ) : ℝ) ≤ LL := Real.log_le_log h2d1_pos h2d1_le_L
-      have h2d1_ge1 : (1 : ℝ) ≤ ((2 * d + 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ 2 * d + 1)
-      have hmul : (d : ℝ) * Real.log ((2 * d + 1 : ℕ) : ℝ) ≤ (L / (3 * LL)) * LL :=
-        mul_le_mul hd_real_le hlog_le (Real.log_nonneg h2d1_ge1) (by positivity)
-      have heq : (L / (3 * LL)) * LL = L / 3 := by field_simp [hLL_pos.ne']
-      linarith
-    have hexp_eq : ((2 * d + 1 : ℕ) : ℝ) ^ d = Real.exp ((d : ℝ) * Real.log ((2 * d + 1 : ℕ) : ℝ)) := by
-      rw [← Real.rpow_natCast, Real.rpow_def_of_pos h2d1_pos]; ring_nf
-    have hn13_eq : (n : ℝ) ^ (1 / 3 : ℝ) = Real.exp (L / 3) := by
-      rw [Real.rpow_def_of_pos hn_pos]; dsimp [L]; ring_nf
-    rw [hexp_eq] at hsubR
-    rw [hn13_eq]
-    exact hsubR.trans (Real.exp_le_exp.mpr hlog_bd)
-  -- Independence bound on weighted A: δ := 2 / L^2
-  let δ : ℝ := 2 / L ^ 2
-  have hδ_pos : 0 < δ := by positivity
-  have hind : ∀ I ⊆ A, (∀ x ∈ I, ∀ y ∈ I, x ≠ y → 4 * C_thr ^ 2 < normSq (x + y)) →
-      ∑ x ∈ I, w x ≤ δ := by
-    intro I hIA hIsep
-    have hI_all : ∀ x ∈ I, ∀ y ∈ I, 4 * C_thr ^ 2 < normSq (x + y) := by
-      intro x hx y hy
-      by_cases hxy : x = y
-      · subst hxy
-        have hnx : 9 * C_thr ^ 2 < normSq x := hnorm x (hIA hx)
-        have h2x : normSq (x + x) = 4 * normSq x := by
-          simp only [normSq, Pi.add_apply, Int.cast_add, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun r _ => by ring
-        rw [h2x]; linarith [sq_nonneg C_thr]
-      · exact hIsep x hx y hy hxy
-    have hI_box : I ⊆ box d d := hIA.trans (Finset.filter_subset _ _)
-    have hpl := discrete_gaussian_indep_bound d hd1 C_thr hC_nn I hI_box hI_all
-    have hexp_le : Real.exp (1 / 2 - C_thr ^ 2 / (2 * (d : ℝ) ^ 2)) ≤ 1 / L ^ 2 := by
-      have h1 : (ε / 18) * Real.sqrt (d : ℝ) ≤ C_thr ^ 2 / (2 * (d : ℝ) ^ 2) := by
-        rw [hC_sq]; dsimp [E]
-        rw [le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (d : ℝ) ^ 2)]
-        have h2 : (ε / 18) * (2 * (d : ℝ) ^ 2) ≤ ε * v1 d := by nlinarith
-        have h3 := mul_le_mul_of_nonneg_right h2 (Real.sqrt_nonneg (d : ℝ))
-        linarith
-      have h2 : (50 / 18 : ℝ) * LL ≤ C_thr ^ 2 / (2 * (d : ℝ) ^ 2) := by
-        have : (ε / 18) * Real.sqrt (d : ℝ) = (50 / 18 : ℝ) * LL := by linarith [hε_sqrt]
-        linarith
-      have h3 : 1 / 2 - C_thr ^ 2 / (2 * (d : ℝ) ^ 2) ≤ -(2 * LL) := by linarith
-      calc Real.exp (1 / 2 - C_thr ^ 2 / (2 * (d : ℝ) ^ 2))
-          ≤ Real.exp (-(2 * LL)) := Real.exp_le_exp.mpr h3
-        _ = 1 / L ^ 2 := by
-            rw [Real.exp_neg, show 2 * LL = (2 : ℕ) * Real.log L by push_cast; rfl,
-              Real.exp_nat_mul, Real.exp_log hL_pos, one_div]
-    have hsum_w : ∑ x ∈ I, w x = (∑ x ∈ I, pd d d x) / pA := by
-      simp only [w, ← Finset.sum_div]
-    rw [hsum_w, div_le_iff₀ hpA_pos]
-    calc ∑ x ∈ I, pd d d x ≤ Real.exp (1 / 2 - C_thr ^ 2 / (2 * (d : ℝ) ^ 2)) := hpl
-      _ ≤ 1 / L ^ 2 := hexp_le
-      _ = δ * (1 / 2) := by dsimp [δ]; ring
-      _ ≤ δ * pA := mul_le_mul_of_nonneg_left hpA_ge hδ_pos.le
-  -- Cross edge bound with η := 98 * ε
-  let η : ℝ := 98 * ε
-  have hη_pos : 0 < η := by positivity
-  have hcross : 1 / 2 - η ≤ ∑ x ∈ A, ∑ y ∈ A, if E < ip x y then w x * w y else 0 := by
-    have hper_x : ∀ x ∈ A, 1 / 2 - η ≤ ∑ y ∈ A, if E < ip x y then w y else 0 := by
-      intro x hx
-      have hx_box : x ∈ box d d := (Finset.mem_filter.mp hx).1
-      have hx_norm : (d : ℝ) / 2 * v1 d ≤ normSq x := (Finset.mem_filter.mp hx).2
-      have hfejer := fejer_anticoncentration_sharp d d N ε hd1 hd1 hN1 hε_pos hsmall x hx_box hx_norm
-      have hmid_le : ∑ y ∈ A.filter (fun y => |ip x y| ≤ E), w y ≤ η := by
-        have hsub : A.filter (fun y => |ip x y| ≤ E) ⊆ (box d d).filter (fun y => |ip x y| ≤ E) :=
-          Finset.filter_subset_filter _ (Finset.filter_subset _ _)
-        have h1 : ∑ y ∈ A.filter (fun y => |ip x y| ≤ E), pd d d y ≤ 49 * ε := by
-          have h2 := (Finset.sum_le_sum_of_subset_of_nonneg hsub (fun y _ _ => pd_nonneg d d y)).trans hfejer
-          linarith
-        simp only [w, ← Finset.sum_div]
-        rw [div_le_iff₀ hpA_pos]
-        calc ∑ y ∈ A.filter (fun y => |ip x y| ≤ E), pd d d y
-            ≤ 49 * ε := h1
-          _ = η * (1 / 2) := by dsimp [η]; ring
-          _ ≤ η * pA := mul_le_mul_of_nonneg_left hpA_ge hη_pos.le
-      have hsym : ∑ y ∈ A.filter (fun y => E < ip x y), w y =
-          ∑ y ∈ A.filter (fun y => ip x y < -E), w y := by
-        refine Finset.sum_bij (fun y _ => -y) ?_ ?_ ?_ ?_
-        · intro y hy
-          rw [Finset.mem_filter] at hy ⊢
-          rcases hy with ⟨hyA, hyip⟩
-          rw [Finset.mem_filter] at hyA ⊢
-          refine ⟨⟨?_, ?_⟩, ?_⟩
-          · rw [mem_box_iff]; intro r; have := mem_box_iff.mp hyA.1 r
-            simp only [Pi.neg_apply]; omega
-          · rw [normSq_neg]; exact hyA.2
-          · rw [ip_neg_right]; linarith
-        · intro a _ b _ hab; exact neg_inj.mp hab
-        · intro y hy
-          rw [Finset.mem_filter] at hy
-          rcases hy with ⟨hyA, hyip⟩
-          rw [Finset.mem_filter] at hyA
-          refine ⟨-y, ?_, neg_neg y⟩
-          rw [Finset.mem_filter]
-          refine ⟨Finset.mem_filter.mpr ⟨?_, ?_⟩, ?_⟩
-          · rw [mem_box_iff]; intro r; have := mem_box_iff.mp hyA.1 r
-            simp only [Pi.neg_apply]; omega
-          · rw [normSq_neg]; exact hyA.2
-          · rw [ip_neg_right]; linarith
-        · intro y _; simp [w, pd_neg]
-      have hpart : (∑ y ∈ A.filter (fun y => E < ip x y), w y) +
-          (∑ y ∈ A.filter (fun y => ip x y < -E), w y) +
-          (∑ y ∈ A.filter (fun y => |ip x y| ≤ E), w y) = 1 := by
-        rw [← hw1]
-        have hrew : ∀ y ∈ A, w y =
-            (if E < ip x y then w y else 0) +
-            (if ip x y < -E then w y else 0) +
-            (if |ip x y| ≤ E then w y else 0) := by
-          intro y _
-          by_cases h1 : E < ip x y
-          · have h2 : ¬ (ip x y < -E) := by linarith
-            have h3 : ¬ (|ip x y| ≤ E) := by intro hab; linarith [(abs_le.mp hab).2]
-            simp [h1, h2, h3]
-          · by_cases h2 : ip x y < -E
-            · have h3 : ¬ (|ip x y| ≤ E) := by intro hab; linarith [(abs_le.mp hab).1]
-              simp [h1, h2, h3]
-            · have h3 : |ip x y| ≤ E := by rw [abs_le]; constructor <;> linarith
-              simp [h1, h2, h3]
-        simp_rw [Finset.sum_filter]
-        rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-        exact (Finset.sum_congr rfl hrew).symm
-      rw [← Finset.sum_filter]
-      linarith
-    calc 1 / 2 - η = (∑ x ∈ A, w x) * (1 / 2 - η) := by rw [hw1, one_mul]
-      _ = ∑ x ∈ A, w x * (1 / 2 - η) := by rw [Finset.sum_mul]
-      _ ≤ ∑ x ∈ A, w x * (∑ y ∈ A, if E < ip x y then w y else 0) :=
-          Finset.sum_le_sum fun x hx => mul_le_mul_of_nonneg_left (hper_x x hx) (hw0 x hx)
-      _ = ∑ x ∈ A, ∑ y ∈ A, if E < ip x y then w x * w y else 0 := by
-          refine Finset.sum_congr rfl fun x _ => ?_
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun y _ => ?_
-          by_cases h : E < ip x y <;> simp [h]
-  -- Build direct seed on Fin n
-  obtain ⟨G0, side, hcf0, htri0, hbal0, hind0, hedge0⟩ :=
-    exists_seed_on_fin A w C_thr E η δ n hn6 hE_pos hC_sq.le hη_pos.le hδ_pos.le
-      hw0 hw1 hnorm hind hcross
-  -- Compare 1 / L^2 ≤ ε
-  have hL2_le_ε : 1 / L ^ 2 ≤ ε := by
-    have hd_le_L : (d : ℝ) ≤ L := by
-      have h1 : L / (3 * LL) ≤ L := div_le_self hL_pos.le (by linarith only [hLL10])
-      linarith only [hd_real_le, h1]
-    have hsqrt_le : Real.sqrt (d : ℝ) ≤ L := by
-      have h1 : Real.sqrt (d : ℝ) ≤ Real.sqrt L := Real.sqrt_le_sqrt hd_le_L
-      have hL_ge1 : (1 : ℝ) ≤ L := by nlinarith only [hL_ge, hLL10]
-      have h2 : Real.sqrt L ≤ L := by
-        calc Real.sqrt L ≤ Real.sqrt (L ^ 2) := Real.sqrt_le_sqrt (by nlinarith only [hL_ge1])
-          _ = L := Real.sqrt_sq hL_pos.le
-      linarith only [h1, h2]
-    dsimp [ε]
-    rw [div_le_div_iff₀ (sq_pos_of_pos hL_pos) hsqrt_d_pos]
-    have hL_ge1 : (1 : ℝ) ≤ L := by nlinarith only [hL_ge, hLL10]
-    nlinarith only [hsqrt_le, hLL10, hL_ge1]
-  have hA_le_εn : (A.card : ℝ) + 1 ≤ ε * (n : ℝ) := by
-    have h1 : (A.card : ℝ) + 1 ≤ 3 * (n : ℝ) ^ (1 / 3 : ℝ) + 1 := by
-      linarith only [hA_card_le, Real.rpow_nonneg hn_pos.le (1 / 3 : ℝ)]
-    have h2 : (n : ℝ) / L ^ 2 = (1 / L ^ 2) * (n : ℝ) := by ring
-    have h3 : (1 / L ^ 2) * (n : ℝ) ≤ ε * (n : ℝ) := mul_le_mul_of_nonneg_right hL2_le_ε hn_pos.le
-    linarith only [h1, hA_small, h2, h3]
-  -- Choose densification steps k := ceil (312 * ε * n)
-  let k : ℕ := Nat.ceil (312 * ε * (n : ℝ))
-  have hk_ge : 312 * ε * (n : ℝ) ≤ (k : ℝ) := Nat.le_ceil _
-  have hk_lt : (k : ℝ) < 312 * ε * (n : ℝ) + 1 := Nat.ceil_lt_add_one (by positivity)
-  have hdef_le : (n : ℝ) ^ 2 / 8 ≤ (G0.edgeFinset.card : ℝ) + (k : ℝ) * ((n : ℝ) / 12) := by
-    have h1 : η / 4 * (n : ℝ) ^ 2 = 24.5 * ε * (n : ℝ) ^ 2 := by dsimp [η]; ring
-    have h2 : (n : ℝ) / 4 + (n : ℝ) * (A.card : ℝ) ≤ (n : ℝ) * ((A.card : ℝ) + 1) := by
-      nlinarith only [hn_pos]
-    have h3 : (n : ℝ) * ((A.card : ℝ) + 1) ≤ ε * (n : ℝ) ^ 2 := by
-      have hm := mul_le_mul_of_nonneg_left hA_le_εn hn_pos.le
-      nlinarith only [hm]
-    have h4 : 26 * ε * (n : ℝ) ^ 2 ≤ (k : ℝ) * ((n : ℝ) / 12) := by
-      have hm := mul_le_mul_of_nonneg_right hk_ge (by positivity : (0 : ℝ) ≤ (n : ℝ) / 12)
-      nlinarith only [hm]
-    linarith only [hedge0, h1, h2, h3, h4, mul_nonneg hε_pos.le (sq_nonneg (n : ℝ))]
-  obtain ⟨H, hHcf, hHind, hHedge⟩ := densify_iter hn6 side hbal0 k G0 hcf0 htri0 hdef_le
-  refine ⟨H, hHcf, ?_, hHedge⟩
-  have hHindR : (H.indepNum : ℝ) ≤ (G0.indepNum : ℝ) + (k : ℝ) := by exact_mod_cast hHind
-  have hδn : δ * (n : ℝ) ≤ 2 * ε * (n : ℝ) := by
-    have hδeq : δ = 2 * (1 / L ^ 2) := by dsimp [δ]; ring
-    rw [hδeq]
-    have hm := mul_le_mul_of_nonneg_right hL2_le_ε hn_pos.le
-    linarith only [hm]
-  have h2A1 : 2 * (A.card : ℝ) + 1 ≤ 2 * ε * (n : ℝ) := by linarith only [hA_le_εn]
-  have h1_le_εn : (1 : ℝ) ≤ ε * (n : ℝ) := by linarith only [hA_le_εn, Nat.cast_nonneg (α := ℝ) A.card]
-  have htot_ε : (H.indepNum : ℝ) ≤ 317 * ε * (n : ℝ) := by
-    linarith only [hHindR, hind0, hδn, h2A1, hk_lt, h1_le_εn]
-  have hfinal : 317 * ε * (n : ℝ) ≤ 100000 * LL ^ (3 / 2 : ℝ) / L ^ (1 / 2 : ℝ) * (n : ℝ) := by
-    have hm := mul_le_mul_of_nonneg_right hε_le_rate hn_pos.le
-    have hpos_r : 0 ≤ LL ^ (3 / 2 : ℝ) / L ^ (1 / 2 : ℝ) * (n : ℝ) := by positivity
-    have h100 : 100 * LL ^ (3 / 2 : ℝ) / L ^ (1 / 2 : ℝ) * (n : ℝ) =
-        100 * (LL ^ (3 / 2 : ℝ) / L ^ (1 / 2 : ℝ) * (n : ℝ)) := by ring
-    have h100k : 100000 * LL ^ (3 / 2 : ℝ) / L ^ (1 / 2 : ℝ) * (n : ℝ) =
-        100000 * (LL ^ (3 / 2 : ℝ) / L ^ (1 / 2 : ℝ) * (n : ℝ)) := by ring
-    nlinarith only [hm, hpos_r, h100, h100k]
-  exact htot_ε.trans hfinal
-
-
 set_option maxHeartbeats 600000 in
 theorem flz_seed_H1 : OMA.R_Erdos22_erdos_22_variants_fox_loh_zhao_R1.H1 := by
   unfold OMA.R_Erdos22_erdos_22_variants_fox_loh_zhao_R1.H1
@@ -3090,10 +2465,7 @@ theorem flz_seed_H1 : OMA.R_Erdos22_erdos_22_variants_fox_loh_zhao_R1.H1 := by
     have hB2 : 100000 * LL ^ (3 / 2 : ℝ) / L ^ (1 / 2 : ℝ) * (n : ℝ) * (n : ℝ) =
         100000 * (LL ^ (3 / 2 : ℝ) / L ^ (1 / 2 : ℝ) * (n : ℝ) ^ 2) := by ring
     nlinarith only [h1, h2, h3, hm, hpos_r, hA2, hB2, mul_nonneg hε_pos.le (sq_nonneg (n : ℝ))]
-
 end
-
 end Erdos22FLZ
-
 theorem OMA.solution : OMA.R_Erdos22_erdos_22_variants_fox_loh_zhao_R1.H1 :=
   Erdos22FLZ.flz_seed_H1

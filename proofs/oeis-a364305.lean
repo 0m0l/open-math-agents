@@ -1,5 +1,14 @@
 import OMAStatements.S_oeis_a364305
 
+private abbrev J (n : ℕ) : Finset ℕ := Finset.Icc 1 n
+
+private abbrev aa : ℕ → ℤ := OMA.S_oeis_a364305.a
+
+private lemma izd {n : ℕ} {z : ℤ} : (z : ZMod n) = 0 ↔ (n : ℤ) ∣ z :=
+  ZMod.intCast_zmod_eq_zero_iff_dvd z n
+
+open Finset
+
 -- Problem: OEIS A364305
 -- Credit: @EmadY
 --
@@ -9,8 +18,8 @@ import OMAStatements.S_oeis_a364305
 -- factorial blocks, and the Wolstenholme-Jacobsthal-Kazandzidis prime-power
 -- block congruence (cf. Mestrovic, eq. 39).
 
-private def unitFact (p M : ℕ) : ℕ :=
-  ∏ j ∈ (Finset.Icc 1 M).filter (fun j => ¬ p ∣ j), j
+private def uf (p M : ℕ) : ℕ :=
+  ∏ j ∈ (J M).filter (fun j => ¬ p ∣ j), j
 
 private def num (m : ℕ) : ℕ :=
   (8 * m).factorial * (5 * m).factorial * (3 * m).factorial
@@ -77,7 +86,7 @@ private lemma den_dvd_num (m : ℕ) : den m ∣ num m := by
   have hb : ∀ k : ℕ, k ≤ 8 * m → Nat.log q k < b := fun k hk =>
     (Nat.log_mono_right hk).trans_lt (Nat.lt_succ_self _)
   have hden : (den m).factorization q =
-      ∑ i ∈ Finset.Ico 1 b, ((6 * m) / q ^ i + 2 * ((4 * m) / q ^ i) + 2 * (m / q ^ i)) := by
+      ∑ i ∈ Ico 1 b, ((6 * m) / q ^ i + 2 * ((4 * m) / q ^ i) + 2 * (m / q ^ i)) := by
     unfold den
     rw [Nat.factorization_mul (by positivity) (by positivity),
       Nat.factorization_mul (by positivity) (by positivity),
@@ -86,9 +95,9 @@ private lemma den_dvd_num (m : ℕ) : den m ∣ num m := by
     rw [padicValNat_factorial (hb _ (by omega)),
       padicValNat_factorial (hb _ (by omega)),
       padicValNat_factorial (hb _ (by omega)),
-      Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+      mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
   have hnum : (num m).factorization q =
-      ∑ i ∈ Finset.Ico 1 b, ((8 * m) / q ^ i + (5 * m) / q ^ i + (3 * m) / q ^ i) := by
+      ∑ i ∈ Ico 1 b, ((8 * m) / q ^ i + (5 * m) / q ^ i + (3 * m) / q ^ i) := by
     unfold num
     rw [Nat.factorization_mul (by positivity) (by positivity),
       Nat.factorization_mul (by positivity) (by positivity)]
@@ -96,31 +105,31 @@ private lemma den_dvd_num (m : ℕ) : den m ∣ num m := by
     rw [padicValNat_factorial (hb _ (by omega)),
       padicValNat_factorial (hb _ (by omega)),
       padicValNat_factorial (hb _ (by omega)),
-      ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+      ← sum_add_distrib, ← sum_add_distrib]
   rw [hden, hnum]
-  exact Finset.sum_le_sum fun i _ => div_sum_le m (q ^ i) (pow_pos hq.pos i)
+  exact sum_le_sum fun i _ => div_sum_le m (q ^ i) (pow_pos hq.pos i)
 
 private lemma a_mul_den (m : ℕ) :
-    OMA.S_oeis_a364305.a m * (den m : ℤ) = (num m : ℤ) := by
+    aa m * (den m : ℤ) = (num m : ℤ) := by
   change ((num m / den m : ℕ) : ℤ) * (den m : ℤ) = (num m : ℤ)
   exact_mod_cast Nat.div_mul_cancel (den_dvd_num m)
 
-private lemma prod_Icc_eq_factorial (n : ℕ) : ∏ j ∈ Finset.Icc 1 n, j = n.factorial := by
+private lemma prod_Icc_eq_factorial (n : ℕ) : ∏ j ∈ J n, j = n.factorial := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [Nat.factorial_succ, ← ih, Finset.prod_Icc_succ_top (by omega), mul_comm]
+    rw [Nat.factorial_succ, ← ih, prod_Icc_succ_top (by omega), mul_comm]
 
 private lemma factorial_mul_prime {p : ℕ} (hp : p.Prime) (L : ℕ) :
-    (L * p).factorial = p ^ L * L.factorial * unitFact p (L * p) := by
+    (L * p).factorial = p ^ L * L.factorial * uf p (L * p) := by
   rw [← prod_Icc_eq_factorial (L * p),
-    ← Finset.prod_filter_mul_prod_filter_not (Finset.Icc 1 (L * p)) (fun j => p ∣ j)]
-  unfold unitFact
+    ← prod_filter_mul_prod_filter_not (J (L * p)) (fun j => p ∣ j)]
+  unfold uf
   congr 1
-  have hfilt : (Finset.Icc 1 (L * p)).filter (fun j => p ∣ j) =
-      (Finset.Icc 1 L).image (fun i => p * i) := by
+  have hfilt : (J (L * p)).filter (fun j => p ∣ j) =
+      (J L).image (fun i => p * i) := by
     ext j
-    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_image]
+    simp only [mem_filter, mem_Icc, mem_image]
     constructor
     · rintro ⟨⟨hj1, hj2⟩, i, rfl⟩
       refine ⟨i, ⟨?_, ?_⟩, rfl⟩
@@ -132,41 +141,41 @@ private lemma factorial_mul_prime {p : ℕ} (hp : p.Prime) (L : ℕ) :
       refine ⟨⟨?_, ?_⟩, i, rfl⟩
       · nlinarith [hp.pos]
       · nlinarith [hp.pos]
-  rw [hfilt, Finset.prod_image (fun a _ b _ h => mul_left_cancel₀ hp.ne_zero h),
-    Finset.prod_mul_distrib, prod_Icc_eq_factorial, Finset.prod_const, Nat.card_Icc]
+  rw [hfilt, prod_image (fun a _ b _ h => mul_left_cancel₀ hp.ne_zero h),
+    prod_mul_distrib, prod_Icc_eq_factorial, prod_const, Nat.card_Icc]
   have hcard : L + 1 - 1 = L := by omega
   rw [hcard]
 
 private lemma coprime_unitFact {p : ℕ} (hp : p.Prime) (M : ℕ) :
-    Nat.Coprime p (unitFact p M) := by
-  unfold unitFact
+    Nat.Coprime p (uf p M) := by
+  unfold uf
   exact Nat.Coprime.prod_right fun j hj =>
-    hp.coprime_iff_not_dvd.mpr (Finset.mem_filter.mp hj).2
+    hp.coprime_iff_not_dvd.mpr (mem_filter.mp hj).2
 
 private lemma a_cross_mul {p n k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
-    OMA.S_oeis_a364305.a (n * p ^ k) *
-      ((unitFact p (6 * n * p ^ k) : ℤ) * unitFact p (4 * n * p ^ k) ^ 2 *
-        unitFact p (n * p ^ k) ^ 2) =
-    OMA.S_oeis_a364305.a (n * p ^ (k - 1)) *
-      ((unitFact p (8 * n * p ^ k) : ℤ) * unitFact p (5 * n * p ^ k) *
-        unitFact p (3 * n * p ^ k)) := by
+    aa (n * p ^ k) *
+      ((uf p (6 * n * p ^ k) : ℤ) * uf p (4 * n * p ^ k) ^ 2 *
+        uf p (n * p ^ k) ^ 2) =
+    aa (n * p ^ (k - 1)) *
+      ((uf p (8 * n * p ^ k) : ℤ) * uf p (5 * n * p ^ k) *
+        uf p (3 * n * p ^ k)) := by
   set m := n * p ^ (k - 1)
   have hpk : p ^ k = p ^ (k - 1) * p := by
     conv_lhs => rw [← Nat.sub_add_cancel hk, pow_succ]
   have hscale : ∀ c : ℕ,
       (c * (n * p ^ k)).factorial =
-        p ^ (c * m) * (c * m).factorial * unitFact p (c * n * p ^ k) := by
+        p ^ (c * m) * (c * m).factorial * uf p (c * n * p ^ k) := by
     intro c
     have hc1 : c * (n * p ^ k) = (c * m) * p := by dsimp [m]; rw [hpk]; ring
     have hc2 : c * n * p ^ k = (c * m) * p := by
       calc c * n * p ^ k = c * (n * p ^ k) := by rw [mul_assoc]
       _ = (c * m) * p := hc1
     rw [hc1, hc2, factorial_mul_prime hp (c * m)]
-  have hscale1 : (n * p ^ k).factorial = p ^ m * m.factorial * unitFact p (n * p ^ k) := by
+  have hscale1 : (n * p ^ k).factorial = p ^ m * m.factorial * uf p (n * p ^ k) := by
     simpa [one_mul] using hscale 1
   have hnum_split : num (n * p ^ k) =
       p ^ (16 * m) * num m *
-        (unitFact p (8 * n * p ^ k) * unitFact p (5 * n * p ^ k) * unitFact p (3 * n * p ^ k)) := by
+        (uf p (8 * n * p ^ k) * uf p (5 * n * p ^ k) * uf p (3 * n * p ^ k)) := by
     unfold num
     rw [hscale 8, hscale 5, hscale 3]
     have hexp : p ^ (8 * m) * p ^ (5 * m) * p ^ (3 * m) = p ^ (16 * m) := by
@@ -174,18 +183,18 @@ private lemma a_cross_mul {p n k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
       congr 1
       omega
     calc
-      (p ^ (8 * m) * (8 * m).factorial * unitFact p (8 * n * p ^ k)) *
-          (p ^ (5 * m) * (5 * m).factorial * unitFact p (5 * n * p ^ k)) *
-          (p ^ (3 * m) * (3 * m).factorial * unitFact p (3 * n * p ^ k))
+      (p ^ (8 * m) * (8 * m).factorial * uf p (8 * n * p ^ k)) *
+          (p ^ (5 * m) * (5 * m).factorial * uf p (5 * n * p ^ k)) *
+          (p ^ (3 * m) * (3 * m).factorial * uf p (3 * n * p ^ k))
         = (p ^ (8 * m) * p ^ (5 * m) * p ^ (3 * m)) *
             ((8 * m).factorial * (5 * m).factorial * (3 * m).factorial) *
-            (unitFact p (8 * n * p ^ k) * unitFact p (5 * n * p ^ k) *
-              unitFact p (3 * n * p ^ k)) := by ring
+            (uf p (8 * n * p ^ k) * uf p (5 * n * p ^ k) *
+              uf p (3 * n * p ^ k)) := by ring
       _ = _ := by rw [hexp]
   have hden_split : den (n * p ^ k) =
       p ^ (16 * m) * den m *
-        (unitFact p (6 * n * p ^ k) * unitFact p (4 * n * p ^ k) ^ 2 *
-          unitFact p (n * p ^ k) ^ 2) := by
+        (uf p (6 * n * p ^ k) * uf p (4 * n * p ^ k) ^ 2 *
+          uf p (n * p ^ k) ^ 2) := by
     unfold den
     rw [hscale 6, hscale 4, hscale1]
     have hexp : p ^ (6 * m) * (p ^ (4 * m)) ^ 2 * (p ^ m) ^ 2 = p ^ (16 * m) := by
@@ -193,13 +202,13 @@ private lemma a_cross_mul {p n k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
       congr 1
       omega
     calc
-      (p ^ (6 * m) * (6 * m).factorial * unitFact p (6 * n * p ^ k)) *
-          (p ^ (4 * m) * (4 * m).factorial * unitFact p (4 * n * p ^ k)) ^ 2 *
-          (p ^ m * m.factorial * unitFact p (n * p ^ k)) ^ 2
+      (p ^ (6 * m) * (6 * m).factorial * uf p (6 * n * p ^ k)) *
+          (p ^ (4 * m) * (4 * m).factorial * uf p (4 * n * p ^ k)) ^ 2 *
+          (p ^ m * m.factorial * uf p (n * p ^ k)) ^ 2
         = (p ^ (6 * m) * (p ^ (4 * m)) ^ 2 * (p ^ m) ^ 2) *
             ((6 * m).factorial * (4 * m).factorial ^ 2 * m.factorial ^ 2) *
-            (unitFact p (6 * n * p ^ k) * unitFact p (4 * n * p ^ k) ^ 2 *
-              unitFact p (n * p ^ k) ^ 2) := by ring
+            (uf p (6 * n * p ^ k) * uf p (4 * n * p ^ k) ^ 2 *
+              uf p (n * p ^ k) ^ 2) := by ring
       _ = _ := by rw [hexp]
   have hC_pos : 0 < p ^ (16 * m) * den m := by
     have hp_pos := hp.pos
@@ -212,32 +221,32 @@ private lemma a_cross_mul {p n k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
   rw [hden_split, hnum_split] at h1
   push_cast at h1 ⊢
   linear_combination h1 - (p : ℤ) ^ (16 * m) *
-    ((unitFact p (8 * n * p ^ k) : ℤ) * unitFact p (5 * n * p ^ k) * unitFact p (3 * n * p ^ k)) *
+    ((uf p (8 * n * p ^ k) : ℤ) * uf p (5 * n * p ^ k) * uf p (3 * n * p ^ k)) *
     h2
 
 private lemma dvd_sub_a_of_unitFact {p n k : ℕ} (hp : p.Prime) (hk : 1 ≤ k)
     (h : ((p : ℤ) ^ (3 * k)) ∣
-      ((unitFact p (8 * n * p ^ k) : ℤ) * unitFact p (5 * n * p ^ k) * unitFact p (3 * n * p ^ k)) -
-      ((unitFact p (6 * n * p ^ k) : ℤ) * unitFact p (4 * n * p ^ k) ^ 2 *
-        unitFact p (n * p ^ k) ^ 2)) :
-    ((p : ℤ) ^ (3 * k) ∣ OMA.S_oeis_a364305.a (n * p ^ k) - OMA.S_oeis_a364305.a (n * p ^ (k - 1))) := by
+      ((uf p (8 * n * p ^ k) : ℤ) * uf p (5 * n * p ^ k) * uf p (3 * n * p ^ k)) -
+      ((uf p (6 * n * p ^ k) : ℤ) * uf p (4 * n * p ^ k) ^ 2 *
+        uf p (n * p ^ k) ^ 2)) :
+    ((p : ℤ) ^ (3 * k) ∣ aa (n * p ^ k) - aa (n * p ^ (k - 1))) := by
   set P_num : ℤ :=
-    (unitFact p (8 * n * p ^ k) : ℤ) * unitFact p (5 * n * p ^ k) * unitFact p (3 * n * p ^ k)
+    (uf p (8 * n * p ^ k) : ℤ) * uf p (5 * n * p ^ k) * uf p (3 * n * p ^ k)
   set P_den : ℤ :=
-    (unitFact p (6 * n * p ^ k) : ℤ) * unitFact p (4 * n * p ^ k) ^ 2 * unitFact p (n * p ^ k) ^ 2
-  have hcross : OMA.S_oeis_a364305.a (n * p ^ k) * P_den =
-      OMA.S_oeis_a364305.a (n * p ^ (k - 1)) * P_num :=
+    (uf p (6 * n * p ^ k) : ℤ) * uf p (4 * n * p ^ k) ^ 2 * uf p (n * p ^ k) ^ 2
+  have hcross : aa (n * p ^ k) * P_den =
+      aa (n * p ^ (k - 1)) * P_num :=
     a_cross_mul hp hk
   have hident :
-      (OMA.S_oeis_a364305.a (n * p ^ k) - OMA.S_oeis_a364305.a (n * p ^ (k - 1))) * P_den =
-        OMA.S_oeis_a364305.a (n * p ^ (k - 1)) * (P_num - P_den) := by
+      (aa (n * p ^ k) - aa (n * p ^ (k - 1))) * P_den =
+        aa (n * p ^ (k - 1)) * (P_num - P_den) := by
     linear_combination hcross
   have hdvd_prod : (p : ℤ) ^ (3 * k) ∣
-      (OMA.S_oeis_a364305.a (n * p ^ k) - OMA.S_oeis_a364305.a (n * p ^ (k - 1))) * P_den := by
+      (aa (n * p ^ k) - aa (n * p ^ (k - 1))) * P_den := by
     rw [hident]
     exact dvd_mul_of_dvd_right h _
   have hcop_nat : Nat.Coprime (p ^ (3 * k))
-      (unitFact p (6 * n * p ^ k) * unitFact p (4 * n * p ^ k) ^ 2 * unitFact p (n * p ^ k) ^ 2) :=
+      (uf p (6 * n * p ^ k) * uf p (4 * n * p ^ k) ^ 2 * uf p (n * p ^ k) ^ 2) :=
     (((coprime_unitFact hp _).mul_right ((coprime_unitFact hp _).pow_right 2)).mul_right
       ((coprime_unitFact hp _).pow_right 2)).pow_left (3 * k)
   have hcop : IsCoprime ((p : ℤ) ^ (3 * k)) P_den := by
@@ -250,16 +259,16 @@ private lemma prod_add_of_sq_eq_zero {ι R : Type*} [DecidableEq ι] [CommRing R
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    rw [Finset.prod_insert ha, ih, Finset.prod_insert ha, Finset.sum_insert ha,
-      Finset.erase_insert ha]
+    rw [prod_insert ha, ih, prod_insert ha, sum_insert ha,
+      erase_insert ha]
     have hsum :
         ∑ i ∈ s, ∏ j ∈ (insert a s).erase i, f j =
           f a * ∑ i ∈ s, ∏ j ∈ s.erase i, f j := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i hi => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun i hi => ?_
       have hia : i ≠ a := fun h => ha (h ▸ hi)
-      rw [Finset.erase_insert_of_ne hia.symm,
-        Finset.prod_insert (fun h => ha (Finset.mem_of_mem_erase h))]
+      rw [erase_insert_of_ne hia.symm,
+        prod_insert (fun h => ha (mem_of_mem_erase h))]
     rw [hsum]
     linear_combination (∑ i ∈ s, ∏ j ∈ s.erase i, f j) * hz
 
@@ -274,15 +283,15 @@ private lemma pow_odd_mod_two {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (k : ℕ)
   | succ j ih => rw [pow_succ, Nat.mul_mod, ih, hp_mod]
 
 private lemma filter_Icc_eq_half_union_image {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 ≤ k) :
-    (Finset.Icc 1 (p ^ k - 1)).filter (fun r => ¬ p ∣ r) =
-      (Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r) ∪
-        ((Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)).image (fun r => p ^ k - r) := by
+    (J (p ^ k - 1)).filter (fun r => ¬ p ∣ r) =
+      (J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r) ∪
+        ((J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)).image (fun r => p ^ k - r) := by
   have hpk5 : 5 ≤ p ^ k :=
     le_trans (by simpa using hp5 : 5 ≤ p ^ 1) (Nat.pow_le_pow_right (by omega) hk)
   have hmod : p ^ k % 2 = 1 := pow_odd_mod_two hp hp5 k
   obtain ⟨q_pk, hq_pk⟩ := dvd_pow_self p (by omega : k ≠ 0)
   ext x
-  simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_Icc, Finset.mem_image]
+  simp only [mem_union, mem_filter, mem_Icc, mem_image]
   constructor
   · rintro ⟨⟨hx1, hx2⟩, hxp⟩
     by_cases hxhalf : x ≤ (p ^ k - 1) / 2
@@ -303,23 +312,23 @@ private lemma filter_Icc_eq_half_union_image {p k : ℕ} (hp : p.Prime) (hp5 : 5
       omega
 
 private lemma disjoint_half_image_sub {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 ≤ k) :
-    Disjoint ((Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r))
-      (((Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)).image (fun r => p ^ k - r)) := by
+    Disjoint ((J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r))
+      (((J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)).image (fun r => p ^ k - r)) := by
   have hpk5 : 5 ≤ p ^ k :=
     le_trans (by simpa using hp5 : 5 ≤ p ^ 1) (Nat.pow_le_pow_right (by omega) hk)
   have hmod : p ^ k % 2 = 1 := pow_odd_mod_two hp hp5 k
-  rw [Finset.disjoint_left]
+  rw [disjoint_left]
   intro x hx1 hx2
-  simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_image] at hx1 hx2
+  simp only [mem_filter, mem_Icc, mem_image] at hx1 hx2
   rcases hx2 with ⟨r, ⟨⟨hr1, hr2⟩, _⟩, rfl⟩
   omega
 
 private lemma dvd_sum_erase_prod_half {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 ≤ k) :
     ((p : ℤ) ^ k) ∣
-      ∑ r ∈ (Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r),
-        ∏ s ∈ ((Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)).erase r,
+      ∑ r ∈ (J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r),
+        ∏ s ∈ ((J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)).erase r,
           ((s : ℤ) * ((p : ℤ) ^ k - s)) := by
-  let R_half := (Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)
+  let R_half := (J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)
   change ((p : ℤ) ^ k) ∣ ∑ r ∈ R_half, ∏ s ∈ R_half.erase r, ((s : ℤ) * ((p : ℤ) ^ k - s))
   have hpk5 : 5 ≤ p ^ k :=
     le_trans (by simpa using hp5 : 5 ≤ p ^ 1) (Nat.pow_le_pow_right (by omega) hk)
@@ -327,13 +336,13 @@ private lemma dvd_sum_erase_prod_half {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
   suffices hdvd :
       (((p ^ k : ℕ) : ℤ)) ∣ ∑ r ∈ R_half, ∏ s ∈ R_half.erase r, ((s : ℤ) * ((p : ℤ) ^ k - s)) by
     simpa only [Nat.cast_pow] using hdvd
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  rw [← izd]
   let A : ℕ → ZMod (p ^ k) := fun s => - (s : ZMod (p ^ k)) ^ 2
   have hcast :
       ((∑ r ∈ R_half, ∏ s ∈ R_half.erase r, ((s : ℤ) * ((p : ℤ) ^ k - s)) : ℤ) : ZMod (p ^ k)) =
         ∑ r ∈ R_half, ∏ s ∈ R_half.erase r, A s := by
     push_cast
-    refine Finset.sum_congr rfl fun r _ => Finset.prod_congr rfl fun s _ => ?_
+    refine sum_congr rfl fun r _ => prod_congr rfl fun s _ => ?_
     have hpz : ((p : ZMod (p ^ k)) ^ k) = 0 := by
       rw [← Nat.cast_pow, ZMod.natCast_self]
     rw [hpz]
@@ -348,10 +357,10 @@ private lemma dvd_sum_erase_prod_half {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
   have hfactor :
       ∑ r ∈ R_half, ∏ s ∈ R_half.erase r, A s =
         (- ∏ s ∈ R_half, A s) * ∑ r ∈ R_half, ((r : ZMod (p ^ k))⁻¹) ^ 2 := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r hr => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun r hr => ?_
     have hr_mem := hr
-    simp only [R_half, Finset.mem_filter, Finset.mem_Icc] at hr_mem
+    simp only [R_half, mem_filter, mem_Icc] at hr_mem
     have hinv : (r : ZMod (p ^ k)) * (r : ZMod (p ^ k))⁻¹ = 1 :=
       hinv_of_mem r (by omega) hr_mem.2
     calc ∏ s ∈ R_half.erase r, A s
@@ -361,30 +370,30 @@ private lemma dvd_sum_erase_prod_half {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
       _ = - ((r : ZMod (p ^ k))⁻¹) ^ 2 * (A r * ∏ s ∈ R_half.erase r, A s) := by
           dsimp [A]; ring
       _ = (- ∏ s ∈ R_half, A s) * ((r : ZMod (p ^ k))⁻¹) ^ 2 := by
-          rw [Finset.mul_prod_erase R_half A hr]; ring
+          rw [mul_prod_erase R_half A hr]; ring
   rw [hfactor]
   suffices hzero : ∑ r ∈ R_half, ((r : ZMod (p ^ k))⁻¹) ^ 2 = 0 by
     rw [hzero, mul_zero]
-  let R_full := (Finset.Icc 1 (p ^ k - 1)).filter (fun r => ¬ p ∣ r)
+  let R_full := (J (p ^ k - 1)).filter (fun r => ¬ p ∣ r)
   let g : ℕ → ZMod (p ^ k) := fun x => ((x : ZMod (p ^ k))⁻¹) ^ 2
   have hdouble : ∑ x ∈ R_full, g x = 2 * ∑ r ∈ R_half, g r := by
     have hunion : R_full = R_half ∪ R_half.image (fun r => p ^ k - r) :=
       filter_Icc_eq_half_union_image hp hp5 hk
     have hdisj : Disjoint R_half (R_half.image (fun r => p ^ k - r)) :=
       disjoint_half_image_sub hp hp5 hk
-    rw [hunion, Finset.sum_union hdisj]
+    rw [hunion, sum_union hdisj]
     have hinj : Set.InjOn (fun r => p ^ k - r) R_half := by
       intro r₁ hr₁ r₂ hr₂ heq
-      simp only [R_half, Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hr₁ hr₂
+      simp only [R_half, mem_coe, mem_filter, mem_Icc] at hr₁ hr₂
       dsimp at heq
       omega
-    rw [Finset.sum_image hinj]
+    rw [sum_image hinj]
     have hsymm : ∑ r ∈ R_half, g (p ^ k - r) = ∑ r ∈ R_half, g r := by
-      refine Finset.sum_congr rfl fun r hr => ?_
+      refine sum_congr rfl fun r hr => ?_
       have hr_full : p ^ k - r ∈ R_full := by
         rw [hunion]
-        exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ hr)
-      simp only [R_half, R_full, Finset.mem_filter, Finset.mem_Icc] at hr hr_full
+        exact mem_union_right _ (mem_image_of_mem _ hr)
+      simp only [R_half, R_full, mem_filter, mem_Icc] at hr hr_full
       have hinv1 : (r : ZMod (p ^ k)) * (r : ZMod (p ^ k))⁻¹ = 1 :=
         hinv_of_mem r (by omega) hr.2
       have hinv2 : ((p ^ k - r : ℕ) : ZMod (p ^ k)) * ((p ^ k - r : ℕ) : ZMod (p ^ k))⁻¹ = 1 :=
@@ -405,9 +414,9 @@ private lemma dvd_sum_erase_prod_half {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
       ring
     rw [hsymm, two_mul]
   have hfull_eq_units :
-      R_full = Finset.univ.image (fun v : (ZMod (p ^ k))ˣ => (v : ZMod (p ^ k)).val) := by
+      R_full = univ.image (fun v : (ZMod (p ^ k))ˣ => (v : ZMod (p ^ k)).val) := by
     ext x
-    simp only [R_full, Finset.mem_filter, Finset.mem_Icc, Finset.mem_image, Finset.mem_univ,
+    simp only [R_full, mem_filter, mem_Icc, mem_image, mem_univ,
       true_and]
     constructor
     · rintro ⟨⟨hx1, hx2⟩, hxp⟩
@@ -431,14 +440,14 @@ private lemma dvd_sum_erase_prod_half {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
     rw [hfull_eq_units]
     have hinj_val :
         Set.InjOn (fun v : (ZMod (p ^ k))ˣ => (v : ZMod (p ^ k)).val)
-          ↑(Finset.univ : Finset (ZMod (p ^ k))ˣ) := by
+          ↑(univ : Finset (ZMod (p ^ k))ˣ) := by
       intro v₁ _ v₂ _ heq
       exact Units.ext (ZMod.val_injective (p ^ k) heq)
-    rw [Finset.sum_image hinj_val]
+    rw [sum_image hinj_val]
     have hcongr :
         ∑ v : (ZMod (p ^ k))ˣ, g (v : ZMod (p ^ k)).val =
           ∑ v : (ZMod (p ^ k))ˣ, (((v⁻¹ : (ZMod (p ^ k))ˣ) : ZMod (p ^ k))) ^ 2 := by
-      refine Finset.sum_congr rfl fun v _ => ?_
+      refine sum_congr rfl fun v _ => ?_
       dsimp [g]
       rw [ZMod.natCast_zmod_val]
       have hcop : Nat.Coprime (v : ZMod (p ^ k)).val (p ^ k) := ZMod.val_coe_unit_coprime v
@@ -472,8 +481,8 @@ private lemma dvd_sum_erase_prod_half {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
     have h4 :
         ∑ v : (ZMod (p ^ k))ˣ, (((u2 * v : (ZMod (p ^ k))ˣ) : ZMod (p ^ k))) ^ 2 = 4 * S := by
       dsimp [S]
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun v _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun v _ => ?_
       rw [hu2]
       ring
     rw [← h4, heq]
@@ -496,16 +505,16 @@ private lemma dvd_sum_erase_prod_half {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
     _ = 0 := by rw [h2zero, mul_zero]
 
 private def block (p k t : ℕ) : ℕ :=
-  ∏ r ∈ (Finset.Icc 1 (p ^ k - 1)).filter (fun r => ¬ p ∣ r), (t * p ^ k + r)
+  ∏ r ∈ (J (p ^ k - 1)).filter (fun r => ¬ p ∣ r), (t * p ^ k + r)
 
 private lemma block_cast_int {p k t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 ≤ k) :
     (block p k t : ℤ) =
-      ∏ r ∈ (Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r),
+      ∏ r ∈ (J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r),
         ((r : ℤ) * ((p : ℤ) ^ k - r) + (t : ℤ) * (t + 1) * (p : ℤ) ^ (2 * k)) := by
-  let R_half := (Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)
+  let R_half := (J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)
   have hpk5 : 5 ≤ p ^ k :=
     le_trans (by simpa using hp5 : 5 ≤ p ^ 1) (Nat.pow_le_pow_right (by omega) hk)
-  have hunion : (Finset.Icc 1 (p ^ k - 1)).filter (fun r => ¬ p ∣ r) =
+  have hunion : (J (p ^ k - 1)).filter (fun r => ¬ p ∣ r) =
       R_half ∪ R_half.image (fun r => p ^ k - r) :=
     filter_Icc_eq_half_union_image hp hp5 hk
   have hdisj : Disjoint R_half (R_half.image (fun r => p ^ k - r)) :=
@@ -513,16 +522,16 @@ private lemma block_cast_int {p k t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 
   have hinj : Set.InjOn (fun r => p ^ k - r) R_half := by
     intro r₁ hr₁ r₂ hr₂ heq
     dsimp only at heq
-    simp only [R_half, Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hr₁ hr₂
+    simp only [R_half, mem_coe, mem_filter, mem_Icc] at hr₁ hr₂
     omega
   have hprod :
       block p k t =
         ∏ r ∈ R_half, ((t * p ^ k + r) * (t * p ^ k + (p ^ k - r))) := by
     unfold block
-    rw [hunion, Finset.prod_union hdisj, Finset.prod_image hinj, ← Finset.prod_mul_distrib]
+    rw [hunion, prod_union hdisj, prod_image hinj, ← prod_mul_distrib]
   rw [hprod, Nat.cast_prod]
-  refine Finset.prod_congr rfl fun r hr => ?_
-  simp only [Finset.mem_filter, Finset.mem_Icc] at hr
+  refine prod_congr rfl fun r hr => ?_
+  simp only [mem_filter, mem_Icc] at hr
   have hrle : r ≤ p ^ k := by omega
   rw [Nat.cast_mul, Nat.cast_add, Nat.cast_add, Nat.cast_mul, Nat.cast_pow,
     Nat.cast_sub hrle, Nat.cast_pow]
@@ -532,7 +541,7 @@ private lemma block_cast_int {p k t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 
 
 private lemma block_mod_eq {p k t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 ≤ k) :
     ((p : ℤ) ^ (3 * k)) ∣ (block p k t : ℤ) - (block p k 0 : ℤ) := by
-  let R_half := (Finset.Icc 1 ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)
+  let R_half := (J ((p ^ k - 1) / 2)).filter (fun r => ¬ p ∣ r)
   let N : ℕ := p ^ (3 * k)
   let g : ℕ → ℤ := fun r => (r : ℤ) * ((p : ℤ) ^ k - r)
   let w : ℤ := (t : ℤ) * (t + 1) * (p : ℤ) ^ (2 * k)
@@ -540,7 +549,7 @@ private lemma block_mod_eq {p k t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 
   let z : ZMod N := (w : ZMod N)
   have hz : z * z = 0 := by
     have hzz : z * z = ((w * w : ℤ) : ZMod N) := by simp [z]
-    rw [hzz, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    rw [hzz, izd]
     push_cast [N]
     have hww : w * w = ((t : ℤ) * (t + 1)) ^ 2 * (p : ℤ) ^ (4 * k) := by
       dsimp [w]
@@ -563,7 +572,7 @@ private lemma block_mod_eq {p k t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 
     have hcast :
         z * (∑ r ∈ R_half, ∏ s ∈ R_half.erase r, f s) = ((w * S : ℤ) : ZMod N) := by
       simp [z, f, S]
-    rw [hcast, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    rw [hcast, izd]
     push_cast [N]
     have hw_dvd : ((p : ℤ) ^ (2 * k)) ∣ w := ⟨(t : ℤ) * (t + 1), by dsimp [w]; ring⟩
     have hfoil : ((p : ℤ) ^ k) ∣ S := dvd_sum_erase_prod_half hp hp5 hk
@@ -579,27 +588,27 @@ private lemma block_mod_eq {p k t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 
     rw [hbt, hb0, hexp]
   have hsub : (((block p k t : ℤ) - (block p k 0 : ℤ) : ℤ) : ZMod N) = 0 := by
     rw [Int.cast_sub, heq, sub_self]
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at hsub
+  rw [izd] at hsub
   simpa [N] using hsub
 
 private lemma unitFact_mul_pow_eq_prod_block {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) (M : ℕ) :
-    unitFact p (M * p ^ k) = ∏ t ∈ Finset.range M, block p k t := by
+    uf p (M * p ^ k) = ∏ t ∈ range M, block p k t := by
   have hpdvd : p ∣ p ^ k := dvd_pow_self p (by omega)
   have hpk1 : 1 ≤ p ^ k := Nat.one_le_pow k p hp.pos
   induction M with
   | zero =>
-    simp [unitFact]
+    simp [uf]
   | succ M ih =>
-    rw [Finset.prod_range_succ, ← ih]
-    unfold unitFact block
+    rw [prod_range_succ, ← ih]
+    unfold uf block
     have hsplit :
-        (Finset.Icc 1 ((M + 1) * p ^ k)).filter (fun j => ¬ p ∣ j) =
-          (Finset.Icc 1 (M * p ^ k)).filter (fun j => ¬ p ∣ j) ∪
-            ((Finset.Icc 1 (p ^ k - 1)).filter (fun r => ¬ p ∣ r)).image
+        (J ((M + 1) * p ^ k)).filter (fun j => ¬ p ∣ j) =
+          (J (M * p ^ k)).filter (fun j => ¬ p ∣ j) ∪
+            ((J (p ^ k - 1)).filter (fun r => ¬ p ∣ r)).image
               (fun r => M * p ^ k + r) := by
       have hm1 : (M + 1) * p ^ k = M * p ^ k + p ^ k := Nat.succ_mul M (p ^ k)
       ext j
-      simp only [hm1, Finset.mem_union, Finset.mem_filter, Finset.mem_Icc, Finset.mem_image]
+      simp only [hm1, mem_union, mem_filter, mem_Icc, mem_image]
       constructor
       · rintro ⟨⟨hj1, hj2⟩, hndvd⟩
         rcases le_or_gt j (M * p ^ k) with hle | hgt
@@ -620,86 +629,86 @@ private lemma unitFact_mul_pow_eq_prod_block {p k : ℕ} (hp : p.Prime) (hk : 1 
           apply hrndvd
           exact (Nat.dvd_add_right (dvd_mul_of_dvd_right hpdvd M)).mp hd
     have hdisj :
-        Disjoint ((Finset.Icc 1 (M * p ^ k)).filter (fun j => ¬ p ∣ j))
-          (((Finset.Icc 1 (p ^ k - 1)).filter (fun r => ¬ p ∣ r)).image
+        Disjoint ((J (M * p ^ k)).filter (fun j => ¬ p ∣ j))
+          (((J (p ^ k - 1)).filter (fun r => ¬ p ∣ r)).image
             (fun r => M * p ^ k + r)) := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro j hj1 hj2
-      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_image] at hj1 hj2
+      simp only [mem_filter, mem_Icc, mem_image] at hj1 hj2
       rcases hj2 with ⟨r, hr, rfl⟩
       omega
     have hinj :
         Set.InjOn (fun r => M * p ^ k + r)
-          ((Finset.Icc 1 (p ^ k - 1)).filter (fun r => ¬ p ∣ r)) := by
+          ((J (p ^ k - 1)).filter (fun r => ¬ p ∣ r)) := by
       intro r₁ _ r₂ _ heq
       dsimp only at heq
       omega
-    rw [hsplit, Finset.prod_union hdisj, Finset.prod_image hinj]
+    rw [hsplit, prod_union hdisj, prod_image hinj]
 
 private lemma unitFact_mul_pow_mod {p k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 ≤ k) (M : ℕ) :
-    ((p : ℤ) ^ (3 * k)) ∣ (unitFact p (M * p ^ k) : ℤ) - (unitFact p (p ^ k) : ℤ) ^ M := by
+    ((p : ℤ) ^ (3 * k)) ∣ (uf p (M * p ^ k) : ℤ) - (uf p (p ^ k) : ℤ) ^ M := by
   let N : ℕ := p ^ (3 * k)
-  have hb0 : block p k 0 = unitFact p (p ^ k) := by
+  have hb0 : block p k 0 = uf p (p ^ k) := by
     have h1 := unitFact_mul_pow_eq_prod_block hp hk 1
     simpa using h1.symm
-  have hbt : ∀ t : ℕ, ((block p k t : ℕ) : ZMod N) = ((unitFact p (p ^ k) : ℕ) : ZMod N) := by
+  have hbt : ∀ t : ℕ, ((block p k t : ℕ) : ZMod N) = ((uf p (p ^ k) : ℕ) : ZMod N) := by
     intro t
     have hd := block_mod_eq (t := t) hp hp5 hk
     have hz : (((block p k t : ℤ) - (block p k 0 : ℤ) : ℤ) : ZMod N) = 0 := by
-      rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
+      rw [izd]
       simpa [N] using hd
     rw [hb0, Int.cast_sub, Int.cast_natCast, Int.cast_natCast, sub_eq_zero] at hz
     exact hz
   have hprod :
-      ((unitFact p (M * p ^ k) : ℕ) : ZMod N) = ((unitFact p (p ^ k) : ℕ) : ZMod N) ^ M := by
+      ((uf p (M * p ^ k) : ℕ) : ZMod N) = ((uf p (p ^ k) : ℕ) : ZMod N) ^ M := by
     rw [unitFact_mul_pow_eq_prod_block hp hk M, Nat.cast_prod]
     calc
-      ∏ t ∈ Finset.range M, ((block p k t : ℕ) : ZMod N) =
-          ∏ _t ∈ Finset.range M, ((unitFact p (p ^ k) : ℕ) : ZMod N) :=
-        Finset.prod_congr rfl fun t _ => hbt t
-      _ = ((unitFact p (p ^ k) : ℕ) : ZMod N) ^ M := by
-        rw [Finset.prod_const, Finset.card_range]
+      ∏ t ∈ range M, ((block p k t : ℕ) : ZMod N) =
+          ∏ _t ∈ range M, ((uf p (p ^ k) : ℕ) : ZMod N) :=
+        prod_congr rfl fun t _ => hbt t
+      _ = ((uf p (p ^ k) : ℕ) : ZMod N) ^ M := by
+        rw [prod_const, card_range]
   have hsub :
-      (((unitFact p (M * p ^ k) : ℤ) - (unitFact p (p ^ k) : ℤ) ^ M : ℤ) : ZMod N) = 0 := by
+      (((uf p (M * p ^ k) : ℤ) - (uf p (p ^ k) : ℤ) ^ M : ℤ) : ZMod N) = 0 := by
     push_cast
     rw [hprod, sub_self]
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at hsub
+  rw [izd] at hsub
   simpa [N] using hsub
 
 private lemma dvd_P_num_sub_P_den {p n k : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 ≤ k) :
     ((p : ℤ) ^ (3 * k)) ∣
-      ((unitFact p (8 * n * p ^ k) : ℤ) * unitFact p (5 * n * p ^ k) * unitFact p (3 * n * p ^ k)) -
-      ((unitFact p (6 * n * p ^ k) : ℤ) * unitFact p (4 * n * p ^ k) ^ 2 * unitFact p (n * p ^ k) ^ 2) := by
+      ((uf p (8 * n * p ^ k) : ℤ) * uf p (5 * n * p ^ k) * uf p (3 * n * p ^ k)) -
+      ((uf p (6 * n * p ^ k) : ℤ) * uf p (4 * n * p ^ k) ^ 2 * uf p (n * p ^ k) ^ 2) := by
   let N : ℕ := p ^ (3 * k)
-  let u : ZMod N := ((unitFact p (p ^ k) : ℕ) : ZMod N)
-  have hu : ∀ M : ℕ, ((unitFact p (M * p ^ k) : ℕ) : ZMod N) = u ^ M := by
+  let u : ZMod N := ((uf p (p ^ k) : ℕ) : ZMod N)
+  have hu : ∀ M : ℕ, ((uf p (M * p ^ k) : ℕ) : ZMod N) = u ^ M := by
     intro M
     have hd := unitFact_mul_pow_mod hp hp5 hk M
     have hz :
-        (((unitFact p (M * p ^ k) : ℤ) - (unitFact p (p ^ k) : ℤ) ^ M : ℤ) : ZMod N) = 0 := by
-      rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
+        (((uf p (M * p ^ k) : ℤ) - (uf p (p ^ k) : ℤ) ^ M : ℤ) : ZMod N) = 0 := by
+      rw [izd]
       simpa [N] using hd
     push_cast at hz
     exact sub_eq_zero.mp hz
   have hnum :
-      (((unitFact p (8 * n * p ^ k) : ℤ) * unitFact p (5 * n * p ^ k) * unitFact p (3 * n * p ^ k) : ℤ) : ZMod N) =
+      (((uf p (8 * n * p ^ k) : ℤ) * uf p (5 * n * p ^ k) * uf p (3 * n * p ^ k) : ℤ) : ZMod N) =
         u ^ (16 * n) := by
     push_cast
     rw [hu (8 * n), hu (5 * n), hu (3 * n), ← pow_add, ← pow_add]
     congr 1
     omega
   have hden :
-      (((unitFact p (6 * n * p ^ k) : ℤ) * unitFact p (4 * n * p ^ k) ^ 2 * unitFact p (n * p ^ k) ^ 2 : ℤ) : ZMod N) =
+      (((uf p (6 * n * p ^ k) : ℤ) * uf p (4 * n * p ^ k) ^ 2 * uf p (n * p ^ k) ^ 2 : ℤ) : ZMod N) =
         u ^ (16 * n) := by
     push_cast
     rw [hu (6 * n), hu (4 * n), hu n, ← pow_mul, ← pow_mul, ← pow_add, ← pow_add]
     congr 1
     omega
   have hsub :
-      ((((unitFact p (8 * n * p ^ k) : ℤ) * unitFact p (5 * n * p ^ k) * unitFact p (3 * n * p ^ k)) -
-        ((unitFact p (6 * n * p ^ k) : ℤ) * unitFact p (4 * n * p ^ k) ^ 2 * unitFact p (n * p ^ k) ^ 2) : ℤ) : ZMod N) = 0 := by
+      ((((uf p (8 * n * p ^ k) : ℤ) * uf p (5 * n * p ^ k) * uf p (3 * n * p ^ k)) -
+        ((uf p (6 * n * p ^ k) : ℤ) * uf p (4 * n * p ^ k) ^ 2 * uf p (n * p ^ k) ^ 2) : ℤ) : ZMod N) = 0 := by
     rw [Int.cast_sub, hnum, hden, sub_self]
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at hsub
+  rw [izd] at hsub
   simpa [N] using hsub
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a364305.main := by

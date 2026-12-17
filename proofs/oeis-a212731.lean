@@ -803,8 +803,6 @@ lemma sh2 (L : ℕ) : T (L + 2) 0 = ((6 + 5 * (L : ℚ)) * T L 0 + (6 + 4 * (L :
   rw [show L + 1 + 1 = L + 2 by ring] at a1 b1
   rw [a1, b1, a0, b0]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
   constructor
   · field_simp
     ring
@@ -818,10 +816,6 @@ lemma sh4 (L : ℕ) : T (L + 4) 0 = ((456 + 670 * (L : ℚ) + 297 * (L : ℚ) ^ 
   rw [show L + 2 + 2 = L + 4 by ring] at a1 b1
   rw [a1, b1, a0, b0]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
-  have h4 : (L : ℚ) + 4 ≠ 0 := by positivity
-  have h5 : (L : ℚ) + 5 ≠ 0 := by positivity
   constructor
   · field_simp
     ring
@@ -835,12 +829,6 @@ lemma sh6 (L : ℕ) : T (L + 6) 0 = ((101520 + 189492 * (L : ℚ) + 129676 * (L 
   rw [show L + 4 + 2 = L + 6 by ring] at a1 b1
   rw [a1, b1, a0, b0]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
-  have h4 : (L : ℚ) + 4 ≠ 0 := by positivity
-  have h5 : (L : ℚ) + 5 ≠ 0 := by positivity
-  have h6 : (L : ℚ) + 6 ≠ 0 := by positivity
-  have h7 : (L : ℚ) + 7 ≠ 0 := by positivity
   constructor
   · field_simp
     ring
@@ -850,43 +838,27 @@ lemma sh6 (L : ℕ) : T (L + 6) 0 = ((101520 + 189492 * (L : ℚ) + 129676 * (L 
 /-- The part of a(n) beyond 3^k 9^n / 2, at L = 2n - k. -/
 def ts (L : ℕ) : ℚ := (-(7 / 2)) * T L 0 + (-5) * T L 1
 
-lemma ts_eq (L : ℕ) : ts L = (-(7 / 2)) * T L 0 + (-5) * T L 1 := by
-  unfold ts
-  ring
-
 lemma ts2 (L : ℕ) : ts (L + 2) = ((-123 - (287 / 2) * (L : ℚ) - (75 / 2) * (L : ℚ) ^ 2) * T L 0 + (-153 - 158 * (L : ℚ) - 39 * (L : ℚ) ^ 2) * T L 1) / (((L : ℚ) + 2) * ((L : ℚ) + 3)) := by
-  rw [ts_eq (L + 2)]
+  unfold ts
   obtain ⟨h0, h1⟩ := sh2 L
   rw [h0, h1]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
   field_simp
   ring
 
 lemma ts4 (L : ℕ) : ts (L + 4) = ((-17580 - 29561 * (L : ℚ) - (34005 / 2) * (L : ℚ) ^ 2 - 4057 * (L : ℚ) ^ 3 - (687 / 2) * (L : ℚ) ^ 4) * T L 0 + (-21330 - 32890 * (L : ℚ) - 17991 * (L : ℚ) ^ 2 - 4160 * (L : ℚ) ^ 3 - 345 * (L : ℚ) ^ 4) * T L 1) / (((L : ℚ) + 2) * ((L : ℚ) + 3) * ((L : ℚ) + 4) * ((L : ℚ) + 5)) := by
-  rw [ts_eq (L + 4)]
+  unfold ts
   obtain ⟨h0, h1⟩ := sh4 L
   rw [h0, h1]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
-  have h4 : (L : ℚ) + 4 ≠ 0 := by positivity
-  have h5 : (L : ℚ) + 5 ≠ 0 := by positivity
   field_simp
   ring
 
 lemma ts6 (L : ℕ) : ts (L + 6) = ((-5662440 - 11426394 * (L : ℚ) - 8835764 * (L : ℚ) ^ 2 - (6827227 / 2) * (L : ℚ) ^ 3 - (1405949 / 2) * (L : ℚ) ^ 4 - (147497 / 2) * (L : ℚ) ^ 5 - (6195 / 2) * (L : ℚ) ^ 6) * T L 0 + (-6849684 - 12862656 * (L : ℚ) - 9515689 * (L : ℚ) ^ 2 - 3571090 * (L : ℚ) ^ 3 - 720872 * (L : ℚ) ^ 4 - 74558 * (L : ℚ) ^ 5 - 3099 * (L : ℚ) ^ 6) * T L 1) / (((L : ℚ) + 2) * ((L : ℚ) + 3) * ((L : ℚ) + 4) * ((L : ℚ) + 5) * ((L : ℚ) + 6) * ((L : ℚ) + 7)) := by
-  rw [ts_eq (L + 6)]
+  unfold ts
   obtain ⟨h0, h1⟩ := sh6 L
   rw [h0, h1]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
-  have h4 : (L : ℚ) + 4 ≠ 0 := by positivity
-  have h5 : (L : ℚ) + 5 ≠ 0 := by positivity
-  have h6 : (L : ℚ) + 6 ≠ 0 := by positivity
-  have h7 : (L : ℚ) + 7 ≠ 0 := by positivity
   field_simp
   ring
 
@@ -894,12 +866,6 @@ lemma ts6 (L : ℕ) : ts (L + 6) = ((-5662440 - 11426394 * (L : ℚ) - 8835764 *
 rational functions. -/
 lemma key (x u v : ℚ) (hx : 0 ≤ x) :
     ((24045 / 2) + (139499 / 4) * x + 25658 * x ^ 2 + (31009 / 4) * x ^ 3 + (2075 / 2) * x ^ 4 + 51 * x ^ 5) * (((-5662440 - 11426394 * x - 8835764 * x ^ 2 - (6827227 / 2) * x ^ 3 - (1405949 / 2) * x ^ 4 - (147497 / 2) * x ^ 5 - (6195 / 2) * x ^ 6) * u + (-6849684 - 12862656 * x - 9515689 * x ^ 2 - 3571090 * x ^ 3 - 720872 * x ^ 4 - 74558 * x ^ 5 - 3099 * x ^ 6) * v) / ((x + 2) * (x + 3) * (x + 4) * (x + 5) * (x + 6) * (x + 7))) - ((378099 / 2) + (2131181 / 4) * x + 403190 * x ^ 2 + (512239 / 4) * x ^ 3 + (36569 / 2) * x ^ 4 + 969 * x ^ 5) * (((-17580 - 29561 * x - (34005 / 2) * x ^ 2 - 4057 * x ^ 3 - (687 / 2) * x ^ 4) * u + (-21330 - 32890 * x - 17991 * x ^ 2 - 4160 * x ^ 3 - 345 * x ^ 4) * v) / ((x + 2) * (x + 3) * (x + 4) * (x + 5))) - (-(1587573 / 2) - (8483517 / 4) * x - 1672740 * x ^ 2 - (2278251 / 4) * x ^ 3 - (176049 / 2) * x ^ 4 - 5049 * x ^ 5) * (((-123 - (287 / 2) * x - (75 / 2) * x ^ 2) * u + (-153 - 158 * x - 39 * x ^ 2) * v) / ((x + 2) * (x + 3))) - ((1190943 / 2) + (5420763 / 4) * x + 1100952 * x ^ 2 + (1618461 / 4) * x ^ 3 + (135027 / 2) * x ^ 4 + 4131 * x ^ 5) * ((-(7 / 2)) * u + (-5) * v) = 0 := by
-  have h2 : x + 2 ≠ 0 := by positivity
-  have h3 : x + 3 ≠ 0 := by positivity
-  have h4 : x + 4 ≠ 0 := by positivity
-  have h5 : x + 5 ≠ 0 := by positivity
-  have h6 : x + 6 ≠ 0 := by positivity
-  have h7 : x + 7 ≠ 0 := by positivity
   field_simp
   ring
 
@@ -944,7 +910,8 @@ theorem recur : ∀ n : ℕ, 4 ≤ n →
   rw [hx, ts6 x] at r0
   rw [show 2 * (n - 1) - 1 = x + 4 by omega, ts4 x] at r1
   rw [show 2 * (n - 2) - 1 = x + 2 by omega, ts2 x] at r2
-  rw [show 2 * (n - 3) - 1 = x by omega, ts_eq x] at r3
+  rw [show 2 * (n - 3) - 1 = x by omega] at r3
+  unfold ts at r3
   have hxq : (x : ℚ) = 2 * (n : ℚ) - 7 := by
     have h := congrArg (fun m : ℕ => (m : ℚ)) hx
     push_cast [Nat.cast_sub (show 1 ≤ 2 * n by omega)] at h
@@ -1025,18 +992,7 @@ theorem asymp : Asymptotics.IsEquivalent atTop (fun n : ℕ => (a n : ℝ))
   simp only [sub_add_cancel, zero_add] at h1
   exact h1
 
-/-- Kotesovec's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 4 ≤ n →
-      (n : ℤ) * (2 * (n : ℤ) - 1) * (816 * (n : ℤ) ^ 3 - 5572 * (n : ℤ) ^ 2 + 11983 * (n : ℤ) - 8097) * (a n : ℤ) =
-          (31008 * (n : ℤ) ^ 5 - 250088 * (n : ℤ) ^ 4 + 727230 * (n : ℤ) ^ 3 - 936367 * (n : ℤ) ^ 2 + 518859 * (n : ℤ) - 93600) * (a (n - 1) : ℤ)
-            - 9 * (17952 * (n : ℤ) ^ 5 - 157672 * (n : ℤ) ^ 4 + 514566 * (n : ℤ) ^ 3 - 767531 * (n : ℤ) ^ 2 + 504861 * (n : ℤ) - 106650) * (a (n - 2) : ℤ)
-            + 81 * ((n : ℤ) - 3) * (2 * (n : ℤ) - 5) * (816 * (n : ℤ) ^ 3 - 3124 * (n : ℤ) ^ 2 + 3287 * (n : ℤ) - 870) * (a (n - 3) : ℤ)) ∧
-    Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (a n : ℝ))
-      (fun n : ℕ => 3 / 2 * (9 : ℝ) ^ n) :=
-  ⟨recur, asymp⟩
-
 end OMA.S_oeis_a212731
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a212731.main :=
-  OMA.S_oeis_a212731.conjecture
+  ⟨OMA.S_oeis_a212731.recur, OMA.S_oeis_a212731.asymp⟩

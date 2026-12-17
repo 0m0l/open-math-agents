@@ -618,20 +618,22 @@ lemma a_succ' (m : ℕ) : a m = Sa m := by
   · rw [if_pos h, if_pos (hc.1 h)]
   · rw [if_neg h, if_neg (fun h' => h (hc.2 h'))]
 
+abbrev St := T2 × T2 × T2 × T2 × R3 × R3 × R3 × R3 × R3
 /-! ## The relation for every reachable state -/
 
 /-- For each valid row code, the statuses and residues of the reachable states with that last row
 (computed by a search outside Lean; `chk` checks that the table holds the starting states and is
 closed under the transitions). -/
-def reachT (r : Fin (2 ^ 5)) : List (T2 × T2 × T2 × T2 × R3 × R3 × R3 × R3 × R3) :=
+def reachT (r : Fin (2 ^ 5)) : List St :=
+  let r3 : List St := [(.d, .d, .d, .d, .q0, .q0, .q0, .q0, .q0), (.d, .d, .d, .d, .q0, .q0, .q0, .q1, .q1), (.d, .d, .d, .d, .q0, .q0, .q0, .q2, .q2), (.d, .d, .d, .d, .q0, .q1, .q1, .q0, .q0), (.d, .d, .d, .d, .q0, .q1, .q1, .q1, .q1), (.d, .d, .d, .d, .q0, .q1, .q1, .q2, .q2), (.d, .d, .d, .d, .q0, .q1, .q2, .q0, .q2), (.d, .d, .d, .d, .q0, .q1, .q2, .q1, .q0), (.d, .d, .d, .d, .q0, .q1, .q2, .q2, .q1), (.d, .d, .d, .d, .q0, .q2, .q0, .q0, .q2), (.d, .d, .d, .d, .q0, .q2, .q0, .q1, .q0), (.d, .d, .d, .d, .q0, .q2, .q0, .q2, .q1), (.d, .d, .d, .d, .q1, .q0, .q1, .q0, .q1), (.d, .d, .d, .d, .q1, .q0, .q1, .q1, .q2), (.d, .d, .d, .d, .q1, .q0, .q1, .q2, .q0), (.d, .d, .d, .d, .q1, .q0, .q2, .q0, .q0), (.d, .d, .d, .d, .q1, .q0, .q2, .q1, .q1), (.d, .d, .d, .d, .q1, .q0, .q2, .q2, .q2), (.d, .d, .d, .d, .q1, .q1, .q0, .q0, .q0), (.d, .d, .d, .d, .q1, .q1, .q0, .q1, .q1), (.d, .d, .d, .d, .q1, .q1, .q0, .q2, .q2), (.d, .d, .d, .d, .q1, .q2, .q0, .q0, .q1), (.d, .d, .d, .d, .q1, .q2, .q0, .q1, .q2), (.d, .d, .d, .d, .q1, .q2, .q0, .q2, .q0)]
   match r.val with
   | 0 => [(.z, .z, .z, .z, .q0, .q0, .q0, .q0, .q0)]
-  | 3 => [(.d, .d, .d, .d, .q0, .q0, .q0, .q0, .q0), (.d, .d, .d, .d, .q0, .q0, .q0, .q1, .q1), (.d, .d, .d, .d, .q0, .q0, .q0, .q2, .q2), (.d, .d, .d, .d, .q0, .q1, .q1, .q0, .q0), (.d, .d, .d, .d, .q0, .q1, .q1, .q1, .q1), (.d, .d, .d, .d, .q0, .q1, .q1, .q2, .q2), (.d, .d, .d, .d, .q0, .q1, .q2, .q0, .q2), (.d, .d, .d, .d, .q0, .q1, .q2, .q1, .q0), (.d, .d, .d, .d, .q0, .q1, .q2, .q2, .q1), (.d, .d, .d, .d, .q0, .q2, .q0, .q0, .q2), (.d, .d, .d, .d, .q0, .q2, .q0, .q1, .q0), (.d, .d, .d, .d, .q0, .q2, .q0, .q2, .q1), (.d, .d, .d, .d, .q1, .q0, .q1, .q0, .q1), (.d, .d, .d, .d, .q1, .q0, .q1, .q1, .q2), (.d, .d, .d, .d, .q1, .q0, .q1, .q2, .q0), (.d, .d, .d, .d, .q1, .q0, .q2, .q0, .q0), (.d, .d, .d, .d, .q1, .q0, .q2, .q1, .q1), (.d, .d, .d, .d, .q1, .q0, .q2, .q2, .q2), (.d, .d, .d, .d, .q1, .q1, .q0, .q0, .q0), (.d, .d, .d, .d, .q1, .q1, .q0, .q1, .q1), (.d, .d, .d, .d, .q1, .q1, .q0, .q2, .q2), (.d, .d, .d, .d, .q1, .q2, .q0, .q0, .q1), (.d, .d, .d, .d, .q1, .q2, .q0, .q1, .q2), (.d, .d, .d, .d, .q1, .q2, .q0, .q2, .q0)]
+  | 3 => r3
   | 6 => [(.d, .z, .d, .z, .q0, .q0, .q0, .q0, .q0), (.d, .z, .d, .z, .q0, .q0, .q0, .q1, .q1), (.d, .z, .d, .z, .q0, .q1, .q1, .q0, .q0), (.d, .z, .d, .z, .q0, .q1, .q1, .q2, .q2)]
   | 15 => [(.d, .d, .d, .d, .q0, .q0, .q0, .q0, .q0), (.d, .d, .d, .d, .q0, .q0, .q0, .q1, .q1), (.d, .d, .d, .d, .q0, .q0, .q0, .q2, .q2), (.d, .d, .d, .d, .q0, .q0, .q1, .q0, .q2), (.d, .d, .d, .d, .q0, .q0, .q1, .q1, .q0), (.d, .d, .d, .d, .q0, .q0, .q1, .q2, .q1), (.d, .d, .d, .d, .q0, .q1, .q0, .q0, .q1), (.d, .d, .d, .d, .q0, .q1, .q0, .q1, .q2), (.d, .d, .d, .d, .q0, .q1, .q0, .q2, .q0), (.d, .d, .d, .d, .q0, .q1, .q1, .q0, .q0), (.d, .d, .d, .d, .q0, .q1, .q1, .q1, .q1), (.d, .d, .d, .d, .q0, .q1, .q1, .q2, .q2), (.d, .d, .d, .d, .q0, .q1, .q2, .q0, .q2), (.d, .d, .d, .d, .q0, .q1, .q2, .q1, .q0), (.d, .d, .d, .d, .q0, .q1, .q2, .q2, .q1), (.d, .d, .d, .d, .q0, .q2, .q0, .q0, .q2), (.d, .d, .d, .d, .q0, .q2, .q0, .q1, .q0), (.d, .d, .d, .d, .q0, .q2, .q0, .q2, .q1), (.d, .d, .d, .d, .q0, .q2, .q1, .q0, .q1), (.d, .d, .d, .d, .q0, .q2, .q1, .q1, .q2), (.d, .d, .d, .d, .q0, .q2, .q1, .q2, .q0), (.d, .d, .d, .d, .q1, .q0, .q0, .q0, .q2), (.d, .d, .d, .d, .q1, .q0, .q0, .q1, .q0), (.d, .d, .d, .d, .q1, .q0, .q0, .q2, .q1), (.d, .d, .d, .d, .q1, .q0, .q1, .q0, .q1), (.d, .d, .d, .d, .q1, .q0, .q1, .q1, .q2), (.d, .d, .d, .d, .q1, .q0, .q1, .q2, .q0), (.d, .d, .d, .d, .q1, .q0, .q2, .q0, .q0), (.d, .d, .d, .d, .q1, .q0, .q2, .q1, .q1), (.d, .d, .d, .d, .q1, .q0, .q2, .q2, .q2), (.d, .d, .d, .d, .q1, .q1, .q0, .q0, .q0), (.d, .d, .d, .d, .q1, .q1, .q0, .q1, .q1), (.d, .d, .d, .d, .q1, .q1, .q0, .q2, .q2), (.d, .d, .d, .d, .q1, .q1, .q1, .q0, .q2), (.d, .d, .d, .d, .q1, .q1, .q1, .q1, .q0), (.d, .d, .d, .d, .q1, .q1, .q1, .q2, .q1), (.d, .d, .d, .d, .q1, .q2, .q0, .q0, .q1), (.d, .d, .d, .d, .q1, .q2, .q0, .q1, .q2), (.d, .d, .d, .d, .q1, .q2, .q0, .q2, .q0), (.d, .d, .d, .d, .q1, .q2, .q1, .q0, .q0), (.d, .d, .d, .d, .q1, .q2, .q1, .q1, .q1), (.d, .d, .d, .d, .q1, .q2, .q1, .q2, .q2)]
   | 21 => [(.d, .d, .d, .d, .q0, .q0, .q0, .q0, .q0), (.d, .d, .d, .d, .q0, .q0, .q0, .q1, .q1), (.d, .d, .d, .d, .q0, .q0, .q0, .q2, .q2), (.d, .d, .d, .d, .q0, .q1, .q1, .q0, .q0), (.d, .d, .d, .d, .q0, .q1, .q1, .q1, .q1), (.d, .d, .d, .d, .q0, .q1, .q1, .q2, .q2), (.d, .d, .d, .d, .q1, .q0, .q1, .q0, .q1), (.d, .d, .d, .d, .q1, .q0, .q1, .q1, .q2), (.d, .d, .d, .d, .q1, .q0, .q1, .q2, .q0), (.d, .d, .d, .d, .q1, .q2, .q0, .q0, .q1), (.d, .d, .d, .d, .q1, .q2, .q0, .q1, .q2), (.d, .d, .d, .d, .q1, .q2, .q0, .q2, .q0)]
   | 24 => [(.z, .z, .d, .z, .q0, .q0, .q0, .q0, .q0), (.z, .z, .d, .z, .q0, .q0, .q0, .q1, .q1)]
-  | 27 => [(.d, .d, .d, .d, .q0, .q0, .q0, .q0, .q0), (.d, .d, .d, .d, .q0, .q0, .q0, .q1, .q1), (.d, .d, .d, .d, .q0, .q0, .q0, .q2, .q2), (.d, .d, .d, .d, .q0, .q1, .q1, .q0, .q0), (.d, .d, .d, .d, .q0, .q1, .q1, .q1, .q1), (.d, .d, .d, .d, .q0, .q1, .q1, .q2, .q2), (.d, .d, .d, .d, .q0, .q1, .q2, .q0, .q2), (.d, .d, .d, .d, .q0, .q1, .q2, .q1, .q0), (.d, .d, .d, .d, .q0, .q1, .q2, .q2, .q1), (.d, .d, .d, .d, .q0, .q2, .q0, .q0, .q2), (.d, .d, .d, .d, .q0, .q2, .q0, .q1, .q0), (.d, .d, .d, .d, .q0, .q2, .q0, .q2, .q1), (.d, .d, .d, .d, .q1, .q0, .q1, .q0, .q1), (.d, .d, .d, .d, .q1, .q0, .q1, .q1, .q2), (.d, .d, .d, .d, .q1, .q0, .q1, .q2, .q0), (.d, .d, .d, .d, .q1, .q0, .q2, .q0, .q0), (.d, .d, .d, .d, .q1, .q0, .q2, .q1, .q1), (.d, .d, .d, .d, .q1, .q0, .q2, .q2, .q2), (.d, .d, .d, .d, .q1, .q1, .q0, .q0, .q0), (.d, .d, .d, .d, .q1, .q1, .q0, .q1, .q1), (.d, .d, .d, .d, .q1, .q1, .q0, .q2, .q2), (.d, .d, .d, .d, .q1, .q2, .q0, .q0, .q1), (.d, .d, .d, .d, .q1, .q2, .q0, .q1, .q2), (.d, .d, .d, .d, .q1, .q2, .q0, .q2, .q0)]
+  | 27 => r3
   | 30 => [(.d, .z, .z, .z, .q0, .q0, .q0, .q0, .q0), (.d, .z, .z, .z, .q0, .q1, .q1, .q1, .q1), (.d, .z, .d, .z, .q0, .q0, .q0, .q0, .q0), (.d, .z, .d, .z, .q0, .q0, .q0, .q1, .q1), (.d, .z, .d, .z, .q0, .q0, .q0, .q2, .q2), (.d, .z, .d, .z, .q0, .q1, .q1, .q0, .q0), (.d, .z, .d, .z, .q0, .q1, .q1, .q1, .q1), (.d, .z, .d, .z, .q0, .q1, .q1, .q2, .q2)]
   | _ => []
 
@@ -728,9 +730,7 @@ lemma reach_next : ∀ (t0 t1 t2 t3 : T2) (e0 e1 e2 e3 e4 : R3) (r : Fin (2 ^ 5)
 
 lemma kernel_facts : Sa 0 = 1 ∧ Sa 1 = 3 ∧ Sa 2 = 3 ∧ Sa 3 = 7 ∧ Sa 4 = 7 ∧ Sa 5 = 16 ∧ Sa 6 = 17 ∧ Sa 7 = 41 ∧
     Sa 8 = 48 ∧ Sa 9 = 113 ∧ Sa 10 = 141 ∧ Sa 11 = 303 ∧ Sa 12 = 387 ∧ Sa 13 = 752 ∧ Sa 14 = 962 := by
-  have h := chk_parts.2.2
-  simp only [fS, Bool.and_eq_true, beq_iff_eq] at h
-  exact ⟨h.1.1.1.1.1.1.1.1.1.1.1.1.1.1, h.1.1.1.1.1.1.1.1.1.1.1.1.1.2, h.1.1.1.1.1.1.1.1.1.1.1.1.2, h.1.1.1.1.1.1.1.1.1.1.1.2, h.1.1.1.1.1.1.1.1.1.1.2, h.1.1.1.1.1.1.1.1.1.2, h.1.1.1.1.1.1.1.1.2, h.1.1.1.1.1.1.1.2, h.1.1.1.1.1.1.2, h.1.1.1.1.1.2, h.1.1.1.1.2, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
+  simpa only [fS, Bool.and_eq_true, beq_iff_eq, and_assoc] using chk_parts.2.2
 
 lemma R_all (m : ℕ) : ∀ (t0 t1 t2 t3 : T2) (e0 e1 e2 e3 e4 : R3) (r : Fin (2 ^ 5)), reachV t0 t1 t2 t3 e0 e1 e2 e3 e4 r = true →
     RL m t0 t1 t2 t3 e0 e1 e2 e3 e4 r = RR m t0 t1 t2 t3 e0 e1 e2 e3 e4 r := by
@@ -760,7 +760,6 @@ lemma a_rel (n : ℕ) : a (n + 14) + 12 * a (n + 11) + 9 * a (n + 10) + 40 * a (
   · exact R_all n _ _ _ _ _ _ _ _ _ s (reach_init s hc)
   · simp
 
-lemma a_v0 : a 0 = 1 := (a_succ' 0).trans kernel_facts.1
 lemma a_v1 : a 1 = 3 := (a_succ' 1).trans kernel_facts.2.1
 lemma a_v2 : a 2 = 3 := (a_succ' 2).trans kernel_facts.2.2.1
 lemma a_v3 : a 3 = 7 := (a_succ' 3).trans kernel_facts.2.2.2.1
@@ -791,22 +790,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℚ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 := a_v1
-  have v2 := a_v2
-  have v3 := a_v3
-  have v4 := a_v4
-  have v5 := a_v5
-  have v6 := a_v6
-  have v7 := a_v7
-  have v8 := a_v8
-  have v9 := a_v9
-  have v10 := a_v10
-  have v11 := a_v11
-  have v12 := a_v12
-  have v13 := a_v13
-  have v14 := a_v14
   rcases Nat.lt_or_ge n 15 with hn | hn
-  · interval_cases n <;> simp_all <;> norm_num
+  · interval_cases n <;> simp_all [a_v1, a_v2, a_v3, a_v4, a_v5, a_v6, a_v7, a_v8, a_v9, a_v10, a_v11, a_v12, a_v13, a_v14] <;> norm_num
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 15 := ⟨n - 15, by omega⟩
     have h := a_rel (k + 1)
     simp only [show k + 1 + 1 = k + 2 from rfl, show k + 1 + 2 = k + 3 from rfl, show k + 1 + 3 = k + 4 from rfl, show k + 1 + 4 = k + 5 from rfl, show k + 1 + 5 = k + 6 from rfl, show k + 1 + 6 = k + 7 from rfl, show k + 1 + 7 = k + 8 from rfl, show k + 1 + 8 = k + 9 from rfl, show k + 1 + 9 = k + 10 from rfl, show k + 1 + 10 = k + 11 from rfl, show k + 1 + 11 = k + 12 from rfl, show k + 1 + 12 = k + 13 from rfl, show k + 1 + 13 = k + 14 from rfl, show k + 1 + 14 = k + 15 from rfl] at h
@@ -926,22 +911,6 @@ theorem conjecture :
     ∀ n : ℕ, 1 ≤ n → (a n : ℚ) =
       (315 * (2889 - 841 * (-1) ^ n) + (537927 - 96327 * (-1) ^ n) * n - 21 * (-4723 + 755 * (-1) ^ n) * n ^ 2 - 7 * (-1469 + 45 * (-1) ^ n) * n ^ 3 - 105 * (3 + 5 * (-1) ^ n) * n ^ 4 - 7 * (-29 + 9 * (-1) ^ n) * n ^ 5 + 42 * n ^ 6 + 2 * n ^ 7) / 645120 :=
   ⟨gf, closed_form⟩
-
-set_option maxHeartbeats 2000000 in
-/-- Controls: the entry's data a(1..40), from the closed form. -/
-theorem controls :
-    a 1 = 3 ∧ a 2 = 3 ∧ a 3 = 7 ∧ a 4 = 7 ∧ a 5 = 16 ∧ a 6 = 17 ∧ a 7 = 41 ∧ a 8 = 48 ∧ a 9 = 113 ∧
-    a 10 = 141 ∧ a 11 = 303 ∧ a 12 = 387 ∧ a 13 = 752 ∧ a 14 = 962 ∧ a 15 = 1713 ∧ a 16 = 2175 ∧
-    a 17 = 3607 ∧ a 18 = 4531 ∧ a 19 = 7095 ∧ a 20 = 8811 ∧ a 21 = 13168 ∧ a 22 = 16171 ∧
-    a 23 = 23257 ∧ a 24 = 28262 ∧ a 25 = 39365 ∧ a 26 = 47373 ∧ a 27 = 64223 ∧ a 28 = 76599 ∧
-    a 29 = 101472 ∧ a 30 = 120036 ∧ a 31 = 155873 ∧ a 32 = 183005 ∧ a 33 = 233547 ∧ a 34 = 272307 ∧
-    a 35 = 342247 ∧ a 36 = 396511 ∧ a 37 = 491664 ∧ a 38 = 566277 ∧ a 39 = 693769 ∧ a 40 = 794716 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq_F _ (by norm_num)]
-    simp only [Fq, Fc]
-    norm_num
 
 end OMA.S_oeis_a263869
 

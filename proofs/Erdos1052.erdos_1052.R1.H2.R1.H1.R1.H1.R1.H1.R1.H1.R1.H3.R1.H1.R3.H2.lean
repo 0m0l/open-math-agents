@@ -311,37 +311,6 @@ private theorem required_exceeds (B : ℚ) (hB : 8 ≤ B) (u : ℕ) (hu : 2 ≤ 
     (pow_le_pow_right₀ (show 1 ≤ B by linarith) hu)
   linarith
 
-/-- A zero-valuation component supported by an odd geometric block cannot
-attain its required abundance using only Mersenne terminal primes. -/
-theorem no_zero_component {b u : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (hu : 2 ≤ u)
-    (L : Finset ℕ) (A : ℚ)
-    (value : A=(1+1/(2:ℚ)^b)/(1+1/((2:ℚ)^b)^u))
-    (leaves : ∀ q ∈ L, q.Prime ∧ ∃ e : ℕ, q+1=2^e)
-    (factor_le : ∀ q ∈ L, 1+1/(q:ℚ) ≤ A)
-    (graham : A ≤ ∏ q ∈ L, (((q:ℚ)+1)/(q-1:ℚ))) : False := by
-  let B : ℚ := (2:ℚ)^b
-  have hB : 8 ≤ B := by
-    calc (8:ℚ) = (2:ℚ)^3 := by norm_num
-         _ ≤ B := pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2) hb3
-  have hBpos : 0 < B := by linarith
-  change A=(1+1/B)/(1+1/B^u) at value
-  have hrequired : A < 1+1/B := by
-    rw [value]
-    apply div_lt_self (by positivity)
-    have hi : 0 < 1/B^u := by positivity
-    linarith
-  have hlarge : ∀ q ∈ L, 2^b < q := by
-    intro q hq
-    by_contra! hsmall
-    have hqpos : 0 < (q:ℚ) := by exact_mod_cast (leaves q hq).1.pos
-    have hqB : (q:ℚ) ≤ B := by dsimp [B]; exact_mod_cast hsmall
-    have hi := one_div_le_one_div_of_le hqpos hqB
-    linarith [factor_le q hq]
-  have ht := leaf_bound hb hb3 L (fun q hq =>
-    ⟨(leaves q hq).1, hlarge q hq, (leaves q hq).2⟩)
-  have hA : A ≤ 4*B/(4*B-3) := graham.trans ht
-  have hn := required_exceeds B hB u hu
-  linarith
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (exists_child path_bound two_mul_le one_add_le_B B_step two_pow_of_no_odd_prime)
@@ -622,18 +591,8 @@ open Finset
 
 def cubeFactor (k : ℕ) : ℕ := 2^k*(2^k-1)+1
 
-theorem cube_shape (k : ℕ) : cubeFactor k*(2^k+1)=2^(k*3)+1 := by
-  have id (B : ℕ) (hB : 0<B) : (B*(B-1)+1)*(B+1)=B^3+1 := by
-    obtain ⟨r,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hB.ne'
-    simp only [Nat.succ_sub_one,Nat.succ_eq_add_one]
-    ring
-  rw [pow_mul]
-  exact id (2^k) (by positivity)
 
-def layerIndex (b i : ℕ) : ℕ := b*3^i
 
-theorem layer_index_succ (b i : ℕ) : layerIndex b (i+1)=layerIndex b i*3 := by
-  simp only [layerIndex,pow_succ,mul_assoc]
 
 theorem source_coprime {S C D : ℕ} {P : Finset ℕ} (hCD : C*D∣S)
     (simple : ∀ q∈P, ¬q*q∣S) {q : ℕ} (hq : q∈P) (hc : q∣C) : ¬q∣D :=
@@ -674,64 +633,7 @@ namespace ExponentFiveStrip
 
 open Finset OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-/-- Remove the fixed 61 → 31 chain from the ordinary-prime balance. -/
-theorem strip {a : ℕ} {P : Finset ℕ}
-    (hP : ∀ p∈P, p.Prime ∧ p≠2)
-    (E : (2^a+1)*(1+3^5)*(∏ p∈P,(p+1))=2^(a+1)*3^5*(∏ p∈P,p)) :
-    (2^a+1)*256*(∏ p∈P \ {31,61},(p+1))=
-      2^(a+1)*243*(∏ p∈P \ {31,61},p) := by
-  classical
-  obtain ⟨child,_,_,_,_,_,seed,_⟩ :=
-    facts hP (prime_dvd_prime_pow (e:=5) (by decide : Nat.Prime 3)) E
-  have h61 := seed 61 (by norm_num) (by decide) (by decide) (by decide)
-  have h31 := child 31 (by norm_num) (by decide) (by decide) 61 h61 (by decide)
-  have fix : ({31,61} : Finset ℕ)⊆P := by
-    intro q hq
-    simp only [mem_insert,mem_singleton] at hq
-    rcases hq with rfl | rfl <;> assumption
-  rw [←Finset.prod_sdiff (f:=fun q : ℕ => q+1) fix,
-    ←Finset.prod_sdiff (f:=fun q : ℕ => q) fix] at E
-  have num : (∏ q∈({31,61}:Finset ℕ),(q+1))=1984 := by decide
-  have den : (∏ q∈({31,61}:Finset ℕ),q)=1891 := by decide
-  rw [num,den] at E
-  nlinarith only [E]
 
-theorem stripped_unitary (n : ℕ) (h : Erdos1052.IsUnitaryPerfect n)
-    (hr : ∀ p : ℕ, p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=3)
-    (he : n.factorization 3=5) (hd : 1048576∣padicValNat 2 n) :
-    ∃ Q : Finset ℕ, (∀ q∈Q, q∣n ∧ q.Prime ∧ q≠2 ∧ q≠3 ∧ q≠31 ∧ q≠61) ∧
-      1048576≤padicValNat 2 n ∧ Even (padicValNat 2 n) ∧
-      (2^(padicValNat 2 n)+1)*256*(∏ p∈Q,(p+1))=
-        2^(padicValNat 2 n+1)*243*(∏ p∈Q,p) := by
-  classical
-  have hn := h.2.ne'
-  have h2pos := Nat.prime_two.factorization_pos_of_dvd hn (two_dvd_of_isUnitaryPerfect h)
-  rw [Nat.factorization_def n Nat.prime_two] at h2pos
-  have bound := Nat.le_of_dvd h2pos hd
-  have even : Even (padicValNat 2 n) := by
-    apply even_iff_two_dvd.mpr
-    exact (by decide : 2∣1048576).trans hd
-  have hs : ∀ r∈n.primeFactors, r≠2 → r≠3 → n.factorization r=1 := by
-    intro r hrP hr2 hr3
-    have pr := Nat.prime_of_mem_primeFactors hrP
-    have pos := pr.factorization_pos_of_dvd hn (Nat.dvd_of_mem_primeFactors hrP)
-    have small : ¬2≤n.factorization r := fun hi =>
-      hr3 ((hr r).mp ⟨pr,hr2,(pr.pow_dvd_iff_le_factorization hn).mpr hi⟩)
-    omega
-  have h3 : 3∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨Nat.prime_three,Nat.dvd_of_factorization_pos (by omega),hn⟩
-  obtain ⟨hP,E⟩ := kernel_balance_one h h3 (by decide) hs
-  rw [he,Nat.factorization_def n Nat.prime_two] at E
-  have stripped := strip hP E
-  refine ⟨_,?_,bound,even,stripped⟩
-  intro q hq
-  obtain ⟨qP,qfixed⟩ := Finset.mem_sdiff.mp hq
-  obtain ⟨qr,q3⟩ := Finset.mem_filter.mp qP
-  exact ⟨Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase qr),(hP q qP).1,
-    (hP q qP).2,(fun x => q3 (by simp [x])),
-    (fun x => qfixed (by simp [x])),(fun x => qfixed (by simp [x]))⟩
-
-/-- The five available factors of three are all supplied by ordinary successors. -/
 theorem valuation_sum {a : ℕ} {Q : Finset ℕ} (ha : Even a)
     (hQ : ∀ p∈Q, p.Prime ∧ p≠3)
     (E : (2^a+1)*256*(∏ p∈Q,(p+1))=2^(a+1)*243*(∏ p∈Q,p)) :
@@ -935,21 +837,6 @@ theorem one_charge {b t C : ℕ} {A : ℚ} (hb : 2 ≤ b)
     apply (mul_lt_mul_iff_of_pos_right cp).mp
     linarith
 
-/-- Abundances multiply on disjoint subsets. The omitted positive prime
-factors only increase the full product. -/
-theorem disjoint_product_le_two {P S T : Finset ℕ} (sP : S⊆P) (tP : T⊆P)
-    (dis : Disjoint S T) (positive : ∀ p∈P,0<p)
-    (total : ∏ p∈P,(((p:ℚ)+1)/p) ≤ 2) :
-    (∏ p∈S,(((p:ℚ)+1)/p)) * (∏ p∈T,(((p:ℚ)+1)/p)) ≤ 2 := by
-  let w (p : ℕ) : ℚ := ((p:ℚ)+1)/p
-  have good (p : ℕ) (hp : p∈P) : 1 ≤ w p := by
-    apply (one_le_div (show (0:ℚ)<p by exact_mod_cast positive p hp)).mpr
-    linarith
-  have sub : S∪T⊆P := Finset.union_subset sP tP
-  have mono := Finset.prod_le_prod_of_subset_of_one_le (f:=w) sub
-    (fun _ hp => zero_le_one.trans (good _ (sub hp))) (fun _ hp _ => good _ hp)
-  rw [Finset.prod_union dis] at mono
-  exact mono.trans total
 
 end CubicChargeGap
 
@@ -993,25 +880,7 @@ theorem one_charge {C d t : ℕ} {A : ℚ}
   have cp : (0:ℚ)<C := by linarith
   constructor <;> apply (mul_le_mul_iff_of_pos_right cp).mp <;> linarith
 
-/-- A two-charge layer at this scale always falls below eight sevenths. -/
-theorem two_charge {C d t : ℕ} {A : ℚ}
-    (low : 999*2^d ≤ 1000*C) (high : 1000*C ≤ 1001*2^d)
-    (hA : 1 ≤ A) (hA2 : A ≤ 2) (value : A*(C:ℚ)=9*(2:ℚ)^t) :
-    A < (8/7:ℚ) := by
-  have lo : (999:ℚ)*2^d ≤ 1000*(C:ℚ) := by exact_mod_cast low
-  have hi : (1000:ℚ)*C ≤ 1001*2^d := by exact_mod_cast high
-  have h := binary_exponent 2 lo hi hA hA2 value (by norm_num) (by norm_num)
-  have he : d=t+3 := by omega
-  rw [he,pow_add] at lo
-  norm_num at lo
-  have ep : (0:ℚ)<2^t := by positivity
-  have cp : (0:ℚ)<C := by linarith
-  apply (mul_lt_mul_iff_of_pos_right cp).mp
-  linarith
 
-private theorem pow_lower {b : ℕ} (hb : 10 ≤ b) : 1024 ≤ (2:ℕ)^b := by
-  calc 1024 = (2:ℕ)^10 := by decide
-    _ ≤ _ := Nat.pow_le_pow_right (by decide) hb
 
 end NearPowerCharge
 
@@ -1814,36 +1683,6 @@ private lemma large_step {p q : ℕ} (pr : p.Prime) (hp3 : p≠3) (hp31 : p≠31
     exact (mul_le_mul_of_nonneg_left (large_le_eleven p) (by positivity)).trans
       (eleven_step pr hp3 hp31 hq3 hq31 hd diff)
 
-private lemma at_most_two {T : Finset ℕ}
-    (hp : ∀ q∈T, q.Prime ∧ q≠2 ∧ q≠3 ∧ q≠31 ∧ 3∣q+1)
-    (budget : ∑ q∈T,(q+1).factorization 3≤2) :
-    ∏ q∈T,largeWeight q ≤ (112/85)*(9/8) := by
-  let v (q : ℕ) := (q+1).factorization 3
-  let R : ℚ := 9/8
-  let corr : ℚ := (112/85)/R
-  have each (q : ℕ) (h : q∈T) :
-      largeWeight q ≤ R^(v q)*(if q=5 then corr else 1) := by
-    obtain ⟨pr,n2,n3,n31,hd⟩ := hp q h
-    by_cases five : q=5
-    · subst q; decide +kernel
-    rw [if_neg five,mul_one]
-    have vv := Nat.prime_three.factorization_pos_of_dvd (by omega : q+1≠0) hd
-    have init : largeWeight q≤R := by
-      by_cases big : 17≤q
-      · exact ((large_bounds pr n3 n31).2.trans (cap_mono (by decide : 2≤17) big)).trans
-          (by norm_num [cap,R])
-      · have chk : ∀ q:Fin 17, q.val.Prime → q.val≠2 → q.val≠3 → q.val≠5 →
-            3∣q.val+1 → largeWeight q.val≤R := by decide +kernel
-        exact chk ⟨q,by omega⟩ pr n2 n3 five hd
-    exact init.trans (by simpa using pow_le_pow_right₀ (by norm_num [R] : 1≤R) vv)
-  have nonneg (q : ℕ) (h : q∈T) : 0≤largeWeight q := by
-    obtain ⟨pr,_,n3,n31,_⟩ := hp q h
-    exact (by positivity : (0:ℚ)≤1+1/(q:ℚ)).trans (large_bounds pr n3 n31).1
-  have bound := prod_le_prod nonneg each
-  rw [prod_mul_distrib,prod_pow_eq_pow_sum,prod_ite_eq'] at bound
-  have hs : R^(∑ q∈T,v q)≤R^2 := pow_le_pow_right₀ (by norm_num [R]) budget
-  by_cases h : 5∈T <;> simp only [h,if_true,if_false,mul_one] at bound <;>
-    norm_num [R,corr] at hs bound ⊢ <;> linarith
 
 end E1052FiveLeaves
 
@@ -3382,39 +3221,6 @@ theorem forced_mersenne (free : QuotientFreedom) {a b u : ℕ} {Q : Finset ℕ}
   · exact False.elim ((free ordinary no61 E ea eb big hd hu shape factor part p hp) pay)
   · exact (ordinary _ (sub mersenne)).1
 
-/-- A residue equal to half its modulus fixes an odd geometric multiplier.
-If the Mersenne exponent B+1 is composite only multiplier one survives. -/
-theorem level_bound (free : QuotientFreedom) {B : ℕ} (bigB : 51≤B)
-    (evenB : Even B) (baseDiv : 1048576∣B) (blocked : ¬(B+1).Prime)
-    (n : ℕ) (perfect : Erdos1052.IsUnitaryPerfect n)
-    (repeat3 : ∀p : ℕ,p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=3)
-    (val3 : n.factorization 3=5)
-    (residue : padicValNat 2 n%(2*B)=B) : padicValNat 2 n≤B := by
-  let a := padicValNat 2 n
-  let j := a/(2*B)
-  let u := 2*j+1
-  have modrep := Nat.mod_add_div a (2*B)
-  change a%(2*B)=B at residue
-  rw [residue] at modrep
-  have form : a=B*u := calc
-    a = B+(2*B)*j := modrep.symm
-    _ = _ := by dsimp [u]; ring
-  have odd : Odd u := ⟨j,rfl⟩
-  have dB : B∣a := ⟨u,form⟩
-  have hd : 1048576∣a := baseDiv.trans dB
-  change a≤B
-  by_contra! large
-  have more : 2≤u := by
-    by_contra! low
-    have bound := Nat.mul_le_mul_left B (by omega : u≤1)
-    rw [mul_one,←form] at bound
-    omega
-  obtain ⟨Q,qQ,_,ea,E⟩ := ExponentFiveStrip.stripped_unitary n perfect repeat3 val3 hd
-  have ordinary (p : ℕ) (hp : p∈Q) : p.Prime ∧ p≠2 ∧ p≠3 ∧ p≠31 :=
-    ⟨(qQ p hp).2.1,(qQ p hp).2.2.1,(qQ p hp).2.2.2.1,(qQ p hp).2.2.2.2.1⟩
-  have no61 : 61∉Q := fun h => (qQ 61 h).2.2.2.2.2 rfl
-  have prime := forced_mersenne free ordinary no61 E ea evenB bigB hd more form odd
-  exact blocked (Nat.prime_of_pow_sub_one_prime (by omega) prime).2
 
 end E5ExactLevels
 

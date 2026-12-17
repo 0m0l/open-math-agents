@@ -13,8 +13,6 @@ private def count : List ℕ → ℕ → ℕ
   | [], x => wheel x
   | p :: ps, x => if x ≤ p then (if x = 0 then 0 else 1) else count ps x - count ps (x / p)
 
-private def primes : List ℕ := [2927, 2917, 2909, 2903, 2897, 2887, 2879, 2861, 2857, 2851, 2843, 2837, 2833, 2819, 2803, 2801, 2797, 2791, 2789, 2777, 2767, 2753, 2749, 2741, 2731, 2729, 2719, 2713, 2711, 2707, 2699, 2693, 2689, 2687, 2683, 2677, 2671, 2663, 2659, 2657, 2647, 2633, 2621, 2617, 2609, 2593, 2591, 2579, 2557, 2551, 2549, 2543, 2539, 2531, 2521, 2503, 2477, 2473, 2467, 2459, 2447, 2441, 2437, 2423, 2417, 2411, 2399, 2393, 2389, 2383, 2381, 2377, 2371, 2357, 2351, 2347, 2341, 2339, 2333, 2311, 2309, 2297, 2293, 2287, 2281, 2273, 2269, 2267, 2251, 2243, 2239, 2237, 2221, 2213, 2207, 2203, 2179, 2161, 2153, 2143, 2141, 2137, 2131, 2129, 2113, 2111, 2099, 2089, 2087, 2083, 2081, 2069, 2063, 2053, 2039, 2029, 2027, 2017, 2011, 2003, 1999, 1997, 1993, 1987, 1979, 1973, 1951, 1949, 1933, 1931, 1913, 1907, 1901, 1889, 1879, 1877, 1873, 1871, 1867, 1861, 1847, 1831, 1823, 1811, 1801, 1789, 1787, 1783, 1777, 1759, 1753, 1747, 1741, 1733, 1723, 1721, 1709, 1699, 1697, 1693, 1669, 1667, 1663, 1657, 1637, 1627, 1621, 1619, 1613, 1609, 1607, 1601, 1597, 1583, 1579, 1571, 1567, 1559, 1553, 1549, 1543, 1531, 1523, 1511, 1499, 1493, 1489, 1487, 1483, 1481, 1471, 1459, 1453, 1451, 1447, 1439, 1433, 1429, 1427, 1423, 1409, 1399, 1381, 1373, 1367, 1361, 1327, 1321, 1319, 1307, 1303, 1301, 1297, 1291, 1289, 1283, 1279, 1277, 1259, 1249, 1237, 1231, 1229, 1223, 1217, 1213, 1201, 1193, 1187, 1181, 1171, 1163, 1153, 1151, 1129, 1123, 1117, 1109, 1103, 1097, 1093, 1091, 1087, 1069, 1063, 1061, 1051, 1049, 1039, 1033, 1031, 1021, 1019, 1013, 1009, 997, 991, 983, 977, 971, 967, 953, 947, 941, 937, 929, 919, 911, 907, 887, 883, 881, 877, 863, 859, 857, 853, 839, 829, 827, 823, 821, 811, 809, 797, 787, 773, 769, 761, 757, 751, 743, 739, 733, 727, 719, 709, 701, 691, 683, 677, 673, 661, 659, 653, 647, 643, 641, 631, 619, 617, 613, 607, 601, 599, 593, 587, 577, 571, 569, 563, 557, 547, 541, 523, 521, 509, 503, 499, 491, 487, 479, 467, 463, 461, 457, 449, 443, 439, 433, 431, 421, 419, 409, 401, 397, 389, 383, 379, 373, 367, 359, 353, 349, 347, 337, 331, 317, 313, 311, 307, 293, 283, 281, 277, 271, 269, 263, 257, 251, 241, 239, 233, 229, 227, 223, 211, 199, 197, 193, 191, 181, 179, 173, 167, 163, 157, 151, 149, 139, 137, 131, 127, 113, 109, 107, 103, 101, 97, 89, 83, 79, 73, 71, 67, 61, 59, 53, 47, 43, 41, 37, 31, 29, 23, 19, 17, 13, 11, 7]
-
 private def small : List ℕ := [5, 3, 2]
 
 open scoped Classical in
@@ -141,6 +139,9 @@ private theorem survivors_card_le_primes (ps : List ℕ) (x : ℕ)
 private def smallPrimeCheck (q : ℕ) : Bool :=
   decide (2 ≤ q) && (List.range 53).all (fun j => decide (q ≤ j + 2 ∨ q % (j + 2) ≠ 0))
 
+-- Skip the three wheel primes, which the sieve handles separately.
+private def primes : List ℕ := (((List.range 2928).filter smallPrimeCheck).drop 3).reverse
+
 private theorem smallPrimeCheck_correct {q : ℕ} (hq : q < 2928) :
     smallPrimeCheck q = true ↔ q.Prime := by
   simp only [smallPrimeCheck, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range]
@@ -179,8 +180,46 @@ private theorem mem_prime_table {q : ℕ} :
   rw [primes_eq, List.mem_reverse, List.mem_filter, List.mem_range]
   exact and_congr_right (fun h => smallPrimeCheck_correct h)
 
+private def segment : ℕ → List ℕ → ℕ → ℕ
+  | 0, _, v => v
+  | _ + 1, [], v => v
+  | n + 1, p :: ps, v =>
+    if 8567963 ≤ p then 1 else segment n ps v - count ps (8567963 / p)
+
+private theorem segment_eq (n : ℕ) (ps : List ℕ) :
+    segment n ps (count (ps.drop n) 8567963) = count ps 8567963 := by
+  induction n generalizing ps with
+  | zero => rfl
+  | succ n ih =>
+    cases ps with
+    | nil => rfl
+    | cons p ps => simp only [segment, List.drop_succ_cons, ih, count]; rfl
+
+private def checkpoints : Array ℕ :=
+  #[574975,575860,578529,583421,590685,600595,613682,630367,651765,679018,
+    714700,763075,834263,963459,2284791]
+
+private def checkpoint (i : ℕ) := checkpoints[i]?.getD 0
+private def suffix (i : ℕ) := primes.drop (30 * i)
+
 set_option maxHeartbeats 0 in
-private theorem sieve_value : count primes 8567963 = 574975 := by decide +kernel
+private theorem localValue (i : Fin 14) :
+    segment 30 (suffix i) (checkpoint (i.val + 1)) = checkpoint i := by
+  fin_cases i <;> decide +kernel
+
+private theorem sieve_value : count primes 8567963 = 574975 := by
+  have go (k : ℕ) (hk : k ≤ 14) : count (suffix (14-k)) 8567963 = checkpoint (14-k) := by
+    induction k with
+    | zero => decide +kernel
+    | succ k ih =>
+      let i : Fin 14 := ⟨14-(k+1), by omega⟩
+      have prev : 14-k = i.val+1 := by dsimp [i]; omega
+      have drop : (suffix i.val).drop 30 = suffix (i.val+1) := by
+        simp [suffix, List.drop_drop, Nat.mul_add, Nat.add_comm]
+      have h := segment_eq 30 (suffix i.val)
+      rw [drop, ← prev, ih (by omega), prev, localValue i] at h
+      exact h.symm
+  exact go 14 (by decide)
 
 theorem nth_prime_le : Nat.nth Nat.Prime 550171 ≤ 8567963 := by
   have hcorrect := count_correct primes 8567963

@@ -988,24 +988,18 @@ theorem five_exception {n : ℕ} {S : Finset ℕ}
 end FreiMass
 
 namespace FreiMass
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem low_7_11 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 11 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 11 (insert 7 ({5,41}:Finset ℕ))),12≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={7,11}) (t:=12) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem low_11_13 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 13 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 13 (insert 11 ({5,41}:Finset ℕ))),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={11,13}) (t:=14) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem low_7 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 7 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 7 ({5,41}:Finset ℕ)),8≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={7,41,49}) (t:=12) (k:=2)
@@ -1016,8 +1010,6 @@ private theorem low_7 {S : Finset ℕ} (data : FiveData S true)
   rcases choices with rfl
   · exact low_7_11 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem low_11 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 11 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 11 ({5,41}:Finset ℕ)),12≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={11,41,121}) (t:=17) (k:=2)
@@ -1028,8 +1020,6 @@ private theorem low_11 {S : Finset ℕ} (data : FiveData S true)
   rcases choices with rfl
   · exact low_11_13 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem low_13 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 13 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 13 ({5,41}:Finset ℕ)),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={13,41,169}) (t:=15) (k:=2)
@@ -1037,16 +1027,12 @@ private theorem low_13 {S : Finset ℕ} (data : FiveData S true)
   have table : ∀i : Fin 15, 14 ≤ i.val → i.val.Prime → i.val∉(insert 13 ({5,41}:Finset ℕ)) → False := by decide +kernel
   exact table ⟨p,lt⟩ lo pr out
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem low_17 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 17 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 17 ({5,41}:Finset ℕ)),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={17}) (t:=18) (k:=2)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 theorem low {S : Finset ℕ} (data : FiveData S true)
     (sub : ({5,41}:Finset ℕ)⊆S) (lower : ∀r∈S \ ({5,41}:Finset ℕ),7≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={41}) (t:=19) (k:=3)
@@ -1060,248 +1046,186 @@ theorem low {S : Finset ℕ} (data : FiveData S true)
   · exact low_13 data ins remaining
   · exact low_17 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_7_11_13 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 13 (insert 11 (insert 7 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 13 (insert 11 (insert 7 ({5,41}:Finset ℕ)))),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,11,13,25,35,41}) (t:=14) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_7_11_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 (insert 11 (insert 7 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 17 (insert 11 (insert 7 ({5,41}:Finset ℕ)))),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,11,17,25,35,41,49,77,85,119,125}) (t:=18) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_7_11_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 11 (insert 7 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 19 (insert 11 (insert 7 ({5,41}:Finset ℕ)))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,11,25,35,41}) (t:=20) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 19 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,19,25,41,65,95,125}) (t:=20) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 23 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,23,25,41,55,65,115,121,125,143,169,205,253,275,299,325,451}) (t:=24) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 29 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,29,41,55,65,125,143,145,275,325,377}) (t:=30) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 31 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,31,41,65,125,155}) (t:=32) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13_37 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 37 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 37 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),38≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,37,41,55,65,121,125,143,169,185,205,275,325,451}) (t:=38) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13_43 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 43 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 43 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),44≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,43,65}) (t:=44) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13_47 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 47 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 47 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),48≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,47,55,65,125,143,235,275}) (t:=48) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13_53 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 53 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 53 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),54≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,53,55,65,125,143,265,275,325}) (t:=54) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13_59 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 59 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 59 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),60≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,55,59,65,125,143,275}) (t:=60) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 19 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,19,25,41,85,95}) (t:=20) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 23 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,23,25,41,55,85,115,121,125,187,205,253,275,391,425,451,529,575,605,697}) (t:=24) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 29 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,29,41,55,85,121,125,145,187,205,275,319,451}) (t:=30) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 31 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,31,41,85,125,155}) (t:=32) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_37 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 37 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 37 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),38≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,37,41,55,85,121,125,185,187,205,275,407,425,451,605,629,697}) (t:=38) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_43 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 43 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 43 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),44≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,43,85}) (t:=44) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_47 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 47 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 47 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),48≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,47,55,85,121,125,187,235,275}) (t:=48) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_53 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 53 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 53 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),54≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,53,55,85,121,125,187,205,265,275,451}) (t:=54) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_59 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 59 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 59 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),60≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,59,85,125,275,295}) (t:=60) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_61 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 61 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 61 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),62≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,61,85,125,187,275,305}) (t:=62) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_67 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 67 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 67 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),68≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,67,85}) (t:=68) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_71 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 71 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 71 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),72≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,71,85,121,125,187,205,275}) (t:=72) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17_73 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 73 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 73 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),74≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,73,85,125,187,275}) (t:=74) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_23_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 23 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 29 (insert 23 (insert 11 ({5,41}:Finset ℕ)))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,23,25,29,41,125,145}) (t:=30) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_23_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 23 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 31 (insert 23 (insert 11 ({5,41}:Finset ℕ)))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,23,25,31,41}) (t:=32) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_29_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 29 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 31 (insert 29 (insert 11 ({5,41}:Finset ℕ)))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,29,31}) (t:=32) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_13_17_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 17 (insert 13 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 19 (insert 17 (insert 13 ({5,41}:Finset ℕ)))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,17,19,25,41}) (t:=20) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_13_17_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 17 (insert 13 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 23 (insert 17 (insert 13 ({5,41}:Finset ℕ)))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,17,23,25,41,65,85}) (t:=24) (k:=0)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_7_11 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 11 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 11 (insert 7 ({5,41}:Finset ℕ))),12≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,11,25,35,41,49,55,77,121,125,175,205,245,275,287,343,385,451,539,605}) (t:=22) (k:=1)
@@ -1314,32 +1238,24 @@ private theorem high_7_11 {S : Finset ℕ} (data : FiveData S false)
   · exact high_7_11_17 data ins remaining
   · exact high_7_11_19 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_7_13 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 13 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 13 (insert 7 ({5,41}:Finset ℕ))),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,13,25,35,41,65}) (t:=14) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_7_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 17 (insert 7 ({5,41}:Finset ℕ))),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,17,25,35,41,49,85,119,125}) (t:=18) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_7_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 19 (insert 7 ({5,41}:Finset ℕ))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,25,35}) (t:=20) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_13 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 13 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 13 (insert 11 ({5,41}:Finset ℕ))),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,55,65,121,125,143,169,205,275,325,451,533,605,625}) (t:=61) (k:=1)
@@ -1361,8 +1277,6 @@ private theorem high_11_13 {S : Finset ℕ} (data : FiveData S false)
   · exact high_11_13_53 data ins remaining
   · exact high_11_13_59 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 17 (insert 11 ({5,41}:Finset ℕ))),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,85,121,125,187,205,275,289,425,451,605,625,697}) (t:=77) (k:=1)
@@ -1385,8 +1299,6 @@ private theorem high_11_17 {S : Finset ℕ} (data : FiveData S false)
   · exact high_11_17_71 data ins remaining
   · exact high_11_17_73 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 19 (insert 11 ({5,41}:Finset ℕ))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,19,25,41,55,95,121,125,205,209,275,361,451,475,605}) (t:=21) (k:=1)
@@ -1394,8 +1306,6 @@ private theorem high_11_19 {S : Finset ℕ} (data : FiveData S false)
   have table : ∀i : Fin 21, 20 ≤ i.val → i.val.Prime → i.val∉(insert 19 (insert 11 ({5,41}:Finset ℕ))) → False := by decide +kernel
   exact table ⟨p,lt⟩ lo pr out
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 23 (insert 11 ({5,41}:Finset ℕ))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,23,25,41,55,115,121,125,205,253,275,451,529,575,605,625}) (t:=37) (k:=1)
@@ -1407,8 +1317,6 @@ private theorem high_11_23 {S : Finset ℕ} (data : FiveData S false)
   · exact high_11_23_29 data ins remaining
   · exact high_11_23_31 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 29 (insert 11 ({5,41}:Finset ℕ))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,29,41,55,121,125,145,205,275,319,451,605}) (t:=32) (k:=1)
@@ -1419,40 +1327,30 @@ private theorem high_11_29 {S : Finset ℕ} (data : FiveData S false)
   rcases choices with rfl
   · exact high_11_29_31 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 31 (insert 11 ({5,41}:Finset ℕ))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,31,41,125,155}) (t:=32) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_37 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 37 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 37 (insert 11 ({5,41}:Finset ℕ))),38≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,37,41,55,121,125,185,205,275,407,451}) (t:=38) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_43 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 43 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 43 (insert 11 ({5,41}:Finset ℕ))),44≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,43}) (t:=44) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11_47 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 47 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 47 (insert 11 ({5,41}:Finset ℕ))),48≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,41,47,125}) (t:=48) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_13_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 17 (insert 13 ({5,41}:Finset ℕ))),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,17,25,41,65,85,125,169,205,221,325,425,533,697}) (t:=29) (k:=1)
@@ -1464,72 +1362,54 @@ private theorem high_13_17 {S : Finset ℕ} (data : FiveData S false)
   · exact high_13_17_19 data ins remaining
   · exact high_13_17_23 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_13_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 19 (insert 13 ({5,41}:Finset ℕ))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,19,25,41,65}) (t:=20) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_13_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 23 (insert 13 ({5,41}:Finset ℕ))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,23,25,41,65,125,169,299,325}) (t:=24) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_13_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 29 (insert 13 ({5,41}:Finset ℕ))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,25,29,41,65}) (t:=30) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_13_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 31 (insert 13 ({5,41}:Finset ℕ))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,25,31}) (t:=32) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_17_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 17 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 19 (insert 17 ({5,41}:Finset ℕ))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,19,25,41,85}) (t:=20) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_17_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 17 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 23 (insert 17 ({5,41}:Finset ℕ))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,23,25,41,85,115,125,205,391,425}) (t:=24) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_17_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 17 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 29 (insert 17 ({5,41}:Finset ℕ))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,25,29,41,85}) (t:=30) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_17_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 17 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 31 (insert 17 ({5,41}:Finset ℕ))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,25,31}) (t:=32) (k:=1)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_7 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 7 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 7 ({5,41}:Finset ℕ)),8≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,25,35,41,49,125,205,245,287,343}) (t:=22) (k:=2)
@@ -1543,8 +1423,6 @@ private theorem high_7 {S : Finset ℕ} (data : FiveData S false)
   · exact high_7_17 data ins remaining
   · exact high_7_19 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_11 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 11 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 11 ({5,41}:Finset ℕ)),12≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,41,55,121,125,205,275,451,605}) (t:=51) (k:=2)
@@ -1563,8 +1441,6 @@ private theorem high_11 {S : Finset ℕ} (data : FiveData S false)
   · exact high_11_43 data ins remaining
   · exact high_11_47 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_13 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 13 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 13 ({5,41}:Finset ℕ)),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,25,41,65,125,169,205,325}) (t:=33) (k:=2)
@@ -1579,8 +1455,6 @@ private theorem high_13 {S : Finset ℕ} (data : FiveData S false)
   · exact high_13_29 data ins remaining
   · exact high_13_31 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 17 ({5,41}:Finset ℕ)),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,25,41,85,125,205,289,425,625,697}) (t:=34) (k:=2)
@@ -1594,8 +1468,6 @@ private theorem high_17 {S : Finset ℕ} (data : FiveData S false)
   · exact high_17_29 data ins remaining
   · exact high_17_31 data ins remaining
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 19 ({5,41}:Finset ℕ)),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,19,25,41,95,125,361}) (t:=22) (k:=2)
@@ -1603,8 +1475,6 @@ private theorem high_19 {S : Finset ℕ} (data : FiveData S false)
   have table : ∀i : Fin 22, 20 ≤ i.val → i.val.Prime → i.val∉(insert 19 ({5,41}:Finset ℕ)) → False := by decide +kernel
   exact table ⟨p,lt⟩ lo pr out
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 23 ({5,41}:Finset ℕ)),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,23,25,41,115,125,205}) (t:=29) (k:=2)
@@ -1612,24 +1482,18 @@ private theorem high_23 {S : Finset ℕ} (data : FiveData S false)
   have table : ∀i : Fin 29, 24 ≤ i.val → i.val.Prime → i.val∉(insert 23 ({5,41}:Finset ℕ)) → False := by decide +kernel
   exact table ⟨p,lt⟩ lo pr out
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 29 ({5,41}:Finset ℕ)),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,25,29,41}) (t:=30) (k:=2)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 private theorem high_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 31 ({5,41}:Finset ℕ)),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,25,31}) (t:=32) (k:=2)
     data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
   omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 theorem high {S : Finset ℕ} (data : FiveData S false)
     (sub : ({5,41}:Finset ℕ)⊆S) (lower : ∀r∈S \ ({5,41}:Finset ℕ),7≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,25,41,125}) (t:=36) (k:=3)

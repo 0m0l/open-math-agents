@@ -20,35 +20,35 @@ open OMA.S_oeis_a264185 PowerSeries
 
 -- Part 1: General permutation-count and bridge-splitting engine
 
-private noncomputable def permCount (E : ℕ → ℕ → Prop) [DecidableRel E] (N : ℕ) : ℕ :=
+private noncomputable def aa (E : ℕ → ℕ → Prop) [DecidableRel E] (N : ℕ) : ℕ :=
   Nat.card {σ : Equiv.Perm (Fin N) // ∀ i : Fin N, E i.1 (σ i).1}
 
-private lemma permCount_eq_fintype (E : ℕ → ℕ → Prop) [DecidableRel E] (N : ℕ) :
-    permCount E N = Fintype.card {σ : Equiv.Perm (Fin N) // ∀ i : Fin N, E i.1 (σ i).1} :=
+private lemma ag (E : ℕ → ℕ → Prop) [DecidableRel E] (N : ℕ) :
+    aa E N = Fintype.card {σ : Equiv.Perm (Fin N) // ∀ i : Fin N, E i.1 (σ i).1} :=
   Nat.card_eq_fintype_card
 
-private def shiftE (E : ℕ → ℕ → Prop) (a : ℕ) (i j : ℕ) : Prop := E (a + i) (a + j)
+private def ae (E : ℕ → ℕ → Prop) (a : ℕ) (i j : ℕ) : Prop := E (a + i) (a + j)
 
-private instance (E : ℕ → ℕ → Prop) [DecidableRel E] (a : ℕ) : DecidableRel (shiftE E a) :=
+private instance (E : ℕ → ℕ → Prop) [DecidableRel E] (a : ℕ) : DecidableRel (ae E a) :=
   fun i j => inferInstanceAs (Decidable (E (a + i) (a + j)))
 
-private lemma permCount_congr {E₁ E₂ : ℕ → ℕ → Prop} [DecidableRel E₁] [DecidableRel E₂] {N : ℕ}
-    (h : ∀ i < N, ∀ j < N, E₁ i j ↔ E₂ i j) : permCount E₁ N = permCount E₂ N := by
-  simp only [permCount_eq_fintype]
+private lemma ac {E₁ E₂ : ℕ → ℕ → Prop} [DecidableRel E₁] [DecidableRel E₂] {N : ℕ}
+    (h : ∀ i < N, ∀ j < N, E₁ i j ↔ E₂ i j) : aa E₁ N = aa E₂ N := by
+  simp only [ag]
   exact Fintype.card_congr (Equiv.subtypeEquivRight fun σ =>
     ⟨fun h1 i => (h i.1 i.2 (σ i).1 (σ i).2).mp (h1 i),
      fun h2 i => (h i.1 i.2 (σ i).1 (σ i).2).mpr (h2 i)⟩)
 
-private lemma permCount_zero (E : ℕ → ℕ → Prop) [DecidableRel E] : permCount E 0 = 1 := by
-  rw [permCount_eq_fintype]
+private lemma permCount_zero (E : ℕ → ℕ → Prop) [DecidableRel E] : aa E 0 = 1 := by
+  rw [ag]
   have : Unique {σ : Equiv.Perm (Fin 0) // ∀ i : Fin 0, E i.1 (σ i).1} :=
     { default := ⟨Equiv.refl _, fun i => i.elim0⟩
       uniq := fun ⟨σ, _⟩ => Subtype.ext (Equiv.ext fun i => i.elim0) }
   exact Fintype.card_unique
 
 private lemma permCount_one (E : ℕ → ℕ → Prop) [DecidableRel E] (hrefl : E 0 0) :
-    permCount E 1 = 1 := by
-  rw [permCount_eq_fintype]
+    aa E 1 = 1 := by
+  rw [ag]
   have : Unique {σ : Equiv.Perm (Fin 1) // ∀ i : Fin 1, E i.1 (σ i).1} :=
     { default := ⟨Equiv.refl _, fun i => by fin_cases i; exact hrefl⟩
       uniq := fun ⟨σ, _⟩ => Subtype.ext (Equiv.ext fun i => by fin_cases i; exact Subsingleton.elim _ _) }
@@ -257,14 +257,14 @@ private lemma bridge_split (E : ℕ → ℕ → Prop) [DecidableRel E] {N k : �
     (hLR : ∀ i < k, ∀ j, k ≤ j → j < N → E i j → i = k - 1 ∧ j = k)
     (hRL : ∀ j, k ≤ j → j < N → ∀ i < k, E j i → j = k ∧ i = k - 1)
     (heLR : E (k - 1) k) (heRL : E k (k - 1)) :
-    permCount E N =
-      permCount E k * permCount (shiftE E k) (N - k) +
-      permCount E (k - 1) * permCount (shiftE E (k + 1)) (N - (k + 1)) := by
+    aa E N =
+      aa E k * aa (ae E k) (N - k) +
+      aa E (k - 1) * aa (ae E (k + 1)) (N - (k + 1)) := by
   let A := {σ : Equiv.Perm (Fin N) // ∀ i : Fin N, E i.1 (σ i).1}
   let P1 := {τ : Equiv.Perm (Fin k) // ∀ i, E i.1 (τ i).1} ×
-            {ρ : Equiv.Perm (Fin (N - k)) // ∀ i, shiftE E k i.1 (ρ i).1}
+            {ρ : Equiv.Perm (Fin (N - k)) // ∀ i, ae E k i.1 (ρ i).1}
   let P2 := {τ : Equiv.Perm (Fin (k - 1)) // ∀ i, E i.1 (τ i).1} ×
-            {ρ : Equiv.Perm (Fin (N - (k + 1))) // ∀ i, shiftE E (k + 1) i.1 (ρ i).1}
+            {ρ : Equiv.Perm (Fin (N - (k + 1))) // ∀ i, ae E (k + 1) i.1 (ρ i).1}
   let invF : P1 ⊕ P2 → A := fun s =>
     match s with
     | Sum.inl (⟨τ, hτ⟩, ⟨ρ, hρ⟩) =>
@@ -274,7 +274,7 @@ private lemma bridge_split (E : ℕ → ℕ → Prop) [DecidableRel E] {N k : �
         · simp only [hi, ↓reduceDIte]; exact hτ ⟨i.1, hi⟩
         · simp only [hi, ↓reduceDIte]
           have h := hρ ⟨i.1 - k, by omega⟩
-          dsimp only [shiftE] at h
+          dsimp only [ae] at h
           have hadd : k + (i.1 - k) = i.1 := by omega
           rwa [hadd] at h⟩
     | Sum.inr (⟨τ, hτ⟩, ⟨ρ, hρ⟩) =>
@@ -288,7 +288,7 @@ private lemma bridge_split (E : ℕ → ℕ → Prop) [DecidableRel E] {N k : �
             · simp only [hi1, ↓reduceDIte]; simp only [hi2, ↓reduceDIte]; simp only [hi3, ↓reduceDIte]; exact heRL
             · simp only [hi1, hi2, hi3, ↓reduceDIte]
               have h := hρ ⟨i.1 - (k + 1), by omega⟩
-              dsimp only [shiftE] at h
+              dsimp only [ae] at h
               have hadd : k + 1 + (i.1 - (k + 1)) = i.1 := by omega
               rwa [hadd] at h⟩
   have hbij : Function.Bijective invF := by
@@ -437,7 +437,7 @@ private lemma bridge_split (E : ℕ → ℕ → Prop) [DecidableRel E] {N k : �
               apply Fin.ext; dsimp only; rw [hfin]; omega
   have hc := Fintype.card_congr (Equiv.ofBijective invF hbij)
   rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_prod] at hc
-  simp only [permCount_eq_fintype]
+  simp only [ag]
   exact hc.symm
 
 -- Part 2: Component decomposition for A264185
@@ -445,23 +445,15 @@ private lemma bridge_split (E : ℕ → ℕ → Prop) [DecidableRel E] {N k : �
 private def colOf (m : Fin 4) (r : ℕ) : Fin 4 :=
   ⟨(m.1 + 4 - r % 4) % 4, Nat.mod_lt _ (by omega)⟩
 
-private def compAdj (m : Fin 4) (i j : ℕ) : Prop :=
+private def ab (m : Fin 4) (i j : ℕ) : Prop :=
   i = j ∨
   (j = i + 1 ∧ (colOf m i).1 ≠ 0) ∨
   (i = j + 1 ∧ (colOf m j).1 ≠ 0) ∨
   (j = i + 2 ∧ (colOf m i).1 ≤ 1) ∨
   (i = j + 2 ∧ (colOf m j).1 ≤ 1)
 
-private instance (m : Fin 4) : DecidableRel (compAdj m) := fun i j => by
-  unfold compAdj; infer_instance
-
-private lemma compAdj_period4 (m : Fin 4) (i j : ℕ) :
-    compAdj m (i + 4) (j + 4) ↔ compAdj m i j := by
-  unfold compAdj colOf
-  have hi : (i + 4) % 4 = i % 4 := by omega
-  have hj : (j + 4) % 4 = j % 4 := by omega
-  simp only [hi, hj]
-  omega
+private instance (m : Fin 4) : DecidableRel (ab m) := fun i j => by
+  unfold ab; infer_instance
 
 private def gridEquiv (n : ℕ) : Fin (n + 1) × Fin 4 ≃ Fin 4 × Fin (n + 1) where
   toFun p := (⟨(p.1.1 + p.2.1) % 4, Nat.mod_lt _ (by omega)⟩, p.1)
@@ -477,12 +469,12 @@ private def gridEquiv (n : ℕ) : Fin (n + 1) × Fin 4 ≃ Fin 4 × Fin (n + 1) 
 
 private lemma validMove_iff_compAdj {n : ℕ} (q₁ q₂ : Fin 4 × Fin (n + 1)) :
     validMove ((gridEquiv n).symm q₁) ((gridEquiv n).symm q₂) ↔
-      q₁.1 = q₂.1 ∧ compAdj q₁.1 q₁.2.1 q₂.2.1 := by
+      q₁.1 = q₂.1 ∧ ab q₁.1 q₁.2.1 q₂.2.1 := by
   rcases q₁ with ⟨m₁, r₁⟩
   rcases q₂ with ⟨m₂, r₂⟩
   have hsymm : ∀ m r, (gridEquiv n).symm (m, r) = (r, colOf m r.1) := fun _ _ => rfl
   rw [hsymm, hsymm]
-  unfold validMove compAdj colOf
+  unfold validMove ab colOf
   dsimp only
   constructor
   · intro h
@@ -494,12 +486,12 @@ private lemma validMove_iff_compAdj {n : ℕ} (q₁ q₂ : Fin 4 × Fin (n + 1))
     rcases h with h | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
 
 private lemma a_eq_prod (n : ℕ) (hn : 1 ≤ n) :
-    a n = ∏ m : Fin 4, permCount (compAdj m) (n + 1) := by
+    a n = ∏ m : Fin 4, aa (ab m) (n + 1) := by
   have hne : n ≠ 0 := by omega
   unfold a
   simp only [hne, ↓reduceIte]
   let e1 : {σ : Equiv.Perm (Fin (n + 1) × Fin 4) // ∀ p, validMove p (σ p)} ≃
-      {σ : Equiv.Perm (Fin 4 × Fin (n + 1)) // ∀ q, q.1 = (σ q).1 ∧ compAdj q.1 q.2.1 (σ q).2.1} :=
+      {σ : Equiv.Perm (Fin 4 × Fin (n + 1)) // ∀ q, q.1 = (σ q).1 ∧ ab q.1 q.2.1 (σ q).2.1} :=
     { toFun := fun ⟨σ, hσ⟩ =>
         ⟨(gridEquiv n).symm.trans (σ.trans (gridEquiv n)), fun q => by
           have h := hσ ((gridEquiv n).symm q)
@@ -511,8 +503,8 @@ private lemma a_eq_prod (n : ℕ) (hn : 1 ≤ n) :
           simpa using h⟩
       left_inv := fun ⟨σ, _⟩ => Subtype.ext (Equiv.ext fun p => by simp)
       right_inv := fun ⟨σ, _⟩ => Subtype.ext (Equiv.ext fun q => by simp) }
-  let e2 : {σ : Equiv.Perm (Fin 4 × Fin (n + 1)) // ∀ q, q.1 = (σ q).1 ∧ compAdj q.1 q.2.1 (σ q).2.1} ≃
-      (∀ m : Fin 4, {τ : Equiv.Perm (Fin (n + 1)) // ∀ i : Fin (n + 1), compAdj m i.1 (τ i).1}) :=
+  let e2 : {σ : Equiv.Perm (Fin 4 × Fin (n + 1)) // ∀ q, q.1 = (σ q).1 ∧ ab q.1 q.2.1 (σ q).2.1} ≃
+      (∀ m : Fin 4, {τ : Equiv.Perm (Fin (n + 1)) // ∀ i : Fin (n + 1), ab m i.1 (τ i).1}) :=
     { toFun := fun ⟨σ, hσ⟩ m =>
         ⟨{ toFun := fun i => (σ (m, i)).2
            invFun := fun i => (σ.symm (m, i)).2
@@ -541,47 +533,47 @@ private lemma a_eq_prod (n : ℕ) (hn : 1 ≤ n) :
       right_inv := fun f => by
         funext m; apply Subtype.ext; apply Equiv.ext; intro i; rfl }
   rw [Fintype.card_congr (e1.trans e2), Fintype.card_pi]
-  simp only [permCount_eq_fintype]
+  simp only [ag]
 
--- Part 3: Bridge structure of `compAdj m` and 10x scaling per 4-cycle
+-- Part 3: Bridge structure of `ab m` and 10x scaling per 4-cycle
 
-private lemma compAdj_bridge (m : Fin 4) {N k : ℕ} (hk1 : 1 ≤ k) (hkN : k < N)
+private lemma ad (m : Fin 4) {N k : ℕ} (hk1 : 1 ≤ k) (hkN : k < N)
     (hcol : (colOf m (k - 1)).1 = 2) :
-    permCount (compAdj m) N =
-      permCount (compAdj m) k * permCount (shiftE (compAdj m) k) (N - k) +
-      permCount (compAdj m) (k - 1) * permCount (shiftE (compAdj m) (k + 1)) (N - (k + 1)) := by
+    aa (ab m) N =
+      aa (ab m) k * aa (ae (ab m) k) (N - k) +
+      aa (ab m) (k - 1) * aa (ae (ab m) (k + 1)) (N - (k + 1)) := by
   dsimp only [colOf] at hcol
-  apply bridge_split (compAdj m) hk1 hkN
+  apply bridge_split (ab m) hk1 hkN
   · intro i hi j hj _ hij
-    dsimp only [compAdj, colOf] at hij
+    dsimp only [ab, colOf] at hij
     rcases hij with h | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
   · intro j hj _ i hi hji
-    dsimp only [compAdj, colOf] at hji
+    dsimp only [ab, colOf] at hji
     rcases hji with h | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
-  · dsimp only [compAdj, colOf]; right; left; omega
-  · dsimp only [compAdj, colOf]; right; right; left; omega
+  · dsimp only [ab, colOf]; right; left; omega
+  · dsimp only [ab, colOf]; right; right; left; omega
 
--- Standard 4-cycle starting at col = 1 (`compAdj 1`): vertices 0..3 have cols 1, 0, 3, 2
-private lemma shift_to_m1 (m : Fin 4) (k : ℕ) (hcol : (colOf m k).1 = 1) (i j : ℕ) :
-    shiftE (compAdj m) k i j ↔ compAdj 1 i j := by
+-- Standard 4-cycle starting at col = 1 (`ab 1`): vertices 0..3 have cols 1, 0, 3, 2
+private lemma af (m : Fin 4) (k : ℕ) (hcol : (colOf m k).1 = 1) (i j : ℕ) :
+    ae (ab m) k i j ↔ ab 1 i j := by
   dsimp only [colOf] at hcol
-  unfold shiftE compAdj colOf
+  unfold ae ab colOf
   have h : ∀ t, (m.1 + 4 - (k + t) % 4) % 4 = (1 + 4 - t % 4) % 4 := fun t => by omega
   simp only [h]
   omega
 
-private lemma shift_to_m0 (m : Fin 4) (k : ℕ) (hcol : (colOf m k).1 = 0) (i j : ℕ) :
-    shiftE (compAdj m) k i j ↔ compAdj 0 i j := by
+private lemma ah (m : Fin 4) (k : ℕ) (hcol : (colOf m k).1 = 0) (i j : ℕ) :
+    ae (ab m) k i j ↔ ab 0 i j := by
   dsimp only [colOf] at hcol
-  unfold shiftE compAdj colOf
+  unfold ae ab colOf
   have h : ∀ t, (m.1 + 4 - (k + t) % 4) % 4 = (0 + 4 - t % 4) % 4 := fun t => by omega
   simp only [h]
   omega
 
--- Fast tuple-based evaluators for permCount at N = 2, 3, 4 (avoiding Equiv.Perm.fintype in decide)
+-- Fast tuple-based evaluators for aa at N = 2, 3, 4 (avoiding Equiv.Perm.fintype in decide)
 private lemma permCount_eq_card2 (E : ℕ → ℕ → Prop) [DecidableRel E] :
-    permCount E 2 = Fintype.card {p : Fin 2 × Fin 2 // p.1 ≠ p.2 ∧ E 0 p.1.1 ∧ E 1 p.2.1} := by
-  rw [permCount_eq_fintype]
+    aa E 2 = Fintype.card {p : Fin 2 × Fin 2 // p.1 ≠ p.2 ∧ E 0 p.1.1 ∧ E 1 p.2.1} := by
+  rw [ag]
   refine Fintype.card_congr
     { toFun := fun ⟨σ, hσ⟩ => ⟨(σ 0, σ 1), σ.injective.ne (by decide), hσ 0, hσ 1⟩
       invFun := fun ⟨⟨a, b⟩, hne, h0, h1⟩ =>
@@ -595,9 +587,9 @@ private lemma permCount_eq_card2 (E : ℕ → ℕ → Prop) [DecidableRel E] :
       right_inv := fun ⟨⟨a, b⟩, _, _, _⟩ => rfl }
 
 private lemma permCount_eq_card3 (E : ℕ → ℕ → Prop) [DecidableRel E] :
-    permCount E 3 = Fintype.card {p : Fin 3 × Fin 3 × Fin 3 //
+    aa E 3 = Fintype.card {p : Fin 3 × Fin 3 × Fin 3 //
       p.1 ≠ p.2.1 ∧ p.1 ≠ p.2.2 ∧ p.2.1 ≠ p.2.2 ∧ E 0 p.1.1 ∧ E 1 p.2.1.1 ∧ E 2 p.2.2.1} := by
-  rw [permCount_eq_fintype]
+  rw [ag]
   refine Fintype.card_congr
     { toFun := fun ⟨σ, hσ⟩ =>
         ⟨(σ 0, σ 1, σ 2), σ.injective.ne (by decide), σ.injective.ne (by decide),
@@ -613,11 +605,11 @@ private lemma permCount_eq_card3 (E : ℕ → ℕ → Prop) [DecidableRel E] :
       right_inv := fun ⟨⟨a, b, c⟩, _, _, _, _, _, _⟩ => rfl }
 
 private lemma permCount_eq_card4 (E : ℕ → ℕ → Prop) [DecidableRel E] :
-    permCount E 4 = Fintype.card {p : Fin 4 × Fin 4 × Fin 4 × Fin 4 //
+    aa E 4 = Fintype.card {p : Fin 4 × Fin 4 × Fin 4 × Fin 4 //
       p.1 ≠ p.2.1 ∧ p.1 ≠ p.2.2.1 ∧ p.1 ≠ p.2.2.2 ∧
       p.2.1 ≠ p.2.2.1 ∧ p.2.1 ≠ p.2.2.2 ∧ p.2.2.1 ≠ p.2.2.2 ∧
       E 0 p.1.1 ∧ E 1 p.2.1.1 ∧ E 2 p.2.2.1.1 ∧ E 3 p.2.2.2.1} := by
-  rw [permCount_eq_fintype]
+  rw [ag]
   refine Fintype.card_congr
     { toFun := fun ⟨σ, hσ⟩ =>
         ⟨(σ 0, σ 1, σ 2, σ 3),
@@ -636,25 +628,25 @@ private lemma permCount_eq_card4 (E : ℕ → ℕ → Prop) [DecidableRel E] :
 
 
 -- Base counts (instant via expanded Fin.sum_univ_two / Fin.sum_univ_three + bridge_split!)
-private lemma pc_m0_1 : permCount (compAdj 0) 1 = 1 := permCount_one _ (Or.inl rfl)
-private lemma pc_m0_2 : permCount (compAdj 0) 2 = 1 := by
+private lemma pc_m0_1 : aa (ab 0) 1 = 1 := permCount_one _ (Or.inl rfl)
+private lemma pc_m0_2 : aa (ab 0) 2 = 1 := by
   rw [permCount_eq_card2, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
   simp only [Fin.sum_univ_two]; decide
-private lemma pc_m0_3 : permCount (compAdj 0) 3 = 3 := by
+private lemma pc_m0_3 : aa (ab 0) 3 = 3 := by
   rw [permCount_eq_card3, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
   simp only [Fintype.sum_prod_type, Fin.sum_univ_three]; decide
 
-private lemma pc_m1_1 : permCount (compAdj 1) 1 = 1 := permCount_one _ (Or.inl rfl)
-private lemma pc_m1_2 : permCount (compAdj 1) 2 = 2 := by
+private lemma pc_m1_1 : aa (ab 1) 1 = 1 := permCount_one _ (Or.inl rfl)
+private lemma pc_m1_2 : aa (ab 1) 2 = 2 := by
   rw [permCount_eq_card2, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
   simp only [Fin.sum_univ_two]; decide
-private lemma pc_m1_3 : permCount (compAdj 1) 3 = 3 := by
+private lemma pc_m1_3 : aa (ab 1) 3 = 3 := by
   rw [permCount_eq_card3, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
   simp only [Fintype.sum_prod_type, Fin.sum_univ_three]; decide
-private lemma pc_m1_4 : permCount (compAdj 1) 4 = 9 := by
-  have heq : permCount (compAdj 1) 4 = permCount (fun i j => i = j ∨ i + j ≠ 3) 4 :=
-    permCount_congr (fun i hi j hj => by
-      have h : ∀ a b : Fin 4, compAdj 1 a.1 b.1 ↔ a.1 = b.1 ∨ a.1 + b.1 ≠ 3 := by decide
+private lemma pc_m1_4 : aa (ab 1) 4 = 9 := by
+  have heq : aa (ab 1) 4 = aa (fun i j => i = j ∨ i + j ≠ 3) 4 :=
+    ac (fun i hi j hj => by
+      have h : ∀ a b : Fin 4, ab 1 a.1 b.1 ↔ a.1 = b.1 ∨ a.1 + b.1 ≠ 3 := by decide
       exact h ⟨i, hi⟩ ⟨j, hj⟩)
   rw [heq, permCount_eq_card4]
   let P (p : Fin 4 × Fin 4 × Fin 4 × Fin 4) : Prop :=
@@ -766,174 +758,174 @@ private lemma pc_m1_4 : permCount (compAdj 1) 4 = 9 := by
   have hc := Fintype.card_congr (Equiv.ofBijective f hbij)
   exact hc.symm.trans (Fintype.card_fin 9)
 
-private lemma pc_m2_1 : permCount (compAdj 2) 1 = 1 := permCount_one _ (Or.inl rfl)
-private lemma pc_m2_2 : permCount (compAdj 2) 2 = 2 := by
+private lemma pc_m2_1 : aa (ab 2) 1 = 1 := permCount_one _ (Or.inl rfl)
+private lemma pc_m2_2 : aa (ab 2) 2 = 2 := by
   rw [permCount_eq_card2, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
   simp only [Fin.sum_univ_two]; decide
-private lemma pc_m2_3 : permCount (compAdj 2) 3 = 3 := by
+private lemma pc_m2_3 : aa (ab 2) 3 = 3 := by
   rw [permCount_eq_card3, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
   simp only [Fintype.sum_prod_type, Fin.sum_univ_three]; decide
 
-private lemma pc_m3_1 : permCount (compAdj 3) 1 = 1 := permCount_one _ (Or.inl rfl)
-private lemma pc_m3_2 : permCount (compAdj 3) 2 = 2 := by
+private lemma pc_m3_1 : aa (ab 3) 1 = 1 := permCount_one _ (Or.inl rfl)
+private lemma pc_m3_2 : aa (ab 3) 2 = 2 := by
   rw [permCount_eq_card2, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
   simp only [Fin.sum_univ_two]; decide
-private lemma pc_m3_3 : permCount (compAdj 3) 3 = 3 := by
+private lemma pc_m3_3 : aa (ab 3) 3 = 3 := by
   rw [permCount_eq_card3, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
   simp only [Fintype.sum_prod_type, Fin.sum_univ_three]; decide
 
-private lemma pc_m0_4 : permCount (compAdj 0) 4 = 4 := by
-  have hb := compAdj_bridge 0 (N := 4) (k := 3) (by omega) (by omega) (by decide)
+private lemma pc_m0_4 : aa (ab 0) 4 = 4 := by
+  have hb := ad 0 (N := 4) (k := 3) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 0) 3) 1 = permCount (compAdj 1) 1 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 0 3 (by decide) i j)
+  have hs1 : aa (ae (ab 0) 3) 1 = aa (ab 1) 1 :=
+    ac (fun i _ j _ => af 0 3 (by decide) i j)
   rw [hb, pc_m0_3, pc_m0_2, hs1, pc_m1_1, permCount_zero]
 
-private lemma pc_m2_4 : permCount (compAdj 2) 4 = 4 := by
-  have hb := compAdj_bridge 2 (N := 4) (k := 1) (by omega) (by omega) (by decide)
+private lemma pc_m2_4 : aa (ab 2) 4 = 4 := by
+  have hb := ad 2 (N := 4) (k := 1) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 2) 1) 3 = permCount (compAdj 1) 3 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 2 1 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 2) 2) 2 = permCount (compAdj 0) 2 :=
-    permCount_congr (fun i _ j _ => shift_to_m0 2 2 (by decide) i j)
+  have hs1 : aa (ae (ab 2) 1) 3 = aa (ab 1) 3 :=
+    ac (fun i _ j _ => af 2 1 (by decide) i j)
+  have hs2 : aa (ae (ab 2) 2) 2 = aa (ab 0) 2 :=
+    ac (fun i _ j _ => ah 2 2 (by decide) i j)
   rw [hb, pc_m2_1, permCount_zero, hs1, hs2, pc_m1_3, pc_m0_2]
 
-private lemma pc_m3_4 : permCount (compAdj 3) 4 = 5 := by
-  have hb := compAdj_bridge 3 (N := 4) (k := 2) (by omega) (by omega) (by decide)
+private lemma pc_m3_4 : aa (ab 3) 4 = 5 := by
+  have hb := ad 3 (N := 4) (k := 2) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 3) 2) 2 = permCount (compAdj 1) 2 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 3 2 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 3) 3) 1 = permCount (compAdj 0) 1 :=
-    permCount_congr (fun i _ j _ => shift_to_m0 3 3 (by decide) i j)
+  have hs1 : aa (ae (ab 3) 2) 2 = aa (ab 1) 2 :=
+    ac (fun i _ j _ => af 3 2 (by decide) i j)
+  have hs2 : aa (ae (ab 3) 3) 1 = aa (ab 0) 1 :=
+    ac (fun i _ j _ => ah 3 3 (by decide) i j)
   rw [hb, pc_m3_2, pc_m3_1, hs1, hs2, pc_m1_2, pc_m0_1]
 
--- Inserting a 4-cycle in `compAdj 1` (at bridge 3 — 4) and `compAdj 0` (at bridge 2 — 3)
+-- Inserting a 4-cycle in `ab 1` (at bridge 3 — 4) and `ab 0` (at bridge 2 — 3)
 private lemma pc_m1_add4 (M : ℕ) (hM : 1 ≤ M) :
-    permCount (compAdj 1) (M + 4) =
-      9 * permCount (compAdj 1) M + 3 * permCount (compAdj 0) (M - 1) := by
-  have hb := compAdj_bridge 1 (N := M + 4) (k := 4) (by omega) (by omega) (by decide)
+    aa (ab 1) (M + 4) =
+      9 * aa (ab 1) M + 3 * aa (ab 0) (M - 1) := by
+  have hb := ad 1 (N := M + 4) (k := 4) (by omega) (by omega) (by decide)
   rw [hb, pc_m1_4, pc_m1_3]
-  have h1 : permCount (shiftE (compAdj 1) 4) (M + 4 - 4) = permCount (compAdj 1) M := by
+  have h1 : aa (ae (ab 1) 4) (M + 4 - 4) = aa (ab 1) M := by
     have heq : M + 4 - 4 = M := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m1 1 4 (by decide) i j)
-  have h2 : permCount (shiftE (compAdj 1) 5) (M + 4 - 5) = permCount (compAdj 0) (M - 1) := by
+    exact ac (fun i _ j _ => af 1 4 (by decide) i j)
+  have h2 : aa (ae (ab 1) 5) (M + 4 - 5) = aa (ab 0) (M - 1) := by
     have heq : M + 4 - 5 = M - 1 := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m0 1 5 (by decide) i j)
+    exact ac (fun i _ j _ => ah 1 5 (by decide) i j)
   rw [h1, h2]
 
 private lemma pc_m0_add4 (M : ℕ) (hM : 1 ≤ M) :
-    permCount (compAdj 0) (M + 3) =
-      3 * permCount (compAdj 1) M + permCount (compAdj 0) (M - 1) := by
-  have hb := compAdj_bridge 0 (N := M + 3) (k := 3) (by omega) (by omega) (by decide)
+    aa (ab 0) (M + 3) =
+      3 * aa (ab 1) M + aa (ab 0) (M - 1) := by
+  have hb := ad 0 (N := M + 3) (k := 3) (by omega) (by omega) (by decide)
   rw [hb, pc_m0_3, pc_m0_2, one_mul]
-  have h1 : permCount (shiftE (compAdj 0) 3) (M + 3 - 3) = permCount (compAdj 1) M := by
+  have h1 : aa (ae (ab 0) 3) (M + 3 - 3) = aa (ab 1) M := by
     have heq : M + 3 - 3 = M := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m1 0 3 (by decide) i j)
-  have h2 : permCount (shiftE (compAdj 0) 4) (M + 3 - 4) = permCount (compAdj 0) (M - 1) := by
+    exact ac (fun i _ j _ => af 0 3 (by decide) i j)
+  have h2 : aa (ae (ab 0) 4) (M + 3 - 4) = aa (ab 0) (M - 1) := by
     have heq : M + 3 - 4 = M - 1 := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m0 0 4 (by decide) i j)
+    exact ac (fun i _ j _ => ah 0 4 (by decide) i j)
   rw [h1, h2]
 
 -- General 10x scaling when a bridge `k` has `L = 3 * L_del` (with col(k-1) = 2)
 private lemma pc_scale10_left (m : Fin 4) {N k : ℕ} (hk1 : 1 ≤ k) (hkN : k < N)
     (hcol : (colOf m (k - 1)).1 = 2)
-    (h3 : permCount (compAdj m) k = 3 * permCount (compAdj m) (k - 1)) :
-    permCount (compAdj m) (N + 4) = 10 * permCount (compAdj m) N := by
+    (h3 : aa (ab m) k = 3 * aa (ab m) (k - 1)) :
+    aa (ab m) (N + 4) = 10 * aa (ab m) N := by
   have hcolk : (colOf m k).1 = 1 := by dsimp only [colOf] at hcol ⊢; omega
   have hcolk1 : (colOf m (k + 1)).1 = 0 := by dsimp only [colOf] at hcol ⊢; omega
-  have hb1 := compAdj_bridge m (N := N) (k := k) hk1 hkN hcol
-  have hb2 := compAdj_bridge m (N := N + 4) (k := k) hk1 (by omega) hcol
-  have hs1 : permCount (shiftE (compAdj m) k) (N - k) = permCount (compAdj 1) (N - k) :=
-    permCount_congr (fun i _ j _ => shift_to_m1 m k hcolk i j)
-  have hs2 : permCount (shiftE (compAdj m) (k + 1)) (N - (k + 1)) = permCount (compAdj 0) (N - k - 1) := by
+  have hb1 := ad m (N := N) (k := k) hk1 hkN hcol
+  have hb2 := ad m (N := N + 4) (k := k) hk1 (by omega) hcol
+  have hs1 : aa (ae (ab m) k) (N - k) = aa (ab 1) (N - k) :=
+    ac (fun i _ j _ => af m k hcolk i j)
+  have hs2 : aa (ae (ab m) (k + 1)) (N - (k + 1)) = aa (ab 0) (N - k - 1) := by
     have heq : N - (k + 1) = N - k - 1 := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m0 m (k + 1) hcolk1 i j)
-  have hs3 : permCount (shiftE (compAdj m) k) (N + 4 - k) = permCount (compAdj 1) ((N - k) + 4) := by
+    exact ac (fun i _ j _ => ah m (k + 1) hcolk1 i j)
+  have hs3 : aa (ae (ab m) k) (N + 4 - k) = aa (ab 1) ((N - k) + 4) := by
     have heq : N + 4 - k = (N - k) + 4 := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m1 m k hcolk i j)
-  have hs4 : permCount (shiftE (compAdj m) (k + 1)) (N + 4 - (k + 1)) = permCount (compAdj 0) ((N - k) + 3) := by
+    exact ac (fun i _ j _ => af m k hcolk i j)
+  have hs4 : aa (ae (ab m) (k + 1)) (N + 4 - (k + 1)) = aa (ab 0) ((N - k) + 3) := by
     have heq : N + 4 - (k + 1) = (N - k) + 3 := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m0 m (k + 1) hcolk1 i j)
+    exact ac (fun i _ j _ => ah m (k + 1) hcolk1 i j)
   rw [hb2, hb1, hs1, hs2, hs3, hs4, pc_m1_add4 (N - k) (by omega), pc_m0_add4 (N - k) (by omega), h3]
   ring
 
--- General 10x scaling when a bridge `k` has `R = 3 * R_del` (i.e. `compAdj 1 (N-k) = 3 * compAdj 0 (N-k-1)`)
+-- General 10x scaling when a bridge `k` has `R = 3 * R_del` (i.e. `ab 1 (N-k) = 3 * ab 0 (N-k-1)`)
 private lemma pc_scale10_right (m : Fin 4) {N k : ℕ} (hk1 : 1 ≤ k) (hkN : k < N)
     (hcol : (colOf m (k - 1)).1 = 2)
-    (h3 : permCount (compAdj 1) (N - k) = 3 * permCount (compAdj 0) (N - k - 1)) :
-    permCount (compAdj m) (N + 4) = 10 * permCount (compAdj m) N := by
+    (h3 : aa (ab 1) (N - k) = 3 * aa (ab 0) (N - k - 1)) :
+    aa (ab m) (N + 4) = 10 * aa (ab m) N := by
   have hcolk : (colOf m k).1 = 1 := by dsimp only [colOf] at hcol ⊢; omega
   have hcolk1 : (colOf m (k + 1)).1 = 0 := by dsimp only [colOf] at hcol ⊢; omega
-  have hb1 := compAdj_bridge m (N := N) (k := k) hk1 hkN hcol
-  have hb2 := compAdj_bridge m (N := N + 4) (k := k) hk1 (by omega) hcol
-  have hs1 : permCount (shiftE (compAdj m) k) (N - k) = permCount (compAdj 1) (N - k) :=
-    permCount_congr (fun i _ j _ => shift_to_m1 m k hcolk i j)
-  have hs2 : permCount (shiftE (compAdj m) (k + 1)) (N - (k + 1)) = permCount (compAdj 0) (N - k - 1) := by
+  have hb1 := ad m (N := N) (k := k) hk1 hkN hcol
+  have hb2 := ad m (N := N + 4) (k := k) hk1 (by omega) hcol
+  have hs1 : aa (ae (ab m) k) (N - k) = aa (ab 1) (N - k) :=
+    ac (fun i _ j _ => af m k hcolk i j)
+  have hs2 : aa (ae (ab m) (k + 1)) (N - (k + 1)) = aa (ab 0) (N - k - 1) := by
     have heq : N - (k + 1) = N - k - 1 := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m0 m (k + 1) hcolk1 i j)
-  have hs3 : permCount (shiftE (compAdj m) k) (N + 4 - k) = permCount (compAdj 1) ((N - k) + 4) := by
+    exact ac (fun i _ j _ => ah m (k + 1) hcolk1 i j)
+  have hs3 : aa (ae (ab m) k) (N + 4 - k) = aa (ab 1) ((N - k) + 4) := by
     have heq : N + 4 - k = (N - k) + 4 := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m1 m k hcolk i j)
-  have hs4 : permCount (shiftE (compAdj m) (k + 1)) (N + 4 - (k + 1)) = permCount (compAdj 0) ((N - k) + 3) := by
+    exact ac (fun i _ j _ => af m k hcolk i j)
+  have hs4 : aa (ae (ab m) (k + 1)) (N + 4 - (k + 1)) = aa (ab 0) ((N - k) + 3) := by
     have heq : N + 4 - (k + 1) = (N - k) + 3 := by omega
     rw [heq]
-    exact permCount_congr (fun i _ j _ => shift_to_m0 m (k + 1) hcolk1 i j)
+    exact ac (fun i _ j _ => ah m (k + 1) hcolk1 i j)
   rw [hb2, hb1, hs1, hs2, hs3, hs4, pc_m1_add4 (N - k) (by omega), pc_m0_add4 (N - k) (by omega), h3]
   ring
 
-private lemma pc_m2_5 : permCount (compAdj 2) 5 = 12 := by
-  have hb := compAdj_bridge 2 (N := 5) (k := 1) (by omega) (by omega) (by decide)
+private lemma pc_m2_5 : aa (ab 2) 5 = 12 := by
+  have hb := ad 2 (N := 5) (k := 1) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 2) 1) 4 = permCount (compAdj 1) 4 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 2 1 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 2) 2) 3 = permCount (compAdj 0) 3 :=
-    permCount_congr (fun i _ j _ => shift_to_m0 2 2 (by decide) i j)
+  have hs1 : aa (ae (ab 2) 1) 4 = aa (ab 1) 4 :=
+    ac (fun i _ j _ => af 2 1 (by decide) i j)
+  have hs2 : aa (ae (ab 2) 2) 3 = aa (ab 0) 3 :=
+    ac (fun i _ j _ => ah 2 2 (by decide) i j)
   rw [hb, pc_m2_1, permCount_zero, hs1, hs2, pc_m1_4, pc_m0_3]
 
-private lemma pc_m3_5 : permCount (compAdj 3) 5 = 7 := by
-  have hb := compAdj_bridge 3 (N := 5) (k := 2) (by omega) (by omega) (by decide)
+private lemma pc_m3_5 : aa (ab 3) 5 = 7 := by
+  have hb := ad 3 (N := 5) (k := 2) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 3) 2) 3 = permCount (compAdj 1) 3 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 3 2 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 3) 3) 2 = permCount (compAdj 0) 2 :=
-    permCount_congr (fun i _ j _ => shift_to_m0 3 3 (by decide) i j)
+  have hs1 : aa (ae (ab 3) 2) 3 = aa (ab 1) 3 :=
+    ac (fun i _ j _ => af 3 2 (by decide) i j)
+  have hs2 : aa (ae (ab 3) 3) 2 = aa (ab 0) 2 :=
+    ac (fun i _ j _ => ah 3 3 (by decide) i j)
   rw [hb, pc_m3_2, pc_m3_1, hs1, hs2, pc_m1_3, pc_m0_2]
 
-private lemma pc_m3_6 : permCount (compAdj 3) 6 = 21 := by
-  have hb := compAdj_bridge 3 (N := 6) (k := 2) (by omega) (by omega) (by decide)
+private lemma pc_m3_6 : aa (ab 3) 6 = 21 := by
+  have hb := ad 3 (N := 6) (k := 2) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 3) 2) 4 = permCount (compAdj 1) 4 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 3 2 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 3) 3) 3 = permCount (compAdj 0) 3 :=
-    permCount_congr (fun i _ j _ => shift_to_m0 3 3 (by decide) i j)
+  have hs1 : aa (ae (ab 3) 2) 4 = aa (ab 1) 4 :=
+    ac (fun i _ j _ => af 3 2 (by decide) i j)
+  have hs2 : aa (ae (ab 3) 3) 3 = aa (ab 0) 3 :=
+    ac (fun i _ j _ => ah 3 3 (by decide) i j)
   rw [hb, pc_m3_2, pc_m3_1, hs1, hs2, pc_m1_4, pc_m0_3]
 
 private lemma pc_all_scale10 (m : Fin 4) (N : ℕ) (hN : 5 ≤ N) :
-    permCount (compAdj m) (N + 4) = 10 * permCount (compAdj m) N := by
+    aa (ab m) (N + 4) = 10 * aa (ab m) N := by
   fin_cases m
-  · change permCount (compAdj 0) (N + 4) = 10 * permCount (compAdj 0) N
+  · change aa (ab 0) (N + 4) = 10 * aa (ab 0) N
     exact pc_scale10_left 0 (k := 3) (by omega) (by omega) (by decide)
       (by simp only [Nat.reduceSub]; rw [pc_m0_3, pc_m0_2])
-  · change permCount (compAdj 1) (N + 4) = 10 * permCount (compAdj 1) N
+  · change aa (ab 1) (N + 4) = 10 * aa (ab 1) N
     exact pc_scale10_left 1 (k := 4) (by omega) (by omega) (by decide)
       (by simp only [Nat.reduceSub]; rw [pc_m1_4, pc_m1_3])
-  · change permCount (compAdj 2) (N + 4) = 10 * permCount (compAdj 2) N
+  · change aa (ab 2) (N + 4) = 10 * aa (ab 2) N
     by_cases h5 : N = 5
     · subst h5
       exact pc_scale10_right 2 (k := 1) (by omega) (by omega) (by decide)
         (by simp only [Nat.reduceSub]; rw [pc_m1_4, pc_m0_3])
     · exact pc_scale10_left 2 (k := 5) (by omega) (by omega) (by decide)
         (by simp only [Nat.reduceSub]; rw [pc_m2_5, pc_m2_4])
-  · change permCount (compAdj 3) (N + 4) = 10 * permCount (compAdj 3) N
+  · change aa (ab 3) (N + 4) = 10 * aa (ab 3) N
     by_cases h5 : N = 5
     · subst h5
       exact pc_scale10_right 3 (k := 2) (by omega) (by omega) (by decide)
@@ -947,7 +939,7 @@ private lemma pc_all_scale10 (m : Fin 4) (N : ℕ) (hN : 5 ≤ N) :
 
 private lemma a_add4 (n : ℕ) (hn : 4 ≤ n) : a (n + 4) = 10000 * a n := by
   rw [a_eq_prod (n + 4) (by omega), a_eq_prod n (by omega)]
-  have hterm : ∀ m : Fin 4, permCount (compAdj m) (n + 4 + 1) = 10 * permCount (compAdj m) (n + 1) := by
+  have hterm : ∀ m : Fin 4, aa (ab m) (n + 4 + 1) = 10 * aa (ab m) (n + 1) := by
     intro m
     have heq : n + 4 + 1 = (n + 1) + 4 := by omega
     rw [heq]
@@ -971,111 +963,111 @@ private lemma a_3 : a 3 = 720 := by
   rw [a_eq_prod 3 (by omega), Fin.prod_univ_four]; simp only [Nat.reduceAdd]
   rw [pc_m0_4, pc_m1_4, pc_m2_4, pc_m3_4]; norm_num
 
-private lemma pc_m0_5 : permCount (compAdj 0) 5 = 7 := by
+private lemma pc_m0_5 : aa (ab 0) 5 = 7 := by
   have h := pc_m0_add4 2 (by omega); simp only [Nat.reduceAdd, Nat.reduceSub] at h
   rw [pc_m1_2, pc_m0_1] at h; exact h
 
-private lemma pc_m1_5 : permCount (compAdj 1) 5 = 12 := by
+private lemma pc_m1_5 : aa (ab 1) 5 = 12 := by
   have h := pc_m1_add4 1 (by omega); simp only [Nat.reduceAdd, Nat.reduceSub] at h
   rw [pc_m1_1, permCount_zero] at h; exact h
 
-private lemma pc_m0_6 : permCount (compAdj 0) 6 = 10 := by
+private lemma pc_m0_6 : aa (ab 0) 6 = 10 := by
   have h := pc_m0_add4 3 (by omega); simp only [Nat.reduceAdd, Nat.reduceSub] at h
   rw [pc_m1_3, pc_m0_2] at h; exact h
 
-private lemma pc_m1_6 : permCount (compAdj 1) 6 = 21 := by
+private lemma pc_m1_6 : aa (ab 1) 6 = 21 := by
   have h := pc_m1_add4 2 (by omega); simp only [Nat.reduceAdd, Nat.reduceSub] at h
   rw [pc_m1_2, pc_m0_1] at h; exact h
 
-private lemma pc_m2_6 : permCount (compAdj 2) 6 = 16 := by
-  have hb := compAdj_bridge 2 (N := 6) (k := 5) (by omega) (by omega) (by decide)
+private lemma pc_m2_6 : aa (ab 2) 6 = 16 := by
+  have hb := ad 2 (N := 6) (k := 5) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 2) 5) 1 = permCount (compAdj 1) 1 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 2 5 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 2) 6) 0 = 1 := permCount_zero _
+  have hs1 : aa (ae (ab 2) 5) 1 = aa (ab 1) 1 :=
+    ac (fun i _ j _ => af 2 5 (by decide) i j)
+  have hs2 : aa (ae (ab 2) 6) 0 = 1 := permCount_zero _
   rw [hb, pc_m2_5, pc_m2_4, hs1, hs2, pc_m1_1]
 
-private lemma pc_m0_7 : permCount (compAdj 0) 7 = 30 := by
+private lemma pc_m0_7 : aa (ab 0) 7 = 30 := by
   have h := pc_m0_add4 4 (by omega); simp only [Nat.reduceAdd, Nat.reduceSub] at h
   rw [pc_m1_4, pc_m0_3] at h; exact h
 
-private lemma pc_m1_7 : permCount (compAdj 1) 7 = 30 := by
+private lemma pc_m1_7 : aa (ab 1) 7 = 30 := by
   have h := pc_m1_add4 3 (by omega); simp only [Nat.reduceAdd, Nat.reduceSub] at h
   rw [pc_m1_3, pc_m0_2] at h; exact h
 
-private lemma pc_m2_7 : permCount (compAdj 2) 7 = 28 := by
-  have hb := compAdj_bridge 2 (N := 7) (k := 5) (by omega) (by omega) (by decide)
+private lemma pc_m2_7 : aa (ab 2) 7 = 28 := by
+  have hb := ad 2 (N := 7) (k := 5) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 2) 5) 2 = permCount (compAdj 1) 2 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 2 5 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 2) 6) 1 = permCount (compAdj 0) 1 :=
-    permCount_congr (fun i _ j _ => shift_to_m0 2 6 (by decide) i j)
+  have hs1 : aa (ae (ab 2) 5) 2 = aa (ab 1) 2 :=
+    ac (fun i _ j _ => af 2 5 (by decide) i j)
+  have hs2 : aa (ae (ab 2) 6) 1 = aa (ab 0) 1 :=
+    ac (fun i _ j _ => ah 2 6 (by decide) i j)
   rw [hb, pc_m2_5, pc_m2_4, hs1, hs2, pc_m1_2, pc_m0_1]
 
-private lemma pc_m3_7 : permCount (compAdj 3) 7 = 28 := by
-  have hb := compAdj_bridge 3 (N := 7) (k := 6) (by omega) (by omega) (by decide)
+private lemma pc_m3_7 : aa (ab 3) 7 = 28 := by
+  have hb := ad 3 (N := 7) (k := 6) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 3) 6) 1 = permCount (compAdj 1) 1 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 3 6 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 3) 7) 0 = 1 := permCount_zero _
+  have hs1 : aa (ae (ab 3) 6) 1 = aa (ab 1) 1 :=
+    ac (fun i _ j _ => af 3 6 (by decide) i j)
+  have hs2 : aa (ae (ab 3) 7) 0 = 1 := permCount_zero _
   rw [hb, pc_m3_6, pc_m3_5, hs1, hs2, pc_m1_1]
 
-private lemma pc_m0_8 : permCount (compAdj 0) 8 = 40 := by
+private lemma pc_m0_8 : aa (ab 0) 8 = 40 := by
   have h := pc_scale10_left 0 (N := 4) (k := 3) (by omega) (by omega) (by decide)
     (by simp only [Nat.reduceSub]; rw [pc_m0_3, pc_m0_2])
   simp only [Nat.reduceAdd] at h; rw [pc_m0_4] at h; exact h
 
-private lemma pc_m1_8 : permCount (compAdj 1) 8 = 90 := by
+private lemma pc_m1_8 : aa (ab 1) 8 = 90 := by
   have h := pc_m1_add4 4 (by omega); simp only [Nat.reduceAdd, Nat.reduceSub] at h
   rw [pc_m1_4, pc_m0_3] at h; exact h
 
-private lemma pc_m2_8 : permCount (compAdj 2) 8 = 40 := by
-  have hb := compAdj_bridge 2 (N := 8) (k := 5) (by omega) (by omega) (by decide)
+private lemma pc_m2_8 : aa (ab 2) 8 = 40 := by
+  have hb := ad 2 (N := 8) (k := 5) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 2) 5) 3 = permCount (compAdj 1) 3 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 2 5 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 2) 6) 2 = permCount (compAdj 0) 2 :=
-    permCount_congr (fun i _ j _ => shift_to_m0 2 6 (by decide) i j)
+  have hs1 : aa (ae (ab 2) 5) 3 = aa (ab 1) 3 :=
+    ac (fun i _ j _ => af 2 5 (by decide) i j)
+  have hs2 : aa (ae (ab 2) 6) 2 = aa (ab 0) 2 :=
+    ac (fun i _ j _ => ah 2 6 (by decide) i j)
   rw [hb, pc_m2_5, pc_m2_4, hs1, hs2, pc_m1_3, pc_m0_2]
 
-private lemma pc_m3_8 : permCount (compAdj 3) 8 = 49 := by
-  have hb := compAdj_bridge 3 (N := 8) (k := 6) (by omega) (by omega) (by decide)
+private lemma pc_m3_8 : aa (ab 3) 8 = 49 := by
+  have hb := ad 3 (N := 8) (k := 6) (by omega) (by omega) (by decide)
   simp only [Nat.reduceAdd, Nat.reduceSub] at hb
-  have hs1 : permCount (shiftE (compAdj 3) 6) 2 = permCount (compAdj 1) 2 :=
-    permCount_congr (fun i _ j _ => shift_to_m1 3 6 (by decide) i j)
-  have hs2 : permCount (shiftE (compAdj 3) 7) 1 = permCount (compAdj 0) 1 :=
-    permCount_congr (fun i _ j _ => shift_to_m0 3 7 (by decide) i j)
+  have hs1 : aa (ae (ab 3) 6) 2 = aa (ab 1) 2 :=
+    ac (fun i _ j _ => af 3 6 (by decide) i j)
+  have hs2 : aa (ae (ab 3) 7) 1 = aa (ab 0) 1 :=
+    ac (fun i _ j _ => ah 3 7 (by decide) i j)
   rw [hb, pc_m3_6, pc_m3_5, hs1, hs2, pc_m1_2, pc_m0_1]
 
 private lemma a_eq_prod' (n N : ℕ) (hN : N = n + 1) (hn : 1 ≤ n) :
-    a n = ∏ m : Fin 4, permCount (compAdj m) N := by
+    a n = ∏ m : Fin 4, aa (ab m) N := by
   subst hN; exact a_eq_prod n hn
 
 private lemma a_4 : a 4 = 7056 := by
-  calc a 4 = ∏ m : Fin 4, permCount (compAdj m) 5 := a_eq_prod' 4 5 rfl (by omega)
-    _ = permCount (compAdj 0) 5 * permCount (compAdj 1) 5 *
-        permCount (compAdj 2) 5 * permCount (compAdj 3) 5 := Fin.prod_univ_four _
+  calc a 4 = ∏ m : Fin 4, aa (ab m) 5 := a_eq_prod' 4 5 rfl (by omega)
+    _ = aa (ab 0) 5 * aa (ab 1) 5 *
+        aa (ab 2) 5 * aa (ab 3) 5 := Fin.prod_univ_four _
     _ = 7 * 12 * 12 * 7 := by rewrite [pc_m0_5, pc_m1_5, pc_m2_5, pc_m3_5]; rfl
     _ = 7056 := by decide
 
 private lemma a_5 : a 5 = 70560 := by
-  calc a 5 = ∏ m : Fin 4, permCount (compAdj m) 6 := a_eq_prod' 5 6 rfl (by omega)
-    _ = permCount (compAdj 0) 6 * permCount (compAdj 1) 6 *
-        permCount (compAdj 2) 6 * permCount (compAdj 3) 6 := Fin.prod_univ_four _
+  calc a 5 = ∏ m : Fin 4, aa (ab m) 6 := a_eq_prod' 5 6 rfl (by omega)
+    _ = aa (ab 0) 6 * aa (ab 1) 6 *
+        aa (ab 2) 6 * aa (ab 3) 6 := Fin.prod_univ_four _
     _ = 10 * 21 * 16 * 21 := by rewrite [pc_m0_6, pc_m1_6, pc_m2_6, pc_m3_6]; rfl
     _ = 70560 := by decide
 
 private lemma a_6 : a 6 = 705600 := by
-  calc a 6 = ∏ m : Fin 4, permCount (compAdj m) 7 := a_eq_prod' 6 7 rfl (by omega)
-    _ = permCount (compAdj 0) 7 * permCount (compAdj 1) 7 *
-        permCount (compAdj 2) 7 * permCount (compAdj 3) 7 := Fin.prod_univ_four _
+  calc a 6 = ∏ m : Fin 4, aa (ab m) 7 := a_eq_prod' 6 7 rfl (by omega)
+    _ = aa (ab 0) 7 * aa (ab 1) 7 *
+        aa (ab 2) 7 * aa (ab 3) 7 := Fin.prod_univ_four _
     _ = 30 * 30 * 28 * 28 := by rewrite [pc_m0_7, pc_m1_7, pc_m2_7, pc_m3_7]; rfl
     _ = 705600 := by decide
 
 private lemma a_7 : a 7 = 7056000 := by
-  calc a 7 = ∏ m : Fin 4, permCount (compAdj m) 8 := a_eq_prod' 7 8 rfl (by omega)
-    _ = permCount (compAdj 0) 8 * permCount (compAdj 1) 8 *
-        permCount (compAdj 2) 8 * permCount (compAdj 3) 8 := Fin.prod_univ_four _
+  calc a 7 = ∏ m : Fin 4, aa (ab m) 8 := a_eq_prod' 7 8 rfl (by omega)
+    _ = aa (ab 0) 8 * aa (ab 1) 8 *
+        aa (ab 2) 8 * aa (ab 3) 8 := Fin.prod_univ_four _
     _ = 40 * 90 * 40 * 49 := by rewrite [pc_m0_8, pc_m1_8, pc_m2_8, pc_m3_8]; rfl
     _ = 7056000 := by decide
 

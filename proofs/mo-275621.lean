@@ -9,8 +9,6 @@ of counts, write `G s p P = P(∑_{i ∈ s} X_i ∈ P)`. Adding a point `a` give
 so `G` is antitone in each `p a`.
 -/
 
-namespace OMA.P275621
-
 open OMA.S_mo_275621 Finset
 
 variable {ι : Type*} [DecidableEq ι]
@@ -73,13 +71,8 @@ lemma cdf_eq {N : ℕ} (p : Fin N → ℝ) (k : ℕ) :
   refine sum_congr rfl fun S _ => ?_
   rw [compl_eq_univ_sdiff]
 
-lemma proof_aux : ∀ (N : ℕ) (p : Fin N → ℝ) (δ : ℝ), (∀ i, 0 ≤ p i) → 0 ≤ δ →
-    (∀ i, p i + δ ≤ 1) → ∀ k : ℕ, k ≤ N → cdf (fun i => p i + δ) k ≤ cdf p k := by
+theorem OMA.solution : type_of% @OMA.S_mo_275621.main := by
   intro N p δ hp hδ h1 k _
   rw [cdf_eq, cdf_eq]
   exact G_anti _ p (fun i => p i + δ) hp h1 (fun i => by linarith) _
     (fun m n hmn h => le_trans hmn h)
-
-end OMA.P275621
-
-theorem OMA.solution : type_of% @OMA.S_mo_275621.main := OMA.P275621.proof_aux

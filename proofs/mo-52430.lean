@@ -3,29 +3,11 @@ import Mathlib
 open Polynomial OMA.S_mo_52430
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_52430.main) := by
-  rintro ⟨F, hcomp, hdom, hconst⟩
+  rintro ⟨F, hc, hd, hk⟩
   let s : E := aeval (-X : A)
-  let e : E := aeval (0 : A)
-  have hs : s.comp s = AlgHom.id ℚ A := by apply Polynomial.algHom_ext; simp [s]
-  have hi : Function.Injective s := by
-    intro a b h
-    have ha := AlgHom.congr_fun hs a
-    have hb := AlgHom.congr_fun hs b
-    change s (s a) = a at ha
-    change s (s b) = b at hb
-    simpa [ha, hb] using congrArg s h
-  have hes : e.comp s = e := by apply Polynomial.algHom_ext; simp [e,s]
-  let x := u (X : A) X_ne_zero
-  let m := u (C (-1 : ℚ)) (C_ne_zero.mpr (by norm_num))
-  have hx : F s x = m * x := by
-    rw [show x = u (X : A) X_ne_zero from rfl, hdom s hi]
-    apply Units.ext
-    simp [u,m,s]
-  have hm : F e m = m := hconst e (-1) (by norm_num)
-  have hh := hcomp e s x
-  rw [hes, hx, map_mul, hm] at hh
-  have h1 : m = 1 := by exact mul_right_cancel (show m * F e x = 1 * F e x by simpa using hh.symm)
-  have h2 := congrArg (fun z : Kˣ => (z : K)) h1
-  have h3 : algebraMap A K (C (-1 : ℚ)) = algebraMap A K (C (1 : ℚ)) := by simpa [m,u] using h2
-  have h4 := Polynomial.C_injective ((IsFractionRing.injective A K) h3)
-  norm_num at h4
+  have hs : s.comp s = AlgHom.id ℚ A := algHom_ext (by simp [s])
+  have := hc (aeval 0) s (u X X_ne_zero)
+  rw [show (aeval (0 : A)).comp s = aeval 0 from algHom_ext (by simp [s]), hd s (fun a b h => by simpa [← AlgHom.comp_apply, hs] using congrArg s h) X X_ne_zero,
+    show u (s X) _ = u (C (-1)) (by simp) * u X X_ne_zero from Units.ext (by simp [u, s]), map_mul, hk _ (-1) (by norm_num)] at this
+  have := congrArg Units.val (mul_eq_right.1 this.symm)
+  norm_num [u] at this

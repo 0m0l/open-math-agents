@@ -5,21 +5,12 @@ namespace OMA.S_mo_310557.Proof
 open Finset Filter Topology
 
 lemma strictMono_add_le {a : ℕ → ℕ} (ha : StrictMono a) (i : ℕ) : a 0 + i ≤ a i := by
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    have hlt : a i < a (i + 1) := ha (Nat.lt_succ_self i)
-    omega
+  simpa [Nat.add_comm] using ha.add_le_nat i 0
 
 lemma factor_eq_one_add {m k : ℕ} (hm : 2 ≤ m) (hk : 2 ≤ k) :
     (m : ℝ) ^ k / ((m : ℝ) ^ k - 1) = 1 + 1 / ((m : ℝ) ^ k - 1) := by
-  have hmR : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have hmk : (4 : ℝ) ≤ (m : ℝ) ^ k := by
-    calc
-      (4 : ℝ) = (2 : ℝ) ^ 2 := by norm_num
-      _ ≤ (m : ℝ) ^ 2 := by gcongr
-      _ ≤ (m : ℝ) ^ k := pow_le_pow_right₀ (by linarith) hk
-  have hden : (m : ℝ) ^ k - 1 ≠ 0 := by linarith
+  have hden : (m : ℝ) ^ k - 1 ≠ 0 := sub_ne_zero.mpr
+    (one_lt_pow₀ (by exact_mod_cast (show 1 < m by omega)) (by omega : k ≠ 0)).ne'
   field_simp [hden]
   ring
 
@@ -64,56 +55,27 @@ lemma multipliable_seq {a : ℕ → ℕ} (ha : StrictMono a) (ha0 : 2 ≤ a 0)
 lemma one_lt_factor {m k : ℕ} (hm : 2 ≤ m) (hk : 2 ≤ k) :
     1 < (m : ℝ) ^ k / ((m : ℝ) ^ k - 1) := by
   rw [factor_eq_one_add hm hk]
-  have hmR : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have hpow : (4 : ℝ) ≤ (m : ℝ) ^ k := by
-    calc
-      (4 : ℝ) = (2 : ℝ) ^ 2 := by norm_num
-      _ ≤ (m : ℝ) ^ 2 := by gcongr
-      _ ≤ (m : ℝ) ^ k := pow_le_pow_right₀ (by linarith) hk
-  have hden_pos : (0 : ℝ) < (m : ℝ) ^ k - 1 := by linarith
-  linarith [one_div_pos.mpr hden_pos]
+  exact lt_add_of_pos_right _ (one_div_pos.mpr (sub_pos.mpr
+    (one_lt_pow₀ (by exact_mod_cast (show 1 < m by omega)) (by omega : k ≠ 0))))
 
 lemma lower_bound_f {a : ℕ → ℕ} (ha : StrictMono a) (ha0 : 2 ≤ a 0)
     {k : ℕ} (hk : 2 ≤ k) :
     1 + 1 / (a 0 : ℝ) ^ k < OMA.S_mo_310557.f k a := by
-  have ha1 : StrictMono (fun i => a (i + 1)) := ha.comp (fun _ _ h => by omega)
-  have ha1_0 : 2 ≤ a (0 + 1) := le_trans ha0 (ha.monotone (Nat.zero_le _))
-  have hma_shift : Multipliable (fun i : ℕ => (a (i + 1) : ℝ) ^ k / ((a (i + 1) : ℝ) ^ k - 1)) :=
-    multipliable_seq ha1 ha1_0 hk
-  have hfka_split : OMA.S_mo_310557.f k a =
-      ((a 0 : ℝ) ^ k / ((a 0 : ℝ) ^ k - 1)) *
-        ∏' i : ℕ, ((a (i + 1) : ℝ) ^ k / ((a (i + 1) : ℝ) ^ k - 1)) := by
-    unfold OMA.S_mo_310557.f
-    exact tprod_eq_zero_mul' (f := fun i => (a i : ℝ) ^ k / ((a i : ℝ) ^ k - 1)) hma_shift
-  have htail_ge1 : 1 ≤ ∏' i : ℕ, ((a (i + 1) : ℝ) ^ k / ((a (i + 1) : ℝ) ^ k - 1)) := by
-    refine ge_of_tendsto' hma_shift.hasProd.tendsto_prod_nat (fun n => ?_)
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Finset.prod_range_succ]
-      have hai : 2 ≤ a (n + 1) := le_trans ha0 (le_trans (Nat.le_add_right _ (n + 1)) (strictMono_add_le ha (n + 1)))
-      exact one_le_mul_of_one_le_of_one_le ih (le_of_lt (one_lt_factor hai hk))
-  have hMR : (2 : ℝ) ≤ (a 0 : ℝ) := by exact_mod_cast ha0
-  have hMk4 : (4 : ℝ) ≤ (a 0 : ℝ) ^ k := by
-    calc
-      (4 : ℝ) = (2 : ℝ) ^ 2 := by norm_num
-      _ ≤ (a 0 : ℝ) ^ 2 := by gcongr
-      _ ≤ (a 0 : ℝ) ^ k := pow_le_pow_right₀ (by linarith) hk
-  have hga0_gt : 1 + 1 / (a 0 : ℝ) ^ k < (a 0 : ℝ) ^ k / ((a 0 : ℝ) ^ k - 1) := by
+  have hpow : 1 < (a 0 : ℝ) ^ k :=
+    one_lt_pow₀ (by exact_mod_cast (show 1 < a 0 by omega)) (by omega : k ≠ 0)
+  have hgt : 1 + 1 / (a 0 : ℝ) ^ k <
+      (a 0 : ℝ) ^ k / ((a 0 : ℝ) ^ k - 1) := by
     rw [factor_eq_one_add ha0 hk]
-    have hlt_inv : 1 / (a 0 : ℝ) ^ k < 1 / ((a 0 : ℝ) ^ k - 1) :=
-      one_div_lt_one_div_of_lt (by linarith) (by linarith)
-    linarith
-  have hga0_pos : 0 < (a 0 : ℝ) ^ k / ((a 0 : ℝ) ^ k - 1) := by
-    have := one_lt_factor ha0 hk
-    linarith
-  rw [hfka_split]
-  calc
-    1 + 1 / (a 0 : ℝ) ^ k < (a 0 : ℝ) ^ k / ((a 0 : ℝ) ^ k - 1) := hga0_gt
-    _ = ((a 0 : ℝ) ^ k / ((a 0 : ℝ) ^ k - 1)) * 1 := (mul_one _).symm
-    _ ≤ ((a 0 : ℝ) ^ k / ((a 0 : ℝ) ^ k - 1)) *
-          ∏' i : ℕ, ((a (i + 1) : ℝ) ^ k / ((a (i + 1) : ℝ) ^ k - 1)) :=
-        mul_le_mul_of_nonneg_left htail_ge1 (le_of_lt hga0_pos)
+    simpa only [add_comm] using
+      add_lt_add_left (one_div_lt_one_div_of_lt (sub_pos.mpr hpow) (by linarith)) (1 : ℝ)
+  apply hgt.trans_le
+  refine ge_of_tendsto (multipliable_seq ha ha0 hk).hasProd.tendsto_prod_nat ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+  rw [Finset.prod_range_succ']
+  apply le_mul_of_one_le_left (zero_le_one.trans (one_lt_factor ha0 hk).le)
+  exact Finset.one_le_prod (fun i _ => (one_lt_factor
+    (ha0.trans (ha.monotone (Nat.zero_le _))) hk).le)
 
 lemma upper_bound_f {b : ℕ → ℕ} (hb : StrictMono b) {N k : ℕ}
     (hN3 : 3 ≤ N) (hb0N : N ≤ b 0) (hk2 : 2 ≤ k) :
@@ -189,19 +151,9 @@ lemma upper_bound_f {b : ℕ → ℕ} (hb : StrictMono b) {N k : ℕ}
 
 lemma exp_le_one_add_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 2) :
     Real.exp x ≤ 1 + 2 * x := by
-  have hneg : 1 - x ≤ Real.exp (-x) := by linarith [Real.add_one_le_exp (-x)]
-  rw [Real.exp_neg] at hneg
-  have hpos_exp : 0 < Real.exp x := Real.exp_pos x
-  have hpos_1x : 0 < 1 - x := by linarith
-  have h1 : Real.exp x ≤ 1 / (1 - x) := by
-    rw [le_div_iff₀ hpos_1x]
-    have h2 := mul_le_mul_of_nonneg_left hneg (le_of_lt hpos_exp)
-    rw [mul_inv_cancel₀ (ne_of_gt hpos_exp)] at h2
-    linarith
-  have h2 : 1 / (1 - x) ≤ 1 + 2 * x := by
-    rw [div_le_iff₀ hpos_1x]
-    nlinarith
-  linarith
+  refine (Real.exp_bound_div_one_sub_of_interval hx0 (by linarith)).trans ?_
+  rw [div_le_iff₀ (by linarith : 0 < 1 - x)]
+  nlinarith
 
 lemma contradiction_of_lt {a b : ℕ → ℕ} (ha : StrictMono a) (hb : StrictMono b)
     (ha0 : 2 ≤ a 0) (hlt0 : a 0 < b 0)

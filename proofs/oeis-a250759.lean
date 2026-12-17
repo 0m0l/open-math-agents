@@ -168,304 +168,40 @@ theorem split2 {n : ℕ} {α : Type} (P : (Fin (n + 2) → α) → Prop) (h : �
 
 theorem Vstep (n : ℕ) (s : Fin 5 → Fin 3) : V Rel (n + 1) s = ∑ t, if Rel s t then V Rel n t else 0 := by simp [V]
 
-theorem L0_c0_0 : ∀ s' : Fin 3 → Fin 3, V Rel 0 (Fin.cons (0 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb0.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-
-  revert s'
-  decide +kernel
-
-theorem L0_c0_1 : ∀ s' : Fin 3 → Fin 3, V Rel 0 (Fin.cons (0 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb0.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-
-  revert s'
-  decide +kernel
-
-theorem L0_c0_2 : ∀ s' : Fin 3 → Fin 3, V Rel 0 (Fin.cons (0 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb0.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-
-  revert s'
-  decide +kernel
-
-theorem L0_c1_0 : ∀ s' : Fin 3 → Fin 3, V Rel 0 (Fin.cons (1 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb0.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-
-  revert s'
-  decide +kernel
-
-theorem L0_c1_1 : ∀ s' : Fin 3 → Fin 3, V Rel 0 (Fin.cons (1 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb0.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-
-  revert s'
-  decide +kernel
-
-theorem L0_c1_2 : ∀ s' : Fin 3 → Fin 3, V Rel 0 (Fin.cons (1 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb0.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-
-  revert s'
-  decide +kernel
-
-theorem L0_c2_0 : ∀ s' : Fin 3 → Fin 3, V Rel 0 (Fin.cons (2 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb0.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-
-  revert s'
-  decide +kernel
-
-theorem L0_c2_1 : ∀ s' : Fin 3 → Fin 3, V Rel 0 (Fin.cons (2 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb0.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-
-  revert s'
-  decide +kernel
-
-theorem L0_c2_2 : ∀ s' : Fin 3 → Fin 3, V Rel 0 (Fin.cons (2 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb0.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-
-  revert s'
-  decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem L0 : ∀ s : Fin 5 → Fin 3, V Rel 0 s = tb0.getD (ix s) 0 := by
   refine split2 (n := 3) (fun s => V Rel 0 s = tb0.getD (ix s) 0) ?_
-  intro a b
-  fin_cases a <;> fin_cases b
-  · exact L0_c0_0
-  · exact L0_c0_1
-  · exact L0_c0_2
-  · exact L0_c1_0
-  · exact L0_c1_1
-  · exact L0_c1_2
-  · exact L0_c2_0
-  · exact L0_c2_1
-  · exact L0_c2_2
-
-theorem L1_c0_0 : ∀ s' : Fin 3 → Fin 3, V Rel 1 (Fin.cons (0 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb1.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L0]
+  intro a b s'
   revert s'
-  decide +kernel
+  fin_cases a <;> fin_cases b <;> decide +kernel
 
-theorem L1_c0_1 : ∀ s' : Fin 3 → Fin 3, V Rel 1 (Fin.cons (0 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb1.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L0]
-  revert s'
-  decide +kernel
-
-theorem L1_c0_2 : ∀ s' : Fin 3 → Fin 3, V Rel 1 (Fin.cons (0 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb1.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L0]
-  revert s'
-  decide +kernel
-
-theorem L1_c1_0 : ∀ s' : Fin 3 → Fin 3, V Rel 1 (Fin.cons (1 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb1.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L0]
-  revert s'
-  decide +kernel
-
-theorem L1_c1_1 : ∀ s' : Fin 3 → Fin 3, V Rel 1 (Fin.cons (1 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb1.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L0]
-  revert s'
-  decide +kernel
-
-theorem L1_c1_2 : ∀ s' : Fin 3 → Fin 3, V Rel 1 (Fin.cons (1 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb1.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L0]
-  revert s'
-  decide +kernel
-
-theorem L1_c2_0 : ∀ s' : Fin 3 → Fin 3, V Rel 1 (Fin.cons (2 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb1.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L0]
-  revert s'
-  decide +kernel
-
-theorem L1_c2_1 : ∀ s' : Fin 3 → Fin 3, V Rel 1 (Fin.cons (2 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb1.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L0]
-  revert s'
-  decide +kernel
-
-theorem L1_c2_2 : ∀ s' : Fin 3 → Fin 3, V Rel 1 (Fin.cons (2 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb1.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L0]
-  revert s'
-  decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem L1 : ∀ s : Fin 5 → Fin 3, V Rel 1 s = tb1.getD (ix s) 0 := by
   refine split2 (n := 3) (fun s => V Rel 1 s = tb1.getD (ix s) 0) ?_
-  intro a b
-  fin_cases a <;> fin_cases b
-  · exact L1_c0_0
-  · exact L1_c0_1
-  · exact L1_c0_2
-  · exact L1_c1_0
-  · exact L1_c1_1
-  · exact L1_c1_2
-  · exact L1_c2_0
-  · exact L1_c2_1
-  · exact L1_c2_2
-
-theorem L2_c0_0 : ∀ s' : Fin 3 → Fin 3, V Rel 2 (Fin.cons (0 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb2.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
+  intro a b s'
   rw [Vstep]
-  simp only [L1]
+  simp only [L0]
   revert s'
-  decide +kernel
+  fin_cases a <;> fin_cases b <;> decide +kernel
 
-theorem L2_c0_1 : ∀ s' : Fin 3 → Fin 3, V Rel 2 (Fin.cons (0 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb2.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L1]
-  revert s'
-  decide +kernel
-
-theorem L2_c0_2 : ∀ s' : Fin 3 → Fin 3, V Rel 2 (Fin.cons (0 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb2.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L1]
-  revert s'
-  decide +kernel
-
-theorem L2_c1_0 : ∀ s' : Fin 3 → Fin 3, V Rel 2 (Fin.cons (1 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb2.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L1]
-  revert s'
-  decide +kernel
-
-theorem L2_c1_1 : ∀ s' : Fin 3 → Fin 3, V Rel 2 (Fin.cons (1 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb2.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L1]
-  revert s'
-  decide +kernel
-
-theorem L2_c1_2 : ∀ s' : Fin 3 → Fin 3, V Rel 2 (Fin.cons (1 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb2.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L1]
-  revert s'
-  decide +kernel
-
-theorem L2_c2_0 : ∀ s' : Fin 3 → Fin 3, V Rel 2 (Fin.cons (2 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb2.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L1]
-  revert s'
-  decide +kernel
-
-theorem L2_c2_1 : ∀ s' : Fin 3 → Fin 3, V Rel 2 (Fin.cons (2 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb2.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L1]
-  revert s'
-  decide +kernel
-
-theorem L2_c2_2 : ∀ s' : Fin 3 → Fin 3, V Rel 2 (Fin.cons (2 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb2.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L1]
-  revert s'
-  decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem L2 : ∀ s : Fin 5 → Fin 3, V Rel 2 s = tb2.getD (ix s) 0 := by
   refine split2 (n := 3) (fun s => V Rel 2 s = tb2.getD (ix s) 0) ?_
-  intro a b
-  fin_cases a <;> fin_cases b
-  · exact L2_c0_0
-  · exact L2_c0_1
-  · exact L2_c0_2
-  · exact L2_c1_0
-  · exact L2_c1_1
-  · exact L2_c1_2
-  · exact L2_c2_0
-  · exact L2_c2_1
-  · exact L2_c2_2
-
-theorem L3_c0_0 : ∀ s' : Fin 3 → Fin 3, V Rel 3 (Fin.cons (0 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb3.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
+  intro a b s'
   rw [Vstep]
-  simp only [L2]
+  simp only [L1]
   revert s'
-  decide +kernel
+  fin_cases a <;> fin_cases b <;> decide +kernel
 
-theorem L3_c0_1 : ∀ s' : Fin 3 → Fin 3, V Rel 3 (Fin.cons (0 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb3.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L2]
-  revert s'
-  decide +kernel
-
-theorem L3_c0_2 : ∀ s' : Fin 3 → Fin 3, V Rel 3 (Fin.cons (0 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb3.getD (ix (Fin.cons (0 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L2]
-  revert s'
-  decide +kernel
-
-theorem L3_c1_0 : ∀ s' : Fin 3 → Fin 3, V Rel 3 (Fin.cons (1 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb3.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L2]
-  revert s'
-  decide +kernel
-
-theorem L3_c1_1 : ∀ s' : Fin 3 → Fin 3, V Rel 3 (Fin.cons (1 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb3.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L2]
-  revert s'
-  decide +kernel
-
-theorem L3_c1_2 : ∀ s' : Fin 3 → Fin 3, V Rel 3 (Fin.cons (1 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb3.getD (ix (Fin.cons (1 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L2]
-  revert s'
-  decide +kernel
-
-theorem L3_c2_0 : ∀ s' : Fin 3 → Fin 3, V Rel 3 (Fin.cons (2 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3) = tb3.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (0 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L2]
-  revert s'
-  decide +kernel
-
-theorem L3_c2_1 : ∀ s' : Fin 3 → Fin 3, V Rel 3 (Fin.cons (2 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3) = tb3.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (1 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L2]
-  revert s'
-  decide +kernel
-
-theorem L3_c2_2 : ∀ s' : Fin 3 → Fin 3, V Rel 3 (Fin.cons (2 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3) = tb3.getD (ix (Fin.cons (2 : Fin 3) (Fin.cons (2 : Fin 3) s') : Fin 5 → Fin 3)) 0 := by
-  intro s'
-  rw [Vstep]
-  simp only [L2]
-  revert s'
-  decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem L3 : ∀ s : Fin 5 → Fin 3, V Rel 3 s = tb3.getD (ix s) 0 := by
   refine split2 (n := 3) (fun s => V Rel 3 s = tb3.getD (ix s) 0) ?_
-  intro a b
-  fin_cases a <;> fin_cases b
-  · exact L3_c0_0
-  · exact L3_c0_1
-  · exact L3_c0_2
-  · exact L3_c1_0
-  · exact L3_c1_1
-  · exact L3_c1_2
-  · exact L3_c2_0
-  · exact L3_c2_1
-  · exact L3_c2_2
+  intro a b s'
+  rw [Vstep]
+  simp only [L2]
+  revert s'
+  fin_cases a <;> fin_cases b <;> decide +kernel
+
 
 theorem key : ∀ j, j ≤ 3 → ∀ s : Fin 5 → Fin 3, V Rel j s = (tbl j).getD (ix s) 0 := by
   intro j hj s

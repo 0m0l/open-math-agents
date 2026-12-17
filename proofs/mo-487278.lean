@@ -1,375 +1,288 @@
 import OMAStatements.S_mo_487278
-
-open MeasureTheory Set Filter OMA.S_mo_487278
+open MeasureTheory Set Filter
 open scoped ENNReal Topology
-
-private theorem gap_pos (n : ℕ) : 0 < gap n := by
-  unfold gap
-  positivity
-
-private theorem gap_le (n : ℕ) : gap n ≤ 1 / 2 := by
+namespace OMA.S_mo_487278
+private lemma gap_pos (n : ℕ) : 0 < gap n := by unfold gap; positivity
+private lemma gap_le (n : ℕ) : gap n ≤ 1/2 := by
   rw [gap, pow_succ]
-  have h : (1 / 2 : ℝ) ^ n ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-  linarith
-
-private theorem low_mem (n : ℕ) : low n ∈ I := by
-  have := gap_le n
-  have := gap_pos n
-  simp only [low, mem_Icc]
-  constructor <;> linarith
-
-private theorem low_pos {n : ℕ} (hn : 0 < n) : 0 < low n := by
-  unfold low gap
-  have h : (1 / 2 : ℝ) ^ n < 1 := pow_lt_one₀ (by norm_num) (by norm_num) hn.ne'
+  nlinarith [pow_le_one₀ (show (0:ℝ) ≤ 1/2 by norm_num) (show (1/2:ℝ) ≤ 1 by norm_num) (n := n)]
+private lemma gap_small {n : ℕ} (hn : n ≠ 0) : gap n ≤ 1/4 := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  unfold gap
   rw [pow_succ]
+  have h := gap_le k
+  dsimp [gap] at h
   linarith
+private lemma high_pos (n : ℕ) : 0 < high n := by unfold high; linarith [gap_pos n]
+private lemma high_le (n : ℕ) : high n ≤ 1 := by unfold high; linarith [gap_le n]
+private lemma low_pos {n : ℕ} (hn : n ≠ 0) : 0 < low n := by unfold low; linarith [gap_small hn]
+private lemma weight_pos (n : ℕ) : 0 < weight n := ENNReal.ofReal_pos.mpr (by positivity [gap_pos n])
 
-private theorem high_mem (n : ℕ) : high n ∈ I := by
-  have := gap_le n
-  have := gap_pos n
-  simp only [high, mem_Icc]
-  constructor <;> linarith
+private lemma reflect_meas {A : Set ℝ} (ha : MeasurableSet A) : MeasurableSet (reflect A) :=
+  (measurable_const.sub measurable_id) ha
 
-private theorem high_pos (n : ℕ) : 0 < high n := by
-  have := gap_pos n
-  unfold high
-  linarith
+private lemma reflect_I (x : ℝ) : 1-x ∈ I ↔ x ∈ I := by
+  change 0 ≤ 1-x ∧ 1-x ≤ 1 ↔ 0 ≤ x ∧ x ≤ 1
+  constructor <;> rintro ⟨a,b⟩ <;> constructor <;> linarith
 
-private theorem weight_pos (n : ℕ) : 0 < weight n := by
-  simpa [weight, ENNReal.ofReal_pos] using div_pos (gap_pos n) (by norm_num : (0 : ℝ) < 2)
-
-private theorem volume_I : volume I = 1 := by simp [I, Real.volume_Icc]
-
-private theorem scaleBranch (A : Set ℝ) {c : ℝ} (hc : 0 < c) :
-    oneBranch A c = ENNReal.ofReal c⁻¹ * volume (A ∩ Icc 0 c) := by
-  have heq : {t | t ∈ I ∧ c * t ∈ A} =
-      (fun t => c * t) ⁻¹' (A ∩ Icc 0 c) := by
-    ext t
-    have hbound : c * t ≤ c ↔ t ≤ 1 := by
-      simpa only [mul_one] using (mul_le_mul_iff_right₀ hc : c * t ≤ c * 1 ↔ t ≤ 1)
-    simp only [mem_ofPred_eq, mem_preimage, mem_inter_iff, mem_Icc, I]
-    rw [mul_nonneg_iff_of_pos_left hc, hbound]
-    tauto
-  rw [oneBranch, heq, Real.volume_preimage_mul_left hc.ne',
-    abs_of_pos (inv_pos.mpr hc)]
-
-open Classical in
-private theorem zeroBranch (A : Set ℝ) :
-    oneBranch A 0 = if 0 ∈ A then 1 else 0 := by
-  classical
-  by_cases h : 0 ∈ A
-  · rw [if_pos h, oneBranch]
-    simpa only [zero_mul, h, and_true, ofPred_mem_eq] using volume_I
-  · simp [oneBranch, h]
-
-private theorem reflect_measurable {A : Set ℝ} (hA : MeasurableSet A) :
-    MeasurableSet (reflect A) := (measurable_const.sub measurable_id) hA
-
-private theorem reflect_volume {A : Set ℝ} (hA : MeasurableSet A) :
-    volume (reflect A) = volume A := by
-  exact (volume.measurePreserving_sub_left 1).measure_preimage hA.nullMeasurableSet
-
-private theorem reflect_icc (a b : ℝ) : reflect (Icc a b) = Icc (1 - b) (1 - a) := by
-  ext x
-  simp [reflect]
-
-private theorem reflect_inter (A B : Set ℝ) :
-    reflect (A ∩ B) = reflect A ∩ reflect B := rfl
-
-private theorem reflect_reflect (A : Set ℝ) : reflect (reflect A) = A := by
-  ext x
-  simp [reflect]
-
-private theorem reflect_full {A : Set ℝ} (hA : MeasurableSet A) :
+private lemma reflect_vol {A : Set ℝ} (ha : MeasurableSet A) :
     volume (reflect A ∩ I) = volume (A ∩ I) := by
-  have hI : reflect I = I := by norm_num [I, reflect_icc]
-  calc
-    _ = volume (reflect (A ∩ I)) := by rw [reflect_inter, hI]
-    _ = _ := reflect_volume (hA.inter measurableSet_Icc)
-
-private theorem reflect_half {A : Set ℝ} (hA : MeasurableSet A) :
-    volume (reflect A ∩ Icc 0 (1 / 2)) = volume (A ∩ Icc (1 / 2) 1) := by
-  have hh : reflect (Icc (1/2 : ℝ) 1) = Icc 0 (1/2) := by norm_num [reflect_icc]
-  rw [← hh, ← reflect_inter]
-  exact reflect_volume (hA.inter measurableSet_Icc)
-
-private theorem positive_half {A : Set ℝ} (hA : MeasurableSet A) (hp : 0 < volume (A ∩ I)) :
-    0 < volume (A ∩ Icc 0 (1/2)) ∨ 0 < volume (reflect A ∩ Icc 0 (1/2)) := by
-  rw [reflect_half hA]
-  have heq : A ∩ I = (A ∩ Icc 0 (1/2)) ∪ (A ∩ Icc (1/2) 1) := by
+  have he : reflect A ∩ I = (fun t : ℝ => 1-t) ⁻¹' (A ∩ I) := by
     ext x
-    simp only [I, mem_inter_iff, mem_Icc, mem_union]
-    constructor
-    · rintro ⟨hx, ha, hb⟩
-      rcases le_total x (1/2) with h | h
-      · exact Or.inl ⟨hx, ha, h⟩
-      · exact Or.inr ⟨hx, h, hb⟩
-    · rintro (⟨hx, ha, hb⟩ | ⟨hx, ha, hb⟩) <;>
-        exact ⟨hx, by linarith, by linarith⟩
-  rw [heq] at hp
-  by_contra! hn
-  have hu := measure_union_le (μ := (volume : Measure ℝ))
-    (A ∩ Icc 0 (1/2)) (A ∩ Icc (1/2) 1)
-  rw [nonpos_iff_eq_zero.mp hn.1, nonpos_iff_eq_zero.mp hn.2, add_zero] at hu
-  exact (not_lt_of_ge hu) hp
+    change 1-x ∈ A ∧ x ∈ I ↔ 1-x ∈ A ∧ 1-x ∈ I
+    rw [reflect_I]
+  rw [he]
+  exact (volume.measurePreserving_sub_left 1).measure_preimage (ha.inter measurableSet_Icc).nullMeasurableSet
 
-private theorem both_le_high (A : Set ℝ) (n : ℕ) :
-    bothBranch A n ≤ oneBranch A (high n) := by
-  exact measure_mono (fun _ h => ⟨h.1, h.2.2⟩)
+private lemma branch_zero_of_null {A : Set ℝ} (h : volume (A ∩ I) = 0) (n : ℕ) :
+    bothBranch A n = 0 := by
+  unfold bothBranch
+  apply measure_mono_null (t := (high n * ·) ⁻¹' (A ∩ I))
+  · rintro t ⟨ht,_,hA⟩
+    refine ⟨hA, mul_nonneg (high_pos n).le ht.1, ?_⟩
+    exact (mul_le_mul_of_nonneg_right (high_le n) ht.1).trans (by simpa using ht.2)
+  · rw [Real.volume_preimage_mul_left (high_pos n).ne', h, mul_zero]
 
-private theorem branch_pos {A : Set ℝ} {c : ℝ} (hc : c ∈ I)
-    (hp : 0 < oneBranch A c) : 0 < volume (A ∩ I) ∨ 0 ∈ A := by
-  have hc' : 0 ≤ c := hc.1
-  rcases eq_or_lt_of_le hc' with hzero | hpos
-  · right
-    by_contra h
-    simp [← hzero, zeroBranch, h] at hp
-  · left
-    rw [scaleBranch A hpos] at hp
-    have hm : 0 < volume (A ∩ Icc 0 c) := by
-      contrapose! hp
-      rw [nonpos_iff_eq_zero.mp hp, mul_zero]
-    exact hm.trans_le (measure_mono (inter_subset_inter_right _ (Icc_subset_Icc_right hc.2)))
+private lemma certain_zero_of_null {A : Set ℝ} (ha : MeasurableSet A) (h : volume (A ∩ I) = 0) :
+    certain A = 0 := by
+  simp [certain, branch_zero_of_null h, branch_zero_of_null ((reflect_vol ha).trans h)]
 
-private theorem both_pos_implies {A : Set ℝ} {n : ℕ}
-    (hp : 0 < bothBranch A n) : 0 < volume (A ∩ I) := by
-  have hp' := hp.trans_le (both_le_high A n)
-  rw [scaleBranch A (high_pos n)] at hp'
-  have hm : 0 < volume (A ∩ Icc 0 (high n)) := by
-    contrapose! hp'
-    rw [nonpos_iff_eq_zero.mp hp', mul_zero]
-  exact hm.trans_le (measure_mono (inter_subset_inter_right _
-    (Icc_subset_Icc_right (high_mem n).2)))
+private lemma one_singleton {c : ℝ} (hc : c ≠ 0) (z : ℝ) : oneBranch {z} c = 0 := by
+  apply measure_mono_null (t := (c * ·) ⁻¹' ({z} : Set ℝ)) (fun t ht => ht.2)
+  simp [Real.volume_preimage_mul_left hc]
 
-private theorem eventually_both {A : Set ℝ} (hA : MeasurableSet A)
-    (hpos : 0 < volume (A ∩ Icc 0 (1/2))) :
-    ∀ᶠ n : ℕ in atTop, 0 < bothBranch A n := by
-  have hfin : volume (A ∩ Icc 0 (1/2)) ≠ ∞ :=
-    ne_top_of_le_ne_top (by simp [Real.volume_Icc]) (measure_mono inter_subset_right)
-  obtain ⟨K, hKA, hK, hKpos⟩ :=
-    (hA.inter measurableSet_Icc).exists_lt_isCompact_of_ne_top hfin hpos
-  have hKfin : volume K ≠ ∞ := hK.measure_lt_top.ne
-  obtain ⟨U, hKU, hU, hUmass⟩ :=
-    K.exists_isOpen_lt_of_lt (volume K + volume K) (ENNReal.lt_add_right hKfin hKpos.ne')
-  obtain ⟨ε, hε, hδ⟩ := hK.exists_thickening_subset_open hU hKU
-  let s (n : ℕ) := high n / low n
-  have hg : Tendsto gap atTop (𝓝 0) := by
-    have h := tendsto_pow_atTop_nhds_zero_of_lt_one
-      (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num : (1/2:ℝ) < 1)
-    change Tendsto (fun n : ℕ => (1/2:ℝ) ^ (n+1)) atTop (𝓝 0)
-    simpa only [pow_succ, zero_mul] using h.mul_const (1/2 : ℝ)
-  have hs : Tendsto s atTop (𝓝 1) := by
-    have h := (tendsto_const_nhds (x := (1/2 : ℝ))).add hg
-    have h' := (tendsto_const_nhds (x := (1/2 : ℝ))).sub hg
-    have hdiv := h.div h' (by norm_num : (1/2 : ℝ) - 0 ≠ 0)
-    change Tendsto s atTop (𝓝 (((1/2:ℝ) + 0) / ((1/2:ℝ) - 0))) at hdiv
-    simpa using hdiv
-  filter_upwards [eventually_gt_atTop (0 : ℕ), (Metric.tendsto_nhds.mp hs) ε hε] with n hn hd
-  have hl := low_pos hn
-  have hh := high_pos n
-  have hsge : 1 ≤ s n := (le_div_iff₀ hl).2 (by
-    have := gap_pos n
-    unfold low high
-    linarith)
-  have hsp : 0 < s n := zero_lt_one.trans_le hsge
-  let scaled := (fun y : ℝ => (s n)⁻¹ * y) ⁻¹' K
-  have hscaledU : scaled ⊆ U := by
-    intro y hy
-    let x := (s n)⁻¹ * y
-    have hx : x ∈ K := hy
-    have hyx : y = s n * x := by
-      dsimp [x]
-      rw [← mul_assoc, mul_inv_cancel₀ hsp.ne', one_mul]
-    apply hδ
-    refine Metric.mem_thickening_iff.mpr ⟨x, hx, ?_⟩
-    have hx1 : |x| ≤ 1 := abs_le.mpr ⟨by linarith [(hKA hx).2.1], by linarith [(hKA hx).2.2]⟩
-    rw [hyx, Real.dist_eq, show s n * x - x = (s n - 1) * x by ring, abs_mul]
-    exact (mul_le_of_le_one_right (abs_nonneg _) hx1).trans_lt (by simpa [Real.dist_eq] using hd)
-  have hscaledVol : volume K ≤ volume scaled := by
-    dsimp [scaled]
-    rw [Real.volume_preimage_mul_left (inv_ne_zero hsp.ne'), inv_inv, abs_of_pos hsp]
+private lemma endpoint_marginal (z : ℝ) (hz : z = 0 ∨ z = 1) : marginal {z} = 1/8 := by
+  have he : reflect {z} = {1-z} := by
+    ext x; change 1-x = z ↔ x=1-z; constructor <;> intro h <;> linarith
+  rw [marginal, he, tsum_eq_single 0]
+  · rcases hz with rfl|rfl <;>
+      norm_num [weight, low, high, gap, oneBranch, Real.volume_Icc, Set.ofPred_and] <;>
+      change ENNReal.ofReal (1/4) / 2 * volume (Icc (0:ℝ) 1) = 8⁻¹ <;>
+      rw [Real.volume_Icc] <;> norm_num [ENNReal.ofReal_div_of_pos] <;>
+      rw [div_eq_mul_inv, ← ENNReal.mul_inv (a := 4) (b := 2) (by norm_num) (by norm_num)] <;> norm_num
+  · intro n hn
+    simp [one_singleton (low_pos hn).ne', one_singleton (high_pos n).ne']
+private lemma preimage_bound {c : ℝ} (hc : 1/2 ≤ c) (D : Set ℝ) :
+    volume ((c * ·) ⁻¹' D) ≤ 2 * volume D := by
+  have pos : 0 < c := by linarith
+  rw [Real.volume_preimage_mul_left pos.ne', abs_of_pos (inv_pos.mpr pos)]
+  gcongr
+  exact (ENNReal.ofReal_le_ofReal (show c⁻¹ ≤ 2 by rw [inv_le_comm₀ pos (by norm_num)]; linarith)).trans_eq
+    (by norm_num)
+
+private lemma covered_positive {K G D : Set ℝ} (hD : volume D < volume K / 4) {a b : ℝ} (ha : 1/2 ≤ a) (hb : 1/2 ≤ b)
+    (hcover : K ⊆ G ∪ (((a * ·) ⁻¹' D) ∪ ((b * ·) ⁻¹' D))) : 0 < volume G := by
+  by_contra! hz
+  have hbound : volume K ≤ 4 * volume D := by
     calc
-      volume K = 1 * volume K := by simp
-      _ ≤ ENNReal.ofReal (s n) * volume K := by
-        gcongr
-        simpa using ENNReal.ofReal_le_ofReal hsge
-  have hi : 0 < volume (scaled ∩ K) := by
-    by_contra! h
-    have hu := measure_union_add_inter (μ := (volume : Measure ℝ)) scaled hK.measurableSet
-    rw [nonpos_iff_eq_zero.mp h, add_zero] at hu
-    have hle : volume K + volume K ≤ volume U :=
-      (add_le_add hscaledVol le_rfl).trans_eq hu.symm |>.trans
-        (measure_mono (union_subset hscaledU hKU))
-    exact (not_lt_of_ge hle) hUmass
-  have hp : 0 < volume ((fun t : ℝ => high n * t) ⁻¹' (scaled ∩ K)) := by
-    rw [Real.volume_preimage_mul_left hh.ne']
-    exact ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (abs_pos.mpr (inv_ne_zero hh.ne'))).ne' hi.ne'
-  refine hp.trans_le (measure_mono ?_)
+      _ ≤ _ := measure_mono hcover
+      _ ≤ _ := measure_union_le _ _
+      _ ≤ _ := add_le_add_right (measure_union_le _ _) _
+      _ ≤ 0 + (2 * volume D + 2 * volume D) :=
+        add_le_add hz (add_le_add (preimage_bound ha D) (preimage_bound hb D))
+      _ = _ := by ring
+  have hcontra := ENNReal.mul_lt_mul_left (a := 4) (by norm_num) (by norm_num) hD
+  rw [mul_comm (volume D), mul_comm (volume K / 4), ENNReal.mul_div_cancel (by norm_num) (by norm_num)] at hcontra
+  exact hcontra.not_ge hbound
+
+private lemma fine_overlap {B : Set ℝ} (hB : MeasurableSet B) (hBI : B ⊆ I)
+    (hpos : 0 < volume B) :
+    ∀ᶠ n in atTop, 0 < volume {t | t ∈ I ∧
+      (2*low n)*t ∈ B ∧ (2*high n)*t ∈ B} := by
+  have hfin : volume B ≠ ⊤ := (lt_of_le_of_lt (measure_mono hBI) isCompact_Icc.measure_lt_top).ne
+  obtain ⟨K,hKB,hK,hposK⟩ := hB.exists_lt_isCompact_of_ne_top hfin hpos
+  obtain ⟨O,hKO,hO,_,hD⟩ := hK.isClosed.measurableSet.exists_isOpen_sdiff_lt
+    (μ := volume) hK.measure_lt_top.ne (ε := volume K / 4)
+    (ENNReal.div_ne_zero.mpr ⟨hposK.ne', by norm_num⟩)
+  obtain ⟨δ,hδ,hth⟩ := hK.exists_thickening_subset_open hO hKO
+  have hdec : Tendsto gap atTop (𝓝 0) := by
+    change Tendsto (fun n : ℕ => (1/2:ℝ)^(n+1)) atTop (𝓝 0)
+    simpa only [pow_succ, zero_mul] using
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (show 0 ≤ (1/2:ℝ) by norm_num) (by norm_num)).mul_const (1/2:ℝ)
+  filter_upwards [(tendsto_order.mp hdec).2 (δ/2) (by positivity), eventually_ge_atTop 1] with n hsmall hn
+  have H : ∀ (a : ℝ), |a-1| ≤ 2 * gap n → ∀ t ∈ K, a*t ∈ O := by
+    intro a ha t ht
+    apply hth
+    apply Metric.mem_thickening_iff.mpr
+    refine ⟨t, ht, ?_⟩
+    have htI := hBI (hKB ht)
+    rw [Real.dist_eq, show a*t-t = (a-1)*t by ring, abs_mul, abs_of_nonneg htI.1]
+    calc
+      _ ≤ (2 * gap n) * 1 := mul_le_mul ha htI.2 htI.1 (by positivity [gap_pos n])
+      _ < _ := by linarith
+  have hL : |2*low n - 1| ≤ 2*gap n := by rw [abs_le]; dsimp [low]; constructor <;> linarith [gap_pos n]
+  have hH : |2*high n - 1| ≤ 2*gap n := by rw [abs_le]; dsimp [high]; constructor <;> linarith [gap_pos n]
+  apply covered_positive hD
+    (a := 2*low n) (b := 2*high n)
+    (by unfold low; linarith [gap_small (show n ≠ 0 by omega)]) (by unfold high; linarith [gap_pos n])
   intro t ht
-  have htK : high n * t ∈ K := ht.2
-  have htScaled : (s n)⁻¹ * (high n * t) ∈ K := ht.1
-  have ho : (s n)⁻¹ * (high n * t) = low n * t := by
-    dsimp [s]
-    field_simp
-  rw [ho] at htScaled
-  refine ⟨⟨?_, ?_⟩, (hKA htScaled).1, (hKA htK).1⟩
-  · exact (mul_nonneg_iff_of_pos_left hh).mp (hKA htK).2.1
-  · apply (mul_le_mul_iff_right₀ hh).mp
-    rw [mul_one]
-    exact (hKA htK).2.2.trans (by unfold high; linarith [gap_pos n])
+  by_cases hl : (2 * low n) * t ∈ K
+  · by_cases hh : (2 * high n) * t ∈ K
+    · exact Or.inl ⟨hBI (hKB ht), hKB hl, hKB hh⟩
+    · exact Or.inr (Or.inr ⟨H _ hH _ ht, hh⟩)
+  · exact Or.inr (Or.inl ⟨H _ hL _ ht, hl⟩)
+private abbrev halfI := Icc (0:ℝ) (1/2)
 
-private theorem exists_positive (f : ℕ → ℝ≥0∞) (h : 0 < ∑' n, f n) :
-    ∃ n, 0 < f n := by
-  by_contra! hn
-  have hz : (∑' n, f n) = 0 := ENNReal.tsum_eq_zero.mpr (fun n => nonpos_iff_eq_zero.mp (hn n))
-  simp [hz] at h
+private lemma half_fine {A : Set ℝ} (hA : MeasurableSet A) (hm : 0 < volume (A ∩ halfI)) :
+    ∀ᶠ n in atTop, 0 < bothBranch A n := by
+  let B : Set ℝ := (fun t : ℝ => (1/2)*t) ⁻¹' (A ∩ halfI)
+  have hB : MeasurableSet B := (measurable_const.mul measurable_id) (hA.inter measurableSet_Icc)
+  have hBI : B ⊆ I := by
+    rintro t ⟨_,ht,ht'⟩
+    constructor <;> linarith
+  have hpos : 0 < volume B := by
+    rw [show volume B = _ from Real.volume_preimage_mul_left (a := (1/2:ℝ)) (by norm_num) (A ∩ halfI)]
+    apply ENNReal.mul_pos _ hm.ne'
+    norm_num
+  filter_upwards [fine_overlap hB hBI hpos] with n hn
+  apply hn.trans_le
+  apply measure_mono
+  rintro t ⟨ht,hL,hH⟩
+  refine ⟨ht, ?_, ?_⟩
+  · convert hL.1 using 1; ring
+  · convert hH.1 using 1; ring
 
-private theorem both_eventually_iff {A : Set ℝ} (hA : MeasurableSet A) :
-    0 < volume (A ∩ I) ↔ ∀ᶠ n in atTop, 0 < bothBranch A n + bothBranch (reflect A) n := by
-  constructor
-  · intro h
-    rcases positive_half hA h with hp | hp
-    · exact (eventually_both hA hp).mono fun n hn => hn.trans_le le_self_add
-    · exact (eventually_both (reflect_measurable hA) hp).mono fun n hn => hn.trans_le le_add_self
-  · intro h
-    obtain ⟨n, hn⟩ := h.exists
-    by_cases hnA : bothBranch A n = 0
-    · have hp : 0 < bothBranch (reflect A) n := by
-        rwa [hnA, zero_add] at hn
-      simpa only [reflect_full hA] using both_pos_implies hp
-    · exact both_pos_implies (pos_iff_ne_zero.mpr hnA)
+private lemma at_least_one_half {A : Set ℝ} (hA : MeasurableSet A) (hm : 0 < volume (A ∩ I)) :
+    0 < volume (A ∩ halfI) ∨ 0 < volume (reflect A ∩ halfI) := by
+  have he : reflect A ∩ halfI = (fun t : ℝ => 1-t) ⁻¹' (A ∩ Icc (1/2) 1) := by
+    ext x
+    change (1-x ∈ A ∧ (0 ≤ x ∧ x ≤ 1/2)) ↔ (1-x ∈ A ∧ (1/2 ≤ 1-x ∧ 1-x ≤ 1))
+    constructor <;> rintro ⟨hx,h₁,h₂⟩ <;> exact ⟨hx,by linarith,by linarith⟩
+  rw [he, (volume.measurePreserving_sub_left 1).measure_preimage (hA.inter measurableSet_Icc).nullMeasurableSet]
+  by_contra! hzero
+  have sub : A ∩ I ⊆ (A ∩ halfI) ∪ (A ∩ Icc (1/2) 1) := by
+    rintro x ⟨hx,ht⟩
+    rcases le_total x (1/2) with h | h
+    · exact Or.inl ⟨hx,ht.1,h⟩
+    · exact Or.inr ⟨hx,h,ht.2⟩
+  have hbound := (measure_mono (μ := (volume : Measure ℝ)) sub).trans (measure_union_le _ _)
+  exact hm.not_ge (hbound.trans (by rw [nonpos_iff_eq_zero.mp hzero.1, nonpos_iff_eq_zero.mp hzero.2, zero_add]))
 
-private theorem certain_iff {A : Set ℝ} (hA : MeasurableSet A) :
+private lemma certain_iff {A : Set ℝ} (hA : MeasurableSet A) :
     0 < certain A ↔ 0 < volume (A ∩ I) := by
   constructor
   · intro h
-    obtain ⟨n, hn⟩ := exists_positive _ h
-    have hp : 0 < bothBranch A n + bothBranch (reflect A) n := by
-      by_contra! hz
-      rw [nonpos_iff_eq_zero.mp hz, mul_zero] at hn
-      exact (lt_irrefl _ hn)
-    by_cases hnA : bothBranch A n = 0
-    · rw [hnA, zero_add] at hp
-      simpa only [reflect_full hA] using both_pos_implies hp
-    · exact both_pos_implies (pos_iff_ne_zero.mpr hnA)
+    contrapose! h
+    exact (certain_zero_of_null hA (nonpos_iff_eq_zero.mp h)).le
   · intro h
-    obtain ⟨n, hn⟩ := ((both_eventually_iff hA).mp h).exists
+    have ev : ∀ᶠ n in atTop, 0 < bothBranch A n + bothBranch (reflect A) n := by
+      rcases at_least_one_half hA h with h | h
+      · filter_upwards [half_fine hA h] with n hn
+        exact hn.trans_le (le_add_right le_rfl)
+      · filter_upwards [half_fine (reflect_meas hA) h] with n hn
+        exact hn.trans_le (le_add_left le_rfl)
+    obtain ⟨n,hn⟩ := ev.exists
     exact (ENNReal.mul_pos (weight_pos n).ne' hn.ne').trans_le (ENNReal.le_tsum n)
+private lemma one_null {A : Set ℝ} (h : volume (A ∩ I) = 0) {c : ℝ}
+    (hc : 0 < c) (hc1 : c ≤ 1) : oneBranch A c = 0 := by
+  refine measure_mono_null (t := (c * ·) ⁻¹' (A ∩ I)) ?_ ?_
+  · rintro t ⟨ht,hA⟩
+    exact ⟨hA, mul_nonneg hc.le ht.1, (mul_le_mul_of_nonneg_right hc1 ht.1).trans (by simpa using ht.2)⟩
+  · rw [Real.volume_preimage_mul_left hc.ne', h, mul_zero]
 
-private theorem marginal_at (A : Set ℝ) (n : ℕ)
-    (h : 0 < oneBranch A (low n) + oneBranch A (high n) +
-      oneBranch (reflect A) (low n) + oneBranch (reflect A) (high n)) : 0 < marginal A := by
-  have hw : weight n / 2 ≠ 0 := by
-    exact (ENNReal.div_pos (weight_pos n).ne' (by simp)).ne'
-  exact (ENNReal.mul_pos hw h.ne').trans_le (ENNReal.le_tsum n)
+private lemma one_mono {A B : Set ℝ} (h : A ⊆ B) (c : ℝ) : oneBranch A c ≤ oneBranch B c :=
+  measure_mono (fun _ ht => ⟨ht.1, h ht.2⟩)
 
-private theorem low_zero : low 0 = 0 := by norm_num [low, gap]
-private theorem high_zero : high 0 = 1 := by norm_num [high, gap]
+private lemma marginal_mono {A B : Set ℝ} (h : A ⊆ B) : marginal A ≤ marginal B := by
+  apply ENNReal.tsum_le_tsum
+  intro n
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  exact add_le_add (add_le_add (add_le_add (one_mono h _) (one_mono h _))
+    (one_mono (preimage_mono h) _)) (one_mono (preimage_mono h) _)
 
-private theorem marginal_iff {A : Set ℝ} (hA : MeasurableSet A) :
-    0 < marginal A ↔ 0 < volume (A ∩ I) ∨ 0 ∈ A ∨ 1 ∈ A := by
-  constructor
-  · intro h
-    by_contra! hn
-    have hz (c : ℝ) (hc : c ∈ I) : oneBranch A c = 0 := by
-      by_contra hb
-      rcases branch_pos hc (pos_iff_ne_zero.mpr hb) with hp | hp
-      · exact (not_lt_of_ge hn.1) hp
-      · exact hn.2.1 hp
-    have hzr (c : ℝ) (hc : c ∈ I) : oneBranch (reflect A) c = 0 := by
-      by_contra hb
-      rcases branch_pos hc (pos_iff_ne_zero.mpr hb) with hp | hp
-      · exact (not_lt_of_ge hn.1) (by simpa only [reflect_full hA] using hp)
-      · exact hn.2.2 (by simpa [reflect] using hp)
-    unfold marginal at h
-    simp_rw [hz _ (low_mem _), hz _ (high_mem _), hzr _ (low_mem _), hzr _ (high_mem _),
-      add_zero, mul_zero, tsum_zero] at h
-    exact lt_irrefl _ h
-  · rintro (hp | hp | hp)
-    · obtain ⟨n, hn⟩ := ((both_eventually_iff hA).mp hp).exists
-      apply marginal_at A n
-      refine hn.trans_le ?_
-      calc
-        bothBranch A n + bothBranch (reflect A) n ≤
-            oneBranch A (high n) + oneBranch (reflect A) (high n) :=
-          add_le_add (both_le_high A n) (both_le_high (reflect A) n)
-        _ ≤ _ := by
-          exact add_le_add ((le_add_self.trans le_self_add)) le_rfl
-    · apply marginal_at A 0
-      have h : oneBranch A (low 0) = 1 := by rw [low_zero, zeroBranch, if_pos hp]
-      rw [h]
-      positivity
-    · apply marginal_at A 0
-      have h : oneBranch (reflect A) (low 0) = 1 := by
-        rw [low_zero, zeroBranch, if_pos (show 0 ∈ reflect A by simpa [reflect] using hp)]
-      rw [h]
-      positivity
-
-private theorem reflect_single (a : ℝ) : reflect ({a} : Set ℝ) = {1-a} := by
-  ext x
-  simp only [reflect, mem_preimage, mem_singleton_iff]
-  constructor <;> intro h <;> linarith
-
-private theorem positive_branch_single (a : ℝ) {c : ℝ} (hc : 0 < c) :
-    oneBranch {a} c = 0 := by
-  rw [scaleBranch _ hc, measure_inter_null_of_null_left _ (measure_singleton a), mul_zero]
-
-private theorem certain_single (a : ℝ) : certain {a} = 0 := by
-  unfold certain
+private lemma marginal_zero {A : Set ℝ} (hA : MeasurableSet A) (h : volume (A ∩ I) = 0)
+    (h0 : 0 ∉ A) (h1 : 1 ∉ A) : marginal A = 0 := by
+  have hr := (reflect_vol hA).trans h
   apply ENNReal.tsum_eq_zero.mpr
   intro n
-  have hb (x : ℝ) : bothBranch {x} n = 0 := by
-    apply nonpos_iff_eq_zero.mp
-    simpa only [positive_branch_single x (high_pos n)] using both_le_high ({x} : Set ℝ) n
-  rw [reflect_single, hb, hb, add_zero, mul_zero]
+  have hlo : low n ≤ 1 := by unfold low; linarith [gap_pos n]
+  cases n with
+  | zero =>
+    have hu : low 0 = 0 := by norm_num [low, gap]
+    have hr0 : 0 ∉ reflect A := by simpa [reflect] using h1
+    rw [hu, one_null h (high_pos 0) (high_le 0), one_null hr (high_pos 0) (high_le 0)]
+    simp [oneBranch, h0, hr0]
+  | succ n => simp [one_null h (low_pos (Nat.succ_ne_zero n)) hlo, one_null h (high_pos _) (high_le _),
+      one_null hr (low_pos (Nat.succ_ne_zero n)) hlo, one_null hr (high_pos _) (high_le _)]
 
-private theorem marginal_reflection (A : Set ℝ) : marginal (reflect A) = marginal A := by
-  unfold marginal
-  simp only [reflect_reflect, add_assoc, add_left_comm, add_comm]
+private lemma certain_le_double (A : Set ℝ) : certain A ≤ 2 * marginal A := by
+  rw [certain, marginal, ← ENNReal.tsum_mul_left]
+  apply ENNReal.tsum_le_tsum
+  intro n
+  rw [← mul_assoc, ENNReal.mul_div_cancel (by norm_num) (by norm_num)]
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  have hlow (B : Set ℝ) : bothBranch B n ≤ oneBranch B (low n) :=
+    measure_mono (fun t ht => ⟨ht.1,ht.2.1⟩)
+  calc
+    _ ≤ oneBranch A (low n) + oneBranch (reflect A) (low n) := add_le_add (hlow _) (hlow _)
+    _ ≤ (oneBranch A (low n) + oneBranch A (high n)) +
+        (oneBranch (reflect A) (low n) + oneBranch (reflect A) (high n)) :=
+      add_le_add (le_add_right le_rfl) (le_add_right le_rfl)
+    _ = _ := by ac_rfl
 
-private theorem marginal_zero : marginal ({0} : Set ℝ) = 1/8 := by
-  classical
-  unfold marginal
-  rw [tsum_eq_single 0]
-  · rw [reflect_single, sub_zero, low_zero, high_zero, zeroBranch, zeroBranch,
-      positive_branch_single _ zero_lt_one, positive_branch_single _ zero_lt_one]
-    norm_num [weight, gap, ENNReal.ofReal_div_of_pos]
-    rw [div_eq_mul_inv, ← ENNReal.mul_inv (by simp) (by simp)]
-    norm_num
-  · intro n hn
-    rw [reflect_single, positive_branch_single _ (low_pos (Nat.pos_of_ne_zero hn)),
-      positive_branch_single _ (low_pos (Nat.pos_of_ne_zero hn)),
-      positive_branch_single _ (high_pos n), positive_branch_single _ (high_pos n)]
-    simp
-
-private theorem sum_gap : (∑' n, ENNReal.ofReal (gap n)) = 1 := by
-  simp_rw [gap, ENNReal.ofReal_pow (by norm_num : (0:ℝ) ≤ 1/2),
-    ENNReal.ofReal_div_of_pos (by norm_num : (0:ℝ) < 2), ENNReal.ofReal_one]
-  norm_num [one_div, ENNReal.tsum_geometric_add_one, ENNReal.one_sub_inv_two,
-    ENNReal.inv_mul_cancel]
-
-private theorem mass_one : certain univ = 1 ∧ marginal univ = 1 := by
-  have hb (c : ℝ) : oneBranch univ c = 1 := by
-    simp only [oneBranch, mem_univ, and_true, ofPred_mem_eq, volume_I]
-  have hc (n : ℕ) : bothBranch univ n = 1 := by
-    simp only [bothBranch, mem_univ, and_true, ofPred_mem_eq, volume_I]
-  have ht (n : ℕ) : weight n * (1+1) = ENNReal.ofReal (gap n) := by
-    rw [show (1 + 1 : ℝ≥0∞) = 2 by norm_num, ← ENNReal.ofReal_ofNat (n := 2)]
-    rw [weight, ← ENNReal.ofReal_mul (div_pos (gap_pos n) (by norm_num : (0 : ℝ) < 2)).le]
-    congr 1
-    ring
-  have ht' (n : ℕ) : weight n / 2 * (1+1+1+1) = ENNReal.ofReal (gap n) := by
-    have htwo : (2 : ℝ≥0∞)⁻¹ * (1+1+1+1) = 1+1 := by
-      rw [show (1 + 1 + 1 + 1 : ℝ≥0∞) = 2 * 2 by norm_num, ← mul_assoc,
-        ENNReal.inv_mul_cancel (by norm_num) (by simp), one_mul]
-      norm_num
-    rw [div_eq_mul_inv, mul_assoc, htwo, ht]
-  have hru : reflect univ = univ := preimage_univ
+private lemma marginal_iff {A : Set ℝ} (hA : MeasurableSet A) :
+    0 < marginal A ↔ 0 < volume (A ∩ I) ∨ 0 ∈ A ∨ 1 ∈ A := by
   constructor
-  · simpa only [certain, hru, hc, ht] using sum_gap
-  · simpa only [marginal, hru, hb, ht'] using sum_gap
+  · contrapose!
+    rintro ⟨h,h₀,h₁⟩
+    exact (marginal_zero hA (nonpos_iff_eq_zero.mp h) h₀ h₁).le
+  · rintro (h|h|h)
+    · by_contra! hz
+      have := certain_le_double A
+      rw [nonpos_iff_eq_zero.mp hz, mul_zero] at this
+      exact ((certain_iff hA).2 h).not_ge this
+    · have hz := marginal_mono (singleton_subset_iff.mpr h)
+      rw [endpoint_marginal 0 (Or.inl rfl)] at hz
+      exact lt_of_lt_of_le (by norm_num) hz
+    · have hz := marginal_mono (singleton_subset_iff.mpr h)
+      rw [endpoint_marginal 1 (Or.inr rfl)] at hz
+      exact lt_of_lt_of_le (by norm_num) hz
+private lemma one_univ (c : ℝ) : oneBranch univ c = 1 := by
+  simp only [oneBranch, mem_univ, and_true]
+  change volume (Icc (0:ℝ) 1) = 1
+  simp [Real.volume_Icc]
+private lemma both_univ (n : ℕ) : bothBranch univ n = 1 := by
+  simp only [bothBranch, mem_univ, and_true]
+  change volume (Icc (0:ℝ) 1) = 1
+  simp [Real.volume_Icc]
+
+private lemma sum_gap : ∑' n, ENNReal.ofReal (gap n) = 1 := by
+  have hsum : HasSum gap 1 := by
+    have hh := (hasSum_geometric_of_lt_one (show 0 ≤ (1/2:ℝ) by norm_num) (by norm_num)).mul_right (1/2 : ℝ)
+    change HasSum (fun n : ℕ => (1/2:ℝ)^(n+1)) 1
+    norm_num [pow_succ] at hh ⊢
+    exact hh
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => (gap_pos n).le) hsum.summable, hsum.tsum_eq,
+    ENNReal.ofReal_one]
+
+private lemma normalization : certain univ = 1 ∧ marginal univ = 1 := by
+  have hrev : reflect univ = univ := rfl
+  have hterm (n) : weight n * 2 = ENNReal.ofReal (gap n) := by
+    rw [weight, ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_ofNat,
+      ENNReal.div_mul_cancel (by norm_num) (by norm_num)]
+  constructor
+  · simpa only [certain, hrev, both_univ, one_add_one_eq_two, hterm] using sum_gap
+  · have eq (n) : weight n / 2 * (1+1+1+1) = ENNReal.ofReal (gap n) := by
+      rw [show (1+1+1+1:ℝ≥0∞) = 2*2 by norm_num, ← mul_assoc, ENNReal.div_mul_cancel (by norm_num) (by norm_num), hterm]
+    simpa only [marginal, hrev, one_univ, eq] using sum_gap
+private lemma fine_iff {A : Set ℝ} (hA : MeasurableSet A) :
+    0 < volume (A ∩ I) ↔ ∀ᶠ n in atTop, 0 < bothBranch A n + bothBranch (reflect A) n := by
+  constructor
+  · intro h
+    rcases at_least_one_half hA h with h | h
+    · filter_upwards [half_fine hA h] with n hn using hn.trans_le (le_add_right le_rfl)
+    · filter_upwards [half_fine (reflect_meas hA) h] with n hn using hn.trans_le (le_add_left le_rfl)
+  · intro he
+    by_contra! hz
+    have h := nonpos_iff_eq_zero.mp hz
+    obtain ⟨n, hn⟩ := he.exists
+    simp [branch_zero_of_null h, branch_zero_of_null ((reflect_vol hA).trans h)] at hn
+
+end OMA.S_mo_487278
+open OMA.S_mo_487278
 
 theorem OMA.solution : type_of% @OMA.S_mo_487278.main := by
-  refine ⟨mass_one, ⟨marginal_zero, ?_, certain_single 0, certain_single 1⟩, ?_⟩
-  · rw [← marginal_zero, ← marginal_reflection ({0} : Set ℝ), reflect_single, sub_zero]
-  · exact fun A hA => ⟨certain_iff hA, marginal_iff hA, both_eventually_iff hA⟩
+  have hz (z : ℝ) : certain {z} = 0 := certain_zero_of_null (measurableSet_singleton z)
+    (measure_mono_null inter_subset_left (measure_singleton _))
+  exact ⟨normalization, ⟨endpoint_marginal 0 (Or.inl rfl), endpoint_marginal 1 (Or.inr rfl),
+    hz 0, hz 1⟩, fun _ hA => ⟨certain_iff hA, marginal_iff hA, fine_iff hA⟩⟩

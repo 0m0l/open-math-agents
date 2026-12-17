@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a266594
+open Finset
 
 /-!
 # OEIS A266594: total ON cells of Rule 37
@@ -26,39 +27,39 @@ lemma state_iff (t : ℕ) : ∀ x : ℤ, state 37 (t + 2) x = true ↔
 
 lemma rc0 : rowCount (state 37 0) 0 = 1 := by
   unfold rowCount
-  rw [(_ : Finset.filter _ _ = ({0} : Finset ℤ))]; · rfl
-  ext x; simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton, state, decide_eq_true_eq]; omega
+  rw [(_ : filter _ _ = ({0} : Finset ℤ))]; · rfl
+  ext x; simp only [mem_filter, mem_Icc, mem_singleton, state, decide_eq_true_eq]; omega
 
 lemma rc1 : rowCount (state 37 1) 1 = 1 := by
   unfold rowCount
-  rw [(_ : Finset.filter _ _ = ({0} : Finset ℤ))]; · rfl
-  ext x; simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton, r1_iff]; omega
+  rw [(_ : filter _ _ = ({0} : Finset ℤ))]; · rfl
+  ext x; simp only [mem_filter, mem_Icc, mem_singleton, r1_iff]; omega
 
 lemma rc_even (m : ℕ) : rowCount (state 37 (2 * m + 2)) (2 * m + 2) = 3 := by
   unfold rowCount
-  rw [(_ : Finset.filter _ _ = Finset.Icc (-1) 1), Int.card_Icc]; · rfl
-  ext x; rw [Finset.mem_filter, state_iff (2 * m), Finset.mem_Icc, Finset.mem_Icc]; push_cast; omega
+  rw [(_ : filter _ _ = Icc (-1) 1), Int.card_Icc]; · rfl
+  ext x; rw [mem_filter, state_iff (2 * m), mem_Icc, mem_Icc]; push_cast; omega
 
 lemma rc_odd (m : ℕ) : rowCount (state 37 (2 * m + 3)) (2 * m + 3) = 4 * m + 2 := by
   unfold rowCount
-  let S := Finset.Icc (-((2 * m + 3 : ℕ) : ℤ)) ((2 * m + 3 : ℕ) : ℤ)
-  rw [(_ : Finset.filter _ _ = S \ Finset.Icc (-2) 2)]
-  · have h := Finset.card_sdiff_add_card_eq_card
-      (show Finset.Icc (-2 : ℤ) 2 ⊆ S from Finset.Icc_subset_Icc (by push_cast; omega) (by push_cast; omega))
+  let S := Icc (-((2 * m + 3 : ℕ) : ℤ)) ((2 * m + 3 : ℕ) : ℤ)
+  rw [(_ : filter _ _ = S \ Icc (-2) 2)]
+  · have h := card_sdiff_add_card_eq_card
+      (show Icc (-2 : ℤ) 2 ⊆ S from Icc_subset_Icc (by push_cast; omega) (by push_cast; omega))
     have hS : S.card = 4 * m + 7 := by
       dsimp [S]; rw [Int.card_Icc]; omega
-    have h2 : (Finset.Icc (-2 : ℤ) 2).card = 5 := by decide
+    have h2 : (Icc (-2 : ℤ) 2).card = 5 := by decide
     rw [hS, h2] at h; omega
-  · ext x; simp only [S, Finset.mem_filter, state_iff (2 * m + 1), Finset.mem_sdiff, Finset.mem_Icc]
+  · ext x; simp only [S, mem_filter, state_iff (2 * m + 1), mem_sdiff, mem_Icc]
     push_cast; omega
 
 lemma a_cf (n : ℕ) (hn : 1 ≤ n) :
     (a n : ℚ) = ((n : ℚ) ^ 2 - (-1) ^ n * ((n : ℚ) - 3) + 5) / 2 := by
   induction n, hn using Nat.le_induction with
-  | base => unfold a; rw [Finset.sum_range_succ, Finset.sum_range_one, rc0, rc1]; norm_num
+  | base => unfold a; rw [sum_range_succ, sum_range_one, rc0, rc1]; norm_num
   | succ n hn ih =>
     have hs : (a (n + 1) : ℚ) = a n + rowCount (state 37 (n + 1)) (n + 1) := by
-      unfold a; rw [Finset.sum_range_succ]; push_cast; ring
+      unfold a; rw [sum_range_succ]; push_cast; ring
     rw [hs, ih]
     rcases Nat.even_or_odd n with ⟨m, rfl⟩ | ⟨m, rfl⟩
     · obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
@@ -76,7 +77,7 @@ end OMA.S_oeis_a266594
 
 open OMA.S_oeis_a266594 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a266594.main := by
-  have a0 : a 0 = 1 := by unfold a; rw [Finset.sum_range_one, rc0]
+  have a0 : a 0 = 1 := by unfold a; rw [sum_range_one, rc0]
   have P : ∀ n, 5 < n → (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5) :=
     fun n hn => by
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩

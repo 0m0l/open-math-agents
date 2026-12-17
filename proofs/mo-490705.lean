@@ -79,13 +79,9 @@ private theorem parity_bound (c : ℤ) : parity c ≤ 1 := by
   split <;> omega
 
 private theorem signed_count (c : ℤ) : (-1 : ℝ) ^ parity c * (c.natAbs : ℝ) = (c : ℝ) := by
-  by_cases h : 0 ≤ c
-  · rw [parity, if_pos h, pow_zero, one_mul]
-    have he : (c.natAbs : ℤ) = c := by omega
-    simpa only [Int.cast_natCast] using congrArg (fun z : ℤ => (z : ℝ)) he
-  · rw [parity, if_neg h, pow_one, neg_one_mul]
-    have he : -((c.natAbs : ℕ) : ℤ) = c := by omega
-    exact_mod_cast he
+  cases c with
+  | ofNat c => simp [parity]
+  | negSucc c => simp [parity]
 
 private def offset (c : ℤ) (m : ℕ) : ℕ := 2 * m + parity c
 
@@ -110,18 +106,11 @@ private theorem exponent_inj (P : ℤ[X]) (M : ℕ) (hM : massBound P < M) :
     unfold offset
     have := parity_bound (P.coeff p.1)
     omega
-  have hg (p q : Sigma fun _ : ℕ => ℕ) (hp : p ∈ terms P) (hle : p.1 < q.1) :
-      exponent P M p < exponent P M q := by
-    unfold exponent
-    calc
-      _ < (2 * M) * (p.1 + 1) := by rw [Nat.mul_add, mul_one]; exact Nat.add_lt_add_left (hbound p hp) _
-      _ ≤ (2 * M) * q.1 := Nat.mul_le_mul_left _ hle
-      _ ≤ _ := Nat.le_add_right _ _
   have hfirst : a.1 = b.1 := by
-    rcases lt_trichotomy a.1 b.1 with hlt | he | hgt
-    · exact False.elim ((hg a b ha hlt).ne hab)
-    · exact he
-    · exact False.elim ((hg b a hb hgt).ne hab.symm)
+    have hpos : 0 < 2 * M := by omega
+    have h := congrArg (fun k => k / (2 * M)) hab
+    simpa [exponent, Nat.mul_add_div hpos, Nat.div_eq_of_lt (hbound a ha),
+      Nat.div_eq_of_lt (hbound b hb)] using h
   rcases a with ⟨j, m⟩
   rcases b with ⟨k, r⟩
   change j = k at hfirst
@@ -247,14 +236,10 @@ private theorem result (n : ℕ) :
   obtain ⟨hBound, hOrd⟩ := hMσ σ
   refine ⟨allowed (P σ) M, exponents_positive (P σ) (hzero σ) M hM, fun i j => ?_⟩
   rw [eval_allowed _ _ hBound, eval_allowed _ _ hBound]
-  refine ⟨?_, hOrd i j⟩
-  intro hij
-  rcases lt_trichotomy (σ i) (σ j) with hlt | heq | hgt
-  · exact hlt
-  · have h := σ.injective heq
-    subst j
-    exact False.elim ((lt_irrefl _) hij)
-  · exact False.elim ((not_lt_of_ge (hOrd j i hgt).le) hij)
+  have hstrict : StrictMono (fun k => values (P σ) M (σ.symm k)) := by
+    intro k l hkl
+    exact hOrd _ _ (by simpa using hkl)
+  simpa using hstrict.lt_iff_lt (a := σ i) (b := σ j)
 
 end MO490705
 

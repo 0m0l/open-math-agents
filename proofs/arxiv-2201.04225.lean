@@ -1,7 +1,5 @@
 import OMAStatements.S_arxiv_2201_04225
 
-namespace OMA.P_arxiv_2201_04225
-
 open OMA.S_arxiv_2201_04225
 
 /-- A vertex far from something in `G` is within distance 2 of everything in `Gᶜ`. -/
@@ -40,15 +38,9 @@ theorem disj {V : Type*} (G : SimpleGraph V) : Disjoint (farSet G) (farSet Gᶜ)
   have := compl_close G v x hx y
   exact absurd (hy.trans this) (by norm_num)
 
-theorem main_proof : ∀ (n : ℕ) (G : SimpleGraph (Fin n)),
-    (farSet G).ncard + (farSet Gᶜ).ncard ≤ n := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2201_04225.main := by
   intro n G
   rw [← Set.ncard_union_eq (disj G)]
   calc (farSet G ∪ farSet Gᶜ).ncard ≤ (Set.univ : Set (Fin n)).ncard :=
         Set.ncard_le_ncard (Set.subset_univ _)
     _ = n := by simp [Set.ncard_univ]
-
-end OMA.P_arxiv_2201_04225
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2201_04225.main :=
-  OMA.P_arxiv_2201_04225.main_proof

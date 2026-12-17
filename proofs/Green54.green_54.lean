@@ -1073,106 +1073,6 @@ section ModThree
 open MeasureTheory ProbabilityTheory Filter Topology Set
 open scoped Pointwise ENNReal
 
-/-- **The Three Gaussians theorem** (Hua–Song–Tudose, arXiv:2605.10908, Theorem 1.1), stated for
-compactly supported laws: a probability measure `μ` on `ℝⁿ` which is dominated in the convex order
-by the standard Gaussian measure `γₙ` is the law of a sum `G₁ + G₂ + G₃` of three (coupled) standard
-Gaussian vectors.  The coupling is encoded by a measure `π` on `ℝⁿ × ℝⁿ × ℝⁿ` whose three marginals
-are `γₙ` and whose image under `(x, y, z) ↦ x + y + z` is `μ`. -/
-def G54.ThreeGaussians : Prop :=
-  ∀ (n : ℕ) (μ : Measure (Fin n → ℝ)), IsProbabilityMeasure μ →
-    (∃ S : Set (Fin n → ℝ), IsCompact S ∧ μ Sᶜ = 0) →
-    (∀ f : (Fin n → ℝ) → ℝ, ConvexOn ℝ univ f →
-      Integrable f (Measure.pi fun _ : Fin n => gaussianReal 0 1) →
-      ∫ x, f x ∂μ ≤ ∫ x, f x ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1)) →
-    ∃ π : Measure ((Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ)),
-      π.map (fun p => p.1) = Measure.pi (fun _ : Fin n => gaussianReal 0 1) ∧
-      π.map (fun p => p.2.1) = Measure.pi (fun _ : Fin n => gaussianReal 0 1) ∧
-      π.map (fun p => p.2.2) = Measure.pi (fun _ : Fin n => gaussianReal 0 1) ∧
-      π.map (fun p => p.1 + p.2.1 + p.2.2) = μ
-
-/-- The union bound: a sum of three standard Gaussian vectors lands in `A + A + A` with
-probability at least `1 - 3 (1 - γₙ(A))`. -/
-theorem G54.landing_of_threeGaussians (h3 : G54.ThreeGaussians) :
-    ∀ (n : ℕ) (μ : Measure (Fin n → ℝ)), IsProbabilityMeasure μ →
-      (∃ S : Set (Fin n → ℝ), IsCompact S ∧ μ Sᶜ = 0) →
-      (∀ f : (Fin n → ℝ) → ℝ, ConvexOn ℝ univ f →
-        Integrable f (Measure.pi fun _ : Fin n => gaussianReal 0 1) →
-        ∫ x, f x ∂μ ≤ ∫ x, f x ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1)) →
-      ∀ A : Set (Fin n → ℝ), IsCompact A → Balanced ℝ A →
-        (0.99 : ℝ≥0∞) ≤ (Measure.pi fun _ : Fin n => gaussianReal 0 1) A →
-        (1 / 2 : ℝ≥0∞) ≤ μ (A + A + A) := by
-  intro n μ hμ hcpt hdom A hAc _ hAm
-  obtain ⟨π, h1, h2, h3', h4⟩ := h3 n μ hμ hcpt hdom
-  set γn : Measure (Fin n → ℝ) := Measure.pi (fun _ : Fin n => gaussianReal 0 1) with hγn
-  have hγn1 : IsProbabilityMeasure γn := by rw [hγn]; infer_instance
-  have hf1 : Measurable (fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.1) := measurable_fst
-  have hf2 : Measurable (fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.2.1) :=
-    measurable_fst.comp measurable_snd
-  have hf3 : Measurable (fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.2.2) :=
-    measurable_snd.comp measurable_snd
-  have hsum : Measurable (fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.1 + p.2.1 + p.2.2) :=
-    (hf1.add hf2).add hf3
-  have hπ1 : IsProbabilityMeasure π := by
-    constructor
-    have := Measure.map_apply (μ := π) hf1 MeasurableSet.univ
-    rw [h1, measure_univ] at this
-    simpa using this.symm
-  have hAmeas : MeasurableSet A := hAc.measurableSet
-  have hAr : (0.99 : ℝ) ≤ γn.real A := G54.le_real_of_ofScientific_le γn A _ _ _ hAm
-  have hAcr : γn.real Aᶜ ≤ 0.01 := by
-    rw [probReal_compl_eq_one_sub hAmeas]
-    linarith
-  -- the three bad events
-  have hb1 : π.real ((fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.1) ⁻¹' Aᶜ)
-      = γn.real Aᶜ := by
-    rw [measureReal_def, ← Measure.map_apply hf1 hAmeas.compl, h1, measureReal_def]
-  have hb2 : π.real ((fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.2.1) ⁻¹' Aᶜ)
-      = γn.real Aᶜ := by
-    rw [measureReal_def, ← Measure.map_apply hf2 hAmeas.compl, h2, measureReal_def]
-  have hb3 : π.real ((fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.2.2) ⁻¹' Aᶜ)
-      = γn.real Aᶜ := by
-    rw [measureReal_def, ← Measure.map_apply hf3 hAmeas.compl, h3', measureReal_def]
-  set S : Set ((Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ)) :=
-    (fun p => p.1 + p.2.1 + p.2.2) ⁻¹' (A + A + A) with hS
-  have hAAA : IsCompact (A + A + A) := (hAc.add hAc).add hAc
-  have hSm : MeasurableSet S := hsum hAAA.measurableSet
-  have hsub : Sᶜ ⊆ ((fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.1) ⁻¹' Aᶜ)
-      ∪ ((fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.2.1) ⁻¹' Aᶜ)
-      ∪ ((fun p : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) => p.2.2) ⁻¹' Aᶜ) := by
-    intro p hp
-    by_contra hcon
-    have ha : p.1 ∈ A := by
-      by_contra h
-      exact hcon (Or.inl (Or.inl h))
-    have hb : p.2.1 ∈ A := by
-      by_contra h
-      exact hcon (Or.inl (Or.inr h))
-    have hc : p.2.2 ∈ A := by
-      by_contra h
-      exact hcon (Or.inr h)
-    exact hp (add_mem_add (add_mem_add ha hb) hc)
-  have hSc : π.real Sᶜ ≤ 0.03 := by
-    have := (measureReal_mono (μ := π) hsub).trans ((measureReal_union_le _ _).trans
-      (add_le_add_left (measureReal_union_le _ _) _))
-    rw [hb1, hb2, hb3] at this
-    linarith
-  have hSr : (0.97 : ℝ) ≤ π.real S := by
-    have := probReal_compl_eq_one_sub (μ := π) hSm
-    linarith
-  have hμS : μ.real (A + A + A) = π.real S := by
-    rw [measureReal_def, ← h4, Measure.map_apply hsum hAAA.measurableSet, measureReal_def]
-  have hhalf : (1 / 2 : ℝ≥0∞) = ENNReal.ofReal (1 / 2) := by
-    rw [ENNReal.ofReal_div_of_pos two_pos]
-    simp
-  rw [hhalf, ENNReal.ofReal_le_iff_le_toReal (measure_ne_top μ _), ← measureReal_def, hμS]
-  linarith
-
-/-- **Green's Problem 54 (Talagrand's convexity conjecture), conditional on the Three Gaussians
-theorem.** -/
-theorem G54.green54_of_threeGaussians (h3 : G54.ThreeGaussians) :
-    type_of% @Green54.green_54 :=
-  G54.green54_of_landing (G54.landing_of_threeGaussians h3)
-
 end ModThree
 
 section ModLse
@@ -2974,129 +2874,6 @@ perturbations of the Gaussian.** -/
 theorem G54.green54_of_twoGaussians (h2 : G54.TwoGaussians) : type_of% @Green54.green_54 :=
   G54.green54_of_landing (G54.landing_of_twoGaussians h2)
 
-/-- **Lipschitz Gaussian transport** (a weak form of Caffarelli's contraction theorem:
-L. A. Caffarelli, Comm. Math. Phys. 214 (2000), Theorem 11): if `ψ` is a smooth, Lipschitz, convex
-function on `ℝⁿ` and `e^{-ψ} γₙ` is a probability measure, then it is the image of the standard
-Gaussian measure `γₙ` under a map `F` which is `2`-Lipschitz for the Euclidean distance.
-Caffarelli's theorem gives a `1`-Lipschitz map (the Brenier map); only the constant `2` is needed
-here. -/
-def G54.CaffarelliContraction : Prop :=
-  ∀ (n : ℕ) (ψ : (Fin n → ℝ) → ℝ), ConvexOn ℝ univ ψ → ContDiff ℝ ∞ ψ →
-    (∃ L : ℝ, ∀ y y' : Fin n → ℝ, |ψ y - ψ y'| ≤ L * ‖y - y'‖) →
-    IsProbabilityMeasure ((Measure.pi fun _ : Fin n => gaussianReal 0 1).withDensity
-      (fun y => ENNReal.ofReal (Real.exp (-ψ y)))) →
-    ∃ F : (Fin n → ℝ) → (Fin n → ℝ),
-      (∀ y y' : Fin n → ℝ, ∑ k, (F y k - F y' k) ^ 2 ≤ 4 * ∑ k, (y k - y' k) ^ 2) ∧
-      (Measure.pi fun _ : Fin n => gaussianReal 0 1).map F
-        = (Measure.pi fun _ : Fin n => gaussianReal 0 1).withDensity
-          (fun y => ENNReal.ofReal (Real.exp (-ψ y)))
-
-/-- **The Lipschitz image lemma** (A. Song, *Sum of Gaussian vectors and large sets*,
-arXiv:2602.22342, Lemma 2.4; Hua–Song–Tudose, Lemma 2.3): if `F : ℝⁿ → ℝⁿ` is `1`-Lipschitz for the
-Euclidean distance and `G` is a standard Gaussian vector, then `F(G) - 𝔼 F(G)` has the law of
-`(X + Y)/2` for two (coupled) standard Gaussian vectors `X, Y`. -/
-def G54.GaussianLipschitzImage : Prop :=
-  ∀ (n : ℕ) (F : (Fin n → ℝ) → (Fin n → ℝ)),
-    (∀ y y' : Fin n → ℝ, ∑ k, (F y k - F y' k) ^ 2 ≤ ∑ k, (y k - y' k) ^ 2) →
-    ∃ π : Measure ((Fin n → ℝ) × (Fin n → ℝ)),
-      π.map Prod.fst = Measure.pi (fun _ : Fin n => gaussianReal 0 1) ∧
-      π.map Prod.snd = Measure.pi (fun _ : Fin n => gaussianReal 0 1) ∧
-      π.map (fun q => (2⁻¹ : ℝ) • (q.1 + q.2))
-        = (Measure.pi fun _ : Fin n => gaussianReal 0 1).map
-          (fun y => F y - fun k => ∫ y', F y' k ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1))
-
-theorem G54.continuous_of_euclid_lip {n : ℕ} (F : (Fin n → ℝ) → (Fin n → ℝ))
-    (hF : ∀ y y' : Fin n → ℝ, ∑ k, (F y k - F y' k) ^ 2 ≤ ∑ k, (y k - y' k) ^ 2) :
-    Continuous F := by
-  refine continuous_pi (fun k => ?_)
-  have hlip : LipschitzWith ⟨Real.sqrt n, Real.sqrt_nonneg _⟩ (fun y => F y k) := by
-    apply LipschitzWith.of_dist_le_mul
-    intro y y'
-    rw [Real.dist_eq, dist_eq_norm]
-    have h1 : (F y k - F y' k) ^ 2 ≤ ∑ k, (y k - y' k) ^ 2 :=
-      (Finset.single_le_sum (f := fun j => (F y j - F y' j) ^ 2)
-        (fun j _ => sq_nonneg _) (Finset.mem_univ k)).trans (hF y y')
-    have h2 : ∑ k, (y k - y' k) ^ 2 ≤ n * ‖y - y'‖ ^ 2 := by
-      calc ∑ k : Fin n, (y k - y' k) ^ 2 ≤ ∑ _k : Fin n, ‖y - y'‖ ^ 2 := by
-            refine Finset.sum_le_sum fun j _ => ?_
-            have h3 := norm_le_pi_norm (y - y') j
-            rw [Real.norm_eq_abs] at h3
-            rw [← sq_abs]
-            exact pow_le_pow_left₀ (abs_nonneg _) h3 2
-        _ = n * ‖y - y'‖ ^ 2 := by simp
-    have h3 : |F y k - F y' k| ≤ Real.sqrt (n * ‖y - y'‖ ^ 2) := Real.abs_le_sqrt (h1.trans h2)
-    rw [Real.sqrt_mul (Nat.cast_nonneg n), Real.sqrt_sq (norm_nonneg _)] at h3
-    exact h3
-  exact hlip.continuous
-
-/-- A `2`-Lipschitz Gaussian transport map and the Lipschitz image lemma (applied to `F / 2`) give
-the two-Gaussian decomposition `W - 𝔼 W = X + Y`. -/
-theorem G54.twoGaussians_of_caffarelli_lipschitzImage (hC : G54.CaffarelliContraction)
-    (hL : G54.GaussianLipschitzImage) : G54.TwoGaussians := by
-  intro n ψ hconv hsmooth hlip hprob
-  obtain ⟨F, hF, hFmap⟩ := hC n ψ hconv hsmooth hlip hprob
-  set F' : (Fin n → ℝ) → (Fin n → ℝ) := fun y => (2⁻¹ : ℝ) • F y with hF'
-  have hF'lip : ∀ y y' : Fin n → ℝ, ∑ k, (F' y k - F' y' k) ^ 2 ≤ ∑ k, (y k - y' k) ^ 2 := by
-    intro y y'
-    have h1 : ∑ k, (F' y k - F' y' k) ^ 2 = 4⁻¹ * ∑ k, (F y k - F y' k) ^ 2 := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      simp only [hF', Pi.smul_apply, smul_eq_mul]
-      ring
-    rw [h1]
-    have h2 := hF y y'
-    linarith
-  obtain ⟨π, h1, h2, h3⟩ := hL n F' hF'lip
-  refine ⟨π, h1, h2, ?_⟩
-  have hF'm : Measurable F' := (G54.continuous_of_euclid_lip F' hF'lip).measurable
-  have hFeq : F = fun y => (2 : ℝ) • F' y := by
-    funext y
-    simp only [hF', smul_smul]
-    norm_num
-  have hFm : Measurable F := by
-    rw [hFeq]
-    exact hF'm.const_smul (2 : ℝ)
-  set γn : Measure (Fin n → ℝ) := Measure.pi (fun _ : Fin n => gaussianReal 0 1) with hγn
-  have hmean : (fun k => ∫ y, y k ∂(γn.withDensity (fun y => ENNReal.ofReal (Real.exp (-ψ y)))))
-      = fun k => ∫ y', F y' k ∂γn := by
-    funext k
-    rw [← hFmap, integral_map hFm.aemeasurable (measurable_pi_apply k).aestronglyMeasurable]
-  rw [hmean]
-  set m : Fin n → ℝ := fun k => ∫ y', F y' k ∂γn with hm
-  set m' : Fin n → ℝ := fun k => ∫ y', F' y' k ∂γn with hm'
-  have hmm' : m = (2 : ℝ) • m' := by
-    funext k
-    simp only [hm, hm', hF', Pi.smul_apply, smul_eq_mul]
-    rw [integral_const_mul]
-    ring
-  have hsm : Measurable (fun q : (Fin n → ℝ) × (Fin n → ℝ) => (2⁻¹ : ℝ) • (q.1 + q.2)) := by
-    have h0 : Measurable (fun q : (Fin n → ℝ) × (Fin n → ℝ) => q.1 + q.2) :=
-      measurable_fst.add measurable_snd
-    exact h0.const_smul (2⁻¹ : ℝ)
-  have hadd : Measurable (fun z : Fin n → ℝ => m + (2 : ℝ) • z) :=
-    measurable_const.add (measurable_id.const_smul (2 : ℝ))
-  have e1 : π.map (fun q => m + (q.1 + q.2))
-      = (π.map (fun q => (2⁻¹ : ℝ) • (q.1 + q.2))).map (fun z => m + (2 : ℝ) • z) := by
-    rw [Measure.map_map hadd hsm]
-    congr 1
-    funext q
-    simp only [Function.comp_apply, smul_smul]
-    norm_num
-  have hsub : Measurable (fun y => F' y - m') := hF'm.sub measurable_const
-  rw [e1, h3, Measure.map_map hadd hsub]
-  have e2 : (fun z : Fin n → ℝ => m + (2 : ℝ) • z) ∘ (fun y => F' y - m') = F := by
-    funext y
-    simp only [Function.comp_apply, hmm', smul_sub]
-    rw [hFeq]
-    abel
-  rw [e2, hFmap]
-
-/-- **Green's Problem 54 (Talagrand's convexity conjecture), conditional on (a weak form of)
-Caffarelli's contraction theorem and the Lipschitz image lemma.** -/
-theorem G54.green54_of_caffarelli_lipschitzImage (hC : G54.CaffarelliContraction)
-    (hL : G54.GaussianLipschitzImage) : type_of% @Green54.green_54 :=
-  G54.green54_of_twoGaussians (G54.twoGaussians_of_caffarelli_lipschitzImage hC hL)
-
 end ModLand
 
 section ModPrekopa
@@ -3530,33 +3307,6 @@ open scoped BigOperators NNReal
 
 namespace G54
 
-/-- The second derivative of a cumulant bounded in curvature by a quadratic bounds the variance. -/
-theorem variance_le_of_concave_cgf {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
-    [IsProbabilityMeasure μ] (X : Ω → ℝ) (c : ℝ)
-    (hI : ∀ t : ℝ, Integrable (fun y => Real.exp (t * X y)) μ)
-    (h : ConcaveOn ℝ univ (fun t : ℝ => cgf X μ t - c * t ^ 2 / 2)) :
-    variance X μ ≤ c := by
-  have hset : integrableExpSet X μ = univ := eq_univ_of_forall hI
-  have hint (t : ℝ) : t ∈ interior (integrableExpSet X μ) := by simp [hset]
-  have ha (t : ℝ) := analyticAt_cgf (hint t)
-  have hd (t : ℝ) : HasDerivAt (fun u : ℝ => c * u ^ 2 / 2) (c * t) t := by
-    have hp := ((hasDerivAt_const t c).mul ((hasDerivAt_id t).pow 2)).div_const (2 : ℝ)
-    convert hp using 1 <;> first | rfl | (simp [id]; ring)
-  let f (t : ℝ) := cgf X μ t - c * t ^ 2 / 2
-  have hdf (t : ℝ) : HasDerivAt f (deriv (cgf X μ) t - c * t) t :=
-    (ha t).differentiableAt.hasDerivAt.sub (hd t)
-  have hmono : Antitone (deriv f) :=
-    antitoneOn_univ.mp (h.antitoneOn_deriv (fun t _ => (hdf t).differentiableAt))
-  have hdd := hmono.deriv_nonpos (x := 0)
-  have hder : deriv f = fun t => deriv (cgf X μ) t - c * t := funext (fun t => (hdf t).deriv)
-  rw [hder, deriv_fun_sub (ha 0).deriv.differentiableAt (by fun_prop),
-      deriv_const_mul _ differentiableAt_id, deriv_id''] at hdd
-  have hv := iteratedDeriv_two_cgf_eq_integral (hint 0)
-  rw [iteratedDeriv_succ, iteratedDeriv_one, deriv_cgf_zero (hint 0)] at hv
-  simp only [probReal_univ, div_one, zero_mul, Real.exp_zero, mul_one, mgf_zero] at hv
-  rw [variance_eq_integral (aemeasurable_of_mem_interior_integrableExpSet (hint 0))]
-  linarith
-
 /-- Exponent of the unnormalised Gaussian likelihood with variance parameter `s`. -/
 noncomputable def heatExponent {n : ℕ} (s : ℝ) (x y : Fin n → ℝ) : ℝ :=
   -(∑ i, (y i - x i)^2) / (2 * s)
@@ -3592,42 +3342,6 @@ theorem heat_mgf {n : ℕ} (ν : Measure (Fin n → ℝ)) {s : ℝ} (hs : 0 < s)
   simp only [smul_eq_mul]
   rw [div_mul_eq_mul_div, ← Real.exp_add, heatExponent_shift hs, Real.exp_add]
   ring
-
-/-- Every directional variance of the posterior is bounded by `s` times the squared
-Euclidean length of the direction when its Gaussian partition function is log-concave. -/
-theorem heat_variance_le {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero ν]
-    {s : ℝ} (hs : 0 < s) (hpos : ∀ z, 0 < heatMass ν s z)
-    (hlog : ConcaveOn ℝ univ (fun z => Real.log (heatMass ν s z))) (x v : Fin n → ℝ) :
-    variance (fun y => ∑ i, v i * (y i - x i)) (ν.tilted (heatExponent s x))
-      ≤ s * ∑ i, v i ^ 2 := by
-  have : IsProbabilityMeasure (ν.tilted (heatExponent s x)) :=
-    isProbabilityMeasure_tilted (Integrable.of_integral_ne_zero (hpos x).ne')
-  apply variance_le_of_concave_cgf
-  · intro t
-    apply mgf_pos_iff.mp
-    rw [heat_mgf ν hs]
-    exact mul_pos (div_pos (Real.exp_pos _) (hpos x)) (hpos _)
-  · have hid (t : ℝ) :
-        cgf (fun y => ∑ i, v i * (y i - x i)) (ν.tilted (heatExponent s x)) t -
-          (s * ∑ i, v i ^ 2) * t ^ 2 / 2 =
-        Real.log (heatMass ν s (x + (s * t) • v)) - Real.log (heatMass ν s x) := by
-      rw [cgf, heat_mgf ν hs, Real.log_mul (div_pos (Real.exp_pos _) (hpos x)).ne' (hpos _).ne',
-        Real.log_div (Real.exp_pos _).ne' (hpos x).ne', Real.log_exp]
-      ring
-    simp_rw [hid]
-    constructor
-    · exact convex_univ
-    · intro t₁ _ t₂ _ a b ha hb hab
-      have harg : x + (s * (a • t₁ + b • t₂)) • v =
-          a • (x + (s * t₁) • v) + b • (x + (s * t₂) • v) := by
-        ext i
-        simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-        linear_combination (-(x i)) * hab
-      have hc := hlog.2 (mem_univ (x + (s * t₁) • v)) (mem_univ (x + (s * t₂) • v)) ha hb hab
-      dsimp only at hc ⊢
-      rw [harg]
-      simp only [smul_eq_mul] at hc ⊢
-      linarith only [hc, show (a + b) * Real.log (heatMass ν s x) = Real.log (heatMass ν s x) by rw [hab, one_mul]]
 
 private theorem secondDeriv_nonpos_at_max {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
     (hmax : ∀ t, f t ≤ f 0) : iteratedDeriv 2 f 0 ≤ 0 := by
@@ -3755,23 +3469,6 @@ theorem tilted_lipschitz_mgf_mul {n : ℕ} (μ : Measure (Fin n → ℝ)) [NeZer
   rw [mgf_tilted_ratio, mgf_tilted_ratio, div_mul_div_comm, div_le_iff₀ (mul_pos hZ hZ)]
   simpa [pow_two, f] using hs
 
-/-- The sharp directional Poincaré constant for a Lipschitz observable of a log-concave
-tilt, assuming the midpoint Prékopa–Leindler inequality for the reference law. -/
-theorem tilted_lipschitz_variance {n : ℕ} (μ : Measure (Fin n → ℝ)) [NeZero μ]
-    (hPL : SharpGaussianMidpoint n μ) (A X : (Fin n → ℝ) → ℝ) (L : ℝ)
-    (hA : Continuous A) (hAc : ConcaveOn ℝ univ A) (hX : Continuous X)
-    (hLip : ∀ z w, |X z - X w| ≤ L * Real.sqrt (∑ i, (z i - w i)^2))
-    (hI : ∀ t : ℝ, Integrable (fun z => Real.exp (A z + t * X z)) μ) :
-    variance X (μ.tilted A) ≤ L^2 := by
-  have hi : Integrable (fun z => Real.exp (A z)) μ := by simpa using (hI 0)
-  have : IsProbabilityMeasure (μ.tilted A) := isProbabilityMeasure_tilted hi
-  apply variance_le_of_mgf_mul
-  · intro t
-    apply mgf_pos_iff.mp
-    rw [mgf_tilted_ratio]
-    exact div_pos (integral_exp_pos (hI t)) (integral_exp_pos hi)
-  · exact tilted_lipschitz_mgf_mul μ hPL A X L hA hAc hX hLip hI
-
 /-- A symmetric MGF bound gives uniform control of the third absolute
 centered moment at its natural scale. -/
 theorem abs_third_central_moment_le_of_mgf_mul {Ω : Type*} [MeasurableSpace Ω]
@@ -3889,14 +3586,6 @@ theorem gaussian_tilt_lipschitz_moments_memLp {n : ℕ} (A X : (Fin n → ℝ) �
     rw [he]
     simp
   · exact abs_third_central_moment_le_of_mgf_mul _ _ hpos hIX hMG
-
-theorem gaussian_tilt_lipschitz_moments {n : ℕ} (A X : (Fin n → ℝ) → ℝ)
-    {K L : ℝ} (hL : 0 ≤ L) (hAc : ConcaveOn ℝ univ A)
-    (hA : ∀ z w, |A z - A w| ≤ K * ‖z - w‖)
-    (hX : ∀ z w, |X z - X w| ≤ L * Real.sqrt (∑ i, (z i - w i)^2)) :
-    let μ := (Measure.pi fun _ : Fin n => gaussianReal 0 1).tilted A
-    variance X μ ≤ L^2 ∧ (∫ z, |X z - ∫ w, X w ∂μ|^3 ∂μ) ≤ 12 * Real.exp 1 * L^3 :=
-  (gaussian_tilt_lipschitz_moments_memLp A X hL hAc hA hX).2
 
 end G54
 
@@ -4451,15 +4140,6 @@ theorem bridgeLogWeight_continuous {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L :
   exact (bridgeLogWeight_lipschitz hc hL s x y).trans
     (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal L) (norm_nonneg _))
 
-theorem bridgeEndpoint_markov {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ} (hc : Continuous ψ)
-    (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) (s : ℝ≥0) :
-    IsMarkovKernel (bridgeEndpoint (potentialWeight ψ) s) := by
-  refine doobStep_markov _ (measurable_potentialWeight hc) (fun x => ?_) (fun x => ?_)
-  · change heatWeight _ _ _ ≠ 0
-    rw [heatWeight_exp_log hc hL]; exact (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne'
-  · change heatWeight _ _ _ ≠ ∞
-    rw [heatWeight_exp_log hc hL]; exact ENNReal.ofReal_ne_top
-
 theorem bridgeStep_markov {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ} (hc : Continuous ψ)
     (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) (s t : ℝ≥0) :
     IsMarkovKernel (bridgeStep (potentialWeight ψ) s t) := by
@@ -4924,17 +4604,6 @@ theorem compensated_projection_moments (μ : Measure (EuclideanSpace ℝ ι)) [I
   · rw [variance_add_prod hf hg, variance_const_mul, variance_const_mul, hc, one_mul, hv]
     norm_num [L]
 
-/-- Pushing the compensated increment pair forward by addition recovers
-the prescribed conditional increment distribution. -/
-theorem compensatedKernel_sum {α : Type*} [MeasurableSpace α]
-    (κ : Kernel α (EuclideanSpace ℝ ι)) [IsMarkovKernel κ] (R : α → Matrix ι ι ℝ)
-    (hR : ∀ i j, Measurable (fun a => R a i j)) (hpos : ∀ a, (R a).PosSemidef)
-    (a : α) :
-    ((compensatedKernel κ R hR hpos) a).map (fun p => p.1 + p.2) = κ a := by
-  rw [compensatedKernel, Kernel.map_apply _ measurable_compensatedPair,
-    Kernel.prod_apply, Measure.map_map (by fun_prop) measurable_compensatedPair]
-  simp [Function.comp_def]
-
 /-- Covariance deficit after splitting an increment in half. -/
 noncomputable def covarianceDeficit (δ : ℝ) (μ : Measure (EuclideanSpace ℝ ι)) : Matrix ι ι ℝ :=
   δ • 1 - (4⁻¹ : ℝ) • Matrix.of (fun i j => cov[fun x => x i, fun x => x j; μ])
@@ -5200,40 +4869,6 @@ theorem martingale_phase_step {Ω : Type*} {m₀ : MeasurableSpace Ω}
   rw [he, norm_mul, hPn, one_mul]
   exact phase_remainder_le _
 
-/-- Finite-time characteristic-function estimate for real projections of a martingale.
-The conditional variance of every projected increment is equal to the same scalar. -/
-theorem martingale_phase_bound {Ω : Type*} {m₀ : MeasurableSpace Ω}
-    (μ : Measure Ω) [IsProbabilityMeasure μ] (N : ℕ) (m : ℕ → MeasurableSpace Ω)
-    (S D : ℕ → Ω → ℝ) (v : ℝ) (hv : |1 - v / 2| ≤ 1)
-    (hzero : S 0 =ᵐ[μ] fun _ => 0)
-    (hadd : ∀ k < N, S (k+1) =ᵐ[μ] fun ω => S k ω + D k ω)
-    (hm : ∀ k < N, m k ≤ m₀) (hS : ∀ k < N, Measurable[m k] (S k))
-    (hD : ∀ k < N, Integrable (D k) μ)
-    (hD2 : ∀ k < N, Integrable (fun ω => D k ω ^ 2) μ)
-    (hD3 : ∀ k < N, Integrable (fun ω => |D k ω| ^ 3) μ)
-    (hmean : ∀ k < N, μ[D k | m k] =ᵐ[μ] fun _ => 0)
-    (hvar : ∀ k < N, μ[fun ω => D k ω ^ 2 | m k] =ᵐ[μ] fun _ => v) :
-    ‖(∫ ω, Complex.exp ((S N ω : ℂ) * Complex.I) ∂μ) - (1 - (v : ℂ)/2)^N‖ ≤
-      4 * ∑ k ∈ Finset.range N, ∫ ω, |D k ω| ^ 3 ∂μ := by
-  rw [Finset.mul_sum]
-  apply phase_recurrence_bound (fun k => ∫ ω, Complex.exp ((S k ω : ℂ) * Complex.I) ∂μ)
-  · calc
-      _ = ∫ _ : Ω, (1 : ℂ) ∂μ := by
-        apply integral_congr_ae
-        filter_upwards [hzero] with ω hω
-        simp [hω]
-      _ = 1 := by simp
-  · exact_mod_cast (show ‖1 - v / 2‖ ≤ 1 from hv)
-  · intro k hk
-    have heq : (∫ ω, Complex.exp ((S (k+1) ω : ℂ) * Complex.I) ∂μ) =
-        ∫ ω, Complex.exp (((S k ω + D k ω : ℝ) : ℂ) * Complex.I) ∂μ := by
-      apply integral_congr_ae
-      filter_upwards [hadd k hk] with ω hω
-      rw [hω]
-    rw [heq]
-    exact martingale_phase_step μ (hm k hk) (hS k hk) (hD k hk) (hD2 k hk) (hD3 k hk)
-      (hmean k hk) (hvar k hk)
-
 /-- Passing a triangular-array estimate to the Gaussian characteristic-function limit. -/
 theorem tendsto_gaussian_phase_of_bound {a : ℕ → ℂ} {e : ℕ → ℝ} (v : ℝ)
     (he : Tendsto e atTop (𝓝 0))
@@ -5251,41 +4886,6 @@ theorem tendsto_gaussian_phase_of_bound {a : ℕ → ℂ} {e : ℕ → ℝ} (v :
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds he
       (.of_forall fun _ => norm_nonneg _) h
   simpa using hdiff.add hb
-
-/-- Scalar characteristic-function CLT for triangular arrays of martingale increments.
-The spaces can vary by row. Apply to the projection of each vector increment onto the
-chosen Fourier frequency; its total variance `v` includes the frequency factor. -/
-theorem martingale_phase_clt {Ω : ℕ → Type*} [M : ∀ n, MeasurableSpace (Ω n)]
-    (μ : ∀ n, Measure (Ω n)) [∀ n, IsProbabilityMeasure (μ n)]
-    (m : ∀ n, ℕ → MeasurableSpace (Ω n)) (S D : ∀ n, ℕ → Ω n → ℝ)
-    {v : ℝ} (hv : 0 ≤ v)
-    (hzero : ∀ n, S n 0 =ᵐ[μ n] fun _ => 0)
-    (hadd : ∀ n k, k < n → S n (k+1) =ᵐ[μ n] fun ω => S n k ω + D n k ω)
-    (hm : ∀ n k, k < n → m n k ≤ M n)
-    (hS : ∀ n k, k < n → Measurable[m n k] (S n k))
-    (hD : ∀ n k, k < n → Integrable (D n k) (μ n))
-    (hD2 : ∀ n k, k < n → Integrable (fun ω => D n k ω ^ 2) (μ n))
-    (hD3 : ∀ n k, k < n → Integrable (fun ω => |D n k ω| ^ 3) (μ n))
-    (hmean : ∀ n k, k < n → (μ n)[D n k | m n k] =ᵐ[μ n] fun _ => 0)
-    (hvar : ∀ n k, k < n → (μ n)[fun ω => D n k ω ^ 2 | m n k] =ᵐ[μ n] fun _ => v / n)
-    (hsmall : Tendsto (fun n => ∑ k ∈ Finset.range n, ∫ ω, |D n k ω|^3 ∂μ n)
-      atTop (𝓝 0)) :
-    Tendsto (fun n => ∫ ω, Complex.exp ((S n n ω : ℂ) * Complex.I) ∂μ n)
-      atTop (𝓝 (Complex.exp (-(v : ℂ)/2))) := by
-  apply tendsto_gaussian_phase_of_bound (e := fun n =>
-    4 * ∑ k ∈ Finset.range n, ∫ ω, |D n k ω|^3 ∂μ n) v
-  · simpa using hsmall.const_mul 4
-  · have hn : ∀ᶠ n : ℕ in atTop, v + 1 ≤ (n : ℝ) :=
-      tendsto_natCast_atTop_atTop.eventually_ge_atTop (v + 1)
-    filter_upwards [hn] with n hn
-    have hnpos : 0 < (n : ℝ) := by linarith
-    have hq : |1 - v / n / 2| ≤ 1 := by
-      have hle : v / n ≤ 1 := (div_le_one hnpos).mpr (by linarith)
-      have hge := div_nonneg hv hnpos.le
-      rw [abs_le]
-      constructor <;> linarith
-    exact martingale_phase_bound (μ n) n (m n) (S n) (D n) (v / n) hq
-      (hzero n) (hadd n) (hm n) (hS n) (hD n) (hD2 n) (hD3 n) (hmean n) (hvar n)
 
 end G54
 
@@ -5976,12 +5576,6 @@ theorem twoGaussians_unconditional : TwoGaussians := by
 end G54
 
 end ModRelay
-
-/-- **Green's Problem 54 (Talagrand's convexity conjecture), conditional on a weak form of
-Caffarelli's contraction theorem and on the Lipschitz image lemma.** -/
-theorem OMA.solution_conditional (hC : G54.CaffarelliContraction)
-    (hL : G54.GaussianLipschitzImage) : type_of% @Green54.green_54 :=
-  G54.green54_of_caffarelli_lipschitzImage hC hL
 
 /-- The ten-fold sumset contains a compact convex subset of Gaussian measure at least `0.01`. -/
 theorem OMA.solution : type_of% @Green54.green_54 := by

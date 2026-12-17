@@ -9,12 +9,10 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (one_add_pow_dvd_of_odd_mul)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1
   (fact_pos cop2 dvd_two_mul_of_src two_src le_fact_of_sq)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H3_R1 (mem_S_of)
-set_option maxRecDepth 16000 in
 theorem source_mem {n r c : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (m : r∈n.primeFactors) (pc : c.Prime) (c2 : c≠2) (d : c∣1+r^n.factorization r) :
     c∈n.primeFactors :=
   Nat.mem_primeFactors.mpr ⟨pc,(cop2 pc c2).dvd_of_dvd_mul_left (dvd_two_mul_of_src h m d),h.2.ne'⟩
-set_option maxRecDepth 16000 in
 theorem simple {n r : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (pair : S={17,29})
     (mr : r∈n.primeFactors) (r2 : r≠2) (r17 : r≠17) (r29 : r≠29) : n.factorization r=1 := by
@@ -23,7 +21,6 @@ theorem simple {n r : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   by_contra ne
   have ins := (spec r).mpr ⟨pr,r2,(pr.pow_dvd_iff_le_factorization h.2.ne').mpr (by omega)⟩
   simp [pair,r17,r29] at ins
-set_option maxRecDepth 16000 in
 theorem phase17 {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) : n.factorization 17%4=2 := by
@@ -35,7 +32,6 @@ theorem phase17 {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     rcases (padicValNat_dvd_iff 2 _).mp d with z|le <;> omega
   norm_num at d2 n4
   omega
-set_option maxRecDepth 16000 in
 theorem support {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -146,50 +142,18 @@ theorem c2 : Nat.Prime 2 := by norm_num
 theorem c3 : Nat.Prime 3 := by norm_num
 theorem c5 : Nat.Prime 5 := by norm_num
 theorem c7 : Nat.Prime 7 := by norm_num
-theorem c11 : Nat.Prime 11 := by norm_num
 theorem c17 : Nat.Prime 17 := by norm_num
 theorem c19 : Nat.Prime 19 := by norm_num
 theorem c53 : Nat.Prime 53 := by norm_num
-theorem c331 : Nat.Prime 331 := by norm_num
 theorem c421 : Nat.Prime 421 := by norm_num
 theorem c10753 : Nat.Prime 10753 := by norm_num
 theorem c26209 : Nat.Prime 26209 := by norm_num
 theorem c47809 : Nat.Prime 47809 := by norm_num
 theorem c58369 : Nat.Prime 58369 := by norm_num
 theorem c95617 : Nat.Prime 95617 := by norm_num
-set_option maxRecDepth 32768 in
-theorem c353641 : Nat.Prime 353641 := by
-  apply certify 353641 11 19 [2,2,2,3,5,7,421] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,3,5,7,421]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=421 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c5
-    · exact c7
-    · exact c421
-  · decide +kernel
-set_option maxRecDepth 32768 in
-theorem c428033 : Nat.Prime 428033 := by
-  apply certify 428033 3 19 [2,2,2,2,2,2,2,2,2,2,2,11,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,11,19]:List ℕ), q=2 ∨ q=11 ∨ q=19 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact c2
-    · exact c11
-    · exact c19
-  · decide +kernel
-set_option maxRecDepth 32768 in
-theorem c561377 : Nat.Prime 561377 := by
-  apply certify 561377 3 20 [2,2,2,2,2,53,331] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,53,331]:List ℕ), q=2 ∨ q=53 ∨ q=331 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact c2
-    · exact c53
-    · exact c331
-  · decide +kernel
-set_option maxRecDepth 32768 in
+theorem c353641 : Nat.Prime 353641 := by norm_num
+theorem c428033 : Nat.Prime 428033 := by norm_num
+theorem c561377 : Nat.Prime 561377 := by norm_num
 theorem c125123236840173674393761 : Nat.Prime 125123236840173674393761 := by
   apply certify 125123236840173674393761 19 77 [2,2,2,2,2,3,5,7,17,421,26209,353641,561377] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q hq
@@ -214,8 +178,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (one_add_pow_dvd_of_odd_mul)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1
   (dvd_two_mul_of_src two_src le_fact_of_sq)
 open OMA.Fixed1729Certs
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 800000 in
 private theorem double_if_absent {e d r : ℕ} (de : d∣e) (hit : r∣1+29^d)
     (ban : ¬r∣1+29^e) : 2*d∣e := by
   obtain ⟨k,eq⟩ := de
@@ -299,22 +261,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (one_add_pow_dvd_of_odd_mul prod_eq_two_mul exists_prime_mod3 two_dvd_of_isUnitaryPerfect)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1
   (fact2_eq dvd_two_mul_of_src le_fact_of_sq pmod_two_even)
-set_option maxRecDepth 16000 in
-private theorem lone_red {N p : ℕ} (mp : p%3=2) (prime : p.Prime) (mn : N%3=2)
-    (unique : ∀c : ℕ,c.Prime → c∣N → c%3=2 → c=p) : Odd (N.factorization p) := by
-  rw [Nat.odd_iff]
-  by_contra ne
-  have ev : N.factorization p%2=0 := by omega
-  have pe := pmod_two_even mp ev
-  have co : (ordCompl[p] N)%3=2 := by
-    have step := congrArg (fun x : ℕ => x%3) (Nat.ordProj_mul_ordCompl_eq_self N p)
-    change (p^N.factorization p*(ordCompl[p] N))%3=N%3 at step
-    rw [Nat.mul_mod,pe,one_mul,Nat.mod_mod,mn] at step
-    exact step
-  obtain ⟨c,pc,dc,mc⟩ := exists_prime_mod3 _ co
-  have eq := unique c pc (dc.trans (Nat.ordCompl_dvd N p)) mc
-  exact (Nat.not_dvd_ordCompl prime (show N≠0 by omega)) (eq ▸ dc)
-set_option maxRecDepth 16000 in
 theorem no29binary {a : ℕ} (ha : a%8=4) : ¬29∣1+2^a := by
   have d4 : 4∣a := by omega
   obtain ⟨k,ek⟩ := d4
@@ -326,7 +272,6 @@ theorem no29binary {a : ℕ} (ha : a%8=4) : ¬29∣1+2^a := by
   change ((2:ZMod 29)^a)^7=(-1:ZMod 29)^7 at p7
   rw [←pow_mul,ek,show 4*k*7=28*k by ring,pow_mul,show (2:ZMod 29)^28=1 by decide,one_pow] at p7
   exact (by decide : (1:ZMod 29)≠(-1)^7) p7
-set_option maxRecDepth 16000 in
 theorem no17source29 {e : ℕ} (dv : 16∣e) : ¬17∣1+29^e := by
   obtain ⟨k,eq⟩ := dv
   have md : 29^e ≡ 1 [MOD 17] := by
@@ -335,90 +280,12 @@ theorem no17source29 {e : ℕ} (dv : 16∣e) : ¬17∣1+29^e := by
   intro d
   have abs := (md.add_left 1).symm.trans (Nat.modEq_zero_iff_dvd.mpr d)
   exact (by decide : ¬17∣1+1) (Nat.modEq_zero_iff_dvd.mp abs)
-set_option maxRecDepth 16000 in
-theorem source_parities {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
-    (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
-    (uq : ∀r∈n.primeFactors,r%3=2 → n.factorization r%2=1 → r=q)
-    (ha : padicValNat 2 n%8=4) (no5bin : ¬5∣2^padicValNat 2 n+1) :
-    Odd ((1+2^n.factorization 2).factorization 17) ∧
-      Odd ((1+17^n.factorization 17).factorization 29) := by
-  obtain ⟨pair,rfl,_,_,five,_,_⟩ := support h spec card m17 v q9 uq
-  rw [←fact2_eq] at ha no5bin
-  have red (r : ℕ) (pr : r.Prime) (dr : r∈n.primeFactors) (mr : r%3=2) :
-      r=2 ∨ r=5 ∨ r=17 ∨ r=29 := by
-    by_contra! off
-    have one := simple h spec pair dr off.1 off.2.2.1 off.2.2.2
-    exact off.2.1 (uq r dr mr (by rw [one]))
-  have pf2 : 2∈n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two,two_dvd_of_isUnitaryPerfect h,h.2.ne'⟩
-  have pf17 : 17∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).mp m17).2.2,h.2.ne'⟩
-  have n29 := no29binary ha
-  constructor
-  · have residue := pmod_two_even (q:=2) (e:=n.factorization 2) (by decide) (by omega)
-    apply lone_red (by decide) (by decide) (by omega)
-    intro c pc dc mc
-    have n2 : c≠2 := by
-      rintro rfl
-      have even : 2∣2^n.factorization 2 := dvd_pow_self _ (by omega)
-      omega
-    rcases red c pc (source_mem h pf2 pc n2 dc) mc with rfl|rfl|rfl|rfl
-    · contradiction
-    · exact (no5bin (by rwa [add_comm] at dc)).elim
-    · rfl
-    · exact (n29 dc).elim
-  · let F := 1+17^n.factorization 17
-    let H := F/10
-    have ph := phase17 h spec m17 v
-    have ten : 10∣F := (by decide : 10∣1+17^2).trans (one_add_pow_dvd_of_odd_mul ph)
-    have eq : 10*H=F := Nat.mul_div_cancel' ten
-    have pos : F≠0 := by dsimp [F]; positivity
-    have hn : H≠0 := by intro z; simp [z] at eq; omega
-    have all := pmod_two_even (q:=17) (e:=n.factorization 17) (by decide) (by omega)
-    have m3 : H%3=2 := by
-      have r : F%3=2 := by dsimp [F]; omega
-      rw [←eq,Nat.mul_mod] at r
-      simpa using r
-    have no2 : ¬2∣H := by
-      intro d
-      have four : 4∣F := eq ▸ (show 4∣10*H from mul_dvd_mul (by decide : 2∣10) d)
-      have r : 17^n.factorization 17 ≡ 1 [MOD 4] := by
-        simpa using (show 17 ≡ 1 [MOD 4] by decide).pow (n.factorization 17)
-      change 17^n.factorization 17%4=1 at r
-      dsimp [F] at four
-      omega
-    have no5 : ¬5∣H := by
-      intro d
-      have hit : 5*5∣F := eq ▸ (show 5*5∣10*H from mul_dvd_mul (by decide : 5∣10) d)
-      have bound := le_fact_of_sq h.2.ne' (by decide : Nat.Prime 5) (by decide)
-        (dvd_two_mul_of_src h pf17 hit)
-      omega
-    have no17 : ¬17∣F := by
-      intro hit
-      have d : 17∣17^n.factorization 17 := dvd_pow_self _ (by omega)
-      dsimp [F] at hit
-      omega
-    have odd : Odd (H.factorization 29) := by
-      apply lone_red (by decide) (by decide) m3
-      intro c pc dc mc
-      have nc : c≠2 := fun en => no2 (en ▸ dc)
-      have src : c∣F := dc.trans (eq ▸ (dvd_mul_left H 10))
-      rcases red c pc (source_mem h pf17 pc nc src) mc with rfl|rfl|rfl|rfl
-      · contradiction
-      · exact (no5 dc).elim
-      · exact (no17 src).elim
-      · rfl
-    change Odd (F.factorization 29)
-    rw [←eq,Nat.factorization_mul (by decide) hn,Finsupp.add_apply,
-      Nat.factorization_eq_zero_of_not_dvd (by decide : ¬29∣10),zero_add]
-    exact odd
 end OMA.Fixed1729
 end
 
 section
 namespace OMA.Fixed1729
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq)
-set_option maxRecDepth 16000 in
 theorem lift_index {p b d t : ℕ} (pp : p.Prime) (p2 : p≠2)
     (ot : Odd t) (dp : 0<d) (hit : p∣b^d+1) (base : ¬p∣b^d)
     (once : padicValNat p (b^d+1)=1) (ind : ¬p∣d) :
@@ -427,30 +294,6 @@ theorem lift_index {p b d t : ℕ} (pp : p.Prime) (p2 : p≠2)
   have lte := padicValNat.pow_add_pow (pp.odd_of_ne_two p2) hit base ot
   rw [pow_mul,add_comm 1,padicValNat.mul dp.ne' ot.pos.ne',padicValNat.eq_zero_of_not_dvd ind,zero_add]
   simpa only [one_pow,once] using lte
-set_option maxRecDepth 16000 in
-theorem cross_indices {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
-    (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
-    (uq : ∀r∈n.primeFactors,r%3=2 → n.factorization r%2=1 → r=q)
-    (ha : padicValNat 2 n%8=4) (no5bin : ¬5∣2^padicValNat 2 n+1) :
-    Even (padicValNat 17 (padicValNat 2 n)) ∧ Even (padicValNat 29 (n.factorization 17)) := by
-  obtain ⟨oa,ob⟩ := source_parities h spec card m17 v q9 uq ha no5bin
-  rw [fact2_eq,Nat.factorization_def _ (by decide : Nat.Prime 17)] at oa
-  rw [Nat.factorization_def _ (by decide : Nat.Prime 29)] at ob
-  have ph := phase17 h spec m17 v
-  have aeq : padicValNat 2 n=4*(2*(padicValNat 2 n/8)+1) := by omega
-  have beq : n.factorization 17=2*(2*(n.factorization 17/4)+1) := by omega
-  have la := lift_index (b:=2) (d:=4) (by decide : Nat.Prime 17) (by decide)
-    (show Odd (2*(padicValNat 2 n/8)+1) from ⟨_,rfl⟩) (by decide) (by decide) (by decide)
-    (by decide +kernel) (by decide)
-  have lb := lift_index (b:=17) (d:=2) (by decide : Nat.Prime 29) (by decide)
-    (show Odd (2*(n.factorization 17/4)+1) from ⟨_,rfl⟩) (by decide) (by decide) (by decide)
-    (by decide +kernel) (by decide)
-  rw [←aeq] at la
-  rw [←beq] at lb
-  rw [la,Nat.odd_iff] at oa
-  rw [lb,Nat.odd_iff] at ob
-  exact ⟨Nat.even_iff.mpr (by omega),Nat.even_iff.mpr (by omega)⟩
 end OMA.Fixed1729
 end
 
@@ -460,8 +303,6 @@ open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (prod_eq_two_mul one_add_pow_dvd_of_odd_mul two_dvd_of_isUnitaryPerfect)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq fact_pos)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 theorem index_exclusions {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -488,8 +329,6 @@ theorem index_exclusions {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPe
     have lift : 1+17^58∣1+17^n.factorization 17 := one_add_pow_dvd_of_odd_mul (by omega)
     exact die 4908077 (source_mem h pf17 (by norm_num) (by decide)
       ((by decide +kernel : 4908077∣1+17^58).trans lift)) (by decide) (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 theorem exact_ledger {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -570,72 +409,6 @@ namespace OMA.Fixed1729
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (prod_eq_two_mul two_dvd_of_isUnitaryPerfect)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq fact_pos)
-set_option maxRecDepth 16000 in
-private theorem another_odd_source {n b c : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (mb : b∈n.primeFactors) (nc : ¬c∣2) (even : Even (n.factorization c))
-    (odd : Odd ((1+b^n.factorization b).factorization c)) :
-    ∃r∈n.primeFactors,r≠b ∧ Odd ((1+r^n.factorization r).factorization c) := by
-  let f (r : ℕ) := (1+r^n.factorization r).factorization c
-  have vals := congrArg (fun z : ℕ => z.factorization c) (prod_eq_two_mul h)
-  change (∏r∈n.primeFactors,(1+r^n.factorization r)).factorization c=(2*n).factorization c at vals
-  rw [Nat.factorization_prod_apply (fun i _ => by positivity),Nat.factorization_mul (by decide) h.2.ne',
-    Finsupp.add_apply,Nat.factorization_eq_zero_of_not_dvd nc,zero_add] at vals
-  change ∑r∈n.primeFactors,f r=n.factorization c at vals
-  by_contra no
-  have es : Even (∑r∈n.primeFactors.erase b,f r) := Finset.even_sum f (by
-    intro r hr
-    rcases Finset.mem_erase.mp hr with ⟨ne,mem⟩
-    exact Nat.not_odd_iff_even.mp (fun o => no ⟨r,mem,ne,o⟩))
-  have bad := es.add_odd odd
-  change Odd ((∑r∈n.primeFactors.erase b,f r)+f b) at bad
-  rw [Finset.sum_erase_add _ _ mb,vals] at bad
-  exact (Nat.not_even_iff_odd.mpr bad) even
-set_option maxRecDepth 16000 in
-private theorem odd_dvd {c N : ℕ} (odd : Odd (N.factorization c)) : c∣N := by
-  by_contra ne
-  rw [Nat.factorization_eq_zero_of_not_dvd ne] at odd
-  exact (by decide : ¬Odd (0:ℕ)) odd
-set_option maxRecDepth 16000 in
-theorem required_suppliers {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
-    (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
-    (uq : ∀r∈n.primeFactors,r%3=2 → n.factorization r%2=1 → r=q)
-    (ha : padicValNat 2 n%8=4) (no5bin : ¬5∣2^padicValNat 2 n+1) :
-    ∀c∈({17,29}:Finset ℕ),∃r∈n.primeFactors,r∉({2,3,5,17,29}:Finset ℕ) ∧
-      r%3=1 ∧ n.factorization r=1 ∧ Odd ((r+1).factorization c) := by
-  have both := source_parities h spec card m17 v q9 uq ha no5bin
-  have exp29 := exponent29 h spec card m17 v q9 uq
-  obtain ⟨pair,rfl,p29,_,_,even29,_⟩ := support h spec card m17 v q9 uq
-  have pf2 : 2∈n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two,two_dvd_of_isUnitaryPerfect h,h.2.ne'⟩
-  have pf17 : 17∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).mp m17).2.2,h.2.ne'⟩
-  have even17 : Even (n.factorization 17) := Nat.even_iff.mpr (by have ph := phase17 h spec m17 v; omega)
-  have evenSelf (p : ℕ) (m : p∈n.primeFactors) : ¬p∣1+p^n.factorization p := by
-    have pp := Nat.prime_of_mem_primeFactors m
-    have pos := fact_pos m
-    exact fun dg => pp.not_dvd_one ((Nat.dvd_add_iff_left (dvd_pow_self p (by omega))).mpr dg)
-  have cross17 := no17source29 ((by decide : 16∣1024).trans exp29)
-  have cross29 := no29binary (a:=n.factorization 2) (by rwa [fact2_eq])
-  have finish (c p : ℕ) (pc : c=17 ∨ c=29) (mp : p∈n.primeFactors)
-      (p2 : p≠2) (p17 : p≠17) (p29 : p≠29) (od : Odd ((1+p^n.factorization p).factorization c)) :
-      ∃r∈n.primeFactors,r∉({2,3,5,17,29}:Finset ℕ) ∧ r%3=1 ∧ n.factorization r=1 ∧ Odd ((r+1).factorization c) := by
-    have one := simple h spec pair mp p2 p17 p29
-    rw [one,pow_one,add_comm 1] at od
-    have div := odd_dvd od
-    have p3 : p≠3 := by rintro rfl; rcases pc with rfl|rfl <;> norm_num at div
-    have p5 : p≠5 := by rintro rfl; rcases pc with rfl|rfl <;> norm_num at div
-    have vz : ¬3∣p := fun d => p3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three (Nat.prime_of_mem_primeFactors mp)).mp d).symm
-    have rr : p%3≠2 := fun two => p5 (uq p mp two (by rw [one]))
-    exact ⟨p,mp,by simp [p2,p3,p5,p17,p29],by omega,one,od⟩
-  intro c hc
-  rcases Finset.mem_insert.mp hc with rfl|last
-  · obtain ⟨p,mp,p2,od⟩ := another_odd_source h pf2 (by decide : ¬17∣2) even17 both.1
-    have d := odd_dvd od
-    exact finish 17 p (Or.inl rfl) mp p2 (fun e => evenSelf 17 pf17 (e ▸ d)) (fun e => cross17 (e ▸ d)) od
-  · obtain rfl := Finset.mem_singleton.mp last
-    obtain ⟨p,mp,p17,od⟩ := another_odd_source h pf17 (by decide : ¬29∣2) even29 both.2
-    have d := odd_dvd od
-    exact finish 29 p (Or.inr rfl) mp (fun e => cross29 (e ▸ d)) p17 (fun e => evenSelf 29 p29 (e ▸ d)) od
 end OMA.Fixed1729
 end
 
@@ -706,1117 +479,11 @@ private theorem p2 : Nat.Prime 2 := by norm_num
 private theorem p3 : Nat.Prime 3 := by norm_num
 private theorem p5 : Nat.Prime 5 := by norm_num
 private theorem p7 : Nat.Prime 7 := by norm_num
-private theorem p11 : Nat.Prime 11 := by norm_num
-private theorem p13 : Nat.Prime 13 := by norm_num
 private theorem p17 : Nat.Prime 17 := by norm_num
-private theorem p19 : Nat.Prime 19 := by norm_num
-private theorem p23 : Nat.Prime 23 := by norm_num
 private theorem p29 : Nat.Prime 29 := by norm_num
 private theorem p31 : Nat.Prime 31 := by norm_num
-private theorem p37 : Nat.Prime 37 := by norm_num
-private theorem p41 : Nat.Prime 41 := by norm_num
-private theorem p43 : Nat.Prime 43 := by norm_num
-private theorem p47 : Nat.Prime 47 := by norm_num
-private theorem p53 : Nat.Prime 53 := by norm_num
-private theorem p59 : Nat.Prime 59 := by norm_num
 private theorem p61 : Nat.Prime 61 := by norm_num
-private theorem p71 : Nat.Prime 71 := by norm_num
-private theorem p73 : Nat.Prime 73 := by norm_num
-private theorem p79 : Nat.Prime 79 := by norm_num
-private theorem p83 : Nat.Prime 83 := by norm_num
-private theorem p89 : Nat.Prime 89 := by norm_num
-private theorem p97 : Nat.Prime 97 := by norm_num
-private theorem p101 : Nat.Prime 101 := by norm_num
-private theorem p103 : Nat.Prime 103 := by norm_num
-private theorem p107 : Nat.Prime 107 := by norm_num
-private theorem p109 : Nat.Prime 109 := by norm_num
-private theorem p113 : Nat.Prime 113 := by norm_num
-private theorem p131 : Nat.Prime 131 := by norm_num
-private theorem p137 : Nat.Prime 137 := by norm_num
-private theorem p139 : Nat.Prime 139 := by norm_num
-private theorem p149 : Nat.Prime 149 := by norm_num
-private theorem p151 : Nat.Prime 151 := by norm_num
-private theorem p163 : Nat.Prime 163 := by norm_num
-private theorem p167 : Nat.Prime 167 := by norm_num
-private theorem p173 : Nat.Prime 173 := by norm_num
-private theorem p179 : Nat.Prime 179 := by norm_num
-private theorem p181 : Nat.Prime 181 := by norm_num
-private theorem p191 : Nat.Prime 191 := by norm_num
-private theorem p193 : Nat.Prime 193 := by norm_num
-private theorem p199 : Nat.Prime 199 := by norm_num
 private theorem p223 : Nat.Prime 223 := by norm_num
-private theorem p227 : Nat.Prime 227 := by norm_num
-private theorem p229 : Nat.Prime 229 := by norm_num
-private theorem p233 : Nat.Prime 233 := by norm_num
-private theorem p239 : Nat.Prime 239 := by norm_num
-private theorem p241 : Nat.Prime 241 := by norm_num
-private theorem p251 : Nat.Prime 251 := by norm_num
-private theorem p257 : Nat.Prime 257 := by norm_num
-private theorem p277 : Nat.Prime 277 := by norm_num
-private theorem p281 : Nat.Prime 281 := by norm_num
-private theorem p347 : Nat.Prime 347 := by norm_num
-private theorem p349 : Nat.Prime 349 := by norm_num
-private theorem p353 : Nat.Prime 353 := by norm_num
-private theorem p359 : Nat.Prime 359 := by norm_num
-private theorem p367 : Nat.Prime 367 := by norm_num
-private theorem p379 : Nat.Prime 379 := by norm_num
-private theorem p383 : Nat.Prime 383 := by norm_num
-private theorem p397 : Nat.Prime 397 := by norm_num
-private theorem p409 : Nat.Prime 409 := by norm_num
-private theorem p431 : Nat.Prime 431 := by norm_num
-private theorem p439 : Nat.Prime 439 := by norm_num
-private theorem p443 : Nat.Prime 443 := by norm_num
-private theorem p449 : Nat.Prime 449 := by norm_num
-private theorem p461 : Nat.Prime 461 := by norm_num
-private theorem p479 : Nat.Prime 479 := by norm_num
-private theorem p509 : Nat.Prime 509 := by norm_num
-private theorem p563 : Nat.Prime 563 := by norm_num
-private theorem p587 : Nat.Prime 587 := by norm_num
-private theorem p599 : Nat.Prime 599 := by norm_num
-private theorem p709 : Nat.Prime 709 := by norm_num
-private theorem p739 : Nat.Prime 739 := by norm_num
-private theorem p761 : Nat.Prime 761 := by norm_num
-private theorem p811 : Nat.Prime 811 := by norm_num
-private theorem p857 : Nat.Prime 857 := by norm_num
-private theorem p877 : Nat.Prime 877 := by norm_num
-private theorem p967 : Nat.Prime 967 := by norm_num
-private theorem p991 : Nat.Prime 991 := by norm_num
-private theorem p1039 : Nat.Prime 1039 := by norm_num
-private theorem p1109 : Nat.Prime 1109 := by norm_num
-private theorem p1129 : Nat.Prime 1129 := by norm_num
-private theorem p1231 : Nat.Prime 1231 := by norm_num
-private theorem p1399 : Nat.Prime 1399 := by norm_num
-private theorem p1483 : Nat.Prime 1483 := by norm_num
-private theorem p1609 : Nat.Prime 1609 := by norm_num
-private theorem p1759 : Nat.Prime 1759 := by norm_num
-private theorem p2027 : Nat.Prime 2027 := by norm_num
-private theorem p2243 : Nat.Prime 2243 := by norm_num
-private theorem p2393 : Nat.Prime 2393 := by norm_num
-private theorem p2719 : Nat.Prime 2719 := by norm_num
-private theorem p3137 : Nat.Prime 3137 := by norm_num
-private theorem p3361 : Nat.Prime 3361 := by norm_num
-private theorem p3691 : Nat.Prime 3691 := by norm_num
-private theorem p3739 : Nat.Prime 3739 := by norm_num
-private theorem p4241 : Nat.Prime 4241 := by norm_num
-private theorem p4259 : Nat.Prime 4259 := by norm_num
-private theorem p4337 : Nat.Prime 4337 := by norm_num
-private theorem p4457 : Nat.Prime 4457 := by norm_num
-private theorem p5503 : Nat.Prime 5503 := by norm_num
-private theorem p5647 : Nat.Prime 5647 := by norm_num
-private theorem p6211 : Nat.Prime 6211 := by norm_num
-private theorem p6271 : Nat.Prime 6271 := by norm_num
-private theorem p6689 : Nat.Prime 6689 := by norm_num
-private theorem p7207 : Nat.Prime 7207 := by norm_num
-private theorem p7451 : Nat.Prime 7451 := by norm_num
-private theorem p7547 : Nat.Prime 7547 := by norm_num
-private theorem p8017 : Nat.Prime 8017 := by norm_num
-private theorem p11863 : Nat.Prime 11863 := by norm_num
-private theorem p11941 : Nat.Prime 11941 := by norm_num
-private theorem p12149 : Nat.Prime 12149 := by norm_num
-private theorem p12527 : Nat.Prime 12527 := by norm_num
-private theorem p12547 : Nat.Prime 12547 := by norm_num
-private theorem p15817 : Nat.Prime 15817 := by norm_num
-private theorem p16069 : Nat.Prime 16069 := by norm_num
-private theorem p17551 : Nat.Prime 17551 := by norm_num
-private theorem p20983 : Nat.Prime 20983 := by norm_num
-private theorem p21943 : Nat.Prime 21943 := by norm_num
-private theorem p22811 : Nat.Prime 22811 := by norm_num
-private theorem p26731 : Nat.Prime 26731 := by norm_num
-private theorem p29527 : Nat.Prime 29527 := by norm_num
-private theorem p29803 : Nat.Prime 29803 := by norm_num
-private theorem p34019 : Nat.Prime 34019 := by norm_num
-private theorem p35381 : Nat.Prime 35381 := by norm_num
-private theorem p39239 : Nat.Prime 39239 := by norm_num
-private theorem p42179 : Nat.Prime 42179 := by norm_num
-private theorem p42299 : Nat.Prime 42299 := by norm_num
-private theorem p44839 : Nat.Prime 44839 := by norm_num
-private theorem p50417 : Nat.Prime 50417 := by norm_num
-private theorem p54751 : Nat.Prime 54751 := by norm_num
-private theorem p65777 : Nat.Prime 65777 := by norm_num
-private theorem p70573 : Nat.Prime 70573 := by norm_num
-private theorem p74167 : Nat.Prime 74167 := by norm_num
-private theorem p74719 : Nat.Prime 74719 := by norm_num
-private theorem p83449 : Nat.Prime 83449 := by norm_num
-private theorem p89527 : Nat.Prime 89527 := by norm_num
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p90353 : Nat.Prime 90353 := by
-  apply certify 90353 3 17 [2,2,2,2,5647] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,5647]:List ℕ), q=2 ∨ q=5647 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p5647
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p91243 : Nat.Prime 91243 := by
-  apply certify 91243 5 17 [2,3,3,37,137] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,37,137]:List ℕ), q=2 ∨ q=3 ∨ q=37 ∨ q=137 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p37
-    · exact p137
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p94903 : Nat.Prime 94903 := by
-  apply certify 94903 3 17 [2,3,15817] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,15817]:List ℕ), q=2 ∨ q=3 ∨ q=15817 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p15817
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p96497 : Nat.Prime 96497 := by
-  apply certify 96497 3 17 [2,2,2,2,37,163] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,37,163]:List ℕ), q=2 ∨ q=37 ∨ q=163 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p37
-    · exact p163
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p101377 : Nat.Prime 101377 := by
-  apply certify 101377 5 17 [2,2,2,2,2,2,2,2,2,2,3,3,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,11]:List ℕ), q=2 ∨ q=3 ∨ q=11 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p111799 : Nat.Prime 111799 := by
-  apply certify 111799 7 17 [2,3,3,6211] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,6211]:List ℕ), q=2 ∨ q=3 ∨ q=6211 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p6211
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p138157 : Nat.Prime 138157 := by
-  apply certify 138157 2 18 [2,2,3,29,397] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,29,397]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=397 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p397
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p160453 : Nat.Prime 160453 := by
-  apply certify 160453 2 18 [2,2,3,3,4457] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,3,4457]:List ℕ), q=2 ∨ q=3 ∨ q=4457 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p4457
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p167863 : Nat.Prime 167863 := by
-  apply certify 167863 3 18 [2,3,101,277] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,101,277]:List ℕ), q=2 ∨ q=3 ∨ q=101 ∨ q=277 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p101
-    · exact p277
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p169951 : Nat.Prime 169951 := by
-  apply certify 169951 6 18 [2,3,5,5,11,103] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,5,5,11,103]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=11 ∨ q=103 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p11
-    · exact p103
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p179441 : Nat.Prime 179441 := by
-  apply certify 179441 3 18 [2,2,2,2,5,2243] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,5,2243]:List ℕ), q=2 ∨ q=5 ∨ q=2243 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p2243
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p200671 : Nat.Prime 200671 := by
-  apply certify 200671 3 18 [2,3,5,6689] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,5,6689]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=6689 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p6689
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p233911 : Nat.Prime 233911 := by
-  apply certify 233911 6 18 [2,3,3,5,23,113] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,5,23,113]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=23 ∨ q=113 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p23
-    · exact p113
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p279991 : Nat.Prime 279991 := by
-  apply certify 279991 15 19 [2,3,3,3,5,17,61] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,3,5,17,61]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=17 ∨ q=61 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p17
-    · exact p61
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p280817 : Nat.Prime 280817 := by
-  apply certify 280817 3 19 [2,2,2,2,17551] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,17551]:List ℕ), q=2 ∨ q=17551 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p17551
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p319489 : Nat.Prime 319489 := by
-  apply certify 319489 23 19 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,13]:List ℕ), q=2 ∨ q=3 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p375223 : Nat.Prime 375223 := by
-  apply certify 375223 3 19 [2,3,23,2719] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,23,2719]:List ℕ), q=2 ∨ q=3 ∨ q=23 ∨ q=2719 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-    · exact p2719
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p473089 : Nat.Prime 473089 := by
-  apply certify 473089 29 19 [2,2,2,2,2,2,2,2,2,2,2,3,7,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,7,11]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=11 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p11
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p498103 : Nat.Prime 498103 := by
-  apply certify 498103 5 19 [2,3,11,7547] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,11,7547]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=7547 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p7547
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p507589 : Nat.Prime 507589 := by
-  apply certify 507589 6 19 [2,2,3,42299] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,42299]:List ℕ), q=2 ∨ q=3 ∨ q=42299 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p42299
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p559813 : Nat.Prime 559813 := by
-  apply certify 559813 5 20 [2,2,3,11,4241] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,11,4241]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=4241 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p4241
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p581047 : Nat.Prime 581047 := by
-  apply certify 581047 5 20 [2,3,113,857] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,113,857]:List ℕ), q=2 ∨ q=3 ∨ q=113 ∨ q=857 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p113
-    · exact p857
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p648631 : Nat.Prime 648631 := by
-  apply certify 648631 6 20 [2,3,3,5,7207] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,5,7207]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7207 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7207
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p685057 : Nat.Prime 685057 := by
-  apply certify 685057 10 20 [2,2,2,2,2,2,2,2,2,2,3,223] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,223]:List ℕ), q=2 ∨ q=3 ∨ q=223 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p223
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p746497 : Nat.Prime 746497 := by
-  apply certify 746497 5 20 [2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3]:List ℕ), q=2 ∨ q=3 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p3
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p759223 : Nat.Prime 759223 := by
-  apply certify 759223 3 20 [2,3,3,42179] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,42179]:List ℕ), q=2 ∨ q=3 ∨ q=42179 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p42179
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p814081 : Nat.Prime 814081 := by
-  apply certify 814081 13 20 [2,2,2,2,2,2,2,2,2,2,3,5,53] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,5,53]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=53 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p53
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p826807 : Nat.Prime 826807 := by
-  apply certify 826807 3 20 [2,3,41,3361] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,41,3361]:List ℕ), q=2 ∨ q=3 ∨ q=41 ∨ q=3361 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p41
-    · exact p3361
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p875521 : Nat.Prime 875521 := by
-  apply certify 875521 14 20 [2,2,2,2,2,2,2,2,2,2,3,3,5,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,5,19]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=19 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p19
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p894391 : Nat.Prime 894391 := by
-  apply certify 894391 11 20 [2,3,5,7,4259] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,5,7,4259]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=4259 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p4259
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p921601 : Nat.Prime 921601 := by
-  apply certify 921601 11 20 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,5,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,5,5]:List ℕ), q=2 ∨ q=3 ∨ q=5 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p995329 : Nat.Prime 995329 := by
-  apply certify 995329 7 20 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3]:List ℕ), q=2 ∨ q=3 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p3
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1053697 : Nat.Prime 1053697 := by
-  apply certify 1053697 5 21 [2,2,2,2,2,2,2,2,2,2,3,7,7,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,7,7,7]:List ℕ), q=2 ∨ q=3 ∨ q=7 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1256449 : Nat.Prime 1256449 := by
-  apply certify 1256449 11 21 [2,2,2,2,2,2,2,2,2,2,3,409] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,409]:List ℕ), q=2 ∨ q=3 ∨ q=409 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p409
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1320961 : Nat.Prime 1320961 := by
-  apply certify 1320961 13 21 [2,2,2,2,2,2,2,2,2,2,2,3,5,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,43]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=43 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p43
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1376257 : Nat.Prime 1376257 := by
-  apply certify 1376257 5 21 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7]:List ℕ), q=2 ∨ q=3 ∨ q=7 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1397761 : Nat.Prime 1397761 := by
-  apply certify 1397761 11 21 [2,2,2,2,2,2,2,2,2,2,3,5,7,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,5,7,13]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p13
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1437697 : Nat.Prime 1437697 := by
-  apply certify 1437697 5 21 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,13]:List ℕ), q=2 ∨ q=3 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1563649 : Nat.Prime 1563649 := by
-  apply certify 1563649 7 21 [2,2,2,2,2,2,2,2,2,2,3,509] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,509]:List ℕ), q=2 ∨ q=3 ∨ q=509 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p509
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1597441 : Nat.Prime 1597441 := by
-  apply certify 1597441 14 21 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,13]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p13
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1714177 : Nat.Prime 1714177 := by
-  apply certify 1714177 5 21 [2,2,2,2,2,2,2,2,2,2,2,3,3,3,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,3,3,31]:List ℕ), q=2 ∨ q=3 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p31
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1794049 : Nat.Prime 1794049 := by
-  apply certify 1794049 14 21 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,73] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,73]:List ℕ), q=2 ∨ q=3 ∨ q=73 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p73
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1843201 : Nat.Prime 1843201 := by
-  apply certify 1843201 11 21 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,5,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,5,5]:List ℕ), q=2 ∨ q=3 ∨ q=5 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2052097 : Nat.Prime 2052097 := by
-  apply certify 2052097 5 21 [2,2,2,2,2,2,2,2,2,2,2,2,3,167] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,167]:List ℕ), q=2 ∨ q=3 ∨ q=167 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p167
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2147329 : Nat.Prime 2147329 := by
-  apply certify 2147329 11 22 [2,2,2,2,2,2,2,2,2,2,3,3,233] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,233]:List ℕ), q=2 ∨ q=3 ∨ q=233 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p233
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2297857 : Nat.Prime 2297857 := by
-  apply certify 2297857 10 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,11,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,11,17]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p17
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2331649 : Nat.Prime 2331649 := by
-  apply certify 2331649 7 22 [2,2,2,2,2,2,2,2,2,2,3,3,11,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,11,23]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p23
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2350081 : Nat.Prime 2350081 := by
-  apply certify 2350081 13 22 [2,2,2,2,2,2,2,2,2,2,3,3,3,5,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,3,5,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p17
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2654209 : Nat.Prime 2654209 := by
-  apply certify 2654209 11 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3]:List ℕ), q=2 ∨ q=3 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p3
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2715649 : Nat.Prime 2715649 := by
-  apply certify 2715649 7 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,13,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,13,17]:List ℕ), q=2 ∨ q=3 ∨ q=13 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-    · exact p17
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2761729 : Nat.Prime 2761729 := by
-  apply certify 2761729 7 22 [2,2,2,2,2,2,2,2,2,2,3,29,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,29,31]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p31
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2795521 : Nat.Prime 2795521 := by
-  apply certify 2795521 37 22 [2,2,2,2,2,2,2,2,2,2,2,3,5,7,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,7,13]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p13
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2912257 : Nat.Prime 2912257 := by
-  apply certify 2912257 5 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,79]:List ℕ), q=2 ∨ q=3 ∨ q=79 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p79
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3038209 : Nat.Prime 3038209 := by
-  apply certify 3038209 7 22 [2,2,2,2,2,2,2,2,2,2,3,23,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,23,43]:List ℕ), q=2 ∨ q=3 ∨ q=23 ∨ q=43 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-    · exact p43
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3072001 : Nat.Prime 3072001 := by
-  apply certify 3072001 37 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,5,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,5,5]:List ℕ), q=2 ∨ q=3 ∨ q=5 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3115009 : Nat.Prime 3115009 := by
-  apply certify 3115009 11 22 [2,2,2,2,2,2,2,2,2,2,2,3,3,13,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,3,13,13]:List ℕ), q=2 ∨ q=3 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3127297 : Nat.Prime 3127297 := by
-  apply certify 3127297 5 22 [2,2,2,2,2,2,2,2,2,2,2,3,509] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,509]:List ℕ), q=2 ∨ q=3 ∨ q=509 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p509
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3391489 : Nat.Prime 3391489 := by
-  apply certify 3391489 7 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,23]:List ℕ), q=2 ∨ q=3 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3394561 : Nat.Prime 3394561 := by
-  apply certify 3394561 19 22 [2,2,2,2,2,2,2,2,2,2,3,5,13,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,5,13,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p13
-    · exact p17
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3445249 : Nat.Prime 3445249 := by
-  apply certify 3445249 7 22 [2,2,2,2,2,2,2,2,2,3,2243] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,3,2243]:List ℕ), q=2 ∨ q=3 ∨ q=2243 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p2243
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3621889 : Nat.Prime 3621889 := by
-  apply certify 3621889 7 22 [2,2,2,2,2,2,2,2,2,2,3,3,3,131] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,3,131]:List ℕ), q=2 ∨ q=3 ∨ q=131 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p131
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3652609 : Nat.Prime 3652609 := by
-  apply certify 3652609 17 22 [2,2,2,2,2,2,2,2,2,2,3,29,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,29,41]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=41 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p41
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3870721 : Nat.Prime 3870721 := by
-  apply certify 3870721 41 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,5,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,5,7]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3956737 : Nat.Prime 3956737 := by
-  apply certify 3956737 13 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,23]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p23
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4079617 : Nat.Prime 4079617 := by
-  apply certify 4079617 5 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,83] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,83]:List ℕ), q=2 ∨ q=3 ∨ q=83 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p83
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4263937 : Nat.Prime 4263937 := by
-  apply certify 4263937 7 23 [2,2,2,2,2,2,2,2,2,2,2,2,3,347] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,347]:List ℕ), q=2 ∨ q=3 ∨ q=347 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p347
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4663297 : Nat.Prime 4663297 := by
-  apply certify 4663297 13 23 [2,2,2,2,2,2,2,2,2,2,2,3,3,11,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,3,11,23]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p23
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4866049 : Nat.Prime 4866049 := by
-  apply certify 4866049 7 23 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,11]:List ℕ), q=2 ∨ q=3 ∨ q=11 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4924417 : Nat.Prime 4924417 := by
-  apply certify 4924417 5 23 [2,2,2,2,2,2,2,2,2,2,3,7,229] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,7,229]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=229 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p229
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5019649 : Nat.Prime 5019649 := by
-  apply certify 5019649 7 23 [2,2,2,2,2,2,2,2,2,2,2,3,19,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,19,43]:List ℕ), q=2 ∨ q=3 ∨ q=19 ∨ q=43 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p43
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5222401 : Nat.Prime 5222401 := by
-  apply certify 5222401 26 23 [2,2,2,2,2,2,2,2,2,2,2,2,3,5,5,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,5,5,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p17
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5246977 : Nat.Prime 5246977 := by
-  apply certify 5246977 11 23 [2,2,2,2,2,2,2,2,2,2,2,2,3,7,61] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,7,61]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=61 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p61
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5369857 : Nat.Prime 5369857 := by
-  apply certify 5369857 5 23 [2,2,2,2,2,2,2,2,2,2,2,2,3,19,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,19,23]:List ℕ), q=2 ∨ q=3 ∨ q=19 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p23
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5403649 : Nat.Prime 5403649 := by
-  apply certify 5403649 14 23 [2,2,2,2,2,2,2,2,2,2,3,1759] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,1759]:List ℕ), q=2 ∨ q=3 ∨ q=1759 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p1759
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5523457 : Nat.Prime 5523457 := by
-  apply certify 5523457 5 23 [2,2,2,2,2,2,2,2,2,2,2,3,29,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,29,31]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p31
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6190081 : Nat.Prime 6190081 := by
-  apply certify 6190081 17 23 [2,2,2,2,2,2,2,2,2,2,3,5,13,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,5,13,31]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p13
-    · exact p31
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6383617 : Nat.Prime 6383617 := by
-  apply certify 6383617 5 23 [2,2,2,2,2,2,2,2,2,2,2,3,1039] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,1039]:List ℕ), q=2 ∨ q=3 ∨ q=1039 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p1039
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6537217 : Nat.Prime 6537217 := by
-  apply certify 6537217 5 23 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,19]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=19 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p19
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6666241 : Nat.Prime 6666241 := by
-  apply certify 6666241 19 23 [2,2,2,2,2,2,2,2,2,2,2,3,5,7,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,7,31]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p31
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6782977 : Nat.Prime 6782977 := by
-  apply certify 6782977 7 23 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,23]:List ℕ), q=2 ∨ q=3 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6789121 : Nat.Prime 6789121 := by
-  apply certify 6789121 7 23 [2,2,2,2,2,2,2,2,2,2,2,3,5,13,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,13,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p13
-    · exact p17
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6890497 : Nat.Prime 6890497 := by
-  apply certify 6890497 7 23 [2,2,2,2,2,2,2,2,2,2,3,2243] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,2243]:List ℕ), q=2 ∨ q=3 ∨ q=2243 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p2243
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p7305217 : Nat.Prime 7305217 := by
-  apply certify 7305217 5 23 [2,2,2,2,2,2,2,2,2,2,2,3,29,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,29,41]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=41 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p41
-  · decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p7342081 : Nat.Prime 7342081 := by
-  apply certify 7342081 11 23 [2,2,2,2,2,2,2,2,2,2,2,3,5,239] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,239]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=239 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p239
-  · decide +kernel
-def listed : List ℕ := [7,11,13,19,23,31,37,41,43,47,53,59,71,73,79,89,97,103,107,109,113,137,139,149,151,163,173,179,181,191,193,199,227,233,239,241,251,257,281,347,349,353,359,367,379,383,409,431,439,443,449,461,479,563,587,599,709,739,761,811,877,967,991,1109,1129,1231,1399,1483,1609,2027,2393,3137,3691,3739,4337,5503,6271,7451,8017,11863,11941,12149,12527,12547,16069,20983,21943,22811,26731,29527,29803,34019,35381,39239,44839,50417,54751,65777,70573,74167,74719,83449,89527,90353,91243,94903,96497,101377,111799,138157,160453,167863,169951,179441,200671,233911,279991,280817,319489,375223,473089,498103,507589,559813,581047,648631,685057,746497,759223,814081,826807,875521,894391,921601,995329,1053697,1256449,1320961,1376257,1397761,1437697,1563649,1597441,1714177,1794049,1843201,2052097,2147329,2297857,2331649,2350081,2654209,2715649,2761729,2795521,2912257,3038209,3072001,3115009,3127297,3391489,3394561,3445249,3621889,3652609,3870721,3956737,4079617,4263937,4663297,4866049,4924417,5019649,5222401,5246977,5369857,5403649,5523457,6190081,6383617,6537217,6666241,6782977,6789121,6890497,7305217,7342081]
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-theorem listed_sound : ∀p∈listed,p.Prime := by
-  simp only [listed,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
-  exact ⟨p7,p11,p13,p19,p23,p31,p37,p41,p43,p47,p53,p59,p71,p73,p79,p89,p97,p103,p107,p109,p113,p137,p139,p149,p151,p163,p173,p179,p181,p191,p193,p199,p227,p233,p239,p241,p251,p257,p281,p347,p349,p353,p359,p367,p379,p383,p409,p431,p439,p443,p449,p461,p479,p563,p587,p599,p709,p739,p761,p811,p877,p967,p991,p1109,p1129,p1231,p1399,p1483,p1609,p2027,p2393,p3137,p3691,p3739,p4337,p5503,p6271,p7451,p8017,p11863,p11941,p12149,p12527,p12547,p16069,p20983,p21943,p22811,p26731,p29527,p29803,p34019,p35381,p39239,p44839,p50417,p54751,p65777,p70573,p74167,p74719,p83449,p89527,p90353,p91243,p94903,p96497,p101377,p111799,p138157,p160453,p167863,p169951,p179441,p200671,p233911,p279991,p280817,p319489,p375223,p473089,p498103,p507589,p559813,p581047,p648631,p685057,p746497,p759223,p814081,p826807,p875521,p894391,p921601,p995329,p1053697,p1256449,p1320961,p1376257,p1397761,p1437697,p1563649,p1597441,p1714177,p1794049,p1843201,p2052097,p2147329,p2297857,p2331649,p2350081,p2654209,p2715649,p2761729,p2795521,p2912257,p3038209,p3072001,p3115009,p3127297,p3391489,p3394561,p3445249,p3621889,p3652609,p3870721,p3956737,p4079617,p4263937,p4663297,p4866049,p4924417,p5019649,p5222401,p5246977,p5369857,p5403649,p5523457,p6190081,p6383617,p6537217,p6666241,p6782977,p6789121,p6890497,p7305217,p7342081⟩
 end OMA.Fixed1729.Catalog
 end
 
@@ -1833,7 +500,6 @@ structure Rules (F : Finset ℕ) : Prop where
   square : ∀r∈F,ordinary r → ∀c : ℕ,c.Prime → ordinary c → c*c∣r+1 → False
   distinct : ∀r∈F,ordinary r → ∀s∈F,ordinary s → r≠s → ∀c : ℕ,c.Prime →
     ordinary c → c∣r+1 → c∣s+1 → False
-set_option maxRecDepth 16000 in
 theorem raw_rules {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -1867,99 +533,6 @@ theorem raw_rules {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n
   · exact fun r m o c pc oc d => repeated c pc oc (dvd_two_mul_of_src h m (translate _ _ m o d))
   · exact fun r mr or s ms os ne c pc oc d1 d2 => repeated c pc oc
       (two_src h mr ms ne (translate _ _ mr or d1) (translate _ _ ms os d2))
-inductive Evidence where
-  | tiny
-  | factor (divisor : ℕ)
-  | period (oddPart : ℕ)
-  | red (route : List ℕ)
-  | five (route : List ℕ)
-  | square (route : List ℕ) (c : ℕ)
-  | duplicate (left right : List ℕ) (c : ℕ)
-def arrival : ℕ → List ℕ → ℕ
-  | p,[] => p
-  | _,c::cs => arrival c cs
-def routeOk : ℕ → List ℕ → Bool
-  | _,[] => true
-  | p,c::cs => decide (ordinary p ∧ c∈Catalog.listed ∧ c≠2 ∧ c∣p+1) && routeOk c cs
-set_option maxRecDepth 16000 in
-private theorem arrival_mem {F : Finset ℕ} (ctx : Rules F) {p : ℕ} (m : p∈F)
-    {l : List ℕ} (h : routeOk p l=true) : arrival p l∈F := by
-  induction l generalizing p with
-  | nil => exact m
-  | cons c cs ih =>
-    simp only [routeOk,Bool.and_eq_true,decide_eq_true_eq] at h
-    exact ih (ctx.child p m h.1.1 c (Catalog.listed_sound c h.1.2.1) h.1.2.2.1 h.1.2.2.2) h.2
-def rowOk (p : ℕ) : Evidence → Bool
-  | .tiny => decide (p<2)
-  | .factor d => decide (1<d ∧ d<p ∧ d∣p)
-  | .period u => decide (u%2=1 ∧ 1024*u<2^32 ∧ Fixed1729Pow.modPow p 29 32 (1024*u)=1)
-  | .red l => routeOk p l && decide (ordinary (arrival p l) ∧ arrival p l≠5 ∧ arrival p l%3=2)
-  | .five l => routeOk p l && decide (ordinary (arrival p l) ∧ 5∣arrival p l+1)
-  | .square l c => routeOk p l && decide (ordinary (arrival p l) ∧ c∈Catalog.listed ∧ ordinary c ∧ c*c∣arrival p l+1)
-  | .duplicate l r c => routeOk p l && routeOk p r && decide (ordinary (arrival p l) ∧ ordinary (arrival p r) ∧
-      arrival p l≠arrival p r ∧ c∈Catalog.listed ∧ ordinary c ∧ c∣arrival p l+1 ∧ c∣arrival p r+1)
-set_option maxRecDepth 16000 in
-private theorem period_impossible {p e u : ℕ} (pr : p.Prime) (p2 : p≠2) (de : 1024∣e) (dv : p∣1+29^e)
-    (tu : u%2=1) (bound : 1024*u<2^32) (check : Fixed1729Pow.modPow p 29 32 (1024*u)=1) : False := by
-  let : Fact p.Prime := ⟨pr⟩
-  rw [Fixed1729Pow.modPow_correct _ _ _ _ pr.pos bound] at check
-  have pos := pr.two_le
-  have mod : 29^(1024*u) ≡ 1 [MOD p] := by
-    change 29^(1024*u)%p=1%p
-    rwa [Nat.mod_eq_of_lt (by omega : 1<p)]
-  have per : (29:ZMod p)^(1024*u)=1 := by
-    simpa only [Nat.cast_pow,Nat.cast_ofNat,Nat.cast_one] using (ZMod.natCast_eq_natCast_iff _ _ _).mpr mod
-  have cv := (ZMod.natCast_eq_zero_iff _ _).mpr dv
-  push_cast at cv
-  have neg : (29:ZMod p)^e = -1 := by linear_combination cv
-  obtain ⟨k,ek⟩ := de
-  have eq := congrArg (fun z : ZMod p => z^u) neg
-  change ((29:ZMod p)^e)^u=(-1:ZMod p)^u at eq
-  rw [←pow_mul,show e*u=(1024*u)*k by rw [ek];ring,pow_mul,per,one_pow,(Nat.odd_iff.mpr tu).neg_pow,one_pow] at eq
-  have two : (2:ZMod p)=0 := by linear_combination eq
-  have div := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using two)
-  exact p2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp div)
-set_option maxRecDepth 16000 in
-private theorem row_absurd {p e : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2)
-    (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (r : Evidence) (chk : rowOk p r=true) : False := by
-  cases r with
-  | tiny => exact (Nat.not_lt.mpr pr.two_le) (of_decide_eq_true chk)
-  | factor d =>
-    obtain ⟨lo,hi,dv⟩ : 1<d ∧ d<p ∧ d∣p := of_decide_eq_true chk
-    rcases (Nat.dvd_prime pr).mp dv with one|same <;> omega
-  | period u =>
-    obtain ⟨odd,cap,hit⟩ : u%2=1 ∧ 1024*u<2^32 ∧ _ := of_decide_eq_true chk
-    exact period_impossible pr p2 de dv odd cap hit
-  | red l =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
-    exact ctx.red _ (arrival_mem ctx m chk.1) chk.2.1 chk.2.2.1 chk.2.2.2
-  | five l =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
-    exact ctx.five _ (arrival_mem ctx m chk.1) chk.2.1 chk.2.2
-  | square l c =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
-    exact ctx.square _ (arrival_mem ctx m chk.1) chk.2.1 c (Catalog.listed_sound _ chk.2.2.1) chk.2.2.2.1 chk.2.2.2.2
-  | duplicate l r c =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
-    exact ctx.distinct _ (arrival_mem ctx m chk.1.1) chk.2.1 _ (arrival_mem ctx m chk.1.2) chk.2.2.1
-      chk.2.2.2.1 c (Catalog.listed_sound _ chk.2.2.2.2.1) chk.2.2.2.2.2.1 chk.2.2.2.2.2.2.1 chk.2.2.2.2.2.2.2
-def scans : ℕ → List Evidence → Bool
-  | _,[] => true
-  | k,r::rs => rowOk (6144*k+1) r && scans (k+1) rs
-set_option maxRecDepth 16000 in
-theorem scan_absurd {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2)
-    (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1)
-    (start : ℕ) (rows : List Evidence) (chk : scans start rows=true) (lo : start≤k)
-    (hi : k < start+rows.length) : False := by
-  induction rows generalizing start with
-  | nil => simp at hi; omega
-  | cons r rows ih =>
-    simp only [scans,Bool.and_eq_true] at chk
-    by_cases eq : start=k
-    · obtain rfl := eq
-      exact row_absurd ctx pr p2 m de dv r (pk ▸ chk.1)
-    · simp only [List.length_cons] at hi
-      exact ih _ chk.2 (by omega) (by omega)
 end OMA.Fixed1729
 end
 
@@ -2083,7 +656,6 @@ open Finset
 def cubeWeight (z : ℕ×ℕ×ℕ) : ℚ := 2*((1/2:ℚ)^z.1*((1/17:ℚ)^z.2.1*(1/29:ℚ)^z.2.2))
 def rootValue (z : ℕ×ℕ×ℕ) : ℕ := 2^z.1*17^z.2.1*29^z.2.2
 def missing : Finset (ℕ×ℕ×ℕ) := {(1,1,0),(3,1,0),(1,0,1),(2,0,1),(3,0,1)}
-set_option maxRecDepth 16000 in
 private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
     (lo : ∀z∈s,a≤z.1 ∧ b≤z.2.1 ∧ c≤z.2.2) :
     ∑z∈s,cubeWeight z ≤ 2*(((1/2:ℚ)^a/(1-1/2))*
@@ -2111,7 +683,6 @@ private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
   apply mul_le_mul_of_nonneg_left _ (by norm_num)
   apply mul_le_mul hx _ (by positivity) (by positivity)
   exact mul_le_mul hy hz (by positivity) (by positivity)
-set_option maxRecDepth 16000 in
 private theorem mixed_cube (s : Finset (ℕ×ℕ×ℕ))
     (lo : ∀z∈s,1≤z.1 ∧ (1≤z.2.1 ∨ 1≤z.2.2)) : ∑z∈s,cubeWeight z ≤ 23/112 := by
   have a := box (s.filter (fun (z:ℕ×ℕ×ℕ) => 1≤z.2.1)) 1 1 0 (by
@@ -2122,12 +693,10 @@ private theorem mixed_cube (s : Finset (ℕ×ℕ×ℕ))
   rw [← Finset.sum_filter_add_sum_filter_not s (fun (z:ℕ×ℕ×ℕ) => 1≤z.2.1)]
   norm_num at a b ⊢
   linarith
-set_option maxRecDepth 16000 in
 private theorem deficit_eq {p : ℕ} {z : ℕ×ℕ×ℕ} (eq : p+1=rootValue z) : deficit p=cubeWeight z := by
   have e : (p:ℚ)+1=(2:ℚ)^z.1*17^z.2.1*29^z.2.2 := by exact_mod_cast eq
   rw [deficit,e,cubeWeight]
   simp [div_eq_mul_inv,mul_assoc,mul_comm]
-set_option maxRecDepth 16000 in
 theorem mixed_product (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=rootValue z ∧ 1≤z.1 ∧ (1≤z.2.1 ∨ 1≤z.2.2)) :
     ∏p∈s,beta p ≤ 55216/51269 := by
@@ -2161,7 +730,6 @@ theorem mixed_product (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
   have bnd := product_bound s (fun p mp => (pr p mp).two_le) (by norm_num : (3947/55216:ℚ)<1) sb
   norm_num at bnd
   exact bnd
-set_option maxRecDepth 16000 in
 theorem all_products (s : Finset ℕ) (pr : ∀p∈s,p.Prime) (off : ∀p∈s,p≠3 ∧ p≠7)
     (repr : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=rootValue z ∧ 1≤z.1) :
     ∏p∈s,beta p ≤ (512/471)*(55216/51269) := by
@@ -2208,8 +776,6 @@ open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (two_dvd_of_isUnitaryPerfect kernel_balance one_add_pow_dvd_of_odd_mul master_gen one_add_le_B prod_primeFactors_pow_self)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq le_fact_of_sq two_src)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem m12Leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
     (allowed : ∀c : ℕ,c.Prime → c∣r+1 → c∈({2,17,29}:Finset ℕ)) :
     ∃z : ℕ×ℕ×ℕ,r+1=Weights.rootValue z ∧ 1≤z.1 := by
@@ -2229,8 +795,6 @@ private theorem m12Leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
   change M=2^M.factorization 2*17^M.factorization 17*29^M.factorization 29
   rw [prod_primeFactors_pow_self nz] at ext
   simpa [mul_assoc] using ext
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem m12Kernel_factors {b e c : ℕ} (pp : c.Prime) (dvd : c∣15*17^b*29^e) :
     c∈({3,5,17,29}:Finset ℕ) := by
   rcases pp.dvd_mul.mp dvd with d|d
@@ -2240,8 +804,6 @@ private theorem m12Kernel_factors {b e c : ℕ} (pp : c.Prime) (dvd : c∣15*17^
       · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_five).mp t; simp [this]
     · have := (Nat.prime_dvd_prime_iff_eq pp (by decide : Nat.Prime 17)).mp (pp.dvd_of_dvd_pow v); simp [this]
   · have := (Nat.prime_dvd_prime_iff_eq pp (by decide : Nat.Prime 29)).mp (pp.dvd_of_dvd_pow d); simp [this]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem seven {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -2393,8 +955,6 @@ section
 namespace OMA.Fixed1729
 open Finset
 def stemValues : Finset ℕ := {7,13,103,223,433,811,823,853,883,937}
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem m14Three_order {p b e k u : ℕ} (pp : p.Prime) (period : p-1=3^k*u)
     (nz : (b:ZMod p)≠0) (w : (b:ZMod p)^u≠1) (nt : ¬3∣e) : ¬p∣1+b^e := by
   let : Fact p.Prime := ⟨pp⟩
@@ -2410,8 +970,6 @@ private theorem m14Three_order {p b e k u : ℕ} (pp : p.Prime) (period : p-1=3^
   have all := ZMod.orderOf_dvd_card_sub_one nz
   rw [period] at all
   exact w (orderOf_dvd_iff_pow_eq_one.mp (cop.dvd_of_dvd_mul_left all))
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem m14Not_square_source {p b e : ℕ} (pp : p.Prime) (r : p%4=3) (ev : Even e) :
     ¬p∣1+b^e := by
   let : Fact p.Prime := ⟨pp⟩
@@ -2422,8 +980,6 @@ private theorem m14Not_square_source {p b e : ℕ} (pp : p.Prime) (r : p%4=3) (e
   obtain ⟨z,ez⟩ := ev
   apply ZMod.mod_four_ne_three_of_sq_eq_neg_one (y:=(b:ZMod p)^z) _ r
   rwa [←pow_mul,show z*2=e by omega]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 theorem stems_absent {a b p : ℕ} (m : p∈stemValues) (ea : Even a) (eb : Even b)
     (a3 : ¬3∣a) (b3 : ¬3∣b) : ¬p∣1+2^a ∧ ¬p∣1+17^b := by
   have pp := (by decide +kernel : ∀p∈stemValues,p.Prime) p m
@@ -2439,8 +995,6 @@ theorem stems_absent {a b p : ℕ} (m : p∈stemValues) (ea : Even a) (eb : Even
             m14Three_order (k:=1) (u:=284) pp (by decide) (by decide) (by decide +kernel) b3⟩
   · exact ⟨m14Three_order (k:=2) (u:=104) pp (by decide) (by decide) (by decide +kernel) a3,
             m14Three_order (k:=2) (u:=104) pp (by decide) (by decide) (by decide +kernel) b3⟩
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 theorem small_transition {F : Finset ℕ} (ctx : Rules F) {r s : ℕ} (mr : r∈stemValues)
     (ms : s∈F) (ps : s.Prime) (s3 : s%3=1) (edge : r∣s+1) (low : s<1000) : s∈stemValues := by
   let extra : Finset ℕ := {97,139,181,307,337,349,571,601,643,727,769}
@@ -2676,8 +1230,6 @@ section
 namespace OMA.Fixed1729.Sharp
 open Finset Weights
 def compositeRoots : Finset (ℕ×ℕ×ℕ) := {(1,1,0),(1,0,1),(2,0,1),(3,1,0),(3,0,1),(5,1,0),(5,0,1),(1,1,1),(2,2,0),(1,0,2),(6,0,1),(2,1,1),(7,1,0),(2,0,2),(7,0,1),(8,1,0),(4,2,0),(3,0,2),(8,0,1),(4,1,1),(9,1,0),(5,2,0)}
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
     (lo : ∀z∈s,a≤z.1 ∧ b≤z.2.1 ∧ c≤z.2.2) :
     ∑z∈s,cubeWeight z ≤ 2*(((1/2:ℚ)^a/(1-1/2))*
@@ -2705,8 +1257,6 @@ private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
   apply mul_le_mul_of_nonneg_left _ (by norm_num)
   apply mul_le_mul hx _ (by positivity) (by positivity)
   exact mul_le_mul hy hz (by positivity) (by positivity)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem mixed_cube (s : Finset (ℕ×ℕ×ℕ))
     (lo : ∀z∈s,1≤z.1 ∧ (1≤z.2.1 ∨ 1≤z.2.2)) : ∑z∈s,cubeWeight z ≤ 23/112 := by
   have a := box (s.filter (fun (z:ℕ×ℕ×ℕ) => 1≤z.2.1)) 1 1 0 (by
@@ -2717,8 +1267,6 @@ private theorem mixed_cube (s : Finset (ℕ×ℕ×ℕ))
   rw [← Finset.sum_filter_add_sum_filter_not s (fun (z:ℕ×ℕ×ℕ) => 1≤z.2.1)]
   norm_num at a b ⊢
   linarith
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem deficit_eq {p : ℕ} {z : ℕ×ℕ×ℕ} (eq : p+1=rootValue z) : deficit p=cubeWeight z := by
   have e : (p:ℚ)+1=(2:ℚ)^z.1*17^z.2.1*29^z.2.2 := by exact_mod_cast eq
   rw [deficit,e,cubeWeight]
@@ -2758,8 +1306,6 @@ theorem mixed_product (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
   have bnd := product_bound s (fun p mp => (pr p mp).two_le) (by norm_num : (23694077/435543808:ℚ)<1) sb
   norm_num at bnd
   linarith
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 theorem after31 (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
     (repr : ∀p∈s,∃ k : ℕ,p+1=2^k) (low : ∀p∈s,31≤p) (off : 31∉s) :
     ∏p∈s,beta p ≤ 160/157 := by
@@ -2776,8 +1322,6 @@ theorem after31 (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
     · exact low _ m)
   rw [prod_insert off,show beta 31=16/15 by norm_num [beta]] at h
   linarith
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 theorem all_products (s : Finset ℕ) (pr : ∀p∈s,p.Prime) (off : ∀p∈s,p≠3 ∧ p≠7)
     (off31 : 31∉s)
     (repr : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=rootValue z ∧ 1≤z.1) :
@@ -2818,16 +1362,12 @@ theorem all_products (s : Finset ℕ) (pr : ∀p∈s,p.Prime) (off : ∀p∈s,p�
     have tp : (2:ℚ)≤p := by exact_mod_cast t
     unfold beta; apply div_nonneg (by positivity); linarith)) (by norm_num)
 def gamma (p : ℕ) : ℚ := if p=7 then (8/7)*(224/222) else beta p
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 theorem gamma_bounds {p : ℕ} (pr : p.Prime) :
     1+1/(p:ℚ) ≤ gamma p ∧ gamma p ≤ beta p := by
   by_cases e : p=7
   · subst p; norm_num [gamma,beta]
   · rw [gamma,if_neg e]
     exact ⟨OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.one_add_le_B pr.two_le,le_rfl⟩
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 theorem gamma_step {p c : ℕ} (pr : p.Prime) (gap : c=7 → 223 ≤ p) (diff : gamma c≠beta c) :
     (1+1/(c:ℚ))*gamma p ≤ gamma c := by
   have c7 : c=7 := by by_contra ne; exact diff (by simp [gamma,ne])
@@ -2841,8 +1381,6 @@ theorem gamma_step {p c : ℕ} (pr : p.Prime) (gap : c=7 → 223 ≤ p) (diff : 
     linarith
   change (1+1/(7:ℚ))*gamma p ≤ (8/7)*(224/222)
   linarith
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 theorem root_mass (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
     (off3 : 3∉s) (off31 : 31∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=rootValue z ∧ 1≤z.1) :
@@ -2871,8 +1409,6 @@ open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (two_dvd_of_isUnitaryPerfect kernel_balance one_add_pow_dvd_of_odd_mul master_gen one_add_le_B prod_primeFactors_pow_self)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq le_fact_of_sq two_src)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem m18Leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
     (allowed : ∀c : ℕ,c.Prime → c∣r+1 → c∈({2,17,29}:Finset ℕ)) :
     ∃z : ℕ×ℕ×ℕ,r+1=Weights.rootValue z ∧ 1≤z.1 := by
@@ -2892,8 +1428,6 @@ private theorem m18Leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
   change M=2^M.factorization 2*17^M.factorization 17*29^M.factorization 29
   rw [prod_primeFactors_pow_self nz] at ext
   simpa [mul_assoc] using ext
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem m18Kernel_factors {b e c : ℕ} (pp : c.Prime) (dvd : c∣15*17^b*29^e) :
     c∈({3,5,17,29}:Finset ℕ) := by
   rcases pp.dvd_mul.mp dvd with d|d
@@ -2903,8 +1437,6 @@ private theorem m18Kernel_factors {b e c : ℕ} (pp : c.Prime) (dvd : c∣15*17^
       · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_five).mp t; simp [this]
     · have := (Nat.prime_dvd_prime_iff_eq pp (by decide : Nat.Prime 17)).mp (pp.dvd_of_dvd_pow v); simp [this]
   · have := (Nat.prime_dvd_prime_iff_eq pp (by decide : Nat.Prime 29)).mp (pp.dvd_of_dvd_pow d); simp [this]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem thirteen_or_thirtyone {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -3031,8 +1563,6 @@ structure Row where
 def findRow : List Row → ℕ → Option Row
   | [],_ => none
   | r::rest,p => if r.prime=p then some r else findRow rest p
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 private theorem find_spec {rows : List Row} {p} {r : Row} (h : findRow rows p=some r) :
     r∈rows ∧ r.prime=p := by
   induction rows with
@@ -3065,21 +1595,15 @@ def okReason (rows : List Row) (absent : ℕ) (r : Row) (k : ℕ) (reason : Reas
   | .smaller d => decide (d.Prime ∧ d∉({2,3,5,17,29}:Finset ℕ) ∧ d<r.prime ∧ d∣p+1)
   | .red d => decide (d.Prime ∧ ordinary d ∧ d≠5 ∧ d%3=2 ∧ d∣p+1)
   | .square d => decide (d.Prime ∧ ordinary d ∧ d*d∣p+1)
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 def scanRow (rows : List Row) (absent : ℕ) (r : Row) : ℕ → List Reason → Bool
   | _,[] => true
   | k,reason::rest => okReason rows absent r k reason && scanRow rows absent r (k+1) rest
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 def rowOK (rows : List Row) (absent : ℕ) (r : Row) : Bool :=
   let c := r.prime
   let t := childValue c r.entries.length
   decide (7≤c ∧ c%2=1 ∧ c%3=1 ∧ 0<r.denominator ∧
       (c+1)*r.denominator ≤ c*r.numerator ∧ r.numerator*(c-1) ≤ (c+1)*r.denominator ∧
       2≤t ∧ weightOK c (rowWeight r) (t+1,t-1)) && scanRow rows absent r 0 r.entries
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 private theorem scan_spec {rows : List Row} {absent : ℕ} {r : Row} {l : List Reason} {k}
     (good : scanRow rows absent r k l=true) (j : ℕ) (small : j<l.length) :
     ∃x,okReason rows absent r (k+j) x=true := by
@@ -3092,8 +1616,6 @@ private theorem scan_spec {rows : List Row} {absent : ℕ} {r : Row} {l : List R
     | succ j =>
       obtain ⟨y,hy⟩ := ih tail j (by simpa using small)
       exact ⟨y,by simpa only [Nat.add_assoc,Nat.add_comm 1 j] using hy⟩
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 private theorem translate {c : ℕ} {u v : ℕ×ℕ} (hc : 0<c) (pv : 0<u.2)
     (h : weightOK c u v) :
     (1+1/(c:ℚ))*((v.1:ℚ)/v.2) ≤ (u.1:ℚ)/u.2 := by
@@ -3104,8 +1626,6 @@ private theorem translate {c : ℕ} {u v : ℕ×ℕ} (hc : 0<c) (pv : 0<u.2)
   have eq : 1+1/(c:ℚ)=(c+1)/c := by field_simp
   rw [eq,div_mul_div_comm,div_le_div_iff₀ (mul_pos cp vp) up]
   linarith
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 theorem bounds {rows : List Row} {missing p : ℕ} (checked : ∀r∈rows,rowOK rows missing r=true)
     (pp : p.Prime) : 1+1/(p:ℚ) ≤ potential rows p ∧ potential rows p ≤ Weights.beta p := by
   cases h : findRow rows p with
@@ -3132,8 +1652,6 @@ theorem bounds {rows : List Row} {missing p : ℕ} (checked : ∀r∈rows,rowOK 
     constructor
     · rw [div_le_div_iff₀ pc den]; linarith
     · rw [div_le_div_iff₀ den (by linarith)]; linarith
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 private theorem beta_decreasing {p t : ℕ} (lo : 2≤t) (le : t≤p) :
     Weights.beta p ≤ ((t+1:ℕ):ℚ)/((t-1:ℕ):ℚ) := by
   have tl : (2:ℚ)≤t := by exact_mod_cast lo
@@ -3226,8 +1744,6 @@ end
 section
 namespace OMA.Fixed1729.Certified
 open Finset Weights
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
     (lo : ∀z∈s,a≤z.1 ∧ b≤z.2.1 ∧ c≤z.2.2) :
     ∑z∈s,cubeWeight z ≤ 2*(((1/2:ℚ)^a/(1-1/2))*
@@ -3255,14 +1771,10 @@ private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
   apply mul_le_mul_of_nonneg_left _ (by norm_num)
   apply mul_le_mul hx _ (by positivity) (by positivity)
   exact mul_le_mul hy hz (by positivity) (by positivity)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 private theorem deficit_eq {p : ℕ} {z : ℕ×ℕ×ℕ} (eq : p+1=rootValue z) : deficit p=cubeWeight z := by
   have e : (p:ℚ)+1=(2:ℚ)^z.1*17^z.2.1*29^z.2.2 := by exact_mod_cast eq
   rw [deficit,e,cubeWeight]
   simp [div_eq_mul_inv,mul_assoc,mul_comm]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 theorem roots {rows : List Row} {missing : ℕ} (checked : ∀r∈rows,rowOK rows missing r=true)
     (s small : Finset ℕ) (grid : Finset (ℕ×ℕ×ℕ)) (total : ℚ)
     (pr : ∀p∈s,p.Prime) (ps : ∀p∈small,p.Prime) (off3 : 3∉s) (absent : missing∉s)
@@ -3371,44 +1883,18 @@ def r9 : Row := ⟨541,50142539,50000000,[.factor 23]⟩
 def r10 : Row := ⟨853,100217401,100000000,[.factor 5]⟩
 def r11 : Row := ⟨991,5010053,5000000,[.factor 7]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : rowOK rows 67 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : rowOK rows 67 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : rowOK rows 67 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : rowOK rows 67 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : rowOK rows 67 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : rowOK rows 67 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : rowOK rows 67 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : rowOK rows 67 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : rowOK rows 67 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check9 : rowOK rows 67 r9=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check10 : rowOK rows 67 r10=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check11 : rowOK rows 67 r11=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem checked : ∀r∈rows,rowOK rows 67 r=true := by
   intro r m
   simp only [rows,List.mem_cons,List.not_mem_nil,or_false] at m
@@ -3433,14 +1919,10 @@ namespace OMA.Fixed1729.Certified.Plan67
 open Finset
 def small : Finset ℕ := {7,31,127,271,463,577,1087,2311,3943,8191}
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,1,0),(1,1,1),(1,2,0),(1,3,0),(2,0,0),(2,0,1),(2,0,2),(2,1,0),(2,1,1),(2,2,0),(3,0,0),(3,0,1),(3,0,2),(3,1,0),(3,1,1),(3,2,0),(4,0,0),(4,0,1),(4,1,0),(4,1,1),(4,2,0),(5,0,0),(5,0,1),(5,1,0),(5,2,0),(6,0,0),(6,0,1),(6,1,0),(7,0,0),(7,0,1),(7,1,0),(8,0,0),(8,0,1),(8,1,0),(9,0,0),(9,1,0),(10,0,0),(11,0,0),(12,0,0),(13,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := by
   intro p mp
   simp only [small,mem_insert,mem_singleton] at mp
   rcases mp with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=67 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -3488,15 +1970,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · exact (impossible_prime (p:=2047) (d:=23) (by decide) (by decide) (by decide) pp).elim
   · exact (impossible_prime (p:=4095) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈small,potential rows p ≤ 1240657569831/1000000000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=37210113239/16923987968 := by decide +kernel
 def limit : ℚ := 12434327/10000000
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 67∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1) :
     ∏p∈s,potential rows p ≤ limit := by
@@ -3569,170 +2045,60 @@ def r51 : Row := ⟨7927,50012559,50000000,[.factor 83]⟩
 def r52 : Row := ⟨7933,25006277,25000000,[.factor 5]⟩
 def r53 : Row := ⟨7993,50012507,50000000,[.factor 5]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23,r24,r25,r26,r27,r28,r29,r30,r31,r32,r33,r34,r35,r36,r37,r38,r39,r40,r41,r42,r43,r44,r45,r46,r47,r48,r49,r50,r51,r52,r53]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : rowOK rows 127 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : rowOK rows 127 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : rowOK rows 127 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : rowOK rows 127 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : rowOK rows 127 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : rowOK rows 127 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : rowOK rows 127 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : rowOK rows 127 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : rowOK rows 127 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check9 : rowOK rows 127 r9=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check10 : rowOK rows 127 r10=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check11 : rowOK rows 127 r11=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check12 : rowOK rows 127 r12=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check13 : rowOK rows 127 r13=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check14 : rowOK rows 127 r14=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check15 : rowOK rows 127 r15=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check16 : rowOK rows 127 r16=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check17 : rowOK rows 127 r17=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check18 : rowOK rows 127 r18=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check19 : rowOK rows 127 r19=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check20 : rowOK rows 127 r20=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check21 : rowOK rows 127 r21=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check22 : rowOK rows 127 r22=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check23 : rowOK rows 127 r23=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check24 : rowOK rows 127 r24=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check25 : rowOK rows 127 r25=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check26 : rowOK rows 127 r26=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check27 : rowOK rows 127 r27=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check28 : rowOK rows 127 r28=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check29 : rowOK rows 127 r29=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check30 : rowOK rows 127 r30=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check31 : rowOK rows 127 r31=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check32 : rowOK rows 127 r32=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check33 : rowOK rows 127 r33=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check34 : rowOK rows 127 r34=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check35 : rowOK rows 127 r35=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check36 : rowOK rows 127 r36=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check37 : rowOK rows 127 r37=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check38 : rowOK rows 127 r38=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check39 : rowOK rows 127 r39=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check40 : rowOK rows 127 r40=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check41 : rowOK rows 127 r41=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check42 : rowOK rows 127 r42=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check43 : rowOK rows 127 r43=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check44 : rowOK rows 127 r44=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check45 : rowOK rows 127 r45=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check46 : rowOK rows 127 r46=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check47 : rowOK rows 127 r47=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check48 : rowOK rows 127 r48=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check49 : rowOK rows 127 r49=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check50 : rowOK rows 127 r50=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check51 : rowOK rows 127 r51=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check52 : rowOK rows 127 r52=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check53 : rowOK rows 127 r53=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem checked : ∀r∈rows,rowOK rows 127 r=true := by
   intro r m
   simp only [rows,List.mem_cons,List.not_mem_nil,or_false] at m
@@ -3799,14 +2165,10 @@ namespace OMA.Fixed1729.Certified.Plan127
 open Finset
 def small : Finset ℕ := {7,31,67,271,463,577,1087,2311,3943,8191}
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,1,0),(1,1,1),(1,1,2),(1,2,0),(1,2,1),(1,3,0),(2,0,0),(2,0,1),(2,0,2),(2,1,0),(2,1,1),(2,2,0),(2,3,0),(3,0,0),(3,0,1),(3,0,2),(3,1,0),(3,1,1),(3,2,0),(4,0,0),(4,0,1),(4,0,2),(4,1,0),(4,1,1),(4,2,0),(5,0,0),(5,0,1),(5,0,2),(5,1,0),(5,1,1),(5,2,0),(6,0,0),(6,0,1),(6,1,0),(6,1,1),(6,2,0),(7,0,0),(7,0,1),(7,1,0),(8,0,0),(8,0,1),(8,1,0),(9,0,0),(9,0,1),(9,1,0),(10,0,0),(10,0,1),(10,1,0),(11,0,0),(12,0,0),(13,0,0),(14,0,0),(15,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := by
   intro p mp
   simp only [small,mem_insert,mem_singleton] at mp
   rcases mp with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=127 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -3867,15 +2229,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · decide +kernel
   · exact (impossible_prime (p:=16383) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · exact (impossible_prime (p:=32767) (d:=7) (by decide) (by decide) (by decide) pp).elim
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈small,potential rows p ≤ 1243228603149/1000000000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=148929291591/67695951872 := by decide +kernel
 def limit : ℚ := 777733/625000
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 127∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1) :
     ∏p∈s,potential rows p ≤ limit := by
@@ -3896,8 +2252,6 @@ open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (two_dvd_of_isUnitaryPerfect kernel_balance one_add_pow_dvd_of_odd_mul master_gen one_add_le_B prod_primeFactors_pow_self)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq le_fact_of_sq two_src)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem m26Leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
     (allowed : ∀c : ℕ,c.Prime → c∣r+1 → c∈({2,17,29}:Finset ℕ)) :
     ∃z : ℕ×ℕ×ℕ,r+1=Weights.rootValue z ∧ 1≤z.1 := by
@@ -3917,8 +2271,6 @@ private theorem m26Leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
   change M=2^M.factorization 2*17^M.factorization 17*29^M.factorization 29
   rw [prod_primeFactors_pow_self nz] at ext
   simpa [mul_assoc] using ext
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem m26Kernel_factors {b e c : ℕ} (pp : c.Prime) (dvd : c∣15*17^b*29^e) :
     c∈({3,5,17,29}:Finset ℕ) := by
   rcases pp.dvd_mul.mp dvd with d|d
@@ -3928,8 +2280,6 @@ private theorem m26Kernel_factors {b e c : ℕ} (pp : c.Prime) (dvd : c∣15*17^
       · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_five).mp t; simp [this]
     · have := (Nat.prime_dvd_prime_iff_eq pp (by decide : Nat.Prime 17)).mp (pp.dvd_of_dvd_pow v); simp [this]
   · have := (Nat.prime_dvd_prime_iff_eq pp (by decide : Nat.Prime 29)).mp (pp.dvd_of_dvd_pow d); simp [this]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem consequence {rows : List Certified.Row} {missing : ℕ} {limit : ℚ}
     (checked : ∀r∈rows,Certified.rowOK rows missing r=true)
     (mass : ∀{s : Finset ℕ},(∀p∈s,p.Prime) → 3∉s → missing∉s →
@@ -4060,8 +2410,6 @@ private theorem consequence {rows : List Certified.Row} {missing : ℕ} {limit :
       (∏r∈L,Certified.potential rows r) ≤
       (1+1/(2:ℚ)^28)*(8/5*(290/289)*(1+1/(29:ℚ)^4))*limit := by gcongr
   linarith
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem mandatory_when_no13 {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -4107,89 +2455,33 @@ def r24 : Row := ⟨1783,50053063,50000000,[.factor 5]⟩
 def r25 : Row := ⟨1873,10010343,10000000,[.factor 5]⟩
 def r26 : Row := ⟨1951,50050647,50000000,[.factor 47]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23,r24,r25,r26]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : rowOK rows 0 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : rowOK rows 0 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : rowOK rows 0 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : rowOK rows 0 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : rowOK rows 0 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : rowOK rows 0 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : rowOK rows 0 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : rowOK rows 0 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : rowOK rows 0 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check9 : rowOK rows 0 r9=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check10 : rowOK rows 0 r10=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check11 : rowOK rows 0 r11=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check12 : rowOK rows 0 r12=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check13 : rowOK rows 0 r13=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check14 : rowOK rows 0 r14=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check15 : rowOK rows 0 r15=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check16 : rowOK rows 0 r16=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check17 : rowOK rows 0 r17=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check18 : rowOK rows 0 r18=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check19 : rowOK rows 0 r19=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check20 : rowOK rows 0 r20=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check21 : rowOK rows 0 r21=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check22 : rowOK rows 0 r22=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check23 : rowOK rows 0 r23=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check24 : rowOK rows 0 r24=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check25 : rowOK rows 0 r25=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check26 : rowOK rows 0 r26=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem checked : ∀r∈rows,rowOK rows 0 r=true := by
   intro r m
   simp only [rows,List.mem_cons,List.not_mem_nil,or_false] at m
@@ -4227,8 +2519,6 @@ end
 section
 namespace OMA.Fixed1729.Certified.Sparse
 open Finset Weights
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
     (lo : ∀z∈s,a≤z.1 ∧ b≤z.2.1 ∧ c≤z.2.2) :
     ∑z∈s,cubeWeight z ≤ 2*(((1/2:ℚ)^a/(1-1/2))*
@@ -4256,14 +2546,10 @@ private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
   apply mul_le_mul_of_nonneg_left _ (by norm_num)
   apply mul_le_mul hx _ (by positivity) (by positivity)
   exact mul_le_mul hy hz (by positivity) (by positivity)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 private theorem deficit_eq {p : ℕ} {z : ℕ×ℕ×ℕ} (eq : p+1=rootValue z) : deficit p=cubeWeight z := by
   have e : (p:ℚ)+1=(2:ℚ)^z.1*17^z.2.1*29^z.2.2 := by exact_mod_cast eq
   rw [deficit,e,cubeWeight]
   simp [div_eq_mul_inv,mul_assoc,mul_comm]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 theorem roots_present {rows : List Row} {missing : ℕ} (checked : ∀r∈rows,rowOK rows missing r=true)
     (s small : Finset ℕ) (grid : Finset (ℕ×ℕ×ℕ)) (total : ℚ)
     (pr : ∀p∈s,p.Prime) (ps : ∀p∈small,p.Prime) (off3 : 3∉s) (absent : missing∉s)
@@ -4335,8 +2621,6 @@ theorem roots_present {rows : List Row} {missing : ℕ} (checked : ∀r∈rows,r
   have sn : 0≤∏p∈small,potential rows p := prod_nonneg (fun p m =>
     (by positivity : (0:ℚ)≤1+1/(p:ℚ)).trans (bounds checked (ps p m)).1)
   simpa only [div_eq_mul_inv,one_mul] using mul_le_mul little large an sn
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 theorem at_most_one {rows : List Row} {missing : ℕ}
     (checked : ∀r∈rows,rowOK rows missing r=true) {s : Finset ℕ}
     (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : missing∉s)
@@ -4386,14 +2670,10 @@ def base : Finset ℕ := {7,31,127,463,8191}
 def keys : Finset ℕ := {67,271,577,1087,2311,3943}
 def tag : ℚ := 50793651/50000000
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,1,0),(1,1,1),(1,2,0),(1,3,0),(2,0,0),(2,0,1),(2,0,2),(2,1,0),(2,1,1),(2,2,0),(3,0,0),(3,0,1),(3,0,2),(3,1,0),(3,1,1),(3,2,0),(4,0,0),(4,0,1),(4,0,2),(4,1,0),(4,1,1),(4,2,0),(5,0,0),(5,0,1),(5,1,0),(5,1,1),(5,2,0),(6,0,0),(6,0,1),(6,1,0),(7,0,0),(7,0,1),(7,1,0),(8,0,0),(8,0,1),(8,1,0),(9,0,0),(9,0,1),(9,1,0),(10,0,0),(11,0,0),(12,0,0),(13,0,0),(14,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := by
   intro p mp
   simp only [small,mem_insert,mem_singleton] at mp
   rcases mp with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=0 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -4445,15 +2725,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · exact (impossible_prime (p:=4095) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · decide +kernel
   · exact (impossible_prime (p:=16383) (d:=3) (by decide) (by decide) (by decide) pp).elim
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈base,potential rows p ≤ 38202124883/31250000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=74438239559/33847975936 := by decide +kernel
 def limit : ℚ := 6219933/5000000
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 0∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1)
     (uniq : ∀p∈s,∀q∈s,17∣p+1 → 17∣q+1 → p=q) :
@@ -4490,35 +2764,15 @@ def r6 : Row := ⟨433,50182339,50000000,[.factor 5]⟩
 def r7 : Row := ⟨463,50174847,50000000,[.factor 5]⟩
 def r8 : Row := ⟨541,6269907,6250000,[.factor 23]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : rowOK rows 61 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : rowOK rows 61 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : rowOK rows 61 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : rowOK rows 61 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : rowOK rows 61 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : rowOK rows 61 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : rowOK rows 61 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : rowOK rows 61 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : rowOK rows 61 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem checked : ∀r∈rows,rowOK rows 61 r=true := by
   intro r m
   simp only [rows,List.mem_cons,List.not_mem_nil,or_false] at m
@@ -4540,14 +2794,10 @@ namespace OMA.Fixed1729.Certified.Plan61
 open Finset
 def small : Finset ℕ := {7,31,67,127,271,463,577,1087,2311,3943,8191}
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,1,0),(1,1,1),(1,2,0),(2,0,0),(2,0,1),(2,0,2),(2,1,0),(2,1,1),(2,2,0),(3,0,0),(3,0,1),(3,0,2),(3,1,0),(3,1,1),(3,2,0),(4,0,0),(4,0,1),(4,1,0),(4,1,1),(4,2,0),(5,0,0),(5,0,1),(5,1,0),(6,0,0),(6,0,1),(6,1,0),(7,0,0),(7,0,1),(7,1,0),(8,0,0),(8,0,1),(8,1,0),(9,0,0),(10,0,0),(11,0,0),(12,0,0),(13,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := by
   intro p mp
   simp only [small,mem_insert,mem_singleton] at mp
   rcases mp with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=61 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -4592,15 +2842,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · exact (impossible_prime (p:=2047) (d:=23) (by decide) (by decide) (by decide) pp).elim
   · exact (impossible_prime (p:=4095) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈small,potential rows p ≤ 1240739949877/1000000000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=2188183511/995528704 := by decide +kernel
 def limit : ℚ := 6221627/5000000
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 61∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1) :
     ∏p∈s,potential rows p ≤ limit := by
@@ -4621,8 +2865,6 @@ open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (two_dvd_of_isUnitaryPerfect kernel_balance one_add_pow_dvd_of_odd_mul master_gen one_add_le_B prod_primeFactors_pow_self)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq le_fact_of_sq two_src)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem m32Leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
     (allowed : ∀c : ℕ,c.Prime → c∣r+1 → c∈({2,17,29}:Finset ℕ)) :
     ∃z : ℕ×ℕ×ℕ,r+1=Weights.rootValue z ∧ 1≤z.1 := by
@@ -4642,8 +2884,6 @@ private theorem m32Leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
   change M=2^M.factorization 2*17^M.factorization 17*29^M.factorization 29
   rw [prod_primeFactors_pow_self nz] at ext
   simpa [mul_assoc] using ext
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem m32Kernel_factors {b e c : ℕ} (pp : c.Prime) (dvd : c∣15*17^b*29^e) :
     c∈({3,5,17,29}:Finset ℕ) := by
   rcases pp.dvd_mul.mp dvd with d|d
@@ -4653,8 +2893,6 @@ private theorem m32Kernel_factors {b e c : ℕ} (pp : c.Prime) (dvd : c∣15*17^
       · have := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_five).mp t; simp [this]
     · have := (Nat.prime_dvd_prime_iff_eq pp (by decide : Nat.Prime 17)).mp (pp.dvd_of_dvd_pow v); simp [this]
   · have := (Nat.prime_dvd_prime_iff_eq pp (by decide : Nat.Prime 29)).mp (pp.dvd_of_dvd_pow d); simp [this]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem unique_from_sum {R : Finset ℕ} (sum : (∑r∈R,(r+1).factorization 17)=1)
     (p : ℕ) (mp : p∈R) (q : ℕ) (mq : q∈R) (dp : 17∣p+1) (dq : 17∣q+1) : p=q := by
   classical
@@ -4670,8 +2908,6 @@ private theorem unique_from_sum {R : Finset ℕ} (sum : (∑r∈R,(r+1).factoriz
   have hp := pos p dp
   have hq := pos q dq
   omega
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem priced_forest_consequence {bmin : ℕ} {limited : Prop} {rows : List Certified.Row} {missing : ℕ} {limit : ℚ}
     (checked : ∀r∈rows,Certified.rowOK rows missing r=true)
     (mass : ∀{s : Finset ℕ},(∀p∈s,p.Prime) → 3∉s → missing∉s →
@@ -4818,8 +3054,6 @@ theorem priced_forest_consequence {bmin : ℕ} {limited : Prop} {rows : List Cer
       (∏r∈L,Certified.potential rows r) ≤
       (1+1/(2:ℚ)^28)*(8/5*(1+1/(17:ℚ)^bmin)*(1+1/(29:ℚ)^4))*limit := by gcongr
   linarith
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem large_exponent_when_no13 {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -4878,95 +3112,35 @@ def r26 : Row := ⟨2143,100080019,100000000,[.factor 5]⟩
 def r27 : Row := ⟨2293,20015393,20000000,[.factor 5]⟩
 def r28 : Row := ⟨2953,20013443,20000000,[.factor 5]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23,r24,r25,r26,r27,r28]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : rowOK rows 271 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : rowOK rows 271 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : rowOK rows 271 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : rowOK rows 271 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : rowOK rows 271 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : rowOK rows 271 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : rowOK rows 271 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : rowOK rows 271 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : rowOK rows 271 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check9 : rowOK rows 271 r9=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check10 : rowOK rows 271 r10=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check11 : rowOK rows 271 r11=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check12 : rowOK rows 271 r12=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check13 : rowOK rows 271 r13=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check14 : rowOK rows 271 r14=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check15 : rowOK rows 271 r15=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check16 : rowOK rows 271 r16=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check17 : rowOK rows 271 r17=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check18 : rowOK rows 271 r18=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check19 : rowOK rows 271 r19=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check20 : rowOK rows 271 r20=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check21 : rowOK rows 271 r21=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check22 : rowOK rows 271 r22=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check23 : rowOK rows 271 r23=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check24 : rowOK rows 271 r24=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check25 : rowOK rows 271 r25=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check26 : rowOK rows 271 r26=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check27 : rowOK rows 271 r27=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check28 : rowOK rows 271 r28=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem checked : ∀r∈rows,rowOK rows 271 r=true := by
   intro r m
   simp only [rows,List.mem_cons,List.not_mem_nil,or_false] at m
@@ -5006,156 +3180,25 @@ end
 section
 namespace OMA.Fixed1729.Certified.RootPrimes
 open OMA.Fixed1729Lucas Finset
-private theorem prime2 : Nat.Prime 2 := by norm_num
-private theorem prime3 : Nat.Prime 3 := by norm_num
-private theorem prime5 : Nat.Prime 5 := by norm_num
 private theorem prime7 : Nat.Prime 7 := by norm_num
-private theorem prime11 : Nat.Prime 11 := by norm_num
-private theorem prime13 : Nat.Prime 13 := by norm_num
-private theorem prime17 : Nat.Prime 17 := by norm_num
-private theorem prime19 : Nat.Prime 19 := by norm_num
 private theorem prime31 : Nat.Prime 31 := by norm_num
-private theorem prime61 : Nat.Prime 61 := by norm_num
 private theorem prime67 : Nat.Prime 67 := by norm_num
-private theorem prime73 : Nat.Prime 73 := by norm_num
 private theorem prime127 : Nat.Prime 127 := by norm_num
-private theorem prime163 : Nat.Prime 163 := by norm_num
-private theorem prime233 : Nat.Prime 233 := by norm_num
-private theorem prime257 : Nat.Prime 257 := by norm_num
 private theorem prime271 : Nat.Prime 271 := by norm_num
-private theorem prime397 : Nat.Prime 397 := by norm_num
 private theorem prime463 : Nat.Prime 463 := by norm_num
 private theorem prime577 : Nat.Prime 577 := by norm_num
-private theorem prime809 : Nat.Prime 809 := by norm_num
 private theorem prime1087 : Nat.Prime 1087 := by norm_num
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime2311 : Nat.Prime 2311 := by
-  apply certify 2311 3 12 [2,3,5,7,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,5,7,11]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=11 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime7
-    · exact prime11
-  · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime3943 : Nat.Prime 3943 := by
-  apply certify 3943 3 12 [2,3,3,3,73] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,3,3,73]:List ℕ), q=2 ∨ q=3 ∨ q=73 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime73
-  · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime8191 : Nat.Prime 8191 := by
-  apply certify 8191 17 13 [2,3,3,5,7,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,3,5,7,13]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=13 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime7
-    · exact prime13
-  · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime63103 : Nat.Prime 63103 := by
-  apply certify 63103 3 16 [2,3,13,809] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,13,809]:List ℕ), q=2 ∨ q=3 ∨ q=13 ∨ q=809 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime13
-    · exact prime809
-  · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime78607 : Nat.Prime 78607 := by
-  apply certify 78607 3 17 [2,3,3,11,397] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,3,11,397]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=397 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime11
-    · exact prime397
-  · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime107647 : Nat.Prime 107647 := by
-  apply certify 107647 5 17 [2,3,7,11,233] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,7,11,233]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=11 ∨ q=233 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime7
-    · exact prime11
-    · exact prime233
-  · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime131071 : Nat.Prime 131071 := by
-  apply certify 131071 3 17 [2,3,5,17,257] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,5,17,257]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=17 ∨ q=257 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime17
-    · exact prime257
-  · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime228751 : Nat.Prime 228751 := by
-  apply certify 228751 3 18 [2,3,5,5,5,5,61] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,5,5,5,5,61]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=61 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime61
-  · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime390223 : Nat.Prime 390223 := by
-  apply certify 390223 7 19 [2,3,3,7,19,163] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,3,7,19,163]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=19 ∨ q=163 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime7
-    · exact prime19
-    · exact prime163
-  · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
-private theorem prime524287 : Nat.Prime 524287 := by
-  apply certify 524287 3 19 [2,3,3,3,7,19,73] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have table : ∀q∈([2,3,3,3,7,19,73]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=19 ∨ q=73 := by decide +kernel
-    rcases table q hq with rfl|rfl|rfl|rfl|rfl
-    · exact prime2
-    · exact prime3
-    · exact prime7
-    · exact prime19
-    · exact prime73
-  · decide +kernel
+private theorem prime2311 : Nat.Prime 2311 := by norm_num
+private theorem prime3943 : Nat.Prime 3943 := by norm_num
+private theorem prime8191 : Nat.Prime 8191 := by norm_num
+private theorem prime63103 : Nat.Prime 63103 := by norm_num
+private theorem prime78607 : Nat.Prime 78607 := by norm_num
+private theorem prime107647 : Nat.Prime 107647 := by norm_num
+private theorem prime131071 : Nat.Prime 131071 := by norm_num
+private theorem prime228751 : Nat.Prime 228751 := by norm_num
+private theorem prime390223 : Nat.Prime 390223 := by norm_num
+private theorem prime524287 : Nat.Prime 524287 := by norm_num
 def known : Finset ℕ := {7,31,67,127,271,463,577,1087,2311,3943,8191,63103,78607,107647,131071,228751,390223,524287}
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
 theorem sound : ∀p∈known,p.Prime := by
   intro p m
   simp only [known,mem_insert,mem_singleton] at m
@@ -5186,11 +3229,7 @@ namespace OMA.Fixed1729.Certified.Plan271
 open Finset
 def small : Finset ℕ := {7,31,67,127,463,577,1087,2311,3943,8191,63103}
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,0,3),(1,1,0),(1,1,1),(1,1,2),(1,2,0),(1,2,1),(1,3,0),(2,0,0),(2,0,1),(2,0,2),(2,1,0),(2,1,1),(2,1,2),(2,2,0),(2,2,1),(2,3,0),(3,0,0),(3,0,1),(3,0,2),(3,1,0),(3,1,1),(3,2,0),(3,3,0),(4,0,0),(4,0,1),(4,0,2),(4,1,0),(4,1,1),(4,2,0),(5,0,0),(5,0,1),(5,0,2),(5,1,0),(5,1,1),(5,2,0),(6,0,0),(6,0,1),(6,0,2),(6,1,0),(6,1,1),(6,2,0),(7,0,0),(7,0,1),(7,1,0),(7,1,1),(7,2,0),(8,0,0),(8,0,1),(8,1,0),(9,0,0),(9,0,1),(9,1,0),(10,0,0),(10,0,1),(10,1,0),(11,0,0),(11,0,1),(11,1,0),(12,0,0),(13,0,0),(14,0,0),(15,0,0),(16,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := fun p m => RootPrimes.sound p ((by decide +kernel : small⊆RootPrimes.known) m)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=271 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -5261,15 +3300,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · exact (impossible_prime (p:=16383) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · exact (impossible_prime (p:=32767) (d:=7) (by decide) (by decide) (by decide) pp).elim
   · exact (impossible_prime (p:=65535) (d:=3) (by decide) (by decide) (by decide) pp).elim
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈small,potential rows p ≤ 1247833872143/1000000000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=8639591463179/3926365208576 := by decide +kernel
 def limit : ℚ := 12484437/10000000
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 271∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1) :
     ∏p∈s,potential rows p ≤ limit := by
@@ -5369,251 +3402,87 @@ def r78 : Row := ⟨14713,20002693,20000000,[.factor 5]⟩
 def r79 : Row := ⟨14731,6250841,6250000,[.factor 17]⟩
 def r80 : Row := ⟨14983,50006671,50000000,[.factor 5]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23,r24,r25,r26,r27,r28,r29,r30,r31,r32,r33,r34,r35,r36,r37,r38,r39,r40,r41,r42,r43,r44,r45,r46,r47,r48,r49,r50,r51,r52,r53,r54,r55,r56,r57,r58,r59,r60,r61,r62,r63,r64,r65,r66,r67,r68,r69,r70,r71,r72,r73,r74,r75,r76,r77,r78,r79,r80]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : rowOK rows 223 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : rowOK rows 223 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : rowOK rows 223 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : rowOK rows 223 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : rowOK rows 223 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : rowOK rows 223 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : rowOK rows 223 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : rowOK rows 223 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : rowOK rows 223 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check9 : rowOK rows 223 r9=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check10 : rowOK rows 223 r10=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check11 : rowOK rows 223 r11=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check12 : rowOK rows 223 r12=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check13 : rowOK rows 223 r13=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check14 : rowOK rows 223 r14=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check15 : rowOK rows 223 r15=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check16 : rowOK rows 223 r16=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check17 : rowOK rows 223 r17=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check18 : rowOK rows 223 r18=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check19 : rowOK rows 223 r19=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check20 : rowOK rows 223 r20=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check21 : rowOK rows 223 r21=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check22 : rowOK rows 223 r22=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check23 : rowOK rows 223 r23=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check24 : rowOK rows 223 r24=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check25 : rowOK rows 223 r25=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check26 : rowOK rows 223 r26=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check27 : rowOK rows 223 r27=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check28 : rowOK rows 223 r28=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check29 : rowOK rows 223 r29=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check30 : rowOK rows 223 r30=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check31 : rowOK rows 223 r31=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check32 : rowOK rows 223 r32=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check33 : rowOK rows 223 r33=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check34 : rowOK rows 223 r34=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check35 : rowOK rows 223 r35=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check36 : rowOK rows 223 r36=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check37 : rowOK rows 223 r37=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check38 : rowOK rows 223 r38=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check39 : rowOK rows 223 r39=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check40 : rowOK rows 223 r40=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check41 : rowOK rows 223 r41=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check42 : rowOK rows 223 r42=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check43 : rowOK rows 223 r43=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check44 : rowOK rows 223 r44=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check45 : rowOK rows 223 r45=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check46 : rowOK rows 223 r46=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check47 : rowOK rows 223 r47=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check48 : rowOK rows 223 r48=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check49 : rowOK rows 223 r49=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check50 : rowOK rows 223 r50=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check51 : rowOK rows 223 r51=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check52 : rowOK rows 223 r52=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check53 : rowOK rows 223 r53=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check54 : rowOK rows 223 r54=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check55 : rowOK rows 223 r55=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check56 : rowOK rows 223 r56=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check57 : rowOK rows 223 r57=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check58 : rowOK rows 223 r58=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check59 : rowOK rows 223 r59=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check60 : rowOK rows 223 r60=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check61 : rowOK rows 223 r61=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check62 : rowOK rows 223 r62=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check63 : rowOK rows 223 r63=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check64 : rowOK rows 223 r64=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check65 : rowOK rows 223 r65=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check66 : rowOK rows 223 r66=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check67 : rowOK rows 223 r67=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check68 : rowOK rows 223 r68=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check69 : rowOK rows 223 r69=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check70 : rowOK rows 223 r70=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check71 : rowOK rows 223 r71=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check72 : rowOK rows 223 r72=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check73 : rowOK rows 223 r73=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check74 : rowOK rows 223 r74=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check75 : rowOK rows 223 r75=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check76 : rowOK rows 223 r76=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check77 : rowOK rows 223 r77=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check78 : rowOK rows 223 r78=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check79 : rowOK rows 223 r79=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check80 : rowOK rows 223 r80=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem checked : ∀r∈rows,rowOK rows 223 r=true := by
   intro r m
   simp only [rows,List.mem_cons,List.not_mem_nil,or_false] at m
@@ -5707,11 +3576,7 @@ namespace OMA.Fixed1729.Certified.Plan223
 open Finset
 def small : Finset ℕ := {7,31,67,127,271,463,577,1087,2311,3943,8191,63103,78607,107647,131071,228751}
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,0,3),(1,1,0),(1,1,1),(1,1,2),(1,2,0),(1,2,1),(1,3,0),(1,4,0),(2,0,0),(2,0,1),(2,0,2),(2,0,3),(2,1,0),(2,1,1),(2,1,2),(2,2,0),(2,2,1),(2,3,0),(3,0,0),(3,0,1),(3,0,2),(3,0,3),(3,1,0),(3,1,1),(3,1,2),(3,2,0),(3,2,1),(3,3,0),(4,0,0),(4,0,1),(4,0,2),(4,1,0),(4,1,1),(4,1,2),(4,2,0),(4,2,1),(4,3,0),(5,0,0),(5,0,1),(5,0,2),(5,1,0),(5,1,1),(5,2,0),(5,3,0),(6,0,0),(6,0,1),(6,0,2),(6,1,0),(6,1,1),(6,2,0),(7,0,0),(7,0,1),(7,0,2),(7,1,0),(7,1,1),(7,2,0),(8,0,0),(8,0,1),(8,0,2),(8,1,0),(8,1,1),(8,2,0),(9,0,0),(9,0,1),(9,1,0),(9,1,1),(9,2,0),(10,0,0),(10,0,1),(10,1,0),(11,0,0),(11,0,1),(11,1,0),(12,0,0),(12,0,1),(12,1,0),(13,0,0),(13,0,1),(13,1,0),(14,0,0),(15,0,0),(16,0,0),(17,0,0),(18,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := fun p m => RootPrimes.sound p ((by decide +kernel : small⊆RootPrimes.known) m)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=223 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -5803,15 +3668,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · exact (impossible_prime (p:=65535) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · decide +kernel
   · exact (impossible_prime (p:=262143) (d:=3) (by decide) (by decide) (by decide) pp).elim
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈small,potential rows p ≤ 1249747297431/1000000000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=587581736307131/266992834183168 := by decide +kernel
 def limit : ℚ := 3124847/2500000
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 223∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1) :
     ∏p∈s,potential rows p ≤ limit := by
@@ -5911,251 +3770,87 @@ def r78 : Row := ⟨14713,20002693,20000000,[.factor 5]⟩
 def r79 : Row := ⟨14731,6250841,6250000,[.factor 17]⟩
 def r80 : Row := ⟨14983,50006671,50000000,[.factor 5]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23,r24,r25,r26,r27,r28,r29,r30,r31,r32,r33,r34,r35,r36,r37,r38,r39,r40,r41,r42,r43,r44,r45,r46,r47,r48,r49,r50,r51,r52,r53,r54,r55,r56,r57,r58,r59,r60,r61,r62,r63,r64,r65,r66,r67,r68,r69,r70,r71,r72,r73,r74,r75,r76,r77,r78,r79,r80]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : rowOK rows 577 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : rowOK rows 577 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : rowOK rows 577 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : rowOK rows 577 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : rowOK rows 577 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : rowOK rows 577 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : rowOK rows 577 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : rowOK rows 577 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : rowOK rows 577 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check9 : rowOK rows 577 r9=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check10 : rowOK rows 577 r10=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check11 : rowOK rows 577 r11=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check12 : rowOK rows 577 r12=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check13 : rowOK rows 577 r13=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check14 : rowOK rows 577 r14=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check15 : rowOK rows 577 r15=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check16 : rowOK rows 577 r16=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check17 : rowOK rows 577 r17=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check18 : rowOK rows 577 r18=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check19 : rowOK rows 577 r19=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check20 : rowOK rows 577 r20=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check21 : rowOK rows 577 r21=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check22 : rowOK rows 577 r22=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check23 : rowOK rows 577 r23=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check24 : rowOK rows 577 r24=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check25 : rowOK rows 577 r25=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check26 : rowOK rows 577 r26=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check27 : rowOK rows 577 r27=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check28 : rowOK rows 577 r28=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check29 : rowOK rows 577 r29=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check30 : rowOK rows 577 r30=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check31 : rowOK rows 577 r31=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check32 : rowOK rows 577 r32=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check33 : rowOK rows 577 r33=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check34 : rowOK rows 577 r34=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check35 : rowOK rows 577 r35=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check36 : rowOK rows 577 r36=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check37 : rowOK rows 577 r37=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check38 : rowOK rows 577 r38=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check39 : rowOK rows 577 r39=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check40 : rowOK rows 577 r40=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check41 : rowOK rows 577 r41=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check42 : rowOK rows 577 r42=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check43 : rowOK rows 577 r43=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check44 : rowOK rows 577 r44=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check45 : rowOK rows 577 r45=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check46 : rowOK rows 577 r46=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check47 : rowOK rows 577 r47=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check48 : rowOK rows 577 r48=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check49 : rowOK rows 577 r49=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check50 : rowOK rows 577 r50=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check51 : rowOK rows 577 r51=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check52 : rowOK rows 577 r52=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check53 : rowOK rows 577 r53=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check54 : rowOK rows 577 r54=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check55 : rowOK rows 577 r55=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check56 : rowOK rows 577 r56=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check57 : rowOK rows 577 r57=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check58 : rowOK rows 577 r58=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check59 : rowOK rows 577 r59=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check60 : rowOK rows 577 r60=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check61 : rowOK rows 577 r61=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check62 : rowOK rows 577 r62=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check63 : rowOK rows 577 r63=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check64 : rowOK rows 577 r64=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check65 : rowOK rows 577 r65=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check66 : rowOK rows 577 r66=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check67 : rowOK rows 577 r67=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check68 : rowOK rows 577 r68=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check69 : rowOK rows 577 r69=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check70 : rowOK rows 577 r70=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check71 : rowOK rows 577 r71=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check72 : rowOK rows 577 r72=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check73 : rowOK rows 577 r73=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check74 : rowOK rows 577 r74=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check75 : rowOK rows 577 r75=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check76 : rowOK rows 577 r76=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check77 : rowOK rows 577 r77=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check78 : rowOK rows 577 r78=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check79 : rowOK rows 577 r79=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check80 : rowOK rows 577 r80=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem checked : ∀r∈rows,rowOK rows 577 r=true := by
   intro r m
   simp only [rows,List.mem_cons,List.not_mem_nil,or_false] at m
@@ -6249,11 +3944,7 @@ namespace OMA.Fixed1729.Certified.Plan577
 open Finset
 def small : Finset ℕ := {7,31,67,127,271,463,1087,2311,3943,8191,63103,78607,107647,131071}
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,0,3),(1,1,0),(1,1,1),(1,1,2),(1,2,0),(1,2,1),(1,3,0),(2,0,0),(2,0,1),(2,0,2),(2,0,3),(2,1,0),(2,1,1),(2,1,2),(2,2,0),(2,2,1),(2,3,0),(3,0,0),(3,0,1),(3,0,2),(3,1,0),(3,1,1),(3,1,2),(3,2,0),(3,2,1),(3,3,0),(4,0,0),(4,0,1),(4,0,2),(4,1,0),(4,1,1),(4,2,0),(4,3,0),(5,0,0),(5,0,1),(5,0,2),(5,1,0),(5,1,1),(5,2,0),(6,0,0),(6,0,1),(6,0,2),(6,1,0),(6,1,1),(6,2,0),(7,0,0),(7,0,1),(7,0,2),(7,1,0),(7,1,1),(7,2,0),(8,0,0),(8,0,1),(8,1,0),(8,1,1),(8,2,0),(9,0,0),(9,0,1),(9,1,0),(10,0,0),(10,0,1),(10,1,0),(11,0,0),(11,0,1),(11,1,0),(12,0,0),(12,0,1),(12,1,0),(13,0,0),(14,0,0),(15,0,0),(16,0,0),(17,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := fun p m => RootPrimes.sound p ((by decide +kernel : small⊆RootPrimes.known) m)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=577 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -6334,15 +4025,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · exact (impossible_prime (p:=32767) (d:=7) (by decide) (by decide) (by decide) pp).elim
   · exact (impossible_prime (p:=65535) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈small,potential rows p ≤ 1249454260331/1000000000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=17280875477259/7852730417152 := by decide +kernel
 def limit : ℚ := 12497953/10000000
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 577∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1) :
     ∏p∈s,potential rows p ≤ limit := by
@@ -6505,440 +4190,150 @@ def r141 : Row := ⟨27031,100007337,100000000,[.factor 7]⟩
 def r142 : Row := ⟨27073,100007331,100000000,[.factor 5]⟩
 def r143 : Row := ⟨27397,100007287,100000000,[.factor 157]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23,r24,r25,r26,r27,r28,r29,r30,r31,r32,r33,r34,r35,r36,r37,r38,r39,r40,r41,r42,r43,r44,r45,r46,r47,r48,r49,r50,r51,r52,r53,r54,r55,r56,r57,r58,r59,r60,r61,r62,r63,r64,r65,r66,r67,r68,r69,r70,r71,r72,r73,r74,r75,r76,r77,r78,r79,r80,r81,r82,r83,r84,r85,r86,r87,r88,r89,r90,r91,r92,r93,r94,r95,r96,r97,r98,r99,r100,r101,r102,r103,r104,r105,r106,r107,r108,r109,r110,r111,r112,r113,r114,r115,r116,r117,r118,r119,r120,r121,r122,r123,r124,r125,r126,r127,r128,r129,r130,r131,r132,r133,r134,r135,r136,r137,r138,r139,r140,r141,r142,r143]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : rowOK rows 463 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : rowOK rows 463 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : rowOK rows 463 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : rowOK rows 463 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : rowOK rows 463 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : rowOK rows 463 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : rowOK rows 463 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : rowOK rows 463 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : rowOK rows 463 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check9 : rowOK rows 463 r9=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check10 : rowOK rows 463 r10=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check11 : rowOK rows 463 r11=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check12 : rowOK rows 463 r12=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check13 : rowOK rows 463 r13=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check14 : rowOK rows 463 r14=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check15 : rowOK rows 463 r15=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check16 : rowOK rows 463 r16=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check17 : rowOK rows 463 r17=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check18 : rowOK rows 463 r18=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check19 : rowOK rows 463 r19=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check20 : rowOK rows 463 r20=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check21 : rowOK rows 463 r21=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check22 : rowOK rows 463 r22=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check23 : rowOK rows 463 r23=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check24 : rowOK rows 463 r24=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check25 : rowOK rows 463 r25=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check26 : rowOK rows 463 r26=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check27 : rowOK rows 463 r27=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check28 : rowOK rows 463 r28=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check29 : rowOK rows 463 r29=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check30 : rowOK rows 463 r30=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check31 : rowOK rows 463 r31=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check32 : rowOK rows 463 r32=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check33 : rowOK rows 463 r33=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check34 : rowOK rows 463 r34=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check35 : rowOK rows 463 r35=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check36 : rowOK rows 463 r36=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check37 : rowOK rows 463 r37=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check38 : rowOK rows 463 r38=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check39 : rowOK rows 463 r39=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check40 : rowOK rows 463 r40=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check41 : rowOK rows 463 r41=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check42 : rowOK rows 463 r42=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check43 : rowOK rows 463 r43=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check44 : rowOK rows 463 r44=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check45 : rowOK rows 463 r45=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check46 : rowOK rows 463 r46=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check47 : rowOK rows 463 r47=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check48 : rowOK rows 463 r48=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check49 : rowOK rows 463 r49=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check50 : rowOK rows 463 r50=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check51 : rowOK rows 463 r51=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check52 : rowOK rows 463 r52=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check53 : rowOK rows 463 r53=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check54 : rowOK rows 463 r54=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check55 : rowOK rows 463 r55=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check56 : rowOK rows 463 r56=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check57 : rowOK rows 463 r57=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check58 : rowOK rows 463 r58=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check59 : rowOK rows 463 r59=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check60 : rowOK rows 463 r60=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check61 : rowOK rows 463 r61=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check62 : rowOK rows 463 r62=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check63 : rowOK rows 463 r63=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check64 : rowOK rows 463 r64=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check65 : rowOK rows 463 r65=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check66 : rowOK rows 463 r66=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check67 : rowOK rows 463 r67=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check68 : rowOK rows 463 r68=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check69 : rowOK rows 463 r69=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check70 : rowOK rows 463 r70=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check71 : rowOK rows 463 r71=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check72 : rowOK rows 463 r72=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check73 : rowOK rows 463 r73=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check74 : rowOK rows 463 r74=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check75 : rowOK rows 463 r75=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check76 : rowOK rows 463 r76=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check77 : rowOK rows 463 r77=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check78 : rowOK rows 463 r78=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check79 : rowOK rows 463 r79=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check80 : rowOK rows 463 r80=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check81 : rowOK rows 463 r81=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check82 : rowOK rows 463 r82=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check83 : rowOK rows 463 r83=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check84 : rowOK rows 463 r84=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check85 : rowOK rows 463 r85=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check86 : rowOK rows 463 r86=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check87 : rowOK rows 463 r87=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check88 : rowOK rows 463 r88=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check89 : rowOK rows 463 r89=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check90 : rowOK rows 463 r90=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check91 : rowOK rows 463 r91=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check92 : rowOK rows 463 r92=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check93 : rowOK rows 463 r93=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check94 : rowOK rows 463 r94=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check95 : rowOK rows 463 r95=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check96 : rowOK rows 463 r96=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check97 : rowOK rows 463 r97=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check98 : rowOK rows 463 r98=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check99 : rowOK rows 463 r99=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check100 : rowOK rows 463 r100=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check101 : rowOK rows 463 r101=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check102 : rowOK rows 463 r102=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check103 : rowOK rows 463 r103=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check104 : rowOK rows 463 r104=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check105 : rowOK rows 463 r105=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check106 : rowOK rows 463 r106=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check107 : rowOK rows 463 r107=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check108 : rowOK rows 463 r108=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check109 : rowOK rows 463 r109=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check110 : rowOK rows 463 r110=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check111 : rowOK rows 463 r111=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check112 : rowOK rows 463 r112=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check113 : rowOK rows 463 r113=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check114 : rowOK rows 463 r114=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check115 : rowOK rows 463 r115=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check116 : rowOK rows 463 r116=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check117 : rowOK rows 463 r117=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check118 : rowOK rows 463 r118=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check119 : rowOK rows 463 r119=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check120 : rowOK rows 463 r120=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check121 : rowOK rows 463 r121=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check122 : rowOK rows 463 r122=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check123 : rowOK rows 463 r123=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check124 : rowOK rows 463 r124=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check125 : rowOK rows 463 r125=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check126 : rowOK rows 463 r126=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check127 : rowOK rows 463 r127=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check128 : rowOK rows 463 r128=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check129 : rowOK rows 463 r129=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check130 : rowOK rows 463 r130=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check131 : rowOK rows 463 r131=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check132 : rowOK rows 463 r132=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check133 : rowOK rows 463 r133=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check134 : rowOK rows 463 r134=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check135 : rowOK rows 463 r135=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check136 : rowOK rows 463 r136=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check137 : rowOK rows 463 r137=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check138 : rowOK rows 463 r138=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check139 : rowOK rows 463 r139=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check140 : rowOK rows 463 r140=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check141 : rowOK rows 463 r141=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check142 : rowOK rows 463 r142=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check143 : rowOK rows 463 r143=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem checked : ∀r∈rows,rowOK rows 463 r=true := by
   intro r m
   simp only [rows,List.mem_cons,List.not_mem_nil,or_false] at m
@@ -7095,11 +4490,7 @@ namespace OMA.Fixed1729.Certified.Plan463
 open Finset
 def small : Finset ℕ := {7,31,67,127,271,577,1087,2311,3943,8191,63103,78607,107647,131071,228751,390223,524287}
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,0,3),(1,1,0),(1,1,1),(1,1,2),(1,2,0),(1,2,1),(1,2,2),(1,3,0),(1,3,1),(1,4,0),(2,0,0),(2,0,1),(2,0,2),(2,0,3),(2,1,0),(2,1,1),(2,1,2),(2,2,0),(2,2,1),(2,3,0),(2,4,0),(3,0,0),(3,0,1),(3,0,2),(3,0,3),(3,1,0),(3,1,1),(3,1,2),(3,2,0),(3,2,1),(3,3,0),(4,0,0),(4,0,1),(4,0,2),(4,0,3),(4,1,0),(4,1,1),(4,1,2),(4,2,0),(4,2,1),(4,3,0),(5,0,0),(5,0,1),(5,0,2),(5,1,0),(5,1,1),(5,1,2),(5,2,0),(5,2,1),(5,3,0),(6,0,0),(6,0,1),(6,0,2),(6,1,0),(6,1,1),(6,2,0),(6,3,0),(7,0,0),(7,0,1),(7,0,2),(7,1,0),(7,1,1),(7,2,0),(8,0,0),(8,0,1),(8,0,2),(8,1,0),(8,1,1),(8,2,0),(9,0,0),(9,0,1),(9,0,2),(9,1,0),(9,1,1),(9,2,0),(10,0,0),(10,0,1),(10,1,0),(10,1,1),(10,2,0),(11,0,0),(11,0,1),(11,1,0),(12,0,0),(12,0,1),(12,1,0),(13,0,0),(13,0,1),(13,1,0),(14,0,0),(14,0,1),(14,1,0),(15,0,0),(16,0,0),(17,0,0),(18,0,0),(19,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := fun p m => RootPrimes.sound p ((by decide +kernel : small⊆RootPrimes.known) m)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=463 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -7204,15 +4595,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · decide +kernel
   · exact (impossible_prime (p:=262143) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈small,potential rows p ≤ 1249708471147/1000000000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=1175201387596219/533985668366336 := by decide +kernel
 def limit : ℚ := 195283/156250
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 463∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1) :
     ∏p∈s,potential rows p ≤ limit := by
@@ -7457,683 +4842,231 @@ def r223 : Row := ⟨44701,5000223,5000000,[.factor 13]⟩
 def r224 : Row := ⟨44773,12500557,12500000,[.factor 5]⟩
 def r225 : Row := ⟨44887,100004451,100000000,[.factor 107]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23,r24,r25,r26,r27,r28,r29,r30,r31,r32,r33,r34,r35,r36,r37,r38,r39,r40,r41,r42,r43,r44,r45,r46,r47,r48,r49,r50,r51,r52,r53,r54,r55,r56,r57,r58,r59,r60,r61,r62,r63,r64,r65,r66,r67,r68,r69,r70,r71,r72,r73,r74,r75,r76,r77,r78,r79,r80,r81,r82,r83,r84,r85,r86,r87,r88,r89,r90,r91,r92,r93,r94,r95,r96,r97,r98,r99,r100,r101,r102,r103,r104,r105,r106,r107,r108,r109,r110,r111,r112,r113,r114,r115,r116,r117,r118,r119,r120,r121,r122,r123,r124,r125,r126,r127,r128,r129,r130,r131,r132,r133,r134,r135,r136,r137,r138,r139,r140,r141,r142,r143,r144,r145,r146,r147,r148,r149,r150,r151,r152,r153,r154,r155,r156,r157,r158,r159,r160,r161,r162,r163,r164,r165,r166,r167,r168,r169,r170,r171,r172,r173,r174,r175,r176,r177,r178,r179,r180,r181,r182,r183,r184,r185,r186,r187,r188,r189,r190,r191,r192,r193,r194,r195,r196,r197,r198,r199,r200,r201,r202,r203,r204,r205,r206,r207,r208,r209,r210,r211,r212,r213,r214,r215,r216,r217,r218,r219,r220,r221,r222,r223,r224,r225]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : rowOK rows 541 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : rowOK rows 541 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : rowOK rows 541 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : rowOK rows 541 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : rowOK rows 541 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : rowOK rows 541 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : rowOK rows 541 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : rowOK rows 541 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : rowOK rows 541 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check9 : rowOK rows 541 r9=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check10 : rowOK rows 541 r10=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check11 : rowOK rows 541 r11=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check12 : rowOK rows 541 r12=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check13 : rowOK rows 541 r13=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check14 : rowOK rows 541 r14=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check15 : rowOK rows 541 r15=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check16 : rowOK rows 541 r16=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check17 : rowOK rows 541 r17=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check18 : rowOK rows 541 r18=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check19 : rowOK rows 541 r19=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check20 : rowOK rows 541 r20=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check21 : rowOK rows 541 r21=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check22 : rowOK rows 541 r22=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check23 : rowOK rows 541 r23=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check24 : rowOK rows 541 r24=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check25 : rowOK rows 541 r25=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check26 : rowOK rows 541 r26=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check27 : rowOK rows 541 r27=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check28 : rowOK rows 541 r28=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check29 : rowOK rows 541 r29=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check30 : rowOK rows 541 r30=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check31 : rowOK rows 541 r31=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check32 : rowOK rows 541 r32=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check33 : rowOK rows 541 r33=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check34 : rowOK rows 541 r34=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check35 : rowOK rows 541 r35=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check36 : rowOK rows 541 r36=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check37 : rowOK rows 541 r37=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check38 : rowOK rows 541 r38=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check39 : rowOK rows 541 r39=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check40 : rowOK rows 541 r40=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check41 : rowOK rows 541 r41=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check42 : rowOK rows 541 r42=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check43 : rowOK rows 541 r43=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check44 : rowOK rows 541 r44=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check45 : rowOK rows 541 r45=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check46 : rowOK rows 541 r46=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check47 : rowOK rows 541 r47=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check48 : rowOK rows 541 r48=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check49 : rowOK rows 541 r49=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check50 : rowOK rows 541 r50=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check51 : rowOK rows 541 r51=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check52 : rowOK rows 541 r52=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check53 : rowOK rows 541 r53=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check54 : rowOK rows 541 r54=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check55 : rowOK rows 541 r55=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check56 : rowOK rows 541 r56=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check57 : rowOK rows 541 r57=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check58 : rowOK rows 541 r58=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check59 : rowOK rows 541 r59=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check60 : rowOK rows 541 r60=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check61 : rowOK rows 541 r61=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check62 : rowOK rows 541 r62=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check63 : rowOK rows 541 r63=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check64 : rowOK rows 541 r64=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check65 : rowOK rows 541 r65=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check66 : rowOK rows 541 r66=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check67 : rowOK rows 541 r67=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check68 : rowOK rows 541 r68=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check69 : rowOK rows 541 r69=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check70 : rowOK rows 541 r70=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check71 : rowOK rows 541 r71=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check72 : rowOK rows 541 r72=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check73 : rowOK rows 541 r73=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check74 : rowOK rows 541 r74=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check75 : rowOK rows 541 r75=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check76 : rowOK rows 541 r76=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check77 : rowOK rows 541 r77=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check78 : rowOK rows 541 r78=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check79 : rowOK rows 541 r79=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check80 : rowOK rows 541 r80=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check81 : rowOK rows 541 r81=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check82 : rowOK rows 541 r82=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check83 : rowOK rows 541 r83=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check84 : rowOK rows 541 r84=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check85 : rowOK rows 541 r85=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check86 : rowOK rows 541 r86=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check87 : rowOK rows 541 r87=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check88 : rowOK rows 541 r88=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check89 : rowOK rows 541 r89=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check90 : rowOK rows 541 r90=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check91 : rowOK rows 541 r91=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check92 : rowOK rows 541 r92=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check93 : rowOK rows 541 r93=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check94 : rowOK rows 541 r94=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check95 : rowOK rows 541 r95=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check96 : rowOK rows 541 r96=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check97 : rowOK rows 541 r97=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check98 : rowOK rows 541 r98=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check99 : rowOK rows 541 r99=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check100 : rowOK rows 541 r100=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check101 : rowOK rows 541 r101=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check102 : rowOK rows 541 r102=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check103 : rowOK rows 541 r103=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check104 : rowOK rows 541 r104=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check105 : rowOK rows 541 r105=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check106 : rowOK rows 541 r106=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check107 : rowOK rows 541 r107=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check108 : rowOK rows 541 r108=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check109 : rowOK rows 541 r109=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check110 : rowOK rows 541 r110=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check111 : rowOK rows 541 r111=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check112 : rowOK rows 541 r112=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check113 : rowOK rows 541 r113=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check114 : rowOK rows 541 r114=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check115 : rowOK rows 541 r115=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check116 : rowOK rows 541 r116=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check117 : rowOK rows 541 r117=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check118 : rowOK rows 541 r118=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check119 : rowOK rows 541 r119=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check120 : rowOK rows 541 r120=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check121 : rowOK rows 541 r121=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check122 : rowOK rows 541 r122=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check123 : rowOK rows 541 r123=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check124 : rowOK rows 541 r124=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check125 : rowOK rows 541 r125=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check126 : rowOK rows 541 r126=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check127 : rowOK rows 541 r127=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check128 : rowOK rows 541 r128=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check129 : rowOK rows 541 r129=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check130 : rowOK rows 541 r130=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check131 : rowOK rows 541 r131=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check132 : rowOK rows 541 r132=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check133 : rowOK rows 541 r133=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check134 : rowOK rows 541 r134=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check135 : rowOK rows 541 r135=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check136 : rowOK rows 541 r136=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check137 : rowOK rows 541 r137=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check138 : rowOK rows 541 r138=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check139 : rowOK rows 541 r139=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check140 : rowOK rows 541 r140=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check141 : rowOK rows 541 r141=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check142 : rowOK rows 541 r142=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check143 : rowOK rows 541 r143=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check144 : rowOK rows 541 r144=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check145 : rowOK rows 541 r145=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check146 : rowOK rows 541 r146=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check147 : rowOK rows 541 r147=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check148 : rowOK rows 541 r148=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check149 : rowOK rows 541 r149=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check150 : rowOK rows 541 r150=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check151 : rowOK rows 541 r151=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check152 : rowOK rows 541 r152=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check153 : rowOK rows 541 r153=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check154 : rowOK rows 541 r154=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check155 : rowOK rows 541 r155=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check156 : rowOK rows 541 r156=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check157 : rowOK rows 541 r157=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check158 : rowOK rows 541 r158=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check159 : rowOK rows 541 r159=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check160 : rowOK rows 541 r160=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check161 : rowOK rows 541 r161=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check162 : rowOK rows 541 r162=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check163 : rowOK rows 541 r163=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check164 : rowOK rows 541 r164=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check165 : rowOK rows 541 r165=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check166 : rowOK rows 541 r166=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check167 : rowOK rows 541 r167=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check168 : rowOK rows 541 r168=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check169 : rowOK rows 541 r169=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check170 : rowOK rows 541 r170=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check171 : rowOK rows 541 r171=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check172 : rowOK rows 541 r172=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check173 : rowOK rows 541 r173=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check174 : rowOK rows 541 r174=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check175 : rowOK rows 541 r175=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check176 : rowOK rows 541 r176=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check177 : rowOK rows 541 r177=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check178 : rowOK rows 541 r178=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check179 : rowOK rows 541 r179=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check180 : rowOK rows 541 r180=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check181 : rowOK rows 541 r181=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check182 : rowOK rows 541 r182=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check183 : rowOK rows 541 r183=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check184 : rowOK rows 541 r184=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check185 : rowOK rows 541 r185=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check186 : rowOK rows 541 r186=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check187 : rowOK rows 541 r187=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check188 : rowOK rows 541 r188=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check189 : rowOK rows 541 r189=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check190 : rowOK rows 541 r190=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check191 : rowOK rows 541 r191=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check192 : rowOK rows 541 r192=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check193 : rowOK rows 541 r193=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check194 : rowOK rows 541 r194=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check195 : rowOK rows 541 r195=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check196 : rowOK rows 541 r196=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check197 : rowOK rows 541 r197=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check198 : rowOK rows 541 r198=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check199 : rowOK rows 541 r199=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check200 : rowOK rows 541 r200=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check201 : rowOK rows 541 r201=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check202 : rowOK rows 541 r202=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check203 : rowOK rows 541 r203=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check204 : rowOK rows 541 r204=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check205 : rowOK rows 541 r205=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check206 : rowOK rows 541 r206=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check207 : rowOK rows 541 r207=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check208 : rowOK rows 541 r208=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check209 : rowOK rows 541 r209=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check210 : rowOK rows 541 r210=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check211 : rowOK rows 541 r211=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check212 : rowOK rows 541 r212=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check213 : rowOK rows 541 r213=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check214 : rowOK rows 541 r214=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check215 : rowOK rows 541 r215=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check216 : rowOK rows 541 r216=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check217 : rowOK rows 541 r217=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check218 : rowOK rows 541 r218=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check219 : rowOK rows 541 r219=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check220 : rowOK rows 541 r220=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check221 : rowOK rows 541 r221=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check222 : rowOK rows 541 r222=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check223 : rowOK rows 541 r223=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check224 : rowOK rows 541 r224=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check225 : rowOK rows 541 r225=true := by decide +kernel
 set_option maxRecDepth 28000 in
 set_option maxHeartbeats 3500000 in
@@ -8375,11 +5308,7 @@ namespace OMA.Fixed1729.Certified.Plan541
 open Finset
 def small : Finset ℕ := {7,31,67,127,271,463,577,1087,2311,3943,8191,63103,78607,107647,131071,228751,390223,524287}
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,0,3),(1,1,0),(1,1,1),(1,1,2),(1,2,0),(1,2,1),(1,2,2),(1,3,0),(1,3,1),(1,4,0),(2,0,0),(2,0,1),(2,0,2),(2,0,3),(2,1,0),(2,1,1),(2,1,2),(2,2,0),(2,2,1),(2,3,0),(2,4,0),(3,0,0),(3,0,1),(3,0,2),(3,0,3),(3,1,0),(3,1,1),(3,1,2),(3,2,0),(3,2,1),(3,3,0),(4,0,0),(4,0,1),(4,0,2),(4,0,3),(4,1,0),(4,1,1),(4,1,2),(4,2,0),(4,2,1),(4,3,0),(5,0,0),(5,0,1),(5,0,2),(5,1,0),(5,1,1),(5,1,2),(5,2,0),(5,2,1),(5,3,0),(6,0,0),(6,0,1),(6,0,2),(6,1,0),(6,1,1),(6,2,0),(6,3,0),(7,0,0),(7,0,1),(7,0,2),(7,1,0),(7,1,1),(7,2,0),(8,0,0),(8,0,1),(8,0,2),(8,1,0),(8,1,1),(8,2,0),(9,0,0),(9,0,1),(9,0,2),(9,1,0),(9,1,1),(9,2,0),(10,0,0),(10,0,1),(10,1,0),(10,1,1),(10,2,0),(11,0,0),(11,0,1),(11,1,0),(12,0,0),(12,0,1),(12,1,0),(13,0,0),(13,0,1),(13,1,0),(14,0,0),(14,0,1),(14,1,0),(15,0,0),(16,0,0),(17,0,0),(18,0,0),(19,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := fun p m => RootPrimes.sound p ((by decide +kernel : small⊆RootPrimes.known) m)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=541 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -8484,15 +5413,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · decide +kernel
   · exact (impossible_prime (p:=262143) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈small,potential rows p ≤ 1249747137347/1000000000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=1175201387596219/533985668366336 := by decide +kernel
 def limit : ℚ := 6249249/5000000
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 541∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1) :
     ∏p∈s,potential rows p ≤ limit := by
@@ -8513,8 +5436,6 @@ open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (prod_eq_two_mul two_mul_le)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq le_fact_of_sq two_src)
 def no13Primes : Finset ℕ := {7,31,61,67,127,223,271,463,541,577}
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 2000000 in
 theorem no13_primes {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -8543,167 +5464,6 @@ theorem no13_primes {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect
   intro p m
   simp only [no13Primes,mem_insert,mem_singleton] at m
   rcases m with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
-private def charge (p : ℕ) : ℕ :=
-  match p with
-  | 3 => 2 | 5 => 1 | 7 => 3 | 31 => 5 | 61 => 1 | 67 => 2 | 127 => 7
-  | 223 => 5 | 271 => 4 | 463 => 4 | 541 => 1 | 577 => 1 | _ => 0
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 2000000 in
-theorem no13_dyadic_floor {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
-    (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
-    (uq : ∀r∈n.primeFactors,r%3=2 → n.factorization r%2=1 → r=q)
-    (ha : padicValNat 2 n%8=4) (three : n.factorization 3=1) (no13 : 13∉n.primeFactors) :
-    44 ≤ n.factorization 2 := by
-  classical
-  obtain ⟨core,_⟩ := no13_primes h spec card m17 v q9 uq ha three no13
-  obtain ⟨pair,_,_,p5,_,_⟩ := support h spec card m17 v q9 uq
-  have m3 : 3∈n.primeFactors := by
-    rw [←Nat.support_factorization,Finsupp.mem_support_iff,three];decide
-  let A := insert 3 (insert 5 no13Primes)
-  have sub : A⊆n.primeFactors := by
-    intro p mp
-    rcases mem_insert.mp mp with rfl|mp
-    · exact m3
-    rcases mem_insert.mp mp with rfl|mp
-    · exact p5
-    · exact core mp
-  let f := fun p : ℕ => (1+p^n.factorization p).factorization 2
-  have le : (∑p∈A,charge p) ≤ ∑p∈A,f p := by
-    apply sum_le_sum
-    intro p mp
-    have off := (by decide : ∀p∈A,p≠2 ∧ p≠17 ∧ p≠29) p mp
-    have one := simple h spec pair (sub mp) off.1 off.2.1 off.2.2
-    have div := (by decide +kernel : ∀p∈A,2^charge p∣p+1) p mp
-    simp only [f,one,pow_one,add_comm 1]
-    exact (Nat.prime_two.pow_dvd_iff_le_factorization (by omega : p+1≠0)).mp div
-  have all := sum_le_sum_of_subset_of_nonneg (f:=f) sub (fun _ _ _ => Nat.zero_le _)
-  have eq := congrArg (fun z : ℕ => z.factorization 2) (prod_eq_two_mul h)
-  change (∏p∈n.primeFactors,(1+p^n.factorization p)).factorization 2=(2*n).factorization 2 at eq
-  rw [Nat.factorization_prod_apply (fun i _ => by positivity),Nat.factorization_mul (by decide) h.2.ne',
-    Finsupp.add_apply] at eq
-  change ∑p∈n.primeFactors,f p=(2:ℕ).factorization 2+n.factorization 2 at eq
-  rw [show ∑p∈A,charge p=36 by decide +kernel] at le
-  rw [eq,Nat.prime_two.factorization_self] at all
-  have ids := no_small_indices h spec card m17 v q9 uq ha
-  rw [←fact2_eq] at ha
-  by_contra! small
-  have tab : ∀k : Fin 44,36≤1+k.val → k.val%8=4 → ¬3∣k.val → False := by decide
-  exact tab ⟨_,small⟩ (le.trans all) ha ids.1
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 2000000 in
-private theorem m44Three_order {p b e k u : ℕ} (pp : p.Prime) (period : p-1=3^k*u)
-    (nz : (b:ZMod p)≠0) (w : (b:ZMod p)^u≠1) (nt : ¬3∣e) : ¬p∣1+b^e := by
-  let : Fact p.Prime := ⟨pp⟩
-  intro bad
-  have cv := (ZMod.natCast_eq_zero_iff _ _).mpr bad
-  push_cast at cv
-  have neg : (b:ZMod p)^e= -1 := by linear_combination cv
-  have div : orderOf (b:ZMod p)∣2*e := by
-    apply orderOf_dvd_iff_pow_eq_one.mpr; rw [mul_comm 2 e,pow_mul,neg];norm_num
-  have n3 : ¬3∣orderOf (b:ZMod p) := fun d =>
-    ((Nat.prime_three.dvd_mul).mp (d.trans div)).elim (by decide) nt
-  have cop := (Nat.prime_three.coprime_iff_not_dvd.mpr n3).symm.pow_right k
-  have all := ZMod.orderOf_dvd_card_sub_one nz
-  rw [period] at all
-  exact w (orderOf_dvd_iff_pow_eq_one.mp (cop.dvd_of_dvd_mul_left all))
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 2000000 in
-private theorem m44Not_square_source {p b e : ℕ} (pp : p.Prime) (r : p%4=3) (ev : Even e) :
-    ¬p∣1+b^e := by
-  let : Fact p.Prime := ⟨pp⟩
-  intro bad
-  have cv := (ZMod.natCast_eq_zero_iff _ _).mpr bad
-  push_cast at cv
-  have neg : (b:ZMod p)^e= -1 := by linear_combination cv
-  obtain ⟨z,ez⟩ := ev
-  apply ZMod.mod_four_ne_three_of_sq_eq_neg_one (y:=(b:ZMod p)^z) _ r
-  rwa [←pow_mul,show z*2=e by omega]
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 2000000 in
-private theorem absent_small {p a b : ℕ} (m : p∈no13Primes) (ea : Even a) (eb : Even b)
-    (na : ¬3∣a) (nb : ¬3∣b) : ¬p∣1+2^a ∧ ¬p∣1+17^b := by
-  have pp := (by decide +kernel : ∀p∈no13Primes,p.Prime) p m
-  by_cases mm : p%4=3
-  · exact ⟨m44Not_square_source pp mm ea,m44Not_square_source pp mm eb⟩
-  rcases (by decide +kernel : ∀p∈no13Primes,p%4≠3 → p=61 ∨ p=541 ∨ p=577) p m mm with rfl|rfl|rfl
-  · exact ⟨m44Three_order (k:=1) (u:=20) pp (by decide) (by decide) (by decide +kernel) na,
-      m44Three_order (k:=1) (u:=20) pp (by decide) (by decide) (by decide +kernel) nb⟩
-  · exact ⟨m44Three_order (k:=3) (u:=20) pp (by decide) (by decide) (by decide +kernel) na,
-      m44Three_order (k:=3) (u:=20) pp (by decide) (by decide) (by decide +kernel) nb⟩
-  · exact ⟨m44Three_order (k:=2) (u:=64) pp (by decide) (by decide) (by decide +kernel) na,
-      m44Three_order (k:=2) (u:=64) pp (by decide) (by decide) (by decide +kernel) nb⟩
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 2000000 in
-private theorem m44Next_of_free {n r : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (pair : S={17,29})
-    (uq : ∀s∈n.primeFactors,s%3=2 → n.factorization s%2=1 → s=5)
-    (mr : r∈n.primeFactors) (orr : ordinary r) (lb : 7≤r) (free : ¬SpecialSource n r) :
-    ∃s,OrdinaryStep n r s ∧ (∀u∈n.primeFactors,r∣1+u^n.factorization u → u=s) := by
-  have pr := Nat.prime_of_mem_primeFactors mr
-  have offs : r≠2 ∧ r≠17 ∧ r≠29 := by simpa [ordinary] using orr
-  have r1 := simple h spec pair mr offs.1 offs.2.1 offs.2.2
-  have dv : r∣∏p∈n.primeFactors,(1+p^n.factorization p) := by
-    rw [prod_eq_two_mul h]
-    exact (Nat.dvd_of_mem_primeFactors mr).trans (dvd_mul_left n 2)
-  obtain ⟨s,ms,ds⟩ := (Prime.dvd_finsetProd_iff pr.prime _).mp dv
-  have s2 : s≠2 := fun eq => free (Or.inl (eq ▸ ds))
-  have s17 : s≠17 := fun eq => free (Or.inr (Or.inl (eq ▸ ds)))
-  have s29 : s≠29 := fun eq => free (Or.inr (Or.inr (eq ▸ ds)))
-  have one := simple h spec pair ms s2 s17 s29
-  have edge : r∣s+1 := by simpa only [one,pow_one,add_comm 1] using ds
-  have ps := Nat.prime_of_mem_primeFactors ms
-  have size := two_mul_le pr (by omega) ps s2 edge
-  have three : s%3=1 := by
-    have nr : s%3≠2 := fun mod => (show s≠5 by omega) (uq _ ms mod (by simp [one]))
-    have nz : s%3≠0 := by
-      intro mod
-      have e := (Nat.prime_dvd_prime_iff_eq Nat.prime_three ps).mp (Nat.dvd_of_mod_eq_zero mod)
-      omega
-    omega
-  refine ⟨s,⟨ms,one,three,by omega,edge⟩,?_⟩
-  intro u mu du
-  by_contra ne
-  have bad := le_fact_of_sq h.2.ne' pr (by omega) (two_src h mu ms ne du ds)
-  omega
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 2000000 in
-theorem no13_supplier_structure {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
-    (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
-    (uq : ∀r∈n.primeFactors,r%3=2 → n.factorization r%2=1 → r=q)
-    (ha : padicValNat 2 n%8=4) (three : n.factorization 3=1) (no13 : 13∉n.primeFactors) :
-    ∀r∈no13Primes,¬SpecialSource n r ∧ ∃s,OrdinaryStep n r s ∧
-      (∀u∈n.primeFactors,r∣1+u^n.factorization u → u=s) ∧
-      (r=7 → s=223) ∧ (r=31 → s=61) ∧ (r=271 → s=541) ∧
-      (s∈no13Primes → (r=7 ∧ s=223) ∨ (r=31 ∧ s=61) ∨ (r=271 ∧ s=541)) := by
-  obtain ⟨core,_⟩ := no13_primes h spec card m17 v q9 uq ha three no13
-  have ids := no_small_indices h spec card m17 v q9 uq ha
-  have av := ha
-  rw [←fact2_eq] at av
-  have bv := phase17 h spec m17 v
-  obtain ⟨pair,rfl,_,_⟩ := support h spec card m17 v q9 uq
-  intro r mr
-  have bands := (by decide : ∀p∈no13Primes,7≤p ∧ p<1000 ∧ ordinary p) r mr
-  have ab := absent_small mr (Nat.even_iff.mpr (by omega)) (Nat.even_iff.mpr (by omega)) ids.1 ids.2.1
-  have r29 : ¬r∣1+29^n.factorization 29 := by
-    intro d
-    have big := (source_class29 h spec card m17 v q9 uq (Nat.prime_of_mem_primeFactors (core mr)) (by omega) d).2.2
-    have bad := Nat.le_of_dvd (by omega : 0<r-1) big
-    omega
-  have off : ¬SpecialSource n r := fun f => f.elim ab.1 (fun f' => f'.elim ab.2 r29)
-  obtain ⟨s,step,unique⟩ := m44Next_of_free h spec pair uq (core mr) bands.2.2 bands.1 off
-  have eqbuyer (p : ℕ) (mp : p∈no13Primes) (d : r∣p+1) : s=p := by
-    have ex := (by decide : ∀p∈no13Primes,p≠2 ∧ p≠17 ∧ p≠29) p mp
-    have one := simple h spec pair (core mp) ex.1 ex.2.1 ex.2.2
-    exact (unique p (core mp) (by simpa only [one,pow_one,add_comm 1] using d)).symm
-  refine ⟨off,s,step,unique,?_,?_,?_,?_⟩
-  · rintro rfl;exact eqbuyer _ (by decide) (by decide)
-  · rintro rfl;exact eqbuyer _ (by decide) (by decide)
-  · rintro rfl;exact eqbuyer _ (by decide) (by decide)
-  · intro ms
-    exact (by decide +kernel : ∀r∈no13Primes,∀s∈no13Primes,r∣s+1 →
-      (r=7 ∧ s=223) ∨ (r=31 ∧ s=61) ∨ (r=271 ∧ s=541)) r mr s ms step.supplies
 end OMA.Fixed1729
 end
 
@@ -8785,8 +5545,6 @@ end
 section
 namespace OMA.Fixed1729
 open Finset
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify {F : Finset ℕ} (ctx : Rules F) (small : ∀p∈F,p≤197 → p∈allowedSmall)
     (core : no13Primes⊆F) {r : ℕ} (ms : r∈F) (ps : r.Prime) (off : r∉allowedSmall) :
     r=487 ∨ 1087 ≤ r := by
@@ -9046,8 +5804,6 @@ private theorem classify {F : Finset ℕ} (ctx : Rules F) (small : ∀p∈F,p≤
     exact ctx.five 1069 ms (by decide) (by decide)
   · exact (Certified.impossible_prime (p:=1075) (d:=5) (by decide) (by decide) (by decide) ps).elim
   · exact (Certified.impossible_prime (p:=1081) (d:=23) (by decide) (by decide) (by decide) ps).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3500000 in
 theorem first_possible_extra {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) (q9 : q%9=5)
@@ -9068,8 +5824,6 @@ open Finset
 def Blocked (p : ℕ) : Prop :=
   (p<1087 ∧ p∉allowedSmall) ∨ (7∣p+1 ∧ p≠223) ∨ (31∣p+1 ∧ p≠61) ∨ (271∣p+1 ∧ p≠541)
 deriving instance Decidable for Blocked
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 private theorem find_spec {rows : List Row} {p} {r : Row} (h : findRow rows p=some r) :
     r∈rows ∧ r.prime=p := by
   induction rows with
@@ -9092,21 +5846,15 @@ def okReason (rows : List Row) (absent : ℕ) (r : Row) (k : ℕ) (reason : Reas
   | .smaller d => decide (d.Prime ∧ d∉({2,3,5,17,29}:Finset ℕ) ∧ d<r.prime ∧ d∣p+1)
   | .red d => decide (d.Prime ∧ ordinary d ∧ d≠5 ∧ d%3=2 ∧ d∣p+1)
   | .square d => decide (d.Prime ∧ ordinary d ∧ d*d∣p+1)
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 def scanRow (rows : List Row) (absent : ℕ) (r : Row) : ℕ → List Reason → Bool
   | _,[] => true
   | k,reason::rest => okReason rows absent r k reason && scanRow rows absent r (k+1) rest
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 def rowOK (rows : List Row) (absent : ℕ) (r : Row) : Bool :=
   let c := r.prime
   let t := childValue c r.entries.length
   decide (7≤c ∧ c%2=1 ∧ c%3=1 ∧ 0<r.denominator ∧
       (c+1)*r.denominator ≤ c*r.numerator ∧ r.numerator*(c-1) ≤ (c+1)*r.denominator ∧
       2≤t ∧ weightOK c (rowWeight r) (t+1,t-1)) && scanRow rows absent r 0 r.entries
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 private theorem scan_spec {rows : List Row} {absent : ℕ} {r : Row} {l : List Reason} {k}
     (good : scanRow rows absent r k l=true) (j : ℕ) (small : j<l.length) :
     ∃x,okReason rows absent r (k+j) x=true := by
@@ -9119,8 +5867,6 @@ private theorem scan_spec {rows : List Row} {absent : ℕ} {r : Row} {l : List R
     | succ j =>
       obtain ⟨y,hy⟩ := ih tail j (by simpa using small)
       exact ⟨y,by simpa only [Nat.add_assoc,Nat.add_comm 1 j] using hy⟩
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 private theorem translate {c : ℕ} {u v : ℕ×ℕ} (hc : 0<c) (pv : 0<u.2)
     (h : weightOK c u v) :
     (1+1/(c:ℚ))*((v.1:ℚ)/v.2) ≤ (u.1:ℚ)/u.2 := by
@@ -9131,8 +5877,6 @@ private theorem translate {c : ℕ} {u v : ℕ×ℕ} (hc : 0<c) (pv : 0<u.2)
   have eq : 1+1/(c:ℚ)=(c+1)/c := by field_simp
   rw [eq,div_mul_div_comm,div_le_div_iff₀ (mul_pos cp vp) up]
   linarith
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 theorem bounds {rows : List Row} {missing p : ℕ} (checked : ∀r∈rows,rowOK rows missing r=true)
     (pp : p.Prime) : 1+1/(p:ℚ) ≤ potential rows p ∧ potential rows p ≤ Weights.beta p := by
   cases h : findRow rows p with
@@ -9159,8 +5903,6 @@ theorem bounds {rows : List Row} {missing p : ℕ} (checked : ∀r∈rows,rowOK 
     constructor
     · rw [div_le_div_iff₀ pc den]; linarith
     · rw [div_le_div_iff₀ den (by linarith)]; linarith
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 16000 in
 private theorem beta_decreasing {p t : ℕ} (lo : 2≤t) (le : t≤p) :
     Weights.beta p ≤ ((t+1:ℕ):ℚ)/((t-1:ℕ):ℚ) := by
   have tl : (2:ℚ)≤t := by exact_mod_cast lo
@@ -9256,8 +5998,6 @@ section
 namespace OMA.Fixed1729.Multi
 open OMA.Fixed1729.Certified
 open Finset Weights
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
     (lo : ∀z∈s,a≤z.1 ∧ b≤z.2.1 ∧ c≤z.2.2) :
     ∑z∈s,cubeWeight z ≤ 2*(((1/2:ℚ)^a/(1-1/2))*
@@ -9285,14 +6025,10 @@ private theorem box (s : Finset (ℕ×ℕ×ℕ)) (a b c : ℕ)
   apply mul_le_mul_of_nonneg_left _ (by norm_num)
   apply mul_le_mul hx _ (by positivity) (by positivity)
   exact mul_le_mul hy hz (by positivity) (by positivity)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 private theorem deficit_eq {p : ℕ} {z : ℕ×ℕ×ℕ} (eq : p+1=rootValue z) : deficit p=cubeWeight z := by
   have e : (p:ℚ)+1=(2:ℚ)^z.1*17^z.2.1*29^z.2.2 := by exact_mod_cast eq
   rw [deficit,e,cubeWeight]
   simp [div_eq_mul_inv,mul_assoc,mul_comm]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2500000 in
 theorem roots_present {rows : List Row} {missing : ℕ} (checked : ∀r∈rows,Multi.rowOK rows missing r=true)
     (s small : Finset ℕ) (grid : Finset (ℕ×ℕ×ℕ)) (total : ℚ)
     (pr : ∀p∈s,p.Prime) (ps : ∀p∈small,p.Prime) (off3 : 3∉s) (absent : missing∉s)
@@ -9373,8 +6109,6 @@ open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (two_dvd_of_isUnitaryPerfect kernel_balance one_add_pow_dvd_of_odd_mul master_gen one_add_le_B prod_primeFactors_pow_self)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq le_fact_of_sq two_src)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
     (allowed : ∀c : ℕ,c.Prime → c∣r+1 → c∈({2,17,29}:Finset ℕ)) :
     ∃z : ℕ×ℕ×ℕ,r+1=Weights.rootValue z ∧ 1≤z.1 := by
@@ -9394,8 +6128,6 @@ private theorem leaf_form {r : ℕ} (pp : r.Prime) (r2 : r≠2)
   change M=2^M.factorization 2*17^M.factorization 17*29^M.factorization 29
   rw [prod_primeFactors_pow_self nz] at ext
   simpa [mul_assoc] using ext
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem kernel_factors {b e c : ℕ} (pp : c.Prime) (dvd : c∣15*17^b*29^e) :
     c∈({3,5,17,29}:Finset ℕ) := by
   rcases pp.dvd_mul.mp dvd with d|d
@@ -9588,107 +6320,39 @@ def r30 : Row := ⟨25867,125009,125000,[.factor 11]⟩
 def r31 : Row := ⟨29401,20001347,20000000,[.factor 127]⟩
 def r32 : Row := ⟨29881,100006681,100000000,[.factor 13]⟩
 def rows : List Row := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23,r24,r25,r26,r27,r28,r29,r30,r31,r32]
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check0 : Multi.rowOK rows 1951 r0=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check1 : Multi.rowOK rows 1951 r1=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check2 : Multi.rowOK rows 1951 r2=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check3 : Multi.rowOK rows 1951 r3=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check4 : Multi.rowOK rows 1951 r4=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check5 : Multi.rowOK rows 1951 r5=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check6 : Multi.rowOK rows 1951 r6=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check7 : Multi.rowOK rows 1951 r7=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check8 : Multi.rowOK rows 1951 r8=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check9 : Multi.rowOK rows 1951 r9=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check10 : Multi.rowOK rows 1951 r10=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check11 : Multi.rowOK rows 1951 r11=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check12 : Multi.rowOK rows 1951 r12=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check13 : Multi.rowOK rows 1951 r13=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check14 : Multi.rowOK rows 1951 r14=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check15 : Multi.rowOK rows 1951 r15=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check16 : Multi.rowOK rows 1951 r16=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check17 : Multi.rowOK rows 1951 r17=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check18 : Multi.rowOK rows 1951 r18=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check19 : Multi.rowOK rows 1951 r19=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check20 : Multi.rowOK rows 1951 r20=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check21 : Multi.rowOK rows 1951 r21=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check22 : Multi.rowOK rows 1951 r22=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check23 : Multi.rowOK rows 1951 r23=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check24 : Multi.rowOK rows 1951 r24=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check25 : Multi.rowOK rows 1951 r25=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check26 : Multi.rowOK rows 1951 r26=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check27 : Multi.rowOK rows 1951 r27=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check28 : Multi.rowOK rows 1951 r28=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check29 : Multi.rowOK rows 1951 r29=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check30 : Multi.rowOK rows 1951 r30=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check31 : Multi.rowOK rows 1951 r31=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem check32 : Multi.rowOK rows 1951 r32=true := by decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem checked : ∀r∈rows,Multi.rowOK rows 1951 r=true := by
   intro r m
   simp only [rows,List.mem_cons,List.not_mem_nil,or_false] at m
@@ -9734,8 +6398,6 @@ namespace OMA.Fixed1729.Multi.BranchRootPrimes
 open Finset
 def known : Finset ℕ := insert 915007 Certified.RootPrimes.known
 private theorem p915007 : Nat.Prime 915007 := by norm_num
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1500000 in
 theorem sound : ∀p∈known,p.Prime := by
   intro p m
   rcases mem_insert.mp m with rfl|m
@@ -9749,11 +6411,7 @@ namespace OMA.Fixed1729.Multi.No487P1951
 open Finset OMA.Fixed1729.Certified
 def small : Finset ℕ := {7,31,67,127,271,463,577,1087,2311,3943,8191,63103,78607,107647,131071,228751,390223,524287}
 def grid : Finset (ℕ×ℕ×ℕ) := {(1,0,0),(1,0,1),(1,0,2),(1,0,3),(1,1,0),(1,1,1),(1,1,2),(1,2,0),(1,2,1),(1,2,2),(1,3,0),(1,3,1),(1,4,0),(2,0,0),(2,0,1),(2,0,2),(2,0,3),(2,1,0),(2,1,1),(2,1,2),(2,2,0),(2,2,1),(2,3,0),(2,4,0),(3,0,0),(3,0,1),(3,0,2),(3,0,3),(3,1,0),(3,1,1),(3,1,2),(3,2,0),(3,2,1),(3,3,0),(4,0,0),(4,0,1),(4,0,2),(4,0,3),(4,1,0),(4,1,1),(4,1,2),(4,2,0),(4,2,1),(4,3,0),(5,0,0),(5,0,1),(5,0,2),(5,1,0),(5,1,1),(5,1,2),(5,2,0),(5,2,1),(5,3,0),(6,0,0),(6,0,1),(6,0,2),(6,1,0),(6,1,1),(6,2,0),(6,3,0),(7,0,0),(7,0,1),(7,0,2),(7,1,0),(7,1,1),(7,2,0),(8,0,0),(8,0,1),(8,0,2),(8,1,0),(8,1,1),(8,2,0),(9,0,0),(9,0,1),(9,0,2),(9,1,0),(9,1,1),(9,2,0),(10,0,0),(10,0,1),(10,1,0),(10,1,1),(10,2,0),(11,0,0),(11,0,1),(11,1,0),(12,0,0),(12,0,1),(12,1,0),(13,0,0),(13,0,1),(13,1,0),(14,0,0),(14,0,1),(14,1,0),(15,0,0),(16,0,0),(17,0,0),(18,0,0),(19,0,0)}
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_prime : ∀p∈small,p.Prime := fun p m => BranchRootPrimes.sound p ((by decide +kernel : small⊆BranchRootPrimes.known) m)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights.rootValue z-1=3 ∨ Weights.rootValue z-1=1951 ∨ Weights.rootValue z-1∈small := by
   intro z mz pp
   simp only [grid,mem_insert,mem_singleton] at mz
@@ -9858,15 +6516,9 @@ private theorem classify : ∀z∈grid,(Weights.rootValue z-1).Prime → Weights
   · decide +kernel
   · exact (impossible_prime (p:=262143) (d:=3) (by decide) (by decide) (by decide) pp).elim
   · decide +kernel
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem small_le : ∏p∈small,potential rows p ≤ 124987471513/100000000000 := product_le (by decide) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 private theorem gridWeight : ∑z∈grid,Weights.cubeWeight z=1175201387596219/533985668366336 := by decide +kernel
 def limit : ℚ := 6249887/5000000
-set_option maxRecDepth 28000 in
-set_option maxHeartbeats 3500000 in
 theorem root_bound {s : Finset ℕ} (pr : ∀p∈s,p.Prime) (off3 : 3∉s) (off : 1951∉s)
     (shape : ∀p∈s,∃z : ℕ×ℕ×ℕ,p+1=Weights.rootValue z ∧ 1≤z.1) :
     ∏p∈s,potential rows p ≤ limit := by
@@ -9906,8 +6558,6 @@ end OMA.Fixed1729.Branch
 end
 
 open Finset OMA.Fixed1729 OMA.Fixed1729.Branch in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1500000 in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H3_R1_H1_R2_H2_R2_H2_R1_H2_R1.H2 := by
   intro n
   dsimp only

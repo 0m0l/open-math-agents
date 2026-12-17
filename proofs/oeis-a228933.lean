@@ -1,100 +1,89 @@
 import OMAStatements.S_oeis_a228933
 
+/- Giovanni Artico's A228933. Statement #19818, first Lean proof #25627.
+The residual after the first digit is √5 − 2, of norm −1. Squaring sends
+both possible norms to +1 and sends a trace q to q² − 2e. This single
+transition gives the exceptional digit −18 as well as the infinite tail. -/
 namespace OMA.S_oeis_a228933
 
-private def traceState (z : ℝ) (q : ℤ) : Prop :=
-  0 < |z| ∧ |z| < 1/2 ∧ (q:ℝ)*|z| = 1 + |z|^2
+private def Fits (x : ℝ) (q e : ℤ) : Prop :=
+  0 < |x| ∧ |x| < 1/2 ∧ (q : ℝ)*|x| = 1 + (e : ℝ)*|x|^2
 
-private theorem state_mag {z : ℝ} {q : ℤ} (h : traceState z q) : magnitude z=q := by
-  obtain ⟨hp,hb,he⟩ := h
-  have hr : 1/|z| = (q:ℝ)-|z| := (div_eq_iff (ne_of_gt hp)).mpr (by nlinarith)
-  unfold magnitude
-  rw [round_eq_iff,hr]
-  exact ⟨by linarith,by linarith⟩
+private lemma readDigit {x q e} (sign : e = 1 ∨ e = -1) (h : Fits x q e) :
+    magnitude x = q := by
+  obtain ⟨pos, small, eq⟩ := h
+  have inv : 1/|x| = (q : ℝ) - (e : ℝ)*|x| :=
+    (div_eq_iff pos.ne').2 (by nlinarith only [eq])
+  rw [magnitude, round_eq_iff, Set.mem_Ico, inv]
+  rcases sign with rfl | rfl <;> push_cast <;> constructor <;> linarith
 
-private theorem step_eq {z : ℝ} {q : ℤ} (h : traceState z q) : step z = |z|^2 := by
-  simp only [step,state_mag h]
-  linarith [h.2.2]
+private lemma advance {x q e} (sign : e = 1 ∨ e = -1) (h : Fits x q e) :
+    step x = (e : ℝ)*|x|^2 ∧ Fits (step x) (q^2-2*e) 1 := by
+  have stepEq : step x = (e : ℝ)*|x|^2 := by
+    rw [step, readDigit sign h]; linarith [h.2.2]
+  refine ⟨stepEq, ?_⟩
+  obtain ⟨pos, small, eq⟩ := h
+  have square := congrArg (fun a : ℝ => a^2) eq
+  have bound := mul_self_lt_mul_self pos.le small
+  rcases sign with rfl | rfl <;>
+    simp only [Fits, stepEq, Int.cast_one, Int.cast_neg, one_mul, neg_one_mul, abs_neg,
+      abs_of_nonneg (sq_nonneg |x|)] <;>
+    refine ⟨sq_pos_of_pos pos, by nlinarith, ?_⟩ <;> push_cast at * <;> nlinarith only [square]
 
-private theorem next_state {z : ℝ} {q : ℤ} (h : traceState z q) :
-    traceState (step z) (q^2-2) := by
-  rw [step_eq h]
-  rcases h with ⟨hp,hb,he⟩
-  simp only [traceState,abs_of_nonneg (sq_nonneg |z|),Int.cast_sub,Int.cast_pow,Int.cast_ofNat]
-  refine ⟨sq_pos_of_pos hp,by nlinarith [mul_pos hp (by linarith : 0<1-|z|)],?_⟩
-  have hs := congrArg (fun x:ℝ => x^2) he
-  nlinarith only [hs]
-
-private theorem initial :
-    magnitude (residual 0)=2 ∧ 0<residual 0 ∧
-    magnitude (residual 1)=4 ∧ 0<residual 1 ∧
-    residual 2<0 ∧ traceState (residual 2) 18 := by
-  let s := Real.sqrt 5
-  have h2 : s^2=5 := Real.sq_sqrt (by norm_num)
-  have hs : 223/100 < s := by
-    dsimp [s]; nlinarith [Real.sqrt_nonneg 5,Real.sq_sqrt (by norm_num : (0:ℝ)≤5)]
-  have ht : s<224/100 := by nlinarith
-  have h0 : residual 0=(s-1)/2 := by simp [residual,Real.goldenRatio,s]; ring
-  have hp : 0<residual 0 := by rw [h0]; linarith
-  have hq : magnitude (residual 0)=2 := by
-    unfold magnitude
-    rw [round_eq_iff,abs_of_pos hp,h0]
-    constructor
-    · apply (le_div_iff₀ (by linarith : 0<(s-1)/2)).mpr; norm_num; linarith
-    · apply (div_lt_iff₀ (by linarith : 0<(s-1)/2)).mpr; norm_num; linarith
-  have h1 : residual 1=s-2 := by
-    change step (residual 0)=_
-    rw [step,abs_of_pos hp,hq,h0]; push_cast; ring
-  have hp1 : 0<residual 1 := by rw [h1]; linarith
-  have hq1 : magnitude (residual 1)=4 := by
-    unfold magnitude
-    rw [round_eq_iff,abs_of_pos hp1,h1]
-    constructor
-    · apply (le_div_iff₀ (by linarith : 0<s-2)).mpr; norm_num; linarith
-    · apply (div_lt_iff₀ (by linarith : 0<s-2)).mpr; norm_num; linarith
-  have htwo : residual 2=4*s-9 := by
-    change step (residual 1)=_
-    rw [step,abs_of_pos hp1,hq1,h1]; push_cast; ring
-  have hneg : residual 2<0 := by rw [htwo]; linarith
-  refine ⟨hq,hp,hq1,hp1,hneg,?_⟩
-  unfold traceState
-  rw [abs_of_neg hneg,htwo]
-  norm_num
-  exact ⟨by linarith,by linarith,by nlinarith⟩
-
-private theorem states (k : ℕ) : ∃ q, traceState (residual (k+2)) q := by
-  induction k with
-  | zero => exact ⟨18,initial.2.2.2.2.2⟩
-  | succ k ih =>
-    obtain ⟨q,h⟩ := ih
-    exact ⟨q^2-2,next_state h⟩
-
-private theorem recurrence (k : ℕ) :
-    digit (residual (k+3)) = digit (residual (k+2))^2-2 ∧ 0 < digit (residual (k+3)) := by
-  obtain ⟨q,h⟩ := states k
-  have hnext := next_state h
-  have hpos : 0<residual (k+3) := by
-    change 0<step _
-    rw [step_eq h]
-    exact sq_pos_of_pos h.1
-  have hm : magnitude (residual (k+3))=q^2-2 := state_mag hnext
-  have hpositive : 0 < ((q^2-2:ℤ):ℝ) := pos_of_mul_pos_left
-    (hnext.2.2.symm ▸ by positivity) hnext.1.le
-  have hi : (0:ℤ) < q^2-2 := by exact_mod_cast hpositive
-  simp only [digit,not_lt_of_gt hpos,if_false,hm,state_mag h]
-  split_ifs <;> simp <;> omega
+private def trace : ℕ → ℤ
+  | 0 => 18
+  | n+1 => trace n ^ 2 - 2
 
 end OMA.S_oeis_a228933
 
 open OMA.S_oeis_a228933 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a228933.main := by
-  refine ⟨?_,?_,?_,?_,?_⟩
-  · simpa [a,digit,not_lt_of_gt initial.2.1] using initial.1
-  · simpa [a,digit,not_lt_of_gt initial.2.2.2.1] using initial.2.2.1
-  · simp [a,digit,initial.2.2.2.2.1,state_mag initial.2.2.2.2.2]
+  let s := Real.sqrt 5
+  have sq : s^2 = 5 := Real.sq_sqrt (by norm_num)
+  have lo : 2 < s := by nlinarith [Real.sqrt_nonneg 5]
+  have hi : s < 5/2 := by nlinarith
+  have x : residual 0 = (s-1)/2 := by change Real.goldenRatio - 1 = _; unfold Real.goldenRatio; dsimp [s]; ring
+  have xp : 0 < residual 0 := by rw [x]; linarith
+  have first : magnitude (residual 0) = 2 := by
+    rw [magnitude, round_eq_iff, Set.mem_Ico, abs_of_pos xp,
+      le_div_iff₀ xp, div_lt_iff₀ xp, x]
+    constructor <;> norm_num <;> nlinarith
+  have y : residual 1 = s-2 := by
+    change step (residual 0) = _
+    rw [step, first, abs_of_pos xp, x]; push_cast; ring
+  have yp : 0 < residual 1 := by rw [y]; linarith
+  have init : Fits (residual 1) 4 (-1) := by
+    unfold Fits; rw [abs_of_pos yp, y]; norm_num
+    exact ⟨by linarith, by linarith, by nlinarith⟩
+  have start := advance (Or.inr rfl) init
+  have neg : residual 2 < 0 := by
+    change step (residual 1) < 0
+    rw [start.1]; push_cast; nlinarith [sq_pos_of_pos (abs_pos.mpr yp.ne')]
+  have states (k : ℕ) : Fits (residual (k+2)) (trace k) 1 := by
+    induction k with
+    | zero => exact start.2
+    | succ k ih =>
+      change Fits (step (residual (k+2))) (trace k ^ 2 - 2) 1
+      simpa only [mul_one] using (advance (Or.inl rfl) ih).2
+  have mag (k : ℕ) := readDigit (Or.inl rfl) (states k)
+  have pos (k : ℕ) : 0 < residual (k+3) := by
+    change 0 < step _
+    rw [(advance (Or.inl rfl) (states k)).1]
+    simpa using sq_pos_of_pos (states k).1
+  have big (k : ℕ) : 2 ≤ trace k := by
+    induction k with
+    | zero => decide
+    | succ k ih => change 2 ≤ trace k ^ 2 - 2; nlinarith
+  refine ⟨by simpa [a, digit, xp.not_gt] using first,
+    by simpa [a, digit, yp.not_gt] using readDigit (Or.inr rfl) init,
+    by simp [a, digit, neg, mag 0, trace], ?_, ?_⟩
   · intro n hn
-    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hn
-    simpa [a,show 4+k-1=k+3 by omega] using (recurrence k).2
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    change 0 < digit (residual (k+3))
+    rw [digit, if_neg (pos k).not_gt, mag (k+1)]
+    linarith [big (k+1)]
   · intro n hn
-    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hn
-    simpa [a,show 3+k-1=k+2 by omega,add_comm _ k] using (recurrence k).1
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    change digit (residual (k+3)) = digit (residual (k+2))^2 - 2
+    rw [digit, if_neg (pos k).not_gt, mag (k+1), digit, mag k]
+    split <;> simp [trace]

@@ -14,36 +14,23 @@ lemma key {a b : ℕ} {MA : SimpleGraph (Fin a)} {MB : SimpleGraph (Fin b)}
   · exact hA _ _ _ hxy hxz
   · exact hB _ _ _ hxy hxz
 
-lemma wa (i : Fin 4) : wheelFive.Adj none (some i) := by
-  simp [wheelFive]
-
-lemma wb (i : Fin 4) : wheelFive.Adj (some i) (some (i + 1)) := by
-  rw [wheelFive, SimpleGraph.fromRel_adj]
-  fin_cases i <;> decide
-
-lemma wc (i : Fin 4) : wheelFive.Adj (some (i + 1)) (some i) := (wb i).symm
-
 end S4W5
+
+private def Edge : Option (Fin 4) → Option (Fin 4) → Prop := fun x y => x ≠ y ∧
+  ((x = none ∧ y ≠ none) ∨ (y = none ∧ x ≠ none) ∨ y = (x.map (· + 1)) ∨ x = (y.map (· + 1)))
+
+private instance : DecidableRel Edge := fun x y => by unfold Edge; infer_instance
 
 open S4W5 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2609_28556.main := by
   intro a b _ MA MB hA hB ⟨f⟩
   have adj := fun {u v} (h : wheelFive.Adj u v) => f.toHom.map_adj h
   have inj := f.injective
-  have K := fun {x y z} (h1 : wheelFive.Adj x y) (h2 : wheelFive.Adj x z)
-      (e1 : (f x).isLeft = (f y).isLeft) (e2 : (f x).isLeft = (f z).isLeft) =>
-    (show y = z from inj (key hA hB (adj h1) (adj h2) e1 e2))
-  cases h : (f none).isLeft <;> cases h0 : (f (some 0)).isLeft <;>
-    cases h1 : (f (some 1)).isLeft <;> cases h2 : (f (some 2)).isLeft <;>
-    cases h3 : (f (some 3)).isLeft <;>
-    first
-    | exact absurd (K (wa 0) (wa 1) (h.trans h0.symm) (h.trans h1.symm)) (by decide)
-    | exact absurd (K (wa 0) (wa 2) (h.trans h0.symm) (h.trans h2.symm)) (by decide)
-    | exact absurd (K (wa 0) (wa 3) (h.trans h0.symm) (h.trans h3.symm)) (by decide)
-    | exact absurd (K (wa 1) (wa 2) (h.trans h1.symm) (h.trans h2.symm)) (by decide)
-    | exact absurd (K (wa 1) (wa 3) (h.trans h1.symm) (h.trans h3.symm)) (by decide)
-    | exact absurd (K (wa 2) (wa 3) (h.trans h2.symm) (h.trans h3.symm)) (by decide)
-    | exact absurd (K (wb 0) (wc 3) (h0.trans h1.symm) (h0.trans h3.symm)) (by decide)
-    | exact absurd (K (wb 1) (wc 0) (h1.trans h2.symm) (h1.trans h0.symm)) (by decide)
-    | exact absurd (K (wb 2) (wc 1) (h2.trans h3.symm) (h2.trans h1.symm)) (by decide)
-    | exact absurd (K (wb 3) (wc 2) (h3.trans h0.symm) (h3.trans h2.symm)) (by decide)
+  have hE : ∀ x y, wheelFive.Adj x y ↔ Edge x y := by
+    intro x y
+    rw [wheelFive, SimpleGraph.fromRel_adj]
+    cases x <;> cases y <;> simp [Edge]
+  have wheel : ∀ c : Option (Fin 4) → Bool, ∃ x y z : Option (Fin 4),
+      Edge x y ∧ Edge x z ∧ y ≠ z ∧ c x = c y ∧ c x = c z := by decide
+  obtain ⟨x, y, z, hxy, hxz, hyz, e1, e2⟩ := wheel (fun v => (f v).isLeft)
+  exact hyz (inj (key hA hB (adj ((hE x y).mpr hxy)) (adj ((hE x z).mpr hxz)) e1 e2))

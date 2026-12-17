@@ -6,13 +6,13 @@ open OMA.S_opg_book_thickness_of_subdivisions
 
 /-! ### Section 1: The Hex grid and its Cartesian product with a star -/
 
-def hexDir (n : ℕ) (p q : Fin n × Fin n) : Prop :=
+def d8 (n : ℕ) (p q : Fin n × Fin n) : Prop :=
   (p.1.val + 1 = q.1.val ∧ p.2 = q.2) ∨
   (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨
   (p.1.val + 1 = q.1.val ∧ p.2.val + 1 = q.2.val)
 
-def hexGraph (n : ℕ) : SimpleGraph (Fin n × Fin n) where
-  Adj p q := hexDir n p q ∨ hexDir n q p
+def a5 (n : ℕ) : SimpleGraph (Fin n × Fin n) where
+  Adj p q := d8 n p q ∨ d8 n q p
   symm := ⟨fun _ _ h => h.symm⟩
   loopless := ⟨fun _ h => by
     rcases h with h | h <;> rcases h with ⟨h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ <;> omega⟩
@@ -20,35 +20,35 @@ def hexGraph (n : ℕ) : SimpleGraph (Fin n × Fin n) where
 def prodStarHex (b n : ℕ) : SimpleGraph (Option (Fin b) × (Fin n × Fin n)) where
   Adj u v :=
     (u.2 = v.2 ∧ ((u.1 = none ∧ v.1.isSome) ∨ (u.1.isSome ∧ v.1 = none))) ∨
-    (u.1 = v.1 ∧ (hexGraph n).Adj u.2 v.2)
+    (u.1 = v.1 ∧ (a5 n).Adj u.2 v.2)
   symm := ⟨fun _ _ h => by
     rcases h with ⟨h2, h1 | h1⟩ | ⟨h1, h2⟩
     · exact Or.inl ⟨h2.symm, Or.inr ⟨h1.2, h1.1⟩⟩
     · exact Or.inl ⟨h2.symm, Or.inl ⟨h1.2, h1.1⟩⟩
-    · exact Or.inr ⟨h1.symm, (hexGraph n).adj_symm h2⟩⟩
+    · exact Or.inr ⟨h1.symm, (a5 n).adj_symm h2⟩⟩
   loopless := ⟨fun u h => by
     rcases h with ⟨_, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩ | ⟨_, h2⟩
     · simp [h1] at h2
     · simp [h2] at h1
-    · exact (hexGraph n).loopless.irrefl u.2 h2⟩
+    · exact (a5 n).loopless.irrefl u.2 h2⟩
 
-lemma prodStarHex_adj_star {b n : ℕ} (l : Fin b) (p : Fin n × Fin n) :
+lemma b1 {b n : ℕ} (l : Fin b) (p : Fin n × Fin n) :
     (prodStarHex b n).Adj (none, p) (some l, p) :=
   Or.inl ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
 
-lemma prodStarHex_adj_hex {b n : ℕ} (u : Option (Fin b)) {p q : Fin n × Fin n}
-    (h : (hexGraph n).Adj p q) : (prodStarHex b n).Adj (u, p) (u, q) :=
+lemma b3 {b n : ℕ} (u : Option (Fin b)) {p q : Fin n × Fin n}
+    (h : (a5 n).Adj p q) : (prodStarHex b n).Adj (u, p) (u, q) :=
   Or.inr ⟨rfl, h⟩
 
 /-! ### Section 2: Queue layouts and 2q-page book embeddings of 1-subdivisions -/
 
-def HasQueueLayout {V : Type} (G : SimpleGraph V) (q : ℕ) : Prop :=
+def e0 {V : Type} (G : SimpleGraph V) (q : ℕ) : Prop :=
   ∃ σ : V → ℕ, Function.Injective σ ∧ ∃ φ : V → V → ℕ,
     (∀ v w, G.Adj v w → φ v w < q) ∧
     ∀ v w x y, G.Adj v w → G.Adj x y → σ v < σ x → σ x < σ y → σ y < σ w → φ v w ≠ φ x y
 
-lemma subdivision_book_of_queue {V : Type} [Fintype V] (G : SimpleGraph V) (q : ℕ)
-    (hq : HasQueueLayout G q) : HasBookEmbedding (subdivision G) (2 * q) := by
+lemma e7 {V : Type} [Fintype V] (G : SimpleGraph V) (q : ℕ)
+    (hq : e0 G q) : HasBookEmbedding (subdivision G) (2 * q) := by
   classical
   rcases hq with ⟨σ₀, hσ₀_inj, φ, hφ_lt, hφ_nest⟩
   have hex : ∀ e : G.edgeSet, ∃ p : V × V,
@@ -181,35 +181,35 @@ lemma subdivision_book_of_queue {V : Type} [Fintype V] (G : SimpleGraph V) (q : 
       exact hφ_nest (lo e₂) (hi e₂) (lo e₁) (hi e₁)
         (hlo_hi_adj e₂) (hlo_hi_adj e₁) hlo_lt (hlo_hi_lt e₁) hax hφ_eq
 
-def starIdx {b : ℕ} : Option (Fin b) → ℕ
+def c1 {b : ℕ} : Option (Fin b) → ℕ
   | none => 0
   | some l => l.val + 1
 
-lemma starIdx_lt {b : ℕ} (u : Option (Fin b)) : starIdx u < b + 1 := by
+lemma d9 {b : ℕ} (u : Option (Fin b)) : c1 u < b + 1 := by
   cases u with
-  | none => simp [starIdx]
+  | none => simp [c1]
   | some l => exact Nat.succ_lt_succ l.isLt
 
-lemma starIdx_inj {b : ℕ} : Function.Injective (@starIdx b) := by
+lemma g4 {b : ℕ} : Function.Injective (@c1 b) := by
   intro u v h
-  cases u <;> cases v <;> simp [starIdx] at h
+  cases u <;> cases v <;> simp [c1] at h
   · rfl
   · exact congrArg some (Fin.ext h)
 
-lemma prodStarHex_hasQueueLayout (b n : ℕ) : HasQueueLayout (prodStarHex b n) 4 := by
+lemma e4 (b n : ℕ) : e0 (prodStarHex b n) 4 := by
   classical
   let B : ℕ := b + 1
   let σ : Option (Fin b) × (Fin n × Fin n) → ℕ :=
-    fun v => (v.2.2.val * n + v.2.1.val) * B + starIdx v.1
+    fun v => (v.2.2.val * n + v.2.1.val) * B + c1 v.1
   have hσ_inj : Function.Injective σ := by
     intro u v huv
     dsimp [σ] at huv
-    have hu1 := starIdx_lt u.1
-    have hv1 := starIdx_lt v.1
+    have hu1 := d9 u.1
+    have hv1 := d9 v.1
     have hg : u.2.2.val * n + u.2.1.val = v.2.2.val * n + v.2.1.val := by
       dsimp [B] at huv
       nlinarith
-    have hs : starIdx u.1 = starIdx v.1 := by
+    have hs : c1 u.1 = c1 v.1 := by
       rw [hg] at huv
       omega
     have hu2 := u.2.1.isLt
@@ -218,7 +218,7 @@ lemma prodStarHex_hasQueueLayout (b n : ℕ) : HasQueueLayout (prodStarHex b n) 
     have hx : u.2.1.val = v.2.1.val := by
       rw [hy] at hg
       omega
-    exact Prod.ext (starIdx_inj hs) (Prod.ext (Fin.ext hx) (Fin.ext hy))
+    exact Prod.ext (g4 hs) (Prod.ext (Fin.ext hx) (Fin.ext hy))
   let φ : (Option (Fin b) × (Fin n × Fin n)) → (Option (Fin b) × (Fin n × Fin n)) → ℕ :=
     fun u v =>
       if u.1 ≠ v.1 then 0
@@ -250,7 +250,7 @@ lemma prodStarHex_hasQueueLayout (b n : ℕ) : HasQueueLayout (prodStarHex b n) 
         | none => simp [ha] at h1
         | some l =>
           rw [ha] at hlt
-          simp [starIdx] at hlt
+          simp [c1] at hlt
       · right
         have hne_c : ¬ a.1 ≠ c.1 := not_not.mpr h1
         rcases hdir with ⟨hx, hy⟩ | ⟨hx, hy⟩ | ⟨hx, hy⟩
@@ -281,48 +281,48 @@ lemma prodStarHex_hasQueueLayout (b n : ℕ) : HasQueueLayout (prodStarHex b n) 
     · dsimp [σ] at hvx hyw
       rw [hv1, hx1] at hvx
       rw [← hvw2, ← hxy2] at hyw
-      simp only [starIdx, Nat.add_zero] at hvx
-      have hw1 : starIdx w.1 < B := starIdx_lt w.1
+      simp only [c1, Nat.add_zero] at hvx
+      have hw1 : c1 w.1 < B := d9 w.1
       have hvw_g : v.2.2.val * n + v.2.1.val < x.2.2.val * n + x.2.1.val := by
         nlinarith
       nlinarith
     all_goals omega
 
-lemma prodStarHex_subdivision_book (b n : ℕ) :
+lemma e1 (b n : ℕ) :
     HasBookEmbedding (subdivision (prodStarHex b n)) 8 := by
-  have h := subdivision_book_of_queue (prodStarHex b n) 4 (prodStarHex_hasQueueLayout b n)
+  have h := e7 (prodStarHex b n) 4 (e4 b n)
   simpa using h
 
 /-! ### Section 3: Pigeonhole, Erdos-Szekeres, and Max-Degree-2 Paths -/
 
-def leafSigType (n s : ℕ) : Type :=
+def b4 (n s : ℕ) : Type :=
   (Fin n × Fin n) × (Fin n × Fin n) → Bool × Fin (s + 1)
 
-noncomputable instance instFintypeLeafSigType (n s : ℕ) : Fintype (leafSigType n s) := by
-  unfold leafSigType
+noncomputable instance instFintypeLeafSigType (n s : ℕ) : Fintype (b4 n s) := by
+  unfold b4
   infer_instance
 
-lemma exists_uniform_leaves {b n s C : ℕ}
+lemma f1 {b n s C : ℕ}
     (σ : Option (Fin b) × (Fin n × Fin n) → ℕ)
     (c : (Option (Fin b) × (Fin n × Fin n)) → (Option (Fin b) × (Fin n × Fin n)) → ℕ)
     (hc : ∀ u v, (prodStarHex b n).Adj u v → c u v < s)
-    (hb : Fintype.card (leafSigType n s) * C ≤ b) :
+    (hb : Fintype.card (b4 n s) * C ≤ b) :
     ∃ u : Fin C → Fin b, Function.Injective u ∧
       (∀ i j : Fin C, ∀ p q : Fin n × Fin n,
         (σ (some (u i), p) < σ (some (u i), q) ↔ σ (some (u j), p) < σ (some (u j), q))) ∧
-      (∀ i j : Fin C, ∀ p q : Fin n × Fin n, (hexGraph n).Adj p q →
+      (∀ i j : Fin C, ∀ p q : Fin n × Fin n, (a5 n).Adj p q →
         c (some (u i), p) (some (u i), q) = c (some (u j), p) (some (u j), q)) := by
   classical
-  let sig : Fin b → leafSigType n s := fun v pq =>
+  let sig : Fin b → b4 n s := fun v pq =>
     (decide (σ (some v, pq.1) < σ (some v, pq.2)),
       ⟨min (c (some v, pq.1) (some v, pq.2)) s, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩)
-  have hne : (Finset.univ : Finset (leafSigType n s)).Nonempty :=
+  have hne : (Finset.univ : Finset (b4 n s)).Nonempty :=
     ⟨fun _ => (false, ⟨0, Nat.succ_pos s⟩), Finset.mem_univ _⟩
-  have hcard : (Finset.univ : Finset (leafSigType n s)).card * C ≤
+  have hcard : (Finset.univ : Finset (b4 n s)).card * C ≤
       (Finset.univ : Finset (Fin b)).card := by
     simpa [Finset.card_univ, Fintype.card_fin] using hb
   obtain ⟨y, _, hy⟩ := Finset.exists_le_card_fiber_of_mul_le_card_of_maps_to
-    (f := sig) (s := (Finset.univ : Finset (Fin b))) (t := (Finset.univ : Finset (leafSigType n s)))
+    (f := sig) (s := (Finset.univ : Finset (Fin b))) (t := (Finset.univ : Finset (b4 n s)))
     (fun _ _ => Finset.mem_univ _) hne hcard
   let L : Finset (Fin b) := (Finset.univ : Finset (Fin b)).filter (fun x => sig x = y)
   have hCL : C ≤ L.card := hy
@@ -345,30 +345,30 @@ lemma exists_uniform_leaves {b n s C : ℕ}
     have h3 : ((sig (u i) (p, q)).2).val = ((sig (u j) (p, q)).2).val := by rw [h1, h2]
     dsimp [sig] at h3
     have hci : c (some (u i), p) (some (u i), q) < s :=
-      hc _ _ (prodStarHex_adj_hex (some (u i)) hpq)
+      hc _ _ (b3 (some (u i)) hpq)
     have hcj : c (some (u j), p) (some (u j), q) < s :=
-      hc _ _ (prodStarHex_adj_hex (some (u j)) hpq)
+      hc _ _ (b3 (some (u j)) hpq)
     rw [Nat.min_eq_left (le_of_lt hci), Nat.min_eq_left (le_of_lt hcj)] at h3
     exact h3
 
-def HasMonoEndingAt {N : ℕ} (R : ℕ → ℕ → Prop) (f : Fin N → ℕ) (i : Fin N) (k : ℕ) : Prop :=
+def a8 {N : ℕ} (R : ℕ → ℕ → Prop) (f : Fin N → ℕ) (i : Fin N) (k : ℕ) : Prop :=
   ∃ g : Fin (k + 1) → Fin N, StrictMono g ∧
     (∀ a b : Fin (k + 1), a < b → R (f (g a)) (f (g b))) ∧
     g ⟨k, Nat.lt_succ_self k⟩ = i
 
-lemma hasMonoEndingAt_zero {N : ℕ} (R : ℕ → ℕ → Prop) (f : Fin N → ℕ) (i : Fin N) :
-    HasMonoEndingAt R f i 0 := by
+lemma d2 {N : ℕ} (R : ℕ → ℕ → Prop) (f : Fin N → ℕ) (i : Fin N) :
+    a8 R f i 0 := by
   refine ⟨fun _ => i, ?_, ?_, rfl⟩
   · intro a b hab
     omega
   · intro a b hab
     omega
 
-lemma hasMonoEndingAt_step {N : ℕ} {R : ℕ → ℕ → Prop}
+lemma b6 {N : ℕ} {R : ℕ → ℕ → Prop}
     (htrans : ∀ x y z, R x y → R y z → R x z)
     {f : Fin N → ℕ} {i j : Fin N} {k : ℕ}
-    (hk : HasMonoEndingAt R f i k) (hij : i < j) (hR : R (f i) (f j)) :
-    HasMonoEndingAt R f j (k + 1) := by
+    (hk : a8 R f i k) (hij : i < j) (hR : R (f i) (f j)) :
+    a8 R f j (k + 1) := by
   rcases hk with ⟨g, hg_mono, hg_R, hg_end⟩
   let g' : Fin (k + 2) → Fin N := fun t =>
     if ht : t.val < k + 1 then g ⟨t.val, ht⟩ else j
@@ -403,7 +403,7 @@ lemma hasMonoEndingAt_step {N : ℕ} {R : ℕ → ℕ → Prop}
     · omega
   · simp [g']
 
-lemma erdos_szekeres (d : ℕ) (f : Fin (d * d + 1) → ℕ) (hf : Function.Injective f) :
+lemma g1 (d : ℕ) (f : Fin (d * d + 1) → ℕ) (hf : Function.Injective f) :
     ∃ g : Fin d → Fin (d * d + 1), StrictMono g ∧ (StrictMono (f ∘ g) ∨ StrictAnti (f ∘ g)) := by
   classical
   cases d with
@@ -413,7 +413,7 @@ lemma erdos_szekeres (d : ℕ) (f : Fin (d * d + 1) → ℕ) (hf : Function.Inje
     let d := d' + 1
     by_contra hno
     push Not at hno
-    have hno_inc : ∀ i k, HasMonoEndingAt (· < ·) f i k → k < d := by
+    have hno_inc : ∀ i k, a8 (· < ·) f i k → k < d := by
       intro i k hk
       by_contra hge
       have hle : d ≤ k + 1 := by omega
@@ -422,7 +422,7 @@ lemma erdos_szekeres (d : ℕ) (f : Fin (d * d + 1) → ℕ) (hf : Function.Inje
       have hg'_mono : StrictMono g' := fun a b hab => hg_mono hab
       have hfg'_mono : StrictMono (f ∘ g') := fun a b hab => hg_R _ _ hab
       exact (hno g' hg'_mono).1 hfg'_mono
-    have hno_dec : ∀ i k, HasMonoEndingAt (· > ·) f i k → k < d := by
+    have hno_dec : ∀ i k, a8 (· > ·) f i k → k < d := by
       intro i k hk
       by_contra hge
       have hle : d ≤ k + 1 := by omega
@@ -432,26 +432,26 @@ lemma erdos_szekeres (d : ℕ) (f : Fin (d * d + 1) → ℕ) (hf : Function.Inje
       have hfg'_anti : StrictAnti (f ∘ g') := fun a b hab => hg_R _ _ hab
       exact (hno g' hg'_mono).2 hfg'_anti
     let Sinc : Fin (d * d + 1) → Finset ℕ := fun i =>
-      (Finset.range d).filter (fun k => HasMonoEndingAt (· < ·) f i k)
+      (Finset.range d).filter (fun k => a8 (· < ·) f i k)
     let Sdec : Fin (d * d + 1) → Finset ℕ := fun i =>
-      (Finset.range d).filter (fun k => HasMonoEndingAt (· > ·) f i k)
+      (Finset.range d).filter (fun k => a8 (· > ·) f i k)
     have hSinc_ne : ∀ i, (Sinc i).Nonempty := fun i =>
-      ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.succ_pos d'), hasMonoEndingAt_zero _ f i⟩⟩
+      ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.succ_pos d'), d2 _ f i⟩⟩
     have hSdec_ne : ∀ i, (Sdec i).Nonempty := fun i =>
-      ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.succ_pos d'), hasMonoEndingAt_zero _ f i⟩⟩
+      ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.succ_pos d'), d2 _ f i⟩⟩
     let a : Fin (d * d + 1) → Fin d := fun i =>
       ⟨(Sinc i).max' (hSinc_ne i),
         Finset.mem_range.mp (Finset.mem_filter.mp (Finset.max'_mem (Sinc i) (hSinc_ne i))).1⟩
     let b : Fin (d * d + 1) → Fin d := fun i =>
       ⟨(Sdec i).max' (hSdec_ne i),
         Finset.mem_range.mp (Finset.mem_filter.mp (Finset.max'_mem (Sdec i) (hSdec_ne i))).1⟩
-    have ha_has : ∀ i, HasMonoEndingAt (· < ·) f i (a i).val :=
+    have ha_has : ∀ i, a8 (· < ·) f i (a i).val :=
       fun i => (Finset.mem_filter.mp (Finset.max'_mem (Sinc i) (hSinc_ne i))).2
-    have hb_has : ∀ i, HasMonoEndingAt (· > ·) f i (b i).val :=
+    have hb_has : ∀ i, a8 (· > ·) f i (b i).val :=
       fun i => (Finset.mem_filter.mp (Finset.max'_mem (Sdec i) (hSdec_ne i))).2
-    have ha_max : ∀ i k, HasMonoEndingAt (· < ·) f i k → k ≤ (a i).val := fun i k hk =>
+    have ha_max : ∀ i k, a8 (· < ·) f i k → k ≤ (a i).val := fun i k hk =>
       Finset.le_max' (Sinc i) k (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (hno_inc i k hk), hk⟩)
-    have hb_max : ∀ i k, HasMonoEndingAt (· > ·) f i k → k ≤ (b i).val := fun i k hk =>
+    have hb_max : ∀ i k, a8 (· > ·) f i k → k ≤ (b i).val := fun i k hk =>
       Finset.le_max' (Sdec i) k (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (hno_dec i k hk), hk⟩)
     have hinj : Function.Injective (fun i => (a i, b i)) := by
       intro i j hij
@@ -459,42 +459,42 @@ lemma erdos_szekeres (d : ℕ) (f : Fin (d * d + 1) → ℕ) (hf : Function.Inje
       have hab : a i = a j ∧ b i = b j := Prod.mk.inj hij
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · rcases lt_or_gt_of_ne (fun heq => hne (hf heq)) with hflt | hfgt
-        · have hstep := hasMonoEndingAt_step (R := (· < ·)) (fun _ _ _ => lt_trans) (ha_has i) hlt hflt
+        · have hstep := b6 (R := (· < ·)) (fun _ _ _ => lt_trans) (ha_has i) hlt hflt
           have hle := ha_max j _ hstep
           rw [hab.1] at hle
           omega
-        · have hstep := hasMonoEndingAt_step (R := (· > ·)) (fun _ _ _ h1 h2 => lt_trans h2 h1) (hb_has i) hlt hfgt
+        · have hstep := b6 (R := (· > ·)) (fun _ _ _ h1 h2 => lt_trans h2 h1) (hb_has i) hlt hfgt
           have hle := hb_max j _ hstep
           rw [hab.2] at hle
           omega
       · rcases lt_or_gt_of_ne (fun heq => hne (hf heq).symm) with hflt | hfgt
-        · have hstep := hasMonoEndingAt_step (R := (· < ·)) (fun _ _ _ => lt_trans) (ha_has j) hgt hflt
+        · have hstep := b6 (R := (· < ·)) (fun _ _ _ => lt_trans) (ha_has j) hgt hflt
           have hle := ha_max i _ hstep
           rw [hab.1] at hle
           omega
-        · have hstep := hasMonoEndingAt_step (R := (· > ·)) (fun _ _ _ h1 h2 => lt_trans h2 h1) (hb_has j) hgt hfgt
+        · have hstep := b6 (R := (· > ·)) (fun _ _ _ h1 h2 => lt_trans h2 h1) (hb_has j) hgt hfgt
           have hle := hb_max i _ hstep
           rw [hab.2] at hle
           omega
     have hcard := Fintype.card_le_of_injective _ hinj
     simp [Fintype.card_prod, Fintype.card_fin] at hcard
 
-def esBound (d : ℕ) : ℕ → ℕ
+def d1 (d : ℕ) : ℕ → ℕ
   | 0 => d
-  | m + 1 => esBound d m * esBound d m + 1
+  | m + 1 => d1 d m * d1 d m + 1
 
-lemma iterated_erdos_szekeres {α : Type} (d : ℕ) :
-    ∀ (L : List α) (F : α → Fin (esBound d L.length) → ℕ),
+lemma d0 {α : Type} (d : ℕ) :
+    ∀ (L : List α) (F : α → Fin (d1 d L.length) → ℕ),
       (∀ x ∈ L, Function.Injective (F x)) →
-      ∃ g : Fin d → Fin (esBound d L.length), StrictMono g ∧
+      ∃ g : Fin d → Fin (d1 d L.length), StrictMono g ∧
         ∀ x ∈ L, StrictMono (F x ∘ g) ∨ StrictAnti (F x ∘ g)
   | [], _, _ => ⟨id, strictMono_id, fun _ hx => by simp at hx⟩
   | a :: rest, F, hF => by
     have ha_inj : Function.Injective (F a) := hF a (List.mem_cons_self ..)
-    obtain ⟨g₁, hg₁_mono, hg₁_m⟩ := erdos_szekeres (esBound d rest.length) (F a) ha_inj
+    obtain ⟨g₁, hg₁_mono, hg₁_m⟩ := g1 (d1 d rest.length) (F a) ha_inj
     have hrest_inj : ∀ x ∈ rest, Function.Injective (F x ∘ g₁) :=
       fun x hx => (hF x (List.mem_cons_of_mem a hx)).comp hg₁_mono.injective
-    obtain ⟨g₂, hg₂_mono, hg₂_m⟩ := iterated_erdos_szekeres d rest (fun x => F x ∘ g₁) hrest_inj
+    obtain ⟨g₂, hg₂_mono, hg₂_m⟩ := d0 d rest (fun x => F x ∘ g₁) hrest_inj
     refine ⟨g₁ ∘ g₂, hg₁_mono.comp hg₂_mono, ?_⟩
     intro x hx
     rcases List.mem_cons.mp hx with rfl | hx_rest
@@ -503,20 +503,20 @@ lemma iterated_erdos_szekeres {α : Type} (d : ℕ) :
       · exact Or.inr (hm.comp_strictMono hg₂_mono)
     · exact hg₂_m x hx_rest
 
-def IsAdjList {V : Type} (D : SimpleGraph V) (w : List V) : Prop :=
+def e2 {V : Type} (D : SimpleGraph V) (w : List V) : Prop :=
   ∀ (i : ℕ) (h : i + 1 < w.length), D.Adj w[i] w[i + 1]
 
-lemma exists_deg_one_endpoint {V : Type} [Fintype V] [DecidableEq V]
+lemma e9 {V : Type} [Fintype V] [DecidableEq V]
     (D : SimpleGraph V) (v₀ : V)
     (hmax : ∀ v a b c : V, D.Adj v a → D.Adj v b → D.Adj v c → a = b ∨ a = c ∨ b = c)
     (hv₀_ex : ∃ u, D.Adj v₀ u)
     (hv₀_uniq : ∀ a b, D.Adj v₀ a → D.Adj v₀ b → a = b) :
-    ∃ (w : List V) (h2 : 2 ≤ w.length), w.Nodup ∧ IsAdjList D w ∧ w[0] = v₀ ∧
+    ∃ (w : List V) (h2 : 2 ≤ w.length), w.Nodup ∧ e2 D w ∧ w[0] = v₀ ∧
       w[w.length - 1] ≠ v₀ ∧
       (∀ a b, D.Adj w[w.length - 1] a → D.Adj w[w.length - 1] b → a = b) := by
   classical
   let Good (w : List V) : Prop :=
-    2 ≤ w.length ∧ w.Nodup ∧ IsAdjList D w ∧ w.head? = some v₀
+    2 ≤ w.length ∧ w.Nodup ∧ e2 D w ∧ w.head? = some v₀
   have hlen_le : ∀ w, Good w → w.length ≤ Fintype.card V := by
     intro w hw
     have h1 : w.toFinset.card = w.length := List.toFinset_card_of_nodup hw.2.1
@@ -626,13 +626,13 @@ lemma exists_deg_one_endpoint {V : Type} [Fintype V] [DecidableEq V]
 
 /-! ### Section 4: The Hex Lemma via Gale's Degree-2 Dual Graph Proof -/
 
-abbrev Padded (n : ℕ) : Type := Fin (n + 2) × Fin (n + 2)
-abbrev Tri (n : ℕ) : Type := Fin (n + 1) × Fin (n + 1) × Bool
+abbrev a6 (n : ℕ) : Type := Fin (n + 2) × Fin (n + 2)
+abbrev c2 (n : ℕ) : Type := Fin (n + 1) × Fin (n + 1) × Bool
 
-def castP {n : ℕ} (k : Fin (n + 1)) : Fin (n + 2) := ⟨k.val, by omega⟩
-def succP {n : ℕ} (k : Fin (n + 1)) : Fin (n + 2) := ⟨k.val + 1, by omega⟩
+def a4 {n : ℕ} (k : Fin (n + 1)) : Fin (n + 2) := ⟨k.val, by omega⟩
+def a3 {n : ℕ} (k : Fin (n + 1)) : Fin (n + 2) := ⟨k.val + 1, by omega⟩
 
-def paddedCol {n : ℕ} (c : Fin n × Fin n → Bool) (p : Padded n) : Bool :=
+def a2 {n : ℕ} (c : Fin n × Fin n → Bool) (p : a6 n) : Bool :=
   if hx1 : 1 ≤ p.1.val then
     if hxn : p.1.val ≤ n then
       if hy1 : 1 ≤ p.2.val then
@@ -643,75 +643,75 @@ def paddedCol {n : ℕ} (c : Fin n × Fin n → Bool) (p : Padded n) : Bool :=
     else if p.2.val = 0 then true else false
   else if p.2.val = 0 then true else false
 
-lemma paddedCol_y0 {n : ℕ} (c : Fin n × Fin n → Bool) {p : Padded n} (hy : p.2.val = 0) :
-    paddedCol c p = true := by
-  unfold paddedCol
+lemma c0 {n : ℕ} (c : Fin n × Fin n → Bool) {p : a6 n} (hy : p.2.val = 0) :
+    a2 c p = true := by
+  unfold a2
   split_ifs <;> first | rfl | omega
 
-lemma paddedCol_x0_pos {n : ℕ} (c : Fin n × Fin n → Bool) {p : Padded n}
-    (hx : p.1.val = 0) (hy : 1 ≤ p.2.val) : paddedCol c p = false := by
-  unfold paddedCol
+lemma b7 {n : ℕ} (c : Fin n × Fin n → Bool) {p : a6 n}
+    (hx : p.1.val = 0) (hy : 1 ≤ p.2.val) : a2 c p = false := by
+  unfold a2
   split_ifs <;> first | rfl | omega
 
-lemma paddedCol_xn1_pos {n : ℕ} (c : Fin n × Fin n → Bool) {p : Padded n}
-    (hx : p.1.val = n + 1) (hy : 1 ≤ p.2.val) : paddedCol c p = false := by
-  unfold paddedCol
+lemma c3 {n : ℕ} (c : Fin n × Fin n → Bool) {p : a6 n}
+    (hx : p.1.val = n + 1) (hy : 1 ≤ p.2.val) : a2 c p = false := by
+  unfold a2
   split_ifs <;> first | rfl | omega
 
-lemma paddedCol_yn1_mid {n : ℕ} (c : Fin n × Fin n → Bool) {p : Padded n}
+lemma b5 {n : ℕ} (c : Fin n × Fin n → Bool) {p : a6 n}
     (hx1 : 1 ≤ p.1.val) (hxn : p.1.val ≤ n) (hy : p.2.val = n + 1) :
-    paddedCol c p = true := by
-  unfold paddedCol
+    a2 c p = true := by
+  unfold a2
   split_ifs <;> first | rfl | omega
 
-lemma paddedCol_int {n : ℕ} (c : Fin n × Fin n → Bool) {p : Padded n}
+lemma b8 {n : ℕ} (c : Fin n × Fin n → Bool) {p : a6 n}
     (hx1 : 1 ≤ p.1.val) (hxn : p.1.val ≤ n) (hy1 : 1 ≤ p.2.val) (hyn : p.2.val ≤ n) :
-    paddedCol c p = c (⟨p.1.val - 1, by omega⟩, ⟨p.2.val - 1, by omega⟩) := by
-  unfold paddedCol
+    a2 c p = c (⟨p.1.val - 1, by omega⟩, ⟨p.2.val - 1, by omega⟩) := by
+  unfold a2
   simp only [hx1, hxn, hy1, hyn, ↓reduceDIte]
 
-lemma paddedCol_false_mid_x {n : ℕ} (c : Fin n × Fin n → Bool) {p : Padded n}
-    (hcol : paddedCol c p = false) (hx1 : 1 ≤ p.1.val) (hxn : p.1.val ≤ n) :
+lemma c5 {n : ℕ} (c : Fin n × Fin n → Bool) {p : a6 n}
+    (hcol : a2 c p = false) (hx1 : 1 ≤ p.1.val) (hxn : p.1.val ≤ n) :
     1 ≤ p.2.val ∧ p.2.val ≤ n := by
   constructor
   · by_contra h
     have hy0 : p.2.val = 0 := by omega
-    rw [paddedCol_y0 c hy0] at hcol
+    rw [c0 c hy0] at hcol
     exact Bool.noConfusion hcol
   · by_contra h
     have hyn : p.2.val = n + 1 := by omega
-    rw [paddedCol_yn1_mid c hx1 hxn hyn] at hcol
+    rw [b5 c hx1 hxn hyn] at hcol
     exact Bool.noConfusion hcol
 
-lemma paddedCol_true_mid_y {n : ℕ} (c : Fin n × Fin n → Bool) {p : Padded n}
-    (hcol : paddedCol c p = true) (hy1 : 1 ≤ p.2.val) (_hyn : p.2.val ≤ n) :
+lemma c7 {n : ℕ} (c : Fin n × Fin n → Bool) {p : a6 n}
+    (hcol : a2 c p = true) (hy1 : 1 ≤ p.2.val) (_hyn : p.2.val ≤ n) :
     1 ≤ p.1.val ∧ p.1.val ≤ n := by
   constructor
   · by_contra h
     have hx0 : p.1.val = 0 := by omega
-    rw [paddedCol_x0_pos c hx0 hy1] at hcol
+    rw [b7 c hx0 hy1] at hcol
     exact Bool.noConfusion hcol
   · by_contra h
     have hxn : p.1.val = n + 1 := by omega
-    rw [paddedCol_xn1_pos c hxn hy1] at hcol
+    rw [c3 c hxn hy1] at hcol
     exact Bool.noConfusion hcol
 
-def triVert {n : ℕ} (t : Tri n) : Fin 3 → Padded n
-  | ⟨0, _⟩ => (castP t.1, castP t.2.1)
-  | ⟨1, _⟩ => if t.2.2 then (castP t.1, succP t.2.1) else (succP t.1, castP t.2.1)
-  | ⟨2, _⟩ => (succP t.1, succP t.2.1)
+def b9 {n : ℕ} (t : c2 n) : Fin 3 → a6 n
+  | ⟨0, _⟩ => (a4 t.1, a4 t.2.1)
+  | ⟨1, _⟩ => if t.2.2 then (a4 t.1, a3 t.2.1) else (a3 t.1, a4 t.2.1)
+  | ⟨2, _⟩ => (a3 t.1, a3 t.2.1)
 
-def IsVertOf {n : ℕ} (p : Padded n) (t : Tri n) : Prop :=
-  p = triVert t 0 ∨ p = triVert t 1 ∨ p = triVert t 2
+def b2 {n : ℕ} (p : a6 n) (t : c2 n) : Prop :=
+  p = b9 t 0 ∨ p = b9 t 1 ∨ p = b9 t 2
 
-def sideEnds {n : ℕ} (t : Tri n) : Fin 3 → Padded n × Padded n
-  | ⟨0, _⟩ => if t.2.2 then ((castP t.1, succP t.2.1), (succP t.1, succP t.2.1))
-              else ((castP t.1, castP t.2.1), (succP t.1, castP t.2.1))
-  | ⟨1, _⟩ => if t.2.2 then ((castP t.1, castP t.2.1), (castP t.1, succP t.2.1))
-              else ((succP t.1, castP t.2.1), (succP t.1, succP t.2.1))
-  | ⟨2, _⟩ => ((castP t.1, castP t.2.1), (succP t.1, succP t.2.1))
+def a1 {n : ℕ} (t : c2 n) : Fin 3 → a6 n × a6 n
+  | ⟨0, _⟩ => if t.2.2 then ((a4 t.1, a3 t.2.1), (a3 t.1, a3 t.2.1))
+              else ((a4 t.1, a4 t.2.1), (a3 t.1, a4 t.2.1))
+  | ⟨1, _⟩ => if t.2.2 then ((a4 t.1, a4 t.2.1), (a4 t.1, a3 t.2.1))
+              else ((a3 t.1, a4 t.2.1), (a3 t.1, a3 t.2.1))
+  | ⟨2, _⟩ => ((a4 t.1, a4 t.2.1), (a3 t.1, a3 t.2.1))
 
-def sideNbr {n : ℕ} (t : Tri n) : Fin 3 → Option (Tri n)
+def a7 {n : ℕ} (t : c2 n) : Fin 3 → Option (c2 n)
   | ⟨0, _⟩ =>
     if t.2.2 then
       if h : t.2.1.val < n then some (t.1, ⟨t.2.1.val + 1, by omega⟩, false) else none
@@ -724,20 +724,20 @@ def sideNbr {n : ℕ} (t : Tri n) : Fin 3 → Option (Tri n)
       if h : t.1.val < n then some (⟨t.1.val + 1, by omega⟩, t.2.1, true) else none
   | ⟨2, _⟩ => some (t.1, t.2.1, !t.2.2)
 
-lemma sideEnds_mem_triVert {n : ℕ} (t : Tri n) (s : Fin 3) :
-    IsVertOf (sideEnds t s).1 t ∧ IsVertOf (sideEnds t s).2 t := by
+lemma d3 {n : ℕ} (t : c2 n) (s : Fin 3) :
+    b2 (a1 t s).1 t ∧ b2 (a1 t s).2 t := by
   rcases t with ⟨x, y, b⟩
-  fin_cases s <;> cases b <;> simp [IsVertOf, sideEnds, triVert]
+  fin_cases s <;> cases b <;> simp [b2, a1, b9]
 
-lemma triVerts_eq_or_adj {n : ℕ} {t : Tri n} {p q : Padded n}
-    (hp : IsVertOf p t) (hq : IsVertOf q t) :
-    p = q ∨ (hexGraph (n + 2)).Adj p q := by
+lemma d6 {n : ℕ} {t : c2 n} {p q : a6 n}
+    (hp : b2 p t) (hq : b2 q t) :
+    p = q ∨ (a5 (n + 2)).Adj p q := by
   rcases t with ⟨x, y, b⟩
   rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl
   all_goals try exact Or.inl rfl
   all_goals
     right
-    cases b <;> dsimp only [triVert, castP, succP, hexGraph, hexDir, ite_true, ite_false]
+    cases b <;> dsimp only [b9, a4, a3, a5, d8, ite_true, ite_false]
   all_goals first
     | exact Or.inl (Or.inl ⟨rfl, rfl⟩)
     | exact Or.inl (Or.inr (Or.inl ⟨rfl, rfl⟩))
@@ -746,133 +746,133 @@ lemma triVerts_eq_or_adj {n : ℕ} {t : Tri n} {p q : Padded n}
     | exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
     | exact Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))
 
-lemma sideNbr_symm {n : ℕ} {t₁ t₂ : Tri n} {s : Fin 3} (h : sideNbr t₁ s = some t₂) :
-    sideNbr t₂ s = some t₁ ∧ sideEnds t₂ s = sideEnds t₁ s := by
+lemma e8 {n : ℕ} {t₁ t₂ : c2 n} {s : Fin 3} (h : a7 t₁ s = some t₂) :
+    a7 t₂ s = some t₁ ∧ a1 t₂ s = a1 t₁ s := by
   rcases t₁ with ⟨x, y, b⟩
-  fin_cases s <;> cases b <;> simp only [sideNbr, Bool.false_eq_true, ↓reduceIte] at h
+  fin_cases s <;> cases b <;> simp only [a7, Bool.false_eq_true, ↓reduceIte] at h
   · split_ifs at h with hy
     injection h with h'; subst h'
     have hy1 : y.val - 1 < n := by omega
     constructor
-    · simp only [sideNbr, ↓reduceIte, hy1, ↓reduceDIte]
+    · simp only [a7, ↓reduceIte, hy1, ↓reduceDIte]
       congr 1; exact Prod.ext rfl (Prod.ext (Fin.ext (by dsimp; omega)) rfl)
-    · simp only [sideEnds, castP, succP, Bool.false_eq_true, ↓reduceIte]
+    · simp only [a1, a4, a3, Bool.false_eq_true, ↓reduceIte]
       exact Prod.ext (Prod.ext rfl (Fin.ext (by dsimp; omega))) (Prod.ext rfl (Fin.ext (by dsimp; omega)))
   · split_ifs at h with hy
     injection h with h'; subst h'
     have hy1 : 0 < y.val + 1 := by omega
     constructor
-    · simp only [sideNbr, Bool.false_eq_true, ↓reduceIte, hy1, ↓reduceDIte]
+    · simp only [a7, Bool.false_eq_true, ↓reduceIte, hy1, ↓reduceDIte]
       congr 1
-    · simp only [sideEnds, castP, succP, Bool.false_eq_true, ↓reduceIte]
+    · simp only [a1, a4, a3, Bool.false_eq_true, ↓reduceIte]
   · split_ifs at h with hx
     injection h with h'; subst h'
     have hx1 : 0 < x.val + 1 := by omega
     constructor
-    · simp only [sideNbr, ↓reduceIte, hx1, ↓reduceDIte]
+    · simp only [a7, ↓reduceIte, hx1, ↓reduceDIte]
       congr 1
-    · simp only [sideEnds, castP, succP, Bool.false_eq_true, ↓reduceIte]
+    · simp only [a1, a4, a3, Bool.false_eq_true, ↓reduceIte]
   · split_ifs at h with hx
     injection h with h'; subst h'
     have hx1 : x.val - 1 < n := by omega
     constructor
-    · simp only [sideNbr, Bool.false_eq_true, ↓reduceIte, hx1, ↓reduceDIte]
+    · simp only [a7, Bool.false_eq_true, ↓reduceIte, hx1, ↓reduceDIte]
       congr 1; exact Prod.ext (Fin.ext (by dsimp; omega)) rfl
-    · simp only [sideEnds, castP, succP, Bool.false_eq_true, ↓reduceIte]
+    · simp only [a1, a4, a3, Bool.false_eq_true, ↓reduceIte]
       exact Prod.ext (Prod.ext (Fin.ext (by dsimp; omega)) rfl) (Prod.ext (Fin.ext (by dsimp; omega)) rfl)
   · injection h with h'; subst h'
-    simp [sideNbr, sideEnds]
+    simp [a7, a1]
   · injection h with h'; subst h'
-    simp [sideNbr, sideEnds]
+    simp [a7, a1]
 
-lemma sideNbr_ne_self {n : ℕ} (t : Tri n) (s : Fin 3) : sideNbr t s ≠ some t := by
+lemma f9 {n : ℕ} (t : c2 n) (s : Fin 3) : a7 t s ≠ some t := by
   rcases t with ⟨x, y, b⟩
-  fin_cases s <;> cases b <;> simp only [sideNbr, Bool.false_eq_true, ↓reduceIte] <;>
+  fin_cases s <;> cases b <;> simp only [a7, Bool.false_eq_true, ↓reduceIte] <;>
     (try split_ifs) <;> simp
 
-lemma sideNbr_inj_side {n : ℕ} {t t' : Tri n} {s₁ s₂ : Fin 3}
-    (h1 : sideNbr t s₁ = some t') (h2 : sideNbr t s₂ = some t') : s₁ = s₂ := by
+lemma f7 {n : ℕ} {t t' : c2 n} {s₁ s₂ : Fin 3}
+    (h1 : a7 t s₁ = some t') (h2 : a7 t s₂ = some t') : s₁ = s₂ := by
   rcases t with ⟨x, y, b⟩
   fin_cases s₁ <;> fin_cases s₂
   all_goals try rfl
   all_goals
-    cases b <;> simp only [sideNbr, Bool.false_eq_true, ↓reduceIte] at h1 h2
+    cases b <;> simp only [a7, Bool.false_eq_true, ↓reduceIte] at h1 h2
     all_goals try split_ifs at h1
     all_goals try split_ifs at h2
     all_goals
       have h12 := h1.trans h2.symm
       injection h12 with heq
-      have hx := congrArg (fun z : Tri n => z.1.val) heq
-      have hy := congrArg (fun z : Tri n => z.2.1.val) heq
+      have hx := congrArg (fun z : c2 n => z.1.val) heq
+      have hy := congrArg (fun z : c2 n => z.2.1.val) heq
       simp at hx hy
       try omega
 
-def sideBichrom {n : ℕ} (col : Padded n → Bool) (t : Tri n) (s : Fin 3) : Prop :=
-  col (sideEnds t s).1 ≠ col (sideEnds t s).2
+def a0 {n : ℕ} (col : a6 n → Bool) (t : c2 n) (s : Fin 3) : Prop :=
+  col (a1 t s).1 ≠ col (a1 t s).2
 
-lemma bichrom_not_all_three {n : ℕ} (col : Padded n → Bool) (t : Tri n) :
-    ¬ (sideBichrom col t 0 ∧ sideBichrom col t 1 ∧ sideBichrom col t 2) := by
+lemma c6 {n : ℕ} (col : a6 n → Bool) (t : c2 n) :
+    ¬ (a0 col t 0 ∧ a0 col t 1 ∧ a0 col t 2) := by
   rcases t with ⟨x, y, b⟩
   cases b
-  · simp only [sideBichrom, sideEnds, Bool.false_eq_true, ↓reduceIte]
-    cases col (castP x, castP y) <;> cases col (succP x, castP y) <;>
-      cases col (succP x, succP y) <;> simp
-  · simp only [sideBichrom, sideEnds, ↓reduceIte]
-    cases col (castP x, castP y) <;> cases col (castP x, succP y) <;>
-      cases col (succP x, succP y) <;> simp
+  · simp only [a0, a1, Bool.false_eq_true, ↓reduceIte]
+    cases col (a4 x, a4 y) <;> cases col (a3 x, a4 y) <;>
+      cases col (a3 x, a3 y) <;> simp
+  · simp only [a0, a1, ↓reduceIte]
+    cases col (a4 x, a4 y) <;> cases col (a4 x, a3 y) <;>
+      cases col (a3 x, a3 y) <;> simp
 
-lemma bichrom_exists_other {n : ℕ} (col : Padded n → Bool) (t : Tri n) (s₁ : Fin 3)
-    (h : sideBichrom col t s₁) : ∃ s₂ : Fin 3, s₂ ≠ s₁ ∧ sideBichrom col t s₂ := by
+lemma d4 {n : ℕ} (col : a6 n → Bool) (t : c2 n) (s₁ : Fin 3)
+    (h : a0 col t s₁) : ∃ s₂ : Fin 3, s₂ ≠ s₁ ∧ a0 col t s₂ := by
   rcases t with ⟨x, y, b⟩
   cases b
-  · fin_cases s₁ <;> simp only [sideBichrom, sideEnds, Bool.false_eq_true, ↓reduceIte] at h
-    · cases h0 : col (castP x, castP y) <;> cases h1 : col (succP x, castP y) <;>
-        cases h2 : col (succP x, succP y) <;> simp_all
-      · exact ⟨1, by decide, by simp [sideBichrom, sideEnds, h1, h2]⟩
-      · exact ⟨2, by decide, by simp [sideBichrom, sideEnds, h0, h2]⟩
-      · exact ⟨2, by decide, by simp [sideBichrom, sideEnds, h0, h2]⟩
-      · exact ⟨1, by decide, by simp [sideBichrom, sideEnds, h1, h2]⟩
-    · cases h0 : col (castP x, castP y) <;> cases h1 : col (succP x, castP y) <;>
-        cases h2 : col (succP x, succP y) <;> simp_all
-      · exact ⟨2, by decide, by simp [sideBichrom, sideEnds, h0, h2]⟩
-      · exact ⟨0, by decide, by simp [sideBichrom, sideEnds, h0, h1]⟩
-      · exact ⟨0, by decide, by simp [sideBichrom, sideEnds, h0, h1]⟩
-      · exact ⟨2, by decide, by simp [sideBichrom, sideEnds, h0, h2]⟩
-    · cases h0 : col (castP x, castP y) <;> cases h1 : col (succP x, castP y) <;>
-        cases h2 : col (succP x, succP y) <;> simp_all
-      · exact ⟨1, by decide, by simp [sideBichrom, sideEnds, h1, h2]⟩
-      · exact ⟨0, by decide, by simp [sideBichrom, sideEnds, h0, h1]⟩
-      · exact ⟨0, by decide, by simp [sideBichrom, sideEnds, h0, h1]⟩
-      · exact ⟨1, by decide, by simp [sideBichrom, sideEnds, h1, h2]⟩
-  · fin_cases s₁ <;> simp only [sideBichrom, sideEnds, ↓reduceIte] at h
-    · cases h0 : col (castP x, castP y) <;> cases h1 : col (castP x, succP y) <;>
-        cases h2 : col (succP x, succP y) <;> simp_all
-      · exact ⟨2, by decide, by simp [sideBichrom, sideEnds, h0, h2]⟩
-      · exact ⟨1, by decide, by simp [sideBichrom, sideEnds, h0, h1]⟩
-      · exact ⟨1, by decide, by simp [sideBichrom, sideEnds, h0, h1]⟩
-      · exact ⟨2, by decide, by simp [sideBichrom, sideEnds, h0, h2]⟩
-    · cases h0 : col (castP x, castP y) <;> cases h1 : col (castP x, succP y) <;>
-        cases h2 : col (succP x, succP y) <;> simp_all
-      · exact ⟨0, by decide, by simp [sideBichrom, sideEnds, h1, h2]⟩
-      · exact ⟨2, by decide, by simp [sideBichrom, sideEnds, h0, h2]⟩
-      · exact ⟨2, by decide, by simp [sideBichrom, sideEnds, h0, h2]⟩
-      · exact ⟨0, by decide, by simp [sideBichrom, sideEnds, h1, h2]⟩
-    · cases h0 : col (castP x, castP y) <;> cases h1 : col (castP x, succP y) <;>
-        cases h2 : col (succP x, succP y) <;> simp_all
-      · exact ⟨0, by decide, by simp [sideBichrom, sideEnds, h1, h2]⟩
-      · exact ⟨1, by decide, by simp [sideBichrom, sideEnds, h0, h1]⟩
-      · exact ⟨1, by decide, by simp [sideBichrom, sideEnds, h0, h1]⟩
-      · exact ⟨0, by decide, by simp [sideBichrom, sideEnds, h1, h2]⟩
+  · fin_cases s₁ <;> simp only [a0, a1, Bool.false_eq_true, ↓reduceIte] at h
+    · cases h0 : col (a4 x, a4 y) <;> cases h1 : col (a3 x, a4 y) <;>
+        cases h2 : col (a3 x, a3 y) <;> simp_all
+      · exact ⟨1, by decide, by simp [a0, a1, h1, h2]⟩
+      · exact ⟨2, by decide, by simp [a0, a1, h0, h2]⟩
+      · exact ⟨2, by decide, by simp [a0, a1, h0, h2]⟩
+      · exact ⟨1, by decide, by simp [a0, a1, h1, h2]⟩
+    · cases h0 : col (a4 x, a4 y) <;> cases h1 : col (a3 x, a4 y) <;>
+        cases h2 : col (a3 x, a3 y) <;> simp_all
+      · exact ⟨2, by decide, by simp [a0, a1, h0, h2]⟩
+      · exact ⟨0, by decide, by simp [a0, a1, h0, h1]⟩
+      · exact ⟨0, by decide, by simp [a0, a1, h0, h1]⟩
+      · exact ⟨2, by decide, by simp [a0, a1, h0, h2]⟩
+    · cases h0 : col (a4 x, a4 y) <;> cases h1 : col (a3 x, a4 y) <;>
+        cases h2 : col (a3 x, a3 y) <;> simp_all
+      · exact ⟨1, by decide, by simp [a0, a1, h1, h2]⟩
+      · exact ⟨0, by decide, by simp [a0, a1, h0, h1]⟩
+      · exact ⟨0, by decide, by simp [a0, a1, h0, h1]⟩
+      · exact ⟨1, by decide, by simp [a0, a1, h1, h2]⟩
+  · fin_cases s₁ <;> simp only [a0, a1, ↓reduceIte] at h
+    · cases h0 : col (a4 x, a4 y) <;> cases h1 : col (a4 x, a3 y) <;>
+        cases h2 : col (a3 x, a3 y) <;> simp_all
+      · exact ⟨2, by decide, by simp [a0, a1, h0, h2]⟩
+      · exact ⟨1, by decide, by simp [a0, a1, h0, h1]⟩
+      · exact ⟨1, by decide, by simp [a0, a1, h0, h1]⟩
+      · exact ⟨2, by decide, by simp [a0, a1, h0, h2]⟩
+    · cases h0 : col (a4 x, a4 y) <;> cases h1 : col (a4 x, a3 y) <;>
+        cases h2 : col (a3 x, a3 y) <;> simp_all
+      · exact ⟨0, by decide, by simp [a0, a1, h1, h2]⟩
+      · exact ⟨2, by decide, by simp [a0, a1, h0, h2]⟩
+      · exact ⟨2, by decide, by simp [a0, a1, h0, h2]⟩
+      · exact ⟨0, by decide, by simp [a0, a1, h1, h2]⟩
+    · cases h0 : col (a4 x, a4 y) <;> cases h1 : col (a4 x, a3 y) <;>
+        cases h2 : col (a3 x, a3 y) <;> simp_all
+      · exact ⟨0, by decide, by simp [a0, a1, h1, h2]⟩
+      · exact ⟨1, by decide, by simp [a0, a1, h0, h1]⟩
+      · exact ⟨1, by decide, by simp [a0, a1, h0, h1]⟩
+      · exact ⟨0, by decide, by simp [a0, a1, h1, h2]⟩
 
-def dualGraph {n : ℕ} (col : Padded n → Bool) : SimpleGraph (Tri n) where
-  Adj t₁ t₂ := ∃ s : Fin 3, sideNbr t₁ s = some t₂ ∧ sideBichrom col t₁ s
+def a9 {n : ℕ} (col : a6 n → Bool) : SimpleGraph (c2 n) where
+  Adj t₁ t₂ := ∃ s : Fin 3, a7 t₁ s = some t₂ ∧ a0 col t₁ s
   symm := ⟨fun _ _ ⟨s, hnbr, hbi⟩ => by
-    have ⟨hnbr', hends'⟩ := sideNbr_symm hnbr
-    exact ⟨s, hnbr', by rwa [sideBichrom, hends']⟩⟩
-  loopless := ⟨fun t ⟨s, hnbr, _⟩ => sideNbr_ne_self t s hnbr⟩
+    have ⟨hnbr', hends'⟩ := e8 hnbr
+    exact ⟨s, hnbr', by rwa [a0, hends']⟩⟩
+  loopless := ⟨fun t ⟨s, hnbr, _⟩ => f9 t s hnbr⟩
 
-lemma dualGraph_max_deg_two {n : ℕ} (col : Padded n → Bool) (t a b c : Tri n)
-    (ha : (dualGraph col).Adj t a) (hb : (dualGraph col).Adj t b) (hc : (dualGraph col).Adj t c) :
+lemma f2 {n : ℕ} (col : a6 n → Bool) (t a b c : c2 n)
+    (ha : (a9 col).Adj t a) (hb : (a9 col).Adj t b) (hc : (a9 col).Adj t c) :
     a = b ∨ a = c ∨ b = c := by
   rcases ha with ⟨sa, hna, hba⟩
   rcases hb with ⟨sb, hnb, hbb⟩
@@ -884,100 +884,100 @@ lemma dualGraph_max_deg_two {n : ℕ} (col : Padded n → Bool) (t a b c : Tri n
   by_cases hbc' : sb = sc
   · subst hbc'; right; right; exact Option.some.inj (hnb.symm.trans hnc)
   exfalso
-  have hall : ∀ s : Fin 3, sideBichrom col t s := by
+  have hall : ∀ s : Fin 3, a0 col t s := by
     intro s
     have hmem : s = sa ∨ s = sb ∨ s = sc := by omega
     rcases hmem with rfl | rfl | rfl <;> assumption
-  exact bichrom_not_all_three col t ⟨hall 0, hall 1, hall 2⟩
+  exact c6 col t ⟨hall 0, hall 1, hall 2⟩
 
-lemma dualGraph_deg_one_has_outer {n : ℕ} (col : Padded n → Bool) {t a : Tri n}
-    (ha : (dualGraph col).Adj t a)
-    (huniq : ∀ u v, (dualGraph col).Adj t u → (dualGraph col).Adj t v → u = v) :
-    ∃ s : Fin 3, sideNbr t s = none ∧ sideBichrom col t s := by
+lemma e3 {n : ℕ} (col : a6 n → Bool) {t a : c2 n}
+    (ha : (a9 col).Adj t a)
+    (huniq : ∀ u v, (a9 col).Adj t u → (a9 col).Adj t v → u = v) :
+    ∃ s : Fin 3, a7 t s = none ∧ a0 col t s := by
   rcases ha with ⟨s₁, hnbr₁, hbi₁⟩
-  obtain ⟨s₂, hne, hbi₂⟩ := bichrom_exists_other col t s₁ hbi₁
-  cases hnbr₂ : sideNbr t s₂ with
+  obtain ⟨s₂, hne, hbi₂⟩ := d4 col t s₁ hbi₁
+  cases hnbr₂ : a7 t s₂ with
   | none => exact ⟨s₂, hnbr₂, hbi₂⟩
   | some b =>
-    have hb : (dualGraph col).Adj t b := ⟨s₂, hnbr₂, hbi₂⟩
+    have hb : (a9 col).Adj t b := ⟨s₂, hnbr₂, hbi₂⟩
     have hab : a = b := huniq a b ⟨s₁, hnbr₁, hbi₁⟩ hb
     subst hab
-    exact absurd (sideNbr_inj_side hnbr₂ hnbr₁) hne
+    exact absurd (f7 hnbr₂ hnbr₁) hne
 
-lemma outer_bichrom_cases {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool)
-    (t : Tri n) (s : Fin 3)
-    (hnone : sideNbr t s = none) (hbi : sideBichrom (paddedCol c) t s) :
+lemma f6 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool)
+    (t : c2 n) (s : Fin 3)
+    (hnone : a7 t s = none) (hbi : a0 (a2 c) t s) :
     t = (⟨0, by omega⟩, ⟨0, by omega⟩, true) ∨
     t = (⟨n, by omega⟩, ⟨0, by omega⟩, false) ∨
     t = (⟨0, by omega⟩, ⟨n, by omega⟩, true) ∨
     t = (⟨n, by omega⟩, ⟨n, by omega⟩, true) := by
   rcases t with ⟨x, y, b⟩
-  fin_cases s <;> cases b <;> simp only [sideNbr, Bool.false_eq_true, ↓reduceIte] at hnone
+  fin_cases s <;> cases b <;> simp only [a7, Bool.false_eq_true, ↓reduceIte] at hnone
   · split_ifs at hnone with hy
     have hy0 : y.val = 0 := by omega
-    simp only [sideBichrom, sideEnds, Bool.false_eq_true, ↓reduceIte] at hbi
-    rw [paddedCol_y0 c (by simp [castP, hy0]), paddedCol_y0 c (by simp [castP, hy0])] at hbi
+    simp only [a0, a1, Bool.false_eq_true, ↓reduceIte] at hbi
+    rw [c0 c (by simp [a4, hy0]), c0 c (by simp [a4, hy0])] at hbi
     exact absurd rfl hbi
   · split_ifs at hnone with hy
     have hyn : y.val = n := by omega
-    simp only [sideBichrom, sideEnds, ↓reduceIte] at hbi
+    simp only [a0, a1, ↓reduceIte] at hbi
     by_cases hx0 : x.val = 0
     · right; right; left
       exact Prod.ext (Fin.ext hx0) (Prod.ext (Fin.ext hyn) rfl)
     · by_cases hxn : x.val = n
       · right; right; right
         exact Prod.ext (Fin.ext hxn) (Prod.ext (Fin.ext hyn) rfl)
-      · have h1 := paddedCol_yn1_mid c (p := (castP x, succP y))
-          (by simp [castP]; omega) (by simp [castP]; omega) (by simp [succP, hyn])
-        have h2 := paddedCol_yn1_mid c (p := (succP x, succP y))
-          (by simp [succP]) (by simp [succP]; omega) (by simp [succP, hyn])
+      · have h1 := b5 c (p := (a4 x, a3 y))
+          (by simp [a4]; omega) (by simp [a4]; omega) (by simp [a3, hyn])
+        have h2 := b5 c (p := (a3 x, a3 y))
+          (by simp [a3]) (by simp [a3]; omega) (by simp [a3, hyn])
         rw [h1, h2] at hbi
         exact absurd rfl hbi
   · split_ifs at hnone with hx
     have hxn : x.val = n := by omega
-    simp only [sideBichrom, sideEnds, Bool.false_eq_true, ↓reduceIte] at hbi
+    simp only [a0, a1, Bool.false_eq_true, ↓reduceIte] at hbi
     by_cases hy0 : y.val = 0
     · right; left
       exact Prod.ext (Fin.ext hxn) (Prod.ext (Fin.ext hy0) rfl)
-    · have h1 := paddedCol_xn1_pos c (p := (succP x, castP y))
-        (by simp [succP, hxn]) (by simp [castP]; omega)
-      have h2 := paddedCol_xn1_pos c (p := (succP x, succP y))
-        (by simp [succP, hxn]) (by simp [succP])
+    · have h1 := c3 c (p := (a3 x, a4 y))
+        (by simp [a3, hxn]) (by simp [a4]; omega)
+      have h2 := c3 c (p := (a3 x, a3 y))
+        (by simp [a3, hxn]) (by simp [a3])
       rw [h1, h2] at hbi
       exact absurd rfl hbi
   · split_ifs at hnone with hx
     have hx0 : x.val = 0 := by omega
-    simp only [sideBichrom, sideEnds, ↓reduceIte] at hbi
+    simp only [a0, a1, ↓reduceIte] at hbi
     by_cases hy0 : y.val = 0
     · left
       exact Prod.ext (Fin.ext hx0) (Prod.ext (Fin.ext hy0) rfl)
-    · have h1 := paddedCol_x0_pos c (p := (castP x, castP y))
-        (by simp [castP, hx0]) (by simp [castP]; omega)
-      have h2 := paddedCol_x0_pos c (p := (castP x, succP y))
-        (by simp [castP, hx0]) (by simp [succP])
+    · have h1 := b7 c (p := (a4 x, a4 y))
+        (by simp [a4, hx0]) (by simp [a4]; omega)
+      have h2 := b7 c (p := (a4 x, a3 y))
+        (by simp [a4, hx0]) (by simp [a3])
       rw [h1, h2] at hbi
       exact absurd rfl hbi
   · cases hnone
   · cases hnone
 
-lemma start_deg_one {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
-    let t₀ : Tri n := (⟨0, by omega⟩, ⟨0, by omega⟩, true)
-    (∃ u, (dualGraph (paddedCol c)).Adj t₀ u) ∧
-    (∀ a b, (dualGraph (paddedCol c)).Adj t₀ a → (dualGraph (paddedCol c)).Adj t₀ b → a = b) := by
+lemma g2 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
+    let t₀ : c2 n := (⟨0, by omega⟩, ⟨0, by omega⟩, true)
+    (∃ u, (a9 (a2 c)).Adj t₀ u) ∧
+    (∀ a b, (a9 (a2 c)).Adj t₀ a → (a9 (a2 c)).Adj t₀ b → a = b) := by
   intro t₀
-  have hbi1 : sideBichrom (paddedCol c) t₀ 1 := by
-    simp only [sideBichrom, sideEnds, t₀, ↓reduceIte]
-    rw [paddedCol_y0 c (by simp [castP]), paddedCol_x0_pos c (by simp [castP]) (by simp [succP])]
+  have hbi1 : a0 (a2 c) t₀ 1 := by
+    simp only [a0, a1, t₀, ↓reduceIte]
+    rw [c0 c (by simp [a4]), b7 c (by simp [a4]) (by simp [a3])]
     decide
-  have hnbr1 : sideNbr t₀ 1 = none := by simp [sideNbr, t₀]
-  have hnbr0 : ∃ u, sideNbr t₀ 0 = some u := by
+  have hnbr1 : a7 t₀ 1 = none := by simp [a7, t₀]
+  have hnbr0 : ∃ u, a7 t₀ 0 = some u := by
     refine ⟨(⟨0, by omega⟩, ⟨1, by omega⟩, false), ?_⟩
     have h0n : (0 : ℕ) < n := by omega
-    simp [sideNbr, t₀, h0n]
-  have hnbr2 : ∃ u, sideNbr t₀ 2 = some u :=
-    ⟨(⟨0, by omega⟩, ⟨0, by omega⟩, false), by simp [sideNbr, t₀]⟩
+    simp [a7, t₀, h0n]
+  have hnbr2 : ∃ u, a7 t₀ 2 = some u :=
+    ⟨(⟨0, by omega⟩, ⟨0, by omega⟩, false), by simp [a7, t₀]⟩
   constructor
-  · obtain ⟨s, hne, hbis⟩ := bichrom_exists_other (paddedCol c) t₀ 1 hbi1
+  · obtain ⟨s, hne, hbis⟩ := d4 (a2 c) t₀ 1 hbi1
     fin_cases s
     · obtain ⟨u, hu⟩ := hnbr0; exact ⟨u, 0, hu, hbis⟩
     · exact absurd rfl hne
@@ -990,89 +990,89 @@ lemma start_deg_one {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
     · exfalso
       have h02 : (sa = 0 ∧ sb = 2) ∨ (sa = 2 ∧ sb = 0) := by omega
       rcases h02 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact bichrom_not_all_three (paddedCol c) t₀ ⟨hba, hbi1, hbb⟩
-      · exact bichrom_not_all_three (paddedCol c) t₀ ⟨hbb, hbi1, hba⟩
+      · exact c6 (a2 c) t₀ ⟨hba, hbi1, hbb⟩
+      · exact c6 (a2 c) t₀ ⟨hbb, hbi1, hba⟩
 
-def monoPaddedGraph {n : ℕ} (col : Padded n → Bool) (cval : Bool) :
-    SimpleGraph {p : Padded n // col p = cval} where
-  Adj u v := (hexGraph (n + 2)).Adj u.val v.val
-  symm := ⟨fun _ _ h => (hexGraph (n + 2)).adj_symm h⟩
-  loopless := ⟨fun u h => (hexGraph (n + 2)).loopless.irrefl u.val h⟩
+def c8 {n : ℕ} (col : a6 n → Bool) (cval : Bool) :
+    SimpleGraph {p : a6 n // col p = cval} where
+  Adj u v := (a5 (n + 2)).Adj u.val v.val
+  symm := ⟨fun _ _ h => (a5 (n + 2)).adj_symm h⟩
+  loopless := ⟨fun u h => (a5 (n + 2)).loopless.irrefl u.val h⟩
 
-def monoHexGraph {n : ℕ} (c : Fin n × Fin n → Bool) (cval : Bool) :
+def b0 {n : ℕ} (c : Fin n × Fin n → Bool) (cval : Bool) :
     SimpleGraph {p : Fin n × Fin n // c p = cval} where
-  Adj u v := (hexGraph n).Adj u.val v.val
-  symm := ⟨fun _ _ h => (hexGraph n).adj_symm h⟩
-  loopless := ⟨fun u h => (hexGraph n).loopless.irrefl u.val h⟩
+  Adj u v := (a5 n).Adj u.val v.val
+  symm := ⟨fun _ _ h => (a5 n).adj_symm h⟩
+  loopless := ⟨fun u h => (a5 n).loopless.irrefl u.val h⟩
 
-lemma reachable_of_dual_adj {n : ℕ} (col : Padded n → Bool) (cval : Bool)
-    {t₁ t₂ : Tri n} (hadj : (dualGraph col).Adj t₁ t₂) :
-    ∃ q : Padded n, IsVertOf q t₁ ∧ IsVertOf q t₂ ∧ col q = cval := by
+lemma f3 {n : ℕ} (col : a6 n → Bool) (cval : Bool)
+    {t₁ t₂ : c2 n} (hadj : (a9 col).Adj t₁ t₂) :
+    ∃ q : a6 n, b2 q t₁ ∧ b2 q t₂ ∧ col q = cval := by
   rcases hadj with ⟨s, hnbr, hbi⟩
-  have ⟨_, hends⟩ := sideNbr_symm hnbr
-  have hm1 := sideEnds_mem_triVert t₁ s
-  have hm2 := sideEnds_mem_triVert t₂ s
+  have ⟨_, hends⟩ := e8 hnbr
+  have hm1 := d3 t₁ s
+  have hm2 := d3 t₂ s
   rw [hends] at hm2
-  cases hc1 : col (sideEnds t₁ s).1 <;> cases hc2 : col (sideEnds t₁ s).2 <;> cases cval
-  all_goals try (simp [sideBichrom, hc1, hc2] at hbi)
-  · exact ⟨(sideEnds t₁ s).1, hm1.1, hm2.1, hc1⟩
-  · exact ⟨(sideEnds t₁ s).2, hm1.2, hm2.2, hc2⟩
-  · exact ⟨(sideEnds t₁ s).2, hm1.2, hm2.2, hc2⟩
-  · exact ⟨(sideEnds t₁ s).1, hm1.1, hm2.1, hc1⟩
+  cases hc1 : col (a1 t₁ s).1 <;> cases hc2 : col (a1 t₁ s).2 <;> cases cval
+  all_goals try (simp [a0, hc1, hc2] at hbi)
+  · exact ⟨(a1 t₁ s).1, hm1.1, hm2.1, hc1⟩
+  · exact ⟨(a1 t₁ s).2, hm1.2, hm2.2, hc2⟩
+  · exact ⟨(a1 t₁ s).2, hm1.2, hm2.2, hc2⟩
+  · exact ⟨(a1 t₁ s).1, hm1.1, hm2.1, hc1⟩
 
-lemma reachable_of_dual_list {n : ℕ} (col : Padded n → Bool) (cval : Bool)
-    (w : List (Tri n)) (hadj : IsAdjList (dualGraph col) w)
-    (hpos : 0 < w.length) (p₀ : Padded n) (hp₀v : IsVertOf p₀ w[0]) (hp₀c : col p₀ = cval) :
-    ∀ (k : ℕ) (hk : k < w.length) (p : Padded n) (_hpv : IsVertOf p w[k]) (hpc : col p = cval),
-      (monoPaddedGraph col cval).Reachable ⟨p₀, hp₀c⟩ ⟨p, hpc⟩ := by
+lemma c4 {n : ℕ} (col : a6 n → Bool) (cval : Bool)
+    (w : List (c2 n)) (hadj : e2 (a9 col) w)
+    (hpos : 0 < w.length) (p₀ : a6 n) (hp₀v : b2 p₀ w[0]) (hp₀c : col p₀ = cval) :
+    ∀ (k : ℕ) (hk : k < w.length) (p : a6 n) (_hpv : b2 p w[k]) (hpc : col p = cval),
+      (c8 col cval).Reachable ⟨p₀, hp₀c⟩ ⟨p, hpc⟩ := by
   intro k
   induction k with
   | zero =>
     intro hk p hpv hpc
-    rcases triVerts_eq_or_adj hp₀v hpv with rfl | ha
+    rcases d6 hp₀v hpv with rfl | ha
     · exact SimpleGraph.Reachable.refl _
     · exact SimpleGraph.Adj.reachable ha
   | succ k ih =>
     intro hk p hpv hpc
-    obtain ⟨q, hqt1, hqt2, hqc⟩ := reachable_of_dual_adj col cval (hadj k hk)
+    obtain ⟨q, hqt1, hqt2, hqc⟩ := f3 col cval (hadj k hk)
     have h1 := ih (by omega) q hqt1 hqc
-    have h2 : (monoPaddedGraph col cval).Reachable ⟨q, hqc⟩ ⟨p, hpc⟩ := by
-      rcases triVerts_eq_or_adj hqt2 hpv with rfl | ha
+    have h2 : (c8 col cval).Reachable ⟨q, hqc⟩ ⟨p, hpc⟩ := by
+      rcases d6 hqt2 hpv with rfl | ha
       · exact SimpleGraph.Reachable.refl _
       · exact SimpleGraph.Adj.reachable ha
     exact h1.trans h2
 
-lemma hexAdj_step_x {n : ℕ} {p q : Fin n × Fin n} (h : (hexGraph n).Adj p q) :
+lemma e5 {n : ℕ} {p q : Fin n × Fin n} (h : (a5 n).Adj p q) :
     q.1.val ≤ p.1.val + 1 ∧ p.1.val ≤ q.1.val + 1 := by
   rcases h with h | h <;> rcases h with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h1, _⟩ <;> simp only [h1] <;> omega
 
-lemma hexAdj_step_y {n : ℕ} {p q : Fin n × Fin n} (h : (hexGraph n).Adj p q) :
+lemma e6 {n : ℕ} {p q : Fin n × Fin n} (h : (a5 n).Adj p q) :
     q.2.val ≤ p.2.val + 1 ∧ p.2.val ≤ q.2.val + 1 := by
   rcases h with h | h <;> rcases h with ⟨_, h2⟩ | ⟨_, h2⟩ | ⟨_, h2⟩ <;> simp only [h2] <;> omega
 
-lemma extract_blue_interior {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
-    ∀ {u v : {p : Padded n // paddedCol c p = false}}
-      (_W : (monoPaddedGraph (paddedCol c) false).Walk u v),
+lemma f4 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
+    ∀ {u v : {p : a6 n // a2 c p = false}}
+      (_W : (c8 (a2 c) false).Walk u v),
       v.val.1.val = n + 1 →
       (u.val.1.val = 0 →
         ∃ a b : {p : Fin n × Fin n // c p = false},
-          a.val.1.val = 0 ∧ b.val.1.val = n - 1 ∧ (monoHexGraph c false).Reachable a b) ∧
+          a.val.1.val = 0 ∧ b.val.1.val = n - 1 ∧ (b0 c false).Reachable a b) ∧
       (∀ (hx1 : 1 ≤ u.val.1.val) (hxn : u.val.1.val ≤ n),
-        have hy := paddedCol_false_mid_x c u.prop hx1 hxn
+        have hy := c5 c u.prop hx1 hxn
         let u' : {p : Fin n × Fin n // c p = false} :=
           ⟨(⟨u.val.1.val - 1, by omega⟩, ⟨u.val.2.val - 1, by omega⟩), by
-            rw [← paddedCol_int c hx1 hxn hy.1 hy.2]; exact u.prop⟩
+            rw [← b8 c hx1 hxn hy.1 hy.2]; exact u.prop⟩
         (∃ b : {p : Fin n × Fin n // c p = false},
-          b.val.1.val = n - 1 ∧ (monoHexGraph c false).Reachable u' b) ∨
+          b.val.1.val = n - 1 ∧ (b0 c false).Reachable u' b) ∨
         (∃ a b : {p : Fin n × Fin n // c p = false},
-          a.val.1.val = 0 ∧ b.val.1.val = n - 1 ∧ (monoHexGraph c false).Reachable a b)) := by
+          a.val.1.val = 0 ∧ b.val.1.val = n - 1 ∧ (b0 c false).Reachable a b)) := by
   intro u v W hv
   induction W with
   | nil =>
     refine ⟨fun hu0 => by omega, fun _ hxn => by omega⟩
   | @cons u w v hadj W' ih =>
     rcases ih hv with ⟨ih0, ihInt⟩
-    have hstep := hexAdj_step_x hadj
+    have hstep := e5 hadj
     constructor
     · intro hu0
       by_cases hw0 : w.val.1.val = 0
@@ -1095,15 +1095,15 @@ lemma extract_blue_interior {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Boo
           have hwxn : w.val.1.val ≤ n := by omega
           rcases ihInt hwx1 hwxn with ⟨b, hb, hreach⟩ | h2
           · left
-            have hyu := paddedCol_false_mid_x c u.prop hx1 hxn
-            have hyw := paddedCol_false_mid_x c w.prop hwx1 hwxn
-            have hadj_int : (monoHexGraph c false).Adj
+            have hyu := c5 c u.prop hx1 hxn
+            have hyw := c5 c w.prop hwx1 hwxn
+            have hadj_int : (b0 c false).Adj
                 ⟨(⟨u.val.1.val - 1, by omega⟩, ⟨u.val.2.val - 1, by omega⟩), by
-                  rw [← paddedCol_int c hx1 hxn hyu.1 hyu.2]; exact u.prop⟩
+                  rw [← b8 c hx1 hxn hyu.1 hyu.2]; exact u.prop⟩
                 ⟨(⟨w.val.1.val - 1, by omega⟩, ⟨w.val.2.val - 1, by omega⟩), by
-                  rw [← paddedCol_int c hwx1 hwxn hyw.1 hyw.2]; exact w.prop⟩ := by
-              change (hexGraph n).Adj _ _
-              dsimp only [hexGraph, hexDir]
+                  rw [← b8 c hwx1 hwxn hyw.1 hyw.2]; exact w.prop⟩ := by
+              change (a5 n).Adj _ _
+              dsimp only [a5, d8]
               rcases hadj with h | h
               · left
                 rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -1119,29 +1119,29 @@ lemma extract_blue_interior {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Boo
           · right
             exact h2
 
-lemma extract_red_interior {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
-    ∀ {u v : {p : Padded n // paddedCol c p = true}}
-      (_W : (monoPaddedGraph (paddedCol c) true).Walk u v),
+lemma d5 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
+    ∀ {u v : {p : a6 n // a2 c p = true}}
+      (_W : (c8 (a2 c) true).Walk u v),
       v.val.2.val = n + 1 →
       (u.val.2.val = 0 →
         ∃ a b : {p : Fin n × Fin n // c p = true},
-          a.val.2.val = 0 ∧ b.val.2.val = n - 1 ∧ (monoHexGraph c true).Reachable a b) ∧
+          a.val.2.val = 0 ∧ b.val.2.val = n - 1 ∧ (b0 c true).Reachable a b) ∧
       (∀ (hy1 : 1 ≤ u.val.2.val) (hyn : u.val.2.val ≤ n),
-        have hx := paddedCol_true_mid_y c u.prop hy1 hyn
+        have hx := c7 c u.prop hy1 hyn
         let u' : {p : Fin n × Fin n // c p = true} :=
           ⟨(⟨u.val.1.val - 1, by omega⟩, ⟨u.val.2.val - 1, by omega⟩), by
-            rw [← paddedCol_int c hx.1 hx.2 hy1 hyn]; exact u.prop⟩
+            rw [← b8 c hx.1 hx.2 hy1 hyn]; exact u.prop⟩
         (∃ b : {p : Fin n × Fin n // c p = true},
-          b.val.2.val = n - 1 ∧ (monoHexGraph c true).Reachable u' b) ∨
+          b.val.2.val = n - 1 ∧ (b0 c true).Reachable u' b) ∨
         (∃ a b : {p : Fin n × Fin n // c p = true},
-          a.val.2.val = 0 ∧ b.val.2.val = n - 1 ∧ (monoHexGraph c true).Reachable a b)) := by
+          a.val.2.val = 0 ∧ b.val.2.val = n - 1 ∧ (b0 c true).Reachable a b)) := by
   intro u v W hv
   induction W with
   | nil =>
     refine ⟨fun hu0 => by omega, fun _ hyn => by omega⟩
   | @cons u w v hadj W' ih =>
     rcases ih hv with ⟨ih0, ihInt⟩
-    have hstep := hexAdj_step_y hadj
+    have hstep := e6 hadj
     constructor
     · intro hu0
       by_cases hw0 : w.val.2.val = 0
@@ -1164,15 +1164,15 @@ lemma extract_red_interior {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool
           have hwyn : w.val.2.val ≤ n := by omega
           rcases ihInt hwy1 hwyn with ⟨b, hb, hreach⟩ | h2
           · left
-            have hxu := paddedCol_true_mid_y c u.prop hy1 hyn
-            have hxw := paddedCol_true_mid_y c w.prop hwy1 hwyn
-            have hadj_int : (monoHexGraph c true).Adj
+            have hxu := c7 c u.prop hy1 hyn
+            have hxw := c7 c w.prop hwy1 hwyn
+            have hadj_int : (b0 c true).Adj
                 ⟨(⟨u.val.1.val - 1, by omega⟩, ⟨u.val.2.val - 1, by omega⟩), by
-                  rw [← paddedCol_int c hxu.1 hxu.2 hy1 hyn]; exact u.prop⟩
+                  rw [← b8 c hxu.1 hxu.2 hy1 hyn]; exact u.prop⟩
                 ⟨(⟨w.val.1.val - 1, by omega⟩, ⟨w.val.2.val - 1, by omega⟩), by
-                  rw [← paddedCol_int c hxw.1 hxw.2 hwy1 hwyn]; exact w.prop⟩ := by
-              change (hexGraph n).Adj _ _
-              dsimp only [hexGraph, hexDir]
+                  rw [← b8 c hxw.1 hxw.2 hwy1 hwyn]; exact w.prop⟩ := by
+              change (a5 n).Adj _ _
+              dsimp only [a5, d8]
               rcases hadj with h | h
               · left
                 rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -1188,33 +1188,33 @@ lemma extract_red_interior {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool
           · right
             exact h2
 
-lemma monoHexWalk_x_le {n : ℕ} {c : Fin n × Fin n → Bool} {cval : Bool}
+lemma f8 {n : ℕ} {c : Fin n × Fin n → Bool} {cval : Bool}
     {u v : {p : Fin n × Fin n // c p = cval}}
-    (W : (monoHexGraph c cval).Walk u v) :
+    (W : (b0 c cval).Walk u v) :
     v.val.1.val ≤ u.val.1.val + W.length := by
   induction W with
   | nil => simp
   | cons hadj W' ih =>
-    have h := (hexAdj_step_x hadj).1
+    have h := (e5 hadj).1
     simp only [SimpleGraph.Walk.length_cons]
     omega
 
-lemma monoHexWalk_y_le {n : ℕ} {c : Fin n × Fin n → Bool} {cval : Bool}
+lemma d7 {n : ℕ} {c : Fin n × Fin n → Bool} {cval : Bool}
     {u v : {p : Fin n × Fin n // c p = cval}}
-    (W : (monoHexGraph c cval).Walk u v) :
+    (W : (b0 c cval).Walk u v) :
     v.val.2.val ≤ u.val.2.val + W.length := by
   induction W with
   | nil => simp
   | cons hadj W' ih =>
-    have h := (hexAdj_step_y hadj).1
+    have h := (e6 hadj).1
     simp only [SimpleGraph.Walk.length_cons]
     omega
 
-lemma path_of_monoHex_path {n : ℕ} (c : Fin n × Fin n → Bool) (cval : Bool)
+lemma c9 {n : ℕ} (c : Fin n × Fin n → Bool) (cval : Bool)
     {u v : {p : Fin n × Fin n // c p = cval}}
-    (P : (monoHexGraph c cval).Path u v) (hlen : n - 1 ≤ P.1.length) :
+    (P : (b0 c cval).Path u v) (hlen : n - 1 ≤ P.1.length) :
     ∃ p : Fin n → Fin n × Fin n, Function.Injective p ∧
-      (∀ i : Fin n, ∀ h : i.val + 1 < n, (hexGraph n).Adj (p i) (p ⟨i.val + 1, h⟩)) ∧
+      (∀ i : Fin n, ∀ h : i.val + 1 < n, (a5 n).Adj (p i) (p ⟨i.val + 1, h⟩)) ∧
       (∀ i : Fin n, c (p i) = cval) := by
   let p : Fin n → Fin n × Fin n := fun i => (P.1.getVert i.val).val
   have hsup_len : P.1.support.length = P.1.length + 1 := P.1.length_support
@@ -1235,105 +1235,105 @@ lemma path_of_monoHex_path {n : ℕ} (c : Fin n × Fin n → Bool) (cval : Bool)
   · intro i
     exact (P.1.getVert i.val).prop
 
-lemma hex_monochromatic_path {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
+lemma f0 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
     ∃ (cval : Bool) (p : Fin n → Fin n × Fin n), Function.Injective p ∧
-      (∀ i : Fin n, ∀ h : i.val + 1 < n, (hexGraph n).Adj (p i) (p ⟨i.val + 1, h⟩)) ∧
+      (∀ i : Fin n, ∀ h : i.val + 1 < n, (a5 n).Adj (p i) (p ⟨i.val + 1, h⟩)) ∧
       (∀ i : Fin n, c (p i) = cval) := by
   classical
-  let t₀ : Tri n := (⟨0, by omega⟩, ⟨0, by omega⟩, true)
-  have hstart := start_deg_one hn c
+  let t₀ : c2 n := (⟨0, by omega⟩, ⟨0, by omega⟩, true)
+  have hstart := g2 hn c
   obtain ⟨w, h2, _, hadj, hw0, hlast_ne, hlast_uniq⟩ :=
-    exists_deg_one_endpoint (dualGraph (paddedCol c)) t₀
-      (dualGraph_max_deg_two (paddedCol c)) hstart.1 hstart.2
-  have hprev : (dualGraph (paddedCol c)).Adj w[w.length - 1] w[w.length - 2] := by
+    e9 (a9 (a2 c)) t₀
+      (f2 (a2 c)) hstart.1 hstart.2
+  have hprev : (a9 (a2 c)).Adj w[w.length - 1] w[w.length - 2] := by
     have h := hadj (w.length - 2) (by omega)
     have hidx : w.length - 2 + 1 = w.length - 1 := by omega
     simp only [hidx] at h
-    exact (dualGraph (paddedCol c)).adj_symm h
-  obtain ⟨s_out, hnone, hbi⟩ := dualGraph_deg_one_has_outer (paddedCol c) hprev hlast_uniq
-  have hcases := outer_bichrom_cases hn c w[w.length - 1] s_out hnone hbi
+    exact (a9 (a2 c)).adj_symm h
+  obtain ⟨s_out, hnone, hbi⟩ := e3 (a2 c) hprev hlast_uniq
+  have hcases := f6 hn c w[w.length - 1] s_out hnone hbi
   rcases hcases with heq | heq | heq | heq
   · exact absurd heq hlast_ne
   · -- Blue path from (0, 1) in t₀ to (n+1, 1) in (n, 0, false)
-    let p₀ : Padded n := (⟨0, by omega⟩, ⟨1, by omega⟩)
-    let p₁ : Padded n := (⟨n + 1, by omega⟩, ⟨1, by omega⟩)
-    have hp₀v : IsVertOf p₀ w[0] := by
-      rw [hw0]; right; left; simp [triVert, t₀, castP, succP, p₀]
-    have hp₀c : paddedCol c p₀ = false := paddedCol_x0_pos c rfl (by simp [p₀])
-    have hp₁v : IsVertOf p₁ w[w.length - 1] := by
-      rw [heq]; right; right; simp [triVert, succP, p₁]
-    have hp₁c : paddedCol c p₁ = false := paddedCol_xn1_pos c rfl (by simp [p₁])
-    have hreach := reachable_of_dual_list (paddedCol c) false w hadj (by omega) p₀ hp₀v hp₀c
+    let p₀ : a6 n := (⟨0, by omega⟩, ⟨1, by omega⟩)
+    let p₁ : a6 n := (⟨n + 1, by omega⟩, ⟨1, by omega⟩)
+    have hp₀v : b2 p₀ w[0] := by
+      rw [hw0]; right; left; simp [b9, t₀, a4, a3, p₀]
+    have hp₀c : a2 c p₀ = false := b7 c rfl (by simp [p₀])
+    have hp₁v : b2 p₁ w[w.length - 1] := by
+      rw [heq]; right; right; simp [b9, a3, p₁]
+    have hp₁c : a2 c p₁ = false := c3 c rfl (by simp [p₁])
+    have hreach := c4 (a2 c) false w hadj (by omega) p₀ hp₀v hp₀c
       (w.length - 1) (by omega) p₁ hp₁v hp₁c
     obtain ⟨W⟩ := hreach
-    obtain ⟨a, b, ha0, hbn, hab⟩ := (extract_blue_interior hn c W rfl).1 rfl
+    obtain ⟨a, b, ha0, hbn, hab⟩ := (f4 hn c W rfl).1 rfl
     obtain ⟨Wab⟩ := hab
     let P := Wab.toPath
     have hlen : n - 1 ≤ P.1.length := by
-      have hx := monoHexWalk_x_le P.1
+      have hx := f8 P.1
       omega
-    obtain ⟨p, hp_inj, hp_adj, hp_col⟩ := path_of_monoHex_path c false P hlen
+    obtain ⟨p, hp_inj, hp_adj, hp_col⟩ := c9 c false P hlen
     exact ⟨false, p, hp_inj, hp_adj, hp_col⟩
   · -- Red path from (0, 0) in t₀ to (1, n+1) in (0, n, true)
-    let p₀ : Padded n := (⟨0, by omega⟩, ⟨0, by omega⟩)
-    let p₁ : Padded n := (⟨1, by omega⟩, ⟨n + 1, by omega⟩)
-    have hp₀v : IsVertOf p₀ w[0] := by
-      rw [hw0]; left; simp [triVert, t₀, castP, p₀]
-    have hp₀c : paddedCol c p₀ = true := paddedCol_y0 c rfl
-    have hp₁v : IsVertOf p₁ w[w.length - 1] := by
-      rw [heq]; right; right; simp [triVert, succP, p₁]
-    have hp₁c : paddedCol c p₁ = true :=
-      paddedCol_yn1_mid c (by simp [p₁]) (by simp [p₁]; omega) (by simp [p₁])
-    have hreach := reachable_of_dual_list (paddedCol c) true w hadj (by omega) p₀ hp₀v hp₀c
+    let p₀ : a6 n := (⟨0, by omega⟩, ⟨0, by omega⟩)
+    let p₁ : a6 n := (⟨1, by omega⟩, ⟨n + 1, by omega⟩)
+    have hp₀v : b2 p₀ w[0] := by
+      rw [hw0]; left; simp [b9, t₀, a4, p₀]
+    have hp₀c : a2 c p₀ = true := c0 c rfl
+    have hp₁v : b2 p₁ w[w.length - 1] := by
+      rw [heq]; right; right; simp [b9, a3, p₁]
+    have hp₁c : a2 c p₁ = true :=
+      b5 c (by simp [p₁]) (by simp [p₁]; omega) (by simp [p₁])
+    have hreach := c4 (a2 c) true w hadj (by omega) p₀ hp₀v hp₀c
       (w.length - 1) (by omega) p₁ hp₁v hp₁c
     obtain ⟨W⟩ := hreach
-    obtain ⟨a, b, ha0, hbn, hab⟩ := (extract_red_interior hn c W rfl).1 rfl
+    obtain ⟨a, b, ha0, hbn, hab⟩ := (d5 hn c W rfl).1 rfl
     obtain ⟨Wab⟩ := hab
     let P := Wab.toPath
     have hlen : n - 1 ≤ P.1.length := by
-      have hy := monoHexWalk_y_le P.1
+      have hy := d7 P.1
       omega
-    obtain ⟨p, hp_inj, hp_adj, hp_col⟩ := path_of_monoHex_path c true P hlen
+    obtain ⟨p, hp_inj, hp_adj, hp_col⟩ := c9 c true P hlen
     exact ⟨true, p, hp_inj, hp_adj, hp_col⟩
   · -- Red path from (0, 0) in t₀ to (n, n+1) in (n, n, true)
-    let p₀ : Padded n := (⟨0, by omega⟩, ⟨0, by omega⟩)
-    let p₁ : Padded n := (⟨n, by omega⟩, ⟨n + 1, by omega⟩)
-    have hp₀v : IsVertOf p₀ w[0] := by
-      rw [hw0]; left; simp [triVert, t₀, castP, p₀]
-    have hp₀c : paddedCol c p₀ = true := paddedCol_y0 c rfl
-    have hp₁v : IsVertOf p₁ w[w.length - 1] := by
-      rw [heq]; right; left; simp [triVert, castP, succP, p₁]
-    have hp₁c : paddedCol c p₁ = true :=
-      paddedCol_yn1_mid c (by simp [p₁]; omega) (by simp [p₁]) (by simp [p₁])
-    have hreach := reachable_of_dual_list (paddedCol c) true w hadj (by omega) p₀ hp₀v hp₀c
+    let p₀ : a6 n := (⟨0, by omega⟩, ⟨0, by omega⟩)
+    let p₁ : a6 n := (⟨n, by omega⟩, ⟨n + 1, by omega⟩)
+    have hp₀v : b2 p₀ w[0] := by
+      rw [hw0]; left; simp [b9, t₀, a4, p₀]
+    have hp₀c : a2 c p₀ = true := c0 c rfl
+    have hp₁v : b2 p₁ w[w.length - 1] := by
+      rw [heq]; right; left; simp [b9, a4, a3, p₁]
+    have hp₁c : a2 c p₁ = true :=
+      b5 c (by simp [p₁]; omega) (by simp [p₁]) (by simp [p₁])
+    have hreach := c4 (a2 c) true w hadj (by omega) p₀ hp₀v hp₀c
       (w.length - 1) (by omega) p₁ hp₁v hp₁c
     obtain ⟨W⟩ := hreach
-    obtain ⟨a, b, ha0, hbn, hab⟩ := (extract_red_interior hn c W rfl).1 rfl
+    obtain ⟨a, b, ha0, hbn, hab⟩ := (d5 hn c W rfl).1 rfl
     obtain ⟨Wab⟩ := hab
     let P := Wab.toPath
     have hlen : n - 1 ≤ P.1.length := by
-      have hy := monoHexWalk_y_le P.1
+      have hy := d7 P.1
       omega
-    obtain ⟨p, hp_inj, hp_adj, hp_col⟩ := path_of_monoHex_path c true P hlen
+    obtain ⟨p, hp_inj, hp_adj, hp_col⟩ := c9 c true P hlen
     exact ⟨true, p, hp_inj, hp_adj, hp_col⟩
 
 /-! ### Section 5: Interleaving, Separation, Twister Contradiction, and Lower Bound -/
 
-lemma interleave_step {b n m k : ℕ}
+lemma g0 {b n m k : ℕ}
     {σ : Option (Fin b) × (Fin n × Fin n) → ℕ}
     (hσ_inj : Function.Injective σ)
     {c : (Option (Fin b) × (Fin n × Fin n)) → (Option (Fin b) × (Fin n × Fin n)) → ℕ}
     (hc_cross : ∀ v w x y, (prodStarHex b n).Adj v w → (prodStarHex b n).Adj x y →
       σ v < σ x → σ x < σ w → σ w < σ y → c v w ≠ c x y)
     {p : Fin n → Fin n × Fin n}
-    (hp_adj : ∀ i : Fin n, ∀ h : i.val + 1 < n, (hexGraph n).Adj (p i) (p ⟨i.val + 1, h⟩))
+    (hp_adj : ∀ i : Fin n, ∀ h : i.val + 1 < n, (a5 n).Adj (p i) (p ⟨i.val + 1, h⟩))
     (hk : k + 1 < n)
     {v : Fin (2 * m) → Fin b}
     (hv_inj : Function.Injective v)
     (hmono : ∀ j : Fin n, StrictMono (fun a => σ (some (v a), p j)))
     (hunif_ord : ∀ a₁ a₂ : Fin (2 * m), ∀ q₁ q₂ : Fin n × Fin n,
       (σ (some (v a₁), q₁) < σ (some (v a₁), q₂) ↔ σ (some (v a₂), q₁) < σ (some (v a₂), q₂)))
-    (hunif_col : ∀ a₁ a₂ : Fin (2 * m), ∀ q₁ q₂ : Fin n × Fin n, (hexGraph n).Adj q₁ q₂ →
+    (hunif_col : ∀ a₁ a₂ : Fin (2 * m), ∀ q₁ q₂ : Fin n × Fin n, (a5 n).Adj q₁ q₂ →
       c (some (v a₁), q₁) (some (v a₁), q₂) = c (some (v a₂), q₁) (some (v a₂), q₂))
     (hsep : ∀ a₁ a₂ : Fin (2 * m), a₁ < a₂ → ∀ j₁ j₂ : Fin n, j₁.val ≤ k → j₂.val ≤ k →
       σ (some (v a₁), p j₁) < σ (some (v a₂), p j₂)) :
@@ -1343,8 +1343,8 @@ lemma interleave_step {b n m k : ℕ}
   have hm_pos : 0 < 2 * m := by omega
   let pk : Fin n := ⟨k, by omega⟩
   let pk1 : Fin n := ⟨k + 1, hk⟩
-  have hadj_k : (hexGraph n).Adj (p pk) (p pk1) := hp_adj pk hk
-  have hp_ne : p pk ≠ p pk1 := (hexGraph n).ne_of_adj hadj_k
+  have hadj_k : (a5 n).Adj (p pk) (p pk1) := hp_adj pk hk
+  have hp_ne : p pk ≠ p pk1 := (a5 n).ne_of_adj hadj_k
   have h0_ne : σ (some (v ⟨0, hm_pos⟩), p pk) ≠ σ (some (v ⟨0, hm_pos⟩), p pk1) := by
     intro heq
     have := hσ_inj heq
@@ -1373,8 +1373,8 @@ lemma interleave_step {b n m k : ℕ}
           hmono pk1 (show a < a' by change a.val < a.val + 1; omega)
         have hcross := hc_cross (some (v a), p pk) (some (v a), p pk1)
           (some (v a'), p pk) (some (v a'), p pk1)
-          (prodStarHex_adj_hex (some (v a)) hadj_k)
-          (prodStarHex_adj_hex (some (v a')) hadj_k)
+          (b3 (some (v a)) hadj_k)
+          (b3 (some (v a')) hadj_k)
           h1 hgt h3
         exact hcross (hunif_col a a' (p pk) (p pk1) hadj_k)
     by_cases h1 : j₁.val ≤ k <;> by_cases h2 : j₂.val ≤ k
@@ -1399,7 +1399,7 @@ lemma interleave_step {b n m k : ℕ}
   · -- Case B: p (k+1) < p k for every leaf
     have hall_lt : ∀ a : Fin (2 * m), σ (some (v a), p pk1) < σ (some (v a), p pk) :=
       fun a => (hunif_ord ⟨0, hm_pos⟩ a (p pk1) (p pk)).mp hdir
-    have hadj_k' : (hexGraph n).Adj (p pk1) (p pk) := (hexGraph n).adj_symm hadj_k
+    have hadj_k' : (a5 n).Adj (p pk1) (p pk) := (a5 n).adj_symm hadj_k
     have hinter : ∀ (a : Fin (2 * m)) (ha' : a.val + 1 < 2 * m),
         σ (some (v a), p pk) < σ (some (v ⟨a.val + 1, ha'⟩), p pk1) := by
       intro a ha'
@@ -1420,8 +1420,8 @@ lemma interleave_step {b n m k : ℕ}
           hmono pk (show a < a' by change a.val < a.val + 1; omega)
         have hcross := hc_cross (some (v a), p pk1) (some (v a), p pk)
           (some (v a'), p pk1) (some (v a'), p pk)
-          (prodStarHex_adj_hex (some (v a)) hadj_k')
-          (prodStarHex_adj_hex (some (v a')) hadj_k')
+          (b3 (some (v a)) hadj_k')
+          (b3 (some (v a')) hadj_k')
           h1 hgt h3
         exact hcross (hunif_col a a' (p pk1) (p pk) hadj_k')
     by_cases h1 : j₁.val ≤ k <;> by_cases h2 : j₂.val ≤ k
@@ -1448,20 +1448,20 @@ lemma interleave_step {b n m k : ℕ}
       subst hj1_eq; subst hj2_eq
       exact hmono pk1 (by change 2 * a₁.val < 2 * a₂.val; omega)
 
-lemma separate_all {b n : ℕ}
+lemma g3 {b n : ℕ}
     {σ : Option (Fin b) × (Fin n × Fin n) → ℕ}
     (hσ_inj : Function.Injective σ)
     {c : (Option (Fin b) × (Fin n × Fin n)) → (Option (Fin b) × (Fin n × Fin n)) → ℕ}
     (hc_cross : ∀ v w x y, (prodStarHex b n).Adj v w → (prodStarHex b n).Adj x y →
       σ v < σ x → σ x < σ w → σ w < σ y → c v w ≠ c x y)
     {p : Fin n → Fin n × Fin n}
-    (hp_adj : ∀ i : Fin n, ∀ h : i.val + 1 < n, (hexGraph n).Adj (p i) (p ⟨i.val + 1, h⟩)) :
+    (hp_adj : ∀ i : Fin n, ∀ h : i.val + 1 < n, (a5 n).Adj (p i) (p ⟨i.val + 1, h⟩)) :
     ∀ (k : ℕ) (_hk : k < n) (m₀ : ℕ) (u : Fin (m₀ * 2 ^ k) → Fin b),
       Function.Injective u →
       (∀ j : Fin n, StrictMono (fun a => σ (some (u a), p j))) →
       (∀ a₁ a₂ : Fin (m₀ * 2 ^ k), ∀ q₁ q₂ : Fin n × Fin n,
         (σ (some (u a₁), q₁) < σ (some (u a₁), q₂) ↔ σ (some (u a₂), q₁) < σ (some (u a₂), q₂))) →
-      (∀ a₁ a₂ : Fin (m₀ * 2 ^ k), ∀ q₁ q₂ : Fin n × Fin n, (hexGraph n).Adj q₁ q₂ →
+      (∀ a₁ a₂ : Fin (m₀ * 2 ^ k), ∀ q₁ q₂ : Fin n × Fin n, (a5 n).Adj q₁ q₂ →
         c (some (u a₁), q₁) (some (u a₁), q₂) = c (some (u a₂), q₁) (some (u a₂), q₂)) →
       ∃ g : Fin m₀ → Fin (m₀ * 2 ^ k), StrictMono g ∧
         ∀ a₁ a₂ : Fin m₀, a₁ < a₂ → ∀ j₁ j₂ : Fin n, j₁.val ≤ k → j₂.val ≤ k →
@@ -1488,7 +1488,7 @@ lemma separate_all {b n : ℕ}
       (fun a₁ a₂ q₁ q₂ => hunif_ord (e a₁) (e a₂) q₁ q₂)
       (fun a₁ a₂ q₁ q₂ hq => hunif_col (e a₁) (e a₂) q₁ q₂ hq)
     let v : Fin (2 * m₀) → Fin b := u' ∘ g₁
-    have hstep := interleave_step hσ_inj hc_cross hp_adj hk
+    have hstep := g0 hσ_inj hc_cross hp_adj hk
       ((hu_inj.comp e.injective).comp hg₁_mono.injective)
       (fun j => ((hmono j).comp he_mono).comp hg₁_mono)
       (fun a₁ a₂ q₁ q₂ => hunif_ord (e (g₁ a₁)) (e (g₁ a₂)) q₁ q₂)
@@ -1499,7 +1499,7 @@ lemma separate_all {b n : ℕ}
     intro a₁ a₂ ha
     exact he_mono (hg₁_mono (by change 2 * a₁.val < 2 * a₂.val; omega))
 
-lemma twister_contradiction {b s : ℕ}
+lemma f5 {b s : ℕ}
     {σ : Option (Fin b) × (Fin (2 * s + 1) × Fin (2 * s + 1)) → ℕ}
     (hσ_inj : Function.Injective σ)
     {c : (Option (Fin b) × (Fin (2 * s + 1) × Fin (2 * s + 1))) →
@@ -1546,7 +1546,7 @@ lemma twister_contradiction {b s : ℕ}
     let colEdge : Fin (s + 1) → Fin s := fun t =>
       ⟨c (some (w ⟨t.val, by omega⟩), p (ord ⟨s + t.val, by omega⟩))
          (none, p (ord ⟨s + t.val, by omega⟩)),
-        hc_lt _ _ ((prodStarHex b (2 * s + 1)).adj_symm (prodStarHex_adj_star _ _))⟩
+        hc_lt _ _ ((prodStarHex b (2 * s + 1)).adj_symm (b1 _ _))⟩
     have hcol_inj : Function.Injective colEdge := by
       intro t₁ t₂ heq
       by_contra hne_t
@@ -1573,8 +1573,8 @@ lemma twister_contradiction {b s : ℕ}
             σ (none, p (ord ⟨s + j.val, by omega⟩)) :=
           hord_mono (by change s + i.val < s + j.val; omega)
         exact hc_cross _ _ _ _
-          ((prodStarHex b (2 * s + 1)).adj_symm (prodStarHex_adj_star _ _))
-          ((prodStarHex b (2 * s + 1)).adj_symm (prodStarHex_adj_star _ _))
+          ((prodStarHex b (2 * s + 1)).adj_symm (b1 _ _))
+          ((prodStarHex b (2 * s + 1)).adj_symm (b1 _ _))
           h1 h2 h3
       rcases lt_or_gt_of_ne hne_t with h | h
       · exact hcross_ord t₁ t₂ h hval
@@ -1585,7 +1585,7 @@ lemma twister_contradiction {b s : ℕ}
     let colEdge : Fin (s + 1) → Fin s := fun t =>
       ⟨c (none, p (ord ⟨t.val, by omega⟩))
          (some (w ⟨s + 2 + t.val, by omega⟩), p (ord ⟨t.val, by omega⟩)),
-        hc_lt _ _ (prodStarHex_adj_star _ _)⟩
+        hc_lt _ _ (b1 _ _)⟩
     have hcol_inj : Function.Injective colEdge := by
       intro t₁ t₂ heq
       by_contra hne_t
@@ -1614,7 +1614,7 @@ lemma twister_contradiction {b s : ℕ}
             σ (some (w ⟨s + 2 + b.val, by omega⟩), p (ord ⟨b.val, by omega⟩)) :=
           hsep ⟨s + 2 + a.val, by omega⟩ ⟨s + 2 + b.val, by omega⟩
             (by change s + 2 + a.val < s + 2 + b.val; omega) _ _
-        exact hc_cross _ _ _ _ (prodStarHex_adj_star _ _) (prodStarHex_adj_star _ _) h1 h2 h3
+        exact hc_cross _ _ _ _ (b1 _ _) (b1 _ _) h1 h2 h3
       rcases lt_or_gt_of_ne hne_t with h | h
       · exact hcross_ord t₁ t₂ h hval
       · exact hcross_ord t₂ t₁ h hval.symm
@@ -1629,16 +1629,16 @@ lemma exists_counterexample (s : ℕ) :
   let m₀ : ℕ := 2 * s + 3
   let d : ℕ := m₀ * 2 ^ (n - 1)
   let L : List (Fin n × Fin n) := (Finset.univ : Finset (Fin n × Fin n)).toList
-  let C : ℕ := esBound d L.length
-  let b : ℕ := Fintype.card (leafSigType n s) * C
-  refine ⟨b, n, prodStarHex_subdivision_book b n, ?_⟩
+  let C : ℕ := d1 d L.length
+  let b : ℕ := Fintype.card (b4 n s) * C
+  refine ⟨b, n, e1 b n, ?_⟩
   rintro ⟨σ, hσ_inj, c, hc_lt, hc_cross⟩
-  obtain ⟨u₁, hu₁_inj, hu₁_ord, hu₁_col⟩ := exists_uniform_leaves (C := C) σ c hc_lt (le_refl b)
+  obtain ⟨u₁, hu₁_inj, hu₁_ord, hu₁_col⟩ := f1 (C := C) σ c hc_lt (le_refl b)
   let F : (Fin n × Fin n) → Fin C → ℕ := fun q i => σ (some (u₁ i), q)
   have hF_inj : ∀ q ∈ L, Function.Injective (F q) := by
     intro q _ i j heq
     exact hu₁_inj (Option.some.inj (congrArg Prod.fst (hσ_inj heq)))
-  obtain ⟨g_es, hg_es_mono, hg_es_m⟩ := iterated_erdos_szekeres d L F hF_inj
+  obtain ⟨g_es, hg_es_mono, hg_es_m⟩ := d0 d L F hF_inj
   have hmon_all : ∀ q : Fin n × Fin n,
       StrictMono (fun i : Fin d => σ (some (u₁ (g_es i)), q)) ∨
       StrictAnti (fun i : Fin d => σ (some (u₁ (g_es i)), q)) := by
@@ -1646,7 +1646,7 @@ lemma exists_counterexample (s : ℕ) :
     exact hg_es_m q (Finset.mem_toList.mpr (Finset.mem_univ q))
   let col : Fin n × Fin n → Bool := fun q =>
     decide (StrictMono (fun i : Fin d => σ (some (u₁ (g_es i)), q)))
-  obtain ⟨cval, p, hp_inj, hp_adj, hp_col⟩ := hex_monochromatic_path (n := n) (by omega) col
+  obtain ⟨cval, p, hp_inj, hp_adj, hp_col⟩ := f0 (n := n) (by omega) col
   let u₂ : Fin d → Fin b := fun i =>
     if cval then u₁ (g_es i) else u₁ (g_es i.rev)
   have hu₂_inj : Function.Injective u₂ := by
@@ -1674,13 +1674,13 @@ lemma exists_counterexample (s : ℕ) :
       (σ (some (u₂ a₁), q₁) < σ (some (u₂ a₁), q₂) ↔ σ (some (u₂ a₂), q₁) < σ (some (u₂ a₂), q₂)) := by
     intro a₁ a₂ q₁ q₂
     cases cval <;> simp only [u₂, Bool.false_eq_true, ↓reduceIte] <;> exact hu₁_ord _ _ q₁ q₂
-  have hu₂_col : ∀ a₁ a₂ : Fin d, ∀ q₁ q₂ : Fin n × Fin n, (hexGraph n).Adj q₁ q₂ →
+  have hu₂_col : ∀ a₁ a₂ : Fin d, ∀ q₁ q₂ : Fin n × Fin n, (a5 n).Adj q₁ q₂ →
       c (some (u₂ a₁), q₁) (some (u₂ a₁), q₂) = c (some (u₂ a₂), q₁) (some (u₂ a₂), q₂) := by
     intro a₁ a₂ q₁ q₂ hq
     cases cval <;> simp only [u₂, Bool.false_eq_true, ↓reduceIte] <;> exact hu₁_col _ _ q₁ q₂ hq
-  obtain ⟨g_sep, _, hg_sep⟩ := separate_all hσ_inj hc_cross hp_adj (n - 1) (by omega) m₀ u₂
+  obtain ⟨g_sep, _, hg_sep⟩ := g3 hσ_inj hc_cross hp_adj (n - 1) (by omega) m₀ u₂
     hu₂_inj hu₂_mono hu₂_ord hu₂_col
-  exact twister_contradiction hσ_inj hc_lt hc_cross hp_inj (w := u₂ ∘ g_sep)
+  exact f5 hσ_inj hc_lt hc_cross hp_inj (w := u₂ ∘ g_sep)
     (fun a₁ a₂ ha j₁ j₂ => hg_sep a₁ a₂ ha j₁ j₂ (by omega) (by omega))
 
 end SubBookDisproof

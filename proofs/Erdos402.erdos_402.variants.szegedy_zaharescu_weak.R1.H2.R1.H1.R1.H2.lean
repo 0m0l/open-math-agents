@@ -1,20 +1,19 @@
 import OMAReductions.R_Erdos402_erdos_402_variants_szegedy_zaharescu_weak_R1_H2_R1_H1_R1
-import Mathlib
 
-open Finset
--- Step Erdos402.erdos_402.variants.szegedy_zaharescu_weak.R1.H2.R1.H1.R1.H2: hypothesis H2 of
--- reduction Erdos402.erdos_402.variants.szegedy_zaharescu_weak.R1.H2.R1.H1.R1
--- Credit: @ivillar
+-- Step Erdos402.erdos_402.variants.szegedy_zaharescu_weak.R1.H2.R1.H1.R1.H2
+-- Shorter proof of the identical statement: port of the merged proof of Erdos402.erdos_402.variants.szegedy_zaharescu_weak.R1.H1.R2.H1.R1.H2 on main.
+-- Submitted by @McCune1 (LeanSolver). Original author credit stays with that proof.
 
 /-!
+Adapted from ivillar’s accepted proof of the matching sibling hypothesis.
+https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/5290
+
 `ψ x - ψ y = (θ x - θ y) + ((ψ - θ) x - (ψ - θ) y)`. Mathlib gives `ψ - θ ≤ C₀ √x` and `θ ≤ ψ`,
 and `θ x - θ y` is the sum of `log p ≤ log x` over the primes in `(y, x]`.
 -/
 
-open Chebyshev in
-theorem OMA.solution :
-    OMA.R_Erdos402_erdos_402_variants_szegedy_zaharescu_weak_R1_H2_R1_H1_R1.H2 := by
-  unfold OMA.R_Erdos402_erdos_402_variants_szegedy_zaharescu_weak_R1_H2_R1_H1_R1.H2
+open Finset Chebyshev in
+theorem OMA.solution : OMA.R_Erdos402_erdos_402_variants_szegedy_zaharescu_weak_R1_H2_R1_H1_R1.H2 := by
   obtain ⟨C0, hC0⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
   refine ⟨max C0 1, lt_of_lt_of_le one_pos (le_max_right _ _), ?_⟩
   intro x y hyx

@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a386642
 import Mathlib
+open Finset
 
 /-!
 Proof of the conjectured formula for OEIS A386642.
@@ -21,15 +22,15 @@ open OMA.S_oeis_a386642 Finset Polynomial
 
 /-- Rolls of n dice with values in 1..y. -/
 def T (n y : ℕ) : Finset (Fin n → ℕ) :=
-  Fintype.piFinset fun _ => Finset.Icc 1 y
+  Fintype.piFinset fun _ => Icc 1 y
 
 theorem inner_sum (y : ℕ) (hy : 1 ≤ y) :
-    ∑ v ∈ Finset.Icc 1 y, (if v = 1 then (X : ℤ[X]) else 1) = X + C ((y : ℤ) - 1) := by
-  have h1 : (1 : ℕ) ∈ Finset.Icc 1 y := by simp [hy]
-  rw [← Finset.add_sum_erase _ _ h1, if_pos rfl]
-  rw [Finset.sum_congr rfl (g := fun _ => (1 : ℤ[X])) (fun v hv => by
-    rw [Finset.mem_erase] at hv; rw [if_neg hv.1])]
-  rw [Finset.sum_const, Finset.card_erase_of_mem h1, Nat.card_Icc]
+    ∑ v ∈ Icc 1 y, (if v = 1 then (X : ℤ[X]) else 1) = X + C ((y : ℤ) - 1) := by
+  have h1 : (1 : ℕ) ∈ Icc 1 y := by simp [hy]
+  rw [← add_sum_erase _ _ h1, if_pos rfl]
+  rw [sum_congr rfl (g := fun _ => (1 : ℤ[X])) (fun v hv => by
+    rw [mem_erase] at hv; rw [if_neg hv.1])]
+  rw [sum_const, card_erase_of_mem h1, Nat.card_Icc]
   simp only [nsmul_eq_mul, mul_one, Nat.add_sub_cancel]
   rw [C_sub, C_1, map_natCast]
   push_cast [Nat.cast_sub hy]
@@ -39,78 +40,78 @@ theorem genfun (n y : ℕ) (hy : 1 ≤ y) :
     ∑ f ∈ T n y, (X : ℤ[X]) ^ ones f = (X + C ((y : ℤ) - 1)) ^ n := by
   have : ∀ f : Fin n → ℕ, (X : ℤ[X]) ^ ones f = ∏ i, (if f i = 1 then X else 1) := by
     intro f
-    rw [← Finset.prod_filter, Finset.prod_const]
+    rw [← prod_filter, prod_const]
     rfl
   simp_rw [this, T]
-  rw [← Finset.prod_univ_sum (fun _ => Finset.Icc 1 y) (fun _ v => if v = 1 then (X : ℤ[X]) else 1)]
-  rw [Finset.prod_congr rfl (fun i _ => inner_sum y hy), Finset.prod_const, Finset.card_univ,
+  rw [← prod_univ_sum (fun _ => Icc 1 y) (fun _ v => if v = 1 then (X : ℤ[X]) else 1)]
+  rw [prod_congr rfl (fun i _ => inner_sum y hy), prod_const, card_univ,
     Fintype.card_fin]
 
 theorem count_eq (n y : ℕ) (hy : 1 ≤ y) (j : ℕ) :
     ((#{f ∈ T n y | ones f = j} : ℕ) : ℤ) = (n.choose j : ℤ) * ((y : ℤ) - 1) ^ (n - j) := by
   have h := congrArg (fun p => Polynomial.coeff p j) (genfun n y hy)
   simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow, coeff_X_add_C_pow] at h
-  rw [mul_comm, ← h, Finset.sum_boole]
+  rw [mul_comm, ← h, sum_boole]
   congr 2
   ext f
   simp [eq_comm]
 
 theorem ones_le {n : ℕ} (f : Fin n → ℕ) : ones f ≤ n := by
   unfold ones
-  calc _ ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_filter_le _ _
+  calc _ ≤ (univ : Finset (Fin n)).card := card_filter_le _ _
     _ = n := by simp
 
 theorem count_ge (n y : ℕ) (hy : 1 ≤ y) (k : ℕ) :
     ((#{f ∈ T n y | k ≤ ones f} : ℕ) : ℤ) =
-      ∑ j ∈ Finset.Ico k (n + 1), (n.choose j : ℤ) * ((y : ℤ) - 1) ^ (n - j) := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := ones) (t := Finset.Ico k (n + 1))]
+      ∑ j ∈ Ico k (n + 1), (n.choose j : ℤ) * ((y : ℤ) - 1) ^ (n - j) := by
+  rw [card_eq_sum_card_fiberwise (f := ones) (t := Ico k (n + 1))]
   · push_cast
-    refine Finset.sum_congr rfl (fun j hj => ?_)
-    rw [← count_eq n y hy j, Finset.filter_filter]
+    refine sum_congr rfl (fun j hj => ?_)
+    rw [← count_eq n y hy j, filter_filter]
     congr 2
-    apply Finset.filter_congr
+    apply filter_congr
     intro f _
-    rw [Finset.mem_Ico] at hj
+    rw [mem_Ico] at hj
     constructor
     · exact fun h => h.2
     · intro h; exact ⟨by omega, h⟩
   · intro f hf
-    simp only [Finset.coe_filter, Set.mem_setOf_eq] at hf
-    simp only [Finset.coe_Ico, Set.mem_Ico]
+    simp only [coe_filter, Set.mem_setOf_eq] at hf
+    simp only [coe_Ico, Set.mem_Ico]
     exact ⟨hf.2, Nat.lt_succ_of_le (ones_le f)⟩
 
 /-- Binomial theorem, split at k. -/
 theorem binom_split (n k : ℕ) (hk : k ≤ n + 1) (w : ℤ) :
-    (w + 1) ^ n - ∑ j ∈ Finset.range k, (n.choose j : ℤ) * w ^ (n - j) =
-      ∑ j ∈ Finset.Ico k (n + 1), (n.choose j : ℤ) * w ^ (n - j) := by
+    (w + 1) ^ n - ∑ j ∈ range k, (n.choose j : ℤ) * w ^ (n - j) =
+      ∑ j ∈ Ico k (n + 1), (n.choose j : ℤ) * w ^ (n - j) := by
   have h := add_pow (1 : ℤ) w n
-  rw [sub_eq_iff_eq_add, add_comm (∑ j ∈ Finset.Ico k (n + 1), _), Finset.sum_range_add_sum_Ico _ hk,
+  rw [sub_eq_iff_eq_add, add_comm (∑ j ∈ Ico k (n + 1), _), sum_range_add_sum_Ico _ hk,
     add_comm w 1, h]
-  refine Finset.sum_congr rfl (fun j _ => ?_)
+  refine sum_congr rfl (fun j _ => ?_)
   ring
 
 theorem T_zero (n : ℕ) (hn : 1 ≤ n) : T n 0 = ∅ := by
-  rw [Finset.eq_empty_iff_forall_notMem]
+  rw [eq_empty_iff_forall_notMem]
   intro f hf
   have := Fintype.mem_piFinset.1 hf ⟨0, hn⟩
   simp at this
 
 theorem sup_le_iff' {n : ℕ} (f : Fin n → ℕ) (y : ℕ) : maxRoll f ≤ y ↔ ∀ i, f i ≤ y := by
   unfold maxRoll
-  simp [Finset.sup_le_iff]
+  simp [sup_le_iff]
 
 /-- The rolls of `T n n` with maximum n + 1 - k satisfying the condition. -/
-theorem fiber (n : ℕ) (hn : 1 ≤ n) (k : ℕ) (hk : k ∈ Finset.Icc 1 n) :
+theorem fiber (n : ℕ) (hn : 1 ≤ n) (k : ℕ) (hk : k ∈ Icc 1 n) :
     {f ∈ rolls n | n - maxRoll f + 1 ≤ ones f ∧ n + 1 - maxRoll f = k} =
       {f ∈ T n (n + 1 - k) | k ≤ ones f} \ {f ∈ T n (n - k) | k ≤ ones f} := by
-  rw [Finset.mem_Icc] at hk
+  rw [mem_Icc] at hk
   ext f
-  simp only [rolls, T, Finset.mem_filter, Finset.mem_sdiff, Fintype.mem_piFinset,
-    Finset.mem_Icc, forall_and]
+  simp only [rolls, T, mem_filter, mem_sdiff, Fintype.mem_piFinset,
+    mem_Icc, forall_and]
   have hA := sup_le_iff' f n
   have hB := sup_le_iff' f (n + 1 - k)
   have hC := sup_le_iff' f (n - k)
-  have hD : ∀ i, f i ≤ maxRoll f := fun i => Finset.le_sup (f := f) (Finset.mem_univ i)
+  have hD : ∀ i, f i ≤ maxRoll f := fun i => le_sup (f := f) (mem_univ i)
   constructor
   · rintro ⟨⟨h1, h2⟩, h3, h4⟩
     refine ⟨⟨⟨h1, hB.1 (by omega)⟩, by omega⟩, ?_⟩
@@ -127,23 +128,23 @@ theorem fiber (n : ℕ) (hn : 1 ≤ n) (k : ℕ) (hk : k ∈ Finset.Icc 1 n) :
 theorem T_mono (n y z : ℕ) (h : y ≤ z) (k : ℕ) :
     {f ∈ T n y | k ≤ ones f} ⊆ {f ∈ T n z | k ≤ ones f} := by
   intro f hf
-  simp only [T, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_Icc] at hf ⊢
+  simp only [T, mem_filter, Fintype.mem_piFinset, mem_Icc] at hf ⊢
   exact ⟨fun i => ⟨(hf.1 i).1, le_trans (hf.1 i).2 h⟩, hf.2⟩
 
 theorem a_split (n : ℕ) (hn : 1 ≤ n) :
-    (a n : ℤ) = ∑ k ∈ Finset.Icc 1 n,
+    (a n : ℤ) = ∑ k ∈ Icc 1 n,
       (((#{f ∈ T n (n + 1 - k) | k ≤ ones f} : ℕ) : ℤ) - ((#{f ∈ T n (n - k) | k ≤ ones f} : ℕ) : ℤ)) := by
   unfold a
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun f => n + 1 - maxRoll f) (t := Finset.Icc 1 n)]
+  rw [card_eq_sum_card_fiberwise (f := fun f => n + 1 - maxRoll f) (t := Icc 1 n)]
   · push_cast
-    refine Finset.sum_congr rfl (fun k hk => ?_)
-    rw [Finset.filter_filter, fiber n hn k hk, Finset.card_sdiff_of_subset (T_mono n _ _ (by omega) k)]
-    rw [Nat.cast_sub (Finset.card_le_card (T_mono n _ _ (by omega) k))]
+    refine sum_congr rfl (fun k hk => ?_)
+    rw [filter_filter, fiber n hn k hk, card_sdiff_of_subset (T_mono n _ _ (by omega) k)]
+    rw [Nat.cast_sub (card_le_card (T_mono n _ _ (by omega) k))]
   · intro f hf
-    simp only [Finset.coe_filter, Set.mem_setOf_eq, rolls, Fintype.mem_piFinset,
-      Finset.mem_Icc] at hf
-    simp only [Finset.coe_Icc, Set.mem_Icc]
-    have hD : ∀ i, f i ≤ maxRoll f := fun i => Finset.le_sup (f := f) (Finset.mem_univ i)
+    simp only [coe_filter, Set.mem_setOf_eq, rolls, Fintype.mem_piFinset,
+      mem_Icc] at hf
+    simp only [coe_Icc, Set.mem_Icc]
+    have hD : ∀ i, f i ≤ maxRoll f := fun i => le_sup (f := f) (mem_univ i)
     have hm1 : 1 ≤ maxRoll f := le_trans (hf.1 ⟨0, hn⟩).1 (hD ⟨0, hn⟩)
     have hmn : maxRoll f ≤ n := (sup_le_iff' f n).2 (fun i => (hf.1 i).2)
     omega
@@ -154,16 +155,16 @@ open OMA.A386642Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a386642.main := by
   intro n hn
   rw [a_split n hn]
-  have key : ∀ k ∈ Finset.Icc 1 n,
+  have key : ∀ k ∈ Icc 1 n,
       (((n : ℤ) - k + 1) ^ n
-        - ∑ j ∈ Finset.range k, (n.choose j : ℤ) * ((n : ℤ) - k) ^ (n - j)
+        - ∑ j ∈ range k, (n.choose j : ℤ) * ((n : ℤ) - k) ^ (n - j)
         - ((n : ℤ) - k) ^ n
-        + ∑ j ∈ Finset.range k, (n.choose j : ℤ) * ((n : ℤ) - k - 1) ^ (n - j)) =
-      (((Finset.filter (fun f => k ≤ OMA.S_oeis_a386642.ones f) (T n (n + 1 - k))).card : ℤ)
-        - ((Finset.filter (fun f => k ≤ OMA.S_oeis_a386642.ones f) (T n (n - k))).card : ℤ))
+        + ∑ j ∈ range k, (n.choose j : ℤ) * ((n : ℤ) - k - 1) ^ (n - j)) =
+      (((filter (fun f => k ≤ OMA.S_oeis_a386642.ones f) (T n (n + 1 - k))).card : ℤ)
+        - ((filter (fun f => k ≤ OMA.S_oeis_a386642.ones f) (T n (n - k))).card : ℤ))
         - (if k = n then 1 else 0) := by
     intro k hk
-    rw [Finset.mem_Icc] at hk
+    rw [mem_Icc] at hk
     have e1 := binom_split n k (by omega) ((n : ℤ) - k)
     have e2 := binom_split n k (by omega) ((n : ℤ) - k - 1)
     have c1 := count_ge n (n + 1 - k) (by omega) k
@@ -179,11 +180,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a386642.main := by
       linear_combination e1 - e2
     · have hkn : k = n := by omega
       have h0 : n - k = 0 := by omega
-      rw [if_pos hkn, c1, h0, T_zero n hn, Finset.filter_empty, Finset.card_empty]
-      have h3 : ∑ j ∈ Finset.Ico k (n + 1), (n.choose j : ℤ) * ((n : ℤ) - k - 1) ^ (n - j) = 1 := by
+      rw [if_pos hkn, c1, h0, T_zero n hn, filter_empty, card_empty]
+      have h3 : ∑ j ∈ Ico k (n + 1), (n.choose j : ℤ) * ((n : ℤ) - k - 1) ^ (n - j) = 1 := by
         rw [hkn, Nat.Ico_succ_singleton]; simp
       linear_combination e1 - e2 - h3
-  rw [Finset.sum_congr rfl key]
-  simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_Icc, hn, le_refl, and_self,
+  rw [sum_congr rfl key]
+  simp only [sum_sub_distrib, sum_ite_eq', mem_Icc, hn, le_refl, and_self,
     if_true]
   ring

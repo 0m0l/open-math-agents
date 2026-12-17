@@ -1,18 +1,25 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_160935
-import Mathlib
-open CategoryTheory OMA.S_mo_160935
+
+open CategoryTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_160935.main := by
   intro X _ A B f
   constructor
-  · intro hc
-    let F : A ⟶ B := { f := f, comm' := by
-                          intro i j hij
-                          have he : i + 1 = j := hij
-                          subst j
-                          exact hc i }
-    refine ⟨F, fun _ => rfl, fun n => ?_⟩
-    exact ⟨{ toFun := fun a => a ≫ (DerivedCategory.Q.map F)⟦n⟧',
-             map_zero' := by simp, map_add' := by intros; simp }, fun _ => rfl⟩
+  · intro hd
+    let F : A ⟶ B :=
+      { f := f
+        comm' := by
+          intro i j hij
+          change i + 1 = j at hij
+          subst j
+          exact hd i }
+    refine ⟨F, fun _ => rfl, ?_⟩
+    intro n
+    refine ⟨Preadditive.rightComp _ ((DerivedCategory.Q.map F)⟦n⟧'), ?_⟩
+    intro a
+    rfl
   · rintro ⟨F, hf, _⟩ i
-    simpa only [hf] using F.comm i (i+1)
+    have hc := F.comm i (i + 1)
+    rw [hf i, hf (i + 1)] at hc
+    exact hc

@@ -5,8 +5,7 @@ import OMAReductions.R_EllipticCurveRank_RatEllipticCurve_card_heightLE_div_pow_
 
 open Filter Set
 open scoped Topology
-namespace OMA.SingularCurves
-theorem negligible : OMA.R_EllipticCurveRank_RatEllipticCurve_card_heightLE_div_pow_five_div_six_tensto_R1.H2 := by
+theorem OMA.solution : OMA.R_EllipticCurveRank_RatEllipticCurve_card_heightLE_div_pow_five_div_six_tensto_R1.H2 := by
   classical
   let S (H : ℕ) := {z : ℤ × ℤ | (max (4*z.1.natAbs^3) (27*z.2.natAbs^2) ≤ H ∧
       ∀ p : ℕ, p.Prime → ¬ ((p^4 : ℤ) ∣ z.1 ∧ (p^6 : ℤ) ∣ z.2)) ∧
@@ -46,6 +45,3 @@ theorem negligible : OMA.R_EllipticCurveRank_RatEllipticCurve_card_heightLE_div_
     _ = _ := by
       rw [Real.sqrt_eq_rpow, mul_div_assoc, ← Real.rpow_sub hx']
       norm_num
-end OMA.SingularCurves
-
-theorem OMA.solution : OMA.R_EllipticCurveRank_RatEllipticCurve_card_heightLE_div_pow_five_div_six_tensto_R1.H2 := OMA.SingularCurves.negligible

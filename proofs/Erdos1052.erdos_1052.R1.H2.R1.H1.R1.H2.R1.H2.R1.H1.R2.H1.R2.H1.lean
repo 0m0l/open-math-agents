@@ -12,64 +12,64 @@ private def PRIM : ℕ := 307444891294245705
 private def C_NUM : ℕ := 11547661790142179312242
 private def C_DEN : ℕ := 23058430092136939520000
 
-private def powMod (v : ℕ) : ℕ → ℕ → ℕ → ℕ
+private def pm (v : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, _ => Nat.mod 1 v
-  | Nat.succ f, b, e => Nat.mod (Nat.mul (Nat.pow (powMod v f b (Nat.div e 256)) 256) (Nat.pow b (Nat.mod e 256))) v
+  | Nat.succ f, b, e => Nat.mod (Nat.mul (Nat.pow (pm v f b (Nat.div e 256)) 256) (Nat.pow b (Nat.mod e 256))) v
 
-private def cheapDead (c3 : Bool) (v : ℕ) : Bool :=
+private def cd (c3 : Bool) (v : ℕ) : Bool :=
   or (and c3 (not (Nat.beq (Nat.mod v 3) 1)))
     (and (Nat.blt 47 v) (not (Nat.beq (Nat.gcd v PRIM) 1)))
 
-private def memB (v : ℕ) : List ℕ → Bool
+private def mb (v : ℕ) : List ℕ → Bool
   | [] => false
-  | x :: t => or (Nat.beq v x) (memB v t)
+  | x :: t => or (Nat.beq v x) (mb v t)
 
-private def stepP (N cw pc pw : ℕ) : ℕ :=
+private def stp (N cw pc pw : ℕ) : ℕ :=
   cond (Nat.ble (Nat.mul (Nat.div pw pc) cw) (Nat.mul 2 N)) (Nat.div pw pc) (Nat.div (Nat.div pw pc) 2)
 
-private def emitLeaf (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ) : List ℕ :=
+private def el (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ) : List ℕ :=
   let p := Nat.mul pw w
   cond (and (Nat.blt N p) (Nat.blt p (Nat.mul 2 N)))
     (let v := Nat.sub p 1
-     cond (cheapDead c3 v) acc (v :: acc))
+     cond (cd c3 v) acc (v :: acc))
     acc
 
-private def genInc (N : ℕ) (c3 : Bool) : List (ℕ × ℕ) → ℕ → ℕ → List ℕ → List ℕ
-  | [], w, pw, acc => emitLeaf N c3 w pw acc
+private def gi (N : ℕ) (c3 : Bool) : List (ℕ × ℕ) → ℕ → ℕ → List ℕ → List ℕ
+  | [], w, pw, acc => el N c3 w pw acc
   | e :: t, w, pw, acc =>
     let cw := Nat.mul e.1 w
     cond (Nat.ble cw N)
-      (genInc N c3 t cw (stepP N cw e.2 pw) (genInc N c3 t w pw acc))
-      (emitLeaf N c3 w pw acc)
+      (gi N c3 t cw (stp N cw e.2 pw) (gi N c3 t w pw acc))
+      (el N c3 w pw acc)
 
-private def genZ (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ) : ℕ → ℕ → ℕ → List ℕ → List ℕ
+private def gz (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ) : ℕ → ℕ → ℕ → List ℕ → List ℕ
   | 0, _, _, acc => acc
   | Nat.succ k, w, pw, acc =>
     cond (and (Nat.ble w N) (not (Nat.beq (Nat.mod (Nat.mul w S) 625) 0)))
       (let w5 := Nat.mul 5 w
-       genZ N c3 OQ S k w5 (stepP N w5 4 pw) (genInc N c3 OQ w pw acc))
+       gz N c3 OQ S k w5 (stp N w5 4 pw) (gi N c3 OQ w pw acc))
       acc
 
-private def insertLe (x : ℕ) : List ℕ → List ℕ
+private def il (x : ℕ) : List ℕ → List ℕ
   | [] => [x]
-  | y :: t => cond (Nat.beq x y) (y :: t) (cond (Nat.ble x y) (x :: y :: t) (y :: insertLe x t))
+  | y :: t => cond (Nat.beq x y) (y :: t) (cond (Nat.ble x y) (x :: y :: t) (y :: il x t))
 
-private def isort : List ℕ → List ℕ
+private def iz : List ℕ → List ℕ
   | [] => []
-  | x :: t => insertLe x (isort t)
+  | x :: t => il x (iz t)
 
 private def isBad (v : ℕ) : Bool := Nat.beq v 5
 
 private def isClosed (y : ℕ) : Bool := Nat.beq y 313
 
-private def deadFast (fu : ℕ) (c3 : Bool) (F : List ℕ) (v : ℕ) : Bool :=
+private def df (fu : ℕ) (c3 : Bool) (F : List ℕ) (v : ℕ) : Bool :=
   or (and c3 (not (Nat.beq (Nat.mod v 3) 1)))
-    (or (isBad v) (or (memB v F)
-      (and (Nat.blt 3 v) (not (Nat.beq (powMod v fu 3 (Nat.sub v 1)) 1)))))
+    (or (isBad v) (or (mb v F)
+      (and (Nat.blt 3 v) (not (Nat.beq (pm v fu 3 (Nat.sub v 1)) 1)))))
 
-private def firstLive (fu : ℕ) (c3 : Bool) (F : List ℕ) : List ℕ → Option (ℕ × List ℕ)
+private def fl (fu : ℕ) (c3 : Bool) (F : List ℕ) : List ℕ → Option (ℕ × List ℕ)
   | [] => none
-  | v :: r => cond (deadFast fu c3 F v) (firstLive fu c3 F r) (some (v, r))
+  | v :: r => cond (df fu c3 F v) (fl fu c3 F r) (some (v, r))
 
 private def keepO (y1 : ℕ) : List (ℕ × ℕ) → List (ℕ × ℕ)
   | [] => []
@@ -89,20 +89,20 @@ private def keepR (y D S2 : ℕ) : List ℕ → List ℕ
         (not (Nat.beq (Nat.mod (Nat.mul (Nat.succ v) S2) 625) 0))))
       (v :: keepR y D S2 t) (keepR y D S2 t)
 
-private def keepGe (N : ℕ) : List ℕ → List ℕ
+private def kg (N : ℕ) : List ℕ → List ℕ
   | [] => []
-  | x :: t => cond (Nat.ble N x) (x :: keepGe N t) (keepGe N t)
+  | x :: t => cond (Nat.ble N x) (x :: kg N t) (kg N t)
 
-private def upOkA (Pi S : ℕ) : Bool := Nat.ble (Nat.mul 1250 Pi) (Nat.mul 626 S)
+private def oka (Pi S : ℕ) : Bool := Nat.ble (Nat.mul 1250 Pi) (Nat.mul 626 S)
 
-private def ledgerGo (S : ℕ) : ℕ → ℕ → ℕ
+private def lgo (S : ℕ) : ℕ → ℕ → ℕ
   | 0, r => r
   | Nat.succ k, r =>
-    cond (Nat.beq (Nat.mod (Nat.mul (Nat.pow 5 (Nat.succ r)) S) 625) 0) r (ledgerGo S k (Nat.succ r))
+    cond (Nat.beq (Nat.mod (Nat.mul (Nat.pow 5 (Nat.succ r)) S) 625) 0) r (lgo S k (Nat.succ r))
 
-private def ledgerLeftA (S : ℕ) : ℕ := ledgerGo S 3 0
+private def lft (S : ℕ) : ℕ := lgo S 3 0
 
-private def nextMers (N : ℕ) : ℕ :=
+private def nm (N : ℕ) : ℕ :=
   cond (Nat.ble N 3) 3
     (cond (Nat.ble N 7) 7
       (cond (Nat.ble N 31) 31
@@ -113,35 +113,35 @@ private def nextMers (N : ℕ) : ℕ :=
                 (cond (Nat.ble N 2147483647) 2147483647
                   (cond (Nat.ble N 2305843009213693951) 2305843009213693951 N))))))))
 
-private def align3 (step q1 : ℕ) : ℕ :=
+private def al3 (step q1 : ℕ) : ℕ :=
   cond (Nat.beq (Nat.mod q1 3) 2) q1
     (cond (Nat.beq (Nat.mod (Nat.add q1 step) 3) 2) (Nat.add q1 step)
       (Nat.add q1 (Nat.mul 2 step)))
 
-private def minChildFast (N c : ℕ) (c3 : Bool) : ℕ :=
+private def mcf (N c : ℕ) (c3 : Bool) : ℕ :=
   let s2 := Nat.mul 2 c
   let q0 := Nat.mul (Nat.div (Nat.add N s2) s2) s2
-  cond c3 (Nat.sub (align3 s2 q0) 1) (Nat.sub q0 1)
+  cond c3 (Nat.sub (al3 s2 q0) 1) (Nat.sub q0 1)
 
-private def openRatioFast (N : ℕ) (c3 : Bool) : List (ℕ × ℕ) → ℕ → ℕ → ℕ × ℕ
+private def orf (N : ℕ) (c3 : Bool) : List (ℕ × ℕ) → ℕ → ℕ → ℕ × ℕ
   | [], num, den => (num, den)
   | e :: t, num, den =>
-    let q := minChildFast N e.1 c3
-    openRatioFast N c3 t (Nat.mul num (Nat.succ q)) (Nat.mul den (Nat.sub q 1))
+    let q := mcf N e.1 c3
+    orf N c3 t (Nat.mul num (Nat.succ q)) (Nat.mul den (Nat.sub q 1))
 
-private def lowOkFast (OQ : List (ℕ × ℕ)) (S Pi N : ℕ) (c3 : Bool) : Bool :=
+private def lok (OQ : List (ℕ × ℕ)) (S Pi N : ℕ) (c3 : Bool) : Bool :=
   cond (Nat.ble 5 N)
-    (let r := ledgerLeftA S
-     let M := nextMers N
-     let p := openRatioFast N c3 OQ 1 1
+    (let r := lft S
+     let M := nm N
+     let p := orf N c3 OQ 1 1
      Nat.blt
        (Nat.mul (Nat.mul C_NUM S) (Nat.mul p.1 (Nat.mul (Nat.pow (Nat.succ N) r) (Nat.succ M))))
        (Nat.mul (Nat.mul C_DEN Pi) (Nat.mul p.2 (Nat.mul (Nat.pow (Nat.sub N 1) r) (Nat.sub M 3)))))
     false
 
-private def advN (N : ℕ) : ℕ := Nat.sub (Nat.mul 2 N) 1
-private def advP (PN N' : ℕ) : ℕ := cond (Nat.ble (Nat.mul 2 PN) N') (Nat.mul 2 PN) PN
-private def advFu (fu N' : ℕ) : ℕ := cond (Nat.ble (Nat.mul 2 N') (Nat.pow 256 fu)) fu (Nat.succ fu)
+private def avn (N : ℕ) : ℕ := Nat.sub (Nat.mul 2 N) 1
+private def avp (PN N' : ℕ) : ℕ := cond (Nat.ble (Nat.mul 2 PN) N') (Nat.mul 2 PN) PN
+private def avf (fu N' : ℕ) : ℕ := cond (Nat.ble (Nat.mul 2 N') (Nat.pow 256 fu)) fu (Nat.succ fu)
 
 private def eqL : List ℕ → List ℕ → Bool
   | [], [] => true
@@ -153,87 +153,87 @@ private def eqP : List (ℕ × ℕ) → List (ℕ × ℕ) → Bool
   | a :: s, b :: t => and (Nat.beq a.1 b.1) (and (Nat.beq a.2 b.2) (eqP s t))
   | _, _ => false
 
-private def eqBool : Bool → Bool → Bool
+private def eqb : Bool → Bool → Bool
   | true, true => true
   | false, false => true
   | _, _ => false
 
-private def isHole : List (ℕ × ℕ × ℕ × ℕ × ℕ × Bool × List ℕ × List (ℕ × ℕ)) →
+private def hole : List (ℕ × ℕ × ℕ × ℕ × ℕ × Bool × List ℕ × List (ℕ × ℕ)) →
     ℕ → ℕ → ℕ → ℕ → ℕ → Bool → List ℕ → List (ℕ × ℕ) → Bool
   | [], _, _, _, _, _, _, _, _ => false
   | h :: t, Pi, N, S, PN, fu, c3, F, OQ =>
     or (and (Nat.beq h.1 Pi) (and (Nat.beq h.2.1 N) (and (Nat.beq h.2.2.1 S) (and (Nat.beq h.2.2.2.1 PN)
-        (and (Nat.beq h.2.2.2.2.1 fu) (and (eqBool h.2.2.2.2.2.1 c3)
+        (and (Nat.beq h.2.2.2.2.1 fu) (and (eqb h.2.2.2.2.2.1 c3)
           (and (eqL h.2.2.2.2.2.2.1 F) (eqP h.2.2.2.2.2.2.2 OQ))))))))
-      (isHole t Pi N S PN fu c3 F OQ)
+      (hole t Pi N S PN fu c3 F OQ)
 
 
-private def missIn (N Pi : ℕ) : List ℕ → Bool
+private def msi (N Pi : ℕ) : List ℕ → Bool
   | [] => false
-  | q :: t => or (and (Nat.blt q N) (not (Nat.beq (Nat.mod Pi q) 0))) (missIn N Pi t)
+  | q :: t => or (and (Nat.blt q N) (not (Nat.beq (Nat.mod Pi q) 0))) (msi N Pi t)
 
 private def search (mustIn mustOut : List ℕ)
     (holes : List (ℕ × ℕ × ℕ × ℕ × ℕ × Bool × List ℕ × List (ℕ × ℕ))) :
     ℕ → ℕ → ℕ → ℕ → ℕ → Bool → Bool → List ℕ → List (ℕ × ℕ) → ℕ → ℕ → List ℕ → Bool
   | 0, _, _, _, _, _, _, _, _, _, _, _ => false
   | Nat.succ f, winN, lowN, PN, fu, c3, chkUp, F, OQ, S, Pi, l =>
-    or (and chkUp (upOkA Pi S)) (or (lowOkFast OQ S Pi lowN c3)
-      (match firstLive fu c3 F l with
+    or (and chkUp (oka Pi S)) (or (lok OQ S Pi lowN c3)
+      (match fl fu c3 F l with
       | none =>
-        let N' := advN winN
-        let PN' := advP PN N'
-        let fu' := advFu fu N'
-        let F' := keepGe N' F
-        or (missIn N' Pi mustIn)
-          (or (isHole holes Pi N' S PN' fu' c3 F' OQ)
+        let N' := avn winN
+        let PN' := avp PN N'
+        let fu' := avf fu N'
+        let F' := kg N' F
+        or (msi N' Pi mustIn)
+          (or (hole holes Pi N' S PN' fu' c3 F' OQ)
             (search mustIn mustOut holes f N' N' PN' fu' c3 false F' OQ S Pi
-              (isort (genZ N' c3 OQ S 4 1 (Nat.mul 2 PN') []))))
+              (iz (gz N' c3 OQ S 4 1 (Nat.mul 2 PN') []))))
       | some (y, r) =>
         let low' := Nat.succ y
         let c3' := or c3 (Nat.beq (Nat.mod low' 3) 0)
         let c3e := or c3 (Nat.beq y 3)
-        and (cond (memB y mustOut) true
+        and (cond (mb y mustOut) true
               (search mustIn mustOut holes f winN low' PN fu c3' true F (consO y PN (keepO low' OQ))
                 (Nat.mul low' S) (Nat.mul y Pi)
                 (keepR y (Nat.gcd low' Pi) (Nat.mul low' S) r)))
-            (cond (memB y mustIn) true
+            (cond (mb y mustIn) true
               (search mustIn mustOut holes f winN low' PN fu c3e false F OQ S Pi r))))
 
 -- Section 2. Unfolding equations.
 
-private theorem powMod_zero (v b e : ℕ) : powMod v 0 b e = 1 % v := rfl
+private theorem powMod_zero (v b e : ℕ) : pm v 0 b e = 1 % v := rfl
 private theorem powMod_succ (v f b e : ℕ) :
-    powMod v (f + 1) b e = (powMod v f b (e / 256)) ^ 256 * b ^ (e % 256) % v := rfl
-private theorem cheapDead_eq (c3 : Bool) (v : ℕ) : cheapDead c3 v =
+    pm v (f + 1) b e = (pm v f b (e / 256)) ^ 256 * b ^ (e % 256) % v := rfl
+private theorem cheapDead_eq (c3 : Bool) (v : ℕ) : cd c3 v =
     ((c3 && !(Nat.beq (v % 3) 1)) || (Nat.blt 47 v && !(Nat.beq (Nat.gcd v PRIM) 1))) := rfl
-private theorem memB_cons (v x : ℕ) (t : List ℕ) : memB v (x :: t) = (Nat.beq v x || memB v t) := rfl
+private theorem memB_cons (v x : ℕ) (t : List ℕ) : mb v (x :: t) = (Nat.beq v x || mb v t) := rfl
 private theorem stepP_eq (N cw pc pw : ℕ) :
-    stepP N cw pc pw = cond (Nat.ble (pw / pc * cw) (2 * N)) (pw / pc) (pw / pc / 2) := rfl
-private theorem emitLeaf_eq (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ) : emitLeaf N c3 w pw acc =
+    stp N cw pc pw = cond (Nat.ble (pw / pc * cw) (2 * N)) (pw / pc) (pw / pc / 2) := rfl
+private theorem emitLeaf_eq (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ) : el N c3 w pw acc =
     cond (Nat.blt N (pw * w) && Nat.blt (pw * w) (2 * N))
-      (cond (cheapDead c3 (pw * w - 1)) acc ((pw * w - 1) :: acc)) acc := rfl
+      (cond (cd c3 (pw * w - 1)) acc ((pw * w - 1) :: acc)) acc := rfl
 private theorem genInc_nil (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ) :
-    genInc N c3 [] w pw acc = emitLeaf N c3 w pw acc := rfl
+    gi N c3 [] w pw acc = el N c3 w pw acc := rfl
 private theorem genInc_cons (N : ℕ) (c3 : Bool) (e : ℕ × ℕ) (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : List ℕ) :
-    genInc N c3 (e :: t) w pw acc =
-      cond (Nat.ble (e.1 * w) N) (genInc N c3 t (e.1 * w) (stepP N (e.1 * w) e.2 pw) (genInc N c3 t w pw acc))
-        (emitLeaf N c3 w pw acc) := rfl
+    gi N c3 (e :: t) w pw acc =
+      cond (Nat.ble (e.1 * w) N) (gi N c3 t (e.1 * w) (stp N (e.1 * w) e.2 pw) (gi N c3 t w pw acc))
+        (el N c3 w pw acc) := rfl
 private theorem genZ_zero (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S w pw : ℕ) (acc : List ℕ) :
-    genZ N c3 OQ S 0 w pw acc = acc := rfl
+    gz N c3 OQ S 0 w pw acc = acc := rfl
 private theorem genZ_succ (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S k w pw : ℕ) (acc : List ℕ) :
-    genZ N c3 OQ S (k + 1) w pw acc =
+    gz N c3 OQ S (k + 1) w pw acc =
       cond (Nat.ble w N && !(Nat.beq (w * S % 625) 0))
-        (genZ N c3 OQ S k (5 * w) (stepP N (5 * w) 4 pw) (genInc N c3 OQ w pw acc)) acc := rfl
-private theorem insertLe_nil (x : ℕ) : insertLe x [] = [x] := rfl
+        (gz N c3 OQ S k (5 * w) (stp N (5 * w) 4 pw) (gi N c3 OQ w pw acc)) acc := rfl
+private theorem insertLe_nil (x : ℕ) : il x [] = [x] := rfl
 private theorem insertLe_cons (x y : ℕ) (t : List ℕ) :
-    insertLe x (y :: t) = cond (Nat.beq x y) (y :: t) (cond (Nat.ble x y) (x :: y :: t) (y :: insertLe x t)) := rfl
-private theorem isort_nil : isort [] = [] := rfl
-private theorem isort_cons (x : ℕ) (t : List ℕ) : isort (x :: t) = insertLe x (isort t) := rfl
+    il x (y :: t) = cond (Nat.beq x y) (y :: t) (cond (Nat.ble x y) (x :: y :: t) (y :: il x t)) := rfl
+private theorem isort_nil : iz [] = [] := rfl
+private theorem isort_cons (x : ℕ) (t : List ℕ) : iz (x :: t) = il x (iz t) := rfl
 private theorem deadFast_eq (fu : ℕ) (c3 : Bool) (F : List ℕ) (v : ℕ) :
-    deadFast fu c3 F v = ((c3 && !(Nat.beq (v % 3) 1)) || (isBad v || (memB v F ||
-      (Nat.blt 3 v && !(Nat.beq (powMod v fu 3 (v - 1)) 1))))) := rfl
+    df fu c3 F v = ((c3 && !(Nat.beq (v % 3) 1)) || (isBad v || (mb v F ||
+      (Nat.blt 3 v && !(Nat.beq (pm v fu 3 (v - 1)) 1))))) := rfl
 private theorem firstLive_cons (fu : ℕ) (c3 : Bool) (F : List ℕ) (v : ℕ) (r : List ℕ) :
-    firstLive fu c3 F (v :: r) = cond (deadFast fu c3 F v) (firstLive fu c3 F r) (some (v, r)) := rfl
+    fl fu c3 F (v :: r) = cond (df fu c3 F v) (fl fu c3 F r) (some (v, r)) := rfl
 private theorem keepO_cons (y1 : ℕ) (e : ℕ × ℕ) (t : List (ℕ × ℕ)) :
     keepO y1 (e :: t) = cond (Nat.beq (y1 % e.1) 0) (keepO y1 t) (e :: keepO y1 t) := rfl
 private theorem snocO_nil (e : ℕ × ℕ) : snocO e [] = [e] := rfl
@@ -244,30 +244,30 @@ private theorem keepR_cons (y D S2 v : ℕ) (t : List ℕ) : keepR y D S2 (v :: 
     cond (!(Nat.beq v y) && (Nat.beq (Nat.gcd (v + 1) D) 1 && !(Nat.beq ((v + 1) * S2 % 625) 0)))
       (v :: keepR y D S2 t) (keepR y D S2 t) := rfl
 private theorem keepGe_cons (N x : ℕ) (t : List ℕ) :
-    keepGe N (x :: t) = cond (Nat.ble N x) (x :: keepGe N t) (keepGe N t) := rfl
-private theorem upOkA_eq (Pi S : ℕ) : upOkA Pi S = Nat.ble (1250 * Pi) (626 * S) := rfl
-private theorem ledgerGo_succ (S k r : ℕ) : ledgerGo S (k + 1) r =
-    cond (Nat.beq (5 ^ (r + 1) * S % 625) 0) r (ledgerGo S k (r + 1)) := rfl
-private theorem advN_eq (N : ℕ) : advN N = 2 * N - 1 := rfl
-private theorem advP_eq (PN N' : ℕ) : advP PN N' = cond (Nat.ble (2 * PN) N') (2 * PN) PN := rfl
-private theorem advFu_eq (fu N' : ℕ) : advFu fu N' = cond (Nat.ble (2 * N') (256 ^ fu)) fu (fu + 1) := rfl
-private theorem align3_eq (step q1 : ℕ) : align3 step q1 =
+    kg N (x :: t) = cond (Nat.ble N x) (x :: kg N t) (kg N t) := rfl
+private theorem upOkA_eq (Pi S : ℕ) : oka Pi S = Nat.ble (1250 * Pi) (626 * S) := rfl
+private theorem ledgerGo_succ (S k r : ℕ) : lgo S (k + 1) r =
+    cond (Nat.beq (5 ^ (r + 1) * S % 625) 0) r (lgo S k (r + 1)) := rfl
+private theorem advN_eq (N : ℕ) : avn N = 2 * N - 1 := rfl
+private theorem advP_eq (PN N' : ℕ) : avp PN N' = cond (Nat.ble (2 * PN) N') (2 * PN) PN := rfl
+private theorem advFu_eq (fu N' : ℕ) : avf fu N' = cond (Nat.ble (2 * N') (256 ^ fu)) fu (fu + 1) := rfl
+private theorem align3_eq (step q1 : ℕ) : al3 step q1 =
     cond (Nat.beq (q1 % 3) 2) q1
       (cond (Nat.beq ((q1 + step) % 3) 2) (q1 + step) (q1 + 2 * step)) := rfl
-private theorem minChildFast_eq (N c : ℕ) (c3 : Bool) : minChildFast N c c3 =
+private theorem minChildFast_eq (N c : ℕ) (c3 : Bool) : mcf N c c3 =
     cond c3
-      (align3 (2 * c) ((N + 2 * c) / (2 * c) * (2 * c)) - 1)
+      (al3 (2 * c) ((N + 2 * c) / (2 * c) * (2 * c)) - 1)
       ((N + 2 * c) / (2 * c) * (2 * c) - 1) := rfl
 private theorem openRatioFast_nil (N : ℕ) (c3 : Bool) (num den : ℕ) :
-    openRatioFast N c3 [] num den = (num, den) := rfl
+    orf N c3 [] num den = (num, den) := rfl
 private theorem openRatioFast_cons (N : ℕ) (c3 : Bool) (e : ℕ × ℕ) (t : List (ℕ × ℕ)) (num den : ℕ) :
-    openRatioFast N c3 (e :: t) num den =
-      openRatioFast N c3 t (num * (minChildFast N e.1 c3 + 1)) (den * (minChildFast N e.1 c3 - 1)) := rfl
-private theorem lowOkFast_eq (OQ : List (ℕ × ℕ)) (S Pi N : ℕ) (c3 : Bool) : lowOkFast OQ S Pi N c3 =
+    orf N c3 (e :: t) num den =
+      orf N c3 t (num * (mcf N e.1 c3 + 1)) (den * (mcf N e.1 c3 - 1)) := rfl
+private theorem lowOkFast_eq (OQ : List (ℕ × ℕ)) (S Pi N : ℕ) (c3 : Bool) : lok OQ S Pi N c3 =
     cond (Nat.ble 5 N)
-      (let r := ledgerLeftA S
-       let M := nextMers N
-       let p := openRatioFast N c3 OQ 1 1
+      (let r := lft S
+       let M := nm N
+       let p := orf N c3 OQ 1 1
        Nat.blt (C_NUM * S * (p.1 * ((N + 1) ^ r * (M + 1))))
          (C_DEN * Pi * (p.2 * ((N - 1) ^ r * (M - 3)))))
       false := rfl
@@ -297,7 +297,7 @@ private theorem blt_false {a b : ℕ} : Nat.blt a b = false ↔ b ≤ a := by
 
 -- Section 3. The setting.
 
-private def succProd (X : List ℕ) : ℕ := (X.map (fun x => x + 1)).prod
+private def sp (X : List ℕ) : ℕ := (X.map (fun x => x + 1)).prod
 
 private def opens (X : List ℕ) : List ℕ :=
   X.filter (fun c => !(isClosed c) && X.all (fun x => (x + 1) % c != 0))
@@ -316,7 +316,7 @@ private structure Ctx (P : Finset ℕ) (m : ℕ) : Prop where
 private structure Base (P : Finset ℕ) (X : List ℕ) (N PN fu : ℕ) (c3 : Bool) (F : List ℕ) (OQ : List (ℕ × ℕ)) (S Pi : ℕ) : Prop where
   xP : ∀ x ∈ X, x ∈ P
   nd : X.Nodup
-  hS : S = succProd X
+  hS : S = sp X
   hPi : Pi = X.prod
   oq : ∀ e ∈ OQ, e.1 ∈ X ∧ ∃ k, e.2 = 2 ^ k ∧ e.2 ≤ e.1 ∧ e.1 < 2 * e.2
   oqs : (OQ.map Prod.fst).Pairwise (· < ·)
@@ -349,7 +349,7 @@ private structure Win (P : Finset ℕ) (X : List ℕ) (winN lowN PN fu : ℕ) (c
 
 -- Section 4. Elementary lemmas.
 
-private theorem powMod_eq (v : ℕ) : ∀ (f b e : ℕ), e < 256 ^ f → powMod v f b e = b ^ e % v
+private theorem powMod_eq (v : ℕ) : ∀ (f b e : ℕ), e < 256 ^ f → pm v f b e = b ^ e % v
   | 0, b, e, h => by have he : e = 0 := by rw [pow_zero] at h; omega
                      rw [he, pow_zero, powMod_zero]
   | f + 1, b, e, h => by
@@ -369,7 +369,7 @@ private theorem prim_coprime {p : ℕ} (hp : p.Prime) (h47 : 47 < p) : Nat.gcd p
   omega
 
 private theorem not_fermat {p fu : ℕ} (hp : p.Prime) (hfu : p - 1 < 256 ^ fu) :
-    (Nat.blt 3 p && !(Nat.beq (powMod p fu 3 (p - 1)) 1)) = false := by
+    (Nat.blt 3 p && !(Nat.beq (pm p fu 3 (p - 1)) 1)) = false := by
   rw [Bool.and_eq_false_iff]
   by_cases h3 : 3 < p
   · right
@@ -385,7 +385,7 @@ private theorem not_fermat {p fu : ℕ} (hp : p.Prime) (hfu : p - 1 < 256 ^ fu) 
   · left; rw [blt_false]; omega
 
 private theorem not_cheapDead {p : ℕ} {c3 : Bool} (hp : p.Prime)
-    (hc3 : c3 = true → p ≠ 3 ∧ ¬ 3 ∣ p + 1) : cheapDead c3 p = false := by
+    (hc3 : c3 = true → p ≠ 3 ∧ ¬ 3 ∣ p + 1) : cd c3 p = false := by
   rw [cheapDead_eq, Bool.or_eq_false_iff, Bool.and_eq_false_iff, Bool.and_eq_false_iff]
   refine ⟨?_, ?_⟩
   · cases c3
@@ -401,15 +401,15 @@ private theorem not_cheapDead {p : ℕ} {c3 : Bool} (hp : p.Prime)
     · right; rw [prim_coprime hp h47]; rfl
     · left; rw [blt_false]; omega
 
-private theorem memB_iff (v : ℕ) : ∀ l : List ℕ, memB v l = true ↔ v ∈ l
-  | [] => by simp [memB]
+private theorem memB_iff (v : ℕ) : ∀ l : List ℕ, mb v l = true ↔ v ∈ l
+  | [] => by simp [mb]
   | x :: t => by
     rw [memB_cons, Bool.or_eq_true, memB_iff v t, List.mem_cons]
     constructor
     · rintro (h | h); exact Or.inl (Nat.eq_of_beq_eq_true h); exact Or.inr h
     · rintro (h | h); exact Or.inl (h ▸ Nat.beq_refl v); exact Or.inr h
 
-private theorem mem_insertLe (x : ℕ) : ∀ (l : List ℕ) (v : ℕ), v ∈ insertLe x l ↔ v = x ∨ v ∈ l
+private theorem mem_insertLe (x : ℕ) : ∀ (l : List ℕ) (v : ℕ), v ∈ il x l ↔ v = x ∨ v ∈ l
   | [], v => by simp [insertLe_nil]
   | y :: t, v => by
     rw [insertLe_cons]
@@ -421,11 +421,11 @@ private theorem mem_insertLe (x : ℕ) : ∀ (l : List ℕ) (v : ℕ), v ∈ ins
     · have hxy : x = y := Nat.eq_of_beq_eq_true heq
       rw [cond_true, hxy, List.mem_cons]; tauto
 
-private theorem mem_isort : ∀ (l : List ℕ) (v : ℕ), v ∈ isort l ↔ v ∈ l
+private theorem mem_isort : ∀ (l : List ℕ) (v : ℕ), v ∈ iz l ↔ v ∈ l
   | [], v => by simp [isort_nil]
   | x :: t, v => by rw [isort_cons, mem_insertLe, mem_isort t v, List.mem_cons]
 
-private theorem sorted_insertLe (x : ℕ) : ∀ (l : List ℕ), l.Pairwise (· < ·) → (insertLe x l).Pairwise (· < ·)
+private theorem sorted_insertLe (x : ℕ) : ∀ (l : List ℕ), l.Pairwise (· < ·) → (il x l).Pairwise (· < ·)
   | [], _ => by simp [insertLe_nil]
   | y :: t, hp => by
     rw [insertLe_cons]
@@ -447,16 +447,16 @@ private theorem sorted_insertLe (x : ℕ) : ∀ (l : List ℕ), l.Pairwise (· <
         · exact lt_trans hxy (hp.1 z hzt)
     · rw [cond_true]; exact hp
 
-private theorem sorted_isort : ∀ (l : List ℕ), (isort l).Pairwise (· < ·)
+private theorem sorted_isort : ∀ (l : List ℕ), (iz l).Pairwise (· < ·)
   | [] => by simp [isort_nil]
-  | x :: t => sorted_insertLe x (isort t) (sorted_isort t)
+  | x :: t => sorted_insertLe x (iz t) (sorted_isort t)
 
 private theorem firstLive_none (fu : ℕ) (c3 : Bool) (F : List ℕ) :
-    ∀ l : List ℕ, firstLive fu c3 F l = none → ∀ v ∈ l, deadFast fu c3 F v = true
+    ∀ l : List ℕ, fl fu c3 F l = none → ∀ v ∈ l, df fu c3 F v = true
   | [], _, v, hv => absurd hv List.not_mem_nil
   | u :: r, h, v, hv => by
     rw [firstLive_cons] at h
-    cases hd : deadFast fu c3 F u
+    cases hd : df fu c3 F u
     · rw [hd, cond_false] at h; exact absurd h (by simp)
     · rw [hd, cond_true] at h
       rcases List.mem_cons.mp hv with rfl | hv
@@ -464,14 +464,14 @@ private theorem firstLive_none (fu : ℕ) (c3 : Bool) (F : List ℕ) :
       · exact firstLive_none fu c3 F r h v hv
 
 private theorem firstLive_some (fu : ℕ) (c3 : Bool) (F : List ℕ) : ∀ (l : List ℕ) (y : ℕ) (r : List ℕ),
-    firstLive fu c3 F l = some (y, r) →
-    ∃ pre : List ℕ, l = pre ++ y :: r ∧ (∀ v ∈ pre, deadFast fu c3 F v = true) ∧ deadFast fu c3 F y = false
+    fl fu c3 F l = some (y, r) →
+    ∃ pre : List ℕ, l = pre ++ y :: r ∧ (∀ v ∈ pre, df fu c3 F v = true) ∧ df fu c3 F y = false
   | [], y, r, h => by
-    have h0 : firstLive fu c3 F [] = none := rfl
+    have h0 : fl fu c3 F [] = none := rfl
     rw [h0] at h; exact absurd h (by simp)
   | u :: t, y, r, h => by
     rw [firstLive_cons] at h
-    cases hd : deadFast fu c3 F u
+    cases hd : df fu c3 F u
     · rw [hd, cond_false, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨[], rfl, fun v hv => absurd hv List.not_mem_nil, hd⟩
@@ -482,18 +482,18 @@ private theorem firstLive_some (fu : ℕ) (c3 : Bool) (F : List ℕ) : ∀ (l : 
       · exact hd
       · exact hpre v hv
 
-private theorem mem_keepO (y1 : ℕ) : ∀ (t : List (ℕ × ℕ)) (e : ℕ × ℕ), e ∈ keepO y1 t ↔ e ∈ t ∧ ¬ e.1 ∣ y1
+private theorem mko (y1 : ℕ) : ∀ (t : List (ℕ × ℕ)) (e : ℕ × ℕ), e ∈ keepO y1 t ↔ e ∈ t ∧ ¬ e.1 ∣ y1
   | [], e => by have h0 : keepO y1 [] = [] := rfl; rw [h0]; simp
   | a :: t, e => by
     rw [keepO_cons]
     cases hd : Nat.beq (y1 % a.1) 0
     · have hna : ¬ a.1 ∣ y1 := fun hdv => beq_false_iff.mp hd (Nat.mod_eq_zero_of_dvd hdv)
-      rw [cond_false, List.mem_cons, List.mem_cons, mem_keepO y1 t e]
+      rw [cond_false, List.mem_cons, List.mem_cons, mko y1 t e]
       constructor
       · rintro (rfl | h); exact ⟨Or.inl rfl, hna⟩; exact ⟨Or.inr h.1, h.2⟩
       · rintro ⟨rfl | h, h2⟩; exact Or.inl rfl; exact Or.inr ⟨h, h2⟩
     · have ha : a.1 ∣ y1 := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hd)
-      rw [cond_true, List.mem_cons, mem_keepO y1 t e]
+      rw [cond_true, List.mem_cons, mko y1 t e]
       constructor
       · rintro ⟨h, h2⟩; exact ⟨Or.inr h, h2⟩
       · rintro ⟨rfl | h, h2⟩; exact absurd ha h2; exact ⟨h, h2⟩
@@ -508,7 +508,7 @@ private theorem sorted_keepO (y1 : ℕ) : ∀ (t : List (ℕ × ℕ)),
     · rw [cond_false, List.map_cons, List.pairwise_cons]
       refine ⟨fun z hz => ?_, sorted_keepO y1 t hp.2⟩
       obtain ⟨e, he, rfl⟩ := List.mem_map.mp hz
-      exact hp.1 e.1 (List.mem_map.mpr ⟨e, ((mem_keepO y1 t e).mp he).1, rfl⟩)
+      exact hp.1 e.1 (List.mem_map.mpr ⟨e, ((mko y1 t e).mp he).1, rfl⟩)
     · rw [cond_true]; exact sorted_keepO y1 t hp.2
 
 private theorem mem_snocO (e : ℕ × ℕ) : ∀ (t : List (ℕ × ℕ)) (x : ℕ × ℕ), x ∈ snocO e t ↔ x ∈ t ∨ x = e
@@ -563,8 +563,8 @@ private theorem sorted_keepR (y D S2 : ℕ) : ∀ (t : List ℕ), t.Pairwise (·
     · rw [cond_true, List.pairwise_cons]
       exact ⟨fun z hz => hp.1 z ((mem_keepR y D S2 t z).mp hz).1, sorted_keepR y D S2 t hp.2⟩
 
-private theorem mem_keepGe (N : ℕ) : ∀ (t : List ℕ) (x : ℕ), x ∈ keepGe N t ↔ x ∈ t ∧ N ≤ x
-  | [], x => by have h0 : keepGe N [] = [] := rfl; rw [h0]; simp
+private theorem mem_keepGe (N : ℕ) : ∀ (t : List ℕ) (x : ℕ), x ∈ kg N t ↔ x ∈ t ∧ N ≤ x
+  | [], x => by have h0 : kg N [] = [] := rfl; rw [h0]; simp
   | a :: t, x => by
     rw [keepGe_cons]
     cases hd : Nat.ble N a
@@ -597,7 +597,7 @@ private theorem eqP_eq : ∀ (s t : List (ℕ × ℕ)), eqP s t = true → s = t
     rw [h0, Bool.and_eq_true, Bool.and_eq_true] at h
     rw [Nat.eq_of_beq_eq_true h.1, Nat.eq_of_beq_eq_true h.2.1, eqP_eq s t h.2.2]
 
-private theorem eqBool_eq : ∀ (a b : Bool), eqBool a b = true → a = b
+private theorem eqBool_eq : ∀ (a b : Bool), eqb a b = true → a = b
   | true, true, _ => rfl
   | false, false, _ => rfl
   | true, false, h => by cases h
@@ -605,14 +605,14 @@ private theorem eqBool_eq : ∀ (a b : Bool), eqBool a b = true → a = b
 
 private theorem isHole_mem : ∀ (hs : List (ℕ × ℕ × ℕ × ℕ × ℕ × Bool × List ℕ × List (ℕ × ℕ)))
     (Pi N S PN fu : ℕ) (c3 : Bool) (F : List ℕ) (OQ : List (ℕ × ℕ)),
-    isHole hs Pi N S PN fu c3 F OQ = true → (Pi, N, S, PN, fu, c3, F, OQ) ∈ hs
+    hole hs Pi N S PN fu c3 F OQ = true → (Pi, N, S, PN, fu, c3, F, OQ) ∈ hs
   | [], Pi, N, S, PN, fu, c3, F, OQ, h => by
-    have h0 : isHole [] Pi N S PN fu c3 F OQ = false := rfl
+    have h0 : hole [] Pi N S PN fu c3 F OQ = false := rfl
     rw [h0] at h; exact absurd h (by simp)
   | (a1, a2, a3, a4, a5, a6, a7, a8) :: t, Pi, N, S, PN, fu, c3, F, OQ, h => by
-    have h0 : isHole ((a1, a2, a3, a4, a5, a6, a7, a8) :: t) Pi N S PN fu c3 F OQ =
+    have h0 : hole ((a1, a2, a3, a4, a5, a6, a7, a8) :: t) Pi N S PN fu c3 F OQ =
         ((Nat.beq a1 Pi && (Nat.beq a2 N && (Nat.beq a3 S && (Nat.beq a4 PN && (Nat.beq a5 fu &&
-          (eqBool a6 c3 && (eqL a7 F && eqP a8 OQ))))))) || isHole t Pi N S PN fu c3 F OQ) := rfl
+          (eqb a6 c3 && (eqL a7 F && eqP a8 OQ))))))) || hole t Pi N S PN fu c3 F OQ) := rfl
     rw [h0, Bool.or_eq_true] at h
     rcases h with h | h
     · simp only [Bool.and_eq_true] at h
@@ -645,10 +645,10 @@ private theorem mem_opens_iff {X : List ℕ} {c : ℕ} :
     refine ⟨h1, h2, fun x hx => ?_⟩
     rw [bne_iff_ne]; exact fun h0 => h3 x hx (Nat.dvd_of_mod_eq_zero h0)
 
-private theorem succProd_cons (y : ℕ) (X : List ℕ) : succProd (y :: X) = (y + 1) * succProd X := by
-  unfold succProd; rw [List.map_cons, List.prod_cons]
+private theorem succProd_cons (y : ℕ) (X : List ℕ) : sp (y :: X) = (y + 1) * sp X := by
+  unfold sp; rw [List.map_cons, List.prod_cons]
 
-private theorem succProd_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, (x + 1) = succProd X :=
+private theorem succProd_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, (x + 1) = sp X :=
   List.prod_toFinset _ hn
 
 private theorem prod_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, x = X.prod := by
@@ -656,7 +656,7 @@ private theorem prod_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, x 
 
 private theorem prod_mul_dvd {P : Finset ℕ} {X : List ℕ} (hXP : ∀ x ∈ X, x ∈ P) (hn : X.Nodup)
     {T : Finset ℕ} (hT : T ⊆ P) (hTX : ∀ q ∈ T, q ∉ X) :
-    (∏ q ∈ T, (q + 1)) * succProd X ∣ ∏ p ∈ P, (p + 1) := by
+    (∏ q ∈ T, (q + 1)) * sp X ∣ ∏ p ∈ P, (p + 1) := by
   have hdisj : Disjoint T X.toFinset :=
     Finset.disjoint_left.mpr fun q hq hqX => hTX q hq (List.mem_toFinset.mp hqX)
   rw [← succProd_eq hn, ← Finset.prod_union hdisj]
@@ -667,8 +667,8 @@ private theorem pow_mul_dvd {a b s : ℕ} (hab : a ≤ b) (h : 625 ∣ 5 ^ a * s
     625 ∣ 5 ^ b * s :=
   h.trans (Nat.mul_dvd_mul_right (pow_dvd_pow 5 hab) s)
 
-private theorem ledgerGo_spec (S : ℕ) : ∀ (k r c : ℕ), ¬ 625 ∣ 5 ^ c * S → c ≤ r + k → c ≤ ledgerGo S k r
-  | 0, r, c, _, hc => by have h0 : ledgerGo S 0 r = r := rfl; rw [h0]; omega
+private theorem ledgerGo_spec (S : ℕ) : ∀ (k r c : ℕ), ¬ 625 ∣ 5 ^ c * S → c ≤ r + k → c ≤ lgo S k r
+  | 0, r, c, _, hc => by have h0 : lgo S 0 r = r := rfl; rw [h0]; omega
   | k + 1, r, c, h, hc => by
     rw [ledgerGo_succ]
     cases hb : Nat.beq (5 ^ (r + 1) * S % 625) 0
@@ -676,7 +676,7 @@ private theorem ledgerGo_spec (S : ℕ) : ∀ (k r c : ℕ), ¬ 625 ∣ 5 ^ c * 
     · rw [cond_true]; by_contra hlt
       exact h (pow_mul_dvd (by omega) (Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hb)))
 
-private theorem ledger_spec {S c : ℕ} (h : ¬ 625 ∣ 5 ^ c * S) : c ≤ ledgerLeftA S := by
+private theorem ledger_spec {S c : ℕ} (h : ¬ 625 ∣ 5 ^ c * S) : c ≤ lft S := by
   refine ledgerGo_spec S 3 0 c h ?_
   by_contra hlt
   have h4 : 5 ^ 4 ∣ 5 ^ c := pow_dvd_pow 5 (by omega)
@@ -684,7 +684,7 @@ private theorem ledger_spec {S c : ℕ} (h : ¬ 625 ∣ 5 ^ c * S) : c ≤ ledge
 
 -- Mersenne lower bound up to 2^61 - 1.
 
-private def mersWitness (k : ℕ) : ℕ :=
+private def mw (k : ℕ) : ℕ :=
   match k with
   | 4 => 3 | 6 => 3 | 8 => 3 | 9 => 7 | 10 => 3 | 11 => 23 | 12 => 3
   | 14 => 3 | 15 => 7 | 16 => 3 | 18 => 3 | 20 => 3 | 21 => 7 | 22 => 3
@@ -700,7 +700,7 @@ private theorem mers_exp_valid (k : ℕ) (hk : k < 61) (hp : (2 ^ k - 1).Prime) 
     k = 2 ∨ k = 3 ∨ k = 5 ∨ k = 7 ∨ k = 13 ∨ k = 17 ∨ k = 19 ∨ k = 31 := by
   have hchk : ∀ i : Fin 61,
       (i.1 = 2 ∨ i.1 = 3 ∨ i.1 = 5 ∨ i.1 = 7 ∨ i.1 = 13 ∨ i.1 = 17 ∨ i.1 = 19 ∨ i.1 = 31) ∨
-      i.1 ≤ 1 ∨ (1 < mersWitness i.1 ∧ mersWitness i.1 < 2 ^ i.1 - 1 ∧ (2 ^ i.1 - 1) % mersWitness i.1 = 0) := by
+      i.1 ≤ 1 ∨ (1 < mw i.1 ∧ mw i.1 < 2 ^ i.1 - 1 ∧ (2 ^ i.1 - 1) % mw i.1 = 0) := by
     decide +kernel
   rcases hchk ⟨k, hk⟩ with h | h | ⟨h1, h2, h3⟩
   · exact h
@@ -711,8 +711,8 @@ private theorem mers_exp_valid (k : ℕ) (hk : k < 61) (hp : (2 ^ k - 1).Prime) 
     · exact absurd he (by omega)
     · exact absurd he (by omega)
 
-private theorem nextMers_ge (N : ℕ) : N ≤ nextMers N := by
-  unfold nextMers
+private theorem nextMers_ge (N : ℕ) : N ≤ nm N := by
+  unfold nm
   cases h1 : Nat.ble N 3
   · rw [cond_false]; cases h2 : Nat.ble N 7
     · rw [cond_false]; cases h3 : Nat.ble N 31
@@ -735,8 +735,8 @@ private theorem nextMers_ge (N : ℕ) : N ≤ nextMers N := by
 
 private theorem nextMers_le_of_mem {N q : ℕ} (hqN : N ≤ q)
     (hq : q = 3 ∨ q = 7 ∨ q = 31 ∨ q = 127 ∨ q = 8191 ∨ q = 131071 ∨ q = 524287 ∨ q = 2147483647 ∨ 2305843009213693951 ≤ q) :
-    nextMers N ≤ q := by
-  unfold nextMers
+    nm N ≤ q := by
+  unfold nm
   cases h1 : Nat.ble N 3
   · have := ble_false.mp h1; rw [cond_false]; cases h2 : Nat.ble N 7
     · have := ble_false.mp h2; rw [cond_false]; cases h3 : Nat.ble N 31
@@ -758,7 +758,7 @@ private theorem nextMers_le_of_mem {N q : ℕ} (hqN : N ≤ q)
   · rw [cond_true]; omega
 
 private theorem mersenne_ge_nextMers {q N k : ℕ} (hq : q.Prime) (hqN : N ≤ q) (hk : q + 1 = 2 ^ k) :
-    nextMers N ≤ q := by
+    nm N ≤ q := by
   refine nextMers_le_of_mem hqN ?_
   by_cases h61 : 61 ≤ k
   · right; right; right; right; right; right; right; right
@@ -768,9 +768,9 @@ private theorem mersenne_ge_nextMers {q N k : ℕ} (hq : q.Prime) (hqN : N ≤ q
     rw [hqeq] at hq
     rcases mers_exp_valid k (by omega) hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num at hqeq <;> omega
 
--- Per-open-prime minChildFast lower bound.
+-- Per-open-prime mcf lower bound.
 
-private theorem align3_ge (step q1 : ℕ) : q1 ≤ align3 step q1 := by
+private theorem align3_ge (step q1 : ℕ) : q1 ≤ al3 step q1 := by
   rw [align3_eq]
   cases Nat.beq (q1 % 3) 2
   · rw [cond_false]
@@ -779,7 +779,7 @@ private theorem align3_ge (step q1 : ℕ) : q1 ≤ align3 step q1 := by
     · rw [cond_true]; omega
   · rw [cond_true]
 
-private theorem minChildFast_ge {N c : ℕ} {c3 : Bool} (hc : 0 < c) : N ≤ minChildFast N c c3 := by
+private theorem minChildFast_ge {N c : ℕ} {c3 : Bool} (hc : 0 < c) : N ≤ mcf N c c3 := by
   rw [minChildFast_eq]
   have hs2 : 0 < 2 * c := by omega
   have hq0 : N + 1 ≤ (N + 2 * c) / (2 * c) * (2 * c) := by
@@ -793,7 +793,7 @@ private theorem minChildFast_ge {N c : ℕ} {c3 : Bool} (hc : 0 < c) : N ≤ min
     omega
 
 private theorem align3_le {step q0 T : ℕ} (hstep : step % 3 ≠ 0) (hd : step ∣ T) (hd0 : step ∣ q0)
-    (hle : q0 ≤ T) (hT3 : T % 3 = 2) : align3 step q0 ≤ T := by
+    (hle : q0 ≤ T) (hT3 : T % 3 = 2) : al3 step q0 ≤ T := by
   obtain ⟨a, rfl⟩ := hd0
   obtain ⟨b, rfl⟩ := hd
   have hs : 0 < step := by omega
@@ -825,7 +825,7 @@ private theorem align3_le {step q0 T : ℕ} (hstep : step % 3 ≠ 0) (hd : step 
 private theorem minChildFast_le {N c q : ℕ} {c3 : Bool} (hc : c.Prime) (hc2 : c ≠ 2)
     (hq : q.Prime) (hq2 : q ≠ 2) (hNq : N ≤ q) (hcd : c ∣ q + 1)
     (hc3q : c3 = true → q ≠ 3 ∧ ¬ 3 ∣ q + 1) :
-    minChildFast N c c3 ≤ q := by
+    mcf N c c3 ≤ q := by
   have h2q : 2 ∣ q + 1 := by
     rcases hq.eq_two_or_odd with h | h
     · exact absurd h hq2
@@ -860,12 +860,12 @@ private theorem minChildFast_le {N c q : ℕ} {c3 : Bool} (hc : c.Prime) (hc2 : 
     omega
 
 private theorem openRatioFast_eq (N : ℕ) (c3 : Bool) : ∀ (L : List (ℕ × ℕ)) (num den : ℕ),
-    (openRatioFast N c3 L num den).1 = num * (L.map (fun e => minChildFast N e.1 c3 + 1)).prod ∧
-    (openRatioFast N c3 L num den).2 = den * (L.map (fun e => minChildFast N e.1 c3 - 1)).prod
+    (orf N c3 L num den).1 = num * (L.map (fun e => mcf N e.1 c3 + 1)).prod ∧
+    (orf N c3 L num den).2 = den * (L.map (fun e => mcf N e.1 c3 - 1)).prod
   | [], num, den => by simp [openRatioFast_nil]
   | e :: t, num, den => by
     rw [openRatioFast_cons]
-    obtain ⟨h1, h2⟩ := openRatioFast_eq N c3 t (num * (minChildFast N e.1 c3 + 1)) (den * (minChildFast N e.1 c3 - 1))
+    obtain ⟨h1, h2⟩ := openRatioFast_eq N c3 t (num * (mcf N e.1 c3 + 1)) (den * (mcf N e.1 c3 - 1))
     simp only [List.map_cons, List.prod_cons]
     exact ⟨by rw [h1]; ring, by rw [h2]; ring⟩
 
@@ -884,8 +884,8 @@ private theorem pow_unique {N w a i : ℕ} (h1 : N < 2 ^ a * w) (h2 : 2 ^ a * w 
 
 private theorem stepP_inv {N c pc w pw k : ℕ} (hpw : ∃ a, pw = 2 ^ a) (h1 : N < pw * w) (h2 : pw * w ≤ 2 * N)
     (hk : pc = 2 ^ k) (hk1 : pc ≤ c) (hk2 : c < 2 * pc) (hcw : c * w ≤ N) :
-    (∃ a', stepP N (c * w) pc pw = 2 ^ a') ∧ N < stepP N (c * w) pc pw * (c * w) ∧
-      stepP N (c * w) pc pw * (c * w) ≤ 2 * N := by
+    (∃ a', stp N (c * w) pc pw = 2 ^ a') ∧ N < stp N (c * w) pc pw * (c * w) ∧
+      stp N (c * w) pc pw * (c * w) ≤ 2 * N := by
   obtain ⟨a, rfl⟩ := hpw
   subst hk
   have hka : k < a := by
@@ -914,54 +914,54 @@ private theorem stepP_inv {N c pc w pw k : ℕ} (hpw : ∃ a, pw = 2 ^ a) (h1 : 
   · rw [cond_true]; exact ⟨⟨b + 1, rfl⟩, lt_of_lt_of_le h1 hlow, Nat.le_of_ble_eq_true hg⟩
 
 private theorem acc_sub_emitLeaf (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ) (v : ℕ) (h : v ∈ acc) :
-    v ∈ emitLeaf N c3 w pw acc := by
+    v ∈ el N c3 w pw acc := by
   rw [emitLeaf_eq]
   cases (Nat.blt N (pw * w) && Nat.blt (pw * w) (2 * N))
   · rw [cond_false]; exact h
   · rw [cond_true]
-    cases cheapDead c3 (pw * w - 1)
+    cases cd c3 (pw * w - 1)
     · rw [cond_false]; exact List.mem_cons_of_mem _ h
     · rw [cond_true]; exact h
 
-private theorem emitLeaf_bounds (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ) (v : ℕ)
-    (h : v ∈ emitLeaf N c3 w pw acc) : v ∈ acc ∨ (N ≤ v ∧ v + 1 < 2 * N) := by
+private theorem elb (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ) (v : ℕ)
+    (h : v ∈ el N c3 w pw acc) : v ∈ acc ∨ (N ≤ v ∧ v + 1 < 2 * N) := by
   rw [emitLeaf_eq] at h
   cases hb : (Nat.blt N (pw * w) && Nat.blt (pw * w) (2 * N))
   · rw [hb, cond_false] at h; exact Or.inl h
   · rw [hb, cond_true] at h
     rw [Bool.and_eq_true, Nat.blt_eq, Nat.blt_eq] at hb
-    cases hd : cheapDead c3 (pw * w - 1)
+    cases hd : cd c3 (pw * w - 1)
     · rw [hd, cond_false] at h
       rcases List.mem_cons.mp h with rfl | h
       · right; omega
       · exact Or.inl h
     · rw [hd, cond_true] at h; exact Or.inl h
 
-private theorem acc_sub_genInc (N : ℕ) (c3 : Bool) : ∀ (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : List ℕ) (v : ℕ),
-    v ∈ acc → v ∈ genInc N c3 t w pw acc
+private theorem asgi (N : ℕ) (c3 : Bool) : ∀ (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : List ℕ) (v : ℕ),
+    v ∈ acc → v ∈ gi N c3 t w pw acc
   | [], w, pw, acc, v, h => by rw [genInc_nil]; exact acc_sub_emitLeaf N c3 w pw acc v h
   | e :: t, w, pw, acc, v, h => by
     rw [genInc_cons]
     cases Nat.ble (e.1 * w) N
     · rw [cond_false]; exact acc_sub_emitLeaf N c3 w pw acc v h
-    · rw [cond_true]; exact acc_sub_genInc N c3 t _ _ _ v (acc_sub_genInc N c3 t w pw acc v h)
+    · rw [cond_true]; exact asgi N c3 t _ _ _ v (asgi N c3 t w pw acc v h)
 
-private theorem genInc_bounds (N : ℕ) (c3 : Bool) : ∀ (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : List ℕ) (v : ℕ),
-    v ∈ genInc N c3 t w pw acc → v ∈ acc ∨ (N ≤ v ∧ v + 1 < 2 * N)
-  | [], w, pw, acc, v, h => by rw [genInc_nil] at h; exact emitLeaf_bounds N c3 w pw acc v h
+private theorem gib (N : ℕ) (c3 : Bool) : ∀ (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : List ℕ) (v : ℕ),
+    v ∈ gi N c3 t w pw acc → v ∈ acc ∨ (N ≤ v ∧ v + 1 < 2 * N)
+  | [], w, pw, acc, v, h => by rw [genInc_nil] at h; exact elb N c3 w pw acc v h
   | e :: t, w, pw, acc, v, h => by
     rw [genInc_cons] at h
     cases hb : Nat.ble (e.1 * w) N
-    · rw [hb, cond_false] at h; exact emitLeaf_bounds N c3 w pw acc v h
+    · rw [hb, cond_false] at h; exact elb N c3 w pw acc v h
     · rw [hb, cond_true] at h
-      rcases genInc_bounds N c3 t _ _ _ v h with h | h
-      · exact genInc_bounds N c3 t w pw acc v h
+      rcases gib N c3 t _ _ _ v h with h | h
+      · exact gib N c3 t w pw acc v h
       · exact Or.inr h
 
 private theorem mem_emitLeaf (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ) {a T i : ℕ}
     (ha : pw = 2 ^ a) (h1 : N < pw * w) (h2 : pw * w ≤ 2 * N)
-    (hT : T = 2 ^ i * w) (hNT : N < T) (hT2 : T < 2 * N) (hcd : cheapDead c3 (T - 1) = false) :
-    T - 1 ∈ emitLeaf N c3 w pw acc := by
+    (hT : T = 2 ^ i * w) (hNT : N < T) (hT2 : T < 2 * N) (hcd : cd c3 (T - 1) = false) :
+    T - 1 ∈ el N c3 w pw acc := by
   have hEq : pw * w = T := by
     rw [ha, hT]; rw [ha] at h1 h2; rw [hT] at hNT hT2; exact pow_unique h1 h2 hNT hT2
   have hg : (Nat.blt N T && Nat.blt T (2 * N)) = true := by
@@ -969,13 +969,13 @@ private theorem mem_emitLeaf (N : ℕ) (c3 : Bool) (w pw : ℕ) (acc : List ℕ)
   rw [emitLeaf_eq, hEq, hg, cond_true, hcd, cond_false]
   exact List.mem_cons_self
 
-private theorem mem_genInc (N : ℕ) (c3 : Bool) : ∀ (t : List (ℕ × ℕ)),
+private theorem mgi (N : ℕ) (c3 : Bool) : ∀ (t : List (ℕ × ℕ)),
     (∀ e ∈ t, e.1.Prime ∧ ∃ k, e.2 = 2 ^ k ∧ e.2 ≤ e.1 ∧ e.1 < 2 * e.2) →
     (t.map Prod.fst).Pairwise (· < ·) →
     ∀ (w pw : ℕ) (acc : List ℕ), (∃ a, pw = 2 ^ a) → N < pw * w → pw * w ≤ 2 * N →
     ∀ d : ℕ, d ∣ (t.map Prod.fst).prod → d * w ≤ N →
     ∀ (T i : ℕ), T = 2 ^ i * (d * w) → N < T → T < 2 * N →
-    cheapDead c3 (T - 1) = false → T - 1 ∈ genInc N c3 t w pw acc
+    cd c3 (T - 1) = false → T - 1 ∈ gi N c3 t w pw acc
   | [], _, _, w, pw, acc, ⟨a, ha⟩, h1, h2, d, hd, _, T, i, hT, hNT, hT2, hcd => by
     rw [List.map_nil, List.prod_nil, Nat.dvd_one] at hd; subst hd; rw [one_mul] at hT
     rw [genInc_nil]
@@ -1017,45 +1017,45 @@ private theorem mem_genInc (N : ℕ) (c3 : Bool) : ∀ (t : List (ℕ × ℕ)),
         have hd' : d' ∣ (t.map Prod.fst).prod := Nat.dvd_of_mul_dvd_mul_left he.1.pos hd
         obtain ⟨k, hk, hk1, hk2⟩ := he.2
         obtain ⟨hpw', h1', h2'⟩ := stepP_inv hpw h1 h2 hk hk1 hk2 hcw_le
-        refine mem_genInc N c3 t ht hsrt.2 (e.1 * w) (stepP N (e.1 * w) e.2 pw) _ hpw' h1' h2' d' hd' ?_ T i ?_ hNT hT2 hcd
+        refine mgi N c3 t ht hsrt.2 (e.1 * w) (stp N (e.1 * w) e.2 pw) _ hpw' h1' h2' d' hd' ?_ T i ?_ hNT hT2 hcd
         · have e2 : d' * (e.1 * w) = e.1 * d' * w := by ring
           rw [e2]; exact hle
         · rw [hT]; ring
       · have hcop : Nat.Coprime d e.1 := ((Nat.Prime.coprime_iff_not_dvd he.1).mpr hcd').symm
         rw [mul_comm] at hd
         have hd' : d ∣ (t.map Prod.fst).prod := Nat.Coprime.dvd_of_dvd_mul_right hcop hd
-        have ih := mem_genInc N c3 t ht hsrt.2 w pw acc hpw h1 h2 d hd' hle T i hT hNT hT2 hcd
-        exact acc_sub_genInc N c3 t _ _ _ _ ih
+        have ih := mgi N c3 t ht hsrt.2 w pw acc hpw h1 h2 d hd' hle T i hT hNT hT2 hcd
+        exact asgi N c3 t _ _ _ _ ih
 
-private theorem acc_sub_genZ (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ) : ∀ (k w pw : ℕ) (acc : List ℕ) (v : ℕ),
-    v ∈ acc → v ∈ genZ N c3 OQ S k w pw acc
+private theorem asgz (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ) : ∀ (k w pw : ℕ) (acc : List ℕ) (v : ℕ),
+    v ∈ acc → v ∈ gz N c3 OQ S k w pw acc
   | 0, _, _, _, _, h => h
   | k + 1, w, pw, acc, v, h => by
     rw [genZ_succ]
     cases (Nat.ble w N && !(Nat.beq (w * S % 625) 0))
     · rw [cond_false]; exact h
-    · rw [cond_true]; exact acc_sub_genZ N c3 OQ S k _ _ _ v (acc_sub_genInc N c3 OQ w pw acc v h)
+    · rw [cond_true]; exact asgz N c3 OQ S k _ _ _ v (asgi N c3 OQ w pw acc v h)
 
-private theorem genZ_bounds (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ) : ∀ (k w pw : ℕ) (acc : List ℕ) (v : ℕ),
-    v ∈ genZ N c3 OQ S k w pw acc → v ∈ acc ∨ (N ≤ v ∧ v + 1 < 2 * N)
+private theorem gzb (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ) : ∀ (k w pw : ℕ) (acc : List ℕ) (v : ℕ),
+    v ∈ gz N c3 OQ S k w pw acc → v ∈ acc ∨ (N ≤ v ∧ v + 1 < 2 * N)
   | 0, _, _, _, _, h => Or.inl h
   | k + 1, w, pw, acc, v, h => by
     rw [genZ_succ] at h
     cases hb : (Nat.ble w N && !(Nat.beq (w * S % 625) 0))
     · rw [hb, cond_false] at h; exact Or.inl h
     · rw [hb, cond_true] at h
-      rcases genZ_bounds N c3 OQ S k _ _ _ v h with h | h
-      · exact genInc_bounds N c3 OQ w pw acc v h
+      rcases gzb N c3 OQ S k _ _ _ v h with h | h
+      · exact gib N c3 OQ w pw acc v h
       · exact Or.inr h
 
-private theorem mem_genZ (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ)
+private theorem mgz (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ)
     (hOQ : ∀ e ∈ OQ, e.1.Prime ∧ ∃ k, e.2 = 2 ^ k ∧ e.2 ≤ e.1 ∧ e.1 < 2 * e.2)
     (hOQs : (OQ.map Prod.fst).Pairwise (· < ·)) :
     ∀ (k w pw : ℕ) (acc : List ℕ), (∃ a, pw = 2 ^ a) → N < pw * w → pw * w ≤ 2 * N →
     ∀ (j d : ℕ), j < k → d ∣ (OQ.map Prod.fst).prod → 5 ^ j * w * d ≤ N →
     ¬ 625 ∣ 5 ^ j * w * S →
     ∀ (T i : ℕ), T = 2 ^ i * (5 ^ j * w * d) → N < T → T < 2 * N →
-    cheapDead c3 (T - 1) = false → T - 1 ∈ genZ N c3 OQ S k w pw acc
+    cd c3 (T - 1) = false → T - 1 ∈ gz N c3 OQ S k w pw acc
   | 0, _, _, _, _, _, _, _, _, hj, _, _, _, _, _, _, _, _, _ => absurd hj (Nat.not_lt_zero _)
   | k + 1, w, pw, acc, hpw, h1, h2, j, d, hj, hd, hle, hled, T, i, hT, hNT, hT2, hcd => by
     have hd0 : 0 < d := by
@@ -1078,15 +1078,15 @@ private theorem mem_genZ (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ
     rw [genZ_succ, hguard, cond_true]
     rcases j with _ | j
     · rw [pow_zero, one_mul] at hle hT
-      have hm := mem_genInc N c3 OQ hOQ hOQs w pw acc hpw h1 h2 d hd (by rw [mul_comm]; exact hle) T i
+      have hm := mgi N c3 OQ hOQ hOQs w pw acc hpw h1 h2 d hd (by rw [mul_comm]; exact hle) T i
         (by rw [hT]; ring) hNT hT2 hcd
-      exact acc_sub_genZ N c3 OQ S k _ _ _ _ hm
+      exact asgz N c3 OQ S k _ _ _ _ hm
     · have h5w : 5 * w ≤ N := by
         have h3 : 5 * w ≤ 5 ^ (j + 1) * w :=
           Nat.mul_le_mul_right w (by rw [pow_succ]; exact Nat.le_mul_of_pos_left 5 (by positivity))
         exact (h3.trans (Nat.le_mul_of_pos_right _ hd0)).trans hle
       obtain ⟨hpw', h1', h2'⟩ := stepP_inv hpw h1 h2 (c := 5) (pc := 4) (k := 2) (by norm_num) (by norm_num) (by norm_num) h5w
-      refine mem_genZ N c3 OQ S hOQ hOQs k (5 * w) (stepP N (5 * w) 4 pw) _ hpw' h1' h2' j d (by omega) hd ?_ ?_ T i ?_ hNT hT2 hcd
+      refine mgz N c3 OQ S hOQ hOQs k (5 * w) (stp N (5 * w) 4 pw) _ hpw' h1' h2' j d (by omega) hd ?_ ?_ T i ?_ hNT hT2 hcd
       · have e : 5 ^ j * (5 * w) * d = 5 ^ (j + 1) * w * d := by rw [pow_succ]; ring
         rw [e]; exact hle
       · have e : 5 ^ j * (5 * w) * S = 5 ^ (j + 1) * w * S := by rw [pow_succ]; ring
@@ -1096,7 +1096,7 @@ private theorem mem_genZ (N : ℕ) (c3 : Bool) (OQ : List (ℕ × ℕ)) (S : ℕ
 private theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu : ℕ} {c3 : Bool}
     {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi : ℕ} (b : Base P X N PN fu c3 F OQ S Pi)
     (hcl : ∀ p ∈ P, p < N → p ∈ X) {p : ℕ} (hp : p ∈ P) (hpN : ¬ p < N) (hp2 : p + 1 < 2 * N)
-    (hpX : p ∉ X) : p ∈ genZ N c3 OQ S 4 1 (2 * PN) [] := by
+    (hpX : p ∉ X) : p ∈ gz N c3 OQ S 4 1 (2 * PN) [] := by
   have hpp := (C.hP p hp).1
   have hp2' := (C.hP p hp).2
   have hpodd : p % 2 = 1 := by
@@ -1142,7 +1142,7 @@ private theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
     omega
   have hled : ¬ 625 ∣ 5 ^ j * 1 * S := fun h2 => by
     rw [mul_one, b.hS] at h2
-    have h3 : 5 ^ j * succProd X ∣ (p + 1) * succProd X := Nat.mul_dvd_mul_right hjdvd _
+    have h3 : 5 ^ j * sp X ∣ (p + 1) * sp X := Nat.mul_dvd_mul_right hjdvd _
     have h4 := prod_mul_dvd b.xP b.nd (T := {p}) (Finset.singleton_subset_iff.mpr hp)
       (fun q hq => (Finset.mem_singleton.mp hq) ▸ hpX)
     rw [Finset.prod_singleton] at h4
@@ -1150,16 +1150,16 @@ private theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
   obtain ⟨kp, hkp⟩ := b.pn
   have hOQ : ∀ e ∈ OQ, e.1.Prime ∧ ∃ k, e.2 = 2 ^ k ∧ e.2 ≤ e.1 ∧ e.1 < 2 * e.2 := fun e he =>
     ⟨(C.hP e.1 (b.xP e.1 (b.oq e he).1)).1, (b.oq e he).2⟩
-  have hcd : cheapDead c3 ((p + 1) - 1) = false := by
+  have hcd : cd c3 ((p + 1) - 1) = false := by
     rw [Nat.add_sub_cancel]
     exact not_cheapDead hpp (fun hc3t => b.hc3 hc3t p hp hpX)
-  have hm := mem_genZ N c3 OQ S hOQ b.oqs 4 1 (2 * PN) [] ⟨kp + 1, by rw [hkp, pow_succ]; ring⟩
+  have hm := mgz N c3 OQ S hOQ b.oqs 4 1 (2 * PN) [] ⟨kp + 1, by rw [hkp, pow_succ]; ring⟩
     (by have := b.pn2; omega) (by have := b.pn1; omega) j d hjL hdD hwN hled (p + 1) i hpw (by omega) hp2 hcd
   simpa only [Nat.add_sub_cancel] using hm
 
 private theorem live_of_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu : ℕ} {c3 : Bool}
     {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi p : ℕ} (b : Base P X N PN fu c3 F OQ S Pi)
-    (hp : p ∈ P) (hp2 : p + 1 < 2 * N) (hd : deadFast fu c3 F p = true) : p ∈ X := by
+    (hp : p ∈ P) (hp2 : p + 1 < 2 * N) (hd : df fu c3 F p = true) : p ∈ X := by
   by_contra hpX
   rw [deadFast_eq, Bool.or_eq_true, Bool.or_eq_true, Bool.or_eq_true] at hd
   rcases hd with hc3 | hb | hm | hc
@@ -1180,7 +1180,7 @@ private theorem live_of_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List �
 
 private theorem up_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu : ℕ} {c3 : Bool}
     {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi : ℕ} (b : Base P X N PN fu c3 F OQ S Pi)
-    (hchk : upOkA Pi S = true) : False := by
+    (hchk : oka Pi S = true) : False := by
   have hXP := b.xP
   have hXn := b.nd
   rw [upOkA_eq, b.hPi, b.hS, Nat.ble_eq] at hchk
@@ -1192,20 +1192,20 @@ private theorem up_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} 
   have hQ : ∏ p ∈ P \ X.toFinset, p ≤ ∏ p ∈ P \ X.toFinset, (p + 1) :=
     Finset.prod_le_prod (fun i _ => Nat.zero_le _) (fun i _ => Nat.le_succ i)
   have hpos : 0 < ∏ p ∈ P \ X.toFinset, (p + 1) := Finset.prod_pos fun p _ => Nat.succ_pos p
-  have hSpos : 0 < succProd X := by
-    unfold succProd
+  have hSpos : 0 < sp X := by
+    unfold sp
     exact List.prod_pos (fun a ha => by obtain ⟨x, -, rfl⟩ := List.mem_map.mp ha; exact Nat.succ_pos x)
   have E := C.E
   rw [← h1, ← h2] at E
   have key : 2 ^ (m + 1) * 625 * ((∏ p ∈ P \ X.toFinset, p) * X.prod) <
-      (2 ^ m + 1) * 626 * ((∏ p ∈ P \ X.toFinset, (p + 1)) * succProd X) :=
+      (2 ^ m + 1) * 626 * ((∏ p ∈ P \ X.toFinset, (p + 1)) * sp X) :=
     calc 2 ^ (m + 1) * 625 * ((∏ p ∈ P \ X.toFinset, p) * X.prod)
         = 2 ^ m * ((∏ p ∈ P \ X.toFinset, p) * (1250 * X.prod)) := by ring
-      _ ≤ 2 ^ m * ((∏ p ∈ P \ X.toFinset, (p + 1)) * (626 * succProd X)) :=
+      _ ≤ 2 ^ m * ((∏ p ∈ P \ X.toFinset, (p + 1)) * (626 * sp X)) :=
           Nat.mul_le_mul_left _ (Nat.mul_le_mul hQ hchk)
-      _ < (2 ^ m + 1) * ((∏ p ∈ P \ X.toFinset, (p + 1)) * (626 * succProd X)) :=
+      _ < (2 ^ m + 1) * ((∏ p ∈ P \ X.toFinset, (p + 1)) * (626 * sp X)) :=
           Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self _) (Nat.mul_pos hpos (Nat.mul_pos (by norm_num) hSpos))
-      _ = (2 ^ m + 1) * 626 * ((∏ p ∈ P \ X.toFinset, (p + 1)) * succProd X) := by ring
+      _ = (2 ^ m + 1) * 626 * ((∏ p ∈ P \ X.toFinset, (p + 1)) * sp X) := by ring
   exact absurd E.symm (Nat.ne_of_lt key)
 
 private theorem balance_q {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -1224,14 +1224,14 @@ private theorem balance_q {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   rw [e]; field_simp; rw [pow_succ] at hcast; linarith
 
 private theorem weight_list : ∀ X : List ℕ, (∀ x ∈ X, 0 < x) →
-    (X.map (fun x : ℕ => 1 + 1 / (x : ℚ))).prod = (succProd X : ℚ) / (X.prod : ℚ)
-  | [], _ => by simp [succProd]
+    (X.map (fun x : ℕ => 1 + 1 / (x : ℚ))).prod = (sp X : ℚ) / (X.prod : ℚ)
+  | [], _ => by simp [sp]
   | x :: t, h => by
     have hx : (0 : ℚ) < x := by exact_mod_cast h x List.mem_cons_self
     have ht : (0 : ℚ) < (t.prod : ℚ) := by
       exact_mod_cast List.prod_pos (fun a ha => h a (List.mem_cons_of_mem _ ha))
     have ih := weight_list t (fun a ha => h a (List.mem_cons_of_mem _ ha))
-    unfold succProd at ih ⊢
+    unfold sp at ih ⊢
     rw [List.map_cons, List.prod_cons, ih, List.map_cons, List.prod_cons, List.prod_cons]
     push_cast; field_simp
 
@@ -1284,7 +1284,7 @@ private theorem final_ineq {S Pi N M r A B : ℕ} (hN : 5 ≤ N) (hM : 5 ≤ M) 
 
 private theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {winN lowN PN fu : ℕ} {c3 : Bool}
     {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi : ℕ} (b : Base P X winN PN fu c3 F OQ S Pi)
-    (hcl : ∀ p ∈ P, p < lowN → p ∈ X) (hchk : lowOkFast OQ S Pi lowN c3 = true) : False := by
+    (hcl : ∀ p ∈ P, p < lowN → p ∈ X) (hchk : lok OQ S Pi lowN c3 = true) : False := by
   have hXP := b.xP
   have hXn := b.nd
   rw [lowOkFast_eq] at hchk
@@ -1294,12 +1294,12 @@ private theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
   have hN5 : 5 ≤ lowN := Nat.le_of_ble_eq_true hN5b
   dsimp only at hchk
   rw [Nat.blt_eq] at hchk
-  let r := ledgerLeftA S
-  let M := nextMers lowN
+  let r := lft S
+  let M := nm lowN
   obtain ⟨hnum, hden⟩ := openRatioFast_eq lowN c3 OQ 1 1
   rw [one_mul] at hnum hden
-  change C_NUM * S * ((openRatioFast lowN c3 OQ 1 1).1 * ((lowN + 1) ^ r * (M + 1))) <
-    C_DEN * Pi * ((openRatioFast lowN c3 OQ 1 1).2 * ((lowN - 1) ^ r * (M - 3))) at hchk
+  change C_NUM * S * ((orf lowN c3 OQ 1 1).1 * ((lowN + 1) ^ r * (M + 1))) <
+    C_DEN * Pi * ((orf lowN c3 OQ 1 1).2 * ((lowN - 1) ^ r * (M - 3))) at hchk
   rw [hnum, hden] at hchk
   have hMge : lowN ≤ M := nextMers_ge lowN
   have hM5 : 5 ≤ M := le_trans hN5 hMge
@@ -1347,7 +1347,7 @@ private theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
   have hBN1 : (1 : ℚ) ≤ ((lowN : ℚ) + 1) / ((lowN : ℚ) - 1) := by
     have : (5 : ℚ) ≤ lowN := by exact_mod_cast hN5
     rw [le_div_iff₀ (by linarith)]; linarith
-  let mc := fun c : ℕ => minChildFast lowN c c3
+  let mc := fun c : ℕ => mcf lowN c c3
   have hmc_ge : ∀ c ∈ OQ.map Prod.fst, lowN ≤ mc c := fun c hc => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp hc
     exact minChildFast_ge (C.hP e.1 (hXP e.1 (b.oq e he).1)).1.pos
@@ -1417,7 +1417,7 @@ private theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
       ((OQ.map (fun e => mc e.1 + 1)).prod : ℚ) / ((OQ.map (fun e => mc e.1 - 1)).prod : ℚ) :=
     hprodA_le.trans (hprodA_img.le.trans (hprodA_sub.trans hprodA_list))
   have hledB : ¬ 625 ∣
-      5 ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 5 ∣ q + 1)).card * succProd X :=
+      5 ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 5 ∣ q + 1)).card * sp X :=
     fun hd => by
       have hsub : ∀ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 5 ∣ q + 1), q ∈ R := fun q hq =>
         (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
@@ -1494,14 +1494,14 @@ private theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
   rw [b.hS, b.hPi] at hfin
   have hm64 : (1 : ℚ) / 2 ^ m ≤ 1 / 2 ^ 64 :=
     one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) C.hm)
-  have hSq : (0 : ℚ) ≤ (succProd X : ℚ) / (X.prod : ℚ) := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  have hSq : (0 : ℚ) ≤ (sp X : ℚ) / (X.prod : ℚ) := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
   have hQle := hpath.trans hRbound
   have hQ0 : (0 : ℚ) ≤ ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ)) :=
     Finset.prod_nonneg fun p _ => by positivity
   have h1 : (1 + 1 / (2 : ℚ) ^ m) * (626 / 625) ≤ (1 + 1 / (2 : ℚ) ^ 64) * (626 / 625) :=
     mul_le_mul_of_nonneg_right (by linarith) (by norm_num)
-  have h2 : (succProd X : ℚ) / (X.prod : ℚ) * ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ)) ≤
-      (succProd X : ℚ) / (X.prod : ℚ) *
+  have h2 : (sp X : ℚ) / (X.prod : ℚ) * ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ)) ≤
+      (sp X : ℚ) / (X.prod : ℚ) *
         ((((OQ.map (fun e => mc e.1 + 1)).prod : ℚ) / ((OQ.map (fun e => mc e.1 - 1)).prod : ℚ)) *
           (((lowN : ℚ) + 1) / ((lowN : ℚ) - 1)) ^ r * (((M : ℚ) + 1) / ((M : ℚ) - 3))) :=
     mul_le_mul_of_nonneg_left hQle hSq
@@ -1511,11 +1511,11 @@ private theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
 
 -- Section 7. The search is sound.
 
-private theorem win_of_inv {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu : ℕ} {c3 : Bool}
+private theorem woi {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN fu : ℕ} {c3 : Bool}
     {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi : ℕ} (hN : 1 ≤ N) (i : Inv P X N PN fu c3 F OQ S Pi) :
-    Win P X N N PN fu c3 F OQ S Pi (isort (genZ N c3 OQ S 4 1 (2 * PN) [])) := by
-  have hbnd : ∀ v ∈ isort (genZ N c3 OQ S 4 1 (2 * PN) []), N ≤ v ∧ v + 1 < 2 * N := fun v hv => by
-    rcases genZ_bounds N c3 OQ S _ _ _ _ v ((mem_isort _ v).mp hv) with h | h
+    Win P X N N PN fu c3 F OQ S Pi (iz (gz N c3 OQ S 4 1 (2 * PN) [])) := by
+  have hbnd : ∀ v ∈ iz (gz N c3 OQ S 4 1 (2 * PN) []), N ≤ v ∧ v + 1 < 2 * N := fun v hv => by
+    rcases gzb N c3 OQ S _ _ _ _ v ((mem_isort _ v).mp hv) with h | h
     · exact absurd h List.not_mem_nil
     · exact h
   refine ⟨i.base, fun p hp hp2 => ?_, fun x hx => ?_, fun v hv hvX => i.fge v hvX (hbnd v hv).1,
@@ -1531,8 +1531,8 @@ private theorem win_of_inv {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List �
 
 private theorem adv_inv {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {winN lowN PN fu : ℕ} {c3 : Bool}
     {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi : ℕ} {l : List ℕ} (hN : 1 ≤ winN)
-    (w : Win P X winN lowN PN fu c3 F OQ S Pi l) (hall : ∀ v ∈ l, deadFast fu c3 F v = true) :
-    Inv P X (advN winN) (advP PN (advN winN)) (advFu fu (advN winN)) c3 (keepGe (advN winN) F) OQ S Pi := by
+    (w : Win P X winN lowN PN fu c3 F OQ S Pi l) (hall : ∀ v ∈ l, df fu c3 F v = true) :
+    Inv P X (avn winN) (avp PN (avn winN)) (avf fu (avn winN)) c3 (kg (avn winN) F) OQ S Pi := by
   have b := w.base
   obtain ⟨kp, hkp⟩ := b.pn
   have hp1 := b.pn1
@@ -1568,7 +1568,7 @@ private theorem adv_inv {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} 
 private theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {winN lowN PN fu : ℕ} {c3 : Bool}
     {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi : ℕ} {pre r : List ℕ} {y : ℕ}
     (w : Win P X winN lowN PN fu c3 F OQ S Pi (pre ++ y :: r))
-    (hpre : ∀ v ∈ pre, deadFast fu c3 F v = true) (hy : deadFast fu c3 F y = false) (hyP : y ∈ P) :
+    (hpre : ∀ v ∈ pre, df fu c3 F v = true) (hy : df fu c3 F y = false) (hyP : y ∈ P) :
     Win P (y :: X) winN (y + 1) PN fu (c3 || Nat.beq ((y + 1) % 3) 0) F
       (consO y PN (keepO (y + 1) OQ)) ((y + 1) * S) (y * Pi)
       (keepR y (Nat.gcd (y + 1) Pi) ((y + 1) * S) r) := by
@@ -1587,7 +1587,7 @@ private theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
     · exact hyP
     · exact b.xP x hx
   have hnd' : (y :: X).Nodup := List.nodup_cons.mpr ⟨hyX, b.nd⟩
-  have hS' : (y + 1) * S = succProd (y :: X) := by rw [succProd_cons, b.hS]
+  have hS' : (y + 1) * S = sp (y :: X) := by rw [succProd_cons, b.hS]
   obtain ⟨kp, hkp⟩ := b.pn
   have hp1 := b.pn1
   have hp2 := b.pn2
@@ -1600,7 +1600,7 @@ private theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
     cases hcl : isClosed y
     · rw [hcl, cond_false] at he
       rcases (mem_snocO _ _ e).mp he with he | rfl
-      · have h1 := ((mem_keepO _ OQ e).mp he).1
+      · have h1 := ((mko _ OQ e).mp he).1
         exact ⟨List.mem_cons_of_mem _ (b.oq e h1).1, (b.oq e h1).2⟩
       · refine ⟨List.mem_cons_self, ?_⟩
         cases hb : Nat.ble (2 * PN) y
@@ -1608,13 +1608,13 @@ private theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
         · rw [cond_true]; have := Nat.le_of_ble_eq_true hb
           exact ⟨kp + 1, by rw [hkp, pow_succ]; ring, this, by omega⟩
     · rw [hcl, cond_true] at he
-      have h1 := ((mem_keepO _ OQ e).mp he).1
+      have h1 := ((mko _ OQ e).mp he).1
       exact ⟨List.mem_cons_of_mem _ (b.oq e h1).1, (b.oq e h1).2⟩
   · rw [consO_eq]
     cases isClosed y
     · rw [cond_false]
       exact sorted_snocO _ _ (sorted_keepO (y + 1) OQ b.oqs)
-        (fun x hx => lt_of_lt_of_le (w.oqlt x ((mem_keepO _ OQ x).mp hx).1) hyN)
+        (fun x hx => lt_of_lt_of_le (w.oqlt x ((mko _ OQ x).mp hx).1) hyN)
     · rw [cond_true]; exact sorted_keepO (y + 1) OQ b.oqs
   · obtain ⟨hcm, hcc, hcd⟩ := mem_opens_iff.mp hc
     rw [consO_eq]
@@ -1625,7 +1625,7 @@ private theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
         mem_opens_iff.mpr ⟨hcX, hcc, fun x hx => hcd x (List.mem_cons_of_mem _ hx)⟩
       obtain ⟨e, he, hec⟩ := b.op c hop
       have hk : e ∈ keepO (y + 1) OQ :=
-        (mem_keepO _ OQ e).mpr ⟨he, by rw [hec]; exact hcd y List.mem_cons_self⟩
+        (mko _ OQ e).mpr ⟨he, by rw [hec]; exact hcd y List.mem_cons_self⟩
       cases isClosed y
       · rw [cond_false]; exact ⟨e, (mem_snocO _ _ e).mpr (Or.inl hk), hec⟩
       · rw [cond_true]; exact ⟨e, hk, hec⟩
@@ -1699,15 +1699,15 @@ private theorem incl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
     cases hcl : isClosed y
     · rw [hcl, cond_false] at he
       rcases (mem_snocO _ _ e).mp he with he | rfl
-      · exact lt_of_lt_of_le (w.oqlt e ((mem_keepO _ OQ e).mp he).1) (by omega)
+      · exact lt_of_lt_of_le (w.oqlt e ((mko _ OQ e).mp he).1) (by omega)
       · exact Nat.lt_succ_self y
     · rw [hcl, cond_true] at he
-      exact lt_of_lt_of_le (w.oqlt e ((mem_keepO _ OQ e).mp he).1) (by omega)
+      exact lt_of_lt_of_le (w.oqlt e ((mko _ OQ e).mp he).1) (by omega)
 
 private theorem excl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {winN lowN PN fu : ℕ} {c3 : Bool}
     {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi : ℕ} {pre r : List ℕ} {y : ℕ}
     (w : Win P X winN lowN PN fu c3 F OQ S Pi (pre ++ y :: r))
-    (hpre : ∀ v ∈ pre, deadFast fu c3 F v = true) (hyP : y ∉ P) :
+    (hpre : ∀ v ∈ pre, df fu c3 F v = true) (hyP : y ∉ P) :
     Win P X winN (y + 1) PN fu (c3 || Nat.beq y 3) F OQ S Pi r := by
   have b := w.base
   have hyl : y ∈ pre ++ y :: r := List.mem_append.mpr (Or.inr List.mem_cons_self)
@@ -1742,7 +1742,7 @@ private theorem excl_win {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ}
         · have := hsr.1 p h; omega
 
 
-private theorem not_mem_P_of_not_dvd_Pi {P : Finset ℕ}
+private theorem nmp {P : Finset ℕ}
     {X : List ℕ} {N PN fu : ℕ} {c3 : Bool} {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi p : ℕ}
     (i : Inv P X N PN fu c3 F OQ S Pi) (hpN : p < N) (hnd : ¬ p ∣ Pi) : p ∉ P := fun hpP =>
   hnd (i.base.hPi ▸ List.dvd_prod (i.cl p hpP hpN))
@@ -1750,15 +1750,15 @@ private theorem not_mem_P_of_not_dvd_Pi {P : Finset ℕ}
 
 private theorem missIn_sound {P : Finset ℕ} {X : List ℕ} {N PN fu : ℕ} {c3 : Bool}
     {F : List ℕ} {OQ : List (ℕ × ℕ)} {S Pi : ℕ} (hi : Inv P X N PN fu c3 F OQ S Pi) :
-    ∀ (l : List ℕ), (∀ q ∈ l, q ∈ P) → missIn N Pi l = true → False
-  | [], _, h => by simp [missIn] at h
+    ∀ (l : List ℕ), (∀ q ∈ l, q ∈ P) → msi N Pi l = true → False
+  | [], _, h => by simp [msi] at h
   | q :: t, hIn, h => by
-    unfold missIn at h
+    unfold msi at h
     rw [Bool.or_eq_true] at h
     rcases h with h | h
     · rw [Bool.and_eq_true, Nat.blt_eq, Bool.not_eq_true', beq_false_iff] at h
       have hnd : ¬ q ∣ Pi := fun hd => h.2 (Nat.mod_eq_zero_of_dvd hd)
-      exact not_mem_P_of_not_dvd_Pi hi h.1 hnd (hIn q List.mem_cons_self)
+      exact nmp hi h.1 hnd (hIn q List.mem_cons_self)
     · exact missIn_sound hi t (fun r hr => hIn r (List.mem_cons_of_mem _ hr)) h
 
 private theorem sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
@@ -1779,23 +1779,23 @@ private theorem sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
     · split at h
       · rename_i hnone
         have hi := adv_inv C hN w (firstLive_none fu c3 F l hnone)
-        have hN' : 1 ≤ advN winN := by rw [advN_eq]; omega
+        have hN' : 1 ≤ avn winN := by rw [advN_eq]; omega
         rw [Bool.or_eq_true, Bool.or_eq_true] at h
         rcases h with h | h | h
         · exact missIn_sound hi mustIn hIn h
         · exact hh _ _ _ _ _ _ _ _ (isHole_mem _ _ _ _ _ _ _ _ _ h) X hi
-        · exact sound C mustIn mustOut hIn hOut holes hh f _ _ _ _ _ _ _ _ _ _ _ X hN' (win_of_inv C hN' hi) h
+        · exact sound C mustIn mustOut hIn hOut holes hh f _ _ _ _ _ _ _ _ _ _ _ X hN' (woi C hN' hi) h
       · rename_i y r hsome
         obtain ⟨pre, hl, hpre, hy⟩ := firstLive_some fu c3 F l y r hsome
         subst hl
         rw [Bool.and_eq_true] at h
         rcases h with ⟨h1, h2⟩
         by_cases hyP : y ∈ P
-        · cases hm : memB y mustOut
+        · cases hm : mb y mustOut
           · rw [hm, cond_false] at h1
             exact sound C mustIn mustOut hIn hOut holes hh f _ _ _ _ _ _ _ _ _ _ _ (y :: X) hN (incl_win C w hpre hy hyP) h1
           · exact hOut y ((memB_iff y mustOut).mp hm) hyP
-        · cases hm : memB y mustIn
+        · cases hm : mb y mustIn
           · rw [hm, cond_false] at h2
             exact sound C mustIn mustOut hIn hOut holes hh f _ _ _ _ _ _ _ _ _ _ _ X hN (excl_win C w hpre hyP) h2
           · exact hyP (hIn y ((memB_iff y mustIn).mp hm))
@@ -1806,259 +1806,289 @@ private theorem chunk_sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
     (hh : ∀ Pi N S PN fu c3 F OQ, (Pi, N, S, PN, fu, c3, F, OQ) ∈ holes →
       ∀ X, Inv P X N PN fu c3 F OQ S Pi → False)
     (f N PN fu : ℕ) (c3 chkUp : Bool) (F : List ℕ) (OQ : List (ℕ × ℕ)) (S Pi : ℕ) (hN : 1 ≤ N)
-    (h : search mustIn mustOut holes f N N PN fu c3 chkUp F OQ S Pi (isort (genZ N c3 OQ S 4 1 (2 * PN) [])) = true) :
+    (h : search mustIn mustOut holes f N N PN fu c3 chkUp F OQ S Pi (iz (gz N c3 OQ S 4 1 (2 * PN) [])) = true) :
     ∀ X, Inv P X N PN fu c3 F OQ S Pi → False :=
-  fun X i => sound C mustIn mustOut hIn hOut holes hh f N N PN fu c3 chkUp F OQ S Pi _ X hN (win_of_inv C hN i) h
+  fun X i => sound C mustIn mustOut hIn hOut holes hh f N N PN fu c3 chkUp F OQ S Pi _ X hN (woi C hN i) h
 
 
-private def mustIn_h1 : List ℕ := [3, 7, 11]
+private def mi : List ℕ := [3, 7, 11]
 
-private def mustOut_h1 : List ℕ := []
+private def mo : List ℕ := []
 
-private def x_h1_0 : List ℕ := [3967, 607, 571, 31, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x0 : List ℕ := [3967, 607, 571, 31, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_0 : List (ℕ × ℕ) := [(571, 512), (607, 512), (3967, 2048)]
+private def q0 : List (ℕ × ℕ) := [(571, 512), (607, 512), (3967, 2048)]
 
-private def x_h1_1 : List ℕ := [619, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x1 : List ℕ := [619, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_1 : List (ℕ × ℕ) := [(11, 8), (13, 8), (607, 512), (619, 512)]
+private def q1 : List (ℕ × ℕ) := [(11, 8), (13, 8), (607, 512), (619, 512)]
 
-private def x_h1_2 : List ℕ := [991, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x2 : List ℕ := [991, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_2 : List (ℕ × ℕ) := [(11, 8), (13, 8), (607, 512), (991, 512)]
+private def q2 : List (ℕ × ℕ) := [(11, 8), (13, 8), (607, 512), (991, 512)]
 
-private def x_h1_3 : List ℕ := [16381, 8191, 5113, 2557, 1279, 1213, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x3 : List ℕ := [16381, 8191, 5113, 2557, 1279, 1213, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_3 : List (ℕ × ℕ) := [(11, 8), (13, 8), (31, 16), (1213, 1024), (5113, 4096), (16381, 8192)]
+private def q3 : List (ℕ × ℕ) := [(11, 8), (13, 8), (31, 16), (1213, 1024), (5113, 4096), (16381, 8192)]
 
-private def x_h1_4 : List ℕ := [19423, 8191, 5113, 3967, 2557, 1663, 1279, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x4 : List ℕ := [19423, 8191, 5113, 3967, 2557, 1663, 1279, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_4 : List (ℕ × ℕ) := [(11, 8), (1663, 1024), (3967, 2048), (5113, 4096), (8191, 4096), (19423, 16384)]
+private def q4 : List (ℕ × ℕ) := [(11, 8), (1663, 1024), (3967, 2048), (5113, 4096), (8191, 4096), (19423, 16384)]
 
-private def x_h1_5 : List ℕ := [3967, 2557, 1663, 1279, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x5 : List ℕ := [3967, 2557, 1663, 1279, 607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_5 : List (ℕ × ℕ) := [(11, 8), (607, 512), (1663, 1024), (2557, 2048), (3967, 2048)]
+private def q5 : List (ℕ × ℕ) := [(11, 8), (607, 512), (1663, 1024), (2557, 2048), (3967, 2048)]
 
-private def x_h1_6 : List ℕ := [607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x6 : List ℕ := [607, 31, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_6 : List (ℕ × ℕ) := [(11, 8), (13, 8), (31, 16), (607, 512)]
+private def q6 : List (ℕ × ℕ) := [(11, 8), (13, 8), (31, 16), (607, 512)]
 
-private def x_h1_7 : List ℕ := [31, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x7 : List ℕ := [31, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_7 : List (ℕ × ℕ) := [(11, 8), (13, 8), (19, 16), (31, 16)]
+private def q7 : List (ℕ × ℕ) := [(11, 8), (13, 8), (19, 16), (31, 16)]
 
-private def x_h1_8 : List ℕ := [127, 37, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x8 : List ℕ := [127, 37, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_8 : List (ℕ × ℕ) := [(11, 8), (13, 8), (37, 32), (127, 64)]
+private def q8 : List (ℕ × ℕ) := [(11, 8), (13, 8), (37, 32), (127, 64)]
 
-private def x_h1_9 : List ℕ := [103, 43, 19, 13, 11, 7, 3, 79, 157, 313]
+private def x9 : List ℕ := [103, 43, 19, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_9 : List (ℕ × ℕ) := [(19, 16), (43, 32), (103, 64)]
+private def q9 : List (ℕ × ℕ) := [(19, 16), (43, 32), (103, 64)]
 
-private def x_h1_10 : List ℕ := [397, 199, 127, 61, 43, 31, 13, 11, 7, 3, 79, 157, 313]
+private def x10 : List ℕ := [397, 199, 127, 61, 43, 31, 13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_10 : List (ℕ × ℕ) := [(13, 8), (43, 32), (61, 32), (127, 64), (397, 256)]
+private def q10 : List (ℕ × ℕ) := [(13, 8), (43, 32), (61, 32), (127, 64), (397, 256)]
 
-private def x_h1_11 : List ℕ := [13, 11, 7, 3, 79, 157, 313]
+private def x11 : List ℕ := [13, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_11 : List (ℕ × ℕ) := [(11, 8), (13, 8)]
+private def q11 : List (ℕ × ℕ) := [(11, 8), (13, 8)]
 
-private def x_h1_12 : List ℕ := [487, 127, 61, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x12 : List ℕ := [487, 127, 61, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_12 : List (ℕ × ℕ) := [(7, 4), (37, 32), (43, 32), (127, 64), (487, 256)]
+private def q12 : List (ℕ × ℕ) := [(7, 4), (37, 32), (43, 32), (127, 64), (487, 256)]
 
-private def x_h1_13 : List ℕ := [127, 61, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x13 : List ℕ := [127, 61, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_13 : List (ℕ × ℕ) := [(7, 4), (37, 32), (43, 32), (61, 32), (127, 64)]
+private def q13 : List (ℕ × ℕ) := [(7, 4), (37, 32), (43, 32), (61, 32), (127, 64)]
 
-private def x_h1_14 : List ℕ := [40927, 16381, 8191, 1783, 1279, 991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x14 : List ℕ := [40927, 16381, 8191, 1783, 1279, 991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_14 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (991, 512), (1783, 1024), (16381, 8192), (40927, 32768)]
+private def q14 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (991, 512), (1783, 1024), (16381, 8192), (40927, 32768)]
 
-private def x_h1_15 : List ℕ := [131071, 81853, 40927, 18541, 8191, 1783, 1279, 991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x15 : List ℕ := [131071, 81853, 40927, 18541, 8191, 1783, 1279, 991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_15 : List (ℕ × ℕ) := [(43, 32), (991, 512), (1783, 1024), (8191, 4096), (18541, 16384), (81853, 65536), (131071, 65536)]
+private def q15 : List (ℕ × ℕ) := [(43, 32), (991, 512), (1783, 1024), (8191, 4096), (18541, 16384), (81853, 65536), (131071, 65536)]
 
-private def x_h1_16 : List ℕ := [8191, 1783, 1279, 991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x16 : List ℕ := [8191, 1783, 1279, 991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_16 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (991, 512), (1279, 1024), (1783, 1024), (8191, 4096)]
+private def q16 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (991, 512), (1279, 1024), (1783, 1024), (8191, 4096)]
 
-private def x_h1_17 : List ℕ := [2557, 1279, 991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x17 : List ℕ := [2557, 1279, 991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_17 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (223, 128), (991, 512), (2557, 2048)]
+private def q17 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (223, 128), (991, 512), (2557, 2048)]
 
-private def x_h1_18 : List ℕ := [991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x18 : List ℕ := [991, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_18 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (223, 128), (991, 512)]
+private def q18 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (223, 128), (991, 512)]
 
-private def x_h1_19 : List ℕ := [8191, 5503, 5113, 3967, 2557, 1783, 1279, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x19 : List ℕ := [8191, 5503, 5113, 3967, 2557, 1783, 1279, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_19 : List (ℕ × ℕ) := [(73, 64), (127, 64), (1783, 1024), (3967, 2048), (5113, 4096), (5503, 4096), (8191, 4096)]
+private def q19 : List (ℕ × ℕ) := [(73, 64), (127, 64), (1783, 1024), (3967, 2048), (5113, 4096), (5503, 4096), (8191, 4096)]
 
-private def x_h1_20 : List ℕ := [40903, 12553, 8191, 6277, 5113, 3967, 2557, 1783, 1279, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x20 : List ℕ := [40903, 12553, 8191, 6277, 5113, 3967, 2557, 1783, 1279, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_20 : List (ℕ × ℕ) := [(127, 64), (1783, 1024), (3967, 2048), (8191, 4096), (12553, 8192), (40903, 32768)]
+private def q20 : List (ℕ × ℕ) := [(127, 64), (1783, 1024), (3967, 2048), (8191, 4096), (12553, 8192), (40903, 32768)]
 
-private def x_h1_21 : List ℕ := [8191, 7933, 5113, 3967, 2557, 1783, 1279, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x21 : List ℕ := [8191, 7933, 5113, 3967, 2557, 1783, 1279, 223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_21 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (1783, 1024), (5113, 4096), (7933, 4096), (8191, 4096)]
+private def q21 : List (ℕ × ℕ) := [(43, 32), (73, 64), (127, 64), (1783, 1024), (5113, 4096), (7933, 4096), (8191, 4096)]
 
-private def x_h1_22 : List ℕ := [223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
+private def x22 : List ℕ := [223, 127, 73, 43, 37, 31, 19, 11, 7, 3, 79, 157, 313]
 
-private def q_h1_22 : List (ℕ × ℕ) := [(31, 16), (43, 32), (73, 64), (127, 64), (223, 128)]
+private def q22 : List (ℕ × ℕ) := [(31, 16), (43, 32), (73, 64), (127, 64), (223, 128)]
 
-private def x_h1_23 : List ℕ := [79, 157, 313]
+private def x23 : List ℕ := [79, 157, 313]
 
-private def q_h1_23 : List (ℕ × ℕ) := []
+private def q23 : List (ℕ × ℕ) := []
 
-private theorem c_h1_0 : search mustIn_h1 mustOut_h1 []
-    63 4097 4097 4096 2 true false [] q_h1_0 (succProd x_h1_0) x_h1_0.prod
-    (isort (genZ 4097 true q_h1_0 (succProd x_h1_0) 4 1 (2 * 4096) [])) = true := by
+private abbrev CK (holes : List (ℕ × ℕ × ℕ × ℕ × ℕ × Bool × List ℕ × List (ℕ × ℕ)))
+    (f N PN fu : ℕ) (c3 chk : Bool) (F : List ℕ) (OQ : List (ℕ × ℕ)) (Y : List ℕ) : Bool :=
+  search mi mo holes f N N PN fu c3 chk F OQ (sp Y) Y.prod
+    (iz (gz N c3 OQ (sp Y) 4 1 (2 * PN) []))
+
+private theorem c_h1_0 : CK [] 63 4097 4096 2 true false [] q0 x0 = true := by
   decide +kernel
 
-private theorem c_h1_1 : search mustIn_h1 mustOut_h1 []
-    65 1025 1025 1024 2 true false [] q_h1_1 (succProd x_h1_1) x_h1_1.prod
-    (isort (genZ 1025 true q_h1_1 (succProd x_h1_1) 4 1 (2 * 1024) [])) = true := by
+
+
+
+private theorem c_h1_1 : CK [] 65 1025 1024 2 true false [] q1 x1 = true := by
   decide +kernel
 
-private theorem c_h1_2 : search mustIn_h1 mustOut_h1 []
-    61 1025 1025 1024 2 true false [] q_h1_2 (succProd x_h1_2) x_h1_2.prod
-    (isort (genZ 1025 true q_h1_2 (succProd x_h1_2) 4 1 (2 * 1024) [])) = true := by
+
+
+
+private theorem c_h1_2 : CK [] 61 1025 1024 2 true false [] q2 x2 = true := by
   decide +kernel
 
-private theorem c_h1_3 : search mustIn_h1 mustOut_h1 []
-    61 32769 32769 32768 3 true false [] q_h1_3 (succProd x_h1_3) x_h1_3.prod
-    (isort (genZ 32769 true q_h1_3 (succProd x_h1_3) 4 1 (2 * 32768) [])) = true := by
+
+
+
+private theorem c_h1_3 : CK [] 61 32769 32768 3 true false [] q3 x3 = true := by
   decide +kernel
 
-private theorem c_h1_4 : search mustIn_h1 mustOut_h1 []
-    54 65537 65537 65536 3 true false [] q_h1_4 (succProd x_h1_4) x_h1_4.prod
-    (isort (genZ 65537 true q_h1_4 (succProd x_h1_4) 4 1 (2 * 65536) [])) = true := by
+
+
+
+private theorem c_h1_4 : CK [] 54 65537 65536 3 true false [] q4 x4 = true := by
   decide +kernel
 
-private theorem c_h1_5 : search mustIn_h1 mustOut_h1 [(x_h1_4.prod, 65537, succProd x_h1_4, 65536, 3, true, [], q_h1_4)]
-    63 4097 4097 4096 2 true false [] q_h1_5 (succProd x_h1_5) x_h1_5.prod
-    (isort (genZ 4097 true q_h1_5 (succProd x_h1_5) 4 1 (2 * 4096) [])) = true := by
+
+
+
+private theorem c_h1_5 : CK [(x4.prod, 65537, sp x4, 65536, 3, true, [], q4)] 63 4097 4096 2 true false [] q5 x5 = true := by
   decide +kernel
 
-private theorem c_h1_6 : search mustIn_h1 mustOut_h1 [(x_h1_3.prod, 32769, succProd x_h1_3, 32768, 3, true, [], q_h1_3), (x_h1_5.prod, 4097, succProd x_h1_5, 4096, 2, true, [], q_h1_5)]
-    70 1025 1025 1024 2 true false [] q_h1_6 (succProd x_h1_6) x_h1_6.prod
-    (isort (genZ 1025 true q_h1_6 (succProd x_h1_6) 4 1 (2 * 1024) [])) = true := by
+
+
+
+private theorem c_h1_6 : CK [(x3.prod, 32769, sp x3, 32768, 3, true, [], q3), (x5.prod, 4097, sp x5, 4096, 2, true, [], q5)] 70 1025 1024 2 true false [] q6 x6 = true := by
   decide +kernel
 
-private theorem c_h1_7 : search mustIn_h1 mustOut_h1 [(x_h1_0.prod, 4097, succProd x_h1_0, 4096, 2, true, [], q_h1_0), (x_h1_1.prod, 1025, succProd x_h1_1, 1024, 2, true, [], q_h1_1), (x_h1_2.prod, 1025, succProd x_h1_2, 1024, 2, true, [], q_h1_2), (x_h1_6.prod, 1025, succProd x_h1_6, 1024, 2, true, [], q_h1_6)]
-    73 513 513 512 2 true false [] q_h1_7 (succProd x_h1_7) x_h1_7.prod
-    (isort (genZ 513 true q_h1_7 (succProd x_h1_7) 4 1 (2 * 512) [])) = true := by
+
+
+
+private theorem c_h1_7 : CK [(x0.prod, 4097, sp x0, 4096, 2, true, [], q0), (x1.prod, 1025, sp x1, 1024, 2, true, [], q1), (x2.prod, 1025, sp x2, 1024, 2, true, [], q2), (x6.prod, 1025, sp x6, 1024, 2, true, [], q6)] 73 513 512 2 true false [] q7 x7 = true := by
   decide +kernel
 
-private theorem c_h1_8 : search mustIn_h1 mustOut_h1 []
-    62 1025 1025 1024 2 true false [] q_h1_8 (succProd x_h1_8) x_h1_8.prod
-    (isort (genZ 1025 true q_h1_8 (succProd x_h1_8) 4 1 (2 * 1024) [])) = true := by
+
+
+
+private theorem c_h1_8 : CK [] 62 1025 1024 2 true false [] q8 x8 = true := by
   decide +kernel
 
-private theorem c_h1_9 : search mustIn_h1 mustOut_h1 []
-    63 513 513 512 2 true false [] q_h1_9 (succProd x_h1_9) x_h1_9.prod
-    (isort (genZ 513 true q_h1_9 (succProd x_h1_9) 4 1 (2 * 512) [])) = true := by
+
+
+
+private theorem c_h1_9 : CK [] 63 513 512 2 true false [] q9 x9 = true := by
   decide +kernel
 
-private theorem c_h1_10 : search mustIn_h1 mustOut_h1 []
-    75 1025 1025 1024 2 true false [] q_h1_10 (succProd x_h1_10) x_h1_10.prod
-    (isort (genZ 1025 true q_h1_10 (succProd x_h1_10) 4 1 (2 * 1024) [])) = true := by
+
+
+
+private theorem c_h1_10 : CK [] 75 1025 1024 2 true false [] q10 x10 = true := by
   decide +kernel
 
-private theorem c_h1_11 : search mustIn_h1 mustOut_h1 [(x_h1_7.prod, 513, succProd x_h1_7, 512, 2, true, [], q_h1_7), (x_h1_8.prod, 1025, succProd x_h1_8, 1024, 2, true, [], q_h1_8), (x_h1_9.prod, 513, succProd x_h1_9, 512, 2, true, [], q_h1_9), (x_h1_10.prod, 1025, succProd x_h1_10, 1024, 2, true, [], q_h1_10)]
-    90 17 17 16 1 true false [79, 157, 313] q_h1_11 (succProd x_h1_11) x_h1_11.prod
-    (isort (genZ 17 true q_h1_11 (succProd x_h1_11) 4 1 (2 * 16) [])) = true := by
+
+
+
+private theorem c_h1_11 : CK [(x7.prod, 513, sp x7, 512, 2, true, [], q7), (x8.prod, 1025, sp x8, 1024, 2, true, [], q8), (x9.prod, 513, sp x9, 512, 2, true, [], q9), (x10.prod, 1025, sp x10, 1024, 2, true, [], q10)] 90 17 16 1 true false [79, 157, 313] q11 x11 = true := by
   decide +kernel
 
-private theorem c_h1_12 : search mustIn_h1 mustOut_h1 []
-    73 1025 1025 1024 2 true false [] q_h1_12 (succProd x_h1_12) x_h1_12.prod
-    (isort (genZ 1025 true q_h1_12 (succProd x_h1_12) 4 1 (2 * 1024) [])) = true := by
+
+
+
+private theorem c_h1_12 : CK [] 73 1025 1024 2 true false [] q12 x12 = true := by
   decide +kernel
 
-private theorem c_h1_13 : search mustIn_h1 mustOut_h1 [(x_h1_12.prod, 1025, succProd x_h1_12, 1024, 2, true, [], q_h1_12)]
-    74 257 257 256 2 true false [313] q_h1_13 (succProd x_h1_13) x_h1_13.prod
-    (isort (genZ 257 true q_h1_13 (succProd x_h1_13) 4 1 (2 * 256) [])) = true := by
+
+
+
+private theorem c_h1_13 : CK [(x12.prod, 1025, sp x12, 1024, 2, true, [], q12)] 74 257 256 2 true false [313] q13 x13 = true := by
   decide +kernel
 
-private theorem c_h1_14 : search mustIn_h1 mustOut_h1 []
-    61 65537 65537 65536 3 true false [] q_h1_14 (succProd x_h1_14) x_h1_14.prod
-    (isort (genZ 65537 true q_h1_14 (succProd x_h1_14) 4 1 (2 * 65536) [])) = true := by
+
+
+
+private theorem c_h1_14 : CK [] 61 65537 65536 3 true false [] q14 x14 = true := by
   decide +kernel
 
-private theorem c_h1_15 : search mustIn_h1 mustOut_h1 []
-    59 131073 131073 131072 3 true false [] q_h1_15 (succProd x_h1_15) x_h1_15.prod
-    (isort (genZ 131073 true q_h1_15 (succProd x_h1_15) 4 1 (2 * 131072) [])) = true := by
+
+
+
+private theorem c_h1_15 : CK [] 59 131073 131072 3 true false [] q15 x15 = true := by
   decide +kernel
 
-private theorem c_h1_16 : search mustIn_h1 mustOut_h1 [(x_h1_14.prod, 65537, succProd x_h1_14, 65536, 3, true, [], q_h1_14), (x_h1_15.prod, 131073, succProd x_h1_15, 131072, 3, true, [], q_h1_15)]
-    81 8193 8193 8192 2 true false [] q_h1_16 (succProd x_h1_16) x_h1_16.prod
-    (isort (genZ 8193 true q_h1_16 (succProd x_h1_16) 4 1 (2 * 8192) [])) = true := by
+
+
+
+private theorem c_h1_16 : CK [(x14.prod, 65537, sp x14, 65536, 3, true, [], q14), (x15.prod, 131073, sp x15, 131072, 3, true, [], q15)] 81 8193 8192 2 true false [] q16 x16 = true := by
   decide +kernel
 
-private theorem c_h1_17 : search mustIn_h1 mustOut_h1 []
-    75 4097 4097 4096 2 true false [] q_h1_17 (succProd x_h1_17) x_h1_17.prod
-    (isort (genZ 4097 true q_h1_17 (succProd x_h1_17) 4 1 (2 * 4096) [])) = true := by
+
+
+
+private theorem c_h1_17 : CK [] 75 4097 4096 2 true false [] q17 x17 = true := by
   decide +kernel
 
-private theorem c_h1_18 : search mustIn_h1 mustOut_h1 [(x_h1_16.prod, 8193, succProd x_h1_16, 8192, 2, true, [], q_h1_16), (x_h1_17.prod, 4097, succProd x_h1_17, 4096, 2, true, [], q_h1_17)]
-    61 1025 1025 1024 2 true false [] q_h1_18 (succProd x_h1_18) x_h1_18.prod
-    (isort (genZ 1025 true q_h1_18 (succProd x_h1_18) 4 1 (2 * 1024) [])) = true := by
+
+
+
+private theorem c_h1_18 : CK [(x16.prod, 8193, sp x16, 8192, 2, true, [], q16), (x17.prod, 4097, sp x17, 4096, 2, true, [], q17)] 61 1025 1024 2 true false [] q18 x18 = true := by
   decide +kernel
 
-private theorem c_h1_19 : search mustIn_h1 mustOut_h1 []
-    67 8193 8193 8192 2 true false [] q_h1_19 (succProd x_h1_19) x_h1_19.prod
-    (isort (genZ 8193 true q_h1_19 (succProd x_h1_19) 4 1 (2 * 8192) [])) = true := by
+
+
+
+private theorem c_h1_19 : CK [] 67 8193 8192 2 true false [] q19 x19 = true := by
   decide +kernel
 
-private theorem c_h1_20 : search mustIn_h1 mustOut_h1 []
-    56 65537 65537 65536 3 true false [] q_h1_20 (succProd x_h1_20) x_h1_20.prod
-    (isort (genZ 65537 true q_h1_20 (succProd x_h1_20) 4 1 (2 * 65536) [])) = true := by
+
+
+
+private theorem c_h1_20 : CK [] 56 65537 65536 3 true false [] q20 x20 = true := by
   decide +kernel
 
-private theorem c_h1_21 : search mustIn_h1 mustOut_h1 []
-    64 8193 8193 8192 2 true false [] q_h1_21 (succProd x_h1_21) x_h1_21.prod
-    (isort (genZ 8193 true q_h1_21 (succProd x_h1_21) 4 1 (2 * 8192) [])) = true := by
+
+
+
+private theorem c_h1_21 : CK [] 64 8193 8192 2 true false [] q21 x21 = true := by
   decide +kernel
 
-private theorem c_h1_22 : search mustIn_h1 mustOut_h1 [(x_h1_18.prod, 1025, succProd x_h1_18, 1024, 2, true, [], q_h1_18), (x_h1_19.prod, 8193, succProd x_h1_19, 8192, 2, true, [], q_h1_19), (x_h1_20.prod, 65537, succProd x_h1_20, 65536, 3, true, [], q_h1_20), (x_h1_21.prod, 8193, succProd x_h1_21, 8192, 2, true, [], q_h1_21)]
-    71 513 513 512 2 true false [] q_h1_22 (succProd x_h1_22) x_h1_22.prod
-    (isort (genZ 513 true q_h1_22 (succProd x_h1_22) 4 1 (2 * 512) [])) = true := by
+
+
+
+private theorem c_h1_22 : CK [(x18.prod, 1025, sp x18, 1024, 2, true, [], q18), (x19.prod, 8193, sp x19, 8192, 2, true, [], q19), (x20.prod, 65537, sp x20, 65536, 3, true, [], q20), (x21.prod, 8193, sp x21, 8192, 2, true, [], q21)] 71 513 512 2 true false [] q22 x22 = true := by
   decide +kernel
 
-private theorem c_h1_23 : search mustIn_h1 mustOut_h1 [(x_h1_11.prod, 17, succProd x_h1_11, 16, 1, true, [79, 157, 313], q_h1_11), (x_h1_13.prod, 257, succProd x_h1_13, 256, 2, true, [313], q_h1_13), (x_h1_22.prod, 513, succProd x_h1_22, 512, 2, true, [], q_h1_22)]
-    77 3 3 2 1 false true [79, 157, 313] q_h1_23 (succProd x_h1_23) x_h1_23.prod
-    (isort (genZ 3 false q_h1_23 (succProd x_h1_23) 4 1 (2 * 2) [])) = true := by
+
+
+
+private theorem c_h1_23 : CK [(x11.prod, 17, sp x11, 16, 1, true, [79, 157, 313], q11), (x13.prod, 257, sp x13, 256, 2, true, [313], q13), (x22.prod, 513, sp x22, 512, 2, true, [], q22)] 77 3 2 1 false true [79, 157, 313] q23 x23 = true := by
   decide +kernel
+
+
+
 
 set_option maxHeartbeats 0 in
 private theorem root_false_h1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
-    (hIn : ∀ q ∈ mustIn_h1, q ∈ P) (hOut : ∀ q ∈ mustOut_h1, q ∉ P) :
-    ∀ X, Inv P X 3 2 1 false [79, 157, 313] [] (succProd [79, 157, 313]) ([79, 157, 313] : List ℕ).prod → False := by
+    (hIn : ∀ q ∈ mi, q ∈ P) (hOut : ∀ q ∈ mo, q ∉ P) :
+    ∀ X, Inv P X 3 2 1 false [79, 157, 313] [] (sp [79, 157, 313]) ([79, 157, 313] : List ℕ).prod → False := by
+  have cs := chunk_sound C mi mo hIn hOut
 
-  have d_0 : ∀ X, Inv P X 4097 4096 2 true [] q_h1_0 (succProd x_h1_0) x_h1_0.prod → False :=
+  have d_0 : ∀ X, Inv P X 4097 4096 2 true [] q0 (sp x0) x0.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_0
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_0
 
-  have d_1 : ∀ X, Inv P X 1025 1024 2 true [] q_h1_1 (succProd x_h1_1) x_h1_1.prod → False :=
+  have d_1 : ∀ X, Inv P X 1025 1024 2 true [] q1 (sp x1) x1.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_1
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_1
 
-  have d_2 : ∀ X, Inv P X 1025 1024 2 true [] q_h1_2 (succProd x_h1_2) x_h1_2.prod → False :=
+  have d_2 : ∀ X, Inv P X 1025 1024 2 true [] q2 (sp x2) x2.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_2
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_2
 
-  have d_3 : ∀ X, Inv P X 32769 32768 3 true [] q_h1_3 (succProd x_h1_3) x_h1_3.prod → False :=
+  have d_3 : ∀ X, Inv P X 32769 32768 3 true [] q3 (sp x3) x3.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_3
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_3
 
-  have d_4 : ∀ X, Inv P X 65537 65536 3 true [] q_h1_4 (succProd x_h1_4) x_h1_4.prod → False :=
+  have d_4 : ∀ X, Inv P X 65537 65536 3 true [] q4 (sp x4) x4.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_4
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_4
 
-  have d_5 : ∀ X, Inv P X 4097 4096 2 true [] q_h1_5 (succProd x_h1_5) x_h1_5.prod → False :=
+  have d_5 : ∀ X, Inv P X 4097 4096 2 true [] q5 (sp x5) x5.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun Pi N S PN fu c3 F OQ hmem => by
+    cs _ (fun Pi N S PN fu c3 F OQ hmem => by
 
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
 
@@ -2068,9 +2098,9 @@ private theorem root_false_h1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
 
       ) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_5
 
-  have d_6 : ∀ X, Inv P X 1025 1024 2 true [] q_h1_6 (succProd x_h1_6) x_h1_6.prod → False :=
+  have d_6 : ∀ X, Inv P X 1025 1024 2 true [] q6 (sp x6) x6.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun Pi N S PN fu c3 F OQ hmem => by
+    cs _ (fun Pi N S PN fu c3 F OQ hmem => by
 
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
 
@@ -2082,9 +2112,9 @@ private theorem root_false_h1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
 
       ) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_6
 
-  have d_7 : ∀ X, Inv P X 513 512 2 true [] q_h1_7 (succProd x_h1_7) x_h1_7.prod → False :=
+  have d_7 : ∀ X, Inv P X 513 512 2 true [] q7 (sp x7) x7.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun Pi N S PN fu c3 F OQ hmem => by
+    cs _ (fun Pi N S PN fu c3 F OQ hmem => by
 
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
 
@@ -2100,21 +2130,21 @@ private theorem root_false_h1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
 
       ) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_7
 
-  have d_8 : ∀ X, Inv P X 1025 1024 2 true [] q_h1_8 (succProd x_h1_8) x_h1_8.prod → False :=
+  have d_8 : ∀ X, Inv P X 1025 1024 2 true [] q8 (sp x8) x8.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_8
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_8
 
-  have d_9 : ∀ X, Inv P X 513 512 2 true [] q_h1_9 (succProd x_h1_9) x_h1_9.prod → False :=
+  have d_9 : ∀ X, Inv P X 513 512 2 true [] q9 (sp x9) x9.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_9
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_9
 
-  have d_10 : ∀ X, Inv P X 1025 1024 2 true [] q_h1_10 (succProd x_h1_10) x_h1_10.prod → False :=
+  have d_10 : ∀ X, Inv P X 1025 1024 2 true [] q10 (sp x10) x10.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_10
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_10
 
-  have d_11 : ∀ X, Inv P X 17 16 1 true [79, 157, 313] q_h1_11 (succProd x_h1_11) x_h1_11.prod → False :=
+  have d_11 : ∀ X, Inv P X 17 16 1 true [79, 157, 313] q11 (sp x11) x11.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun Pi N S PN fu c3 F OQ hmem => by
+    cs _ (fun Pi N S PN fu c3 F OQ hmem => by
 
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
 
@@ -2130,13 +2160,13 @@ private theorem root_false_h1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
 
       ) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_11
 
-  have d_12 : ∀ X, Inv P X 1025 1024 2 true [] q_h1_12 (succProd x_h1_12) x_h1_12.prod → False :=
+  have d_12 : ∀ X, Inv P X 1025 1024 2 true [] q12 (sp x12) x12.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_12
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_12
 
-  have d_13 : ∀ X, Inv P X 257 256 2 true [313] q_h1_13 (succProd x_h1_13) x_h1_13.prod → False :=
+  have d_13 : ∀ X, Inv P X 257 256 2 true [313] q13 (sp x13) x13.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun Pi N S PN fu c3 F OQ hmem => by
+    cs _ (fun Pi N S PN fu c3 F OQ hmem => by
 
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
 
@@ -2146,17 +2176,17 @@ private theorem root_false_h1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
 
       ) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_13
 
-  have d_14 : ∀ X, Inv P X 65537 65536 3 true [] q_h1_14 (succProd x_h1_14) x_h1_14.prod → False :=
+  have d_14 : ∀ X, Inv P X 65537 65536 3 true [] q14 (sp x14) x14.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_14
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_14
 
-  have d_15 : ∀ X, Inv P X 131073 131072 3 true [] q_h1_15 (succProd x_h1_15) x_h1_15.prod → False :=
+  have d_15 : ∀ X, Inv P X 131073 131072 3 true [] q15 (sp x15) x15.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_15
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_15
 
-  have d_16 : ∀ X, Inv P X 8193 8192 2 true [] q_h1_16 (succProd x_h1_16) x_h1_16.prod → False :=
+  have d_16 : ∀ X, Inv P X 8193 8192 2 true [] q16 (sp x16) x16.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun Pi N S PN fu c3 F OQ hmem => by
+    cs _ (fun Pi N S PN fu c3 F OQ hmem => by
 
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
 
@@ -2168,13 +2198,13 @@ private theorem root_false_h1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
 
       ) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_16
 
-  have d_17 : ∀ X, Inv P X 4097 4096 2 true [] q_h1_17 (succProd x_h1_17) x_h1_17.prod → False :=
+  have d_17 : ∀ X, Inv P X 4097 4096 2 true [] q17 (sp x17) x17.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_17
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_17
 
-  have d_18 : ∀ X, Inv P X 1025 1024 2 true [] q_h1_18 (succProd x_h1_18) x_h1_18.prod → False :=
+  have d_18 : ∀ X, Inv P X 1025 1024 2 true [] q18 (sp x18) x18.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun Pi N S PN fu c3 F OQ hmem => by
+    cs _ (fun Pi N S PN fu c3 F OQ hmem => by
 
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
 
@@ -2186,21 +2216,21 @@ private theorem root_false_h1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
 
       ) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_18
 
-  have d_19 : ∀ X, Inv P X 8193 8192 2 true [] q_h1_19 (succProd x_h1_19) x_h1_19.prod → False :=
+  have d_19 : ∀ X, Inv P X 8193 8192 2 true [] q19 (sp x19) x19.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_19
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_19
 
-  have d_20 : ∀ X, Inv P X 65537 65536 3 true [] q_h1_20 (succProd x_h1_20) x_h1_20.prod → False :=
+  have d_20 : ∀ X, Inv P X 65537 65536 3 true [] q20 (sp x20) x20.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_20
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_20
 
-  have d_21 : ∀ X, Inv P X 8193 8192 2 true [] q_h1_21 (succProd x_h1_21) x_h1_21.prod → False :=
+  have d_21 : ∀ X, Inv P X 8193 8192 2 true [] q21 (sp x21) x21.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_21
+    cs _ (fun _ _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_21
 
-  have d_22 : ∀ X, Inv P X 513 512 2 true [] q_h1_22 (succProd x_h1_22) x_h1_22.prod → False :=
+  have d_22 : ∀ X, Inv P X 513 512 2 true [] q22 (sp x22) x22.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun Pi N S PN fu c3 F OQ hmem => by
+    cs _ (fun Pi N S PN fu c3 F OQ hmem => by
 
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
 
@@ -2216,9 +2246,9 @@ private theorem root_false_h1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
 
       ) _ _ _ _ _ _ _ _ _ _ (by norm_num) c_h1_22
 
-  have d_23 : ∀ X, Inv P X 3 2 1 false [79, 157, 313] q_h1_23 (succProd x_h1_23) x_h1_23.prod → False :=
+  have d_23 : ∀ X, Inv P X 3 2 1 false [79, 157, 313] q23 (sp x23) x23.prod → False :=
 
-    chunk_sound C mustIn_h1 mustOut_h1 hIn hOut _ (fun Pi N S PN fu c3 F OQ hmem => by
+    cs _ (fun Pi N S PN fu c3 F OQ hmem => by
 
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
 
@@ -2295,7 +2325,7 @@ theorem h1_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R2_H
   have p7 : 7 ∈ P := mem_P_of_dvd (by decide) (by decide) (by decide) d7
   have p11 : 11 ∈ P := mem_P_of_dvd (by decide) (by decide) (by decide) d11
   have hop0 : opens [79, 157, 313] = [] := by decide
-  have hInv0 : Inv P [79, 157, 313] 3 2 1 false [79, 157, 313] [] (succProd [79, 157, 313]) ([79, 157, 313] : List ℕ).prod := by
+  have hInv0 : Inv P [79, 157, 313] 3 2 1 false [79, 157, 313] [] (sp [79, 157, 313]) ([79, 157, 313] : List ℕ).prod := by
     refine ⟨⟨fun x hx => ?_, by decide, rfl, rfl,
       fun e he => absurd he List.not_mem_nil, by simp, fun c hc => by rw [hop0] at hc; exact absurd hc List.not_mem_nil,
       fun x hx => hx, ⟨1, by norm_num⟩, by norm_num, by norm_num, by norm_num,
@@ -2309,11 +2339,11 @@ theorem h1_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R2_H
       | 0, _ => exact absurd hpp (by decide)
       | 1, _ => exact absurd hpp (by decide)
       | 2, _ => exact absurd rfl hp2
-  have hIn : ∀ q ∈ mustIn_h1, q ∈ P := by
+  have hIn : ∀ q ∈ mi, q ∈ P := by
     intro q hq
-    simp only [mustIn_h1, List.mem_cons, List.not_mem_nil, or_false] at hq
+    simp only [mi, List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl | rfl <;> assumption
-  have hOut : ∀ q ∈ mustOut_h1, q ∉ P := fun _ hq => absurd hq List.not_mem_nil
+  have hOut : ∀ q ∈ mo, q ∉ P := fun _ hq => absurd hq List.not_mem_nil
   exact root_false_h1 C hIn hOut [79, 157, 313] hInv0
 
 end Erdos1052_R2_H1_R2_H1_Proof

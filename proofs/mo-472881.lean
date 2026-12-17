@@ -1,38 +1,37 @@
 import OMAStatements.S_mo_472881
-import Mathlib
 
 namespace OMA.Helpers
 
 open MvPolynomial
 
 /-- A linear polynomial equal to one at `y` and zero at `z` (when `y ≠ z`). -/
-noncomputable def orbitSep472881 {d : ℕ} (y z : Fin d → ℂ) : MvPolynomial (Fin d) ℂ :=
+noncomputable def Q0 {d : ℕ} (y z : Fin d → ℂ) : MvPolynomial (Fin d) ℂ :=
   if h : ∃ i, y i ≠ z i then
     (X h.choose - C (z h.choose)) * C (y h.choose - z h.choose)⁻¹
   else 1
 
-lemma orbitSep472881_ex {d : ℕ} {y z : Fin d → ℂ} (hyz : y ≠ z) : ∃ i, y i ≠ z i := by
+lemma Q2 {d : ℕ} {y z : Fin d → ℂ} (hyz : y ≠ z) : ∃ i, y i ≠ z i := by
   by_contra h
   simp only [not_exists, not_not] at h
   exact hyz (funext h)
 
-lemma orbitSep472881_left {d : ℕ} {y z : Fin d → ℂ} (hyz : y ≠ z) :
-    eval y (orbitSep472881 y z) = 1 := by
-  have h := orbitSep472881_ex hyz
-  unfold orbitSep472881
+lemma Q4 {d : ℕ} {y z : Fin d → ℂ} (hyz : y ≠ z) :
+    eval y (Q0 y z) = 1 := by
+  have h := Q2 hyz
+  unfold Q0
   rw [dif_pos h]
   have h2 := sub_ne_zero.mpr h.choose_spec
   simp only [map_mul, map_sub, eval_X, eval_C]
   exact mul_inv_cancel₀ h2
 
-lemma orbitSep472881_right {d : ℕ} {y z : Fin d → ℂ} (hyz : y ≠ z) :
-    eval z (orbitSep472881 y z) = 0 := by
-  have h := orbitSep472881_ex hyz
-  unfold orbitSep472881
+lemma Q3 {d : ℕ} {y z : Fin d → ℂ} (hyz : y ≠ z) :
+    eval z (Q0 y z) = 0 := by
+  have h := Q2 hyz
+  unfold Q0
   rw [dif_pos h]
   simp
 
-theorem orbitPart1_472881 {G : Type} [Group G] [Fintype G] {d : ℕ}
+lemma orbitPart1_472881 {G : Type} [Group G] [Fintype G] {d : ℕ}
     (ρ : Representation ℂ G (Fin d → ℂ)) (H : Subgroup G) (v : Fin d → ℂ)
     (hv : OMA.S_mo_472881.Admissible ρ H v) : ∃ p, OMA.S_mo_472881.Selects ρ H v p := by
   classical
@@ -45,7 +44,7 @@ theorem orbitPart1_472881 {G : Type} [Group G] [Fintype G] {d : ℕ}
     have h2 := H.mul_mem hh (hv _ h1)
     simpa using h2
   let e : G → MvPolynomial (Fin d) ℂ := fun h =>
-    ∏ g ∈ Finset.univ.filter (fun g => g ∉ H), orbitSep472881 (ρ h v) (ρ g v)
+    ∏ g ∈ Finset.univ.filter (fun g => g ∉ H), Q0 (ρ h v) (ρ g v)
   refine ⟨1 - ∏ h ∈ Finset.univ.filter (fun h => h ∈ H), (1 - e h), ?_, ?_⟩
   · intro g hg
     simp only [map_sub, map_one, map_prod]
@@ -55,7 +54,7 @@ theorem orbitPart1_472881 {G : Type} [Group G] [Fintype G] {d : ℕ}
       rw [Finset.prod_eq_one]
       · simp
       intro g' hg'
-      exact orbitSep472881_left (hdist g hg g' (by simpa using hg'))
+      exact Q4 (hdist g hg g' (by simpa using hg'))
   · intro g hg
     simp only [map_sub, map_one, map_prod]
     rw [Finset.prod_eq_one]
@@ -64,10 +63,10 @@ theorem orbitPart1_472881 {G : Type} [Group G] [Fintype G] {d : ℕ}
     simp only [e, map_prod]
     rw [Finset.prod_eq_zero (i := g) (by simpa using hg)]
     · simp
-    exact orbitSep472881_right (hdist h (by simpa using hh) g hg)
+    exact Q3 (hdist h (by simpa using hh) g hg)
 
 
-lemma orbitLineEval472881 {d : ℕ} (v : Fin d → ℂ) (q : MvPolynomial (Fin d) ℂ) (t : ℂ) :
+lemma Q5 {d : ℕ} (v : Fin d → ℂ) (q : MvPolynomial (Fin d) ℂ) (t : ℂ) :
     Polynomial.eval t (aeval (fun i => Polynomial.C (v i) * Polynomial.X) q) = eval (t • v) q := by
   induction q using MvPolynomial.induction_on with
   | C a => simp
@@ -77,12 +76,12 @@ lemma orbitLineEval472881 {d : ℕ} (v : Fin d → ℂ) (q : MvPolynomial (Fin d
       eval_X, Pi.smul_apply, smul_eq_mul]
     ring
 
-lemma orbitEvalSum472881 {d : ℕ} (F : Finset (Fin d →₀ ℕ)) (a : (Fin d →₀ ℕ) → ℂ)
+lemma Q1 {d : ℕ} (F : Finset (Fin d →₀ ℕ)) (a : (Fin d →₀ ℕ) → ℂ)
     (y : Fin d → ℂ) :
     eval y (∑ m ∈ F, monomial m (a m)) = ∑ m ∈ F, a m * eval y (monomial m 1) := by
   simp [map_sum, eval_monomial]
 
-theorem orbitPart2_472881 {G : Type} [Group G] {d : ℕ}
+lemma orbitPart2_472881 {G : Type} [Group G] {d : ℕ}
     (ρ : Representation ℂ G (Fin d → ℂ)) (H : Subgroup G) (v : Fin d → ℂ)
     (hH : H ≠ ⊤) (hv : OMA.S_mo_472881.Admissible ρ H v) :
     ¬ ∃ p : (Fin d → ℂ) → MvPolynomial (Fin d) ℂ,
@@ -106,7 +105,7 @@ theorem orbitPart2_472881 {G : Type} [Group G] {d : ℕ}
   have hQ : ∀ m t, t ≠ 0 → Polynomial.eval t (Q m) = coeff m (p (t • v)) := by
     intro m t ht
     rw [hc m _ (hadm t ht)]
-    exact orbitLineEval472881 v (c m) t
+    exact Q5 v (c m) t
   -- the set of roots of the nonzero line polynomials is countable
   let Z : Set ℂ := ⋃ m, {t | Q m ≠ 0 ∧ (Q m).IsRoot t}
   have hZ : Z.Countable := by
@@ -159,14 +158,14 @@ theorem orbitPart2_472881 {G : Type} [Group G] {d : ℕ}
     intro t ht
     have ht' : t ≠ 0 := ht
     have h1 := (hsel _ (hadm t ht')).1 1 H.one_mem
-    rw [map_one, Module.End.one_apply, hp t ht', orbitEvalSum472881] at h1
+    rw [map_one, Module.End.one_apply, hp t ht', Q1] at h1
     exact h1
   have hΨ : Ψ = fun _ => 0 := by
     refine Continuous.ext_on (dense_compl_singleton (0 : ℂ)) hΨc continuous_const ?_
     intro t ht
     have ht' : t ≠ 0 := ht
     have h1 := (hsel _ (hadm t ht')).2 g hg
-    rw [hp t ht', orbitEvalSum472881] at h1
+    rw [hp t ht', Q1] at h1
     exact h1
   have h0 : Φ 0 = Ψ 0 := by
     simp only [Φ, Ψ, zero_smul, map_zero]

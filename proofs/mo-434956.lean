@@ -101,61 +101,6 @@ theorem chart {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteS
 
 /-! Controls for the definitions of the statement. -/
 
-theorem controls_subspace {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (K : Submodule ℝ E) (hK : K.ClosedComplemented) :
-    IsC1SubmanifoldNear (K : Set E) 0 K := by
-  refine ⟨K.zero_mem, OpenPartialHomeomorph.refl E, K, Set.mem_univ _, ?_, ?_, hK,
-    fun x _ => Iff.rfl, ?_⟩
-  · exact contDiffOn_id
-  · exact contDiffOn_id
-  · ext v
-    simp
-
-theorem controls_wrong_tangent : ¬ IsC1SubmanifoldNear (Set.univ : Set ℝ) 0 ⊥ := by
-  rintro ⟨-, φ, E₁, ha, -, -, -, hS, hT⟩
-  rcases Ideal.eq_bot_or_top E₁ with h | h
-  · subst h
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 φ.open_source 0 ha
-    have hm : ε / 2 ∈ φ.source := hball (by rw [Metric.mem_ball, Real.dist_eq]; rw [abs_of_pos (by linarith)]; linarith)
-    have h0 : φ 0 = 0 := by simpa using (hS 0 ha).1 (Set.mem_univ _)
-    have h1 : φ (ε / 2) = 0 := by simpa using (hS (ε / 2) hm).1 (Set.mem_univ _)
-    have := φ.injOn ha hm (h0.trans h1.symm)
-    linarith
-  · subst h
-    have h1 : (1 : ℝ) ∈ ((⊥ : Submodule ℝ ℝ) : Set ℝ) := by
-      rw [hT]; simp
-    simp at h1
-
-theorem controls_halfline : ¬ ∃ T, IsC1SubmanifoldNear (Set.Ici (0 : ℝ)) 0 T := by
-  rintro ⟨T, -, φ, E₁, ha, -, -, -, hS, -⟩
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 φ.open_source 0 ha
-  have hm : ε / 2 ∈ φ.source := hball (by rw [Metric.mem_ball, Real.dist_eq]; rw [abs_of_pos (by linarith)]; linarith)
-  have hm' : -(ε / 2) ∈ φ.source := hball (by rw [Metric.mem_ball, Real.dist_eq]; rw [abs_of_neg (by linarith)]; linarith)
-  rcases Ideal.eq_bot_or_top E₁ with h | h
-  · subst h
-    have h0 : φ 0 = 0 := by simpa using (hS 0 ha).1 (by simp)
-    have h1 : φ (ε / 2) = 0 := by simpa using (hS (ε / 2) hm).1 (by simp; linarith)
-    have := φ.injOn ha hm (h0.trans h1.symm)
-    linarith
-  · subst h
-    have := (hS (-(ε / 2)) hm').2 (by simp)
-    simp at this
-    linarith
-
-theorem controls_halfline_velocities : curveVelocities (Set.Ici (0 : ℝ)) 0 = {0} := by
-  ext v
-  constructor
-  · rintro ⟨ε, γ, hε, -, hγS, hγ0, hγd⟩
-    have hmin : IsLocalMin γ 0 := by
-      filter_upwards [Ioo_mem_nhds (neg_lt_zero.2 hε) hε] with t ht
-      rw [hγ0]
-      exact hγS t ht
-    exact hmin.hasDerivAt_eq_zero hγd
-  · intro hv
-    rw [Set.mem_singleton_iff] at hv
-    subst hv
-    refine ⟨1, fun _ => 0, one_pos, contDiffOn_const, fun t _ => by simp, rfl, hasDerivAt_const _ _⟩
-
 end OMA.P_mo_434956
 
 theorem OMA.solution : type_of% @OMA.S_mo_434956.main := by

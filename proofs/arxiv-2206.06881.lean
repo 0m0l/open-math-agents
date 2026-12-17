@@ -1,479 +1,206 @@
 import OMAStatements.S_arxiv_2206_06881
 
-/-!
-# Conjecture 8.4 of *Combinatorial Derived Matroids* is false: the Fano matroid
+open Finset OMA.S_arxiv_2206_06881
 
-Take `F = ZMod 2` and the Fano matrix `R ∈ F^{3×7}` whose column `j` is the binary expansion of
-`j + 1`, and let `M = M(R)` be the Fano matroid. Over `ZMod 2` a set of columns is independent
-exactly when no nonempty subset of it sums to zero, and the zero-sum subsets of the seven columns
-are the 16 words of the Hamming code. So the circuits of `M` are the seven lines (weight 3) and
-the seven line complements (weight 4), and the indicator vectors of the circuits are circuit
-vectors of `R`.
+private def R : Matrix (Fin 3) (Fin 7) (ZMod 2) := !![1, 0, 1, 0, 1, 0, 1; 0, 1, 1, 0, 0, 1, 1; 0, 0, 0, 1, 1, 1, 1]
+private def col (e : Fin 7) (i : Fin 3) : ZMod 2 := R i e
 
-With circuits `c0 = {0,1,2}`, `c2 = {1,2,3,4}`, `c3 = {1,3,5}`, `c6 = {2,4,5}`, `c7 = {0,1,3,6}`,
-`c10 = {0,2,4,6}`, `c11 = {0,5,6}`:
-* `{c3, c7, c11}`, `{c6, c10, c11}`, `{c2, c3, c6}` (supports of size 5, rank 3, nullity 2) and
-  `{c0, c2, c7, c10}` (support of size 6, nullity 3) lie in `A₀`;
-* `{c3, c6, c7, c10} = ({c3, c7, c11} ∪ {c6, c10, c11}) \ {c11}` lies in `A₁`, the intersection
-  `{c11}` not being in `A₀`;
-* `{c2, c3, c7, c10} = ({c2, c3, c6} ∪ {c3, c6, c7, c10}) \ {c6}` lies in `A₂`, the intersection
-  `{c3, c6}` not being in `A₁`;
-* `S = {c0, c2, c3, c7} = ({c0, c2, c7, c10} ∪ {c2, c3, c7, c10}) \ {c10}` lies in `A₃`, the
-  intersection `{c2, c7, c10}` not being in `A₂`.
-
-The non-memberships come from one invariant of all stages: every member has at least three
-elements, and a member with exactly three elements has support of size at most 5 (the support
-of `{c2, c7, c10}` has six elements). The invariant holds for `A₀` because ranks are at most 3
-and two distinct circuits cover at least five points; `ε` preserves it because two distinct
-3-sets of circuits sharing two circuits cannot both have supports of size at most 5. The
-indicator vectors of `c0, c2, c3, c7` are linearly independent, so `S` is dependent in `δM` and
-independent in `δ_OW(R)`. (A computer enumeration, not used here, shows more: `δM` has rank 3
-while `δ_OW(R)` has rank 4, so every basis of `δ_OW(R)` is a counterexample.)
--/
-
-namespace OMA.X_arxiv_2206_06881
-
-open OMA.S_arxiv_2206_06881
-
-/-! ## Linear independence over `ZMod 2` -/
-
-lemma zmod2_cases : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide +kernel
-
-/-- Over `ZMod 2`, a finite family is linearly independent iff no nonempty subfamily sums to
-zero. -/
-lemma linIndepOn_zmod2_iff {ι V : Type} [DecidableEq ι] [AddCommGroup V] [Module (ZMod 2) V]
-    (v : ι → V) (s : Finset ι) :
-    LinearIndepOn (ZMod 2) v (s : Set ι) ↔ ∀ t ∈ s.powerset, ∑ j ∈ t, v j = 0 → t = ∅ := by
-  rw [linearIndepOn_finset_iff]
-  constructor
-  · intro h t hts ht
-    rw [Finset.mem_powerset] at hts
-    by_contra hne
-    obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr hne
-    have hsum : ∑ i ∈ s, (if i ∈ t then (1 : ZMod 2) else 0) • v i = 0 := by
-      rw [← ht]
-      simp only [ite_smul, one_smul, zero_smul]
-      rw [Finset.sum_ite_mem, Finset.inter_eq_right.mpr hts]
-    have := h _ hsum j (hts hj)
-    simp [hj] at this
-  · intro h f hf i hi
-    have hsum : ∑ j ∈ s.filter (fun j => f j ≠ 0), v j = 0 := by
-      rw [← hf, Finset.sum_filter]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rcases zmod2_cases (f j) with h0 | h1
-      · simp [h0]
-      · simp [h1]
-    have ht := h _ (Finset.mem_powerset.mpr (Finset.filter_subset _ _)) hsum
-    by_contra hfi
-    have hmem : i ∈ s.filter (fun j => f j ≠ 0) := Finset.mem_filter.mpr ⟨hi, hfi⟩
-    rw [ht] at hmem
-    simp at hmem
-
-/-! ## The matroid of a finite vector configuration -/
-
-/-- Linear independence of a finite vector family satisfies the independence axioms. -/
-noncomputable def vectorMatroid {α K V : Type} [Finite α] [Field K] [AddCommGroup V]
-    [Module K V] [Module.Finite K V] (v : α → V) : Matroid α := by
+private noncomputable def fn : Matroid (Fin 7) := by
   classical
-  letI := Fintype.ofFinite α
-  exact (IndepMatroid.ofFinite (Set.toFinite (Set.univ : Set α))
-    (fun S => LinearIndepOn K v S)
-    (by exact linearIndependent_empty_type)
-    (fun _ _ h hsub => h.mono hsub)
-    (by
-      intro I J hI hJ hcard
-      have hex : ∃ e ∈ J, v e ∉ Submodule.span K (v '' I) := by
-        by_contra hn
-        push Not at hn
-        have hle : Submodule.span K (v '' J) ≤ Submodule.span K (v '' I) :=
-          Submodule.span_le.mpr (by rintro _ ⟨e, he, rfl⟩; exact hn e he)
-        have hdim := Submodule.finrank_mono hle
-        have hi := finrank_span_eq_card hI
-        have hj := finrank_span_eq_card hJ
-        have hrI : Set.range (fun i : I => v i) = v '' I := by ext; simp
-        have hrJ : Set.range (fun i : J => v i) = v '' J := by ext; simp
-        rw [hrI] at hi
-        rw [hrJ] at hj
-        rw [hi, hj] at hdim
-        simp only [Set.ncard_eq_toFinset_card', Set.toFinset_card] at hcard
-        omega
-      obtain ⟨e, heJ, he⟩ := hex
-      refine ⟨e, heJ, ?_, hI.insert he⟩
-      intro hei
-      exact he (Submodule.subset_span ⟨e, hei, rfl⟩))
+  exact (IndepMatroid.ofFinite (Set.toFinite (Set.univ : Set (Fin 7))) (fun S => LinearIndepOn (ZMod 2) col S)
+    linearIndependent_empty_type (fun _ _ h s => h.mono s) (fun I J hI hJ hc => by
+      have ⟨e, heJ, he⟩ : ∃ e ∈ J, col e ∉ Submodule.span (ZMod 2) (col '' I) := by
+        by_contra! h
+        have hd := Submodule.finrank_mono (Submodule.span_le.2 (show col '' J ⊆ Submodule.span (ZMod 2) (col '' I) by rintro _ ⟨e, he, rfl⟩; exact h e he))
+        have hi := finrank_span_eq_card hI; have hj := finrank_span_eq_card hJ
+        have rI : Set.range (fun i : I => col i) = col '' I := by ext; simp
+        have rJ : Set.range (fun i : J => col i) = col '' J := by ext; simp
+        rw [rI] at hi; rw [rJ] at hj; rw [hi, hj] at hd
+        simp only [Set.ncard_eq_toFinset_card', Set.toFinset_card] at hc; omega
+      exact ⟨e, heJ, fun hi => he (Submodule.subset_span ⟨e, hi, rfl⟩), hI.insert he⟩)
     (fun _ _ => Set.subset_univ _)).matroid
 
-/-! ## The Fano matrix and its matroid -/
-
-/-- The Fano matrix over `ZMod 2`: column `j` is the binary expansion of `j + 1`. -/
-def R : Matrix (Fin 3) (Fin 7) (ZMod 2) :=
-  !![1, 0, 1, 0, 1, 0, 1;
-     0, 1, 1, 0, 0, 1, 1;
-     0, 0, 0, 1, 1, 1, 1]
-
-/-- The columns of `R`. -/
-def col : Fin 7 → Fin 3 → ZMod 2 := fun e i => R i e
-
-/-- The Fano matroid `M(R)`. -/
-noncomputable def fano : Matroid (Fin 7) := vectorMatroid (K := ZMod 2) col
-
-lemma fano_indep (I : Set (Fin 7)) : fano.Indep I ↔ LinearIndepOn (ZMod 2) col I := Iff.rfl
-
-lemma fano_rep : IsRepresentation fano R := ⟨rfl, fun _ => Iff.rfl⟩
-
-/-- The sets of columns with zero sum: the 16 words of the Hamming code. -/
-def codewords : Finset (Finset (Fin 7)) :=
-  {∅, {0,1,2}, {0,3,4}, {1,2,3,4}, {1,3,5}, {0,2,3,5}, {0,1,4,5}, {2,4,5}, {0,1,3,6}, {2,3,6},
-   {1,4,6}, {0,2,4,6}, {0,5,6}, {1,2,5,6}, {3,4,5,6}, Finset.univ}
-
-/-- The 14 circuits of the Fano matroid. -/
-def circList : Finset (Finset (Fin 7)) :=
-  {{0,1,2}, {0,3,4}, {1,2,3,4}, {1,3,5}, {0,2,3,5}, {0,1,4,5}, {2,4,5}, {0,1,3,6}, {2,3,6},
-   {1,4,6}, {0,2,4,6}, {0,5,6}, {1,2,5,6}, {3,4,5,6}}
+private def cw : Finset (Finset (Fin 7)) := univ.filter fun t => ∑ j ∈ t, col j = 0
+private def cl : Finset (Finset (Fin 7)) := (cw.erase ∅).erase univ
+private def qv (C : Circuits fn) (e : Fin 7) : ZMod 2 := if e ∈ C.1 then 1 else 0
 
 set_option maxRecDepth 100000 in
-lemma zeroSum_iff : ∀ t : Finset (Fin 7), (∑ j ∈ t, col j = 0) ↔ t ∈ codewords := by decide +kernel
+private lemma hchk :
+    (∀ a ∈ cl, ∀ b ∈ cl, a ≠ b → 5 ≤ (a ∪ b).card) ∧
+    (∀ X : Finset (Fin 7), X.card = 5 → (cl.filter (· ⊆ X)).card ≤ 3) ∧
+    (∀ c ∈ cl, ∀ t ∈ cw, t ⊂ c → t = ∅) ∧
+    ({0, 1, 2} : Finset (Fin 7)) ∈ cw :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-lemma circ_union_card : ∀ a ∈ circList, ∀ b ∈ circList, a ≠ b → 5 ≤ (a ∪ b).card := by
-  decide +kernel
+private lemma li2 {ι V : Type} [DecidableEq ι] [AddCommGroup V] [Module (ZMod 2) V] (v : ι → V) (s : Finset ι) :
+    LinearIndepOn (ZMod 2) v (s : Set ι) ↔ ∀ t ∈ s.powerset, ∑ j ∈ t, v j = 0 → t = ∅ := by
+  rw [linearIndepOn_finset_iff]
+  refine ⟨fun h t hts ht => by_contra fun hn => ?_, fun h f hf i hi => by_contra fun hfi => ?_⟩
+  · have ⟨j, hj⟩ := nonempty_iff_ne_empty.2 hn
+    have hs : ∑ i ∈ s, (if i ∈ t then (1 : ZMod 2) else 0) • v i = 0 := by
+      rw [← ht]; simp only [ite_smul, one_smul, zero_smul]; rw [sum_ite_mem, inter_eq_right.2 (mem_powerset.1 hts)]
+    have := h _ hs j (mem_powerset.1 hts hj); simp [hj] at this
+  · have hs : ∑ j ∈ s.filter (f · ≠ 0), v j = 0 := by
+      rw [← hf, sum_filter]; refine sum_congr rfl fun j _ => ?_
+      rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) (f j) with e | e <;> simp [e]
+    have ht := h _ (mem_powerset.2 (filter_subset _ _)) hs
+    have hm : i ∈ s.filter (f · ≠ 0) := mem_filter.2 ⟨hi, hfi⟩
+    rw [ht] at hm; simp at hm
 
-set_option maxRecDepth 100000 in
-lemma five_set_circuits : ∀ X : Finset (Fin 7), X.card = 5 →
-    (circList.filter (· ⊆ X)).card ≤ 3 := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma circ_minimal : ∀ c ∈ circList, ∀ t ∈ codewords, t ⊂ c → t = ∅ := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma codeword_circ : ∀ c ∈ codewords, c ≠ ∅ → c ≠ Finset.univ → c ∈ circList := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma circ_codeword : ∀ c ∈ circList, c ∈ codewords ∧ c ≠ ∅ := by decide +kernel
-
-lemma indep_iff (s : Finset (Fin 7)) :
-    fano.Indep (s : Set (Fin 7)) ↔ ∀ t ∈ s.powerset, t ∈ codewords → t = ∅ := by
-  rw [fano_indep, linIndepOn_zmod2_iff]
-  simp only [zeroSum_iff]
-
-lemma not_indep_of_codeword {t : Finset (Fin 7)} (ht : t ∈ codewords) (hne : t ≠ ∅) :
-    ¬ fano.Indep (t : Set (Fin 7)) := by
-  rw [indep_iff]
-  intro h
-  exact hne (h t (Finset.mem_powerset_self t) ht)
-
-lemma circuit_iff (C : Finset (Fin 7)) : fano.IsCircuit (C : Set (Fin 7)) ↔ C ∈ circList := by
+private lemma ciff (C : Finset (Fin 7)) : fn.IsCircuit (C : Set (Fin 7)) ↔ C ∈ cl := by
+  have ind (s : Finset (Fin 7)) : fn.Indep (s : Set (Fin 7)) ↔ ∀ t ∈ s.powerset, t ∈ cw → t = ∅ := by
+    change LinearIndepOn (ZMod 2) col (s : Set (Fin 7)) ↔ _; rw [li2]; simp [cw]
+  have nind {t} (ht : t ∈ cw) (hn : t ≠ ∅) : ¬ fn.Indep (t : Set (Fin 7)) := fun h => hn ((ind t).1 h t (mem_powerset_self t) ht)
   rw [Matroid.isCircuit_iff_forall_ssubset, Matroid.dep_iff]
-  constructor
-  · rintro ⟨⟨hdep, -⟩, hmin⟩
-    rw [indep_iff] at hdep
-    push Not at hdep
-    obtain ⟨t, htC, htw, htne⟩ := hdep
-    rw [Finset.mem_powerset] at htC
-    have htC' : t = C := by
-      by_contra hne
-      have hss : (t : Set (Fin 7)) ⊂ C := Finset.coe_ssubset.mpr (Finset.ssubset_iff_subset_ne.mpr
-        ⟨htC, hne⟩)
-      exact not_indep_of_codeword htw htne.ne_empty (hmin hss)
-    subst htC'
-    refine codeword_circ t htw htne.ne_empty ?_
+  refine ⟨fun ⟨⟨hd, _⟩, hmin⟩ => ?_, fun hC => ?_⟩
+  · rw [ind] at hd; push Not at hd; obtain ⟨t, htC, htw, htn⟩ := hd
+    have e : t = C := by_contra fun hn => nind htw htn.ne_empty (hmin (coe_ssubset.2 (Finset.ssubset_iff_subset_ne.2 ⟨mem_powerset.1 htC, hn⟩)))
+    subst e; refine mem_erase.2 ⟨?_, mem_erase.2 ⟨htn.ne_empty, htw⟩⟩
     rintro rfl
-    have hss : ((({0, 1, 2} : Finset (Fin 7)) : Set (Fin 7))) ⊂ (Finset.univ : Finset (Fin 7)) :=
-      Finset.coe_ssubset.mpr (by decide +kernel)
-    exact not_indep_of_codeword (by decide +kernel) (by decide +kernel) (hmin hss)
-  · intro hC
-    obtain ⟨hcw, hne⟩ := circ_codeword C hC
-    refine ⟨⟨not_indep_of_codeword hcw hne, Set.subset_univ _⟩, ?_⟩
-    intro I hI
+    exact nind hchk.2.2.2 (by decide) (hmin (coe_ssubset.2 (by decide : ({0, 1, 2} : Finset (Fin 7)) ⊂ univ)))
+  · have ⟨_, hne, hcw⟩ : C ≠ univ ∧ C ≠ ∅ ∧ C ∈ cw := by simpa [cl] using hC
+    refine ⟨⟨nind hcw hne, Set.subset_univ _⟩, fun I hI => ?_⟩
     obtain ⟨u, rfl⟩ := (Set.toFinite I).exists_finset_coe
-    have huC : u ⊂ C := Finset.coe_ssubset.mp hI
-    rw [indep_iff]
-    intro t htu htw
-    exact circ_minimal C hC t htw
-      (lt_of_le_of_lt (Finset.mem_powerset.mp htu) huC)
+    exact (ind u).2 fun t htu htw => hchk.2.2.1 C hC t htw (lt_of_le_of_lt (mem_powerset.1 htu) (coe_ssubset.1 hI))
 
-/-! ## Circuit vectors: the indicator vectors -/
-
-/-- The indicator vector of a circuit. -/
-def qv (C : Circuits fano) : Fin 7 → ZMod 2 := fun e => if e ∈ C.1 then 1 else 0
-
-lemma mulVec_indicator (C : Finset (Fin 7)) :
-    R.mulVec (fun e => if e ∈ C then (1 : ZMod 2) else 0) = ∑ j ∈ C, col j := by
-  ext i
-  simp only [Matrix.mulVec, dotProduct, mul_ite, mul_one, mul_zero, Finset.sum_apply, col]
-  rw [Finset.sum_ite_mem, Finset.univ_inter]
-
-lemma qv_valid (C : Circuits fano) : IsCircuitVector R C.1 (qv C) := by
-  have hC : C.1 ∈ circList := (circuit_iff C.1).mp C.2
-  refine ⟨?_, fun e => ?_⟩
-  · change R.mulVec (fun e => if e ∈ C.1 then (1 : ZMod 2) else 0) = 0
-    rw [mulVec_indicator, zeroSum_iff]
-    exact (circ_codeword _ hC).1
-  · unfold qv
-    split_ifs with h <;> simp [h]
-
-/-! ## Ranks -/
-
-lemma rank_le_three (S : Finset (Fin 7)) : rank fano S ≤ 3 := by
-  classical
-  unfold rank
-  apply Finset.sup_le
-  intro T hT
-  have hTi : LinearIndepOn (ZMod 2) col (T : Set (Fin 7)) := (Finset.mem_filter.mp hT).2
-  have h := hTi.fintype_card_le_finrank
-  simpa [Module.finrank_fin_fun] using h
-
-lemma le_rank {S T : Finset (Fin 7)} (hTS : T ⊆ S) (hT : fano.Indep (T : Set (Fin 7))) :
-    T.card ≤ rank fano S := by
-  classical
-  unfold rank
-  exact Finset.le_sup (f := Finset.card) (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hTS, hT⟩)
-
-lemma rank_lt_of_circuit (C : Finset (Fin 7)) (hC : fano.IsCircuit (C : Set (Fin 7))) :
-    rank fano C < C.card := by
-  have hne : C.Nonempty := by
-    obtain ⟨_, hne⟩ := circ_codeword C ((circuit_iff C).mp hC)
-    exact Finset.nonempty_iff_ne_empty.mpr hne
-  have hdep : ¬ fano.Indep (C : Set (Fin 7)) := hC.dep.not_indep
-  classical
-  unfold rank
-  rw [Finset.sup_lt_iff (by simpa using hne.card_pos)]
-  intro T hT
-  obtain ⟨hTC, hTi⟩ := Finset.mem_filter.mp hT
-  have hTC' : T ⊆ C := Finset.mem_powerset.mp hTC
-  have hne' : T ≠ C := by rintro rfl; exact hdep hTi
-  exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hTC', hne'⟩)
-
-/-! ## The invariant of the stages -/
-
-/-- Every member of every stage has at least three elements, and a member with exactly three
-elements has support of size at most 5. -/
-def Good (A : Finset (Circuits fano)) : Prop :=
-  3 ≤ A.card ∧ (A.card = 3 → (support A).card ≤ 5)
-
-lemma good_initial (A : Finset (Circuits fano)) (h : A ∈ initial fano) : Good A := by
-  have h' : nullity fano (support A) < A.card := h
-  have hr := rank_le_three (support A)
-  unfold nullity at h'
-  refine ⟨?_, fun h3 => by omega⟩
-  by_contra hlt
-  push Not at hlt
-  interval_cases hA : A.card
-  · omega
-  · obtain ⟨C, rfl⟩ := Finset.card_eq_one.mp hA
-    have hs : support ({C} : Finset (Circuits fano)) = C.1 := by simp [support]
-    rw [hs] at h'
-    have := rank_lt_of_circuit C.1 C.2
-    omega
-  · obtain ⟨C, D, hCD, rfl⟩ := Finset.card_eq_two.mp hA
-    have hs : support ({C, D} : Finset (Circuits fano)) = C.1 ∪ D.1 := by simp [support]
-    rw [hs] at h' hr
-    have h5 := circ_union_card C.1 ((circuit_iff C.1).mp C.2) D.1 ((circuit_iff D.1).mp D.2)
-      (fun h => hCD (Subtype.ext h))
-    omega
-
-lemma subset_support {A : Finset (Circuits fano)} {C : Circuits fano} (h : C ∈ A) :
-    C.1 ⊆ support A := Finset.subset_biUnion_of_mem (fun C : Circuits fano => C.1) h
-
-/-- Two 3-sets of circuits sharing exactly two circuits cannot both have supports of size at
-most 5: the two shared circuits already cover five points, so all four circuits would lie in
-one 5-set, which contains at most three circuits. -/
-lemma no_two_triples (A₁ A₂ : Finset (Circuits fano)) (h₁ : A₁.card = 3) (h₂ : A₂.card = 3)
-    (hI : (A₁ ∩ A₂).card = 2) (hs₁ : (support A₁).card ≤ 5) (hs₂ : (support A₂).card ≤ 5) :
-    False := by
-  obtain ⟨a, b, hab, hIab⟩ := Finset.card_eq_two.mp hI
-  have hd₁ : (A₁ \ A₂).card = 1 := by
-    have := Finset.card_sdiff_add_card_inter A₁ A₂
-    omega
-  have hd₂ : (A₂ \ A₁).card = 1 := by
-    have := Finset.card_sdiff_add_card_inter A₂ A₁
-    rw [Finset.inter_comm] at this
-    omega
-  obtain ⟨x, hx⟩ := Finset.card_eq_one.mp hd₁
-  obtain ⟨y, hy⟩ := Finset.card_eq_one.mp hd₂
-  have hxA : x ∈ A₁ \ A₂ := by rw [hx]; exact Finset.mem_singleton_self x
-  have hyA : y ∈ A₂ \ A₁ := by rw [hy]; exact Finset.mem_singleton_self y
-  rw [Finset.mem_sdiff] at hxA hyA
-  have haI : a ∈ A₁ ∩ A₂ := by rw [hIab]; simp
-  have hbI : b ∈ A₁ ∩ A₂ := by rw [hIab]; simp
-  rw [Finset.mem_inter] at haI hbI
-  have mem := fun C : Circuits fano => (circuit_iff C.1).mp C.2
-  have hne : ∀ {u v : Circuits fano}, u ≠ v → u.1 ≠ v.1 := fun h h' => h (Subtype.ext h')
-  have hab' : a.1 ≠ b.1 := hne hab
-  have hax : a.1 ≠ x.1 := hne (fun h => hxA.2 (h ▸ haI.2))
-  have hbx : b.1 ≠ x.1 := hne (fun h => hxA.2 (h ▸ hbI.2))
-  have hay : a.1 ≠ y.1 := hne (fun h => hyA.2 (h ▸ haI.1))
-  have hby : b.1 ≠ y.1 := hne (fun h => hyA.2 (h ▸ hbI.1))
-  have hxy : x.1 ≠ y.1 := hne (fun h => hyA.2 (h ▸ hxA.1))
-  have hab5 := circ_union_card a.1 (mem a) b.1 (mem b) hab'
-  -- `x` and `y` lie inside the 5-set `a ∪ b`.
-  have inside : ∀ z ∈ A₁ ∪ A₂, (support A₁).card ≤ 5 → (support A₂).card ≤ 5 →
-      z.1 ⊆ (if z ∈ A₁ then support A₁ else support A₂) → z.1 ⊆ a.1 ∪ b.1 ∧
-        (a.1 ∪ b.1).card = 5 := by
-    intro z hz h₁' h₂' hzs
-    have hsub : a.1 ∪ b.1 ⊆ a.1 ∪ b.1 ∪ z.1 := Finset.subset_union_left
-    have hle : (a.1 ∪ b.1 ∪ z.1).card ≤ 5 := by
-      by_cases hz₁ : z ∈ A₁
-      · rw [if_pos hz₁] at hzs
-        exact le_trans (Finset.card_le_card (Finset.union_subset (Finset.union_subset
-          (subset_support haI.1) (subset_support hbI.1)) hzs)) h₁'
-      · rw [if_neg hz₁] at hzs
-        exact le_trans (Finset.card_le_card (Finset.union_subset (Finset.union_subset
-          (subset_support haI.2) (subset_support hbI.2)) hzs)) h₂'
-    have hcard := Finset.card_le_card hsub
-    have heq := Finset.eq_of_subset_of_card_le hsub (by omega)
-    refine ⟨?_, by omega⟩
-    rw [heq]
-    exact Finset.subset_union_right
-  have hxs := inside x (Finset.mem_union_left _ hxA.1) hs₁ hs₂
-    (by rw [if_pos hxA.1]; exact subset_support hxA.1)
-  have hys := inside y (Finset.mem_union_right _ hyA.1) hs₁ hs₂
-    (by rw [if_neg hyA.2]; exact subset_support hyA.1)
-  have hfour : ({a.1, b.1, x.1, y.1} : Finset (Finset (Fin 7))) ⊆
-      circList.filter (· ⊆ a.1 ∪ b.1) := by
-    intro c hc
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hc
-    rw [Finset.mem_filter]
-    rcases hc with rfl | rfl | rfl | rfl
-    · exact ⟨mem a, Finset.subset_union_left⟩
-    · exact ⟨mem b, Finset.subset_union_right⟩
-    · exact ⟨mem x, hxs.1⟩
-    · exact ⟨mem y, hys.1⟩
-  have hcard4 : ({a.1, b.1, x.1, y.1} : Finset (Finset (Fin 7))).card = 4 := by
-    rw [Finset.card_insert_of_notMem (by simp [hab', hax, hay]),
-      Finset.card_insert_of_notMem (by simp [hbx, hby]), Finset.card_pair hxy]
-  have := Finset.card_le_card hfour
-  have := five_set_circuits _ hxs.2
-  omega
-
-lemma good_epsilon (D : Set (Finset (Circuits fano))) (hD : ∀ A ∈ D, Good A) :
-    ∀ W ∈ epsilon D, Good W := by
-  rintro W (hW | ⟨A₁, h₁, A₂, h₂, hI, C, hC, rfl⟩)
-  · exact hD W hW
-  have h12 : ¬ A₁ ⊆ A₂ := fun h => hI (by rw [Finset.inter_eq_left.mpr h]; exact h₁)
-  have h21 : ¬ A₂ ⊆ A₁ := fun h => hI (by rw [Finset.inter_eq_right.mpr h]; exact h₂)
-  have hCu : C ∈ A₁ ∪ A₂ := Finset.mem_union_left _ (Finset.mem_inter.mp hC).1
-  have hW := Finset.card_erase_add_one hCu
-  have hlt₂ : A₂.card < (A₁ ∪ A₂).card := Finset.card_lt_card
-    (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_union_right, fun h =>
-      h12 (h ▸ Finset.subset_union_left)⟩)
-  have hlt₁ : A₁.card < (A₁ ∪ A₂).card := Finset.card_lt_card
-    (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_union_left, fun h =>
-      h21 (h ▸ Finset.subset_union_right)⟩)
-  obtain ⟨g₁, g₁'⟩ := hD A₁ h₁
-  obtain ⟨g₂, g₂'⟩ := hD A₂ h₂
-  refine ⟨by omega, fun h3 => ?_⟩
-  have hc₁ : A₁.card = 3 := by omega
-  have hc₂ : A₂.card = 3 := by omega
-  have hui := Finset.card_union_add_card_inter A₁ A₂
-  exact (no_two_triples A₁ A₂ hc₁ hc₂ (by omega) (g₁' hc₁) (g₂' hc₂)).elim
-
-lemma good_upClosure (D : Set (Finset (Circuits fano))) (hD : ∀ A ∈ D, Good A) :
-    ∀ A ∈ upClosure D, Good A := by
-  rintro A ⟨A', hA', hsub⟩
-  obtain ⟨g, g'⟩ := hD A' hA'
-  have hle := Finset.card_le_card hsub
-  refine ⟨by omega, fun h3 => ?_⟩
-  have heq : A' = A := Finset.eq_of_subset_of_card_le hsub (by omega)
-  subst heq
-  exact g' h3
-
-lemma good_stage : ∀ i, ∀ A ∈ stage fano i, Good A
-  | 0 => good_initial
-  | i + 1 => good_upClosure _ (good_epsilon _ (good_stage i))
-
-lemma not_mem_small (i : ℕ) (A : Finset (Circuits fano)) (h : A.card < 3) :
-    A ∉ stage fano i := fun hA => by have := (good_stage i A hA).1; omega
-
-lemma not_mem_triple (i : ℕ) (A : Finset (Circuits fano)) (h3 : A.card = 3)
-    (hs : 5 < (support A).card) : A ∉ stage fano i := fun hA => by
-  have := (good_stage i A hA).2 h3; omega
-
-/-! ## The derivation -/
-
-lemma stage_mono (i : ℕ) {A : Finset (Circuits fano)} (h : A ∈ stage fano i) :
-    A ∈ stage fano (i + 1) := ⟨A, Or.inl h, Finset.Subset.refl A⟩
-
-lemma stage_step (i : ℕ) {A₁ A₂ W : Finset (Circuits fano)} (C : Circuits fano)
-    (h₁ : A₁ ∈ stage fano i) (h₂ : A₂ ∈ stage fano i) (hI : A₁ ∩ A₂ ∉ stage fano i)
-    (hC : C ∈ A₁ ∩ A₂) (hW : (A₁ ∪ A₂).erase C = W) : W ∈ stage fano (i + 1) :=
-  ⟨W, Or.inr ⟨A₁, h₁, A₂, h₂, hI, C, hC, hW.symm⟩, Finset.Subset.refl W⟩
-
-lemma mem_initial (A : Finset (Circuits fano)) (S T : Finset (Fin 7)) (hS : support A = S)
-    (hTS : T ⊆ S) (hT : ∀ t ∈ T.powerset, t ∈ codewords → t = ∅)
-    (hlt : S.card < A.card + T.card) : A ∈ stage fano 0 := by
-  have hr := le_rank hTS ((indep_iff T).mpr hT)
-  have hTS' := Finset.card_le_card hTS
-  show nullity fano (support A) < A.card
-  unfold nullity
-  rw [hS]
-  omega
-
-/-- A circuit, from its membership in `circList`. -/
-def mk (C : Finset (Fin 7)) (h : C ∈ circList) : Circuits fano := ⟨C, (circuit_iff C).mpr h⟩
-
-def c0 : Circuits fano := mk {0, 1, 2} (by decide +kernel)
-def c2 : Circuits fano := mk {1, 2, 3, 4} (by decide +kernel)
-def c3 : Circuits fano := mk {1, 3, 5} (by decide +kernel)
-def c6 : Circuits fano := mk {2, 4, 5} (by decide +kernel)
-def c7 : Circuits fano := mk {0, 1, 3, 6} (by decide +kernel)
-def c10 : Circuits fano := mk {0, 2, 4, 6} (by decide +kernel)
-def c11 : Circuits fano := mk {0, 5, 6} (by decide +kernel)
+private def mkC (C : Finset (Fin 7)) (h : C ∈ cl) : Circuits fn := ⟨C, (ciff C).2 h⟩
+private def c0 := mkC {0, 1, 2} (by decide +kernel)
+private def c2 := mkC {1, 2, 3, 4} (by decide +kernel)
+private def c3 := mkC {1, 3, 5} (by decide +kernel)
+private def c6 := mkC {2, 4, 5} (by decide +kernel)
+private def c7 := mkC {0, 1, 3, 6} (by decide +kernel)
+private def c10 := mkC {0, 2, 4, 6} (by decide +kernel)
+private def c11 := mkC {0, 5, 6} (by decide +kernel)
+private def B1 : Finset (Circuits fn) := {c3, c7, c11}
+private def B2 : Finset (Circuits fn) := {c6, c10, c11}
+private def B3 : Finset (Circuits fn) := {c2, c3, c6}
+private def B4 : Finset (Circuits fn) := {c0, c2, c7, c10}
+private def W1 : Finset (Circuits fn) := {c3, c6, c7, c10}
+private def W2 : Finset (Circuits fn) := {c2, c3, c7, c10}
+private def S0 : Finset (Circuits fn) := {c0, c2, c3, c7}
 
 set_option maxRecDepth 100000 in
-lemma B1 : ({c3, c7, c11} : Finset (Circuits fano)) ∈ stage fano 0 :=
-  mem_initial _ {0, 1, 3, 5, 6} {0, 1, 3} (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
+private lemma hder :
+    (support B1 = {0, 1, 3, 5, 6} ∧ ({0, 1, 3} : Finset (Fin 7)) ⊆ {0, 1, 3, 5, 6} ∧ (∀ t ∈ ({0, 1, 3} : Finset (Fin 7)).powerset, t ∈ cw → t = ∅)) ∧
+    (support B2 = {0, 2, 4, 5, 6} ∧ ({0, 2, 4} : Finset (Fin 7)) ⊆ {0, 2, 4, 5, 6} ∧ (∀ t ∈ ({0, 2, 4} : Finset (Fin 7)).powerset, t ∈ cw → t = ∅)) ∧
+    (support B3 = {1, 2, 3, 4, 5} ∧ ({1, 2, 3} : Finset (Fin 7)) ⊆ {1, 2, 3, 4, 5} ∧ (∀ t ∈ ({1, 2, 3} : Finset (Fin 7)).powerset, t ∈ cw → t = ∅)) ∧
+    (support B4 = {0, 1, 2, 3, 4, 6} ∧ ({0, 1, 3} : Finset (Fin 7)) ⊆ {0, 1, 2, 3, 4, 6} ∧ (∀ t ∈ ({0, 1, 3} : Finset (Fin 7)).powerset, t ∈ cw → t = ∅)) ∧
+    (B1 ∩ B2).card < 3 ∧ c11 ∈ B1 ∩ B2 ∧ (B1 ∪ B2).erase c11 = W1 ∧
+    (B3 ∩ W1).card < 3 ∧ c6 ∈ B3 ∩ W1 ∧ (B3 ∪ W1).erase c6 = W2 ∧
+    (B4 ∩ W2).card = 3 ∧ 5 < (support (B4 ∩ W2)).card ∧ c10 ∈ B4 ∩ W2 ∧ (B4 ∪ W2).erase c10 = S0 ∧
+    (∀ t ∈ S0.powerset, ∑ C ∈ t, qv C = 0 → t = ∅) :=
+  ⟨⟨by decide +kernel, by decide +kernel, by decide +kernel⟩,
+   ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩,
+   ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩,
+   ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩,
+   by decide +kernel, by decide +kernel, by decide +kernel,
+   by decide +kernel, by decide +kernel, by decide +kernel,
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-lemma B2 : ({c6, c10, c11} : Finset (Circuits fano)) ∈ stage fano 0 :=
-  mem_initial _ {0, 2, 4, 5, 6} {0, 2, 4} (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-lemma B3 : ({c2, c3, c6} : Finset (Circuits fano)) ∈ stage fano 0 :=
-  mem_initial _ {1, 2, 3, 4, 5} {1, 2, 3} (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-lemma B4 : ({c0, c2, c7, c10} : Finset (Circuits fano)) ∈ stage fano 0 :=
-  mem_initial _ {0, 1, 2, 3, 4, 6} {0, 1, 3} (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-lemma W1 : ({c3, c6, c7, c10} : Finset (Circuits fano)) ∈ stage fano 1 :=
-  stage_step 0 c11 B1 B2 (not_mem_small 0 _ (by decide +kernel)) (by decide +kernel)
-    (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-lemma W2 : ({c2, c3, c7, c10} : Finset (Circuits fano)) ∈ stage fano 2 :=
-  stage_step 1 c6 (stage_mono 0 B3) W1 (not_mem_small 1 _ (by decide +kernel))
-    (by decide +kernel) (by decide +kernel)
-
-/-- The counterexample set: `{c0, c2, c3, c7}` is dependent in `δM`. -/
-def S : Finset (Circuits fano) := {c0, c2, c3, c7}
-
-set_option maxRecDepth 100000 in
-lemma S_stage : S ∈ stage fano 3 :=
-  stage_step 2 c10 (stage_mono 1 (stage_mono 0 B4)) W2
-    (not_mem_triple 2 _ (by decide +kernel) (by decide +kernel)) (by decide +kernel)
-    (by decide +kernel)
-
-lemma S_derived : DerivedDependent fano S := ⟨3, S_stage⟩
-
-set_option maxRecDepth 100000 in
-lemma S_indicators : ∀ t ∈ S.powerset, ∑ C ∈ t, qv C = 0 → t = ∅ := by decide +kernel
-
-/-- `S` is independent in `δ_OW(R)`. -/
-lemma S_ow_independent : ¬ OWDependent qv S := by
-  intro h
-  apply h
-  exact (linIndepOn_zmod2_iff qv S).mpr S_indicators
-
-end OMA.X_arxiv_2206_06881
-
-open OMA.S_arxiv_2206_06881 OMA.X_arxiv_2206_06881 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2206_06881.main) := by
-  intro hmain
-  exact S_ow_independent
-    (hmain (ZMod 2) (Fin 7) fano 3 R fano_rep qv qv_valid S S_derived)
+  intro H
+  have hqv (C : Circuits fn) : IsCircuitVector R C.1 (qv C) := by
+    have hC := (ciff C.1).1 C.2
+    refine ⟨?_, fun e => by unfold qv; split_ifs with h <;> simp [h]⟩
+    have hm : R.mulVec (qv C) = ∑ j ∈ C.1, col j := by
+      ext i; simp only [Matrix.mulVec, dotProduct, qv, mul_ite, mul_one, mul_zero, Finset.sum_apply]
+      rw [sum_ite_mem, univ_inter]; rfl
+    rw [hm]; exact (mem_filter.1 (mem_erase.1 (mem_erase.1 hC).2).2).2
+  have hr3 (S : Finset (Fin 7)) : rank fn S ≤ 3 := by
+    classical
+    unfold rank; exact Finset.sup_le fun T hT => by
+      have h : LinearIndepOn (ZMod 2) col (T : Set (Fin 7)) := (mem_filter.1 hT).2
+      simpa [Module.finrank_fin_fun] using h.fintype_card_le_finrank
+  let G (A : Finset (Circuits fn)) := 3 ≤ A.card ∧ (A.card = 3 → (support A).card ≤ 5)
+  have hG : ∀ i, ∀ A ∈ stage fn i, G A := fun i => by
+    classical
+    induction i with
+    | zero =>
+      intro A hA
+      have hr := hr3 (support A); unfold stage initial nullity at hA; dsimp at hA
+      refine ⟨?_, fun h3 => by omega⟩
+      by_contra hlt; push Not at hlt; interval_cases hc : A.card
+      · omega
+      · obtain ⟨C, rfl⟩ := card_eq_one.1 hc
+        have hne : C.1.Nonempty := nonempty_iff_ne_empty.2 (mem_erase.1 (mem_erase.1 ((ciff C.1).1 C.2)).2).1
+        have hlt : rank fn C.1 < C.1.card := by
+          unfold rank; rw [Finset.sup_lt_iff (by simpa using hne.card_pos)]
+          intro T hT; have ⟨h1, h2⟩ := mem_filter.1 hT
+          exact card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨mem_powerset.1 h1, fun e => C.2.dep.not_indep (e ▸ h2)⟩)
+        simp [support] at hA; omega
+      · obtain ⟨C, D, hCD, rfl⟩ := card_eq_two.1 hc
+        have h5 := hchk.1 C.1 ((ciff C.1).1 C.2) D.1 ((ciff D.1).1 D.2) (fun e => hCD (Subtype.ext e))
+        simp [support] at hA hr; omega
+    | succ i ih =>
+      rintro A ⟨W, hW, hWA⟩
+      have gW : G W := by
+        rcases hW with hW | ⟨A1, h1, A2, h2, hI, C, hC, rfl⟩
+        · exact ih W hW
+        have h12 : ¬ A1 ⊆ A2 := fun h => hI (by rwa [inter_eq_left.2 h])
+        have h21 : ¬ A2 ⊆ A1 := fun h => hI (by rwa [inter_eq_right.2 h])
+        have hW := card_erase_add_one (mem_union_left A2 (mem_inter.1 hC).1)
+        have l1 : A1.card < (A1 ∪ A2).card := card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨subset_union_left, fun e => h21 (e ▸ subset_union_right)⟩)
+        have l2 : A2.card < (A1 ∪ A2).card := card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨subset_union_right, fun e => h12 (e ▸ subset_union_left)⟩)
+        have ⟨g1, g1'⟩ := ih A1 h1; have ⟨g2, g2'⟩ := ih A2 h2
+        refine ⟨by omega, fun h3 => False.elim ?_⟩
+        have c1 : A1.card = 3 := by omega
+        have c2 : A2.card = 3 := by omega
+        have ui := card_union_add_card_inter A1 A2
+        obtain ⟨a, b, hab, hIab⟩ := card_eq_two.1 (show (A1 ∩ A2).card = 2 by omega)
+        obtain ⟨x, hx⟩ := card_eq_one.1 (show (A1 \ A2).card = 1 by have := card_sdiff_add_card_inter A1 A2; omega)
+        obtain ⟨y, hy⟩ := card_eq_one.1 (show (A2 \ A1).card = 1 by have := card_sdiff_add_card_inter A2 A1; rw [inter_comm] at this; omega)
+        have hxA : x ∈ A1 ∧ x ∉ A2 := mem_sdiff.1 (hx ▸ mem_singleton_self x)
+        have hyA : y ∈ A2 ∧ y ∉ A1 := mem_sdiff.1 (hy ▸ mem_singleton_self y)
+        have haI : a ∈ A1 ∧ a ∈ A2 := mem_inter.1 (hIab ▸ by simp)
+        have hbI : b ∈ A1 ∧ b ∈ A2 := mem_inter.1 (hIab ▸ by simp)
+        have mem (C : Circuits fn) := (ciff C.1).1 C.2
+        have neq {u v : Circuits fn} (h : u ≠ v) : u.1 ≠ v.1 := fun e => h (Subtype.ext e)
+        have hab' : a.1 ≠ b.1 := neq hab
+        have hax : a.1 ≠ x.1 := neq fun e => hxA.2 (e ▸ haI.2)
+        have hbx : b.1 ≠ x.1 := neq fun e => hxA.2 (e ▸ hbI.2)
+        have hay : a.1 ≠ y.1 := neq fun e => hyA.2 (e ▸ haI.1)
+        have hby : b.1 ≠ y.1 := neq fun e => hyA.2 (e ▸ hbI.1)
+        have hxy : x.1 ≠ y.1 := neq fun e => hyA.2 (e ▸ hxA.1)
+        have hab5 := hchk.1 a.1 (mem a) b.1 (mem b) hab'
+        have ins {z : Circuits fn} {B : Finset (Circuits fn)} (haB : a ∈ B) (hbB : b ∈ B) (hzB : z ∈ B) (hs : (support B).card ≤ 5) :
+            z.1 ⊆ a.1 ∪ b.1 ∧ (a.1 ∪ b.1).card = 5 := by
+          have hsub : a.1 ∪ b.1 ⊆ a.1 ∪ b.1 ∪ z.1 := subset_union_left
+          have hle : (a.1 ∪ b.1 ∪ z.1).card ≤ 5 :=
+            (card_le_card (union_subset (union_subset (subset_biUnion_of_mem _ haB) (subset_biUnion_of_mem _ hbB)) (subset_biUnion_of_mem _ hzB))).trans hs
+          have hc := card_le_card hsub; have he := eq_of_subset_of_card_le hsub (by omega)
+          exact ⟨he ▸ subset_union_right, by omega⟩
+        have hxs := ins haI.1 hbI.1 hxA.1 (g1' c1); have hys := ins haI.2 hbI.2 hyA.1 (g2' c2)
+        have h4 : ({a.1, b.1, x.1, y.1} : Finset (Finset (Fin 7))) ⊆ cl.filter (· ⊆ a.1 ∪ b.1) := fun c hc => by
+          simp only [mem_insert, mem_singleton] at hc; rw [mem_filter]
+          rcases hc with rfl | rfl | rfl | rfl
+          · exact ⟨mem a, subset_union_left⟩
+          · exact ⟨mem b, subset_union_right⟩
+          · exact ⟨mem x, hxs.1⟩
+          · exact ⟨mem y, hys.1⟩
+        have hc4 : ({a.1, b.1, x.1, y.1} : Finset (Finset (Fin 7))).card = 4 := by
+          rw [card_insert_of_notMem (by simp [hab', hax, hay]), card_insert_of_notMem (by simp [hbx, hby]), card_pair hxy]
+        have := card_le_card h4; have := hchk.2.1 _ hxs.2; omega
+      have hle := card_le_card hWA
+      exact ⟨by omega, fun h3 => by cases eq_of_subset_of_card_le hWA (by omega); exact gW.2 h3⟩
+  have mi (A : Finset (Circuits fn)) (S T : Finset (Fin 7)) (hS : support A = S) (hTS : T ⊆ S)
+      (hT : ∀ t ∈ T.powerset, t ∈ cw → t = ∅) (hlt : S.card < A.card + T.card) : A ∈ stage fn 0 := by
+    classical
+    have hr : T.card ≤ rank fn S := le_sup (f := card) (mem_filter.2 ⟨mem_powerset.2 hTS,
+      (li2 col T).2 fun t ht hs => hT t ht (mem_filter.2 ⟨mem_univ _, hs⟩)⟩)
+    have := card_le_card hTS; change nullity fn (support A) < A.card; unfold nullity; rw [hS]; omega
+  have b1 := mi B1 _ _ hder.1.1 hder.1.2.1 hder.1.2.2 (by decide +kernel)
+  have b2 := mi B2 _ _ hder.2.1.1 hder.2.1.2.1 hder.2.1.2.2 (by decide +kernel)
+  have b3 := mi B3 _ _ hder.2.2.1.1 hder.2.2.1.2.1 hder.2.2.1.2.2 (by decide +kernel)
+  have b4 := mi B4 _ _ hder.2.2.2.1.1 hder.2.2.2.1.2.1 hder.2.2.2.1.2.2 (by decide +kernel)
+  have w1 : W1 ∈ stage fn 1 :=
+    ⟨W1, Or.inr ⟨B1, b1, B2, b2, fun h => by have := (hG 0 _ h).1; have := hder.2.2.2.2.1; omega,
+      c11, hder.2.2.2.2.2.1, hder.2.2.2.2.2.2.1.symm⟩, Subset.rfl⟩
+  have w2 : W2 ∈ stage fn 2 :=
+    ⟨W2, Or.inr ⟨B3, ⟨B3, Or.inl b3, Subset.rfl⟩, W1, w1, fun h => by have := (hG 1 _ h).1; have := hder.2.2.2.2.2.2.2.1; omega,
+      c6, hder.2.2.2.2.2.2.2.2.1, hder.2.2.2.2.2.2.2.2.2.1.symm⟩, Subset.rfl⟩
+  have ws : S0 ∈ stage fn 3 :=
+    ⟨S0, Or.inr ⟨B4, ⟨B4, Or.inl ⟨B4, Or.inl b4, Subset.rfl⟩, Subset.rfl⟩, W2, w2,
+      fun h => by have := (hG 2 _ h).2 hder.2.2.2.2.2.2.2.2.2.2.1; have := hder.2.2.2.2.2.2.2.2.2.2.2.1; omega,
+      c10, hder.2.2.2.2.2.2.2.2.2.2.2.2.1, hder.2.2.2.2.2.2.2.2.2.2.2.2.2.1.symm⟩, Subset.rfl⟩
+  exact H (ZMod 2) (Fin 7) fn 3 R ⟨rfl, fun _ => Iff.rfl⟩ qv hqv S0 ⟨3, ws⟩
+    ((li2 qv S0).2 hder.2.2.2.2.2.2.2.2.2.2.2.2.2.2)

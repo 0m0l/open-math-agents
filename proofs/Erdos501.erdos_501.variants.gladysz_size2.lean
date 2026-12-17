@@ -1,6 +1,6 @@
 import FormalConjectures.ErdosProblems.«501»
 
-/-! Shorter proof of `Erdos501.erdos_501.variants.gladysz_size2` via Tonelli's theorem. -/
+/-! Shorter proof of `Erdos501.erdos_501.variants.gladysz_size2` via Tonelli's theorem. Original formalization: @Genbox. This shortening uses invariance under insertion of a null singleton. -/
 
 open Set MeasureTheory
 open scoped ENNReal
@@ -11,8 +11,7 @@ theorem OMA.solution : type_of% @Erdos501.erdos_501.variants.gladysz_size2 := by
   suffices ∃ x y : ℝ, x ≠ y ∧ x ∉ A y ∧ y ∉ A x by
     obtain ⟨x, y, hne, hxy, hyx⟩ := this
     refine ⟨{x, y}, (ncard_pair hne).ge, fun a ha b hb hab => ?_⟩
-    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
-      first | exact (hab rfl).elim | assumption
+    aesop
   by_contra hbad
   let D x : Set ℝ := insert x (A x)
   have hDc x : IsClosed (D x) := isClosed_singleton.union (hcl x)
@@ -35,9 +34,8 @@ theorem OMA.solution : type_of% @Erdos501.erdos_501.variants.gladysz_size2 := by
   let μ : Measure ℝ := volume.restrict (Icc (0 : ℝ) 3)
   have hμ : μ univ = 3 := by norm_num [μ, Measure.restrict_apply, Real.volume_Icc]
   have hDs x : μ (D x) ≤ 1 := (Measure.restrict_le_self (D x)).trans <|
-    (show volume (D x) ≤ volume (A x) by
-      change volume (insert x (A x)) ≤ _; rw [← singleton_union]
-      exact (measure_union_le _ _).trans_eq (by simp)).trans (hvol x).le
+    ((measure_congr (insert_ae_eq_self x (A x))).le.trans (hvol x).le)
+
   have hDl x : (2 : ℝ≥0∞) ≤ μ (D x)ᶜ :=
     (ENNReal.add_le_add_iff_left ENNReal.one_ne_top).1 <| calc
       (1 : ℝ≥0∞) + 2 = μ univ := by rw [hμ]; norm_num

@@ -23,45 +23,8 @@ private lemma x_norm (x : X) :
         (‖(WithLp.ofLp x.2.1.2).1‖ + ‖(WithLp.ofLp x.2.1.2).2‖)) := by
   rw [Prod.norm_def, Prod.norm_def, plane_norm]
 
-private noncomputable def planeFunc : Ambient →L[ℂ] ℂ :=
-  LinearMap.mkContinuous
-    { toFun := fun x => (WithLp.ofLp x.2).1 - (x.1.1 + x.1.2) / 2
-      map_add' := fun x y => by
-        change ((WithLp.ofLp x.2).1 + (WithLp.ofLp y.2).1) -
-            ((x.1.1 + y.1.1) + (x.1.2 + y.1.2)) / 2 =
-          ((WithLp.ofLp x.2).1 - (x.1.1 + x.1.2) / 2) +
-          ((WithLp.ofLp y.2).1 - (y.1.1 + y.1.2) / 2)
-        ring
-      map_smul' := fun c x => by
-        change c * (WithLp.ofLp x.2).1 - (c * x.1.1 + c * x.1.2) / 2 =
-          c * ((WithLp.ofLp x.2).1 - (x.1.1 + x.1.2) / 2)
-        ring }
-    2
-    (fun x => by
-      have h1 : ‖(WithLp.ofLp x.2).1‖ ≤ ‖x‖ := by
-        calc ‖(WithLp.ofLp x.2).1‖
-            ≤ ‖(WithLp.ofLp x.2).1‖ + ‖(WithLp.ofLp x.2).2‖ :=
-              le_add_of_nonneg_right (norm_nonneg _)
-          _ = ‖x.2‖ := (aux_norm x.2).symm
-          _ ≤ ‖x‖ := le_max_right _ _
-      have h2 : ‖(x.1.1 + x.1.2) / 2‖ ≤ ‖x‖ := by
-        rw [norm_div, Complex.norm_ofNat]
-        have hx1 : ‖x.1.1‖ ≤ ‖x‖ := le_trans (le_max_left _ _) (le_max_left _ _)
-        have hx2 : ‖x.1.2‖ ≤ ‖x‖ := le_trans (le_max_right _ _) (le_max_left _ _)
-        have htri : ‖x.1.1 + x.1.2‖ ≤ ‖x.1.1‖ + ‖x.1.2‖ := norm_add_le _ _
-        linarith
-      calc ‖(WithLp.ofLp x.2).1 - (x.1.1 + x.1.2) / 2‖
-          ≤ ‖(WithLp.ofLp x.2).1‖ + ‖(x.1.1 + x.1.2) / 2‖ := norm_sub_le _ _
-        _ ≤ 2 * ‖x‖ := by linarith)
-
-private lemma isClosed_plane : IsClosed (plane : Set Ambient) := by
-  have heq : (plane : Set Ambient) = planeFunc ⁻¹' {0} := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, planeFunc, LinearMap.mkContinuous_apply,
-      LinearMap.coe_mk, AddHom.coe_mk, sub_eq_zero]
-    rfl
-  rw [heq]
-  exact isClosed_singleton.preimage planeFunc.continuous
+private lemma isClosed_plane : IsClosed (plane : Set Ambient) :=
+  plane.closed_of_finiteDimensional
 
 private lemma completeSpace_plane : CompleteSpace plane :=
   isClosed_plane.completeSpace_coe

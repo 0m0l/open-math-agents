@@ -399,8 +399,8 @@ theorem gen_fun :
   · interval_cases k <;> norm_num [hF, closedQ]
   · obtain ⟨j, rfl⟩ : ∃ j, k = j + 9 := ⟨k - 9, by omega⟩
     have r := recurrence (j + 9) (by omega)
-    simp only [show j + 9 - 1 = j + 8 by omega, show j + 9 - 2 = j + 7 by omega, show j + 9 - 3 = j + 6 by omega, show j + 9 - 4 = j + 5 by omega, show j + 9 - 5 = j + 4 by omega, show j + 9 - 6 = j + 3 by omega, show j + 9 - 7 = j + 2 by omega, show j + 9 - 8 = j + 1 by omega] at r
-    simp only [show 0 ≤ j + 9 by omega, show 1 ≤ j + 9 by omega, show 2 ≤ j + 9 by omega, show 3 ≤ j + 9 by omega, show 4 ≤ j + 9 by omega, show 5 ≤ j + 9 by omega, show 6 ≤ j + 9 by omega, show 7 ≤ j + 9 by omega, show 8 ≤ j + 9 by omega, show j + 9 - 0 = j + 9 by omega, show j + 9 - 1 = j + 8 by omega, show j + 9 - 2 = j + 7 by omega, show j + 9 - 3 = j + 6 by omega, show j + 9 - 4 = j + 5 by omega, show j + 9 - 5 = j + 4 by omega, show j + 9 - 6 = j + 3 by omega, show j + 9 - 7 = j + 2 by omega, show j + 9 - 8 = j + 1 by omega, show ¬ (j + 9 = 1) by omega, show ¬ (j + 9 = 2) by omega, show ¬ (j + 9 = 3) by omega, show ¬ (j + 9 = 4) by omega, show ¬ (j + 9 = 5) by omega, show ¬ (j + 9 = 6) by omega, show ¬ (j + 9 = 7) by omega, show ¬ (j + 1 < 1) by omega, show ¬ (j + 2 < 1) by omega, show ¬ (j + 3 < 1) by omega, show ¬ (j + 4 < 1) by omega, show ¬ (j + 5 < 1) by omega, show ¬ (j + 6 < 1) by omega, show ¬ (j + 7 < 1) by omega, show ¬ (j + 8 < 1) by omega, show ¬ (j + 9 < 1) by omega, if_true, if_false, hF]
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at r
+    simp (disch := omega) only [hF, if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     linarith
 
 end OMA.Helpers

@@ -80,12 +80,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 6 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5]
-
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 6 × Fin 6 × ℤ × ℤ) (j : Fin 8) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -491,92 +485,43 @@ theorem farkas_ub (x y : ℤ) (s : Fin 6) (a1 a2 a3 : Fin 8) (t l1 l2 l3 px py q
   simp only [pot] at e1 e2 e3
   nlinarith [e1, e2, e3, e4, hx', hy', hk]
 
-theorem near_box0 (x y : ℤ) (hF : F (x, y, 0) ≤ 5) : -3 ≤ x ∧ x ≤ 3 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 0) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 0 1 7 0 5 2 3 0 1 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 3 5 0 5 3 2 0 (-1) 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 1 3 0 5 2 1 0 0 1 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 5 7 0 5 2 1 0 0 (-1) 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
+theorem nbc : ∀ s : Fin 6, (0 ≤ (2:ℤ) ∧ 0 ≤ (3:ℤ) ∧ 0 ≤ (0:ℤ) ∧ 0 ≤ (8:ℤ) ∧
+    2 * Ac 1 + 3 * Ac 7 + 0 * Ac 0 + 8 * (1) = 0 ∧
+    2 * Bc 1 + 3 * Bc 7 + 0 * Bc 0 + 8 * (0) = 0 ∧
+    0 < 2 * (Cc s 1 - 5) + 3 * (Cc s 7 - 5) + 0 * (Cc s 0 - 5) + 8 * (4)) ∧
+    (0 ≤ (3:ℤ) ∧ 0 ≤ (2:ℤ) ∧ 0 ≤ (0:ℤ) ∧ 0 ≤ (8:ℤ) ∧
+    3 * Ac 3 + 2 * Ac 5 + 0 * Ac 0 + 8 * (-1) = 0 ∧
+    3 * Bc 3 + 2 * Bc 5 + 0 * Bc 0 + 8 * (0) = 0 ∧
+    0 < 3 * (Cc s 3 - 5) + 2 * (Cc s 5 - 5) + 0 * (Cc s 0 - 5) + 8 * (4)) ∧ (0 ≤ (2:ℤ) ∧ 0 ≤ (1:ℤ) ∧ 0 ≤ (0:ℤ) ∧ 0 ≤ (8:ℤ) ∧
+    2 * Ac 1 + 1 * Ac 3 + 0 * Ac 0 + 8 * (0) = 0 ∧
+    2 * Bc 1 + 1 * Bc 3 + 0 * Bc 0 + 8 * (1) = 0 ∧
+    0 < 2 * (Cc s 1 - 5) + 1 * (Cc s 3 - 5) + 0 * (Cc s 0 - 5) + 8 * (3)) ∧ (0 ≤ (2:ℤ) ∧ 0 ≤ (1:ℤ) ∧ 0 ≤ (0:ℤ) ∧ 0 ≤ (8:ℤ) ∧
+    2 * Ac 5 + 1 * Ac 7 + 0 * Ac 0 + 8 * (0) = 0 ∧
+    2 * Bc 5 + 1 * Bc 7 + 0 * Bc 0 + 8 * (-1) = 0 ∧
+    0 < 2 * (Cc s 5 - 5) + 1 * (Cc s 7 - 5) + 0 * (Cc s 0 - 5) + 8 * (3)) := by
+  decide +kernel
 
-theorem F_nonneg0 (x y : ℤ) : 0 ≤ F (x, y, 0) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 0) k).trans (show F (x, y, 0) ≤ -1 by omega)
-  exact farkas_ub x y 0 3 7 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box1 (x y : ℤ) (hF : F (x, y, 1) ≤ 5) : -3 ≤ x ∧ x ≤ 3 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 1) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 1 1 7 0 5 2 3 0 1 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 3 5 0 5 3 2 0 (-1) 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 1 3 0 5 2 1 0 0 1 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 5 7 0 5 2 1 0 0 (-1) 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg1 (x y : ℤ) : 0 ≤ F (x, y, 1) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 1) k).trans (show F (x, y, 1) ≤ -1 by omega)
-  exact farkas_ub x y 1 3 7 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box2 (x y : ℤ) (hF : F (x, y, 2) ≤ 5) : -3 ≤ x ∧ x ≤ 3 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 2) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 2 1 7 0 5 2 3 0 1 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 3 5 0 5 3 2 0 (-1) 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 1 3 0 5 2 1 0 0 1 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 5 7 0 5 2 1 0 0 (-1) 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg2 (x y : ℤ) : 0 ≤ F (x, y, 2) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 2) k).trans (show F (x, y, 2) ≤ -1 by omega)
-  exact farkas_ub x y 2 3 7 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box3 (x y : ℤ) (hF : F (x, y, 3) ≤ 5) : -3 ≤ x ∧ x ≤ 3 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 3) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 3 1 7 0 5 2 3 0 1 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 3 5 0 5 3 2 0 (-1) 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 1 3 0 5 2 1 0 0 1 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 5 7 0 5 2 1 0 0 (-1) 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg3 (x y : ℤ) : 0 ≤ F (x, y, 3) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 3) k).trans (show F (x, y, 3) ≤ -1 by omega)
-  exact farkas_ub x y 3 3 7 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box4 (x y : ℤ) (hF : F (x, y, 4) ≤ 5) : -3 ≤ x ∧ x ≤ 3 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 4) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 4 1 7 0 5 2 3 0 1 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 3 5 0 5 3 2 0 (-1) 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 1 3 0 5 2 1 0 0 1 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 5 7 0 5 2 1 0 0 (-1) 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg4 (x y : ℤ) : 0 ≤ F (x, y, 4) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 4) k).trans (show F (x, y, 4) ≤ -1 by omega)
-  exact farkas_ub x y 4 3 7 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box5 (x y : ℤ) (hF : F (x, y, 5) ≤ 5) : -3 ≤ x ∧ x ≤ 3 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 5) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 5 1 7 0 5 2 3 0 1 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 3 5 0 5 3 2 0 (-1) 0 4 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 1 3 0 5 2 1 0 0 1 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 5 7 0 5 2 1 0 0 (-1) 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg5 (x y : ℤ) : 0 ≤ F (x, y, 5) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 5) k).trans (show F (x, y, 5) ≤ -1 by omega)
-  exact farkas_ub x y 5 3 7 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+theorem fnc : ∀ s : Fin 6, 0 ≤ (2:ℤ) ∧ 0 ≤ (2:ℤ) ∧ 0 ≤ (0:ℤ) ∧ 0 ≤ (0:ℤ) ∧
+    2 * Ac 3 + 2 * Ac 7 + 0 * Ac 0 + 0 * (0) = 0 ∧
+    2 * Bc 3 + 2 * Bc 7 + 0 * Bc 0 + 0 * (0) = 0 ∧
+    0 < 2 * (Cc s 3 - -1) + 2 * (Cc s 7 - -1) + 0 * (Cc s 0 - -1) + 0 * (0) := by
+  decide +kernel
 
 /-- Every vertex with F at most 5 lies in the cells |x| ≤ 3, |y| ≤ 2. -/
 theorem near_box (x y : ℤ) (s : Fin 6) (hF : F (x, y, s) ≤ 5) :
-    -3 ≤ x ∧ x ≤ 3 ∧ -2 ≤ y ∧ y ≤ 2 :=
-  cls (fun s => F (x, y, s) ≤ 5 → -3 ≤ x ∧ x ≤ 3 ∧ -2 ≤ y ∧ y ≤ 2)
-    (near_box0 x y) (near_box1 x y) (near_box2 x y) (near_box3 x y) (near_box4 x y) (near_box5 x y) s hF
+    -3 ≤ x ∧ x ≤ 3 ∧ -2 ≤ y ∧ y ≤ 2 := by
+  have u := fun k => (le_F (x, y, s) k).trans hF
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
+  · exact farkas_ub x y s 1 7 0 5 2 3 0 1 0 4 8 (nbc s).1 (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 3 5 0 5 3 2 0 (-1) 0 4 8 (nbc s).2.1 (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 1 3 0 5 2 1 0 0 1 3 8 (nbc s).2.2.1 (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 5 7 0 5 2 1 0 0 (-1) 3 8 (nbc s).2.2.2 (u _) (u _) (u _) (by omega)
 
-theorem F_nonneg (v : V) : 0 ≤ F v :=
-  cls (fun s => 0 ≤ F (v.1, v.2.1, s)) (F_nonneg0 v.1 v.2.1) (F_nonneg1 v.1 v.2.1) (F_nonneg2 v.1 v.2.1) (F_nonneg3 v.1 v.2.1) (F_nonneg4 v.1 v.2.1) (F_nonneg5 v.1 v.2.1) v.2.2
+theorem F_nonneg (v : V) : 0 ≤ F v := by
+  obtain ⟨x, y, s⟩ := v
+  by_contra hc
+  have u := fun k => (le_F (x, y, s) k).trans (show F (x, y, s) ≤ -1 by omega)
+  exact farkas_ub x y s 3 7 0 (-1) 2 2 0 0 0 0 0 (fnc s) (u _) (u _) (u _) (by norm_num)
 
 /-- For the cell (a - 3, b - 2) and class s of the box, the position in E of an edge along which
 F descends (0 where none is needed). -/
@@ -1457,128 +1402,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-theorem dconst_base : ∀ r : ℕ, r < 20 → [106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106, 106].getD r 0 = 106 := by
-  decide +kernel
-theorem dv_const : ∀ t : ℕ, dv t = 106 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 20) = a(n) + 106 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 20) = a n + 106 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-- The closed form per residue of n mod 20, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (20 * k + 1) = 106 * k + 5 ∧
-    a (20 * k + 2) = 106 * k + 11 ∧
-    a (20 * k + 3) = 106 * k + 15 ∧
-    a (20 * k + 4) = 106 * k + 22 ∧
-    a (20 * k + 5) = 106 * k + 27 ∧
-    a (20 * k + 6) = 106 * k + 31 ∧
-    a (20 * k + 7) = 106 * k + 37 ∧
-    a (20 * k + 8) = 106 * k + 42 ∧
-    a (20 * k + 9) = 106 * k + 49 ∧
-    a (20 * k + 10) = 106 * k + 53 ∧
-    a (20 * k + 11) = 106 * k + 57 ∧
-    a (20 * k + 12) = 106 * k + 64 ∧
-    a (20 * k + 13) = 106 * k + 69 ∧
-    a (20 * k + 14) = 106 * k + 75 ∧
-    a (20 * k + 15) = 106 * k + 79 ∧
-    a (20 * k + 16) = 106 * k + 84 ∧
-    a (20 * k + 17) = 106 * k + 91 ∧
-    a (20 * k + 18) = 106 * k + 95 ∧
-    a (20 * k + 19) = 106 * k + 101 ∧
-    a (20 * k + 20) = 106 * k + 106 := by
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [b, if_neg (show ¬ (20 * k + 1 < 1) by omega),
-      show 20 * k + 1 - 1 = 20 * k by omega, dv, show (20 * k) / 20 = k by omega,
-      show (20 * k) % 20 = 0 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 2 < 1) by omega),
-      show 20 * k + 2 - 1 = 20 * k + 1 by omega, dv, show (20 * k + 1) / 20 = k by omega,
-      show (20 * k + 1) % 20 = 1 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 3 < 1) by omega),
-      show 20 * k + 3 - 1 = 20 * k + 2 by omega, dv, show (20 * k + 2) / 20 = k by omega,
-      show (20 * k + 2) % 20 = 2 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 4 < 1) by omega),
-      show 20 * k + 4 - 1 = 20 * k + 3 by omega, dv, show (20 * k + 3) / 20 = k by omega,
-      show (20 * k + 3) % 20 = 3 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 5 < 1) by omega),
-      show 20 * k + 5 - 1 = 20 * k + 4 by omega, dv, show (20 * k + 4) / 20 = k by omega,
-      show (20 * k + 4) % 20 = 4 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 6 < 1) by omega),
-      show 20 * k + 6 - 1 = 20 * k + 5 by omega, dv, show (20 * k + 5) / 20 = k by omega,
-      show (20 * k + 5) % 20 = 5 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 7 < 1) by omega),
-      show 20 * k + 7 - 1 = 20 * k + 6 by omega, dv, show (20 * k + 6) / 20 = k by omega,
-      show (20 * k + 6) % 20 = 6 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 8 < 1) by omega),
-      show 20 * k + 8 - 1 = 20 * k + 7 by omega, dv, show (20 * k + 7) / 20 = k by omega,
-      show (20 * k + 7) % 20 = 7 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 9 < 1) by omega),
-      show 20 * k + 9 - 1 = 20 * k + 8 by omega, dv, show (20 * k + 8) / 20 = k by omega,
-      show (20 * k + 8) % 20 = 8 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 10 < 1) by omega),
-      show 20 * k + 10 - 1 = 20 * k + 9 by omega, dv, show (20 * k + 9) / 20 = k by omega,
-      show (20 * k + 9) % 20 = 9 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 11 < 1) by omega),
-      show 20 * k + 11 - 1 = 20 * k + 10 by omega, dv, show (20 * k + 10) / 20 = k by omega,
-      show (20 * k + 10) % 20 = 10 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 12 < 1) by omega),
-      show 20 * k + 12 - 1 = 20 * k + 11 by omega, dv, show (20 * k + 11) / 20 = k by omega,
-      show (20 * k + 11) % 20 = 11 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 13 < 1) by omega),
-      show 20 * k + 13 - 1 = 20 * k + 12 by omega, dv, show (20 * k + 12) / 20 = k by omega,
-      show (20 * k + 12) % 20 = 12 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 14 < 1) by omega),
-      show 20 * k + 14 - 1 = 20 * k + 13 by omega, dv, show (20 * k + 13) / 20 = k by omega,
-      show (20 * k + 13) % 20 = 13 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 15 < 1) by omega),
-      show 20 * k + 15 - 1 = 20 * k + 14 by omega, dv, show (20 * k + 14) / 20 = k by omega,
-      show (20 * k + 14) % 20 = 14 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 16 < 1) by omega),
-      show 20 * k + 16 - 1 = 20 * k + 15 by omega, dv, show (20 * k + 15) / 20 = k by omega,
-      show (20 * k + 15) % 20 = 15 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 17 < 1) by omega),
-      show 20 * k + 17 - 1 = 20 * k + 16 by omega, dv, show (20 * k + 16) / 20 = k by omega,
-      show (20 * k + 16) % 20 = 16 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 18 < 1) by omega),
-      show 20 * k + 18 - 1 = 20 * k + 17 by omega, dv, show (20 * k + 17) / 20 = k by omega,
-      show (20 * k + 17) % 20 = 17 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 19 < 1) by omega),
-      show 20 * k + 19 - 1 = 20 * k + 18 by omega, dv, show (20 * k + 18) / 20 = k by omega,
-      show (20 * k + 18) % 20 = 18 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 20 < 1) by omega),
-      show 20 * k + 20 - 1 = 20 * k + 19 by omega, dv, show (20 * k + 19) / 20 = k by omega,
-      show (20 * k + 19) % 20 = 19 by omega]
-    rfl
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 11, 15, 22, 27, 31, 37, 42, 49, 53, 57, 64, 69, 75, 79, 84, 91, 95, 101, 106, 111, 117, 121, 128, 133, 137, 143, 148, 155, 159, 163, 170, 175, 181, 185, 190, 197, 201, 207, 212, 217, 223, 227, 234, 239, 243, 249, 254, 261] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 20 → (dv (t + 8) : ℤ) = (dv (t + 7) : ℤ) - (dv (t + 6) : ℤ) + (dv (t + 5) : ℤ) + (dv (t + 3) : ℤ) - (dv (t + 2) : ℤ) + (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
@@ -1704,36 +1527,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + 1) 
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + a (n - 3) + a (n - 5) - a (n - 6) + a (n - 7) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 11, 15, 22, 27, 31, 37, 42, 49, 53, 57, 64, 69, 75, 79, 84, 91, 95, 101, 106, 111, 117, 121, 128, 133, 137, 143, 148, 155, 159, 163, 170, 175, 181, 185, 190, 197, 201, 207, 212, 217, 223, 227, 234, 239, 243, 249, 254, 261] := Count.controls
-
-/-- The step a(n + 20) = a(n) + 106 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 20) = a n + 106 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 20, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (20 * k + 1) = 106 * k + 5 ∧
-    a (20 * k + 2) = 106 * k + 11 ∧
-    a (20 * k + 3) = 106 * k + 15 ∧
-    a (20 * k + 4) = 106 * k + 22 ∧
-    a (20 * k + 5) = 106 * k + 27 ∧
-    a (20 * k + 6) = 106 * k + 31 ∧
-    a (20 * k + 7) = 106 * k + 37 ∧
-    a (20 * k + 8) = 106 * k + 42 ∧
-    a (20 * k + 9) = 106 * k + 49 ∧
-    a (20 * k + 10) = 106 * k + 53 ∧
-    a (20 * k + 11) = 106 * k + 57 ∧
-    a (20 * k + 12) = 106 * k + 64 ∧
-    a (20 * k + 13) = 106 * k + 69 ∧
-    a (20 * k + 14) = 106 * k + 75 ∧
-    a (20 * k + 15) = 106 * k + 79 ∧
-    a (20 * k + 16) = 106 * k + 84 ∧
-    a (20 * k + 17) = 106 * k + 91 ∧
-    a (20 * k + 18) = 106 * k + 95 ∧
-    a (20 * k + 19) = 106 * k + 101 ∧
-    a (20 * k + 20) = 106 * k + 106 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

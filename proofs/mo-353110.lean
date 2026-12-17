@@ -34,46 +34,22 @@ theorem root_bound (z u : ℂ) (p : ℝ) (hz : ‖z‖ < 1) (hp : |p| < 1)
     push_cast
     linear_combination (u - p * (starRingEnd ℂ) u - z * (1 - (p : ℂ) ^ 2)) * hN
       - (starRingEnd ℂ) u * h + p * u * hc
-  have hn := congrArg norm key
-  have h3 : ‖((‖u‖ ^ 2 - p ^ 2 : ℝ) : ℂ) * u‖ ≤
-      ‖((‖u‖ ^ 2 - p ^ 2 : ℝ) : ℂ) * u + ((p * (1 - ‖u‖ ^ 2) : ℝ) : ℂ) * (starRingEnd ℂ) u‖ +
-        ‖((p * (1 - ‖u‖ ^ 2) : ℝ) : ℂ) * (starRingEnd ℂ) u‖ := by
-    have := norm_sub_le
-      (((‖u‖ ^ 2 - p ^ 2 : ℝ) : ℂ) * u + ((p * (1 - ‖u‖ ^ 2) : ℝ) : ℂ) * (starRingEnd ℂ) u)
-      (((p * (1 - ‖u‖ ^ 2) : ℝ) : ℂ) * (starRingEnd ℂ) u)
-    rwa [add_sub_cancel_right] at this
-  rw [← hn] at h3
-  rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Complex.norm_real,
-    Complex.norm_conj, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs] at h3
-  have hq0 : 0 ≤ |p| := abs_nonneg p
-  have hq2 : |p| ^ 2 = p ^ 2 := sq_abs p
-  have hp2 : p ^ 2 < 1 := by nlinarith
+  have h3 := norm_sub_le (((‖u‖ ^ 2 - p ^ 2 : ℝ) : ℂ) * u + ((p * (1 - ‖u‖ ^ 2) : ℝ) : ℂ) *
+    (starRingEnd ℂ) u) (((p * (1 - ‖u‖ ^ 2) : ℝ) : ℂ) * (starRingEnd ℂ) u)
+  rw [add_sub_cancel_right, ← key] at h3
+  simp only [norm_mul, Complex.norm_real, Complex.norm_conj, Real.norm_eq_abs, abs_pow, abs_norm] at h3
+  have hp2 : p ^ 2 < 1 := by nlinarith [abs_nonneg p, sq_abs p]
   have hr2 : 1 ≤ ‖u‖ ^ 2 := by nlinarith
-  have e1 : |‖u‖ ^ 2 - p ^ 2| = ‖u‖ ^ 2 - p ^ 2 := abs_of_nonneg (by linarith)
-  have e2 : |‖u‖ ^ 2 * (1 - p ^ 2)| = ‖u‖ ^ 2 * (1 - p ^ 2) :=
-    abs_of_nonneg (mul_nonneg (by positivity) (by linarith))
-  have e3 : |p * (1 - ‖u‖ ^ 2)| = |p| * (‖u‖ ^ 2 - 1) := by
-    rw [abs_mul, abs_sub_comm, abs_of_nonneg (by linarith : (0 : ℝ) ≤ ‖u‖ ^ 2 - 1)]
-  rw [e1, e2, e3, ← hq2] at h3
-  have hpos : 0 < ‖u‖ ^ 2 * (1 - |p| ^ 2) := mul_pos (by linarith) (by linarith)
-  have h4 : ‖u‖ ^ 2 * (1 - |p| ^ 2) * ‖z‖ < ‖u‖ ^ 2 * (1 - |p| ^ 2) := by
-    nlinarith
-  have h5 : ‖u‖ ^ 2 * (1 - |p| ^ 2) - ((‖u‖ ^ 2 - |p| ^ 2) * ‖u‖ - |p| * (‖u‖ ^ 2 - 1) * ‖u‖) =
-      -(‖u‖ * (1 - |p|) * ((‖u‖ - 1) * (‖u‖ - |p|))) := by ring
-  have h6 : 0 ≤ ‖u‖ * (1 - |p|) * ((‖u‖ - 1) * (‖u‖ - |p|)) :=
-    mul_nonneg (mul_nonneg (by linarith) (by linarith))
-      (mul_nonneg (by linarith) (by linarith))
-  linarith
+  rw [abs_of_nonneg (by linarith : 0 ≤ ‖u‖ ^ 2 - p ^ 2),
+    abs_of_nonneg (by linarith : 0 ≤ 1 - p ^ 2), abs_sub_comm, abs_of_nonneg (by linarith : (0 : ℝ) ≤ ‖u‖ ^ 2 - 1), ← sq_abs p] at h3
+  nlinarith [mul_lt_mul_of_pos_left hz (mul_pos (by linarith) (by nlinarith [abs_nonneg p]) :
+    0 < ‖u‖ ^ 2 * (1 - |p| ^ 2)), mul_nonneg (mul_nonneg (by linarith : 0 ≤ ‖u‖)
+    (by linarith : 0 ≤ 1 - |p|)) (mul_nonneg (by linarith : 0 ≤ ‖u‖ - 1)
+    (by linarith : 0 ≤ ‖u‖ - |p|))]
 
 theorem integral_zero (a : ℂ) (ha : ‖a‖ < 1) :
     ∫ θ in (0 : ℝ)..(2 * Real.pi), Real.log ‖circleMap 0 1 θ - a‖ = 0 := by
-  have h := circleAverage_log_norm_sub_const₀ ha
-  rw [Real.circleAverage_def, smul_eq_mul] at h
-  rcases mul_eq_zero.mp h with h1 | h1
-  · exfalso
-    have : (0 : ℝ) < 2 * Real.pi := by positivity
-    exact (inv_pos.mpr this).ne' h1
-  · exact h1
+  simpa [Real.circleAverage_def, Real.pi_ne_zero] using circleAverage_log_norm_sub_const₀ ha
 
 theorem integrable (a : ℂ) :
     IntervalIntegrable (fun θ : ℝ => Real.log ‖circleMap 0 1 θ - a‖) MeasureTheory.volume 0
@@ -106,19 +82,10 @@ theorem main_proof (r α p : ℝ) (hr : |r| < 1) (hp : |p| < 1) :
     have him : (circleMap 0 1 θ).im = Real.sin θ := by
       simp [circleMap, Complex.exp_ofReal_mul_I_im]
     generalize circleMap 0 1 θ = u at hu hre him ⊢
-    have h1 : ‖u - u₁‖ ≠ 0 := by
-      rw [norm_ne_zero_iff, sub_ne_zero]
-      intro h
-      rw [h] at hu
-      linarith
-    have h2 : ‖u - u₂‖ ≠ 0 := by
-      rw [norm_ne_zero_iff, sub_ne_zero]
-      intro h
-      rw [h] at hu
-      linarith
+    have h1 : ‖u - u₁‖ ≠ 0 := ne_of_gt (by linarith [norm_sub_norm_le u u₁])
+    have h2 : ‖u - u₂‖ ≠ 0 := ne_of_gt (by linarith [norm_sub_norm_le u u₂])
     have hc : u * (starRingEnd ℂ) u = 1 := by
-      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hu]
-      simp
+      simp [Complex.mul_conj, Complex.normSq_eq_norm_sq, hu]
     have hprod : ‖u - u₁‖ * ‖u - u₂‖ =
         ‖u - (z + p * (starRingEnd ℂ) z) + p * (starRingEnd ℂ) u‖ := by
       rw [← norm_mul, ← hfac]
@@ -139,15 +106,12 @@ theorem main_proof (r α p : ℝ) (hr : |r| < 1) (hp : |p| < 1) :
       Real.log_pow, Real.log_pow]
     push_cast
     ring
-  have hfun : (fun θ : ℝ => OMA.S_mo_353110.f r α p θ) = fun θ : ℝ =>
-      2 * Real.log ‖circleMap 0 1 θ - u₁‖ + 2 * Real.log ‖circleMap 0 1 θ - u₂‖ := funext hpt
-  rw [hfun, intervalIntegral.integral_add ((integrable u₁).const_mul 2)
+  simp only [hpt]
+  rw [intervalIntegral.integral_add ((integrable u₁).const_mul 2)
     ((integrable u₂).const_mul 2), intervalIntegral.integral_const_mul,
     intervalIntegral.integral_const_mul, integral_zero u₁ hu₁, integral_zero u₂ hu₂]
   simp
 
 end OMA.P353110
 
-theorem OMA.solution : type_of% @OMA.S_mo_353110.main := by
-  intro r α p hr hp
-  exact OMA.P353110.main_proof r α p hr hp
+theorem OMA.solution : type_of% @OMA.S_mo_353110.main := OMA.P353110.main_proof

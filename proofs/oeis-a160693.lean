@@ -22,8 +22,6 @@ theorem outer1 (k : ℕ) :
   rw [h, integral_pow, integral_pow]
   have e : ((-1 : ℝ)) ^ (2 * k + 1 + 1) = 1 := by
     rw [show 2 * k + 1 + 1 = 2 * (k + 1) by ring, pow_mul]; simp
-  have h1 : (2 * (k : ℝ) + 1) ≠ 0 := by positivity
-  have h2 : ((k : ℝ) + 1) ≠ 0 := by positivity
   norm_num [e]
   field_simp
   ring
@@ -98,10 +96,6 @@ theorem term_eq (n i j : ℕ) (hi : i ≤ n) (hj : j ≤ n - i) :
           * (2 * (i : ℝ) + 1) * (2 * (j : ℝ) + 1) * (2 * ((n - i - j : ℕ) : ℝ) + 1))) := by
   rw [Nat.cast_choose ℝ hi, Nat.cast_choose ℝ hj]
   simp only [mm, Nat.factorial_succ]
-  have a1 : ((n - i).factorial : ℝ) ≠ 0 := by positivity
-  have a2 : (i.factorial : ℝ) ≠ 0 := by positivity
-  have a3 : (j.factorial : ℝ) ≠ 0 := by positivity
-  have a4 : ((n - i - j).factorial : ℝ) ≠ 0 := by positivity
   push_cast
   field_simp
 

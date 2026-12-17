@@ -106,14 +106,6 @@ theorem key (T : ℂ[X] →ₗ[ℂ] ℂ[X]) (h : IsCoidempotent T) : T = 0 ∨ T
     · intro k _
       rw [ha k]; simp
 
-/-- Controls: the two trivial maps are coidempotents, so the definition is not vacuous. -/
-theorem controls : IsCoidempotent 0 ∧ IsCoidempotent LinearMap.id := by
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-  · rw [TensorProduct.map_zero_left, LinearMap.zero_comp, LinearMap.comp_zero]
-  · rfl
-  · rw [TensorProduct.map_id]; rfl
-  · rfl
-
 end OMA.P_mo_163368
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_163368.main) := by

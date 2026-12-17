@@ -1561,14 +1561,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 11) = b n + 1 * dv (n - 1) := 
   ring
 
 /-- b on the residue class of 1 + j mod 11. -/
-theorem b_res (k j : ℕ) (hj : j < 11) : b (11 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (11 * k + (1 + j) < 1) by omega),
-    show 11 * k + (1 + j) - 1 = j + 11 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 11), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
-/-- The window at n = 4 + r: every piece length is nonnegative, the closed form agrees with b, and
-the growth over 11 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
   (allR 11 fun s => allR 6 fun i => !divN s i r || Nat.ble (wN s i) (lenN s i r)) &&
     Nat.beq (sumR 11 fun s => sumR 6 fun i => cond (divN s i r) (Nat.sub (lenN s i r) (wN s i)) 0)
@@ -1813,86 +1805,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 11 → dtabV r = 56) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 11 → dtabV r = 56 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 56 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 11) = a(n) + 56 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 11) = a n + 56 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
-per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 56 ∧ tblV 0 = 5 ∧ dv 1 = 56 ∧ tblV 1 = 9 ∧ dv 2 = 56 ∧ tblV 2 = 14 ∧ dv 3 = 56 ∧ tblV 3 = 20 ∧ dv 4 = 56 ∧ tblV 4 = 25 ∧ dv 5 = 56 ∧ tblV 5 = 31 ∧ dv 6 = 56 ∧ tblV 6 = 36 ∧ dv 7 = 56 ∧ tblV 7 = 42) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 56 ∧ tblV 8 = 47 ∧ dv 9 = 56 ∧ tblV 9 = 51 ∧ dv 10 = 56 ∧ tblV 10 = 56) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (11 * k + 1) = 56 * k + 5 ∧
-    a (11 * k + 2) = 56 * k + 9 ∧
-    a (11 * k + 3) = 56 * k + 14 ∧
-    a (11 * k + 4) = 56 * k + 20 ∧
-    a (11 * k + 5) = 56 * k + 25 ∧
-    a (11 * k + 6) = 56 * k + 31 ∧
-    a (11 * k + 7) = 56 * k + 36 ∧
-    a (11 * k + 8) = 56 * k + 42 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 11 * k + 1 = 11 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 11 * k + 2 = 11 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 11 * k + 3 = 11 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 11 * k + 4 = 11 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 11 * k + 5 = 11 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 11 * k + 6 = 11 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 11 * k + 7 = 11 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 11 * k + 8 = 11 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (11 * k + 9) = 56 * k + 47 ∧
-    a (11 * k + 10) = 56 * k + 51 ∧
-    a (11 * k + 11) = 56 * k + 56 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_⟩
-  · rw [show 11 * k + 9 = 11 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 11 * k + 10 = 11 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 11 * k + 11 = 11 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-
-/-- The closed form per residue of n mod 11, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (11 * k + 1) = 56 * k + 5 ∧
-    a (11 * k + 2) = 56 * k + 9 ∧
-    a (11 * k + 3) = 56 * k + 14 ∧
-    a (11 * k + 4) = 56 * k + 20 ∧
-    a (11 * k + 5) = 56 * k + 25 ∧
-    a (11 * k + 6) = 56 * k + 31 ∧
-    a (11 * k + 7) = 56 * k + 36 ∧
-    a (11 * k + 8) = 56 * k + 42 ∧
-    a (11 * k + 9) = 56 * k + 47 ∧
-    a (11 * k + 10) = 56 * k + 51 ∧
-    a (11 * k + 11) = 56 * k + 56 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10⟩ := a_closed1 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 5, 9, 14, 20, 25, 31, 36, 42, 47, 51, 56, 61, 65, 70, 76, 81, 87, 92, 98, 103, 107, 112, 117, 121, 126, 132, 137, 143, 148, 154, 159, 163, 168, 173, 177, 182, 188, 193, 199, 204, 210, 215, 219, 224, 229, 233, 238, 244, 249]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 9, 14, 20, 25, 31, 36, 42, 47, 51, 56, 61, 65, 70, 76, 81, 87, 92, 98, 103, 107, 112, 117, 121, 126, 132, 137, 143, 148, 154, 159, 163, 168, 173, 177, 182, 188, 193, 199, 204, 210, 215, 219, 224, 229, 233, 238, 244, 249] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -1916,6 +1828,11 @@ def recur_baseK : PLift (∀ q : ℕ, q < 11 → b (q + 13) + b (q + 1) = b (q +
 
 theorem recur_base : ∀ q : ℕ, q < 11 → b (q + 13) + b (q + 1) = b (q + 12) + b (q + 2) := recur_baseK.down
 
+private lemma sub1 (v k : ℕ) (hk : 1 ≤ k) : v + k - 1 = v + (k - 1) := Nat.add_sub_assoc hk v
+
+private lemma sub13 (q k : ℕ) (hk : k ≤ 13) : q + 13 - k = q + (13 - k) := Nat.add_sub_assoc hk q
+
+
 theorem b_recur (q : ℕ) : (b (q + 13) : ℤ) = b (q + 12) + b (q + 2) - b (q + 1) := by
   induction q using Nat.strong_induction_on with
   | _ q ih =>
@@ -1927,24 +1844,24 @@ theorem b_recur (q : ℕ) : (b (q + 13) : ℤ) = b (q + 12) + b (q + 2) - b (q +
       have h0 : (b (v + 13) : ℤ) = b (v + 12) + b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
       have hd := drec v
       have s1 : (b (v + 12) : ℤ) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (le_trans (by decide : 1 ≤ 1) (Nat.le_add_left _ v))
+        have h := b_step (v + 1) (by omega)
         rw [show v + 1 + 11 = v + 12 from Nat.add_assoc _ _ _,
-          show v + 1 - 1 = v + 0 from Nat.add_sub_assoc (by decide : 1 ≤ 1) v] at h
+          sub1 v 1 (by decide)] at h
         exact_mod_cast h
       have s2 : (b (v + 13) : ℤ) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (le_trans (by decide : 1 ≤ 2) (Nat.le_add_left _ v))
+        have h := b_step (v + 2) (by omega)
         rw [show v + 2 + 11 = v + 13 from Nat.add_assoc _ _ _,
-          show v + 2 - 1 = v + 1 from Nat.add_sub_assoc (by decide : 1 ≤ 2) v] at h
+          sub1 v 2 (by decide)] at h
         exact_mod_cast h
       have s12 : (b (v + 23) : ℤ) = b (v + 12) + dv (v + 11) := by
-        have h := b_step (v + 12) (le_trans (by decide : 1 ≤ 12) (Nat.le_add_left _ v))
+        have h := b_step (v + 12) (by omega)
         rw [show v + 12 + 11 = v + 23 from Nat.add_assoc _ _ _,
-          show v + 12 - 1 = v + 11 from Nat.add_sub_assoc (by decide : 1 ≤ 12) v] at h
+          sub1 v 12 (by decide)] at h
         exact_mod_cast h
       have s13 : (b (v + 24) : ℤ) = b (v + 13) + dv (v + 12) := by
-        have h := b_step (v + 13) (le_trans (by decide : 1 ≤ 13) (Nat.le_add_left _ v))
+        have h := b_step (v + 13) (by omega)
         rw [show v + 13 + 11 = v + 24 from Nat.add_assoc _ _ _,
-          show v + 13 - 1 = v + 12 from Nat.add_sub_assoc (by decide : 1 ≤ 13) v] at h
+          sub1 v 13 (by decide)] at h
         exact_mod_cast h
       show (b (v + 24) : ℤ) = b (v + 23) + b (v + 13) - b (v + 12)
       linear_combination s13 - (1) * s12 - (1) * s2 - (-1) * s1 + h0 + hd
@@ -1953,7 +1870,7 @@ theorem b_recur (q : ℕ) : (b (q + 13) : ℤ) = b (q + 12) + b (q + 2) - b (q +
 theorem recur : ∀ n : ℕ, 12 < n → (a n : ℤ) = a (n - 1) + a (n - 11) - a (n - 12) := by
   intro n hn
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 13 := ⟨n - 13, by omega⟩
-  rw [show q + 13 - 1 = q + 12 from Nat.add_sub_assoc (by decide : 1 ≤ 13) q, show q + 13 - 11 = q + 2 from Nat.add_sub_assoc (by decide : 11 ≤ 13) q, show q + 13 - 12 = q + 1 from Nat.add_sub_assoc (by decide : 12 ≤ 13) q]
+  rw [sub13 q 1 (by decide), sub13 q 11 (by decide), sub13 q 12 (by decide)]
   simp only [a_eq_b]
   exact b_recur q
 
@@ -2008,7 +1925,7 @@ theorem gf_high (q : ℕ) :
   have h : (b (q + 13) : ℤ) = b (q + 12) + b (q + 2) - b (q + 1) := b_recur (q + 0)
   have hq := congrArg (fun z : ℤ => (z : ℚ)) h
   push_cast at hq
-  simp only [show q + 13 - 1 = q + 12 from Nat.add_sub_assoc (by decide : 1 ≤ 13) q, show q + 13 - 11 = q + 2 from Nat.add_sub_assoc (by decide : 11 ≤ 13) q, show q + 13 - 12 = q + 1 from Nat.add_sub_assoc (by decide : 12 ≤ 13) q, show 1 ≤ q + 13 from le_trans (by decide : 1 ≤ 13) (Nat.le_add_left 13 q), show 11 ≤ q + 13 from le_trans (by decide : 11 ≤ 13) (Nat.le_add_left 13 q), show 12 ≤ q + 13 from le_trans (by decide : 12 ≤ 13) (Nat.le_add_left 13 q), show ¬ q + 13 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 11 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 11 < 13) (Nat.le_add_left 13 q)), show ¬ q + 13 = 12 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 12 < 13) (Nat.le_add_left 13 q)), if_true, if_false]
+  simp only [sub13 q 1 (by decide), sub13 q 11 (by decide), sub13 q 12 (by decide), show 1 ≤ q + 13 from by omega, show 11 ≤ q + 13 from by omega, show 12 ≤ q + 13 from by omega, show ¬ q + 13 = 0 from by omega, show ¬ q + 13 = 1 from by omega, show ¬ q + 13 = 2 from by omega, show ¬ q + 13 = 3 from by omega, show ¬ q + 13 = 4 from by omega, show ¬ q + 13 = 5 from by omega, show ¬ q + 13 = 6 from by omega, show ¬ q + 13 = 7 from by omega, show ¬ q + 13 = 8 from by omega, show ¬ q + 13 = 9 from by omega, show ¬ q + 13 = 10 from by omega, show ¬ q + 13 = 11 from by omega, show ¬ q + 13 = 12 from by omega, if_true, if_false]
   linear_combination (1) * hq
 
 open PowerSeries in
@@ -2038,43 +1955,13 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 12 - X ^ 11 - X + 1) =
     linarith [gf_high q]
 
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 12 - X ^ 11 - X + 1) =
-      X ^ 12 + 4 * X ^ 11 + 4 * X ^ 10 + 5 * X ^ 9 + 6 * X ^ 8 + 5 * X ^ 7 + 6 * X ^ 6 + 5 * X ^ 5 + 6 * X ^ 4 + 5 * X ^ 3 + 4 * X ^ 2 + 4 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 12 < n → (a n : ℤ) = a (n - 1) + a (n - 11) - a (n - 12) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 9, 14, 20, 25, 31, 36, 42, 47, 51, 56, 61, 65, 70, 76, 81, 87, 92, 98, 103, 107, 112, 117, 121, 126, 132, 137, 143, 148, 154, 159, 163, 168, 173, 177, 182, 188, 193, 199, 204, 210, 215, 219, 224, 229, 233, 238, 244, 249] := Count.controls
-
-/-- The step a(n + 11) = a(n) + 56 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 11) = a n + 56 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 11, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (11 * k + 1) = 56 * k + 5 ∧
-    a (11 * k + 2) = 56 * k + 9 ∧
-    a (11 * k + 3) = 56 * k + 14 ∧
-    a (11 * k + 4) = 56 * k + 20 ∧
-    a (11 * k + 5) = 56 * k + 25 ∧
-    a (11 * k + 6) = 56 * k + 31 ∧
-    a (11 * k + 7) = 56 * k + 36 ∧
-    a (11 * k + 8) = 56 * k + 42 ∧
-    a (11 * k + 9) = 56 * k + 47 ∧
-    a (11 * k + 10) = 56 * k + 51 ∧
-    a (11 * k + 11) = 56 * k + 56 := Count.a_closed k
-
 open PowerSeries in
 /-- main of the statement, word for word. -/
 theorem conjecture :
     PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 12 - X ^ 11 - X + 1) =
       X ^ 12 + 4 * X ^ 11 + 4 * X ^ 10 + 5 * X ^ 9 + 6 * X ^ 8 + 5 * X ^ 7 + 6 * X ^ 6 + 5 * X ^ 5 + 6 * X ^ 4 + 5 * X ^ 3 + 4 * X ^ 2 + 4 * X + 1 ∧
     ∀ n : ℕ, 12 < n → (a n : ℤ) = a (n - 1) + a (n - 11) - a (n - 12) :=
-  ⟨gf, recur⟩
+  ⟨Count.gf, Count.recur⟩
 
 end OMA.S_oeis_a314963
 

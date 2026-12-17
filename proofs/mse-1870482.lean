@@ -5,10 +5,12 @@ namespace NeonMSE1870482
 
 open Subgroup
 
-lemma card_sup_of_le_normalizer_of_disjoint {G : Type*} [Group G] [Finite G]
-    {H K : Subgroup G} (hN : K ≤ Subgroup.normalizer (H : Set G)) (hD : Disjoint H K) :
-    Nat.card (H ⊔ K : Subgroup G) = Nat.card H * Nat.card K := by
-  let S : Subgroup G :=
+abbrev Sb (G : Type*) [Group G] : Type _ := Subgroup G
+
+lemma a3 {G : Type*} [Group G] [Finite G]
+    {H K : Sb G} (hN : K ≤ Subgroup.normalizer (H : Set G)) (hD : Disjoint H K) :
+    Nat.card (H ⊔ K : Sb G) = Nat.card H * Nat.card K := by
+  let S : Sb G :=
     { carrier := {g | ∃ x ∈ H, ∃ y ∈ K, g = x * y}
       one_mem' := ⟨1, H.one_mem, 1, K.one_mem, by simp⟩
       mul_mem' := by
@@ -60,24 +62,24 @@ lemma card_sup_of_le_normalizer_of_disjoint {G : Type*} [Group G] [Finite G]
   rw [← Nat.card_prod]
   exact (Nat.card_congr (Equiv.ofBijective f ⟨hf_inj, hf_surj⟩)).symm
 
-lemma sup_eq_top_of_card_eq {G : Type*} [Group G] [Finite G]
-    {H K : Subgroup G} (hN : K ≤ Subgroup.normalizer (H : Set G)) (hD : Disjoint H K)
+lemma b3 {G : Type*} [Group G] [Finite G]
+    {H K : Sb G} (hN : K ≤ Subgroup.normalizer (H : Set G)) (hD : Disjoint H K)
     (hcard : Nat.card H * Nat.card K = Nat.card G) : H ⊔ K = ⊤ := by
-  have hc : Nat.card (H ⊔ K : Subgroup G) = Nat.card G := by
-    rw [card_sup_of_le_normalizer_of_disjoint hN hD, hcard]
+  have hc : Nat.card (H ⊔ K : Sb G) = Nat.card G := by
+    rw [a3 hN hD, hcard]
   exact Subgroup.eq_top_of_card_eq _ hc
 
-lemma factor_prime_pow_mul_prime_pow {p q n a b : ℕ} (hp : p.Prime) (hq : q.Prime)
+lemma a5 {p q n a b : ℕ} (hp : p.Prime) (hq : q.Prime)
     (h : n ∣ p ^ a * q ^ b) : ∃ i j, i ≤ a ∧ j ≤ b ∧ n = p ^ i * q ^ j := by
   obtain ⟨m₁, m₂, hm₁, hm₂, rfl⟩ := Nat.dvd_mul.mp h
   obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow hp).mp hm₁
   obtain ⟨j, hj, rfl⟩ := (Nat.dvd_prime_pow hq).mp hm₂
   exact ⟨i, j, hi, hj, rfl⟩
 
-lemma sylow_card_of_card_eq_mul_pow {G : Type*} [Group G] [Finite G]
+lemma a7 {G : Type*} [Group G] [Finite G]
     {p q a b : ℕ} [Fact p.Prime] (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
     (hG : Nat.card G = p ^ a * q ^ b) (P : Sylow p G) :
-    Nat.card (P : Subgroup G) = p ^ a := by
+    Nat.card (P : Sb G) = p ^ a := by
   have h1 := P.card_eq_multiplicity
   rw [hG] at h1
   have hfac : (p ^ a * q ^ b).factorization p = a := by
@@ -86,13 +88,13 @@ lemma sylow_card_of_card_eq_mul_pow {G : Type*} [Group G] [Finite G]
   rw [hfac] at h1
   exact h1
 
-lemma card_sylow_dvd_index_aux {G : Type*} [Group G] [Finite G] {p : ℕ} [Fact p.Prime]
-    (P : Sylow p G) : Nat.card (Sylow p G) ∣ (P : Subgroup G).index := by
+lemma b2 {G : Type*} [Group G] [Finite G] {p : ℕ} [Fact p.Prime]
+    (P : Sylow p G) : Nat.card (Sylow p G) ∣ (P : Sb G).index := by
   rw [P.card_eq_card_quotient_normalizer, ← Subgroup.index_eq_card]
   exact Subgroup.index_dvd_of_le Subgroup.le_normalizer
 
-lemma isCoatom_of_index_eq_prime_aux {G : Type*} [Group G] [Finite G]
-    {p : ℕ} (hp : p.Prime) {H : Subgroup G} (hidx : H.index = p) : IsCoatom H := by
+lemma a6 {G : Type*} [Group G] [Finite G]
+    {p : ℕ} (hp : p.Prime) {H : Sb G} (hidx : H.index = p) : IsCoatom H := by
   refine ⟨fun htop => ?_, fun K hHK => ?_⟩
   · rw [htop, Subgroup.index_top] at hidx
     exact hp.ne_one hidx.symm
@@ -111,7 +113,7 @@ lemma isCoatom_of_index_eq_prime_aux {G : Type*} [Group G] [Finite G]
         nlinarith
       exact hHK.ne (Subgroup.eq_of_le_of_card_ge hHK.le (by omega))
 
-lemma isCyclic_of_nilpotent_card_mul_pow {H : Type*} [Group H] [Finite H]
+lemma a4 {H : Type*} [Group H] [Finite H]
     [Group.IsNilpotent H] {p q a b : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
     (hH : Nat.card H = p ^ a * q ^ b)
     (hP : ∀ P : Sylow p H, IsCyclic P) (hQ : ∀ Q : Sylow q H, IsCyclic Q) :
@@ -120,22 +122,22 @@ lemma isCyclic_of_nilpotent_card_mul_pow {H : Type*} [Group H] [Finite H]
   have : Fact q.Prime := ⟨hq⟩
   obtain ⟨P⟩ := (inferInstance : Nonempty (Sylow p H))
   obtain ⟨Q⟩ := (inferInstance : Nonempty (Sylow q H))
-  have hPnorm : (P : Subgroup H).Normal := inferInstance
-  have hQnorm : (Q : Subgroup H).Normal := inferInstance
-  have hPcard : Nat.card (P : Subgroup H) = p ^ a :=
-    sylow_card_of_card_eq_mul_pow hp hq hpq hH P
-  have hQcard : Nat.card (Q : Subgroup H) = q ^ b := by
+  have hPnorm : (P : Sb H).Normal := inferInstance
+  have hQnorm : (Q : Sb H).Normal := inferInstance
+  have hPcard : Nat.card (P : Sb H) = p ^ a :=
+    a7 hp hq hpq hH P
+  have hQcard : Nat.card (Q : Sb H) = q ^ b := by
     have hH' : Nat.card H = q ^ b * p ^ a := by rw [hH, mul_comm]
-    exact sylow_card_of_card_eq_mul_pow hq hp hpq.symm hH' Q
-  have hD : Disjoint (P : Subgroup H) (Q : Subgroup H) :=
-    IsPGroup.disjoint_of_ne p q hpq (P : Subgroup H) (Q : Subgroup H) P.isPGroup' Q.isPGroup'
+    exact a7 hq hp hpq.symm hH' Q
+  have hD : Disjoint (P : Sb H) (Q : Sb H) :=
+    IsPGroup.disjoint_of_ne p q hpq (P : Sb H) (Q : Sb H) P.isPGroup' Q.isPGroup'
   have hcomm : ∀ (x : P) (y : Q), x.1 * y.1 = y.1 * x.1 := by
     intro x y
-    have h1 : x.1 * y.1 * x.1⁻¹ * y.1⁻¹ ∈ (P : Subgroup H) := by
-      have : y.1 * x.1⁻¹ * y.1⁻¹ ∈ (P : Subgroup H) := hPnorm.conj_mem _ (P.inv_mem x.2) y.1
+    have h1 : x.1 * y.1 * x.1⁻¹ * y.1⁻¹ ∈ (P : Sb H) := by
+      have : y.1 * x.1⁻¹ * y.1⁻¹ ∈ (P : Sb H) := hPnorm.conj_mem _ (P.inv_mem x.2) y.1
       simpa [mul_assoc] using P.mul_mem x.2 this
-    have h2 : x.1 * y.1 * x.1⁻¹ * y.1⁻¹ ∈ (Q : Subgroup H) := by
-      have : x.1 * y.1 * x.1⁻¹ ∈ (Q : Subgroup H) := hQnorm.conj_mem _ y.2 x.1
+    have h2 : x.1 * y.1 * x.1⁻¹ * y.1⁻¹ ∈ (Q : Sb H) := by
+      have : x.1 * y.1 * x.1⁻¹ ∈ (Q : Sb H) := hQnorm.conj_mem _ y.2 x.1
       exact Q.mul_mem this (Q.inv_mem y.2)
     have hbot : x.1 * y.1 * x.1⁻¹ * y.1⁻¹ = 1 := (Subgroup.disjoint_def.mp hD) h1 h2
     calc x.1 * y.1 = (x.1 * y.1 * x.1⁻¹ * y.1⁻¹) * (y.1 * x.1) := by group
@@ -158,8 +160,8 @@ lemma isCyclic_of_nilpotent_card_mul_pow {H : Type*} [Group H] [Finite H]
       calc x₂.1⁻¹ * x₁.1 = x₂.1⁻¹ * (x₁.1 * y₁.1) * y₁.1⁻¹ := by group
         _ = x₂.1⁻¹ * (x₂.1 * y₂.1) * y₁.1⁻¹ := by rw [h]
         _ = y₂.1 * y₁.1⁻¹ := by group
-    have hmP : x₂.1⁻¹ * x₁.1 ∈ (P : Subgroup H) := P.mul_mem (P.inv_mem x₂.2) x₁.2
-    have hmQ : x₂.1⁻¹ * x₁.1 ∈ (Q : Subgroup H) := h1 ▸ Q.mul_mem y₂.2 (Q.inv_mem y₁.2)
+    have hmP : x₂.1⁻¹ * x₁.1 ∈ (P : Sb H) := P.mul_mem (P.inv_mem x₂.2) x₁.2
+    have hmQ : x₂.1⁻¹ * x₁.1 ∈ (Q : Sb H) := h1 ▸ Q.mul_mem y₂.2 (Q.inv_mem y₁.2)
     have hbot : x₂.1⁻¹ * x₁.1 = 1 := (Subgroup.disjoint_def.mp hD) hmP hmQ
     have hx : x₁ = x₂ := by
       ext
@@ -186,34 +188,34 @@ lemma isCyclic_of_nilpotent_card_mul_pow {H : Type*} [Group H] [Finite H]
   rw [hPcard, hQcard]
   exact Nat.coprime_pow_primes a b hp hq hpq
 
-lemma sylow_normal_card_twelve {H : Type*} [Group H] [Finite H]
+lemma a0 {H : Type*} [Group H] [Finite H]
     (hH : Nat.card H = 12) (hcardP : Nat.card (Sylow 3 H) = 4) :
-    ∃ Q : Sylow 2 H, (Q : Subgroup H).Normal := by
+    ∃ Q : Sylow 2 H, (Q : Sb H).Normal := by
   classical
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   haveI : Fintype H := Fintype.ofFinite H
   haveI : Fintype (Sylow 3 H) := Fintype.ofFinite (Sylow 3 H)
   obtain ⟨Q0⟩ := (inferInstance : Nonempty (Sylow 2 H))
-  have hPc_all : ∀ P : Sylow 3 H, Nat.card (P : Subgroup H) = 3 := by
+  have hPc_all : ∀ P : Sylow 3 H, Nat.card (P : Sb H) = 3 := by
     intro P
     have hH' : Nat.card H = 3 ^ 1 * 2 ^ 2 := by rw [hH]; norm_num
-    simpa using sylow_card_of_card_eq_mul_pow Nat.prime_three Nat.prime_two (by decide) hH' P
-  have hQc_all : ∀ Q : Sylow 2 H, Nat.card (Q : Subgroup H) = 4 := by
+    simpa using a7 Nat.prime_three Nat.prime_two (by decide) hH' P
+  have hQc_all : ∀ Q : Sylow 2 H, Nat.card (Q : Sb H) = 4 := by
     intro Q
     have hH' : Nat.card H = 2 ^ 2 * 3 ^ 1 := by rw [hH]; norm_num
-    simpa using sylow_card_of_card_eq_mul_pow Nat.prime_two Nat.prime_three (by decide) hH' Q
+    simpa using a7 Nat.prime_two Nat.prime_three (by decide) hH' Q
   let f : Sylow 3 H → Finset H := fun P =>
-    (Finset.univ.filter fun x : H => x ∈ (P : Subgroup H) ∧ x ≠ 1)
+    (Finset.univ.filter fun x : H => x ∈ (P : Sb H) ∧ x ≠ 1)
   have hf_card : ∀ P : Sylow 3 H, (f P).card = 2 := by
     intro P
     have hPc := hPc_all P
-    have h1 : (Finset.univ.filter fun x : H => x ∈ (P : Subgroup H)).card = 3 := by
+    have h1 : (Finset.univ.filter fun x : H => x ∈ (P : Sb H)).card = 3 := by
       rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
       exact hPc
-    have hmem1 : (1 : H) ∈ Finset.univ.filter (fun x : H => x ∈ (P : Subgroup H)) := by
+    have hmem1 : (1 : H) ∈ Finset.univ.filter (fun x : H => x ∈ (P : Sb H)) := by
       simp
-    have hfeq : f P = (Finset.univ.filter fun x : H => x ∈ (P : Subgroup H)).erase 1 := by
+    have hfeq : f P = (Finset.univ.filter fun x : H => x ∈ (P : Sb H)).erase 1 := by
       ext x
       simp [f, and_comm]
     rw [hfeq, Finset.card_erase_of_mem hmem1, h1]
@@ -223,23 +225,23 @@ lemma sylow_normal_card_twelve {H : Type*} [Group H] [Finite H]
     rw [Finset.disjoint_left]
     intro x hx₁ hx₂
     simp only [f, Finset.mem_filter, Finset.mem_univ, true_and] at hx₁ hx₂
-    have hmem : x ∈ (P₁ : Subgroup H) ⊓ (P₂ : Subgroup H) := ⟨hx₁.1, hx₂.1⟩
+    have hmem : x ∈ (P₁ : Sb H) ⊓ (P₂ : Sb H) := ⟨hx₁.1, hx₂.1⟩
     have hPc₁ := hPc_all P₁
     have hPc₂ := hPc_all P₂
-    have hle1 : (P₁ : Subgroup H) ⊓ (P₂ : Subgroup H) ≤ P₁ := inf_le_left
-    have hdvd3 : Nat.card ((P₁ : Subgroup H) ⊓ (P₂ : Subgroup H) : Subgroup H) ∣ 3 := by
+    have hle1 : (P₁ : Sb H) ⊓ (P₂ : Sb H) ≤ P₁ := inf_le_left
+    have hdvd3 : Nat.card ((P₁ : Sb H) ⊓ (P₂ : Sb H) : Sb H) ∣ 3 := by
       have hd := Subgroup.card_dvd_of_le hle1
       rwa [hPc₁] at hd
     rcases (Nat.dvd_prime Nat.prime_three).mp hdvd3 with h1 | h3
-    · have hbot : (P₁ : Subgroup H) ⊓ (P₂ : Subgroup H) = ⊥ :=
+    · have hbot : (P₁ : Sb H) ⊓ (P₂ : Sb H) = ⊥ :=
         Subgroup.eq_bot_of_card_eq _ h1
       rw [hbot, Subgroup.mem_bot] at hmem
       exact hx₁.2 hmem
-    · have heq1 : (P₁ : Subgroup H) ⊓ (P₂ : Subgroup H) = P₁ :=
+    · have heq1 : (P₁ : Sb H) ⊓ (P₂ : Sb H) = P₁ :=
         Subgroup.eq_of_le_of_card_ge hle1 (by omega)
-      have hle12 : (P₁ : Subgroup H) ≤ P₂ := by
+      have hle12 : (P₁ : Sb H) ≤ P₂ := by
         rw [← heq1]; exact inf_le_right
-      have heq12 : (P₁ : Subgroup H) = P₂ :=
+      have heq12 : (P₁ : Sb H) = P₂ :=
         Subgroup.eq_of_le_of_card_ge hle12 (by omega)
       exact hne (Sylow.ext heq12)
   have hS3 : Fintype.card (Sylow 3 H) = 4 := by
@@ -248,23 +250,23 @@ lemma sylow_normal_card_twelve {H : Type*} [Group H] [Finite H]
   have hUcard : U.card = 8 := by
     rw [Finset.card_biUnion (fun a _ b _ hab => hf_disj trivial trivial hab)]
     simp [hf_card, hS3]
-  have hQ_disj : ∀ Q : Sylow 2 H, ∀ x ∈ (Q : Subgroup H), x ∉ U := by
+  have hQ_disj : ∀ Q : Sylow 2 H, ∀ x ∈ (Q : Sb H), x ∉ U := by
     intro Q x hx hU
     simp only [U, Finset.mem_biUnion, Finset.mem_univ, true_and] at hU
     obtain ⟨P, hxP⟩ := hU
     simp only [f, Finset.mem_filter, Finset.mem_univ, true_and] at hxP
-    have hD : Disjoint (Q : Subgroup H) (P : Subgroup H) :=
-      IsPGroup.disjoint_of_ne 2 3 (by decide) (Q : Subgroup H) (P : Subgroup H)
+    have hD : Disjoint (Q : Sb H) (P : Sb H) :=
+      IsPGroup.disjoint_of_ne 2 3 (by decide) (Q : Sb H) (P : Sb H)
         Q.isPGroup' P.isPGroup'
     exact hxP.2 ((Subgroup.disjoint_def.mp hD) hx hxP.1)
-  have hQ_eq : ∀ Q : Sylow 2 H, (Finset.univ.filter fun x : H => x ∈ (Q : Subgroup H)) = Uᶜ := by
+  have hQ_eq : ∀ Q : Sylow 2 H, (Finset.univ.filter fun x : H => x ∈ (Q : Sb H)) = Uᶜ := by
     intro Q
-    have hsub : (Finset.univ.filter fun x : H => x ∈ (Q : Subgroup H)) ⊆ Uᶜ := by
+    have hsub : (Finset.univ.filter fun x : H => x ∈ (Q : Sb H)) ⊆ Uᶜ := by
       intro x hx
       simp only [Finset.mem_compl]
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
       exact hQ_disj Q x hx
-    have hc1 : (Finset.univ.filter fun x : H => x ∈ (Q : Subgroup H)).card = 4 := by
+    have hc1 : (Finset.univ.filter fun x : H => x ∈ (Q : Sb H)).card = 4 := by
       rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
       exact hQc_all Q
     have hc2 : Uᶜ.card = 4 := by
@@ -278,27 +280,27 @@ lemma sylow_normal_card_twelve {H : Type*} [Group H] [Finite H]
     simpa [Finset.mem_filter] using hx⟩
   exact ⟨Q0, Sylow.normal_of_subsingleton Q0⟩
 
-lemma sylow_normal_of_card_pq2 {H : Type*} [Group H] [Finite H]
+lemma a9 {H : Type*} [Group H] [Finite H]
     {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
     (hH : Nat.card H = p * q ^ 2) :
-    (∃ P : Sylow p H, (P : Subgroup H).Normal) ∨ (∃ Q : Sylow q H, (Q : Subgroup H).Normal) := by
+    (∃ P : Sylow p H, (P : Sb H).Normal) ∨ (∃ Q : Sylow q H, (Q : Sb H).Normal) := by
   have : Fact p.Prime := ⟨hp⟩
   have : Fact q.Prime := ⟨hq⟩
   obtain ⟨P0⟩ := (inferInstance : Nonempty (Sylow p H))
   obtain ⟨Q0⟩ := (inferInstance : Nonempty (Sylow q H))
   by_cases hlt : p < q
   · right
-    have hQcard : Nat.card (Q0 : Subgroup H) = q ^ 2 := by
+    have hQcard : Nat.card (Q0 : Sb H) = q ^ 2 := by
       have hH' : Nat.card H = q ^ 2 * p ^ 1 := by rw [hH, pow_one, mul_comm]
-      exact sylow_card_of_card_eq_mul_pow hq hp hpq.symm hH' Q0
+      exact a7 hq hp hpq.symm hH' Q0
     have hdvd : Nat.card (Sylow q H) ∣ p := by
-      have hidx : (Q0 : Subgroup H).index = p := by
-        have hmul := Subgroup.card_mul_index (Q0 : Subgroup H)
+      have hidx : (Q0 : Sb H).index = p := by
+        have hmul := Subgroup.card_mul_index (Q0 : Sb H)
         rw [hQcard, hH] at hmul
         have hq2pos : 0 < q ^ 2 := pow_pos hq.pos 2
         nlinarith
       rw [← hidx]
-      exact card_sylow_dvd_index_aux Q0
+      exact b2 Q0
     have hmod : Nat.card (Sylow q H) ≡ 1 [MOD q] := card_sylow_modEq_one q H
     rcases (Nat.dvd_prime hp).mp hdvd with h1 | hp'
     · have : Subsingleton (Sylow q H) := Finite.card_le_one_iff_subsingleton.mp (by omega)
@@ -309,17 +311,17 @@ lemma sylow_normal_of_card_pq2 {H : Type*} [Group H] [Finite H]
       have := Nat.le_of_dvd hp1pos hq1
       omega
   · have hgt : q < p := lt_of_le_of_ne (not_lt.mp hlt) hpq.symm
-    have hPcard : Nat.card (P0 : Subgroup H) = p := by
+    have hPcard : Nat.card (P0 : Sb H) = p := by
       have hH' : Nat.card H = p ^ 1 * q ^ 2 := by rw [hH, pow_one]
-      simpa using sylow_card_of_card_eq_mul_pow hp hq hpq hH' P0
+      simpa using a7 hp hq hpq hH' P0
     have hdvd : Nat.card (Sylow p H) ∣ q ^ 2 := by
-      have hidx : (P0 : Subgroup H).index = q ^ 2 := by
-        have hmul := Subgroup.card_mul_index (P0 : Subgroup H)
+      have hidx : (P0 : Sb H).index = q ^ 2 := by
+        have hmul := Subgroup.card_mul_index (P0 : Sb H)
         rw [hPcard, hH] at hmul
         have hppos : 0 < p := hp.pos
         nlinarith
       rw [← hidx]
-      exact card_sylow_dvd_index_aux P0
+      exact b2 P0
     have hmod : Nat.card (Sylow p H) ≡ 1 [MOD p] := card_sylow_modEq_one p H
     obtain ⟨k, hk, hcardP⟩ := (Nat.dvd_prime_pow hq).mp hdvd
     interval_cases k
@@ -360,9 +362,9 @@ lemma sylow_normal_of_card_pq2 {H : Type*} [Group H] [Finite H]
         have hp3 : p = 3 := by omega
         subst hq2 hp3
         right
-        exact sylow_normal_card_twelve (by omega) (by omega)
+        exact a0 (by omega) (by omega)
 
-lemma isCyclic_of_quotient_frattini_isCyclic {P : Type*} [Group P] [Finite P]
+lemma a1 {P : Type*} [Group P] [Finite P]
     (h : IsCyclic (P ⧸ frattini P)) : IsCyclic P := by
   obtain ⟨gbar, hgbar⟩ := h.exists_generator
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective gbar
@@ -385,8 +387,8 @@ lemma isCyclic_of_quotient_frattini_isCyclic {P : Type*} [Group P] [Finite P]
   have : x ∈ Subgroup.zpowers g := htop ▸ Subgroup.mem_top x
   exact this
 
-lemma pgroup_coatom_index_eq_prime {P : Type*} [Group P] [Finite P]
-    {p : ℕ} (hp : p.Prime) (hP : IsPGroup p P) {M : Subgroup P} (hM : IsCoatom M) :
+lemma a8 {P : Type*} [Group P] [Finite P]
+    {p : ℕ} (hp : p.Prime) (hP : IsPGroup p P) {M : Sb P} (hM : IsCoatom M) :
     M.Normal ∧ Nat.card (P ⧸ M) = p := by
   have : Fact p.Prime := ⟨hp⟩
   have : Group.IsNilpotent P := hP.isNilpotent
@@ -407,7 +409,7 @@ lemma pgroup_coatom_index_eq_prime {P : Type*} [Group P] [Finite P]
     rw [hQcard, pow_one]
     exact dvd_pow_self p (Nat.ne_of_gt hkpos)
   obtain ⟨K, hKcard⟩ := Sylow.exists_subgroup_card_pow_prime p hpdvd
-  let L : Subgroup P := K.comap (QuotientGroup.mk' M)
+  let L : Sb P := K.comap (QuotientGroup.mk' M)
   have hML : M ≤ L := by
     intro x hx
     change QuotientGroup.mk' M x ∈ K
@@ -435,12 +437,12 @@ lemma pgroup_coatom_index_eq_prime {P : Type*} [Group P] [Finite P]
   rw [hKtop, Subgroup.card_top, pow_one] at hKcard
   exact hKcard
 
-lemma pgroup_quotient_frattini_comm_and_pow {P : Type*} [Group P] [Finite P]
+lemma a2 {P : Type*} [Group P] [Finite P]
     {p : ℕ} (hp : p.Prime) (hP : IsPGroup p P) :
     (∀ x y : P ⧸ frattini P, x * y = y * x) ∧ (∀ x : P ⧸ frattini P, x ^ p = 1) := by
-  have hmem_frattini : ∀ z : P, (∀ M : Subgroup P, IsCoatom M → z ∈ M) → z ∈ frattini P := by
+  have hmem_frattini : ∀ z : P, (∀ M : Sb P, IsCoatom M → z ∈ M) → z ∈ frattini P := by
     intro z hz
-    change z ∈ Order.radical (Subgroup P)
+    change z ∈ Order.radical (Sb P)
     rw [Order.radical, Subgroup.mem_iInf]
     intro M
     rw [Subgroup.mem_iInf]
@@ -453,7 +455,7 @@ lemma pgroup_quotient_frattini_comm_and_pow {P : Type*} [Group P] [Finite P]
     rw [QuotientGroup.eq]
     apply hmem_frattini
     intro M hM
-    obtain ⟨hMnorm, hMcard⟩ := pgroup_coatom_index_eq_prime hp hP hM
+    obtain ⟨hMnorm, hMcard⟩ := a8 hp hP hM
     have : Fact p.Prime := ⟨hp⟩
     have : IsCyclic (P ⧸ M) := isCyclic_of_prime_card hMcard
     let _ : CommGroup (P ⧸ M) := IsCyclic.commGroup
@@ -466,7 +468,7 @@ lemma pgroup_quotient_frattini_comm_and_pow {P : Type*} [Group P] [Finite P]
     rw [QuotientGroup.eq_one_iff]
     apply hmem_frattini
     intro M hM
-    obtain ⟨hMnorm, hMcard⟩ := pgroup_coatom_index_eq_prime hp hP hM
+    obtain ⟨hMnorm, hMcard⟩ := a8 hp hP hM
     haveI : Fintype (P ⧸ M) := Fintype.ofFinite (P ⧸ M)
     have hMcard' : Fintype.card (P ⧸ M) = p := by rw [← Nat.card_eq_fintype_card, hMcard]
     have hpow : (QuotientGroup.mk a : P ⧸ M) ^ p = 1 := by
@@ -474,7 +476,7 @@ lemma pgroup_quotient_frattini_comm_and_pow {P : Type*} [Group P] [Finite P]
       exact pow_card_eq_one
     exact (QuotientGroup.eq_one_iff (a ^ p)).mp (by simpa [QuotientGroup.mk_pow] using hpow)
 
-lemma maschke_complement_mod_p {V : Type*} [AddCommGroup V] [Finite V]
+lemma b1 {V : Type*} [AddCommGroup V] [Finite V]
     {p : ℕ} [Fact p.Prime] (hpV : ∀ v : V, p • v = 0)
     {Q : Type*} [Group Q] [Fintype Q] (hcop : Nat.Coprime (Fintype.card Q) p)
     (act : Q → (V ≃+ V))
@@ -609,10 +611,10 @@ lemma maschke_complement_mod_p {V : Type*} [AddCommGroup V] [Finite V]
     exact AddSubgroup.add_mem _ ((le_sup_left : U ≤ U ⊔ Pbar.ker) h1)
       ((le_sup_right : Pbar.ker ≤ U ⊔ Pbar.ker) h2)
 
-lemma comap_card_eq_mul {G : Type*} [Group G] [Finite G]
-    (K : Subgroup G) [K.Normal] (S : Subgroup (G ⧸ K)) :
-    Nat.card (S.comap (QuotientGroup.mk' K) : Subgroup G) = Nat.card K * Nat.card S := by
-  let M : Subgroup G := S.comap (QuotientGroup.mk' K)
+lemma b6 {G : Type*} [Group G] [Finite G]
+    (K : Sb G) [K.Normal] (S : Sb (G ⧸ K)) :
+    Nat.card (S.comap (QuotientGroup.mk' K) : Sb G) = Nat.card K * Nat.card S := by
+  let M : Sb G := S.comap (QuotientGroup.mk' K)
   have hKM : K ≤ M := by
     intro x hx
     change QuotientGroup.mk' K x ∈ S
@@ -645,12 +647,12 @@ lemma comap_card_eq_mul {G : Type*} [Group G] [Finite G]
   rw [Nat.card_congr hqeq.toEquiv, hker] at h1
   exact h1.symm
 
-lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
+lemma b5 {G : Type*} [Group G] [Finite G]
     {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
     (hGcard : Nat.card G = p ^ 3 * q ^ 2)
-    (K : Subgroup G) (hKF : K ≤ frattini G) (hKnorm : K.Normal)
+    (K : Sb G) (hKF : K ≤ frattini G) (hKnorm : K.Normal)
     (hKcard : Nat.card K = p ^ 2) (hKnotcyc : ¬ IsCyclic K)
-    (Pbar : Sylow p (G ⧸ K)) (hPbarNorm : (Pbar : Subgroup (G ⧸ K)).Normal) : False := by
+    (Pbar : Sylow p (G ⧸ K)) (hPbarNorm : (Pbar : Sb (G ⧸ K)).Normal) : False := by
   have : Fact p.Prime := ⟨hp⟩
   have : Fact q.Prime := ⟨hq⟩
   have hGKcard : Nat.card (G ⧸ K) = p * q ^ 2 := by
@@ -658,23 +660,23 @@ lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
     rw [hKcard, hGcard, Subgroup.index_eq_card] at hmul
     have hp2pos : 0 < p ^ 2 := pow_pos hp.pos 2
     nlinarith
-  let P : Subgroup G := (Pbar : Subgroup (G ⧸ K)).comap (QuotientGroup.mk' K)
+  let P : Sb G := (Pbar : Sb (G ⧸ K)).comap (QuotientGroup.mk' K)
   have hPnorm : P.Normal := Subgroup.Normal.comap hPbarNorm (QuotientGroup.mk' K)
   have hKP_le : K ≤ P := by
     intro x hx
-    change QuotientGroup.mk' K x ∈ (Pbar : Subgroup (G ⧸ K))
+    change QuotientGroup.mk' K x ∈ (Pbar : Sb (G ⧸ K))
     have h1 : QuotientGroup.mk' K x = 1 := (QuotientGroup.eq_one_iff x).mpr hx
     rw [h1]
     exact Pbar.one_mem
-  have hPbar_card : Nat.card (Pbar : Subgroup (G ⧸ K)) = p := by
+  have hPbar_card : Nat.card (Pbar : Sb (G ⧸ K)) = p := by
     have h1 : Nat.card (G ⧸ K) = p ^ 1 * q ^ 2 := by rw [hGKcard, pow_one]
-    simpa using sylow_card_of_card_eq_mul_pow hp hq hpq h1 Pbar
+    simpa using a7 hp hq hpq h1 Pbar
   have hPcard : Nat.card P = p ^ 3 := by
-    have := comap_card_eq_mul K (Pbar : Subgroup (G ⧸ K))
+    have := b6 K (Pbar : Sb (G ⧸ K))
     rw [hKcard, hPbar_card] at this
     nlinarith
   have hPisP : IsPGroup p P := IsPGroup.of_card hPcard
-  let Ksub : Subgroup P := K.subgroupOf P
+  let Ksub : Sb P := K.subgroupOf P
   have hKsub_card : Nat.card Ksub = p ^ 2 := by
     have he : Ksub ≃* K := Subgroup.subgroupOfEquivOfLe hKP_le
     rw [Nat.card_congr he.toEquiv, hKcard]
@@ -683,7 +685,7 @@ lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
     rw [hKsub_card, hPcard] at hm
     have hp2pos : 0 < p ^ 2 := pow_pos hp.pos 2
     nlinarith
-  have hKsub_coatom : IsCoatom Ksub := isCoatom_of_index_eq_prime_aux hp hKsub_idx
+  have hKsub_coatom : IsCoatom Ksub := a6 hp hKsub_idx
   have hPhiP_le_Ksub : frattini P ≤ Ksub := frattini_le_coatom hKsub_coatom
   have hPhiP_lt_Ksub : frattini P < Ksub := by
     refine lt_of_le_of_ne hPhiP_le_Ksub ?_
@@ -691,19 +693,19 @@ lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
     have hQcard : Nat.card (P ⧸ frattini P) = p := by
       rw [heq, ← Subgroup.index_eq_card, hKsub_idx]
     have hPcyc : IsCyclic P :=
-      isCyclic_of_quotient_frattini_isCyclic (isCyclic_of_prime_card hQcard)
+      a1 (isCyclic_of_prime_card hQcard)
     have hKsub_cyc : IsCyclic Ksub := inferInstance
     have he : Ksub ≃* K := Subgroup.subgroupOfEquivOfLe hKP_le
     exact hKnotcyc (he.isCyclic.mp hKsub_cyc)
-  obtain ⟨hcommV, hpowV⟩ := pgroup_quotient_frattini_comm_and_pow hp hPisP
+  obtain ⟨hcommV, hpowV⟩ := a2 hp hPisP
   letI : CommGroup (P ⧸ frattini P) :=
     { (inferInstance : Group (P ⧸ frattini P)) with mul_comm := hcommV }
   let V := Additive (P ⧸ frattini P)
   have hpV : ∀ v : V, p • v = 0 := fun v => hpowV (Additive.toMul v)
   obtain ⟨Q⟩ := (inferInstance : Nonempty (Sylow q G))
-  have hQcard : Nat.card (Q : Subgroup G) = q ^ 2 := by
+  have hQcard : Nat.card (Q : Sb G) = q ^ 2 := by
     have hG' : Nat.card G = q ^ 2 * p ^ 3 := by rw [hGcard, mul_comm]
-    exact sylow_card_of_card_eq_mul_pow hq hp hpq.symm hG' Q
+    exact a7 hq hp hpq.symm hG' Q
   haveI : Fintype Q := Fintype.ofFinite Q
   have hQcop : Nat.Coprime (Fintype.card Q) p := by
     rw [← Nat.card_eq_fintype_card, hQcard]
@@ -740,7 +742,7 @@ lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
     congr 2
     ext
     simp [conjP, mul_assoc]
-  let Ugrp : Subgroup (P ⧸ frattini P) := Ksub.map (QuotientGroup.mk' (frattini P))
+  let Ugrp : Sb (P ⧸ frattini P) := Ksub.map (QuotientGroup.mk' (frattini P))
   let U : AddSubgroup V :=
     { carrier := {v | Additive.toMul v ∈ Ugrp}
       add_mem' := fun hx hy => Ugrp.mul_mem hx hy
@@ -765,14 +767,14 @@ lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
       exact (QuotientGroup.eq_one_iff x).mp h1
     exact not_le_of_gt hPhiP_lt_Ksub hle
   obtain ⟨W, hW_inv, hW_ne_top, hUW_top⟩ :=
-    maschke_complement_mod_p hpV hQcop act hact_one hact_mul U hU_inv hU_ne_bot
-  let Wgrp : Subgroup (P ⧸ frattini P) :=
+    b1 hpV hQcop act hact_one hact_mul U hU_inv hU_ne_bot
+  let Wgrp : Sb (P ⧸ frattini P) :=
     { carrier := {q | Additive.ofMul q ∈ W}
       mul_mem' := fun hx hy => W.add_mem hx hy
       one_mem' := W.zero_mem
       inv_mem' := fun hx => W.neg_mem hx }
-  let P1sub : Subgroup P := Wgrp.comap (QuotientGroup.mk' (frattini P))
-  let P1 : Subgroup G := P1sub.map P.subtype
+  let P1sub : Sb P := Wgrp.comap (QuotientGroup.mk' (frattini P))
+  let P1 : Sb G := P1sub.map P.subtype
   have hP1_le_P : P1 ≤ P := by
     rintro _ ⟨x, _, rfl⟩
     exact x.2
@@ -795,7 +797,7 @@ lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
       rw [hx]
       rfl
     rwa [hxeq] at hy
-  have hQ_norm_P1 : (Q : Subgroup G) ≤ Subgroup.normalizer (P1 : Set G) := by
+  have hQ_norm_P1 : (Q : Sb G) ≤ Subgroup.normalizer (P1 : Set G) := by
     intro g hg
     rw [Subgroup.mem_normalizer_iff]
     intro x
@@ -855,13 +857,13 @@ lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
     rw [hx_eq]
     exact Subgroup.mul_mem _ ((le_sup_left : K ≤ K ⊔ P1) haK)
       ((le_sup_right : P1 ≤ K ⊔ P1) ⟨_, hprod_P1, rfl⟩)
-  let H : Subgroup G := P1 ⊔ (Q : Subgroup G)
-  have hD_PQ : Disjoint P (Q : Subgroup G) :=
-    IsPGroup.disjoint_of_ne p q hpq P (Q : Subgroup G) hPisP Q.isPGroup'
-  have hD_P1Q : Disjoint P1 (Q : Subgroup G) := Disjoint.mono_left hP1_le_P hD_PQ
+  let H : Sb G := P1 ⊔ (Q : Sb G)
+  have hD_PQ : Disjoint P (Q : Sb G) :=
+    IsPGroup.disjoint_of_ne p q hpq P (Q : Sb G) hPisP Q.isPGroup'
+  have hD_P1Q : Disjoint P1 (Q : Sb G) := Disjoint.mono_left hP1_le_P hD_PQ
   have hH_lt_top : H < ⊤ := by
-    have hHcard : Nat.card H = Nat.card P1 * Nat.card (Q : Subgroup G) :=
-      card_sup_of_le_normalizer_of_disjoint hQ_norm_P1 hD_P1Q
+    have hHcard : Nat.card H = Nat.card P1 * Nat.card (Q : Sb G) :=
+      a3 hQ_norm_P1 hD_P1Q
     have hP1_lt : Nat.card P1 < Nat.card P := by
       have hle := Subgroup.card_le_of_le hP1_le_P
       refine lt_of_le_of_ne hle ?_
@@ -875,8 +877,8 @@ lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
     refine lt_top_iff_ne_top.mpr fun htop => ?_
     rw [htop, Subgroup.card_top] at hH_lt_G
     exact lt_irrefl _ hH_lt_G
-  have hPQ_top : P ⊔ (Q : Subgroup G) = ⊤ :=
-    sup_eq_top_of_card_eq
+  have hPQ_top : P ⊔ (Q : Sb G) = ⊤ :=
+    b3
       (by rw [Subgroup.normalizer_eq_top_iff.mpr hPnorm]; exact le_top)
       hD_PQ (by rw [hPcard, hQcard, hGcard])
   have hHF_top : H ⊔ frattini G = ⊤ := by
@@ -885,12 +887,12 @@ lemma case_normal_sylow_p {G : Type*} [Group G] [Finite G]
       (le_sup_right.trans le_sup_left)
   exact hH_lt_top.ne (frattini_nongenerating hHF_top)
 
-lemma case_normal_sylow_q {G : Type*} [Group G] [Finite G]
+lemma b4 {G : Type*} [Group G] [Finite G]
     {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
     (hGcard : Nat.card G = p ^ 3 * q ^ 2)
-    (K : Subgroup G) (hKF : K ≤ frattini G) (hKnorm : K.Normal)
+    (K : Sb G) (hKF : K ≤ frattini G) (hKnorm : K.Normal)
     (hKP : IsPGroup p K) (hKcard : Nat.card K = p ^ 2) (hKnotcyc : ¬ IsCyclic K)
-    (Qbar : Sylow q (G ⧸ K)) (hQbarNorm : (Qbar : Subgroup (G ⧸ K)).Normal) : False := by
+    (Qbar : Sylow q (G ⧸ K)) (hQbarNorm : (Qbar : Sb (G ⧸ K)).Normal) : False := by
   have : Fact p.Prime := ⟨hp⟩
   have : Fact q.Prime := ⟨hq⟩
   have hGKcard : Nat.card (G ⧸ K) = p * q ^ 2 := by
@@ -898,36 +900,36 @@ lemma case_normal_sylow_q {G : Type*} [Group G] [Finite G]
     rw [hKcard, hGcard, Subgroup.index_eq_card] at hmul
     have hp2pos : 0 < p ^ 2 := pow_pos hp.pos 2
     nlinarith
-  let N : Subgroup G := (Qbar : Subgroup (G ⧸ K)).comap (QuotientGroup.mk' K)
+  let N : Sb G := (Qbar : Sb (G ⧸ K)).comap (QuotientGroup.mk' K)
   have hNnorm : N.Normal := Subgroup.Normal.comap hQbarNorm (QuotientGroup.mk' K)
   have hKN_le : K ≤ N := by
     intro x hx
-    change QuotientGroup.mk' K x ∈ (Qbar : Subgroup (G ⧸ K))
+    change QuotientGroup.mk' K x ∈ (Qbar : Sb (G ⧸ K))
     have h1 : QuotientGroup.mk' K x = 1 := (QuotientGroup.eq_one_iff x).mpr hx
     rw [h1]
     exact Qbar.one_mem
-  have hQbar_card : Nat.card (Qbar : Subgroup (G ⧸ K)) = q ^ 2 := by
+  have hQbar_card : Nat.card (Qbar : Sb (G ⧸ K)) = q ^ 2 := by
     have h1 : Nat.card (G ⧸ K) = q ^ 2 * p ^ 1 := by rw [hGKcard, pow_one, mul_comm]
-    exact sylow_card_of_card_eq_mul_pow hq hp hpq.symm h1 Qbar
+    exact a7 hq hp hpq.symm h1 Qbar
   have hNcard : Nat.card N = p ^ 2 * q ^ 2 := by
-    have := comap_card_eq_mul K (Qbar : Subgroup (G ⧸ K))
+    have := b6 K (Qbar : Sb (G ⧸ K))
     rw [hKcard, hQbar_card] at this
     exact this
   obtain ⟨Qsub⟩ := (inferInstance : Nonempty (Sylow q N))
-  have hQsub_card : Nat.card (Qsub : Subgroup N) = q ^ 2 := by
+  have hQsub_card : Nat.card (Qsub : Sb N) = q ^ 2 := by
     have hN' : Nat.card N = q ^ 2 * p ^ 2 := by rw [hNcard, mul_comm]
-    exact sylow_card_of_card_eq_mul_pow hq hp hpq.symm hN' Qsub
-  let Q : Subgroup G := (Qsub : Subgroup N).map N.subtype
+    exact a7 hq hp hpq.symm hN' Qsub
+  let Q : Sb G := (Qsub : Sb N).map N.subtype
   have hQcard : Nat.card Q = q ^ 2 := by
-    have he : (Qsub : Subgroup N) ≃* Q :=
+    have he : (Qsub : Sb N) ≃* Q :=
       Subgroup.equivMapOfInjective _ N.subtype Subtype.coe_injective
     rw [← Nat.card_congr he.toEquiv, hQsub_card]
   have hQisP : IsPGroup q Q := Qsub.isPGroup'.map N.subtype
   have hDKQ : Disjoint K Q := IsPGroup.disjoint_of_ne p q hpq K Q hKP hQisP
   have hKQ_eq_N : K ⊔ Q = N := by
     have hle : K ⊔ Q ≤ N := sup_le hKN_le (by rintro _ ⟨x, _, rfl⟩; exact x.2)
-    have hc : Nat.card (K ⊔ Q : Subgroup G) = p ^ 2 * q ^ 2 := by
-      rw [card_sup_of_le_normalizer_of_disjoint
+    have hc : Nat.card (K ⊔ Q : Sb G) = p ^ 2 * q ^ 2 := by
+      rw [a3
         (by rw [Subgroup.normalizer_eq_top_iff.mpr hKnorm]; exact le_top) hDKQ, hKcard, hQcard]
     exact Subgroup.eq_of_le_of_card_ge hle (by omega)
   have hFrat : Subgroup.normalizer (Q : Set G) ⊔ N = ⊤ := Sylow.normalizer_sup_eq_top Qsub
@@ -941,7 +943,7 @@ lemma case_normal_sylow_q {G : Type*} [Group G] [Finite G]
     rw [hQcard, hGcard, Subgroup.index_eq_card] at hm
     have hq2pos : 0 < q ^ 2 := pow_pos hq.pos 2
     nlinarith
-  let Kimg : Subgroup (G ⧸ Q) := K.map (QuotientGroup.mk' Q)
+  let Kimg : Sb (G ⧸ Q) := K.map (QuotientGroup.mk' Q)
   have hKimg_le : Kimg ≤ frattini (G ⧸ Q) := by
     have h1 := frattini_le_comap_frattini_of_surjective (QuotientGroup.mk'_surjective Q)
     rintro _ ⟨x, hx, rfl⟩
@@ -982,7 +984,7 @@ lemma case_normal_sylow_q {G : Type*} [Group G] [Finite G]
         rw [hr, hGQcard, Subgroup.index_eq_card] at hm
         have hp2pos : 0 < p ^ 2 := pow_pos hp.pos 2
         nlinarith
-      exact isCyclic_of_quotient_frattini_isCyclic (isCyclic_of_prime_card hqcard)
+      exact a1 (isCyclic_of_prime_card hqcard)
     · have hqcard : Nat.card ((G ⧸ Q) ⧸ frattini (G ⧸ Q)) = 1 := by
         have hm := Subgroup.card_mul_index (frattini (G ⧸ Q))
         rw [hr, hGQcard, Subgroup.index_eq_card] at hm
@@ -990,7 +992,7 @@ lemma case_normal_sylow_q {G : Type*} [Group G] [Finite G]
         nlinarith
       have : Subsingleton ((G ⧸ Q) ⧸ frattini (G ⧸ Q)) :=
         Finite.card_le_one_iff_subsingleton.mp (by omega)
-      exact isCyclic_of_quotient_frattini_isCyclic isCyclic_of_subsingleton
+      exact a1 isCyclic_of_subsingleton
   have hKimg_cyc : IsCyclic Kimg := inferInstance
   exact hKnotcyc (hKimg_equiv.isCyclic.mpr hKimg_cyc)
 
@@ -1004,17 +1006,17 @@ lemma main_proof (G : Type) [Group G] [Fintype G] (p q : ℕ)
   have hFdvd : Nat.card (frattini G) ∣ p ^ 3 * q ^ 2 := by
     rw [← hGcard]
     exact Subgroup.card_subgroup_dvd_card (frattini G)
-  obtain ⟨a, b, ha, hb, hFcard⟩ := factor_prime_pow_mul_prime_pow hp hq hFdvd
-  apply isCyclic_of_nilpotent_card_mul_pow hp hq hpq hFcard
+  obtain ⟨a, b, ha, hb, hFcard⟩ := a5 hp hq hFdvd
+  apply a4 hp hq hpq hFcard
   · intro P0
-    have hP0card : Nat.card (P0 : Subgroup (frattini G)) = p ^ a :=
-      sylow_card_of_card_eq_mul_pow hp hq hpq hFcard P0
-    let K : Subgroup G := (P0 : Subgroup (frattini G)).map (frattini G).subtype
+    have hP0card : Nat.card (P0 : Sb (frattini G)) = p ^ a :=
+      a7 hp hq hpq hFcard P0
+    let K : Sb G := (P0 : Sb (frattini G)).map (frattini G).subtype
     have hKF : K ≤ frattini G := by
       rintro _ ⟨x, _, rfl⟩
       exact x.2
     have hKcard : Nat.card K = p ^ a := by
-      have he : (P0 : Subgroup (frattini G)) ≃* K :=
+      have he : (P0 : Sb (frattini G)) ≃* K :=
         Subgroup.equivMapOfInjective _ (frattini G).subtype Subtype.coe_injective
       rw [← Nat.card_congr he.toEquiv, hP0card]
     have hKnorm : K.Normal := by
@@ -1026,20 +1028,20 @@ lemma main_proof (G : Type) [Group G] [Fintype G] (p q : ℕ)
       intro ha3
       subst ha3
       obtain ⟨Q⟩ := (inferInstance : Nonempty (Sylow q G))
-      have hQcard : Nat.card (Q : Subgroup G) = q ^ 2 := by
+      have hQcard : Nat.card (Q : Sb G) = q ^ 2 := by
         have hG' : Nat.card G = q ^ 2 * p ^ 3 := by rw [hGcard, mul_comm]
-        exact sylow_card_of_card_eq_mul_pow hq hp hpq.symm hG' Q
-      have hD : Disjoint K (Q : Subgroup G) :=
-        IsPGroup.disjoint_of_ne p q hpq K (Q : Subgroup G) hKP Q.isPGroup'
-      have hsup : K ⊔ (Q : Subgroup G) = ⊤ :=
-        sup_eq_top_of_card_eq
+        exact a7 hq hp hpq.symm hG' Q
+      have hD : Disjoint K (Q : Sb G) :=
+        IsPGroup.disjoint_of_ne p q hpq K (Q : Sb G) hKP Q.isPGroup'
+      have hsup : K ⊔ (Q : Sb G) = ⊤ :=
+        b3
           (by rw [Subgroup.normalizer_eq_top_iff.mpr hKnorm]; exact le_top) hD
           (by rw [hKcard, hQcard, hGcard])
-      have hsupF : (Q : Subgroup G) ⊔ frattini G = ⊤ := by
+      have hsupF : (Q : Sb G) ⊔ frattini G = ⊤ := by
         rw [eq_top_iff, ← hsup]
         exact sup_le (hKF.trans le_sup_right) le_sup_left
-      have hQtop : (Q : Subgroup G) = ⊤ := frattini_nongenerating hsupF
-      have hQeq : Nat.card (Q : Subgroup G) = Nat.card G := by rw [hQtop, Subgroup.card_top]
+      have hQtop : (Q : Sb G) = ⊤ := frattini_nongenerating hsupF
+      have hQeq : Nat.card (Q : Sb G) = Nat.card G := by rw [hQtop, Subgroup.card_top]
       rw [hQcard, hGcard] at hQeq
       have hq2pos : 0 < q ^ 2 := pow_pos hq.pos 2
       have hp3 : 1 < p ^ 3 := one_lt_pow₀ hp.one_lt (by decide)
@@ -1054,7 +1056,7 @@ lemma main_proof (G : Type) [Group G] [Fintype G] (p q : ℕ)
     · by_contra hnotcyc
       have hKnotcyc : ¬ IsCyclic K := by
         intro hc
-        have he : (P0 : Subgroup (frattini G)) ≃* K :=
+        have he : (P0 : Sb (frattini G)) ≃* K :=
           Subgroup.equivMapOfInjective _ (frattini G).subtype Subtype.coe_injective
         exact hnotcyc (he.symm.isCyclic.mp hc)
       have hGKcard : Nat.card (G ⧸ K) = p * q ^ 2 := by
@@ -1062,22 +1064,22 @@ lemma main_proof (G : Type) [Group G] [Fintype G] (p q : ℕ)
         rw [hKcard, hGcard, Subgroup.index_eq_card] at hmul
         have hp2pos : 0 < p ^ 2 := pow_pos hp.pos 2
         nlinarith
-      rcases sylow_normal_of_card_pq2 hp hq hpq hGKcard with ⟨Pbar, hPbarNorm⟩ | ⟨Qbar, hQbarNorm⟩
-      · exact case_normal_sylow_p hp hq hpq hGcard K hKF hKnorm hKcard hKnotcyc Pbar hPbarNorm
-      · exact case_normal_sylow_q hp hq hpq hGcard K hKF hKnorm hKP hKcard hKnotcyc Qbar hQbarNorm
+      rcases a9 hp hq hpq hGKcard with ⟨Pbar, hPbarNorm⟩ | ⟨Qbar, hQbarNorm⟩
+      · exact b5 hp hq hpq hGcard K hKF hKnorm hKcard hKnotcyc Pbar hPbarNorm
+      · exact b4 hp hq hpq hGcard K hKF hKnorm hKP hKcard hKnotcyc Qbar hQbarNorm
   · intro Q0
-    have hQ0card : Nat.card (Q0 : Subgroup (frattini G)) = q ^ b := by
+    have hQ0card : Nat.card (Q0 : Sb (frattini G)) = q ^ b := by
       have hF' : Nat.card (frattini G) = q ^ b * p ^ a := by rw [hFcard, mul_comm]
-      exact sylow_card_of_card_eq_mul_pow hq hp hpq.symm hF' Q0
+      exact a7 hq hp hpq.symm hF' Q0
     have hb2 : b ≠ 2 := by
       intro hb2
       subst hb2
-      let L : Subgroup G := (Q0 : Subgroup (frattini G)).map (frattini G).subtype
+      let L : Sb G := (Q0 : Sb (frattini G)).map (frattini G).subtype
       have hLF : L ≤ frattini G := by
         rintro _ ⟨x, _, rfl⟩
         exact x.2
       have hLcard : Nat.card L = q ^ 2 := by
-        have he : (Q0 : Subgroup (frattini G)) ≃* L :=
+        have he : (Q0 : Sb (frattini G)) ≃* L :=
           Subgroup.equivMapOfInjective _ (frattini G).subtype Subtype.coe_injective
         rw [← Nat.card_congr he.toEquiv, hQ0card]
       have hLnorm : L.Normal := by
@@ -1085,20 +1087,20 @@ lemma main_proof (G : Type) [Group G] [Fintype G] (p q : ℕ)
         have h2 := frattini_nongenerating h1
         exact Subgroup.normalizer_eq_top_iff.mp h2
       obtain ⟨P⟩ := (inferInstance : Nonempty (Sylow p G))
-      have hPcard : Nat.card (P : Subgroup G) = p ^ 3 :=
-        sylow_card_of_card_eq_mul_pow hp hq hpq hGcard P
+      have hPcard : Nat.card (P : Sb G) = p ^ 3 :=
+        a7 hp hq hpq hGcard P
       have hLQ : IsPGroup q L := Q0.isPGroup'.map (frattini G).subtype
-      have hD : Disjoint L (P : Subgroup G) :=
-        IsPGroup.disjoint_of_ne q p hpq.symm L (P : Subgroup G) hLQ P.isPGroup'
-      have hsup : L ⊔ (P : Subgroup G) = ⊤ :=
-        sup_eq_top_of_card_eq
+      have hD : Disjoint L (P : Sb G) :=
+        IsPGroup.disjoint_of_ne q p hpq.symm L (P : Sb G) hLQ P.isPGroup'
+      have hsup : L ⊔ (P : Sb G) = ⊤ :=
+        b3
           (by rw [Subgroup.normalizer_eq_top_iff.mpr hLnorm]; exact le_top) hD
           (by rw [hLcard, hPcard, hGcard, mul_comm])
-      have hsupF : (P : Subgroup G) ⊔ frattini G = ⊤ := by
+      have hsupF : (P : Sb G) ⊔ frattini G = ⊤ := by
         rw [eq_top_iff, ← hsup]
         exact sup_le (hLF.trans le_sup_right) le_sup_left
-      have hPtop : (P : Subgroup G) = ⊤ := frattini_nongenerating hsupF
-      have hPeq : Nat.card (P : Subgroup G) = Nat.card G := by rw [hPtop, Subgroup.card_top]
+      have hPtop : (P : Sb G) = ⊤ := frattini_nongenerating hsupF
+      have hPeq : Nat.card (P : Sb G) = Nat.card G := by rw [hPtop, Subgroup.card_top]
       rw [hPcard, hGcard] at hPeq
       have hp3pos : 0 < p ^ 3 := pow_pos hp.pos 3
       have hq2 : 1 < q ^ 2 := one_lt_pow₀ hq.one_lt (by decide)

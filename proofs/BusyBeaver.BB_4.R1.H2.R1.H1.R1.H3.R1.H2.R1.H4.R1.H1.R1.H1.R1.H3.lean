@@ -117,9 +117,6 @@ def Position.move (c : Position) (m : Move) : Position :=
 
 def Position.flip (c : Position) : Position := ⟨c.state, c.rs, c.head, c.ls⟩
 
-theorem flip_move (c : Position) (m : Move) :
-    (c.move m).flip = c.flip.move m.flip := by
-  cases m with | mk q a d => cases d <;> rfl
 
 theorem mk_push (a : Symbol) (xs : List Symbol) :
     ListBlank.mk (push a xs) = (ListBlank.mk xs).cons a := by
@@ -132,7 +129,6 @@ theorem mk_push (a : Symbol) (xs : List Symbol) :
 def Position.view (c : Position) : Cfg Symbol State :=
   ⟨some c.state, ⟨c.head, ListBlank.mk c.ls, ListBlank.mk c.rs⟩⟩
 
-theorem view_start : startPos.view = Machine.init [] := rfl
 
 def Move.command (m : Move) : Option (Option State × Stmt Symbol) :=
   some (some m.state, Stmt.write m.write (if m.left then Dir.left else Dir.right))
@@ -459,27 +455,7 @@ inductive CanStop (tb : Table) : Position → Prop
   | missing {c} : tb.get c.state c.head = none → CanStop tb c
   | move {c m} : tb.get c.state c.head = some m → CanStop tb (c.move m) → CanStop tb c
 
-theorem canStop_flip {tb : Table} {c : Position} (h : CanStop tb c) :
-    CanStop tb.flip c.flip := by
-  induction h with
-  | missing h => exact .missing (by simpa [Position.flip, Table.get_flip] using h)
-  | @move c m h _ ih =>
-    refine .move (m := m.flip) ?_ ?_
-    · change tb.flip.get c.state c.head = some m.flip
-      simp [Table.get_flip, h]
-    · rwa [← flip_move]
 
-theorem cannot_stop_run {M : Machine4} {tb : Table}
-    (hm : Matches M tb) (c : Position) (hc : ¬ CanStop tb c) (k : ℕ) :
-    M.multiStep c.view k ≠ none := by
-  induction k generalizing c with
-  | zero => simp
-  | succ k ih =>
-    cases h : tb.get c.state c.head with
-    | none => exact (hc (.missing h)).elim
-    | some m =>
-      rw [multi_succ_front, step_move hm c m h, Option.bind_some]
-      exact ih _ (fun hs => hc (.move h hs))
 
 structure TapeDFA where
   extraStates : ℕ
@@ -498,19 +474,7 @@ theorem TapeDFA.blank (D : TapeDFA) : D.next 0 0 = 0 := by
 def TapeDFA.read (D : TapeDFA) (xs : List Symbol) : Fin D.size :=
   xs.foldr D.next 0
 
-theorem TapeDFA.read_push (D : TapeDFA) (a : Symbol) (xs : List Symbol) :
-    D.read (push a xs) = D.next a (D.read xs) := by
-  fin_cases a
-  · cases xs with
-    | nil => exact D.blank.symm
-    | cons x xs => rfl
-  · rfl
 
-theorem TapeDFA.read_pop (D : TapeDFA) (xs : List Symbol) :
-    D.next xs.headI (D.read xs.tail) = D.read xs := by
-  cases xs
-  · exact D.blank
-  · rfl
 
 structure Certificate where
   mirror : Bool
@@ -616,11 +580,6 @@ theorem Reads.push {cert : Certificate} {p q : Node cert} {a : Symbol} {xs : Lis
     (he : cert.edge p a q = true) (h : Reads cert q xs) : Reads cert p (xs.cons a) :=
   .step (by simpa using he) (by simpa using h)
 
-theorem Reads.pop {cert : Certificate} {p : Node cert} {xs : ListBlank Symbol} {a : Symbol}
-    (h : Reads cert p (xs.cons a)) : ∃ q, cert.edge p a q = true ∧ Reads cert q xs := by
-  cases h with
-  | done => exact ⟨none, by simp [edge_none], .done _⟩
-  | step he hr => exact ⟨_, by simpa using he, by simpa using hr⟩
 
 theorem no_read_blank {cert : Certificate} (hb : checkBlank cert = true) :
     ¬ Reads cert (some (0, 0)) (ListBlank.mk []) := by
@@ -637,40 +596,6 @@ theorem no_read_blank {cert : Certificate} (hb : checkBlank cert = true) :
       exact ih rfl (included_bit ht (nodeId cert q) he)
   exact fun hr => each hr rfl hstart
 
-theorem reads_of_canStop {tb : Table} {cert : Certificate} (hchk : checkMachine tb cert = true)
-    {c : Position} (hs : CanStop tb c) :
-    Reads cert (some (c.state, cert.dfa.read c.ls)) ((ListBlank.mk c.rs).cons c.head) := by
-  induction hs with
-  | @missing c hh =>
-    have h := allFin (allFin (allFin hchk c.state) c.head) (cert.dfa.read c.ls)
-    simp only [checkAt, hh] at h
-    exact Reads.push (show cert.edge (some (c.state, cert.dfa.read c.ls)) c.head none = true from h) (.done _)
-  | @move c m hh _ ih =>
-    have h := allFin (allFin (allFin hchk c.state) c.head) (cert.dfa.read c.ls)
-    simp only [checkAt, hh] at h
-    cases hd : m.left with
-    | false =>
-      have hstep : cert.edge (some (c.state, cert.dfa.read c.ls)) c.head
-          (some (m.state, cert.dfa.next m.write (cert.dfa.read c.ls))) = true := by
-        simpa [hd, Certificate.edge] using h
-      refine Reads.push hstep ?_
-      simpa [Position.move, hd, TapeDFA.read_push, symHead_eq_headI, ← ListBlank.head_mk, ← ListBlank.tail_mk]
-        using ih
-    | true =>
-      have hr : Reads cert (some (m.state, cert.dfa.read c.ls.tail))
-          (((ListBlank.mk c.rs).cons m.write).cons c.ls.headI) := by
-        simpa [Position.move, hd, mk_push, symHead_eq_headI] using ih
-      obtain ⟨s, he, hr⟩ := Reads.pop hr
-      obtain ⟨t, hf, ht⟩ := Reads.pop hr
-      simp only [hd, if_true] at h
-      have h' := allFin (allFin h (cert.dfa.read c.ls.tail)) c.ls.headI
-      have hbeq : Nat.beq (cert.dfa.next c.ls.headI (cert.dfa.read c.ls.tail)).val (cert.dfa.read c.ls).val = true := by
-        simp [TapeDFA.read_pop]
-      simp only [hbeq, if_true] at h'
-      have h'' := allNodes h' s
-      have he' : (cert.edgeRow (some (m.state, cert.dfa.read c.ls.tail)) c.ls.headI).testBit (nodeId cert s) = true := he
-      simp only [he', if_true] at h''
-      exact Reads.push (included_bit h'' (nodeId cert t) hf) ht
 
 def checkCertificate (tb : Table) (val : ℕ) : Bool :=
   let C := unpack val
@@ -860,10 +785,9 @@ theorem certificate_to_FAR {M : Machine4} {tb : Table} {val : ℕ}
 def swap23 : Equiv.Perm State := Equiv.swap (2 : State) (3 : State)
 
 theorem swap23_0 : swap23 0 = 0 := by decide
-theorem swap23_1 : swap23 1 = 1 := by decide
-theorem swap23_2 : swap23 2 = 3 := by decide
+
+
 theorem swap23_3 : swap23 3 = 2 := by decide
-theorem swap23_inv (q : State) : swap23.symm q = swap23 q := by fin_cases q <;> decide
 
 def reindex23 (M : Machine4) : Machine4 :=
   fun q a => (M (swap23 q) a).map fun (s, b) => (s.map swap23, b)
@@ -1617,36 +1541,6 @@ theorem split (n : SearchNode) (h : n.branches = true)
     intro m hm
     simpa only [child, hs, Valid] using children m hm
 
-theorem cover12 (n : SearchNode) (branching : n.branches = true) (used : n.used = false)
-    (h0 : (n.atMove 0).Valid)
-    (h1 : (n.atMove 1).Valid)
-    (h2 : (n.atMove 2).Valid)
-    (h3 : (n.atMove 3).Valid)
-    (h4 : (n.atMove 4).Valid)
-    (h5 : (n.atMove 5).Valid)
-    (h6 : (n.atMove 6).Valid)
-    (h7 : (n.atMove 7).Valid)
-    (h8 : (n.atMove 8).Valid)
-    (h9 : (n.atMove 9).Valid)
-    (h10 : (n.atMove 10).Valid)
-    (h11 : (n.atMove 11).Valid)
-    : n.Valid := by
-  apply n.split branching
-  intro m hm
-  simp only [movesAllowed, used, moves12, Bool.false_eq_true, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact h0
-  · exact h1
-  · exact h2
-  · exact h3
-  · exact h4
-  · exact h5
-  · exact h6
-  · exact h7
-  · exact h8
-  · exact h9
-  · exact h10
-  · exact h11
 
 theorem cover16 (n : SearchNode) (branching : n.branches = true) (used : n.used = true)
     (h0 : (n.atMove 0).Valid)
@@ -1697,78 +1591,32 @@ private def nb11_13 : SearchNode := SearchNode.mk ⟨some ⟨1, 0, false⟩, non
 
 private def nb11_13_2 : SearchNode := nb11_13.atMove 2
 
-private structure BranchChecks1 : Prop where
-  vb11_12_0 : (nb11_12.atMove 0).Valid
-  vb11_12_1 : (nb11_12.atMove 1).Valid
-  vb11_12_2 : (nb11_12.atMove 2).Valid
-  vb11_12_3 : (nb11_12.atMove 3).Valid
-  vb11_12_4 : (nb11_12.atMove 4).Valid
-  vb11_12_5 : (nb11_12.atMove 5).Valid
-  vb11_12_6_0 : (nb11_12_6.atMove 0).Valid
-  vb11_12_6_1 : (nb11_12_6.atMove 1).Valid
-  vb11_12_6_2 : (nb11_12_6.atMove 2).Valid
-  vb11_12_6_3 : (nb11_12_6.atMove 3).Valid
-  vb11_12_6_4 : (nb11_12_6.atMove 4).Valid
-  vb11_12_6_5 : (nb11_12_6.atMove 5).Valid
-  vb11_12_6_6 : (nb11_12_6.atMove 6).Valid
-  vb11_12_6_7 : (nb11_12_6.atMove 7).Valid
-  vb11_12_6_8 : (nb11_12_6.atMove 8).Valid
-  vb11_12_6_9 : (nb11_12_6.atMove 9).Valid
-  vb11_12_6_10 : (nb11_12_6.atMove 10).Valid
-  vb11_12_6_11 : (nb11_12_6.atMove 11).Valid
-  vb11_12_6_12 : (nb11_12_6.atMove 12).Valid
-  vb11_12_6_13 : (nb11_12_6.atMove 13).Valid
-  vb11_12_6_14 : (nb11_12_6.atMove 14).Valid
-  vb11_12_6_15 : (nb11_12_6.atMove 15).Valid
-  vb11_12_7 : (nb11_12.atMove 7).Valid
-  vb11_12_8 : (nb11_12.atMove 8).Valid
-  vb11_12_9 : (nb11_12.atMove 9).Valid
-  vb11_12_10 : (nb11_12.atMove 10).Valid
-  vb11_12_11 : (nb11_12.atMove 11).Valid
-  vb11_12_12 : (nb11_12.atMove 12).Valid
-  vb11_12_13 : (nb11_12.atMove 13).Valid
-  vb11_12_14 : (nb11_12.atMove 14).Valid
-  vb11_12_15 : (nb11_12.atMove 15).Valid
-  vb11_13_0 : (nb11_13.atMove 0).Valid
-  vb11_13_1 : (nb11_13.atMove 1).Valid
-  vb11_13_2_0 : (nb11_13_2.atMove 0).Valid
-  vb11_13_2_1 : (nb11_13_2.atMove 1).Valid
-  vb11_13_2_2 : (nb11_13_2.atMove 2).Valid
-  vb11_13_2_3 : (nb11_13_2.atMove 3).Valid
-  vb11_13_2_4 : (nb11_13_2.atMove 4).Valid
-  vb11_13_2_5 : (nb11_13_2.atMove 5).Valid
-  vb11_13_2_6 : (nb11_13_2.atMove 6).Valid
-  vb11_13_2_7 : (nb11_13_2.atMove 7).Valid
-  vb11_13_2_8 : (nb11_13_2.atMove 8).Valid
-  vb11_13_2_9 : (nb11_13_2.atMove 9).Valid
-  vb11_13_2_10 : (nb11_13_2.atMove 10).Valid
-  vb11_13_2_11 : (nb11_13_2.atMove 11).Valid
-  vb11_13_2_12 : (nb11_13_2.atMove 12).Valid
-  vb11_13_2_13 : (nb11_13_2.atMove 13).Valid
-  vb11_13_2_14 : (nb11_13_2.atMove 14).Valid
-  vb11_13_2_15 : (nb11_13_2.atMove 15).Valid
-  vb11_13_3 : (nb11_13.atMove 3).Valid
-  vb11_13_4 : (nb11_13.atMove 4).Valid
-  vb11_13_5 : (nb11_13.atMove 5).Valid
-  vb11_13_6 : (nb11_13.atMove 6).Valid
-  vb11_13_7 : (nb11_13.atMove 7).Valid
-  vb11_13_8 : (nb11_13.atMove 8).Valid
-  vb11_13_9 : (nb11_13.atMove 9).Valid
-  vb11_13_10 : (nb11_13.atMove 10).Valid
-  vb11_13_11 : (nb11_13.atMove 11).Valid
-  vb11_13_12 : (nb11_13.atMove 12).Valid
-  vb11_13_13 : (nb11_13.atMove 13).Valid
-  vb11_13_14 : (nb11_13.atMove 14).Valid
-  vb11_13_15 : (nb11_13.atMove 15).Valid
+private theorem vb11_12_6 : nb11_12_6.Valid :=
+  SearchNode.cover16 nb11_12_6 (by decide) rfl
+    (SearchNode.check _ 3 [0x10000550000ccf377373c322202323230, 0x109b0290450ad12a875ae35ae30593434, 0x500a04210860, 0x1207443744355c3c3c303773730222046, 0x1022207443744355c3c3c30377373022, 0x1030303038043364355c3c3c319373773,
+      0x1003030301463146335c3f4c3054b3b30, 0x1f303d30301463146335c3f4c3054d5b3, 0x1200d50000a40063756394c32c30540b3, 0x11475147502f4] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x100004b000ad111f2a3a0e4545450e30, 0x1d80019adce2a11ff0e8f19cb190e3, 0x1115cf125f1223f1223f02a87000107f, 0x501204210860, 0x501204210860, 0x501204210860,
+      0x1d9d90e9f1919190ad00001dd0dd1d2f, 0x501204210860, 0x10451cdf9a126f9a0cafebebeb2d219f, 0x109a0cafebebeb0219f0d90e9f191919, 0x1eb259f111f111f3acc45454502909a, 0x13a04504509b126f090f5f094beb10df,
+      0x1461b090090eb0eb0099] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10e30d1f1a687c415bf289f1902303230, 0x500a04210860, 0x1000d54d5b3f40303030340001a0dafe3, 0x12020d37d573f4a4173f190590000350, 0x1774355c3c3c303773730222007507529, 0x143364355c3c3c3193737730222003043,
+      0x1f36335c3f4c3775454b300303030b60, 0x1756394c32c30540b3f303d303068063, 0x1c30f30930330ad37a67302020063] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10e0e0000055000190eef7373e322200, 0x100000dd000173f292f0e6f17ef0c7f0e, 0x1d573d3e30e70250450c3ba3373d42332, 0x100fcf1ce0115f1fdfba1ba10e10e0, 0x501204210860, 0x501204210860,
+      0x501204210860, 0x501204210860, 0x1ebeb140f219fd9d99d19191900d00fcf, 0x1223fa6d9d40247f003c9a3c9a0cafeb, 0x10d4e30e30950951a1c3f0c40f0f117f, 0x12b4539450c7290001a0070023bf0a6,
+      0x110e0740741a1c5507551caf08e50f5f, 0x504210210860, 0x1f42b00e8f0000001ce0115f0ba0ba00e, 0x504210210860, 0x1744674469900725ebcae5] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x1cb377373d422205a593434a42323230, 0x117ef377373e622207443744355c3c3c3, 0x1c3d9373773d422207443744355c3c3c3, 0x154b3b384030303038d943364355c3c3, 0x1b36603030301463146335c3f4c314ef, 0x100300301463146335c3f4c3132f54d5,
+      0x1660eb008463756394c373c3f354d3b3, 0x1147514754673f4739907d5a4] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x1157f] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10230000350005a54d5b3330303030230, 0x107507515bf370375aa4d507c420d9f2, 0x14355c3c3c3cb377373d422205a59d534, 0x155c3c3c310ef373773d42220544d4377, 0x1c3775454b3840303030b610ef433643, 0x1f354d3b30030030687763f36335c3f4,
+      0x1a48463756394c337c3] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x198000001000bc1bcfc98515f15700, 0x501a02318860, 0x501a02310860, 0x501a02318860, 0x100f7f1014ff0cefbc6a186f189f10ecf, 0x501204208860,
+      0x3db3000f6cc001f5304d5e6603cc1e60f30799357bab9f3003cc1e60f37980799e60079bcc01e6314c4, 0x10527f0463a3f112bcf455f189f570000, 0x501a02310860, 0x501a02318860, 0x16a10dfeb4a6fbb98048cf01acf0154f, 0x16afc01aaf0261f9711ff0130f0cefca,
+      0x13a3f041bf01bff02e1884688bc0ceffd, 0x3db3000f6cc001f5303e2e66001e7e60f30798f3099c6f3003cfcc00fa98007b660008118001e6314c4, 0x1142f1bcf1f9f1aef1f9f1bbf2f4f274f, 0x1c4224f142f27df] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x15b979797155fdc878746e3e3e302220, 0x110ef17efd901901903773737a07a0ebf, 0x1c3c3eb0e3f0cbf19bf4d192ff92d173f, 0x17443744355c3] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10c333333355e3e3e300eef7373022200, 0x1137f0c7f137f173f10e6fd9019019, 0x812008480021, 0x125e345e300073023320eb00f5f0e0daf, 0x1166fd41b1f0d1f1a687c40000033e733, 0x812008480021,
+      0x1870ccf0eef7373072220790791a0daf, 0x10ccf1a67302020d5c3565656558787, 0x421204280860, 0x10c3f00000071e711df25171f111f171f, 0x425210a80960, 0x14699532f132f17c17c1daf14df25ef6d,
+      0x4e7208e809e0, 0x4a5210a80960, 0x1290cafdd0caf1c2f12a870e30e3099d3, 0x421204280860, 0x114114c74619b4b, 0x4a5210a80960,
+      0x484220280860] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x15b9797974ddcdc8746e3e3e302220, 0x100043364355c3c3c3b73737730000ebf, 0x10c6f7b4dcb0cafcb1c9f10ef456fd900, 0x1997b] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x100007800017af11dfa65645333333020, 0x10101ad42905b17af07a6ce99e3cbe302, 0x501204240860, 0x14646cb171f8787d8e3e3e3017af1a673, 0x501204280860, 0x187d8e3e3e307821cf060f5f065b46,
+      0x1533f064faf065b464646351f171f351f, 0x146ca46126f11df11df56c8333333025, 0x1294611c4560330330e70f5f449b4478, 0x425210a80960, 0x4a5210a80960, 0x1c37644144146,
+      0x4a5210a80960, 0x4a5210a80960] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10d2f] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x1333355e3e3e30ccf0eef7373c322200, 0x155e3e3e3080eef0873c322200d5f033, 0x10e610af0ccf08e50c30395700333333, 0x1d9d9d9ad12a870e30e306606624bf1c, 0x421204280860, 0x11caf2a2b7f0001fbf0f8da463a9b3a29,
+      0x1c70e4f38a438461146f106fcd1cd1ad, 0x4e7208e809e0, 0x4e7208e809e0, 0x4a5210a80960, 0x16f8f2e8f3f5f4b7f13caf38df0000047, 0x485204280860,
+      0x1474cef13e5f6f9f2e8f, 0x485210a80960] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10d2f] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10c3f00000d300c700191900d50020200, 0x12392099134f132f07c07c014df134f6d, 0x1fde5fcc3000000fac7960961900000, 0x173f4000066066cc7c21dfe611af0ccf, 0x100000dad3ba0f5fc729d9d9d90dbad5, 0x10000f4bafac796219f96219f0dbae573,
+      0x11aefcd2b5fcd117fad10cf2a269f0, 0x114df15df6a8700000a427462faf146f, 0x16afc00000c415df2e1a880f0f88274f, 0x1a67302020c49c2e18838ff885c18df9c, 0x424210280860, 0x1730202047c344e74425069b06ad0fcf,
+      0x147c344139f445c06188f060d1f0fcf6a] (by decide) (by decide +kernel))
 
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 0 in
-private theorem checkedBranches1 : BranchChecks1 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact SearchNode.check _ 4 [0x11baf] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x11baf] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x11baf] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x15500011773738322200c5aa0c8585850, 0x500a04210860, 0x11c3f373f12e6f34af1194f1194f00000, 0x501204210860, 0x501204210860, 0x501204210860,
+private theorem vb11_12 : nb11_12.Valid :=
+  SearchNode.cover16 nb11_12 (by decide) rfl
+    (SearchNode.check _ 4 [0x11baf] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x11baf] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x11baf] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x15500011773738322200c5aa0c8585850, 0x500a04210860, 0x11c3f373f12e6f34af1194f1194f00000, 0x501204210860, 0x501204210860, 0x501204210860,
       0x10c30330d6179373123320000011c3f0, 0x501204210860, 0x500a04210860, 0x10125f28effd1fd10c7f10c7f000e7, 0x501204210860, 0x501204210860,
       0x501204210860, 0x186e3e3e30163f94d59400f0f05d111ff, 0x501204210860, 0x110100690669065b46464619bf4e8787, 0x212008480021, 0x212008480021,
       0x1e3e3e30950951a10e8fc4eb313f1a6b9, 0x242008480021, 0x242008480021, 0x139830c710060065b4646463e4e4e8786, 0x10080022000820020800804020110002400080da2, 0x10740741a1c550755268f66e5020af83,
@@ -1778,55 +1626,14 @@ private theorem checkedBranches1 : BranchChecks1 := by
       0x1063e76335d3d3d327cf02d7f2d5f164f, 0x101eef0f5f164f01b3f1eb0dd0daf0000, 0x284202482121, 0x1939b0126f003434e823232300cff0f2f, 0x1a4d3107f9b02be70f5f49b7492daf931, 0x2211084810a1,
       0x1890b5005334ed23052304764476438d3, 0x1d353100f02be7164915af4904fb0425, 0x10d5b3a303030302304764476465d3a4, 0x1a92136f20231b7fa4392353333330f1f, 0x100b6340dc320afc72d02d00f1f94d594, 0x1a9e3136fe30000e7049049093b793000,
       0x1d3114f07114f1a2d023bf00fdfd6a6d6, 0x107a4070735c4c4c40d6d5b3a30303030, 0x164b864001cc705b05b094d59400000d3, 0x1010bf00fdf109f2a115fd819136f190, 0x13313013b3a3030303003cce3c107f2d, 0x103396096b38903b503005d3222353333,
-      0x113b3a3030303053265327ed262262033, 0x10030030a4d3c4c4c435c4c4c413164f, 0x133047b86526c426c416c446c496096b3, 0x1472bf4127fe7160e6004fb04258933b5] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x1286f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10000550000ccf377373c322202323230, 0x109b0290450ad12a875ae35ae30593434, 0x500a04210860, 0x1207443744355c3c3c303773730222046, 0x1022207443744355c3c3c30377373022, 0x1030303038043364355c3c3c319373773,
-      0x1003030301463146335c3f4c3054b3b30, 0x1f303d30301463146335c3f4c3054d5b3, 0x1200d50000a40063756394c32c30540b3, 0x11475147502f4] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x100004b000ad111f2a3a0e4545450e30, 0x1d80019adce2a11ff0e8f19cb190e3, 0x1115cf125f1223f1223f02a87000107f, 0x501204210860, 0x501204210860, 0x501204210860,
-      0x1d9d90e9f1919190ad00001dd0dd1d2f, 0x501204210860, 0x10451cdf9a126f9a0cafebebeb2d219f, 0x109a0cafebebeb0219f0d90e9f191919, 0x1eb259f111f111f3acc45454502909a, 0x13a04504509b126f090f5f094beb10df,
-      0x1461b090090eb0eb0099] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10e30d1f1a687c415bf289f1902303230, 0x500a04210860, 0x1000d54d5b3f40303030340001a0dafe3, 0x12020d37d573f4a4173f190590000350, 0x1774355c3c3c303773730222007507529, 0x143364355c3c3c3193737730222003043,
-      0x1f36335c3f4c3775454b300303030b60, 0x1756394c32c30540b3f303d303068063, 0x1c30f30930330ad37a67302020063] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10e0e0000055000190eef7373e322200, 0x100000dd000173f292f0e6f17ef0c7f0e, 0x1d573d3e30e70250450c3ba3373d42332, 0x100fcf1ce0115f1fdfba1ba10e10e0, 0x501204210860, 0x501204210860,
-      0x501204210860, 0x501204210860, 0x1ebeb140f219fd9d99d19191900d00fcf, 0x1223fa6d9d40247f003c9a3c9a0cafeb, 0x10d4e30e30950951a1c3f0c40f0f117f, 0x12b4539450c7290001a0070023bf0a6,
-      0x110e0740741a1c5507551caf08e50f5f, 0x504210210860, 0x1f42b00e8f0000001ce0115f0ba0ba00e, 0x504210210860, 0x1744674469900725ebcae5] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x1cb377373d422205a593434a42323230, 0x117ef377373e622207443744355c3c3c3, 0x1c3d9373773d422207443744355c3c3c3, 0x154b3b384030303038d943364355c3c3, 0x1b36603030301463146335c3f4c314ef, 0x100300301463146335c3f4c3132f54d5,
-      0x1660eb008463756394c373c3f354d3b3, 0x1147514754673f4739907d5a4] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x1157f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10230000350005a54d5b3330303030230, 0x107507515bf370375aa4d507c420d9f2, 0x14355c3c3c3cb377373d422205a59d534, 0x155c3c3c310ef373773d42220544d4377, 0x1c3775454b3840303030b610ef433643, 0x1f354d3b30030030687763f36335c3f4,
-      0x1a48463756394c337c3] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x198000001000bc1bcfc98515f15700, 0x501a02318860, 0x501a02310860, 0x501a02318860, 0x100f7f1014ff0cefbc6a186f189f10ecf, 0x501204208860,
-      0x3db3000f6cc001f5304d5e6603cc1e60f30799357bab9f3003cc1e60f37980799e60079bcc01e6314c4, 0x10527f0463a3f112bcf455f189f570000, 0x501a02310860, 0x501a02318860, 0x16a10dfeb4a6fbb98048cf01acf0154f, 0x16afc01aaf0261f9711ff0130f0cefca,
-      0x13a3f041bf01bff02e1884688bc0ceffd, 0x3db3000f6cc001f5303e2e66001e7e60f30798f3099c6f3003cfcc00fa98007b660008118001e6314c4, 0x1142f1bcf1f9f1aef1f9f1bbf2f4f274f, 0x1c4224f142f27df] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x15b979797155fdc878746e3e3e302220, 0x110ef17efd901901903773737a07a0ebf, 0x1c3c3eb0e3f0cbf19bf4d192ff92d173f, 0x17443744355c3] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10c333333355e3e3e300eef7373022200, 0x1137f0c7f137f173f10e6fd9019019, 0x812008480021, 0x125e345e300073023320eb00f5f0e0daf, 0x1166fd41b1f0d1f1a687c40000033e733, 0x812008480021,
-      0x1870ccf0eef7373072220790791a0daf, 0x10ccf1a67302020d5c3565656558787, 0x421204280860, 0x10c3f00000071e711df25171f111f171f, 0x425210a80960, 0x14699532f132f17c17c1daf14df25ef6d,
-      0x4e7208e809e0, 0x4a5210a80960, 0x1290cafdd0caf1c2f12a870e30e3099d3, 0x421204280860, 0x114114c74619b4b, 0x4a5210a80960,
-      0x484220280860] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x15b9797974ddcdc8746e3e3e302220, 0x100043364355c3c3c3b73737730000ebf, 0x10c6f7b4dcb0cafcb1c9f10ef456fd900, 0x1997b] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x100007800017af11dfa65645333333020, 0x10101ad42905b17af07a6ce99e3cbe302, 0x501204240860, 0x14646cb171f8787d8e3e3e3017af1a673, 0x501204280860, 0x187d8e3e3e307821cf060f5f065b46,
-      0x1533f064faf065b464646351f171f351f, 0x146ca46126f11df11df56c8333333025, 0x1294611c4560330330e70f5f449b4478, 0x425210a80960, 0x4a5210a80960, 0x1c37644144146,
-      0x4a5210a80960, 0x4a5210a80960] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10d2f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x1333355e3e3e30ccf0eef7373c322200, 0x155e3e3e3080eef0873c322200d5f033, 0x10e610af0ccf08e50c30395700333333, 0x1d9d9d9ad12a870e30e306606624bf1c, 0x421204280860, 0x11caf2a2b7f0001fbf0f8da463a9b3a29,
-      0x1c70e4f38a438461146f106fcd1cd1ad, 0x4e7208e809e0, 0x4e7208e809e0, 0x4a5210a80960, 0x16f8f2e8f3f5f4b7f13caf38df0000047, 0x485204280860,
-      0x1474cef13e5f6f9f2e8f, 0x485210a80960] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10d2f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10c3f00000d300c700191900d50020200, 0x12392099134f132f07c07c014df134f6d, 0x1fde5fcc3000000fac7960961900000, 0x173f4000066066cc7c21dfe611af0ccf, 0x100000dad3ba0f5fc729d9d9d90dbad5, 0x10000f4bafac796219f96219f0dbae573,
-      0x11aefcd2b5fcd117fad10cf2a269f0, 0x114df15df6a8700000a427462faf146f, 0x16afc00000c415df2e1a880f0f88274f, 0x1a67302020c49c2e18838ff885c18df9c, 0x424210280860, 0x1730202047c344e74425069b06ad0fcf,
-      0x147c344139f445c06188f060d1f0fcf6a] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x17600137f00b3b3d303030308585850, 0x1454500360b360caf86186200f760caf, 0x12008480021, 0x107c185f4b2d6f8b8b7e534f3a3abb45, 0x100760caf767be30e30964835a3a3a37c, 0x1177373022200aaaa960360b36000e7f,
+      0x113b3a3030303053265327ed262262033, 0x10030030a4d3c4c4c435c4c4c413164f, 0x133047b86526c426c416c446c496096b3, 0x1472bf4127fe7160e6004fb04258933b5] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x1286f] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)) vb11_12_6 (SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x17600137f00b3b3d303030308585850, 0x1454500360b360caf86186200f760caf, 0x12008480021, 0x107c185f4b2d6f8b8b7e534f3a3abb45, 0x100760caf767be30e30964835a3a3a37c, 0x1177373022200aaaa960360b36000e7f,
       0x10170730233201909393935583838319, 0x100caf87c401d8f00e393f393c3833383, 0x1730722202d360b3618ff00f3f6b120f, 0x173020205bd993939355838383d91773, 0x108317bf4e93f393c383e683120f1756, 0x1836b17729a986f7861dcf13a870e30e3,
       0x827204e809e0, 0x827210e809e0, 0x1796b0f1f125f2b0f870000075a8755b, 0x13a9945454503333330a9365b3679119f, 0x1019056567c0e7f7c185f4b08b8bbb03a, 0x1eb1aef9d10ef2f4f175f17efd9019,
-      0x1880f9f780e1f6767e69c0e3f0cbf1b6f, 0x11b1d9f1b14ef0e3f18ffd910df06e00, 0x1ea2cea2c0cff0c0c0c8817b5c7bba, 0x8c42184809e0] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x176a6760000013b3d303030308585850, 0x10964835a3a3a313100b1a18618622af, 0x812008480021, 0x812008480021, 0x814058480421, 0x1200c5aa96000b1a0000076a6760e30e3,
+      0x1880f9f780e1f6767e69c0e3f0cbf1b6f, 0x11b1d9f1b14ef0e3f18ffd910df06e00, 0x1ea2cea2c0cff0c0c0c8817b5c7bba, 0x8c42184809e0] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x176a6760000013b3d303030308585850, 0x10964835a3a3a313100b1a18618622af, 0x812008480021, 0x812008480021, 0x814058480421, 0x1200c5aa96000b1a0000076a6760e30e3,
       0x10137f00939393558383830177373022, 0x1119f0c7f119f1c1f0129f1bdf0137f, 0x18301707302332017ff0126f21cf136f, 0x16b188f0a687c40000093e793c38333, 0x117737307222016bf00b1a136f00f3f, 0x17302020d50f2f9393935583838313df,
       0x100000187f93e793c383e68313df17a6, 0x10f1f0f0f0f1f141f148f13ef12ef174f, 0x1244f12a870e30e308316bf535f139f1, 0x1425210a80960, 0x421204280860, 0x110e6fd9019019083d819b29a986f786,
       0x1425210a80960, 0x421204280860, 0x10d6a8c70f2f10f5f0daf2d6bdd6b244f, 0x1425210a80960, 0x1c57e12e1a796faf796b148f16a870000, 0x421204280860,
-      0x424210280860, 0x1ea2cea2c0cff0c0c0c] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x116ff18710000b3d303030308585850, 0x1e78ae079bcc00f31e6c571e61e601e60f3079b15d09c8f301e63cc079f98007b660008118001ead1ec4, 0x4111044810a1, 0x1000002d4f36184f360f2fdc11bdf536f, 0x8121044810a1, 0x1000000360360f2f86186457f76176,
+      0x424210280860, 0x1ea2cea2c0cff0c0c0c] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x116ff18710000b3d303030308585850, 0x1e78ae079bcc00f31e6c571e61e601e60f3079b15d09c8f301e63cc079f98007b660008118001ead1ec4, 0x4111044810a1, 0x1000002d4f36184f360f2fdc11bdf536f, 0x8121044810a1, 0x1000000360360f2f86186457f76176,
       0x4111044810a1, 0x812008480021, 0x10f2f8b1e7f2d6f1ecf1ccf1b7f498f, 0x1e30e304835a3a3a3274f02d7f185f, 0x100d3f360d3f36000edf007700d3f20cf, 0x1450036155f36000e7f00760767be30e3,
       0x10d3f00d3f0000edf00000d3f20cf450, 0x110152f565537878719177373022200aa, 0x4006020004004000040040000040040000004200000002100000021000000021000800042022000002008000008020000020084040020200000010000200100040000102108fa726, 0x11ebf2b9f173f1f7f15cf17ef00e0e0e0, 0x13387017073023320001d3f1bdfdd292f, 0x10011bdf00187c40000e30f311afc337,
       0x1e78ae07987980f31e6c571e61e601e60f3079b15d09c8f301e63cc079f98007b660008118001ead1ec4, 0x1e78ae07987980f31e6c571e61e601e60f3079b15d09c8f301e63cc079f98007b660008118001ead1ec4, 0x15655378787d917737307222000156f1a, 0x137e68713df17152f730202011c4152f, 0x8e120c6809e0, 0x1e76c8079bcc00f31e6b641e61e601e60f30799e6102379801e7e60079f98007b660008118001ead1ec4,
@@ -1839,17 +1646,13 @@ private theorem checkedBranches1 : BranchChecks1 := by
       0x12e3f0f9fa9670f1f0e1f21af537f21af, 0x17b0caf7bba1b11b10e3f456fd900000, 0x8c42184809e0, 0x8c42184809e0, 0x10333333002c682c0cff0c0c0ceb0e7f, 0x10dd00e6191914ef7867671136fc8d956,
       0x850a204209e0, 0x1069e669694b78e978ad136f152f1bdf0, 0x119360f9fc467e3289f0c80560334533, 0x10cbf690cbfa907e90ad0000452d45045, 0x114ef7867671136fc8d956ca333333069, 0x8612084809e0,
       0x178e978ad1152f1bdfca45dd450e6d9d9, 0x8c6204c809e0, 0x11d2fc816ff56033033069e669694b, 0x13aca02d009c8c360f9fc467d81aaf, 0x11690cbf690cbfa907e92dad0fcf538f, 0x8422204809e0,
-      0x1c3f378f3a967e9] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x133cf] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x10cbf003434b623232300c8f0c8f0c8f0, 0x1541a43dff389f377dc1dc0f5f8418400, 0x8111044810a1, 0x12008480021, 0x100f5f8408477330cbf330f859385454, 0x1030013af13aff80f5ff389f37700cbf,
+      0x1c3f378f3a967e9] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x133cf] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x10cbf003434b623232300c8f0c8f0c8f0, 0x1541a43dff389f377dc1dc0f5f8418400, 0x8111044810a1, 0x12008480021, 0x100f5f8408477330cbf330f859385454, 0x1030013af13aff80f5ff389f37700cbf,
       0x10770a3a3a3358383837748b3b300303, 0x100f3a375a3d3832830480b3003203, 0x1f37701cef10ef0f5f01bdf56c300cbf, 0x18383837748b3b3f403030300cbff389, 0x1d9219f2daf1d93a045045077a3a3a335, 0x1025204a80960,
       0x173b300300300f5f140f107f10d9f1aaf, 0x1021210880960, 0x1330330839bf3a375a3d38325830f5f48, 0x168f3837713667e6dc8bdc126f187560, 0x1025204a80960, 0x1025210880960,
-      0x1776610ef234f0e7f152f560000068ed, 0x117cf121f291f0c0d0f0cc777f37bf366, 0x117cf121f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x1f927ef125f1ae0058a00c8f149f0c8f0, 0x1018042408421, 0x1053feb6539f139f1197f10002d0ff96d, 0x1eace35b23cc0798f3025f81e61e601e679807980088d5f8222c0003cc812afc7b660007983cc1e612ec4, 0x1018050440421, 0x1268ffb890e0f16dc1dc0484048400b50,
+      0x1776610ef234f0e7f152f560000068ed, 0x117cf121f291f0c0d0f0cc777f37bf366, 0x117cf121f] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x1f927ef125f1ae0058a00c8f149f0c8f0, 0x1018042408421, 0x1053feb6539f139f1197f10002d0ff96d, 0x1eace35b23cc0798f3025f81e61e601e679807980088d5f8222c0003cc812afc7b660007983cc1e612ec4, 0x1018050440421, 0x1268ffb890e0f16dc1dc0484048400b50,
       0x1012048480421, 0x1048415af125fb5150f8596554545453, 0x113aff8127ffb890e0f160172f00484, 0x1a335838383134813b30030303000cdf, 0x126a3d3832830480b3003b5030050a3a3, 0x11601cef10ef040043bc30b50026a3,
       0x183134813b3f40303030100ffb890e0f, 0x1044804b3003003053fba3a3a3358383, 0x1586fef000150835326a326a3d3832583, 0x1000026edb86583fb1fb67e6dc8bdc581, 0x421204280860, 0x1425210a80960,
-      0x10c9f127f66100f6610efb41cafb43b0, 0x117cf121f15ff0c0d0f0c0cdf0c9f100f, 0x117cf121f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x1333310d5b3d3030303085858500c8f0, 0x2181044090a1, 0x1e300d500941940157faa1108f3923533, 0x218050408421, 0x1084220810960, 0x111ff10df11bf1bef0236f7539751e31,
+      0x10c9f127f66100f6610efb41cafb43b0, 0x117cf121f15ff0c0d0f0c0cdf0c9f100f, 0x117cf121f] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x1333310d5b3d3030303085858500c8f0, 0x2181044090a1, 0x1e300d500941940157faa1108f3923533, 0x218050408421, 0x1084220810960, 0x111ff10df11bf1bef0236f7539751e31,
       0x1084220810960, 0x1084220810960, 0x136af0f2f14cf197f3e013cf0106d150f, 0x4181044110a1, 0x112300c8f0e9f0d0f0d5f230cff030303, 0x80402020100204008100804010080022000885a2,
       0x12302b12bc710d4010d573d3251e3023, 0x218002408021, 0x2181044090a1, 0x218008408021, 0x218002408021, 0x1157f6659668438d4e6d4003434a42323,
       0x1100755968840d40d410d534b6230230, 0x8010200500104004008100204008104004021a3, 0x6181024110a1, 0x1232305dfd1fd0000101d3f186f111ff, 0x6181024110a1, 0x4181044110a1,
@@ -1870,8 +1673,7 @@ private theorem checkedBranches1 : BranchChecks1 := by
       0x1080a20840960, 0x1084220840960, 0x103230306f1220f5d1dd1dd1d2f115cf, 0x1084220810960, 0x1084220840960, 0x1084220840960,
       0x1084220840960, 0x1d3000075596835b6550355094034023, 0x13434a42323230001cc70000caf00d573, 0x1340230230157f159353538555555194, 0x1081210880960, 0x1081210880960,
       0x1186f0000075596835b6559355194d5, 0x1081210880960, 0x11551555dfd1fd111ff1111bcf1d3f, 0x1084210880960, 0x1084208880960, 0x1084210880960,
-      0x1084210880960, 0x1084210880960, 0x1084220880960, 0x1084220880960, 0x10d2f121f228f121f9c0d2f0e4f0d2f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x13533333313013b3d3030303085858500, 0x100c70e383e300d500940940c5aaa3222, 0x18505850149f0c2323230cff030303c50, 0x1fb10e0f160670040043bc311afb5f60, 0x1018050408421, 0x11e5f03652025305334a42305230aa89,
+      0x1084210880960, 0x1084210880960, 0x1084220880960, 0x1084220880960, 0x10d2f121f228f121f9c0d2f0e4f0d2f] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x13533333313013b3d3030303085858500, 0x100c70e383e300d500940940c5aaa3222, 0x18505850149f0c2323230cff030303c50, 0x1fb10e0f160670040043bc311afb5f60, 0x1018050408421, 0x11e5f03652025305334a42305230aa89,
       0x10513000fac70e30e300000940940ed03, 0x10523003ed261b865054053053b3a427, 0x1088210412121, 0x1003ed031e5f0365213cf25305334023, 0x123ed260b8653354335305300270535, 0x1f613013a7150eff2424000eaf230eaf,
       0x1f9930effb52400554179f575728f6f6, 0x100053a7b6261c1f262c7f0000d3012ef, 0x12424053112e010d8f10d8f49766d7600, 0x1012048480421, 0x1012048480421, 0x80012000480014000480102004100014000403a3,
       0x1014050480421, 0x10545407e7e28d8d8d8130e9f13a7d80, 0x165260267e16d89dd8d30e9fd8000024, 0x1d59400000c5aa278585850f826f814bf, 0x1340cffb3b3b3c5111c71878387163f94, 0x421204280860,
@@ -1880,8 +1682,45 @@ private theorem checkedBranches1 : BranchChecks1 := by
       0x144ffd600000ed1661a65498b49532553, 0x424204280860, 0x100256f51ef1c9f1a2a4f49864910dfd6, 0x100ed2666b8654954495327533516005, 0x170cfe70f5f49c64953cf931939b0126f, 0x1021210880960,
       0x149149173f93c693000000eaf9b0f5f, 0x1025210880960, 0x1858500cdf0eaf0d1f155f0d1fe722ff, 0x1c4c4c435c4c4c413013b3d3030303085, 0x146c34693460fdf17a67302020c5aaa3, 0x100d0f0cd3d3d30cffd3d3d3c5a946e7,
       0x1c3c3c365c3c3c353b553340230523085, 0x1127fb865275405305300030503085ed, 0x165c3c3c353045334a42305230aaed26, 0x1c3469346114f176a7302020edc3c3c3, 0x165275413534953b3a400500ad46ad46, 0x10eafd30eafd365d3c3d3ed26127fb8,
-      0x117cf0eaf17cf1f8f15ff] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x153df1b4f11bff0fff0f7c61c608e8e0, 0x1e600025f80003cc3cc16c83cc1e60008118001e6088b000222c0003cc25f8003ea60008118001e616824, 0x1008210442121, 0x11bff266f1bff03cbf01fff1c4f01f1f, 0x14d04d0163f00fff000000000152f1cdf, 0x1021df011c4f02d2f1b7f1b4f033ff100,
+      0x117cf0eaf17cf1f8f15ff] (by decide) (by decide +kernel))
+
+private theorem tv_b11_12 : TreeValid ⟨some ⟨1, 0, false⟩, none, some ⟨2, 1, true⟩, none, some ⟨3, 0, false⟩, none, none, none⟩ true 105 ⟨2, 128, ⟨2, [], 0, [1]⟩⟩ [⟨1, 129, ⟨1, [], 0, []⟩⟩, ⟨0, 128, ⟨0, [], 0, []⟩⟩] := vb11_12
+
+private theorem vb11_13_2 : nb11_13_2.Valid :=
+  SearchNode.cover16 nb11_13_2 (by decide) rfl
+    (SearchNode.check _ 3 [0x18e] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10a10ff153f00ddf00b4b40ddf67d7f60, 0x13db4001eff00dff163f1edf13cf0a0, 0x1010ff1a9f1e4fbb10fff6018071fef, 0x100cef0fbf6e11bf6e00fbf011bf10ff, 0x1011bf104f0104f1a9f294fbb153ff6, 0x10d1e4f110ff100fbf6e11bf6e00fbf,
+      0x1088202442121, 0x1088202442121, 0x1ac3edfac287f000010ff010ff] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x101f1f53df1b4f1412f0fff0f7c61c60, 0x80040002000040002800400020000400028000402020000008080000010200000040000440020000400020004400200004000280000020200000020800000102000000100029faf26, 0x1088210442121, 0x1000001cdf70ff266f359f03cbf001c4f, 0x1710f184f0366f2e6f310f02f2f12b3f, 0x3cc01e6f30079bcc01e6f307983cc0000f3079803cc0000f307983cc25f8002046001ed98001e652644,
+      0x14d04d0163f2adf13cf00000000002e6f, 0x101071f3f3d0000000135f0000000000, 0x80040002000040002800400020000400028000402020000008080000010200000040000440020000400020004400200004000280000020200000020800000102000000100029faf26, 0x100fbf011bf10df04a1a9f2bcfbb98f6, 0x132ffbb2a7ff60371f0fbf6e11bf6e, 0x16e11bf6e00fbf011bf10df04a1a9f,
+      0x110df0712f711f32fff72a9ff700fbf, 0x117df459f17df287f000103f] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10c] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x1168f] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x1f50e40000160000417041d580b5f500, 0x1013b41304b40000c3000b417b400a0d7, 0x1713f1f4f12ef362f204f1a7f212f266f, 0x1153f20df000339f028bf161f2f7f131f, 0x121af1a0f104f0e5f104f104f20df195f, 0x14e0a104f01a7f05700031ef01a0f11ff,
+      0x110efb5f50a5001e3f097ca21ff1d7f0a, 0x10014df016c41a1f131f0417041d58, 0x1c414ef131fb417b40a010ef0f500e2f, 0x1079058ab5888ab08d22df000173f0c3, 0x1000079] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x1105f00000010af00001701d830f5f500, 0x10100f500014df012ffce21af0002a000, 0x1e600044580011160001e6222c00088bf300f33cc3cc1e60f6d3981e61e60f303cc3cc0f307981e64f7c4, 0x128effd1fd1000fff00000c3000d61793, 0x1e600044580011160001e6f6cc003db3f307983cc3cc1e60f6d3981e61e60f303cc3cc0f307981e64f7c4, 0x1e600025f800097e0f30000fa98004458000fa98003d3981024e6003d39803ea6003cc79803ea61029745,
+      0x1119f022af94a694005d0011ff0125f, 0x1131f715f1f4f1328f208f119f714f, 0xc121846808e0, 0x1a62c9f10f8f1000716f0529f161f540f, 0x211084280860, 0x211084280860,
+      0x100360ccf36110f071a1f11f6f1dffa6, 0x811084280860, 0x12ddf097ca2f6f1d7f4a4eb710119f057, 0x4121846808e0, 0x10110f071a1f11f6f1a61110f8f1000, 0x211084280860,
+      0x211084280860, 0x2800080420200808020100804100204008043a3, 0x411084280860, 0x411084280860, 0x811084280860, 0x1131f338f172a1d836bf5f50000ccf,
+      0x11793106b0f50750034df010afc414ef, 0x414084280860, 0x1b900105f57000371f0c3c414ef131fd6, 0x100000000000] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x10e400f301615015045804b4580b51500, 0x104b40000c30670b40ab411af0a0d715, 0x11ebf388f717f1cef3b8f541f013b413, 0x1000405f040cf1a5f254f1abf718f13cf, 0x1104f0e5f104f104f20df195f153f20df, 0x101cef0f600031ef01a0f11ff21af1a0f,
+      0x10b500a50024ef0d8ce2b8f19df19c11, 0x4121884808e0, 0xc121884808e0, 0x8120884808e0, 0x100f3016161f1a1f131f045804b458, 0x10c3161f0131fb40ab411af000000e2f,
+      0x10079079058ab5888ab08d193f000173f, 0x100] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x1448f194f3c4f1fff1fff0135ff71f70, 0x84000002004000002840000020040000028000402020000008080000010200000040040042000040002000200420000200020080000020200000020800000102000000100128faf26, 0x12aef19df30ff71af503f282f719f282f, 0x136bf71df13c7f71cf0000071bf2aef, 0xc131886808e0, 0x1000002f2f45af1d3f13caf366f3c7f,
+      0xc121884808e0, 0x112faf433f13cf44cf253f1186f29af, 0x4131886808e0, 0x4121884808e0, 0x171ef38df477f010000c6f2aef0c6f, 0x644ac92b4c4fa767d90ba1afb864930e38cc41966d40388c7c8c9916550712d1039bbe2c04973b7a1a6f8d47d027c8b3246cab72999998077412b19341923ee4c0764d06ad44e13677dc3b94154077412b19341930716024a0c920d165f1341923f490b3c9b9dbd137c7308b86beaa01d6c3225632683310659b500c92262c32fcb58caf48bb6eb603228857cb58caf48bb6eb6191442be5ac657a45db75b0c8a215f2d632bd22edbad8064510af96b195e9176dd6cc8a215f2d632bd22edbad80191442be5ac657a45db75bc8a215f2d632bd22edbad80064510af96b195e9176dd6c0c8a215f2d632bd22edbad80c8a215f2d63879aefb15a40498d48a70ea8dad180d9fac64d096b503829de0d16f9f496081e3951858832cda806495e4c9d0d096b50343ef247d6536264d0648fa029f558cfe5758410abf0f8e70cc91f594d899341924011a0c9347d6eae546148fa01d8512b199863ea3513e8a666a72495e4c9d0d0648fa0367eb193425ad40dd8521e8e104aed1bc835983b53e9e532922ea8d7fa0c9e7d5c7720c91f72603b268646d33353924e14bb1ad0655835aa060c91f403ad8644de8a338b12c4b37f9cf3419ec7d93f50c93852ec6b419560d6a818324834597c4d07118f8e70cc951659dfe83279f571dc83247d027c8b1940a27cb1a8241f72603b268420cc3e34825ffe3ee35058f3152c35,
+      0x1103f00721f01720f71ff1abf32ef50bf, 0x8120884808e0, 0x1011bf00ee2b6f0144f9eae01ce21ff, 0x84000002004000002840000020040000028000402020000008080000010200000040040042000040002000200420000200020080000020200000020800000102000000100128faf26, 0x1722fae02ddf11ef0d8f0eff0d8f011ef, 0x10eff0d8f011ef011bf00ee2b6f0144f,
+      0x1000135f00000ec45bfec011ef0d8f, 0x1237f723f237f169f] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x17eb4141f182f0d70013130e5f8be4240, 0x14c135f1307612af76184e0e5f24dfb4, 0x138bf038bf2b1f542f164f0fff9e0a5a4, 0x1377f9e05a11ef5d0eff5d00fbf013bf, 0x10eff5d00fbf013bf0002b1f543f164f, 0x10000141f0141f5a181f18d1011ef5d,
+      0x1088208442121, 0x1088208442121, 0x17920bf79198f] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x11c4f129fa66d00000a7a3f7105f240, 0x10000000e6f3baf6a26df129f129f204f, 0x100763676315f4e23ef24df1f9fd62ad6, 0x117ff280f724f1c4f0fafa645cf0000, 0x10fff9e0110fa41a1f135f000f1f0544f, 0x10eff5d00fbf013bf000c6f2b1f0164f,
+      0x1000c6f2b1f0164f725f9e024ef11ef5d, 0x101105f15011ef5d0eff5d00fbf013bf, 0x2010080500024000820800804002020080825a2, 0x10edf256f0edf198f0000001e6f191f] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x1b446b40d4f0dff0d70013131854e43d0, 0x128130138f12af138f18134f0e5f13cf, 0x111bf0d4f00d4f4e145fbb8d150a5a44c, 0x1bb0ddf1505a0fbf6e11bf6e00fbf0, 0x100fbf6e11bf6e00fbf011bf0004e1a0f, 0x179287f00000d4f00d4f5a145f18d1,
+      0x1088208442121, 0x1088208442121, 0x17945df] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x100301f02c1f546f545f11d5f214f0860, 0x21821240a521, 0x1726f0fff9e08642ff427f1d5f102e5f, 0x29821244a521, 0x10f3f0fbf000019af00c6f547f2ccf, 0x11192f0192f19bf01001266f2ccf2dff,
+      0x3b9b0d0e251cd651dcd662a05f20001dcd660c389473594773598a817cf7483818cca003ba9b0b2800eea6c2ca000ef599328003bb8976842771373597b9acaee6b2f73595dcd6c735941dcd6c735a2e6b2800eea6c2ca003ba9b0b280077712eca000ef599328000ef59b955ba1c8, 0x200001000800004002000010004000028000002020001000080000008020000090080040001000100000800000802000100080000004200000080800000042000000100809c5c26, 0x415290a80960, 0x1014ff2aaf0ee201fee113ef727f101f, 0x415290a80960, 0x145ef372f372f548f02fef00372f0398f,
+      0x11cdf54af284f01fff1bff0ca00549f00, 0x11def2dae980362f019df1000026cf0, 0x1e60004458000f6cc0025f83cc1e600118f8005b998f300f33cc03cc1e61e6003cfcc007a73001e9e2824, 0x10d6ff9dbf900d6f0db0d6f04d23ff, 0x100d6f0db0d6f04d23ff12d9e980728f, 0x21821240a521,
+      0x100e7f729f218f6b16b00d6ff9dbf9, 0x109821240a521, 0x1378f4ecf378f0fbf00019ff16bf] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x154bf02a2a43cf1f0f105f1d9f0860, 0x108672af7b3e0f7b12ff14cf377f377f, 0x1072cf348f2a45ff54cf10ef72bf3fdf, 0x100000204f172dfce3ccf45ff003fdf, 0x4010100500024000804800100900024000805a2, 0x11202f113ef3cdf101f10e9f255f0e7f,
+      0x411084280860, 0x411084280860, 0x411084280860, 0x12a72ef379f105f1d9f014ff3ccf0202f, 0x172ff7b12ff21ff379f379f54bf345f2a, 0x119ff730f211f2a3b2f54cf0000ca07b,
+      0x12d4d7f9800ce3ccf151f1200f3b2f, 0x411084280860, 0x1f9dbf900d6f0db0e7f00daf23ff14ef, 0x10e9f00d6f23ff12d1f0f9801e3f0d6f, 0x21821040a521, 0x111212f42df00d6ff9dbf900d6f0db,
+      0x1088210442121, 0x109821040a521, 0x1155f0edf460f00001155f2fdf154f, 0x1088210412121, 0x10edf] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x1731f1000546f0e7f154df1d5f0860, 0x21820240a121, 0x4bac702061882a61172f474ca2a537dc3b94154075b0113cda185f6abd608330d6536264d06620cb36a019257932743425ad40d0fbc91f594d8cb597c4a6b2bd800ecf12b19341c463e39c33247d659a7113534f42fbd896c1912b199863ea350da3fa01d8512b19343236999a9c9257932d87edf70ee505501d6c03eaebbf023ee339a0678c313771860c5f84b5699e82563ef18b1170d7d5403ad8c898aef03efa264b7d8ecf12b25bd71ed88d07a594d899344b494b2dde247d00ebc44ad2d65f129acaf6003b3c4ac96f5c7b62341e900eb7912be1c9a5bdf4994f03ba0958fbc62c45c35f5500eb60065135bd9a0558bf5da6d8c8971dc525c60d4d6bbf6b30c41562b0fa980412a919b500e231f1ce199498411b7e25bc20b76d50648fa01d6cc895f0e4d2defa65ba336a0192a2cb3bfd0648fb9301d9341ab513208f1ab513208f192a2cb3bfd064c1c580928324834597c4d0648fd242cf26e76f434df1af3eae3b90648faca6c4c9a0cc41966d40324898a4429a0c91f4cc430c9a191b4ccd4e491f4cc430c9a70dcba50b3c8fa6621864d386e5d2859e47d3310c32684b5a81a1f7923e9988619373b7a1a6f8d47d3310c3268388c7c7386648fa66218650289f2c6a0907d3310c326833d8fb27ea1923e9988619344b494b2dde247d3310c3268646d333539247d3310c971782880b9aad2550009c5715434, 0x1263f6b734f6b0864b8f7b733f7b0732f, 0x107b54ef1cffce201f3cef0000000547f, 0x1ee113ef433f101f35df192f0192f0000,
+      0x415290a80960, 0x1000e7f2b8f379f1d5f014ffce19bfee1, 0x415290a80960, 0x1ca07b549f7b21ff2f6f21ff45ef2aaf0, 0x100ce000200f019ff2aaf000263f0000, 0x100d6f0db0d6f04d23ff1def2d301f98,
+      0x104d23ff12d735f9802ddf0d6ff9dbf9, 0x21820240a121, 0x1736f119f00d6ff9dbf900d6f0db0d6f, 0x1460f0000295f01d9f54af1cff119f, 0x1237f256f237f] (by decide) (by decide +kernel)) (SearchNode.check _ 3 [0x124efcb0ce0103f1011ecf71f70d7240, 0x21821040a521, 0x1088210442121, 0x4a82104529e1, 0x4a82104529e1, 0x114ff154f0204f145ff862a8600ccf1cb,
+      0x1088210442121, 0x1088210442121, 0x10edf0d3fd7580154f491e3f490ca0, 0x113cf12af54ff18013ff0b407b40d3f, 0x1d758000000000000b9076076020cf, 0x13cff18013ff0b407b40d3f0edf0d3f,
+      0x111ff0135f00100ec0ec020cf233f12af, 0x86600002200000008002000008008000028000433020000004080000000200000040860043000080000000200400000800040004000020010000080020000100020000100228ffb26, 0x10000018000ab0ab0000f500db371fdb0, 0x11e3f0d6f00701abf002a00ec1f0f15, 0x16b0000018000ab0ab2518f4180000d6f, 0x1f934dff9010df019ff00036df1def6b1,
+      0x29821044a521, 0x10c40131fab0ab0a12af6b1e4ff500d6f, 0x1550f01111ff6b0e7f6b0acdb173fdb, 0x1088210442121, 0x4a82104529e1, 0x1f410ffd401e6ff9371ff9010df019ff,
+      0x1ac0d6f173f0d6f0000abc4ab251ecf] (by decide) (by decide +kernel))
+
+private theorem vb11_13 : nb11_13.Valid :=
+  SearchNode.cover16 nb11_13 (by decide) rfl
+    (SearchNode.check _ 4 [0x153df1b4f11bff0fff0f7c61c608e8e0, 0x1e600025f80003cc3cc16c83cc1e60008118001e6088b000222c0003cc25f8003ea60008118001e616824, 0x1008210442121, 0x11bff266f1bff03cbf01fff1c4f01f1f, 0x14d04d0163f00fff000000000152f1cdf, 0x1021df011c4f02d2f1b7f1b4f033ff100,
       0x80040002200000001000200010000800018000402020000001080000004200000010000440020001000020001400000004000200040020000020010000200100000200100029fe326, 0x84000002200000001020000010080000018000402020000001080000004200000010000440020001000020001400000004000204000020002000010020000100020000100029fe326, 0x1143ff7bbf6f6010713d188f0188f300f, 0x1e600025f80003cc3cc16c83cc1e60008118001e6088b000222c0003cc25f8003ea60008118001e616824, 0x1e600025f80003cc3cc16c83cc1e60008118001e6088b000222c0003cc25f8003ea60008118001e616824, 0x11fff099989898103f9eaeae1f9f0143f,
       0x101d5f1f9f02def3cbf36cf70df214f, 0x1f7bbbbf60201f214f1d5f214f0217f, 0x1ecf71f70999898987e9e9eae000143f, 0x108821240a121, 0x19e2e5f9e1187f1103f1f9f016ff3cbf, 0x1e600025f80003cc3cc16c83cc1e60008118001e6088b000222c0003cc25f8003ea60007980f31e616824,
       0x1e600025f80003cc3cc16c83cc1e60008118001e6088b000222c0003cc25f8003ea60007980f31e616824, 0x1057571171d1d830f5f500c5168f0c99, 0x20422084121a1, 0x112e6f53ef1012a1f00715151510af, 0x2080a0240a121, 0x2080a0240a121,
@@ -1890,53 +1729,7 @@ private theorem checkedBranches1 : BranchChecks1 := by
       0x1ca0fff984a4eb710119f0570157163f, 0x100804000010200408010100404100204008041a3, 0x4121846808e0, 0x1c457571171d1d836bf5f5010f698f697, 0x100804000020200808020100804100204008041a3, 0x414084280860,
       0x15757d61793106b0f5075015151510af, 0x414084280860, 0x103600009e00a6b90005700155715c3c4, 0x1d6a6d600000d5a7a3f7242402424c5c4, 0x1141f000100763676179f4e217f981c4f, 0x80040002200000001000200010000800010004402000002001000020004000020010040042000100002000100400000400020080000020200000010800000102000000100108fe326,
       0x1376f164f166f3e0f10e8f236f154f, 0x8120884808e0, 0x10f3f15150f5f5f528a415150f1f00f1f, 0x18a12dfc45757573d15bff6f600a63bc6, 0x11103f0016ff10f3ff71f70242408a8a, 0x28821040a121,
-      0x1008210442121, 0x1e600025f80003cc3cc16c83cc1e600081180020460f3000222c0003cc1e61e63cc07987980f31e616824, 0x100a6b9076076013a7a3eccb70efcb1ce, 0x1e600025f80003cc3cc16c83cc1e600081180020460f3000222c0003cc1e61e63cc07987980f31e616824, 0x100a63bc6ec151501515130036000098, 0x1d3f5f5f528d45757573d07f6f6] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x153ff] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x18e] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10a10ff153f00ddf00b4b40ddf67d7f60, 0x13db4001eff00dff163f1edf13cf0a0, 0x1010ff1a9f1e4fbb10fff6018071fef, 0x100cef0fbf6e11bf6e00fbf011bf10ff, 0x1011bf104f0104f1a9f294fbb153ff6, 0x10d1e4f110ff100fbf6e11bf6e00fbf,
-      0x1088202442121, 0x1088202442121, 0x1ac3edfac287f000010ff010ff] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x101f1f53df1b4f1412f0fff0f7c61c60, 0x80040002000040002800400020000400028000402020000008080000010200000040000440020000400020004400200004000280000020200000020800000102000000100029faf26, 0x1088210442121, 0x1000001cdf70ff266f359f03cbf001c4f, 0x1710f184f0366f2e6f310f02f2f12b3f, 0x3cc01e6f30079bcc01e6f307983cc0000f3079803cc0000f307983cc25f8002046001ed98001e652644,
-      0x14d04d0163f2adf13cf00000000002e6f, 0x101071f3f3d0000000135f0000000000, 0x80040002000040002800400020000400028000402020000008080000010200000040000440020000400020004400200004000280000020200000020800000102000000100029faf26, 0x100fbf011bf10df04a1a9f2bcfbb98f6, 0x132ffbb2a7ff60371f0fbf6e11bf6e, 0x16e11bf6e00fbf011bf10df04a1a9f,
-      0x110df0712f711f32fff72a9ff700fbf, 0x117df459f17df287f000103f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10c] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x1168f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x1f50e40000160000417041d580b5f500, 0x1013b41304b40000c3000b417b400a0d7, 0x1713f1f4f12ef362f204f1a7f212f266f, 0x1153f20df000339f028bf161f2f7f131f, 0x121af1a0f104f0e5f104f104f20df195f, 0x14e0a104f01a7f05700031ef01a0f11ff,
-      0x110efb5f50a5001e3f097ca21ff1d7f0a, 0x10014df016c41a1f131f0417041d58, 0x1c414ef131fb417b40a010ef0f500e2f, 0x1079058ab5888ab08d22df000173f0c3, 0x1000079] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x1105f00000010af00001701d830f5f500, 0x10100f500014df012ffce21af0002a000, 0x1e600044580011160001e6222c00088bf300f33cc3cc1e60f6d3981e61e60f303cc3cc0f307981e64f7c4, 0x128effd1fd1000fff00000c3000d61793, 0x1e600044580011160001e6f6cc003db3f307983cc3cc1e60f6d3981e61e60f303cc3cc0f307981e64f7c4, 0x1e600025f800097e0f30000fa98004458000fa98003d3981024e6003d39803ea6003cc79803ea61029745,
-      0x1119f022af94a694005d0011ff0125f, 0x1131f715f1f4f1328f208f119f714f, 0xc121846808e0, 0x1a62c9f10f8f1000716f0529f161f540f, 0x211084280860, 0x211084280860,
-      0x100360ccf36110f071a1f11f6f1dffa6, 0x811084280860, 0x12ddf097ca2f6f1d7f4a4eb710119f057, 0x4121846808e0, 0x10110f071a1f11f6f1a61110f8f1000, 0x211084280860,
-      0x211084280860, 0x2800080420200808020100804100204008043a3, 0x411084280860, 0x411084280860, 0x811084280860, 0x1131f338f172a1d836bf5f50000ccf,
-      0x11793106b0f50750034df010afc414ef, 0x414084280860, 0x1b900105f57000371f0c3c414ef131fd6, 0x100000000000] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x10e400f301615015045804b4580b51500, 0x104b40000c30670b40ab411af0a0d715, 0x11ebf388f717f1cef3b8f541f013b413, 0x1000405f040cf1a5f254f1abf718f13cf, 0x1104f0e5f104f104f20df195f153f20df, 0x101cef0f600031ef01a0f11ff21af1a0f,
-      0x10b500a50024ef0d8ce2b8f19df19c11, 0x4121884808e0, 0xc121884808e0, 0x8120884808e0, 0x100f3016161f1a1f131f045804b458, 0x10c3161f0131fb40ab411af000000e2f,
-      0x10079079058ab5888ab08d193f000173f, 0x100] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x1448f194f3c4f1fff1fff0135ff71f70, 0x84000002004000002840000020040000028000402020000008080000010200000040040042000040002000200420000200020080000020200000020800000102000000100128faf26, 0x12aef19df30ff71af503f282f719f282f, 0x136bf71df13c7f71cf0000071bf2aef, 0xc131886808e0, 0x1000002f2f45af1d3f13caf366f3c7f,
-      0xc121884808e0, 0x112faf433f13cf44cf253f1186f29af, 0x4131886808e0, 0x4121884808e0, 0x171ef38df477f010000c6f2aef0c6f, 0x644ac92b4c4fa767d90ba1afb864930e38cc41966d40388c7c8c9916550712d1039bbe2c04973b7a1a6f8d47d027c8b3246cab72999998077412b19341923ee4c0764d06ad44e13677dc3b94154077412b19341930716024a0c920d165f1341923f490b3c9b9dbd137c7308b86beaa01d6c3225632683310659b500c92262c32fcb58caf48bb6eb603228857cb58caf48bb6eb6191442be5ac657a45db75b0c8a215f2d632bd22edbad8064510af96b195e9176dd6cc8a215f2d632bd22edbad80191442be5ac657a45db75bc8a215f2d632bd22edbad80064510af96b195e9176dd6c0c8a215f2d632bd22edbad80c8a215f2d63879aefb15a40498d48a70ea8dad180d9fac64d096b503829de0d16f9f496081e3951858832cda806495e4c9d0d096b50343ef247d6536264d0648fa029f558cfe5758410abf0f8e70cc91f594d899341924011a0c9347d6eae546148fa01d8512b199863ea3513e8a666a72495e4c9d0d0648fa0367eb193425ad40dd8521e8e104aed1bc835983b53e9e532922ea8d7fa0c9e7d5c7720c91f72603b268646d33353924e14bb1ad0655835aa060c91f403ad8644de8a338b12c4b37f9cf3419ec7d93f50c93852ec6b419560d6a818324834597c4d07118f8e70cc951659dfe83279f571dc83247d027c8b1940a27cb1a8241f72603b268420cc3e34825ffe3ee35058f3152c35,
-      0x1103f00721f01720f71ff1abf32ef50bf, 0x8120884808e0, 0x1011bf00ee2b6f0144f9eae01ce21ff, 0x84000002004000002840000020040000028000402020000008080000010200000040040042000040002000200420000200020080000020200000020800000102000000100128faf26, 0x1722fae02ddf11ef0d8f0eff0d8f011ef, 0x10eff0d8f011ef011bf00ee2b6f0144f,
-      0x1000135f00000ec45bfec011ef0d8f, 0x1237f723f237f169f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x17eb4141f182f0d70013130e5f8be4240, 0x14c135f1307612af76184e0e5f24dfb4, 0x138bf038bf2b1f542f164f0fff9e0a5a4, 0x1377f9e05a11ef5d0eff5d00fbf013bf, 0x10eff5d00fbf013bf0002b1f543f164f, 0x10000141f0141f5a181f18d1011ef5d,
-      0x1088208442121, 0x1088208442121, 0x17920bf79198f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x11c4f129fa66d00000a7a3f7105f240, 0x10000000e6f3baf6a26df129f129f204f, 0x100763676315f4e23ef24df1f9fd62ad6, 0x117ff280f724f1c4f0fafa645cf0000, 0x10fff9e0110fa41a1f135f000f1f0544f, 0x10eff5d00fbf013bf000c6f2b1f0164f,
-      0x1000c6f2b1f0164f725f9e024ef11ef5d, 0x101105f15011ef5d0eff5d00fbf013bf, 0x2010080500024000820800804002020080825a2, 0x10edf256f0edf198f0000001e6f191f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x1b446b40d4f0dff0d70013131854e43d0, 0x128130138f12af138f18134f0e5f13cf, 0x111bf0d4f00d4f4e145fbb8d150a5a44c, 0x1bb0ddf1505a0fbf6e11bf6e00fbf0, 0x100fbf6e11bf6e00fbf011bf0004e1a0f, 0x179287f00000d4f00d4f5a145f18d1,
-      0x1088208442121, 0x1088208442121, 0x17945df] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x100301f02c1f546f545f11d5f214f0860, 0x21821240a521, 0x1726f0fff9e08642ff427f1d5f102e5f, 0x29821244a521, 0x10f3f0fbf000019af00c6f547f2ccf, 0x11192f0192f19bf01001266f2ccf2dff,
-      0x3b9b0d0e251cd651dcd662a05f20001dcd660c389473594773598a817cf7483818cca003ba9b0b2800eea6c2ca000ef599328003bb8976842771373597b9acaee6b2f73595dcd6c735941dcd6c735a2e6b2800eea6c2ca003ba9b0b280077712eca000ef599328000ef59b955ba1c8, 0x200001000800004002000010004000028000002020001000080000008020000090080040001000100000800000802000100080000004200000080800000042000000100809c5c26, 0x415290a80960, 0x1014ff2aaf0ee201fee113ef727f101f, 0x415290a80960, 0x145ef372f372f548f02fef00372f0398f,
-      0x11cdf54af284f01fff1bff0ca00549f00, 0x11def2dae980362f019df1000026cf0, 0x1e60004458000f6cc0025f83cc1e600118f8005b998f300f33cc03cc1e61e6003cfcc007a73001e9e2824, 0x10d6ff9dbf900d6f0db0d6f04d23ff, 0x100d6f0db0d6f04d23ff12d9e980728f, 0x21821240a521,
-      0x100e7f729f218f6b16b00d6ff9dbf9, 0x109821240a521, 0x1378f4ecf378f0fbf00019ff16bf] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x154bf02a2a43cf1f0f105f1d9f0860, 0x108672af7b3e0f7b12ff14cf377f377f, 0x1072cf348f2a45ff54cf10ef72bf3fdf, 0x100000204f172dfce3ccf45ff003fdf, 0x4010100500024000804800100900024000805a2, 0x11202f113ef3cdf101f10e9f255f0e7f,
-      0x411084280860, 0x411084280860, 0x411084280860, 0x12a72ef379f105f1d9f014ff3ccf0202f, 0x172ff7b12ff21ff379f379f54bf345f2a, 0x119ff730f211f2a3b2f54cf0000ca07b,
-      0x12d4d7f9800ce3ccf151f1200f3b2f, 0x411084280860, 0x1f9dbf900d6f0db0e7f00daf23ff14ef, 0x10e9f00d6f23ff12d1f0f9801e3f0d6f, 0x21821040a521, 0x111212f42df00d6ff9dbf900d6f0db,
-      0x1088210442121, 0x109821040a521, 0x1155f0edf460f00001155f2fdf154f, 0x1088210412121, 0x10edf] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x1731f1000546f0e7f154df1d5f0860, 0x21820240a121, 0x4bac702061882a61172f474ca2a537dc3b94154075b0113cda185f6abd608330d6536264d06620cb36a019257932743425ad40d0fbc91f594d8cb597c4a6b2bd800ecf12b19341c463e39c33247d659a7113534f42fbd896c1912b199863ea350da3fa01d8512b19343236999a9c9257932d87edf70ee505501d6c03eaebbf023ee339a0678c313771860c5f84b5699e82563ef18b1170d7d5403ad8c898aef03efa264b7d8ecf12b25bd71ed88d07a594d899344b494b2dde247d00ebc44ad2d65f129acaf6003b3c4ac96f5c7b62341e900eb7912be1c9a5bdf4994f03ba0958fbc62c45c35f5500eb60065135bd9a0558bf5da6d8c8971dc525c60d4d6bbf6b30c41562b0fa980412a919b500e231f1ce199498411b7e25bc20b76d50648fa01d6cc895f0e4d2defa65ba336a0192a2cb3bfd0648fb9301d9341ab513208f1ab513208f192a2cb3bfd064c1c580928324834597c4d0648fd242cf26e76f434df1af3eae3b90648faca6c4c9a0cc41966d40324898a4429a0c91f4cc430c9a191b4ccd4e491f4cc430c9a70dcba50b3c8fa6621864d386e5d2859e47d3310c32684b5a81a1f7923e9988619373b7a1a6f8d47d3310c3268388c7c7386648fa66218650289f2c6a0907d3310c326833d8fb27ea1923e9988619344b494b2dde247d3310c3268646d333539247d3310c971782880b9aad2550009c5715434, 0x1263f6b734f6b0864b8f7b733f7b0732f, 0x107b54ef1cffce201f3cef0000000547f, 0x1ee113ef433f101f35df192f0192f0000,
-      0x415290a80960, 0x1000e7f2b8f379f1d5f014ffce19bfee1, 0x415290a80960, 0x1ca07b549f7b21ff2f6f21ff45ef2aaf0, 0x100ce000200f019ff2aaf000263f0000, 0x100d6f0db0d6f04d23ff1def2d301f98,
-      0x104d23ff12d735f9802ddf0d6ff9dbf9, 0x21820240a121, 0x1736f119f00d6ff9dbf900d6f0db0d6f, 0x1460f0000295f01d9f54af1cff119f, 0x1237f256f237f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 3 [0x124efcb0ce0103f1011ecf71f70d7240, 0x21821040a521, 0x1088210442121, 0x4a82104529e1, 0x4a82104529e1, 0x114ff154f0204f145ff862a8600ccf1cb,
-      0x1088210442121, 0x1088210442121, 0x10edf0d3fd7580154f491e3f490ca0, 0x113cf12af54ff18013ff0b407b40d3f, 0x1d758000000000000b9076076020cf, 0x13cff18013ff0b407b40d3f0edf0d3f,
-      0x111ff0135f00100ec0ec020cf233f12af, 0x86600002200000008002000008008000028000433020000004080000000200000040860043000080000000200400000800040004000020010000080020000100020000100228ffb26, 0x10000018000ab0ab0000f500db371fdb0, 0x11e3f0d6f00701abf002a00ec1f0f15, 0x16b0000018000ab0ab2518f4180000d6f, 0x1f934dff9010df019ff00036df1def6b1,
-      0x29821044a521, 0x10c40131fab0ab0a12af6b1e4ff500d6f, 0x1550f01111ff6b0e7f6b0acdb173fdb, 0x1088210442121, 0x4a82104529e1, 0x1f410ffd401e6ff9371ff9010df019ff,
-      0x1ac0d6f173f0d6f0000abc4ab251ecf] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x14e7f1400f737f0f7cb1cb00c5f18bf0, 0x80044002000040002800440020000400028000402020001008080000010200000040000440020000400020004400200004000280000020200000020800000102000000100029faf26, 0x121821244a521, 0x10000073bf1173af0000739f00738f, 0x1218212442521, 0x121821244a521,
+      0x1008210442121, 0x1e600025f80003cc3cc16c83cc1e600081180020460f3000222c0003cc1e61e63cc07987980f31e616824, 0x100a6b9076076013a7a3eccb70efcb1ce, 0x1e600025f80003cc3cc16c83cc1e600081180020460f3000222c0003cc1e61e63cc07987980f31e616824, 0x100a63bc6ec151501515130036000098, 0x1d3f5f5f528d45757573d07f6f6] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x153ff] (by decide) (by decide +kernel)) vb11_13_2 (SearchNode.check _ 4 [0x14e7f1400f737f0f7cb1cb00c5f18bf0, 0x80044002000040002800440020000400028000402020001008080000010200000040000440020000400020004400200004000280000020200000020800000102000000100029faf26, 0x121821244a521, 0x10000073bf1173af0000739f00738f, 0x1218212442521, 0x121821244a521,
       0x145af1d3f02f2f2f2f36bf03caf1310f, 0x80604002000800002002040000008000028060403280081000000200000000800040000440028000400000001000080004000280000020200000080800000102000000100029fbb26, 0x100eff02faf2cff18af0000000000366f, 0x121ef0000000438f00000000000eff, 0x111ef3d0f1b4f1ddf73cf40bf01ce2adf, 0x80044002000040002800440020000400028000402020001008080000010200000040000440020000400020004400200004000280000020200000020800000102000000100029faf26,
       0x1035cf267f18af1def035cf001c4f0, 0x102d0f551f0307f27cf551f73ef73df, 0x1552f1e8f054df2c8f45af476f0073ff, 0x1202f1202f002cff00003d0f27cf1ddf, 0x1018210442521, 0x102d0f00307f27cf13cf475f374f0553f,
       0x1160f00c5c50c31cf1cff2e2f740f000, 0x10e70de0de160f04175f04269f10cf0b5, 0x10000c3000134f175f93010d7160f0e40, 0x100014000402204008002100084002000088043a3, 0x1741f0faf109f134f1134f101f0f3d1f0, 0x2010a0240a121,
@@ -1947,10 +1740,7 @@ private theorem checkedBranches1 : BranchChecks1 := by
       0x10175f175f26ef46260f260fb42e4f1b, 0x100288f03d2f138f2a138fba2d6f11fbf, 0x21821240a521, 0x11198f0e4160f00eafe6226f1b107f1b, 0x21820240a121, 0x1342f011ff0298f161f0298f11aaf198f,
       0x121821244a521, 0x1000460291a92df734ff020bf11bf4b1f, 0x121821240a521, 0x1cc202f37af0c6f01c2f1132f2d6f0, 0x21820240a121, 0x1175f1c0f138f0460260fc40cc554f,
       0x10260fc40cc746fcc202f00c6f01314df, 0x100b53d1f013155f175f224f138f046, 0x1c30000c900e70de0de1e0f048c04269f, 0x1b51e8f0c90000128f0128f347f08c930, 0x11be70e1fde0de004004269f163f25df, 0x10000070931c336ffe6461f0fa0ccf,
-      0x121821244a521, 0x100009905c10deb0d6c00ccf1b2e0e1f, 0x1218212442521, 0x10eaf14df10cf1caf3e1f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x1000000ce267f103f08b0100000052400, 0x420860108860, 0x124000f30de15de1504fd043bc3e6b5f6, 0x1143f143f2800c3f0c3f13fc13a7f4024, 0x10f5175f040ebf040d30c8240530143f, 0x10242400def240def24530133f0133fc8,
+      0x121821244a521, 0x100009905c10deb0d6c00ccf1b2e0e1f, 0x1218212442521, 0x10eaf14df10cf1caf3e1f] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x1000000ce267f103f08b0100000052400, 0x420860108860, 0x124000f30de15de1504fd043bc3e6b5f6, 0x1143f143f2800c3f0c3f13fc13a7f4024, 0x10f5175f040ebf040d30c8240530143f, 0x10242400def240def24530133f0133fc8,
       0x10d8240680d8d8d828c39d9d137e13a70, 0x13b66066f600d89dd8d8c3f59d07e00d3, 0x1000e42400c5f000093151d5f15b4fdb4, 0x1d71e8f000462f00ce747f103f08b0100, 0x420860108860, 0x102e0128f0d9f128f0b41b422cfc415bf,
       0x100014000402204008002100084002000088043a3, 0x113f40e4150000000005400a7f4002400, 0x1b40d30c82400fdfafdc90c928135413, 0x1a4e40400133f0133fc800175fb40ebf, 0x1457f0000000fa0c90c90139c133bf4, 0x103bc400150001abf00ce1103f08b27ff,
       0x4040501002090082100084002410020400817a2, 0x1543f103f08b0100248f0000000000670, 0x4209605208e0, 0x1547e7ea7000ddf240b60026ff0263fce, 0x11354131300e4000d8d8d818c31b1f9d, 0x1c309d07e00d30d824000fa0c9c3c928,
@@ -1969,11 +1759,7 @@ private theorem checkedBranches1 : BranchChecks1 := by
       0x424084280860, 0x424084280860, 0x1008008160f1a2f00160f00795a7938af, 0x1de0dede040804048d0b58d00000000, 0x10000c3000200f08d160f02b01adf1aef, 0x10de0de2504f404ca460b5193f00000,
       0x15d0d8f9c204f9c00000041d0f2b01adf, 0x100000041218f74ff1aaf110df552f, 0x421084280860, 0x421084280860, 0x11297f750f2bbf54ef207f453f207f, 0x8221084808e0,
       0x1ab232fab3d3f00000961751f530f556f, 0x8221084808e0, 0x1009617af144f146f170f0b070d1f556f, 0x1c41d1f304f08319f084f8f170f010ff, 0x10404146f0b59b01bbf8c1caf0e1f1d1f, 0x1000002b437f1adf1aefdec4dede0408,
-      0x10e1f1d1fc41d1f3cefc3319f41cf752f, 0x1de2504f404d40cef0b50017af8c146f, 0x12b0e1f1adf1bbfdec4] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x1753f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x13d4f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x119e22af76a6760000013a7d367242400, 0x241084280860, 0x18b01505757572815f6f6130573657198, 0x241084280860, 0x100c5f09857980d4ff61e4fae79079dc0, 0x122bfb40ab4580a0d700a7d3676724,
+      0x10e1f1d1fc41d1f3cefc3319f41cf752f, 0x1de2504f404d40cef0b50017af8c146f, 0x12b0e1f1adf1bbfdec4] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x120ff] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x1753f] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x13d4f] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x119e22af76a6760000013a7d367242400, 0x241084280860, 0x18b01505757572815f6f6130573657198, 0x241084280860, 0x100c5f09857980d4ff61e4fae79079dc0, 0x122bfb40ab4580a0d700a7d3676724,
       0x12a7600000010ef12af10ef181a7f243f, 0x10d700010ef3610ef11a7f122bf4e6f76, 0x241084280860, 0x241084280860, 0x10012af0181cef243f2a1fb40ab4580a, 0x10dc08b015010ef10ef10ef548b8b14af,
       0x1001a7f10ef1a7f0dff14af43ef1cef00, 0x10dbfb40dbf00d7001313d3111fe4160f, 0x1c91a3f13002e13ef128f0128f207fb4, 0x11bcf025ff163f134f171f00000c9108f, 0x1000000000000fa37bf019cf19cf0d4f0, 0x11d1f01d1f079079bc0000000000dff,
       0x1de1504004008bb51500c5c5880880faf, 0x18b000008bd7150e4ae0e1ff30e1fde15, 0x1b40b422cfc40d70000e1f930e1fc38b0, 0x1043b070b500002e28cf128f0128f461f, 0x10000131a7f0e1ff30e1fdedcde3b041b, 0x10e1f930e1fc319cfe627dfb41bb43b0,
@@ -1982,15 +1768,11 @@ private theorem checkedBranches1 : BranchChecks1 := by
       0x11b1b1bd7133fd7cc0153f0670dcd7f5, 0x10dbf1b931b0f400000008bd715067cc, 0x11bb4133fb4ccb4104fb4670dc0f5037, 0x134cf0ebf0e6f8b010ef0570cc1b1b, 0x10000138f0dbf0dbf0dbf46260f97138f, 0x11b0dbf1b931bb4f4b40ab49cb43b0,
       0x1c4111f0160f001bc8c8c8180ebf0dbf, 0x18d04040bcb5b5000000000bd0bd1d0f, 0x10c4111f0160f02b11adfe7de08dede04, 0x8420204408e0, 0x125def4de004004000b50000000000000, 0x1dede0458040407bcb5b50082b881adf,
       0x11ab0dbfab557f000002b11adfe7de08, 0x8420104808e0, 0xc411886808e0, 0x104b4070b500173f270f173f51cf46197, 0xc411886808e0, 0x19cde1de12b881adf25def4deb40413ef,
-      0x8420204808e0, 0x8420204808e0, 0x19620bf96] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x13d4f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x1174f756f0000143f99bbbbf608e8e0, 0x100ee0e7fee019bf14ef142f01ebf373f, 0x1ee119bf1142f00dbf557f0dbf0000, 0x41000000101000000110000000410000040001000100100008000010020001000004000200010000800010000080040000280000010200000010800000102000000100069f6326, 0x41000000101000000110000000410000040001000100100080000010000041000004000200010000800010400000040000280000010200000010800000102000000100069f6326, 0x10000192f01c6f00373f0000000ee0e7f,
+      0x8420204808e0, 0x8420204808e0, 0x19620bf96] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x13d4f] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x1174f756f0000143f99bbbbf608e8e0, 0x100ee0e7fee019bf14ef142f01ebf373f, 0x1ee119bf1142f00dbf557f0dbf0000, 0x41000000101000000110000000410000040001000100100008000010020001000004000200010000800010000080040000280000010200000010800000102000000100069f6326, 0x41000000101000000110000000410000040001000100100080000010000041000004000200010000800010400000040000280000010200000010800000102000000100069f6326, 0x10000192f01c6f00373f0000000ee0e7f,
       0x113a7d3db24240f79a9a9a7e4d4d0c4f0, 0x144130036b9107b9a22af76a67600000, 0x282208482121, 0x1013bff5f500c5168fa3434343282544, 0x10009e08344444410afd606060171d1d, 0x112cf1dcf00fff142f1c1f0129f757f,
       0x1d600601700013bf15f500f0f12cf283f, 0x107b123f188f0a6fcc400000449344c3, 0x10613df171d1d070f5f50eb036b91dcf, 0x117a6186f000f50d58344444410afd606, 0x1758f0000007449344c3d6e60613df, 0x110f1f0f0f0f1f141f148f13ef12ef,
       0x485290a80960, 0x10e6f558f000980d636060e8f257f154f, 0x11bef0c4f120f506f135f123f244f1, 0x481284280860, 0x1244f19cf2a30ff000570947594eb0c4f, 0x16412dfb66363c546092909a91aeff79a,
-      0x10c6464] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x13d6f] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x10b437afc415bfd71fbf01f0fe48a08e0, 0x1e4240d70d123f12af8d180182f0b4, 0x184058434343a5d744441301313f40ddf, 0x1040d725d7153f182910900000840ddf, 0x84220010860, 0x104358b40e2fb5a5000130131df4a4e4,
+      0x10c6464] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x13d6f] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x10b437afc415bfd71fbf01f0fe48a08e0, 0x1e4240d70d123f12af8d180182f0b4, 0x184058434343a5d744441301313f40ddf, 0x1040d725d7153f182910900000840ddf, 0x84220010860, 0x104358b40e2fb5a5000130131df4a4e4,
       0x19a434343a5d74444130131300ddfe424, 0x1b5a50dff1061301300a4e41600ddf, 0x84220000860, 0x10143f99bbbbf60e463e4630d4f180e2f, 0x1ee019bf1142f1ebf2e6f1ebf3c7f0000, 0x408c001023000408c00f3f307d4c1e7e60f3003cc1e60f30811bcc025f8002046001ed98001e652644,
       0x1142f457f0dbf75af0dbf000000ee759f, 0x101c6f0000000000ee0e7fee119bf1, 0x420000000840000002100000004200000401008381d8008060263008080004000004000200008100cc002000130004000048000000820000008080000008200000010004aedca6, 0x4200000008400000021000000042000004010082008000808026300800008400000400020000810040002040130004000048000000820000008080000008200000010004aedca6, 0x1e4240f79a9a9a7e4d4d0c4f00000192f, 0x11cdf1c6f000186f1c4f364f29cf0fff0,
       0x1d71e8f00f3f142f142f142f218f21df, 0x112af142f180182f0b40b422cfc415bf, 0x1a90c4f44000a7f4136f153f2400da9, 0x1281301313f40effe4150a34343430dff, 0x10b450efd33b0f0240585475bf58a5a90, 0x13bf4a4e404013df43123f43025044b4,
@@ -2012,26 +1794,7 @@ private theorem checkedBranches1 : BranchChecks1 := by
       0x1281282980960, 0x106a5a420df0413ba131df40e4003a0f, 0x100b626af634463a50c4f444358b40e2f, 0x14343431812ff1844588458a7000dff24, 0x15427bf8da51812813d7131300e400a3, 0x84220040860,
       0x143d325562f440840231f00d72408d, 0x116a5a40013013000e41500dff430dff, 0x112ff1844588458a7f410dff240000e2f, 0x281282180860, 0x11812813b41313f41e4150a343434318, 0x281282180860,
       0x84210080860, 0x1d444b484b4231f010240585427bf58a5, 0x281282180860, 0x1134e133bf40e4000dff430dff43d325, 0x1a518a52514458b40e2f16a5a420df04, 0x84220080860,
-      0x166644364a527] (by decide) (by decide +kernel)
-  · exact SearchNode.check _ 4 [0x13d6f] (by decide) (by decide +kernel)
-
-private theorem vb11_12_6 : nb11_12_6.Valid :=
-  SearchNode.cover16 nb11_12_6 (by decide) rfl
-    checkedBranches1.vb11_12_6_0 checkedBranches1.vb11_12_6_1 checkedBranches1.vb11_12_6_2 checkedBranches1.vb11_12_6_3 checkedBranches1.vb11_12_6_4 checkedBranches1.vb11_12_6_5 checkedBranches1.vb11_12_6_6 checkedBranches1.vb11_12_6_7 checkedBranches1.vb11_12_6_8 checkedBranches1.vb11_12_6_9 checkedBranches1.vb11_12_6_10 checkedBranches1.vb11_12_6_11 checkedBranches1.vb11_12_6_12 checkedBranches1.vb11_12_6_13 checkedBranches1.vb11_12_6_14 checkedBranches1.vb11_12_6_15
-
-private theorem vb11_12 : nb11_12.Valid :=
-  SearchNode.cover16 nb11_12 (by decide) rfl
-    checkedBranches1.vb11_12_0 checkedBranches1.vb11_12_1 checkedBranches1.vb11_12_2 checkedBranches1.vb11_12_3 checkedBranches1.vb11_12_4 checkedBranches1.vb11_12_5 vb11_12_6 checkedBranches1.vb11_12_7 checkedBranches1.vb11_12_8 checkedBranches1.vb11_12_9 checkedBranches1.vb11_12_10 checkedBranches1.vb11_12_11 checkedBranches1.vb11_12_12 checkedBranches1.vb11_12_13 checkedBranches1.vb11_12_14 checkedBranches1.vb11_12_15
-
-private theorem tv_b11_12 : TreeValid ⟨some ⟨1, 0, false⟩, none, some ⟨2, 1, true⟩, none, some ⟨3, 0, false⟩, none, none, none⟩ true 105 ⟨2, 128, ⟨2, [], 0, [1]⟩⟩ [⟨1, 129, ⟨1, [], 0, []⟩⟩, ⟨0, 128, ⟨0, [], 0, []⟩⟩] := vb11_12
-
-private theorem vb11_13_2 : nb11_13_2.Valid :=
-  SearchNode.cover16 nb11_13_2 (by decide) rfl
-    checkedBranches1.vb11_13_2_0 checkedBranches1.vb11_13_2_1 checkedBranches1.vb11_13_2_2 checkedBranches1.vb11_13_2_3 checkedBranches1.vb11_13_2_4 checkedBranches1.vb11_13_2_5 checkedBranches1.vb11_13_2_6 checkedBranches1.vb11_13_2_7 checkedBranches1.vb11_13_2_8 checkedBranches1.vb11_13_2_9 checkedBranches1.vb11_13_2_10 checkedBranches1.vb11_13_2_11 checkedBranches1.vb11_13_2_12 checkedBranches1.vb11_13_2_13 checkedBranches1.vb11_13_2_14 checkedBranches1.vb11_13_2_15
-
-private theorem vb11_13 : nb11_13.Valid :=
-  SearchNode.cover16 nb11_13 (by decide) rfl
-    checkedBranches1.vb11_13_0 checkedBranches1.vb11_13_1 vb11_13_2 checkedBranches1.vb11_13_3 checkedBranches1.vb11_13_4 checkedBranches1.vb11_13_5 checkedBranches1.vb11_13_6 checkedBranches1.vb11_13_7 checkedBranches1.vb11_13_8 checkedBranches1.vb11_13_9 checkedBranches1.vb11_13_10 checkedBranches1.vb11_13_11 checkedBranches1.vb11_13_12 checkedBranches1.vb11_13_13 checkedBranches1.vb11_13_14 checkedBranches1.vb11_13_15
+      0x166644364a527] (by decide) (by decide +kernel)) (SearchNode.check _ 4 [0x13d6f] (by decide) (by decide +kernel))
 
 private theorem tv_b11_13 : TreeValid ⟨some ⟨1, 0, false⟩, none, some ⟨2, 1, true⟩, none, some ⟨3, 0, true⟩, none, none, none⟩ true 105 ⟨2, 128, ⟨2, [], 0, [1]⟩⟩ [⟨1, 129, ⟨1, [], 0, []⟩⟩, ⟨0, 128, ⟨0, [], 0, []⟩⟩] := vb11_13
 

@@ -27,12 +27,9 @@ private theorem value : A003961 970225 = 1940449 := by
 
 set_option maxRecDepth 100000 in
 private theorem sigma_value : sigma 1 970225 = 1209217 := by
-  have hcop : Nat.Coprime 25 38809 := by decide
-  have h25 : sigma 1 25 = 31 := by decide +kernel
-  have h38809 : sigma 1 38809 = 39007 := by decide +kernel
   rw [show (970225 : ℕ) = 25 * 38809 by decide,
-    isMultiplicative_sigma.map_mul_of_coprime hcop, h25, h38809]
-  decide
+    isMultiplicative_sigma.map_mul_of_coprime (by decide : Nat.Coprime 25 38809)]
+  decide +kernel
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a378983.main) := by
   intro h

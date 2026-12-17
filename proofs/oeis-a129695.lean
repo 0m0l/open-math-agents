@@ -4,6 +4,7 @@ import Mathlib
 namespace OMA.Helpers
 
 open Finset
+open OMA.S_oeis_a129695
 
 /-- The coefficient `C(n,k) * n! / k!`. -/
 noncomputable def cc (n k : ℕ) : ℚ := (n.choose k : ℚ) * (n.factorial : ℚ) / (k.factorial : ℚ)
@@ -21,9 +22,7 @@ theorem cc_formula (k j : ℕ) :
     cc (k + j) k = ((k + j).factorial : ℚ) ^ 2 / ((k.factorial : ℚ) ^ 2 * (j.factorial : ℚ)) := by
   unfold cc
   rw [Nat.cast_choose ℚ (by omega : k ≤ k + j), show k + j - k = j by omega]
-  have h1 : (k.factorial : ℚ) ≠ 0 := by positivity
-  have h2 : (j.factorial : ℚ) ≠ 0 := by positivity
-  field_simp
+  field_simp (disch := positivity)
 
 theorem cc_self (n : ℕ) : cc n n = 1 := by
   have h := cc_formula n 0
@@ -44,9 +43,7 @@ theorem cc_step (n k : ℕ) :
           cc_formula (k + 1) 1, cc_formula k 1]
         simp only [Nat.factorial_succ, Nat.factorial_zero, Nat.cast_mul, Nat.cast_add,
           Nat.cast_one]
-        have h1 : (k.factorial : ℚ) ≠ 0 := by positivity
-        have h4 : ((k : ℚ) + 1) ≠ 0 := by positivity
-        field_simp
+        field_simp (disch := positivity)
         ring
       · rw [cc_of_lt (show n + 1 < n + 1 + 1 by omega), cc_of_lt (show n < n + 1 + 1 by omega),
           show cc (n + 2) (n + 1 + 1) = 1 from cc_self (n + 2), cc_self (n + 1)]
@@ -59,13 +56,7 @@ theorem cc_step (n k : ℕ) :
       show k + 1 + (j + 2) = (k + j + 1) + 1 + 1 by ring,
       show k + 1 + j = k + j + 1 by ring]
     simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
-    have h1 : (k.factorial : ℚ) ≠ 0 := by positivity
-    have h2 : (j.factorial : ℚ) ≠ 0 := by positivity
-    have h3 : ((k + j).factorial : ℚ) ≠ 0 := by positivity
-    have h4 : ((k : ℚ) + 1) ≠ 0 := by positivity
-    have h5 : ((j : ℚ) + 1) ≠ 0 := by positivity
-    have h6 : ((j : ℚ) + 1 + 1) ≠ 0 := by positivity
-    field_simp
+    field_simp (disch := positivity)
     push_cast
     ring
 
@@ -116,18 +107,17 @@ theorem PP_rec (x : ℚ) (n : ℕ) :
   rw [e2, e3, f2, f1, f0]
   ring
 
-theorem J_eq : ∀ k : ℕ, (OMA.S_oeis_a129695.J k : ℚ) = (2 ^ k - (-1) ^ k) / 3
-  | 0 => by simp [OMA.S_oeis_a129695.J]
-  | 1 => by norm_num [OMA.S_oeis_a129695.J]
+theorem J_eq : ∀ k : ℕ, (J k : ℚ) = (2 ^ k - (-1) ^ k) / 3
+  | 0 => by simp [J]
+  | 1 => by norm_num [J]
   | k + 2 => by
-    rw [show OMA.S_oeis_a129695.J (k + 2) =
-      OMA.S_oeis_a129695.J (k + 1) + 2 * OMA.S_oeis_a129695.J k from rfl]
+    rw [show J (k + 2) = J (k + 1) + 2 * J k from rfl]
     push_cast
     rw [J_eq (k + 1), J_eq k]
     ring
 
-theorem a_eq (n : ℕ) : OMA.S_oeis_a129695.a n = (PP 2 n - PP (-1) n) / 3 := by
-  unfold OMA.S_oeis_a129695.a PP cc
+theorem a_eq (n : ℕ) : a n = (PP 2 n - PP (-1) n) / 3 := by
+  unfold a PP cc
   rw [← sum_sub_distrib, sum_div]
   apply sum_congr rfl
   intro k _

@@ -104,11 +104,6 @@ open OMA.S_oeis_a340882
 
 open Finset
 
-/-- OEIS A340883: $a(n) = \sum_{k=0}^{n-1} 2^{k^2} \prod_{j=k+1}^{n-1} (2^{2j} - 1)$, the row
-sums $R(n, 1)$ of A340882. -/
-def a (n : ℕ) : ℤ :=
-  ∑ k ∈ range n, 2 ^ (k ^ 2) * ∏ j ∈ Ico (k + 1) n, (2 ^ (2 * j) - 1)
-
 /-- The pre-period of $R(\cdot, q)$ modulo $p^e$ for a prime $p$ with $v = v_p(1 + q) \ge 1$:
 $0$ if $e \le v$, $1$ if $v < e \le 5v$, and $\lfloor (e-1)/(2v) \rfloor$ if $e > 5v$. -/
 def localPrePeriod (e v : ℕ) : ℕ :=
@@ -180,11 +175,6 @@ lemma S_add_period (y : A) {o : ℕ} (hy : y ^ o = 1) {n : ℕ} (hn : 1 ≤ n) :
 end Ring
 
 lemma R_eq (n : ℕ) (q : ℤ) : R n q = S (1 + q) n := rfl
-
-lemma a_eq_S (n : ℕ) : a n = S 2 n := rfl
-
-lemma a_eq_R (n : ℕ) : a n = R n 1 := by
-  rw [a_eq_S, R_eq]; norm_num
 
 /-! ### Periods: Lemma 0 and the Chinese remainder theorem -/
 
@@ -547,163 +537,7 @@ theorem not_conjecture_A340882 :
 
 /-! ### A340883 -/
 
-lemma a_succ_add_dvd {n : ℕ} (hn : 3 ≤ n) : (64 : ℤ) ∣ a (n + 1) + a n := by
-  rw [a_eq_S, a_eq_S, S_succ]
-  have h1 : (64 : ℤ) ∣ 2 ^ (2 * n) := by
-    rw [show (64 : ℤ) = 2 ^ 6 by norm_num]; exact pow_dvd_pow 2 (by omega)
-  have h2 : (64 : ℤ) ∣ 2 ^ (n ^ 2) := by
-    rw [show (64 : ℤ) = 2 ^ 6 by norm_num]; exact pow_dvd_pow 2 (by nlinarith)
-  have : ((2 : ℤ) ^ (2 * n) - 1) * S 2 n + 2 ^ (n ^ 2) + S 2 n =
-      2 ^ (2 * n) * S 2 n + 2 ^ (n ^ 2) := by
-    ring
-  rw [this]
-  exact dvd_add (dvd_mul_of_dvd_left h1 _) h2
-
-theorem a_mod_64 :
-    a 2 = 5 ∧ ∀ n ≥ 1, a (2 * n + 1) ≡ 27 [ZMOD 64] ∧ a (2 * n + 2) ≡ 37 [ZMOD 64] := by
-  refine ⟨by decide +kernel, fun n hn => ?_⟩
-  induction n, hn using Nat.le_induction with
-  | base => exact ⟨by decide +kernel, by decide +kernel⟩
-  | succ n hn ih =>
-    obtain ⟨-, ih2⟩ := ih
-    have h1 := a_succ_add_dvd (n := 2 * n + 2) (by omega)
-    have h2 := a_succ_add_dvd (n := 2 * n + 2 + 1) (by omega)
-    rw [show 2 * (n + 1) + 1 = 2 * n + 2 + 1 by ring,
-      show 2 * (n + 1) + 2 = 2 * n + 2 + 1 + 1 by ring]
-    unfold Int.ModEq at *
-    omega
-
-theorem conjecture1_A340883_prePeriod_iff (m : ℕ) (hm : 1 ≤ m) :
-    (∃ L ≥ 1, ∀ n ≥ 2, a (n + L) ≡ a n [ZMOD m]) ↔ ¬ 64 ∣ m := by
-  simp only [a_eq_R]
-  rw [conjecture_A340882_iff_local 1 m hm]
-  have h2 : padicValInt 2 (1 + 1) = 1 := by
-    have := Fact.mk Nat.prime_two
-    simpa using padicValInt_self (p := 2)
-  have h64 : 64 ∣ m ↔ 6 ≤ m.factorization 2 := by
-    rw [show (64 : ℕ) = 2 ^ 6 by norm_num]
-    exact Nat.prime_two.pow_dvd_iff_le_factorization (by omega)
-  rw [h64]
-  constructor
-  · rintro (h | h)
-    · norm_num at h
-    · intro h6
-      have hmem : 2 ∈ m.primeFactors :=
-        Nat.mem_primeFactors.mpr
-          ⟨Nat.prime_two, Nat.dvd_of_factorization_pos (by omega), by omega⟩
-      have := h 2 hmem (by norm_num)
-      rw [h2] at this
-      omega
-  · intro h
-    right
-    intro p hp hp2
-    have hpp := Nat.prime_of_mem_primeFactors hp
-    have : p = 2 := (Nat.prime_dvd_prime_iff_eq hpp Nat.prime_two).mp
-      (by have := Int.natCast_dvd.mp hp2; simpa using this)
-    subst this
-    rw [h2]
-    omega
-
-theorem a_period_totient (m : ℕ) (hm : 1 ≤ m) :
-    ∀ n > prePeriod 1 m, a (n + m.totient) ≡ a n [ZMOD m] := by
-  intro n hn
-  simp only [a_eq_S]
-  refine modEq_of_forall_primeFactors (by omega) fun p hp => ?_
-  have hpp := Nat.prime_of_mem_primeFactors hp
-  have hfl : fLoc p (m.factorization p) (1 + 1) ≤ prePeriod 1 m :=
-    (prePeriod_le_iff 1 m _).mp le_rfl p hp
-  rw [show (1 : ℤ) + 1 = 2 by norm_num] at hfl
-  have hdvd : (p ^ m.factorization p).totient ∣ m.totient :=
-    Nat.totient_dvd_of_dvd (Nat.ordProj_dvd m p)
-  have he : 1 ≤ m.factorization p :=
-    hpp.factorization_pos_of_dvd (by omega) (Nat.dvd_of_mem_primeFactors hp)
-  by_cases hp2 : p = 2
-  · subst hp2
-    by_cases he1 : m.factorization 2 = 1
-    · -- modulo 2 every term is odd
-      have h1 : ∀ k > 0, S 2 (k + 1) ≡ S 2 k [ZMOD (2 : ℕ) ^ m.factorization 2] := by
-        intro k hk
-        rw [he1, pow_one]
-        obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-        have hA := S_succ_sub_dvd 2 (j + 1)
-        have hB := S_succ_sub_dvd 2 j
-        refine (Int.modEq_iff_dvd.mpr ?_).symm
-        have : S (2 : ℤ) (j + 1 + 1) - S 2 (j + 1) =
-            (S 2 (j + 1 + 1) - (-1) ^ (j + 1)) - (S 2 (j + 1) - (-1) ^ j) + 2 * (-(-1) ^ j) := by
-          ring
-        rw [this]
-        exact dvd_add (dvd_sub (by exact_mod_cast hA) (by exact_mod_cast hB)) (dvd_mul_right _ _)
-      have := per_mul h1 m.totient n (by omega)
-      rwa [mul_one] at this
-    · have h2 : ∀ k > fLoc 2 (m.factorization 2) 2,
-          S 2 (k + 2) ≡ S 2 k [ZMOD ((2 : ℕ) : ℤ) ^ m.factorization 2] := by
-        unfold fLoc
-        rw [if_pos ⟨by norm_num, by norm_num⟩]
-        exact period_two_of_dvd Nat.prime_two (by norm_num) (by norm_num) _
-      have h2d : 2 ∣ m.totient := by
-        refine dvd_trans ?_ hdvd
-        rw [Nat.totient_prime_pow Nat.prime_two (by omega)]
-        exact Dvd.dvd.mul_right (dvd_pow_self 2 (by omega)) _
-      obtain ⟨t, ht⟩ := h2d
-      rw [ht, mul_comm]
-      exact per_mul h2 t n (by omega)
-  · have hnd : ¬ (p : ℤ) ∣ 2 := fun h =>
-      hp2 ((Nat.prime_dvd_prime_iff_eq hpp Nat.prime_two).mp
-        (by have := Int.natCast_dvd.mp h; simpa using this))
-    obtain ⟨t, ht⟩ := hdvd
-    rw [ht, mul_comm]
-    exact per_mul (local_of_not_dvd hpp hnd _) t n (by omega)
-
 /-! ### A340883 conjecture 2) -/
-
-/-- The period of A340883 modulo $m$: the least $L \ge 1$ with $a(n + L) \equiv a(n) \pmod m$
-for all large $n$. -/
-noncomputable def period (m : ℕ) : ℕ :=
-  sInf {L : ℕ | 1 ≤ L ∧ ∃ n₀, ∀ n > n₀, a (n + L) ≡ a n [ZMOD m]}
-
-/-- The eventual periods of A340883 modulo `m`. -/
-def EP (m : ℕ) : Set ℕ :=
-  {L : ℕ | 1 ≤ L ∧ ∃ n₀, ∀ n > n₀, a (n + L) ≡ a n [ZMOD m]}
-
-lemma period_mem {m : ℕ} (hm : 1 ≤ m) : period m ∈ EP m :=
-  Nat.sInf_mem ⟨m.totient, Nat.totient_pos.mpr (by omega), prePeriod 1 m, a_period_totient m hm⟩
-
-/-- Lemma 0, first part: the eventual periods are the multiples of the least one. -/
-lemma mem_EP_iff {m : ℕ} (hm : 1 ≤ m) {L : ℕ} (hL : 1 ≤ L) :
-    L ∈ EP m ↔ period m ∣ L := by
-  obtain ⟨hP1, n₁, hP⟩ := period_mem hm
-  constructor
-  · rintro ⟨-, n₂, hL'⟩
-    by_contra hnd
-    have hr : L % period m ≠ 0 := fun h0 => hnd (Nat.dvd_of_mod_eq_zero h0)
-    have hmem : L % period m ∈ EP m := by
-      refine ⟨Nat.pos_of_ne_zero hr, n₁ + n₂, fun n hn => ?_⟩
-      have e1 := per_mul hP (L / period m) (n + L % period m) (by omega)
-      rw [add_assoc, Nat.mod_add_div'] at e1
-      exact e1.symm.trans (hL' n (by omega))
-    exact absurd (Nat.sInf_le hmem) (not_le.mpr (Nat.mod_lt L (by omega)))
-  · rintro ⟨t, rfl⟩
-    refine ⟨hL, n₁, ?_⟩
-    rw [mul_comm]
-    exact per_mul hP t
-
-lemma mem_EP_mul_iff {m₁ m₂ : ℕ} (h : m₁.Coprime m₂) {L : ℕ} :
-    L ∈ EP (m₁ * m₂) ↔ L ∈ EP m₁ ∧ L ∈ EP m₂ := by
-  constructor
-  · rintro ⟨hL, n₀, hn⟩
-    refine ⟨⟨hL, n₀, fun n h' => (hn n h').of_dvd ?_⟩,
-      ⟨hL, n₀, fun n h' => (hn n h').of_dvd ?_⟩⟩
-    · push_cast; exact dvd_mul_right _ _
-    · push_cast; exact dvd_mul_left _ _
-  · rintro ⟨⟨hL, n₁, h₁⟩, ⟨-, n₂, h₂⟩⟩
-    refine ⟨hL, n₁ + n₂, fun n hn => ?_⟩
-    rw [Nat.cast_mul]
-    exact (Int.modEq_and_modEq_iff_modEq_mul (by simpa using h)).mp
-      ⟨h₁ n (by omega), h₂ n (by omega)⟩
-
-lemma period_one : period 1 = 1 := by
-  have h1 : 1 ∈ EP 1 := ⟨le_rfl, 0, fun n _ => by rw [Nat.cast_one]; exact Int.modEq_one⟩
-  exact le_antisymm (Nat.sInf_le h1) (period_mem le_rfl).1
 
 end OeisA340882
 

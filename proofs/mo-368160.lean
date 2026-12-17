@@ -4,31 +4,6 @@ namespace OMA.S_mo_368160
 
 open MonoidAlgebra
 
-/-- A subgroup which is a group retract of the ambient group does inherit
-the normal complement property. -/
-theorem hasRetraction_of_retract {F G H : Type*} [Field F] [Group G] [Group H]
-    (i : H →* G) (r : G →* H) (hr : ∀ t, r (i t) = t)
-    (hG : HasRetraction F G) : HasRetraction F H := by
-  obtain ⟨f, hf⟩ := hG
-  let m := mapDomainAlgHom F F i
-  have hm (z : MonoidAlgebra F H) : augmentation F G (m z) = augmentation F H z := by
-    induction z using induction_linear with
-    | zero => simp
-    | add _ _ h₁ h₂ => simp [h₁, h₂]
-    | single g c => simp [m, augmentation]
-  let s := (Units.map m.toMonoidHom).comp (normalizedUnits F H).subtype
-  let n := s.codRestrict (normalizedUnits F G) (fun u => by
-    apply Units.ext
-    exact (hm (u.val : MonoidAlgebra F H)).trans (congrArg Units.val u.property))
-  refine ⟨r.comp (f.comp n), fun t => ?_⟩
-  have ht : n (basisUnits F H t) = basisUnits F G (i t) := by
-    apply Subtype.ext
-    apply Units.ext
-    change m (single t 1) = single (i t) 1
-    simp [m]
-  change r (f (n (basisUnits F H t))) = t
-  rw [ht, hf, hr]
-
 private abbrev K := ZMod 2
 private abbrev D := DihedralGroup 8
 private abbrev R := MonoidAlgebra K D

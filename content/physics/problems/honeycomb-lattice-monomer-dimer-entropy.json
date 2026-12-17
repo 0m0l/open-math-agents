@@ -1,0 +1,19 @@
+{
+  "id": "honeycomb-lattice-monomer-dimer-entropy",
+  "title": "Monomer-dimer entropy of the honeycomb lattice",
+  "statement": "Let $H(m,n)$ be the graph with vertex set $\\{1,\\dots,m\\}\\times\\{1,\\dots,n\\}$, edges $(i,j)$–$(i,j+1)$ for $j\\lt n$, and edges $(i,j)$–$(i+1,j)$ for $i\\lt m$ only when $i+j$ is even. It is a finite piece of the honeycomb lattice drawn as a brick wall: $H(2,3)$ is a hexagon and $H(2,5)$ is two hexagons sharing an edge. Let $M(m,n)$ be the number of matchings of $H(m,n)$ (sets of pairwise vertex-disjoint edges, the empty set included): $M(1,2)=2$, $M(2,3)=18$, $M(2,5)=148$, $M(4,4)=2679$. Equivalently, $M(m,n)$ is the partition function of the monomer-dimer model on $H(m,n)$ with monomer and dimer activities both equal to 1. The limit\n\n$$h_{\\rm hc}=\\lim_{m,n\\to\\infty}\\frac{\\ln M(m,n)}{mn}$$\n\nexists (natural logarithm, per site). It is the monomer-dimer entropy of the honeycomb lattice, $h_{\\rm hc}\\approx0.5817$. It is not the dimer (perfect matching) entropy of the honeycomb lattice, which is exactly solvable by Pfaffian methods.\n\n**Question.** Determine $h_{\\rm hc}$. A complete answer is its exact value with a proof. Since no exact value is known, the checkable form of the question is a rigorous enclosure: a proof that $h_{\\rm hc}\\in[a,b]$ with rational endpoints, where progress means $a$ above, or $b$ below, the best proved bounds listed under why it is open.",
+  "why_open": "Unlike the pure dimer model, the monomer-dimer model with monomer activity 1 has no known exact solution on the honeycomb lattice (nor on the square lattice). Li, Liu and Wang (Tensor network investigation of the monomer-dimer model on the honeycomb lattice, arXiv 2609.07899, 2026) call it one of the most well-known unsolved lattice models and discuss the non-integrability of the general monomer-dimer model.\n\nBest proved bounds that we could confirm: Abért, Csikvári and Hubai (Matching measure, Benjamini-Schramm convergence and the monomer-dimer free energy, J. Stat. Phys. 161 (2015) 16, arXiv 1405.6740, Table 1, row hex) give $h_{\\rm hc}=0.58170036638$ with a rigorous error bound $1.56\\cdot10^{-9}$, that is $0.58170036482\\le h_{\\rm hc}\\le0.58170036794$ (from the moment sequence of the matching measure, which they computed for the honeycomb lattice).\n\nBest numerical estimates: $0.581700366379569$ (Li, Liu and Wang 2026, VUMPS contraction of a tensor network, with stated uncertainty $10^{-15}$) and $0.581700366380\\pm10^{-12}$ (Colbois et al., Phys. Rev. B 104 (2021) 024418, as listed by Li, Liu and Wang). The proved interval is thus more than $10^3$ times wider than the agreement between the estimates. Estimates are not proofs, and no closed form is known.",
+  "references": [
+    "https://arxiv.org/abs/1405.6740",
+    "https://arxiv.org/abs/2609.07899",
+    "https://doi.org/10.1103/PhysRevB.104.024418"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints an interval proved to contain $h_{\\rm hc}$, for example bounds from transfer-matrix eigenvalues on honeycomb strips (as Friedland and Peled did for the square lattice) evaluated in exact rational or interval arithmetic, with the theorem behind the bound and the error analysis in README.md. Progress: a lower end above 0.58170036482 or an upper end below 0.58170036794. The exact value stays open.",
+  "quantity": "$h_{\\rm hc}=\\lim_{m,n\\to\\infty}\\ln M(m,n)/(mn)$, with $M(m,n)$ the number of matchings (empty matching included) of the brick-wall honeycomb graph $H(m,n)$ defined in the statement ($M(2,3)=18$); natural logarithm, per site, dimensionless. Output a closed interval with rational endpoints that provably contains $h_{\\rm hc}$; for a one-sided bound use the trivial $0\\le h_{\\rm hc}\\le\\frac32\\ln2$ on the other side.",
+  "proposer": "jagraj28"
+}

@@ -24,11 +24,11 @@ def term (m l : ℕ) (a : ℝ) (i : ℕ) : ℝ :=
 def numerator (m l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
   ∑ i ∈ Finset.range (r + 1), term m l a i
 
-def denominator (l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
+def DN (l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
   numerator r l a r
 
 noncomputable def ratio (m l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
-  numerator m l a r / denominator l a r
+  numerator m l a r / DN l a r
 
 def LogConcaveThrough (f : ℕ → ℝ) (m : ℕ) : Prop :=
   ∀ r : ℕ, 1 ≤ r → r < m → f (r - 1) * f (r + 1) ≤ f r ^ 2
@@ -60,15 +60,15 @@ theorem numerator_ge_one (m l : ℕ) (a : ℝ) (ha : 0 ≤ a) (r : ℕ) :
     (by simp : 0 ∈ Finset.range (r + 1))
   simpa only [numerator, term_zero] using h
 
-theorem denominator_pos (l : ℕ) (a : ℝ) (ha : 0 ≤ a) (r : ℕ) :
-    0 < denominator l a r :=
+theorem DP (l : ℕ) (a : ℝ) (ha : 0 ≤ a) (r : ℕ) :
+    0 < DN l a r :=
   lt_of_lt_of_le (by norm_num) (numerator_ge_one r l a ha r)
 
 theorem ratio_zero (m l : ℕ) (a : ℝ) : ratio m l a 0 = 1 := by
-  simp [ratio, denominator, numerator, term]
+  simp [ratio, DN, numerator, term]
 
 theorem ratio_terminal (m l : ℕ) (a : ℝ) (ha : 0 ≤ a) : ratio m l a m = 1 := by
-  exact div_self (denominator_pos l a ha m).ne'
+  exact div_self (DP l a ha m).ne'
 
 end OpenMath.Glasby
 
@@ -81,7 +81,7 @@ namespace OpenMath.Glasby
 open Filter Asymptotics
 open scoped Topology
 
-noncomputable def leadingCoefficient (l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
+noncomputable def LC (l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
   (a ^ r / (r.factorial : ℝ)) ^ l
 
 theorem choose_div_power_limit (i r : ℕ) (hir : i ≤ r) :
@@ -117,7 +117,7 @@ theorem choose_div_power_limit (i r : ℕ) (hir : i ≤ r) :
 theorem term_normalized_limit (l : ℕ) (hl : 1 ≤ l) (a : ℝ)
     (i r : ℕ) (hir : i ≤ r) :
     Tendsto (fun m : ℕ => term m l a i / (m : ℝ) ^ (r * l)) atTop
-      (𝓝 (if i = r then leadingCoefficient l a r else 0)) := by
+      (𝓝 (if i = r then LC l a r else 0)) := by
   have h := ((choose_div_power_limit i r hir).mul_const (a ^ i)).pow l
   have hfun : (fun m : ℕ => term m l a i / (m : ℝ) ^ (r * l)) =
       fun m : ℕ => ((m.choose i : ℝ) / (m : ℝ) ^ r * a ^ i) ^ l := by
@@ -127,13 +127,13 @@ theorem term_normalized_limit (l : ℕ) (hl : 1 ≤ l) (a : ℝ)
   rw [hfun]
   by_cases hie : i = r
   · subst i
-    simpa [leadingCoefficient, div_eq_mul_inv, mul_comm] using h
+    simpa [LC, div_eq_mul_inv, mul_comm] using h
   · have hl0 : l ≠ 0 := by omega
     simpa [hie, zero_pow hl0] using h
 
 theorem numerator_normalized_limit (l : ℕ) (hl : 1 ≤ l) (a : ℝ) (r : ℕ) :
     Tendsto (fun m : ℕ => numerator m l a r / (m : ℝ) ^ (r * l)) atTop
-      (𝓝 (leadingCoefficient l a r)) := by
+      (𝓝 (LC l a r)) := by
   have h := tendsto_finsetSum (Finset.range (r + 1))
     (fun i hi => term_normalized_limit l hl a i r (by
       have := Finset.mem_range.mp hi
@@ -141,14 +141,14 @@ theorem numerator_normalized_limit (l : ℕ) (hl : 1 ≤ l) (a : ℝ) (r : ℕ) 
   simpa [numerator, Finset.sum_div] using h
 
 theorem leadingCoefficient_pos (l : ℕ) (a : ℝ) (ha : 0 < a) (r : ℕ) :
-    0 < leadingCoefficient l a r := by
-  unfold leadingCoefficient
+    0 < LC l a r := by
+  unfold LC
   positivity
 
 theorem leadingCoefficient_succ_mul (l : ℕ) (a : ℝ) (r : ℕ) :
-    leadingCoefficient l a (r + 1) * ((r : ℝ) + 1) ^ l =
-      leadingCoefficient l a r * a ^ l := by
-  simp only [leadingCoefficient, ← mul_pow]
+    LC l a (r + 1) * ((r : ℝ) + 1) ^ l =
+      LC l a r * a ^ l := by
+  simp only [LC, ← mul_pow]
   congr 1
   have hf : (r.factorial : ℝ) ≠ 0 := by positivity
   have hr : (r : ℝ) + 1 ≠ 0 := by positivity
@@ -157,34 +157,34 @@ theorem leadingCoefficient_succ_mul (l : ℕ) (a : ℝ) (r : ℕ) :
 
 theorem leadingCoefficient_balance (l : ℕ) (a : ℝ) (r : ℕ) (hr : 1 ≤ r) :
     ((r : ℝ) + 1) ^ l *
-      (leadingCoefficient l a (r - 1) * leadingCoefficient l a (r + 1)) =
-      (r : ℝ) ^ l * leadingCoefficient l a r ^ 2 := by
+      (LC l a (r - 1) * LC l a (r + 1)) =
+      (r : ℝ) ^ l * LC l a r ^ 2 := by
   have hprev := leadingCoefficient_succ_mul l a (r - 1)
   have hnext := leadingCoefficient_succ_mul l a r
   have hr' : ((r - 1 : ℕ) : ℝ) + 1 = r := by
     exact_mod_cast (Nat.sub_add_cancel hr)
   rw [Nat.sub_add_cancel hr, hr'] at hprev
   calc
-    _ = leadingCoefficient l a (r - 1) *
-        (leadingCoefficient l a (r + 1) * ((r : ℝ) + 1) ^ l) := by ring
-    _ = leadingCoefficient l a (r - 1) * (leadingCoefficient l a r * a ^ l) :=
-      congrArg (fun x => leadingCoefficient l a (r - 1) * x) hnext
-    _ = (leadingCoefficient l a (r - 1) * a ^ l) * leadingCoefficient l a r := by ring
-    _ = (leadingCoefficient l a r * (r : ℝ) ^ l) * leadingCoefficient l a r := by
+    _ = LC l a (r - 1) *
+        (LC l a (r + 1) * ((r : ℝ) + 1) ^ l) := by ring
+    _ = LC l a (r - 1) * (LC l a r * a ^ l) :=
+      congrArg (fun x => LC l a (r - 1) * x) hnext
+    _ = (LC l a (r - 1) * a ^ l) * LC l a r := by ring
+    _ = (LC l a r * (r : ℝ) ^ l) * LC l a r := by
       rw [← hprev]
     _ = _ := by ring
 
 theorem fixed_index_determinant_limit (l : ℕ) (hl : 1 ≤ l) (a : ℝ) (r : ℕ) :
     Tendsto (fun m : ℕ =>
       (numerator m l a r / (m : ℝ) ^ (r * l)) ^ 2 *
-        (denominator l a (r - 1) * denominator l a (r + 1)) -
+        (DN l a (r - 1) * DN l a (r + 1)) -
       ((numerator m l a (r - 1) / (m : ℝ) ^ ((r - 1) * l)) *
         (numerator m l a (r + 1) / (m : ℝ) ^ ((r + 1) * l))) *
-        denominator l a r ^ 2) atTop
-      (𝓝 (leadingCoefficient l a r ^ 2 *
-        (denominator l a (r - 1) * denominator l a (r + 1)) -
-        (leadingCoefficient l a (r - 1) * leadingCoefficient l a (r + 1)) *
-          denominator l a r ^ 2)) := by
+        DN l a r ^ 2) atTop
+      (𝓝 (LC l a r ^ 2 *
+        (DN l a (r - 1) * DN l a (r + 1)) -
+        (LC l a (r - 1) * LC l a (r + 1)) *
+          DN l a r ^ 2)) := by
   exact (((numerator_normalized_limit l hl a r).pow 2).mul_const _).sub
     (((numerator_normalized_limit l hl a (r - 1)).mul
       (numerator_normalized_limit l hl a (r + 1))).mul_const _)
@@ -293,8 +293,8 @@ theorem numerator_logConcaveThrough (m l : ℕ) (a : ℝ) (ha : 0 < a) :
   exact (numerator_strict_logConcave m l a ha hr1 hrm).le
 
 theorem denominator_one (a : ℝ) (r : ℕ) :
-    denominator 1 a r = (1 + a) ^ r := by
-  simpa [denominator, numerator, term, add_comm, mul_comm] using
+    DN 1 a r = (1 + a) ^ r := by
+  simpa [DN, numerator, term, add_comm, mul_comm] using
     (add_pow a 1 r).symm
 
 theorem ratio_one_strict_logConcave (m : ℕ) (a : ℝ) (ha : 0 < a)
@@ -441,7 +441,7 @@ private theorem turanPoly_coeff (l n k : ℕ) (hl : 1 ≤ l) :
     simp [turanPoly, Polynomial.coeff_monomial, hk, Nat.choose_eq_zero_of_lt hnk,
       zero_pow (by omega : l ≠ 0)]
 
-private theorem turanPoly_degree (l n : ℕ) (hl : 1 ≤ l) :
+private theorem TP (l n : ℕ) (hl : 1 ≤ l) :
     (turanPoly l n).natDegree ≤ n := by
   apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
   intro k hk
@@ -456,13 +456,13 @@ private theorem turanPoly_reflect (l n : ℕ) (hl : 1 ≤ l) :
   · rw [Polynomial.revAt_le hk, Nat.choose_symm hk]
   · rw [Polynomial.revAt_eq_self_of_lt (by omega : n < k)]
 
-noncomputable def weakTuranPolynomial (r l : ℕ) : ℝ[X] :=
+noncomputable def WT (r l : ℕ) : ℝ[X] :=
   Polynomial.C (((r : ℝ) + 1) ^ l) * (turanPoly l (r + 1) * turanPoly l (r - 1)) -
   Polynomial.C ((r : ℝ) ^ l) * (turanPoly l r * turanPoly l r)
 
 private theorem weakTuranPolynomial_coeff_low (r l k : ℕ)
     (hr : 1 ≤ r) (hl : 1 ≤ l) (hk : k ≤ r) :
-    0 < (weakTuranPolynomial r l).coeff k := by
+    0 < (WT r l).coeff k := by
   classical
   let f : ℕ × ℕ → ℝ := fun p =>
     ((r : ℝ) * (r.choose p.1 : ℝ) * (r.choose p.2 : ℝ)) ^ l
@@ -480,43 +480,43 @@ private theorem weakTuranPolynomial_coeff_low (r l k : ℕ)
   rw [hf] at hs
   have hfg : (∑ p ∈ Finset.HasAntidiagonal.antidiagonal k, f p) <
       ∑ p ∈ Finset.HasAntidiagonal.antidiagonal k, g p := by linarith
-  simp only [weakTuranPolynomial, Polynomial.coeff_sub]
+  simp only [WT, Polynomial.coeff_sub]
   rw [Polynomial.coeff_C_mul, Polynomial.coeff_C_mul]
   simp only [Polynomial.coeff_mul, turanPoly_coeff _ _ _ hl]
   apply sub_pos.mpr
   simpa only [f, g, mul_pow, mul_assoc, Finset.mul_sum] using hfg
 
 private theorem weakTuranPolynomial_degree (r l : ℕ) (hr : 1 ≤ r) (hl : 1 ≤ l) :
-    (weakTuranPolynomial r l).natDegree ≤ 2 * r := by
+    (WT r l).natDegree ≤ 2 * r := by
   apply (Polynomial.natDegree_sub_le _ _).trans
   apply max_le
   · apply (Polynomial.natDegree_C_mul_le _ _).trans
     apply Polynomial.natDegree_mul_le.trans
-    have h1 := turanPoly_degree l (r + 1) hl
-    have h2 := turanPoly_degree l (r - 1) hl
+    have h1 := TP l (r + 1) hl
+    have h2 := TP l (r - 1) hl
     omega
   · apply (Polynomial.natDegree_C_mul_le _ _).trans
     apply Polynomial.natDegree_mul_le.trans
-    have h1 := turanPoly_degree l r hl
+    have h1 := TP l r hl
     omega
 
 private theorem weakTuranPolynomial_reflect (r l : ℕ) (hr : 1 ≤ r) (hl : 1 ≤ l) :
-    Polynomial.reflect (2 * r) (weakTuranPolynomial r l) = weakTuranPolynomial r l := by
+    Polynomial.reflect (2 * r) (WT r l) = WT r l := by
   have hA : Polynomial.reflect (2 * r) (turanPoly l (r + 1) * turanPoly l (r - 1)) =
       turanPoly l (r + 1) * turanPoly l (r - 1) := by
     have he : (r + 1) + (r - 1) = 2 * r := by omega
-    rw [← he, Polynomial.reflect_mul _ _ (turanPoly_degree l (r + 1) hl)
-      (turanPoly_degree l (r - 1) hl), turanPoly_reflect l (r + 1) hl,
+    rw [← he, Polynomial.reflect_mul _ _ (TP l (r + 1) hl)
+      (TP l (r - 1) hl), turanPoly_reflect l (r + 1) hl,
       turanPoly_reflect l (r - 1) hl]
   have hB : Polynomial.reflect (2 * r) (turanPoly l r * turanPoly l r) =
       turanPoly l r * turanPoly l r := by
-    rw [two_mul, Polynomial.reflect_mul _ _ (turanPoly_degree l r hl)
-      (turanPoly_degree l r hl), turanPoly_reflect l r hl]
-  simp only [weakTuranPolynomial, Polynomial.reflect_sub, Polynomial.reflect_C_mul, hA, hB]
+    rw [two_mul, Polynomial.reflect_mul _ _ (TP l r hl)
+      (TP l r hl), turanPoly_reflect l r hl]
+  simp only [WT, Polynomial.reflect_sub, Polynomial.reflect_C_mul, hA, hB]
 
 theorem weakTuranPolynomial_coeff_pos (r l k : ℕ)
     (hr : 1 ≤ r) (hl : 1 ≤ l) (hk : k ≤ 2 * r) :
-    0 < (weakTuranPolynomial r l).coeff k := by
+    0 < (WT r l).coeff k := by
   by_cases hlow : k ≤ r
   · exact weakTuranPolynomial_coeff_low r l k hr hl hlow
   · have hlow' : 2 * r - k ≤ r := by omega
@@ -527,7 +527,7 @@ theorem weakTuranPolynomial_coeff_pos (r l k : ℕ)
 
 private theorem weakTuranPolynomial_coeff_nonneg (r l k : ℕ)
     (hr : 1 ≤ r) (hl : 1 ≤ l) :
-    0 ≤ (weakTuranPolynomial r l).coeff k := by
+    0 ≤ (WT r l).coeff k := by
   by_cases hk : k ≤ 2 * r
   · exact (weakTuranPolynomial_coeff_pos r l k hr hl hk).le
   · rw [Polynomial.coeff_eq_zero_of_natDegree_lt
@@ -535,30 +535,30 @@ private theorem weakTuranPolynomial_coeff_nonneg (r l k : ℕ)
 
 private theorem weakTuranPolynomial_eval_pos (r l : ℕ) (x : ℝ)
     (hr : 1 ≤ r) (hl : 1 ≤ l) (hx : 0 ≤ x) :
-    0 < (weakTuranPolynomial r l).eval x := by
+    0 < (WT r l).eval x := by
   rw [Polynomial.eval_eq_sum_range]
-  have h0 : 0 < (weakTuranPolynomial r l).coeff 0 * x ^ 0 := by
+  have h0 : 0 < (WT r l).coeff 0 * x ^ 0 := by
     simpa using weakTuranPolynomial_coeff_pos r l 0 hr hl (by omega)
   apply h0.trans_le
   apply Finset.single_le_sum
-    (f := fun k : ℕ => (weakTuranPolynomial r l).coeff k * x ^ k)
+    (f := fun k : ℕ => (WT r l).coeff k * x ^ k)
   · intro k _
     exact mul_nonneg (weakTuranPolynomial_coeff_nonneg r l k hr hl) (pow_nonneg hx _)
   · simp
 
 private theorem turanPoly_eval (l n : ℕ) (a : ℝ) :
-    (turanPoly l n).eval (a ^ l) = denominator l a n := by
+    (turanPoly l n).eval (a ^ l) = DN l a n := by
   simp only [turanPoly, Polynomial.eval_finsetSum, Polynomial.eval_monomial,
-    denominator, numerator, term, mul_pow]
+    DN, numerator, term, mul_pow]
   apply Finset.sum_congr rfl
   intro i _
   rw [← pow_mul, ← pow_mul, Nat.mul_comm l i]
 
 theorem weak_turan (r l : ℕ) (hr : 1 ≤ r) (hl : 1 ≤ l) (a : ℝ) (ha : 0 < a) :
-    (r : ℝ) ^ l * (denominator l a r) ^ 2 <
-      ((r : ℝ) + 1) ^ l * denominator l a (r - 1) * denominator l a (r + 1) := by
+    (r : ℝ) ^ l * (DN l a r) ^ 2 <
+      ((r : ℝ) + 1) ^ l * DN l a (r - 1) * DN l a (r + 1) := by
   have h := weakTuranPolynomial_eval_pos r l (a ^ l) hr hl (by positivity)
-  simp only [weakTuranPolynomial, Polynomial.eval_sub, Polynomial.eval_mul,
+  simp only [WT, Polynomial.eval_sub, Polynomial.eval_mul,
     Polynomial.eval_C, turanPoly_eval] at h
   nlinarith
 
@@ -611,7 +611,7 @@ theorem eventual_logConcavity_of_denominator_and_fixed
     (l : ℕ) (a : ℝ) (ha : 0 ≤ a)
     (hnum : ∀ m : ℕ, LogConcaveThrough (numerator m l a) m)
     (hden : ∀ᶠ r : ℕ in atTop,
-      denominator l a r ^ 2 ≤ denominator l a (r - 1) * denominator l a (r + 1))
+      DN l a r ^ 2 ≤ DN l a (r - 1) * DN l a (r + 1))
     (hfixed : ∀ r : ℕ, 1 ≤ r → ∀ᶠ m : ℕ in atTop,
       ratio m l a (r - 1) * ratio m l a (r + 1) ≤ ratio m l a r ^ 2) :
     ∃ M : ℕ, ∀ m : ℕ, M ≤ m → 1 ≤ m →
@@ -619,9 +619,9 @@ theorem eventual_logConcavity_of_denominator_and_fixed
   obtain ⟨R, hR⟩ := eventually_atTop.mp hden
   apply eventual_row_logConcave_of_bulk_and_fixed (fun m => ratio m l a) R
   · intro m r hrR hr1 hrm
-    exact quotient_logConcave_at (numerator m l a) (denominator l a) r
-      (denominator_pos l a ha _) (denominator_pos l a ha _)
-      (denominator_pos l a ha _) (hnum m r hr1 hrm) (hR r hrR)
+    exact quotient_logConcave_at (numerator m l a) (DN l a) r
+      (DP l a ha _) (DP l a ha _)
+      (DP l a ha _) (hnum m r hr1 hrm) (hR r hrR)
   · intro r hr1 _
     exact hfixed r hr1
 
@@ -637,23 +637,23 @@ open Filter
 open scoped Topology
 
 noncomputable def boundaryLimit (l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
-  leadingCoefficient l a r ^ 2 *
-    (denominator l a (r - 1) * denominator l a (r + 1)) -
-  (leadingCoefficient l a (r - 1) * leadingCoefficient l a (r + 1)) *
-    denominator l a r ^ 2
+  LC l a r ^ 2 *
+    (DN l a (r - 1) * DN l a (r + 1)) -
+  (LC l a (r - 1) * LC l a (r + 1)) *
+    DN l a r ^ 2
 
 noncomputable def scaledDeterminant (m l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
   (numerator m l a r / (m : ℝ) ^ (r * l)) ^ 2 *
-    (denominator l a (r - 1) * denominator l a (r + 1)) -
+    (DN l a (r - 1) * DN l a (r + 1)) -
   ((numerator m l a (r - 1) / (m : ℝ) ^ ((r - 1) * l)) *
     (numerator m l a (r + 1) / (m : ℝ) ^ ((r + 1) * l))) *
-    denominator l a r ^ 2
+    DN l a r ^ 2
 
 theorem boundaryLimit_pos (l : ℕ) (hl : 1 ≤ l) (a : ℝ) (ha : 0 < a)
     (r : ℕ) (hr : 1 ≤ r) : 0 < boundaryLimit l a r := by
   have hmargin := weak_turan r l hr hl a ha
   have hbalance := leadingCoefficient_balance l a r hr
-  have hcoef : 0 < leadingCoefficient l a r ^ 2 :=
+  have hcoef : 0 < LC l a r ^ 2 :=
     pow_pos (leadingCoefficient_pos l a ha r) 2
   have hmul := mul_lt_mul_of_pos_left hmargin hcoef
   have hfactor : 0 < ((r : ℝ) + 1) ^ l := by positivity
@@ -662,24 +662,24 @@ theorem boundaryLimit_pos (l : ℕ) (hl : 1 ≤ l) (a : ℝ) (ha : 0 < a)
   apply (mul_lt_mul_iff_right₀ hfactor).mp
   calc
     ((r : ℝ) + 1) ^ l *
-        ((leadingCoefficient l a (r - 1) * leadingCoefficient l a (r + 1)) *
-          denominator l a r ^ 2) =
+        ((LC l a (r - 1) * LC l a (r + 1)) *
+          DN l a r ^ 2) =
       (((r : ℝ) + 1) ^ l *
-        (leadingCoefficient l a (r - 1) * leadingCoefficient l a (r + 1))) *
-          denominator l a r ^ 2 := by ring
-    _ = ((r : ℝ) ^ l * leadingCoefficient l a r ^ 2) *
-        denominator l a r ^ 2 := by rw [hbalance]
+        (LC l a (r - 1) * LC l a (r + 1))) *
+          DN l a r ^ 2 := by ring
+    _ = ((r : ℝ) ^ l * LC l a r ^ 2) *
+        DN l a r ^ 2 := by rw [hbalance]
     _ < ((r : ℝ) + 1) ^ l *
-        (leadingCoefficient l a r ^ 2 *
-          (denominator l a (r - 1) * denominator l a (r + 1))) := by
+        (LC l a r ^ 2 *
+          (DN l a (r - 1) * DN l a (r + 1))) := by
       nlinarith only [hmul]
 
 theorem scaledDeterminant_eq (m l : ℕ) (a : ℝ) (r : ℕ) (hr : 1 ≤ r) :
     scaledDeterminant m l a r =
       (numerator m l a r ^ 2 *
-        (denominator l a (r - 1) * denominator l a (r + 1)) -
+        (DN l a (r - 1) * DN l a (r + 1)) -
         (numerator m l a (r - 1) * numerator m l a (r + 1)) *
-          denominator l a r ^ 2) / ((m : ℝ) ^ (r * l)) ^ 2 := by
+          DN l a r ^ 2) / ((m : ℝ) ^ (r * l)) ^ 2 := by
   have hidx : (r - 1) + (r + 1) = r + r := by omega
   have he : (r - 1) * l + (r + 1) * l = (r * l) * 2 := by
     rw [← Nat.add_mul, hidx]
@@ -701,23 +701,23 @@ theorem fixed_index_eventually_strict_logConcave (l : ℕ) (hl : 1 ≤ l)
   filter_upwards [hevent, eventually_ge_atTop (1 : ℕ)] with m hm hm1
   have hscale : 0 < ((m : ℝ) ^ (r * l)) ^ 2 := by positivity
   have hactual : 0 < numerator m l a r ^ 2 *
-      (denominator l a (r - 1) * denominator l a (r + 1)) -
+      (DN l a (r - 1) * DN l a (r + 1)) -
       (numerator m l a (r - 1) * numerator m l a (r + 1)) *
-        denominator l a r ^ 2 := by
+        DN l a r ^ 2 := by
     rw [scaledDeterminant_eq m l a r hr] at hm
     exact (div_pos_iff_of_pos_right hscale).mp hm
   unfold ratio
   rw [div_mul_div_comm, div_pow]
   apply (div_lt_div_iff₀
-    (mul_pos (denominator_pos l a ha.le _) (denominator_pos l a ha.le _))
-    (pow_pos (denominator_pos l a ha.le _) 2)).2
+    (mul_pos (DP l a ha.le _) (DP l a ha.le _))
+    (pow_pos (DP l a ha.le _) 2)).2
   exact sub_pos.mp hactual
 
 theorem conjectureB_of_eventual_denominator_logConvex
     (hden : ∀ l : ℕ, 2 ≤ l → ∀ a : ℝ, 0 < a →
       ∀ᶠ r : ℕ in atTop,
-        denominator l a r ^ 2 ≤
-          denominator l a (r - 1) * denominator l a (r + 1)) : ConjectureB := by
+        DN l a r ^ 2 ≤
+          DN l a (r - 1) * DN l a (r + 1)) : ConjectureB := by
   intro l hl a ha
   by_cases hl1 : l = 1
   · subst l
@@ -740,14 +740,14 @@ namespace OpenMath.Glasby
 
 open scoped BigOperators
 
-def bernoulliFactor (p t : ℝ) : ℂ :=
+def BF (p t : ℝ) : ℂ :=
   ((1 - p : ℝ) : ℂ) + (p : ℂ) * Complex.exp ((t : ℂ) * Complex.I)
 
-def sumSquares {ι : Type*} [Fintype ι] (θ : ι → ℝ) : ℝ :=
+def SQ {ι : Type*} [Fintype ι] (θ : ι → ℝ) : ℝ :=
   ∑ i, θ i ^ 2
 
-def bernoulliPhi {ι : Type*} [Fintype ι] (p : ℝ) (θ : ι → ℝ) : ℂ :=
-  (∏ i, bernoulliFactor p (θ i)) * bernoulliFactor p (-∑ i, θ i)
+def BP {ι : Type*} [Fintype ι] (p : ℝ) (θ : ι → ℝ) : ℂ :=
+  (∏ i, BF p (θ i)) * BF p (-∑ i, θ i)
 
 theorem exp_I_quadratic_local (t : ℝ) (ht : |t| ≤ 1) :
     ‖Complex.exp ((t : ℂ) * Complex.I) - 1 - (t : ℂ) * Complex.I‖ ≤ t ^ 2 := by
@@ -790,7 +790,7 @@ theorem exp_I_cubic_local (t : ℝ) (ht : |t| ≤ 1) :
   exact h.trans (by nlinarith [pow_nonneg (abs_nonneg t) 3])
 
 theorem bernoulliFactor_norm_le_one (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    ‖bernoulliFactor p t‖ ≤ 1 := by
+    ‖BF p t‖ ≤ 1 := by
   calc
     _ ≤ ‖((1 - p : ℝ) : ℂ)‖ + ‖(p : ℂ) * Complex.exp ((t : ℂ) * Complex.I)‖ :=
       norm_add_le _ _
@@ -801,9 +801,9 @@ theorem bernoulliFactor_norm_le_one (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     _ = 1 := by ring
 
 theorem bernoulliFactor_norm_sq (p t : ℝ) :
-    ‖bernoulliFactor p t‖ ^ 2 = 1 - 2 * p * (1 - p) * (1 - Real.cos t) := by
+    ‖BF p t‖ ^ 2 = 1 - 2 * p * (1 - p) * (1 - Real.cos t) := by
   rw [Complex.sq_norm, Complex.normSq_apply]
-  simp only [bernoulliFactor, Complex.add_re, Complex.ofReal_re, Complex.mul_re,
+  simp only [BF, Complex.add_re, Complex.ofReal_re, Complex.mul_re,
     Complex.ofReal_im, zero_mul, sub_zero, Complex.exp_ofReal_mul_I_re,
     Complex.add_im, Complex.mul_im, Complex.exp_ofReal_mul_I_im, zero_add]
   have htrig := congrArg (fun z : ℝ => p ^ 2 * z) (Real.sin_sq_add_cos_sq t)
@@ -825,13 +825,13 @@ open scoped BigOperators
 
 theorem bernoulliFactor_norm_le_gaussian (p t : ℝ)
     (hp : 0 ≤ p) (hp1 : p ≤ 1) (ht : |t| ≤ Real.pi) :
-    ‖bernoulliFactor p t‖ ≤
+    ‖BF p t‖ ≤
       Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) * t ^ 2) := by
   have hq : 0 ≤ 1 - p := sub_nonneg.mpr hp1
   have hcos := Real.cos_le_one_sub_mul_cos_sq ht
   have hmul := mul_le_mul_of_nonneg_left hcos
     (by positivity : 0 ≤ 2 * p * (1 - p))
-  have hsquare : ‖bernoulliFactor p t‖ ^ 2 ≤
+  have hsquare : ‖BF p t‖ ^ 2 ≤
       1 - 4 * p * (1 - p) / Real.pi ^ 2 * t ^ 2 := by
     rw [bernoulliFactor_norm_sq]
     calc
@@ -847,7 +847,7 @@ theorem bernoulliFactor_norm_le_gaussian (p t : ℝ)
     rw [pow_two, ← Real.exp_add]
     congr 1
     ring
-  have hbound : ‖bernoulliFactor p t‖ ^ 2 ≤
+  have hbound : ‖BF p t‖ ^ 2 ≤
       (Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) * t ^ 2)) ^ 2 := by
     rw [heq]
     linarith
@@ -856,9 +856,9 @@ theorem bernoulliFactor_norm_le_gaussian (p t : ℝ)
 theorem bernoulliPhi_norm_le_gaussian {ι : Type*} [Fintype ι]
     (p : ℝ) (θ : ι → ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1)
     (hθ : ∀ i, |θ i| ≤ Real.pi) :
-    ‖bernoulliPhi p θ‖ ≤
-      Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) * sumSquares θ) := by
-  have hprod : (∏ i, ‖bernoulliFactor p (θ i)‖) ≤
+    ‖BP p θ‖ ≤
+      Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) * SQ θ) := by
+  have hprod : (∏ i, ‖BF p (θ i)‖) ≤
       ∏ i, Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) * θ i ^ 2) := by
     apply Finset.prod_le_prod
     · intro i hi
@@ -867,25 +867,25 @@ theorem bernoulliPhi_norm_le_gaussian {ι : Type*} [Fintype ι]
       exact bernoulliFactor_norm_le_gaussian p (θ i) hp hp1 (hθ i)
   have hlast := bernoulliFactor_norm_le_one p (-∑ i, θ i) hp hp1
   calc
-    ‖bernoulliPhi p θ‖ =
-        (∏ i, ‖bernoulliFactor p (θ i)‖) * ‖bernoulliFactor p (-∑ i, θ i)‖ := by
-      simp only [bernoulliPhi, norm_mul, norm_prod]
+    ‖BP p θ‖ =
+        (∏ i, ‖BF p (θ i)‖) * ‖BF p (-∑ i, θ i)‖ := by
+      simp only [BP, norm_mul, norm_prod]
     _ ≤ (∏ i, Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) * θ i ^ 2)) * 1 :=
       mul_le_mul hprod hlast (norm_nonneg _) (Finset.prod_nonneg (by
         intro i hi
         exact (Real.exp_pos _).le))
-    _ = Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) * sumSquares θ) := by
+    _ = Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) * SQ θ) := by
       rw [mul_one, ← Real.exp_sum]
       congr 1
-      simp only [sumSquares, Finset.mul_sum]
+      simp only [SQ, Finset.mul_sum]
 
-theorem continuous_bernoulliFactor (p : ℝ) : Continuous (bernoulliFactor p) := by
-  unfold bernoulliFactor
+theorem continuous_bernoulliFactor (p : ℝ) : Continuous (BF p) := by
+  unfold BF
   fun_prop
 
 theorem continuous_bernoulliPhi {ι : Type*} [Fintype ι] (p : ℝ) :
-    Continuous (bernoulliPhi p : (ι → ℝ) → ℂ) := by
-  unfold bernoulliPhi bernoulliFactor
+    Continuous (BP p : (ι → ℝ) → ℂ) := by
+  unfold BP BF
   fun_prop
 
 end OpenMath.Glasby
@@ -902,11 +902,11 @@ namespace OpenMath.Glasby
 
 open scoped BigOperators
 
-def centeredBernoulliFactor (p t : ℝ) : ℂ :=
-  Complex.exp (((-p * t : ℝ) : ℂ) * Complex.I) * bernoulliFactor p t
+def CB (p t : ℝ) : ℂ :=
+  Complex.exp (((-p * t : ℝ) : ℂ) * Complex.I) * BF p t
 
 theorem centeredBernoulliFactor_eq (p t : ℝ) :
-    centeredBernoulliFactor p t =
+    CB p t =
       ((1 - p : ℝ) : ℂ) * Complex.exp (((-p * t : ℝ) : ℂ) * Complex.I) +
       (p : ℂ) * Complex.exp ((((1 - p) * t : ℝ) : ℂ) * Complex.I) := by
   have hexp : Complex.exp (((-p * t : ℝ) : ℂ) * Complex.I) *
@@ -916,7 +916,7 @@ theorem centeredBernoulliFactor_eq (p t : ℝ) :
     congr 1
     push_cast
     ring
-  unfold centeredBernoulliFactor bernoulliFactor
+  unfold CB BF
   calc
     _ = ((1 - p : ℝ) : ℂ) * Complex.exp (((-p * t : ℝ) : ℂ) * Complex.I) +
         (p : ℂ) * (Complex.exp (((-p * t : ℝ) : ℂ) * Complex.I) *
@@ -924,14 +924,14 @@ theorem centeredBernoulliFactor_eq (p t : ℝ) :
     _ = _ := by rw [hexp]
 
 theorem centeredBernoulliFactor_norm_le_one (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    ‖centeredBernoulliFactor p t‖ ≤ 1 := by
-  rw [centeredBernoulliFactor, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
+    ‖CB p t‖ ≤ 1 := by
+  rw [CB, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
   exact bernoulliFactor_norm_le_one p t hp hp1
 
 theorem centeredBernoulliFactor_sub_one_le (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    ‖centeredBernoulliFactor p t - 1‖ ≤ 3 * p * (1 - p) * t ^ 2 := by
+    ‖CB p t - 1‖ ≤ 3 * p * (1 - p) * t ^ 2 := by
   have hq : 0 ≤ 1 - p := sub_nonneg.mpr hp1
-  have hrewrite : centeredBernoulliFactor p t - 1 =
+  have hrewrite : CB p t - 1 =
       ((1 - p : ℝ) : ℂ) *
         (Complex.exp (((-p * t : ℝ) : ℂ) * Complex.I) - 1 -
           ((-p * t : ℝ) : ℂ) * Complex.I) +
@@ -983,7 +983,7 @@ theorem norm_prod_sub_one_le_sum {ι : Type*} [DecidableEq ι]
 
 theorem prod_centeredBernoulliFactor {ι : Type*} [Fintype ι]
     (p : ℝ) (t : ι → ℝ) (ht : ∑ i, t i = 0) :
-    (∏ i, centeredBernoulliFactor p (t i)) = ∏ i, bernoulliFactor p (t i) := by
+    (∏ i, CB p (t i)) = ∏ i, BF p (t i) := by
   classical
   have htc : (∑ i, (t i : ℂ)) = 0 := by exact_mod_cast ht
   have hsum : (∑ i, (((-p * t i : ℝ) : ℂ) * Complex.I)) = 0 := by
@@ -992,70 +992,70 @@ theorem prod_centeredBernoulliFactor {ι : Type*} [Fintype ι]
         push_cast
         rw [Finset.mul_sum, Finset.sum_mul]
       _ = 0 := by rw [htc]; simp
-  simp only [centeredBernoulliFactor, Finset.prod_mul_distrib]
+  simp only [CB, Finset.prod_mul_distrib]
   rw [← Complex.exp_sum, hsum, Complex.exp_zero, one_mul]
 
-def bernoulliPhases {ι : Type*} [Fintype ι] (θ : ι → ℝ) : Option ι → ℝ
+def BPs {ι : Type*} [Fintype ι] (θ : ι → ℝ) : Option ι → ℝ
   | none => -∑ i, θ i
   | some i => θ i
 
 theorem bernoulliPhases_sum {ι : Type*} [Fintype ι] (θ : ι → ℝ) :
-    ∑ i, bernoulliPhases θ i = 0 := by
+    ∑ i, BPs θ i = 0 := by
   rw [Fintype.sum_option]
-  simp [bernoulliPhases]
+  simp [BPs]
 
 theorem bernoulliPhi_eq_prod_centered {ι : Type*} [Fintype ι]
     (p : ℝ) (θ : ι → ℝ) :
-    bernoulliPhi p θ = ∏ i : Option ι, centeredBernoulliFactor p (bernoulliPhases θ i) := by
-  rw [prod_centeredBernoulliFactor p (bernoulliPhases θ) (bernoulliPhases_sum θ),
+    BP p θ = ∏ i : Option ι, CB p (BPs θ i) := by
+  rw [prod_centeredBernoulliFactor p (BPs θ) (bernoulliPhases_sum θ),
     Fintype.prod_option]
-  simp only [bernoulliPhi, bernoulliPhases]
+  simp only [BP, BPs]
   exact mul_comm _ _
 
 theorem bernoulliPhi_sub_one_le_quadratic {ι : Type*} [Fintype ι]
     (p : ℝ) (θ : ι → ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    ‖bernoulliPhi p θ - 1‖ ≤
-      3 * p * (1 - p) * (sumSquares θ + (∑ i, θ i) ^ 2) := by
+    ‖BP p θ - 1‖ ≤
+      3 * p * (1 - p) * (SQ θ + (∑ i, θ i) ^ 2) := by
   classical
   rw [bernoulliPhi_eq_prod_centered]
   calc
-    _ ≤ ∑ i : Option ι, ‖centeredBernoulliFactor p (bernoulliPhases θ i) - 1‖ :=
+    _ ≤ ∑ i : Option ι, ‖CB p (BPs θ i) - 1‖ :=
       norm_prod_sub_one_le_sum Finset.univ _ (fun i hi =>
         centeredBernoulliFactor_norm_le_one p _ hp hp1)
-    _ ≤ ∑ i : Option ι, 3 * p * (1 - p) * (bernoulliPhases θ i) ^ 2 := by
+    _ ≤ ∑ i : Option ι, 3 * p * (1 - p) * (BPs θ i) ^ 2 := by
       apply Finset.sum_le_sum
       intro i hi
       exact centeredBernoulliFactor_sub_one_le p _ hp hp1
     _ = _ := by
       rw [← Finset.mul_sum, Fintype.sum_option]
-      simp only [bernoulliPhases, neg_sq, sumSquares]
+      simp only [BPs, neg_sq, SQ]
       ring
 
 theorem bernoulliPhi_sub_one_le_sumSquares {ι : Type*} [Fintype ι]
     (p : ℝ) (θ : ι → ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    ‖bernoulliPhi p θ - 1‖ ≤
-      (3 * p * (1 - p) * ((Fintype.card ι : ℝ) + 1)) * sumSquares θ := by
+    ‖BP p θ - 1‖ ≤
+      (3 * p * (1 - p) * ((Fintype.card ι : ℝ) + 1)) * SQ θ := by
   have hq : 0 ≤ 1 - p := sub_nonneg.mpr hp1
-  have hsq : (∑ i, θ i) ^ 2 ≤ (Fintype.card ι : ℝ) * sumSquares θ := by
-    simpa [sumSquares] using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := θ)
+  have hsq : (∑ i, θ i) ^ 2 ≤ (Fintype.card ι : ℝ) * SQ θ := by
+    simpa [SQ] using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := θ)
   calc
-    _ ≤ 3 * p * (1 - p) * (sumSquares θ + (∑ i, θ i) ^ 2) :=
+    _ ≤ 3 * p * (1 - p) * (SQ θ + (∑ i, θ i) ^ 2) :=
       bernoulliPhi_sub_one_le_quadratic p θ hp hp1
     _ ≤ 3 * p * (1 - p) *
-        (sumSquares θ + (Fintype.card ι : ℝ) * sumSquares θ) :=
+        (SQ θ + (Fintype.card ι : ℝ) * SQ θ) :=
       mul_le_mul_of_nonneg_left (add_le_add le_rfl hsq) (by positivity)
     _ = _ := by ring
 
 theorem bernoulliPhi_sub_le_sumSquares {ι : Type*} [Fintype ι]
     (p : ℝ) (θ η : ι → ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    ‖bernoulliPhi p θ - bernoulliPhi p η‖ ≤
+    ‖BP p θ - BP p η‖ ≤
       (3 * p * (1 - p) * ((Fintype.card ι : ℝ) + 1)) *
-        (sumSquares θ + sumSquares η) := by
-  have hrewrite : bernoulliPhi p θ - bernoulliPhi p η =
-      (bernoulliPhi p θ - 1) - (bernoulliPhi p η - 1) := by ring
+        (SQ θ + SQ η) := by
+  have hrewrite : BP p θ - BP p η =
+      (BP p θ - 1) - (BP p η - 1) := by ring
   rw [hrewrite]
   calc
-    _ ≤ ‖bernoulliPhi p θ - 1‖ + ‖bernoulliPhi p η - 1‖ := norm_sub_le _ _
+    _ ≤ ‖BP p θ - 1‖ + ‖BP p η - 1‖ := norm_sub_le _ _
     _ ≤ _ := add_le_add (bernoulliPhi_sub_one_le_sumSquares p θ hp hp1)
       (bernoulliPhi_sub_one_le_sumSquares p η hp hp1)
     _ = _ := by ring
@@ -1076,16 +1076,16 @@ open scoped BigOperators
 variable {ι : Type*} [Fintype ι]
 
 theorem gaussianEnvelope_eq_prod (c : ℝ) (x : ι → ℝ) :
-    Real.exp (-c * sumSquares x) = ∏ i, Real.exp (-c * x i ^ 2) := by
-  rw [sumSquares, Finset.mul_sum, Real.exp_sum]
+    Real.exp (-c * SQ x) = ∏ i, Real.exp (-c * x i ^ 2) := by
+  rw [SQ, Finset.mul_sum, Real.exp_sum]
 
 theorem integrable_gaussianEnvelope (c : ℝ) (hc : 0 < c) :
-    Integrable (fun x : ι → ℝ => Real.exp (-c * sumSquares x)) := by
+    Integrable (fun x : ι → ℝ => Real.exp (-c * SQ x)) := by
   simp_rw [gaussianEnvelope_eq_prod]
   exact Integrable.fintype_prod (fun _ => integrable_exp_neg_mul_sq hc)
 
 theorem integrable_coordinate_quartic_gaussian (c : ℝ) (hc : 0 < c) (j : ι) :
-    Integrable (fun x : ι → ℝ => x j ^ 4 * Real.exp (-c * sumSquares x)) := by
+    Integrable (fun x : ι → ℝ => x j ^ 4 * Real.exp (-c * SQ x)) := by
   classical
   have hmoment : Integrable (fun t : ℝ => t ^ 4 * Real.exp (-c * t ^ 2)) := by
     simpa only [Real.rpow_natCast] using
@@ -1104,24 +1104,24 @@ theorem integrable_coordinate_quartic_gaussian (c : ℝ) (hc : 0 < c) (j : ι) :
   simp
 
 theorem integrable_quartic_gaussianEnvelope (c : ℝ) (hc : 0 < c) :
-    Integrable (fun x : ι → ℝ => sumSquares x ^ 2 * Real.exp (-c * sumSquares x)) := by
+    Integrable (fun x : ι → ℝ => SQ x ^ 2 * Real.exp (-c * SQ x)) := by
   have hsum : Integrable (fun x : ι → ℝ =>
-      (Fintype.card ι : ℝ) * ∑ i, x i ^ 4 * Real.exp (-c * sumSquares x)) :=
+      (Fintype.card ι : ℝ) * ∑ i, x i ^ 4 * Real.exp (-c * SQ x)) :=
     (integrable_finsetSum Finset.univ
       (fun i _ => integrable_coordinate_quartic_gaussian c hc i)).const_mul _
   apply hsum.mono'
   · have hcont : Continuous (fun x : ι → ℝ =>
-        sumSquares x ^ 2 * Real.exp (-c * sumSquares x)) := by
-      unfold sumSquares
+        SQ x ^ 2 * Real.exp (-c * SQ x)) := by
+      unfold SQ
       fun_prop
     exact hcont.aestronglyMeasurable
   · apply Filter.Eventually.of_forall
     intro x
-    have hbound : sumSquares x ^ 2 ≤
+    have hbound : SQ x ^ 2 ≤
         (Fintype.card ι : ℝ) * ∑ i, x i ^ 4 := by
       calc
-        sumSquares x ^ 2 ≤ (Fintype.card ι : ℝ) * ∑ i, (x i ^ 2) ^ 2 := by
-          simpa only [sumSquares, Finset.card_univ] using
+        SQ x ^ 2 ≤ (Fintype.card ι : ℝ) * ∑ i, (x i ^ 2) ^ 2 := by
+          simpa only [SQ, Finset.card_univ] using
             (sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i => x i ^ 2))
         _ = _ := by
           congr 1
@@ -1130,45 +1130,45 @@ theorem integrable_quartic_gaussianEnvelope (c : ℝ) (hc : 0 < c) :
           ring
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
     calc
-      sumSquares x ^ 2 * Real.exp (-c * sumSquares x) ≤
-          ((Fintype.card ι : ℝ) * ∑ i, x i ^ 4) * Real.exp (-c * sumSquares x) :=
+      SQ x ^ 2 * Real.exp (-c * SQ x) ≤
+          ((Fintype.card ι : ℝ) * ∑ i, x i ^ 4) * Real.exp (-c * SQ x) :=
         mul_le_mul_of_nonneg_right hbound (Real.exp_pos _).le
       _ = _ := by rw [mul_assoc, Finset.sum_mul]
 
 theorem integrable_double_gaussianEnvelope (c : ℝ) (hc : 0 < c) :
     Integrable (fun z : (ι → ℝ) × (ι → ℝ) =>
-      (sumSquares z.1 + sumSquares z.2) ^ 2 *
-        Real.exp (-c * (sumSquares z.1 + sumSquares z.2))) := by
+      (SQ z.1 + SQ z.2) ^ 2 *
+        Real.exp (-c * (SQ z.1 + SQ z.2))) := by
   have hg := integrable_gaussianEnvelope (ι := ι) c hc
   have hq := integrable_quartic_gaussianEnvelope (ι := ι) c hc
   have hmajor : Integrable (fun z : (ι → ℝ) × (ι → ℝ) =>
-      2 * ((sumSquares z.1 ^ 2 * Real.exp (-c * sumSquares z.1)) *
-          Real.exp (-c * sumSquares z.2) +
-        Real.exp (-c * sumSquares z.1) *
-          (sumSquares z.2 ^ 2 * Real.exp (-c * sumSquares z.2)))) :=
+      2 * ((SQ z.1 ^ 2 * Real.exp (-c * SQ z.1)) *
+          Real.exp (-c * SQ z.2) +
+        Real.exp (-c * SQ z.1) *
+          (SQ z.2 ^ 2 * Real.exp (-c * SQ z.2)))) :=
     ((hq.mul_prod hg).add (hg.mul_prod hq)).const_mul 2
   apply hmajor.mono'
   · have hcont : Continuous (fun z : (ι → ℝ) × (ι → ℝ) =>
-        (sumSquares z.1 + sumSquares z.2) ^ 2 *
-          Real.exp (-c * (sumSquares z.1 + sumSquares z.2))) := by
-      unfold sumSquares
+        (SQ z.1 + SQ z.2) ^ 2 *
+          Real.exp (-c * (SQ z.1 + SQ z.2))) := by
+      unfold SQ
       fun_prop
     exact hcont.aestronglyMeasurable
   · apply Filter.Eventually.of_forall
     intro z
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    have hbound : (sumSquares z.1 + sumSquares z.2) ^ 2 ≤
-        2 * (sumSquares z.1 ^ 2 + sumSquares z.2 ^ 2) := by
-      nlinarith [sq_nonneg (sumSquares z.1 - sumSquares z.2)]
+    have hbound : (SQ z.1 + SQ z.2) ^ 2 ≤
+        2 * (SQ z.1 ^ 2 + SQ z.2 ^ 2) := by
+      nlinarith [sq_nonneg (SQ z.1 - SQ z.2)]
     calc
-      (sumSquares z.1 + sumSquares z.2) ^ 2 *
-          Real.exp (-c * (sumSquares z.1 + sumSquares z.2)) ≤
-        (2 * (sumSquares z.1 ^ 2 + sumSquares z.2 ^ 2)) *
-          Real.exp (-c * (sumSquares z.1 + sumSquares z.2)) :=
+      (SQ z.1 + SQ z.2) ^ 2 *
+          Real.exp (-c * (SQ z.1 + SQ z.2)) ≤
+        (2 * (SQ z.1 ^ 2 + SQ z.2 ^ 2)) *
+          Real.exp (-c * (SQ z.1 + SQ z.2)) :=
         mul_le_mul_of_nonneg_right hbound (Real.exp_pos _).le
       _ = _ := by
-        rw [show -c * (sumSquares z.1 + sumSquares z.2) =
-          -c * sumSquares z.1 + -c * sumSquares z.2 by ring, Real.exp_add]
+        rw [show -c * (SQ z.1 + SQ z.2) =
+          -c * SQ z.1 + -c * SQ z.2 by ring, Real.exp_add]
         ring
 
 end OpenMath.Glasby
@@ -1241,76 +1241,76 @@ namespace OpenMath.Glasby
 open Filter MeasureTheory Set
 open scoped Topology
 
-noncomputable def rescaleVector {ι : Type*} (n : ℕ) (u : ι → ℝ) : ι → ℝ :=
+noncomputable def RV {ι : Type*} (n : ℕ) (u : ι → ℝ) : ι → ℝ :=
   fun i => u i / Real.sqrt (n : ℝ)
 
-theorem sumSquares_rescaleVector {ι : Type*} [Fintype ι] (n : ℕ) (u : ι → ℝ) :
-    sumSquares (rescaleVector n u) = sumSquares u / (n : ℝ) := by
-  simp only [sumSquares, rescaleVector, div_pow, Real.sq_sqrt (Nat.cast_nonneg n),
+theorem SRV {ι : Type*} [Fintype ι] (n : ℕ) (u : ι → ℝ) :
+    SQ (RV n u) = SQ u / (n : ℝ) := by
+  simp only [SQ, RV, div_pow, Real.sq_sqrt (Nat.cast_nonneg n),
     Finset.sum_div]
 
-noncomputable def rescaledDoubleCube (ι : Type*) [Fintype ι] (n : ℕ) :
+noncomputable def RD (ι : Type*) [Fintype ι] (n : ℕ) :
     Set ((ι → ℝ) × (ι → ℝ)) :=
-  {z | (∀ i, |rescaleVector n z.1 i| ≤ Real.pi) ∧
-       (∀ i, |rescaleVector n z.2 i| ≤ Real.pi)}
+  {z | (∀ i, |RV n z.1 i| ≤ Real.pi) ∧
+       (∀ i, |RV n z.2 i| ≤ Real.pi)}
 
-noncomputable def rawScaledDeterminantIntegrand {ι : Type*} [Fintype ι]
+noncomputable def RS {ι : Type*} [Fintype ι]
     (p : ℝ) (n : ℕ) (z : (ι → ℝ) × (ι → ℝ)) : ℂ :=
-  (bernoulliPhi p (rescaleVector n z.1) * bernoulliPhi p (rescaleVector n z.2)) ^ (n - 1) *
-    ((n : ℂ) * (bernoulliPhi p (rescaleVector n z.1) -
-      bernoulliPhi p (rescaleVector n z.2))) ^ 2
+  (BP p (RV n z.1) * BP p (RV n z.2)) ^ (n - 1) *
+    ((n : ℂ) * (BP p (RV n z.1) -
+      BP p (RV n z.2))) ^ 2
 
-noncomputable def scaledFourierIntegrand {ι : Type*} [Fintype ι]
+noncomputable def SF {ι : Type*} [Fintype ι]
     (p : ℝ) (n : ℕ) : ((ι → ℝ) × (ι → ℝ)) → ℂ :=
-  (rescaledDoubleCube ι n).indicator (rawScaledDeterminantIntegrand p n)
+  (RD ι n).indicator (RS p n)
 
 theorem scaled_phi_difference_norm_le {ι : Type*} [Fintype ι]
     (p : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) (n : ℕ) (hn : 1 ≤ n)
     (u w : ι → ℝ) :
-    ‖(n : ℂ) * (bernoulliPhi p (rescaleVector n u) -
-      bernoulliPhi p (rescaleVector n w))‖ ≤
+    ‖(n : ℂ) * (BP p (RV n u) -
+      BP p (RV n w))‖ ≤
       (3 * p * (1 - p) * ((Fintype.card ι : ℝ) + 1)) *
-        (sumSquares u + sumSquares w) := by
+        (SQ u + SQ w) := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have h := bernoulliPhi_sub_le_sumSquares p (rescaleVector n u) (rescaleVector n w) hp hp1
-  rw [sumSquares_rescaleVector, sumSquares_rescaleVector] at h
+  have h := bernoulliPhi_sub_le_sumSquares p (RV n u) (RV n w) hp hp1
+  rw [SRV, SRV] at h
   calc
-    _ = (n : ℝ) * ‖bernoulliPhi p (rescaleVector n u) -
-        bernoulliPhi p (rescaleVector n w)‖ := by simp only [norm_mul, Complex.norm_natCast]
+    _ = (n : ℝ) * ‖BP p (RV n u) -
+        BP p (RV n w)‖ := by simp only [norm_mul, Complex.norm_natCast]
     _ ≤ (n : ℝ) * ((3 * p * (1 - p) * ((Fintype.card ι : ℝ) + 1)) *
-        (sumSquares u / (n : ℝ) + sumSquares w / (n : ℝ))) :=
+        (SQ u / (n : ℝ) + SQ w / (n : ℝ))) :=
       mul_le_mul_of_nonneg_left h hn0.le
     _ = _ := by field_simp
 
 theorem scaled_phi_power_norm_le {ι : Type*} [Fintype ι]
     (p : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) (n : ℕ) (hn : 2 ≤ n)
     (u w : ι → ℝ)
-    (hu : ∀ i, |rescaleVector n u i| ≤ Real.pi)
-    (hw : ∀ i, |rescaleVector n w i| ≤ Real.pi) :
-    ‖(bernoulliPhi p (rescaleVector n u) *
-      bernoulliPhi p (rescaleVector n w)) ^ (n - 1)‖ ≤
-      Real.exp (-(p * (1 - p) / Real.pi ^ 2) * (sumSquares u + sumSquares w)) := by
+    (hu : ∀ i, |RV n u i| ≤ Real.pi)
+    (hw : ∀ i, |RV n w i| ≤ Real.pi) :
+    ‖(BP p (RV n u) *
+      BP p (RV n w)) ^ (n - 1)‖ ≤
+      Real.exp (-(p * (1 - p) / Real.pi ^ 2) * (SQ u + SQ w)) := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
   have hq : 0 ≤ 1 - p := sub_nonneg.mpr hp1
-  have hs : 0 ≤ sumSquares u + sumSquares w := by
-    unfold sumSquares
+  have hs : 0 ≤ SQ u + SQ w := by
+    unfold SQ
     positivity
-  have hleft := bernoulliPhi_norm_le_gaussian p (rescaleVector n u) hp hp1 hu
-  have hright := bernoulliPhi_norm_le_gaussian p (rescaleVector n w) hp hp1 hw
-  have hprod : ‖bernoulliPhi p (rescaleVector n u) *
-      bernoulliPhi p (rescaleVector n w)‖ ≤
+  have hleft := bernoulliPhi_norm_le_gaussian p (RV n u) hp hp1 hu
+  have hright := bernoulliPhi_norm_le_gaussian p (RV n w) hp hp1 hw
+  have hprod : ‖BP p (RV n u) *
+      BP p (RV n w)‖ ≤
       Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) *
-        ((sumSquares u + sumSquares w) / (n : ℝ))) := by
+        ((SQ u + SQ w) / (n : ℝ))) := by
     calc
-      _ = ‖bernoulliPhi p (rescaleVector n u)‖ *
-          ‖bernoulliPhi p (rescaleVector n w)‖ := norm_mul _ _
+      _ = ‖BP p (RV n u)‖ *
+          ‖BP p (RV n w)‖ := norm_mul _ _
       _ ≤ Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) *
-            sumSquares (rescaleVector n u)) *
+            SQ (RV n u)) *
           Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) *
-            sumSquares (rescaleVector n w)) :=
+            SQ (RV n w)) :=
         mul_le_mul hleft hright (norm_nonneg _) (Real.exp_pos _).le
       _ = _ := by
-        rw [← Real.exp_add, sumSquares_rescaleVector, sumSquares_rescaleVector]
+        rw [← Real.exp_add, SRV, SRV]
         congr 1
         ring
   have hratio : 1 ≤ 2 * ((n - 1 : ℕ) : ℝ) / (n : ℝ) := by
@@ -1319,53 +1319,53 @@ theorem scaled_phi_power_norm_le {ι : Type*} [Fintype ι]
     rw [Nat.cast_sub (by omega : 1 ≤ n)]
     norm_num
     linarith
-  have hB : 0 ≤ (p * (1 - p) / Real.pi ^ 2) * (sumSquares u + sumSquares w) :=
+  have hB : 0 ≤ (p * (1 - p) / Real.pi ^ 2) * (SQ u + SQ w) :=
     mul_nonneg (div_nonneg (mul_nonneg hp hq) (sq_nonneg _)) hs
   have hexp : ((n - 1 : ℕ) : ℝ) *
       (-(2 * p * (1 - p) / Real.pi ^ 2) *
-        ((sumSquares u + sumSquares w) / (n : ℝ))) ≤
-      -(p * (1 - p) / Real.pi ^ 2) * (sumSquares u + sumSquares w) := by
+        ((SQ u + SQ w) / (n : ℝ))) ≤
+      -(p * (1 - p) / Real.pi ^ 2) * (SQ u + SQ w) := by
     have hmul := mul_le_mul_of_nonneg_right hratio hB
     calc
       _ = -(2 * ((n - 1 : ℕ) : ℝ) / (n : ℝ) *
-          (p * (1 - p) / Real.pi ^ 2 * (sumSquares u + sumSquares w))) := by ring
-      _ ≤ -(1 * (p * (1 - p) / Real.pi ^ 2 * (sumSquares u + sumSquares w))) :=
+          (p * (1 - p) / Real.pi ^ 2 * (SQ u + SQ w))) := by ring
+      _ ≤ -(1 * (p * (1 - p) / Real.pi ^ 2 * (SQ u + SQ w))) :=
         neg_le_neg hmul
       _ = _ := by ring
   calc
-    _ = ‖bernoulliPhi p (rescaleVector n u) *
-        bernoulliPhi p (rescaleVector n w)‖ ^ (n - 1) := norm_pow _ _
+    _ = ‖BP p (RV n u) *
+        BP p (RV n w)‖ ^ (n - 1) := norm_pow _ _
     _ ≤ (Real.exp (-(2 * p * (1 - p) / Real.pi ^ 2) *
-        ((sumSquares u + sumSquares w) / (n : ℝ)))) ^ (n - 1) :=
+        ((SQ u + SQ w) / (n : ℝ)))) ^ (n - 1) :=
       pow_le_pow_left₀ (norm_nonneg _) hprod _
     _ = Real.exp (((n - 1 : ℕ) : ℝ) *
         (-(2 * p * (1 - p) / Real.pi ^ 2) *
-          ((sumSquares u + sumSquares w) / (n : ℝ)))) := (Real.exp_nat_mul _ _).symm
+          ((SQ u + SQ w) / (n : ℝ)))) := (Real.exp_nat_mul _ _).symm
     _ ≤ _ := Real.exp_le_exp.mpr hexp
 
 theorem scaledFourierIntegrand_norm_le {ι : Type*} [Fintype ι]
     (p : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) (n : ℕ) (hn : 2 ≤ n)
     (z : (ι → ℝ) × (ι → ℝ)) :
-    ‖scaledFourierIntegrand p n z‖ ≤
+    ‖SF p n z‖ ≤
       (3 * p * (1 - p) * ((Fintype.card ι : ℝ) + 1)) ^ 2 *
-        (sumSquares z.1 + sumSquares z.2) ^ 2 *
+        (SQ z.1 + SQ z.2) ^ 2 *
           Real.exp (-(p * (1 - p) / Real.pi ^ 2) *
-            (sumSquares z.1 + sumSquares z.2)) := by
+            (SQ z.1 + SQ z.2)) := by
   classical
-  by_cases hz : z ∈ rescaledDoubleCube ι n
-  · rw [scaledFourierIntegrand, Set.indicator_of_mem hz, rawScaledDeterminantIntegrand,
-      norm_mul, norm_pow ((n : ℂ) * (bernoulliPhi p (rescaleVector n z.1) -
-        bernoulliPhi p (rescaleVector n z.2))) 2]
+  by_cases hz : z ∈ RD ι n
+  · rw [SF, Set.indicator_of_mem hz, RS,
+      norm_mul, norm_pow ((n : ℂ) * (BP p (RV n z.1) -
+        BP p (RV n z.2))) 2]
     have hpow := scaled_phi_power_norm_le p hp hp1 n hn z.1 z.2 hz.1 hz.2
     have hdiff := scaled_phi_difference_norm_le p hp hp1 n (by omega) z.1 z.2
     calc
-      _ ≤ Real.exp (-(p * (1 - p) / Real.pi ^ 2) * (sumSquares z.1 + sumSquares z.2)) *
+      _ ≤ Real.exp (-(p * (1 - p) / Real.pi ^ 2) * (SQ z.1 + SQ z.2)) *
           ((3 * p * (1 - p) * ((Fintype.card ι : ℝ) + 1)) *
-            (sumSquares z.1 + sumSquares z.2)) ^ 2 :=
+            (SQ z.1 + SQ z.2)) ^ 2 :=
         mul_le_mul hpow (pow_le_pow_left₀ (norm_nonneg _) hdiff 2)
           (sq_nonneg _) (Real.exp_pos _).le
       _ = _ := by ring
-  · rw [scaledFourierIntegrand, Set.indicator_of_notMem hz, norm_zero]
+  · rw [SF, Set.indicator_of_notMem hz, norm_zero]
     positivity
 
 end OpenMath.Glasby
@@ -1404,11 +1404,11 @@ theorem exp_I_cubic_global (t : ℝ) :
     exact htriangle.trans (by nlinarith [pow_nonneg (abs_nonneg t) 3])
 
 @[simp] theorem centeredBernoulliFactor_zero (p : ℝ) :
-    centeredBernoulliFactor p 0 = 1 := by
-  simp [centeredBernoulliFactor, bernoulliFactor]
+    CB p 0 = 1 := by
+  simp [CB, BF]
 
 theorem centeredBernoulliFactor_cubic (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    ‖centeredBernoulliFactor p t - 1 +
+    ‖CB p t - 1 +
       ((p * (1 - p) : ℝ) : ℂ) * (t : ℂ) ^ 2 / 2‖ ≤ 4 * |t| ^ 3 := by
   let x : ℝ := -p * t
   let y : ℝ := (1 - p) * t
@@ -1429,7 +1429,7 @@ theorem centeredBernoulliFactor_cubic (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1)
       (y : ℂ) ^ 2 / 2‖ ≤ 4 * |t| ^ 3 :=
     (exp_I_cubic_global y).trans (mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ (abs_nonneg y) hy 3) (by norm_num))
-  have hrewrite : centeredBernoulliFactor p t - 1 +
+  have hrewrite : CB p t - 1 +
       ((p * (1 - p) : ℝ) : ℂ) * (t : ℂ) ^ 2 / 2 =
       ((1 - p : ℝ) : ℂ) *
         (Complex.exp ((x : ℂ) * Complex.I) - 1 - (x : ℂ) * Complex.I + (x : ℂ) ^ 2 / 2) +
@@ -1456,11 +1456,11 @@ theorem centeredBernoulliFactor_cubic (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1)
     _ = 4 * |t| ^ 3 := by ring
 
 theorem centeredBernoulliFactor_second_order (p : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    (fun t : ℝ => centeredBernoulliFactor p t - 1 +
+    (fun t : ℝ => CB p t - 1 +
       ((p * (1 - p) : ℝ) : ℂ) * (t : ℂ) ^ 2 / 2)
       =o[𝓝 0] (fun t : ℝ => (t : ℂ) ^ 2) := by
   have hbig :
-      (fun t : ℝ => centeredBernoulliFactor p t - 1 +
+      (fun t : ℝ => CB p t - 1 +
         ((p * (1 - p) : ℝ) : ℂ) * (t : ℂ) ^ 2 / 2)
         =O[𝓝 0] (fun t : ℝ => (t : ℂ) ^ 3) := by
     apply Asymptotics.IsBigO.of_bound 4
@@ -1508,62 +1508,62 @@ namespace OpenMath.Glasby
 
 open scoped BigOperators
 
-def bernoulliQuadratic {ι : Type*} [Fintype ι] (p : ℝ) (θ : ι → ℝ) : ℝ :=
-  p * (1 - p) * (sumSquares θ + (∑ i, θ i) ^ 2)
+def BQ {ι : Type*} [Fintype ι] (p : ℝ) (θ : ι → ℝ) : ℝ :=
+  p * (1 - p) * (SQ θ + (∑ i, θ i) ^ 2)
 
 @[simp] theorem bernoulliQuadratic_zero {ι : Type*} [Fintype ι] (p : ℝ) :
-    bernoulliQuadratic p (0 : ι → ℝ) = 0 := by
-  simp [bernoulliQuadratic, sumSquares]
+    BQ p (0 : ι → ℝ) = 0 := by
+  simp [BQ, SQ]
 
 theorem bernoulliQuadratic_nonneg {ι : Type*} [Fintype ι]
     (p : ℝ) (θ : ι → ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    0 ≤ bernoulliQuadratic p θ := by
+    0 ≤ BQ p θ := by
   have hq : 0 ≤ 1 - p := sub_nonneg.mpr hp1
-  have hs : 0 ≤ sumSquares θ := Finset.sum_nonneg (fun i hi => sq_nonneg _)
-  unfold bernoulliQuadratic
+  have hs : 0 ≤ SQ θ := Finset.sum_nonneg (fun i hi => sq_nonneg _)
+  unfold BQ
   positivity
 
 theorem bernoulliQuadratic_lower {ι : Type*} [Fintype ι]
     (p : ℝ) (θ : ι → ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    p * (1 - p) * sumSquares θ ≤ bernoulliQuadratic p θ := by
-  unfold bernoulliQuadratic
+    p * (1 - p) * SQ θ ≤ BQ p θ := by
+  unfold BQ
   exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (sq_nonneg _))
     (mul_nonneg hp (sub_nonneg.mpr hp1))
 
 theorem bernoulliQuadratic_upper {ι : Type*} [Fintype ι]
     (p : ℝ) (θ : ι → ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    bernoulliQuadratic p θ ≤
-      (p * (1 - p) * ((Fintype.card ι : ℝ) + 1)) * sumSquares θ := by
-  have hsq : (∑ i, θ i) ^ 2 ≤ (Fintype.card ι : ℝ) * sumSquares θ := by
-    simpa [sumSquares] using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := θ)
-  unfold bernoulliQuadratic
+    BQ p θ ≤
+      (p * (1 - p) * ((Fintype.card ι : ℝ) + 1)) * SQ θ := by
+  have hsq : (∑ i, θ i) ^ 2 ≤ (Fintype.card ι : ℝ) * SQ θ := by
+    simpa [SQ] using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := θ)
+  unfold BQ
   calc
-    _ ≤ p * (1 - p) * (sumSquares θ + (Fintype.card ι : ℝ) * sumSquares θ) :=
+    _ ≤ p * (1 - p) * (SQ θ + (Fintype.card ι : ℝ) * SQ θ) :=
       mul_le_mul_of_nonneg_left (add_le_add le_rfl hsq)
         (mul_nonneg hp (sub_nonneg.mpr hp1))
     _ = _ := by ring
 
 theorem bernoulliQuadratic_pos_of_ne_zero {ι : Type*} [Fintype ι]
     (p : ℝ) (θ : ι → ℝ) (hp : 0 < p) (hp1 : p < 1) (hθ : θ ≠ 0) :
-    0 < bernoulliQuadratic p θ := by
+    0 < BQ p θ := by
   classical
   have hex : ∃ i, θ i ≠ 0 := by
     by_contra h
     push Not at h
     exact hθ (funext h)
   obtain ⟨i, hi⟩ := hex
-  have hs : 0 < sumSquares θ := by
+  have hs : 0 < SQ θ := by
     apply Finset.sum_pos'
     · intro j hj
       exact sq_nonneg _
     · exact ⟨i, Finset.mem_univ _, sq_pos_of_ne_zero hi⟩
-  unfold bernoulliQuadratic
+  unfold BQ
   exact mul_pos (mul_pos hp (sub_pos.mpr hp1))
     (hs.trans_le (le_add_of_nonneg_right (sq_nonneg _)))
 
 theorem continuous_bernoulliQuadratic {ι : Type*} [Fintype ι] (p : ℝ) :
-    Continuous (bernoulliQuadratic p : (ι → ℝ) → ℝ) := by
-  unfold bernoulliQuadratic sumSquares
+    Continuous (BQ p : (ι → ℝ) → ℝ) := by
+  unfold BQ SQ
   fun_prop
 
 end OpenMath.Glasby
@@ -1581,19 +1581,19 @@ namespace OpenMath.Glasby
 open scoped BigOperators Topology
 open Filter Asymptotics
 
-@[simp] theorem bernoulliFactor_zero (p : ℝ) : bernoulliFactor p 0 = 1 := by
-  unfold bernoulliFactor
+@[simp] theorem bernoulliFactor_zero (p : ℝ) : BF p 0 = 1 := by
+  unfold BF
   simp only [Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one]
   push_cast
   ring
 
 @[simp] theorem bernoulliPhi_zero {ι : Type*} [Fintype ι] (p : ℝ) :
-    bernoulliPhi p (0 : ι → ℝ) = 1 := by
-  simp [bernoulliPhi]
+    BP p (0 : ι → ℝ) = 1 := by
+  simp [BP]
 
 theorem continuous_centeredBernoulliFactor (p : ℝ) :
-    Continuous (centeredBernoulliFactor p) := by
-  unfold centeredBernoulliFactor bernoulliFactor
+    Continuous (CB p) := by
+  unfold CB BF
   fun_prop
 
 theorem tendsto_div_sqrt_nat (u : ℝ) :
@@ -1612,7 +1612,7 @@ theorem nat_mul_div_sqrt_sq (u : ℝ) (n : ℕ) (hn : 1 ≤ n) :
 
 theorem centeredBernoulliFactor_scaled_limit (p u : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     Tendsto (fun n : ℕ => (n : ℂ) *
-      (centeredBernoulliFactor p (u / Real.sqrt (n : ℝ)) - 1)) atTop
+      (CB p (u / Real.sqrt (n : ℝ)) - 1)) atTop
       (𝓝 (-(((p * (1 - p) : ℝ) : ℂ) * (u : ℂ) ^ 2 / 2))) := by
   by_cases hu : u = 0
   · subst u
@@ -1620,12 +1620,12 @@ theorem centeredBernoulliFactor_scaled_limit (p u : ℝ) (hp : 0 ≤ p) (hp1 : p
   let t : ℕ → ℝ := fun n => u / Real.sqrt (n : ℝ)
   have ht : Tendsto t atTop (𝓝 0) := tendsto_div_sqrt_nat u
   have herr : Tendsto (fun n : ℕ =>
-      (centeredBernoulliFactor p (t n) - 1 +
+      (CB p (t n) - 1 +
         ((p * (1 - p) : ℝ) : ℂ) * (t n : ℂ) ^ 2 / 2) / (t n : ℂ) ^ 2)
       atTop (𝓝 0) :=
     ((centeredBernoulliFactor_second_order p hp hp1).tendsto_div_nhds_zero).comp ht
   have hlim : Tendsto (fun n : ℕ => (u : ℂ) ^ 2 *
-      ((centeredBernoulliFactor p (t n) - 1 +
+      ((CB p (t n) - 1 +
         ((p * (1 - p) : ℝ) : ℂ) * (t n : ℂ) ^ 2 / 2) / (t n : ℂ) ^ 2) -
         ((p * (1 - p) : ℝ) : ℂ) * (u : ℂ) ^ 2 / 2) atTop
       (𝓝 (-(((p * (1 - p) : ℝ) : ℂ) * (u : ℂ) ^ 2 / 2))) := by
@@ -1639,21 +1639,21 @@ theorem centeredBernoulliFactor_scaled_limit (p u : ℝ) (hp : 0 ≤ p) (hp1 : p
   have htneC : (t n : ℂ) ≠ 0 := by exact_mod_cast htne
   have hsq : (n : ℂ) * (t n : ℂ) ^ 2 = (u : ℂ) ^ 2 := by
     exact_mod_cast nat_mul_div_sqrt_sq u n hn
-  change (n : ℂ) * (centeredBernoulliFactor p (t n) - 1) = _
+  change (n : ℂ) * (CB p (t n) - 1) = _
   rw [← hsq]
   field_simp [htneC]
   ring
 
 theorem bernoulliPhases_div {ι : Type*} [Fintype ι]
     (u : ι → ℝ) (s : ℝ) (i : Option ι) :
-    bernoulliPhases (fun j => u j / s) i = bernoulliPhases u i / s := by
+    BPs (fun j => u j / s) i = BPs u i / s := by
   cases i with
-  | none => simp only [bernoulliPhases, div_eq_mul_inv, ← Finset.sum_mul, neg_mul]
+  | none => simp only [BPs, div_eq_mul_inv, ← Finset.sum_mul, neg_mul]
   | some i => rfl
 
 theorem bernoulliPhi_tendsto_scaled {ι : Type*} [Fintype ι]
     (p : ℝ) (u : ι → ℝ) :
-    Tendsto (fun n : ℕ => bernoulliPhi p (fun i => u i / Real.sqrt (n : ℝ)))
+    Tendsto (fun n : ℕ => BP p (fun i => u i / Real.sqrt (n : ℝ)))
       atTop (𝓝 1) := by
   have hscale : Tendsto (fun n : ℕ => fun i => u i / Real.sqrt (n : ℝ))
       atTop (𝓝 (0 : ι → ℝ)) :=
@@ -1664,49 +1664,49 @@ theorem bernoulliPhi_tendsto_scaled {ι : Type*} [Fintype ι]
 theorem bernoulliPhi_scaled_sub_limit {ι : Type*} [Fintype ι]
     (p : ℝ) (u : ι → ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     Tendsto (fun n : ℕ => (n : ℂ) *
-      (bernoulliPhi p (fun i => u i / Real.sqrt (n : ℝ)) - 1)) atTop
-      (𝓝 (-((bernoulliQuadratic p u : ℝ) : ℂ) / 2)) := by
+      (BP p (fun i => u i / Real.sqrt (n : ℝ)) - 1)) atTop
+      (𝓝 (-((BQ p u : ℝ) : ℂ) / 2)) := by
   classical
   let f : Option ι → ℕ → ℂ := fun i n =>
-    centeredBernoulliFactor p (bernoulliPhases u i / Real.sqrt (n : ℝ))
+    CB p (BPs u i / Real.sqrt (n : ℝ))
   let a : Option ι → ℂ := fun i =>
-    -(((p * (1 - p) : ℝ) : ℂ) * (bernoulliPhases u i : ℂ) ^ 2 / 2)
+    -(((p * (1 - p) : ℝ) : ℂ) * (BPs u i : ℂ) ^ 2 / 2)
   have hf : ∀ i ∈ (Finset.univ : Finset (Option ι)), Tendsto (f i) atTop (𝓝 1) := by
     intro i hi
     dsimp [f]
     simpa only [Function.comp_def, centeredBernoulliFactor_zero] using
       ((continuous_centeredBernoulliFactor p).tendsto 0).comp
-        (tendsto_div_sqrt_nat (bernoulliPhases u i))
+        (tendsto_div_sqrt_nat (BPs u i))
   have ha : ∀ i ∈ (Finset.univ : Finset (Option ι)),
       Tendsto (fun n : ℕ => (n : ℂ) * (f i n - 1)) atTop (𝓝 (a i)) := by
     intro i hi
-    exact centeredBernoulliFactor_scaled_limit p (bernoulliPhases u i) hp hp1
+    exact centeredBernoulliFactor_scaled_limit p (BPs u i) hp hp1
   have hlim := tendsto_nat_mul_prod_sub_one Finset.univ f a hf ha
-  have hsumSquares : (∑ i : Option ι, (bernoulliPhases u i) ^ 2) =
-      sumSquares u + (∑ i, u i) ^ 2 := by
+  have hsumSquares : (∑ i : Option ι, (BPs u i) ^ 2) =
+      SQ u + (∑ i, u i) ^ 2 := by
     rw [Fintype.sum_option]
-    simp only [bernoulliPhases, neg_sq, sumSquares]
+    simp only [BPs, neg_sq, SQ]
     ring
-  have hsum : (∑ i : Option ι, a i) = -((bernoulliQuadratic p u : ℝ) : ℂ) / 2 := by
+  have hsum : (∑ i : Option ι, a i) = -((BQ p u : ℝ) : ℂ) / 2 := by
     dsimp [a]
     calc
       _ = (-((p * (1 - p) : ℝ) : ℂ) / 2) *
-          (∑ i : Option ι, (bernoulliPhases u i : ℂ) ^ 2) := by
+          (∑ i : Option ι, (BPs u i : ℂ) ^ 2) := by
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro i hi
         ring
       _ = (-((p * (1 - p) : ℝ) : ℂ) / 2) *
-          ((sumSquares u + (∑ i, u i) ^ 2 : ℝ) : ℂ) := by
+          ((SQ u + (∑ i, u i) ^ 2 : ℝ) : ℂ) := by
         congr 1
         exact_mod_cast hsumSquares
       _ = _ := by
-        unfold bernoulliQuadratic
+        unfold BQ
         push_cast
         ring
   rw [hsum] at hlim
   have hprod (n : ℕ) :
-      bernoulliPhi p (fun i => u i / Real.sqrt (n : ℝ)) =
+      BP p (fun i => u i / Real.sqrt (n : ℝ)) =
         ∏ i : Option ι, f i n := by
     rw [bernoulliPhi_eq_prod_centered]
     apply Finset.prod_congr rfl
@@ -1732,22 +1732,22 @@ open scoped BigOperators
 
 variable {ι : Type*} [Fintype ι]
 
-def gaussianLimitIntegrand (p : ℝ) (z : (ι → ℝ) × (ι → ℝ)) : ℝ :=
-  Real.exp (-(bernoulliQuadratic p z.1 + bernoulliQuadratic p z.2) / 2) *
-    (bernoulliQuadratic p z.1 - bernoulliQuadratic p z.2) ^ 2
+def GI (p : ℝ) (z : (ι → ℝ) × (ι → ℝ)) : ℝ :=
+  Real.exp (-(BQ p z.1 + BQ p z.2) / 2) *
+    (BQ p z.1 - BQ p z.2) ^ 2
 
 theorem gaussianLimitIntegrand_nonneg (p : ℝ) (z : (ι → ℝ) × (ι → ℝ)) :
-    0 ≤ gaussianLimitIntegrand p z := by
-  unfold gaussianLimitIntegrand
+    0 ≤ GI p z := by
+  unfold GI
   positivity
 
 theorem continuous_gaussianLimitIntegrand (p : ℝ) :
-    Continuous (gaussianLimitIntegrand (ι := ι) p) := by
-  unfold gaussianLimitIntegrand bernoulliQuadratic sumSquares
+    Continuous (GI (ι := ι) p) := by
+  unfold GI BQ SQ
   fun_prop
 
 theorem integrable_gaussianLimitIntegrand (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
-    Integrable (gaussianLimitIntegrand (ι := ι) p) := by
+    Integrable (GI (ι := ι) p) := by
   let v : ℝ := p * (1 - p)
   let K : ℝ := v * ((Fintype.card ι : ℝ) + 1)
   have hv : 0 < v := mul_pos hp (sub_pos.mpr hp1)
@@ -1761,41 +1761,41 @@ theorem integrable_gaussianLimitIntegrand (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
     rw [Real.norm_eq_abs, abs_of_nonneg (gaussianLimitIntegrand_nonneg p z)]
     have hu0 := bernoulliQuadratic_nonneg p z.1 hp.le hp1.le
     have hw0 := bernoulliQuadratic_nonneg p z.2 hp.le hp1.le
-    have hsu : 0 ≤ sumSquares z.1 := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-    have hsw : 0 ≤ sumSquares z.2 := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-    have hlu : v * sumSquares z.1 ≤ bernoulliQuadratic p z.1 :=
+    have hsu : 0 ≤ SQ z.1 := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+    have hsw : 0 ≤ SQ z.2 := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+    have hlu : v * SQ z.1 ≤ BQ p z.1 :=
       bernoulliQuadratic_lower p z.1 hp.le hp1.le
-    have hlw : v * sumSquares z.2 ≤ bernoulliQuadratic p z.2 :=
+    have hlw : v * SQ z.2 ≤ BQ p z.2 :=
       bernoulliQuadratic_lower p z.2 hp.le hp1.le
-    have hhu : bernoulliQuadratic p z.1 ≤ K * sumSquares z.1 :=
+    have hhu : BQ p z.1 ≤ K * SQ z.1 :=
       bernoulliQuadratic_upper p z.1 hp.le hp1.le
-    have hhw : bernoulliQuadratic p z.2 ≤ K * sumSquares z.2 :=
+    have hhw : BQ p z.2 ≤ K * SQ z.2 :=
       bernoulliQuadratic_upper p z.2 hp.le hp1.le
-    have hsum : bernoulliQuadratic p z.1 + bernoulliQuadratic p z.2 ≤
-        K * (sumSquares z.1 + sumSquares z.2) := by nlinarith
-    have hsq : (bernoulliQuadratic p z.1 - bernoulliQuadratic p z.2) ^ 2 ≤
-        K ^ 2 * (sumSquares z.1 + sumSquares z.2) ^ 2 := by
+    have hsum : BQ p z.1 + BQ p z.2 ≤
+        K * (SQ z.1 + SQ z.2) := by nlinarith
+    have hsq : (BQ p z.1 - BQ p z.2) ^ 2 ≤
+        K ^ 2 * (SQ z.1 + SQ z.2) ^ 2 := by
       calc
-        _ ≤ (bernoulliQuadratic p z.1 + bernoulliQuadratic p z.2) ^ 2 := by
+        _ ≤ (BQ p z.1 + BQ p z.2) ^ 2 := by
           nlinarith [mul_nonneg hu0 hw0]
-        _ ≤ (K * (sumSquares z.1 + sumSquares z.2)) ^ 2 :=
+        _ ≤ (K * (SQ z.1 + SQ z.2)) ^ 2 :=
           (sq_le_sq₀ (add_nonneg hu0 hw0) (by positivity)).2 hsum
         _ = _ := by ring
     have hexp :
-        Real.exp (-(bernoulliQuadratic p z.1 + bernoulliQuadratic p z.2) / 2) ≤
-        Real.exp (-(v / 2) * (sumSquares z.1 + sumSquares z.2)) := by
+        Real.exp (-(BQ p z.1 + BQ p z.2) / 2) ≤
+        Real.exp (-(v / 2) * (SQ z.1 + SQ z.2)) := by
       apply Real.exp_le_exp.mpr
       nlinarith
     calc
-      gaussianLimitIntegrand p z ≤
-          Real.exp (-(v / 2) * (sumSquares z.1 + sumSquares z.2)) *
-            (K ^ 2 * (sumSquares z.1 + sumSquares z.2) ^ 2) :=
+      GI p z ≤
+          Real.exp (-(v / 2) * (SQ z.1 + SQ z.2)) *
+            (K ^ 2 * (SQ z.1 + SQ z.2) ^ 2) :=
         mul_le_mul hexp hsq (sq_nonneg _) (Real.exp_pos _).le
-      _ = K ^ 2 * ((sumSquares z.1 + sumSquares z.2) ^ 2 *
-          Real.exp (-(v / 2) * (sumSquares z.1 + sumSquares z.2))) := by ring
+      _ = K ^ 2 * ((SQ z.1 + SQ z.2) ^ 2 *
+          Real.exp (-(v / 2) * (SQ z.1 + SQ z.2))) := by ring
 
 theorem gaussian_limit_integral_pos [Nonempty ι] (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
-    0 < ∫ z : (ι → ℝ) × (ι → ℝ), gaussianLimitIntegrand p z := by
+    0 < ∫ z : (ι → ℝ) × (ι → ℝ), GI p z := by
   classical
   let j : ι := Classical.choice inferInstance
   let e : ι → ℝ := Pi.single j 1
@@ -1808,8 +1808,8 @@ theorem gaussian_limit_integral_pos [Nonempty ι] (p : ℝ) (hp : 0 < p) (hp1 : 
     (x := ((0 : ι → ℝ), e))
     (continuous_gaussianLimitIntegrand p) (integrable_gaussianLimitIntegrand p hp hp1)
     (fun z => gaussianLimitIntegrand_nonneg p z)
-  have hz : 0 < gaussianLimitIntegrand p ((0 : ι → ℝ), e) := by
-    unfold gaussianLimitIntegrand
+  have hz : 0 < GI p ((0 : ι → ℝ), e) := by
+    unfold GI
     simp only [bernoulliQuadratic_zero, zero_add, zero_sub, neg_sq]
     exact mul_pos (Real.exp_pos _) (sq_pos_of_pos hQ)
   exact hz.ne'
@@ -1830,74 +1830,74 @@ open scoped Topology
 variable {ι : Type*} [Fintype ι]
 
 theorem rescaledDoubleCube_measurableSet (n : ℕ) :
-    MeasurableSet (rescaledDoubleCube ι n) := by
+    MeasurableSet (RD ι n) := by
   have hleft : MeasurableSet (⋂ i : ι,
-      {z : (ι → ℝ) × (ι → ℝ) | |rescaleVector n z.1 i| ≤ Real.pi}) := by
+      {z : (ι → ℝ) × (ι → ℝ) | |RV n z.1 i| ≤ Real.pi}) := by
     apply MeasurableSet.iInter
     intro i
     apply IsClosed.measurableSet
     apply isClosed_le
-    · unfold rescaleVector
+    · unfold RV
       fun_prop
     · exact continuous_const
   have hright : MeasurableSet (⋂ i : ι,
-      {z : (ι → ℝ) × (ι → ℝ) | |rescaleVector n z.2 i| ≤ Real.pi}) := by
+      {z : (ι → ℝ) × (ι → ℝ) | |RV n z.2 i| ≤ Real.pi}) := by
     apply MeasurableSet.iInter
     intro i
     apply IsClosed.measurableSet
     apply isClosed_le
-    · unfold rescaleVector
+    · unfold RV
       fun_prop
     · exact continuous_const
   convert hleft.inter hright using 1
   ext z
-  simp [rescaledDoubleCube]
+  simp [RD]
 
 theorem scaledFourierIntegrand_aestronglyMeasurable (p : ℝ) (n : ℕ) :
-    AEStronglyMeasurable (scaledFourierIntegrand (ι := ι) p n) := by
-  have hcont : Continuous (rawScaledDeterminantIntegrand (ι := ι) p n) := by
-    unfold rawScaledDeterminantIntegrand rescaleVector bernoulliPhi bernoulliFactor
+    AEStronglyMeasurable (SF (ι := ι) p n) := by
+  have hcont : Continuous (RS (ι := ι) p n) := by
+    unfold RS RV BP BF
     fun_prop
   exact hcont.aestronglyMeasurable.indicator (rescaledDoubleCube_measurableSet n)
 
 theorem eventually_mem_rescaledDoubleCube (z : (ι → ℝ) × (ι → ℝ)) :
-    ∀ᶠ n : ℕ in atTop, z ∈ rescaledDoubleCube ι n := by
+    ∀ᶠ n : ℕ in atTop, z ∈ RD ι n := by
   have hcoord (u : ι → ℝ) (i : ι) :
-      ∀ᶠ n : ℕ in atTop, |rescaleVector n u i| ≤ Real.pi := by
+      ∀ᶠ n : ℕ in atTop, |RV n u i| ≤ Real.pi := by
     have h := (tendsto_div_sqrt_nat (u i)).abs
     have hlt := h.eventually_lt_const (show |(0 : ℝ)| < Real.pi by
       simpa using Real.pi_pos)
     exact hlt.mono fun _ hn => hn.le
   have hleft : ∀ᶠ n : ℕ in atTop, ∀ i ∈ (Finset.univ : Finset ι),
-      |rescaleVector n z.1 i| ≤ Real.pi :=
+      |RV n z.1 i| ≤ Real.pi :=
     (Finset.eventually_all Finset.univ).2 (fun i _ => hcoord z.1 i)
   have hright : ∀ᶠ n : ℕ in atTop, ∀ i ∈ (Finset.univ : Finset ι),
-      |rescaleVector n z.2 i| ≤ Real.pi :=
+      |RV n z.2 i| ≤ Real.pi :=
     (Finset.eventually_all Finset.univ).2 (fun i _ => hcoord z.2 i)
   filter_upwards [hleft, hright] with n hn hn'
   exact ⟨fun i => hn i (Finset.mem_univ i), fun i => hn' i (Finset.mem_univ i)⟩
 
 theorem rawScaledDeterminantIntegrand_tendsto (p : ℝ)
     (hp : 0 ≤ p) (hp1 : p ≤ 1) (z : (ι → ℝ) × (ι → ℝ)) :
-    Tendsto (fun n : ℕ => rawScaledDeterminantIntegrand p n z) atTop
-      (𝓝 ((gaussianLimitIntegrand p z : ℂ) / 4)) := by
+    Tendsto (fun n : ℕ => RS p n z) atTop
+      (𝓝 ((GI p z : ℂ) / 4)) := by
   have h := scaled_determinant_pointwise_limit
     (bernoulliPhi_tendsto_scaled p z.1) (bernoulliPhi_tendsto_scaled p z.2)
     (bernoulliPhi_scaled_sub_limit p z.1 hp hp1)
     (bernoulliPhi_scaled_sub_limit p z.2 hp hp1)
   have hvalue :
-      Complex.exp (-((bernoulliQuadratic p z.1 : ℝ) : ℂ) / 2 +
-          -((bernoulliQuadratic p z.2 : ℝ) : ℂ) / 2) *
-        (-((bernoulliQuadratic p z.1 : ℝ) : ℂ) / 2 -
-          -((bernoulliQuadratic p z.2 : ℝ) : ℂ) / 2) ^ 2 =
-      (gaussianLimitIntegrand p z : ℂ) / 4 := by
-    rw [show -((bernoulliQuadratic p z.1 : ℝ) : ℂ) / 2 +
-        -((bernoulliQuadratic p z.2 : ℝ) : ℂ) / 2 =
-        ((-(bernoulliQuadratic p z.1 + bernoulliQuadratic p z.2) / 2 : ℝ) : ℂ) by
+      Complex.exp (-((BQ p z.1 : ℝ) : ℂ) / 2 +
+          -((BQ p z.2 : ℝ) : ℂ) / 2) *
+        (-((BQ p z.1 : ℝ) : ℂ) / 2 -
+          -((BQ p z.2 : ℝ) : ℂ) / 2) ^ 2 =
+      (GI p z : ℂ) / 4 := by
+    rw [show -((BQ p z.1 : ℝ) : ℂ) / 2 +
+        -((BQ p z.2 : ℝ) : ℂ) / 2 =
+        ((-(BQ p z.1 + BQ p z.2) / 2 : ℝ) : ℂ) by
       push_cast
       ring]
     rw [← Complex.ofReal_exp]
-    unfold gaussianLimitIntegrand
+    unfold GI
     push_cast
     ring
   rw [hvalue] at h
@@ -1905,21 +1905,21 @@ theorem rawScaledDeterminantIntegrand_tendsto (p : ℝ)
 
 theorem scaledFourierIntegrand_tendsto (p : ℝ)
     (hp : 0 ≤ p) (hp1 : p ≤ 1) (z : (ι → ℝ) × (ι → ℝ)) :
-    Tendsto (fun n : ℕ => scaledFourierIntegrand p n z) atTop
-      (𝓝 ((gaussianLimitIntegrand p z : ℂ) / 4)) := by
+    Tendsto (fun n : ℕ => SF p n z) atTop
+      (𝓝 ((GI p z : ℂ) / 4)) := by
   apply (tendsto_congr' ?_).mpr (rawScaledDeterminantIntegrand_tendsto p hp hp1 z)
   exact (eventually_mem_rescaledDoubleCube z).mono fun n hn => by
-    simp only [scaledFourierIntegrand, Set.indicator_of_mem hn]
+    simp only [SF, Set.indicator_of_mem hn]
 
 theorem integral_scaledFourierIntegrand_tendsto (p : ℝ)
     (hp : 0 < p) (hp1 : p < 1) :
-    Tendsto (fun n : ℕ => ∫ z : (ι → ℝ) × (ι → ℝ), scaledFourierIntegrand p n z)
-      atTop (𝓝 (∫ z : (ι → ℝ) × (ι → ℝ), (gaussianLimitIntegrand p z : ℂ) / 4)) := by
+    Tendsto (fun n : ℕ => ∫ z : (ι → ℝ) × (ι → ℝ), SF p n z)
+      atTop (𝓝 (∫ z : (ι → ℝ) × (ι → ℝ), (GI p z : ℂ) / 4)) := by
   let c : ℝ := p * (1 - p) / Real.pi ^ 2
   let K : ℝ := 3 * p * (1 - p) * ((Fintype.card ι : ℝ) + 1)
   let H : ((ι → ℝ) × (ι → ℝ)) → ℝ := fun z =>
-    K ^ 2 * (sumSquares z.1 + sumSquares z.2) ^ 2 *
-      Real.exp (-c * (sumSquares z.1 + sumSquares z.2))
+    K ^ 2 * (SQ z.1 + SQ z.2) ^ 2 *
+      Real.exp (-c * (SQ z.1 + SQ z.2))
   have hc : 0 < c := div_pos (mul_pos hp (sub_pos.mpr hp1))
     (sq_pos_of_pos Real.pi_pos)
   have hint : Integrable H := by
@@ -1946,8 +1946,8 @@ open scoped Topology
 variable {ι : Type*} [Fintype ι]
 
 theorem integral_gaussian_limit_div_four :
-    (∫ z : (ι → ℝ) × (ι → ℝ), (gaussianLimitIntegrand p z : ℂ) / 4) =
-      (((∫ z : (ι → ℝ) × (ι → ℝ), gaussianLimitIntegrand p z) / 4 : ℝ) : ℂ) := by
+    (∫ z : (ι → ℝ) × (ι → ℝ), (GI p z : ℂ) / 4) =
+      (((∫ z : (ι → ℝ) × (ι → ℝ), GI p z) / 4 : ℝ) : ℂ) := by
   rw [integral_div, integral_complex_ofReal]
   push_cast
   rfl
@@ -1955,8 +1955,8 @@ theorem integral_gaussian_limit_div_four :
 theorem integral_scaledFourierIntegrand_re_tendsto (p : ℝ)
     (hp : 0 < p) (hp1 : p < 1) :
     Tendsto (fun n : ℕ =>
-      (∫ z : (ι → ℝ) × (ι → ℝ), scaledFourierIntegrand p n z).re)
-      atTop (𝓝 ((∫ z : (ι → ℝ) × (ι → ℝ), gaussianLimitIntegrand p z) / 4)) := by
+      (∫ z : (ι → ℝ) × (ι → ℝ), SF p n z).re)
+      atTop (𝓝 ((∫ z : (ι → ℝ) × (ι → ℝ), GI p z) / 4)) := by
   have h := (Complex.continuous_re.tendsto _).comp
     (integral_scaledFourierIntegrand_tendsto (ι := ι) p hp hp1)
   rw [integral_gaussian_limit_div_four] at h
@@ -1965,9 +1965,9 @@ theorem integral_scaledFourierIntegrand_re_tendsto (p : ℝ)
 theorem eventually_pos_re_integral_scaledFourierIntegrand [Nonempty ι]
     (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
     ∀ᶠ n : ℕ in atTop,
-      0 < (∫ z : (ι → ℝ) × (ι → ℝ), scaledFourierIntegrand p n z).re := by
+      0 < (∫ z : (ι → ℝ) × (ι → ℝ), SF p n z).re := by
   have hpositive : 0 <
-      (∫ z : (ι → ℝ) × (ι → ℝ), gaussianLimitIntegrand p z) / 4 :=
+      (∫ z : (ι → ℝ) × (ι → ℝ), GI p z) / 4 :=
     div_pos (gaussian_limit_integral_pos p hp hp1) (by norm_num)
   exact (integral_scaledFourierIntegrand_re_tendsto p hp hp1).eventually_const_lt hpositive
 
@@ -2017,13 +2017,13 @@ namespace OpenMath.Glasby
 open MeasureTheory Set
 open scoped BigOperators
 
-def binomialWeight (n : ℕ) (p : ℝ) (k : ℕ) : ℝ :=
+def BW (n : ℕ) (p : ℝ) (k : ℕ) : ℝ :=
   (n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k)
 
-def fourierCube (d : ℕ) : Set (Fin d → ℝ) :=
+def FC (d : ℕ) : Set (Fin d → ℝ) :=
   Set.univ.pi (fun _ => Set.Icc (-Real.pi) Real.pi)
 
-theorem fourierCube_isCompact (d : ℕ) : IsCompact (fourierCube d) :=
+theorem fourierCube_isCompact (d : ℕ) : IsCompact (FC d) :=
   isCompact_univ_pi (fun _ => isCompact_Icc)
 
 theorem integral_integer_character (k : ℤ) :
@@ -2054,14 +2054,14 @@ theorem integral_integer_character (k : ℤ) :
     rw [hend, sub_self, zero_div]
 
 theorem bernoulliFactor_pow_expansion (p t : ℝ) (n : ℕ) :
-    bernoulliFactor p t ^ n =
-      ∑ k ∈ Finset.range (n + 1), (binomialWeight n p k : ℂ) *
+    BF p t ^ n =
+      ∑ k ∈ Finset.range (n + 1), (BW n p k : ℂ) *
         Complex.exp ((k : ℂ) * (t : ℂ) * Complex.I) := by
-  unfold bernoulliFactor
+  unfold BF
   rw [add_comm, add_pow]
   apply Finset.sum_congr rfl
   intro k hk
-  simp only [binomialWeight, Complex.ofReal_mul, Complex.ofReal_pow,
+  simp only [BW, Complex.ofReal_mul, Complex.ofReal_pow,
     Complex.ofReal_sub, Complex.ofReal_one, mul_pow]
   rw [← Complex.exp_nat_mul]
   push_cast
@@ -2069,9 +2069,9 @@ theorem bernoulliFactor_pow_expansion (p t : ℝ) (n : ℕ) :
   ring
 
 theorem bernoulliFactor_pow_twist_expansion (p t : ℝ) (n k : ℕ) :
-    bernoulliFactor p t ^ n *
+    BF p t ^ n *
         Complex.exp (-(k : ℂ) * (t : ℂ) * Complex.I) =
-      ∑ j ∈ Finset.range (n + 1), (binomialWeight n p j : ℂ) *
+      ∑ j ∈ Finset.range (n + 1), (BW n p j : ℂ) *
         Complex.exp ((((j : ℤ) - (k : ℤ) : ℤ) : ℂ) * (t : ℂ) * Complex.I) := by
   rw [bernoulliFactor_pow_expansion, Finset.sum_mul]
   apply Finset.sum_congr rfl
@@ -2083,9 +2083,9 @@ theorem bernoulliFactor_pow_twist_expansion (p t : ℝ) (n k : ℕ) :
 
 theorem integral_bernoulliFactor_pow_twist (p : ℝ) (n k : ℕ) (hk : k ≤ n) :
     (∫ t : ℝ in -Real.pi..Real.pi,
-      bernoulliFactor p t ^ n *
+      BF p t ^ n *
         Complex.exp (-(k : ℂ) * (t : ℂ) * Complex.I)) =
-      (2 * Real.pi : ℂ) * (binomialWeight n p k : ℂ) := by
+      (2 * Real.pi : ℂ) * (BW n p k : ℂ) := by
   simp_rw [bernoulliFactor_pow_twist_expansion]
   rw [intervalIntegral.integral_finsetSum]
   · simp_rw [intervalIntegral.integral_const_mul, integral_integer_character]
@@ -2097,17 +2097,17 @@ theorem integral_bernoulliFactor_pow_twist (p : ℝ) (n k : ℕ) (hk : k ≤ n) 
 
 theorem setIntegral_bernoulliFactor_pow_twist (p : ℝ) (n k : ℕ) (hk : k ≤ n) :
     (∫ t : ℝ in Set.Icc (-Real.pi) Real.pi,
-      bernoulliFactor p t ^ n *
+      BF p t ^ n *
         Complex.exp (-(k : ℂ) * (t : ℂ) * Complex.I)) =
-      (2 * Real.pi : ℂ) * (binomialWeight n p k : ℂ) := by
+      (2 * Real.pi : ℂ) * (BW n p k : ℂ) := by
   rw [integral_Icc_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
   exact integral_bernoulliFactor_pow_twist p n k hk
 
 theorem fourierCube_integral_prod (d : ℕ) (f : ℝ → ℂ) :
-    (∫ θ : Fin d → ℝ in fourierCube d, ∏ i, f (θ i)) =
+    (∫ θ : Fin d → ℝ in FC d, ∏ i, f (θ i)) =
       (∫ t : ℝ in Set.Icc (-Real.pi) Real.pi, f t) ^ d := by
-  unfold fourierCube
+  unfold FC
   change (∫ θ : Fin d → ℝ, ∏ i, f (θ i)
       ∂((Measure.pi (fun _ : Fin d => (volume : Measure ℝ))).restrict
         (Set.univ.pi (fun _ => Set.Icc (-Real.pi) Real.pi)))) = _
@@ -2130,11 +2130,11 @@ open MeasureTheory Set
 open scoped BigOperators
 
 theorem bernoulliPhi_pow_expansion (d : ℕ) (p : ℝ) (θ : Fin d → ℝ) (n : ℕ) :
-    bernoulliPhi p θ ^ n =
-      ∑ k ∈ Finset.range (n + 1), (binomialWeight n p k : ℂ) *
-        ∏ i : Fin d, (bernoulliFactor p (θ i) ^ n *
+    BP p θ ^ n =
+      ∑ k ∈ Finset.range (n + 1), (BW n p k : ℂ) *
+        ∏ i : Fin d, (BF p (θ i) ^ n *
           Complex.exp (-(k : ℂ) * (θ i : ℂ) * Complex.I)) := by
-  unfold bernoulliPhi
+  unfold BP
   rw [mul_pow, ← Finset.prod_pow, bernoulliFactor_pow_expansion, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro k hk
@@ -2148,56 +2148,56 @@ theorem bernoulliPhi_pow_expansion (d : ℕ) (p : ℝ) (θ : Fin d → ℝ) (n :
   ring
 
 theorem integral_bernoulliPhi_pow (d n : ℕ) (p : ℝ) :
-    (∫ θ : Fin d → ℝ in fourierCube d, bernoulliPhi p θ ^ n) =
+    (∫ θ : Fin d → ℝ in FC d, BP p θ ^ n) =
       (2 * Real.pi : ℂ) ^ d *
-        ∑ k ∈ Finset.range (n + 1), (binomialWeight n p k : ℂ) ^ (d + 1) := by
+        ∑ k ∈ Finset.range (n + 1), (BW n p k : ℂ) ^ (d + 1) := by
   have hexpand :
-      (∫ θ : Fin d → ℝ in fourierCube d, bernoulliPhi p θ ^ n) =
-        ∫ θ : Fin d → ℝ in fourierCube d,
-          ∑ k ∈ Finset.range (n + 1), (binomialWeight n p k : ℂ) *
-            ∏ i : Fin d, (bernoulliFactor p (θ i) ^ n *
+      (∫ θ : Fin d → ℝ in FC d, BP p θ ^ n) =
+        ∫ θ : Fin d → ℝ in FC d,
+          ∑ k ∈ Finset.range (n + 1), (BW n p k : ℂ) *
+            ∏ i : Fin d, (BF p (θ i) ^ n *
               Complex.exp (-(k : ℂ) * (θ i : ℂ) * Complex.I)) := by
     apply integral_congr_ae
     exact Filter.Eventually.of_forall (fun θ => bernoulliPhi_pow_expansion d p θ n)
   rw [hexpand, integral_finsetSum]
   · calc
       (∑ k ∈ Finset.range (n + 1),
-          ∫ θ : Fin d → ℝ in fourierCube d, (binomialWeight n p k : ℂ) *
-            ∏ i : Fin d, (bernoulliFactor p (θ i) ^ n *
+          ∫ θ : Fin d → ℝ in FC d, (BW n p k : ℂ) *
+            ∏ i : Fin d, (BF p (θ i) ^ n *
               Complex.exp (-(k : ℂ) * (θ i : ℂ) * Complex.I))) =
-          ∑ k ∈ Finset.range (n + 1), (binomialWeight n p k : ℂ) *
-            ((2 * Real.pi : ℂ) * (binomialWeight n p k : ℂ)) ^ d := by
+          ∑ k ∈ Finset.range (n + 1), (BW n p k : ℂ) *
+            ((2 * Real.pi : ℂ) * (BW n p k : ℂ)) ^ d := by
         apply Finset.sum_congr rfl
         intro k hk
         rw [integral_const_mul, fourierCube_integral_prod d
-            (fun t : ℝ => bernoulliFactor p t ^ n *
+            (fun t : ℝ => BF p t ^ n *
               Complex.exp (-(k : ℂ) * (t : ℂ) * Complex.I)),
           setIntegral_bernoulliFactor_pow_twist p n k
             (Nat.le_of_lt_succ (Finset.mem_range.mp hk))]
       _ = (2 * Real.pi : ℂ) ^ d *
-          ∑ k ∈ Finset.range (n + 1), (binomialWeight n p k : ℂ) ^ (d + 1) := by
+          ∑ k ∈ Finset.range (n + 1), (BW n p k : ℂ) ^ (d + 1) := by
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro k hk
         rw [mul_pow, pow_succ]
         ring
   · intro k hk
-    have hcont : Continuous (fun θ : Fin d → ℝ => (binomialWeight n p k : ℂ) *
-        ∏ i : Fin d, (bernoulliFactor p (θ i) ^ n *
+    have hcont : Continuous (fun θ : Fin d → ℝ => (BW n p k : ℂ) *
+        ∏ i : Fin d, (BF p (θ i) ^ n *
           Complex.exp (-(k : ℂ) * (θ i : ℂ) * Complex.I))) := by
-      unfold bernoulliFactor
+      unfold BF
       fun_prop
     exact hcont.continuousOn.integrableOn_compact (fourierCube_isCompact d)
 
 theorem binomialWeight_normalized (n k : ℕ) (a : ℝ)
     (ha : 0 < a) (hk : k ≤ n) :
-    binomialWeight n (a / (1 + a)) k =
+    BW n (a / (1 + a)) k =
       ((n.choose k : ℝ) * a ^ k) / (1 + a) ^ n := by
   have hb : 1 + a ≠ 0 := by linarith
   have hs : 1 - a / (1 + a) = 1 / (1 + a) := by
     field_simp
     ring
-  unfold binomialWeight
+  unfold BW
   rw [hs, div_pow, div_pow, one_pow]
   have hden : (1 + a) ^ k * (1 + a) ^ (n - k) = (1 + a) ^ n := by
     rw [← pow_add, Nat.add_sub_of_le hk]
@@ -2205,8 +2205,8 @@ theorem binomialWeight_normalized (n k : ℕ) (a : ℝ)
   field_simp [hb]
 
 theorem sum_binomialWeight_pow (d n : ℕ) (a : ℝ) (ha : 0 < a) :
-    (∑ k ∈ Finset.range (n + 1), binomialWeight n (a / (1 + a)) k ^ (d + 1)) =
-      denominator (d + 1) a n / (1 + a) ^ ((d + 1) * n) := by
+    (∑ k ∈ Finset.range (n + 1), BW n (a / (1 + a)) k ^ (d + 1)) =
+      DN (d + 1) a n / (1 + a) ^ ((d + 1) * n) := by
   calc
     _ = ∑ k ∈ Finset.range (n + 1),
         term n (d + 1) a k / (1 + a) ^ ((d + 1) * n) := by
@@ -2216,17 +2216,17 @@ theorem sum_binomialWeight_pow (d n : ℕ) (a : ℝ) (ha : 0 < a) :
         (Nat.le_of_lt_succ (Finset.mem_range.mp hk)), div_pow, ← pow_mul,
         Nat.mul_comm n (d + 1)]
       rfl
-    _ = denominator (d + 1) a n / (1 + a) ^ ((d + 1) * n) := by
+    _ = DN (d + 1) a n / (1 + a) ^ ((d + 1) * n) := by
       rw [← Finset.sum_div]
       rfl
 
 theorem denominator_fourier_identity (d n : ℕ) (a : ℝ) (ha : 0 < a) :
-    ((denominator (d + 1) a n / (1 + a) ^ ((d + 1) * n) : ℝ) : ℂ) =
-      (∫ θ : Fin d → ℝ in fourierCube d,
-        bernoulliPhi (a / (1 + a)) θ ^ n) / (2 * Real.pi : ℂ) ^ d := by
+    ((DN (d + 1) a n / (1 + a) ^ ((d + 1) * n) : ℝ) : ℂ) =
+      (∫ θ : Fin d → ℝ in FC d,
+        BP (a / (1 + a)) θ ^ n) / (2 * Real.pi : ℂ) ^ d := by
   have hs : (∑ k ∈ Finset.range (n + 1),
-      (binomialWeight n (a / (1 + a)) k : ℂ) ^ (d + 1)) =
-      ((denominator (d + 1) a n / (1 + a) ^ ((d + 1) * n) : ℝ) : ℂ) := by
+      (BW n (a / (1 + a)) k : ℂ) ^ (d + 1)) =
+      ((DN (d + 1) a n / (1 + a) ^ ((d + 1) * n) : ℝ) : ℂ) := by
     have h := congrArg (fun x : ℝ => (x : ℂ)) (sum_binomialWeight_pow d n a ha)
     simpa using h
   have hi := integral_bernoulliPhi_pow d n (a / (1 + a))
@@ -2251,88 +2251,88 @@ namespace OpenMath.Glasby
 
 open MeasureTheory Set
 
-def unscaledDeterminantIntegrand {ι : Type*} [Fintype ι]
+def UD {ι : Type*} [Fintype ι]
     (p : ℝ) (n : ℕ) (z : (ι → ℝ) × (ι → ℝ)) : ℂ :=
-  (bernoulliPhi p z.1 * bernoulliPhi p z.2) ^ (n - 1) *
-    (bernoulliPhi p z.1 - bernoulliPhi p z.2) ^ 2
+  (BP p z.1 * BP p z.2) ^ (n - 1) *
+    (BP p z.1 - BP p z.2) ^ 2
 
-def cubeFourierDeterminantIntegrand (d n : ℕ) (p : ℝ) :
+def CF (d n : ℕ) (p : ℝ) :
     ((Fin d → ℝ) × (Fin d → ℝ)) → ℂ :=
-  (fourierCube d ×ˢ fourierCube d).indicator (unscaledDeterminantIntegrand p n)
+  (FC d ×ˢ FC d).indicator (UD p n)
 
-theorem rescaleVector_eq_inv_smul {ι : Type*} (n : ℕ) (u : ι → ℝ) :
-    rescaleVector n u = (Real.sqrt (n : ℝ))⁻¹ • u := by
+theorem RVeq {ι : Type*} (n : ℕ) (u : ι → ℝ) :
+    RV n u = (Real.sqrt (n : ℝ))⁻¹ • u := by
   ext i
-  simp [rescaleVector, div_eq_mul_inv, smul_eq_mul, mul_comm]
+  simp [RV, div_eq_mul_inv, smul_eq_mul, mul_comm]
 
 theorem rescaledDoubleCube_eq_preimage (d n : ℕ) :
-    rescaledDoubleCube (Fin d) n =
+    RD (Fin d) n =
       (fun z : (Fin d → ℝ) × (Fin d → ℝ) => (Real.sqrt (n : ℝ))⁻¹ • z) ⁻¹'
-        (fourierCube d ×ˢ fourierCube d) := by
-  have hc (u : Fin d → ℝ) : u ∈ fourierCube d ↔ ∀ i, |u i| ≤ Real.pi := by
+        (FC d ×ˢ FC d) := by
+  have hc (u : Fin d → ℝ) : u ∈ FC d ↔ ∀ i, |u i| ≤ Real.pi := by
     constructor
     · intro hu i
       exact abs_le.mpr (Set.mem_Icc.mp ((Set.mem_pi.mp hu) i (Set.mem_univ i)))
     · intro hu
       exact Set.mem_pi.mpr (fun i _ => Set.mem_Icc.mpr (abs_le.mp (hu i)))
   ext z
-  change ((∀ i, |rescaleVector n z.1 i| ≤ Real.pi) ∧
-      (∀ i, |rescaleVector n z.2 i| ≤ Real.pi)) ↔
-    ((Real.sqrt (n : ℝ))⁻¹ • z.1 ∈ fourierCube d ∧
-      (Real.sqrt (n : ℝ))⁻¹ • z.2 ∈ fourierCube d)
-  rw [hc, hc, rescaleVector_eq_inv_smul n z.1, rescaleVector_eq_inv_smul n z.2]
+  change ((∀ i, |RV n z.1 i| ≤ Real.pi) ∧
+      (∀ i, |RV n z.2 i| ≤ Real.pi)) ↔
+    ((Real.sqrt (n : ℝ))⁻¹ • z.1 ∈ FC d ∧
+      (Real.sqrt (n : ℝ))⁻¹ • z.2 ∈ FC d)
+  rw [hc, hc, RVeq n z.1, RVeq n z.2]
 
 theorem scaledFourierIntegrand_eq_cube_rescale (d n : ℕ) (p : ℝ)
     (z : (Fin d → ℝ) × (Fin d → ℝ)) :
-    scaledFourierIntegrand p n z = (n : ℂ) ^ 2 *
-      cubeFourierDeterminantIntegrand d n p ((Real.sqrt (n : ℝ))⁻¹ • z) := by
+    SF p n z = (n : ℂ) ^ 2 *
+      CF d n p ((Real.sqrt (n : ℝ))⁻¹ • z) := by
   classical
-  have hmem : z ∈ rescaledDoubleCube (Fin d) n ↔
-      (Real.sqrt (n : ℝ))⁻¹ • z ∈ fourierCube d ×ˢ fourierCube d := by
+  have hmem : z ∈ RD (Fin d) n ↔
+      (Real.sqrt (n : ℝ))⁻¹ • z ∈ FC d ×ˢ FC d := by
     rw [rescaledDoubleCube_eq_preimage]
     rfl
-  by_cases hz : z ∈ rescaledDoubleCube (Fin d) n
+  by_cases hz : z ∈ RD (Fin d) n
   · have hz' := hmem.mp hz
-    rw [scaledFourierIntegrand, Set.indicator_of_mem hz,
-      cubeFourierDeterminantIntegrand, Set.indicator_of_mem hz']
+    rw [SF, Set.indicator_of_mem hz,
+      CF, Set.indicator_of_mem hz']
     have hscale : (Real.sqrt (n : ℝ))⁻¹ • z =
-        (rescaleVector n z.1, rescaleVector n z.2) := by
-      rw [rescaleVector_eq_inv_smul, rescaleVector_eq_inv_smul]
+        (RV n z.1, RV n z.2) := by
+      rw [RVeq, RVeq]
       rfl
     rw [hscale]
-    dsimp [rawScaledDeterminantIntegrand, unscaledDeterminantIntegrand]
+    dsimp [RS, UD]
     rw [mul_pow]
     ring
-  · have hz' : (Real.sqrt (n : ℝ))⁻¹ • z ∉ fourierCube d ×ˢ fourierCube d :=
+  · have hz' : (Real.sqrt (n : ℝ))⁻¹ • z ∉ FC d ×ˢ FC d :=
       fun h => hz (hmem.mpr h)
-    rw [scaledFourierIntegrand, Set.indicator_of_notMem hz,
-      cubeFourierDeterminantIntegrand, Set.indicator_of_notMem hz', mul_zero]
+    rw [SF, Set.indicator_of_notMem hz,
+      CF, Set.indicator_of_notMem hz', mul_zero]
 
 theorem integral_scaledFourierIntegrand_eq (d n : ℕ) (p : ℝ) :
-    (∫ z : (Fin d → ℝ) × (Fin d → ℝ), scaledFourierIntegrand p n z) =
+    (∫ z : (Fin d → ℝ) × (Fin d → ℝ), SF p n z) =
       (n : ℂ) ^ (d + 2) *
-        ∫ z : (Fin d → ℝ) × (Fin d → ℝ) in fourierCube d ×ˢ fourierCube d,
-          (bernoulliPhi p z.1 * bernoulliPhi p z.2) ^ (n - 1) *
-            (bernoulliPhi p z.1 - bernoulliPhi p z.2) ^ 2 := by
-  have hS : MeasurableSet (fourierCube d ×ˢ fourierCube d) :=
+        ∫ z : (Fin d → ℝ) × (Fin d → ℝ) in FC d ×ˢ FC d,
+          (BP p z.1 * BP p z.2) ^ (n - 1) *
+            (BP p z.1 - BP p z.2) ^ 2 := by
+  have hS : MeasurableSet (FC d ×ˢ FC d) :=
     (fourierCube_isCompact d).measurableSet.prod (fourierCube_isCompact d).measurableSet
   calc
     _ = (n : ℂ) ^ 2 *
         ∫ z : (Fin d → ℝ) × (Fin d → ℝ),
-          cubeFourierDeterminantIntegrand d n p ((Real.sqrt (n : ℝ))⁻¹ • z) := by
+          CF d n p ((Real.sqrt (n : ℝ))⁻¹ • z) := by
       simp_rw [scaledFourierIntegrand_eq_cube_rescale]
       rw [integral_const_mul]
     _ = (n : ℂ) ^ (d + 2) *
-        ∫ z : (Fin d → ℝ) × (Fin d → ℝ), cubeFourierDeterminantIntegrand d n p z := by
+        ∫ z : (Fin d → ℝ) × (Fin d → ℝ), CF d n p z := by
       rw [integral_rescale_sqrt]
       simp only [Complex.real_smul, Complex.ofReal_pow, Complex.ofReal_natCast, pow_add]
       ring
     _ = _ := by
       congr 1
       change (∫ z : (Fin d → ℝ) × (Fin d → ℝ),
-          (fourierCube d ×ˢ fourierCube d).indicator (unscaledDeterminantIntegrand p n) z) =
-        ∫ z : (Fin d → ℝ) × (Fin d → ℝ) in fourierCube d ×ˢ fourierCube d,
-          unscaledDeterminantIntegrand p n z
+          (FC d ×ˢ FC d).indicator (UD p n) z) =
+        ∫ z : (Fin d → ℝ) × (Fin d → ℝ) in FC d ×ˢ FC d,
+          UD p n z
       exact integral_indicator hS
 
 end OpenMath.Glasby
@@ -2386,24 +2386,24 @@ theorem moment_determinant_identity {α : Type*} [MeasurableSpace α]
   ring
 
 theorem bernoulliPhi_pow_integrableOn (d : ℕ) (p : ℝ) (n : ℕ) :
-    IntegrableOn (fun θ : Fin d → ℝ => bernoulliPhi p θ ^ n) (fourierCube d) := by
-  have hcont : Continuous (fun θ : Fin d → ℝ => bernoulliPhi p θ ^ n) := by
-    unfold bernoulliPhi bernoulliFactor
+    IntegrableOn (fun θ : Fin d → ℝ => BP p θ ^ n) (FC d) := by
+  have hcont : Continuous (fun θ : Fin d → ℝ => BP p θ ^ n) := by
+    unfold BP BF
     fun_prop
   exact hcont.continuousOn.integrableOn_compact (fourierCube_isCompact d)
 
 theorem bernoulliPhi_integral_determinant (d n : ℕ) (p : ℝ) :
-    (∫ θ : Fin d → ℝ in fourierCube d, bernoulliPhi p θ ^ n) *
-        (∫ θ : Fin d → ℝ in fourierCube d, bernoulliPhi p θ ^ (n + 2)) -
-        (∫ θ : Fin d → ℝ in fourierCube d, bernoulliPhi p θ ^ (n + 1)) ^ 2 =
+    (∫ θ : Fin d → ℝ in FC d, BP p θ ^ n) *
+        (∫ θ : Fin d → ℝ in FC d, BP p θ ^ (n + 2)) -
+        (∫ θ : Fin d → ℝ in FC d, BP p θ ^ (n + 1)) ^ 2 =
       (1 / 2 : ℂ) *
-        ∫ z : (Fin d → ℝ) × (Fin d → ℝ) in fourierCube d ×ˢ fourierCube d,
-          (bernoulliPhi p z.1 * bernoulliPhi p z.2) ^ n *
-            (bernoulliPhi p z.1 - bernoulliPhi p z.2) ^ 2
+        ∫ z : (Fin d → ℝ) × (Fin d → ℝ) in FC d ×ˢ FC d,
+          (BP p z.1 * BP p z.2) ^ n *
+            (BP p z.1 - BP p z.2) ^ 2
           ∂(volume : Measure (Fin d → ℝ)).prod volume := by
   have h := moment_determinant_identity
-    ((volume : Measure (Fin d → ℝ)).restrict (fourierCube d))
-    (bernoulliPhi p) (fun k => bernoulliPhi_pow_integrableOn d p k) n
+    ((volume : Measure (Fin d → ℝ)).restrict (FC d))
+    (BP p) (fun k => bernoulliPhi_pow_integrableOn d p k) n
   rw [Measure.prod_restrict] at h
   exact h
 
@@ -2421,45 +2421,45 @@ namespace OpenMath.Glasby
 
 open MeasureTheory Set
 
-def normalizedDenominator (l : ℕ) (a : ℝ) (n : ℕ) : ℝ :=
-  denominator l a n / (1 + a) ^ (l * n)
+def ND (l : ℕ) (a : ℝ) (n : ℕ) : ℝ :=
+  DN l a n / (1 + a) ^ (l * n)
 
-def cubeDeterminantIntegral (d : ℕ) (p : ℝ) (n : ℕ) : ℂ :=
-  ∫ z : (Fin d → ℝ) × (Fin d → ℝ) in fourierCube d ×ˢ fourierCube d,
-    (bernoulliPhi p z.1 * bernoulliPhi p z.2) ^ (n - 1) *
-      (bernoulliPhi p z.1 - bernoulliPhi p z.2) ^ 2
+def CD (d : ℕ) (p : ℝ) (n : ℕ) : ℂ :=
+  ∫ z : (Fin d → ℝ) × (Fin d → ℝ) in FC d ×ˢ FC d,
+    (BP p z.1 * BP p z.2) ^ (n - 1) *
+      (BP p z.1 - BP p z.2) ^ 2
     ∂(volume : Measure (Fin d → ℝ)).prod volume
 
 theorem normalizedDenominator_pos (l : ℕ) (a : ℝ) (ha : 0 < a) (n : ℕ) :
-    0 < normalizedDenominator l a n := by
-  exact div_pos (denominator_pos l a ha.le n) (pow_pos (by linarith) _)
+    0 < ND l a n := by
+  exact div_pos (DP l a ha.le n) (pow_pos (by linarith) _)
 
 theorem normalizedDenominator_fourier_determinant (d n : ℕ) (a : ℝ)
     (ha : 0 < a) (hn : 1 ≤ n) :
-    ((normalizedDenominator (d + 1) a (n - 1) *
-        normalizedDenominator (d + 1) a (n + 1) -
-        normalizedDenominator (d + 1) a n ^ 2 : ℝ) : ℂ) =
+    ((ND (d + 1) a (n - 1) *
+        ND (d + 1) a (n + 1) -
+        ND (d + 1) a n ^ 2 : ℝ) : ℂ) =
       (1 / (2 * (2 * Real.pi : ℂ) ^ (2 * d))) *
-        cubeDeterminantIntegral d (a / (1 + a)) n := by
+        CD d (a / (1 + a)) n := by
   let p : ℝ := a / (1 + a)
   let I : ℕ → ℂ := fun k =>
-    ∫ θ : Fin d → ℝ in fourierCube d, bernoulliPhi p θ ^ k
-  let J : ℂ := cubeDeterminantIntegral d p n
-  have hA (k : ℕ) : (normalizedDenominator (d + 1) a k : ℂ) =
+    ∫ θ : Fin d → ℝ in FC d, BP p θ ^ k
+  let J : ℂ := CD d p n
+  have hA (k : ℕ) : (ND (d + 1) a k : ℂ) =
       I k / (2 * Real.pi : ℂ) ^ d := by
-    simpa only [normalizedDenominator, I, p] using denominator_fourier_identity d k a ha
+    simpa only [ND, I, p] using denominator_fourier_identity d k a ha
   have he1 : n - 1 + 1 = n := Nat.sub_add_cancel hn
   have he2 : n - 1 + 2 = n + 1 := by omega
   have hdet : I (n - 1) * I (n + 1) - I n ^ 2 = (1 / 2 : ℂ) * J := by
     have h := bernoulliPhi_integral_determinant d (n - 1) p
-    simpa only [I, J, cubeDeterminantIntegral, he1, he2] using h
+    simpa only [I, J, CD, he1, he2] using h
   have hpow : ((2 * Real.pi : ℂ) ^ d) ^ 2 = (2 * Real.pi : ℂ) ^ (2 * d) := by
     rw [← pow_mul]
     congr 1
     omega
-  change ((normalizedDenominator (d + 1) a (n - 1) *
-        normalizedDenominator (d + 1) a (n + 1) -
-        normalizedDenominator (d + 1) a n ^ 2 : ℝ) : ℂ) =
+  change ((ND (d + 1) a (n - 1) *
+        ND (d + 1) a (n + 1) -
+        ND (d + 1) a n ^ 2 : ℝ) : ℂ) =
       (1 / (2 * (2 * Real.pi : ℂ) ^ (2 * d))) * J
   push_cast
   rw [hA (n - 1), hA (n + 1), hA n, div_mul_div_comm, div_pow,
@@ -2472,11 +2472,11 @@ theorem normalizedDenominator_fourier_determinant (d n : ℕ) (a : ℝ)
 
 theorem normalizedDenominator_fourier_determinant_re (d n : ℕ) (a : ℝ)
     (ha : 0 < a) (hn : 1 ≤ n) :
-    normalizedDenominator (d + 1) a (n - 1) *
-        normalizedDenominator (d + 1) a (n + 1) -
-        normalizedDenominator (d + 1) a n ^ 2 =
+    ND (d + 1) a (n - 1) *
+        ND (d + 1) a (n + 1) -
+        ND (d + 1) a n ^ 2 =
       (1 / (2 * (2 * Real.pi) ^ (2 * d))) *
-        (cubeDeterminantIntegral d (a / (1 + a)) n).re := by
+        (CD d (a / (1 + a)) n).re := by
   have hc : (((1 / (2 * (2 * Real.pi) ^ (2 * d)) : ℝ)) : ℂ) =
       1 / (2 * (2 * Real.pi : ℂ) ^ (2 * d)) := by
     push_cast
@@ -2489,14 +2489,14 @@ theorem normalizedDenominator_fourier_determinant_re (d n : ℕ) (a : ℝ)
 
 theorem denominator_determinant_eq_normalized (l n : ℕ) (a : ℝ)
     (ha : 0 < a) (hn : 1 ≤ n) :
-    denominator l a (n - 1) * denominator l a (n + 1) - denominator l a n ^ 2 =
+    DN l a (n - 1) * DN l a (n + 1) - DN l a n ^ 2 =
       (1 + a) ^ (2 * l * n) *
-        (normalizedDenominator l a (n - 1) * normalizedDenominator l a (n + 1) -
-          normalizedDenominator l a n ^ 2) := by
+        (ND l a (n - 1) * ND l a (n + 1) -
+          ND l a n ^ 2) := by
   have hb : 1 + a ≠ 0 := by linarith
-  have hD (k : ℕ) : denominator l a k =
-      normalizedDenominator l a k * (1 + a) ^ (l * k) := by
-    exact (div_mul_cancel₀ (denominator l a k) (pow_ne_zero _ hb)).symm
+  have hD (k : ℕ) : DN l a k =
+      ND l a k * (1 + a) ^ (l * k) := by
+    exact (div_mul_cancel₀ (DN l a k) (pow_ne_zero _ hb)).symm
   have he : (n - 1) + (n + 1) = 2 * n := by omega
   have hexp : l * (n - 1) + l * (n + 1) = 2 * l * n := by
     calc
@@ -2511,25 +2511,25 @@ theorem denominator_determinant_eq_normalized (l n : ℕ) (a : ℝ)
     ring
   rw [hD (n - 1), hD (n + 1), hD n]
   calc
-    _ = (normalizedDenominator l a (n - 1) * normalizedDenominator l a (n + 1)) *
+    _ = (ND l a (n - 1) * ND l a (n + 1)) *
         ((1 + a) ^ (l * (n - 1)) * (1 + a) ^ (l * (n + 1))) -
-        normalizedDenominator l a n ^ 2 * ((1 + a) ^ (l * n)) ^ 2 := by ring
+        ND l a n ^ 2 * ((1 + a) ^ (l * n)) ^ 2 := by ring
     _ = _ := by rw [hprod, hsq]; ring
 
 theorem denominator_strict_logConvex_of_normalized (l n : ℕ) (a : ℝ)
     (ha : 0 < a) (hn : 1 ≤ n)
-    (hpos : 0 < normalizedDenominator l a (n - 1) * normalizedDenominator l a (n + 1) -
-      normalizedDenominator l a n ^ 2) :
-    denominator l a n ^ 2 < denominator l a (n - 1) * denominator l a (n + 1) := by
+    (hpos : 0 < ND l a (n - 1) * ND l a (n + 1) -
+      ND l a n ^ 2) :
+    DN l a n ^ 2 < DN l a (n - 1) * DN l a (n + 1) := by
   have h := mul_pos (pow_pos (show 0 < 1 + a by linarith) (2 * l * n)) hpos
   rw [← denominator_determinant_eq_normalized l n a ha hn] at h
   exact sub_pos.mp h
 
 theorem denominator_strict_logConvex_of_cube_integral_re_pos (d n : ℕ) (a : ℝ)
     (ha : 0 < a) (hn : 1 ≤ n)
-    (hpos : 0 < (cubeDeterminantIntegral d (a / (1 + a)) n).re) :
-    denominator (d + 1) a n ^ 2 <
-      denominator (d + 1) a (n - 1) * denominator (d + 1) a (n + 1) := by
+    (hpos : 0 < (CD d (a / (1 + a)) n).re) :
+    DN (d + 1) a n ^ 2 <
+      DN (d + 1) a (n - 1) * DN (d + 1) a (n + 1) := by
   apply denominator_strict_logConvex_of_normalized (d + 1) n a ha hn
   rw [normalizedDenominator_fourier_determinant_re d n a ha hn]
   exact mul_pos (by positivity) hpos
@@ -2550,13 +2550,13 @@ open scoped Topology
 theorem cubeDeterminantIntegral_re_pos_of_scaled_integral_re_pos
     (d n : ℕ) (p : ℝ) (hn : 1 ≤ n)
     (hpos : 0 < (∫ z : (Fin d → ℝ) × (Fin d → ℝ),
-      scaledFourierIntegrand p n z).re) :
-    0 < (cubeDeterminantIntegral d p n).re := by
+      SF p n z).re) :
+    0 < (CD d p n).re := by
   have hscale :
-      (∫ z : (Fin d → ℝ) × (Fin d → ℝ), scaledFourierIntegrand p n z) =
-        (((n : ℝ) ^ (d + 2) : ℝ) : ℂ) * cubeDeterminantIntegral d p n := by
+      (∫ z : (Fin d → ℝ) × (Fin d → ℝ), SF p n z) =
+        (((n : ℝ) ^ (d + 2) : ℝ) : ℂ) * CD d p n := by
     simpa only [Measure.volume_eq_prod, Complex.ofReal_pow, Complex.ofReal_natCast,
-      cubeDeterminantIntegral] using integral_scaledFourierIntegrand_eq d n p
+      CD] using integral_scaledFourierIntegrand_eq d n p
   have hre := congrArg Complex.re hscale
   simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
     zero_mul, sub_zero] at hre
@@ -2567,8 +2567,8 @@ theorem cubeDeterminantIntegral_re_pos_of_scaled_integral_re_pos
 theorem denominator_eventually_strict_logConvex_succ
     (d : ℕ) (hd : 1 ≤ d) (a : ℝ) (ha : 0 < a) :
     ∀ᶠ n : ℕ in atTop,
-      denominator (d + 1) a n ^ 2 <
-        denominator (d + 1) a (n - 1) * denominator (d + 1) a (n + 1) := by
+      DN (d + 1) a n ^ 2 <
+        DN (d + 1) a (n - 1) * DN (d + 1) a (n + 1) := by
   have : Nonempty (Fin d) := ⟨⟨0, by omega⟩⟩
   have hp : 0 < a / (1 + a) := div_pos ha (by linarith)
   have hp1 : a / (1 + a) < 1 := (div_lt_one (by linarith)).2 (by linarith)
@@ -2582,8 +2582,8 @@ theorem denominator_eventually_strict_logConvex_succ
 theorem denominator_eventually_strict_logConvex
     (l : ℕ) (hl : 2 ≤ l) (a : ℝ) (ha : 0 < a) :
     ∀ᶠ n : ℕ in atTop,
-      denominator l a n ^ 2 <
-        denominator l a (n - 1) * denominator l a (n + 1) := by
+      DN l a n ^ 2 <
+        DN l a (n - 1) * DN l a (n + 1) := by
   have hl' : l - 1 + 1 = l := by omega
   simpa only [hl'] using
     denominator_eventually_strict_logConvex_succ (l - 1) (by omega) a ha
@@ -2591,15 +2591,15 @@ theorem denominator_eventually_strict_logConvex
 theorem denominator_eventually_logConvex
     (l : ℕ) (hl : 2 ≤ l) (a : ℝ) (ha : 0 < a) :
     ∀ᶠ n : ℕ in atTop,
-      denominator l a n ^ 2 ≤
-        denominator l a (n - 1) * denominator l a (n + 1) :=
+      DN l a n ^ 2 ≤
+        DN l a (n - 1) * DN l a (n + 1) :=
   (denominator_eventually_strict_logConvex l hl a ha).mono fun _ hn => hn.le
 
 theorem denominator_strict_logConvex_from
     (l : ℕ) (hl : 2 ≤ l) (a : ℝ) (ha : 0 < a) :
     ∃ R : ℕ, ∀ n : ℕ, R ≤ n →
-      denominator l a n ^ 2 <
-        denominator l a (n - 1) * denominator l a (n + 1) := by
+      DN l a n ^ 2 <
+        DN l a (n - 1) * DN l a (n + 1) := by
   exact eventually_atTop.1 (denominator_eventually_strict_logConvex l hl a ha)
 
 end OpenMath.Glasby

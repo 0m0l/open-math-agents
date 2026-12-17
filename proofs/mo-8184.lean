@@ -16,13 +16,7 @@ theorem core (α β : ℂ) (hα : IsAlgebraic ℚ α) (N : IntermediateField ℚ
   have hfm : f.Monic := minpoly.monic hαK
   have hβ' : β ∈ Algebra.adjoin K ({α} : Set ℂ) := by
     have h := Algebra.adjoin_eq_ring_closure (R := K) ({α} : Set ℂ)
-    have hr : Set.range (algebraMap K ℂ) = (K : Set ℂ) := by
-      ext x
-      constructor
-      · rintro ⟨y, rfl⟩
-        exact y.2
-      · intro hx
-        exact ⟨⟨x, hx⟩, rfl⟩
+    have hr : Set.range (algebraMap K ℂ) = (K : Set ℂ) := Subtype.range_coe
     rw [hr] at h
     rw [← Subalgebra.mem_toSubring, h]
     exact hβ
@@ -38,11 +32,8 @@ theorem core (α β : ℂ) (hα : IsAlgebraic ℚ α) (N : IntermediateField ℚ
   have hScard : S.card = f.natDegree := by
     rw [hS, Multiset.toFinset_card_of_nodup (nodup_roots hsep),
       IsAlgClosed.card_roots_eq_natDegree, natDegree_map]
-  have hSroot : ∀ z ∈ S, aeval z f = 0 := by
-    intro z hz
-    have h := Multiset.mem_toFinset.mp hz
-    rw [mem_roots (Polynomial.map_ne_zero hfm.ne_zero), IsRoot, eval_map_algebraMap] at h
-    exact h
+  have hSroot : ∀ z ∈ S, aeval z f = 0 := fun z hz => by
+    simpa [hS, hfm.ne_zero] using hz
   have hSN : ∀ z ∈ S, z ∈ N := by
     intro z hz
     apply hNα
@@ -98,26 +89,15 @@ theorem core (α β : ℂ) (hα : IsAlgebraic ℚ α) (N : IntermediateField ℚ
       show ((g.coeff n : K) : ℂ) = algebraMap K ℂ (g.coeff n) from rfl, h]
     exact (hN.coeff n).2
   rw [← hgβ, aeval_eq_sum_range]
-  apply Subring.sum_mem
-  intro n _
-  rw [Algebra.smul_def]
-  have hαm : α ∈ Subring.closure (((K ⊓ N.toSubfield : Subfield ℂ) : Set ℂ) ∪ {α}) :=
-    Subring.subset_closure (Set.mem_union_right _ rfl)
-  have hcm : algebraMap K ℂ (g.coeff n) ∈
-      Subring.closure (((K ⊓ N.toSubfield : Subfield ℂ) : Set ℂ) ∪ {α}) :=
-    Subring.subset_closure (Set.mem_union_left _ (hcoeff n))
-  exact mul_mem hcm (pow_mem hαm n)
+  exact Subring.sum_mem _ fun n _ => by
+    rw [Algebra.smul_def]
+    exact mul_mem (Subring.subset_closure (.inl (hcoeff n))) (pow_mem (Subring.subset_closure (.inr rfl)) n)
 
 theorem le_normalClos (α β : ℂ) (hα : IsAlgebraic ℚ α) (K : Subfield ℂ)
     (hK : IsMinJoin α β K) : K ≤ (normalClos α β).toSubfield := by
-  have hNα : ∀ z : ℂ, aeval z (minpoly ℚ α) = 0 → z ∈ normalClos α β :=
-    fun z hz => IntermediateField.subset_adjoin _ _ (Or.inl hz)
-  have hNβ : ∀ z : ℂ, aeval z (minpoly ℚ β) = 0 → z ∈ normalClos α β :=
-    fun z hz => IntermediateField.subset_adjoin _ _ (Or.inr hz)
-  have hL : IsJoin α β (K ⊓ (normalClos α β).toSubfield) :=
-    ⟨core α β hα _ hNα hNβ K hK.1.1, fun h => hK.1.2 (Subfield.mem_inf.mp h).1⟩
-  have h := hK.2 _ hL inf_le_left
-  rw [← h]
+  rw [← hK.2 _ ⟨core α β hα _ (fun z hz => IntermediateField.subset_adjoin _ _ (Or.inl hz))
+    (fun z hz => IntermediateField.subset_adjoin _ _ (Or.inr hz)) K hK.1.1,
+    fun h => hK.1.2 (Subfield.mem_inf.mp h).1⟩ inf_le_left]
   exact inf_le_right
 
 theorem key (α β : ℂ) (hα : IsAlgebraic ℚ α) (hβ : IsAlgebraic ℚ β) :
@@ -128,17 +108,16 @@ theorem key (α β : ℂ) (hα : IsAlgebraic ℚ α) (hβ : IsAlgebraic ℚ β) 
   have hαi := hα.isIntegral
   have hβi := hβ.isIntegral
   have hfinS : {z : ℂ | aeval z (minpoly ℚ α) = 0 ∨ aeval z (minpoly ℚ β) = 0}.Finite := by
-    refine ((rootSet_finite (minpoly ℚ α) ℂ).union (rootSet_finite (minpoly ℚ β) ℂ)).subset ?_
-    rintro z (hz | hz)
-    · exact Or.inl ((mem_rootSet).mpr ⟨minpoly.ne_zero hαi, hz⟩)
-    · exact Or.inr ((mem_rootSet).mpr ⟨minpoly.ne_zero hβi, hz⟩)
+    refine ((rootSet_finite (minpoly ℚ α) ℂ).union (rootSet_finite (minpoly ℚ β) ℂ)).subset
+      fun z => Or.imp (fun h => mem_rootSet.2 ⟨minpoly.ne_zero hαi, h⟩)
+        (fun h => mem_rootSet.2 ⟨minpoly.ne_zero hβi, h⟩)
   haveI := hfinS.to_subtype
   have hfd : FiniteDimensional ℚ N := by
     rw [hNdef]
     apply IntermediateField.finiteDimensional_adjoin
     rintro x (hx | hx)
-    · exact (show IsAlgebraic ℚ x from ⟨minpoly ℚ α, minpoly.ne_zero hαi, hx⟩).isIntegral
-    · exact (show IsAlgebraic ℚ x from ⟨minpoly ℚ β, minpoly.ne_zero hβi, hx⟩).isIntegral
+    · exact IsAlgebraic.isIntegral ⟨_, minpoly.ne_zero hαi, hx⟩
+    · exact IsAlgebraic.isIntegral ⟨_, minpoly.ne_zero hβi, hx⟩
   haveI : Finite (IntermediateField ℚ N) :=
     Field.finite_intermediateField_of_exists_primitive_element ℚ N
       (Field.exists_primitive_element ℚ N)
@@ -156,6 +135,5 @@ theorem key (α β : ℂ) (hα : IsAlgebraic ℚ α) (hβ : IsAlgebraic ℚ β) 
 
 end OMA.P_mo_8184
 
-theorem OMA.solution : type_of% @OMA.S_mo_8184.main := by
-  intro α β hα hβ
-  exact OMA.P_mo_8184.key α β hα hβ
+theorem OMA.solution : type_of% @OMA.S_mo_8184.main :=
+  OMA.P_mo_8184.key

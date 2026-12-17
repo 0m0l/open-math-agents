@@ -357,45 +357,27 @@ private lemma sum_finset_to_sumList (y : Fin 26 → Bool) (l : List (Fin 26)) (h
     simp only [List.toFinset_cons, List.map_cons, sumList]
     rw [Finset.sum_insert (by simpa [List.mem_toFinset] using hnd.1), ih hnd.2]
 
-private def rrefList_0 : List (Fin 26) := [0, 9, 11, 18, 19, 24]
-private lemma rrefList_0_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (0 : Fin 13)).testBit c.val) = rrefList_0.toFinset := by decide
-private lemma rrefList_0_nodup : rrefList_0.Nodup := by decide
-private def rrefList_1 : List (Fin 26) := [1, 9, 16, 18, 21, 23, 24, 25]
-private lemma rrefList_1_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (1 : Fin 13)).testBit c.val) = rrefList_1.toFinset := by decide
-private lemma rrefList_1_nodup : rrefList_1.Nodup := by decide
-private def rrefList_2 : List (Fin 26) := [2, 18, 19, 20, 23, 24]
-private lemma rrefList_2_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (2 : Fin 13)).testBit c.val) = rrefList_2.toFinset := by decide
-private lemma rrefList_2_nodup : rrefList_2.Nodup := by decide
-private def rrefList_3 : List (Fin 26) := [3, 9, 11, 18, 19, 22, 24, 25]
-private lemma rrefList_3_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (3 : Fin 13)).testBit c.val) = rrefList_3.toFinset := by decide
-private lemma rrefList_3_nodup : rrefList_3.Nodup := by decide
-private def rrefList_4 : List (Fin 26) := [4, 11, 16, 20, 21, 22, 24, 25]
-private lemma rrefList_4_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (4 : Fin 13)).testBit c.val) = rrefList_4.toFinset := by decide
-private lemma rrefList_4_nodup : rrefList_4.Nodup := by decide
-private def rrefList_5 : List (Fin 26) := [5, 15, 18, 19, 20, 24]
-private lemma rrefList_5_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (5 : Fin 13)).testBit c.val) = rrefList_5.toFinset := by decide
-private lemma rrefList_5_nodup : rrefList_5.Nodup := by decide
-private def rrefList_6 : List (Fin 26) := [6, 9, 11, 15, 18, 20, 21, 22, 23, 24]
-private lemma rrefList_6_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (6 : Fin 13)).testBit c.val) = rrefList_6.toFinset := by decide
-private lemma rrefList_6_nodup : rrefList_6.Nodup := by decide
-private def rrefList_7 : List (Fin 26) := [7, 9, 11, 15, 16, 18, 19, 20, 23, 25]
-private lemma rrefList_7_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (7 : Fin 13)).testBit c.val) = rrefList_7.toFinset := by decide
-private lemma rrefList_7_nodup : rrefList_7.Nodup := by decide
-private def rrefList_8 : List (Fin 26) := [8, 11, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25]
-private lemma rrefList_8_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (8 : Fin 13)).testBit c.val) = rrefList_8.toFinset := by decide
-private lemma rrefList_8_nodup : rrefList_8.Nodup := by decide
-private def rrefList_9 : List (Fin 26) := [10, 11, 16, 17, 19, 22, 23, 24]
-private lemma rrefList_9_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (9 : Fin 13)).testBit c.val) = rrefList_9.toFinset := by decide
-private lemma rrefList_9_nodup : rrefList_9.Nodup := by decide
-private def rrefList_10 : List (Fin 26) := [12, 16, 18, 19, 21, 23, 24, 25]
-private lemma rrefList_10_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (10 : Fin 13)).testBit c.val) = rrefList_10.toFinset := by decide
-private lemma rrefList_10_nodup : rrefList_10.Nodup := by decide
-private def rrefList_11 : List (Fin 26) := [13, 18, 21, 22]
-private lemma rrefList_11_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (11 : Fin 13)).testBit c.val) = rrefList_11.toFinset := by decide
-private lemma rrefList_11_nodup : rrefList_11.Nodup := by decide
-private def rrefList_12 : List (Fin 26) := [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
-private lemma rrefList_12_eq : Finset.univ.filter (fun c : Fin 26 => (rrefMask (12 : Fin 13)).testBit c.val) = rrefList_12.toFinset := by decide
-private lemma rrefList_12_nodup : rrefList_12.Nodup := by decide
+private def rrefList : Fin 13 → List (Fin 26)
+  | 0 => [0, 9, 11, 18, 19, 24]
+  | 1 => [1, 9, 16, 18, 21, 23, 24, 25]
+  | 2 => [2, 18, 19, 20, 23, 24]
+  | 3 => [3, 9, 11, 18, 19, 22, 24, 25]
+  | 4 => [4, 11, 16, 20, 21, 22, 24, 25]
+  | 5 => [5, 15, 18, 19, 20, 24]
+  | 6 => [6, 9, 11, 15, 18, 20, 21, 22, 23, 24]
+  | 7 => [7, 9, 11, 15, 16, 18, 19, 20, 23, 25]
+  | 8 => [8, 11, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25]
+  | 9 => [10, 11, 16, 17, 19, 22, 23, 24]
+  | 10 => [12, 16, 18, 19, 21, 23, 24, 25]
+  | 11 => [13, 18, 21, 22]
+  | 12 => [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+
+private lemma rrefList_eq (p : Fin 13) :
+    Finset.univ.filter (fun c : Fin 26 => (rrefMask p).testBit c.val) = (rrefList p).toFinset := by
+  fin_cases p <;> decide
+
+private lemma rrefList_nodup (p : Fin 13) : (rrefList p).Nodup := by
+  fin_cases p <;> decide
 
 private lemma piv_eq_0 (y : Fin 26 → Bool)
     (hwt : (∑ c : Fin 26, (y c).toNat) = 13)
@@ -403,8 +385,8 @@ private lemma piv_eq_0 (y : Fin 26 → Bool)
     (hf0 : y (9 : Fin 26) = false) :
     y (0 : Fin 26) = (xor (xor (xor (xor true (y (11 : Fin 26))) (y (18 : Fin 26))) (y (19 : Fin 26))) (y (24 : Fin 26))) := by
   have h := rref_parity y hwt hrow (0 : Fin 13)
-  rw [rrefList_0_eq, sum_finset_to_sumList y rrefList_0 rrefList_0_nodup] at h
-  simp only [rrefList_0, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (0 : Fin 13), sum_finset_to_sumList y (rrefList 0) (rrefList_nodup (0 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (0 : Fin 26)).toNat + sumList _) % 2 = (true).toNat at h
   have hres := piv_from_sumList (y (0 : Fin 26)) true _ h
   simpa [xorList, hf0] using hres
@@ -415,8 +397,8 @@ private lemma piv_eq_1 (y : Fin 26 → Bool)
     (hf0 : y (9 : Fin 26) = false) :
     y (1 : Fin 26) = (xor (xor (xor (xor (xor (xor false (y (16 : Fin 26))) (y (18 : Fin 26))) (y (21 : Fin 26))) (y (23 : Fin 26))) (y (24 : Fin 26))) (y (25 : Fin 26))) := by
   have h := rref_parity y hwt hrow (1 : Fin 13)
-  rw [rrefList_1_eq, sum_finset_to_sumList y rrefList_1 rrefList_1_nodup] at h
-  simp only [rrefList_1, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (1 : Fin 13), sum_finset_to_sumList y (rrefList 1) (rrefList_nodup (1 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (1 : Fin 26)).toNat + sumList _) % 2 = (false).toNat at h
   have hres := piv_from_sumList (y (1 : Fin 26)) false _ h
   simpa [xorList, hf0] using hres
@@ -427,8 +409,8 @@ private lemma piv_eq_2 (y : Fin 26 → Bool)
     (_hf0 : y (9 : Fin 26) = false) :
     y (2 : Fin 26) = (xor (xor (xor (xor (xor true (y (18 : Fin 26))) (y (19 : Fin 26))) (y (20 : Fin 26))) (y (23 : Fin 26))) (y (24 : Fin 26))) := by
   have h := rref_parity y hwt hrow (2 : Fin 13)
-  rw [rrefList_2_eq, sum_finset_to_sumList y rrefList_2 rrefList_2_nodup] at h
-  simp only [rrefList_2, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (2 : Fin 13), sum_finset_to_sumList y (rrefList 2) (rrefList_nodup (2 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (2 : Fin 26)).toNat + sumList _) % 2 = (true).toNat at h
   have hres := piv_from_sumList (y (2 : Fin 26)) true _ h
   simpa [xorList] using hres
@@ -439,8 +421,8 @@ private lemma piv_eq_3 (y : Fin 26 → Bool)
     (hf0 : y (9 : Fin 26) = false) :
     y (3 : Fin 26) = (xor (xor (xor (xor (xor (xor true (y (11 : Fin 26))) (y (18 : Fin 26))) (y (19 : Fin 26))) (y (22 : Fin 26))) (y (24 : Fin 26))) (y (25 : Fin 26))) := by
   have h := rref_parity y hwt hrow (3 : Fin 13)
-  rw [rrefList_3_eq, sum_finset_to_sumList y rrefList_3 rrefList_3_nodup] at h
-  simp only [rrefList_3, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (3 : Fin 13), sum_finset_to_sumList y (rrefList 3) (rrefList_nodup (3 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (3 : Fin 26)).toNat + sumList _) % 2 = (true).toNat at h
   have hres := piv_from_sumList (y (3 : Fin 26)) true _ h
   simpa [xorList, hf0] using hres
@@ -451,8 +433,8 @@ private lemma piv_eq_4 (y : Fin 26 → Bool)
     (_hf0 : y (9 : Fin 26) = false) :
     y (4 : Fin 26) = (xor (xor (xor (xor (xor (xor (xor false (y (11 : Fin 26))) (y (16 : Fin 26))) (y (20 : Fin 26))) (y (21 : Fin 26))) (y (22 : Fin 26))) (y (24 : Fin 26))) (y (25 : Fin 26))) := by
   have h := rref_parity y hwt hrow (4 : Fin 13)
-  rw [rrefList_4_eq, sum_finset_to_sumList y rrefList_4 rrefList_4_nodup] at h
-  simp only [rrefList_4, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (4 : Fin 13), sum_finset_to_sumList y (rrefList 4) (rrefList_nodup (4 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (4 : Fin 26)).toNat + sumList _) % 2 = (false).toNat at h
   have hres := piv_from_sumList (y (4 : Fin 26)) false _ h
   simpa [xorList] using hres
@@ -463,8 +445,8 @@ private lemma piv_eq_5 (y : Fin 26 → Bool)
     (_hf0 : y (9 : Fin 26) = false) :
     y (5 : Fin 26) = (xor (xor (xor (xor (xor false (y (15 : Fin 26))) (y (18 : Fin 26))) (y (19 : Fin 26))) (y (20 : Fin 26))) (y (24 : Fin 26))) := by
   have h := rref_parity y hwt hrow (5 : Fin 13)
-  rw [rrefList_5_eq, sum_finset_to_sumList y rrefList_5 rrefList_5_nodup] at h
-  simp only [rrefList_5, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (5 : Fin 13), sum_finset_to_sumList y (rrefList 5) (rrefList_nodup (5 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (5 : Fin 26)).toNat + sumList _) % 2 = (false).toNat at h
   have hres := piv_from_sumList (y (5 : Fin 26)) false _ h
   simpa [xorList] using hres
@@ -475,8 +457,8 @@ private lemma piv_eq_6 (y : Fin 26 → Bool)
     (hf0 : y (9 : Fin 26) = false) :
     y (6 : Fin 26) = (xor (xor (xor (xor (xor (xor (xor (xor false (y (11 : Fin 26))) (y (15 : Fin 26))) (y (18 : Fin 26))) (y (20 : Fin 26))) (y (21 : Fin 26))) (y (22 : Fin 26))) (y (23 : Fin 26))) (y (24 : Fin 26))) := by
   have h := rref_parity y hwt hrow (6 : Fin 13)
-  rw [rrefList_6_eq, sum_finset_to_sumList y rrefList_6 rrefList_6_nodup] at h
-  simp only [rrefList_6, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (6 : Fin 13), sum_finset_to_sumList y (rrefList 6) (rrefList_nodup (6 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (6 : Fin 26)).toNat + sumList _) % 2 = (false).toNat at h
   have hres := piv_from_sumList (y (6 : Fin 26)) false _ h
   simpa [xorList, hf0] using hres
@@ -487,8 +469,8 @@ private lemma piv_eq_7 (y : Fin 26 → Bool)
     (hf0 : y (9 : Fin 26) = false) :
     y (7 : Fin 26) = (xor (xor (xor (xor (xor (xor (xor (xor false (y (11 : Fin 26))) (y (15 : Fin 26))) (y (16 : Fin 26))) (y (18 : Fin 26))) (y (19 : Fin 26))) (y (20 : Fin 26))) (y (23 : Fin 26))) (y (25 : Fin 26))) := by
   have h := rref_parity y hwt hrow (7 : Fin 13)
-  rw [rrefList_7_eq, sum_finset_to_sumList y rrefList_7 rrefList_7_nodup] at h
-  simp only [rrefList_7, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (7 : Fin 13), sum_finset_to_sumList y (rrefList 7) (rrefList_nodup (7 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (7 : Fin 26)).toNat + sumList _) % 2 = (false).toNat at h
   have hres := piv_from_sumList (y (7 : Fin 26)) false _ h
   simpa [xorList, hf0] using hres
@@ -499,8 +481,8 @@ private lemma piv_eq_8 (y : Fin 26 → Bool)
     (_hf0 : y (9 : Fin 26) = false) :
     y (8 : Fin 26) = (xor (xor (xor (xor (xor (xor (xor (xor (xor (xor (xor true (y (11 : Fin 26))) (y (15 : Fin 26))) (y (16 : Fin 26))) (y (17 : Fin 26))) (y (18 : Fin 26))) (y (19 : Fin 26))) (y (20 : Fin 26))) (y (21 : Fin 26))) (y (22 : Fin 26))) (y (24 : Fin 26))) (y (25 : Fin 26))) := by
   have h := rref_parity y hwt hrow (8 : Fin 13)
-  rw [rrefList_8_eq, sum_finset_to_sumList y rrefList_8 rrefList_8_nodup] at h
-  simp only [rrefList_8, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (8 : Fin 13), sum_finset_to_sumList y (rrefList 8) (rrefList_nodup (8 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (8 : Fin 26)).toNat + sumList _) % 2 = (true).toNat at h
   have hres := piv_from_sumList (y (8 : Fin 26)) true _ h
   simpa [xorList] using hres
@@ -511,8 +493,8 @@ private lemma piv_eq_9 (y : Fin 26 → Bool)
     (_hf0 : y (9 : Fin 26) = false) :
     y (10 : Fin 26) = (xor (xor (xor (xor (xor (xor (xor false (y (11 : Fin 26))) (y (16 : Fin 26))) (y (17 : Fin 26))) (y (19 : Fin 26))) (y (22 : Fin 26))) (y (23 : Fin 26))) (y (24 : Fin 26))) := by
   have h := rref_parity y hwt hrow (9 : Fin 13)
-  rw [rrefList_9_eq, sum_finset_to_sumList y rrefList_9 rrefList_9_nodup] at h
-  simp only [rrefList_9, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (9 : Fin 13), sum_finset_to_sumList y (rrefList 9) (rrefList_nodup (9 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (10 : Fin 26)).toNat + sumList _) % 2 = (false).toNat at h
   have hres := piv_from_sumList (y (10 : Fin 26)) false _ h
   simpa [xorList] using hres
@@ -523,8 +505,8 @@ private lemma piv_eq_10 (y : Fin 26 → Bool)
     (_hf0 : y (9 : Fin 26) = false) :
     y (12 : Fin 26) = (xor (xor (xor (xor (xor (xor (xor false (y (16 : Fin 26))) (y (18 : Fin 26))) (y (19 : Fin 26))) (y (21 : Fin 26))) (y (23 : Fin 26))) (y (24 : Fin 26))) (y (25 : Fin 26))) := by
   have h := rref_parity y hwt hrow (10 : Fin 13)
-  rw [rrefList_10_eq, sum_finset_to_sumList y rrefList_10 rrefList_10_nodup] at h
-  simp only [rrefList_10, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (10 : Fin 13), sum_finset_to_sumList y (rrefList 10) (rrefList_nodup (10 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (12 : Fin 26)).toNat + sumList _) % 2 = (false).toNat at h
   have hres := piv_from_sumList (y (12 : Fin 26)) false _ h
   simpa [xorList] using hres
@@ -535,8 +517,8 @@ private lemma piv_eq_11 (y : Fin 26 → Bool)
     (_hf0 : y (9 : Fin 26) = false) :
     y (13 : Fin 26) = (xor (xor (xor true (y (18 : Fin 26))) (y (21 : Fin 26))) (y (22 : Fin 26))) := by
   have h := rref_parity y hwt hrow (11 : Fin 13)
-  rw [rrefList_11_eq, sum_finset_to_sumList y rrefList_11 rrefList_11_nodup] at h
-  simp only [rrefList_11, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (11 : Fin 13), sum_finset_to_sumList y (rrefList 11) (rrefList_nodup (11 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (13 : Fin 26)).toNat + sumList _) % 2 = (true).toNat at h
   have hres := piv_from_sumList (y (13 : Fin 26)) true _ h
   simpa [xorList] using hres
@@ -547,8 +529,8 @@ private lemma piv_eq_12 (y : Fin 26 → Bool)
     (_hf0 : y (9 : Fin 26) = false) :
     y (14 : Fin 26) = (xor (xor (xor (xor (xor (xor (xor (xor (xor (xor (xor false (y (15 : Fin 26))) (y (16 : Fin 26))) (y (17 : Fin 26))) (y (18 : Fin 26))) (y (19 : Fin 26))) (y (20 : Fin 26))) (y (21 : Fin 26))) (y (22 : Fin 26))) (y (23 : Fin 26))) (y (24 : Fin 26))) (y (25 : Fin 26))) := by
   have h := rref_parity y hwt hrow (12 : Fin 13)
-  rw [rrefList_12_eq, sum_finset_to_sumList y rrefList_12 rrefList_12_nodup] at h
-  simp only [rrefList_12, List.map_cons, List.map_nil, baseBit] at h
+  rw [rrefList_eq (12 : Fin 13), sum_finset_to_sumList y (rrefList 12) (rrefList_nodup (12 : Fin 13))] at h
+  simp only [rrefList, List.map_cons, List.map_nil, baseBit] at h
   change ((y (14 : Fin 26)).toNat + sumList _) % 2 = (false).toNat at h
   have hres := piv_from_sumList (y (14 : Fin 26)) false _ h
   simpa [xorList] using hres
@@ -556,42 +538,27 @@ private lemma piv_eq_12 (y : Fin 26 → Bool)
 private def allList26 : List (Fin 26) := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
 private lemma allList26_eq : (Finset.univ : Finset (Fin 26)) = allList26.toFinset := by decide
 private lemma allList26_nodup : allList26.Nodup := by decide
-private def rowList_0 : List (Fin 26) := [1, 2, 4, 5, 7, 8, 11, 14, 16, 19, 22, 25]
-private lemma rowList_0_eq : Finset.univ.filter (fun c : Fin 26 => inc (0 : Fin 13) c) = rowList_0.toFinset := by decide
-private lemma rowList_0_nodup : rowList_0.Nodup := by decide
-private def rowList_1 : List (Fin 26) := [0, 3, 5, 7, 9, 10, 12, 14, 15, 19, 20, 22]
-private lemma rowList_1_eq : Finset.univ.filter (fun c : Fin 26 => inc (1 : Fin 13) c) = rowList_1.toFinset := by decide
-private lemma rowList_1_nodup : rowList_1.Nodup := by decide
-private def rowList_2 : List (Fin 26) := [0, 3, 4, 6, 7, 8, 13, 15, 16, 17, 22, 24]
-private lemma rowList_2_eq : Finset.univ.filter (fun c : Fin 26 => inc (2 : Fin 13) c) = rowList_2.toFinset := by decide
-private lemma rowList_2_nodup : rowList_2.Nodup := by decide
-private def rowList_3 : List (Fin 26) := [2, 3, 5, 6, 7, 9, 11, 15, 16, 18, 21, 23]
-private lemma rowList_3_eq : Finset.univ.filter (fun c : Fin 26 => inc (3 : Fin 13) c) = rowList_3.toFinset := by decide
-private lemma rowList_3_nodup : rowList_3.Nodup := by decide
-private def rowList_4 : List (Fin 26) := [0, 1, 4, 5, 6, 8, 9, 14, 20, 21, 23, 24]
-private lemma rowList_4_eq : Finset.univ.filter (fun c : Fin 26 => inc (4 : Fin 13) c) = rowList_4.toFinset := by decide
-private lemma rowList_4_nodup : rowList_4.Nodup := by decide
-private def rowList_5 : List (Fin 26) := [0, 1, 2, 3, 7, 8, 12, 17, 18, 20, 21, 25]
-private lemma rowList_5_eq : Finset.univ.filter (fun c : Fin 26 => inc (5 : Fin 13) c) = rowList_5.toFinset := by decide
-private lemma rowList_5_nodup : rowList_5.Nodup := by decide
-private def rowList_6 : List (Fin 26) := [0, 1, 4, 10, 11, 12, 13, 14, 15, 16, 18, 21]
-private lemma rowList_6_eq : Finset.univ.filter (fun c : Fin 26 => inc (6 : Fin 13) c) = rowList_6.toFinset := by decide
-private lemma rowList_6_nodup : rowList_6.Nodup := by decide
-private def rowList_7 : List (Fin 26) := [2, 3, 4, 8, 9, 10, 13, 14, 17, 18, 19, 23]
-private lemma rowList_7_eq : Finset.univ.filter (fun c : Fin 26 => inc (7 : Fin 13) c) = rowList_7.toFinset := by decide
-private lemma rowList_7_nodup : rowList_7.Nodup := by decide
-private def rowList_8 : List (Fin 26) := [0, 1, 2, 6, 9, 10, 11, 15, 17, 19, 24, 25]
-private lemma rowList_8_eq : Finset.univ.filter (fun c : Fin 26 => inc (8 : Fin 13) c) = rowList_8.toFinset := by decide
-private lemma rowList_8_nodup : rowList_8.Nodup := by decide
-private def rowList_9 : List (Fin 26) := [1, 2, 5, 6, 10, 12, 13, 16, 17, 20, 22, 23]
-private lemma rowList_9_eq : Finset.univ.filter (fun c : Fin 26 => inc (9 : Fin 13) c) = rowList_9.toFinset := by decide
-private lemma rowList_9_nodup : rowList_9.Nodup := by decide
-private def rowList_10 : List (Fin 26) := [3, 4, 5, 6, 11, 12, 13, 18, 19, 20, 24, 25]
-private lemma rowList_10_eq : Finset.univ.filter (fun c : Fin 26 => inc (10 : Fin 13) c) = rowList_10.toFinset := by decide
-private lemma rowList_10_nodup : rowList_10.Nodup := by decide
-private def rowList_11 : List (Fin 26) := [7, 8, 9, 10, 11, 12, 13, 21, 22, 23, 24, 25]
-private lemma rowList_11_eq : Finset.univ.filter (fun c : Fin 26 => inc (11 : Fin 13) c) = rowList_11.toFinset := by decide
-private lemma rowList_11_nodup : rowList_11.Nodup := by decide
+private def rowList : Fin 13 → List (Fin 26)
+  | 0 => [1, 2, 4, 5, 7, 8, 11, 14, 16, 19, 22, 25]
+  | 1 => [0, 3, 5, 7, 9, 10, 12, 14, 15, 19, 20, 22]
+  | 2 => [0, 3, 4, 6, 7, 8, 13, 15, 16, 17, 22, 24]
+  | 3 => [2, 3, 5, 6, 7, 9, 11, 15, 16, 18, 21, 23]
+  | 4 => [0, 1, 4, 5, 6, 8, 9, 14, 20, 21, 23, 24]
+  | 5 => [0, 1, 2, 3, 7, 8, 12, 17, 18, 20, 21, 25]
+  | 6 => [0, 1, 4, 10, 11, 12, 13, 14, 15, 16, 18, 21]
+  | 7 => [2, 3, 4, 8, 9, 10, 13, 14, 17, 18, 19, 23]
+  | 8 => [0, 1, 2, 6, 9, 10, 11, 15, 17, 19, 24, 25]
+  | 9 => [1, 2, 5, 6, 10, 12, 13, 16, 17, 20, 22, 23]
+  | 10 => [3, 4, 5, 6, 11, 12, 13, 18, 19, 20, 24, 25]
+  | 11 => [7, 8, 9, 10, 11, 12, 13, 21, 22, 23, 24, 25]
+  | 12 => [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+
+private lemma rowList_eq (p : Fin 13) :
+    Finset.univ.filter (fun c : Fin 26 => inc p c) = (rowList p).toFinset := by
+  fin_cases p <;> decide
+
+private lemma rowList_nodup (p : Fin 13) : (rowList p).Nodup := by
+  fin_cases p <;> decide
 
 private def chkLeaf (f0 f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 : Bool) : Bool :=
   if (p0).toNat + (p1).toNat + (p2).toNat + (p3).toNat + (p4).toNat + (p5).toNat + (p6).toNat + (p7).toNat + (p8).toNat + (f0).toNat + (p9).toNat + (f1).toNat + (p10).toNat + (p11).toNat + (p12).toNat + (f2).toNat + (f3).toNat + (f4).toNat + (f5).toNat + (f6).toNat + (f7).toNat + (f8).toNat + (f9).toNat + (f10).toNat + (f11).toNat + (f12).toNat != 13 then true
@@ -730,63 +697,63 @@ private lemma no_halving_f0_false (y : Fin 26 → Bool)
     exact hwt
   have hr0 : (y (1 : Fin 26)).toNat + (y (2 : Fin 26)).toNat + (y (4 : Fin 26)).toNat + (y (5 : Fin 26)).toNat + (y (7 : Fin 26)).toNat + (y (8 : Fin 26)).toNat + (y (11 : Fin 26)).toNat + (y (14 : Fin 26)).toNat + (y (16 : Fin 26)).toNat + (y (19 : Fin 26)).toNat + (y (22 : Fin 26)).toNat + (y (25 : Fin 26)).toNat = 6 := by
     have h := hrow (0 : Fin 13)
-    rw [row_sum_filter, rowList_0_eq, sum_finset_to_sumList y rowList_0 rowList_0_nodup] at h
-    simp only [rowList_0, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (0 : Fin 13), sum_finset_to_sumList y (rowList 0) (rowList_nodup (0 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr1 : (y (0 : Fin 26)).toNat + (y (3 : Fin 26)).toNat + (y (5 : Fin 26)).toNat + (y (7 : Fin 26)).toNat + (y (9 : Fin 26)).toNat + (y (10 : Fin 26)).toNat + (y (12 : Fin 26)).toNat + (y (14 : Fin 26)).toNat + (y (15 : Fin 26)).toNat + (y (19 : Fin 26)).toNat + (y (20 : Fin 26)).toNat + (y (22 : Fin 26)).toNat = 6 := by
     have h := hrow (1 : Fin 13)
-    rw [row_sum_filter, rowList_1_eq, sum_finset_to_sumList y rowList_1 rowList_1_nodup] at h
-    simp only [rowList_1, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (1 : Fin 13), sum_finset_to_sumList y (rowList 1) (rowList_nodup (1 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr2 : (y (0 : Fin 26)).toNat + (y (3 : Fin 26)).toNat + (y (4 : Fin 26)).toNat + (y (6 : Fin 26)).toNat + (y (7 : Fin 26)).toNat + (y (8 : Fin 26)).toNat + (y (13 : Fin 26)).toNat + (y (15 : Fin 26)).toNat + (y (16 : Fin 26)).toNat + (y (17 : Fin 26)).toNat + (y (22 : Fin 26)).toNat + (y (24 : Fin 26)).toNat = 6 := by
     have h := hrow (2 : Fin 13)
-    rw [row_sum_filter, rowList_2_eq, sum_finset_to_sumList y rowList_2 rowList_2_nodup] at h
-    simp only [rowList_2, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (2 : Fin 13), sum_finset_to_sumList y (rowList 2) (rowList_nodup (2 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr3 : (y (2 : Fin 26)).toNat + (y (3 : Fin 26)).toNat + (y (5 : Fin 26)).toNat + (y (6 : Fin 26)).toNat + (y (7 : Fin 26)).toNat + (y (9 : Fin 26)).toNat + (y (11 : Fin 26)).toNat + (y (15 : Fin 26)).toNat + (y (16 : Fin 26)).toNat + (y (18 : Fin 26)).toNat + (y (21 : Fin 26)).toNat + (y (23 : Fin 26)).toNat = 6 := by
     have h := hrow (3 : Fin 13)
-    rw [row_sum_filter, rowList_3_eq, sum_finset_to_sumList y rowList_3 rowList_3_nodup] at h
-    simp only [rowList_3, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (3 : Fin 13), sum_finset_to_sumList y (rowList 3) (rowList_nodup (3 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr4 : (y (0 : Fin 26)).toNat + (y (1 : Fin 26)).toNat + (y (4 : Fin 26)).toNat + (y (5 : Fin 26)).toNat + (y (6 : Fin 26)).toNat + (y (8 : Fin 26)).toNat + (y (9 : Fin 26)).toNat + (y (14 : Fin 26)).toNat + (y (20 : Fin 26)).toNat + (y (21 : Fin 26)).toNat + (y (23 : Fin 26)).toNat + (y (24 : Fin 26)).toNat = 6 := by
     have h := hrow (4 : Fin 13)
-    rw [row_sum_filter, rowList_4_eq, sum_finset_to_sumList y rowList_4 rowList_4_nodup] at h
-    simp only [rowList_4, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (4 : Fin 13), sum_finset_to_sumList y (rowList 4) (rowList_nodup (4 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr5 : (y (0 : Fin 26)).toNat + (y (1 : Fin 26)).toNat + (y (2 : Fin 26)).toNat + (y (3 : Fin 26)).toNat + (y (7 : Fin 26)).toNat + (y (8 : Fin 26)).toNat + (y (12 : Fin 26)).toNat + (y (17 : Fin 26)).toNat + (y (18 : Fin 26)).toNat + (y (20 : Fin 26)).toNat + (y (21 : Fin 26)).toNat + (y (25 : Fin 26)).toNat = 6 := by
     have h := hrow (5 : Fin 13)
-    rw [row_sum_filter, rowList_5_eq, sum_finset_to_sumList y rowList_5 rowList_5_nodup] at h
-    simp only [rowList_5, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (5 : Fin 13), sum_finset_to_sumList y (rowList 5) (rowList_nodup (5 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr6 : (y (0 : Fin 26)).toNat + (y (1 : Fin 26)).toNat + (y (4 : Fin 26)).toNat + (y (10 : Fin 26)).toNat + (y (11 : Fin 26)).toNat + (y (12 : Fin 26)).toNat + (y (13 : Fin 26)).toNat + (y (14 : Fin 26)).toNat + (y (15 : Fin 26)).toNat + (y (16 : Fin 26)).toNat + (y (18 : Fin 26)).toNat + (y (21 : Fin 26)).toNat = 6 := by
     have h := hrow (6 : Fin 13)
-    rw [row_sum_filter, rowList_6_eq, sum_finset_to_sumList y rowList_6 rowList_6_nodup] at h
-    simp only [rowList_6, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (6 : Fin 13), sum_finset_to_sumList y (rowList 6) (rowList_nodup (6 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr7 : (y (2 : Fin 26)).toNat + (y (3 : Fin 26)).toNat + (y (4 : Fin 26)).toNat + (y (8 : Fin 26)).toNat + (y (9 : Fin 26)).toNat + (y (10 : Fin 26)).toNat + (y (13 : Fin 26)).toNat + (y (14 : Fin 26)).toNat + (y (17 : Fin 26)).toNat + (y (18 : Fin 26)).toNat + (y (19 : Fin 26)).toNat + (y (23 : Fin 26)).toNat = 6 := by
     have h := hrow (7 : Fin 13)
-    rw [row_sum_filter, rowList_7_eq, sum_finset_to_sumList y rowList_7 rowList_7_nodup] at h
-    simp only [rowList_7, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (7 : Fin 13), sum_finset_to_sumList y (rowList 7) (rowList_nodup (7 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr8 : (y (0 : Fin 26)).toNat + (y (1 : Fin 26)).toNat + (y (2 : Fin 26)).toNat + (y (6 : Fin 26)).toNat + (y (9 : Fin 26)).toNat + (y (10 : Fin 26)).toNat + (y (11 : Fin 26)).toNat + (y (15 : Fin 26)).toNat + (y (17 : Fin 26)).toNat + (y (19 : Fin 26)).toNat + (y (24 : Fin 26)).toNat + (y (25 : Fin 26)).toNat = 6 := by
     have h := hrow (8 : Fin 13)
-    rw [row_sum_filter, rowList_8_eq, sum_finset_to_sumList y rowList_8 rowList_8_nodup] at h
-    simp only [rowList_8, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (8 : Fin 13), sum_finset_to_sumList y (rowList 8) (rowList_nodup (8 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr9 : (y (1 : Fin 26)).toNat + (y (2 : Fin 26)).toNat + (y (5 : Fin 26)).toNat + (y (6 : Fin 26)).toNat + (y (10 : Fin 26)).toNat + (y (12 : Fin 26)).toNat + (y (13 : Fin 26)).toNat + (y (16 : Fin 26)).toNat + (y (17 : Fin 26)).toNat + (y (20 : Fin 26)).toNat + (y (22 : Fin 26)).toNat + (y (23 : Fin 26)).toNat = 6 := by
     have h := hrow (9 : Fin 13)
-    rw [row_sum_filter, rowList_9_eq, sum_finset_to_sumList y rowList_9 rowList_9_nodup] at h
-    simp only [rowList_9, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (9 : Fin 13), sum_finset_to_sumList y (rowList 9) (rowList_nodup (9 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr10 : (y (3 : Fin 26)).toNat + (y (4 : Fin 26)).toNat + (y (5 : Fin 26)).toNat + (y (6 : Fin 26)).toNat + (y (11 : Fin 26)).toNat + (y (12 : Fin 26)).toNat + (y (13 : Fin 26)).toNat + (y (18 : Fin 26)).toNat + (y (19 : Fin 26)).toNat + (y (20 : Fin 26)).toNat + (y (24 : Fin 26)).toNat + (y (25 : Fin 26)).toNat = 6 := by
     have h := hrow (10 : Fin 13)
-    rw [row_sum_filter, rowList_10_eq, sum_finset_to_sumList y rowList_10 rowList_10_nodup] at h
-    simp only [rowList_10, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (10 : Fin 13), sum_finset_to_sumList y (rowList 10) (rowList_nodup (10 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   have hr11 : (y (7 : Fin 26)).toNat + (y (8 : Fin 26)).toNat + (y (9 : Fin 26)).toNat + (y (10 : Fin 26)).toNat + (y (11 : Fin 26)).toNat + (y (12 : Fin 26)).toNat + (y (13 : Fin 26)).toNat + (y (21 : Fin 26)).toNat + (y (22 : Fin 26)).toNat + (y (23 : Fin 26)).toNat + (y (24 : Fin 26)).toNat + (y (25 : Fin 26)).toNat = 6 := by
     have h := hrow (11 : Fin 13)
-    rw [row_sum_filter, rowList_11_eq, sum_finset_to_sumList y rowList_11 rowList_11_nodup] at h
-    simp only [rowList_11, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
+    rw [row_sum_filter, rowList_eq (11 : Fin 13), sum_finset_to_sumList y (rowList 11) (rowList_nodup (11 : Fin 13))] at h
+    simp only [rowList, List.map_cons, List.map_nil, sumList, Nat.add_zero, ← Nat.add_assoc] at h
     exact h
   simp only [chkLeaf, hwt', hr0, hr1, hr2, hr3, hr4, hr5, hr6, hr7, hr8, hr9, hr10, hr11, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte] at h13
 

@@ -18,37 +18,27 @@ instance {n : ℕ} : DecidablePred (@cg n) := fun g => by
   exact decidable_of_iff (∀ i < n, i + 2 < n → ¬ (gc g i = true ∧ gc g (i + 1) = true ∧ gc g (i + 2) = false))
     ⟨fun h i hi => h i (by omega) hi, fun h i _ hi => h i hi⟩
 
+-- The original proof is in PR #24074. The two-column argument below
+-- treats the possible vertical patterns in a single indexed column.
 theorem good_iff {n : ℕ} (f : Fin n → Fin 2 → Bool) :
     good f ↔ cg (fun i => f i 0) ∧ cg (fun i => f i 1) := by
-  have hc0 : ∀ i, cell f i 0 = gc (fun r => f r 0) i := by
-    intro i; unfold cell gc; by_cases h : i < n <;> simp [h]
-  have hc1 : ∀ i, cell f i 1 = gc (fun r => f r 1) i := by
-    intro i; unfold cell gc; by_cases h : i < n <;> simp [h]
+  have entry (i : ℕ) (j : Fin 2) : cell f i j = gc (fun r => f r j) i := by
+    by_cases h : i < n <;> simp [cell, gc, h, j.isLt]
+  suffices good f ↔ ∀ j : Fin 2, cg (fun i => f i j) by
+    simpa only [Fin.forall_fin_two] using this
   constructor
-  · intro h
-    refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-    · have := (h ⟨i, by omega⟩ 0).1
-      simp only [occurs, Fin.val_zero, Fin.isValue] at this
-      rw [← hc0, ← hc0, ← hc0]
-      intro ⟨h1, h2, h3⟩
-      exact this ⟨by omega, by omega, by omega, by omega, by omega, by omega, h1, h2, h3⟩
-    · have := (h ⟨i, by omega⟩ 1).1
-      simp only [occurs, Fin.val_one, Fin.isValue] at this
-      rw [← hc1, ← hc1, ← hc1]
-      intro ⟨h1, h2, h3⟩
-      exact this ⟨by omega, by omega, by omega, by omega, by omega, by omega, h1, h2, h3⟩
-  · rintro ⟨h0, h1⟩ ⟨i, hi⟩ ⟨j, hj⟩
+  · intro h j i hi rows
+    apply (h ⟨i, by omega⟩ j).1
+    unfold occurs
+    simp only [entry]
+    exact ⟨by omega, j.isLt, by omega, j.isLt, hi, j.isLt, rows⟩
+  · intro h i j
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rintro ⟨_, _, _, _, hi2, _, e1, e2, e3⟩
-      simp only at e1 e2 e3 ⊢
-      interval_cases j
-      · exact h0 i (by simpa using hi2)
-          ⟨by rw [← hc0]; exact e1, by rw [← hc0]; exact e2, by rw [← hc0]; exact e3⟩
-      · exact h1 i (by simpa using hi2)
-          ⟨by rw [← hc1]; exact e1, by rw [← hc1]; exact e2, by rw [← hc1]; exact e3⟩
-    · rintro ⟨_, _, _, _, _, hj2, _⟩; omega
-    · rintro ⟨_, _, _, _, _, hj2, _⟩; omega
-    · rintro ⟨_, hj2, _⟩; omega
+    · rintro ⟨_, _, _, _, hi, _, rows⟩
+      exact h j i hi (by simpa only [entry] using rows)
+    · rintro ⟨_, _, _, _, _, hj, _⟩; omega
+    · rintro ⟨_, _, _, _, _, hj, _⟩; omega
+    · rintro ⟨_, hj, _⟩; omega
 
 theorem sum_cons {n : ℕ} (F : (Fin (n + 1) → Bool) → ℕ) :
     ∑ f, F f = ∑ x : Bool, ∑ g : Fin n → Bool, F (Fin.cons x g) := by
@@ -155,10 +145,7 @@ theorem a_eq (n : ℕ) : a n = c n ^ 2 := by
       right_inv := fun p => by simp }
   rw [a, Finset.card_filter, ← e.symm.sum_comp, Fintype.sum_prod_type, c, sq, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun g0 _ => Finset.sum_congr rfl fun g1 _ => ?_
-  have h1 : (fun i => (e.symm (g0, g1)) i 0) = g0 := by funext i; simp [e]
-  have h2 : (fun i => (e.symm (g0, g1)) i 1) = g1 := by funext i; simp [e]
-  have hg : good (e.symm (g0, g1)) ↔ cg g0 ∧ cg g1 := by rw [good_iff, h1, h2]
-  by_cases p : cg g0 <;> by_cases q : cg g1 <;> simp [hg, p, q]
+  by_cases p : cg g0 <;> by_cases q : cg g1 <;> simp [good_iff, e, p, q]
 
 end P188516
 

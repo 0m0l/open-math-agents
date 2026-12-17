@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a329067
 import Mathlib
 
-open Filter Topology MeasureTheory
+open Filter Topology MeasureTheory Real
 open scoped Real
 
 namespace OMA.A329067Proof
@@ -26,7 +26,7 @@ open OMA.S_oeis_a329067
 -/
 
 noncomputable def P (θ φ : ℝ) : ℝ :=
-  ∑ s ∈ steps, Real.cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ)
+  ∑ s ∈ steps, cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ)
 
 private lemma steps_card : steps.card = 20 := by decide
 
@@ -59,18 +59,18 @@ private lemma continuous_P : Continuous (Function.uncurry P) := by
 
 -- Explicit 5-term factorization of P θ φ
 private lemma P_eq_five_terms (θ φ : ℝ) :
-    P θ φ = 4 * (Real.cos (5 * θ) * Real.cos (5 * φ) +
-      Real.cos (5 * θ) * Real.cos (3 * φ) +
-      Real.cos (5 * θ) * Real.cos φ +
-      Real.cos (3 * θ) * Real.cos (5 * φ) +
-      Real.cos θ * Real.cos (5 * φ)) := by
+    P θ φ = 4 * (cos (5 * θ) * cos (5 * φ) +
+      cos (5 * θ) * cos (3 * φ) +
+      cos (5 * θ) * cos φ +
+      cos (3 * θ) * cos (5 * φ) +
+      cos θ * cos (5 * φ)) := by
   have hpair : ∀ a b : ℝ,
-      Real.cos (a + b) + Real.cos (a - b) + Real.cos (-a + b) + Real.cos (-a - b) =
-        4 * (Real.cos a * Real.cos b) := by
+      cos (a + b) + cos (a - b) + cos (-a + b) + cos (-a - b) =
+        4 * (cos a * cos b) := by
     intro a b
-    have h1 : Real.cos (-a + b) = Real.cos (a - b) := by rw [← Real.cos_neg]; ring_nf
-    have h2 : Real.cos (-a - b) = Real.cos (a + b) := by rw [← Real.cos_neg]; ring_nf
-    rw [h1, h2, Real.cos_add, Real.cos_sub]
+    have h1 : cos (-a + b) = cos (a - b) := by rw [← cos_neg]; ring_nf
+    have h2 : cos (-a - b) = cos (a + b) := by rw [← cos_neg]; ring_nf
+    rw [h1, h2, cos_add, cos_sub]
     ring
   have hsteps : steps = {
       (5, 5), (5, -5), (-5, 5), (-5, -5),
@@ -94,60 +94,60 @@ private lemma P_eq_five_terms (θ φ : ℝ) :
 
 -- Step 1: 1D trig integrals on [-π, π]
 private lemma integral_cos_int_mul (m : ℤ) :
-    ∫ θ in -Real.pi..Real.pi, Real.cos ((m : ℝ) * θ) = if m = 0 then 2 * Real.pi else 0 := by
+    ∫ θ in -π..Real.pi, cos ((m : ℝ) * θ) = if m = 0 then 2 * π else 0 := by
   by_cases hm : m = 0
   · subst hm
     simp [two_mul]
   · rw [if_neg hm]
     have hm' : (m : ℝ) ≠ 0 := Int.cast_ne_zero.2 hm
-    have hderiv : ∀ x ∈ Set.uIcc (-Real.pi) Real.pi,
-        HasDerivAt (fun t => Real.sin ((m : ℝ) * t) / (m : ℝ)) (Real.cos ((m : ℝ) * x)) x := by
+    have hderiv : ∀ x ∈ Set.uIcc (-π) π,
+        HasDerivAt (fun t => sin ((m : ℝ) * t) / (m : ℝ)) (cos ((m : ℝ) * x)) x := by
       intro x _
       have h1 : HasDerivAt (fun t => (m : ℝ) * t) (m : ℝ) x := by
         simpa using (hasDerivAt_id x).const_mul (m : ℝ)
-      have h2 := ((Real.hasDerivAt_sin ((m : ℝ) * x)).comp x h1).div_const (m : ℝ)
+      have h2 := ((hasDerivAt_sin ((m : ℝ) * x)).comp x h1).div_const (m : ℝ)
       rwa [mul_div_cancel_right₀ _ hm'] at h2
-    have hint : IntervalIntegrable (fun t => Real.cos ((m : ℝ) * t)) volume (-Real.pi) Real.pi :=
+    have hint : IntervalIntegrable (fun t => cos ((m : ℝ) * t)) volume (-π) π :=
       (Continuous.intervalIntegrable (by fun_prop) _ _)
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
-    have h1 : Real.sin ((m : ℝ) * Real.pi) = 0 := Real.sin_int_mul_pi m
-    have h2 : Real.sin ((m : ℝ) * (-Real.pi)) = 0 := by
-      rw [mul_neg, Real.sin_neg, h1, neg_zero]
+    have h1 : sin ((m : ℝ) * π) = 0 := sin_int_mul_pi m
+    have h2 : sin ((m : ℝ) * (-π)) = 0 := by
+      rw [mul_neg, sin_neg, h1, neg_zero]
     rw [h1, h2]
     ring
 
 private lemma integral_sin_int_mul (m : ℤ) :
-    ∫ θ in -Real.pi..Real.pi, Real.sin ((m : ℝ) * θ) = 0 := by
+    ∫ θ in -π..Real.pi, sin ((m : ℝ) * θ) = 0 := by
   by_cases hm : m = 0
   · subst hm; simp
   · have hm' : (m : ℝ) ≠ 0 := Int.cast_ne_zero.2 hm
-    have hderiv : ∀ x ∈ Set.uIcc (-Real.pi) Real.pi,
-        HasDerivAt (fun t => -Real.cos ((m : ℝ) * t) / (m : ℝ)) (Real.sin ((m : ℝ) * x)) x := by
+    have hderiv : ∀ x ∈ Set.uIcc (-π) π,
+        HasDerivAt (fun t => -cos ((m : ℝ) * t) / (m : ℝ)) (sin ((m : ℝ) * x)) x := by
       intro x _
       have h1 : HasDerivAt (fun t => (m : ℝ) * t) (m : ℝ) x := by
         simpa using (hasDerivAt_id x).const_mul (m : ℝ)
-      have h2 := (((Real.hasDerivAt_cos ((m : ℝ) * x)).comp x h1).neg).div_const (m : ℝ)
-      have h3 : -(-Real.sin ((m : ℝ) * x) * (m : ℝ)) / (m : ℝ) = Real.sin ((m : ℝ) * x) := by
+      have h2 := (((hasDerivAt_cos ((m : ℝ) * x)).comp x h1).neg).div_const (m : ℝ)
+      have h3 : -(-sin ((m : ℝ) * x) * (m : ℝ)) / (m : ℝ) = sin ((m : ℝ) * x) := by
         rw [neg_mul, neg_neg, mul_div_cancel_right₀ _ hm']
       rwa [h3] at h2
-    have hint : IntervalIntegrable (fun t => Real.sin ((m : ℝ) * t)) volume (-Real.pi) Real.pi :=
+    have hint : IntervalIntegrable (fun t => sin ((m : ℝ) * t)) volume (-π) π :=
       (Continuous.intervalIntegrable (by fun_prop) _ _)
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
-    rw [mul_neg, Real.cos_neg]
+    rw [mul_neg, cos_neg]
     ring
 
 private lemma integral_cos_2d (p : ℤ × ℤ) :
-    ∫ θ in -Real.pi..Real.pi, ∫ φ in -Real.pi..Real.pi,
-        Real.cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) =
-      if p = 0 then (2 * Real.pi) ^ 2 else 0 := by
+    ∫ θ in -π..Real.pi, ∫ φ in -π..Real.pi,
+        cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) =
+      if p = 0 then (2 * π) ^ 2 else 0 := by
   have hinner : ∀ θ : ℝ,
-      ∫ φ in -Real.pi..Real.pi, Real.cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) =
-        Real.cos ((p.1 : ℝ) * θ) * (if p.2 = 0 then 2 * Real.pi else 0) := by
+      ∫ φ in -π..Real.pi, cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) =
+        cos ((p.1 : ℝ) * θ) * (if p.2 = 0 then 2 * π else 0) := by
     intro θ
-    have hexp : (fun φ => Real.cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ)) =
-        (fun φ => Real.cos ((p.1 : ℝ) * θ) * Real.cos ((p.2 : ℝ) * φ) -
-          Real.sin ((p.1 : ℝ) * θ) * Real.sin ((p.2 : ℝ) * φ)) := by
-      ext φ; exact Real.cos_add _ _
+    have hexp : (fun φ => cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ)) =
+        (fun φ => cos ((p.1 : ℝ) * θ) * cos ((p.2 : ℝ) * φ) -
+          sin ((p.1 : ℝ) * θ) * sin ((p.2 : ℝ) * φ)) := by
+      ext φ; exact cos_add _ _
     rw [hexp, intervalIntegral.integral_sub
       (Continuous.intervalIntegrable (by fun_prop) _ _)
       (Continuous.intervalIntegrable (by fun_prop) _ _),
@@ -160,14 +160,14 @@ private lemma integral_cos_2d (p : ℤ × ℤ) :
 
 -- Symmetry product identity: P θ φ * cos(p · (θ, φ)) = ∑ s ∈ steps, cos((p - s) · (θ, φ))
 private lemma P_mul_cos (p : ℤ × ℤ) (θ φ : ℝ) :
-    P θ φ * Real.cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) =
-      ∑ s ∈ steps, Real.cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ) := by
+    P θ φ * cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) =
+      ∑ s ∈ steps, cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ) := by
   unfold P
   rw [Finset.sum_mul]
   have hcos_mul : ∀ s : ℤ × ℤ,
-      Real.cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ) * Real.cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) =
-        (1 / 2 : ℝ) * Real.cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ) +
-        (1 / 2 : ℝ) * Real.cos ((((p - (-s)).1 : ℤ) : ℝ) * θ + (((p - (-s)).2 : ℤ) : ℝ) * φ) := by
+      cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ) * cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) =
+        (1 / 2 : ℝ) * cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ) +
+        (1 / 2 : ℝ) * cos ((((p - (-s)).1 : ℤ) : ℝ) * θ + (((p - (-s)).2 : ℤ) : ℝ) * φ) := by
     intro s
     have h1 : (((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ =
         ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) - ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ) := by
@@ -175,13 +175,13 @@ private lemma P_mul_cos (p : ℤ × ℤ) (θ φ : ℝ) :
     have h2 : (((p - (-s)).1 : ℤ) : ℝ) * θ + (((p - (-s)).2 : ℤ) : ℝ) * φ =
         ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) + ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ) := by
       simp; ring
-    rw [h1, h2, Real.cos_sub, Real.cos_add ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ)]
+    rw [h1, h2, cos_sub, cos_add ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ)]
     ring
   simp_rw [hcos_mul]
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
   have hneg_sum : ∑ s ∈ steps,
-      Real.cos ((((p - (-s)).1 : ℤ) : ℝ) * θ + (((p - (-s)).2 : ℤ) : ℝ) * φ) =
-      ∑ s ∈ steps, Real.cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ) := by
+      cos ((((p - (-s)).1 : ℤ) : ℝ) * θ + (((p - (-s)).2 : ℤ) : ℝ) * φ) =
+      ∑ s ∈ steps, cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ) := by
     refine Finset.sum_bij (fun s _ => -s) (fun s hs => steps_neg_mem s hs)
       (fun _ _ _ _ h => neg_inj.1 h)
       (fun s hs => ⟨-s, steps_neg_mem s hs, neg_neg s⟩)
@@ -191,9 +191,9 @@ private lemma P_mul_cos (p : ℤ × ℤ) (θ φ : ℝ) :
 
 -- Exact 2D Fourier formula for walks k p
 private lemma walks_fourier (k : ℕ) : ∀ p : ℤ × ℤ,
-    (walks k p : ℝ) * (2 * Real.pi) ^ 2 =
-      ∫ θ in -Real.pi..Real.pi, ∫ φ in -Real.pi..Real.pi,
-        (P θ φ) ^ k * Real.cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) := by
+    (walks k p : ℝ) * (2 * π) ^ 2 =
+      ∫ θ in -π..Real.pi, ∫ φ in -π..Real.pi,
+        (P θ φ) ^ k * cos ((p.1 : ℝ) * θ + (p.2 : ℝ) * φ) := by
   induction k with
   | zero =>
     intro p
@@ -204,95 +204,95 @@ private lemma walks_fourier (k : ℕ) : ∀ p : ℤ × ℤ,
     simp only [walks, Nat.cast_sum, Finset.sum_mul]
     simp_rw [ih]
     have hcont_inner : ∀ s : ℤ × ℤ, Continuous (fun θ =>
-        ∫ φ in -Real.pi..Real.pi,
-          (P θ φ) ^ k * Real.cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ)) := by
+        ∫ φ in -π..Real.pi,
+          (P θ φ) ^ k * cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ)) := by
       intro s
       refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun θ φ => (P θ φ) ^ k * Real.cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ)) ?_ _ _
+        (f := fun θ φ => (P θ φ) ^ k * cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ)) ?_ _ _
       have h1 : Continuous (fun q : ℝ × ℝ => (P q.1 q.2) ^ k) := (continuous_P).pow k
       have h2 : Continuous (fun q : ℝ × ℝ =>
-          Real.cos ((((p - s).1 : ℤ) : ℝ) * q.1 + (((p - s).2 : ℤ) : ℝ) * q.2)) := by fun_prop
+          cos ((((p - s).1 : ℤ) : ℝ) * q.1 + (((p - s).2 : ℤ) : ℝ) * q.2)) := by fun_prop
       exact h1.mul h2
     rw [← intervalIntegral.integral_finsetSum (fun s _ => (hcont_inner s).intervalIntegrable _ _)]
     refine intervalIntegral.integral_congr fun θ _ => ?_
     have hcont_phi : ∀ s : ℤ × ℤ, Continuous (fun φ =>
-        (P θ φ) ^ k * Real.cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ)) := by
+        (P θ φ) ^ k * cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ)) := by
       intro s
       have h1 : Continuous (fun φ => (P θ φ) ^ k) :=
         (continuous_P.comp (continuous_const.prodMk continuous_id)).pow k
       have h2 : Continuous (fun φ =>
-          Real.cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ)) := by fun_prop
+          cos ((((p - s).1 : ℤ) : ℝ) * θ + (((p - s).2 : ℤ) : ℝ) * φ)) := by fun_prop
       exact h1.mul h2
     rw [← intervalIntegral.integral_finsetSum (fun s _ => (hcont_phi s).intervalIntegrable _ _)]
     refine intervalIntegral.integral_congr fun φ _ => ?_
     rw [← Finset.mul_sum, ← P_mul_cos, pow_succ, mul_assoc]
 
 -- Step 2: π-periodicity and reduction to [-π/2, π/2]^2
-private lemma P_add_pi_fst (θ φ : ℝ) : P (θ + Real.pi) φ = -P θ φ := by
+private lemma P_add_pi_fst (θ φ : ℝ) : P (θ + π) φ = -P θ φ := by
   unfold P
   rw [← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun s hs => ?_
   obtain ⟨⟨m, hm⟩, _⟩ := steps_odd s hs
-  have h1 : (s.1 : ℝ) * (θ + Real.pi) + (s.2 : ℝ) * φ =
-      ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ + Real.pi) + (m : ℝ) * (2 * Real.pi) := by
+  have h1 : (s.1 : ℝ) * (θ + π) + (s.2 : ℝ) * φ =
+      ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ + π) + (m : ℝ) * (2 * π) := by
     have hm' : (s.1 : ℝ) = 2 * (m : ℝ) + 1 := by exact_mod_cast hm
     rw [hm']; ring
-  rw [h1, Real.cos_add_int_mul_two_pi, Real.cos_add_pi]
+  rw [h1, cos_add_int_mul_two_pi, cos_add_pi]
 
-private lemma P_add_pi_snd (θ φ : ℝ) : P θ (φ + Real.pi) = -P θ φ := by
+private lemma P_add_pi_snd (θ φ : ℝ) : P θ (φ + π) = -P θ φ := by
   unfold P
   rw [← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun s hs => ?_
   obtain ⟨_, ⟨m, hm⟩⟩ := steps_odd s hs
-  have h1 : (s.1 : ℝ) * θ + (s.2 : ℝ) * (φ + Real.pi) =
-      ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ + Real.pi) + (m : ℝ) * (2 * Real.pi) := by
+  have h1 : (s.1 : ℝ) * θ + (s.2 : ℝ) * (φ + π) =
+      ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ + π) + (m : ℝ) * (2 * π) := by
     have hm' : (s.2 : ℝ) = 2 * (m : ℝ) + 1 := by exact_mod_cast hm
     rw [hm']; ring
-  rw [h1, Real.cos_add_int_mul_two_pi, Real.cos_add_pi]
+  rw [h1, cos_add_int_mul_two_pi, cos_add_pi]
 
 private lemma integral_pi_periodic {g : ℝ → ℝ} (hg : Continuous g)
-    (hper : ∀ x, g (x + Real.pi) = g x) :
-    ∫ x in -Real.pi..Real.pi, g x = 2 * ∫ x in -(Real.pi / 2)..(Real.pi / 2), g x := by
+    (hper : ∀ x, g (x + π) = g x) :
+    ∫ x in -π..Real.pi, g x = 2 * ∫ x in -(π / 2)..(π / 2), g x := by
   have hint : ∀ a b, IntervalIntegrable g volume a b := fun a b => hg.intervalIntegrable a b
-  have hsplit : ∫ x in -Real.pi..Real.pi, g x =
-      (∫ x in -Real.pi..-(Real.pi / 2), g x) +
-      (∫ x in -(Real.pi / 2)..(Real.pi / 2), g x) +
-      (∫ x in (Real.pi / 2)..Real.pi, g x) := by
+  have hsplit : ∫ x in -π..Real.pi, g x =
+      (∫ x in -π..-(π / 2), g x) +
+      (∫ x in -(π / 2)..(π / 2), g x) +
+      (∫ x in (π / 2)..Real.pi, g x) := by
     rw [intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _),
       intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _)]
-  have hleft : ∫ x in -Real.pi..-(Real.pi / 2), g x = ∫ x in (0 : ℝ)..(Real.pi / 2), g x := by
-    have h1 := intervalIntegral.integral_comp_add_right g Real.pi (a := -Real.pi) (b := -(Real.pi / 2))
+  have hleft : ∫ x in -π..-(π / 2), g x = ∫ x in (0 : ℝ)..(π / 2), g x := by
+    have h1 := intervalIntegral.integral_comp_add_right g π (a := -π) (b := -(π / 2))
     simp_rw [hper] at h1
-    rw [show -Real.pi + Real.pi = (0 : ℝ) by ring,
-        show -(Real.pi / 2) + Real.pi = Real.pi / 2 by ring] at h1
+    rw [show -π + π = (0 : ℝ) by ring,
+        show -(π / 2) + π = π / 2 by ring] at h1
     exact h1
-  have hright : ∫ x in (Real.pi / 2)..Real.pi, g x = ∫ x in -(Real.pi / 2)..(0 : ℝ), g x := by
-    have h1 := intervalIntegral.integral_comp_add_right g (-Real.pi) (a := Real.pi / 2) (b := Real.pi)
-    have hper' : ∀ x, g (x + -Real.pi) = g x := by
-      intro x; have h := hper (x + -Real.pi); rw [neg_add_cancel_right] at h; exact h.symm
+  have hright : ∫ x in (π / 2)..Real.pi, g x = ∫ x in -(π / 2)..(0 : ℝ), g x := by
+    have h1 := intervalIntegral.integral_comp_add_right g (-π) (a := π / 2) (b := π)
+    have hper' : ∀ x, g (x + -π) = g x := by
+      intro x; have h := hper (x + -π); rw [neg_add_cancel_right] at h; exact h.symm
     simp_rw [hper'] at h1
-    rw [show Real.pi / 2 + -Real.pi = -(Real.pi / 2) by ring,
-        show Real.pi + -Real.pi = (0 : ℝ) by ring] at h1
+    rw [show π / 2 + -π = -(π / 2) by ring,
+        show π + -π = (0 : ℝ) by ring] at h1
     exact h1
-  have hmid : (∫ x in -(Real.pi / 2)..(0 : ℝ), g x) + (∫ x in (0 : ℝ)..(Real.pi / 2), g x) =
-      ∫ x in -(Real.pi / 2)..(Real.pi / 2), g x :=
+  have hmid : (∫ x in -(π / 2)..(0 : ℝ), g x) + (∫ x in (0 : ℝ)..(π / 2), g x) =
+      ∫ x in -(π / 2)..(π / 2), g x :=
     intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _)
   linarith
 
 private lemma a_div_400_eq (n : ℕ) :
     (a n : ℝ) / (400 : ℝ) ^ n =
-      (1 / Real.pi ^ 2) *
-        ∫ θ in -(Real.pi / 2)..(Real.pi / 2),
-          ∫ φ in -(Real.pi / 2)..(Real.pi / 2), (P θ φ / 20) ^ (2 * n) := by
+      (1 / π ^ 2) *
+        ∫ θ in -(π / 2)..(π / 2),
+          ∫ φ in -(π / 2)..(π / 2), (P θ φ / 20) ^ (2 * n) := by
   have hfour := walks_fourier (2 * n) 0
-  simp only [Prod.fst_zero, Prod.snd_zero, Int.cast_zero, zero_mul, add_zero, Real.cos_zero,
+  simp only [Prod.fst_zero, Prod.snd_zero, Int.cast_zero, zero_mul, add_zero, cos_zero,
     mul_one] at hfour
-  change (a n : ℝ) * (2 * Real.pi) ^ 2 =
-    ∫ θ in -Real.pi..Real.pi, ∫ φ in -Real.pi..Real.pi, (P θ φ) ^ (2 * n) at hfour
-  have hper_phi : ∀ θ φ, (P θ (φ + Real.pi) / 20) ^ (2 * n) = (P θ φ / 20) ^ (2 * n) := by
+  change (a n : ℝ) * (2 * π) ^ 2 =
+    ∫ θ in -π..Real.pi, ∫ φ in -π..Real.pi, (P θ φ) ^ (2 * n) at hfour
+  have hper_phi : ∀ θ φ, (P θ (φ + π) / 20) ^ (2 * n) = (P θ φ / 20) ^ (2 * n) := by
     intro θ φ
     rw [P_add_pi_snd, neg_div, pow_mul, neg_sq, ← pow_mul]
-  have hper_theta : ∀ θ φ, (P (θ + Real.pi) φ / 20) ^ (2 * n) = (P θ φ / 20) ^ (2 * n) := by
+  have hper_theta : ∀ θ φ, (P (θ + π) φ / 20) ^ (2 * n) = (P θ φ / 20) ^ (2 * n) := by
     intro θ φ
     rw [P_add_pi_fst, neg_div, pow_mul, neg_sq, ← pow_mul]
   have hcont_f : Continuous (fun q : ℝ × ℝ => (P q.1 q.2 / 20) ^ (2 * n)) :=
@@ -302,40 +302,40 @@ private lemma a_div_400_eq (n : ℕ) :
     have hP : Continuous (fun φ => P θ φ) := by
       unfold P; refine continuous_finsetSum _ fun s _ => by fun_prop
     exact (hP.div_const 20).pow (2 * n)
-  have hred1 : ∀ θ, ∫ φ in -Real.pi..Real.pi, (P θ φ / 20) ^ (2 * n) =
-      2 * ∫ φ in -(Real.pi / 2)..(Real.pi / 2), (P θ φ / 20) ^ (2 * n) := fun θ =>
+  have hred1 : ∀ θ, ∫ φ in -π..Real.pi, (P θ φ / 20) ^ (2 * n) =
+      2 * ∫ φ in -(π / 2)..(π / 2), (P θ φ / 20) ^ (2 * n) := fun θ =>
     integral_pi_periodic (hcont_phi θ) (hper_phi θ)
-  have hcont_outer : Continuous (fun θ => ∫ φ in -(Real.pi / 2)..(Real.pi / 2), (P θ φ / 20) ^ (2 * n)) :=
+  have hcont_outer : Continuous (fun θ => ∫ φ in -(π / 2)..(π / 2), (P θ φ / 20) ^ (2 * n)) :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
       (f := fun θ φ => (P θ φ / 20) ^ (2 * n)) hcont_f _ _
-  have hper_outer : ∀ θ, (∫ φ in -(Real.pi / 2)..(Real.pi / 2), (P (θ + Real.pi) φ / 20) ^ (2 * n)) =
-      ∫ φ in -(Real.pi / 2)..(Real.pi / 2), (P θ φ / 20) ^ (2 * n) := by
+  have hper_outer : ∀ θ, (∫ φ in -(π / 2)..(π / 2), (P (θ + π) φ / 20) ^ (2 * n)) =
+      ∫ φ in -(π / 2)..(π / 2), (P θ φ / 20) ^ (2 * n) := by
     intro θ; refine intervalIntegral.integral_congr fun φ _ => hper_theta θ φ
-  have hred2 : ∫ θ in -Real.pi..Real.pi, ∫ φ in -Real.pi..Real.pi, (P θ φ / 20) ^ (2 * n) =
-      4 * ∫ θ in -(Real.pi / 2)..(Real.pi / 2),
-        ∫ φ in -(Real.pi / 2)..(Real.pi / 2), (P θ φ / 20) ^ (2 * n) := by
+  have hred2 : ∫ θ in -π..Real.pi, ∫ φ in -π..Real.pi, (P θ φ / 20) ^ (2 * n) =
+      4 * ∫ θ in -(π / 2)..(π / 2),
+        ∫ φ in -(π / 2)..(π / 2), (P θ φ / 20) ^ (2 * n) := by
     simp_rw [hred1]
     rw [intervalIntegral.integral_const_mul, integral_pi_periodic hcont_outer hper_outer]
     ring
-  have hscale : ∫ θ in -Real.pi..Real.pi, ∫ φ in -Real.pi..Real.pi, (P θ φ / 20) ^ (2 * n) =
-      (∫ θ in -Real.pi..Real.pi, ∫ φ in -Real.pi..Real.pi, (P θ φ) ^ (2 * n)) / (400 : ℝ) ^ n := by
+  have hscale : ∫ θ in -π..Real.pi, ∫ φ in -π..Real.pi, (P θ φ / 20) ^ (2 * n) =
+      (∫ θ in -π..Real.pi, ∫ φ in -π..Real.pi, (P θ φ) ^ (2 * n)) / (400 : ℝ) ^ n := by
     have h400 : ((20 : ℝ) ^ (2 * n)) = (400 : ℝ) ^ n := by
       rw [pow_mul]; norm_num
     simp_rw [div_pow, h400, intervalIntegral.integral_div]
-  have hpi_ne : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
-  have hpi2_ne : Real.pi ^ 2 ≠ 0 := pow_ne_zero 2 hpi_ne
+  have hpi_ne : π ≠ 0 := ne_of_gt pi_pos
+  have hpi2_ne : π ^ 2 ≠ 0 := pow_ne_zero 2 hpi_ne
   rw [← hfour] at hscale
   rw [hscale] at hred2
-  have hmul : (a n : ℝ) / (400 : ℝ) ^ n * (4 * Real.pi ^ 2) =
-      4 * ∫ θ in -(Real.pi / 2)..(Real.pi / 2),
-        ∫ φ in -(Real.pi / 2)..(Real.pi / 2), (P θ φ / 20) ^ (2 * n) := by
-    calc (a n : ℝ) / (400 : ℝ) ^ n * (4 * Real.pi ^ 2)
-        = (a n : ℝ) * (2 * Real.pi) ^ 2 / (400 : ℝ) ^ n := by ring
-      _ = 4 * ∫ θ in -(Real.pi / 2)..(Real.pi / 2),
-            ∫ φ in -(Real.pi / 2)..(Real.pi / 2), (P θ φ / 20) ^ (2 * n) := hred2
-  have hmul2 : (a n : ℝ) / (400 : ℝ) ^ n * Real.pi ^ 2 =
-      ∫ θ in -(Real.pi / 2)..(Real.pi / 2),
-        ∫ φ in -(Real.pi / 2)..(Real.pi / 2), (P θ φ / 20) ^ (2 * n) := by linarith
+  have hmul : (a n : ℝ) / (400 : ℝ) ^ n * (4 * π ^ 2) =
+      4 * ∫ θ in -(π / 2)..(π / 2),
+        ∫ φ in -(π / 2)..(π / 2), (P θ φ / 20) ^ (2 * n) := by
+    calc (a n : ℝ) / (400 : ℝ) ^ n * (4 * π ^ 2)
+        = (a n : ℝ) * (2 * π) ^ 2 / (400 : ℝ) ^ n := by ring
+      _ = 4 * ∫ θ in -(π / 2)..(π / 2),
+            ∫ φ in -(π / 2)..(π / 2), (P θ φ / 20) ^ (2 * n) := hred2
+  have hmul2 : (a n : ℝ) / (400 : ℝ) ^ n * π ^ 2 =
+      ∫ θ in -(π / 2)..(π / 2),
+        ∫ φ in -(π / 2)..(π / 2), (P θ φ / 20) ^ (2 * n) := by linarith
   rw [one_div, inv_mul_eq_div, eq_div_iff hpi2_ne]
   exact hmul2
 
@@ -343,27 +343,27 @@ private lemma a_div_400_eq (n : ℕ) :
 private lemma abs_P_div_20_le_one (θ φ : ℝ) : |P θ φ / 20| ≤ 1 := by
   rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 20), div_le_one (by norm_num)]
   unfold P
-  calc |∑ s ∈ steps, Real.cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ)|
-      ≤ ∑ s ∈ steps, |Real.cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ)| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _s ∈ steps, (1 : ℝ) := Finset.sum_le_sum fun _ _ => Real.abs_cos_le_one _
+  calc |∑ s ∈ steps, cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ)|
+      ≤ ∑ s ∈ steps, |cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _s ∈ steps, (1 : ℝ) := Finset.sum_le_sum fun _ _ => abs_cos_le_one _
     _ = 20 := by simp [steps_card]
 
 private lemma abs_P_div_20_lt_one {θ φ : ℝ}
-    (hθ : θ ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2))
-    (hφ : φ ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2))
+    (hθ : θ ∈ Set.Icc (-(π / 2)) (π / 2))
+    (hφ : φ ∈ Set.Icc (-(π / 2)) (π / 2))
     (hne : θ ≠ 0 ∨ φ ≠ 0) : |P θ φ / 20| < 1 := by
   have hle := abs_P_div_20_le_one θ φ
   refine lt_of_le_of_ne hle ?_
   intro heq
   rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 20), div_eq_one_iff_eq (by norm_num)] at heq
   rw [P_eq_five_terms, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)] at heq
-  set t1 := Real.cos (5 * θ) * Real.cos (5 * φ)
-  set t2 := Real.cos (5 * θ) * Real.cos (3 * φ)
-  set t3 := Real.cos (5 * θ) * Real.cos φ
-  set t4 := Real.cos (3 * θ) * Real.cos (5 * φ)
-  set t5 := Real.cos θ * Real.cos (5 * φ)
-  have hbd : ∀ a b : ℝ, |Real.cos a * Real.cos b| ≤ 1 := fun a b => by
-    rw [abs_mul]; nlinarith [Real.abs_cos_le_one a, Real.abs_cos_le_one b, abs_nonneg (Real.cos a), abs_nonneg (Real.cos b)]
+  set t1 := cos (5 * θ) * cos (5 * φ)
+  set t2 := cos (5 * θ) * cos (3 * φ)
+  set t3 := cos (5 * θ) * cos φ
+  set t4 := cos (3 * θ) * cos (5 * φ)
+  set t5 := cos θ * cos (5 * φ)
+  have hbd : ∀ a b : ℝ, |cos a * cos b| ≤ 1 := fun a b => by
+    rw [abs_mul]; nlinarith [abs_cos_le_one a, abs_cos_le_one b, abs_nonneg (cos a), abs_nonneg (cos b)]
   have hb1 : |t1| ≤ 1 := hbd _ _
   have hb2 : |t2| ≤ 1 := hbd _ _
   have hb3 : |t3| ≤ 1 := hbd _ _
@@ -377,38 +377,38 @@ private lemma abs_P_div_20_lt_one {θ φ : ℝ}
       _ ≤ |t1| + |t2| + |t3| + |t4| + |t5| := by linarith [abs_add_le t1 t2]
   have ht3_eq : |t3| = 1 := by linarith
   have ht5_eq : |t5| = 1 := by linarith
-  have hcos_eq_one : ∀ x ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2), |Real.cos x| = 1 → x = 0 := by
+  have hcos_eq_one : ∀ x ∈ Set.Icc (-(π / 2)) (π / 2), |cos x| = 1 → x = 0 := by
     intro x hx hcx
-    have hnonneg : 0 ≤ Real.cos x := Real.cos_nonneg_of_mem_Icc hx
+    have hnonneg : 0 ≤ cos x := cos_nonneg_of_mem_Icc hx
     rw [abs_of_nonneg hnonneg] at hcx
-    rw [Real.cos_eq_one_iff] at hcx
+    rw [cos_eq_one_iff] at hcx
     obtain ⟨m, hm⟩ := hcx
     have hm0 : m = 0 := by
-      have h1 : (-(Real.pi / 2) : ℝ) ≤ (m : ℝ) * (2 * Real.pi) := by linarith [hx.1]
-      have h2 : (m : ℝ) * (2 * Real.pi) ≤ Real.pi / 2 := by linarith [hx.2]
-      have hpi : 0 < Real.pi := Real.pi_pos
+      have h1 : (-(π / 2) : ℝ) ≤ (m : ℝ) * (2 * π) := by linarith [hx.1]
+      have h2 : (m : ℝ) * (2 * π) ≤ π / 2 := by linarith [hx.2]
+      have hpi : 0 < π := pi_pos
       have hm_gt : (-1 : ℝ) < (m : ℝ) := by nlinarith
       have hm_lt : (m : ℝ) < 1 := by nlinarith
       have hm1 : (-1 : ℤ) < m := by exact_mod_cast hm_gt
       have hm2 : m < (1 : ℤ) := by exact_mod_cast hm_lt
       omega
     subst hm0; simp at hm; exact hm.symm
-  have hcos_phi : |Real.cos φ| = 1 := by
-    have h1 : |Real.cos (5 * θ)| * |Real.cos φ| = 1 := by simpa [t3, abs_mul] using ht3_eq
-    nlinarith [Real.abs_cos_le_one (5 * θ), Real.abs_cos_le_one φ, abs_nonneg (Real.cos (5 * θ)), abs_nonneg (Real.cos φ)]
-  have hcos_theta : |Real.cos θ| = 1 := by
-    have h1 : |Real.cos θ| * |Real.cos (5 * φ)| = 1 := by simpa [t5, abs_mul] using ht5_eq
-    nlinarith [Real.abs_cos_le_one θ, Real.abs_cos_le_one (5 * φ), abs_nonneg (Real.cos θ), abs_nonneg (Real.cos (5 * φ))]
+  have hcos_phi : |cos φ| = 1 := by
+    have h1 : |cos (5 * θ)| * |cos φ| = 1 := by simpa [t3, abs_mul] using ht3_eq
+    nlinarith [abs_cos_le_one (5 * θ), abs_cos_le_one φ, abs_nonneg (cos (5 * θ)), abs_nonneg (cos φ)]
+  have hcos_theta : |cos θ| = 1 := by
+    have h1 : |cos θ| * |cos (5 * φ)| = 1 := by simpa [t5, abs_mul] using ht5_eq
+    nlinarith [abs_cos_le_one θ, abs_cos_le_one (5 * φ), abs_nonneg (cos θ), abs_nonneg (cos (5 * φ))]
   have hθ0 := hcos_eq_one θ hθ hcos_theta
   have hφ0 := hcos_eq_one φ hφ hcos_phi
   rcases hne with h | h <;> contradiction
 
-private lemma exists_off_origin_bound {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < Real.pi / 2) :
+private lemma exists_off_origin_bound {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < π / 2) :
     ∃ r : ℝ, 0 ≤ r ∧ r < 1 ∧
-      ∀ θ φ, θ ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) →
-        φ ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) →
+      ∀ θ φ, θ ∈ Set.Icc (-(π / 2)) (π / 2) →
+        φ ∈ Set.Icc (-(π / 2)) (π / 2) →
         (δ ≤ |θ| ∨ δ ≤ |φ|) → |P θ φ / 20| ≤ r := by
-  let B : Set (ℝ × ℝ) := Set.Icc (-(Real.pi / 2)) (Real.pi / 2) ×ˢ Set.Icc (-(Real.pi / 2)) (Real.pi / 2)
+  let B : Set (ℝ × ℝ) := Set.Icc (-(π / 2)) (π / 2) ×ˢ Set.Icc (-(π / 2)) (π / 2)
   let K : Set (ℝ × ℝ) := B ∩ {q : ℝ × ℝ | δ ≤ |q.1| ∨ δ ≤ |q.2|}
   have hB_comp : IsCompact B := isCompact_Icc.prod isCompact_Icc
   have hK_closed : IsClosed {q : ℝ × ℝ | δ ≤ |q.1| ∨ δ ≤ |q.2|} := by
@@ -417,9 +417,9 @@ private lemma exists_off_origin_bound {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ
     · exact isClosed_le continuous_const (continuous_abs.comp continuous_snd)
   have hK_comp : IsCompact K := hB_comp.inter_right hK_closed
   have hK_nonempty : K.Nonempty := by
-    refine ⟨(Real.pi / 2, 0), ⟨⟨by linarith [Real.pi_pos], le_rfl⟩,
-      ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩⟩, Or.inl ?_⟩
-    rw [abs_of_pos (by linarith [Real.pi_pos])]
+    refine ⟨(π / 2, 0), ⟨⟨by linarith [pi_pos], le_rfl⟩,
+      ⟨by linarith [pi_pos], by linarith [pi_pos]⟩⟩, Or.inl ?_⟩
+    rw [abs_of_pos (by linarith [pi_pos])]
     exact le_of_lt hδ_lt
   have hcont : Continuous (fun q : ℝ × ℝ => |P q.1 q.2 / 20|) :=
     (continuous_P.div_const 20).abs
@@ -434,20 +434,20 @@ private lemma exists_off_origin_bound {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ
     exact hmax (a := (θ, φ)) ⟨⟨hθ, hφ⟩, hfar⟩
 
 -- Step 4: Elementary Taylor inequalities
-private lemma cos_le_taylor4 (x : ℝ) : Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 := by
-  suffices hpos : ∀ t : ℝ, 0 ≤ t → Real.cos t ≤ 1 - t ^ 2 / 2 + t ^ 4 / 24 by
+private lemma cos_le_taylor4 (x : ℝ) : cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 := by
+  suffices hpos : ∀ t : ℝ, 0 ≤ t → cos t ≤ 1 - t ^ 2 / 2 + t ^ 4 / 24 by
     rcases le_total 0 x with hx | hx
     · exact hpos x hx
     · have := hpos (-x) (by linarith)
-      rw [Real.cos_neg] at this
+      rw [cos_neg] at this
       linarith
   intro t ht
-  have hsin : ∀ u : ℝ, 0 ≤ u → u - u ^ 3 / 6 ≤ Real.sin u := by
+  have hsin : ∀ u : ℝ, 0 ≤ u → u - u ^ 3 / 6 ≤ sin u := by
     intro u hu
-    let f : ℝ → ℝ := fun y => Real.sin y - (y - y ^ 3 / 6)
-    have hderiv : ∀ y, HasDerivAt f (Real.cos y - (1 - y ^ 2 / 2)) y := by
+    let f : ℝ → ℝ := fun y => sin y - (y - y ^ 3 / 6)
+    have hderiv : ∀ y, HasDerivAt f (cos y - (1 - y ^ 2 / 2)) y := by
       intro y
-      have h1 := Real.hasDerivAt_sin y
+      have h1 := hasDerivAt_sin y
       have h2 : HasDerivAt (fun y : ℝ => y - y ^ 3 / 6) (1 - y ^ 2 / 2) y := by
         have hp : HasDerivAt (fun y : ℝ => y ^ 3 / 6) (y ^ 2 / 2) y := by
           have := (hasDerivAt_pow 3 y).div_const 6
@@ -460,12 +460,12 @@ private lemma cos_le_taylor4 (x : ℝ) : Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 
         (fun y _ => (hderiv y).differentiableAt.differentiableWithinAt) ?_
       intro y _
       rw [(hderiv y).deriv]
-      linarith [Real.one_sub_sq_div_two_le_cos (x := y)]
+      linarith [one_sub_sq_div_two_le_cos (x := y)]
     have h0 := hmono (Set.mem_Ici.2 le_rfl) hu hu
-    simp only [f, Real.sin_zero, zero_pow (by norm_num : 3 ≠ 0), zero_div, sub_zero] at h0
+    simp only [f, sin_zero, zero_pow (by norm_num : 3 ≠ 0), zero_div, sub_zero] at h0
     linarith
-  let g : ℝ → ℝ := fun y => 1 - y ^ 2 / 2 + y ^ 4 / 24 - Real.cos y
-  have hgderiv : ∀ y, HasDerivAt g (Real.sin y - (y - y ^ 3 / 6)) y := by
+  let g : ℝ → ℝ := fun y => 1 - y ^ 2 / 2 + y ^ 4 / 24 - cos y
+  have hgderiv : ∀ y, HasDerivAt g (sin y - (y - y ^ 3 / 6)) y := by
     intro y
     have h1 : HasDerivAt (fun y : ℝ => 1 - y ^ 2 / 2 + y ^ 4 / 24) (-y + y ^ 3 / 6) y := by
       have hp2 : HasDerivAt (fun y : ℝ => y ^ 2 / 2) y y := by
@@ -479,8 +479,8 @@ private lemma cos_le_taylor4 (x : ℝ) : Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 
       have hb : HasDerivAt (fun y : ℝ => 1 - y ^ 2 / 2 + y ^ 4 / 24) (0 - y + y ^ 3 / 6) y :=
         ha.add hp4
       rwa [zero_sub] at hb
-    have hsub : HasDerivAt g (-y + y ^ 3 / 6 - -Real.sin y) y := h1.sub (Real.hasDerivAt_cos y)
-    have heq : -y + y ^ 3 / 6 - -Real.sin y = Real.sin y - (y - y ^ 3 / 6) := by ring
+    have hsub : HasDerivAt g (-y + y ^ 3 / 6 - -sin y) y := h1.sub (hasDerivAt_cos y)
+    have heq : -y + y ^ 3 / 6 - -sin y = sin y - (y - y ^ 3 / 6) := by ring
     rwa [heq] at hsub
   have hgmono : MonotoneOn g (Set.Ici 0) := by
     refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
@@ -491,13 +491,13 @@ private lemma cos_le_taylor4 (x : ℝ) : Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 
     rw [interior_Ici] at hy
     linarith [hsin y (le_of_lt hy)]
   have h0 := hgmono (Set.mem_Ici.2 le_rfl) ht ht
-  simp only [g, Real.cos_zero, zero_pow (by norm_num : 2 ≠ 0), zero_pow (by norm_num : 4 ≠ 0),
+  simp only [g, cos_zero, zero_pow (by norm_num : 2 ≠ 0), zero_pow (by norm_num : 4 ≠ 0),
     zero_div, sub_zero, add_zero, sub_self] at h0
   linarith
 
-private lemma exp_neg_le_taylor2 {u : ℝ} (hu : 0 ≤ u) : Real.exp (-u) ≤ 1 - u + u ^ 2 / 2 := by
-  let g : ℝ → ℝ := fun y => 1 - y + y ^ 2 / 2 - Real.exp (-y)
-  have hgderiv : ∀ y, HasDerivAt g (Real.exp (-y) - (1 - y)) y := by
+private lemma exp_neg_le_taylor2 {u : ℝ} (hu : 0 ≤ u) : exp (-u) ≤ 1 - u + u ^ 2 / 2 := by
+  let g : ℝ → ℝ := fun y => 1 - y + y ^ 2 / 2 - exp (-y)
+  have hgderiv : ∀ y, HasDerivAt g (exp (-y) - (1 - y)) y := by
     intro y
     have h1 : HasDerivAt (fun y : ℝ => 1 - y + y ^ 2 / 2) (-1 + y) y := by
       have hp2 : HasDerivAt (fun y : ℝ => y ^ 2 / 2) y y := by
@@ -508,12 +508,12 @@ private lemma exp_neg_le_taylor2 {u : ℝ} (hu : 0 ≤ u) : Real.exp (-u) ≤ 1 
       have hb : HasDerivAt (fun y : ℝ => 1 - y + y ^ 2 / 2) (0 - 1 + y) y :=
         ha.add hp2
       rwa [zero_sub] at hb
-    have h2 : HasDerivAt (fun y : ℝ => Real.exp (-y)) (-Real.exp (-y)) y := by
-      have hc : HasDerivAt (fun y : ℝ => Real.exp (-y)) (Real.exp (-y) * (-1)) y :=
-        (Real.hasDerivAt_exp (-y)).comp y (hasDerivAt_neg y)
+    have h2 : HasDerivAt (fun y : ℝ => exp (-y)) (-exp (-y)) y := by
+      have hc : HasDerivAt (fun y : ℝ => exp (-y)) (exp (-y) * (-1)) y :=
+        (hasDerivAt_exp (-y)).comp y (hasDerivAt_neg y)
       rwa [mul_neg_one] at hc
-    have hsub : HasDerivAt g (-1 + y - -Real.exp (-y)) y := h1.sub h2
-    have heq : -1 + y - -Real.exp (-y) = Real.exp (-y) - (1 - y) := by ring
+    have hsub : HasDerivAt g (-1 + y - -exp (-y)) y := h1.sub h2
+    have heq : -1 + y - -exp (-y) = exp (-y) - (1 - y) := by ring
     rwa [heq] at hsub
   have hgmono : MonotoneOn g (Set.Ici 0) := by
     refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
@@ -521,9 +521,9 @@ private lemma exp_neg_le_taylor2 {u : ℝ} (hu : 0 ≤ u) : Real.exp (-u) ≤ 1 
       (fun y _ => (hgderiv y).differentiableAt.differentiableWithinAt) ?_
     intro y _
     rw [(hgderiv y).deriv]
-    linarith [Real.add_one_le_exp (-y)]
+    linarith [add_one_le_exp (-y)]
   have h0 := hgmono (Set.mem_Ici.2 le_rfl) hu hu
-  simp only [g, neg_zero, Real.exp_zero, zero_pow (by norm_num : 2 ≠ 0), zero_div, sub_zero,
+  simp only [g, neg_zero, exp_zero, zero_pow (by norm_num : 2 ≠ 0), zero_div, sub_zero,
     add_zero, sub_self] at h0
   linarith
 
@@ -540,8 +540,8 @@ private lemma P_div_20_lower (θ φ : ℝ) :
       steps_card, steps_sum_sq_fst, steps_sum_sq_snd, steps_sum_mul]
     norm_num; ring
   have hle : ∑ s ∈ steps, (1 - ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ) ^ 2 / 2) ≤
-      ∑ s ∈ steps, Real.cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ) :=
-    Finset.sum_le_sum fun s _ => Real.one_sub_sq_div_two_le_cos
+      ∑ s ∈ steps, cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ) :=
+    Finset.sum_le_sum fun s _ => one_sub_sq_div_two_le_cos
   linarith
 
 private lemma P_div_20_upper (θ φ : ℝ) :
@@ -577,7 +577,7 @@ private lemma P_div_20_upper (θ φ : ℝ) :
       nlinarith
     have hsq_nn : 0 ≤ (θ ^ 2 + φ ^ 2) ^ 2 := sq_nonneg _
     linarith
-  calc ∑ s ∈ steps, Real.cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ)
+  calc ∑ s ∈ steps, cos ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ)
       ≤ ∑ s ∈ steps, (1 - ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ) ^ 2 / 2 +
           ((s.1 : ℝ) * θ + (s.2 : ℝ) * φ) ^ 4 / 24) :=
         Finset.sum_le_sum fun s _ => cos_le_taylor4 _
@@ -591,49 +591,49 @@ private lemma P_div_20_upper (θ φ : ℝ) :
 -- Step 5: 1D Gaussian scaling limit
 private lemma gaussian_sq_limit {A δ : ℝ} (hA : 0 < A) (hδ : 0 < δ) :
     Tendsto (fun n : ℕ =>
-      (n : ℝ) * (∫ θ in -δ..δ, Real.exp (-A * (n : ℝ) * θ ^ 2)) ^ 2)
-      atTop (𝓝 (Real.pi / A)) := by
+      (n : ℝ) * (∫ θ in -δ..δ, exp (-A * (n : ℝ) * θ ^ 2)) ^ 2)
+      atTop (𝓝 (π / A)) := by
   have hscale : ∀ n : ℕ, 1 ≤ n →
-      (n : ℝ) * (∫ θ in -δ..δ, Real.exp (-A * (n : ℝ) * θ ^ 2)) ^ 2 =
-        (1 / A) * (∫ u in -(δ * Real.sqrt (A * (n : ℝ)))..(δ * Real.sqrt (A * (n : ℝ))),
-          Real.exp (-1 * u ^ 2)) ^ 2 := by
+      (n : ℝ) * (∫ θ in -δ..δ, exp (-A * (n : ℝ) * θ ^ 2)) ^ 2 =
+        (1 / A) * (∫ u in -(δ * sqrt (A * (n : ℝ)))..(δ * sqrt (A * (n : ℝ))),
+          exp (-1 * u ^ 2)) ^ 2 := by
     intro n hn
     have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-    set c : ℝ := Real.sqrt (A * (n : ℝ))
-    have hc_pos : 0 < c := Real.sqrt_pos.2 (mul_pos hA hn_pos)
-    have hc_sq : c ^ 2 = A * (n : ℝ) := Real.sq_sqrt (le_of_lt (mul_pos hA hn_pos))
-    have hcomp : ∫ θ in -δ..δ, Real.exp (-A * (n : ℝ) * θ ^ 2) =
-        c⁻¹ * ∫ u in -(δ * c)..(δ * c), Real.exp (-1 * u ^ 2) := by
-      have hfun : (fun θ => Real.exp (-A * (n : ℝ) * θ ^ 2)) =
-          (fun θ => Real.exp (-1 * (c * θ) ^ 2)) := by
+    set c : ℝ := sqrt (A * (n : ℝ))
+    have hc_pos : 0 < c := sqrt_pos.2 (mul_pos hA hn_pos)
+    have hc_sq : c ^ 2 = A * (n : ℝ) := sq_sqrt (le_of_lt (mul_pos hA hn_pos))
+    have hcomp : ∫ θ in -δ..δ, exp (-A * (n : ℝ) * θ ^ 2) =
+        c⁻¹ * ∫ u in -(δ * c)..(δ * c), exp (-1 * u ^ 2) := by
+      have hfun : (fun θ => exp (-A * (n : ℝ) * θ ^ 2)) =
+          (fun θ => exp (-1 * (c * θ) ^ 2)) := by
         ext θ; congr 1; nlinarith [hc_sq]
       rw [hfun]
-      have h1 := intervalIntegral.integral_comp_mul_left (fun u => Real.exp (-1 * u ^ 2))
+      have h1 := intervalIntegral.integral_comp_mul_left (fun u => exp (-1 * u ^ 2))
         (ne_of_gt hc_pos) (a := -δ) (b := δ)
       simp only [smul_eq_mul] at h1
       rw [h1]
       congr 2 <;> ring
     rw [hcomp, mul_pow, inv_pow, hc_sq]
     field_simp [ne_of_gt hA, ne_of_gt hn_pos]
-  have hsqrt_top : Tendsto (fun n : ℕ => δ * Real.sqrt (A * (n : ℝ))) atTop atTop := by
+  have hsqrt_top : Tendsto (fun n : ℕ => δ * sqrt (A * (n : ℝ))) atTop atTop := by
     have h1 : Tendsto (fun n : ℕ => A * (n : ℝ)) atTop atTop :=
       Tendsto.const_mul_atTop hA tendsto_natCast_atTop_atTop
-    exact Tendsto.const_mul_atTop hδ (Real.tendsto_sqrt_atTop.comp h1)
-  have hneg_bot : Tendsto (fun n : ℕ => -(δ * Real.sqrt (A * (n : ℝ)))) atTop atBot :=
+    exact Tendsto.const_mul_atTop hδ (tendsto_sqrt_atTop.comp h1)
+  have hneg_bot : Tendsto (fun n : ℕ => -(δ * sqrt (A * (n : ℝ)))) atTop atBot :=
     tendsto_neg_atTop_atBot.comp hsqrt_top
   have hint_lim : Tendsto
-      (fun n : ℕ => ∫ u in -(δ * Real.sqrt (A * (n : ℝ)))..(δ * Real.sqrt (A * (n : ℝ))),
-        Real.exp (-1 * u ^ 2))
-      atTop (𝓝 (Real.sqrt Real.pi)) := by
+      (fun n : ℕ => ∫ u in -(δ * sqrt (A * (n : ℝ)))..(δ * sqrt (A * (n : ℝ))),
+        exp (-1 * u ^ 2))
+      atTop (𝓝 (sqrt π)) := by
     have h := MeasureTheory.intervalIntegral_tendsto_integral
       (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1)) hneg_bot hsqrt_top
     rwa [integral_gaussian (1 : ℝ), div_one] at h
   have hlim_rhs : Tendsto (fun n : ℕ =>
-      (1 / A) * (∫ u in -(δ * Real.sqrt (A * (n : ℝ)))..(δ * Real.sqrt (A * (n : ℝ))),
-        Real.exp (-1 * u ^ 2)) ^ 2) atTop (𝓝 (Real.pi / A)) := by
+      (1 / A) * (∫ u in -(δ * sqrt (A * (n : ℝ)))..(δ * sqrt (A * (n : ℝ))),
+        exp (-1 * u ^ 2)) ^ 2) atTop (𝓝 (π / A)) := by
     have h1 := (hint_lim.pow 2).const_mul (1 / A)
-    have hval : (1 / A) * (Real.sqrt Real.pi) ^ 2 = Real.pi / A := by
-      rw [Real.sq_sqrt (le_of_lt Real.pi_pos)]; ring
+    have hval : (1 / A) * (sqrt π) ^ 2 = π / A := by
+      rw [sq_sqrt (le_of_lt pi_pos)]; ring
     rwa [hval] at h1
   refine hlim_rhs.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
@@ -641,20 +641,20 @@ private lemma gaussian_sq_limit {A δ : ℝ} (hA : 0 < A) (hδ : 0 < δ) :
 
 -- Step 6: Split iterated integral on [-π/2, π/2]^2 into main box [-δ, δ]^2 + tail
 private lemma split_2d_integral {f : ℝ → ℝ → ℝ} (hf : Continuous (Function.uncurry f))
-    (hf_nn : ∀ θ φ, 0 ≤ f θ φ) {δ M : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < Real.pi / 2)
+    (hf_nn : ∀ θ φ, 0 ≤ f θ φ) {δ M : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < π / 2)
     (hM_nn : 0 ≤ M)
-    (hfar : ∀ θ φ, θ ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) →
-      φ ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) → (δ ≤ |θ| ∨ δ ≤ |φ|) → f θ φ ≤ M) :
+    (hfar : ∀ θ φ, θ ∈ Set.Icc (-(π / 2)) (π / 2) →
+      φ ∈ Set.Icc (-(π / 2)) (π / 2) → (δ ≤ |θ| ∨ δ ≤ |φ|) → f θ φ ≤ M) :
     (∫ θ in -δ..δ, ∫ φ in -δ..δ, f θ φ) ≤
-      (∫ θ in -(Real.pi / 2)..(Real.pi / 2), ∫ φ in -(Real.pi / 2)..(Real.pi / 2), f θ φ) ∧
-    (∫ θ in -(Real.pi / 2)..(Real.pi / 2), ∫ φ in -(Real.pi / 2)..(Real.pi / 2), f θ φ) ≤
-      (∫ θ in -δ..δ, ∫ φ in -δ..δ, f θ φ) + 2 * Real.pi ^ 2 * M := by
-  set L := -(Real.pi / 2) with hL_def
-  set R := Real.pi / 2 with hR_def
+      (∫ θ in -(π / 2)..(π / 2), ∫ φ in -(π / 2)..(π / 2), f θ φ) ∧
+    (∫ θ in -(π / 2)..(π / 2), ∫ φ in -(π / 2)..(π / 2), f θ φ) ≤
+      (∫ θ in -δ..δ, ∫ φ in -δ..δ, f θ φ) + 2 * π ^ 2 * M := by
+  set L := -(π / 2) with hL_def
+  set R := π / 2 with hR_def
   have hL_le : L ≤ -δ := by linarith [hL_def]
   have hnegδ_le : -δ ≤ δ := by linarith
   have hδ_le_R : δ ≤ R := by linarith [hR_def]
-  have hL_le_R : L ≤ R := by linarith [hL_def, hR_def, Real.pi_pos]
+  have hL_le_R : L ≤ R := by linarith [hL_def, hR_def, pi_pos]
   have hcont_phi : ∀ θ, Continuous (fun φ => f θ φ) := fun θ =>
     hf.comp (continuous_const.prodMk continuous_id)
   have hcont_outer : ∀ a b, Continuous (fun θ => ∫ φ in a..b, f θ φ) := fun a b =>
@@ -731,12 +731,12 @@ private lemma split_2d_integral {f : ℝ → ℝ → ℝ} (hf : Continuous (Func
         hfar θ φ ⟨by linarith [hθ.1], by linarith [hθ.2]⟩ ⟨by linarith [hφ.1], hφ.2⟩
           (Or.inr (by rw [abs_of_nonneg (by linarith [hφ.1])]; linarith [hφ.1]))
     have harea : (-δ - L) * (R - L) + (R - δ) * (R - L) + (δ - -δ) * (-δ - L) + (δ - -δ) * (R - δ) ≤
-        2 * Real.pi ^ 2 := by
-      have hpi : 0 < Real.pi := Real.pi_pos
+        2 * π ^ 2 := by
+      have hpi : 0 < π := pi_pos
       dsimp only [L, R]
       nlinarith
     have hsum_le : ((-δ - L) * (R - L) + (R - δ) * (R - L) + (δ - -δ) * (-δ - L) + (δ - -δ) * (R - δ)) * M ≤
-        2 * Real.pi ^ 2 * M := mul_le_mul_of_nonneg_right harea hM_nn
+        2 * π ^ 2 * M := mul_le_mul_of_nonneg_right harea hM_nn
     linarith
 
 private lemma tendsto_nat_mul_pow_zero {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
@@ -750,25 +750,25 @@ private lemma tendsto_nat_mul_pow_zero {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
 -- Main theorem
 theorem main_proof :
     Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (a n : ℝ))
-      (fun n : ℕ => (400 : ℝ) ^ n / (17 * Real.pi * n)) := by
+      (fun n : ℕ => (400 : ℝ) ^ n / (17 * π * n)) := by
   suffices hlim : Tendsto (fun n : ℕ => (n : ℝ) * ((a n : ℝ) / (400 : ℝ) ^ n))
-      atTop (𝓝 (1 / (17 * Real.pi))) by
+      atTop (𝓝 (1 / (17 * π))) by
     rw [Asymptotics.isEquivalent_iff_exists_eq_mul]
-    refine ⟨fun n => (a n : ℝ) / ((400 : ℝ) ^ n / (17 * Real.pi * (n : ℝ))), ?_, ?_⟩
-    · have h1 := hlim.const_mul (17 * Real.pi)
-      have hval : 17 * Real.pi * (1 / (17 * Real.pi)) = 1 := by
-        have hpi : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
+    refine ⟨fun n => (a n : ℝ) / ((400 : ℝ) ^ n / (17 * π * (n : ℝ))), ?_, ?_⟩
+    · have h1 := hlim.const_mul (17 * π)
+      have hval : 17 * π * (1 / (17 * π)) = 1 := by
+        have hpi : π ≠ 0 := ne_of_gt pi_pos
         field_simp
       rw [hval] at h1
       refine h1.congr' ?_
       filter_upwards [eventually_ge_atTop 1] with n hn
       have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-      have hpi : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
+      have hpi : π ≠ 0 := ne_of_gt pi_pos
       have h400 : (400 : ℝ) ^ n ≠ 0 := by positivity
       field_simp
     · filter_upwards [eventually_ge_atTop 1] with n hn
       have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-      have hpi : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
+      have hpi : π ≠ 0 := ne_of_gt pi_pos
       have h400 : (400 : ℝ) ^ n ≠ 0 := by positivity
       simp only [Pi.mul_apply]
       field_simp
@@ -776,45 +776,45 @@ theorem main_proof :
   rw [Metric.tendsto_atTop]
   intro ε hε
   -- Choose γ ∈ (0, 1/2] so that 1/((17-γ)π) - 1/(17π) < ε/2 and 1/(17π) - 1/((17+γ)π) < ε/2
-  set γ : ℝ := min (1 / 2) (ε * (17 * Real.pi) * 4)
+  set γ : ℝ := min (1 / 2) (ε * (17 * π) * 4)
   have hγ_pos : 0 < γ := lt_min (by norm_num) (by positivity)
   have hγ_le : γ ≤ 1 / 2 := min_le_left _ _
-  have hγ_small : γ ≤ ε * (17 * Real.pi) * 4 := min_le_right _ _
+  have hγ_small : γ ≤ ε * (17 * π) * 4 := min_le_right _ _
   have hA1 : 0 < 17 - γ := by linarith
   have hA2 : 0 < 17 + γ := by linarith
-  have hhi_lt : 1 / ((17 - γ) * Real.pi) < 1 / (17 * Real.pi) + ε / 2 := by
-    have hpi : 0 < Real.pi := Real.pi_pos
-    have hdiff : 1 / ((17 - γ) * Real.pi) - 1 / (17 * Real.pi) =
-        γ / ((17 - γ) * (17 * Real.pi)) := by
+  have hhi_lt : 1 / ((17 - γ) * π) < 1 / (17 * π) + ε / 2 := by
+    have hpi : 0 < π := pi_pos
+    have hdiff : 1 / ((17 - γ) * π) - 1 / (17 * π) =
+        γ / ((17 - γ) * (17 * π)) := by
       field_simp [ne_of_gt hA1, ne_of_gt hpi]; ring
-    have h1 : γ / ((17 - γ) * (17 * Real.pi)) < γ / (16 * (17 * Real.pi)) := by
+    have h1 : γ / ((17 - γ) * (17 * π)) < γ / (16 * (17 * π)) := by
       exact div_lt_div_of_pos_left hγ_pos (by positivity) (by nlinarith)
-    have h2 : γ / (16 * (17 * Real.pi)) ≤ ε / 4 := by
+    have h2 : γ / (16 * (17 * π)) ≤ ε / 4 := by
       rw [div_le_iff₀ (by positivity)]; linarith
     linarith
-  have hlo_lt : 1 / (17 * Real.pi) - ε / 2 < 1 / ((17 + γ) * Real.pi) := by
-    have hpi : 0 < Real.pi := Real.pi_pos
-    have hdiff : 1 / (17 * Real.pi) - 1 / ((17 + γ) * Real.pi) =
-        γ / ((17 + γ) * (17 * Real.pi)) := by
+  have hlo_lt : 1 / (17 * π) - ε / 2 < 1 / ((17 + γ) * π) := by
+    have hpi : 0 < π := pi_pos
+    have hdiff : 1 / (17 * π) - 1 / ((17 + γ) * π) =
+        γ / ((17 + γ) * (17 * π)) := by
       field_simp [ne_of_gt hA2, ne_of_gt hpi]; ring
-    have h1 : γ / ((17 + γ) * (17 * Real.pi)) < γ / (16 * (17 * Real.pi)) := by
+    have h1 : γ / ((17 + γ) * (17 * π)) < γ / (16 * (17 * π)) := by
       exact div_lt_div_of_pos_left hγ_pos (by positivity) (by nlinarith)
-    have h2 : γ / (16 * (17 * Real.pi)) ≤ ε / 4 := by
+    have h2 : γ / (16 * (17 * π)) ≤ ε / 4 := by
       rw [div_le_iff₀ (by positivity)]; linarith
     linarith
   -- Choose δ > 0 small enough for the local Gaussian sandwich
-  set δ : ℝ := min (1 / 100) (Real.sqrt (γ / 500))
-  have hδ_pos : 0 < δ := lt_min (by norm_num) (Real.sqrt_pos.2 (by positivity))
+  set δ : ℝ := min (1 / 100) (sqrt (γ / 500))
+  have hδ_pos : 0 < δ := lt_min (by norm_num) (sqrt_pos.2 (by positivity))
   have hδ_le_c : δ ≤ 1 / 100 := min_le_left _ _
-  have hδ_lt_pi : δ < Real.pi / 2 := by linarith [Real.pi_gt_three]
+  have hδ_lt_pi : δ < π / 2 := by linarith [pi_gt_three]
   have hδ_sq : δ ^ 2 ≤ γ / 500 := by
-    have h1 : δ ≤ Real.sqrt (γ / 500) := min_le_right _ _
-    have h2 : δ ^ 2 ≤ (Real.sqrt (γ / 500)) ^ 2 := by nlinarith
-    rwa [Real.sq_sqrt (by positivity)] at h2
+    have h1 : δ ≤ sqrt (γ / 500) := min_le_right _ _
+    have h2 : δ ^ 2 ≤ (sqrt (γ / 500)) ^ 2 := by nlinarith
+    rwa [sq_sqrt (by positivity)] at h2
   -- Local Gaussian sandwich on [-δ, δ]^2
   have hloc : ∀ θ φ, θ ∈ Set.Icc (-δ) δ → φ ∈ Set.Icc (-δ) δ →
-      Real.exp (-((17 + γ) / 2) * (θ ^ 2 + φ ^ 2)) ≤ P θ φ / 20 ∧
-      P θ φ / 20 ≤ Real.exp (-((17 - γ) / 2) * (θ ^ 2 + φ ^ 2)) := by
+      exp (-((17 + γ) / 2) * (θ ^ 2 + φ ^ 2)) ≤ P θ φ / 20 ∧
+      P θ φ / 20 ≤ exp (-((17 - γ) / 2) * (θ ^ 2 + φ ^ 2)) := by
     intro θ φ hθ hφ
     set s : ℝ := θ ^ 2 + φ ^ 2
     have hs_nn : 0 ≤ s := by positivity
@@ -839,17 +839,17 @@ theorem main_proof :
     · have hup := P_div_20_upper θ φ
       have hcoeff : 125 * s ≤ γ / 2 := by nlinarith [hδ_sq]
       have h1 : 1 - (17 / 2 : ℝ) * s + 125 * s ^ 2 ≤ 1 - ((17 - γ) / 2) * s := by nlinarith
-      have h2 := Real.add_one_le_exp (-((17 - γ) / 2) * s)
+      have h2 := add_one_le_exp (-((17 - γ) / 2) * s)
       linarith
   -- Off-origin exponential bound
   obtain ⟨r, hr0, hr1, hr_bd⟩ := exists_off_origin_bound hδ_pos hδ_lt_pi
   -- Limit of Gaussian squares and tail
-  have hlim_hi := (gaussian_sq_limit hA1 hδ_pos).const_mul (1 / Real.pi ^ 2)
-  have hlim_lo := (gaussian_sq_limit hA2 hδ_pos).const_mul (1 / Real.pi ^ 2)
-  have hval_hi : (1 / Real.pi ^ 2) * (Real.pi / (17 - γ)) = 1 / ((17 - γ) * Real.pi) := by
-    have hpi : Real.pi ≠ 0 := ne_of_gt Real.pi_pos; field_simp
-  have hval_lo : (1 / Real.pi ^ 2) * (Real.pi / (17 + γ)) = 1 / ((17 + γ) * Real.pi) := by
-    have hpi : Real.pi ≠ 0 := ne_of_gt Real.pi_pos; field_simp
+  have hlim_hi := (gaussian_sq_limit hA1 hδ_pos).const_mul (1 / π ^ 2)
+  have hlim_lo := (gaussian_sq_limit hA2 hδ_pos).const_mul (1 / π ^ 2)
+  have hval_hi : (1 / π ^ 2) * (π / (17 - γ)) = 1 / ((17 - γ) * π) := by
+    have hpi : π ≠ 0 := ne_of_gt pi_pos; field_simp
+  have hval_lo : (1 / π ^ 2) * (π / (17 + γ)) = 1 / ((17 + γ) * π) := by
+    have hpi : π ≠ 0 := ne_of_gt pi_pos; field_simp
   rw [hval_hi] at hlim_hi
   rw [hval_lo] at hlim_lo
   have hlim_tail : Tendsto (fun n : ℕ => 2 * ((n : ℝ) * r ^ (2 * n))) atTop (𝓝 0) := by
@@ -867,8 +867,8 @@ theorem main_proof :
   have hf_cont : Continuous (Function.uncurry f) := (continuous_P.div_const 20).pow (2 * n)
   have hf_nn : ∀ θ φ, 0 ≤ f θ φ := fun θ φ => by
     dsimp only [f]; rw [pow_mul]; exact pow_nonneg (sq_nonneg _) n
-  have hf_far : ∀ θ φ, θ ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) →
-      φ ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) → (δ ≤ |θ| ∨ δ ≤ |φ|) → f θ φ ≤ r ^ (2 * n) := by
+  have hf_far : ∀ θ φ, θ ∈ Set.Icc (-(π / 2)) (π / 2) →
+      φ ∈ Set.Icc (-(π / 2)) (π / 2) → (δ ≤ |θ| ∨ δ ≤ |φ|) → f θ φ ≤ r ^ (2 * n) := by
     intro θ φ hθ hφ hfar
     dsimp only [f]
     have h1 := hr_bd θ φ hθ hφ hfar
@@ -879,16 +879,16 @@ theorem main_proof :
   obtain ⟨hlow_split, hhi_split⟩ := split_2d_integral hf_cont hf_nn hδ_pos hδ_lt_pi
     (pow_nonneg hr0 (2 * n)) hf_far
   -- Bound main box integral by factorized Gaussian squares
-  have hbox_lo : (∫ θ in -δ..δ, Real.exp (-(17 + γ) * (n : ℝ) * θ ^ 2)) ^ 2 ≤
+  have hbox_lo : (∫ θ in -δ..δ, exp (-(17 + γ) * (n : ℝ) * θ ^ 2)) ^ 2 ≤
       ∫ θ in -δ..δ, ∫ φ in -δ..δ, f θ φ := by
-    have hfact : (∫ θ in -δ..δ, Real.exp (-(17 + γ) * (n : ℝ) * θ ^ 2)) ^ 2 =
+    have hfact : (∫ θ in -δ..δ, exp (-(17 + γ) * (n : ℝ) * θ ^ 2)) ^ 2 =
         ∫ θ in -δ..δ, ∫ φ in -δ..δ,
-          Real.exp (-(17 + γ) * (n : ℝ) * θ ^ 2) * Real.exp (-(17 + γ) * (n : ℝ) * φ ^ 2) := by
+          exp (-(17 + γ) * (n : ℝ) * θ ^ 2) * exp (-(17 + γ) * (n : ℝ) * φ ^ 2) := by
       simp_rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_mul_const, sq]
     rw [hfact]
     refine intervalIntegral.integral_mono_on (by linarith)
       ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun θ φ => Real.exp (-(17 + γ) * (n : ℝ) * θ ^ 2) * Real.exp (-(17 + γ) * (n : ℝ) * φ ^ 2))
+        (f := fun θ φ => exp (-(17 + γ) * (n : ℝ) * θ ^ 2) * exp (-(17 + γ) * (n : ℝ) * φ ^ 2))
         (by fun_prop) (-δ) δ).intervalIntegrable _ _)
       ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hf_cont (-δ) δ).intervalIntegrable _ _)
       fun θ hθ => ?_
@@ -897,24 +897,24 @@ theorem main_proof :
       ((hf_cont.comp (continuous_const.prodMk continuous_id)).intervalIntegrable _ _)
       fun φ hφ => ?_
     have h1 := (hloc θ φ hθ hφ).1
-    have hpow := pow_le_pow_left₀ (le_of_lt (Real.exp_pos _)) h1 (2 * n)
-    have hexp_eq : Real.exp (-((17 + γ) / 2) * (θ ^ 2 + φ ^ 2)) ^ (2 * n) =
-        Real.exp (-(17 + γ) * (n : ℝ) * θ ^ 2) * Real.exp (-(17 + γ) * (n : ℝ) * φ ^ 2) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+    have hpow := pow_le_pow_left₀ (le_of_lt (exp_pos _)) h1 (2 * n)
+    have hexp_eq : exp (-((17 + γ) / 2) * (θ ^ 2 + φ ^ 2)) ^ (2 * n) =
+        exp (-(17 + γ) * (n : ℝ) * θ ^ 2) * exp (-(17 + γ) * (n : ℝ) * φ ^ 2) := by
+      rw [← exp_nat_mul, ← exp_add]
       congr 1; push_cast; ring
     rw [← hexp_eq]
     exact hpow
   have hbox_hi : (∫ θ in -δ..δ, ∫ φ in -δ..δ, f θ φ) ≤
-      (∫ θ in -δ..δ, Real.exp (-(17 - γ) * (n : ℝ) * θ ^ 2)) ^ 2 := by
-    have hfact : (∫ θ in -δ..δ, Real.exp (-(17 - γ) * (n : ℝ) * θ ^ 2)) ^ 2 =
+      (∫ θ in -δ..δ, exp (-(17 - γ) * (n : ℝ) * θ ^ 2)) ^ 2 := by
+    have hfact : (∫ θ in -δ..δ, exp (-(17 - γ) * (n : ℝ) * θ ^ 2)) ^ 2 =
         ∫ θ in -δ..δ, ∫ φ in -δ..δ,
-          Real.exp (-(17 - γ) * (n : ℝ) * θ ^ 2) * Real.exp (-(17 - γ) * (n : ℝ) * φ ^ 2) := by
+          exp (-(17 - γ) * (n : ℝ) * θ ^ 2) * exp (-(17 - γ) * (n : ℝ) * φ ^ 2) := by
       simp_rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_mul_const, sq]
     rw [hfact]
     refine intervalIntegral.integral_mono_on (by linarith)
       ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hf_cont (-δ) δ).intervalIntegrable _ _)
       ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun θ φ => Real.exp (-(17 - γ) * (n : ℝ) * θ ^ 2) * Real.exp (-(17 - γ) * (n : ℝ) * φ ^ 2))
+        (f := fun θ φ => exp (-(17 - γ) * (n : ℝ) * θ ^ 2) * exp (-(17 - γ) * (n : ℝ) * φ ^ 2))
         (by fun_prop) (-δ) δ).intervalIntegrable _ _)
       fun θ hθ => ?_
     refine intervalIntegral.integral_mono_on (by linarith)
@@ -923,37 +923,37 @@ theorem main_proof :
       fun φ hφ => ?_
     have h1 := (hloc θ φ hθ hφ).1
     have h2 := (hloc θ φ hθ hφ).2
-    have hnn : 0 ≤ P θ φ / 20 := le_trans (le_of_lt (Real.exp_pos _)) h1
+    have hnn : 0 ≤ P θ φ / 20 := le_trans (le_of_lt (exp_pos _)) h1
     have hpow := pow_le_pow_left₀ hnn h2 (2 * n)
-    have hexp_eq : Real.exp (-((17 - γ) / 2) * (θ ^ 2 + φ ^ 2)) ^ (2 * n) =
-        Real.exp (-(17 - γ) * (n : ℝ) * θ ^ 2) * Real.exp (-(17 - γ) * (n : ℝ) * φ ^ 2) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+    have hexp_eq : exp (-((17 - γ) / 2) * (θ ^ 2 + φ ^ 2)) ^ (2 * n) =
+        exp (-(17 - γ) * (n : ℝ) * θ ^ 2) * exp (-(17 - γ) * (n : ℝ) * φ ^ 2) := by
+      rw [← exp_nat_mul, ← exp_add]
       congr 1; push_cast; ring
     rw [← hexp_eq]
     exact hpow
   -- Combine with a_div_400_eq and hN₁, hN₂
-  have hpi2_pos : 0 < Real.pi ^ 2 := sq_pos_of_pos Real.pi_pos
+  have hpi2_pos : 0 < π ^ 2 := sq_pos_of_pos pi_pos
   have ha_eq : (n : ℝ) * ((a n : ℝ) / (400 : ℝ) ^ n) =
-      (1 / Real.pi ^ 2) * ((n : ℝ) *
-        ∫ θ in -(Real.pi / 2)..(Real.pi / 2), ∫ φ in -(Real.pi / 2)..(Real.pi / 2), f θ φ) := by
+      (1 / π ^ 2) * ((n : ℝ) *
+        ∫ θ in -(π / 2)..(π / 2), ∫ φ in -(π / 2)..(π / 2), f θ φ) := by
     rw [a_div_400_eq]; ring
-  have hval_lo_le : (1 / Real.pi ^ 2) * ((n : ℝ) *
-        (∫ θ in -δ..δ, Real.exp (-(17 + γ) * (n : ℝ) * θ ^ 2)) ^ 2) ≤
+  have hval_lo_le : (1 / π ^ 2) * ((n : ℝ) *
+        (∫ θ in -δ..δ, exp (-(17 + γ) * (n : ℝ) * θ ^ 2)) ^ 2) ≤
       (n : ℝ) * ((a n : ℝ) / (400 : ℝ) ^ n) := by
     rw [ha_eq]
     have hcomb := le_trans hbox_lo hlow_split
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hcomb (Nat.cast_nonneg n)) (by positivity)
   have hval_hi_le : (n : ℝ) * ((a n : ℝ) / (400 : ℝ) ^ n) ≤
-      (1 / Real.pi ^ 2) * ((n : ℝ) *
-        (∫ θ in -δ..δ, Real.exp (-(17 - γ) * (n : ℝ) * θ ^ 2)) ^ 2) +
+      (1 / π ^ 2) * ((n : ℝ) *
+        (∫ θ in -δ..δ, exp (-(17 - γ) * (n : ℝ) * θ ^ 2)) ^ 2) +
       2 * ((n : ℝ) * r ^ (2 * n)) := by
     rw [ha_eq]
-    have hcomb : (∫ θ in -(Real.pi / 2)..(Real.pi / 2), ∫ φ in -(Real.pi / 2)..(Real.pi / 2), f θ φ) ≤
-        (∫ θ in -δ..δ, Real.exp (-(17 - γ) * (n : ℝ) * θ ^ 2)) ^ 2 +
-          2 * Real.pi ^ 2 * r ^ (2 * n) := by linarith
+    have hcomb : (∫ θ in -(π / 2)..(π / 2), ∫ φ in -(π / 2)..(π / 2), f θ φ) ≤
+        (∫ θ in -δ..δ, exp (-(17 - γ) * (n : ℝ) * θ ^ 2)) ^ 2 +
+          2 * π ^ 2 * r ^ (2 * n) := by linarith
     have hmul := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hcomb (Nat.cast_nonneg n))
-      (show 0 ≤ 1 / Real.pi ^ 2 by positivity)
-    have hcancel : (1 / Real.pi ^ 2) * ((n : ℝ) * (2 * Real.pi ^ 2 * r ^ (2 * n))) =
+      (show 0 ≤ 1 / π ^ 2 by positivity)
+    have hcancel : (1 / π ^ 2) * ((n : ℝ) * (2 * π ^ 2 * r ^ (2 * n))) =
         2 * ((n : ℝ) * r ^ (2 * n)) := by
       field_simp [ne_of_gt hpi2_pos]
     linarith

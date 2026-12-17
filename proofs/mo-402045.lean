@@ -16,9 +16,6 @@ private theorem scalarBound {B : Type*} [Ring B] [Algebra ℂ B] (c : ℂ) : spe
     exact (spectrum.mem_iff.mp hz) (by rw [← map_sub]; exact (isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr hn)).map (algebraMap ℂ B))
   subst z
   simp
-private theorem zeroRad {B : Type*} [Ring B] [Algebra ℂ B] : spectralRadius ℂ (0:B) = 0 := by
-  apply le_antisymm _ bot_le
-  simpa using scalarBound (B:=B) 0
 theorem OMA.solution : type_of% @OMA.S_mo_402045.main := by
   classical
   intro G _ _ n hn

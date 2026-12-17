@@ -21,6 +21,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_91232.main := by
     have e2 : hermiteH (n + 1 + 1) y = 2 * y * hermiteH (n + 1) y - 2 * ((n : ℝ) + 1) * hermiteH n y := rfl
     rw [e1, e2, Nat.factorial_succ]
     push_cast
-    have hf : (Nat.factorial n : ℝ) ≠ 0 := by positivity
     field_simp
     ring

@@ -25,10 +25,8 @@ lemma S2_4191843_sym (f : Point → Point) (hf : f ∈ symmetries) :
     · simp only [Function.comp_apply, S2_4191843_rot]
     · simp only [Function.comp_apply, S2_4191843_rot0]
   · exact ⟨S2_4191843_refl, S2_4191843_refl0⟩
-  · refine ⟨fun p q => ?_, ?_⟩
-    · simp only [Function.comp_apply, S2_4191843_rot, S2_4191843_refl]
-    · simp only [Function.comp_apply, S2_4191843_rot0, S2_4191843_refl0]
-  · refine ⟨fun p q => ?_, ?_⟩
+  all_goals
+    refine ⟨fun p q => ?_, ?_⟩
     · simp only [Function.comp_apply, S2_4191843_rot, S2_4191843_refl]
     · simp only [Function.comp_apply, S2_4191843_rot0, S2_4191843_refl0]
 

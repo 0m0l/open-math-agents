@@ -80,14 +80,6 @@ private lemma card_valid_eq_sba (n : ℕ) :
     rw [mem_sbaSet] at hsba
     rcases hsba with ⟨hs1, hs2, hb1, hb2, ha1, ha2⟩
     unfold loA at ha1; unfold hiA at ha2
-    have hlo1 : -(n : ℤ) ≤ a := by have := le_max_left (max (0 : ℤ) (-s)) (max b (b - 2 * s)); have := le_max_left (0 : ℤ) (-s); omega
-    have hlo2 : -(n : ℤ) - s ≤ a := by have := le_max_left (max (0 : ℤ) (-s)) (max b (b - 2 * s)); have := le_max_right (0 : ℤ) (-s); omega
-    have hlo3 : -(n : ℤ) + b ≤ a := by have := le_max_right (max (0 : ℤ) (-s)) (max b (b - 2 * s)); have := le_max_left b (b - 2 * s); omega
-    have hlo4 : -(n : ℤ) + (b - 2 * s) ≤ a := by have := le_max_right (max (0 : ℤ) (-s)) (max b (b - 2 * s)); have := le_max_right b (b - 2 * s); omega
-    have hhi1 : a ≤ (n : ℤ) := by have := min_le_left (min (0 : ℤ) (-s)) (min b (b - 2 * s)); have := min_le_left (0 : ℤ) (-s); omega
-    have hhi2 : a ≤ (n : ℤ) - s := by have := min_le_left (min (0 : ℤ) (-s)) (min b (b - 2 * s)); have := min_le_right (0 : ℤ) (-s); omega
-    have hhi3 : a ≤ (n : ℤ) + b := by have := min_le_right (min (0 : ℤ) (-s)) (min b (b - 2 * s)); have := min_le_left b (b - 2 * s); omega
-    have hhi4 : a ≤ (n : ℤ) + (b - 2 * s) := by have := min_le_right (min (0 : ℤ) (-s)) (min b (b - 2 * s)); have := min_le_right b (b - 2 * s); omega
     let f : Fin 4 → ℤ := fun i => match i with | 0 => a | 1 => b | 2 => s - b | 3 => -s - a
     have hval : isValid n f :=
       ⟨fun i => by match i with | 0 => dsimp [f]; omega | 1 => dsimp [f]; omega | 2 => dsimp [f]; omega | 3 => dsimp [f]; omega,

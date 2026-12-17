@@ -95,19 +95,8 @@ theorem rec (M : ℕ) :
       (2 * ((M : ℤ) + 1) + 9) * (2 * ((M : ℤ) + 1) ^ 2 + 18 * ((M : ℤ) + 1) + 41) *
         (Q (M + 1)).coeff 3 +
       (((M : ℤ) + 1) + 4) ^ 4 * (Q M).coeff 3 = 0 := by
-  have a4 := c_succ (M + 3) 2
-  have a3 := c_succ (M + 2) 2
-  have a2 := c_succ (M + 1) 2
-  have a1 := c_succ M 2
-  have b3 := c_succ (M + 2) 1
-  have b2 := c_succ (M + 1) 1
-  have b1 := c_succ M 1
-  have d2 := c_succ (M + 1) 0
-  have d1 := c_succ M 0
-  have z1 := c_zero M
-  push_cast at a4 a3 a2 b3 b2 d2
-  simp only [Nat.reduceAdd] at a4 a3 a2 a1 b3 b2 b1 d2 d1
-  rw [a4, a3, b3, a2, b2, d2, a1, b1, d1, z1]
+  simp only [c_succ, c_zero]
+  push_cast
   ring
 
 end A001723Aux

@@ -9,88 +9,41 @@ The counting and coefficient arguments adapt @grp06's proof of A212837.
 namespace OMA.S_oeis_a212838
 
 open Finset PowerSeries
-open scoped BigOperators
 
--- The tags 0, 1, and 2 denote the low endpoint, high endpoint, and interior.
+-- The three tags denote the low endpoint, high endpoint, and interior.
 private def tag (n : ℕ) (x : Fin (n + 1)) : Fin 3 :=
   if x.val = 0 then 0 else if x.val = n then 1 else 2
 
-private theorem tag_low {n : ℕ} (x : Fin (n + 1)) :
-    tag n x = 0 ↔ x.val = 0 := by
-  by_cases h₀ : x.val = 0
-  · simp [tag, h₀]
-  · by_cases hₙ : x.val = n <;>
-      simp [tag, h₀, hₙ, show (1 : Fin 3) ≠ 0 by decide,
-        show (2 : Fin 3) ≠ 0 by decide]
+private theorem tag_low {n} (x : Fin (n + 1)) : tag n x = 0 ↔ x.val = 0 := by
+  unfold tag
+  split_ifs <;> omega
 
-private theorem tag_high {n : ℕ} (hn : 0 < n) (x : Fin (n + 1)) :
+private theorem tag_high {n} (hn : 0 < n) (x : Fin (n + 1)) :
     tag n x = 1 ↔ x.val = n := by
-  by_cases h₀ : x.val = 0
-  · have hₙ : x.val ≠ n := by omega
-    rw [tag, if_pos h₀]
-    exact iff_of_false (by decide) hₙ
-  · by_cases hₙ : x.val = n
-    · rw [tag, if_neg h₀, if_pos hₙ]
-      exact iff_of_true rfl hₙ
-    · rw [tag, if_neg h₀, if_neg hₙ]
-      exact iff_of_false (by decide) hₙ
-
-private theorem tag_interior {n : ℕ} (x : Fin (n + 1)) :
-    tag n x = 2 ↔ x.val ≠ 0 ∧ x.val ≠ n := by
-  by_cases h₀ : x.val = 0
-  · rw [tag, if_pos h₀]
-    exact iff_of_false (by decide) (fun h => h.1 h₀)
-  · by_cases hₙ : x.val = n
-    · rw [tag, if_neg h₀, if_pos hₙ]
-      exact iff_of_false (by decide) (fun h => h.2 hₙ)
-    · rw [tag, if_neg h₀, if_neg hₙ]
-      exact iff_of_true rfl ⟨h₀, hₙ⟩
+  unfold tag
+  split_ifs <;> omega
 
 private def letters (n : ℕ) (c : Fin 3) : Finset (Fin (n + 1)) :=
   univ.filter fun x => tag n x = c
 
-private theorem card_letters {n : ℕ} (hn : 0 < n) (c : Fin 3) :
+private theorem card_letters {n} (hn : 0 < n) (c : Fin 3) :
     (letters n c).card = if c = 2 then n - 1 else 1 := by
-  have zero_iff (x : Fin (n + 1)) : x.val = 0 ↔ x = 0 := by
-    constructor
-    · intro h
-      apply Fin.ext
-      simpa only [Fin.val_zero] using h
-    · rintro rfl
-      simp only [Fin.val_zero]
-  have last_iff (x : Fin (n + 1)) : x.val = n ↔ x = Fin.last n := by
-    constructor
-    · intro h
-      apply Fin.ext
-      simpa only [Fin.val_last] using h
-    · rintro rfl
-      simp only [Fin.val_last]
-  have hlast : Fin.last n ≠ (0 : Fin (n + 1)) := by
-    intro h
-    have hv : n = 0 := by simpa only [Fin.val_last, Fin.val_zero] using congrArg Fin.val h
-    omega
   have low : letters n 0 = {0} := by
     ext x
-    simp [letters, tag_low, zero_iff]
+    simp [letters, tag_low]
   have high : letters n 1 = {Fin.last n} := by
     ext x
-    simp [letters, tag_high hn, last_iff]
-  have interior : letters n 2 =
-      ((univ : Finset (Fin (n + 1))).erase 0).erase (Fin.last n) := by
+    simp [letters, tag_high hn, Fin.ext_iff]
+  have interior : letters n 2 = (univ.erase 0).erase (Fin.last n) := by
     ext x
-    simp [letters, tag_interior, zero_iff, last_iff, and_comm]
+    simp only [letters, mem_filter, mem_univ, true_and, mem_erase, ne_eq, Fin.ext_iff,
+      Fin.val_last, Fin.val_zero, and_true, tag]
+    split_ifs <;> omega
+  have last : Fin.last n ≠ 0 := by simpa [Fin.ext_iff] using hn.ne'
   fin_cases c
-  · change (letters n 0).card = if (0 : Fin 3) = 2 then n - 1 else 1
-    rw [low, if_neg (by decide), card_singleton]
-  · change (letters n 1).card = if (1 : Fin 3) = 2 then n - 1 else 1
-    rw [high, if_neg (by decide), card_singleton]
-  · change (letters n 2).card = if (2 : Fin 3) = 2 then n - 1 else 1
-    rw [interior, if_pos rfl,
-      card_erase_of_mem (s := (univ : Finset (Fin (n + 1))).erase 0)
-        (a := Fin.last n) (by simp [hlast]),
-      card_erase_of_mem (s := (univ : Finset (Fin (n + 1)))) (a := 0) (mem_univ _),
-      card_univ, Fintype.card_fin]
-    omega
+  · simpa using congrArg card low
+  · simpa using congrArg card high
+  · simpa [Finset.card_erase_of_mem, last] using congrArg card interior
 
 private def validTags {m : ℕ} (w : Fin m → Fin 3) : Prop :=
   ∀ i j : Fin m, j.val = i.val + 1 →
@@ -170,15 +123,11 @@ private theorem cast_count {R : Type*} [CommRing R] (n : ℕ) (hn : 0 < n) :
   rw [h, sequencePolynomial, Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_one]
   ring
 
-private theorem finite_difference {R : Type*} [CommRing R] (x : R) :
-    sequencePolynomial x + (- 6 * sequencePolynomial (x - 1) + 15 * sequencePolynomial (x - 2) - 20 * sequencePolynomial (x - 3) + 15 * sequencePolynomial (x - 4) - 6 * sequencePolynomial (x - 5) + sequencePolynomial (x - 6)) = 0 := by
-  unfold sequencePolynomial
-  ring
-
 private theorem recurrence (n : ℕ) (hn : 6 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
   simp (disch := omega) only [cast_count, Nat.cast_sub, Nat.cast_one, Nat.cast_ofNat]
-  linear_combination finite_difference (n : ℤ)
+  unfold sequencePolynomial
+  ring
 
 private def offsetCoeff (n : ℕ) : ℚ :=
   if n = 0 then 0 else sequencePolynomial (n : ℚ)
@@ -211,7 +160,8 @@ private theorem generating_function :
   · interval_cases d <;> norm_num [offsetCoeff, sequencePolynomial]
   · simp (disch := omega) only [offsetCoeff, if_pos, if_neg, Nat.cast_sub,
       Nat.cast_one, Nat.cast_ofNat]
-    linear_combination finite_difference (d : ℚ)
+    unfold sequencePolynomial
+    ring
 
 end OMA.S_oeis_a212838
 

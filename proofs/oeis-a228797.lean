@@ -10,7 +10,6 @@ lemma total_ext3 (v : Columns) :
   simp only [extend, Columns.total]; ring
 
 lemma a_rec (n : ℕ) : a (n + 4) = a (n + 3) + 3 * a (n + 2) + a (n + 1) := by
-  show (state (n + 3)).total = (state (n + 2)).total + 3 * (state (n + 1)).total + (state n).total
   exact total_ext3 (state n)
 
 lemma part1 : ∀ n : ℕ, productCoeff n = (if n = 1 then 2 else 0)
@@ -20,9 +19,8 @@ lemma part1 : ∀ n : ℕ, productCoeff n = (if n = 1 then 2 else 0)
   | 3 => by decide
   | (m + 4) => by
     have h := a_rec m
-    have e : productCoeff (m + 4) = a (m + 4) - a (m + 3) - 3 * a (m + 2) - a (m + 1) := rfl
-    have hne : ¬ (m + 4 = 1) := by omega
-    rw [e, h, if_neg hne]; ring
+    show a (m + 4) - a (m + 3) - 3 * a (m + 2) - a (m + 1) = 0
+    rw [h]; ring
 
 lemma cf_rec (n : ℕ) :
     closedForm (n + 4) = closedForm (n + 3) + 3 * closedForm (n + 2) + closedForm (n + 1) := by
@@ -49,14 +47,10 @@ lemma part2 : ∀ n : ℕ, (a (n + 1) : ℝ) = closedForm (n + 1) ∧
     · show (a 3 : ℝ) = closedForm 3
       rw [e3]; unfold closedForm; push_cast; linear_combination (-3 : ℝ) * h2
   | succ k ih =>
-    obtain ⟨h1, h2, h3⟩ := ih
-    refine ⟨h2, h3, ?_⟩
-    have hr := a_rec k
-    have hc := cf_rec k
-    have e : (a (k + 4) : ℝ) = a (k + 3) + 3 * a (k + 2) + a (k + 1) := by
-      rw [hr]; push_cast; ring
-    show (a (k + 4) : ℝ) = closedForm (k + 4)
-    rw [e, h1, h2, h3, hc]
+    refine ⟨ih.2.1, ih.2.2, ?_⟩
+    rw [a_rec]
+    push_cast
+    rw [ih.1, ih.2.1, ih.2.2, cf_rec k]
 end A228797Aux
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a228797.main := by

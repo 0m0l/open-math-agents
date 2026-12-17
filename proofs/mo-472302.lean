@@ -1,401 +1,181 @@
 import OMAStatements.S_mo_472302
+import Mathlib
 
-/-!
-# Proof of mo-472302
+namespace OMA.P472302
 
-We consider the one-parameter family `α(u) = exp u` and `β(u) = log 2 / u` for `u ∈ (0, 1)`.
-For every `u > 0`, `α(u) ^ β(u) = exp (u * (log 2 / u)) = 2 ∈ ℚ`.
+open MvPolynomial Set Filter Topology
 
-For any nonzero polynomial `P ∈ MvPolynomial (Fin 2) ℚ`, multiplying
-`P(exp u, log 2 / u) = 0` by `u ^ P.totalDegree` yields a nontrivial exponential polynomial
-`∑ r ∈ S, (Q r).eval u * exp (r * u) = 0` with `Q r ≠ 0` for all `r ∈ S`.
-Repeated application of Rolle's theorem (shifting by an exponent and differentiating
-`natDegree + 1` times) shows that every nontrivial exponential polynomial has only finitely many
-real zeros. Since `MvPolynomial (Fin 2) ℚ` is countable whereas `(0, 1)` is uncountable, there
-exists `u ∈ (0, 1)` such that `![exp u, log 2 / u]` is algebraically independent over `ℚ`, which
-also forces both `exp u` and `log 2 / u` to be irrational.
--/
+noncomputable def L : ℝ := Real.log 2
 
-namespace OMA.S_mo_472302.Proof
+lemma L_pos : 0 < L := Real.log_pos (by norm_num)
 
-open Polynomial
+noncomputable def pt (z : ℂ) : Fin 2 → ℂ := ![Complex.exp (z * L), 1 / z]
 
-private lemma finite_zeros_of_finite_deriv_zeros {f : ℝ → ℝ} (hf : Differentiable ℝ f)
-    (hfin : {u : ℝ | deriv f u = 0}.Finite) : {u : ℝ | f u = 0}.Finite := by
-  by_contra hinf
-  have hInf : {u : ℝ | f u = 0}.Infinite := hinf
-  let T : Finset ℝ := hfin.toFinset
-  rcases hInf.exists_subset_card_eq (T.card + 2) with ⟨A, hA_sub, hA_card⟩
-  let a : Fin (T.card + 2) ↪o ℝ := A.orderEmbOfFin hA_card
-  have hex : ∀ i : Fin (T.card + 1),
-      ∃ c : ℝ, c ∈ Set.Ioo (a i.castSucc) (a i.succ) ∧ deriv f c = 0 := by
-    intro i
-    have hlt : a i.castSucc < a i.succ := a.strictMono Fin.castSucc_lt_succ
-    have h0 : f (a i.castSucc) = 0 := hA_sub (Finset.orderEmbOfFin_mem A hA_card i.castSucc)
-    have h1 : f (a i.succ) = 0 := hA_sub (Finset.orderEmbOfFin_mem A hA_card i.succ)
-    exact exists_deriv_eq_zero hlt hf.continuous.continuousOn (h0.trans h1.symm)
-  choose c hc_ioo hc_deriv using hex
-  have hc_inj : Function.Injective c := by
-    intro i j hij
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hle : a i.succ ≤ a j.castSucc :=
-        a.monotone (by exact Fin.succ_le_castSucc_iff.mpr hlt)
-      have hlt_c : c i < c j := lt_trans (hc_ioo i).2 (lt_of_le_of_lt hle (hc_ioo j).1)
-      exact ne_of_lt hlt_c hij
-    · have hle : a j.succ ≤ a i.castSucc :=
-        a.monotone (by exact Fin.succ_le_castSucc_iff.mpr hgt)
-      have hlt_c : c j < c i := lt_trans (hc_ioo j).2 (lt_of_le_of_lt hle (hc_ioo i).1)
-      exact ne_of_gt hlt_c hij
-  let g : Fin (T.card + 1) → T := fun i => ⟨c i, hfin.mem_toFinset.mpr (hc_deriv i)⟩
-  have hg_inj : Function.Injective g := fun i j h => hc_inj (congrArg Subtype.val h)
-  have hle := Fintype.card_le_of_injective g hg_inj
-  simp only [Fintype.card_fin, Fintype.card_coe] at hle
-  omega
+noncomputable def H (p : MvPolynomial (Fin 2) ℚ) (z : ℂ) : ℂ := aeval (pt z) p
 
-private lemma hasDerivAt_poly_mul_exp (R : Polynomial ℝ) (r u : ℝ) :
-    HasDerivAt (fun x => R.eval x * Real.exp (r * x))
-      ((R.derivative + C r * R).eval u * Real.exp (r * u)) u := by
-  have hR : HasDerivAt (fun x => R.eval x) (R.derivative.eval u) u := R.hasDerivAt u
-  have hE : HasDerivAt (fun x => Real.exp (r * x)) (Real.exp (r * u) * (r * 1)) u :=
-    ((hasDerivAt_id u).const_mul r).exp
-  have hmul := hR.mul hE
-  have heq : R.derivative.eval u * Real.exp (r * u) + R.eval u * (Real.exp (r * u) * (r * 1)) =
-      (R.derivative + C r * R).eval u * Real.exp (r * u) := by
-    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C]
-    ring
-  rwa [heq] at hmul
+lemma analytic_aeval (p : MvPolynomial (Fin 2) ℚ) (f : Fin 2 → ℂ → ℂ) (z : ℂ)
+    (hf : ∀ i, AnalyticAt ℂ (f i) z) :
+    AnalyticAt ℂ (fun w => aeval (fun i => f i w) p) z := by
+  induction p using MvPolynomial.induction_on with
+  | C a => simpa using analyticAt_const
+  | add p q hp hq =>
+    rw [show (fun w => aeval (fun i => f i w) (p + q)) =
+      (fun w => aeval (fun i => f i w) p) + (fun w => aeval (fun i => f i w) q) from by
+        funext w; simp]
+    exact hp.add hq
+  | mul_X p i hp =>
+    rw [show (fun w => aeval (fun i => f i w) (p * X i)) =
+      (fun w => aeval (fun i => f i w) p) * f i from by
+        funext w; simp]
+    exact hp.mul (hf i)
 
-private lemma poly_deriv_add_C_mul_ne_zero {R : Polynomial ℝ} (hR : R ≠ 0)
-    {r : ℝ} (hr : r ≠ 0) : R.derivative + C r * R ≠ 0 := by
-  intro h0
-  have hc := congrArg (fun p : Polynomial ℝ => p.coeff R.natDegree) h0
-  simp only [Polynomial.coeff_add, Polynomial.coeff_derivative, Polynomial.coeff_C_mul,
-    Polynomial.coeff_zero] at hc
-  have hzero : R.coeff (R.natDegree + 1) = 0 :=
-    Polynomial.coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_self R.natDegree)
-  rw [hzero, zero_mul, zero_add] at hc
-  have hlc : R.coeff R.natDegree ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hR
-  exact mul_ne_zero hr hlc hc
+lemma H_analytic (p : MvPolynomial (Fin 2) ℚ) : AnalyticOnNhd ℂ (H p) {0}ᶜ := by
+  intro z hz
+  have hz' : z ≠ 0 := hz
+  refine analytic_aeval p (fun i w => pt w i) z (fun i => ?_)
+  fin_cases i
+  · simp only [pt, Fin.zero_eta, Matrix.cons_val_zero]
+    exact analyticAt_cexp.comp (analyticAt_id.mul analyticAt_const)
+  · simp only [pt, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    exact analyticAt_const.div analyticAt_id hz'
 
-private lemma finite_zeros_exp_poly_aux {S : Finset ℝ} (h0S : (0 : ℝ) ∉ S)
-    (hBase : ∀ Q : ℝ → Polynomial ℝ, (∀ r ∈ S, Q r ≠ 0) →
-      {u : ℝ | ∑ r ∈ S, (Q r).eval u * Real.exp (r * u) = 0}.Finite) :
-    ∀ (d : ℕ) (P0 : Polynomial ℝ) (Q : ℝ → Polynomial ℝ),
-      (P0 = 0 ∨ P0.natDegree < d) →
-      (∀ r ∈ S, Q r ≠ 0) →
-      {u : ℝ | P0.eval u + ∑ r ∈ S, (Q r).eval u * Real.exp (r * u) = 0}.Finite := by
-  intro d
-  induction d with
-  | zero =>
-    intro P0 Q hP0 hQ
-    have hP0_eq : P0 = 0 := hP0.resolve_right (Nat.not_lt_zero _)
-    subst hP0_eq
-    simpa using hBase Q hQ
-  | succ k ih =>
-    intro P0 Q hP0 hQ
-    let f : ℝ → ℝ := fun u => P0.eval u + ∑ r ∈ S, (Q r).eval u * Real.exp (r * u)
-    let Q' : ℝ → Polynomial ℝ := fun r => (Q r).derivative + C r * Q r
-    have hderiv : ∀ u : ℝ, HasDerivAt f
-        (P0.derivative.eval u + ∑ r ∈ S, (Q' r).eval u * Real.exp (r * u)) u := by
-      intro u
-      have h1 : HasDerivAt (fun x => P0.eval x) (P0.derivative.eval u) u := P0.hasDerivAt u
-      have h2 : HasDerivAt (fun x => ∑ r ∈ S, (Q r).eval x * Real.exp (r * x))
-          (∑ r ∈ S, (Q' r).eval u * Real.exp (r * u)) u := by
-        have hs := HasDerivAt.sum (u := S) (fun r _ => hasDerivAt_poly_mul_exp (Q r) r u)
-        have hfn : (∑ r ∈ S, fun x => (Q r).eval x * Real.exp (r * x)) =
-            (fun x => ∑ r ∈ S, (Q r).eval x * Real.exp (r * x)) := by
-          ext x
-          simp
-        rwa [hfn] at hs
-      exact h1.add h2
-    have hf_diff : Differentiable ℝ f := fun u => (hderiv u).differentiableAt
-    have hQ' : ∀ r ∈ S, Q' r ≠ 0 := by
-      intro r hr
-      have hr0 : r ≠ 0 := fun h => h0S (h ▸ hr)
-      exact poly_deriv_add_C_mul_ne_zero (hQ r hr) hr0
-    have hP0' : P0.derivative = 0 ∨ P0.derivative.natDegree < k := by
-      rcases hP0 with rfl | hlt
-      · left; simp
-      · by_cases hdeg0 : P0.natDegree = 0
-        · left
-          rw [Polynomial.eq_C_of_natDegree_eq_zero hdeg0, Polynomial.derivative_C]
-        · right
-          have hd := Polynomial.natDegree_derivative_lt hdeg0
-          omega
-    have hfin_deriv : {u : ℝ | deriv f u = 0}.Finite := by
-      have heq : {u : ℝ | deriv f u = 0} =
-          {u : ℝ | P0.derivative.eval u + ∑ r ∈ S, (Q' r).eval u * Real.exp (r * u) = 0} := by
-        ext u
-        simp only [Set.mem_ofPred_eq, (hderiv u).deriv]
-      rw [heq]
-      exact ih P0.derivative Q' hP0' hQ'
-    exact finite_zeros_of_finite_deriv_zeros hf_diff hfin_deriv
-
-private lemma finite_zeros_exp_poly :
-    ∀ (m : ℕ) (S : Finset ℝ), S.card = m + 1 →
-      ∀ Q : ℝ → Polynomial ℝ, (∀ r ∈ S, Q r ≠ 0) →
-        {u : ℝ | ∑ r ∈ S, (Q r).eval u * Real.exp (r * u) = 0}.Finite := by
-  intro m
-  induction m with
-  | zero =>
-    intro S hS Q hQ
-    rcases Finset.card_eq_one.mp hS with ⟨r0, rfl⟩
-    have hQr0 : Q r0 ≠ 0 := hQ r0 (Finset.mem_singleton_self r0)
-    have hsub : {u : ℝ | ∑ r ∈ ({r0} : Finset ℝ), (Q r).eval u * Real.exp (r * u) = 0} ⊆
-        ((Q r0).roots.toFinset : Set ℝ) := by
-      intro u hu
-      simp only [Set.mem_ofPred_eq, Finset.sum_singleton] at hu
-      have heval : (Q r0).eval u = 0 :=
-        (mul_eq_zero.mp hu).resolve_right (ne_of_gt (Real.exp_pos _))
-      exact Finset.mem_coe.mpr (Multiset.mem_toFinset.mpr
-        ((Polynomial.mem_roots hQr0).mpr heval))
-    exact ((Q r0).roots.toFinset.finite_toSet).subset hsub
-  | succ k ih =>
-    intro S hS Q hQ
-    have hSne : S.Nonempty := Finset.card_pos.mp (by omega)
-    rcases hSne with ⟨r0, hr0⟩
-    let S0 : Finset ℝ := S.erase r0
-    let S' : Finset ℝ := S0.image (fun r => r - r0)
-    have h0S' : (0 : ℝ) ∉ S' := by
-      intro h0
-      rcases Finset.mem_image.mp h0 with ⟨r, hr, hsub⟩
-      have hrr0 : r = r0 := sub_eq_zero.mp hsub
-      exact (Finset.mem_erase.mp hr).1 hrr0
-    have hS'_card : S'.card = k + 1 := by
-      have hinj : Set.InjOn (fun r : ℝ => r - r0) (S0 : Set ℝ) := fun a _ b _ h =>
-        sub_left_injective h
-      rw [Finset.card_image_of_injOn hinj, Finset.card_erase_of_mem hr0, hS]
-      omega
-    let Q' : ℝ → Polynomial ℝ := fun r => Q (r + r0)
-    have hQ' : ∀ r ∈ S', Q' r ≠ 0 := by
-      intro r hr
-      rcases Finset.mem_image.mp hr with ⟨s, hs, rfl⟩
-      have hsS : s ∈ S := Finset.mem_of_mem_erase hs
-      simpa [Q', sub_add_cancel] using hQ s hsS
-    have heq : {u : ℝ | ∑ r ∈ S, (Q r).eval u * Real.exp (r * u) = 0} =
-        {u : ℝ | (Q r0).eval u + ∑ r ∈ S', (Q' r).eval u * Real.exp (r * u) = 0} := by
-      ext u
-      simp only [Set.mem_ofPred_eq]
-      have hsum : ∑ r ∈ S, (Q r).eval u * Real.exp (r * u) =
-          ((Q r0).eval u + ∑ r ∈ S', (Q' r).eval u * Real.exp (r * u)) * Real.exp (r0 * u) := by
-        rw [← Finset.add_sum_erase S (fun r => (Q r).eval u * Real.exp (r * u)) hr0, add_mul]
-        congr 1
-        rw [Finset.sum_mul]
-        have hinj : ∀ a ∈ S0, ∀ b ∈ S0, a - r0 = b - r0 → a = b := fun a _ b _ h =>
-          sub_left_injective h
-        rw [Finset.sum_image hinj]
-        refine Finset.sum_congr rfl (fun s _ => ?_)
-        simp only [Q', sub_add_cancel]
-        rw [mul_assoc, ← Real.exp_add]
-        congr 2
-        ring
-      rw [hsum]
-      exact ⟨fun h => (mul_eq_zero.mp h).resolve_right (ne_of_gt (Real.exp_pos _)),
-        fun h => by rw [h, zero_mul]⟩
-    rw [heq]
-    exact finite_zeros_exp_poly_aux h0S' (ih S' hS'_card)
-      ((Q r0).natDegree + 1) (Q r0) Q' (Or.inr (Nat.lt_succ_self _)) hQ'
-
-private lemma finite_zeros_mvpoly (P : MvPolynomial (Fin 2) ℚ) (hP : P ≠ 0) :
-    {u : ℝ | 0 < u ∧ MvPolynomial.aeval ![Real.exp u, Real.log 2 / u] P = 0}.Finite := by
-  let D : ℕ := P.totalDegree
-  let pc : (Fin 2 →₀ ℕ) → ℝ := fun d => ((P.coeff d : ℚ) : ℝ)
-  let S : Finset ℝ := P.support.image (fun d => (d 0 : ℝ))
-  let Q : ℝ → Polynomial ℝ := fun r =>
-    ∑ d ∈ P.support.filter (fun d => (d 0 : ℝ) = r),
-      C (pc d * (Real.log 2) ^ (d 1)) * X ^ (D - d 1)
-  have hSne : S.Nonempty := (MvPolynomial.support_nonempty.mpr hP).image _
-  have hQ_ne : ∀ r ∈ S, Q r ≠ 0 := by
-    intro r hr
-    rcases Finset.mem_image.mp hr with ⟨d0, hd0_supp, rfl⟩
-    have hd0_le : d0 1 ≤ D := by
-      have h1 : d0 1 ≤ d0.sum (fun _ k => k) := by
-        rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two]
-        omega
-      exact le_trans h1 (MvPolynomial.le_totalDegree hd0_supp)
-    intro hQ0
-    have hc := congrArg (fun p : Polynomial ℝ => p.coeff (D - d0 1)) hQ0
-    rw [Polynomial.coeff_zero] at hc
-    simp only [Q, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow] at hc
-    have hsingle :
-        ∑ d ∈ P.support.filter (fun d => (d 0 : ℝ) = (d0 0 : ℝ)),
-          (if D - d0 1 = D - d 1 then pc d * (Real.log 2) ^ (d 1) else 0) =
-          pc d0 * (Real.log 2) ^ (d0 1) := by
-      rw [Finset.sum_eq_single d0]
-      · simp
-      · intro d hd hne
-        have hd_supp : d ∈ P.support := (Finset.mem_filter.mp hd).1
-        have hd_0 : d 0 = d0 0 := Nat.cast_injective (Finset.mem_filter.mp hd).2
-        have hd_le : d 1 ≤ D := by
-          have h1 : d 1 ≤ d.sum (fun _ k => k) := by
-            rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two]
-            omega
-          exact le_trans h1 (MvPolynomial.le_totalDegree hd_supp)
-        have h1_ne : d 1 ≠ d0 1 := by
-          intro h1_eq
-          apply hne
-          ext i
-          fin_cases i
-          · exact hd_0
-          · exact h1_eq
-        have hsub_ne : D - d0 1 ≠ D - d 1 := by omega
-        simp [hsub_ne]
-      · intro hnot
-        exact False.elim (hnot (Finset.mem_filter.mpr ⟨hd0_supp, rfl⟩))
-    rw [hsingle] at hc
-    have hcoeff_ne : pc d0 ≠ 0 :=
-      Rat.cast_ne_zero.mpr (MvPolynomial.mem_support_iff.mp hd0_supp)
-    have hlog_ne : Real.log 2 ≠ 0 := ne_of_gt (Real.log_pos (by norm_num))
-    exact mul_ne_zero hcoeff_ne (pow_ne_zero _ hlog_ne) hc
-  have hsub : {u : ℝ | 0 < u ∧ MvPolynomial.aeval ![Real.exp u, Real.log 2 / u] P = 0} ⊆
-      {u : ℝ | ∑ r ∈ S, (Q r).eval u * Real.exp (r * u) = 0} := by
-    intro u ⟨hu_pos, haeval⟩
-    simp only [Set.mem_ofPred_eq]
-    have hu_ne : u ≠ 0 := ne_of_gt hu_pos
-    have hexp_eq : u ^ D * MvPolynomial.aeval ![Real.exp u, Real.log 2 / u] P =
-        ∑ r ∈ S, (Q r).eval u * Real.exp (r * u) := by
-      rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq', Finset.mul_sum]
-      have hterm : ∀ d ∈ P.support,
-          u ^ D * (algebraMap ℚ ℝ (P.coeff d) * ∏ i : Fin 2, (![Real.exp u, Real.log 2 / u] i) ^ (d i)) =
-            (pc d * (Real.log 2) ^ (d 1) * u ^ (D - d 1)) * Real.exp ((d 0 : ℝ) * u) := by
-        intro d hd
-        have hd_le : d 1 ≤ D := by
-          have h1 : d 1 ≤ d.sum (fun _ k => k) := by
-            rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two]
-            omega
-          exact le_trans h1 (MvPolynomial.le_totalDegree hd)
-        rw [Fin.prod_univ_two]
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, eq_ratCast]
-        have hpow_u : u ^ D * (Real.log 2 / u) ^ (d 1) = (Real.log 2) ^ (d 1) * u ^ (D - d 1) := by
-          rw [div_pow, ← mul_div_assoc, div_eq_iff (pow_ne_zero _ hu_ne)]
-          calc
-            u ^ D * (Real.log 2) ^ (d 1) = (Real.log 2) ^ (d 1) * u ^ ((D - d 1) + d 1) := by
-              rw [Nat.sub_add_cancel hd_le, mul_comm]
-            _ = (Real.log 2) ^ (d 1) * u ^ (D - d 1) * u ^ (d 1) := by
-              rw [pow_add, mul_assoc]
-        have hexp_pow : (Real.exp u) ^ (d 0) = Real.exp ((d 0 : ℝ) * u) := by
-          rw [← Real.exp_nat_mul]
-        change u ^ D * (pc d * ((Real.exp u) ^ (d 0) * (Real.log 2 / u) ^ (d 1))) = _
-        calc
-          u ^ D * (pc d * ((Real.exp u) ^ (d 0) * (Real.log 2 / u) ^ (d 1)))
-              = pc d * (u ^ D * (Real.log 2 / u) ^ (d 1)) * (Real.exp u) ^ (d 0) := by
-                ring
-          _ = (pc d * (Real.log 2) ^ (d 1) * u ^ (D - d 1)) *
-                Real.exp ((d 0 : ℝ) * u) := by
-                rw [hpow_u, hexp_pow]
-                ring
-      rw [Finset.sum_congr rfl hterm]
-      have hfiber := Finset.sum_fiberwise_of_maps_to (s := P.support) (t := S)
-        (g := fun d => (d 0 : ℝ))
-        (f := fun d => (pc d * (Real.log 2) ^ (d 1) * u ^ (D - d 1)) *
-          Real.exp ((d 0 : ℝ) * u))
-        (fun d hd => Finset.mem_image_of_mem _ hd)
-      rw [← hfiber]
-      refine Finset.sum_congr rfl (fun r _ => ?_)
-      simp only [Q, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_pow, Polynomial.eval_X, Finset.sum_mul]
-      refine Finset.sum_congr rfl (fun d hd => ?_)
-      rw [(Finset.mem_filter.mp hd).2]
-    rw [← hexp_eq, haeval, mul_zero]
-  have hScard : S.card = (S.card - 1) + 1 := by
-    have := Finset.card_pos.mpr hSne
-    omega
-  exact (finite_zeros_exp_poly (S.card - 1) S hScard Q hQ_ne).subset hsub
-
-private lemma countable_mvpoly_fin2_rat : Countable (MvPolynomial (Fin 2) ℚ) := by
-  let encode : MvPolynomial (Fin 2) ℚ → Finset ((ℕ × ℕ) × ℚ) := fun P =>
-    P.support.image (fun d => ((d 0, d 1), P.coeff d))
-  have hinj : Function.Injective encode := by
-    intro P Q hPQ
-    ext d
-    by_cases hP0 : P.coeff d = 0
-    · by_contra hne
-      have hQ0 : Q.coeff d ≠ 0 := by
-        rw [hP0] at hne
-        exact Ne.symm hne
-      have hmemQ : ((d 0, d 1), Q.coeff d) ∈ encode Q :=
-        Finset.mem_image_of_mem _ (MvPolynomial.mem_support_iff.mpr hQ0)
-      rw [← hPQ] at hmemQ
-      rcases Finset.mem_image.mp hmemQ with ⟨d', hd', hpair⟩
-      have hd_eq : d' = d := by
-        ext i
+lemma H_zero_imp (p : MvPolynomial (Fin 2) ℚ) (h : ∀ z : ℂ, z ≠ 0 → H p z = 0) : p = 0 := by
+  set pc := MvPolynomial.map (algebraMap ℚ ℂ) p with hpc
+  have hev : ∀ x, aeval x p = eval x pc := fun x => by rw [aeval_def, hpc, eval_map]
+  suffices hpc0 : pc = 0 by
+    apply MvPolynomial.map_injective (algebraMap ℚ ℂ) (algebraMap ℚ ℂ).injective
+    rw [← hpc, hpc0, map_zero]
+  set S1 : Set ℂ := (fun t : ℝ => Complex.exp (t * L)) '' Ioi 0 with hS1
+  have hS1inf : S1.Infinite := by
+    apply (Set.Ioi_infinite (0 : ℝ)).image
+    intro a _ b _ hab
+    simp only at hab
+    rw [← Complex.ofReal_mul, ← Complex.ofReal_mul, ← Complex.ofReal_exp, ← Complex.ofReal_exp,
+      Complex.ofReal_inj] at hab
+    have := Real.exp_injective hab
+    exact mul_right_cancel₀ L_pos.ne' this
+  apply funext_set (![S1, univ]) (fun i => by
+    fin_cases i
+    · exact hS1inf
+    · exact Set.infinite_univ)
+  intro x hx
+  have hx0 : x 0 ∈ S1 := hx 0 trivial
+  obtain ⟨t, ht, hxt⟩ := hx0
+  simp only [mem_Ioi] at ht
+  set w := x 0
+  -- the polynomial in Y
+  set qw : Polynomial ℂ := aeval ![Polynomial.C w, Polynomial.X] pc with hqw
+  have hqev : ∀ y : ℂ, Polynomial.eval y qw = eval ![w, y] pc := by
+    intro y
+    have := congrArg (fun F => F pc) (MvPolynomial.comp_aeval (R := ℂ)
+      (f := ![Polynomial.C w, Polynomial.X]) (Polynomial.aeval y))
+    simp only [AlgHom.coe_comp, Function.comp] at this
+    rw [← Polynomial.coe_aeval_eq_eval, hqw, this]
+    have e : (fun i => Polynomial.aeval y (![Polynomial.C w, Polynomial.X] i)) = ![w, y] := by
+      funext i; fin_cases i <;> simp
+    rw [e]
+    simp
+  have hroots : Set.Infinite {y | Polynomial.IsRoot qw y} := by
+    let g : ℤ → ℂ := fun k => 1 / ((t : ℂ) + ((2 * Real.pi * k / L : ℝ) : ℂ) * Complex.I)
+    have hne : ∀ k : ℤ, ((t : ℂ) + ((2 * Real.pi * k / L : ℝ) : ℂ) * Complex.I) ≠ 0 := by
+      intro k hk
+      have := congrArg Complex.re hk
+      simp at this
+      linarith
+    apply Set.infinite_of_injective_forall_mem (f := g)
+    · intro a b hab
+      simp only [g, one_div, inv_inj] at hab
+      have := congrArg Complex.im hab
+      simp at this
+      have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
+      have hL : L ≠ 0 := L_pos.ne'
+      have h1 := (div_left_inj' hL).mp this
+      have h2 := mul_left_cancel₀ (mul_ne_zero two_ne_zero hpi) h1
+      exact_mod_cast h2
+    · intro k
+      simp only [mem_ofPred_eq, Polynomial.IsRoot, hqev]
+      have hk := h _ (hne k)
+      rw [H, hev] at hk
+      have hpt : (![w, g k] : Fin 2 → ℂ) =
+          pt ((t : ℂ) + ((2 * Real.pi * k / L : ℝ) : ℂ) * Complex.I) := by
+        funext i
         fin_cases i
-        · exact congrArg (fun p : (ℕ × ℕ) × ℚ => p.1.1) hpair
-        · exact congrArg (fun p : (ℕ × ℕ) × ℚ => p.1.2) hpair
-      have hcoeff : P.coeff d' = Q.coeff d := congrArg Prod.snd hpair
-      rw [hd_eq, hP0] at hcoeff
-      exact hQ0 hcoeff.symm
-    · have hmemP : ((d 0, d 1), P.coeff d) ∈ encode P :=
-        Finset.mem_image_of_mem _ (MvPolynomial.mem_support_iff.mpr hP0)
-      rw [hPQ] at hmemP
-      rcases Finset.mem_image.mp hmemP with ⟨d', _, hpair⟩
-      have hd_eq : d' = d := by
-        ext i
-        fin_cases i
-        · exact congrArg (fun p : (ℕ × ℕ) × ℚ => p.1.1) hpair
-        · exact congrArg (fun p : (ℕ × ℕ) × ℚ => p.1.2) hpair
-      have hcoeff : Q.coeff d' = P.coeff d := congrArg Prod.snd hpair
-      rw [hd_eq] at hcoeff
-      exact hcoeff.symm
-  exact hinj.countable
+        · simp only [pt, Fin.zero_eta, Matrix.cons_val_zero]
+          rw [← hxt]
+          have e : ((t : ℂ) + ((2 * Real.pi * k / L : ℝ) : ℂ) * Complex.I) * (L : ℂ) =
+              (t : ℂ) * L + (k : ℂ) * (2 * Real.pi * Complex.I) := by
+            have hL : (L : ℂ) ≠ 0 := by exact_mod_cast L_pos.ne'
+            push_cast
+            field_simp
+          rw [e, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+        · simp [pt, g]
+      rw [hpt]; exact hk
+  have hq0 : qw = 0 := Polynomial.eq_zero_of_infinite_isRoot qw hroots
+  have := hqev (x 1)
+  rw [hq0, Polynomial.eval_zero] at this
+  have hx : x = ![w, x 1] := by
+    funext i; fin_cases i <;> rfl
+  rw [hx]
+  exact this.symm
 
-private theorem mo_472302_main :
-    ∃ alpha beta : ℝ,
-      0 < alpha ∧ Irrational alpha ∧ Irrational beta ∧
-      AlgebraicIndependent ℚ ![alpha, beta] ∧
-      ∃ q : ℚ, alpha ^ beta = (q : ℝ) := by
-  have : Countable (MvPolynomial (Fin 2) ℚ) := countable_mvpoly_fin2_rat
-  let Bad : Set ℝ :=
-    ⋃ P : {P : MvPolynomial (Fin 2) ℚ // P ≠ 0},
-      {u : ℝ | 0 < u ∧ MvPolynomial.aeval ![Real.exp u, Real.log 2 / u] P.1 = 0}
-  have hBad_cnt : Bad.Countable :=
-    Set.countable_iUnion (fun P => (finite_zeros_mvpoly P.1 P.2).countable)
-  have hIoo_uncnt : ¬ (Set.Ioo (0 : ℝ) 1).Countable := by
-    intro hcnt
-    have : Countable ↑(Set.Ioo (0 : ℝ) 1) := hcnt.to_subtype
-    have hle : Cardinal.mk ↑(Set.Ioo (0 : ℝ) 1) ≤ Cardinal.aleph0 := Cardinal.mk_le_aleph0
-    rw [Cardinal.mk_Ioo_real (zero_lt_one : (0 : ℝ) < 1)] at hle
-    exact not_le_of_gt Cardinal.aleph0_lt_continuum hle
-  have hne : (Set.Ioo (0 : ℝ) 1 \ Bad).Nonempty := by
-    by_contra hemp
-    rw [Set.not_nonempty_iff_eq_empty, Set.sdiff_eq_empty] at hemp
-    exact hIoo_uncnt (hBad_cnt.mono hemp)
-  rcases hne with ⟨u, hu_ioo, hu_not_bad⟩
-  have hu_pos : 0 < u := hu_ioo.1
-  let alpha : ℝ := Real.exp u
-  let beta : ℝ := Real.log 2 / u
-  have hind : AlgebraicIndependent ℚ ![alpha, beta] := by
+lemma Z_countable (p : MvPolynomial (Fin 2) ℚ) (hp : p ≠ 0) :
+    {s : ℝ | 0 < s ∧ aeval ![(2 : ℝ) ^ s, 1 / s] p = 0}.Countable := by
+  have hpre : IsPreconnected ({0}ᶜ : Set ℂ) :=
+    (isConnected_compl_singleton_of_one_lt_rank (by simp) 0).isPreconnected
+  rcases (H_analytic p).eqOn_zero_or_eventually_ne_zero_of_preconnected hpre with h | h
+  · exact absurd (H_zero_imp p (fun z hz => h hz)) hp
+  · have hd : IsDiscrete ({z | H p z = 0} ∩ {0}ᶜ) := isDiscrete_of_codiscreteWithin h
+    have : DiscreteTopology ↥({z | H p z = 0} ∩ {0}ᶜ) := isDiscrete_iff_discreteTopology.mp hd
+    have hc : Set.Countable ({z | H p z = 0} ∩ {0}ᶜ) := by
+      have := TopologicalSpace.separableSpace_iff_countable.1
+        (inferInstance : TopologicalSpace.SeparableSpace ↥({z | H p z = 0} ∩ {0}ᶜ))
+      exact Set.countable_coe_iff.mp this
+    refine (hc.preimage Complex.ofReal_injective).mono ?_
+    rintro s ⟨hs, hz⟩
+    simp only [mem_preimage, mem_inter_iff, mem_ofPred_eq, mem_compl_iff, mem_singleton_iff,
+      Complex.ofReal_eq_zero]
+    refine ⟨?_, hs.ne'⟩
+    have hpt : pt (s : ℂ) = (algebraMap ℝ ℂ) ∘ ![(2 : ℝ) ^ s, 1 / s] := by
+      funext i
+      fin_cases i
+      · simp only [pt, Fin.zero_eta, Matrix.cons_val_zero, Function.comp]
+        rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
+        simp only [Complex.coe_algebraMap, Complex.ofReal_exp, Complex.ofReal_mul, L]
+        ring_nf
+      · simp [pt]
+    rw [H, hpt, MvPolynomial.aeval_algebraMap_apply, hz, map_zero]
+
+instance : Countable (MvPolynomial (Fin 2) ℚ) := by
+  refine Function.Injective.countable (f := fun p : MvPolynomial (Fin 2) ℚ =>
+    AddMonoidAlgebra.coeff p) ?_
+  intro a b hab
+  rw [← AddMonoidAlgebra.ofCoeff_coeff a, ← AddMonoidAlgebra.ofCoeff_coeff b]
+  exact congrArg _ hab
+
+theorem key : ∃ α β : ℝ, 0 < α ∧ Irrational α ∧ Irrational β ∧
+    AlgebraicIndependent ℚ ![α, β] ∧ ∃ q : ℚ, α ^ β = (q : ℝ) := by
+  set Bad := ⋃ p : {p : MvPolynomial (Fin 2) ℚ // p ≠ 0},
+    {s : ℝ | 0 < s ∧ aeval ![(2 : ℝ) ^ s, 1 / s] p.1 = 0}
+  have hBad : Bad.Countable := Set.countable_iUnion (fun p => Z_countable p.1 p.2)
+  obtain ⟨s, hs, hsB⟩ : ∃ s ∈ Ioi (0 : ℝ), s ∉ Bad := by
+    by_contra hcon
+    push Not at hcon
+    have hsub : Ioi (0 : ℝ) ⊆ Bad := hcon
+    have := (hBad.mono hsub).measure_zero MeasureTheory.volume
+    rw [Real.volume_Ioi] at this
+    exact ENNReal.top_ne_zero this
+  simp only [mem_Ioi] at hs
+  have hind : AlgebraicIndependent ℚ ![(2 : ℝ) ^ s, 1 / s] := by
     rw [algebraicIndependent_iff]
-    intro P hP
-    by_contra hPne
-    apply hu_not_bad
-    exact Set.mem_iUnion.mpr ⟨⟨P, hPne⟩, ⟨hu_pos, hP⟩⟩
-  have hirr_alpha : Irrational alpha := by
-    rintro ⟨q, hq⟩
-    have h0 : MvPolynomial.aeval ![alpha, beta] (MvPolynomial.X (0 : Fin 2) - MvPolynomial.C q) = 0 := by
-      simp [hq]
-    have hP0 := (algebraicIndependent_iff.mp hind) _ h0
-    have hc := congrArg (fun P : MvPolynomial (Fin 2) ℚ => P.coeff (Finsupp.single (0 : Fin 2) 1)) hP0
-    have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single (0 : Fin 2) 1 :=
-      (Finsupp.single_ne_zero.mpr one_ne_zero).symm
-    simp [MvPolynomial.coeff_X, MvPolynomial.coeff_C, hne0] at hc
-  have hirr_beta : Irrational beta := by
-    rintro ⟨q, hq⟩
-    have h0 : MvPolynomial.aeval ![alpha, beta] (MvPolynomial.X (1 : Fin 2) - MvPolynomial.C q) = 0 := by
-      simp [hq]
-    have hP0 := (algebraicIndependent_iff.mp hind) _ h0
-    have hc := congrArg (fun P : MvPolynomial (Fin 2) ℚ => P.coeff (Finsupp.single (1 : Fin 2) 1)) hP0
-    have hne1 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single (1 : Fin 2) 1 :=
-      (Finsupp.single_ne_zero.mpr one_ne_zero).symm
-    simp [MvPolynomial.coeff_X, MvPolynomial.coeff_C, hne1] at hc
-  refine ⟨alpha, beta, Real.exp_pos u, hirr_alpha, hirr_beta, hind, 2, ?_⟩
-  rw [Real.rpow_def_of_pos (Real.exp_pos u), Real.log_exp]
-  have hmul : u * (Real.log 2 / u) = Real.log 2 := mul_div_cancel₀ (Real.log 2) (ne_of_gt hu_pos)
-  rw [hmul, Real.exp_log (by norm_num)]
-  norm_num
+    intro p hp
+    by_contra hne
+    exact hsB (mem_iUnion.mpr ⟨⟨p, hne⟩, hs, hp⟩)
+  refine ⟨(2 : ℝ) ^ s, 1 / s, by positivity, ?_, ?_, hind, 2, ?_⟩
+  · exact (hind.transcendental 0).irrational
+  · exact (hind.transcendental 1).irrational
+  · rw [← Real.rpow_mul (by norm_num), mul_one_div_cancel hs.ne', Real.rpow_one]
+    norm_num
 
-end OMA.S_mo_472302.Proof
+end OMA.P472302
 
-theorem OMA.solution : type_of% @OMA.S_mo_472302.main :=
-  OMA.S_mo_472302.Proof.mo_472302_main
+theorem OMA.solution : type_of% @OMA.S_mo_472302.main := OMA.P472302.key

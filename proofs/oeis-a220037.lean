@@ -1267,8 +1267,8 @@ private lemma arith_solve7
   have vh0_4 : h 0 4 = 1 := hh0 4 (by norm_num)
   have vh0_3 : h 0 3 = 1 := hh0 3 (by norm_num)
   have vg0_2 : g 0 2 = 1 := hg0 2 (by norm_num)
-  have vh1_4 : h 1 4 = 3 := by have e := hhS 0 4 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg1_4 : g 1 4 = 4 := by have e := hg4 0; simp only [Nat.reduceAdd] at e; omega
+  have vh1_4 : h 1 4 = 3 := by have e := hhS 0 4 (by norm_num); simp at e; omega
+  have vg1_4 : g 1 4 = 4 := by have e := hg4 0; simp at e; omega
   have pg1 : ∀ n, 4 ≤ n → g 1 n = n := by
     intro n hn
     induction n with
@@ -1297,13 +1297,13 @@ private lemma arith_solve7
     linarith
   have vh1_3 : h 1 3 = 2 := by have e := hh3 1; omega
   have vg1_2 : g 1 2 = 1 := hg2 1
-  have vh2_4 : h 2 4 = 6 := by have e := hhS 1 4 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg2_4 : g 2 4 = 7 := by have e := hg4 1; simp only [Nat.reduceAdd] at e; omega
+  have vh2_4 : h 2 4 = 6 := by have e := hhS 1 4 (by norm_num); simp at e; omega
+  have vg2_4 : g 2 4 = 7 := by have e := hg4 1; simp at e; omega
   have vh0_5 : h 0 5 = 1 := hh0 5 (by norm_num)
   have vg0_3 : g 0 3 = 1 := hg0 3 (by norm_num)
-  have vh1_5 : h 1 5 = 3 := by have e := hhS 0 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh1_5 : h 1 5 = 3 := by have e := hhS 0 5 (by norm_num); simp at e; omega
   have vg1_3 : g 1 3 = 2 := by have e := hg3 1; omega
-  have vg2_5 : g 2 5 = 10 := by have e := hgS 1 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vg2_5 : g 2 5 = 10 := by have e := hgS 1 5 (by norm_num); simp at e; omega
   have pg2 : ∀ n, 5 ≤ n → 2 * g 2 n + 3 * n = n ^ 2 + 10 := by
     intro n hn
     induction n with
@@ -1332,22 +1332,22 @@ private lemma arith_solve7
     linarith
   have vh2_3 : h 2 3 = 3 := by have e := hh3 2; omega
   have vg2_2 : g 2 2 = 1 := hg2 2
-  have vh3_4 : h 3 4 = 10 := by have e := hhS 2 4 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg3_4 : g 3 4 = 11 := by have e := hg4 2; simp only [Nat.reduceAdd] at e; omega
-  have vh2_5 : h 2 5 = 8 := by have e := hhS 1 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh3_4 : h 3 4 = 10 := by have e := hhS 2 4 (by norm_num); simp at e; omega
+  have vg3_4 : g 3 4 = 11 := by have e := hg4 2; simp at e; omega
+  have vh2_5 : h 2 5 = 8 := by have e := hhS 1 5 (by norm_num); simp at e; omega
   have vg2_3 : g 2 3 = 3 := by have e := hg3 2; omega
-  have vg3_5 : g 3 5 = 19 := by have e := hgS 2 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vg3_5 : g 3 5 = 19 := by have e := hgS 2 5 (by norm_num); simp at e; omega
   have vh0_6 : h 0 6 = 1 := hh0 6 (by norm_num)
   have vg0_4 : g 0 4 = 1 := hg0 4 (by norm_num)
-  have vh1_6 : h 1 6 = 3 := by have e := hhS 0 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh2_6 : h 2 6 = 10 := by have e := hhS 1 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg3_6 : g 3 6 = 30 := by have e := hgS 2 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh1_6 : h 1 6 = 3 := by have e := hhS 0 6 (by norm_num); simp at e; omega
+  have vh2_6 : h 2 6 = 10 := by have e := hhS 1 6 (by norm_num); simp at e; omega
+  have vg3_6 : g 3 6 = 30 := by have e := hgS 2 6 (by norm_num); simp at e; omega
   have vh0_7 : h 0 7 = 1 := hh0 7 (by norm_num)
   have vg0_5 : g 0 5 = 1 := hg0 5 (by norm_num)
-  have vh1_7 : h 1 7 = 3 := by have e := hhS 0 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg1_5 : g 1 5 = 5 := by have e := hgS 0 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh2_7 : h 2 7 = 11 := by have e := hhS 1 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg3_7 : g 3 7 = 43 := by have e := hgS 2 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh1_7 : h 1 7 = 3 := by have e := hhS 0 7 (by norm_num); simp at e; omega
+  have vg1_5 : g 1 5 = 5 := by have e := hgS 0 5 (by norm_num); simp at e; omega
+  have vh2_7 : h 2 7 = 11 := by have e := hhS 1 7 (by norm_num); simp at e; omega
+  have vg3_7 : g 3 7 = 43 := by have e := hgS 2 7 (by norm_num); simp at e; omega
   have pg3 : ∀ n, 7 ≤ n → 6 * g 3 n + 9 * n ^ 2 + 78 = n ^ 3 + 62 * n := by
     intro n hn
     induction n with
@@ -1376,23 +1376,23 @@ private lemma arith_solve7
     linarith
   have vh3_3 : h 3 3 = 4 := by have e := hh3 3; omega
   have vg3_2 : g 3 2 = 1 := hg2 3
-  have vh4_4 : h 4 4 = 15 := by have e := hhS 3 4 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg4_4 : g 4 4 = 16 := by have e := hg4 3; simp only [Nat.reduceAdd] at e; omega
-  have vh3_5 : h 3 5 = 17 := by have e := hhS 2 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh4_4 : h 4 4 = 15 := by have e := hhS 3 4 (by norm_num); simp at e; omega
+  have vg4_4 : g 4 4 = 16 := by have e := hg4 3; simp at e; omega
+  have vh3_5 : h 3 5 = 17 := by have e := hhS 2 5 (by norm_num); simp at e; omega
   have vg3_3 : g 3 3 = 4 := by have e := hg3 3; omega
-  have vg4_5 : g 4 5 = 33 := by have e := hgS 3 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh3_6 : h 3 6 = 25 := by have e := hhS 2 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg4_6 : g 4 6 = 59 := by have e := hgS 3 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh3_7 : h 3 7 = 31 := by have e := hhS 2 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg4_7 : g 4 7 = 92 := by have e := hgS 3 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vg4_5 : g 4 5 = 33 := by have e := hgS 3 5 (by norm_num); simp at e; omega
+  have vh3_6 : h 3 6 = 25 := by have e := hhS 2 6 (by norm_num); simp at e; omega
+  have vg4_6 : g 4 6 = 59 := by have e := hgS 3 6 (by norm_num); simp at e; omega
+  have vh3_7 : h 3 7 = 31 := by have e := hhS 2 7 (by norm_num); simp at e; omega
+  have vg4_7 : g 4 7 = 92 := by have e := hgS 3 7 (by norm_num); simp at e; omega
   have vh0_8 : h 0 8 = 1 := hh0 8 (by norm_num)
   have vg0_6 : g 0 6 = 1 := hg0 6 (by norm_num)
-  have vh1_8 : h 1 8 = 3 := by have e := hhS 0 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg1_6 : g 1 6 = 6 := by have e := hgS 0 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh2_8 : h 2 8 = 12 := by have e := hhS 1 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg2_6 : g 2 6 = 14 := by have e := hgS 1 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh3_8 : h 3 8 = 37 := by have e := hhS 2 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg4_8 : g 4 8 = 134 := by have e := hgS 3 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh1_8 : h 1 8 = 3 := by have e := hhS 0 8 (by norm_num); simp at e; omega
+  have vg1_6 : g 1 6 = 6 := by have e := hgS 0 6 (by norm_num); simp at e; omega
+  have vh2_8 : h 2 8 = 12 := by have e := hhS 1 8 (by norm_num); simp at e; omega
+  have vg2_6 : g 2 6 = 14 := by have e := hgS 1 6 (by norm_num); simp at e; omega
+  have vh3_8 : h 3 8 = 37 := by have e := hhS 2 8 (by norm_num); simp at e; omega
+  have vg4_8 : g 4 8 = 134 := by have e := hgS 3 8 (by norm_num); simp at e; omega
   have pg4 : ∀ n, 8 ≤ n → 24 * g 4 n + 18 * n ^ 3 + 870 * n = n ^ 4 + 215 * n ^ 2 + 1536 := by
     intro n hn
     induction n with
@@ -1421,36 +1421,36 @@ private lemma arith_solve7
     linarith
   have vh4_3 : h 4 3 = 5 := by have e := hh3 4; omega
   have vg4_2 : g 4 2 = 1 := hg2 4
-  have vh5_4 : h 5 4 = 21 := by have e := hhS 4 4 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg5_4 : g 5 4 = 22 := by have e := hg4 4; simp only [Nat.reduceAdd] at e; omega
-  have vh4_5 : h 4 5 = 31 := by have e := hhS 3 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh5_4 : h 5 4 = 21 := by have e := hhS 4 4 (by norm_num); simp at e; omega
+  have vg5_4 : g 5 4 = 22 := by have e := hg4 4; simp at e; omega
+  have vh4_5 : h 4 5 = 31 := by have e := hhS 3 5 (by norm_num); simp at e; omega
   have vg4_3 : g 4 3 = 5 := by have e := hg3 4; omega
-  have vg5_5 : g 5 5 = 53 := by have e := hgS 4 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh4_6 : h 4 6 = 53 := by have e := hhS 3 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg5_6 : g 5 6 = 107 := by have e := hgS 4 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh4_7 : h 4 7 = 75 := by have e := hhS 3 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg5_7 : g 5 7 = 184 := by have e := hgS 4 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh4_8 : h 4 8 = 98 := by have e := hhS 3 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg5_8 : g 5 8 = 288 := by have e := hgS 4 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vg5_5 : g 5 5 = 53 := by have e := hgS 4 5 (by norm_num); simp at e; omega
+  have vh4_6 : h 4 6 = 53 := by have e := hhS 3 6 (by norm_num); simp at e; omega
+  have vg5_6 : g 5 6 = 107 := by have e := hgS 4 6 (by norm_num); simp at e; omega
+  have vh4_7 : h 4 7 = 75 := by have e := hhS 3 7 (by norm_num); simp at e; omega
+  have vg5_7 : g 5 7 = 184 := by have e := hgS 4 7 (by norm_num); simp at e; omega
+  have vh4_8 : h 4 8 = 98 := by have e := hhS 3 8 (by norm_num); simp at e; omega
+  have vg5_8 : g 5 8 = 288 := by have e := hgS 4 8 (by norm_num); simp at e; omega
   have vh0_9 : h 0 9 = 1 := hh0 9 (by norm_num)
   have vg0_7 : g 0 7 = 1 := hg0 7 (by norm_num)
-  have vh1_9 : h 1 9 = 3 := by have e := hhS 0 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg1_7 : g 1 7 = 7 := by have e := hgS 0 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh2_9 : h 2 9 = 13 := by have e := hhS 1 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg2_7 : g 2 7 = 19 := by have e := hgS 1 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh3_9 : h 3 9 = 44 := by have e := hhS 2 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh4_9 : h 4 9 = 124 := by have e := hhS 3 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg5_9 : g 5 9 = 429 := by have e := hgS 4 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh1_9 : h 1 9 = 3 := by have e := hhS 0 9 (by norm_num); simp at e; omega
+  have vg1_7 : g 1 7 = 7 := by have e := hgS 0 7 (by norm_num); simp at e; omega
+  have vh2_9 : h 2 9 = 13 := by have e := hhS 1 9 (by norm_num); simp at e; omega
+  have vg2_7 : g 2 7 = 19 := by have e := hgS 1 7 (by norm_num); simp at e; omega
+  have vh3_9 : h 3 9 = 44 := by have e := hhS 2 9 (by norm_num); simp at e; omega
+  have vh4_9 : h 4 9 = 124 := by have e := hhS 3 9 (by norm_num); simp at e; omega
+  have vg5_9 : g 5 9 = 429 := by have e := hgS 4 9 (by norm_num); simp at e; omega
   have vh0_10 : h 0 10 = 1 := hh0 10 (by norm_num)
   have vg0_8 : g 0 8 = 1 := hg0 8 (by norm_num)
-  have vh1_10 : h 1 10 = 3 := by have e := hhS 0 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg1_8 : g 1 8 = 8 := by have e := hgS 0 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh2_10 : h 2 10 = 14 := by have e := hhS 1 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg2_8 : g 2 8 = 25 := by have e := hgS 1 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh3_10 : h 3 10 = 52 := by have e := hhS 2 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg3_8 : g 3 8 = 59 := by have e := hgS 2 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh4_10 : h 4 10 = 155 := by have e := hhS 3 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg5_10 : g 5 10 = 620 := by have e := hgS 4 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh1_10 : h 1 10 = 3 := by have e := hhS 0 10 (by norm_num); simp at e; omega
+  have vg1_8 : g 1 8 = 8 := by have e := hgS 0 8 (by norm_num); simp at e; omega
+  have vh2_10 : h 2 10 = 14 := by have e := hhS 1 10 (by norm_num); simp at e; omega
+  have vg2_8 : g 2 8 = 25 := by have e := hgS 1 8 (by norm_num); simp at e; omega
+  have vh3_10 : h 3 10 = 52 := by have e := hhS 2 10 (by norm_num); simp at e; omega
+  have vg3_8 : g 3 8 = 59 := by have e := hgS 2 8 (by norm_num); simp at e; omega
+  have vh4_10 : h 4 10 = 155 := by have e := hhS 3 10 (by norm_num); simp at e; omega
+  have vg5_10 : g 5 10 = 620 := by have e := hgS 4 10 (by norm_num); simp at e; omega
   have pg5 : ∀ n, 10 ≤ n → 120 * g 5 n + 30 * n ^ 4 + 4530 * n ^ 2 + 34440 = n ^ 5 + 555 * n ^ 3 + 20684 * n := by
     intro n hn
     induction n with
@@ -1479,43 +1479,43 @@ private lemma arith_solve7
     linarith
   have vh0_11 : h 0 11 = 1 := hh0 11 (by norm_num)
   have vg0_9 : g 0 9 = 1 := hg0 9 (by norm_num)
-  have vh1_11 : h 1 11 = 3 := by have e := hhS 0 11 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg1_9 : g 1 9 = 9 := by have e := hgS 0 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh2_11 : h 2 11 = 15 := by have e := hhS 1 11 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg2_9 : g 2 9 = 32 := by have e := hgS 1 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh3_11 : h 3 11 = 61 := by have e := hhS 2 11 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg3_9 : g 3 9 = 80 := by have e := hgS 2 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh4_11 : h 4 11 = 193 := by have e := hhS 3 11 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg4_9 : g 4 9 = 190 := by have e := hgS 3 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh5_11 : h 5 11 = 538 := by have e := hhS 4 11 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh5_10 : h 5 10 = 413 := by have e := hhS 4 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh6_11 : h 6 11 = 1380 := by have e := hhS 5 11 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh5_9 : h 5 9 = 314 := by have e := hhS 4 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh6_10 : h 6 10 = 1015 := by have e := hhS 5 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh5_8 : h 5 8 = 232 := by have e := hhS 4 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh6_9 : h 6 9 = 730 := by have e := hhS 5 9 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh5_7 : h 5 7 = 161 := by have e := hhS 4 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh6_8 : h 6 8 = 500 := by have e := hhS 5 8 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh5_6 : h 5 6 = 100 := by have e := hhS 4 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh6_7 : h 6 7 = 314 := by have e := hhS 5 7 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh5_5 : h 5 5 = 51 := by have e := hhS 4 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vh6_6 : h 6 6 = 173 := by have e := hhS 5 6 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh1_11 : h 1 11 = 3 := by have e := hhS 0 11 (by norm_num); simp at e; omega
+  have vg1_9 : g 1 9 = 9 := by have e := hgS 0 9 (by norm_num); simp at e; omega
+  have vh2_11 : h 2 11 = 15 := by have e := hhS 1 11 (by norm_num); simp at e; omega
+  have vg2_9 : g 2 9 = 32 := by have e := hgS 1 9 (by norm_num); simp at e; omega
+  have vh3_11 : h 3 11 = 61 := by have e := hhS 2 11 (by norm_num); simp at e; omega
+  have vg3_9 : g 3 9 = 80 := by have e := hgS 2 9 (by norm_num); simp at e; omega
+  have vh4_11 : h 4 11 = 193 := by have e := hhS 3 11 (by norm_num); simp at e; omega
+  have vg4_9 : g 4 9 = 190 := by have e := hgS 3 9 (by norm_num); simp at e; omega
+  have vh5_11 : h 5 11 = 538 := by have e := hhS 4 11 (by norm_num); simp at e; omega
+  have vh5_10 : h 5 10 = 413 := by have e := hhS 4 10 (by norm_num); simp at e; omega
+  have vh6_11 : h 6 11 = 1380 := by have e := hhS 5 11 (by norm_num); simp at e; omega
+  have vh5_9 : h 5 9 = 314 := by have e := hhS 4 9 (by norm_num); simp at e; omega
+  have vh6_10 : h 6 10 = 1015 := by have e := hhS 5 10 (by norm_num); simp at e; omega
+  have vh5_8 : h 5 8 = 232 := by have e := hhS 4 8 (by norm_num); simp at e; omega
+  have vh6_9 : h 6 9 = 730 := by have e := hhS 5 9 (by norm_num); simp at e; omega
+  have vh5_7 : h 5 7 = 161 := by have e := hhS 4 7 (by norm_num); simp at e; omega
+  have vh6_8 : h 6 8 = 500 := by have e := hhS 5 8 (by norm_num); simp at e; omega
+  have vh5_6 : h 5 6 = 100 := by have e := hhS 4 6 (by norm_num); simp at e; omega
+  have vh6_7 : h 6 7 = 314 := by have e := hhS 5 7 (by norm_num); simp at e; omega
+  have vh5_5 : h 5 5 = 51 := by have e := hhS 4 5 (by norm_num); simp at e; omega
+  have vh6_6 : h 6 6 = 173 := by have e := hhS 5 6 (by norm_num); simp at e; omega
   have vg5_3 : g 5 3 = 6 := by have e := hg3 5; omega
-  have vh6_5 : h 6 5 = 78 := by have e := hhS 5 5 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh6_5 : h 6 5 = 78 := by have e := hhS 5 5 (by norm_num); simp at e; omega
   have vh5_3 : h 5 3 = 6 := by have e := hh3 5; omega
   have vg5_2 : g 5 2 = 1 := hg2 5
-  have vh6_4 : h 6 4 = 28 := by have e := hhS 5 4 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
+  have vh6_4 : h 6 4 = 28 := by have e := hhS 5 4 (by norm_num); simp at e; omega
   have vh6_3 : h 6 3 = 7 := by have e := hh3 6; omega
   have vf_2 : f7 2 = 1 := hf2
-  have vf_3 : f7 3 = 8 := by have e := hfS 3 (by norm_num); simp only [Nat.reduceSub] at e; omega
-  have vf_4 : f7 4 = 36 := by have e := hfS 4 (by norm_num); simp only [Nat.reduceSub] at e; omega
-  have vf_5 : f7 5 = 114 := by have e := hfS 5 (by norm_num); simp only [Nat.reduceSub] at e; omega
-  have vf_6 : f7 6 = 287 := by have e := hfS 6 (by norm_num); simp only [Nat.reduceSub] at e; omega
-  have vf_7 : f7 7 = 601 := by have e := hfS 7 (by norm_num); simp only [Nat.reduceSub] at e; omega
-  have vf_8 : f7 8 = 1101 := by have e := hfS 8 (by norm_num); simp only [Nat.reduceSub] at e; omega
-  have vf_9 : f7 9 = 1831 := by have e := hfS 9 (by norm_num); simp only [Nat.reduceSub] at e; omega
-  have vf_10 : f7 10 = 2846 := by have e := hfS 10 (by norm_num); simp only [Nat.reduceSub] at e; omega
-  have vf_11 : f7 11 = 4226 := by have e := hfS 11 (by norm_num); simp only [Nat.reduceSub] at e; omega
+  have vf_3 : f7 3 = 8 := by have e := hfS 3 (by norm_num); simp at e; omega
+  have vf_4 : f7 4 = 36 := by have e := hfS 4 (by norm_num); simp at e; omega
+  have vf_5 : f7 5 = 114 := by have e := hfS 5 (by norm_num); simp at e; omega
+  have vf_6 : f7 6 = 287 := by have e := hfS 6 (by norm_num); simp at e; omega
+  have vf_7 : f7 7 = 601 := by have e := hfS 7 (by norm_num); simp at e; omega
+  have vf_8 : f7 8 = 1101 := by have e := hfS 8 (by norm_num); simp at e; omega
+  have vf_9 : f7 9 = 1831 := by have e := hfS 9 (by norm_num); simp at e; omega
+  have vf_10 : f7 10 = 2846 := by have e := hfS 10 (by norm_num); simp at e; omega
+  have vf_11 : f7 11 = 4226 := by have e := hfS 11 (by norm_num); simp at e; omega
   have pf : ∀ n, 11 ≤ n → 720 * f7 n + 33 * n ^ 5 + 9615 * n ^ 3 + 239472 * n + 125280 = n ^ 6 + 865 * n ^ 4 + 78334 * n ^ 2 := by
     intro n hn
     induction n with
@@ -1554,26 +1554,26 @@ private lemma arith_solve7
     have q2 := pf n hn
     zify at r q1 q2 ⊢
     linarith
-  have vs_3 : s06 3 = 28 := by have e := hs0 3 (by norm_num); simp only [Nat.reduceSub] at e; omega
+  have vs_3 : s06 3 = 28 := by have e := hs0 3 (by norm_num); simp at e; omega
   have va_3 : a_fn 3 = 36 := by have e := haS 3 (by norm_num); omega
-  have vs_4 : s06 4 = 83 := by have e := hs0 4 (by norm_num); simp only [Nat.reduceSub] at e; omega
+  have vs_4 : s06 4 = 83 := by have e := hs0 4 (by norm_num); simp at e; omega
   have va_4 : a_fn 4 = 119 := by have e := haS 4 (by norm_num); omega
-  have vs_5 : s06 5 = 183 := by have e := hs0 5 (by norm_num); simp only [Nat.reduceSub] at e; omega
+  have vs_5 : s06 5 = 183 := by have e := hs0 5 (by norm_num); simp at e; omega
   have va_5 : a_fn 5 = 297 := by have e := haS 5 (by norm_num); omega
-  have vs_6 : s06 6 = 339 := by have e := hs0 6 (by norm_num); simp only [Nat.reduceSub] at e; omega
+  have vs_6 : s06 6 = 339 := by have e := hs0 6 (by norm_num); simp at e; omega
   have va_6 : a_fn 6 = 626 := by have e := haS 6 (by norm_num); omega
-  have vs_7 : s06 7 = 564 := by have e := hs0 7 (by norm_num); simp only [Nat.reduceSub] at e; omega
+  have vs_7 : s06 7 = 564 := by have e := hs0 7 (by norm_num); simp at e; omega
   have va_7 : a_fn 7 = 1165 := by have e := haS 7 (by norm_num); omega
-  have vs_8 : s06 8 = 862 := by have e := hs0 8 (by norm_num); simp only [Nat.reduceSub] at e; omega
+  have vs_8 : s06 8 = 862 := by have e := hs0 8 (by norm_num); simp at e; omega
   have va_8 : a_fn 8 = 1963 := by have e := haS 8 (by norm_num); omega
-  have vs_9 : s06 9 = 1257 := by have e := hs0 9 (by norm_num); simp only [Nat.reduceSub] at e; omega
+  have vs_9 : s06 9 = 1257 := by have e := hs0 9 (by norm_num); simp at e; omega
   have va_9 : a_fn 9 = 3088 := by have e := haS 9 (by norm_num); omega
   have vg0_10 : g 0 10 = 1 := hg0 10 (by norm_num)
-  have vg1_10 : g 1 10 = 10 := by have e := hgS 0 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg2_10 : g 2 10 = 40 := by have e := hgS 1 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg3_10 : g 3 10 = 107 := by have e := hgS 2 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vg4_10 : g 4 10 = 264 := by have e := hgS 3 10 (by norm_num); simp only [Nat.reduceAdd, Nat.reduceSub] at e; omega
-  have vs_10 : s06 10 = 1784 := by have e := hs0 10 (by norm_num); simp only [Nat.reduceSub] at e; omega
+  have vg1_10 : g 1 10 = 10 := by have e := hgS 0 10 (by norm_num); simp at e; omega
+  have vg2_10 : g 2 10 = 40 := by have e := hgS 1 10 (by norm_num); simp at e; omega
+  have vg3_10 : g 3 10 = 107 := by have e := hgS 2 10 (by norm_num); simp at e; omega
+  have vg4_10 : g 4 10 = 264 := by have e := hgS 3 10 (by norm_num); simp at e; omega
+  have vs_10 : s06 10 = 1784 := by have e := hs0 10 (by norm_num); simp at e; omega
   have va_10 : a_fn 10 = 4630 := by have e := haS 10 (by norm_num); omega
   exact ⟨⟨va_3, va_4, va_5, va_6, va_7, va_8, va_9, va_10⟩, pa⟩
 

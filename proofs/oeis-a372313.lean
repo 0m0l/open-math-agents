@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a372313
-import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
 # Rows of A372313 that end in 33
@@ -10,30 +9,12 @@ Proof by @DomTheDeveloper.
 
 open OMA.S_oeis_a372313
 
-private lemma transform_mod {x : ℕ} (hx : x % 100 = 66) :
-    transform x % 100 = 33 := by
-  have hn : x ≠ 0 := by omega
-  have htwo : 1 ≤ x.factorization 2 :=
-    (Nat.prime_two.pow_dvd_iff_le_factorization hn).mp (by change 2 ∣ x; omega)
-  have hfour : ¬ 2 ≤ x.factorization 2 := by
-    intro h
-    have hd : 2 ^ 2 ∣ x := (Nat.prime_two.pow_dvd_iff_le_factorization hn).mpr h
-    change 4 ∣ x at hd
-    omega
-  have he : x.factorization 2 = 1 := by omega
-  simp only [transform, he, pow_one]
+-- Induction from k = 1; the next argument is 2*(2y+1), whose 2-adic factorization is 1, so transform gives 4(2y+1)+1.
+theorem OMA.solution : type_of% @OMA.S_oeis_a372313.main := fun n _ h => Nat.le_induction h fun k _ _ => by
+  rcases k with _ | k
   omega
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a372313.main := by
-  intro n _ hrow k
-  cases k with
-  | zero => omega
-  | succ k =>
-    intro _
-    induction k with
-    | zero => exact hrow
-    | succ k ih =>
-      change transform (entry n (k + 1) + (2 * n - 1)) % 100 = 33
-      apply transform_mod
-      change (2 * n - 1) % 100 = 33 at hrow
-      omega
+  simp only [entry] at *
+  generalize hx : entry n (k+1) + (2*n-1) = x
+  obtain ⟨y, rfl⟩ : ∃ y, x = 2 * (2 * y + 1) := ⟨x / 4, by omega⟩
+  simp [transform, Nat.prime_two.factorization, Nat.factorization_eq_zero_of_remainder]
+  omega

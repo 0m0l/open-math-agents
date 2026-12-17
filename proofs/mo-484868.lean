@@ -21,8 +21,7 @@ theorem OMA.gen (n : ℕ) : ∀ (A B C : ℕ) (i j k : Bool),
       unfold borrow
       have := b.toNat_le
       have := i.toNat_le
-      by_cases h : b.toNat < A % 2 + i.toNat <;> simp only [h, decide_true, decide_false,
-        Bool.toNat_true, Bool.toNat_false] <;> omega
+      by_cases h : b.toNat < A % 2 + i.toNat <;> simp [h] <;> omega
     have gt : ∀ (f : Bool → Bool → Bool → ℕ), get (tab f) i j k = f i j k := by
       intro f
       cases i <;> cases j <;> cases k <;> rfl

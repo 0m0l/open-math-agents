@@ -1,11 +1,12 @@
 import FormalConjectures.Wikipedia.HajosConjecture
 
 /-!
-# Catlin counterexamples to Hajós' conjecture
+Catlin's construction (1979), https://doi.org/10.1016/0095-8956(79)90062-5.
 
-In the thirteen-v graph, a cut through the two neighbors of a bag obstructs
-every proposed subdivision of the seven-v complete graph. Adding universal
-vertices then gives the counterexamples for all larger chromatic numbers.
+The 13-vertex graph and the universal-vertex argument follow the incumbent
+Left to Solve proof (PRs #800 and #66759). The cut argument injects pairs of
+branch indices directly into the unused vertices of the separator. To bound the
+chromatic number, the finite check runs over triples of bags.
 -/
 
 open SimpleGraph HajosConjecture
@@ -146,44 +147,6 @@ theorem cc {V : Type*} {G : SimpleGraph V} (H : SimpleGraph (Option V))
       (fun {x y} h heq => C.valid (he h) (congrArg Subtype.val (e.injective heq)))
     exact Nat.succ_le_succ (le_chromaticNumber_iff_coloring.mp hn m hcolor)
 
--- Choose one internal cut v per ed. Internal disjointness makes the choice injective.
-private theorem cb {n : ℕ} {V : Type*}
-    {G : SimpleGraph V} {f : Fin n → V}
-    {P : ∀ a b, (completeGraph (Fin n)).Adj a b → G.Walk (f a) (f b)}
-    (M : IsSubdivisionModel (completeGraph (Fin n)) G f P)
-    (E : Finset (V × V)) (C : Finset V)
-    (b : ∀ e ∈ E, e.1 ∈ Set.range f ∧ e.2 ∈ Set.range f)
-    (norev : ∀ e ∈ E, (e.2,e.1) ∉ E)
-    (hit : ∀ a b (h : (completeGraph (Fin n)).Adj a b), (f a, f b) ∈ E →
-      ∃ x ∈ C, x ∈ (P a b h).support.tail.dropLast) : E.card ≤ C.card := by
-  classical
-  choose a ha using fun e : E => (b e e.property).1
-  choose b hb using fun e : E => (b e e.property).2
-  have ed (e : E) : (completeGraph (Fin n)).Adj (a e) (b e) := by
-    intro eq
-    have h := (ha e).symm.trans ((congrArg f eq).trans (hb e))
-    apply norev e e.property
-    simpa only [← h] using (show (e.val.1, e.val.2) ∈ E from e.property)
-  have endpoints (e : E) : (f (a e), f (b e)) ∈ E := by
-    rw [ha e, hb e]
-    exact e.property
-  choose x hx hx' using fun e : E => hit _ _ (ed e) (endpoints e)
-  apply Finset.card_le_card_of_injective (f := fun e : E => (⟨x e, hx e⟩ : C))
-  intro u v eq
-  have huv : s(a u, b u) = s(a v, b v) := by
-    by_contra h
-    have hxuv := M.internal_disjoint _ _ (ed u) _ _ (ed v) h _ (hx' u)
-    have hxu : x u = x v := congrArg Subtype.val eq
-    exact hxuv (hxu.symm ▸ hx' v)
-  apply Subtype.ext
-  rcases Sym2.eq_iff.mp huv with ⟨h₁,h₂⟩ | ⟨h₁,h₂⟩
-  · exact Prod.ext ((ha u).symm.trans ((congrArg f h₁).trans (ha v)))
-      ((hb u).symm.trans ((congrArg f h₂).trans (hb v)))
-  · have h₃ := (ha u).symm.trans ((congrArg f h₁).trans (hb v))
-    have h₄ := (hb u).symm.trans ((congrArg f h₂).trans (ha v))
-    apply (norev u u.property _).elim
-    simpa only [h₃, h₄] using (show (v.val.1, v.val.2) ∈ E from v.property)
-
 private def bag (v : Fin 13) : Fin 5 :=
   if v < 3 then 0 else if v < 6 then 1 else if v < 8 then 2 else if v < 11 then 3 else 4
 
@@ -199,8 +162,14 @@ def bg : SimpleGraph (Fin 13) where
 
 theorem bt : ∀ a b c : Fin 13, a ≠ b → a ≠ c → b ≠ c →
     bg.Adj a b ∨ bg.Adj a c ∨ bg.Adj b c := by
-  unfold bg
-  decide +kernel
+  have labels : ∀ i j k : Fin 5,
+      (i = j ∨ n i j = true) ∨ (i = k ∨ n i k = true) ∨ (j = k ∨ n j k = true) := by
+    decide +kernel
+  intro a b c hab hac hbc
+  rcases labels (bag a) (bag b) (bag c) with h | (h | h)
+  · exact Or.inl ⟨hab, h⟩
+  · exact Or.inr (Or.inl ⟨hac, h⟩)
+  · exact Or.inr (Or.inr ⟨hbc, h⟩)
 
 private def ls (B : Finset (Fin 13)) (i : Fin 5) := B.filter (fun v => bag v = i)
 
@@ -211,7 +180,7 @@ private def bd (B : Finset (Fin 13)) (i : Fin 5) :=
   (Finset.univ \ B).filter (fun v => n i (bag v) = true)
 
 -- Any walk from a bag to a non-neighboring bag must enter a neighboring bag.
-private theorem we {a b : Fin 13} (p : bg.Walk a b) (i : Fin 5)
+private theorem walk_exit {a b : Fin 13} (p : bg.Walk a b) (i : Fin 5)
     (ha : bag a = i) (hb : bag b ≠ i) :
     ∃ x ∈ p.support, n i (bag x) = true := by
   induction p with
@@ -231,36 +200,47 @@ private theorem ce : ∀ B ∈ (Finset.univ : Finset (Fin 13)).powersetCard 7,
   refine @of_decide_eq_true _ Finset.decidableDforallFinset ?_
   decide +kernel
 
-private theorem bn : ¬ ContainsSubdivision (completeGraph (Fin 7)) bg := by
+open Finset
+
+private theorem base_no_subdivision : ¬ ContainsSubdivision (completeGraph (Fin 7)) bg := by
   classical
   rintro ⟨f, P, M⟩
-  let B := Finset.univ.image f
-  have hcard : B.card = 7 := by simp [B, Finset.card_image_of_injective _ M.injective]
-  have hB (x) : x ∈ B ↔ x ∈ Set.range f := by simp [B, Set.mem_range]
-  obtain ⟨i, hi⟩ := ce B (Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hcard⟩)
-  let E := (ls B i) ×ˢ (rs B i)
-  have bound := cb M E (bd B i) (by
-    rintro ⟨a,b⟩ he
-    obtain ⟨ha,hb⟩ := Finset.mem_product.mp he
-    exact ⟨(hB a).mp (Finset.mem_filter.mp ha).1, (hB b).mp (Finset.mem_filter.mp hb).1⟩)
-    (by
-      rintro ⟨a,b⟩ he hr
-      have ha := (Finset.mem_filter.mp (Finset.mem_product.mp he).1).2
-      exact (Finset.mem_filter.mp (Finset.mem_product.mp hr).2).2.1 ha)
-    (by
-      intro a b h he
-      obtain ⟨hl,hr⟩ := Finset.mem_product.mp he
-      have ha := (Finset.mem_filter.mp hl).2
-      obtain ⟨hb,hfar⟩ := (Finset.mem_filter.mp hr).2
-      obtain ⟨x,hx,hn⟩ := we (P a b h) i ha hb
-      have hself : ∀ j : Fin 5, n j j = false := by decide
-      have hint := im (P a b h) hx (by
-        rintro rfl
-        simp [ha, hself] at hn) (by rintro rfl; simp [hfar] at hn)
-      have hfree := M.internal_avoid _ _ _ _ hint
-      exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr
-        ⟨Finset.mem_univ _, fun hmem => hfree ((hB x).mp hmem)⟩, hn⟩, hint⟩)
-  exact (Nat.not_lt_of_ge (by simpa [E] using bound)) hi
+  let e : Fin 7 ↪ Fin 13 := ⟨f, M.injective⟩
+  let B := univ.map e
+  have hB (v) : v ∈ B ↔ v ∈ Set.range f := by simp [B, e, Set.mem_range]
+  obtain ⟨i, hi⟩ := ce B (mem_powersetCard.mpr ⟨subset_univ _, by simp [B]⟩)
+  let L : Finset (Fin 7) := univ.filter fun v => bag (f v) = i
+  let R : Finset (Fin 7) := univ.filter fun v => bag (f v) ≠ i ∧ n i (bag (f v)) = false
+  have left_bag (v : L) : bag (f v) = i := (mem_filter.mp v.2).2
+  have right_bag (v : R) : bag (f v) ≠ i ∧ n i (bag (f v)) = false :=
+    (mem_filter.mp v.2).2
+  let edge (p : L × R) : (completeGraph (Fin 7)).Adj p.1 p.2 :=
+    fun h => (right_bag p.2).1 (h ▸ left_bag p.1)
+  have hit (p : L × R) : ∃ x ∈ bd B i, x ∈ (P p.1 p.2 (edge p)).support.tail.dropLast := by
+    obtain ⟨x, hx, hn⟩ := walk_exit (P p.1 p.2 (edge p)) i (left_bag p.1) (right_bag p.2).1
+    have self : ∀ j : Fin 5, n j j = false := by decide
+    have hx' := im (P p.1 p.2 (edge p)) hx
+      (by rintro rfl; simp [left_bag p.1, self] at hn)
+      (by rintro rfl; simp [(right_bag p.2).2] at hn)
+    exact ⟨x, mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_univ _,
+      fun h => M.internal_avoid _ _ _ _ hx' ((hB x).mp h)⟩, hn⟩, hx'⟩
+  choose x hx hwalk using hit
+  have hinj : Function.Injective (fun p : L × R => (⟨x p, hx p⟩ : bd B i)) := by
+    intro p q h
+    have he : s((p.1 : Fin 7), (p.2 : Fin 7)) = s((q.1 : Fin 7), (q.2 : Fin 7)) := by
+      by_contra hne
+      have hvertex : x p = x q := congrArg Subtype.val h
+      apply M.internal_disjoint _ _ (edge p) _ _ (edge q) hne _ (hwalk p)
+      rw [hvertex]
+      exact hwalk q
+    rcases Sym2.eq_iff.mp he with hl | hr
+    · exact Prod.ext (Subtype.ext hl.1) (Subtype.ext hl.2)
+    · exact ((right_bag q.2).1 (hr.1 ▸ left_bag p.1)).elim
+  have hle := Fintype.card_le_of_injective _ hinj
+  simp only [Fintype.card_prod, Fintype.card_coe] at hle
+  have hleft : (ls B i).card = L.card := by simp [ls, B, filter_map, e, L]
+  have hright : (rs B i).card = R.card := by simp [rs, B, filter_map, e, R]
+  exact hi.not_ge (by simpa only [hleft, hright] using hle)
 
 end CP
 
@@ -270,7 +250,7 @@ theorem OMA.solution : type_of% @HajosConjecture.hajos_conjecture.variants.catli
   intro k hk
   induction k, hk using Nat.le_induction with
   | base =>
-    exact ⟨Fin 13, inferInstance, bg, bc _ bt, bn⟩
+    exact ⟨Fin 13, inferInstance, bg, bc _ bt, base_no_subdivision⟩
   | succ n hn ih =>
     obtain ⟨V, _, G, hc, hs⟩ := ih
     exact ⟨Option V, inferInstance, cn G, cc _ (fun _ => trivial) (fun h => h) hc,

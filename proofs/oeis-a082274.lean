@@ -12,7 +12,7 @@ namespace OMA.P_oeis_a082274
 
 open OMA.S_oeis_a082274
 
-theorem digits_pow_sub_one (k : ℕ) : Nat.digits 10 (10 ^ k - 1) = List.replicate k 9 := by
+theorem d1 (k : ℕ) : Nat.digits 10 (10 ^ k - 1) = List.replicate k 9 := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -21,23 +21,22 @@ theorem digits_pow_sub_one (k : ℕ) : Nat.digits 10 (10 ^ k - 1) = List.replica
       Nat.digits_add 10 (by norm_num) 9 _ (by norm_num) (Or.inl (by norm_num)), ih,
       List.replicate_succ]
 
-theorem digits_pow_add_one (k : ℕ) (hk : 0 < k) :
+theorem d2 (k : ℕ) (hk : 0 < k) :
     Nat.digits 10 (10 ^ k + 1) = 1 :: (List.replicate (k - 1) 0 ++ [1]) := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  have h1 : 1 ≤ 10 ^ j := Nat.one_le_pow _ _ (by norm_num)
   rw [show 10 ^ (j + 1) + 1 = 1 + 10 * 10 ^ j by rw [pow_succ]; ring,
     Nat.digits_add 10 (by norm_num) 1 _ (by norm_num) (Or.inl (by norm_num)),
     show (10 : ℕ) ^ j = 10 ^ j * 1 by ring, Nat.digits_base_pow_mul (by norm_num) (by norm_num)]
   simp
 
-theorem pal_getLast (L : List ℕ) (a : ℕ) (h : (a :: L).reverse = a :: L) (hL : L ≠ []) :
+theorem pg (L : List ℕ) (a : ℕ) (h : (a :: L).reverse = a :: L) (hL : L ≠ []) :
     L.getLast hL = a := by
   have := congrArg (fun l => l.head?) h
   simp only [List.head?_reverse, List.head?_cons] at this
   rw [List.getLast?_cons, List.getLast?_eq_some_getLast hL] at this
   simpa using this
 
-theorem last_bounds (x : ℕ) (hx : x ≠ 0) :
+theorem lb (x : ℕ) (hx : x ≠ 0) :
     (Nat.digits 10 x).getLast (Nat.digits_ne_nil_iff_ne_zero.mpr hx) *
         10 ^ ((Nat.digits 10 x).length - 1) ≤ x ∧
       x < ((Nat.digits 10 x).getLast (Nat.digits_ne_nil_iff_ne_zero.mpr hx) + 1) *
@@ -84,25 +83,25 @@ theorem main' : ∀ n : ℕ, 0 < n →
     have hm0 : m ≠ 0 := by omega
     have hDm : Nat.digits 10 m ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hm0
     rw [Nat.digits_add 10 (by norm_num) d m hd (Or.inr hm0)] at h1
-    have hlast := pal_getLast _ _ h1 hDm
+    have hlast := pg _ _ h1 hDm
     have hnz := Nat.getLast_digit_ne_zero 10 hm0
     have hd9 : d ≤ 7 ∨ d = 8 ∨ d = 9 := by omega
     rcases hd9 with hd7 | rfl | rfl
     · rw [show d + 10 * m + 2 = (d + 2) + 10 * m by ring,
         Nat.digits_add 10 (by norm_num) (d + 2) m (by omega) (Or.inr hm0)] at h2
-      have := pal_getLast _ _ h2 hDm
+      have := pg _ _ h2 hDm
       omega
     · rw [show 8 + 10 * m + 2 = 0 + 10 * (m + 1) by ring,
         Nat.digits_add 10 (by norm_num) 0 (m + 1) (by norm_num) (Or.inr (by omega))] at h2
       have hm1 : m + 1 ≠ 0 := by omega
-      have := pal_getLast _ _ h2 (Nat.digits_ne_nil_iff_ne_zero.mpr hm1)
+      have := pg _ _ h2 (Nat.digits_ne_nil_iff_ne_zero.mpr hm1)
       exact absurd this (Nat.getLast_digit_ne_zero 10 hm1)
     · rw [show 9 + 10 * m + 2 = 1 + 10 * (m + 1) by ring,
         Nat.digits_add 10 (by norm_num) 1 (m + 1) (by norm_num) (Or.inr (by omega))] at h2
       have hm1 : m + 1 ≠ 0 := by omega
-      have hl1 := pal_getLast _ _ h2 (Nat.digits_ne_nil_iff_ne_zero.mpr hm1)
-      obtain ⟨b1, b2⟩ := last_bounds m hm0
-      obtain ⟨c1, c2⟩ := last_bounds (m + 1) hm1
+      have hl1 := pg _ _ h2 (Nat.digits_ne_nil_iff_ne_zero.mpr hm1)
+      obtain ⟨b1, b2⟩ := lb m hm0
+      obtain ⟨c1, c2⟩ := lb (m + 1) hm1
       rw [hlast] at b1 b2
       rw [hl1] at c1 c2
       set l := (Nat.digits 10 m).length - 1
@@ -123,9 +122,8 @@ theorem main' : ∀ n : ℕ, 0 < n →
         Nat.digits_of_lt 10 (n + 2) (by omega) (by omega)]
       simp
     · unfold Pal
-      have h1 : 1 ≤ 10 ^ k := Nat.one_le_pow _ _ (by norm_num)
-      rw [show 10 ^ k - 1 + 2 = 10 ^ k + 1 by omega, digits_pow_sub_one,
-        digits_pow_add_one k hk]
+      rw [show 10 ^ k - 1 + 2 = 10 ^ k + 1 by omega, d1,
+        d2 k hk]
       simp
 
 end OMA.P_oeis_a082274

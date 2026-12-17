@@ -16,7 +16,7 @@ open OMA.S_oeis_a227776
 theorem sbounds (m : ℕ) (hm : 1 ≤ m) :
     1 - (1 / (m : ℝ)) ^ 2 / 6 < s m ∧ s m < 1 ∧
       s m * (6 * (m : ℝ) ^ 2 + 1) ≤ 6 * (m : ℝ) ^ 2 := by
-  have hM : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+  have hM : (1 : ℝ) ≤ (m : ℝ) := mod_cast hm
   have hM0 : (0 : ℝ) < (m : ℝ) := by linarith [hM]
   obtain ⟨t, ht⟩ : ∃ t : ℝ, t = 1 / (m : ℝ) := ⟨_, rfl⟩
   have hs : s m = (m : ℝ) * Real.sin t := by
@@ -27,8 +27,8 @@ theorem sbounds (m : ℕ) (hm : 1 ≤ m) :
     rw [ht, mul_one_div_cancel hM0.ne']
   have ht0 : 0 < t := by rw [ht]; positivity
   have ht1 : t ≤ 1 := by nlinarith
-  have hsl : t - t ^ 3 / 6 < Real.sin t := Real.sin_gt_sub_cube ht0
-  have hslt : Real.sin t < t := Real.sin_lt ht0
+  have hsl := Real.sin_gt_sub_cube ht0
+  have hslt := Real.sin_lt ht0
   have hsu0 := Real.sin_bound (show |t| ≤ 1 by rw [abs_of_pos ht0]; exact ht1)
   rw [abs_of_pos ht0] at hsu0
   have hsu : Real.sin t ≤ t - t ^ 3 / 6 + t ^ 5 / 100 := by linarith [(abs_le.mp hsu0).2]
@@ -53,14 +53,14 @@ theorem sbounds (m : ℕ) (hm : 1 ≤ m) :
 
 theorem main' (n : ℕ) (hn : 1 ≤ n) :
     s n < s (n + 1) ∧ IsLeast {d : ℕ | IsSplitter (s n) (s (n + 1)) d} (a n) := by
-  have hN : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  have hN : (1 : ℝ) ≤ (n : ℝ) := mod_cast hn
   have hN0 : (0 : ℝ) < (n : ℝ) := by linarith [hN]
   obtain ⟨hl1, -, hU1⟩ := sbounds n hn
   obtain ⟨hl2, hu2, -⟩ := sbounds (n + 1) (by omega)
-  have hl2' : 1 - (1 / ((n : ℝ) + 1)) ^ 2 / 6 < s (n + 1) := by exact_mod_cast hl2
+  have hl2' : 1 - (1 / ((n : ℝ) + 1)) ^ 2 / 6 < s (n + 1) := mod_cast hl2
   have hpos : (0 : ℝ) < 6 * (n : ℝ) ^ 2 + 1 := by positivity
-  have hmid1 : s n ≤ 6 * (n : ℝ) ^ 2 / (6 * (n : ℝ) ^ 2 + 1) := by
-    exact (le_div_iff₀ hpos).2 hU1
+  have hmid1 : s n ≤ 6 * (n : ℝ) ^ 2 / (6 * (n : ℝ) ^ 2 + 1) :=
+    (le_div_iff₀ hpos).2 hU1
   have hmid2 : 6 * (n : ℝ) ^ 2 / (6 * (n : ℝ) ^ 2 + 1) < s (n + 1) := by
     have hq : 6 * (n : ℝ) ^ 2 / (6 * (n : ℝ) ^ 2 + 1) ≤
         1 - (1 / ((n : ℝ) + 1)) ^ 2 / 6 := by
@@ -76,23 +76,20 @@ theorem main' (n : ℕ) (hn : 1 ≤ n) :
       linarith [hle, hmu2]
     linarith [hq, hl2']
   refine ⟨by linarith [hmid1, hmid2], ?_, fun d hd => ?_⟩
-  · show IsSplitter (s n) (s (n + 1)) (a n)
-    unfold IsSplitter
-    refine ⟨by unfold a; positivity, 6 * (n : ℤ) ^ 2, ?_, ?_⟩
-    · unfold a
-      push_cast
+  · unfold IsSplitter a
+    refine ⟨by positivity, 6 * (n : ℤ) ^ 2, ?_, ?_⟩
+    · push_cast
       linarith [hmid1]
-    · unfold a
-      push_cast
+    · push_cast
       linarith [hmid2]
   · obtain ⟨hd0, c, hc1, hc2⟩ := hd
     unfold a
     by_contra hlt
-    have hD0 : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd0
-    have hDle : (d : ℝ) ≤ 6 * (n : ℝ) ^ 2 := by exact_mod_cast (by omega : d ≤ 6 * n ^ 2)
+    have hD0 : (0 : ℝ) < (d : ℝ) := mod_cast hd0
+    have hDle : (d : ℝ) ≤ 6 * (n : ℝ) ^ 2 := mod_cast (by omega : d ≤ 6 * n ^ 2)
     have hcd'' : (c : ℝ) ≤ (d : ℝ) - 1 := by
       have h1 := (div_lt_one hD0).mp (by linarith [hc2, hu2] : (c : ℝ) / d < 1)
-      have : c < (d : ℤ) := by exact_mod_cast h1
+      have : c < (d : ℤ) := mod_cast h1
       exact_mod_cast (by omega : c ≤ (d : ℤ) - 1)
     obtain ⟨t, ht⟩ : ∃ t : ℝ, t = 1 / (n : ℝ) := ⟨_, rfl⟩
     rw [← ht] at hl1
@@ -110,6 +107,4 @@ theorem main' (n : ℕ) (hn : 1 ≤ n) :
 end M03A227776
 
 open OMA.S_oeis_a227776 M03A227776 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a227776.main := by
-  intro n hn
-  exact main' n hn
+theorem OMA.solution : type_of% @OMA.S_oeis_a227776.main := main'

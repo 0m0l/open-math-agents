@@ -806,57 +806,10 @@ private theorem compress_counts {N : ℤ} {A : Finset ℤ} (hN : 24 ≤ N)
     · intro d hd
       omega
 
-private theorem search_step {n i present allowed k : ℕ} {rest : List ℕ}
-    (hk : k ≠ 0) (hv : ¬(allowed.testBit i = false ∨ n ≤ i))
-    (left : search n rest (present ||| 2^i) allowed k = true)
-    (right : search n rest present (allowed ^^^ 2^i) (k - 1) = true) :
-    search n (i :: rest) present allowed k = true := by
-  simp only [search, if_neg hk]
-  split
-  · rfl
-  · simp only [left, right, Bool.and_self]
-
 -- Each small block certifies the continuations of one partial assignment.
 set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert16 : finiteCheck 16 = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert17 : finiteCheck 17 = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert18 : finiteCheck 18 = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert19 : finiteCheck 19 = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert20 : finiteCheck 20 = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert21 : finiteCheck 21 = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert22 : finiteCheck 22 = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert23 : finiteCheck 23 = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert24 : finiteCheck 24 = true := by decide +kernel
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 0 in
-private theorem cert25 : finiteCheck 25 = true := by decide +kernel
-
+private theorem certAll : (List.range 10).all (fun i => finiteCheck (16 + i)) = true := by
+  decide +kernel
 
 private theorem bounded_width {N : ℤ} {A : Finset ℤ} (h₁ : 15 ≤ N) (h₂ : N ≤ 24)
     (hA : A ⊆ Icc 0 N) (budget : (holes N A).card ≤ 6) :
@@ -873,18 +826,11 @@ private theorem bounded_width {N : ℤ} {A : Finset ℤ} (h₁ : 15 ≤ N) (h₂
     simp at hfalse
   have hcheck : finiteCheck n = true := by
     have h₀ : 16 ≤ n := by omega
-    have h₁ : n ≤ 25 := by omega
-    rcases (show n = 16 ∨ n = 17 ∨ n = 18 ∨ n = 19 ∨ n = 20 ∨ n = 21 ∨ n = 22 ∨ n = 23 ∨ n = 24 ∨ n = 25 by omega) with e | e | e | e | e | e | e | e | e | e
-    · rw [e]; exact cert16
-    · rw [e]; exact cert17
-    · rw [e]; exact cert18
-    · rw [e]; exact cert19
-    · rw [e]; exact cert20
-    · rw [e]; exact cert21
-    · rw [e]; exact cert22
-    · rw [e]; exact cert23
-    · rw [e]; exact cert24
-    · rw [e]; exact cert25
+    have hm : n - 16 ∈ List.range 10 := by
+      simp only [List.mem_range]; omega
+    have h := List.all_eq_true.mp certAll (n - 16) hm
+    rw [show 16 + (n - 16) = n by omega] at h
+    exact h
   exact search_sound hn (by omega) hA budget (schedule n) hnil (hfull ▸ hA)
     (by rw [hfull]; exact budget) hcheck
 

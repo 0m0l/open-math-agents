@@ -34,7 +34,7 @@ open scoped ComplexOrder NNReal
 
 section Gaussian1D
 
-private lemma mgf_sq_gaussianReal {a : ℝ} (ha : a < 1) :
+lemma q30 {a : ℝ} (ha : a < 1) :
     ∫ t : ℝ, Real.exp ((a / 2) * t ^ 2) ∂gaussianReal 0 1 = (Real.sqrt (1 - a))⁻¹ := by
   rw [integral_gaussianReal_eq_integral_smul one_ne_zero]
   simp only [gaussianPDFReal, smul_eq_mul, sub_zero, NNReal.coe_one, mul_one]
@@ -54,7 +54,7 @@ private lemma mgf_sq_gaussianReal {a : ℝ} (ha : a < 1) :
     rw [hdiv, Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 2 * Real.pi), Real.sqrt_inv]
   rw [← mul_assoc, inv_mul_cancel₀ (Real.sqrt_ne_zero'.mpr (by positivity)), one_mul]
 
-private lemma exp_neg_half_sq_bounds (x : ℝ) :
+lemma q8 (x : ℝ) :
     (1 + x ^ 2 / 4) ≤ Real.exp (x ^ 2 / 4) ∧
     (1 + x ^ 2 / 8) ^ 2 ≤ Real.exp (x ^ 2 / 4) := by
   constructor
@@ -64,7 +64,7 @@ private lemma exp_neg_half_sq_bounds (x : ℝ) :
     calc (1 + x ^ 2 / 8) ^ 2 ≤ (Real.exp (x ^ 2 / 8)) ^ 2 := pow_le_pow_left₀ hnonneg h 2
       _ = Real.exp (x ^ 2 / 4) := by rw [← Real.exp_nat_mul]; congr 1; ring
 
-private lemma integrable_pow_mul_exp_neg_half_sq (k : ℕ) (hk : k ≤ 4) :
+lemma q0 (k : ℕ) (hk : k ≤ 4) :
     Integrable (fun x : ℝ => x ^ k * Real.exp (-x ^ 2 / 2)) volume := by
   have hint : Integrable (fun x : ℝ => (64 : ℝ) * Real.exp (-(1 / 4 : ℝ) * x ^ 2)) volume :=
     (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 4)).const_mul 64
@@ -76,8 +76,8 @@ private lemma integrable_pow_mul_exp_neg_half_sq (k : ℕ) (hk : k ≤ 4) :
   rw [hsplit, ← mul_assoc]
   have hbd : |x| ^ k * (Real.exp (x ^ 2 / 4))⁻¹ ≤ 64 := by
     rw [mul_inv_le_iff₀ (Real.exp_pos _)]
-    have h1 := (exp_neg_half_sq_bounds x).1
-    have h2 := (exp_neg_half_sq_bounds x).2
+    have h1 := (q8 x).1
+    have h2 := (q8 x).2
     have hsq : |x| ^ 2 = x ^ 2 := sq_abs x
     have hpow4 : |x| ^ 4 ≤ 64 * Real.exp (x ^ 2 / 4) := by
       have : |x| ^ 4 = (x ^ 2) ^ 2 := by rw [← hsq]; ring
@@ -113,7 +113,7 @@ private lemma integrable_pow_mul_exp_neg_half_sq (k : ℕ) (hk : k ≤ 4) :
       = (|x| ^ k * (Real.exp (x ^ 2 / 4))⁻¹) * Real.exp (-(1 / 4 : ℝ) * x ^ 2) := by ring
     _ ≤ 64 * Real.exp (-(1 / 4 : ℝ) * x ^ 2) := mul_le_mul_of_nonneg_right hbd hpos
 
-private lemma integrable_pow_gaussianReal (k : ℕ) (hk : k ≤ 4) :
+lemma q11 (k : ℕ) (hk : k ≤ 4) :
     Integrable (fun x : ℝ => x ^ k) (gaussianReal 0 1) := by
   rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, integrable_withDensity_iff
     (measurable_gaussianPDF 0 1) (ae_of_all _ fun _ => gaussianPDF_lt_top)]
@@ -126,16 +126,16 @@ private lemma integrable_pow_gaussianReal (k : ℕ) (hk : k ≤ 4) :
     simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
     ring
   rw [heq]
-  exact (integrable_pow_mul_exp_neg_half_sq k hk).const_mul _
+  exact (q0 k hk).const_mul _
 
-private lemma tendsto_neg_pow_exp_zero (k : ℕ) (hk : k ≤ 3) :
+lemma q15 (k : ℕ) (hk : k ≤ 3) :
     Tendsto (fun x : ℝ => -x ^ k * Real.exp (-x ^ 2 / 2)) atTop (𝓝 0) ∧
     Tendsto (fun x : ℝ => -x ^ k * Real.exp (-x ^ 2 / 2)) atBot (𝓝 0) := by
   have hbound : ∀ x : ℝ, 1 ≤ |x| → ‖-x ^ k * Real.exp (-x ^ 2 / 2)‖ ≤ 16 / |x| := by
     intro x hx
     rw [Real.norm_eq_abs, abs_mul, abs_neg, abs_pow, abs_of_pos (Real.exp_pos _)]
     have hexp : x ^ 4 / 16 ≤ Real.exp (x ^ 2 / 2) := by
-      have h1 : 1 + x ^ 2 / 4 ≤ Real.exp (x ^ 2 / 4) := (exp_neg_half_sq_bounds x).1
+      have h1 : 1 + x ^ 2 / 4 ≤ Real.exp (x ^ 2 / 4) := (q8 x).1
       have h2 : (1 + x ^ 2 / 4) ^ 2 ≤ Real.exp (x ^ 2 / 2) := by
         calc (1 + x ^ 2 / 4) ^ 2 ≤ (Real.exp (x ^ 2 / 4)) ^ 2 :=
               pow_le_pow_left₀ (by positivity) h1 2
@@ -168,15 +168,15 @@ private lemma tendsto_neg_pow_exp_zero (k : ℕ) (hk : k ≤ 3) :
       simpa [abs_of_neg (by linarith : x < 0)] using hbound x h1
     · exact tendsto_const_nhds.div_atTop tendsto_neg_atBot_atTop
 
-private lemma gaussianReal_moment_zero :
+lemma gaussianReal_moment_zero :
     ∫ _ : ℝ, (1 : ℝ) ∂gaussianReal 0 1 = 1 := by
   simp
 
-private lemma gaussianReal_moment_one :
+lemma gaussianReal_moment_one :
     ∫ t : ℝ, t ∂gaussianReal 0 1 = 0 :=
   integral_id_gaussianReal
 
-private lemma gaussianReal_moment_two :
+lemma q7 :
     ∫ t : ℝ, t ^ 2 ∂gaussianReal 0 1 = 1 := by
   rw [integral_gaussianReal_eq_integral_smul one_ne_zero]
   simp only [gaussianPDFReal, smul_eq_mul, sub_zero, NNReal.coe_one, mul_one]
@@ -194,16 +194,16 @@ private lemma gaussianReal_moment_two :
           fun x => x ^ 2 * Real.exp (-x ^ 2 / 2) - x ^ 0 * Real.exp (-x ^ 2 / 2) := by
         ext x; ring
       rw [hsub]
-      exact (integrable_pow_mul_exp_neg_half_sq 2 (by omega)).sub
-        (integrable_pow_mul_exp_neg_half_sq 0 (by omega))
-    have ht := tendsto_neg_pow_exp_zero 1 (by omega)
+      exact (q0 2 (by omega)).sub
+        (q0 0 (by omega))
+    have ht := q15 1 (by omega)
     simp only [pow_one] at ht
     simpa using integral_of_hasDerivAt_of_tendsto hd hint ht.2 ht.1
   have h2 : ∫ x : ℝ, x ^ 2 * Real.exp (-x ^ 2 / 2) = ∫ x : ℝ, Real.exp (-x ^ 2 / 2) := by
     have hsub : ∫ x : ℝ, (x ^ 2 * Real.exp (-x ^ 2 / 2) - Real.exp (-x ^ 2 / 2)) = 0 := by
       simpa [sub_mul] using h1
-    rw [integral_sub (integrable_pow_mul_exp_neg_half_sq 2 (by omega))
-      (by simpa using integrable_pow_mul_exp_neg_half_sq 0 (by omega))] at hsub
+    rw [integral_sub (q0 2 (by omega))
+      (by simpa using q0 0 (by omega))] at hsub
     linarith
   have h3 : (Real.sqrt (2 * Real.pi))⁻¹ * ∫ x : ℝ, Real.exp (-x ^ 2 / 2) = 1 := by
     have h := integral_gaussianPDFReal_eq_one 0 one_ne_zero
@@ -214,7 +214,7 @@ private lemma gaussianReal_moment_two :
     ext x; ring
   rw [hrew, integral_const_mul, h2, h3]
 
-private lemma gaussianReal_moment_four :
+lemma q26 :
     ∫ t : ℝ, t ^ 4 ∂gaussianReal 0 1 = 3 := by
   rw [integral_gaussianReal_eq_integral_smul one_ne_zero]
   simp only [gaussianPDFReal, smul_eq_mul, sub_zero, NNReal.coe_one, mul_one]
@@ -235,9 +235,9 @@ private lemma gaussianReal_moment_four :
           fun x => x ^ 4 * Real.exp (-x ^ 2 / 2) - 3 * (x ^ 2 * Real.exp (-x ^ 2 / 2)) := by
         ext x; ring
       rw [hsub]
-      exact (integrable_pow_mul_exp_neg_half_sq 4 (by omega)).sub
-        ((integrable_pow_mul_exp_neg_half_sq 2 (by omega)).const_mul 3)
-    have ht := tendsto_neg_pow_exp_zero 3 (by omega)
+      exact (q0 4 (by omega)).sub
+        ((q0 2 (by omega)).const_mul 3)
+    have ht := q15 3 (by omega)
     simpa using integral_of_hasDerivAt_of_tendsto hd hint ht.2 ht.1
   have h2 : ∫ x : ℝ, x ^ 4 * Real.exp (-x ^ 2 / 2) =
       3 * ∫ x : ℝ, x ^ 2 * Real.exp (-x ^ 2 / 2) := by
@@ -246,11 +246,11 @@ private lemma gaussianReal_moment_four :
           fun x => x ^ 4 * Real.exp (-x ^ 2 / 2) - 3 * (x ^ 2 * Real.exp (-x ^ 2 / 2)) := by
         ext x; ring
       rwa [heq] at h1
-    rw [integral_sub (integrable_pow_mul_exp_neg_half_sq 4 (by omega))
-      ((integrable_pow_mul_exp_neg_half_sq 2 (by omega)).const_mul 3), integral_const_mul] at hsub
+    rw [integral_sub (q0 4 (by omega))
+      ((q0 2 (by omega)).const_mul 3), integral_const_mul] at hsub
     linarith
   have h3 : (Real.sqrt (2 * Real.pi))⁻¹ * ∫ x : ℝ, x ^ 2 * Real.exp (-x ^ 2 / 2) = 1 := by
-    have h := gaussianReal_moment_two
+    have h := q7
     rw [integral_gaussianReal_eq_integral_smul one_ne_zero] at h
     simp only [gaussianPDFReal, smul_eq_mul, sub_zero, NNReal.coe_one, mul_one] at h
     have hrew : (fun x : ℝ => (Real.sqrt (2 * Real.pi))⁻¹ * Real.exp (-x ^ 2 / 2) * x ^ 2) =
@@ -270,7 +270,7 @@ end Gaussian1D
 
 section OrthogonalInvariance
 
-private lemma pi_gaussianReal_eq_withDensity {ι : Type*} [Fintype ι] :
+lemma q22 {ι : Type*} [Fintype ι] :
     Measure.pi (fun _ : ι => gaussianReal 0 1) =
       volume.withDensity (fun x : ι → ℝ => ENNReal.ofReal (∏ i : ι, gaussianPDFReal 0 1 (x i))) := by
   refine Measure.pi_eq fun s hs => ?_
@@ -301,7 +301,7 @@ private lemma pi_gaussianReal_eq_withDensity {ι : Type*} [Fintype ι] :
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private lemma abs_det_eq_one_of_orthogonal (Φ : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ))
+lemma q24 (Φ : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ))
     (hΦ : ∀ x : ι → ℝ, ∑ i : ι, (Φ x i) ^ 2 = ∑ i : ι, (x i) ^ 2) :
     |LinearMap.det (Φ.symm : (ι → ℝ) →ₗ[ℝ] (ι → ℝ))| = 1 := by
   have hpol : ∀ x y : ι → ℝ, ∑ i : ι, Φ x i * Φ y i = ∑ i : ι, x i * y i := by
@@ -360,7 +360,7 @@ private lemma abs_det_eq_one_of_orthogonal (Φ : (ι → ℝ) ≃ₗ[ℝ] (ι �
   rw [abs_mul, habs_phi, mul_one, abs_one] at habs_mul
   exact habs_mul
 
-private lemma measurePreserving_of_orthogonal (Φ : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ))
+lemma q21 (Φ : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ))
     (hΦ : ∀ x : ι → ℝ, ∑ i : ι, (Φ x i) ^ 2 = ∑ i : ι, (x i) ^ 2) :
     MeasurePreserving Φ (Measure.pi (fun _ : ι => gaussianReal 0 1))
       (Measure.pi (fun _ : ι => gaussianReal 0 1)) := by
@@ -370,7 +370,7 @@ private lemma measurePreserving_of_orthogonal (Φ : (ι → ℝ) ≃ₗ[ℝ] (ι
   have hvol : MeasurePreserving Φ volume volume := by
     refine ⟨hmeas, Measure.ext fun s hs => ?_⟩
     rw [Measure.map_apply hmeas hs, Measure.addHaar_preimage_linearEquiv,
-      abs_det_eq_one_of_orthogonal Φ hΦ, ENNReal.ofReal_one, one_mul]
+      q24 Φ hΦ, ENNReal.ofReal_one, one_mul]
   let ρ : (ι → ℝ) → ENNReal := fun x => ENNReal.ofReal (∏ i : ι, gaussianPDFReal 0 1 (x i))
   have hρ_inv : ∀ x : ι → ℝ, ρ (Φ x) = ρ x := by
     intro x
@@ -384,7 +384,7 @@ private lemma measurePreserving_of_orthogonal (Φ : (ι → ℝ) ≃ₗ[ℝ] (ι
       congr 2
       rw [← Finset.sum_div, ← Finset.sum_neg_distrib]
     rw [hprod, hprod, hΦ x]
-  rw [pi_gaussianReal_eq_withDensity]
+  rw [q22]
   refine ⟨hmeas, Measure.ext fun s hs => ?_⟩
   rw [Measure.map_apply hmeas hs, withDensity_apply _ (hmeas hs), withDensity_apply _ hs]
   have hemb : MeasurableEmbedding Φ := by
@@ -400,7 +400,7 @@ section UnitaryInvariance
 
 variable {M N : ℕ}
 
-private def toComplexMat (M N : ℕ) :
+def q3 (M N : ℕ) :
     ((Fin M × Fin N × Bool) → ℝ) ≃ₗ[ℝ] Matrix (Fin M) (Fin N) ℂ where
   toFun ω := Matrix.of fun i j => (ω (i, j, false) : ℂ) + Complex.I * (ω (i, j, true) : ℂ)
   invFun Z p := if p.2.2 then (Z p.1 p.2.1).im else (Z p.1 p.2.1).re
@@ -422,18 +422,18 @@ private def toComplexMat (M N : ℕ) :
     rw [mul_comm Complex.I]
     exact Complex.re_add_im (Z i j)
 
-private lemma complexGaussMat_eq_smul (ω : (Fin M × Fin N × Bool) → ℝ) :
+lemma q16 (ω : (Fin M × Fin N × Bool) → ℝ) :
     complexGaussMat M N ω =
-      ((1 / Real.sqrt (2 * (M : ℝ)) : ℝ) : ℂ) • toComplexMat M N ω := by
+      ((1 / Real.sqrt (2 * (M : ℝ)) : ℝ) : ℂ) • q3 M N ω := by
   ext i j
-  simp [complexGaussMat, toComplexMat]
+  simp [complexGaussMat, q3]
 
-private noncomputable def unitaryEquiv
+private noncomputable def q6
     (U : unitaryGroup (Fin M) ℂ) (V : unitaryGroup (Fin N) ℂ) :
     ((Fin M × Fin N × Bool) → ℝ) ≃ₗ[ℝ] ((Fin M × Fin N × Bool) → ℝ) where
-  toFun ω := (toComplexMat M N).symm ((U : Matrix (Fin M) (Fin M) ℂ)ᴴ * toComplexMat M N ω *
+  toFun ω := (q3 M N).symm ((U : Matrix (Fin M) (Fin M) ℂ)ᴴ * q3 M N ω *
     (V : Matrix (Fin N) (Fin N) ℂ))
-  invFun ω := (toComplexMat M N).symm ((U : Matrix (Fin M) (Fin M) ℂ) * toComplexMat M N ω *
+  invFun ω := (q3 M N).symm ((U : Matrix (Fin M) (Fin M) ℂ) * q3 M N ω *
     (V : Matrix (Fin N) (Fin N) ℂ)ᴴ)
   map_add' ω₁ ω₂ := by
     simp only [map_add, Matrix.mul_add, Matrix.add_mul]
@@ -446,16 +446,16 @@ private noncomputable def unitaryEquiv
       mem_unitaryGroup_iff.mp V.2
     simp only [LinearEquiv.apply_symm_apply]
     have h : (U : Matrix (Fin M) (Fin M) ℂ) * ((U : Matrix (Fin M) (Fin M) ℂ)ᴴ *
-        toComplexMat M N ω * (V : Matrix (Fin N) (Fin N) ℂ)) *
-        (V : Matrix (Fin N) (Fin N) ℂ)ᴴ = toComplexMat M N ω := by
+        q3 M N ω * (V : Matrix (Fin N) (Fin N) ℂ)) *
+        (V : Matrix (Fin N) (Fin N) ℂ)ᴴ = q3 M N ω := by
       calc (U : Matrix (Fin M) (Fin M) ℂ) * ((U : Matrix (Fin M) (Fin M) ℂ)ᴴ *
-            toComplexMat M N ω * (V : Matrix (Fin N) (Fin N) ℂ)) *
+            q3 M N ω * (V : Matrix (Fin N) (Fin N) ℂ)) *
             (V : Matrix (Fin N) (Fin N) ℂ)ᴴ
           = ((U : Matrix (Fin M) (Fin M) ℂ) * (U : Matrix (Fin M) (Fin M) ℂ)ᴴ) *
-            toComplexMat M N ω *
+            q3 M N ω *
             ((V : Matrix (Fin N) (Fin N) ℂ) * (V : Matrix (Fin N) (Fin N) ℂ)ᴴ) := by
             simp only [Matrix.mul_assoc]
-        _ = toComplexMat M N ω := by rw [hU, hV, Matrix.one_mul, Matrix.mul_one]
+        _ = q3 M N ω := by rw [hU, hV, Matrix.one_mul, Matrix.mul_one]
     rw [h, LinearEquiv.symm_apply_apply]
   right_inv ω := by
     have hU : (U : Matrix (Fin M) (Fin M) ℂ)ᴴ * (U : Matrix (Fin M) (Fin M) ℂ) = 1 :=
@@ -464,57 +464,57 @@ private noncomputable def unitaryEquiv
       mem_unitaryGroup_iff'.mp V.2
     simp only [LinearEquiv.apply_symm_apply]
     have h : (U : Matrix (Fin M) (Fin M) ℂ)ᴴ * ((U : Matrix (Fin M) (Fin M) ℂ) *
-        toComplexMat M N ω * (V : Matrix (Fin N) (Fin N) ℂ)ᴴ) *
-        (V : Matrix (Fin N) (Fin N) ℂ) = toComplexMat M N ω := by
+        q3 M N ω * (V : Matrix (Fin N) (Fin N) ℂ)ᴴ) *
+        (V : Matrix (Fin N) (Fin N) ℂ) = q3 M N ω := by
       calc (U : Matrix (Fin M) (Fin M) ℂ)ᴴ * ((U : Matrix (Fin M) (Fin M) ℂ) *
-            toComplexMat M N ω * (V : Matrix (Fin N) (Fin N) ℂ)ᴴ) *
+            q3 M N ω * (V : Matrix (Fin N) (Fin N) ℂ)ᴴ) *
             (V : Matrix (Fin N) (Fin N) ℂ)
           = ((U : Matrix (Fin M) (Fin M) ℂ)ᴴ * (U : Matrix (Fin M) (Fin M) ℂ)) *
-            toComplexMat M N ω *
+            q3 M N ω *
             ((V : Matrix (Fin N) (Fin N) ℂ)ᴴ * (V : Matrix (Fin N) (Fin N) ℂ)) := by
             simp only [Matrix.mul_assoc]
-        _ = toComplexMat M N ω := by rw [hU, hV, Matrix.one_mul, Matrix.mul_one]
+        _ = q3 M N ω := by rw [hU, hV, Matrix.one_mul, Matrix.mul_one]
     rw [h, LinearEquiv.symm_apply_apply]
 
-private lemma complexGaussMat_unitaryEquiv
+lemma q10
     (U : unitaryGroup (Fin M) ℂ) (V : unitaryGroup (Fin N) ℂ)
     (ω : (Fin M × Fin N × Bool) → ℝ) :
-    complexGaussMat M N (unitaryEquiv U V ω) =
+    complexGaussMat M N (q6 U V ω) =
       (U : Matrix (Fin M) (Fin M) ℂ)ᴴ * complexGaussMat M N ω *
         (V : Matrix (Fin N) (Fin N) ℂ) := by
-  rw [complexGaussMat_eq_smul, complexGaussMat_eq_smul]
-  simp only [unitaryEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
+  rw [q16, q16]
+  simp only [q6, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
     LinearEquiv.apply_symm_apply, Matrix.mul_smul, Matrix.smul_mul]
 
-private lemma sum_sq_fromComplex (Z : Matrix (Fin M) (Fin N) ℂ) :
-    ∑ p : Fin M × Fin N × Bool, ((toComplexMat M N).symm Z p) ^ 2 = (Zᴴ * Z).trace.re := by
+lemma q20 (Z : Matrix (Fin M) (Fin N) ℂ) :
+    ∑ p : Fin M × Fin N × Bool, ((q3 M N).symm Z p) ^ 2 = (Zᴴ * Z).trace.re := by
   rw [Fintype.sum_prod_type]
   simp_rw [Fintype.sum_prod_type, Fintype.sum_bool]
-  simp only [toComplexMat, LinearEquiv.coe_symm_mk, ↓reduceIte, Bool.false_eq_true,
+  simp only [q3, LinearEquiv.coe_symm_mk, ↓reduceIte, Bool.false_eq_true,
     Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, Complex.re_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   simp only [RCLike.star_def, Complex.mul_re, Complex.conj_re, Complex.conj_im]
   ring
 
-private lemma unitaryEquiv_orthogonal
+lemma q27
     (U : unitaryGroup (Fin M) ℂ) (V : unitaryGroup (Fin N) ℂ)
     (ω : (Fin M × Fin N × Bool) → ℝ) :
-    ∑ p : Fin M × Fin N × Bool, (unitaryEquiv U V ω p) ^ 2 =
+    ∑ p : Fin M × Fin N × Bool, (q6 U V ω p) ^ 2 =
       ∑ p : Fin M × Fin N × Bool, (ω p) ^ 2 := by
   have hU : (U : Matrix (Fin M) (Fin M) ℂ) * (U : Matrix (Fin M) (Fin M) ℂ)ᴴ = 1 :=
     mem_unitaryGroup_iff.mp U.2
   have hV : (V : Matrix (Fin N) (Fin N) ℂ) * (V : Matrix (Fin N) (Fin N) ℂ)ᴴ = 1 :=
     mem_unitaryGroup_iff.mp V.2
-  set Z := toComplexMat M N ω
+  set Z := q3 M N ω
   have h1 : ∑ p : Fin M × Fin N × Bool, (ω p) ^ 2 = (Zᴴ * Z).trace.re := by
-    have hω : ω = (toComplexMat M N).symm Z := (LinearEquiv.symm_apply_apply _ _).symm
+    have hω : ω = (q3 M N).symm Z := (LinearEquiv.symm_apply_apply _ _).symm
     conv_lhs => rw [hω]
-    exact sum_sq_fromComplex Z
-  have h2 : ∑ p : Fin M × Fin N × Bool, (unitaryEquiv U V ω p) ^ 2 =
+    exact q20 Z
+  have h2 : ∑ p : Fin M × Fin N × Bool, (q6 U V ω p) ^ 2 =
       (((U : Matrix (Fin M) (Fin M) ℂ)ᴴ * Z * (V : Matrix (Fin N) (Fin N) ℂ))ᴴ *
         ((U : Matrix (Fin M) (Fin M) ℂ)ᴴ * Z * (V : Matrix (Fin N) (Fin N) ℂ))).trace.re :=
-    sum_sq_fromComplex _
+    q20 _
   rw [h1, h2]
   congr 1
   calc (((U : Matrix (Fin M) (Fin M) ℂ)ᴴ * Z * (V : Matrix (Fin N) (Fin N) ℂ))ᴴ *
@@ -529,18 +529,18 @@ private lemma unitaryEquiv_orthogonal
         rw [Matrix.trace_mul_comm]; simp only [Matrix.mul_assoc]
     _ = (Zᴴ * Z).trace := by rw [hV, Matrix.one_mul]
 
-private lemma measurePreserving_unitaryEquiv
+lemma q23
     (U : unitaryGroup (Fin M) ℂ) (V : unitaryGroup (Fin N) ℂ) :
-    MeasurePreserving (unitaryEquiv U V) (stdRealGaussian M N) (stdRealGaussian M N) :=
-  measurePreserving_of_orthogonal (unitaryEquiv U V) (unitaryEquiv_orthogonal U V)
+    MeasurePreserving (q6 U V) (stdRealGaussian M N) (stdRealGaussian M N) :=
+  q21 (q6 U V) (q27 U V)
 
-private lemma integral_comp_unitaryEquiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+lemma q12 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (U : unitaryGroup (Fin M) ℂ) (V : unitaryGroup (Fin N) ℂ)
     (g : ((Fin M × Fin N × Bool) → ℝ) → E) :
-    ∫ ω, g (unitaryEquiv U V ω) ∂stdRealGaussian M N = ∫ ω, g ω ∂stdRealGaussian M N := by
+    ∫ ω, g (q6 U V ω) ∂stdRealGaussian M N = ∫ ω, g ω ∂stdRealGaussian M N := by
   let e : ((Fin M × Fin N × Bool) → ℝ) ≃ᵐ ((Fin M × Fin N × Bool) → ℝ) :=
-    (unitaryEquiv U V).toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
-  exact (measurePreserving_unitaryEquiv U V).integral_comp' (f := e) g
+    (q6 U V).toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
+  exact (q23 U V).integral_comp' (f := e) g
 
 end UnitaryInvariance
 
@@ -548,14 +548,14 @@ end UnitaryInvariance
 
 section Part1_and_Part2
 
-private lemma spectral_quadForm_trace {M N : ℕ}
+lemma q28 {M N : ℕ}
     (A : Matrix (Fin M) (Fin M) ℂ) (hA : A.IsHermitian)
     (T : Matrix (Fin N) (Fin N) ℂ) (hT : T.IsHermitian)
     (ω : (Fin M × Fin N × Bool) → ℝ) :
     (T * quadForm A ω).trace =
       (diagonal (RCLike.ofReal ∘ hT.eigenvalues) *
         quadForm (diagonal (RCLike.ofReal ∘ hA.eigenvalues))
-          (unitaryEquiv hA.eigenvectorUnitary hT.eigenvectorUnitary ω)).trace := by
+          (q6 hA.eigenvectorUnitary hT.eigenvectorUnitary ω)).trace := by
   set U := hA.eigenvectorUnitary
   set V := hT.eigenvectorUnitary
   set DA : Matrix (Fin M) (Fin M) ℂ := diagonal (RCLike.ofReal ∘ hA.eigenvalues)
@@ -566,7 +566,7 @@ private lemma spectral_quadForm_trace {M N : ℕ}
   have hTspec : T = (V : Matrix (Fin N) (Fin N) ℂ) * DT * (V : Matrix (Fin N) (Fin N) ℂ)ᴴ := by
     simpa [V, DT, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] using
       hT.spectral_theorem
-  simp only [quadForm, complexGaussMat_unitaryEquiv]
+  simp only [quadForm, q10]
   rw [hAspec, hTspec]
   have h1 : (V : Matrix (Fin N) (Fin N) ℂ) * DT * (V : Matrix (Fin N) (Fin N) ℂ)ᴴ *
       ((complexGaussMat M N ω)ᴴ *
@@ -580,7 +580,7 @@ private lemma spectral_quadForm_trace {M N : ℕ}
   rw [h1, Matrix.trace_mul_comm]
   simp only [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, Matrix.mul_assoc]
 
-private lemma diag_trace_re {M N : ℕ} (hM : 0 < M)
+lemma q33 {M N : ℕ} (hM : 0 < M)
     (lam : Fin M → ℝ) (tau : Fin N → ℝ) (ω : (Fin M × Fin N × Bool) → ℝ) :
     (diagonal (RCLike.ofReal ∘ tau) *
       quadForm (diagonal (RCLike.ofReal ∘ lam)) ω).trace.re =
@@ -622,7 +622,7 @@ private lemma diag_trace_re {M N : ℕ} (hM : 0 < M)
     _ = lam k * tau j / (2 * (M : ℝ)) * ω (k, j, true) ^ 2 +
         lam k * tau j / (2 * (M : ℝ)) * ω (k, j, false) ^ 2 := by ring
 
-private lemma det_one_sub_smul_hermitian {N : ℕ}
+lemma q25 {N : ℕ}
     (T : Matrix (Fin N) (Fin N) ℂ) (hT : T.IsHermitian) (α : ℝ) :
     ((1 - (α : ℂ) • T).det).re = ∏ j : Fin N, (1 - α * hT.eigenvalues j) := by
   set V := hT.eigenvectorUnitary
@@ -652,7 +652,7 @@ private lemma det_one_sub_smul_hermitian {N : ℕ}
     ← Matrix.det_mul, hV', Matrix.det_one, one_mul, Matrix.det_diagonal, ← Complex.ofReal_prod,
     Complex.ofReal_re]
 
-private theorem part1 (M N : ℕ) (hM : 0 < M) (_hN : 0 < N)
+theorem q35 (M N : ℕ) (hM : 0 < M) (_hN : 0 < N)
     (A : Matrix (Fin M) (Fin M) ℂ) (hA : A.PosSemidef)
     (T : Matrix (Fin N) (Fin N) ℂ) (hT : T.IsHermitian)
     (hlt : ∀ (k : Fin M) (j : Fin N),
@@ -670,13 +670,13 @@ private theorem part1 (M N : ℕ) (hM : 0 < M) (_hN : 0 < N)
       Real.exp ((diagonal (RCLike.ofReal ∘ hT.eigenvalues) *
         quadForm (diagonal (RCLike.ofReal ∘ hA.isHermitian.eigenvalues)) ω).trace.re)
     have hspec : (fun ω => Real.exp ((T * quadForm A ω).trace.re)) =
-        fun ω => g (unitaryEquiv hA.isHermitian.eigenvectorUnitary hT.eigenvectorUnitary ω) := by
+        fun ω => g (q6 hA.isHermitian.eigenvectorUnitary hT.eigenvectorUnitary ω) := by
       ext ω
       dsimp only [g]
-      rw [spectral_quadForm_trace A hA.isHermitian T hT ω]
-    rw [hspec, integral_comp_unitaryEquiv]
+      rw [q28 A hA.isHermitian T hT ω]
+    rw [hspec, q12]
     dsimp only [g]
-    simp_rw [diag_trace_re hM, Real.exp_sum]
+    simp_rw [q33 hM, Real.exp_sum]
     rw [stdRealGaussian, integral_fintype_prod_eq_prod
       (f := fun (p : Fin M × Fin N × Bool) (t : ℝ) =>
         Real.exp (hA.isHermitian.eigenvalues p.1 * hT.eigenvalues p.2.1 /
@@ -690,17 +690,17 @@ private theorem part1 (M N : ℕ) (hM : 0 < M) (_hN : 0 < N)
     have hhalf : hA.isHermitian.eigenvalues k * hT.eigenvalues j / (2 * (M : ℝ)) =
         (hA.isHermitian.eigenvalues k * hT.eigenvalues j / (M : ℝ)) / 2 := by ring
     simp_rw [hhalf]
-    rw [mgf_sq_gaussianReal h1a, ← mul_inv, Real.mul_self_sqrt (by linarith)]
+    rw [q30 h1a, ← mul_inv, Real.mul_self_sqrt (by linarith)]
   refine ⟨h1, ?_⟩
   rw [h1]
-  simp_rw [det_one_sub_smul_hermitian T hT]
+  simp_rw [q25 T hT]
   rw [← Finset.prod_inv_distrib]
   refine Finset.prod_congr rfl fun k _ => ?_
   rw [← Finset.prod_inv_distrib]
   refine Finset.prod_congr rfl fun j _ => ?_
   congr 1; ring
 
-private theorem part2 (M N : ℕ) (hM : 0 < M) (hN : 0 < N)
+theorem q36 (M N : ℕ) (hM : 0 < M) (hN : 0 < N)
     (A : Matrix (Fin M) (Fin M) ℂ) (hA : A.PosSemidef) (c : ℝ)
     (_hc : 0 < c) (hproj : A * A = (c : ℂ) • A)
     (T : Matrix (Fin N) (Fin N) ℂ) (hT : T.IsHermitian)
@@ -761,7 +761,7 @@ private theorem part2 (M N : ℕ) (hM : 0 < M) (hN : 0 < N)
     rcases heig k with h0 | hc0
     · rw [h0]; simp
     · rw [hc0]; exact hlt j
-  rw [(part1 M N hM hN A hA T hT hlt_all).1]
+  rw [(q35 M N hM hN A hA T hT hlt_all).1]
   rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun k : Fin M => lam k ≠ 0)]
   have hprod_nz :
       ∏ k ∈ Finset.univ.filter (fun k : Fin M => lam k ≠ 0),
@@ -787,17 +787,17 @@ end Part1_and_Part2
 
 section Part3_Moments
 
-private lemma integrable_fun_add {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma q1 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] {f g : α → E} (hf : Integrable f μ) (hg : Integrable g μ) :
     Integrable (fun x => f x + g x) μ := hf.add hg
 
-private lemma integrable_fun_sub {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma q4 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] {f g : α → E} (hf : Integrable f μ) (hg : Integrable g μ) :
     Integrable (fun x => f x - g x) μ := hf.sub hg
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private lemma integrable_coord_mul (p q : ι) :
+lemma q18 (p q : ι) :
     Integrable (fun ω : ι → ℝ => ω p * ω q) (Measure.pi fun _ : ι => gaussianReal 0 1) := by
   have heq : (fun ω : ι → ℝ => ω p * ω q) =
       fun ω => ∏ r : ι, (if r = p then ω r else 1) * (if r = q then ω r else 1) := by
@@ -815,9 +815,9 @@ private lemma integrable_coord_mul (p q : ι) :
     dsimp only [f]
     split_ifs <;> ring
   rw [hf]
-  exact integrable_pow_gaussianReal _ (by split_ifs <;> omega)
+  exact q11 _ (by split_ifs <;> omega)
 
-private lemma integral_coord_mul (p q : ι) :
+lemma q32 (p q : ι) :
     ∫ ω : ι → ℝ, ω p * ω q ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
       if p = q then 1 else 0 := by
   have heq : (fun ω : ι → ℝ => ω p * ω q) =
@@ -834,13 +834,13 @@ private lemma integral_coord_mul (p q : ι) :
     by_cases hr : r = p
     · subst hr
       simp only [↓reduceIte]
-      simpa [sq] using gaussianReal_moment_two
+      simpa [sq] using q7
     · simp [hr]
   · simp only [hpq, ↓reduceIte]
     refine Finset.prod_eq_zero (Finset.mem_univ p) ?_
     simp [hpq]
 
-private lemma integrable_coord_quad (p₁ p₂ p₃ p₄ : ι) :
+lemma q29 (p₁ p₂ p₃ p₄ : ι) :
     Integrable (fun ω : ι → ℝ => ω p₁ * ω p₂ * ω p₃ * ω p₄)
       (Measure.pi fun _ : ι => gaussianReal 0 1) := by
   have heq : (fun ω : ι → ℝ => ω p₁ * ω p₂ * ω p₃ * ω p₄) =
@@ -865,9 +865,9 @@ private lemma integrable_coord_quad (p₁ p₂ p₃ p₄ : ι) :
       (if r = p₃ then 1 else 0) + (if r = p₄ then 1 else 0) ≤ 4 := by
     split_ifs <;> omega
   rw [hf]
-  exact integrable_pow_gaussianReal _ hk
+  exact q11 _ hk
 
-private lemma integral_coord_quad_zero_of_unique (p₁ p₂ p₃ p₄ : ι)
+lemma q19 (p₁ p₂ p₃ p₄ : ι)
     (h2 : p₁ ≠ p₂) (h3 : p₁ ≠ p₃) (h4 : p₁ ≠ p₄) :
     ∫ ω : ι → ℝ, ω p₁ * ω p₂ * ω p₃ * ω p₄ ∂(Measure.pi fun _ : ι => gaussianReal 0 1) = 0 := by
   have heq : (fun ω : ι → ℝ => ω p₁ * ω p₂ * ω p₃ * ω p₄) =
@@ -881,7 +881,7 @@ private lemma integral_coord_quad_zero_of_unique (p₁ p₂ p₃ p₄ : ι)
   refine Finset.prod_eq_zero (Finset.mem_univ p₁) ?_
   simp [h2, h3, h4]
 
-private lemma integral_coord_sq_mul_sq (p q : ι) :
+lemma q2 (p q : ι) :
     ∫ ω : ι → ℝ, (ω p) ^ 2 * (ω q) ^ 2 ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
       if p = q then 3 else 1 := by
   have heq : (fun ω : ι → ℝ => (ω p) ^ 2 * (ω q) ^ 2) =
@@ -902,7 +902,7 @@ private lemma integral_coord_sq_mul_sq (p q : ι) :
       · subst hr
         simp only [↓reduceIte]
         have h4 : (fun t : ℝ => t ^ 2 * t ^ 2) = fun t => t ^ 4 := by ext t; ring
-        rw [h4, gaussianReal_moment_four]
+        rw [h4, q26]
       · simp [hr]
     rw [hprod]
     simp
@@ -910,13 +910,13 @@ private lemma integral_coord_sq_mul_sq (p q : ι) :
     refine Finset.prod_eq_one fun r _ => ?_
     by_cases hrp : r = p
     · subst hrp
-      simp [hpq, gaussianReal_moment_two]
+      simp [hpq, q7]
     · by_cases hrq : r = q
       · subst hrq
-        simp [hrp, gaussianReal_moment_two]
+        simp [hrp, q7]
       · simp [hrp, hrq]
 
-private lemma integral_complexGaussMat_entry_mul {M N : ℕ} (hM : 0 < M)
+lemma q5 {M N : ℕ} (hM : 0 < M)
     (i j : Fin M) (r s : Fin N) :
     Integrable (fun ω => star (complexGaussMat M N ω i r) * complexGaussMat M N ω j s)
       (stdRealGaussian M N) ∧
@@ -959,25 +959,25 @@ private lemma integral_complexGaussMat_entry_mul {M N : ℕ} (hM : 0 < M)
     rw [this, hsq]
   have hint_c : ∀ p q : Fin M × Fin N × Bool,
       Integrable (fun ω => ((ω p * ω q : ℝ) : ℂ)) (stdRealGaussian M N) := fun p q =>
-    Complex.ofRealCLM.integrable_comp (integrable_coord_mul p q)
+    Complex.ofRealCLM.integrable_comp (q18 p q)
   have hint_all : Integrable (fun ω => star (complexGaussMat M N ω i r) * complexGaussMat M N ω j s)
       (stdRealGaussian M N) := by
     simp_rw [hexpand]
-    exact (integrable_fun_add (integrable_fun_add (hint_c _ _) (hint_c _ _))
-      ((integrable_fun_sub (hint_c _ _) (hint_c _ _)).const_mul Complex.I)).const_mul _
+    exact (q1 (q1 (hint_c _ _) (hint_c _ _))
+      ((q4 (hint_c _ _) (hint_c _ _)).const_mul Complex.I)).const_mul _
   refine ⟨hint_all, ?_⟩
   simp_rw [hexpand]
   rw [integral_const_mul,
-    integral_add (integrable_fun_add (hint_c _ _) (hint_c _ _))
-      ((integrable_fun_sub (hint_c _ _) (hint_c _ _)).const_mul _),
+    integral_add (q1 (hint_c _ _) (hint_c _ _))
+      ((q4 (hint_c _ _) (hint_c _ _)).const_mul _),
     integral_add (hint_c _ _) (hint_c _ _), integral_const_mul,
     integral_sub (hint_c _ _) (hint_c _ _)]
   have hcoe : ∀ p q : Fin M × Fin N × Bool,
       ∫ ω, ((ω p * ω q : ℝ) : ℂ) ∂stdRealGaussian M N =
         ((if p = q then (1 : ℝ) else 0 : ℝ) : ℂ) := by
     intro p q
-    have h1 := Complex.ofRealCLM.integral_comp_comm (integrable_coord_mul p q)
-    simpa [stdRealGaussian, integral_coord_mul] using h1
+    have h1 := Complex.ofRealCLM.integral_comp_comm (q18 p q)
+    simpa [stdRealGaussian, q32] using h1
   rw [hcoe, hcoe, hcoe, hcoe]
   have hft : (i, r, false) ≠ (j, s, true) := by simp
   have htf : (i, r, true) ≠ (j, s, false) := by simp
@@ -994,7 +994,7 @@ private lemma integral_complexGaussMat_entry_mul {M N : ℕ} (hM : 0 < M)
       congrArg (fun p => p.2.1) heq⟩
     simp [h, h1, h2]
 
-private lemma part3_mean {M N : ℕ} (hM : 0 < M)
+lemma q34 {M N : ℕ} (hM : 0 < M)
     (A : Matrix (Fin M) (Fin M) ℂ) (r s : Fin N) :
     ∫ ω, quadForm A ω r s ∂stdRealGaussian M N =
       if r = s then A.trace / (M : ℂ) else 0 := by
@@ -1008,15 +1008,15 @@ private lemma part3_mean {M N : ℕ} (hM : 0 < M)
     ring
   simp_rw [hexpand]
   rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
-    (integral_complexGaussMat_entry_mul hM i j r s).1.const_mul (A i j)]
+    (q5 hM i j r s).1.const_mul (A i j)]
   have hinner : ∀ i : Fin M,
       ∫ ω, ∑ j : Fin M, A i j * (star (complexGaussMat M N ω i r) * complexGaussMat M N ω j s)
         ∂stdRealGaussian M N =
       if r = s then A i i * ((1 : ℂ) / (M : ℂ)) else 0 := by
     intro i
     rw [integral_finsetSum _ fun j _ =>
-      (integral_complexGaussMat_entry_mul hM i j r s).1.const_mul (A i j)]
-    simp_rw [integral_const_mul, (integral_complexGaussMat_entry_mul hM i _ r s).2]
+      (q5 hM i j r s).1.const_mul (A i j)]
+    simp_rw [integral_const_mul, (q5 hM i _ r s).2]
     by_cases hrs : r = s
     · subst hrs
       simp only [and_true, ↓reduceIte, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ]
@@ -1028,7 +1028,7 @@ private lemma part3_mean {M N : ℕ} (hM : 0 < M)
     rfl
   · simp [hrs]
 
-private lemma integral_Z4_re {M N : ℕ} (k l : Fin M) (r s : Fin N) :
+lemma q9 {M N : ℕ} (k l : Fin M) (r s : Fin N) :
     Integrable (fun ω : (Fin M × Fin N × Bool) → ℝ =>
       (star ((ω (k, r, false) : ℂ) + Complex.I * (ω (k, r, true) : ℂ)) *
         ((ω (k, s, false) : ℂ) + Complex.I * (ω (k, s, true) : ℂ)) *
@@ -1062,7 +1062,7 @@ private lemma integral_Z4_re {M N : ℕ} (k l : Fin M) (r s : Fin N) :
     ring
   have hq : ∀ p₁ p₂ p₃ p₄ : Fin M × Fin N × Bool,
       Integrable (fun ω => ω p₁ * ω p₂ * ω p₃ * ω p₄) (stdRealGaussian M N) :=
-    fun p₁ p₂ p₃ p₄ => integrable_coord_quad p₁ p₂ p₃ p₄
+    fun p₁ p₂ p₃ p₄ => q29 p₁ p₂ p₃ p₄
   have hsq_int : ∀ p q : Fin M × Fin N × Bool,
       Integrable (fun ω => ω p ^ 2 * ω q ^ 2) (stdRealGaussian M N) := fun p q => by
     have h := hq p p q q
@@ -1076,11 +1076,11 @@ private lemma integral_Z4_re {M N : ℕ} (k l : Fin M) (r s : Fin N) :
         ((ω (l, r, false) : ℂ) + Complex.I * (ω (l, r, true) : ℂ))).re)
       (stdRealGaussian M N) := by
     simp_rw [hexpand]
-    exact integrable_fun_add
-      (integrable_fun_add (integrable_fun_add (hq _ _ _ _) (hq _ _ _ _))
-        (integrable_fun_add (hq _ _ _ _) (hq _ _ _ _)))
-      (integrable_fun_add (integrable_fun_sub (hq _ _ _ _) (hq _ _ _ _))
-        (integrable_fun_sub (hq _ _ _ _) (hq _ _ _ _)))
+    exact q1
+      (q1 (q1 (hq _ _ _ _) (hq _ _ _ _))
+        (q1 (hq _ _ _ _) (hq _ _ _ _)))
+      (q1 (q4 (hq _ _ _ _) (hq _ _ _ _))
+        (q4 (hq _ _ _ _) (hq _ _ _ _)))
   refine ⟨hint, ?_⟩
   by_cases hkl : k = l
   · subst hkl
@@ -1097,10 +1097,10 @@ private lemma integral_Z4_re {M N : ℕ} (k l : Fin M) (r s : Fin N) :
           2 * (ω (k, r, false) ^ 2 * ω (k, r, true) ^ 2) := by
         intro ω; rw [hexpand ω]; ring
       simp_rw [hsimp]
-      rw [integral_add (integrable_fun_add (hsq_int _ _) (hsq_int _ _)) ((hsq_int _ _).const_mul 2),
+      rw [integral_add (q1 (hsq_int _ _) (hsq_int _ _)) ((hsq_int _ _).const_mul 2),
         integral_add (hsq_int _ _) (hsq_int _ _), integral_const_mul]
-      rw [stdRealGaussian, integral_coord_sq_mul_sq, integral_coord_sq_mul_sq,
-        integral_coord_sq_mul_sq]
+      rw [stdRealGaussian, q2, q2,
+        q2]
       simp
       norm_num
     · simp only [hrs, ↓reduceIte]
@@ -1115,11 +1115,11 @@ private lemma integral_Z4_re {M N : ℕ} (k l : Fin M) (r s : Fin N) :
            ω (k, r, true) ^ 2 * ω (k, s, true) ^ 2) := by
         intro ω; rw [hexpand ω]; ring
       simp_rw [hsimp]
-      rw [integral_add (integrable_fun_add (hsq_int _ _) (hsq_int _ _))
-          (integrable_fun_add (hsq_int _ _) (hsq_int _ _)),
+      rw [integral_add (q1 (hsq_int _ _) (hsq_int _ _))
+          (q1 (hsq_int _ _) (hsq_int _ _)),
         integral_add (hsq_int _ _) (hsq_int _ _), integral_add (hsq_int _ _) (hsq_int _ _)]
-      rw [stdRealGaussian, integral_coord_sq_mul_sq, integral_coord_sq_mul_sq,
-        integral_coord_sq_mul_sq, integral_coord_sq_mul_sq]
+      rw [stdRealGaussian, q2, q2,
+        q2, q2]
       simp [hrs]
       norm_num
   · by_cases hrs : r = s
@@ -1136,37 +1136,37 @@ private lemma integral_Z4_re {M N : ℕ} (k l : Fin M) (r s : Fin N) :
            ω (k, r, true) ^ 2 * ω (l, r, true) ^ 2) := by
         intro ω; rw [hexpand ω]; ring
       simp_rw [hsimp]
-      rw [integral_add (integrable_fun_add (hsq_int _ _) (hsq_int _ _))
-          (integrable_fun_add (hsq_int _ _) (hsq_int _ _)),
+      rw [integral_add (q1 (hsq_int _ _) (hsq_int _ _))
+          (q1 (hsq_int _ _) (hsq_int _ _)),
         integral_add (hsq_int _ _) (hsq_int _ _), integral_add (hsq_int _ _) (hsq_int _ _)]
-      rw [stdRealGaussian, integral_coord_sq_mul_sq, integral_coord_sq_mul_sq,
-        integral_coord_sq_mul_sq, integral_coord_sq_mul_sq]
+      rw [stdRealGaussian, q2, q2,
+        q2, q2]
       simp [hkl]
       norm_num
     · simp only [hkl, hrs, ↓reduceIte]
       simp_rw [hexpand]
       rw [integral_add
-        (integrable_fun_add (integrable_fun_add (hq _ _ _ _) (hq _ _ _ _))
-          (integrable_fun_add (hq _ _ _ _) (hq _ _ _ _)))
-        (integrable_fun_add (integrable_fun_sub (hq _ _ _ _) (hq _ _ _ _))
-          (integrable_fun_sub (hq _ _ _ _) (hq _ _ _ _))),
-        integral_add (integrable_fun_add (hq _ _ _ _) (hq _ _ _ _))
-          (integrable_fun_add (hq _ _ _ _) (hq _ _ _ _)),
+        (q1 (q1 (hq _ _ _ _) (hq _ _ _ _))
+          (q1 (hq _ _ _ _) (hq _ _ _ _)))
+        (q1 (q4 (hq _ _ _ _) (hq _ _ _ _))
+          (q4 (hq _ _ _ _) (hq _ _ _ _))),
+        integral_add (q1 (hq _ _ _ _) (hq _ _ _ _))
+          (q1 (hq _ _ _ _) (hq _ _ _ _)),
         integral_add (hq _ _ _ _) (hq _ _ _ _),
         integral_add (hq _ _ _ _) (hq _ _ _ _),
-        integral_add (integrable_fun_sub (hq _ _ _ _) (hq _ _ _ _))
-          (integrable_fun_sub (hq _ _ _ _) (hq _ _ _ _)),
+        integral_add (q4 (hq _ _ _ _) (hq _ _ _ _))
+          (q4 (hq _ _ _ _) (hq _ _ _ _)),
         integral_sub (hq _ _ _ _) (hq _ _ _ _),
         integral_sub (hq _ _ _ _) (hq _ _ _ _)]
       have hz : ∀ (b₁ b₂ b₃ b₄ : Bool),
           ∫ ω : (Fin M × Fin N × Bool) → ℝ,
             ω (k, r, b₁) * ω (k, s, b₂) * ω (l, s, b₃) * ω (l, r, b₄) ∂stdRealGaussian M N = 0 := by
         intro b₁ b₂ b₃ b₄
-        exact integral_coord_quad_zero_of_unique _ _ _ _
+        exact q19 _ _ _ _
           (by simp [hrs]) (by simp [hkl]) (by simp [hkl])
       simp only [hz, add_zero, sub_zero]
 
-private lemma part3_second_moment {M N : ℕ} (hM : 0 < M)
+lemma q31 {M N : ℕ} (hM : 0 < M)
     (A : Matrix (Fin M) (Fin M) ℂ) (hA : A.PosSemidef) :
     ∫ ω, ((quadForm A ω * quadForm A ω).trace.re) ∂stdRealGaussian M N =
       ((N : ℝ) * (A.trace.re) ^ 2 + (N : ℝ) ^ 2 * ((A * A).trace.re)) / ((M : ℝ) ^ 2) := by
@@ -1179,16 +1179,16 @@ private lemma part3_second_moment {M N : ℕ} (hM : 0 < M)
   have hU' : (U : Matrix (Fin M) (Fin M) ℂ)ᴴ * (U : Matrix (Fin M) (Fin M) ℂ) = 1 :=
     mem_unitaryGroup_iff'.mp U.2
   have hquad_eq : ∀ ω : (Fin M × Fin N × Bool) → ℝ,
-      quadForm A ω = quadForm DA (unitaryEquiv U (1 : unitaryGroup (Fin N) ℂ) ω) := by
+      quadForm A ω = quadForm DA (q6 U (1 : unitaryGroup (Fin N) ℂ) ω) := by
     intro ω
     have h1 : ((1 : unitaryGroup (Fin N) ℂ) : Matrix (Fin N) (Fin N) ℂ) = 1 := rfl
-    simp only [quadForm, complexGaussMat_unitaryEquiv, h1, Matrix.mul_one]
+    simp only [quadForm, q10, h1, Matrix.mul_one]
     rw [hAspec]
     simp only [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, Matrix.mul_assoc]
   have hred : ∫ ω, ((quadForm A ω * quadForm A ω).trace.re) ∂stdRealGaussian M N =
       ∫ ω, ((quadForm DA ω * quadForm DA ω).trace.re) ∂stdRealGaussian M N := by
     simp_rw [hquad_eq]
-    exact integral_comp_unitaryEquiv U (1 : unitaryGroup (Fin N) ℂ)
+    exact q12 U (1 : unitaryGroup (Fin N) ℂ)
       (fun ω => (quadForm DA ω * quadForm DA ω).trace.re)
   rw [hred]
   have hMpos : (0 : ℝ) < 2 * (M : ℝ) := by positivity
@@ -1240,7 +1240,7 @@ private lemma part3_second_moment {M N : ℕ} (hM : 0 < M)
   simp_rw [hexpand]
   rw [integral_finsetSum _ fun r _ => integrable_finsetSum _ fun s _ =>
     integrable_finsetSum _ fun k _ => integrable_finsetSum _ fun l _ =>
-      (integral_Z4_re k l r s).1.const_mul _]
+      (q9 k l r s).1.const_mul _]
   have hsum_eval : ∀ r s : Fin N,
       ∫ ω, ∑ k : Fin M, ∑ l : Fin M,
         (lam k * lam l / (4 * (M : ℝ) ^ 2)) *
@@ -1254,11 +1254,11 @@ private lemma part3_second_moment {M N : ℕ} (hM : 0 < M)
           (if k = l then (if r = s then 8 else 4) else (if r = s then 4 else 0)) := by
     intro r s
     rw [integral_finsetSum _ fun k _ => integrable_finsetSum _ fun l _ =>
-      (integral_Z4_re k l r s).1.const_mul _]
+      (q9 k l r s).1.const_mul _]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [integral_finsetSum _ fun l _ => (integral_Z4_re k l r s).1.const_mul _]
+    rw [integral_finsetSum _ fun l _ => (q9 k l r s).1.const_mul _]
     refine Finset.sum_congr rfl fun l _ => ?_
-    rw [integral_const_mul, (integral_Z4_re k l r s).2]
+    rw [integral_const_mul, (q9 k l r s).2]
   have hinner_r : ∀ r : Fin N,
       ∫ ω, ∑ s : Fin N, ∑ k : Fin M, ∑ l : Fin M,
         (lam k * lam l / (4 * (M : ℝ) ^ 2)) *
@@ -1272,7 +1272,7 @@ private lemma part3_second_moment {M N : ℕ} (hM : 0 < M)
           (if k = l then (if r = s then 8 else 4) else (if r = s then 4 else 0)) := by
     intro r
     rw [integral_finsetSum _ fun s _ => integrable_finsetSum _ fun k _ =>
-      integrable_finsetSum _ fun l _ => (integral_Z4_re k l r s).1.const_mul _]
+      integrable_finsetSum _ fun l _ => (q9 k l r s).1.const_mul _]
     exact Finset.sum_congr rfl fun s _ => hsum_eval r s
   simp_rw [hinner_r]
   have hsplit : ∀ (r s : Fin N) (k l : Fin M),
@@ -1328,7 +1328,7 @@ end Part3_Moments
 
 section Part4_Dichotomy
 
-private lemma hasDerivAt_neg_log_one_sub (a t : ℝ) (hpos : 0 < 1 - a * t) :
+lemma q13 (a t : ℝ) (hpos : 0 < 1 - a * t) :
     HasDerivAt (fun s : ℝ => -Real.log (1 - a * s)) (a * (1 - a * t)⁻¹) t := by
   have hlin : HasDerivAt (fun s : ℝ => 1 - a * s) (-a) t := by
     have h1 : HasDerivAt (fun s : ℝ => a * s) a t := by simpa using (hasDerivAt_id t).const_mul a
@@ -1337,7 +1337,7 @@ private lemma hasDerivAt_neg_log_one_sub (a t : ℝ) (hpos : 0 < 1 - a * t) :
     hlin.log hpos.ne'
   exact hlog.neg.congr_deriv (by field_simp [hpos.ne'])
 
-private lemma hasDerivAt_inv_one_sub (a t : ℝ) (hpos : 0 < 1 - a * t) :
+lemma q17 (a t : ℝ) (hpos : 0 < 1 - a * t) :
     HasDerivAt (fun s : ℝ => a * (1 - a * s)⁻¹) (a ^ 2 * ((1 - a * t) ^ 2)⁻¹) t := by
   have hlin : HasDerivAt (fun s : ℝ => 1 - a * s) (-a) t := by
     have h1 : HasDerivAt (fun s : ℝ => a * s) a t := by simpa using (hasDerivAt_id t).const_mul a
@@ -1345,7 +1345,7 @@ private lemma hasDerivAt_inv_one_sub (a t : ℝ) (hpos : 0 < 1 - a * t) :
   have hinv := (hlin.inv hpos.ne').const_mul a
   exact hinv.congr_deriv (by field_simp [hpos.ne'])
 
-private lemma hasDerivAt_inv_sq_one_sub (a t : ℝ) (hpos : 0 < 1 - a * t) :
+lemma q14 (a t : ℝ) (hpos : 0 < 1 - a * t) :
     HasDerivAt (fun s : ℝ => a ^ 2 * ((1 - a * s) ^ 2)⁻¹)
       (2 * a ^ 3 * ((1 - a * t) ^ 3)⁻¹) t := by
   have hlin : HasDerivAt (fun s : ℝ => 1 - a * s) (-a) t := by
@@ -1357,7 +1357,7 @@ private lemma hasDerivAt_inv_sq_one_sub (a t : ℝ) (hpos : 0 < 1 - a * t) :
   have hinv := (hsq.inv (pow_ne_zero 2 hpos.ne')).const_mul (a ^ 2)
   exact hinv.congr_deriv (by field_simp [hpos.ne'])
 
-private theorem part4 (M : ℕ) (hM : 0 < M)
+theorem q37 (M : ℕ) (hM : 0 < M)
     (A : Matrix (Fin M) (Fin M) ℂ) (hA : A.PosSemidef)
     (hdist : ∃ k₁ k₂ : Fin M,
       0 < hA.isHermitian.eigenvalues k₁ ∧
@@ -1435,12 +1435,12 @@ private theorem part4 (M : ℕ) (hM : 0 < M)
   have hF1 : deriv F =ᶠ[𝓝 (0 : ℝ)] F1 := by
     filter_upwards [hmem] with t ht
     have hd : HasDerivAt F (F1 t) t :=
-      HasDerivAt.fun_sum fun k _ => hasDerivAt_neg_log_one_sub (a k) t (hpos_a k t ht)
+      HasDerivAt.fun_sum fun k _ => q13 (a k) t (hpos_a k t ht)
     exact hd.deriv
   have hG1 : deriv G =ᶠ[𝓝 (0 : ℝ)] G1 := by
     filter_upwards [hmem] with t ht
     have hd : HasDerivAt G (G1 t) t :=
-      (hasDerivAt_neg_log_one_sub σ t (hpos_σ t ht)).const_mul r
+      (q13 σ t (hpos_σ t ht)).const_mul r
     exact hd.deriv
   have h1eq : F1 =ᶠ[𝓝 (0 : ℝ)] G1 := hF1.symm.trans (hFG.deriv.trans hG1)
   -- 2nd derivatives
@@ -1449,19 +1449,19 @@ private theorem part4 (M : ℕ) (hM : 0 < M)
   have hF2 : deriv F1 =ᶠ[𝓝 (0 : ℝ)] F2 := by
     filter_upwards [hmem] with t ht
     have hd : HasDerivAt F1 (F2 t) t :=
-      HasDerivAt.fun_sum fun k _ => hasDerivAt_inv_one_sub (a k) t (hpos_a k t ht)
+      HasDerivAt.fun_sum fun k _ => q17 (a k) t (hpos_a k t ht)
     exact hd.deriv
   have hG2 : deriv G1 =ᶠ[𝓝 (0 : ℝ)] G2 := by
     filter_upwards [hmem] with t ht
     have hd : HasDerivAt G1 (G2 t) t :=
-      (hasDerivAt_inv_one_sub σ t (hpos_σ t ht)).const_mul r
+      (q17 σ t (hpos_σ t ht)).const_mul r
     exact hd.deriv
   have h2eq : F2 =ᶠ[𝓝 (0 : ℝ)] G2 := hF2.symm.trans (h1eq.deriv.trans hG2)
   -- 3rd derivatives at 0
   have hF3 : HasDerivAt F2 (∑ k : Fin M, 2 * a k ^ 3 * ((1 - a k * 0) ^ 3)⁻¹) 0 :=
-    HasDerivAt.fun_sum fun k _ => hasDerivAt_inv_sq_one_sub (a k) 0 (by simp)
+    HasDerivAt.fun_sum fun k _ => q14 (a k) 0 (by simp)
   have hG3 : HasDerivAt G2 (r * (2 * σ ^ 3 * ((1 - σ * 0) ^ 3)⁻¹)) 0 :=
-    (hasDerivAt_inv_sq_one_sub σ 0 (by simp)).const_mul r
+    (q14 σ 0 (by simp)).const_mul r
   have hS1 : ∑ k : Fin M, a k = r * σ := by
     have h0 := h1eq.eq_of_nhds
     simpa [F1, G1] using h0
@@ -1544,7 +1544,7 @@ theorem solution_main :
           ∀ t : ℝ, |t| < δ →
             (∏ k : Fin M, (1 - hA.isHermitian.eigenvalues k * t / (M : ℝ))⁻¹) =
               (1 - σ * t) ^ (-r)) :=
-  ⟨part1, part2, fun _ _ hM _ A hA => ⟨part3_mean hM A, part3_second_moment hM A hA⟩, part4⟩
+  ⟨q35, q36, fun _ _ hM _ A hA => ⟨q34 hM A, q31 hM A hA⟩, q37⟩
 
 end OMA.P_mo_273938
 

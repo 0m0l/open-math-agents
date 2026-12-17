@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a299438
-import Mathlib
 
 /-!
 # OEIS A299438: for every n >= 1 some positive length k admits no k numbers in [1..n] with product equal to sum (so a(n) > 0)
@@ -26,29 +25,23 @@ def count {n k : ℕ} (w : Fin k → Fin n) (i : Fin n) : ℕ :=
 def exponent {n k : ℕ} (w : Fin k → Fin n) (i : Fin n) : ℕ :=
   if i.val = 0 then 0 else count w i
 
-lemma product_counts {n k : ℕ} (w : Fin k → Fin n) :
-    ∏ i : Fin n, (i.val + 1) ^ count w i = ∏ j, ((w j).val + 1) := by
-  simpa [count] using
-    (Finset.prod_fiberwise' Finset.univ w (fun i : Fin n => i.val + 1))
-
-lemma sum_counts {n k : ℕ} (w : Fin k → Fin n) :
-    ∑ i : Fin n, i.val * count w i = ∑ j, (w j).val := by
-  simpa [count, Nat.mul_comm] using
-    (Finset.sum_fiberwise' Finset.univ w (fun i : Fin n => i.val))
-
 lemma product_exponents {n k : ℕ} (w : Fin k → Fin n) :
     ∏ i : Fin n, (i.val + 1) ^ exponent w i = ∏ j, ((w j).val + 1) := by
-  rw [← product_counts w]
-  apply Finset.prod_congr rfl
-  intro i hi
-  by_cases h : i.val = 0 <;> simp [exponent, h]
+  calc
+    _ = ∏ i : Fin n, (i.val + 1) ^ count w i :=
+      Finset.prod_congr rfl fun i _ => by
+        by_cases h : i.val = 0 <;> simp [exponent, h]
+    _ = _ := by simpa [count] using
+      Finset.prod_fiberwise' Finset.univ w (fun i : Fin n => i.val + 1)
 
 lemma sum_exponents {n k : ℕ} (w : Fin k → Fin n) :
     ∑ i : Fin n, i.val * exponent w i = ∑ j, (w j).val := by
-  rw [← sum_counts w]
-  apply Finset.sum_congr rfl
-  intro i hi
-  by_cases h : i.val = 0 <;> simp [exponent, h]
+  calc
+    _ = ∑ i : Fin n, i.val * count w i :=
+      Finset.sum_congr rfl fun i _ => by
+        by_cases h : i.val = 0 <;> simp [exponent, h]
+    _ = _ := by simpa [count, Nat.mul_comm] using
+      Finset.sum_fiberwise' Finset.univ w (fun i : Fin n => i.val)
 
 lemma bounded_tuple {n k L : ℕ} (hrep : Represents n k)
     (hbound : n * k ≤ 2 ^ L) :
@@ -58,9 +51,7 @@ lemma bounded_tuple {n k L : ℕ} (hrep : Represents n k)
   classical
   obtain ⟨v, hv, hp⟩ := hrep
   let w : Fin k → Fin n := fun j => ⟨v j - 1, by have := hv j; omega⟩
-  have hw (j : Fin k) : (w j).val + 1 = v j := by
-    dsimp [w]
-    exact Nat.sub_add_cancel (hv j).1
+  have hw (j : Fin k) : (w j).val + 1 = v j := Nat.sub_add_cancel (hv j).1
   have heq : ∏ i : Fin n, (i.val + 1) ^ exponent w i =
       k + ∑ i : Fin n, i.val * exponent w i := by
     rw [product_exponents, sum_exponents]
@@ -85,11 +76,10 @@ lemma bounded_tuple {n k L : ℕ} (hrep : Represents n k)
           Nat.pow_le_pow_left (by omega) _
         _ ≤ ∏ j : Fin n, (j.val + 1) ^ exponent w j := by
           apply Finset.single_le_prod' _ (Finset.mem_univ i)
-          intro j hj
-          have hpos : 0 < (j.val + 1) ^ exponent w j := pow_pos (by omega) _
-          omega
+          intro j _
+          exact one_le_pow₀ (Nat.succ_pos j.val)
         _ ≤ 2 ^ L := hprod
-  exact ⟨fun i => ⟨exponent w i, by have := he_bound i; omega⟩, heq⟩
+  exact ⟨fun i => ⟨exponent w i, by exact Nat.lt_succ_of_le (he_bound i)⟩, heq⟩
 
 -- Use K = 2^(4*(n+1)^2) and L = 4*(n+1)^2+n, allowing n coordinates.
 lemma tuple_card_bound (n : ℕ) :
@@ -111,6 +101,8 @@ lemma tuple_card_bound (n : ℕ) :
 
 end OMA.A299438Proof
 
+open OMA.A299438Proof
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a299438.main := by
   classical
   intro n hn
@@ -123,7 +115,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a299438.main := by
       n * (j.val + 1) ≤ n * K := Nat.mul_le_mul_left n (by omega)
       _ ≤ 2 ^ n * K := Nat.mul_le_mul_right K (Nat.le_of_lt Nat.lt_two_pow_self)
       _ = 2 ^ L := by simp [K, L, pow_add, Nat.mul_comm]
-  have ht (j : Fin K) := OMA.A299438Proof.bounded_tuple (h (j.val + 1) (by omega)) (hbound j)
+  have ht (j : Fin K) := bounded_tuple (h (j.val + 1) (by omega)) (hbound j)
   choose e he using ht
   have hinj : Function.Injective e := by
     intro a b hab
@@ -134,6 +126,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a299438.main := by
     omega
   have hcard : K ≤ (L + 1) ^ n := by
     simpa using Fintype.card_le_of_injective e hinj
-  have hlt : (L + 1) ^ n < K := OMA.A299438Proof.tuple_card_bound n
-  omega
+  exact (Nat.not_lt_of_ge hcard) (tuple_card_bound n)
 

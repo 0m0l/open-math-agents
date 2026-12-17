@@ -14,21 +14,21 @@ open OMA.S_oeis_a367052
 open scoped Classical
 
 /-- Build the `{0, 1}`-matrix from a chosen loop vertex `v` and a DAG `R`. -/
-noncomputable def matOf {n : ℕ} (v : Fin n) (R : Fin n → Fin n → Prop) :
+noncomputable def Q2 {n : ℕ} (v : Fin n) (R : Fin n → Fin n → Prop) :
     Matrix (Fin n) (Fin n) ℚ :=
   Matrix.of fun i j => if (i = v ∧ j = v) ∨ R i j then 1 else 0
 
-lemma matOf_zero_one {n : ℕ} (v : Fin n) (R : Fin n → Fin n → Prop) (i j : Fin n) :
-    matOf v R i j = 0 ∨ matOf v R i j = 1 := by
-  dsimp [matOf]
+lemma Q5 {n : ℕ} (v : Fin n) (R : Fin n → Fin n → Prop) (i j : Fin n) :
+    Q2 v R i j = 0 ∨ Q2 v R i j = 1 := by
+  dsimp [Q2]
   split_ifs <;> simp
 
-lemma matOf_charpoly {n : ℕ} (hn : 1 ≤ n) (v : Fin n)
+lemma Q6 {n : ℕ} (hn : 1 ≤ n) (v : Fin n)
     {R : Fin n → Fin n → Prop} (hR : isDAG R) :
-    (matOf v R).charpoly = Polynomial.X ^ n - Polynomial.X ^ (n - 1) := by
+    (Q2 v R).charpoly = Polynomial.X ^ n - Polynomial.X ^ (n - 1) := by
   -- Define `depth u = |{x | TransGen R x u}|` and injective `b u = n * depth u + u.val`.
   let depth : Fin n → ℕ := fun u => (Finset.univ.filter (fun x => Relation.TransGen R x u)).card
-  have hdepth_mono : ∀ {u w : Fin n}, R u w → depth u < depth w := by
+  have v0 : ∀ {u w : Fin n}, R u w → depth u < depth w := by
     intro u w huw
     refine Finset.card_lt_card ?_
     rw [Finset.ssubset_iff_subset_ne]
@@ -40,7 +40,7 @@ lemma matOf_charpoly {n : ℕ} (hn : 1 ≤ n) (v : Fin n)
       rw [← heq, Finset.mem_filter] at hmem
       exact hR u hmem.2
   let b : Fin n → ℕ := fun u => n * depth u + u.val
-  have hb_inj : Function.Injective b := by
+  have v1 : Function.Injective b := by
     intro u w h
     dsimp [b] at h
     have hu := u.isLt; have hw := w.isLt
@@ -49,50 +49,50 @@ lemma matOf_charpoly {n : ℕ} (hn : 1 ≤ n) (v : Fin n)
       simp only [Nat.mul_add_mod, Nat.mod_eq_of_lt hu, Nat.mod_eq_of_lt hw] at hmod
       omega
     omega
-  have hbt : (matOf v R).charmatrix.BlockTriangular b := by
+  have hbt : (Q2 v R).charmatrix.BlockTriangular b := by
     intro i j hji
     have hij : i ≠ j := fun h => by simp_all
     have hnR : ¬ R i j := by
       intro hRij
-      have hdl := hdepth_mono hRij
+      have hdl := v0 hRij
       have hi := i.isLt
       have hbi_lt : b i < b j := by dsimp [b]; nlinarith
       omega
-    have hA0 : matOf v R i j = 0 := by
-      dsimp [matOf]
+    have hA0 : Q2 v R i j = 0 := by
+      dsimp [Q2]
       grind
     simp [hij, hA0]
   rw [Matrix.charpoly, hbt.det]
-  have hprod : ∏ k ∈ Finset.univ.image b,
-      ((matOf v R).charmatrix.toSquareBlock b k).det =
-      ∏ u : Fin n, (Polynomial.X - Polynomial.C (matOf v R u u)) := by
-    rw [Finset.prod_image (fun x _ y _ h => hb_inj h)]
+  have v12 : ∏ k ∈ Finset.univ.image b,
+      ((Q2 v R).charmatrix.toSquareBlock b k).det =
+      ∏ u : Fin n, (Polynomial.X - Polynomial.C (Q2 v R u u)) := by
+    rw [Finset.prod_image (fun x _ y _ h => v1 h)]
     refine Finset.prod_congr rfl (fun u _ => ?_)
     have : Unique {i : Fin n // b i = b u} :=
       { default := ⟨u, rfl⟩
-        uniq := fun ⟨i, hi⟩ => Subtype.ext (hb_inj hi) }
+        uniq := fun ⟨i, hi⟩ => Subtype.ext (v1 hi) }
     rw [Matrix.det_unique]
     have hdef : (default : {i : Fin n // b i = b u}).1 = u :=
-      hb_inj (default : {i : Fin n // b i = b u}).2
+      v1 (default : {i : Fin n // b i = b u}).2
     simp [Matrix.toSquareBlock, Matrix.toSquareBlockProp, Matrix.charmatrix, hdef]
-  rw [hprod]
-  have hdiag : ∀ u : Fin n, matOf v R u u = if u = v then 1 else 0 := by
+  rw [v12]
+  have v5 : ∀ u : Fin n, Q2 v R u u = if u = v then 1 else 0 := by
     intro u
-    dsimp [matOf]
+    dsimp [Q2]
     grind
-  have hsplit := Finset.mul_prod_erase Finset.univ (fun u : Fin n => Polynomial.X - Polynomial.C (matOf v R u u)) (Finset.mem_univ v)
-  rw [← hsplit, hdiag v, if_pos rfl, map_one]
-  have herase : ∏ u ∈ Finset.univ.erase v, (Polynomial.X - Polynomial.C (matOf v R u u)) =
+  have v9 := Finset.mul_prod_erase Finset.univ (fun u : Fin n => Polynomial.X - Polynomial.C (Q2 v R u u)) (Finset.mem_univ v)
+  rw [← v9, v5 v, if_pos rfl, map_one]
+  have v8 : ∏ u ∈ Finset.univ.erase v, (Polynomial.X - Polynomial.C (Q2 v R u u)) =
       Polynomial.X ^ (n - 1) := by
-    have hcongr : ∏ u ∈ Finset.univ.erase v, (Polynomial.X - Polynomial.C (matOf v R u u)) =
+    have v10 : ∏ u ∈ Finset.univ.erase v, (Polynomial.X - Polynomial.C (Q2 v R u u)) =
         ∏ _u ∈ Finset.univ.erase v, (Polynomial.X : Polynomial ℚ) := by
       refine Finset.prod_congr rfl (fun u hu => ?_)
       have huv : u ≠ v := (Finset.mem_erase.mp hu).1
-      rw [hdiag u, if_neg huv, map_zero, sub_zero]
-    rw [hcongr, Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_fin]
-  rw [herase, sub_mul, one_mul, ← pow_succ', Nat.sub_add_cancel hn]
+      rw [v5 u, if_neg huv, map_zero, sub_zero]
+    rw [v10, Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_fin]
+  rw [v8, sub_mul, one_mul, ← pow_succ', Nat.sub_add_cancel hn]
 
-lemma trace_pow_eq_one {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
+lemma Q3 {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
     (hcp : A.charpoly = Polynomial.X ^ n - Polynomial.X ^ (n - 1)) :
     ∀ k : ℕ, 1 ≤ k → (A ^ k).trace = 1 := by
   have hch : A ^ n = A ^ (n - 1) := by
@@ -114,11 +114,11 @@ lemma trace_pow_eq_one {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
       dsimp [P]; rw [← pow_succ', Nat.sub_add_cancel hn]; exact hch
     have hPA : P * A = P := by
       dsimp [P]; rw [← pow_succ, Nat.sub_add_cancel hn]; exact hch
-    have hApow_P : ∀ m : ℕ, A ^ m * P = P := by
+    have v4 : ∀ m : ℕ, A ^ m * P = P := by
       intro m; induction m with
       | zero => simp
       | succ m ih => rw [pow_succ, mul_assoc, hAP, ih]
-    have hPP : P * P = P := hApow_P (n - 1)
+    have hPP : P * P = P := v4 (n - 1)
     have hPQ : P * Q = 0 := by dsimp [Q]; rw [mul_sub, hPA, hPP, sub_self]
     have hQP : Q * P = 0 := by dsimp [Q]; rw [sub_mul, hAP, hPP, sub_self]
     have hQkp : ∀ k : ℕ, 1 ≤ k → Q ^ k * P = 0 := by
@@ -139,20 +139,20 @@ lemma trace_pow_eq_one {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
         · rw [pow_succ, ih hkpos, pow_succ, show A = P + Q by dsimp [Q]; abel]
           rw [add_mul, mul_add, mul_add, hPP, hPQ, hQkp k hkpos]
           simp
-    have hQnil : IsNilpotent Q := by
+    have v6 : IsNilpotent Q := by
       refine ⟨n - 1, ?_⟩
       grind
-    have hnil_tr : ∀ N : Matrix (Fin n) (Fin n) ℚ, IsNilpotent N → N.trace = 0 := by
+    have v3 : ∀ N : Matrix (Fin n) (Fin n) ℚ, IsNilpotent N → N.trace = 0 := by
       intro N ⟨m, hm⟩
       have hlin : IsNilpotent (Matrix.toLin' N) := by
         refine ⟨m, ?_⟩
         have hpow : ∀ r, (Matrix.toLin' N) ^ r = Matrix.toLin' (N ^ r) := by simp
         grind
-      have htr_nil := LinearMap.isNilpotent_trace_of_isNilpotent hlin
-      have htr_eq : LinearMap.trace ℚ (Fin n → ℚ) (Matrix.toLin' N) = N.trace := by simp
-      rw [htr_eq] at htr_nil
-      exact htr_nil.eq_zero
-    have htrQ : Q.trace = 0 := hnil_tr Q hQnil
+      have v2 := LinearMap.isNilpotent_trace_of_isNilpotent hlin
+      have v7 : LinearMap.trace ℚ (Fin n → ℚ) (Matrix.toLin' N) = N.trace := by simp
+      rw [v7] at v2
+      exact v2.eq_zero
+    have htrQ : Q.trace = 0 := v3 Q v6
     have htrP : P.trace = 1 := by
       have h := hQk 1 le_rfl
       rw [pow_one, pow_one] at h
@@ -160,9 +160,9 @@ lemma trace_pow_eq_one {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
       rw [Matrix.trace_add, htrA, htrQ, add_zero] at htr
       grind
     intro k hk
-    rw [hQk k hk, Matrix.trace_add, htrP, hnil_tr (Q ^ k) (hQnil.pow_of_pos (by omega)), add_zero]
+    rw [hQk k hk, Matrix.trace_add, htrP, v3 (Q ^ k) (v6.pow_of_pos (by omega)), add_zero]
 
-lemma pow_nonneg_of_nonneg {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
+lemma Q1 {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
     (hnn : ∀ i j, 0 ≤ A i j) : ∀ k i j, 0 ≤ (A ^ k) i j := by
   intro k
   induction k with
@@ -174,7 +174,7 @@ lemma pow_nonneg_of_nonneg {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
     rw [pow_succ, Matrix.mul_apply]
     exact Finset.sum_nonneg (fun u _ => mul_nonneg (ih i u) (hnn u j))
 
-lemma pow_diag_ge {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
+lemma Q8 {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
     (hnn : ∀ i j, 0 ≤ A i j) (v : Fin n) (hv : A v v = 1) :
     ∀ k, 1 ≤ (A ^ k) v v := by
   intro k
@@ -185,9 +185,9 @@ lemma pow_diag_ge {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
     calc (1 : ℚ) = (1 : ℚ) * 1 := by norm_num
       _ ≤ (A ^ k) v v * A v v := by rw [hv]; linarith
       _ ≤ ∑ u : Fin n, (A ^ k) v u * A u v :=
-          Finset.single_le_sum (fun u _ => mul_nonneg (pow_nonneg_of_nonneg hnn k v u) (hnn u v)) (Finset.mem_univ v)
+          Finset.single_le_sum (fun u _ => mul_nonneg (Q1 hnn k v u) (hnn u v)) (Finset.mem_univ v)
 
-lemma path_gives_pow_ge_one {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
+lemma Q4 {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
     (hnn : ∀ i j, 0 ≤ A i j) {R : Fin n → Fin n → Prop}
     (hRA : ∀ i j, R i j → A i j = 1) {u w : Fin n} (h : Relation.TransGen R u w) :
     ∃ k ≥ 1, 1 ≤ (A ^ k) u w := by
@@ -201,12 +201,12 @@ lemma path_gives_pow_ge_one {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
     calc (1 : ℚ) = 1 * 1 := by norm_num
       _ ≤ (A ^ k) u _ * A _ _ := by rw [hRA _ _ hr]; linarith
       _ ≤ ∑ x : Fin n, (A ^ k) u x * A x _ :=
-          Finset.single_le_sum (fun x _ => mul_nonneg (pow_nonneg_of_nonneg hnn k u x) (hnn x _)) (Finset.mem_univ _)
+          Finset.single_le_sum (fun x _ => mul_nonneg (Q1 hnn k u x) (hnn x _)) (Finset.mem_univ _)
 
-lemma target_unique_diag {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
+lemma Q0 {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
     (hA : isTargetMatrix A) : ∃! v : Fin n, A v v = 1 := by
   have htr1 : A.trace = 1 := by
-    have := trace_pow_eq_one hn hA.2 1 le_rfl
+    have := Q3 hn hA.2 1 le_rfl
     grind
   have hnn : ∀ i j, 0 ≤ A i j := fun i j => by rcases hA.1 i j with h | h <;> linarith
   have hex : ∃ v : Fin n, A v v = 1 := by
@@ -226,28 +226,28 @@ lemma target_unique_diag {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) �
     grind
   linarith
 
-lemma target_isDAG {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
+lemma Q7 {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
     (hA : isTargetMatrix A) : isDAG (fun i j => i ≠ j ∧ A i j = 1) := by
   intro u hcyc
   have hnn : ∀ i j, 0 ≤ A i j := fun i j => by rcases hA.1 i j with h | h <;> linarith
-  obtain ⟨v, hv, _⟩ := target_unique_diag hn hA
+  obtain ⟨v, hv, _⟩ := Q0 hn hA
   -- Find a vertex `w ≠ v` on the cycle `hcyc : TransGen R u u`!
   set R : Fin n → Fin n → Prop := fun i j => i ≠ j ∧ A i j = 1
-  have hw_cyc : ∃ w : Fin n, w ≠ v ∧ Relation.TransGen R w w := by
-    have hrt_t : ∀ {a b c : Fin n}, Relation.ReflTransGen R a b → R b c → Relation.TransGen R a c := by grind
+  have v11 : ∃ w : Fin n, w ≠ v ∧ Relation.TransGen R w w := by
+    have v13 : ∀ {a b c : Fin n}, Relation.ReflTransGen R a b → R b c → Relation.TransGen R a c := by grind
     by_cases huv : u = v
     · subst huv
       rcases Relation.TransGen.head'_iff.mp hcyc with ⟨w, huw, hwu⟩
-      exact ⟨w, huw.1.symm, hrt_t hwu huw⟩
+      exact ⟨w, huw.1.symm, v13 hwu huw⟩
     · exact ⟨u, huv, hcyc⟩
-  obtain ⟨w, hwv, hww⟩ := hw_cyc
-  obtain ⟨k, hk, hkw⟩ := path_gives_pow_ge_one hnn (fun _ _ h => h.2) hww
-  have hkv : 1 ≤ (A ^ k) v v := pow_diag_ge hnn v hv k
-  have htr1 : (A ^ k).trace = 1 := trace_pow_eq_one hn hA.2 k hk
+  obtain ⟨w, hwv, hww⟩ := v11
+  obtain ⟨k, hk, hkw⟩ := Q4 hnn (fun _ _ h => h.2) hww
+  have hkv : 1 ≤ (A ^ k) v v := Q8 hnn v hv k
+  have htr1 : (A ^ k).trace = 1 := Q3 hn hA.2 k hk
   have hge2 : 2 ≤ (A ^ k).trace := by
     have hsum := Finset.add_sum_erase Finset.univ (fun i : Fin n => (A ^ k) i i) (Finset.mem_univ v)
     have hmem : w ∈ Finset.univ.erase v := Finset.mem_erase.mpr ⟨hwv, Finset.mem_univ w⟩
-    have hle := Finset.single_le_sum (fun i _ => pow_nonneg_of_nonneg hnn k i i) hmem
+    have hle := Finset.single_le_sum (fun i _ => Q1 hnn k i i) hmem
     change (2 : ℚ) ≤ ∑ i : Fin n, (A ^ k) i i
     grind
   linarith
@@ -258,18 +258,18 @@ lemma prove_a367052 (n : ℕ) (hn : 1 ≤ n) :
   have heq : {A : Matrix (Fin n) (Fin n) ℚ // isTargetMatrix A} ≃
       Fin n × {R : Fin n → Fin n → Prop // isDAG R} :=
     { toFun := fun ⟨A, hA⟩ =>
-        ⟨(target_unique_diag hn hA).choose, ⟨fun i j => i ≠ j ∧ A i j = 1, target_isDAG hn hA⟩⟩
+        ⟨(Q0 hn hA).choose, ⟨fun i j => i ≠ j ∧ A i j = 1, Q7 hn hA⟩⟩
       invFun := fun ⟨v, ⟨R, hR⟩⟩ =>
-        ⟨matOf v R, ⟨matOf_zero_one v R, matOf_charpoly hn v hR⟩⟩
+        ⟨Q2 v R, ⟨Q5 v R, Q6 hn v hR⟩⟩
       left_inv := by
         rintro ⟨A, hA⟩
         apply Subtype.ext
         ext i j
-        have hv := (target_unique_diag hn hA).choose_spec
-        dsimp [matOf]
+        have hv := (Q0 hn hA).choose_spec
+        dsimp [Q2]
         by_cases hij : i = j
         · subst hij
-          by_cases hiv : i = (target_unique_diag hn hA).choose
+          by_cases hiv : i = (Q0 hn hA).choose
           · subst hiv; simp [hv.1]
           · have h0 : A i i = 0 := (hA.1 i i).resolve_right (fun h1 => hiv (hv.2 i h1))
             simp [hiv, h0]
@@ -278,14 +278,14 @@ lemma prove_a367052 (n : ℕ) (hn : 1 ≤ n) :
           · grind
       right_inv := by
         rintro ⟨v, ⟨R, hR⟩⟩
-        have hmat : isTargetMatrix (matOf v R) := ⟨matOf_zero_one v R, matOf_charpoly hn v hR⟩
-        have hv_eq : (target_unique_diag hn hmat).choose = v := by
-          have hv1 : matOf v R v v = 1 := by dsimp [matOf]; simp
+        have hmat : isTargetMatrix (Q2 v R) := ⟨Q5 v R, Q6 hn v hR⟩
+        have v14 : (Q0 hn hmat).choose = v := by
+          have hv1 : Q2 v R v v = 1 := by dsimp [Q2]; simp
           grind
-        refine Prod.ext hv_eq ?_
+        refine Prod.ext v14 ?_
         apply Subtype.ext
         ext i j
-        dsimp [matOf]
+        dsimp [Q2]
         have hnr : ∀ x, ¬ R x x := fun x h => hR x (Relation.TransGen.single h)
         by_cases hij : i = j
         · subst hij; simp [hnr i]

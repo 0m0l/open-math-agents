@@ -946,35 +946,9 @@ def table1 : List (List ℕ) := [
 def tab1 (u t : ℤ) : ℕ :=
   (table1.getD (u+1).toNat []).getD (t+4).toNat 0
 
-set_option maxHeartbeats 10000000 in
-private theorem table1_rows :
-    ((rangeInt (-4) 4).all fun t => decide (tab1 (-1) t = base 1 (-1) t)) = true ∧
-    ((rangeInt (-4) 4).all fun t => decide (tab1 (0) t = base 1 (0) t)) = true ∧
-    ((rangeInt (-4) 4).all fun t => decide (tab1 (1) t = base 1 (1) t)) = true := by
-  refine ⟨?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
 private theorem table1_correct :
     ∀ u ∈ Finset.Icc (-1 : ℤ) 1, ∀ t ∈ Finset.Icc (-4 : ℤ) 4,
-      tab1 u t = base 1 u t := by
-  intro u hu t ht
-  simp only [Finset.mem_Icc] at hu ht
-  have htlist : t ∈ rangeInt (-4) 4 := by
-    have hp : (0 : ℤ) ≤ t + 4 := by omega
-    have hcast := Int.toNat_of_nonneg hp
-    simp only [rangeInt, show ¬(4 : ℤ) < -4 by omega, ↓reduceIte, List.mem_map, List.mem_range]
-    refine ⟨(t+4).toNat, ?_, ?_⟩
-    · norm_num
-      omega
-    · omega
-  obtain ⟨h0, h1, h2⟩ := table1_rows
-  obtain ⟨hu1, hu2⟩ := hu
-  interval_cases u
-  · exact of_decide_eq_true ((List.all_eq_true.mp h0) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h1) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h2) t htlist)
+      tab1 u t = base 1 u t  := by decide +kernel
 
 set_option maxHeartbeats 10000000 in
 private theorem cached1_value : cachedA 1 tab1 = 0 := by decide +kernel
@@ -994,41 +968,9 @@ def table2 : List (List ℕ) := [
 def tab2 (u t : ℤ) : ℕ :=
   (table2.getD (u+2).toNat []).getD (t+8).toNat 0
 
-set_option maxHeartbeats 10000000 in
-private theorem table2_rows :
-    ((rangeInt (-8) 8).all fun t => decide (tab2 (-2) t = base 2 (-2) t)) = true ∧
-    ((rangeInt (-8) 8).all fun t => decide (tab2 (-1) t = base 2 (-1) t)) = true ∧
-    ((rangeInt (-8) 8).all fun t => decide (tab2 (0) t = base 2 (0) t)) = true ∧
-    ((rangeInt (-8) 8).all fun t => decide (tab2 (1) t = base 2 (1) t)) = true ∧
-    ((rangeInt (-8) 8).all fun t => decide (tab2 (2) t = base 2 (2) t)) = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
 private theorem table2_correct :
     ∀ u ∈ Finset.Icc (-2 : ℤ) 2, ∀ t ∈ Finset.Icc (-8 : ℤ) 8,
-      tab2 u t = base 2 u t := by
-  intro u hu t ht
-  simp only [Finset.mem_Icc] at hu ht
-  have htlist : t ∈ rangeInt (-8) 8 := by
-    have hp : (0 : ℤ) ≤ t + 8 := by omega
-    have hcast := Int.toNat_of_nonneg hp
-    simp only [rangeInt, show ¬(8 : ℤ) < -8 by omega, ↓reduceIte, List.mem_map, List.mem_range]
-    refine ⟨(t+8).toNat, ?_, ?_⟩
-    · norm_num
-      omega
-    · omega
-  obtain ⟨h0, h1, h2, h3, h4⟩ := table2_rows
-  obtain ⟨hu1, hu2⟩ := hu
-  interval_cases u
-  · exact of_decide_eq_true ((List.all_eq_true.mp h0) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h1) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h2) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h3) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h4) t htlist)
+      tab2 u t = base 2 u t  := by decide +kernel
 
 set_option maxHeartbeats 10000000 in
 private theorem cached2_value : cachedA 2 tab2 = 1928 := by decide +kernel
@@ -1050,47 +992,9 @@ def table3 : List (List ℕ) := [
 def tab3 (u t : ℤ) : ℕ :=
   (table3.getD (u+3).toNat []).getD (t+12).toNat 0
 
-set_option maxHeartbeats 10000000 in
-private theorem table3_rows :
-    ((rangeInt (-12) 12).all fun t => decide (tab3 (-3) t = base 3 (-3) t)) = true ∧
-    ((rangeInt (-12) 12).all fun t => decide (tab3 (-2) t = base 3 (-2) t)) = true ∧
-    ((rangeInt (-12) 12).all fun t => decide (tab3 (-1) t = base 3 (-1) t)) = true ∧
-    ((rangeInt (-12) 12).all fun t => decide (tab3 (0) t = base 3 (0) t)) = true ∧
-    ((rangeInt (-12) 12).all fun t => decide (tab3 (1) t = base 3 (1) t)) = true ∧
-    ((rangeInt (-12) 12).all fun t => decide (tab3 (2) t = base 3 (2) t)) = true ∧
-    ((rangeInt (-12) 12).all fun t => decide (tab3 (3) t = base 3 (3) t)) = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
 private theorem table3_correct :
     ∀ u ∈ Finset.Icc (-3 : ℤ) 3, ∀ t ∈ Finset.Icc (-12 : ℤ) 12,
-      tab3 u t = base 3 u t := by
-  intro u hu t ht
-  simp only [Finset.mem_Icc] at hu ht
-  have htlist : t ∈ rangeInt (-12) 12 := by
-    have hp : (0 : ℤ) ≤ t + 12 := by omega
-    have hcast := Int.toNat_of_nonneg hp
-    simp only [rangeInt, show ¬(12 : ℤ) < -12 by omega, ↓reduceIte, List.mem_map, List.mem_range]
-    refine ⟨(t+12).toNat, ?_, ?_⟩
-    · norm_num
-      omega
-    · omega
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6⟩ := table3_rows
-  obtain ⟨hu1, hu2⟩ := hu
-  interval_cases u
-  · exact of_decide_eq_true ((List.all_eq_true.mp h0) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h1) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h2) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h3) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h4) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h5) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h6) t htlist)
+      tab3 u t = base 3 u t  := by decide +kernel
 
 set_option maxHeartbeats 10000000 in
 private theorem cached3_value : cachedA 3 tab3 = 50592 := by decide +kernel
@@ -1114,53 +1018,9 @@ def table4 : List (List ℕ) := [
 def tab4 (u t : ℤ) : ℕ :=
   (table4.getD (u+4).toNat []).getD (t+16).toNat 0
 
-set_option maxHeartbeats 10000000 in
-private theorem table4_rows :
-    ((rangeInt (-16) 16).all fun t => decide (tab4 (-4) t = base 4 (-4) t)) = true ∧
-    ((rangeInt (-16) 16).all fun t => decide (tab4 (-3) t = base 4 (-3) t)) = true ∧
-    ((rangeInt (-16) 16).all fun t => decide (tab4 (-2) t = base 4 (-2) t)) = true ∧
-    ((rangeInt (-16) 16).all fun t => decide (tab4 (-1) t = base 4 (-1) t)) = true ∧
-    ((rangeInt (-16) 16).all fun t => decide (tab4 (0) t = base 4 (0) t)) = true ∧
-    ((rangeInt (-16) 16).all fun t => decide (tab4 (1) t = base 4 (1) t)) = true ∧
-    ((rangeInt (-16) 16).all fun t => decide (tab4 (2) t = base 4 (2) t)) = true ∧
-    ((rangeInt (-16) 16).all fun t => decide (tab4 (3) t = base 4 (3) t)) = true ∧
-    ((rangeInt (-16) 16).all fun t => decide (tab4 (4) t = base 4 (4) t)) = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
 private theorem table4_correct :
     ∀ u ∈ Finset.Icc (-4 : ℤ) 4, ∀ t ∈ Finset.Icc (-16 : ℤ) 16,
-      tab4 u t = base 4 u t := by
-  intro u hu t ht
-  simp only [Finset.mem_Icc] at hu ht
-  have htlist : t ∈ rangeInt (-16) 16 := by
-    have hp : (0 : ℤ) ≤ t + 16 := by omega
-    have hcast := Int.toNat_of_nonneg hp
-    simp only [rangeInt, show ¬(16 : ℤ) < -16 by omega, ↓reduceIte, List.mem_map, List.mem_range]
-    refine ⟨(t+16).toNat, ?_, ?_⟩
-    · norm_num
-      omega
-    · omega
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩ := table4_rows
-  obtain ⟨hu1, hu2⟩ := hu
-  interval_cases u
-  · exact of_decide_eq_true ((List.all_eq_true.mp h0) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h1) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h2) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h3) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h4) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h5) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h6) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h7) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h8) t htlist)
+      tab4 u t = base 4 u t  := by decide +kernel
 
 set_option maxHeartbeats 10000000 in
 private theorem cached4_value : cachedA 4 tab4 = 473034 := by decide +kernel
@@ -1186,59 +1046,9 @@ def table5 : List (List ℕ) := [
 def tab5 (u t : ℤ) : ℕ :=
   (table5.getD (u+5).toNat []).getD (t+20).toNat 0
 
-set_option maxHeartbeats 10000000 in
-private theorem table5_rows :
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (-5) t = base 5 (-5) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (-4) t = base 5 (-4) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (-3) t = base 5 (-3) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (-2) t = base 5 (-2) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (-1) t = base 5 (-1) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (0) t = base 5 (0) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (1) t = base 5 (1) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (2) t = base 5 (2) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (3) t = base 5 (3) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (4) t = base 5 (4) t)) = true ∧
-    ((rangeInt (-20) 20).all fun t => decide (tab5 (5) t = base 5 (5) t)) = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
 private theorem table5_correct :
     ∀ u ∈ Finset.Icc (-5 : ℤ) 5, ∀ t ∈ Finset.Icc (-20 : ℤ) 20,
-      tab5 u t = base 5 u t := by
-  intro u hu t ht
-  simp only [Finset.mem_Icc] at hu ht
-  have htlist : t ∈ rangeInt (-20) 20 := by
-    have hp : (0 : ℤ) ≤ t + 20 := by omega
-    have hcast := Int.toNat_of_nonneg hp
-    simp only [rangeInt, show ¬(20 : ℤ) < -20 by omega, ↓reduceIte, List.mem_map, List.mem_range]
-    refine ⟨(t+20).toNat, ?_, ?_⟩
-    · norm_num
-      omega
-    · omega
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := table5_rows
-  obtain ⟨hu1, hu2⟩ := hu
-  interval_cases u
-  · exact of_decide_eq_true ((List.all_eq_true.mp h0) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h1) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h2) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h3) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h4) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h5) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h6) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h7) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h8) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h9) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h10) t htlist)
+      tab5 u t = base 5 u t  := by decide +kernel
 
 set_option maxHeartbeats 10000000 in
 private theorem cached5_value : cachedA 5 tab5 = 2591502 := by decide +kernel
@@ -1266,65 +1076,9 @@ def table6 : List (List ℕ) := [
 def tab6 (u t : ℤ) : ℕ :=
   (table6.getD (u+6).toNat []).getD (t+24).toNat 0
 
-set_option maxHeartbeats 10000000 in
-private theorem table6_rows :
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (-6) t = base 6 (-6) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (-5) t = base 6 (-5) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (-4) t = base 6 (-4) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (-3) t = base 6 (-3) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (-2) t = base 6 (-2) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (-1) t = base 6 (-1) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (0) t = base 6 (0) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (1) t = base 6 (1) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (2) t = base 6 (2) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (3) t = base 6 (3) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (4) t = base 6 (4) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (5) t = base 6 (5) t)) = true ∧
-    ((rangeInt (-24) 24).all fun t => decide (tab6 (6) t = base 6 (6) t)) = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
 private theorem table6_correct :
     ∀ u ∈ Finset.Icc (-6 : ℤ) 6, ∀ t ∈ Finset.Icc (-24 : ℤ) 24,
-      tab6 u t = base 6 u t := by
-  intro u hu t ht
-  simp only [Finset.mem_Icc] at hu ht
-  have htlist : t ∈ rangeInt (-24) 24 := by
-    have hp : (0 : ℤ) ≤ t + 24 := by omega
-    have hcast := Int.toNat_of_nonneg hp
-    simp only [rangeInt, show ¬(24 : ℤ) < -24 by omega, ↓reduceIte, List.mem_map, List.mem_range]
-    refine ⟨(t+24).toNat, ?_, ?_⟩
-    · norm_num
-      omega
-    · omega
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := table6_rows
-  obtain ⟨hu1, hu2⟩ := hu
-  interval_cases u
-  · exact of_decide_eq_true ((List.all_eq_true.mp h0) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h1) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h2) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h3) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h4) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h5) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h6) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h7) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h8) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h9) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h10) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h11) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h12) t htlist)
+      tab6 u t = base 6 u t  := by decide +kernel
 
 set_option maxHeartbeats 10000000 in
 private theorem cached6_value : cachedA 6 tab6 = 10217182 := by decide +kernel
@@ -1354,71 +1108,9 @@ def table7 : List (List ℕ) := [
 def tab7 (u t : ℤ) : ℕ :=
   (table7.getD (u+7).toNat []).getD (t+28).toNat 0
 
-set_option maxHeartbeats 10000000 in
-private theorem table7_rows :
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (-7) t = base 7 (-7) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (-6) t = base 7 (-6) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (-5) t = base 7 (-5) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (-4) t = base 7 (-4) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (-3) t = base 7 (-3) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (-2) t = base 7 (-2) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (-1) t = base 7 (-1) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (0) t = base 7 (0) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (1) t = base 7 (1) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (2) t = base 7 (2) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (3) t = base 7 (3) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (4) t = base 7 (4) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (5) t = base 7 (5) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (6) t = base 7 (6) t)) = true ∧
-    ((rangeInt (-28) 28).all fun t => decide (tab7 (7) t = base 7 (7) t)) = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
 private theorem table7_correct :
     ∀ u ∈ Finset.Icc (-7 : ℤ) 7, ∀ t ∈ Finset.Icc (-28 : ℤ) 28,
-      tab7 u t = base 7 u t := by
-  intro u hu t ht
-  simp only [Finset.mem_Icc] at hu ht
-  have htlist : t ∈ rangeInt (-28) 28 := by
-    have hp : (0 : ℤ) ≤ t + 28 := by omega
-    have hcast := Int.toNat_of_nonneg hp
-    simp only [rangeInt, show ¬(28 : ℤ) < -28 by omega, ↓reduceIte, List.mem_map, List.mem_range]
-    refine ⟨(t+28).toNat, ?_, ?_⟩
-    · norm_num
-      omega
-    · omega
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := table7_rows
-  obtain ⟨hu1, hu2⟩ := hu
-  interval_cases u
-  · exact of_decide_eq_true ((List.all_eq_true.mp h0) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h1) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h2) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h3) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h4) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h5) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h6) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h7) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h8) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h9) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h10) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h11) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h12) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h13) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h14) t htlist)
+      tab7 u t = base 7 u t  := by decide +kernel
 
 set_option maxHeartbeats 10000000 in
 private theorem cached7_value : cachedA 7 tab7 = 32233938 := by decide +kernel
@@ -1450,77 +1142,9 @@ def table8 : List (List ℕ) := [
 def tab8 (u t : ℤ) : ℕ :=
   (table8.getD (u+8).toNat []).getD (t+32).toNat 0
 
-set_option maxHeartbeats 10000000 in
-private theorem table8_rows :
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (-8) t = base 8 (-8) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (-7) t = base 8 (-7) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (-6) t = base 8 (-6) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (-5) t = base 8 (-5) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (-4) t = base 8 (-4) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (-3) t = base 8 (-3) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (-2) t = base 8 (-2) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (-1) t = base 8 (-1) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (0) t = base 8 (0) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (1) t = base 8 (1) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (2) t = base 8 (2) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (3) t = base 8 (3) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (4) t = base 8 (4) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (5) t = base 8 (5) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (6) t = base 8 (6) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (7) t = base 8 (7) t)) = true ∧
-    ((rangeInt (-32) 32).all fun t => decide (tab8 (8) t = base 8 (8) t)) = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
 private theorem table8_correct :
     ∀ u ∈ Finset.Icc (-8 : ℤ) 8, ∀ t ∈ Finset.Icc (-32 : ℤ) 32,
-      tab8 u t = base 8 u t := by
-  intro u hu t ht
-  simp only [Finset.mem_Icc] at hu ht
-  have htlist : t ∈ rangeInt (-32) 32 := by
-    have hp : (0 : ℤ) ≤ t + 32 := by omega
-    have hcast := Int.toNat_of_nonneg hp
-    simp only [rangeInt, show ¬(32 : ℤ) < -32 by omega, ↓reduceIte, List.mem_map, List.mem_range]
-    refine ⟨(t+32).toNat, ?_, ?_⟩
-    · norm_num
-      omega
-    · omega
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩ := table8_rows
-  obtain ⟨hu1, hu2⟩ := hu
-  interval_cases u
-  · exact of_decide_eq_true ((List.all_eq_true.mp h0) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h1) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h2) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h3) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h4) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h5) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h6) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h7) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h8) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h9) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h10) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h11) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h12) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h13) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h14) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h15) t htlist)
-  · exact of_decide_eq_true ((List.all_eq_true.mp h16) t htlist)
+      tab8 u t = base 8 u t  := by decide +kernel
 
 set_option maxHeartbeats 10000000 in
 private theorem cached8_value : cachedA 8 tab8 = 86581308 := by decide +kernel

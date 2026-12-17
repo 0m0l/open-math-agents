@@ -1073,9 +1073,6 @@ theorem host_dvd_host {u v : ℕ} (h : u ≤ v) : host u ∣ host v := by
     have hi' := Finset.mem_Icc.mp hi
     exact Finset.mem_Icc.mpr ⟨hi'.1, hi'.2.trans (Nat.mul_le_mul_left 128 h)⟩
 
-theorem host_dvd_host_double (u : ℕ) : host u ∣ host (2 * u) :=
-  host_dvd_host (by omega)
-
 theorem two_pow_dvd_factorial_double (u : ℕ) : 2 ^ u ∣ (2 * u).factorial := by
   induction u with
   | zero => simp
@@ -1114,15 +1111,9 @@ theorem host_le_two_pow (u : ℕ) : host u ≤ 2 ^ (1025 * u) := by
     nlinarith only [hmul]
   exact_mod_cast (Real.log_le_log_iff (by exact_mod_cast host_pos u) (by positivity)).mp hmain
 
-theorem host_double_le_two_pow (u : ℕ) : host (2 * u) ≤ 2 ^ (2050 * u) := by
-  simpa only [← Nat.mul_assoc] using host_le_two_pow (2 * u)
-
 theorem host_log_le (u : ℕ) : Nat.log 2 (host u) ≤ 1025 * u := by
   exact (Nat.pow_le_pow_iff_right Nat.one_lt_two).mp
     ((Nat.pow_log_le_self 2 (host_pos u).ne').trans (host_le_two_pow u))
-
-theorem host_double_log_le (u : ℕ) : Nat.log 2 (host (2 * u)) ≤ 2050 * u := by
-  simpa only [← Nat.mul_assoc] using host_log_le (2 * u)
 
 theorem prime_le_of_dvd_host {p u : ℕ} (hu : 0 < u) (hp : p.Prime)
     (hd : p ∣ host u) : p ≤ 128 * u := by
@@ -1383,48 +1374,6 @@ namespace E18Global
 
 open Filter
 
-theorem real_fifth_of_fifth
-    (h : ∃ C : ℕ, ∀ᶠ n : ℕ in atTop,
-      Erdos18.practicalH n.factorial ≤ C * (Nat.log 2 n + 1) ^ 5) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in atTop,
-      (Erdos18.practicalH n.factorial : ℝ) ≤ C * (Real.log n) ^ (5 : ℕ) := by
-  obtain ⟨C, hC⟩ := h
-  refine ⟨(C : ℝ) * 3 ^ 5, by positivity, ?_⟩
-  have ht : Tendsto (fun n : ℕ ↦ Real.log (n : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [hC, eventually_ge_atTop (1 : ℕ),
-    ht.eventually (eventually_ge_atTop (1 : ℝ))] with n hnBound hn hlog
-  have hlog : (1 : ℝ) ≤ Real.log (n : ℝ) := hlog
-  have hpow : (2 : ℝ) ^ Nat.log 2 n ≤ (n : ℝ) := by
-    exact_mod_cast Nat.pow_log_le_self 2 (show n ≠ 0 by omega)
-  have hlog₂ := Real.log_le_log (by positivity) hpow
-  rw [Real.log_pow] at hlog₂
-  have hhalf : (1 / 2 : ℝ) ≤ Real.log 2 := by
-    linarith [Real.log_two_gt_d9]
-  have hbase : (Nat.log 2 n : ℝ) + 1 ≤ 3 * Real.log n := by
-    nlinarith only [hlog, hlog₂, mul_le_mul_of_nonneg_left hhalf
-      (Nat.cast_nonneg (α := ℝ) (Nat.log 2 n))]
-  calc
-    (Erdos18.practicalH n.factorial : ℝ) ≤ C * ((Nat.log 2 n : ℝ) + 1) ^ 5 := by
-      exact_mod_cast hnBound
-    _ ≤ C * (3 * Real.log n) ^ 5 := by gcongr
-    _ = (C : ℝ) * 3 ^ 5 * (Real.log n) ^ 5 := by rw [mul_pow, mul_assoc]
-
-theorem strict_six_of_fifth
-    (h : ∃ C : ℕ, ∀ᶠ n : ℕ in atTop,
-      Erdos18.practicalH n.factorial ≤ C * (Nat.log 2 n + 1) ^ 5) :
-    ∀ᶠ n : ℕ in atTop, (Erdos18.practicalH n.factorial : ℝ) < (Real.log n) ^ (6 : ℕ) := by
-  obtain ⟨C, hC, hBound⟩ := real_fifth_of_fifth h
-  have ht : Tendsto (fun n : ℕ ↦ Real.log (n : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [hBound, ht.eventually (eventually_gt_atTop C)] with n hn hlog
-  have hlog : C < Real.log (n : ℝ) := hlog
-  have hpos : 0 < Real.log (n : ℝ) := hC.trans_lt hlog
-  calc
-    (Erdos18.practicalH n.factorial : ℝ) ≤ C * (Real.log n) ^ (5 : ℕ) := hn
-    _ < Real.log n * (Real.log n) ^ (5 : ℕ) := mul_lt_mul_of_pos_right hlog (by positivity)
-    _ = (Real.log n) ^ (6 : ℕ) := by ring
-
 end E18Global
 
 /-! The factorial radix transfer from short exact sums in nested hosts. -/
@@ -1501,7 +1450,7 @@ private theorem double_bound {K u : ℕ} (hu : 32 ≤ u) (hP : (host u).IsPracti
     (hl : Short (host u) (2^u) (K*(Nat.log 2 u+1)^4)) :
     Erdos18.practicalH (host (2*u)) ≤ Erdos18.practicalH (host u) +
       (6151*K)*(Nat.log 2 u+1)^4 := by
-  obtain ⟨A, hA⟩ := host_dvd_host_double u
+  obtain ⟨A, hA⟩ := host_dvd_host (by omega : u ≤ 2*u)
   have hAp : 0 < A := by
     by_contra! h
     have : A = 0 := by omega
@@ -1510,7 +1459,7 @@ private theorem double_bound {K u : ℕ} (hu : 32 ≤ u) (hP : (host u).IsPracti
   have ha : A ≤ host (2*u) := by
     rw [hA]
     exact Nat.le_mul_of_pos_left _ (host_pos _)
-  have hlog := (Nat.log_mono_right (b := 2) ha).trans (host_double_log_le u)
+  have hlog := (Nat.log_mono_right (b := 2) ha).trans (by simpa only [← Nat.mul_assoc] using host_log_le (2 * u))
   have hblocks : Nat.log 2 A / (u/2) + 1 ≤ 6151 := by
     have := Nat.div_le_of_le_mul (show Nat.log 2 A ≤ (u/2)*6150 by omega)
     omega
@@ -1594,18 +1543,6 @@ theorem fifth_power_of_local (localBound :
       gcongr
     _ ≤ (H j₀+6151*K+1537*K)*x^5 :=
       collapse_bound _ _ _ _ _ (by dsimp [x]; omega) (by omega)
-
-theorem strict_six_of_local (localBound :
-    ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*(Nat.log 2 u+1)^4)) :
-    ∀ᶠ n : ℕ in atTop, (Erdos18.practicalH n.factorial : ℝ) < (Real.log n) ^ (6 : ℕ) :=
-  strict_six_of_fifth (fifth_power_of_local localBound)
-
-theorem erdos_18c_of_local (localBound :
-    ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*(Nat.log 2 u+1)^4)) :
-    ∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in atTop,
-      (Erdos18.practicalH n.factorial : ℝ) < Real.log n ^ C := by
-  refine ⟨(6 : ℕ), by norm_num, ?_⟩
-  simpa only [Real.rpow_natCast] using strict_six_of_local localBound
 
 end E18Global
 
@@ -1696,19 +1633,7 @@ theorem local_exact : ∃ K u₀ : ℕ, ∀ u ≥ u₀, Short (host u) (2^u) (K*
       · obtain ⟨a, rfl⟩ := hbits x hx
         exact Or.inr (good_two_pow _ _)
 
-theorem factorial_fifth : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
-    (Erdos18.practicalH n.factorial : ℝ) ≤ C * (Real.log n)^(5 : ℕ) :=
-  real_fifth_of_fifth (fifth_power_of_local local_exact)
-
-theorem factorial_polylog : ∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in Filter.atTop,
-    (Erdos18.practicalH n.factorial : ℝ) < Real.log n ^ C :=
-  erdos_18c_of_local local_exact
-
-
 end E18Global
-
-theorem parent_main : type_of% @Erdos18.erdos_18c := by
-  exact E18Global.factorial_polylog
 
 namespace E18Global
 

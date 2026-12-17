@@ -41,8 +41,9 @@ lemma pf_eq (l : List ℕ) (h : ∀ x ∈ l, x.Prime) : l.prod.primeFactors = l.
   rw [List.mem_toFinset] at hp
   exact Nat.mem_primeFactors.mpr ⟨h p hp, List.dvd_prod hp, prod_ne_zero' l h⟩
 
-lemma key (n : ℕ) (l : List ℕ) (c B j : ℕ) (hl : ∀ x ∈ l, x.Prime) (hn : n = l.prod * c)
-    (hc : Nat.Coprime c B.factorial) (hcj : c < (B + 1) ^ (j + 1)) :
+lemma key (n : ℕ) (l : List ℕ) (c B j : ℕ) (hl : ∀ x ∈ l, x.Prime := by norm_num)
+    (hn : n = l.prod * c := by decide +kernel) (hc : Nat.Coprime c B.factorial := by decide +kernel)
+    (hcj : c < (B + 1) ^ (j + 1) := by decide +kernel) :
     n.primeFactors.card ≤ l.toFinset.card + j := by
   by_cases hc0 : c = 0
   · subst hc0; simp [hn]
@@ -68,16 +69,16 @@ lemma key (n : ℕ) (l : List ℕ) (c B j : ℕ) (hl : ∀ x ∈ l, x.Prime) (hn
 
 lemma hdig (d : ℕ) (h1 : 1 ≤ d) (h9 : d ≤ 9) : d.primeFactors.card ≤ 2 := by
   interval_cases d
-  · exact (key _ [] 1 1 0 (by norm_num) (by decide) (by decide) (by decide)).trans (by decide)
-  · exact (key _ [2] 1 1 0 (by norm_num) (by decide) (by decide) (by decide)).trans (by decide)
-  · exact (key _ [3] 1 1 0 (by norm_num) (by decide) (by decide) (by decide)).trans (by decide)
-  · exact (key _ [2, 2] 1 1 0 (by norm_num) (by decide) (by decide) (by decide)).trans (by decide)
-  · exact (key _ [5] 1 1 0 (by norm_num) (by decide) (by decide) (by decide)).trans (by decide)
-  · exact (key _ [2, 3] 1 1 0 (by norm_num) (by decide) (by decide) (by decide)).trans (by decide)
-  · exact (key _ [7] 1 1 0 (by norm_num) (by decide) (by decide) (by decide)).trans (by decide)
-  · exact (key _ [2, 2, 2] 1 1 0 (by norm_num) (by decide) (by decide) (by decide)).trans
+  · exact (key _ [] 1 1 0 (by norm_num)).trans (by decide)
+  · exact (key _ [2] 1 1 0 (by norm_num)).trans (by decide)
+  · exact (key _ [3] 1 1 0 (by norm_num)).trans (by decide)
+  · exact (key _ [2, 2] 1 1 0 (by norm_num)).trans (by decide)
+  · exact (key _ [5] 1 1 0 (by norm_num)).trans (by decide)
+  · exact (key _ [2, 3] 1 1 0 (by norm_num)).trans (by decide)
+  · exact (key _ [7] 1 1 0 (by norm_num)).trans (by decide)
+  · exact (key _ [2, 2, 2] 1 1 0 (by norm_num)).trans
       (by decide)
-  · exact (key _ [3, 3] 1 1 0 (by norm_num) (by decide) (by decide) (by decide)).trans (by decide)
+  · exact (key _ [3, 3] 1 1 0 (by norm_num)).trans (by decide)
 
 lemma hgen (n : ℕ) (hn : n.primeFactors.card ≤ 9) (d : ℕ) (h1 : 1 ≤ d) (h9 : d ≤ 9) :
     (d * n).primeFactors.card ≤ 11 := by
@@ -91,99 +92,52 @@ lemma hgen (n : ℕ) (hn : n.primeFactors.card ≤ 9) (d : ℕ) (h1 : 1 ≤ d) (
 lemma hall (k : ℕ) (h1 : 1 ≤ k) (h2 : k ≤ 31) (h3 : k ≠ 24) (h4 : k ≠ 30) :
     ((10 ^ k - 1) / 9).primeFactors.card ≤ 9 := by
   interval_cases k
-  · exact (key _ [] 1 1000 0 (by norm_num) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel)).trans (by decide)
-  · exact (key _ [11] 1 1000 0 (by norm_num) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel)).trans (by decide)
-  · exact (key _ [3, 37] 1 1000 0 (by norm_num) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel)).trans (by decide)
-  · exact (key _ [11, 101] 1 1000 0 (by norm_num) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel)).trans (by decide)
-  · exact (key _ [41, 271] 1 1000 0 (by norm_num) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel)).trans (by decide)
-  · exact (key _ [3, 7, 11, 13, 37] 1 1000 0 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [239, 4649] 1 1000 0 (by norm_num) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel)).trans (by decide)
-  · exact (key _ [11, 73, 101, 137] 1 1000 0 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [3, 3, 37, 333667] 1 1000 0 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [11, 41, 271, 9091] 1 1000 0 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [21649, 513239] 1 1000 0 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [3, 7, 11, 13, 37, 101, 9901] 1 1000 0 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [53, 79] 265371653 1000 2 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [11, 239, 4649, 909091] 1 1000 0 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [3, 31, 37, 41, 271, 2906161] 1 1000 0 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [11, 17, 73, 101, 137, 5882353] 1 1000 0 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [2071723] 5363222357 1000 3 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [3, 3, 7, 11, 13, 19, 37, 52579, 333667] 1 1000 0 (by norm_num)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [] 1111111111111111111 1000 6 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [11, 41, 101, 271, 3541, 9091, 27961] 1 1000 0 (by norm_num)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [3, 37, 43, 239, 1933, 4649, 10838689] 1 1000 0 (by norm_num)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [11, 11, 23, 4093, 8779, 21649, 513239] 1 1000 0 (by norm_num)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [] 11111111111111111111111 1000 7 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
+  · exact (key _ [] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [11] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [3, 37] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [11, 101] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [41, 271] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [3, 7, 11, 13, 37] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [239, 4649] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [11, 73, 101, 137] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [3, 3, 37, 333667] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [11, 41, 271, 9091] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [21649, 513239] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [3, 7, 11, 13, 37, 101, 9901] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [53, 79] 265371653 1000 2 (by norm_num)).trans (by decide)
+  · exact (key _ [11, 239, 4649, 909091] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [3, 31, 37, 41, 271, 2906161] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [11, 17, 73, 101, 137, 5882353] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [2071723] 5363222357 1000 3 (by norm_num)).trans (by decide)
+  · exact (key _ [3, 3, 7, 11, 13, 19, 37, 52579, 333667] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [] 1111111111111111111 1000 6 (by norm_num)).trans (by decide)
+  · exact (key _ [11, 41, 101, 271, 3541, 9091, 27961] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [3, 37, 43, 239, 1933, 4649, 10838689] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [11, 11, 23, 4093, 8779, 21649, 513239] 1 1000 0 (by norm_num)).trans (by decide)
+  · exact (key _ [] 11111111111111111111111 1000 7 (by norm_num)).trans (by decide)
   · exact absurd rfl h3
-  · exact (key _ [41, 271, 21401, 25601] 182521213001 1000 3 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [11, 53, 79, 859] 280846283204599997 1000 5 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [3, 3, 3, 37, 757, 333667] 440334654777631 1000 4 (by norm_num)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [11, 29, 101, 239, 281, 4649, 909091] 121499449 1000 2 (by norm_num)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)).trans (by decide)
-  · exact (key _ [3191, 16763, 43037, 62003] 77843839397 1000 3 (by norm_num)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)).trans (by decide)
+  · exact (key _ [41, 271, 21401, 25601] 182521213001 1000 3 (by norm_num)).trans (by decide)
+  · exact (key _ [11, 53, 79, 859] 280846283204599997 1000 5 (by norm_num)).trans (by decide)
+  · exact (key _ [3, 3, 3, 37, 757, 333667] 440334654777631 1000 4 (by norm_num)).trans (by decide)
+  · exact (key _ [11, 29, 101, 239, 281, 4649, 909091] 121499449 1000 2 (by norm_num)).trans (by decide)
+  · exact (key _ [3191, 16763, 43037, 62003] 77843839397 1000 3 (by norm_num)).trans (by decide)
   · exact absurd rfl h4
-  · exact (key _ [2791, 6943319] 57336415063790604359 1000 6 (by norm_num) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)).trans (by decide)
+  · exact (key _ [2791, 6943319] 57336415063790604359 1000 6 (by norm_num)).trans (by decide)
 
 lemma L24p : ∀ x ∈ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001], Nat.Prime x := by
   norm_num
 
 lemma r24 (d : ℕ) (h1 : 1 ≤ d) (h9 : d ≤ 9) : (d * ((10 ^ 24 - 1) / 9)).primeFactors.card ≤ 11 := by
   interval_cases d
-  · exact (key _ ([] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0
-      (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩) (by decide +kernel) (by decide)
-      (by decide)).trans (by decide)
-  · exact (key _ ([2] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0
-      (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩) (by decide +kernel) (by decide)
-      (by decide)).trans (by decide)
-  · exact (key _ ([3] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0
-      (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩) (by decide +kernel) (by decide)
-      (by decide)).trans (by decide)
-  · exact (key _ ([2, 2] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0
-      (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩) (by decide +kernel) (by decide)
-      (by decide)).trans (by decide)
-  · exact (key _ ([5] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0
-      (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩) (by decide +kernel) (by decide)
-      (by decide)).trans (by decide)
-  · exact (key _ ([2, 3] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0
-      (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩) (by decide +kernel) (by decide)
-      (by decide)).trans (by decide)
-  · exact (key _ ([7] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0
-      (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩) (by decide +kernel) (by decide)
-      (by decide)).trans (by decide)
-  · exact (key _ ([2, 2, 2] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0
-      (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩) (by decide +kernel) (by decide)
-      (by decide)).trans (by decide)
-  · exact (key _ ([3, 3] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0
-      (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩) (by decide +kernel) (by decide)
-      (by decide)).trans (by decide)
+  · exact (key _ ([] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0 (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩)).trans (by decide)
+  · exact (key _ ([2] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0 (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩)).trans (by decide)
+  · exact (key _ ([3] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0 (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩)).trans (by decide)
+  · exact (key _ ([2, 2] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0 (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩)).trans (by decide)
+  · exact (key _ ([5] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0 (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩)).trans (by decide)
+  · exact (key _ ([2, 3] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0 (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩)).trans (by decide)
+  · exact (key _ ([7] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0 (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩)).trans (by decide)
+  · exact (key _ ([2, 2, 2] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0 (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩)).trans (by decide)
+  · exact (key _ ([3, 3] ++ [3, 7, 11, 13, 37, 73, 101, 137, 9901, 99990001]) 1 1 0 (List.forall_mem_append.mpr ⟨by norm_num, L24p⟩)).trans (by decide)
 
 lemma r30 (d : ℕ) (h1 : 1 ≤ d) : 13 ≤ (d * ((10 ^ 30 - 1) / 9)).primeFactors.card := by
   have hR : (10 ^ 30 - 1) / 9 = [3, 7, 11, 13, 31, 37, 41, 211, 241, 271, 2161, 9091, 2906161].prod :=

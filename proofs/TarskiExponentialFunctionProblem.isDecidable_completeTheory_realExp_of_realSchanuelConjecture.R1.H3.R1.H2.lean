@@ -5,7 +5,7 @@ import Mathlib.Computability.Primrec.List
 # Computable signed implication folding for `Language.orderedExpField` sentences
 
 We prove `OMA.R_TarskiExponentialFunctionProblem_isDecidable_completeTheory_realExp_of_realSchanuelConjecture_R1_H3_R1.H2`:
-there is a computable (in fact primitive recursive) function `foldCode : List ℕ × ℕ × Bool → Option ℕ`
+there is a computable (in fact primitive recursive) function `q46 : List ℕ × ℕ × Bool → Option ℕ`
 that validates Mathlib Gödel codes of sentences in `Language.orderedExpField` via a Polish-notation
 parser on `BoundedFormula.listEncode` and folds a premise list into a signed implication.
 -/
@@ -19,12 +19,12 @@ open FirstOrder FirstOrder.Language Encodable
 
 abbrev L : Language := Language.orderedExpField
 
-abbrev fAdd : L.Functions 2 := Sum.inl Ring.addFunc
-abbrev fMul : L.Functions 2 := Sum.inl Ring.mulFunc
-abbrev fNeg : L.Functions 1 := Sum.inl Ring.negFunc
-abbrev fZero : L.Functions 0 := Sum.inl Ring.zeroFunc
-abbrev fOne : L.Functions 0 := Sum.inl Ring.oneFunc
-abbrev fExp : L.Functions 1 := Sum.inr (Sum.inl expFunc.exp)
+abbrev q50 : L.Functions 2 := Sum.inl Ring.addFunc
+abbrev q51 : L.Functions 2 := Sum.inl Ring.mulFunc
+abbrev q52 : L.Functions 1 := Sum.inl Ring.negFunc
+abbrev q49 : L.Functions 0 := Sum.inl Ring.zeroFunc
+abbrev q53 : L.Functions 0 := Sum.inl Ring.oneFunc
+abbrev q54 : L.Functions 1 := Sum.inr (Sum.inl expFunc.exp)
 abbrev rLe : L.Relations 2 := Sum.inr (Sum.inr leSymb)
 
 /- ## Section 1: Concrete AST and exact bridge with `BoundedFormula.listEncode` -/
@@ -65,249 +65,249 @@ def OForm.isBounded (k : ℕ) : OForm → Bool
   | .imp φ ψ => φ.isBounded k && ψ.isBounded k
   | .all m φ => decide (m = k) && φ.isBounded (k + 1)
 
-def fromTerm {k : ℕ} : L.Term (Empty ⊕ Fin k) → OTerm
+def q40 {k : ℕ} : L.Term (Empty ⊕ Fin k) → OTerm
   | .var (Sum.inl e) => Empty.elim e
   | .var (Sum.inr i) => .bvar i.val
   | .func f ts =>
     match f with
-    | Sum.inl ringFunc.add => .add (fromTerm (ts 0)) (fromTerm (ts 1))
-    | Sum.inl ringFunc.mul => .mul (fromTerm (ts 0)) (fromTerm (ts 1))
-    | Sum.inl ringFunc.neg => .neg (fromTerm (ts 0))
+    | Sum.inl ringFunc.add => .add (q40 (ts 0)) (q40 (ts 1))
+    | Sum.inl ringFunc.mul => .mul (q40 (ts 0)) (q40 (ts 1))
+    | Sum.inl ringFunc.neg => .neg (q40 (ts 0))
     | Sum.inl ringFunc.zero => .zero
     | Sum.inl ringFunc.one => .one
-    | Sum.inr (Sum.inl expFunc.exp) => .exp (fromTerm (ts 0))
+    | Sum.inr (Sum.inl expFunc.exp) => .exp (q40 (ts 0))
     | Sum.inr (Sum.inr r) => Empty.elim r
 
-def fromBF : ∀ {k : ℕ}, L.BoundedFormula Empty k → OForm
+def q47 : ∀ {k : ℕ}, L.BoundedFormula Empty k → OForm
   | _, .falsum => .bot
-  | _, .equal t₁ t₂ => .eq (fromTerm t₁) (fromTerm t₂)
+  | _, .equal t₁ t₂ => .eq (q40 t₁) (q40 t₂)
   | _, .rel r ts =>
     match r with
     | Sum.inl r => Empty.elim r
     | Sum.inr (Sum.inl r) => Empty.elim r
     | Sum.inr (Sum.inr r) =>
       match r with
-      | orderRel.le => .le (fromTerm (ts 0)) (fromTerm (ts 1))
-  | _, .imp φ ψ => .imp (fromBF φ) (fromBF ψ)
-  | k, .all φ => .all k (fromBF φ)
+      | orderRel.le => .le (q40 (ts 0)) (q40 (ts 1))
+  | _, .imp φ ψ => .imp (q47 φ) (q47 ψ)
+  | k, .all φ => .all k (q47 φ)
 
-lemma fromTerm_isBounded {k : ℕ} (t : L.Term (Empty ⊕ Fin k)) :
-    (fromTerm t).isBounded k = true := by
+lemma q10 {k : ℕ} (t : L.Term (Empty ⊕ Fin k)) :
+    (q40 t).isBounded k = true := by
   induction t with
   | var v =>
     rcases v with e | i
     · exact Empty.elim e
-    · simp [fromTerm, OTerm.isBounded, i.isLt]
+    · simp [q40, OTerm.isBounded, i.isLt]
   | func f ts ih =>
     rcases f with f | (f | f)
-    · cases f <;> simp [fromTerm, OTerm.isBounded, ih]
-    · cases f; simp [fromTerm, OTerm.isBounded, ih]
+    · cases f <;> simp [q40, OTerm.isBounded, ih]
+    · cases f; simp [q40, OTerm.isBounded, ih]
     · exact Empty.elim f
 
-lemma fromBF_isBounded {k : ℕ} (φ : L.BoundedFormula Empty k) :
-    (fromBF φ).isBounded k = true := by
+lemma q15 {k : ℕ} (φ : L.BoundedFormula Empty k) :
+    (q47 φ).isBounded k = true := by
   induction φ with
   | falsum => rfl
-  | equal t₁ t₂ => simp [fromBF, OForm.isBounded, fromTerm_isBounded]
+  | equal t₁ t₂ => simp [q47, OForm.isBounded, q10]
   | rel r ts =>
     rcases r with r | (r | r)
     · exact Empty.elim r
     · exact Empty.elim r
-    · cases r; simp [fromBF, OForm.isBounded, fromTerm_isBounded]
-  | imp φ ψ ih₁ ih₂ => simp [fromBF, OForm.isBounded, ih₁, ih₂]
-  | all φ ih => simp [fromBF, OForm.isBounded, ih]
+    · cases r; simp [q47, OForm.isBounded, q10]
+  | imp φ ψ ih₁ ih₂ => simp [q47, OForm.isBounded, ih₁, ih₂]
+  | all φ ih => simp [q47, OForm.isBounded, ih]
 
-def toTerm {k : ℕ} : (t : OTerm) → t.isBounded k = true → L.Term (Empty ⊕ Fin k)
+def q48 {k : ℕ} : (t : OTerm) → t.isBounded k = true → L.Term (Empty ⊕ Fin k)
   | .fvar _, h => by simp [OTerm.isBounded] at h
   | .bvar i, h => .var (Sum.inr ⟨i, by simpa [OTerm.isBounded] using h⟩)
-  | .zero, _ => .func fZero Fin.elim0
-  | .one, _ => .func fOne Fin.elim0
-  | .neg t, h => .func fNeg ![toTerm t h]
-  | .exp t, h => .func fExp ![toTerm t h]
+  | .zero, _ => .func q49 Fin.elim0
+  | .one, _ => .func q53 Fin.elim0
+  | .neg t, h => .func q52 ![q48 t h]
+  | .exp t, h => .func q54 ![q48 t h]
   | .add t₁ t₂, h =>
-    .func fAdd ![toTerm t₁ (Bool.and_eq_true _ _ |>.mp h).1,
-                 toTerm t₂ (Bool.and_eq_true _ _ |>.mp h).2]
+    .func q50 ![q48 t₁ (Bool.and_eq_true _ _ |>.mp h).1,
+                 q48 t₂ (Bool.and_eq_true _ _ |>.mp h).2]
   | .mul t₁ t₂, h =>
-    .func fMul ![toTerm t₁ (Bool.and_eq_true _ _ |>.mp h).1,
-                 toTerm t₂ (Bool.and_eq_true _ _ |>.mp h).2]
+    .func q51 ![q48 t₁ (Bool.and_eq_true _ _ |>.mp h).1,
+                 q48 t₂ (Bool.and_eq_true _ _ |>.mp h).2]
 
-def toBF : ∀ {k : ℕ} (φ : OForm), φ.isBounded k = true → L.BoundedFormula Empty k
+def q55 : ∀ {k : ℕ} (φ : OForm), φ.isBounded k = true → L.BoundedFormula Empty k
   | _, .bot, _ => .falsum
   | _, .eq t₁ t₂, h =>
-    .equal (toTerm t₁ (Bool.and_eq_true _ _ |>.mp h).1)
-           (toTerm t₂ (Bool.and_eq_true _ _ |>.mp h).2)
+    .equal (q48 t₁ (Bool.and_eq_true _ _ |>.mp h).1)
+           (q48 t₂ (Bool.and_eq_true _ _ |>.mp h).2)
   | _, .le t₁ t₂, h =>
-    .rel rLe ![toTerm t₁ (Bool.and_eq_true _ _ |>.mp h).1,
-               toTerm t₂ (Bool.and_eq_true _ _ |>.mp h).2]
+    .rel rLe ![q48 t₁ (Bool.and_eq_true _ _ |>.mp h).1,
+               q48 t₂ (Bool.and_eq_true _ _ |>.mp h).2]
   | _, .imp φ ψ, h =>
-    .imp (toBF φ (Bool.and_eq_true _ _ |>.mp h).1)
-         (toBF ψ (Bool.and_eq_true _ _ |>.mp h).2)
+    .imp (q55 φ (Bool.and_eq_true _ _ |>.mp h).1)
+         (q55 ψ (Bool.and_eq_true _ _ |>.mp h).2)
   | _, .all _ φ, h =>
-    .all (toBF φ (Bool.and_eq_true _ _ |>.mp h).2)
+    .all (q55 φ (Bool.and_eq_true _ _ |>.mp h).2)
 
-lemma fromTerm_toTerm {k : ℕ} (t : OTerm) (h : t.isBounded k = true) :
-    fromTerm (toTerm t h) = t := by
+lemma q25 {k : ℕ} (t : OTerm) (h : t.isBounded k = true) :
+    q40 (q48 t h) = t := by
   induction t with
   | fvar _ => simp [OTerm.isBounded] at h
   | bvar _ | zero | one => rfl
-  | neg t ih => simp only [toTerm, fromTerm, fNeg, Ring.negFunc]; exact congrArg OTerm.neg (ih h)
-  | exp t ih => simp only [toTerm, fromTerm, fExp]; exact congrArg OTerm.exp (ih h)
+  | neg t ih => simp only [q48, q40, q52, Ring.negFunc]; exact congrArg OTerm.neg (ih h)
+  | exp t ih => simp only [q48, q40, q54]; exact congrArg OTerm.exp (ih h)
   | add t₁ t₂ ih₁ ih₂ =>
-    simp only [toTerm, fromTerm, fAdd, Ring.addFunc]
+    simp only [q48, q40, q50, Ring.addFunc]
     exact congrArg₂ OTerm.add (ih₁ _) (ih₂ _)
   | mul t₁ t₂ ih₁ ih₂ =>
-    simp only [toTerm, fromTerm, fMul, Ring.mulFunc]
+    simp only [q48, q40, q51, Ring.mulFunc]
     exact congrArg₂ OTerm.mul (ih₁ _) (ih₂ _)
 
-lemma fromBF_toBF {k : ℕ} (φ : OForm) (h : φ.isBounded k = true) :
-    fromBF (toBF φ h) = φ := by
+lemma q38 {k : ℕ} (φ : OForm) (h : φ.isBounded k = true) :
+    q47 (q55 φ h) = φ := by
   induction φ generalizing k with
   | bot => rfl
   | eq t₁ t₂ =>
-    simp only [toBF, fromBF]
-    exact congrArg₂ OForm.eq (fromTerm_toTerm _ _) (fromTerm_toTerm _ _)
+    simp only [q55, q47]
+    exact congrArg₂ OForm.eq (q25 _ _) (q25 _ _)
   | le t₁ t₂ =>
-    simp only [toBF, fromBF, rLe]
-    exact congrArg₂ OForm.le (fromTerm_toTerm _ _) (fromTerm_toTerm _ _)
+    simp only [q55, q47, rLe]
+    exact congrArg₂ OForm.le (q25 _ _) (q25 _ _)
   | imp φ ψ ih₁ ih₂ =>
-    simp only [toBF, fromBF]
+    simp only [q55, q47]
     exact congrArg₂ OForm.imp (ih₁ _) (ih₂ _)
   | all m φ ih =>
     simp only [OForm.isBounded, Bool.and_eq_true, decide_eq_true_eq] at h
     rcases h with ⟨rfl, hφ⟩
-    simp only [toBF, fromBF]
+    simp only [q55, q47]
     exact congrArg (OForm.all m) (ih hφ)
 
-def tListEnc : OTerm → List ℕ
+def q41 : OTerm → List ℕ
   | .fvar _ => []
   | .bvar i => [2 * (2 * i + 1)]
   | .zero => [13]
   | .one => [17]
-  | .neg t => 9 :: tListEnc t
-  | .exp t => 3 :: tListEnc t
-  | .add t₁ t₂ => 1 :: (tListEnc t₁ ++ tListEnc t₂)
-  | .mul t₁ t₂ => 5 :: (tListEnc t₁ ++ tListEnc t₂)
+  | .neg t => 9 :: q41 t
+  | .exp t => 3 :: q41 t
+  | .add t₁ t₂ => 1 :: (q41 t₁ ++ q41 t₂)
+  | .mul t₁ t₂ => 5 :: (q41 t₁ ++ q41 t₂)
 
-def fListEnc (k : ℕ) : OForm → List ℕ
+def q42 (k : ℕ) : OForm → List ℕ
   | .bot => [4 * k + 11]
   | .eq t₁ t₂ =>
-    [2 * Nat.pair k (encode (tListEnc t₁)), 2 * Nat.pair k (encode (tListEnc t₂))]
+    [2 * Nat.pair k (encode (q41 t₁)), 2 * Nat.pair k (encode (q41 t₂))]
   | .le t₁ t₂ =>
-    [13, 4 * k + 3, 2 * Nat.pair k (encode (tListEnc t₁)), 2 * Nat.pair k (encode (tListEnc t₂))]
-  | .imp φ ψ => 3 :: (fListEnc k φ ++ fListEnc k ψ)
-  | .all _ φ => 7 :: fListEnc (k + 1) φ
+    [13, 4 * k + 3, 2 * Nat.pair k (encode (q41 t₁)), 2 * Nat.pair k (encode (q41 t₂))]
+  | .imp φ ψ => 3 :: (q42 k φ ++ q42 k ψ)
+  | .all _ φ => 7 :: q42 (k + 1) φ
 
-lemma encode_list_map {β : Type*} [Encodable β] (l : List β) :
+lemma q26 {β : Type*} [Encodable β] (l : List β) :
     encode l = encode (l.map encode) := by
   induction l with
   | nil => rfl
   | cons a l ih => simp [Encodable.encode_list_cons, ih]
 
-lemma term_listEncode_eq {k : ℕ} (t : L.Term (Empty ⊕ Fin k)) :
-    t.listEncode.map encode = tListEnc (fromTerm t) := by
+lemma q11 {k : ℕ} (t : L.Term (Empty ⊕ Fin k)) :
+    t.listEncode.map encode = q41 (q40 t) := by
   induction t with
   | var v =>
     rcases v with e | i
     · exact Empty.elim e
-    · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.map_nil,
+    · simp only [Term.listEncode, q40, q41, List.map_cons, List.map_nil,
         encode_inl, encode_inr]
       rfl
   | func f ts ih =>
     rcases f with f | (f | f)
     · cases f
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_succ,
+      · simp only [Term.listEncode, q40, q41, List.map_cons, List.finRange_succ,
           List.finRange_zero, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
           List.map_append, Fin.succ_zero_eq_one]
         exact congrArg₂ List.cons rfl (congrArg₂ List.append (ih 0) (ih 1))
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_succ,
+      · simp only [Term.listEncode, q40, q41, List.map_cons, List.finRange_succ,
           List.finRange_zero, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
           List.map_append, Fin.succ_zero_eq_one]
         exact congrArg₂ List.cons rfl (congrArg₂ List.append (ih 0) (ih 1))
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_succ,
+      · simp only [Term.listEncode, q40, q41, List.map_cons, List.finRange_succ,
           List.finRange_zero, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil]
         exact congrArg₂ List.cons rfl (ih 0)
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_zero,
+      · simp only [Term.listEncode, q40, q41, List.map_cons, List.finRange_zero,
           List.flatMap_nil, List.map_nil]
         rfl
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_zero,
+      · simp only [Term.listEncode, q40, q41, List.map_cons, List.finRange_zero,
           List.flatMap_nil, List.map_nil]
         rfl
     · cases f
-      simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_succ,
+      simp only [Term.listEncode, q40, q41, List.map_cons, List.finRange_succ,
         List.finRange_zero, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil]
       exact congrArg₂ List.cons rfl (ih 0)
     · exact Empty.elim f
 
-lemma term_encode_eq {k : ℕ} (t : L.Term (Empty ⊕ Fin k)) :
-    encode t = encode (tListEnc (fromTerm t)) := by
+lemma q33 {k : ℕ} (t : L.Term (Empty ⊕ Fin k)) :
+    encode t = encode (q41 (q40 t)) := by
   change encode t.listEncode = _
-  rw [encode_list_map, term_listEncode_eq]
+  rw [q26, q11]
 
-lemma bf_listEncode_eq {k : ℕ} (φ : L.BoundedFormula Empty k) :
-    φ.listEncode.map encode = fListEnc k (fromBF φ) := by
+lemma q16 {k : ℕ} (φ : L.BoundedFormula Empty k) :
+    φ.listEncode.map encode = q42 k (q47 φ) := by
   induction φ with
   | @falsum k =>
-    simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.map_cons, List.map_nil]
+    simp only [BoundedFormula.listEncode, q47, q42, List.map_cons, List.map_nil]
     congr 1
     simp only [encode_inr, encode_nat]
     omega
   | @equal k t₁ t₂ =>
-    simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.map_cons, List.map_nil]
-    simp only [encode_inl, encode_sigma_val, encode_nat, term_encode_eq]
+    simp only [BoundedFormula.listEncode, q47, q42, List.map_cons, List.map_nil]
+    simp only [encode_inl, encode_sigma_val, encode_nat, q33]
   | @rel k l r ts =>
     rcases r with r | (r | r)
     · exact Empty.elim r
     · exact Empty.elim r
     · cases r
-      simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.cons_append, List.nil_append,
+      simp only [BoundedFormula.listEncode, q47, q42, List.cons_append, List.nil_append,
         List.finRange_succ, List.finRange_zero, List.map_cons, List.map_nil, Fin.succ_zero_eq_one]
       refine congrArg₂ List.cons rfl (congrArg₂ List.cons ?_ (congrArg₂ List.cons ?_ (congrArg₂ List.cons ?_ rfl)))
       · simp only [encode_inr, encode_nat]; omega
-      · simp only [encode_inl, encode_sigma_val, encode_nat, term_encode_eq]
-      · simp only [encode_inl, encode_sigma_val, encode_nat, term_encode_eq]
+      · simp only [encode_inl, encode_sigma_val, encode_nat, q33]
+      · simp only [encode_inl, encode_sigma_val, encode_nat, q33]
   | imp φ ψ ih₁ ih₂ =>
-    simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.cons_append, List.map_cons,
+    simp only [BoundedFormula.listEncode, q47, q42, List.cons_append, List.map_cons,
       List.map_append, ih₁, ih₂]
     rfl
   | all φ ih =>
-    simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.map_cons, ih]
+    simp only [BoundedFormula.listEncode, q47, q42, List.map_cons, ih]
     rfl
 
-lemma sentence_encode_eq (φ : L.Sentence) :
-    encode φ = encode (fListEnc 0 (fromBF φ)) := by
+lemma q12 (φ : L.Sentence) :
+    encode φ = encode (q42 0 (q47 φ)) := by
   change encode φ.listEncode = _
-  rw [encode_list_map, bf_listEncode_eq]
+  rw [q26, q16]
 
-lemma toSent_encode_eq (φ : OForm) (h : φ.isBounded 0 = true) :
-    encode (toBF φ h : L.Sentence) = encode (fListEnc 0 φ) := by
-  rw [sentence_encode_eq, fromBF_toBF φ h]
+lemma q17 (φ : OForm) (h : φ.isBounded 0 = true) :
+    encode (q55 φ h : L.Sentence) = encode (q42 0 φ) := by
+  rw [q12, q38 φ h]
 
 /- ## Section 2: Polish-notation validators for terms and sentences -/
 
-def termStep (k acc x : ℕ) : ℕ :=
+def q43 (k acc x : ℕ) : ℕ :=
   if decide (acc ≤ 1) then 0
   else if (x == 1) || (x == 5) then acc + 1
   else if (x == 3) || (x == 9) then acc
   else if (x == 13) || (x == 17) || ((x % 4 == 2) && decide (x / 4 < k)) then acc - 1
   else 0
 
-def isValidTermList (k : ℕ) (l : List ℕ) : Bool :=
-  l.foldl (termStep k) 2 == 1
+def q27 (k : ℕ) (l : List ℕ) : Bool :=
+  l.foldl (q43 k) 2 == 1
 
-lemma foldl_termStep_zero (k : ℕ) (l : List ℕ) :
-    l.foldl (termStep k) 0 = 0 := by
+lemma q5 (k : ℕ) (l : List ℕ) :
+    l.foldl (q43 k) 0 = 0 := by
   induction l with
   | nil => rfl
-  | cons x rest ih => simp [List.foldl_cons, termStep, ih]
+  | cons x rest ih => simp [List.foldl_cons, q43, ih]
 
-lemma foldl_termStep_tListEnc (k : ℕ) (t : OTerm) (ht : t.isBounded k = true) :
-    ∀ m : ℕ, (tListEnc t).foldl (termStep k) (m + 2) = m + 1 := by
+lemma q0 (k : ℕ) (t : OTerm) (ht : t.isBounded k = true) :
+    ∀ m : ℕ, (q41 t).foldl (q43 k) (m + 2) = m + 1 := by
   induction t with
   | fvar _ => simp [OTerm.isBounded] at ht
   | bvar i =>
     intro m
     simp only [OTerm.isBounded, decide_eq_true_eq] at ht
-    simp only [tListEnc, List.foldl_cons, List.foldl_nil, termStep]
+    simp only [q41, List.foldl_cons, List.foldl_nil, q43]
     have hmod : (2 * (2 * i + 1)) % 4 = 2 := by omega
     have hdiv : (2 * (2 * i + 1)) / 4 = i := by omega
     have hne1 : 2 * (2 * i + 1) ≠ 1 := by omega
@@ -317,39 +317,39 @@ lemma foldl_termStep_tListEnc (k : ℕ) (t : OTerm) (ht : t.isBounded k = true) 
     simp [hne1, hne5, hne3, hne9, hmod, hdiv, ht]
   | zero =>
     intro m
-    simp [tListEnc, termStep]
+    simp [q41, q43]
   | one =>
     intro m
-    simp [tListEnc, termStep]
+    simp [q41, q43]
   | neg t ih =>
     intro m
-    simp only [tListEnc, List.foldl_cons]
-    have hstep : termStep k (m + 2) 9 = m + 2 := by simp [termStep]
+    simp only [q41, List.foldl_cons]
+    have hstep : q43 k (m + 2) 9 = m + 2 := by simp [q43]
     rw [hstep]
     exact ih ht m
   | exp t ih =>
     intro m
-    simp only [tListEnc, List.foldl_cons]
-    have hstep : termStep k (m + 2) 3 = m + 2 := by simp [termStep]
+    simp only [q41, List.foldl_cons]
+    have hstep : q43 k (m + 2) 3 = m + 2 := by simp [q43]
     rw [hstep]
     exact ih ht m
   | add t₁ t₂ ih₁ ih₂ =>
     intro m
     simp only [OTerm.isBounded, Bool.and_eq_true] at ht
-    simp only [tListEnc, List.foldl_cons, List.foldl_append]
-    have hstep : termStep k (m + 2) 1 = m + 3 := by simp [termStep]
+    simp only [q41, List.foldl_cons, List.foldl_append]
+    have hstep : q43 k (m + 2) 1 = m + 3 := by simp [q43]
     rw [hstep, ih₁ ht.1 (m + 1), ih₂ ht.2 m]
   | mul t₁ t₂ ih₁ ih₂ =>
     intro m
     simp only [OTerm.isBounded, Bool.and_eq_true] at ht
-    simp only [tListEnc, List.foldl_cons, List.foldl_append]
-    have hstep : termStep k (m + 2) 5 = m + 3 := by simp [termStep]
+    simp only [q41, List.foldl_cons, List.foldl_append]
+    have hstep : q43 k (m + 2) 5 = m + 3 := by simp [q43]
     rw [hstep, ih₁ ht.1 (m + 1), ih₂ ht.2 m]
 
-lemma foldl_termStep_sound (k : ℕ) (l : List ℕ) :
-    ∀ n : ℕ, l.foldl (termStep k) (n + 1) = 1 →
+lemma q4 (k : ℕ) (l : List ℕ) :
+    ∀ n : ℕ, l.foldl (q43 k) (n + 1) = 1 →
       ∃ ts : List OTerm, ts.length = n ∧ (∀ t ∈ ts, t.isBounded k = true) ∧
-        l = ts.flatMap tListEnc := by
+        l = ts.flatMap q41 := by
   induction l with
   | nil =>
     intro n h
@@ -362,16 +362,16 @@ lemma foldl_termStep_sound (k : ℕ) (l : List ℕ) :
     simp only [List.foldl_cons] at h
     cases n with
     | zero =>
-      have hstep : termStep k 1 x = 0 := by simp [termStep]
-      rw [hstep, foldl_termStep_zero] at h
+      have hstep : q43 k 1 x = 0 := by simp [q43]
+      rw [hstep, q5] at h
       omega
     | succ m =>
-      have hstep : termStep k (m + 1 + 1) x =
+      have hstep : q43 k (m + 1 + 1) x =
           if ((x == 1) || (x == 5)) = true then m + 2 + 1
           else if ((x == 3) || (x == 9)) = true then m + 1 + 1
           else if (((x == 13) || (x == 17)) || ((x % 4 == 2) && decide (x / 4 < k))) = true then m + 1
           else 0 := by
-        unfold termStep
+        unfold q43
         have hgt : ¬ (m + 1 + 1 ≤ 1) := by omega
         simp [hgt]
       rw [hstep] at h
@@ -388,13 +388,13 @@ lemma foldl_termStep_sound (k : ℕ) (l : List ℕ) :
               rcases List.mem_cons.mp ht with rfl | ht'
               · simp [OTerm.isBounded, hbd t₁ (by simp), hbd t₂ (by simp)]
               · exact hbd t (by simp [ht'])
-            · simp [hrest, tListEnc, List.append_assoc]
+            · simp [hrest, q41, List.append_assoc]
           · refine ⟨.mul t₁ t₂ :: ts', by simpa using hlen, ?_, ?_⟩
             · intro t ht
               rcases List.mem_cons.mp ht with rfl | ht'
               · simp [OTerm.isBounded, hbd t₁ (by simp), hbd t₂ (by simp)]
               · exact hbd t (by simp [ht'])
-            · simp [hrest, tListEnc, List.append_assoc]
+            · simp [hrest, q41, List.append_assoc]
       · simp only [h15, Bool.false_eq_true, ↓reduceIte] at h
         by_cases h39 : ((x == 3) || (x == 9)) = true
         · simp only [h39, ↓reduceIte] at h
@@ -408,25 +408,25 @@ lemma foldl_termStep_sound (k : ℕ) (l : List ℕ) :
                 rcases List.mem_cons.mp ht with rfl | ht'
                 · exact hbd t₁ (by simp)
                 · exact hbd t (by simp [ht'])
-              · simp [hrest, tListEnc]
+              · simp [hrest, q41]
             · refine ⟨.neg t₁ :: ts', by simpa using hlen, ?_, ?_⟩
               · intro t ht
                 rcases List.mem_cons.mp ht with rfl | ht'
                 · exact hbd t₁ (by simp)
                 · exact hbd t (by simp [ht'])
-              · simp [hrest, tListEnc]
+              · simp [hrest, q41]
         · simp only [h39, Bool.false_eq_true, ↓reduceIte] at h
           by_cases hleaf : (((x == 13) || (x == 17)) || ((x % 4 == 2) && decide (x / 4 < k))) = true
           · simp only [hleaf, ↓reduceIte] at h
             obtain ⟨ts, hlen, hbd, hrest⟩ := ih m h
             simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hleaf
             rcases hleaf with (rfl | rfl) | ⟨hmod, hlt⟩
-            · refine ⟨.zero :: ts, by simpa using hlen, ?_, by simp [hrest, tListEnc]⟩
+            · refine ⟨.zero :: ts, by simpa using hlen, ?_, by simp [hrest, q41]⟩
               intro t ht
               rcases List.mem_cons.mp ht with rfl | ht'
               · rfl
               · exact hbd t ht'
-            · refine ⟨.one :: ts, by simpa using hlen, ?_, by simp [hrest, tListEnc]⟩
+            · refine ⟨.one :: ts, by simpa using hlen, ?_, by simp [hrest, q41]⟩
               intro t ht
               rcases List.mem_cons.mp ht with rfl | ht'
               · rfl
@@ -436,59 +436,59 @@ lemma foldl_termStep_sound (k : ℕ) (l : List ℕ) :
                 rcases List.mem_cons.mp ht with rfl | ht'
                 · simp [OTerm.isBounded, hlt]
                 · exact hbd t ht'
-              · simp only [List.flatMap_cons, tListEnc, List.cons_append, List.nil_append]
+              · simp only [List.flatMap_cons, q41, List.cons_append, List.nil_append]
                 rw [← hrest]
                 congr 1
                 omega
           · simp only [hleaf, Bool.false_eq_true, ↓reduceIte] at h
-            rw [foldl_termStep_zero] at h
+            rw [q5] at h
             omega
 
-lemma isValidTermList_iff (k : ℕ) (l : List ℕ) :
-    isValidTermList k l = true ↔ ∃ t : OTerm, t.isBounded k = true ∧ tListEnc t = l := by
+lemma q6 (k : ℕ) (l : List ℕ) :
+    q27 k l = true ↔ ∃ t : OTerm, t.isBounded k = true ∧ q41 t = l := by
   constructor
   · intro h
-    unfold isValidTermList at h
+    unfold q27 at h
     rw [beq_iff_eq] at h
-    obtain ⟨ts, hlen, hbd, hl⟩ := foldl_termStep_sound k l 1 h
+    obtain ⟨ts, hlen, hbd, hl⟩ := q4 k l 1 h
     rcases ts with _ | ⟨t, _ | _⟩
     · simp at hlen
     · refine ⟨t, hbd t (by simp), ?_⟩
       simpa using hl.symm
     · simp at hlen
   · rintro ⟨t, hbd, rfl⟩
-    unfold isValidTermList
+    unfold q27
     rw [beq_iff_eq]
-    exact foldl_termStep_tListEnc k t hbd 0
+    exact q0 k t hbd 0
 
-def isValidTermCode (k e : ℕ) : Bool :=
+def q28 (k e : ℕ) : Bool :=
   (e % 2 == 0) &&
   ((e / 2).unpair.1 == k) &&
   match Encodable.decode (α := List ℕ) (e / 2).unpair.2 with
   | none => false
-  | some l => (encode l == (e / 2).unpair.2) && isValidTermList k l
+  | some l => (encode l == (e / 2).unpair.2) && q27 k l
 
-lemma isValidTermCode_iff (k e : ℕ) :
-    isValidTermCode k e = true ↔
-      ∃ t : OTerm, t.isBounded k = true ∧ e = 2 * Nat.pair k (encode (tListEnc t)) := by
+lemma q7 (k e : ℕ) :
+    q28 k e = true ↔
+      ∃ t : OTerm, t.isBounded k = true ∧ e = 2 * Nat.pair k (encode (q41 t)) := by
   constructor
   · intro h
-    unfold isValidTermCode at h
+    unfold q28 at h
     rw [Denumerable.decode_eq_ofNat] at h
     simp only [Bool.and_eq_true, beq_iff_eq, Denumerable.encode_ofNat, true_and] at h
     rcases h with ⟨⟨heven, hfst⟩, hval⟩
-    obtain ⟨t, ht, htl⟩ := (isValidTermList_iff k _).mp hval
+    obtain ⟨t, ht, htl⟩ := (q6 k _).mp hval
     refine ⟨t, ht, ?_⟩
-    have hp : Nat.pair k (encode (tListEnc t)) = e / 2 := by
+    have hp : Nat.pair k (encode (q41 t)) = e / 2 := by
       rw [← hfst, htl, Denumerable.encode_ofNat, Nat.pair_unpair]
     omega
   · rintro ⟨t, ht, rfl⟩
-    unfold isValidTermCode
+    unfold q28
     simp only [Nat.mul_mod_right, beq_self_eq_true, Nat.mul_div_right _ (by decide : 0 < 2),
       Nat.unpair_pair, encodek, Bool.and_true, Bool.true_and]
-    exact (isValidTermList_iff k (tListEnc t)).mpr ⟨t, ht, rfl⟩
+    exact (q6 k (q41 t)).mpr ⟨t, ht, rfl⟩
 
-def formStep (st : Bool × List ℕ × List ℕ) : Bool × List ℕ × List ℕ :=
+def q44 (st : Bool × List ℕ × List ℕ) : Bool × List ℕ × List ℕ :=
   let ok := st.1
   let stk := st.2.1
   let rem := st.2.2
@@ -506,86 +506,86 @@ def formStep (st : Bool × List ℕ × List ℕ) : Bool × List ℕ × List ℕ 
     else if x == 4 * k + 11 then (true, stk', r1)
     else if x == 13 then
       if decide (4 ≤ rem.length) && (rem.getD 1 0 == 4 * k + 3) &&
-          isValidTermCode k (rem.getD 2 0) && isValidTermCode k (rem.getD 3 0) then
+          q28 k (rem.getD 2 0) && q28 k (rem.getD 3 0) then
         (true, stk', r1.tail.tail.tail)
       else (false, [], [])
     else if x % 2 == 0 then
-      if decide (2 ≤ rem.length) && isValidTermCode k x && isValidTermCode k (rem.getD 1 0) then
+      if decide (2 ≤ rem.length) && q28 k x && q28 k (rem.getD 1 0) then
         (true, stk', r1.tail)
       else (false, [], [])
     else (false, [], [])
 
-def isValidFormList (l : List ℕ) : Bool :=
-  let res := formStep^[l.length + 1] (true, [0], l)
+def q29 (l : List ℕ) : Bool :=
+  let res := q44^[l.length + 1] (true, [0], l)
   res.1 && (res.2.1.length == 0) && (res.2.2.length == 0)
 
-lemma formStep_false : ∀ n, formStep^[n] (false, [], []) = (false, [], [])
+lemma q34 : ∀ n, q44^[n] (false, [], []) = (false, [], [])
   | 0 => rfl
   | n + 1 => by
     rw [Function.iterate_succ_apply]
-    have : formStep (false, [], []) = (false, [], []) := rfl
+    have : q44 (false, [], []) = (false, [], []) := rfl
     rw [this]
-    exact formStep_false n
+    exact q34 n
 
-lemma formStep_done : ∀ n, formStep^[n] (true, [], []) = (true, [], [])
+lemma q36 : ∀ n, q44^[n] (true, [], []) = (true, [], [])
   | 0 => rfl
   | n + 1 => by
     rw [Function.iterate_succ_apply]
-    have : formStep (true, [], []) = (true, [], []) := rfl
+    have : q44 (true, [], []) = (true, [], []) := rfl
     rw [this]
-    exact formStep_done n
+    exact q36 n
 
-lemma formStep_fListEnc (φ : OForm) :
+lemma q14 (φ : OForm) :
     ∀ (k : ℕ) (_ : φ.isBounded k = true) (stk rem : List ℕ),
-      ∃ m ≤ (fListEnc k φ).length,
-        formStep^[m] (true, k :: stk, fListEnc k φ ++ rem) = (true, stk, rem) := by
+      ∃ m ≤ (q42 k φ).length,
+        q44^[m] (true, k :: stk, q42 k φ ++ rem) = (true, stk, rem) := by
   induction φ with
   | bot =>
     intro k _ stk rem
-    refine ⟨1, by simp [fListEnc], ?_⟩
-    simp only [Function.iterate_one, fListEnc, List.cons_append, List.nil_append, formStep]
+    refine ⟨1, by simp [q42], ?_⟩
+    simp only [Function.iterate_one, q42, List.cons_append, List.nil_append, q44]
     have h1 : 4 * k + 11 ≠ 3 := by omega
     have h2 : 4 * k + 11 ≠ 7 := by omega
     simp [h1, h2]
   | eq t₁ t₂ =>
     intro k hbd stk rem
     simp only [OForm.isBounded, Bool.and_eq_true] at hbd
-    have hv1 : isValidTermCode k (2 * Nat.pair k (encode (tListEnc t₁))) = true :=
-      (isValidTermCode_iff _ _).mpr ⟨t₁, hbd.1, rfl⟩
-    have hv2 : isValidTermCode k (2 * Nat.pair k (encode (tListEnc t₂))) = true :=
-      (isValidTermCode_iff _ _).mpr ⟨t₂, hbd.2, rfl⟩
-    refine ⟨1, by simp [fListEnc], ?_⟩
-    simp only [Function.iterate_one, fListEnc, List.cons_append, List.nil_append, formStep]
-    have h1 : 2 * Nat.pair k (encode (tListEnc t₁)) ≠ 3 := by omega
-    have h2 : 2 * Nat.pair k (encode (tListEnc t₁)) ≠ 7 := by omega
-    have h3 : 2 * Nat.pair k (encode (tListEnc t₁)) ≠ 4 * k + 11 := by omega
-    have h4 : 2 * Nat.pair k (encode (tListEnc t₁)) ≠ 13 := by omega
-    have h5 : (2 * Nat.pair k (encode (tListEnc t₁))) % 2 = 0 := by omega
+    have hv1 : q28 k (2 * Nat.pair k (encode (q41 t₁))) = true :=
+      (q7 _ _).mpr ⟨t₁, hbd.1, rfl⟩
+    have hv2 : q28 k (2 * Nat.pair k (encode (q41 t₂))) = true :=
+      (q7 _ _).mpr ⟨t₂, hbd.2, rfl⟩
+    refine ⟨1, by simp [q42], ?_⟩
+    simp only [Function.iterate_one, q42, List.cons_append, List.nil_append, q44]
+    have h1 : 2 * Nat.pair k (encode (q41 t₁)) ≠ 3 := by omega
+    have h2 : 2 * Nat.pair k (encode (q41 t₁)) ≠ 7 := by omega
+    have h3 : 2 * Nat.pair k (encode (q41 t₁)) ≠ 4 * k + 11 := by omega
+    have h4 : 2 * Nat.pair k (encode (q41 t₁)) ≠ 13 := by omega
+    have h5 : (2 * Nat.pair k (encode (q41 t₁))) % 2 = 0 := by omega
     simp [h1, h2, h3, h4, h5, hv1, hv2]
   | le t₁ t₂ =>
     intro k hbd stk rem
     simp only [OForm.isBounded, Bool.and_eq_true] at hbd
-    have hv1 : isValidTermCode k (2 * Nat.pair k (encode (tListEnc t₁))) = true :=
-      (isValidTermCode_iff _ _).mpr ⟨t₁, hbd.1, rfl⟩
-    have hv2 : isValidTermCode k (2 * Nat.pair k (encode (tListEnc t₂))) = true :=
-      (isValidTermCode_iff _ _).mpr ⟨t₂, hbd.2, rfl⟩
-    refine ⟨1, by simp [fListEnc], ?_⟩
-    simp only [Function.iterate_one, fListEnc, List.cons_append, List.nil_append, formStep]
+    have hv1 : q28 k (2 * Nat.pair k (encode (q41 t₁))) = true :=
+      (q7 _ _).mpr ⟨t₁, hbd.1, rfl⟩
+    have hv2 : q28 k (2 * Nat.pair k (encode (q41 t₂))) = true :=
+      (q7 _ _).mpr ⟨t₂, hbd.2, rfl⟩
+    refine ⟨1, by simp [q42], ?_⟩
+    simp only [Function.iterate_one, q42, List.cons_append, List.nil_append, q44]
     have h3 : 4 * k ≠ 2 := by omega
     simp [h3, hv1, hv2]
   | imp φ₁ φ₂ ih₁ ih₂ =>
     intro k hbd stk rem
     simp only [OForm.isBounded, Bool.and_eq_true] at hbd
-    obtain ⟨m₁, hm₁, hst₁⟩ := ih₁ k hbd.1 (k :: stk) (fListEnc k φ₂ ++ rem)
+    obtain ⟨m₁, hm₁, hst₁⟩ := ih₁ k hbd.1 (k :: stk) (q42 k φ₂ ++ rem)
     obtain ⟨m₂, hm₂, hst₂⟩ := ih₂ k hbd.2 stk rem
     refine ⟨1 + m₁ + m₂, ?_, ?_⟩
-    · simp only [fListEnc, List.length_cons, List.length_append]
+    · simp only [q42, List.length_cons, List.length_append]
       omega
     · rw [show 1 + m₁ + m₂ = m₂ + (m₁ + 1) by omega,
         Function.iterate_add_apply, Function.iterate_add_apply, Function.iterate_one]
-      have h0 : formStep (true, k :: stk, fListEnc k (.imp φ₁ φ₂) ++ rem) =
-          (true, k :: k :: stk, fListEnc k φ₁ ++ (fListEnc k φ₂ ++ rem)) := by
-        simp [fListEnc, formStep, List.append_assoc]
+      have h0 : q44 (true, k :: stk, q42 k (.imp φ₁ φ₂) ++ rem) =
+          (true, k :: k :: stk, q42 k φ₁ ++ (q42 k φ₂ ++ rem)) := by
+        simp [q42, q44, List.append_assoc]
       rw [h0, hst₁, hst₂]
   | all m φ₁ ih =>
     intro k hbd stk rem
@@ -593,20 +593,20 @@ lemma formStep_fListEnc (φ : OForm) :
     obtain ⟨rfl, hbd₁⟩ := hbd
     obtain ⟨m₁, hm₁, hst₁⟩ := ih (m + 1) hbd₁ stk rem
     refine ⟨1 + m₁, ?_, ?_⟩
-    · simp only [fListEnc, List.length_cons]
+    · simp only [q42, List.length_cons]
       omega
     · rw [show 1 + m₁ = m₁ + 1 by omega, Function.iterate_add_apply, Function.iterate_one]
-      have h0 : formStep (true, m :: stk, fListEnc m (.all m φ₁) ++ rem) =
-          (true, (m + 1) :: stk, fListEnc (m + 1) φ₁ ++ rem) := by
-        simp [fListEnc, formStep]
+      have h0 : q44 (true, m :: stk, q42 m (.all m φ₁) ++ rem) =
+          (true, (m + 1) :: stk, q42 (m + 1) φ₁ ++ rem) := by
+        simp [q42, q44]
       rw [h0, hst₁]
 
-lemma formStep_sound :
+lemma q35 :
     ∀ (N : ℕ) (stk rem : List ℕ),
-      formStep^[N] (true, stk, rem) = (true, [], []) →
+      q44^[N] (true, stk, rem) = (true, [], []) →
         ∃ φs : List OForm, φs.length = stk.length ∧
           (∀ p ∈ stk.zip φs, p.2.isBounded p.1 = true) ∧
-          rem = (stk.zip φs).flatMap (fun p => fListEnc p.1 p.2) := by
+          rem = (stk.zip φs).flatMap (fun p => q42 p.1 p.2) := by
   intro N
   induction N with
   | zero =>
@@ -622,31 +622,31 @@ lemma formStep_sound :
       cases rem with
       | nil => exact ⟨[], rfl, by simp, rfl⟩
       | cons x r1 =>
-        have h0 : formStep (true, [], x :: r1) = (false, [], []) := by simp [formStep]
-        rw [h0, formStep_false] at h
+        have h0 : q44 (true, [], x :: r1) = (false, [], []) := by simp [q44]
+        rw [h0, q34] at h
         simp at h
     | cons k stk' =>
       cases rem with
       | nil =>
-        have h0 : formStep (true, k :: stk', []) = (false, [], []) := by simp [formStep]
-        rw [h0, formStep_false] at h
+        have h0 : q44 (true, k :: stk', []) = (false, [], []) := by simp [q44]
+        rw [h0, q34] at h
         simp at h
       | cons x r1 =>
-        have hstep : formStep (true, k :: stk', x :: r1) =
+        have hstep : q44 (true, k :: stk', x :: r1) =
             if (x == 3) = true then (true, k :: k :: stk', r1)
             else if (x == 7) = true then (true, (k + 1) :: stk', r1)
             else if (x == 4 * k + 11) = true then (true, stk', r1)
             else if (x == 13) = true then
               if (decide (4 ≤ (x :: r1).length) && ((x :: r1).getD 1 0 == 4 * k + 3) &&
-                  isValidTermCode k ((x :: r1).getD 2 0) && isValidTermCode k ((x :: r1).getD 3 0)) = true then
+                  q28 k ((x :: r1).getD 2 0) && q28 k ((x :: r1).getD 3 0)) = true then
                 (true, stk', r1.tail.tail.tail)
               else (false, [], [])
             else if (x % 2 == 0) = true then
-              if (decide (2 ≤ (x :: r1).length) && isValidTermCode k x && isValidTermCode k ((x :: r1).getD 1 0)) = true then
+              if (decide (2 ≤ (x :: r1).length) && q28 k x && q28 k ((x :: r1).getD 1 0)) = true then
                 (true, stk', r1.tail)
               else (false, [], [])
             else (false, [], []) := by
-          unfold formStep
+          unfold q44
           simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.length_cons,
             Nat.add_one_ne_zero, beq_iff_eq, List.getD_cons_zero, List.tail_cons]
         rw [hstep] at h
@@ -664,7 +664,7 @@ lemma formStep_sound :
               rcases hp with rfl | hp'
               · simp [OForm.isBounded, hbd (k, φ₁) (by simp), hbd (k, φ₂) (by simp)]
               · exact hbd p (by simp [hp'])
-            · simp [hrem, fListEnc, List.append_assoc]
+            · simp [hrem, q42, List.append_assoc]
         · simp only [hx3, ↓reduceIte] at h
           by_cases hx7 : x = 7
           · subst hx7
@@ -678,13 +678,13 @@ lemma formStep_sound :
                 rcases hp with rfl | hp'
                 · simp [OForm.isBounded, hbd (k + 1, φ₁) (by simp)]
                 · exact hbd p (by simp [hp'])
-              · simp [hrem, fListEnc]
+              · simp [hrem, q42]
           · simp only [hx7, ↓reduceIte] at h
             by_cases hxbot : x = 4 * k + 11
             · subst hxbot
               simp only [↓reduceIte] at h
               obtain ⟨φs', hlen, hbd, hrem⟩ := ih stk' r1 h
-              refine ⟨.bot :: φs', by simpa using hlen, ?_, by simp [hrem, fListEnc]⟩
+              refine ⟨.bot :: φs', by simpa using hlen, ?_, by simp [hrem, q42]⟩
               intro p hp
               simp only [List.zip_cons_cons, List.mem_cons] at hp
               rcases hp with rfl | hp'
@@ -704,16 +704,16 @@ lemma formStep_sound :
                   · simp only [List.getD_cons_succ, List.getD_cons_zero] at hc ht1 ht2
                     simp only [List.tail_cons] at h
                     subst hc
-                    obtain ⟨t₁, ht1b, rfl⟩ := (isValidTermCode_iff k e₁).mp ht1
-                    obtain ⟨t₂, ht2b, rfl⟩ := (isValidTermCode_iff k e₂).mp ht2
+                    obtain ⟨t₁, ht1b, rfl⟩ := (q7 k e₁).mp ht1
+                    obtain ⟨t₂, ht2b, rfl⟩ := (q7 k e₂).mp ht2
                     obtain ⟨φs', hlen, hbd, hrem⟩ := ih stk' r4 h
-                    refine ⟨.le t₁ t₂ :: φs', by simpa using hlen, ?_, by simp [hrem, fListEnc]⟩
+                    refine ⟨.le t₁ t₂ :: φs', by simpa using hlen, ?_, by simp [hrem, q42]⟩
                     intro p hp
                     simp only [List.zip_cons_cons, List.mem_cons] at hp
                     rcases hp with rfl | hp'
                     · simp [OForm.isBounded, ht1b, ht2b]
                     · exact hbd p hp'
-                · rw [formStep_false] at h; simp at h
+                · rw [q34] at h; simp at h
               · simp only [hx13, ↓reduceIte] at h
                 by_cases hxeven : x % 2 = 0
                 · simp only [hxeven, ↓reduceIte] at h
@@ -724,91 +724,91 @@ lemma formStep_sound :
                     · simp at hlen2
                     · simp only [List.getD_cons_succ, List.getD_cons_zero] at ht2
                       simp only [List.tail_cons] at h
-                      obtain ⟨t₁, ht1b, rfl⟩ := (isValidTermCode_iff k x).mp ht1
-                      obtain ⟨t₂, ht2b, rfl⟩ := (isValidTermCode_iff k e₂).mp ht2
+                      obtain ⟨t₁, ht1b, rfl⟩ := (q7 k x).mp ht1
+                      obtain ⟨t₂, ht2b, rfl⟩ := (q7 k e₂).mp ht2
                       obtain ⟨φs', hlen, hbd, hrem⟩ := ih stk' r2 h
-                      refine ⟨.eq t₁ t₂ :: φs', by simpa using hlen, ?_, by simp [hrem, fListEnc]⟩
+                      refine ⟨.eq t₁ t₂ :: φs', by simpa using hlen, ?_, by simp [hrem, q42]⟩
                       intro p hp
                       simp only [List.zip_cons_cons, List.mem_cons] at hp
                       rcases hp with rfl | hp'
                       · simp [OForm.isBounded, ht1b, ht2b]
                       · exact hbd p hp'
-                  · rw [formStep_false] at h; simp at h
+                  · rw [q34] at h; simp at h
                 · simp only [hxeven, ↓reduceIte] at h
-                  rw [formStep_false] at h; simp at h
+                  rw [q34] at h; simp at h
 
-lemma isValidFormList_iff (l : List ℕ) :
-    isValidFormList l = true ↔ ∃ φ : OForm, φ.isBounded 0 = true ∧ fListEnc 0 φ = l := by
+lemma q8 (l : List ℕ) :
+    q29 l = true ↔ ∃ φ : OForm, φ.isBounded 0 = true ∧ q42 0 φ = l := by
   constructor
   · intro h
-    unfold isValidFormList at h
+    unfold q29 at h
     simp only [Bool.and_eq_true, beq_iff_eq, List.length_eq_zero_iff] at h
-    have hst : formStep^[l.length + 1] (true, [0], l) = (true, [], []) :=
+    have hst : q44^[l.length + 1] (true, [0], l) = (true, [], []) :=
       Prod.ext h.1.1 (Prod.ext h.1.2 h.2)
-    obtain ⟨φs, hlen, hbd, hl⟩ := formStep_sound (l.length + 1) [0] l hst
+    obtain ⟨φs, hlen, hbd, hl⟩ := q35 (l.length + 1) [0] l hst
     rcases φs with _ | ⟨φ, _ | _⟩
     · simp at hlen
     · refine ⟨φ, hbd (0, φ) (by simp), ?_⟩
       simpa using hl.symm
     · simp at hlen
   · rintro ⟨φ, hbd, rfl⟩
-    unfold isValidFormList
-    obtain ⟨m, hm, hstep⟩ := formStep_fListEnc φ 0 hbd [] []
-    have hfull : formStep^[(fListEnc 0 φ).length + 1] (true, [0], fListEnc 0 φ) = (true, [], []) := by
-      have hsplit : (fListEnc 0 φ).length + 1 = ((fListEnc 0 φ).length + 1 - m) + m := by omega
+    unfold q29
+    obtain ⟨m, hm, hstep⟩ := q14 φ 0 hbd [] []
+    have hfull : q44^[(q42 0 φ).length + 1] (true, [0], q42 0 φ) = (true, [], []) := by
+      have hsplit : (q42 0 φ).length + 1 = ((q42 0 φ).length + 1 - m) + m := by omega
       rw [hsplit, Function.iterate_add_apply]
-      simpa [List.append_nil] using (by rw [show fListEnc 0 φ = fListEnc 0 φ ++ [] by simp, hstep, formStep_done])
+      simpa [List.append_nil] using (by rw [show q42 0 φ = q42 0 φ ++ [] by simp, hstep, q36])
     simp [hfull]
 
 /- ## Section 3: Sentence decoding and implication folding -/
 
-def decSentList (n : ℕ) : Option (List ℕ) :=
+def q39 (n : ℕ) : Option (List ℕ) :=
   match Encodable.decode (α := List ℕ) n with
   | none => none
-  | some l => if (encode l == n) && isValidFormList l then some l else none
+  | some l => if (encode l == n) && q29 l then some l else none
 
-lemma decSentList_iff (n : ℕ) (l : List ℕ) :
-    decSentList n = some l ↔ ∃ φ : L.Sentence, encode φ = n ∧ fListEnc 0 (fromBF φ) = l := by
+lemma q30 (n : ℕ) (l : List ℕ) :
+    q39 n = some l ↔ ∃ φ : L.Sentence, encode φ = n ∧ q42 0 (q47 φ) = l := by
   constructor
   · intro h
-    unfold decSentList at h
+    unfold q39 at h
     rw [Denumerable.decode_eq_ofNat] at h
     simp only [Denumerable.encode_ofNat, beq_self_eq_true, Bool.true_and] at h
     split_ifs at h with hv
     · simp only [Option.some.injEq] at h
       subst h
-      obtain ⟨φo, hbd, hfl⟩ := (isValidFormList_iff _).mp hv
-      refine ⟨toBF φo hbd, ?_, ?_⟩
-      · rw [toSent_encode_eq φo hbd, hfl, Denumerable.encode_ofNat]
-      · rw [fromBF_toBF φo hbd, hfl]
+      obtain ⟨φo, hbd, hfl⟩ := (q8 _).mp hv
+      refine ⟨q55 φo hbd, ?_, ?_⟩
+      · rw [q17 φo hbd, hfl, Denumerable.encode_ofNat]
+      · rw [q38 φo hbd, hfl]
   · rintro ⟨φ, rfl, rfl⟩
-    unfold decSentList
-    rw [sentence_encode_eq φ, encodek]
-    have hv : isValidFormList (fListEnc 0 (fromBF φ)) = true :=
-      (isValidFormList_iff _).mpr ⟨fromBF φ, fromBF_isBounded φ, rfl⟩
+    unfold q39
+    rw [q12 φ, encodek]
+    have hv : q29 (q42 0 (q47 φ)) = true :=
+      (q8 _).mpr ⟨q47 φ, q15 φ, rfl⟩
     simp [hv]
 
-def foldStep (acc : Option (List ℕ)) (c : ℕ) : Option (List ℕ) :=
+def q45 (acc : Option (List ℕ)) (c : ℕ) : Option (List ℕ) :=
   match acc with
   | none => none
   | some χl =>
-    match decSentList c with
+    match q39 c with
     | none => none
     | some ψl => some (3 :: (ψl ++ χl))
 
-def foldCode (p : List ℕ × ℕ × Bool) : Option ℕ :=
-  match decSentList p.2.1 with
+def q46 (p : List ℕ × ℕ × Bool) : Option ℕ :=
+  match q39 p.2.1 with
   | none => none
   | some φl =>
     let init : Option (List ℕ) := some (if p.2.2 then φl else 3 :: (φl ++ [11]))
-    (p.1.reverse.foldl foldStep init).map encode
+    (p.1.reverse.foldl q45 init).map encode
 
-lemma foldr_foldStep_iff (a : List ℕ) (χ : L.Sentence) (l : List ℕ) :
-    a.reverse.foldl foldStep (some (fListEnc 0 (fromBF χ))) = some l ↔
+lemma q13 (a : List ℕ) (χ : L.Sentence) (l : List ℕ) :
+    a.reverse.foldl q45 (some (q42 0 (q47 χ))) = some l ↔
       ∃ Γ : List L.Sentence, Γ.map encode = a ∧
-        fListEnc 0 (fromBF (Γ.foldr (fun ψ ξ => ψ.imp ξ) χ)) = l := by
+        q42 0 (q47 (Γ.foldr (fun ψ ξ => ψ.imp ξ) χ)) = l := by
   rw [List.foldl_reverse]
-  change a.foldr (fun x acc => foldStep acc x) (some (fListEnc 0 (fromBF χ))) = some l ↔ _
+  change a.foldr (fun x acc => q45 acc x) (some (q42 0 (q47 χ))) = some l ↔ _
   induction a generalizing l with
   | nil =>
     simp only [List.foldr_nil, Option.some.injEq]
@@ -823,84 +823,84 @@ lemma foldr_foldStep_iff (a : List ℕ) (χ : L.Sentence) (l : List ℕ) :
     simp only [List.foldr_cons]
     constructor
     · intro h
-      cases htail : a'.foldr (fun x acc => foldStep acc x) (some (fListEnc 0 (fromBF χ))) with
-      | none => rw [htail] at h; simp [foldStep] at h
+      cases htail : a'.foldr (fun x acc => q45 acc x) (some (q42 0 (q47 χ))) with
+      | none => rw [htail] at h; simp [q45] at h
       | some χl =>
         rw [htail] at h
-        simp only [foldStep] at h
-        cases hc : decSentList c with
+        simp only [q45] at h
+        cases hc : q39 c with
         | none => simp [hc] at h
         | some ψl =>
           simp only [hc, Option.some.injEq] at h
-          obtain ⟨ψ, hψenc, hψl⟩ := (decSentList_iff c ψl).mp hc
+          obtain ⟨ψ, hψenc, hψl⟩ := (q30 c ψl).mp hc
           obtain ⟨Γ', hΓ', hχl⟩ := (ih χl).mp htail
           refine ⟨ψ :: Γ', by simp [hψenc, hΓ'], ?_⟩
-          simp only [List.foldr_cons, fromBF, fListEnc, hψl, hχl, h]
+          simp only [List.foldr_cons, q47, q42, hψl, hχl, h]
     · rintro ⟨Γ, hΓ, hl⟩
       cases Γ with
       | nil => simp at hΓ
       | cons ψ Γ' =>
         simp only [List.map_cons, List.cons.injEq] at hΓ
         rcases hΓ with ⟨rfl, rfl⟩
-        have htail := (ih (fListEnc 0 (fromBF (Γ'.foldr (fun ψ ξ => ψ.imp ξ) χ)))).mpr
+        have htail := (ih (q42 0 (q47 (Γ'.foldr (fun ψ ξ => ψ.imp ξ) χ)))).mpr
           ⟨Γ', rfl, rfl⟩
-        have hc := (decSentList_iff (encode ψ) (fListEnc 0 (fromBF ψ))).mpr ⟨ψ, rfl, rfl⟩
+        have hc := (q30 (encode ψ) (q42 0 (q47 ψ))).mpr ⟨ψ, rfl, rfl⟩
         rw [htail]
-        simp only [foldStep, hc, Option.some.injEq]
-        simpa [fromBF, fListEnc] using hl
+        simp only [q45, hc, Option.some.injEq]
+        simpa [q47, q42] using hl
 
-lemma foldCode_iff (a : List ℕ) (n : ℕ) (b : Bool) (m : ℕ) :
-    foldCode (a, n, b) = some m ↔
+lemma q37 (a : List ℕ) (n : ℕ) (b : Bool) (m : ℕ) :
+    q46 (a, n, b) = some m ↔
       ∃ (Γ : List L.Sentence) (φ : L.Sentence),
         Γ.map encode = a ∧ encode φ = n ∧
         encode (Γ.foldr (fun ψ χ => ψ.imp χ) (if b then φ else φ.not)) = m := by
   constructor
   · intro h
-    unfold foldCode at h
-    cases hn : decSentList n with
+    unfold q46 at h
+    cases hn : q39 n with
     | none => simp [hn] at h
     | some φl =>
       simp only [hn, Option.map_eq_some_iff] at h
       obtain ⟨l, hl, rfl⟩ := h
-      obtain ⟨φ, hφenc, hφl⟩ := (decSentList_iff n φl).mp hn
+      obtain ⟨φ, hφenc, hφl⟩ := (q30 n φl).mp hn
       have hinit : (if b then φl else 3 :: (φl ++ [11])) =
-          fListEnc 0 (fromBF (if b then φ else φ.not)) := by
+          q42 0 (q47 (if b then φ else φ.not)) := by
         cases b
-        · simp [Formula.not, BoundedFormula.not, fromBF, fListEnc, hφl]
+        · simp [Formula.not, BoundedFormula.not, q47, q42, hφl]
         · simp [hφl]
       rw [hinit] at hl
-      obtain ⟨Γ, hΓ, hres⟩ := (foldr_foldStep_iff a (if b then φ else φ.not) l).mp hl
+      obtain ⟨Γ, hΓ, hres⟩ := (q13 a (if b then φ else φ.not) l).mp hl
       refine ⟨Γ, φ, hΓ, hφenc, ?_⟩
-      rw [sentence_encode_eq, hres]
+      rw [q12, hres]
   · rintro ⟨Γ, φ, rfl, rfl, rfl⟩
-    unfold foldCode
-    have hn : decSentList (encode φ) = some (fListEnc 0 (fromBF φ)) :=
-      (decSentList_iff _ _).mpr ⟨φ, rfl, rfl⟩
+    unfold q46
+    have hn : q39 (encode φ) = some (q42 0 (q47 φ)) :=
+      (q30 _ _).mpr ⟨φ, rfl, rfl⟩
     simp only [hn]
-    have hinit : (if b then fListEnc 0 (fromBF φ) else 3 :: (fListEnc 0 (fromBF φ) ++ [11])) =
-        fListEnc 0 (fromBF (if b then φ else φ.not)) := by
+    have hinit : (if b then q42 0 (q47 φ) else 3 :: (q42 0 (q47 φ) ++ [11])) =
+        q42 0 (q47 (if b then φ else φ.not)) := by
       cases b
-      · simp [Formula.not, BoundedFormula.not, fromBF, fListEnc]
+      · simp [Formula.not, BoundedFormula.not, q47, q42]
       · rfl
     rw [hinit]
-    have hfold := (foldr_foldStep_iff (Γ.map encode) (if b then φ else φ.not)
-      (fListEnc 0 (fromBF (Γ.foldr (fun ψ χ => ψ.imp χ) (if b then φ else φ.not))))).mpr
+    have hfold := (q13 (Γ.map encode) (if b then φ else φ.not)
+      (q42 0 (q47 (Γ.foldr (fun ψ χ => ψ.imp χ) (if b then φ else φ.not))))).mpr
       ⟨Γ, rfl, rfl⟩
     rw [hfold]
-    simp [sentence_encode_eq]
+    simp [q12]
 
 /- ## Section 4: `Primrec` and `Computable` proofs -/
 
-lemma primrec_ite_bool {α β : Type*} [Primcodable α] [Primcodable β]
+lemma q18 {α β : Type*} [Primcodable α] [Primcodable β]
     {c : α → Bool} {f g : α → β} (hc : Primrec c) (hf : Primrec f) (hg : Primrec g) :
     Primrec fun a => if c a = true then f a else g a :=
   (Primrec.cond hc hf hg).of_eq fun a => by cases h : c a <;> simp [h]
 
-lemma primrec_bool_not : Primrec Bool.not := Primrec.dom_bool Bool.not
-lemma primrec_bool_and : Primrec₂ Bool.and := Primrec.dom_bool₂ Bool.and
-lemma primrec_bool_or : Primrec₂ Bool.or := Primrec.dom_bool₂ Bool.or
+lemma q19 : Primrec Bool.not := Primrec.dom_bool Bool.not
+lemma q20 : Primrec₂ Bool.and := Primrec.dom_bool₂ Bool.and
+lemma q31 : Primrec₂ Bool.or := Primrec.dom_bool₂ Bool.or
 
-lemma primrec_iterate {α β : Type*} [Primcodable α] [Primcodable β]
+lemma q32 {α β : Type*} [Primcodable α] [Primcodable β]
     {n : α → ℕ} {x : α → β} {f : α → β → β}
     (hn : Primrec n) (hx : Primrec x) (hf : Primrec₂ f) :
     Primrec fun a => (f a)^[n a] (x a) := by
@@ -912,37 +912,37 @@ lemma primrec_iterate {α β : Type*} [Primcodable α] [Primcodable β]
   | zero => rfl
   | succ k ih => simp only [Function.iterate_succ_apply', ← ih]
 
-lemma primrec_termStep : Primrec fun p : ℕ × (ℕ × ℕ) => termStep p.1 p.2.1 p.2.2 := by
+lemma q21 : Primrec fun p : ℕ × (ℕ × ℕ) => q43 p.1 p.2.1 p.2.2 := by
   have hk : Primrec fun p : ℕ × (ℕ × ℕ) => p.1 := Primrec.fst
   have ha : Primrec fun p : ℕ × (ℕ × ℕ) => p.2.1 := Primrec.fst.comp Primrec.snd
   have hx : Primrec fun p : ℕ × (ℕ × ℕ) => p.2.2 := Primrec.snd.comp Primrec.snd
   have hle1 : Primrec fun p : ℕ × (ℕ × ℕ) => decide (p.2.1 ≤ 1) :=
     (PrimrecRel.decide Primrec.nat_le).comp ha (Primrec.const 1)
   have h15 : Primrec fun p : ℕ × (ℕ × ℕ) => (p.2.2 == 1) || (p.2.2 == 5) :=
-    primrec_bool_or.comp (Primrec.beq.comp hx (Primrec.const 1)) (Primrec.beq.comp hx (Primrec.const 5))
+    q31.comp (Primrec.beq.comp hx (Primrec.const 1)) (Primrec.beq.comp hx (Primrec.const 5))
   have h39 : Primrec fun p : ℕ × (ℕ × ℕ) => (p.2.2 == 3) || (p.2.2 == 9) :=
-    primrec_bool_or.comp (Primrec.beq.comp hx (Primrec.const 3)) (Primrec.beq.comp hx (Primrec.const 9))
+    q31.comp (Primrec.beq.comp hx (Primrec.const 3)) (Primrec.beq.comp hx (Primrec.const 9))
   have hmod : Primrec fun p : ℕ × (ℕ × ℕ) => p.2.2 % 4 == 2 :=
     Primrec.beq.comp (Primrec.nat_mod.comp hx (Primrec.const 4)) (Primrec.const 2)
   have hdiv : Primrec fun p : ℕ × (ℕ × ℕ) => decide (p.2.2 / 4 < p.1) :=
     (PrimrecRel.decide Primrec.nat_lt).comp (Primrec.nat_div.comp hx (Primrec.const 4)) hk
   have hleaf : Primrec fun p : ℕ × (ℕ × ℕ) =>
       ((p.2.2 == 13) || (p.2.2 == 17)) || ((p.2.2 % 4 == 2) && decide (p.2.2 / 4 < p.1)) :=
-    primrec_bool_or.comp
-      (primrec_bool_or.comp (Primrec.beq.comp hx (Primrec.const 13)) (Primrec.beq.comp hx (Primrec.const 17)))
-      (primrec_bool_and.comp hmod hdiv)
-  exact primrec_ite_bool hle1 (Primrec.const 0)
-    (primrec_ite_bool h15 (Primrec.nat_add.comp ha (Primrec.const 1))
-      (primrec_ite_bool h39 ha
-        (primrec_ite_bool hleaf (Primrec.nat_sub.comp ha (Primrec.const 1)) (Primrec.const 0))))
+    q31.comp
+      (q31.comp (Primrec.beq.comp hx (Primrec.const 13)) (Primrec.beq.comp hx (Primrec.const 17)))
+      (q20.comp hmod hdiv)
+  exact q18 hle1 (Primrec.const 0)
+    (q18 h15 (Primrec.nat_add.comp ha (Primrec.const 1))
+      (q18 h39 ha
+        (q18 hleaf (Primrec.nat_sub.comp ha (Primrec.const 1)) (Primrec.const 0))))
 
-lemma primrec_isValidTermList : Primrec₂ isValidTermList := by
-  have hfold : Primrec fun p : ℕ × List ℕ => p.2.foldl (termStep p.1) 2 :=
+lemma q1 : Primrec₂ q27 := by
+  have hfold : Primrec fun p : ℕ × List ℕ => p.2.foldl (q43 p.1) 2 :=
     Primrec.list_foldl Primrec.snd (Primrec.const 2)
-      (primrec_termStep.comp ((Primrec.fst.comp Primrec.fst).pair Primrec.snd)).to₂
+      (q21.comp ((Primrec.fst.comp Primrec.fst).pair Primrec.snd)).to₂
   exact (Primrec.beq.comp hfold (Primrec.const 1)).to₂
 
-lemma primrec_isValidTermCode : Primrec₂ isValidTermCode := by
+lemma q2 : Primrec₂ q28 := by
   have hk : Primrec fun p : ℕ × ℕ => p.1 := Primrec.fst
   have he : Primrec fun p : ℕ × ℕ => p.2 := Primrec.snd
   have hdiv2 : Primrec fun p : ℕ × ℕ => p.2 / 2 := Primrec.nat_div.comp he (Primrec.const 2)
@@ -953,19 +953,19 @@ lemma primrec_isValidTermCode : Primrec₂ isValidTermCode := by
   have hopt : Primrec fun p : ℕ × ℕ =>
       match Encodable.decode (α := List ℕ) (p.2 / 2).unpair.2 with
       | none => false
-      | some l => (encode l == (p.2 / 2).unpair.2) && isValidTermList p.1 l := by
+      | some l => (encode l == (p.2 / 2).unpair.2) && q27 p.1 l := by
     refine (Primrec.option_casesOn hdec (Primrec.const false)
-      (primrec_bool_and.comp
+      (q20.comp
         (Primrec.beq.comp (Primrec.encode.comp Primrec.snd) (hu2.comp Primrec.fst))
-        (primrec_isValidTermList.comp (hk.comp Primrec.fst) Primrec.snd)).to₂).of_eq fun p => ?_
+        (q1.comp (hk.comp Primrec.fst) Primrec.snd)).to₂).of_eq fun p => ?_
     cases Encodable.decode (α := List ℕ) (p.2 / 2).unpair.2 <;> rfl
-  exact (primrec_bool_and.comp
-    (primrec_bool_and.comp
+  exact (q20.comp
+    (q20.comp
       (Primrec.beq.comp (Primrec.nat_mod.comp he (Primrec.const 2)) (Primrec.const 0))
       (Primrec.beq.comp hu1 hk))
     hopt).to₂
 
-lemma primrec_formStep : Primrec formStep := by
+lemma q22 : Primrec q44 := by
   let S := Bool × List ℕ × List ℕ
   have hok : Primrec fun st : S => st.1 := Primrec.fst
   have hstk : Primrec fun st : S => st.2.1 := Primrec.fst.comp Primrec.snd
@@ -1006,112 +1006,112 @@ lemma primrec_formStep : Primrec formStep := by
     (Primrec.const true).pair (hstk'.pair hr1)
   have h_le_cond : Primrec fun st : S =>
       decide (4 ≤ st.2.2.length) && (st.2.2.getD 1 0 == 4 * st.2.1.getD 0 0 + 3) &&
-        isValidTermCode (st.2.1.getD 0 0) (st.2.2.getD 2 0) &&
-        isValidTermCode (st.2.1.getD 0 0) (st.2.2.getD 3 0) :=
-    primrec_bool_and.comp
-      (primrec_bool_and.comp
-        (primrec_bool_and.comp
+        q28 (st.2.1.getD 0 0) (st.2.2.getD 2 0) &&
+        q28 (st.2.1.getD 0 0) (st.2.2.getD 3 0) :=
+    q20.comp
+      (q20.comp
+        (q20.comp
           ((PrimrecRel.decide Primrec.nat_le).comp (Primrec.const 4) hremLen)
           (Primrec.beq.comp hget1 h4k3))
-        (primrec_isValidTermCode.comp hk hget2))
-      (primrec_isValidTermCode.comp hk hget3)
+        (q2.comp hk hget2))
+      (q2.comp hk hget3)
   have h_le : Primrec fun st : S => (true, st.2.1.tail, st.2.2.tail.tail.tail.tail) :=
     (Primrec.const true).pair (hstk'.pair hr4)
   have h_eq_cond : Primrec fun st : S =>
       decide (2 ≤ st.2.2.length) &&
-        isValidTermCode (st.2.1.getD 0 0) (st.2.2.getD 0 0) &&
-        isValidTermCode (st.2.1.getD 0 0) (st.2.2.getD 1 0) :=
-    primrec_bool_and.comp
-      (primrec_bool_and.comp
+        q28 (st.2.1.getD 0 0) (st.2.2.getD 0 0) &&
+        q28 (st.2.1.getD 0 0) (st.2.2.getD 1 0) :=
+    q20.comp
+      (q20.comp
         ((PrimrecRel.decide Primrec.nat_le).comp (Primrec.const 2) hremLen)
-        (primrec_isValidTermCode.comp hk hx))
-      (primrec_isValidTermCode.comp hk hget1)
+        (q2.comp hk hx))
+      (q2.comp hk hget1)
   have h_eq : Primrec fun st : S => (true, st.2.1.tail, st.2.2.tail.tail) :=
     (Primrec.const true).pair (hstk'.pair hr2)
-  exact primrec_ite_bool (primrec_bool_not.comp hok) hfail <|
-    primrec_ite_bool (Primrec.beq.comp hstkLen (Primrec.const 0))
-      (primrec_ite_bool (Primrec.beq.comp hremLen (Primrec.const 0)) hdone hfail) <|
-    primrec_ite_bool (Primrec.beq.comp hremLen (Primrec.const 0)) hfail <|
-    primrec_ite_bool (Primrec.beq.comp hx (Primrec.const 3)) h_imp <|
-    primrec_ite_bool (Primrec.beq.comp hx (Primrec.const 7)) h_all <|
-    primrec_ite_bool (Primrec.beq.comp hx h4k11) h_bot <|
-    primrec_ite_bool (Primrec.beq.comp hx (Primrec.const 13))
-      (primrec_ite_bool h_le_cond h_le hfail) <|
-    primrec_ite_bool (Primrec.beq.comp (Primrec.nat_mod.comp hx (Primrec.const 2)) (Primrec.const 0))
-      (primrec_ite_bool h_eq_cond h_eq hfail) hfail
+  exact q18 (q19.comp hok) hfail <|
+    q18 (Primrec.beq.comp hstkLen (Primrec.const 0))
+      (q18 (Primrec.beq.comp hremLen (Primrec.const 0)) hdone hfail) <|
+    q18 (Primrec.beq.comp hremLen (Primrec.const 0)) hfail <|
+    q18 (Primrec.beq.comp hx (Primrec.const 3)) h_imp <|
+    q18 (Primrec.beq.comp hx (Primrec.const 7)) h_all <|
+    q18 (Primrec.beq.comp hx h4k11) h_bot <|
+    q18 (Primrec.beq.comp hx (Primrec.const 13))
+      (q18 h_le_cond h_le hfail) <|
+    q18 (Primrec.beq.comp (Primrec.nat_mod.comp hx (Primrec.const 2)) (Primrec.const 0))
+      (q18 h_eq_cond h_eq hfail) hfail
 
-lemma primrec_isValidFormList : Primrec isValidFormList := by
-  have hiter : Primrec fun l : List ℕ => formStep^[l.length + 1] (true, [0], l) :=
-    primrec_iterate
+lemma q3 : Primrec q29 := by
+  have hiter : Primrec fun l : List ℕ => q44^[l.length + 1] (true, [0], l) :=
+    q32
       (Primrec.nat_add.comp Primrec.list_length (Primrec.const 1))
       ((Primrec.const true).pair ((Primrec.const [0]).pair Primrec.id))
-      (primrec_formStep.comp Primrec.snd).to₂
-  exact primrec_bool_and.comp
-    (primrec_bool_and.comp
+      (q22.comp Primrec.snd).to₂
+  exact q20.comp
+    (q20.comp
       (Primrec.fst.comp hiter)
       (Primrec.beq.comp (Primrec.list_length.comp (Primrec.fst.comp (Primrec.snd.comp hiter)))
         (Primrec.const 0)))
     (Primrec.beq.comp (Primrec.list_length.comp (Primrec.snd.comp (Primrec.snd.comp hiter)))
       (Primrec.const 0))
 
-lemma primrec_decSentList : Primrec decSentList := by
+lemma q9 : Primrec q39 := by
   have hbody : Primrec fun p : ℕ × List ℕ =>
-      if ((encode p.2 == p.1) && isValidFormList p.2) = true then some p.2 else none :=
-    primrec_ite_bool
-      (primrec_bool_and.comp
+      if ((encode p.2 == p.1) && q29 p.2) = true then some p.2 else none :=
+    q18
+      (q20.comp
         (Primrec.beq.comp (Primrec.encode.comp Primrec.snd) Primrec.fst)
-        (primrec_isValidFormList.comp Primrec.snd))
+        (q3.comp Primrec.snd))
       (Primrec.option_some.comp Primrec.snd)
       (Primrec.const none)
   refine (Primrec.option_casesOn Primrec.decode (Primrec.const none) hbody.to₂).of_eq fun n => ?_
-  unfold decSentList
+  unfold q39
   cases Encodable.decode (α := List ℕ) n <;> rfl
 
-lemma primrec_foldStep : Primrec₂ foldStep := by
+lemma q23 : Primrec₂ q45 := by
   have hinner : Primrec fun p : (Option (List ℕ) × ℕ) × List ℕ =>
-      match decSentList p.1.2 with
+      match q39 p.1.2 with
       | none => none
       | some ψl => some (3 :: (ψl ++ p.2)) := by
     refine (Primrec.option_casesOn
-      (primrec_decSentList.comp (Primrec.snd.comp Primrec.fst))
+      (q9.comp (Primrec.snd.comp Primrec.fst))
       (Primrec.const none)
       (Primrec.option_some.comp
         (Primrec.list_cons.comp (Primrec.const 3)
           (Primrec.list_append.comp Primrec.snd (Primrec.snd.comp Primrec.fst)))).to₂).of_eq fun p => ?_
-    cases decSentList p.1.2 <;> rfl
+    cases q39 p.1.2 <;> rfl
   refine (Primrec.option_casesOn Primrec.fst (Primrec.const none) hinner.to₂).to₂.of_eq fun acc c => ?_
-  unfold foldStep
+  unfold q45
   cases acc <;> rfl
 
-lemma primrec_foldCode : Primrec foldCode := by
+lemma q24 : Primrec q46 := by
   let P := List ℕ × ℕ × Bool
   have ha : Primrec fun p : P => p.1 := Primrec.fst
   have hn : Primrec fun p : P => p.2.1 := Primrec.fst.comp Primrec.snd
   have hb : Primrec fun p : P => p.2.2 := Primrec.snd.comp Primrec.snd
   have hinner : Primrec fun q : P × List ℕ =>
       let init : Option (List ℕ) := some (if q.1.2.2 then q.2 else 3 :: (q.2 ++ [11]))
-      (q.1.1.reverse.foldl foldStep init).map encode := by
+      (q.1.1.reverse.foldl q45 init).map encode := by
     have hinit : Primrec fun q : P × List ℕ =>
         (some (if q.1.2.2 = true then q.2 else 3 :: (q.2 ++ [11])) : Option (List ℕ)) :=
       Primrec.option_some.comp <|
-        primrec_ite_bool (hb.comp Primrec.fst) Primrec.snd
+        q18 (hb.comp Primrec.fst) Primrec.snd
           (Primrec.list_cons.comp (Primrec.const 3)
             (Primrec.list_append.comp Primrec.snd (Primrec.const [11])))
     have hfold : Primrec fun q : P × List ℕ =>
-        q.1.1.reverse.foldl foldStep (some (if q.1.2.2 = true then q.2 else 3 :: (q.2 ++ [11]))) :=
+        q.1.1.reverse.foldl q45 (some (if q.1.2.2 = true then q.2 else 3 :: (q.2 ++ [11]))) :=
       Primrec.list_foldl
         (Primrec.list_reverse.comp (ha.comp Primrec.fst))
         hinit
-        (primrec_foldStep.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂
+        (q23.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂
     exact (Primrec.option_map hfold (Primrec.encode.comp Primrec.snd).to₂).of_eq fun q => by
       cases q.1.2.2 <;> rfl
-  refine (Primrec.option_casesOn (primrec_decSentList.comp hn) (Primrec.const none) hinner.to₂).of_eq fun p => ?_
-  unfold foldCode
-  cases decSentList p.2.1 <;> rfl
+  refine (Primrec.option_casesOn (q9.comp hn) (Primrec.const none) hinner.to₂).of_eq fun p => ?_
+  unfold q46
+  cases q39 p.2.1 <;> rfl
 
 end OMA.TarskiH3R1H2
 
 open OMA.TarskiH3R1H2 in
 theorem OMA.solution :
     OMA.R_TarskiExponentialFunctionProblem_isDecidable_completeTheory_realExp_of_realSchanuelConjecture_R1_H3_R1.H2 :=
-  ⟨foldCode, primrec_foldCode.to_comp, foldCode_iff⟩
+  ⟨q46, q24.to_comp, q37⟩

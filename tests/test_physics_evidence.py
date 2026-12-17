@@ -91,6 +91,10 @@ ok(any("one folder" in x for x in ev.check(f6, "alice", pid, rd6, REVIEW)), "fil
 ok(any("500 KB" in x for x in ev.check([(f"{D}/review.md", 600_000)], "alice", pid, None, REVIEW)), "size limit per file")
 f7, rd7 = files({f"physics/statements/{pid}.lean": "theorem t : True := trivial\n"})
 ok(ev.check(f7, "alice", pid, rd7, LEAN) == [], "lean: a statement file passes")
+f7b, rd7b = files({f"physics/statements/{pid}.lean": "theorem t : True := by\n  sorry\n"})
+ok(ev.check(f7b, "alice", pid, rd7b, LEAN) == [], "lean: a statement's body may be sorry, as for mathematics")
+f7c, rd7c = files({f"physics/statements/{pid}.lean": "axiom a : False\ntheorem t : True := by\n  sorry\n"})
+ok(any("axiom" in x for x in ev.check(f7c, "alice", pid, rd7c, LEAN)), "lean: no axiom in a statement")
 f8, rd8 = files({f"physics/proofs/{pid}.lean": "theorem t : True := by sorry\n"})
 e = ev.check(f8, "alice", pid, rd8, LEAN)
 ok(any("sorry" in x for x in e) and any("statement first" in x for x in e), "lean: sorry refused; proof needs an accepted statement")
@@ -116,12 +120,13 @@ with tempfile.TemporaryDirectory() as d:
     _, err = rec.record({"results": []}, pid, 7, "certified", ["bad login!"], "EXAMPLE ONLY: bound", False, None, d)
     ok(err is not None, "record: logins checked")
 
-# the untrusted check workflow: pull_request only, read-only, no secrets, off by default, contribution data only via env
+# the untrusted check workflow: pull_request only, read-only, no secrets, contribution data only via env
 wf = open(os.path.join(HERE, "..", ".github", "workflows", "physics-check.yml"), encoding="utf-8").read()
 ok("pull_request_target" not in wf.replace("never pull_request_target", ""), "workflow: never pull_request_target")
 ok("secrets." not in wf, "workflow: uses no secret")
 ok("permissions:\n  contents: read\n  pull-requests: read\n" in wf and "write" not in wf.split("jobs:")[0], "workflow: read-only token")
-ok("vars.PHYSICS_CHECKS == '1'" in wf.split("runs-on:")[0], "workflow: the job is off unless PHYSICS_CHECKS=1")
+ok("vars.PHYSICS_CHECKS != 'off'" in wf.split("runs-on:")[0] and "PHYSICS_CHECKS != '0'" not in wf,
+   "workflow: the job runs unless PHYSICS_CHECKS=off (a '0' gate is false on fork runs, where vars are null)")
 ok(wf.count("actions/checkout@") == wf.count("persist-credentials: false") == 2, "workflow: checkouts keep no credentials")
 ok("ref: main, path: base" in wf and "base/tools/physics_evidence_check.py" in wf and "base/tools/physics_run.sh" in wf,
    "workflow: the checks run from main, never from the pull request")

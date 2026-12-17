@@ -2,25 +2,11 @@ import OMAStatements.S_mo_206832
 
 theorem OMA.solution : type_of% @OMA.S_mo_206832.main := by
   intro ε hε
-  refine ⟨min (1 / 2) (ε / 8), ?_, ?_, ?_, ?_, ?_⟩
-  · positivity
-  · exact lt_of_le_of_lt (min_le_left _ _) (by norm_num)
-  · constructor <;> linarith [min_le_left (1 / 2) (ε / 8), lt_min (by norm_num : (0 : ℝ) < 1 / 2) (by positivity : 0 < ε / 8)]
-  · constructor <;> linarith [min_le_left (1 / 2) (ε / 8), lt_min (by norm_num : (0 : ℝ) < 1 / 2) (by positivity : 0 < ε / 8)]
-  · set t := min (1 / 2) (ε / 8)
-    have ht0 : 0 < t := lt_min (by norm_num) (by positivity)
-    have htε : t ≤ ε / 8 := min_le_right _ _
-    have h1 : OMA.S_mo_206832.euclid (1 - t, 1 - t) (1 - t, 1 + t) = 2 * t := by
-      unfold OMA.S_mo_206832.euclid
-      have hsq : (1 - t - (1 - t)) ^ 2 + (1 - t - (1 + t)) ^ 2 = (2 * t) ^ 2 := by ring
-      rw [hsq, Real.sqrt_sq (by linarith)]
-    have h2 : OMA.S_mo_206832.euclid (1 - t, 1 - t) (1 + t, 1 - t) = 2 * t := by
-      unfold OMA.S_mo_206832.euclid
-      have hsq : (1 - t - (1 + t)) ^ 2 + (1 - t - (1 - t)) ^ 2 = (2 * t) ^ 2 := by ring
-      rw [hsq, Real.sqrt_sq (by linarith)]
-    have h3 : OMA.S_mo_206832.euclid (1 - t, 1 - t) (1 + t, 1 + t) ≤ 3 * t := by
-      unfold OMA.S_mo_206832.euclid
-      rw [Real.sqrt_le_iff]
-      refine ⟨by linarith, ?_⟩
-      nlinarith
-    linarith
+  obtain ⟨t, h0, h1, h2⟩ : ∃ t : ℝ, 0 < t ∧ t ≤ 1 / 2 ∧ t ≤ ε / 10 :=
+    ⟨min (1 / 2) (ε / 10), by positivity, min_le_left _ _, min_le_right _ _⟩
+  refine ⟨t, h0, by linarith, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩, ?_⟩
+  have k (a b : ℝ) (h : a ^ 2 + b ^ 2 ≤ (3 * t) ^ 2) : √(a ^ 2 + b ^ 2) ≤ 3 * t :=
+    Real.sqrt_le_iff.2 ⟨by linarith, h⟩
+  simp only [OMA.S_mo_206832.euclid]
+  linarith [k (1 - t - (1 - t)) (1 - t - (1 + t)) (by nlinarith), k (1 - t - (1 + t)) (1 - t - (1 - t)) (by nlinarith),
+    k (1 - t - (1 + t)) (1 - t - (1 + t)) (by nlinarith)]

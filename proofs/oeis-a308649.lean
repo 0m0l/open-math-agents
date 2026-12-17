@@ -18,7 +18,8 @@ theorem AW_count_gap (a b : ℕ) (hab : a < b) (ha : a.Prime)
       ih (by omega) (fun t h1 h2 => hgap t h1 (by omega))]
     simp [hgap (a + 1 + d) (by omega) (by omega)]
 
-theorem AW_np (t q : ℕ) (hq : 1 < q) (hd : q ∣ t) (hlt : q < t) : ¬ t.Prime := by
+theorem AW_np (t q : ℕ) (hq : 1 < q := by norm_num) (hd : q ∣ t := by omega)
+    (hlt : q < t := by omega) : ¬ t.Prime := by
   intro ht
   rcases ht.eq_one_or_self_of_dvd q hd with h | h <;> omega
 
@@ -81,38 +82,38 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a308649.main := by
   have c1 : Nat.count Nat.Prime (210 * n + 61) = Nat.count Nat.Prime (210 * n + 59) + 1 := by
     apply AW_count_gap _ _ (by omega) h0
     intro t ht1 ht2
-    exact AW_np t 2 (by norm_num) (by omega) (by omega)
+    exact AW_np t 2
   have c2 : Nat.count Nat.Prime (210 * n + 67) = Nat.count Nat.Prime (210 * n + 61) + 1 := by
     apply AW_count_gap _ _ (by omega) h1
     intro t ht1 ht2
     obtain h | h | h | h | h : t = 210 * n + 62 ∨ t = 210 * n + 63 ∨ t = 210 * n + 64 ∨
         t = 210 * n + 65 ∨ t = 210 * n + 66 := by omega
-    · exact AW_np t 2 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 3 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 2 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 5 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 2 (by norm_num) (by omega) (by omega)
+    · exact AW_np t 2
+    · exact AW_np t 3
+    · exact AW_np t 2
+    · exact AW_np t 5
+    · exact AW_np t 2
   have c3 : Nat.count Nat.Prime (210 * n + 71) = Nat.count Nat.Prime (210 * n + 67) + 1 := by
     apply AW_count_gap _ _ (by omega) h2
     intro t ht1 ht2
     obtain h | h | h : t = 210 * n + 68 ∨ t = 210 * n + 69 ∨ t = 210 * n + 70 := by omega
-    · exact AW_np t 2 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 3 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 2 (by norm_num) (by omega) (by omega)
+    · exact AW_np t 2
+    · exact AW_np t 3
+    · exact AW_np t 2
   have c4 : Nat.count Nat.Prime (210 * n + 73) = Nat.count Nat.Prime (210 * n + 71) + 1 := by
     apply AW_count_gap _ _ (by omega) h3
     intro t ht1 ht2
-    exact AW_np t 2 (by norm_num) (by omega) (by omega)
+    exact AW_np t 2
   have c5 : Nat.count Nat.Prime (210 * n + 79) = Nat.count Nat.Prime (210 * n + 73) + 1 := by
     apply AW_count_gap _ _ (by omega) h4
     intro t ht1 ht2
     obtain h | h | h | h | h : t = 210 * n + 74 ∨ t = 210 * n + 75 ∨ t = 210 * n + 76 ∨
         t = 210 * n + 77 ∨ t = 210 * n + 78 := by omega
-    · exact AW_np t 2 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 3 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 2 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 7 (by norm_num) (by omega) (by omega)
-    · exact AW_np t 2 (by norm_num) (by omega) (by omega)
+    · exact AW_np t 2
+    · exact AW_np t 3
+    · exact AW_np t 2
+    · exact AW_np t 7
+    · exact AW_np t 2
   set k := Nat.count Nat.Prime (210 * n + 59) with hk
   have e0 : Nat.nth Nat.Prime k = 210 * n + 59 := Nat.nth_count h0
   have e1 : Nat.nth Nat.Prime (k + 1) = 210 * n + 61 := by rw [← c1]; exact Nat.nth_count h1

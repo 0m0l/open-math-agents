@@ -1405,105 +1405,9 @@ theorem good10 : ∀ k < 12, Good 87360 k 1024 3 2048 1025 :=
   fun k hk => srch_good 87360 100000 k 1024 3 2048 1025 (tab10 k hk)
 
 set_option maxHeartbeats 0 in
-theorem g11_1 : Good 87360 0 2048 3 4096 2049 :=
-  srch_good 87360 100000 0 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_2 : Good 87360 1 2048 3 4096 2049 :=
-  srch_good 87360 100000 1 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_3 : Good 87360 2 2048 3 4096 2049 :=
-  srch_good 87360 100000 2 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_4 : Good 87360 3 2048 3 4096 2049 :=
-  srch_good 87360 100000 3 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_5 : Good 87360 4 2048 3 4096 2049 :=
-  srch_good 87360 100000 4 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_6 : Good 87360 5 2048 3 4096 2049 :=
-  srch_good 87360 100000 5 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_7 : Good 87360 6 2048 3 4096 2049 :=
-  srch_good 87360 100000 6 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_8 : Good 87360 7 2048 3 4096 2049 :=
-  srch_good 87360 100000 7 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_9 : Good 87360 8 2048 3 4096 2049 :=
-  srch_good 87360 100000 8 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_10 : Good 87360 9 2048 3 4096 2049 :=
-  srch_good 87360 100000 9 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_11 : Good 87360 10 2048 3 4096 2049 :=
-  srch_good 87360 100000 10 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_12 : Good 87360 11 2048 3 4096 2049 :=
-  srch_good 87360 100000 11 2048 3 4096 2049 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g11_13 : Good 87360 12 2048 3 4096 2049 :=
-  srch_good 87360 100000 12 2048 3 4096 2049 (by decide +kernel)
-
 theorem good11 : ∀ k < 13, Good 87360 k 2048 3 4096 2049 := by
   intro k hk
-  interval_cases k
-  · exact g11_1
-  · exact g11_2
-  · exact g11_3
-  · exact g11_4
-  · exact g11_5
-  · exact g11_6
-  · exact g11_7
-  · exact g11_8
-  · exact g11_9
-  · exact g11_10
-  · exact g11_11
-  · exact g11_12
-  · exact g11_13
-
-set_option maxHeartbeats 0 in
-theorem g12_1 : Good 87360 0 4096 3 8192 4097 :=
-  srch_good 87360 100000 0 4096 3 8192 4097 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g12_2 : Good 87360 1 4096 3 8192 4097 :=
-  srch_good 87360 100000 1 4096 3 8192 4097 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g12_3 : Good 87360 2 4096 3 8192 4097 :=
-  srch_good 87360 100000 2 4096 3 8192 4097 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g12_4 : Good 87360 3 4096 3 8192 4097 :=
-  srch_good 87360 100000 3 4096 3 8192 4097 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g12_5 : Good 87360 4 4096 3 8192 4097 :=
-  srch_good 87360 100000 4 4096 3 8192 4097 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g12_6 : Good 87360 5 4096 3 8192 4097 :=
-  srch_good 87360 100000 5 4096 3 8192 4097 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g12_7 : Good 87360 6 4096 3 8192 4097 :=
-  srch_good 87360 100000 6 4096 3 8192 4097 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g12_8 : Good 87360 7 4096 3 8192 4097 :=
-  srch_good 87360 100000 7 4096 3 8192 4097 (by decide +kernel)
+  interval_cases k <;> exact srch_good 87360 100000 _ 2048 3 4096 2049 (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 theorem g12_11 : Good 87360 6 61440 6 122880 98328 :=
@@ -1698,102 +1602,27 @@ set_option maxHeartbeats 0 in
 theorem g12_39 : Good 87360 13 4096 3 8192 4097 :=
   srch_good 87360 100000 13 4096 3 8192 4097 (by decide +kernel)
 
+set_option maxHeartbeats 0 in
+theorem g12_1_8 : ∀ k < 8, Good 87360 k 4096 3 8192 4097 := by
+  intro k hk
+  interval_cases k <;> exact srch_good 87360 100000 _ 4096 3 8192 4097 (by decide +kernel)
+
 theorem good12 : ∀ k < 14, Good 87360 k 4096 3 8192 4097 := by
   intro k hk
-  interval_cases k
-  · exact g12_1
-  · exact g12_2
-  · exact g12_3
-  · exact g12_4
-  · exact g12_5
-  · exact g12_6
-  · exact g12_7
-  · exact g12_8
-  · exact g12_9
-  · exact g12_14
-  · exact g12_22
-  · exact g12_37
-  · exact g12_38
-  · exact g12_39
+  by_cases h8 : k < 8
+  · exact g12_1_8 k h8
+  · interval_cases k
+    · exact g12_9
+    · exact g12_14
+    · exact g12_22
+    · exact g12_37
+    · exact g12_38
+    · exact g12_39
 
 set_option maxHeartbeats 0 in
-theorem g13_1 : Good 87360 0 8192 3 16384 8193 :=
-  srch_good 87360 100000 0 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_2 : Good 87360 1 8192 3 16384 8193 :=
-  srch_good 87360 100000 1 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_3 : Good 87360 2 8192 3 16384 8193 :=
-  srch_good 87360 100000 2 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_4 : Good 87360 3 8192 3 16384 8193 :=
-  srch_good 87360 100000 3 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_5 : Good 87360 4 8192 3 16384 8193 :=
-  srch_good 87360 100000 4 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_6 : Good 87360 5 8192 3 16384 8193 :=
-  srch_good 87360 100000 5 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_7 : Good 87360 6 8192 3 16384 8193 :=
-  srch_good 87360 100000 6 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_8 : Good 87360 7 8192 3 16384 8193 :=
-  srch_good 87360 100000 7 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_9 : Good 87360 8 8192 3 16384 8193 :=
-  srch_good 87360 100000 8 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_10 : Good 87360 9 8192 3 16384 8193 :=
-  srch_good 87360 100000 9 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_11 : Good 87360 10 8192 3 16384 8193 :=
-  srch_good 87360 100000 10 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_12 : Good 87360 11 8192 3 16384 8193 :=
-  srch_good 87360 100000 11 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_13 : Good 87360 12 8192 3 16384 8193 :=
-  srch_good 87360 100000 12 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_14 : Good 87360 13 8192 3 16384 8193 :=
-  srch_good 87360 100000 13 8192 3 16384 8193 (by decide +kernel)
-
-set_option maxHeartbeats 0 in
-theorem g13_15 : Good 87360 14 8192 3 16384 8193 :=
-  srch_good 87360 100000 14 8192 3 16384 8193 (by decide +kernel)
-
 theorem good13 : ∀ k < 15, Good 87360 k 8192 3 16384 8193 := by
   intro k hk
-  interval_cases k
-  · exact g13_1
-  · exact g13_2
-  · exact g13_3
-  · exact g13_4
-  · exact g13_5
-  · exact g13_6
-  · exact g13_7
-  · exact g13_8
-  · exact g13_9
-  · exact g13_10
-  · exact g13_11
-  · exact g13_12
-  · exact g13_13
-  · exact g13_14
-  · exact g13_15
+  interval_cases k <;> exact srch_good 87360 100000 _ 8192 3 16384 8193 (by decide +kernel)
 
 /-- The certified enumeration: for `5 ≤ a ≤ 13` and at most `a + 1` odd parts, every solution
 has full product `87360`. -/

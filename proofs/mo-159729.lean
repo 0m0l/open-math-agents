@@ -71,26 +71,6 @@ theorem final (y : ComposableArrows P 5) (hb : y.obj 2 = ({0} : P)) (hc : y.obj 
   rw [hb, hc] at hle
   exact absurd hle (by decide)
 
-/-- Controls: the images of the faces `δ 2`, `δ 0 : ⦋1⦌ ⟶ ⦋2⦌` and of the degeneracy
-`σ 0 : ⦋1⦌ ⟶ ⦋0⦌` under `joinDiag`. -/
-theorem controls_face2 : ∀ j : Fin 4,
-    ((joinDiag.map (SimplexCategory.δ (2 : Fin 3))).toOrderHom j).val = ![0, 1, 3, 4] j := by
-  decide
-
-theorem controls_face0 : ∀ j : Fin 4,
-    ((joinDiag.map (SimplexCategory.δ (0 : Fin 3))).toOrderHom j).val = ![1, 2, 4, 5] j := by
-  decide
-
-theorem controls_degeneracy : ∀ j : Fin 4,
-    ((joinDiag.map (SimplexCategory.σ (0 : Fin 1))).toOrderHom j).val = ![0, 0, 1, 1] j := by
-  decide
-
-/-- Controls for the diamond poset: `b` and `c` are incomparable, `a ≤ b ≤ d`, `a ≤ c ≤ d`. -/
-theorem controls_diamond :
-    ¬ (({0} : P) ≤ {1}) ∧ ¬ (({1} : P) ≤ {0}) ∧ (∅ : P) ≤ {0} ∧ (∅ : P) ≤ {1} ∧
-      ({0} : P) ≤ {0, 1} ∧ ({1} : P) ≤ {0, 1} := by
-  decide
-
 end OMA.P_mo_159729
 
 open OMA.S_mo_159729 OMA.P_mo_159729

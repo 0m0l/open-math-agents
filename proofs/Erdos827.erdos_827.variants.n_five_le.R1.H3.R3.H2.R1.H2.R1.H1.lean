@@ -33,6 +33,13 @@ def cycC (c : Finset α → ℝ) (a : α) (Q : Finset α) : Prop :=
   ∃ r : ℝ, ∃ b₁ b₂ b₃ b₄ : α, Q = {b₁, b₂, b₃, b₄} ∧ c {a, b₁, b₂} = r ∧ c {a, b₂, b₃} = r ∧
     c {a, b₃, b₄} = r ∧ c {a, b₄, b₁} = r
 
+/-- The triangles of `X` through `a`. -/
+abbrev Lt (X : Finset α) (a : α) : Finset (Finset α) := (X.powersetCard 3).filter (fun g => a ∈ g)
+
+/-- Triangles through `a` sharing two vertices `w` with `g`, of the same colour. -/
+abbrev Pw (a : α) (c : Finset α → ℝ) (g : Finset α) : Finset α → Prop :=
+  fun w => a ∈ g ∧ a ∈ w ∧ g ≠ w ∧ c g = c w ∧ (g ∩ w).card = 2
+
 /-- Degree count: at most four pairs of a four-set complete `a` to triangles of one colour. -/
 lemma class_le_four (X : Finset α) (c : Finset α → ℝ)
     (edges : ∀ B⊆X, B.card=2 → ∀ r, ((X\B).filter (fun z => c (insert z B)=r)).card≤2)
@@ -359,18 +366,18 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
        p Y ∩ q Y = {a} ∧ p Y ∪ q Y = Y)
     (clean : ∀ Y ∈ Ea, ∀ g ∈ X.powersetCard 3, ∀ h ∈ X.powersetCard 3, g ≠ h → c g = c h →
        (g ∪ h).card = 4 → ¬ g ∪ h ⊆ Y) :
-    2 * Ea.card + 3 * ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ≤
-      ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 1) + 1260 +
-      2 * ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun g => 2 ≤ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card +
+    2 * Ea.card + 3 * ∑ g ∈ (Lt X a), (((Lt X a)).filter (Pw a c g)).card ≤
+      ∑ g ∈ (Lt X a), ((((Lt X a)).filter (fun q => c q = c g)).card - 1) + 1260 +
+      2 * (((Lt X a)).filter (fun g => 2 ≤ (((Lt X a)).filter (Pw a c g)).card ∧ ¬ (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card +
       4 * (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCount.cycC c a Q)).card := by
-  set G := ((X.powersetCard 3).filter (a ∈ ·)) with hG
+  set G := (Lt X a) with hG
   have G3 : ∀ g ∈ G, g ∈ X.powersetCard 3 ∧ a ∈ g := fun g hg => mem_filter.mp hg
   have Gcard : G.card = 630 := by
     have e : G = (X.powersetCard 3).filter ({a} ⊆ ·) := by
       rw [hG]; exact filter_congr (fun T _ => singleton_subset_iff.symm)
     rw [e, card_filter_powersetCard_subset _ _ _ (singleton_subset_iff.mpr ha) (by simp), hX,
       card_singleton]; decide
-  have Ale : ∀ g ∈ G, (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ≤ 2 := by
+  have Ale : ∀ g ∈ G, ((((Lt X a)).filter (Pw a c g))).card ≤ 2 := by
     intro g hg
     exact (card_le_card (filter_subset_filter _ (filter_subset _ _))).trans
       (partner_le X c edges (G3 g hg).1 (G3 g hg).2)
@@ -383,14 +390,14 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
     have : a ∈ p Y ∩ q Y := by rw [(hE Y hY).2.2.2.1]; exact mem_singleton_self a
     exact mem_inter.mp this
   -- step 1: three disjoint kinds of partners
-  have step1 : ∀ g ∈ G, (Eg g).card + (W g).card + (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ≤ (N g).card := by
+  have step1 : ∀ g ∈ G, (Eg g).card + (W g).card + ((((Lt X a)).filter (Pw a c g))).card ≤ (N g).card := by
     intro g hg
     obtain ⟨g3, ag⟩ := G3 g hg
     have splitN := card_filter_add_card_filter_not (s := N g) (fun q => (g ∩ q).card = 2)
     have splitM := card_filter_add_card_filter_not
       (s := (N g).filter (fun q => ¬ (g ∩ q).card = 2))
       (fun q => ∃ h ∈ X.powersetCard 3, (a ∈ g ∧ a ∈ h ∧ g ≠ h ∧ c g = c h ∧ (g ∩ h).card = 2) ∧ (a ∈ q ∧ a ∈ h ∧ q ≠ h ∧ c q = c h ∧ (q ∩ h).card = 2))
-    have hA : (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ≤ ((N g).filter (fun q => (g ∩ q).card = 2)).card := by
+    have hA : ((((Lt X a)).filter (Pw a c g))).card ≤ ((N g).filter (fun q => (g ∩ q).card = 2)).card := by
       apply card_le_card
       intro q hq
       obtain ⟨hqG, adj⟩ := mem_filter.mp hq
@@ -611,20 +618,20 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
           rw [OMA.FanCount.recover i12 a2, OMA.FanCount.recover i12' a2', ey0, ey0', e1]
         exact Prod.ext e1 e2
   -- step 5: per-edge inequality
-  have step5' : ∀ g ∈ G, (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ≤ 1 + (if (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2) then 1 else 0) +
-      (if 2 ≤ (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2) then 1 else 0) := by
+  have step5' : ∀ g ∈ G, ((((Lt X a)).filter (Pw a c g))).card ≤ 1 + (if (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2) then 1 else 0) +
+      (if 2 ≤ ((((Lt X a)).filter (Pw a c g))).card ∧ ¬ (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2) then 1 else 0) := by
     intro g hg
     have := Ale g hg
-    by_cases hg2 : (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2)
+    by_cases hg2 : (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2)
     · rw [if_pos hg2, if_neg (fun h => h.2 hg2)]; omega
     · rw [if_neg hg2]
-      by_cases h2 : 2 ≤ (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card
+      by_cases h2 : 2 ≤ ((((Lt X a)).filter (Pw a c g))).card
       · rw [if_pos ⟨h2, hg2⟩]; omega
       · rw [if_neg (fun h => h2 h.1)]; omega
   have s5 := sum_le_sum step5'
   rw [sum_add_distrib, sum_add_distrib, sum_const, smul_eq_mul, Gcard] at s5
-  have htri : (∑ g ∈ G, if 2 ≤ (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2) then 1 else 0) =
-      (G.filter (fun g => 2 ≤ (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card := (card_filter _ _).symm
+  have htri : (∑ g ∈ G, if 2 ≤ ((((Lt X a)).filter (Pw a c g))).card ∧ ¬ (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2) then 1 else 0) =
+      (G.filter (fun g => 2 ≤ ((((Lt X a)).filter (Pw a c g))).card ∧ ¬ (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card := (card_filter _ _).symm
   have s1 := sum_le_sum step1
   simp only [sum_add_distrib] at s1
   have hN : ∀ g ∈ G, (N g).card = (G.filter (fun q => c q = c g)).card - 1 := by
@@ -632,7 +639,7 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
     exact card_erase_of_mem (mem_filter.mpr ⟨hg, rfl⟩ : g ∈ G.filter (fun q => c q = c g))
   rw [sum_congr rfl hN] at s1
   simp only [← hG] at *
-  have hgood : (∑ g ∈ G, if (∃ w₁ ∈ G.filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)), ∃ w₂ ∈ G.filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2) then 1 else 0) =
+  have hgood : (∑ g ∈ G, if (∃ w₁ ∈ G.filter (Pw a c g), ∃ w₂ ∈ G.filter (Pw a c g), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2) then 1 else 0) =
       (G.filter (fun h => ∃ w₁ ∈ G.filter (fun w₀ => (a ∈ h ∧ a ∈ w₀ ∧ h ≠ w₀ ∧ c h = c w₀ ∧ (h ∩ w₀).card = 2)), ∃ w₂ ∈ G.filter (fun w₀ => (a ∈ h ∧ a ∈ w₀ ∧ h ≠ w₀ ∧ c h = c w₀ ∧ (h ∩ w₀).card = 2)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2)).card := (card_filter _ _).symm
   omega
 
@@ -698,7 +705,7 @@ lemma adj_lower4 (X : Finset α) (c : Finset α → ℝ) :
 `13320 + 50 M ≤ 4 I`, where `I` counts pairs (vertex, fan four-cycle). -/
 theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
     (edges : ∀ B⊆X, B.card=2 → ∀ r, ((X\B).filter (fun z => c (insert z B)=r)).card≤2)
-    (exb : ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12) ≤ 31968) :
+    (exb : ∑ a ∈ X, ∑ g ∈ (Lt X a), ((((Lt X a)).filter (fun q => c q = c g)).card - 12) ≤ 31968) :
     (∃ Y⊆X, Y.card=5 ∧ Set.InjOn c (Y.powersetCard 3 : Set (Finset α))) ∨
     (50 * ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)).card ≤ 8658 ∧
      13320 + 50 * ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)).card ≤
@@ -751,9 +758,9 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
     intro inj
     exact ne (inj (mem_powersetCard.mpr ⟨subset_union_left, (mem_powersetCard.mp hg).2⟩)
       (mem_powersetCard.mpr ⟨subset_union_right, (mem_powersetCard.mp hh).2⟩) col)
-  have vb : ∀ a ∈ X, 2 * (Ea a).card + 2 * ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ≤
-      ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 1) + 630 +
-      ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun g => 2 ≤ (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card := by
+  have vb : ∀ a ∈ X, 2 * (Ea a).card + 2 * ∑ g ∈ (Lt X a), ((((Lt X a)).filter (Pw a c g))).card ≤
+      ∑ g ∈ (Lt X a), ((((Lt X a)).filter (fun q => c q = c g)).card - 1) + 630 +
+      (((Lt X a)).filter (fun g => 2 ≤ ((((Lt X a)).filter (Pw a c g))).card ∧ ¬ (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card := by
     intro a ha
     apply vertex_bound X c hX edges ha (Ea a) p q
     · intro Y hY
@@ -765,9 +772,9 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
       exact ⟨p3, q3, col, hb, un⟩
     · intro Y hY
       exact clean Y (mem_filter.mp hY).1
-  have vb4 : ∀ a ∈ X, 2 * (Ea a).card + 3 * ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ≤
-      ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 1) + 1260 +
-      2 * ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun g => 2 ≤ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card +
+  have vb4 : ∀ a ∈ X, 2 * (Ea a).card + 3 * ∑ g ∈ (Lt X a), (((Lt X a)).filter (Pw a c g)).card ≤
+      ∑ g ∈ (Lt X a), ((((Lt X a)).filter (fun q => c q = c g)).card - 1) + 1260 +
+      2 * (((Lt X a)).filter (fun g => 2 ≤ (((Lt X a)).filter (Pw a c g)).card ∧ ¬ (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card +
       4 * (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCount.cycC c a Q)).card := by
     intro a ha
     apply vertex_bound4 X c hX edges ha (Ea a) p q
@@ -793,8 +800,8 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
       simp only [mem_filter]
       exact ⟨And.right, fun h => ⟨(mem_powersetCard.mp p3).1 (mem_inter.mp h).1, h⟩⟩
     rw [this, i1]
-  have sumA : 2 * (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).card ≤ ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card := by
-    have step (a : α) : ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card =
+  have sumA : 2 * (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).card ≤ ∑ a ∈ X, ∑ g ∈ (Lt X a), ((((Lt X a)).filter (Pw a c g))).card := by
+    have step (a : α) : ∑ g ∈ (Lt X a), ((((Lt X a)).filter (Pw a c g))).card =
         ((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x => (a ∈ x.1 ∧ a ∈ x.2 ∧ x.1 ≠ x.2 ∧ c x.1 = c x.2 ∧ (x.1 ∩ x.2).card = 2))).card := by
       rw [card_filter_prod (X.powersetCard 3) (X.powersetCard 3) ((fun v2ₑ v3ₑ => (a ∈ v2ₑ ∧ a ∈ v3ₑ ∧ v2ₑ ≠ v3ₑ ∧ c v2ₑ = c v3ₑ ∧ (v2ₑ ∩ v3ₑ).card = 2)))]
       rw [← sum_filter_add_sum_filter_not (X.powersetCard 3) (a ∈ ·)]
@@ -833,22 +840,22 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
         exact ⟨(mem_powersetCard.mp h1).1 h.1, h.1, h.2, Ne.symm ne, col.symm, int⟩
     rw [this, int]
     omega
-  have sumN : ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 1) ≤
-      256410 + ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12) := by
+  have sumN : ∑ a ∈ X, ∑ g ∈ (Lt X a), ((((Lt X a)).filter (fun q => c q = c g)).card - 1) ≤
+      256410 + ∑ a ∈ X, ∑ g ∈ (Lt X a), ((((Lt X a)).filter (fun q => c q = c g)).card - 12) := by
     have per (a : α) (ha : a ∈ X) :
-        ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 1) ≤
-        6930 + ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12) := by
-      calc _ ≤ ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (11 + (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12)) :=
+        ∑ g ∈ (Lt X a), ((((Lt X a)).filter (fun q => c q = c g)).card - 1) ≤
+        6930 + ∑ g ∈ (Lt X a), ((((Lt X a)).filter (fun q => c q = c g)).card - 12) := by
+      calc _ ≤ ∑ g ∈ (Lt X a), (11 + ((((Lt X a)).filter (fun q => c q = c g)).card - 12)) :=
             sum_le_sum (fun g _ => by omega)
         _ = _ := by rw [sum_add_distrib, sum_const, Gv_card X hX ha, smul_eq_mul]
-    calc _ ≤ ∑ a ∈ X, (6930 + ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12)) :=
+    calc _ ≤ ∑ a ∈ X, (6930 + ∑ g ∈ (Lt X a), ((((Lt X a)).filter (fun q => c q = c g)).card - 12)) :=
           sum_le_sum per
       _ = _ := by rw [sum_add_distrib, sum_const, hX, smul_eq_mul]
-  have sumT : ∑ a ∈ X, ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun g => 2 ≤ (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card
+  have sumT : ∑ a ∈ X, (((Lt X a)).filter (fun g => 2 ≤ ((((Lt X a)).filter (Pw a c g))).card ∧ ¬ (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card
       ≤ 16 * (((X.powersetCard 4).filter (fun Q₀ => 6 ≤ ((((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).filter (fun x₁ => x₁.1 ∪ x₁.2 = Q₀)).card))).card := by
     refine le_trans (le_of_eq ?_) (tri_bound X c edges)
     rw [card_filter_prod X (X.powersetCard 3)
-      (fun a g => a ∈ g ∧ 2 ≤ (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))]
+      (fun a g => a ∈ g ∧ 2 ≤ ((((Lt X a)).filter (Pw a c g))).card ∧ ¬ (∃ w₁ ∈ (((Lt X a)).filter (Pw a c g)), ∃ w₂ ∈ (((Lt X a)).filter (Pw a c g)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))]
     apply sum_congr rfl
     intro a _
     rw [filter_filter]

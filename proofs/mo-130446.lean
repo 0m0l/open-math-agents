@@ -1,638 +1,352 @@
 import OMAStatements.S_mo_130446
 
--- Original proof: @alireza-karimi, PR #43511; statement: @connoranderson, PR #36565.
--- Shorter proof: @AlfredMelson; reuse Mathlib's standard geometric bounds.
-
-namespace OMA_mo_130446
-
+namespace OMA.S_mo_130446
 open MeasureTheory Finset Filter
-open scoped Topology ENNReal BigOperators
-open OMA.S_mo_130446
+open scoped Topology ENNReal
+noncomputable section
 
--- ============================================================================
--- Euclidean norm and Lipschitz bounds for score and edgeScore
--- ============================================================================
+private lemma eu_sub_le (x y : P) : eu (x-y) ≤ 3*dist x y := by
+  rw [eu,EuclideanSpace.norm_eq]
+  apply Real.sqrt_le_iff.mpr
+  refine ⟨by positivity,?_⟩
+  calc _ ≤ ∑ _i : Fin 3, (dist x y)^2 := Finset.sum_le_sum fun i _ => by
+         have h := dist_le_pi_dist x y i
+         exact pow_le_pow_left₀ (norm_nonneg _) (by simpa [dist_eq_norm] using h) 2
+       _ ≤ _ := by simp; nlinarith [sq_nonneg (dist x y)]
 
-private lemma eu_nonneg (x : P) : 0 ≤ eu x := norm_nonneg _
+lemma eu_lipschitz (x y : P) : |eu x-eu y| ≤ 3*dist x y := by
+  exact (abs_norm_sub_norm_le (WithLp.toLp 2 x : EuclideanSpace ℝ (Fin 3))
+      (WithLp.toLp 2 y)).trans (eu_sub_le x y)
 
-private lemma eu_sq (x : P) : (eu x) ^ 2 = x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 := by
-  unfold eu
-  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
-  simp only [Real.norm_eq_abs, sq_abs]
+lemma eu_pair_lipschitz (x y x' y' : P) :
+    |eu (x-y)-eu (x'-y')| ≤ 3*(dist x x'+dist y y') := by
+  apply (eu_lipschitz _ _).trans
+  apply mul_le_mul_of_nonneg_left _ (by norm_num)
+  rw [dist_eq_norm,dist_eq_norm,dist_eq_norm]
+  have he : x-y-(x'-y')=(x-x')-(y-y') := by abel
+  rw [he]
+  exact norm_sub_le _ _
 
-private lemma abs_coord_le_eu (x : P) (j : Fin 3) : |x j| ≤ eu x := by
-  simpa only [eu, Real.norm_eq_abs, PiLp.toLp_apply] using
-    PiLp.norm_apply_le (WithLp.toLp 2 x : EuclideanSpace ℝ (Fin 3)) j
+private lemma xy_dist (x y : P) : dist (xy x) (xy y) ≤ dist x y := by
+  apply (dist_pi_le_iff dist_nonneg).mpr
+  intro i
+  by_cases h : i.val < 2
+  · simpa [xy,h] using dist_le_pi_dist x y i
+  · simp [xy,h]
 
-private lemma eu_le_of_coord_le {x : P} {δ : ℝ} (hδ : 0 ≤ δ) (h : ∀ j : Fin 3, |x j| ≤ δ) :
-    eu x ≤ 2 * δ := by
-  have h0 : x 0 ^ 2 ≤ δ ^ 2 := by rw [← sq_abs]; exact sq_le_sq' (by linarith [h 0, abs_nonneg (x 0)]) (h 0)
-  have h1 : x 1 ^ 2 ≤ δ ^ 2 := by rw [← sq_abs]; exact sq_le_sq' (by linarith [h 1, abs_nonneg (x 1)]) (h 1)
-  have h2 : x 2 ^ 2 ≤ δ ^ 2 := by rw [← sq_abs]; exact sq_le_sq' (by linarith [h 2, abs_nonneg (x 2)]) (h 2)
-  have hsq : (eu x) ^ 2 ≤ (2 * δ) ^ 2 := by rw [eu_sq]; nlinarith
-  nlinarith [eu_nonneg x]
-
-private lemma abs_eu_sub_eu_le (x y : P) : |eu x - eu y| ≤ eu (x - y) := by
-  unfold eu
-  exact abs_norm_sub_norm_le (WithLp.toLp 2 x : EuclideanSpace ℝ (Fin 3))
-    (WithLp.toLp 2 y : EuclideanSpace ℝ (Fin 3))
-
-private lemma eu_xy_le (x : P) : eu (xy x) ≤ eu x := by
-  have hsq : (eu (xy x)) ^ 2 ≤ (eu x) ^ 2 := by
-    rw [eu_sq, eu_sq]
-    simp only [xy, Fin.val_zero, Fin.val_one, Fin.val_two, Nat.zero_lt_two, Nat.one_lt_two,
-      lt_self_iff_false, ↓reduceIte]
-    nlinarith [sq_nonneg (x 2)]
-  nlinarith [eu_nonneg (xy x), eu_nonneg x]
-
-private lemma xy_sub (x y : P) : xy x - xy y = xy (x - y) := by
-  ext i
-  simp only [Pi.sub_apply, xy]
-  split_ifs <;> ring
-
-private lemma abs_max_sub_max_le (a b c d : ℝ) :
-    |max a b - max c d| ≤ max |a - c| |b - d| :=
-  abs_max_sub_max_le_max a b c d
-
-private lemma abs_score_sub_le (w : Window) (x y : P) :
-    |score w x - score w y| ≤ eu (x - y) := by
+lemma score_lipschitz (w : Window) (x y : P) :
+    |score w x-score w y| ≤ 3*dist x y := by
+  have hc (i : Fin 3) (a : ℝ) :
+      |(|x i|-a)-(|y i|-a)| ≤ 3*dist x y := by
+    rw [sub_sub_sub_cancel_right]
+    apply (abs_abs_sub_abs_le_abs_sub _ _).trans
+    have h := dist_le_pi_dist x y i
+    rw [Real.dist_eq] at h
+    linarith [dist_nonneg (x:=x) (y:=y)]
   cases w with
-  | ball r =>
-    simp only [score, sub_sub_sub_cancel_right]
-    exact abs_eu_sub_eu_le x y
+  | ball r => simpa [score] using eu_lipschitz x y
   | box a =>
-    simp only [score]
-    have h (j : Fin 3) : |(|x j| - a j) - (|y j| - a j)| ≤ eu (x - y) := by
-      rw [sub_sub_sub_cancel_right]
-      exact (abs_abs_sub_abs_le_abs_sub (x j) (y j)).trans (abs_coord_le_eu (x - y) j)
-    exact (abs_max_sub_max_le _ _ _ _).trans
-      (max_le (h 0) ((abs_max_sub_max_le _ _ _ _).trans (max_le (h 1) (h 2))))
+    exact (abs_max_sub_max_le_max _ _ _ _).trans (max_le (hc 0 _) <|
+      (abs_max_sub_max_le_max _ _ _ _).trans (max_le (hc 1 _) (hc 2 _)))
   | cylinder r h =>
-    simp only [score]
-    have hxy : |(eu (xy x) - r) - (eu (xy y) - r)| ≤ eu (x - y) := by
-      rw [sub_sub_sub_cancel_right]
-      calc |eu (xy x) - eu (xy y)| ≤ eu (xy x - xy y) := abs_eu_sub_eu_le _ _
-        _ = eu (xy (x - y)) := by rw [xy_sub]
-        _ ≤ eu (x - y) := eu_xy_le _
-    have hz : |(|x 2| - h) - (|y 2| - h)| ≤ eu (x - y) := by
-      rw [sub_sub_sub_cancel_right]
-      exact le_trans (abs_abs_sub_abs_le_abs_sub (x 2) (y 2)) (abs_coord_le_eu (x - y) 2)
-    exact le_trans (abs_max_sub_max_le _ _ _ _) (max_le hxy hz)
+    refine (abs_max_sub_max_le_max _ _ _ _).trans (max_le ?_ (hc 2 _))
+    rw [sub_sub_sub_cancel_right]
+    exact (eu_lipschitz _ _).trans (mul_le_mul_of_nonneg_left (xy_dist x y) (by norm_num))
 
-private lemma abs_edgeScore_sub_le {n : ℕ} (near : Bool) (d : ℝ) (e : Edge n) (x y : X n) :
-    |edgeScore near d e x - edgeScore near d e y| ≤
-      eu (point x e.val.1 - point y e.val.1) + eu (point x e.val.2 - point y e.val.2) := by
-  have heu : |eu (point x e.val.1 - point x e.val.2) - eu (point y e.val.1 - point y e.val.2)| ≤
-      eu (point x e.val.1 - point y e.val.1) + eu (point x e.val.2 - point y e.val.2) := by
-    simpa only [eu, dist_eq_norm, Real.norm_eq_abs, WithLp.toLp_sub] using
-      dist_dist_dist_le (WithLp.toLp 2 (point x e.val.1) : EuclideanSpace ℝ (Fin 3))
-        (WithLp.toLp 2 (point x e.val.2)) (WithLp.toLp 2 (point y e.val.1))
-        (WithLp.toLp 2 (point y e.val.2))
-  unfold edgeScore
-  cases near
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    have : d - eu (point x e.val.1 - point x e.val.2) -
-        (d - eu (point y e.val.1 - point y e.val.2)) =
-        -(eu (point x e.val.1 - point x e.val.2) - eu (point y e.val.1 - point y e.val.2)) := by ring
-    rw [this, abs_neg]
-    exact heu
-  · simp only [↓reduceIte, sub_sub_sub_cancel_right]
-    exact heu
+lemma continuous_eu : Continuous eu :=
+  (show LipschitzWith 3 eu by
+    apply LipschitzWith.of_dist_le_mul
+    intro x y; simpa [Real.dist_eq] using eu_lipschitz x y).continuous
 
--- ============================================================================
--- Continuity and measurability of domains and relaxed sets
--- ============================================================================
+lemma continuous_score (w : Window) : Continuous (score w) :=
+  (show LipschitzWith 3 (score w) by
+    apply LipschitzWith.of_dist_le_mul
+    intro x y; simpa [Real.dist_eq] using score_lipschitz w x y).continuous
 
-private lemma continuous_eu : Continuous eu :=
-  (PiLp.continuous_toLp 2 (fun _ : Fin 3 => ℝ)).norm
+private def cell {n K m : ℕ} (g : Grid n K m) : Set (X n) :=
+  Set.univ.pi fun i => Set.Ico (low (g i)) (low (g i)+mesh m)
+private lemma cell_mem {n K m : ℕ} {g : Grid n K m} {x : X n} :
+    x∈cell g ↔ ∀ i, low (g i)≤x i ∧ x i<low (g i)+mesh m := by simp [cell,Set.mem_pi]
+private lemma cell_meas {n K m : ℕ} (g : Grid n K m) : MeasurableSet (cell g) :=
+  MeasurableSet.univ_pi fun _ => measurableSet_Ico
+private lemma cell_vol {n K m : ℕ} (g : Grid n K m) :
+    volume (cell g)=ENNReal.ofReal (mesh m)^(3*n) := by simp [cell,Real.volume_pi_Ico,Nat.mul_comm]
+private lemma mesh_pos (m : ℕ) : 0< mesh m := by unfold mesh; positivity
+private lemma cube_mem {n K : ℕ} {x : X n} : x∈cube n K ↔ ∀ i,-(K:ℝ)≤x i ∧ x i<K := by
+  simp [cube,Set.mem_pi]
+private lemma cube_meas (n K : ℕ) : MeasurableSet (cube n K) :=
+  MeasurableSet.univ_pi fun _ => measurableSet_Ico
+private lemma cube_fin (n K : ℕ) : volume (cube n K)≠∞ := by
+  rw [cube,Real.volume_pi_Ico]
+  exact ENNReal.prod_ne_top fun _ _ => ENNReal.ofReal_ne_top
+private lemma cell_cube {n K m : ℕ} (g : Grid n K m) : cell g ⊆ cube n K := by
+  intro x hx
+  refine cube_mem.mpr fun i => ?_
+  obtain ⟨hlo,hhi⟩ := cell_mem.mp hx i
+  have hidx : ((g i).val : ℝ)+1 ≤ 2*(K:ℝ)*((m:ℝ)+1) := by
+    exact_mod_cast (show (g i).val+1≤2*K*(m+1) from (g i).isLt)
+  have hpos : 0<(m:ℝ)+1 := by positivity
+  have hh := (div_le_iff₀ hpos).mpr hidx
+  have he : low (g i)+mesh m= ((g i).val+1:ℝ)/((m:ℝ)+1)-K := by unfold low mesh; ring
+  rw [he] at hhi
+  refine ⟨?_,by linarith⟩
 
-private lemma continuous_xy : Continuous xy := by
-  refine continuous_pi fun i => ?_
-  unfold xy
-  split_ifs
-  · exact continuous_apply i
-  · exact continuous_const
+  apply le_trans _ hlo
+  unfold low
+  linarith [mul_nonneg (Nat.cast_nonneg (g i).val : (0:ℝ)≤_) (mesh_pos m).le]
+private lemma cell_disj {n K m : ℕ} {g h : Grid n K m} (hne : g≠h) : Disjoint (cell g) (cell h) := by
+  obtain ⟨i,hi⟩ := Function.ne_iff.mp hne
+  apply Set.disjoint_left.mpr
+  intro x hx hy
+  obtain ⟨hx₁,hx₂⟩ := cell_mem.mp hx i
+  obtain ⟨hy₁,hy₂⟩ := cell_mem.mp hy i
+  have gap {a b : Fin (2*K*(m+1))} (hab : a<b) : low a+mesh m≤low b := by
+    have hh : (a.val:ℝ)+1≤b.val := by exact_mod_cast (show a.val+1≤b.val from hab)
+    dsimp [low]
+    nlinarith [mul_le_mul_of_nonneg_right hh (mesh_pos m).le]
+  rcases lt_or_gt_of_ne hi with hg|hg
+  · exact (not_lt_of_ge (gap hg)) (hy₁.trans_lt hx₂)
+  · exact (not_lt_of_ge (gap hg)) (hx₁.trans_lt hy₂)
+private lemma covered {n K : ℕ} {x : X n} (hx : x∈cube n K) (m : ℕ) :
+    ∃ g : Grid n K m, x∈cell g := by
+  let idx (i : Fin n × Fin 3) := ⌊(x i+K)*((m:ℝ)+1)⌋₊
+  have hpos : 0<(m:ℝ)+1 := by positivity
+  have bot (i) : (idx i:ℝ)≤(x i+K)*((m:ℝ)+1) :=
+    Nat.floor_le (mul_nonneg (by linarith [(cube_mem.mp hx i).1]) hpos.le)
+  have top (i) : (x i+K)*((m:ℝ)+1)<(idx i:ℝ)+1 := Nat.lt_floor_add_one _
+  have lim (i) : idx i<2*K*(m+1) := by
+    have hh : (idx i:ℝ)<2*(K:ℝ)*((m:ℝ)+1) := (bot i).trans_lt
+      (mul_lt_mul_of_pos_right (by linarith [(cube_mem.mp hx i).2]) hpos)
+    exact_mod_cast hh
+  refine ⟨fun i => ⟨idx i,lim i⟩,cell_mem.mpr fun i => ?_⟩
+  dsimp [low,mesh]
+  constructor
+  · have := (div_le_iff₀ hpos).2 (bot i)
+    linarith [show (idx i:ℝ)*((m:ℝ)+1)⁻¹=(idx i:ℝ)/((m:ℝ)+1) by ring]
+  · have := (lt_div_iff₀ hpos).2 (top i)
+    linarith [show ((idx i:ℝ)+1)/((m:ℝ)+1)=(idx i:ℝ)*((m:ℝ)+1)⁻¹+((m:ℝ)+1)⁻¹ by ring]
+private lemma cell_close {n K m : ℕ} {x : X n} {g : Grid n K m} (hx : x∈cell g) :
+    dist x (corner g)≤ mesh m := by
+  apply (dist_pi_le_iff (mesh_pos m).le).mpr
+  intro i
+  change |x i-low (g i)|≤ mesh m
+  rw [abs_of_nonneg (sub_nonneg.mpr (cell_mem.mp hx i).1)]
+  linarith [(cell_mem.mp hx i).2]
 
-private lemma continuous_point {n : ℕ} (i : Fin n) : Continuous (fun x : X n => point x i) :=
-  continuous_pi fun j => continuous_apply (i, j)
+private lemma point_dist {n : ℕ} (x y : X n) (i : Fin n) : dist (point x i) (point y i)≤dist x y :=
+  (dist_pi_le_iff dist_nonneg).mpr fun j => dist_le_pi_dist x y (i,j)
 
-private lemma continuous_score (w : Window) : Continuous (score w) := by
-  cases w with
-  | ball r => exact continuous_eu.sub continuous_const
-  | box a =>
-    exact ((continuous_abs.comp (continuous_apply 0)).sub continuous_const).max
-      (((continuous_abs.comp (continuous_apply 1)).sub continuous_const).max
-        ((continuous_abs.comp (continuous_apply 2)).sub continuous_const))
-  | cylinder r h =>
-    exact ((continuous_eu.comp continuous_xy).sub continuous_const).max
-      ((continuous_abs.comp (continuous_apply 2)).sub continuous_const)
+private lemma point_cont {n : ℕ} (i : Fin n) : Continuous (fun x : X n => point x i) := by
+  unfold point
+  fun_prop
 
-private lemma continuous_edgeScore {n : ℕ} (near : Bool) (d : ℝ) (e : Edge n) :
+private lemma edge_cont {n : ℕ} (near : Bool) (d : ℝ) (e : Edge n) :
     Continuous (edgeScore near d e) := by
-  have h : Continuous (fun x : X n => eu (point x e.val.1 - point x e.val.2)) :=
-    continuous_eu.comp ((continuous_point e.val.1).sub (continuous_point e.val.2))
+  have h := continuous_eu.comp ((point_cont e.val.1).sub (point_cont e.val.2))
   cases near
   · exact continuous_const.sub h
   · exact h.sub continuous_const
 
-private lemma measurableSet_cube (n K : ℕ) : MeasurableSet (cube n K) :=
-  MeasurableSet.univ_pi fun _ => measurableSet_Ico
+private lemma edge_diff {n : ℕ} (near : Bool) (d : ℝ) (e : Edge n) (x y : X n) :
+    |edgeScore near d e x-edgeScore near d e y|≤6*dist x y := by
+  have hh := eu_pair_lipschitz (point x e.val.1) (point x e.val.2) (point y e.val.1) (point y e.val.2)
+  have hb : |eu (point x e.val.1-point x e.val.2)-eu (point y e.val.1-point y e.val.2)|≤6*dist x y := by
+    linarith [point_dist x y e.val.1,point_dist x y e.val.2]
+  cases near <;> simp only [edgeScore,Bool.false_eq_true,if_false,if_true]
+  · rwa [show d-_-(d-_) = -(eu (point x e.val.1-point x e.val.2)-eu (point y e.val.1-point y e.val.2)) by ring,abs_neg]
+  · rwa [show _-d-(_-d) = eu (point x e.val.1-point x e.val.2)-eu (point y e.val.1-point y e.val.2) by ring]
 
-private lemma volume_cube_ne_top (n K : ℕ) : (volume : Measure (X n)) (cube n K) ≠ ⊤ := by
-  unfold cube
-  rw [MeasureTheory.volume_pi_pi]
-  exact ENNReal.prod_ne_top fun _ _ => by rw [Real.volume_Ico]; exact ENNReal.ofReal_ne_top
+private def region {n : ℕ} {ι : Type*} (K : ℕ) (w : Window) (near : Bool) (d : ℝ)
+    (p : ι → Finset (Edge n)) (s : Finset ι) (a : ℝ) : Set (X n) :=
+  cube n K ∩ {x | admissible w near d p s a x}
 
-private lemma measurableSet_admissible {n : ℕ} {ι : Type*} (w : Window) (near : Bool) (d : ℝ)
-    (p : ι → Finset (Edge n)) (s : Finset ι) (err : ℝ) :
-    MeasurableSet {x : X n | admissible w near d p s err x} := by
-  have h1 : MeasurableSet {x : X n | ∀ i : Fin n, score w (point x i) ≤ err} := by
-    have : {x : X n | ∀ i : Fin n, score w (point x i) ≤ err} =
-        ⋂ i : Fin n, {x : X n | score w (point x i) ≤ err} := by ext x; simp
-    rw [this]
-    exact MeasurableSet.iInter fun i =>
-      (isClosed_le ((continuous_score w).comp (continuous_point i)) continuous_const).measurableSet
-  have h2 : MeasurableSet {x : X n | ∀ a ∈ s, ∀ e ∈ p a, edgeScore near d e x ≤ err} := by
-    have : {x : X n | ∀ a ∈ s, ∀ e ∈ p a, edgeScore near d e x ≤ err} =
-        ⋂ a ∈ s, ⋂ e ∈ p a, {x : X n | edgeScore near d e x ≤ err} := by ext x; simp
-    rw [this]
-    exact MeasurableSet.biInter s.countable_toSet fun a _ =>
-      MeasurableSet.biInter (p a).countable_toSet fun e _ =>
-        (isClosed_le (continuous_edgeScore near d e) continuous_const).measurableSet
-  exact h1.inter h2
-
-private def relaxed {n : ℕ} {ι : Type*} (K : ℕ) (w : Window) (near : Bool) (d : ℝ)
-    (p : ι → Finset (Edge n)) (s : Finset ι) (err : ℝ) : Set (X n) :=
-  cube n K ∩ {x | admissible w near d p s err x}
-
-private lemma measurableSet_relaxed {n : ℕ} {ι : Type*} (K : ℕ) (w : Window) (near : Bool)
-    (d : ℝ) (p : ι → Finset (Edge n)) (s : Finset ι) (err : ℝ) :
-    MeasurableSet (relaxed K w near d p s err) :=
-  (measurableSet_cube n K).inter (measurableSet_admissible w near d p s err)
-
-private lemma volume_relaxed_ne_top {n : ℕ} {ι : Type*} (K : ℕ) (w : Window) (near : Bool)
-    (d : ℝ) (p : ι → Finset (Edge n)) (s : Finset ι) (err : ℝ) :
-    (volume : Measure (X n)) (relaxed K w near d p s err) ≠ ⊤ :=
-  ne_top_of_le_ne_top (volume_cube_ne_top n K) (measure_mono Set.inter_subset_left)
-
-private lemma measurableSet_domain (n K : ℕ) (w : Window) : MeasurableSet (domain n K w) := by
-  have heq : domain n K w = relaxed K w true 0 (fun e : Edge n => {e}) ∅ 0 := by
-    ext x
-    simp [domain, relaxed, admissible]
-  rw [heq]
-  exact measurableSet_relaxed K w true 0 (fun e : Edge n => {e}) ∅ 0
-
-private lemma measurableSet_events {n : ℕ} {ι : Type*} (near : Bool) (d : ℝ)
-    (p : ι → Finset (Edge n)) (a : ι) : MeasurableSet (events near d p a) := by
-  have : events near d p a = ⋂ e ∈ p a, {x : X n | edgeScore near d e x ≤ 0} := by
-    ext x; simp [events]
-  rw [this]
-  exact MeasurableSet.biInter (p a).countable_toSet fun e _ =>
-    (isClosed_le (continuous_edgeScore near d e) continuous_const).measurableSet
-
--- ============================================================================
--- Disjoint half-open subcube partition of cube n K and moment convergence
--- ============================================================================
-
-private lemma mesh_pos (m : ℕ) : 0 < mesh m := by
-  unfold mesh
-  positivity
-
-private def cell {n K m : ℕ} (g : Grid n K m) : Set (X n) :=
-  Set.univ.pi fun idx => Set.Ico (low (g idx)) (low (g idx) + mesh m)
-
-private lemma measurableSet_cell {n K m : ℕ} (g : Grid n K m) : MeasurableSet (cell g) :=
-  MeasurableSet.univ_pi fun _ => measurableSet_Ico
-
-private lemma cell_subset_cube {n K m : ℕ} (g : Grid n K m) : cell g ⊆ cube n K := by
-  intro x hx idx _
-  have hidx := hx idx (Set.mem_univ idx)
-  have hmp : 0 < mesh m := mesh_pos m
-  have hlo : -(K : ℝ) ≤ low (g idx) := by
-    unfold low
-    have : 0 ≤ ((g idx).val : ℝ) * mesh m := mul_nonneg (Nat.cast_nonneg _) hmp.le
-    linarith
-  have hhi : low (g idx) + mesh m ≤ (K : ℝ) := by
-    unfold low mesh
-    have hlt : (g idx).val + 1 ≤ 2 * K * (m + 1) := Nat.succ_le_of_lt (g idx).isLt
-    have hcast : ((g idx).val : ℝ) + 1 ≤ 2 * (K : ℝ) * ((m : ℝ) + 1) := by
-      exact_mod_cast hlt
-    have hm1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-    have hmul : (((g idx).val : ℝ) + 1) * ((m : ℝ) + 1)⁻¹ ≤ 2 * (K : ℝ) := by
-      rw [mul_inv_le_iff₀ hm1]
-      linarith
-    linarith [show ((g idx).val : ℝ) * ((m : ℝ) + 1)⁻¹ + ((m : ℝ) + 1)⁻¹ =
-      (((g idx).val : ℝ) + 1) * ((m : ℝ) + 1)⁻¹ by ring]
-  exact ⟨le_trans hlo hidx.1, lt_of_lt_of_le hidx.2 hhi⟩
-
-private lemma exists_grid_of_mem_cube {n K m : ℕ} {x : X n} (hx : x ∈ cube n K) :
-    ∃ g : Grid n K m, x ∈ cell g := by
-  have hm1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-  have hcoord : ∀ idx : Fin n × Fin 3,
-      ∃ j : Fin (2 * K * (m + 1)), low j ≤ x idx ∧ x idx < low j + mesh m := by
-    intro idx
-    have hidx := hx idx (Set.mem_univ idx)
-    set y : ℝ := (x idx + (K : ℝ)) * ((m : ℝ) + 1)
-    have hy0 : 0 ≤ y := mul_nonneg (by linarith [hidx.1]) hm1.le
-    have hyhi : y < (2 * K * (m + 1) : ℕ) := by
-      have : x idx + (K : ℝ) < 2 * (K : ℝ) := by linarith [hidx.2]
-      have hmul : y < 2 * (K : ℝ) * ((m : ℝ) + 1) := mul_lt_mul_of_pos_right this hm1
-      simpa [Nat.cast_mul, Nat.cast_add, Nat.cast_ofNat] using hmul
-    let jn : ℕ := ⌊y⌋₊
-    have hjn_lt : jn < 2 * K * (m + 1) := (Nat.floor_lt hy0).mpr hyhi
-    refine ⟨⟨jn, hjn_lt⟩, ?_, ?_⟩
-    · unfold low mesh
-      have hfl : (jn : ℝ) ≤ y := Nat.floor_le hy0
-      have hdiv : (jn : ℝ) * ((m : ℝ) + 1)⁻¹ ≤ x idx + (K : ℝ) := by
-        rw [mul_inv_le_iff₀ hm1]
-        exact hfl
-      linarith
-    · unfold low mesh
-      have hfl : y < (jn : ℝ) + 1 := Nat.lt_floor_add_one y
-      have hdiv : x idx + (K : ℝ) < ((jn : ℝ) + 1) * ((m : ℝ) + 1)⁻¹ := by
-        rw [lt_mul_inv_iff₀ hm1]
-        exact hfl
-      linarith [show (jn : ℝ) * ((m : ℝ) + 1)⁻¹ + ((m : ℝ) + 1)⁻¹ =
-        ((jn : ℝ) + 1) * ((m : ℝ) + 1)⁻¹ by ring]
-  choose g hg using hcoord
-  exact ⟨g, fun idx _ => hg idx⟩
-
-private lemma pairwise_disjoint_cell {n K m : ℕ} :
-    Pairwise (fun g1 g2 : Grid n K m => Disjoint (cell g1) (cell g2)) := by
-  intro g1 g2 hne
-  have hex : ∃ idx, g1 idx ≠ g2 idx := by
-    by_contra hall
-    push Not at hall
-    exact hne (funext hall)
-  obtain ⟨idx, hidx⟩ := hex
-  rw [Set.disjoint_left]
-  intro x hx1 hx2
-  have h1 := hx1 idx (Set.mem_univ idx)
-  have h2 := hx2 idx (Set.mem_univ idx)
-  have hmp : 0 < mesh m := mesh_pos m
-  have hlt_or : (g1 idx).val < (g2 idx).val ∨ (g2 idx).val < (g1 idx).val :=
-    lt_or_gt_of_ne (fun h => hidx (Fin.ext h))
-  rcases hlt_or with hlt | hlt
-  · have hsucc : ((g1 idx).val : ℝ) + 1 ≤ ((g2 idx).val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
-    have hsep : low (g1 idx) + mesh m ≤ low (g2 idx) := by
-      unfold low
-      nlinarith
-    linarith [h1.2, h2.1]
-  · have hsucc : ((g2 idx).val : ℝ) + 1 ≤ ((g1 idx).val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
-    have hsep : low (g2 idx) + mesh m ≤ low (g1 idx) := by
-      unfold low
-      nlinarith
-    linarith [h2.2, h1.1]
-
-private lemma volume_cell {n K m : ℕ} (g : Grid n K m) :
-    (volume : Measure (X n)) (cell g) = (ENNReal.ofReal (mesh m)) ^ (3 * n) := by
-  unfold cell
-  rw [MeasureTheory.volume_pi_pi]
-  have hsub : ∀ idx : Fin n × Fin 3,
-      volume (Set.Ico (low (g idx)) (low (g idx) + mesh m)) = ENNReal.ofReal (mesh m) := by
-    intro idx
-    rw [Real.volume_Ico, add_sub_cancel_left]
-  simp_rw [hsub]
-  rw [Finset.prod_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
-    mul_comm]
-
-private lemma volume_real_biUnion_cell {n K m : ℕ} (S : Finset (Grid n K m)) :
-    (volume : Measure (X n)).real (⋃ g ∈ S, cell g) = (S.card : ℝ) * (mesh m) ^ (3 * n) := by
-  have hvol : (volume : Measure (X n)) (⋃ g ∈ S, cell g) =
-      (S.card : ℝ≥0∞) * (ENNReal.ofReal (mesh m)) ^ (3 * n) := by
-    rw [MeasureTheory.measure_biUnion_finset
-      (fun g1 _ g2 _ hne => pairwise_disjoint_cell hne)
-      (fun g _ => measurableSet_cell g)]
-    simp_rw [volume_cell]
-    rw [Finset.sum_const, nsmul_eq_mul]
-  rw [MeasureTheory.measureReal_def, hvol, ENNReal.toReal_mul, ENNReal.toReal_natCast,
-    ENNReal.toReal_pow, ENNReal.toReal_ofReal (mesh_pos m).le]
-
-private lemma eu_point_sub_corner_le {n K m : ℕ} {g : Grid n K m} {x : X n}
-    (hx : x ∈ cell g) (i : Fin n) :
-    eu (point x i - point (corner g) i) ≤ 2 * mesh m := by
-  apply eu_le_of_coord_le (mesh_pos m).le
-  intro j
-  have hij := hx (i, j) (Set.mem_univ (i, j))
-  simp only [Pi.sub_apply, point, corner]
-  rw [abs_le]
-  exact ⟨by linarith [hij.1, mesh_pos m], by linarith [hij.2]⟩
-
-private lemma admissible_transfer {n K m : ℕ} {ι : Type*} (w : Window) (near : Bool) (d : ℝ)
-    (p : ι → Finset (Edge n)) (s : Finset ι) {g : Grid n K m} {x : X n}
-    (hx : x ∈ cell g) :
-    (admissible w near d p s 0 x → admissible w near d p s (6 * mesh m) (corner g)) ∧
-    (admissible w near d p s (6 * mesh m) (corner g) →
-      admissible w near d p s (12 * mesh m) x) := by
-  have hmp : 0 < mesh m := mesh_pos m
-  have hsc : ∀ i, |score w (point x i) - score w (point (corner g) i)| ≤ 2 * mesh m :=
-    fun i => le_trans (abs_score_sub_le w _ _) (eu_point_sub_corner_le hx i)
-  have hed : ∀ e : Edge n, |edgeScore near d e x - edgeScore near d e (corner g)| ≤ 4 * mesh m :=
-    fun e => le_trans (abs_edgeScore_sub_le near d e x (corner g))
-      (by linarith [eu_point_sub_corner_le hx e.val.1, eu_point_sub_corner_le hx e.val.2])
+private lemma enlarge {n : ℕ} {ι : Type*} {w : Window} {near : Bool} {d : ℝ}
+    {p : ι → Finset (Edge n)} {s : Finset ι} {a b : ℝ} {x y : X n}
+    (hx : admissible w near d p s a x) (hh : dist y x≤b) :
+    admissible w near d p s (a+6*b) y := by
+  obtain ⟨hs,he⟩ := hx
   constructor
-  · intro h0
-    refine ⟨fun i => ?_, fun a ha e he => ?_⟩
-    · linarith [(abs_le.mp (hsc i)).1, h0.1 i]
-    · linarith [(abs_le.mp (hed e)).1, h0.2 a ha e he]
-  · intro h6
-    refine ⟨fun i => ?_, fun a ha e he => ?_⟩
-    · linarith [(abs_le.mp (hsc i)).2, h6.1 i]
-    · linarith [(abs_le.mp (hed e)).2, h6.2 a ha e he]
+  · intro i
+    have h := (abs_le.mp (score_lipschitz w (point y i) (point x i))).2
+    linarith [point_dist y x i,hs i,show 0≤dist y x from dist_nonneg]
+  · intro i hi e hep
+    linarith [(abs_le.mp (edge_diff near d e y x)).2,he i hi e hep]
 
-private lemma moment_bounds {n K : ℕ} {ι : Type*} (w : Window) (near : Bool) (d : ℝ)
+private lemma region_meas {n : ℕ} {ι : Type*} (K : ℕ) (w : Window) (near : Bool) (d : ℝ)
+    (p : ι → Finset (Edge n)) (s : Finset ι) (a : ℝ) : MeasurableSet (region K w near d p s a) := by
+  apply (cube_meas n K).inter
+  unfold admissible
+  rw [Set.ofPred_and]
+  apply MeasurableSet.inter
+  · simp only [Set.ofPred_forall]
+    exact MeasurableSet.iInter fun i => measurableSet_le ((continuous_score w).comp (point_cont i)).measurable measurable_const
+  · classical
+    have h : {x : X n | ∀ i∈s, ∀ e∈p i, edgeScore near d e x≤a} =
+        ⋂ i : s, ⋂ e : p i.val, {x | edgeScore near d e.val x≤a} := by ext; simp
+    rw [h]
+    exact MeasurableSet.iInter fun i => MeasurableSet.iInter fun e => measurableSet_le (edge_cont _ _ _).measurable measurable_const
+
+private lemma moment_bounds {n : ℕ} {ι : Type*} (K : ℕ) (w : Window) (near : Bool) (d : ℝ)
     (p : ι → Finset (Edge n)) (s : Finset ι) (m : ℕ) :
-    (volume : Measure (X n)).real (relaxed K w near d p s 0) ≤
-      moment K w near d p s m ∧
-    moment K w near d p s m ≤
-      (volume : Measure (X n)).real (relaxed K w near d p s (12 * mesh m)) := by
+    volume (region K w near d p s 0) ≤
+       ENNReal.ofReal (moment K w near d p s m) ∧
+    ENNReal.ofReal (moment K w near d p s m) ≤ volume (region K w near d p s (12*mesh m)) := by
   classical
-  let S : Finset (Grid n K m) :=
-    Finset.univ.filter fun g => admissible w near d p s (6 * mesh m) (corner g)
-  have hmom : moment K w near d p s m = (volume : Measure (X n)).real (⋃ g ∈ S, cell g) := by
-    rw [volume_real_biUnion_cell S]
-    unfold moment
-    convert rfl
-  rw [hmom]
-  have hsub1 : relaxed K w near d p s 0 ⊆ ⋃ g ∈ S, cell g := by
+  let T := univ.filter fun g : Grid n K m => admissible w near d p s (6*mesh m) (corner g)
+  let U := ⋃ g∈T, cell g
+  have hv : volume U=ENNReal.ofReal (moment K w near d p s m) := by
+    dsimp only [U]
+    rw [measure_biUnion_finset]
+    · simp [moment,T,cell_vol,ENNReal.ofReal_mul,ENNReal.ofReal_pow,(mesh_pos m).le]
+    · intro g _ h _ hne
+      exact cell_disj hne
+    · exact fun g _ => cell_meas g
+  rw [←hv]
+  constructor
+  · apply measure_mono
     intro x hx
-    obtain ⟨g, hg⟩ := exists_grid_of_mem_cube (m := m) hx.1
-    refine Set.mem_biUnion ?_ hg
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ g, (admissible_transfer w near d p s hg).1 hx.2⟩
-  have hsub2 : (⋃ g ∈ S, cell g) ⊆ relaxed K w near d p s (12 * mesh m) := by
+    obtain ⟨g,hg⟩ := covered hx.1 m
+    have hkeep : g∈T := by
+      refine mem_filter.mpr ⟨mem_univ _,?_⟩
+      simpa using enlarge hx.2 (by simpa [dist_comm] using cell_close hg : dist (corner g) x≤ mesh m)
+    exact Set.mem_iUnion.mpr ⟨g,Set.mem_iUnion.mpr ⟨hkeep,hg⟩⟩
+  · apply measure_mono
     intro x hx
-    rcases Set.mem_iUnion₂.mp hx with ⟨g, hgS, hxg⟩
-    rw [Finset.mem_filter] at hgS
-    exact ⟨cell_subset_cube g hxg, (admissible_transfer w near d p s hxg).2 hgS.2⟩
-  have hU_ne_top : (volume : Measure (X n)) (⋃ g ∈ S, cell g) ≠ ⊤ :=
-    ne_top_of_le_ne_top (volume_relaxed_ne_top K w near d p s (12 * mesh m)) (measure_mono hsub2)
-  exact ⟨MeasureTheory.measureReal_mono hsub1 hU_ne_top,
-    MeasureTheory.measureReal_mono hsub2 (volume_relaxed_ne_top K w near d p s (12 * mesh m))⟩
+    obtain ⟨g,hg⟩ := Set.mem_iUnion.mp hx
+    obtain ⟨ht,hc⟩ := Set.mem_iUnion.mp hg
+    have hs := (mem_filter.mp ht).2
+    refine ⟨cell_cube g hc, ?_⟩
+    change admissible w near d p s (12*mesh m) x
+    simpa only [show 6*mesh m+6*mesh m=12*mesh m by ring] using enlarge hs (cell_close hc)
 
-private lemma tendsto_moment {n K : ℕ} {ι : Type*} (w : Window) (near : Bool) (d : ℝ)
-    (p : ι → Finset (Edge n)) (s : Finset ι) :
-    Tendsto (moment K w near d p s) atTop
-      (𝓝 ((volume : Measure (X n)).real (relaxed K w near d p s 0))) := by
-  let F : ℕ → Set (X n) := fun m => relaxed K w near d p s (12 * mesh m)
-  have hmeas : ∀ m, MeasurableSet (F m) := fun m => measurableSet_relaxed K w near d p s (12 * mesh m)
-  have hanti : Antitone F := by
-    intro a b hab x hx
-    have hmb : mesh b ≤ mesh a := by
-      unfold mesh
-      exact inv_anti₀ (by positivity : (0 : ℝ) < (a : ℝ) + 1) (by exact_mod_cast Nat.add_le_add_right hab 1)
-    exact ⟨hx.1, fun i => le_trans (hx.2.1 i) (by linarith),
-      fun c hc e he => le_trans (hx.2.2 c hc e he) (by linarith)⟩
-  have hfin : ∃ m, (volume : Measure (X n)) (F m) ≠ ⊤ :=
-    ⟨0, volume_relaxed_ne_top K w near d p s (12 * mesh 0)⟩
-  have hinter : (⋂ m : ℕ, F m) = relaxed K w near d p s 0 := by
+private lemma inversion_weights {ι : Type*} (s : Finset ι) (k : ℕ) :
+    (∑ t ∈ s.powerset, (-1:ℝ)^(t.card-k)*(t.card.choose k:ℝ)) =
+      if s.card=k then 1 else 0 := by
+  open Polynomial in
+  have h : ((∑ t ∈ s.powerset, (Polynomial.X + C (-1:ℝ))^t.card) : ℝ[X]) = Polynomial.X^s.card := by
+    have hprod := (Finset.prod_one_add (f:=fun _ : ι => (Polynomial.X+C (-1:ℝ))) s).symm
+    have hadd : (1 + (Polynomial.X+C (-1:ℝ)) : ℝ[X]) = Polynomial.X := by simp
+    simpa only [Finset.prod_const,hadd] using hprod
+  have hc := congrArg (fun F : Polynomial ℝ => F.coeff k) h
+  simpa only [Polynomial.finsetSum_coeff, Polynomial.coeff_X_add_C_pow, Polynomial.coeff_X_pow,
+    eq_comm] using hc
+
+lemma exact_count_probability {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    (μ : Measure Ω) [IsFiniteMeasure μ] (A : ι → Set Ω)
+    (hA : ∀ i, MeasurableSet (A i)) (k : ℕ) :
+    μ.real {x | countAt A x=k} =
+      ∑ s ∈ (Finset.univ : Finset ι).powerset,
+        ((-1:ℝ)^(s.card-k) * (s.card.choose k:ℝ)) * μ.real (⋂ i ∈ s, A i) := by
+  classical
+  let W (s : Finset ι) := (-1:ℝ)^(s.card-k) * (s.card.choose k:ℝ)
+  let E (s : Finset ι) := ⋂ i ∈ s, A i
+  have hE (s : Finset ι) : MeasurableSet (E s) :=
+    .iInter (fun i => .iInter fun _ => hA i)
+  have hm : Measurable (countAt A) := by
+    have hi (i : ι) : Measurable (fun x : Ω => if x∈A i then (1:ℕ) else 0) :=
+      measurable_const.piecewise (hA i) measurable_const
+    change Measurable (fun x => (Finset.univ.filter fun i => x ∈ A i).card)
+    simpa only [Finset.sum_boole, Nat.cast_id] using
+      (Finset.measurable_fun_sum (Finset.univ : Finset ι) (fun i _ => hi i))
+  have hk : MeasurableSet {x | countAt A x=k} := hm (measurableSet_singleton k)
+  have hpt (x : Ω) : ({x | countAt A x=k}.indicator (fun _ => (1:ℝ))) x =
+      ∑ s ∈ Finset.univ.powerset, W s*(E s).indicator (fun _ => (1:ℝ)) x := by
+    let S := Finset.univ.filter (fun i => x∈A i)
+    have hf : Finset.univ.powerset.filter (fun s : Finset ι => x∈E s) = S.powerset := by
+      ext s
+      simp only [Finset.mem_filter, Finset.mem_powerset, implies_true, true_and, E,
+        Set.mem_iInter, Finset.subset_iff, S, Finset.mem_univ]
+    simp only [Set.indicator_apply, Set.mem_ofPred_eq, mul_ite, mul_one, mul_zero, ← Finset.sum_filter, hf]
+    exact (inversion_weights S k).symm
+  rw [← integral_indicator_one hk]
+  calc
+    _ = ∫ x, ∑ s ∈ Finset.univ.powerset, W s*(E s).indicator (fun _ => (1:ℝ)) x ∂μ :=
+      integral_congr_ae (.of_forall hpt)
+    _ = _ := by
+      rw [integral_finsetSum _ (fun s _ => (((integrable_const (1:ℝ)).indicator (hE s)).const_mul (W s)))]
+      apply Finset.sum_congr rfl
+      intro s _
+      rw [integral_const_mul]
+      exact congrArg (W s * ·) (integral_indicator_one (hE s))
+
+private lemma mono_region {n : ℕ} {ι : Type*} {K : ℕ} {w : Window} {near : Bool} {d : ℝ}
+    {p : ι → Finset (Edge n)} {s : Finset ι} {a b : ℝ} (h : a≤b) :
+    region K w near d p s a ⊆ region K w near d p s b :=
+  fun _ hx => ⟨hx.1,fun i => (hx.2.1 i).trans h,fun i hi e he => (hx.2.2 i hi e he).trans h⟩
+
+private lemma moment_limit {n : ℕ} {ι : Type*} (K : ℕ) (w : Window) (near : Bool)
+    (d : ℝ) (p : ι → Finset (Edge n)) (s : Finset ι) :
+    Tendsto (moment K w near d p s) atTop (𝓝 (volume.real (region K w near d p s 0))) := by
+  let R := region K w near d p s
+  have fin (a : ℝ) : volume (R a)≠∞ :=
+    ne_of_lt (lt_of_le_of_lt (measure_mono Set.inter_subset_left) (lt_top_iff_ne_top.mpr (cube_fin n K)))
+  have limiting : Tendsto (fun m => 12*mesh m) atTop (𝓝 (0:ℝ)) := by
+    have he : Tendsto mesh atTop (𝓝 0) := by
+      change Tendsto (fun m : ℕ => ((m:ℝ)+1)⁻¹) atTop (𝓝 0)
+      simpa only [one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜:=ℝ))
+    simpa using he.const_mul (12:ℝ)
+  have inter : (⋂ m, R (12*mesh m))=R 0 := by
     ext x
-    simp only [Set.mem_iInter, F, relaxed, Set.mem_inter_iff, Set.mem_ofPred_eq, admissible]
+    rw [Set.mem_iInter]
     constructor
     · intro h
-      have hle0 : ∀ r : ℝ, (∀ m : ℕ, r ≤ 12 * mesh m) → r ≤ 0 := by
-        intro r hr
-        by_contra hpos
-        push Not at hpos
-        obtain ⟨m, hm⟩ := exists_nat_gt (12 / r)
-        have hm1 : 12 / r < (m : ℝ) + 1 := by linarith
-        have hlt : 12 * mesh m < r := by
-          unfold mesh
-          rw [mul_inv_lt_iff₀ (by positivity : (0 : ℝ) < (m : ℝ) + 1)]
-          have := (div_lt_iff₀ hpos).mp hm1
-          linarith
-        linarith [hr m]
-      exact ⟨(h 0).1, fun i => hle0 _ (fun m => (h m).2.1 i),
-        fun a ha e he => hle0 _ (fun m => (h m).2.2 a ha e he)⟩
-    · intro h m
-      have hmpos : 0 ≤ 12 * mesh m := by linarith [mesh_pos m]
-      exact ⟨h.1, fun i => le_trans (h.2.1 i) hmpos,
-        fun a ha e he => le_trans (h.2.2 a ha e he) hmpos⟩
-  have hvol_lim : Tendsto (fun m => (volume : Measure (X n)) (F m)) atTop
-      (𝓝 ((volume : Measure (X n)) (relaxed K w near d p s 0))) := by
-    rw [← hinter]
-    exact MeasureTheory.tendsto_measure_iInter_atTop (fun m => (hmeas m).nullMeasurableSet) hanti hfin
-  have hreal_lim : Tendsto (fun m => (volume : Measure (X n)).real (F m)) atTop
-      (𝓝 ((volume : Measure (X n)).real (relaxed K w near d p s 0))) := by
-    have hcont := ENNReal.continuousAt_toReal (volume_relaxed_ne_top K w near d p s 0)
-    exact hcont.tendsto.comp hvol_lim
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hreal_lim
-    (fun m => (moment_bounds w near d p s m).1)
-    (fun m => (moment_bounds w near d p s m).2)
+      refine ⟨(h 0).1,fun i => ge_of_tendsto limiting (.of_forall fun m => (h m).2.1 i),?_⟩
+      exact fun i hi e he => ge_of_tendsto limiting (.of_forall fun m => (h m).2.2 i hi e he)
+    · intro hx m
+      exact mono_region (mul_nonneg (by norm_num) (mesh_pos m).le) hx
+  have ht := tendsto_measure_iInter_atTop (μ:=(volume:Measure (X n))) (s:=fun m => R (12*mesh m))
+    (fun m => (region_meas _ _ _ _ _ _ _).nullMeasurableSet) (fun i j h => mono_region (by
+      dsimp [mesh]; gcongr)) ⟨0,fin _⟩
+  rw [inter] at ht
+  have hv := tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht
+    (fun m => (moment_bounds K w near d p s m).1) (fun m => (moment_bounds K w near d p s m).2)
+  have hpos (m : ℕ) : 0≤ moment K w near d p s m := by
+    unfold moment
+    exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (mesh_pos m).le _)
+  have hh := (ENNReal.tendsto_toReal (fin 0)).comp hv
+  change Tendsto (fun m => (ENNReal.ofReal (moment K w near d p s m)).toReal) atTop _ at hh
+  rw [measureReal_def]
+  change Tendsto (fun m => moment K w near d p s m) atTop (𝓝 ((volume (R 0)).toReal))
+  simpa only [ENNReal.toReal_ofReal (hpos _)] using hh
 
--- ============================================================================
--- Binomial inversion (inclusion-exclusion) and main formula convergence
--- ============================================================================
+private lemma event_meas {n : ℕ} {ι : Type*} (near : Bool) (d : ℝ)
+    (p : ι → Finset (Edge n)) (i : ι) : MeasurableSet (events near d p i) := by
+  classical
+  have h : events near d p i=⋂ e : p i, {x | edgeScore near d e.val x≤0} := by ext; simp [events]
+  rw [h]
+  exact MeasurableSet.iInter fun e => measurableSet_le (edge_cont _ _ _).measurable measurable_const
 
-private lemma sum_powerset_neg_one_pow {ι : Type*} [DecidableEq ι] (u : Finset ι) :
-    ∑ v ∈ u.powerset, (-1 : ℝ) ^ v.card = if u = ∅ then 1 else 0 := by
-  by_cases hu : u = ∅
-  · subst hu; simp
-  · rw [if_neg hu]
-    have h := Finset.sum_powerset_apply_card (x := u) (f := fun r => (-1 : ℝ) ^ r)
-    rw [h]
-    have hbin : ∑ m ∈ Finset.range (u.card + 1), (u.card.choose m : ℝ) * (-1 : ℝ) ^ m =
-        ((-1 : ℝ) + 1) ^ u.card := by
-      rw [add_pow]
-      refine Finset.sum_congr rfl fun m _ => ?_
-      ring
-    have heq : ∑ m ∈ Finset.range (u.card + 1), (u.card.choose m : ℝ) * (-1 : ℝ) ^ m =
-        ∑ m ∈ Finset.range (u.card + 1), (u.card.choose m : ℕ) • (-1 : ℝ) ^ m := by
-      refine Finset.sum_congr rfl fun m _ => ?_
-      rw [nsmul_eq_mul]
-    rw [← heq, hbin]
-    have hne : u.card ≠ 0 := Finset.card_eq_zero.not.mpr hu
-    simp [hne]
+private lemma empty_region (n K : ℕ) (w : Window) :
+    region K w true 0 (fun e : Edge n => {e}) ∅ 0=domain n K w := by
+  ext x
+  simp [region,domain,admissible,Set.mem_inter_iff]
 
-private lemma binom_inv_pointwise {ι : Type*} [DecidableEq ι] (T : Finset ι) (k : ℕ) :
-    ∑ s ∈ T.powerset, (-1 : ℝ) ^ (s.card - k) * (s.card.choose k : ℝ) =
-      if T.card = k then 1 else 0 := by
-  have hstep1 : ∀ s ∈ T.powerset,
-      (-1 : ℝ) ^ (s.card - k) * (s.card.choose k : ℝ) =
-      ∑ u ∈ T.powersetCard k, if u ⊆ s then (-1 : ℝ) ^ (s.card - u.card) else 0 := by
-    intro s hs
-    rw [Finset.mem_powerset] at hs
-    have hfilt : (T.powersetCard k).filter (fun u => u ⊆ s) = s.powersetCard k := by
-      ext u
-      simp only [Finset.mem_filter, Finset.mem_powersetCard]
-      exact ⟨fun ⟨⟨_, hk⟩, hus⟩ => ⟨hus, hk⟩, fun ⟨hus, hk⟩ => ⟨⟨hus.trans hs, hk⟩, hus⟩⟩
-    rw [← Finset.sum_filter, hfilt]
-    have hconst : ∀ u ∈ s.powersetCard k, (-1 : ℝ) ^ (s.card - u.card) = (-1 : ℝ) ^ (s.card - k) := by
-      intro u hu
-      rw [(Finset.mem_powersetCard.mp hu).2]
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul,
-      mul_comm]
-  rw [Finset.sum_congr rfl hstep1, Finset.sum_comm]
-  have hinner : ∀ u ∈ T.powersetCard k,
-      (∑ s ∈ T.powerset, if u ⊆ s then (-1 : ℝ) ^ (s.card - u.card) else 0) =
-      if u = T then 1 else 0 := by
-    intro u hu
-    have huT : u ⊆ T := (Finset.mem_powersetCard.mp hu).1
-    rw [← Finset.sum_filter]
-    have hbij : ∑ s ∈ T.powerset.filter (fun s => u ⊆ s), (-1 : ℝ) ^ (s.card - u.card) =
-        ∑ v ∈ (T \ u).powerset, (-1 : ℝ) ^ v.card := by
-      refine Finset.sum_bij (fun s _ => s \ u) ?_ ?_ ?_ ?_
-      · intro s hs
-        rw [Finset.mem_filter, Finset.mem_powerset] at hs
-        rw [Finset.mem_powerset]
-        exact Finset.sdiff_subset_sdiff hs.1 subset_rfl
-      · intro s1 hs1 s2 hs2 heq
-        rw [Finset.mem_filter] at hs1 hs2
-        rw [← Finset.sdiff_union_of_subset hs1.2, ← Finset.sdiff_union_of_subset hs2.2, heq]
-      · intro v hv
-        rw [Finset.mem_powerset] at hv
-        refine ⟨v ∪ u, ?_, ?_⟩
-        · rw [Finset.mem_filter, Finset.mem_powerset]
-          exact ⟨Finset.union_subset (hv.trans Finset.sdiff_subset) huT, Finset.subset_union_right⟩
-        · exact Finset.union_sdiff_cancel_right (Finset.disjoint_of_subset_left hv disjoint_sdiff_self_left)
-      · intro s hs
-        rw [Finset.mem_filter] at hs
-        rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hs.2]
-    rw [hbij, sum_powerset_neg_one_pow]
-    have heq_iff : T \ u = ∅ ↔ u = T := by
-      rw [Finset.sdiff_eq_empty_iff_subset]
-      exact ⟨fun h => Finset.Subset.antisymm huT h, fun h => h ▸ subset_rfl⟩
-    simp [heq_iff]
-  rw [Finset.sum_congr rfl hinner]
-  by_cases hTk : T.card = k
-  · rw [if_pos hTk]
-    have hmem : T ∈ T.powersetCard k := Finset.mem_powersetCard.mpr ⟨subset_rfl, hTk⟩
-    rw [Finset.sum_ite_eq' (T.powersetCard k) T (fun _ => (1 : ℝ)), if_pos hmem]
-  · rw [if_neg hTk]
-    have hnotmem : T ∉ T.powersetCard k := fun h => hTk (Finset.mem_powersetCard.mp h).2
-    rw [Finset.sum_ite_eq' (T.powersetCard k) T (fun _ => (1 : ℝ)), if_neg hnotmem]
-
-private lemma formula_tendsto_law {n K : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (w : Window) (near : Bool) (d : ℝ) (p : ι → Finset (Edge n)) (k : ℕ)
-    (hpos : 0 < (volume : Measure (X n)).real (domain n K w)) :
-    Tendsto (formula K w near d p k) atTop
-      (𝓝 (law K w (events near d p) k)) := by
-  let μ : Measure (X n) := (volume : Measure (X n)).restrict (domain n K w)
-  have hμ_fin : IsFiniteMeasure μ := by
-    refine ⟨?_⟩
-    change (volume : Measure (X n)).restrict (domain n K w) Set.univ < ⊤
-    rw [Measure.restrict_apply_univ]
-    exact lt_of_le_of_lt (measure_mono (fun _ hx => hx.1)) (lt_top_iff_ne_top.mpr (volume_cube_ne_top n K))
-  let A : ι → Set (X n) := events near d p
-  have hA_meas : ∀ a : ι, MeasurableSet (A a) := fun a => measurableSet_events near d p a
-  have hinter_eq : ∀ s : Finset ι,
-      μ.real (⋂ a ∈ s, A a) = (volume : Measure (X n)).real (relaxed K w near d p s 0) := by
-    intro s
-    rw [MeasureTheory.measureReal_def, MeasureTheory.measureReal_def]
-    congr 1
-    rw [Measure.restrict_apply' (measurableSet_domain n K w)]
-    congr 1
+private lemma full_limit {n : ℕ} {ι : Type*} [Fintype ι] (K : ℕ) (w : Window) (near : Bool)
+    (d : ℝ) (p : ι → Finset (Edge n)) (k : ℕ) (hpos : 0<volume.real (domain n K w)) :
+    Tendsto (formula K w near d p k) atTop (𝓝 (law K w (events near d p) k)) := by
+  classical
+  let ν := (volume : Measure (X n)).restrict (domain n K w)
+  have : IsFiniteMeasure ν := isFiniteMeasure_restrict.mpr (ne_of_lt
+    (lt_of_le_of_lt (measure_mono fun x hx => hx.1) (lt_top_iff_ne_top.mpr (cube_fin n K))))
+  have idset (s : Finset ι) : (⋂ i ∈ s, events near d p i) ∩ domain n K w = region K w near d p s 0 := by
     ext x
-    simp only [Set.mem_inter_iff, Set.mem_iInter, A, events, domain, relaxed, admissible,
-      Set.mem_ofPred_eq]
-    exact ⟨fun ⟨h1, h2⟩ => ⟨h2.1, h2.2, h1⟩, fun ⟨hc, hs, he⟩ => ⟨he, hc, hs⟩⟩
-  have hIE : μ.real {x : X n | countAt A x = k} =
-      ∑ s ∈ (Finset.univ : Finset ι).powerset,
-        ((-1 : ℝ) ^ (s.card - k) * (s.card.choose k : ℝ)) *
-          (volume : Measure (X n)).real (relaxed K w near d p s 0) := by
-    have hpt : ∀ x : X n,
-        ({x : X n | countAt A x = k}.indicator (1 : X n → ℝ) x) =
-        ∑ s ∈ (Finset.univ : Finset ι).powerset,
-          ((-1 : ℝ) ^ (s.card - k) * (s.card.choose k : ℝ)) *
-            ((⋂ a ∈ s, A a).indicator (1 : X n → ℝ) x) := by
-      intro x
-      classical
-      let T : Finset ι := Finset.univ.filter fun a => x ∈ A a
-      have hcount : countAt A x = T.card := by
-        unfold countAt
-        congr 1
-      have hLHS : ({x : X n | countAt A x = k}.indicator (1 : X n → ℝ) x) =
-          if T.card = k then 1 else 0 := by
-        simp [Set.indicator, hcount]
-      rw [hLHS]
-      have hterm : ∀ s ∈ (Finset.univ : Finset ι).powerset,
-          ((-1 : ℝ) ^ (s.card - k) * (s.card.choose k : ℝ)) *
-            ((⋂ a ∈ s, A a).indicator (1 : X n → ℝ) x) =
-          if s ∈ T.powerset then (-1 : ℝ) ^ (s.card - k) * (s.card.choose k : ℝ) else 0 := by
-        intro s _
-        have hmem_iff : x ∈ (⋂ a ∈ s, A a) ↔ s ∈ T.powerset := by
-          simp only [Set.mem_iInter, Finset.mem_powerset, Finset.subset_iff, T, Finset.mem_filter,
-            Finset.mem_univ, true_and]
-        by_cases hmem : x ∈ (⋂ a ∈ s, A a)
-        · rw [Set.indicator_of_mem hmem, Pi.one_apply, mul_one, if_pos (hmem_iff.mp hmem)]
-        · rw [Set.indicator_of_notMem hmem, mul_zero, if_neg (mt hmem_iff.mpr hmem)]
-      rw [Finset.sum_congr rfl hterm, ← Finset.sum_filter]
-      have hfilt : (Finset.univ : Finset ι).powerset.filter (fun s => s ∈ T.powerset) = T.powerset := by
-        ext s
-        simp only [Finset.mem_filter, Finset.mem_powerset, Finset.subset_univ, true_and]
-      rw [hfilt, binom_inv_pointwise T k]
-    have hcount_meas : MeasurableSet {x : X n | countAt A x = k} := by
-      have heq : {x : X n | countAt A x = k} =
-          ⋃ T ∈ (Finset.univ : Finset ι).powersetCard k,
-            ((⋂ a ∈ T, A a) ∩ (⋂ a ∈ (Finset.univ \ T), (A a)ᶜ)) := by
-        ext x
-        classical
-        simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_inter_iff, Set.mem_iInter,
-          Set.mem_compl_iff, Finset.mem_powersetCard, Finset.subset_univ, true_and, Finset.mem_sdiff]
-        constructor
-        · intro hk
-          let T : Finset ι := Finset.univ.filter fun a => x ∈ A a
-          refine ⟨T, ?_, fun a ha => (Finset.mem_filter.mp ha).2, fun a ha => ?_⟩
-          · simpa [countAt, T] using hk
-          · intro hxa; exact ha.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, hxa⟩)
-        · rintro ⟨T, hTk, h1, h2⟩
-          have hTeq : (Finset.univ.filter fun a => x ∈ A a) = T := by
-            ext a
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-            exact ⟨fun hxa => by by_contra ha; exact h2 a ⟨Finset.mem_univ a, ha⟩ hxa, fun ha => h1 a ha⟩
-          simpa [countAt, hTeq] using hTk
-      rw [heq]
-      exact MeasurableSet.biUnion ((Finset.univ : Finset ι).powersetCard k).countable_toSet fun T _ =>
-        (MeasurableSet.biInter T.countable_toSet fun a _ => hA_meas a).inter
-          (MeasurableSet.biInter (Finset.univ \ T).countable_toSet fun a _ => (hA_meas a).compl)
-    have hL : ∫ x, ({x : X n | countAt A x = k}.indicator (1 : X n → ℝ) x) ∂μ =
-        μ.real {x : X n | countAt A x = k} := by
-      rw [MeasureTheory.integral_indicator_one hcount_meas]
-    have hR : ∫ x, (∑ s ∈ (Finset.univ : Finset ι).powerset,
-          ((-1 : ℝ) ^ (s.card - k) * (s.card.choose k : ℝ)) *
-            ((⋂ a ∈ s, A a).indicator (1 : X n → ℝ) x)) ∂μ =
-        ∑ s ∈ (Finset.univ : Finset ι).powerset,
-          ((-1 : ℝ) ^ (s.card - k) * (s.card.choose k : ℝ)) *
-            (volume : Measure (X n)).real (relaxed K w near d p s 0) := by
-      rw [MeasureTheory.integral_finsetSum]
-      · refine Finset.sum_congr rfl fun s _ => ?_
-        have hms : MeasurableSet (⋂ a ∈ s, A a) :=
-          MeasurableSet.biInter s.countable_toSet fun a _ => hA_meas a
-        rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_indicator_one hms, hinter_eq s]
-      · intro s _
-        have hms : MeasurableSet (⋂ a ∈ s, A a) :=
-          MeasurableSet.biInter s.countable_toSet fun a _ => hA_meas a
-        exact (MeasureTheory.integrable_indicator_iff hms).mpr
-          (MeasureTheory.integrableOn_const (hs := measure_ne_top μ _)) |>.const_mul _
-    rw [← hL, ← hR]
-    exact MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall hpt)
-  have hnum : Tendsto (fun m => ∑ s ∈ (Finset.univ : Finset ι).powerset,
-        ((-1 : ℝ) ^ (s.card - k) * (s.card.choose k : ℝ)) * moment K w near d p s m) atTop
-      (𝓝 (μ.real {x : X n | countAt A x = k})) := by
-    rw [hIE]
-    exact tendsto_finsetSum _ fun s _ =>
-      (tendsto_moment w near d p s).const_mul _
-  have hden : Tendsto (mass n K w) atTop (𝓝 ((volume : Measure (X n)).real (domain n K w))) := by
-    have heq : domain n K w = relaxed K w true 0 (fun e : Edge n => {e}) ∅ 0 := by
-      ext x; simp [domain, relaxed, admissible]
-    rw [heq]
-    exact tendsto_moment w true 0 (fun e : Edge n => {e}) ∅
-  unfold formula law
-  exact hnum.div hden (ne_of_gt hpos)
+    simp [region,domain,admissible,events,and_assoc,and_left_comm,and_comm]
+  have hm (s : Finset ι) : Tendsto (moment K w near d p s) atTop (𝓝 (ν.real (⋂ i∈s, events near d p i))) := by
+    have hme : MeasurableSet (⋂ i∈s, events near d p i) := s.measurableSet_biInter (fun i _ => event_meas _ _ _ i)
+    rw [show ν.real (⋂ i∈s, events near d p i) = volume.real (region K w near d p s 0) by
+      rw [show ν = volume.restrict (domain n K w) from rfl,measureReal_restrict_apply hme,idset]]
+    exact moment_limit _ _ _ _ _ _
+  have hd := moment_limit K w true 0 (fun e : Edge n => {e}) ∅
+  rw [empty_region] at hd
+  have hn := tendsto_finsetSum (univ : Finset ι).powerset (fun s _ =>
+    (hm s).const_mul ((-1:ℝ)^(s.card-k)*(s.card.choose k:ℝ)))
+  rw [← exact_count_probability ν (events near d p) (event_meas _ _ _) k] at hn
+  exact hn.div hd hpos.ne'
 
--- ============================================================================
--- Main theorem assembly
--- ============================================================================
+end
+end OMA.S_mo_130446
 
-theorem main_proof : ∀ (n K : ℕ) (w : Window) (d : ℝ) (k : ℕ),
-    0 < volume.real (domain n K w) →
-    Tendsto (formula K w true d (fun e : Edge n => {e}) k) atTop
-      (𝓝 (law K w (events true d (fun e : Edge n => {e})) k)) ∧
-    Tendsto (formula K w false d (incident (n:=n)) k) atTop
-      (𝓝 (law K w (events false d (incident (n:=n))) k)) := by
-  intro n K w d k hpos
-  exact ⟨formula_tendsto_law w true d (fun e : Edge n => {e}) k hpos,
-    formula_tendsto_law w false d (incident (n := n)) k hpos⟩
-
-end OMA_mo_130446
-
-theorem OMA.solution : type_of% @OMA.S_mo_130446.main := OMA_mo_130446.main_proof
+open OMA.S_mo_130446 in
+theorem OMA.solution : type_of% @OMA.S_mo_130446.main := by
+  intro n K w d k h
+  exact ⟨full_limit K w true d _ k h, full_limit K w false d _ k h⟩

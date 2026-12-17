@@ -65,30 +65,9 @@ structure Data (k B : ℕ) (X : Finset ℕ) : Prop where
   cap : spent (X.filter (· ≤ B)) ≤ 2*k - 2
   window : (B:ℚ) * target k < ((B:ℚ)+1) * weight X ∧ weight X < target k
 
-/-- Attachment factor per open top times one doubling leaf chain per possible ternary exponent. -/
-def envelope (k N : ℕ) (K : Finset ℕ) : ℚ :=
-  (((N:ℚ)+2)/N)^(tops K).card * (((N:ℚ)+2)/((N:ℚ)-2))^(2*k - spent K)
-
-/-- What the structural half supplies for every `K ⊆ X` and horizon `N` (no upper limit on `N`). -/
-def Gap (k : ℕ) (X : Finset ℕ) : Prop := ∀ K ⊆ X, ∀ N : ℕ, 4 ≤ N →
-  (∀ r ∈ X \ K, N < r) → weight X ≤ weight K * envelope k N K
-
-/-- The finite certificate for one `k` (search half). -/
-def Finite (k B : ℕ) : Prop := ∀ X : Finset ℕ, Data k B X → Gap k X → False
-
 theorem weight_mono {K X : Finset ℕ} (h : K ⊆ X) : weight K ≤ weight X :=
   Finset.prod_le_prod_of_subset_of_one_le h (fun r _ => by positivity)
     (fun r _ _ => le_add_of_nonneg_right (by positivity))
-
-/-- Every known part stays below the target; with `K ∪ {r}` this bounds the least unseen `r`. -/
-theorem Data.weight_lt {k B : ℕ} {X K : Finset ℕ} (c : Data k B X) (hK : K ⊆ X) :
-    weight K < target k :=
-  (weight_mono hK).trans_lt c.window.2
-
-/-- Primes up to `B` spend at most `2k-2` ternary units (one unit is reserved for `r₀ > B`). -/
-theorem Data.spent_le {k B : ℕ} {X K : Finset ℕ} (c : Data k B X) (hK : K ⊆ X)
-    (hB : ∀ t ∈ K, t ≤ B) : spent K ≤ 2*k - 2 :=
-  (Finset.sum_le_sum_of_subset (fun t ht => Finset.mem_filter.mpr ⟨hK ht, hB t ht⟩)).trans c.cap
 
 theorem two_mul_le_succ {t p : ℕ} (ht : t.Prime) (ht2 : t ≠ 2) (hp : p.Prime) (hp2 : p ≠ 2)
     (hd : t ∣ p+1) : 2*t ≤ p+1 := by
@@ -183,83 +162,6 @@ section Graham
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1
   (path_bound tail_bound exists_child two_mul_le B_step B_anti one_add_le_B)
 
-/-- Same body as `SparseCard.chainWeight`. -/
-def chainWeight (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
-
-/-- An incomplete search configuration consists of known primes K, possible attachment points T,
-and a lower bound Y on each unknown parent at an attachment point.
-(Verbatim `SparseCard.partial_weight_of_leaf_bound` of the merged proof of
-`Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R3.H1`.) -/
-theorem partial_weight_of_leaf_bound {P S K T : Finset ℕ} {Y : ℕ → ℕ} {C : ℚ}
-    (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (hK : K ⊆ P) (hY : ∀ t ∈ T, 2 ≤ Y t)
-    (hchild : ∀ p ∈ P, ∀ r : ℕ, r.Prime → r ≠ 2 → r ∉ S → r ∣ p+1 → r ∈ P)
-    (huniq : ∀ t ∈ P, ∀ p ∈ P, ∀ q ∈ P, t ∣ p+1 → t ∣ q+1 → p=q)
-    (hattach : ∀ p ∈ P \ K, ∀ c ∈ K, c ∣ p+1 → c ∈ T ∧ Y c ≤ p)
-    (hbound : ∀ F ⊆ P \ K, (∀ p ∈ F, 2 ∣ p+1 ∧ ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p+1 → r ∈ S) →
-      (∏ p ∈ F, chainWeight p) ≤ C) :
-    (∏ p ∈ P, (1+1/(p:ℚ))) ≤ (∏ p ∈ K, (1+1/(p:ℚ))) * (∏ t ∈ T, chainWeight (Y t)) * C := by
-  classical
-  let R := P \ K
-  obtain ⟨g,hg⟩ := exists_child S
-  have hRP {p} (hp : p ∈ R) : p ∈ P := (Finset.mem_sdiff.mp hp).1
-  have hdouble {p} (hp : p ∈ R) (hgp : g p ∈ P) : 2 * g p ≤ p+1 :=
-    two_mul_le (hP _ hgp).1 (hP _ hgp).2 (hP _ (hRP hp)).1 (hP _ (hRP hp)).2 (hg p).1
-  have hinj {p q} (hp : p ∈ R) (hq : q ∈ R) (hgp : g p ∈ P) (he : g p = g q) : p=q :=
-    huniq _ hgp _ (hRP hp) _ (hRP hq) (hg p).1 (he ▸ (hg q).1)
-  let L := R.filter (fun p => g p ∉ R)
-  have hpath : (∏ p ∈ R, (1+1/(p:ℚ))) ≤ ∏ p ∈ L, chainWeight p :=
-    path_bound g chainWeight R.card R rfl (fun p hp => (hP _ (hRP hp)).1.pos)
-      (fun p hp hgp => by have := hdouble hp (hRP hgp); have := (hP _ (hRP hgp)).1.two_le; omega)
-      (fun _ hp _ hq hgp he => hinj hp hq (hRP hgp) he)
-      (fun _ hp => one_add_le_B (hP _ (hRP hp)).1.two_le)
-      (fun _ hp hgp => B_step (hP _ (hRP hgp)).1.two_le (hdouble hp (hRP hgp)))
-  let A := L.filter (fun p => g p ∈ K)
-  let F := L.filter (fun p => g p ∉ K)
-  have hAL {p} (hp : p ∈ A) : p ∈ R ∧ g p ∈ K := by
-    obtain ⟨hl,hc⟩ := Finset.mem_filter.mp hp
-    exact ⟨(Finset.mem_filter.mp hl).1,hc⟩
-  have hopen {p} (hp : p ∈ A) : g p ∈ T ∧ Y (g p) ≤ p :=
-    hattach _ (hAL hp).1 _ (hAL hp).2 (hg p).1
-  have hweight {p} (hp : 2 ≤ p) : 1 ≤ chainWeight p :=
-    (show (1:ℚ) ≤ 1+1/(p:ℚ) by linarith [show (0:ℚ) ≤ 1/(p:ℚ) by positivity]).trans (one_add_le_B hp)
-  have ha : (∏ p ∈ A, chainWeight p) ≤ ∏ t ∈ T, chainWeight (Y t) := calc
-    _ ≤ ∏ p ∈ A, chainWeight (Y (g p)) := Finset.prod_le_prod
-      (fun p hp => (hweight (hP _ (hRP (hAL hp).1)).1.two_le).trans' zero_le_one)
-      (fun p hp => B_anti (hY _ (hopen hp).1) (hopen hp).2)
-    _ = ∏ t ∈ A.image g, chainWeight (Y t) := by
-      rw [Finset.prod_image (fun p hp q hq he =>
-        hinj (hAL hp).1 (hAL hq).1 (hK (hAL hp).2) he)]
-    _ ≤ _ := by
-      have ht : A.image g ⊆ T := fun t ht => by
-        obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp ht; exact (hopen hp).1
-      exact Finset.prod_le_prod_of_subset_of_one_le ht (fun t ht' => zero_le_one.trans (hweight (hY _ (ht ht'))))
-        (fun t ht' _ => hweight (hY _ ht'))
-  have hFR {p} (hp : p ∈ F) : p ∈ R ∧ g p = 1 := by
-    obtain ⟨hl,hgK⟩ := Finset.mem_filter.mp hp
-    obtain ⟨hr,hnr⟩ := Finset.mem_filter.mp hl
-    refine ⟨hr, by_contra (fun h => ?_)⟩
-    obtain ⟨hpr,h2,hs⟩ := (hg p).2.2.1 h
-    exact hnr (Finset.mem_sdiff.mpr ⟨hchild _ (hRP hr) _ hpr h2 hs (hg p).1,hgK⟩)
-  have hf := hbound F (fun p hp => (hFR hp).1) (fun p hp => by
-    have hpm := hP _ (hRP (hFR hp).1)
-    exact ⟨even_iff_two_dvd.mp ((hpm.1.odd_of_ne_two hpm.2).add_one), (hg p).2.1 (hFR hp).2⟩)
-  have hf0 : 0 ≤ ∏ p ∈ F, chainWeight p := Finset.prod_nonneg (fun p hp =>
-    zero_le_one.trans (hweight (hP _ (hRP (hFR hp).1)).1.two_le))
-  have ht0 : 0 ≤ ∏ t ∈ T, chainWeight (Y t) := Finset.prod_nonneg (fun t ht => zero_le_one.trans (hweight (hY _ ht)))
-  have hsplit : (∏ p ∈ A, chainWeight p) * (∏ p ∈ F, chainWeight p) = ∏ p ∈ L, chainWeight p :=
-    Finset.prod_filter_mul_prod_filter_not L (fun p => g p ∈ K) chainWeight
-  rw [← hsplit] at hpath
-  have h := hpath.trans (mul_le_mul ha hf hf0 ht0)
-  have hK0 : 0 ≤ ∏ p ∈ K, (1+1/(p:ℚ)) := Finset.prod_nonneg (fun p hp => by positivity)
-  have hfull := mul_le_mul_of_nonneg_right h hK0
-  rw [Finset.prod_sdiff hK] at hfull
-  calc
-    _ ≤ ((∏ t ∈ T, chainWeight (Y t)) * C) *
-        (∏ p ∈ K, (1+1/(p:ℚ))) := hfull
-    _ = _ := by ring
-
-/-- A ternary leaf: `p+1` is even and `3` is its only odd prime factor. -/
 abbrev IsLeaf (p : ℕ) : Prop :=
   2 ∣ p+1 ∧ ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ p+1 → r ∈ ({3} : Finset ℕ)
 
@@ -307,57 +209,6 @@ theorem fiber_double {p p' : ℕ} (hp : IsLeaf p) (hp' : IsLeaf p')
       _ = p'+1 := e'.symm
   omega
 
-/-- Leaves above `N` with ternary exponents summing to at most `m`: one doubling chain per
-exponent and at most `m+1` exponents. -/
-theorem budget_leaf_bound {N m : ℕ} (hN : 4 ≤ N) {F : Finset ℕ}
-    (hmin : ∀ p ∈ F, N < p) (hform : ∀ p ∈ F, IsLeaf p)
-    (hsum : ∑ p ∈ F, (p+1).factorization 3 ≤ m) :
-    ∏ p ∈ F, chainWeight p ≤ (((N:ℚ)+2)/((N:ℚ)-2))^(m+1) := by
-  classical
-  let v : ℕ → ℕ := fun p => (p+1).factorization 3
-  let J := F.image v
-  have hN' : (4:ℚ) ≤ N := by exact_mod_cast hN
-  have hc : (1:ℚ) ≤ ((N:ℚ)+2)/((N:ℚ)-2) := by
-    rw [le_div_iff₀ (by linarith)]; linarith
-  have hfib : ∀ j ∈ J, ∏ p ∈ F.filter (fun p => v p = j), chainWeight p ≤
-      ((N:ℚ)+2)/((N:ℚ)-2) := by
-    intro j _
-    set G := F.filter (fun p => v p = j)
-    have hG (p) (hp : p ∈ G) := Finset.mem_filter.mp hp
-    have h := tail_bound G.card G (N+1) rfl (by omega)
-      (fun p hp => hmin p (hG p hp).1)
-      (fun p hp p' hp' hlt => fiber_double (hform p (hG p hp).1) (hform p' (hG p' hp').1)
-        ((hG p hp).2.trans (hG p' hp').2.symm) hlt)
-    have eq : (((N+1:ℕ):ℚ)+1)/(((N+1:ℕ):ℚ)-3) = ((N:ℚ)+2)/((N:ℚ)-2) := by
-      push_cast; ring
-    rw [eq] at h
-    exact h
-  have hJ : J.card ≤ m+1 := by
-    have hpos : (J.filter (fun j => j ≠ 0)).card ≤ m := calc
-      (J.filter (fun j => j ≠ 0)).card = ∑ j ∈ J.filter (fun j => j ≠ 0), 1 :=
-          Finset.card_eq_sum_ones _
-      _ ≤ ∑ j ∈ J.filter (fun j => j ≠ 0), j :=
-          Finset.sum_le_sum (fun j hj => by have := (Finset.mem_filter.mp hj).2; omega)
-      _ ≤ ∑ j ∈ J, j := Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-      _ ≤ ∑ j ∈ J, ∑ p ∈ F.filter (fun p => v p = j), v p := Finset.sum_le_sum (fun j hj => by
-          obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hj
-          exact Finset.single_le_sum (f := v) (fun _ _ => Nat.zero_le _)
-            (Finset.mem_filter.mpr ⟨hp, rfl⟩))
-      _ = ∑ p ∈ F, v p := Finset.sum_fiberwise_of_maps_to (fun p hp => Finset.mem_image_of_mem v hp) v
-      _ ≤ m := hsum
-    have hzero : (J.filter (fun j => ¬ j ≠ 0)).card ≤ 1 :=
-      Finset.card_le_one.mpr (fun a ha b hb => by
-        have := (Finset.mem_filter.mp ha).2; have := (Finset.mem_filter.mp hb).2; omega)
-    have := Finset.card_filter_add_card_filter_not (s := J) (fun j => j ≠ 0)
-    omega
-  rw [← Finset.prod_fiberwise_of_maps_to (g := v) (t := J) (fun p hp => Finset.mem_image_of_mem v hp)]
-  calc _ ≤ ∏ j ∈ J, ((N:ℚ)+2)/((N:ℚ)-2) := Finset.prod_le_prod
-        (fun j _ => Finset.prod_nonneg (fun p hp => by
-          have : (N:ℚ) < p := by exact_mod_cast hmin p (Finset.mem_filter.mp hp).1
-          exact div_nonneg (by linarith) (by linarith))) hfib
-    _ = (((N:ℚ)+2)/((N:ℚ)-2))^J.card := Finset.prod_const _
-    _ ≤ _ := pow_le_pow_right₀ hc hJ
-
 end Graham
 end TernaryStructure
 end
@@ -372,7 +223,7 @@ open scoped BigOperators
 namespace BalanceProfile
 
 open TernarySupport (weight tops spent excluded)
-open TernaryStructure (IsLeaf chainWeight partial_weight_of_leaf_bound budget_leaf_bound)
+open TernaryStructure (IsLeaf)
 
 def target (s v : ℕ) : ℚ := (3:ℚ)^(v - 1) / 2^s
 
@@ -385,19 +236,6 @@ structure Data (s v B : ℕ) (X : Finset ℕ) : Prop where
   cap : spent (X.filter (· ≤ B)) ≤ v - 2
   window : (B:ℚ) * target s v < ((B:ℚ)+1) * weight X ∧ weight X < target s v
 
-/-- Attachment factor per open top times one doubling leaf chain per possible ternary exponent. -/
-def envelope (v N : ℕ) (K : Finset ℕ) : ℚ :=
-  (((N:ℚ)+2)/N)^(tops K).card * (((N:ℚ)+2)/((N:ℚ)-2))^(v - spent K)
-
-/-- What the structural half supplies for every `K ⊆ X` and horizon `N` (no upper limit on `N`). -/
-def Gap (v : ℕ) (X : Finset ℕ) : Prop := ∀ K ⊆ X, ∀ N : ℕ, 4 ≤ N →
-  (∀ r ∈ X \ K, N < r) → weight X ≤ weight K * envelope v N K
-
-/-- The finite certificate for a terminal pair `(s,v)`. -/
-def Finite (s v B : ℕ) : Prop := ∀ X : Finset ℕ, Data s v B X → Gap v X → False
-
-/-- The least unseen prime `r` of `X` (above the known part `K`) has `r+1 = 2^h 3^j ∏ U` with
-`h ≥ 1`, `j = v₃(r+1)` and `U` a set of tops of `K`. -/
 theorem Data.least_shift {s v B r : ℕ} {X K : Finset ℕ} (c : Data s v B X)
     (hK : K ⊆ X) (hr : r ∈ X \ K) (hmin : ∀ t ∈ X \ K, r ≤ t) :
     ∃ h : ℕ, 1 ≤ h ∧ ∃ U ⊆ tops K, r+1 = 2^h * 3^(r+1).factorization 3 * ∏ t ∈ U, t := by
@@ -485,21 +323,11 @@ def tops (K : Finset ℕ) : Finset ℕ := K.filter (fun t => ∀ p ∈ K, ¬ t �
 /-- The ternary budget spent by the shifts of `K`. -/
 def spent (K : Finset ℕ) : ℕ := ∑ p ∈ K, (p+1).factorization 3
 
-/-- The search envelope stays above the floor `3^v / (2^s (1 + 2^-bits))`. -/
-def Gap (s v bits : ℕ) (X : Finset ℕ) : Prop :=
-  ∀ K ⊆ X, ∀ N : ℕ, 4 ≤ N → N < 2^bits → (∀ p ∈ X \ K, N < p) →
-    (3:ℚ)^v * 2^bits < 2^s * (2^bits + 1) *
-      (weight K * (((N:ℚ)+2)/N)^(tops K).card * (((N:ℚ)+2)/((N:ℚ)-2))^(v - spent K))
-
-/-- The least-step interface. -/
 structure Steps (s v bits : ℕ) (X : Finset ℕ) : Prop where
   prime : ∀ p ∈ X, p.Prime ∧ 3 < p ∧ p ∉ excl
   upper : 2^s * weight X < 3^(v - 1)
   least : ∀ K ⊆ X, ∀ p ∈ X \ K, (∀ t ∈ K, t < p) → (∀ t ∈ X \ K, p ≤ t) → p < 2^bits →
     ∃ j w : ℕ, 1 ≤ j ∧ spent K + w + 2 ≤ v ∧ ∃ U ⊆ tops K, p+1 = 2^j * 3^w * ∏ t ∈ U, t
-
-/-- What the kernel certificate proves for one `(s, v, bits)`. -/
-def Finite (s v bits : ℕ) : Prop := ∀ X : Finset ℕ, Steps s v bits X → Gap s v bits X → False
 
 end TernaryData
 end
@@ -623,9 +451,6 @@ def closed (s v bits : Nat) (fr : Frontier) : Nat → Nat → Nat → List Nat �
     | some N =>
       all (upperLt s v bits num den tops.length (v - sp)) (closed s v bits fr f) num den sp tops
         (successors tops D N (v - 1 - sp))
-
-/-- The root: `K = ∅` (every prime of `T` exceeds 3), weight 1, no tops, nothing spent. -/
-def root (s v bits : Nat) (fr : Frontier) : Bool := closed s v bits fr 64 1 1 [] 3 0
 
 end TernaryCheck
 
@@ -900,65 +725,6 @@ theorem successors_mem {ts : List ℕ} (hnd : ts.Nodup) (hpos : ∀ t ∈ ts, 1 
       exact this
     · intro t; simp [hsU]
 
-theorem all_mem {cut : ℕ → Bool} {rec : ℕ → ℕ → List ℕ → ℕ → ℕ → Bool} {num den sp : ℕ}
-    {ts : List ℕ} : ∀ L : List Cand, all cut rec num den sp ts L = true → ∀ p g e, (p, g, e) ∈ L →
-      cut (p - 1) = true ∨ rec (num * (p + 1)) (den * p) (update ts g p) p (sp + e) = true := by
-  intro L
-  induction L with
-  | nil => intro _ p g e h; simp at h
-  | cons x rest ih =>
-    intro h p g e hm
-    obtain ⟨q, g', e'⟩ := x
-    simp only [all, Bool.and_eq_true, Bool.or_eq_true] at h
-    rcases List.mem_cons.mp hm with he | hm
-    · cases he; exact h.1
-    · exact ih h.2 p g e hm
-
-theorem findN_spec {s v bits num den T f : ℕ} : ∀ k N0 N, findN s v bits num den T f k N0 = some N →
-    upperLt s v bits num den T f N = true ∧ N < 2 ^ bits ∧ N0 ≤ N := by
-  intro k
-  induction k with
-  | zero => intro N0 N h; simp [findN] at h
-  | succ k ih =>
-    intro N0 N h
-    rw [findN] at h
-    cases hu : upperLt s v bits num den T f N0 <;> rw [hu] at h <;>
-      simp only [cond_true, cond_false] at h
-    · obtain ⟨a, b, c⟩ := ih _ _ h; exact ⟨a, b, by omega⟩
-    · cases hb : Nat.blt N0 (2 ^ bits) <;> rw [hb] at h <;> simp only [cond_true, cond_false] at h
-      · simp at h
-      · cases h; exact ⟨hu, blt_iff.mp hb, le_rfl⟩
-
-theorem upperLt_spec {s v bits num den T f N : ℕ} (hden : 0 < den)
-    (h : upperLt s v bits num den T f N = true) :
-    4 ≤ N ∧ (2 : ℚ) ^ s * (2 ^ bits + 1) *
-      ((num : ℚ) / den * (((N : ℚ) + 2) / N) ^ T * (((N : ℚ) + 2) / ((N : ℚ) - 2)) ^ f) <
-      3 ^ v * 2 ^ bits := by
-  simp only [upperLt, Bool.and_eq_true] at h
-  obtain ⟨h4, h⟩ := h
-  have hN := ble_iff.mp h4
-  refine ⟨hN, ?_⟩
-  have hc : ((num * (N + 2) ^ T * (N + 2) ^ f * 2 ^ s * (2 ^ bits + 1) : ℕ) : ℚ) <
-      ((3 ^ v * 2 ^ bits * den * N ^ T * (N - 2) ^ f : ℕ) : ℚ) := by
-    exact_mod_cast blt_iff.mp h
-  push_cast [Nat.cast_sub (by omega : 2 ≤ N)] at hc
-  have hNq : (4 : ℚ) ≤ N := by exact_mod_cast hN
-  have hdq : (0 : ℚ) < den := by exact_mod_cast hden
-  have hY : (0 : ℚ) < den * (N : ℚ) ^ T * ((N : ℚ) - 2) ^ f := by
-    have : (0 : ℚ) < (N : ℚ) - 2 := by linarith
-    have : (0 : ℚ) < N := by linarith
-    positivity
-  have e : (2 : ℚ) ^ s * (2 ^ bits + 1) *
-      ((num : ℚ) / den * (((N : ℚ) + 2) / N) ^ T * (((N : ℚ) + 2) / ((N : ℚ) - 2)) ^ f) =
-      (num * ((N : ℚ) + 2) ^ T * ((N : ℚ) + 2) ^ f * 2 ^ s * (2 ^ bits + 1)) /
-        (den * (N : ℚ) ^ T * ((N : ℚ) - 2) ^ f) := by
-    have : (N : ℚ) - 2 ≠ 0 := by linarith
-    have : (N : ℚ) ≠ 0 := by linarith
-    rw [div_pow, div_pow]
-    field_simp
-  rw [e, div_lt_iff₀ hY]
-  linarith
-
 end TernaryCheck
 
 namespace TernarySound
@@ -1219,12 +985,6 @@ decreasing_by
   simp only [id] at this
   omega
 
-theorem mass_root {X : Finset ℕ} {r : ℕ} (h : ¬ ∃ y ∈ X, bigChild y = r ∧ r < y) :
-    mass X r = 1 / ((r:ℚ) + 1) := by
-  rw [mass, dif_neg h]
-
-/-- Certificate step: if every parent of `r` has mass at most `M ≥ 0`, then
-`mass r ≤ (1 + r·M)/(r+1)`. -/
 theorem mass_le_of_parents {X : Finset ℕ} {r : ℕ} {M : ℚ} (hM : 0 ≤ M)
     (h : ∀ y ∈ X, bigChild y = r → r < y → mass X y ≤ M) :
     mass X r ≤ (1 + r * M) / ((r:ℚ) + 1) := by
@@ -1351,9 +1111,6 @@ theorem sharp_envelope (c : Support X) (n : ℕ) :
   exact mul_le_mul_of_nonneg_left (prod_le_bottoms c (Finset.filter_subset _ _))
     (Finset.prod_nonneg (fun p _ => by positivity))
 
-theorem bottoms_sub (X : Finset ℕ) (n : ℕ) : bottoms X n ⊆ X :=
-  (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
-
 theorem mem_bottoms {X : Finset ℕ} {n q : ℕ} (h : q ∈ bottoms X n) :
     q ∈ X ∧ n < q ∧ bigChild q ∉ above X n := by
   obtain ⟨ha, hb⟩ := Finset.mem_filter.mp h
@@ -1363,14 +1120,6 @@ theorem mem_bottoms {X : Finset ℕ} {n q : ℕ} (h : q ∈ bottoms X n) :
 theorem mass_nonneg (X : Finset ℕ) (r : ℕ) : 0 ≤ mass X r :=
   le_trans (by positivity) (mass_ge X r)
 
-/-- A leaf bottom: `q+1 = 2^a 3^b`. -/
-theorem bottom_leaf (c : Support X) {n q : ℕ} (hq : q ∈ bottoms X n) (h0 : bigChild q = 0) :
-    q+1 = 2^(q+1).factorization 2 * 3^(q+1).factorization 3 := by
-  have h := shift_eq c (mem_bottoms hq).1
-  rwa [odd3_eq_empty h0, Finset.prod_empty, mul_one] at h
-
-/-- A first attaching parent at the exact prefix `K = X.filter (· ≤ n)`: all odd non-3 prime
-factors of `q+1` are open tops of `K` (so they are in the prefix), the largest is `bigChild q`. -/
 theorem bottom_attach (c : Support X) {n q : ℕ} (hq : q ∈ bottoms X n) (h0 : bigChild q ≠ 0) :
     bigChild q ∈ odd3 (q+1) ∧ (∀ t ∈ odd3 (q+1), t ≤ bigChild q) ∧
       odd3 (q+1) ⊆ tops (X.filter (· ≤ n)) ∧
@@ -1622,22 +1371,6 @@ def pathMass (P L : ℕ) (keep : ℕ → Bool) : ℕ → ℕ → ℕ
   | 0, r => cdiv (2*P) (r+1)
   | d+1, r => cdiv (P + r * scan P L r keep (pathMass P L keep d) L 0) (r+1)
 
-theorem scan_ge {P L r : ℕ} {keep : ℕ → Bool} {f : ℕ → ℕ} :
-    ∀ n acc, acc ≤ scan P L r keep f n acc := by
-  intro n
-  induction n with
-  | zero => intro acc; exact le_max_left _ _
-  | succ n ih =>
-    intro acc
-    unfold scan
-    by_cases h1 : cdiv P (r*(L-n)) ≤ acc
-    · rw [if_pos h1]
-    · rw [if_neg h1]
-      refine le_trans ?_ (ih _)
-      split
-      · exact le_max_left _ _
-      · exact le_rfl
-
 section Support
 
 variable {X : Finset ℕ}
@@ -1783,20 +1516,6 @@ theorem refute_split (c : Support X) {B n : ℕ} {W MA ML : ℚ}
   linarith
 
 end Support
-
-/-- `refute_additive` for `TernarySupport.Data` (`W = (9/8)^k`). -/
-theorem sharp_refute {k B : ℕ} {X : Finset ℕ} (c : Data k B X) (n : ℕ) {M : ℚ}
-    (hM : ∑ q ∈ bottoms X n, mass X q ≤ M) (hM1 : M < 1)
-    (hK : ((B:ℚ)+1) * weight (X.filter (· ≤ n)) ≤ (B:ℚ) * target k * (1 - M)) : False :=
-  refute_additive c.support c.window.1 hM hM1 hK
-
-/-- `refute_split` for `TernarySupport.Data` (`W = (9/8)^k`). -/
-theorem sharp_refute_split {k B : ℕ} {X : Finset ℕ} (c : Data k B X) (n : ℕ) {MA ML : ℚ}
-    (hA : ∑ q ∈ (bottoms X n).filter (fun q => bigChild q ≠ 0), mass X q ≤ MA) (hA1 : MA < 1)
-    (hL : ∑ q ∈ (bottoms X n).filter (fun q => ¬ bigChild q ≠ 0), mass X q ≤ ML) (hL1 : ML < 1)
-    (hK : ((B:ℚ)+1) * weight (X.filter (· ≤ n)) ≤ (B:ℚ) * target k * (1 - MA) * (1 - ML)) :
-    False :=
-  refute_split c.support c.window.1 hA hA1 hL hL1 hK
 
 end TernaryPaths
 
@@ -2023,98 +1742,6 @@ theorem leaf_sum_le (c : Support X) {v B n P : ℕ} (hv : 2 ≤ v)
   push_cast
   linarith
 
-/-- `attachment_bound(n)` of `largest_ternary.py`: per-top maxima `M t ≥ P · mass` of the attaching
-bottom with largest top `t`, plus the leaf term, in scale `P`. -/
-theorem node_refute (c : Support X) {v B n P : ℕ} {W : ℚ} (hv : 2 ≤ v)
-    (hbudget : spent X ≤ v - 1) (hcap : spent (X.filter (· ≤ B)) ≤ v - 2)
-    (hwin : (B:ℚ) * W < ((B:ℚ)+1) * weight X) (hn : n ≤ B)
-    {w : ℕ → ℕ} (hw : ∀ q ∈ X, (P:ℚ) * mass X q ≤ w q) {items : List (ℕ × ℕ)}
-    (hcov : ∀ q ∈ X, n < q → q ≤ B → bigChild q = 0 →
-      spent (X.filter (· ≤ n)) + (q+1).factorization 3 + 2 ≤ v →
-      (q, (q+1).factorization 3) ∈ items)
-    {M : ℕ → ℕ} (hM : ∀ q ∈ bottoms X n, bigChild q ≠ 0 → (P:ℚ) * mass X q ≤ M (bigChild q))
-    (hlt : knapBest w (v - 2 - spent (X.filter (· ≤ n))) items +
-      beyond P B (v - 1 - spent (X.filter (· ≤ n))) + ∑ t ∈ tops (X.filter (· ≤ n)), M t < P)
-    (hK : ((B:ℚ)+1) * weight (X.filter (· ≤ n)) * P ≤ (B:ℚ) * W *
-      ((P:ℚ) - ((knapBest w (v - 2 - spent (X.filter (· ≤ n))) items +
-        beyond P B (v - 1 - spent (X.filter (· ≤ n))) +
-        ∑ t ∈ tops (X.filter (· ≤ n)), M t : ℕ) : ℚ))) : False := by
-  classical
-  set K := X.filter (· ≤ n)
-  set L := knapBest w (v - 2 - spent K) items + beyond P B (v - 1 - spent K)
-  set A := ∑ t ∈ tops K, M t
-  have hP : 0 < P := by omega
-  have hP' : (0:ℚ) < P := by exact_mod_cast hP
-  have hleaf := leaf_sum_le c hv hbudget hcap hn hw hcov
-  have hatt := attach_sum_le c n (f := mass X) (M := fun t => (M t : ℚ) / P)
-    (fun t => by positivity)
-    (fun q hq h0 => by rw [le_div_iff₀ hP']; linarith [hM q hq h0])
-  rw [← Finset.sum_div] at hatt
-  have htot : ∑ q ∈ bottoms X n, mass X q ≤ ((L + A : ℕ) : ℚ) / P := by
-    rw [← Finset.sum_filter_add_sum_filter_not (bottoms X n) (fun q => bigChild q ≠ 0)]
-    have hl : ∑ q ∈ (bottoms X n).filter (fun q => ¬ bigChild q ≠ 0), mass X q ≤ (L : ℚ) / P := by
-      rw [le_div_iff₀ hP']; linarith [hleaf]
-    have ha : ∑ q ∈ (bottoms X n).filter (fun q => bigChild q ≠ 0), mass X q ≤ (A : ℚ) / P := by
-      simpa [A] using hatt
-    calc _ ≤ (A : ℚ) / P + (L : ℚ) / P := add_le_add ha hl
-      _ = _ := by push_cast; ring
-  have hlt' : ((L + A : ℕ) : ℚ) / P < 1 := by
-    rw [div_lt_one hP']; exact_mod_cast hlt
-  refine refute_additive c hwin htot hlt' ?_
-  have e : (B:ℚ) * W * (1 - ((L + A : ℕ) : ℚ) / P) * P = (B:ℚ) * W * ((P:ℚ) - ((L + A : ℕ) : ℚ)) := by
-    field_simp
-  have h := hK
-  rw [← e] at h
-  exact le_of_mul_le_mul_right h hP'
-
-/-- `forces_next(n)` of `largest_ternary.py`: each attachment has mass `≤ 2/n`. -/
-theorem node_refute_split (c : Support X) {v B n P : ℕ} {W : ℚ} (hv : 2 ≤ v)
-    (hbudget : spent X ≤ v - 1) (hcap : spent (X.filter (· ≤ B)) ≤ v - 2)
-    (hwin : (B:ℚ) * W < ((B:ℚ)+1) * weight X) (hn : n ≤ B)
-    {w : ℕ → ℕ} (hw : ∀ q ∈ X, (P:ℚ) * mass X q ≤ w q) {items : List (ℕ × ℕ)}
-    (hcov : ∀ q ∈ X, n < q → q ≤ B → bigChild q = 0 →
-      spent (X.filter (· ≤ n)) + (q+1).factorization 3 + 2 ≤ v →
-      (q, (q+1).factorization 3) ∈ items)
-    (hT : 2 * (tops (X.filter (· ≤ n))).card < n)
-    (hlt : knapBest w (v - 2 - spent (X.filter (· ≤ n))) items +
-      beyond P B (v - 1 - spent (X.filter (· ≤ n))) < P)
-    (hK : ((B:ℚ)+1) * weight (X.filter (· ≤ n)) * n * P ≤
-      (B:ℚ) * W * ((n:ℚ) - 2 * (tops (X.filter (· ≤ n))).card) *
-        ((P:ℚ) - ((knapBest w (v - 2 - spent (X.filter (· ≤ n))) items +
-          beyond P B (v - 1 - spent (X.filter (· ≤ n))) : ℕ) : ℚ))) : False := by
-  classical
-  set K := X.filter (· ≤ n)
-  set L := knapBest w (v - 2 - spent K) items + beyond P B (v - 1 - spent K)
-  set t := (tops K).card
-  have hP : 0 < P := by omega
-  have hP' : (0:ℚ) < P := by exact_mod_cast hP
-  have hn0 : 0 < n := by omega
-  have hn' : (0:ℚ) < n := by exact_mod_cast hn0
-  have hleaf := leaf_sum_le c hv hbudget hcap hn hw hcov
-  have hatt := attach_sum_le c n (f := mass X) (M := fun _ => 2 / (n:ℚ)) (fun _ => by positivity)
-    (fun q hq h0 => by
-      obtain ⟨hqX, hnq, -⟩ := mem_bottoms hq
-      have h2 := mass_le_two c q (by have := (c.prime q hqX).2; omega)
-      have hq' : (n:ℚ) ≤ (q:ℚ) + 1 := by exact_mod_cast (show n ≤ q + 1 by omega)
-      exact h2.trans (div_le_div_of_nonneg_left (by norm_num) hn' hq'))
-  rw [Finset.sum_const, nsmul_eq_mul] at hatt
-  have hl : ∑ q ∈ (bottoms X n).filter (fun q => ¬ bigChild q ≠ 0), mass X q ≤ (L : ℚ) / P := by
-    rw [le_div_iff₀ hP']; linarith [hleaf]
-  have hA1 : (t:ℚ) * (2 / n) < 1 := by
-    rw [mul_div_assoc', div_lt_one hn']; exact_mod_cast (show t * 2 < n by omega)
-  have hL1 : (L : ℚ) / P < 1 := by rw [div_lt_one hP']; exact_mod_cast hlt
-  refine refute_split c hwin hatt hA1 hl hL1 ?_
-  have e : (B:ℚ) * W * (1 - (t:ℚ) * (2 / n)) * (1 - (L:ℚ) / P) * (n * P) =
-      (B:ℚ) * W * ((n:ℚ) - 2 * t) * ((P:ℚ) - (L:ℚ)) := by
-    field_simp
-  have hnP : (0:ℚ) < n * P := mul_pos hn' hP'
-  have h : ((B:ℚ)+1) * weight K * (n * P) ≤
-      (B:ℚ) * W * (1 - (t:ℚ) * (2 / n)) * (1 - (L:ℚ) / P) * (n * P) := by
-    rw [e]
-    calc ((B:ℚ)+1) * weight K * (n * P) = ((B:ℚ)+1) * weight K * n * P := by ring
-      _ ≤ _ := by simpa [L] using hK
-  exact le_of_mul_le_mul_right h hnP
-
 end Support
 
 end TernaryPaths
@@ -2162,83 +1789,6 @@ theorem attach_cover_of_spent_le {s v B D n E q sp : ℕ} {X : Finset ℕ} (c : 
     (by omega : (q+1).factorization 3 < v - 1 - sp) keep
   refine ⟨g, hm, List.max?_eq_some_iff.mpr ⟨(hg _).mpr hb, ?_⟩⟩
   exact fun t ht => hmax t ((hg t).mp ht)
-
-theorem attach_cover {s v B D n E q : ℕ} {X : Finset ℕ} (c : Data s v B X)
-    (hv : 2 ≤ v) (hn : n ≤ B) (hD : D ≤ n) (hE : E ≤ B)
-    {ts : List ℕ} (hnd : ts.Nodup) (hts : ts.toFinset = tops (X.filter (· ≤ n)))
-    (hq : q ∈ bottoms X n) (h0 : bigChild q ≠ 0) (hsmall : q ≤ E) :
-    ∃ g : List ℕ, (q, g, (q+1).factorization 3) ∈
-      TernaryCheck.successors ts D E (v - 1 - spent (X.filter (· ≤ n))) ∧
-      g.max? = some (bigChild q) :=
-  attach_cover_of_spent_le c hv hn hD hE le_rfl hnd hts hq h0 hsmall
-
-/-- Generate small leaves with the same enumerator, starting from no tops. -/
-def leafItems (n B b : ℕ) : List (ℕ × ℕ) :=
-  (TernaryCheck.successors [] n B b).map (fun cand => (cand.1, cand.2.2))
-
-theorem leaf_cover {s v B n q : ℕ} {X : Finset ℕ} (c : Data s v B X) (hv : 2 ≤ v)
-    (hn : n ≤ B) (hq : q ∈ bottoms X n) (h0 : bigChild q = 0) (hsmall : q ≤ B) :
-    (q, (q+1).factorization 3) ∈ leafItems n B (v-1-spent (X.filter (· ≤ n))) := by
-  let support : Support X := ⟨c.prime, c.closed, c.unique⟩
-  obtain ⟨qx, hnq, _⟩ := mem_bottoms hq
-  have cost := bottom_cost_le hv c.cap hn hq hsmall
-  have shift := bottom_leaf support hq h0
-  have hshift : q+1 = 2^(q+1).factorization 2 * 3^(q+1).factorization 3 * ∏ t ∈ (∅ : Finset ℕ), t := by
-    simpa using shift
-  have hk := TernaryCheck.keep_of_prime (c.prime q qx).1 (c.prime q qx).2 (c.excl q qx)
-  obtain ⟨g, hm, _⟩ := TernaryCheck.successors_mem (ts := []) (by simp) (by simp) (Finset.empty_subset _)
-    (shift_even_cost (c.prime q qx).1 (c.prime q qx).2) hshift hnq hsmall
-    (by omega : (q+1).factorization 3 < v - 1 - spent (X.filter (· ≤ n))) hk
-  exact List.mem_map.mpr ⟨_, hm, rfl⟩
-
-/-- Bound the first parent of a particular top by scanning the precomputed candidate list. -/
-def firstMax (w : ℕ → ℕ) (n t free : ℕ) : List TernaryCheck.Cand → ℕ
-  | [] => free
-  | (q, g, _) :: rest =>
-    let later := firstMax w n t free rest
-    if n < q ∧ g.max? = some t then max (w q) later else later
-
-theorem free_le_firstMax (w : ℕ → ℕ) (n t free : ℕ) (cs : List TernaryCheck.Cand) :
-    free ≤ firstMax w n t free cs := by
-  induction cs with
-  | nil => exact le_rfl
-  | cons a cs ih =>
-    rcases a with ⟨q, g, e⟩
-    simp only [firstMax]
-    split <;> first | exact ih.trans (le_max_right ..) | exact ih
-
-theorem weight_le_firstMax {w : ℕ → ℕ} {n t free q e : ℕ} {g : List ℕ}
-    {cs : List TernaryCheck.Cand} (hm : (q, g, e) ∈ cs) (hn : n < q) (ht : g.max? = some t) :
-    w q ≤ firstMax w n t free cs := by
-  induction cs with
-  | nil => simp at hm
-  | cons a cs ih =>
-    rcases a with ⟨r, h, e'⟩
-    rcases List.mem_cons.mp hm with he | hm
-    · cases he
-      simp [firstMax, hn, ht]
-    · simp only [firstMax]
-      split <;> first | exact (ih hm).trans (le_max_right ..) | exact ih hm
-
-theorem attachment_bound {s v B D n E P q : ℕ} {X : Finset ℕ} (c : Data s v B X)
-    (hv : 2 ≤ v) (hn : n ≤ B) (hD : D ≤ n) (hE : E ≤ B)
-    {ts : List ℕ} (hnd : ts.Nodup) (hts : ts.toFinset = tops (X.filter (· ≤ n)))
-    {w : ℕ → ℕ} (hw : ∀ r ∈ X, (P:ℚ) * mass X r ≤ w r)
-    (hq : q ∈ bottoms X n) (h0 : bigChild q ≠ 0) :
-    (P:ℚ) * mass X q ≤ firstMax w n (bigChild q) (cdiv (2*P) (E+2))
-      (TernaryCheck.successors ts D E (v - 1 - spent (X.filter (· ≤ n)))) := by
-  by_cases hsmall : q ≤ E
-  · obtain ⟨g, hm, hg⟩ := attach_cover c hv hn hD hE hnd hts hq h0 hsmall
-    exact (hw q (mem_bottoms hq).1).trans (by exact_mod_cast weight_le_firstMax hm (mem_bottoms hq).2.1 hg)
-  · let support : Support X := ⟨c.prime, c.closed, c.unique⟩
-    exact (mass_le_free (P := P) support (mem_bottoms hq).1 (by omega : E < q)).trans
-      (by exact_mod_cast free_le_firstMax ..)
-
-theorem leaf_item_of_mem {s v B n q : ℕ} {X : Finset ℕ} (c : Data s v B X) (hv : 2 ≤ v)
-    (hn : n ≤ B) (hx : q ∈ X) (hnq : n < q) (hq : q ≤ B) (h0 : bigChild q = 0) :
-    (q, (q+1).factorization 3) ∈ leafItems n B (v-1-spent (X.filter (· ≤ n))) := by
-  apply leaf_cover c hv hn _ h0 hq
-  exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hx, hnq⟩, by simp [h0, above]⟩
 
 end BalanceProfile
 
@@ -2473,11 +2023,6 @@ def run (C : Cfg) (fr : Frontier) : Nat → Nat → Nat → List Nat → Nat →
 
 def closed (C : Cfg) (fr : Frontier) (f num den : Nat) (tops : List Nat) (H sp : Nat) : Bool :=
   Nat.blt 0 (run C fr f num den tops H sp)
-
-/-- The root: `K = ∅`, weight 1, no tops, nothing spent; fuel 96. -/
-def rootCount (C : Cfg) (fr : Frontier) : Nat := run C fr 96 1 1 [] 3 0
-
-def root (C : Cfg) (fr : Frontier) : Bool := closed C fr 96 1 1 [] 3 0
 
 end SharpCheck
 
@@ -3190,34 +2735,6 @@ theorem root_inv {s v B : ℕ} {X : Finset ℕ} (c : BalanceProfile.Data s v B X
   · rw [hK]; simp [tops]
   · rw [hK]; simp [spent]
 
-/-- No admissible `X` with sound cuts reaches the state `st`. -/
-def Refuted (C : Cfg) (st : TernaryCheck.State) : Prop :=
-  ∀ X : Finset ℕ, BalanceProfile.Data C.s C.v C.B X → CutOK C X →
-    Inv X st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 → False
-
-/-- A check of `st` against a refuted frontier refutes `st`; frontiers can be nested. -/
-theorem refuted_of_run {C : Cfg} (hv : 2 ≤ C.v) {fr : Frontier}
-    (hfr : ∀ st ∈ fr, Refuted C st) {st : TernaryCheck.State}
-    (h : run C fr 96 st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 ≠ 0) : Refuted C st :=
-  fun X c cut hI => run_sound c hv cut fr (fun st' hs => hfr st' hs X c cut) 96 _ _ _ _ _ h hI
-
-theorem finite_of_refuted {C : Cfg} (hcut : ∀ X, BalanceProfile.Data C.s C.v C.B X → CutOK C X)
-    (h : Refuted C (1, 1, [], 3, 0)) : BalanceProfile.Finite C.s C.v C.B :=
-  fun X c _ => h X c (hcut X c) (root_inv c)
-
-/-- A self-contained root check proves `Finite`. -/
-theorem finite_of_root {C : Cfg} (hv : 2 ≤ C.v)
-    (hcut : ∀ X, BalanceProfile.Data C.s C.v C.B X → CutOK C X) (h : rootCount C [] ≠ 0) :
-    BalanceProfile.Finite C.s C.v C.B :=
-  finite_of_refuted hcut (refuted_of_run hv (fr := []) (by simp) h)
-
-theorem rootCount_ne_of_root {C : Cfg} {fr : Frontier} (h : root C fr = true) :
-    rootCount C fr ≠ 0 := by
-  unfold root closed at h
-  have := Nat.blt_eq.mp h
-  unfold rootCount
-  omega
-
 end SharpCheck
 
 end
@@ -3817,11 +3334,6 @@ theorem sel_eq {α : Sort _} (c : Bool) (t e : α) :
 
 theorem sel_cond {α : Sort _} (c : Bool) (t e : α) : sel c t e = cond c t e := by cases c <;> rfl
 
-theorem div_eq' (a b : ℕ) : Nat.div a b = a / b := rfl
-theorem mod_eq' (a b : ℕ) : Nat.mod a b = a % b := rfl
-
-/- ## `keep` -/
-
 theorem powModAuxF_eq (b m : ℕ) : ∀ f e, e < f → powModAuxF b m f e = b ^ e % m := by
   intro f
   induction f with
@@ -3882,8 +3394,6 @@ theorem keepLit_eq (r : ℕ) : keepLit r = TernaryCheck.keep r := by
     cases TernaryCheck.keep (n + 1) <;> rfl
 
 /- ## Arithmetic helpers -/
-
-theorem cdivF_eq (a b : ℕ) : cdivF a b = SharpCheck.cdiv a b := rfl
 
 theorem maxF_eq (a b : ℕ) : maxF a b = max a b := by
   unfold maxF sel

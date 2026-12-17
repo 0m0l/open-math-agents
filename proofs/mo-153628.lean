@@ -93,9 +93,6 @@ theorem tailMeasure_laplace_top (δ t : ℝ) (ht : δ < |t|) :
 noncomputable def tailMajorant : ℝ → ℝ :=
   (Ici (1 : ℝ)).indicator (fun x => x ^ (-3 : ℝ))
 
-theorem measurable_tailMajorant : Measurable tailMajorant :=
-  Measurable.indicator (by fun_prop) measurableSet_Ici
-
 theorem integrable_tailMajorant :
     Integrable (fun x : ℝ => tailMajorant |x|) volume := by
   have h1 : Integrable tailMajorant volume :=
@@ -224,55 +221,6 @@ theorem tailMeasure_lower_mass (δ t a : ℝ) (hδ : δ ≤ 1/4) (h : |t| ≤ δ
   rw [Pi.mul_apply, ← ENNReal.ofReal_mul (tail_nonneg δ x)]
   exact ENNReal.ofReal_le_ofReal (tail_mul_exp_lower δ t x hδ h (hs x hx).1 (hs x hx).2)
 
-theorem tailMeasure_lower_mass_pos (δ t : ℝ) (hδ : δ ≤ 1/4) (h : |t| ≤ δ) :
-    ENNReal.ofReal (Real.exp (-1) / 64) ≤
-      ∫⁻ x in Icc (1 : ℝ) 2, ENNReal.ofReal (Real.exp (x * t)) ∂tailMeasure δ := by
-  convert tailMeasure_lower_mass δ t 1 hδ h ?_ using 1
-  · norm_num
-  · intro x hx
-    rw [abs_of_nonneg (zero_le_one.trans hx.1)]
-    exact ⟨hx.1, by linarith [hx.2]⟩
-
-theorem tailMeasure_lower_mass_neg (δ t : ℝ) (hδ : δ ≤ 1/4) (h : |t| ≤ δ) :
-    ENNReal.ofReal (Real.exp (-1) / 64) ≤
-      ∫⁻ x in Icc (-2 : ℝ) (-1), ENNReal.ofReal (Real.exp (x * t)) ∂tailMeasure δ := by
-  convert tailMeasure_lower_mass δ t (-2) hδ h ?_ using 1
-  · norm_num
-  · intro x hx
-    have hxneg : x ≤ 0 := by linarith [hx.2]
-    rw [abs_of_nonpos hxneg]
-    constructor
-    · linarith [hx.2]
-    · linarith [hx.1]
-
-theorem tailMeasure_laplace_lt_top (δ t : ℝ) (h : |t| ≤ δ) :
-    (∫⁻ x, ENNReal.ofReal (Real.exp (x * t)) ∂tailMeasure δ) < ∞ := by
-  have hi : Integrable (fun x : ℝ => Real.exp (x * t)) (tailMeasure δ) := by
-    simpa using tailMeasure_integrable_pow_exp δ t h 0 (by norm_num)
-  rw [← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ => Real.exp_nonneg _)]
-  exact ENNReal.ofReal_lt_top
-
-theorem tailMeasure_finite (δ : ℝ) (hδ : 0 ≤ δ) : IsFiniteMeasure (tailMeasure δ) := by
-  apply (integrable_const_iff_isFiniteMeasure (one_ne_zero : (1 : ℝ) ≠ 0)).mp
-  simpa using tailMeasure_integrable_pow_exp δ 0 (by simpa using hδ) 0 (by norm_num)
-
-theorem tailMeasure_symmetric (δ : ℝ) :
-    (tailMeasure δ).map (fun x => -x) = tailMeasure δ := by
-  apply Measure.ext_of_lintegral
-  intro f hf
-  have hneg : Measurable (fun x : ℝ => -x) := measurable_neg
-  have hm := measurable_tail_density δ
-  have hfneg : Measurable (fun x => f (-x)) := hf.comp hneg
-  rw [lintegral_map hf hneg, tailMeasure,
-    lintegral_withDensity_eq_lintegral_mul _ hm hfneg,
-    lintegral_withDensity_eq_lintegral_mul _ hm hf]
-  have hf' : Measurable (fun x => ENNReal.ofReal (tail δ x) * f x) := hm.mul hf
-  simp only [Pi.mul_apply]
-  conv_rhs =>
-    rw [← Measure.map_neg_eq_self (volume : Measure ℝ),
-      lintegral_map hf' (measurable_neg : Measurable (Neg.neg : ℝ → ℝ))]
-  simp only [tail_neg]
-
 theorem tailMeasure_lower_integral (δ t a : ℝ) (hδ : δ ≤ 1/4) (h : |t| ≤ δ)
     (hs : ∀ x ∈ Icc a (a + 1), 1 ≤ |x| ∧ |x| ≤ 2) :
     Real.exp (-1) / 64 ≤ ∫ x in Icc a (a+1), Real.exp (x * t) ∂tailMeasure δ := by
@@ -369,31 +317,6 @@ lemma central_test_distance {r t K : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r ≤ 1) (h
   apply central_integral_norm_le hr₀ hr₁ ht hK
   intro z _
   simpa only [← Real.dist_eq] using BoundedContinuousFunction.dist_coe_le_dist (f := f) (g := g) z
-
-lemma central_signed_moment_distance {r t : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r ≤ 1) (ht : |t| ≤ 1)
-    (j : ℕ) (f g : ℝ →ᵇ ℝ) (hf : ∀ x, 0 ≤ f x) (hg : ∀ x, 0 ≤ g x) :
-    |(∫ z, z ^ j * Real.exp (t * z) ∂(central r f)) -
-       (∫ z, z ^ j * Real.exp (t * z) ∂(central r g))| ≤
-      2 * Real.exp 1 * r * dist f g := by
-  simpa only [mul_one] using
-    (central_test_distance hr₀ hr₁ ht (k := fun z ↦ z ^ j) (K := 1) (by fun_prop)
-      (by
-        intro z hz
-        rw [abs_pow]
-        exact pow_le_one₀ (abs_nonneg _) ((abs_le.mpr hz).trans hr₁)) f g hf hg)
-
-lemma central_hinge_distance {r t a : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r ≤ 1) (ht : |t| ≤ 1)
-    (ha : |a| ≤ 1) (f g : ℝ →ᵇ ℝ) (hf : ∀ x, 0 ≤ f x) (hg : ∀ x, 0 ≤ g x) :
-    |(∫ z, max (a - z) 0 * Real.exp (t * z) ∂(central r f)) -
-       (∫ z, max (a - z) 0 * Real.exp (t * z) ∂(central r g))| ≤
-      2 * Real.exp 1 * r * 2 * dist f g := by
-  apply central_test_distance hr₀ hr₁ ht (by fun_prop) _ f g hf hg
-  intro z hz
-  have hz₁ : |z| ≤ 1 := (abs_le.mpr hz).trans hr₁
-  rw [abs_of_nonneg (le_max_right _ _), max_le_iff]
-  constructor
-  · linarith [(abs_le.mp hz₁).1, (abs_le.mp ha).2]
-  · norm_num
 
 lemma central_apply_null (r : ℝ) (f : ℝ →ᵇ ℝ) {s : Set ℝ} (hs : MeasurableSet s)
     (hdis : Disjoint (Icc (-r) r) s) : central r f s = 0 := by
@@ -606,16 +529,6 @@ theorem tiltMean_zero {m : Measure ℝ} (hm : m.map (fun x : ℝ ↦ -x) = m) : 
 theorem tiltVariance_neg {m : Measure ℝ} (hm : m.map (fun x : ℝ ↦ -x) = m) (t : ℝ) :
     tiltVariance m (-t) = tiltVariance m t := by
   simp [tiltVariance, tiltMean_neg hm, rawMoment_neg hm]
-
-theorem weightedCenter_integral_eq_zero {m : Measure ℝ} (hm : m ≠ 0) {t : ℝ}
-    (h0 : Integrable (fun x ↦ Real.exp (t*x)) m)
-    (h1 : Integrable (fun x ↦ x * Real.exp (t*x)) m) :
-    (∫ x, (x - tiltMean m t) * Real.exp (t*x) ∂m) = 0 := by
-  simp_rw [sub_mul]
-  rw [integral_sub h1 (h0.const_mul _), integral_const_mul]
-  have he0 : (∫ x, Real.exp (t * x) ∂m) = rawMoment m 0 t := by simp [rawMoment]
-  have he1 : (∫ x, x * Real.exp (t * x) ∂m) = rawMoment m 1 t := by simp [rawMoment]
-  rw [he0, he1, tiltMean, div_mul_cancel₀ _ (rawMoment_zero_pos hm h0).ne', sub_self]
 
 theorem tiltVariance_eq_centered {m : Measure ℝ} (hm : m ≠ 0) {t : ℝ}
     (h0 : Integrable (fun x ↦ Real.exp (t*x)) m)
@@ -1543,47 +1456,6 @@ theorem deviation_sub_left_le {m : Measure ℝ} {δ t s x r : ℝ}
 
 theorem deviation_nonneg {m : Measure ℝ} {t x : ℝ} : 0 ≤ deviation m t x := by
   exact integral_nonneg fun _ => by positivity
-
-theorem deviation_abs_le_of_moment {m : Measure ℝ} {t x A : ℝ}
-    (hE : Integrable (fun y : ℝ => Real.exp (t * y)) m)
-    (hA : Integrable (fun y : ℝ => |y| * Real.exp (t * y)) m)
-    (hZ : mgf id m t ≤ A)
-    (hM : (∫ y, |y| * Real.exp (t * y) ∂m) ≤ A)
-    (hx : |x| ≤ 1) :
-    |deviation m t x| ≤ 2 * A := by
-  rw [abs_of_nonneg deviation_nonneg]
-  calc
-    _ ≤ (∫ y, |y| * Real.exp (t * y) ∂m) + |x| * mgf id m t := deviation_le hE hA x
-    _ ≤ A + 1 * A := add_le_add hM (mul_le_mul hx hZ mgf_nonneg (by norm_num))
-    _ = _ := by ring
-
-theorem deviation_sub_le_of_envelope {m : Measure ℝ} {δ t s x z A : ℝ}
-    (ht : t ∈ Icc (-δ) δ) (hs : s ∈ Icc (-δ) δ) (hz : |z| ≤ 1)
-    (hE : Integrable (fun y : ℝ => Real.exp (δ * |y|)) m)
-    (hA : Integrable (fun y : ℝ => |y| * Real.exp (δ * |y|)) m)
-    (hQ : Integrable (fun y : ℝ => |y|^2 * Real.exp (δ * |y|)) m)
-    (hZ : mgf id m t ≤ A)
-    (hM : (∫ y, |y| * Real.exp (δ * |y|) ∂m) ≤ A)
-    (hMM : (∫ y, |y|^2 * Real.exp (δ * |y|) ∂m) ≤ A) :
-    |deviation m t x - deviation m s z| ≤ A * |x - z| + 2 * A * |t - s| := by
-  have hJ₀ : Integrable (fun y => Real.exp (t * y)) m := by
-    refine hE.mono' (by fun_prop) ?_
-    filter_upwards with y
-    simpa only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] using exp_mul_le_exp_abs (y := y) ht
-  have hJ₁ : Integrable (fun y => |y| * Real.exp (t * y)) m := by
-    refine hA.mono' (by fun_prop) ?_
-    filter_upwards with y
-    simpa only [Real.norm_eq_abs, abs_mul, abs_abs, abs_of_pos (Real.exp_pos _)] using
-      mul_le_mul_of_nonneg_left (exp_mul_le_exp_abs (y := y) ht) (abs_nonneg y)
-  have h₁ := deviation_sub_right_le hJ₀ hJ₁ x z
-  have h₂ := deviation_sub_left_le ht hs hz hE hA hQ
-  calc
-    _ ≤ |deviation m t x - deviation m t z| + |deviation m t z - deviation m s z| := abs_sub_le _ _ _
-    _ ≤ |x - z| * A + (A + 1 * A) * |t - s| := by
-      apply add_le_add (h₁.trans (mul_le_mul_of_nonneg_left hZ (abs_nonneg _)))
-      exact h₂.trans (mul_le_mul_of_nonneg_right (add_le_add hMM (by simpa only [one_mul] using hM))
-        (abs_nonneg _))
-    _ = _ := by ring
 
 end Mo153628
 

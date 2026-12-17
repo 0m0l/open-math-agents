@@ -1,0 +1,29 @@
+{
+  "id": "aklt-spin-two-square-lattice-spectral-gap",
+  "title": "Spectral gap of the spin-2 AKLT model on the square lattice",
+  "statement": "Place a spin-2 (local space $\\mathbb C^5$) at each vertex of the $L\\times L$ discrete torus $T_L$ ($L$ even), and let\n$$H_L=\\sum_{\\{x,y\\}\\ \\text{edge of }T_L}P^{(4)}_{xy},$$\nwhere $P^{(4)}_{xy}$ is the orthogonal projection onto total spin 4 of the pair $x,y$ (the AKLT Hamiltonian of Affleck, Kennedy, Lieb and Tasaki). $H_L$ is frustration free: its ground-state energy is 0, attained by the valence-bond-solid state. Let $\\gamma_L$ be the smallest positive eigenvalue of $H_L$, and $\\gamma=\\liminf_{L\\to\\infty}\\gamma_L$.\n\n**Question.** Is $\\gamma\\gt0$ (is the spin-2 AKLT model on $\\mathbb Z^2$ uniformly gapped)? The checkable form is a rigorous positive lower bound on $\\gamma$.",
+  "why_open": "Affleck, Kennedy, Lieb and Tasaki (1987-88) conjectured a gap for their two-dimensional models. The spin-3/2 hexagonal model was proved gapped in 2019-2020 (Lemm, Sandvik and Wang, arXiv 1910.11810; Pomata and Wei, arXiv 1911.01410), as were decorated square lattices, the decorated diamond lattice and two uniformly spin-2 planar lattices (triangle-octagon and inscribed square; Guo, Pomata and Wei, Phys. Rev. Research 3, 013255, 2021, arXiv 2010.03137). That paper states that the gap problem for the uniformly spin-2 AKLT models on the square, kagome and diamond lattices is still open, and explains that a finite-size criterion would settle the square lattice if the gap of a large enough finite cluster could be computed, which needed more memory than available. Later work on decorated graphs (arXiv 2212.11872) does not cover the undecorated square lattice; I found no 2025-2026 proof.",
+  "references": [
+    "https://arxiv.org/abs/2010.03137",
+    "https://arxiv.org/abs/1911.01410",
+    "https://arxiv.org/abs/1910.11810",
+    "https://arxiv.org/abs/2212.11872",
+    "https://doi.org/10.1007/BF01218021"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Quantum Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "quantity": "$\\gamma=\\liminf_{L\\to\\infty}\\gamma_L$ as defined in the statement, in units where each term is a projection (dimensionless). Output a closed rational interval proved to contain $\\gamma$; progress is a positive lower end. Numerical estimates of the gap exist but no rigorous positive bound.",
+  "verify_note": "README proves a finite-size criterion (Knabe type or Lemm-Mozgunov / Pomata-Wei type) reducing a positive gap to a lower bound on the gap of one finite cluster; run.py computes a rigorous lower bound on that finite gap (symmetry reduction, Lanczos with residual or Temple bounds in interval arithmetic). The cluster needed may exceed the sandbox (10 min, 2 GB).",
+  "authors": [
+    "Ian Affleck",
+    "Tom Kennedy",
+    "Elliott H. Lieb",
+    "Hal Tasaki"
+  ],
+  "year": 1988,
+  "proposer": "GuillaumeBAUD-coder"
+}

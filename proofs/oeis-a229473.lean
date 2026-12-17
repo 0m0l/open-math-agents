@@ -471,64 +471,10 @@ private lemma a_closed_m (m : ℕ) : a (m + 3) = (20 * m + 42) * 4 ^ m := by
 private lemma a_zero : a 0 = 0 := by unfold a; simp
 private lemma a_val_1 : a 1 = 1 := by
   unfold a; rw [if_neg (by omega)]
-  let dec : Fin 4 × Fin 4 → Fin 1 → Fin 2 → Fin 4 := fun p _ c => if c.1 = 0 then p.1 else p.2
-  let e : {A : Fin 1 → Fin 2 → Fin 4 // mistakes 1 A = 1 ∧ isRowMajor 1 A} ≃
-      {p : Fin 4 × Fin 4 // mistakes 1 (dec p) = 1 ∧ isRowMajor 1 (dec p)} :=
-    ⟨fun ⟨A, hA⟩ => ⟨(A 0 0, A 0 1), by
-      have heq : dec (A 0 0, A 0 1) = A := by funext r c; fin_cases r; fin_cases c <;> rfl
-      rwa [heq]⟩,
-     fun ⟨p, hp⟩ => ⟨dec p, hp⟩,
-     fun ⟨A, _⟩ => Subtype.ext (by funext r c; fin_cases r; fin_cases c <;> rfl),
-     fun ⟨⟨_, _⟩, _⟩ => Subtype.ext rfl⟩
-  rw [Fintype.card_congr e]; decide
+  decide
 private lemma a_val_2 : a 2 = 6 := by
   unfold a; rw [if_neg (by omega)]
-  let dec : Fin 4 × Fin 4 → Fin 4 × Fin 4 → Fin 2 → Fin 2 → Fin 4 :=
-    fun p q r c => if r.1 = 0 then (if c.1 = 0 then p.1 else p.2) else (if c.1 = 0 then q.1 else q.2)
-  let e : {A : Fin 2 → Fin 2 → Fin 4 // mistakes 2 A = 1 ∧ isRowMajor 2 A} ≃
-      (Σ p : Fin 4 × Fin 4, {q : Fin 4 × Fin 4 // mistakes 2 (dec p q) = 1 ∧ isRowMajor 2 (dec p q)}) :=
-    ⟨fun ⟨A, hA⟩ => ⟨(A 0 0, A 0 1), ⟨(A 1 0, A 1 1), by
-      have heq : dec (A 0 0, A 0 1) (A 1 0, A 1 1) = A := by funext r c; fin_cases r <;> fin_cases c <;> rfl
-      rwa [heq]⟩⟩,
-     fun ⟨p, ⟨q, hq⟩⟩ => ⟨dec p q, hq⟩,
-     fun ⟨A, _⟩ => Subtype.ext (by funext r c; fin_cases r <;> fin_cases c <;> rfl),
-     fun ⟨⟨_, _⟩, ⟨⟨_, _⟩, _⟩⟩ => rfl⟩
-  rw [Fintype.card_congr e, Fintype.card_sigma]
-  have hrow : ∀ p : Fin 4 × Fin 4,
-      Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec p q) = 1 ∧ isRowMajor 2 (dec p q)} =
-      if p.1.1 = 0 ∧ p.2.1 ≤ 1 then
-        Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec p q) = 1 ∧ isRowMajor 2 (dec p q)}
-      else 0 := by
-    intro p; split_ifs with hp
-    · rfl
-    · rw [Fintype.card_eq_zero_iff]; refine ⟨fun ⟨q, _, hrm⟩ => hp ⟨?_, ?_⟩⟩
-      · by_contra h0; obtain ⟨j, hj, _⟩ := hrm ⟨0, by omega⟩ 0 (by dsimp [dec]; omega); dsimp at hj; omega
-      · by_contra h1; obtain ⟨j, hj, hjv⟩ := hrm ⟨1, by omega⟩ 1 (by dsimp [dec]; omega)
-        dsimp at hj
-        have h00 : (dec p q 0 0).1 = 0 := by
-          by_contra h0; obtain ⟨j', hj', _⟩ := hrm ⟨0, by omega⟩ 0 (by dsimp [dec] at h0 ⊢; omega); dsimp at hj'; omega
-        have hj0 : j = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
-        rw [hj0] at hjv; dsimp [dec] at hjv h00; omega
-  have hsum : (∑ p : Fin 4 × Fin 4, Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec p q) = 1 ∧ isRowMajor 2 (dec p q)}) =
-      Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec (0, 0) q) = 1 ∧ isRowMajor 2 (dec (0, 0) q)} +
-      Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec (0, 1) q) = 1 ∧ isRowMajor 2 (dec (0, 1) q)} := by
-    rw [Fintype.sum_prod_type]
-    have h0 : ∀ a : Fin 4, a ≠ 0 → (∑ b : Fin 4, Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec (a, b) q) = 1 ∧ isRowMajor 2 (dec (a, b) q)}) = 0 := by
-      intro a ha; apply Finset.sum_eq_zero; intro b _
-      rw [hrow (a, b), if_neg (fun h => ha (Fin.ext h.1))]
-    rw [Fin.sum_univ_succ]
-    have hrest : (∑ i : Fin 3, ∑ b : Fin 4, Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec (i.succ, b) q) = 1 ∧ isRowMajor 2 (dec (i.succ, b) q)}) = 0 :=
-      Finset.sum_eq_zero fun i _ => h0 i.succ (Fin.succ_ne_zero i)
-    rw [hrest, add_zero, Fin.sum_univ_succ, Fin.sum_univ_succ]
-    have hrest2 : (∑ i : Fin 2, Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec (0, i.succ.succ) q) = 1 ∧ isRowMajor 2 (dec (0, i.succ.succ) q)}) = 0 :=
-      Finset.sum_eq_zero fun i _ => by rw [hrow (0, i.succ.succ), if_neg (by simp)]
-    rw [hrest2, add_zero]; rfl
-  rw [hsum]
-  have c0 : Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec (0, 0) q) = 1 ∧ isRowMajor 2 (dec (0, 0) q)} =
-      1 := by decide
-  have c1 : Fintype.card {q : Fin 4 × Fin 4 // mistakes 2 (dec (0, 1) q) = 1 ∧ isRowMajor 2 (dec (0, 1) q)} =
-      5 := by decide
-  rw [c0, c1]
+  decide
 private lemma a_val_3 : a 3 = 42 := by
   have h1 := a_eq_total 3 (by omega)
   have hdp : dp 3 false 1 + dp 3 true 1 = 1008 := by decide

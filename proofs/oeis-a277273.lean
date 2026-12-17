@@ -41,11 +41,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a277273.main := by
   intro k hk
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact key 3 (by unfold Good; norm_num) _ (by norm_num)
-  · exact key 5 (by unfold Good; norm_num) _ (by norm_num)
-  · exact key 17 (by unfold Good; norm_num) _ (by norm_num)
-  · exact key 197 (by unfold Good; norm_num) _ (by norm_num)
-  · exact key 1427 (by unfold Good; norm_num) _ (by norm_num)
-  · exact key 1667 (by unfold Good; norm_num) _ (by norm_num)
-  · exact key 2087 (by unfold Good; norm_num) _ (by norm_num)
-  · exact key 4157 (by unfold Good; norm_num) _ (by norm_num)
+  · exact key 3 (by norm_num [Good]) _ rfl
+  · exact key 5 (by norm_num [Good]) _ rfl
+  · exact key 17 (by norm_num [Good]) _ rfl
+  · exact key 197 (by norm_num [Good]) _ rfl
+  · exact key 1427 (by norm_num [Good]) _ rfl
+  · exact key 1667 (by norm_num [Good]) _ rfl
+  · exact key 2087 (by norm_num [Good]) _ rfl
+  · exact key 4157 (by norm_num [Good]) _ rfl

@@ -1,10 +1,5 @@
 import OMAReductions.R_Erdos1056_erdos_1056_R1_H3_R1
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Data.Nat.ModEq
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.NormNum.Prime
+import Mathlib
 
 namespace OMA.E1056Certificate
 open Finset

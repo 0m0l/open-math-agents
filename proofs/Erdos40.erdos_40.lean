@@ -21,14 +21,13 @@ def prefixCount (B : Finset ℕ) (n : ℕ) : ℕ := ((Finset.Icc 1 n).filter (·
 
 def survivors (q : ℕ → ℕ) (k T : ℕ) : Finset (Finset ℕ) :=
   (range (T + 1)).powerset.filter fun B =>
-    (List.range (T + 1)).all (fun s => decide (pairCount B s ≤ k)) &&
-    (List.range (T + 1)).all (fun n => decide (k ≤ n → q n ≤ prefixCount B n))
+    (∀ s : Fin (T + 1), pairCount B s ≤ k) ∧
+    (∀ n : Fin (T + 1), k ≤ n.val → q n ≤ prefixCount B n)
 
 lemma mem_survivors {q : ℕ → ℕ} {k T : ℕ} {B : Finset ℕ} :
     B ∈ survivors q k T ↔ B ⊆ range (T + 1) ∧
       (∀ s ≤ T, pairCount B s ≤ k) ∧ (∀ n ≤ T, k ≤ n → q n ≤ prefixCount B n) := by
-  simp only [survivors, mem_filter, Finset.mem_powerset, Bool.and_eq_true, List.all_eq_true,
-    decide_eq_true_eq, List.mem_range, Nat.lt_succ_iff]
+  simp only [survivors, mem_filter, Finset.mem_powerset, Fin.forall_iff, Nat.lt_succ_iff]
 
 noncomputable def trunc (A : Set ℕ) (T : ℕ) : Finset ℕ :=
   by classical exact (range (T + 1)).filter (· ∈ A)
@@ -142,11 +141,8 @@ lemma erdos40For_iff_finite (g : ℕ → ℝ) :
 def profiles (k T : ℕ) : Finset (Fin (T + 1) → ℕ) :=
   (survivors (fun _ => 0) k T).image fun B i => prefixCount B i.val
 
-def dominated {d : ℕ} (p v : Fin d → ℕ) : Bool :=
-  decide (∀ i, p i ≤ v i) && !decide (∀ i, v i ≤ p i)
-
 def maximalProfiles (k T : ℕ) : Finset (Fin (T + 1) → ℕ) :=
-  (profiles k T).filter fun p => ((profiles k T).filter fun v => dominated p v) = ∅
+  (profiles k T).filter fun p => ∀ v ∈ profiles k T, (∀ i, p i ≤ v i) → ∀ i, v i ≤ p i
 
 lemma finite_iff_profile_obstruction (g : ℕ → ℝ) (k T : ℕ) :
     survivors (quota g k) k T = ∅ ↔ ∀ p ∈ maximalProfiles k T,
@@ -158,15 +154,10 @@ lemma finite_iff_profile_obstruction (g : ℕ → ℝ) (k T : ℕ) :
     · rintro ⟨B, hB⟩
       obtain ⟨hsub, hrep, hd⟩ := mem_survivors.1 hB
       have hp : (fun i : Fin (T + 1) => prefixCount B i.val) ∈ profiles k T :=
-        mem_image.2 ⟨B, mem_survivors.2 ⟨hsub, hrep, fun _ _ _ => Nat.zero_le _⟩, rfl⟩
+        mem_image.2 ⟨B, mem_survivors.2 ⟨hsub, hrep, by simp⟩, rfl⟩
       obtain ⟨v, hpv, hv⟩ := (profiles k T).exists_le_maximal hp
-      refine ⟨v, mem_filter.2 ⟨hv.1, eq_empty_iff_forall_notMem.2 fun w hw => ?_⟩,
+      exact ⟨v, mem_filter.2 ⟨hv.1, fun w hw hle => hv.2 hw hle⟩,
         fun i hi => (hd i.val (Nat.le_of_lt_succ i.isLt) hi).trans (hpv i)⟩
-      obtain ⟨hwm, hlt⟩ := mem_filter.1 hw
-      have hvw : v < w := by
-        rw [lt_iff_le_not_ge]
-        simpa [dominated, Pi.le_def] using hlt
-      exact hvw.not_ge (hv.2 hwm hvw.le)
     · rintro ⟨p, hp, hd⟩
       obtain ⟨B, hB, rfl⟩ := mem_image.1 (mem_filter.1 hp).1
       obtain ⟨hsub, hrep, _⟩ := mem_survivors.1 hB

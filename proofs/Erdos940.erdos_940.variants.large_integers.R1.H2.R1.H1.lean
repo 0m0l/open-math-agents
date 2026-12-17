@@ -293,8 +293,6 @@ open Finset
 
 private def sign (t : ZMod 2) : ℝ := if t = 0 then 1 else -1
 
-private theorem sign_zero : sign 0 = 1 := by simp [sign]
-
 private theorem sign_one : sign 1 = -1 := by simp [sign]
 
 private theorem two_cases (t : ZMod 2) : t = 0 ∨ t = 1 := by
@@ -304,81 +302,9 @@ private theorem two_cases (t : ZMod 2) : t = 0 ∨ t = 1 := by
 
 private theorem one_add_one_two : (1 : ZMod 2) + 1 = 0 := by decide
 
-private theorem sign_add (s t : ZMod 2) : sign (s+t) = sign s * sign t := by
-  rcases two_cases s with rfl | rfl <;> rcases two_cases t with rfl | rfl <;>
-    simp [sign_zero, sign_one, one_add_one_two]
-
 /-- The real quadratic character indexed by a parity vector. -/
 def character {ι : Type} [Fintype ι] (a b : ι → ZMod 2) : ℝ :=
   sign (∑ i, a i * b i)
-
-theorem abs_character {ι : Type} [Fintype ι] (a b : ι → ZMod 2) :
-    |character a b| = 1 := by
-  unfold character sign
-  split <;> norm_num
-
-theorem character_add_left {ι : Type} [Fintype ι] (a b g : ι → ZMod 2) :
-    character (a+b) g = character a g * character b g := by
-  simp only [character, Pi.add_apply, add_mul, Finset.sum_add_distrib, sign_add]
-
-theorem character_add_right {ι : Type} [Fintype ι] (a b g : ι → ZMod 2) :
-    character a (b+g) = character a b * character a g := by
-  simp only [character, Pi.add_apply, mul_add, Finset.sum_add_distrib, sign_add]
-
-private theorem character_sum {ι : Type} [Fintype ι] [DecidableEq ι] (a : ι → ZMod 2) :
-    ∑ g, character a g = if a = 0 then (Fintype.card (ι → ZMod 2) : ℝ) else 0 := by
-  classical
-  by_cases ha : a = 0
-  · simp [ha, character, sign_zero]
-  rw [if_neg ha]
-  have hOne : ∃ i, a i ≠ 0 := by
-    by_contra! hh
-    apply ha
-    funext i
-    exact hh i
-  obtain ⟨j,hj⟩ := hOne
-  let e : ι → ZMod 2 := fun i => if i = j then 1 else 0
-  have hj1 : a j = 1 := (two_cases (a j)).resolve_left hj
-  have he : character a e = -1 := by
-    unfold character
-    have hsum : (∑ i, a i * e i) = 1 := by
-      rw [Finset.sum_eq_single j]
-      · simp [e, hj1]
-      · intro i _ hn
-        simp [e, hn]
-      · simp
-    rw [hsum, sign_one]
-  have hshift := Fintype.sum_equiv (Equiv.addLeft e)
-    (fun g => character a (e+g)) (character a) (fun _ => rfl)
-  have hneg : ∑ g, character a (e+g) = -(∑ g, character a g) := by
-    simp only [character_add_right, he, neg_one_mul, sum_neg_distrib]
-  change (∑ g, character a (e+g)) = ∑ g, character a g at hshift
-  rw [hneg] at hshift
-  linarith
-
-private theorem add_eq_zero_iff_eq {ι : Type} (a b : ι → ZMod 2) :
-    a+b=0 ↔ a=b := by
-  constructor
-  · intro h
-    funext i
-    have hi := congrArg (fun f : ι → ZMod 2 => f i) h
-    change a i + b i = 0 at hi
-    rcases two_cases (a i) with hA | hA <;> rcases two_cases (b i) with hB | hB <;>
-      simp [hA, hB] at hi ⊢
-  · rintro rfl
-    funext i
-    change a i + a i = 0
-    rcases two_cases (a i) with h | h <;> simp [h, one_add_one_two]
-
-theorem orthogonality {ι : Type} [Fintype ι] [DecidableEq ι]
-    (a b : ι → ZMod 2) :
-    (∑ g, character a g * character b g) =
-      if a = b then (Fintype.card (ι → ZMod 2) : ℝ) else 0 := by
-  simp only [← character_add_left, character_sum, add_eq_zero_iff_eq]
-
-noncomputable def bias {ι : Type} [Fintype ι] (S : Finset (ι → ZMod 2))
-    (c : (ι → ZMod 2) → ℝ) (g : ι → ZMod 2) : ℝ :=
-  1 - ∑ a ∈ S, c a * character a g
 
 end Erdos940RationalBias
 

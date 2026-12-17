@@ -21,6 +21,15 @@ New here: the evaluation for `z = 17` (5102 states).
 
 namespace OMA.P_Erdos1052_core_TA1
 
+private def L0 : List ℕ := [7, 13, 67, 1663, 18223, 78607]
+private def L1 : List ℕ := [7, 13, 67, 2143, 8191, 14143]
+private def L2 : List ℕ := [7, 13, 67, 2143, 8191, 16381]
+private def L3 : List ℕ := [7, 13, 67, 2311, 4621, 34303]
+private def L4 : List ℕ := [7, 13, 67, 2311, 4621, 78607]
+private def L5 : List ℕ := [7, 13, 67, 2311, 8191, 14143]
+private def L6 : List ℕ := [7, 13, 67, 2311, 8191, 16381]
+private def CORE : List (List ℕ) := [L0, L1, L2, L3, L4, L5, L6]
+
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts path_bound tail_bound exists_child two_mul_le B_step B_anti
   B_nonneg one_add_le_B kernel_balance_one two_pow_of_no_odd_prime five_dvd_two_pow_add_one prime_dvd_prime_pow
   zleaf_form zleaf_bound)
@@ -917,28 +926,28 @@ theorem holes_ok {P : Finset ℕ} {L : List (List ℕ × List ℕ × ℕ)}
 
 
 -- z = 17, excluded: [31, 103, 127]; included by hypothesis: [7, 13, 67]; cores: [7, 13, 67, 1663, 18223, 78607] [7, 13, 67, 2143, 8191, 14143] [7, 13, 67, 2143, 8191, 16381] [7, 13, 67, 2311, 4621, 34303] [7, 13, 67, 2311, 4621, 78607] [7, 13, 67, 2311, 8191, 14143] [7, 13, 67, 2311, 8191, 16381]
-theorem kg_0 {P : Finset ℕ} (hc : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) :
+theorem kg_0 {P : Finset ℕ} (hc : ¬ ∀ c ∈ (L0 : List ℕ), c ∈ P) :
     St P [78607, 18223, 1663, 67, 13, 7, 3, 5] [8191, 2311, 2143, 1087, 883, 577, 271, 17, 31, 103, 127] 78607 → False := by
   rintro ⟨hXP, -, -, -⟩
   exact hc fun c hcm => hXP c ((by decide +kernel :
-    ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ ([78607, 18223, 1663, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
+    ∀ c ∈ (L0 : List ℕ), c ∈ ([78607, 18223, 1663, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
 
 set_option maxHeartbeats 0 in
 theorem cg_0 : search 17 [([78607, 18223, 1663, 67, 13, 7, 3, 5], [8191, 2311, 2143, 1087, 883, 577, 271, 17, 31, 103, 127], 78607)] 100000 [1663, 67, 13, 7, 3, 5] [2143, 1087, 883, 577, 271, 17, 31, 103, 127] 1663
     (opens [1663, 67, 13, 7, 3, 5]) (succProd [1663, 67, 13, 7, 3, 5]) ([1663, 67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [1663, 67, 13, 7, 3, 5] 1663) = true := by
   decide +kernel
 
-theorem dg_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [1663, 67, 13, 7, 3, 5] [2143, 1087, 883, 577, 271, 17, 31, 103, 127] 1663 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_0
-  exact List.forall_mem_cons.mpr ⟨kg_0 hc0, fun _ h => absurd h List.not_mem_nil⟩
+  exact List.forall_mem_cons.mpr ⟨kg_0 (hc L0 (by decide)), fun _ h => absurd h List.not_mem_nil⟩
 
 set_option maxHeartbeats 0 in
 theorem cg_1 : search 17 [] 100000 [1114111, 1048573, 524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] [8191, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 1114111
     (opens [1114111, 1048573, 524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5]) (succProd [1114111, 1048573, 524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5]) ([1114111, 1048573, 524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [1114111, 1048573, 524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] 1114111) = true := by
   decide +kernel
 
-theorem dg_1 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_1 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [1114111, 1048573, 524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] [8191, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 1114111 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_1
   exact fun _ h => absurd h List.not_mem_nil
@@ -948,27 +957,27 @@ theorem cg_2 : search 17 [([1114111, 1048573, 524287, 131071, 78607, 73951, 1393
     (opens [524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5]) (succProd [524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5]) ([524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] 524287) = true := by
   decide +kernel
 
-theorem dg_2 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_2 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] [8191, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 524287 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_2
-  exact List.forall_mem_cons.mpr ⟨dg_1 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, fun _ h => absurd h List.not_mem_nil⟩
+  exact List.forall_mem_cons.mpr ⟨dg_1 C hK hc, fun _ h => absurd h List.not_mem_nil⟩
 
 set_option maxHeartbeats 0 in
 theorem cg_3 : search 17 [([524287, 131071, 78607, 73951, 13933, 6967, 2311, 67, 13, 7, 3, 5], [8191, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 524287)] 100000 [73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] [8191, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 73951
     (opens [73951, 13933, 6967, 2311, 67, 13, 7, 3, 5]) (succProd [73951, 13933, 6967, 2311, 67, 13, 7, 3, 5]) ([73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] 73951) = true := by
   decide +kernel
 
-theorem dg_3 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_3 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [73951, 13933, 6967, 2311, 67, 13, 7, 3, 5] [8191, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 73951 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_3
-  exact List.forall_mem_cons.mpr ⟨dg_2 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, fun _ h => absurd h List.not_mem_nil⟩
+  exact List.forall_mem_cons.mpr ⟨dg_2 C hK hc, fun _ h => absurd h List.not_mem_nil⟩
 
 set_option maxHeartbeats 0 in
 theorem cg_4 : search 17 [] 100000 [73951, 18223, 8191, 2311, 67, 13, 7, 3, 5] [16381, 14143, 6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 73951
     (opens [73951, 18223, 8191, 2311, 67, 13, 7, 3, 5]) (succProd [73951, 18223, 8191, 2311, 67, 13, 7, 3, 5]) ([73951, 18223, 8191, 2311, 67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [73951, 18223, 8191, 2311, 67, 13, 7, 3, 5] 73951) = true := by
   decide +kernel
 
-theorem dg_4 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_4 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [73951, 18223, 8191, 2311, 67, 13, 7, 3, 5] [16381, 14143, 6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 73951 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_4
   exact fun _ h => absurd h List.not_mem_nil
@@ -978,7 +987,7 @@ theorem cg_5 : search 17 [] 100000 [8191, 2311, 67, 13, 7, 3, 5] [18223, 16381, 
     (opens [8191, 2311, 67, 13, 7, 3, 5]) (succProd [8191, 2311, 67, 13, 7, 3, 5]) ([8191, 2311, 67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [8191, 2311, 67, 13, 7, 3, 5] 16381) = true := by
   decide +kernel
 
-theorem dg_5 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_5 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [8191, 2311, 67, 13, 7, 3, 5] [18223, 16381, 14143, 6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 16381 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_5
   exact fun _ h => absurd h List.not_mem_nil
@@ -988,7 +997,7 @@ theorem cg_6 : search 17 [] 100000 [2311, 67, 13, 7, 3, 5] [8191, 6967, 4621, 21
     (opens [2311, 67, 13, 7, 3, 5]) (succProd [2311, 67, 13, 7, 3, 5]) ([2311, 67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [2311, 67, 13, 7, 3, 5] 4621) = true := by
   decide +kernel
 
-theorem dg_6 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_6 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [2311, 67, 13, 7, 3, 5] [8191, 6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 4621 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_6
   exact fun _ h => absurd h List.not_mem_nil
@@ -998,66 +1007,66 @@ theorem cg_7 : search 17 [([73951, 13933, 6967, 2311, 67, 13, 7, 3, 5], [8191, 4
     (opens [6967, 2311, 67, 13, 7, 3, 5]) (succProd [6967, 2311, 67, 13, 7, 3, 5]) ([6967, 2311, 67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [6967, 2311, 67, 13, 7, 3, 5] 6967) = true := by
   decide +kernel
 
-theorem dg_7 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_7 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [6967, 2311, 67, 13, 7, 3, 5] [4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 6967 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_7
-  exact List.forall_mem_cons.mpr ⟨dg_3 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, fun _ h => absurd h List.not_mem_nil⟩
+  exact List.forall_mem_cons.mpr ⟨dg_3 C hK hc, fun _ h => absurd h List.not_mem_nil⟩
 
-theorem kg_1 {P : Finset ℕ} (hc : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) :
+theorem kg_1 {P : Finset ℕ} (hc : ¬ ∀ c ∈ (L3 : List ℕ), c ∈ P) :
     St P [34303, 4621, 2311, 67, 13, 7, 3, 5] [18223, 14143, 9241, 8191, 6967, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 34303 → False := by
   rintro ⟨hXP, -, -, -⟩
   exact hc fun c hcm => hXP c ((by decide +kernel :
-    ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ ([34303, 4621, 2311, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
+    ∀ c ∈ (L3 : List ℕ), c ∈ ([34303, 4621, 2311, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
 
-theorem kg_2 {P : Finset ℕ} (hc : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) :
+theorem kg_2 {P : Finset ℕ} (hc : ¬ ∀ c ∈ (L4 : List ℕ), c ∈ P) :
     St P [78607, 4621, 2311, 67, 13, 7, 3, 5] [34303, 18223, 14143, 9241, 8191, 6967, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 78607 → False := by
   rintro ⟨hXP, -, -, -⟩
   exact hc fun c hcm => hXP c ((by decide +kernel :
-    ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ ([78607, 4621, 2311, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
+    ∀ c ∈ (L4 : List ℕ), c ∈ ([78607, 4621, 2311, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
 
 set_option maxHeartbeats 0 in
 theorem cg_8 : search 17 [([34303, 4621, 2311, 67, 13, 7, 3, 5], [18223, 14143, 9241, 8191, 6967, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 34303), ([78607, 4621, 2311, 67, 13, 7, 3, 5], [34303, 18223, 14143, 9241, 8191, 6967, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 78607)] 100000 [4621, 2311, 67, 13, 7, 3, 5] [2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 4621
     (opens [4621, 2311, 67, 13, 7, 3, 5]) (succProd [4621, 2311, 67, 13, 7, 3, 5]) ([4621, 2311, 67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [4621, 2311, 67, 13, 7, 3, 5] 4621) = true := by
   decide +kernel
 
-theorem dg_8 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_8 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [4621, 2311, 67, 13, 7, 3, 5] [2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 4621 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_8
-  exact List.forall_mem_cons.mpr ⟨kg_1 hc3, List.forall_mem_cons.mpr ⟨kg_2 hc4, fun _ h => absurd h List.not_mem_nil⟩⟩
+  exact List.forall_mem_cons.mpr ⟨kg_1 (hc L3 (by decide)), List.forall_mem_cons.mpr ⟨kg_2 (hc L4 (by decide)), fun _ h => absurd h List.not_mem_nil⟩⟩
 
-theorem kg_3 {P : Finset ℕ} (hc : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) :
+theorem kg_3 {P : Finset ℕ} (hc : ¬ ∀ c ∈ (L5 : List ℕ), c ∈ P) :
     St P [14143, 8191, 2311, 67, 13, 7, 3, 5] [6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 14143 → False := by
   rintro ⟨hXP, -, -, -⟩
   exact hc fun c hcm => hXP c ((by decide +kernel :
-    ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ ([14143, 8191, 2311, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
+    ∀ c ∈ (L5 : List ℕ), c ∈ ([14143, 8191, 2311, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
 
-theorem kg_4 {P : Finset ℕ} (hc : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem kg_4 {P : Finset ℕ} (hc : ¬ ∀ c ∈ (L6 : List ℕ), c ∈ P) :
     St P [16381, 8191, 2311, 67, 13, 7, 3, 5] [14143, 6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 16381 → False := by
   rintro ⟨hXP, -, -, -⟩
   exact hc fun c hcm => hXP c ((by decide +kernel :
-    ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ ([16381, 8191, 2311, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
+    ∀ c ∈ (L6 : List ℕ), c ∈ ([16381, 8191, 2311, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
 
 set_option maxHeartbeats 0 in
 theorem cg_9 : search 17 [([4621, 2311, 67, 13, 7, 3, 5], [2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 4621), ([6967, 2311, 67, 13, 7, 3, 5], [4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 6967), ([14143, 8191, 2311, 67, 13, 7, 3, 5], [6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 14143), ([16381, 8191, 2311, 67, 13, 7, 3, 5], [14143, 6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 16381), ([73951, 18223, 8191, 2311, 67, 13, 7, 3, 5], [16381, 14143, 6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 73951), ([8191, 2311, 67, 13, 7, 3, 5], [18223, 16381, 14143, 6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 16381), ([2311, 67, 13, 7, 3, 5], [8191, 6967, 4621, 2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127], 4621)] 100000 [67, 13, 7, 3, 5] [2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 2113
     (opens [67, 13, 7, 3, 5]) (succProd [67, 13, 7, 3, 5]) ([67, 13, 7, 3, 5] : List ℕ).prod (cands 17 [67, 13, 7, 3, 5] 2113) = true := by
   decide +kernel
 
-theorem dg_9 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_9 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [67, 13, 7, 3, 5] [2143, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 2113 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_9
-  exact List.forall_mem_cons.mpr ⟨dg_8 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, List.forall_mem_cons.mpr ⟨dg_7 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, List.forall_mem_cons.mpr ⟨kg_3 hc5, List.forall_mem_cons.mpr ⟨kg_4 hc6, List.forall_mem_cons.mpr ⟨dg_4 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, List.forall_mem_cons.mpr ⟨dg_5 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, List.forall_mem_cons.mpr ⟨dg_6 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, fun _ h => absurd h List.not_mem_nil⟩⟩⟩⟩⟩⟩⟩
+  exact List.forall_mem_cons.mpr ⟨dg_8 C hK hc, List.forall_mem_cons.mpr ⟨dg_7 C hK hc, List.forall_mem_cons.mpr ⟨kg_3 (hc L5 (by decide)), List.forall_mem_cons.mpr ⟨kg_4 (hc L6 (by decide)), List.forall_mem_cons.mpr ⟨dg_4 C hK hc, List.forall_mem_cons.mpr ⟨dg_5 C hK hc, List.forall_mem_cons.mpr ⟨dg_6 C hK hc, fun _ h => absurd h List.not_mem_nil⟩⟩⟩⟩⟩⟩⟩
 
-theorem kg_5 {P : Finset ℕ} (hc : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) :
+theorem kg_5 {P : Finset ℕ} (hc : ¬ ∀ c ∈ (L1 : List ℕ), c ∈ P) :
     St P [14143, 8191, 2143, 67, 13, 7, 3, 5] [2311, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 14143 → False := by
   rintro ⟨hXP, -, -, -⟩
   exact hc fun c hcm => hXP c ((by decide +kernel :
-    ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ ([14143, 8191, 2143, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
+    ∀ c ∈ (L1 : List ℕ), c ∈ ([14143, 8191, 2143, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
 
-theorem kg_6 {P : Finset ℕ} (hc : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) :
+theorem kg_6 {P : Finset ℕ} (hc : ¬ ∀ c ∈ (L2 : List ℕ), c ∈ P) :
     St P [16381, 8191, 2143, 67, 13, 7, 3, 5] [14143, 2311, 1741, 1663, 1087, 883, 577, 271, 17, 31, 103, 127] 16381 → False := by
   rintro ⟨hXP, -, -, -⟩
   exact hc fun c hcm => hXP c ((by decide +kernel :
-    ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ ([16381, 8191, 2143, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
+    ∀ c ∈ (L2 : List ℕ), c ∈ ([16381, 8191, 2143, 67, 13, 7, 3, 5] : List ℕ)) c hcm)
 
 theorem kg_7 {P : Finset ℕ} (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) :
     St P [13, 7, 3, 5] [67, 17, 31, 103, 127] 49 → False := by
@@ -1079,10 +1088,10 @@ theorem cg_10 : search 17 [([1663, 67, 13, 7, 3, 5], [2143, 1087, 883, 577, 271,
     (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod (cands 17 [3, 5] 3) = true := by
   decide +kernel
 
-theorem dg_10 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P) (hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P) (hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P) (hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P) (hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P) (hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P) (hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P) :
+theorem dg_10 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hK : ∀ k ∈ ([7, 13, 67] : List ℕ), k ∈ P) (hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P) :
     St P [3, 5] [17, 31, 103, 127] 3 → False := by
   refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_10
-  exact List.forall_mem_cons.mpr ⟨dg_0 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, List.forall_mem_cons.mpr ⟨kg_5 hc1, List.forall_mem_cons.mpr ⟨kg_6 hc2, List.forall_mem_cons.mpr ⟨dg_9 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6, List.forall_mem_cons.mpr ⟨kg_7 hK, List.forall_mem_cons.mpr ⟨kg_8 hK, List.forall_mem_cons.mpr ⟨kg_9 hK, fun _ h => absurd h List.not_mem_nil⟩⟩⟩⟩⟩⟩⟩
+  exact List.forall_mem_cons.mpr ⟨dg_0 C hK hc, List.forall_mem_cons.mpr ⟨kg_5 (hc L1 (by decide)), List.forall_mem_cons.mpr ⟨kg_6 (hc L2 (by decide)), List.forall_mem_cons.mpr ⟨dg_9 C hK hc, List.forall_mem_cons.mpr ⟨kg_7 hK, List.forall_mem_cons.mpr ⟨kg_8 hK, List.forall_mem_cons.mpr ⟨kg_9 hK, fun _ h => absurd h List.not_mem_nil⟩⟩⟩⟩⟩⟩⟩
 
 -- Section 8. The setting for a prime z with a list of excluded numbers, and the step.
 
@@ -1173,28 +1182,33 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1
     · exact hnP 7 (by norm_num) (by norm_num) (by norm_num) h7
     · exact hnP 13 (by norm_num) (by norm_num) (by norm_num) h13
     · exact hnP 67 (by norm_num) (by norm_num) (by norm_num) h67
-  have hc0 : ¬ ∀ c ∈ ([7, 13, 67, 1663, 18223, 78607] : List ℕ), c ∈ P := by
+  have hc0 : ¬ ∀ c ∈ (L0 : List ℕ), c ∈ P := by
     obtain ⟨p, hp, hpn⟩ := hall {7, 13, 67, 1663, 18223, 78607} (by simp)
-    exact fun hh => hpn (hPn p (hh p (by simpa using hp)))
-  have hc1 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 14143] : List ℕ), c ∈ P := by
+    exact fun hh => hpn (hPn p (hh p (by simpa [L0] using hp)))
+  have hc1 : ¬ ∀ c ∈ (L1 : List ℕ), c ∈ P := by
     obtain ⟨p, hp, hpn⟩ := hall {7, 13, 67, 2143, 8191, 14143} (by simp)
-    exact fun hh => hpn (hPn p (hh p (by simpa using hp)))
-  have hc2 : ¬ ∀ c ∈ ([7, 13, 67, 2143, 8191, 16381] : List ℕ), c ∈ P := by
+    exact fun hh => hpn (hPn p (hh p (by simpa [L1] using hp)))
+  have hc2 : ¬ ∀ c ∈ (L2 : List ℕ), c ∈ P := by
     obtain ⟨p, hp, hpn⟩ := hall {7, 13, 67, 2143, 8191, 16381} (by simp)
-    exact fun hh => hpn (hPn p (hh p (by simpa using hp)))
-  have hc3 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 34303] : List ℕ), c ∈ P := by
+    exact fun hh => hpn (hPn p (hh p (by simpa [L2] using hp)))
+  have hc3 : ¬ ∀ c ∈ (L3 : List ℕ), c ∈ P := by
     obtain ⟨p, hp, hpn⟩ := hall {7, 13, 67, 2311, 4621, 34303} (by simp)
-    exact fun hh => hpn (hPn p (hh p (by simpa using hp)))
-  have hc4 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 4621, 78607] : List ℕ), c ∈ P := by
+    exact fun hh => hpn (hPn p (hh p (by simpa [L3] using hp)))
+  have hc4 : ¬ ∀ c ∈ (L4 : List ℕ), c ∈ P := by
     obtain ⟨p, hp, hpn⟩ := hall {7, 13, 67, 2311, 4621, 78607} (by simp)
-    exact fun hh => hpn (hPn p (hh p (by simpa using hp)))
-  have hc5 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 14143] : List ℕ), c ∈ P := by
+    exact fun hh => hpn (hPn p (hh p (by simpa [L4] using hp)))
+  have hc5 : ¬ ∀ c ∈ (L5 : List ℕ), c ∈ P := by
     obtain ⟨p, hp, hpn⟩ := hall {7, 13, 67, 2311, 8191, 14143} (by simp)
-    exact fun hh => hpn (hPn p (hh p (by simpa using hp)))
-  have hc6 : ¬ ∀ c ∈ ([7, 13, 67, 2311, 8191, 16381] : List ℕ), c ∈ P := by
+    exact fun hh => hpn (hPn p (hh p (by simpa [L5] using hp)))
+  have hc6 : ¬ ∀ c ∈ (L6 : List ℕ), c ∈ P := by
     obtain ⟨p, hp, hpn⟩ := hall {7, 13, 67, 2311, 8191, 16381} (by simp)
-    exact fun hh => hpn (hPn p (hh p (by simpa using hp)))
-  exact dg_10 C hK hc0 hc1 hc2 hc3 hc4 hc5 hc6 hSt
+    exact fun hh => hpn (hPn p (hh p (by simpa [L6] using hp)))
+  have hc : ∀ L ∈ CORE, ¬ ∀ c ∈ L, c ∈ P := by
+    intro L hL
+    simp only [CORE, List.mem_cons, List.not_mem_nil, or_false] at hL
+    rcases hL with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [hc0, hc1, hc2, hc3, hc4, hc5, hc6]
+  exact dg_10 C hK hc hSt
 
 end OMA.P_Erdos1052_core_TA1
 

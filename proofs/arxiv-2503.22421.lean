@@ -25,42 +25,12 @@ open Polynomial
 private noncomputable def F (ε : ℤ) (n : ℕ) : ℤ[X] :=
   (1 + X) ^ n + (1 - X) ^ n + C (ε ^ n)
 
-private lemma coeff_one_add_X_pow (n k : ℕ) :
-    ((1 + X : ℤ[X]) ^ n).coeff k = (n.choose k : ℤ) := by
-  rw [add_comm (1 : ℤ[X]) X, add_pow]
-  simp only [one_pow, mul_one, finsetSum_coeff]
-  have hterm : ∀ m : ℕ, (X ^ m * (n.choose m : ℤ[X])).coeff k =
-      if m = k then (n.choose k : ℤ) else 0 := by
-    intro m
-    rw [show (n.choose m : ℤ[X]) = C (n.choose m : ℤ) by simp, mul_comm, coeff_C_mul_X_pow]
-    by_cases h : k = m
-    · subst h; simp
-    · simp [h, Ne.symm h]
-  simp_rw [hterm]
-  rw [Finset.sum_ite_eq' (Finset.range (n + 1)) k]
-  by_cases hk : k < n + 1
-  · simp [hk]
-  · simp [hk, Nat.choose_eq_zero_of_lt (by omega : n < k)]
-
 private lemma coeff_one_sub_X_pow (n k : ℕ) :
     ((1 - X : ℤ[X]) ^ n).coeff k = (-1 : ℤ) ^ k * (n.choose k : ℤ) := by
-  rw [show (1 - X : ℤ[X]) = (-X) + 1 by ring, add_pow]
-  simp only [one_pow, mul_one, finsetSum_coeff]
-  have hterm : ∀ m : ℕ, ((-X) ^ m * (n.choose m : ℤ[X])).coeff k =
-      if m = k then (-1 : ℤ) ^ k * (n.choose k : ℤ) else 0 := by
-    intro m
-    have hpow : (-X : ℤ[X]) ^ m = C ((-1 : ℤ) ^ m) * X ^ m := by
-      rw [show (-X : ℤ[X]) = C (-1 : ℤ) * X by simp, mul_pow, ← C_pow]
-    rw [hpow, show (n.choose m : ℤ[X]) = C (n.choose m : ℤ) by simp,
-      mul_right_comm, ← C_mul, coeff_C_mul_X_pow]
-    by_cases h : k = m
-    · subst h; simp
-    · simp [h, Ne.symm h]
-  simp_rw [hterm]
-  rw [Finset.sum_ite_eq' (Finset.range (n + 1)) k]
-  by_cases hk : k < n + 1
-  · simp [hk]
-  · simp [hk, Nat.choose_eq_zero_of_lt (by omega : n < k)]
+  have h := Polynomial.comp_C_mul_X_coeff (p := (1 + X : ℤ[X]) ^ n) (r := -1) (n := k)
+  rw [Polynomial.pow_comp, Polynomial.add_comp, Polynomial.one_comp, Polynomial.X_comp,
+    Polynomial.coeff_one_add_X_pow] at h
+  simpa only [map_neg, map_one, neg_one_mul, sub_eq_add_neg, mul_comm] using h
 
 private lemma coeff_F_zero (ε : ℤ) (n : ℕ) :
     (F ε n).coeff 0 = 2 + ε ^ n := by
@@ -273,41 +243,14 @@ private lemma irreducible_map_F (ε : ℤ) (hε : ε = 1 ∨ ε = -1) (n : ℕ) 
 private lemma irreducible_K_half (ε : ℤ) (hε : ε = 1 ∨ ε = -1) (n : ℕ) (hn : 2 ≤ n) :
     Irreducible (K ((ε : ℚ) / 2) n) := by
   let f : ℚ[X] →+* ℚ[X] := (aeval (2 * X - 1 : ℚ[X])).toRingHom
-  let g : ℚ[X] →+* ℚ[X] := (aeval (C (1 / 2 : ℚ) * (X + 1) : ℚ[X])).toRingHom
-  have hfg : f.comp g = RingHom.id ℚ[X] := by
-    apply Polynomial.ringHom_ext
-    · intro r
-      simp [f, g, RingHom.comp_apply, algebraMap_eq]
-    · simp only [RingHom.comp_apply, RingHom.id_apply, f, g, AlgHom.toRingHom_eq_coe,
-        RingHom.coe_coe, aeval_X, map_mul, map_add, map_one, aeval_C, algebraMap_eq]
-      have h2 : (C (1 / 2 : ℚ) : ℚ[X]) * (2 * X) = X := by
-        rw [show (2 : ℚ[X]) = C (2 : ℚ) by rw [map_ofNat], ← mul_assoc, ← C_mul]
-        norm_num
-      calc C (1 / 2 : ℚ) * (2 * X - 1 + 1) = C (1 / 2 : ℚ) * (2 * X) := by ring
-        _ = X := h2
-  have hgf : g.comp f = RingHom.id ℚ[X] := by
-    apply Polynomial.ringHom_ext
-    · intro r
-      simp [f, g, RingHom.comp_apply, algebraMap_eq]
-    · simp only [RingHom.comp_apply, RingHom.id_apply, f, g, AlgHom.toRingHom_eq_coe,
-        RingHom.coe_coe, aeval_X, map_sub, map_mul, map_ofNat, map_one]
-      have h2 : (2 : ℚ[X]) * C (1 / 2 : ℚ) = 1 := by
-        rw [show (2 : ℚ[X]) = C (2 : ℚ) by rw [map_ofNat], ← C_mul]
-        norm_num
-      calc 2 * (C (1 / 2 : ℚ) * (X + 1)) - 1 = (2 * C (1 / 2 : ℚ)) * (X + 1) - 1 := by ring
-        _ = 1 * (X + 1) - 1 := by rw [h2]
-        _ = X := by ring
-  let e : ℚ[X] ≃+* ℚ[X] :=
-    { toFun := f
-      invFun := g
-      left_inv := fun p => congr_arg (fun h => h p) hgf
-      right_inv := fun p => congr_arg (fun h => h p) hfg
-      map_mul' := f.map_mul
-      map_add' := f.map_add }
+  let : Invertible (2 : ℚ) := invertibleOfNonzero (by norm_num)
+  let e : ℚ[X] ≃+* ℚ[X] := (algEquivCMulXAddC (2 : ℚ) (-1)).toRingEquiv
+  have he_apply (p : ℚ[X]) : e p = f p := by
+    simp [e, f, algEquivCMulXAddC_apply, map_ofNat, sub_eq_add_neg]
   have hF_irr : Irreducible (e ((F ε n).map (algebraMap ℤ ℚ))) :=
     (MulEquiv.irreducible_iff e.toMulEquiv).mpr (irreducible_map_F ε hε n hn)
   have he_eq : e ((F ε n).map (algebraMap ℤ ℚ)) = C ((2 : ℚ) ^ n) * K ((ε : ℚ) / 2) n := by
-    change f ((F ε n).map (algebraMap ℤ ℚ)) = C ((2 : ℚ) ^ n) * K ((ε : ℚ) / 2) n
+    rw [he_apply]
     simp only [F, K, Polynomial.map_add, Polynomial.map_pow, Polynomial.map_sub,
       Polynomial.map_one, Polynomial.map_X, map_C, map_pow,
       f, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_add, map_sub, map_one,

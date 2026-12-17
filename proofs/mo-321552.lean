@@ -4,7 +4,7 @@ namespace OMA.S_mo_321552
 open Matrix Unitary
 variable {𝕜 : Type} [RCLike 𝕜] {n : ℕ}
 
-lemma word_conjugate {A B X : Mat 𝕜 n} {u v : ℝ} (h : Word A B u v X)
+lemma r {A B X : Mat 𝕜 n} {u v : ℝ} (h : Word A B u v X)
     (V : unitary (Mat 𝕜 n)) :
     let F := conjStarAlgAut 𝕜 _ V
     Word (F A) (F B) u v (F X) := by
@@ -23,7 +23,7 @@ lemma word_conjugate {A B X : Mat 𝕜 n} {u v : ℝ} (h : Word A B u v X)
     · rw [hy]
       exact (conjStarAlgAut_mul_apply (S:=𝕜) V U _).symm
 
-lemma compact_conjugate_iff (V : unitary (Mat 𝕜 n)) (A B : Mat 𝕜 n) :
+lemma G (V : unitary (Mat 𝕜 n)) (A B : Mat 𝕜 n) :
     let F := conjStarAlgAut 𝕜 _ V
     IsCompact (spanSet (F A) (F B)) ↔ IsCompact (spanSet A B) := by
   let F := conjStarAlgAut 𝕜 _ V
@@ -34,24 +34,24 @@ lemma compact_conjugate_iff (V : unitary (Mat 𝕜 n)) (A B : Mat 𝕜 n) :
     ext Y
     constructor
     · rintro ⟨X,⟨u,v,hu,hv,hs,hw⟩,rfl⟩
-      exact ⟨u,v,hu,hv,hs,word_conjugate hw W⟩
+      exact ⟨u,v,hu,hv,hs,r hw W⟩
     · rintro ⟨u,v,hu,hv,hs,hw⟩
       refine ⟨g.symm Y,⟨u,v,hu,hv,hs,?_⟩,g.apply_symm_apply Y⟩
-      have H := word_conjugate hw (star W)
+      have H := r hw (star W)
       dsimp only at H
       rw [←conjStarAlgAut_symm] at H
       simpa only [StarAlgEquiv.symm_apply_apply] using H
-  have hcont (W : unitary (Mat 𝕜 n)) : Continuous (conjStarAlgAut 𝕜 _ W : Mat 𝕜 n → Mat 𝕜 n) :=
+  have q5 (W : unitary (Mat 𝕜 n)) : Continuous (conjStarAlgAut 𝕜 _ W : Mat 𝕜 n → Mat 𝕜 n) :=
     (continuous_const.mul continuous_id).mul continuous_const
   constructor
   · intro h
-    have k := h.image (hcont (star V))
+    have k := h.image (q5 (star V))
     rw [hp] at k
     rw [←conjStarAlgAut_symm] at k
     simpa only [StarAlgEquiv.symm_apply_apply] using k
   · intro h
     rw [←hp]
-    exact h.image (hcont V)
+    exact h.image (q5 V)
 
 end OMA.S_mo_321552
 namespace OMA.S_mo_321552
@@ -60,7 +60,7 @@ open scoped ComplexOrder
 variable {𝕜 : Type} [RCLike 𝕜] {n : ℕ}
 
 set_option maxHeartbeats 800000 in
-lemma simultaneous_diagonal (A B : Mat 𝕜 n) (ha : A.PosDef) (hb : B.PosDef)
+lemma J (A B : Mat 𝕜 n) (ha : A.PosDef) (hb : B.PosDef)
     (hc : Commute A B) :
     ∃ (U : unitary (Mat 𝕜 n)) (a b : Fin n → ℝ),
       (∀ i,0<a i) ∧ (∀ i,0<b i) ∧
@@ -104,9 +104,9 @@ lemma simultaneous_diagonal (A B : Mat 𝕜 n) (ha : A.PosDef) (hb : B.PosDef)
     have hx (i : Fin n) : ∃ k : Fin n, (hm.1.eigenvalues k : 𝕜)=l i := by
       have hv := hasEigenvalue_of_hasEigenvector
         (show HasEigenvector M.toEuclideanLin (l i) (e i) from ⟨hl i,e.orthonormal.ne_zero i⟩)
-      have hmem := hv.mem_spectrum
-      rw [Matrix.spectrum_toLpLin,hm.1.spectrum_eq_image_range] at hmem
-      rcases hmem with ⟨_,⟨k,rfl⟩,hk⟩
+      have q8 := hv.mem_spectrum
+      rw [Matrix.spectrum_toLpLin,hm.1.spectrum_eq_image_range] at q8
+      rcases q8 with ⟨_,⟨k,rfl⟩,hk⟩
       exact ⟨k,hk⟩
     choose idx hidx using hx
     let d (i : Fin n) := hm.1.eigenvalues (idx i)
@@ -129,7 +129,7 @@ namespace OMA.S_mo_321552
 open Matrix Set
 variable {𝕜 : Type} [RCLike 𝕜] {n : ℕ}
 
-private lemma diag_power_iff {a : Fin n → ℝ} (ha : ∀ i,0<a i) {t : ℝ} {Y : Mat 𝕜 n} :
+lemma y {a : Fin n → ℝ} (ha : ∀ i,0<a i) {t : ℝ} {Y : Mat 𝕜 n} :
     powerRel (diagR 𝕜 a) t Y ↔ Y=diagR 𝕜 (fun i => (a i)^t) := by
   constructor
   · rintro ⟨U,d,_,hA,hY⟩
@@ -142,17 +142,17 @@ private lemma diag_power_iff {a : Fin n → ℝ} (ha : ∀ i,0<a i) {t : ℝ} {Y
       ext i j
       have h := congrFun (congrFun he i) j
       simp only [diagR, Matrix.mul_diagonal, Matrix.diagonal_mul] at h ⊢
-      by_cases hij : (U:Mat 𝕜 n) i j=0
-      · simp [hij]
-      · have haij : (a i:𝕜)=(d j:𝕜) :=
-          mul_right_cancel₀ hij (h.trans (mul_comm _ _))
-        have hij' : a i=d j := RCLike.ofReal_injective haij
+      by_cases q4 : (U:Mat 𝕜 n) i j=0
+      · simp [q4]
+      · have q15 : (a i:𝕜)=(d j:𝕜) :=
+          mul_right_cancel₀ q4 (h.trans (mul_comm _ _))
+        have hij' : a i=d j := RCLike.ofReal_injective q15
         rw [hij',mul_comm]
     rw [hY,← he',Matrix.mul_assoc,hUU',mul_one]
   · rintro rfl
     exact ⟨1,a,ha,by simp,by simp⟩
 
-private lemma word_diag {a b : Fin n → ℝ} (ha : ∀ i,0<a i) (hb : ∀ i,0<b i)
+lemma q0 {a b : Fin n → ℝ} (ha : ∀ i,0<a i) (hb : ∀ i,0<b i)
     {u v : ℝ} {X : Mat 𝕜 n} (h : Word (diagR 𝕜 a) (diagR 𝕜 b) u v X) :
     X=diagR 𝕜 (fun i => (a i)^u*(b i)^v) := by
   induction h with
@@ -168,41 +168,41 @@ private lemma word_diag {a b : Fin n → ℝ} (ha : ∀ i,0<a i) (hb : ∀ i,0<b
     rw [show 2*u=u+u by ring,show 2*v=v+v by ring, Real.rpow_add (ha i),Real.rpow_add (hb i)]
     push_cast
     ring
-  | @power u v X t Y _ hpow ih =>
-    rw [ih] at hpow
-    rw [(diag_power_iff (fun i => mul_pos (Real.rpow_pos_of_pos (ha i) _) (Real.rpow_pos_of_pos (hb i) _))).mp hpow]
+  | @power u v X t Y _ q7 ih =>
+    rw [ih] at q7
+    rw [(y (fun i => mul_pos (Real.rpow_pos_of_pos (ha i) _) (Real.rpow_pos_of_pos (hb i) _))).mp q7]
     congr 1
     funext i
     rw [Real.mul_rpow (Real.rpow_nonneg (ha i).le _) (Real.rpow_nonneg (hb i).le _),
       ← Real.rpow_mul (ha i).le, ← Real.rpow_mul (hb i).le,mul_comm t u,mul_comm t v]
 
-lemma commuting_span {a b : Fin n → ℝ} (ha : ∀ i,0<a i) (hb : ∀ i,0<b i) :
+lemma z {a b : Fin n → ℝ} (ha : ∀ i,0<a i) (hb : ∀ i,0<b i) :
     spanSet (diagR 𝕜 a) (diagR 𝕜 b) =
       (fun t : ℝ => diagR 𝕜 (fun i => (a i)^t*(b i)^(1-t))) '' Set.Icc 0 1 := by
   ext X
   constructor
   · rintro ⟨u,v,hu,hv,huv,hw⟩
-    exact ⟨u,⟨hu,by linarith⟩,by dsimp only;rw [show 1-u=v by linarith];exact (word_diag ha hb hw).symm⟩
+    exact ⟨u,⟨hu,by linarith⟩,by dsimp only;rw [show 1-u=v by linarith];exact (q0 ha hb hw).symm⟩
   · rintro ⟨t,ht,rfl⟩
     let A := diagR 𝕜 a
     let B := diagR 𝕜 b
     let C := diagR 𝕜 (fun i => (a i)^(t/2))
     let D := diagR 𝕜 (fun i => (b i)^(1-t))
     have hc : Word A B ((t/2)*1) ((t/2)*0) C :=
-      Word.power Word.left ((diag_power_iff ha).2 rfl)
+      Word.power Word.left ((y ha).2 rfl)
     have hd : Word A B ((1-t)*0) ((1-t)*1) D :=
-      Word.power Word.right ((diag_power_iff hb).2 rfl)
+      Word.power Word.right ((y hb).2 rfl)
     have hw := Word.sandwich hc hd
     ring_nf at hw
-    have he := word_diag ha hb hw
+    have he := q0 ha hb hw
     refine ⟨t,1-t,ht.1,sub_nonneg.mpr ht.2,by ring,?_⟩
     change Word A B t (1-t) (diagR 𝕜 (fun i => (a i)^t*(b i)^(1-t)))
     rw [← he]
     exact hw
 
-lemma commuting_compact {a b : Fin n → ℝ} (ha : ∀ i,0<a i) (hb : ∀ i,0<b i) :
+lemma Q {a b : Fin n → ℝ} (ha : ∀ i,0<a i) (hb : ∀ i,0<b i) :
     IsCompact (spanSet (diagR 𝕜 a) (diagR 𝕜 b)) := by
-  rw [commuting_span ha hb]
+  rw [z ha hb]
   apply isCompact_Icc.image
   change Continuous (fun t : ℝ => diagonal (fun i : Fin n => ((a i^t*b i^(1-t):ℝ) : 𝕜)))
   apply continuous_matrix
@@ -218,7 +218,7 @@ namespace OMA.S_mo_321552
 open Matrix Unitary
 open scoped ComplexOrder
 variable {𝕜 : Type} [RCLike 𝕜] {n : ℕ}
-private lemma root_word (B : Mat 𝕜 n) (hB : B.PosDef) (q : ℕ) (hq : 0<q) :
+lemma q6 (B : Mat 𝕜 n) (hB : B.PosDef) (q : ℕ) (hq : 0<q) :
     ∃ H : Mat 𝕜 n, powerRel B (q:ℝ)⁻¹ H ∧ H.IsHermitian ∧ H^q=B := by
   let d := hB.1.eigenvalues
   let U := hB.1.eigenvectorUnitary
@@ -239,7 +239,7 @@ private lemma root_word (B : Mat 𝕜 n) (hB : B.PosDef) (q : ℕ) (hq : 0<q) :
     congr 1
     change (d i ^ (q:ℝ)⁻¹)^q=d i
     rw [← Real.rpow_natCast,← Real.rpow_mul (hd i).le,inv_mul_cancel₀ (by exact_mod_cast hq.ne'),Real.rpow_one]
-private lemma unequal_entry (a : Fin n → ℝ) (H : Mat 𝕜 n) (hh : H.IsHermitian)
+lemma q1 (a : Fin n → ℝ) (H : Mat 𝕜 n) (hh : H.IsHermitian)
     (hn : ¬Commute (diagR 𝕜 a) H) : ∃ i j, a j<a i ∧ H i j≠0 := by
   by_contra! h
   apply hn
@@ -256,16 +256,16 @@ namespace OMA.S_mo_321552
 open Matrix Finset
 open scoped ComplexOrder
 variable {𝕜 : Type} [RCLike 𝕜] {n : ℕ}
-private lemma escape_family (a : Fin n → ℝ) (ha : ∀ i,0<a i) (B H : Mat 𝕜 n)
-    (u v : ℝ) (hroot : powerRel B (v/2) H) (hH : H.IsHermitian)
-    (i j : Fin n) (hij : a j<a i) (hne : H i j≠0) :
+lemma q2 (a : Fin n → ℝ) (ha : ∀ i,0<a i) (B H : Mat 𝕜 n)
+    (u v : ℝ) (q11 : powerRel B (v/2) H) (hH : H.IsHermitian)
+    (i j : Fin n) (q4 : a j<a i) (hne : H i j≠0) :
     ∀ b : ℝ, ∃ X : Mat 𝕜 n, Word (diagR 𝕜 a) B u v X ∧ b<RCLike.re (X i i) := by
   let D (s : ℝ) := diagR 𝕜 fun l => (a l)^s
   have hD (s : ℝ) : Word (diagR 𝕜 a) B s 0 (D s) := by
     have hp : powerRel (diagR 𝕜 a) s (D s) :=
       ⟨1,a,ha,by simp,by simp [D]⟩
     simpa using Word.power (Word.left (A:=diagR 𝕜 a) (B:=B)) hp
-  have hh : Word (diagR 𝕜 a) B 0 (v/2) H := by simpa using Word.power Word.right hroot
+  have hh : Word (diagR 𝕜 a) B 0 (v/2) H := by simpa using Word.power Word.right q11
   let W (t : ℝ) := D t*(H*D (u-2*t)*H)*D t
   have hw (t : ℝ) : Word (diagR 𝕜 a) B u v (W t) := by
     have h := Word.sandwich (hD t) (Word.sandwich hh (hD (u-2*t)))
@@ -285,7 +285,7 @@ private lemma escape_family (a : Fin n → ℝ) (ha : ∀ i,0<a i) (B H : Mat �
       rw [show (‖H i l‖:𝕜)^2=H i l*star (H i l) from (RCLike.mul_conj _).symm]
       ring
     rw [hc,RCLike.ofReal_re]
-  have ratio : 1 < a i/a j := (one_lt_div (ha j)).mpr hij
+  have ratio : 1 < a i/a j := (one_lt_div (ha j)).mpr q4
   let c := (a j)^u*‖H i j‖^2
   have hc : 0<c := mul_pos (Real.rpow_pos_of_pos (ha j) u) (sq_pos_of_pos (norm_pos_iff.mpr hne))
   intro b
@@ -310,27 +310,27 @@ namespace OMA.S_mo_321552
 open Matrix Set
 open scoped ComplexOrder
 variable {𝕜 : Type} [RCLike 𝕜] {n : ℕ}
-lemma escaping_chart (a : Fin n → ℝ) (ha : ∀ i,0<a i)
+lemma Z (a : Fin n → ℝ) (ha : ∀ i,0<a i)
     (B : Mat 𝕜 n) (hB : B.PosDef) (hn : ¬Commute (diagR 𝕜 a) B) (u : ℝ) (q : ℕ) (hq : 0<q) :
     ∀ K : Set (Mat 𝕜 n), IsCompact K →
       ∃ X : Mat 𝕜 n, Word (diagR 𝕜 a) B u (2/(q:ℝ)) X ∧ X∉K := by
-  obtain ⟨H,hr,hH,hpow⟩ := root_word B hB q hq
-  have hnc : ¬Commute (diagR 𝕜 a) H := fun h => hn (hpow ▸ h.pow_right q)
-  obtain ⟨i,j,hij,hne⟩ := unequal_entry a H hH hnc
+  obtain ⟨H,hr,hH,q7⟩ := q6 B hB q hq
+  have hnc : ¬Commute (diagR 𝕜 a) H := fun h => hn (q7 ▸ h.pow_right q)
+  obtain ⟨i,j,q4,hne⟩ := q1 a H hH hnc
   have hr' : powerRel B ((2/(q:ℝ))/2) H := by convert hr using 1; ring
   intro K hK
   let F : Mat 𝕜 n → ℝ := fun X => RCLike.re (X i i)
   have hF : Continuous F := by dsimp [F]; fun_prop
   obtain ⟨b,hb⟩ := (hK.image hF).bddAbove
-  obtain ⟨X,hX,hval⟩ := escape_family a ha B H u (2/(q:ℝ)) hr' hH i j hij hne b
-  exact ⟨X,hX,fun hx => (not_lt_of_ge (hb (mem_image_of_mem F hx))) hval⟩
+  obtain ⟨X,hX,q13⟩ := q2 a ha B H u (2/(q:ℝ)) hr' hH i j q4 hne b
+  exact ⟨X,hX,fun hx => (not_lt_of_ge (hb (mem_image_of_mem F hx))) q13⟩
 end OMA.S_mo_321552
 
 namespace OMA.S_mo_321552
 open Matrix Unitary Set
 open scoped ComplexOrder
 variable {𝕜 : Type} [RCLike 𝕜] {n : ℕ}
-lemma escaping_pair (A B : Mat 𝕜 n) (ha : A.PosDef) (hb : B.PosDef) (hn : ¬Commute A B)
+lemma L (A B : Mat 𝕜 n) (ha : A.PosDef) (hb : B.PosDef) (hn : ¬Commute A B)
     (u : ℝ) (q : ℕ) (hq : 0<q) (S : Set (Mat 𝕜 n)) (hS : IsCompact S) :
     ∃ X, Word A B u (2/(q:ℝ)) X ∧ X∉S := by
   let U := ha.1.eigenvectorUnitary
@@ -343,50 +343,50 @@ lemma escaping_pair (A B : Mat 𝕜 n) (ha : A.PosDef) (hb : B.PosDef) (hn : ¬C
     change ((U:Mat 𝕜 n)ᴴ*B*(U:Mat 𝕜 n)).PosDef
     exact hb.conjTranspose_mul_mul_same (Matrix.mulVec_injective_of_isUnit Unitary.isUnit_coe)
   have hn' : ¬Commute (diagR 𝕜 a) C := fun h => hn (hA ▸ hB ▸ h.map F)
-  have hcont : Continuous (F.symm : Mat 𝕜 n → Mat 𝕜 n) :=
+  have q5 : Continuous (F.symm : Mat 𝕜 n → Mat 𝕜 n) :=
     (continuous_const.mul continuous_id).mul continuous_const
-  obtain ⟨Y,hY,hs⟩ := escaping_chart a (fun i => ha.eigenvalues_pos i) C hc hn' u q hq
-    (F.symm '' S) (hS.image hcont)
+  obtain ⟨Y,hY,hs⟩ := Z a (fun i => ha.eigenvalues_pos i) C hc hn' u q hq
+    (F.symm '' S) (hS.image q5)
   refine ⟨F Y,?_,?_⟩
   · rw [hA,hB]
-    exact word_conjugate hY U
+    exact r hY U
   · intro h
     exact hs ⟨F Y,h,F.symm_apply_apply Y⟩
-lemma compact_iff_pair (A B : Mat 𝕜 n) (ha : A.PosDef) (hb : B.PosDef) :
+lemma R (A B : Mat 𝕜 n) (ha : A.PosDef) (hb : B.PosDef) :
     IsCompact (spanSet A B) ↔ Commute A B := by
   constructor
   · intro h
     by_contra hn
-    obtain ⟨X,hw,hout⟩ := escaping_pair A B ha hb hn (1/2) 4 (by decide) _ h
-    apply hout
+    obtain ⟨X,hw,q18⟩ := L A B ha hb hn (1/2) 4 (by decide) _ h
+    apply q18
     exact ⟨1/2,2/(4:ℝ),by norm_num,by norm_num,by norm_num,hw⟩
   · intro h
-    obtain ⟨U,a,b,h₁,h₂,hA,hB⟩ := simultaneous_diagonal A B ha hb h
+    obtain ⟨U,a,b,h₁,h₂,hA,hB⟩ := J A B ha hb h
     rw [hA,hB]
-    exact (compact_conjugate_iff U (diagR 𝕜 a) (diagR 𝕜 b)).2 (commuting_compact h₁ h₂)
+    exact (G U (diagR 𝕜 a) (diagR 𝕜 b)).2 (Q h₁ h₂)
 end OMA.S_mo_321552
 
 namespace OMA.S_mo_321552
 open Matrix Set
-private def evalFive {𝕜 : Type} [RCLike 𝕜] (M : Mat 𝕜 5) : ℝ :=
+def o {𝕜 : Type} [RCLike 𝕜] (M : Mat 𝕜 5) : ℝ :=
   9*RCLike.re (M 0 0)-30*RCLike.re (M 1 1)+37*RCLike.re (M 2 2)
     -20*RCLike.re (M 3 3)+4*RCLike.re (M 4 4)
 
-private lemma evalFive_linear (𝕜 : Type) [RCLike 𝕜] :
-    IsLinearMap ℝ (evalFive (𝕜:=𝕜)) := by
+lemma T (𝕜 : Type) [RCLike 𝕜] :
+    IsLinearMap ℝ (o (𝕜:=𝕜)) := by
   constructor
   · intro A B
-    simp only [evalFive,Matrix.add_apply,map_add]
+    simp only [o,Matrix.add_apply,map_add]
     ring
   · intro c A
-    simp only [evalFive,Matrix.smul_apply,RCLike.smul_re,smul_eq_mul]
+    simp only [o,Matrix.smul_apply,RCLike.smul_re,smul_eq_mul]
     ring
 
-private lemma evalFive_diag (𝕜 : Type) [RCLike 𝕜] (d : Fin 5 → ℝ) :
-    evalFive (diagR 𝕜 d) = 9*d 0-30*d 1+37*d 2-20*d 3+4*d 4 := by
-  simp [evalFive,diagR]
+lemma N (𝕜 : Type) [RCLike 𝕜] (d : Fin 5 → ℝ) :
+    o (diagR 𝕜 d) = 9*d 0-30*d 1+37*d 2-20*d 3+4*d 4 := by
+  simp [o,diagR]
 
-private lemma evalFive_sqrt :
+lemma q3 :
     9-30*Real.sqrt (3/2)+37*Real.sqrt (5/2)-20*Real.sqrt (9/2)+4*Real.sqrt (17/2)<0 := by
   have h₁ : 122474/100000 ≤ Real.sqrt (3/2) := by
     apply Real.le_sqrt_of_sq_le; norm_num
@@ -398,7 +398,7 @@ private lemma evalFive_sqrt :
     apply Real.sqrt_le_iff.mpr; norm_num
   linarith
 
-lemma augmented_midpoint (𝕜 : Type) [RCLike 𝕜] :
+lemma P (𝕜 : Type) [RCLike 𝕜] :
     let A := diagR 𝕜 (fun _ : Fin 5 => 1)
     let B := diagR 𝕜 (fun i : Fin 5 => (2:ℝ)^i.val)
     let Y := diagR 𝕜 (fun i : Fin 5 => Real.sqrt ((1+(2:ℝ)^i.val)/2))
@@ -410,33 +410,33 @@ lemma augmented_midpoint (𝕜 : Type) [RCLike 𝕜] :
   · refine ⟨1,d,hd,?_,?_⟩
     · simp only [OneMemClass.coe_one,conjTranspose_one,one_mul,mul_one]
       ext i j
-      by_cases hij : i=j
+      by_cases q4 : i=j
       · subst j
         simp [d,diagR,Algebra.smul_def,div_eq_mul_inv,add_mul,mul_comm]
-      · simp [diagR,hij]
+      · simp [diagR,q4]
     · simp [d,Real.sqrt_eq_rpow]
-  · have hset : spanSet (diagR 𝕜 (fun _ : Fin 5 => 1))
-          (diagR 𝕜 (fun i : Fin 5 => (2:ℝ)^i.val)) ⊆ {X | 0 ≤ evalFive X} := by
-      rw [commuting_span (fun _ => zero_lt_one) (fun _ => by positivity)]
+  · have q16 : spanSet (diagR 𝕜 (fun _ : Fin 5 => 1))
+          (diagR 𝕜 (fun i : Fin 5 => (2:ℝ)^i.val)) ⊆ {X | 0 ≤ o X} := by
+      rw [z (fun _ => zero_lt_one) (fun _ => by positivity)]
       rintro X ⟨t,_,rfl⟩
-      change 0 ≤ evalFive _
-      rw [evalFive_diag]
+      change 0 ≤ o _
+      rw [N]
       simp only [Real.one_rpow,one_mul,← Real.rpow_pow_comm (by norm_num : (0:ℝ)≤2)]
       let x : ℝ := (2:ℝ)^(1-t)
       change 0 ≤ 9*x^0-30*x^1+37*x^2-20*x^3+4*x^4
       nlinarith [sq_nonneg (3-5*x+2*x^2)]
-    have hsep := convexHull_min hset (convex_halfSpace_ge (evalFive_linear 𝕜) 0)
+    have q17 := convexHull_min q16 (convex_halfSpace_ge (T 𝕜) 0)
     intro hm
-    have hh := hsep hm
-    change 0 ≤ evalFive _ at hh
-    rw [evalFive_diag] at hh
-    have hbad := evalFive_sqrt
-    norm_num [Fin.reduceFinMk] at hh hbad
-    exact (not_lt_of_ge hh) hbad
+    have hh := q17 hm
+    change 0 ≤ o _ at hh
+    rw [N] at hh
+    have q9 := q3
+    norm_num [Fin.reduceFinMk] at hh q9
+    exact (not_lt_of_ge hh) q9
 end OMA.S_mo_321552
 
 open OMA.S_mo_321552
 theorem OMA.solution : type_of% @OMA.S_mo_321552.main := by
-  refine ⟨fun _ _ _ A B ha hb => ⟨compact_iff_pair A B ha hb,escaping_pair A B ha hb⟩,?_,augmented_midpoint⟩
+  refine ⟨fun _ _ _ A B ha hb => ⟨R A B ha hb,L A B ha hb⟩,?_,P⟩
   intro K _ m a b ha hb
-  exact commuting_span ha hb
+  exact z ha hb

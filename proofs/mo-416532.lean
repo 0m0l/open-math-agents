@@ -1,19 +1,20 @@
 import OMAStatements.S_mo_416532
 import Mathlib
+open Finset
 
 open OMA.S_mo_416532
 
 theorem mo416532_symm (g : ℤ → ℕ) (hg : ∀ x, g (-x) = g x) : ∀ R : ℕ,
-    ∑ x ∈ Finset.Icc (-(R : ℤ)) R, g x = g 0 + 2 * ∑ k ∈ Finset.Icc 1 R, g k := by
+    ∑ x ∈ Icc (-(R : ℤ)) R, g x = g 0 + 2 * ∑ k ∈ Icc 1 R, g k := by
   intro R
   induction R with
   | zero => simp
   | succ R ih =>
-    have e : Finset.Icc (-((R + 1 : ℕ) : ℤ)) ((R + 1 : ℕ) : ℤ) =
-        insert (-((R + 1 : ℕ) : ℤ)) (insert ((R + 1 : ℕ) : ℤ) (Finset.Icc (-(R : ℤ)) R)) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; push_cast; omega
-    rw [e, Finset.sum_insert (by simp; omega), Finset.sum_insert (by simp), ih,
-      Finset.sum_Icc_succ_top (by omega), hg]
+    have e : Icc (-((R + 1 : ℕ) : ℤ)) ((R + 1 : ℕ) : ℤ) =
+        insert (-((R + 1 : ℕ) : ℤ)) (insert ((R + 1 : ℕ) : ℤ) (Icc (-(R : ℤ)) R)) := by
+      ext x; simp; push_cast; omega
+    rw [e, sum_insert (by simp; omega), sum_insert (by simp), ih,
+      sum_Icc_succ_top (by omega), hg]
     ring
 
 theorem mo416532_abs (x : ℤ) (n : ℕ) : x.natAbs ≤ n ↔ (-(n : ℤ) ≤ x ∧ x ≤ n) := by omega
@@ -43,41 +44,36 @@ theorem OMA.solution : type_of% @OMA.S_mo_416532.main := by
       have h0 : 0 ≤ r ^ 2 - (x : ℝ) ^ 2 := by linarith
       rw [← mo416532_floor _ (Real.sqrt_nonneg _) y, Real.le_sqrt (abs_nonneg _), sq_abs] at h2
       all_goals linarith
-  let F : Finset (ℤ × ℤ) := (Finset.Icc (-(R : ℤ)) R).biUnion
-    (fun x => (Finset.Icc (-(M x : ℤ)) (M x)).image (fun y => (x, y)))
+  let F : Finset (ℤ × ℤ) := (Icc (-(R : ℤ)) R).biUnion
+    (fun x => (Icc (-(M x : ℤ)) (M x)).image (fun y => (x, y)))
   have hS : {p : ℤ × ℤ | (p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2 ≤ r ^ 2} = ↑F := by
     ext ⟨x, y⟩
-    simp only [Set.mem_ofPred_eq, Finset.mem_coe, F, Finset.mem_biUnion, Finset.mem_image,
-      Finset.mem_Icc, Prod.mk.injEq, hmem]
-    constructor
-    · rintro ⟨h1, h2⟩; exact ⟨x, h1, y, h2, rfl, rfl⟩
-    · rintro ⟨a, h1, b, h2, rfl, rfl⟩; exact ⟨h1, h2⟩
+    simp [F, hmem, and_comm, and_left_comm, and_assoc]
   rw [hS, Set.ncard_coe_finset]
-  have hcard : F.card = ∑ x ∈ Finset.Icc (-(R : ℤ)) R, (2 * M x + 1) := by
-    rw [Finset.card_biUnion]
-    · refine Finset.sum_congr rfl (fun x _ => ?_)
-      rw [Finset.card_image_of_injective _ (Prod.mk_right_injective x), Int.card_Icc]
+  have hcard : F.card = ∑ x ∈ Icc (-(R : ℤ)) R, (2 * M x + 1) := by
+    rw [card_biUnion]
+    · refine sum_congr rfl (fun x _ => ?_)
+      rw [card_image_of_injective _ (Prod.mk_right_injective x), Int.card_Icc]
       omega
     · intro x _ x' _ hxx'
       simp only [Function.onFun]
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro p hp hp'
-      simp only [Finset.mem_image] at hp hp'
+      simp at hp hp'
       obtain ⟨_, _, rfl⟩ := hp
       obtain ⟨_, _, h⟩ := hp'
       exact hxx' (congrArg Prod.fst h).symm
   have hsymm : ∀ x, 2 * M (-x) + 1 = 2 * M x + 1 := by
-    intro x; simp only [M, Int.cast_neg, neg_sq]
+    intro x; simp [M, neg_sq]
   have hM0 : M 0 = R := by
-    simp only [M, Int.cast_zero]
-    rw [show r ^ 2 - (0 : ℝ) ^ 2 = r ^ 2 by ring, Real.sqrt_sq hr]
+    simp [M, R, Real.sqrt_sq hr]
   rw [hcard, mo416532_symm (fun x => 2 * M x + 1) hsymm R, hM0]
-  have hfl : ∀ k ∈ Finset.Icc 1 R, ⌊Real.sqrt (r ^ 2 - (k : ℝ) ^ 2)⌋ = ((M k : ℕ) : ℤ) := by
+  have hfl : ∀ k ∈ Icc 1 R, ⌊Real.sqrt (r ^ 2 - (k : ℝ) ^ 2)⌋ = ((M k : ℕ) : ℤ) := by
     intro k _
-    simp only [M, Int.cast_natCast]
+    simp [M]
     exact (Int.natCast_floor_eq_floor (Real.sqrt_nonneg _)).symm
-  rw [Finset.sum_congr rfl hfl]
+  rw [sum_congr rfl hfl]
   push_cast
-  rw [Finset.sum_add_distrib, Finset.sum_const, Nat.card_Icc, ← Finset.mul_sum]
-  simp only [nsmul_eq_mul, Nat.add_sub_cancel, mul_one]
+  rw [sum_add_distrib, sum_const, Nat.card_Icc, ← mul_sum]
+  simp
   ring

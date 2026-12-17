@@ -65,12 +65,8 @@ private theorem allRows {m d : ℕ} (T : V →ₗ[K] V) (x : Fin m → V)
   rw [LinearMap.mem_ker, funext_iff]
   apply forall_congr'
   intro i
-  cases hi : e i with
-  | none => simp [hi, rowHolds, blockSystem, LinearMap.pi_apply]
-  | some a =>
-    simp only [hi, rowHolds, blockSystem, LinearMap.pi_apply, LinearMap.sub_apply,
-      LinearMap.sum_apply, LinearMap.smul_apply, Pi.zero_apply, sub_eq_zero]
-    exact eq_comm
+  cases hi : e i <;> simp [hi, rowHolds, blockSystem, sub_eq_zero]
+  exact eq_comm
 
 private theorem tupleCount [Fintype K] [FiniteDimensional K V] (T : V →ₗ[K] V) (m d : ℕ) :
     (Nat.card {x : Fin m → V // LinearIndependent K (fun i => column T m d i x)} : ℤ) =
@@ -108,30 +104,17 @@ private theorem tupleCount [Fintype K] [FiniteDimensional K V] (T : V →ₗ[K] 
 private def iterates (T : V →ₗ[K] V) {m : ℕ} (d : ℕ) (x : Fin m → V)
     (p : Fin d × Fin m) := (T ^ p.1.val) (x p.2)
 
-private theorem imageSpan (T : V →ₗ[K] V) {m d : ℕ} (x : Fin m → V) (t : Fin d) :
-    (Submodule.span K (Set.range x)).map (T ^ t.val) =
-      Submodule.span K (Set.range (fun j => iterates T d x (t,j))) := by
-  rw [Submodule.map_span, ← Set.range_comp]
-  rfl
-
 private theorem spanIterates (T : V →ₗ[K] V) {m d : ℕ} (x : Fin m → V) :
     (⨆ t : Fin d, (Submodule.span K (Set.range x)).map (T ^ t.val)) =
       Submodule.span K (Set.range (iterates T d x)) := by
-  simp_rw [imageSpan]
-  apply le_antisymm
-  · refine iSup_le fun t => Submodule.span_mono ?_
-    rintro y ⟨j, rfl⟩
-    exact ⟨(t,j), rfl⟩
-  · apply Submodule.span_le.mpr
-    rintro y ⟨⟨t,j⟩, rfl⟩
-    exact (le_iSup (fun t : Fin d =>
-      Submodule.span K (Set.range (fun j => iterates T d x (t,j)))) t)
-        (Submodule.subset_span ⟨j, rfl⟩)
+  simp_rw [Submodule.map_span, ← Set.range_comp]
+  simp only [Submodule.span_range_eq_iSup, iSup_prod]
+  rfl
 
 private theorem independentBlocks (T : V →ₗ[K] V) {m d : ℕ} (x : Fin m → V)
     (h : LinearIndependent K (iterates T d x)) :
     iSupIndep (fun t : Fin d => (Submodule.span K (Set.range x)).map (T ^ t.val)) := by
-  simp_rw [imageSpan]
+  simp_rw [Submodule.map_span, ← Set.range_comp]
   intro t
   let s : Set (Fin d × Fin m) := {p | p.1 = t}
   apply (h.disjoint_span_image (s := s) (t := sᶜ) disjoint_compl_right).mono
@@ -175,9 +158,7 @@ private noncomputable def spaceTuples {m : ℕ} (W : Submodule K V) [FiniteDimen
   apply Equiv.ofBijective f
   constructor
   · intro b c h
-    apply Subtype.ext
-    funext j
-    apply Subtype.ext
+    ext j
     exact congrFun (congrArg Subtype.val h) j
   · intro x
     have hx (j) : x.val j ∈ W := by
