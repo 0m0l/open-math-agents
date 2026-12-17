@@ -5,75 +5,29 @@ namespace OMA.P_oeis_a166103
 
 open OMA.S_oeis_a166103
 
+-- Changes vs. the previous version: removed `dvd_a166100_iff_dvd_D`, `dvd_a166100_of_mod4_eq_one`
+-- and `exists_sqfree_mul_sq` (replaced by Mathlib's `Nat.sq_mul_squarefree_of_pos`); added `sr`,
+-- `refl_dvd`, `Jrefl` and `key`; proofs rewritten (statements unchanged) of `sum_jacobiSym_prime`
+-- (now via `quadraticChar_sum_zero`), `prime_dvd_D_prime` (now via
+-- `FiniteField.sum_pow_lt_card_sub_one`) and `prove_a166102`.
+
 /-- Weighted Jacobi character sum `D(k) = ∑_{i=0}^{k-1} J(i, k) * i`. -/
 private def D (k : ℕ) : ℤ :=
   ∑ i ∈ Finset.range k, jacobiSym (i : ℤ) k * (i : ℤ)
+
+/-- Summing a function on `ZMod p` over `range p` is summing over all of `ZMod p`. -/
+private lemma sr {M : Type*} [AddCommMonoid M] {p : ℕ} [NeZero p] (f : ZMod p → M) :
+    ∑ i ∈ Finset.range p, f i = ∑ x, f x :=
+  Finset.sum_nbij' (↑) ZMod.val (by simp) (by simp [ZMod.val_lt])
+    (fun i hi => ZMod.val_cast_of_lt (by simpa using hi)) (fun x _ => ZMod.natCast_zmod_val x)
+    (fun _ _ => rfl)
 
 /-- For any odd prime `p`, the Legendre sum `∑_{i=0}^{p-1} J(i, p) = 0`. -/
 private lemma sum_jacobiSym_prime (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) :
     ∑ i ∈ Finset.range p, jacobiSym (i : ℤ) p = 0 := by
   have : Fact p.Prime := ⟨hp⟩
-  -- Pick a quadratic nonresidue `a` mod `p` (`∃ a : ZMod p, ¬ IsSquare a`, since `p ≠ 2`)!
-  have hnon : ∃ a : ℕ, a < p ∧ jacobiSym (a : ℤ) p = -1 := by
-    obtain ⟨u, hu⟩ := FiniteField.exists_nonsquare (ZMod.ringChar_zmod_n p ▸ hp2)
-    refine ⟨u.val, u.val_lt, ?_⟩
-    rw [← jacobiSym.legendreSym.to_jacobiSym]
-    have hcast : ((u.val : ℤ) : ZMod p) = u := by simp
-    have hns : ¬ IsSquare ((u.val : ℤ) : ZMod p) := by rwa [hcast]
-    exact (legendreSym.eq_neg_one_iff p).mpr hns
-  obtain ⟨a, ha_lt, ha_neg⟩ := hnon
-  have hcop : Nat.Coprime a p := by
-    refine (hp.coprime_iff_not_dvd.mpr fun hpa => ?_).symm
-    have hz : jacobiSym (a : ℤ) p = 0 := by
-      rw [jacobiSym.eq_zero_iff]
-      refine ⟨hp.ne_zero, fun h1 => hp.not_dvd_one ?_⟩
-      have hd : p ∣ (a : ℤ).gcd p := Nat.dvd_gcd (by simpa [Int.natAbs] using hpa) (dvd_refl p)
-      rwa [h1] at hd
-    omega
-  have hbij : ∑ i ∈ Finset.range p, jacobiSym (i : ℤ) p =
-      ∑ i ∈ Finset.range p, jacobiSym (((a * i) % p : ℕ) : ℤ) p := by
-    refine (Finset.sum_bij (fun i _ => (a * i) % p) ?_ ?_ ?_ ?_).symm
-    · intro i _; exact Finset.mem_range.mpr (Nat.mod_lt _ hp.pos)
-    · intro i1 h1 i2 h2 heq
-      have h1' := Finset.mem_range.mp h1
-      have h2' := Finset.mem_range.mp h2
-      have hmod : (a * i1 : ZMod p) = (a * i2 : ZMod p) := by
-        have := congr_arg (fun x : ℕ => (x : ZMod p)) heq
-        simpa [ZMod.natCast_mod] using this
-      have ha_ne : (a : ZMod p) ≠ 0 := by
-        intro h0
-        have hd : p ∣ a := (ZMod.natCast_eq_zero_iff a p).mp h0
-        have := Nat.dvd_gcd hd (dvd_refl p)
-        rw [hcop.gcd_eq_one] at this
-        exact hp.not_dvd_one this
-      have hi : (i1 : ZMod p) = (i2 : ZMod p) := mul_left_cancel₀ ha_ne hmod
-      have hval := congr_arg ZMod.val hi
-      rwa [ZMod.val_natCast_of_lt h1', ZMod.val_natCast_of_lt h2'] at hval
-    · intro r hr
-      have hr' := Finset.mem_range.mp hr
-      have ha_ne : (a : ZMod p) ≠ 0 := by
-        intro h0
-        have hd : p ∣ a := (ZMod.natCast_eq_zero_iff a p).mp h0
-        have := Nat.dvd_gcd hd (dvd_refl p)
-        rw [hcop.gcd_eq_one] at this
-        exact hp.not_dvd_one this
-      let x : ZMod p := (a : ZMod p)⁻¹ * (r : ZMod p)
-      refine ⟨x.val, Finset.mem_range.mpr x.val_lt, ?_⟩
-      have hmul : ((a * x.val : ℕ) : ZMod p) = (r : ZMod p) := by
-        push_cast; simp [x, mul_inv_cancel_left₀ ha_ne]
-      have hval := congr_arg ZMod.val hmul
-      rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hr'] at hval
-      exact hval
-    · intro _ _; rfl
-  have hneg : ∑ i ∈ Finset.range p, jacobiSym (((a * i) % p : ℕ) : ℤ) p =
-      -(∑ i ∈ Finset.range p, jacobiSym (i : ℤ) p) := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    have hmod : (((a * i) % p : ℕ) : ℤ) = ((a * i : ℕ) : ℤ) % (p : ℤ) := by
-      rw [Int.natCast_emod]
-    rw [hmod, ← jacobiSym.mod_left, Nat.cast_mul, jacobiSym.mul_left, ha_neg]
-    ring
-  linarith
+  simp_rw [← jacobiSym.legendreSym.to_jacobiSym, legendreSym, Int.cast_natCast]
+  exact (sr (quadraticChar (ZMod p) ·)).trans (quadraticChar_sum_zero (by rwa [ZMod.ringChar_zmod_n]))
 
 /-- For any odd `k` divisible by a prime `p` with `p ∤ (k / p)` (i.e., `k` is non-square / has an
 odd-multiplicity prime factor), `∑_{i=0}^{k-1} J(i, k) = 0`. -/
@@ -306,45 +260,7 @@ private lemma prime_dvd_D_prime (p : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) :
     obtain ⟨t, rfl⟩ := hp_odd
     omega
   rw [Finset.sum_congr rfl hterm]
-  -- `∑_{x : ZMod p} x^e = 0` for `1 ≤ e < p - 1`!
-  have hsum_zmod : ∑ i ∈ Finset.range p, (i : ZMod p) ^ ((p + 1) / 2) =
-      ∑ x : ZMod p, x ^ ((p + 1) / 2) := by
-    refine Finset.sum_bij (fun i _ => (i : ZMod p)) ?_ ?_ ?_ ?_
-    · intro _ _; exact Finset.mem_univ _
-    · intro i1 h1 i2 h2 heq
-      have h1' := Finset.mem_range.mp h1
-      have h2' := Finset.mem_range.mp h2
-      have hv := congr_arg ZMod.val heq
-      rwa [ZMod.val_natCast_of_lt h1', ZMod.val_natCast_of_lt h2'] at hv
-    · intro x _; exact ⟨x.val, Finset.mem_range.mpr x.val_lt, ZMod.natCast_zmod_val x⟩
-    · intro _ _; rfl
-  rw [hsum_zmod]
-  -- Pick a generator `g : (ZMod p)ˣ` with `orderOf g = p - 1`, so `g^e ≠ 1`!
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
-  have hord : orderOf g = p - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card, ZMod.card_units]
-  set e := (p + 1) / 2
-  have he_pos : 1 ≤ e := by omega
-  have he_lt : e < p - 1 := by omega
-  have hge_ne : (g : ZMod p) ^ e ≠ 1 := by
-    intro h1
-    have hu : g ^ e = 1 := Units.ext (by simpa using h1)
-    have hdvd : orderOf g ∣ e := orderOf_dvd_of_pow_eq_one hu
-    rw [hord] at hdvd
-    have := Nat.le_of_dvd (by omega) hdvd
-    omega
-  have hshift : (g : ZMod p) ^ e * ∑ x : ZMod p, x ^ e = ∑ x : ZMod p, x ^ e := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_bij (fun x _ => (g : ZMod p) * x) ?_ ?_ ?_ ?_
-    · intro _ _; exact Finset.mem_univ _
-    · intro x1 _ x2 _ heq; exact Units.mul_right_inj g |>.mp heq
-    · intro y _
-      refine ⟨(g⁻¹ : (ZMod p)ˣ) * y, Finset.mem_univ _, ?_⟩
-      rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
-    · intro x _; rw [mul_pow]
-  have hzero : ((g : ZMod p) ^ e - 1) * ∑ x : ZMod p, x ^ e = 0 := by
-    rw [sub_mul, one_mul, hshift, sub_self]
-  exact (mul_eq_zero.mp hzero).resolve_left (sub_ne_zero.mpr hge_ne)
+  exact (sr (· ^ ((p + 1) / 2))).trans (FiniteField.sum_pow_lt_card_sub_one (ZMod p) _ (by rw [ZMod.card]; omega))
 
 /-- For any composite odd squarefree `d`, `d ∣ D(d)`. -/
 private lemma sqfree_composite_dvd_D (d : ℕ) (hd_odd : Odd d) (hd_sf : Squarefree d)
@@ -482,176 +398,49 @@ private lemma sqfree_composite_dvd_D (d : ℕ) (hd_odd : Odd d) (hd_sf : Squaref
       ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors h1)
         (Nat.prime_of_mem_primeFactors h2)).mpr hne).gcd_eq_one)
 
-/-- Relating `a166100 ((k - 1) / 2)` divisibility by `k` to `k ∣ D(k)` for odd `k ≡ 3 (mod 4)`. -/
-private lemma dvd_a166100_iff_dvd_D (k : ℕ) (hk : Odd k) (hk3 : k % 4 = 3) :
-    k ∣ a166100 ((k - 1) / 2) ↔ (k : ℤ) ∣ D k := by
-  have hk_eq : 2 * ((k - 1) / 2) + 1 = k := by obtain ⟨t, rfl⟩ := hk; omega
-  have hk_ge3 : 3 ≤ k := by omega
-  dsimp [a166100]
-  rw [hk_eq]
-  set P : ℕ := ∑ i ∈ (Finset.Icc 1 k).filter (fun (i : ℕ) => jacobiSym (i : ℤ) k = 1), i
-  set M : ℕ := ∑ i ∈ (Finset.Icc 1 k).filter (fun (i : ℕ) => jacobiSym (i : ℤ) k = -1), i
-  -- `J(k, k) = 0` and `J(0, k) = 0` since `k ≥ 3`.
-  have hJk : jacobiSym (k : ℤ) k = 0 := by
-    rw [jacobiSym.eq_zero_iff]; refine ⟨by omega, ?_⟩; simp; omega
-  have hJ0 : jacobiSym (0 : ℤ) k = 0 := jacobiSym.zero_left (by omega)
-  -- `D k = P - M`!
-  have hD_eq : D k = (P : ℤ) - (M : ℤ) := by
-    dsimp [D, P, M]
-    have hsplit_range : ∑ i ∈ Finset.range k, jacobiSym (i : ℤ) k * (i : ℤ) =
-        ∑ i ∈ Finset.Icc 1 k, jacobiSym (i : ℤ) k * (i : ℤ) := by
-      have h1 : Finset.range k = insert 0 (Finset.Ico 1 k) := by
-        ext i; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
-      have h2 : Finset.Icc 1 k = insert k (Finset.Ico 1 k) := by
-        ext i; simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_Ico]; omega
-      rw [h1, h2, Finset.sum_insert (by simp), Finset.sum_insert (by simp)]
-      simp only [Nat.cast_zero, hJ0, hJk, zero_mul, zero_add]
-    rw [hsplit_range, Nat.cast_sum, Nat.cast_sum]
-    have hrew : ∀ i ∈ Finset.Icc 1 k,
-        jacobiSym (i : ℤ) k * (i : ℤ) =
-          (if jacobiSym (i : ℤ) k = 1 then (i : ℤ) else 0) -
-          (if jacobiSym (i : ℤ) k = -1 then (i : ℤ) else 0) := by
-      intro i _
-      rcases jacobiSym.trichotomy (i : ℤ) k with h0 | h1 | hm1
-      · rw [h0]; simp
-      · rw [h1]; simp
-      · rw [hm1]; simp
-    rw [Finset.sum_congr rfl hrew, Finset.sum_sub_distrib, ← Finset.sum_filter, ← Finset.sum_filter]
-  -- `P + M` is divisible by `k` (via pairing `i ↔ k - i` on units mod `k` and `2 ∣ φ(k)`)!
-  have hk_dvd_PM : k ∣ P + M := by
-    have hPM : P + M = ∑ i ∈ (Finset.Ico 1 k).filter (fun i => Nat.Coprime i k), i := by
-      dsimp [P, M]
-      have hdisj : Disjoint ((Finset.Icc 1 k).filter (fun (i : ℕ) => jacobiSym (i : ℤ) k = 1))
-          ((Finset.Icc 1 k).filter (fun (i : ℕ) => jacobiSym (i : ℤ) k = -1)) := by
-        rw [Finset.disjoint_left]; intro i h1 h2
-        simp only [Finset.mem_filter] at h1 h2; omega
-      rw [← Finset.sum_union hdisj]
-      refine Finset.sum_congr ?_ (fun _ _ => rfl)
-      ext i
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ico]
-      constructor
-      · rintro (⟨⟨hi1, hik⟩, hJ⟩ | ⟨⟨hi1, hik⟩, hJ⟩)
-        · have hne : i ≠ k := by rintro rfl; rw [hJk] at hJ; omega
-          have hcop : Nat.Coprime i k := by
-            by_contra hnc
-            have hz : jacobiSym (i : ℤ) k = 0 := by
-              rw [jacobiSym.eq_zero_iff]
-              exact ⟨by omega, by simpa [Int.gcd] using hnc⟩
-            omega
-          exact ⟨⟨hi1, by omega⟩, hcop⟩
-        · have hne : i ≠ k := by rintro rfl; rw [hJk] at hJ; omega
-          have hcop : Nat.Coprime i k := by
-            by_contra hnc
-            have hz : jacobiSym (i : ℤ) k = 0 := by
-              rw [jacobiSym.eq_zero_iff]
-              exact ⟨by omega, by simpa [Int.gcd] using hnc⟩
-            omega
-          exact ⟨⟨hi1, by omega⟩, hcop⟩
-      · rintro ⟨⟨hi1, hik⟩, hcop⟩
-        have hg : (i : ℤ).gcd k = 1 := by simpa [Int.gcd] using hcop.gcd_eq_one
-        rcases jacobiSym.eq_one_or_neg_one hg with h1 | hm1
-        · exact Or.inl ⟨⟨hi1, by omega⟩, h1⟩
-        · exact Or.inr ⟨⟨hi1, by omega⟩, hm1⟩
-    rw [hPM]
-    have hpair : 2 * ∑ i ∈ (Finset.Ico 1 k).filter (fun i => Nat.Coprime i k), i =
-        k * ((Finset.Ico 1 k).filter (fun i => Nat.Coprime i k)).card := by
-      have hrev : ∑ i ∈ (Finset.Ico 1 k).filter (fun i => Nat.Coprime i k), i =
-          ∑ i ∈ (Finset.Ico 1 k).filter (fun i => Nat.Coprime i k), (k - i) := by
-        refine Finset.sum_bij (fun i _ => k - i) ?_ ?_ ?_ ?_
-        · intro i hi
-          simp only [Finset.mem_filter, Finset.mem_Ico] at hi ⊢
-          refine ⟨⟨by omega, by omega⟩, ?_⟩
-          exact (Nat.coprime_self_sub_left (le_of_lt hi.1.2)).mpr hi.2
-        · intro i1 h1 i2 h2 heq
-          simp only [Finset.mem_filter, Finset.mem_Ico] at h1 h2; omega
-        · intro j hj
-          simp only [Finset.mem_filter, Finset.mem_Ico] at hj
-          refine ⟨k - j, ?_, by omega⟩
-          simp only [Finset.mem_filter, Finset.mem_Ico]
-          exact ⟨⟨by omega, by omega⟩, (Nat.coprime_self_sub_left (le_of_lt hj.1.2)).mpr hj.2⟩
-        · intro i hi; simp only [Finset.mem_filter, Finset.mem_Ico] at hi; omega
-      have h2 : 2 * ∑ i ∈ (Finset.Ico 1 k).filter (fun i => Nat.Coprime i k), i =
-          ∑ i ∈ (Finset.Ico 1 k).filter (fun i => Nat.Coprime i k), (i + (k - i)) := by
-        rw [two_mul, Finset.sum_add_distrib]
-        congr 1
-      rw [h2]
-      have hk_sum : ∑ i ∈ (Finset.Ico 1 k).filter (fun i => Nat.Coprime i k), (i + (k - i)) =
-          ∑ _i ∈ (Finset.Ico 1 k).filter (fun i => Nat.Coprime i k), k :=
-        Finset.sum_congr rfl (fun i hi => by
-          simp only [Finset.mem_filter, Finset.mem_Ico] at hi; omega)
-      rw [hk_sum, Finset.sum_const, smul_eq_mul, mul_comm]
-    have hcard_phi : ((Finset.Ico 1 k).filter (fun i => Nat.Coprime i k)).card = Nat.totient k := by
-      rw [Nat.totient_eq_card_coprime]
-      congr 1; ext i
-      simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_range]
-      constructor
-      · rintro ⟨⟨_, hik⟩, hcop⟩; exact ⟨hik, hcop.symm⟩
-      · rintro ⟨hik, hcop⟩
-        have hi0 : i ≠ 0 := by rintro rfl; simp at hcop; omega
-        exact ⟨⟨by omega, hik⟩, hcop.symm⟩
-    rw [hcard_phi] at hpair
-    obtain ⟨t, ht⟩ := Nat.totient_even (by omega : 2 < k)
-    rw [ht] at hpair
-    refine ⟨t, ?_⟩
-    linarith
-  -- Now `2 * P = (P + M) + D(k)` and `gcd(2, k) = 1`!
-  have h2P : 2 * (P : ℤ) = ((P + M : ℕ) : ℤ) + D k := by rw [hD_eq]; push_cast; ring
-  have hk_dvd_PM_Z : (k : ℤ) ∣ ((P + M : ℕ) : ℤ) := Int.ofNat_dvd.mpr hk_dvd_PM
-  have hcop2 : IsCoprime (k : ℤ) 2 := Int.isCoprime_iff_gcd_eq_one.mpr (by
-    simpa [Int.gcd] using (Nat.coprime_two_right.mpr hk).gcd_eq_one)
-  constructor
-  · intro hkP
-    have hkP_Z : (k : ℤ) ∣ (P : ℤ) := Int.ofNat_dvd.mpr hkP
-    have h2 : (k : ℤ) ∣ 2 * (P : ℤ) := dvd_mul_of_dvd_right hkP_Z 2
-    rw [h2P] at h2
-    exact (dvd_add_right hk_dvd_PM_Z).mp h2
-  · intro hkD
-    have h2 : (k : ℤ) ∣ 2 * (P : ℤ) := by rw [h2P]; exact dvd_add hk_dvd_PM_Z hkD
-    have hkP_Z : (k : ℤ) ∣ (P : ℤ) := hcop2.dvd_of_dvd_mul_left h2
-    exact Int.ofNat_dvd.mp hkP_Z
+/-- Reflection `i ↦ k - i` on `range (k + 1)`: if `f (k - i) = f i`, then
+`k ∣ 2 * ∑_{i ≤ k} f(i) * i`. -/
+private lemma refl_dvd (k : ℕ) (f : ℕ → ℤ) (h : ∀ i ≤ k, f (k - i) = f i) :
+    (k : ℤ) ∣ 2 * ∑ i ∈ Finset.range (k + 1), f i * i := by
+  have e := Finset.sum_range_reflect (fun i => f i * (i : ℤ)) (k + 1)
+  simp only [add_tsub_cancel_right] at e
+  refine ⟨∑ i ∈ Finset.range (k + 1), f i, ?_⟩
+  rw [two_mul]; nth_rw 2 [← e]
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have hi := Finset.mem_range.1 hi
+  rw [h i (by omega), Nat.cast_sub (by omega)]; ring
 
-/-- For odd `k ≡ 1 (mod 4)`, `k ∣ a166100 ((k - 1) / 2)` always holds by `i ↔ k - i` pairing! -/
-private lemma dvd_a166100_of_mod4_eq_one (k : ℕ) (hk : Odd k) (hk1 : k % 4 = 1) :
-    k ∣ a166100 ((k - 1) / 2) := by
-  by_cases h1 : k = 1
-  · subst h1; simp
-  have hk_eq : 2 * ((k - 1) / 2) + 1 = k := by obtain ⟨t, rfl⟩ := hk; omega
-  have hk_ge5 : 5 ≤ k := by omega
-  dsimp [a166100]
-  rw [hk_eq]
-  have hJk : jacobiSym (k : ℤ) k = 0 := by
-    rw [jacobiSym.eq_zero_iff]; refine ⟨by omega, ?_⟩; simp; omega
-  set S := (Finset.Icc 1 k).filter (fun (i : ℕ) => jacobiSym (i : ℤ) k = 1)
-  have hneg1 : jacobiSym (-1 : ℤ) k = 1 := by
-    rw [jacobiSym.at_neg_one hk]
-    simp [ZMod.χ₄_nat_one_mod_four hk1]
-  have hinv : ∀ i ∈ S, k - i ∈ S := by
-    intro i hi
-    simp only [S, Finset.mem_filter, Finset.mem_Icc] at hi ⊢
-    have hne : i ≠ k := by rintro rfl; rw [hJk] at hi; omega
-    refine ⟨⟨by omega, by omega⟩, ?_⟩
-    have hmod : ((k - i : ℕ) : ℤ) % (k : ℤ) = (- (i : ℤ)) % (k : ℤ) := by
-      have : ((k - i : ℕ) : ℤ) = (k : ℤ) - (i : ℤ) := by omega
-      rw [this, show (k : ℤ) - (i : ℤ) = -(i : ℤ) + (k : ℤ) by ring, Int.add_emod_right]
-    rw [jacobiSym.mod_left' hmod, show -(i : ℤ) = (-1 : ℤ) * (i : ℤ) by ring,
-      jacobiSym.mul_left, hneg1, one_mul, hi.2]
-  have hrev : ∑ i ∈ S, i = ∑ i ∈ S, (k - i) := by
-    refine Finset.sum_bij (fun i _ => k - i) ?_ ?_ ?_ ?_
-    · exact hinv
-    · intro i1 h1 i2 h2 heq
-      simp only [S, Finset.mem_filter, Finset.mem_Icc] at h1 h2; omega
-    · intro j hj
-      refine ⟨k - j, hinv j hj, ?_⟩
-      simp only [S, Finset.mem_filter, Finset.mem_Icc] at hj; omega
-    · intro i hi; simp only [S, Finset.mem_filter, Finset.mem_Icc] at hi; omega
-  have h2sum : 2 * ∑ i ∈ S, i = k * S.card := by
-    calc 2 * ∑ i ∈ S, i = ∑ i ∈ S, i + ∑ i ∈ S, (k - i) := by rw [two_mul, ← hrev]
-      _ = ∑ i ∈ S, (i + (k - i)) := (Finset.sum_add_distrib).symm
-      _ = ∑ _i ∈ S, k := Finset.sum_congr rfl (fun i hi => by
-            simp only [S, Finset.mem_filter, Finset.mem_Icc] at hi; omega)
-      _ = k * S.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-  have hdvd2 : k ∣ 2 * ∑ i ∈ S, i := ⟨S.card, h2sum⟩
-  exact (Nat.coprime_two_right.mpr hk).dvd_of_dvd_mul_left hdvd2
+/-- `J(k - i, k) = J(-1, k) * J(i, k)`. -/
+private lemma Jrefl (k i : ℕ) (h : i ≤ k) :
+    jacobiSym ((k - i : ℕ) : ℤ) k = jacobiSym (-1) k * jacobiSym i k := by
+  rw [← jacobiSym.mul_left]
+  exact jacobiSym.mod_left' (Int.modEq_iff_dvd.2 ⟨-1, by push_cast [h]; ring⟩)
+
+/-- For odd `k`, `k ∣ a166100 ((k - 1) / 2) ↔ k ∣ D(k)`, and `k ∣ D(k)` when `k ≡ 1 (mod 4)`. -/
+private lemma key (k : ℕ) (hk : Odd k) :
+    (k ∣ a166100 ((k - 1) / 2) ↔ (k : ℤ) ∣ D k) ∧ (k % 4 = 1 → (k : ℤ) ∣ D k) := by
+  have h2 : ∀ x : ℤ, (k : ℤ) ∣ 2 * x ↔ (k : ℤ) ∣ x := by
+    obtain ⟨t, rfl⟩ := hk
+    exact fun x => ⟨IsCoprime.dvd_of_dvd_mul_left ⟨1, -t, by push_cast; ring⟩, (·.mul_left 2)⟩
+  have hB : (k : ℤ) ∣ ∑ i ∈ Finset.range (k + 1), jacobiSym i k * i ↔ (k : ℤ) ∣ D k := by
+    rw [Finset.sum_range_succ, dvd_add_left (dvd_mul_left _ _), D]
+  refine ⟨?_, fun h1 => hB.1 ((h2 _).1 (refl_dvd k (jacobiSym · k) fun i hi => by
+    rw [Jrefl _ _ hi, jacobiSym.at_neg_one hk, ZMod.χ₄_nat_one_mod_four h1, one_mul]))⟩
+  have hA : (k : ℤ) ∣ ∑ i ∈ Finset.range (k + 1), jacobiSym i k ^ 2 * i :=
+    (h2 _).1 (refl_dvd k (jacobiSym · k ^ 2) fun i hi => by
+      rw [Jrefl _ _ hi, mul_pow, jacobiSym.sq_one (by simp), one_mul])
+  obtain ⟨t, rfl⟩ := hk
+  have hP : 2 * ((a166100 t : ℕ) : ℤ) = ∑ i ∈ Finset.range (2 * t + 1 + 1),
+      (jacobiSym i (2 * t + 1) ^ 2 * i + jacobiSym i (2 * t + 1) * i) := by
+    rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega),
+      Finset.Ico_add_one_right_eq_Icc, a166100, Nat.cast_sum, Finset.sum_filter, Finset.mul_sum]
+    simp only [Nat.cast_zero, mul_zero, add_zero, zero_add]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rcases jacobiSym.trichotomy i (2 * t + 1) with h | h | h <;> simp [h]
+    ring
+  rw [show (2 * t + 1 - 1) / 2 = t by omega, ← Int.natCast_dvd_natCast, ← h2, ← hB, hP,
+    Finset.sum_add_distrib, dvd_add_right hA]
 
 /-- Helper: `m^2 ∣ D (d * m^2)` for any odd squarefree `d ≥ 3` and odd `m ≥ 1`, and characterization
 for `d = 3`. -/
@@ -766,34 +555,6 @@ private lemma D_three_mul_sq (m : ℕ) (hm_odd : Odd m) :
             · exact Or.inr ⟨p, hp, hpm', hq6⟩
             · exact Or.inl ⟨hpm', hq6⟩
 
-/-- Squarefree-times-square decomposition of any positive integer `k`. -/
-private lemma exists_sqfree_mul_sq (k : ℕ) (hk : 0 < k) :
-    ∃ d m : ℕ, Squarefree d ∧ 1 ≤ m ∧ k = d * m ^ 2 := by
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    by_cases hsf : Squarefree k
-    · exact ⟨k, 1, hsf, le_rfl, by ring⟩
-    · rw [Squarefree] at hsf
-      push Not at hsf
-      obtain ⟨r, hr_dvd, hr_nu⟩ := hsf
-      have hr_gt1 : 1 < r := by
-        have hr_ne0 : r ≠ 0 := by rintro rfl; simp at hr_dvd; omega
-        have hr_ne1 : r ≠ 1 := fun h => hr_nu (h ▸ isUnit_one)
-        omega
-      obtain ⟨p, hp, hpr⟩ := Nat.exists_prime_and_dvd (by omega : r ≠ 1)
-      have hp2_dvd : p ^ 2 ∣ k := dvd_trans (by rw [sq]; exact mul_dvd_mul hpr hpr) hr_dvd
-      obtain ⟨k', hk'⟩ := hp2_dvd
-      have hk'_pos : 0 < k' := by
-        rcases eq_or_ne k' 0 with rfl | hne
-        · simp at hk'; omega
-        · omega
-      have hk'_lt : k' < k := by
-        have h4 : 4 ≤ p ^ 2 := by nlinarith [hp.two_le]
-        rw [hk']; nlinarith
-      obtain ⟨d, m', hdsf, hm'1, hdk'⟩ := ih k' hk'_lt hk'_pos
-      refine ⟨d, m' * p, hdsf, by nlinarith [hp.two_le], ?_⟩
-      rw [hk', hdk']; ring
-
 /-- For any odd squarefree `d ≡ 3 (mod 4)` with `d > 3`, `d * m^2 ∣ D (d * m^2)` for all odd `m`. -/
 private lemma dvd_D_of_sqfree_gt_three (d : ℕ) (hd_odd : Odd d) (hd_sf : Squarefree d)
     (hd_gt3 : 3 < d) :
@@ -862,20 +623,20 @@ lemma prove_a166102 :
       (¬ k ∣ a166100 ((k - 1) / 2) ↔ ∃ m : ℕ, IsA166104 m ∧ k = 3 * m ^ 2) := by
   intro k hk
   have hk_pos : 0 < k := by obtain ⟨t, rfl⟩ := hk; omega
+  rw [(key k hk).1]
   have hmod4 : k % 4 = 1 ∨ k % 4 = 3 := by obtain ⟨t, rfl⟩ := hk; omega
   rcases hmod4 with hk1 | hk3
-  · constructor
-    · intro hndvd
-      exact absurd (dvd_a166100_of_mod4_eq_one k hk hk1) hndvd
-    · rintro ⟨m, hm, rfl⟩
-      have hm_odd : Odd m := by
-        have hm2 : Odd (m ^ 2) := (Nat.odd_mul.mp hk).2
-        rw [sq] at hm2; exact (Nat.odd_mul.mp hm2).1
-      obtain ⟨t, rfl⟩ := hm_odd
-      have hsq : 3 * (2 * t + 1) ^ 2 = 4 * (3 * t ^ 2 + 3 * t) + 3 := by ring
-      omega
-  · rw [dvd_a166100_iff_dvd_D k hk hk3]
-    obtain ⟨d, m, hd_sf, hm1, rfl⟩ := exists_sqfree_mul_sq k hk_pos
+  · refine iff_of_false (· ((key k hk).2 hk1)) ?_
+    rintro ⟨m, hm, rfl⟩
+    have hm_odd : Odd m := by
+      have hm2 : Odd (m ^ 2) := (Nat.odd_mul.mp hk).2
+      rw [sq] at hm2; exact (Nat.odd_mul.mp hm2).1
+    obtain ⟨t, rfl⟩ := hm_odd
+    have hsq : 3 * (2 * t + 1) ^ 2 = 4 * (3 * t ^ 2 + 3 * t) + 3 := by ring
+    omega
+  · obtain ⟨d, m, -, hm1, hdm, hd_sf⟩ := Nat.sq_mul_squarefree_of_pos hk_pos
+    rw [mul_comm] at hdm
+    subst hdm
     have hd_odd : Odd d := (Nat.odd_mul.mp hk).1
     have hm_odd : Odd m := by
       have hm2 : Odd (m ^ 2) := (Nat.odd_mul.mp hk).2
