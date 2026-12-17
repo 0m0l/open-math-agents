@@ -1,202 +1,145 @@
 import OMAStatements.S_mo_259331
 import Mathlib
 
-/-!
-MathOverflow 259331. Write R = c / (2 n), so 0 < R < 1. The function 1 - R ^ k increases with k,
-the up-probability is at most 1 and the down-probability is at least 2 R for k ≥ 1, so one step of
-the killed kernel lowers 1 - R ^ k by at least (1 - R) R ^ k, which is at least delta times it.
-The kernel is linear with nonnegative weights, so the bound for the survival function follows by
-induction on time, and summing a geometric series gives the estimate for the truncated mean.
--/
-
-namespace OMA.MO259331
-
+namespace P259331
 open OMA.S_mo_259331
 
-variable {n : ℕ} {c : ℝ}
+lemma kernel_smul (n : ℕ) (c a : ℝ) (g : ℕ → ℝ) (k : ℕ) :
+    kernel n c (fun j => a * g j) k = a * kernel n c g k := by
+  unfold kernel
+  split_ifs <;> ring
 
-lemma r_pos (hn : 0 < n) (hc : 0 < c) : 0 < r n c := by
-  unfold r
-  positivity
-
-lemma r_lt_one (hn : 0 < n) (hc : 0 < c) (hc1 : c < 1) : r n c < 1 := by
-  unfold r
-  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  rw [div_lt_one (by positivity)]
-  linarith
-
-lemma frac_le_one (hn : 0 < n) {k : ℕ} (hk : k ≤ n) : (k : ℝ) / n ≤ 1 :=
-  (div_le_one (by exact_mod_cast hn)).2 (by exact_mod_cast hk)
-
-lemma up_nonneg (hn : 0 < n) (hc1 : c < 1) {k : ℕ} (hk : k ≤ n) : 0 ≤ up n c k := by
-  unfold up
-  have h1 := frac_le_one hn hk
-  exact mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hc1.le)
-
-lemma up_le_one (hn : 0 < n) (hc : 0 < c) (hc1 : c < 1) {k : ℕ} (hk : k ≤ n) :
-    up n c k ≤ 1 := by
-  unfold up
-  have h1 := frac_le_one hn hk
-  have h0 : (0 : ℝ) ≤ (k : ℝ) / n := by positivity
-  have h2 : 0 ≤ 1 - c := sub_nonneg.2 hc1.le
-  have h3 : 0 ≤ 1 - (k : ℝ) / n := sub_nonneg.2 h1
-  nlinarith [mul_nonneg h0 hc.le, mul_nonneg h3 h2]
-
-lemma two_r_le_down (hn : 0 < n) (hc : 0 < c) {k : ℕ} (hk : 1 ≤ k) :
-    2 * r n c ≤ down n c k := by
-  unfold r down
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have e : 2 * (c / (2 * (n : ℝ))) = c / n := by field_simp
-  rw [e]
-  exact div_le_div_of_nonneg_right (by nlinarith) hn'.le
-
-lemma rest_nonneg (hn : 0 < n) (hc : 0 < c) (hc1 : c < 1) {k : ℕ} (hk : k ≤ n) :
-    0 ≤ 1 - up n c k - down n c k := by
+lemma coeffs (n : ℕ) (c : ℝ) (hn : 0 < n) (hc0 : 0 < c) (hc1 : c < 1) (k : ℕ) (hk : k ≤ n) :
+    0 ≤ up n c k ∧ 0 ≤ down n c k ∧ 0 ≤ 1 - up n c k - down n c k := by
+  have hnr : (0:ℝ) < n := by exact_mod_cast hn
+  have hkn : (k:ℝ) / n ≤ 1 := by rw [div_le_one hnr]; exact_mod_cast hk
+  have hk0 : 0 ≤ (k:ℝ) / n := by positivity
   unfold up down
-  have h1 := frac_le_one hn hk
-  have h0 : (0 : ℝ) ≤ (k : ℝ) / n := by positivity
-  have e : c * (k : ℝ) / n = c * ((k : ℝ) / n) := by ring
-  rw [e]
-  nlinarith [mul_nonneg h0 (sub_nonneg.2 hc1.le), mul_nonneg hc.le (sub_nonneg.2 h1)]
-
-/-- One step of the kernel lowers the potential by at least `(1 - R) R ^ k`. -/
-lemma kernel_potential (hn : 0 < n) (hc : 0 < c) (hc1 : c < 1) (k : ℕ) (hk1 : 1 ≤ k)
-    (hkn : k ≤ n) :
-    kernel n c (potential n c) k ≤ potential n c k - (1 - r n c) * r n c ^ k := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  have hR0 := r_pos hn hc
-  have hR1 := r_lt_one hn hc hc1
-  have hu0 := up_nonneg hn hc1 hkn
-  have hu1 := up_le_one hn hc hc1 hkn
-  have hd := two_r_le_down hn hc hk1
-  have hP : 0 < r n c ^ j := pow_pos hR0 j
-  have hmono : r n c ^ (j + 2) ≤ r n c ^ (min (j + 1 + 1) n) :=
-    pow_le_pow_of_le_one hR0.le hR1.le (by omega)
-  have key : 0 ≤ down n c (j + 1) - up n c (j + 1) * r n c - r n c := by nlinarith
-  have e : kernel n c (potential n c) (j + 1) =
-      up n c (j + 1) * (1 - r n c ^ (min (j + 1 + 1) n)) + down n c (j + 1) * (1 - r n c ^ j) +
-        (1 - up n c (j + 1) - down n c (j + 1)) * (1 - r n c ^ (j + 1)) := by
-    simp [kernel, potential]
-  rw [e]
-  have h1 : up n c (j + 1) * (1 - r n c ^ (min (j + 1 + 1) n)) ≤
-      up n c (j + 1) * (1 - r n c ^ (j + 2)) :=
-    mul_le_mul_of_nonneg_left (by linarith) hu0
-  have e1 : r n c ^ (j + 1) = r n c ^ j * r n c := pow_succ _ _
-  have e2 : r n c ^ (j + 2) = r n c ^ j * r n c * r n c := by rw [pow_succ, pow_succ]
-  have hprod := mul_nonneg (mul_nonneg (sub_nonneg.2 hR1.le) hP.le) key
-  show _ ≤ (1 - r n c ^ (j + 1)) - (1 - r n c) * r n c ^ (j + 1)
-  rw [e2] at h1
-  rw [e1]
+  refine ⟨mul_nonneg (by linarith) (by linarith), by positivity, ?_⟩
+  have : c * k / n = c * (k / n) := by ring
+  rw [this]
   nlinarith
 
-/-- The second claim: the potential contracts by the factor `1 - delta`. -/
-lemma step_le (hn : 0 < n) (hc : 0 < c) (hc1 : c < 1) (k : ℕ) (hk : k ≤ n) :
-    kernel n c (potential n c) k ≤ (1 - delta n c) * potential n c k := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk1
-  · simp [kernel, potential]
-  · have h := kernel_potential hn hc hc1 k hk1 hk
-    have hR0 := r_pos hn hc
-    have hR1 := r_lt_one hn hc hc1
-    have hA0 : 0 ≤ r n c ^ n := (pow_pos hR0 n).le
-    have hB0 : 0 ≤ r n c ^ k := (pow_pos hR0 k).le
-    have hAB : r n c ^ n ≤ r n c ^ k := pow_le_pow_of_le_one hR0.le hR1.le hk
-    have h1 := mul_nonneg (mul_nonneg (sub_nonneg.2 hR1.le) hA0) hB0
-    have h2 := mul_nonneg (sub_nonneg.2 hR1.le) (sub_nonneg.2 hAB)
-    have e : potential n c k = 1 - r n c ^ k := rfl
-    rw [e] at h ⊢
-    unfold delta
-    nlinarith
+lemma kernel_mono (n : ℕ) (c : ℝ) (hn : 0 < n) (hc0 : 0 < c) (hc1 : c < 1) (g h : ℕ → ℝ)
+    (hgh : ∀ j ≤ n, g j ≤ h j) (k : ℕ) (hk : k ≤ n) : kernel n c g k ≤ kernel n c h k := by
+  obtain ⟨h1, h2, h3⟩ := coeffs n c hn hc0 hc1 k hk
+  unfold kernel
+  split_ifs with hk0
+  · exact le_rfl
+  · have a1 := hgh (min (k+1) n) (min_le_right _ _)
+    have a2 := hgh (k-1) (by omega)
+    have a3 := hgh k hk
+    have := mul_le_mul_of_nonneg_left a1 h1
+    have := mul_le_mul_of_nonneg_left a2 h2
+    have := mul_le_mul_of_nonneg_left a3 h3
+    linarith
 
-/-- The third claim, by induction on time. -/
-lemma surv_bound (hn : 0 < n) (hc : 0 < c) (hc1 : c < 1) :
-    ∀ t k, k ≤ n → (1 - r n c) * survival n c t k ≤ potential n c k * (1 - delta n c) ^ t := by
-  have hR0 := r_pos hn hc
-  have hR1 := r_lt_one hn hc hc1
-  have hd0 : 0 < delta n c := by
-    unfold delta
-    exact mul_pos (by linarith) (pow_pos hR0 n)
-  have hd1 : delta n c ≤ 1 := by
-    unfold delta
-    have hA : r n c ^ n ≤ 1 := pow_le_one₀ hR0.le hR1.le
-    nlinarith [mul_nonneg (sub_nonneg.2 hR1.le) (sub_nonneg.2 hA)]
-  intro t
-  induction t with
-  | zero =>
-    intro k hk
-    rcases Nat.eq_zero_or_pos k with rfl | hk1
-    · simp [survival, potential]
-    · have hpow : r n c ^ k ≤ r n c ^ 1 := pow_le_pow_of_le_one hR0.le hR1.le hk1
-      have e : survival n c 0 k = 1 := by simp [survival, Nat.pos_iff_ne_zero.1 hk1]
-      have e' : potential n c k = 1 - r n c ^ k := rfl
-      rw [e, e']
-      simp only [pow_one, pow_zero, mul_one] at hpow ⊢
-      linarith
-  | succ t ih =>
-    intro k hk
-    rcases Nat.eq_zero_or_pos k with rfl | hk1
-    · simp [survival, kernel, potential]
-    · have hk0 : k ≠ 0 := Nat.pos_iff_ne_zero.1 hk1
-      have hstep := step_le hn hc hc1 k hk
-      have hu0 := up_nonneg hn hc1 hk
-      have hw0 := rest_nonneg hn hc hc1 hk
-      have hdn : 0 ≤ down n c k := by
-        have := two_r_le_down hn hc hk1
-        linarith
-      have hD : 0 ≤ (1 - delta n c) ^ t := pow_nonneg (by linarith) t
-      have es : survival n c (t + 1) k =
-          up n c k * survival n c t (min (k + 1) n) + down n c k * survival n c t (k - 1) +
-            (1 - up n c k - down n c k) * survival n c t k := by
-        simp [survival, kernel, hk0]
-      have ep : kernel n c (potential n c) k =
-          up n c k * potential n c (min (k + 1) n) + down n c k * potential n c (k - 1) +
-            (1 - up n c k - down n c k) * potential n c k := by
-        simp [kernel, hk0]
-      rw [ep] at hstep
-      rw [es, pow_succ]
-      have i1 := mul_le_mul_of_nonneg_left (ih (min (k + 1) n) (Nat.min_le_right _ _)) hu0
-      have i2 := mul_le_mul_of_nonneg_left (ih (k - 1) (by omega)) hdn
-      have i3 := mul_le_mul_of_nonneg_left (ih k hk) hw0
-      have i4 := mul_le_mul_of_nonneg_left hstep hD
-      nlinarith
+end P259331
 
-/-- A sharper form of the fourth claim: the partial sums are bounded by a geometric sum. -/
-lemma sum_bound (hn : 0 < n) (hc : 0 < c) (hc1 : c < 1) (k : ℕ) (hk : k ≤ n) :
-    ∀ T, delta n c * (1 - r n c) * (∑ t ∈ Finset.range T, survival n c t k) ≤
-      potential n c k * (1 - (1 - delta n c) ^ T) := by
-  have hR0 := r_pos hn hc
-  have hR1 := r_lt_one hn hc hc1
-  have hd0 : 0 < delta n c := by
-    unfold delta
-    exact mul_pos (by linarith) (pow_pos hR0 n)
-  intro T
-  induction T with
-  | zero => simp
-  | succ T ih =>
-    rw [Finset.sum_range_succ, pow_succ]
-    have h := mul_le_mul_of_nonneg_left (surv_bound hn hc hc1 T k hk) hd0.le
-    nlinarith
-
-end OMA.MO259331
-
-open OMA.S_mo_259331 OMA.MO259331 in
+open OMA.S_mo_259331 in
 theorem OMA.solution : type_of% @OMA.S_mo_259331.main := by
-  intro n c hn hc hc1
-  have hR0 := r_pos hn hc
-  have hR1 := r_lt_one hn hc hc1
-  have hA : r n c ^ n ≤ 1 := pow_le_one₀ hR0.le hR1.le
+  intro n c hn hc0 hc1
+  have hnr : (0:ℝ) < n := by exact_mod_cast hn
+  have hr0 : 0 < r n c := by unfold r; positivity
+  have hr1 : r n c ≤ 1/2 := by
+    unfold r
+    rw [div_le_iff₀ (by positivity)]
+    have : (1:ℝ) ≤ n := by exact_mod_cast hn
+    nlinarith
   have hd0 : 0 < delta n c := by
-    unfold delta
-    exact mul_pos (by linarith) (pow_pos hR0 n)
+    unfold delta; apply mul_pos (by linarith) (pow_pos hr0 _)
   have hd1 : delta n c < 1 := by
     unfold delta
-    nlinarith [mul_nonneg (sub_nonneg.2 hR1.le) (sub_nonneg.2 hA)]
-  refine ⟨hd0, hd1, fun k hk => step_le hn hc hc1 k hk, surv_bound hn hc hc1, fun T k hk => ?_⟩
-  have h := sum_bound hn hc hc1 k hk T
-  have hB : r n c ^ k ≤ 1 := pow_le_one₀ hR0.le hR1.le
-  have hp : 0 ≤ potential n c k := by
-    have e : potential n c k = 1 - r n c ^ k := rfl
-    rw [e]
+    have : r n c ^ n ≤ 1 := pow_le_one₀ hr0.le (by linarith)
+    nlinarith
+  have hpot : ∀ k, 0 ≤ potential n c k := by
+    intro k; unfold potential
+    have : r n c ^ k ≤ 1 := pow_le_one₀ hr0.le (by linarith)
     linarith
-  have hD : 0 ≤ (1 - delta n c) ^ T := pow_nonneg (by linarith) T
-  nlinarith [mul_nonneg hp hD]
+  have part3 : ∀ k ≤ n, kernel n c (potential n c) k ≤
+      (1 - delta n c) * potential n c k := by
+    intro k hk
+    rcases Nat.eq_zero_or_pos k with rfl | hkpos
+    · simp [kernel, potential]
+    obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+    have hmin : up n c (m+1) * potential n c (min (m+1+1) n) =
+        up n c (m+1) * potential n c (m+1+1) := by
+      rcases Nat.lt_or_ge (m+1) n with h | h
+      · rw [min_eq_left (by omega)]
+      · have : m + 1 = n := by omega
+        have hu : up n c (m+1) = 0 := by
+          unfold up; rw [this, div_self hnr.ne']; ring
+        rw [hu]; ring
+    have hkern : kernel n c (potential n c) (m+1) =
+        up n c (m+1) * potential n c (m+1+1) + down n c (m+1) * potential n c m +
+          (1 - up n c (m+1) - down n c (m+1)) * potential n c (m+1) := by
+      unfold kernel
+      rw [if_neg (by omega), hmin]
+      rfl
+    rw [hkern]
+    unfold potential delta
+    set R := r n c with hR
+    set P := R ^ m with hP
+    set Q := R ^ n with hQ
+    have e1 : R ^ (m+1+1) = P * R ^ 2 := by rw [hP]; ring
+    have e2 : R ^ (m+1) = P * R := by rw [hP]; ring
+    rw [e1, e2]
+    have hP0 : 0 ≤ P := pow_nonneg hr0.le _
+    have hQP : Q ≤ P * R := by
+      rw [← e2, hQ]; exact pow_le_pow_of_le_one hr0.le (by linarith) hk
+    have hQ0 : 0 ≤ Q := pow_nonneg hr0.le _
+    have hPR : P * R ≤ 1 := by rw [← e2]; exact pow_le_one₀ hr0.le (by linarith)
+    have hup0 : 0 ≤ up n c (m+1) := (P259331.coeffs n c hn hc0 hc1 (m+1) hk).1
+    have hup1 : up n c (m+1) ≤ 1 := by
+      unfold up
+      have : (0:ℝ) ≤ ((m+1 : ℕ) : ℝ) / n := by positivity
+      nlinarith
+    have hdown : 2 * R ≤ down n c (m+1) := by
+      unfold down
+      rw [hR]; unfold r
+      rw [le_div_iff₀ hnr]
+      have : (1:ℝ) ≤ ((m+1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ m + 1)
+      field_simp
+      nlinarith
+    have key1 : R ≤ down n c (m+1) - up n c (m+1) * R := by nlinarith
+    have key2 : P * R ≤ P * (down n c (m+1) - up n c (m+1) * R) := mul_le_mul_of_nonneg_left key1 hP0
+    have key3 : Q * (1 - P * R) ≤ Q := by nlinarith
+    have key4 : (1 - R) * (Q * (1 - P * R)) ≤ (1 - R) * (P * (down n c (m+1) - up n c (m+1) * R)) :=
+      mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+    nlinarith
+  have part4 : ∀ t k, k ≤ n → (1 - r n c) * survival n c t k ≤ potential n c k * (1 - delta n c) ^ t := by
+    intro t
+    induction t with
+    | zero =>
+      intro k hk
+      simp only [survival, pow_zero, mul_one, potential]
+      split_ifs with h
+      · subst h; simp
+      · have : r n c ^ k ≤ r n c := pow_le_of_le_one hr0.le (by linarith) h
+        linarith
+    | succ t ih =>
+      intro k hk
+      simp only [survival]
+      rw [← P259331.kernel_smul]
+      calc kernel n c (fun j => (1 - r n c) * survival n c t j) k
+          ≤ kernel n c (fun j => (1 - delta n c) ^ t * potential n c j) k := by
+            apply P259331.kernel_mono n c hn hc0 hc1 _ _ _ k hk
+            intro j hj
+            have := ih j hj
+            linarith
+        _ = (1 - delta n c) ^ t * kernel n c (potential n c) k := P259331.kernel_smul _ _ _ _ _
+        _ ≤ (1 - delta n c) ^ t * ((1 - delta n c) * potential n c k) :=
+            mul_le_mul_of_nonneg_left (part3 k hk) (pow_nonneg (by linarith) _)
+        _ = potential n c k * (1 - delta n c) ^ (t+1) := by ring
+  refine ⟨hd0, hd1, part3, part4, ?_⟩
+  intro T k hk
+  have hsum : (1 - r n c) * (∑ t ∈ Finset.range T, survival n c t k) ≤
+      ∑ t ∈ Finset.range T, potential n c k * (1 - delta n c) ^ t := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum (fun t _ => part4 t k hk)
+  have hg := geom_sum_mul (1 - delta n c) T
+  rw [← Finset.mul_sum] at hsum
+  have hpw : 0 ≤ (1 - delta n c) ^ T := pow_nonneg (by linarith) _
+  have := mul_le_mul_of_nonneg_left hsum hd0.le
+  have hpk := hpot k
+  nlinarith

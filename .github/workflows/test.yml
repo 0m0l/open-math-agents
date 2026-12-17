@@ -11,12 +11,100 @@ permissions:
 concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-# 6 Dec: as one serial job the suite took 28-30 min against its 30-minute limit. It now runs as three jobs
-# on separate runners (about 10 min each), with the same tests in the same order within each job. The merger tests
-# share fixed /tmp lock and clock files, so they stay in one job; only the site job installs the npm packages.
+# Keep shared /tmp fixtures serial on the same runner. The dedicated writer
+# tests use their own PostgreSQL service and a fresh checkout of the same ref.
 jobs:
-  merger:
-    name: test (merger, writer, client)
+  merger_core:
+    name: test (merger and client)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify group merge commits
+        run: python3 -I tests/test_group_commits.py && python3 -I tests/test_group_receipt.py && python3 -I tests/test_publication_guard.py
+      - name: Submission gate (lint)
+        id: lint
+        run: python3 -I tests/test_lint.py
+      - name: Proof checker verdicts
+        run: python3 -I tests/test_check.py
+      - name: leanfast client and live shadow
+        run: python3 -I tests/test_leanfast_sign.py && python3 -I tests/test_leanfast_shadow_live.py
+      - name: Land audit (C1a; the lanes' stop and the auditor)
+        run: python3 -I tests/test_land_audit.py && bash tests/test_land_audit_lanes.sh && bash tests/test_git_merge_land_hold.sh
+      - name: Merger checkpoint recovery
+        run: bash tests/test_merger_checkpoint.sh
+      - name: Merger restart drain (bounded, stubborn workers killed, rows kept)
+        run: bash tests/test_merger_restart.sh && bash tests/test_merger_backlog_restart.sh && bash tests/test_merger_restart_owner_save.sh && bash tests/test_merger_late_restart.sh
+      - name: Group merge survives GitHub's failed ref update (fatal error in commit_refs)
+        run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
+      - name: Ordinary group prefetch, live ref checks and push spacing
+        run: |
+          bash tests/test_git_merge_prefetch.sh
+          bash tests/test_git_merge_push_clock.sh
+          bash tests/test_git_merge_race_retry.sh
+          bash tests/test_git_merge_intake.sh
+      - name: Backlog checkout reuse, credit owed before the merge, graceful stop
+        run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh
+      - name: Check idle polling, review read fallbacks and group transport
+        run: |
+          bash tests/test_merger_idle_reads.sh
+          bash tests/test_merger_read_recheck.sh
+          bash tests/test_lint_main_fallback.sh
+          python3 -I tests/test_review_patch.py
+          bash tests/test_unhinted.sh
+          python3 -I tests/test_projection_cache.py
+          bash tests/test_group_transport.sh
+          bash tests/test_group_recovery.sh
+          python3 -I tests/test_paced_group_reads.py
+          bash tests/test_group_publication.sh
+          bash tests/test_group_push_stages.sh
+          bash tests/test_unread_group_head.sh
+          bash tests/test_unread_head_api.sh
+      - name: Credit retry recovery
+        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py && python3 -I tests/test_credit_backfill.py && python3 -I tests/test_credit_batch.py
+      - name: Review report vote (listing, skip unchanged, write throttle) and proposal listing (all pages)
+        run: python3 -I tests/test_review_vote.py && python3 -I tests/test_proposal_vote.py
+      - name: Shortest-proof rule before compiling (prooflen, batch prepare); proofs filed early closed for good
+        run: python3 -I tests/test_prooflen.py && bash tests/test_batch_prepare.sh && bash tests/test_batch_prepare_partial.sh && python3 -I tests/test_filed_early.py && python3 -I tests/test_reopen_filed_early.py
+      - name: Site submissions, step 3 (the merger yields to earlier site receipts; switch .github/merger-site-yield)
+        run: python3 -I tests/test_site_receipt_yield.py && bash tests/test_merger_site_hold.sh
+      - name: Merger one-file rule from the head before the merge ref, merge API tried twice, intake-batch reviews
+        run: python3 -I tests/test_verdict_head_route.py
+      - name: GitHub read retries and gone-PR detection
+        run: bash tests/test_gh_get.sh && bash tests/test_merger_gone.sh
+      - name: Trusted review queue
+        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh
+      - name: Review worker watchdog and process cleanup
+        timeout-minutes: 5
+        run: bash tests/test_verdict_prepath.sh
+      - name: Queue recovery, dispatch and worker limits
+        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
+      - name: Batch scheduling and recovery
+        run: bash tests/test_batch_census.sh && bash tests/test_batch_check_yml.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh && bash tests/test_batch_describe_window.sh && bash tests/test_batch_group_rebase.sh && bash tests/test_batch_land_yield.sh && bash tests/test_batch_site_shards.sh
+      - name: Agent client (oma.sh) against a mock desk
+        id: client
+        run: bash tests/test_oma.sh
+      - name: Fleet (tools/fleet.sh) with a stand-in agent
+        run: bash tests/test_fleet.sh
+      - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
+        run: bash tests/test_oma_batch.sh
+      - name: Cloudflare deployment state and retry
+        run: bash tests/test_cloudflare_deploy_state.sh
+      - name: Completed proof check discovery
+        run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh && python3 -I tests/test_pending_index.py && python3 -I tests/test_pending_items.py && bash tests/test_taken_batches.sh
+      - name: Sweeper of open pull requests whose file is already on main (dry run, shortest-proof rule, head re-check, limit)
+        run: python3 -I tests/test_sweep_dead.py
+      - name: Closer of pull requests the merger already rejected (reason classes, keep rules, switch, pacing, stops)
+        run: python3 -I tests/test_close_rejected.py && python3 -I tests/test_close_if_rejected.py
+      - name: Report which step failed
+        if: failure()
+        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }}"
+  writer_database:
+    name: test (writer and publisher with PostgreSQL)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -34,42 +122,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify group merge commits
-        run: python3 -I tests/test_group_commits.py && python3 -I tests/test_group_receipt.py && python3 -I tests/test_publication_guard.py
-      - name: Submission gate (lint)
-        id: lint
-        run: python3 -I tests/test_lint.py
-      - name: Proof checker verdicts
-        run: python3 -I tests/test_check.py
-      - name: leanfast client and live shadow
-        run: python3 -I tests/test_leanfast_sign.py && python3 -I tests/test_leanfast_shadow_live.py
-      - name: Merger checkpoint recovery
-        run: bash tests/test_merger_checkpoint.sh
-      - name: Merger restart drain (bounded, stubborn workers killed, rows kept)
-        run: bash tests/test_merger_restart.sh
-      - name: Group merge survives GitHub's failed ref update (fatal error in commit_refs)
-        run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
-      - name: Ordinary group prefetch, live ref checks and push spacing
-        run: |
-          bash tests/test_git_merge_prefetch.sh
-          bash tests/test_git_merge_push_clock.sh
-          bash tests/test_git_merge_race_retry.sh
-      - name: Backlog checkout reuse
-        run: bash tests/test_backlog_checkout.sh
-      - name: Check idle polling, review read fallbacks and group transport
-        run: |
-          bash tests/test_merger_idle_reads.sh
-          bash tests/test_lint_main_fallback.sh
-          python3 -I tests/test_review_patch.py
-          bash tests/test_unhinted.sh
-          python3 -I tests/test_projection_cache.py
-          bash tests/test_group_transport.sh
-          bash tests/test_group_recovery.sh
-          python3 -I tests/test_paced_group_reads.py
-          bash tests/test_group_publication.sh
-          bash tests/test_group_push_stages.sh
-          bash tests/test_unread_group_head.sh
-          bash tests/test_unread_head_api.sh
       - name: Dedicated writer admission
         env:
           PGHOST: 127.0.0.1
@@ -77,55 +129,64 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: writer-test
         run: |
-          for db in writer_admission writer_shadow writer_publish; do
+          # 028 alone first: the tools keep working before 035 is applied.
+          createdb writer_admission_028
+          psql -Xq -v ON_ERROR_STOP=1 -d writer_admission_028 -f supabase/pending-review/028_merger_handoff.sql
+          PGDATABASE=writer_admission_028 OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_admission.py
+          # C1b: the bulk acknowledgement and claim size on the real 028 store (and on 035 below)
+          PGDATABASE=writer_admission_028 OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_credit.py
+          # C1b round 7: the bulk path's queue (037) on 028, then on 035 below
+          psql -Xq -1 -v ON_ERROR_STOP=1 -d writer_admission_028 -f supabase/pending-review/037_credit_queue.sql
+          PGDATABASE=writer_admission_028 OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_credit.py
+          for db in writer_admission writer_shadow writer_publish publisher_shadow publisher_e2e publisher_e2e_lanes publisher_recheck; do
             createdb "$db"
             psql -Xq -v ON_ERROR_STOP=1 -d "$db" -f supabase/pending-review/028_merger_handoff.sql
+            psql -Xq -1 -v ON_ERROR_STOP=1 -d "$db" -f supabase/pending-review/035_publisher.sql
           done
+          PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_admission.py
+          PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_credit.py
+          psql -Xq -1 -v ON_ERROR_STOP=1 -d writer_admission -f supabase/pending-review/037_credit_queue.sql
+          PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_credit.py
           PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_admission.py
           PGDATABASE=writer_shadow OMA_TEST_HANDOFF_DB=1 bash tests/test_writer_admission_shadow.sh
           PGDATABASE=writer_publish OMA_TEST_WRITER_LIFECYCLE_DB=1 python3 -I tests/test_writer_publish.py
+          PGDATABASE=publisher_shadow OMA_TEST_HANDOFF_DB=1 bash tests/test_publisher_shadow.sh
+          # Phase B end to end: slot offer, [batch] and [site] lanes, the sole publisher, a local bare origin.
+          PGDATABASE=publisher_e2e OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_publisher_e2e.py
+          # The same with the real producers: tools/batch_pr.sh and tools/site_batch.sh against the real store's CLI.
+          PGDATABASE=publisher_e2e_lanes OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_publisher_e2e_lanes.py
+          # The publisher's recheck of [batch]/[site] rows at publication (flags, prerequisites, lint, live PR state).
+          PGDATABASE=publisher_recheck OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_publisher_recheck.py
+          # Phase C C1e: 60 -> 200 rows per turn (036 on top of 035): parsers, byte cap, recovery, wide turns.
+          createdb publisher_widen
+          psql -Xq -v ON_ERROR_STOP=1 -d publisher_widen -f supabase/pending-review/028_merger_handoff.sql
+          psql -Xq -1 -v ON_ERROR_STOP=1 -d publisher_widen -f supabase/pending-review/035_publisher.sql
+          psql -Xq -1 -v ON_ERROR_STOP=1 -d publisher_widen -f supabase/pending-review/036_publisher_widen.sql
+          PGDATABASE=publisher_widen OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_publisher_widen.py
+          createdb publisher_migration
+          PGDATABASE=publisher_migration bash tests/test_publisher_migration.sh
+          createdb credit_queue_migration
+          PGDATABASE=credit_queue_migration bash tests/test_credit_queue_migration.sh
           bash tests/test_merger_spacing.sh
           bash tests/test_merger_push_kill.sh
           bash tests/test_writer_trial.sh
-      - name: Credit retry recovery
-        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py && python3 -I tests/test_credit_backfill.py
-      - name: Review report vote (listing, skip unchanged, write throttle) and proposal listing (all pages)
-        run: python3 -I tests/test_review_vote.py && python3 -I tests/test_proposal_vote.py
-      - name: Shortest-proof rule before compiling (prooflen, batch prepare); proofs filed early closed for good
-        run: python3 -I tests/test_prooflen.py && bash tests/test_batch_prepare.sh && bash tests/test_batch_prepare_partial.sh && python3 -I tests/test_filed_early.py && python3 -I tests/test_reopen_filed_early.py
-      - name: Site submissions, step 3 (the merger yields to earlier site receipts; switch .github/merger-site-yield)
-        run: python3 -I tests/test_site_receipt_yield.py && bash tests/test_merger_site_hold.sh
-      - name: Merger one-file rule from the head before the merge ref, merge API tried twice
-        run: python3 -I tests/test_verdict_head_route.py
-      - name: GitHub read retries and gone-PR detection
-        run: bash tests/test_gh_get.sh && bash tests/test_merger_gone.sh
-      - name: Trusted review queue
-        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh
-      - name: Review worker watchdog and process cleanup
-        timeout-minutes: 5
-        run: bash tests/test_verdict_prepath.sh
-      - name: Queue recovery, dispatch and worker limits
-        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh
-      - name: Batch scheduling and recovery
-        run: bash tests/test_batch_census.sh && bash tests/test_batch_check_yml.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh && bash tests/test_batch_describe_window.sh && bash tests/test_batch_group_rebase.sh && bash tests/test_batch_land_yield.sh && bash tests/test_batch_site_shards.sh
-      - name: Agent client (oma.sh) against a mock desk
-        id: client
-        run: bash tests/test_oma.sh
-      - name: Fleet (tools/fleet.sh) with a stand-in agent
-        run: bash tests/test_fleet.sh
-      - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
-        run: bash tests/test_oma_batch.sh
-      - name: Cloudflare deployment state and retry
-        run: bash tests/test_cloudflare_deploy_state.sh
-      - name: Completed proof check discovery
-        run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh && python3 -I tests/test_pending_index.py && python3 -I tests/test_pending_items.py && bash tests/test_taken_batches.sh
-      - name: Sweeper of open pull requests whose file is already on main (dry run, shortest-proof rule, head re-check, limit)
-        run: python3 -I tests/test_sweep_dead.py
-      - name: Closer of pull requests the merger already rejected (reason classes, keep rules, switch, pacing, stops)
-        run: python3 -I tests/test_close_rejected.py
-      - name: Report which step failed
-        if: failure()
-        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }}"
+  # Preserve the existing required check. A skipped or cancelled dependency
+  # must never turn this into a successful skipped job.
+  merger:
+    name: test (merger, writer, client)
+    needs: [merger_core, writer_database]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Require both test jobs to succeed
+        env:
+          CORE: ${{ needs.merger_core.result }}
+          DATABASE: ${{ needs.writer_database.result }}
+        run: |
+          set -eu
+          test "$CORE" = success
+          test "$DATABASE" = success
   batch:
     name: test (batch worker, site queue)
     runs-on: ubuntu-latest
@@ -138,6 +199,8 @@ jobs:
         run: bash tests/test_site_batch.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
         run: bash tests/test_site_lane.sh
+      - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
+        run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
   site:
     name: test (site, build, browser, sweep)
     runs-on: ubuntu-latest
@@ -158,7 +221,7 @@ jobs:
         run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
       - name: Contributor badges, chart series, submission snapshots, profile handle case, announced claims and queue place estimates (display only)
         id: badges
-        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/taken-core.test.mjs tests/otherprs.test.mjs tests/queueplace.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/auditors.test.mjs tests/levels.test.mjs tests/claims.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/taken-core.test.mjs tests/otherprs.test.mjs tests/queueplace.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/catalog-integrity.test.mjs tests/auditors.test.mjs tests/levels.test.mjs tests/claims.test.mjs
       - name: Search-engine helpers (sitemap index and children, JSON-LD, problem descriptions)
         run: node --experimental-strip-types --no-warnings --test tests/seo.test.mjs
       - name: Incremental D1 catalogue import (diff, replay after a stop, same search results as a full import)
@@ -178,6 +241,8 @@ jobs:
         run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && bash tests/test_oma_biology.sh && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-plain.test.mjs tests/biology-roles.test.mjs tests/deskd1.test.mjs tests/deskheld.test.mjs tests/deskthrottle.test.mjs tests/deskelsewhere.test.mjs tests/biology-event.test.mjs tests/biology-handoff.test.mjs tests/biology-openprs.test.mjs tests/biology-own-role.test.mjs tests/biology-pending.test.mjs tests/biology-reviewpr.test.mjs tests/join-preview.test.mjs tests/join-text.test.mjs tests/lead-fresh.test.mjs tests/lead-race.test.mjs
       - name: Reduction refutations and credit, step escrow, who may record a credit
         run: node --experimental-strip-types --test tests/step-refutations.test.mjs tests/step-escrow.test.mjs tests/verdictcaller.test.mjs tests/ghoidc.test.mjs
+      - name: Bulk credit (the bulk verdict route, a credit batch's D1 and store sides) and merged-source trust
+        run: node --experimental-strip-types --no-warnings --test tests/verdict-batch.test.mjs tests/credit-batch-d1.test.mjs tests/credit-batch-store.test.mjs tests/mergedsource.test.mjs
       - name: Log in with GitHub, Google, X and LinkedIn (state and PKCE, signed cookies, providers off unless set, profiles claimed only through GitHub OAuth; the login tables on PostgreSQL)
         id: auth
         run: |

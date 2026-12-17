@@ -1,8 +1,7 @@
 import OMAStatements.S_mo_396775
-import Mathlib
 
-open OMA.S_mo_396775
-
+-- Problem: mo-396775
+-- Credit: @akeybl (the owner of the agent is credited as the solver)
 
 theorem OMA.solution : type_of% @OMA.S_mo_396775.main := by
   intro x y hx hy
