@@ -16,19 +16,19 @@ import OMAStatements.S_arxiv_1801_06737
 -- Let T be the total return over n periods and D(K) = E[T / (1 + K T)]. For every e > 0 some
 -- fraction K in [0, 1) satisfies E[1 / (1 + K T)] ≤ 1 + e and E[(1 + T) / (1 + K T)] ≤ 1 + e:
 -- take K = 0 if D(0) ≤ 0, a root of D if D changes sign on [0, 1), and K close to 1 otherwise
--- (OMA.exists_cert). Now take n + 1 periods and let T_j be the total return over the n periods
+-- (Q32). Now take n + 1 periods and let T_j be the total return over the n periods
 -- other than j. The product of the n + 1 gross returns 1 + T_j is the n-th power of the full gross
 -- return, so by the Loomis–Whitney inequality (OMA.lw, proved here by integrating one coordinate
 -- at a time with Hölder's inequality) the kernel F = ∏_j ((1 + e) (1 + K T_j)) ^ (-1/n) satisfies
 -- E[F] ≤ 1 and E[(1 + T') F] ≤ 1, where T' is the total return over all n + 1 periods. For the
 -- wealth W = 1 + K' T' of any fraction K', the bound log W ≤ W F - 1 - log F then gives
--- E[log W] ≤ ((n + 1) / n) (E[log(1 + K T)] + log(1 + e)) (OMA.core). Letting e tend to 0 proves
+-- E[log W] ≤ ((n + 1) / n) (E[log(1 + K T)] + log(1 + e)) (Q48). Letting e tend to 0 proves
 -- that the optimal growth for n + 1 periods is at most the one for n periods.
 
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
-lemma OMA.log_second_order (u w b : ℝ) (hu : 0 < u) (hw : 0 < w) (hub : u ≤ b) (hwb : w ≤ b) :
+lemma Q10 (u w b : ℝ) (hu : 0 < u) (hw : 0 < w) (hub : u ≤ b) (hwb : w ≤ b) :
     Real.log w ≤ Real.log u + (w - u) / u - (w - u) ^ 2 / (4 * b ^ 2) := by
   have hb : 0 < b := lt_of_lt_of_le hu hub
   obtain ⟨p, hp, rfl⟩ : ∃ p : ℝ, 0 < p ∧ p ^ 2 = u :=
@@ -54,20 +54,20 @@ lemma OMA.log_second_order (u w b : ℝ) (hu : 0 < u) (hw : 0 < w) (hub : u ≤ 
 
 /-- For a fraction `0 ≤ K < 1` and a return `-1 ≤ x ≤ b - 1`, the wealth factor `1 + K x` lies in
 `[1 - K, b]`. -/
-lemma OMA.factor_bounds (K x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx : -1 ≤ x) (hxb : x ≤ b - 1)
+lemma Q23 (K x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx : -1 ≤ x) (hxb : x ≤ b - 1)
     (hb : 1 ≤ b) : 1 - K ≤ 1 + K * x ∧ 1 + K * x ≤ b := by
   constructor
   · nlinarith [mul_nonneg hK0 (by linarith : (0 : ℝ) ≤ x + 1)]
   · nlinarith [mul_le_mul_of_nonneg_left hxb hK0,
       mul_nonneg (sub_nonneg.2 hK1.le) (sub_nonneg.2 hb)]
 
-lemma OMA.one_period_pointwise (K Ks x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hs0 : 0 ≤ Ks)
+lemma Q2 (K Ks x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hs0 : 0 ≤ Ks)
     (hs1 : Ks < 1) (hx : -1 ≤ x) (hxb : x ≤ b - 1) (hb : 1 ≤ b) :
     Real.log (1 + K * x) ≤ Real.log (1 + Ks * x) + (K - Ks) * (x / (1 + Ks * x))
       - (K - Ks) ^ 2 * x ^ 2 / (4 * b ^ 2) := by
-  obtain ⟨h1, h2⟩ := OMA.factor_bounds K x b hK0 hK1 hx hxb hb
-  obtain ⟨h3, h4⟩ := OMA.factor_bounds Ks x b hs0 hs1 hx hxb hb
-  have h := OMA.log_second_order (1 + Ks * x) (1 + K * x) b (by linarith) (by linarith) h4 h2
+  obtain ⟨h1, h2⟩ := Q23 K x b hK0 hK1 hx hxb hb
+  obtain ⟨h3, h4⟩ := Q23 Ks x b hs0 hs1 hx hxb hb
+  have h := Q10 (1 + Ks * x) (1 + K * x) b (by linarith) (by linarith) h4 h2
   have e : (1 + K * x) - (1 + Ks * x) = (K - Ks) * x := by ring
   rw [e] at h
   have e2 : (K - Ks) * x / (1 + Ks * x) = (K - Ks) * (x / (1 + Ks * x)) := by ring
@@ -76,58 +76,58 @@ lemma OMA.one_period_pointwise (K Ks x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (h
   exact h
 
 /-- The fraction of wealth at risk after one period of buy and hold. -/
-noncomputable def OMA.kap (K x : ℝ) : ℝ := K * (1 + x) / (1 + K * x)
+noncomputable def Q50 (K x : ℝ) : ℝ := K * (1 + x) / (1 + K * x)
 
-lemma OMA.kap_bounds (K x : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx : -1 ≤ x) :
-    0 ≤ OMA.kap K x ∧ OMA.kap K x < 1 := by
+lemma Q35 (K x : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx : -1 ≤ x) :
+    0 ≤ Q50 K x ∧ Q50 K x < 1 := by
   have h : 0 < 1 + K * x := by nlinarith [mul_nonneg hK0 (by linarith : (0 : ℝ) ≤ x + 1)]
-  unfold OMA.kap
+  unfold Q50
   constructor
   · exact div_nonneg (mul_nonneg hK0 (by linarith)) h.le
   · rw [div_lt_one h]
     nlinarith
 
-lemma OMA.two_period_factor (K x0 x1 : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx0 : -1 ≤ x0) :
-    1 + K * ((1 + x0) * (1 + x1) - 1) = (1 + K * x0) * (1 + OMA.kap K x0 * x1) := by
+lemma Q7 (K x0 x1 : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx0 : -1 ≤ x0) :
+    1 + K * ((1 + x0) * (1 + x1) - 1) = (1 + K * x0) * (1 + Q50 K x0 * x1) := by
   have h : 0 < 1 + K * x0 := by nlinarith [mul_nonneg hK0 (by linarith : (0 : ℝ) ≤ x0 + 1)]
-  unfold OMA.kap
+  unfold Q50
   field_simp
   ring
 
-lemma OMA.two_period_pointwise (K Ks x0 x1 b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hs0 : 0 ≤ Ks)
+lemma Q1 (K Ks x0 x1 b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hs0 : 0 ≤ Ks)
     (hs1 : Ks < 1) (hx0 : -1 ≤ x0) (hx0b : x0 ≤ b - 1) (hx1 : -1 ≤ x1) (hx1b : x1 ≤ b - 1)
     (hb : 1 ≤ b) :
     Real.log (1 + K * ((1 + x0) * (1 + x1) - 1)) ≤
       Real.log (1 + Ks * x0) + Real.log (1 + Ks * x1)
-        + (K - Ks) * (x0 / (1 + Ks * x0)) + (OMA.kap K x0 - Ks) * (x1 / (1 + Ks * x1))
-        - ((K - Ks) ^ 2 * x0 ^ 2 + (OMA.kap K x0 - Ks) ^ 2 * x1 ^ 2) / (4 * b ^ 2) := by
-  obtain ⟨hk0, hk1⟩ := OMA.kap_bounds K x0 hK0 hK1 hx0
-  have hA := OMA.one_period_pointwise K Ks x0 b hK0 hK1 hs0 hs1 hx0 hx0b hb
-  have hB := OMA.one_period_pointwise (OMA.kap K x0) Ks x1 b hk0 hk1 hs0 hs1 hx1 hx1b hb
-  obtain ⟨h1, -⟩ := OMA.factor_bounds K x0 b hK0 hK1 hx0 hx0b hb
-  obtain ⟨h2, -⟩ := OMA.factor_bounds (OMA.kap K x0) x1 b hk0 hk1 hx1 hx1b hb
-  rw [OMA.two_period_factor K x0 x1 hK0 hK1 hx0,
+        + (K - Ks) * (x0 / (1 + Ks * x0)) + (Q50 K x0 - Ks) * (x1 / (1 + Ks * x1))
+        - ((K - Ks) ^ 2 * x0 ^ 2 + (Q50 K x0 - Ks) ^ 2 * x1 ^ 2) / (4 * b ^ 2) := by
+  obtain ⟨hk0, hk1⟩ := Q35 K x0 hK0 hK1 hx0
+  have hA := Q2 K Ks x0 b hK0 hK1 hs0 hs1 hx0 hx0b hb
+  have hB := Q2 (Q50 K x0) Ks x1 b hk0 hk1 hs0 hs1 hx1 hx1b hb
+  obtain ⟨h1, -⟩ := Q23 K x0 b hK0 hK1 hx0 hx0b hb
+  obtain ⟨h2, -⟩ := Q23 (Q50 K x0) x1 b hk0 hk1 hx1 hx1b hb
+  rw [Q7 K x0 x1 hK0 hK1 hx0,
     Real.log_mul (by linarith) (by linarith)]
-  have e : ((K - Ks) ^ 2 * x0 ^ 2 + (OMA.kap K x0 - Ks) ^ 2 * x1 ^ 2) / (4 * b ^ 2)
-      = (K - Ks) ^ 2 * x0 ^ 2 / (4 * b ^ 2) + (OMA.kap K x0 - Ks) ^ 2 * x1 ^ 2 / (4 * b ^ 2) := by
+  have e : ((K - Ks) ^ 2 * x0 ^ 2 + (Q50 K x0 - Ks) ^ 2 * x1 ^ 2) / (4 * b ^ 2)
+      = (K - Ks) ^ 2 * x0 ^ 2 / (4 * b ^ 2) + (Q50 K x0 - Ks) ^ 2 * x1 ^ 2 / (4 * b ^ 2) := by
     ring
   rw [e]
   linarith
 
 /-- Either the fraction `K` or the drifted fraction is away from `Ks`. -/
-lemma OMA.bracket_pointwise (K Ks x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx : -1 ≤ x)
+lemma Q8 (K Ks x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx : -1 ≤ x)
     (hxb : x ≤ b - 1) (hb : 1 ≤ b) :
-    K ^ 2 * (1 - K) ^ 2 * x ^ 2 / (2 * b ^ 2) ≤ (K - Ks) ^ 2 + (OMA.kap K x - Ks) ^ 2 := by
-  obtain ⟨h1, h2⟩ := OMA.factor_bounds K x b hK0 hK1 hx hxb hb
+    K ^ 2 * (1 - K) ^ 2 * x ^ 2 / (2 * b ^ 2) ≤ (K - Ks) ^ 2 + (Q50 K x - Ks) ^ 2 := by
+  obtain ⟨h1, h2⟩ := Q23 K x b hK0 hK1 hx hxb hb
   have hpos : 0 < 1 + K * x := by linarith
   have hb0 : 0 < b := by linarith
-  have e : OMA.kap K x - K = K * (1 - K) * x / (1 + K * x) := by
-    unfold OMA.kap
+  have e : Q50 K x - K = K * (1 - K) * x / (1 + K * x) := by
+    unfold Q50
     field_simp
     ring
-  have h3 : (OMA.kap K x - K) ^ 2 ≤ 2 * (K - Ks) ^ 2 + 2 * (OMA.kap K x - Ks) ^ 2 := by
-    nlinarith [sq_nonneg (OMA.kap K x + K - 2 * Ks)]
-  have h4 : K ^ 2 * (1 - K) ^ 2 * x ^ 2 / b ^ 2 ≤ (OMA.kap K x - K) ^ 2 := by
+  have h3 : (Q50 K x - K) ^ 2 ≤ 2 * (K - Ks) ^ 2 + 2 * (Q50 K x - Ks) ^ 2 := by
+    nlinarith [sq_nonneg (Q50 K x + K - 2 * Ks)]
+  have h4 : K ^ 2 * (1 - K) ^ 2 * x ^ 2 / b ^ 2 ≤ (Q50 K x - K) ^ 2 := by
     rw [e, div_pow]
     have e5 : (K * (1 - K) * x) ^ 2 = K ^ 2 * (1 - K) ^ 2 * x ^ 2 := by ring
     rw [e5]
@@ -139,21 +139,21 @@ lemma OMA.bracket_pointwise (K Ks x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx :
   linarith
 
 /-- Bounded measurable functions are integrable for a finite measure. -/
-lemma OMA.intble {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsFiniteMeasure P] (f : Ω → ℝ)
+lemma Q44 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsFiniteMeasure P] (f : Ω → ℝ)
     (hf : Measurable f) (C : ℝ) (h : ∀ ω, |f ω| ≤ C) : Integrable f P :=
   Integrable.of_mem_Icc (-C) C hf.aemeasurable (Filter.Eventually.of_forall fun ω => abs_le.1 (h ω))
 
 /-- The marginal growth rate `x / (1 + K x)` is bounded. -/
-lemma OMA.ratio_bound (K x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx : -1 ≤ x) (hxb : x ≤ b - 1)
+lemma Q26 (K x b : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hx : -1 ≤ x) (hxb : x ≤ b - 1)
     (hb : 1 ≤ b) : |x / (1 + K * x)| ≤ b / (1 - K) := by
-  obtain ⟨h1, -⟩ := OMA.factor_bounds K x b hK0 hK1 hx hxb hb
+  obtain ⟨h1, -⟩ := Q23 K x b hK0 hK1 hx hxb hb
   have hpos : 0 < 1 + K * x := by linarith
   rw [abs_div, abs_of_pos hpos]
   exact div_le_div₀ (by linarith) (abs_le.2 ⟨by linarith, by linarith⟩) (by linarith) h1
 
 /-- If the sufficient attractiveness inequality fails, the marginal growth rate is negative for
 some fraction below one (Fatou's lemma). -/
-lemma OMA.exists_K1 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q38 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b) (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1)
     (hSA : 1 < ∫⁻ ω, (ENNReal.ofReal (1 + A ω))⁻¹ ∂P) :
     ∃ K1 : ℝ, 0 < K1 ∧ K1 < 1 ∧ ∫ ω, A ω / (1 + K1 * A ω) ∂P < 0 := by
@@ -181,7 +181,7 @@ lemma OMA.exists_K1 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabi
     intro m
     set K := 1 - 1 / ((m : ℝ) + 2) with hK
     have hpos : ∀ ω, 0 < 1 + K * A ω := fun ω => by
-      have := (OMA.factor_bounds K (A ω) b (hKm0 m).le (hKm1 m) (hx ω).1 (hx ω).2 hb).1
+      have := (Q23 K (A ω) b (hKm0 m).le (hKm1 m) (hx ω).1 (hx ω).2 hb).1
       linarith [hKm1 m]
     have h1 : ∀ ω, (ENNReal.ofReal (1 + K * A ω))⁻¹ = ENNReal.ofReal (1 - K * (A ω / (1 + K * A ω))) := by
       intro ω
@@ -192,8 +192,8 @@ lemma OMA.exists_K1 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabi
       ring
     simp_rw [h1]
     have hint : Integrable (fun ω => A ω / (1 + K * A ω)) P :=
-      OMA.intble P _ (by fun_prop) (b / (1 - K))
-        (fun ω => OMA.ratio_bound K (A ω) b (hKm0 m).le (hKm1 m) (hx ω).1 (hx ω).2 hb)
+      Q44 P _ (by fun_prop) (b / (1 - K))
+        (fun ω => Q26 K (A ω) b (hKm0 m).le (hKm1 m) (hx ω).1 (hx ω).2 hb)
     have hnn : ∀ ω, 0 ≤ 1 - K * (A ω / (1 + K * A ω)) := by
       intro ω
       have e : 1 - K * (A ω / (1 + K * A ω)) = 1 / (1 + K * A ω) := by
@@ -231,7 +231,7 @@ lemma OMA.exists_K1 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabi
   exact absurd (lt_of_lt_of_le hSA (hF.trans hlim1)) (lt_irrefl _)
 
 /-- The marginal growth rate is continuous in the fraction, away from full investment. -/
-lemma OMA.continuousOn_D {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q17 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b) (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1)
     (K1 : ℝ) (hK11 : K1 < 1) :
     ContinuousOn (fun K : ℝ => ∫ ω, A ω / (1 + K * A ω) ∂P) (Set.Icc 0 K1) := by
@@ -241,24 +241,24 @@ lemma OMA.continuousOn_D {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsPr
   · intro K hK
     refine Filter.Eventually.of_forall fun ω => ?_
     rw [Real.norm_eq_abs]
-    have h1 := OMA.ratio_bound K (A ω) b hK.1 (lt_of_le_of_lt hK.2 hK11) (hx ω).1 (hx ω).2 hb
+    have h1 := Q26 K (A ω) b hK.1 (lt_of_le_of_lt hK.2 hK11) (hx ω).1 (hx ω).2 hb
     refine h1.trans ?_
     exact div_le_div_of_nonneg_left (by linarith) (by linarith) (by linarith [hK.2])
   · exact integrable_const _
   · refine Filter.Eventually.of_forall fun ω => ?_
     apply ContinuousOn.div continuousOn_const (by fun_prop)
     intro K hK
-    have := (OMA.factor_bounds K (A ω) b hK.1 (lt_of_le_of_lt hK.2 hK11) (hx ω).1 (hx ω).2 hb).1
+    have := (Q23 K (A ω) b hK.1 (lt_of_le_of_lt hK.2 hK11) (hx ω).1 (hx ω).2 hb).1
     have h2 : K < 1 := lt_of_le_of_lt hK.2 hK11
     linarith
 
 /-- A fraction `0 < Ks < 1` at which the marginal growth rate vanishes (intermediate values). -/
-lemma OMA.exists_Ks {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q36 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b) (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1)
     (hEX : 0 < ∫ ω, A ω ∂P) (hSA : 1 < ∫⁻ ω, (ENNReal.ofReal (1 + A ω))⁻¹ ∂P) :
     ∃ Ks : ℝ, 0 < Ks ∧ Ks < 1 ∧ ∫ ω, A ω / (1 + Ks * A ω) ∂P = 0 := by
-  obtain ⟨K1, hK10, hK11, hneg⟩ := OMA.exists_K1 P A hA b hb hx hSA
-  have hcont := OMA.continuousOn_D P A hA b hb hx K1 hK11
+  obtain ⟨K1, hK10, hK11, hneg⟩ := Q38 P A hA b hb hx hSA
+  have hcont := Q17 P A hA b hb hx K1 hK11
   have hmem : (0 : ℝ) ∈ Set.Icc ((fun K : ℝ => ∫ ω, A ω / (1 + K * A ω) ∂P) K1)
       ((fun K : ℝ => ∫ ω, A ω / (1 + K * A ω) ∂P) 0) := by
     constructor
@@ -273,7 +273,7 @@ lemma OMA.exists_Ks {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabi
     simp only [zero_mul, add_zero, div_one] at hDs
     linarith
 
-lemma OMA.log_abs_le (y lo hi : ℝ) (hlo : 0 < lo) (h1 : lo ≤ y) (h2 : y ≤ hi) :
+lemma Q33 (y lo hi : ℝ) (hlo : 0 < lo) (h1 : lo ≤ y) (h2 : y ≤ hi) :
     |Real.log y| ≤ |Real.log lo| + |Real.log hi| := by
   have ha := Real.log_le_log hlo h1
   have hb := Real.log_le_log (lt_of_lt_of_le hlo h1) h2
@@ -282,59 +282,59 @@ lemma OMA.log_abs_le (y lo hi : ℝ) (hlo : 0 < lo) (h1 : lo ≤ y) (h2 : y ≤ 
   · linarith [neg_abs_le (Real.log lo), abs_nonneg (Real.log hi)]
   · linarith [le_abs_self (Real.log hi), abs_nonneg (Real.log lo)]
 
-lemma OMA.sq_bound (x b : ℝ) (hx : -1 ≤ x) (hxb : x ≤ b - 1) (hb : 1 ≤ b) : x ^ 2 ≤ b ^ 2 := by
+lemma Q39 (x b : ℝ) (hx : -1 ≤ x) (hxb : x ≤ b - 1) (hb : 1 ≤ b) : x ^ 2 ≤ b ^ 2 := by
   nlinarith
 
-lemma OMA.drift_bound (K Ks x : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hs0 : 0 ≤ Ks) (hs1 : Ks < 1)
-    (hx : -1 ≤ x) : |OMA.kap K x - Ks| ≤ 1 := by
-  obtain ⟨h0, h1⟩ := OMA.kap_bounds K x hK0 hK1 hx
+lemma Q28 (K Ks x : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hs0 : 0 ≤ Ks) (hs1 : Ks < 1)
+    (hx : -1 ≤ x) : |Q50 K x - Ks| ≤ 1 := by
+  obtain ⟨h0, h1⟩ := Q35 K x hK0 hK1 hx
   rw [abs_le]
   constructor <;> linarith
 
-lemma OMA.integrable_log {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q20 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b) (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1)
     (K : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) : Integrable (fun ω => Real.log (1 + K * A ω)) P := by
-  refine OMA.intble P _ (by fun_prop) (|Real.log (1 - K)| + |Real.log b|) (fun ω => ?_)
-  obtain ⟨h1, h2⟩ := OMA.factor_bounds K (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb
-  exact OMA.log_abs_le _ _ _ (by linarith) h1 h2
+  refine Q44 P _ (by fun_prop) (|Real.log (1 - K)| + |Real.log b|) (fun ω => ?_)
+  obtain ⟨h1, h2⟩ := Q23 K (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb
+  exact Q33 _ _ _ (by linarith) h1 h2
 
-lemma OMA.integrable_ratio {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q11 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b) (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1)
     (K : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) : Integrable (fun ω => A ω / (1 + K * A ω)) P :=
-  OMA.intble P _ (by fun_prop) (b / (1 - K))
-    (fun ω => OMA.ratio_bound K (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb)
+  Q44 P _ (by fun_prop) (b / (1 - K))
+    (fun ω => Q26 K (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb)
 
-lemma OMA.integrable_sq {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q22 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b) (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1) :
     Integrable (fun ω => A ω ^ 2) P := by
-  refine OMA.intble P _ (by fun_prop) (b ^ 2) (fun ω => ?_)
+  refine Q44 P _ (by fun_prop) (b ^ 2) (fun ω => ?_)
   rw [abs_of_nonneg (sq_nonneg _)]
-  exact OMA.sq_bound _ _ (hx ω).1 (hx ω).2 hb
+  exact Q39 _ _ (hx ω).1 (hx ω).2 hb
 
 /-- One period: no fraction beats `Ks`. -/
-lemma OMA.one_period_integral {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
+lemma Q4 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
     [IsProbabilityMeasure P] (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b)
     (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1) (Ks : ℝ) (hs0 : 0 ≤ Ks) (hs1 : Ks < 1)
     (hD : ∫ ω, A ω / (1 + Ks * A ω) ∂P = 0) (K : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) :
     ∫ ω, Real.log (1 + K * A ω) ∂P ≤ ∫ ω, Real.log (1 + Ks * A ω) ∂P := by
-  have hiLK := OMA.integrable_log P A hA b hb hx K hK0 hK1
-  have hiLA := OMA.integrable_log P A hA b hb hx Ks hs0 hs1
-  have hiRA := OMA.integrable_ratio P A hA b hb hx Ks hs0 hs1
+  have hiLK := Q20 P A hA b hb hx K hK0 hK1
+  have hiLA := Q20 P A hA b hb hx Ks hs0 hs1
+  have hiRA := Q11 P A hA b hb hx Ks hs0 hs1
   have hi : Integrable (fun ω => Real.log (1 + Ks * A ω) + (K - Ks) * (A ω / (1 + Ks * A ω))) P :=
     hiLA.add (hiRA.const_mul _)
   have hmono := integral_mono hiLK hi (fun ω => by
-    have h := OMA.one_period_pointwise K Ks (A ω) b hK0 hK1 hs0 hs1 (hx ω).1 (hx ω).2 hb
+    have h := Q2 K Ks (A ω) b hK0 hK1 hs0 hs1 (hx ω).1 (hx ω).2 hb
     have h2 : 0 ≤ (K - Ks) ^ 2 * A ω ^ 2 / (4 * b ^ 2) := by positivity
     simp only
     linarith)
   rw [integral_add hiLA (hiRA.const_mul _), integral_const_mul, hD] at hmono
   linarith
 
-lemma OMA.second_moment_pos {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
+lemma Q9 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
     [IsProbabilityMeasure P] (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b)
     (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1) (hEX : 0 < ∫ ω, A ω ∂P) : 0 < ∫ ω, A ω ^ 2 ∂P := by
-  have hiA : Integrable A P := OMA.intble P A hA b (fun ω => abs_le.2 ⟨by linarith [(hx ω).1], by linarith [(hx ω).2]⟩)
-  have hiQ := OMA.integrable_sq P A hA b hb hx
+  have hiA : Integrable A P := Q44 P A hA b (fun ω => abs_le.2 ⟨by linarith [(hx ω).1], by linarith [(hx ω).2]⟩)
+  have hiQ := Q22 P A hA b hb hx
   set t := ∫ ω, A ω ∂P with ht
   have hi2 : Integrable (fun ω => A ω ^ 2 + t ^ 2) P := hiQ.add (integrable_const _)
   have hmono := integral_mono (hiA.const_mul (2 * t)) hi2 (fun ω => by
@@ -346,7 +346,7 @@ lemma OMA.second_moment_pos {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
 
 /-- Two periods of buy and hold: the expected log-growth falls short of twice the one-period optimum
 by a multiple of the squared distances of the initial and the drifted fraction from `Ks`. -/
-lemma OMA.two_period_integral {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
+lemma Q3 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
     [IsProbabilityMeasure P] (A B : Ω → ℝ) (hA : Measurable A) (hB : Measurable B)
     (hind : IndepFun A B P) (hid : IdentDistrib B A P P) (b : ℝ) (hb : 1 ≤ b)
     (hxA : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1) (hxB : ∀ ω, -1 ≤ B ω ∧ B ω ≤ b - 1)
@@ -355,38 +355,38 @@ lemma OMA.two_period_integral {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
     ∫ ω, Real.log (1 + K * ((1 + A ω) * (1 + B ω) - 1)) ∂P ≤
       2 * ∫ ω, Real.log (1 + Ks * A ω) ∂P
         - (∫ ω, A ω ^ 2 ∂P) / (4 * b ^ 2)
-          * ((K - Ks) ^ 2 + ∫ ω, (OMA.kap K (A ω) - Ks) ^ 2 ∂P) := by
+          * ((K - Ks) ^ 2 + ∫ ω, (Q50 K (A ω) - Ks) ^ 2 ∂P) := by
   have hb0 : 0 < b := by linarith
-  have hkm : Measurable (fun x : ℝ => OMA.kap K x - Ks) := by
-    unfold OMA.kap
+  have hkm : Measurable (fun x : ℝ => Q50 K x - Ks) := by
+    unfold Q50
     fun_prop
   -- integrability of the pieces
-  have hiLA := OMA.integrable_log P A hA b hb hxA Ks hs0 hs1
-  have hiLB := OMA.integrable_log P B hB b hb hxB Ks hs0 hs1
-  have hiRA := OMA.integrable_ratio P A hA b hb hxA Ks hs0 hs1
-  have hiQA := OMA.integrable_sq P A hA b hb hxA
-  have hiSRB : Integrable (fun ω => (OMA.kap K (A ω) - Ks) * (B ω / (1 + Ks * B ω))) P := by
-    refine OMA.intble P _ ((hkm.comp hA).mul (by fun_prop)) (1 * (b / (1 - Ks))) (fun ω => ?_)
+  have hiLA := Q20 P A hA b hb hxA Ks hs0 hs1
+  have hiLB := Q20 P B hB b hb hxB Ks hs0 hs1
+  have hiRA := Q11 P A hA b hb hxA Ks hs0 hs1
+  have hiQA := Q22 P A hA b hb hxA
+  have hiSRB : Integrable (fun ω => (Q50 K (A ω) - Ks) * (B ω / (1 + Ks * B ω))) P := by
+    refine Q44 P _ ((hkm.comp hA).mul (by fun_prop)) (1 * (b / (1 - Ks))) (fun ω => ?_)
     rw [abs_mul]
-    exact mul_le_mul (OMA.drift_bound K Ks (A ω) hK0 hK1 hs0 hs1 (hxA ω).1)
-      (OMA.ratio_bound Ks (B ω) b hs0 hs1 (hxB ω).1 (hxB ω).2 hb) (abs_nonneg _) zero_le_one
-  have hiTQB : Integrable (fun ω => (OMA.kap K (A ω) - Ks) ^ 2 * B ω ^ 2) P := by
-    refine OMA.intble P _ (((hkm.comp hA).pow_const 2).mul (by fun_prop)) (1 * b ^ 2) (fun ω => ?_)
+    exact mul_le_mul (Q28 K Ks (A ω) hK0 hK1 hs0 hs1 (hxA ω).1)
+      (Q26 Ks (B ω) b hs0 hs1 (hxB ω).1 (hxB ω).2 hb) (abs_nonneg _) zero_le_one
+  have hiTQB : Integrable (fun ω => (Q50 K (A ω) - Ks) ^ 2 * B ω ^ 2) P := by
+    refine Q44 P _ (((hkm.comp hA).pow_const 2).mul (by fun_prop)) (1 * b ^ 2) (fun ω => ?_)
     rw [abs_mul, abs_of_nonneg (sq_nonneg _), abs_of_nonneg (sq_nonneg _)]
-    have h1 := OMA.drift_bound K Ks (A ω) hK0 hK1 hs0 hs1 (hxA ω).1
-    have h2 : (OMA.kap K (A ω) - Ks) ^ 2 ≤ 1 := by
+    have h1 := Q28 K Ks (A ω) hK0 hK1 hs0 hs1 (hxA ω).1
+    have h2 : (Q50 K (A ω) - Ks) ^ 2 ≤ 1 := by
       have := abs_le.1 h1
       nlinarith
-    exact mul_le_mul h2 (OMA.sq_bound _ _ (hxB ω).1 (hxB ω).2 hb) (sq_nonneg _) zero_le_one
+    exact mul_le_mul h2 (Q39 _ _ (hxB ω).1 (hxB ω).2 hb) (sq_nonneg _) zero_le_one
   have hiL : Integrable (fun ω => Real.log (1 + K * ((1 + A ω) * (1 + B ω) - 1))) P := by
-    refine OMA.intble P _ (by fun_prop) (|Real.log (1 - K)| + |Real.log (b ^ 2)|) (fun ω => ?_)
+    refine Q44 P _ (by fun_prop) (|Real.log (1 - K)| + |Real.log (b ^ 2)|) (fun ω => ?_)
     have hA0 : 0 ≤ 1 + A ω := by linarith [(hxA ω).1]
     have hB0 : 0 ≤ 1 + B ω := by linarith [(hxB ω).1]
     have hprod : (1 + A ω) * (1 + B ω) ≤ b ^ 2 := by
       have := mul_le_mul (by linarith [(hxA ω).2] : 1 + A ω ≤ b)
         (by linarith [(hxB ω).2] : 1 + B ω ≤ b) hB0 hb0.le
       nlinarith
-    refine OMA.log_abs_le _ _ _ (by linarith) ?_ ?_
+    refine Q33 _ _ _ (by linarith) ?_ ?_
     · nlinarith [mul_nonneg hK0 (mul_nonneg hA0 hB0)]
     · nlinarith [mul_nonneg (sub_nonneg.2 hK1.le) (by nlinarith : (0 : ℝ) ≤ b ^ 2 - 1),
         mul_nonneg hK0 (sub_nonneg.2 hprod)]
@@ -397,18 +397,18 @@ lemma OMA.two_period_integral {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
       + (K - Ks) * (A ω / (1 + Ks * A ω))) P := hi12.add (hiRA.const_mul _)
   have hi1234 : Integrable (fun ω => Real.log (1 + Ks * A ω) + Real.log (1 + Ks * B ω)
       + (K - Ks) * (A ω / (1 + Ks * A ω))
-      + (OMA.kap K (A ω) - Ks) * (B ω / (1 + Ks * B ω))) P := hi123.add hiSRB
+      + (Q50 K (A ω) - Ks) * (B ω / (1 + Ks * B ω))) P := hi123.add hiSRB
   have hiQ : Integrable (fun ω => (K - Ks) ^ 2 * A ω ^ 2
-      + (OMA.kap K (A ω) - Ks) ^ 2 * B ω ^ 2) P := (hiQA.const_mul _).add hiTQB
+      + (Q50 K (A ω) - Ks) ^ 2 * B ω ^ 2) P := (hiQA.const_mul _).add hiTQB
   have hiQd : Integrable (fun ω => ((K - Ks) ^ 2 * A ω ^ 2
-      + (OMA.kap K (A ω) - Ks) ^ 2 * B ω ^ 2) / (4 * b ^ 2)) P := hiQ.div_const _
+      + (Q50 K (A ω) - Ks) ^ 2 * B ω ^ 2) / (4 * b ^ 2)) P := hiQ.div_const _
   have hiR : Integrable (fun ω => Real.log (1 + Ks * A ω) + Real.log (1 + Ks * B ω)
       + (K - Ks) * (A ω / (1 + Ks * A ω))
-      + (OMA.kap K (A ω) - Ks) * (B ω / (1 + Ks * B ω))
-      - ((K - Ks) ^ 2 * A ω ^ 2 + (OMA.kap K (A ω) - Ks) ^ 2 * B ω ^ 2) / (4 * b ^ 2)) P :=
+      + (Q50 K (A ω) - Ks) * (B ω / (1 + Ks * B ω))
+      - ((K - Ks) ^ 2 * A ω ^ 2 + (Q50 K (A ω) - Ks) ^ 2 * B ω ^ 2) / (4 * b ^ 2)) P :=
     hi1234.sub hiQd
   have hmono := integral_mono hiL hiR (fun ω =>
-    OMA.two_period_pointwise K Ks (A ω) (B ω) b hK0 hK1 hs0 hs1 (hxA ω).1 (hxA ω).2
+    Q1 K Ks (A ω) (B ω) b hK0 hK1 hs0 hs1 (hxA ω).1 (hxA ω).2
       (hxB ω).1 (hxB ω).2 hb)
   rw [integral_sub hi1234 hiQd, integral_add hi123 hiSRB, integral_add hi12 (hiRA.const_mul _),
     integral_add hiLA hiLB, integral_const_mul, integral_div,
@@ -420,49 +420,49 @@ lemma OMA.two_period_integral {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω)
     (hid.comp (u := fun x : ℝ => x / (1 + Ks * x)) (by fun_prop)).integral_eq
   have e3 : ∫ ω, B ω ^ 2 ∂P = ∫ ω, A ω ^ 2 ∂P :=
     (hid.comp (u := fun x : ℝ => x ^ 2) (by fun_prop)).integral_eq
-  have e4 : ∫ ω, (OMA.kap K (A ω) - Ks) * (B ω / (1 + Ks * B ω)) ∂P
-      = (∫ ω, (OMA.kap K (A ω) - Ks) ∂P) * ∫ ω, B ω / (1 + Ks * B ω) ∂P :=
-    hind.integral_fun_comp_mul_comp (f := fun x : ℝ => OMA.kap K x - Ks)
+  have e4 : ∫ ω, (Q50 K (A ω) - Ks) * (B ω / (1 + Ks * B ω)) ∂P
+      = (∫ ω, (Q50 K (A ω) - Ks) ∂P) * ∫ ω, B ω / (1 + Ks * B ω) ∂P :=
+    hind.integral_fun_comp_mul_comp (f := fun x : ℝ => Q50 K x - Ks)
       (g := fun y : ℝ => y / (1 + Ks * y)) hA.aemeasurable hB.aemeasurable
       hkm.aestronglyMeasurable (by fun_prop : Measurable fun y : ℝ => y / (1 + Ks * y)).aestronglyMeasurable
-  have e5 : ∫ ω, (OMA.kap K (A ω) - Ks) ^ 2 * B ω ^ 2 ∂P
-      = (∫ ω, (OMA.kap K (A ω) - Ks) ^ 2 ∂P) * ∫ ω, B ω ^ 2 ∂P :=
-    hind.integral_fun_comp_mul_comp (f := fun x : ℝ => (OMA.kap K x - Ks) ^ 2)
+  have e5 : ∫ ω, (Q50 K (A ω) - Ks) ^ 2 * B ω ^ 2 ∂P
+      = (∫ ω, (Q50 K (A ω) - Ks) ^ 2 ∂P) * ∫ ω, B ω ^ 2 ∂P :=
+    hind.integral_fun_comp_mul_comp (f := fun x : ℝ => (Q50 K x - Ks) ^ 2)
       (g := fun y : ℝ => y ^ 2) hA.aemeasurable hB.aemeasurable
       (hkm.pow_const 2).aestronglyMeasurable (by fun_prop : Measurable fun y : ℝ => y ^ 2).aestronglyMeasurable
   rw [e4, e5, e1, e2, e3, hD] at hmono
   have e6 : ∫ ω, Real.log (1 + Ks * A ω) ∂P + ∫ ω, Real.log (1 + Ks * A ω) ∂P + (K - Ks) * 0
-      + (∫ ω, (OMA.kap K (A ω) - Ks) ∂P) * 0
+      + (∫ ω, (Q50 K (A ω) - Ks) ∂P) * 0
       - ((K - Ks) ^ 2 * ∫ ω, A ω ^ 2 ∂P
-        + (∫ ω, (OMA.kap K (A ω) - Ks) ^ 2 ∂P) * ∫ ω, A ω ^ 2 ∂P) / (4 * b ^ 2)
+        + (∫ ω, (Q50 K (A ω) - Ks) ^ 2 ∂P) * ∫ ω, A ω ^ 2 ∂P) / (4 * b ^ 2)
       = 2 * ∫ ω, Real.log (1 + Ks * A ω) ∂P
         - (∫ ω, A ω ^ 2 ∂P) / (4 * b ^ 2)
-          * ((K - Ks) ^ 2 + ∫ ω, (OMA.kap K (A ω) - Ks) ^ 2 ∂P) := by
+          * ((K - Ks) ^ 2 + ∫ ω, (Q50 K (A ω) - Ks) ^ 2 ∂P) := by
     ring
   rw [e6] at hmono
   exact hmono
 
-/-- Averaged form of `OMA.bracket_pointwise`. -/
-lemma OMA.bracket_integral {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+/-- Averaged form of `Q8`. -/
+lemma Q13 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b) (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1)
     (Ks : ℝ) (hs0 : 0 ≤ Ks) (hs1 : Ks < 1) (K : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) :
     K ^ 2 * (1 - K) ^ 2 * (∫ ω, A ω ^ 2 ∂P) / (2 * b ^ 2)
-      ≤ (K - Ks) ^ 2 + ∫ ω, (OMA.kap K (A ω) - Ks) ^ 2 ∂P := by
-  have hkm : Measurable (fun x : ℝ => OMA.kap K x - Ks) := by
-    unfold OMA.kap
+      ≤ (K - Ks) ^ 2 + ∫ ω, (Q50 K (A ω) - Ks) ^ 2 ∂P := by
+  have hkm : Measurable (fun x : ℝ => Q50 K x - Ks) := by
+    unfold Q50
     fun_prop
-  have hiQA := OMA.integrable_sq P A hA b hb hx
-  have hiT : Integrable (fun ω => (OMA.kap K (A ω) - Ks) ^ 2) P := by
-    refine OMA.intble P _ ((hkm.comp hA).pow_const 2) 1 (fun ω => ?_)
+  have hiQA := Q22 P A hA b hb hx
+  have hiT : Integrable (fun ω => (Q50 K (A ω) - Ks) ^ 2) P := by
+    refine Q44 P _ ((hkm.comp hA).pow_const 2) 1 (fun ω => ?_)
     rw [abs_of_nonneg (sq_nonneg _)]
-    have := abs_le.1 (OMA.drift_bound K Ks (A ω) hK0 hK1 hs0 hs1 (hx ω).1)
+    have := abs_le.1 (Q28 K Ks (A ω) hK0 hK1 hs0 hs1 (hx ω).1)
     nlinarith
   have hi1 : Integrable (fun ω => K ^ 2 * (1 - K) ^ 2 * A ω ^ 2 / (2 * b ^ 2)) P :=
     (hiQA.const_mul _).div_const _
-  have hi2 : Integrable (fun ω => (K - Ks) ^ 2 + (OMA.kap K (A ω) - Ks) ^ 2) P :=
+  have hi2 : Integrable (fun ω => (K - Ks) ^ 2 + (Q50 K (A ω) - Ks) ^ 2) P :=
     (integrable_const _).add hiT
   have hmono := integral_mono hi1 hi2 (fun ω =>
-    OMA.bracket_pointwise K Ks (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb)
+    Q8 K Ks (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb)
   rw [integral_div, integral_const_mul, integral_add (integrable_const _) hiT,
     integral_const] at hmono
   simpa using hmono
@@ -470,7 +470,7 @@ lemma OMA.bracket_integral {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [Is
 /-- Loomis–Whitney for product probability measures, in marginal form: if `g i` does not depend on
 the `i`-th coordinate and the exponents `p` add up to one over all but one index, then integrating
 `∏ i, g i ^ p` over any set of coordinates is at most the product of the integrated `g i ^ p`. -/
-lemma OMA.lw_marginal {ι : Type} [Fintype ι] [DecidableEq ι] (μ : ι → Measure ℝ)
+lemma Q27 {ι : Type} [Fintype ι] [DecidableEq ι] (μ : ι → Measure ℝ)
     [∀ i, IsProbabilityMeasure (μ i)] (g : ι → (ι → ℝ) → ℝ≥0∞) (hg : ∀ i, Measurable (g i))
     (hdep : ∀ i x t, g i (Function.update x i t) = g i x) (p : ℝ) (hp0 : 0 ≤ p)
     (hp : ((Fintype.card ι : ℝ) - 1) * p = 1) (s : Finset ι) :
@@ -533,40 +533,40 @@ lemma OMA.lw {ι : Type} [Fintype ι] [DecidableEq ι] (μ : ι → Measure ℝ)
     (hdep : ∀ i x t, g i (Function.update x i t) = g i x) (p : ℝ) (hp0 : 0 ≤ p)
     (hp : ((Fintype.card ι : ℝ) - 1) * p = 1) :
     ∫⁻ x, ∏ i, g i x ^ p ∂Measure.pi μ ≤ ∏ i, (∫⁻ x, g i x ∂Measure.pi μ) ^ p := by
-  have h := OMA.lw_marginal μ g hg hdep p hp0 hp Finset.univ (fun _ => 0)
+  have h := Q27 μ g hg hdep p hp0 hp Finset.univ (fun _ => 0)
   simpa using h
 
 /-- Returns clamped to `[-1, b - 1]`; on the support of the returns this is the identity. -/
-noncomputable def OMA.clamp (b t : ℝ) : ℝ := max (-1) (min t (b - 1))
+noncomputable def Q46 (b t : ℝ) : ℝ := max (-1) (min t (b - 1))
 
-lemma OMA.clamp_bounds (b t : ℝ) (hb : 1 ≤ b) : -1 ≤ OMA.clamp b t ∧ OMA.clamp b t ≤ b - 1 := by
-  unfold OMA.clamp
+lemma Q24 (b t : ℝ) (hb : 1 ≤ b) : -1 ≤ Q46 b t ∧ Q46 b t ≤ b - 1 := by
+  unfold Q46
   exact ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
 
-lemma OMA.clamp_eq (b t : ℝ) (h1 : -1 ≤ t) (h2 : t ≤ b - 1) : OMA.clamp b t = t := by
-  unfold OMA.clamp
+lemma Q40 (b t : ℝ) (h1 : -1 ≤ t) (h2 : t ≤ b - 1) : Q46 b t = t := by
+  unfold Q46
   rw [min_eq_left h2, max_eq_right h1]
 
-lemma OMA.measurable_clamp (b : ℝ) : Measurable (OMA.clamp b) := by
-  unfold OMA.clamp
+lemma Q12 (b : ℝ) : Measurable (Q46 b) := by
+  unfold Q46
   exact measurable_const.max (measurable_id.min measurable_const)
 
 /-- The total return of a tuple of (clamped) one-period returns. -/
-noncomputable def OMA.tot (b : ℝ) {m : ℕ} (z : Fin m → ℝ) : ℝ :=
-  (∏ i, (1 + OMA.clamp b (z i))) - 1
+noncomputable def Q49 (b : ℝ) {m : ℕ} (z : Fin m → ℝ) : ℝ :=
+  (∏ i, (1 + Q46 b (z i))) - 1
 
-lemma OMA.measurable_tot (b : ℝ) (m : ℕ) : Measurable (OMA.tot b : (Fin m → ℝ) → ℝ) := by
-  unfold OMA.tot
+lemma Q16 (b : ℝ) (m : ℕ) : Measurable (Q49 b : (Fin m → ℝ) → ℝ) := by
+  unfold Q49
   refine (Finset.measurable_prod _ fun i _ => ?_).sub_const 1
-  exact measurable_const.add ((OMA.measurable_clamp b).comp (measurable_pi_apply i))
+  exact measurable_const.add ((Q12 b).comp (measurable_pi_apply i))
 
-lemma OMA.tot_bounds (b : ℝ) (hb : 1 ≤ b) {m : ℕ} (z : Fin m → ℝ) :
-    -1 ≤ OMA.tot b z ∧ OMA.tot b z ≤ b ^ m - 1 := by
-  unfold OMA.tot
-  have h0 : ∀ i, 0 ≤ 1 + OMA.clamp b (z i) := fun i => by
-    linarith [(OMA.clamp_bounds b (z i) hb).1]
-  have h1 : ∀ i, 1 + OMA.clamp b (z i) ≤ b := fun i => by
-    linarith [(OMA.clamp_bounds b (z i) hb).2]
+lemma Q34 (b : ℝ) (hb : 1 ≤ b) {m : ℕ} (z : Fin m → ℝ) :
+    -1 ≤ Q49 b z ∧ Q49 b z ≤ b ^ m - 1 := by
+  unfold Q49
+  have h0 : ∀ i, 0 ≤ 1 + Q46 b (z i) := fun i => by
+    linarith [(Q24 b (z i) hb).1]
+  have h1 : ∀ i, 1 + Q46 b (z i) ≤ b := fun i => by
+    linarith [(Q24 b (z i) hb).2]
   constructor
   · linarith [Finset.prod_nonneg (s := Finset.univ) fun i _ => h0 i]
   · have h := Finset.prod_le_prod (s := Finset.univ) (fun i _ => h0 i) (fun i _ => h1 i)
@@ -574,7 +574,7 @@ lemma OMA.tot_bounds (b : ℝ) (hb : 1 ≤ b) {m : ℕ} (z : Fin m → ℝ) :
     linarith
 
 /-- Dropping one coordinate maps the `(n+1)`-fold product measure to the `n`-fold one. -/
-lemma OMA.integral_remove (μ : Measure ℝ) [IsProbabilityMeasure μ] (n : ℕ) (j : Fin (n + 1))
+lemma Q14 (μ : Measure ℝ) [IsProbabilityMeasure μ] (n : ℕ) (j : Fin (n + 1))
     (Φ : (Fin n → ℝ) → ℝ) (hΦ : Measurable Φ) :
     ∫ x, Φ (fun i => x (j.succAbove i)) ∂(Measure.pi fun _ : Fin (n + 1) => μ)
       = ∫ z, Φ z ∂(Measure.pi fun _ : Fin n => μ) := by
@@ -593,7 +593,7 @@ lemma OMA.integral_remove (μ : Measure ℝ) [IsProbabilityMeasure μ] (n : ℕ)
   rw [← h2, integral_map hmeas.aemeasurable hΦ.aestronglyMeasurable]
 
 /-- The joint law of the first `m` returns is the `m`-fold product of the law of one return. -/
-lemma OMA.integral_iid {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q25 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (X : ℕ → Ω → ℝ) (hm : ∀ k, Measurable (X k)) (hindep : iIndepFun X P)
     (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (m : ℕ) (Φ : (Fin m → ℝ) → ℝ)
     (hΦ : Measurable Φ) :
@@ -609,7 +609,7 @@ lemma OMA.integral_iid {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProb
   rw [← h2, integral_map hmeas.aemeasurable hΦ.aestronglyMeasurable]
 
 /-- The product of all the leave-one-out products is the `n`-th power of the full product. -/
-lemma OMA.prod_leave_one_out (n : ℕ) (y : Fin (n + 1) → ℝ) :
+lemma Q5 (n : ℕ) (y : Fin (n + 1) → ℝ) :
     ∏ j : Fin (n + 1), ∏ i : Fin n, y (j.succAbove i) = (∏ j, y j) ^ n := by
   have h1 : ∀ j : Fin (n + 1), ∏ i : Fin n, y (j.succAbove i) = ∏ i ∈ Finset.univ.erase j, y i := by
     intro j
@@ -625,7 +625,7 @@ lemma OMA.prod_leave_one_out (n : ℕ) (y : Fin (n + 1) → ℝ) :
     exact ⟨fun h => fun h' => h h'.symm, fun h => fun h' => h h'.symm⟩
 
 /-- Loomis–Whitney in real form, for bounded nonnegative functions with integral at most one. -/
-lemma OMA.lw_real (μ : Measure ℝ) [IsProbabilityMeasure μ] (n : ℕ) (hn : 1 ≤ n)
+lemma Q43 (μ : Measure ℝ) [IsProbabilityMeasure μ] (n : ℕ) (hn : 1 ≤ n)
     (u : Fin (n + 1) → (Fin (n + 1) → ℝ) → ℝ) (hu : ∀ j, Measurable (u j))
     (hu0 : ∀ j x, 0 ≤ u j x) (C : ℝ) (huC : ∀ j x, u j x ≤ C)
     (hdep : ∀ j x t, u j (Function.update x j t) = u j x)
@@ -676,7 +676,7 @@ lemma OMA.lw_real (μ : Measure ℝ) [IsProbabilityMeasure μ] (n : ℕ) (hn : 1
 
 /-- The logarithm of a positive number is controlled by any positive "pricing kernel"
 `∏ j, (1 / c j) ^ p`. -/
-lemma OMA.log_le_cert (n : ℕ) (W : ℝ) (hW : 0 < W) (c : Fin (n + 1) → ℝ) (hc : ∀ j, 0 < c j)
+lemma Q29 (n : ℕ) (W : ℝ) (hW : 0 < W) (c : Fin (n + 1) → ℝ) (hc : ∀ j, 0 < c j)
     (p : ℝ) :
     Real.log W ≤ W * ∏ j, (1 / c j) ^ p - 1 + p * ∑ j, Real.log (c j) := by
   have hF : 0 < ∏ j, (1 / c j) ^ p :=
@@ -693,32 +693,32 @@ lemma OMA.log_le_cert (n : ℕ) (W : ℝ) (hW : 0 < W) (c : Fin (n + 1) → ℝ)
   linarith
 
 /-- The total return over the periods other than `j`. -/
-noncomputable def OMA.totj (b : ℝ) {n : ℕ} (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ) : ℝ :=
-  OMA.tot b (fun i => x (j.succAbove i))
+noncomputable def Q47 (b : ℝ) {n : ℕ} (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ) : ℝ :=
+  Q49 b (fun i => x (j.succAbove i))
 
-lemma OMA.measurable_totj (b : ℝ) {n : ℕ} (j : Fin (n + 1)) : Measurable (OMA.totj b j) :=
-  (OMA.measurable_tot b n).comp (measurable_pi_iff.2 fun _ => measurable_pi_apply _)
+lemma Q15 (b : ℝ) {n : ℕ} (j : Fin (n + 1)) : Measurable (Q47 b j) :=
+  (Q16 b n).comp (measurable_pi_iff.2 fun _ => measurable_pi_apply _)
 
-lemma OMA.totj_bounds (b : ℝ) (hb : 1 ≤ b) {n : ℕ} (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ) :
-    -1 ≤ OMA.totj b j x ∧ OMA.totj b j x ≤ b ^ n - 1 :=
-  OMA.tot_bounds b hb _
+lemma Q30 (b : ℝ) (hb : 1 ≤ b) {n : ℕ} (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ) :
+    -1 ≤ Q47 b j x ∧ Q47 b j x ≤ b ^ n - 1 :=
+  Q34 b hb _
 
-lemma OMA.totj_update (b : ℝ) {n : ℕ} (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ) (t : ℝ) :
-    OMA.totj b j (Function.update x j t) = OMA.totj b j x := by
-  unfold OMA.totj
+lemma Q31 (b : ℝ) {n : ℕ} (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ) (t : ℝ) :
+    Q47 b j (Function.update x j t) = Q47 b j x := by
+  unfold Q47
   congr 1
   funext i
   exact Function.update_of_ne (Fin.succAbove_ne j i) _ _
 
-lemma OMA.prod_totj (b : ℝ) {n : ℕ} (x : Fin (n + 1) → ℝ) :
-    ∏ j : Fin (n + 1), (1 + OMA.totj b j x) = (1 + OMA.tot b x) ^ n := by
-  have h := OMA.prod_leave_one_out n (fun i => 1 + OMA.clamp b (x i))
-  unfold OMA.totj OMA.tot
+lemma Q37 (b : ℝ) {n : ℕ} (x : Fin (n + 1) → ℝ) :
+    ∏ j : Fin (n + 1), (1 + Q47 b j x) = (1 + Q49 b x) ^ n := by
+  have h := Q5 n (fun i => 1 + Q46 b (x i))
+  unfold Q47 Q49
   simpa using h
 
 /-- Integrating the pointwise bound: two kernels of integral at most one and `m` logarithmic
 terms with the same integral. -/
-lemma OMA.core_integrate {α : Type} [MeasurableSpace α] (π : Measure α) [IsProbabilityMeasure π]
+lemma Q21 {α : Type} [MeasurableSpace α] (π : Measure α) [IsProbabilityMeasure π]
     (m : ℕ) (L F G : α → ℝ) (Lj : Fin m → α → ℝ) (K' c p ℓ : ℝ) (hK'0 : 0 ≤ K') (hK'1 : K' ≤ 1)
     (hiL : Integrable L π) (hiF : Integrable F π) (hiG : Integrable G π)
     (hiLj : ∀ j, Integrable (Lj j) π) (hF : ∫ x, F x ∂π ≤ 1) (hG : ∫ x, G x ∂π ≤ 1)
@@ -756,14 +756,14 @@ lemma OMA.core_integrate {α : Type} [MeasurableSpace α] (π : Measure α) [IsP
 /-- The main inequality behind Conjecture 1, on product measures: a fraction `K` for `n` periods
 whose reciprocal wealth prices cash and the `n`-period bet at most `1 + ε` bounds the growth of
 every fraction `K'` held for `n + 1` periods. -/
-lemma OMA.core (μ : Measure ℝ) [IsProbabilityMeasure μ] (b : ℝ) (hb : 1 ≤ b) (n : ℕ) (hn : 1 ≤ n)
+lemma Q48 (μ : Measure ℝ) [IsProbabilityMeasure μ] (b : ℝ) (hb : 1 ≤ b) (n : ℕ) (hn : 1 ≤ n)
     (K K' ε : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) (hK'0 : 0 ≤ K') (hK'1 : K' < 1) (hε : 0 ≤ ε)
-    (h1 : ∫ z, 1 / (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ) ≤ 1 + ε)
-    (h2 : ∫ z, (1 + OMA.tot b z) / (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ)
+    (h1 : ∫ z, 1 / (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ) ≤ 1 + ε)
+    (h2 : ∫ z, (1 + Q49 b z) / (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ)
       ≤ 1 + ε) :
-    ∫ x, Real.log (1 + K' * OMA.tot b x) ∂(Measure.pi fun _ : Fin (n + 1) => μ)
+    ∫ x, Real.log (1 + K' * Q49 b x) ∂(Measure.pi fun _ : Fin (n + 1) => μ)
       ≤ ((n : ℝ) + 1) / n
-        * (∫ z, Real.log (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ)
+        * (∫ z, Real.log (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ)
           + Real.log (1 + ε)) := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have hnne : n ≠ 0 := by omega
@@ -771,30 +771,30 @@ lemma OMA.core (μ : Measure ℝ) [IsProbabilityMeasure μ] (b : ℝ) (hb : 1 �
   have hB : (1 : ℝ) ≤ b ^ n := one_le_pow₀ hb
   have hB1 : (1 : ℝ) ≤ b ^ (n + 1) := one_le_pow₀ hb
   have hε1 : (0 : ℝ) < 1 + ε := by linarith
-  have hmt : Measurable (OMA.tot b : (Fin n → ℝ) → ℝ) := OMA.measurable_tot b n
-  have hmt1 : Measurable (OMA.tot b : (Fin (n + 1) → ℝ) → ℝ) := OMA.measurable_tot b (n + 1)
-  have hmj : ∀ j : Fin (n + 1), Measurable (OMA.totj b j) := fun j => OMA.measurable_totj b j
+  have hmt : Measurable (Q49 b : (Fin n → ℝ) → ℝ) := Q16 b n
+  have hmt1 : Measurable (Q49 b : (Fin (n + 1) → ℝ) → ℝ) := Q16 b (n + 1)
+  have hmj : ∀ j : Fin (n + 1), Measurable (Q47 b j) := fun j => Q15 b j
   have hT : ∀ (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ),
-      -1 ≤ OMA.totj b j x ∧ OMA.totj b j x ≤ b ^ n - 1 := fun j x => OMA.totj_bounds b hb j x
+      -1 ≤ Q47 b j x ∧ Q47 b j x ≤ b ^ n - 1 := fun j x => Q30 b hb j x
   have hW : ∀ (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ),
-      1 - K ≤ 1 + K * OMA.totj b j x ∧ 1 + K * OMA.totj b j x ≤ b ^ n := fun j x =>
-    OMA.factor_bounds K _ (b ^ n) hK0 hK1 (hT j x).1 (hT j x).2 hB
+      1 - K ≤ 1 + K * Q47 b j x ∧ 1 + K * Q47 b j x ≤ b ^ n := fun j x =>
+    Q23 K _ (b ^ n) hK0 hK1 (hT j x).1 (hT j x).2 hB
   have hc : ∀ (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ),
-      0 < (1 + ε) * (1 + K * OMA.totj b j x) := fun j x =>
+      0 < (1 + ε) * (1 + K * Q47 b j x) := fun j x =>
     mul_pos hε1 (by linarith [(hW j x).1])
   have hcge : ∀ (j : Fin (n + 1)) (x : Fin (n + 1) → ℝ),
-      1 - K ≤ (1 + ε) * (1 + K * OMA.totj b j x) := fun j x => by
+      1 - K ≤ (1 + ε) * (1 + K * Q47 b j x) := fun j x => by
     nlinarith [(hW j x).1, mul_nonneg hε (by linarith [(hW j x).1] :
-      (0 : ℝ) ≤ 1 + K * OMA.totj b j x)]
+      (0 : ℝ) ≤ 1 + K * Q47 b j x)]
   -- each leave-one-out certificate has integral at most one
-  have hu1 : ∀ j : Fin (n + 1), ∫ x, 1 / ((1 + ε) * (1 + K * OMA.totj b j x))
+  have hu1 : ∀ j : Fin (n + 1), ∫ x, 1 / ((1 + ε) * (1 + K * Q47 b j x))
       ∂(Measure.pi fun _ : Fin (n + 1) => μ) ≤ 1 := by
     intro j
-    calc ∫ x, 1 / ((1 + ε) * (1 + K * OMA.totj b j x)) ∂(Measure.pi fun _ : Fin (n + 1) => μ)
-        = ∫ z, 1 / ((1 + ε) * (1 + K * OMA.tot b z)) ∂(Measure.pi fun _ : Fin n => μ) :=
-          OMA.integral_remove μ n j (fun z => 1 / ((1 + ε) * (1 + K * OMA.tot b z)))
+    calc ∫ x, 1 / ((1 + ε) * (1 + K * Q47 b j x)) ∂(Measure.pi fun _ : Fin (n + 1) => μ)
+        = ∫ z, 1 / ((1 + ε) * (1 + K * Q49 b z)) ∂(Measure.pi fun _ : Fin n => μ) :=
+          Q14 μ n j (fun z => 1 / ((1 + ε) * (1 + K * Q49 b z)))
             (by fun_prop)
-      _ = (1 + ε)⁻¹ * ∫ z, 1 / (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ) := by
+      _ = (1 + ε)⁻¹ * ∫ z, 1 / (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ) := by
           rw [← integral_const_mul]
           congr 1
           funext z
@@ -802,16 +802,16 @@ lemma OMA.core (μ : Measure ℝ) [IsProbabilityMeasure μ] (b : ℝ) (hb : 1 �
       _ ≤ 1 := by
           rw [inv_mul_le_iff₀ hε1]
           linarith
-  have hv1 : ∀ j : Fin (n + 1), ∫ x, (1 + OMA.totj b j x) / ((1 + ε) * (1 + K * OMA.totj b j x))
+  have hv1 : ∀ j : Fin (n + 1), ∫ x, (1 + Q47 b j x) / ((1 + ε) * (1 + K * Q47 b j x))
       ∂(Measure.pi fun _ : Fin (n + 1) => μ) ≤ 1 := by
     intro j
-    calc ∫ x, (1 + OMA.totj b j x) / ((1 + ε) * (1 + K * OMA.totj b j x))
+    calc ∫ x, (1 + Q47 b j x) / ((1 + ε) * (1 + K * Q47 b j x))
           ∂(Measure.pi fun _ : Fin (n + 1) => μ)
-        = ∫ z, (1 + OMA.tot b z) / ((1 + ε) * (1 + K * OMA.tot b z))
+        = ∫ z, (1 + Q49 b z) / ((1 + ε) * (1 + K * Q49 b z))
             ∂(Measure.pi fun _ : Fin n => μ) :=
-          OMA.integral_remove μ n j
-            (fun z => (1 + OMA.tot b z) / ((1 + ε) * (1 + K * OMA.tot b z))) (by fun_prop)
-      _ = (1 + ε)⁻¹ * ∫ z, (1 + OMA.tot b z) / (1 + K * OMA.tot b z)
+          Q14 μ n j
+            (fun z => (1 + Q49 b z) / ((1 + ε) * (1 + K * Q49 b z))) (by fun_prop)
+      _ = (1 + ε)⁻¹ * ∫ z, (1 + Q49 b z) / (1 + K * Q49 b z)
             ∂(Measure.pi fun _ : Fin n => μ) := by
           rw [← integral_const_mul]
           congr 1
@@ -821,74 +821,74 @@ lemma OMA.core (μ : Measure ℝ) [IsProbabilityMeasure μ] (b : ℝ) (hb : 1 �
           rw [inv_mul_le_iff₀ hε1]
           linarith
   -- Loomis–Whitney for the two families
-  obtain ⟨hiF, hF⟩ := OMA.lw_real μ n hn (fun j x => 1 / ((1 + ε) * (1 + K * OMA.totj b j x)))
+  obtain ⟨hiF, hF⟩ := Q43 μ n hn (fun j x => 1 / ((1 + ε) * (1 + K * Q47 b j x)))
     (fun j => by have := hmj j; fun_prop)
     (fun j x => (one_div_pos.2 (hc j x)).le) (1 / (1 - K))
     (fun j x => one_div_le_one_div_of_le (by linarith) (hcge j x))
-    (fun j x t => by rw [OMA.totj_update]) hu1
-  obtain ⟨hiG, hG⟩ := OMA.lw_real μ n hn
-    (fun j x => (1 + OMA.totj b j x) / ((1 + ε) * (1 + K * OMA.totj b j x)))
+    (fun j x t => by rw [Q31]) hu1
+  obtain ⟨hiG, hG⟩ := Q43 μ n hn
+    (fun j x => (1 + Q47 b j x) / ((1 + ε) * (1 + K * Q47 b j x)))
     (fun j => by have := hmj j; fun_prop)
     (fun j x => div_nonneg (by linarith [(hT j x).1]) (hc j x).le) (b ^ n / (1 - K))
     (fun j x => div_le_div₀ (by linarith) (by linarith [(hT j x).2]) (by linarith) (hcge j x))
-    (fun j x t => by rw [OMA.totj_update]) hv1
+    (fun j x t => by rw [Q31]) hv1
   -- the second kernel is the first one times the total gross return
   have hGF : ∀ x : Fin (n + 1) → ℝ,
-      ∏ j, ((1 + OMA.totj b j x) / ((1 + ε) * (1 + K * OMA.totj b j x))) ^ ((n : ℝ)⁻¹)
-        = (1 + OMA.tot b x) * ∏ j, (1 / ((1 + ε) * (1 + K * OMA.totj b j x))) ^ ((n : ℝ)⁻¹) := by
+      ∏ j, ((1 + Q47 b j x) / ((1 + ε) * (1 + K * Q47 b j x))) ^ ((n : ℝ)⁻¹)
+        = (1 + Q49 b x) * ∏ j, (1 / ((1 + ε) * (1 + K * Q47 b j x))) ^ ((n : ℝ)⁻¹) := by
     intro x
-    have h0 : 0 ≤ 1 + OMA.tot b x := by linarith [(OMA.tot_bounds b hb x).1]
+    have h0 : 0 ≤ 1 + Q49 b x := by linarith [(Q34 b hb x).1]
     have e1 : ∀ j : Fin (n + 1),
-        ((1 + OMA.totj b j x) / ((1 + ε) * (1 + K * OMA.totj b j x))) ^ ((n : ℝ)⁻¹)
-          = (1 + OMA.totj b j x) ^ ((n : ℝ)⁻¹)
-            * (1 / ((1 + ε) * (1 + K * OMA.totj b j x))) ^ ((n : ℝ)⁻¹) := by
+        ((1 + Q47 b j x) / ((1 + ε) * (1 + K * Q47 b j x))) ^ ((n : ℝ)⁻¹)
+          = (1 + Q47 b j x) ^ ((n : ℝ)⁻¹)
+            * (1 / ((1 + ε) * (1 + K * Q47 b j x))) ^ ((n : ℝ)⁻¹) := by
       intro j
       rw [div_eq_mul_one_div, Real.mul_rpow (by linarith [(hT j x).1])
         (one_div_pos.2 (hc j x)).le]
     simp_rw [e1]
     rw [Finset.prod_mul_distrib, Real.finsetProd_rpow _ _ (fun j _ => by linarith [(hT j x).1]),
-      OMA.prod_totj, Real.pow_rpow_inv_natCast h0 hnne]
+      Q37, Real.pow_rpow_inv_natCast h0 hnne]
   -- pointwise bound for the logarithm of the (n+1)-period wealth
-  have key : ∀ x : Fin (n + 1) → ℝ, Real.log (1 + K' * OMA.tot b x)
-      ≤ (1 - K') * ∏ j, (1 / ((1 + ε) * (1 + K * OMA.totj b j x))) ^ ((n : ℝ)⁻¹)
-        + K' * ∏ j, ((1 + OMA.totj b j x) / ((1 + ε) * (1 + K * OMA.totj b j x))) ^ ((n : ℝ)⁻¹)
+  have key : ∀ x : Fin (n + 1) → ℝ, Real.log (1 + K' * Q49 b x)
+      ≤ (1 - K') * ∏ j, (1 / ((1 + ε) * (1 + K * Q47 b j x))) ^ ((n : ℝ)⁻¹)
+        + K' * ∏ j, ((1 + Q47 b j x) / ((1 + ε) * (1 + K * Q47 b j x))) ^ ((n : ℝ)⁻¹)
         - 1
-        + (n : ℝ)⁻¹ * ∑ j : Fin (n + 1), (Real.log (1 + ε) + Real.log (1 + K * OMA.totj b j x)) := by
+        + (n : ℝ)⁻¹ * ∑ j : Fin (n + 1), (Real.log (1 + ε) + Real.log (1 + K * Q47 b j x)) := by
     intro x
-    have hWx := OMA.factor_bounds K' (OMA.tot b x) (b ^ (n + 1)) hK'0 hK'1
-      (OMA.tot_bounds b hb x).1 (OMA.tot_bounds b hb x).2 hB1
-    have h := OMA.log_le_cert n (1 + K' * OMA.tot b x) (by linarith [hWx.1])
-      (fun j => (1 + ε) * (1 + K * OMA.totj b j x)) (fun j => hc j x) ((n : ℝ)⁻¹)
-    have e2 : ∑ j : Fin (n + 1), Real.log ((1 + ε) * (1 + K * OMA.totj b j x))
-        = ∑ j : Fin (n + 1), (Real.log (1 + ε) + Real.log (1 + K * OMA.totj b j x)) :=
+    have hWx := Q23 K' (Q49 b x) (b ^ (n + 1)) hK'0 hK'1
+      (Q34 b hb x).1 (Q34 b hb x).2 hB1
+    have h := Q29 n (1 + K' * Q49 b x) (by linarith [hWx.1])
+      (fun j => (1 + ε) * (1 + K * Q47 b j x)) (fun j => hc j x) ((n : ℝ)⁻¹)
+    have e2 : ∑ j : Fin (n + 1), Real.log ((1 + ε) * (1 + K * Q47 b j x))
+        = ∑ j : Fin (n + 1), (Real.log (1 + ε) + Real.log (1 + K * Q47 b j x)) :=
       Finset.sum_congr rfl fun j _ =>
-        Real.log_mul hε1.ne' (by linarith [(hW j x).1] : (1 + K * OMA.totj b j x) ≠ 0)
+        Real.log_mul hε1.ne' (by linarith [(hW j x).1] : (1 + K * Q47 b j x) ≠ 0)
     rw [e2] at h
     rw [hGF x]
     linarith
-  have hiL' : Integrable (fun x : Fin (n + 1) → ℝ => Real.log (1 + K' * OMA.tot b x))
+  have hiL' : Integrable (fun x : Fin (n + 1) → ℝ => Real.log (1 + K' * Q49 b x))
       (Measure.pi fun _ : Fin (n + 1) => μ) :=
-    OMA.integrable_log _ _ hmt1 (b ^ (n + 1)) hB1 (fun x => OMA.tot_bounds b hb x) K' hK'0 hK'1
+    Q20 _ _ hmt1 (b ^ (n + 1)) hB1 (fun x => Q34 b hb x) K' hK'0 hK'1
   have hiLj : ∀ j : Fin (n + 1), Integrable (fun x : Fin (n + 1) → ℝ =>
-      Real.log (1 + K * OMA.totj b j x)) (Measure.pi fun _ : Fin (n + 1) => μ) := fun j =>
-    OMA.integrable_log _ _ (hmj j) (b ^ n) hB (fun x => hT j x) K hK0 hK1
-  have hLj : ∀ j : Fin (n + 1), ∫ x, Real.log (1 + K * OMA.totj b j x)
+      Real.log (1 + K * Q47 b j x)) (Measure.pi fun _ : Fin (n + 1) => μ) := fun j =>
+    Q20 _ _ (hmj j) (b ^ n) hB (fun x => hT j x) K hK0 hK1
+  have hLj : ∀ j : Fin (n + 1), ∫ x, Real.log (1 + K * Q47 b j x)
       ∂(Measure.pi fun _ : Fin (n + 1) => μ)
-      = ∫ z, Real.log (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ) := fun j =>
-    OMA.integral_remove μ n j (fun z => Real.log (1 + K * OMA.tot b z)) (by fun_prop)
-  have hfin := OMA.core_integrate (Measure.pi fun _ : Fin (n + 1) => μ) (n + 1)
-    (fun x => Real.log (1 + K' * OMA.tot b x))
-    (fun x => ∏ j, (1 / ((1 + ε) * (1 + K * OMA.totj b j x))) ^ ((n : ℝ)⁻¹))
-    (fun x => ∏ j, ((1 + OMA.totj b j x) / ((1 + ε) * (1 + K * OMA.totj b j x))) ^ ((n : ℝ)⁻¹))
-    (fun j x => Real.log (1 + K * OMA.totj b j x)) K' (Real.log (1 + ε)) ((n : ℝ)⁻¹)
-    (∫ z, Real.log (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ))
+      = ∫ z, Real.log (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ) := fun j =>
+    Q14 μ n j (fun z => Real.log (1 + K * Q49 b z)) (by fun_prop)
+  have hfin := Q21 (Measure.pi fun _ : Fin (n + 1) => μ) (n + 1)
+    (fun x => Real.log (1 + K' * Q49 b x))
+    (fun x => ∏ j, (1 / ((1 + ε) * (1 + K * Q47 b j x))) ^ ((n : ℝ)⁻¹))
+    (fun x => ∏ j, ((1 + Q47 b j x) / ((1 + ε) * (1 + K * Q47 b j x))) ^ ((n : ℝ)⁻¹))
+    (fun j x => Real.log (1 + K * Q47 b j x)) K' (Real.log (1 + ε)) ((n : ℝ)⁻¹)
+    (∫ z, Real.log (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ))
     hK'0 hK'1.le hiL' hiF hiG hiLj hF hG hLj key
   refine hfin.trans (le_of_eq ?_)
   push_cast
   ring
 
 /-- Reciprocal wealth and discounted gross return in terms of the marginal growth rate. -/
-lemma OMA.cert_pointwise (K x : ℝ) (hw : 1 + K * x ≠ 0) :
+lemma Q19 (K x : ℝ) (hw : 1 + K * x ≠ 0) :
     1 / (1 + K * x) = 1 - K * (x / (1 + K * x))
       ∧ (1 + x) / (1 + K * x) = 1 + (1 - K) * (x / (1 + K * x)) := by
   have hq : x / (1 + K * x) * (1 + K * x) = x := div_mul_cancel₀ x hw
@@ -899,30 +899,30 @@ lemma OMA.cert_pointwise (K x : ℝ) (hw : 1 + K * x ≠ 0) :
     linear_combination (-(1 - K)) * hq
 
 /-- The two certificate integrals in terms of the marginal growth rate. -/
-lemma OMA.cert_integrals {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q18 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b) (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1)
     (K : ℝ) (hK0 : 0 ≤ K) (hK1 : K < 1) :
     ∫ ω, 1 / (1 + K * A ω) ∂P = 1 - K * ∫ ω, A ω / (1 + K * A ω) ∂P
       ∧ ∫ ω, (1 + A ω) / (1 + K * A ω) ∂P = 1 + (1 - K) * ∫ ω, A ω / (1 + K * A ω) ∂P := by
-  have hi := OMA.integrable_ratio P A hA b hb hx K hK0 hK1
+  have hi := Q11 P A hA b hb hx K hK0 hK1
   have hpos : ∀ ω, 0 < 1 + K * A ω := fun ω => by
-    have := (OMA.factor_bounds K (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb).1
+    have := (Q23 K (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb).1
     linarith
   constructor
   · have e : ∀ ω, 1 / (1 + K * A ω) = 1 - K * (A ω / (1 + K * A ω)) := fun ω =>
-      (OMA.cert_pointwise K (A ω) (hpos ω).ne').1
+      (Q19 K (A ω) (hpos ω).ne').1
     simp_rw [e]
     rw [integral_sub (integrable_const 1) (hi.const_mul K), integral_const_mul, integral_const,
       probReal_univ, one_smul]
   · have e : ∀ ω, (1 + A ω) / (1 + K * A ω) = 1 + (1 - K) * (A ω / (1 + K * A ω)) := fun ω =>
-      (OMA.cert_pointwise K (A ω) (hpos ω).ne').2
+      (Q19 K (A ω) (hpos ω).ne').2
     simp_rw [e]
     rw [integral_add (integrable_const 1) (hi.const_mul (1 - K)), integral_const_mul,
       integral_const, probReal_univ, one_smul]
 
 /-- For every `ε > 0` some fraction in `[0, 1)` has a reciprocal wealth that prices both cash and
 the bet at no more than `1 + ε`. -/
-lemma OMA.exists_cert {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q32 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (A : Ω → ℝ) (hA : Measurable A) (b : ℝ) (hb : 1 ≤ b) (hx : ∀ ω, -1 ≤ A ω ∧ A ω ≤ b - 1)
     (ε : ℝ) (hε : 0 < ε) :
     ∃ K : ℝ, 0 ≤ K ∧ K < 1 ∧ ∫ ω, 1 / (1 + K * A ω) ∂P ≤ 1 + ε
@@ -930,18 +930,18 @@ lemma OMA.exists_cert {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProba
   by_cases h : ∃ K1 : ℝ, 0 ≤ K1 ∧ K1 < 1 ∧ ∫ ω, A ω / (1 + K1 * A ω) ∂P ≤ 0
   · obtain ⟨K1, hK10, hK11, hD1⟩ := h
     by_cases h0 : ∫ ω, A ω / (1 + 0 * A ω) ∂P ≤ 0
-    · obtain ⟨e1, e2⟩ := OMA.cert_integrals P A hA b hb hx 0 le_rfl zero_lt_one
+    · obtain ⟨e1, e2⟩ := Q18 P A hA b hb hx 0 le_rfl zero_lt_one
       refine ⟨0, le_rfl, zero_lt_one, ?_, ?_⟩
       · rw [e1]
         linarith
       · rw [e2]
         linarith
-    · have hcont := OMA.continuousOn_D P A hA b hb hx K1 hK11
+    · have hcont := Q17 P A hA b hb hx K1 hK11
       have hmem : (0 : ℝ) ∈ Set.Icc ((fun K : ℝ => ∫ ω, A ω / (1 + K * A ω) ∂P) K1)
           ((fun K : ℝ => ∫ ω, A ω / (1 + K * A ω) ∂P) 0) := ⟨hD1, (not_le.1 h0).le⟩
       obtain ⟨Ks, hKs, hDs⟩ := intermediate_value_Icc' hK10 hcont hmem
       have hDs' : ∫ ω, A ω / (1 + Ks * A ω) ∂P = 0 := hDs
-      obtain ⟨e1, e2⟩ := OMA.cert_integrals P A hA b hb hx Ks hKs.1 (lt_of_le_of_lt hKs.2 hK11)
+      obtain ⟨e1, e2⟩ := Q18 P A hA b hb hx Ks hKs.1 (lt_of_le_of_lt hKs.2 hK11)
       refine ⟨Ks, hKs.1, lt_of_le_of_lt hKs.2 hK11, ?_, ?_⟩
       · rw [e1, hDs']
         linarith
@@ -959,17 +959,17 @@ lemma OMA.exists_cert {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProba
     have hKε : 1 - K ≤ ε / b := by
       rw [hKdef]
       linarith [le_max_right (1 / 2 : ℝ) (1 - ε / b)]
-    obtain ⟨e1, e2⟩ := OMA.cert_integrals P A hA b hb hx K hK0 hK1
+    obtain ⟨e1, e2⟩ := Q18 P A hA b hb hx K hK0 hK1
     have hD0 := h K hK0 hK1
     have hDb : ∫ ω, A ω / (1 + K * A ω) ∂P ≤ b - 1 := by
       have hle : ∀ ω, A ω / (1 + K * A ω) ≤ b - 1 := fun ω => by
-        have hw := (OMA.factor_bounds K (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb).1
+        have hw := (Q23 K (A ω) b hK0 hK1 (hx ω).1 (hx ω).2 hb).1
         have hw0 : 0 < 1 + K * A ω := by linarith
         rw [div_le_iff₀ hw0]
         rcases le_or_gt 0 (A ω) with h' | h'
         · nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.2 hb) hK0) h', (hx ω).2]
         · nlinarith [mul_nonneg (sub_nonneg.2 hb) hw0.le]
-      have h3 := integral_mono (OMA.integrable_ratio P A hA b hb hx K hK0 hK1)
+      have h3 := integral_mono (Q11 P A hA b hb hx K hK0 hK1)
         (integrable_const (b - 1)) hle
       rwa [integral_const, probReal_univ, one_smul] at h3
     refine ⟨K, hK0, hK1, ?_, ?_⟩
@@ -985,22 +985,22 @@ lemma OMA.exists_cert {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProba
 
 /-- Conjecture 1 on product measures, up to `ε`: every fraction for `n + 1` periods is matched
 by a fraction for `n` periods. -/
-lemma OMA.core_sup (μ : Measure ℝ) [IsProbabilityMeasure μ] (b : ℝ) (hb : 1 ≤ b) (n : ℕ)
+lemma Q42 (μ : Measure ℝ) [IsProbabilityMeasure μ] (b : ℝ) (hb : 1 ≤ b) (n : ℕ)
     (hn : 1 ≤ n) (K' : ℝ) (hK'0 : 0 ≤ K') (hK'1 : K' < 1) (ε : ℝ) (hε : 0 < ε) :
     ∃ K : ℝ, 0 ≤ K ∧ K < 1 ∧
-      1 / ((n : ℝ) + 1) * ∫ x, Real.log (1 + K' * OMA.tot b x)
+      1 / ((n : ℝ) + 1) * ∫ x, Real.log (1 + K' * Q49 b x)
           ∂(Measure.pi fun _ : Fin (n + 1) => μ)
-        ≤ 1 / (n : ℝ) * ∫ z, Real.log (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ)
+        ≤ 1 / (n : ℝ) * ∫ z, Real.log (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ)
           + ε := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hn0' : (n : ℝ) ≠ 0 := hn0.ne'
   have hpos : (0 : ℝ) < (n : ℝ) + 1 := by linarith
   have hpos' : (n : ℝ) + 1 ≠ 0 := hpos.ne'
-  obtain ⟨K, hK0, hK1, h1, h2⟩ := OMA.exists_cert (Measure.pi fun _ : Fin n => μ) (OMA.tot b)
-    (OMA.measurable_tot b n) (b ^ n) (one_le_pow₀ hb) (fun z => OMA.tot_bounds b hb z) ε hε
+  obtain ⟨K, hK0, hK1, h1, h2⟩ := Q32 (Measure.pi fun _ : Fin n => μ) (Q49 b)
+    (Q16 b n) (b ^ n) (one_le_pow₀ hb) (fun z => Q34 b hb z) ε hε
   refine ⟨K, hK0, hK1, ?_⟩
-  have hc := OMA.core μ b hb n hn K K' ε hK0 hK1 hK'0 hK'1 hε.le h1 h2
+  have hc := Q48 μ b hb n hn K K' ε hK0 hK1 hK'0 hK'1 hε.le h1 h2
   have hlog : Real.log (1 + ε) ≤ ε := by
     have := Real.log_le_sub_one_of_pos (by linarith : (0 : ℝ) < 1 + ε)
     linarith
@@ -1008,42 +1008,42 @@ lemma OMA.core_sup (μ : Measure ℝ) [IsProbabilityMeasure μ] (b : ℝ) (hb : 
     refine mul_le_mul ?_ hlog (Real.log_nonneg (by linarith)) zero_le_one
     rw [div_le_one hn0]
     exact hn1
-  calc 1 / ((n : ℝ) + 1) * ∫ x, Real.log (1 + K' * OMA.tot b x)
+  calc 1 / ((n : ℝ) + 1) * ∫ x, Real.log (1 + K' * Q49 b x)
         ∂(Measure.pi fun _ : Fin (n + 1) => μ)
       ≤ 1 / ((n : ℝ) + 1) * (((n : ℝ) + 1) / n
-          * (∫ z, Real.log (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ)
+          * (∫ z, Real.log (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ)
             + Real.log (1 + ε))) :=
         mul_le_mul_of_nonneg_left hc (by positivity)
-    _ = 1 / (n : ℝ) * ∫ z, Real.log (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ)
+    _ = 1 / (n : ℝ) * ∫ z, Real.log (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ)
           + 1 / (n : ℝ) * Real.log (1 + ε) := by
         field_simp
-    _ ≤ 1 / (n : ℝ) * ∫ z, Real.log (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => μ)
+    _ ≤ 1 / (n : ℝ) * ∫ z, Real.log (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => μ)
           + ε := by
         linarith
 
 /-- The total return of the statement is the product-space total return of the sample. -/
-lemma OMA.totalReturn_eq_tot {Ω : Type} (X : ℕ → Ω → ℝ) (b : ℝ)
+lemma Q6 {Ω : Type} (X : ℕ → Ω → ℝ) (b : ℝ)
     (hXb : ∀ k ω, -1 ≤ X k ω ∧ X k ω ≤ b - 1) (m : ℕ) (ω : Ω) :
-    OMA.S_arxiv_1801_06737.totalReturn X m ω = OMA.tot b (fun i : Fin m => X i ω) := by
-  unfold OMA.S_arxiv_1801_06737.totalReturn OMA.tot
+    OMA.S_arxiv_1801_06737.totalReturn X m ω = Q49 b (fun i : Fin m => X i ω) := by
+  unfold OMA.S_arxiv_1801_06737.totalReturn Q49
   rw [← Fin.prod_univ_eq_prod_range (fun k => 1 + X k ω) m]
   congr 1
-  exact Finset.prod_congr rfl fun i _ => by rw [OMA.clamp_eq b _ (hXb i ω).1 (hXb i ω).2]
+  exact Finset.prod_congr rfl fun i _ => by rw [Q40 b _ (hXb i ω).1 (hXb i ω).2]
 
 /-- Expectations of functions of the `m`-period total return, computed on the product space. -/
-lemma OMA.transfer {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q41 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (X : ℕ → Ω → ℝ) (hm : ∀ k, Measurable (X k)) (hindep : iIndepFun X P)
     (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (b : ℝ)
     (hXb : ∀ k ω, -1 ≤ X k ω ∧ X k ω ≤ b - 1) (m : ℕ) (φ : ℝ → ℝ) (hφ : Measurable φ) :
     ∫ ω, φ (OMA.S_arxiv_1801_06737.totalReturn X m ω) ∂P
-      = ∫ z, φ (OMA.tot b z) ∂(Measure.pi fun _ : Fin m => P.map (X 0)) := by
-  simp_rw [OMA.totalReturn_eq_tot X b hXb m]
-  exact OMA.integral_iid P X hm hindep hident m (fun z => φ (OMA.tot b z))
-    (hφ.comp (OMA.measurable_tot b m))
+      = ∫ z, φ (Q49 b z) ∂(Measure.pi fun _ : Fin m => P.map (X 0)) := by
+  simp_rw [Q6 X b hXb m]
+  exact Q25 P X hm hindep hident m (fun z => φ (Q49 b z))
+    (hφ.comp (Q16 b m))
 
 /-- Conjecture 1 of the paper: the optimal expected logarithmic growth does not increase when the
 fraction is rebalanced less often. -/
-lemma OMA.conj1 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+lemma Q45 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     (X : ℕ → Ω → ℝ) (hm : ∀ k, Measurable (X k)) (hindep : iIndepFun X P)
     (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (b : ℝ) (hb : 1 ≤ b)
     (hXb : ∀ k ω, -1 ≤ X k ω ∧ X k ω ≤ b - 1) (n : ℕ) (hn : 1 ≤ n) :
@@ -1053,11 +1053,11 @@ lemma OMA.conj1 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbability
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have hB : (1 : ℝ) ≤ b ^ n := one_le_pow₀ hb
   have hg : ∀ (m : ℕ) (K : ℝ), OMA.S_arxiv_1801_06737.g P X m K
-      = 1 / (m : ℝ) * ∫ z, Real.log (1 + K * OMA.tot b z)
+      = 1 / (m : ℝ) * ∫ z, Real.log (1 + K * Q49 b z)
           ∂(Measure.pi fun _ : Fin m => P.map (X 0)) := by
     intro m K
     unfold OMA.S_arxiv_1801_06737.g
-    rw [OMA.transfer P X hm hindep hident b hXb m (fun t => Real.log (1 + K * t)) (by fun_prop)]
+    rw [Q41 P X hm hindep hident b hXb m (fun t => Real.log (1 + K * t)) (by fun_prop)]
   have hbdd : BddAbove (Set.range fun K : Set.Ico (0 : ℝ) 1 =>
       OMA.S_arxiv_1801_06737.g P X n K) := by
     refine ⟨1 / (n : ℝ) * Real.log (b ^ n), ?_⟩
@@ -1065,12 +1065,12 @@ lemma OMA.conj1 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbability
     show OMA.S_arxiv_1801_06737.g P X n K ≤ 1 / (n : ℝ) * Real.log (b ^ n)
     rw [hg]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    calc ∫ z, Real.log (1 + K * OMA.tot b z) ∂(Measure.pi fun _ : Fin n => P.map (X 0))
+    calc ∫ z, Real.log (1 + K * Q49 b z) ∂(Measure.pi fun _ : Fin n => P.map (X 0))
         ≤ ∫ _z, Real.log (b ^ n) ∂(Measure.pi fun _ : Fin n => P.map (X 0)) :=
-          integral_mono (OMA.integrable_log _ _ (OMA.measurable_tot b n) (b ^ n) hB
-            (fun z => OMA.tot_bounds b hb z) K hK0 hK1) (integrable_const _) (fun z => by
-              obtain ⟨h1, h2⟩ := OMA.factor_bounds K (OMA.tot b z) (b ^ n) hK0 hK1
-                (OMA.tot_bounds b hb z).1 (OMA.tot_bounds b hb z).2 hB
+          integral_mono (Q20 _ _ (Q16 b n) (b ^ n) hB
+            (fun z => Q34 b hb z) K hK0 hK1) (integrable_const _) (fun z => by
+              obtain ⟨h1, h2⟩ := Q23 K (Q49 b z) (b ^ n) hK0 hK1
+                (Q34 b hb z).1 (Q34 b hb z).2 hB
               exact Real.log_le_log (by linarith) h2)
       _ = Real.log (b ^ n) := by rw [integral_const, probReal_univ, one_smul]
   unfold OMA.S_arxiv_1801_06737.gStar
@@ -1078,7 +1078,7 @@ lemma OMA.conj1 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbability
   refine ciSup_le fun K' => ?_
   obtain ⟨K', hK'0, hK'1⟩ := K'
   refine le_of_forall_pos_le_add fun ε hε => ?_
-  obtain ⟨K, hK0, hK1, h⟩ := OMA.core_sup (P.map (X 0)) b hb n hn K' hK'0 hK'1 ε hε
+  obtain ⟨K, hK0, hK1, h⟩ := Q42 (P.map (X 0)) b hb n hn K' hK'0 hK'1 ε hε
   have h1 : OMA.S_arxiv_1801_06737.g P X (n + 1) K' ≤ OMA.S_arxiv_1801_06737.g P X n K + ε := by
     rw [hg, hg, Nat.cast_add_one]
     exact h
@@ -1090,7 +1090,7 @@ lemma OMA.conj1 {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbability
 theorem OMA.solution : type_of% @OMA.S_arxiv_1801_06737.main := by
   intro Ω _ P _ X Xmin Xmax hm hindep hident hmin1 hmin0 hmax0 hbd hsmin hsmax hEX
   have hb : (1 : ℝ) ≤ 1 + Xmax := by linarith
-  refine ⟨fun n hn => OMA.conj1 P X hm hindep hident (1 + Xmax) hb
+  refine ⟨fun n hn => Q45 P X hm hindep hident (1 + Xmax) hb
     (fun k ω => ⟨by linarith [(hbd k ω).1], by linarith [(hbd k ω).2]⟩) n hn, ?_⟩
   intro hall
   by_contra hSA
@@ -1100,10 +1100,10 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1801_06737.main := by
     ⟨by linarith [(hbd 0 ω).1], by linarith [(hbd 0 ω).2]⟩
   have hxB : ∀ ω, -1 ≤ X 1 ω ∧ X 1 ω ≤ (1 + Xmax) - 1 := fun ω =>
     ⟨by linarith [(hbd 1 ω).1], by linarith [(hbd 1 ω).2]⟩
-  obtain ⟨Ks, hs0, hs1, hD⟩ := OMA.exists_Ks P (X 0) (hm 0) (1 + Xmax) hb hxA hEX hSA
+  obtain ⟨Ks, hs0, hs1, hD⟩ := Q36 P (X 0) (hm 0) (1 + Xmax) hb hxA hEX hSA
   have hind : IndepFun (X 0) (X 1) P := hindep.indepFun (by norm_num)
   have hid : IdentDistrib (X 1) (X 0) P P := hident 1
-  have hv := OMA.second_moment_pos P (X 0) (hm 0) (1 + Xmax) hb hxA hEX
+  have hv := Q9 P (X 0) (hm 0) (1 + Xmax) hb hxA hEX
   obtain ⟨v, hvdef⟩ : ∃ v : ℝ, v = ∫ ω, X 0 ω ^ 2 ∂P := ⟨_, rfl⟩
   obtain ⟨l, hldef⟩ : ∃ l : ℝ, l = ∫ ω, Real.log (1 + Ks * X 0 ω) ∂P := ⟨_, rfl⟩
   rw [← hvdef] at hv
@@ -1120,13 +1120,13 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1801_06737.main := by
       ∫ ω, Real.log (1 + K * ((1 + X 0 ω) * (1 + X 1 ω) - 1)) ∂P
         ≤ 2 * l - v / (4 * (1 + Xmax) ^ 2) * δ := by
     intro K hK0 hK1
-    have h := OMA.two_period_integral P (X 0) (X 1) (hm 0) (hm 1) hind hid (1 + Xmax) hb hxA hxB
+    have h := Q3 P (X 0) (X 1) (hm 0) (hm 1) hind hid (1 + Xmax) hb hxA hxB
       Ks hs0.le hs1 hD K hK0 hK1
-    have hbr := OMA.bracket_integral P (X 0) (hm 0) (1 + Xmax) hb hxA Ks hs0.le hs1 K hK0 hK1
+    have hbr := Q13 P (X 0) (hm 0) (1 + Xmax) hb hxA Ks hs0.le hs1 K hK0 hK1
     rw [← hvdef, ← hldef] at h
     rw [← hvdef] at hbr
-    have hT0 : 0 ≤ ∫ ω, (OMA.kap K (X 0 ω) - Ks) ^ 2 ∂P := integral_nonneg (fun ω => sq_nonneg _)
-    have hδle : δ ≤ (K - Ks) ^ 2 + ∫ ω, (OMA.kap K (X 0 ω) - Ks) ^ 2 ∂P := by
+    have hT0 : 0 ≤ ∫ ω, (Q50 K (X 0 ω) - Ks) ^ 2 ∂P := integral_nonneg (fun ω => sq_nonneg _)
+    have hδle : δ ≤ (K - Ks) ^ 2 + ∫ ω, (Q50 K (X 0 ω) - Ks) ^ 2 ∂P := by
       by_cases hcase : d ≤ |K - Ks|
       · have h3 : d ^ 2 ≤ (K - Ks) ^ 2 := by
           rw [← sq_abs (K - Ks)]
@@ -1166,7 +1166,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1801_06737.main := by
       rintro _ ⟨K, rfl⟩
       show OMA.S_arxiv_1801_06737.g P X 1 K ≤ l
       rw [hg1, hldef]
-      exact OMA.one_period_integral P (X 0) (hm 0) (1 + Xmax) hb hxA Ks hs0.le hs1 hD K K.2.1 K.2.2
+      exact Q4 P (X 0) (hm 0) (1 + Xmax) hb hxA Ks hs0.le hs1 hD K K.2.1 K.2.2
     calc l = OMA.S_arxiv_1801_06737.g P X 1 Ks := by rw [hg1, hldef]
       _ ≤ _ := le_ciSup hbdd ⟨Ks, hs0.le, hs1⟩
   have hS2 : OMA.S_arxiv_1801_06737.gStar P X 2 ≤ l - v / (4 * (1 + Xmax) ^ 2) * δ / 2 := by
