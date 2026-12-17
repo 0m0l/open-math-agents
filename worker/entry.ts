@@ -157,6 +157,18 @@ export default {
     }
     return secure(res, new URL(req.url).pathname);
   },
+  // The cron (cloudflare.config.ts triggers, every minute): one bounded step of the bodies' backfill from D1 to the
+  // Hugging Face bucket, only while SUBMIT_BLOB_BACKFILL is "1" and SUBMIT_BLOB_STORE is "hf" (lib/submitenv.ts
+  // runBlobBackfill); otherwise it returns at once. Loaded here only, so page requests do not load it. An error is logged
+  // (no body, key or header in it) and the next minute tries again.
+  async scheduled(_controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+    try {
+      const { runBlobBackfill } = await import("../lib/submitenv");
+      await runBlobBackfill();
+    } catch (e) {
+      console.error({ event: "blob_backfill_error", error: String(e).slice(0, 300) });
+    }
+  },
 };
 
 const DOWN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
