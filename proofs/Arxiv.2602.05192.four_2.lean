@@ -1,7 +1,7 @@
 import FormalConjectures.Arxiv.«2602.05192».FirstProof4
 
 /-! The quadratic convolution inequality from its explicit real roots. -/
--- Shortening: @mnewlin; original proof credit retained below.
+-- Previous simplifications: @coleas33, @MMexicann, @mnewlin; original proof credit retained below.
 
 -- Problem: First Proof, Theorem 4 — four 2
 -- Upstream: formal-conjectures FormalConjectures/Arxiv/2602.05192/FirstProof4.lean:167 (declaration Arxiv.«2602.05192».four_2)
@@ -22,17 +22,14 @@ theorem invPhi (a b : ℝ) : 1 / Φ ((X - C a) * (X - C b)) = ENNReal.ofReal ((a
     simp
   · have hnd : ({a, b} : Multiset ℝ).Nodup := by simp [hab]
     rw [if_pos hnd]
-    have ht : ({a, b} : Multiset ℝ).toFinset = {a, b} := by ext; simp
-    simp only [ht]
+    simp only [Multiset.insert_eq_cons, Multiset.toFinset_cons, Multiset.toFinset_singleton]
     have erase_root {x y : ℝ} (h : x ≠ y) : ({x, y} : Finset ℝ).erase x = {y} :=
       Finset.erase_insert (by simpa using h)
     rw [Finset.sum_pair hab, erase_root hab, Finset.pair_comm a b, erase_root (Ne.symm hab)]
     simp only [Finset.sum_singleton]
     have hd : (a - b) ≠ 0 := sub_ne_zero.mpr hab
-    have hpos : 0 < (a - b) ^ 2 := by positivity
     have heq : (1 / (a - b)) ^ 2 + (1 / (b - a)) ^ 2 = 2 / (a - b) ^ 2 := by
-      have : b - a = -(a - b) := by ring
-      rw [this]; field_simp; ring
+      field_simp; ring
     rw [heq]
     have h2 : (0 : ℝ) < 2 / (a - b) ^ 2 := by positivity
     rw [one_div, ← ENNReal.ofReal.eq_def, ← ENNReal.ofReal_inv_of_pos h2]
@@ -69,10 +66,7 @@ theorem main (p q : ℝ[X]) : FourProp p q 2 := by
   have hfac : (X ^ 2 - C S * X + C (a * b + c * d + (a + b) * (c + d) / 2) : ℝ[X]) =
       (X - C ((S + √D) / 2)) * (X - C ((S - √D) / 2)) := by
     rw [quad_eq]
-    have e1 : (S + √D) / 2 + (S - √D) / 2 = S := by ring
-    have e2 : (S + √D) / 2 * ((S - √D) / 2) = a * b + c * d + (a + b) * (c + d) / 2 := by
-      nlinarith [Real.sq_sqrt hD]
-    rw [e1, e2]
+    congr 4 <;> nlinarith [Real.sq_sqrt hD]
   rw [hfac, invPhi, ← ENNReal.ofReal_add (by positivity) (by positivity)]
   apply le_of_eq
   congr 1

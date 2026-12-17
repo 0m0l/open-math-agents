@@ -7,7 +7,7 @@ namespace OMA.Mo252765
 
 /-! ## Step 1: General CP and C*-matrix positivity helpers -/
 
-private lemma cp_map_star {A₁ A₂ : Type*} [CStarAlgebra A₁] [CStarAlgebra A₂]
+lemma cp_map_star {A₁ A₂ : Type*} [CStarAlgebra A₁] [CStarAlgebra A₂]
     [PartialOrder A₁] [StarOrderedRing A₁] [PartialOrder A₂] [StarOrderedRing A₂]
     (φ : A₁ →CP A₂) (a : A₁) : φ (star a) = star (φ a) := by
   obtain ⟨y, hy_nonneg, _, hy⟩ := CStarAlgebra.exists_sum_four_nonneg a
@@ -19,7 +19,7 @@ private lemma cp_map_star {A₁ A₂ : Type*} [CStarAlgebra A₁] [CStarAlgebra 
   conv_rhs => rw [hy]
   simp only [star_sum, star_smul, map_sum, map_smul, hys, hφys]
 
-private lemma starAlgEquiv_nonneg_iff {A₁ A₂ : Type*}
+lemma starAlgEquiv_nonneg_iff {A₁ A₂ : Type*}
     [CStarAlgebra A₁] [PartialOrder A₁] [StarOrderedRing A₁]
     [CStarAlgebra A₂] [PartialOrder A₂] [StarOrderedRing A₂]
     (e : A₁ ≃⋆ₐ[ℂ] A₂) (x : A₁) : 0 ≤ x ↔ 0 ≤ e x := by
@@ -50,15 +50,15 @@ private lemma starAlgEquiv_nonneg_iff {A₁ A₂ : Type*}
 
 section BlockMatrix
 
-private abbrev BlockSpace (k : ℕ) (K : Type) := PiLp 2 (fun _ : Fin k => K)
+abbrev BlockSpace (k : ℕ) (K : Type) := PiLp 2 (fun _ : Fin k => K)
 
-private noncomputable def blockProj {k : ℕ} {K : Type} [NormedAddCommGroup K]
+noncomputable def blockProj {k : ℕ} {K : Type} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] (i : Fin k) : BlockSpace k K →L[ℂ] K :=
   (LinearMap.proj i : (∀ _ : Fin k, K) →ₗ[ℂ] K).comp
     (WithLp.linearEquiv 2 ℂ (∀ _ : Fin k, K)).toLinearMap |>.mkContinuous 1 fun x => by
       simpa [one_mul] using PiLp.norm_apply_le x i
 
-private noncomputable def blockInj {k : ℕ} {K : Type} [NormedAddCommGroup K]
+noncomputable def blockInj {k : ℕ} {K : Type} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] (j : Fin k) : K →L[ℂ] BlockSpace k K :=
   letI := Classical.decEq (Fin k)
   ({ toFun := fun v => WithLp.toLp 2 (Pi.single j v)
@@ -69,17 +69,17 @@ private noncomputable def blockInj {k : ℕ} {K : Type} [NormedAddCommGroup K]
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), PiLp.norm_sq_eq_of_L2]
       simp [apply_ite norm]
 
-private lemma blockProj_apply {k : ℕ} {K : Type} [NormedAddCommGroup K]
+lemma blockProj_apply {k : ℕ} {K : Type} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] (i : Fin k) (x : BlockSpace k K) :
     blockProj i x = x i := rfl
 
-private lemma blockInj_apply {k : ℕ} {K : Type} [NormedAddCommGroup K]
+lemma blockInj_apply {k : ℕ} {K : Type} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] (j : Fin k) (v : K) (i : Fin k) :
     (blockInj j v).ofLp i = if i = j then v else 0 := by
   classical
   simp [blockInj]
 
-private noncomputable def blockCLM {k : ℕ} {K : Type} [NormedAddCommGroup K]
+noncomputable def blockCLM {k : ℕ} {K : Type} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] (M : CStarMatrix (Fin k) (Fin k) (K →L[ℂ] K)) :
     BlockSpace k K →L[ℂ] BlockSpace k K :=
   ({ toFun := fun x => WithLp.toLp 2 (fun i => ∑ j : Fin k, M i j (x j))
@@ -108,13 +108,13 @@ private noncomputable def blockCLM {k : ℕ} {K : Type} [NormedAddCommGroup K]
               _ = (∑ j : Fin k, ‖M i j‖) ^ 2 * ‖x‖ ^ 2 := by ring
         _ = (∑ i : Fin k, (∑ j : Fin k, ‖M i j‖) ^ 2) * ‖x‖ ^ 2 := (Finset.sum_mul ..).symm
 
-private lemma blockCLM_apply {k : ℕ} {K : Type} [NormedAddCommGroup K]
+lemma blockCLM_apply {k : ℕ} {K : Type} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] (M : CStarMatrix (Fin k) (Fin k) (K →L[ℂ] K))
     (x : BlockSpace k K) (i : Fin k) :
     (blockCLM M x).ofLp i = ∑ j : Fin k, M i j (x.ofLp j) := by
   simp [blockCLM]
 
-private noncomputable def blockEquiv {k : ℕ} {K : Type} [NormedAddCommGroup K]
+noncomputable def blockEquiv {k : ℕ} {K : Type} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] [CompleteSpace K] :
     CStarMatrix (Fin k) (Fin k) (K →L[ℂ] K) ≃⋆ₐ[ℂ] (BlockSpace k K →L[ℂ] BlockSpace k K) where
   toFun := blockCLM
@@ -173,7 +173,7 @@ private noncomputable def blockEquiv {k : ℕ} {K : Type} [NormedAddCommGroup K]
     rw [CStarMatrix.star_apply,
       ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
 
-private lemma cstarMatrix_clm_nonneg_iff {k : ℕ} {K : Type} [NormedAddCommGroup K]
+lemma cstarMatrix_clm_nonneg_iff {k : ℕ} {K : Type} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] [CompleteSpace K]
     (M : CStarMatrix (Fin k) (Fin k) (K →L[ℂ] K)) :
     0 ≤ M ↔ ∀ x : Fin k → K, 0 ≤ ∑ i : Fin k, ∑ j : Fin k, ⟪x i, M i j (x j)⟫_ℂ := by
@@ -216,7 +216,7 @@ end BlockMatrix
 
 /-! ## Step 2: Tensor sum representation and conjugation CP map -/
 
-private lemma tensor_exists_fin_sum {A H : Type*} [AddCommMonoid A] [Module ℂ A]
+lemma tefs {A H : Type*} [AddCommMonoid A] [Module ℂ A]
     [AddCommMonoid H] [Module ℂ H] (x : A ⊗[ℂ] H) :
     ∃ (k : ℕ) (a : Fin k → A) (ξ : Fin k → H), x = ∑ i : Fin k, a i ⊗ₜ[ℂ] ξ i := by
   induction x using TensorProduct.induction_on with
@@ -233,7 +233,7 @@ private lemma tensor_exists_fin_sum {A H : Type*} [AddCommMonoid A] [Module ℂ 
     · refine Finset.sum_congr rfl fun i _ => ?_
       simp [Fin.append_right]
 
-private noncomputable def conjCP {K₁ K₂ : Type}
+noncomputable def conjCP {K₁ K₂ : Type}
     [NormedAddCommGroup K₁] [InnerProductSpace ℂ K₁] [CompleteSpace K₁]
     [NormedAddCommGroup K₂] [InnerProductSpace ℂ K₂] [CompleteSpace K₂]
     (V : K₁ →L[ℂ] K₂) : (K₂ →L[ℂ] K₂) →CP (K₁ →L[ℂ] K₁) where
@@ -253,31 +253,31 @@ section Stinespring
 variable {A H : Type} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-private def PreStinespring (_φ : A →CP (H →L[ℂ] H)) : Type := A ⊗[ℂ] H
+def PreStinespring (_φ : A →CP (H →L[ℂ] H)) : Type := A ⊗[ℂ] H
 
-private noncomputable instance (φ : A →CP (H →L[ℂ] H)) : AddCommGroup (PreStinespring φ) :=
+noncomputable instance (φ : A →CP (H →L[ℂ] H)) : AddCommGroup (PreStinespring φ) :=
   inferInstanceAs (AddCommGroup (A ⊗[ℂ] H))
 
-private noncomputable instance (φ : A →CP (H →L[ℂ] H)) : Module ℂ (PreStinespring φ) :=
+noncomputable instance (φ : A →CP (H →L[ℂ] H)) : Module ℂ (PreStinespring φ) :=
   inferInstanceAs (Module ℂ (A ⊗[ℂ] H))
 
-private noncomputable def toPre (φ : A →CP (H →L[ℂ] H)) : (A ⊗[ℂ] H) ≃ₗ[ℂ] PreStinespring φ :=
+noncomputable def toPre (φ : A →CP (H →L[ℂ] H)) : (A ⊗[ℂ] H) ≃ₗ[ℂ] PreStinespring φ :=
   LinearEquiv.refl ℂ _
 
-private noncomputable def ofPre (φ : A →CP (H →L[ℂ] H)) : PreStinespring φ ≃ₗ[ℂ] (A ⊗[ℂ] H) :=
+noncomputable def ofPre (φ : A →CP (H →L[ℂ] H)) : PreStinespring φ ≃ₗ[ℂ] (A ⊗[ℂ] H) :=
   LinearEquiv.refl ℂ _
 
 @[simp]
-private lemma ofPre_toPre (φ : A →CP (H →L[ℂ] H)) (x : A ⊗[ℂ] H) :
+lemma ofPre_toPre (φ : A →CP (H →L[ℂ] H)) (x : A ⊗[ℂ] H) :
     ofPre φ (toPre φ x) = x := rfl
 
 @[simp]
-private lemma toPre_ofPre (φ : A →CP (H →L[ℂ] H)) (x : PreStinespring φ) :
+lemma toPre_ofPre (φ : A →CP (H →L[ℂ] H)) (x : PreStinespring φ) :
     toPre φ (ofPre φ x) = x := rfl
 
 variable (φ : A →CP (H →L[ℂ] H))
 
-private noncomputable def stinespringInnerLeft (a₂ : A) (ξ₂ : H) : (A ⊗[ℂ] H) →ₗ[ℂ] ℂ :=
+noncomputable def siL (a₂ : A) (ξ₂ : H) : (A ⊗[ℂ] H) →ₗ[ℂ] ℂ :=
   TensorProduct.lift
     { toFun := fun a₁ =>
         { toFun := fun ξ₁ => ⟪(φ (star a₁ * a₂)) ξ₂, ξ₁⟫_ℂ
@@ -290,75 +290,75 @@ private noncomputable def stinespringInnerLeft (a₂ : A) (ξ₂ : H) : (A ⊗[�
         ext ξ₁
         simp [star_smul, map_smul]; ring }
 
-private noncomputable def stinespringInnerLin (x : A ⊗[ℂ] H) : (A ⊗[ℂ] H) →ₗ[ℂ] ℂ :=
+noncomputable def stinespringInnerLin (x : A ⊗[ℂ] H) : (A ⊗[ℂ] H) →ₗ[ℂ] ℂ :=
   TensorProduct.lift
     { toFun := fun a₂ =>
-        { toFun := fun ξ₂ => star (stinespringInnerLeft φ a₂ ξ₂ x)
+        { toFun := fun ξ₂ => star (siL φ a₂ ξ₂ x)
           map_add' := fun u v => by
-            have hadd : stinespringInnerLeft φ a₂ (u + v) x =
-                stinespringInnerLeft φ a₂ u x + stinespringInnerLeft φ a₂ v x := by
+            have hadd : siL φ a₂ (u + v) x =
+                siL φ a₂ u x + siL φ a₂ v x := by
               induction x using TensorProduct.induction_on with
               | zero => simp
-              | tmul a₁ ξ₁ => simp [stinespringInnerLeft, map_add]
+              | tmul a₁ ξ₁ => simp [siL, map_add]
               | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂]; ring
             simp [hadd]
           map_smul' := fun c u => by
-            have hsmul : stinespringInnerLeft φ a₂ (c • u) x =
-                star c * stinespringInnerLeft φ a₂ u x := by
+            have hsmul : siL φ a₂ (c • u) x =
+                star c * siL φ a₂ u x := by
               induction x using TensorProduct.induction_on with
               | zero => simp
-              | tmul a₁ ξ₁ => simp [stinespringInnerLeft, map_smul]; ring
+              | tmul a₁ ξ₁ => simp [siL, map_smul]; ring
               | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂, mul_add]
             simp [hsmul] }
       map_add' := fun a₂ a₂' => by
         ext ξ₂
-        have hadd : stinespringInnerLeft φ (a₂ + a₂') ξ₂ x =
-            stinespringInnerLeft φ a₂ ξ₂ x + stinespringInnerLeft φ a₂' ξ₂ x := by
+        have hadd : siL φ (a₂ + a₂') ξ₂ x =
+            siL φ a₂ ξ₂ x + siL φ a₂' ξ₂ x := by
           induction x using TensorProduct.induction_on with
           | zero => simp
-          | tmul a₁ ξ₁ => simp [stinespringInnerLeft, mul_add, map_add]
+          | tmul a₁ ξ₁ => simp [siL, mul_add, map_add]
           | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂]; ring
         simp [hadd]
       map_smul' := fun c a₂ => by
         ext ξ₂
-        have hsmul : stinespringInnerLeft φ (c • a₂) ξ₂ x =
-            star c * stinespringInnerLeft φ a₂ ξ₂ x := by
+        have hsmul : siL φ (c • a₂) ξ₂ x =
+            star c * siL φ a₂ ξ₂ x := by
           induction x using TensorProduct.induction_on with
           | zero => simp
-          | tmul a₁ ξ₁ => simp [stinespringInnerLeft, map_smul]; ring
+          | tmul a₁ ξ₁ => simp [siL, map_smul]; ring
           | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂, mul_add]
         simp [hsmul] }
 
-private noncomputable def stinespringInner (x y : A ⊗[ℂ] H) : ℂ :=
+noncomputable def si (x y : A ⊗[ℂ] H) : ℂ :=
   stinespringInnerLin φ x y
 
-private lemma stinespringInner_tmul (a₁ a₂ : A) (ξ₁ ξ₂ : H) :
-    stinespringInner φ (a₁ ⊗ₜ[ℂ] ξ₁) (a₂ ⊗ₜ[ℂ] ξ₂) =
+lemma stinespringInner_tmul (a₁ a₂ : A) (ξ₁ ξ₂ : H) :
+    si φ (a₁ ⊗ₜ[ℂ] ξ₁) (a₂ ⊗ₜ[ℂ] ξ₂) =
       ⟪ξ₁, (φ (star a₁ * a₂)) ξ₂⟫_ℂ := by
-  simp [stinespringInner, stinespringInnerLin, stinespringInnerLeft]
+  simp [si, stinespringInnerLin, siL]
 
-private lemma stinespringInner_add_left (x₁ x₂ y : A ⊗[ℂ] H) :
-    stinespringInner φ (x₁ + x₂) y = stinespringInner φ x₁ y + stinespringInner φ x₂ y := by
+lemma stinespringInner_add_left (x₁ x₂ y : A ⊗[ℂ] H) :
+    si φ (x₁ + x₂) y = si φ x₁ y + si φ x₂ y := by
   induction y using TensorProduct.induction_on with
-  | zero => simp [stinespringInner]
-  | tmul a₂ ξ₂ => simp [stinespringInner, stinespringInnerLin, map_add]
+  | zero => simp [si]
+  | tmul a₂ ξ₂ => simp [si, stinespringInnerLin, map_add]
   | add y₁ y₂ hy₁ hy₂ =>
-    simp only [stinespringInner, map_add] at hy₁ hy₂ ⊢
+    simp only [si, map_add] at hy₁ hy₂ ⊢
     rw [hy₁, hy₂]
     ring
 
-private lemma stinespringInner_smul_left (c : ℂ) (x y : A ⊗[ℂ] H) :
-    stinespringInner φ (c • x) y = star c * stinespringInner φ x y := by
+lemma stinespringInner_smul_left (c : ℂ) (x y : A ⊗[ℂ] H) :
+    si φ (c • x) y = star c * si φ x y := by
   induction y using TensorProduct.induction_on with
-  | zero => simp [stinespringInner]
-  | tmul a₂ ξ₂ => simp [stinespringInner, stinespringInnerLin, map_smul]
+  | zero => simp [si]
+  | tmul a₂ ξ₂ => simp [si, stinespringInnerLin, map_smul]
   | add y₁ y₂ hy₁ hy₂ =>
-    simp only [stinespringInner, map_add] at hy₁ hy₂ ⊢
+    simp only [si, map_add] at hy₁ hy₂ ⊢
     rw [hy₁, hy₂, mul_add]
 
-private lemma stinespringInner_sum_left {ι : Type*} (s : Finset ι) (f : ι → A ⊗[ℂ] H)
+lemma stinespringInner_sum_left {ι : Type*} (s : Finset ι) (f : ι → A ⊗[ℂ] H)
     (y : A ⊗[ℂ] H) :
-    stinespringInner φ (∑ i ∈ s, f i) y = ∑ i ∈ s, stinespringInner φ (f i) y := by
+    si φ (∑ i ∈ s, f i) y = ∑ i ∈ s, si φ (f i) y := by
   classical
   induction s using Finset.induction_on with
   | empty =>
@@ -366,25 +366,25 @@ private lemma stinespringInner_sum_left {ι : Type*} (s : Finset ι) (f : ι →
   | insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi, stinespringInner_add_left, ih]
 
-private lemma stinespringInner_sum_right {ι : Type*} (x : A ⊗[ℂ] H) (s : Finset ι)
+lemma stinespringInner_sum_right {ι : Type*} (x : A ⊗[ℂ] H) (s : Finset ι)
     (g : ι → A ⊗[ℂ] H) :
-    stinespringInner φ x (∑ j ∈ s, g j) = ∑ j ∈ s, stinespringInner φ x (g j) :=
+    si φ x (∑ j ∈ s, g j) = ∑ j ∈ s, si φ x (g j) :=
   map_sum (stinespringInnerLin φ x) g s
 
-private lemma stinespringInner_conj_symm (x y : A ⊗[ℂ] H) :
-    star (stinespringInner φ y x) = stinespringInner φ x y := by
+lemma stinespringInner_conj_symm (x y : A ⊗[ℂ] H) :
+    star (si φ y x) = si φ x y := by
   induction x using TensorProduct.induction_on with
   | zero =>
-    have h0 : stinespringInner φ y 0 = 0 := map_zero _
-    have h0' : stinespringInner φ 0 y = 0 := by
+    have h0 : si φ y 0 = 0 := map_zero _
+    have h0' : si φ 0 y = 0 := by
       simpa using stinespringInner_smul_left φ 0 0 y
     simp [h0, h0']
   | tmul a₁ ξ₁ =>
     induction y using TensorProduct.induction_on with
     | zero =>
-      have h0 : stinespringInner φ 0 (a₁ ⊗ₜ[ℂ] ξ₁) = 0 := by
+      have h0 : si φ 0 (a₁ ⊗ₜ[ℂ] ξ₁) = 0 := by
         simpa using stinespringInner_smul_left φ 0 0 (a₁ ⊗ₜ[ℂ] ξ₁)
-      have h0' : stinespringInner φ (a₁ ⊗ₜ[ℂ] ξ₁) 0 = 0 := map_zero _
+      have h0' : si φ (a₁ ⊗ₜ[ℂ] ξ₁) 0 = 0 := map_zero _
       simp [h0, h0']
     | tmul a₂ ξ₂ =>
       rw [stinespringInner_tmul, stinespringInner_tmul]
@@ -392,24 +392,24 @@ private lemma stinespringInner_conj_symm (x y : A ⊗[ℂ] H) :
         ← cp_map_star, star_mul, star_star, RCLike.star_def, inner_conj_symm]
     | add y₁ y₂ hy₁ hy₂ =>
       rw [stinespringInner_add_left]
-      dsimp only [stinespringInner] at hy₁ hy₂ ⊢
+      dsimp only [si] at hy₁ hy₂ ⊢
       rw [map_add, star_add, hy₁, hy₂]
   | add x₁ x₂ hx₁ hx₂ =>
     rw [stinespringInner_add_left]
-    dsimp only [stinespringInner] at hx₁ hx₂ ⊢
+    dsimp only [si] at hx₁ hx₂ ⊢
     rw [map_add, star_add, hx₁, hx₂]
 
-private lemma stinespringInner_sum {k : ℕ} (a : Fin k → A) (ξ : Fin k → H) :
-    stinespringInner φ (∑ i : Fin k, a i ⊗ₜ[ℂ] ξ i) (∑ j : Fin k, a j ⊗ₜ[ℂ] ξ j) =
+lemma stinespringInner_sum {k : ℕ} (a : Fin k → A) (ξ : Fin k → H) :
+    si φ (∑ i : Fin k, a i ⊗ₜ[ℂ] ξ i) (∑ j : Fin k, a j ⊗ₜ[ℂ] ξ j) =
       ∑ i : Fin k, ∑ j : Fin k, ⟪ξ i, (φ (star (a i) * a j)) (ξ j)⟫_ℂ := by
   rw [stinespringInner_sum_left]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [stinespringInner_sum_right]
   refine Finset.sum_congr rfl fun j _ => stinespringInner_tmul φ _ _ _ _
 
-private lemma stinespringInner_nonneg (x : A ⊗[ℂ] H) :
-    0 ≤ stinespringInner φ x x := by
-  obtain ⟨k, a, ξ, rfl⟩ := tensor_exists_fin_sum x
+lemma stinespringInner_nonneg (x : A ⊗[ℂ] H) :
+    0 ≤ si φ x x := by
+  obtain ⟨k, a, ξ, rfl⟩ := tefs x
   rw [stinespringInner_sum]
   by_cases hk : 0 < k
   · let Z : CStarMatrix (Fin k) (Fin k) A :=
@@ -433,37 +433,37 @@ private lemma stinespringInner_nonneg (x : A ⊗[ℂ] H) :
     subst hk0
     simp
 
-private noncomputable abbrev preStinespringCore : PreInnerProductSpace.Core ℂ (PreStinespring φ) where
-  inner x y := stinespringInner φ (ofPre φ x) (ofPre φ y)
+noncomputable abbrev preStinespringCore : PreInnerProductSpace.Core ℂ (PreStinespring φ) where
+  inner x y := si φ (ofPre φ x) (ofPre φ y)
   conj_inner_symm x y := by
     simpa [RCLike.star_def] using stinespringInner_conj_symm φ (ofPre φ x) (ofPre φ y)
   re_inner_nonneg x := (Complex.nonneg_iff.mp (stinespringInner_nonneg φ (ofPre φ x))).1
   add_left x y z := stinespringInner_add_left φ (ofPre φ x) (ofPre φ y) (ofPre φ z)
   smul_left x y c := stinespringInner_smul_left φ c (ofPre φ x) (ofPre φ y)
 
-private noncomputable instance : SeminormedAddCommGroup (PreStinespring φ) :=
+noncomputable instance : SeminormedAddCommGroup (PreStinespring φ) :=
   InnerProductSpace.Core.toSeminormedAddCommGroup (c := preStinespringCore φ)
 
-private noncomputable instance : InnerProductSpace ℂ (PreStinespring φ) :=
+noncomputable instance : InnerProductSpace ℂ (PreStinespring φ) :=
   InnerProductSpace.ofCore (preStinespringCore φ)
 
-private lemma preStinespring_inner_def (x y : PreStinespring φ) :
-    ⟪x, y⟫_ℂ = stinespringInner φ (ofPre φ x) (ofPre φ y) := rfl
+lemma preStinespring_inner_def (x y : PreStinespring φ) :
+    ⟪x, y⟫_ℂ = si φ (ofPre φ x) (ofPre φ y) := rfl
 
-private lemma preStinespring_norm_sq (x : PreStinespring φ) :
-    (‖x‖ ^ 2 : ℂ) = stinespringInner φ (ofPre φ x) (ofPre φ x) := by
-  have h0 : 0 ≤ stinespringInner φ (ofPre φ x) (ofPre φ x) :=
+lemma preStinespring_norm_sq (x : PreStinespring φ) :
+    (‖x‖ ^ 2 : ℂ) = si φ (ofPre φ x) (ofPre φ x) := by
+  have h0 : 0 ≤ si φ (ofPre φ x) (ofPre φ x) :=
     stinespringInner_nonneg φ (ofPre φ x)
-  have hre : ‖x‖ ^ 2 = (stinespringInner φ (ofPre φ x) (ofPre φ x)).re := by
+  have hre : ‖x‖ ^ 2 = (si φ (ofPre φ x) (ofPre φ x)).re := by
     rw [norm_sq_eq_re_inner (𝕜 := ℂ)]
     rfl
   apply Complex.ext
   · simpa [← Complex.ofReal_pow] using hre
   · simpa [← Complex.ofReal_pow] using (Complex.nonneg_iff.mp h0).2
 
-private abbrev StinespringSpace : Type := UniformSpace.Completion (PreStinespring φ)
+abbrev SS : Type := UniformSpace.Completion (PreStinespring φ)
 
-private noncomputable def stinespringMulPre (a : A) : PreStinespring φ →L[ℂ] PreStinespring φ :=
+noncomputable def smp (a : A) : PreStinespring φ →L[ℂ] PreStinespring φ :=
   (toPre φ).toLinearMap.comp
     ((TensorProduct.map (LinearMap.mul ℂ A a) LinearMap.id).comp (ofPre φ).toLinearMap) |>.mkContinuous
     ‖a‖ fun x => by
@@ -471,7 +471,7 @@ private noncomputable def stinespringMulPre (a : A) : PreStinespring φ →L[ℂ
         ← RCLike.ofReal_le_ofReal (K := ℂ)]
       simp only [RCLike.ofReal_eq_complex_ofReal, Complex.ofReal_mul, Complex.ofReal_pow]
       rw [preStinespring_norm_sq, preStinespring_norm_sq]
-      obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ x)
+      obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre φ x)
       by_cases hk : 0 < k
       · have hxact : ofPre φ (((toPre φ).toLinearMap.comp
             ((TensorProduct.map (LinearMap.mul ℂ A a) (LinearMap.id : H →ₗ[ℂ] H)).comp
@@ -518,21 +518,21 @@ private noncomputable def stinespringMulPre (a : A) : PreStinespring φ →L[ℂ
       · have hk0 : k = 0 := Nat.eq_zero_of_not_pos hk
         subst hk0
         have h0 : ofPre φ x = 0 := by simpa using hx
-        simp [h0, stinespringInner]
+        simp [h0, si]
 
-private lemma stinespringMulPre_apply (a : A) (b : A) (ξ : H) :
-    stinespringMulPre φ a (toPre φ (b ⊗ₜ[ℂ] ξ)) = toPre φ ((a * b) ⊗ₜ[ℂ] ξ) := rfl
+lemma stinespringMulPre_apply (a : A) (b : A) (ξ : H) :
+    smp φ a (toPre φ (b ⊗ₜ[ℂ] ξ)) = toPre φ ((a * b) ⊗ₜ[ℂ] ξ) := rfl
 
-private noncomputable def stinespringRep :
-    A →⋆ₐ[ℂ] (StinespringSpace φ →L[ℂ] StinespringSpace φ) where
-  toFun a := (stinespringMulPre φ a).completion
+noncomputable def stinespringRep :
+    A →⋆ₐ[ℂ] (SS φ →L[ℂ] SS φ) where
+  toFun a := (smp φ a).completion
   map_one' := by
     ext z
     induction z using Completion.induction_on with
     | hp => apply isClosed_eq <;> fun_prop
     | ih z =>
-      have h1 : stinespringMulPre φ 1 z = z := by
-        obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ z)
+      have h1 : smp φ 1 z = z := by
+        obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre φ z)
         apply (ofPre φ).injective
         change (TensorProduct.map (LinearMap.mul ℂ A 1) LinearMap.id) (ofPre φ z) = ofPre φ z
         rw [hx, map_sum]
@@ -543,9 +543,9 @@ private noncomputable def stinespringRep :
     induction z using Completion.induction_on with
     | hp => apply isClosed_eq <;> fun_prop
     | ih z =>
-      have hmul : stinespringMulPre φ (a₁ * a₂) z =
-          stinespringMulPre φ a₁ (stinespringMulPre φ a₂ z) := by
-        obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ z)
+      have hmul : smp φ (a₁ * a₂) z =
+          smp φ a₁ (smp φ a₂ z) := by
+        obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre φ z)
         apply (ofPre φ).injective
         change (TensorProduct.map (LinearMap.mul ℂ A (a₁ * a₂)) LinearMap.id) (ofPre φ z) =
           (TensorProduct.map (LinearMap.mul ℂ A a₁) LinearMap.id)
@@ -558,8 +558,8 @@ private noncomputable def stinespringRep :
     induction z using Completion.induction_on with
     | hp => apply isClosed_eq <;> fun_prop
     | ih z =>
-      have h0 : stinespringMulPre φ 0 z = 0 := by
-        obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ z)
+      have h0 : smp φ 0 z = 0 := by
+        obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre φ z)
         apply (ofPre φ).injective
         change (TensorProduct.map (LinearMap.mul ℂ A 0) LinearMap.id) (ofPre φ z) = 0
         rw [hx, map_sum]
@@ -570,9 +570,9 @@ private noncomputable def stinespringRep :
     induction z using Completion.induction_on with
     | hp => apply isClosed_eq <;> fun_prop
     | ih z =>
-      have hadd : stinespringMulPre φ (a₁ + a₂) z =
-          stinespringMulPre φ a₁ z + stinespringMulPre φ a₂ z := by
-        obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ z)
+      have hadd : smp φ (a₁ + a₂) z =
+          smp φ a₁ z + smp φ a₂ z := by
+        obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre φ z)
         apply (ofPre φ).injective
         change (TensorProduct.map (LinearMap.mul ℂ A (a₁ + a₂)) LinearMap.id) (ofPre φ z) =
           (TensorProduct.map (LinearMap.mul ℂ A a₁) LinearMap.id) (ofPre φ z) +
@@ -585,8 +585,8 @@ private noncomputable def stinespringRep :
     induction z using Completion.induction_on with
     | hp => apply isClosed_eq <;> fun_prop
     | ih z =>
-      have hsm : stinespringMulPre φ (algebraMap ℂ A c) z = c • z := by
-        obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ z)
+      have hsm : smp φ (algebraMap ℂ A c) z = c • z := by
+        obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre φ z)
         apply (ofPre φ).injective
         change (TensorProduct.map (LinearMap.mul ℂ A (algebraMap ℂ A c)) LinearMap.id)
           (ofPre φ z) = c • ofPre φ z
@@ -599,20 +599,20 @@ private noncomputable def stinespringRep :
       rfl
   map_star' a := by
     rw [ContinuousLinearMap.star_eq_adjoint]
-    refine (ContinuousLinearMap.eq_adjoint_iff (stinespringMulPre φ (star a)).completion
-      (stinespringMulPre φ a).completion).mpr fun x y => ?_
+    refine (ContinuousLinearMap.eq_adjoint_iff (smp φ (star a)).completion
+      (smp φ a).completion).mpr fun x y => ?_
     induction x, y using Completion.induction_on₂ with
     | hp => apply isClosed_eq <;> fun_prop
     | ih x y =>
       simp only [ContinuousLinearMap.completion_apply_coe, Completion.inner_coe]
-      obtain ⟨k₁, b₁, ξ₁, hx⟩ := tensor_exists_fin_sum (ofPre φ x)
-      obtain ⟨k₂, b₂, ξ₂, hy⟩ := tensor_exists_fin_sum (ofPre φ y)
+      obtain ⟨k₁, b₁, ξ₁, hx⟩ := tefs (ofPre φ x)
+      obtain ⟨k₂, b₂, ξ₂, hy⟩ := tefs (ofPre φ y)
       rw [preStinespring_inner_def, preStinespring_inner_def]
-      have hl : ofPre φ (stinespringMulPre φ (star a) x) =
+      have hl : ofPre φ (smp φ (star a) x) =
           ∑ i : Fin k₁, (star a * b₁ i) ⊗ₜ[ℂ] ξ₁ i := by
         change (TensorProduct.map (LinearMap.mul ℂ A (star a)) LinearMap.id) (ofPre φ x) = _
         rw [hx, map_sum]; refine Finset.sum_congr rfl fun i _ => by simp
-      have hr : ofPre φ (stinespringMulPre φ a y) =
+      have hr : ofPre φ (smp φ a y) =
           ∑ j : Fin k₂, (a * b₂ j) ⊗ₜ[ℂ] ξ₂ j := by
         change (TensorProduct.map (LinearMap.mul ℂ A a) LinearMap.id) (ofPre φ y) = _
         rw [hy, map_sum]; refine Finset.sum_congr rfl fun j _ => by simp
@@ -623,13 +623,13 @@ private noncomputable def stinespringRep :
       rw [stinespringInner_tmul, stinespringInner_tmul]
       simp [star_mul, mul_assoc]
 
-private noncomputable def stinespringV : H →L[ℂ] StinespringSpace φ :=
-  ({ toFun := fun ξ => (toPre φ ((1 : A) ⊗ₜ[ℂ] ξ) : StinespringSpace φ)
+noncomputable def stinespringV : H →L[ℂ] SS φ :=
+  ({ toFun := fun ξ => (toPre φ ((1 : A) ⊗ₜ[ℂ] ξ) : SS φ)
      map_add' := fun u v => by rw [tmul_add, map_add, Completion.coe_add]
      map_smul' := fun c u => by rw [tmul_smul, map_smul, Completion.coe_smul]; rfl } :
-      H →ₗ[ℂ] StinespringSpace φ).mkContinuous (√‖φ 1‖) fun ξ => by
+      H →ₗ[ℂ] SS φ).mkContinuous (√‖φ 1‖) fun ξ => by
     rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, Real.sq_sqrt (norm_nonneg _)]
-    change ‖(toPre φ ((1 : A) ⊗ₜ[ℂ] ξ) : StinespringSpace φ)‖ ^ 2 ≤ ‖φ 1‖ * ‖ξ‖ ^ 2
+    change ‖(toPre φ ((1 : A) ⊗ₜ[ℂ] ξ) : SS φ)‖ ^ 2 ≤ ‖φ 1‖ * ‖ξ‖ ^ 2
     rw [Completion.norm_coe]
     have hsq : ‖toPre φ ((1 : A) ⊗ₜ[ℂ] ξ)‖ ^ 2 = (⟪ξ, (φ 1) ξ⟫_ℂ).re := by
       rw [norm_sq_eq_re_inner (𝕜 := ℂ), preStinespring_inner_def]
@@ -640,24 +640,8 @@ private noncomputable def stinespringV : H →L[ℂ] StinespringSpace φ :=
       _ ≤ ‖ξ‖ * (‖φ 1‖ * ‖ξ‖) := mul_le_mul_of_nonneg_left ((φ 1).le_opNorm ξ) (norm_nonneg _)
       _ = ‖φ 1‖ * ‖ξ‖ ^ 2 := by ring
 
-private lemma stinespringV_apply (ξ : H) :
-    stinespringV φ ξ = (toPre φ ((1 : A) ⊗ₜ[ℂ] ξ) : StinespringSpace φ) := rfl
-
-private lemma stinespring_sandwich (a : A) :
-    (stinespringV φ).adjoint ∘L stinespringRep φ a ∘L stinespringV φ = φ a := by
-  ext η
-  rw [← sub_eq_zero, ← inner_self_eq_zero (𝕜 := ℂ)]
-  let ξ := ((stinespringV φ).adjoint ∘L stinespringRep φ a ∘L stinespringV φ - φ a) η
-  change ⟪ξ, ((stinespringV φ).adjoint ∘L stinespringRep φ a ∘L stinespringV φ - φ a) η⟫_ℂ = 0
-  rw [sub_apply, inner_sub_right]
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.adjoint_inner_right, stinespringV_apply, stinespringV_apply]
-  have hrep : stinespringRep φ a (toPre φ ((1 : A) ⊗ₜ[ℂ] η) : StinespringSpace φ) =
-      (toPre φ (a ⊗ₜ[ℂ] η) : StinespringSpace φ) := by
-    change (stinespringMulPre φ a).completion (toPre φ ((1 : A) ⊗ₜ[ℂ] η) : StinespringSpace φ) = _
-    rw [ContinuousLinearMap.completion_apply_coe, stinespringMulPre_apply, mul_one]
-  rw [hrep, Completion.inner_coe, preStinespring_inner_def]
-  simp [stinespringInner_tmul]
+lemma stinespringV_apply (ξ : H) :
+    stinespringV φ ξ = (toPre φ ((1 : A) ⊗ₜ[ℂ] ξ) : SS φ) := rfl
 
 end Stinespring
 
@@ -671,14 +655,14 @@ variable {A B H : Type}
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   (φ : A →CP (H →L[ℂ] H))
 
-private lemma comm_adjoint {T : H →L[ℂ] H} (hT : ∀ a, T * φ a = φ a * T) (a : A) :
+lemma comm_adjoint {T : H →L[ℂ] H} (hT : ∀ a, T * φ a = φ a * T) (a : A) :
     T.adjoint * φ a = φ a * T.adjoint := by
   have h1 := congrArg star (hT (star a))
   simp only [star_mul, cp_map_star, star_star] at h1
   rw [← ContinuousLinearMap.star_eq_adjoint]
   exact h1.symm
 
-private noncomputable def commLiftPre (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T) :
+noncomputable def commLiftPre (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T) :
     PreStinespring φ →L[ℂ] PreStinespring φ :=
   (toPre φ).toLinearMap.comp
     ((TensorProduct.map LinearMap.id (T : H →ₗ[ℂ] H)).comp (ofPre φ).toLinearMap) |>.mkContinuous
@@ -687,7 +671,7 @@ private noncomputable def commLiftPre (T : H →L[ℂ] H) (hT : ∀ a, T * φ a 
         ← RCLike.ofReal_le_ofReal (K := ℂ)]
       simp only [RCLike.ofReal_eq_complex_ofReal, Complex.ofReal_mul, Complex.ofReal_pow]
       rw [preStinespring_norm_sq, preStinespring_norm_sq]
-      obtain ⟨k, a, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ x)
+      obtain ⟨k, a, ξ, hx⟩ := tefs (ofPre φ x)
       have hact : ofPre φ (((toPre φ).toLinearMap.comp
           ((TensorProduct.map (LinearMap.id : A →ₗ[ℂ] A) (T : H →ₗ[ℂ] H)).comp
             (ofPre φ).toLinearMap)) x) = ∑ i : Fin k, a i ⊗ₜ[ℂ] T (ξ i) := by
@@ -756,20 +740,20 @@ private noncomputable def commLiftPre (T : H →L[ℂ] H) (hT : ∀ a, T * φ a 
       rw [← sub_nonneg, hdiff, ← stinespringInner_sum]
       exact stinespringInner_nonneg φ _
 
-private noncomputable def commLiftOp (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T) :
-    StinespringSpace φ →L[ℂ] StinespringSpace φ :=
+noncomputable def clo (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T) :
+    SS φ →L[ℂ] SS φ :=
   (commLiftPre φ T hT).completion
 
-private lemma commLiftOp_comm_rep (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T) (a : A) :
-    commLiftOp φ T hT * stinespringRep φ a = stinespringRep φ a * commLiftOp φ T hT := by
+lemma commLiftOp_comm_rep (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T) (a : A) :
+    clo φ T hT * stinespringRep φ a = stinespringRep φ a * clo φ T hT := by
   ext z
   induction z using Completion.induction_on with
   | hp => apply isClosed_eq <;> fun_prop
   | ih z =>
-    simp only [commLiftOp, stinespringRep, mul_apply_eq_comp,
+    simp only [clo, stinespringRep, mul_apply_eq_comp,
       ContinuousLinearMap.completion_apply_coe, StarAlgHom.coe_mk]
     congr 1
-    obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ z)
+    obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre φ z)
     apply (ofPre φ).injective
     change (TensorProduct.map LinearMap.id (T : H →ₗ[ℂ] H))
       ((TensorProduct.map (LinearMap.mul ℂ A a) LinearMap.id) (ofPre φ z)) =
@@ -778,22 +762,22 @@ private lemma commLiftOp_comm_rep (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ
     rw [hx, map_sum, map_sum, map_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ => by simp
 
-private lemma commLiftOp_sandwich (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T) (a : A) :
-    (stinespringV φ).adjoint ∘L (commLiftOp φ T hT * stinespringRep φ a) ∘L stinespringV φ =
+lemma commLiftOp_sandwich (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T) (a : A) :
+    (stinespringV φ).adjoint ∘L (clo φ T hT * stinespringRep φ a) ∘L stinespringV φ =
       T * φ a := by
   ext η
   rw [← sub_eq_zero, ← inner_self_eq_zero (𝕜 := ℂ)]
-  let ξ := ((stinespringV φ).adjoint ∘L (commLiftOp φ T hT * stinespringRep φ a) ∘L
+  let ξ := ((stinespringV φ).adjoint ∘L (clo φ T hT * stinespringRep φ a) ∘L
     stinespringV φ - T * φ a) η
-  change ⟪ξ, ((stinespringV φ).adjoint ∘L (commLiftOp φ T hT * stinespringRep φ a) ∘L
+  change ⟪ξ, ((stinespringV φ).adjoint ∘L (clo φ T hT * stinespringRep φ a) ∘L
     stinespringV φ - T * φ a) η⟫_ℂ = 0
   rw [sub_apply, inner_sub_right]
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.adjoint_inner_right, stinespringV_apply, stinespringV_apply]
-  have hact : (commLiftOp φ T hT * stinespringRep φ a)
-      (toPre φ ((1 : A) ⊗ₜ[ℂ] η) : StinespringSpace φ) =
-      (toPre φ (a ⊗ₜ[ℂ] T η) : StinespringSpace φ) := by
-    simp only [commLiftOp, stinespringRep, mul_apply_eq_comp,
+  have hact : (clo φ T hT * stinespringRep φ a)
+      (toPre φ ((1 : A) ⊗ₜ[ℂ] η) : SS φ) =
+      (toPre φ (a ⊗ₜ[ℂ] T η) : SS φ) := by
+    simp only [clo, stinespringRep, mul_apply_eq_comp,
       ContinuousLinearMap.completion_apply_coe, StarAlgHom.coe_mk]
     congr 1
     rw [stinespringMulPre_apply, mul_one]
@@ -805,17 +789,17 @@ private lemma commLiftOp_sandwich (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ
   rw [← hcomm]
   simp
 
-private lemma commLiftOp_add (T₁ T₂ : H →L[ℂ] H) (h₁ : ∀ a, T₁ * φ a = φ a * T₁)
+lemma commLiftOp_add (T₁ T₂ : H →L[ℂ] H) (h₁ : ∀ a, T₁ * φ a = φ a * T₁)
     (h₂ : ∀ a, T₂ * φ a = φ a * T₂) (h₁₂ : ∀ a, (T₁ + T₂) * φ a = φ a * (T₁ + T₂)) :
-    commLiftOp φ (T₁ + T₂) h₁₂ = commLiftOp φ T₁ h₁ + commLiftOp φ T₂ h₂ := by
+    clo φ (T₁ + T₂) h₁₂ = clo φ T₁ h₁ + clo φ T₂ h₂ := by
   ext z
   refine Completion.induction_on z
-    (isClosed_eq (commLiftOp φ (T₁ + T₂) h₁₂).continuous
-      ((commLiftOp φ T₁ h₁).continuous.add (commLiftOp φ T₂ h₂).continuous)) fun z => ?_
-  simp only [commLiftOp, add_apply, ContinuousLinearMap.completion_apply_coe]
+    (isClosed_eq (clo φ (T₁ + T₂) h₁₂).continuous
+      ((clo φ T₁ h₁).continuous.add (clo φ T₂ h₂).continuous)) fun z => ?_
+  simp only [clo, add_apply, ContinuousLinearMap.completion_apply_coe]
   rw [← Completion.coe_add]
   congr 1
-  obtain ⟨k, a, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ z)
+  obtain ⟨k, a, ξ, hx⟩ := tefs (ofPre φ z)
   apply (ofPre φ).injective
   change (TensorProduct.map LinearMap.id ((T₁ + T₂ : H →L[ℂ] H) : H →ₗ[ℂ] H)) (ofPre φ z) =
     (TensorProduct.map LinearMap.id (T₁ : H →ₗ[ℂ] H)) (ofPre φ z) +
@@ -823,30 +807,30 @@ private lemma commLiftOp_add (T₁ T₂ : H →L[ℂ] H) (h₁ : ∀ a, T₁ * �
   rw [hx, map_sum, map_sum, map_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => by simp [tmul_add]
 
-private lemma commLiftOp_smul (c : ℂ) (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T)
+lemma commLiftOp_smul (c : ℂ) (T : H →L[ℂ] H) (hT : ∀ a, T * φ a = φ a * T)
     (hcT : ∀ a, (c • T) * φ a = φ a * (c • T)) :
-    commLiftOp φ (c • T) hcT = c • commLiftOp φ T hT := by
+    clo φ (c • T) hcT = c • clo φ T hT := by
   ext z
   refine Completion.induction_on z
-    (isClosed_eq (commLiftOp φ (c • T) hcT).continuous
-      ((commLiftOp φ T hT).continuous.const_smul c)) fun z => ?_
-  simp only [commLiftOp, smul_apply, ContinuousLinearMap.completion_apply_coe]
+    (isClosed_eq (clo φ (c • T) hcT).continuous
+      ((clo φ T hT).continuous.const_smul c)) fun z => ?_
+  simp only [clo, smul_apply, ContinuousLinearMap.completion_apply_coe]
   rw [← Completion.coe_smul]
   congr 1
-  obtain ⟨k, a, ξ, hx⟩ := tensor_exists_fin_sum (ofPre φ z)
+  obtain ⟨k, a, ξ, hx⟩ := tefs (ofPre φ z)
   apply (ofPre φ).injective
   change (TensorProduct.map LinearMap.id ((c • T : H →L[ℂ] H) : H →ₗ[ℂ] H)) (ofPre φ z) =
     c • (TensorProduct.map LinearMap.id (T : H →ₗ[ℂ] H)) (ofPre φ z)
   rw [hx, map_sum, map_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ => by simp [tmul_smul]
 
-private lemma commLiftCP_pre_nonneg (ψ : B →CP (H →L[ℂ] H))
+lemma commLiftCP_pre_nonneg (ψ : B →CP (H →L[ℂ] H))
     (hcomm : ∀ a b, φ a * ψ b = ψ b * φ a) {k : ℕ}
     (M : CStarMatrix (Fin k) (Fin k) B) (hM : 0 ≤ M) (x : Fin k → PreStinespring φ) :
     0 ≤ ∑ i : Fin k, ∑ j : Fin k,
-      ⟪(x i : StinespringSpace φ),
-        commLiftOp φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm) (x j : StinespringSpace φ)⟫_ℂ := by
-  choose m_i a_i ξ_i hx_i using fun i : Fin k => tensor_exists_fin_sum (ofPre φ (x i))
+      ⟪(x i : SS φ),
+        clo φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm) (x j : SS φ)⟫_ℂ := by
+  choose m_i a_i ξ_i hx_i using fun i : Fin k => tefs (ofPre φ (x i))
   let m : ℕ := Finset.univ.sup m_i
   let a : Fin k → Fin m → A := fun i r =>
     if hr : r.1 < m_i i then a_i i ⟨r.1, hr⟩ else 0
@@ -943,19 +927,19 @@ private lemma commLiftCP_pre_nonneg (ψ : B →CP (H →L[ℂ] H))
         exact huv.symm
     obtain ⟨S, hS_sq, hS_star, hS_comm⟩ := hS_ex
     have hsum_eq : ∑ i : Fin k, ∑ j : Fin k,
-        ⟪(x i : StinespringSpace φ),
-          commLiftOp φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
-            (x j : StinespringSpace φ)⟫_ℂ =
+        ⟪(x i : SS φ),
+          clo φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
+            (x j : SS φ)⟫_ℂ =
         ∑ w : Fin (k * m), ∑ i : Fin k, ∑ j : Fin k,
           ⟪∑ r : Fin m, S w (ekm (i, r)) (ξ i r),
             (ψ (M i j)) (∑ s : Fin m, S w (ekm (j, s)) (ξ j s))⟫_ℂ := by
       have hterm : ∀ i j : Fin k,
-          ⟪(x i : StinespringSpace φ),
-            commLiftOp φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
-              (x j : StinespringSpace φ)⟫_ℂ =
+          ⟪(x i : SS φ),
+            clo φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
+              (x j : SS φ)⟫_ℂ =
           ∑ r : Fin m, ∑ s : Fin m,
             ⟪ξ i r, (φ (star (a i r) * a j s)) (ψ (M i j) (ξ j s))⟫_ℂ := fun i j => by
-        simp only [commLiftOp, ContinuousLinearMap.completion_apply_coe, Completion.inner_coe,
+        simp only [clo, ContinuousLinearMap.completion_apply_coe, Completion.inner_coe,
           preStinespring_inner_def]
         have hlift : ofPre φ (commLiftPre φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm) (x j)) =
             ∑ s : Fin m, a j s ⊗ₜ[ℂ] ψ (M i j) (ξ j s) := by
@@ -1049,10 +1033,10 @@ private lemma commLiftCP_pre_nonneg (ψ : B →CP (H →L[ℂ] H))
         exact absurd r.2 (by omega)
       simp [hx0, Completion.coe_zero]
 
-private noncomputable def commLiftCP (ψ : B →CP (H →L[ℂ] H))
+noncomputable def commLiftCP (ψ : B →CP (H →L[ℂ] H))
     (hcomm : ∀ a b, φ a * ψ b = ψ b * φ a) :
-    B →CP (StinespringSpace φ →L[ℂ] StinespringSpace φ) where
-  toFun b := commLiftOp φ (ψ b) fun a => (hcomm a b).symm
+    B →CP (SS φ →L[ℂ] SS φ) where
+  toFun b := clo φ (ψ b) fun a => (hcomm a b).symm
   map_add' b₁ b₂ := by
     have hψ : ψ (b₁ + b₂) = ψ b₁ + ψ b₂ := map_add ψ b₁ b₂
     simp_rw [hψ]
@@ -1066,10 +1050,10 @@ private noncomputable def commLiftCP (ψ : B →CP (H →L[ℂ] H))
     rw [cstarMatrix_clm_nonneg_iff]
     intro y
     have hpre_pos := commLiftCP_pre_nonneg φ ψ hcomm M hM
-    have hstep : ∀ (l : ℕ) (hl : l ≤ k) (y : Fin k → StinespringSpace φ),
+    have hstep : ∀ (l : ℕ) (hl : l ≤ k) (y : Fin k → SS φ),
         (∀ i : Fin k, i.1 < l → ∃ x : PreStinespring φ, y i = x) →
         0 ≤ ∑ i : Fin k, ∑ j : Fin k,
-          ⟪y i, commLiftOp φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm) (y j)⟫_ℂ := by
+          ⟪y i, clo φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm) (y j)⟫_ℂ := by
       intro l
       induction hrem : k - l generalizing l with
       | zero =>
@@ -1077,43 +1061,43 @@ private noncomputable def commLiftCP (ψ : B →CP (H →L[ℂ] H))
         have hlk : l = k := by omega
         subst l
         choose x hx using fun i : Fin k => hy i i.2
-        have hxy : ∀ i : Fin k, y i = (x i : StinespringSpace φ) := hx
+        have hxy : ∀ i : Fin k, y i = (x i : SS φ) := hx
         simp_rw [hxy]
         exact hpre_pos x
       | succ d ih =>
         intro hl y hy
         have hlk : l < k := by omega
         let idx : Fin k := ⟨l, hlk⟩
-        have hclosed : IsClosed {z : StinespringSpace φ |
+        have hclosed : IsClosed {z : SS φ |
             0 ≤ ∑ i : Fin k, ∑ j : Fin k,
               ⟪Function.update y idx z i,
-                commLiftOp φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
+                clo φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
                   (Function.update y idx z j)⟫_ℂ} := by
-          have hcont : Continuous (fun z : StinespringSpace φ =>
+          have hcont : Continuous (fun z : SS φ =>
               ∑ i : Fin k, ∑ j : Fin k,
                 ⟪Function.update y idx z i,
-                  commLiftOp φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
+                  clo φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
                     (Function.update y idx z j)⟫_ℂ) := by
             refine continuous_finsetSum Finset.univ fun i _ =>
               continuous_finsetSum Finset.univ fun j _ => ?_
-            have hi : Continuous (fun z : StinespringSpace φ => Function.update y idx z i) := by
+            have hi : Continuous (fun z : SS φ => Function.update y idx z i) := by
               by_cases hik : i = idx
               · simp [Function.update, hik]; exact continuous_id
               · simp [Function.update, hik]; exact continuous_const
-            have hj : Continuous (fun z : StinespringSpace φ => Function.update y idx z j) := by
+            have hj : Continuous (fun z : SS φ => Function.update y idx z j) := by
               by_cases hjk : j = idx
               · simp [Function.update, hjk]; exact continuous_id
               · simp [Function.update, hjk]; exact continuous_const
-            exact hi.inner ((commLiftOp φ (ψ (M i j)) _).continuous.comp hj)
+            exact hi.inner ((clo φ (ψ (M i j)) _).continuous.comp hj)
           exact isClosed_Ici.preimage hcont
-        have hmem : y idx ∈ {z : StinespringSpace φ |
+        have hmem : y idx ∈ {z : SS φ |
             0 ≤ ∑ i : Fin k, ∑ j : Fin k,
               ⟪Function.update y idx z i,
-                commLiftOp φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
+                clo φ (ψ (M i j)) (fun a => (hcomm a (M i j)).symm)
                   (Function.update y idx z j)⟫_ℂ} := by
           refine Completion.induction_on (y idx) hclosed ?_
           intro x
-          refine ih (l + 1) (by omega) (by omega) (Function.update y idx (x : StinespringSpace φ)) ?_
+          refine ih (l + 1) (by omega) (by omega) (Function.update y idx (x : SS φ)) ?_
           intro i hi
           by_cases hix : i = idx
           · exact ⟨x, by simp [Function.update, hix]⟩
@@ -1133,23 +1117,23 @@ open OMA.Mo252765
 
 theorem OMA.solution : type_of% @OMA.S_mo_252765.main := by
   intro A B C H _ _ _ _ _ _ _ _ _ _ _ _ ιA ιB hmax φ ψ hcomm
-  let K₁ := StinespringSpace φ
+  let K₁ := SS φ
   let π₁ := stinespringRep φ
   let V₁ := stinespringV φ
   let ψtilde := commLiftCP φ ψ hcomm
-  let K₂ := StinespringSpace ψtilde
+  let K₂ := SS ψtilde
   let π₂ := stinespringRep ψtilde
   let V₂ := stinespringV ψtilde
   let π₁tilde : A →⋆ₐ[ℂ] (K₂ →L[ℂ] K₂) :=
-    { toFun := fun a => commLiftOp ψtilde (π₁ a) fun b => (commLiftOp_comm_rep φ (ψ b) _ a).symm
+    { toFun := fun a => clo ψtilde (π₁ a) fun b => (commLiftOp_comm_rep φ (ψ b) _ a).symm
       map_one' := by
         ext z
         induction z using Completion.induction_on with
         | hp => apply isClosed_eq <;> fun_prop
         | ih z =>
-          simp only [commLiftOp, ContinuousLinearMap.completion_apply_coe]
+          simp only [clo, ContinuousLinearMap.completion_apply_coe]
           congr 1
-          obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre ψtilde z)
+          obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre ψtilde z)
           apply (ofPre ψtilde).injective
           change (TensorProduct.map LinearMap.id ((π₁ 1 : K₁ →L[ℂ] K₁) : K₁ →ₗ[ℂ] K₁))
             (ofPre ψtilde z) = ofPre ψtilde z
@@ -1160,9 +1144,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_252765.main := by
         induction z using Completion.induction_on with
         | hp => apply isClosed_eq <;> fun_prop
         | ih z =>
-          simp only [commLiftOp, mul_apply_eq_comp, ContinuousLinearMap.completion_apply_coe]
+          simp only [clo, mul_apply_eq_comp, ContinuousLinearMap.completion_apply_coe]
           congr 1
-          obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre ψtilde z)
+          obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre ψtilde z)
           apply (ofPre ψtilde).injective
           change (TensorProduct.map LinearMap.id ((π₁ (a₁ * a₂) : K₁ →L[ℂ] K₁) : K₁ →ₗ[ℂ] K₁))
             (ofPre ψtilde z) =
@@ -1176,9 +1160,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_252765.main := by
         induction z using Completion.induction_on with
         | hp => apply isClosed_eq <;> fun_prop
         | ih z =>
-          simp only [commLiftOp, zero_apply, ContinuousLinearMap.completion_apply_coe]
+          simp only [clo, zero_apply, ContinuousLinearMap.completion_apply_coe]
           congr 1
-          obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre ψtilde z)
+          obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre ψtilde z)
           apply (ofPre ψtilde).injective
           change (TensorProduct.map LinearMap.id ((π₁ 0 : K₁ →L[ℂ] K₁) : K₁ →ₗ[ℂ] K₁))
             (ofPre ψtilde z) = 0
@@ -1189,10 +1173,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_252765.main := by
         induction z using Completion.induction_on with
         | hp => apply isClosed_eq <;> fun_prop
         | ih z =>
-          simp only [commLiftOp, add_apply, ContinuousLinearMap.completion_apply_coe]
+          simp only [clo, add_apply, ContinuousLinearMap.completion_apply_coe]
           rw [← Completion.coe_add]
           congr 1
-          obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre ψtilde z)
+          obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre ψtilde z)
           apply (ofPre ψtilde).injective
           change (TensorProduct.map LinearMap.id ((π₁ (a₁ + a₂) : K₁ →L[ℂ] K₁) : K₁ →ₗ[ℂ] K₁))
             (ofPre ψtilde z) =
@@ -1207,7 +1191,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_252765.main := by
         | ih z =>
           have hsm : commLiftPre ψtilde (π₁ (algebraMap ℂ A c))
               (fun b => (commLiftOp_comm_rep φ (ψ b) _ (algebraMap ℂ A c)).symm) z = c • z := by
-            obtain ⟨k, b, ξ, hx⟩ := tensor_exists_fin_sum (ofPre ψtilde z)
+            obtain ⟨k, b, ξ, hx⟩ := tefs (ofPre ψtilde z)
             apply (ofPre ψtilde).injective
             change (TensorProduct.map LinearMap.id
               ((π₁ (algebraMap ℂ A c) : K₁ →L[ℂ] K₁) : K₁ →ₗ[ℂ] K₁)) (ofPre ψtilde z) =
@@ -1215,7 +1199,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_252765.main := by
             rw [hx, map_sum, Finset.smul_sum, AlgHomClass.commutes]
             refine Finset.sum_congr rfl fun i _ => by
               simp [Algebra.algebraMap_eq_smul_one, tmul_smul]
-          simp only [commLiftOp, ContinuousLinearMap.completion_apply_coe]
+          simp only [clo, ContinuousLinearMap.completion_apply_coe]
           rw [Algebra.algebraMap_eq_smul_one (A := K₂ →L[ℂ] K₂), smul_apply,
             one_apply_eq_self, hsm, Completion.coe_smul]
       map_star' := fun a => by
@@ -1230,8 +1214,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_252765.main := by
         | ih x y =>
           simp only [ContinuousLinearMap.completion_apply_coe, Completion.inner_coe,
             preStinespring_inner_def]
-          obtain ⟨k₁, b₁, ξ₁, hx⟩ := tensor_exists_fin_sum (ofPre ψtilde x)
-          obtain ⟨k₂, b₂, ξ₂, hy⟩ := tensor_exists_fin_sum (ofPre ψtilde y)
+          obtain ⟨k₁, b₁, ξ₁, hx⟩ := tefs (ofPre ψtilde x)
+          obtain ⟨k₂, b₂, ξ₂, hy⟩ := tefs (ofPre ψtilde y)
           have hl : ofPre ψtilde (commLiftPre ψtilde (π₁ (star a))
               (fun b => (commLiftOp_comm_rep φ (ψ b) _ (star a)).symm) x) =
               ∑ i : Fin k₁, b₁ i ⊗ₜ[ℂ] (π₁ (star a)) (ξ₁ i) := by

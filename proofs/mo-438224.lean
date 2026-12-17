@@ -10,14 +10,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_438224.main := by
         ∃ q, ¬ (satisfies R V q w ↔ denote R V (Φ i) x (fun _ => q)) := by
     simp [mismatch]
   have candidate (A : (i : Fin m) → (Fin (n i) → W) → W) :
-      IsALM R V n Φ A ↔ ∀ i x, A i x ∉ ⋃ q, mismatch R V (Φ i) x q := by
-    constructor
-    · intro h i x hw
+      IsALM R V n Φ A ↔ ∀ i x, A i x ∉ ⋃ q, mismatch R V (Φ i) x q :=
+    ⟨fun h i x hw => by
       obtain ⟨q,hq⟩ := (mem i x _).mp hw
-      exact hq (h i x q)
-    · intro h i x q
+      exact hq (h i x q), fun h i x q => by
       by_contra hq
-      exact h i x ((mem i x _).mpr ⟨q,hq⟩)
+      exact h i x ((mem i x _).mpr ⟨q,hq⟩)⟩
   have obstruction : (¬ ∃ A, IsALM R V n Φ A) ↔
       ∃ i x, (⋃ q, mismatch R V (Φ i) x q) = Set.univ := by
     constructor
@@ -33,7 +31,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_438224.main := by
         exact hnone ⟨w,hw⟩
       exact h ⟨fun i x => (e i x).choose, (candidate _).2 (fun i x => (e i x).choose_spec)⟩
     · rintro ⟨i,x,h⟩ ⟨A,hA⟩
-      exact (candidate _).1 hA i x (by rw [h]; exact Set.mem_univ _)
+      exact (candidate _).1 hA i x (h ▸ Set.mem_univ _)
   refine ⟨candidate, obstruction, ?_⟩
   intro inst
   rw [obstruction]
@@ -50,7 +48,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_438224.main := by
   · rintro ⟨i,x,s,_,h⟩
     refine ⟨i,x,Set.eq_univ_of_forall ?_⟩
     intro w
-    have hw : w ∈ ⋃ q ∈ s, mismatch R V (Φ i) x q := by rw [h]; exact Set.mem_univ _
-    obtain ⟨q,hq⟩ := Set.mem_iUnion.mp hw
-    obtain ⟨_,hq⟩ := Set.mem_iUnion.mp hq
-    exact Set.mem_iUnion.mpr ⟨q,hq⟩
+    obtain ⟨q,_,hq⟩ := Set.mem_iUnion₂.mp (h ▸ Set.mem_univ _)
+    exact Set.mem_iUnion.2 ⟨q,hq⟩

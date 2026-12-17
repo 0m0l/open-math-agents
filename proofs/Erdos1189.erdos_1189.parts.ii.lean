@@ -17,13 +17,14 @@ its application to Simpson's bound are adapted from @marcusbuffett's
 accepted proof of the Simpson variant in this repository.
 -/
 
-namespace SimpsonBound
+open Finset
+namespace SB
 
 open Polynomial
 
 /-- A sum of `s.card` exponential sequences with nonzero bases that vanishes at `s.card`
 consecutive integers vanishes at every integer. -/
-theorem expsum_vanish {ι : Type*} (s : Finset ι) (b ω : ι → ℂ) (hω : ∀ i ∈ s, ω i ≠ 0) (x : ℤ)
+lemma esv {ι : Type*} (s : Finset ι) (b ω : ι → ℂ) (hω : ∀ i ∈ s, ω i ≠ 0) (x : ℤ)
     (h : ∀ z : ℤ, x ≤ z → z < x + s.card → ∑ i ∈ s, b i * ω i ^ z = 0) :
     ∀ z : ℤ, ∑ i ∈ s, b i * ω i ^ z = 0 := by
   classical
@@ -33,30 +34,30 @@ theorem expsum_vanish {ι : Type*} (s : Finset ι) (b ω : ι → ℂ) (hω : �
   have hmonic : (∏ i ∈ s, (X - C (ω i))).Monic := monic_prod_of_monic _ _ (fun i _ => monic_X_sub_C _)
   have hc0 : (∏ i ∈ s, (X - C (ω i))).coeff 0 ≠ 0 := by
     rw [coeff_zero_eq_eval_zero, eval_prod]
-    refine Finset.prod_ne_zero_iff.mpr fun i hi => ?_
+    refine prod_ne_zero_iff.mpr fun i hi => ?_
     simpa using hω i hi
   have hroot : ∀ i ∈ s, (∏ j ∈ s, (X - C (ω j))).eval (ω i) = 0 := by
     intro i hi
     rw [eval_prod]
-    exact Finset.prod_eq_zero hi (by simp)
+    exact prod_eq_zero hi (by simp)
   have hlead : (∏ i ∈ s, (X - C (ω i))).coeff s.card = 1 := by
     have := hmonic.coeff_natDegree
     rwa [hdeg] at this
-  have hrec : ∀ z : ℤ, ∑ t ∈ Finset.range (s.card + 1),
+  have hrec : ∀ z : ℤ, ∑ t ∈ range (s.card + 1),
       (∏ i ∈ s, (X - C (ω i))).coeff t * ∑ i ∈ s, b i * ω i ^ (z + (t : ℤ)) = 0 := by
     intro z
-    simp only [Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
+    simp only [mul_sum]
+    rw [sum_comm]
+    apply sum_eq_zero
     intro i hi
-    have h1 : ∀ t ∈ Finset.range (s.card + 1),
+    have h1 : ∀ t ∈ range (s.card + 1),
         (∏ j ∈ s, (X - C (ω j))).coeff t * (b i * ω i ^ (z + (t : ℤ)))
           = b i * ω i ^ z * ((∏ j ∈ s, (X - C (ω j))).coeff t * ω i ^ t) := by
       intro t _
       rw [zpow_add₀ (hω i hi), zpow_natCast]
       ring
-    rw [Finset.sum_congr rfl h1, ← Finset.mul_sum]
-    have h2 : ∑ t ∈ Finset.range (s.card + 1), (∏ j ∈ s, (X - C (ω j))).coeff t * ω i ^ t
+    rw [sum_congr rfl h1, ← mul_sum]
+    have h2 : ∑ t ∈ range (s.card + 1), (∏ j ∈ s, (X - C (ω j))).coeff t * ω i ^ t
         = (∏ j ∈ s, (X - C (ω j))).eval (ω i) := by
       rw [eval_eq_sum_range, hdeg]
     rw [h2, hroot i hi, mul_zero]
@@ -68,12 +69,12 @@ theorem expsum_vanish {ι : Type*} (s : Finset ι) (b ω : ι → ℂ) (hω : �
       · exact h _ (by omega) (by omega)
       · rw [not_lt] at hj
         have hr := hrec (x + ((j - s.card : ℕ) : ℤ))
-        rw [Finset.sum_range_succ] at hr
-        have hz : ∑ t ∈ Finset.range s.card, (∏ i ∈ s, (X - C (ω i))).coeff t *
+        rw [sum_range_succ] at hr
+        have hz : ∑ t ∈ range s.card, (∏ i ∈ s, (X - C (ω i))).coeff t *
             ∑ i ∈ s, b i * ω i ^ (x + ((j - s.card : ℕ) : ℤ) + (t : ℤ)) = 0 := by
-          apply Finset.sum_eq_zero
+          apply sum_eq_zero
           intro t ht
-          rw [Finset.mem_range] at ht
+          rw [mem_range] at ht
           have e : x + ((j - s.card : ℕ) : ℤ) + (t : ℤ) = x + ((j - s.card + t : ℕ) : ℤ) := by
             push_cast; ring
           rw [e, ih _ (by omega), mul_zero]
@@ -95,10 +96,10 @@ theorem expsum_vanish {ι : Type*} (s : Finset ι) (b ω : ι → ℂ) (hω : �
       by_cases hz' : x - j ≤ z
       · exact ih z hz'
       · have hr := hrec z
-        rw [Finset.sum_range_succ'] at hr
-        have hz0 : ∑ t ∈ Finset.range s.card, (∏ i ∈ s, (X - C (ω i))).coeff (t + 1) *
+        rw [sum_range_succ'] at hr
+        have hz0 : ∑ t ∈ range s.card, (∏ i ∈ s, (X - C (ω i))).coeff (t + 1) *
             ∑ i ∈ s, b i * ω i ^ (z + ((t + 1 : ℕ) : ℤ)) = 0 := by
-          apply Finset.sum_eq_zero
+          apply sum_eq_zero
           intro t _
           rw [ih _ (by push_cast at hz ⊢; omega), mul_zero]
         rw [hz0, zero_add] at hr
@@ -110,7 +111,7 @@ theorem expsum_vanish {ι : Type*} (s : Finset ι) (b ω : ι → ℂ) (hω : �
 
 /-- Crittenden--Vanden Eynden: residue classes with moduli in `N` that cover `2 ^ N.card`
 consecutive integers cover all the integers. -/
-theorem covers_of_covers_window (N : Finset ℕ) (hpos : ∀ m ∈ N, 0 < m) (a : ℕ → ℤ) (x : ℤ)
+lemma cocw (N : Finset ℕ) (hpos : ∀ m ∈ N, 0 < m) (a : ℕ → ℤ) (x : ℤ)
     (hcov : ∀ z : ℤ, x ≤ z → z < x + 2 ^ N.card → ∃ m ∈ N, z ≡ a m [ZMOD m]) :
     ∀ z : ℤ, ∃ m ∈ N, z ≡ a m [ZMOD m] := by
   classical
@@ -118,7 +119,7 @@ theorem covers_of_covers_window (N : Finset ℕ) (hpos : ∀ m ∈ N, 0 < m) (a 
   have hiff : ∀ z : ℤ, (∃ m ∈ N, z ≡ a m [ZMOD m]) ↔
       ∏ m ∈ N, (1 - Complex.exp (2 * Real.pi * Complex.I / m) ^ (z - a m)) = 0 := by
     intro z
-    rw [Finset.prod_eq_zero_iff]
+    rw [prod_eq_zero_iff]
     refine exists_congr fun m => and_congr_right fun hm => ?_
     rw [sub_eq_zero, eq_comm,
       (Complex.isPrimitiveRoot_exp m (hpos m hm).ne').zpow_eq_one_iff_dvd, Int.modEq_iff_dvd,
@@ -133,53 +134,53 @@ theorem covers_of_covers_window (N : Finset ℕ) (hpos : ∀ m ∈ N, 0 < m) (a 
       intro m _
       rw [sub_eq_add_neg z, zpow_add₀ (hne m)]
       ring
-    rw [Finset.prod_congr rfl h1, Finset.prod_add]
-    apply Finset.sum_congr rfl
+    rw [prod_congr rfl h1, prod_add]
+    apply sum_congr rfl
     intro t _
-    rw [Finset.prod_const_one, mul_one, Finset.prod_mul_distrib, Finset.prod_zpow]
-  have key := expsum_vanish N.powerset
+    rw [prod_const_one, mul_one, prod_mul_distrib, prod_zpow]
+  have key := esv N.powerset
     (fun t => ∏ m ∈ t, (-(Complex.exp (2 * Real.pi * Complex.I / m) ^ (-a m))))
     (fun t => ∏ m ∈ t, Complex.exp (2 * Real.pi * Complex.I / m))
-    (fun t _ => Finset.prod_ne_zero_iff.mpr fun m _ => hne m) x (by
+    (fun t _ => prod_ne_zero_iff.mpr fun m _ => hne m) x (by
       intro z hz1 hz2
       rw [← hexp, ← hiff]
       apply hcov z hz1
-      simpa [Finset.card_powerset] using hz2)
+      simpa [card_powerset] using hz2)
   intro z
   rw [hiff, hexp]
   exact key z
 
-end SimpsonBound
+end SB
 
-theorem CoverExtrema.modulus_bound : ∀ M : Finset ℕ, Erdos1189.IsIrreducibleCoveringSet M →
+lemma CE.mBd : ∀ M : Finset ℕ, Erdos1189.IsIrreducibleCoveringSet M →
     ∀ n ∈ M, n ≤ 2^(M.card-1) := by
   intro M hM n hn
   obtain ⟨⟨hgt, a, ha⟩, hirr⟩ := hM
   by_contra hlt
   rw [not_le] at hlt
-  apply hirr (M.erase n) (Finset.erase_ssubset hn)
-  refine ⟨fun m hm => hgt m (Finset.mem_of_mem_erase hm), a, ?_⟩
-  apply SimpsonBound.covers_of_covers_window (M.erase n)
-    (fun m hm => by have := hgt m (Finset.mem_of_mem_erase hm); omega) a (a n + 1)
+  apply hirr (M.erase n) (erase_ssubset hn)
+  refine ⟨fun m hm => hgt m (mem_of_mem_erase hm), a, ?_⟩
+  apply SB.cocw (M.erase n)
+    (fun m hm => by have := hgt m (mem_of_mem_erase hm); omega) a (a n + 1)
   intro z hz1 hz2
   obtain ⟨m, hm, hmz⟩ := ha z
-  refine ⟨m, Finset.mem_erase.mpr ⟨?_, hm⟩, hmz⟩
+  refine ⟨m, mem_erase.mpr ⟨?_, hm⟩, hmz⟩
   rintro rfl
-  rw [Finset.card_erase_of_mem hn] at hz2
+  rw [card_erase_of_mem hn] at hz2
   have hd : (m : ℤ) ∣ z - a m := Int.modEq_iff_dvd.mp hmz.symm
   have h1 := Int.le_of_dvd (by omega) hd
   have h2 : ((2 : ℤ) ^ (M.card - 1)) < m := by exact_mod_cast hlt
   omega
-namespace CoverExtrema
+namespace CE
 
 /-- The number of assignments of residues to the listed moduli that cover
 the finite list of points. Each summand fixes the residue of one modulus. -/
 def ways : List ℕ → List ℕ → ℕ
   | [], xs => if xs.isEmpty then 1 else 0
-  | d :: ds, xs => ∑ r ∈ Finset.range d,
+  | d :: ds, xs => ∑ r ∈ range d,
       ways ds (xs.filter (fun x => x % d != r))
 
-theorem ways_pos (ds : List ℕ) (hd : ds.Nodup) (xs : List ℕ) :
+lemma wyP (ds : List ℕ) (hd : ds.Nodup) (xs : List ℕ) :
     0 < ways ds xs ↔ ∃ a : ℕ → ℕ, (∀ d ∈ ds, a d < d) ∧
       ∀ x ∈ xs, ∃ d ∈ ds, x % d = a d := by
   induction ds generalizing xs with
@@ -194,8 +195,8 @@ theorem ways_pos (ds : List ℕ) (hd : ds.Nodup) (xs : List ℕ) :
         simp at hm
   | cons d ds ih =>
     obtain ⟨hf, ht⟩ := List.nodup_cons.mp hd
-    simp only [ways, Finset.sum_pos_iff_of_nonneg (fun _ _ => Nat.zero_le _),
-      Finset.mem_range, ih ht]
+    simp only [ways, sum_pos_iff_of_nonneg (fun _ _ => Nat.zero_le _),
+      mem_range, ih ht]
     constructor
     · rintro ⟨r,hr,a,hb,ha⟩
       refine ⟨Function.update a d r, ?_, ?_⟩
@@ -221,22 +222,22 @@ theorem ways_pos (ds : List ℕ) (hd : ds.Nodup) (xs : List ℕ) :
 
 def entries (D : Finset ℕ) := (List.range (D.sup id + 1)).filter (fun i => decide (i ∈ D))
 
-theorem entries_mem {D : Finset ℕ} {d : ℕ} : d ∈ entries D ↔ d ∈ D := by
+lemma eMm {D : Finset ℕ} {d : ℕ} : d ∈ entries D ↔ d ∈ D := by
   simp only [entries,List.mem_filter,List.mem_range,decide_eq_true_eq,and_iff_right_iff_imp]
   intro hd
-  have hh := Finset.le_sup (f := id) hd
+  have hh := le_sup (f := id) hd
   simpa using Nat.lt_succ_of_le hh
 
 def window (D : Finset ℕ) := ways (entries D) (List.range (2^D.card))
 
-theorem window_pos (D : Finset ℕ) (hd : ∀ d ∈ D, 1 < d) :
+lemma wPs (D : Finset ℕ) (hd : ∀ d ∈ D, 1 < d) :
     0 < window D ↔ Erdos1189.IsCoveringSet D := by
   have nd : (entries D).Nodup := List.Nodup.filter _ List.nodup_range
-  rw [window, ways_pos (entries D) nd]
-  simp only [entries_mem,List.mem_range]
+  rw [window, wyP (entries D) nd]
+  simp only [eMm,List.mem_range]
   constructor
   · rintro ⟨a,ha,hcov⟩
-    refine ⟨hd,fun d => (a d : ℤ),SimpsonBound.covers_of_covers_window D (fun d h => by have := hd d h; omega) _ 0 ?_⟩
+    refine ⟨hd,fun d => (a d : ℤ),SB.cocw D (fun d h => by have := hd d h; omega) _ 0 ?_⟩
     intro z hz hr
     obtain ⟨d,hm,hh⟩ := hcov z.toNat (by exact_mod_cast (show (z.toNat : ℤ) < (2 : ℤ)^D.card by simpa [Int.toNat_of_nonneg hz] using hr))
     refine ⟨d,hm,?_⟩
@@ -262,74 +263,74 @@ theorem window_pos (D : Finset ℕ) (hd : ∀ d ∈ D, 1 < d) :
 def weight (D : Finset ℕ) : ℕ :=
   min 1 (window D) * ∏ d ∈ D, 0 ^ window (D.erase d)
 
-theorem subset_up {D E : Finset ℕ} (hd : Erdos1189.IsCoveringSet D)
+lemma sU {D E : Finset ℕ} (hd : Erdos1189.IsCoveringSet D)
     (hs : D ⊆ E) (he : ∀ d ∈ E, 1 < d) : Erdos1189.IsCoveringSet E := by
   obtain ⟨_,a,ha⟩ := hd
   refine ⟨he,a,fun z => ?_⟩
   obtain ⟨m,hm,hc⟩ := ha z
   exact ⟨m,hs hm,hc⟩
 
-theorem weight_pos {D : Finset ℕ} (hd : ∀ d ∈ D, 1 < d) :
+lemma wtP {D : Finset ℕ} (hd : ∀ d ∈ D, 1 < d) :
     0 < weight D ↔ Erdos1189.IsIrreducibleCoveringSet D := by
   have berase (d : ℕ) : 0 < ((0 : ℕ)^window (D.erase d)) ↔ ¬ Erdos1189.IsCoveringSet (D.erase d) := by
-    rw [← window_pos _ (fun m hm => hd m (Finset.mem_of_mem_erase hm))]
+    rw [← wPs _ (fun m hm => hd m (mem_of_mem_erase hm))]
     by_cases hz : window (D.erase d)=0 <;> simp [hz, Nat.pos_of_ne_zero]
   have prod_iff : 0 < (∏ d ∈ D, (0 : ℕ)^window (D.erase d)) ↔ ∀ d ∈ D, ¬ Erdos1189.IsCoveringSet (D.erase d) := by
     simp_rw [← berase, Nat.pos_iff_ne_zero]
-    exact Finset.prod_ne_zero_iff
+    exact prod_ne_zero_iff
   have mpos (x y : ℕ) : 0 < x*y ↔ 0<x ∧ 0<y := by simp [Nat.pos_iff_ne_zero]
-  rw [weight, mpos, lt_min_iff, prod_iff, window_pos D hd]
+  rw [weight, mpos, lt_min_iff, prod_iff, wPs D hd]
   simp only [Nat.zero_lt_one,true_and,Erdos1189.IsIrreducibleCoveringSet]
-  refine and_congr_right fun _ => ⟨?_,fun h d hm => h _ (Finset.erase_ssubset hm)⟩
+  refine and_congr_right fun _ => ⟨?_,fun h d hm => h _ (erase_ssubset hm)⟩
   intro h N hN hcov
-  obtain ⟨d,hm,hn⟩ := Finset.exists_of_ssubset hN
+  obtain ⟨d,hm,hn⟩ := exists_of_ssubset hN
   apply h d hm
-  apply subset_up hcov _ (fun m h => hd m (Finset.mem_of_mem_erase h))
-  exact Finset.subset_erase.mpr ⟨hN.le,hn⟩
+  apply sU hcov _ (fun m h => hd m (mem_of_mem_erase h))
+  exact subset_erase.mpr ⟨hN.le,hn⟩
 
-end CoverExtrema
-namespace CoverExtrema
+end CE
+namespace CE
 
 def bound (k : ℕ) := 2^(k-1)
 
-def lowCount (k t : ℕ) := ∑ D ∈ (Finset.Icc 2 t).powersetCard k, weight D
+def lCt (k t : ℕ) := ∑ D ∈ (Icc 2 t).powersetCard k, weight D
 
 /-- The lower endpoint is the number of empty initial thresholds. -/
-def lower (k : ℕ) := ∑ t ∈ Finset.range (bound k), 0^(lowCount k t)
+def lower (k : ℕ) := ∑ t ∈ range (bound k), 0^(lCt k t)
 
-private theorem present {D : Finset ℕ} (h : Erdos1189.IsCoveringSet D) : D.Nonempty := by
+lemma present {D : Finset ℕ} (h : Erdos1189.IsCoveringSet D) : D.Nonempty := by
   obtain ⟨_,a,ha⟩ := h
   obtain ⟨d,hd,_⟩ := ha 0
   exact ⟨d,hd⟩
 
-theorem low_pos (k t : ℕ) :
-    0 < lowCount k t ↔ ∃ u ∈ Erdos1189.largestModulus k, u ≤ t := by
-  rw [lowCount,Finset.sum_pos_iff_of_nonneg (fun _ _ => Nat.zero_le _)]
+lemma lPs (k t : ℕ) :
+    0 < lCt k t ↔ ∃ u ∈ Erdos1189.largestModulus k, u ≤ t := by
+  rw [lCt,sum_pos_iff_of_nonneg (fun _ _ => Nat.zero_le _)]
   constructor
   · rintro ⟨D,hD,hp⟩
-    obtain ⟨sub,hk⟩ := Finset.mem_powersetCard.mp hD
-    have irr := (weight_pos fun d hd => (Finset.mem_Icc.mp (sub hd)).1).mp hp
+    obtain ⟨sub,hk⟩ := mem_powersetCard.mp hD
+    have irr := (wtP fun d hd => (mem_Icc.mp (sub hd)).1).mp hp
     have ne := present irr.1
     exact ⟨D.max' ne,⟨D,irr,hk,D.isGreatest_max' ne⟩,
-      (Finset.mem_Icc.mp (sub (D.max'_mem ne))).2⟩
+      (mem_Icc.mp (sub (D.max'_mem ne))).2⟩
   · rintro ⟨u,⟨D,hD,hk,hu⟩,ht⟩
-    refine ⟨D,Finset.mem_powersetCard.mpr ⟨?_,hk⟩,(weight_pos hD.1.1).mpr hD⟩
-    exact fun d hd => Finset.mem_Icc.mpr ⟨hD.1.1 d hd,(hu.2 hd).trans ht⟩
+    refine ⟨D,mem_powersetCard.mpr ⟨?_,hk⟩,(wtP hD.1.1).mpr hD⟩
+    exact fun d hd => mem_Icc.mpr ⟨hD.1.1 d hd,(hu.2 hd).trans ht⟩
 
-theorem initial_sum {B v : ℕ} (h : v ≤ B) :
-    (∑ t ∈ Finset.range B, if t < v then 1 else 0) = v := by
-  have e : (Finset.range B).filter (· < v) = Finset.range v := by
+lemma iSm {B v : ℕ} (h : v ≤ B) :
+    (∑ t ∈ range B, if t < v then 1 else 0) = v := by
+  have e : (range B).filter (· < v) = range v := by
     ext i; simp; omega
   simp [e]
 
-theorem lower_least (k : ℕ) (hk : ∃ M : Finset ℕ, Erdos1189.IsIrreducibleCoveringSet M ∧ M.card=k) :
+lemma lLt (k : ℕ) (hk : ∃ M : Finset ℕ, Erdos1189.IsIrreducibleCoveringSet M ∧ M.card=k) :
     IsLeast (Erdos1189.largestModulus k) (lower k) := by
   classical
-  let vals := (Finset.range (bound k+1)).filter (· ∈ Erdos1189.largestModulus k)
+  let vals := (range (bound k+1)).filter (· ∈ Erdos1189.largestModulus k)
   have hmem (x : ℕ) : x ∈ vals ↔ x ∈ Erdos1189.largestModulus k := by
-    simp only [vals,Finset.mem_filter,Finset.mem_range,and_iff_right_iff_imp]
+    simp only [vals,mem_filter,mem_range,and_iff_right_iff_imp]
     rintro ⟨D,hd,hc,hx⟩
-    have := modulus_bound D hd x hx.1
+    have := mBd D hd x hx.1
     simp only [bound,← hc]; omega
   obtain ⟨D,hD,hkD⟩ := hk
   have d := present hD.1
@@ -337,34 +338,34 @@ theorem lower_least (k : ℕ) (hk : ∃ M : Finset ℕ, Erdos1189.IsIrreducibleC
   have hlo : IsLeast (Erdos1189.largestModulus k) (vals.min' nv) :=
     ⟨(hmem _).mp (vals.min'_mem nv),fun x hx => vals.min'_le _ ((hmem _).mpr hx)⟩
   have upper_bound (v : ℕ) (hv : v ∈ vals) : v ≤ bound k := by
-    have := Finset.mem_range.mp (Finset.mem_filter.mp hv).1
+    have := mem_range.mp (mem_filter.mp hv).1
     omega
   have el : lower k = vals.min' nv := by
-    rw [lower, ← initial_sum (upper_bound _ (vals.min'_mem nv))]
-    apply Finset.sum_congr rfl
+    rw [lower, ← iSm (upper_bound _ (vals.min'_mem nv))]
+    apply sum_congr rfl
     intro t ht
-    have he : lowCount k t > 0 ↔ vals.min' nv ≤ t :=
-      (low_pos k t).trans ⟨fun ⟨u,hu,hut⟩ => (hlo.2 hu).trans hut,fun h => ⟨_,hlo.1,h⟩⟩
+    have he : lCt k t > 0 ↔ vals.min' nv ≤ t :=
+      (lPs k t).trans ⟨fun ⟨u,hu,hut⟩ => (hlo.2 hu).trans hut,fun h => ⟨_,hlo.1,h⟩⟩
     by_cases h : t < vals.min' nv
-    · have hz : lowCount k t = 0 := by omega
+    · have hz : lCt k t = 0 := by omega
       simp [h,hz]
-    · have hz : lowCount k t ≠ 0 := by omega
+    · have hz : lCt k t ≠ 0 := by omega
       simp [h,hz]
   exact el ▸ hlo
 
-end CoverExtrema
-namespace CoverExtrema
+end CE
+namespace CE
 open Nat
 
 def shift (L p e j : ℕ) := p^e * ((ordCompl[p] L) * j)
 
-private theorem next_not_dvd {L p e j : ℕ} (hL : L ≠ 0) (hp : p.Prime) (hj : 0 < j) (hlt : j<p) :
+lemma nnd {L p e j : ℕ} (hL : L ≠ 0) (hp : p.Prime) (hj : 0 < j) (hlt : j<p) :
     ¬ p^(e+1) ∣ shift L p e j := by
   rw [shift,pow_succ,mul_dvd_mul_iff_left (pow_ne_zero e hp.ne_zero)]
   refine fun h => (hp.dvd_mul.mp h).elim (Nat.not_dvd_ordCompl hp hL) (fun h => ?_)
   exact (not_le.mpr hlt) (Nat.le_of_dvd hj h)
 
-private theorem next_dvd {L d p e j : ℕ} (hd : d ≠ 0) (hp : p.Prime)
+lemma nDv {L d p e j : ℕ} (hd : d ≠ 0) (hp : p.Prime)
     (hdL : d ∣ L) (miss : ¬ d ∣ shift L p e j) : p^(e+1) ∣ d := by
   rw [hp.pow_dvd_iff_le_factorization hd]
   by_contra! h
@@ -374,13 +375,13 @@ private theorem next_dvd {L d p e j : ℕ} (hd : d ≠ 0) (hp : p.Prime)
   have hdiv := Nat.mul_dvd_mul one (two.trans (dvd_mul_right _ j))
   simpa only [shift,Nat.ordProj_mul_ordCompl_eq_self] using hdiv
 
-private theorem other_dvd {L p q e t j : ℕ} (hp : p.Prime) (hq : q.Prime)
+lemma oDv {L p q e t j : ℕ} (hp : p.Prime) (hq : q.Prime)
     (hne : p ≠ q) (h : p^(e+1) ∣ L) : p^(e+1) ∣ shift L q t j := by
   have nd : ¬ q ∣ p^(e+1) := fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h)).symm
   exact (Nat.dvd_ordCompl_of_dvd_not_dvd h nd).trans
     ((dvd_mul_right _ j).trans (dvd_mul_left _ _))
 
-private theorem same_digit {L p e j b d : ℕ} (hL : L ≠ 0) (hp : p.Prime)
+lemma sDg {L p e j b d : ℕ} (hL : L ≠ 0) (hp : p.Prime)
     (hj : j < p) (hb : b < p) (hd : p^(e+1) ∣ d)
     (he : shift L p e j ≡ shift L p e b [MOD d]) : j=b := by
   have hh := he.of_dvd hd
@@ -391,26 +392,26 @@ private theorem same_digit {L p e j b d : ℕ} (hL : L ≠ 0) (hp : p.Prime)
 
 abbrev Mark (m : ℕ) := (p : m.primeFactors) × Fin (m.factorization p.val) × Fin (p.val-1)
 
-def markShift {m : ℕ} (L : ℕ) (v : Mark m) := shift L v.1 v.2.1 (v.2.2.val+1)
+def mSh {m : ℕ} (L : ℕ) (v : Mark m) := shift L v.1 v.2.1 (v.2.2.val+1)
 
-private theorem mark_inj {L m d : ℕ} (hL : L≠0) (hm : m≠0) (hmL : m ∣ L)
+lemma mIj {L m d : ℕ} (hL : L≠0) (hm : m≠0) (hmL : m ∣ L)
     (v w : Mark m)
     (hv : v.1.val^(v.2.1.val+1) ∣ d) (hw : w.1.val^(w.2.1.val+1) ∣ d)
-    (he : markShift L v ≡ markShift L w [MOD d]) : v=w := by
+    (he : mSh L v ≡ mSh L w [MOD d]) : v=w := by
   rcases v with ⟨⟨p,hp⟩,⟨e,helt⟩,⟨j,hj⟩⟩
   rcases w with ⟨⟨q,hq⟩,⟨t,htlt⟩,⟨b,hb⟩⟩
-  dsimp only [markShift] at *
+  dsimp only [mSh] at *
   change j < p-1 at hj
   change b < q-1 at hb
   have pp := Nat.prime_of_mem_primeFactors hp
   have pq := Nat.prime_of_mem_primeFactors hq
-  have nj : ¬ p^(e+1) ∣ shift L p e (j+1) := next_not_dvd hL pp (by omega) (by omega)
-  have nb : ¬ q^(t+1) ∣ shift L q t (b+1) := next_not_dvd hL pq (by omega) (by omega)
+  have nj : ¬ p^(e+1) ∣ shift L p e (j+1) := nnd hL pp (by omega) (by omega)
+  have nb : ¬ q^(t+1) ∣ shift L q t (b+1) := nnd hL pq (by omega) (by omega)
   have ep : p=q := by
     by_contra hn
     apply nj
     apply (he.dvd_iff hv).mpr
-    apply other_dvd pp pq hn
+    apply oDv pp pq hn
     exact ((pp.pow_dvd_iff_le_factorization hm).mpr helt).trans hmL
   subst q
   have et : e=t := by
@@ -421,48 +422,48 @@ private theorem mark_inj {L m d : ℕ} (hL : L≠0) (hm : m≠0) (hmL : m ∣ L)
     · apply nb
       exact (he.dvd_iff hw).mp ((pow_dvd_pow _ gt).trans (dvd_mul_right _ _))
   subst t
-  have eq := same_digit hL pp (show j+1 < p by omega) (show b+1<p by omega) hv he
+  have eq := sDg hL pp (show j+1 < p by omega) (show b+1<p by omega) hv he
   have : j=b := by omega
   subst b
   rfl
 
 def mass (m : ℕ) := ∑ p ∈ m.primeFactors, m.factorization p * (p-1)
 
-theorem mark_card (m : ℕ) : Fintype.card (Mark m) = mass m := by
+lemma mCd (m : ℕ) : Fintype.card (Mark m) = mass m := by
   simp [Mark,mass,Fintype.card_sigma]
-  exact Finset.sum_attach m.primeFactors (fun p => m.factorization p * (p-1))
+  exact sum_attach m.primeFactors (fun p => m.factorization p * (p-1))
 
-theorem private_mark {M : Finset ℕ} (irr : Erdos1189.IsIrreducibleCoveringSet M) {m : ℕ} (hm : m ∈ M) :
+lemma pMk {M : Finset ℕ} (irr : Erdos1189.IsIrreducibleCoveringSet M) {m : ℕ} (hm : m ∈ M) :
     mass m ≤ M.card-1 ∧
     ∀ v : Mark m, ∃ d ∈ M.erase m, v.1.val^(v.2.1.val+1) ∣ d := by
   classical
   obtain ⟨⟨gt,a,cover⟩,minimal⟩ := irr
   have privatePt : ∃ z : ℤ, ∀ d ∈ M.erase m, ¬z ≡ a d [ZMOD d] := by
     by_contra! h
-    exact minimal _ (Finset.erase_ssubset hm) ⟨fun d hd => gt _ (Finset.mem_of_mem_erase hd),a,h⟩
+    exact minimal _ (erase_ssubset hm) ⟨fun d hd => gt _ (mem_of_mem_erase hd),a,h⟩
   obtain ⟨z,hz⟩ := privatePt
   have zm : z ≡ a m [ZMOD m] := by
     obtain ⟨d,hd,he⟩ := cover z
     by_cases eq : d=m
     · simpa [eq] using he
-    · exact (hz _ (Finset.mem_erase.mpr ⟨eq,hd⟩) he).elim
+    · exact (hz _ (mem_erase.mpr ⟨eq,hd⟩) he).elim
   let L := ∏ d ∈ M,d
-  have hL : L ≠ 0 := Finset.prod_ne_zero_iff.mpr fun d hd => by have := gt d hd; omega
-  have hdiv (d) (hd : d∈M) : d ∣ L := Finset.dvd_prod_of_mem _ hd
+  have hL : L ≠ 0 := prod_ne_zero_iff.mpr fun d hd => by have := gt d hd; omega
+  have hdiv (d) (hd : d∈M) : d ∣ L := dvd_prod_of_mem _ hd
   have hm0 : m ≠ 0 := by have := gt m hm; omega
-  have hit (v : Mark m) : ∃ d ∈ M.erase m, z + (markShift L v : ℤ) ≡ a d [ZMOD d] ∧
+  have hit (v : Mark m) : ∃ d ∈ M.erase m, z + (mSh L v : ℤ) ≡ a d [ZMOD d] ∧
       v.1.val^(v.2.1.val+1) ∣ d := by
-    obtain ⟨d,hd,he⟩ := cover (z + (markShift L v : ℤ))
+    obtain ⟨d,hd,he⟩ := cover (z + (mSh L v : ℤ))
     have pp := Nat.prime_of_mem_primeFactors v.1.property
     have distinct : d ≠ m := by
       rintro rfl
       have dvdI := Int.left_modEq_add_iff.mp (zm.trans he.symm)
-      have dvdN : d ∣ markShift L v := by exact_mod_cast dvdI
+      have dvdN : d ∣ mSh L v := by exact_mod_cast dvdI
       have hlt := v.2.2.isLt
-      exact next_not_dvd hL pp (by omega) (by omega)
+      exact nnd hL pp (by omega) (by omega)
         (((pp.pow_dvd_iff_le_factorization hm0).mpr v.2.1.isLt).trans dvdN)
-    have hm' := Finset.mem_erase.mpr ⟨distinct,hd⟩
-    refine ⟨d,hm',he,next_dvd (j := v.2.2.val+1) (by have := gt d hd; omega) pp (hdiv d hd) ?_⟩
+    have hm' := mem_erase.mpr ⟨distinct,hd⟩
+    refine ⟨d,hm',he,nDv (j := v.2.2.val+1) (by have := gt d hd; omega) pp (hdiv d hd) ?_⟩
     intro h
     exact hz d hm' ((Int.left_modEq_add_iff.mpr (by exact_mod_cast h)).trans he)
   choose f hf hz' hdvd using hit
@@ -472,50 +473,50 @@ theorem private_mark {M : Finset ℕ} (irr : Erdos1189.IsIrreducibleCoveringSet 
     intro v w eq
     have he : f v=f w := congrArg Subtype.val eq
     have hx := (hz' v).trans (he ▸ (hz' w).symm)
-    apply mark_inj hL hm0 (hdiv m hm) v w (hdvd v) (he ▸ hdvd w)
+    apply mIj hL hm0 (hdiv m hm) v w (hdvd v) (he ▸ hdvd w)
     exact Int.natCast_modEq_iff.mp (Int.ModEq.add_left_cancel' z hx)
   have hcard := Fintype.card_le_of_injective g inj
-  rw [mark_card,Fintype.card_coe,Finset.card_erase_of_mem hm] at hcard
+  rw [mCd,Fintype.card_coe,card_erase_of_mem hm] at hcard
   exact hcard
 
-end CoverExtrema
-namespace CoverExtrema
+end CE
+namespace CE
 open Nat
 
-private theorem binary_bound (q : ℕ) (hq : 1 ≤ q) : q ≤ 2^(q-1) := by
+lemma bBd (q : ℕ) (hq : 1 ≤ q) : q ≤ 2^(q-1) := by
   induction q,hq using Nat.le_induction with
   | base => decide
   | succ n hn ih =>
     have e : n+1-1=(n-1)+1 := by omega
     rw [e,pow_succ]; omega
 
-private theorem odd_saving (q : ℕ) (hq : 3 ≤ q) : 4*q ≤ 3*2^(q-1) := by
+lemma oSv (q : ℕ) (hq : 3 ≤ q) : 4*q ≤ 3*2^(q-1) := by
   induction q,hq using Nat.le_induction with
   | base => decide
   | succ n hn ih =>
     have e : n+1-1=(n-1)+1 := by omega
     rw [e,pow_succ]; omega
 
-private theorem factor_bound (q e : ℕ) (hq : 1 ≤ q) :
+lemma fBd (q e : ℕ) (hq : 1 ≤ q) :
     q^e ≤ 2^(e*(q-1)) := by
   rw [Nat.mul_comm e, pow_mul]
-  exact Nat.pow_le_pow_left (binary_bound q hq) e
+  exact Nat.pow_le_pow_left (bBd q hq) e
 
-private theorem factor_save (q e : ℕ) (hq : 3 ≤ q) (he : e≠0) :
+lemma fSv (q e : ℕ) (hq : 3 ≤ q) (he : e≠0) :
     4*q^e ≤ 3*2^(e*(q-1)) := by
   obtain ⟨t,rfl⟩ := Nat.exists_eq_succ_of_ne_zero he
-  have h := Nat.mul_le_mul (odd_saving q hq) (factor_bound q t (by omega))
+  have h := Nat.mul_le_mul (oSv q hq) (fBd q t (by omega))
   rw [pow_succ,Nat.succ_mul t (q-1),pow_add]
   simpa only [Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using h
 
-theorem sharp_upper {k m : ℕ} (hk : 3 ≤ k) (h : m ∈ Erdos1189.largestModulus k) :
+lemma sUp {k m : ℕ} (hk : 3 ≤ k) (h : m ∈ Erdos1189.largestModulus k) :
     m ≤ 3*2^(k-3) := by
   classical
   obtain ⟨M,irr,hcard,hm⟩ := h
   have mem : m ∈ M := hm.1
   have gt := irr.1.1 m mem
   have h0 : m≠0 := by omega
-  obtain ⟨budget,another⟩ := private_mark irr mem
+  obtain ⟨budget,another⟩ := pMk irr mem
   rw [hcard] at budget
   have oddPrime : ∃ q ∈ m.primeFactors, 3 ≤ q := by
     by_contra! hh
@@ -526,14 +527,14 @@ theorem sharp_upper {k m : ℕ} (hk : 3 ≤ k) (h : m ∈ Erdos1189.largestModul
       have hp := Nat.mem_primeFactors.mpr ⟨Nat.minFac_prime (by omega : m≠1),m.minFac_dvd,h0⟩
       simpa only [alltwo _ hp] using hp
     have decomp : m=2^(m.factorization 2) :=
-      (Nat.prod_primeFactors_pow_factorization h0).trans (Finset.prod_eq_single_of_mem 2 two
+      (Nat.prod_primeFactors_pow_factorization h0).trans (prod_eq_single_of_mem 2 two
         (fun p hp ne => (ne (alltwo p hp)).elim))
     have pos := Nat.Prime.factorization_pos_of_dvd Nat.prime_two h0 (Nat.dvd_of_mem_primeFactors two)
     let v : Mark m := ⟨⟨2,two⟩,⟨m.factorization 2-1,by dsimp; omega⟩,⟨0,by change 0 < 2-1;decide⟩⟩
     obtain ⟨b,hb,hdiv⟩ := another v
     change 2^(m.factorization 2-1+1) ∣ b at hdiv
     rw [Nat.sub_add_cancel pos,← decomp] at hdiv
-    obtain ⟨ne,hm'⟩ := Finset.mem_erase.mp hb
+    obtain ⟨ne,hm'⟩ := mem_erase.mp hb
     exact ne (Nat.le_antisymm (hm.2 hm') (Nat.le_of_dvd (by have := irr.1.1 b hm';omega) hdiv))
   obtain ⟨q,hq,hq3⟩ := oddPrime
   have pos := (Nat.prime_of_mem_primeFactors hq).factorization_pos_of_dvd h0 (Nat.dvd_of_mem_primeFactors hq)
@@ -541,13 +542,13 @@ theorem sharp_upper {k m : ℕ} (hk : 3 ≤ k) (h : m ∈ Erdos1189.largestModul
   let w := fun p => m.factorization p*(p-1)
   have tail : (∏ p ∈ R,p^m.factorization p) ≤ ∏ p ∈ R,2^(w p) := by
     apply Finset.prod_le_prod' (fun p hp => ?_)
-    exact factor_bound p _ (Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)).one_lt.le
-  have sav := Nat.mul_le_mul (factor_save q _ hq3 pos.ne') tail
+    exact fBd p _ (Nat.prime_of_mem_primeFactors (mem_of_mem_erase hp)).one_lt.le
+  have sav := Nat.mul_le_mul (fSv q _ hq3 pos.ne') tail
   have prod : (∏ p ∈ R,p^m.factorization p)*q^m.factorization q = m :=
-    (Finset.prod_erase_mul _ _ hq).trans (Nat.prod_primeFactors_pow_factorization h0).symm
-  have sum : (∑ p ∈ R,w p)+w q = mass m := Finset.sum_erase_add _ _ hq
+    (prod_erase_mul _ _ hq).trans (Nat.prod_primeFactors_pow_factorization h0).symm
+  have sum : (∑ p ∈ R,w p)+w q = mass m := sum_erase_add _ _ hq
   have e : 4*m ≤ 3*2^(mass m) := by
-    rw [Finset.prod_pow_eq_pow_sum] at sav
+    rw [prod_pow_eq_pow_sum] at sav
     calc
       4*m = 4*((∏ p ∈ R,p^m.factorization p)*q^m.factorization q) := congrArg (4*·) prod.symm
       _ ≤ 3*(2^(∑ p ∈ R,w p)*2^(w q)) := by
@@ -558,145 +559,145 @@ theorem sharp_upper {k m : ℕ} (hk : 3 ≤ k) (h : m ∈ Erdos1189.largestModul
   rw [split,pow_add] at pbound
   omega
 
-end CoverExtrema
-namespace CoverExtrema
+end CE
+namespace CE
 
 def doubled (D : Finset ℕ) := insert 2 (D.image (2*·))
 
-private theorem doubled_gt {D : Finset ℕ} (gt : ∀ d ∈ D, 1 < d) :
+lemma dGt {D : Finset ℕ} (gt : ∀ d ∈ D, 1 < d) :
     ∀ d ∈ doubled D, 1 < d := by
   intro d hd
-  rcases Finset.mem_insert.mp hd with rfl | hh
+  rcases mem_insert.mp hd with rfl | hh
   · decide
-  · obtain ⟨m,hm,rfl⟩ := Finset.mem_image.mp hh
+  · obtain ⟨m,hm,rfl⟩ := mem_image.mp hh
     have := gt m hm
     omega
 
-theorem doubled_cover {D : Finset ℕ} (h : Erdos1189.IsCoveringSet D) : Erdos1189.IsCoveringSet (doubled D) := by
+lemma dCv {D : Finset ℕ} (h : Erdos1189.IsCoveringSet D) : Erdos1189.IsCoveringSet (doubled D) := by
   obtain ⟨gt,a,ha⟩ := h
-  refine ⟨doubled_gt gt, fun q => if q=2 then 0 else 2*a (q/2)+1,?_⟩
+  refine ⟨dGt gt, fun q => if q=2 then 0 else 2*a (q/2)+1,?_⟩
   intro z
   by_cases h : z%2=0
-  · exact ⟨2,Finset.mem_insert_self .., by simpa [Int.ModEq] using h⟩
+  · exact ⟨2,mem_insert_self .., by simpa [Int.ModEq] using h⟩
   · obtain ⟨m,hm,he⟩ := ha (z/2)
     have hp := gt _ hm
     have nz : 2*m≠2 := by omega
     have hz : 2*(z/2)+1=z := by omega
-    refine ⟨2*m,Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hm),?_⟩
+    refine ⟨2*m,mem_insert_of_mem (mem_image_of_mem _ hm),?_⟩
     simp only [if_neg nz,Nat.mul_div_cancel_left _ (by decide : 0<2),Nat.cast_mul, Nat.cast_ofNat]
     simpa only [hz] using (Int.ModEq.mul_left' (c := 2) he).add_right 1
 
-theorem doubled_irred {D : Finset ℕ} (irr : Erdos1189.IsIrreducibleCoveringSet D) :
+lemma dIr {D : Finset ℕ} (irr : Erdos1189.IsIrreducibleCoveringSet D) :
     Erdos1189.IsIrreducibleCoveringSet (doubled D) := by
-  refine ⟨doubled_cover irr.1,?_⟩
+  refine ⟨dCv irr.1,?_⟩
   rintro N hN ⟨_,a,ha⟩
   let parity (e : ℤ) := D.filter (fun m => 2*m ∈ N ∧ a (2*m)%2=e%2)
   have all (e : ℤ) (avoid : 2 ∈ N → ¬ e ≡ a 2 [ZMOD 2]) : parity e = D := by
-    apply Finset.Subset.antisymm (Finset.filter_subset ..)
+    apply Subset.antisymm (filter_subset ..)
     by_contra hn
-    apply irr.2 (parity e) (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset ..,fun h => hn (Finset.Subset.trans (Finset.Subset.rfl) h.symm.le)⟩)
-    refine ⟨fun m hm => irr.1.1 _ (Finset.mem_filter.mp hm).1,fun m => (a (2*m)-e)/2,?_⟩
+    apply irr.2 (parity e) (Finset.ssubset_iff_subset_ne.mpr ⟨filter_subset ..,fun h => hn (Subset.trans (Subset.rfl) h.symm.le)⟩)
+    refine ⟨fun m hm => irr.1.1 _ (mem_filter.mp hm).1,fun m => (a (2*m)-e)/2,?_⟩
     intro y
     obtain ⟨d,hd,hz⟩ := ha (2*y+e)
-    rcases Finset.mem_insert.mp (hN.le hd : d ∈ doubled D) with rfl | hin
+    rcases mem_insert.mp (hN.le hd : d ∈ doubled D) with rfl | hin
     · apply False.elim (avoid hd _)
       simpa [Int.ModEq,Int.add_emod] using hz
-    · obtain ⟨m,hm,rfl⟩ := Finset.mem_image.mp hin
+    · obtain ⟨m,hm,rfl⟩ := mem_image.mp hin
       have hfull : 2*y+e ≡ a (2*m) [ZMOD (2:ℤ)*m] := by exact_mod_cast hz
       have hpar := hfull.of_dvd (dvd_mul_right _ _)
       have he : e%2=a (2*m)%2 := by simpa [Int.ModEq,Int.add_emod] using hpar
-      refine ⟨m,Finset.mem_filter.mpr ⟨hm,hd,he.symm⟩,?_⟩
+      refine ⟨m,mem_filter.mpr ⟨hm,hd,he.symm⟩,?_⟩
       have ae : 2*((a (2*m)-e)/2)+e=a (2*m) := by omega
       rw [← ae] at hfull
       exact Int.ModEq.mul_left_cancel' (by decide : (2:ℤ) ≠ 0) (Int.ModEq.add_right_cancel' e hfull)
   by_cases hn : 2 ∈ N
   · have eq := all (a 2+1) (fun _ he => by change (a 2+1)%2=a 2%2 at he; omega)
     apply hN.ne
-    apply Finset.Subset.antisymm hN.le
+    apply Subset.antisymm hN.le
     intro d hd
-    rcases Finset.mem_insert.mp hd with rfl|hi
+    rcases mem_insert.mp hd with rfl|hi
     · exact hn
-    · obtain ⟨m,hm,rfl⟩ := Finset.mem_image.mp hi
+    · obtain ⟨m,hm,rfl⟩ := mem_image.mp hi
       rw [←eq] at hm
-      exact (Finset.mem_filter.mp hm).2.1
+      exact (mem_filter.mp hm).2.1
   · obtain ⟨m,hm⟩ := present irr.1
     have ha₀ : m ∈ parity 0 := (all 0 (fun h => (hn h).elim)).symm ▸ hm
     have ha₁ : m ∈ parity 1 := (all 1 (fun h => (hn h).elim)).symm ▸ hm
-    have h₀ := (Finset.mem_filter.mp ha₀).2.2
-    have h₁ := (Finset.mem_filter.mp ha₁).2.2
+    have h₀ := (mem_filter.mp ha₀).2.2
+    have h₁ := (mem_filter.mp ha₁).2.2
     omega
 
-theorem double_attains {k m : ℕ} (h : m ∈ Erdos1189.largestModulus k) :
+lemma dAt {k m : ℕ} (h : m ∈ Erdos1189.largestModulus k) :
     2*m ∈ Erdos1189.largestModulus (k+1) := by
   obtain ⟨D,irr,hk,hm⟩ := h
   have hm' := irr.1.1 m hm.1
   have h2 : 2 ∉ D.image (2*·) := by
     rintro h
-    obtain ⟨q,hq,eq⟩ := Finset.mem_image.mp h
+    obtain ⟨q,hq,eq⟩ := mem_image.mp h
     have := irr.1.1 q hq
     omega
-  refine ⟨doubled D,doubled_irred irr,?_,Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hm.1),?_⟩
-  · rw [doubled,Finset.card_insert_of_notMem h2,Finset.card_image_of_injective _ (fun x y he => by omega),hk]
+  refine ⟨doubled D,dIr irr,?_,mem_insert_of_mem (mem_image_of_mem _ hm.1),?_⟩
+  · rw [doubled,card_insert_of_notMem h2,card_image_of_injective _ (fun x y he => by omega),hk]
   · intro x hx
-    rcases Finset.mem_insert.mp hx with rfl|hi
+    rcases mem_insert.mp hx with rfl|hi
     · omega
-    · obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hi
+    · obtain ⟨q,hq,rfl⟩ := mem_image.mp hi
       have := hm.2 hq
       omega
 
-theorem twelve_attained : 12 ∈ Erdos1189.largestModulus 5 := by
+lemma tAt : 12 ∈ Erdos1189.largestModulus 5 := by
   let seed : Finset ℕ := {2,3,4,6,12}
   have hgt : ∀ d ∈ seed, 1<d := by decide
   have hwt : 0 < weight seed := by decide +kernel
-  refine ⟨seed,(weight_pos hgt).mp hwt,by decide,by decide,?_⟩
+  refine ⟨seed,(wtP hgt).mp hwt,by decide,by decide,?_⟩
   intro d hd
   exact (show ∀ d ∈ seed, d ≤ 12 by decide) d hd
 
-theorem sharp_attained (k : ℕ) (hk : 5 ≤ k) : 3*2^(k-3) ∈ Erdos1189.largestModulus k := by
+lemma sAt (k : ℕ) (hk : 5 ≤ k) : 3*2^(k-3) ∈ Erdos1189.largestModulus k := by
   induction k,hk using Nat.le_induction with
-  | base => exact twelve_attained
+  | base => exact tAt
   | succ k hk ih =>
     have eq : k+1-3 = (k-3)+1 := by omega
     rw [eq,pow_succ]
-    simpa only [Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using double_attains ih
+    simpa only [Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using dAt ih
 
-end CoverExtrema
-namespace CoverExtrema
+end CE
+namespace CE
 
-private theorem admissible_size {k : ℕ} (hk : ∃ D : Finset ℕ, Erdos1189.IsIrreducibleCoveringSet D ∧ D.card = k) :
+lemma aSz {k : ℕ} (hk : ∃ D : Finset ℕ, Erdos1189.IsIrreducibleCoveringSet D ∧ D.card = k) :
     5 ≤ k := by
   by_contra! small
   obtain ⟨D,irr,hcard⟩ := hk
   have ne := present irr.1
   let m := D.max' ne
   have hm : m ∈ Erdos1189.largestModulus k := ⟨D,irr,hcard,D.isGreatest_max' ne⟩
-  have hbound := modulus_bound D irr m (D.max'_mem ne)
+  have hbound := mBd D irr m (D.max'_mem ne)
   rw [hcard] at hbound
   let cap := fun i : ℕ => if i=4 then 6 else bound i
-  have table : ∀ i : Fin 5, lowCount i (cap i) = 0 := by decide +kernel
+  have table : ∀ i : Fin 5, lCt i (cap i) = 0 := by decide +kernel
   have hmcap : m ≤ cap k := by
     dsimp [cap]
     split
     · rename_i h
-      have hh := sharp_upper (k := k) (by omega) hm
+      have hh := sUp (k := k) (by omega) hm
       rw [h] at hh
       norm_num at hh
       exact hh
     · exact hbound
-  have yes := (low_pos k (cap k)).mpr ⟨m,hm,hmcap⟩
+  have yes := (lPs k (cap k)).mpr ⟨m,hm,hmcap⟩
   have no := table ⟨k,small⟩
   exact (Nat.ne_of_gt yes) no
 
-end CoverExtrema
+end CE
 
 /-- The first component is a finite sum of zero-count indicators; the second is
 the sharp closed form on every admissible cardinality. -/
-def OMA.answer (k : ℕ) : ℕ × ℕ := (CoverExtrema.lower k,3*2^(k-3))
+def OMA.answer (k : ℕ) : ℕ × ℕ := (CE.lower k,3*2^(k-3))
 
 theorem OMA.solution : Erdos1189.erdos_1189.parts.ii.answer = OMA.answer →
     type_of% @Erdos1189.erdos_1189.parts.ii := by
   intro heq k hk
   rw [heq]
-  have hsize := CoverExtrema.admissible_size hk
-  exact ⟨CoverExtrema.lower_least k hk, CoverExtrema.sharp_attained k hsize,
-    fun _ hm => CoverExtrema.sharp_upper (by omega) hm⟩
+  have hsize := CE.aSz hk
+  exact ⟨CE.lLt k hk, CE.sAt k hsize,
+    fun _ hm => CE.sUp (by omega) hm⟩

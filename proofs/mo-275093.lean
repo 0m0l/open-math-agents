@@ -1,21 +1,21 @@
 import OMAStatements.S_mo_275093
 import Mathlib
 
-namespace OMA.Aux275093
-open OMA.S_mo_275093
-
-theorem walkSign_neg {V : Type} {G : SimpleGraph V} :
-    ∀ {u v : V} (w : G.Walk u v), walkSign (fun _ _ => (-1 : ℤ)) w = (-1) ^ w.length
-  | _, _, .nil => by simp [walkSign]
-  | _, _, .cons h p => by
-    rw [walkSign, walkSign_neg p, SimpleGraph.Walk.length_cons, pow_succ]; ring
-
-end OMA.Aux275093
-
-open OMA.Aux275093 in
 theorem OMA.solution : type_of% @OMA.S_mo_275093.main := by
   intro V G hc u w
-  rw [walkSign_neg]
-  have c : G.Coloring Bool := hc.toColoring (by simp)
-  have heven : Even w.length := (c.even_length_iff_congr w).mpr Iff.rfl
-  exact heven.neg_one_pow
+  obtain ⟨c⟩ := hc
+  have gen : ∀ (a b : V) (p : G.Walk a b),
+      OMA.S_mo_275093.walkSign (fun _ _ => (-1 : ℤ)) p = if c a = c b then 1 else -1 := by
+    intro a b p
+    induction p with
+    | nil => simp [OMA.S_mo_275093.walkSign]
+    | @cons a' b' d' hadj p ih =>
+      simp only [OMA.S_mo_275093.walkSign, ih]
+      have hne : c a' ≠ c b' := c.valid hadj
+      have key : ∀ x y z : Fin 2, x ≠ y → (if y = z then (1 : ℤ) else -1) =
+          -(if x = z then 1 else -1) := by decide
+      rw [key _ _ _ hne]
+      split_ifs <;> simp
+  rw [gen]
+  simp
+

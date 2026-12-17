@@ -1,92 +1,79 @@
 import OMAReductions.R_mo_281138_R1
 import Mathlib
-namespace FormulaScales
 
-open Filter Set
+/-! Random arithmetic formulas, MathOverflow 281138. Original statement,
+reduction and proof: LeftToSolve receipts 28114, 28113 and 28112.
+The two exponential-tail hypotheses also exclude separated quantiles
+for discontinuous limiting laws. -/
+
+open Filter Set OMA.S_mo_281138
 open scoped Topology
 
-/-- If a dispersed positive random quantity has a tight logarithmic scale
-with persistent upper tails, its raw value has no continuous affine limit. -/
-theorem no_affine (D : ℕ → ℝ → ℝ) (mon : ∀ n,Monotone (D n))
-    (below : ∀ n x, x<0 → D n x=0) (u : ℕ → ℝ) (ug : Tendsto u atTop atTop)
-    (tight : ∀ ε : ℝ,0<ε → ∃ B : ℝ,0<B ∧
+namespace FormulaQuantiles
+
+/-- If an affine threshold has positive limiting mass at x, every threshold
+strictly to its right in the convergence set S already has limiting mass
+at least one. S can be the continuity points of a limiting CDF. -/
+theorem no_separated_quantiles (D : ℕ → ℝ → ℝ) (mon : ∀ n, Monotone (D n))
+    (below : ∀ n t, t < 0 → D n t = 0) {u a b : ℕ → ℝ}
+    (G : ℝ → ℝ) {S : Set ℝ} (growth : Tendsto u atTop atTop)
+    (tight : ∀ ε : ℝ, 0 < ε → ∃ B : ℝ, 0 < B ∧
       ∀ᶠ n in atTop, 1-ε < D n (Real.exp (B*u n)))
-    (tail : ∀ B : ℝ,0<B → ∃ δ : ℝ,0<δ ∧
+    (tail : ∀ B : ℝ, 0 < B → ∃ δ : ℝ, 0 < δ ∧
       ∀ᶠ n in atTop, D n (Real.exp (B*u n)) ≤ 1-δ)
-    (a b : ℕ → ℝ) (F : ℝ → ℝ) (aPos : ∀ n,0<a n) (mf : Monotone F)
-    (cf : Continuous F) (atNeg : Tendsto F atBot (𝓝 0)) (atPos : Tendsto F atTop (𝓝 1))
-    (conv : ∀ x : ℝ,Tendsto (fun n => D n (b n+a n*x)) atTop (𝓝 (F x))) : False := by
-  obtain ⟨l,hl⟩ := (atNeg.eventually_lt_const (show (0:ℝ)<1/3 by norm_num)).exists
-  obtain ⟨r,hr⟩ := (atPos.eventually_const_lt (show (2/3:ℝ)<1 by norm_num)).exists
-  obtain ⟨x,hx⟩ := intermediate_value_univ l r cf
-    (show (1/3:ℝ)∈Icc (F l) (F r) from ⟨hl.le,by linarith⟩)
-  obtain ⟨y,hy⟩ := intermediate_value_univ l r cf
-    (show (2/3:ℝ)∈Icc (F l) (F r) from ⟨by linarith,hr.le⟩)
-  have xy : x<y := by
-    by_contra! le
-    have := mf le
-    linarith
-  obtain ⟨B,bPos,typical⟩ := tight (1/8) (by norm_num)
-  obtain ⟨δ,delPos,residual⟩ := tail (B+1) (by linarith)
-  have lower : ∀ᶠ n in atTop, 0 ≤ b n+a n*x := by
-    filter_upwards [(conv x).eventually_const_lt (show 0<F x by rw [hx]; norm_num)] with n hn
-    by_contra! neg
-    rw [below n _ neg] at hn
-    exact lt_irrefl _ hn
-  have upper : ∀ᶠ n in atTop, b n+a n*y ≤ Real.exp (B*u n) := by
-    filter_upwards [typical,(conv y).eventually_lt_const (show F y<7/8 by rw [hy]; norm_num)] with n ht hn
-    by_contra! bad
-    have hle := mon n bad.le
-    linarith
-  have cap (z : ℝ) : F z≤1-δ := by
-    have gap : 0<y-x := sub_pos.mpr xy
-    obtain ⟨c,hc⟩ := exists_nat_gt ((z-y)/(y-x))
-    have hz : z-y ≤ (c:ℝ)*(y-x) := (div_le_iff₀ gap).mp hc.le
-    have grows : ∀ᶠ n in atTop,(c:ℝ)+1 ≤ Real.exp (u n) :=
-      (Real.tendsto_exp_atTop.comp ug).eventually_ge_atTop _
-    apply le_of_tendsto (conv z)
-    filter_upwards [lower,upper,grows,residual] with n hlow hu hg ht
-    refine (mon n ?_).trans ht
-    have E := Real.exp_pos (B*u n)
-    have width : a n*(y-x) ≤ Real.exp (B*u n) := by linarith
-    calc b n+a n*z = (b n+a n*y)+a n*(z-y) := by ring
-      _ ≤ Real.exp (B*u n)+a n*((c:ℝ)*(y-x)) :=
-        add_le_add hu (mul_le_mul_of_nonneg_left hz (aPos n).le)
-      _ = Real.exp (B*u n)+(c:ℝ)*(a n*(y-x)) := by ring
-      _ ≤ Real.exp (B*u n)+(c:ℝ)*Real.exp (B*u n) :=
-        add_le_add_right (mul_le_mul_of_nonneg_left width (Nat.cast_nonneg c)) _
-      _ = Real.exp (B*u n)*((c:ℝ)+1) := by ring
-      _ ≤ Real.exp (B*u n)*Real.exp (u n) := mul_le_mul_of_nonneg_left hg E.le
-      _ = Real.exp ((B+1)*u n) := by rw [← Real.exp_add]; congr 1; ring
-  obtain ⟨z,hz⟩ := (atPos.eventually_const_lt (show 1-δ<1 by linarith)).exists
-  exact (not_lt_of_ge (cap z)) hz
+    (limit : ∀ z ∈ S, Tendsto (fun n => D n (b n+a n*z)) atTop (𝓝 (G z)))
+    (top : Tendsto G atTop (𝓝 1)) (cofinal : ∃ᶠ z in atTop, z ∈ S)
+    {x y : ℝ} (xs : x ∈ S) (ys : y ∈ S) (xy : x < y) (hx : 0 < G x) :
+    1 ≤ G y := by
+  by_contra! hy
+  let mid := (1 + G y)/2
+  obtain ⟨B, hB, typical⟩ := tight (1-mid) (by dsimp [mid]; linarith)
+  obtain ⟨δ, hδ, rare⟩ := tail (B+1) (by linarith)
+  obtain ⟨z, zs, hz, hzMass⟩ := (cofinal.and_eventually ((eventually_ge_atTop y).and
+    (top.eventually_const_lt (show 1-δ < 1 by linarith)))).exists
+  let r := (z-y)/(y-x)
+  have hr : 0 ≤ r := div_nonneg (sub_nonneg.mpr hz) (sub_pos.mpr xy).le
+  have hrz : r*(y-x) = z-y := div_mul_cancel₀ _ (sub_ne_zero.mpr xy.ne')
+  have far := (Real.tendsto_exp_atTop.comp growth).eventually_ge_atTop (r+1)
+  suffices h : ∀ᶠ _ : ℕ in atTop, False from h.exists.elim fun _ h => h
+  filter_upwards [(limit x xs).eventually_const_lt hx,
+    (limit y ys).eventually_lt_const (show G y < mid by dsimp [mid]; linarith),
+    (limit z zs).eventually_const_lt hzMass, typical, far, rare] with n pos small high low large upper
+  have left : 0 ≤ b n+a n*x := by
+    by_contra! h
+    simp [below n _ h] at pos
+  have right : b n+a n*y ≤ Real.exp (B*u n) := by
+    by_contra! h
+    linarith [mon n h.le]
+  have extrap : b n+a n*z ≤ Real.exp ((B+1)*u n) := by
+    rw [add_mul, one_mul, Real.exp_add]
+    calc
+      _ = (b n+a n*y) + r*((b n+a n*y)-(b n+a n*x)) := by linear_combination -(a n)*hrz
+      _ ≤ Real.exp (B*u n)*(r+1) := by nlinarith [mul_le_mul_of_nonneg_left right hr, mul_nonneg hr left]
+      _ ≤ _ := mul_le_mul_of_nonneg_left large (Real.exp_pos _).le
+  exact (not_lt_of_ge ((mon n extrap).trans upper)) high
 
-end FormulaScales
-
-namespace FormulaScales
-open OMA.S_mo_281138
-
-theorem monotone_cdf (s : Finset Formula) (q : Formula → ℕ) : Monotone (cdf s q) := by
-  classical
-  intro x y le
-  unfold cdf
-  apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
-  apply Nat.cast_le.mpr
-  apply Finset.card_le_card
-  intro t ht
-  obtain ⟨hs,hx⟩ := Finset.mem_filter.mp ht
-  exact Finset.mem_filter.mpr ⟨hs,le_trans hx le⟩
-
-theorem below_cdf (s : Finset Formula) (q : Formula → ℕ) (x : ℝ) (hx : x<0) :
-    cdf s q x=0 := by
-  classical
-  have no (t : Formula) : ¬ (q t : ℝ)≤x := not_le.mpr (hx.trans_le (Nat.cast_nonneg _))
-  simp [cdf,no]
-
-end FormulaScales
+end FormulaQuantiles
 
 theorem OMA.solution : OMA.R_mo_281138_R1.H1 := by
-  intro u ug typical tail limit
-  obtain ⟨a,b,F,pa,mf,cf,atNeg,atPos,converges⟩ := limit
-  exact FormulaScales.no_affine _ (fun _ => FormulaScales.monotone_cdf _ _) (fun _ => FormulaScales.below_cdf _ _)
-    u ug typical tail a b F pa mf cf atNeg atPos converges
+  classical
+  rintro u growth tight tail ⟨a,b,F,_,mono,cont,bot,top,limit⟩
+  have attains (t : ℝ) (h : 0 < t) (h' : t < 1) :=
+    mem_range_of_exists_le_of_exists_ge cont (bot.eventually_le_const h).exists
+      (top.eventually_const_le h').exists
+  obtain ⟨x,hx⟩ := attains (1/3) (by norm_num) (by norm_num)
+  obtain ⟨y,hy⟩ := attains (2/3) (by norm_num) (by norm_num)
+  have xy : x < y := mono.reflect_lt (by rw [hx, hy]; norm_num)
+  have h := FormulaQuantiles.no_separated_quantiles (fun n => cdf (fiber leaves n) value) (by
+    intro n p q hpq
+    apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
+    apply Nat.cast_le.mpr
+    apply Finset.card_le_card
+    intro t ht
+    obtain ⟨hs, h⟩ := Finset.mem_filter.mp ht
+    exact Finset.mem_filter.mpr ⟨hs, h.trans hpq⟩) (by
+    intro n t ht
+    simp [cdf, fun s => not_le.mpr (ht.trans_le (Nat.cast_nonneg (value s)))])
+    F (S := univ) growth tight tail (fun z _ => limit z) top
+    (Eventually.of_forall (fun z : ℝ => mem_univ z)).frequently (mem_univ x) (mem_univ y) xy (by rw [hx]; norm_num)
+  linarith

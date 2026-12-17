@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_322350
-import Mathlib
+
+-- Adapted from the merged proof at upstream commit 4271396052279e720cd947a4f80c161c6a255cda (proofs/mo-322350.lean).
 
 lemma oma322350_sub (L M : Projectivization ℂ ℂ) : L = M := by
   rw [← Projectivization.mk_rep L, ← Projectivization.mk_rep M, Projectivization.mk_eq_mk_iff']
@@ -7,7 +8,5 @@ lemma oma322350_sub (L M : Projectivization ℂ ℂ) : L = M := by
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_322350.main) := by
   intro h
-  have key := (h Unit ℂ ⊤ 1).1 (fun a b L M => ⟨1, 1, Subsingleton.elim _ _, oma322350_sub _ _⟩) 0 1
-  obtain ⟨k, hk⟩ := key
-  rw [map_zero] at hk
-  exact zero_ne_one hk
+  obtain ⟨k, hk⟩ := (h Unit ℂ ⊤ 1).1 (fun a b L M => ⟨1, 1, Subsingleton.elim _ _, oma322350_sub _ _⟩) 0 1
+  simp at hk

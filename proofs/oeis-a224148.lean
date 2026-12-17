@@ -950,18 +950,15 @@ def SI : List (List ℕ) := [[0, 1, 2, 3, 4], [5, 6, 2, 3, 4], [7, 8, 9, 3, 4], 
 def BL : List ℕ := [0, 1, 2, 3, 4, 5, 6, 5, 7, 8, 5, 7, 9, 3, 5, 7, 9, 10, 5, 5, 6, 5, 5, 7, 8, 5,
     5, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 5]
 
-def BS : List (List ℕ) := [[0, 1, 2, 3, 4], [5, 6, 2, 3, 4], [5, 7, 8, 3, 4], [5, 7, 9, 3, 4], [5,
-    7, 9, 10, 4], [5], [5, 6, 8], [5, 7], [5, 7, 8, 3], [5, 7, 9], [5, 7, 9, 10]]
+-- A quotient block uses the class transitions of its first representative.
+def BS : List (List ℕ) := (List.range 11).map fun b =>
+  (SI.getD (BL.idxOf b) []).map (gL BL)
 
-def VT : List (List ℕ) := [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [5, 5, 5, 5, 5, 1, 3, 2, 4, 3, 4],
-    [25, 19, 17, 16, 15, 1, 8, 3, 12, 6, 10], [92, 57, 47, 41, 35, 1, 21, 4, 32, 10, 20], [272,
-    145, 113, 91, 70, 1, 54, 5, 78, 15, 35], [691, 329, 245, 182, 126, 1, 133, 6, 175, 21, 56],
-    [1573, 687, 490, 336, 210, 1, 309, 7, 364, 28, 84], [3296, 1346, 918, 582, 330, 1, 674, 8, 708,
-    36, 120], [6472, 2505, 1629, 957, 495, 1, 1383, 9, 1299, 45, 165], [12058, 4465, 2761, 1507,
-    715, 1, 2683, 10, 2266, 55, 220], [21506, 7667, 4499, 2288, 1001, 1, 4950, 11, 3784, 66, 286],
-    [36961, 12739, 7085, 3367, 1365, 1, 8735, 12, 6084, 78, 364]]
+def VT : List (List ℕ) := List.scanl
+  (fun prev (_ : Unit) => BS.map (fun next => (next.map (gL prev)).sum))
+  (List.replicate 11 1) (List.replicate 11 ())
 
-def IL : List ℕ := [0, 1, 2, 3, 4]
+def IL : List ℕ := List.range 5
 
 def AV : List ℕ := [0, 5, 25, 92, 272, 691, 1573, 3296, 6472, 12058, 21506, 36961, 61517]
 
@@ -1012,19 +1009,13 @@ theorem vv (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, ae LC
     f 1 = 5 ∧ f 2 = 25 ∧ f 3 = 92 ∧ f 4 = 272 ∧ f 5 = 691 ∧ f 6 = 1573 ∧ f 7 = 3296 ∧ f 8 = 6472 ∧ f 9 = 12058 ∧ f 10 = 21506 ∧ f 11 = 36961 ∧ f 12 = 61517 :=
   ⟨hval 0 (by norm_num), hval 1 (by norm_num), hval 2 (by norm_num), hval 3 (by norm_num), hval 4 (by norm_num), hval 5 (by norm_num), hval 6 (by norm_num), hval 7 (by norm_num), hval 8 (by norm_num), hval 9 (by norm_num), hval 10 (by norm_num), hval 11 (by norm_num)⟩
 
-theorem recN (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, ae LC A (0 + M) = ae RC A (0 + M)) (hval : ∀ N ≤ 11, f (N + 1) = gL AV (N + 1)) (M : ℕ) : 1 * f (M + 10) + 36 * f (M + 10 - 2) + 126 * f (M + 10 - 4) + 84 * f (M + 10 - 6) + 9 * f (M + 10 - 8) = 9 * f (M + 10 - 1) + 84 * f (M + 10 - 3) + 126 * f (M + 10 - 5) + 36 * f (M + 10 - 7) + 1 * f (M + 10 - 9) := by
-  have h := hid M
-  simp only [LC, RC, ae, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h
-  rw [show M + 10 - 1 = 0 + M + 8 + 1 by omega, ha (0 + M + 8), show M + 10 - 2 = 0 + M + 7 + 1 by omega, ha (0 + M + 7), show M + 10 - 3 = 0 + M + 6 + 1 by omega, ha (0 + M + 6), show M + 10 - 4 = 0 + M + 5 + 1 by omega, ha (0 + M + 5), show M + 10 - 5 = 0 + M + 4 + 1 by omega, ha (0 + M + 4), show M + 10 - 6 = 0 + M + 3 + 1 by omega, ha (0 + M + 3), show M + 10 - 7 = 0 + M + 2 + 1 by omega, ha (0 + M + 2), show M + 10 - 8 = 0 + M + 1 + 1 by omega, ha (0 + M + 1), show M + 10 - 9 = 0 + M + 1 by omega, ha (0 + M), show M + 10 = 0 + M + 9 + 1 by omega, ha (0 + M + 9)]
-  omega
-
 theorem ca (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, ae LC A (0 + M) = ae RC A (0 + M)) (hval : ∀ N ≤ 11, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 9 < n) : (f n : ℤ) = 9 * f (n - 1) - 36 * f (n - 2) + 84 * f (n - 3) - 126 * f (n - 4) + 126 * f (n - 5) - 84 * f (n - 6) + 36 * f (n - 7) - 9 * f (n - 8) + f (n - 9) := by
-  obtain ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12⟩ := vv f A ha hid hval
-  by_cases hb : 10 ≤ n
-  · obtain ⟨M, rfl⟩ : ∃ M, n = M + 10 := ⟨n - 10, by omega⟩
-    have := recN f A ha hid hval M
-    omega
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
+  have h := hid (n - 10)
+  have lag (j : ℕ) (hj : j ≤ 9) : A (0 + (n - 10) + j) = f (n - (9 - j)) := by
+    rw [← ha, show 0 + (n - 10) + j + 1 = n - (9 - j) by omega]
+  simp (disch := omega) only [LC, RC, ae, List.map_cons, List.map_nil, List.sum_cons,
+    List.sum_nil, lag, Nat.reduceSub, Nat.sub_zero] at h
+  omega
 
 theorem cb (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, ae LC A (0 + M) = ae RC A (0 + M)) (hval : ∀ N ≤ 11, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 9 < n) : (f n : ℚ) = 9 * (f (n - 1) : ℚ) - 36 * (f (n - 2) : ℚ) + 84 * (f (n - 3) : ℚ) - 126 * (f (n - 4) : ℚ) + 126 * (f (n - 5) : ℚ) - 84 * (f (n - 6) : ℚ) + 36 * (f (n - 7) : ℚ) - 9 * (f (n - 8) : ℚ) + (f (n - 9) : ℚ) := by
   have := ca f A ha hid hval n hn
@@ -1054,35 +1045,7 @@ theorem gf (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, ae LC
   ext n
   simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, hF, coeff_mk]
   by_cases hn : 10 ≤ n
-  · simp only [if_pos (show 1 ≤ n by omega),
-      if_pos (show 2 ≤ n by omega),
-      if_pos (show 3 ≤ n by omega),
-      if_pos (show 4 ≤ n by omega),
-      if_pos (show 5 ≤ n by omega),
-      if_pos (show 6 ≤ n by omega),
-      if_pos (show 7 ≤ n by omega),
-      if_pos (show 8 ≤ n by omega),
-      if_pos (show 9 ≤ n by omega),
-      if_neg (show n ≠ 1 by omega),
-      if_neg (show n ≠ 2 by omega),
-      if_neg (show n ≠ 3 by omega),
-      if_neg (show n ≠ 4 by omega),
-      if_neg (show n ≠ 5 by omega),
-      if_neg (show n ≠ 6 by omega),
-      if_neg (show n ≠ 7 by omega),
-      if_neg (show n ≠ 8 by omega),
-      if_neg (show n ≠ 9 by omega),
-      if_neg (show n ≠ 0 by omega),
-      if_neg (show n - 1 ≠ 0 by omega),
-      if_neg (show n - 2 ≠ 0 by omega),
-      if_neg (show n - 3 ≠ 0 by omega),
-      if_neg (show n - 4 ≠ 0 by omega),
-      if_neg (show n - 5 ≠ 0 by omega),
-      if_neg (show n - 6 ≠ 0 by omega),
-      if_neg (show n - 7 ≠ 0 by omega),
-      if_neg (show n - 8 ≠ 0 by omega),
-      if_neg (show n - 9 ≠ 0 by omega),
-      mul_zero, sub_zero, add_zero, mul_one, neg_zero]
+  · simp (disch := omega) only [if_pos, if_neg, mul_zero, sub_zero, add_zero, mul_one, neg_zero]
     rw [cb f A ha hid hval n (by omega)]
     ring
   · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]

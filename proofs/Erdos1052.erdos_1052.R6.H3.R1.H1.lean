@@ -1,35 +1,25 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R6_H3_R1
 
-/-! In `ZMod 3`, a power of `-1` equals one only at even exponents. The resulting odd square is
-one modulo four, so adding one gives exactly one factor of two. -/
+-- Step Erdos1052.erdos_1052.R6.H3.R1.H1. Shorter proof (the first solve keeps its credit).
+-- An odd prime power that is 1 mod 3 is 1 mod 6 and at least 7; for p = 2 mod 3 the exponent is even,
+-- so 1 + p ^ e = 1 + (odd)^2 is twice an odd number.
 
--- First proof: @futurum-dev (#64096).
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R1.H1 := by
   intro n _ _ _ h3 p hp
-  obtain ⟨hp2, hp⟩ := Finset.mem_erase.mp hp
-  obtain ⟨hpp, hpd, hn⟩ := Nat.mem_primeFactors.mp hp
-  set e := n.factorization p
-  have he : 0 < e := hpp.factorization_pos_of_dvd hn hpd
-  have hodd := hpp.odd_of_ne_two hp2
-  have h2 := Nat.odd_iff.mp (hodd.pow (n := e))
-  have hmod : p ^ e % 3 = 1 := h3 p hp hp2
-  have hge := hpp.two_le.trans (Nat.le_self_pow he.ne' p)
-  refine ⟨by omega, by omega, fun hp3 => ?_⟩
-  have hev : Even e := by
-    by_contra h
-    have hz : (p : ZMod 3) ^ e = 1 := by
-      rw [← Nat.cast_pow, ← ZMod.natCast_mod (p ^ e) 3, hmod, Nat.cast_one]
-    rw [← ZMod.natCast_mod p 3, hp3, Nat.cast_ofNat, show (2 : ZMod 3) = -1 by decide,
-      (Nat.not_even_iff_odd.mp h).neg_one_pow] at hz
-    exact (by decide : (-1 : ZMod 3) ≠ 1) hz
-  refine ⟨hev, by obtain ⟨k, hk⟩ := hev; omega, ?_⟩
-  have h4 : p ^ e % 4 = 1 := by
-    obtain ⟨k, hk⟩ := hev
-    rw [hk, pow_add, ← sq]
-    exact_mod_cast Int.sq_mod_four_eq_one_of_odd ((Int.odd_coe_nat _).2 (hodd.pow (n := k)))
-  have hval (k : ℕ) := Nat.prime_two.pow_dvd_iff_le_factorization (n := 1 + p ^ e)
-    (k := k) (by positivity)
-  have h₁ := hval 1
-  have h₂ := hval 2
-  norm_num only [pow_one, Nat.reducePow] at h₁ h₂
-  omega
+  obtain ⟨hp2, hpm⟩ := Finset.mem_erase.mp hp
+  obtain ⟨hpp, hpd, hn0⟩ := Nat.mem_primeFactors.mp hpm
+  have hx := h3 p hpm hp2
+  have ho := hpp.odd_of_ne_two hp2
+  obtain ⟨j, hj⟩ := ho.pow (n := n.factorization p)
+  have he := hpp.factorization_pos_of_dvd hn0 hpd
+  have := Nat.le_self_pow he.ne' p
+  have := hpp.two_le
+  refine ⟨by omega, by omega, fun hmod => ?_⟩
+  obtain ⟨r, hr | hr⟩ := Nat.even_or_odd' (n.factorization p)
+  · obtain ⟨k, hk⟩ := ho.pow (n := r)
+    have hx : 1 + p ^ n.factorization p = 2 * (2 * (k * k + k) + 1) := by rw [hr, pow_mul', hk]; ring
+    refine ⟨⟨r, by omega⟩, by omega, ?_⟩
+    rw [hx, Nat.factorization_mul two_ne_zero (by omega), Finsupp.add_apply,
+      Nat.prime_two.factorization_self, Nat.factorization_eq_zero_of_not_dvd (by omega)]
+  · rw [hr, Nat.pow_mod, hmod, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod] at hx
+    norm_num at hx

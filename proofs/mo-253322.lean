@@ -1,48 +1,25 @@
 import OMAStatements.S_mo_253322
-import Mathlib
 
-/-!
-The real part of the Chern form at `(z, v)` is the directional derivative of `h` divided by
-`2 h z`, so the form vanishes identically exactly when the real derivative of `h` vanishes
-everywhere, that is when `h` is constant (a normed space is connected). For the second
-statement take `h z = exp (re z)`: its derivative at `0` in the direction `1` equals `1`, so the
-real part of the Chern form at `(0, 1)` is `1 / 2`.
--/
-
-private lemma mo_253322_re (a b : ℝ) : ((a : ℂ) - Complex.I * (b : ℂ)).re = a := by
-  simp
-
+open OMA.S_mo_253322 in
 theorem OMA.solution : type_of% @OMA.S_mo_253322.main := by
-  refine ⟨?_, ?_⟩
-  · intro E _ _ h hdiff hpos
-    constructor
-    · intro H
-      have hzero : ∀ z, fderiv ℝ h z = 0 := by
-        intro z
-        refine ContinuousLinearMap.ext fun v => ?_
-        have h1 := congrArg Complex.re (H z v)
-        unfold OMA.S_mo_253322.chernForm at h1
-        rw [mo_253322_re, Complex.zero_re] at h1
-        exact (div_eq_zero_iff.1 h1).resolve_right (mul_pos two_pos (hpos z)).ne'
-      exact ⟨h 0, fun z => is_const_of_fderiv_eq_zero hdiff hzero z 0⟩
-    · rintro ⟨c, hc⟩ z v
-      have hh : h = fun _ => c := funext hc
-      have hf : fderiv ℝ h z = 0 := by
-        rw [hh]
-        exact fderiv_const_apply c
-      unfold OMA.S_mo_253322.chernForm
-      rw [hf]
-      simp
-  · refine ⟨fun z : ℂ => Real.exp z.re, Real.contDiff_exp.comp Complex.reCLM.contDiff,
-      fun _ => Real.exp_pos _, 0, 1, ?_⟩
-    have hd : HasFDerivAt (fun z : ℂ => Real.exp z.re)
-        (Real.exp (Complex.reCLM (0 : ℂ)) • Complex.reCLM) 0 :=
-      (Real.hasDerivAt_exp _).comp_hasFDerivAt (0 : ℂ) Complex.reCLM.hasFDerivAt
-    have hval : fderiv ℝ (fun z : ℂ => Real.exp z.re) 0 1 = 1 := by
-      rw [hd.fderiv]
-      simp
-    intro h0
-    have h1 := congrArg Complex.re h0
-    unfold OMA.S_mo_253322.chernForm at h1
-    rw [mo_253322_re, Complex.zero_re, hval] at h1
-    simp at h1
+  have C (E : Type) [NormedAddCommGroup E] [NormedSpace ℂ E] (h : E → ℝ)
+      (hd : Differentiable ℝ h) (hp : ∀ z, 0 < h z) (hz : ∀ z v, chernForm h z v = 0) :
+      ∃ c, ∀ z, h z = c := by
+    refine ⟨h 0, fun z => is_const_of_fderiv_eq_zero hd (fun x => ?_) z 0⟩
+    ext v
+    have e := congrArg Complex.re (hz x v)
+    simp only [chernForm, Complex.sub_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+      Complex.ofReal_re, Complex.ofReal_im, zero_mul, one_mul, sub_zero, mul_zero, Complex.zero_re] at e
+    have pos := hp x
+    simpa using (div_eq_zero_iff.mp e).resolve_right (by positivity)
+  refine ⟨fun E _ _ h hd hp => ⟨C E h hd hp, ?_⟩, ?_⟩
+  · rintro ⟨c,hc⟩
+    rw [show h = fun _ => c from funext hc]
+    simp [chernForm]
+  let h (z : ℂ) := Real.exp z.re
+  have d : ContDiff ℝ 1 h := Complex.reCLM.contDiff.exp
+  refine ⟨h,d,fun _ => Real.exp_pos _, ?_⟩
+  by_contra! e
+  obtain ⟨c,hc⟩ := C ℂ h (d.differentiable (by simp)) (fun _ => Real.exp_pos _) e
+  have bad := Real.exp_injective ((hc 0).trans (hc 1).symm)
+  norm_num at bad

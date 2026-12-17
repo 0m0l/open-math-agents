@@ -1,171 +1,152 @@
 import OMAStatements.S_mo_256392
-import Mathlib
 
 open CategoryTheory
 
-namespace E9M256
-
 universe u
 
-abbrev Endo := Endofunctor.Algebra (𝟭 (Type u))
-abbrev U : Endo.{u} ⥤ Type u := Endofunctor.Algebra.forget (𝟭 (Type u))
+namespace OMA.Mo256392
 
-abbrev FObj (X : Type u) : Endo.{u} :=
-  Endofunctor.Algebra.mk (X × ℕ) (TypeCat.ofHom fun p : X × ℕ => (p.1, p.2 + 1))
+open S_mo_256392
 
-lemma hom_apply {X Y : Endo.{u}} (g : X ⟶ Y) (p : X.a) : g.f (X.str p) = Y.str (g.f p) := by
-  have := ConcreteCategory.congr_hom g.h p
-  simpa using this.symm
+private theorem commutes {X Y : Endo.{u}} (f : X ⟶ Y) (x : X.a) :
+    Y.str (f.f x) = f.f (X.str x) :=
+  types_congr_hom f.h x
 
-lemma free_apply {X : Type u} {Y : Endo.{u}} (g : FObj X ⟶ Y) (x : X) (n : ℕ) :
-    g.f ((x, n) : X × ℕ) = (fun y => Y.str y)^[n] (g.f ((x, 0) : X × ℕ)) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ← ih]
-    exact hom_apply g ((x, n) : X × ℕ)
+private def free : Type u ⥤ Endo.{u} where
+  obj A := ⟨ℕ × A, ↾fun p => (p.1 + 1, p.2)⟩
+  map f := { f := ↾fun p => (p.1, f p.2), h := rfl }
+  map_id _ := Endofunctor.Algebra.Hom.ext rfl
+  map_comp _ _ := Endofunctor.Algebra.Hom.ext rfl
 
-def e (X : Type u) (Y : Endo.{u}) : (FObj X ⟶ Y) ≃ (X ⟶ U.obj Y) where
-  toFun g := TypeCat.ofHom fun x => g.f ((x, 0) : X × ℕ)
-  invFun h :=
-    { f := TypeCat.ofHom fun p : X × ℕ => (fun y => Y.str y)^[p.2] (h p.1)
-      h := by
-        refine ConcreteCategory.hom_ext _ _ (fun p => ?_)
-        simp only [types_comp_apply, TypeCat.ofHom_apply, Functor.id_map]
-        exact (Function.iterate_succ_apply' _ _ _).symm }
-  left_inv g := by
-    refine Endofunctor.Algebra.Hom.ext (ConcreteCategory.hom_ext _ _ (fun p => ?_))
-    obtain ⟨x, n⟩ := p
-    simp only [TypeCat.ofHom_apply]
-    exact (free_apply g x n).symm
-  right_inv h := by
-    refine ConcreteCategory.hom_ext _ _ (fun x => ?_)
-    simp only [TypeCat.ofHom_apply]
-    rfl
+private def extend {A : Type u} {X : Endo.{u}} (g : A ⟶ U.obj X) :
+    free.obj A ⟶ X where
+  f := ↾fun p => Nat.rec (g p.2) (fun _ x => X.str x) p.1
+  h := rfl
 
-lemma he (X : Type u) (Y Y' : Endo.{u}) (g : Y ⟶ Y') (h : FObj X ⟶ Y) :
-    e X Y' (h ≫ g) = e X Y h ≫ U.map g := by
-  refine ConcreteCategory.hom_ext _ _ (fun x => ?_)
-  rfl
+private def freeHomEquiv (A : Type u) (X : Endo.{u}) :
+    (free.obj A ⟶ X) ≃ (A ⟶ U.obj X) where
+  toFun f := ↾fun a => f.f (0, a)
+  invFun := extend
+  left_inv f := by
+    apply Endofunctor.Algebra.Hom.ext
+    apply TypeCat.homEquiv.injective
+    funext p
+    obtain ⟨n, a⟩ := p
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      change X.str ((extend (↾fun b => f.f (0, b))).f (n, a)) = f.f (n + 1, a)
+      rw [show (extend (↾fun b => f.f (0, b))).f (n, a) = f.f (n, a) from ih]
+      exact commutes f (n, a)
+  right_inv _ := rfl
 
-lemma part1 : ∃ F : Type u ⥤ Endo.{u}, Nonempty (F ⊣ U) :=
-  ⟨Adjunction.leftAdjointOfEquiv (G := U) (F_obj := FObj) e he,
-    ⟨Adjunction.adjunctionOfEquivLeft e he⟩⟩
+private def freeAdj : free.{u} ⊣ U :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := freeHomEquiv
+      homEquiv_naturality_left_symm := fun _ _ => Endofunctor.Algebra.Hom.ext rfl
+      homEquiv_naturality_right := fun _ _ => rfl }
 
-variable (F : Type u ⥤ Endo.{u}) (adj : F ⊣ U.{u})
+variable {F : Type u ⥤ Endo.{u}} (adj : F ⊣ U)
 
-lemma tri (X : Endo.{u}) (x : X.a) : (adj.counit.app X).f (adj.unit.app X.a x) = x := by
-  have h2 := ConcreteCategory.congr_hom (adj.right_triangle_components X) x
-  exact h2
+-- The canonical coordinates on each free algebra are given by uniqueness of left adjoints.
+private def term (A : Type u) (n : ℕ) (x : A) : (F.obj A).a :=
+  ((freeAdj.leftAdjointUniq adj).hom.app A).f (n, x)
 
-lemma cnt (X : Endo.{u}) (y : (F.obj X.a).a) :
-    (adj.counit.app X).f ((F.obj X.a).str y) = X.str ((adj.counit.app X).f y) :=
-  hom_apply (adj.counit.app X) y
+private theorem term_zero (A : Type u) (x : A) :
+    term adj A 0 x = adj.unit.app A x :=
+  types_congr_hom (freeAdj.unit_leftAdjointUniq_hom_app adj A) x
 
-lemma fmap {A B : Type u} (g : A ⟶ B) (y : (F.obj A).a) :
-    (F.map g).f ((F.obj A).str y) = (F.obj B).str ((F.map g).f y) :=
-  hom_apply (F.map g) y
+private theorem term_succ (A : Type u) (n : ℕ) (x : A) :
+    term adj A (n + 1) x = (F.obj A).str (term adj A n x) :=
+  (commutes ((freeAdj.leftAdjointUniq adj).hom.app A) (n, x)).symm
 
-lemma unat {A B : Type u} (g : A ⟶ B) (x : A) :
-    adj.unit.app B (g x) = (F.map g).f (adj.unit.app A x) := by
-  have := ConcreteCategory.congr_hom (adj.unit.naturality g) x
-  exact this
+private theorem term_surjective (A : Type u) :
+    Function.Surjective (fun p : ℕ × A => term adj A p.1 p.2) := by
+  intro z
+  let i := (freeAdj.leftAdjointUniq adj).app A
+  refine ⟨i.inv.f z, ?_⟩
+  exact types_congr_hom (congrArg (fun f => U.map f) i.inv_hom_id) z
 
-lemma str_formula (X : Endo.{u}) (x : X.a) :
-    X.str x = (adj.counit.app X).f ((F.obj X.a).str (adj.unit.app X.a x)) := by
-  have h1 := cnt F adj X (adj.unit.app X.a x)
-  have h2 := tri F adj X x
-  exact (h1.trans (congrArg (fun y => X.str y) h2)).symm
+private theorem map_term {A B : Type u} (f : A ⟶ B) (n : ℕ) (x : A) :
+    (F.map f).f (term adj A n x) = term adj B n (f x) :=
+  (types_congr_hom
+    (congrArg (fun g => U.map g) ((freeAdj.leftAdjointUniq adj).hom.naturality f)) (n, x)).symm
 
-lemma alg_ext {T : Monad (Type u)} (P Q : T.Algebra) (hA : P.A = Q.A) (ha : HEq P.a Q.a) :
-    P = Q := by
-  cases P; cases Q; subst hA; cases eq_of_heq ha; rfl
+private theorem counit_term_zero (X : Endo.{u}) (x : X.a) :
+    (adj.counit.app X).f (term adj X.a 0 x) = x := by
+  rw [term_zero]
+  exact types_congr_hom (adj.right_triangle_components X) x
 
-lemma full_part : (Monad.comparison adj).Full where
-  map_surjective {X Y} g := by
-    let gf : X.a ⟶ Y.a := g.f
-    have hg : ∀ z : (F.obj X.a).a,
-        (adj.counit.app Y).f ((F.map gf).f z) = gf ((adj.counit.app X).f z) := by
-      intro z
-      have := ConcreteCategory.congr_hom g.h z
-      exact this
-    have key : ∀ x : X.a, Y.str (gf x) = gf (X.str x) := by
-      intro x
-      calc Y.str (gf x)
-          = (adj.counit.app Y).f ((F.obj Y.a).str (adj.unit.app Y.a (gf x))) :=
-            str_formula F adj Y (gf x)
-        _ = (adj.counit.app Y).f ((F.obj Y.a).str ((F.map gf).f (adj.unit.app X.a x))) := by
-            exact congrArg (fun w => (adj.counit.app Y).f ((F.obj Y.a).str w)) (unat F adj gf x)
-        _ = (adj.counit.app Y).f ((F.map gf).f ((F.obj X.a).str (adj.unit.app X.a x))) := by
-            exact congrArg (fun w => (adj.counit.app Y).f w) (fmap F gf _).symm
-        _ = gf ((adj.counit.app X).f ((F.obj X.a).str (adj.unit.app X.a x))) := hg _
-        _ = gf (X.str x) := by exact congrArg (fun w => gf w) (str_formula F adj X x).symm
-    refine ⟨⟨gf, ?_⟩, ?_⟩
-    · refine ConcreteCategory.hom_ext _ _ (fun x => ?_)
-      exact key x
-    · rfl
+private theorem counit_term_succ (X : Endo.{u}) (n : ℕ) (x : X.a) :
+    (adj.counit.app X).f (term adj X.a (n + 1) x) =
+      X.str ((adj.counit.app X).f (term adj X.a n x)) := by
+  rw [term_succ]
+  exact (commutes (adj.counit.app X) _).symm
 
-lemma inj_part : Function.Injective (Monad.comparison adj).obj := by
-  intro X Y h
-  obtain ⟨A, s⟩ := X
-  obtain ⟨B, t⟩ := Y
-  have hA : A = B := congrArg (fun P => P.A) h
-  subst hA
-  have ha : (adj.counit.app ⟨A, s⟩).f = (adj.counit.app ⟨A, t⟩).f :=
-    eq_of_heq (congr_arg_heq (fun P => P.a) h)
-  have hst : s = t := by
-    refine ConcreteCategory.hom_ext _ _ (fun x => ?_)
-    have e1 := str_formula F adj ⟨A, s⟩ x
-    have e2 := str_formula F adj ⟨A, t⟩ x
-    refine e1.trans (Eq.trans ?_ e2.symm)
-    exact ConcreteCategory.congr_hom ha _
-  rw [hst]
+private theorem counit_term_one (X : Endo.{u}) (x : X.a) :
+    (adj.counit.app X).f (term adj X.a 1 x) = X.str x := by
+  rw [counit_term_succ, counit_term_zero]
 
-lemma surj_part : Function.Surjective (Monad.comparison adj).obj := by
-  intro alg
-  obtain ⟨A, a, hunit, hassoc⟩ := alg
-  have hu : ∀ x : A, a (adj.unit.app A x) = x := by
-    intro x
-    have := ConcreteCategory.congr_hom hunit x
-    exact this
-  have has : ∀ z : (F.obj (F.obj A).a).a,
-      a ((adj.counit.app (F.obj A)).f z) = a ((F.map a).f z) := by
-    intro z
-    have := ConcreteCategory.congr_hom hassoc z
-    exact this
-  let s : A ⟶ A := TypeCat.ofHom fun x => a ((F.obj A).str (adj.unit.app A x))
-  let X : Endo.{u} := ⟨A, s⟩
-  have hkey : ∀ y : (F.obj A).a, s (a y) = a ((F.obj A).str y) := by
-    intro y
-    calc s (a y) = a ((F.obj A).str (adj.unit.app A (a y))) := rfl
-      _ = a ((F.obj A).str ((F.map a).f (adj.unit.app (F.obj A).a y))) := by
-          exact congrArg (fun w => a ((F.obj A).str w)) (unat F adj a y)
-      _ = a ((F.map a).f ((F.obj (F.obj A).a).str (adj.unit.app (F.obj A).a y))) := by
-          exact congrArg (fun w => a w) (fmap F a _).symm
-      _ = a ((adj.counit.app (F.obj A)).f
-            ((F.obj (F.obj A).a).str (adj.unit.app (F.obj A).a y))) := (has _).symm
-      _ = a ((F.obj A).str ((adj.counit.app (F.obj A)).f (adj.unit.app (F.obj A).a y))) := by
-          exact congrArg (fun w => a w) (cnt F adj (F.obj A) _)
-      _ = a ((F.obj A).str y) := congrArg (fun w => a ((F.obj A).str w)) (tri F adj (F.obj A) y)
-  let φ : F.obj A ⟶ X :=
-    { f := a
-      h := ConcreteCategory.hom_ext _ _ (fun y => hkey y) }
-  have hφ : φ = adj.counit.app X := by
-    apply (adj.homEquiv _ _).injective
-    refine (adj.homEquiv_unit A X φ).trans (Eq.trans ?_ (adj.homEquiv_unit A X (adj.counit.app X : F.obj A ⟶ X)).symm)
-    refine ConcreteCategory.hom_ext _ _ (fun x => ?_)
-    exact (hu x).trans (tri F adj X x).symm
-  have hf : (adj.counit.app X).f = a := (congrArg Endofunctor.Algebra.Hom.f hφ).symm
-  exact ⟨X, alg_ext _ _ rfl (heq_of_eq hf)⟩
+private def recover (Y : adj.toMonad.Algebra) : Endo.{u} :=
+  ⟨Y.A, ↾fun x => Y.a (term adj Y.A 1 x)⟩
 
-theorem main_e9 :
-    (∃ F : Type u ⥤ Endo.{u}, Nonempty (F ⊣ U)) ∧
-    ∀ (F : Type u ⥤ Endo.{u}) (adj : F ⊣ U),
-      Function.Bijective (Monad.comparison adj).obj ∧
-      (Monad.comparison adj).Full ∧ (Monad.comparison adj).Faithful :=
-  ⟨part1, fun F adj => ⟨⟨inj_part F adj, surj_part F adj⟩, full_part F adj, inferInstance⟩⟩
+private theorem recover_comparison (X : Endo.{u}) :
+    recover adj ((Monad.comparison adj).obj X) = X := by
+  have h : (recover adj ((Monad.comparison adj).obj X)).str = X.str := by
+    apply TypeCat.homEquiv.injective
+    funext x
+    exact counit_term_one adj X x
+  cases X
+  exact congrArg (fun s => Endofunctor.Algebra.mk _ s) h
 
-end E9M256
+private theorem comparison_recover (Y : adj.toMonad.Algebra) :
+    (Monad.comparison adj).obj (recover adj Y) = Y := by
+  have h : ((Monad.comparison adj).obj (recover adj Y)).a = Y.a := by
+    apply TypeCat.homEquiv.injective
+    funext z
+    obtain ⟨⟨n, x⟩, rfl⟩ := term_surjective adj Y.A z
+    change (adj.counit.app (recover adj Y)).f (term adj Y.A n x) = Y.a (term adj Y.A n x)
+    induction n with
+    | zero =>
+      erw [counit_term_zero, term_zero]
+      exact (types_congr_hom Y.unit x).symm
+    | succ n ih =>
+      erw [counit_term_succ, ih]
+      change Y.a (term adj Y.A 1 (Y.a (term adj Y.A n x))) = Y.a (term adj Y.A (n + 1) x)
+      have hassoc := types_congr_hom Y.assoc (term adj (F.obj Y.A).a 1 (term adj Y.A n x))
+      change
+        Y.a ((adj.counit.app (F.obj Y.A)).f (term adj (F.obj Y.A).a 1 (term adj Y.A n x))) =
+          Y.a ((F.map Y.a).f (term adj (F.obj Y.A).a 1 (term adj Y.A n x))) at hassoc
+      erw [counit_term_one, map_term, ← term_succ] at hassoc
+      exact hassoc.symm
+  cases Y
+  change Monad.Algebra.mk _ _ _ _ = Monad.Algebra.mk _ _ _ _
+  erw [@Monad.Algebra.mk.injEq]
+  exact ⟨rfl, heq_of_eq h⟩
 
-theorem OMA.solution : type_of% @OMA.S_mo_256392.main :=
-  E9M256.main_e9
+private theorem comparison_full : (Monad.comparison adj).Full where
+  map_surjective {X Y} f := by
+    let g : X ⟶ Y :=
+      { f := f.f
+        h := by
+          apply TypeCat.homEquiv.injective
+          funext x
+          have hf := types_congr_hom f.h (term adj X.a 1 x)
+          change
+            (adj.counit.app Y).f ((F.map f.f).f (term adj X.a 1 x)) =
+              f.f ((adj.counit.app X).f (term adj X.a 1 x)) at hf
+          erw [map_term, counit_term_one, counit_term_one] at hf
+          exact hf }
+    exact ⟨g, Monad.Algebra.Hom.ext rfl⟩
+
+end OMA.Mo256392
+
+theorem OMA.solution : type_of% @OMA.S_mo_256392.main := by
+  open OMA.Mo256392 in
+  refine ⟨⟨free, ⟨freeAdj⟩⟩, ?_⟩
+  intro F adj
+  have left : Function.LeftInverse (recover adj) (Monad.comparison adj).obj :=
+    recover_comparison adj
+  have right : Function.RightInverse (recover adj) (Monad.comparison adj).obj :=
+    comparison_recover adj
+  exact ⟨⟨left.injective, right.surjective⟩, comparison_full adj, inferInstance⟩

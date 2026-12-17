@@ -1,115 +1,89 @@
 import OMAReductions.R_Erdos30_erdos_30_R2_H2_R1_H2_R1
 import Mathlib
 
-/-!
-# Erdős 30: span and shifted-interval bounds for a finite Sidon set
+-- x = min A, y = max A. Differences a - b (a != b) are distinct nonzero integers in [-(y-x), y-x];
+-- the shift a -> a - x + 1 maps A injectively onto a Sidon subset of [1, y-x+1].
 
-Take `x = min A` and `y = max A`.
+namespace OMA.P_E30R2H2R1H2R1H1
 
-* Span: in a Sidon set two distinct ordered pairs have distinct differences. The `k (k - 1)`
-  ordered pairs of distinct elements therefore give `k (k - 1)` distinct nonzero integers in
-  `[-(y - x), y - x]`, so `k (k - 1) ≤ 2 (y - x)`.
-* Shift: `a ↦ a - x + 1` maps `A` injectively into `[1, y - x + 1]` and keeps it Sidon, so
-  `|A| ≤ h (y - x + 1)`.
--/
-
-namespace OMA.Erdos30R2H2R1H2R1H1
-
-/-- The span bound: `k (k - 1) ≤ 2 (y - x)` for a Sidon set inside `[x, y]`. -/
-lemma card_mul_le (A : Finset ℕ) (hS : IsSidon (A : Set ℕ)) (x y : ℕ)
-    (hx : ∀ a ∈ A, x ≤ a) (hy : ∀ a ∈ A, a ≤ y) :
-    A.card * (A.card - 1) ≤ 2 * (y - x) := by
+theorem h1 : OMA.R_Erdos30_erdos_30_R2_H2_R1_H2_R1.H1 := by
+  intro A hA h2
   classical
-  rcases A.eq_empty_or_nonempty with h0 | ⟨a0, ha0⟩
-  · simp [h0]
-  have hxy : x ≤ y := (hx a0 ha0).trans (hy a0 ha0)
-  have hcard : ((Finset.Icc (-((y - x : ℕ) : ℤ)) ((y - x : ℕ) : ℤ)).erase 0).card =
-      2 * (y - x) := by
-    rw [Finset.card_erase_of_mem (by simp), Int.card_Icc]
-    omega
-  have hmaps : Set.MapsTo (fun p : ℕ × ℕ => ((p.1 : ℤ) - p.2)) (A.offDiag : Set (ℕ × ℕ))
-      (((Finset.Icc (-((y - x : ℕ) : ℤ)) ((y - x : ℕ) : ℤ)).erase 0 : Finset ℤ) : Set ℤ) := by
-    intro p hp
-    rw [Finset.mem_coe, Finset.mem_offDiag] at hp
-    obtain ⟨h1, h2, hne⟩ := hp
-    have a1 := hx _ h1
-    have a2 := hx _ h2
-    have b1 := hy _ h1
-    have b2 := hy _ h2
-    have hne' : p.1 ≠ p.2 := hne
-    rw [Finset.mem_coe, Finset.mem_erase, Finset.mem_Icc]
-    dsimp only
-    refine ⟨?_, ?_, ?_⟩ <;> omega
-  have hinj : Set.InjOn (fun p : ℕ × ℕ => ((p.1 : ℤ) - p.2)) (A.offDiag : Set (ℕ × ℕ)) := by
-    rintro ⟨a, b⟩ hab ⟨c, d⟩ hcd heq
-    rw [Finset.mem_coe, Finset.mem_offDiag] at hab hcd
-    simp only at heq hab hcd
-    have hsum : a + d = c + b := by omega
-    rcases hS a (Finset.mem_coe.2 hab.1) c (Finset.mem_coe.2 hcd.1) d (Finset.mem_coe.2 hcd.2.1)
-      b (Finset.mem_coe.2 hab.2.1) hsum with h | h
-    · rw [h.1, h.2]
-    · exact absurd h.1 hab.2.2
-  have hle := Finset.card_le_card_of_injOn _ hmaps hinj
-  rw [Finset.offDiag_card, hcard] at hle
-  rw [Nat.mul_sub_one]
-  exact hle
-
-/-- The shift bound: a Sidon set inside `[x, y]` has at most `h (y - x + 1)` elements. -/
-lemma card_le_h (A : Finset ℕ) (hS : IsSidon (A : Set ℕ)) (x y : ℕ)
-    (hx : ∀ a ∈ A, x ≤ a) (hy : ∀ a ∈ A, a ≤ y) :
-    A.card ≤ Erdos30.h (y - x + 1) := by
-  classical
-  obtain ⟨B, hB⟩ : ∃ B : Finset ℕ, B = A.image (fun a => a - x + 1) := ⟨_, rfl⟩
-  have hinj : Set.InjOn (fun a => a - x + 1) (A : Set ℕ) := by
-    intro a ha b hb h
-    rw [Finset.mem_coe] at ha hb
-    have h1 := hx a ha
-    have h2 := hx b hb
-    simp only at h
-    omega
-  have hcardB : B.card = A.card := by
-    rw [hB]
-    exact Finset.card_image_of_injOn hinj
-  have hsub : B ⊆ Finset.Icc 1 (y - x + 1) := by
-    intro b hb
-    rw [hB, Finset.mem_image] at hb
-    obtain ⟨a, ha, rfl⟩ := hb
-    have h1 := hx a ha
-    have h2 := hy a ha
-    rw [Finset.mem_Icc]
-    omega
-  have hSB : IsSidon (B : Set ℕ) := by
-    unfold IsSidon
-    intro i₁ hi₁ j₁ hj₁ i₂ hi₂ j₂ hj₂ hsum
-    rw [hB, Finset.coe_image] at hi₁ hj₁ hi₂ hj₂
-    obtain ⟨a₁, ha₁, rfl⟩ := hi₁
-    obtain ⟨b₁, hb₁, rfl⟩ := hj₁
-    obtain ⟨a₂, ha₂, rfl⟩ := hi₂
-    obtain ⟨b₂, hb₂, rfl⟩ := hj₂
-    have e1 := hx a₁ ha₁
-    have e2 := hx b₁ hb₁
-    have e3 := hx a₂ ha₂
-    have e4 := hx b₂ hb₂
-    simp only at hsum ⊢
-    have hs : a₁ + a₂ = b₁ + b₂ := by omega
-    rcases hS a₁ ha₁ b₁ hb₁ a₂ ha₂ b₂ hb₂ hs with h | h
-    · left
-      exact ⟨by rw [h.1], by rw [h.2]⟩
-    · right
-      exact ⟨by rw [h.1], by rw [h.2]⟩
-  rw [← hcardB]
-  show B.card ≤ Finset.maxSidonSubsetCard (Finset.Icc 1 (y - x + 1))
-  unfold Finset.maxSidonSubsetCard
-  exact Finset.le_sup (f := Finset.card)
-    (Finset.mem_filter.2 ⟨Finset.mem_powerset.2 hsub, hSB⟩)
-
-end OMA.Erdos30R2H2R1H2R1H1
-
-open OMA.Erdos30R2H2R1H2R1H1 in
-theorem OMA.solution : OMA.R_Erdos30_erdos_30_R2_H2_R1_H2_R1.H1 := by
-  intro A hS hA
   have hne : A.Nonempty := Finset.card_pos.mp (by omega)
-  refine ⟨A.min' hne, A.min'_mem hne, A.max' hne, A.max'_mem hne,
-    A.min'_le _ (A.max'_mem hne), ?_, ?_⟩
-  · exact card_mul_le A hS _ _ (fun a ha => A.min'_le a ha) (fun a ha => A.le_max' a ha)
-  · exact card_le_h A hS _ _ (fun a ha => A.min'_le a ha) (fun a ha => A.le_max' a ha)
+  have hx : A.min' hne ∈ A := A.min'_mem hne
+  have hy : A.max' hne ∈ A := A.max'_mem hne
+  have hxa : ∀ a ∈ A, A.min' hne ≤ a := fun a ha => A.min'_le a ha
+  have hay : ∀ a ∈ A, a ≤ A.max' hne := fun a ha => A.le_max' a ha
+  set x := A.min' hne
+  set y := A.max' hne
+  have hxy : x ≤ y := hxa y hy
+  refine ⟨x, hx, y, hy, hxy, ?_, ?_⟩
+  · have hinj : Set.InjOn (fun z : ℕ × ℕ => (z.1 : ℤ) - z.2) (A.offDiag : Set (ℕ × ℕ)) := by
+      rintro ⟨a, b⟩ hab ⟨c, d⟩ hcd hh
+      simp only [Finset.mem_coe, Finset.mem_offDiag] at hab hcd
+      simp only at hh
+      have h' : a + d = c + b := by omega
+      rcases hA a hab.1 c hcd.1 d hcd.2.1 b hab.2.1 h' with ⟨e1, e2⟩ | ⟨e1, _⟩
+      · rw [e1, e2]
+      · exact absurd e1 hab.2.2
+    have hsub : A.offDiag.image (fun z : ℕ × ℕ => (z.1 : ℤ) - z.2) ⊆
+        (Finset.Icc (-((y : ℤ) - x)) ((y : ℤ) - x)).erase 0 := by
+      intro z hz
+      obtain ⟨⟨a, b⟩, hab, rfl⟩ := Finset.mem_image.mp hz
+      simp only [Finset.mem_offDiag] at hab
+      have h1 := hxa a hab.1
+      have h2 := hay a hab.1
+      have h3 := hxa b hab.2.1
+      have h4 := hay b hab.2.1
+      have h5 := hab.2.2
+      simp only [Finset.mem_erase, Finset.mem_Icc]
+      refine ⟨?_, ?_, ?_⟩ <;> omega
+    have hcard := Finset.card_le_card hsub
+    have h0 : (0 : ℤ) ∈ Finset.Icc (-((y : ℤ) - x)) ((y : ℤ) - x) := by
+      simp only [Finset.mem_Icc]
+      omega
+    rw [Finset.card_image_of_injOn hinj, Finset.offDiag_card, Finset.card_erase_of_mem h0,
+      Int.card_Icc] at hcard
+    have e : ((((y : ℤ) - x) + 1 - -((y : ℤ) - x))).toNat = 2 * (y - x) + 1 := by omega
+    rw [e] at hcard
+    rw [Nat.mul_sub_one]
+    generalize A.card * A.card = s at hcard ⊢
+    omega
+  · set B := A.image (fun a => a - x + 1) with hB
+    have hBinj : Set.InjOn (fun a => a - x + 1) (A : Set ℕ) := by
+      intro a ha b hb hh
+      simp only at hh
+      have := hxa a ha
+      have := hxa b hb
+      omega
+    have hBcard : B.card = A.card := Finset.card_image_of_injOn hBinj
+    have hBsub : B ⊆ Finset.Icc 1 (y - x + 1) := by
+      intro z hz
+      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hz
+      have := hxa a ha
+      have := hay a ha
+      simp only [Finset.mem_Icc]
+      omega
+    have hBS : IsSidon (B : Set ℕ) := by
+      intro i₁ hi₁ j₁ hj₁ i₂ hi₂ j₂ hj₂ hsum
+      simp only [hB, Finset.coe_image, Set.mem_image, Finset.mem_coe] at hi₁ hj₁ hi₂ hj₂
+      obtain ⟨a1, ha1, rfl⟩ := hi₁
+      obtain ⟨b1, hb1, rfl⟩ := hj₁
+      obtain ⟨a2, ha2, rfl⟩ := hi₂
+      obtain ⟨b2, hb2, rfl⟩ := hj₂
+      have k1 := hxa a1 ha1
+      have k2 := hxa b1 hb1
+      have k3 := hxa a2 ha2
+      have k4 := hxa b2 hb2
+      rcases hA a1 ha1 b1 hb1 a2 ha2 b2 hb2 (by omega) with ⟨e1, e2⟩ | ⟨e1, e2⟩
+      · left
+        exact ⟨by rw [e1], by rw [e2]⟩
+      · right
+        exact ⟨by rw [e1], by rw [e2]⟩
+    rw [← hBcard]
+    exact Finset.le_sup (f := Finset.card)
+      (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hBsub, hBS⟩)
+
+end OMA.P_E30R2H2R1H2R1H1
+
+theorem OMA.solution : OMA.R_Erdos30_erdos_30_R2_H2_R1_H2_R1.H1 := OMA.P_E30R2H2R1H2R1H1.h1

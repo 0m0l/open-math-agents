@@ -1,87 +1,66 @@
 import OMAStatements.S_mo_86031
+
 open OMA.S_mo_86031
-open scoped RealInnerProductSpace
 
-lemma mo86031_isometry (N : ℕ) (u v : Space N) (hn : ‖u‖ = ‖v‖) :
-    ∃ L : Space N ≃ₗᵢ[ℝ] Space N, L u = v := by
-  let K := ℝ ∙ (u + v)
-  let L := K.reflection
-  have ha : u + v ∈ K := Submodule.mem_span_singleton_self _
-  have hab : ⟪u + v, u - v⟫ = 0 := by
-    rw [inner_add_left, inner_sub_right, inner_sub_right, real_inner_self_eq_norm_sq,
-      real_inner_self_eq_norm_sq, hn, real_inner_comm v u]
-    ring
-  have hb : u - v ∈ Kᗮ := by
-    intro w hw
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hw
-    rw [real_inner_smul_left, hab, mul_zero]
-  have hLa : L (u + v) = u + v := by
-    dsimp [L]
-    exact?
-  have hLb : L (u - v) = -(u - v) := by
-    dsimp [L]
-    exact?
-  refine ⟨L, ?_⟩
-  calc
-    L u = (1 / 2 : ℝ) • (L (u + v) + L (u - v)) := by
-      rw [← map_add, ← map_smul]
-      congr 1
-      module
-    _ = v := by
-      rw [hLa, hLb]
-      module
+namespace OMA.P_mo_86031
 
-lemma mo86031_gradient {N : ℕ} {V : Space N → ℝ}
-    (hV : ∀ y z, ‖y‖ = ‖z‖ → V y = V z)
-    (L : Space N ≃ₗᵢ[ℝ] Space N) {x g : Space N}
-    (hg : HasGradientAt V g x) : HasGradientAt V (L g) (L x) := by
-  have heq : V ∘ L.symm = V := by
-    funext y
-    exact hV _ _ (L.symm.norm_map y)
-  have hg' : HasFDerivAt V ((InnerProductSpace.toDual ℝ (Space N)) g) (L.symm (L x)) := by
-    simpa only [L.symm_apply_apply] using hg.hasFDerivAt
-  have hc := hg'.comp (L x) L.symm.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt
-  have hf :
-      ((InnerProductSpace.toDual ℝ (Space N)) g).comp
-        L.symm.toContinuousLinearEquiv.toContinuousLinearMap =
-      (InnerProductSpace.toDual ℝ (Space N)) (L g) := by
-    ext y
-    change ⟪g, L.symm y⟫ = ⟪L g, y⟫
-    simpa only [L.apply_symm_apply] using (L.inner_map_map g (L.symm y)).symm
-  have h' : HasFDerivAt V ((InnerProductSpace.toDual ℝ (Space N)) (L g)) (L x) := by
-    rw [← heq, ← hf]
-    exact hc
-  simpa only [LinearIsometryEquiv.symm_apply_apply] using h'.hasGradientAt
+lemma grad_rot {N : ℕ} (V : Space N → ℝ) (hV : ∀ y z, ‖y‖ = ‖z‖ → V y = V z)
+    (R : Space N ≃ₗᵢ[ℝ] Space N) (g p : Space N) (h : HasGradientAt V g p) :
+    HasGradientAt V (R g) (R p) := by
+  rw [hasGradientAt_iff_hasFDerivAt] at h ⊢
+  have h1 : HasFDerivAt V (InnerProductSpace.toDual ℝ (Space N) g) (R.symm (R p)) := by
+    rw [R.symm_apply_apply]; exact h
+  have hL : HasFDerivAt (fun y : Space N => R.symm y)
+      (R.symm.toContinuousLinearEquiv : Space N →L[ℝ] Space N) (R p) :=
+    (R.symm.toContinuousLinearEquiv : Space N →L[ℝ] Space N).hasFDerivAt
+  have h2 := HasFDerivAt.comp (R p) h1 hL
+  have h3 : (InnerProductSpace.toDual ℝ (Space N) g).comp
+      (R.symm.toContinuousLinearEquiv : Space N →L[ℝ] Space N)
+      = InnerProductSpace.toDual ℝ (Space N) (R g) := by
+    refine ContinuousLinearMap.ext fun y => ?_
+    show inner ℝ g (R.symm y) = inner ℝ (R g) y
+    rw [← R.inner_map_map g (R.symm y), R.apply_symm_apply]
+  rw [h3] at h2
+  exact h2.congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun y => hV _ _ (R.symm.norm_map y).symm)
+
+end OMA.P_mo_86031
 
 theorem OMA.solution : type_of% @OMA.S_mo_86031.main := by
   intro N hN V hV T hT hex
-  obtain ⟨x, ⟨hp, v, a, hd⟩, s, t, hst⟩ := hex
-  let u := x s - x t
-  have hu : u ≠ 0 := sub_ne_zero.mpr hst
-  let e : Space N := WithLp.toLp 2 (fun _ : Fin N => (1 : ℝ))
-  have he : e ≠ 0 := by
+  obtain ⟨x, ⟨hper, v, a, hx⟩, s, t, hst⟩ := hex
+  have hw : x s - x t ≠ 0 := sub_ne_zero.mpr hst
+  obtain ⟨e, he⟩ : ∃ e : Space N, ∀ i, e i = 1 :=
+    ⟨WithLp.toLp 2 (fun _ => (1 : ℝ)), fun i => rfl⟩
+  have hne : e ≠ 0 := by
     intro h
-    let i : Fin N := ⟨0, by omega⟩
-    have hh := congrArg (fun y : Space N => y i) h
-    change (1 : ℝ) = 0 at hh
-    exact one_ne_zero hh
-  let c := ‖u‖ / ‖e‖
-  have hc : 0 < c := div_pos (norm_pos_iff.mpr hu) (norm_pos_iff.mpr he)
-  have hn : ‖u‖ = ‖c • e‖ := by
-    rw [norm_smul, Real.norm_eq_abs, abs_of_pos hc]
-    exact (div_mul_cancel₀ _ (norm_ne_zero_iff.mpr he)).symm
-  obtain ⟨L, hL⟩ := mo86031_isometry N u (c • e) hn
-  refine ⟨fun r => L (x r), ⟨fun r => congrArg L (hp r), ?_⟩, ?_⟩
-  · refine ⟨fun r => L (v r), fun r => L (a r), ?_⟩
-    intro r
-    obtain ⟨hx, hv, ha⟩ := hd r
-    let M := L.toContinuousLinearEquiv.toContinuousLinearMap
-    refine ⟨M.hasFDerivAt.comp_hasDerivAt r hx, M.hasFDerivAt.comp_hasDerivAt r hv, ?_⟩
-    simpa only [map_neg] using mo86031_gradient hV L ha
-  · intro i
-    refine ⟨s, t, ?_⟩
-    intro hi
-    have hh := congrArg (fun y : Space N => y i) hL
-    rw [show L u = L (x s) - L (x t) from map_sub L _ _] at hh
-    change (L (x s)) i - (L (x t)) i = c * 1 at hh
-    exact hc.ne' (by simpa [hi] using hh.symm)
+    have h1 := he ⟨0, by omega⟩
+    rw [h] at h1
+    simp at h1
+  have hwn : ‖x s - x t‖ ≠ 0 := norm_ne_zero_iff.mpr hw
+  have hen : ‖e‖ ≠ 0 := norm_ne_zero_iff.mpr hne
+  obtain ⟨u, hu, hun⟩ : ∃ u : Space N, (∀ i, u i = ‖x s - x t‖ / ‖e‖) ∧ ‖x s - x t‖ = ‖u‖ := by
+    refine ⟨(‖x s - x t‖ / ‖e‖) • e, fun i => ?_, ?_⟩
+    · rw [PiLp.smul_apply, he i, smul_eq_mul, mul_one]
+    · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity), div_mul_cancel₀ _ hen]
+  obtain ⟨R, hR⟩ : ∃ R : Space N ≃ₗᵢ[ℝ] Space N, R (x s - x t) = u :=
+    ⟨_, Submodule.reflection_sub hun⟩
+  refine ⟨fun τ => R (x τ), ⟨?_, fun τ => R (v τ), fun τ => R (a τ), fun τ => ⟨?_, ?_, ?_⟩⟩,
+    fun i => ⟨s, t, ?_⟩⟩
+  · intro τ
+    show R (x (τ + T)) = R (x τ)
+    rw [hper τ]
+  · exact HasFDerivAt.comp_hasDerivAt τ
+      (R.toContinuousLinearEquiv : Space N →L[ℝ] Space N).hasFDerivAt (hx τ).1
+  · exact HasFDerivAt.comp_hasDerivAt τ
+      (R.toContinuousLinearEquiv : Space N →L[ℝ] Space N).hasFDerivAt (hx τ).2.1
+  · have h := OMA.P_mo_86031.grad_rot V hV R _ _ (hx τ).2.2
+    rw [map_neg] at h
+    exact h
+  · intro h
+    have h1 : R (x s) - R (x t) = u := by rw [← map_sub]; exact hR
+    have h2 : u i = 0 := by
+      rw [← h1, PiLp.sub_apply]
+      exact sub_eq_zero.mpr h
+    rw [hu i] at h2
+    exact div_ne_zero hwn hen h2

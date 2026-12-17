@@ -163,26 +163,8 @@ private lemma nineteen_le_primeCounting_69 : 19 ≤ π 69 := by
     intro p hp
     simp only [P19, Finset.mem_insert, Finset.mem_singleton] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by norm_num), by norm_num⟩
   exact hcard ▸ Finset.card_le_card hsub
 
 theorem OMA.solution :

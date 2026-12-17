@@ -48,6 +48,14 @@ unknown=$(row 1107 "$SHA_A" success 'check-proof #10' unknown)
   : > next.tsv; touch spool/c.new
   load_sorted_merger_queue
   [[ $QI == 0 && ${#QL[@]} == 0 && ! -e spool/c.new ]]
+  # A run that owns a saved review row or file turn (a cold restore) is never dropped as a duplicate.
+  for saved in writer-turns review-rows; do
+    rm -f done/1099.1; mkdir -p "$saved"; : > "$saved/1099.1"; touch spool/c.new; DROPPED=0
+    printf '1\t10\t%s\n' "$check" "$batch" "$revised" "$duplicate" > next.tsv
+    load_sorted_merger_queue
+    [[ ${#QL[@]} == 4 && ! -e done/1099.1 && $DROPPED == 0 ]] || { echo "duplicate with a saved $saved entry dropped"; exit 1; }
+    rm -f "$saved/1099.1"
+  done
 )
 
 expect() {
@@ -163,6 +171,12 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     "${failure/$'\t3\t'/$'\t1\t'}" "${failure/failure/cancelled}" "$failure"$'\textra' "$check" "$retry"; do
     reaches_worker "$candidate" || { echo "row retired without its own receipt: $candidate"; exit 1; }
   done
+  # A saved file turn (a given-up filing-order turn) or review row sends the settled row to a worker, which retires it.
+  for saved in "$ROOT/writer-turns" "$ROOT/review-rows"; do
+    mkdir -p "$saved"; : > "$saved/b10-aaaaaaaaaaaa.3"
+    reaches_worker "$failure" || { echo "row retired with a saved ${saved##*/} entry"; exit 1; }
+    [[ ! -e done/b10-aaaaaaaaaaaa.3 ]]; rm -f "$saved/b10-aaaaaaaaaaaa.3"
+  done
   # If the run receipt cannot be saved the dispatcher restores the cursor.
   IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "$failure"
   i=1; QI=1
@@ -235,7 +249,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     printf '%s\n' "$*" >> "$ROOT/api-calls"
     case "$*" in
       'api repos/fixture/repository/pulls/7') cat "$ROOT/pr.json" ;;
-      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added"}]' ;;
+      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added","contents_url":"https://api.github.com/repos/fixture/repository/contents/proofs/example.lean?ref='"$HEAD_SHA"'"}]' ;;
       *) return 1 ;;
     esac
   }
@@ -263,7 +277,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
         if [[ -e "$ROOT/transient" ]]; then echo 'gh: HTTP 503' >&2; return 1; fi
         cat "$ROOT/pr.json"
         ;;
-      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added"}]' ;;
+      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added","contents_url":"https://api.github.com/repos/fixture/repository/contents/proofs/example.lean?ref='"$HEAD_SHA"'"}]' ;;
       *) return 1 ;;
     esac
   }

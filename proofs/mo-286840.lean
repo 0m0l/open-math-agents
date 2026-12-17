@@ -1,8 +1,4 @@
 import OMAStatements.S_mo_286840
-import Mathlib
-
-open OMA.S_mo_286840
-
 
 theorem OMA.solution : type_of% @OMA.S_mo_286840.main := by
   intro p a₁ a₂ b₁ b₂ hp hp1

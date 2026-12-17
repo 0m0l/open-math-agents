@@ -13,6 +13,10 @@ chain in one piece without stored intermediate residues.
 -/
 
 namespace ProthTier2
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-- `squareChain m t x = x ^ (2 ^ t) % m`, evaluated strictly. -/
 def squareChain (m : ℕ) : ℕ → ℕ → ℕ
@@ -122,360 +126,221 @@ theorem prime_of_certificate (k n a : ℕ) (hk : 0 < k) (hn : 0 < n) (hsize : k 
     nlinarith
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_383 : (383 * 2 ^ 6393 + 1).Prime :=
   prime_of_certificate 383 6393 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_2897 : (2897 * 2 ^ 9715 + 1).Prime :=
   prime_of_certificate 2897 9715 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_3443 : (3443 * 2 ^ 3137 + 1).Prime :=
   prime_of_certificate 3443 3137 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_4861 : (4861 * 2 ^ 2492 + 1).Prime :=
   prime_of_certificate 4861 2492 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_6319 : (6319 * 2 ^ 4606 + 1).Prime :=
   prime_of_certificate 6319 4606 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_7493 : (7493 * 2 ^ 5249 + 1).Prime :=
   prime_of_certificate 7493 5249 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_7909 : (7909 * 2 ^ 2174 + 1).Prime :=
   prime_of_certificate 7909 2174 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_7957 : (7957 * 2 ^ 5064 + 1).Prime :=
   prime_of_certificate 7957 5064 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_8543 : (8543 * 2 ^ 5793 + 1).Prime :=
   prime_of_certificate 8543 5793 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_9323 : (9323 * 2 ^ 3013 + 1).Prime :=
   prime_of_certificate 9323 3013 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_10583 : (10583 * 2 ^ 2689 + 1).Prime :=
   prime_of_certificate 10583 2689 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_10967 : (10967 * 2 ^ 2719 + 1).Prime :=
   prime_of_certificate 10967 2719 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_12527 : (12527 * 2 ^ 2435 + 1).Prime :=
   prime_of_certificate 12527 2435 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_16519 : (16519 * 2 ^ 3434 + 1).Prime :=
   prime_of_certificate 16519 3434 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_16987 : (16987 * 2 ^ 2748 + 1).Prime :=
   prime_of_certificate 16987 2748 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_17597 : (17597 * 2 ^ 3799 + 1).Prime :=
   prime_of_certificate 17597 3799 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_17701 : (17701 * 2 ^ 2700 + 1).Prime :=
   prime_of_certificate 17701 2700 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_18203 : (18203 * 2 ^ 6141 + 1).Prime :=
   prime_of_certificate 18203 6141 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_19021 : (19021 * 2 ^ 2608 + 1).Prime :=
   prime_of_certificate 19021 2608 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_20851 : (20851 * 2 ^ 10672 + 1).Prime :=
   prime_of_certificate 20851 10672 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_21167 : (21167 * 2 ^ 6095 + 1).Prime :=
   prime_of_certificate 21167 6095 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_23779 : (23779 * 2 ^ 5234 + 1).Prime :=
   prime_of_certificate 23779 5234 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_24151 : (24151 * 2 ^ 2508 + 1).Prime :=
   prime_of_certificate 24151 2508 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_25171 : (25171 * 2 ^ 2456 + 1).Prime :=
   prime_of_certificate 25171 2456 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_25339 : (25339 * 2 ^ 4438 + 1).Prime :=
   prime_of_certificate 25339 4438 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_25861 : (25861 * 2 ^ 4848 + 1).Prime :=
   prime_of_certificate 25861 4848 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_30091 : (30091 * 2 ^ 2184 + 1).Prime :=
   prime_of_certificate 30091 2184 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_31951 : (31951 * 2 ^ 3084 + 1).Prime :=
   prime_of_certificate 31951 3084 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_32393 : (32393 * 2 ^ 4365 + 1).Prime :=
   prime_of_certificate 32393 4365 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_34565 : (34565 * 2 ^ 3361 + 1).Prime :=
   prime_of_certificate 34565 3361 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_34711 : (34711 * 2 ^ 10464 + 1).Prime :=
   prime_of_certificate 34711 10464 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_35987 : (35987 * 2 ^ 2795 + 1).Prime :=
   prime_of_certificate 35987 2795 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_36781 : (36781 * 2 ^ 4824 + 1).Prime :=
   prime_of_certificate 36781 4824 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_38029 : (38029 * 2 ^ 2778 + 1).Prime :=
   prime_of_certificate 38029 2778 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_40547 : (40547 * 2 ^ 12983 + 1).Prime :=
   prime_of_certificate 40547 12983 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_42257 : (42257 * 2 ^ 2667 + 1).Prime :=
   prime_of_certificate 42257 2667 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_43429 : (43429 * 2 ^ 4290 + 1).Prime :=
   prime_of_certificate 43429 4290 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_45737 : (45737 * 2 ^ 2375 + 1).Prime :=
   prime_of_certificate 45737 2375 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_46159 : (46159 * 2 ^ 4790 + 1).Prime :=
   prime_of_certificate 46159 4790 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_46403 : (46403 * 2 ^ 3057 + 1).Prime :=
   prime_of_certificate 46403 3057 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_47179 : (47179 * 2 ^ 2918 + 1).Prime :=
   prime_of_certificate 47179 2918 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_47911 : (47911 * 2 ^ 5568 + 1).Prime :=
   prime_of_certificate 47911 5568 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_49219 : (49219 * 2 ^ 16102 + 1).Prime :=
   prime_of_certificate 49219 16102 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_51617 : (51617 * 2 ^ 2675 + 1).Prime :=
   prime_of_certificate 51617 2675 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_52771 : (52771 * 2 ^ 9900 + 1).Prime :=
   prime_of_certificate 52771 9900 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_52909 : (52909 * 2 ^ 3518 + 1).Prime :=
   prime_of_certificate 52909 3518 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_54739 : (54739 * 2 ^ 14282 + 1).Prime :=
   prime_of_certificate 54739 14282 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_56543 : (56543 * 2 ^ 2501 + 1).Prime :=
   prime_of_certificate 56543 2501 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_57503 : (57503 * 2 ^ 5697 + 1).Prime :=
   prime_of_certificate 57503 5697 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_60829 : (60829 * 2 ^ 6398 + 1).Prime :=
   prime_of_certificate 60829 6398 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_62761 : (62761 * 2 ^ 15064 + 1).Prime :=
   prime_of_certificate 62761 15064 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_63379 : (63379 * 2 ^ 2070 + 1).Prime :=
   prime_of_certificate 63379 2070 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_64039 : (64039 * 2 ^ 2246 + 1).Prime :=
   prime_of_certificate 64039 2246 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_65057 : (65057 * 2 ^ 8899 + 1).Prime :=
   prime_of_certificate 65057 8899 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_65477 : (65477 * 2 ^ 5887 + 1).Prime :=
   prime_of_certificate 65477 5887 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_65791 : (65791 * 2 ^ 2760 + 1).Prime :=
   prime_of_certificate 65791 2760 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_67193 : (67193 * 2 ^ 16249 + 1).Prime :=
   prime_of_certificate 67193 16249 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_67759 : (67759 * 2 ^ 10402 + 1).Prime :=
   prime_of_certificate 67759 10402 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_67913 : (67913 * 2 ^ 5773 + 1).Prime :=
   prime_of_certificate 67913 5773 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_70261 : (70261 * 2 ^ 3048 + 1).Prime :=
   prime_of_certificate 70261 3048 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_71869 : (71869 * 2 ^ 5130 + 1).Prime :=
   prime_of_certificate 71869 5130 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_72197 : (72197 * 2 ^ 2171 + 1).Prime :=
   prime_of_certificate 72197 2171 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_73189 : (73189 * 2 ^ 4278 + 1).Prime :=
   prime_of_certificate 73189 4278 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_73253 : (73253 * 2 ^ 6889 + 1).Prime :=
   prime_of_certificate 73253 6889 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_74221 : (74221 * 2 ^ 4188 + 1).Prime :=
   prime_of_certificate 74221 4188 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_74959 : (74959 * 2 ^ 4274 + 1).Prime :=
   prime_of_certificate 74959 4274 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_76261 : (76261 * 2 ^ 2156 + 1).Prime :=
   prime_of_certificate 76261 2156 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_76969 : (76969 * 2 ^ 3702 + 1).Prime :=
   prime_of_certificate 76969 3702 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_77267 : (77267 * 2 ^ 4159 + 1).Prime :=
   prime_of_certificate 77267 4159 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_77341 : (77341 * 2 ^ 5076 + 1).Prime :=
   prime_of_certificate 77341 5076 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem prime_77521 : (77521 * 2 ^ 3336 + 1).Prime :=
   prime_of_certificate 77521 3336 3 (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
+end
+end
 
 end ProthTier2
 

@@ -1,19 +1,17 @@
 import FormalConjectures.OpenQuantumProblems.«23»
 
-/-! Use the Hesse overlap proof by @joshuadc11, which identifies the square
-of the cube root with its complex conjugate before expanding coordinates.
-The first proof is credited to @jlgmaarav. Earlier revisions: @MMexicann and @jacklarmer. -/
+/-! Construct the qutrit SIC witness directly, using polynomial normalization of the
+explicit Hesse coordinates. Original existence proof: @jlgmaarav; prior revisions:
+@MMexicann and @jacklarmer. Coordinate proof: @HudZah, @joshuadc11 and its
+subsequent shorter version in hesseFamily_pairwise. Adapted by @chimestone. -/
 
 open OpenQuantumProblem23
 
 set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OpenQuantumProblem23.hasSICPOVM_three := by
-  refine ⟨hesseFamily, hesseFamily_normalized, fun i j hij => ?_⟩
-  have hr2 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have fourth (x : ℝ) : x ^ 4 = (x ^ 2) ^ 2 := pow_mul x 2 2
-  have hw2 : ω ^ 2 = star ω := by
-    apply Complex.ext <;> simp [ω, pow_two] <;> nlinarith [hr2]
+  refine ⟨hesseFamily, hesseFamily_normalized, ?_⟩
+  intro i j hij
   fin_cases i <;> fin_cases j <;> simp at hij <;>
-    simp only [overlapSq, hesseFamily, vec3, Fin.sum_univ_three, hw2] <;>
-    simp [Complex.normSq_apply, ω, sicOverlapSq] <;>
-    ring_nf <;> norm_num [fourth, hesseS, Real.sq_sqrt]
+    simp only [overlapSq, hesseFamily, vec3, Fin.sum_univ_three] <;>
+    simp [Complex.normSq_apply, ω, sicOverlapSq, pow_two] <;>
+    ring_nf <;> norm_num [hesseS, Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast]

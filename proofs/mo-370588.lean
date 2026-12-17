@@ -1,39 +1,36 @@
 import OMAStatements.S_mo_370588
 import Mathlib
 
-open OMA.S_mo_370588 in
-theorem OMA.braided_value (s : Bool) (c : ℤ) (t : Triple) :
-    braided s (value (c, t)) = value (if s then braid₂ (c, t) else braid₁ (c, t)) := by
-  unfold value braided
-  rw [map_smul, Module.Basis.constr_basis]
-  cases s <;> simp [value, braid₁, braid₂, smul_smul, Int.cast_mul]
 
 open OMA.S_mo_370588 in
-theorem OMA.braidWord_value (w : List Bool) (p : Term) :
-    braidWord w (value p) = value (word w p) := by
+theorem vb370 (s : Bool) (q : Term) :
+    braided s (value q) = value (if s then braid₂ q else braid₁ q) := by
+  obtain ⟨c, t⟩ := q
+  unfold braided value
+  rw [map_smul, Module.Basis.constr_basis]
+  cases s <;> simp [braid₁, braid₂, smul_smul, mul_comm]
+
+open OMA.S_mo_370588 in
+theorem bw370 (w : List Bool) (q : Term) : braidWord w (value q) = value (word w q) := by
   induction w with
   | nil => simp [braidWord, word]
   | cons s ss ih =>
-    simp only [braidWord, LinearMap.comp_apply, ih]
-    rw [show word ss p = ((word ss p).1, (word ss p).2) from rfl, OMA.braided_value]
-    rfl
+    simp only [braidWord, LinearMap.comp_apply, ih, vb370]
+    simp [word, List.foldr]
 
 open OMA.S_mo_370588 in
-theorem OMA.words_eq : lifts.map (fun w => word w (1, witness)) =
-    [(1,(0,2,1)), (1,(1,0,1)), (-1,(0,0,2)), (1,(0,0,2)), (1,(1,2,0)), (1,(0,1,0))] := by
-  decide
-
 theorem OMA.solution : type_of% @OMA.S_mo_370588.main := by
-  open OMA.S_mo_370588 in
-  refine ⟨⟨witness, by decide⟩, ?_, by decide⟩
-  have h1 : ∀ w, braidWord w (tensorBasis witness) = value (word w (1, witness)) := by
-    intro w
-    rw [← OMA.braidWord_value]
-    simp [value]
-  simp only [h1]
-  have h2 : lifts.map (fun w => value (word w (1, witness))) =
+  refine ⟨by decide +kernel, ?_, by decide +kernel⟩
+  have hw : lifts.map (fun w => word w (1, witness)) =
+      [(1, (0, 2, 1)), (1, (1, 0, 1)), (-1, (0, 0, 2)), (1, (0, 0, 2)), (1, (1, 2, 0)),
+        (1, (0, 1, 0))] := by decide +kernel
+  have hb : tensorBasis witness = value (1, witness) := by simp [value]
+  have e : lifts.map (fun w => braidWord w (tensorBasis witness)) =
       (lifts.map (fun w => word w (1, witness))).map value := by
-    simp [List.map_map, Function.comp_def]
-  rw [h2, OMA.words_eq]
+    rw [hb, List.map_map]
+    congr 1
+    funext w
+    simp [bw370]
+  rw [e, hw]
   simp [value, chains]
   module

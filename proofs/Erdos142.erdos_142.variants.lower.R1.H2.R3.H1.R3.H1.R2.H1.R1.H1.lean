@@ -18,21 +18,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Combinatorics.Additive.PluenneckeRuzsa
 
-/-
-Quantitative U³ inverse over the prime cyclic group, with the literal local
-quadratic, translation-averaged correlation, and Bohr stability requirements.
 
-Mathematical sources: Leng, arXiv:2212.09635, Appendix A.2–A.4; Green–Tao,
-arXiv:math/0503014; the prime Freiman graph refinement is due to Gowers.
-The fourfold Bohr argument follows the known Croot–Sisask/Schoen–Sisask
-almost-periodicity strategy, using direct finite scalar moment sampling and
-a finite Riesz-product large-spectrum argument. The BSG argument uses the
-finite Fox–Sudakov dependent random choice method, reusing our earlier
-#47363 H3 formalization; compare Adam McKenna's independent Lean development.
-The high-order growth step is Mathlib's Plünnecke–Ruzsa theorem.
--/
 
-/- Local proof component: BoxEnergy. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -56,7 +44,7 @@ theorem square_sum_as_box {G : Type*} (Y : Finset G) (T : G→ℂ) :
   simp_rw [← Finset.mul_sum]
   rw [← Finset.sum_mul,←map_sum,Complex.mul_conj,Complex.normSq_eq_norm_sq]
 
-/-- Exact boxed fourth-moment inequality for two arbitrary bounded factors. -/
+
 theorem box_cauchy_fourth {G : Type*} {H : Type*} (X : Finset G) (Y : Finset H)
     (u : G→ℂ) (v : H→ℂ) (W : G→H→ℂ)
     (hu : ∀ x∈X, ‖u x‖ ≤ 1) (hv : ∀ y∈Y, ‖v y‖ ≤ 1) :
@@ -130,7 +118,7 @@ theorem box_cauchy_fourth {G : Type*} {H : Type*} (X : Finset G) (Y : Finset H)
     rw [pow_two (Y.card:ℝ),mul_assoc]
     exact mul_le_mul_of_nonneg_left hsq2 (sq_nonneg _))
 
-/-- Reparametrize every boxed tuple by x,d and two difference coordinates. -/
+
 theorem shear_four {G : Type*} [AddCommGroup G] [Fintype G]
     (T : G→G→G→G→ℂ) :
     (∑ y : G, ∑ z : G, ∑ x : G, ∑ w : G, T x w y z) =
@@ -180,14 +168,12 @@ theorem char_orthog_short {p : ℕ} [NeZero p] (E : ZMod p→ℂ) (h0 : E 0=1)
     have hh : r*(E k-1)=0 := by rw [mul_sub,mul_one,sub_eq_zero]; exact shift
     exact (mul_eq_zero.mp hh).resolve_right (fun h => hk (hprim _ (sub_eq_zero.mp h)))
 
-/-- Exact selected-frequency compatibility count, with the fourth difference
-forced by the first three rather than counted in an additional dimension. -/
+
 def selectorCount {p : ℕ} [NeZero p] (H : Finset (ZMod p)) (ξ : ZMod p→ZMod p) : ℕ :=
   ∑ h : ZMod p, ∑ k : ZMod p, ∑ d : ZMod p,
     if h∈H ∧ k∈H ∧ h-d∈H ∧ k-d∈H ∧ -ξ h+ξ k+ξ (h-d)-ξ (k-d)=0 then 1 else 0
 
-/-- Derivative-frequency boxed average loses no factors of p; its surviving
-rows are precisely the compatible additive quadruples. -/
+
 theorem selected_box_controls_energy {p : ℕ} [NeZero p]
     (E : ZMod p→ℂ) (h0 : E 0=1) (ha : ∀ x y, E (x+y)=E x*E y)
     (hc : ∀ x, conj (E x)=E (-x)) (hunit : ∀ x, ‖E x‖=1)
@@ -329,8 +315,7 @@ theorem selectorCount_le_graph_energy {p : ℕ} [NeZero p] (H : Finset (ZMod p))
     subst d'
     rfl
 
-/-- Direct derivative-row mass form of the selected graph-energy bound. The
-two bounded inputs can differ, and all chosen rows may have distinct phases. -/
+
 theorem derivative_row_mass_controls_graph_energy {p : ℕ} [NeZero p]
     (E : ZMod p→ℂ) (h0 : E 0=1) (ha : ∀ x y, E (x+y)=E x*E y)
     (hc : ∀ x, conj (E x)=E (-x)) (hunit : ∀ x, ‖E x‖=1)
@@ -387,8 +372,7 @@ theorem derivative_row_mass_controls_graph_energy {p : ℕ} [NeZero p]
   exact (selected_box_controls_energy E h0 ha hc hunit hprim H ξ c hcb hcz u v hu hv).trans
     (mul_le_mul_of_nonneg_left (by exact_mod_cast selectorCount_le_graph_energy H ξ) (pow_nonneg (Nat.cast_nonneg _) _))
 
-/-- Uniform selection from fourth-moment derivative spectra. The input is
-exactly the finite Fourier side of the cube identity; Parseval is explicit. -/
+
 theorem select_fourth_moment_rows {p : ℕ} [NeZero p] (A : ZMod p→ZMod p→ℂ)
     (δ : ℝ) (hδ : 0 ≤ δ)
     (hbound : ∀ h k, ‖A h k‖ ≤ (p:ℝ))
@@ -446,8 +430,7 @@ theorem select_fourth_moment_rows {p : ℕ} [NeZero p] (A : ZMod p→ZMod p→�
   have hδ0 : 0 ≤ δ^8*(p:ℝ)^3 := mul_nonneg (pow_nonneg hδ _) (pow_nonneg hp.le _)
   linarith only [hs,hsplit,hδ0]
 
-/-- Concrete selected derivative-frequency graph, with polynomial energy
-and a uniform correlation threshold. Only Fourier moment/Parseval inputs. -/
+
 theorem selected_graph_from_moments {p : ℕ} [NeZero p]
     (E : ZMod p→ℂ) (h0 : E 0=1) (ha : ∀ x y, E (x+y)=E x*E y)
     (hc : ∀ x, conj (E x)=E (-x)) (hunit : ∀ x, ‖E x‖=1)
@@ -486,14 +469,13 @@ theorem selected_graph_from_moments {p : ℕ} [NeZero p]
 
 end Event142PrimeFreiman
 
-/- Local proof component: SpectralTail. -/
+
 
 open scoped BigOperators ComplexConjugate
 
 namespace Event142AlmostPeriodicBohr
 
-/-- The deterministic Fourier endpoint. Discarding the small T-spectrum
-costs only twice its mth-power decay, independent of all its phases. -/
+
 theorem spectral_tail_controls_translation {ι : Type*} (I : Finset ι)
     (C q φ : ι→ℂ) (m : ℕ) (r B : ℝ) (hr : 0 ≤ r)
     (hB : (∑ k∈I, ‖C k‖) ≤ B)
@@ -527,8 +509,7 @@ theorem spectral_tail_controls_translation {ι : Type*} (I : Finset ι)
     _ = (r+2*(1/2:ℝ)^m)*(∑ k∈I, ‖C k‖) := by rw [Finset.mul_sum]
     _ ≤ _ := mul_le_mul_of_nonneg_left hB (add_nonneg hr (mul_nonneg (by norm_num) (pow_nonneg (by norm_num) _)))
 
-/-- A Fourier expansion and its boosted smoothing are close uniformly. Near
-the spectrum Bohr window the original normalized function stays near F(0). -/
+
 theorem smoothing_to_near_one {G ι : Type*} [Zero G] (I : Finset ι)
     (F : G→ℂ) (C q : ι→ℂ) (E : ι→G→ℂ) (m : ℕ) (r B ε : ℝ) (hr : 0 ≤ r)
     (hF0 : F 0=1) (horig : ∀ t, F t=∑ k∈I,C k*E k t)
@@ -555,8 +536,7 @@ theorem smoothing_to_near_one {G ι : Type*} [Zero G] (I : Finset ι)
     (add_le_add (norm_add_le (F t-Gm t) (Gm t-Gm 0)) le_rfl)
   linarith only [h,h1,h2,hm]
 
-/-- One witnessed rank list controls the whole large spectrum, without
-choosing any Fourier maximizers or needing a regular Bohr radius. -/
+
 def SignedSpan {G : Type*} [AddCommGroup G] (S : Finset G) (x : G) : Prop :=
   ∃ c : G→ℤ, (∀ s∈S, c s = -1 ∨ c s = 0 ∨ c s = 1) ∧ x = ∑ s∈S,c s • s
 
@@ -598,7 +578,7 @@ theorem phase_signed_span {p : ℕ} [NeZero p] (E : ZMod p→ℂ)
 
 end Event142AlmostPeriodicBohr
 
-/- Local proof component: DifferenceSupport. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -774,7 +754,7 @@ theorem packetCoeff_l1 {p : ℕ} [NeZero p]
 
 end Event142AlmostPeriodicBohr
 
-/- Local proof component: Assemble. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -830,9 +810,7 @@ theorem probabilityFourier_norm {p : ℕ} [NeZero p]
   · have hT' : T=∅ := Finset.not_nonempty_iff_eq_empty.mp hT
     simp [probabilityFourier,hT',rawTransform]
 
-/-- Fully finite bridge from the two existing analytic inputs: boosted
-almost-periodicity for the concrete difference packet, and signed-span
-control of the half-large Fourier spectrum of the smoothing measure. -/
+
 theorem span_window_in_fourfold_difference {p : ℕ} [NeZero p]
     (E : ZMod p→ℂ) (h0 : E 0=1) (ha : ∀ x y, E (x+y)=E x*E y)
     (hc : ∀ x, conj (E x)=E (-x)) (hunit : ∀ x, ‖E x‖=1) (hprim : ∀ k, E k=1→k=0)
@@ -867,7 +845,7 @@ theorem span_window_in_fourfold_difference {p : ℕ} [NeZero p]
 
 end Event142AlmostPeriodicBohr
 
-/- Local proof component: Budget. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -876,15 +854,7 @@ namespace Event142AlmostPeriodicBohr
 noncomputable def logDensity {p : ℕ} (A : Finset (ZMod p)) : ℝ :=
   1+Real.log ((p:ℝ)/(A.card:ℝ))
 
-/-- Normalized finite statement of the boosted APAP almost-period theorem
-specialized to the concrete difference packet at error 1/8. -/
-def BoostedDifferenceSmoothing : Prop :=
-  ∀ (p : ℕ) [NeZero p] (A : Finset (ZMod p)), A.Nonempty →
-    ∀ m : ℕ, 0 < m → ∃ T : Finset (ZMod p), T.Nonempty ∧
-      Real.exp (-(2:ℝ)^19*(logDensity A)^2*(m:ℝ)^2) ≤ (T.card:ℝ)/(p:ℝ) ∧
-      ∀ t, ‖differencePacket A t-smoothIter T (differencePacket A) m t‖ ≤ 1/8
 
-/-- Counting-Fourier form of APAP Chang for the half-large spectrum. -/
 def HalfSpectrumRank : Prop :=
   ∀ (p : ℕ) [NeZero p] (E : ZMod p→ℂ), E 0=1 →
     (∀ x y, E (x+y)=E x*E y) → (∀ x, conj (E x)=E (-x)) →
@@ -924,106 +894,9 @@ lemma short_power_budget (B : ℝ) (hB : 1 ≤ B) :
   apply (div_le_iff₀ (pow_pos (by norm_num : (0:ℝ) < 2) _)).2
   linarith only [h16]
 
-lemma rank_and_radius_budget (B : ℝ) (hB : 1 ≤ B) (D : ℕ)
-    (hD : (D:ℝ) ≤ (2:ℝ)^38*(1+Real.log B)^4) :
-    Real.exp (-(64*(1+Real.log B))) ≤ 1/(64*B*((D:ℝ)+1)) := by
-  let L := 1+Real.log B
-  have hL : 1 ≤ L := by dsimp [L]; linarith only [Real.log_nonneg hB]
-  have hB0 : 0 < B := zero_lt_one.trans_le hB
-  have hD0 : 0 < (D:ℝ)+1 := by
-    have h := Nat.cast_nonneg (α := ℝ) D
-    linarith
-  have hL4 : 1 ≤ L^4 := by simpa only [one_pow] using pow_le_pow_left₀ zero_le_one hL 4
-  have hD' : (D:ℝ)+1 ≤ (2:ℝ)^39*L^4 := by
-    norm_num [L] at hD ⊢
-    change (D:ℝ)+1 ≤ 549755813888*L^4
-    change (D:ℝ) ≤ 274877906944*L^4 at hD
-    linarith only [hD,hL4]
-  have hLogD : Real.log ((D:ℝ)+1) ≤ 39*Real.log 2 + 4*Real.log L := by
-    have h := Real.log_le_log hD0 hD'
-    rw [Real.log_mul (pow_ne_zero _ (by norm_num)) (pow_ne_zero _ (by linarith only [hL])),
-      Real.log_pow,Real.log_pow] at h
-    exact h
-  have hlogL := Real.log_le_sub_one_of_pos (show 0 < L by linarith only [hL])
-  apply (le_div_iff₀ (mul_pos (mul_pos (by norm_num) hB0) hD0)).2
-  apply (Real.log_le_log_iff (mul_pos (Real.exp_pos _) (mul_pos (mul_pos (by norm_num) hB0) hD0))
-    (show (0:ℝ) < 1 by norm_num)).1
-  rw [Real.log_mul (Real.exp_ne_zero _) (mul_ne_zero (mul_ne_zero (by norm_num) hB0.ne') hD0.ne'),
-    Real.log_exp,Real.log_mul (mul_ne_zero (by norm_num) hB0.ne') hD0.ne',
-    Real.log_mul (by norm_num) hB0.ne',Real.log_one,show (64:ℝ)=2^6 by norm_num,Real.log_pow]
-  norm_num
-  change 6*Real.log (2:ℝ)+Real.log B+Real.log ((D:ℝ)+1) ≤ 64*L
-  have he : Real.log B=L-1 := by dsimp [L]; ring
-  linarith only [hLogD,hlogL,hL,he,log_two_coarse.2]
-
-/-- Quantitative prime-cyclic assembly, conditional only on the boosted
-AP and Chang results from the already formalized APAP project. The phase
-radius has deliberately generous constants to ease the circle conversion. -/
-theorem global_fourfold_phase_bohr (hAP : BoostedDifferenceSmoothing) (hRank : HalfSpectrumRank)
-    {p : ℕ} [NeZero p] (E : ZMod p→ℂ) (h0 : E 0=1)
-    (ha : ∀ x y, E (x+y)=E x*E y) (hc : ∀ x, conj (E x)=E (-x))
-    (hunit : ∀ x, ‖E x‖=1) (hprim : ∀ k, E k=1→k=0)
-    (A : Finset (ZMod p)) (hA : A.Nonempty) :
-    ∃ S : Finset (ZMod p), (S.card:ℝ) ≤ (2:ℝ)^38*(logDensity A)^4 ∧
-      ∀ t, (∀ s∈S, ‖E (s*t)-1‖ ≤ Real.exp (-(64*logDensity A))) →
-        ∃ a∈A, ∃ b∈A, ∃ c∈A, ∃ d∈A, a+c-b-d=t := by
-  let B := (p:ℝ)/(A.card:ℝ)
-  let L := logDensity A
-  have hp : 0 < (p:ℝ) := by exact_mod_cast NeZero.pos p
-  have hAc : 0 < (A.card:ℝ) := by exact_mod_cast Finset.card_pos.mpr hA
-  have hB : 1 ≤ B := by
-    apply (le_div_iff₀ hAc).2
-    rw [one_mul]
-    have h := Finset.card_le_univ A
-    rw [ZMod.card] at h
-    exact_mod_cast h
-  have hL : 1 ≤ L := by change 1 ≤ 1+Real.log B; linarith only [Real.log_nonneg hB]
-  obtain ⟨m,hm,hmL,hmTail⟩ := short_power_budget B hB
-  change (m:ℝ) ≤ 9*L at hmL
-  obtain ⟨T,hT,hTmass,hTnear⟩ := hAP p A hA m hm
-  obtain ⟨S,hS,hSpan⟩ := hRank p E h0 ha hc hunit hprim T hT
-  have hTc : 0 < (T.card:ℝ) := by exact_mod_cast Finset.card_pos.mpr hT
-  have hLogT : Real.log ((p:ℝ)/(T.card:ℝ)) ≤ (2:ℝ)^26*L^4 := by
-    have hl := Real.log_le_log (Real.exp_pos _) hTmass
-    rw [Real.log_exp,div_eq_mul_inv,Real.log_mul hTc.ne' (inv_ne_zero hp.ne'),Real.log_inv] at hl
-    rw [div_eq_mul_inv,Real.log_mul hp.ne' (inv_ne_zero hTc.ne'),Real.log_inv]
-    change -2^19*L^2*(m:ℝ)^2 ≤ Real.log (T.card:ℝ)-Real.log (p:ℝ) at hl
-    have hms := pow_le_pow_left₀ (Nat.cast_nonneg m : (0:ℝ) ≤ m) hmL 2
-    have hms' := mul_le_mul_of_nonneg_left hms
-      (mul_nonneg (pow_nonneg (by norm_num : (0:ℝ) ≤ 2) 19) (sq_nonneg L))
-    norm_num at hl hms' ⊢
-    have hL4 := pow_nonneg (show 0 ≤ L by linarith only [hL]) 4
-    nlinarith only [hl,hms',hL4]
-  have hL4 : 1 ≤ L^4 := by simpa only [one_pow] using pow_le_pow_left₀ zero_le_one hL 4
-  have hS' : (S.card:ℝ) ≤ (2:ℝ)^38*L^4 := by
-    norm_num at hLogT ⊢
-    nlinarith only [hS,hLogT,hL4]
-  refine ⟨S,hS',fun t ht => ?_⟩
-  let r := 1/(64*B*((S.card:ℝ)+1))
-  have hB0 := zero_lt_one.trans_le hB
-  have hSplus : 0 < (S.card:ℝ)+1 := by
-    have h := Nat.cast_nonneg (α := ℝ) S.card
-    linarith only [h]
-  have hr : 0 ≤ r := div_nonneg (by norm_num) (mul_nonneg (mul_nonneg (by norm_num) hB0.le) hSplus.le)
-  have hrad : Real.exp (-(64*L)) ≤ r := rank_and_radius_budget B hB S.card hS'
-  have hi : ((S.card:ℝ)*r)*B ≤ 1/64 := by
-    have hD : 0 < 64*B*((S.card:ℝ)+1) := mul_pos (mul_pos (by norm_num) hB0) hSplus
-    dsimp [r]
-    have he : (S.card:ℝ)*(1/(64*B*((S.card:ℝ)+1)))*B =
-        ((S.card:ℝ)*B)/(64*B*((S.card:ℝ)+1)) := by ring
-    rw [he]
-    apply (div_le_iff₀ hD).2
-    linarith only [hB0.le]
-  have hBudget : 2*(1/8:ℝ)+((S.card:ℝ)*r+2*(1/2:ℝ)^m)*B < 1 := by
-    rw [add_mul]
-    linarith only [hi,hmTail]
-  exact span_window_in_fourfold_difference E h0 ha hc hunit hprim A T S hA m (1/8) r hr
-    hTnear hSpan hBudget t (fun s hs => (ht s hs).trans hrad)
-
-
 end Event142AlmostPeriodicBohr
 
-/- Local proof component: CyclicCharacter. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -1080,7 +953,7 @@ lemma conj_char_eq {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
 end Event142AnchoredTransport
 
 
-/- Local proof component: Circle. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -1088,8 +961,7 @@ namespace Event142AlmostPeriodicBohr
 
 open Event142AnchoredTransport (cycleChar norm_character cycleChar_primitive conj_char_eq)
 
-/-- Coarse globally valid phase proximity, with a centered representative and
-no need for any additional trigonometric module or π arithmetic. -/
+
 theorem circle_character_gap (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
     (u : AddCircle (1:ℝ)) :
@@ -1126,39 +998,16 @@ theorem circle_character_gap (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     rw [hz] at hsmall
     linarith only [h,hsmall]
 
-/-- Circle-norm Bohr form ready for both the original local Freiman step and
-relative skew chart. Analytic inputs are the two APAP-port propositions. -/
-theorem global_fourfold_circle_bohr (hAP : BoostedDifferenceSmoothing) (hRank : HalfSpectrumRank)
-    {p : ℕ} [NeZero p] (χ : AddChar (AddCircle (1:ℝ)) ℂ)
-    (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
-    (A : Finset (ZMod p)) (hA : A.Nonempty) :
-    ∃ S : Finset (ZMod p), (S.card:ℝ) ≤ (2:ℝ)^38*(logDensity A)^4 ∧
-      ∀ t, (∀ s∈S, ‖ZMod.toAddCircle (s*t)‖ ≤ Real.exp (-(64*logDensity A))/(4*Real.pi)) →
-        ∃ a∈A, ∃ b∈A, ∃ c∈A, ∃ d∈A, a+c-b-d=t := by
-  let E : AddChar (ZMod p) ℂ := cycleChar χ
-  have hE (k : ZMod p) : ‖E k‖=1 := norm_character χ hχ (ZMod.toAddCircle k)
-  obtain ⟨S,hS,hgoal⟩ := global_fourfold_phase_bohr hAP hRank E E.map_zero_eq_one
-      E.map_add_eq_mul (conj_char_eq E hE) hE
-      (fun _ hz => cycleChar_primitive χ hχ hz) A hA
-  refine ⟨S,hS,?_⟩
-  intro t ht
-  apply hgoal
-  intro s hs
-  have h := circle_character_gap χ hχ (ZMod.toAddCircle (s*t))
-  have h4 : 0 < 4*Real.pi := mul_pos (by norm_num) Real.pi_pos
-  exact h.trans (by rw [mul_comm]; exact (le_div_iff₀ h4).1 (ht s hs))
-
 
 end Event142AlmostPeriodicBohr
 
-/- Local proof component: RieszRank. -/
+
 
 open scoped BigOperators
 
 namespace Event142ThinChang
 
-/-- Fixed amplitude 1/4: the logarithmic argument needs neither cosh nor
-a quantitative Rudin L^p theorem. -/
+
 theorem log_riesz_lower (y : ℝ) (hy : |y| ≤ 1) :
     y/4-1/12 ≤ Real.log (1+y/4) := by
   have hyb := abs_le.mp hy
@@ -1178,9 +1027,7 @@ theorem log_riesz_lower (y : ℝ) (hy : |y| ≤ 1) :
     simpa [sq_abs] using h
   nlinarith only [hsq,hyb.1]
 
-/-- Mathlib's randomisation supplies exactly the last hypothesis for a
-dissociated set. This recovers the half-spectrum rank without APAP's
-Rudin, compact Fourier, high-moment or convolution infrastructure. -/
+
 theorem fixed_half_riesz_rank {G J : Type*} [Fintype G] (A : Finset G)
     (hA : A.Nonempty) (S : Finset J) (r : J→G→ℝ)
     (hpoint : ∀ j∈S, ∀ x, |r j x| ≤ 1)
@@ -1244,7 +1091,7 @@ theorem fixed_half_riesz_rank {G J : Type*} [Fintype G] (A : Finset G)
 
 end Event142ThinChang
 
-/- Local proof component: GreedyRiesz. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -1324,8 +1171,7 @@ lemma moment_insert {p : ℕ} [NeZero p] (E w : ZMod p→ℂ)
   simp only [sub_eq_add_neg,ha] at *
   ring
 
-/-- Off-support vanishing for an arbitrary frequency set; dissociation is
-not required. This will allow a greedy basis without its whole theory. -/
+
 theorem moment_vanish_off_span {p : ℕ} [NeZero p] (E w : ZMod p→ℂ)
     (h0 : E 0=1) (ha : ∀ x y,E (x+y)=E x*E y)
     (hc : ∀ x, conj (E x)=E (-x)) (hprim : ∀ k,E k=1→k=0)
@@ -1382,7 +1228,7 @@ theorem greedy_exact_riesz_basis {p : ℕ} [NeZero p] (E w : ZMod p→ℂ)
 
 end Event142ThinChang
 
-/- Local proof component: HalfNative. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -1404,8 +1250,7 @@ lemma phase_align (z : ℂ) : (conj z/(‖z‖:ℂ))*z=(‖z‖:ℂ) := by
     rw [mul_comm (conj z) z,Complex.mul_conj]
     simp only [Complex.normSq_eq_norm_sq,pow_two,Complex.ofReal_mul]
 
-/-- Mathlib-only analytic route for the half-spectrum rank, based on a
-greedy exact-mass Riesz product. No APAP or AddCombi theorem is assumed. -/
+
 theorem half_spectrum_native_at {p : ℕ} [NeZero p] (E : ZMod p→ℂ)
     (h0 : E 0=1) (ha : ∀ x y, E (x+y)=E x*E y) (hc : ∀ x, conj (E x)=E (-x))
     (hunit : ∀ x, ‖E x‖=1) (hprim : ∀ k, E k=1→k=0)
@@ -1449,23 +1294,9 @@ theorem half_spectrum_native_at {p : ℕ} [NeZero p] (E : ZMod p→ℂ)
   have hRank := fixed_half_riesz_rank A hA S r hb halign hmass
   simpa only [ZMod.card] using hRank
 
-theorem half_spectrum_native : HalfSpectrumRank := by
-  intro p hp E h0 ha hc hunit hprim A hA
-  obtain ⟨S,hRank,hSpan⟩ := half_spectrum_native_at E h0 ha hc hunit hprim A hA
-  refine ⟨S,?_,hSpan⟩
-  have hAc : 0 < (A.card:ℝ) := by exact_mod_cast Finset.card_pos.mpr hA
-  have hU : (A.card:ℝ) ≤ p := by
-    have hh := Finset.card_le_univ A
-    rw [ZMod.card] at hh
-    exact_mod_cast hh
-  have hlog : 0 ≤ Real.log ((p:ℝ)/(A.card:ℝ)) :=
-    Real.log_nonneg ((le_div_iff₀ hAc).2 (by simpa only [one_mul] using hU))
-  linarith only [hRank,hlog]
-
-
 end Event142ThinChang
 
-/- Local proof component: OneAnalyticInput. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -1473,9 +1304,7 @@ namespace Event142ThinChang
 
 open Event142AlmostPeriodicBohr
 
-/-- Exact smallest source-shaped remaining analytic interface for this
-route: one scalar smoothing witness with density and a Fourier-tail
-budget. It does not assert Bohr structure or any solution. -/
+
 def SingleScaleScalarBoosted : Prop :=
   ∀ (p : ℕ) [NeZero p] (A : Finset (ZMod p)), A.Nonempty →
     ∃ (m : ℕ) (T : Finset (ZMod p)), T.Nonempty ∧
@@ -1483,52 +1312,6 @@ def SingleScaleScalarBoosted : Prop :=
       (2*(1/2:ℝ)^m)*((p:ℝ)/(A.card:ℝ)) ≤ 1/8 ∧
       ∀ t, ‖differencePacket A t-smoothIter T (differencePacket A) m t‖ ≤ 1/8
 
-/-- The previously audited APAP boosted theorem already gives the weaker,
-single-scale proposition. This uses no external declaration itself. -/
-theorem original_boosted_to_single_scale (hAP : BoostedDifferenceSmoothing) :
-    SingleScaleScalarBoosted := by
-  intro p hp A hA
-  let B := (p:ℝ)/(A.card:ℝ)
-  let L := logDensity A
-  have hp0 : 0 < (p:ℝ) := by exact_mod_cast NeZero.pos p
-  have hA0 : 0 < (A.card:ℝ) := by exact_mod_cast Finset.card_pos.mpr hA
-  have hB : 1 ≤ B := by
-    apply (le_div_iff₀ hA0).2
-    rw [one_mul]
-    have h := Finset.card_le_univ A
-    rw [ZMod.card] at h
-    exact_mod_cast h
-  have hL : 1 ≤ L := by change 1 ≤ 1+Real.log B; linarith only [Real.log_nonneg hB]
-  obtain ⟨m,hm,hmL,hmTail⟩ := short_power_budget B hB
-  change (m:ℝ) ≤ 9*L at hmL
-  obtain ⟨T,hT,hTmass,hTnear⟩ := hAP p A hA m hm
-  refine ⟨m,T,hT,?_,hmTail,hTnear⟩
-  have hTc : 0 < (T.card:ℝ) := by exact_mod_cast Finset.card_pos.mpr hT
-  have hl := Real.log_le_log (Real.exp_pos _) hTmass
-  rw [Real.log_exp,div_eq_mul_inv,Real.log_mul hTc.ne' (inv_ne_zero hp0.ne'),Real.log_inv] at hl
-  rw [div_eq_mul_inv,Real.log_mul hp0.ne' (inv_ne_zero hTc.ne'),Real.log_inv]
-  change -2^19*L^2*(m:ℝ)^2 ≤ Real.log (T.card:ℝ)-Real.log (p:ℝ) at hl
-  have hms := pow_le_pow_left₀ (Nat.cast_nonneg m : (0:ℝ) ≤ m) hmL 2
-  have hms' := mul_le_mul_of_nonneg_left hms
-      (mul_nonneg (pow_nonneg (by norm_num : (0:ℝ) ≤ 2) 19) (sq_nonneg L))
-  have h45 : L^4 ≤ L^5 := by
-    rw [show 5=4+1 by decide,pow_add,pow_one]
-    exact le_mul_of_one_le_right (by linarith only [sq_nonneg (L^2)] : 0 ≤ L^4) hL
-  norm_num at hl hms' ⊢
-  change Real.log (p:ℝ) ≤ 4294967296*L^5+Real.log (T.card:ℝ)
-  have hz : 0 ≤ L^4 := pow_nonneg (by linarith only [hL]) _
-  nlinarith only [hl,hms',h45,hz]
-
-/-- The complete old quantitative containment output now needs only
-one analytic hypothesis. The half-spectrum argument is discharged natively. -/
-theorem global_circle_from_one_analytic_input (hAP : BoostedDifferenceSmoothing)
-    {p : ℕ} [NeZero p] (χ : AddChar (AddCircle (1:ℝ)) ℂ)
-    (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
-    (A : Finset (ZMod p)) (hA : A.Nonempty) :
-    ∃ S : Finset (ZMod p), (S.card:ℝ) ≤ (2:ℝ)^38*(logDensity A)^4 ∧
-      ∀ t, (∀ s∈S, ‖ZMod.toAddCircle (s*t)‖ ≤ Real.exp (-(64*logDensity A))/(4*Real.pi)) →
-        ∃ a∈A, ∃ b∈A, ∃ c∈A, ∃ d∈A, a+c-b-d=t :=
-  global_fourfold_circle_bohr hAP half_spectrum_native χ hχ A hA
 
 lemma rank_and_radius_budget_single_scale (B : ℝ) (hB : 1 ≤ B) (D : ℕ)
     (hD : (D:ℝ) ≤ (2:ℝ)^37*(1+Real.log B)^5) :
@@ -1633,9 +1416,7 @@ theorem global_fourfold_circle_bohr_single_scale (hAP : SingleScaleScalarBoosted
   have h4 : 0 < 4*Real.pi := mul_pos (by norm_num) Real.pi_pos
   exact h.trans (by rw [mul_comm]; exact (le_div_iff₀ h4).1 (ht s hs))
 
-/-- Explicit quantitative specialization for a dense subset of any
-finite chart of known mass, with an arbitrary parent Bohr window
-preserved by the frequency union. -/
+
 theorem relative_fourfold_circle_bohr_single_scale (hAP : SingleScaleScalarBoosted)
     {p : ℕ} [NeZero p] (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
@@ -1691,15 +1472,13 @@ theorem relative_fourfold_circle_bohr_single_scale (hAP : SingleScaleScalarBoost
 
 end Event142ThinChang
 
-/- Local proof component: FiniteSampling. -/
+
 
 open scoped BigOperators
 
 namespace Event142ThinSampling
 
-/-- A finite substitute for quotient-orbit language. Any family of
-positive-length tuples has a base and a translate cluster with the
-sharp factor |G|^(k-1). No sampling/probability assumptions. -/
+
 theorem tuple_translate_cluster {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     (k : ℕ) (Good : Finset (Fin (k+1)→G)) (hGood : Good.Nonempty) :
     ∃ (u : Fin (k+1)→G) (T : Finset G), u∈Good ∧ 0∈T ∧
@@ -1758,8 +1537,7 @@ theorem tuple_translate_cluster {G : Type*} [AddCommGroup G] [Fintype G] [Decida
     rw [heq]
     exact hw'.1
 
-/-- Markov testing over a prescribed finite host: no Hölder, rpow or
-normalized Lp formalism is needed. -/
+
 theorem test_average_from_even_moment {G : Type*} [Fintype G] (S : Finset G)
     (hS : S.Nonempty) (e : G→ℝ) (unit : ∀ x, |e x| ≤ 1)
     (m : ℕ) (η P : ℝ) (hη : 0 < η)
@@ -1809,13 +1587,13 @@ theorem test_average_from_even_moment {G : Type*} [Fintype G] (S : Finset G)
 
 end Event142ThinSampling
 
-/- Local proof component: MomentFactor. -/
+
 
 open scoped BigOperators
 
 namespace Event142ThinSampling
 
-/-- Split the finite sum over independent sample coordinates into a product of moments. -/
+
 theorem product_sample_moment {J I X : Type*} [Fintype J] [DecidableEq J]
     [Fintype I] [Fintype X] (φ : I→J) (z : X→ℝ) :
     (∑ u : J→X, ∏ i : I, z (u (φ i))) =
@@ -1838,8 +1616,7 @@ theorem singleton_sample_moment {J I X : Type*} [Fintype J] [DecidableEq J]
   apply Finset.prod_eq_zero (Finset.mem_univ j)
   simpa only [hj,pow_one] using hz
 
-/-- Native even-moment bound leaving only the count of control maps
-with no singleton fibers; no integration or RCLike constants. -/
+
 theorem even_sample_moment_bound {J X : Type*} [Fintype J] [DecidableEq J] [Fintype X]
     (z : X→ℝ) (hz : ∑ x : X, z x=0) (hu : ∀ x, |z x| ≤ 1) (n : ℕ) :
     (∑ u : J→X, |∑ j : J, z (u j)|^(2*n)) ≤
@@ -1931,8 +1708,7 @@ theorem nonsingleton_control_count {J : Type*} [Fintype J] [DecidableEq J]
     rw [e.injective.extend_apply]
   · exact (Finset.card_image_le).trans (by simp [U,X])
 
-/-- Full raw uniform finite even-moment bound. In the application,
-divide by sample count to the 2n-th power and by the number of tuples. -/
+
 theorem scalar_even_sample_moment {J X : Type*} [Fintype J] [DecidableEq J] [Fintype X]
     (j₀ : J) (z : X→ℝ) (hz : ∑ x : X, z x=0) (hu : ∀ x, |z x| ≤ 1) (n : ℕ) :
     (∑ u : J→X, |∑ j : J, z (u j)|^(2*n)) ≤
@@ -1944,7 +1720,7 @@ theorem scalar_even_sample_moment {J X : Type*} [Fintype J] [DecidableEq J] [Fin
 
 end Event142ThinSampling
 
-/- Local proof component: SampleGlue. -/
+
 
 open scoped BigOperators
 
@@ -1998,8 +1774,7 @@ theorem scalar_mean_error_moment {I X : Type*} [Fintype I] [DecidableEq I] [None
     rw [← pow_mul,← pow_mul,Nat.mul_comm 2 n]]
   field_simp [pow_ne_zero n hi.ne']
 
-/-- Half of a finite population lie below a positive threshold whenever
-the overall nonnegative total is at most half the size times that threshold. -/
+
 theorem half_good_from_total {U : Type*} [Fintype U] (e : U→ℝ) (he : ∀ u, 0 ≤ e u)
     (z : ℝ) (hz : 0 < z) (ht : (∑ u, e u) ≤ (Fintype.card U:ℝ)*z/2) :
     Fintype.card U ≤ 2*(Finset.univ.filter (fun u => e u ≤ z)).card := by
@@ -2050,7 +1825,7 @@ theorem many_good_samples {I X G : Type*} [Fintype I] [DecidableEq I] [Nonempty 
 
 end Event142ThinSampling
 
-/- Local proof component: SampleOrbit. -/
+
 
 open scoped BigOperators
 
@@ -2191,7 +1966,7 @@ theorem sampled_double_mean_shift (A : Finset G) (hA : A.Nonempty) (g : G→ℝ)
 
 end Event142ThinSampling
 
-/- Local proof component: ScalarBudget. -/
+
 
 open scoped BigOperators
 
@@ -2319,7 +2094,7 @@ theorem sampled_log_density {p a t k : ℕ} (hp : 0 < p) (ha : 0 < a) (ht : 0 < 
 
 end Event142ThinSampling
 
-/- Local proof component: ScalarSmoothing. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -2406,8 +2181,7 @@ theorem singleScale_scalar_boosted_native : Event142ThinChang.SingleScaleScalarB
     intro t
     exact (smoothIter_telescope T hT (differencePacket A) ε hsh m t).trans hsmooth
 
-/-- Unconditional Bohr containment from the finite moment and native
-half-spectrum route. No axiom/hypothesis for APAP or Chang. -/
+
 theorem global_fourfold_circle_bohr_native {p : ℕ} [NeZero p]
     (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
@@ -2417,8 +2191,7 @@ theorem global_fourfold_circle_bohr_native {p : ℕ} [NeZero p]
         ∃ a∈A, ∃ b∈A, ∃ c∈A, ∃ d∈A, a+c-b-d=t :=
   Event142ThinChang.global_fourfold_circle_bohr_single_scale singleScale_scalar_boosted_native χ hχ A hA
 
-/-- Unconditional relative fourfold containment for a chart of explicit
-ambient mass. Its output is independently reusable in the U³ pipeline. -/
+
 theorem relative_fourfold_circle_bohr_native {p : ℕ} [NeZero p]
     (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
@@ -2438,7 +2211,7 @@ theorem relative_fourfold_circle_bohr_native {p : ℕ} [NeZero p]
 
 end Event142ThinSampling
 
-/- Local proof component: Separator. -/
+
 
 open scoped BigOperators
 
@@ -2449,8 +2222,7 @@ lemma prime_nonzero_unit {p : ℕ} [Fact p.Prime] (v : ZMod p) (hv : v≠0) : Is
     (Fact.out : p.Prime).coprime_iff_not_dvd]
   exact Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero fun h => hv ((ZMod.val_eq_zero v).mp h)) (ZMod.val_lt v)
 
-/-- One dilation simultaneously avoids the same finite collection of short
-residues at every nonzero element of V. -/
+
 theorem dilation_avoids {p : ℕ} [Fact p.Prime] (V D : Finset (ZMod p)) (hV : 0∉V)
     (hsmall : V.card*D.card < p-1) :
     ∃ s : ZMod p, s≠0 ∧ ∀ v∈V, s*v∉D := by
@@ -2485,7 +2257,7 @@ theorem dilation_avoids {p : ℕ} [Fact p.Prime] (V D : Finset (ZMod p)) (hV : 0
   exact hs'.2 (Finset.mem_biUnion.mpr ⟨v,hv,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hvD⟩⟩)
 
 
-/-- The nonzero integer casts of centered width q, with card at most 2q. -/
+
 def centeredNonzero (p q : ℕ) : Finset (ZMod p) :=
   ((Finset.range q).image fun i => ((i+1:ℕ):ZMod p)) ∪
     ((Finset.range q).image fun i => -((i+1:ℕ):ZMod p))
@@ -2524,7 +2296,7 @@ lemma centeredNonzero_mem (p q : ℕ) (z : ℤ) (hz : z≠0) (hq : z.natAbs ≤ 
     have hh := congrArg (fun t : ℤ => (t:ZMod p)) he
     simpa only [Int.cast_neg,Int.cast_natCast] using hh
 
-/-- Prime separator with a tunable short representative, no circle objects. -/
+
 theorem one_dilation_short {p : ℕ} [Fact p.Prime] (V : Finset (ZMod p)) (hV : 0∉V) :
     ∃ s : ZMod p, s≠0 ∧ ∀ v∈V, ∀ z : ℤ,
       2*(V.card+1)*z.natAbs < p → (z:ZMod p) ≠ s*v := by
@@ -2566,13 +2338,13 @@ theorem one_dilation_short {p : ℕ} [Fact p.Prime] (V : Finset (ZMod p)) (hV : 
 
 end Event142PrimeFreiman
 
-/- Local proof component: Refine. -/
+
 
 open scoped BigOperators
 
 namespace Event142PrimeFreiman
 
-/-- All differences of two length-k sums. Repetition is permitted. -/
+
 def diffs {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     (k : ℕ) (Γ : Finset G) : Finset G :=
   (Finset.univ.filter fun a : (Fin k→G) × (Fin k→G) =>
@@ -2614,7 +2386,7 @@ theorem sub_mem_diffs_double {G : Type*} [AddCommGroup G] [Fintype G] [Decidable
     simp only [Fin.append_left,Fin.append_right]
     abel
 
-/-- The list of genuinely nonzero vertical defects. -/
+
 def defects {p : ℕ} [NeZero p] (k : ℕ) (Γ : Finset (ZMod p × ZMod p)) : Finset (ZMod p) :=
   Finset.univ.filter fun v => v≠0 ∧ (0,v)∈diffs k Γ
 
@@ -2622,7 +2394,7 @@ lemma mem_defects {p : ℕ} [NeZero p] (k : ℕ) (Γ : Finset (ZMod p × ZMod p)
     v∈defects k Γ ↔ v≠0 ∧ (0,v)∈diffs k Γ := by
   simp [defects]
 
-/-- One shelf has at least the average occupancy, without division or rounding. -/
+
 theorem max_color_fiber {G : Type*} (Γ : Finset G) (Q : ℕ) (hQ : 0 < Q)
     (c : G→ℕ) (hc : ∀ x∈Γ,c x < Q) :
     ∃ j < Q, Γ.card ≤ Q*(Γ.filter (fun x => c x=j)).card := by
@@ -2637,7 +2409,7 @@ theorem max_color_fiber {G : Type*} (Γ : Finset G) (Q : ℕ) (hQ : 0 < Q)
     _ ≤ ∑ _z ∈ Finset.range Q,A j := Finset.sum_le_sum hbig
     _ = _ := by simp
 
-/-- Integer diameter of a common floor-grid bin. -/
+
 lemma same_bin_pair (p Q a b : ℕ) (hp : 0 < p) (h : (Q*a)/p=(Q*b)/p) :
     ((Q:ℤ)*((a:ℤ)-(b:ℤ))).natAbs ≤ p-1 := by
   have ha := Nat.div_add_mod (Q*a) p
@@ -2654,7 +2426,7 @@ lemma same_bin_pair (p Q a b : ℕ) (hp : 0 < p) (h : (Q*a)/p=(Q*b)/p) :
   have hb' := Nat.mod_lt (Q*b) hp
   omega
 
-/-- A single bin traps any eight-minus-eight label sum in a short integer cast. -/
+
 lemma same_bin_short {p : ℕ} [NeZero p] (s : ZMod p) (m : ℕ)
     (a b : Fin 8→ZMod p) (h : ∀ i,
       (16*(m+1)*(s*a i).val)/p = (16*(m+1)*(s*b i).val)/p) :
@@ -2688,8 +2460,7 @@ lemma same_bin_short {p : ℕ} [NeZero p] (s : ZMod p) (m : ℕ)
   · simp only [z,d,Int.cast_sum,Int.cast_sub,Int.cast_natCast,ZMod.natCast_zmod_val,
       mul_sub,Finset.mul_sum,Finset.sum_sub_distrib]
 
-/-- Prime-cyclic form of the Green–Tao refinement, with just one integer
-shelf and exact loss 16 times the size of the full vertical defect fiber. -/
+
 theorem refine_graph_defect {p : ℕ} [Fact p.Prime] (Γ : Finset (ZMod p × ZMod p)) :
     ∃ Γ'⊆Γ, Γ.card ≤ 16*((defects 8 Γ).card+1)*Γ'.card ∧
       Set.InjOn Prod.fst (↑(diffs 4 Γ') : Set (ZMod p × ZMod p)) := by
@@ -2728,7 +2499,7 @@ theorem refine_graph_defect {p : ℕ} [Fact p.Prime] (Γ : Finset (ZMod p × ZMo
   rw [hsum] at hcast
   exact hs _ hbad z hz hcast
 
-/-- Exact 9-minus-8 covering set. -/
+
 def extended {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] (Γ : Finset G) : Finset G :=
   Γ.biUnion fun x => (diffs 8 Γ).image (fun h => x+h)
 
@@ -2762,7 +2533,7 @@ theorem vertical_fiber_card {p : ℕ} [NeZero p] (Γ : Finset (ZMod p × ZMod p)
     simp only [Prod.snd_add,hg] at hv
     exact Prod.ext hg (add_left_cancel hv)
 
-/-- Fully finite prime refinement: |Γ'| ≥ |Γ|² / (16 |9Γ−8Γ|). -/
+
 theorem prime_freiman_refinement {p : ℕ} [Fact p.Prime] (Γ : Finset (ZMod p × ZMod p))
     (hn : Γ.Nonempty) (hgraph : Set.InjOn Prod.fst (↑Γ : Set (ZMod p × ZMod p))) :
     ∃ Γ'⊆Γ, Γ.card^2 ≤ 16*(extended Γ).card*Γ'.card ∧
@@ -2780,7 +2551,7 @@ theorem prime_freiman_refinement {p : ℕ} [Fact p.Prime] (Γ : Finset (ZMod p �
 
 end Event142PrimeFreiman
 
-/- Local proof component: GraphLift. -/
+
 
 open scoped BigOperators
 
@@ -2907,7 +2678,7 @@ end
 
 end Event142PrimeFreiman
 
-/- Local proof component: BohrGraphRows. -/
+
 
 open scoped BigOperators
 
@@ -2940,9 +2711,7 @@ lemma rowWindow_sub {p : ℕ} [NeZero p] (F : Finset (ZMod p)) {r s : ℝ} {x y 
   rw [mul_sub,map_sub]
   exact (norm_sub_le _ _).trans (add_le_add ((mem_rowWindow F r x).mp hx f hf) ((mem_rowWindow F s y).mp hy f hf))
 
-/-- A.2, given a refined derivative graph: assemble native fourfold Bohr
-containment and a polynomial-density ambient overlap. No relative Plünnecke
-input for the anchoring step. Score can be the actual derivative modulus. -/
+
 theorem actual_graph_to_local_row_mass {p : ℕ} [NeZero p]
     (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
@@ -3002,7 +2771,7 @@ theorem actual_graph_to_local_row_mass {p : ℕ} [NeZero p]
 
 end Event142PrimeFreiman
 
-/- Local proof component: CubeMoment. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -3106,7 +2875,7 @@ theorem finiteSignal_fourth_real {p : ℕ} [NeZero p] (E : ZMod p→ℂ)
   simp only [Complex.norm_real,Real.norm_eq_abs,sq_abs]
   rw [realAuto_square_sum]
 
-/-- Exact raw cube normalization (no Gowers API or formal inverse theorem). -/
+
 theorem cubic_through_derivatives {p : ℕ} [NeZero p] (E : ZMod p→ℂ)
     (ha : ∀ x y, E (x+y)=E x*E y) (h0 : E 0=1)
     (hc : ∀ x, conj (E x)=E (-x)) (hp : ∀ k, E k=1→k=0) (f : ZMod p→ℝ) :
@@ -3141,8 +2910,7 @@ noncomputable def rawCube {p : ℕ} [NeZero p] (f : ZMod p→ℝ) : ℝ :=
 def derivativeRow {p : ℕ} [NeZero p] (E : ZMod p→ℂ) (f : ZMod p→ℝ) (h k : ZMod p) : ℂ :=
   ∑ x : ZMod p,(f x:ℂ)*(f (x+h):ℂ)*E (-(k*x))
 
-/-- Direct raw registry cube premise to a genuine derivative graph:
-every retained edge biases the actual derivative and energy is polynomial. -/
+
 theorem actual_cube_selects_graph {p : ℕ} [NeZero p]
     (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
@@ -3209,14 +2977,13 @@ theorem actual_cube_selects_graph {p : ℕ} [NeZero p]
 
 end Event142PrimeFreiman
 
-/- Local proof component: PopularSkewRows. -/
+
 
 open scoped BigOperators ComplexConjugate
 
 namespace Event142PrimeFreiman
 
-/-- The second Cauchy–Schwarz step of the local symmetry argument,
-including the hot-row selection and its explicit squared loss. -/
+
 theorem popular_difference_rows {G : Type*} [Sub G]
     (B : Finset G) (hB : B.Nonempty) (a : G→ℂ) (ha : ∀ x∈B, ‖a x‖ ≤ 1)
     (Φ : G→G→ℂ) (hΦ : ∀ x∈B, ∀ y∈B, ∀ z∈B, Φ x y*conj (Φ x z)=Φ x (y-z))
@@ -3311,15 +3078,14 @@ theorem popular_difference_rows {G : Type*} [Sub G]
 
 end Event142PrimeFreiman
 
-/- Local proof component: GraphBSGFrontier. -/
+
 
 open scoped BigOperators
 
 namespace Event142PrimeFreiman
 open Event142AnchoredTransport (cycleChar)
 
-/-- The only remaining small-growth input in the A.2 chain:
-a polynomial-energy BSG–Plünnecke corollary, independent of f. -/
+
 def PrimeGraphBSGGrowth : Prop :=
   ∃ q : ℕ, 1 ≤ q ∧
     ∀ (p : ℕ) [Fact p.Prime] (Γ : Finset (ZMod p×ZMod p)),
@@ -3383,75 +3149,10 @@ theorem actual_cube_to_refined_graph (hBSG : PrimeGraphBSGGrowth) :
     exact (not_le_of_gt hp0) hΓ₂card
   exact ⟨Γ₂,hne₂,hInj.mono (hΓ₂.trans hΓ₁),hProj,hΓ₂card,fun a ha => hBias a (hΓ₁ (hΓ₂ ha))⟩
 
-/-- A.2 complete from the sole BSG/growth input, with exact chart rank,
-radius, anchor and an absolute lower bound in terms of an inner window. -/
-theorem linearized_actual_rows_from_growth (hBSG : PrimeGraphBSGGrowth) :
-    ∃ q : ℕ, 1 ≤ q ∧
-      ∀ (p : ℕ) [Fact p.Prime] (χ : AddChar (AddCircle (1:ℝ)) ℂ),
-        (∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ))) →
-        ∀ (f : ZMod p→ℝ), (∀ x, |f x| ≤ 1) →
-          ∀ δ : ℝ, 0 < δ → δ ≤ 1 → (p:ℝ)^4*δ^8 ≤ rawCube f →
-            let Q : ℝ := 16*(16/δ^32)^(3*q)
-            ∃ (F : Finset (ZMod p)) (r : ℝ) (L : ZMod p→ZMod p) (a₀ ν : ZMod p),
-              (F.card:ℝ) ≤ (2:ℝ)^37*(1+Real.log Q)^5 ∧
-              Real.exp (-(64*(1+Real.log Q)))/(4*Real.pi) ≤ r ∧
-              (∀ x∈rowWindow F r, ∀ y∈rowWindow F r, x+y∈rowWindow F r → L (x+y)=L x+L y) ∧
-              δ^4/(2*Q)*(p:ℝ)*((rowWindow F (r/8)).card:ℝ) ≤
-                ∑ h∈rowWindow F (r/4), ‖derivativeRow (cycleChar χ) f (a₀+h) (ν+L h)‖ := by
-  classical
-  obtain ⟨q,hq,h⟩ := actual_cube_to_refined_graph hBSG
-  refine ⟨q,hq,?_⟩
-  intro p hp χ hχ f hf δ hδ hδ1 hcube Q
-  obtain ⟨Γ,hΓ,hg,hg4,hcard,hscore⟩ := h p χ hχ f hf δ hδ hδ1 hcube
-  let H := Γ.image Prod.fst
-  let P := Event142AlmostPeriodicBohr.logDensity H
-  let r := Real.exp (-(64*P))/(4*Real.pi)
-  have hp0 : 0 < (p:ℝ) := by exact_mod_cast (Fact.out : p.Prime).pos
-  have hHpos : 0 < (H.card:ℝ) := by exact_mod_cast Finset.card_pos.mpr (hΓ.image Prod.fst)
-  have hHQ : (p:ℝ) ≤ Q*(H.card:ℝ) := by
-    have he : H.card=Γ.card := Finset.card_image_of_injOn hg
-    rwa [he]
-  have hQ : 0 < Q := by
-    by_contra h
-    exact (not_le_of_gt (hp0.trans_le hHQ)) (mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt h) hHpos.le)
-  have hPH : P ≤ 1+Real.log Q := by
-    have h1 : (p:ℝ)/(H.card:ℝ) ≤ Q := (div_le_iff₀ hHpos).2 hHQ
-    have hh := Real.log_le_log (div_pos hp0 hHpos) h1
-    dsimp [P,Event142AlmostPeriodicBohr.logDensity]
-    linarith only [hh]
-  have hP0 : 0 ≤ P := by
-    have hcard : H.card ≤ p := by simpa only [ZMod.card] using Finset.card_le_univ H
-    have h1 : 1 ≤ (p:ℝ)/(H.card:ℝ) := (le_div_iff₀ hHpos).2
-      (by simpa only [one_mul] using (show (H.card:ℝ) ≤ p by exact_mod_cast hcard))
-    have h2 := Real.log_nonneg h1
-    dsimp [P,Event142AlmostPeriodicBohr.logDensity]
-    linarith only [h2]
-  obtain ⟨F,L,a₀,ν,hF,_,hadd,hrows⟩ :=
-    actual_graph_to_local_row_mass χ hχ Γ hΓ hg4
-      (fun a k => ‖derivativeRow (cycleChar χ) f a k‖) (fun _ _ => norm_nonneg _)
-      (δ^4*(p:ℝ)/2) (div_nonneg (mul_nonneg (pow_nonneg hδ.le _) hp0.le) (by norm_num)) hscore
-  refine ⟨F,r,L,a₀,ν,?_,?_,hadd,?_⟩
-  · exact hF.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hP0 hPH 5) (by norm_num))
-  · apply div_le_div_of_nonneg_right _ (mul_nonneg (by norm_num) Real.pi_pos.le)
-    apply Real.exp_le_exp.mpr
-    linarith only [hPH]
-  · let M := ((rowWindow F (r/8)).card:ℝ)
-    have hM : 0 ≤ M := Nat.cast_nonneg _
-    have hRatio : (p:ℝ)/Q ≤ (H.card:ℝ) := (div_le_iff₀ hQ).2 (by
-      simpa only [mul_comm (H.card:ℝ)] using hHQ)
-    have hl := mul_le_mul_of_nonneg_right hRatio hM
-    have hδ4 : 0 ≤ δ^4/2 := div_nonneg (pow_nonneg hδ.le _) (by norm_num)
-    change δ^4/(2*Q)*(p:ℝ)*M ≤ _
-    refine le_trans ?_ hrows
-    calc
-      δ^4/(2*Q)*(p:ℝ)*M = (δ^4/2)*((p:ℝ)/Q*M) := by ring
-      _ ≤ (δ^4/2)*((H.card:ℝ)*M) := mul_le_mul_of_nonneg_left hl hδ4
-      _ = δ^4*(p:ℝ)/2*((H.card:ℝ)*M/(p:ℝ)) := by field_simp [hp0.ne']
-
 
 end Event142PrimeFreiman
 
-/- Local proof component: ClosedStrip. -/
+
 
 open scoped BigOperators
 
@@ -3563,7 +3264,7 @@ lemma card_boundary_closed {p : ℕ} [Fact p.Prime] (s : ZMod p) (hs : s≠0) (r
       ‖ZMod.toAddCircle (s*x)‖ ≤ r)).card:ℝ) ≤ (L.card:ℝ)+(R.card:ℝ) := by exact_mod_cast h
   nlinarith only [hL,hR,h2]
 
-/-- No regularity of the radius is needed for this absolute boundary estimate. -/
+
 theorem translated_rowWindow_boundary {p : ℕ} [Fact p.Prime] (F : Finset (ZMod p))
     (r u : ℝ) (hr : 0 < r) (hu : 0 ≤ u) (t : ZMod p)
     (ht : ∀ s ∈ F, ‖ZMod.toAddCircle (s*t)‖ ≤ u) :
@@ -3660,8 +3361,7 @@ lemma norm_same_box {p : ℕ} [Fact p.Prime] (x y s : ZMod p) (M : ℕ) (hM : 2 
     (by simpa using hab.le.trans half)]
   exact hab
 
-/-- Translate each coordinate-grid fiber by a representative. All differences land
-inside the *same* original Bohr set, giving a lower bound with no regularity. -/
+
 lemma rowWindow_card_grid {p : ℕ} [Fact p.Prime] (F : Finset (ZMod p)) (r : ℝ) (M : ℕ)
     (hM : 2 ≤ M) (hr : 1/(M:ℝ) ≤ r) :
     p ≤ M^F.card * (rowWindow F r).card := by
@@ -3700,7 +3400,7 @@ lemma rowWindow_card_grid {p : ℕ} [Fact p.Prime] (F : Finset (ZMod p)) (r : �
 
 end Event142PrimeFreiman
 
-/- Local proof component: ThinSkewMean. -/
+
 
 open scoped BigOperators
 
@@ -3732,8 +3432,7 @@ lemma norm_translate_error {G : Type*} [AddCommGroup G] [DecidableEq G]
     (norm_sum_le _ _).trans <| by simpa using (Finset.sum_le_sum (s := B\C) (fun x _ => hw x))
   exact (norm_sub_le _ _).trans (by linarith only [hc',hb'])
 
-/-- A large local character mean plus small translation defect forces the
-phase increment close to 1, without a uniform symmetry input. -/
+
 theorem increment_from_local_mean {G K : Type*}
     [AddCommGroup G] [DecidableEq G] [AddCommGroup K]
     (E : AddChar K ℂ) (hE : ∀ x, ‖E x‖=1) (B : Finset G) (t : G)
@@ -3775,13 +3474,6 @@ theorem doubled_skew_increment_from_mean {p : ℕ} [NeZero p]
   intro x hx
   rw [skew_add_left M x t z (hM x hx),mul_add]
 
-/-- Exact factor-two removal, on any domain where the half direction and its
-double are admitted. This is how one uses the doubled skew conclusion. -/
-lemma undouble_skew_at_lift {p : ℕ} [NeZero p] (M : ZMod p→ZMod p)
-    (s t z : ZMod p) (ht : t=s+s) (hM : M (s+s)=M s+M s) :
-    skew M t z = 2*skew M s z := by
-  rw [ht,skew_add_left M s s z hM]
-  ring
 
 lemma char_defect_add {K : Type*} [AddCommGroup K] (E : AddChar K ℂ)
     (hE : ∀ t, ‖E t‖=1) (x y : K) :
@@ -3806,39 +3498,13 @@ lemma skew_add_right {p : ℕ} [NeZero p] (M : ZMod p→ZMod p) (s x y : ZMod p)
   rw [hM]
   ring
 
-/-- The finite part of symmetrization after relative Bogolyubov: four popular
-skew rows control the undoubled skew at a passed half-shift. -/
-theorem skew_on_double_difference {p : ℕ} [NeZero p]
-    (E : AddChar (ZMod p) ℂ) (hE : ∀ x, ‖E x‖=1)
-    (M : ZMod p→ZMod p) (s t a b c d z : ZMod p)
-    (ht : t=s+s) (hz : z=a+b-c-d)
-    (hs : M (s+s)=M s+M s) (hab : M (a+b)=M a+M b)
-    (hcd : M (c+d)=M c+M d) (hzM : M (z+(c+d))=M z+M (c+d))
-    (ε : ℝ)
-    (ha : ‖E (2*skew M s a)-1‖ ≤ ε) (hb : ‖E (2*skew M s b)-1‖ ≤ ε)
-    (hc : ‖E (2*skew M s c)-1‖ ≤ ε) (hd : ‖E (2*skew M s d)-1‖ ≤ ε) :
-    ‖E (skew M t z)-1‖ ≤ 4*ε := by
-  have he : z+(c+d)=a+b := by rw [hz]; abel
-  have hrow := skew_add_right M s z (c+d) hzM
-  rw [he,skew_add_right M s a b hab,skew_add_right M s c d hcd] at hrow
-  have hf : skew M t z =
-      (2*skew M s a + 2*skew M s b) + -((2*skew M s c)+(2*skew M s d)) := by
-    rw [undouble_skew_at_lift M s t z ht hs]
-    linear_combination -2*hrow
-  rw [hf]
-  have hab' := (char_defect_add E hE (2*skew M s a) (2*skew M s b)).trans (add_le_add ha hb)
-  have hcd' := (char_defect_add E hE (2*skew M s c) (2*skew M s d)).trans (add_le_add hc hd)
-  have hh := char_defect_add E hE (2*skew M s a+2*skew M s b)
-    (-(2*skew M s c+2*skew M s d))
-  rw [char_defect_neg E hE] at hh
-  linarith only [hh,hab',hcd']
 
 end Event142AnchoredTransport
 
 
 
 
-/- Local proof component: PostPopularSkew. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -3886,9 +3552,7 @@ lemma fourfold_skew_doubled {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
   rw [char_defect_neg E hE] at hh
   linarith only [hh,hab',hcd']
 
-/-- The second coordinate, not the small test coordinate, is doubled here.
-The old frequencies are additionally retained to keep the test coordinate
-in the already-chosen narrow window. -/
+
 theorem post_popular_common_skew {p : ℕ} [Fact p.Prime] (h2 : (2:ZMod p)≠0)
     (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
@@ -4008,7 +3672,7 @@ theorem post_popular_common_skew {p : ℕ} [Fact p.Prime] (h2 : (2:ZMod p)≠0)
 
 end Event142PrimeFreiman
 
-/- Local proof component: SkewScale. -/
+
 
 open scoped BigOperators
 
@@ -4069,8 +3733,7 @@ lemma rowWindow_mass_inv {p : ℕ} [NeZero p] (B : Finset (ZMod p)) (P : ℝ)
   have h := mul_le_mul_of_nonneg_left hB (Real.exp_pos (-(2*P^2))).le
   rwa [← mul_assoc,← Real.exp_add,neg_add_cancel,Real.exp_zero,one_mul] at h
 
-/-- Choose the thin testing radius using only the old chart size and the
-already-fixed error budget. The later rank/radius do not enter the bound. -/
+
 lemma choose_thin_skew_radius {p : ℕ} [Fact p.Prime] (F : Finset (ZMod p))
     (r P E γ ε : ℝ) (hP : 2 ≤ P) (hE : 0 ≤ E) (hF : (F.card:ℝ) ≤ P)
     (hr : Real.exp (-P) ≤ r) (hγ : Real.exp (-P) ≤ γ) (hε : Real.exp (-E) ≤ ε)
@@ -4146,8 +3809,7 @@ lemma two_ne_zero_of_log_large {p : ℕ} [Fact p.Prime] (hp : 1 < Real.log (p:�
   have hval : (2:ZMod p).val=2 := ZMod.val_ofNat_of_lt hlt
   simp [h] at hval
 
-/-- The explicit terminal A.4 angular tolerance from the earlier derivative
-host. This is chosen before the later common Bohr chart. -/
+
 lemma early_host_skew_tolerance {p : ℕ} [NeZero p] (H : Finset (ZMod p)) (P β : ℝ)
     (hP : 2 ≤ P) (hβ : Real.exp (-P) ≤ β)
     (hH : (p:ℝ) ≤ Real.exp (2*P^2)*(H.card:ℝ)) :
@@ -4173,16 +3835,14 @@ lemma early_host_skew_tolerance {p : ℕ} [NeZero p] (H : Finset (ZMod p)) (P β
 
 end Event142PrimeFreiman
 
-/- Local proof component: QuantitativePostPopular. -/
+
 
 open scoped BigOperators
 
 namespace Event142PrimeFreiman
 open Event142AnchoredTransport
 
-/-- Complete post-popular-row symmetry step with explicit noncircular
-bounds. P is measured before constructing the new common window, and
-E is the already fixed angular error exponent. -/
+
 theorem quantitative_post_popular_skew {p : ℕ} [Fact p.Prime]
     (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
@@ -4220,7 +3880,7 @@ theorem quantitative_post_popular_skew {p : ℕ} [Fact p.Prime]
 
 end Event142PrimeFreiman
 
-/- Local proof component: Fourier. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -4312,7 +3972,7 @@ theorem convolution_scaled {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
   rw [← Finset.sum_mul,← Finset.mul_sum]
   simp only [fourier,neg_mul]
 
-/-- Exact L2 loss for the terminal linear extraction (counting normalization). -/
+
 theorem convolution_controls_by_fourier {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
     (he : ∀ z, E z = 1 → z=0) (hN : ∀ x, ‖E x‖=1)
     (u v w : ZMod p → ℂ) (M : ℝ) (hM : 0 ≤ M) (hct : ∀ k, ‖fourier E w k‖ ≤ M) :
@@ -4357,7 +4017,7 @@ end Event142AnchoredTransport
 
 
 
-/- Local proof component: Transport. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -4368,8 +4028,7 @@ def diagonal {p : ℕ} (M : ZMod p → ZMod p) (x : ZMod p) : ZMod p := M x*x
 def locallyAdditive {p : ℕ} (Ω : Set (ZMod p)) (M : ZMod p → ZMod p) : Prop :=
   ∀ x y, x∈Ω → y∈Ω → x+y∈Ω → M (x+y)=M x+M y
 
-/-- On an anchored domain, linearity of M supplies quadraticity of the diagonal
-without imposing a symmetric bilinear form as an extra hypothesis. -/
+
 theorem diagonal_anchored {p : ℕ} [NeZero p] (Ω : Set (ZMod p)) (M : ZMod p → ZMod p)
     (hM : locallyAdditive Ω M) (y z : ZMod p)
     (h0 : z∈Ω) (h1 : z+z∈Ω) (h2 : y∈Ω) (h3 : y+z∈Ω) (h4 : y+z+z∈Ω) :
@@ -4413,8 +4072,7 @@ lemma fourier_of_mask_phase {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
   rw [Finset.sum_ite_mem,Finset.univ_inter]
   simp only [E.map_add_eq_mul,mul_assoc]
 
-/-- Last (already symmetrized) extraction step of the localized quadratic argument.
-A common Q is supplied by the definitional diagonal, not by an analytic inverse assumption. -/
+
 theorem symmetric_packet_pointwise_support {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
     (he : ∀ z, E z=1 → z=0) (hE : ∀ z, ‖E z‖=1)
     (M : ZMod p→ZMod p) (H B C : Finset (ZMod p)) (u v w : ZMod p→ℂ)
@@ -4454,19 +4112,6 @@ theorem symmetric_packet_pointwise_support {p : ℕ} [NeZero p] (E : AddChar (ZM
   apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
   exact Real.sqrt_le_sqrt (mul_le_mul hUb hVb (Finset.sum_nonneg fun _ _ => sq_nonneg _) (Nat.cast_nonneg H.card))
 
-theorem symmetric_packet_pointwise {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
-    (he : ∀ z, E z=1 → z=0) (hE : ∀ z, ‖E z‖=1)
-    (M : ZMod p→ZMod p) (H B : Finset (ZMod p)) (u v w : ZMod p→ℂ)
-    (hM : ∀ h∈H, ∀ x∈B, M (h+x)=M h+M x)
-    (hu : ∀ h∈H, ‖u h‖ ≤ 1) (hv : ∀ t, ‖v t‖ ≤ 1) :
-    ∃ k : ZMod p,
-      ‖∑ h ∈ H, ∑ x ∈ B, u h*v (h+x)*w x*E (-(M h*x+M x*h))‖ ≤
-        Real.sqrt ((H.card:ℝ)*(p:ℝ)) * ‖∑ x ∈ B, w x*E (diagonal M x+k*x)‖ := by
-  simpa only [Finset.card_univ,ZMod.card] using
-    symmetric_packet_pointwise_support E he hE M H B Finset.univ u v w
-      (fun _ _ _ _ => Finset.mem_univ _) hM hu hv
-
-/-- Weighted skew error, before any summation in the base point. -/
 theorem skew_error_pointwise {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
     (hE : ∀ z, ‖E z‖=1) (M : ZMod p→ZMod p) (H B : Finset (ZMod p))
     (u v w : ZMod p→ℂ) :
@@ -4501,112 +4146,6 @@ theorem skew_error_pointwise {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
   rw [he]
   simp only [norm_mul,B₂,hE,one_mul,le_refl]
 
-set_option maxHeartbeats 2000000 in
-/-- A localized twisted packet plus weighted skew control produces exactly the local
-Fourier correlation of an integrated diagonal. All sums have counting normalization. -/
-theorem extract_terminal_packet {p : ℕ} [NeZero p] (χ : AddChar (AddCircle (1:ℝ)) ℂ)
-    (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
-    (Ω : Set (ZMod p)) (M : ZMod p→ZMod p) (hM : locallyAdditive Ω M)
-    (H B : Finset (ZMod p)) (hH : H.Nonempty)
-    (hHΩ : (H:Set (ZMod p)) ⊆ Ω) (hBΩ : (B:Set (ZMod p)) ⊆ Ω)
-    (hplus : ∀ h∈H, ∀ x∈B, h+x∈Ω)
-    (u v : ZMod p→ZMod p→ℂ) (f : ZMod p→ℂ)
-    (hu : ∀ a h, h∈H → ‖u a h‖ ≤ 1) (hv : ∀ a t, ‖v a t‖ ≤ 1)
-    (L b : ℝ) (hL : 0 < L) (hbudget : (p:ℝ) ≤ L^2*(H.card:ℝ))
-    (hb : b*(p:ℝ)*(H.card:ℝ)*(B.card:ℝ) ≤
-      ∑ a : ZMod p, ‖∑ h∈H, ∑ x∈B,
-        u a h*v a (h+x)*f (a+x)*cycleChar χ (-(2*M h*x))‖)
-    (hskew : (∑ a : ZMod p, ∑ h∈H, ∑ x∈B,
-      ‖u a h*v a (h+x)*f (a+x)‖*‖cycleChar χ (M x*h-M h*x)-1‖) ≤
-        b*(p:ℝ)*(H.card:ℝ)*(B.card:ℝ)/2) :
-    ∃ ξ : ZMod p→ZMod p,
-      (b/(2*L))*(p:ℝ)*(B.card:ℝ) ≤
-        ∑ a : ZMod p, ‖∑ x ∈ B, f (a+x)*
-          χ (ZMod.toAddCircle (diagonal M x)+ZMod.toAddCircle (ξ a*x))‖ := by
-  classical
-  let E : AddChar (ZMod p) ℂ := cycleChar χ
-  have hE (x : ZMod p) : ‖E x‖=1 := norm_character χ hχ (ZMod.toAddCircle x)
-  have he : ∀ z : ZMod p, E z=1 → z=0 := fun _ hz => cycleChar_primitive χ hχ hz
-  have hdiag (h : ZMod p) (hh : h∈H) (x : ZMod p) (hx : x∈B) :
-      M (h+x)=M h+M x := hM h x (hHΩ hh) (hBΩ hx) (hplus h hh x hx)
-  have hchosen (a : ZMod p) : ∃ k : ZMod p,
-      ‖∑ h∈H, ∑ x∈B, u a h*v a (h+x)*f (a+x)*E (-(M h*x+M x*h))‖ ≤
-        Real.sqrt ((H.card:ℝ)*(p:ℝ))*‖∑ x∈B, f (a+x)*E (diagonal M x+k*x)‖ :=
-    symmetric_packet_pointwise E he hE M H B (u a) (v a) (fun x => f (a+x)) hdiag (hu a) (hv a)
-  choose ξ hξ using hchosen
-  refine ⟨ξ,?_⟩
-  let W := ∑ a : ZMod p, ‖∑ x∈B, f (a+x)*E (diagonal M x+ξ a*x)‖
-  have hp : 0 < (p:ℝ) := by exact_mod_cast (NeZero.pos p)
-  have hc : 0 < (H.card:ℝ) := by exact_mod_cast Finset.card_pos.mpr hH
-  have hroot : Real.sqrt ((H.card:ℝ)*(p:ℝ)) ≤ L*(H.card:ℝ) := by
-    apply (sq_le_sq₀ (Real.sqrt_nonneg _) (mul_nonneg hL.le hc.le)).1
-    rw [Real.sq_sqrt (mul_nonneg hc.le hp.le),mul_pow]
-    nlinarith only [mul_le_mul_of_nonneg_left hbudget hc.le]
-  have hRow (a : ZMod p) :
-      ‖∑ h∈H, ∑ x∈B, u a h*v a (h+x)*f (a+x)*E (-(2*M h*x))‖ ≤
-        L*(H.card:ℝ)*‖∑ x∈B, f (a+x)*E (diagonal M x+ξ a*x)‖+
-          ∑ h∈H, ∑ x∈B, ‖u a h*v a (h+x)*f (a+x)‖*‖E (M x*h-M h*x)-1‖ := by
-    refine (skew_error_pointwise E hE M H B (u a) (v a) (fun x => f (a+x))).trans ?_
-    exact add_le_add ((hξ a).trans (mul_le_mul_of_nonneg_right hroot (norm_nonneg _))) le_rfl
-  have hall := Finset.sum_le_sum (fun a (_ : a∈Finset.univ) => hRow a)
-  rw [Finset.sum_add_distrib,← Finset.mul_sum] at hall
-  have hb' := hb.trans hall
-  simp only [← map_add]
-  change (b/(2*L))*(p:ℝ)*(B.card:ℝ) ≤ W
-  · apply le_of_mul_le_mul_left _ (mul_pos hL hc)
-    have heq : (L*(H.card:ℝ))*((b/(2*L))*(p:ℝ)*(B.card:ℝ)) =
-      b*(p:ℝ)*(H.card:ℝ)*(B.card:ℝ)/2 := by
-      field_simp [hL.ne']
-    rw [heq]
-    linarith only [hb',hskew]
-
-set_option maxHeartbeats 2000000 in
-/-- Direct quantitative extraction from the symmetrized packet displayed in
-Leng A.4. There is no separate unsymmetrized-packet assumption in this version. -/
-theorem extract_symmetric_packet {p : ℕ} [NeZero p] (χ : AddChar (AddCircle (1:ℝ)) ℂ)
-    (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
-    (M : ZMod p→ZMod p) (H B C : Finset (ZMod p)) (hH : H.Nonempty)
-    (hC : ∀ h∈H, ∀ x∈B, h+x∈C)
-    (hM : ∀ h∈H, ∀ x∈B, M (h+x)=M h+M x)
-    (u v : ZMod p→ZMod p→ℂ) (f : ZMod p→ℂ)
-    (hu : ∀ a h, h∈H → ‖u a h‖ ≤ 1) (hv : ∀ a t, ‖v a t‖ ≤ 1)
-    (L b : ℝ) (hL : 0 < L) (hbudget : (C.card:ℝ) ≤ L^2*(H.card:ℝ))
-    (hb : b*(p:ℝ)*(H.card:ℝ)*(B.card:ℝ) ≤
-      ∑ a : ZMod p, ‖∑ h∈H, ∑ x∈B,
-        u a h*v a (h+x)*f (a+x)*cycleChar χ (-(M h*x+M x*h))‖) :
-    ∃ ξ : ZMod p→ZMod p,
-      (b/L)*(p:ℝ)*(B.card:ℝ) ≤
-        ∑ a : ZMod p, ‖∑ x ∈ B, f (a+x)*
-          χ (ZMod.toAddCircle (diagonal M x)+ZMod.toAddCircle (ξ a*x))‖ := by
-  classical
-  let E : AddChar (ZMod p) ℂ := cycleChar χ
-  have hE (x : ZMod p) : ‖E x‖=1 := norm_character χ hχ (ZMod.toAddCircle x)
-  have he : ∀ z : ZMod p, E z=1 → z=0 := fun _ hz => cycleChar_primitive χ hχ hz
-  have hchosen (a : ZMod p) : ∃ k : ZMod p,
-      ‖∑ h∈H, ∑ x∈B, u a h*v a (h+x)*f (a+x)*E (-(M h*x+M x*h))‖ ≤
-        Real.sqrt ((H.card:ℝ)*(C.card:ℝ))*‖∑ x∈B, f (a+x)*E (diagonal M x+k*x)‖ :=
-    symmetric_packet_pointwise_support E he hE M H B C (u a) (v a) (fun x => f (a+x))
-      hC hM (hu a) (hv a)
-  choose ξ hξ using hchosen
-  refine ⟨ξ,?_⟩
-  have hc : 0 < (H.card:ℝ) := by exact_mod_cast Finset.card_pos.mpr hH
-  have hroot : Real.sqrt ((H.card:ℝ)*(C.card:ℝ)) ≤ L*(H.card:ℝ) := by
-    apply (sq_le_sq₀ (Real.sqrt_nonneg _) (mul_nonneg hL.le hc.le)).1
-    rw [Real.sq_sqrt (mul_nonneg hc.le (Nat.cast_nonneg _)),mul_pow]
-    nlinarith only [mul_le_mul_of_nonneg_left hbudget hc.le]
-  have hrow (a : ZMod p) := (hξ a).trans (mul_le_mul_of_nonneg_right hroot (norm_nonneg _))
-  have hall := Finset.sum_le_sum (fun a (_ : a∈Finset.univ) => hrow a)
-  rw [← Finset.mul_sum] at hall
-  simp only [← map_add]
-  change (b/L)*(p:ℝ)*(B.card:ℝ) ≤
-    ∑ a : ZMod p, ‖∑ x ∈ B, f (a+x)*E (diagonal M x+ξ a*x)‖
-  apply le_of_mul_le_mul_left _ (mul_pos hL hc)
-  have hh : (L*(H.card:ℝ))*((b/L)*(p:ℝ)*(B.card:ℝ)) =
-      b*(p:ℝ)*(H.card:ℝ)*(B.card:ℝ) := by
-    field_simp [hL.ne']
-  rw [hh]
-  exact hb.trans hall
-
 end Event142AnchoredTransport
 
 
@@ -4614,7 +4153,7 @@ end Event142AnchoredTransport
 
 
 
-/- Local proof component: Anchor. -/
+
 
 open scoped BigOperators
 
@@ -4882,7 +4421,7 @@ theorem anchor_quantitative {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ)
 end Event142AnchoredTransport
 
 
-/- Local proof component: Alternating. -/
+
 
 open scoped BigOperators ComplexConjugate
 
@@ -5141,7 +4680,7 @@ theorem exists_alternating_packet {p : ℕ} [NeZero p] (E : AddChar (ZMod p) ℂ
 end Event142AnchoredTransport
 
 
-/- Local proof component: FiniteBohr. -/
+
 
 open scoped BigOperators
 
@@ -5257,7 +4796,7 @@ lemma card_boundary {p : ℕ} [Fact p.Prime] (s : ZMod p) (hs : s≠0) (r u : �
       ‖ZMod.toAddCircle (s*x)‖ < r)).card:ℝ) ≤ (L.card:ℝ)+(R.card:ℝ) := by exact_mod_cast h
   nlinarith only [hL,hR,h2]
 
-/-- No regularity of the radius is needed for this absolute boundary estimate. -/
+
 theorem translated_bohr_boundary {p : ℕ} [Fact p.Prime] (F : Finset (ZMod p))
     (r u : ℝ) (hr : 0 < r) (hu : 0 ≤ u) (t : ZMod p)
     (ht : ∀ s ∈ F, ‖ZMod.toAddCircle (s*t)‖ < u) :
@@ -5353,8 +4892,7 @@ lemma norm_same_box {p : ℕ} [Fact p.Prime] (x y s : ZMod p) (M : ℕ) (hM : 2 
     (by simpa using hab.le.trans half)]
   exact hab
 
-/-- Translate each coordinate-grid fiber by a representative. All differences land
-inside the *same* original Bohr set, giving a lower bound with no regularity. -/
+
 lemma bohr_card_grid {p : ℕ} [Fact p.Prime] (F : Finset (ZMod p)) (r : ℝ) (M : ℕ)
     (hM : 2 ≤ M) (hr : 1/(M:ℝ) ≤ r) :
     p ≤ M^F.card * (bohr F r).card := by
@@ -5389,8 +4927,7 @@ lemma bohr_card_grid {p : ℕ} [Fact p.Prime] (F : Finset (ZMod p)) (r : ℝ) (M
   simpa only [ZMod.card, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin,
     Fintype.card_coe] using hf
 
-/-- The exact symmetric-difference requirement in the analytic Bohr packet follows
-from elementary strip counting and grid mass, on the original radius. -/
+
 theorem bohr_stable_at_original_radius {p : ℕ} [Fact p.Prime]
     (F : Finset (ZMod p)) (r u b : ℝ) (M : ℕ) (t : ZMod p)
     (hr : 0 < r) (hu : 0 ≤ u) (hb : 0 < b) (hM : 2 ≤ M) (hrM : 1/(M:ℝ) ≤ r)
@@ -5425,18 +4962,6 @@ theorem bohr_stable_at_original_radius {p : ℕ} [Fact p.Prime]
   have hh := (mul_le_mul_of_nonneg_left hbd hm.le).trans hraw
   linarith only [hh,hpB]
 
-lemma mem_bohr_sum_doubled {p : ℕ} [NeZero p] (F : Finset (ZMod p))
-    {r u : ℝ} (hu : u ≤ r) {x t : ZMod p}
-    (hx : x ∈ bohr F r) (ht : t ∈ bohr F u) : x+t ∈ bohr F (2*r) := by
-  classical
-  simp only [bohr, Finset.mem_filter, Finset.mem_univ, true_and] at hx ht ⊢
-  intro s hs
-  rw [mul_add, map_add]
-  exact (norm_add_le _ _).trans_lt (by linarith only [hx s hs, ht s hs, hu])
-
-/-- Explicit quantitative interface: starting from any Bohr packet of radius and bias
-at least exp(-P) and rank at most P, the exact stability and short-step budgets follow
-on the original Bohr set at cost D >= 16 P^3. -/
 theorem choose_original_radius_width {p : ℕ} [Fact p.Prime]
     (F : Finset (ZMod p)) (r b P D : ℝ)
     (hP : 2 ≤ P) (hd : (F.card:ℝ) ≤ P)
@@ -5640,7 +5165,7 @@ end Event142BohrRegularityFree
 
 
 
-/- Local proof component: LiteralRaw. -/
+
 
 open scoped BigOperators
 
@@ -5648,8 +5173,7 @@ open scoped BigOperators
 
 namespace Event142BohrRegularityFree
 
-/-- The true remaining analytic content: a correlated phase on its own arbitrary
-Bohr set, with quasipoly rank/radius/bias parameters. No regularity and no phase extension. -/
+
 def RawBohrInverse : Prop := by
   classical
   exact ∃ (A : ℝ) (K : ℕ), 2 ≤ A ∧ 1 ≤ K ∧
@@ -5743,7 +5267,7 @@ theorem regularity_free_to_literal_child (hRaw : RawBohrInverse) :
   have hmassT : (b/2)*(p:ℝ)*(T.card:ℝ) ≤ ∑ a : ZMod p, ‖∑ x ∈ T, w a x‖ := by
     have hn : 0 ≤ b*(p:ℝ)*(T.card:ℝ) := by positivity
     nlinarith only [hmass1,hps,hpb,hn]
-  -- The literal target defines its own filtration; these definitional equalities are exact.
+  
   refine ⟨F,r-u,u,b/2,Q,ξ,hu,by linarith only [hur2],hu8,by positivity,
     by linarith only [hb1],hbudget,hblow,?_,?_,hmassT⟩
   · intro y z hz hz2 hy hy1 hy2
@@ -5761,15 +5285,14 @@ end Event142BohrRegularityFree
 
 
 
-/- Local proof component: SymmetryAssembly. -/
+
 
 open scoped BigOperators ComplexConjugate
 
 namespace Event142PrimeFreiman
 open Event142AnchoredTransport
 
-/-- A.3, from the genuine anchored derivative packet to one common chart.
-Old-host correlation selects the angular error before any shrinking. -/
+
 theorem quantitative_symmetry_from_global_packet {p : ℕ} [Fact p.Prime]
     (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
@@ -5928,7 +5451,7 @@ theorem quantitative_symmetry_from_global_packet {p : ℕ} [Fact p.Prime]
 
 end Event142PrimeFreiman
 
-/- Local proof component: SymmetryTerminal. -/
+
 
 open scoped BigOperators
 
@@ -5940,8 +5463,7 @@ noncomputable def terminalChartBudget (P₀ : ℝ) : ℝ :=
   2*P+(2:ℝ)^37*(3*P^2)^5+(200*P^2+5*P₀^2+|Real.log (4*Real.pi)|)+P₀+2
 
 set_option maxHeartbeats 800000 in
-/-- A.3 and A.4 together. The local derivative graph slope is L; unlike in
-the large-cube inverse problem it is already supplied on the outer chart. -/
+
 theorem local_quadratic_from_linearized_rows {p : ℕ} [Fact p.Prime]
     (χ : AddChar (AddCircle (1:ℝ)) ℂ)
     (hχ : ∀ x : ℝ, χ (x : AddCircle (1:ℝ)) = Complex.exp (2*Real.pi*Complex.I*(x:ℂ)))
@@ -6087,15 +5609,14 @@ theorem local_quadratic_from_linearized_rows {p : ℕ} [Fact p.Prime]
 
 end Event142PrimeFreiman
 
-/- Local proof component: GraphBoundedRows. -/
+
 
 open scoped BigOperators
 
 namespace Event142PrimeFreiman
 open Event142AnchoredTransport (cycleChar)
 
-/-- A.2 complete from the sole BSG/growth input, with exact chart rank,
-radius, anchor and an absolute lower bound in terms of an inner window. -/
+
 theorem linearized_actual_rows_from_growth_bounded (hBSG : PrimeGraphBSGGrowth) :
     ∃ q : ℕ, 1 ≤ q ∧
       ∀ (p : ℕ) [Fact p.Prime] (χ : AddChar (AddCircle (1:ℝ)) ℂ),
@@ -6165,7 +5686,7 @@ theorem linearized_actual_rows_from_growth_bounded (hBSG : PrimeGraphBSGGrowth) 
 
 end Event142PrimeFreiman
 
-/- Local proof component: ClosedInverse. -/
+
 
 open scoped BigOperators
 
@@ -6181,9 +5702,7 @@ noncomputable def preSymmetryBudget (Q δ : ℝ) : ℝ :=
   X+2*X^2+|Real.log (2*Q)|+4*|Real.log δ|+2
 
 set_option maxHeartbeats 1000000 in
-/-- Full finite inverse assembly on a closed Bohr chart, from the sole
-polynomial BSG/growth input. The logs may be replaced by a coarse power
-budget without changing the underlying phase. -/
+
 theorem closed_local_inverse_from_growth (hBSG : PrimeGraphBSGGrowth) :
     ∃ q : ℕ, 1 ≤ q ∧
       ∀ (p : ℕ) [Fact p.Prime] (χ : AddChar (AddCircle (1:ℝ)) ℂ),
@@ -6296,7 +5815,7 @@ theorem closed_local_inverse_from_growth (hBSG : PrimeGraphBSGGrowth) :
 
 end Event142PrimeFreiman
 
-/- Local proof component: StrictWindowShift. -/
+
 
 open scoped BigOperators
 
@@ -6304,8 +5823,7 @@ namespace Event142PrimeFreiman
 open Event142AnchoredTransport
 open Event142BohrRegularityFree (bohr)
 
-/-- A finite closed chart equals the strict chart at the next occurring
-coordinate threshold. The chart itself and every correlation are unchanged. -/
+
 theorem rowWindow_equals_strict {p : ℕ} [NeZero p] (F : Finset (ZMod p)) (r : ℝ) :
     ∃ r' : ℝ, r < r' ∧ rowWindow F r=bohr F r' := by
   classical
@@ -6335,9 +5853,7 @@ theorem rowWindow_equals_strict {p : ℕ} [NeZero p] (F : Finset (ZMod p)) (r : 
     exact hU ⟨c,Finset.mem_filter.mpr ⟨hc',hh⟩⟩
 
 set_option maxHeartbeats 600000 in
-/-- The BSG-only finite assembly matches the exact strict-window shape of
-RawBohrInverse. The only remaining venue adapter is a uniform one-variable
-power bound for the explicit P₀ and P expressions. -/
+
 theorem strict_local_inverse_from_growth (hBSG : PrimeGraphBSGGrowth) :
     ∃ q : ℕ, 1 ≤ q ∧
       ∀ (p : ℕ) [Fact p.Prime] (χ : AddChar (AddCircle (1:ℝ)) ℂ),
@@ -6366,7 +5882,7 @@ theorem strict_local_inverse_from_growth (hBSG : PrimeGraphBSGGrowth) :
 
 end Event142PrimeFreiman
 
-/- Local proof component: FrontierPacking. -/
+
 
 open scoped BigOperators
 
@@ -6567,22 +6083,9 @@ theorem literal_H1_from_growth (hBSG : PrimeGraphBSGGrowth) :
 
 end Event142PrimeFreiman
 
-/- Local proof component: BSGFromExact. -/
 
-/-!
-# Explicit symmetric Balog–Szemerédi–Gowers for the registry H3
 
-The energy-to-popular-differences argument counts ordered quadruples as stated
-by H3. Dependent random choice (as in the Fox–Sudakov approach) produces a
-large set in which any two vertices have many four-edge paths. The four edge
-differences encode the path and label the endpoint difference.
 
-For prior formalizations of Balog–Szemerédi–Gowers with different constants,
-see Adam McKenna's mathlib-only development:
-https://github.com/mysticflounder/lean-formalizations/blob/main/lean/LeanFormalizations/Combinatorics/Additive/BalogSzemerediGowers.lean
-The code below is an independent implementation of the explicit bound required
-by this registry statement.
--/
 
 namespace Event142BSG
 open Finset
@@ -6764,8 +6267,7 @@ private theorem bad_deg_sum (A W : Finset X) (e : X → X → Prop) (θ : ℝ) :
   norm_cast
   simp only [badPairs,badNbr,card_filter,sum_product]
 
-/-- One-step dependent random choice. The graph has the same finite vertex
-set on both sides, but no symmetry of the edge predicate is needed. -/
+
 theorem drc (A : Finset X) (hA : A.Nonempty) (e : X → X → Prop)
     (δ : ℝ) (hδ : 0 < δ)
     (hedge : δ*(A.card:ℝ)^2 ≤ ((edgePairs A e).card : ℝ)) :
@@ -7007,8 +6509,7 @@ namespace Event142BSG
 open Finset
 variable {G : Type} [AddCommGroup G] [DecidableEq G]
 
-/-- Standalone interface extracted from the previously checked H3 artifact.
-The original finite proof is unchanged; no registry assumptions are used. -/
+
 theorem symmetric_ordinary_fourfold (A : Finset G) (c : ℝ) (hA : A.Nonempty)
     (hc : 0 < c) (hEnergy : c*(A.card:ℝ)^3 ≤
        (((A ×ˢ A) ×ˢ (A ×ˢ A)).filter (fun q => q.1.1+q.1.2=q.2.1+q.2.2)).card) :
@@ -7020,14 +6521,13 @@ theorem symmetric_ordinary_fourfold (A : Finset G) (c : ℝ) (hA : A.Nonempty)
 
 end Event142BSG
 
-/- Local proof component: BSGGrowthProof. -/
+
 
 open scoped BigOperators Pointwise
 
 namespace Event142PrimeFreiman
 
-/-- Exact reassociation of the finite energy count needed by the
-pre-existing symmetric BSG proof. -/
+
 lemma additiveQuadruples_card_as_pairs {G : Type*} [Fintype G] [DecidableEq G]
     [AddCommMonoid G] (A : Finset G) :
     (additiveQuadruples A).card =
@@ -7114,9 +6614,7 @@ lemma real_pluennecke_diff_bound {G : Type*} [AddCommGroup G] [DecidableEq G]
   push_cast at h'
   exact h'
 
-/-- Instantiate the single remaining theorem of the #52284 route.
-The H3 argument is reused as an ordinary theorem, and the higher
-difference growth is the Mathlib Plünnecke–Ruzsa inequality. -/
+
 theorem prime_graph_bsg_growth_native : PrimeGraphBSGGrowth := by
   refine ⟨578,by decide,?_⟩
   intro p hp A hgraph K hK hEnergy

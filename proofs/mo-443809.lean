@@ -1,31 +1,21 @@
 import OMAStatements.S_mo_443809
 import Mathlib
 
--- Counterexample: A = diag(1, -1). For every c the spectrum of 1 - cA contains 1 - c and 1 + c,
--- and |1 - c| + |1 + c| ≥ 2, so one of them has norm ≥ 1.
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_443809.main) := by
-  intro h
-  set A : Matrix (Fin 2) (Fin 2) ℂ := Matrix.diagonal ![1, -1] with hA
-  have hAu : IsUnit A := by
-    rw [Matrix.isUnit_iff_isUnit_det, hA, Matrix.det_diagonal, Fin.prod_univ_two]
+  intro H
+  have hu : IsUnit (Matrix.diagonal ![(1 : ℂ), -1]) := by
+    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_diagonal]
     simp
-  obtain ⟨c, hc⟩ := h 2 A hAu
-  have key : ∀ μ : ℂ, (μ - (1 - c)) * (μ - (1 + c)) = 0 → μ ∈ spectrum ℂ (1 - c • A) := by
-    intro μ hμ
-    rw [spectrum.mem_iff, Matrix.isUnit_iff_isUnit_det]
-    have hM : algebraMap ℂ (Matrix (Fin 2) (Fin 2) ℂ) μ - (1 - c • A) =
-        Matrix.diagonal ![μ - (1 - c), μ - (1 + c)] := by
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [hA, Matrix.algebraMap_eq_diagonal, Matrix.one_apply] <;> ring
-    rw [hM, Matrix.det_diagonal, Fin.prod_univ_two]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [hμ]
-    exact not_isUnit_zero
-  have h1 := hc (1 - c) (key _ (by ring))
-  have h2 := hc (1 + c) (key _ (by ring))
+  obtain ⟨c, hc⟩ := H 2 _ hu
+  have he : (1 : Matrix (Fin 2) (Fin 2) ℂ) - c • Matrix.diagonal ![(1 : ℂ), -1] =
+      Matrix.diagonal ![1 - c, 1 + c] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.one_apply, Matrix.diagonal_apply] <;> ring
+  rw [he, spectrum_diagonal] at hc
+  have h1 := hc (1 - c) ⟨0, rfl⟩
+  have h2 := hc (1 + c) ⟨1, rfl⟩
   have h3 : ‖(1 - c) + (1 + c)‖ ≤ ‖1 - c‖ + ‖1 + c‖ := norm_add_le _ _
-  rw [show (1 - c) + (1 + c) = (2:ℂ) by ring] at h3
+  have h4 : (1 - c) + (1 + c) = (2 : ℂ) := by ring
+  rw [h4] at h3
   norm_num at h3
   linarith

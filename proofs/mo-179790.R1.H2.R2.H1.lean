@@ -1,266 +1,227 @@
 import OMAReductions.R_mo_179790_R1_H2_R2
-import Mathlib
 
 /-!
-# Proof of MathOverflow 179790 reduction step R1.H2.R2.H1
+# Products of posets with the fixed point property when one factor has binary meets or joins
 
-If `P` and `Q` are partial orders with the fixed point property (`FPP`) and at least
-one factor admits all binary meets or all binary joins, then `P × Q` has `FPP`.
+We prove hypothesis `H1` of reduction `mo-179790.R1.H2.R2`: if `P` and `Q` are partial orders with
+the fixed point property (`FPP`) and either `P` or `Q` admits all binary meets or all binary joins,
+then `P × Q` has the fixed point property.
 
-Key steps:
-1. Using `WellOrderingRel` on any chain `C ⊆ P`, extract a cofinal subset `W ⊆ C`
-   whose `<`-order refines `WellOrderingRel`.
-2. If `P` has `FPP`, any chain `C ⊆ P` has a nonempty set `U` of upper bounds in `P`,
-   and `U` itself has `FPP` (any fixed-point-free monotone map `U → U` extends to
-   `P → P` by sending `p ∉ U` to the minimal element of `W` not below `p`).
-3. If `P` has `FPP` and all binary joins, every monotone `g : P →o P` has a greatest
-   fixed point (the maximal element of `{p | p ≤ g p}` via Zorn's lemma, using `FPP`
-   of chain upper bounds to stay in `{p | p ≤ g p}`).
-4. For `F : P × Q →o P × Q`, the greatest fixed point `m q` of `p ↦ (F (p, q)).1`
-   is monotone in `q`; `FPP Q` applied to `q ↦ (F (m q, q)).2` yields a fixed point.
-5. Binary meets reduce via `Pᵒᵈ`, and `Q`-hypotheses reduce via `Prod.swap`.
+By duality and swapping factors, it suffices to assume `P` has all binary meets. For any monotone
+map `g : P →o P`, every chain in `S = {x | g x ≤ x}` admits a lower bound in `S` (using a
+reverse-well-ordered coinitial subchain and `FPP P`). Zorn's lemma then produces a minimal element
+of `S`, which by closure under binary meets is the unique least element of `S` and a fixed point of
+`g`. For a monotone map `f : P × Q →o P × Q`, assigning to each `q : Q` the least prefixed point
+of `x ↦ (f (x, q)).1` defines a monotone map `φ : Q →o P`, and `FPP Q` applied to
+`q ↦ (f (φ q, q)).2` yields a fixed point of `f`.
 -/
 
-namespace OMA.Mo179790R1H2R2H1
+namespace OMA.Proof_mo_179790_R1_H2_R2_H1
 
 open OMA.S_mo_179790 (FPP)
 open scoped Classical
 
-private lemma fpp_upperBounds_and_nonempty {P : Type} [PartialOrder P] (hP : FPP P)
-    (C : Set P) (hC : IsChain (· ≤ ·) C) :
-    let U : Set P := {u | ∀ c ∈ C, c ≤ u}
-    U.Nonempty ∧ FPP U := by
-  intro U
-  let r : C → C → Prop := WellOrderingRel
-  have hwf : WellFounded r := (inferInstance : IsWellOrder C r).wf
-  have htrich : Std.Trichotomous r := inferInstance
-  let W : Set C := {x | ∀ y : C, r y x → y.1 < x.1}
-  have hW_cof : ∀ c : C, ∃ x ∈ W, c.1 ≤ x.1 := by
-    intro c
-    have hS : ({z : C | c.1 ≤ z.1} : Set C).Nonempty := ⟨c, le_rfl⟩
-    rcases hwf.has_min {z : C | c.1 ≤ z.1} hS with ⟨x, hcx, hxmin⟩
-    refine ⟨x, ?_, hcx⟩
-    intro y hyx
-    by_contra hnotlt
-    have hxy : x.1 ≤ y.1 := by
-      rcases hC.total x.2 y.2 with h1 | h2
-      · exact h1
-      · by_cases heq : y.1 = x.1
-        · exact heq.symm.le
-        · exact False.elim (hnotlt (lt_of_le_of_ne h2 heq))
-    exact hxmin y (le_trans hcx hxy) hyx
-  have mem_W_or_not_ub : ∀ u : P, u ∉ U → ({x : C | x ∈ W ∧ ¬ x.1 ≤ u} : Set C).Nonempty := by
-    intro u huU
-    have hex : ∃ c ∈ C, ¬ c ≤ u := by
-      by_contra hall
-      push Not at hall
-      exact huU hall
-    rcases hex with ⟨c, hcC, hncu⟩
-    rcases hW_cof ⟨c, hcC⟩ with ⟨x, hxW, hcx⟩
-    exact ⟨x, hxW, fun hxu => hncu (le_trans hcx hxu)⟩
-  let pick : ∀ u : P, u ∉ U → C := fun u huU =>
-    Classical.choose (hwf.has_min {x : C | x ∈ W ∧ ¬ x.1 ≤ u} (mem_W_or_not_ub u huU))
-  have hpick_spec : ∀ u (huU : u ∉ U),
-      pick u huU ∈ W ∧ ¬ (pick u huU).1 ≤ u ∧
-      ∀ y : C, y ∈ W → ¬ y.1 ≤ u → ¬ r y (pick u huU) := by
-    intro u huU
-    have hs := Classical.choose_spec
-      (hwf.has_min {x : C | x ∈ W ∧ ¬ x.1 ≤ u} (mem_W_or_not_ub u huU))
-    exact ⟨hs.1.1, hs.1.2, fun y hyW hny => hs.2 y ⟨hyW, hny⟩⟩
-  have hU_ne : U.Nonempty := by
-    by_contra hU_empty
-    have hnotU : ∀ p : P, p ∉ U := fun p hp => hU_empty ⟨p, hp⟩
-    let f : P →o P :=
-      { toFun := fun p => (pick p (hnotU p)).1
-        monotone' := by
-          intro p q hpq
-          have hq_spec := hpick_spec q (hnotU q)
-          have hp_spec := hpick_spec p (hnotU p)
-          have hnqp : ¬ (pick q (hnotU q)).1 ≤ p := fun h => hq_spec.2.1 (le_trans h hpq)
-          have hnrel : ¬ r (pick q (hnotU q)) (pick p (hnotU p)) :=
-            hp_spec.2.2 _ hq_spec.1 hnqp
-          by_cases hlt : r (pick p (hnotU p)) (pick q (hnotU q))
-          · exact (hq_spec.1 _ hlt).le
-          · by_cases hgt : r (pick q (hnotU q)) (pick p (hnotU p))
-            · exact False.elim (hnrel hgt)
-            · exact le_of_eq (congrArg Subtype.val (htrich.trichotomous _ _ hlt hgt)) }
-    rcases hP f with ⟨p, hfp⟩
-    have hspec := hpick_spec p (hnotU p)
-    have hle : (pick p (hnotU p)).1 ≤ p := hfp.le
-    exact hspec.2.1 hle
-  refine ⟨hU_ne, ?_⟩
-  intro h
-  by_contra hnofix
-  push Not at hnofix
-  let f : P →o P :=
-    { toFun := fun p => if hp : p ∈ U then (h ⟨p, hp⟩).1 else (pick p hp).1
-      monotone' := by
-        intro p q hpq
-        dsimp only
-        by_cases hp : p ∈ U
-        · have hq : q ∈ U := fun c hc => le_trans (hp c hc) hpq
-          rw [dif_pos hp, dif_pos hq]
-          exact h.monotone (Subtype.mk_le_mk.mpr hpq)
-        · by_cases hq : q ∈ U
-          · rw [dif_neg hp, dif_pos hq]
-            exact (h ⟨q, hq⟩).2 (pick p hp).1 (pick p hp).2
-          · rw [dif_neg hp, dif_neg hq]
-            have hq_spec := hpick_spec q hq
-            have hp_spec := hpick_spec p hp
-            have hnqp : ¬ (pick q hq).1 ≤ p := fun hle => hq_spec.2.1 (le_trans hle hpq)
-            have hnrel : ¬ r (pick q hq) (pick p hp) :=
-              hp_spec.2.2 _ hq_spec.1 hnqp
-            by_cases hlt : r (pick p hp) (pick q hq)
-            · exact (hq_spec.1 _ hlt).le
-            · by_cases hgt : r (pick q hq) (pick p hp)
-              · exact False.elim (hnrel hgt)
-              · exact le_of_eq (congrArg Subtype.val (htrich.trichotomous _ _ hlt hgt)) }
-  rcases hP f with ⟨p, hfp⟩
-  change (if hp : p ∈ U then (h ⟨p, hp⟩).1 else (pick p hp).1) = p at hfp
-  by_cases hp : p ∈ U
-  · rw [dif_pos hp] at hfp
-    exact hnofix ⟨p, hp⟩ (Subtype.ext hfp)
-  · rw [dif_neg hp] at hfp
-    exact (hpick_spec p hp).2.1 hfp.le
-
-private lemma exists_greatest_fix_of_join {P : Type} [PartialOrder P] (hP : FPP P)
-    (hjoin : ∀ x y : P, ∃ z, IsLUB ({x, y} : Set P) z) (g : P →o P) :
-    ∃ m : P, g m = m ∧ ∀ p : P, p ≤ g p → p ≤ m := by
-  let S : Set P := {p | p ≤ g p}
-  have hS_ne : S.Nonempty := by
-    rcases hP g with ⟨p₀, hp₀⟩
-    exact ⟨p₀, hp₀.symm.le⟩
-  have hzorn : ∃ m, Maximal (fun x => x ∈ S) m := by
-    apply zorn_le₀ S
-    intro C hCS hC
-    by_cases hCne : C.Nonempty
-    · rcases fpp_upperBounds_and_nonempty hP C hC with ⟨_, hU_fpp⟩
-      let U : Set P := {u | ∀ c ∈ C, c ≤ u}
-      let gu : U →o U :=
-        { toFun := fun u => ⟨g u.1, fun c hc => le_trans (hCS hc) (g.monotone (u.2 c hc))⟩
-          monotone' := fun u v huv => g.monotone huv }
-      rcases hU_fpp gu with ⟨u, hgu⟩
-      have hgu_eq : g u.1 = u.1 := congrArg Subtype.val hgu
-      exact ⟨u.1, hgu_eq.symm.le, u.2⟩
-    · rcases hS_ne with ⟨p₀, hp₀⟩
-      exact ⟨p₀, hp₀, fun c hc => False.elim (hCne ⟨c, hc⟩)⟩
-  rcases hzorn with ⟨m, hm⟩
-  have hmS : m ∈ S := hm.1
-  have hmmax : ∀ a ∈ S, m ≤ a → a = m := fun a haS hma => le_antisymm (hm.2 haS hma) hma
-  have hmgreatest : ∀ p ∈ S, p ≤ m := by
-    intro p hpS
-    rcases hjoin m p with ⟨z, hzLUB⟩
-    have hm_le : m ≤ z := hzLUB.1 (Set.mem_insert m {p})
-    have hp_le : p ≤ z := hzLUB.1 (Set.mem_insert_of_mem m rfl)
-    have hzS : z ∈ S := by
-      apply hzLUB.2
-      rintro w (rfl | hw)
-      · exact le_trans hmS (g.monotone hm_le)
-      · rw [Set.mem_singleton_iff.mp hw]
-        exact le_trans hpS (g.monotone hp_le)
-    have hzm : z = m := hmmax z hzS hm_le
-    exact hzm ▸ hp_le
-  have hgm_eq : g m = m := by
-    have hgmS : g m ∈ S := g.monotone hmS
-    exact le_antisymm (hmgreatest (g m) hgmS) hmS
-  exact ⟨m, hgm_eq, hmgreatest⟩
-
-private lemma fpp_prod_of_join_left {P Q : Type} [PartialOrder P] [PartialOrder Q]
-    (hP : FPP P) (hQ : FPP Q)
-    (hjoin : ∀ x y : P, ∃ z, IsLUB ({x, y} : Set P) z) :
-    FPP (P × Q) := by
-  intro F
-  let slice : Q → (P →o P) := fun q =>
-    { toFun := fun p => (F (p, q)).1
-      monotone' := fun p₁ p₂ hp => (F.monotone (Prod.mk_le_mk.mpr ⟨hp, le_rfl⟩)).1 }
-  let m : Q → P := fun q => Classical.choose (exists_greatest_fix_of_join hP hjoin (slice q))
-  have hm_fix : ∀ q : Q, (F (m q, q)).1 = m q := fun q =>
-    (Classical.choose_spec (exists_greatest_fix_of_join hP hjoin (slice q))).1
-  have hm_great : ∀ q : Q, ∀ p : P, p ≤ (F (p, q)).1 → p ≤ m q := fun q =>
-    (Classical.choose_spec (exists_greatest_fix_of_join hP hjoin (slice q))).2
-  have hm_mono : Monotone m := by
-    intro q₁ q₂ hq
-    apply hm_great q₂ (m q₁)
-    calc m q₁ = (F (m q₁, q₁)).1 := (hm_fix q₁).symm
-      _ ≤ (F (m q₁, q₂)).1 := (F.monotone (Prod.mk_le_mk.mpr ⟨le_rfl, hq⟩)).1
-  let ψ : Q →o Q :=
-    { toFun := fun q => (F (m q, q)).2
-      monotone' := fun q₁ q₂ hq =>
-        (F.monotone (Prod.mk_le_mk.mpr ⟨hm_mono hq, hq⟩)).2 }
-  rcases hQ ψ with ⟨q₀, hq₀⟩
-  exact ⟨(m q₀, q₀), Prod.ext (hm_fix q₀) hq₀⟩
-
 private lemma fpp_orderDual {P : Type} [PartialOrder P] (hP : FPP P) : FPP Pᵒᵈ := by
   intro f
-  let g : P →o P :=
-    { toFun := fun x => OrderDual.ofDual (f (OrderDual.toDual x))
-      monotone' := fun x y hxy => f.monotone (OrderDual.toDual_le_toDual.mpr hxy) }
-  rcases hP g with ⟨x, hx⟩
-  exact ⟨OrderDual.toDual x, congrArg OrderDual.toDual hx⟩
+  let f' : P →o P :=
+    ⟨fun x => OrderDual.ofDual (f (OrderDual.toDual x)),
+     fun _ _ h => f.monotone (OrderDual.toDual_le_toDual.mpr h)⟩
+  obtain ⟨x, hx⟩ := hP f'
+  refine ⟨OrderDual.toDual x, ?_⟩
+  exact OrderDual.ofDual.injective hx
 
-private lemma fpp_of_orderDual {P : Type} [PartialOrder P] (hP : FPP Pᵒᵈ) : FPP P := by
+private lemma fpp_of_orderIso {α β : Type} [PartialOrder α] [PartialOrder β]
+    (e : α ≃o β) (hα : FPP α) : FPP β := by
   intro f
-  let g : Pᵒᵈ →o Pᵒᵈ :=
-    { toFun := fun x => OrderDual.toDual (f (OrderDual.ofDual x))
-      monotone' := fun x y hxy => f.monotone (OrderDual.ofDual_le_ofDual.mpr hxy) }
-  rcases hP g with ⟨x, hx⟩
-  exact ⟨OrderDual.ofDual x, congrArg OrderDual.ofDual hx⟩
+  let g : α →o α :=
+    ⟨fun x => e.symm (f (e x)),
+     fun _ _ h => e.symm.monotone (f.monotone (e.monotone h))⟩
+  obtain ⟨x, hx⟩ := hα g
+  change e.symm (f (e x)) = x at hx
+  refine ⟨e x, ?_⟩
+  simpa using congrArg e hx
 
-private lemma fpp_prod_comm {P Q : Type} [PartialOrder P] [PartialOrder Q]
-    (h : FPP (Q × P)) : FPP (P × Q) := by
-  intro F
-  let G : Q × P →o Q × P :=
-    { toFun := fun qp => (F (qp.2, qp.1)).swap
-      monotone' := fun a b hab =>
-        Prod.swap_le_swap.mpr (F.monotone (Prod.mk_le_mk.mpr ⟨hab.2, hab.1⟩)) }
-  rcases h G with ⟨⟨q, p⟩, hqp⟩
-  exact ⟨(p, q), Prod.ext (congrArg Prod.snd hqp) (congrArg Prod.fst hqp)⟩
+private lemma exists_lowerBound_in_prefixed {P : Type} [PartialOrder P] (hP : FPP P)
+    (g : P →o P) (C : Set P) (hC_chain : IsChain (· ≤ ·) C)
+    (hC_sub : C ⊆ {x : P | g x ≤ x}) :
+    ∃ u : P, g u ≤ u ∧ ∀ c ∈ C, u ≤ c := by
+  let r : C → C → Prop := WellOrderingRel
+  have hwf : WellFounded r := IsWellFounded.wf
+  let D : Set C := {c : C | ∀ c' : C, r c' c → c.1 < c'.1}
+  have hcoinit : ∀ x : C, ∃ d ∈ D, d.1 ≤ x.1 := by
+    intro x
+    let Sx : Set C := {c : C | c.1 ≤ x.1}
+    have hSx : Sx.Nonempty := ⟨x, le_rfl⟩
+    let d : C := hwf.min Sx hSx
+    have hd_mem : d ∈ Sx := hwf.min_mem Sx hSx
+    refine ⟨d, ?_, hd_mem⟩
+    intro c' hc'
+    have hc'_not : c' ∉ Sx := fun h => hwf.not_lt_min Sx h hc'
+    have hnotle : ¬ c'.1 ≤ x.1 := hc'_not
+    have hx_lt : x.1 < c'.1 := by
+      rcases eq_or_ne c'.1 x.1 with heq | hne
+      · exact absurd (le_of_eq heq) hnotle
+      · rcases hC_chain c'.2 x.2 hne with h1 | h2
+        · exact absurd h1 hnotle
+        · exact lt_of_le_of_ne h2 (Ne.symm hne)
+    exact lt_of_le_of_lt hd_mem hx_lt
+  have hD_le_min : ∀ (E : Set C) (hED : E ⊆ D) (hE : E.Nonempty),
+      ∀ e ∈ E, e.1 ≤ (hwf.min E hE).1 := by
+    intro E hED hE e he
+    set m := hwf.min E hE
+    have hm : m ∈ E := hwf.min_mem E hE
+    rcases trichotomous_of r e m with hlt | rfl | hgt
+    · exact absurd hlt (hwf.not_lt_min E he)
+    · exact le_rfl
+    · exact le_of_lt (hED he m hgt)
+  let L : Set P := {u : P | ∀ c ∈ C, u ≤ c}
+  have hgL : ∀ u ∈ L, g u ∈ L := by
+    intro u hu c hc
+    exact le_trans (g.monotone (hu c hc)) (hC_sub hc)
+  let E : P → Set C := fun x => {d : C | d ∈ D ∧ ¬ x ≤ d.1}
+  have hE_ne : ∀ {x : P}, x ∉ L → (E x).Nonempty := by
+    intro x hx
+    have : ∃ c ∈ C, ¬ x ≤ c := by
+      by_contra hall
+      apply hx
+      intro c hc
+      by_contra hnot
+      exact hall ⟨c, hc, hnot⟩
+    obtain ⟨c, hc, hnot⟩ := this
+    obtain ⟨d, hdD, hdc⟩ := hcoinit ⟨c, hc⟩
+    exact ⟨d, hdD, fun hxd => hnot (le_trans hxd hdc)⟩
+  let gtilde : P → P := fun x =>
+    if hx : x ∈ L then g x else (hwf.min (E x) (hE_ne hx)).1
+  have hgtilde_mono : Monotone gtilde := by
+    intro x y hxy
+    by_cases hx : x ∈ L
+    · by_cases hy : y ∈ L
+      · simp only [gtilde, hx, hy, ↓reduceDIte]
+        exact g.monotone hxy
+      · simp only [gtilde, hx, hy, ↓reduceDIte]
+        exact hgL x hx _ (hwf.min (E y) (hE_ne hy)).2
+    · have hy : y ∉ L := fun hyL => hx (fun c hc => le_trans hxy (hyL c hc))
+      simp only [gtilde, hx, hy, ↓reduceDIte]
+      have hsub : E x ⊆ E y := fun d hd => ⟨hd.1, fun hyd => hd.2 (le_trans hxy hyd)⟩
+      exact hD_le_min (E y) (fun _ h => h.1) (hE_ne hy)
+        (hwf.min (E x) (hE_ne hx)) (hsub (hwf.min_mem (E x) (hE_ne hx)))
+  obtain ⟨u, hu⟩ := hP ⟨gtilde, hgtilde_mono⟩
+  have huL : u ∈ L := by
+    by_contra hu_not
+    have hmem : hwf.min (E u) (hE_ne hu_not) ∈ E u := hwf.min_mem (E u) (hE_ne hu_not)
+    have heq : (hwf.min (E u) (hE_ne hu_not)).1 = u := by
+      simpa [gtilde, hu_not] using hu
+    exact hmem.2 (le_of_eq heq.symm)
+  have hgu : g u = u := by
+    simpa [gtilde, huL] using hu
+  exact ⟨u, le_of_eq hgu, huL⟩
 
-private lemma fpp_prod_of_meet_left {P Q : Type} [PartialOrder P] [PartialOrder Q]
-    (hP : FPP P) (hQ : FPP Q)
-    (hmeet : ∀ x y : P, ∃ z, IsGLB ({x, y} : Set P) z) :
-    FPP (P × Q) := by
-  have hP' : FPP Pᵒᵈ := fpp_orderDual hP
-  have hQ' : FPP Qᵒᵈ := fpp_orderDual hQ
-  have hjoin : ∀ x y : Pᵒᵈ, ∃ z, IsLUB ({x, y} : Set Pᵒᵈ) z := by
-    intro x y
-    rcases hmeet (OrderDual.ofDual x) (OrderDual.ofDual y) with ⟨z, hz⟩
-    refine ⟨OrderDual.toDual z, ?_, ?_⟩
-    · rintro w (rfl | hw)
-      · exact hz.1 (Set.mem_insert _ _)
-      · rw [Set.mem_singleton_iff.mp hw]
-        exact hz.1 (Set.mem_insert_of_mem _ rfl)
-    · intro b hb
+private lemma exists_least_prefixed_of_meets {P : Type} [PartialOrder P] (hP : FPP P)
+    (hmeet : ∀ x y : P, ∃ z, IsGLB ({x, y} : Set P) z) (g : P →o P) :
+    ∃ m : P, g m = m ∧ ∀ x : P, g x ≤ x → m ≤ x := by
+  let S : Set P := {x : P | g x ≤ x}
+  let Sd : Set Pᵒᵈ := {x : Pᵒᵈ | OrderDual.ofDual x ∈ S}
+  have hzorn : ∀ c ⊆ Sd, IsChain (· ≤ ·) c → ∃ ub ∈ Sd, ∀ a ∈ c, a ≤ ub := by
+    intro c hc hchain
+    let C : Set P := OrderDual.ofDual '' c
+    have hC_sub : C ⊆ S := by
+      rintro _ ⟨a, ha, rfl⟩
+      exact hc ha
+    have hC_chain : IsChain (· ≤ ·) C := by
+      rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne
+      have hab : a ≠ b := fun h => hne (congrArg OrderDual.ofDual h)
+      rcases hchain ha hb hab with h1 | h2
+      · exact Or.inr h1
+      · exact Or.inl h2
+    obtain ⟨u, huS, hu_lb⟩ := exists_lowerBound_in_prefixed hP g C hC_chain hC_sub
+    refine ⟨OrderDual.toDual u, huS, ?_⟩
+    intro a ha
+    exact hu_lb (OrderDual.ofDual a) ⟨a, ha, rfl⟩
+  obtain ⟨m', hm'_mem, hm'_max⟩ := zorn_le₀ Sd hzorn
+  let m : P := OrderDual.ofDual m'
+  have hmS : g m ≤ m := hm'_mem
+  have hm_least : ∀ x : P, g x ≤ x → m ≤ x := by
+    intro x hx
+    obtain ⟨z, hz⟩ := hmeet m x
+    have hzm : z ≤ m := hz.1 (by simp)
+    have hzx : z ≤ x := hz.1 (by simp)
+    have hgz : g z ≤ z := by
       apply hz.2
-      rintro w (rfl | hw)
-      · exact hb (Set.mem_insert _ _)
-      · rw [Set.mem_singleton_iff.mp hw]
-        exact hb (Set.mem_insert_of_mem _ rfl)
-  have hPQ' : FPP (Pᵒᵈ × Qᵒᵈ) := fpp_prod_of_join_left hP' hQ' hjoin
-  have hPQ : FPP (P × Q)ᵒᵈ := by
-    intro f
-    let f' : Pᵒᵈ × Qᵒᵈ →o Pᵒᵈ × Qᵒᵈ :=
-      { toFun := fun a => OrderDual.toDual (OrderDual.ofDual (f (OrderDual.toDual (OrderDual.ofDual a.1, OrderDual.ofDual a.2))))
-        monotone' := by
-          intro a b hab
-          have h1 : (OrderDual.ofDual b.1, OrderDual.ofDual b.2) ≤
-              (OrderDual.ofDual a.1, OrderDual.ofDual a.2) := ⟨hab.1, hab.2⟩
-          exact f.monotone h1 }
-    rcases hPQ' f' with ⟨⟨a, b⟩, hab⟩
-    refine ⟨OrderDual.toDual (OrderDual.ofDual a, OrderDual.ofDual b), ?_⟩
-    have ha := congrArg Prod.fst hab
-    have hb := congrArg Prod.snd hab
-    exact OrderDual.ofDual_inj.mp (Prod.ext ha hb)
-  exact fpp_of_orderDual hPQ
+      rintro w (rfl | rfl)
+      · exact le_trans (g.monotone hzm) hmS
+      · exact le_trans (g.monotone hzx) hx
+    have hm_le_z : m ≤ z := by
+      have h1 : OrderDual.toDual z ≤ m' := hm'_max hgz hzm
+      exact h1
+    exact le_trans hm_le_z hzx
+  have hgm_eq : g m = m :=
+    le_antisymm hmS (hm_least (g m) (g.monotone hmS))
+  exact ⟨m, hgm_eq, hm_least⟩
 
-end OMA.Mo179790R1H2R2H1
+private lemma fpp_prod_of_left_meets {P Q : Type} [PartialOrder P] [PartialOrder Q]
+    (hP : FPP P) (hQ : FPP Q) (hmeet : ∀ x y : P, ∃ z, IsGLB ({x, y} : Set P) z) :
+    FPP (P × Q) := by
+  intro f
+  let gq : Q → (P →o P) := fun q =>
+    ⟨fun x => (f (x, q)).1, fun x y hxy => (f.monotone (Prod.mk_le_mk.mpr ⟨hxy, le_rfl⟩)).1⟩
+  have hphi_ex : ∀ q : Q, ∃ m : P, gq q m = m ∧ ∀ x : P, gq q x ≤ x → m ≤ x :=
+    fun q => exists_least_prefixed_of_meets hP hmeet (gq q)
+  choose phi hphi_fix hphi_least using hphi_ex
+  have hphi_mono : Monotone phi := by
+    intro q₁ q₂ hq
+    apply hphi_least q₁ (phi q₂)
+    calc
+      gq q₁ (phi q₂) = (f (phi q₂, q₁)).1 := rfl
+      _ ≤ (f (phi q₂, q₂)).1 := (f.monotone (Prod.mk_le_mk.mpr ⟨le_rfl, hq⟩)).1
+      _ = phi q₂ := hphi_fix q₂
+  let h : Q →o Q :=
+    ⟨fun q => (f (phi q, q)).2,
+     fun q₁ q₂ hq => (f.monotone (Prod.mk_le_mk.mpr ⟨hphi_mono hq, hq⟩)).2⟩
+  obtain ⟨q₀, hq₀⟩ := hQ h
+  refine ⟨(phi q₀, q₀), ?_⟩
+  exact Prod.ext (hphi_fix q₀) hq₀
+
+private lemma fpp_prod_of_left_joins {P Q : Type} [PartialOrder P] [PartialOrder Q]
+    (hP : FPP P) (hQ : FPP Q) (hjoin : ∀ x y : P, ∃ z, IsLUB ({x, y} : Set P) z) :
+    FPP (P × Q) := by
+  have hmeet : ∀ x y : Pᵒᵈ, ∃ z, IsGLB ({x, y} : Set Pᵒᵈ) z := by
+    intro x y
+    obtain ⟨z, hz⟩ := hjoin (OrderDual.ofDual x) (OrderDual.ofDual y)
+    refine ⟨OrderDual.toDual z, ?_, ?_⟩
+    · rintro w (rfl | rfl)
+      · exact hz.1 (Or.inl rfl)
+      · exact hz.1 (Or.inr rfl)
+    · intro w hw
+      apply hz.2
+      rintro u (hu | hu)
+      · rw [hu]; exact hw (Or.inl rfl)
+      · rw [hu]; exact hw (Or.inr rfl)
+  have hdual : FPP (Pᵒᵈ × Qᵒᵈ) :=
+    fpp_prod_of_left_meets (fpp_orderDual hP) (fpp_orderDual hQ) hmeet
+  let e : (Pᵒᵈ × Qᵒᵈ) ≃o (P × Q)ᵒᵈ :=
+    { toFun := fun p => OrderDual.toDual (OrderDual.ofDual p.1, OrderDual.ofDual p.2)
+      invFun := fun p => (OrderDual.toDual (OrderDual.ofDual p).1, OrderDual.toDual (OrderDual.ofDual p).2)
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl
+      map_rel_iff' := by intro a b; rfl }
+  have hprod_dual : FPP (P × Q)ᵒᵈ := fpp_of_orderIso e hdual
+  have hback : FPP (P × Q)ᵒᵈᵒᵈ := fpp_orderDual hprod_dual
+  let e2 : (P × Q)ᵒᵈᵒᵈ ≃o (P × Q) :=
+    { toFun := fun p => OrderDual.ofDual (OrderDual.ofDual p)
+      invFun := fun p => OrderDual.toDual (OrderDual.toDual p)
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl
+      map_rel_iff' := by intro a b; rfl }
+  exact fpp_of_orderIso e2 hback
+
+end OMA.Proof_mo_179790_R1_H2_R2_H1
 
 theorem OMA.solution : OMA.R_mo_179790_R1_H2_R2.H1 := by
-  intro P Q _ _ hP hQ h
-  rcases h with hPmeet | hPjoin | hQmeet | hQjoin
-  · exact OMA.Mo179790R1H2R2H1.fpp_prod_of_meet_left hP hQ hPmeet
-  · exact OMA.Mo179790R1H2R2H1.fpp_prod_of_join_left hP hQ hPjoin
-  · exact OMA.Mo179790R1H2R2H1.fpp_prod_comm
-      (OMA.Mo179790R1H2R2H1.fpp_prod_of_meet_left hQ hP hQmeet)
-  · exact OMA.Mo179790R1H2R2H1.fpp_prod_comm
-      (OMA.Mo179790R1H2R2H1.fpp_prod_of_join_left hQ hP hQjoin)
+  intro P Q _ _ hP hQ hcases
+  rcases hcases with hPmeet | hPjoin | hQmeet | hQjoin
+  · exact OMA.Proof_mo_179790_R1_H2_R2_H1.fpp_prod_of_left_meets hP hQ hPmeet
+  · exact OMA.Proof_mo_179790_R1_H2_R2_H1.fpp_prod_of_left_joins hP hQ hPjoin
+  · exact OMA.Proof_mo_179790_R1_H2_R2_H1.fpp_of_orderIso (OrderIso.prodComm (α := Q) (β := P))
+      (OMA.Proof_mo_179790_R1_H2_R2_H1.fpp_prod_of_left_meets hQ hP hQmeet)
+  · exact OMA.Proof_mo_179790_R1_H2_R2_H1.fpp_of_orderIso (OrderIso.prodComm (α := Q) (β := P))
+      (OMA.Proof_mo_179790_R1_H2_R2_H1.fpp_prod_of_left_joins hQ hP hQjoin)

@@ -1,21 +1,5 @@
 import OMAStatements.S_mo_490105
-import Mathlib
 
-theorem OMA.solution : type_of% @OMA.S_mo_490105.main := by
-  intro A inst ω hω huniq α a
-  let τ : A →ₗ[ℂ] ℂ :=
-    { toFun := fun x => ω (α x)
-      map_add' := by intros; simp
-      map_smul' := by intros; simp }
-  have hτ : OMA.S_mo_490105.IsTracialState τ := by
-    refine ⟨?_, ?_, ?_⟩
-    · change ω (α 1) = 1
-      simpa using hω.1
-    · intro x
-      change 0 ≤ (ω (α (star x * x))).re ∧ (ω (α (star x * x))).im = 0
-      simpa only [map_mul, map_star] using hω.2.1 (α x)
-    · intro x y
-      change ω (α (x * y)) = ω (α (y * x))
-      simpa only [map_mul] using hω.2.2 (α x) (α y)
-  have heq := huniq τ hτ
-  exact congrArg (fun f : A →ₗ[ℂ] ℂ => f a) heq
+-- ω ∘ α is again a tracial state, so uniqueness gives ω ∘ α = ω; evaluate at a.
+theorem OMA.solution : type_of% @OMA.S_mo_490105.main := fun A _ ω ⟨h1, h2, h3⟩ hu α a =>
+  congr($(hu (ω ∘ₗ ↑α) ⟨by simp [h1], fun x => by simpa [map_star] using h2 (α x), fun x y => by simpa using h3 (α x) (α y)⟩) a)

@@ -1,35 +1,21 @@
 import OMAStatements.S_mo_53075
 import Mathlib
 
-/-! Disproof: with `a = 0`, `k = 2`, `p = 3`, `K = ℚ`, `M = ℚ(ζ₃)` the claimed congruence reads
-`-2 ∈ Q` for a prime `Q` above `3`, which is impossible. -/
 
-open scoped NumberField
 
-namespace OMA.Disproof_mo_53075
-
-theorem cyc2' : IsCyclotomicExtension {2} ℚ ℚ := by
-  rw [IsCyclotomicExtension.iff_singleton]
-  refine ⟨⟨-1, IsPrimitiveRoot.neg_one 0 (by norm_num)⟩, fun x => ?_⟩
-  have := Subalgebra.algebraMap_mem (Algebra.adjoin ℚ {b : ℚ | b ^ 2 = 1}) x
-  rwa [Algebra.algebraMap_self, RingHom.id_apply] at this
-
-theorem cyc2 (inst : Algebra ℚ ℚ) : @IsCyclotomicExtension {2} ℚ ℚ _ _ inst := by
-  rw [Subsingleton.elim inst (Algebra.id ℚ)]; exact cyc2'
-
-theorem cyc3 (inst : Algebra ℚ (CyclotomicField 3 ℚ)) :
-    @IsCyclotomicExtension {3} ℚ (CyclotomicField 3 ℚ) _ _ inst := by
-  have : NeZero ((3 : ℕ) : ℚ) := ⟨by norm_num⟩
-  rw [Subsingleton.elim inst (CyclotomicField.algebra 3 ℚ)]
-  exact CyclotomicField.isCyclotomicExtension 3 ℚ
-
-theorem sum_zmod3 {R : Type} [AddCommMonoid R] (f : ZMod 3 → R) :
-    ∑ x, f x = f 0 + f 1 + f 2 := Fin.sum_univ_three f
-
-end OMA.Disproof_mo_53075
-
-open OMA.Disproof_mo_53075 in
+/-! Specialize at zero for the cubic cyclotomic field. -/
+open scoped NumberField in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_53075.main) := by
+  have cyc2' : IsCyclotomicExtension {2} ℚ ℚ := by
+    rw [IsCyclotomicExtension.iff_singleton]
+    refine ⟨⟨-1, IsPrimitiveRoot.neg_one 0 (by norm_num)⟩, fun x => ?_⟩
+    have := Subalgebra.algebraMap_mem (Algebra.adjoin ℚ {b : ℚ | b ^ 2 = 1}) x
+    rwa [Algebra.algebraMap_self, RingHom.id_apply] at this
+  have cyc3 (inst : Algebra ℚ (CyclotomicField 3 ℚ)) :
+      @IsCyclotomicExtension {3} ℚ (CyclotomicField 3 ℚ) _ _ inst := by
+    have : NeZero ((3 : ℕ) : ℚ) := ⟨by norm_num⟩
+    rw [Subsingleton.elim inst (CyclotomicField.algebra 3 ℚ)]
+    exact CyclotomicField.isCyclotomicExtension 3 ℚ
   intro h
   let red : 𝓞 ℚ →+* ZMod 3 :=
     (Int.castRingHom (ZMod 3)).comp (Rat.ringOfIntegersEquiv : 𝓞 ℚ →+* ℤ)
@@ -44,13 +30,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_53075.main) := by
   obtain ⟨Q, hQ, hQP⟩ :=
     Ideal.exists_ideal_over_prime_of_isIntegral_of_isDomain (S := 𝓞 (CyclotomicField 3 ℚ))
       (RingHom.ker red) hker
-  let χ : ZMod 3 → 𝓞 ℚ := fun x => if x = 0 then 0 else if x = 1 then 1 else -1
-  have c1 : χ 1 = 1 := by
-    show (if (1 : ZMod 3) = 0 then (0 : 𝓞 ℚ) else if (1 : ZMod 3) = 1 then 1 else -1) = 1
-    rw [if_neg (by decide), if_pos rfl]
-  have c2 : χ 2 = -1 := by
-    show (if (2 : ZMod 3) = 0 then (0 : 𝓞 ℚ) else if (2 : ZMod 3) = 1 then 1 else -1) = -1
-    rw [if_neg (by decide), if_neg (by decide)]
+  let χ (x : ZMod 3) : 𝓞 ℚ := if x = 1 then 1 else -1
+  have c1 : χ 1 = 1 := if_pos rfl
+  have c2 : χ 2 = -1 := if_neg (by decide)
   have hord : orderOf ((3 : ℕ) : ZMod 2) = 1 := by
     rw [orderOf_eq_one_iff]; decide
   have hχ : ∀ x : ZMod 3, x ≠ 0 → χ x ^ 2 = 1 ∧
@@ -74,7 +56,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_53075.main) := by
     (RingHom.ker red) hP h3P Q hQ hQP (ZMod 3) red hred rfl χ hχ 0
   simp only [OMA.S_mo_53075.digit, hord] at this
   simp only [Finset.range_one, Finset.sum_singleton, Finset.prod_singleton, neg_zero, EuclideanDomain.zero_mod, Int.toNat_zero, pow_zero, map_one, one_mul, Nat.zero_div, Nat.zero_mod, Nat.factorial_zero, Nat.cast_one, Algebra.trace_self, LinearMap.id_apply, zero_add, pow_one] at this
-  rw [sum_zmod3] at this
+  have sum3 (f : ZMod 3 → 𝓞 (CyclotomicField 3 ℚ)) : ∑ x, f x = f 0 + f 1 + f 2 := Fin.sum_univ_three f
+  rw [sum3] at this
   rw [if_pos rfl, if_neg (show (1 : ZMod 3) ≠ 0 by decide),
     if_neg (show (2 : ZMod 3) ≠ 0 by decide)] at this
   have hz := (IsCyclotomicExtension.zeta_spec 3 ℚ (CyclotomicField 3 ℚ)).toInteger_isPrimitiveRoot

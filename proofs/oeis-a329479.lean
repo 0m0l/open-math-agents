@@ -3,7 +3,6 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 
 -- Original Lean proof: @justusklocke-cloud.
 
-namespace A329479Aux
 
 open OMA.S_oeis_a329479
 
@@ -61,7 +60,7 @@ private lemma paths_recur : ∀ t : State,
       2 * paths 4 (1, 1) t + 10 * paths 3 (1, 1) t - 4 * paths 2 (1, 1) t -
       4 * paths 1 (1, 1) t + 8 * paths 0 (1, 1) t := by decide
 
-theorem recurrence : type_of% @OMA.S_oeis_a329479.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a329479.main := by
   intro n
   rw [a_shift n 8, a_shift n 7, a_shift n 6, a_shift n 5, a_shift n 4,
     a_shift n 3, a_shift n 2, a_shift n 1, a_shift n 0]
@@ -69,6 +68,3 @@ theorem recurrence : type_of% @OMA.S_oeis_a329479.main := by
     ← add_mul, ← sub_mul]
   exact Finset.sum_congr rfl fun t _ => congrArg (· * G n t) (paths_recur t)
 
-end A329479Aux
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a329479.main := A329479Aux.recurrence

@@ -1,107 +1,77 @@
 import OMAStatements.S_mo_47644
-import Mathlib
 
+/-! Zero forces the raw enrichment order to collapse. On rays use an order with a least element and compose two nonidentity values to that least element. -/
+open OMA.S_mo_47644
 open scoped InnerProductSpace
-
-/-- partial order on ℂ with `-1` as the bottom and otherwise discrete -/
-def mo47644Order : PartialOrder ℂ where
-  le c d := c = d ∨ c = -1
-  le_refl c := Or.inl rfl
-  le_trans a b c hab hbc := by
-    rcases hab with rfl | h
-    · exact hbc
-    · exact Or.inr h
-  le_antisymm a b hab hba := by
-    rcases hab with h | h
-    · exact h
-    · rcases hba with h' | h'
-      · exact h'.symm
-      · rw [h, h']
-
-theorem mo47644_neg_one_ne_one : (-1 : ℂ) ≠ 1 := by norm_num
-
-/-- null monoid with adjoined unit `1` and zero `-1` -/
-noncomputable def mo47644Base : OMA.S_mo_47644.ComplexBase where
-  order := mo47644Order
-  tensor a b := if a = 1 then b else if b = 1 then a else -1
+namespace EnrichmentExample
+private abbrev flatOrder : PartialOrder ℂ where
+  le x y := x = 0 ∨ x = y
+  le_refl _ := Or.inr rfl
+  le_trans := by rintro a b c (h|rfl) h' <;> first | exact Or.inl h | exact h'
+  le_antisymm := by rintro a b (ha|ha) (hb|hb) <;> grind
+private noncomputable def op (a b : ℂ) : ℂ := if a = 1 then b else if b = 1 then a else 0
+private noncomputable def base : ComplexBase where
+  order := flatOrder
+  tensor := op
   unit := 1
-  assoc a b c := by
-    by_cases ha : a = 1 <;> by_cases hb : b = 1 <;> by_cases hc : c = 1 <;>
-      simp [ha, hb, hc, mo47644_neg_one_ne_one]
-  unit_left a := by simp
-  unit_right a := by by_cases ha : a = 1 <;> simp [ha]
-  mono a b c d hab hcd := by
-    rcases hab with rfl | ha
-    · rcases hcd with rfl | hc
-      · exact Or.inl rfl
-      · right
-        subst hc
-        by_cases ha : a = 1 <;> simp [ha, mo47644_neg_one_ne_one]
-    · right
-      subst ha
-      by_cases hc : c = 1 <;> simp [hc, mo47644_neg_one_ne_one]
+  assoc := by
+    intro a b c
+    by_cases ha : a = 1 <;> by_cases hb : b = 1 <;> by_cases hc : c = 1 <;> simp_all [op]
+  unit_left := by simp [op]
+  unit_right := by intro a; by_cases ha : a = 1 <;> simp [op,ha]
+  mono := by
+    intro a b c d hab hcd
+    change a = 0 ∨ a = b at hab
+    change c = 0 ∨ c = d at hcd
+    change op a c = 0 ∨ op a c = op b d
+    rcases hab with rfl|rfl
+    · left; by_cases h : c = 1 <;> simp [op,h]
+    rcases hcd with rfl|rfl
+    · left; by_cases h : a = 1 <;> simp [op,h]
+    · exact Or.inr rfl
 
-theorem mo47644_key {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    {u v : H} (hu : u ≠ 0) (hv : v ≠ 0) (w : H)
-    (h : ‖⟪u, v⟫_ℂ‖ / (‖u‖ * ‖v‖) = 1) :
-    ‖⟪v, w⟫_ℂ‖ / (‖v‖ * ‖w‖) = ‖⟪u, w⟫_ℂ‖ / (‖u‖ * ‖w‖) := by
-  have hpos : 0 < ‖u‖ * ‖v‖ := mul_pos (norm_pos_iff.mpr hu) (norm_pos_iff.mpr hv)
-  have h1 : ‖⟪u, v⟫_ℂ‖ = ‖u‖ * ‖v‖ := by
-    rw [div_eq_one_iff_eq hpos.ne'] at h
-    exact h
-  obtain ⟨r, hr, rfl⟩ := (norm_inner_eq_norm_iff hu hv).mp h1
-  rw [inner_smul_left, norm_mul, RCLike.norm_conj, norm_smul, mul_assoc,
-    mul_div_mul_left _ _ (norm_ne_zero_iff.mpr hr)]
+private lemma rayOne {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    (x y : Projectivization ℂ H) : rayHom x y = 1 ↔ x = y := by
+  
+  constructor
+  · intro h
+    have h' : ‖⟪x.rep, y.rep⟫_ℂ‖ / (‖x.rep‖ * ‖y.rep‖) = (1:ℝ) := by
+      unfold rayHom at h
+      exact_mod_cast h
+    obtain ⟨r,_,he⟩ := (norm_inner_eq_norm_iff x.rep_nonzero y.rep_nonzero).mp (eq_of_div_eq_one h')
+    apply Eq.symm
+    conv_lhs => rw [← y.mk_rep]
+    conv_rhs => rw [← x.mk_rep]
+    exact (Projectivization.mk_eq_mk_iff' ℂ _ _ _ _).mpr ⟨r,he.symm⟩
+  · rintro rfl
+    unfold rayHom
+    simp [inner_self_eq_norm_sq_to_K, sq, x.rep_nonzero]
 
-open OMA.S_mo_47644 in
+end EnrichmentExample
+open EnrichmentExample
+
 theorem OMA.solution : type_of% @OMA.S_mo_47644.main := by
-  refine ⟨?_, ?_⟩
-  · rintro ⟨C, h1, h2⟩
-    letI := C.order
-    have hin : ∀ x y : ℂ, ⟪x, y⟫_ℂ = (starRingEnd ℂ) x * y := fun x y => by
-      simp [mul_comm]
-    have hbot : ∀ w : ℂ, C.tensor 0 0 ≤ w := by
-      intro w
-      have := h2 1 0 w
-      simpa [hin] using this
-    have hu0 : C.unit ≤ 0 := by simpa [hin] using h1 0
-    have hum : C.unit ≤ C.tensor 0 0 := by
-      have := C.mono _ _ _ _ hu0 hu0
-      rwa [C.unit_left] at this
-    have hub : ∀ w : ℂ, C.unit ≤ w := fun w => le_trans hum (hbot w)
-    have hle : ∀ x y : ℂ, (starRingEnd ℂ) y ≤ (starRingEnd ℂ) x := by
-      intro x y
-      have h3 := h2 x y 1
-      have h4 := C.mono _ _ _ _ (hub ⟪x, y⟫_ℂ) (le_refl ⟪y, (1 : ℂ)⟫_ℂ)
-      rw [C.unit_left] at h4
-      have h5 := le_trans h4 h3
-      simpa [hin] using h5
-    have h01 := le_antisymm (by simpa using hle 0 1) (by simpa using hle 1 0)
-    exact zero_ne_one h01.symm
-  · refine ⟨mo47644Base, ?_⟩
+  constructor
+  · rintro ⟨C,hi,hc⟩
+    have hu : C.order.le C.unit 0 := by simpa using hi 0
+    have h0 : C.order.le 0 (C.tensor 0 0) := by
+      simpa only [C.unit_left] using C.mono C.unit 0 0 0 hu (C.order.le_refl 0)
+    have bot (a : ℂ) : C.order.le 0 a := C.order.le_trans _ _ _ h0 (by
+      simpa [RCLike.inner_apply] using hc 1 0 a)
+    have eu := C.order.le_antisymm _ _ hu (bot C.unit)
+    have h : C.order.le 1 0 := by
+      have ht : C.order.le (C.tensor 0 1) 0 := by simpa [RCLike.inner_apply] using hc 0 1 1
+      rwa [show C.tensor 0 1 = 1 by simpa only [eu] using C.unit_left 1] at ht
+    exact one_ne_zero (C.order.le_antisymm _ _ h (bot 1))
+  · refine ⟨base, ?_⟩
     intro H _ _ _
-    refine ⟨fun x => ?_, fun x y z => ?_⟩
-    · left
-      show (1 : ℂ) = rayHom x x
-      unfold rayHom
-      have hx := x.rep_nonzero
-      have : ‖⟪x.rep, x.rep⟫_ℂ‖ = ‖x.rep‖ * ‖x.rep‖ := by
-        rw [inner_self_eq_norm_sq_to_K]; simp [sq]
-      rw [this, div_self (mul_ne_zero (norm_ne_zero_iff.mpr hx) (norm_ne_zero_iff.mpr hx))]
-      simp
-    · have key : ∀ a b : Projectivization ℂ H, rayHom a b = 1 → ∀ c, rayHom b c = rayHom a c := by
-        intro a b hab c
-        unfold rayHom at hab ⊢
-        rw [Complex.ofReal_eq_one] at hab
-        rw [mo47644_key a.rep_nonzero b.rep_nonzero c.rep hab]
-      have hsymm : ∀ a b : Projectivization ℂ H, rayHom a b = rayHom b a := by
-        intro a b; unfold rayHom; rw [norm_inner_symm, mul_comm]
-      show (if rayHom x y = 1 then rayHom y z else if rayHom y z = 1 then rayHom x y else -1) =
-          rayHom x z ∨
-        (if rayHom x y = 1 then rayHom y z else if rayHom y z = 1 then rayHom x y else -1) = -1
-      split_ifs with h1 h2
-      · left; exact key x y h1 z
-      · left
-        rw [hsymm x y, hsymm x z]
-        exact key z y (by rw [hsymm]; exact h2) x
-      · right; rfl
+    constructor
+    · intro x; exact Or.inr ((rayOne x x).mpr rfl).symm
+    · intro x y z
+      change op (rayHom x y) (rayHom y z) = 0 ∨ op (rayHom x y) (rayHom y z) = rayHom x z
+      by_cases hxy : rayHom x y = 1
+      · obtain rfl := (rayOne x y).mp hxy; simp [op, hxy]
+      by_cases hyz : rayHom y z = 1
+      · obtain rfl := (rayOne y z).mp hyz
+        simp [op,hxy,hyz]
+      · simp [op,hxy,hyz]

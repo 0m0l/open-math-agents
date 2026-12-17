@@ -1,896 +1,760 @@
 import OMAStatements.S_mo_98887
-import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.Probability.Kernel.CondDistrib
+
+/-!
+The reverse triangle inequality on the time cells bounds the error of left-endpoint
+sampling. Disintegration lifts every joint grid law to a joint law of the paths.
+For constant coefficients, the centered second moments bound every coupling from
+below, and a shared reference path gives equality, as suggested by Dan.
+-/
+
+open MeasureTheory ProbabilityTheory Set Filter
+open scoped ENNReal MeasureTheory ProbabilityTheory InnerProductSpace
 
 namespace MO98887
 
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+noncomputable section
 
-private theorem comap_comp_measure {A B C : Type*}
-    [MeasurableSpace A] [MeasurableSpace B] [MeasurableSpace C]
-    (κ : Kernel B C) (μ : Measure A) (f : A → B) (hf : Measurable f) :
-    κ.comap f hf ∘ₘ μ = κ ∘ₘ μ.map f := by
-  rw [← Kernel.comp_deterministic_eq_comap, ← Measure.comp_assoc,
-    Measure.deterministic_comp_eq_map]
-
-theorem liftCoupling {A B I J : Type*}
-    [MeasurableSpace A] [MeasurableSpace B] [MeasurableSpace I] [MeasurableSpace J]
-    [StandardBorelSpace A] [StandardBorelSpace B] [StandardBorelSpace I] [StandardBorelSpace J]
-    [Nonempty A] [Nonempty B] [Nonempty I] [Nonempty J]
-    (μ : Measure A) (ν : Measure B) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (f : A → I) (g : B → J) (hf : Measurable f) (hg : Measurable g)
-    (ρ : Measure (I × J)) [IsProbabilityMeasure ρ]
-    (hfst : ρ.map Prod.fst = μ.map f) (hsnd : ρ.map Prod.snd = ν.map g) :
-    ∃ γ : Measure (A × B), IsProbabilityMeasure γ ∧
-      γ.map Prod.fst = μ ∧ γ.map Prod.snd = ν ∧ γ.map (Prod.map f g) = ρ := by
-  let κ := condDistrib id f μ
-  let η := condDistrib id g ν
-  let K := (κ.comap Prod.fst measurable_fst) ×ₖ (η.comap Prod.snd measurable_snd)
-  let γ := K ∘ₘ ρ
-  have hκ : κ.map f =ᵐ[μ.map f] Kernel.id :=
-    (condDistrib_comp f (Y := id) (μ := μ) measurable_id.aemeasurable hf).symm.trans
-      (condDistrib_self f)
-  have hη : η.map g =ᵐ[ν.map g] Kernel.id :=
-    (condDistrib_comp g (Y := id) (μ := ν) measurable_id.aemeasurable hg).symm.trans
-      (condDistrib_self g)
-  refine ⟨γ, inferInstance, ?_, ?_, ?_⟩
-  · rw [Measure.map_comp _ _ measurable_fst, ← Kernel.fst_eq]
-    rw [show K.fst = κ.comap Prod.fst measurable_fst from Kernel.fst_prod _ _,
-      comap_comp_measure, hfst, condDistrib_comp_map hf.aemeasurable measurable_id.aemeasurable,
-      Measure.map_id]
-  · rw [Measure.map_comp _ _ measurable_snd, ← Kernel.snd_eq]
-    rw [show K.snd = η.comap Prod.snd measurable_snd from Kernel.snd_prod _ _,
-      comap_comp_measure, hsnd, condDistrib_comp_map hg.aemeasurable measurable_id.aemeasurable,
-      Measure.map_id]
-  · have hl := (MeasurePreserving.mk measurable_fst hfst).quasiMeasurePreserving.ae hκ
-    have hr := (MeasurePreserving.mk measurable_snd hsnd).quasiMeasurePreserving.ae hη
-    rw [Measure.map_comp _ _ (hf.prodMap hg)]
-    calc
-      (K.map (Prod.map f g)) ∘ₘ ρ = Kernel.id ∘ₘ ρ := by
-        apply Measure.comp_congr
-        filter_upwards [hl, hr] with z hz hw
-        unfold K
-        rw [← Kernel.map_prod_map _ _ hf hg, Kernel.prod_apply,
-          ← Kernel.comap_map_comm κ measurable_fst hf,
-          ← Kernel.comap_map_comm η measurable_snd hg,
-          Kernel.comap_apply, Kernel.comap_apply, hz, hw]
-        simp [Kernel.id_apply, Measure.dirac_prod_dirac]
-      _ = ρ := Measure.id_comp
-
-end MO98887
-
-namespace MO98887
-
-open MeasureTheory OMA.S_mo_98887
+open OMA.S_mo_98887
 
 noncomputable local instance : MeasurableSpace Path := borel Path
-
 local instance : BorelSpace Path := ⟨rfl⟩
 
-theorem standardBorel_path : StandardBorelSpace Path := by
-  let : PolishSpace Path := inferInstance
-  infer_instance
+private lemma eval_meas (t : ℝ) : Measurable (fun f : Path => f t) :=
+  (continuous_eval_const t).measurable
 
-noncomputable def samplePath (T : ℝ) (n : ℕ) (f : Path) : Fin n → ℝ :=
-  fun i => f ((i.val : ℝ) * T / n)
+private lemma eval_joint_meas : Measurable (fun z : Path × ℝ => z.1 z.2) :=
+  continuous_eval.measurable
 
-theorem measurable_samplePath (T : ℝ) (n : ℕ) : Measurable (samplePath T n) := by
-  have h : Continuous (samplePath T n) := by
-    apply continuous_pi
-    intro i
-    exact continuous_eval_const ((i.val : ℝ) * T / n)
-  exact h.measurable
+private abbrev Coupling {X : Type*} [MeasurableSpace X]
+    (μ ν : Measure X) (γ : Measure (X × X)) : Prop :=
+  IsProbabilityMeasure γ ∧ γ.map Prod.fst = μ ∧ γ.map Prod.snd = ν
 
-theorem gridLaw_eq_map (T : ℝ) (n : ℕ) (μ : Measure Path) :
-    gridLaw T n μ = μ.map (samplePath T n) := rfl
+private lemma prod_coupling {X : Type*} [MeasurableSpace X] (μ ν : Measure X)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] : Coupling μ ν (μ.prod ν) :=
+  ⟨inferInstance, by simp, by simp⟩
 
-theorem measurable_pathCost {T : ℝ} (hT : 0 ≤ T) : Measurable (pathCost T) := by
-  have hc : Continuous (fun z : (Path × Path) × ℝ => (z.1.1 z.2 - z.1.2 z.2)^2) := by
-    fun_prop
-  have hm := hc.stronglyMeasurable.integral_prod_right'
-    (ν := volume.restrict (Set.Ioc 0 T))
-  have he : pathCost T = fun z : Path × Path =>
-      ∫ t in Set.Ioc 0 T, (z.1 t - z.2 t)^2 := by
+/-- The upper bound from an admissible coupling, adapted from `transportCost_le_of_coupling` in mo-465929.lean. -/
+private lemma transport_le {X : Type*} [MeasurableSpace X] {μ ν : Measure X}
+    {k : X × X → ℝ} (hk : ∀ z, 0 ≤ k z) {γ : Measure (X × X)}
+    (hγ : Coupling μ ν γ) (hi : Integrable k γ) :
+    transport μ ν k ≤ Real.sqrt (∫ z, k z ∂γ) := by
+  apply Real.sqrt_le_sqrt
+  apply csInf_le
+  · exact ⟨0, by rintro _ ⟨ρ, _, _, _, _, rfl⟩; exact integral_nonneg hk⟩
+  · exact ⟨γ, hγ.1, hγ.2.1, hγ.2.2, hi, rfl⟩
+
+private lemma le_transport {X : Type*} [MeasurableSpace X] {μ ν : Measure X}
+    {k : X × X → ℝ} (hk : ∀ z, 0 ≤ k z) {γ₀ : Measure (X × X)}
+    (hγ₀ : Coupling μ ν γ₀) (hi₀ : Integrable k γ₀) {a : ℝ}
+    (h : ∀ γ, Coupling μ ν γ → Integrable k γ → a ≤ Real.sqrt (∫ z, k z ∂γ)) :
+    a ≤ transport μ ν k := by
+  by_cases ha : 0 ≤ a
+  · apply Real.le_sqrt_of_sq_le
+    apply le_csInf
+    · exact ⟨_, γ₀, hγ₀.1, hγ₀.2.1, hγ₀.2.2, hi₀, rfl⟩
+    · rintro _ ⟨γ, hp, h₁, h₂, hi, rfl⟩
+      exact (Real.le_sqrt ha (integral_nonneg hk)).1 (h γ ⟨hp, h₁, h₂⟩ hi)
+  · exact (le_of_not_ge ha).trans (Real.sqrt_nonneg _)
+
+private lemma memLp_square {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f : X → ℝ} (hf : Measurable f) (hi : Integrable (fun x => f x ^ 2) μ) :
+    MemLp f 2 μ :=
+  (memLp_two_iff_integrable_sq hf.aestronglyMeasurable).2 hi
+
+private lemma norm_toLp_square {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f : X → ℝ} (hf : MemLp f 2 μ) :
+    ‖hf.toLp f‖ = Real.sqrt (∫ x, f x ^ 2 ∂μ) := by
+  rw [← Real.sqrt_sq (norm_nonneg (hf.toLp f)), ← real_inner_self_eq_norm_sq, L2.inner_def]
+  congr 1
+  apply integral_congr_ae
+  filter_upwards [hf.coeFn_toLp] with x hx
+  rw [hx, real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
+
+private lemma sqrt_sq_sub_bound {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f g : X → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    |Real.sqrt (∫ x, f x ^ 2 ∂μ) - Real.sqrt (∫ x, g x ^ 2 ∂μ)| ≤
+      Real.sqrt (∫ x, (f x - g x) ^ 2 ∂μ) := by
+  change |Real.sqrt (∫ x, f x ^ 2 ∂μ) - Real.sqrt (∫ x, g x ^ 2 ∂μ)| ≤
+    Real.sqrt (∫ x, (f - g) x ^ 2 ∂μ)
+  rw [← norm_toLp_square hf, ← norm_toLp_square hg,
+    ← norm_toLp_square (hf.sub hg), MemLp.toLp_sub]
+  exact abs_norm_sub_norm_le _ _
+
+private lemma sqrt_sq_sub_le_add {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f g : X → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    Real.sqrt (∫ x, (f x - g x) ^ 2 ∂μ) ≤
+      Real.sqrt (∫ x, f x ^ 2 ∂μ) + Real.sqrt (∫ x, g x ^ 2 ∂μ) := by
+  change Real.sqrt (∫ x, (f - g) x ^ 2 ∂μ) ≤
+    Real.sqrt (∫ x, f x ^ 2 ∂μ) + Real.sqrt (∫ x, g x ^ 2 ∂μ)
+  rw [← norm_toLp_square hf, ← norm_toLp_square hg,
+    ← norm_toLp_square (hf.sub hg), MemLp.toLp_sub]
+  exact norm_sub_le _ _
+
+private lemma sq_sub_moment {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f g : X → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    (∫ x, (f x - g x)^2 ∂μ) ≤ 2 * ((∫ x, f x^2 ∂μ) + ∫ x, g x^2 ∂μ) := by
+  have h : Integrable (fun x => 2 * (f x^2 + g x^2)) μ :=
+    (hf.integrable_sq.add hg.integrable_sq).const_mul 2
+  calc
+    _ ≤ ∫ x, 2 * (f x^2 + g x^2) ∂μ :=
+      integral_mono (hf.sub hg).integrable_sq h (fun x => by
+        change (f x - g x)^2 ≤ _
+        nlinarith [sq_nonneg (f x + g x)])
+    _ = _ := by rw [integral_const_mul, integral_add hf.integrable_sq hg.integrable_sq]
+
+private lemma integrable_prod_sq {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    {μ : Measure X} {ν : Measure Y} [SFinite ν] {F : X × Y → ℝ}
+    (hF : Measurable F) {U : X → ℝ} (hU : Integrable U μ)
+    (h : ∀ᵐ t ∂μ, Integrable (fun z => F (t,z)^2) ν ∧ (∫ z, F (t,z)^2 ∂ν) ≤ U t) :
+    Integrable (fun z => F z ^ 2) (μ.prod ν) := by
+  have hm := (hF.pow_const 2).aestronglyMeasurable (μ := μ.prod ν)
+  apply (integrable_prod_iff hm).2
+  refine ⟨h.mono fun _ ht => ht.1, hU.mono' hm.norm.integral_prod_right' ?_⟩
+  filter_upwards [h] with t ht
+  simp only [Real.norm_of_nonneg (sq_nonneg _)]
+  rw [Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]
+  exact ht.2
+
+private def pathDiff (z : ℝ × (Path × Path)) : ℝ := z.2.1 z.1 - z.2.2 z.1
+
+private lemma pathDiff_meas : Measurable pathDiff :=
+  (eval_joint_meas.comp (measurable_fst.comp measurable_snd |>.prodMk measurable_fst)).sub
+    (eval_joint_meas.comp (measurable_snd.comp measurable_snd |>.prodMk measurable_fst))
+
+private lemma pathCost_nonneg {T : ℝ} (hT : 0 ≤ T) (z : Path × Path) :
+    0 ≤ pathCost T z := by
+  rw [pathCost, intervalIntegral.integral_of_le hT]
+  exact integral_nonneg fun _ => sq_nonneg _
+
+private lemma path_fubini {T : ℝ} (hT : 0 ≤ T) (γ : Measure (Path × Path)) [SFinite γ]
+    {U : ℝ → ℝ} (hU : IntegrableOn U (Ioc 0 T))
+    (h : ∀ t ∈ Ioc 0 T, Integrable (fun z : Path × Path => (z.1 t - z.2 t)^2) γ ∧
+      (∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ) ≤ U t) :
+    Integrable (pathCost T) γ ∧
+      (∫ z, pathCost T z ∂γ) = (∫ t in Ioc 0 T, ∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ) ∧
+      IntegrableOn (fun t => ∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ) (Ioc 0 T) := by
+  let M := volume.restrict (Ioc (0 : ℝ) T)
+  have hp : Integrable (fun z => pathDiff z ^ 2) (M.prod γ) :=
+    integrable_prod_sq pathDiff_meas hU ((ae_restrict_mem measurableSet_Ioc).mono h)
+  have he : pathCost T = fun z => ∫ t in Ioc 0 T, pathDiff (t,z)^2 := by
     funext z
     exact intervalIntegral.integral_of_le hT
-  rw [he]
-  exact hm.measurable
+  refine ⟨he ▸ hp.integral_prod_right, ?_, hp.integral_prod_left⟩
+  rw [he, ← integral_prod_symm _ hp, integral_prod _ hp]
+  rfl
 
-theorem pathCost_nonneg {T : ℝ} (hT : 0 ≤ T) (z : Path × Path) :
-    0 ≤ pathCost T z :=
-  intervalIntegral.integral_nonneg hT fun _ _ => sq_nonneg _
+/-! ### Constant coefficients -/
 
-theorem measurable_constantPath (x b σ : ℝ) :
-    Measurable (fun f : Path => (⟨fun t => x + b * t + σ * f t, by fun_prop⟩ : Path)) := by
+private def affinePath (x b σ : ℝ) (f : Path) : Path :=
+  ⟨fun t => x + b * t + σ * f t, by fun_prop⟩
+
+private lemma affinePath_meas (x b σ : ℝ) : Measurable (affinePath x b σ) := by
   apply Continuous.measurable
   apply ContinuousMap.continuous_of_continuous_uncurry
-  change Continuous (fun p : Path × ℝ => x + b * p.2 + σ * p.1 p.2)
-  fun_prop
+  change Continuous (fun z : Path × ℝ => x + b * z.2 + σ * z.1 z.2)
+  exact (continuous_const.add (continuous_const.mul continuous_snd)).add
+    (continuous_const.mul continuous_eval)
 
-theorem liftGridCoupling (T : ℝ) (n : ℕ) (μ ν : Measure Path)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (ρ : Measure ((Fin n → ℝ) × (Fin n → ℝ))) [IsProbabilityMeasure ρ]
-    (hfst : ρ.map Prod.fst = gridLaw T n μ) (hsnd : ρ.map Prod.snd = gridLaw T n ν) :
-    ∃ γ : Measure (Path × Path), IsProbabilityMeasure γ ∧
-      γ.map Prod.fst = μ ∧ γ.map Prod.snd = ν ∧
-      γ.map (Prod.map (samplePath T n) (samplePath T n)) = ρ := by
-  let : StandardBorelSpace Path := standardBorel_path
-  exact liftCoupling μ ν _ _ (measurable_samplePath T n) (measurable_samplePath T n)
-    ρ hfst hsnd
+private abbrev ReferenceMoments (T : ℝ) (W : Measure Path) :=
+  ∀ t ∈ Icc 0 T, Integrable (fun f : Path => (f t)^2) W ∧
+    (∫ f : Path, f t ∂W) = 0 ∧ (∫ f : Path, (f t)^2 ∂W) = t
 
-end MO98887
-
-namespace MO98887
-
-open MeasureTheory OMA.S_mo_98887
-
-noncomputable local instance : MeasurableSpace Path := borel Path
-
-local instance : BorelSpace Path := ⟨rfl⟩
-
-private theorem product_integrable_of_bound {A : Type*} [MeasurableSpace A]
-    (μ : Measure A) [SFinite μ] (a b : ℝ)
-    (F : A × ℝ → ℝ) (M : ℝ → ℝ) (hF : Measurable F) (hn : ∀ z, 0 ≤ F z)
-    (hM : IntegrableOn M (Set.Ioc a b))
-    (hf : ∀ t ∈ Set.Ioc a b, Integrable (fun x => F (x,t)) μ)
-    (hb : ∀ t ∈ Set.Ioc a b, (∫ x, F (x,t) ∂μ) ≤ M t) :
-    Integrable F (μ.prod (volume.restrict (Set.Ioc a b))) := by
-  refine (integrable_prod_iff' hF.aestronglyMeasurable).mpr ⟨?_, ?_⟩
-  · filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with t ht
-    exact hf t ht
-  · have hm := hF.stronglyMeasurable.norm.integral_prod_left' (μ := μ)
-    apply Integrable.mono' hM hm.aestronglyMeasurable
-    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with t ht
-    have hpos : 0 ≤ ∫ x, F (x,t) ∂μ := integral_nonneg (fun x => hn (x,t))
-    change ‖∫ x, ‖F (x,t)‖ ∂μ‖ ≤ M t
-    simp_rw [Real.norm_eq_abs, abs_of_nonneg (hn (_,t))]
-    rw [abs_of_nonneg hpos]
-    exact hb t ht
-
-theorem path_eval_sq_integrable {T C : ℝ} {μ : Measure Path}
-    (h : IncrementBound T C μ) (hT : 0 ≤ T) {t : ℝ} (ht : t ∈ Set.Icc 0 T) :
-    Integrable (fun f : Path => (f t)^2) μ := by
-  have hinc := (h.2 t ht 0 ⟨le_rfl, hT⟩).1
-  have hd := (hinc.add h.1).const_mul 2
-  apply Integrable.mono' hd
-  · exact ((continuous_eval_const t).pow 2).aestronglyMeasurable
-  · exact Filter.Eventually.of_forall fun f => by
-      change ‖(f t)^2‖ ≤ 2 * ((f t - f 0)^2 + (f 0)^2)
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (f t))]
-      nlinarith [sq_nonneg (f t - 2 * f 0)]
-
-theorem path_eval_sq_bound {T C : ℝ} {μ : Measure Path}
-    (h : IncrementBound T C μ) (hT : 0 ≤ T) (hC : 0 ≤ C) {t : ℝ}
-    (ht : t ∈ Set.Icc 0 T) :
-    (∫ f : Path, (f t)^2 ∂μ) ≤ 2 * (C*T + ∫ f : Path, (f 0)^2 ∂μ) := by
-  obtain ⟨hi, hbound⟩ := h.2 t ht 0 ⟨le_rfl, hT⟩
-  have hd := (hi.add h.1).const_mul 2
-  calc
-    (∫ f : Path, (f t)^2 ∂μ) ≤ ∫ f : Path, 2 * ((f t - f 0)^2 + (f 0)^2) ∂μ := by
-      apply integral_mono (path_eval_sq_integrable h hT ht) hd
-      intro f
-      change (f t)^2 ≤ 2 * ((f t - f 0)^2 + (f 0)^2)
-      nlinarith [sq_nonneg (f t - 2 * f 0)]
-    _ = 2 * ((∫ f : Path, (f t - f 0)^2 ∂μ) + ∫ f : Path, (f 0)^2 ∂μ) := by
-      rw [integral_const_mul, integral_add hi h.1]
-    _ ≤ _ := by
-      rw [sub_zero, abs_of_nonneg ht.1] at hbound
-      gcongr
-      exact hbound.trans (mul_le_mul_of_nonneg_left ht.2 hC)
-
-theorem path_eval_time_integrable {T C : ℝ} {μ : Measure Path} [IsProbabilityMeasure μ]
-    (h : IncrementBound T C μ) (hT : 0 ≤ T) (hC : 0 ≤ C) :
-    Integrable (fun z : Path × ℝ => (z.1 z.2)^2)
-      (μ.prod (volume.restrict (Set.Ioc 0 T))) := by
-  let M := fun _ : ℝ => 2 * (C*T + ∫ f : Path, (f 0)^2 ∂μ)
-  have hc : Continuous (fun z : Path × ℝ => (z.1 z.2)^2) := by fun_prop
-  refine product_integrable_of_bound μ 0 T _ M hc.measurable (fun _ => sq_nonneg _)
-    continuous_const.integrableOn_Ioc (fun t ht => ?_) (fun t ht => ?_)
-  · exact path_eval_sq_integrable h hT ⟨ht.1.le, ht.2⟩
-  · exact path_eval_sq_bound h hT hC ⟨ht.1.le, ht.2⟩
-
-theorem path_cost_integral_prod {T C D : ℝ} {μ ν : Measure Path}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hμ : IncrementBound T C μ) (hν : IncrementBound T D ν)
-    (hT : 0 ≤ T) (hC : 0 ≤ C) (hD : 0 ≤ D)
-    (γ : Measure (Path × Path))
-    (hfst : γ.map Prod.fst = μ) (hsnd : γ.map Prod.snd = ν) :
-    let ω := volume.restrict (Set.Ioc 0 T)
-    let F (z : (Path × Path) × ℝ) := (z.1.1 z.2 - z.1.2 z.2)^2
-    Integrable F (γ.prod ω) ∧ Integrable (pathCost T) γ ∧
-      (∫ z, pathCost T z ∂γ) = ∫ z, F z ∂γ.prod ω := by
-  intro ω F
-  have : IsProbabilityMeasure γ := by
-    constructor
-    have hg := congrArg (fun m : Measure Path => m Set.univ) hfst
-    simpa only [Measure.map_apply measurable_fst MeasurableSet.univ, Set.preimage_univ,
-      measure_univ] using hg
-  have hleft : Integrable (fun z : (Path × Path) × ℝ => (z.1.1 z.2)^2) (γ.prod ω) := by
-    let map := Prod.map (Prod.fst : Path × Path → Path) (id : ℝ → ℝ)
-    have hm : Measurable map := measurable_fst.prodMap measurable_id
-    have he : (γ.prod ω).map map = μ.prod ω := by
-      rw [← Measure.map_prod_map γ ω measurable_fst measurable_id, hfst, Measure.map_id]
-    have hi : Integrable (fun z : Path × ℝ => (z.1 z.2)^2) ((γ.prod ω).map map) := by
-      rw [he]
-      exact path_eval_time_integrable hμ hT hC
-    exact hi.comp_measurable hm
-  have hright : Integrable (fun z : (Path × Path) × ℝ => (z.1.2 z.2)^2) (γ.prod ω) := by
-    let map := Prod.map (Prod.snd : Path × Path → Path) (id : ℝ → ℝ)
-    have hm : Measurable map := measurable_snd.prodMap measurable_id
-    have he : (γ.prod ω).map map = ν.prod ω := by
-      rw [← Measure.map_prod_map γ ω measurable_snd measurable_id, hsnd, Measure.map_id]
-    have hi : Integrable (fun z : Path × ℝ => (z.1 z.2)^2) ((γ.prod ω).map map) := by
-      rw [he]
-      exact path_eval_time_integrable hν hT hD
-    exact hi.comp_measurable hm
-  have hF : Continuous F := by dsimp [F]; fun_prop
-  have hI : Integrable F (γ.prod ω) := by
-    apply Integrable.mono' ((hleft.add hright).const_mul 2) hF.aestronglyMeasurable
-    exact Filter.Eventually.of_forall fun z => by
-      change ‖(z.1.1 z.2 - z.1.2 z.2)^2‖ ≤ 2 * ((z.1.1 z.2)^2 + (z.1.2 z.2)^2)
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      nlinarith [sq_nonneg (z.1.1 z.2 + z.1.2 z.2)]
-  have he : (pathCost T) = fun z => ∫ t, F (z,t) ∂ω := by
-    funext z
-    exact intervalIntegral.integral_of_le hT
-  rw [he]
-  exact ⟨hI, hI.integral_prod_left, (integral_prod F hI).symm⟩
-
-theorem cell_error {T C a b : ℝ} {μ : Measure Path} [IsProbabilityMeasure μ]
-    (h : IncrementBound T C μ) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ T) :
-    let F := fun z : Path × ℝ => (z.1 z.2 - z.1 a)^2
-    let ω := volume.restrict (Set.Ioc a b)
-    Integrable F (μ.prod ω) ∧ (∫ z, F z ∂μ.prod ω) ≤ C * (b-a)^2 / 2 := by
-  intro F ω
-  let M := fun t => C * (t-a)
-  have hc : Continuous F := by dsimp [F]; fun_prop
-  have hm : Continuous M := by dsimp [M]; fun_prop
-  have hM : Integrable M ω := hm.integrableOn_Ioc
-  have hi (t : ℝ) (ht : t ∈ Set.Ioc a b) :
-      Integrable (fun f => F (f,t)) μ ∧ (∫ f, F (f,t) ∂μ) ≤ M t := by
-    have hh := h.2 t ⟨ha.trans ht.1.le, ht.2.trans hb⟩ a ⟨ha, hab.trans hb⟩
-    simpa only [F, M, abs_of_nonneg (sub_nonneg.mpr ht.1.le)] using hh
-  have hI : Integrable F (μ.prod ω) :=
-    product_integrable_of_bound μ a b F M hc.measurable (fun _ => sq_nonneg _) hM
-      (fun t ht => (hi t ht).1) (fun t ht => (hi t ht).2)
-  refine ⟨hI, ?_⟩
-  rw [integral_prod_symm F hI]
-  calc
-    (∫ t, ∫ f, F (f,t) ∂μ ∂ω) ≤ ∫ t, M t ∂ω := by
-      apply integral_mono_ae (hI.integral_prod_right) hM
-      filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with t ht
-      exact (hi t ht).2
-    _ = _ := by
-      change (∫ t in Set.Ioc a b, C * (t-a)) = _
-      rw [← intervalIntegral.integral_of_le hab, intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_sub (f := fun t : ℝ => t) (g := fun _ => a)
-          (continuous_id.intervalIntegrable a b) (continuous_const.intervalIntegrable a b),
-        integral_id, intervalIntegral.integral_const]
-      ring
-
-noncomputable def gridTime (T : ℝ) (n i : ℕ) : ℝ := (i : ℝ) * T / n
-
-theorem grid_error {T C : ℝ} {μ : Measure Path} [IsProbabilityMeasure μ]
-    (h : IncrementBound T C μ) (hT : 0 ≤ T) {n : ℕ} (hn : 0 < n) :
-    let a := gridTime T n
-    let F (i : Fin n) (z : Path × ℝ) := (z.1 z.2 - z.1 (a i))^2
-    let ω (i : Fin n) := volume.restrict (Set.Ioc (a i) (a (i.val+1)))
-    (∀ i, Integrable (F i) (μ.prod (ω i))) ∧
-      (∑ i, ∫ z, F i z ∂μ.prod (ω i)) ≤ C*T^2/(2*(n : ℝ)) := by
-  intro a F ω
-  have hn' : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
-  have ha (i : Fin n) : 0 ≤ a i := by
-    change 0 ≤ (i.val : ℝ) * T / n
-    positivity
-  have hstep (i : Fin n) : a (i.val+1) - a i = T/n := by
-    simp only [a, gridTime, Nat.cast_add, Nat.cast_one, add_mul, add_div]
-    ring
-  have hab (i : Fin n) : a i ≤ a (i.val+1) := by
-    apply sub_nonneg.mp
-    rw [hstep]
-    positivity
-  have hb (i : Fin n) : a (i.val+1) ≤ T := by
-    change ((i.val+1 : ℕ) : ℝ) * T / n ≤ T
-    rw [div_le_iff₀ hn']
-    have hi : ((i.val+1 : ℕ) : ℝ) ≤ n := by exact_mod_cast i.isLt
-    simpa only [mul_comm T (n : ℝ)] using mul_le_mul_of_nonneg_right hi hT
-  have hh (i : Fin n) : Integrable (F i) (μ.prod (ω i)) ∧
-      (∫ z, F i z ∂μ.prod (ω i)) ≤ C * (T/n)^2 / 2 := by
-    simpa only [hstep i] using cell_error h (ha i) (hab i) (hb i)
-  refine ⟨fun i => (hh i).1, ?_⟩
-  calc
-    (∑ i, ∫ z, F i z ∂μ.prod (ω i)) ≤ ∑ _ : Fin n, C * (T/n)^2 / 2 :=
-      Finset.sum_le_sum fun i _ => (hh i).2
-    _ = _ := by
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      field_simp
-
-end MO98887
-
-namespace MO98887
-
-open MeasureTheory
-open scoped ENNReal InnerProductSpace
-
-private theorem norm_toLp_two {A : Type*} [MeasurableSpace A] {μ : Measure A}
-    {f : A → ℝ} (hf : MemLp f 2 μ) :
-    ‖hf.toLp f‖ = Real.sqrt (∫ x, (f x)^2 ∂μ) := by
-  have he : ‖hf.toLp f‖^2 = ∫ x, (f x)^2 ∂μ := by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    apply integral_congr_ae
-    filter_upwards [hf.coeFn_toLp] with x hx
-    rw [hx, real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
-  rw [← he, Real.sqrt_sq (norm_nonneg _)]
-
-/-- The norm on finitely many time cells, each with its own restricted measure. -/
-noncomputable def cellNorm {I A : Type*} [Fintype I] [MeasurableSpace A]
-    (μ : I → Measure A) (f : I → A → ℝ) : ℝ :=
-  Real.sqrt (∑ i, ∫ x, (f i x)^2 ∂μ i)
-
-theorem cellNorm_compare {I A : Type*} [Fintype I] [MeasurableSpace A]
-    (μ : I → Measure A) (f g u v : I → A → ℝ)
-    (hf : ∀ i, Measurable (f i)) (hg : ∀ i, Measurable (g i))
-    (hu : ∀ i, Measurable (u i)) (hv : ∀ i, Measurable (v i))
-    (hf₂ : ∀ i, Integrable (fun x => (f i x)^2) (μ i))
-    (hg₂ : ∀ i, Integrable (fun x => (g i x)^2) (μ i))
-    (hu₂ : ∀ i, Integrable (fun x => (u i x)^2) (μ i))
-    (hv₂ : ∀ i, Integrable (fun x => (v i x)^2) (μ i))
-    (he : ∀ i x, f i x - g i x = u i x - v i x) :
-    |cellNorm μ f - cellNorm μ g| ≤ cellNorm μ u + cellNorm μ v := by
-  let : MeasurableSpace I := ⊤
-  have : MeasurableSingletonClass I := ⟨fun _ => trivial⟩
-  let tag (i : I) (x : A) := (i,x)
-  let ω : Measure (I × A) := ∑ i, (μ i).map (tag i)
-  let F (a : I → A → ℝ) (z : I × A) := a z.1 z.2
-  have htag (i : I) : Measurable (tag i) := measurable_const.prodMk measurable_id
-  have hF (a : I → A → ℝ) (ha : ∀ i, Measurable (a i)) : Measurable (F a) :=
-    measurable_from_prod_countable_right ha
-  have hsq (a : I → A → ℝ) (ha : ∀ i, Measurable (a i))
-      (ha₂ : ∀ i, Integrable (fun x => (a i x)^2) (μ i)) (i : I) :
-      Integrable (fun z => (F a z)^2) ((μ i).map (tag i)) :=
-    (integrable_map_measure ((hF a ha).pow_const 2).aestronglyMeasurable
-      (htag i).aemeasurable).mpr (ha₂ i)
-  have hmem (a : I → A → ℝ) (ha : ∀ i, Measurable (a i))
-      (ha₂ : ∀ i, Integrable (fun x => (a i x)^2) (μ i)) : MemLp (F a) 2 ω :=
-    (memLp_two_iff_integrable_sq (hF a ha).aestronglyMeasurable).mpr
-      (integrable_finsetSum_measure.mpr fun i _ => hsq a ha ha₂ i)
-  have hnorm (a : I → A → ℝ) (ha : ∀ i, Measurable (a i))
-      (ha₂ : ∀ i, Integrable (fun x => (a i x)^2) (μ i)) :
-      ‖(hmem a ha ha₂).toLp (F a)‖ = cellNorm μ a := by
-    rw [norm_toLp_two, cellNorm, integral_finsetSum_measure (fun i _ => hsq a ha ha₂ i)]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [integral_map (htag i).aemeasurable ((hF a ha).pow_const 2).aestronglyMeasurable]
-  let a := (hmem f hf hf₂).toLp (F f)
-  let b := (hmem g hg hg₂).toLp (F g)
-  let c := (hmem u hu hu₂).toLp (F u)
-  let d := (hmem v hv hv₂).toLp (F v)
-  have hab : a - b = c - d := by
-    unfold a b c d
-    rw [← MemLp.toLp_sub, ← MemLp.toLp_sub]
-    apply MemLp.toLp_congr
-    exact Filter.Eventually.of_forall fun z => he z.1 z.2
-  rw [← hnorm f hf hf₂, ← hnorm g hg hg₂, ← hnorm u hu hu₂, ← hnorm v hv hv₂]
-  change |‖a‖ - ‖b‖| ≤ ‖c‖ + ‖d‖
-  exact (abs_norm_sub_norm_le a b).trans (hab ▸ norm_sub_le c d)
-
-end MO98887
-
-namespace MO98887
-
-open MeasureTheory OMA.S_mo_98887
-open scoped ENNReal
-
-noncomputable local instance : MeasurableSpace Path := borel Path
-
-local instance : BorelSpace Path := ⟨rfl⟩
-
-private noncomputable def gridCell (T : ℝ) (n i : ℕ) : Measure ℝ :=
-  volume.restrict (Set.Ioc (gridTime T n i) (gridTime T n (i+1)))
-
-private theorem gridTime_mono {T : ℝ} (hT : 0 ≤ T) (n : ℕ) :
-    Monotone (gridTime T n) := by
-  intro i j hij
-  exact div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij) hT) (Nat.cast_nonneg n)
-
-private theorem gridTime_mem {T : ℝ} (hT : 0 ≤ T) {n : ℕ} (hn : 0 < n)
-    {i : ℕ} (hi : i ≤ n) : gridTime T n i ∈ Set.Icc 0 T := by
-  have hz : gridTime T n 0 = 0 := by simp [gridTime]
-  have he : gridTime T n n = T := by
-    unfold gridTime
-    field_simp
-  exact ⟨by simpa only [hz] using gridTime_mono hT n (Nat.zero_le i),
-    by simpa only [he] using gridTime_mono hT n hi⟩
-
-private theorem gridCell_mass {T : ℝ} (hT : 0 ≤ T) {n : ℕ} (i : ℕ) :
-    (gridCell T n i).real Set.univ = T/n := by
-  have ht : gridTime T n (i+1) - gridTime T n i = T/n := by
-    simp only [gridTime, Nat.cast_add, Nat.cast_one, add_mul, add_div]
-    ring
-  simp [gridCell, Measure.real, Real.volume_Ioc, ht, div_nonneg hT (Nat.cast_nonneg n)]
-
-private theorem sum_gridCell_integral {T : ℝ} (hT : 0 ≤ T) {n : ℕ} (hn : 0 < n)
-    {f : ℝ → ℝ} (hf : Continuous f) :
-    (∑ i : Fin n, ∫ t, f t ∂gridCell T n i) = ∫ t in (0 : ℝ)..T, f t := by
-  have hj (i : ℕ) : gridTime T n i ≤ gridTime T n (i+1) :=
-    gridTime_mono hT n (Nat.le_succ i)
-  have he : gridTime T n n = T := by
-    unfold gridTime
-    field_simp
-  have hsum := intervalIntegral.sum_integral_adjacent_intervals
-    (a := gridTime T n) (n := n) (μ := volume)
-    (fun k _ => hf.intervalIntegrable (gridTime T n k) (gridTime T n (k+1)))
-  simp only [intervalIntegral.integral_of_le (hj _)] at hsum
-  rw [← Fin.sum_univ_eq_sum_range] at hsum
-  simpa only [gridCell, he, show gridTime T n 0 = 0 by simp [gridTime],
-    ← intervalIntegral.integral_of_le hT] using hsum
-
-private theorem marginal_time_map {a b : ℝ}
-    (γ : Measure (Path × Path)) [SFinite γ] (μ : Measure Path) (p : Path × Path → Path)
-    (hp : Measurable p) (hmap : γ.map p = μ) :
-    (γ.prod (volume.restrict (Set.Ioc a b))).map (Prod.map p id) =
-      μ.prod (volume.restrict (Set.Ioc a b)) := by
-  rw [← Measure.map_prod_map _ _ hp measurable_id, hmap, Measure.map_id]
-
-private theorem integrable_sq_sub {A : Type*} [MeasurableSpace A] {μ : Measure A}
-    {f g : A → ℝ} (hf : Measurable f) (hg : Measurable g)
-    (hf₂ : Integrable (fun x => (f x)^2) μ) (hg₂ : Integrable (fun x => (g x)^2) μ) :
-    Integrable (fun x => (f x - g x)^2) μ :=
-  ((memLp_two_iff_integrable_sq hf.aestronglyMeasurable).mpr hf₂).sub
-    ((memLp_two_iff_integrable_sq hg.aestronglyMeasurable).mpr hg₂) |>.integrable_sq
-
-theorem coupling_cost_comparison {T C D : ℝ} {μ ν : Measure Path}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hμ : IncrementBound T C μ) (hν : IncrementBound T D ν)
-    (hT : 0 ≤ T) (hC : 0 ≤ C) (hD : 0 ≤ D) {n : ℕ} (hn : 0 < n)
-    (γ : Measure (Path × Path)) [IsProbabilityMeasure γ]
-    (hfst : γ.map Prod.fst = μ) (hsnd : γ.map Prod.snd = ν) :
-    let G := fun z : Path × Path => gridCost T n (samplePath T n z.1, samplePath T n z.2)
-    Integrable G γ ∧
-      |Real.sqrt (∫ z, pathCost T z ∂γ) - Real.sqrt (∫ z, G z ∂γ)| ≤
-        (Real.sqrt C + Real.sqrt D) * T / Real.sqrt (2*(n : ℝ)) := by
-  intro G
-  let a := gridTime T n
-  let ω (i : Fin n) := gridCell T n i
-  let F : Fin n → (Path × Path) × ℝ → ℝ := fun _ z => z.1.1 z.2 - z.1.2 z.2
-  let H : Fin n → (Path × Path) × ℝ → ℝ := fun i z => z.1.1 (a i) - z.1.2 (a i)
-  let U : Fin n → (Path × Path) × ℝ → ℝ := fun i z => z.1.1 z.2 - z.1.1 (a i)
-  let V : Fin n → (Path × Path) × ℝ → ℝ := fun i z => z.1.2 z.2 - z.1.2 (a i)
-  let W (i : Fin n) := γ.prod (ω i)
-  have hcF (i : Fin n) : Continuous (F i) := by dsimp [F]; fun_prop
-  have hcH (i : Fin n) : Continuous (H i) := by dsimp [H]; fun_prop
-  have hcU (i : Fin n) : Continuous (U i) := by dsimp [U]; fun_prop
-  have hcV (i : Fin n) : Continuous (V i) := by dsimp [V]; fun_prop
-  have hF (i : Fin n) : Integrable (fun z => (F i z)^2) (W i) := by
-    refine (path_cost_integral_prod hμ hν hT hC hD γ hfst hsnd).1.mono_measure ?_
-    apply Measure.prod_mono le_rfl
-    apply Measure.restrict_mono
-    · exact Set.Ioc_subset_Ioc
-        (gridTime_mem hT hn i.isLt.le).1
-        (gridTime_mem hT hn (Nat.succ_le_of_lt i.isLt)).2
-    · exact le_rfl
-  have eval_map (η : Measure Path) (p : Path × Path → Path) (hp : Measurable p)
-      (hm : γ.map p = η) {t : ℝ} (hi : Integrable (fun f : Path => (f t)^2) η) :
-      Integrable (fun z => ((p z) t)^2) γ :=
-    (hm.symm ▸ hi).comp_measurable hp
-  have hsample (i : Fin n) : Integrable (fun z : Path × Path =>
-      (z.1 (a i) - z.2 (a i))^2) γ := by
-    have ht := gridTime_mem hT hn i.isLt.le
-    apply integrable_sq_sub
-    · exact (continuous_eval_const (a i)).measurable.comp measurable_fst
-    · exact (continuous_eval_const (a i)).measurable.comp measurable_snd
-    · exact eval_map μ Prod.fst measurable_fst hfst (path_eval_sq_integrable hμ hT ht)
-    · exact eval_map ν Prod.snd measurable_snd hsnd (path_eval_sq_integrable hν hT ht)
-  have hH (i : Fin n) : Integrable (fun z => (H i z)^2) (W i) := by
-    have : IsFiniteMeasure (ω i) := by
-      unfold ω gridCell
-      infer_instance
-    exact (hsample i).comp_fst (ω i)
-  have hG : Integrable G γ := by
-    exact (integrable_finsetSum _ (fun i _ => hsample i)).const_mul (T/n)
-  refine ⟨hG, ?_⟩
-  have hU (i : Fin n) : Integrable (fun z => (U i z)^2) (W i) := by
-    let P := Prod.map (Prod.fst : Path × Path → Path) (id : ℝ → ℝ)
-    have hmap : (W i).map P = μ.prod (ω i) := marginal_time_map γ μ _ measurable_fst hfst
-    have hi : Integrable (fun z : Path × ℝ => (z.1 z.2 - z.1 (a i))^2) ((W i).map P) := by
-      rw [hmap]
-      exact (grid_error hμ hT hn).1 i
-    exact hi.comp_measurable (measurable_fst.prodMap measurable_id)
-  have hV (i : Fin n) : Integrable (fun z => (V i z)^2) (W i) := by
-    let P := Prod.map (Prod.snd : Path × Path → Path) (id : ℝ → ℝ)
-    have hmap : (W i).map P = ν.prod (ω i) := marginal_time_map γ ν _ measurable_snd hsnd
-    have hi : Integrable (fun z : Path × ℝ => (z.1 z.2 - z.1 (a i))^2) ((W i).map P) := by
-      rw [hmap]
-      exact (grid_error hν hT hn).1 i
-    exact hi.comp_measurable (measurable_snd.prodMap measurable_id)
-  have hcmp := cellNorm_compare W F H U V (fun i => (hcF i).measurable)
-    (fun i => (hcH i).measurable) (fun i => (hcU i).measurable) (fun i => (hcV i).measurable)
-    hF hH hU hV (by intro i z; dsimp [F,H,U,V]; ring)
-  have hfub (J : Fin n → (Path × Path) × ℝ → ℝ)
-      (hJ : ∀ i, Integrable (fun z => (J i z)^2) (W i)) (i : Fin n) :
-      (∫ z, (J i z)^2 ∂W i) = ∫ z, ∫ t, (J i (z,t))^2 ∂ω i ∂γ := by
-    have : SFinite (ω i) := by unfold ω gridCell; infer_instance
-    exact integral_prod _ (hJ i)
-  have hFn : cellNorm W F = Real.sqrt (∫ z, pathCost T z ∂γ) := by
-    unfold cellNorm
-    congr 1
-    simp_rw [hfub F hF]
-    rw [← integral_finsetSum]
-    · apply integral_congr_ae
-      exact Filter.Eventually.of_forall fun z =>
-        sum_gridCell_integral hT hn
-          (f := fun t => (z.1 t - z.2 t)^2) (by fun_prop)
-    · intro i _
-      have : SFinite (ω i) := by unfold ω gridCell; infer_instance
-      exact (hF i).integral_prod_left
-  have hHn : cellNorm W H = Real.sqrt (∫ z, G z ∂γ) := by
-    unfold cellNorm
-    congr 1
-    simp_rw [hfub H hH]
-    have hcell (i : Fin n) (z : Path × Path) :
-        (∫ t, (H i (z,t))^2 ∂ω i) = (T/n) * (z.1 (a i) - z.2 (a i))^2 := by
-      change (∫ _t, (z.1 (a i) - z.2 (a i))^2 ∂ω i) = _
-      rw [integral_const, smul_eq_mul, gridCell_mass hT]
-    simp_rw [hcell, integral_const_mul, ← Finset.mul_sum]
-    rw [← integral_finsetSum _ (fun i _ => hsample i), ← integral_const_mul]
-    rfl
-  have hUn : cellNorm W U ≤ Real.sqrt (C*T^2/(2*(n : ℝ))) := by
-    apply Real.sqrt_le_sqrt
-    have hh := (grid_error hμ hT hn).2
-    refine le_trans (le_of_eq ?_) hh
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [← marginal_time_map γ μ _ measurable_fst hfst, integral_map
-      (measurable_fst.prodMap measurable_id).aemeasurable]
-    · rfl
-    · exact (by fun_prop : Continuous
-        (fun z : Path × ℝ => (z.1 z.2 - z.1 (a i))^2)).aestronglyMeasurable
-  have hVn : cellNorm W V ≤ Real.sqrt (D*T^2/(2*(n : ℝ))) := by
-    apply Real.sqrt_le_sqrt
-    have hh := (grid_error hν hT hn).2
-    refine le_trans (le_of_eq ?_) hh
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [← marginal_time_map γ ν _ measurable_snd hsnd, integral_map
-      (measurable_snd.prodMap measurable_id).aemeasurable]
-    · rfl
-    · exact (by fun_prop : Continuous
-        (fun z : Path × ℝ => (z.1 z.2 - z.1 (a i))^2)).aestronglyMeasurable
-  rw [hFn, hHn] at hcmp
-  refine hcmp.trans ((add_le_add hUn hVn).trans_eq ?_)
-  rw [Real.sqrt_div (by positivity : 0 ≤ C*T^2), Real.sqrt_div (by positivity : 0 ≤ D*T^2),
-    Real.sqrt_mul hC, Real.sqrt_mul hD, Real.sqrt_sq hT, ← add_div, ← add_mul]
-
-end MO98887
-
-namespace MO98887
-
-open MeasureTheory OMA.S_mo_98887
-
-noncomputable local instance : MeasurableSpace Path := borel Path
-
-local instance : BorelSpace Path := ⟨rfl⟩
-
-def couplingCosts {X : Type*} [MeasurableSpace X] (μ ν : Measure X)
-    (cost : X × X → ℝ) : Set ℝ :=
-  {c | ∃ γ : Measure (X × X), IsProbabilityMeasure γ ∧
-    γ.map Prod.fst = μ ∧ γ.map Prod.snd = ν ∧
-    Integrable cost γ ∧ c = ∫ z, cost z ∂γ}
-
-theorem couplingCosts_nonneg {X : Type*} [MeasurableSpace X] {μ ν : Measure X}
-    {cost : X × X → ℝ} (h : ∀ z, 0 ≤ cost z) {c : ℝ} (hc : c ∈ couplingCosts μ ν cost) :
-    0 ≤ c := by
-  obtain ⟨γ, _, _, _, _, rfl⟩ := hc
-  exact integral_nonneg h
-
-private theorem le_sqrt_sInf_add {A : Set ℝ} (hne : A.Nonempty)
-    (hn : ∀ r ∈ A, 0 ≤ r) {x δ : ℝ} (h : ∀ r ∈ A, x ≤ Real.sqrt r + δ) :
-    x ≤ Real.sqrt (sInf A) + δ := by
-  by_cases hx : x ≤ δ
-  · linarith [Real.sqrt_nonneg (sInf A)]
-  have hp : 0 ≤ x - δ := by linarith
-  have hh : (x-δ)^2 ≤ sInf A := by
-    apply le_csInf hne
-    intro r hr
-    calc
-      (x-δ)^2 ≤ (Real.sqrt r)^2 := by
-        have := h r hr
-        exact pow_le_pow_left₀ hp (by linarith) 2
-      _ = r := Real.sq_sqrt (hn r hr)
-  have := Real.sqrt_le_sqrt hh
-  rw [Real.sqrt_sq hp] at this
-  linarith
-
-theorem grid_transport_error {T C D : ℝ} (μ ν : Measure Path)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hT : 0 < T) (hC : 0 ≤ C) (hD : 0 ≤ D)
-    (hμ : IncrementBound T C μ) (hν : IncrementBound T D ν)
-    (n : ℕ) (hn : 0 < n) :
-    |transport μ ν (pathCost T) -
-      transport (gridLaw T n μ) (gridLaw T n ν) (gridCost T n)| ≤
-        (Real.sqrt C + Real.sqrt D) * T / Real.sqrt (2*(n : ℝ)) := by
-  let A := couplingCosts μ ν (pathCost T)
-  let B := couplingCosts (gridLaw T n μ) (gridLaw T n ν) (gridCost T n)
-  let ε := (Real.sqrt C + Real.sqrt D) * T / Real.sqrt (2*(n : ℝ))
-  let p := Prod.map (samplePath T n) (samplePath T n)
-  have hp : Measurable p := (measurable_samplePath T n).prodMap (measurable_samplePath T n)
-  have hc : Continuous (gridCost T n) := by unfold gridCost; fun_prop
-  have hA (r : ℝ) (hr : r ∈ A) : 0 ≤ r := couplingCosts_nonneg (pathCost_nonneg hT.le) hr
-  have hB (r : ℝ) (hr : r ∈ B) : 0 ≤ r := by
-    apply couplingCosts_nonneg _ hr
-    intro z
-    unfold gridCost
-    positivity
-  have hnA : A.Nonempty := by
-    have hl : (μ.prod ν).map Prod.fst = μ := by simp
-    have hr : (μ.prod ν).map Prod.snd = ν := by simp
-    exact ⟨_, μ.prod ν, inferInstance, hl, hr,
-      (path_cost_integral_prod hμ hν hT.le hC hD _ hl hr).2.1, rfl⟩
-  have transfer (γ : Measure (Path × Path)) [IsProbabilityMeasure γ]
-      (hl : γ.map Prod.fst = μ) (hr : γ.map Prod.snd = ν) :
-      (∫ z, gridCost T n z ∂γ.map p) ∈ B ∧
-      |Real.sqrt (∫ z, pathCost T z ∂γ) -
-        Real.sqrt (∫ z, gridCost T n z ∂γ.map p)| ≤ ε := by
-    obtain ⟨hi, hcmp⟩ := coupling_cost_comparison hμ hν hT.le hC hD hn γ hl hr
-    have : IsProbabilityMeasure (γ.map p) := Measure.isProbabilityMeasure_map hp.aemeasurable
-    have hfst : (γ.map p).map Prod.fst = gridLaw T n μ := by
-      rw [Measure.map_map measurable_fst hp, gridLaw_eq_map, ← hl,
-        Measure.map_map (measurable_samplePath T n) measurable_fst]
-      rfl
-    have hsnd : (γ.map p).map Prod.snd = gridLaw T n ν := by
-      rw [Measure.map_map measurable_snd hp, gridLaw_eq_map, ← hr,
-        Measure.map_map (measurable_samplePath T n) measurable_snd]
-      rfl
-    refine ⟨⟨_, inferInstance, hfst, hsnd,
-      (integrable_map_measure hc.aestronglyMeasurable hp.aemeasurable).mpr hi, rfl⟩, ?_⟩
-    rw [integral_map hp.aemeasurable hc.aestronglyMeasurable]
-    exact hcmp
-  have hnB : B.Nonempty := by
-    obtain ⟨_, γ, hγ, hl, hr, _, _⟩ := hnA
-    exact ⟨_, (transfer γ hl hr).1⟩
-  change |Real.sqrt (sInf A) - Real.sqrt (sInf B)| ≤ ε
-  rw [abs_sub_le_iff]
-  constructor
-  · apply sub_le_iff_le_add.mpr
-    rw [add_comm ε]
-    apply le_sqrt_sInf_add hnB hB
-    intro r hr
-    obtain ⟨ρ, hρ, hl, hh, _, rfl⟩ := hr
-    obtain ⟨γ, hγ, hleft, hright, hgrid⟩ := liftGridCoupling T n μ ν ρ hl hh
-    have ha : (∫ z, pathCost T z ∂γ) ∈ A :=
-      ⟨γ, hγ, hleft, hright, (path_cost_integral_prod hμ hν hT.le hC hD γ hleft hright).2.1, rfl⟩
-    have hc' := (transfer γ hleft hright).2
-    change γ.map p = ρ at hgrid
-    rw [hgrid] at hc'
-    exact (Real.sqrt_le_sqrt (csInf_le ⟨0, hA⟩ ha)).trans
-      (by linarith [(abs_sub_le_iff.mp hc').1])
-  · apply sub_le_iff_le_add.mpr
-    rw [add_comm ε]
-    apply le_sqrt_sInf_add hnA hA
-    intro r hr
-    obtain ⟨γ, hγ, hl, hh, _, rfl⟩ := hr
-    obtain ⟨hb, hc'⟩ := transfer γ hl hh
-    exact (Real.sqrt_le_sqrt (csInf_le ⟨0, hB⟩ hb)).trans
-      (by linarith [(abs_sub_le_iff.mp hc').2])
-
-end MO98887
-
-namespace MO98887
-
-open MeasureTheory OMA.S_mo_98887
-open scoped ENNReal
-
-noncomputable local instance : MeasurableSpace Path := borel Path
-
-local instance : BorelSpace Path := ⟨rfl⟩
-
-private theorem shifted_sq {A : Type*} [MeasurableSpace A] {μ : Measure A}
-    [IsProbabilityMeasure μ] {f : A → ℝ} (hf : MemLp f 2 μ)
-    (hz : ∫ a, f a ∂μ = 0) (m : ℝ) :
-    Integrable (fun a => (m + f a)^2) μ ∧
-      (∫ a, (m + f a)^2 ∂μ) = m^2 + ∫ a, (f a)^2 ∂μ := by
-  have h₁ := hf.integrable (by norm_num)
-  have h₂ := hf.integrable_sq
-  have he : (fun a => (m + f a)^2) = fun a => m^2 + 2*m*f a + (f a)^2 := by
-    funext a
-    ring
-  rw [he]
-  have hl : Integrable (fun a => m^2 + 2*m*f a) μ :=
-    (integrable_const _).add (h₁.const_mul _)
-  have hc : Integrable (fun a => (2*m)*f a) μ := h₁.const_mul _
-  refine ⟨hl.add h₂, ?_⟩
-  rw [integral_add hl h₂, integral_add (f := fun _ => m^2) (integrable_const _) hc,
-    integral_const_mul, hz]
-  simp
-
-private theorem centered_difference_bounds {A : Type*} [MeasurableSpace A] {μ : Measure A}
-    [IsProbabilityMeasure μ] {u v : A → ℝ} (hu : MemLp u 2 μ) (hv : MemLp v 2 μ)
-    (hu₀ : ∫ z, u z ∂μ = 0) (hv₀ : ∫ z, v z ∂μ = 0)
-    {t σ τ : ℝ} (ht : 0 ≤ t) (hσ : 0 ≤ σ) (hτ : 0 ≤ τ)
-    (hu₂ : (∫ z, (u z)^2 ∂μ) = σ^2*t) (hv₂ : (∫ z, (v z)^2 ∂μ) = τ^2*t)
-    (m : ℝ) :
-    Integrable (fun z => (m + (u z - v z))^2) μ ∧
-      m^2+(σ-τ)^2*t ≤ (∫ z, (m + (u z - v z))^2 ∂μ) ∧
-      (∫ z, (m + (u z - v z))^2 ∂μ) ≤ m^2+(σ+τ)^2*t := by
-  have hz : (∫ z, (u-v) z ∂μ) = 0 := by
-    change (∫ z, u z - v z ∂μ) = 0
-    rw [integral_sub (hu.integrable (by norm_num)) (hv.integrable (by norm_num)), hu₀,hv₀, sub_zero]
-  let U := hu.toLp u
-  let V := hv.toLp v
-  have hU : ‖U‖ = σ * Real.sqrt t := by
-    rw [norm_toLp_two hu, hu₂, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hσ]
-  have hV : ‖V‖ = τ * Real.sqrt t := by
-    rw [norm_toLp_two hv, hv₂, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hτ]
-  have hdiff : ‖U-V‖^2 = ∫ z, (u z - v z)^2 ∂μ := by
-    rw [← MemLp.toLp_sub, norm_toLp_two, Real.sq_sqrt (integral_nonneg (fun _ => sq_nonneg _))]
-    rfl
-  have hlo : |σ-τ| * Real.sqrt t ≤ ‖U-V‖ := by
-    have hh := abs_norm_sub_norm_le U V
-    rw [hU, hV, ← sub_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)] at hh
-    exact hh
-  have hhi : ‖U-V‖ ≤ (σ+τ) * Real.sqrt t := by
-    have hh := norm_sub_le U V
-    rw [hU,hV, ← add_mul] at hh
-    exact hh
-  obtain ⟨hi, he⟩ := shifted_sq (hu.sub hv) hz m
-  simp only [Pi.sub_apply] at he
-  refine ⟨hi, ?_, ?_⟩
-  · rw [he, ← hdiff]
-    have hh := pow_le_pow_left₀ (by positivity : 0 ≤ |σ-τ| * Real.sqrt t) hlo 2
-    rw [mul_pow, sq_abs, Real.sq_sqrt ht] at hh
-    linarith
-  · rw [he, ← hdiff]
-    have hh := pow_le_pow_left₀ (norm_nonneg _) hhi 2
-    rw [mul_pow, Real.sq_sqrt ht] at hh
-    linarith
-
-private noncomputable def affinePath (x b σ : ℝ) (f : Path) : Path :=
-  ⟨fun t => x + b*t + σ*f t, by fun_prop⟩
-
-private theorem centered_eval_moments {A : Type*} [MeasurableSpace A]
-    (γ : Measure A) (W : Measure Path) (p : A → Path) (hp : Measurable p)
-    (x b σ t : ℝ) (hmap : γ.map p = constantLaw W x b σ)
+private lemma centered_moments {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
+    {W : Measure Path} {F : Ω → Path} (hF : Measurable F)
+    (x b σ t : ℝ) (hLaw : ρ.map F = constantLaw W x b σ)
     (hi : Integrable (fun f : Path => (f t)^2) W)
-    (hmean : (∫ f : Path, f t ∂W) = 0)
-    (hsq : (∫ f : Path, (f t)^2 ∂W) = t) :
-    let u := fun z => p z t - (x+b*t)
-    MemLp u 2 γ ∧ (∫ z, u z ∂γ) = 0 ∧ (∫ z, (u z)^2 ∂γ) = σ^2*t := by
-  intro u
-  let e (f : Path) := f t - (x+b*t)
-  have he : Measurable e := (continuous_eval_const t).measurable.sub_const _
-  have hu : Measurable u := he.comp hp
-  have ha : Measurable (affinePath x b σ) := measurable_constantPath _ _ _
-  have heq : e ∘ affinePath x b σ = fun f : Path => σ * f t := by
+    (hm : (∫ f : Path, f t ∂W) = 0) (hs : (∫ f : Path, (f t)^2 ∂W) = t) :
+    MemLp (fun z => F z t - (x + b*t)) 2 ρ ∧
+    (∫ z, F z t - (x + b*t) ∂ρ) = 0 ∧
+    (∫ z, (F z t - (x + b*t))^2 ∂ρ) = σ^2*t := by
+  let g : Path → ℝ := fun f => f t - (x + b*t)
+  have hg : Measurable g := (eval_meas t).sub measurable_const
+  have hv : Measurable (fun f : Path => σ * f t) := measurable_const.mul (eval_meas t)
+  have hmap : ρ.map (g ∘ F) = W.map (fun f : Path => σ * f t) := by
+    rw [← Measure.map_map hg hF, hLaw]
+    change (W.map (affinePath x b σ)).map g = _
+    rw [Measure.map_map hg (affinePath_meas x b σ)]
+    congr 1
     funext f
-    dsimp [e, affinePath]
-    ring
-  have hpush : γ.map u = W.map (fun f : Path => σ*f t) := by
-    change γ.map (e ∘ p) = _
-    rw [← Measure.map_map he hp, hmap]
-    change (W.map (affinePath x b σ)).map e = _
-    rw [Measure.map_map he ha, heq]
-  have hscale : Measurable (fun f : Path => σ*f t) :=
-    measurable_const.mul (continuous_eval_const t).measurable
-  have hsq' : Integrable (fun f : Path => (σ*f t)^2) W := by
-    simpa only [mul_pow] using hi.const_mul (σ^2)
-  have hid : MemLp (id : ℝ → ℝ) 2 (γ.map u) := by
-    rw [hpush]
-    apply (memLp_two_iff_integrable_sq measurable_id.aestronglyMeasurable).mpr
-    exact (integrable_map_measure (measurable_id.pow_const 2).aestronglyMeasurable
-      hscale.aemeasurable).mpr hsq'
-  refine ⟨hid.comp_of_map hu.aemeasurable, ?_, ?_⟩
-  · change (∫ z, id (u z) ∂γ) = 0
-    rw [← integral_map hu.aemeasurable measurable_id.aestronglyMeasurable, hpush,
-      integral_map hscale.aemeasurable measurable_id.aestronglyMeasurable]
-    change (∫ f : Path, σ*f t ∂W) = 0
-    rw [integral_const_mul, hmean, mul_zero]
-  · have hm : Measurable (fun r : ℝ => r^2) := measurable_id.pow_const 2
-    rw [← integral_map hu.aemeasurable hm.aestronglyMeasurable, hpush,
-      integral_map hscale.aemeasurable hm.aestronglyMeasurable]
-    simp only [mul_pow, integral_const_mul, hsq]
+    simp [g, affinePath]
+  have hvLp := (memLp_square (eval_meas t) hi).const_mul σ
+  have hmapLp : MemLp (fun r : ℝ => r) 2 (ρ.map (g ∘ F)) := by
+    rw [hmap]
+    exact (memLp_map_measure_iff measurable_id.aestronglyMeasurable hv.aemeasurable).2 hvLp
+  refine ⟨(memLp_map_measure_iff measurable_id.aestronglyMeasurable
+    (hg.comp hF).aemeasurable).1 hmapLp, ?_, ?_⟩
+  · change (∫ z, (g ∘ F) z ∂ρ) = 0
+    rw [← integral_map (hg.comp hF).aemeasurable (f := fun r : ℝ => r)
+      measurable_id.aestronglyMeasurable, hmap,
+      integral_map hv.aemeasurable (f := fun r : ℝ => r) measurable_id.aestronglyMeasurable,
+      integral_const_mul, hm, mul_zero]
+  · change (∫ z, ((g ∘ F) z)^2 ∂ρ) = σ^2*t
+    have h2 : Measurable (fun r : ℝ => r^2) := measurable_id.pow_const 2
+    rw [← integral_map (hg.comp hF).aemeasurable h2.aestronglyMeasurable, hmap,
+      integral_map hv.aemeasurable h2.aestronglyMeasurable]
+    calc
+      (∫ f : Path, (σ * f t)^2 ∂W) = ∫ f : Path, σ^2 * (f t)^2 ∂W :=
+        integral_congr_ae (ae_of_all _ fun f => mul_pow _ _ _)
+      _ = σ^2*t := by rw [integral_const_mul, hs]
 
-theorem constant_transport_formula (T : ℝ) (W : Measure Path) [IsProbabilityMeasure W]
-    (hT : 0 < T)
-    (hW : ∀ t ∈ Set.Icc 0 T, Integrable (fun f : Path => (f t)^2) W ∧
-      (∫ f : Path, f t ∂W) = 0 ∧ (∫ f : Path, (f t)^2 ∂W) = t)
+private lemma shift_square {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
+    [IsProbabilityMeasure ρ] {f : Ω → ℝ} (hf : MemLp f 2 ρ)
+    (hm : (∫ z, f z ∂ρ) = 0) (a : ℝ) :
+    (∫ z, (a + f z)^2 ∂ρ) = a^2 + ∫ z, (f z)^2 ∂ρ := by
+  have hi := (hf.integrable (by norm_num : (1 : ℝ≥0∞) ≤ 2)).const_mul (2*a)
+  have he : (fun z => (a + f z)^2) = fun z => (a^2 + (2*a) * f z) + (f z)^2 := by
+    funext z
+    ring
+  have hi' : Integrable (fun z => a^2 + (2*a) * f z) ρ := (integrable_const _).add hi
+  rw [he, integral_add hi' hf.integrable_sq,
+    integral_add (integrable_const (a^2)) hi, integral_const_mul, hm, mul_zero, add_zero,
+    integral_const, probReal_univ, one_smul]
+
+private lemma centered_sub_lower {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
+    {u v : Ω → ℝ} (hu : MemLp u 2 ρ) (hv : MemLp v 2 ρ)
+    {σ τ t : ℝ} (hσ : 0 ≤ σ) (hτ : 0 ≤ τ) (ht : 0 ≤ t)
+    (hm₁ : (∫ z, (u z)^2 ∂ρ) = σ^2*t) (hm₂ : (∫ z, (v z)^2 ∂ρ) = τ^2*t) :
+    (σ - τ)^2*t ≤ ∫ z, (u z - v z)^2 ∂ρ := by
+  have hb := sqrt_sq_sub_bound hu hv
+  rw [hm₁, hm₂, Real.sqrt_mul (sq_nonneg σ), Real.sqrt_mul (sq_nonneg τ),
+    Real.sqrt_sq hσ, Real.sqrt_sq hτ] at hb
+  have hs := pow_le_pow_left₀ (abs_nonneg _) hb 2
+  rw [sq_abs, Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)] at hs
+  rwa [← sub_mul, mul_pow, Real.sq_sqrt ht] at hs
+
+private lemma constant_formula {T : ℝ} {W : Measure Path} [IsProbabilityMeasure W]
+    (hT : 0 < T) (hW : ReferenceMoments T W)
     (x y b c σ τ : ℝ) (hσ : 0 ≤ σ) (hτ : 0 ≤ τ) :
     transport (constantLaw W x b σ) (constantLaw W y c τ) (pathCost T) =
-      Real.sqrt (∫ t in (0 : ℝ)..T, ((x-y)+(b-c)*t)^2 + (σ-τ)^2*t) := by
-  let μ := constantLaw W x b σ
-  let ν := constantLaw W y c τ
-  let m := fun t => (x-y)+(b-c)*t
-  let L := fun t => (m t)^2 + (σ-τ)^2*t
-  let M := fun t => (m t)^2 + (σ+τ)^2*t
-  let ω := volume.restrict (Set.Ioc 0 T)
-  let F : (Path × Path) × ℝ → ℝ := fun z => (z.1.1 z.2 - z.1.2 z.2)^2
-  have hcF : Continuous F := by dsimp [F]; fun_prop
-  have hcL : Continuous L := by dsimp [L,m]; fun_prop
-  have hcM : Continuous M := by dsimp [M,m]; fun_prop
-  have hγcost (γ : Measure (Path × Path)) [IsProbabilityMeasure γ]
-      (hl : γ.map Prod.fst = μ) (hr : γ.map Prod.snd = ν) :
+      Real.sqrt (∫ t in (0 : ℝ)..T, ((x - y) + (b - c) * t)^2 + (σ - τ)^2*t) := by
+  let a : ℝ → ℝ := fun t => (x - y) + (b - c)*t
+  let R : ℝ → ℝ := fun t => (a t)^2 + (σ - τ)^2*t
+  let U : ℝ → ℝ := fun t => (a t)^2 + 2*(σ^2*t + τ^2*t)
+  have hU : IntegrableOn U (Ioc 0 T) :=
+    (show Continuous U by dsimp [U, a]; fun_prop).integrableOn_Ioc
+  have hR : IntegrableOn R (Ioc 0 T) :=
+    (show Continuous R by dsimp [R, a]; fun_prop).integrableOn_Ioc
+  have hcoupled : ∀ γ, Coupling (constantLaw W x b σ) (constantLaw W y c τ) γ →
       Integrable (pathCost T) γ ∧
-        (∫ z, pathCost T z ∂γ) = ∫ t, ∫ z, F (z,t) ∂γ ∂ω ∧
-        (∫ t, L t ∂ω) ≤ ∫ z, pathCost T z ∂γ := by
-    have hpoint (t : ℝ) (ht : t ∈ Set.Ioc 0 T) :
-        Integrable (fun z => F (z,t)) γ ∧ L t ≤ (∫ z, F (z,t) ∂γ) ∧
-          (∫ z, F (z,t) ∂γ) ≤ M t := by
-      obtain ⟨hi, hm, hs⟩ := hW t ⟨ht.1.le, ht.2⟩
-      obtain ⟨hu, hu₀, hu₂⟩ := centered_eval_moments γ W Prod.fst measurable_fst
-        x b σ t hl hi hm hs
-      obtain ⟨hv, hv₀, hv₂⟩ := centered_eval_moments γ W Prod.snd measurable_snd
-        y c τ t hr hi hm hs
-      let u := fun z : Path × Path => z.1 t - (x+b*t)
-      let v := fun z : Path × Path => z.2 t - (y+c*t)
-      have hh := centered_difference_bounds (u := u) (v := v) hu hv hu₀ hv₀
-        ht.1.le hσ hτ hu₂ hv₂ (m t)
-      have he : (fun z => (m t + (u z - v z))^2) = fun z => F (z,t) := by
-        funext z
-        dsimp [m,u,v,F]
+      (∫ z, pathCost T z ∂γ) = (∫ t in Ioc 0 T, ∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ) ∧
+      IntegrableOn (fun t => ∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ) (Ioc 0 T) ∧
+      ∀ t ∈ Icc 0 T, R t ≤ ∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ := by
+    intro γ hγ
+    let _ := hγ.1
+    have hslice : ∀ t ∈ Icc 0 T,
+        Integrable (fun z : Path × Path => (z.1 t - z.2 t)^2) γ ∧
+        (∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ) ≤ U t ∧
+        R t ≤ ∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ := by
+      intro t ht
+      obtain ⟨hi, hm, hs⟩ := hW t ht
+      obtain ⟨hu, hu₀, hu₂⟩ := centered_moments measurable_fst x b σ t hγ.2.1 hi hm hs
+      obtain ⟨hv, hv₀, hv₂⟩ := centered_moments measurable_snd y c τ t hγ.2.2 hi hm hs
+      let u : Path × Path → ℝ := fun z => z.1 t - (x + b*t)
+      let v : Path × Path → ℝ := fun z => z.2 t - (y + c*t)
+      have he (z : Path × Path) : z.1 t - z.2 t = a t + (u - v) z := by
+        dsimp [a, u, v]
         ring
-      rw [he] at hh
-      exact hh
-    have hI : Integrable F (γ.prod ω) :=
-      product_integrable_of_bound γ 0 T F M hcF.measurable (fun _ => sq_nonneg _)
-        hcM.integrableOn_Ioc (fun t ht => (hpoint t ht).1) (fun t ht => (hpoint t ht).2.2)
-    have hcost : pathCost T = fun z => ∫ t, F (z,t) ∂ω := by
-      funext z
-      exact intervalIntegral.integral_of_le hT.le
-    have hformula : (∫ z, pathCost T z ∂γ) = ∫ t, ∫ z, F (z,t) ∂γ ∂ω := by
-      rw [hcost, ← integral_prod F hI, integral_prod_symm F hI]
-    refine ⟨hcost.symm ▸ hI.integral_prod_left, hformula, ?_⟩
-    rw [hformula]
-    apply integral_mono_ae hcL.integrableOn_Ioc hI.integral_prod_right
-    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with t ht
-    exact (hpoint t ht).2.1
-  let P := fun f : Path => (affinePath x b σ f, affinePath y c τ f)
-  have hP : Measurable P := (measurable_constantPath x b σ).prodMk (measurable_constantPath y c τ)
-  let γ := W.map P
-  have : IsProbabilityMeasure γ := Measure.isProbabilityMeasure_map hP.aemeasurable
-  have hl : γ.map Prod.fst = μ := by
-    rw [Measure.map_map measurable_fst hP]
-    rfl
-  have hr : γ.map Prod.snd = ν := by
-    rw [Measure.map_map measurable_snd hP]
-    rfl
-  have hsync : (∫ z, pathCost T z ∂γ) = ∫ t, L t ∂ω := by
-    rw [(hγcost γ hl hr).2.1]
+      have hd : MemLp (u-v) 2 γ := hu.sub hv
+      have hm' : (∫ z, (u-v) z ∂γ) = 0 := by
+        change (∫ z, u z - v z ∂γ) = 0
+        rw [integral_sub (hu.integrable (by norm_num : (1 : ℝ≥0∞) ≤ 2))
+          (hv.integrable (by norm_num : (1 : ℝ≥0∞) ≤ 2)), hu₀, hv₀, sub_self]
+      simp only [he]
+      refine ⟨((memLp_const (a t)).add hd).integrable_sq, ?_, ?_⟩
+      · rw [shift_square hd hm' (a t)]
+        have hb := sq_sub_moment hu hv
+        rw [hu₂, hv₂] at hb
+        exact add_le_add_right hb ((a t)^2)
+      · rw [shift_square hd hm' (a t)]
+        exact add_le_add_right (centered_sub_lower hu hv hσ hτ ht.1 hu₂ hv₂) ((a t)^2)
+    have h := path_fubini hT.le γ hU (fun t ht => ⟨(hslice t (Ioc_subset_Icc_self ht)).1,
+      (hslice t (Ioc_subset_Icc_self ht)).2.1⟩)
+    exact ⟨h.1, h.2.1, h.2.2, fun t ht => (hslice t ht).2.2⟩
+  let S : Path → Path × Path := fun f => (affinePath x b σ f, affinePath y c τ f)
+  have hS : Measurable S := (affinePath_meas x b σ).prodMk (affinePath_meas y c τ)
+  let γ₀ := W.map S
+  have hγ₀ : Coupling (constantLaw W x b σ) (constantLaw W y c τ) γ₀ := by
+    refine ⟨Measure.isProbabilityMeasure_map hS.aemeasurable, ?_, ?_⟩
+    · rw [show γ₀ = W.map S from rfl, Measure.map_map measurable_fst hS]
+      rfl
+    · rw [show γ₀ = W.map S from rfl, Measure.map_map measurable_snd hS]
+      rfl
+  obtain ⟨hi₀, hf₀, _⟩ := hcoupled γ₀ hγ₀
+  have hsync : (∫ z, pathCost T z ∂γ₀) = ∫ t in Ioc 0 T, R t := by
+    rw [hf₀]
     apply integral_congr_ae
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with t ht
-    obtain ⟨hi, hmean, hsq⟩ := hW t ⟨ht.1.le, ht.2⟩
-    have hft : Continuous (fun z : Path × Path => F (z,t)) := hcF.comp (continuous_id.prodMk continuous_const)
-    rw [integral_map hP.aemeasurable hft.aestronglyMeasurable]
-    let q := fun f : Path => (σ-τ)*f t
-    have hq : Measurable q := measurable_const.mul (continuous_eval_const t).measurable
-    have hq₂ : Integrable (fun f => (q f)^2) W := by
-      simpa only [q, mul_pow] using hi.const_mul ((σ-τ)^2)
-    have hq₀ : (∫ f, q f ∂W) = 0 := by
-      change (∫ f : Path, (σ-τ)*f t ∂W) = 0
-      rw [integral_const_mul, hmean, mul_zero]
-    have he : (fun f => F (P f,t)) = fun f => (m t + q f)^2 := by
-      funext f
-      dsimp [P, F, affinePath, m, q]
+    obtain ⟨hi, hm, hs⟩ := hW t (Ioc_subset_Icc_self ht)
+    have hmeas : Measurable (fun z : Path × Path => (z.1 t - z.2 t)^2) :=
+      (((eval_meas t).comp measurable_fst).sub
+        ((eval_meas t).comp measurable_snd)).pow_const 2
+    rw [show γ₀ = W.map S from rfl, integral_map hS.aemeasurable hmeas.aestronglyMeasurable]
+    change (∫ f : Path, ((x + b*t + σ*f t) - (y + c*t + τ*f t))^2 ∂W) = R t
+    have he (f : Path) : (x + b*t + σ*f t) - (y + c*t + τ*f t) =
+        a t + (σ - τ)*f t := by dsimp [a]; ring
+    simp_rw [he]
+    rw [shift_square ((memLp_square (eval_meas t) hi).const_mul (σ - τ))
+      (by rw [integral_const_mul, hm, mul_zero])]
+    simp only [mul_pow, integral_const_mul, hs, R]
+  have hrewrite : (∫ t in (0 : ℝ)..T, ((x-y)+(b-c)*t)^2 + (σ-τ)^2*t) =
+      ∫ t in Ioc 0 T, R t := intervalIntegral.integral_of_le hT.le
+  rw [hrewrite]
+  apply le_antisymm
+  · rw [← hsync]
+    exact transport_le (pathCost_nonneg hT.le) hγ₀ hi₀
+  · apply le_transport (pathCost_nonneg hT.le) hγ₀ hi₀
+    intro γ hγ _
+    obtain ⟨_, hf, hi, hl⟩ := hcoupled γ hγ
+    rw [hf]
+    apply Real.sqrt_le_sqrt
+    apply integral_mono_ae hR hi
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with t ht
+    exact hl t (Ioc_subset_Icc_self ht)
+
+/-! ### Grid couplings -/
+
+private def gridTime (T : ℝ) (n k : ℕ) : ℝ := k * T / n
+
+private lemma gridTime_zero (T : ℝ) (n : ℕ) : gridTime T n 0 = 0 := by
+  simp [gridTime]
+
+private lemma gridTime_end (T : ℝ) {n : ℕ} (hn : 0 < n) : gridTime T n n = T := by
+  have hne : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  simp [gridTime, mul_comm (n : ℝ), hne]
+
+private lemma gridTime_mono {T : ℝ} (hT : 0 ≤ T) (n : ℕ) : Monotone (gridTime T n) :=
+  fun _ _ h => div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (by exact_mod_cast h) hT)
+    (Nat.cast_nonneg _)
+
+private lemma gridTime_step (T : ℝ) (n k : ℕ) :
+    gridTime T n (k+1) - gridTime T n k = T/n := by
+  simp only [gridTime, Nat.cast_add, Nat.cast_one]
+  ring
+
+private lemma grid_node_mem {T : ℝ} (hT : 0 ≤ T) {n k : ℕ} (hn : 0 < n) (hk : k ≤ n) :
+    gridTime T n k ∈ Icc 0 T := by
+  exact ⟨by unfold gridTime; positivity, (gridTime_mono hT n hk).trans_eq (gridTime_end T hn)⟩
+
+private lemma grid_cell_subset {T : ℝ} (hT : 0 ≤ T) {n : ℕ} (hn : 0 < n) (i : Fin n) :
+    Ioc (gridTime T n i) (gridTime T n (i+1 : ℕ)) ⊆ Ioc 0 T :=
+  Ioc_subset_Ioc (grid_node_mem hT hn i.isLt.le).1
+    (grid_node_mem hT hn (Nat.succ_le_of_lt i.isLt)).2
+
+private def gridEval (T : ℝ) (n : ℕ) (f : Path) (i : Fin n) : ℝ := f (gridTime T n i)
+
+private lemma gridEval_meas (T : ℝ) (n : ℕ) : Measurable (gridEval T n) :=
+  measurable_pi_lambda _ (fun i => eval_meas (gridTime T n i))
+
+private lemma gridCost_meas (T : ℝ) (n : ℕ) : Measurable (gridCost T n) := by
+  unfold gridCost
+  fun_prop
+
+private lemma gridCost_nonneg {T : ℝ} (hT : 0 ≤ T) (n : ℕ)
+    (z : (Fin n → ℝ) × (Fin n → ℝ)) : 0 ≤ gridCost T n z := by
+  unfold gridCost
+  positivity
+
+private lemma map_coupling {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    {μ ν : Measure X} {γ : Measure (X × X)} (hγ : Coupling μ ν γ)
+    {E : X → Y} (hE : Measurable E) :
+    Coupling (μ.map E) (ν.map E) (γ.map (Prod.map E E)) := by
+  let _ := hγ.1
+  refine ⟨Measure.isProbabilityMeasure_map (hE.prodMap hE).aemeasurable, ?_, ?_⟩
+  · rw [Measure.map_map measurable_fst (hE.prodMap hE)]
+    change γ.map (E ∘ Prod.fst) = _
+    rw [← Measure.map_map hE measurable_fst, hγ.2.1]
+  · rw [Measure.map_map measurable_snd (hE.prodMap hE)]
+    change γ.map (E ∘ Prod.snd) = _
+    rw [← Measure.map_map hE measurable_snd, hγ.2.2]
+
+/-- Disintegrating a graph law leaves the conditional laws on the fibers,
+adapted from `joint_law_eq` in mo-392601.lean. -/
+private lemma condDistrib_fiber {X Y : Type*} [MeasurableSpace X] [StandardBorelSpace X]
+    [Nonempty X] [MeasurableSpace Y] [MeasurableEq Y]
+    {E : X → Y} (hE : Measurable E) (μ : Measure X) [IsProbabilityMeasure μ] :
+    ∀ᵐ q ∂μ.map E, (condDistrib id E μ q).map E = Measure.dirac q := by
+  have hgraph : ∀ᵐ z ∂μ.map (fun x => (E x, id x)), E z.2 = z.1 :=
+    (ae_map_iff (hE.prodMk measurable_id).aemeasurable
+      (measurableSet_eq_fun (hE.comp measurable_snd) measurable_fst)).2
+        (ae_of_all _ fun _ => rfl)
+  rw [← compProd_map_condDistrib (X := E) (Y := id) (μ := μ) aemeasurable_id] at hgraph
+  filter_upwards [Measure.ae_ae_of_ae_compProd hgraph] with q hq
+  exact (Measure.map_congr hq).trans (by simp)
+
+private lemma lift_coupling {X Y : Type*} [MeasurableSpace X] [StandardBorelSpace X]
+    [Nonempty X] [MeasurableSpace Y] [MeasurableEq Y]
+    {E : X → Y} (hE : Measurable E) {μ ν : Measure X}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {ρ : Measure (Y × Y)}
+    (hρ : Coupling (μ.map E) (ν.map E) ρ) :
+    ∃ γ, Coupling μ ν γ ∧ γ.map (Prod.map E E) = ρ := by
+  let _ := hρ.1
+  let κ := condDistrib id E μ
+  let η := condDistrib id E ν
+  let K := κ ∥ₖ η
+  let γ := K ∘ₘ ρ
+  have hfst : γ.map Prod.fst = κ ∘ₘ (ρ.map Prod.fst) := by
+    apply Measure.ext
+    intro S hS
+    rw [show γ = K ∘ₘ ρ from rfl, Measure.map_comp ρ K measurable_fst,
+      Measure.bind_apply hS (Kernel.aemeasurable _), Measure.bind_apply hS κ.aemeasurable,
+      lintegral_map (κ.measurable_coe hS) measurable_fst]
+    apply lintegral_congr
+    intro q
+    rw [Kernel.map_apply K measurable_fst, show K = κ ∥ₖ η from rfl,
+      Kernel.parallelComp_apply]
+    exact
+      congrArg (fun m : Measure X => m S) (Measure.fst_prod (μ := κ q.1) (ν := η q.2))
+  have hsnd : γ.map Prod.snd = η ∘ₘ (ρ.map Prod.snd) := by
+    apply Measure.ext
+    intro S hS
+    rw [show γ = K ∘ₘ ρ from rfl, Measure.map_comp ρ K measurable_snd,
+      Measure.bind_apply hS (Kernel.aemeasurable _), Measure.bind_apply hS η.aemeasurable,
+      lintegral_map (η.measurable_coe hS) measurable_snd]
+    apply lintegral_congr
+    intro q
+    rw [Kernel.map_apply K measurable_snd, show K = κ ∥ₖ η from rfl,
+      Kernel.parallelComp_apply]
+    exact
+      congrArg (fun m : Measure X => m S) (Measure.snd_prod (μ := κ q.1) (ν := η q.2))
+  refine ⟨γ, ⟨inferInstance, ?_, ?_⟩, ?_⟩
+  · rw [hfst, hρ.2.1]
+    exact (condDistrib_comp_map hE.aemeasurable aemeasurable_id).trans Measure.map_id
+  · rw [hsnd, hρ.2.2]
+    exact (condDistrib_comp_map hE.aemeasurable aemeasurable_id).trans Measure.map_id
+  · have hκ := condDistrib_fiber hE μ
+    have hη := condDistrib_fiber hE ν
+    rw [← hρ.2.1] at hκ
+    rw [← hρ.2.2] at hη
+    have hq₁ := ae_of_ae_map measurable_fst.aemeasurable hκ
+    have hq₂ := ae_of_ae_map measurable_snd.aemeasurable hη
+    have hq : ∀ᵐ q ∂ρ, K.map (Prod.map E E) q = Kernel.id q := by
+      filter_upwards [hq₁, hq₂] with q h₁ h₂
+      change (κ ∥ₖ η).map (Prod.map E E) q = _
+      rw [Kernel.map_apply _ (hE.prodMap hE), Kernel.parallelComp_apply,
+        ← Measure.map_prod_map _ _ hE hE]
+      change ((condDistrib id E μ q.1).map E).prod ((condDistrib id E ν q.2).map E) = _
+      rw [h₁, h₂, Measure.dirac_prod_dirac, Kernel.id_apply]
+    rw [show γ = K ∘ₘ ρ from rfl, Measure.map_comp ρ K (hE.prodMap hE),
+      Measure.comp_congr hq]
+    simp [Kernel.id, Measure.deterministic_comp_eq_map]
+
+/-! ### Mean-square error on the time cells -/
+
+private abbrev Cell (T : ℝ) (n : ℕ) (i : Fin n) :=
+  Ioc (gridTime T n i) (gridTime T n (i+1 : ℕ))
+
+private abbrev Tagged (n : ℕ) (Ω : Type*) := (Fin n × ℝ) × Ω
+
+private def tag {Ω : Type*} {n : ℕ} (i : Fin n) (z : ℝ × Ω) : Tagged n Ω :=
+  ((i,z.1),z.2)
+
+private lemma tag_meas {Ω : Type*} [MeasurableSpace Ω] {n : ℕ} (i : Fin n) :
+    Measurable (tag (Ω := Ω) i) :=
+  (measurable_const.prodMk measurable_fst).prodMk measurable_snd
+
+private abbrev cellMeasure {Ω : Type*} [MeasurableSpace Ω] (T : ℝ) (n : ℕ)
+    (γ : Measure Ω) (i : Fin n) : Measure (ℝ × Ω) :=
+  (volume.restrict (Cell T n i)).prod γ
+
+private def taggedMeasure {Ω : Type*} [MeasurableSpace Ω] (T : ℝ) (n : ℕ)
+    (γ : Measure Ω) : Measure (Tagged n Ω) :=
+  ∑ i : Fin n, (cellMeasure T n γ i).map (tag i)
+
+private lemma cell_integrable {Ω : Type*} [MeasurableSpace Ω]
+    {T : ℝ} {n : ℕ} {γ : Measure Ω} [SFinite γ]
+    {F : Tagged n Ω → ℝ} (hF : Measurable F) (i : Fin n)
+    {U : ℝ → ℝ} (hU : IntegrableOn U (Cell T n i))
+    (h : ∀ t ∈ Cell T n i, Integrable (fun z => F ((i,t),z)^2) γ ∧
+      (∫ z, F ((i,t),z)^2 ∂γ) ≤ U t) :
+    Integrable (fun z => F (tag i z)^2) (cellMeasure T n γ i) :=
+  integrable_prod_sq (hF.comp (tag_meas i)) hU ((ae_restrict_mem measurableSet_Ioc).mono h)
+
+private lemma tagged_energy {Ω : Type*} [MeasurableSpace Ω]
+    {T : ℝ} {n : ℕ} {γ : Measure Ω} [SFinite γ] (hT : 0 ≤ T)
+    {F : Tagged n Ω → ℝ} (hF : Measurable F)
+    (h : ∀ i, Integrable (fun z => F (tag i z)^2) (cellMeasure T n γ i)) :
+    MemLp F 2 (taggedMeasure T n γ) ∧
+      (∫ z, F z^2 ∂taggedMeasure T n γ) =
+        ∑ i : Fin n, ∫ t in gridTime T n i..gridTime T n (i+1 : ℕ), ∫ z, F ((i,t),z)^2 ∂γ := by
+  have hm i : Integrable (fun z => F z^2) ((cellMeasure T n γ i).map (tag i)) :=
+    (integrable_map_measure (hF.pow_const 2).aestronglyMeasurable (tag_meas i).aemeasurable).2 (h i)
+  refine ⟨memLp_square hF (integrable_finsetSum_measure.2 fun i _ => hm i), ?_⟩
+  rw [taggedMeasure, integral_finsetSum_measure (fun i _ => hm i)]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [integral_map (tag_meas i).aemeasurable (hF.pow_const 2).aestronglyMeasurable,
+    integral_prod _ (h i)]
+  exact (intervalIntegral.integral_of_le (gridTime_mono hT n (Nat.le_succ (i : ℕ)))).symm
+
+private def timeValue {Ω : Type*} {n : ℕ} (p : Ω → Path) (z : Tagged n Ω) : ℝ :=
+  p z.2 z.1.2
+
+private def nodeValue {Ω : Type*} (T : ℝ) {n : ℕ} (p : Ω → Path) (z : Tagged n Ω) : ℝ :=
+  p z.2 (gridTime T n z.1.1)
+
+private lemma timeValue_meas {Ω : Type*} [MeasurableSpace Ω] {n : ℕ} {p : Ω → Path}
+    (hp : Measurable p) : Measurable (timeValue (n := n) p) :=
+  eval_joint_meas.comp ((hp.comp measurable_snd).prodMk (measurable_snd.comp measurable_fst))
+
+private lemma nodeValue_meas {Ω : Type*} [MeasurableSpace Ω] {T : ℝ} {n : ℕ} {p : Ω → Path}
+    (hp : Measurable p) : Measurable (nodeValue T (n := n) p) :=
+  eval_joint_meas.comp ((hp.comp measurable_snd).prodMk
+    ((measurable_of_countable (fun i : Fin n => gridTime T n i)).comp
+      (measurable_fst.comp measurable_fst)))
+
+private lemma pull_sq {Ω : Type*} [MeasurableSpace Ω] {γ : Measure Ω} {μ : Measure Path}
+    {p : Ω → Path} (hp : Measurable p) (hm : γ.map p = μ)
+    {f : Path → ℝ} (hf : Measurable f) (hlp : MemLp f 2 μ) :
+    MemLp (fun z => f (p z)) 2 γ ∧ (∫ z, (f (p z))^2 ∂γ) = ∫ x, (f x)^2 ∂μ := by
+  rw [← hm] at hlp ⊢
+  exact ⟨(memLp_map_measure_iff hf.aestronglyMeasurable hp.aemeasurable).1 hlp,
+    (integral_map hp.aemeasurable (hf.pow_const 2).aestronglyMeasurable).symm⟩
+
+private lemma integral_cell_linear (T C : ℝ) (n k : ℕ) :
+    (∫ t in gridTime T n k..gridTime T n (k+1), C * (t - gridTime T n k)) = C*(T/n)^2/2 := by
+  have ht : IntervalIntegrable (fun t : ℝ => t) volume (gridTime T n k) (gridTime T n (k+1)) :=
+    continuous_id.intervalIntegrable _ _
+  have ha : IntervalIntegrable (fun _ : ℝ => gridTime T n k) volume
+      (gridTime T n k) (gridTime T n (k+1)) := continuous_const.intervalIntegrable _ _
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_sub ht ha,
+    integral_id, intervalIntegral.integral_const, smul_eq_mul, ← gridTime_step T n k]
+  ring
+
+private lemma tagged_error {Ω : Type*} [MeasurableSpace Ω] {γ : Measure Ω} [SFinite γ]
+    {μ : Measure Path} {p : Ω → Path} (hp : Measurable p) (hm : γ.map p = μ)
+    {T C : ℝ} {n : ℕ} (hT : 0 ≤ T) (hn : 0 < n) (hμ : IncrementBound T C μ) :
+    MemLp (timeValue p - nodeValue T (n := n) p) 2 (taggedMeasure T n γ) ∧
+    (∫ z : Tagged n Ω, (timeValue p z - nodeValue T p z)^2 ∂taggedMeasure T n γ) ≤
+      C*T^2/(2*(n : ℝ)) := by
+  let F := timeValue (n := n) p - nodeValue T p
+  have hF : Measurable F := (timeValue_meas hp).sub (nodeValue_meas hp)
+  have hi : ∀ i, ∀ t ∈ Cell T n i,
+      Integrable (fun z => F ((i,t),z)^2) γ ∧
+        (∫ z, F ((i,t),z)^2 ∂γ) ≤ C * (t - gridTime T n i) := by
+    intro i t ht
+    have ht' := Ioc_subset_Icc_self (grid_cell_subset hT hn i ht)
+    obtain ⟨h₁, h₂⟩ := hμ.2 t ht' (gridTime T n i) (grid_node_mem hT hn i.isLt.le)
+    have hmeas := (eval_meas t).sub (eval_meas (gridTime T n i))
+    obtain ⟨hlp, he⟩ := pull_sq hp hm hmeas (memLp_square hmeas h₁)
+    rw [abs_of_nonneg (sub_nonneg.mpr ht.1.le)] at h₂
+    exact ⟨hlp.integrable_sq, he.le.trans h₂⟩
+  have hc : ∀ i, Integrable (fun z => F (tag i z)^2) (cellMeasure T n γ i) := by
+    intro i
+    have hU : Continuous (fun t : ℝ => C * (t - gridTime T n i)) := by fun_prop
+    exact cell_integrable hF i hU.integrableOn_Ioc (hi i)
+  obtain ⟨hLp, hsum⟩ := tagged_energy hT hF hc
+  refine ⟨hLp, ?_⟩
+  change (∫ z, F z^2 ∂taggedMeasure T n γ) ≤ _
+  rw [hsum]
+  calc
+    _ ≤ ∑ i : Fin n, C*(T/n)^2/2 := by
+      apply Finset.sum_le_sum
+      intro i _
+      have hle := gridTime_mono hT n (Nat.le_succ (i : ℕ))
+      have hU : Continuous (fun t : ℝ => C * (t - gridTime T n i)) := by fun_prop
+      rw [← integral_cell_linear T C n i, intervalIntegral.integral_of_le hle,
+        intervalIntegral.integral_of_le hle]
+      apply integral_mono_ae (hc i).integral_prod_left hU.integrableOn_Ioc
+      filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with t ht
+      exact (hi i t ht).2
+    _ = C*T^2/(2*(n : ℝ)) := by
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+      field_simp
+
+private lemma bounded_second_moment {T C : ℝ} {μ : Measure Path}
+    (hT : 0 ≤ T) (hC : 0 ≤ C) (hμ : IncrementBound T C μ) :
+    ∃ K : ℝ, ∀ t ∈ Icc 0 T, MemLp (fun f : Path => f t) 2 μ ∧
+      (∫ f : Path, (f t)^2 ∂μ) ≤ K := by
+  refine ⟨2*((∫ f : Path, (f 0)^2 ∂μ) + C*T), ?_⟩
+  intro t ht
+  let u : Path → ℝ := fun f => f 0
+  let v : Path → ℝ := fun f => f 0 - f t
+  have hu : MemLp u 2 μ := memLp_square (eval_meas 0) hμ.1
+  obtain ⟨hi, hB⟩ := hμ.2 0 ⟨le_rfl, hT⟩ t ht
+  have hv : MemLp v 2 μ := memLp_square ((eval_meas 0).sub (eval_meas t)) hi
+  have he (f : Path) : u f - v f = f t := by dsimp [u, v]; ring
+  have huv : u - v = fun f : Path => f t := funext he
+  refine ⟨huv ▸ hu.sub hv, ?_⟩
+  have hb := sq_sub_moment hu hv
+  simp only [he] at hb
+  change (∫ f : Path, (f t)^2 ∂μ) ≤ 2 * ((∫ f : Path, (f 0)^2 ∂μ) +
+    ∫ f : Path, (f 0 - f t)^2 ∂μ) at hb
+  rw [zero_sub, abs_neg, abs_of_nonneg ht.1] at hB
+  linarith [mul_le_mul_of_nonneg_left ht.2 hC]
+
+private lemma coupled_second_moment {T C D : ℝ} {μ ν : Measure Path}
+    {γ : Measure (Path × Path)} (hγ : Coupling μ ν γ)
+    (hT : 0 ≤ T) (hC : 0 ≤ C) (hD : 0 ≤ D)
+    (hμ : IncrementBound T C μ) (hν : IncrementBound T D ν) :
+    ∃ K : ℝ, ∀ t ∈ Icc 0 T, MemLp (fun z : Path × Path => z.1 t - z.2 t) 2 γ ∧
+      (∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ) ≤ K := by
+  obtain ⟨k, hk⟩ := bounded_second_moment hT hC hμ
+  obtain ⟨l, hl⟩ := bounded_second_moment hT hD hν
+  refine ⟨2 * (k+l), ?_⟩
+  intro t ht
+  obtain ⟨hf, hfe⟩ := pull_sq measurable_fst hγ.2.1 (eval_meas t) (hk t ht).1
+  obtain ⟨hg, hge⟩ := pull_sq measurable_snd hγ.2.2 (eval_meas t) (hl t ht).1
+  refine ⟨hf.sub hg, ?_⟩
+  have h := sq_sub_moment hf hg
+  rw [hfe, hge] at h
+  linarith [(hk t ht).2, (hl t ht).2]
+
+private lemma tagged_path_data {T : ℝ} {n : ℕ} (hT : 0 ≤ T) (hn : 0 < n)
+    {γ : Measure (Path × Path)} [SFinite γ] {K : ℝ}
+    (hs : ∀ t ∈ Icc 0 T, MemLp (fun z : Path × Path => z.1 t - z.2 t) 2 γ ∧
+      (∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ) ≤ K) :
+    Integrable (pathCost T) γ ∧
+    MemLp (timeValue (n := n) Prod.fst - timeValue Prod.snd) 2 (taggedMeasure T n γ) ∧
+    (∫ z : Tagged n (Path × Path),
+      (timeValue Prod.fst z - timeValue Prod.snd z)^2 ∂taggedMeasure T n γ) =
+      ∫ z, pathCost T z ∂γ := by
+  let F := timeValue (n := n) (@Prod.fst Path Path) - timeValue Prod.snd
+  let J : ℝ → ℝ := fun t => ∫ z : Path × Path, (z.1 t - z.2 t)^2 ∂γ
+  have hF : Measurable F := (timeValue_meas measurable_fst).sub (timeValue_meas measurable_snd)
+  have hslice : ∀ t ∈ Ioc 0 T,
+      Integrable (fun z : Path × Path => (z.1 t - z.2 t)^2) γ ∧ J t ≤ K := by
+    intro t ht
+    exact ⟨(hs t (Ioc_subset_Icc_self ht)).1.integrable_sq, (hs t (Ioc_subset_Icc_self ht)).2⟩
+  obtain ⟨hg, hswap, hi⟩ := path_fubini hT γ
+    (continuous_const (y := K)).integrableOn_Ioc hslice
+  have hcell (i : Fin n) : Integrable (fun z => F (tag i z)^2) (cellMeasure T n γ i) :=
+    cell_integrable hF i (continuous_const (y := K)).integrableOn_Ioc
+      (fun t ht => hslice t (grid_cell_subset hT hn i ht))
+  obtain ⟨hLp, he⟩ := tagged_energy hT hF hcell
+  refine ⟨hg, hLp, ?_⟩
+  change (∫ z, F z^2 ∂taggedMeasure T n γ) = _
+  rw [he, hswap]
+  change (∑ i : Fin n, ∫ t in gridTime T n i..gridTime T n (i+1 : ℕ), J t) =
+    ∫ t in Ioc 0 T, J t
+  rw [Fin.sum_univ_eq_sum_range
+    (fun k => ∫ t in gridTime T n k..gridTime T n (k+1), J t) n]
+  have hadj : ∀ k < n, IntervalIntegrable J volume (gridTime T n k) (gridTime T n (k+1)) := by
+    intro k hk
+    exact (intervalIntegrable_iff_integrableOn_Ioc_of_le (gridTime_mono hT n (Nat.le_succ k))).2
+      (hi.mono_set (grid_cell_subset hT hn ⟨k,hk⟩))
+  rw [intervalIntegral.sum_integral_adjacent_intervals hadj, gridTime_zero,
+    gridTime_end T hn, intervalIntegral.integral_of_le hT]
+
+private lemma tagged_grid_data {T : ℝ} {n : ℕ} (hT : 0 ≤ T) (hn : 0 < n)
+    {γ : Measure (Path × Path)} [SFinite γ]
+    (hs : ∀ t ∈ Icc 0 T, MemLp (fun z : Path × Path => z.1 t - z.2 t) 2 γ) :
+    Integrable (gridCost T n) (γ.map (Prod.map (gridEval T n) (gridEval T n))) ∧
+    MemLp (nodeValue T (n := n) Prod.fst - nodeValue T Prod.snd) 2 (taggedMeasure T n γ) ∧
+    (∫ z : Tagged n (Path × Path),
+      (nodeValue T Prod.fst z - nodeValue T Prod.snd z)^2 ∂taggedMeasure T n γ) =
+      ∫ q, gridCost T n q ∂γ.map (Prod.map (gridEval T n) (gridEval T n)) := by
+  let F := nodeValue T (n := n) (@Prod.fst Path Path) - nodeValue T Prod.snd
+  let S : Fin n → Path × Path → ℝ :=
+    fun i z => (z.1 (gridTime T n i) - z.2 (gridTime T n i))^2
+  let G := Prod.map (gridEval T n) (gridEval T n)
+  have hG : Measurable G := (gridEval_meas T n).prodMap (gridEval_meas T n)
+  have hF : Measurable F := (nodeValue_meas measurable_fst).sub (nodeValue_meas measurable_snd)
+  have hS (i : Fin n) : Integrable (S i) γ :=
+    (hs (gridTime T n i) (grid_node_mem hT hn i.isLt.le)).integrable_sq
+  have hcost : Integrable (gridCost T n) (γ.map G) := by
+    apply (integrable_map_measure (gridCost_meas T n).aestronglyMeasurable hG.aemeasurable).2
+    exact (integrable_finsetSum Finset.univ (fun i _ => hS i)).const_mul (T/n)
+  have hcell (i : Fin n) : Integrable (fun z => F (tag i z)^2) (cellMeasure T n γ i) :=
+    cell_integrable hF i (continuous_const (y := ∫ z, S i z ∂γ)).integrableOn_Ioc
+      (fun _ _ => ⟨hS i, le_rfl⟩)
+  obtain ⟨hLp, he⟩ := tagged_energy hT hF hcell
+  refine ⟨hcost, hLp, ?_⟩
+  change (∫ z, F z^2 ∂taggedMeasure T n γ) = _
+  rw [he]
+  change (∑ i : Fin n, ∫ _ in gridTime T n i..gridTime T n (i+1 : ℕ), ∫ z, S i z ∂γ) =
+    ∫ q, gridCost T n q ∂γ.map G
+  simp only [intervalIntegral.integral_const, smul_eq_mul, gridTime_step]
+  rw [integral_map hG.aemeasurable (gridCost_meas T n).aestronglyMeasurable]
+  change (∑ i : Fin n, T/n * ∫ z, S i z ∂γ) = ∫ z, T/n * ∑ i : Fin n, S i z ∂γ
+  rw [integral_const_mul, integral_finsetSum Finset.univ (fun i _ => hS i), Finset.mul_sum]
+
+private lemma coupling_grid_error {T C D : ℝ} {n : ℕ} {μ ν : Measure Path}
+    (hT : 0 < T) (hC : 0 ≤ C) (hD : 0 ≤ D) (hn : 0 < n)
+    (hμ : IncrementBound T C μ) (hν : IncrementBound T D ν)
+    {γ : Measure (Path × Path)} (hγ : Coupling μ ν γ) :
+    Integrable (pathCost T) γ ∧
+    Integrable (gridCost T n) (γ.map (Prod.map (gridEval T n) (gridEval T n))) ∧
+    |Real.sqrt (∫ z, pathCost T z ∂γ) -
+      Real.sqrt (∫ q, gridCost T n q ∂γ.map (Prod.map (gridEval T n) (gridEval T n)))| ≤
+      (Real.sqrt C + Real.sqrt D)*T/Real.sqrt (2*(n : ℝ)) := by
+  let _ := hγ.1
+  obtain ⟨K, hK⟩ := coupled_second_moment hγ hT.le hC hD hμ hν
+  obtain ⟨hp, hpLp, hpE⟩ := tagged_path_data hT.le hn hK
+  obtain ⟨hg, hgLp, hgE⟩ := tagged_grid_data hT.le hn (fun t ht => (hK t ht).1)
+  obtain ⟨hXLp, hXE⟩ := tagged_error measurable_fst hγ.2.1 hT.le hn hμ
+  obtain ⟨hYLp, hYE⟩ := tagged_error measurable_snd hγ.2.2 hT.le hn hν
+  let M := taggedMeasure T n γ
+  let A := timeValue (n := n) (@Prod.fst Path Path) - timeValue Prod.snd
+  let B := nodeValue T (n := n) (@Prod.fst Path Path) - nodeValue T Prod.snd
+  let X := timeValue (n := n) (@Prod.fst Path Path) - nodeValue T Prod.fst
+  let Y := timeValue (n := n) (@Prod.snd Path Path) - nodeValue T Prod.snd
+  have he (z : Tagged n (Path × Path)) : A z - B z = X z - Y z := by
+    simp only [A, B, X, Y, Pi.sub_apply]
+    ring
+  have hroot (L : ℝ) (hL : 0 ≤ L) :
+      Real.sqrt (L*T^2/(2*(n : ℝ))) = Real.sqrt L*T/Real.sqrt (2*(n : ℝ)) := by
+    rw [Real.sqrt_div (mul_nonneg hL (sq_nonneg T)), Real.sqrt_mul hL, Real.sqrt_sq hT.le]
+  refine ⟨hp, hg, ?_⟩
+  rw [← hpE, ← hgE]
+  calc
+    _ ≤ Real.sqrt (∫ z, (A z - B z)^2 ∂M) := sqrt_sq_sub_bound hpLp hgLp
+    _ = Real.sqrt (∫ z, (X z - Y z)^2 ∂M) := by simp_rw [he]
+    _ ≤ Real.sqrt (∫ z, (X z)^2 ∂M) + Real.sqrt (∫ z, (Y z)^2 ∂M) :=
+      sqrt_sq_sub_le_add hXLp hYLp
+    _ ≤ Real.sqrt (C*T^2/(2*(n : ℝ))) + Real.sqrt (D*T^2/(2*(n : ℝ))) :=
+      add_le_add (Real.sqrt_le_sqrt hXE) (Real.sqrt_le_sqrt hYE)
+    _ = (Real.sqrt C + Real.sqrt D)*T/Real.sqrt (2*(n : ℝ)) := by
+      rw [hroot C hC, hroot D hD]
       ring
-    rw [he, (shifted_sq ((memLp_two_iff_integrable_sq hq.aestronglyMeasurable).mpr hq₂)
-      hq₀ (m t)).2]
-    simp only [q, mul_pow, integral_const_mul, hsq, L]
-  let S := couplingCosts μ ν (pathCost T)
-  have hS : (∫ t, L t ∂ω) ∈ S :=
-    ⟨γ, inferInstance, hl, hr, (hγcost γ hl hr).1, hsync.symm⟩
-  have hlow : ∀ r ∈ S, (∫ t, L t ∂ω) ≤ r := by
-    intro r hr
-    obtain ⟨η, hη, hleft, hright, _, rfl⟩ := hr
-    exact (hγcost η hleft hright).2.2
-  have he : sInf S = ∫ t, L t ∂ω :=
-    le_antisymm (csInf_le ⟨_, hlow⟩ hS) (le_csInf ⟨_, hS⟩ hlow)
-  change Real.sqrt (sInf S) = Real.sqrt (∫ t in (0 : ℝ)..T, L t)
-  rw [he, intervalIntegral.integral_of_le hT.le]
+
+private lemma grid_estimate {T C D : ℝ} {μ ν : Measure Path}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hT : 0 < T) (hC : 0 ≤ C) (hD : 0 ≤ D)
+    (hμ : IncrementBound T C μ) (hν : IncrementBound T D ν) {n : ℕ} (hn : 0 < n) :
+    |transport μ ν (pathCost T) -
+      transport (gridLaw T n μ) (gridLaw T n ν) (gridCost T n)| ≤
+      (Real.sqrt C + Real.sqrt D)*T/Real.sqrt (2*(n : ℝ)) := by
+  let E := gridEval T n
+  have hE := gridEval_meas T n
+  let P := transport μ ν (pathCost T)
+  let Q := transport (μ.map E) (ν.map E) (gridCost T n)
+  let ε := (Real.sqrt C + Real.sqrt D)*T/Real.sqrt (2*(n : ℝ))
+  change |P - Q| ≤ ε
+  let γ₀ := μ.prod ν
+  have hγ₀ : Coupling μ ν γ₀ := prod_coupling μ ν
+  obtain ⟨hpi₀, hgi₀, _⟩ := coupling_grid_error hT hC hD hn hμ hν hγ₀
+  have ht₁ : Q - ε ≤ P := by
+    apply le_transport (pathCost_nonneg hT.le) hγ₀ hpi₀
+    intro γ hγ _
+    obtain ⟨_, hg, hb⟩ := coupling_grid_error hT hC hD hn hμ hν hγ
+    have hq : Q ≤ Real.sqrt (∫ z, gridCost T n z ∂γ.map (Prod.map E E)) :=
+      transport_le (gridCost_nonneg hT.le n) (map_coupling hγ hE) hg
+    have hlow := (abs_le.mp hb).1
+    change -ε ≤ _ at hlow
+    linarith
+  have ht₂ : P - ε ≤ Q := by
+    apply le_transport (gridCost_nonneg hT.le n) (map_coupling hγ₀ hE) hgi₀
+    intro ρ hρ _
+    obtain ⟨γ, hγ, hmap⟩ := lift_coupling hE hρ
+    obtain ⟨hp, _, hb⟩ := coupling_grid_error hT hC hD hn hμ hν hγ
+    have hp' : P ≤ Real.sqrt (∫ z, pathCost T z ∂γ) :=
+      transport_le (pathCost_nonneg hT.le) hγ hp
+    have hhigh := (abs_le.mp hb).2
+    change _ - Real.sqrt (∫ q, gridCost T n q ∂γ.map (Prod.map E E)) ≤ ε at hhigh
+    rw [hmap] at hhigh
+    linarith
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+end
 
 end MO98887
 
-theorem OMA.solution : type_of% @OMA.S_mo_98887.main :=
-  ⟨fun _ _ _ μ ν _ _ hT hC hD hμ hν n hn =>
-      MO98887.grid_transport_error μ ν hT hC hD hμ hν n hn,
-    fun T W _ hT hW => MO98887.constant_transport_formula T W hT hW⟩
+open OMA.S_mo_98887
+
+theorem OMA.solution : type_of% @OMA.S_mo_98887.main := by
+  constructor
+  · intro T C D μ ν _ _ hT hC hD hμ hν n hn
+    exact MO98887.grid_estimate hT hC hD hμ hν hn
+  · intro T W _ hT hW x y b c σ τ hσ hτ
+    exact MO98887.constant_formula hT hW x y b c σ τ hσ hτ

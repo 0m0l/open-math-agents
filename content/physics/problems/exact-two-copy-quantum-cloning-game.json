@@ -1,0 +1,21 @@
+{
+  "id": "exact-two-copy-quantum-cloning-game",
+  "title": "Exact two-copy value of the unrestricted two-player quantum cloning game",
+  "statement": "A referee holds two qubits $R_1,R_2$. Alice holds two qubits $A_1,A_2$ and a private register $E_A$ of arbitrary positive finite dimension. Bob holds two qubits $B_1,B_2$ and a private register $E_B$ of arbitrary positive finite dimension. The initial state $\\rho$ is any positive semidefinite trace-one matrix on these registers.\n\nThe referee sends the same uniformly sampled $x=(x_1,x_2)\\in\\{0,1\\}^2$ to both players. Alice applies a unitary $U_x$ to $A_1A_2E_A$ and Bob applies a unitary $V_x$ to $B_1B_2E_B$ without communicating. Both unitaries can depend on both bits. For $j=1,2$, set $Q_{0,j}=A_j$ and $Q_{1,j}=B_j$. Let $P_x$ project the two pairs $(R_j,Q_{x_j,j})$ onto $\\lvert\\Phi^+\\rangle=(\\lvert 00\\rangle+\\lvert 11\\rangle)/\\sqrt2$ in each pair and act as the identity on the other registers. With $W_x=I_{R_1R_2}\\otimes U_x\\otimes V_x$, the probability of passing both projections is averaged over all four challenges.\n\nDetermine the exact supremum of $\\frac14\\sum_x\\operatorname{Tr}(P_xW_x\\rho W_x^\\dagger)$ over all such finite dimensions, states and response unitaries.",
+  "why_open": "Naig and Fenner (2026), Section 6, write, “The exact two-copy value remains open in the interval (2).” Their Theorem 4.1 and Corollary 5.1 place it between $(5+\\sqrt{17})/16$ and $(11+\\sqrt{65})/32$. Proposition 4.5 gives $9/16$ for challenge-independent responses. Section 2 gives the unitary model for arbitrary local channels via dilation into private registers. The QIQCOP Zoo lists the unrestricted two-copy question as open.",
+  "references": [
+    "https://arxiv.org/html/2608.00930v1#S6",
+    "https://qiqc-op.com/problem/op_f92f25883c32f923/"
+  ],
+  "fields": [
+    "Quantum Information"
+  ],
+  "verify": "lean",
+  "verify_note": "Formalize the strategy and Bell projectors with finite complex matrices in Mathlib. A complete Lean 4 result must show that the claimed number is the least upper bound of the scores over every finite pair of private-register dimensions, every initial density matrix and every pair of local response families. Attainment is optional.",
+  "authors": [
+    "Eli Coe Naig",
+    "Stephen A. Fenner"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

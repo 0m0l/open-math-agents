@@ -5,370 +5,252 @@ namespace OMA.P_mo_325977
 
 open OMA.S_mo_325977
 
-/-- Oriented edges: `p` is a spoke vertex `(a, b)` with `a, b ≠ 0`; `q` is the hub `(0, 0)`
-or the branch vertex `(a, 0)`. -/
-def R (m : ℕ) (p q : Fin m × Fin m) : Prop :=
-  (p.1 : ℕ) ≠ 0 ∧ (p.2 : ℕ) ≠ 0 ∧
-    (((q.1 : ℕ) = 0 ∧ (q.2 : ℕ) = 0) ∨ (q.1 = p.1 ∧ (q.2 : ℕ) = 0))
+-- Three pairs of variable layers are joined by hubs on layers 2 and 5.
+-- The unused vertices on the hub layers are isolated.
+abbrev V (t : ℕ) := Fin 8 × Fin (t + 1)
 
-def G' (m : ℕ) : SimpleGraph (Fin m × Fin m) := SimpleGraph.fromRel (R m)
+def hub (i : Fin 8) : Prop := i.val % 3 = 2
 
-/-- Straight-line placement on four horizontal levels. -/
-noncomputable def pos (m : ℕ) (p : Fin m × Fin m) : ℝ × ℝ :=
-  if (p.1 : ℕ) = 0 then (if (p.2 : ℕ) = 0 then (0, 0) else (((p.2 : ℕ) : ℝ), -1))
-  else if (p.2 : ℕ) = 0 then (((m * (p.1 : ℕ) : ℕ) : ℝ), 2)
-  else ((((p.2 : ℕ) + m * (p.1 : ℕ) : ℕ) : ℝ), 1)
+instance (i : Fin 8) : Decidable (hub i) := inferInstanceAs (Decidable (i.val % 3 = 2))
 
-lemma pos_v {m : ℕ} {p : Fin m × Fin m} (h1 : (p.1 : ℕ) = 0) (h2 : (p.2 : ℕ) = 0) :
-    pos m p = (0, 0) := by
-  unfold pos; rw [if_pos h1, if_pos h2]
+def forward {t : ℕ} (u v : V t) : Prop :=
+  v.1.val = u.1.val + 1 ∧ (hub u.1 → u.2 = 0) ∧ (hub v.1 → v.2 = 0) ∧
+    (¬ hub u.1 → ¬ hub v.1 → u.2 = v.2)
 
-lemma pos_i {m : ℕ} {p : Fin m × Fin m} (h1 : (p.1 : ℕ) = 0) (h2 : (p.2 : ℕ) ≠ 0) :
-    pos m p = (((p.2 : ℕ) : ℝ), -1) := by
-  unfold pos; rw [if_pos h1, if_neg h2]
+def graph (t : ℕ) : SimpleGraph (V t) where
+  Adj u v := forward u v ∨ forward v u
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun _ h => by rcases h with h | h <;> have := h.1 <;> omega⟩
 
-lemma pos_w {m : ℕ} {p : Fin m × Fin m} (h1 : (p.1 : ℕ) ≠ 0) (h2 : (p.2 : ℕ) = 0) :
-    pos m p = (((m * (p.1 : ℕ) : ℕ) : ℝ), 2) := by
-  unfold pos; rw [if_neg h1, if_pos h2]
+def pos {t : ℕ} (v : V t) : ℝ × ℝ := (v.1.val, v.2.val)
 
-lemma pos_y {m : ℕ} {p : Fin m × Fin m} (h1 : (p.1 : ℕ) ≠ 0) (h2 : (p.2 : ℕ) ≠ 0) :
-    pos m p = ((((p.2 : ℕ) + m * (p.1 : ℕ) : ℕ) : ℝ), 1) := by
-  unfold pos; rw [if_neg h1, if_neg h2]
+private theorem pos_inj (t : ℕ) : Function.Injective (@pos t) := by
+  intro u v h
+  apply Prod.ext <;> apply Fin.ext
+  · have hx : (u.1.val : ℝ) = (v.1.val : ℝ) := congrArg Prod.fst h
+    exact_mod_cast hx
+  · have hy : (u.2.val : ℝ) = (v.2.val : ℝ) := congrArg Prod.snd h
+    exact_mod_cast hy
 
-lemma pos_ht {m : ℕ} (p : Fin m × Fin m) :
-    (pos m p).2 = -1 ∨ (pos m p).2 = 0 ∨ (pos m p).2 = 1 ∨ (pos m p).2 = 2 := by
-  by_cases h1 : (p.1 : ℕ) = 0 <;> by_cases h2 : (p.2 : ℕ) = 0
-  · rw [pos_v h1 h2]; norm_num
-  · rw [pos_i h1 h2]; norm_num
-  · rw [pos_w h1 h2]; norm_num
-  · rw [pos_y h1 h2]; norm_num
+private theorem coords {t : ℕ} {u v : V t} {z : ℝ × ℝ}
+    (h : forward u v) (hz : z ∈ openSegment ℝ (pos u) (pos v)) :
+    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ z.1 = (u.1.val : ℝ) + r ∧
+      z.2 = (1 - r) * (u.2.val : ℝ) + r * (v.2.val : ℝ) := by
+  rw [openSegment_eq_image_lineMap] at hz
+  obtain ⟨r, hr, rfl⟩ := hz
+  have hx : (v.1.val : ℝ) = (u.1.val : ℝ) + 1 := by exact_mod_cast h.1
+  refine ⟨r, hr.1, hr.2, ?_, ?_⟩
+  · rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add]
+    change r * ((v.1.val : ℝ) - (u.1.val : ℝ)) + (u.1.val : ℝ) = _
+    rw [hx]
+    ring
+  · rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add]
+    change r * ((v.2.val : ℝ) - (u.2.val : ℝ)) + (u.2.val : ℝ) = _
+    ring
 
-lemma nat_inj {m a b a' b' : ℕ} (hb : b < m) (hb' : b' < m) (h : b + m * a = b' + m * a') :
-    a = a' ∧ b = b' := by
-  have hm : 0 < m := by omega
-  have h1 : b = b' := by
-    have := congrArg (· % m) h
-    simp only [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hb, Nat.mod_eq_of_lt hb'] at this
-    exact this
-  subst h1
-  exact ⟨Nat.eq_of_mul_eq_mul_left hm (Nat.add_left_cancel h), rfl⟩
+private theorem unit_strip {a b : ℕ} {r s : ℝ} (hr : 0 ≤ r) (hr' : r < 1)
+    (hs : 0 ≤ s) (hs' : s < 1) (h : (a : ℝ) + r = (b : ℝ) + s) : a = b := by
+  by_contra hab
+  rcases lt_or_gt_of_ne hab with hab | hab
+  · have h' : (a : ℝ) + 1 ≤ (b : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hab
+    linarith
+  · have h' : (b : ℝ) + 1 ≤ (a : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hab
+    linarith
 
-lemma nat_lt {m a b a' : ℕ} (hb : b < m) (ha : a < a') : b + m * a < m * a' := by
-  have h1 : m * (a + 1) ≤ m * a' := Nat.mul_le_mul_left m ha
-  have h2 : m * (a + 1) = m * a + m := by ring
+private theorem no_vertex {t : ℕ} {u v w : V t} (h : forward u v) :
+    pos w ∉ openSegment ℝ (pos u) (pos v) := by
+  intro hw
+  obtain ⟨r, hr, hr', hx, _⟩ := coords h hw
+  have hx' : (w.1.val : ℝ) + 0 = (u.1.val : ℝ) + r := by simpa [pos] using hx
+  have he := unit_strip (r := 0) (by norm_num) (by norm_num) hr.le hr' hx'
+  rw [he] at hx'
+  linarith
+
+private theorem meeting {t : ℕ} {u v a b : V t} {z : ℝ × ℝ}
+    (h : forward u v) (g : forward a b)
+    (hz : z ∈ openSegment ℝ (pos u) (pos v))
+    (hz' : z ∈ openSegment ℝ (pos a) (pos b)) : u = a ∧ v = b := by
+  obtain ⟨r, hr, hr', hx, hy⟩ := coords h hz
+  obtain ⟨s, hs, hs', hx', hy'⟩ := coords g hz'
+  have hl := unit_strip hr.le hr' hs.le hs' (hx.symm.trans hx')
+  have h₁ : u.1 = a.1 := Fin.ext hl
+  have h₂ : v.1 = b.1 := Fin.ext (by rw [h.1, g.1, hl])
+  have hrs : r = s := by rw [hl] at hx; linarith
+  subst s
+  have hh := hy.symm.trans hy'
+  by_cases hu : hub u.1
+  · have ha : hub a.1 := h₁ ▸ hu
+    have hu0 := h.2.1 hu
+    have ha0 := g.2.1 ha
+    rw [hu0, ha0] at hh
+    simp only [Fin.val_zero, Nat.cast_zero, mul_zero, zero_add] at hh
+    have he := mul_left_cancel₀ hr.ne' hh
+    exact ⟨Prod.ext h₁ (hu0.trans ha0.symm), Prod.ext h₂ (Fin.ext (by exact_mod_cast he))⟩
+  by_cases hv : hub v.1
+  · have hb : hub b.1 := h₂ ▸ hv
+    have hv0 := h.2.2.1 hv
+    have hb0 := g.2.2.1 hb
+    rw [hv0, hb0] at hh
+    simp only [Fin.val_zero, Nat.cast_zero, mul_zero, add_zero] at hh
+    have he := mul_left_cancel₀ (sub_ne_zero.mpr hr'.ne') hh
+    exact ⟨Prod.ext h₁ (Fin.ext (by exact_mod_cast he)), Prod.ext h₂ (hv0.trans hb0.symm)⟩
+  have hu' := h.2.2.2 hu hv
+  have ha' := g.2.2.2 (h₁ ▸ hu) (h₂ ▸ hv)
+  rw [← hu', ← ha'] at hh
+  have he : (u.2.val : ℝ) = (a.2.val : ℝ) := by linarith
+  have hyEq : u.2 = a.2 := Fin.ext (by exact_mod_cast he)
+  exact ⟨Prod.ext h₁ hyEq, Prod.ext h₂ (hu'.symm.trans (hyEq.trans ha'))⟩
+
+abbrev idx (t : ℕ) : V t ≃ Fin (8 * (t + 1)) := finProdFinEquiv
+
+def G (t : ℕ) : SimpleGraph (Fin (8 * (t + 1))) := (graph t).comap (idx t).symm
+
+private theorem planar (t : ℕ) : IsPlanar (G t) := by
+  refine ⟨pos ∘ (idx t).symm, (pos_inj t).comp (idx t).symm.injective, ?_, ?_⟩
+  · intro u v w h
+    let e := (idx t).symm
+    change forward (e u) (e v) ∨ forward (e v) (e u) at h
+    rcases h with h | h
+    · exact no_vertex h
+    · rw [openSegment_symm]
+      exact no_vertex h
+  · intro u v a b h g hne
+    let e := (idx t).symm
+    change forward (e u) (e v) ∨ forward (e v) (e u) at h
+    change forward (e a) (e b) ∨ forward (e b) (e a) at g
+    rw [Set.disjoint_left]
+    intro z hz hz'
+    apply hne
+    have same {x y x' y' : Fin (8 * (t + 1))} (hx : e x = e x') (hy : e y = e y') :
+        s(x, y) = s(x', y') := by rw [e.injective hx, e.injective hy]
+    rcases h with h | h <;> rcases g with g | g
+    · exact (meeting h g hz hz').elim same
+    · rw [openSegment_symm] at hz'
+      exact (meeting h g hz hz').elim fun x y => (same x y).trans Sym2.eq_swap
+    · rw [openSegment_symm] at hz
+      exact (meeting h g hz hz').elim fun x y => Sym2.eq_swap.trans (same x y)
+    · rw [openSegment_symm] at hz hz'
+      exact (meeting h g hz hz').elim fun x y => same y x
+
+def block (i : Fin 8) : Fin 3 := ⟨i.val / 3, by omega⟩
+
+abbrev Choice (t : ℕ) := Fin 3 → Fin (t + 1)
+
+def label {t : ℕ} (s : Choice t) (i : Fin 8) : Fin (t + 1) :=
+  if hub i then 0 else s (block i)
+
+def path {t : ℕ} (s : Choice t) (i : Fin 8) : V t := (i, label s i)
+
+private theorem is_path {t : ℕ} (s : Choice t) : IsVertexPath (G t) (idx t ∘ path s) := by
+  refine ⟨(idx t).injective.comp (fun _ _ h => congrArg Prod.fst h), ?_⟩
+  intro i hi
+  simp only [G, SimpleGraph.comap_adj, Function.comp_apply, Equiv.symm_apply_apply]
+  left
+  refine ⟨rfl, fun h => if_pos h, fun h => if_pos h, ?_⟩
+  intro h g
+  change ¬ hub ⟨i, Nat.lt_of_succ_lt hi⟩ at h
+  change ¬ hub ⟨i + 1, hi⟩ at g
+  simp only [path, label, if_neg h, if_neg g]
+  apply congrArg s
+  apply Fin.ext
+  change ¬ i % 3 = 2 at h
+  change ¬ (i + 1) % 3 = 2 at g
+  change i / 3 = (i + 1) / 3
   omega
 
-lemma pos_inj (m : ℕ) : Function.Injective (pos m) := by
-  intro p q h
-  have hp1 := p.1.isLt
-  have hp2 := p.2.isLt
-  have hq1 := q.1.isLt
-  have hq2 := q.2.isLt
-  have hm : 0 < m := by omega
-  by_cases a1 : (p.1 : ℕ) = 0 <;> by_cases a2 : (p.2 : ℕ) = 0 <;>
-    by_cases b1 : (q.1 : ℕ) = 0 <;> by_cases b2 : (q.2 : ℕ) = 0
-  all_goals first
-    | rw [pos_v a1 a2] at h
-    | rw [pos_i a1 a2] at h
-    | rw [pos_w a1 a2] at h
-    | rw [pos_y a1 a2] at h
-  all_goals first
-    | rw [pos_v b1 b2] at h
-    | rw [pos_i b1 b2] at h
-    | rw [pos_w b1 b2] at h
-    | rw [pos_y b1 b2] at h
-  all_goals simp only [Prod.mk.injEq] at h
-  all_goals first
-    | (exfalso; linarith [h.2])
-    | skip
-  all_goals first
-    | exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
-    | (have h' : (p.2 : ℕ) = q.2 := by exact_mod_cast h.1
-       exact Prod.ext (Fin.ext (by omega)) (Fin.ext h'))
-    | (have h' : m * (p.1 : ℕ) = m * q.1 := by exact_mod_cast h.1
-       exact Prod.ext (Fin.ext (Nat.eq_of_mul_eq_mul_left hm h')) (Fin.ext (by omega)))
-    | (have h' : (p.2 : ℕ) + m * p.1 = q.2 + m * q.1 := by exact_mod_cast h.1
-       have := nat_inj hp2 hq2 h'
-       exact Prod.ext (Fin.ext this.1) (Fin.ext this.2))
+private theorem on_path {t : ℕ} {s : Choice t} {v : V t} (h : v ∈ Finset.univ.image (path s)) :
+    v.2 = label s v.1 := by
+  obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp h
+  rfl
 
-lemma mem_seg {P Q z : ℝ × ℝ} (h : z ∈ openSegment ℝ P Q) :
-    ∃ θ : ℝ, 0 < θ ∧ θ < 1 ∧ z.1 = (1 - θ) * P.1 + θ * Q.1 ∧
-      z.2 = (1 - θ) * P.2 + θ * Q.2 := by
-  rw [openSegment_eq_image] at h
-  obtain ⟨θ, ⟨h0, h1⟩, rfl⟩ := h
-  exact ⟨θ, h0, h1, by simp, by simp⟩
+private theorem two_blocks : ∀ I : Finset (Fin 8), I.card = 5 →
+    ∃ i ∈ I, ∃ j ∈ I, ¬ hub i ∧ ¬ hub j ∧ block i ≠ block j := by
+  decide +kernel
 
-lemma noV {m : ℕ} {Y T : Fin m × Fin m} (h : R m Y T) (W : Fin m × Fin m) :
-    pos m W ∉ openSegment ℝ (pos m Y) (pos m T) := by
-  intro hW
-  obtain ⟨θ, h0, h1, -, h2⟩ := mem_seg hW
-  obtain ⟨hY1, hY2, hT⟩ := h
-  have eY : (pos m Y).2 = 1 := by rw [pos_y hY1 hY2]
-  rw [eY] at h2
-  rcases hT with ⟨c1, d1⟩ | ⟨c1, d1⟩
-  · have eT : (pos m T).2 = 0 := by rw [pos_v c1 d1]
-    rw [eT] at h2
-    rcases pos_ht W with h3 | h3 | h3 | h3 <;> rw [h3] at h2 <;> linarith
-  · have c1' : (T.1 : ℕ) ≠ 0 := by rw [c1]; exact hY1
-    have eT : (pos m T).2 = 2 := by rw [pos_w c1' d1]
-    rw [eT] at h2
-    rcases pos_ht W with h3 | h3 | h3 | h3 <;> rw [h3] at h2 <;> linarith
+noncomputable def covers {t : ℕ} (Q : Finset (V t)) : Finset (Choice t) := by
+  classical
+  exact Finset.univ.filter (fun s => Q ⊆ Finset.univ.image (path s))
 
-lemma disj {m : ℕ} {Y1 T1 Y2 T2 : Fin m × Fin m} (h1 : R m Y1 T1) (h2 : R m Y2 T2)
-    (hne : ¬ (Y1 = Y2 ∧ T1 = T2)) :
-    Disjoint (openSegment ℝ (pos m Y1) (pos m T1)) (openSegment ℝ (pos m Y2) (pos m T2)) := by
-  rw [Set.disjoint_left]
-  intro z hz1 hz2
-  obtain ⟨θ1, a0, a1, x1, y1⟩ := mem_seg hz1
-  obtain ⟨θ2, b0, b1, x2, y2⟩ := mem_seg hz2
-  obtain ⟨hY1a, hY1b, hT1⟩ := h1
-  obtain ⟨hY2a, hY2b, hT2⟩ := h2
-  rw [pos_y hY1a hY1b] at x1 y1
-  rw [pos_y hY2a hY2b] at x2 y2
-  have hb1 := Y1.2.isLt
-  have hb2 := Y2.2.isLt
-  have hm : 0 < m := by omega
-  rcases hT1 with ⟨c1, d1⟩ | ⟨c1, d1⟩ <;> rcases hT2 with ⟨c2, d2⟩ | ⟨c2, d2⟩
-  · rw [pos_v c1 d1] at x1 y1
-    rw [pos_v c2 d2] at x2 y2
-    dsimp only at x1 y1 x2 y2
-    have hθ : θ1 = θ2 := by linarith
-    subst hθ
-    have hmul : (1 - θ1) * ((((Y1.2 : ℕ) + m * (Y1.1 : ℕ) : ℕ) : ℝ) -
-        (((Y2.2 : ℕ) + m * (Y2.1 : ℕ) : ℕ) : ℝ)) = 0 := by linear_combination x2 - x1
-    rcases mul_eq_zero.1 hmul with h | h
-    · linarith
-    · have hX : (((Y1.2 : ℕ) + m * (Y1.1 : ℕ) : ℕ) : ℝ) =
-          (((Y2.2 : ℕ) + m * (Y2.1 : ℕ) : ℕ) : ℝ) := by linarith
-      have hX' := nat_inj hb1 hb2 (by exact_mod_cast hX)
-      exact hne ⟨Prod.ext (Fin.ext hX'.1) (Fin.ext hX'.2),
-        Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))⟩
-  · rw [pos_v c1 d1] at y1
-    have c2' : (T2.1 : ℕ) ≠ 0 := by rw [c2]; exact hY2a
-    rw [pos_w c2' d2] at y2
-    dsimp only at y1 y2
-    linarith
-  · rw [pos_v c2 d2] at y2
-    have c1' : (T1.1 : ℕ) ≠ 0 := by rw [c1]; exact hY1a
-    rw [pos_w c1' d1] at y1
-    dsimp only at y1 y2
-    linarith
-  · have c1' : (T1.1 : ℕ) ≠ 0 := by rw [c1]; exact hY1a
-    have c2' : (T2.1 : ℕ) ≠ 0 := by rw [c2]; exact hY2a
-    rw [pos_w c1' d1, c1] at x1 y1
-    rw [pos_w c2' d2, c2] at x2 y2
-    dsimp only at x1 y1 x2 y2
-    have hθ : θ1 = θ2 := by linarith
-    subst hθ
-    have s0 : 0 < 1 - θ1 := by linarith
-    rcases lt_trichotomy (Y1.1 : ℕ) (Y2.1 : ℕ) with hlt | heq | hgt
-    · have hX : (Y1.2 : ℕ) + m * (Y1.1 : ℕ) < (Y2.2 : ℕ) + m * (Y2.1 : ℕ) := by
-        have := nat_lt (a' := (Y2.1 : ℕ)) hb1 hlt
-        omega
-      have hQ : m * (Y1.1 : ℕ) < m * (Y2.1 : ℕ) := Nat.mul_lt_mul_of_pos_left hlt hm
-      have hX' : (((Y1.2 : ℕ) + m * (Y1.1 : ℕ) : ℕ) : ℝ) <
-          (((Y2.2 : ℕ) + m * (Y2.1 : ℕ) : ℕ) : ℝ) := by exact_mod_cast hX
-      have hQ' : ((m * (Y1.1 : ℕ) : ℕ) : ℝ) < ((m * (Y2.1 : ℕ) : ℕ) : ℝ) := by
-        exact_mod_cast hQ
-      nlinarith [mul_lt_mul_of_pos_left hX' s0, mul_lt_mul_of_pos_left hQ' a0]
-    · have hQ : ((m * (Y1.1 : ℕ) : ℕ) : ℝ) = ((m * (Y2.1 : ℕ) : ℕ) : ℝ) := by rw [heq]
-      have hmul : (1 - θ1) * ((((Y1.2 : ℕ) + m * (Y1.1 : ℕ) : ℕ) : ℝ) -
-          (((Y2.2 : ℕ) + m * (Y2.1 : ℕ) : ℕ) : ℝ)) = 0 := by
-        rw [hQ] at x1
-        linear_combination x2 - x1
-      rcases mul_eq_zero.1 hmul with h | h
-      · linarith
-      · have hX : (((Y1.2 : ℕ) + m * (Y1.1 : ℕ) : ℕ) : ℝ) =
-            (((Y2.2 : ℕ) + m * (Y2.1 : ℕ) : ℕ) : ℝ) := by linarith
-        have hX' := nat_inj hb1 hb2 (by exact_mod_cast hX)
-        have hY : Y1 = Y2 := Prod.ext (Fin.ext hX'.1) (Fin.ext hX'.2)
-        refine hne ⟨hY, Prod.ext ?_ (Fin.ext (by omega))⟩
-        rw [c1, c2, hY]
-    · have hX : (Y2.2 : ℕ) + m * (Y2.1 : ℕ) < (Y1.2 : ℕ) + m * (Y1.1 : ℕ) := by
-        have := nat_lt (a' := (Y1.1 : ℕ)) hb2 hgt
-        omega
-      have hQ : m * (Y2.1 : ℕ) < m * (Y1.1 : ℕ) := Nat.mul_lt_mul_of_pos_left hgt hm
-      have hX' : (((Y2.2 : ℕ) + m * (Y2.1 : ℕ) : ℕ) : ℝ) <
-          (((Y1.2 : ℕ) + m * (Y1.1 : ℕ) : ℕ) : ℝ) := by exact_mod_cast hX
-      have hQ' : ((m * (Y2.1 : ℕ) : ℕ) : ℝ) < ((m * (Y1.1 : ℕ) : ℕ) : ℝ) := by
-        exact_mod_cast hQ
-      nlinarith [mul_lt_mul_of_pos_left hX' s0, mul_lt_mul_of_pos_left hQ' a0]
+private theorem mem_covers {t : ℕ} {Q : Finset (V t)} {s : Choice t} :
+    s ∈ covers Q ↔ Q ⊆ Finset.univ.image (path s) := by
+  classical
+  simp [covers]
 
-lemma orient {m : ℕ} {U V : Fin m × Fin m} (h : (G' m).Adj U V) :
-    ∃ Y T, R m Y T ∧ s(U, V) = s(Y, T) ∧
-      openSegment ℝ (pos m U) (pos m V) = openSegment ℝ (pos m Y) (pos m T) := by
-  rw [G', SimpleGraph.fromRel_adj] at h
-  rcases h.2 with h | h
-  · exact ⟨U, V, h, rfl, rfl⟩
-  · exact ⟨V, U, h, Sym2.eq_swap, openSegment_symm _ _ _⟩
+private theorem fiber_bound {t : ℕ} {Q : Finset (V t)} (hQ : Q.card = 5) :
+    (covers Q).card ≤ t + 1 := by
+  classical
+  by_cases h : (covers Q).Nonempty
+  · obtain ⟨s, hs⟩ := h
+    have hsQ := mem_covers.mp hs
+    have hinj : Set.InjOn Prod.fst (Q : Set (V t)) := by
+      intro u hu v hv he
+      exact Prod.ext he ((on_path (hsQ hu)).trans
+        ((congrArg (label s) he).trans (on_path (hsQ hv)).symm))
+    obtain ⟨i, hi, j, hj, hu, hv, hij⟩ := two_blocks (Q.image Prod.fst)
+      ((Finset.card_image_of_injOn hinj).trans hQ)
+    obtain ⟨u, huQ, rfl⟩ := Finset.mem_image.mp hi
+    obtain ⟨v, hvQ, rfl⟩ := Finset.mem_image.mp hj
+    have third : ∀ a b : Fin 3, a ≠ b → ∃ c : Fin 3, ∀ d : Fin 3, d = a ∨ d = b ∨ d = c := by decide
+    obtain ⟨k, hk⟩ := third _ _ hij
+    have hinj' : Set.InjOn (fun s : Choice t => s k) (covers Q : Set (Choice t)) := by
+      intro x hx y hy hxy
+      have eq_at {w : V t} (hw : w ∈ Q) (hwh : ¬ hub w.1) : x (block w.1) = y (block w.1) := by
+        have ex := on_path (mem_covers.mp hx hw)
+        have ey := on_path (mem_covers.mp hy hw)
+        simpa only [label, if_neg hwh] using ex.symm.trans ey
+      funext l
+      rcases hk l with rfl | rfl | rfl
+      · exact eq_at huQ hu
+      · exact eq_at hvQ hv
+      · exact hxy
+    simpa using (Finset.card_le_card_of_injOn (fun s : Choice t => s k)
+      (t := Finset.univ) (fun _ _ => Finset.mem_univ _) hinj')
+  · simp [Finset.not_nonempty_iff_eq_empty.mp h]
 
-/-- The graph transported to `Fin (m * m)`. -/
-def Gn (m : ℕ) : SimpleGraph (Fin (m * m)) := (G' m).comap finProdFinEquiv.symm
-
-lemma planar (m : ℕ) : IsPlanar (Gn m) := by
-  refine ⟨fun x => pos m (finProdFinEquiv.symm x),
-    (pos_inj m).comp finProdFinEquiv.symm.injective, ?_, ?_⟩
-  · intro u v w huv
-    have huv' : (G' m).Adj (finProdFinEquiv.symm u) (finProdFinEquiv.symm v) := huv
-    obtain ⟨Y, T, hR, -, hseg⟩ := orient huv'
-    show pos m (finProdFinEquiv.symm w) ∉
-      openSegment ℝ (pos m (finProdFinEquiv.symm u)) (pos m (finProdFinEquiv.symm v))
-    rw [hseg]
-    exact noV hR _
-  · intro u v a b huv hab hne
-    have huv' : (G' m).Adj (finProdFinEquiv.symm u) (finProdFinEquiv.symm v) := huv
-    have hab' : (G' m).Adj (finProdFinEquiv.symm a) (finProdFinEquiv.symm b) := hab
-    obtain ⟨Y1, T1, hR1, hs1, hseg1⟩ := orient huv'
-    obtain ⟨Y2, T2, hR2, hs2, hseg2⟩ := orient hab'
-    show Disjoint
-      (openSegment ℝ (pos m (finProdFinEquiv.symm u)) (pos m (finProdFinEquiv.symm v)))
-      (openSegment ℝ (pos m (finProdFinEquiv.symm a)) (pos m (finProdFinEquiv.symm b)))
-    rw [hseg1, hseg2]
-    apply disj hR1 hR2
-    rintro ⟨rfl, rfl⟩
-    apply hne
-    have h3 : s(finProdFinEquiv.symm u, finProdFinEquiv.symm v) =
-        s(finProdFinEquiv.symm a, finProdFinEquiv.symm b) := hs1.trans hs2.symm
-    rw [Sym2.eq_iff] at h3 ⊢
-    have hi : Function.Injective (finProdFinEquiv.symm : Fin (m * m) ≃ Fin m × Fin m) :=
-      Equiv.injective _
-    rcases h3 with ⟨h3a, h3b⟩ | ⟨h3a, h3b⟩
-    · exact Or.inl ⟨hi h3a, hi h3b⟩
-    · exact Or.inr ⟨hi h3a, hi h3b⟩
-
-/-- The six-vertex path `y(a1,b') - w(a1) - y(a1,b) - v - y(a2,c) - w(a2)`. -/
-def Pth (t : ℕ) (ι : Fin t × Fin t × Fin t × Fin t × Fin t) :
-    Fin 6 → Fin (2 * t + 1) × Fin (2 * t + 1) :=
-  ![(⟨(ι.1 : ℕ) + 1, by have := ι.1.isLt; omega⟩,
-      ⟨t + 1 + (ι.2.2.2.1 : ℕ), by have := ι.2.2.2.1.isLt; omega⟩),
-    (⟨(ι.1 : ℕ) + 1, by have := ι.1.isLt; omega⟩, ⟨0, by omega⟩),
-    (⟨(ι.1 : ℕ) + 1, by have := ι.1.isLt; omega⟩,
-      ⟨(ι.2.2.1 : ℕ) + 1, by have := ι.2.2.1.isLt; omega⟩),
-    (⟨0, by omega⟩, ⟨0, by omega⟩),
-    (⟨t + 1 + (ι.2.1 : ℕ), by have := ι.2.1.isLt; omega⟩,
-      ⟨(ι.2.2.2.2 : ℕ) + 1, by have := ι.2.2.2.2.isLt; omega⟩),
-    (⟨t + 1 + (ι.2.1 : ℕ), by have := ι.2.1.isLt; omega⟩, ⟨0, by omega⟩)]
-
-lemma Pth_inj (t : ℕ) (ι : Fin t × Fin t × Fin t × Fin t × Fin t) :
-    Function.Injective (Pth t ι) := by
-  obtain ⟨i1, i2, i3, i4, i5⟩ := ι
-  have := i1.isLt
-  have := i2.isLt
-  have := i3.isLt
-  have := i4.isLt
-  have := i5.isLt
-  intro k l hkl
-  fin_cases k <;> fin_cases l <;> simp [Pth, Prod.ext_iff, Fin.ext_iff] at hkl ⊢ <;> omega
-
-lemma isPath (t : ℕ) (ι : Fin t × Fin t × Fin t × Fin t × Fin t) :
-    IsVertexPath (Gn (2 * t + 1)) (fun k => finProdFinEquiv (Pth t ι k)) := by
-  refine ⟨finProdFinEquiv.injective.comp (Pth_inj t ι), ?_⟩
-  intro i hi
-  show (G' (2 * t + 1)).Adj (finProdFinEquiv.symm (finProdFinEquiv _))
-    (finProdFinEquiv.symm (finProdFinEquiv _))
-  simp only [Equiv.symm_apply_apply]
-  obtain ⟨i1, i2, i3, i4, i5⟩ := ι
-  have := i1.isLt
-  have := i2.isLt
-  have := i3.isLt
-  have := i4.isLt
-  have := i5.isLt
-  rw [G', SimpleGraph.fromRel_adj]
-  have hi' : i < 5 := by omega
-  interval_cases i <;> simp [R, Pth, Prod.ext_iff, Fin.ext_iff]
-
-/-- Position pairs of the path that pin down three of its five parameters. -/
-def goods : Finset (Fin 6 × Fin 6) := {(2, 0), (2, 4), (0, 4), (2, 5), (0, 5), (1, 4)}
-
-lemma comb : ∀ S : Finset (Fin 6), 4 ≤ S.card → ∃ g ∈ goods, g.1 ∈ S ∧ g.2 ∈ S := by
-  decide
-
-/-- The two parameters a good pair leaves open. -/
-def rr {t : ℕ} (g : Fin 6 × Fin 6) (ι : Fin t × Fin t × Fin t × Fin t × Fin t) : Fin t × Fin t :=
-  if g = (2, 0) then (ι.2.1, ι.2.2.2.2)
-  else if g = (2, 4) then (ι.2.2.2.1, ι.2.2.2.1)
-  else if g = (0, 4) then (ι.2.2.1, ι.2.2.1)
-  else if g = (2, 5) then (ι.2.2.2.1, ι.2.2.2.2)
-  else if g = (0, 5) then (ι.2.2.1, ι.2.2.2.2)
-  else (ι.2.2.1, ι.2.2.2.1)
+private theorem cover_bound {t : ℕ} (F : Finset (Finset (V t)))
+    (hF : ∀ Q ∈ F, Q.card = 5)
+    (hc : ∀ s : Choice t, ∃ Q ∈ F, Q ⊆ Finset.univ.image (path s)) :
+    (t + 1) ^ 3 ≤ F.card * (t + 1) := by
+  classical
+  calc
+    (t + 1) ^ 3 = (Finset.univ : Finset (Choice t)).card := by simp [Choice]
+    _ ≤ (F.biUnion covers).card := Finset.card_le_card (by
+      intro s _
+      obtain ⟨Q, hQ, hs⟩ := hc s
+      exact Finset.mem_biUnion.mpr ⟨Q, hQ, mem_covers.mpr hs⟩)
+    _ ≤ ∑ Q ∈ F, (covers Q).card := Finset.card_biUnion_le
+    _ ≤ ∑ _Q ∈ F, (t + 1) := Finset.sum_le_sum (fun Q hQ => fiber_bound (hF Q hQ))
+    _ = _ := by simp [Nat.mul_comm]
 
 end OMA.P_mo_325977
 
 open OMA.P_mo_325977 OMA.S_mo_325977 in
 theorem OMA.solution : type_of% @OMA.S_mo_325977.main := by
-  intro H
-  obtain ⟨C, N, hCN⟩ := H 4 (by norm_num)
-  obtain ⟨t, ht⟩ : ∃ t, t = 864 * C + N + 1 := ⟨_, rfl⟩
-  have hN : N ≤ (2 * t + 1) * (2 * t + 1) := by nlinarith
-  obtain ⟨F, hFcard, hF4, hFhit⟩ := hCN _ hN (Gn (2 * t + 1)) (planar _)
-  have hFhit' : ∀ p : Fin 6 → Fin ((2 * t + 1) * (2 * t + 1)), IsVertexPath (Gn (2 * t + 1)) p →
-      ∃ Q ∈ F, Q ⊆ Finset.univ.image p := hFhit
-  have hit : ∀ ι : Fin t × Fin t × Fin t × Fin t × Fin t,
-      ∃ Q ∈ F, Q ⊆ Finset.univ.image (fun k => finProdFinEquiv (Pth t ι k)) :=
-    fun ι => hFhit' _ (isPath t ι)
-  choose Q hQF hQsub using hit
-  have hg : ∀ ι, ∃ g ∈ goods, finProdFinEquiv (Pth t ι g.1) ∈ Q ι ∧
-      finProdFinEquiv (Pth t ι g.2) ∈ Q ι := by
-    intro ι
-    have hcard : 4 ≤ (Finset.univ.filter
-        (fun k => finProdFinEquiv (Pth t ι k) ∈ Q ι)).card := by
-      rw [← hF4 _ (hQF ι)]
-      calc (Q ι).card ≤ ((Finset.univ.filter
-            (fun k => finProdFinEquiv (Pth t ι k) ∈ Q ι)).image
-              (fun k => finProdFinEquiv (Pth t ι k))).card := by
-            apply Finset.card_le_card
-            intro x hx
-            obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 (hQsub ι hx)
-            exact Finset.mem_image.2 ⟨k, Finset.mem_filter.2 ⟨Finset.mem_univ _, hx⟩, rfl⟩
-        _ ≤ _ := Finset.card_image_le
-    obtain ⟨g, hg, h1, h2⟩ := comb _ hcard
-    exact ⟨g, hg, (Finset.mem_filter.1 h1).2, (Finset.mem_filter.1 h2).2⟩
-  choose g hgood hg1 hg2 using hg
-  let Φ := fun ι : Fin t × Fin t × Fin t × Fin t × Fin t =>
-    (((finProdFinEquiv (Pth t ι (g ι).1), finProdFinEquiv (Pth t ι (g ι).2)), g ι), rr (g ι) ι)
-  have hΦinj : Function.Injective Φ := by
-    rintro ⟨i1, i2, i3, i4, i5⟩ ⟨j1, j2, j3, j4, j5⟩ hΦ
-    simp only [Φ, Prod.mk.injEq] at hΦ
-    obtain ⟨⟨⟨e1, e2⟩, eg⟩, er⟩ := hΦ
-    rw [← eg] at e1 e2 er
-    have hm := hgood (i1, i2, i3, i4, i5)
-    simp only [goods, Finset.mem_insert, Finset.mem_singleton] at hm
-    rcases hm with hm | hm | hm | hm | hm | hm <;> rw [hm] at e1 e2 er <;>
-      simp [Pth, rr, Prod.ext_iff, Fin.ext_iff] at e1 e2 er <;>
-      simp only [Prod.mk.injEq, Fin.ext_iff] <;> omega
-  have hΦmem : ∀ ι, Φ ι ∈ ((F.biUnion (fun Q => Q ×ˢ Q)) ×ˢ goods) ×ˢ
-      (Finset.univ : Finset (Fin t × Fin t)) := by
-    intro ι
-    simp only [Φ, Finset.mem_product, Finset.mem_biUnion, Finset.mem_univ, and_true]
-    exact ⟨⟨Q ι, hQF ι, hg1 ι, hg2 ι⟩, hgood ι⟩
-  have hsub : Finset.univ.image Φ ⊆ ((F.biUnion (fun Q => Q ×ˢ Q)) ×ˢ goods) ×ˢ
-      (Finset.univ : Finset (Fin t × Fin t)) := by
-    intro x hx
-    obtain ⟨ι, -, rfl⟩ := Finset.mem_image.1 hx
-    exact hΦmem ι
-  have hc1 := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injective _ hΦinj, Finset.card_univ, Finset.card_product,
-    Finset.card_product, Finset.card_univ] at hc1
-  have hgoods : goods.card = 6 := by decide
-  have hA : (F.biUnion (fun Q => Q ×ˢ Q)).card ≤ 16 * F.card := by
-    calc (F.biUnion (fun Q => Q ×ˢ Q)).card ≤ ∑ Q ∈ F, (Q ×ˢ Q).card := Finset.card_biUnion_le
-      _ = ∑ Q ∈ F, 16 := Finset.sum_congr rfl (fun Q hQ => by
-          rw [Finset.card_product, hF4 Q hQ])
-      _ = 16 * F.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-  simp only [Fintype.card_prod, Fintype.card_fin, hgoods] at hc1
-  have key : t * (t * (t * (t * t))) ≤ 96 * C * ((2 * t + 1) * (2 * t + 1)) * (t * t) := by
-    calc t * (t * (t * (t * t))) ≤ (F.biUnion (fun Q => Q ×ˢ Q)).card * 6 * (t * t) := hc1
-      _ ≤ 16 * F.card * 6 * (t * t) := by gcongr
-      _ ≤ 16 * (C * ((2 * t + 1) * (2 * t + 1))) * 6 * (t * t) := by gcongr
-      _ = 96 * C * ((2 * t + 1) * (2 * t + 1)) * (t * t) := by ring
-  have hC : 864 * C < t := by omega
-  have h1 : 1 ≤ t := by omega
-  have h9 : (2 * t + 1) * (2 * t + 1) ≤ 9 * (t * t) := by nlinarith
-  have h2 : 96 * C * ((2 * t + 1) * (2 * t + 1)) * (t * t) ≤ 864 * C * (t * t * (t * t)) := by
-    calc 96 * C * ((2 * t + 1) * (2 * t + 1)) * (t * t) ≤ 96 * C * (9 * (t * t)) * (t * t) := by
-          gcongr
-      _ = 864 * C * (t * t * (t * t)) := by ring
-  have h3 : 864 * C * (t * t * (t * t)) < t * (t * t * (t * t)) :=
-    Nat.mul_lt_mul_of_pos_right hC (by positivity)
-  have h4 : t * (t * (t * (t * t))) = t * (t * t * (t * t)) := by ring
-  omega
+  classical
+  intro h
+  obtain ⟨C, N, h⟩ := h 5 (by decide)
+  let t := max N (8 * C)
+  have hN : N ≤ t := le_max_left _ _
+  have hC : 8 * C ≤ t := le_max_right _ _
+  obtain ⟨F, hcard, hF, hcover⟩ := h (8 * (t + 1)) (by omega) (G t) (planar t)
+  let e := (idx t).symm.toEmbedding
+  let family := F.image (fun Q => Q.map e)
+  have low := cover_bound family (by
+    intro Q hQ
+    obtain ⟨P, hP, rfl⟩ := Finset.mem_image.mp hQ
+    simpa using hF P hP) (by
+    intro s
+    obtain ⟨Q, hQ, hsub⟩ := hcover (idx t ∘ path s) (is_path s)
+    refine ⟨Q.map e, Finset.mem_image.mpr ⟨Q, hQ, rfl⟩, ?_⟩
+    intro v hv
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hv
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp (hsub hw)
+    exact Finset.mem_image.mpr ⟨i, hi, by simp [e]⟩)
+  have upper : family.card ≤ C * (8 * (t + 1)) := Finset.card_image_le.trans hcard
+  rw [pow_succ] at low
+  have hsq := Nat.le_of_mul_le_mul_right low (by omega : 0 < t + 1)
+  have hlt : C * (8 * (t + 1)) < (t + 1) ^ 2 := calc
+    C * (8 * (t + 1)) = (8 * C) * (t + 1) := by ring
+    _ < (t + 1) * (t + 1) := Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
+    _ = _ := (pow_two _).symm
+  exact (not_lt_of_ge (hsq.trans upper)) hlt

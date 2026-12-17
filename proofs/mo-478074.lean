@@ -1,108 +1,85 @@
 import OMAStatements.S_mo_478074
 import Mathlib
 
-namespace OMA.Aux_mo478074
-open MeasureTheory Filter OMA.S_mo_478074
+/-! On a run of failures the parameter increases. The probability of each
+next failure is therefore bounded by the first failure probability on that
+run. This makes every eventually all-false path a null singleton. There
+are only countably many such paths. -/
 
-lemma theta_mono (σ : ℝ → ℝ) (hσ : ∀ t, 0 < σ t ∧ σ t < 1) (z : Path) (N : ℕ)
-    (hz : ∀ i ≥ N, z i = false) : ∀ k, theta σ z N ≤ theta σ z (N + k) := by
+open MeasureTheory Filter Topology OMA.S_mo_478074
+
+private abbrev Sample := OMA.S_mo_478074.Path
+
+private def zeroTail {N : ℕ} (w : Fin N → Bool) : Sample :=
+  fun i => if h : i < N then w ⟨i,h⟩ else false
+
+private theorem escapes (x : Sample) (hx : ∀ N, ∃ i ≥ N, x i = true) :
+    Tendsto (total x) atTop atTop := by
+  have step (n : ℕ) : total x (n+1) = total x n + (if x n then 1 else 0) := by
+    simp only [total,Finset.sum_range_succ]
+  have mono : Monotone (total x) := monotone_nat_of_le_succ fun n => by
+    rw [step]
+    omega
+  apply mono.tendsto_atTop_atTop
   intro k
   induction k with
-  | zero => simp
+  | zero => exact ⟨0,Nat.zero_le _⟩
   | succ k ih =>
-    have h1 : theta σ z (N + (k+1)) = theta σ z (N+k) + 2 * (σ (theta σ z (N+k)) - (if z (N+k) then 1 else 0)) := rfl
-    rw [h1, hz (N+k) (by omega)]
-    have := (hσ (theta σ z (N+k))).1
-    simp
-    linarith
+    obtain ⟨n,hn⟩ := ih
+    obtain ⟨i,hi,one⟩ := hx n
+    refine ⟨i+1,?_⟩
+    rw [step,one,if_pos rfl]
+    have := mono hi
+    omega
 
-lemma null_single (σ : ℝ → ℝ) (hm : Monotone σ) (hσ : ∀ t, 0 < σ t ∧ σ t < 1)
-    (μ : Measure Path) [IsProbabilityMeasure μ]
-    (hμ : ∀ x n, μ.real (cylinder x (n+1)) = μ.real (cylinder x n) *
-      (if x n then σ (theta σ x n) else 1 - σ (theta σ x n)))
-    (z : Path) (N : ℕ) (hz : ∀ i ≥ N, z i = false) : μ {z} = 0 := by
-  set c := σ (theta σ z N) with hc
-  have hc0 : 0 < c := (hσ _).1
-  have hc1 : c < 1 := (hσ _).2
-  have key : ∀ k, μ.real (cylinder z (N+k)) ≤ (1-c)^k := by
-    intro k
-    induction k with
-    | zero =>
-      simp only [add_zero, pow_zero]
-      exact measureReal_le_one
-    | succ k ih =>
-      have h1 := hμ z (N+k)
-      rw [← add_assoc, h1, hz (N+k) (by omega)]
-      simp only [Bool.false_eq_true, if_false, pow_succ]
-      have hs : c ≤ σ (theta σ z (N+k)) := hm (theta_mono σ hσ z N hz k)
-      have hnn : 0 ≤ μ.real (cylinder z (N+k)) := measureReal_nonneg
-      have h2 : 1 - σ (theta σ z (N+k)) ≤ 1 - c := by linarith
-      calc μ.real (cylinder z (N+k)) * (1 - σ (theta σ z (N+k)))
-          ≤ μ.real (cylinder z (N+k)) * (1 - c) := mul_le_mul_of_nonneg_left h2 hnn
-        _ ≤ (1-c)^k * (1-c) := mul_le_mul_of_nonneg_right ih (by linarith)
-  have hsub : ∀ k, μ.real {z} ≤ (1-c)^k := by
-    intro k
-    refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) (key k)
-    intro y hy
-    rw [Set.mem_singleton_iff] at hy
-    subst hy
-    intro i _; rfl
-  have hlim : Tendsto (fun k : ℕ => (1-c)^k) atTop (nhds 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one (by linarith) (by linarith)
-  have h0 : μ.real {z} ≤ 0 := ge_of_tendsto' hlim hsub
-  have h0' : μ.real {z} = 0 := le_antisymm h0 measureReal_nonneg
-  exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 h0'
-
-lemma total_mono (x : Path) : Monotone (total x) := by
-  apply monotone_nat_of_le_succ
-  intro n
-  unfold total
-  rw [Finset.sum_range_succ]
-  omega
-
-end OMA.Aux_mo478074
-
-open OMA.Aux_mo478074 OMA.S_mo_478074 MeasureTheory Filter in
 theorem OMA.solution : type_of% @OMA.S_mo_478074.main := by
-  intro σ hm hσ μ _ hμ
-  let f : (Σ N : ℕ, (Fin N → Bool)) → Path := fun p i => if h : i < p.1 then p.2 ⟨i, h⟩ else false
-  have hcount : (Set.range f).Countable := Set.countable_range f
-  have h0 : μ (Set.range f) = 0 := by
-    have : Set.range f = ⋃ p, {f p} := by
-      ext y; simp [eq_comm]
-    rw [this]
-    refine measure_iUnion_null (fun p => ?_)
-    refine null_single σ hm hσ μ hμ (f p) p.1 ?_
-    intro i hi
-    simp [f, show ¬ i < p.1 by omega]
-  have hnull : ∀ᵐ x ∂μ, x ∉ Set.range f := by
-    have := (compl_mem_ae_iff (μ := μ) (s := Set.range f)).2 h0
-    exact this
-  filter_upwards [hnull] with x hx
-  have hinf : ∀ N, ∃ i ≥ N, x i = true := by
-    by_contra hcon
-    push_neg at hcon
-    obtain ⟨N, hN⟩ := hcon
-    apply hx
-    refine ⟨⟨N, fun j => x j⟩, ?_⟩
-    funext i
-    by_cases h : i < N
-    · simp [f, h]
-    · simp [f, h]
-      have := hN i (by omega)
-      simpa using this.symm
-  have hex : ∀ k, ∃ n, k ≤ total x n := by
-    intro k
-    induction k with
-    | zero => exact ⟨0, by simp⟩
-    | succ k ih =>
-      obtain ⟨n, hn⟩ := ih
-      obtain ⟨i, hi, hxi⟩ := hinf n
-      refine ⟨i+1, ?_⟩
-      have h1 : total x n ≤ total x i := total_mono x hi
-      have h2 : total x (i+1) = total x i + 1 := by
-        unfold total
-        rw [Finset.sum_range_succ]; simp [hxi]
-      omega
-  exact tendsto_atTop_atTop_of_monotone (total_mono x) (fun k => by
-    obtain ⟨n, hn⟩ := hex k; exact ⟨n, hn⟩)
+  intro σ hmono prob μ _ trans
+  have nullTail (N : ℕ) (x : Sample) (hx : ∀ i ≥ N, x i = false) : μ {x} = 0 := by
+    let c := 1-σ (theta σ x N)
+    have cp : 0 ≤ c := sub_nonneg.mpr (prob _).2.le
+    have cl : c < 1 := by dsimp [c]; linarith [(prob (theta σ x N)).1]
+    have rising (k : ℕ) : theta σ x N ≤ theta σ x (N+k) := by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [Nat.add_succ,theta,hx (N+k) (by omega)]
+        simp only [Bool.false_eq_true,if_false,sub_zero]
+        linarith [(prob (theta σ x (N+k))).1]
+    have bound (k : ℕ) :
+        μ.real (cylinder x (N+k)) ≤ μ.real (cylinder x N)*c^k := by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [Nat.add_succ,trans,hx (N+k) (by omega)]
+        simp only [Bool.false_eq_true,if_false]
+        calc
+          _ ≤ μ.real (cylinder x (N+k))*c :=
+            mul_le_mul_of_nonneg_left (sub_le_sub_left (hmono (rising k)) 1) measureReal_nonneg
+          _ ≤ _ := by
+            simpa only [pow_succ,mul_assoc] using mul_le_mul_of_nonneg_right ih cp
+    have lim : Tendsto (fun k : ℕ => μ.real (cylinder x N)*c^k) atTop (𝓝 0) := by
+      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one cp cl).const_mul (μ.real (cylinder x N))
+    have le : μ.real {x} ≤ 0 := by
+      apply ge_of_tendsto' lim
+      intro k
+      have sub : ({x} : Set Sample) ⊆ cylinder x (N+k) := by
+        rintro _ rfl
+        exact fun _ _ => rfl
+      exact (measureReal_mono sub).trans (bound k)
+    exact (measureReal_eq_zero_iff (measure_ne_top μ {x})).mp (le_antisymm le measureReal_nonneg)
+  have avoid : ∀ᵐ x ∂μ, ∀ (N : ℕ) (w : Fin N → Bool), x ≠ zeroTail w := by
+    apply ae_all_iff.mpr
+    intro N
+    apply ae_all_iff.mpr
+    intro w
+    apply ae_iff.mpr
+    simpa using nullTail N (zeroTail w) (fun i hi => by simp [zeroTail,not_lt.mpr hi])
+  filter_upwards [avoid] with x hx
+  apply escapes
+  intro N
+  by_contra! last
+  apply hx N (fun i => x i.val)
+  funext i
+  by_cases h : i < N
+  · simp [zeroTail,h]
+  · simpa [zeroTail,h] using last i (by omega)

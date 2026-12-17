@@ -1,89 +1,77 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_321900
-import Mathlib
 
-private theorem split_pair {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (S : V →ₗ[ℂ] V) (a : ℂ) (ha : a ≠ 0) (x : V)
-    (hx : S (S x) = (a*a) • x) :
-    ∃! p : V × V, x = p.1 + p.2 ∧ S p.1 = a • p.1 ∧ S p.2 = (-a) • p.2 := by
-  let c : ℂ := (2*a)⁻¹
-  have hc : c * a = 1/2 := by dsimp [c]; field_simp
-  clear_value c
-  have hc' : c * (a*a) = a * (c*a) := by ring
-  have hac : a*c = 1/2 := by rw [mul_comm, hc]
-  refine ⟨(c • (a • x + S x), c • (a • x - S x)), ?_, ?_⟩
-  · dsimp
-    refine ⟨?_, ?_, ?_⟩
-    · simp only [smul_add, smul_sub, smul_smul, hc]
-      module
-    · simp only [map_smul, map_add, hx, smul_add, smul_smul, hc', hc, hac]
-      module
-    · simp only [map_smul, map_sub, hx, smul_sub, smul_smul, hc', hc, neg_mul, hac]
-      module
-  · rintro ⟨u,v⟩ ⟨rfl, hu, hv⟩
-    dsimp at hu hv ⊢
-    apply Prod.ext <;>
-      simp only [map_add, hu, hv, smul_add, smul_sub, smul_smul, mul_neg, hc] <;> module
+namespace OMA.Work
 
-private theorem sq_comm {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (T R : V →ₗ[ℂ] V) (h : ∀ x, T (T x) = R x) (x : V) :
-    R (T x) = T (R x) := by rw [← h x, ← h (T x)]
+variable {V : Type*} [AddCommGroup V] [Module ℂ V]
+
+noncomputable def projection (T R : V →ₗ[ℂ] V) (s t : ℂ) (x : V) : V :=
+  (1 / 4 : ℂ) • (x + s • R x + t • T x + (s * t) • T (R x))
+
+lemma reflection_of_eigen (T R : V →ₗ[ℂ] V)
+    (hsq : ∀ x, T (T x) = R x) {x : V} {c : ℂ}
+    (hx : T x = c • x) : R x = c ^ 2 • x := by
+  rw [← hsq x, hx, map_smul, hx, smul_smul, pow_two]
+
+lemma recover (T R : V →ₗ[ℂ] V) {x u v w z : V}
+    (hx : x = u + v + w + z)
+    (hu : T u = u) (hv : T v = -v)
+    (hw : T w = Complex.I • w) (hz : T z = (-Complex.I) • z)
+    (ru : R u = u) (rv : R v = v) (rw : R w = -w) (rz : R z = -z) :
+    (projection T R 1 1 x, projection T R 1 (-1) x,
+      projection T R (-1) (-Complex.I) x, projection T R (-1) Complex.I x) =
+      (u, v, w, z) := by
+  refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_)) <;>
+    dsimp only [Prod.fst, Prod.snd, projection] <;>
+    rw [hx] <;>
+    simp only [map_add, map_neg, map_smul, hu, hv, hw, hz, ru, rv, rw, rz] <;>
+    match_scalars <;> ring_nf <;> norm_num [Complex.I_sq]
+
+end OMA.Work
 
 theorem OMA.solution : type_of% @OMA.S_mo_321900.main := by
   intro V _ _ T R hR
   constructor
-  · rintro ⟨h, _⟩ x
-    have hs (y : V) : T (T y) = R y := by rw [← hR (T (T y)), h]
-    obtain ⟨⟨u,v⟩, ⟨hx, hu, hv⟩, huv⟩ :=
-      split_pair R 1 one_ne_zero x (by simpa using hR x)
-    simp only [one_smul, neg_smul] at hu hv
-    obtain ⟨⟨a,b⟩, ⟨hab, ha, hb⟩, hab'⟩ :=
-      split_pair T 1 one_ne_zero u (by simp [hs, hu])
-    obtain ⟨⟨c,d⟩, ⟨hcd, hc, hd⟩, hcd'⟩ :=
-      split_pair T Complex.I Complex.I_ne_zero v (by rw [hs, hv, ← pow_two, Complex.I_sq, neg_smul, one_smul])
-    simp only [one_smul, neg_smul] at ha hb
-    have parity (w : V) (k : ℂ) (hw : T w = k • w) : R w = (k*k) • w := by
-      rw [← hs, hw, map_smul, hw, smul_smul]
-    refine ⟨(a,b,c,d), ⟨?_, ha, hb, hc, hd, ?_, ?_, ?_, ?_⟩, ?_⟩
-    · change x = a + b + c + d
-      rw [hx, hab, hcd, add_assoc (a+b)]
-    · simpa using parity a 1 (by simpa using ha)
-    · simpa using parity b (-1) (by simpa using hb)
-    · simpa [← pow_two, Complex.I_sq] using parity c Complex.I hc
-    · simpa [← pow_two, Complex.I_sq] using parity d (-Complex.I) hd
-    · rintro ⟨a',b',c',d'⟩ ⟨hx', ha', hb', hc', hd', ra', rb', rc', rd'⟩
-      have hh : (a'+b',c'+d') = (u,v) := huv _ ⟨by simpa only [add_assoc] using hx',
-        by simp [ra', rb'], by simp [rc', rd']⟩
-      have he : (a',b') = (a,b) := hab' _ ⟨(congrArg Prod.fst hh).symm,
-        by simpa using ha', by simpa using hb'⟩
-      have hf : (c',d') = (c,d) := hcd' _ ⟨(congrArg Prod.snd hh).symm, hc', hd'⟩
-      obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
-      obtain ⟨rfl,rfl⟩ := Prod.mk.inj hf
-      rfl
-  · intro h
-    have hs (x : V) : T (T x) = R x := by
-      obtain ⟨⟨a,b,c,d⟩, ⟨hx,ha,hb,hc,hd,ra,rb,rc,rd⟩, _⟩ := h x
-      change x = a+b+c+d at hx
-      change T a = a at ha
-      change T b = -b at hb
-      change T c = Complex.I • c at hc
-      change T d = (-Complex.I) • d at hd
-      change R a = a at ra
-      change R b = b at rb
-      change R c = -c at rc
-      change R d = -d at rd
-      have sc : T (T c) = -c := by
-        calc
-          T (T c) = Complex.I • T c := by conv_lhs => rw [hc, map_smul]
-          _ = -c := by rw [hc, smul_smul, ← pow_two, Complex.I_sq, neg_smul, one_smul]
-      have sd : T (T d) = -d := by
-        calc
-          T (T d) = (-Complex.I) • T d := by conv_lhs => rw [hd, map_smul]
-          _ = -d := by rw [hd, smul_smul, ← pow_two, neg_sq, Complex.I_sq, neg_smul, one_smul]
-      have sb : T (T b) = b := by
-        calc
-          T (T b) = -T b := by conv_lhs => rw [hb, map_neg]
-          _ = b := by rw [hb, neg_neg]
-      have sa : T (T a) = a := by rw [ha, ha]
+  · rintro ⟨hinv, _⟩
+    have hsq (x : V) : T (T x) = R x := by
+      have h := congrArg R (hinv x)
+      simpa only [hR] using h
+    have heigen (x : V) :
+        T (OMA.Work.projection T R 1 1 x) =
+          (1 : ℂ) • OMA.Work.projection T R 1 1 x ∧
+        T (OMA.Work.projection T R 1 (-1) x) =
+          (-1 : ℂ) • OMA.Work.projection T R 1 (-1) x ∧
+        T (OMA.Work.projection T R (-1) (-Complex.I) x) =
+          Complex.I • OMA.Work.projection T R (-1) (-Complex.I) x ∧
+        T (OMA.Work.projection T R (-1) Complex.I x) =
+          (-Complex.I) • OMA.Work.projection T R (-1) Complex.I x := by
+      refine ⟨?_, ?_, ?_, ?_⟩ <;>
+        dsimp only [OMA.Work.projection] <;>
+        simp only [map_smul, map_add, hsq, hR] <;>
+        match_scalars <;> ring_nf <;> norm_num [Complex.I_sq]
+    intro x
+    obtain ⟨e₀, e₁, e₂, e₃⟩ := heigen x
+    refine ⟨(OMA.Work.projection T R 1 1 x,
+      OMA.Work.projection T R 1 (-1) x,
+      OMA.Work.projection T R (-1) (-Complex.I) x,
+      OMA.Work.projection T R (-1) Complex.I x), ?_, ?_⟩
+    · refine ⟨?_, ?_, ?_, e₂, e₃, ?_, ?_, ?_, ?_⟩
+      · dsimp only [OMA.Work.projection]
+        match_scalars <;> ring_nf <;> norm_num [Complex.I_sq]
+      · simpa only [one_smul] using e₀
+      · simpa only [neg_one_smul] using e₁
+      · simpa using OMA.Work.reflection_of_eigen T R hsq e₀
+      · simpa using OMA.Work.reflection_of_eigen T R hsq e₁
+      · simpa using OMA.Work.reflection_of_eigen T R hsq e₂
+      · simpa using OMA.Work.reflection_of_eigen T R hsq e₃
+    · rintro ⟨u, v, w, z⟩ ⟨hx, hu, hv, hw, hz, ru, rv, rw, rz⟩
+      exact (OMA.Work.recover T R hx hu hv hw hz ru rv rw rz).symm
+  · intro hdecomp
+    constructor <;> intro x
+    all_goals
+      obtain ⟨⟨u, v, w, z⟩, hp, _⟩ := hdecomp x
+      rcases hp with ⟨hx, hu, hv, hw, hz, ru, rv, rw, rz⟩
       rw [hx]
-      simp only [map_add, sa, sb, sc, sd, ra, rb, rc, rd]
-    exact ⟨fun x => by rw [hs, hR], fun x => by rw [sq_comm T R hs, hs, hR]⟩
+      simp only [map_add, map_neg, map_smul, hu, hv, hw, hz, ru, rv, rw, rz,
+        smul_smul]
+      match_scalars <;> ring_nf <;> norm_num [Complex.I_sq]

@@ -15115,7 +15115,7 @@ lemma mN
  positivity
 omit [DiscreteMeasurableSpace G] in
 lemma ik
-  (H:bU W)
+  {W:aj G} (H:bU W)
   {A:Finset G} {p:ℕ} {sigma delta alpha:ℝ} (z:G)
   (data:ah.aW A
    (z+ᵥ H.b6.carrier) H.bx.carrier p sigma delta)
@@ -15991,6 +15991,7 @@ lemma lL
   Uj FC G0
  exact ⟨fl,aF+aF,(fl.ai aF).carrier,
   bq,P,Bk,Bl⟩
+set_option maxHeartbeats 600000 in
 lemma jG
   {original:Finset G} (s:ah.aA original)
   (W:aj G) (H:bU W)
@@ -16180,7 +16181,7 @@ lemma mO
   _=(source.card:ℝ):=by ring
 omit [DecidableEq G] [DiscreteMeasurableSpace G] [MeasurableSpace G] in
 lemma mP
-  (H:bU W) (d ax:ℕ)
+  {W:aj G} (H:bU W) (d ax:ℕ)
   (T:Finset G) (a8:NNReal) (fl:aj G)
   (jM:1/2≤a8)
   (oU:fl=H.bl.ai (a8 *
@@ -16272,6 +16273,7 @@ lemma nJ
  apply Nat.ceil_le.mpr
  exact gR W H data cu d k
   dS hk T hT
+set_option maxHeartbeats 600000 in
 lemma il
   {original:Finset G} (s:ah.aA original)
   (W:aj G) (H:bU W)

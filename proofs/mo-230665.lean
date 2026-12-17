@@ -1,64 +1,31 @@
 import OMAStatements.S_mo_230665
 import Mathlib
 open OMA.S_mo_230665
-private theorem cs (b) (x) : coord (sheet b x) = x := by by_cases h : x = 0 <;> simp [sheet,h,coord]
-private theorem injS (b) : Function.Injective (sheet b) := by
-  intro x y h
-  simpa only [cs] using congrArg coord h
+
+private lemma cs (b x) : coord (sheet b x) = x := by by_cases h : x = 0 <;> simp [sheet, h, coord]
 
 theorem OMA.solution : type_of% @OMA.S_mo_230665.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro G X _ _ _ _ q
-    refine ⟨fun U => Iff.rfl, ?_⟩
-    intro U hU
-    change IsOpen (q ⁻¹' (q '' U))
-    have eq : q ⁻¹' (q '' U) = ⋃ g : G, (fun x : X => g • x) ⁻¹' U := by
-      ext x
-      constructor
-      · rintro ⟨y,hy,he⟩
-        obtain ⟨g,hg⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp (Quotient.exact he))
-        exact Set.mem_iUnion.mpr ⟨g,by simpa [Set.mem_preimage,hg] using hy⟩
-      · intro hx
-        obtain ⟨g,hg⟩ := Set.mem_iUnion.mp hx
-        exact ⟨g • x,hg,Quotient.sound (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr ⟨g,rfl⟩))⟩
-    rw [eq]
-    exact isOpen_iUnion fun g => hU.preimage (Homeomorph.smul (α := X) g).continuous
-  · intro b
-    apply Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-    · exact continuous_def.mpr fun U h => h b
-    · exact injS b
-    · intro U hU a
-      by_cases hab : a = b
-      · subst a
-        simpa [(injS b).preimage_image] using hU
-      · have eq : sheet a ⁻¹' (sheet b '' U) = U ∩ ({0} : Set ℝ)ᶜ := by
-          ext x
-          constructor
-          · rintro ⟨y,hy,he⟩
-            have hyx : y = x := by simpa only [cs] using congrArg coord he
-            subst y
-            refine ⟨hy, ?_⟩
-            intro hx
-            have hx' : x = 0 := hx
-            subst x
-            simp [sheet,Ne.symm hab] at he
-          · rintro ⟨hx,hne⟩
-            have hn : x ≠ 0 := hne
-            exact ⟨x,hx,by simp [sheet,hn]⟩
-        rw [eq]
-        exact hU.inter isOpen_compl_singleton
-  · intro p
-    cases p with
-    | regular x h => exact ⟨false,x,by simp [sheet,h]⟩
-    | origin b => exact ⟨b,0,by simp [sheet]⟩
-  · intro a b
-    exact ⟨id,contDiff_id,fun x y h => by simpa only [id_eq,cs] using congrArg coord h⟩
+  have inj : ∀ b, Function.Injective (sheet b) := fun b _ _ h => by simpa [cs] using congrArg coord h
+  refine ⟨fun G X _ _ _ _ => ⟨fun _ => Iff.rfl, fun U hU => ?_⟩, fun b => ?_, ?_, ?_, ?_⟩
+  · change IsOpen (Quotient.mk (MulAction.orbitRel G X) ⁻¹' (Quotient.mk _ '' U))
+    convert isOpen_iUnion fun g : G => hU.preimage (continuous_const_smul g)
+    ext x; simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion]
+    exact ⟨fun ⟨y, hy, h⟩ => let ⟨g, hg⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact h));
+      ⟨g, by simpa [hg] using hy⟩,
+      fun ⟨g, hg⟩ => ⟨g • x, hg, Quotient.sound (MulAction.orbitRel_apply.2 ⟨g, rfl⟩)⟩⟩
+  · refine .of_continuous_injective_isOpenMap (continuous_def.2 fun _ h => h b) (inj b) fun U hU a => ?_
+    by_cases hab : a = b
+    · subst a; simpa [(inj b).preimage_image] using hU
+    · convert hU.inter (isOpen_compl_singleton (x := (0 : ℝ))); ext x
+      refine ⟨fun ⟨y, hy, h⟩ => ?_, fun ⟨hx, hn⟩ => ⟨x, hx, by simp [sheet, show x ≠ 0 from hn]⟩⟩
+      have : y = x := by simpa [cs] using congrArg coord h
+      subst y; exact ⟨hy, fun h0 => by subst x; simp [sheet, Ne.symm hab] at h⟩
+  · rintro (⟨x, h⟩ | b)
+    · exact ⟨false, x, dif_neg h⟩
+    · exact ⟨b, 0, dif_pos rfl⟩
+  · exact fun _ _ => ⟨id, contDiff_id, fun _ _ h => by simpa [cs] using congrArg coord h⟩
   · intro h
-    have hn : Line.origin false ≠ Line.origin true := by intro he; cases he
-    obtain ⟨U,V,hU,hV,hu,hv,hd⟩ := t2_separation hn
-    have hop := (hU false).inter (hV true)
-    have hz : (0 : ℝ) ∈ (sheet false ⁻¹' U) ∩ (sheet true ⁻¹' V) := by simpa [sheet] using And.intro hu hv
-    have hc : (0 : ℝ) ∈ closure ({0} : Set ℝ)ᶜ := by rw [closure_compl_singleton]; trivial
-    obtain ⟨x,⟨hx,hy⟩,hne⟩ := mem_closure_iff.mp hc _ hop hz
-    have hn' : x ≠ 0 := hne
-    exact Set.disjoint_left.mp hd hx (by simpa [Set.mem_preimage,sheet,hn'] using hy)
+    obtain ⟨U, V, hU, hV, hu, hv, hd⟩ := t2_separation (show Line.origin false ≠ Line.origin true from fun e => by cases e)
+    obtain ⟨x, ⟨hx, hy⟩, hn⟩ := mem_closure_iff.1 (show (0 : ℝ) ∈ closure ({0} : Set ℝ)ᶜ by rw [closure_compl_singleton]; trivial)
+      _ ((hU false).inter (hV true)) (by simpa [sheet] using And.intro hu hv)
+    exact Set.disjoint_left.1 hd hx (by simpa [Set.mem_preimage, sheet, show x ≠ 0 from hn] using hy)

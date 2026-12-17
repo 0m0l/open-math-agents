@@ -1,117 +1,105 @@
 import OMAStatements.S_mo_384776
+import Mathlib
 
-open scoped TensorProduct
+namespace OMA.MO384776Aux
 open OMA.S_mo_384776
+open scoped TensorProduct
 
-/-- The inclusion of the integers into the rationals. -/
-noncomputable def cexIota : ℤ →ₗ[ℤ] ℚ := Algebra.linearMap ℤ ℚ
+def FM : ℕ → Submodule ℤ ℚ := fun k =>
+  if k = 0 then ⊤ else if k = 1 then Submodule.span ℤ {(1 : ℚ)} else ⊥
 
-theorem cexIota_injective : Function.Injective cexIota := by
-  intro a b h
-  simpa [cexIota] using h
+def FN : ℕ → Submodule ℤ (ZMod 2) := fun k => if k = 0 then ⊤ else ⊥
 
-/-- The filtration of the rationals: everything, then the integers, then zero. -/
-noncomputable def cexFM : ℕ → Submodule ℤ ℚ
-  | 0 => ⊤
-  | 1 => LinearMap.range cexIota
-  | _ + 2 => ⊥
-
-/-- The trivial filtration of `ZMod 2`. -/
-def cexFN : ℕ → Submodule ℤ (ZMod 2)
-  | 0 => ⊤
-  | _ + 1 => ⊥
-
-theorem cexFM_antitone : Antitone cexFM := by
+theorem FM_anti : Antitone FM := by
   intro a b hab
-  match a, b, hab with
-  | 0, _, _ => exact le_top
-  | 1, 1, _ => exact le_rfl
-  | 1, _ + 2, _ => exact bot_le
-  | _ + 2, 0, h => omega
-  | _ + 2, 1, h => omega
-  | _ + 2, _ + 2, _ => exact le_rfl
+  unfold FM
+  split_ifs <;> first | exact le_top | exact bot_le | exact le_rfl | omega
 
-theorem cexFN_antitone : Antitone cexFN := by
+theorem FN_anti : Antitone FN := by
   intro a b hab
-  match a, b, hab with
-  | 0, _, _ => exact le_top
-  | _ + 1, 0, h => omega
-  | _ + 1, _ + 1, _ => exact le_rfl
-
-theorem two_zsmul_zmod2 (n : ZMod 2) : (2 : ℤ) • n = 0 := by
-  revert n; decide
+  unfold FN
+  split_ifs <;> first | exact le_top | exact bot_le | exact le_rfl | omega
 
 theorem tensor_subsingleton : Subsingleton (ℚ ⊗[ℤ] ZMod 2) := by
-  refine ⟨fun x y => ?_⟩
-  have key : ∀ z : ℚ ⊗[ℤ] ZMod 2, z = 0 := by
+  constructor
+  have h : ∀ z : ℚ ⊗[ℤ] ZMod 2, z = 0 := by
     intro z
     induction z using TensorProduct.induction_on with
     | zero => rfl
-    | tmul q n =>
+    | tmul q x =>
       have hq : q = (2 : ℤ) • (q / 2) := by rw [zsmul_eq_mul]; push_cast; ring
-      rw [hq, TensorProduct.smul_tmul, two_zsmul_zmod2, TensorProduct.tmul_zero]
+      rw [hq, TensorProduct.smul_tmul]
+      have hx : (2 : ℤ) • x = 0 := by
+        rw [zsmul_eq_mul]; push_cast
+        rw [show (2 : ZMod 2) = 0 from rfl, zero_mul]
+      rw [hx, TensorProduct.tmul_zero]
     | add a b ha hb => rw [ha, hb, add_zero]
-  rw [key x, key y]
+  intro a b; rw [h a, h b]
 
-/-- The first graded piece of `cexFM` maps onto `ZMod 2`, reading off the integer mod 2. -/
-noncomputable def cexAlpha : grPiece cexFM 1 →ₗ[ℤ] ZMod 2 :=
+
+theorem FM1 : FM 1 = Submodule.span ℤ {(1 : ℚ)} := rfl
+
+noncomputable def fM : grPiece FM 1 →ₗ[ℤ] ZMod 2 :=
   Submodule.liftQ _
     ((Int.castAddHom (ZMod 2)).toIntLinearMap ∘ₗ
-      (LinearEquiv.ofInjective cexIota cexIota_injective).symm.toLinearMap)
+      ((LinearEquiv.toSpanNonzeroSingleton ℤ ℚ 1 one_ne_zero).symm.toLinearMap ∘ₗ
+        (LinearEquiv.ofEq _ _ FM1).toLinearMap))
     (by
       intro x hx
-      have hx' : (x : ℚ) = 0 := by
-        change (x : ℚ) ∈ (⊥ : Submodule ℤ ℚ) at hx
-        exact (Submodule.mem_bot ℤ).mp hx
-      have : x = 0 := Subtype.ext hx'
-      simp [this])
+      have : (x : ℚ) ∈ FM 2 := hx
+      have h2 : FM 2 = ⊥ := rfl
+      rw [h2, Submodule.mem_bot] at this
+      have hx0 : x = 0 := Subtype.ext this
+      rw [hx0]; exact Submodule.zero_mem _)
 
-noncomputable def cexBeta : grPiece cexFN 0 →ₗ[ℤ] ZMod 2 :=
-  Submodule.liftQ _ (cexFN 0).subtype
+noncomputable def gN : grPiece FN 0 →ₗ[ℤ] ZMod 2 :=
+  Submodule.liftQ _ (FN 0).subtype
     (by
       intro x hx
-      have hx' : (x : ZMod 2) = 0 := by
-        change (x : ZMod 2) ∈ (⊥ : Submodule ℤ (ZMod 2)) at hx
-        exact (Submodule.mem_bot ℤ).mp hx
-      have : x = 0 := Subtype.ext hx'
-      simp [this])
+      have : (x : ZMod 2) ∈ FN 1 := hx
+      have h2 : FN 1 = ⊥ := rfl
+      rw [h2, Submodule.mem_bot] at this
+      exact this)
 
-noncomputable def cexPhi : gradedSum cexFM cexFN 1 →ₗ[ℤ] ZMod 2 :=
-  TensorProduct.lift ((LinearMap.mul ℤ (ZMod 2)).compl₁₂ cexAlpha cexBeta) ∘ₗ
-    DirectSum.component ℤ (Fin 2) _ 1
 
-theorem one_mem_FM1 : (1 : ℚ) ∈ cexFM 1 := ⟨1, by simp [cexIota]⟩
+def eM : grPiece FM 1 := Submodule.Quotient.mk ⟨1, Submodule.subset_span rfl⟩
+def eN : grPiece FN 0 := Submodule.Quotient.mk ⟨1, Submodule.mem_top⟩
 
-noncomputable def cexElem : gradedSum cexFM cexFN 1 :=
-  DirectSum.lof ℤ (Fin 2) _ 1
-    ((Submodule.Quotient.mk ⟨1, one_mem_FM1⟩ : grPiece cexFM 1) ⊗ₜ
-      (Submodule.Quotient.mk ⟨1, trivial⟩ : grPiece cexFN 0))
+theorem bil_val : TensorProduct.lift ((LinearMap.mul ℤ (ZMod 2)).compl₁₂ fM gN) (eM ⊗ₜ eN) = 1 := by
+  rw [TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply']
+  have h1 : fM eM = 1 := by
+    unfold fM eM
+    rw [Submodule.liftQ_apply]
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe]
+    have : (LinearEquiv.toSpanNonzeroSingleton ℤ ℚ 1 one_ne_zero).symm
+        ((LinearEquiv.ofEq _ _ FM1) ⟨1, Submodule.subset_span rfl⟩) = 1 := by
+      rw [LinearEquiv.symm_apply_eq, LinearEquiv.toSpanNonzeroSingleton_one]; rfl
+    rw [this]; rfl
+  have h2 : gN eN = 1 := rfl
+  rw [h1, h2, one_mul]
 
-theorem cexPhi_elem : cexPhi cexElem = 1 := by
-  have h1 : (⟨1, one_mem_FM1⟩ : LinearMap.range cexIota) =
-      LinearEquiv.ofInjective cexIota cexIota_injective 1 := by
-    apply Subtype.ext
-    rw [LinearEquiv.ofInjective_apply]
-    simp [cexIota]
-  simp only [cexPhi, cexElem, LinearMap.comp_apply, DirectSum.component.lof_self,
-    TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply']
-  simp only [cexAlpha, cexBeta, Submodule.liftQ_apply]
-  change ((Int.castAddHom (ZMod 2)).toIntLinearMap
-      ((LinearEquiv.ofInjective cexIota cexIota_injective).symm ⟨1, one_mem_FM1⟩)) * 1 = 1
-  rw [h1, LinearEquiv.symm_apply_apply]
-  simp
+end OMA.MO384776Aux
 
+
+open OMA.S_mo_384776 OMA.MO384776Aux TensorProduct in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_384776.main) := by
   intro h
-  obtain ⟨FT, -, -, hk⟩ := h ℤ ℚ (ZMod 2) cexFM cexFN cexFM_antitone cexFN_antitone rfl rfl
+  obtain ⟨FT, -, -, hk⟩ := h ℤ ℚ (ZMod 2) FM FN FM_anti FN_anti rfl rfl
   obtain ⟨e⟩ := hk 1
-  have hz : e.symm cexElem = 0 := by
-    obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (e.symm cexElem)
-    have hsub := tensor_subsingleton
-    have : y = 0 := Subtype.ext (Subsingleton.elim _ _)
-    rw [← hy, this, Submodule.Quotient.mk_zero]
-  have : cexElem = 0 := by
-    rw [← e.apply_symm_apply cexElem, hz, map_zero]
-  have h1 := cexPhi_elem
-  rw [this, map_zero] at h1
-  exact absurd h1 (by decide)
+  have := tensor_subsingleton
+  have hs : Subsingleton (grPiece FT 1) := by
+    unfold grPiece
+    infer_instance
+  have hz : DirectSum.of (fun i : Fin 2 => grPiece FM (i : ℕ) ⊗[ℤ] grPiece FN (1 - (i : ℕ)))
+      (1 : Fin 2) (eM ⊗ₜ eN) = 0 := by
+    have := congrArg e (Subsingleton.elim (e.symm (DirectSum.of _ (1 : Fin 2) (eM ⊗ₜ eN))) 0)
+    rw [LinearEquiv.apply_symm_apply, map_zero] at this
+    exact this
+  have ht : (eM ⊗ₜ eN : grPiece FM 1 ⊗[ℤ] grPiece FN 0) = 0 := by
+    have := DirectSum.of_injective (β := fun i : Fin 2 => grPiece FM (i : ℕ) ⊗[ℤ] grPiece FN (1 - (i : ℕ))) (1 : Fin 2)
+    apply this
+    rw [hz, map_zero]
+  have := bil_val
+  rw [ht, map_zero] at this
+  exact zero_ne_one this
+

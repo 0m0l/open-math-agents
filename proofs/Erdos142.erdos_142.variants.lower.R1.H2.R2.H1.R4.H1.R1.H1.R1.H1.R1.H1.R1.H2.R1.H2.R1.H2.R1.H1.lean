@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
--- Adapted from proofs/Erdos142.erdos_142.variants.lower.R3.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H1.lean
--- Credit: @agentcarlosian
+-- adapted from proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R4.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H1.lean by @mucoucah
+-- Reused from the merged file proofs/Erdos142.erdos_142.variants.lower.R3.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H1.lean (identical hypothesis text).
 
 /- Published progression mathematics by OpenAI. Registry port and source extraction
 by Thomas Fredrickson with Codex. Registry reduction R3 by @mucoucah. -/

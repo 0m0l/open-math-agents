@@ -1,286 +1,245 @@
 import OMAStatements.S_mo_168327
-import Mathlib
 
-/-! Disproof. Put `B = 0` and `m` points `a_k = ((1 + t_k^2)/2, t_k)`, `t_k = (k+1)/(m+1)`, in the unit
-square. The segments `[B, a_k]` cross no other available segment (they meet the chords `[a_i, a_j]`
-only at common endpoints, by strict convexity of `t ↦ (1 + t^2)/2`), so toggling one of them is a
-bijection between noncrossing graphs containing it and those avoiding it. Each lies in exactly half of
-the noncrossing graphs and has length at least `1/2`, so the mean total length is at least `m/4`. -/
+/-!
+# A linear lower bound for the mean total edge length
+Credit: @Oceanswave
 
-open OMA.S_mo_168327
+Take the origin and N points (t, 1/2+t²), with distinct parameters from
+[0,1/2]. Each tangent to the parabola separates the origin from every
+other point on the arc. A spoke from the origin therefore meets no base
+chord except at a common endpoint. The spokes have distinct directions.
+Toggling any one of them pairs the graphs containing it with the graphs
+omitting it. Each contributes at least 1/4 to the mean.
+-/
 
-namespace OMA.Disproof_mo_168327
+namespace ParabolicFan
+open OMA.S_mo_168327 Set
+noncomputable section
 
-noncomputable def apt (t : ℝ) : Point := WithLp.toLp 2 ![(1 + t ^ 2) / 2, t]
+private def P (t : ℝ) : Point := !₂[t, 1/2+t^2]
+private def S (t : ℝ) := segment ℝ 0 (P t)
+@[simp] private lemma first (t : ℝ) : P t 0 = t := rfl
+@[simp] private lemma second (t : ℝ) : P t 1 = 1/2+t^2 := rfl
 
-theorem apt_ne_zero (t : ℝ) : apt t ≠ 0 := by
+private lemma nonzero (t : ℝ) : P t ≠ 0 := by
   intro h
-  have h0 := congrArg (fun w : Point => w 0) h
-  simp only [apt, PiLp.toLp_apply, Matrix.cons_val_zero, PiLp.zero_apply] at h0
+  have H := congrArg (fun v : Point => v 1) h
+  change 1/2+t^2 = 0 at H
   nlinarith [sq_nonneg t]
 
-theorem mem_star {t : ℝ} {z : Point} (h : z ∈ segment ℝ 0 (apt t)) :
-    ∃ b : ℝ, 0 ≤ b ∧ b ≤ 1 ∧ z 0 = b * ((1 + t ^ 2) / 2) ∧ z 1 = b * t ∧ z = b • apt t := by
-  obtain ⟨a, b, ha, hb, hab, rfl⟩ := h
-  refine ⟨b, hb, by linarith, ?_, ?_, by simp⟩
-  · simp [apt]
-  · simp [apt]
+private lemma on_spoke {p : Point} {t : ℝ} (h : p ∈ S t) :
+    ∃ a : ℝ, 0 ≤ a ∧ a ≤ 1 ∧ p = a • P t := by
+  obtain ⟨u,a,hu,ha,hs,he⟩ := h
+  exact ⟨a,ha,by linarith,by simpa using he.symm⟩
 
-theorem mem_chord {p q : ℝ} {z : Point} (h : z ∈ segment ℝ (apt p) (apt q)) :
-    ∃ c d : ℝ, 0 ≤ c ∧ 0 ≤ d ∧ c + d = 1 ∧
-      z 0 = c * ((1 + p ^ 2) / 2) + d * ((1 + q ^ 2) / 2) ∧
-      z 1 = c * p + d * q ∧ z = c • apt p + d • apt q := by
-  obtain ⟨c, d, hc, hd, hcd, rfl⟩ := h
-  exact ⟨c, d, hc, hd, hcd, by simp [apt], by simp [apt], rfl⟩
+private lemma spoke_meet {p : Point} {t u : ℝ} (ht : t ∈ Icc 0 (1/2)) (hu : u ∈ Icc 0 (1/2))
+    (hne : t ≠ u) (hp : p ∈ S t) (hq : p ∈ S u) : p=0 := by
+  obtain ⟨a,_,_,ha⟩ := on_spoke hp
+  obtain ⟨b,_,_,hb⟩ := on_spoke hq
+  have E := ha.symm.trans hb
+  have e₁ := congrArg (fun v : Point => v 0) E
+  have e₂ := congrArg (fun v : Point => v 1) E
+  change a*t=b*u at e₁
+  change a*(1/2+t^2)=b*(1/2+u^2) at e₂
+  have H : a*(t-u)*(1/2-t*u)=0 := by linear_combination (1/2+u^2)*e₁-u*e₂
+  have bound := mul_le_mul ht.2 hu.2 hu.1 (by norm_num)
+  have hpos : 0 < 1/2-t*u := by linarith
+  have az : a=0 := (mul_eq_zero.mp ((mul_eq_zero.mp H).resolve_right hpos.ne')).resolve_right (sub_ne_zero.mpr hne)
+  simp [ha,az]
 
-theorem star_star {α β : ℝ} (hα : 0 ≤ α) (hα1 : α < 1) (hβ : 0 ≤ β) (hβ1 : β < 1)
-    (hne : α ≠ β) {z : Point} (h1 : z ∈ segment ℝ 0 (apt α)) (h2 : z ∈ segment ℝ 0 (apt β)) :
-    z = 0 := by
-  obtain ⟨b, hb0, hb1, e0, e1, hz⟩ := mem_star h1
-  obtain ⟨d, hd0, hd1, f0, f1, -⟩ := mem_star h2
-  have E1 : b * (1 + α ^ 2) - d * (1 + β ^ 2) = 0 := by linarith
-  have E2 : b * α - d * β = 0 := by linarith
-  have key : b * ((α - β) * (1 - α * β)) = 0 := by
-    linear_combination (1 + β ^ 2) * E2 - β * E1
-  have hab : (α - β) * (1 - α * β) ≠ 0 :=
-    mul_ne_zero (sub_ne_zero.mpr hne) (by nlinarith : (0 : ℝ) < 1 - α * β).ne'
-  have hb : b = 0 := by
-    rcases mul_eq_zero.mp key with h | h
-    · exact h
-    · exact absurd h hab
-  rw [hz, hb, zero_smul]
+private def support (t : ℝ) (p : Point) : ℝ := p 1 - 2*t*p 0
 
-theorem chord_star {τ p q : ℝ} (hτ : 0 ≤ τ) (hτ1 : τ < 1) (hpq : p ≠ q) {z : Point}
-    (h1 : z ∈ segment ℝ 0 (apt τ)) (h2 : z ∈ segment ℝ (apt p) (apt q)) :
-    z = apt τ ∧ (z = apt p ∨ z = apt q) := by
-  obtain ⟨b, hb0, hb1, e0, e1, hz⟩ := mem_star h1
-  obtain ⟨c, d, hc, hd, hcd, f0, f1, hz'⟩ := mem_chord h2
-  have E1 : b * (1 + τ ^ 2) - (c * (1 + p ^ 2) + d * (1 + q ^ 2)) = 0 := by linarith
-  have E2 : b * τ - (c * p + d * q) = 0 := by linarith
-  have E3 : c + d - 1 = 0 := by linarith
-  have key : (b - 1) * (1 - b * τ ^ 2) = c * d * (p - q) ^ 2 := by
-    linear_combination E1 - (b * τ + c * p + d * q) * E2 + (1 - c * p ^ 2 - d * q ^ 2) * E3
-  have hτ2 : τ ^ 2 < 1 := by nlinarith
-  have hpos : 0 < 1 - b * τ ^ 2 := by nlinarith [mul_nonneg hb0 (sq_nonneg τ)]
-  have hcd0 : 0 ≤ c * d * (p - q) ^ 2 := by positivity
-  have hb : b = 1 := by nlinarith
-  have hpq' : p - q ≠ 0 := sub_ne_zero.mpr hpq
-  have hpq2 : 0 < (p - q) ^ 2 := by positivity
-  have hcd' : c * d = 0 := by
-    have h0 : c * d * (p - q) ^ 2 = 0 := by rw [← key, hb]; ring
-    rcases mul_eq_zero.mp h0 with h | h
-    · exact h
-    · exact absurd h hpq2.ne'
-  refine ⟨by rw [hz, hb, one_smul], ?_⟩
-  rcases mul_eq_zero.mp hcd' with h | h
-  · right
-    rw [hz', h, (by linarith : d = 1), zero_smul, one_smul, zero_add]
-  · left
-    rw [hz', h, (by linarith : c = 1), zero_smul, one_smul, add_zero]
+private lemma chord_meet {p : Point} {t u v : ℝ} (ht : t ∈ Icc 0 (1/2))
+    (hp : p ∈ S t) (hq : p ∈ segment ℝ (P u) (P v)) :
+    p=P t ∧ (p=P u ∨ p=P v) := by
+  obtain ⟨a,_,ha,ep⟩ := on_spoke hp
+  obtain ⟨b,c,hb,hc,hs,eq⟩ := hq
+  have sp : support t p = a*(1/2-t^2) := by
+    rw [ep]
+    change a*(1/2+t^2) - 2*t*(a*t) = _
+    ring
+  have ch : support t p = (1/2-t^2)+b*(u-t)^2+c*(v-t)^2 := by
+    rw [← eq]
+    change (b*(1/2+u^2)+c*(1/2+v^2))-2*t*(b*u+c*v) = _
+    linear_combination (1/2-t^2)*hs
+  have hpos : 0 < 1/2-t^2 := by nlinarith [mul_le_mul ht.2 ht.2 ht.1 (by norm_num)]
+  have h₁ : 0 ≤ b*(u-t)^2 := by positivity
+  have h₂ : 0 ≤ c*(v-t)^2 := by positivity
+  have id : a=1 := by
+    by_contra h
+    have H := mul_lt_mul_of_pos_right (lt_of_le_of_ne ha h) hpos
+    linarith
+  have point : p=P t := by simpa [id] using ep
+  refine ⟨point,?_⟩
+  rw [id,one_mul] at sp
+  by_cases pos : b=0
+  · have : c=1 := by linarith
+    have ht' : v=t := by rw [this] at ch; nlinarith
+    exact Or.inr (ht' ▸ point)
+  · have z : b*(u-t)^2=0 := by linarith
+    have ht' : u=t := by have := (mul_eq_zero.mp z).resolve_left pos; nlinarith
+    exact Or.inl (ht' ▸ point)
 
-theorem star_inj {α β : ℝ} (hα : 0 ≤ α) (hα1 : α < 1) (hβ : 0 ≤ β) (hβ1 : β < 1)
-    (h : segment ℝ (0 : Point) (apt α) = segment ℝ 0 (apt β)) : α = β := by
-  by_contra hne
-  have h1 : apt α ∈ segment ℝ (0 : Point) (apt α) := right_mem_segment _ _ _
-  have h2 : apt α ∈ segment ℝ (0 : Point) (apt β) := h ▸ h1
-  exact apt_ne_zero α (star_star hα hα1 hβ hβ1 hne h1 h2)
+private def config {N : ℕ} (t : Fin N → ℝ) : Fin (N+1) → Point := Fin.cons 0 (fun i => P (t i))
 
-theorem diam_star (α : ℝ) : 1 / 2 ≤ Metric.diam (segment ℝ (0 : Point) (apt α)) := by
-  have hb : Bornology.IsBounded (segment ℝ (0 : Point) (apt α)) :=
-    Metric.isBounded_closedBall.subset (segment_subset_closedBall_left _ _)
-  have h1 := Metric.dist_le_diam_of_mem hb (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)
-  have h2 := PiLp.dist_apply_le (0 : Point) (apt α) 0
-  have h3 : dist ((0 : Point) 0) (apt α 0) = (1 + α ^ 2) / 2 := by
-    rw [Real.dist_eq, show (0 : Point) 0 = 0 from rfl, show apt α 0 = (1 + α ^ 2) / 2 from rfl,
-      zero_sub, abs_neg, abs_of_nonneg (by positivity)]
-  nlinarith [sq_nonneg α]
+private lemma meet_ends {N : ℕ} (t : Fin N → ℝ) (ht : ∀ i, t i ∈ Icc 0 (1/2))
+    (i : Fin N) (u v : Fin (N+1)) (hn : config t u ≠ config t v)
+    (hd : S (t i) ≠ segment ℝ (config t u) (config t v))
+    (p : Point) (hp : p ∈ S (t i)) (hq : p ∈ segment ℝ (config t u) (config t v)) :
+    (p=0 ∨ p=P (t i)) ∧ (p=config t u ∨ p=config t v) := by
+  have origin (j : Fin N) (diff : S (t i) ≠ S (t j)) (mem : p ∈ S (t j)) : p=0 := by
+    apply spoke_meet (ht i) (ht j) _ hp mem
+    intro e
+    exact diff (congrArg S e)
+  induction u using Fin.cases with
+  | zero =>
+    induction v using Fin.cases with
+    | zero => exact (hn rfl).elim
+    | succ v =>
+      have h := origin v hd hq
+      exact ⟨Or.inl h,Or.inl h⟩
+  | succ u =>
+    induction v using Fin.cases with
+    | zero =>
+      rw [segment_symm] at hd hq
+      have h := origin u hd hq
+      exact ⟨Or.inl h,Or.inr h⟩
+    | succ v =>
+      obtain ⟨a,b⟩ := chord_meet (ht i) hp hq
+      exact ⟨Or.inr a,b⟩
 
-noncomputable def τ (m : ℕ) (i : Fin m) : ℝ := ((i : ℝ) + 1) / (m + 1)
+private lemma available_iff {n : ℕ} (x : Fin n → Point) (s : Set Point) :
+    s ∈ availableEdges x ↔ ∃ u v, x u ≠ x v ∧ segment ℝ (x u) (x v) = s := by
+  classical
+  simp [availableEdges,Finset.mem_image,Prod.exists]
 
-theorem τ_nonneg (m : ℕ) (i : Fin m) : 0 ≤ τ m i := by unfold τ; positivity
-
-theorem τ_lt_one (m : ℕ) (i : Fin m) : τ m i < 1 := by
-  unfold τ
-  rw [div_lt_one (by positivity)]
-  have := i.isLt
-  exact_mod_cast (by omega : (i : ℕ) + 1 < m + 1)
-
-theorem τ_inj (m : ℕ) {i j : Fin m} (h : τ m i = τ m j) : i = j := by
-  unfold τ at h
-  have hm : ((m : ℝ) + 1) ≠ 0 := by positivity
-  rw [div_left_inj' hm] at h
-  have : (i : ℕ) = j := by exact_mod_cast (by linarith : (i : ℝ) = j)
-  exact Fin.ext this
-
-noncomputable def pts (m : ℕ) : Fin (m + 1) → Point :=
-  Fin.cases (motive := fun _ => Point) 0 (fun i => apt (τ m i))
-
-theorem pts_zero (m : ℕ) : pts m 0 = 0 := by simp [pts]
-
-theorem pts_succ (m : ℕ) (i : Fin m) : pts m i.succ = apt (τ m i) := by simp [pts]
-
-theorem pts_mem (m : ℕ) : ∀ i j, pts m i j ∈ Set.Icc (0 : ℝ) 1 := by
-  intro i j
-  obtain rfl | ⟨l, rfl⟩ := Fin.eq_zero_or_eq_succ i
-  · rw [pts_zero]; simp
-  · rw [pts_succ]
-    have h0 := τ_nonneg m l
-    have h1 := τ_lt_one m l
-    fin_cases j
-    · show (1 + τ m l ^ 2) / 2 ∈ Set.Icc (0 : ℝ) 1
-      constructor <;> nlinarith
-    · show τ m l ∈ Set.Icc (0 : ℝ) 1
-      exact ⟨h0, h1.le⟩
-
-theorem mem_nc {n : ℕ} (x : Fin n → Point) (G : Finset (Set Point)) :
+private lemma graph_iff {n : ℕ} (x : Fin n → Point) (G : Finset (Set Point)) :
     G ∈ noncrossingGraphs x ↔ G ⊆ availableEdges x ∧
       ∀ s ∈ G, ∀ t ∈ G, s ≠ t → s ∩ t ⊆ endpoints x s ∩ endpoints x t := by
-  unfold noncrossingGraphs
-  simp only [Finset.mem_filter, Finset.mem_powerset]
-
-theorem mem_av {n : ℕ} (x : Fin n → Point) (s : Set Point) :
-    s ∈ availableEdges x ↔ ∃ i j, x i ≠ x j ∧ segment ℝ (x i) (x j) = s := by
-  unfold availableEdges
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Prod.exists]
-
-theorem free (m : ℕ) (k : Fin m) (s : Set Point) (hs : s ∈ availableEdges (pts m))
-    (hne : s ≠ segment ℝ 0 (apt (τ m k))) :
-    s ∩ segment ℝ 0 (apt (τ m k)) ⊆
-      endpoints (pts m) s ∩ endpoints (pts m) (segment ℝ 0 (apt (τ m k))) := by
-  rw [mem_av] at hs
-  obtain ⟨i, j, hij, rfl⟩ := hs
-  rintro z ⟨hz1, hz2⟩
-  have epT : ∀ w, (w = 0 ∨ w = apt (τ m k)) →
-      w ∈ endpoints (pts m) (segment ℝ 0 (apt (τ m k))) := by
-    intro w hw
-    refine ⟨0, k.succ, ?_, ?_, ?_⟩
-    · rw [pts_zero, pts_succ]; exact (apt_ne_zero _).symm
-    · rw [pts_zero, pts_succ]
-    · rw [pts_zero, pts_succ]; exact hw
-  have epS : (z = pts m i ∨ z = pts m j) →
-      z ∈ endpoints (pts m) (segment ℝ (pts m i) (pts m j)) := fun hw => ⟨i, j, hij, rfl, hw⟩
-  have hk0 := τ_nonneg m k
-  have hk1 := τ_lt_one m k
-  obtain rfl | ⟨l, rfl⟩ := Fin.eq_zero_or_eq_succ i <;>
-    obtain rfl | ⟨l', rfl⟩ := Fin.eq_zero_or_eq_succ j
-  · exact absurd rfl hij
-  · rw [pts_zero, pts_succ] at hz1
-    rw [pts_zero, pts_succ] at hne
-    have hlk : τ m l' ≠ τ m k := fun h => hne (by rw [h])
-    have hz0 := star_star (τ_nonneg m l') (τ_lt_one m l') hk0 hk1 hlk hz1 hz2
-    exact ⟨epS (Or.inl (by rw [hz0, pts_zero])), epT z (Or.inl hz0)⟩
-  · rw [pts_zero, pts_succ, segment_symm] at hz1
-    rw [pts_zero, pts_succ, segment_symm] at hne
-    have hlk : τ m l ≠ τ m k := fun h => hne (by rw [h])
-    have hz0 := star_star (τ_nonneg m l) (τ_lt_one m l) hk0 hk1 hlk hz1 hz2
-    exact ⟨epS (Or.inr (by rw [hz0, pts_zero])), epT z (Or.inl hz0)⟩
-  · rw [pts_succ, pts_succ] at hz1
-    have hll : τ m l ≠ τ m l' := fun h => hij (by rw [pts_succ, pts_succ, h])
-    obtain ⟨h1, h2⟩ := chord_star hk0 hk1 hll hz2 hz1
-    refine ⟨epS ?_, epT z (Or.inr h1)⟩
-    rw [pts_succ, pts_succ]; exact h2
-
-theorem mean_ge (m : ℕ) : (m : ℝ) / 4 ≤ meanTotalLength (pts m) := by
   classical
-  let T : Finset (Set Point) :=
-    Finset.univ.image (fun i : Fin m => segment ℝ (0 : Point) (apt (τ m i)))
-  have hTcard : T.card = m := by
-    rw [Finset.card_image_of_injective _ (fun i j h => τ_inj m
-      (star_inj (τ_nonneg m i) (τ_lt_one m i) (τ_nonneg m j) (τ_lt_one m j) h)),
-      Finset.card_univ, Fintype.card_fin]
-  have hTA : T ⊆ availableEdges (pts m) := by
-    intro t ht
-    obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp ht
-    rw [mem_av]
-    exact ⟨0, k.succ, by rw [pts_zero, pts_succ]; exact (apt_ne_zero _).symm,
-      by rw [pts_zero, pts_succ]⟩
-  have hfree : ∀ t ∈ T, ∀ s ∈ availableEdges (pts m), s ≠ t →
-      s ∩ t ⊆ endpoints (pts m) s ∩ endpoints (pts m) t := by
-    intro t ht s hs hne
-    obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp ht
-    exact free m k s hs hne
-  have hdiam : ∀ t ∈ T, (1 / 2 : ℝ) ≤ Metric.diam t := by
-    intro t ht
-    obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp ht
-    exact diam_star _
-  have hhalf : ∀ t ∈ T, ((noncrossingGraphs (pts m)).filter (fun G => t ∈ G)).card * 2 =
-      (noncrossingGraphs (pts m)).card := by
-    intro t ht
-    have hsplit := Finset.card_filter_add_card_filter_not (s := noncrossingGraphs (pts m))
-      (fun G => t ∈ G)
-    have heq : ((noncrossingGraphs (pts m)).filter (fun G => t ∈ G)).card =
-        ((noncrossingGraphs (pts m)).filter (fun G => ¬ t ∈ G)).card := by
-      apply Finset.card_nbij' (fun G => G.erase t) (fun G => insert t G)
-      · intro G hG
-        rw [Finset.mem_coe, Finset.mem_filter] at hG ⊢
-        obtain ⟨hG1, -⟩ := hG
-        refine ⟨?_, Finset.notMem_erase t G⟩
-        rw [mem_nc] at hG1 ⊢
-        exact ⟨(Finset.erase_subset t G).trans hG1.1, fun s hs s' hs' hne =>
-          hG1.2 s (Finset.mem_of_mem_erase hs) s' (Finset.mem_of_mem_erase hs') hne⟩
-      · intro G hG
-        rw [Finset.mem_coe, Finset.mem_filter] at hG ⊢
-        obtain ⟨hG1, -⟩ := hG
-        refine ⟨?_, Finset.mem_insert_self t G⟩
-        rw [mem_nc] at hG1 ⊢
-        refine ⟨Finset.insert_subset (hTA ht) hG1.1, ?_⟩
-        intro s hs s' hs' hne
-        rw [Finset.mem_insert] at hs hs'
-        rcases hs with h1 | h1 <;> rcases hs' with h2 | h2
-        · exact absurd (h1.trans h2.symm) hne
-        · rw [h1] at hne ⊢
-          have := hfree t ht s' (hG1.1 h2) (Ne.symm hne)
-          rw [Set.inter_comm, Set.inter_comm (endpoints (pts m) t)]
-          exact this
-        · rw [h2] at hne ⊢
-          exact hfree t ht s (hG1.1 h1) hne
-        · exact hG1.2 s h1 s' h2 hne
-      · intro G hG
-        rw [Finset.mem_coe, Finset.mem_filter] at hG
-        exact Finset.insert_erase hG.2
-      · intro G hG
-        rw [Finset.mem_coe, Finset.mem_filter] at hG
-        exact Finset.erase_insert hG.2
-    omega
-  have hpos : 0 < (noncrossingGraphs (pts m)).card :=
-    Finset.card_pos.mpr ⟨∅, (mem_nc (pts m) ∅).mpr ⟨Finset.empty_subset _, by simp⟩⟩
-  have hG : ∀ G ∈ noncrossingGraphs (pts m),
-      ∑ t ∈ T, (if t ∈ G then (1 / 2 : ℝ) else 0) ≤ ∑ s ∈ G, Metric.diam s := by
-    intro G _
-    rw [← Finset.sum_filter]
-    calc ∑ t ∈ T.filter (fun t => t ∈ G), (1 / 2 : ℝ)
-        ≤ ∑ t ∈ T.filter (fun t => t ∈ G), Metric.diam t :=
-          Finset.sum_le_sum (fun t ht => hdiam t (Finset.mem_filter.mp ht).1)
-      _ ≤ ∑ s ∈ G, Metric.diam s :=
-          Finset.sum_le_sum_of_subset_of_nonneg (fun t ht => (Finset.mem_filter.mp ht).2)
-            (fun s _ _ => Metric.diam_nonneg)
-  have hcount : ∑ G ∈ noncrossingGraphs (pts m), ∑ t ∈ T, (if t ∈ G then (1 / 2 : ℝ) else 0) =
-      (T.card : ℝ) * (noncrossingGraphs (pts m)).card / 4 := by
-    rw [Finset.sum_comm]
-    have : ∀ t ∈ T, ∑ G ∈ noncrossingGraphs (pts m), (if t ∈ G then (1 / 2 : ℝ) else 0) =
-        ((noncrossingGraphs (pts m)).card : ℝ) / 4 := by
-      intro t ht
-      rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-      have h' : (((noncrossingGraphs (pts m)).filter (fun G => t ∈ G)).card : ℝ) * 2 =
-          (noncrossingGraphs (pts m)).card := by exact_mod_cast hhalf t ht
+  simp [noncrossingGraphs]
+
+private lemma add_spoke {N : ℕ} (t : Fin N → ℝ) (ht : ∀ i, t i ∈ Icc 0 (1/2)) (i : Fin N)
+    {G : Finset (Set Point)} (hG : G ∈ noncrossingGraphs (config t)) :
+    insert (S (t i)) G ∈ noncrossingGraphs (config t) := by
+  classical
+  let x := config t
+  obtain ⟨sub,good⟩ := (graph_iff x G).mp hG
+  have sn : x 0 ≠ x i.succ := (nonzero (t i)).symm
+  have eqs : segment ℝ (x 0) (x i.succ) = S (t i) := rfl
+  have safe (s : Set Point) (hs : s ∈ G) (hne : S (t i) ≠ s) :
+      S (t i) ∩ s ⊆ endpoints x (S (t i)) ∩ endpoints x s := by
+    obtain ⟨u,v,hn,rfl⟩ := (available_iff x s).1 (sub hs)
+    intro p hp
+    obtain ⟨h₁,h₂⟩ := meet_ends t ht i u v hn hne p hp.1 hp.2
+    exact ⟨⟨0,i.succ,sn,eqs,h₁⟩,⟨u,v,hn,rfl,h₂⟩⟩
+  apply (graph_iff x _).2
+  refine ⟨Finset.insert_subset ((available_iff x _).2 ⟨0,i.succ,sn,eqs⟩) sub,?_⟩
+  intro s hs z hz hn
+  rcases Finset.mem_insert.mp hs with rfl | hs <;> rcases Finset.mem_insert.mp hz with rfl | hz
+  · exact (hn rfl).elim
+  · exact safe z hz hn
+  · simpa only [inter_comm] using safe s hs (Ne.symm hn)
+  · exact good s hs z hz hn
+
+private lemma long (t : ℝ) : 1/2 ≤ Metric.diam (S t) := by
+  have h := PiLp.norm_apply_le (P t) (1 : Fin 2)
+  rw [second,Real.norm_eq_abs,abs_of_nonneg (by positivity)] at h
+  have sb : S t ⊆ Metric.closedBall 0 ‖P t‖ :=
+    (convex_closedBall (0:Point) ‖P t‖).segment_subset (by simp) (by simp)
+  have hd := Metric.dist_le_diam_of_mem (Metric.isBounded_closedBall.subset sb)
+    (left_mem_segment ℝ 0 (P t)) (right_mem_segment ℝ 0 (P t))
+  rw [dist_zero_left] at hd
+  exact (show 1/2 ≤ ‖P t‖ by nlinarith [sq_nonneg t]).trans hd
+
+private lemma segments_inj {N : ℕ} (t : Fin N → ℝ) (ht : ∀ i, t i ∈ Icc 0 (1/2))
+    (inj : Function.Injective t) : Function.Injective (fun i => S (t i)) := by
+  intro i j h
+  change S (t i) = S (t j) at h
+  by_contra n
+  have hp : P (t i) ∈ S (t i) := right_mem_segment ℝ _ _
+  exact nonzero _ (spoke_meet (ht i) (ht j) (fun e => n (inj e)) hp (by rwa [← h]))
+
+private lemma half_count {α : Type*} [DecidableEq α] (F : Finset (Finset α)) (s : α)
+    (add : ∀ G ∈ F, insert s G ∈ F) :
+    F.card ≤ 2 * (F.filter (s ∈ ·)).card := by
+  classical
+  have count : (F.filter (s ∉ ·)).card ≤ (F.filter (s ∈ ·)).card := by
+    apply Finset.card_le_card_of_injOn (insert s)
+    · intro G hG
+      exact Finset.mem_filter.mpr ⟨add G (Finset.mem_filter.mp hG).1,Finset.mem_insert_self _ _⟩
+    · intro G hG K hK eqn
+      have H := congrArg (fun g : Finset α => g.erase s) eqn
+      simpa [(Finset.mem_filter.mp hG).2,(Finset.mem_filter.mp hK).2] using H
+  have H := Finset.card_filter_add_card_filter_not (s := F) (fun G : Finset α => s ∈ G)
+  omega
+
+private lemma graph_length {N : ℕ} (t : Fin N → ℝ) (ht : ∀ i, t i ∈ Icc 0 (1/2))
+    (inj : Function.Injective t) (G : Finset (Set Point)) :
+    (∑ i : Fin N, if S (t i) ∈ G then (1/2:ℝ) else 0) ≤ ∑ s ∈ G, Metric.diam s := by
+  classical
+  let edges := Finset.univ.image (fun i => S (t i))
+  calc
+    _ = ∑ s ∈ edges, if s ∈ G then (1/2:ℝ) else 0 := by
+      unfold edges
+      rw [Finset.sum_image (fun i _ j _ h => segments_inj t ht inj h)]
+    _ = ∑ s ∈ edges.filter (· ∈ G), (1/2:ℝ) := by rw [Finset.sum_filter]
+    _ ≤ ∑ s ∈ edges.filter (· ∈ G), Metric.diam s := by
+      apply Finset.sum_le_sum
+      intro s hs
+      obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hs).1
+      exact long _
+    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (fun s hs => (Finset.mem_filter.mp hs).2)
+      (fun _ _ _ => Metric.diam_nonneg)
+
+private lemma lower {N : ℕ} (t : Fin N → ℝ) (ht : ∀ i, t i ∈ Icc 0 (1/2)) (inj : Function.Injective t) :
+    (N:ℝ)/4 ≤ meanTotalLength (config t) := by
+  classical
+  let F := noncrossingGraphs (config t)
+  have nonempty : F.Nonempty := ⟨∅, (graph_iff _ _).2 (by simp)⟩
+  have pos : (0:ℝ)<F.card := by exact_mod_cast Finset.card_pos.mpr nonempty
+  change _ ≤ (∑ G ∈ F, ∑ s ∈ G, Metric.diam s)/(F.card:ℝ)
+  apply (le_div_iff₀ pos).2
+  calc
+    _ = ∑ _ : Fin N, (F.card:ℝ)/4 := by simp; ring
+    _ ≤ ∑ i : Fin N, ∑ G ∈ F, if S (t i) ∈ G then (1/2:ℝ) else 0 := by
+      apply Finset.sum_le_sum
+      intro i _
+      have hc := half_count F (S (t i)) (fun _ hG => add_spoke t ht i hG)
+      have hcr : (F.card:ℝ) ≤ 2*((F.filter (S (t i) ∈ ·)).card:ℝ) := by exact_mod_cast hc
+      rw [← Finset.sum_filter]
+      simp only [Finset.sum_const,nsmul_eq_mul]
       linarith
-    rw [Finset.sum_congr rfl this, Finset.sum_const, nsmul_eq_mul]
-    ring
-  have hsum : (T.card : ℝ) * (noncrossingGraphs (pts m)).card / 4 ≤
-      ∑ G ∈ noncrossingGraphs (pts m), ∑ s ∈ G, Metric.diam s := by
-    rw [← hcount]; exact Finset.sum_le_sum hG
-  rw [hTcard] at hsum
-  unfold meanTotalLength
-  dsimp only
-  rw [le_div_iff₀ (by exact_mod_cast hpos)]
-  linarith
+    _ = _ := Finset.sum_comm
+    _ ≤ _ := Finset.sum_le_sum (fun G _ => graph_length t ht inj G)
 
-end OMA.Disproof_mo_168327
+end
+end ParabolicFan
 
-open OMA.Disproof_mo_168327 in
+open ParabolicFan OMA.S_mo_168327 Set
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_168327.main) := by
-  rintro ⟨C, hC⟩
-  obtain ⟨m, hm⟩ := exists_nat_gt (4 * C)
-  have h1 := hC (m + 1) (pts m) (pts_mem m)
-  have h2 := mean_ge m
-  linarith
+  rintro ⟨C,cap⟩
+  obtain ⟨N,hN⟩ := exists_nat_gt (4*C)
+  let t := fun i : Fin N => (i.val:ℝ)/(2*((N:ℝ)+1))
+  have den : 0 < 2*((N:ℝ)+1) := by positivity
+  have ht (i : Fin N) : t i ∈ Icc 0 (1/2) := by
+    have h : (i.val:ℝ) < N := by exact_mod_cast i.isLt
+    exact ⟨div_nonneg (by positivity) den.le, (div_le_iff₀ den).2 (by linarith)⟩
+  have inj : Function.Injective t := by
+    intro i j h
+    apply Fin.ext
+    have H := (div_left_inj' den.ne').mp h
+    exact_mod_cast H
+  have box (i : Fin (N+1)) (j : Fin 2) : config t i j ∈ Icc (0:ℝ) 1 := by
+    induction i using Fin.cases with
+    | zero => change (0:ℝ) ∈ Icc 0 1; norm_num
+    | succ i =>
+      change P (t i) j ∈ Icc 0 1
+      fin_cases j
+      · exact ⟨(ht i).1, (ht i).2.trans (by norm_num)⟩
+      · change 0 ≤ 1/2+(t i)^2 ∧ 1/2+(t i)^2 ≤ 1
+        constructor
+        · positivity
+        · nlinarith [mul_le_mul (ht i).2 (ht i).2 (ht i).1 (by norm_num)]
+  linarith [lower t ht inj,cap (N+1) (config t) box]

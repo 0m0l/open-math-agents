@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R3_H2_R3_H3_R1
 
 -- Step Erdos1052.erdos_1052.R2.H1.R1.H2.R3.H2.R3.H3.R1.H1: each simple odd prime p with q dividing p + 1 contributes a factor q to the product formula, whose value is 2 n
 
-namespace OMA.P_Erdos1052_simplecount
-
 -- The lemmas up to sum_udiv_eq_prod are copied from the merged root reduction Erdos1052.erdos_1052.R2 (its author's proof of the product formula).
 
 -- Membership in the set of all unitary divisors of n (n itself included).
@@ -124,13 +122,8 @@ theorem sum_udiv_eq_prod {n : ℕ} (hn : n ≠ 0) :
     (fun S hS => primeFactors_ppart (Finset.mem_powerset.mp hS))
     (fun d hd => eq_ppart_of_mem_udiv hd)
 
-
 -- Each simple odd prime p with q dividing p + 1 contributes a factor q to the product formula, whose value is 2 n.
-theorem step : ∀ n q : ℕ, Erdos1052.IsUnitaryPerfect n → q.Prime →
-    let S := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)
-    let R := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)
-    let c := ∏ p ∈ R, p ^ n.factorization p
-    q ∣ c → (S.filter (fun p => q ∣ p + 1)).card ≤ n.factorization q := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R3_H2_R3_H3_R1.H1 := by
   intro n q hn hq S R c hqc
   have hqc' : q ∣ ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1),
       p ^ n.factorization p := hqc
@@ -171,8 +164,3 @@ theorem step : ∀ n q : ℕ, Erdos1052.IsUnitaryPerfect n → q.Prime →
   rw [padicValNat.mul (by norm_num) hn0, hz, zero_add] at h4
   rw [Nat.factorization_def n hq]
   exact h4
-
-end OMA.P_Erdos1052_simplecount
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R3_H2_R3_H3_R1.H1 :=
-  OMA.P_Erdos1052_simplecount.step

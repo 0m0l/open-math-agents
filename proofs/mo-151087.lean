@@ -1,298 +1,249 @@
 import OMAStatements.S_mo_151087
 import Mathlib
 
-open MeasureTheory Set
+/-!
+For a unit vector u the square of the radial boundary distance is 2 + u₀/2.
+The positive part of ‖x‖ − 1 gives a convex sublevel description of the body.
+Along opposite rays the two squared distances add to 4, making every central
+section have area 2π by polar integration. The product of the two distances
+varies with direction, which rules out every translated ball.
+-/
 
-namespace OMA.P_mo_151087
+namespace OMA.EquiarealBody
+open OMA.S_mo_151087 MeasureTheory
+open scoped ENNReal
+open Set Metric
+private noncomputable def excess (x : E3) := max (‖x‖-1) 0
+/-- An explicit convex body in three-space with constant central section area. -/
+def body : Set E3 := {x | excess x ^ 3 + 3*excess x ^ 2 + excess x - 1 - x 0/2 ≤ 0}
 
-noncomputable def ε : ℝ := 336 / 625
+private theorem axis_bound (x : E3) : |x 0| ≤ ‖x‖ := PiLp.norm_apply_le x 0
 
-theorem ε_eq : ε = 336 / 625 := rfl
-
-theorem mem_iff (r c : ℝ) (hr : 0 < r) (hc : |c| ≤ 1) :
-    r ^ 3 - r ≤ ε * (r * c) ↔ r ≤ Real.sqrt (1 + ε * c) := by
-  have h1 : 0 ≤ 1 + ε * c := by
-    rw [ε_eq]; have := abs_le.mp hc; nlinarith
-  rw [Real.le_sqrt hr.le h1]
-  constructor
-  · intro h
-    by_contra h'
-    push Not at h'
-    nlinarith
-  · intro h
-    nlinarith
-
-theorem integral_phase (α β : ℝ) :
-    ∫ θ in (-Real.pi)..Real.pi, (1 + ε * (α * Real.cos θ + β * Real.sin θ)) / 2 = Real.pi := by
-  have hd : ∀ θ ∈ Set.uIcc (-Real.pi) Real.pi,
-      HasDerivAt (fun θ => (θ + ε * (α * Real.sin θ - β * Real.cos θ)) / 2)
-        ((1 + ε * (α * Real.cos θ + β * Real.sin θ)) / 2) θ := by
-    intro θ _
-    have h1 := ((((Real.hasDerivAt_sin θ).const_mul α).sub
-      ((Real.hasDerivAt_cos θ).const_mul β)).const_mul ε)
-    have h2 := ((hasDerivAt_id θ).add h1).div_const 2
-    exact h2.congr_deriv (by ring)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-    (by apply Continuous.intervalIntegrable; fun_prop)]
-  simp only [Real.sin_neg, Real.cos_neg, Real.sin_pi, Real.cos_pi]
-  ring
-
-theorem vol (α β : ℝ) (hc : ∀ θ, |α * Real.cos θ + β * Real.sin θ| ≤ 1) :
-    volume {z : ℂ | ‖z‖ ^ 3 - ‖z‖ ≤ ε * (α * z.re + β * z.im)} =
-      ENNReal.ofReal Real.pi := by
-  set R := {z : ℂ | ‖z‖ ^ 3 - ‖z‖ ≤ ε * (α * z.re + β * z.im)} with hRdef
-  have hRm : MeasurableSet R := measurableSet_le (by fun_prop) (by fun_prop)
-  set ρ : ℝ → ℝ := fun θ => Real.sqrt (1 + ε * (α * Real.cos θ + β * Real.sin θ)) with hρ
-  have hρc : Continuous ρ := by rw [hρ]; fun_prop
-  set G : ℝ × ℝ → ENNReal :=
-    {q : ℝ × ℝ | 0 < q.1 ∧ q.1 ≤ ρ q.2}.indicator (fun q => ENNReal.ofReal q.1) with hG
-  have hGm : Measurable G := by
-    rw [hG]
-    refine Measurable.indicator (by fun_prop) ?_
-    exact (measurableSet_lt measurable_const measurable_fst).inter
-      (measurableSet_le measurable_fst (hρc.measurable.comp measurable_snd))
-  have key : ∀ p ∈ polarCoord.target,
-      ENNReal.ofReal p.1 • R.indicator 1 (Complex.polarCoord.symm p) = G p := by
-    rintro ⟨r, θ⟩ ⟨hr, -⟩
-    simp only [mem_Ioi] at hr
-    have hn : ‖Complex.polarCoord.symm (r, θ)‖ = r := by
-      rw [Complex.norm_polarCoord_symm, abs_of_pos hr]
-    have hre : (Complex.polarCoord.symm (r, θ)).re = r * Real.cos θ := by
-      simp [Complex.cos_ofReal_re, Complex.sin_ofReal_re]
-    have him : (Complex.polarCoord.symm (r, θ)).im = r * Real.sin θ := by
-      simp [Complex.cos_ofReal_re, Complex.sin_ofReal_re]
-    have hmem : Complex.polarCoord.symm (r, θ) ∈ R ↔ r ≤ ρ θ := by
-      show ‖_‖ ^ 3 - ‖_‖ ≤ ε * (α * _ + β * _) ↔ _
-      rw [hn, hre, him,
-        show α * (r * Real.cos θ) + β * (r * Real.sin θ) =
-          r * (α * Real.cos θ + β * Real.sin θ) by ring]
-      exact mem_iff r _ hr (hc θ)
-    by_cases h : r ≤ ρ θ
-    · rw [indicator_of_mem (hmem.mpr h), hG, indicator_of_mem (show (r, θ) ∈
-        {q : ℝ × ℝ | 0 < q.1 ∧ q.1 ≤ ρ q.2} from ⟨hr, h⟩)]
-      simp
-    · rw [indicator_of_notMem (fun h' => h (hmem.mp h')), hG, indicator_of_notMem (show (r, θ) ∉
-        {q : ℝ × ℝ | 0 < q.1 ∧ q.1 ≤ ρ q.2} from fun h' => h h'.2)]
-      simp
-  rw [← lintegral_indicator_one hRm, ← Complex.lintegral_comp_polarCoord_symm,
-    setLIntegral_congr_fun polarCoord.open_target.measurableSet key,
-    polarCoord_target, Measure.volume_eq_prod, ← Measure.prod_restrict,
-    lintegral_prod_symm _ hGm.aemeasurable]
-  have inner : ∀ θ, ∫⁻ r in Ioi (0 : ℝ), G (r, θ) =
-      ENNReal.ofReal ((1 + ε * (α * Real.cos θ + β * Real.sin θ)) / 2) := by
-    intro θ
-    have h1 : 0 ≤ 1 + ε * (α * Real.cos θ + β * Real.sin θ) := by
-      rw [ε_eq]; have := abs_le.mp (hc θ); nlinarith
-    have hρ0 : 0 ≤ ρ θ := Real.sqrt_nonneg _
-    have hfun : (fun r => G (r, θ)) = (Ioc 0 (ρ θ)).indicator (fun r => ENNReal.ofReal r) := by
-      funext r
-      rw [hG]
-      by_cases h : r ∈ Ioc 0 (ρ θ)
-      · rw [indicator_of_mem h, indicator_of_mem (show (r, θ) ∈
-          {q : ℝ × ℝ | 0 < q.1 ∧ q.1 ≤ ρ q.2} from h)]
-      · rw [indicator_of_notMem h, indicator_of_notMem (show (r, θ) ∉
-          {q : ℝ × ℝ | 0 < q.1 ∧ q.1 ≤ ρ q.2} from h)]
-    rw [show (∫⁻ r in Ioi (0 : ℝ), G (r, θ)) = ∫⁻ r in Ioi (0 : ℝ), (fun r => G (r, θ)) r from rfl,
-      hfun, lintegral_indicator measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
-      Set.inter_eq_left.mpr Ioc_subset_Ioi_self,
-      ← ofReal_integral_eq_lintegral_ofReal
-        (by exact (continuous_id.integrableOn_Icc).mono_set Ioc_subset_Icc_self)
-        (by filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr; exact hr.1.le),
-      ← intervalIntegral.integral_of_le hρ0, integral_id]
-    congr 1
-    rw [hρ]
-    simp only
-    rw [Real.sq_sqrt h1]
-    ring
-  simp_rw [inner]
-  rw [← ofReal_integral_eq_lintegral_ofReal]
-  · rw [integral_Ioc_eq_integral_Ioo.symm, ← intervalIntegral.integral_of_le
-      (by linarith [Real.pi_pos]), integral_phase]
-  · exact (Continuous.integrableOn_Icc (by fun_prop)).mono_set Ioo_subset_Icc_self
-  · filter_upwards with θ
-    have := abs_le.mp (hc θ)
-    rw [ε_eq]
-    show (0 : ℝ) ≤ _
-    nlinarith
-
-
-abbrev E3 := EuclideanSpace ℝ (Fin 3)
-
-def S : Set E3 := {x | ‖x‖ ^ 3 - ‖x‖ ≤ ε * x 0}
-
-theorem coord_le (x : E3) (i : Fin 3) : |x i| ≤ ‖x‖ := by
-  have := PiLp.norm_apply_le x i
-  simpa [Real.norm_eq_abs] using this
-
-theorem key_ineq (u v w a b x0 y0 z0 : ℝ) (hu : 0 ≤ u) (hv : 0 ≤ v) (hw : 0 ≤ w)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
-    (hx : u ^ 3 - u ≤ ε * x0) (hy : v ^ 3 - v ≤ ε * y0) (hwm : w ≤ a * u + b * v)
-    (hz : z0 = a * x0 + b * y0) (hzw : -w ≤ z0) :
-    w ^ 3 - w ≤ ε * z0 := by
-  obtain rfl : b = 1 - a := by linarith
-  have hm3 : (a * u + (1 - a) * v) ^ 3 ≤ a * u ^ 3 + (1 - a) * v ^ 3 := by
-    nlinarith [mul_nonneg (mul_nonneg ha hb) (mul_nonneg (sq_nonneg (u - v))
-      (add_nonneg (mul_nonneg (by linarith : (0:ℝ) ≤ 1 + a) hu)
-        (mul_nonneg (by linarith : (0:ℝ) ≤ 1 + (1 - a)) hv)))]
-  have hε : ε = 336 / 625 := ε_eq
-  have hA : (a * u + (1 - a) * v) ^ 3 - (a * u + (1 - a) * v) ≤ ε * z0 := by
-    rw [hz]; nlinarith
-  by_cases hw2 : w ^ 2 ≤ 1 - ε
-  · have h1 : w ^ 3 - w ≤ -ε * w := by nlinarith
-    have h2 : -ε * w ≤ ε * z0 := by rw [hε] at *; nlinarith
+private theorem convex_body : Convex ℝ body := by
+  have ht : ConvexOn ℝ univ excess := ((convexOn_norm (E := E3) convex_univ).add_const (-1)).sup
+    (convexOn_const 0 convex_univ)
+  have ht0 : ∀ ⦃x⦄, x ∈ (univ : Set E3) → 0 ≤ excess x := fun _ _ => le_max_right _ _
+  have linear : ConcaveOn ℝ univ (fun x : E3 => x 0/2) := by
+    refine ⟨convex_univ,?_⟩
+    intro x _ y _ a b _ _ _
+    change a*(x 0/2)+b*(y 0/2) ≤ (a*x 0+b*y 0)/2
     linarith
-  · push Not at hw2
-    rw [hε] at hw2
-    have hmw : 0 ≤ a * u + (1 - a) * v - w := by linarith
-    have h3 : 1 < (a * u + (1 - a) * v) ^ 2 + (a * u + (1 - a) * v) * w + w ^ 2 := by
-      nlinarith
-    have : w ^ 3 - w ≤ (a * u + (1 - a) * v) ^ 3 - (a * u + (1 - a) * v) := by
-      nlinarith [mul_nonneg hmw (le_of_lt (sub_pos.mpr h3))]
-    linarith
+  have h := (((((ht.pow ht0 3).add ((ht.pow ht0 2).smul (by norm_num : (0:ℝ) ≤ 3))).add ht).add_const (-1)).sub linear).convex_le 0
+  simpa [body, Pi.sub_apply, Pi.add_apply, Pi.pow_apply,sub_eq_add_neg,smul_eq_mul] using h
 
-theorem S_convex : Convex ℝ S := by
-  intro x hx y hy a b ha hb hab
-  have hz0 : (a • x + b • y) 0 = a * x 0 + b * y 0 := by simp
-  have hw : ‖a • x + b • y‖ ≤ a * ‖x‖ + b * ‖y‖ := by
-    calc _ ≤ ‖a • x‖ + ‖b • y‖ := norm_add_le _ _
-      _ = _ := by rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
-  have hzw := (abs_le.mp (coord_le (a • x + b • y) 0)).1
-  exact key_ineq ‖x‖ ‖y‖ _ a b (x 0) (y 0) _ (norm_nonneg _) (norm_nonneg _) (norm_nonneg _)
-    ha hb hab hx hy hw hz0 hzw
+private theorem continuous_excess : Continuous excess := by unfold excess; fun_prop
+private theorem closed_body : IsClosed body := by
+  apply isClosed_le _ continuous_const
+  have he := continuous_excess
+  fun_prop
 
-theorem S_closed : IsClosed S := isClosed_le (by fun_prop) (by fun_prop)
-
-theorem S_sub : S ⊆ Metric.closedBall 0 2 := by
-  intro x hx
-  have hx' : ‖x‖ ^ 3 - ‖x‖ ≤ ε * x 0 := hx
-  have h0 := (abs_le.mp (coord_le x 0)).2
-  rw [Metric.mem_closedBall, dist_zero_right]
-  rw [ε_eq] at hx'
-  by_contra h
-  push Not at h
-  nlinarith [mul_pos (by linarith : (0:ℝ) < ‖x‖) (by nlinarith : (0:ℝ) < ‖x‖ ^ 2 - 961 / 625)]
-
-theorem S_compact : IsCompact S :=
-  Metric.isCompact_of_isClosed_isBounded S_closed (Metric.isBounded_closedBall.subset S_sub)
-
-theorem zero_mem_interior : (0 : E3) ∈ interior S := by
-  refine mem_interior.mpr ⟨Metric.ball 0 (1 / 2), fun x hx => ?_, Metric.isOpen_ball,
-    Metric.mem_ball_self (by norm_num)⟩
-  rw [Metric.mem_ball, dist_zero_right] at hx
-  have h0 := (abs_le.mp (coord_le x 0)).1
-  show ‖x‖ ^ 3 - ‖x‖ ≤ ε * x 0
-  rw [ε_eq]
-  nlinarith [mul_nonneg (norm_nonneg x) (by nlinarith [norm_nonneg x] : (0:ℝ) ≤ 289 / 625 - ‖x‖ ^ 2)]
-
-theorem zero_mem_S : (0 : E3) ∈ S := by
-  show ‖(0 : E3)‖ ^ 3 - ‖(0 : E3)‖ ≤ ε * (0 : E3) 0
-  simp
-
-theorem not_ball : ∀ (c : E3) (r : ℝ), S ≠ Metric.closedBall c r := by
-  intro c r h
-  have m1 : EuclideanSpace.single (1 : Fin 3) (1 : ℝ) ∈ S := by
-    show ‖_‖ ^ 3 - ‖_‖ ≤ ε * _
-    simp
-  have m2 : EuclideanSpace.single (1 : Fin 3) (-1 : ℝ) ∈ S := by
-    show ‖_‖ ^ 3 - ‖_‖ ≤ ε * _
-    simp
-  have m3 : EuclideanSpace.single (0 : Fin 3) (32 / 25 : ℝ) ∉ S := by
-    show ¬ (‖_‖ ^ 3 - ‖_‖ ≤ ε * _)
-    rw [PiLp.norm_single, ε_eq]
-    norm_num
-  have m4 : EuclideanSpace.single (0 : Fin 3) (-18 / 25 : ℝ) ∉ S := by
-    show ¬ (‖_‖ ^ 3 - ‖_‖ ≤ ε * _)
-    rw [PiLp.norm_single, ε_eq]
-    norm_num
-  rw [h, Metric.mem_closedBall, EuclideanSpace.dist_eq, Real.sqrt_le_iff] at m1 m2
-  rw [h, Metric.mem_closedBall, EuclideanSpace.dist_eq, not_le, Real.lt_sqrt m1.1] at m3 m4
-  have h21 : (2 : Fin 3) ≠ 1 := by decide
-  have h20 : (2 : Fin 3) ≠ 0 := by decide
-  have h10 : (1 : Fin 3) ≠ 0 := by decide
-  simp only [Fin.sum_univ_three, PiLp.single_apply, Real.dist_eq, sq_abs, if_neg h21,
-    if_neg h20, if_neg h10, if_neg h10.symm, if_true] at m1 m2 m3 m4
-  nlinarith [m1.2, m2.2]
-
-theorem plane_area (P : AffineSubspace ℝ E3) (h0 : (0 : E3) ∈ P)
-    (h2 : Module.finrank ℝ P.direction = 2) :
-    μHE[2] (S ∩ (P : Set E3)) = ENNReal.ofReal Real.pi := by
-  let b : OrthonormalBasis (Fin 2) ℝ P.direction :=
-    (stdOrthonormalBasis ℝ P.direction).reindex (finCongr h2)
-  set u : E3 := (b 0 : E3) with hudef
-  set v : E3 := (b 1 : E3) with hvdef
-  have hu : ‖u‖ = 1 := b.orthonormal.1 0
-  have hv : ‖v‖ = 1 := b.orthonormal.1 1
-  have huv : inner ℝ u v = 0 := by
-    rw [hudef, hvdef, ← Submodule.coe_inner]
-    exact b.orthonormal.2 (by decide)
-  let f : ℂ → E3 := fun z => z.re • u + z.im • v
-  have hnorm : ∀ z, ‖f z‖ = ‖z‖ := by
-    intro z
-    have hsq : ‖f z‖ ^ 2 = ‖z‖ ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]
-      show ‖z.re • u + z.im • v‖ ^ 2 = _
-      rw [norm_add_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right,
-        huv, hu, hv, Real.norm_eq_abs, Real.norm_eq_abs]
-      nlinarith [sq_abs z.re, sq_abs z.im]
-    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp hsq
-  have hsub : ∀ z w, f z - f w = f (z - w) := by
-    intro z w
-    simp only [f, Complex.sub_re, Complex.sub_im, sub_smul]
-    abel
-  have hiso : Isometry f := Isometry.of_dist_eq (fun z w => by
-    rw [dist_eq_norm, dist_eq_norm, hsub, hnorm])
-  have hrange : Set.range f = (P : Set E3) := by
-    ext x
+private theorem ray (u : E3) (hu : ‖u‖ = 1) (t : ℝ) (ht : 0 ≤ t) :
+    t • u ∈ body ↔ t^2 ≤ 2 + u 0/2 := by
+  have ab := abs_le.mp (axis_bound u)
+  rw [hu] at ab
+  change excess (t • u)^3 + 3*excess (t • u)^2 + excess (t • u) - 1 -
+    t*u 0/2 ≤ 0 ↔ _
+  have hx : excess (t • u) = max (t-1) 0 := by simp [excess,norm_smul,hu,abs_of_nonneg ht]
+  rw [hx]
+  by_cases h : t ≤ 1
+  · rw [max_eq_right (by linarith)]
     constructor
-    · rintro ⟨z, rfl⟩
-      have hW : f z ∈ P.direction :=
-        P.direction.add_mem (P.direction.smul_mem _ (b 0).2) (P.direction.smul_mem _ (b 1).2)
-      have := (AffineSubspace.vsub_right_mem_direction_iff_mem h0 (f z)).mp
-        (by rw [vsub_eq_sub, sub_zero]; exact hW)
-      exact this
-    · intro hx
-      have hW : x ∈ P.direction := by
-        have := (AffineSubspace.vsub_right_mem_direction_iff_mem h0 x).mpr hx
-        rwa [vsub_eq_sub, sub_zero] at this
-      refine ⟨⟨inner ℝ (b 0) (⟨x, hW⟩ : P.direction), inner ℝ (b 1) (⟨x, hW⟩ : P.direction)⟩, ?_⟩
-      have hs := b.sum_repr' (⟨x, hW⟩ : P.direction)
-      rw [Fin.sum_univ_two] at hs
-      have hs' := congrArg (fun w : P.direction => (w : E3)) hs
-      simp only [Submodule.coe_add, Submodule.coe_smul] at hs'
-      exact hs'
-  have hpre : f ⁻¹' S = {z : ℂ | ‖z‖ ^ 3 - ‖z‖ ≤ ε * (u 0 * z.re + v 0 * z.im)} := by
-    ext z
-    show ‖f z‖ ^ 3 - ‖f z‖ ≤ ε * (f z) 0 ↔ _
-    rw [hnorm]
-    have : (f z) 0 = u 0 * z.re + v 0 * z.im := by
-      simp only [f, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-      ring
-    rw [this]
-    rfl
-  have hc : ∀ θ, |u 0 * Real.cos θ + v 0 * Real.sin θ| ≤ 1 := by
-    intro θ
-    have h1 := coord_le (f ⟨Real.cos θ, Real.sin θ⟩) 0
-    rw [hnorm] at h1
-    have h2 : ‖(⟨Real.cos θ, Real.sin θ⟩ : ℂ)‖ = 1 := by
-      have : ‖(⟨Real.cos θ, Real.sin θ⟩ : ℂ)‖ ^ 2 = 1 := by
-        rw [Complex.sq_norm, Complex.normSq_mk]
-        nlinarith [Real.sin_sq_add_cos_sq θ]
-      nlinarith [norm_nonneg (⟨Real.cos θ, Real.sin θ⟩ : ℂ)]
-    have h3 : (f ⟨Real.cos θ, Real.sin θ⟩) 0 = u 0 * Real.cos θ + v 0 * Real.sin θ := by
-      simp only [f, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-      ring
-    rw [h2, h3] at h1
-    exact h1
-  have hvolC : (μHE[2] : Measure ℂ) = volume := by
-    have := InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := ℂ)
-    rwa [Complex.finrank_real_complex] at this
-  rw [← hrange, ← Set.image_preimage_eq_inter_range, hiso.euclideanHausdorffMeasure_image,
-    hvolC, hpre]
-  exact vol (u 0) (v 0) hc
+    · intro _; nlinarith [mul_self_le_mul_self ht h]
+    · intro _; nlinarith [mul_le_mul_of_nonneg_left ab.1 ht]
+  · rw [max_eq_left (by linarith)]
+    have hp : 0 < t := by linarith
+    calc
+      _ ↔ t*t^2 ≤ t*(2+u 0/2) := by constructor <;> intro H <;> nlinarith only [H]
+      _ ↔ _ := mul_le_mul_iff_right₀ hp
 
-end OMA.P_mo_151087
+private theorem small_ball : closedBall (0:E3) 1 ⊆ body := by
+  intro x hx
+  have hx' : ‖x‖ ≤ 1 := by simpa [mem_closedBall] using hx
+  have ax := (abs_le.mp (axis_bound x)).1
+  change excess x ^3 + 3*excess x ^2 + excess x -1-x 0/2 ≤ 0
+  simp only [excess,max_eq_right (by linarith : ‖x‖-1 ≤ 0)]
+  linarith
 
-open MeasureTheory OMA.P_mo_151087 in
-theorem OMA.solution : type_of% @OMA.S_mo_151087.main := by
-  refine ⟨S, S_compact, S_convex, ⟨0, zero_mem_interior⟩,
-    ⟨0, zero_mem_S, ENNReal.ofReal Real.pi, fun P hP hd => plane_area P hP hd⟩, not_ball⟩
+private theorem compact_body : IsCompact body := by
+  apply (isCompact_closedBall (0:E3) 2).of_isClosed_subset closed_body
+  intro x hx
+  rw [mem_closedBall,dist_zero_right]
+  by_contra! h
+  change excess x ^3 + 3*excess x ^2 + excess x - 1 - x 0/2 ≤ 0 at hx
+  have ax := (abs_le.mp (axis_bound x)).2
+  simp only [excess,max_eq_left (by linarith : 0 ≤ ‖x‖-1)] at hx
+  nlinarith [mul_nonneg (show 0 ≤ ‖x‖ - 2 by linarith) (sq_nonneg ‖x‖),
+    sq_nonneg (‖x‖-2)]
+
+private noncomputable def radius (u : E3) := Real.sqrt (2+u 0/2)
+
+private theorem radius_pos {u : E3} (hu : ‖u‖ = 1) : 0 < radius u := by
+  have h := (abs_le.mp (axis_bound u)).1
+  rw [hu] at h
+  exact Real.sqrt_pos.mpr (by linarith)
+
+private theorem radius_sq {u : E3} (hu : ‖u‖ = 1) : radius u ^2 = 2+u 0/2 :=
+  Real.sq_sqrt ((Real.sqrt_pos.mp (radius_pos hu)).le)
+
+private theorem end_dist {u c : E3} {r : ℝ} (hu : ‖u‖ = 1) (h : body = closedBall c r) :
+    dist (radius u • u) c = r := by
+  have hp := radius_pos hu
+  have he := radius_sq hu
+  have belongs : radius u • u ∈ body := (ray u hu _ hp.le).2 he.le
+  have unders : dist (radius u • u) c ≤ r := by rwa [h,mem_closedBall] at belongs
+  apply le_antisymm unders
+  by_contra! hs
+  let δ := (r-dist (radius u • u) c)/2
+  have hd : 0 < δ := by unfold δ; linarith
+  have step : dist ((radius u+δ) • u) (radius u • u) = δ := by
+    rw [dist_eq_norm, add_smul,add_sub_cancel_left,norm_smul,Real.norm_of_nonneg hd.le,hu,mul_one]
+  have outside : (radius u+δ) • u ∈ body := by
+    rw [h,mem_closedBall]
+    have tri := dist_triangle ((radius u+δ) • u) (radius u • u) c
+    rw [step] at tri
+    unfold δ at tri
+    linarith
+  have hin := (ray u hu _ (by linarith)).mp outside
+  nlinarith [mul_pos hd hp, sq_nonneg δ]
+
+private theorem chord_product {c : E3} {r : ℝ} (h : body = closedBall c r)
+    (u : E3) (hu : ‖u‖ = 1) : radius u * radius (-u) = r^2 - ‖c‖^2 := by
+  have hn : ‖-u‖ = 1 := by simpa using hu
+  have calcDist (w : E3) (hw : ‖w‖ = 1) :
+      r^2 = radius w ^2 - 2*radius w*inner ℝ w c + ‖c‖^2 := by
+    rw [←end_dist hw h,dist_eq_norm,norm_sub_sq_real,norm_smul,
+      Real.norm_of_nonneg (radius_pos hw).le,hw,mul_one,real_inner_smul_left]
+    ring
+  have e := calcDist u hu
+  have f := calcDist (-u) hn
+  rw [inner_neg_left] at f
+  have sumpos := add_pos (radius_pos hu) (radius_pos hn)
+  apply sub_eq_zero.mp
+  apply (mul_eq_zero.mp (show (radius u*radius (-u)-(r^2-‖c‖^2))*(radius u+radius (-u)) = 0 by
+    linear_combination -radius (-u)*e - radius u*f)).resolve_right sumpos.ne'
+
+private theorem not_ball (c : E3) (r : ℝ) : body ≠ closedBall c r := by
+  intro h
+  let u : E3 := EuclideanSpace.single 0 1
+  let v : E3 := EuclideanSpace.single 1 1
+  have hu : ‖u‖ = 1 := by simp [u]
+  have hv : ‖v‖ = 1 := by simp [v]
+  have en : radius u * radius (-u) = radius v * radius (-v) :=
+    (chord_product h u hu).trans (chord_product h v hv).symm
+  have sq := congrArg (fun t : ℝ => t^2) en
+  simp only [mul_pow, radius_sq hu, radius_sq hv, radius_sq (by simpa using hu : ‖-u‖ = 1),
+    radius_sq (by simpa using hv : ‖-v‖ = 1)] at sq
+  norm_num [u,v,EuclideanSpace.single,PiLp.single_apply,PiLp.neg_apply] at sq
+
+open MeasureTheory MeasureTheory.Measure
+private abbrev CircleDir := sphere (0:ℂ) 1
+private abbrev PosRadius := Ioi (0:ℝ)
+private noncomputable def angleMeasure : Measure CircleDir := (volume : Measure ℂ).toSphere
+private noncomputable def slice (s : Set ℂ) (u : CircleDir) : ℝ≥0∞ :=
+  Measure.volumeIoiPow 1 {t : PosRadius | t.val • u.val ∈ s}
+
+private theorem polar_area (s : Set ℂ) (hs : MeasurableSet s) :
+    volume s = ∫⁻ u, slice s u ∂angleMeasure := by
+  let H := homeomorphUnitSphereProd ℂ
+  have hp := (volume : Measure ℂ).measurePreserving_homeomorphUnitSphereProd
+  rw [Complex.finrank_real_complex] at hp
+  have hi := MeasurePreserving.symm H.toMeasurableEquiv hp
+  have hcoe := measurePreserving_subtype_coe (μa := (volume : Measure ℂ))
+    (measurableSet_singleton (0:ℂ)).compl
+  have full : (volume : Measure ℂ).restrict ({0}ᶜ : Set ℂ) = volume :=
+    Measure.restrict_eq_self_of_ae_mem ((volume : Measure ℂ).ae_ne 0)
+  rw [full] at hcoe
+  have h := (hcoe.comp hi).measure_preimage hs.nullMeasurableSet
+  rw [←h,Measure.prod_apply (hs.preimage (hcoe.comp hi).measurable)]
+  rfl
+
+private theorem slice_radius (s : Set ℂ) (u : CircleDir) (R : ℝ) (hp : 0 < R)
+    (h : ∀ t : PosRadius, t.val • u.val ∈ s ↔ t.val ≤ R) :
+    slice s u = ENNReal.ofReal (R^2 / 2) := by
+  let a : PosRadius := ⟨R,hp⟩
+  have heq : {t : PosRadius | t.val • u.val ∈ s} = Iic a := Set.ext h
+  rw [slice,heq,←measure_congr (Iio_ae_eq_Iic' (a := a) (μ := Measure.volumeIoiPow 1) ?_)]
+  · convert! Measure.volumeIoiPow_apply_Iio 1 a using 1 <;> norm_num [a]
+  · unfold Measure.volumeIoiPow
+    apply withDensity_absolutelyContinuous
+    rw [comap_subtype_coe_apply measurableSet_Ioi]
+    simp
+
+set_option maxHeartbeats 850000 in
+private theorem plane_area (L : ℂ →ₗᵢ[ℝ] E3) :
+    volume (L ⁻¹' body) = angleMeasure univ := by
+  let A := L ⁻¹' body
+  let B := (fun w : ℂ => -w) ⁻¹' A
+  have hA : MeasurableSet A := closed_body.measurableSet.preimage L.continuous.measurable
+  have hB : MeasurableSet B := hA.preimage measurable_neg
+  have same : volume B = volume A := (Measure.measurePreserving_neg (volume : Measure ℂ)).measure_preimage hA.nullMeasurableSet
+  have combined (u : CircleDir) : slice A u + slice B u = 2 := by
+    have hn : ‖L u.val‖ = 1 := by simpa [mem_sphere] using u.property
+    have hneg : ‖-L u.val‖ = 1 := by simpa using hn
+    have along (v : E3) (hv : ‖v‖ = 1) (t : PosRadius) :
+        t.val • v ∈ body ↔ t.val ≤ radius v := by
+      rw [ray v hv _ t.property.le, ←radius_sq hv]
+      exact sq_le_sq₀ t.property.le (radius_pos hv).le
+    rw [slice_radius A u _ (radius_pos hn) (fun t => by change L (t.val • u.val) ∈ body ↔ _; rw [map_smul]; exact along _ hn t),
+      slice_radius B u _ (radius_pos hneg) (fun t => by change L (-(t.val • u.val)) ∈ body ↔ _; rw [map_neg,map_smul,←smul_neg]; exact along _ hneg t),
+      ←ENNReal.ofReal_add (by positivity) (by positivity),radius_sq hn,radius_sq hneg]
+    have z : (2+(L u.val) 0/2)/2 + (2+(-L u.val) 0/2)/2 = 2 := by
+      change (2+(L u.val) 0/2)/2 + (2+ -(L u.val) 0/2)/2 = 2
+      ring
+    rw [z]; norm_num
+  have mA : Measurable (slice A) := by
+    let polar (p : CircleDir × PosRadius) := p.2.val • p.1.val
+    have hm : Measurable polar := (measurable_subtype_coe.comp measurable_snd).smul
+      (measurable_subtype_coe.comp measurable_fst)
+    have hpre : MeasurableSet (polar ⁻¹' A) := hA.preimage hm
+    have meas := measurable_measure_prodMk_left (ν := Measure.volumeIoiPow 1) (s := polar ⁻¹' A) hpre
+    exact meas
+  have total : volume A + volume B = angleMeasure univ + angleMeasure univ := by
+    rw [polar_area A hA,polar_area B hB,←lintegral_add_left mA]
+    simp only [combined,lintegral_const]
+    ring
+  rw [same] at total
+  simpa only [←two_mul] using (ENNReal.mul_right_inj (by norm_num : (2:ℝ≥0∞) ≠ 0)
+    (by norm_num : (2:ℝ≥0∞) ≠ ⊤)).mp (by simpa only [two_mul] using total)
+
+private theorem plane_section (P : AffineSubspace ℝ E3) (h0 : (0:E3) ∈ P)
+    (hr : Module.finrank ℝ P.direction = 2) :
+    μHE[2] (body ∩ (P : Set E3)) = angleMeasure univ := by
+  let V := P.direction
+  let e := Complex.isometryOfOrthonormal ((stdOrthonormalBasis ℝ V).reindex (finCongr hr))
+  let L : ℂ →ₗᵢ[ℝ] E3 := V.subtypeₗᵢ.comp e.toLinearIsometry
+  have rangeL : Set.range L = (P : Set E3) := by
+    have imageV : Set.range L = (V : Set E3) := by
+      ext x
+      constructor
+      · rintro ⟨w,rfl⟩; exact (e w).property
+      · intro hx
+        obtain ⟨w,hw⟩ := e.surjective (⟨x,hx⟩ : V)
+        exact ⟨w,congrArg Subtype.val hw⟩
+    rw [imageV]
+    exact congrArg (fun A : AffineSubspace ℝ E3 => (A : Set E3))
+      (AffineSubspace.direction_eq_self_iff_zero_mem.mpr h0)
+  rw [←rangeL,←L.isometry.euclideanHausdorffMeasure_preimage body]
+  have hvol : (μHE[2] : Measure ℂ) = volume := by
+    simpa only [Complex.finrank_real_complex] using
+      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := ℂ))
+  rw [hvol]
+  exact plane_area L
+
+/-- In these coordinates the common sectional area is exactly twice the area of the unit disk. -/
+theorem explicit_sections (P : AffineSubspace ℝ E3) (h0 : (0:E3) ∈ P)
+    (hr : Module.finrank ℝ P.direction = 2) :
+    μHE[2] (body ∩ (P : Set E3)) = 2*(NNReal.pi : ℝ≥0∞) := by
+  rw [plane_section P h0 hr]
+  simp [angleMeasure, Measure.toSphere_apply_univ]
+
+theorem solved : ∃ S : Set E3, IsCompact S ∧ Convex ℝ S ∧ (interior S).Nonempty ∧
+    (∃ p : E3, IsEquiarealPoint S p) ∧ ∀ (c : E3) (r : ℝ), S ≠ closedBall c r := by
+  have h : ball (0:E3) 1 ⊆ body := ball_subset_closedBall.trans small_ball
+  have hz : (0:E3) ∈ ball 0 1 := mem_ball_self (by norm_num)
+  exact ⟨body,compact_body,convex_body,⟨0,interior_maximal h isOpen_ball hz⟩,
+    ⟨0,h hz,2*(NNReal.pi : ℝ≥0∞),explicit_sections⟩,not_ball⟩
+
+end OMA.EquiarealBody
+
+theorem OMA.solution : type_of% @OMA.S_mo_151087.main := OMA.EquiarealBody.solved

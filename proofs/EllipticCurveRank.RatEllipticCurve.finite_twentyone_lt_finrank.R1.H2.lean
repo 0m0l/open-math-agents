@@ -1,31 +1,26 @@
 import OMAReductions.R_EllipticCurveRank_RatEllipticCurve_finite_twentyone_lt_finrank_R1
--- adapted from proofs/EllipticCurveRank.RatEllipticCurve.finite_twentyone_lt_finrank.R2.H2.lean by @brunopjacob
+import Mathlib
 
--- Step EllipticCurveRank.RatEllipticCurve.finite_twentyone_lt_finrank.R2.H2: hypothesis H2 of reduction EllipticCurveRank.RatEllipticCurve.finite_twentyone_lt_finrank.R2
--- Credit: @brunopjacob
--- H2 := ∀ H : ℕ, (RatEllipticCurve.heightLE H).Finite
+/-! Finiteness at bounded naive height follows by bounding the integral
+coefficients of the reduced Weierstrass model separately. -/
+open EllipticCurveRank
 
 theorem OMA.solution : OMA.R_EllipticCurveRank_RatEllipticCurve_finite_twentyone_lt_finrank_R1.H2 := by
   intro H
-  have hinj : Function.Injective
-      (fun E : EllipticCurveRank.RatEllipticCurve => (E.A, E.B)) := by
-    rintro ⟨A, B, h1, h2⟩ ⟨A', B', h1', h2'⟩ h
-    simp only [Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+  let coeff (E : RatEllipticCurve) := (E.A,E.B)
+  have hinj : Function.Injective coeff := by
+    rintro ⟨a,b,_,_⟩ ⟨c,d,_,_⟩ h
+    obtain ⟨rfl,rfl⟩ := Prod.mk.inj h
     rfl
-  have hfin : (Set.Icc (-(H : ℤ)) H ×ˢ Set.Icc (-(H : ℤ)) H).Finite :=
-    (Set.finite_Icc _ _).prod (Set.finite_Icc _ _)
-  refine Set.Finite.of_finite_image (hfin.subset ?_) hinj.injOn
-  rintro _ ⟨E, hE, rfl⟩
-  have hE' : max (4 * E.A.natAbs ^ 3) (27 * E.B.natAbs ^ 2) ≤ H := hE
-  have hA : E.A.natAbs ≤ H := by
-    have h3 : E.A.natAbs ≤ E.A.natAbs ^ 3 := Nat.le_self_pow (by norm_num) _
-    have := le_trans (le_max_left _ _) hE'
-    linarith
-  have hB : E.B.natAbs ≤ H := by
-    have h2 : E.B.natAbs ≤ E.B.natAbs ^ 2 := Nat.le_self_pow (by norm_num) _
-    have := le_trans (le_max_right _ _) hE'
-    linarith
-  show (E.A, E.B) ∈ _
-  simp only [Set.mem_prod, Set.mem_Icc]
-  omega
+  let I := Set.Icc (-(H:ℤ)) (H:ℤ)
+  apply ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).preimage hinj.injOn |>.subset
+  intro E hE
+  change max (4*E.A.natAbs^3) (27*E.B.natAbs^2) ≤ H at hE
+  obtain ⟨hA,hB⟩ := max_le_iff.mp hE
+  have bound {x : ℤ} (hx : x.natAbs ≤ H) : x ∈ I := by
+    have : |x| ≤ (H:ℤ) := by
+      rw [← Int.natCast_natAbs]
+      exact_mod_cast hx
+    exact abs_le.mp this
+  exact ⟨bound (by nlinarith [Nat.le_self_pow (by decide : 3 ≠ 0) E.A.natAbs]),
+    bound (by nlinarith [Nat.le_self_pow (by decide : 2 ≠ 0) E.B.natAbs])⟩

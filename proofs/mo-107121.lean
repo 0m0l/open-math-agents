@@ -5,21 +5,19 @@ open scoped ENNReal NNReal
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_107121.main) := by
   intro h
-  let A : Matrix (Fin 2) (Fin 2) ℝ := !![1,0;0,0]
-  let B : Matrix (Fin 2) (Fin 2) ℝ := !![0,1;0,0]
+  let A : Matrix _ _ ℝ := !![1,0;0,0]
+  let B : Matrix _ _ ℝ := !![0,1;0,0]
   have hz : zeros A = zeros B := by
     classical
-    have eqA : ((Finset.univ : Finset (Fin 2 × Fin 2)).filter fun p => A p.1 p.2 = 0) =
-        {(0,1),(1,0),(1,1)} := by
+    have eqA : (Finset.univ.filter fun p => A p.1 p.2 = 0) = {(0,1),(1,0),(1,1)} := by
       ext ⟨i,j⟩
-      fin_cases i <;> fin_cases j <;> norm_num [A]
-    have eqB : ((Finset.univ : Finset (Fin 2 × Fin 2)).filter fun p => B p.1 p.2 = 0) =
-        {(0,0),(1,0),(1,1)} := by
+      fin_cases i <;> fin_cases j <;> simp [A]
+    have eqB : (Finset.univ.filter fun p => B p.1 p.2 = 0) = {(0,0),(1,0),(1,1)} := by
       ext ⟨i,j⟩
-      fin_cases i <;> fin_cases j <;> norm_num [B]
+      fin_cases i <;> fin_cases j <;> simp [B]
     rw [zeros, zeros, eqA, eqB]
     decide
-  have hr := h 2 (by decide) 0 1 (by norm_num) A B
+  have hr := h 2 two_pos 0 1 (by norm_num) A B
     (by intro i j; fin_cases i <;> fin_cases j <;> norm_num [A, Set.mem_Icc])
     (by intro i j; fin_cases i <;> fin_cases j <;> norm_num [B, Set.mem_Icc]) hz
   have hb : (B.map Complex.ofReal)^2 = 0 := by

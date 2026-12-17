@@ -1,141 +1,99 @@
 import OMAStatements.S_mo_235978
 import Mathlib
+open OMA.S_mo_235978 in
 theorem OMA.solution : type_of% @OMA.S_mo_235978.main := by
   intro S _ _ P
-  have h_bound : ∀ Z : Finset S, P.f Z ≤ 2 * (Z.card : ℤ) := by
-    intro Z
-    induction Z using Finset.induction_on with
-    | empty => simp [P.empty]
-    | @insert x Z hx ih =>
-      have h_inter : Z ∩ {x} = ∅ := by
-        ext z
-        by_cases hz : z = x
-        · subst z
-          simp [hx]
-        · simp [hz]
-      have hs := P.submod Z {x}
-      rw [Finset.union_singleton, h_inter, P.empty, add_zero] at hs
-      have hx2 := P.singleton x
-      have hc : ((insert x Z).card : ℤ) = (Z.card : ℤ) + 1 := by
-        simp [hx]
-      rw [hc]
+  have hnn : ∀ A, 0 ≤ P.f A := fun A => P.empty ▸ P.mono ∅ A (Finset.empty_subset A)
+  have hsub : ∀ A B, P.f (A ∪ B) ≤ P.f A + P.f B := fun A B => by
+    have := P.submod A B
+    have := hnn (A ∩ B)
+    linarith
+  have hcard : ∀ B : Finset S, P.f B ≤ 2 * (B.card : ℤ) := by
+    intro B
+    induction B using Finset.induction_on with
+    | empty => rw [P.empty]; simp
+    | insert a B ha ih =>
+      rw [Finset.card_insert_of_notMem ha, Finset.insert_eq]
+      have := hsub {a} B
+      have := P.singleton a
+      push_cast
       linarith
-  have h_empty : OMA.S_mo_235978.dualFun P ∅ = 0 := by
-    simp [OMA.S_mo_235978.dualFun]
-  have h_mono : ∀ X Y : Finset S, X ⊆ Y →
-      OMA.S_mo_235978.dualFun P X ≤ OMA.S_mo_235978.dualFun P Y := by
-    intro X Y hXY
-    have h_union : (Finset.univ \ Y) ∪ (Y \ X) = Finset.univ \ X := by
-      ext z
-      simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_univ,
-        true_and]
-      constructor
-      · rintro (hzY | ⟨_, hzX⟩)
-        · exact fun hzX => hzY (hXY hzX)
-        · exact hzX
-      · intro hzX
-        by_cases hzY : z ∈ Y
-        · exact Or.inr ⟨hzY, hzX⟩
-        · exact Or.inl hzY
-    have h_inter : (Finset.univ \ Y) ∩ (Y \ X) = ∅ := by
-      ext z
-      by_cases hz : z ∈ Y <;> simp [hz]
-    have hs := P.submod (Finset.univ \ Y) (Y \ X)
-    rw [h_union, h_inter, P.empty, add_zero] at hs
-    have hb := h_bound (Y \ X)
-    have hcard_le : X.card ≤ Y.card := Finset.card_le_card hXY
-    have hcard : ((Y \ X).card : ℤ) =
-        (Y.card : ℤ) - (X.card : ℤ) := by
-      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hXY,
-        Nat.cast_sub hcard_le]
-    dsimp [OMA.S_mo_235978.dualFun]
-    linarith
-  have h_submod : ∀ X Y : Finset S,
-      OMA.S_mo_235978.dualFun P (X ∪ Y) +
-          OMA.S_mo_235978.dualFun P (X ∩ Y) ≤
-        OMA.S_mo_235978.dualFun P X + OMA.S_mo_235978.dualFun P Y := by
-    intro X Y
-    have h_union : Finset.univ \ (X ∪ Y) =
-        (Finset.univ \ X) ∩ (Finset.univ \ Y) := by
-      ext z
-      by_cases hzX : z ∈ X <;>
-        by_cases hzY : z ∈ Y <;>
-        simp [hzX, hzY]
-    have h_inter : Finset.univ \ (X ∩ Y) =
-        (Finset.univ \ X) ∪ (Finset.univ \ Y) := by
-      ext z
-      by_cases hzX : z ∈ X <;>
-        by_cases hzY : z ∈ Y <;>
-        simp [hzX, hzY]
-    have hc : ((X ∪ Y).card : ℤ) + ((X ∩ Y).card : ℤ) =
-        (X.card : ℤ) + (Y.card : ℤ) := by
-      exact_mod_cast Finset.card_union_add_card_inter X Y
-    dsimp [OMA.S_mo_235978.dualFun]
-    rw [h_union, h_inter]
-    have hs := P.submod (Finset.univ \ X) (Finset.univ \ Y)
-    linarith
-  have h_singleton : ∀ x : S, OMA.S_mo_235978.dualFun P {x} ≤ 2 := by
-    intro x
-    have hf : P.f (Finset.univ \ {x}) ≤ P.f Finset.univ :=
-      P.mono _ _ Finset.sdiff_subset
-    simp only [OMA.S_mo_235978.dualFun, Finset.card_singleton, Nat.cast_one]
-    linarith
-  have h_match : ∀ X : Finset S,
-      OMA.S_mo_235978.IsMatching (OMA.S_mo_235978.dualFun P) X ↔
-        OMA.S_mo_235978.IsSpanning P.f (Finset.univ \ X) := by
+  have hdual : ∀ X, dualFun P X = 2 * (X.card : ℤ) - P.f Finset.univ + P.f (Finset.univ \ X) :=
+    fun X => rfl
+  have hcompl : ∀ X : Finset S, Finset.univ \ (Finset.univ \ X) = X := fun X => by simp
+  have hcs : ∀ X : Finset S, ((Finset.univ \ X).card : ℤ) + X.card = ((Finset.univ : Finset S).card : ℤ) := by
     intro X
-    simp only [OMA.S_mo_235978.IsMatching, OMA.S_mo_235978.IsSpanning,
-      OMA.S_mo_235978.dualFun]
-    constructor <;> intro h <;> linarith
-  have h_span : ∀ X : Finset S,
-      OMA.S_mo_235978.IsSpanning (OMA.S_mo_235978.dualFun P) X ↔
-        OMA.S_mo_235978.IsMatching P.f (Finset.univ \ X) := by
+    exact_mod_cast Finset.card_sdiff_add_card_eq_card (Finset.subset_univ X)
+  have h5 : ∀ X : Finset S, IsMatching (dualFun P) X ↔ IsSpanning (P.f) (Finset.univ \ X) := by
     intro X
-    have hle : X.card ≤ (Finset.univ : Finset S).card :=
-      Finset.card_le_card (Finset.subset_univ X)
-    have hc : ((Finset.univ \ X).card : ℤ) =
-        ((Finset.univ : Finset S).card : ℤ) - (X.card : ℤ) := by
-      rw [Finset.card_sdiff, Finset.inter_univ, Nat.cast_sub hle]
-    simp only [OMA.S_mo_235978.IsSpanning, OMA.S_mo_235978.IsMatching,
-      OMA.S_mo_235978.dualFun, Finset.sdiff_self, P.empty, add_zero]
-    rw [hc]
+    unfold IsMatching IsSpanning
+    rw [hdual]
     constructor <;> intro h <;> linarith
-  have h_weight : ∀ (w : S → ℤ) (X : Finset S),
-      OMA.S_mo_235978.weight w (Finset.univ \ X) =
-        OMA.S_mo_235978.weight w Finset.univ -
-          OMA.S_mo_235978.weight w X := by
+  have h6 : ∀ X : Finset S, IsSpanning (dualFun P) X ↔ IsMatching (P.f) (Finset.univ \ X) := by
+    intro X
+    unfold IsMatching IsSpanning
+    rw [hdual, hdual, Finset.sdiff_self, P.empty]
+    have := hcs X
+    constructor <;> intro h <;> linarith
+  have h7 : ∀ (w : S → ℤ) (X : Finset S),
+      weight w (Finset.univ \ X) = weight w Finset.univ - weight w X := by
     intro w X
-    have h := Finset.sum_sdiff (f := w) (Finset.subset_univ X)
-    simp only [OMA.S_mo_235978.weight]
+    unfold weight
+    have := Finset.sum_sdiff (s₁ := X) (s₂ := Finset.univ) (f := w) (Finset.subset_univ X)
     linarith
-  refine ⟨h_empty, h_mono, h_submod, h_singleton, h_match, h_span, h_weight, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, h5, h6, h7, ?_, ?_⟩
+  · rw [hdual, Finset.sdiff_empty]
+    simp
+  · intro X Y hXY
+    rw [hdual, hdual]
+    have hU : Finset.univ \ X = (Finset.univ \ Y) ∪ (Y \ X) := by
+      ext a
+      simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_union]
+      constructor
+      · intro ha
+        by_cases hy : a ∈ Y
+        · exact Or.inr ⟨hy, ha⟩
+        · exact Or.inl hy
+      · rintro (h | ⟨_, h⟩)
+        · exact fun hx => h (hXY hx)
+        · exact h
+    have h1 := hsub (Finset.univ \ Y) (Y \ X)
+    have h2 := hcard (Y \ X)
+    have h3 : ((Y \ X).card : ℤ) + X.card = Y.card := by
+      exact_mod_cast Finset.card_sdiff_add_card_eq_card hXY
+    rw [← hU] at h1
+    linarith
+  · intro X Y
+    rw [hdual, hdual, hdual, hdual]
+    have e1 : Finset.univ \ (X ∪ Y) = (Finset.univ \ X) ∩ (Finset.univ \ Y) := by
+      ext a; simp
+    have e2 : Finset.univ \ (X ∩ Y) = (Finset.univ \ X) ∪ (Finset.univ \ Y) := by
+      ext a; simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_inter, Finset.mem_union]; tauto
+    have hc : ((X ∪ Y).card : ℤ) + (X ∩ Y).card = X.card + Y.card := by
+      exact_mod_cast Finset.card_union_add_card_inter X Y
+    rw [e1, e2]
+    have := P.submod (Finset.univ \ X) (Finset.univ \ Y)
+    linarith
+  · intro x
+    rw [hdual, Finset.card_singleton]
+    have := P.mono (Finset.univ \ {x}) Finset.univ (Finset.subset_univ _)
+    push_cast
+    linarith
   · intro w t
     constructor
-    · rintro ⟨X, hX, hwX⟩
-      have hcomp : Finset.univ \ (Finset.univ \ X) = X := by
-        ext z
-        simp
+    · rintro ⟨X, hX, hw⟩
       refine ⟨Finset.univ \ X, ?_, ?_⟩
-      · apply (h_span (Finset.univ \ X)).2
-        rw [hcomp]
-        exact hX
-      · rw [h_weight w X, hwX]
-    · rintro ⟨Y, hY, hwY⟩
-      refine ⟨Finset.univ \ Y, (h_span Y).1 hY, ?_⟩
-      have hw := h_weight w Y
-      linarith
+      · rw [h6, hcompl]; exact hX
+      · rw [h7, hw]
+    · rintro ⟨Y, hY, hw⟩
+      refine ⟨Finset.univ \ Y, (h6 Y).mp hY, ?_⟩
+      rw [h7, hw]; ring
   · intro w t
     constructor
-    · rintro ⟨X, hX, hwX⟩
-      have hcomp : Finset.univ \ (Finset.univ \ X) = X := by
-        ext z
-        simp
+    · rintro ⟨X, hX, hw⟩
       refine ⟨Finset.univ \ X, ?_, ?_⟩
-      · apply (h_match (Finset.univ \ X)).2
-        rw [hcomp]
-        exact hX
-      · rw [h_weight w X, hwX]
-    · rintro ⟨Y, hY, hwY⟩
-      refine ⟨Finset.univ \ Y, (h_match Y).1 hY, ?_⟩
-      have hw := h_weight w Y
-      linarith
+      · rw [h5, hcompl]; exact hX
+      · rw [h7, hw]
+    · rintro ⟨Y, hY, hw⟩
+      refine ⟨Finset.univ \ Y, (h5 Y).mp hY, ?_⟩
+      rw [h7, hw]; ring

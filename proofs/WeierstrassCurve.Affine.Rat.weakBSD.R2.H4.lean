@@ -1,621 +1,257 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R2
-import Mathlib
+import Mathlib.NumberTheory.LSeries.Injectivity
+import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 
 /-!
-The pointwise completion in this step vanishes at every nonpositive integer
-under Lean's convention for Gamma. Reflection then forces the elliptic
-L-series to vanish at every integer at least two, contradicting its limit 1.
-The implication therefore holds for a reason independent of the asserted tail moments.
+# Vacuousness of the completed L-function hypothesis in `weakBSD.R2`
 
-The contradiction proof comes from the sibling R2.H2 submission in PR 121375.
-
-The local coefficient estimates are adapted from @yhay81's merged proof
-proofs/HasseWeil.exists_hasAnalyticContinuation_rat.R1.H1.lean (Apache-2.0).
+Because `Complex.Gamma (-n) = 0` for all `n : ℕ`, the total-function completion identity and
+weight-2 functional equation force `L (n + 2) = 0` for all `n : ℕ`. On the other hand, bounding
+each local Euler factor of `E.LFunction` by `n ^ 5` gives `E.LFunction 1 = 1` and absolute
+convergence for `re s > 6`, whence `E.LSeries (n + 2) → 1`, contradiction.
 -/
 
-namespace BSDCrude
+open ArithmeticFunction Complex Filter IsDedekindDomain NumberField Polynomial PowerSeries
 
-open Polynomial Finset BigOperators
-open scoped Classical
+namespace OMA_R2_Contra
 
-/- ### Part 1: Coefficient bounds for `PowerSeries.invOfUnit` -/
-
-private lemma coeff_invOfUnit_one (k : ℕ) :
-    |((PowerSeries.coeff k (PowerSeries.invOfUnit (1 : PowerSeries ℤ) 1) : ℤ) : ℝ)| ≤ 1 := by
-  have hmul : (1 : PowerSeries ℤ) * PowerSeries.invOfUnit (1 : PowerSeries ℤ) 1 = 1 :=
-    PowerSeries.mul_invOfUnit (1 : PowerSeries ℤ) 1 (by simp)
-  rw [one_mul] at hmul
-  rw [hmul]
-  cases k with
-  | zero => simp
-  | succ m => simp
-
-private lemma coeff_invOfUnit_one_sub_X (k : ℕ) :
-    PowerSeries.coeff k (PowerSeries.invOfUnit (1 - PowerSeries.X : PowerSeries ℤ) 1) = 1 := by
-  set g := PowerSeries.invOfUnit (1 - PowerSeries.X : PowerSeries ℤ) 1
-  have hmul : (1 - PowerSeries.X : PowerSeries ℤ) * g = 1 :=
-    PowerSeries.mul_invOfUnit _ 1 (by simp)
-  induction k with
-  | zero =>
-    rw [PowerSeries.coeff_zero_eq_constantCoeff]
-    exact PowerSeries.constantCoeff_invOfUnit _ 1
-  | succ m ih =>
-    have hc := congrArg (PowerSeries.coeff (m + 1)) hmul
-    rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_one] at hc
-    simp only [Nat.succ_ne_zero, ↓reduceIte] at hc
-    omega
-
-private lemma coeff_invOfUnit_one_add_X (k : ℕ) :
-    PowerSeries.coeff k (PowerSeries.invOfUnit (1 + PowerSeries.X : PowerSeries ℤ) 1) = (-1 : ℤ) ^ k := by
-  set g := PowerSeries.invOfUnit (1 + PowerSeries.X : PowerSeries ℤ) 1
-  have hmul : (1 + PowerSeries.X : PowerSeries ℤ) * g = 1 :=
-    PowerSeries.mul_invOfUnit _ 1 (by simp)
-  induction k with
-  | zero =>
-    rw [PowerSeries.coeff_zero_eq_constantCoeff]
-    exact PowerSeries.constantCoeff_invOfUnit _ 1
-  | succ m ih =>
-    have hc := congrArg (PowerSeries.coeff (m + 1)) hmul
-    rw [add_mul, one_mul, map_add, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_one] at hc
-    simp only [Nat.succ_ne_zero, ↓reduceIte] at hc
-    rw [ih] at hc
-    rw [pow_succ]
-    linarith
-
-private lemma coeff_invOfUnit_quad_rec (a q : ℤ) :
-    let φ : PowerSeries ℤ := ((1 - C a * X + C q * X ^ 2 : ℤ[X]) : PowerSeries ℤ)
-    let g := PowerSeries.invOfUnit φ 1
-    PowerSeries.coeff 0 g = 1 ∧
-    PowerSeries.coeff 1 g = a ∧
-    ∀ k : ℕ, PowerSeries.coeff (k + 2) g =
-      a * PowerSeries.coeff (k + 1) g - q * PowerSeries.coeff k g := by
-  intro φ g
-  have hφ : φ = 1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C q * PowerSeries.X ^ 2 := by
-    dsimp only [φ]
-    rw [Polynomial.coe_add, Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_mul,
-      Polynomial.coe_pow, Polynomial.coe_C, Polynomial.coe_C]
-    simp
-  have hconst : PowerSeries.constantCoeff φ = 1 := by
-    rw [hφ]; simp
-  have hmul : φ * g = 1 := PowerSeries.mul_invOfUnit φ 1 hconst
-  have hg0 : PowerSeries.coeff 0 g = 1 := by
-    rw [PowerSeries.coeff_zero_eq_constantCoeff]
-    exact PowerSeries.constantCoeff_invOfUnit φ 1
-  have hX2 : ∀ n : ℕ, PowerSeries.coeff (n + 2) (PowerSeries.X ^ 2 * g) = PowerSeries.coeff n g := by
-    intro n
-    rw [pow_two, mul_assoc, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul]
-  have hX2_1 : PowerSeries.coeff 1 (PowerSeries.X ^ 2 * g) = 0 := by
-    rw [pow_two, mul_assoc, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_zero_X_mul]
-  have hg1 : PowerSeries.coeff 1 g = a := by
-    have hc := congrArg (PowerSeries.coeff 1) hmul
-    rw [hφ, add_mul, sub_mul, one_mul, mul_assoc, mul_assoc, map_add, map_sub,
-      PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul, hX2_1,
-      PowerSeries.coeff_one] at hc
-    simp only [Nat.one_ne_zero, ↓reduceIte, mul_zero, add_zero, hg0, mul_one] at hc
-    omega
-  refine ⟨hg0, hg1, fun k => ?_⟩
-  have hc := congrArg (PowerSeries.coeff (k + 2)) hmul
-  rw [hφ, add_mul, sub_mul, one_mul, mul_assoc, mul_assoc, map_add, map_sub,
-    PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul, hX2 k,
-    PowerSeries.coeff_one] at hc
-  simp only [show k + 2 ≠ 0 by omega, ↓reduceIte] at hc
-  linarith
-
-private lemma quad_seq_eq_sum_roots {u : ℕ → ℤ} {a q : ℤ} {α β : ℂ}
-    (hu0 : u 0 = 1) (hu1 : u 1 = a) (hrec : ∀ k, u (k + 2) = a * u (k + 1) - q * u k)
-    (hsum : α + β = (a : ℂ)) (hprod : α * β = (q : ℂ)) :
-    ∀ k : ℕ, (u k : ℂ) = ∑ j ∈ Finset.range (k + 1), α ^ j * β ^ (k - j) := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | h n ih =>
-    match n with
-    | 0 => simp [hu0]
-    | 1 =>
-      rw [hu1, Finset.sum_range_succ, Finset.sum_range_one]
-      simp [← hsum, add_comm]
-    | m + 2 =>
-      have hm1 := ih (m + 1) (by omega)
-      have hm0 := ih m (by omega)
-      have hcast : (u (m + 2) : ℂ) = (a : ℂ) * (u (m + 1) : ℂ) - (q : ℂ) * (u m : ℂ) := by
-        exact_mod_cast hrec m
-      rw [hcast, hm1, hm0, ← hsum, ← hprod]
-      have h1 : α * ∑ j ∈ Finset.range (m + 2), α ^ j * β ^ (m + 1 - j) =
-          ∑ j ∈ Finset.range (m + 2), α ^ (j + 1) * β ^ (m + 1 - j) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [pow_succ]; ring
-      have h2 : β * ∑ j ∈ Finset.range (m + 2), α ^ j * β ^ (m + 1 - j) =
-          β ^ (m + 2) + α * β * ∑ j ∈ Finset.range (m + 1), α ^ j * β ^ (m - j) := by
-        rw [Finset.sum_range_succ', mul_add, Finset.mul_sum]
-        simp only [pow_zero, one_mul, Nat.sub_zero]
-        rw [add_comm]
-        congr 1
-        · rw [pow_succ]; ring
-        · rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j hj => ?_
-          have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-          have hsub : m + 1 - (j + 1) = m - j := by omega
-          rw [hsub, pow_succ]; ring
-      have h3 : ∑ j ∈ Finset.range (m + 3), α ^ j * β ^ (m + 2 - j) =
-          β ^ (m + 2) + ∑ j ∈ Finset.range (m + 2), α ^ (j + 1) * β ^ (m + 1 - j) := by
-        rw [Finset.sum_range_succ']
-        simp only [pow_zero, one_mul, Nat.sub_zero]
-        rw [add_comm]
-        congr 1
-        refine Finset.sum_congr rfl fun j _ => ?_
-        have hsub : m + 2 - (j + 1) = m + 1 - j := by omega
-        rw [hsub]
-      rw [add_mul, h1, h2, h3]
-      ring
-
-private lemma quad_seq_bound_trivial {u : ℕ → ℤ} {a : ℤ} {p : ℕ}
-    (hp : 1 ≤ p) (ha : |a| ≤ (p : ℤ))
-    (hu0 : u 0 = 1) (hu1 : u 1 = a) (hrec : ∀ k, u (k + 2) = a * u (k + 1) - (p : ℤ) * u k)
-    (k : ℕ) :
-    |(u k : ℝ)| ≤ ((k + 1 : ℕ) : ℝ) * (p : ℝ) ^ k := by
-  have hpR : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp
-  have haR : |(a : ℝ)| ≤ (p : ℝ) := by exact_mod_cast ha
-  have hex : ∃ α β : ℂ, α + β = (a : ℂ) ∧ α * β = ((p : ℤ) : ℂ) ∧
-      ‖α‖ ≤ (p : ℝ) ∧ ‖β‖ ≤ (p : ℝ) := by
-    by_cases hdisc : (a : ℝ) ^ 2 ≤ 4 * (p : ℝ)
-    · let d : ℝ := Real.sqrt (4 * (p : ℝ) - (a : ℝ) ^ 2)
-      have hd_sq : d ^ 2 = 4 * (p : ℝ) - (a : ℝ) ^ 2 := Real.sq_sqrt (by linarith)
-      let α : ℂ := ((a : ℝ) / 2 : ℝ) + Complex.I * ((d / 2 : ℝ) : ℂ)
-      let β : ℂ := ((a : ℝ) / 2 : ℝ) - Complex.I * ((d / 2 : ℝ) : ℂ)
-      have hα_re : α.re = (a : ℝ) / 2 := by simp [α]
-      have hα_im : α.im = d / 2 := by simp [α]
-      have hβ_re : β.re = (a : ℝ) / 2 := by simp [β]
-      have hβ_im : β.im = -(d / 2) := by simp [β]
-      have hnorm_sq : ‖α‖ ^ 2 = (p : ℝ) := by
-        rw [Complex.sq_norm, Complex.normSq_apply, hα_re, hα_im]
-        nlinarith [hd_sq]
-      have hnorm_sqβ : ‖β‖ ^ 2 = (p : ℝ) := by
-        rw [Complex.sq_norm, Complex.normSq_apply, hβ_re, hβ_im]
-        nlinarith [hd_sq]
-      have hα_le : ‖α‖ ≤ (p : ℝ) := by
-        nlinarith [norm_nonneg α, hnorm_sq, hpR]
-      have hβ_le : ‖β‖ ≤ (p : ℝ) := by
-        nlinarith [norm_nonneg β, hnorm_sqβ, hpR]
-      refine ⟨α, β, ?_, ?_, hα_le, hβ_le⟩
-      · apply Complex.ext <;> simp [hα_re, hβ_re, hα_im, hβ_im]
-      · apply Complex.ext
-        · simp only [Complex.mul_re, hα_re, hβ_re, hα_im, hβ_im, Int.cast_natCast,
-            Complex.natCast_re]
-          nlinarith [hd_sq]
-        · simp only [Complex.mul_im, hα_re, hβ_re, hα_im, hβ_im, Complex.intCast_im]
-          ring
-    · push Not at hdisc
-      let d : ℝ := Real.sqrt ((a : ℝ) ^ 2 - 4 * (p : ℝ))
-      have hd_nn : 0 ≤ d := Real.sqrt_nonneg _
-      have hd_sq : d ^ 2 = (a : ℝ) ^ 2 - 4 * (p : ℝ) := Real.sq_sqrt (by linarith)
-      have hd_le : d ≤ |(a : ℝ)| := by
-        have hsq : d ^ 2 ≤ |(a : ℝ)| ^ 2 := by
-          rw [sq_abs, hd_sq]; linarith
-        nlinarith [abs_nonneg (a : ℝ)]
-      let αR : ℝ := ((a : ℝ) + d) / 2
-      let βR : ℝ := ((a : ℝ) - d) / 2
-      have hαR : |αR| ≤ (p : ℝ) := by
-        have h1 : |αR| ≤ (|(a : ℝ)| + |d|) / 2 := by
-          dsimp [αR]
-          rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-          exact div_le_div_of_nonneg_right (abs_add_le _ _) (by norm_num)
-        rw [abs_of_nonneg hd_nn] at h1
-        linarith
-      have hβR : |βR| ≤ (p : ℝ) := by
-        have h1 : |βR| ≤ (|(a : ℝ)| + |d|) / 2 := by
-          dsimp [βR]
-          rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-          exact div_le_div_of_nonneg_right (abs_sub _ _) (by norm_num)
-        rw [abs_of_nonneg hd_nn] at h1
-        linarith
-      refine ⟨(αR : ℂ), (βR : ℂ), ?_, ?_, ?_, ?_⟩
-      · apply Complex.ext
-        · simp [αR, βR]; ring
-        · simp
-      · apply Complex.ext
-        · simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Int.cast_natCast,
-            Complex.natCast_re, mul_zero, sub_zero]
-          dsimp [αR, βR]; nlinarith [hd_sq]
-        · simp
-      · simpa [Complex.norm_real] using hαR
-      · simpa [Complex.norm_real] using hβR
-  obtain ⟨α, β, hsum, hprod, hα, hβ⟩ := hex
-  have hformula := quad_seq_eq_sum_roots hu0 hu1 hrec hsum hprod k
-  have hnorm_eq : |(u k : ℝ)| = ‖(u k : ℂ)‖ := by
-    rw [Complex.norm_intCast]
-  rw [hnorm_eq, hformula]
-  calc
-    ‖∑ j ∈ Finset.range (k + 1), α ^ j * β ^ (k - j)‖
-        ≤ ∑ j ∈ Finset.range (k + 1), ‖α ^ j * β ^ (k - j)‖ := norm_sum_le _ _
-    _ ≤ ∑ _j ∈ Finset.range (k + 1), (p : ℝ) ^ k := by
-          refine Finset.sum_le_sum fun j hj => ?_
-          have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-          rw [norm_mul, norm_pow, norm_pow]
-          calc
-            ‖α‖ ^ j * ‖β‖ ^ (k - j)
-                ≤ (p : ℝ) ^ j * (p : ℝ) ^ (k - j) :=
-                  mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) hα j)
-                    (pow_le_pow_left₀ (norm_nonneg _) hβ (k - j))
-                    (pow_nonneg (norm_nonneg _) _) (pow_nonneg (by linarith) _)
-            _ = (p : ℝ) ^ (j + (k - j)) := (pow_add _ _ _).symm
-            _ = (p : ℝ) ^ k := by rw [Nat.add_sub_cancel' hjk]
-    _ = ((k + 1 : ℕ) : ℝ) * (p : ℝ) ^ k := by simp
-
-/- ### Part 2: Trivial point-count bound on `WeierstrassCurve.Affine.Point` -/
-
-private lemma card_equation_fiber_le_two {κ : Type*} [Field κ] [Fintype κ] [DecidableEq κ]
-    (W : WeierstrassCurve κ) (x : κ) :
-    (Finset.univ.filter (fun y : κ => W.toAffine.Equation x y)).card ≤ 2 := by
-  let S : Finset κ := Finset.univ.filter (fun y : κ => W.toAffine.Equation x y)
-  by_cases hne : S.Nonempty
-  · obtain ⟨y₀, hy₀⟩ := hne
-    have heq₀ : y₀ ^ 2 + W.a₁ * x * y₀ + W.a₃ * y₀ =
-        x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆ :=
-      (W.toAffine.equation_iff x y₀).mp (Finset.mem_filter.mp hy₀).2
-    have hsub : S ⊆ {y₀, -y₀ - W.a₁ * x - W.a₃} := by
-      intro y hy
-      have heq : y ^ 2 + W.a₁ * x * y + W.a₃ * y =
-          x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆ :=
-        (W.toAffine.equation_iff x y).mp (Finset.mem_filter.mp hy).2
-      have hprod : (y - y₀) * (y + y₀ + W.a₁ * x + W.a₃) = 0 := by
-        linear_combination heq - heq₀
-      rcases mul_eq_zero.mp hprod with h1 | h2
-      · exact Finset.mem_insert.mpr (Or.inl (sub_eq_zero.mp h1))
-      · exact Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr (by linear_combination h2)))
-    calc S.card ≤ ({y₀, -y₀ - W.a₁ * x - W.a₃} : Finset κ).card := Finset.card_le_card hsub
-      _ ≤ 2 := Finset.card_le_two
-  · change S.card ≤ 2
-    rw [Finset.not_nonempty_iff_eq_empty.mp hne]; simp
-
-private lemma card_point_eq_one_add {κ : Type*} [Field κ] [Fintype κ] [DecidableEq κ]
-    (W : WeierstrassCurve κ) :
-    Nat.card W.toAffine.Point =
-      1 + (Finset.univ.filter (fun xy : κ × κ => W.toAffine.Nonsingular xy.1 xy.2)).card := by
-  classical
-  have heq : Nat.card W.toAffine.Point =
-      Nat.card (Option {xy : κ × κ // W.toAffine.Nonsingular xy.1 xy.2}) :=
-    Nat.card_congr W.toAffine.nonsingularPointEquiv
-  rw [heq, Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_subtype]
-  omega
-
-private lemma trivial_trace_bound {κ : Type*} [Field κ] [Fintype κ] [DecidableEq κ]
-    (W : WeierstrassCurve κ) :
-    |(Fintype.card κ : ℤ) + 1 - (Nat.card W.toAffine.Point : ℤ)| ≤ (Fintype.card κ : ℤ) := by
-  classical
-  rw [card_point_eq_one_add W]
-  have hsub : (Finset.univ.filter (fun xy : κ × κ => W.toAffine.Nonsingular xy.1 xy.2)) ⊆
-      (Finset.univ.filter (fun xy : κ × κ => W.toAffine.Equation xy.1 xy.2)) := by
-    intro xy hxy
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hxy).2.1⟩
-  have hle_eq : (Finset.univ.filter (fun xy : κ × κ => W.toAffine.Equation xy.1 xy.2)).card ≤
-      2 * Fintype.card κ := by
-    have hcard_eq : (Finset.univ.filter (fun xy : κ × κ => W.toAffine.Equation xy.1 xy.2)).card =
-        ∑ x : κ, (Finset.univ.filter (fun y : κ => W.toAffine.Equation x y)).card := by
-      rw [← Finset.card_sigma]
-      refine Finset.card_bij (fun xy _ => ⟨xy.1, xy.2⟩) ?_ ?_ ?_
-      · intro xy hxy
-        exact Finset.mem_sigma.mpr ⟨Finset.mem_univ _,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hxy).2⟩⟩
-      · intro a _ b _ h
-        cases a; cases b; simp only [Sigma.mk.injEq, heq_eq_eq] at h
-        exact Prod.ext h.1 h.2
-      · intro s hs
-        refine ⟨(s.1, s.2), ?_, rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          (Finset.mem_filter.mp (Finset.mem_sigma.mp hs).2).2⟩
-    rw [hcard_eq]
-    calc ∑ x : κ, (Finset.univ.filter (fun y : κ => W.toAffine.Equation x y)).card
-        ≤ ∑ _x : κ, 2 := Finset.sum_le_sum fun x _ => card_equation_fiber_le_two W x
-      _ = 2 * Fintype.card κ := by simp [mul_comm]
-  have hns_le : (Finset.univ.filter (fun xy : κ × κ => W.toAffine.Nonsingular xy.1 xy.2)).card ≤
-      2 * Fintype.card κ := (Finset.card_le_card hsub).trans hle_eq
-  rw [abs_le]
-  omega
-
-open NumberField IsDedekindDomain in
-private lemma residueField_card_eq_prime (v : HeightOneSpectrum (𝓞 ℚ)) :
+private lemma card_res (v : HeightOneSpectrum (𝓞 ℚ)) :
     Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) =
       (Rat.HeightOneSpectrum.primesEquiv v : ℕ) := by
-  let p : Nat.Primes := Rat.HeightOneSpectrum.primesEquiv v
-  let : Fact (p : ℕ).Prime := ⟨p.2⟩
-  let e₁ : v.adicCompletionIntegers ℚ ≃+* ℤ_[p] :=
-    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toRingEquiv
-  let e : IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ) ≃+* ZMod p :=
-    (IsLocalRing.ResidueField.mapEquiv e₁).trans PadicInt.residueField
-  rw [Nat.card_congr e.toEquiv, Nat.card_zmod]
+  have : Fact (Rat.HeightOneSpectrum.primesEquiv v : ℕ).Prime :=
+    ⟨(Rat.HeightOneSpectrum.primesEquiv v).2⟩
+  exact (Nat.card_congr ((IsLocalRing.ResidueField.mapEquiv
+    (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toRingEquiv).trans
+    PadicInt.residueField).toEquiv).trans (by simp)
 
-open NumberField IsDedekindDomain in
-private lemma localPowerSeries_coeff_bounds (E : WeierstrassCurve ℚ)
-    (v : HeightOneSpectrum (𝓞 ℚ)) :
-    let p : ℕ := (Rat.HeightOneSpectrum.primesEquiv v : ℕ)
-    let g : PowerSeries ℤ :=
-      (E.baseChange (v.adicCompletion ℚ)).localPowerSeries (v.adicCompletionIntegers ℚ)
-    (∀ k : ℕ, |((PowerSeries.coeff k g : ℤ) : ℝ)| ≤ ((k + 1 : ℕ) : ℝ) * (p : ℝ) ^ k) := by
-  classical
-  intro p g
-  have hp : p.Prime := (Rat.HeightOneSpectrum.primesEquiv v).2
-  have hp1 : 1 ≤ p := hp.one_le
-  have hpR1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp1
-  let R := v.adicCompletionIntegers ℚ
-  let K := v.adicCompletion ℚ
-  let κ := IsLocalRing.ResidueField R
-  have hcard_nat : Nat.card κ = p := residueField_card_eq_prime v
-  have hfin : Finite κ := Nat.finite_of_card_ne_zero (hcard_nat.symm ▸ hp.ne_zero)
-  let : Fintype κ := Fintype.ofFinite κ
-  have hcard_fin : Fintype.card κ = p := by rw [← Nat.card_eq_fintype_card, hcard_nat]
-  have htriv_one : ∀ k : ℕ, (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) * (p : ℝ) ^ k := by
+private lemma inv_poly_bound {a b : ℤ} {M : ℝ} (hM : 1 ≤ M)
+    (ha : |(a : ℝ)| ≤ M) (hb : |(b : ℝ)| ≤ M) :
+    let p : Polynomial ℤ := 1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2
+    ∀ k : ℕ, |((PowerSeries.coeff k (PowerSeries.invOfUnit (p : PowerSeries ℤ) 1) : ℤ) : ℝ)| ≤ (2 * M) ^ k := by
+  intro p
+  set g : PowerSeries ℤ := PowerSeries.invOfUnit (p : PowerSeries ℤ) 1
+  have hp : (p : PowerSeries ℤ) = 1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C b * PowerSeries.X ^ 2 := by
+    simp only [p, Polynomial.coe_add, Polynomial.coe_sub, Polynomial.coe_one, Polynomial.coe_mul,
+      Polynomial.coe_pow, Polynomial.coe_X, Polynomial.coe_C]
+  have h1 : g * (p : PowerSeries ℤ) = 1 := invOfUnit_mul _ 1 (by simp [hp])
+  have hg : g = 1 + PowerSeries.C a * (PowerSeries.X * g) - PowerSeries.C b * (PowerSeries.X ^ 2 * g) := by
+    rw [hp] at h1; linear_combination h1
+  have h0 : PowerSeries.coeff 0 g = 1 := by
+    rw [coeff_zero_eq_constantCoeff]; exact constantCoeff_invOfUnit _ 1
+  intro k
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    rcases k with _ | _ | k
+    · simp [h0]
+    · have h1' := congr_arg (PowerSeries.coeff 1) hg
+      simp only [map_sub, map_add, PowerSeries.coeff_one, one_ne_zero, ↓reduceIte, zero_add,
+        PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_X_pow_mul',
+        show ¬(2 ≤ 1) by omega, mul_zero, sub_zero, h0, mul_one] at h1'
+      rw [h1', pow_one]; linarith
+    · have hk := congr_arg (PowerSeries.coeff (k + 2)) hg
+      simp only [map_sub, map_add, PowerSeries.coeff_one, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero,
+        and_false, ↓reduceIte, zero_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
+        PowerSeries.coeff_X_pow_mul] at hk
+      have hih1 := ih (k + 1) (by omega)
+      have hih0 := ih k (by omega)
+      rw [hk, Int.cast_sub, Int.cast_mul, Int.cast_mul]
+      calc |(a : ℝ) * ((PowerSeries.coeff (k + 1) g : ℤ) : ℝ) -
+              (b : ℝ) * ((PowerSeries.coeff k g : ℤ) : ℝ)|
+          ≤ |(a : ℝ)| * |((PowerSeries.coeff (k + 1) g : ℤ) : ℝ)| +
+              |(b : ℝ)| * |((PowerSeries.coeff k g : ℤ) : ℝ)| := by
+                simpa [abs_mul] using abs_sub ((a : ℝ) * _) ((b : ℝ) * _)
+        _ ≤ M * (2 * M) ^ (k + 1) + M * (2 * M) ^ k := by gcongr
+        _ ≤ (2 * M) ^ (k + 2) := by
+            have e1 : M * (2 * M) ^ (k + 1) + M * (2 * M) ^ k = (2 * M ^ 2 + M) * (2 * M) ^ k := by ring
+            have e2 : (2 * M) ^ (k + 2) = (4 * M ^ 2) * (2 * M) ^ k := by ring
+            rw [e1, e2]; exact mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)
+
+private lemma loc_props (E : WeierstrassCurve ℚ) (v : HeightOneSpectrum (𝓞 ℚ)) :
+    let q := Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))
+    let f := (E.baseChange (v.adicCompletion ℚ)).localEulerFactor (v.adicCompletionIntegers ℚ)
+    f 1 = 1 ∧ (∀ n : ℕ, |(f n : ℝ)| ≤ (n : ℝ) ^ 5) ∧ (∀ n : ℕ, f n ≠ 0 → ∃ k : ℕ, q ^ k = n) := by
+  intro q f
+  have hq_eq : q = (Rat.HeightOneSpectrum.primesEquiv v : ℕ) := card_res v
+  have hq_prime : q.Prime := hq_eq ▸ (Rat.HeightOneSpectrum.primesEquiv v).2
+  have hq2 : 2 ≤ q := hq_prime.two_le
+  have hq1 : 1 < q := hq_prime.one_lt
+  set R := v.adicCompletionIntegers ℚ
+  set W := E.baseChange (v.adicCompletion ℚ)
+  set W' := W.minimal R
+  have hfinκ : Finite (IsLocalRing.ResidueField R) :=
+    Nat.finite_of_card_ne_zero (show q ≠ 0 by omega)
+  have hpt : Nat.card (W'.reduction R).toAffine.Point ≤ q ^ 2 + 1 := by
+    let κ := IsLocalRing.ResidueField R
+    let emb : (W'.reduction R).toAffine.Point → Option (κ × κ) := fun P =>
+      match P with | .zero => none | .some x y _ => some (x, y)
+    have hemb : Function.Injective emb := by
+      rintro (_ | ⟨_, _, _⟩) (_ | ⟨_, _, _⟩) h <;> simp [emb] at h ⊢; exact h
+    let : Fintype κ := Fintype.ofFinite κ
+    simpa [Nat.card_eq_fintype_card, q, κ, sq] using Nat.card_le_card_of_injective emb hemb
+  have hqR : (2 : ℝ) ≤ q := by exact_mod_cast hq2
+  have hM : (1 : ℝ) ≤ 4 * (q : ℝ) ^ 2 := by nlinarith
+  have hps : ∀ k : ℕ, |((PowerSeries.coeff k (W.localPowerSeries R) : ℤ) : ℝ)| ≤ ((q : ℝ) ^ 5) ^ k := by
     intro k
-    have h1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k
-    have h2 : (1 : ℝ) ≤ (p : ℝ) ^ k := one_le_pow₀ hpR1
-    nlinarith
-  have hg_eq : g = PowerSeries.invOfUnit
-      (((E.baseChange K).localPolynomial R : ℤ[X]) : PowerSeries ℤ) 1 := rfl
-  rw [hg_eq]
-  unfold WeierstrassCurve.localPolynomial
-  split_ifs with hgood hsplit hmult
-  · let W' := (E.baseChange K).minimal R
-    let a : ℤ := (p : ℤ) + 1 - (Nat.card (W'.reduction R).toAffine.Point : ℤ)
-    have hq_eq : (Nat.card (IsLocalRing.ResidueField R) : ℤ) = (p : ℤ) := by
-      exact_mod_cast hcard_nat
-    have hpoly_eq : (1 - C ((Nat.card (IsLocalRing.ResidueField R) : ℤ) + 1 -
-        (Nat.card (W'.reduction R).toAffine.Point : ℤ)) * X +
-        C (Nat.card (IsLocalRing.ResidueField R) : ℤ) * X ^ 2 : ℤ[X]) =
-        1 - C a * X + C (p : ℤ) * X ^ 2 := by
-      dsimp only [a]
-      rw [hq_eq]
-    have ha_triv : |a| ≤ (p : ℤ) := by
-      have ht := trivial_trace_bound (W'.reduction R)
-      rw [hcard_fin] at ht
-      exact ht
-    have hrec := coeff_invOfUnit_quad_rec a (p : ℤ)
-    let u : ℕ → ℤ := fun k =>
-      PowerSeries.coeff k (PowerSeries.invOfUnit
-        (((1 - C a * X + C (p : ℤ) * X ^ 2 : ℤ[X]) : PowerSeries ℤ)) 1)
-    rw [hpoly_eq]
-    intro k
-    exact quad_seq_bound_trivial (u := u) hp1 ha_triv hrec.1 hrec.2.1 hrec.2.2 k
-  · intro k
-    have hc : ((PowerSeries.coeff k (PowerSeries.invOfUnit
-        (((1 - X : ℤ[X]) : PowerSeries ℤ)) 1) : ℤ) : ℝ) = 1 := by
-      have hcast : ((1 - X : ℤ[X]) : PowerSeries ℤ) = 1 - PowerSeries.X := by simp
-      rw [hcast, coeff_invOfUnit_one_sub_X]; simp
-    rw [hc, abs_one]
-    exact htriv_one k
-  · intro k
-    have hc : |((PowerSeries.coeff k (PowerSeries.invOfUnit
-        (((1 + X : ℤ[X]) : PowerSeries ℤ)) 1) : ℤ) : ℝ)| = 1 := by
-      have hcast : ((1 + X : ℤ[X]) : PowerSeries ℤ) = 1 + PowerSeries.X := by simp
-      rw [hcast, coeff_invOfUnit_one_add_X]
-      push_cast
-      rw [abs_pow, abs_neg, abs_one, one_pow]
-    rw [hc]
-    exact htriv_one k
-  · intro k
-    have hcast : ((1 : ℤ[X]) : PowerSeries ℤ) = 1 := by simp
-    rw [hcast]
-    exact (coeff_invOfUnit_one k).trans (htriv_one k)
+    have h8 : 2 * (4 * (q : ℝ) ^ 2) ≤ (q : ℝ) ^ 5 := by
+      have hq3 : (8 : ℝ) ≤ (q : ℝ) ^ 3 :=
+        (show (8 : ℝ) = 2 ^ 3 by norm_num).trans_le (pow_le_pow_left₀ (by norm_num) hqR 3)
+      rw [show (q : ℝ) ^ 5 = (q : ℝ) ^ 3 * (q : ℝ) ^ 2 by ring]; nlinarith [sq_nonneg (q : ℝ)]
+    suffices ∃ a b : ℤ, |(a : ℝ)| ≤ 4 * (q : ℝ) ^ 2 ∧ |(b : ℝ)| ≤ 4 * (q : ℝ) ^ 2 ∧
+        W.localPolynomial R = 1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2 by
+      obtain ⟨a, b, ha, hb, hpoly⟩ := this
+      have hbnd := inv_poly_bound hM ha hb k
+      rw [← hpoly] at hbnd
+      exact hbnd.trans (pow_le_pow_left₀ (by positivity) h8 k)
+    dsimp only [WeierstrassCurve.localPolynomial]
+    have h0 : |((0 : ℤ) : ℝ)| ≤ 4 * (q : ℝ) ^ 2 := by simp only [Int.cast_zero, abs_zero]; positivity
+    split_ifs
+    · refine ⟨(q : ℤ) + 1 - Nat.card (W'.reduction R).toAffine.Point, (q : ℤ), ?_, ?_, rfl⟩
+      · rw [abs_le]
+        have hpR : (Nat.card (W'.reduction R).toAffine.Point : ℝ) ≤ (q : ℝ) ^ 2 + 1 := by exact_mod_cast hpt
+        have hp0 : (0 : ℝ) ≤ Nat.card (W'.reduction R).toAffine.Point := Nat.cast_nonneg _
+        push_cast; constructor <;> nlinarith
+      · rw [Int.cast_natCast, abs_of_nonneg (by positivity)]; nlinarith
+    · exact ⟨1, 0, by simpa using hM, h0, by simp⟩
+    · exact ⟨-1, 0, by simpa using hM, h0, by simp⟩
+    · exact ⟨0, 0, h0, h0, by simp⟩
+  refine ⟨?_, ?_, ?_⟩
+  · change ofPowerSeries q (W.localPowerSeries R) 1 = 1
+    rw [ofPowerSeries_apply_one, WeierstrassCurve.localPowerSeries, constantCoeff_invOfUnit]; rfl
+  · intro n
+    change |(ofPowerSeries q (W.localPowerSeries R) n : ℝ)| ≤ (n : ℝ) ^ 5
+    by_cases hn : ∃ k : ℕ, q ^ k = n
+    · obtain ⟨k, rfl⟩ := hn
+      rw [ofPowerSeries_apply_pow hq1]; simpa [← pow_mul, mul_comm 5 k] using hps k
+    · rw [ofPowerSeries_apply hq1, Function.extend_apply' _ _ _ hn, Pi.zero_apply, Int.cast_zero, abs_zero]
+      positivity
+  · intro n hfn
+    by_contra hno; apply hfn
+    change ofPowerSeries q (W.localPowerSeries R) n = 0
+    rw [ofPowerSeries_apply hq1, Function.extend_apply' _ _ _ hno]; rfl
 
-open NumberField IsDedekindDomain in
-lemma LFunction_rat_props (E : WeierstrassCurve ℚ) :
-    E.LFunction.IsMultiplicative ∧
-    (∀ p : ℕ, p.Prime → ∀ k : ℕ,
-      |(E.LFunction (p ^ k) : ℝ)| ≤ ((k + 1 : ℕ) : ℝ) * (p : ℝ) ^ k) := by
+private lemma LFunction_props (E : WeierstrassCurve ℚ) :
+    E.LFunction 1 = 1 ∧ ∀ n : ℕ, |(E.LFunction n : ℝ)| ≤ (n : ℝ) ^ 5 := by
   classical
-  let q : HeightOneSpectrum (𝓞 ℚ) → ℕ := fun v => (Rat.HeightOneSpectrum.primesEquiv v : ℕ)
-  let g : HeightOneSpectrum (𝓞 ℚ) → PowerSeries ℤ := fun v =>
-    (E.baseChange (v.adicCompletion ℚ)).localPowerSeries (v.adicCompletionIntegers ℚ)
-  let loc : HeightOneSpectrum (𝓞 ℚ) → ArithmeticFunction ℤ := fun v =>
-    ArithmeticFunction.ofPowerSeries (q v) (g v)
-  have hloc_eq : ∀ v : HeightOneSpectrum (𝓞 ℚ),
-      (E.baseChange (v.adicCompletion ℚ)).localEulerFactor (v.adicCompletionIntegers ℚ) = loc v := by
-    intro v
-    unfold WeierstrassCurve.localEulerFactor
-    rw [residueField_card_eq_prime v]
-  have hL_eq : E.LFunction = ArithmeticFunction.eulerProduct loc := by
-    unfold WeierstrassCurve.LFunction
-    congr 1; funext v; exact hloc_eq v
-  have hg_const : ∀ v, (g v).constantCoeff = 1 := fun v => by
-    dsimp [g, WeierstrassCurve.localPowerSeries]
-    exact PowerSeries.constantCoeff_invOfUnit _ 1
-  have hloc_mult : ∀ v, (loc v).IsMultiplicative := fun v =>
-    ArithmeticFunction.isMultiplicative_ofPowerSeries_of_isPrimePow (q v)
-      (Rat.HeightOneSpectrum.primesEquiv v).2.isPrimePow (g v) (hg_const v)
-  have hL_mult : E.LFunction.IsMultiplicative := by
-    rw [hL_eq]
-    exact ArithmeticFunction.isMultiplicative_eulerProduct loc hloc_mult
-  have hq_inj : Function.Injective q :=
-    Subtype.val_injective.comp (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).injective
-  have hNorth : Northcott q := by
-    refine ⟨fun B => ?_⟩
-    exact Set.Finite.preimage hq_inj.injOn (Set.finite_Iic B)
-  have hval : ∀ p' : Nat.Primes, ∀ k : ℕ,
-      E.LFunction ((p' : ℕ) ^ k) =
-        PowerSeries.coeff k (g ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p')) := by
-    intro p' k
-    set p : ℕ := p'.1
-    have hp : p.Prime := p'.2
-    let v₀ : HeightOneSpectrum (𝓞 ℚ) :=
-      (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p'
-    have hqv₀ : q v₀ = p := by
-      dsimp [q, v₀]
-      rw [(Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).apply_symm_apply p']
-    have htend := ArithmeticFunction.tendsTo_eulerProduct_ofPowerSeries q g hg_const (p ^ k)
-    obtain ⟨s₀, hs₀⟩ := Filter.eventually_atTop.mp htend
-    let s : Finset (HeightOneSpectrum (𝓞 ℚ)) := insert v₀ s₀
-    have hs_eq : (∏ v ∈ s, loc v) (p ^ k) = E.LFunction (p ^ k) := by
-      rw [hL_eq]
-      exact hs₀ s (Finset.subset_insert v₀ s₀)
-    rw [← hs_eq]
-    have hsplit : ∏ v ∈ s, loc v = loc v₀ * ∏ v ∈ s.erase v₀, loc v := by
-      rw [← Finset.mul_prod_erase s loc (Finset.mem_insert_self v₀ s₀)]
-    have hother : ∀ (t : Finset (HeightOneSpectrum (𝓞 ℚ))), v₀ ∉ t →
-        ∀ m : ℕ, m ∣ p ^ k → (∏ v ∈ t, loc v) m = if m = 1 then 1 else 0 := by
-      intro t ht
-      induction t using Finset.induction_on with
-      | empty =>
-        intro m _
-        simp [ArithmeticFunction.one_apply]
-      | insert v t' hvt' ih =>
-        intro m hm
-        have hv_ne : v ≠ v₀ := fun h => ht (h ▸ Finset.mem_insert_self v t')
-        have hqv_ne : q v ≠ p := fun h => hv_ne (hq_inj (h.trans hqv₀.symm))
-        have hqv_prime : (q v).Prime := (Rat.HeightOneSpectrum.primesEquiv v).2
-        have hv₀_not' : v₀ ∉ t' := fun h => ht (Finset.mem_insert_of_mem h)
-        rw [Finset.prod_insert hvt', ArithmeticFunction.mul_apply]
-        have hterm : ∀ d ∈ m.divisorsAntidiagonal,
-            loc v d.1 * (∏ w ∈ t', loc w) d.2 =
-              if d = (1, 1) ∧ m = 1 then 1 else 0 := by
-          intro d hd
-          obtain ⟨hd_mul, hm0⟩ := Nat.mem_divisorsAntidiagonal.mp hd
-          have hd2_dvd : d.2 ∣ p ^ k := (Dvd.intro_left d.1 hd_mul).trans hm
-          rw [ih hv₀_not' d.2 hd2_dvd]
-          by_cases hd2 : d.2 = 1
-          · rw [if_pos hd2, mul_one]
-            have hd1_eq : d.1 = m := by rw [hd2, mul_one] at hd_mul; exact hd_mul
-            by_cases hm1 : m = 1
-            · subst hm1
-              have hd1 : d.1 = 1 := hd1_eq
-              have hd_pair : d = (1, 1) := Prod.ext hd1 hd2
-              rw [if_pos ⟨hd_pair, rfl⟩, hd1, ArithmeticFunction.ofPowerSeries_apply_one, hg_const]
-            · rw [if_neg (fun h => hm1 h.2)]
-              rw [ArithmeticFunction.ofPowerSeries_apply hqv_prime.one_lt, Function.extend_apply']
-              · rfl
-              · rintro ⟨j, hj⟩
-                have hj0 : j ≠ 0 := by
-                  intro hj0; subst hj0; rw [pow_zero] at hj; exact hm1 (hd1_eq.symm.trans hj.symm)
-                have hqv_dvd_m : q v ∣ m := by
-                  rw [← hd1_eq, ← hj]
-                  exact dvd_pow_self (q v) hj0
-                have hqv_dvd_pk : q v ∣ p ^ k := hqv_dvd_m.trans hm
-                have hqv_dvd_p : q v ∣ p := hqv_prime.dvd_of_dvd_pow hqv_dvd_pk
-                exact hqv_ne ((Nat.prime_dvd_prime_iff_eq hqv_prime hp).mp hqv_dvd_p)
-          · rw [if_neg hd2, mul_zero, if_neg]
-            rintro ⟨rfl, _⟩; exact hd2 rfl
-        rw [Finset.sum_congr rfl hterm]
-        by_cases hm1 : m = 1
-        · subst hm1
-          rw [if_pos rfl, Finset.sum_eq_single (1, 1)]
-          · simp
-          · intro d _ hd1; simp [hd1]
-          · intro h; exact (h (Nat.mem_divisorsAntidiagonal.mpr ⟨mul_one 1, one_ne_zero⟩)).elim
-        · rw [if_neg hm1]
-          exact Finset.sum_eq_zero fun d _ => by simp [hm1]
-    rw [hsplit, ArithmeticFunction.mul_apply]
-    rw [Finset.sum_eq_single (p ^ k, 1)]
-    · rw [hother (s.erase v₀) (Finset.notMem_erase v₀ s) 1 (one_dvd _), if_pos rfl, mul_one]
-      dsimp [loc]
-      rw [hqv₀, ArithmeticFunction.ofPowerSeries_apply_pow hp.one_lt]
-    · intro d hd hd_ne
-      obtain ⟨hd_mul, _⟩ := Nat.mem_divisorsAntidiagonal.mp hd
-      have hd2_dvd : d.2 ∣ p ^ k := Dvd.intro_left d.1 hd_mul
-      rw [hother (s.erase v₀) (Finset.notMem_erase v₀ s) d.2 hd2_dvd]
-      by_cases hd2 : d.2 = 1
-      · exfalso
-        rw [hd2, mul_one] at hd_mul
-        exact hd_ne (Prod.ext hd_mul hd2)
-      · rw [if_neg hd2, mul_zero]
-    · intro h
-      exact (h (Nat.mem_divisorsAntidiagonal.mpr ⟨mul_one _, pow_ne_zero k hp.ne_zero⟩)).elim
-  refine ⟨hL_mult, ?_⟩
-  · intro p hp k
-    let p' : Nat.Primes := ⟨p, hp⟩
-    have hqv : (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)
-        ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p') : ℕ) = p := by
-      rw [(Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).apply_symm_apply p']
-    rw [show p = (p' : ℕ) from rfl, hval p' k]
-    have hb := (localPowerSeries_coeff_bounds E
-      ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p')) k
-    rw [hqv] at hb
-    exact hb
+  let q : HeightOneSpectrum (𝓞 ℚ) → ℕ :=
+    fun v => Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))
+  let loc : HeightOneSpectrum (𝓞 ℚ) → ArithmeticFunction ℤ :=
+    fun v => (E.baseChange (v.adicCompletion ℚ)).localEulerFactor (v.adicCompletionIntegers ℚ)
+  have hq_inj : Function.Injective q := fun v₁ v₂ h =>
+    Rat.HeightOneSpectrum.primesEquiv.injective (Subtype.ext (by simpa [q, card_res] using h))
+  have : Northcott q := ⟨fun B => (Set.finite_Iic B).preimage hq_inj.injOn⟩
+  have hfin : ∀ s : Finset (HeightOneSpectrum (𝓞 ℚ)),
+      (∏ v ∈ s, loc v) 1 = 1 ∧ (∀ n : ℕ, |((∏ v ∈ s, loc v) n : ℝ)| ≤ (n : ℝ) ^ 5) ∧
+      (∀ n : ℕ, (∏ v ∈ s, loc v) n ≠ 0 → ∀ p : ℕ, p.Prime → p ∣ n → ∃ v ∈ s, q v = p) := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty =>
+      refine ⟨by simp, fun n => ?_, fun n hn p hp hpn => ?_⟩
+      · rcases eq_or_ne n 1 with rfl | h1
+        · simp
+        · simp [ArithmeticFunction.one_apply_ne h1]
+      · rcases eq_or_ne n 1 with rfl | h1
+        · exact absurd (Nat.le_of_dvd one_pos hpn) (by linarith [hp.two_le])
+        · simp [ArithmeticFunction.one_apply_ne h1] at hn
+    | insert v s hv ih =>
+      obtain ⟨h1s, hbnds, hsups⟩ := ih
+      obtain ⟨h1v, hbndv, hpowv⟩ := loc_props E v
+      have hq_prime : (q v).Prime := by
+        change (Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))).Prime
+        rw [card_res v]; exact (Rat.HeightOneSpectrum.primesEquiv v).2
+      rw [Finset.prod_insert hv]
+      have huniq : ∀ {n : ℕ} {x y : ℕ × ℕ},
+          x ∈ n.divisorsAntidiagonal → y ∈ n.divisorsAntidiagonal →
+          loc v x.1 * (∏ u ∈ s, loc u) x.2 ≠ 0 →
+          loc v y.1 * (∏ u ∈ s, loc u) y.2 ≠ 0 → x = y := by
+        intro n x y hx hy hxn hyn
+        obtain ⟨a, ha⟩ := hpowv x.1 (left_ne_zero_of_mul hxn)
+        obtain ⟨b, hb⟩ := hpowv y.1 (left_ne_zero_of_mul hyn)
+        have hnd : ∀ z : ℕ, (∏ u ∈ s, loc u) z ≠ 0 → ¬ q v ∣ z := fun z hz hd => by
+          obtain ⟨u, hus, huq⟩ := hsups z hz (q v) hq_prime hd; exact hv (hq_inj huq ▸ hus)
+        have hnx := hnd x.2 (right_ne_zero_of_mul hxn)
+        have hny := hnd y.2 (right_ne_zero_of_mul hyn)
+        have heq : q v ^ a * x.2 = q v ^ b * y.2 := by
+          rw [ha, hb, (Nat.mem_divisorsAntidiagonal.mp hx).1, (Nat.mem_divisorsAntidiagonal.mp hy).1]
+        have hab : a = b := by
+          rcases lt_trichotomy a b with hlt | rfl | hgt
+          · exfalso; apply hnx
+            have h1 : q v ^ a * x.2 = q v ^ a * (q v ^ (b - a) * y.2) := by
+              rw [← mul_assoc, ← pow_add, Nat.add_sub_of_le hlt.le, heq]
+            have h2 := Nat.eq_of_mul_eq_mul_left (pow_pos hq_prime.pos a) h1
+            exact h2 ▸ dvd_mul_of_dvd_left (dvd_pow_self _ (by omega)) _
+          · rfl
+          · exfalso; apply hny
+            have h1 : q v ^ b * y.2 = q v ^ b * (q v ^ (a - b) * x.2) := by
+              rw [← mul_assoc, ← pow_add, Nat.add_sub_of_le hgt.le, heq.symm]
+            have h2 := Nat.eq_of_mul_eq_mul_left (pow_pos hq_prime.pos b) h1
+            exact h2 ▸ dvd_mul_of_dvd_left (dvd_pow_self _ (by omega)) _
+        have h1 : x.1 = y.1 := by rw [← ha, ← hb, hab]
+        exact Prod.ext h1 (Nat.eq_of_mul_eq_mul_left (pow_pos hq_prime.pos a) (hab ▸ heq))
+      refine ⟨by simp [ArithmeticFunction.mul_apply, h1s]; exact h1v, fun n => ?_, fun n hn p hp hpn => ?_⟩
+      · rw [ArithmeticFunction.mul_apply]
+        by_cases hex : ∃ x ∈ n.divisorsAntidiagonal, loc v x.1 * (∏ u ∈ s, loc u) x.2 ≠ 0
+        · obtain ⟨x, hx, hxn⟩ := hex
+          rw [Finset.sum_eq_single x (fun y hy hne => by_contra fun hyn => hne (huniq hy hx hyn hxn))
+            (fun hno => absurd hx hno), Int.cast_mul, abs_mul]
+          calc |(loc v x.1 : ℝ)| * |((∏ u ∈ s, loc u) x.2 : ℝ)|
+              ≤ (x.1 : ℝ) ^ 5 * (x.2 : ℝ) ^ 5 := mul_le_mul (hbndv x.1) (hbnds x.2) (abs_nonneg _) (by positivity)
+            _ = (n : ℝ) ^ 5 := by rw [← mul_pow, ← Nat.cast_mul, (Nat.mem_divisorsAntidiagonal.mp hx).1]
+        · push Not at hex; rw [Finset.sum_eq_zero hex, Int.cast_zero, abs_zero]; positivity
+      · rw [ArithmeticFunction.mul_apply] at hn
+        obtain ⟨x, hx, hxn⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
+        rw [← (Nat.mem_divisorsAntidiagonal.mp hx).1] at hpn
+        rcases hp.dvd_mul.mp hpn with h1 | h2
+        · obtain ⟨k, hk⟩ := hpowv x.1 (left_ne_zero_of_mul hxn)
+          exact ⟨v, Finset.mem_insert_self v s,
+            ((Nat.prime_dvd_prime_iff_eq hp hq_prime).mp (hp.dvd_of_dvd_pow (hk.symm ▸ h1))).symm⟩
+        · obtain ⟨u, hus, huq⟩ := hsups x.2 (right_ne_zero_of_mul hxn) p hp h2
+          exact ⟨u, Finset.mem_insert_of_mem hus, huq⟩
+  have hconv : ∀ n : ℕ, ∃ s : Finset (HeightOneSpectrum (𝓞 ℚ)),
+      (∏ v ∈ s, loc v) n = E.LFunction n := fun n =>
+    (tendsTo_eulerProduct_ofPowerSeries q
+      (fun v => (E.baseChange (v.adicCompletion ℚ)).localPowerSeries (v.adicCompletionIntegers ℚ))
+      (fun _ => constantCoeff_invOfUnit _ 1) n).exists
+  exact ⟨by obtain ⟨s, hs⟩ := hconv 1; rw [← hs, (hfin s).1],
+    fun n => by obtain ⟨s, hs⟩ := hconv n; rw [← hs]; exact (hfin s).2.1 n⟩
 
-end BSDCrude
-
-private lemma coeff_le_sq_of_prime_pow (a : ArithmeticFunction ℤ)
-    (hm : a.IsMultiplicative)
-    (hb : ∀ p k : ℕ, p.Prime → |(a (p^k) : ℝ)| ≤ (k+1 : ℕ) * (p : ℝ)^k)
-    (n : ℕ) : |(a n : ℝ)| ≤ (n : ℝ)^2 := by
-  induction n using Nat.recOnPrimeCoprime with
-  | zero => simp
-  | prime_pow p k hp =>
-    have hk : k + 1 ≤ p^k := k.lt_two_pow_self.succ_le.trans
-      (Nat.pow_le_pow_left hp.two_le k)
-    push_cast
-    calc
-      _ ≤ (k+1 : ℕ) * (p : ℝ)^k := hb p k hp
-      _ ≤ (p : ℝ)^k * (p : ℝ)^k := by
-        gcongr
-        exact_mod_cast hk
-      _ = _ := (sq _).symm
-  | coprime m n _ _ hmn hm' hn' =>
-    rw [hm.2 hmn, Int.cast_mul, abs_mul, Nat.cast_mul, mul_pow]
-    exact mul_le_mul hm' hn' (abs_nonneg _) (sq_nonneg _)
-
-private lemma summable_four_of_quadratic_coeff_bound (a : ArithmeticFunction ℤ)
-    (hb : ∀ n : ℕ, |(a n : ℝ)| ≤ (n : ℝ)^2) :
-    LSeriesSummable ((↑) ∘ a) (4 : ℂ) := by
-  change Summable (LSeries.term _ _)
-  apply Summable.of_norm_bounded (g := fun n : ℕ ↦ 1 / (n : ℝ)^2)
-    (Real.summable_one_div_nat_pow.mpr (by norm_num))
-  intro n
-  rw [LSeries.norm_term_eq]
-  split_ifs with h
-  · subst n
-    norm_num
-  · have hn : (n : ℝ) ≠ 0 := by exact_mod_cast h
-    simp only [Function.comp_apply, Complex.norm_intCast]
-    norm_num
-    calc
-      _ ≤ (n : ℝ)^2 / (n : ℝ)^4 := by gcongr; exact hb n
-      _ = _ := by field_simp
-
-
-
-open Filter
-
-
-private theorem large_nat_lseries_nonzero {a : ℕ → ℂ} {z : ℂ}
-    (hs : LSeriesSummable a z) (ha : a 1 = 1) :
-    ∃ N : ℕ, ∀ n ≥ N, LSeries a (n : ℂ) ≠ 0 := by
-  have htop := hs.abscissaOfAbsConv_le.trans_lt (EReal.coe_lt_top _)
-  have hlim : Tendsto (fun x : ℝ ↦ LSeries a x) atTop (nhds 1) := by
-    simpa [ha] using LSeries.tendsto_atTop htop
-  have hn := (hlim.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_ne one_ne_zero
-  simpa [Function.comp_def, Filter.eventually_atTop] using hn
-
-private theorem  forcedPositiveZeros
-    (N : ℕ) (L : ℂ → ℂ) (P : WeakFEPair ℂ)
+private lemma contra (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic] (N : ℕ) (L : ℂ → ℂ)
+    (P : WeakFEPair ℂ) (hL : HasseWeil.HasAnalyticContinuation E L)
     (hP : IsStrongFEPair P) (hk : P.k = 2) (hSelf : P.g = P.f)
-    (hComp : P.Λ = (fun s : ℂ ↦ Complex.exp (Complex.log (N : ℂ) * (s / 2)) *
-      (Complex.Gammaℂ s / 2)) * L) (n : ℕ) : L ((n : ℂ) + 2) = 0 := by
-  have hReflect (s : ℂ) : P.Λ (2 - s) = P.ε * P.Λ s := by
-    have h := P.functional_equation s
-    rw [hk, hP.symm_Λ_eq, hSelf, ← hP.Λ_eq] at h
-    simpa only [Complex.ofReal_ofNat, smul_eq_mul] using h
-  have hneg : P.Λ (-(n : ℂ)) = 0 := by
-    rw [hComp, Pi.mul_apply, Complex.Gammaℂ_def, Complex.Gamma_neg_nat_eq_zero]
-    simp
-  have hpos := hReflect (-(n : ℂ))
-  rw [hneg, mul_zero, sub_neg_eq_add, add_comm, hComp, Pi.mul_apply] at hpos
-  have hRe : 0 < ((n : ℂ) + 2).re := by simp; positivity
-  have hG : Complex.Gammaℂ ((n : ℂ) + 2) ≠ 0 := by
-    simp [Complex.Gammaℂ_def, Real.pi_ne_zero, Complex.Gamma_ne_zero_of_re_pos hRe]
-  exact (mul_eq_zero.mp hpos).resolve_left
-    (mul_ne_zero (Complex.exp_ne_zero _) (div_ne_zero hG two_ne_zero))
+    (hΛ : P.Λ = (fun s : ℂ => exp (log (N : ℂ) * (s / 2)) * (Gammaℂ s / 2)) * L) : False := by
+  have hL0 : ∀ n : ℕ, L ((n + 2 : ℕ) : ℂ) = 0 := by
+    intro n
+    have hfe := P.functional_equation (-(n : ℂ))
+    rw [hk, hP.symm_Λ_eq, hSelf, ← hP.Λ_eq] at hfe
+    have hG0 : Gammaℂ (-(n : ℂ)) = 0 := by rw [Gammaℂ_def, Gamma_neg_nat_eq_zero, mul_zero]
+    have hΛ0 : P.Λ ((n + 2 : ℕ) : ℂ) = 0 := by
+      have hneg : P.Λ (-(n : ℂ)) = 0 := by rw [hΛ]; simp [Pi.mul_apply, hG0]
+      simpa [show (2 : ℂ) - -(n : ℂ) = ((n + 2 : ℕ) : ℂ) by push_cast; ring, hneg] using hfe
+    rw [hΛ] at hΛ0
+    have hGne : Gammaℂ ((n + 2 : ℕ) : ℂ) ≠ 0 := by
+      rw [Gammaℂ_def]
+      exact mul_ne_zero (mul_ne_zero two_ne_zero
+        (cpow_ne_zero_iff.mpr (Or.inl (mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)))))
+        (Gamma_ne_zero_of_re_pos (by norm_cast; omega))
+    exact (mul_eq_zero.mp hΛ0).resolve_left (mul_ne_zero (exp_ne_zero _) (div_ne_zero hGne two_ne_zero))
+  obtain ⟨h1, hbnd⟩ := LFunction_props E
+  set f : ℕ → ℂ := (↑) ∘ E.LFunction
+  have hsum : LSeriesSummable f 7 :=
+    LSeriesSummable_of_le_const_mul_rpow (x := 6) (s := 7) (by norm_num) ⟨1, fun n _ => by
+      have hnorm : ‖f n‖ = |(E.LFunction n : ℝ)| := by simp [f]
+      rw [hnorm, show (6 : ℝ) - 1 = 5 by norm_num, one_mul, Real.rpow_ofNat]; exact hbnd n⟩
+  have hlim : Tendsto (fun x : ℝ => E.LSeries (x : ℂ)) atTop (nhds (1 : ℂ)) := by
+    have ht := LSeries.tendsto_atTop (f := f) (hsum.abscissaOfAbsConv_le.trans_lt (EReal.coe_lt_top 7))
+    have hf1 : f 1 = 1 := by simp [f, h1]
+    rwa [hf1] at ht
+  have hlim1 : Tendsto (fun n : ℕ => E.LSeries ((n + 2 : ℕ) : ℂ)) atTop (nhds (1 : ℂ)) := by
+    simpa [Function.comp_def] using hlim.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 2))
+  have hlim0 : Tendsto (fun n : ℕ => E.LSeries ((n + 2 : ℕ) : ℂ)) atTop (nhds (0 : ℂ)) := by
+    rw [show (fun n : ℕ => E.LSeries ((n + 2 : ℕ) : ℂ)) = fun _ => 0 from
+      funext fun n => by rw [← hL.2 ((n + 2 : ℕ) : ℂ) (by simp; linarith), hL0 n]]
+    exact tendsto_const_nhds
+  exact one_ne_zero (tendsto_nhds_unique hlim1 hlim0)
 
+end OMA_R2_Contra
 
--- uses note #511539
-theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R2.H4 := by
-  intro E _ N L P _ hL hP hk hSelf hComp _ _
-  obtain ⟨hm, hp⟩ := BSDCrude.LFunction_rat_props E
-  have hs := summable_four_of_quadratic_coeff_bound _
-    (coeff_le_sq_of_prime_pow _ hm (fun p k h => hp p h k))
-  have hone : ((↑) ∘ E.LFunction : ℕ → ℂ) 1 = 1 := by
-    simp only [Function.comp_apply, hm.1, Int.cast_one]
-  obtain ⟨b, hb⟩ := large_nat_lseries_nonzero hs hone
-  have hz := forcedPositiveZeros N L P hP hk hSelf hComp b
-  have hσ : 3 / 2 < ((b : ℂ) + 2).re := by
-    norm_num [Complex.add_re]
-    linarith [Nat.cast_nonneg (α := ℝ) b]
-  rw [hL.2 _ hσ] at hz
-  apply False.elim (hb (b + 2) (by omega) ?_)
-  simpa only [Nat.cast_add, Nat.cast_ofNat, WeierstrassCurve.LSeries] using hz
+theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R2.H4 := fun E _ N L P _ hL hP hk hSelf hΛ _ _ =>
+  (OMA_R2_Contra.contra E N L P hL hP hk hSelf hΛ).elim

@@ -1,28 +1,27 @@
 import OMAStatements.S_mo_395977
-import Mathlib
 
-open Set Filter Topology Uniformity in
+open Filter Set
+open scoped Uniformity
+
 theorem OMA.solution : type_of% @OMA.S_mo_395977.main := by
-  rintro X Y _ _ ⟨K, hK, hcof⟩
-  have hb : (𝓤 C(X, Y)).HasBasis (fun _ : ℕ × ℕ => True)
-      (fun nm => {fg : C(X, Y) × C(X, Y) |
-        ∀ x ∈ K nm.1, dist (fg.1 x) (fg.2 x) < 1 / ((nm.2 : ℝ) + 1)}) := by
-    refine ContinuousMap.hasBasis_compactConvergenceUniformity.to_hasBasis ?_ ?_
-    · rintro ⟨L, V⟩ ⟨hL, hV⟩
-      obtain ⟨ε, hε, hεV⟩ := Metric.mem_uniformity_dist.mp hV
-      obtain ⟨n, hn⟩ := hcof L hL
-      obtain ⟨m, hm⟩ := exists_nat_one_div_lt (half_pos hε)
-      refine ⟨(n, m), trivial, ?_⟩
-      rintro ⟨f, g⟩ hfg x hx
-      apply hεV
-      have hcl : closure (K n) ⊆ {x | dist (f x) (g x) ≤ 1 / ((m : ℝ) + 1)} :=
-        closure_minimal (fun y hy => (hfg y hy).le)
-          (isClosed_le (f.continuous.dist g.continuous) continuous_const)
-      have := hcl (hn hx)
-      simp only [mem_setOf_eq] at this
-      linarith
-    · rintro ⟨n, m⟩ -
-      exact ⟨(K n, {p : Y × Y | dist p.1 p.2 < 1 / ((m : ℝ) + 1)}),
-        ⟨hK n, Metric.dist_mem_uniformity (by positivity)⟩, fun fg hfg x hx => hfg x hx⟩
-  haveI : (𝓤 C(X, Y)).IsCountablyGenerated := hb.isCountablyGenerated
+  intro X Y _ _ h
+  obtain ⟨K, hK, hcover⟩ := h
+  let U (ij : ℕ × ℕ) : Set (C(X, Y) × C(X, Y)) :=
+    {fg | ∀ x ∈ K ij.1, dist (fg.1 x) (fg.2 x) ≤ 1 / ((ij.2 : ℝ) + 1)}
+  have hbase := (Metric.uniformity_basis_dist_le_inv_nat_succ (α := Y)).compactConvergenceUniformity
+    (α := X)
+  have hb : (𝓤 C(X, Y)).HasBasis (fun _ => True) U := by
+    refine ⟨fun s => ⟨?_, ?_⟩⟩
+    · intro hs
+      obtain ⟨⟨L, j⟩, ⟨hL, _⟩, hsub⟩ := hbase.mem_iff.mp hs
+      obtain ⟨i, hi⟩ := hcover L hL
+      refine ⟨(i, j), trivial, ?_⟩
+      intro fg hfg
+      apply hsub
+      intro x hx
+      exact closure_minimal hfg
+        (isClosed_le (fg.1.continuous.dist fg.2.continuous) continuous_const) (hi hx)
+    · rintro ⟨⟨i, j⟩, _, hsub⟩
+      exact hbase.mem_iff.mpr ⟨(K i, j), ⟨hK i, trivial⟩, hsub⟩
+  let _ : IsCountablyGenerated (𝓤 C(X, Y)) := hb.isCountablyGenerated
   infer_instance

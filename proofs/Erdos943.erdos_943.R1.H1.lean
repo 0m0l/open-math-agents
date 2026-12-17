@@ -1,95 +1,94 @@
 import OMAReductions.R_Erdos943_erdos_943_R1
 
-open AdditiveCombinatorics Nat Filter Asymptotics
+-- Credit: @Oceanswave
+/-! `Nat.findGreatest` `=o[atTop] 1` synthesis and `sumRep Powerful n` unpacking
+(`Erdos943.erdos_943.R1.H1`). -/
+
+open AdditiveCombinatorics Nat Filter
 open scoped Classical
 
-private lemma powerful_iff (m : ℕ) :
-    Powerful m ↔ ∀ p : ℕ, p.Prime → p ∣ m → p ^ 2 ∣ m := by
-  change (∀ p ∈ m.primeFactors, p ^ 2 ∣ m) ↔ ∀ p : ℕ, p.Prime → p ∣ m → p ^ 2 ∣ m
+private lemma powerful_iff_forall (m : ℕ) :
+    m.Powerful ↔ ∀ p : ℕ, p.Prime → p ∣ m → p ^ 2 ∣ m := by
+  unfold Nat.Powerful Nat.Full
   constructor
   · intro h p hp hpm
-    by_cases hm0 : m = 0
-    · subst hm0; exact dvd_zero _
-    · exact h p (Nat.mem_primeFactors.mpr ⟨hp, hpm, hm0⟩)
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · exact dvd_zero _
+    · exact h p (Nat.mem_primeFactors.mpr ⟨hp, hpm, hm.ne'⟩)
   · intro h p hp
-    exact h p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp)
+    have ⟨hp_prime, hpm, _⟩ := Nat.mem_primeFactors.mp hp
+    exact h p hp_prime hpm
 
 private lemma sumRep_powerful_eq_card (n : ℕ) :
     sumRep Powerful n =
-      ((Finset.range (n + 1)).filter fun x =>
-        (∀ p : ℕ, p.Prime → p ∣ x → p ^ 2 ∣ x) ∧
-        (∀ p : ℕ, p.Prime → p ∣ (n - x) → p ^ 2 ∣ (n - x))).card := by
-  change sumRep {x | Powerful x} n = _
-  rw [sumRep_def]
-  refine Finset.card_bij (fun p _ => p.1) ?_ ?_ ?_
-  · intro p hp
-    simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal, Set.mem_setOf_eq] at hp
-    simp only [Finset.mem_filter, Finset.mem_range]
-    refine ⟨by omega, ?_⟩
-    have hp2 : n - p.1 = p.2 := by omega
-    rw [hp2]
-    exact ⟨(powerful_iff p.1).mp hp.2.1, (powerful_iff p.2).mp hp.2.2⟩
-  · intro p₁ hp₁ p₂ hp₂ heq
-    simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal] at hp₁ hp₂
-    exact Prod.ext heq (by omega)
-  · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_range] at hx
-    refine ⟨(x, n - x), ?_, rfl⟩
-    simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal, Set.mem_setOf_eq]
-    exact ⟨by omega, (powerful_iff x).mpr hx.2.1, (powerful_iff (n - x)).mpr hx.2.2⟩
+    ((Finset.range (n + 1)).filter fun x =>
+      (∀ p : ℕ, p.Prime → p ∣ x → p ^ 2 ∣ x) ∧
+      (∀ p : ℕ, p.Prime → p ∣ (n - x) → p ^ 2 ∣ (n - x))).card := by
+  unfold sumRep sumConv
+  rw [Finset.card_filter, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  simp only [Set.indicatorOne, Set.indicator, mul_ite, mul_one, mul_zero]
+  have h1 := powerful_iff_forall x
+  have h2 := powerful_iff_forall (n - x)
+  split_ifs <;> tauto
 
 theorem OMA.solution : OMA.R_Erdos943_erdos_943_R1.H1 := by
-  intro h
-  choose N hN using fun j : ℕ => h (j + 1) (by omega)
-  let M : ℕ → ℕ := fun k => (Finset.range (k + 1)).sup N
-  have hM_ge : ∀ j k, j ≤ k → N j ≤ M k := fun j k hjk =>
-    Finset.le_sup (f := N) (Finset.mem_range.mpr (by omega))
-  let K : ℕ → ℕ := fun n =>
-    ((Finset.range (n + 1)).filter (fun j => M j ≤ n)).sup id
-  have hK_spec : ∀ n, M 0 ≤ n → N (K n) ≤ n := by
-    intro n hn
-    have hne : ((Finset.range (n + 1)).filter (fun j => M j ≤ n)).Nonempty :=
-      ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hn⟩⟩
-    obtain ⟨j₀, hj₀, hmax⟩ := Finset.exists_mem_eq_sup _ hne id
-    have hKj : K n = j₀ := hmax
-    rw [hKj]
-    exact le_trans (hM_ge j₀ j₀ le_rfl) (Finset.mem_filter.mp hj₀).2
-  have hK_ge : ∀ k n, max (M k) k ≤ n → k ≤ K n := by
-    intro k n hn
-    have hmem : k ∈ (Finset.range (n + 1)).filter (fun j => M j ≤ n) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), le_trans (le_max_left _ _) hn⟩
-    exact Finset.le_sup (f := id) hmem
-  let o : ℕ → ℝ := fun n => 1 / ((K n : ℝ) + 1)
+  intro h2
+  let P : ℕ → ℕ → Prop := fun n k => 1 ≤ k ∧ (sumRep Powerful n) ^ k ≤ n
+  let m : ℕ → ℕ := fun n => Nat.findGreatest (P n) n
+  let o : ℕ → ℝ := fun n => if m n = 0 then 1 else 1 / (m n : ℝ)
+  have hm_ge : ∀ k : ℕ, 1 ≤ k → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → k ≤ m n := by
+    intro k hk
+    obtain ⟨N, hN⟩ := h2 k hk
+    refine ⟨max N k, fun n hn => ?_⟩
+    have hnN : N ≤ n := (le_max_left _ _).trans hn
+    have hnk : k ≤ n := (le_max_right _ _).trans hn
+    refine Nat.le_findGreatest hnk ⟨hk, ?_⟩
+    rw [sumRep_powerful_eq_card]
+    exact hN n hnN
   refine ⟨o, ?_, ?_⟩
   · rw [Asymptotics.isLittleO_iff]
     intro c hc
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt hc
-    refine Filter.eventually_atTop.mpr ⟨max (M k) k, fun n hn => ?_⟩
-    have hkn : k ≤ K n := hK_ge k n hn
-    have hle : (k : ℝ) + 1 ≤ (K n : ℝ) + 1 := by exact_mod_cast (show k + 1 ≤ K n + 1 by omega)
-    have hdiv : 1 / ((K n : ℝ) + 1) ≤ 1 / ((k : ℝ) + 1) := one_div_le_one_div_of_le (by positivity) hle
-    have ho_nonneg : 0 ≤ o n := by dsimp [o]; positivity
-    simp only [Pi.one_apply, Real.norm_eq_abs, abs_of_nonneg ho_nonneg, abs_one, mul_one]
-    exact le_trans hdiv hk.le
-  · refine Filter.eventually_atTop.mpr ⟨max (M 0) 1, fun n hn => ?_⟩
-    have hn0 : M 0 ≤ n := le_trans (le_max_left _ _) hn
-    have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-    let j : ℕ := K n + 1
-    have hpow := hN (K n) n (hK_spec n hn0)
-    have hreal : ((sumRep Powerful n : ℕ) : ℝ) ^ j ≤ (n : ℝ) := by
-      rw [sumRep_powerful_eq_card]
-      exact_mod_cast hpow
-    have hrpow_eq : ((n : ℝ) ^ (o n)) ^ j = (n : ℝ) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hn_pos.le]
-      have hexp : o n * (j : ℝ) = 1 := by
-        dsimp [o, j]
-        push_cast
-        field_simp
-      rw [hexp, Real.rpow_one]
+    obtain ⟨k, hk⟩ := exists_nat_gt (1 / c)
+    have hk1 : 1 ≤ k := by
+      have h1 : (0 : ℝ) < 1 / c := by positivity
+      have h2' : (0 : ℝ) < (k : ℝ) := h1.trans hk
+      have : 0 < k := by exact_mod_cast h2'
+      omega
+    obtain ⟨N, hN⟩ := hm_ge k hk1
+    rw [eventually_atTop]
+    refine ⟨N, fun n hn => ?_⟩
+    have hmn_ge : k ≤ m n := hN n hn
+    have hmn_ne : m n ≠ 0 := by omega
+    have hmn_pos : (0 : ℝ) < (m n : ℝ) := by exact_mod_cast (by omega : 0 < m n)
+    have hk_r : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
+    have ho_eq : o n = 1 / (m n : ℝ) := by dsimp only [o]; rw [if_neg hmn_ne]
+    rw [ho_eq, Pi.one_apply, Real.norm_eq_abs, abs_of_nonneg (by positivity),
+      Real.norm_eq_abs, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1), mul_one]
+    have h1 : 1 / (m n : ℝ) ≤ 1 / (k : ℝ) :=
+      one_div_le_one_div_of_le hk_r (by exact_mod_cast hmn_ge)
+    have h2' : 1 / (k : ℝ) ≤ c := by
+      rw [div_le_iff₀ hk_r]
+      have := (div_lt_iff₀ hc).mp hk
+      linarith
+    exact h1.trans h2'
+  · obtain ⟨N, hN⟩ := hm_ge 1 le_rfl
+    rw [eventually_atTop]
+    refine ⟨max N 1, fun n hn => ?_⟩
+    have hnN : N ≤ n := (le_max_left _ _).trans hn
+    have hn1 : 1 ≤ n := (le_max_right _ _).trans hn
+    have hmn1 : 1 ≤ m n := hN n hnN
+    have hmn_ne : m n ≠ 0 := by omega
+    have hspec : P n (m n) := ((Nat.findGreatest_eq_iff (P := P n) (m := m n) (k := n)).mp rfl).2.1 hmn_ne
+    have ho_eq : o n = 1 / (m n : ℝ) := by dsimp only [o]; rw [if_neg hmn_ne]
+    rw [ho_eq]
+    have hn_r : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+    have hm_r : (0 : ℝ) < (m n : ℝ) := by exact_mod_cast (by omega : 0 < m n)
+    have hpow_r : (sumRep Powerful n : ℝ) ^ (m n) ≤ (n : ℝ) := by exact_mod_cast hspec.2
+    have hrhs_pow : ((n : ℝ) ^ (1 / (m n : ℝ))) ^ (m n) = (n : ℝ) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hn_r.le, one_div_mul_cancel hm_r.ne', Real.rpow_one]
     by_contra hgt
     push Not at hgt
-    have hrpow_nn : 0 ≤ (n : ℝ) ^ (o n) := Real.rpow_nonneg hn_pos.le _
-    have hlt : ((n : ℝ) ^ (o n)) ^ j < ((sumRep Powerful n : ℕ) : ℝ) ^ j :=
-      pow_lt_pow_left₀ hgt hrpow_nn (by positivity)
+    have hlt_pow := pow_lt_pow_left₀ hgt (Real.rpow_nonneg hn_r.le _) hmn_ne
+    rw [hrhs_pow] at hlt_pow
     linarith

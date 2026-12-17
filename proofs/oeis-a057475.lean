@@ -1,164 +1,147 @@
 import OMAStatements.S_oeis_a057475
-import Mathlib
-open Finset Nat
 
-/-!
-Refutation of the OEIS A057475 conjecture (every positive integer is a value of a):
-49 is never a value.
+/- Jon Perry's common-coprimes problem, OEIS A057475. The first disproof
+(#16448) found the missing value 49, and #177372 shortened it. We use
+their prime-counting argument with an arbitrary modulus and determine the entire image through 256. -/
 
-* key: for n > 0, primesLE n has at most (a n - 1) + omega(n(n+1)) elements, since every prime
-  p <= n not dividing n(n+1) is coprime to n and n+1, and so is 1.
-* omega(m) <= log2 m, and 2^n <= (n+1) * lcm(1..n) <= (n+1) * n^(pi n) (Mathlib, Chebyshev).
-* n >= 1024: these bounds force a n >= 50.
-* 347 <= n < 1024: pi n >= pi 347 = 69 and omega(n(n+1)) <= 20 force a n >= 50.
-* n < 347: direct kernel computation.
--/
+namespace CommonCoprimes
 
-namespace A057475Refute
+open Nat Finset OMA.S_oeis_a057475
 
-theorem key (n : ℕ) (hn : 0 < n) :
-    (primesLE n).card + 1 ≤ OMA.S_oeis_a057475.a n + (n * (n + 1)).primeFactors.card := by
-  have hne : n * (n + 1) ≠ 0 := mul_ne_zero (by omega) (by omega)
-  have hsplit : ((primesLE n).filter fun p => p ∣ n * (n + 1)).card +
-      ((primesLE n).filter fun p => ¬ p ∣ n * (n + 1)).card = (primesLE n).card :=
-    card_filter_add_card_filter_not _
-  have hU : ((primesLE n).filter fun p => p ∣ n * (n + 1)).card ≤
-      (n * (n + 1)).primeFactors.card := by
-    apply card_le_card
-    intro p hp
-    rw [mem_filter, mem_primesLE] at hp
-    rw [mem_primeFactors]
-    exact ⟨hp.1.2, hp.2, hne⟩
-  have h1 : (1 : ℕ) ∉ (primesLE n).filter fun p => ¬ p ∣ n * (n + 1) := by
-    intro h
-    rw [mem_filter, mem_primesLE] at h
-    exact not_prime_one h.1.2
-  have hT : ((primesLE n).filter fun p => ¬ p ∣ n * (n + 1)).card + 1 ≤
-      OMA.S_oeis_a057475.a n := by
-    rw [← card_insert_of_notMem h1]
-    unfold OMA.S_oeis_a057475.a
-    apply card_le_card
-    intro k hk
-    rw [mem_insert] at hk
-    rw [mem_filter, mem_Icc]
-    rcases hk with rfl | hk
-    · exact ⟨⟨le_refl 1, by omega⟩, coprime_one_right _, coprime_one_right _⟩
-    · rw [mem_filter, mem_primesLE] at hk
-      obtain ⟨⟨hkn, hkp⟩, hkd⟩ := hk
-      refine ⟨⟨hkp.one_lt.le, hkn⟩, ?_, ?_⟩
-      · exact Nat.Coprime.symm
-          ((Nat.Prime.coprime_iff_not_dvd hkp).2 (fun h => hkd (Dvd.dvd.mul_right h _)))
-      · exact Nat.Coprime.symm
-          ((Nat.Prime.coprime_iff_not_dvd hkp).2 (fun h => hkd (Dvd.dvd.mul_left h _)))
+def unitsTo (x m : ℕ) := ((Icc 1 x).filter (m.Coprime ·)).card
+
+lemma common (n : ℕ) : unitsTo n (n*(n+1)) = a n := by
+  simp [unitsTo, a, Nat.coprime_mul_iff_left]
+
+/-- For any positive modulus below 2^d, deleting the primes dividing it
+costs strictly fewer than d entries of the list of primes up to x. -/
+lemma prime_bound {x m d : ℕ} (hm : 0 < m) (hd : m < 2^d) :
+    (primesLE x).card < unitsTo x m + d := by
+  have small : 2 ^ m.primeFactors.card ≤ m :=
+    (pow_card_le_prod _ _ _ (fun p (hp : p ∈ m.primeFactors) =>
+      (prime_of_mem_primeFactors hp).two_le)).trans
+      (le_of_dvd hm (prod_primeFactors_dvd m))
+  have less := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (small.trans_lt hd)
+  have incl : primesLE x ⊆ ((Icc 1 x).filter (m.Coprime ·)) ∪ m.primeFactors := by
+    intro p h
+    obtain ⟨hx,hp⟩ := mem_primesLE.mp h
+    by_cases hpm : p ∣ m
+    · exact mem_union_right _ (hp.mem_primeFactors hpm hm.ne')
+    · exact mem_union_left _ (mem_filter.mpr
+        ⟨mem_Icc.mpr ⟨hp.one_le,hx⟩, (hp.coprime_iff_not_dvd.mpr hpm).symm⟩)
+  have h := (card_le_card incl).trans (card_union_le _ _)
+  unfold unitsTo
   omega
 
-theorem two_pow_omega_le (m : ℕ) (hm : m ≠ 0) : 2 ^ m.primeFactors.card ≤ m :=
-  calc 2 ^ m.primeFactors.card ≤ ∏ p ∈ m.primeFactors, p :=
-        pow_card_le_prod _ _ _ (fun p hp => (prime_of_mem_primeFactors hp).two_le)
-    _ ≤ m := le_of_dvd (pos_of_ne_zero hm) (prod_primeFactors_dvd m)
+/-- A uniform lower estimate on the number of units in a short interval. -/
+theorem estimate {x m k d : ℕ} (hx : 0 < x) (hm : 0 < m)
+    (hk : x < 2^k) (hd : m < 2^d) : x ≤ k * (unitsTo x m + d) := by
+  have hb := prime_bound (x := x) hm hd
+  have hc : lcmUpto x ≤ x ^ (primesLE x).card := by
+    rw [lcmUpto_eq_prod_pow_log]
+    exact prod_le_pow_card _ _ _ (fun p _ => pow_log_le_self p hx.ne')
+  apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+  calc
+    2^x ≤ (x+1)*lcmUpto x := Chebyshev.two_pow_le_mul_lcmUpto x
+    _ ≤ 2^k * (2^k)^(primesLE x).card :=
+      Nat.mul_le_mul hk (hc.trans (Nat.pow_le_pow_left hk.le _))
+    _ = 2^(k*((primesLE x).card+1)) := by rw [pow_mul, pow_succ]; ac_rfl
+    _ ≤ _ := Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_left k (by omega))
 
-theorem cheb (n : ℕ) (hn : n ≠ 0) : 2 ^ n ≤ (n + 1) * n ^ (primesLE n).card :=
-  calc 2 ^ n ≤ (n + 1) * lcmUpto n := Chebyshev.two_pow_le_mul_lcmUpto n
-    _ ≤ (n + 1) * n ^ (primesLE n).card := by
-      refine Nat.mul_le_mul (le_refl _) ?_
-      rw [lcmUpto_eq_prod_pow_log]
-      exact prod_le_pow_card _ _ _ (fun p _ => pow_log_le_self p hn)
+private lemma modulus_bound {n k : ℕ} (h : n < 2^k) :
+    n*(n+1) < 2^(2*k) := by
+  rw [two_mul, pow_add]
+  exact Nat.mul_lt_mul_of_lt_of_le h h (by positivity)
 
-theorem big_aux (L : ℕ) (hL : 10 ≤ L) : (L + 1) * (2 * L + 50) < 2 ^ L := by
-  induction L, hL using le_induction with
-  | base => norm_num
-  | succ L hL ih =>
-    rw [pow_succ]
-    nlinarith
+private lemma growth (t : ℕ) (ht : 12 ≤ t) :
+    (t+1)*(244+t+2*(t+1)) < 2^t := by
+  induction t, ht using Nat.le_induction with
+  | base => decide
+  | succ t ht ih => rw [pow_succ]; nlinarith
 
-theorem big (n : ℕ) (hn : 1024 ≤ n) : 50 ≤ OMA.S_oeis_a057475.a n := by
-  by_contra hlt
-  push_neg at hlt
-  have hn0 : n ≠ 0 := by omega
-  have hk := key n (by omega)
-  have hw := two_pow_omega_le (n * (n + 1)) (mul_ne_zero hn0 (by omega))
-  have hc := cheb n hn0
-  have hL1 : 2 ^ log 2 n ≤ n := pow_log_le_self 2 hn0
-  have hL2 : n < 2 ^ (log 2 n + 1) := lt_pow_succ_log_self (by norm_num) n
-  have hL10 : 10 ≤ log 2 n := by
-    by_contra h
-    have h' : 2 ^ (Nat.log 2 n + 1) ≤ 2 ^ 10 := Nat.pow_le_pow_right (by norm_num) (by omega)
-    have h'' : (2 : ℕ) ^ 10 = 1024 := by norm_num
-    have h''' : n < 1024 := lt_of_lt_of_le hL2 (le_trans h' (le_of_eq h''))
+lemma tail {n : ℕ} (hn : 4096 ≤ n) : 256 + (log 2 n - 12) < a n := by
+  have hn0 : 0 < n := by omega
+  let t := log 2 n
+  have low : 12 ≤ t := le_log_of_pow_le (by decide) hn
+  have high := lt_pow_succ_log_self (by decide : 1 < 2) n
+  have h := estimate hn0 (Nat.mul_pos hn0 n.succ_pos) high (modulus_bound high)
+  rw [common] at h
+  have p := (pow_log_le_self 2 (by omega : n ≠ 0)).trans h
+  by_contra! bad
+  exact (growth t low).not_ge (p.trans (Nat.mul_le_mul_left (t+1) (by omega)))
+
+/-- Count multiples of d up to x that survive division by the primes in ps. -/
+private def sift (x : ℕ) : List ℕ → ℕ → ℕ
+  | [], d => x/d
+  | p::ps, d => sift x ps d - sift x ps (d.lcm p)
+
+private lemma sift_eq (x : ℕ) (ps : List ℕ) (d : ℕ) (hp : ∀ p ∈ ps, Nat.Prime p) :
+    sift x ps d = ((range (x+1)).filter (fun k => k ≠ 0 ∧ d ∣ k ∧ ps.prod.Coprime k)).card := by
+  induction ps generalizing d with
+  | nil => simpa [sift] using (card_multiples' x d).symm
+  | cons p ps ih =>
+    rw [List.forall_mem_cons] at hp
+    rw [sift, ih d hp.2, ih _ hp.2]
+    have split := card_filter_add_card_filter_not
+      (s := (range (x+1)).filter (fun k => k ≠ 0 ∧ d ∣ k ∧ ps.prod.Coprime k)) (p := fun k => p ∣ k)
+    simp only [filter_filter, List.prod_cons, coprime_mul_iff_left,
+      hp.1.coprime_iff_not_dvd, Nat.lcm_dvd_iff] at *
+    simp only [and_assoc, _root_.and_left_comm, _root_.and_comm] at *
     omega
-  have hsq : n * (n + 1) < 2 ^ (2 * log 2 n + 2) := by
-    have e1 : n * (n + 1) < (n + 1) * (n + 1) := mul_lt_mul_of_pos_right (by omega) (by omega)
-    have e2 : (n + 1) * (n + 1) ≤ 2 ^ (log 2 n + 1) * 2 ^ (log 2 n + 1) :=
-      Nat.mul_le_mul hL2 hL2
-    have e3 : 2 ^ (log 2 n + 1) * 2 ^ (log 2 n + 1) = 2 ^ (2 * log 2 n + 2) := by
-      rw [← pow_add]
-      congr 1
-      ring
-    rw [← e3]
-    exact lt_of_lt_of_le e1 e2
-  have hw2 : (n * (n + 1)).primeFactors.card < 2 * log 2 n + 2 := by
-    by_contra h
-    push_neg at h
-    have h' : 2 ^ (2 * log 2 n + 2) ≤ 2 ^ (n * (n + 1)).primeFactors.card :=
-      Nat.pow_le_pow_right (by norm_num) h
-    exact lt_irrefl _ (lt_of_le_of_lt (le_trans h' hw) hsq)
-  have hP : (primesLE n).card ≤ 2 * log 2 n + 49 := by omega
-  have h3 : 2 ^ n ≤ 2 ^ ((log 2 n + 1) * (2 * log 2 n + 50)) := by
-    calc 2 ^ n ≤ (n + 1) * n ^ (primesLE n).card := hc
-      _ ≤ 2 ^ (log 2 n + 1) * (2 ^ (log 2 n + 1)) ^ (2 * log 2 n + 49) := by
-        refine Nat.mul_le_mul hL2 ?_
-        calc n ^ (primesLE n).card ≤ n ^ (2 * log 2 n + 49) :=
-              Nat.pow_le_pow_right (by omega) hP
-          _ ≤ (2 ^ (log 2 n + 1)) ^ (2 * log 2 n + 49) :=
-              Nat.pow_le_pow_left (le_of_lt hL2) _
-      _ = 2 ^ ((log 2 n + 1) * (2 * log 2 n + 50)) := by
-        rw [← pow_mul, ← pow_add]
-        congr 1
-        ring
-  have h4 : n ≤ (log 2 n + 1) * (2 * log 2 n + 50) :=
-    (Nat.pow_le_pow_iff_right (by norm_num)).1 h3
-  have h5 := big_aux (log 2 n) hL10
-  exact lt_irrefl _ (lt_of_le_of_lt hL1 (lt_of_le_of_lt h4 h5))
 
-theorem pi347 : 69 ≤ (primesLE 347).card := by decide +kernel
+private def count (n : ℕ) := sift n (n*(n+1)).primeFactorsList.dedup 1
 
-theorem mid (n : ℕ) (h1 : 347 ≤ n) (h2 : n < 1024) : 50 ≤ OMA.S_oeis_a057475.a n := by
-  have hk := key n (by omega)
-  have hw := two_pow_omega_le (n * (n + 1)) (mul_ne_zero (by omega) (by omega))
-  have hP : (primesLE 347).card ≤ (primesLE n).card :=
-    card_mono (primesLE_mono h1)
-  have hw20 : (n * (n + 1)).primeFactors.card ≤ 20 := by
-    by_contra h
-    push_neg at h
-    have h3 : 2 ^ 21 ≤ 2 ^ (n * (n + 1)).primeFactors.card := Nat.pow_le_pow_right (by norm_num) h
-    have h4 : n * (n + 1) ≤ 1023 * 1024 := Nat.mul_le_mul (by omega) (by omega)
-    have h6 := le_trans h3 (le_trans hw h4)
-    norm_num at h6
-  have := pi347
+private lemma fast (x : ℕ) :
+    count x = a x := by
+  unfold count
+  rcases eq_or_ne x 0 with rfl | h
+  · simp [sift, a]
+  rw [sift_eq _ _ _ (fun _ hp => prime_of_mem_primeFactorsList (List.mem_dedup.mp hp)), ← common]
+  unfold unitsTo
+  congr 1
+  ext k
+  have hprod := prod_primeFactorsList (n := x*(x+1)) (by positivity)
+  simp only [mem_filter, mem_range, mem_Icc, Nat.coprime_list_prod_left_iff, List.mem_dedup,
+    one_dvd, true_and]
+  rw [← Nat.coprime_list_prod_left_iff, hprod]
   omega
 
-theorem small0 : ∀ n, n < 120 → OMA.S_oeis_a057475.a n ≠ 49 := by decide +kernel
+def missing := [49,50,66,73,76,81,97,102,121,124,134,136,148,152,188,193,208,210,241,242,244,247]
 
-theorem small1 : ∀ n, 120 ≤ n → n < 240 → OMA.S_oeis_a057475.a n ≠ 49 := by decide +kernel
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 20000 in
+private theorem blocks (i : Fin 128) : ∀ n ∈ List.range' (32*i.val) 32, count n ∉ missing := by
+  fin_cases i <;> decide +kernel
 
-theorem small2 : ∀ n, 240 ≤ n → n < 347 → OMA.S_oeis_a057475.a n ≠ 49 := by decide +kernel
-
-theorem a_ne_49 (n : ℕ) : OMA.S_oeis_a057475.a n ≠ 49 := by
-  rcases lt_or_ge n 120 with h | h
-  · exact small0 n h
-  rcases lt_or_ge n 240 with h' | h'
-  · exact small1 n h h'
-  rcases lt_or_ge n 347 with h'' | h''
-  · exact small2 n h' h''
-  rcases lt_or_ge n 1024 with h''' | h'''
-  · have := mid n h'' h'''
+theorem omitted (n : ℕ) : a n ∉ missing := by
+  by_cases hn : n < 4096
+  · have h := blocks ⟨n/32, by omega⟩
+    rw [← fast]
+    apply h n
+    rw [List.mem_range'_1]
+    dsimp
     omega
-  · have := big n h'''
+  · have h := tail (by omega : 4096 ≤ n)
+    intro e
+    have bound : ∀ m ∈ missing, m ≤ 256 := by decide +kernel
+    have := bound _ e
     omega
 
-end A057475Refute
+/-- Two bits per value select a search interval for a preimage. The finite
+existence check verifies a witness inside the selected interval. -/
+private abbrev bands : ℕ := 0x3bf8238c389f86b2b1596ad40897a30d084e59c8a888f651650146454561008006051524859540411154050410050114010000000000000000000000000000000
+
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 20000 in
+theorem represented (i : Fin 257) (hi : i.val ∉ missing) : ∃ n, a n = i.val := by
+  suffices ∃ n ∈ List.range' (2*i.val-1+160*((bands >>> (2*i.val))%4)) 170, count n = i.val by
+    obtain ⟨n,_,e⟩ := this
+    exact ⟨n, (fast n).symm.trans e⟩
+  fin_cases i <;> first | exact (hi (by decide)).elim | decide +kernel
+
+end CommonCoprimes
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a057475.main) := by
   intro h
-  obtain ⟨n, -, hn⟩ := h 49 (by norm_num)
-  exact A057475Refute.a_ne_49 n hn
+  obtain ⟨n,_,e⟩ := h 49 (by decide)
+  exact CommonCoprimes.omitted n (by rw [e]; decide)

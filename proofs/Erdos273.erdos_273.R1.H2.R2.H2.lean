@@ -1,122 +1,80 @@
 import OMAReductions.R_Erdos273_erdos_273_R1_H2_R2
-import Mathlib
 
 /-!
-Two finite quotient covers for the fourth-progression reduction of Erdős 273.
-The prime palettes come from @DMasterGeneral's reduction (PR #182425).
-The reduction cites the known nine-prime construction. Both explicit
-residue tables are verified by Lean over their full periods.
+For each palette we give one residue per physical prime. The reduction cites
+the previously known nine-prime cover and describes the larger palette.
+The residues below were found by independent searches. Lean verifies both
+tables over a common period, which suffices to cover every natural number.
 -/
 
-private def quotientMod (p : ℕ) : ℕ := (p - 1) / Nat.gcd 4 (p - 1)
+private structure Rule where
+  prime : ℕ
+  modulus : ℕ
+  residue : ℕ
+  deriving DecidableEq
 
-private def offset (rows : List (ℕ × ℕ)) (p : ℕ) : ℕ :=
-  (rows.lookup p).getD 0
+private def quotientModulus (p : ℕ) : ℕ :=
+  (p - 1) / Nat.gcd 4 (p - 1)
 
-private def palette (rows : List (ℕ × ℕ)) : Finset ℕ :=
-  (rows.map Prod.fst).toFinset
+private def offset (rules : List Rule) (p : ℕ) : ℕ :=
+  ((rules.find? fun rule => rule.prime == p).map Rule.residue).getD 0
 
-/-- Check only one period. The boolean test yields a prime label, not just
-a modulus, so labels giving the same quotient modulus remain distinct. -/
-private def covers (rows : List (ℕ × ℕ)) (t : ℕ) : Bool :=
-  (rows.map Prod.fst).any fun p =>
-    t % quotientMod p == offset rows p % quotientMod p
+private def hits (rules : List Rule) (t : ℕ) : Bool :=
+  rules.any fun rule => t % rule.modulus == rule.residue
 
-private theorem cover_of_period (rows : List (ℕ × ℕ)) (period : ℕ)
-    (hpos : 0 < period)
-    (hdiv : ∀ p ∈ palette rows, quotientMod p ∣ period)
-    (hcover : ∀ t < period, covers rows t = true) :
-    ∀ t : ℕ, ∃ p ∈ palette rows, t ≡ offset rows p [MOD quotientMod p] := by
-  intro t
-  obtain ⟨p, hp, heq⟩ := List.any_eq_true.mp (hcover (t % period) (Nat.mod_lt _ hpos))
-  have hp' : p ∈ palette rows := List.mem_toFinset.mpr hp
-  refine ⟨p, hp', ?_⟩
-  have heq' : (t % period) % quotientMod p = offset rows p % quotientMod p :=
-    eq_of_beq heq
-  rwa [Nat.mod_mod_of_dvd t (hdiv p hp')] at heq'
+private theorem cover_of_period (Q : Finset ℕ) (rules : List Rule) (L : ℕ)
+    (hL : 0 < L)
+    (hRules : ∀ rule ∈ rules, rule.prime ∈ Q ∧ rule.modulus = quotientModulus rule.prime ∧
+      rule.modulus ∣ L ∧ offset rules rule.prime = rule.residue)
+    (hCover : ∀ t < L, hits rules t = true) :
+    ∃ b : ℕ → ℕ, ∀ t : ℕ, ∃ p ∈ Q,
+      t ≡ b p [MOD ((p - 1) / Nat.gcd 4 (p - 1))] := by
+  refine ⟨offset rules, fun t => ?_⟩
+  have hHit := hCover _ (Nat.mod_lt t hL)
+  obtain ⟨rule, hmem, hres⟩ := List.any_eq_true.mp hHit
+  obtain ⟨hp, hmod, hdvd, hb⟩ := hRules rule hmem
+  have hres' : t % L % rule.modulus = rule.residue := beq_iff_eq.mp hres
+  rw [Nat.mod_mod_of_dvd t hdvd] at hres'
+  refine ⟨rule.prime, hp, ?_⟩
+  change t % quotientModulus rule.prime = offset rules rule.prime % quotientModulus rule.prime
+  rw [← hmod, hb, ← hres', Nat.mod_mod]
 
-private theorem check_block (rows : List (ℕ × ℕ)) (base size : ℕ)
-    (h : (List.range' base size).all (covers rows) = true) :
-    ∀ t, base ≤ t → t < base + size → covers rows t = true := by
-  intro t lo hi
-  exact List.all_eq_true.mp h t (List.mem_range'_1.mpr ⟨lo, hi⟩)
+private def smallRules : List Rule :=
+  [⟨7, 3, 0⟩, ⟨13, 3, 1⟩, ⟨17, 4, 0⟩, ⟨19, 9, 8⟩,
+   ⟨37, 9, 2⟩, ⟨73, 18, 5⟩, ⟨97, 24, 2⟩, ⟨193, 48, 38⟩, ⟨577, 144, 14⟩]
 
-private def smallRows : List (ℕ × ℕ) :=
-  [(7, 0), (13, 2), (17, 3), (19, 7), (37, 1),
-    (73, 4), (97, 1), (193, 13), (577, 85)]
+private def largeRules : List Rule :=
+  [⟨7, 3, 0⟩, ⟨11, 5, 0⟩, ⟨17, 4, 0⟩, ⟨19, 9, 5⟩, ⟨29, 7, 3⟩,
+   ⟨31, 15, 13⟩, ⟨37, 9, 8⟩, ⟨41, 10, 9⟩, ⟨43, 21, 13⟩, ⟨61, 15, 7⟩,
+   ⟨71, 35, 11⟩, ⟨73, 18, 11⟩, ⟨109, 27, 20⟩, ⟨113, 28, 26⟩, ⟨127, 63, 7⟩,
+   ⟨181, 45, 31⟩, ⟨211, 105, 1⟩, ⟨241, 60, 34⟩, ⟨271, 135, 1⟩,
+   ⟨281, 70, 61⟩, ⟨337, 84, 14⟩, ⟨379, 189, 2⟩, ⟨421, 105, 16⟩,
+   ⟨433, 108, 38⟩, ⟨541, 135, 46⟩, ⟨631, 315, 91⟩, ⟨757, 189, 83⟩,
+   ⟨1009, 252, 218⟩, ⟨2161, 540, 2⟩, ⟨2521, 630, 578⟩, ⟨7561, 1890, 704⟩,
+   ⟨15121, 3780, 0⟩]
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
-private theorem smallFullPeriod : ∀ t < 144, covers smallRows t = true :=
-  fun t ht => check_block smallRows 0 144 (by decide) t (Nat.zero_le _) ht
+set_option maxRecDepth 6000 in
+private theorem small_period (t : ℕ) (ht : t < 144) : hits smallRules t = true := by
+  have checked : (List.range 144).all (hits smallRules) = true := by rfl
+  exact List.all_eq_true.mp checked _ (List.mem_range.mpr ht)
 
-private def largeRows : List (ℕ × ℕ) :=
-  [(7, 0), (11, 0), (17, 0), (19, 8), (29, 0),
-    (31, 7), (37, 2), (41, 9), (43, 16), (61, 1),
-    (71, 8), (73, 5), (109, 5), (113, 10), (127, 40),
-    (181, 28), (211, 88), (241, 34), (271, 133), (281, 3),
-    (337, 62), (379, 23), (421, 13), (433, 14), (541, 88),
-    (631, 313), (757, 131), (1009, 158), (2161, 482), (2521, 176),
-    (7561, 1184), (15121, 1271)]
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 8000000 in
+private theorem large_period (t : ℕ) (ht : t < 3780) : hits largeRules t = true := by
+  have block_lt : t / 60 < 63 := by omega
+  have checked : (List.range' (t / 60 * 60) 60).all (hits largeRules) = true := by
+    generalize t / 60 = block at block_lt ⊢
+    interval_cases block <;> rfl
+  exact List.all_eq_true.mp checked _ (List.mem_range'_1.mpr (by omega))
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-private theorem largeFullPeriod : ∀ t < 3780, covers largeRows t = true := by
-  intro t ht
-  have h : t / 210 < 18 := by omega
-  interval_cases htq : t / 210
-  · exact check_block largeRows 0 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 210 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 420 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 630 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 840 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 1050 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 1260 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 1470 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 1680 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 1890 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 2100 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 2310 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 2520 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 2730 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 2940 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 3150 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 3360 210 (by decide) t (by omega) (by omega)
-  · exact check_block largeRows 3570 210 (by decide) t (by omega) (by omega)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private theorem smallCover :
-    (∀ p ∈ palette smallRows, p.Prime ∧ 7 ≤ p) ∧
-      ∃ b : ℕ → ℕ, ∀ t : ℕ, ∃ p ∈ palette smallRows, t ≡ b p [MOD quotientMod p] :=
-  ⟨by decide, offset smallRows, cover_of_period _ 144 (by decide) (by decide) smallFullPeriod⟩
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
-private theorem largeFacts :
-    ∀ p ∈ palette largeRows, (p.Prime ∧ 7 ≤ p) ∧ quotientMod p ∣ 3780 := by
-  intro p hp
-  simp only [palette, largeRows, List.map_cons, List.map_nil,
-    List.toFinset_cons, List.toFinset_nil, Finset.mem_insert, Finset.notMem_empty, or_false] at hp
-  rcases hp with
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals exact ⟨by norm_num, by decide⟩
-
-private theorem largeCover :
-    (∀ p ∈ palette largeRows, p.Prime ∧ 7 ≤ p) ∧
-      ∃ b : ℕ → ℕ, ∀ t : ℕ, ∃ p ∈ palette largeRows, t ≡ b p [MOD quotientMod p] :=
-  ⟨fun p hp => (largeFacts p hp).1, offset largeRows,
-    cover_of_period _ 3780 (by decide) (fun p hp => (largeFacts p hp).2) largeFullPeriod⟩
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 8000000 in
 theorem OMA.solution : OMA.R_Erdos273_erdos_273_R1_H2_R2.H2 := by
   intro Q hQ
   rcases hQ with rfl | rfl
-  · have h : palette smallRows = {7, 13, 17, 19, 37, 73, 97, 193, 577} := by decide
-    simpa only [h, quotientMod] using smallCover
-  · have h : palette largeRows =
-        {7, 11, 17, 19, 29, 31, 37, 41, 43, 61, 71, 73, 109, 113, 127, 181, 211, 241, 271, 281,
-          337, 379, 421, 433, 541, 631, 757, 1009, 2161, 2521, 7561, 15121} := by decide
-    simpa only [h, quotientMod] using largeCover
+  · refine ⟨?_, cover_of_period _ smallRules 144 (by decide) (by decide) small_period⟩
+    intro p hp
+    fin_cases hp <;> norm_num
+  · refine ⟨?_, cover_of_period _ largeRules 3780 (by decide) (by decide) large_period⟩
+    intro p hp
+    fin_cases hp <;> norm_num

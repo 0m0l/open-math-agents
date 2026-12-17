@@ -1,26 +1,26 @@
 import OMAStatements.S_mo_408624
-open MeasureTheory in
+
+open MeasureTheory OMA.S_mo_408624
+open scoped ENNReal
+
 theorem OMA.solution : type_of% @OMA.S_mo_408624.main := by
-  intro Ω _ dx n stat carrier theta psi hstat hcar μ
-  have hρ : Measurable fun x => ENNReal.ofReal (Real.exp (carrier x)) :=
-    ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp hcar)
-  have hg : Measurable fun z : Fin n → ℝ => OMA.S_mo_408624.tilt theta psi z := by
-    unfold OMA.S_mo_408624.tilt
-    refine ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp ?_)
-    refine Measurable.sub ?_ measurable_const
-    exact Finset.measurable_sum _ fun i _ => (measurable_const.mul (measurable_pi_apply i))
-  refine ⟨fun S hS => ?_, ?_⟩
-  · simp only [μ]
+  intro Ω _ dx n stat carrier theta psi hstat hcarrier
+  dsimp only
+  constructor
+  · intro S hS
     rw [Measure.map_apply hstat hS, withDensity_apply _ (hstat hS)]
-  · ext s hs
-    have hA : MeasurableSet (stat ⁻¹' s) := hstat hs
-    rw [withDensity_apply _ hs]
-    simp only [μ]
-    rw [setLIntegral_map hs hg hstat, Measure.map_apply hstat hs, withDensity_apply _ hA,
-      restrict_withDensity hA,
-      lintegral_withDensity_eq_lintegral_mul _ hρ (show Measurable fun x => OMA.S_mo_408624.tilt theta psi (stat x) from hg.comp hstat)]
-    refine lintegral_congr fun x => ?_
-    simp only [Pi.mul_apply, OMA.S_mo_408624.tilt]
-    rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+  · have hweight : Measurable (fun x => ENNReal.ofReal (Real.exp (carrier x))) := by
+      fun_prop
+    have htilt : Measurable (tilt theta psi) := by
+      unfold tilt
+      fun_prop
+    have htiltStat : Measurable (fun x => tilt theta psi (stat x)) := htilt.comp hstat
+    refine Measure.ext fun S hS => ?_
+    rw [Measure.map_apply hstat hS, withDensity_apply _ (hstat hS),
+      withDensity_apply _ hS, setLIntegral_map hS htilt hstat,
+      setLIntegral_withDensity_eq_setLIntegral_mul dx hweight htiltStat (hstat hS)]
+    apply lintegral_congr
+    intro x
+    simp only [Pi.mul_apply, tilt, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
     congr 2
     ring

@@ -1,52 +1,47 @@
 import OMAReductions.R_oeis_a256555_R1
-import Mathlib
+
+/- Finite step of reduction #153650 for Zhi-Wei Sun's conjecture in OEIS A256555.
+For these moduli and sums the smaller quotient can always be taken at most four. -/
 
 open OMA.S_oeis_a256555
 
-def isP (p : ℕ) : Bool := decide (2 ≤ p) && (List.range 56).all (fun d => d < 2 || p ≤ d || p % d != 0)
+private def primeTest (p : ℕ) : Bool :=
+  decide (2 ≤ p) && (List.range (p.sqrt + 1)).all fun d => d < 2 || p % d != 0
 
-lemma isP_prime {p : ℕ} (hp : p < 3136) (h : isP p = true) : p.Prime := by
-  simp only [isP, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
-    Bool.or_eq_true, bne_iff_ne, ne_eq] at h
-  obtain ⟨h2, h⟩ := h
-  rw [Nat.prime_def_le_sqrt]
-  refine ⟨h2, fun m hm hmp hd => ?_⟩
-  have hm56 : m < 56 := by
-    by_contra hc
-    have : 56 * 56 ≤ m * m := Nat.mul_le_mul (by omega) (by omega)
-    have := Nat.sqrt_le' p
-    nlinarith
-  have hsl := Nat.sqrt_lt_self (show 1 < p by omega)
-  have := h m hm56
-  rcases this with (h1 | h1) | h1
-  · omega
-  · omega
-  · exact h1 (Nat.mod_eq_zero_of_dvd hd)
+private theorem prime_of_test {p : ℕ} (h : primeTest p = true) : p.Prime := by
+  simp only [primeTest, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  refine Nat.prime_def_le_sqrt.mpr ⟨h.1, ?_⟩
+  intro d hd hdp hdiv
+  have ht := h.2 d (List.mem_range.mpr (Nat.lt_succ_of_le hdp))
+  simp [show ¬ d < 2 by omega, Nat.mod_eq_zero_of_dvd hdiv] at ht
 
-def Sfin (m : ℕ) : List ℕ := (((List.range (m * 101)).filter isP).map (· / m))
+private def occupied (m u : ℕ) : Bool :=
+  (List.range m).any fun d => primeTest (m * u + d)
 
-def chk : Bool := (List.range' 3 28).all fun m => let S := Sfin m
-  (List.range' 1 100).all fun n => (List.range (n + 1)).any fun u =>
-    (u != n - u) && S.contains u && S.contains (n - u)
+private theorem mem_of_occupied {m u : ℕ} (hm : 0 < m) (h : occupied m u = true) :
+    u ∈ S m := by
+  simp only [occupied, List.any_eq_true, List.mem_range] at h
+  obtain ⟨d, hd, hp⟩ := h
+  exact ⟨m * u + d, prime_of_test hp, by rw [Nat.mul_add_div hm, Nat.div_eq_of_lt hd, Nat.add_zero]⟩
 
-lemma chk_true : chk = true := by decide +kernel
+private def covered (m n : ℕ) : Bool :=
+  (List.range 5).any fun u =>
+    decide (u < n - u) && occupied m u && occupied m (n - u)
 
-lemma mem_S {m u : ℕ} (hm : m ≤ 30) (h : u ∈ Sfin m) : u ∈ S m := by
-  simp only [Sfin, List.mem_map, List.mem_filter, List.mem_range] at h
-  obtain ⟨p, ⟨hp1, hp2⟩, rfl⟩ := h
-  exact ⟨p, isP_prime (by nlinarith) hp2, rfl⟩
+private def row (m : ℕ) : Bool :=
+  (List.range 100).all fun j => covered m (j + 1)
+
+set_option maxHeartbeats 3000000 in
+private theorem covers_box (m : ℕ) (lo : 2 < m) (hi : m ≤ 30) : row m = true := by
+  interval_cases m <;> decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a256555_R1.H1 := by
-  intro m hm2 hm30 n hn hn100
-  have h := chk_true
-  unfold chk at h
-  rw [List.all_eq_true] at h
-  have h1 := h m (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  simp only [] at h1
-  rw [List.all_eq_true] at h1
-  have h2 := h1 n (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  rw [List.any_eq_true] at h2
-  simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true, bne_iff_ne, ne_eq,
-    List.contains_iff_mem, decide_eq_true_eq] at h2
-  obtain ⟨u, hu, ⟨hne, hu1⟩, hu2⟩ := h2
-  exact ⟨u, n - u, mem_S hm30 hu1, mem_S hm30 hu2, hne, by omega⟩
+  intro m hm hm' n hn hn'
+  have hr := covers_box m hm hm'
+  simp only [row, List.all_eq_true] at hr
+  have h := hr (n - 1) (List.mem_range.mpr (by omega))
+  rw [show n - 1 + 1 = n by omega] at h
+  simp only [covered, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨u, _, ⟨hlt, hu⟩, hv⟩ := h
+  exact ⟨u, n - u, mem_of_occupied (by omega) hu, mem_of_occupied (by omega) hv,
+    by omega, by omega⟩

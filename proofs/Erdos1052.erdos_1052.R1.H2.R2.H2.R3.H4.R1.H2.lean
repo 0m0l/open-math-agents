@@ -4,14 +4,8 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R2_H2_R3_H4_R1
 
 open scoped BigOperators
 
-namespace OMA.P_Erdos1052_sq5b
-
 -- The 2-part factor is at most 5/4 and the 5-part factor at most 26/25, so the rest is at least 2 / (13/10) = 20/13.
-theorem step : ∀ n : ℕ, padicValNat 2 n % 4 = 2 → 2 ≤ n.factorization 5 →
-    ((1 : ℚ) + ((2 : ℚ) ^ padicValNat 2 n)⁻¹) *
-      ((1 : ℚ) + ((5 : ℚ) ^ n.factorization 5)⁻¹) *
-      (∏ p ∈ (n.primeFactors.erase 2).erase 5, (1 + ((p : ℚ) ^ n.factorization p)⁻¹)) = 2 →
-    (20 / 13 : ℚ) ≤ ∏ p ∈ (n.primeFactors.erase 2).erase 5, (1 + ((p : ℚ) ^ n.factorization p)⁻¹) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H2_R3_H4_R1.H2 := by
   intro n ha he h
   have h2 : (4:ℚ) ≤ (2:ℚ) ^ padicValNat 2 n :=
     calc (4:ℚ) = (2:ℚ) ^ 2 := by norm_num
@@ -33,8 +27,3 @@ theorem step : ∀ n : ℕ, padicValNat 2 n % 4 = 2 → 2 ≤ n.factorization 5 
   have h3 := mul_le_mul_of_nonneg_right h1 hP0
   rw [h] at h3
   linarith
-
-end OMA.P_Erdos1052_sq5b
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H2_R3_H4_R1.H2 :=
-  OMA.P_Erdos1052_sq5b.step

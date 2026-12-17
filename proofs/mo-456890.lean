@@ -1,231 +1,223 @@
 import OMAStatements.S_mo_456890
 import Mathlib
 
-open OMA.S_mo_456890
+namespace OMA.S_mo_456890
 
-namespace MO456890L
+/-- the line a x + b y = c -/
+def ln (a b c : ℝ) : Set (ℝ × ℝ) := {p | a * p.1 + b * p.2 = c}
 
-def hl (a b c : ℝ) : Set (ℝ × ℝ) := {p | a * p.1 + b * p.2 = c}
+/-- the line through two points -/
+def two (x y : ℝ × ℝ) : Set (ℝ × ℝ) :=
+  {p | (y.2 - x.2) * (p.1 - x.1) = (y.1 - x.1) * (p.2 - x.2)}
 
-lemma hl_isLine (a b c : ℝ) (h : a ≠ 0 ∨ b ≠ 0) : IsLine (hl a b c) := ⟨a, b, c, h, rfl⟩
+lemma isLine_ln (a b c : ℝ) (h : a ≠ 0 ∨ b ≠ 0) : IsLine (ln a b c) := ⟨a, b, c, h, rfl⟩
 
-lemma line_unique {l l' : Set (ℝ × ℝ)} (hl : IsLine l) (hl' : IsLine l') {x y : ℝ × ℝ}
-    (hxy : x ≠ y) (hx : x ∈ l) (hy : y ∈ l) (hx' : x ∈ l') (hy' : y ∈ l') : l = l' := by
+lemma eq_two {l : Set (ℝ × ℝ)} (hl : IsLine l) {x y : ℝ × ℝ} (hx : x ∈ l) (hy : y ∈ l)
+    (hxy : x ≠ y) : l = two x y := by
   obtain ⟨a, b, c, hab, rfl⟩ := hl
-  obtain ⟨a', b', c', hab', rfl⟩ := hl'
-  simp only [Set.mem_setOf_eq] at hx hy hx' hy'
-  have h1 : a * (x.1 - y.1) + b * (x.2 - y.2) = 0 := by linarith
-  have h2 : a' * (x.1 - y.1) + b' * (x.2 - y.2) = 0 := by linarith
-  have hd : x.1 - y.1 ≠ 0 ∨ x.2 - y.2 ≠ 0 := by
-    by_contra hcon
-    push_neg at hcon
-    apply hxy
-    exact Prod.ext (by linarith [hcon.1]) (by linarith [hcon.2])
-  have hcross : a * b' - a' * b = 0 := by
-    rcases hd with hd | hd
-    · have : (a * b' - a' * b) * (x.1 - y.1) = 0 := by
-        have e1 : a * (x.1 - y.1) = - (b * (x.2 - y.2)) := by linarith
-        have e2 : a' * (x.1 - y.1) = - (b' * (x.2 - y.2)) := by linarith
-        calc (a * b' - a' * b) * (x.1 - y.1) = b' * (a * (x.1 - y.1)) - b * (a' * (x.1 - y.1)) := by ring
-          _ = 0 := by rw [e1, e2]; ring
-      rcases mul_eq_zero.mp this with h | h
-      · exact h
-      · exact absurd h hd
-    · have : (a * b' - a' * b) * (x.2 - y.2) = 0 := by
-        have e1 : b * (x.2 - y.2) = - (a * (x.1 - y.1)) := by linarith
-        have e2 : b' * (x.2 - y.2) = - (a' * (x.1 - y.1)) := by linarith
-        calc (a * b' - a' * b) * (x.2 - y.2) = a * (b' * (x.2 - y.2)) - a' * (b * (x.2 - y.2)) := by ring
-          _ = 0 := by rw [e1, e2]; ring
-      rcases mul_eq_zero.mp this with h | h
-      · exact h
-      · exact absurd h hd
-  have key : ∀ (a b c a' b' c' : ℝ), (a ≠ 0 ∨ b ≠ 0) → a * b' - a' * b = 0 →
-      a * x.1 + b * x.2 = c → a' * x.1 + b' * x.2 = c' →
-      ∀ p : ℝ × ℝ, a * p.1 + b * p.2 = c → a' * p.1 + b' * p.2 = c' := by
-    intro a b c a' b' c' hab hc ha hb p hp
-    have hu : a * (p.1 - x.1) + b * (p.2 - x.2) = 0 := by linarith
-    have : a' * (p.1 - x.1) + b' * (p.2 - x.2) = 0 := by
-      rcases hab with h | h
-      · have : a * (a' * (p.1 - x.1) + b' * (p.2 - x.2)) = 0 := by
-          calc a * (a' * (p.1 - x.1) + b' * (p.2 - x.2))
-              = a' * (a * (p.1 - x.1) + b * (p.2 - x.2)) + (a * b' - a' * b) * (p.2 - x.2) := by ring
-            _ = 0 := by rw [hu, hc]; ring
-        rcases mul_eq_zero.mp this with h' | h'
-        · exact absurd h' h
-        · exact h'
-      · have : b * (a' * (p.1 - x.1) + b' * (p.2 - x.2)) = 0 := by
-          calc b * (a' * (p.1 - x.1) + b' * (p.2 - x.2))
-              = b' * (a * (p.1 - x.1) + b * (p.2 - x.2)) - (a * b' - a' * b) * (p.1 - x.1) := by ring
-            _ = 0 := by rw [hu, hc]; ring
-        rcases mul_eq_zero.mp this with h' | h'
-        · exact absurd h' h
-        · exact h'
-    linarith
+  change a * x.1 + b * x.2 = c at hx
+  change a * y.1 + b * y.2 = c at hy
   ext p
-  simp only [Set.mem_setOf_eq]
+  show a * p.1 + b * p.2 = c ↔ (y.2 - x.2) * (p.1 - x.1) = (y.1 - x.1) * (p.2 - x.2)
   constructor
-  · exact key a b c a' b' c' hab hcross hx hx' p
-  · refine key a' b' c' a b c hab' (by linarith) hx' hx p
+  · intro hp
+    have h1 : a * ((y.2 - x.2) * (p.1 - x.1) - (y.1 - x.1) * (p.2 - x.2)) = 0 := by
+      linear_combination (y.2 - x.2) * (hp - hx) - (p.2 - x.2) * (hy - hx)
+    have h2 : b * ((y.2 - x.2) * (p.1 - x.1) - (y.1 - x.1) * (p.2 - x.2)) = 0 := by
+      linear_combination (p.1 - x.1) * (hy - hx) - (y.1 - x.1) * (hp - hx)
+    rcases hab with ha | hb
+    · have := (mul_eq_zero.mp h1).resolve_left ha
+      linarith
+    · have := (mul_eq_zero.mp h2).resolve_left hb
+      linarith
+  · intro hp
+    have h3 : (y.1 - x.1) * (a * p.1 + b * p.2 - c) = 0 := by
+      linear_combination (p.1 - x.1) * (hy - hx) - b * hp + (y.1 - x.1) * hx
+    have h4 : (y.2 - x.2) * (a * p.1 + b * p.2 - c) = 0 := by
+      linear_combination (p.2 - x.2) * (hy - hx) + a * hp + (y.2 - x.2) * hx
+    by_cases hd : y.1 - x.1 = 0
+    · have hd2 : y.2 - x.2 ≠ 0 := by
+        intro h
+        apply hxy
+        apply Prod.ext <;> linarith
+      have := (mul_eq_zero.mp h4).resolve_left hd2
+      linarith
+    · have := (mul_eq_zero.mp h3).resolve_left hd
+      linarith
 
-lemma phi_mono {L L' : Set (Set (ℝ × ℝ))} (h : L ⊆ L') : phi L ⊆ phi L' := by
-  intro l hl
-  obtain ⟨hl1, x, hx, y, hy, hne, hxl, hyl⟩ := hl
-  refine ⟨hl1, x, ?_, y, ?_, hne, hxl, hyl⟩
-  · obtain ⟨l₁, h1, l₂, h2, h3, h4, h5⟩ := hx
-    exact ⟨l₁, h h1, l₂, h h2, h3, h4, h5⟩
-  · obtain ⟨l₁, h1, l₂, h2, h3, h4, h5⟩ := hy
-    exact ⟨l₁, h h1, l₂, h h2, h3, h4, h5⟩
+lemma finite_lns {E : Set (ℝ × ℝ)} (hE : E.Finite) : (lns E).Finite := by
+  apply ((hE.prod hE).image (fun q : (ℝ × ℝ) × (ℝ × ℝ) => two q.1 q.2)).subset
+  rintro l ⟨hl, x, hx, y, hy, hxy, hxl, hyl⟩
+  exact ⟨(x, y), ⟨hx, hy⟩, (eq_two hl hxl hyl hxy).symm⟩
 
-lemma mem_pts {S : Set (Set (ℝ × ℝ))} {l₁ l₂ : Set (ℝ × ℝ)} {p : ℝ × ℝ}
-    (h1 : l₁ ∈ S) (h2 : l₂ ∈ S) (hne : l₁ ≠ l₂) (hp1 : p ∈ l₁) (hp2 : p ∈ l₂) : p ∈ pts S :=
-  ⟨l₁, h1, l₂, h2, hne, hp1, hp2⟩
+lemma finite_pts {L : Set (Set (ℝ × ℝ))} (hL : L.Finite) (hl : ∀ l ∈ L, IsLine l) :
+    (pts L).Finite := by
+  have hfin : (⋃ q ∈ (L ×ˢ L) ∩ {q : Set (ℝ × ℝ) × Set (ℝ × ℝ) | q.1 ≠ q.2},
+      (q.1 ∩ q.2 : Set (ℝ × ℝ))).Finite := by
+    apply Set.Finite.biUnion ((hL.prod hL).subset Set.inter_subset_left)
+    rintro ⟨l₁, l₂⟩ ⟨⟨h1, h2⟩, hne⟩
+    apply Set.Subsingleton.finite
+    intro p hp q hq
+    by_contra hpq
+    apply hne
+    show l₁ = l₂
+    rw [eq_two (hl l₁ h1) hp.1 hq.1 hpq, eq_two (hl l₂ h2) hp.2 hq.2 hpq]
+  apply hfin.subset
+  rintro p ⟨l₁, h1, l₂, h2, hne, hp1, hp2⟩
+  simp only [Set.mem_iUnion]
+  exact ⟨(l₁, l₂), ⟨⟨h1, h2⟩, hne⟩, hp1, hp2⟩
 
-lemma mem_phi {S : Set (Set (ℝ × ℝ))} {l : Set (ℝ × ℝ)} {x y : ℝ × ℝ} (hl : IsLine l)
-    (hx : x ∈ pts S) (hy : y ∈ pts S) (hne : x ≠ y) (hxl : x ∈ l) (hyl : y ∈ l) : l ∈ phi S :=
-  ⟨hl, x, hx, y, hy, hne, hxl, hyl⟩
-
-lemma ne_of_pt {A B : Set (ℝ × ℝ)} {p : ℝ × ℝ} (hA : p ∈ A) (hB : p ∉ B) : A ≠ B :=
-  fun h => hB (h ▸ hA)
-
-lemma fin_pts {F : Set (Set (ℝ × ℝ))} (hF : F.Finite) (hL : ∀ l ∈ F, IsLine l) : (pts F).Finite := by
-  have : pts F ⊆ ⋃ l₁ ∈ F, ⋃ l₂ ∈ F, {p | l₁ ≠ l₂ ∧ p ∈ l₁ ∧ p ∈ l₂} := by
-    intro p ⟨l₁, h1, l₂, h2, h3, h4, h5⟩
-    simp only [Set.mem_iUnion]
-    exact ⟨l₁, h1, l₂, h2, h3, h4, h5⟩
-  refine Set.Finite.subset ?_ this
-  refine hF.biUnion (fun l₁ h1 => hF.biUnion (fun l₂ h2 => ?_))
-  apply Set.Subsingleton.finite
-  intro p hp q hq
-  by_contra hpq
-  exact hp.1 (line_unique (hL l₁ h1) (hL l₂ h2) hpq hp.2.1 hq.2.1 hp.2.2 hq.2.2)
-
-lemma fin_lns {E : Set (ℝ × ℝ)} (hE : E.Finite) : (lns E).Finite := by
-  classical
-  let f : (ℝ × ℝ) × (ℝ × ℝ) → Set (ℝ × ℝ) := fun xy =>
-    if h : ∃ l, IsLine l ∧ xy.1 ∈ l ∧ xy.2 ∈ l then h.choose else ∅
-  have : lns E ⊆ f '' (E ×ˢ E) := by
-    intro l ⟨hl, x, hx, y, hy, hne, hxl, hyl⟩
-    refine ⟨(x, y), ⟨hx, hy⟩, ?_⟩
-    have h : ∃ l, IsLine l ∧ (x, y).1 ∈ l ∧ (x, y).2 ∈ l := ⟨l, hl, hxl, hyl⟩
-    simp only [f, dif_pos h]
-    have hs := h.choose_spec
-    exact line_unique hs.1 hl hne hs.2.1 hs.2.2 hxl hyl
-  exact Set.Finite.subset (Set.Finite.image _ (hE.prod hE)) this
-
-lemma fin_phi {F : Set (Set (ℝ × ℝ))} (hF : F.Finite) (hL : ∀ l ∈ F, IsLine l) : (phi F).Finite :=
-  fin_lns (fin_pts hF hL)
-
-lemma iter_prop (L : Set (Set (ℝ × ℝ))) (hF : L.Finite) (hL : ∀ l ∈ L, IsLine l) (k : ℕ) :
+lemma finite_iter (L : Set (Set (ℝ × ℝ))) (hL : L.Finite) (hl : ∀ l ∈ L, IsLine l) (k : ℕ) :
     (phi^[k] L).Finite ∧ ∀ l ∈ phi^[k] L, IsLine l := by
   induction k with
-  | zero => exact ⟨hF, hL⟩
+  | zero => exact ⟨hL, hl⟩
   | succ k ih =>
     rw [Function.iterate_succ_apply']
-    exact ⟨fin_phi ih.1 ih.2, fun l hl => hl.1⟩
+    exact ⟨finite_lns (finite_pts ih.1 ih.2), fun l h => h.1⟩
 
-def V (m : ℕ) : Set (ℝ × ℝ) := hl 1 0 (m : ℝ)
-def H (j : ℝ) : Set (ℝ × ℝ) := hl 0 1 j
+lemma ln_ne (u v : ℝ) : ln 0 1 v ≠ ln 1 0 u := by
+  intro h
+  have h1 : ((u + 1, v) : ℝ × ℝ) ∈ ln 0 1 v := by simp [ln]
+  rw [h] at h1
+  simp [ln] at h1
 
-lemma V_inj : Function.Injective V := by
-  intro m m' h
-  have : ((m : ℝ), (0 : ℝ)) ∈ V m' := by
-    rw [← h]; simp [V, hl]
-  simp [V, hl] at this
-  exact_mod_cast this
+/-- a horizontal line through two known points meets a vertical line through two known points -/
+lemma cross (E : Set (ℝ × ℝ)) (u v s t : ℝ) (hst : s ≠ t) (h0 : ((0, v) : ℝ × ℝ) ∈ E)
+    (h1 : ((1, v) : ℝ × ℝ) ∈ E) (hs : ((u, s) : ℝ × ℝ) ∈ E) (ht : ((u, t) : ℝ × ℝ) ∈ E) :
+    ((u, v) : ℝ × ℝ) ∈ pts (lns E) := by
+  refine ⟨ln 0 1 v, ⟨isLine_ln _ _ _ (Or.inr one_ne_zero), (0, v), h0, (1, v), h1, ?_, ?_, ?_⟩,
+    ln 1 0 u, ⟨isLine_ln _ _ _ (Or.inl one_ne_zero), (u, s), hs, (u, t), ht, ?_, ?_, ?_⟩,
+    ln_ne u v, ?_, ?_⟩
+  · simp
+  · simp [ln]
+  · simp [ln]
+  · simpa using hst
+  · simp [ln]
+  · simp [ln]
+  · simp [ln]
+  · simp [ln]
 
-lemma V_isLine (m : ℕ) : IsLine (V m) := hl_isLine _ _ _ (Or.inl one_ne_zero)
-lemma H_isLine (j : ℝ) : IsLine (H j) := hl_isLine _ _ _ (Or.inr one_ne_zero)
+/-- the grid of points (i, j) with i ≤ k and j ≤ 2 lies in E -/
+def G (k : ℕ) (E : Set (ℝ × ℝ)) : Prop :=
+  ∀ i j : ℕ, i ≤ k → j ≤ 2 → (((i : ℝ), (j : ℝ)) : ℝ × ℝ) ∈ E
 
-def L0 : Set (Set (ℝ × ℝ)) := {H 0, H 1, H 2, V 0, V 1}
+lemma step (k : ℕ) (E : Set (ℝ × ℝ)) (hG : G (k + 1) E) :
+    G (k + 2) (pts (lns (pts (lns E)))) := by
+  have e00 : (((0 : ℝ), (0 : ℝ)) : ℝ × ℝ) ∈ E := by simpa using hG 0 0 (by omega) (by omega)
+  have hrow0 : ∀ j : ℕ, j ≤ 2 → (((0 : ℝ), (j : ℝ)) : ℝ × ℝ) ∈ E := fun j hj => by
+    simpa using hG 0 j (by omega) hj
+  have hrow1 : ∀ j : ℕ, j ≤ 2 → (((1 : ℝ), (j : ℝ)) : ℝ × ℝ) ∈ E := fun j hj => by
+    simpa using hG 1 j (by omega) hj
+  have hcol0 : ∀ i : ℕ, i ≤ k + 1 → (((i : ℝ), (0 : ℝ)) : ℝ × ℝ) ∈ E := fun i hi => by
+    simpa using hG i 0 hi (by omega)
+  have hcol1 : ∀ i : ℕ, i ≤ k + 1 → (((i : ℝ), (1 : ℝ)) : ℝ × ℝ) ∈ E := fun i hi => by
+    simpa using hG i 1 hi (by omega)
+  have hcol2 : ∀ i : ℕ, i ≤ k + 1 → (((i : ℝ), (2 : ℝ)) : ℝ × ℝ) ∈ E := fun i hi => by
+    simpa using hG i 2 hi (by omega)
+  -- the grid persists
+  have hG1 : G (k + 1) (pts (lns E)) := fun i j hi hj =>
+    cross E i j 0 1 zero_ne_one (hrow0 j hj) (hrow1 j hj) (hcol0 i hi) (hcol1 i hi)
+  -- the two new corner points
+  have c2 : ((((k : ℝ) + 2), (2 : ℝ)) : ℝ × ℝ) ∈ pts (lns E) := by
+    refine ⟨ln 0 1 2, ⟨isLine_ln _ _ _ (Or.inr one_ne_zero), (0, 2), by simpa using hrow0 2 le_rfl,
+      (1, 2), by simpa using hrow1 2 le_rfl, by simp, by simp [ln], by simp [ln]⟩,
+      ln 1 (-1) k, ⟨isLine_ln _ _ _ (Or.inl one_ne_zero), ((k : ℝ), 0), hcol0 k (by omega),
+      ((k : ℝ) + 1, 1), by simpa using hcol1 (k + 1) le_rfl, by simp, by simp [ln],
+      by simp [ln]⟩, ?_, by simp [ln], by simp [ln]⟩
+    intro h
+    have h1 : (((0 : ℝ), (2 : ℝ)) : ℝ × ℝ) ∈ ln 0 1 2 := by simp [ln]
+    rw [h] at h1
+    change (1 : ℝ) * 0 + (-1) * 2 = k at h1
+    have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    linarith
+  have c0 : ((((k : ℝ) + 2), (0 : ℝ)) : ℝ × ℝ) ∈ pts (lns E) := by
+    refine ⟨ln 0 1 0, ⟨isLine_ln _ _ _ (Or.inr one_ne_zero), (0, 0), e00,
+      (1, 0), by simpa using hrow1 0 (by omega), by simp, by simp [ln], by simp [ln]⟩,
+      ln 1 1 (k + 2), ⟨isLine_ln _ _ _ (Or.inl one_ne_zero), ((k : ℝ), 2), hcol2 k (by omega),
+      ((k : ℝ) + 1, 1), by simpa using hcol1 (k + 1) le_rfl, by simp, by simp [ln],
+      by simp [ln]; ring⟩, ?_, by simp [ln], by simp [ln]⟩
+    intro h
+    have h1 : (((0 : ℝ), (0 : ℝ)) : ℝ × ℝ) ∈ ln 0 1 0 := by simp [ln]
+    rw [h] at h1
+    change (1 : ℝ) * 0 + 1 * 0 = k + 2 at h1
+    have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    linarith
+  -- second round
+  have r0 : ∀ j : ℕ, j ≤ 2 → (((0 : ℝ), (j : ℝ)) : ℝ × ℝ) ∈ pts (lns E) := fun j hj => by
+    simpa using hG1 0 j (by omega) hj
+  have r1 : ∀ j : ℕ, j ≤ 2 → (((1 : ℝ), (j : ℝ)) : ℝ × ℝ) ∈ pts (lns E) := fun j hj => by
+    simpa using hG1 1 j (by omega) hj
+  intro i j hi hj
+  rcases Nat.lt_or_ge i (k + 2) with hlt | hge
+  · exact cross _ i j 0 1 zero_ne_one (r0 j hj) (r1 j hj)
+      (by simpa using hG1 i 0 (by omega) (by omega)) (by simpa using hG1 i 1 (by omega) (by omega))
+  · have hik : i = k + 2 := le_antisymm hi hge
+    subst hik
+    have := cross _ ((k : ℝ) + 2) j 0 2 (by norm_num) (r0 j hj) (r1 j hj) c0 c2
+    simpa using this
 
-lemma V_ne_H (m : ℕ) (j : ℝ) : V m ≠ H j := by
-  by_cases h : j = 0
-  · exact ne_of_pt (p := ((m : ℝ), 1)) (by simp [V, hl]) (by simp [H, hl, h])
-  · exact ne_of_pt (p := ((m : ℝ), 0)) (by simp [V, hl]) (by simp [H, hl]; exact fun e => h e.symm)
+/-- the starting configuration -/
+def L0 : Set (Set (ℝ × ℝ)) := {ln 0 1 0, ln 0 1 1, ln 0 1 2, ln 1 0 0, ln 1 0 1}
 
-lemma H_ne (j j' : ℝ) (h : j ≠ j') : H j ≠ H j' :=
-  ne_of_pt (p := (0, j)) (by simp [H, hl]) (by simp [H, hl]; exact h)
+lemma grid0 : G 1 (pts L0) := by
+  intro i j hi hj
+  refine ⟨ln 0 1 j, ?_, ln 1 0 i, ?_, ln_ne _ _, by simp [ln], by simp [ln]⟩
+  · interval_cases j <;> simp [L0]
+  · interval_cases i <;> simp [L0]
 
-lemma V_ne (m m' : ℕ) (h : m ≠ m') : V m ≠ V m' := fun e => h (V_inj e)
+lemma grid_iter (j : ℕ) : G (j + 1) ((fun E => pts (lns E))^[2 * j] (pts L0)) := by
+  induction j with
+  | zero => exact grid0
+  | succ j ih =>
+    show G (j + 2) ((fun E => pts (lns E))^[2 * j + 1 + 1] (pts L0))
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    exact step j _ ih
 
-lemma L0_sub : L0 ⊆ phi L0 := by
-  have hV0 : V 0 ∈ L0 := by simp [L0]
-  have hV1 : V 1 ∈ L0 := by simp [L0]
-  have hH0 : H 0 ∈ L0 := by simp [L0]
-  have hH1 : H 1 ∈ L0 := by simp [L0]
-  have hH2 : H 2 ∈ L0 := by simp [L0]
-  have pt : ∀ (i : ℕ) (j : ℝ), V i ∈ L0 → H j ∈ L0 → ((i : ℝ), j) ∈ pts L0 := by
-    intro i j hi hj
-    exact mem_pts hi hj (V_ne_H i j) (by simp [V, hl]) (by simp [H, hl])
-  intro l hl
-  simp only [L0, Set.mem_insert_iff, Set.mem_singleton_iff] at hl
-  rcases hl with rfl | rfl | rfl | rfl | rfl
-  · exact mem_phi (H_isLine 0) (pt 0 0 hV0 hH0) (pt 1 0 hV1 hH0) (by simp) (by simp [H, hl]) (by simp [H, hl])
-  · exact mem_phi (H_isLine 1) (pt 0 1 hV0 hH1) (pt 1 1 hV1 hH1) (by simp) (by simp [H, hl]) (by simp [H, hl])
-  · exact mem_phi (H_isLine 2) (pt 0 2 hV0 hH2) (pt 1 2 hV1 hH2) (by simp) (by simp [H, hl]) (by simp [H, hl])
-  · exact mem_phi (V_isLine 0) (pt 0 0 hV0 hH0) (pt 0 1 hV0 hH1) (by simp) (by simp [V, hl]) (by simp [V, hl])
-  · exact mem_phi (V_isLine 1) (pt 1 0 hV1 hH0) (pt 1 1 hV1 hH1) (by simp) (by simp [V, hl]) (by simp [V, hl])
-
-lemma iter_sub (k : ℕ) : L0 ⊆ phi^[k] L0 := by
+lemma phi_iter (L : Set (Set (ℝ × ℝ))) (k : ℕ) :
+    phi^[k + 1] L = lns ((fun E => pts (lns E))^[k] (pts L)) := by
   induction k with
-  | zero => exact fun _ h => h
+  | zero => rfl
   | succ k ih =>
-    rw [Function.iterate_succ_apply']
-    exact L0_sub.trans (phi_mono ih)
+    rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply']
+    rfl
 
-lemma step (S : Set (Set (ℝ × ℝ))) (hS : phi S ⊆ S) (h0 : H 0 ∈ S) (h1 : H 1 ∈ S) (h2 : H 2 ∈ S)
-    (m : ℕ) (hm : V m ∈ S) (hm1 : V (m + 1) ∈ S) : V (m + 2) ∈ S := by
-  set mf : ℝ := (m : ℝ) with hmf
-  have hVm : ∀ j : ℝ, H j ∈ S → (mf, j) ∈ pts S := fun j hj =>
-    mem_pts hm hj (V_ne_H m j) (by simp [V, hl, hmf]) (by simp [H, hl])
-  have hVm1 : ∀ j : ℝ, H j ∈ S → (mf + 1, j) ∈ pts S := fun j hj =>
-    mem_pts hm1 hj (V_ne_H (m+1) j) (by simp [V, hl, hmf]) (by simp [H, hl])
-  -- line y = x - m
-  set m1 : Set (ℝ × ℝ) := hl (-1) 1 (-mf) with hm1d
-  have m1S : m1 ∈ S := hS (mem_phi (hl_isLine _ _ _ (Or.inl (by norm_num))) (hVm 0 h0) (hVm1 1 h1)
-    (by simp) (by simp [hm1d, hl]) (by simp [hm1d, hl]; try ring))
-  set m2 : Set (ℝ × ℝ) := hl 1 1 (mf + 2) with hm2d
-  have m2S : m2 ∈ S := hS (mem_phi (hl_isLine _ _ _ (Or.inl (by norm_num))) (hVm1 1 h1) (hVm 2 h2)
-    (by simp) (by simp [hm2d, hl]; try ring) (by simp [hm2d, hl]; try ring))
-  have p2 : (mf + 2, (2 : ℝ)) ∈ pts S := by
-    refine mem_pts m1S h2 ?_ (by simp [hm1d, hl]; try ring) (by simp [H, hl])
-    exact ne_of_pt (p := (mf, 0)) (by simp [hm1d, hl]) (by simp [H, hl])
-  have p0 : (mf + 2, (0 : ℝ)) ∈ pts S := by
-    refine mem_pts m2S h0 ?_ (by simp [hm2d, hl]) (by simp [H, hl])
-    exact ne_of_pt (p := (mf + 1, 1)) (by simp [hm2d, hl]; try ring) (by simp [H, hl])
-  refine hS (mem_phi (V_isLine (m+2)) p2 p0 (by simp) ?_ ?_)
-  · simp [V, hl, hmf]
-  · simp [V, hl, hmf]
+end OMA.S_mo_456890
 
-end MO456890L
-
-open MO456890L in
+open OMA.S_mo_456890 in
 theorem OMA.solution : type_of% @OMA.S_mo_456890.main := by
-  have hfin : L0.Finite := ((((Set.finite_singleton _).insert _).insert _).insert _).insert _
-  have hlines : ∀ l ∈ L0, IsLine l := by
-    intro l hl
+  refine ⟨L0, by simp [L0], ?_, ?_⟩
+  · intro l hl
     simp only [L0, Set.mem_insert_iff, Set.mem_singleton_iff] at hl
     rcases hl with rfl | rfl | rfl | rfl | rfl
-    · exact H_isLine _
-    · exact H_isLine _
-    · exact H_isLine _
-    · exact V_isLine _
-    · exact V_isLine _
-  refine ⟨L0, hfin, hlines, ?_⟩
-  rintro ⟨K, hK⟩
-  set S := phi^[K] L0 with hSd
-  have hfix : phi S = S := by
-    have := hK (K + 1) (Nat.le_succ K)
-    rwa [Function.iterate_succ_apply'] at this
-  have hsub : L0 ⊆ S := iter_sub K
-  have h0 : H 0 ∈ S := hsub (by simp [L0])
-  have h1 : H 1 ∈ S := hsub (by simp [L0])
-  have h2 : H 2 ∈ S := hsub (by simp [L0])
-  have hall : ∀ m : ℕ, V m ∈ S ∧ V (m + 1) ∈ S := by
-    intro m
-    induction m with
-    | zero => exact ⟨hsub (by simp [L0]), hsub (by simp [L0])⟩
-    | succ m ih => exact ⟨ih.2, step S hfix.le h0 h1 h2 m ih.1 ih.2⟩
-  have hfS : S.Finite := (iter_prop L0 hfin hlines K).1
-  have hinf : (Set.range V).Infinite := Set.infinite_range_of_injective V_inj
-  exact hinf (hfS.subset (by rintro _ ⟨m, rfl⟩; exact (hall m).1))
+    · exact isLine_ln _ _ _ (Or.inr one_ne_zero)
+    · exact isLine_ln _ _ _ (Or.inr one_ne_zero)
+    · exact isLine_ln _ _ _ (Or.inr one_ne_zero)
+    · exact isLine_ln _ _ _ (Or.inl one_ne_zero)
+    · exact isLine_ln _ _ _ (Or.inl one_ne_zero)
+  · rintro ⟨K, hK⟩
+    have hfin : (phi^[K] L0).Finite := (finite_iter L0 (by simp [L0]) (by
+      intro l hl
+      simp only [L0, Set.mem_insert_iff, Set.mem_singleton_iff] at hl
+      rcases hl with rfl | rfl | rfl | rfl | rfl
+      · exact isLine_ln _ _ _ (Or.inr one_ne_zero)
+      · exact isLine_ln _ _ _ (Or.inr one_ne_zero)
+      · exact isLine_ln _ _ _ (Or.inr one_ne_zero)
+      · exact isLine_ln _ _ _ (Or.inl one_ne_zero)
+      · exact isLine_ln _ _ _ (Or.inl one_ne_zero)) K).1
+    have hinf : (phi^[K] L0).Infinite := by
+      apply Set.infinite_of_injective_forall_mem (f := fun i : ℕ => ln 1 0 (i : ℝ))
+      · intro a b hab
+        have h1 : (((a : ℝ), (0 : ℝ)) : ℝ × ℝ) ∈ ln 1 0 (a : ℝ) := by simp [ln]
+        simp only at hab
+        rw [hab] at h1
+        change (1 : ℝ) * a + 0 * 0 = b at h1
+        have : (a : ℝ) = b := by linarith
+        exact_mod_cast this
+      · intro i
+        rw [← hK (2 * (i + K) + 1) (by omega), phi_iter]
+        have hg := grid_iter (i + K)
+        refine ⟨isLine_ln _ _ _ (Or.inl one_ne_zero), ((i : ℝ), 0), ?_, ((i : ℝ), 1), ?_,
+          by simp, by simp [ln], by simp [ln]⟩
+        · simpa using hg i 0 (by omega) (by omega)
+        · simpa using hg i 1 (by omega) (by omega)
+    exact hinf hfin

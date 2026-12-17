@@ -1,8 +1,4 @@
 import OMAStatements.S_mo_256440
-import Mathlib
-
-open OMA.S_mo_256440
-
 
 theorem OMA.solution : type_of% @OMA.S_mo_256440.main := by
   intro n k A

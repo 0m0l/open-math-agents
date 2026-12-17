@@ -1,17 +1,16 @@
 import OMAStatements.S_mo_441351
-import Mathlib
 
+/-! The negative identity makes the observation constant. Integrating a nonnegative function against its pushforward gives zero or infinity, whereas a unit interval has mass one. -/
 open MeasureTheory Set OMA.S_mo_441351
 
 theorem OMA.solution : type_of% @OMA.S_mo_441351.main := by
-  refine ⟨fun x => -x, 0, measurable_neg, ?_⟩
-  rintro ⟨K, hK⟩
-  have hobs : observation (fun x => -x) 0 = fun _ => (0 : ℝ) := by
-    funext g; simp [observation]
-  obtain ⟨_, h⟩ := hK (Icc 0 1) measurableSet_Icc
-  rw [hobs, Measure.map_const, lintegral_smul_measure, lintegral_dirac] at h
-  simp only [Real.volume_Icc, sub_zero, ENNReal.ofReal_one] at h
-  rw [Real.volume_univ, smul_eq_mul] at h
-  by_cases h0 : K 0 (Icc 0 1) = 0
-  · rw [h0, mul_zero] at h; exact one_ne_zero h
-  · rw [ENNReal.top_mul h0] at h; exact ENNReal.one_ne_top h
+  refine ⟨fun x => -x, 0, measurable_id.neg, ?_⟩
+  rintro ⟨K,hK⟩
+  obtain ⟨hm, he⟩ := hK (Ioc 0 1) measurableSet_Ioc
+  have hc : observation (fun x : ℝ => -x) 0 = fun _ => 0 := by
+    funext x
+    simp [observation]
+  rw [hc, lintegral_map hm measurable_const] at he
+  by_cases hz : K 0 (Ioc 0 1) = 0
+  · simp [hz, Real.volume_Ioc] at he
+  · simp [lintegral_const, hz, Real.volume_Ioc] at he

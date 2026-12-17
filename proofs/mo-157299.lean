@@ -1,8 +1,7 @@
 import OMAStatements.S_mo_157299
-import Mathlib
 open OMA.S_mo_157299 Set Filter Topology
 theorem OMA.solution : type_of% @OMA.S_mo_157299.main := by
-  intro F p a b hab ha hb hF hB hS
+  intro F p a b hab ha hb hF _ _
   let x := (a+b)/2
   have hx : x ∈ Ioo a b := by constructor <;> dsimp [x] <;> linarith
   let f := fun t => p.run t x
@@ -16,36 +15,31 @@ theorem OMA.solution : type_of% @OMA.S_mo_157299.main := by
   have hu : BddAbove (range f) := ⟨b, by rintro _ ⟨t,rfl⟩; exact (hi t).2.le⟩
   have L := tendsto_atBot_ciInf hm.monotone hl
   have R := tendsto_atTop_ciSup hm.monotone hu
-  have fixL (s : ℝ) : p.run s (⨅ t, f t) = ⨅ t, f t := by
-    apply tendsto_nhds_unique ((p.space_cont s).continuousAt.tendsto.comp L)
-    simpa [Function.comp_def, f, ← p.add_time] using L.comp (tendsto_atBot_add_const_left atBot s tendsto_id)
-  have fixR (s : ℝ) : p.run s (⨆ t, f t) = ⨆ t, f t := by
-    apply tendsto_nhds_unique ((p.space_cont s).continuousAt.tendsto.comp R)
-    simpa [Function.comp_def, f, ← p.add_time] using R.comp (tendsto_atTop_add_const_left atTop s tendsto_id)
-  have z (c : ℝ) (hc : ∀ t, p.run t c = c) : F c = 0 := by
+  have stationary {l : Filter ℝ} [NeBot l] {c : ℝ} (lim : Tendsto f l (𝓝 c))
+      (shift : ∀ s : ℝ, Tendsto (s + ·) l l) : F c = 0 := by
+    have fix (s : ℝ) : p.run s c = c := by
+      apply tendsto_nhds_unique ((p.space_cont s).continuousAt.tendsto.comp lim)
+      simpa [Function.comp_def, f, ← p.add_time] using lim.comp (shift s)
     have h := p.ode 0 c
-    simp only [hc] at h
+    simp only [fix] at h
     exact h.unique (hasDerivAt_const 0 c)
   have eL : (⨅ t, f t) = a := by
     apply le_antisymm _ (le_ciInf fun t => (hi t).1.le)
     by_contra! h
-    exact (hF _ ⟨h, lt_of_le_of_lt (ciInf_le hl 0) (hi 0).2⟩).ne' (z _ fixL)
+    exact (hF _ ⟨h, lt_of_le_of_lt (ciInf_le hl 0) (hi 0).2⟩).ne' (stationary L fun s => tendsto_atBot_add_const_left atBot s tendsto_id)
   have eR : (⨆ t, f t) = b := by
     apply le_antisymm (ciSup_le fun t => (hi t).2.le) _
     by_contra! h
-    exact (hF _ ⟨lt_of_lt_of_le (hi 0).1 (le_ciSup hu 0),h⟩).ne' (z _ fixR)
+    exact (hF _ ⟨lt_of_lt_of_le (hi 0).1 (le_ciSup hu 0),h⟩).ne' (stationary R fun s => tendsto_atTop_add_const_left atTop s tendsto_id)
   rw [eL] at L
   rw [eR] at R
   have basin (t : ℝ) : f t ∈ Basin p b := by
     change Tendsto (fun s => p.run s (p.run t x)) atTop (𝓝 b)
     simpa [f, ← p.add_time, Function.comp_def] using R.comp (tendsto_atTop_add_const_right atTop t tendsto_id)
   constructor
-  · rw [frontier, mem_diff]
+  · rw [frontier, Set.mem_sdiff]
     refine ⟨mem_closure_of_tendsto L (Eventually.of_forall basin), fun h => hab.ne ?_⟩
-    have hh : a ∈ Basin p b := interior_subset h
-    change Tendsto (fun t => p.run t a) atTop (𝓝 b) at hh
-    simp only [ha] at hh
-    exact tendsto_nhds_unique tendsto_const_nhds hh
+    simpa [Basin, ha] using (interior_subset h : a ∈ Basin p b)
   · refine ⟨x, ⟨L,R⟩, ?_⟩
     intro y hy
     have h1 : a < y := by

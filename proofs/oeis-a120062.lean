@@ -1,91 +1,56 @@
 import OMAStatements.S_oeis_a120062
-import Mathlib
 
-namespace OMA.S_oeis_a120062
-
-lemma key (r x y z : ℤ) (hr : 1 ≤ r) (hz : 1 ≤ z) (hzy : z ≤ y) (hyx : y ≤ x)
-    (h : x * y * z = r ^ 2 * (x + y + z)) : x + y ≤ r ^ 4 + 3 * r ^ 2 + 1 := by
-  have hxy : 1 ≤ x := by linarith
-  have hy1 : 1 ≤ y := by linarith
-  have e : (z * x - r ^ 2) * (z * y - r ^ 2) = r ^ 2 * (r ^ 2 + z ^ 2) := by
-    have : (z * x - r ^ 2) * (z * y - r ^ 2) = z * (x * y * z) - r ^ 2 * z * (x + y) + r ^ 4 := by ring
-    rw [this, h]; ring
-  have hX : 0 < z * x - r ^ 2 := by
-    by_contra hneg
-    push_neg at hneg
-    have hY : z * y - r ^ 2 ≤ 0 := by nlinarith
-    have hr2 : 0 < r ^ 2 := by positivity
-    have h1 : 0 ≤ (r ^ 2 - z * x) := by linarith
-    have h2 : 0 ≤ (r ^ 2 - z * y) := by linarith
-    have h3 : r ^ 2 - z * x < r ^ 2 := by nlinarith
-    have h4 : r ^ 2 - z * y < r ^ 2 := by nlinarith
-    have : (r ^ 2 - z * x) * (r ^ 2 - z * y) < r ^ 2 * r ^ 2 := by nlinarith
-    nlinarith [sq_nonneg z]
-  have hY : 0 < z * y - r ^ 2 := by
-    by_contra hneg
-    push_neg at hneg
-    nlinarith [sq_nonneg z]
-  have hsum : (z * x - r ^ 2) + (z * y - r ^ 2) ≤ 1 + r ^ 2 * (r ^ 2 + z ^ 2) := by
-    nlinarith
-  have hz2 : z ^ 2 ≤ 3 * r ^ 2 := by
-    have h1 : z * z * x ≤ x * y * z := by nlinarith [mul_pos (by linarith : (0:ℤ) < x) (by linarith : (0:ℤ) < z)]
-    have h2 : r ^ 2 * (x + y + z) ≤ r ^ 2 * (3 * x) := by
-      apply mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-    have h3 : z * z * x ≤ 3 * r ^ 2 * x := by nlinarith
-    have := le_of_mul_le_mul_right (by nlinarith : z ^ 2 * x ≤ 3 * r ^ 2 * x) (by linarith : (0:ℤ) < x)
-    exact this
-  have hC : r ^ 2 * z ≤ (1 + r ^ 2) ^ 2 := by
-    have : (r ^ 2 * z) ^ 2 ≤ ((1 + r ^ 2) ^ 2) ^ 2 := by
-      have : (r ^ 2 * z) ^ 2 = r ^ 4 * z ^ 2 := by ring
-      rw [this]
-      nlinarith [pow_pos (by linarith : (0:ℤ) < r) 4, pow_pos (by linarith : (0:ℤ) < r) 6, pow_pos (by linarith : (0:ℤ) < r) 2]
-    by_contra hlt
-    push_neg at hlt
-    nlinarith [sq_nonneg ((1 + r ^ 2) ^ 2), pow_pos (by linarith : (0:ℤ) < r) 2]
-  have hfin : z * (x + y) ≤ z * (r ^ 4 + 3 * r ^ 2 + 1) := by
-    have : (z - 1) * ((1 + r ^ 2) ^ 2 - r ^ 2 * z) ≥ 0 := mul_nonneg (by linarith) (by linarith)
-    nlinarith
-  exact le_of_mul_le_mul_left hfin (by linarith)
-
-end OMA.S_oeis_a120062
+/- Hugo Pfoertner's A120062, with the extremal triangle given by David W. Wilson.
+First formal proof in #44150.  We use its semiperimeter variables, and bound the
+smallest one directly by the ordered Heron equation. -/
+private lemma longest (t x y z : ℤ) (ht : 0 < t) (hz : 0 < z)
+    (hzy : z ≤ y) (hyx : y ≤ x) (h : x*y*z = t*(x+y+z)) :
+    x + y ≤ t^2 + 3*t + 1 := by
+  have hx : 0 < x := by omega
+  have hmin : t < y*z := by
+    by_contra! hle
+    nlinarith [mul_le_mul_of_nonneg_left hle hx.le,
+      mul_pos ht (show 0 < y+z by omega)]
+  have hzsq : z*z ≤ 3*t := by
+    apply le_of_mul_le_mul_left (a := x) _ hx
+    nlinarith [mul_nonneg (mul_nonneg hx.le hz.le) (sub_nonneg.mpr hzy),
+      mul_nonneg ht.le (show 0 ≤ 2*x-y-z by omega)]
+  have hzle : z ≤ t+1 := by nlinarith [sq_nonneg (z-2)]
+  have hleft : 0 ≤ x*z-t-1 := by nlinarith [mul_nonneg (sub_nonneg.mpr hyx) hz.le]
+  have hright : 0 ≤ (t+1)^2-t*z := by
+    nlinarith [mul_le_mul_of_nonneg_left hzle ht.le, sq_nonneg t]
+  apply le_of_mul_le_mul_left (a := z) _ hz
+  nlinarith only [mul_nonneg hleft (show 0 ≤ y*z-t-1 by omega),
+    mul_nonneg (show 0 ≤ z-1 by omega) hright, congrArg (· * z) h]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a120062.main := by
   intro n hn
-  refine ⟨⟨n ^ 2 + 2, n ^ 4 + 2 * n ^ 2 + 1, ?_⟩, ?_⟩
-  · unfold OMA.S_oeis_a120062.HasInradius
-    refine ⟨by positivity, ?_, ?_, ?_, ?_⟩
-    · nlinarith [sq_nonneg n]
-    · nlinarith [sq_nonneg n]
-    · nlinarith [sq_nonneg n]
-    · push_cast; ring
-  · intro a b c h
-    obtain ⟨ha, hab, hbc, hc, he⟩ := h
-    have hev : Even ((a : ℤ) + b + c) := by
-      by_contra hodd
-      rw [Int.not_even_iff_odd] at hodd
-      obtain ⟨k, hk⟩ := hodd
-      have h1 : Odd ((b : ℤ) + c - a) := ⟨k - a, by omega⟩
-      have h2 : Odd ((a : ℤ) + c - b) := ⟨k - b, by omega⟩
-      have h3 : Odd ((a : ℤ) + b - c) := ⟨k - c, by omega⟩
-      have h4 : Odd (((b : ℤ) + c - a) * ((a : ℤ) + c - b) * ((a : ℤ) + b - c)) := (h1.mul h2).mul h3
-      rw [he] at h4
-      have : Even (4 * (n : ℤ) ^ 2 * ((a : ℤ) + b + c)) := ⟨2 * (n:ℤ) ^ 2 * ((a : ℤ) + b + c), by ring⟩
-      exact (Int.not_even_iff_odd.mpr h4) this
-    obtain ⟨t, ht⟩ := hev
-    have hk := OMA.S_oeis_a120062.key (n : ℤ) (t - a) (t - b) (t - c) (by exact_mod_cast hn)
-      (by omega) (by omega) (by omega) (by
-        have : 8 * (((t:ℤ) - a) * (t - b) * (t - c)) = 8 * ((n:ℤ) ^ 2 * ((t - a) + (t - b) + (t - c))) := by
-          have e2 : ((t:ℤ) - a) + (t - b) + (t - c) = t := by omega
-          rw [e2]
-          have e3 : ((b : ℤ) + c - a) = 2 * (t - a) := by omega
-          have e4 : ((a : ℤ) + c - b) = 2 * (t - b) := by omega
-          have e5 : ((a : ℤ) + b - c) = 2 * (t - c) := by omega
-          rw [e3, e4, e5] at he
-          have e6 : (a : ℤ) + b + c = 2 * t := by omega
-          rw [e6] at he
-          nlinarith [he]
-        omega)
-    have : (c : ℤ) ≤ (n : ℤ) ^ 4 + 3 * (n : ℤ) ^ 2 + 1 := by
-      have e : (t - a) + (t - b) = (c : ℤ) := by omega
-      linarith
+  constructor
+  · refine ⟨n^2+2, n^4+2*n^2+1, by positivity, ?_, ?_, ?_, ?_⟩
+    · nlinarith [Nat.one_le_pow 4 n (by omega)]
+    · omega
+    · omega
+    · push_cast
+      ring
+  · rintro a b c ⟨_, hab, hbc, hc, he⟩
+    have hs : Even ((a:ℤ)+b+c) := by
+      by_contra oddSum
+      obtain ⟨k,hk⟩ := Int.not_even_iff_odd.mp oddSum
+      have u : Odd ((b:ℤ)+c-a) := ⟨k-a, by omega⟩
+      have v : Odd ((a:ℤ)+c-b) := ⟨k-b, by omega⟩
+      have w : Odd ((a:ℤ)+b-c) := ⟨k-c, by omega⟩
+      have oddProd := (u.mul v).mul w
+      rw [he] at oddProd
+      exact (Int.not_even_iff_odd.mpr oddProd) ⟨2*(n:ℤ)^2*(a+b+c), by ring⟩
+    obtain ⟨s,hs⟩ := hs
+    have heron : (s-a)*(s-b)*(s-c) = (n:ℤ)^2*((s-a)+(s-b)+(s-c)) := by
+      rw [show (b:ℤ)+c-a = 2*(s-a) by omega,
+          show (a:ℤ)+c-b = 2*(s-b) by omega,
+          show (a:ℤ)+b-c = 2*(s-c) by omega,
+          show (a:ℤ)+b+c = 2*s by omega] at he
+      rw [show (s-a)+(s-b)+(s-c) = s by omega]
+      linarith only [he]
+    have bound := longest ((n:ℤ)^2) (s-a) (s-b) (s-c) (by positivity)
+      (by omega) (by omega) (by omega) heron
+    have : (c:ℤ) ≤ (n:ℤ)^4+3*(n:ℤ)^2+1 := by linarith
     exact_mod_cast this

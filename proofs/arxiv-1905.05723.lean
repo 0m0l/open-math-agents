@@ -1,212 +1,97 @@
 import OMAStatements.S_arxiv_1905_05723
 import Mathlib
 
+open Finset Function
 open OMA.S_arxiv_1905_05723
 
-def Wf (m : ℕ) (lam : ℕ → ℕ) (f : ℕ → ℕ) : ℕ :=
-  ∑ i ∈ Finset.range m, f (lam i + (m - 1 - i))
 
-lemma shift_part (m k : ℕ) (lam : ℕ → ℕ) (h : IsPartitionIn m k lam) :
-    IsPartitionIn m k (seidelShift m k lam) := by
-  obtain ⟨ha, h0, hz⟩ := h
+private def pos (m : ℕ) (l : ℕ → ℕ) (i : ℕ) := l i + (m-1-i)
+
+private lemma revSum (m : ℕ) : ∑ i ∈ range m, (m-1-i) = ∑ i ∈ range m, i := by
+  exact Finset.sum_range_reflect (fun i => i) m
+
+private lemma stable {m k l} (h : IsPartitionIn m k l) : IsPartitionIn m k (seidelShift m k l) := by
+  obtain ⟨ha,hb,hc⟩ := h
   unfold seidelShift
-  split_ifs with hl
+  split_ifs with ht
   · refine ⟨?_, ?_, ?_⟩
     · intro i j hij
       have := ha hij
-      dsimp only
-      split_ifs <;> omega
-    · dsimp only
-      split_ifs <;> omega
-    · intro i hi
-      dsimp only
-      rw [if_neg (by omega)]
-  · refine ⟨?_, ?_, ?_⟩
-    · intro i j hij
-      exact ha (by omega)
-    · have := ha (show 0 ≤ 0 + 1 from Nat.zero_le _)
-      dsimp only
-      omega
-    · intro i hi
-      exact hz (i + 1) (by omega)
+      dsimp only; split_ifs <;> omega
+    · dsimp only; split_ifs <;> omega
+    · intro i hi; simp [Nat.not_lt.mpr hi]
+  · exact ⟨fun i j hij => ha (by omega : i+1 ≤ j+1), (ha (by decide : 0 ≤ 0+1)).trans hb, fun i hi => hc _ (by omega)⟩
 
-lemma Wf_shift (m k : ℕ) (lam : ℕ → ℕ) (h : IsPartitionIn m k lam) (f : ℕ → ℕ) :
-    Wf m (seidelShift m k lam) f = Wf m lam (fun x => f ((x + 1) % (m + k))) := by
-  obtain ⟨ha, h0, hz⟩ := h
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [Wf]
-  unfold Wf seidelShift
-  split_ifs with hl
-  · apply Finset.sum_congr rfl
-    intro i hi
-    have hi' := Finset.mem_range.mp hi
-    have h1 := ha (Nat.zero_le i)
-    dsimp only
-    rw [if_pos hi']
-    congr 1
-    rw [Nat.mod_eq_of_lt (by omega)]
-    omega
-  · obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-    have hk : lam 0 = k := by omega
-    rw [Finset.sum_range_succ, Finset.sum_range_succ' _ m']
-    congr 1
-    · apply Finset.sum_congr rfl
-      intro i hi
-      have hi' := Finset.mem_range.mp hi
-      have h1 : lam (i + 1) ≤ lam 0 := ha (Nat.zero_le _)
-      dsimp only
+private lemma step {m k l} (hm : 0 < m) (h : IsPartitionIn m k l) (f : ℕ → ℕ) :
+    ∑ i ∈ range m, f (pos m (seidelShift m k l) i) = ∑ i ∈ range m, f ((pos m l i + 1) % (m+k)) := by
+  obtain ⟨a,b,c⟩ := h
+  unfold seidelShift
+  split_ifs with ht
+  · apply sum_congr rfl; intro i hi; simp only [mem_range] at hi
+    have := a (Nat.zero_le i)
+    unfold pos
+    simp only [if_pos hi]; rw [Nat.mod_eq_of_lt (by omega)]; congr 1 <;> omega
+  · cases m with
+    | zero => omega
+    | succ s =>
+      rw [sum_range_succ, sum_range_succ']
       congr 1
-      rw [Nat.mod_eq_of_lt (by omega)]
-      omega
-    · dsimp only
-      have := hz (m' + 1) (by omega)
-      have e : (lam 0 + (m' + 1 - 1 - 0) + 1) % (m' + 1 + k) = 0 := by
-        rw [hk, show k + (m' + 1 - 1 - 0) + 1 = m' + 1 + k by omega]
-        exact Nat.mod_self _
-      rw [e, this]
-      congr 1
-      omega
+      · apply sum_congr rfl; intro i hi; simp only [mem_range] at hi
+        have := a (Nat.zero_le (i+1))
+        unfold pos; dsimp only; rw [Nat.mod_eq_of_lt (by omega)]; congr 1 <;> omega
+      · unfold pos; dsimp only; rw [c (s+1) le_rfl]; have he : l 0 + (s+1-1-0) + 1 = s+1+k := by omega
+        rw [he]; simp
 
-lemma iter_part (m k : ℕ) (lam : ℕ → ℕ) (h : IsPartitionIn m k lam) (p : ℕ) :
-    IsPartitionIn m k ((seidelShift m k)^[p] lam) := by
-  induction p with
-  | zero => simpa using h
-  | succ p ih =>
-    rw [Function.iterate_succ_apply']
-    exact shift_part m k _ ih
-
-lemma Wf_iter (m k : ℕ) (lam : ℕ → ℕ) (h : IsPartitionIn m k lam) (p : ℕ) :
-    ∀ f : ℕ → ℕ, Wf m ((seidelShift m k)^[p] lam) f = Wf m lam (fun x => f ((x + p) % (m + k))) := by
-  induction p with
+private lemma iterSum {m k} (hm : 0 < m) (p : ℕ) (l) (h : IsPartitionIn m k l) (f : ℕ → ℕ) :
+    ∑ i ∈ range m, f (pos m ((seidelShift m k)^[p] l) i) = ∑ i ∈ range m, f ((pos m l i + p) % (m+k)) := by
+  induction p generalizing l with
   | zero =>
-    intro f
-    simp only [Function.iterate_zero, id_eq, add_zero]
-    unfold Wf
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hi' := Finset.mem_range.mp hi
-    have h1 := h.1 (Nat.zero_le i)
-    have h2 := h.2.1
-    congr 1
-    rw [Nat.mod_eq_of_lt (by omega)]
+    apply sum_congr rfl; intro i hi; simp only [mem_range] at hi
+    have := h.1 (Nat.zero_le i); have := h.2.1
+    simp [pos,Nat.mod_eq_of_lt (show l i + (m-1-i) < m+k by omega)]
   | succ p ih =>
-    intro f
-    rw [Function.iterate_succ_apply', Wf_shift m k _ (iter_part m k lam h p), ih]
-    unfold Wf
-    apply Finset.sum_congr rfl
-    intro i hi
-    dsimp only
-    rw [Nat.mod_add_mod, show lam i + (m - 1 - i) + p + 1 = lam i + (m - 1 - i) + (p + 1) by omega]
+    rw [iterate_succ_apply, ih _ (stable h), step hm h (fun x => f ((x+p)%(m+k)))]
+    simp [Nat.mod_add_mod, Nat.add_assoc, Nat.add_comm 1 p]
 
-lemma size_Wf (m : ℕ) (lam : ℕ → ℕ) :
-    size m lam + ∑ i ∈ Finset.range m, i = Wf m lam id := by
-  unfold Wf size
-  simp only [id]
-  rw [Finset.sum_add_distrib]
-  congr 1
-  exact (Finset.sum_range_reflect (fun j => j) m).symm
+private lemma rot (n a : ℕ) [NeZero n] : ∑ p ∈ range n, (a+p)%n = ∑ p ∈ range n, p := by
+  rw [← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
+  convert Equiv.sum_comp (Equiv.addRight (⟨a%n,Nat.mod_lt _ (NeZero.pos n)⟩ : Fin n)) (fun x : Fin n => x.val) using 1
+  apply sum_congr rfl; intro i _; change (a+i.val)%n = (i.val+a%n)%n; rw [Nat.add_mod_mod,Nat.add_comm]
 
-lemma modsum (n x : ℕ) (hx : x < n) :
-    ∑ p ∈ Finset.range n, (x + p) % n = ∑ r ∈ Finset.range n, r := by
-  have key : ∀ y, y < 2 * n → y % n = if y < n then y else y - n := by
-    intro y hy
-    split_ifs with h
-    · exact Nat.mod_eq_of_lt h
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-  apply Finset.sum_nbij' (fun p => (x + p) % n) (fun r => (r + n - x) % n)
-  · intro a ha
-    have := Finset.mem_range.mp ha
-    exact Finset.mem_range.mpr (Nat.mod_lt _ (by omega))
-  · intro a ha
-    have := Finset.mem_range.mp ha
-    exact Finset.mem_range.mpr (Nat.mod_lt _ (by omega))
-  · intro a ha
-    have := Finset.mem_range.mp ha
-    try simp only
-    rw [key (x + a) (by omega)]
-    split_ifs with h
-    · rw [key (x + a + n - x) (by omega)]
-      split_ifs <;> omega
-    · rw [key (x + a - n + n - x) (by omega)]
-      split_ifs <;> omega
-  · intro a ha
-    have := Finset.mem_range.mp ha
-    try simp only
-    rw [key (a + n - x) (by omega)]
-    split_ifs with h
-    · rw [key (x + (a + n - x)) (by omega)]
-      split_ifs <;> omega
-    · rw [key (x + (a + n - x - n)) (by omega)]
-      split_ifs <;> omega
-  · intro a ha
-    rfl
+private lemma total (m k : ℕ) (l) (h : IsPartitionIn m k l) :
+    ((∑ p ∈ range (m+k), size m ((seidelShift m k)^[p] l) : ℕ) : ℚ) = 1/2*k*m*(m+k) := by
+  cases m with
+  | zero => simp [size]
+  | succ s =>
+    let m := s+1
+    have hm : 0 < m := by dsimp [m]; omega
+    haveI : NeZero (m+k) := ⟨by omega⟩
+    have hh := sum_congr (s₁ := range (m+k)) rfl (fun p _ => iterSum hm p l h id)
+    rw [sum_comm (s := range (m+k)) (t := range m) (f := fun p i => id ((pos m l i + p) % (m+k)))] at hh
+    simp only [id_eq,rot,pos,sum_add_distrib,revSum,sum_const,card_range,smul_eq_mul] at hh
+    change (∑ p ∈ range (m+k), size m ((seidelShift m k)^[p] l)) + (m+k)*(∑ i ∈ range m, i) = m*(∑ i ∈ range (m+k), i) at hh
+    have h1 := sum_range_id_mul_two (m+k)
+    have h2 := sum_range_id_mul_two m
+    have hn : m+k-1+1=m+k := by omega
+    have hd : m-1+1=m := by omega
+    change ((∑ p ∈ range (m+k), size m ((seidelShift m k)^[p] l) : ℕ) : ℚ) = _
+    zify at hh h1 h2 hn hd
+    push_cast at *
+    change _ = 1/2*(k:ℚ)*(s+1:ℚ)*((s+1:ℚ)+k)
+    qify at hh h1 h2 hn hd
+    grind
 
-lemma total (m k : ℕ) (lam : ℕ → ℕ) (h : IsPartitionIn m k lam) :
-    (∑ p ∈ Finset.range (m + k), size m ((seidelShift m k)^[p] lam) : ℕ) +
-      (m + k) * ∑ i ∈ Finset.range m, i =
-    m * ∑ r ∈ Finset.range (m + k), r := by
-  have h1 : ∀ p, size m ((seidelShift m k)^[p] lam) + ∑ i ∈ Finset.range m, i =
-      ∑ i ∈ Finset.range m, (lam i + (m - 1 - i) + p) % (m + k) := by
-    intro p
-    rw [size_Wf, Wf_iter m k lam h p]
-    rfl
-  have h2 : ∑ p ∈ Finset.range (m + k), (size m ((seidelShift m k)^[p] lam) +
-      ∑ i ∈ Finset.range m, i) =
-      ∑ p ∈ Finset.range (m + k), ∑ i ∈ Finset.range m, (lam i + (m - 1 - i) + p) % (m + k) :=
-    Finset.sum_congr rfl (fun p _ => h1 p)
-  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul] at h2
-  rw [h2, Finset.sum_comm]
-  have : ∀ i ∈ Finset.range m,
-      ∑ p ∈ Finset.range (m + k), (lam i + (m - 1 - i) + p) % (m + k) =
-        ∑ r ∈ Finset.range (m + k), r := by
-    intro i hi
-    have hi' := Finset.mem_range.mp hi
-    have h3 := h.1 (Nat.zero_le i)
-    have h4 := h.2.1
-    exact modsum _ _ (by omega)
-  rw [Finset.sum_congr rfl this, Finset.sum_const, Finset.card_range, smul_eq_mul]
 
-lemma lemma16 (m k : ℕ) (lam : ℕ → ℕ) (h : IsPartitionIn m k lam) :
-    ((∑ p ∈ Finset.range (m + k), size m ((seidelShift m k)^[p] lam) : ℕ) : ℚ) =
-      1 / 2 * k * m * (m + k) := by
-  have ht := total m k lam h
-  have hT := Finset.sum_range_id_mul_two m
-  have hR := Finset.sum_range_id_mul_two (m + k)
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [size]
-  obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-  have hT' : ((∑ i ∈ Finset.range (m' + 1), i : ℕ) : ℚ) * 2 = (m' + 1) * m' := by
-    exact_mod_cast hT
-  have hR' : ((∑ i ∈ Finset.range (m' + 1 + k), i : ℕ) : ℚ) * 2 = (m' + 1 + k) * (m' + k) := by
-    have : m' + 1 + k - 1 = m' + k := by omega
-    rw [this] at hR
-    exact_mod_cast hR
-  have ht' : ((∑ p ∈ Finset.range (m' + 1 + k), size (m' + 1) ((seidelShift (m' + 1) k)^[p] lam) : ℕ) : ℚ) +
-      ((m' + 1 + k : ℕ) : ℚ) * ((∑ i ∈ Finset.range (m' + 1), i : ℕ) : ℚ) =
-      ((m' + 1 : ℕ) : ℚ) * ((∑ r ∈ Finset.range (m' + 1 + k), r : ℕ) : ℚ) := by
-    exact_mod_cast ht
-  push_cast at ht' hT' hR' ⊢
-  linear_combination ht' + (-((m' : ℚ) + 1 + k) / 2) * hT' + (((m' : ℚ) + 1) / 2) * hR'
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1905_05723.main := by
   intro m k
-  refine ⟨fun lam h => lemma16 m k lam h, ?_⟩
-  intro lam mu hl hm hlt
-  by_contra hcon
-  push Not at hcon
-  have e1 := lemma16 m k lam hl
-  have e2 := lemma16 m k mu hm
-  have e3 : ∑ p ∈ Finset.range (m + k), size m ((seidelShift m k)^[p] mu) =
-      ∑ p ∈ Finset.range (m + k), size m ((seidelShift m k)^[p] lam) := by
-    have : ((∑ p ∈ Finset.range (m + k), size m ((seidelShift m k)^[p] mu) : ℕ) : ℚ) =
-      ((∑ p ∈ Finset.range (m + k), size m ((seidelShift m k)^[p] lam) : ℕ) : ℚ) := by
-      rw [e1, e2]
-    exact_mod_cast this
-  have e4 := (Finset.sum_eq_sum_iff_of_le (fun p _ => hcon p)).mp e3
-  have e5 := e4 0 (by
-    rw [Finset.mem_range]
-    rcases Nat.eq_zero_or_pos m with rfl | hm0
-    · simp [size] at hlt
-    · omega)
-  simp at e5
-  omega
+  refine ⟨total m k, ?_⟩
+  intro l u hl hu hs
+  by_contra! hn
+  have hp : 0 < m+k := by
+    by_contra! he
+    have hz : m=0 := by omega
+    simp [hz,size] at hs
+  have hlt := Finset.sum_lt_sum (s := range (m+k)) (fun p _ => hn p) ⟨0,mem_range.mpr hp,by simpa using hs⟩
+  have he := (total m k u hu).trans (total m k l hl).symm
+  exact (ne_of_lt hlt) (by exact_mod_cast he)

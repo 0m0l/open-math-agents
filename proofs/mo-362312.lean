@@ -1,46 +1,50 @@
 import OMAStatements.S_mo_362312
+import Mathlib
 
-open Set Filter
-open scoped Topology Interval
-
+open Set Filter in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_362312.main) := by
-  intro h
-  have hv : Continuous (fun x : ℝ => 1 + |x|) := continuous_const.add continuous_abs
-  have hv12 : ContinuousOn (fun r : ℝ => 1 + r) (Ici 0) :=
-    (continuous_const.add continuous_id).continuousOn
-  have hm12 : MonotoneOn (fun r : ℝ => 1 + r) (Ici 0) :=
-    fun _ _ _ _ hab => by linarith
-  have hge1 : ∀ a ≥ (0 : ℝ), 1 ≤ 1 + a ∧ 1 ≤ 1 + a :=
-    fun _ ha => ⟨by linarith, by linarith⟩
-  have hvb : ∀ x : ℝ, 1 + ‖x‖ ≤ 1 + |x| ∧ 1 + |x| ≤ 1 + ‖x‖ :=
-    fun x => by rw [Real.norm_eq_abs]; exact ⟨le_rfl, le_rfl⟩
-  have htend : Tendsto (fun r : ℝ => 1 + r) atTop atTop :=
-    Filter.tendsto_atTop_atTop.mpr fun b => ⟨b, fun a ha => by linarith⟩
-  have hpoly : ∀ a > (0 : ℝ), a * (1 + a) ≤ (1 : ℝ) * (1 + a) ^ (2 : ℝ) := by
-    intro a ha
-    rw [Real.rpow_two]
-    nlinarith
-  have hlip : ∀ (c c' : ℝ → ℝ), ContinuousOn c (Icc 0 1) → ContinuousOn c' (Icc 0 1) →
-      (∀ t ∈ Ioo 0 1, HasDerivAt c (c' t) t) →
-      |c 1 - c 0| ≤ ∫ t in (0 : ℝ)..1, (1 + |c t|) * ‖c' t‖ := by
-    intro c c' hc hc' hd
-    have hint1 : IntervalIntegrable c' MeasureTheory.volume 0 1 :=
-      hc'.intervalIntegrable_of_Icc (by norm_num)
-    have hftc : ∫ t in (0 : ℝ)..1, c' t = c 1 - c 0 :=
-      intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (by norm_num) hc hd hint1
-    have hle1 : |c 1 - c 0| ≤ ∫ t in (0 : ℝ)..1, ‖c' t‖ := by
-      rw [← hftc, ← Real.norm_eq_abs]
-      exact intervalIntegral.norm_integral_le_integral_norm (by norm_num)
-    have hle2 : ∫ t in (0 : ℝ)..1, ‖c' t‖ ≤ ∫ t in (0 : ℝ)..1, (1 + |c t|) * ‖c' t‖ := by
-      apply intervalIntegral.integral_mono_on (by norm_num)
-      · exact hc'.norm.intervalIntegrable_of_Icc (by norm_num)
-      · exact ((continuousOn_const.add hc.abs).mul hc'.norm).intervalIntegrable_of_Icc (by norm_num)
-      · intro t _
-        nlinarith [abs_nonneg (c t), norm_nonneg (c' t)]
-    exact hle1.trans hle2
-  have h0 := h ℝ (fun x => 1 + |x|) (fun r => 1 + r) (fun r => 1 + r) 1 2 2 0 (fun x => x)
-    hv hv12 hv12 hm12 hm12 hge1 hvb htend (by norm_num) (by norm_num) hpoly
-    (by norm_num) (by norm_num) differentiable_id rfl hlip 0
-  have hf : fderiv ℝ (fun x : ℝ => x) 0 = ContinuousLinearMap.id ℝ ℝ := fderiv_id
-  rw [hf, ContinuousLinearMap.norm_id] at h0
-  norm_num at h0
+  intro H
+  have := H ℝ (fun x => 1 + |x|) (fun a => 1 + a) (fun a => 1 + a) 1 2 4 0 (fun x => x / 2)
+    (by fun_prop) (by fun_prop) (by fun_prop)
+    (fun a _ b _ hab => by simpa using hab) (fun a _ b _ hab => by simpa using hab)
+    (fun a ha => ⟨by show (1:ℝ) ≤ 1 + a; linarith, by show (1:ℝ) ≤ 1 + a; linarith⟩)
+    (fun x => ⟨by simp, by simp⟩)
+    (tendsto_atTop_add_const_left _ _ tendsto_id)
+    (by norm_num) (by norm_num) (fun a ha => by simp only [Real.rpow_two]; nlinarith) (by norm_num) (by norm_num)
+    (by fun_prop) (by simp)
+    (by
+      intro c c' hc hc' hd
+      have hI : IntervalIntegrable c' MeasureTheory.volume 0 1 := by
+        apply ContinuousOn.intervalIntegrable
+        rwa [Set.uIcc_of_le zero_le_one]
+      have hft : ∫ t in (0:ℝ)..1, c' t = c 1 - c 0 :=
+        intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hc hd hI
+      have h2 : |∫ t in (0:ℝ)..1, c' t| ≤ ∫ t in (0:ℝ)..1, ‖c' t‖ := by
+        simpa using intervalIntegral.abs_integral_le_integral_abs (f := c') (zero_le_one)
+      have h3 : ∫ t in (0:ℝ)..1, ‖c' t‖ ≤ ∫ t in (0:ℝ)..1, (1 + |c t|) * ‖c' t‖ := by
+        apply intervalIntegral.integral_mono_on zero_le_one
+        · exact (hI.norm)
+        · apply ContinuousOn.intervalIntegrable
+          rw [Set.uIcc_of_le zero_le_one]
+          exact (continuousOn_const.add hc.abs).mul hc'.norm
+        · intro t _
+          have : 0 ≤ ‖c' t‖ := norm_nonneg _
+          have : 0 ≤ |c t| := abs_nonneg _
+          nlinarith
+      rw [hft] at h2
+      have : |(c 1) / 2 - (c 0) / 2| = |c 1 - c 0| / 2 := by
+        rw [← sub_div, abs_div]; norm_num
+      show |c 1 / 2 - c 0 / 2| ≤ _
+      rw [this]
+      have := abs_nonneg (c 1 - c 0)
+      linarith)
+    0
+  have hd : HasDerivAt (fun x : ℝ => x / 2) (1 / 2) 0 := by
+    simpa using (hasDerivAt_id (0:ℝ)).div_const 2
+  have e : (fderiv ℝ (fun x : ℝ => x / 2) 0) 1 = 1 / 2 := by
+    rw [fderiv_apply_one_eq_deriv, hd.deriv]
+  have := (fderiv ℝ (fun x : ℝ => x / 2) 0).le_opNorm 1
+  rw [e] at this
+  norm_num at this ⊢
+  simp at *
+  linarith

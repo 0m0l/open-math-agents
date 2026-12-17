@@ -1,300 +1,126 @@
 import OMAStatements.S_mo_509270
 
-namespace OMA.P_mo_509270
-
+open OMA.S_mo_509270 MvPolynomial
 open scoped Manifold ContDiff Topology
 
-private noncomputable def cexF (x : Fin 2 → ℝ) : Fin 2 → ℝ :=
-  ![x 0 ^ 2 - x 1 ^ 4, x 0 - x 1 ^ 2]
-
-private noncomputable def cexP : Fin 2 → MvPolynomial (Fin 2) ℝ :=
-  ![MvPolynomial.X 0 ^ 2, MvPolynomial.X 0 - MvPolynomial.X 1 ^ 2]
-
-private lemma cexF_smooth : ContDiff ℝ ∞ cexF := by
-  rw [contDiff_pi]
-  intro i
-  have hp0 : ContDiff ℝ ∞ (fun x : Fin 2 → ℝ => x 0) :=
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) 0).contDiff
-  have hp1 : ContDiff ℝ ∞ (fun x : Fin 2 → ℝ => x 1) :=
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) 1).contDiff
-  fin_cases i
-  · change ContDiff ℝ ∞ (fun x : Fin 2 → ℝ => x 0 ^ 2 - x 1 ^ 4)
-    exact (hp0.pow 2).sub (hp1.pow 4)
-  · change ContDiff ℝ ∞ (fun x : Fin 2 → ℝ => x 0 - x 1 ^ 2)
-    exact hp0.sub (hp1.pow 2)
-
-private lemma cexP_taylor :
-    ∀ i, OMA.S_mo_509270.TaylorTruncation 2 (fun x => cexF x i) (cexP i) := by
-  intro i
-  fin_cases i
-  · refine ⟨?_, ?_⟩
-    · calc
-        (cexP 0).totalDegree = (MvPolynomial.X 0 ^ 2 : MvPolynomial (Fin 2) ℝ).totalDegree := rfl
-        _ ≤ 2 * (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℝ).totalDegree :=
-            MvPolynomial.totalDegree_pow _ _
-        _ = 2 * 1 := by rw [MvPolynomial.totalDegree_X]
-        _ = 2 := by norm_num
-    · rw [Asymptotics.isBigO_iff]
-      refine ⟨1, Filter.eventually_of_mem (Metric.ball_mem_nhds 0 one_pos) fun x hx => ?_⟩
-      dsimp only
-      have hnorm : ‖x‖ < 1 := by simpa using hx
-      have hx1 : |x 1| ≤ ‖x‖ := norm_le_pi_norm x 1
-      have hev : cexF x 0 - (cexP 0).eval x = -(x 1 ^ 4) := by
-        simp [cexF, cexP]
-      change ‖cexF x 0 - (cexP 0).eval x‖ ≤ 1 * ‖‖x‖ ^ (2 + 1)‖
-      rw [hev, Real.norm_eq_abs, abs_neg, abs_pow, one_mul,
-        Real.norm_of_nonneg (pow_nonneg (norm_nonneg x) 3)]
-      have h1 : |x 1| ≤ 1 := hx1.trans hnorm.le
-      calc
-        |x 1| ^ 4 = |x 1| * |x 1| ^ 3 := by ring
-        _ ≤ 1 * |x 1| ^ 3 := mul_le_mul_of_nonneg_right h1 (pow_nonneg (abs_nonneg _) 3)
-        _ = |x 1| ^ 3 := one_mul _
-        _ ≤ ‖x‖ ^ 3 := pow_le_pow_left₀ (abs_nonneg _) hx1 3
-  · refine ⟨?_, ?_⟩
-    · have h0 : (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 2 := by
-        rw [MvPolynomial.totalDegree_X]
-        norm_num
-      have h1 : (MvPolynomial.X 1 ^ 2 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 2 := by
-        refine (MvPolynomial.totalDegree_pow _ _).trans ?_
-        rw [MvPolynomial.totalDegree_X]
-      exact (MvPolynomial.totalDegree_sub _ _).trans (max_le h0 h1)
-    · change (fun x : Fin 2 → ℝ => cexF x 1 - (cexP 1).eval x) =O[𝓝 0] fun x => ‖x‖ ^ (2 + 1)
-      have hev : (fun x : Fin 2 → ℝ => cexF x 1 - (cexP 1).eval x) = 0 := by
-        ext x
-        simp [cexF, cexP]
-      rw [hev]
-      exact Asymptotics.isBigO_zero _ _
-
-private lemma cexP_krull :
-    ringKrullDim (MvPolynomial (Fin 2) ℝ ⧸ Ideal.span (Set.range cexP)) ≤
-      ((2 - 2 : ℕ) : WithBot ℕ∞) := by
-  let R := MvPolynomial (Fin 2) ℝ
-  let I : Ideal R := Ideal.span (Set.range cexP)
-  have hmem0 : MvPolynomial.X 0 ^ 2 ∈ I :=
-    Ideal.subset_span ⟨0, rfl⟩
-  have hmem1 : MvPolynomial.X 0 - MvPolynomial.X 1 ^ 2 ∈ I :=
-    Ideal.subset_span ⟨1, rfl⟩
-  have hI_ne_top : I ≠ ⊤ := by
-    intro htop
-    have h1 : (1 : R) ∈ I := htop ▸ Submodule.mem_top
-    have hle : I ≤ RingHom.ker (MvPolynomial.eval (0 : Fin 2 → ℝ)) := by
-      rw [Ideal.span_le]
-      rintro _ ⟨i, rfl⟩
-      fin_cases i
-      · change (MvPolynomial.X 0 ^ 2 : MvPolynomial (Fin 2) ℝ).eval 0 = 0
-        rw [map_pow, MvPolynomial.eval_X]
-        norm_num
-      · change (MvPolynomial.X 0 - MvPolynomial.X 1 ^ 2 : MvPolynomial (Fin 2) ℝ).eval 0 = 0
-        rw [map_sub, map_pow, MvPolynomial.eval_X, MvPolynomial.eval_X]
-        norm_num
-    have h0 : (1 : ℝ) = 0 := by
-      have := hle h1
-      simp at this
-    norm_num at h0
-  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI_ne_top
-  let M₀ : Ideal R := Ideal.span {MvPolynomial.X 0, MvPolynomial.X 1}
-  have hsub_M₀ : ∀ h : R, h - MvPolynomial.C (h.eval 0) ∈ M₀ := by
-    intro h
-    induction h using MvPolynomial.induction_on with
-    | C a =>
-      simp
-    | add p q hp hq =>
-      have heq : (p + q) - MvPolynomial.C ((p + q).eval 0) =
-          (p - MvPolynomial.C (p.eval 0)) + (q - MvPolynomial.C (q.eval 0)) := by
-        simp only [map_add]
-        ring
-      rw [heq]
-      exact M₀.add_mem hp hq
-    | mul_X p i _ =>
-      have heval : (p * MvPolynomial.X i).eval 0 = 0 := by simp
-      rw [heval, map_zero, sub_zero]
-      have hXi : MvPolynomial.X i ∈ M₀ := by
-        fin_cases i
-        · exact Ideal.subset_span (by simp)
-        · exact Ideal.subset_span (by simp)
-      exact M₀.mul_mem_left p hXi
-  have hprime_eq : ∀ P : PrimeSpectrum (R ⧸ I),
-      Ideal.comap (Ideal.Quotient.mk I) P.asIdeal = M₀ := by
-    intro P
-    let M := Ideal.comap (Ideal.Quotient.mk I) P.asIdeal
-    have hM_prime : M.IsPrime := P.isPrime.comap _
-    have hIM : I ≤ M := fun x hx => by
-      change Ideal.Quotient.mk I x ∈ P.asIdeal
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr hx]
-      exact P.asIdeal.zero_mem
-    have hX0 : MvPolynomial.X 0 ∈ M := hM_prime.mem_of_pow_mem 2 (hIM hmem0)
-    have hX1sq : MvPolynomial.X 1 ^ 2 ∈ M := by
-      have hsub := M.sub_mem hX0 (hIM hmem1)
-      have heq : (MvPolynomial.X 0 : R) - (MvPolynomial.X 0 - MvPolynomial.X 1 ^ 2) =
-          MvPolynomial.X 1 ^ 2 := by ring
-      rwa [heq] at hsub
-    have hX1 : MvPolynomial.X 1 ∈ M := hM_prime.mem_of_pow_mem 2 hX1sq
-    have hM0_le : M₀ ≤ M := by
-      rw [Ideal.span_le]
-      rintro x (rfl | rfl)
-      · exact hX0
-      · exact hX1
-    refine le_antisymm ?_ hM0_le
-    intro g hg
-    have hg_diff : g - MvPolynomial.C (g.eval 0) ∈ M := hM0_le (hsub_M₀ g)
-    have hC : MvPolynomial.C (g.eval 0) ∈ M := by
-      have h := M.sub_mem hg hg_diff
-      simpa using h
-    have hev0 : g.eval 0 = 0 := by
-      by_contra hne
-      have h1 : (1 : R) ∈ M := by
-        have hmul := M.mul_mem_left (MvPolynomial.C (g.eval 0)⁻¹) hC
-        rw [← map_mul, inv_mul_cancel₀ hne, map_one] at hmul
-        exact hmul
-      exact hM_prime.ne_top (Ideal.eq_top_of_isUnit_mem M h1 isUnit_one)
-    have hres := hsub_M₀ g
-    rw [hev0, map_zero, sub_zero] at hres
-    exact hres
-  have hsub : Subsingleton (PrimeSpectrum (R ⧸ I)) := by
-    refine ⟨fun P Q => ?_⟩
-    have heq : Ideal.comap (Ideal.Quotient.mk I) P.asIdeal =
-        Ideal.comap (Ideal.Quotient.mk I) Q.asIdeal := by
-      rw [hprime_eq P, hprime_eq Q]
-    exact PrimeSpectrum.ext (Ideal.comap_injective_of_surjective _ Ideal.Quotient.mk_surjective heq)
-  rw [ringKrullDim, Order.krullDim]
-  refine iSup_le fun p => ?_
-  by_cases hlen : p.length = 0
-  · simp [hlen]
-  · exfalso
-    have hlt : p.toFun ⟨0, Nat.succ_pos _⟩ < p.toFun ⟨1, Nat.succ_lt_succ (Nat.pos_of_ne_zero hlen)⟩ :=
-      p.step ⟨0, Nat.pos_of_ne_zero hlen⟩
-    exact hlt.ne (Subsingleton.elim _ _)
-
-private lemma smoothPiece_zero_countable {n : ℕ} {s : Set (Fin n → ℝ)}
-    (hs : OMA.S_mo_509270.SmoothPiece 0 s) : s.Countable := by
-  rcases hs with ⟨c, _, _⟩
-  have hiso : ∀ y : s, IsOpen ({y} : Set s) := by
-    intro y
-    let φ := c.chartAt y
-    have hsrc : φ.source = {y} := by
-      ext y'
-      constructor
-      · intro hy'
-        rw [Set.mem_singleton_iff]
-        have hy : y ∈ φ.source := c.mem_chart_source y
-        exact φ.injOn hy' hy (Subsingleton.elim (φ y') (φ y))
-      · intro hy'
-        rw [Set.mem_singleton_iff] at hy'
-        rw [hy']
-        exact c.mem_chart_source y
-    rw [← hsrc]
-    exact φ.open_source
-  obtain ⟨B, hB_count, -, hB_basis⟩ := TopologicalSpace.exists_countable_basis (Fin n → ℝ)
-  have hpick : ∀ y : s, ∃ b ∈ B, (y : Fin n → ℝ) ∈ b ∧ ∀ y' : s, (y' : Fin n → ℝ) ∈ b → y' = y := by
-    intro y
-    have hy_open : IsOpen ({y} : Set s) := hiso y
-    rw [isOpen_induced_iff] at hy_open
-    rcases hy_open with ⟨V, hV_open, hVs⟩
-    have hyV : (y : Fin n → ℝ) ∈ V := by
-      change y ∈ Subtype.val ⁻¹' V
-      rw [hVs]
-      exact Set.mem_singleton y
-    obtain ⟨b, hbB, hyb, hbV⟩ := hB_basis.isOpen_iff.mp hV_open (y : Fin n → ℝ) hyV
-    refine ⟨b, hbB, hyb, fun y' hy'b => ?_⟩
-    have hy'V : y' ∈ Subtype.val ⁻¹' V := hbV hy'b
-    rw [hVs, Set.mem_singleton_iff] at hy'V
-    exact hy'V
-  classical
-  let pick : s → B := fun y => ⟨Classical.choose (hpick y), (Classical.choose_spec (hpick y)).1⟩
-  have hpick_inj : Function.Injective pick := by
-    intro y₁ y₂ heq
-    have hspec1 := Classical.choose_spec (hpick y₁)
-    have hspec2 := Classical.choose_spec (hpick y₂)
-    have hb_eq : Classical.choose (hpick y₁) = Classical.choose (hpick y₂) := congrArg Subtype.val heq
-    have hy2b1 : (y₂ : Fin n → ℝ) ∈ Classical.choose (hpick y₁) := hb_eq ▸ hspec2.2.1
-    exact (hspec1.2.2 y₂ hy2b1).symm
-  have : Countable B := hB_count.to_subtype
-  have : Countable s := hpick_inj.countable
-  exact Set.to_countable s
-
-private lemma countablyManyPieces_zero_countable {n : ℕ} {s : Set (Fin n → ℝ)}
-    (hs : OMA.S_mo_509270.CountablyManyPieces 0 s) : s.Countable := by
-  rcases hs with ⟨pieces, dims, rfl, hpieces⟩
-  refine Set.countable_iUnion fun i => ?_
-  rcases hpieces i with ⟨hdim, hsp⟩
-  have hd0 : dims i = 0 := Nat.eq_zero_of_le_zero hdim
-  rw [hd0] at hsp
-  exact smoothPiece_zero_countable hsp
-
-end OMA.P_mo_509270
-
-/-- Disproof of MO 509270 via the polynomial map `(x, y) ↦ (x^2 - y^4, x - y^2)` whose
-degree-2 Taylor truncation `(x^2, x - y^2)` generates a Krull-dimension-0 ideal while its zero
-set contains the 1-dimensional parabola `x = y^2`. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_509270.main) := by
-  intro hmain
-  obtain ⟨U, hU_open, h0U, hpieces⟩ :=
-    hmain 2 2 2 OMA.P_mo_509270.cexF OMA.P_mo_509270.cexP le_rfl (by norm_num)
-      OMA.P_mo_509270.cexF_smooth OMA.P_mo_509270.cexP_taylor OMA.P_mo_509270.cexP_krull
-  have hcount : ({x | OMA.P_mo_509270.cexF x = 0} ∩ U).Countable :=
-    OMA.P_mo_509270.countablyManyPieces_zero_countable (by simpa using hpieces)
-  obtain ⟨δ, hδ_pos, hball⟩ := Metric.isOpen_iff.mp hU_open 0 h0U
-  let r : ℝ := min (δ / 2) (1 / 2)
-  have hr_pos : 0 < r := lt_min (half_pos hδ_pos) (by norm_num)
-  have hr_δ : r ≤ δ / 2 := min_le_left _ _
-  have hr_half : r ≤ 1 / 2 := min_le_right _ _
-  let γ : ℝ → Fin 2 → ℝ := fun t => ![t ^ 2, t]
-  have hγ_inj : Function.Injective γ := fun t₁ t₂ h => by
-    have := congrFun h 1
-    simpa [γ] using this
-  let emb : ℝ → ℝ := fun x => r / 2 + (r / Real.pi) * Real.arctan x
-  have hemb_inj : Function.Injective emb := by
-    intro x₁ x₂ h
-    dsimp only [emb] at h
-    have hmul : (r / Real.pi) * Real.arctan x₁ = (r / Real.pi) * Real.arctan x₂ := by linarith
-    have hpi : r / Real.pi ≠ 0 := div_ne_zero hr_pos.ne' Real.pi_ne_zero
-    exact Real.arctan_strictMono.injective (mul_left_cancel₀ hpi hmul)
-  have hsub : Set.range (fun x : ℝ => γ (emb x)) ⊆ {x | OMA.P_mo_509270.cexF x = 0} ∩ U := by
-    rintro _ ⟨x, rfl⟩
-    have harctan1 : -(Real.pi / 2) < Real.arctan x := Real.neg_pi_div_two_lt_arctan x
-    have harctan2 : Real.arctan x < Real.pi / 2 := Real.arctan_lt_pi_div_two x
-    have hemb_pos : 0 < emb x := by
-      dsimp only [emb]
-      have hmul : -(r / 2) < (r / Real.pi) * Real.arctan x := by
-        have h1 : (r / Real.pi) * (-(Real.pi / 2)) < (r / Real.pi) * Real.arctan x :=
-          mul_lt_mul_of_pos_left harctan1 (div_pos hr_pos Real.pi_pos)
-        have h2 : (r / Real.pi) * (-(Real.pi / 2)) = -(r / 2) := by
-          field_simp [Real.pi_ne_zero]
-        linarith
-      linarith
-    have hemb_lt : emb x < r := by
-      dsimp only [emb]
-      have hmul : (r / Real.pi) * Real.arctan x < r / 2 := by
-        have h1 : (r / Real.pi) * Real.arctan x < (r / Real.pi) * (Real.pi / 2) :=
-          mul_lt_mul_of_pos_left harctan2 (div_pos hr_pos Real.pi_pos)
-        have h2 : (r / Real.pi) * (Real.pi / 2) = r / 2 := by
-          field_simp [Real.pi_ne_zero]
-        linarith
-      linarith
-    refine ⟨?_, hball ?_⟩
-    · ext i
-      fin_cases i <;> simp [OMA.P_mo_509270.cexF, γ]
-      ring
-    · rw [Metric.mem_ball, dist_zero_right]
-      have hle_r : ‖γ (emb x)‖ ≤ r := by
-        rw [Pi.norm_def]
-        have hcoe : ∀ a b : NNReal, (a : ℝ) ≤ (b : ℝ) → a ≤ b := fun _ _ h => h
-        have hr_le_coe : (Finset.univ.sup fun i => ‖γ (emb x) i‖₊) ≤ (⟨r, hr_pos.le⟩ : NNReal) := by
-          refine Finset.sup_le fun i _ => hcoe _ _ ?_
-          fin_cases i
-          · change ‖emb x ^ 2‖ ≤ r
-            rw [Real.norm_of_nonneg (sq_nonneg _)]
-            have hsq : emb x ^ 2 < r ^ 2 := sq_lt_sq' (by linarith) hemb_lt
-            have hr1 : r ^ 2 ≤ r := by nlinarith
-            linarith
-          · change ‖emb x‖ ≤ r
-            rw [Real.norm_of_nonneg hemb_pos.le]
-            exact hemb_lt.le
-        exact NNReal.coe_le_coe.mpr hr_le_coe
-      linarith
-  have hcomp_inj : Function.Injective (fun x : ℝ => γ (emb x)) := hγ_inj.comp hemb_inj
-  have hrange_count : (Set.range (fun x : ℝ => γ (emb x))).Countable := hcount.mono hsub
-  let g : ℝ → Set.range (fun x : ℝ => γ (emb x)) := fun x => ⟨γ (emb x), Set.mem_range_self x⟩
-  have hg_inj : Function.Injective g := fun x₁ x₂ h => hcomp_inj (congrArg Subtype.val h)
-  have : Countable (Set.range (fun x : ℝ => γ (emb x))) := hrange_count.to_subtype
-  exact not_countable hg_inj.countable
+  intro h
+  have hpiece : ∀ s : Set (Fin 2 → ℝ), ChartedSpace (Fin 0 → ℝ) s → s.Countable := by
+    intro s c
+    let _ := c
+    have : DiscreteTopology s := by
+      apply discreteTopology_iff_isOpen_singleton.mpr
+      intro x
+      have hsrc : (chartAt (Fin 0 → ℝ) x).source = {x} := by
+        ext y
+        constructor
+        · intro hy
+          exact (chartAt (Fin 0 → ℝ) x).injOn hy (mem_chart_source _ x) (Subsingleton.elim _ _)
+        · intro hy; rw [Set.mem_singleton_iff] at hy; rw [hy]; exact mem_chart_source _ x
+      rw [← hsrc]; exact (chartAt (Fin 0 → ℝ) x).open_source
+    have : Countable s := countable_of_Lindelof_of_discrete
+    exact Set.countable_coe_iff.mp this
+  have hcd : ContDiff ℝ ∞ (fun x : Fin 2 → ℝ => ![x 0 - x 1 ^ 2, x 0 ^ 2 - x 1 ^ 4]) := by
+    rw [contDiff_pi]; intro i; fin_cases i <;> simp <;> fun_prop
+  have htay : ∀ i, TaylorTruncation 2
+      (fun x => (fun x : Fin 2 → ℝ => ![x 0 - x 1 ^ 2, x 0 ^ 2 - x 1 ^ 4]) x i)
+      (![X 0 - X 1 ^ 2, X 0 ^ 2] i : MvPolynomial (Fin 2) ℝ) := by
+    intro i
+    fin_cases i
+    · show TaylorTruncation 2 (fun x : Fin 2 → ℝ => x 0 - x 1 ^ 2) (X 0 - X 1 ^ 2)
+      unfold TaylorTruncation
+      refine ⟨(MvPolynomial.totalDegree_sub _ _).trans (max_le (by simp) (by simp)), ?_⟩
+      refine Asymptotics.IsBigO.of_bound 1 (Filter.Eventually.of_forall fun x => ?_)
+      have e : (x 0 - x 1 ^ 2) - MvPolynomial.eval x (X 0 - X 1 ^ 2 : MvPolynomial (Fin 2) ℝ)
+          = 0 := by simp
+      simp only [e, norm_zero]; positivity
+    · show TaylorTruncation 2 (fun x : Fin 2 → ℝ => x 0 ^ 2 - x 1 ^ 4) (X 0 ^ 2)
+      unfold TaylorTruncation
+      refine ⟨by simp, ?_⟩
+      refine Asymptotics.IsBigO.of_bound 1 ?_
+      filter_upwards [Metric.ball_mem_nhds (0 : Fin 2 → ℝ) one_pos] with x hx
+      have hx1 : ‖x‖ < 1 := by simpa using hx
+      have h1 : |x 1| ≤ ‖x‖ := by
+        have := norm_le_pi_norm x 1; rwa [Real.norm_eq_abs] at this
+      have e : (x 0 ^ 2 - x 1 ^ 4) - MvPolynomial.eval x (X 0 ^ 2 : MvPolynomial (Fin 2) ℝ)
+          = -(x 1 ^ 4) := by simp
+      simp only [e, norm_neg, norm_pow, Real.norm_eq_abs, one_mul, abs_norm]
+      calc |x 1| ^ 4 ≤ ‖x‖ ^ 4 := pow_le_pow_left₀ (abs_nonneg _) h1 4
+        _ ≤ ‖x‖ ^ (2 + 1) := pow_le_pow_of_le_one (norm_nonneg _) hx1.le (by norm_num)
+  have hkrull : ringKrullDim (MvPolynomial (Fin 2) ℝ ⧸
+      Ideal.span (Set.range (![X 0 - X 1 ^ 2, X 0 ^ 2] : Fin 2 → MvPolynomial (Fin 2) ℝ))) ≤
+      ((2 - 2 : ℕ) : WithBot ℕ∞) := by
+    have hK : Ring.KrullDimLE 0 (MvPolynomial (Fin 2) ℝ ⧸
+        Ideal.span (Set.range (![X 0 - X 1 ^ 2, X 0 ^ 2] :
+          Fin 2 → MvPolynomial (Fin 2) ℝ))) := Ring.krullDimLE_zero_iff.mpr fun J hJ => by
+      apply Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (R := MvPolynomial (Fin 2) ℝ)
+      have hP := hJ.comap (algebraMap (MvPolynomial (Fin 2) ℝ) _)
+      have hmem : ∀ q ∈ Set.range (![X 0 - X 1 ^ 2, X 0 ^ 2] : Fin 2 → MvPolynomial (Fin 2) ℝ),
+          q ∈ J.comap (algebraMap (MvPolynomial (Fin 2) ℝ) _) := by
+        intro q hq
+        rw [Ideal.mem_comap, Ideal.Quotient.algebraMap_eq,
+          Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span hq)]
+        exact J.zero_mem
+      have hX0 : (X 0 : MvPolynomial (Fin 2) ℝ) ∈ J.comap (algebraMap _ _) :=
+        hP.mem_of_pow_mem 2 (hmem _ ⟨1, rfl⟩)
+      have hX1 : (X 1 : MvPolynomial (Fin 2) ℝ) ∈ J.comap (algebraMap _ _) := by
+        apply hP.mem_of_pow_mem 2
+        have h0 := hmem _ ⟨0, rfl⟩
+        convert Ideal.sub_mem _ hX0 h0 using 1
+        simp
+      have hM : (RingHom.ker (MvPolynomial.constantCoeff :
+          MvPolynomial (Fin 2) ℝ →+* ℝ)).IsMaximal :=
+        RingHom.ker_isMaximal_of_surjective _ (fun r => ⟨C r, by simp⟩)
+      have hle : RingHom.ker (MvPolynomial.constantCoeff : MvPolynomial (Fin 2) ℝ →+* ℝ) ≤
+          J.comap (algebraMap _ _) := by
+        intro q hq
+        have hq' : q ∈ idealOfVars (Fin 2) ℝ := by
+          rw [← pow_one (idealOfVars (Fin 2) ℝ), mem_pow_idealOfVars_iff']
+          intro x hx
+          have : x = 0 := (Finsupp.degree_eq_zero_iff x).mp (by omega)
+          subst this
+          have := RingHom.mem_ker.mp hq
+          rwa [MvPolynomial.constantCoeff_eq] at this
+        refine (Ideal.span_le.mpr ?_) hq'
+        rintro _ ⟨i, rfl⟩
+        fin_cases i
+        · exact hX0
+        · exact hX1
+      rw [← hM.eq_of_le hP.ne_top hle]; exact hM
+    exact Ring.krullDimLE_iff.mp hK
+  obtain ⟨U, hU, h0U, pieces, dims, hunion, hdims⟩ :=
+    h 2 2 2 (fun x : Fin 2 → ℝ => ![x 0 - x 1 ^ 2, x 0 ^ 2 - x 1 ^ 4])
+      ![X 0 - X 1 ^ 2, X 0 ^ 2] le_rfl two_pos hcd htay hkrull
+  have hcount : ({x | (fun x : Fin 2 → ℝ => ![x 0 - x 1 ^ 2, x 0 ^ 2 - x 1 ^ 4]) x = 0} ∩ U).Countable := by
+    rw [hunion]
+    refine Set.countable_iUnion fun i => ?_
+    obtain ⟨hd, hsp⟩ := hdims i
+    have h0 : dims i = 0 := by omega
+    rw [h0] at hsp
+    obtain ⟨c, -⟩ := hsp
+    exact hpiece _ c
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU 0 h0U
+  have hsub : Set.Ioo (-min ε 1) (min ε 1) ⊆ (fun x : Fin 2 → ℝ => x 1) ''
+      ({x | (fun x : Fin 2 → ℝ => ![x 0 - x 1 ^ 2, x 0 ^ 2 - x 1 ^ 4]) x = 0} ∩ U) := by
+    intro y hy
+    have hy' : |y| < min ε 1 := abs_lt.mpr ⟨hy.1, hy.2⟩
+    have hyε : |y| < ε := lt_of_lt_of_le hy' (min_le_left _ _)
+    have hy1 : |y| < 1 := lt_of_lt_of_le hy' (min_le_right _ _)
+    refine ⟨![y ^ 2, y], ⟨?_, hball ?_⟩, by simp⟩
+    · show ![(![y ^ 2, y] : Fin 2 → ℝ) 0 - (![y ^ 2, y] : Fin 2 → ℝ) 1 ^ 2,
+        (![y ^ 2, y] : Fin 2 → ℝ) 0 ^ 2 - (![y ^ 2, y] : Fin 2 → ℝ) 1 ^ 4] = 0
+      ext i; fin_cases i <;> simp <;> ring
+    · rw [Metric.mem_ball, dist_zero_right, pi_norm_lt_iff hε]
+      intro i
+      fin_cases i
+      · have : |y| ^ 2 ≤ |y| := by nlinarith [abs_nonneg y]
+        simp only [Real.norm_eq_abs]
+        simp
+        nlinarith [sq_abs y, abs_nonneg y]
+      · simpa [Real.norm_eq_abs] using hyε
+  have hc2 := (hcount.image (fun x : Fin 2 → ℝ => x 1)).mono hsub
+  have hlt : -min ε 1 < min ε 1 := by
+    have : 0 < min ε 1 := lt_min hε one_pos
+    linarith
+  rw [← Cardinal.le_aleph0_iff_set_countable, Cardinal.mk_Ioo_real hlt] at hc2
+  exact absurd hc2 (not_le.mpr Cardinal.aleph0_lt_continuum)

@@ -1,134 +1,106 @@
 import OMAStatements.S_mo_107208
-import Mathlib
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated
 open ComplexShape DerivedCategory
 
-namespace OMA.P107208
+private lemma bluntInclusion
+    {C I J : Type*} [Category C] [HasZeroMorphisms C] [HasZeroObject C]
+    {c : ComplexShape I} {c' : ComplexShape J}
+    (X : HomologicalComplex C c') (e : c.Embedding c') [e.IsTruncGE] :
+    ∃ ι : X.stupidTrunc e ⟶ X,
+      ∀ (k : I) (j : J) (h : e.f k = j), ι.f j = (X.stupidTruncXIso e h).hom := by
+  classical
+  let f (j : J) : (X.stupidTrunc e).X j ⟶ X.X j :=
+    if h : ∃ k, e.f k = j then (X.stupidTruncXIso e h.choose_spec).hom else 0
+  have hf (k : I) (j : J) (h : e.f k = j) : f j = (X.stupidTruncXIso e h).hom := by
+    have hj : ∃ k, e.f k = j := ⟨k, h⟩
+    have he : hj.choose = k := e.injective_f (hj.choose_spec.trans h.symm)
+    simp only [f, dif_pos hj]
+    subst k
+    rfl
+  refine ⟨{ f := f, comm' := ?_ }, hf⟩
+  intro i j hij
+  by_cases hi : ∃ k, e.f k = i
+  · obtain ⟨a, rfl⟩ := hi
+    obtain ⟨b, rfl⟩ := e.mem_next hij
+    rw [hf a _ rfl, hf b _ rfl]
+    have hom_eq (k : I) : (X.stupidTruncXIso e (rfl : e.f k = e.f k)).hom =
+        ((X.restriction e).extendXIso e (rfl : e.f k = e.f k)).hom := by
+      change _ ≫ 𝟙 _ = _
+      exact Category.comp_id _
+    rw [hom_eq a, hom_eq b]
+    change _ ≫ _ = ((X.restriction e).extend e).d _ _ ≫ _
+    rw [HomologicalComplex.extend_d_eq _ e rfl rfl]
+    let E (k : I) : ((X.restriction e).extend e).X (e.f k) ≅ X.X (e.f k) :=
+      (X.restriction e).extendXIso e rfl
+    change (E a).hom ≫ X.d (e.f a) (e.f b) =
+      ((E a).hom ≫ X.d (e.f a) (e.f b) ≫ (E b).inv) ≫ (E b).hom
+    rw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  · exact (X.isZero_stupidTrunc_X e i (by simpa using hi)).eq_of_src _ _
 
-variable {A : Type*} [Category* A] [Abelian A]
-
-open scoped Classical in
-noncomputable def iotaF (X : CochainComplex A ℤ) (q : ℤ) (j : ℤ) :
-    (X.stupidTrunc (embeddingUpIntGE q)).X j ⟶ X.X j :=
-  if h : ∃ k, (embeddingUpIntGE q).f k = j then
-    (X.stupidTruncXIso (embeddingUpIntGE q) h.choose_spec).hom else 0
-
-lemma iotaF_eq (X : CochainComplex A ℤ) (q : ℤ) (k : ℕ) (j : ℤ)
-    (h : (embeddingUpIntGE q).f k = j) :
-    iotaF X q j = (X.stupidTruncXIso (embeddingUpIntGE q) h).hom := by
-  have hex : ∃ k, (embeddingUpIntGE q).f k = j := ⟨k, h⟩
-  rw [iotaF, dif_pos hex]
-  have hk : hex.choose = k := (embeddingUpIntGE q).injective_f (by rw [hex.choose_spec, h])
-  have key : ∀ (k' : ℕ) (h' : (embeddingUpIntGE q).f k' = j), k' = k →
-      (X.stupidTruncXIso (embeddingUpIntGE q) h').hom =
-        (X.stupidTruncXIso (embeddingUpIntGE q) h).hom := by
-    rintro k' h' rfl; rfl
-  exact key _ _ hk
-
-lemma ge_f (q : ℤ) (k : ℕ) : (embeddingUpIntGE q).f k = q + k := rfl
-
-lemma le_f (p : ℤ) (k : ℕ) : (embeddingUpIntLE p).f k = p - k := rfl
-
-lemma iotaF_comm (X : CochainComplex A ℤ) (q : ℤ) (i j : ℤ) :
-    (X.stupidTrunc (embeddingUpIntGE q)).d i j ≫ iotaF X q j = iotaF X q i ≫ X.d i j := by
-  by_cases hij : (up ℤ).Rel i j
-  · by_cases hi : ∃ k, (embeddingUpIntGE q).f k = i
-    · obtain ⟨k, hk⟩ := hi
-      have hj : (embeddingUpIntGE q).f (k + 1) = j := by
-        simp only [ge_f, up_Rel] at hk hij ⊢; push_cast; omega
-      rw [iotaF_eq X q k i hk, iotaF_eq X q (k + 1) j hj]
-      subst hk hj
-      simp only [HomologicalComplex.stupidTruncXIso, HomologicalComplex.stupidTrunc,
-        HomologicalComplex.extend_d_eq _ _ rfl rfl, Iso.trans_hom, Category.assoc,
-        Iso.inv_hom_id_assoc]
-      rw [HomologicalComplex.restriction_d_eq X _ rfl rfl]
-      simp [HomologicalComplex.restrictionXIso]
-    · apply (HomologicalComplex.isZero_stupidTrunc_X X (embeddingUpIntGE q) i
-        (by simpa using hi)).eq_of_src
-  · simp [HomologicalComplex.shape _ _ _ hij]
-
-noncomputable def iota (X : CochainComplex A ℤ) (q : ℤ) :
-    X.stupidTrunc (embeddingUpIntGE q) ⟶ X where
-  f j := iotaF X q j
-  comm' i j _ := (iotaF_comm X q i j).symm
-
-lemma hasLift (X : CochainComplex A ℤ) (p : ℤ) :
-    (embeddingUpIntLE p).HasLift (𝟙 (X.restriction (embeddingUpIntLE p))) := by
-  intro j hj i' _
-  exfalso
-  apply hj.2 (j + 1)
-  simp only [le_f, up_Rel]
-  push_cast
-  ring
-
-noncomputable def pi (X : CochainComplex A ℤ) (p : ℤ) :
-    X ⟶ X.stupidTrunc (embeddingUpIntLE p) :=
-  (embeddingUpIntLE p).liftExtend (𝟙 _) (hasLift X p)
-
-lemma pi_f (X : CochainComplex A ℤ) (p : ℤ) (k : ℕ) (j : ℤ) (h : (embeddingUpIntLE p).f k = j) :
-    (pi X p).f j = (X.stupidTruncXIso (embeddingUpIntLE p) h).inv := by
-  rw [pi, ComplexShape.Embedding.liftExtend_f _ _ _ h]
-  subst h
-  refine Eq.trans ?_ (Iso.trans_inv _ _).symm
-  simp only [HomologicalComplex.restrictionXIso, HomologicalComplex.id_f, Category.id_comp,
-    eqToIso.inv]
-  rfl
-
-lemma iota_pi_zero (X : CochainComplex A ℤ) (q : ℕ) :
-    iota X q ≫ pi X ((q : ℤ) - 1) = 0 := by
-  ext j
-  simp only [HomologicalComplex.comp_f, HomologicalComplex.zero_f]
-  by_cases hj : (q : ℤ) ≤ j
-  · apply (HomologicalComplex.isZero_stupidTrunc_X X (embeddingUpIntLE ((q : ℤ) - 1)) j ?_).eq_of_tgt
-    intro k hk; rw [le_f] at hk; omega
-  · apply (HomologicalComplex.isZero_stupidTrunc_X X (embeddingUpIntGE (q : ℤ)) j ?_).eq_of_src
-    intro k hk; rw [ge_f] at hk; omega
-
-lemma shortExact (X : CochainComplex A ℤ) (q : ℕ) :
-    (ShortComplex.mk (iota X q) (pi X ((q : ℤ) - 1)) (iota_pi_zero X q)).ShortExact := by
-  apply HomologicalComplex.shortExact_of_degreewise_shortExact
-  intro j
-  by_cases hj : (q : ℤ) ≤ j
-  · obtain ⟨k, hk⟩ : ∃ k : ℕ, (embeddingUpIntGE (q : ℤ)).f k = j :=
-      ⟨(j - q).toNat, by rw [ge_f]; omega⟩
-    have h3 : IsZero ((X.stupidTrunc (embeddingUpIntLE ((q : ℤ) - 1))).X j) := by
-      apply HomologicalComplex.isZero_stupidTrunc_X
-      intro k hk; rw [le_f] at hk; omega
-    have hg : ((ShortComplex.mk (iota X q) (pi X ((q : ℤ) - 1)) (iota_pi_zero X q)).map
-        (HomologicalComplex.eval A (up ℤ) j)).g = 0 := h3.eq_of_tgt _ _
-    have : IsIso ((ShortComplex.mk (iota X q) (pi X ((q : ℤ) - 1)) (iota_pi_zero X q)).map
-        (HomologicalComplex.eval A (up ℤ) j)).f := by
-      show IsIso (iotaF X q j)
-      rw [iotaF_eq X q k j hk]; infer_instance
-    have : Epi ((ShortComplex.mk (iota X q) (pi X ((q : ℤ) - 1)) (iota_pi_zero X q)).map
-        (HomologicalComplex.eval A (up ℤ) j)).g := h3.epi _
-    exact ⟨(ShortComplex.exact_iff_epi _ hg).2 inferInstance⟩
-  · obtain ⟨k, hk⟩ : ∃ k : ℕ, (embeddingUpIntLE ((q : ℤ) - 1)).f k = j :=
-      ⟨((q : ℤ) - 1 - j).toNat, by rw [le_f]; omega⟩
-    have h1 : IsZero ((X.stupidTrunc (embeddingUpIntGE (q : ℤ))).X j) := by
-      apply HomologicalComplex.isZero_stupidTrunc_X
-      intro k hk; rw [ge_f] at hk; omega
-    have hf : ((ShortComplex.mk (iota X q) (pi X ((q : ℤ) - 1)) (iota_pi_zero X q)).map
-        (HomologicalComplex.eval A (up ℤ) j)).f = 0 := h1.eq_of_src _ _
-    have : IsIso ((ShortComplex.mk (iota X q) (pi X ((q : ℤ) - 1)) (iota_pi_zero X q)).map
-        (HomologicalComplex.eval A (up ℤ) j)).g := by
-      show IsIso ((pi X ((q : ℤ) - 1)).f j)
-      rw [pi_f X _ k j hk]; infer_instance
-    have : Mono ((ShortComplex.mk (iota X q) (pi X ((q : ℤ) - 1)) (iota_pi_zero X q)).map
-        (HomologicalComplex.eval A (up ℤ) j)).f := h1.mono _
-    exact ⟨(ShortComplex.exact_iff_mono _ hf).2 inferInstance⟩
-
-end OMA.P107208
+private lemma bluntProjection
+    {C I J : Type*} [Category C] [HasZeroMorphisms C] [HasZeroObject C]
+    {c : ComplexShape I} {c' : ComplexShape J}
+    (X : HomologicalComplex C c') (e : c.Embedding c') [e.IsTruncLE] :
+    ∃ π : X ⟶ X.stupidTrunc e,
+      ∀ (k : I) (j : J) (h : e.f k = j), π.f j = (X.stupidTruncXIso e h).inv := by
+  have hl : e.HasLift (𝟙 (X.restriction e)) :=
+    fun _ h _ _ ↦ h.false_of_isTruncLE.elim
+  refine ⟨e.liftExtend _ hl, ?_⟩
+  intro k j h
+  subst j
+  rw [e.liftExtend_f _ hl rfl]
+  change 𝟙 _ ≫ 𝟙 _ ≫ _ = 𝟙 _ ≫ _
+  simp only [Category.id_comp]
 
 theorem OMA.solution : type_of% @OMA.S_mo_107208.main := by
   intro A B _ _ _ _ _ _ F _ _ RF _ _ α _ X _ q
-  intro tail head
-  refine ⟨OMA.P107208.iota X q, OMA.P107208.pi X ((q : ℤ) - 1), ?_, ?_, ?_⟩
-  · intro k j h
-    exact OMA.P107208.iotaF_eq X q k j h
-  · intro k j h
-    exact OMA.P107208.pi_f X _ k j h
-  · have hS := OMA.P107208.shortExact X q
-    refine ⟨RF.map (triangleOfSESδ hS) ≫ (RF.commShiftIso (1 : ℤ)).hom.app _, ?_⟩
-    exact RF.map_distinguished _ (triangleOfSES_distinguished hS)
+  dsimp only
+  obtain ⟨ι, hι⟩ := bluntInclusion X (embeddingUpIntGE (q : ℤ))
+  obtain ⟨π, hπ⟩ := bluntProjection X (embeddingUpIntLE ((q : ℤ) - 1))
+  refine ⟨ι, π, hι, hπ, ?_⟩
+  -- In each degree, one truncation is zero and the other agrees with the original complex.
+  have headZero (j : ℤ) (hj : (q : ℤ) ≤ j) :
+      IsZero ((X.stupidTrunc (embeddingUpIntLE ((q : ℤ) - 1))).X j) :=
+    X.isZero_stupidTrunc_X _ _ ((notMem_range_embeddingUpIntLE_iff _ _).2 (by omega))
+  have tailZero (j : ℤ) (hj : j < (q : ℤ)) :
+      IsZero ((X.stupidTrunc (embeddingUpIntGE (q : ℤ))).X j) :=
+    X.isZero_stupidTrunc_X _ _ ((notMem_range_embeddingUpIntGE_iff _ _).2 hj)
+  have hz : ι ≫ π = 0 := by
+    ext j
+    by_cases hj : (q : ℤ) ≤ j
+    · exact (headZero j hj).eq_of_tgt _ _
+    · exact (tailZero j (by omega)).eq_of_src _ _
+  let S := ShortComplex.mk ι π hz
+  have hS : S.ShortExact := by
+    apply HomologicalComplex.shortExact_of_degreewise_shortExact
+    intro j
+    let Sj := S.map (HomologicalComplex.eval A (up ℤ) j)
+    change Sj.ShortExact
+    by_cases hj : (q : ℤ) ≤ j
+    · have hm : ∃ k, (embeddingUpIntGE (q : ℤ)).f k = j := by
+        by_contra! hm
+        exact (not_lt_of_ge hj) ((notMem_range_embeddingUpIntGE_iff _ _).1 hm)
+      obtain ⟨k, hk⟩ := hm
+      have hi : IsIso Sj.f := by
+        change IsIso (ι.f j)
+        rw [hι k j hk]
+        infer_instance
+      have hz' : IsZero Sj.X₃ := headZero j hj
+      exact ShortComplex.ShortExact.mk' ((Sj.exact_iff_epi (hz'.eq_zero_of_tgt _)).2 inferInstance)
+        inferInstance (hz'.epi _)
+    · have hm : ∃ k, (embeddingUpIntLE ((q : ℤ) - 1)).f k = j := by
+        by_contra! hm
+        have := (notMem_range_embeddingUpIntLE_iff _ _).1 hm
+        omega
+      obtain ⟨k, hk⟩ := hm
+      have hi : IsIso Sj.g := by
+        change IsIso (π.f j)
+        rw [hπ k j hk]
+        infer_instance
+      have hz' : IsZero Sj.X₁ := tailZero j (by omega)
+      exact ShortComplex.ShortExact.mk' ((Sj.exact_iff_mono (hz'.eq_zero_of_src _)).2 inferInstance)
+        (hz'.mono _) inferInstance
+  -- The short exact sequence gives a distinguished triangle preserved by the derived functor.
+  let T := triangleOfSES hS
+  exact ⟨(RF.mapTriangle.obj T).mor₃, RF.map_distinguished T (triangleOfSES_distinguished hS)⟩

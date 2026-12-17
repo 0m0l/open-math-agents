@@ -125,31 +125,6 @@ theorem slow_tail (n : ℕ) {δ T : ℝ} (hd : δ ≤ 1/4) (ht : 1≤T) :
   change m i = 0
   omega
 
-private theorem measurable_returns (n : ℕ) (δ T : ℝ) :
-    MeasurableSet (cube n ∩ {v | Returned v δ T}) := by
-  let K := Icc (0:ℝ) T ×ˢ cube n
-  have cK : IsCompact K := isCompact_Icc.prod isCompact_Icc
-  let cell (m : Fin n → ℤ) : Set (ℝ × Speeds n) := {p | ∀ i, |p.1*p.2 i - m i| ≤ δ}
-  have closed (m) : IsClosed (cell m) := by
-    change IsClosed {p : ℝ × Speeds n | ∀ i, |p.1*p.2 i - m i| ≤ δ}
-    simp only [ofPred_forall]
-    apply isClosed_iInter
-    intro i
-    apply isClosed_le _ continuous_const
-    fun_prop
-  have eq : cube n ∩ {v | Returned v δ T} =
-      ⋃ m : {m : Fin n → ℤ // m ≠ 0}, Prod.snd '' (K ∩ cell m.1) := by
-    ext v
-    constructor
-    · rintro ⟨vc,s,hs,m,nz,hit⟩
-      exact mem_iUnion.mpr ⟨⟨m,nz⟩,(s,v),⟨⟨hs,vc⟩,hit⟩,rfl⟩
-    · intro h
-      obtain ⟨m,⟨s,v⟩,⟨⟨hs,vc⟩,hit⟩,rfl⟩ := mem_iUnion.mp h
-      exact ⟨vc,s,hs,m.1,m.2,hit⟩
-  rw [eq]
-  exact MeasurableSet.iUnion (fun m => ((cK.inter_right (closed m.1)).image continuous_snd).measurableSet)
-
-
 private theorem set_lintegral_le {S : Set ℝ} (hs : MeasurableSet S) {f g : ℝ → ℝ≥0∞}
     (h : ∀ t ∈ S, f t ≤ g t) : (∫⁻ t in S, f t) ≤ ∫⁻ t in S, g t :=
   lintegral_mono_ae ((ae_restrict_iff' hs).mpr (ae_of_all _ h))
@@ -429,84 +404,6 @@ theorem mean_order {n : ℕ} (hn : 0<n) {δ : ℝ} (hd : δ ∈ Ioo 0 (1/224 : �
     calc
       _ ≤ 2*(2^n/δ^n) := mul_le_mul_of_nonneg_left h (by norm_num)
       _ = _ := by ring
-
-open scoped Pointwise in
-private theorem slower {n : ℕ} {δ T r : ℝ} (rpos : 0<r) (rle : r≤1) :
-    ENNReal.ofReal (r^n)*tail n δ T ≤ tail n δ (T/r) := by
-  let S := cube n \ {v | Returned v δ T}
-  have sub : r • S ⊆ cube n \ {v | Returned v δ (T/r)} := by
-    rintro _ ⟨v,⟨vc,missing⟩,rfl⟩
-    refine ⟨⟨fun i => mul_nonneg rpos.le (vc.1 i),fun i => ?_⟩,?_⟩
-    · change r*v i ≤ 1
-      have h := mul_le_mul_of_nonneg_left (vc.2 i) rpos.le
-      change r*v i ≤ r*1 at h
-      linarith
-    · rintro ⟨s,hs,m,ne,hit⟩
-      apply missing
-      refine ⟨s*r,⟨mul_nonneg hs.1 rpos.le,(le_div_iff₀ rpos).mp hs.2⟩,m,ne,?_⟩
-      intro i
-      have hi := hit i
-      change |s*(r*v i) - (m i:ℝ)| ≤ δ at hi
-      simpa [mul_assoc] using hi
-  have v := measure_mono (μ:=volume) sub
-  rw [Measure.addHaar_smul_of_nonneg volume rpos.le] at v
-  simpa only [S,tail,Speeds,Module.finrank_fin_fun] using v
-
-/-- A polynomial lower bound for survival at multiples of the mean, uniform
-in the target width. -/
-theorem normalized_tail {n Q : ℕ} (hn : 0<n) (hQ : 112≤Q) {x : ℝ} (hx : 1≤x) :
-    ENNReal.ofReal (((1/(8*28^(n+1)))^(n+1)/2)/x^(n+1)) ≤
-      tail (n+1) (1/(Q:ℝ)) (x*(mean (n+1) (1/(Q:ℝ))).toReal) := by
-  let r := 1/(8*28^(n+1)*x)
-  have xp : 0<x := by linarith
-  have rp : 0<r := by dsimp [r]; positivity
-  have rl : r≤1 := by
-    dsimp [r]; rw [div_le_iff₀ (by positivity)]
-    have h : (1:ℝ) ≤ 28^(n+1) := one_le_pow₀ (by norm_num)
-    nlinarith [mul_le_mul_of_nonneg_right h xp.le]
-  have lower := mul_le_mul_of_nonneg_left (half_survive n hQ) (show 0 ≤ ENNReal.ofReal (r^(n+1)) from bot_le)
-  have e := lower.trans (slower (T:=benchmark n Q) rp rl)
-  have maxmean := ENNReal.toReal_mono ENNReal.ofReal_ne_top (mean_upper_grid hn (Q:=Q) (by omega))
-  rw [ENNReal.toReal_ofReal (by positivity)] at maxmean
-  have bound : x*(mean (n+1) (1/(Q:ℝ))).toReal ≤ benchmark n Q / r := by
-    calc
-      _ ≤ x*(2*(Q:ℝ)^n) := mul_le_mul_of_nonneg_left maxmean xp.le
-      _ = _ := by dsimp [benchmark,r]; field_simp; ring
-  apply le_trans _ (e.trans (tail_time _ bound))
-  rw [← ENNReal.ofReal_mul (pow_nonneg rp.le _)]
-  apply ENNReal.ofReal_le_ofReal
-  dsimp [r]
-  rw [show 1/(8*28^(n+1)*x) = (1/(8*28^(n+1)))/x by ring,div_pow (1/(8*28^(n+1)):ℝ) x (n+1)]
-  generalize (1/(8*28^(n+1)):ℝ)^(n+1) = a
-  exact le_of_eq (by ring)
-
-/-- Even along inverse integer target widths, normalization by the mean
-cannot give an exponential limiting survival distribution at any rate. -/
-theorem not_exponential {n : ℕ} (hn : 0<n) :
-    ¬ ∃ b > (0:ℝ), ∀ x ≥ (1:ℝ), Filter.Tendsto
-      (fun Q : ℕ => (tail (n+1) (1/(Q:ℝ)) (x*(mean (n+1) (1/(Q:ℝ))).toReal)).toReal)
-      Filter.atTop (nhds (Real.exp (-b*x))) := by
-  rintro ⟨b,bp,limit⟩
-  let c := (1/(8*28^(n+1)):ℝ)^(n+1)/2
-  have cp : 0<c := by dsimp [c]; positivity
-  have bound (x : ℝ) (hx : 1≤x) : c ≤ x^(n+1)*Real.exp (-b*x) := by
-    have xp : 0<x := by linarith
-    have h : c/x^(n+1) ≤ Real.exp (-b*x) := by
-      apply le_of_tendsto_of_tendsto tendsto_const_nhds (limit x hx)
-      filter_upwards [Filter.eventually_ge_atTop (112:ℕ)] with Q hQ
-      have s := normalized_tail hn hQ hx
-      have fin := lt_of_le_of_lt (tail_le_one (n+1) (1/(Q:ℝ)) (x*(mean (n+1) (1/(Q:ℝ))).toReal))
-        (show (1:ℝ≥0∞)<⊤ by norm_num)
-      have v := ENNReal.toReal_mono fin.ne s
-      simpa only [ENNReal.toReal_ofReal (by positivity : 0 ≤ ((1/(8*28^(n+1)):ℝ)^(n+1)/2)/x^(n+1))] using v
-    have est := (div_le_iff₀ (pow_pos xp _)).mp h
-    linarith
-  have decay : Filter.Tendsto (fun x : ℝ => x^(n+1)*Real.exp (-b*x)) Filter.atTop (nhds 0) := by
-    simpa only [Real.rpow_natCast] using
-      tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero ((n+1:ℕ):ℝ) b bp
-  have absurd : c ≤ 0 := le_of_tendsto_of_tendsto tendsto_const_nhds decay
-    ((Filter.eventually_ge_atTop (1:ℝ)).mono (fun x hx => bound x hx))
-  linarith
 
 end OMA.ParticleReturn
 

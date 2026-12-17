@@ -1,25 +1,18 @@
 import OMAStatements.S_mo_303995
 import Mathlib
 
-theorem OMA.aux303995 {X : Type} [TopologicalSpace X] [CompactSpace X] [T2Space X]
+theorem OMA.mo303995_lifts {X : Type} [TopologicalSpace X] [CompactSpace X] [T2Space X]
     [TotallyDisconnectedSpace X] (A : Set X) (hA : IsClosed A) : OMA.S_mo_303995.Lifts A := by
   intro L hL
-  have hm : IsClosedMap (Subtype.val : A → X) := hA.isClosedMap_subtype_val
-  have h1 : IsClosed (Subtype.val '' L) := hm _ hL.isClosed
-  have h2 : IsClosed (Subtype.val '' Lᶜ) := hm _ hL.compl.isClosed
-  obtain ⟨C, hC, hLC, hCU⟩ := exists_clopen_of_closed_subset_open h1 h2.isOpen_compl (by
-    rintro _ ⟨a, ha, rfl⟩ ⟨b, hb, hba⟩
-    exact hb (Subtype.val_injective hba ▸ ha))
-  refine ⟨C, hC, ?_⟩
-  ext a
-  constructor
-  · intro ha
-    by_contra hna
-    exact hCU ha ⟨a, hna, rfl⟩
-  · intro ha
-    exact hLC ⟨a, ha, rfl⟩
+  have hcm : IsClosedMap (Subtype.val : A → X) := hA.isClosedMap_subtype_val
+  obtain ⟨C, hC, hZC, hCU⟩ := exists_clopen_of_closed_subset_open (hcm _ hL.1)
+    (hcm _ hL.compl.1).isOpen_compl (by
+      rintro _ ⟨a, ha, rfl⟩ ⟨b, hb, hab⟩
+      exact hb (by rwa [Subtype.ext hab]))
+  refine ⟨C, hC, Set.ext fun a => ⟨fun h => ?_, fun h => hZC ⟨a, h, rfl⟩⟩⟩
+  by_contra hn
+  exact hCU h ⟨a, hn, rfl⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_303995.main := by
   intro X _ _ _ _ Y Z hY hZ
-  exact ⟨OMA.aux303995 _ (hY.inter hZ), OMA.aux303995 _ (hY.union hZ)⟩
-
+  exact ⟨OMA.mo303995_lifts _ (hY.inter hZ), OMA.mo303995_lifts _ (hY.union hZ)⟩

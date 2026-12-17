@@ -253,158 +253,6 @@ private lemma unramified_ascends [IsLocalRing R] [IsLocalRing S] [Algebra R S] [
   rwa [map_natCast]
 
 open Polynomial in
-/-- A parameter in the coefficient ring stays outside the square after localizing
-a polynomial ring at a prime over the closed point. -/
-lemma polynomial_parameter_atPrime [IsRegularLocalRing R] (q : Ideal (Polynomial R)) [q.IsPrime]
-    (hc : q.comap C = maximalIdeal R) (l : ℕ) (hl : (l : R) ∈ maximalIdeal R)
-    (h2 : (l : R) ∉ maximalIdeal R ^ 2) :
-    (l : Localization.AtPrime q) ∈ maximalIdeal (Localization.AtPrime q) ∧
-      (l : Localization.AtPrime q) ∉ maximalIdeal (Localization.AtPrime q) ^ 2 := by
-  let D := Localization.AtPrime q
-  let i := algebraMap (Polynomial R) D
-  have hq : (l : Polynomial R) ∈ q := by
-    have H : (l : R) ∈ q.comap C := hc.symm ▸ hl
-    change C (l : R) ∈ q at H
-    rwa [map_natCast] at H
-  have h1 : (l : D) ∈ maximalIdeal D := by
-    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal q D]
-    exact (map_natCast i l) ▸ Ideal.mem_map_of_mem i hq
-  refine ⟨h1,?_⟩
-  let m := maximalIdeal R
-  by_cases he : q = m.map C
-  · have : Module.Flat R D := Module.Flat.trans R (Polynomial R) D
-    apply (unramified_ascends (S := D) _ l hl h2).2
-    rw [IsScalarTower.algebraMap_eq R (Polynomial R) D,← Ideal.map_map,← IsLocalization.AtPrime.map_eq_maximalIdeal q D]
-    exact congrArg (Ideal.map i) he.symm
-  have hmax : (q.comap C).IsMaximal := hc ▸ maximalIdeal.isMaximal R
-  obtain ⟨y,hy,hyq⟩ := Polynomial.exists_monic_span_sup_map_eq R q hmax (by rwa [hc])
-  rw [hc] at hyq
-  let I := Ideal.span {y}
-  let Q := Polynomial R ⧸ I
-  let z := Ideal.Quotient.mk I
-  have hIq : I ≤ q := hyq ▸ le_sup_right
-  let P := q.map z
-  have : P.IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hIq
-  let E := Localization.AtPrime P
-  let j := algebraMap Q E
-  let v := Localization.localRingHom q P z (Ideal.comap_map_mk hIq).symm
-  have hv : IsLocalHom v := inferInstance
-  have : Module.Free R Q := hy.free_quotient
-  have : Module.Flat R E := Module.Flat.trans R Q E
-  have hP : m.map (algebraMap R Q) = P := by
-    change _ = q.map z
-    rw [hyq,Ideal.map_sup,show (Ideal.span {y}).map z = ⊥ from Ideal.map_quotient_self _,sup_bot_eq,
-      Ideal.map_map]
-    rfl
-  have hE : m.map (algebraMap R E) = maximalIdeal E := by
-    rw [IsScalarTower.algebraMap_eq R Q E,← Ideal.map_map,hP,IsLocalization.AtPrime.map_eq_maximalIdeal P E]
-  have hE2 := (unramified_ascends (S := E) hE l hl h2).2
-  intro hd
-  apply hE2
-  have h := Ideal.mem_map_of_mem v hd
-  rw [Ideal.map_pow,map_natCast] at h
-  exact pow_le_pow_left' (map_maximalIdeal_le v) 2 h
-
-lemma lift_finite_set_preserving_parameters [IsRegularLocalRing R] [IsLocalRing S]
-    (f : R →+* S) [IsLocalHom f] (s : Finset S) :
-    ∃ (B : Type) (_ : CommRing B) (_ : IsRegularLocalRing B) (_ : Algebra R B)
-      (_ : Module.Flat R B) (h : B →+* S) (_ : IsLocalHom h),
-      h.comp (algebraMap R B) = f ∧ ((s : Set S) ⊆ Set.range h) ∧
-        ∀ l : ℕ, (l : R) ∈ maximalIdeal R → (l : R) ∉ maximalIdeal R ^ 2 →
-          (l : B) ∈ maximalIdeal B ∧ (l : B) ∉ maximalIdeal B ^ 2 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨R, inferInstance, inferInstance, inferInstance, inferInstance, f, inferInstance, by ext; simp, by simp, fun _ h1 h2 ↦ ⟨h1,h2⟩⟩
-  | @insert x s _ ih =>
-    obtain ⟨B, _, _, _, _, h, _, hc, hs, hu⟩ := ih
-    let P := Polynomial B
-    let F : P →+* S := Polynomial.eval₂RingHom h x
-    let q := (maximalIdeal S).comap F
-    have : q.IsPrime := Ideal.comap_isPrime F _
-    let D := Localization.AtPrime q
-    let j := algebraMap P D
-    have hC : F.comp Polynomial.C = h := RingHom.ext fun _ ↦ Polynomial.eval₂_C ..
-    have hq : q.comap Polynomial.C = maximalIdeal B := by
-      simp only [q, Ideal.comap_comap, hC, maximalIdeal_comap]
-    have : IsRegularLocalRing D :=
-      Polynomial.isRegularLocalRing_localization_atPrime_of_comap_eq_maximalIdeal B q hq
-    have hunits (y : q.primeCompl) : IsUnit (F y) := by
-      exact not_not.mp y.property
-    let k : D →+* S := IsLocalization.lift hunits
-    have hk : k.comp j = F := IsLocalization.lift_comp hunits
-    have : IsLocalHom k := ((local_hom_TFAE k).out 4 0).mp (by
-      apply (Function.LeftInverse.injective (IsLocalization.map_under q.primeCompl D))
-      change ((maximalIdeal S).comap k).comap j = _
-      rw [Ideal.comap_comap, hk]
-      exact (IsLocalization.AtPrime.under_maximalIdeal D q).symm)
-    have : Module.Flat B D := Module.Flat.trans B P D
-    have hB : k.comp (algebraMap B D) = h := by
-      rw [IsScalarTower.algebraMap_eq B P D, ← RingHom.comp_assoc]
-      exact congrArg (fun z : P →+* S ↦ z.comp Polynomial.C) hk |>.trans hC
-    refine ⟨D, _, inferInstance, _, Module.Flat.trans R B D, k, inferInstance, ?_, ?_, ?_⟩
-    · rw [IsScalarTower.algebraMap_eq R B D, ← RingHom.comp_assoc, hB, hc]
-    · intro a ha
-      rcases Finset.mem_insert.mp ha with rfl | ha
-      · exact ⟨j Polynomial.X, (DFunLike.congr_fun hk _).trans (Polynomial.eval₂_X ..)⟩
-      · obtain ⟨b, rfl⟩ := hs ha
-        exact ⟨algebraMap B D b, DFunLike.congr_fun hB _⟩
-    · intro l h1 h2
-      obtain ⟨hb1,hb2⟩ := hu l h1 h2
-      exact polynomial_parameter_atPrime q hq l hb1 hb2
-
-lemma lift_finite_set [IsRegularLocalRing R] [IsLocalRing S]
-    (f : R →+* S) [IsLocalHom f] (s : Finset S) :
-    ∃ (B : Type) (_ : CommRing B) (_ : IsRegularLocalRing B) (_ : Algebra R B)
-      (_ : Module.Flat R B) (h : B →+* S) (_ : IsLocalHom h),
-      h.comp (algebraMap R B) = f ∧ (s : Set S) ⊆ Set.range h := by
-  obtain ⟨B,_,_,_,_,h,_,hc,hs,_⟩ := lift_finite_set_preserving_parameters f s
-  exact ⟨B,_,inferInstance,_,inferInstance,h,inferInstance,hc,hs⟩
-
-def FiniteResidueGenerators [IsLocalRing S] (f : R →+* S) : Prop :=
-  ∃ s : Finset S, Subfield.closure
-    (Set.range ((residue S).comp f) ∪ residue S '' (s : Set S)) = ⊤
-
-lemma coefficient_cover_finite_residue [IsRegularLocalRing R] [IsNoetherianRing S]
-    [IsLocalRing S] (f : R →+* S) [IsLocalHom f] (hfin : FiniteResidueGenerators f) :
-    ∃ (B : Type) (_ : CommRing B) (_ : IsRegularLocalRing B) (_ : Algebra R B)
-      (_ : Module.Flat R B) (h : B →+* S) (_ : IsLocalHom h),
-      h.comp (algebraMap R B) = f ∧ Function.Surjective ((residue S).comp h) ∧
-        ∀ l : ℕ, (l : R) ∈ maximalIdeal R → (l : R) ∉ maximalIdeal R ^ 2 →
-          (l : B) ∈ maximalIdeal B ∧ (l : B) ∉ maximalIdeal B ^ 2 := by
-  obtain ⟨s, hs⟩ := hfin
-  obtain ⟨B, _, _, _, _, h, _, hc, hl, hu⟩ := lift_finite_set_preserving_parameters f s
-  let k := ResidueField.map h
-  have H (b : B) : residue S (h b) ∈ k.fieldRange :=
-    ⟨residue B b, ResidueField.map_residue h b⟩
-  have htop : ⊤ ≤ k.fieldRange := by
-    rw [← hs, Subfield.closure_le]
-    apply Set.union_subset
-    · rintro _ ⟨r, rfl⟩
-      rw [← hc]
-      exact H _
-    · rintro _ ⟨a, ha, rfl⟩
-      obtain ⟨b, rfl⟩ := hl ha
-      exact H _
-  have hsur : Function.Surjective ((residue S).comp h) := by
-    intro x
-    obtain ⟨y, rfl⟩ := htop (show x ∈ (⊤ : Subfield _) from trivial)
-    obtain ⟨b, rfl⟩ := residue_surjective y
-    exact ⟨b, (ResidueField.map_residue h b).symm⟩
-  exact ⟨B,_,inferInstance,_,inferInstance,h,inferInstance,hc,hsur,hu⟩
-
-lemma regular_presentation_finite_residue [IsRegularLocalRing R] [IsNoetherianRing S]
-    [IsLocalRing S] (f : R →+* S) [IsLocalHom f] (hfin : FiniteResidueGenerators f) :
-    let T := AdicCompletion (maximalIdeal S) S
-    ∃ (A : Type) (_ : CommRing A) (_ : IsRegularLocalRing A) (_ : Algebra R A)
-      (_ : Module.Flat R A) (g : A →+* T), Function.Surjective g ∧
-        g.comp (algebraMap R A) = (algebraMap S T).comp f := by
-  obtain ⟨B,_,_,_,_,h,_,hc,hsur,_⟩ := coefficient_cover_finite_residue f hfin
-  obtain ⟨A, _, _, _, _, g, hg, hcomp⟩ := regular_presentation_of_residue_surjective h hsur
-  let : Algebra R A := ((algebraMap B A).comp (algebraMap R B)).toAlgebra
-  have : IsScalarTower R B A := IsScalarTower.of_algebraMap_eq' rfl
-  refine ⟨A, _, inferInstance, _, Module.Flat.trans R B A, g, hg, ?_⟩
-  rw [IsScalarTower.algebraMap_eq R B A, ← RingHom.comp_assoc, hcomp, RingHom.comp_assoc, hc]
-
 lemma height_map_le_of_contraction [IsNoetherianRing R] [IsNoetherianRing S]
     (f : R →+* S) (p : Ideal R) [p.IsPrime] (h : (p.map f).comap f = p) :
     (p.map f).height ≤ p.height := by
@@ -1161,15 +1009,6 @@ lemma product_component_height_of_flat (k : Type) [CommRing k] [IsNoetherianRing
   rwa [hb] at Hle
 
 
-set_option maxHeartbeats 1500000 in
-lemma product_component_height (k : Type) [Field k] (n : ℕ)
-    (a p : Ideal (MvPowerSeries (Fin n) k)) [a.IsPrime] [p.IsPrime]
-    (Q : Ideal (MvPowerSeries (Fin n) (MvPowerSeries (Fin n) k)))
-    (hQ : Q ∈ (a.map C ⊔ p.map (map (C : k →+* MvPowerSeries (Fin n) k))).minimalPrimes) :
-    Q.height ≤ a.height + p.height := by
-  exact product_component_height_of_flat k n a p (flat_map_powerSeries_coeff k _ n)
-    (flat_map_powerSeries_coeff k _ n) Q hQ
-
 end
 
 section
@@ -1291,14 +1130,6 @@ lemma quotient_dim_le_diagonal [IsLocalRing R] [IsNoetherianRing R] [IsLocalRing
   rw [← maximalIdeal_height_eq_ringKrullDim]
   exact_mod_cast hb.trans (Nat.cast_le.mpr (Ideal.spanFinrank_map_le_of_fg f K.fg_of_isNoetherianRing))
 
-lemma formal_diagonal_dimension_bound [IsLocalRing R] [IsNoetherianRing R] (n : ℕ)
-    (J : Ideal (MvPowerSeries (Fin n) R))
-    (hJ : (J.map MvPowerSeries.constantCoeff).radical = maximalIdeal R) :
-    ringKrullDim (MvPowerSeries (Fin n) R ⧸ J) ≤ n := by
-  let g := MvPowerSeries.constantCoeff (σ := Fin n) (R := R)
-  have hg : Function.Surjective g := fun r ↦ ⟨MvPowerSeries.C r, MvPowerSeries.constantCoeff_C _⟩
-  apply (quotient_dim_le_diagonal g hg J hJ).trans
-  exact_mod_cast spanFinrank_ker_constantCoeff (R := R) n
 section
 open MvPowerSeries MvPowerSeries.WithPiTopology
 
@@ -1693,48 +1524,6 @@ lemma coefficient_field_of_charZero_residue [IsLocalRing R] [CharZero (ResidueFi
   obtain ⟨g,hg⟩ := Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete
     (I := maximalIdeal R) (AlgHom.id ℚ k)
   exact ⟨g.toRingHom, RingHom.ext fun x ↦ DFunLike.congr_fun hg x⟩
-private lemma perfect_coefficient_lift [IsLocalRing R] (p : ℕ) [Fact p.Prime] [CharP R p]
-    [CharP (R ⧸ maximalIdeal R) p] [IsAdicComplete (maximalIdeal R) R]
-    (k : Type) [Field k] [CharP k p] [PerfectRing k p] (f : k →+* R ⧸ maximalIdeal R) :
-    ∃! g : k →+* R, (Ideal.Quotient.mk (maximalIdeal R)).comp g = f := by
-  let m := maximalIdeal R
-  let K := R ⧸ m
-  let u := Perfection.map p (Ideal.Quotient.mk m)
-  let e := RingEquiv.ofBijective u (Perfection.quotientMulEquiv p m).bijective
-  let j := Perfection.lift p k K f
-  let g := (Perfection.coeff R p 0).comp (e.symm.toRingHom.comp j)
-  refine ⟨g, RingHom.ext (fun x ↦ ?_), fun g' hg' ↦ ?_⟩
-  · change Ideal.Quotient.mk m (Perfection.coeff R p 0 (e.symm (j x))) = f x
-    rw [← Perfection.coeff_map p (Ideal.Quotient.mk m)]
-    change Perfection.coeff K p 0 (e (e.symm (j x))) = f x
-    rw [e.apply_symm_apply]; rfl
-  · let j' := Perfection.lift p k R g'
-    have h : e.toRingHom.comp j' = j := by
-      apply Perfection.hom_ext
-      intro x
-      exact DFunLike.congr_fun hg' x
-    exact RingHom.ext fun x ↦ congrArg (Perfection.coeff R p 0) (e.injective
-      (show e (j' x) = e (e.symm (j x)) by rw [e.apply_symm_apply]; exact DFunLike.congr_fun h x))
-
-lemma coefficient_field_of_perfect_residue [IsLocalRing R] (p : ℕ) [Fact p.Prime] [CharP R p]
-    [CharP (R ⧸ maximalIdeal R) p] [PerfectRing (R ⧸ maximalIdeal R) p]
-    [IsAdicComplete (maximalIdeal R) R] :
-    ∃ f : ResidueField R →+* R, (residue R).comp f = RingHom.id _ := by
-  let : Field (R ⧸ maximalIdeal R) := Ideal.Quotient.field _
-  obtain ⟨g,hg,_⟩ := perfect_coefficient_lift (R := R) p (R ⧸ maximalIdeal R) (RingHom.id _)
-  exact ⟨g,hg⟩
-
-lemma closedPointHeight_of_coefficient_field [IsRegularLocalRing R] [IsAdicComplete (maximalIdeal R) R]
-    (k : Type) [Field k] (f : k →+* R) (hs : Function.Surjective ((residue R).comp f)) :
-    ClosedPointHeight R := by
-  obtain ⟨K, _, n, e, _⟩ := powerSeriesModel_of_coefficient_field k f hs
-  exact closedPointHeight_of_equiv e (closedPointHeight_field_powerSeries K n)
-
-lemma closedPointHeight_of_charZero_residue [IsRegularLocalRing R] [IsAdicComplete (maximalIdeal R) R]
-    [CharZero (ResidueField R)] : ClosedPointHeight R := by
-  obtain ⟨f,hf⟩ := coefficient_field_of_charZero_residue (R := R)
-  exact closedPointHeight_of_coefficient_field _ f (fun x ↦ ⟨x, DFunLike.congr_fun hf x⟩)
-
 end
 
 /-- At the closed point the maximal ideal extends to the maximal ideal of the
@@ -4133,28 +3922,11 @@ lemma closedPoint_module_depth_sum_le [IsRegularLocalRing R] (a p : Ideal R) [a.
   have := bound N p hp v hvr (fun x hx ↦ le_maximalIdeal ‹a.IsPrime›.ne_top (hvm x hx))
   omega
 
-lemma closedPoint_depth_sum_le [IsRegularLocalRing R] (a p : Ideal R) [a.IsPrime] [p.IsPrime]
-    (hr : (a ⊔ p).radical = maximalIdeal R) (s t : List R)
-    (hs : IsRegular (R ⧸ a) s) (hsm : ∀ x ∈ s, x ∈ maximalIdeal R)
-    (ht : IsRegular (R ⧸ p) t) (htm : ∀ x ∈ t, x ∈ maximalIdeal R) :
-    s.length + t.length ≤ (maximalIdeal R).spanFinrank := by
-  exact closedPoint_module_depth_sum_le a p hr (R ⧸ a) (R ⧸ p) a.annihilator_quotient
-    p.annihilator_quotient.ge s t hs hsm ht htm
-
-/-- A prime quotient admits a maximal-ideal regular sequence of its full dimension. -/
-def FullDepthQuotient [IsLocalRing R] (p : Ideal R) : Prop :=
-  ∃ t : List R, IsRegular (R ⧸ p) t ∧ (∀ x ∈ t, x ∈ maximalIdeal R) ∧
-    (t.length : WithBot ℕ∞) = ringKrullDim (R ⧸ p)
-
 /-- A nonzero finite faithful module on the prime quotient having full depth. -/
 def HasFiniteCohenMacaulayModule [IsLocalRing R] (p : Ideal R) : Prop :=
   ∃ (M : Type) (_ : AddCommGroup M) (_ : Module R M) (_ : Module.Finite R M) (_ : Nontrivial M),
     Module.annihilator R M = p ∧ ∃ t : List R, IsRegular M t ∧ (∀ x ∈ t, x ∈ maximalIdeal R) ∧
       (t.length : WithBot ℕ∞) = ringKrullDim (R ⧸ p)
-
-lemma FullDepthQuotient.finiteModule [IsLocalRing R] (p : Ideal R) [p.IsPrime]
-    (hp : FullDepthQuotient p) : HasFiniteCohenMacaulayModule p :=
-  ⟨R ⧸ p,inferInstance,inferInstance,inferInstance,inferInstance,p.annihilator_quotient,hp⟩
 
 lemma closedPointHeight_finiteCM [IsRegularLocalRing R] (a p : Ideal R) [a.IsPrime] [p.IsPrime]
     (ha : HasFiniteCohenMacaulayModule a) (hp : HasFiniteCohenMacaulayModule p) (hr : (a ⊔ p).radical = maximalIdeal R) :
@@ -4173,11 +3945,6 @@ lemma closedPointHeight_finiteCM [IsRegularLocalRing R] (a p : Ideal R) [a.IsPri
   have hP : v+t.length = (maximalIdeal R).spanFinrank := by exact_mod_cast P
   rw [← hu,← hv,← WithBot.coe_le_coe, maximalIdeal_height_eq_ringKrullDim,← IsRegularLocalRing.spanFinrank_maximalIdeal]
   exact_mod_cast (show (maximalIdeal R).spanFinrank ≤ u+v by omega)
-
-lemma closedPointHeight_fullDepth [IsRegularLocalRing R] (a p : Ideal R) [a.IsPrime] [p.IsPrime]
-    (ha : FullDepthQuotient a) (hp : FullDepthQuotient p) (hr : (a ⊔ p).radical = maximalIdeal R) :
-    (maximalIdeal R).height ≤ a.height + p.height := by
-  exact closedPointHeight_finiteCM a p (ha.finiteModule a) (hp.finiteModule p) hr
 
 end DepthIntersection
 
@@ -4644,32 +4411,6 @@ private lemma divide_composite_mod (x : R) (hx : IsSMulRegular F₀ x)
   have H := Submodule.Quotient.mk_eq_zero _ |>.mp (hz (Submodule.Quotient.mk z))
   obtain ⟨y,_,hy⟩ := (show g (f z) ∈ x • (⊤ : Submodule R F₀) from H)
   exact ⟨y,hy⟩
-
-/-- Two consecutive exactness assertions over the hypersurface produce adjacent
-ambient differentials and an exact sequence between them. -/
-lemma exact_blocks_of_quotient_resolution (x : R) (hx₀ : IsSMulRegular F₀ x)
-    (hx₁ : IsSMulRegular F₁ x) (d₀ : F₁ →ₗ[R] F₀) (d₁ : F₂ →ₗ[R] F₁) (d₂ : F₃ →ₗ[R] F₂)
-    (h₀ : Function.Exact (QuotSMulTop.map x d₁) (QuotSMulTop.map x d₀))
-    (h₁ : Function.Exact (QuotSMulTop.map x d₂) (QuotSMulTop.map x d₁)) :
-    ∃ (e₁ : F₂ →ₗ[R] F₀) (e₂ : F₃ →ₗ[R] F₁),
-      (∀ z, x • e₁ z = d₀ (d₁ z)) ∧ (∀ z, x • e₂ z = d₁ (d₂ z)) ∧
-      Function.Exact (hypersurfaceBlock x d₁ d₂ e₂) (hypersurfaceBlock x d₀ d₁ e₁) := by
-  obtain ⟨e₁,he₁⟩ := divide_composite_mod x hx₀ d₁ d₀ h₀.apply_apply_eq_zero
-  obtain ⟨e₂,he₂⟩ := divide_composite_mod x hx₁ d₂ d₁ h₁.apply_apply_eq_zero
-  refine ⟨e₁,e₂,he₁,he₂,hypersurfaceBlock_exact x hx₀ hx₁ d₀ d₁ d₂ e₁ e₂ he₁ he₂ ?_⟩
-  intro u v huv
-  have hzero : QuotSMulTop.map x d₁ (Submodule.Quotient.mk u) = 0 :=
-    (Submodule.Quotient.mk_eq_zero _).mpr (huv ▸ ⟨v,trivial,rfl⟩)
-  obtain ⟨z,hz⟩ := (h₁ _).mp hzero
-  obtain ⟨w,rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  have hm : u-d₂ w ∈ x • (⊤ : Submodule R F₂) := by
-    apply (Submodule.Quotient.mk_eq_zero _).mp
-    change (x • (⊤ : Submodule R F₂)).mkQ (u-d₂ w) = 0
-    rw [map_sub,sub_eq_zero]
-    exact hz.symm
-  obtain ⟨t,_,ht⟩ := hm
-  change x • t = u - d₂ w at ht
-  exact ⟨w,t,by rw [ht]; abel⟩
 
 /-- Lift a differential between reductions of projective modules. -/
 lemma lift_mod_smul_linear (x : R) [Module.Projective R F₁]
@@ -5271,113 +5012,11 @@ section HomologySupport
 open CategoryTheory IsLocalRing
 open scoped TensorProduct
 
-/-- Two consecutive components of a homotopy for scalar multiplication. This
-identity remains valid after tensoring with a nonflat coefficient module. -/
-lemma resolution_scalar_homotopy {M : Type} [AddCommGroup M] [Module R M]
-    (F : ℕ → Type) [∀ i, AddCommGroup (F i)] [∀ i, Module R (F i)] [∀ i, Module.Projective R (F i)]
-    (d : ∀ i, F (i+1) →ₗ[R] F i) (a : F 0 →ₗ[R] M)
-    (he : Function.Exact (d 0) a) (hd : ∀ i, Function.Exact (d (i+1)) (d i))
-    (x : R) (hx : x ∈ Module.annihilator R M) (i : ℕ) :
-    ∃ (s : F i →ₗ[R] F (i+1)) (h : F (i+1) →ₗ[R] F (i+2)),
-      ∀ z, d (i+1) (h z) + s (d i z) = x • z := by
-  obtain ⟨s,hs⟩ := resolution_cycle_lift F d a he hd x hx i
-  let g : F (i+1) →ₗ[R] F (i+1) := x • LinearMap.id - s.comp (d i)
-  have hg (z) : g z ∈ LinearMap.range (d (i+1)) := (hd i _).mp (by
-    change d i (x • z - s (d i z)) = 0
-    rw [map_sub,map_smul,hs _ ⟨z,rfl⟩,sub_self])
-  obtain ⟨h,hh⟩ := Module.projective_lifting_property (d (i+1)).rangeRestrict
-    (g.codRestrict _ hg) (LinearMap.surjective_rangeRestrict _)
-  refine ⟨s,h,fun z ↦ ?_⟩
-  have eq : d (i+1) (h z) = x • z - s (d i z) := congrArg Subtype.val (DFunLike.congr_fun hh z)
-  rw [eq,sub_add_cancel]
-
-/-- Passing to arbitrary tensor coefficients preserves the scalar homotopy on
-cycles, even when the tensor sequence ceases to be exact. -/
-lemma tensor_boundary_of_homotopy {U M N : Type} [AddCommGroup U] [Module R U]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    (T : Type) [AddCommGroup T] [Module R T] (f : U →ₗ[R] M) (g : M →ₗ[R] N)
-    (s : N →ₗ[R] M) (h : M →ₗ[R] U) (x : R) (hh : ∀ z, f (h z) + s (g z) = x • z)
-    (z : T ⊗[R] M) (hz : g.lTensor T z = 0) :
-    x • z ∈ LinearMap.range (f.lTensor T) := by
-  have H (w : T ⊗[R] M) : f.lTensor T (h.lTensor T w) + s.lTensor T (g.lTensor T w) = x • w := by
-    induction w using TensorProduct.induction_on with
-    | zero => simp
-    | tmul t m =>
-      simp only [LinearMap.lTensor_tmul,← TensorProduct.tmul_add,hh,TensorProduct.tmul_smul]
-    | add a b ha hb =>
-      simp only [map_add,smul_add]
-      rw [← ha,← hb]
-      abel
-  exact ⟨h.lTensor T z,by simpa only [hz,map_zero,add_zero] using H z⟩
-
-/-- A scalar taking every cycle into the boundaries annihilates the categorical
-homology object. -/
-lemma homology_scalar_annihilator {U M N : Type} [AddCommGroup U] [Module R U]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    (f : U →ₗ[R] M) (g : M →ₗ[R] N) (hg : g.comp f = 0) (x : R)
-    (hx : ∀ z, g z = 0 → x • z ∈ LinearMap.range f) :
-    x ∈ Module.annihilator R (ShortComplex.moduleCatMk f g hg).homology := by
-  let S := ShortComplex.moduleCatMk f g hg
-  let e := S.moduleCatHomologyIso.toLinearEquiv
-  apply Module.mem_annihilator.mpr
-  intro z
-  apply e.injective
-  rw [map_smul,map_zero]
-  obtain ⟨y,hy⟩ := (LinearMap.range S.moduleCatToCycles).mkQ_surjective (e z)
-  rw [← hy]
-  change x • ((LinearMap.range S.moduleCatToCycles).mkQ y) = (0 : LinearMap.ker S.g.hom ⧸ LinearMap.range S.moduleCatToCycles)
-  rw [← (LinearMap.range S.moduleCatToCycles).mkQ.map_smul x y]
-  apply (Submodule.Quotient.mk_eq_zero _).mpr
-  obtain ⟨u,hu⟩ := hx y.val y.property
-  exact ⟨u,Subtype.ext hu⟩
-
 end HomologySupport
 
 section TensorResolutionSupport
 open IsLocalRing CategoryTheory
 open scoped TensorProduct
-
-/-- On an isolated intersection, the positive homology of a finite free
-resolution with finite tensor coefficients is of finite length. -/
-lemma tensor_resolution_closed_point [IsNoetherianRing R] [IsLocalRing R]
-    {M : Type} [AddCommGroup M] [Module R M] (T : Type) [AddCommGroup T] [Module R T] [Module.Finite R T]
-    (F : ℕ → Type) [∀ i, AddCommGroup (F i)] [∀ i, Module R (F i)] [∀ i, Module.Projective R (F i)]
-    [∀ i, Module.Finite R (F i)] (d : ∀ i, F (i+1) →ₗ[R] F i) (a : F 0 →ₗ[R] M)
-    (he : Function.Exact (d 0) a) (hex : ∀ i, Function.Exact (d (i+1)) (d i))
-    (I J : Ideal R) (hi : I ≤ Module.annihilator R T) (hj : J ≤ Module.annihilator R M)
-    (hr : (I ⊔ J).radical = maximalIdeal R) (i : ℕ) :
-    let f := (d (i+1)).lTensor T
-    let g := (d i).lTensor T
-    ∃ h : g.comp f = 0, IsFiniteLength R (ShortComplex.moduleCatMk f g h).homology := by
-  intro f g
-  have H : g.comp f = 0 := by
-    ext t z
-    simp [f,g,(hex i).apply_apply_eq_zero]
-  let S := ShortComplex.moduleCatMk f g H
-  refine ⟨H,Module.length_ne_top_iff.mp ?_⟩
-  have : Module.Finite R (LinearMap.ker S.g.hom) := by
-    change Module.Finite R (LinearMap.ker g)
-    infer_instance
-  have : Module.Finite R S.moduleCatLeftHomologyData.H := by
-    change Module.Finite R (LinearMap.ker S.g.hom ⧸ LinearMap.range S.moduleCatToCycles)
-    infer_instance
-  have : Module.Finite R S.homology :=
-    Module.Finite.of_surjective S.moduleCatHomologyIso.toLinearEquiv.symm.toLinearMap
-      S.moduleCatHomologyIso.toLinearEquiv.symm.surjective
-  apply length_ne_top_of_primary_annihilator S.homology _ hr
-  apply sup_le
-  · intro x hx
-    apply homology_scalar_annihilator f g H x
-    intro z _
-    have zero (w : T ⊗[R] F (i+1)) : x • w = 0 := by
-      induction w using TensorProduct.induction_on with
-      | zero => simp
-      | tmul t v => rw [TensorProduct.smul_tmul',Module.mem_annihilator.mp (hi hx),TensorProduct.zero_tmul]
-      | add u v hu hv => rw [smul_add,hu,hv,add_zero]
-    rw [zero]; exact Submodule.zero_mem _
-  · intro x hx
-    obtain ⟨s,h,hh⟩ := resolution_scalar_homotopy F d a he hex x (hj hx) i
-    exact homology_scalar_annihilator f g H x (tensor_boundary_of_homotopy T (d (i+1)) (d i) s h x hh)
 
 end TensorResolutionSupport
 
@@ -5527,72 +5166,6 @@ lemma complementary_diagonal_dimension (V : Type) [CommRing V] [IsDomain V]
   have h4 : dz+1=da := by exact_mod_cast hz
   rw [ep,ez]
   exact_mod_cast (show n ≤ dp+dz by omega)
-
-/-- The diagonal on the completed product of the two prime quotients. The
-cardinality and radical conditions exhibit a system of parameters. -/
-def DiagonalParameters (V : Type) [CommRing V] [IsDomain V] [IsDiscreteValuationRing V]
-    (n : ℕ) (a p : Ideal (MvPowerSeries (Fin n) V)) : Prop :=
-  let A := MvPowerSeries (Fin n) V
-  let T := MvPowerSeries (Fin n) A
-  let J := a.map (C : A →+* T) ⊔ p.map (map (C : V →+* A))
-  let D := T ⧸ J
-  ∃ (g : T →+* A) (s : Finset D),
-    g.comp C = RingHom.id A ∧ g.comp (map (C : V →+* A)) = RingHom.id A ∧
-    ringKrullDim D = n ∧ s.card = n ∧
-    Ideal.span (s : Set D) = (RingHom.ker g).map (Ideal.Quotient.mk J) ∧
-    IsArtinianRing (D ⧸ Ideal.span (s : Set D)) ∧
-    ∃ C : ℕ, 0 < C ∧ ∀ t : ℕ, 0 < t →
-      (t^n : ℕ) ≤ Module.length D (D ⧸ (Ideal.span (s : Set D))^(C*t)) ∧
-      Module.length D (D ⧸ (Ideal.span (s : Set D))^(C*t)) < ⊤
-
-lemma diagonalParameters_of_complementary (V : Type) [CommRing V] [IsDomain V]
-    [IsDiscreteValuationRing V] (l n : ℕ) (hm : maximalIdeal V = Ideal.span {(l:V)})
-    (a p : Ideal (MvPowerSeries (Fin n) V)) [a.IsPrime] [p.IsPrime]
-    (ha : (l : MvPowerSeries (Fin n) V) ∉ a)
-    (hr : (a⊔p).radical = maximalIdeal _)
-    (hd : (maximalIdeal (MvPowerSeries (Fin n) V)).height = a.height+p.height) :
-    DiagonalParameters V n a p := by
-  let A := MvPowerSeries (Fin n) V
-  let T := MvPowerSeries (Fin n) A
-  let J := a.map (C : A →+* T) ⊔ p.map (map (C : V →+* A))
-  let D := T ⧸ J
-  let q := Ideal.Quotient.mk J
-  have dimD : ringKrullDim D = n := complementary_diagonal_dimension V l n hm a p ha hr hd
-  obtain ⟨g,hi,hj,hk⟩ := formal_diagonal_map V n
-  have hg : Function.Surjective g := fun x ↦ ⟨C x,DFunLike.congr_fun hi x⟩
-  have : IsLocalHom g := .of_surjective g hg
-  have hJ : (J.map g).radical = maximalIdeal A := by
-    rw [show J = _ from rfl,Ideal.map_sup,Ideal.map_map,Ideal.map_map,hi,hj,Ideal.map_id,Ideal.map_id,hr]
-  have hproper : J ≠ ⊤ := by
-    rintro h
-    rw [h,Ideal.map_top,Ideal.radical_top] at hJ
-    exact (maximalIdeal.isMaximal A).ne_top hJ.symm
-  have : Nontrivial D := Ideal.Quotient.nontrivial_iff.mpr hproper
-  have : IsLocalRing D := .of_surjective' q Ideal.Quotient.mk_surjective
-  let K := (RingHom.ker g).map q
-  have hrad : (RingHom.ker g ⊔ J).radical = maximalIdeal T := by
-    rw [RingHom.ker_eq_comap_bot,sup_comm,← Ideal.comap_map_of_surjective g hg J,
-      ← Ideal.comap_radical,hJ,maximalIdeal_comap]
-  have hK : K.radical = maximalIdeal D := by
-    have H := congrArg (Ideal.map q) hrad
-    rw [Ideal.map_radical_of_surjective Ideal.Quotient.mk_surjective (by rw [Ideal.mk_ker]; exact le_sup_right),
-      Ideal.map_sup,Ideal.map_quotient_self,sup_bot_eq,map_maximalIdeal_of_surjective q Ideal.Quotient.mk_surjective] at H
-    exact H
-  have hmin : maximalIdeal D ∈ K.minimalPrimes := by
-    rw [← Ideal.radical_minimalPrimes,hK,Ideal.minimalPrimes_eq_subsingleton_self]; rfl
-  obtain ⟨s,hs,hspan⟩ := Submodule.FG.exists_span_finset_card_eq_spanFinrank K.fg_of_isNoetherianRing
-  have lower := Ideal.height_le_card_of_mem_minimalPrimes_span_finset (hspan.symm ▸ hmin)
-  have lower' : n ≤ s.card := by
-    have H := maximalIdeal_height_eq_ringKrullDim (R:=D)
-    rw [dimD] at H
-    exact_mod_cast (H ▸ (show ((maximalIdeal D).height : WithBot ℕ∞) ≤ s.card by exact_mod_cast lower))
-  have upper := (Ideal.spanFinrank_map_le_of_fg q (RingHom.ker g).fg_of_isNoetherianRing).trans hk
-  have eqK : Ideal.span (s : Set D) = K := hspan
-  refine ⟨g,s,hi,hj,dimD,lower'.antisymm' (hs.trans_le upper),hspan,?_,?_⟩
-  · change IsArtinianRing (D ⧸ Ideal.span (s : Set D))
-    rw [eqK]
-    exact quotient_artinian_of_mem_minimalPrimes_of_isLocalRing K hmin
-  · exact primary_length_growth (Ideal.span (s : Set D)) (by rw [eqK]; exact hK) n dimD
 
 /-- For a horizontal coefficient quotient, the second factor embeds flatly
 into a series ring over that quotient. Translation takes the evaluation map
@@ -6586,36 +6159,6 @@ lemma ramified_diagonal_augmented_witness {L : Type} [CommRing L] [IsLocalRing L
   rw [Ideal.map_pow] at hz
   exact ⟨r,hb,D,E,hE,hsrow,fun i ↦ LinearMap.ext (hypersurfaceDifferential_exact F x D E h₁ hall i).apply_apply_eq_zero,⟨aug,ha,heL⟩,H,t,hz,hpos⟩
 
-lemma ramified_diagonal_length_witness {L : Type} [CommRing L] [IsLocalRing L] [IsNoetherianRing L]
-    [IsDomain R] [IsRegularLocalRing S] [Algebra R S] [Algebra R L] [Module.Flat R L]
-    (x : R) (hx : x ≠ 0) (hg : Function.Surjective (algebraMap R S))
-    (hk : RingHom.ker (algebraMap R S) = Ideal.span {x}) (q : Ideal S)
-    (s : Finset L) (n : ℕ) (hn : s.card = n+1)
-    [IsLocalRing (L ⧸ (q.comap (algebraMap R S)).map (algebraMap R L))]
-    (hd : ringKrullDim (L ⧸ (q.comap (algebraMap R S)).map (algebraMap R L)) = (n+1 : ℕ))
-    (hr : (Ideal.span (s : Set L) ⊔ (q.comap (algebraMap R S)).map (algebraMap R L)).radical = maximalIdeal L) :
-    let b := (maximalIdeal S).spanFinrank
-    let J := (q.comap (algebraMap R S)).map (algebraMap R L)
-    let I := Ideal.span (s : Set L)
-    ∃ r : ℕ → ℕ, (∀ i, b < i → r i = 0) ∧
-    let F (i : ℕ) := Fin (r i) → R
-    ∃ (D : ∀ i, F (i+1) →ₗ[R] F i) (E : ∀ i, F (i+2) →ₗ[R] F i),
-      (∀ i z, x • E i z = D i (D (i+1) z)) ∧
-      (∃ a : QuotSMulTop x (F 0) →ₗ[R] S ⧸ q, Function.Surjective a ∧
-        Function.Exact (QuotSMulTop.map x (D 0)) a ∧
-        ∀ i, Function.Exact (QuotSMulTop.map x (D (i+1))) (QuotSMulTop.map x (D i))) ∧
-      let C (i : ℕ) := (hypersurfaceDifferential F x D E i).baseChange L
-      ∃ (H : ∀ i, Function.Exact (C (i+1)) (C i)) (t : ℕ),
-      (∃ γ : ((L ⊗[R] hypersurfaceTerm F 0) ⧸ (I^t • (⊤ : Submodule L _))) →ₗ[L]
-          ((L ⧸ J) ⧸ (I.map (Ideal.Quotient.mk J))^t),
-        Function.Surjective γ ∧ Function.Exact (((C 0).reduceModIdeal (I^t)).restrictScalars L) γ) ∧
-      (∑ i : Fin (b+1), truncationHomologyLength (C (i.val+1)) (C i.val) (H i.val) (I^t)) <
-        Module.length (L ⧸ J) ((L ⧸ J) ⧸ (I.map (Ideal.Quotient.mk J))^t) := by
-  intro b J I
-  obtain ⟨r,hb,D,E,hE,hrow,_,_,H,t,hz,hpos⟩ :=
-    ramified_diagonal_augmented_witness (L:=L) x hx hg hk q s n hn hd hr
-  exact ⟨r,hb,D,E,hE,hrow,H,t,hz,hpos⟩
-
 end RamifiedWitness
 
 
@@ -6853,14 +6396,6 @@ lemma surjective_component_height [IsNoetherianRing R] [IsNoetherianRing S]
       (q.comap g).height ≤ a.height + p.height) :
     q.height ≤ p.height := by
   simpa only [add_zero] using surjective_component_height_add 0 g hg p hq (by simpa only [add_zero] using H)
-
-lemma surjective_component_height_le_two [IsRegularLocalRing R] [IsNoetherianRing S]
-    (g : R →+* S) (hg : Function.Surjective g) (p : Ideal R) [p.IsPrime]
-    {q : Ideal S} (hq : q ∈ (p.map g).minimalPrimes) (hsmall : (q.comap g).height ≤ 2) :
-    q.height ≤ p.height := by
-  apply surjective_component_height g hg p hq
-  intro a _ hb
-  exact intersection_height_le_two a p hb hsmall
 
 private lemma closedPoint_vertical_of_completion [IsRegularLocalRing R] (l : ℕ) [Fact l.Prime]
     (a p : Ideal R) [ha : a.IsPrime] [hp : p.IsPrime] (hla : (l:R) ∈ a) (hlp : (l:R) ∈ p)
@@ -7229,78 +6764,6 @@ lemma height_map_le_charZero_residue [IsRegularLocalRing R] [IsNoetherianRing S]
   exact surjective_height_bound_of_completion_model model_of_charZero_residue g hg q hproper
 
 open MvPowerSeries in
-/-- The local-map bound in equal positive characteristic with perfect residue
-fields, allowing infinitely generated field extensions. -/
-lemma height_map_le_perfect_residues [IsRegularLocalRing R] [IsNoetherianRing S] [IsLocalRing S]
-    (l : ℕ) [Fact l.Prime] [CharP R l] [CharP (ResidueField R) l] [CharP (ResidueField S) l]
-    [PerfectRing (ResidueField R) l] [PerfectRing (ResidueField S) l]
-    (f : R →+* S) [IsLocalHom f] (p : Ideal R) [p.IsPrime] (hp : p.map f ≠ ⊤) :
-    (p.map f).height ≤ p.height := by
-  let D := AdicCompletion (maximalIdeal R) R
-  let T := AdicCompletion (maximalIdeal S) S
-  let k := ResidueField R
-  let K := ResidueField S
-  have : IsDomain R := regularLocal_isDomain
-  have : IsRegularLocalRing D := regular_completion
-  have : IsNoetherianRing T := completion_noetherian _
-  have hn := (Fact.out : l.Prime).ne_zero
-  have : CharP D l := CharP.of_ringHom_of_ne_zero (algebraMap R D) l hn
-  have : CharP T l := CharP.of_ringHom_of_ne_zero ((algebraMap S T).comp f) l hn
-  have : CharP (D ⧸ maximalIdeal D) l := CharP.of_ringHom_of_ne_zero
-    ((Ideal.Quotient.mk _).comp (algebraMap R D)) l hn
-  have : CharP (T ⧸ maximalIdeal T) l := CharP.of_ringHom_of_ne_zero
-    ((Ideal.Quotient.mk _).comp ((algebraMap S T).comp f)) l hn
-  let r := ResidueField.map (algebraMap R D)
-  let s := RingEquiv.ofBijective (ResidueField.map (algebraMap S T)) (AdicCompletion.residueField_map_bijective S)
-  obtain ⟨c,hc,_⟩ := perfect_coefficient_lift (R := D) l k r
-  have hsur : Function.Surjective ((residue D).comp c) := hc ▸ (AdicCompletion.residueField_map_bijective R).surjective
-  obtain ⟨n,⟨e⟩⟩ := powerSeriesEquiv_of_coefficient_field k c hsur
-  let A := MvPowerSeries (Fin n) k
-  obtain ⟨h,hh⟩ := completion_map_exists f _ _ (map_maximalIdeal_le f)
-  have : IsLocalHom h := ((local_hom_TFAE h).out 2 0).mp (by
-    rw [AdicCompletion.maximalIdeal_eq_map, Ideal.map_map, hh, ← Ideal.map_map, AdicCompletion.maximalIdeal_eq_map]
-    exact Ideal.map_mono (map_maximalIdeal_le f))
-  let v : A →+* T := h.comp e.symm.toRingHom
-  have : IsLocalHom e.symm.toRingHom := IsLocalHom.of_surjective _ e.symm.surjective
-  have : IsLocalHom v := RingHom.isLocalHom_comp _ _
-  let i : k →+* T := v.comp C
-  let α := s.symm.toRingHom.comp ((residue T).comp i)
-  let : Algebra k K := α.toAlgebra
-  obtain ⟨u,hu,_⟩ := perfect_coefficient_lift (R := T) l K s.toRingHom
-  have he : u.comp α = i := by
-    obtain ⟨w,_,hw⟩ := perfect_coefficient_lift (R := T) l k ((residue T).comp i)
-    apply (hw _ ?_).trans (hw i rfl).symm
-    apply RingHom.ext
-    intro x
-    exact (DFunLike.congr_fun hu (α x)).trans (s.apply_symm_apply _)
-  obtain ⟨g,gC,gv⟩ := extend_powerSeries_coeff k K n v u he (fun j ↦ map_nonunit v (X j) (fun hx ↦
-    not_isUnit_zero (M₀ := k) ((constantCoeff_X (R := k) j) ▸ hx.map (constantCoeff (R := k) (σ := Fin n)))))
-  let B := MvPowerSeries (Fin n) K
-  let φ : A →+* B := map (algebraMap k K)
-  let ψ := φ.comp (e.toRingHom.comp (algebraMap R D))
-  let : Algebra R B := ψ.toAlgebra
-  have hfR : (algebraMap R D).Flat := RingHom.flat_algebraMap_iff.mpr inferInstance
-  have hψ : ψ.Flat := (hfR.comp (RingHom.Flat.of_bijective (f := e.toRingHom) e.bijective)).comp
-    (flat_map_powerSeries_coeff k K n)
-  have : Module.Flat R B := hψ
-  have : IsRegularLocalRing B := mvPowerSeries_regular n
-  apply height_bound_from_flat_extension f p hp B g
-  · apply RingHom.ext
-    intro x
-    change g (φ (e (algebraMap R D x))) = _
-    rw [show g (φ (e (algebraMap R D x))) = _ from DFunLike.congr_fun gv _]
-    change h (e.symm (e (algebraMap R D x))) = _
-    rw [e.symm_apply_apply]
-    exact DFunLike.congr_fun hh x
-  · intro q hq hproper
-    have hcK : Function.Surjective ((residue K).comp (RingHom.id K)) := residue_surjective
-    have hcB := residue_surj_of_retract (RingHom.id K) hcK (C : K →+* B) constantCoeff
-      (RingHom.ext (fun x ↦ constantCoeff_C (σ := Fin n) x))
-    apply height_map_le_shared_residue_field K C hcB g _ q hproper
-    intro z
-    obtain ⟨x,rfl⟩ := s.surjective z
-    exact ⟨C (R := K) x, (congrArg (residue T) (DFunLike.congr_fun gC x)).trans (DFunLike.congr_fun hu x)⟩
-
 /-- A minimal component of an extended prime whose contraction has residue
 characteristic zero satisfies the height bound, even for a nonlocal map. -/
 lemma component_height_charZero [IsRegularLocalRing R] [IsNoetherianRing S]
@@ -7500,224 +6963,7 @@ lemma complete_flat_regular_fiber [IsRegularLocalRing R] (U : Type) [CommRing U]
   have := IsRegularLocalRing.of_ringEquiv e.symm
   exact ⟨regular_of_regular_closedFiber (R := R),inferInstance,he⟩
 
-/-- Completing a flat coefficient extension with field closed fiber gives a regular,
-Noetherian local ring if a Noetherian coefficient ring covers that fiber. -/
-lemma complete_flat_coefficients [IsRegularLocalRing R] (U : Type) [CommRing U]
-    [Algebra R U] [Module.Flat R U]
-    (K : Ideal U) (hK : (maximalIdeal R).map (algebraMap R U) = K) [K.IsMaximal]
-    (W : Type) [CommRing W] [IsNoetherianRing W] (c : W →+* U)
-    (hc : Function.Surjective ((Ideal.Quotient.mk K).comp c)) :
-    let B := AdicCompletion K U
-    IsRegularLocalRing B ∧ Module.Flat R B ∧
-      (maximalIdeal R).map (algebraMap R B) = K.map (algebraMap U B) := by
-  let : Field (U ⧸ K) := Ideal.Quotient.field _
-  exact complete_flat_regular_fiber U K hK W c hc
 open scoped TensorProduct in
-/-- Extend coefficients over a base covering the source residue field.
-The target coefficient ring may have an infinitely generated residue field. -/
-lemma tensor_coefficient_extension [IsRegularLocalRing R] [IsNoetherianRing S] [IsLocalRing S]
-    [IsAdicComplete (maximalIdeal S) S] (f : R →+* S) [IsLocalHom f]
-    (p : ℕ) (hp : (p : R) ∈ maximalIdeal R)
-    (C : Type) [CommRing C] [Algebra C R]
-    (hprime : Function.Surjective ((residue R).comp (algebraMap C R)))
-    (W : Type) [CommRing W] [IsNoetherianRing W] [IsLocalRing W] [Algebra C W] [Module.Flat C W]
-    (hmW : maximalIdeal W = Ideal.span {(p : W)}) (c : W →+* S)
-    (hcomp : c.comp (algebraMap C W) = f.comp (algebraMap C R))
-    (hc : Function.Surjective ((residue S).comp c)) :
-    ∃ (B : Type) (_ : CommRing B) (_ : IsRegularLocalRing B) (_ : Algebra R B)
-      (_ : Module.Flat R B) (h : B →+* S) (_ : IsLocalHom h),
-      Function.Surjective ((residue S).comp h) ∧ h.comp (algebraMap R B) = f ∧
-        (maximalIdeal R).map (algebraMap R B) = maximalIdeal B := by
-  let U := R ⊗[C] W
-  let i := algebraMap R U
-  let j : W →+* U := Algebra.TensorProduct.includeRight.toRingHom
-  let := (f.comp (algebraMap C R)).toAlgebra
-  let f' : R →ₐ[C] S := { f with commutes' := fun _ ↦ rfl }
-  let c' : W →ₐ[C] S := { c with commutes' := DFunLike.congr_fun hcomp }
-  let F : U →+* S := (Algebra.TensorProduct.lift f' c' (fun _ _ ↦ .all _ _)).toRingHom
-  have hFi : F.comp i = f := RingHom.ext fun x ↦ by simp [F,i,U,f']
-  have hFj : F.comp j = c := RingHom.ext fun x ↦ by simp [F,j,U,c']
-  let K := (maximalIdeal R).map i
-  let z := Ideal.Quotient.mk K
-  let a := z.comp i
-  let b := z.comp j
-  have ha (x : R) : ∃ n : C, a x = b (algebraMap C W n) := by
-    obtain ⟨n,hn⟩ := hprime (residue R x)
-    refine ⟨n, ?_⟩
-    have he : a (algebraMap C R n) = b (algebraMap C W n) :=
-      congrArg z ((IsScalarTower.algebraMap_apply C R U n).symm.trans
-        (Algebra.TensorProduct.includeRight.commutes n).symm)
-    rw [← he, ← sub_eq_zero, ← map_sub]
-    apply Ideal.Quotient.eq_zero_iff_mem.mpr
-    apply Ideal.mem_map_of_mem i
-    rw [← residue_eq_zero_iff, map_sub, sub_eq_zero]
-    exact hn.symm
-  have hb : Function.Surjective b := by
-    intro t
-    obtain ⟨x,rfl⟩ := Ideal.Quotient.mk_surjective t
-    induction x using TensorProduct.induction_on with
-    | zero => exact ⟨0, by simp⟩
-    | tmul r w =>
-      obtain ⟨n,hn⟩ := ha r
-      refine ⟨algebraMap C W n * w,?_⟩
-      rw [map_mul,← hn]
-      change z (i r) * z (j w) = _
-      rw [← map_mul]
-      simp [i,j,U,z, Algebra.TensorProduct.tmul_mul_tmul]
-    | add x y hx hy =>
-      obtain ⟨v,hv⟩ := hx
-      obtain ⟨w,hw⟩ := hy
-      exact ⟨v+w, by rw [map_add,hv,hw,map_add]⟩
-  have hFK : K.map F ≤ maximalIdeal S := by
-    change ((maximalIdeal R).map i).map F ≤ _
-    rw [Ideal.map_map,hFi]
-    exact map_maximalIdeal_le f
-  have hK : K ≠ ⊤ := fun e ↦ (maximalIdeal.isMaximal S).ne_top
-    (top_unique (by rwa [e,Ideal.map_top] at hFK))
-  have : Nontrivial (U ⧸ K) := Ideal.Quotient.nontrivial_iff.mpr hK
-  have hpK : (p : U) ∈ K := map_natCast i p ▸ Ideal.mem_map_of_mem i hp
-  have hbw : maximalIdeal W ≤ RingHom.ker b := by
-    rw [hmW,Ideal.span_singleton_le_iff_mem]
-    change z (j (p : W)) = 0
-    rw [map_natCast]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr hpK
-  let k : ResidueField W →+* U ⧸ K := Ideal.Quotient.lift _ b hbw
-  have hk : Function.Surjective k := fun x ↦ by obtain ⟨w,rfl⟩ := hb x; exact ⟨residue W w,rfl⟩
-  have : K.IsMaximal := (Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mpr
-    ((RingEquiv.ofBijective k ⟨k.injective,hk⟩).symm.toMulEquiv.isField (Field.toIsField (ResidueField W)))
-  let B := AdicCompletion K U
-  obtain ⟨reg,flat,he⟩ := complete_flat_coefficients U K rfl W j hb
-  let v := algebraMap U B
-  have hfg : K.FG := (maximalIdeal R).fg_of_isNoetherianRing.map _
-  have : (K.map v).IsMaximal := AdicCompletion.isMaximal_map_of_le K K le_rfl hfg
-  have he' : (maximalIdeal R).map (algebraMap R B) = maximalIdeal B := he.trans (eq_maximalIdeal inferInstance)
-  obtain ⟨g,hg⟩ := completion_map_exists F K _ hFK
-  let d := (AdicCompletion.ofAlgEquiv (maximalIdeal S)).symm
-  let h := d.toRingHom.comp g
-  have hv : h.comp v = F := RingHom.ext fun x ↦
-    (congrArg d (DFunLike.congr_fun hg x)).trans (d.apply_symm_apply _)
-  have hh : h.comp (algebraMap R B) = f := by
-    rw [IsScalarTower.algebraMap_eq R U B,← RingHom.comp_assoc,hv,hFi]
-  have : IsLocalHom h := ((local_hom_TFAE h).out 2 0).mp (by
-    rw [← he',Ideal.map_map,hh]; exact map_maximalIdeal_le f)
-  refine ⟨B,_,reg,_,flat,h,inferInstance,?_,hh,he'⟩
-  intro x
-  obtain ⟨w,rfl⟩ := hc x
-  exact ⟨v (j w),congrArg (residue S) ((DFunLike.congr_fun hv _).trans (DFunLike.congr_fun hFj _))⟩
-lemma formallySmooth_perfect_base (p : ℕ) [Fact p.Prime] (K k : Type) [Field K] [Field k]
-    [CharP K p] [PerfectRing K p] [Algebra K k] : Algebra.FormallySmooth K k := by
-  apply Algebra.FormallySmooth.of_comp_surjective
-  intro B _ _ I hI f
-  by_cases hI1 : I = ⊤
-  · have hB : Subsingleton B := by
-      have h : (⊥ : Ideal B) = ⊤ := by rw [← hI, hI1, Ideal.top_pow]
-      have h1 : (1 : B) ∈ (⊥ : Ideal B) := h ▸ Submodule.mem_top
-      exact subsingleton_of_zero_eq_one (Ideal.mem_bot.mp h1).symm
-    have hQ : Subsingleton (B ⧸ I) := ⟨fun x y ↦ by
-      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-      rw [Subsingleton.elim x y]⟩
-    exact ⟨{ toFun := fun _ ↦ 0
-             map_one' := Subsingleton.elim _ _
-             map_mul' := fun _ _ ↦ Subsingleton.elim _ _
-             map_zero' := rfl
-             map_add' := fun _ _ ↦ Subsingleton.elim _ _
-             commutes' := fun _ ↦ Subsingleton.elim _ _ }, AlgHom.ext fun x ↦ Subsingleton.elim _ _⟩
-  · have hntB : Nontrivial B :=
-      ⟨⟨0, 1, fun h ↦ hI1 ((Ideal.eq_top_iff_one I).mpr (h ▸ I.zero_mem))⟩⟩
-    have : CharP B p := charP_of_injective_algebraMap (algebraMap K B).injective p
-    obtain ⟨g, hg⟩ := field_lift_square_zero p k B I hI hI1 f.toRingHom
-    refine ⟨{ g with commutes' := fun r ↦ ?_ }, AlgHom.ext fun x ↦ DFunLike.congr_fun hg x⟩
-    obtain ⟨y,hy⟩ := (frobeniusEquiv K p).surjective r
-    change y^p = r at hy
-    let a := g (algebraMap K k y)
-    let b := algebraMap K B y
-    have hab : a-b ∈ I := Ideal.Quotient.eq.mp
-      ((DFunLike.congr_fun hg (algebraMap K k y)).trans (f.commutes y))
-    have hz : (a-b)^2 = 0 := Ideal.mem_bot.mp (hI ▸ Ideal.pow_mem_pow hab 2)
-    have hpow : (a-b)^p = 0 := by
-      obtain ⟨n,hn⟩ := Nat.exists_eq_add_of_le (Fact.out : p.Prime).two_le
-      rw [hn,pow_add,hz,zero_mul]
-    rw [sub_pow_char,sub_eq_zero] at hpow
-    change g (algebraMap K k r) = algebraMap K B r
-    rw [← hy,map_pow,map_pow,map_pow]
-    exact hpow
-
-lemma witt_coefficients [IsLocalRing R] [IsAdicComplete (maximalIdeal R) R]
-    (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] [PerfectRing (ResidueField R) p] :
-    ∃ c : WittVector p (ResidueField R) →+* R,
-      (residue R).comp c = WittVector.constantCoeff := by
-  let k := ResidueField R
-  let V := WittVector p k
-  have hp : Irreducible (p : V) := WittVector.irreducible p
-  have hm : maximalIdeal V = Ideal.span {(p : V)} := hp.maximalIdeal_eq
-  have : CharZero V := by
-    obtain ⟨d,hd⟩ := CharP.exists V
-    rcases CharP.char_is_prime_or_zero V d with hd' | rfl
-    · have h0 := congrArg (WittVector.constantCoeff : V →+* k) (CharP.cast_eq_zero V d)
-      rw [map_natCast,map_zero,CharP.cast_eq_zero_iff k p] at h0
-      rcases (Nat.dvd_prime hd').mp h0 with e | e
-      · exact False.elim ((Fact.out : p.Prime).ne_one e)
-      · exact False.elim (hp.ne_zero (e ▸ CharP.cast_eq_zero V d))
-    · exact CharP.charP_to_charZero _
-  let e := (Ideal.quotEquivOfEq hm).trans WittVector.quotientPEquiv
-  have hpR : (p : R) ∈ maximalIdeal R := by
-    rw [← residue_eq_zero_iff,map_natCast]; exact CharP.cast_eq_zero _ p
-  obtain ⟨c,hc⟩ := lift_unramified_coefficients p hm _ hpR e.toRingHom
-  exact ⟨c,hc.trans (RingHom.ext fun x ↦ WittVector.quotientPEquiv_mk x)⟩
-
-lemma coefficient_extension_perfect_complete [IsRegularLocalRing R] [IsAdicComplete (maximalIdeal R) R]
-    [IsNoetherianRing S] [IsLocalRing S] [IsAdicComplete (maximalIdeal S) S]
-    (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] [PerfectRing (ResidueField R) p]
-    [CharP (ResidueField S) p] [PerfectRing (ResidueField S) p]
-    (f : R →+* S) [IsLocalHom f] :
-    ∃ (B : Type) (_ : CommRing B) (_ : IsRegularLocalRing B) (_ : Algebra R B)
-      (_ : Module.Flat R B) (h : B →+* S) (_ : IsLocalHom h),
-      Function.Surjective ((residue S).comp h) ∧ h.comp (algebraMap R B) = f ∧
-        (maximalIdeal R).map (algebraMap R B) = maximalIdeal B := by
-  let k := ResidueField R
-  let L := ResidueField S
-  let V := WittVector p k
-  let W := WittVector p L
-  let i := ResidueField.map f
-  let u : V →+* W := WittVector.map i
-  let I := Ideal.span {(p : V)}
-  let J := Ideal.span {(p : W)}
-  have hmW : maximalIdeal W = J := (WittVector.irreducible (k := L) p).maximalIdeal_eq
-  have hIJ : I.map u = J := by rw [show I = Ideal.span {(p : V)} from rfl, Ideal.map_span,Set.image_singleton,map_natCast]
-  let e : V ⧸ I ≃+* k := WittVector.quotientPEquiv
-  let d : W ⧸ I.map u ≃+* L := (Ideal.quotEquivOfEq hIJ).trans WittVector.quotientPEquiv
-  let := i.toAlgebra
-  have hi : i.FormallySmooth := formallySmooth_perfect_base p k L
-  let F := Ideal.quotientMap (I.map u) u Ideal.le_comap_map
-  have he : F = d.symm.toRingHom.comp (i.comp e.toRingHom) := RingHom.ext fun x ↦ by
-    obtain ⟨z,rfl⟩ := Ideal.Quotient.mk_surjective x
-    apply d.injective
-    change _ = d (d.symm _)
-    rw [d.apply_symm_apply]
-    rfl
-  have hF : F.FormallySmooth := he ▸ ((RingHom.FormallySmooth.of_bijective e.bijective).comp hi).comp
-    (.of_bijective d.symm.bijective)
-  obtain ⟨c,hc⟩ := witt_coefficients (R := R) p
-  let := c.toAlgebra
-  let := u.toAlgebra
-  have : Module.IsTorsionFree V W := Module.isTorsionFree_iff_algebraMap_injective.mpr
-    (WittVector.map_injective i i.injective)
-  have hflat : u.Flat := (inferInstance : Module.Flat V W)
-  let a := f.comp c
-  have hpR : (p : R) ∈ maximalIdeal R := by
-    rw [← residue_eq_zero_iff,map_natCast]; exact CharP.cast_eq_zero _ p
-  have hpS : (p : S) ∈ maximalIdeal S := by
-    rw [← residue_eq_zero_iff,map_natCast]; exact CharP.cast_eq_zero _ p
-  have hle : I.map a ≤ maximalIdeal S := by
-    rw [show I = Ideal.span {(p : V)} from rfl, Ideal.map_span,Set.image_singleton,map_natCast,Ideal.span_singleton_le_iff_mem]; exact hpS
-  have hg : (WittVector.constantCoeff : W →+* L).comp u = (residue S).comp a := by
-    apply RingHom.ext
-    intro x
-    exact (congrArg i (DFunLike.congr_fun hc x).symm).trans (ResidueField.map_residue f _)
-  obtain ⟨b,hb,hb'⟩ := adic_lift_of_flat_smooth_fiber u hflat I hF a _ hle _ hg
-  exact tensor_coefficient_extension f p hpR V (hc ▸ WittVector.constantCoeff_surjective p) W
-    hmW b hb (hb' ▸ WittVector.constantCoeff_surjective p)
 lemma intersection_height_unramified [IsRegularLocalRing R] (l : ℕ) [Fact l.Prime]
     (h1 : (l : R) ∈ maximalIdeal R) (h2 : (l : R) ∉ maximalIdeal R ^ 2)
     (a p : Ideal R) [a.IsPrime] [p.IsPrime] {b : Ideal R} (hb : b ∈ (a ⊔ p).minimalPrimes) :
@@ -7744,191 +6990,6 @@ lemma surjective_height_unramified [IsRegularLocalRing R] [IsNoetherianRing S]
   obtain ⟨q,hq⟩ := Ideal.nonempty_minimalPrimes hp
   exact (Ideal.height_mono hq.le).trans (surjective_component_height g hg p hq fun a _ hb ↦
     intersection_height_unramified l h1 h2 a p hb)
-
-lemma height_unramified_residue_surjective [IsRegularLocalRing R] [IsNoetherianRing S] [IsLocalRing S]
-    (l : ℕ) [Fact l.Prime] (h1 : (l : R) ∈ maximalIdeal R) (h2 : (l : R) ∉ maximalIdeal R ^ 2)
-    (f : R →+* S) (hf : Function.Surjective ((residue S).comp f))
-    (p : Ideal R) [p.IsPrime] (hp : p.map f ≠ ⊤) : (p.map f).height ≤ p.height := by
-  obtain ⟨n,g,hg,hcomp⟩ := variables_completion_surjection f
-    (maximalIdeal S) (maximalIdeal S).fg_of_isNoetherianRing hf
-  let P := MvPolynomial (Fin n) R
-  let E := AdicCompletion (MvPolynomial.idealOfVars (Fin n) R) P
-  let e := MvPowerSeries.toAdicCompletionAlgEquiv (Fin n) R
-  have := mvPowerSeries_regular (R := R) n
-  have : IsRegularLocalRing E := IsRegularLocalRing.of_ringEquiv e.toRingEquiv
-  have : Module.Flat R E := Module.Flat.trans R P E
-  let d := MvPowerSeries.constantCoeff.comp e.symm.toRingHom
-  have hd : Function.Surjective d := fun r ↦ ⟨e (MvPowerSeries.C r), by simp [d]⟩
-  have : IsLocalHom d := IsLocalHom.of_surjective d hd
-  have he1 : (l : E) ∈ maximalIdeal E := by
-    rw [← maximalIdeal_comap d]; change d (l : E) ∈ maximalIdeal R; rwa [map_natCast]
-  have he2 : (l : E) ∉ maximalIdeal E ^ 2 := fun h ↦ h2 (by
-    have H := Ideal.mem_map_of_mem d h
-    rwa [Ideal.map_pow,map_maximalIdeal_of_surjective d hd,map_natCast] at H)
-  have := completion_noetherian (maximalIdeal S)
-  exact height_bound_from_flat_extension f p hp E g hcomp fun q _ hq ↦ surjective_height_unramified l he1 he2 g hg q hq
-private lemma perfect_residue_completion [IsNoetherianRing R] [IsLocalRing R]
-    (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] [PerfectRing (ResidueField R) p] :
-    let D := AdicCompletion (maximalIdeal R) R
-    CharP (ResidueField D) p ∧ PerfectRing (ResidueField D) p := by
-  let D := AdicCompletion (maximalIdeal R) R
-  let k := ResidueField R
-  let K := ResidueField D
-  let e : k ≃+* K := RingEquiv.ofBijective _ (AdicCompletion.residueField_map_bijective R)
-  have hc : CharP K p := CharP.of_ringHom_of_ne_zero e.toRingHom p (Fact.out : p.Prime).ne_zero
-  refine ⟨hc,⟨?_,?_⟩⟩
-  · exact (frobenius K p).injective
-  · intro y
-    obtain ⟨x,rfl⟩ := e.surjective y
-    obtain ⟨z,hz⟩ := (frobeniusEquiv k p).surjective x
-    exact ⟨e z, (map_pow e z p).symm.trans (congrArg e hz)⟩
-
-/-- A weakly unramified coefficient extension for local maps with perfect residue fields.
-No finiteness of the field extension is required. -/
-lemma coefficient_extension_perfect [IsRegularLocalRing R] [IsLocalRing S] [IsNoetherianRing S]
-    (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] [PerfectRing (ResidueField R) p]
-    [CharP (ResidueField S) p] [PerfectRing (ResidueField S) p]
-    (f : R →+* S) [IsLocalHom f] :
-    let T := AdicCompletion (maximalIdeal S) S
-    ∃ (B : Type) (_ : CommRing B) (_ : IsRegularLocalRing B) (_ : Algebra R B)
-      (_ : Module.Flat R B) (h : B →+* T) (_ : IsLocalHom h),
-      Function.Surjective ((residue T).comp h) ∧ h.comp (algebraMap R B) = (algebraMap S T).comp f ∧
-        (maximalIdeal R).map (algebraMap R B) = maximalIdeal B := by
-  let D := AdicCompletion (maximalIdeal R) R
-  let T := AdicCompletion (maximalIdeal S) S
-  have : IsRegularLocalRing D := regular_completion
-  have : IsNoetherianRing T := completion_noetherian _
-  obtain ⟨hd,hD⟩ := perfect_residue_completion (R := R) p
-  obtain ⟨ht,hT⟩ := perfect_residue_completion (R := S) p
-  obtain ⟨g,hg⟩ := completion_map_exists f _ _ (map_maximalIdeal_le f)
-  have : IsLocalHom g := ((local_hom_TFAE g).out 2 0).mp (by
-    rw [AdicCompletion.maximalIdeal_eq_map, Ideal.map_map, hg, ← Ideal.map_map, AdicCompletion.maximalIdeal_eq_map]
-    exact Ideal.map_mono (map_maximalIdeal_le f))
-  obtain ⟨B,_,_,_,_,h,_,hs,hh,hm⟩ := coefficient_extension_perfect_complete p g
-  let : Algebra R B := ((algebraMap D B).comp (algebraMap R D)).toAlgebra
-  have : IsScalarTower R D B := IsScalarTower.of_algebraMap_eq' rfl
-  refine ⟨B,_,inferInstance,_,Module.Flat.trans R D B,h,inferInstance,hs,?_,?_⟩
-  · rw [IsScalarTower.algebraMap_eq R D B,← RingHom.comp_assoc,hh,hg]
-  · rw [IsScalarTower.algebraMap_eq R D B,← Ideal.map_map,← AdicCompletion.maximalIdeal_eq_map,hm]
-
-lemma height_unramified_perfect_residues [IsRegularLocalRing R] [IsLocalRing S] [IsNoetherianRing S]
-    (l : ℕ) [Fact l.Prime] [CharP (ResidueField R) l] [PerfectRing (ResidueField R) l]
-    [CharP (ResidueField S) l] [PerfectRing (ResidueField S) l]
-    (h2 : (l : R) ∉ maximalIdeal R ^ 2)
-    (f : R →+* S) [IsLocalHom f] (p : Ideal R) [p.IsPrime] (hp : p.map f ≠ ⊤) :
-    (p.map f).height ≤ p.height := by
-  obtain ⟨B,_,_,_,_,h,_,hs,hh,hm⟩ := coefficient_extension_perfect l f
-  have h1 : (l : R) ∈ maximalIdeal R := by
-    rw [← residue_eq_zero_iff,map_natCast]; exact CharP.cast_eq_zero _ l
-  obtain ⟨hb1,hb2⟩ := unramified_ascends hm l h1 h2
-  have := completion_noetherian (maximalIdeal S)
-  exact height_bound_from_flat_extension f p hp B h hh fun q _ hq ↦
-    height_unramified_residue_surjective l hb1 hb2 h hs q hq
-
-lemma witt_hypersurface_presentation [IsRegularLocalRing R] [IsAdicComplete (maximalIdeal R) R]
-    (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] [PerfectRing (ResidueField R) p] :
-    let V := WittVector p (ResidueField R)
-    ∃ (n : ℕ) (g : MvPowerSeries (Fin n) V →+* R), Function.Surjective g ∧
-      ∃ (x : MvPowerSeries (Fin n) V), x ∉ maximalIdeal (MvPowerSeries (Fin n) V) ^ 2 ∧
-        RingHom.ker g = Ideal.span {x} := by
-  let V := WittVector p (ResidueField R)
-  obtain ⟨c,hc⟩ := witt_coefficients (R := R) p
-  obtain ⟨s,hs,hm⟩ := Submodule.FG.exists_span_finset_card_eq_spanFinrank (maximalIdeal R).fg_of_isNoetherianRing
-  obtain ⟨g,hg⟩ := powerSeries_surjection_of_coefficients V c (hc ▸ WittVector.constantCoeff_surjective p) s hm
-  have : IsRegularLocalRing (MvPowerSeries (Fin s.card) V) := mvPowerSeries_regular s.card
-  refine ⟨s.card,g,hg,kernel_parameter_of_codimension_one g hg ?_⟩
-  rw [dimension_series_regular, IsPrincipalIdealRing.ringKrullDim_eq_one V (IsDiscreteValuationRing.not_isField V),
-    hs, IsRegularLocalRing.spanFinrank_maximalIdeal,add_comm]
-
-lemma intersection_height_perfect_residue_upper [IsRegularLocalRing R] [IsAdicComplete (maximalIdeal R) R]
-    (l : ℕ) [Fact l.Prime] [CharP (ResidueField R) l] [PerfectRing (ResidueField R) l]
-    (a p : Ideal R) [a.IsPrime] [p.IsPrime] {b : Ideal R} (hb : b ∈ (a ⊔ p).minimalPrimes) :
-    b.height ≤ a.height + p.height + 1 := by
-  obtain ⟨n,g,hg,x,hx,hk⟩ := witt_hypersurface_presentation (R := R) l
-  exact intersection_height_hypersurface_upper _ n g hg x (fun e ↦ hx (e ▸ Ideal.zero_mem _)) hk a p hb
-
-/-- Cutting by the residue characteristic in an unramified source settles a
-vertical input prime, or any input prime when the target has that characteristic. -/
-lemma height_unramified_special_fiber [IsRegularLocalRing R] [IsNoetherianRing S] [IsLocalRing S]
-    (l : ℕ) [Fact l.Prime] (hl : (l : R) ∈ maximalIdeal R) (h2 : (l : R) ∉ maximalIdeal R ^ 2)
-    (f : R →+* S) [IsLocalHom f] (p : Ideal R) [p.IsPrime]
-    (hv : (l : R) ∈ p ∨ (l : S) = 0) : (p.map f).height ≤ p.height := by
-  let I := Ideal.span {(l : R)}
-  let J := Ideal.span {(l : S)}
-  let r := Ideal.Quotient.mk I
-  let s := Ideal.Quotient.mk J
-  have hr : Function.Surjective r := Ideal.Quotient.mk_surjective
-  have hs : Function.Surjective s := Ideal.Quotient.mk_surjective
-  have hI : I ≤ maximalIdeal R := (Ideal.span_singleton_le_iff_mem _).mpr hl
-  have hIJ : I.map f = J := by rw [show I = _ from rfl,Ideal.map_span,Set.image_singleton,map_natCast]
-  have hJ : J ≤ maximalIdeal S := hIJ ▸ (Ideal.map_mono hI).trans (map_maximalIdeal_le f)
-  have : Nontrivial (S ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr (hJ.trans_lt (maximalIdeal.isMaximal S).lt_top).ne
-  have : IsLocalRing (S ⧸ J) := .of_surjective' s hs
-  obtain ⟨reg,_⟩ := regular_quotient_parameter hl h2
-  have hh : (l : R ⧸ I) = 0 := (map_natCast r l) ▸ Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)
-  have : CharP (R ⧸ I) l := by
-    obtain ⟨d,hd⟩ := CharP.exists (R ⧸ I)
-    rcases (Nat.dvd_prime (Fact.out : l.Prime)).mp ((CharP.cast_eq_zero_iff _ d l).mp hh) with e | e
-    · exact False.elim (one_ne_zero (show (1 : R ⧸ I) = 0 by simpa [e] using CharP.cast_eq_zero (R ⧸ I) d))
-    · exact e ▸ hd
-  let g := Ideal.quotientMap J f (Ideal.map_le_iff_le_comap.mp hIJ.le)
-  have hg : g.comp r = s.comp f := rfl
-  have : IsLocalHom s := IsLocalHom.of_surjective s hs
-  have : IsLocalHom g := ((local_hom_TFAE g).out 2 0).mp (by
-    rw [← map_maximalIdeal_of_surjective r hr,Ideal.map_map,hg,← Ideal.map_map]
-    exact (Ideal.map_mono (map_maximalIdeal_le f)).trans (map_maximalIdeal_le s))
-  have : IsDomain R := regularLocal_isDomain
-  have hnr : (l : R) ∈ nonZeroDivisors R := mem_nonZeroDivisors_of_ne_zero (fun e ↦ h2 (e ▸ Ideal.zero_mem _))
-  have special (q : Ideal R) [q.IsPrime] (hle : I ≤ q) :
-      ((q.map f).map s).height ≤ (q.map r).height ∧ (q.map r).height + 1 ≤ q.height := by
-    have := Ideal.isPrime_map_quotientMk_of_isPrime hle
-    have hn : (q.map r).map g ≠ ⊤ := ((Ideal.map_mono (le_maximalIdeal ‹(q.map r).IsPrime›.ne_top)).trans
-      (map_maximalIdeal_le g) |>.trans_lt (maximalIdeal.isMaximal _).lt_top).ne
-    refine ⟨?_,?_⟩
-    · rw [Ideal.map_map,← hg,← Ideal.map_map]
-      exact height_map_le_charP l g _ hn
-    · have h := height_drop_regular r hr hnr (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)) (q.map r)
-      rwa [Ideal.comap_map_mk hle] at h
-  rcases hv with hv | hv
-  · have hIp := (Ideal.span_singleton_le_iff_mem p).mpr hv
-    have hJp : J ≤ p.map f := hIJ ▸ Ideal.map_mono hIp
-    obtain ⟨h,d⟩ := special p hIp
-    have hproper : (p.map f).map s ≠ ⊤ :=
-      ((Ideal.map_mono ((Ideal.map_mono (le_maximalIdeal ‹p.IsPrime›.ne_top)).trans (map_maximalIdeal_le f))).trans
-        (map_maximalIdeal_le s) |>.trans_lt (maximalIdeal.isMaximal _).lt_top).ne
-    obtain ⟨n,hn⟩ := ENat.ne_top_iff_exists.mp (Ideal.height_ne_top hproper)
-    obtain ⟨b,hb,hle,he⟩ := Ideal.exists_isPrime_height_eq hn.symm
-    have H := Ideal.height_le_height_add_spanFinrank_of_le (I := J) (p := b.comap s)
-      (by intro x hx; change s x ∈ b; rw [show s x = 0 from Ideal.Quotient.eq_zero_iff_mem.mpr hx]; exact b.zero_mem)
-    rw [Ideal.map_comap_of_surjective _ hs,he,hn] at H
-    have h1 : J.spanFinrank ≤ 1 := by simpa [J] using Submodule.spanFinrank_span_le_ncard_of_finite (R := S) (Set.finite_singleton (l:S))
-    exact ((Ideal.height_mono (Ideal.map_le_iff_le_comap.mp hle)).trans H).trans
-      ((add_le_add h (by exact_mod_cast h1)).trans d)
-  · obtain ⟨q,hq,_⟩ := Ideal.exists_minimalPrimes_le (sup_le (le_maximalIdeal ‹p.IsPrime›.ne_top) hI)
-    have := hq.isPrime
-    obtain ⟨h,d⟩ := special q (le_sup_right.trans hq.le)
-    have eqJ : J = ⊥ := by simp [J,hv]
-    have eqh : (q.map f).height = ((q.map f).map s).height := by
-      have hinj : Function.Injective s := (RingHom.injective_iff_ker_eq_bot _).mpr ((Ideal.mk_ker).trans eqJ)
-      exact (RingEquiv.height_map (RingEquiv.ofBijective s ⟨hinj,hs⟩) _).symm
-    have h1 : I.spanFinrank ≤ 1 := by simpa [I] using Submodule.spanFinrank_span_le_ncard_of_finite (R := R) (Set.finite_singleton (l:R))
-    apply (Ideal.height_mono (Ideal.map_mono (le_sup_left.trans hq.le : p ≤ q))).trans
-    rw [eqh]
-    apply h.trans
-    apply (ENat.add_le_add_iff_right (by simp : (1:ℕ∞) ≠ ⊤)).mp
-    exact (d.trans (height_component_le_add_equations p I hq)).trans (add_le_add_right (show (I.spanFinrank : ℕ∞) ≤ 1 by exact_mod_cast h1) _)
-
-lemma height_unramified_finite_residue [IsRegularLocalRing R] [IsNoetherianRing S] [IsLocalRing S]
-    (l : ℕ) [Fact l.Prime] (h1 : (l : R) ∈ maximalIdeal R) (h2 : (l : R) ∉ maximalIdeal R ^ 2)
-    (f : R →+* S) [IsLocalHom f] (hf : FiniteResidueGenerators f)
-    (p : Ideal R) [p.IsPrime] (hp : p.map f ≠ ⊤) : (p.map f).height ≤ p.height := by
-  let T := AdicCompletion (maximalIdeal S) S
-  have : IsNoetherianRing T := completion_noetherian _
-  obtain ⟨B,_,_,_,_,h,_,hc,hs,hu⟩ := coefficient_cover_finite_residue f hf
-  let v := (algebraMap S T).comp h
-  obtain ⟨hb1,hb2⟩ := hu l h1 h2
-  exact height_bound_from_flat_extension f p hp B v (by rw [show v = _ from rfl,RingHom.comp_assoc,hc])
-    fun q _ hq ↦ height_unramified_residue_surjective l hb1 hb2 v (residue_surj_completion h hs) q hq
 
 open scoped TensorProduct in
 private lemma graph_tensor_factor [IsRegularLocalRing R] [IsNoetherianRing S] [IsLocalRing S]
@@ -8200,37 +7261,6 @@ lemma height_map_le_unramified [IsRegularLocalRing R] [IsNoetherianRing S] [IsLo
       rwa [Ideal.map_pow,map_maximalIdeal_of_surjective d hd,map_natCast] at H)
     exact fun q _ hq ↦ surjective_height_unramified l hb1 hb2 g hg q hq
 
-lemma height_map_le_of_unramified_lift {D : Type} [CommRing D] [IsRegularLocalRing D]
-    [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing S] (g : D →+* R) [IsLocalHom g]
-    (l : ℕ) [Fact l.Prime] [CharP (ResidueField D) l] (hl : (l : D) ∉ maximalIdeal D ^ 2)
-    (f : R →+* S) [IsLocalHom f] (p : Ideal R) (hp : HasDimensionLift g p) :
-    (p.map f).height ≤ p.height := by
-  obtain ⟨Q,_,hQ,hd⟩ := hp
-  let h := f.comp g
-  have : IsLocalHom h := RingHom.isLocalHom_comp _ _
-  have hproper : Q.map h ≠ ⊤ := ne_top_of_le_ne_top (maximalIdeal.isMaximal S).ne_top
-    ((Ideal.map_mono (le_maximalIdeal ‹Q.IsPrime›.ne_top)).trans (map_maximalIdeal_le h))
-  have hi := (Ideal.map_mono (f := f) hQ).trans (Ideal.map_radical_le f)
-  rw [Ideal.map_map] at hi
-  refine (Ideal.height_mono hi).trans ?_
-  have he : (Q.map h).radical.height = (Q.map h).height := by
-    rw [Ideal.height_eq_inf_minimalPrimes,Ideal.radical_minimalPrimes,← Ideal.height_eq_inf_minimalPrimes]
-  exact he.le.trans ((height_map_le_unramified l hl h Q hproper).trans hd)
-
-lemma intersection_height_add_one [IsRegularLocalRing R] (a p : Ideal R)
-    [a.IsPrime] [p.IsPrime] {b : Ideal R} (hb : b ∈ (a ⊔ p).minimalPrimes) :
-    b.height ≤ a.height + p.height + 1 := by
-  let T := AdicCompletion (maximalIdeal R) R
-  have : IsRegularLocalRing T := regular_completion
-  obtain ⟨A,P,B,hA,hP,H,ea,ep,eb⟩ := lift_intersection_component (S := T) a p hb
-  rw [← eb,← ea,← ep]
-  obtain ⟨l,hc⟩ := CharP.exists (ResidueField T)
-  rcases CharP.char_is_prime_or_zero (ResidueField T) l with hl | rfl
-  · have : Fact l.Prime := ⟨hl⟩
-    exact intersection_height_positive_residue_upper l A P H
-  · have : CharZero (ResidueField T) := CharP.charP_to_charZero _
-    exact (intersection_height_of_model model_of_charZero_residue A P H).trans (by simp)
-
 lemma height_map_le_vertical_nilpotent [IsRegularLocalRing R] [IsNoetherianRing S] [IsLocalRing S]
     (l : ℕ) [Fact l.Prime] (f : R →+* S) [IsLocalHom f] (p : Ideal R) [p.IsPrime]
     (hlp : (l:R) ∈ p) (hls : IsNilpotent (l:S)) (hp : p.map f ≠ ⊤) : (p.map f).height ≤ p.height := by
@@ -8253,20 +7283,6 @@ lemma height_map_le_vertical_nilpotent [IsRegularLocalRing R] [IsNoetherianRing 
   have hav : (l:A) ∈ a := ha.mem_of_pow_mem e (hk (show (l:A)^e ∈ RingHom.ker g by
     change g ((l:A)^e) = 0; rw [map_pow,map_natCast]; exact hT))
   simpa only [add_zero] using intersection_height_vertical l a q hav hqv H
-
-lemma height_map_le_add_one [IsRegularLocalRing R] [IsNoetherianRing S] [IsLocalRing S]
-    (f : R →+* S) [IsLocalHom f] (p : Ideal R) [p.IsPrime] (hp : p.map f ≠ ⊤) :
-    (p.map f).height ≤ p.height + 1 := by
-  by_cases hzero : CharZero (ResidueField R)
-  · exact (height_map_le_charZero_residue f p hp).trans (by simp)
-  obtain ⟨A,_,_,_,_,g,hg,hc⟩ := regular_factorization_mixed f hzero
-  have := completion_noetherian (maximalIdeal S)
-  apply height_bound_from_flat_extension_add 1 f p hp A g hc
-  intro q _ hq
-  obtain ⟨b,hb⟩ := Ideal.nonempty_minimalPrimes hq
-  refine (Ideal.height_mono hb.le).trans (surjective_component_height_add 1 g hg q hb ?_)
-  intro a _ ha
-  simpa only [add_assoc] using intersection_height_add_one a q ha
 
 end OMA.P420702
 

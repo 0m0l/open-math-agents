@@ -2,33 +2,9 @@ import OMAStatements.S_mo_270075
 import Mathlib
 open Finset OMA.S_mo_270075
 private theorem stepH {n r} (a : Shape n) (T : Filling n r) (h : Fin r) (i : Fin n) : height a T (h.val+1) i = height a T h i + bit T h i := by
- classical
- unfold height bit
- by_cases hm : h ∈ T i
- · have e : (T i).filter (fun x => x.val < h.val+1) = insert h ((T i).filter (fun x => x.val < h.val)) := by
-    ext x
-    simp only [mem_filter, mem_insert]
-    constructor
-    · rintro ⟨hx, hl⟩
-      by_cases he : x.val = h.val
-      · exact Or.inl (Fin.ext he)
-      · exact Or.inr ⟨hx, by omega⟩
-    · rintro (rfl | ⟨hx, hl⟩)
-      · exact ⟨hm, by omega⟩
-      · exact ⟨hx, by omega⟩
-   rw [e]
-   simp [hm, Nat.add_assoc]
- · have e : (T i).filter (fun x => x.val < h.val+1) = (T i).filter (fun x => x.val < h.val) := by
-    ext x
-    simp only [mem_filter]
-    constructor
-    · rintro ⟨hx, hl⟩
-      have hn : x.val ≠ h.val := fun he => hm (Fin.ext he ▸ hx)
-      exact ⟨hx, by omega⟩
-    · rintro ⟨hx, hl⟩
-      exact ⟨hx, by omega⟩
-   rw [e]
-   simp [hm]
+ have e (x : Fin r) : (if x.val < h.val + 1 then 1 else 0) = (if x.val < h.val then 1 else 0) + if h = x then 1 else 0 := by
+  split_ifs <;> simp_all [Fin.ext_iff] <;> omega
+ simp only [height, bit, card_filter, e, sum_add_distrib, sum_ite_eq, add_assoc]
 theorem OMA.solution : type_of% @OMA.S_mo_270075.main := by
  classical
  intro n r a b l _ _ _ _

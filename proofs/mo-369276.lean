@@ -16,8 +16,5 @@ private theorem contPull {A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOr
   exact (continuous_apply (A := fun _ : selfAdjoint B => ℝ) (e x)).comp hc
 theorem OMA.solution : type_of% @OMA.S_mo_369276.main := by
   intro A _ _ _ B _ _ _ e h1 hs
-  have h1' : e.symm 1 = 1 := e.symm_apply_eq.mpr h1.symm
-  have hs' : ∀ x, e.symm (square B x) = square A (e.symm x) := fun x => e.symm_apply_eq.mpr (by simp [hs])
-  refine ⟨{ toFun := pull e h1 hs, invFun := pull e.symm h1' hs', left_inv := ?_, right_inv := ?_, continuous_toFun := contPull _ _ _, continuous_invFun := contPull _ _ _ }, fun _ _ => rfl⟩
-  · intro f; apply Subtype.ext; funext x; simp [pull]
-  · intro f; apply Subtype.ext; funext x; simp [pull]
+  refine ⟨{ toFun := pull e h1 hs, invFun := pull e.symm (e.symm_apply_eq.mpr h1.symm) (fun x => e.symm_apply_eq.mpr (by simp [hs])), left_inv := ?_, right_inv := ?_, continuous_toFun := contPull _ _ _, continuous_invFun := contPull _ _ _ }, fun _ _ => rfl⟩
+  all_goals (intro f; apply Subtype.ext; funext x; simp [pull])

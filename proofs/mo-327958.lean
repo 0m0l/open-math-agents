@@ -157,20 +157,6 @@ def Q6 (r : Tail) : ℕ :=
 
 private def cap (r : Tail) : ℚ := (Q6 r : ℚ) / 60
 
-lemma Q23 (f : Fin 4 → ℚ) :
-    Finset.univ.inf' Finset.univ_nonempty f = min (f 0) (min (f 1) (min (f 2) (f 3))) := by
-  apply le_antisymm
-  · exact le_min (Finset.inf'_le f (Finset.mem_univ 0))
-      (le_min (Finset.inf'_le f (Finset.mem_univ 1))
-        (le_min (Finset.inf'_le f (Finset.mem_univ 2)) (Finset.inf'_le f (Finset.mem_univ 3))))
-  · apply Finset.le_inf'
-    intro i _
-    fin_cases i
-    · exact min_le_left _ _
-    · exact (min_le_right _ _).trans (min_le_left _ _)
-    · exact (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
-    · exact (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
-
 lemma Q22 (r : Tail) :
     cap r = min (((r 0).val : ℚ) / 3)
       (min (((r 1).val : ℚ) / 4) (((r 2).val : ℚ) / 5)) := by

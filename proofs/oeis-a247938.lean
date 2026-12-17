@@ -1,24 +1,14 @@
 import OMAStatements.S_oeis_a247938
 
--- Problem: A247938: Sum of divisors of 2^prime(n)-1.
--- Credit: @sobrien032
-
 /-!
-Jianing Song conjectured the exact maximum in 2022 for OEIS A247938,
-a sequence contributed by Vincenzo Librandi. The result of Bojanić on the
-limiting ratio, cited in the entry, concerns the asymptotic question.
-
-For prime exponents p at least 23, the order of 2 modulo each prime
-divisor q of the Mersenne number forces q to be 1 modulo 2p. At most
-two such q are less than 6p, and the product of all distinct prime
-factors bounds their number. The resulting sum of reciprocals controls
-the divisor sum by the finite geometric product formula. Checking the
-smaller prime exponents gives equality at the fifth prime, 11.
-
-Elementary argument and Lean formalization by Codex.
+Jianing Song's conjecture on Vincenzo Librandi's OEIS A247938.
+Statement #23087 and first proof #33296. The order argument and the evaluation
+at 11 below follow the first proof. The divisor count gives the additional
+bound 21/20 at every other prime exponent.
 -/
 
 namespace Mersenne
+open ArithmeticFunction OMA.S_oeis_a247938
 
 theorem factor_congruence {p q : ℕ} (hp : p.Prime) (hp23 : 23 ≤ p)
     (hq : q ∈ (2^p-1).primeFactors) : 2*p ∣ q-1 := by
@@ -48,132 +38,6 @@ theorem factor_congruence {p q : ℕ} (hp : p.Prime) (hp23 : 23 ≤ p)
   exact Nat.Prime.dvd_mul_of_dvd_ne (by omega) Nat.prime_two hp
     (even_iff_two_dvd.mp (hprime.even_sub_one hq2)) hpdiv
 
-end Mersenne
-
-namespace Mersenne
-
-theorem reciprocal_bound {p : ℕ} (hp : 23 ≤ p)
-    (hdiv : ∀ q ∈ (2^p-1).primeFactors, 2*p ∣ q-1) :
-    ((2^p-1).primeFactors.sum (fun q : ℕ ↦ (1:ℚ)/q)) ≤ 7/135 := by
-  classical
-  let F := (2^p-1).primeFactors
-  have hpos : 1 < 2^p := one_lt_pow₀ (by decide) (by omega)
-  have hq (q : ℕ) (h : q ∈ F) : 2*p < q := by
-    have hprime := Nat.prime_of_mem_primeFactors h
-    have hmin := Nat.le_of_dvd (by have := hprime.two_le; omega) (hdiv q h)
-    omega
-  have hcount : 5*F.card < p := by
-    have hbound : 2^(5*F.card) ≤ 2^p-1 := calc
-      _ = ∏ _q ∈ F, (32:ℕ) := by simp [pow_mul]
-      _ ≤ ∏ q ∈ F, q := Finset.prod_le_prod' fun q h ↦ by have := hq q h; omega
-      _ ≤ 2^p-1 := Nat.le_of_dvd (by omega) (Nat.prod_primeFactors_dvd _)
-    exact (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).1 (by omega)
-  have hterm (q : ℕ) (h : q ∈ F) :
-      (12*(p:ℚ))* (1/(q:ℚ)) ≤ 2 + (if q=2*p+1 then 4 else 0) +
-        (if q=4*p+1 then 1 else 0) := by
-    have hlarge := hq q h
-    have hqp : (0:ℚ) < q := by exact_mod_cast (show 0 < q by omega)
-    rw [← mul_div_assoc, mul_one]
-    apply (div_le_iff₀ hqp).mpr
-    by_cases h1 : q=2*p+1
-    · have h2 : q ≠ 4*p+1 := by omega
-      rw [if_pos h1, if_neg h2, h1]
-      push_cast
-      linarith
-    by_cases h2 : q=4*p+1
-    · rw [if_neg h1, if_pos h2, h2]
-      push_cast
-      linarith
-    obtain ⟨k,hk⟩ := hdiv q h
-    have hk3 : 3 ≤ k := by
-      by_contra! hh
-      interval_cases k <;> omega
-    have h3 := Nat.mul_le_mul_left (2*p) hk3
-    have hlarge3 : 6*p ≤ q := by omega
-    have hcast : 6*(p:ℚ) ≤ q := by exact_mod_cast hlarge3
-    simp [h1,h2]
-    linarith
-  have hsingle (a : ℕ) (w : ℚ) (hw : 0 ≤ w) :
-      (∑ q ∈ F, if q=a then w else 0) ≤ w := by
-    rw [Finset.sum_ite_eq' F a (fun _ ↦ w)]
-    split <;> simp_all
-  have hS : (12*(p:ℚ))*(∑ q ∈ F, (1:ℚ)/q) ≤ 2*(F.card:ℚ)+5 := by
-    rw [Finset.mul_sum]
-    refine (Finset.sum_le_sum hterm).trans ?_
-    rw [Finset.sum_add_distrib,Finset.sum_add_distrib]
-    simp only [Finset.sum_const, nsmul_eq_mul]
-    linarith [hsingle (2*p+1) 4 (by norm_num), hsingle (4*p+1) 1 (by norm_num)]
-  have hcardQ : 5*(F.card:ℚ) < p := by exact_mod_cast hcount
-  have hpQ : (23:ℚ) ≤ p := by exact_mod_cast hp
-  have hfin : 2*(F.card:ℚ)+5 ≤ 12*(p:ℚ)*(7/135) := by linarith
-  change (∑ q ∈ F, (1:ℚ)/q) ≤ 7/135
-  exact le_of_mul_le_mul_left (a := 12*(p:ℚ)) (hS.trans hfin) (by positivity)
-
-end Mersenne
-
-namespace Mersenne
-
-private theorem reciprocal_product_lower (s : Finset ℕ) (hs : ∀ q ∈ s, 2 ≤ q) :
-    1 - ∑ q ∈ s, (1 : ℚ)/q ≤ ∏ q ∈ s, (1 - (1 : ℚ)/q) := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert q s hqs ih =>
-    have hq : 2 ≤ q := hs q (Finset.mem_insert_self _ _)
-    have done := ih (fun r hr => hs r (Finset.mem_insert_of_mem hr))
-    have hq' : (1:ℚ) ≤ q := by exact_mod_cast (show 1 ≤ q by omega)
-    have hq0 : (0:ℚ) < q := by linarith
-    have nonneg : 0 ≤ 1-(1:ℚ)/q := by
-      apply sub_nonneg.mpr
-      apply (div_le_iff₀ hq0).mpr
-      simpa using hq'
-    have hsum : 0 ≤ ∑ r ∈ s, (1:ℚ)/r := Finset.sum_nonneg (fun _ _ => by positivity)
-    rw [Finset.sum_insert hqs, Finset.prod_insert hqs]
-    calc
-      1 - (1/(q:ℚ) + ∑ r ∈ s, (1:ℚ)/r) ≤
-          (1-1/(q:ℚ))*(1-∑ r ∈ s, (1:ℚ)/r) := by
-            nlinarith [mul_nonneg (show 0 ≤ (1:ℚ)/q by positivity) hsum]
-      _ ≤ _ := mul_le_mul_of_nonneg_left done nonneg
-
-private theorem geometric_factor_bound (q : ℚ) (hq : 0 < q) (e : ℕ) :
-    (∑ i ∈ Finset.range (e+1), q^i) * (1-1/q) ≤ q^e := by
-  rw [show 1 - 1/q = (q-1)/q by field_simp, ← mul_div_assoc, geom_sum_mul, pow_succ]
-  apply (div_le_iff₀ hq).mpr
-  linarith
-
-theorem sigma_bound {n : ℕ} (hn : n ≠ 0) :
-    (ArithmeticFunction.sigma 1 n : ℚ) * (1 - ∑ q ∈ n.primeFactors, (1:ℚ)/q) ≤ n := by
-  have hsigma : (ArithmeticFunction.sigma 1 n : ℚ) =
-      ∏ q ∈ n.primeFactors, ∑ i ∈ Finset.range (n.factorization q + 1), (q:ℚ)^i := by
-    rw [ArithmeticFunction.sigma_eq_prod_primeFactors_sum_range_factorization_pow_mul hn]
-    push_cast
-    simp
-  have hnprod : (n : ℚ) = ∏ q ∈ n.primeFactors, (q : ℚ)^(n.factorization q) := by
-    exact_mod_cast Nat.prod_primeFactors_pow_factorization hn
-  calc
-    _ ≤ (ArithmeticFunction.sigma 1 n : ℚ) * ∏ q ∈ n.primeFactors, (1-(1:ℚ)/q) :=
-      mul_le_mul_of_nonneg_left
-        (reciprocal_product_lower _ fun _ hq => (Nat.prime_of_mem_primeFactors hq).two_le)
-        (by positivity)
-    _ = ∏ q ∈ n.primeFactors,
-          (∑ i ∈ Finset.range (n.factorization q+1), (q:ℚ)^i) * (1-1/(q:ℚ)) := by
-      rw [hsigma, Finset.prod_mul_distrib]
-    _ ≤ ∏ q ∈ n.primeFactors, (q : ℚ)^(n.factorization q) := by
-      apply Finset.prod_le_prod
-      · intro q hq
-        have hq1 : (1:ℚ) ≤ q := by exact_mod_cast (Nat.prime_of_mem_primeFactors hq).one_le
-        have hq0 : (0:ℚ) < q := by linarith
-        exact mul_nonneg (Finset.sum_nonneg fun _ _ => by positivity)
-          (sub_nonneg.mpr ((div_le_iff₀ hq0).mpr (by simpa using hq1)))
-      · intro q hq
-        apply geometric_factor_bound
-        exact_mod_cast (Nat.prime_of_mem_primeFactors hq).pos
-    _ = n := hnprod.symm
-
-end Mersenne
-
-namespace Mersenne
-
-open ArithmeticFunction OMA.S_oeis_a247938
 
 private theorem sigma_prime_value {q : ℕ} (hq : q.Prime) : sigma 1 q = q+1 := by
   simpa [Finset.sum_range_succ, add_comm] using sigma_one_apply_prime_pow (i := 1) hq
@@ -185,48 +49,117 @@ private theorem eleven_value :
     sigma_prime_value (by decide : Nat.Prime 23), sigma_prime_value (by decide : Nat.Prime 89)]
   norm_num
 
-theorem small_bound {p : ℕ} (hp : p.Prime) (hlt : p < 23) :
-    (sigma 1 (2^p-1) : ℚ) / 2^p ≤ 135/128 := by
-  have cases_p : p=2 ∨ p=3 ∨ p=5 ∨ p=7 ∨ p=11 ∨ p=13 ∨ p=17 ∨ p=19 := by
-    interval_cases p <;> norm_num at *
-  by_cases h11 : p = 11
-  · subst p
-    exact eleven_value.le
-  have hm : (2^p-1).Prime := by
-    rcases cases_p with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num at *
-  have hp2 : 1 ≤ 2^p := Nat.one_le_iff_ne_zero.mpr (by positivity)
-  rw [sigma_prime_value hm, Nat.sub_add_cancel hp2]
-  norm_num
+/-- Cover the proper divisors d by the primes q for which q*d is again a divisor.
+For each fixed q, the map d ↦ q*d is injective. -/
+private theorem cover {n : ℕ} (hn : n ≠ 0) (W : ℕ) (w : ℕ → ℕ)
+    (hw : ∀ q ∈ n.primeFactors, W ≤ w q * q) :
+    W * (∑ d ∈ n.properDivisors, d) ≤ (∑ q ∈ n.primeFactors, w q) * sigma 1 n := by
+  let term := fun q d => if q*d ∣ n then w q * (q*d) else 0
+  rw [Finset.mul_sum, Finset.sum_mul]
+  calc
+    _ ≤ ∑ d ∈ n.properDivisors, ∑ q ∈ n.primeFactors, term q d := by
+      apply Finset.sum_le_sum
+      intro d hd
+      obtain ⟨k, hk, he⟩ := (Nat.mem_properDivisors_iff_exists hn).mp hd
+      obtain ⟨q, hp, t, ht⟩ := Nat.exists_prime_and_dvd (by omega : k ≠ 1)
+      have hqd : q*d ∣ n := ⟨t, by rw [he, ht]; ac_rfl⟩
+      have hq := Nat.mem_primeFactors.mpr ⟨hp, dvd_trans (dvd_mul_right q d) hqd, hn⟩
+      calc
+        W*d ≤ w q * (q*d) := by simpa [mul_assoc] using Nat.mul_le_mul_right d (hw q hq)
+        _ = term q d := by simp [term, hqd]
+        _ ≤ _ := Finset.single_le_sum (f := fun r => term r d) (fun _ _ => Nat.zero_le _) hq
+    _ = ∑ q ∈ n.primeFactors, ∑ d ∈ n.properDivisors, term q d := Finset.sum_comm
+    _ ≤ _ := by
+      apply Finset.sum_le_sum
+      intro q hq
+      simp only [term, ← Finset.sum_filter, ← Finset.mul_sum, sigma_one_apply]
+      apply Nat.mul_le_mul_left
+      let D := n.properDivisors.filter (fun d => q*d ∣ n)
+      have hsub : D.image (q * ·) ⊆ n.divisors := by
+        rintro _ hx
+        obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hx
+        exact Nat.mem_divisors.mpr ⟨(Finset.mem_filter.mp hd).2, hn⟩
+      have hinj := mul_right_injective₀ (Nat.prime_of_mem_primeFactors hq).ne_zero
+      simpa [Finset.sum_image hinj.injOn, D] using
+        (Finset.sum_le_sum_of_subset hsub (f := id))
 
-theorem fifth_ratio : ratio 5 = 135/128 := by
-  have h : prime 5 = 11 := Nat.nth_prime_four_eq_eleven
-  simpa only [ratio, h] using eleven_value
-
-end Mersenne
-
-namespace Mersenne
-
-private theorem prime_ratio_bound {p : ℕ} (hp : p.Prime) :
-    (ArithmeticFunction.sigma 1 (2^p-1) : ℚ) / 2^p ≤ 135/128 := by
-  by_cases h : p < 23
-  · exact small_bound hp h
-  have hp23 := Nat.le_of_not_gt h
-  have hr := reciprocal_bound hp23 (fun _ hq ↦ factor_congruence hp hp23 hq)
+/-- At most one prime divisor can be below 6p+1. Of the two candidates
+2p+1 and 4p+1, one is divisible by 3. -/
+private theorem large {p : ℕ} (hp : p.Prime) (h : 23 ≤ p) :
+    (sigma 1 (2^p-1) : ℚ) / 2^p ≤ 21/20 := by
+  let n := 2^p-1
   have hpow : 1 < (2:ℕ)^p := one_lt_pow₀ (by decide) hp.ne_zero
-  have hn : 2^p-1 ≠ 0 := by omega
-  have hs := sigma_bound hn
-  have hle : (ArithmeticFunction.sigma 1 (2^p-1) : ℚ) * (128/135) ≤ (2^p-1 : ℕ) := by
-    apply le_trans _ hs
-    apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-    linarith
-  apply (div_le_iff₀ (by positivity)).2
-  rw [Nat.cast_sub (Nat.one_le_two_pow), Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] at hle
+  have hn : n ≠ 0 := by dsimp [n]; omega
+  let e := if p % 3 = 1 then 4*p+1 else 2*p+1
+  let w := fun q : ℕ => 1 + (if q=e then 2 else 0)
+  have hfactor (q : ℕ) (hq : q ∈ n.primeFactors) :
+      2*p < q ∧ 6*p ≤ w q*q := by
+    have hprime := Nat.prime_of_mem_primeFactors hq
+    have hpos := hprime.two_le
+    obtain ⟨k, hk⟩ := factor_congruence hp h hq
+    have hk0 : 0 < k := by by_contra! hz; simp [show k=0 by omega] at hk; omega
+    have hlo := Nat.mul_le_mul_left (2*p) hk0
+    have hl : 2*p < q := by omega
+    refine ⟨hl, ?_⟩
+    by_cases he : q=e
+    · simp [w, he]; omega
+    simp [w, he]
+    by_contra! hf
+    have hk3 : k < 3 := by
+      by_contra! hx
+      have := Nat.mul_le_mul_left (2*p) hx
+      omega
+    have hp3 : ¬ 3 ∣ p := fun hd => by
+      rcases (Nat.dvd_prime hp).mp hd with hh | hh <;> omega
+    have hq3 : ¬ 3 ∣ q := fun hd => by
+      rcases (Nat.dvd_prime hprime).mp hd with hh | hh <;> omega
+    dsimp [e] at he
+    split at he <;> interval_cases k <;> omega
+  have hc : 5*n.primeFactors.card < p := by
+    have hb : 2^(5*n.primeFactors.card) ≤ n := calc
+      _ = ∏ _q ∈ n.primeFactors, (32:ℕ) := by simp [pow_mul]
+      _ ≤ ∏ q ∈ n.primeFactors, q := Finset.prod_le_prod' fun q hq => by
+        have := (hfactor q hq).1; omega
+      _ ≤ n := Nat.le_of_dvd (Nat.pos_of_ne_zero hn) (Nat.prod_primeFactors_dvd _)
+    exact (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).1
+      (hb.trans_lt (Nat.sub_lt (by positivity) (by decide)))
+  have hw : (∑ q ∈ n.primeFactors, w q) ≤ n.primeFactors.card+2 := by
+    simp only [w, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one,
+      Finset.sum_ite_eq']
+    split <;> simp
+  have ht := cover hn (6*p) w fun q hq => (hfactor q hq).2
+  have hbound : 21*(∑ d ∈ n.properDivisors, d) ≤ sigma 1 n := by
+    have hweight : 21*(∑ q ∈ n.primeFactors, w q) ≤ 6*p := by omega
+    have ht' := Nat.mul_le_mul_left 21 ht
+    have hs := Nat.mul_le_mul_right (sigma 1 n) hweight
+    exact Nat.le_of_mul_le_mul_left (c := 6*p) (by nlinarith only [ht',hs]) (by omega)
+  have heq : sigma 1 n = (∑ d ∈ n.properDivisors, d) + n := by
+    rw [sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+  have hfinal : 20*sigma 1 n ≤ 21*2^p := by dsimp [n] at heq ⊢; dsimp [n] at hbound; omega
+  apply (div_le_iff₀ (by positivity)).mpr
+  have hh : 20*(sigma 1 n : ℚ) ≤ 21*(2:ℚ)^p := by exact_mod_cast hfinal
+  change (sigma 1 n : ℚ) ≤ _
   linarith
 
+/-- Away from 11 the ratio is separated from the maximum by a uniform gap. -/
+theorem off_maximum {p : ℕ} (hp : p.Prime) (hne : p ≠ 11) :
+    (sigma 1 (2^p-1) : ℚ) / 2^p ≤ 21/20 := by
+  by_cases h : p < 23
+  · have hm : (2^p-1).Prime := by interval_cases p <;> norm_num at *
+    rw [sigma_prime_value hm, Nat.sub_add_cancel Nat.one_le_two_pow]
+    push_cast
+    rw [div_self (by positivity)]
+    norm_num
+  · exact large hp (by omega)
+
 end Mersenne
 
-open OMA.S_oeis_a247938 in
+open Mersenne OMA.S_oeis_a247938 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a247938.main := by
-  refine ⟨⟨⟨5, by decide, Mersenne.fifth_ratio.symm⟩, ?_⟩, Mersenne.fifth_ratio⟩
-  rintro x ⟨n, _, rfl⟩
-  exact Mersenne.prime_ratio_bound (Nat.prime_nth_prime (n-1))
+  have heq : ratio 5 = 135/128 := by
+    simpa only [ratio, show prime 5 = 11 from Nat.nth_prime_four_eq_eleven] using eleven_value
+  refine ⟨⟨⟨5, by decide, heq.symm⟩, ?_⟩, heq⟩
+  rintro _ ⟨n, _, rfl⟩
+  by_cases h : prime n = 11
+  · simpa only [ratio, h] using eleven_value.le
+  · exact (off_maximum (Nat.prime_nth_prime (n-1)) h).trans (by norm_num)

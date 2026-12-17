@@ -55,21 +55,6 @@ theorem two_count {c a u : ℕ} {S : Finset ℕ} (hc : Odd c) (ha : 1 ≤ a)
   rw [e1, e2, hs0] at key
   omega
 
-/-- Members of S are odd, so each successor contributes at least one factor of two. -/
-theorem one_le_val {c a : ℕ} {S : Finset ℕ} (ha : 1 ≤ a)
-    (hS : ∀ p ∈ S, p.Prime ∧ ¬ p ∣ 2 ^ a * c) : ∀ p ∈ S, 1 ≤ (1 + p).factorization 2 := by
-  intro p hp
-  obtain ⟨hpp, hpb⟩ := hS p hp
-  have hp2 : p ≠ 2 := by
-    rintro rfl
-    exact hpb (Dvd.dvd.mul_right (dvd_pow_self 2 (by omega)) c)
-  have hodd : Odd p := hpp.odd_of_ne_two hp2
-  have h2 : 2 ∣ 1 + p := by
-    obtain ⟨m, hm⟩ := hodd
-    exact ⟨m + 1, by omega⟩
-  exact (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_two (by omega)).mp h2
-
-/-- A successor divisible by 32 contributes at least five factors of two. -/
 theorem five_le_val {q : ℕ} (h : 32 ∣ 1 + q) : 5 ≤ (1 + q).factorization 2 := by
   have h' : 2 ^ 5 ∣ 1 + q := by simpa using h
   exact (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).mp h'

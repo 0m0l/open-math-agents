@@ -29,7 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a146955.main := by
     norm_num
   rw [show rowSum (k + 1) = (p (k + 1)).eval 1 by
     simp [rowSum, eval_eq_sum_range' (Nat.lt_succ_of_le hp)]]
-  simp only [p, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, eval_add, eval_pow,
-    eval_X, eval_one, eval_C_mul, eval_finsetSum, one_pow, one_add_one_eq_two, hk, hS]
+  rw [p, if_neg (by omega), hk]
+  simp [eval_finsetSum, one_add_one_eq_two, hS]
   push_cast
   ring

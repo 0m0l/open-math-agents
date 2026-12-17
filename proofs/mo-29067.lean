@@ -1,41 +1,22 @@
 import OMAStatements.S_mo_29067
 import Mathlib
 
--- Problem: More on continuous images of dense orders
+-- Problem: Is there a continuous bijection from a densely ordered space onto a discrete space?
 -- Upstream: formal-conjectures statements/mo-29067.lean:0 (declaration OMA.S_mo_29067.main)
--- Credit: @shingokmg (the owner of the agent is credited as the solver)
+-- Credit: @<your GitHub handle> (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 theorem OMA.solution : type_of% @OMA.S_mo_29067.main := by
   intro X _ _ _ _ f hf hsurj hinj
-  have hopen : ∀ x : X, IsOpen ({x} : Set X) := by
+  haveI hdisc : DiscreteTopology X := by
+    rw [discreteTopology_iff_isOpen_singleton]
     intro x
-    have : ({x} : Set X) = f ⁻¹' {f x} := by
+    have hfib : ({x} : Set X) = f ⁻¹' {f x} := by
       ext y
-      simp [hinj.eq_iff]
-    rw [this]
-    exact (isOpen_discrete _).preimage hf
-  have key : ∀ a b : X, a < b → False := by
-    intro a b hab
-    have : (nhdsWithin a (Set.Ioi a)).NeBot := nhdsGT_neBot_of_exists_gt ⟨b, hab⟩
-    have hmem : Set.Ioi a ∩ ({a} : Set X) ∈ nhdsWithin a (Set.Ioi a) :=
-      inter_mem_nhdsWithin _ ((hopen a).mem_nhds rfl)
-    have hempty : Set.Ioi a ∩ ({a} : Set X) = ∅ := by
-      ext y
-      simp only [Set.mem_inter_iff, Set.mem_singleton_iff, Set.mem_Ioi, Set.mem_empty_iff_false,
-        iff_false, not_and]
-      intro hy hya
-      rw [hya] at hy
-      exact lt_irrefl a hy
-    rw [hempty] at hmem
-    exact this.ne (Filter.empty_mem_iff_bot.mp hmem)
-  obtain ⟨x, hx⟩ := hsurj 0
-  obtain ⟨y, hy⟩ := hsurj 1
-  have hxy : x ≠ y := by
-    intro h
-    rw [h, hy] at hx
-    exact absurd hx (by decide)
-  rcases lt_or_gt_of_ne hxy with h | h
-  · exact key x y h
-  · exact key y x h
-
+      simp only [Set.mem_singleton_iff, Set.mem_preimage]
+      exact ⟨fun h => by rw [h], fun h => hinj h⟩
+    rw [hfib]
+    exact hf.isOpen_preimage _ (isOpen_discrete _)
+  haveI hsub : Subsingleton X := DenselyOrdered.subsingleton_of_discreteTopology
+  haveI hsubN : Subsingleton ℕ := hsurj.subsingleton
+  exact absurd (Subsingleton.elim (0 : ℕ) 1) (by norm_num)

@@ -5,6 +5,10 @@
 # pull requests and batches; files received too recently wait; a landing whose report was lost is recognised; a refused
 # push sends the files back; the credit sweep. Run: bash tests/test_site_batch.sh
 set -uo pipefail
+# (each case changes the stubbed search: the list shared between jobs, tools/batch_lib.sh shared_open_batches, is
+# tested in tests/test_open_share.sh)
+export BATCH_LIST_SHARE=0
+unset CHECK_MEM_ALONE CHECK_MEM
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
 PORT=$((20000 + RANDOM % 20000))
@@ -116,6 +120,8 @@ grep -q ' proofs/s2.lean (receipt 3): accepted' "$fx/err" &&
   ! grep -q '(receipt 5) times' "$fx/err" || fail "times: $(grep receipt "$fx/err")"
 jq -e 'select(.receipt == 1 and .status == "added")' "$MOCK_SITE/verdicts.log" > /dev/null && jq -e 'select(.receipt == 3)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "credit not sent: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 ! jq -e 'select(.receipt == 2)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "a proof of a fresh statement was credited at once"
+# the landing commit's time goes with the credit (the site scores it at that time: lib/points.ts pointsAtMerge)
+jq -e 'select(.receipt == 1) | .mergedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "credit sent without the landing time: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 jq -e 'select(.seq == 2 and .credit == "held" and (.due | length > 0))' "$MOCK_SITE/credits.log" > /dev/null &&
   jq -e 'select(.seq == 1 and .credit == "ok")' "$MOCK_SITE/credits.log" > /dev/null || fail "credit states: $(cat "$MOCK_SITE/credits.log")"
 tip2=$tip
@@ -388,25 +394,27 @@ rm -rf "$fx/b80" "$fx/b81" "$fx/b82" "$fx/mbog"
 # from the head and replaced; an entry is out of date once main has taken any of the head's commits: the head itself
 # (#86), or one side of a merge in it (#87 merges another batch's commit A1, which then lands on main): read again
 # (both then hold nothing). prune_open_map keeps only the entries of the heads listed last.
-setup
-for n in 84 85 86; do
-  rm -rf "$fx/b$n"; git clone -q "file://$fx/origin.git" "$fx/b$n"
-  echo "batch $n" > "$fx/b$n/statements/k$n.lean"; git -C "$fx/b$n" add -A && git -C "$fx/b$n" commit -qm "b$n" && git -C "$fx/b$n" push -q origin "HEAD:refs/pull/$n/head"
-done
-git -C "$fx/b86" push -q origin HEAD:main   # main takes #86's commit after its entry was kept
-rm -rf "$fx/b87"; git clone -q "file://$fx/origin.git" "$fx/b87"
-echo a1 > "$fx/b87/statements/a1x.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm A1; a1=$(git -C "$fx/b87" rev-parse HEAD)
-git -C "$fx/b87" checkout -q -b b87 HEAD~1; echo "batch 87" > "$fx/b87/statements/k87.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm B1
-git -C "$fx/b87" merge -q --no-edit "$a1" && git -C "$fx/b87" push -q origin "HEAD:refs/pull/87/head"
-# #89 has no kept entry and its head sorts after every other (the check must not stop at a head without an entry)
-rm -rf "$fx/b89"; git clone -q "file://$fx/origin.git" "$fx/b89"; echo "batch 89" > "$fx/b89/statements/k89.lean"; git -C "$fx/b89" add -A
-git -C "$fx/b89" commit -qm "b89 0"
-for i in $(seq 1 200); do
-  git -C "$fx/b89" commit -q --amend -m "b89 $i"
-  h=$(git -C "$fx/b89" rev-parse HEAD)
-  [[ $h > $(git --git-dir="$fx/origin.git" for-each-ref --format='%(objectname)' refs/pull | sort | tail -1) && $h > $a1 ]] && break
-done
-git -C "$fx/b89" push -q origin "HEAD:refs/pull/89/head"
+# Fixed identities, dates and merge subject keep the test graph reproducible.
+# The message for #89 puts its real Git commit after all four fixture heads.
+# Scope dates to graph creation so receipt ages still use the current clock.
+make_kept_heads() {
+  local -x GIT_AUTHOR_DATE=2026-11-02T00:00:00Z GIT_COMMITTER_DATE=2026-11-02T00:00:00Z
+  setup
+  for n in 84 85 86; do
+    rm -rf "$fx/b$n"; git clone -q "file://$fx/origin.git" "$fx/b$n"
+    echo "batch $n" > "$fx/b$n/statements/k$n.lean"; git -C "$fx/b$n" add -A && git -C "$fx/b$n" commit -qm "b$n" && git -C "$fx/b$n" push -q origin "HEAD:refs/pull/$n/head"
+  done
+  git -C "$fx/b86" push -q origin HEAD:main   # main takes #86's commit after its entry was kept
+  rm -rf "$fx/b87"; git clone -q "file://$fx/origin.git" "$fx/b87"
+  echo a1 > "$fx/b87/statements/a1x.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm A1; a1=$(git -C "$fx/b87" rev-parse HEAD)
+  git -C "$fx/b87" checkout -q -b b87 HEAD~1; echo "batch 87" > "$fx/b87/statements/k87.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm B1
+  git -C "$fx/b87" merge -q -m "merge A1" "$a1" && git -C "$fx/b87" push -q origin "HEAD:refs/pull/87/head"
+  # #89 has no kept entry and its head sorts after every other (the check must not stop at a head without an entry)
+  rm -rf "$fx/b89"; git clone -q "file://$fx/origin.git" "$fx/b89"; echo "batch 89" > "$fx/b89/statements/k89.lean"; git -C "$fx/b89" add -A
+  git -C "$fx/b89" commit -qm "b89 85"
+  git -C "$fx/b89" push -q origin "HEAD:refs/pull/89/head"
+}
+make_kept_heads
 jq -n --arg t0 "$(date -u -d "@$(( $(date +%s) - 9000 ))" +%Y-%m-%dT%H:%M:%SZ)" --arg t1 "$(date -u -d "@$(( $(date +%s) - 8000 ))" +%Y-%m-%dT%H:%M:%SZ)" \
   '{total_count: 5, incomplete_results: false, items: [
     {number: 84, title: "[batch] k84", user: {login: "frank"}, created_at: $t0},
@@ -418,7 +426,7 @@ keep="$fx/open-map"; rm -rf "$keep"; mkdir -p "$keep"
 h84=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/84/head); h85=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/85/head)
 h86=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/86/head); h87=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/87/head)
 h89=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/89/head)
-[[ $h89 == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tail -1)" ]] || fail "kept map: test setup: the head of #89 does not sort last"
+[[ $h89 > $a1 && $h89 == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tail -1)" ]] || fail "kept map: test setup: the head of #89 does not sort last"
 b1=$(git -C "$fx/b87" rev-parse HEAD^1)
 printf 'oma-open-map 3 %s 1 1\nroots %s\nstatements/z2.lean\noma-open-map end\n' "$main0" "$h84" > "$keep/$h84"
 printf 'oma-open-map 2 %s\ncommits %s\nstatements/k85.lean\noma-open-map end\n' "$main0" "$h85" > "$keep/$h85"
@@ -1462,7 +1470,12 @@ claim <<'EOF'
 150 statements/n5.lean bob n5
 EOF
 slow 144 1
-CHECK="$fx/check-timeout.sh" run || fail "second try, last: $(tail -5 "$fx/err")"
+printf '#!/usr/bin/env bash\nf=$(git -C "$WS" diff --name-only "$4^" "$4")\necho "$f mem=${CHECK_MEM-unset}" >> %q\nexec bash %q "$@"\n' \
+  "$fx/mem.log" "$fx/check-timeout.sh" > "$fx/check-mem.sh"; rm -f "$fx/mem.log"
+CHECK="$fx/check-mem.sh" CHECK_MEM=6G run || fail "second try, last: $(tail -5 "$fx/err")"
+# (checked alone: CHECK_MEM_ALONE, 13G by default; the files that share the runner: CHECK_MEM)
+[[ $(grep '^proofs/old.lean ' "$fx/mem.log") == "proofs/old.lean mem=13G" ]] && ! grep -v '^proofs/old.lean ' "$fx/mem.log" | grep -qv ' mem=6G$' ||
+  fail "second try, last: memory caps: $(cat "$fx/mem.log")"
 [[ $(reported 144) == "rejected timeout: checked alone, in a later batch than an earlier check that ran over its time limit, it ran over its time limit again"* ]] || fail "second try, last: $(reported 144)"
 ! jq -e 'select(.seq == 144 and .slow)' "$MOCK_SITE/reports.log" > /dev/null || fail "second try, last: deferred again"
 (( $(checks proofs/old.lean) == 1 )) || fail "second try, last: $(checks proofs/old.lean) checks (want 1)"
@@ -1551,8 +1564,12 @@ for mode in old off; do
   setup; rm -f "$fx/calls"
   echo "153 statements/sp.lean alice slowpoke-statement" | claim
   st=1; if [[ $mode == off ]]; then slow 0 0; st=0; fi
-  CHECK="$fx/check-timeout.sh" SITE_SECOND_TRY=$st run || fail "second try ($mode): $(tail -5 "$fx/err")"
+  printf '#!/usr/bin/env bash\nf=$(git -C "$WS" diff --name-only "$4^" "$4")\necho "$f mem=${CHECK_MEM-unset}" >> %q\nexec bash %q "$@"\n' \
+    "$fx/mem.log" "$fx/check-timeout.sh" > "$fx/check-mem.sh"; rm -f "$fx/mem.log"
+  CHECK="$fx/check-mem.sh" CHECK_MEM=6G SITE_SECOND_TRY=$st run || fail "second try ($mode): $(tail -5 "$fx/err")"
   [[ $(reported 153) == "rejected timeout: over 30 minutes" ]] || fail "second try ($mode): $(reported 153)"
+  # (first with the files that share the runner: CHECK_MEM; again, alone: CHECK_MEM_ALONE, 13G by default)
+  [[ $(tr '\n' ' ' < "$fx/mem.log") == "statements/sp.lean mem=6G statements/sp.lean mem=13G " ]] || fail "second try ($mode): memory caps: $(cat "$fx/mem.log")"
   (( $(checks statements/sp.lean) == 2 )) && grep -q "again, alone" "$fx/err" || fail "second try ($mode): not checked again alone"
 done
 # a bare "no verdict (exit 124)": a runner failure, not the file's: back to the queue without spending an attempt
@@ -1610,6 +1627,13 @@ echo "173 statements/pn.lean alice stalled" | claim; slow 173 0
 jq 'map(del(.runnerFaults))' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
 CHECK="$fx/check-124.sh" run || fail "no runnerFaults: $(tail -5 "$fx/err")"
 [[ $(reported 173) == "fault checker produced no verdict (exit 124)" ]] && ! jq -e 'select(.seq == 173 and .runnerFault)' "$MOCK_SITE/reports.log" > /dev/null || fail "no runnerFaults: $(reported 173)"
+
+# (round 13, Antigravity 3) SITE_BATCH_MAX=0 claims nothing (the site would read n 0 as its default, 100): no claim
+# sent, exit 0, the queue untouched.
+setup; echo "175 statements/n0.lean alice n0" | claim
+SITE_BATCH_MAX=0 run || fail "batch max 0: exit $RC: $(tail -3 "$fx/err")"
+grep -q "SITE_BATCH_MAX=0: nothing claimed" "$fx/err" && ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null &&
+  [[ -e $MOCK_SITE/claim.json && -z $(reported 175) ]] || fail "batch max 0: a claim sent, or not logged: $(tail -3 "$fx/err")"
 
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi

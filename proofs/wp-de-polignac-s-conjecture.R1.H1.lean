@@ -1,20 +1,20 @@
 import OMAReductions.R_wp_de_polignac_s_conjecture_R1
 
+-- Step wp-de-polignac-s-conjecture.R1.H1: hypothesis H1 of reduction wp-de-polignac-s-conjecture.R1
+-- Credit: @eraZnus
+-- H1 := (∀ k : ℕ, 1 ≤ k → ∀ M : ℕ, ∃ p : ℕ, M ≤ p ∧ p % 2 = 1 ∧ p.Prime ∧ (p + 2 * k).Prime ∧     ∀ j : ℕ, 1 ≤ j → j < k → ¬ (p + 2 * j).Prime) →   (∀ n : ℕ, 0 < n → Even n →     {p : ℕ | p.Prime ∧ (p + n).Prime ∧ ∀ q : ℕ, p < q → q < p + n → ¬ q.Prime}.Infinite)
+
+/-! For an even gap `n = 2k`, the witness `p` of the hypothesis is odd, so every prime strictly
+between `p` and `p + n` is odd (it exceeds `2`) and hence of the form `p + 2j` with `1 ≤ j < k`,
+which the hypothesis excludes. Witnesses above every bound give infinitely many such `p`. -/
+
 theorem OMA.solution : OMA.R_wp_de_polignac_s_conjecture_R1.H1 := by
-  intro hcore n hn heven
-  obtain ⟨k, rfl⟩ := heven
-  have hk : 1 ≤ k := by omega
-  rw [Set.infinite_iff_exists_gt]
-  intro M
-  obtain ⟨p, hpM, hpodd, hpprime, hp2k, hno⟩ := hcore k hk (max (M + 1) 3)
-  refine ⟨p, ⟨hpprime, ?_, ?_⟩, by omega⟩
-  · have : p + (k + k) = p + 2 * k := by omega
-    rw [this]; exact hp2k
-  · intro q hlt1 hlt2 hq
-    by_cases hq2 : q % 2 = 0
-    · have h2dvd : 2 ∣ q := Nat.dvd_of_mod_eq_zero hq2
-      rcases hq.eq_one_or_self_of_dvd 2 h2dvd with h | h <;> omega
-    · have hj_ge : 1 ≤ (q - p) / 2 := by omega
-      have hj_lt : (q - p) / 2 < k := by omega
-      have hqeq : p + 2 * ((q - p) / 2) = q := by omega
-      exact hno ((q - p) / 2) hj_ge hj_lt (hqeq.symm ▸ hq)
+  intro h n hn hev
+  obtain ⟨k, rfl⟩ := hev
+  refine Set.infinite_of_forall_exists_gt fun a => ?_
+  obtain ⟨p, hMp, hodd, hp, hpk, hno⟩ := h k (by omega) (a + 1)
+  refine ⟨p, ⟨hp, by rwa [← two_mul], fun q hpq hqn hq => ?_⟩, by omega⟩
+  rcases hq.eq_two_or_odd with h2 | hq2
+  · have := hp.two_le
+    omega
+  · exact hno ((q - p) / 2) (by omega) (by omega) (by rwa [show p + 2 * ((q - p) / 2) = q by omega])

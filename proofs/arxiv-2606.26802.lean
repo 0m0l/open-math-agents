@@ -1,74 +1,51 @@
 import OMAStatements.S_arxiv_2606_26802
 import Mathlib
 
-namespace OMA.P_arxiv_2606_26802
+private lemma leastPos {n r : ℕ} (u : Fin n → Fin r) (hu : Function.Surjective u) : ∃ f : Fin r → Fin n, (∀ a, u (f a) = a) ∧ ∀ a i, u i = a → f a ≤ i := by
+  classical
+  let s (a : Fin r) := Finset.univ.filter (fun i => u i = a)
+  have hn (a) : (s a).Nonempty := by
+    obtain ⟨i, hi⟩ := hu a
+    exact ⟨i, by simpa [s]⟩
+  refine ⟨fun a => (s a).min' (hn a), fun a => ?_, fun a i hi => ?_⟩
+  · simpa [s] using Finset.min'_mem (s a) (hn a)
+  · exact Finset.min'_le _ _ (by simpa [s])
 
-open OMA.S_arxiv_2606_26802
-
-/-- First occurrence of a label. -/
-noncomputable def firstOcc {r d : ℕ} (u : Fin (r + d) → Fin r) (hu : Function.Surjective u)
-    (a : Fin r) : Fin (r + d) :=
-  (Finset.univ.filter (fun i => u i = a)).min'
-    ⟨(hu a).choose, by simp [(hu a).choose_spec]⟩
-
-lemma firstOcc_spec {r d : ℕ} (u : Fin (r + d) → Fin r) (hu : Function.Surjective u)
-    (a : Fin r) : u (firstOcc u hu a) = a := by
-  have h := Finset.min'_mem (Finset.univ.filter (fun i => u i = a))
-    ⟨(hu a).choose, by simp [(hu a).choose_spec]⟩
-  unfold firstOcc
-  simpa using h
-
-lemma firstOcc_le {r d : ℕ} (u : Fin (r + d) → Fin r) (hu : Function.Surjective u)
-    (a : Fin r) (i : Fin (r + d)) (hi : u i = a) : firstOcc u hu a ≤ i :=
-  Finset.min'_le _ _ (by simp [hi])
-
-lemma firstOcc_inj {r d : ℕ} (u : Fin (r + d) → Fin r) (hu : Function.Surjective u) :
-    Function.Injective (firstOcc u hu) := by
-  intro a b h
-  rw [← firstOcc_spec u hu a, ← firstOcc_spec u hu b, h]
-
-lemma planar_sort {r d : ℕ} (u : Fin (r + d) → Fin r) (hu : Function.Surjective u)
-    (σ : Equiv.Perm (Fin r)) (hp : Planar (σ ∘ u)) :
-    σ.symm = Tuple.sort (firstOcc u hu) := by
-  obtain ⟨first, hmono, h1, h2⟩ := hp
-  have key : ∀ b, first b = firstOcc u hu (σ.symm b) := by
-    intro b
-    have hb : u (first b) = σ.symm b := by
-      rw [Equiv.eq_symm_apply]; exact h1 b
-    apply le_antisymm
-    · apply h2
-      simp [firstOcc_spec]
-    · exact firstOcc_le u hu _ _ hb
-  have hsm : StrictMono (firstOcc u hu ∘ σ.symm) := by
-    intro i j hij
-    have := hmono hij
-    simpa [key] using this
-  rw [Tuple.eq_sort_iff]
-  refine ⟨hsm.monotone, fun i j hij heq => ?_⟩
-  exact absurd heq (ne_of_lt (hsm hij))
-
-theorem solution_main : type_of% @OMA.S_arxiv_2606_26802.main := by
-  intro r d u hu hnd
-  set m := firstOcc u hu with hm
-  refine ⟨(Tuple.sort m).symm, ⟨?_, ?_⟩, ?_⟩
-  · refine ⟨m ∘ Tuple.sort m, ?_, ?_, ?_⟩
-    · exact (Tuple.monotone_sort m).strictMono_of_injective
-        ((firstOcc_inj u hu).comp (Tuple.sort m).injective)
-    · intro b
-      simp [hm, firstOcc_spec]
-    · intro b i hi
-      have : u i = Tuple.sort m b := by
-        rw [Function.comp_apply, Equiv.symm_apply_eq] at hi
-        exact hi
-      exact firstOcc_le u hu _ _ this
-  · intro i j hij h
-    exact hnd i j hij ((Tuple.sort m).symm.injective h)
-  · intro σ ⟨hp, _⟩
-    have h1 := planar_sort u hu σ hp
-    have h2 : σ.symm.symm = (Tuple.sort m).symm := by rw [h1]
-    simpa using h2
-
-end OMA.P_arxiv_2606_26802
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2606_26802.main :=
-  OMA.P_arxiv_2606_26802.solution_main
+theorem OMA.solution : type_of% @OMA.S_arxiv_2606_26802.main := by
+  classical
+  intro r d u hu nd
+  obtain ⟨f, hf, hl⟩ := leastPos u hu
+  let s := Finset.univ.image f
+  have hc : s.card = r := by simp [s, Finset.card_image_of_injective _ (Function.LeftInverse.injective hf)]
+  let g := s.orderEmbOfFin hc
+  have fg (a) : f (u (g a)) = g a := by
+    obtain ⟨x, _, hx⟩ := Finset.mem_image.mp (s.orderEmbOfFin_mem hc a)
+    change f (u (g a)) = g a
+    change f x = g a at hx
+    rw [← hx, hf]
+  have inj : Function.Injective (fun a => u (g a)) := by
+    intro a b h
+    apply g.injective
+    grind
+  let e := Equiv.ofBijective _ ⟨inj, Finite.injective_iff_surjective.mp inj⟩
+  have he (a) : e a = u (g a) := rfl
+  refine ⟨e.symm, ⟨⟨g, g.strictMono, ?_, ?_⟩, ?_⟩, ?_⟩
+  · intro a
+    exact e.symm_apply_apply a
+  · intro a i h
+    have hh : u i = e a := (e.symm_apply_eq.mp h)
+    rw [← fg a]
+    exact hl _ _ hh
+  · intro i j h
+    exact fun q => nd i j h (e.symm.injective q)
+  · rintro p ⟨⟨k, hk, hv, hm⟩, _⟩
+    have eqk (a) : k a = f (u (k a)) := by
+      apply le_antisymm _ (hl _ _ rfl)
+      apply hm
+      simpa [Function.comp_def, hf] using hv a
+    have kg : k = g := Finset.orderEmbOfFin_unique hc (fun a => Finset.mem_image.mpr ⟨_, Finset.mem_univ _, (eqk a).symm⟩) hk
+    subst k
+    ext x
+    have h := hv (e.symm x)
+    change p (e (e.symm x)) = e.symm x at h
+    grind

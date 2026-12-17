@@ -1,16 +1,14 @@
 import OMAStatements.S_mo_427978
-import Mathlib
-open Set in
+
+open Set
+
 theorem OMA.solution : type_of% @OMA.S_mo_427978.main := by
   intro k f c hf hm hc hlo hhi
-  have hex : ∀ i, ∃ a ∈ Icc (0:ℝ) 1, f a = c i := by
-    intro i
-    exact intermediate_value_Icc zero_le_one hf ⟨(hlo i).le, (hhi i).le⟩
-  choose a ha hfa using hex
-  refine ⟨a, fun i => ⟨ha i, hfa i⟩, ?_⟩
-  intro i j hij
-  by_contra hle
-  push Not at hle
-  have h := hm (ha j) (ha i) hle
-  rw [hfa, hfa] at h
-  exact absurd (hc hij) (not_lt.mpr h)
+  have hex (i : Fin k) : c i ∈ f '' Icc (0 : ℝ) 1 :=
+    intermediate_value_Icc zero_le_one hf ⟨(hlo i).le, (hhi i).le⟩
+  choose a ha he using hex
+  refine ⟨a, fun i => ⟨ha i, he i⟩, fun i j hij => ?_⟩
+  by_contra! hn
+  have h := hm (ha j) (ha i) hn
+  rw [he, he] at h
+  exact (not_le_of_gt (hc hij)) h

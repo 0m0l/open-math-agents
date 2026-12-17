@@ -1,14 +1,15 @@
 import OMAStatements.S_mo_381756
-import Mathlib
+
+open OMA.S_mo_381756 Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_381756.main := by
   intro p n c k b hp hk hb
-  haveI := Fact.mk hp
-  simp only [OMA.S_mo_381756.forestChromatic]
-  have h1 : (Polynomial.X - 1 : Polynomial ℤ) = Polynomial.X + Polynomial.C (-1) := by
-    simp [sub_eq_add_neg]
-  rw [Polynomial.coeff_X_pow_mul', if_pos (by omega), show c + (n-k) - c = n - k by omega, h1,
-    Polynomial.coeff_X_add_C_pow, show n - (n-k) = k by omega, Nat.choose_symm hk]
-  rw [← padicValNat_choose hk hb]
-  congr 1
-  simp [Int.natAbs_mul, Int.natAbs_pow]
+  letI : Fact p.Prime := ⟨hp⟩
+  have he : Int.natAbs ((forestChromatic c n).coeff (c + (n-k))) = n.choose k := by
+    unfold forestChromatic
+    rw [add_comm c, coeff_X_pow_mul,
+      show (X - 1 : Polynomial ℤ) = X + C (-1) by simp [sub_eq_add_neg],
+      coeff_X_add_C_pow]
+    simp [hk, Nat.choose_symm hk, Int.natAbs_mul, Int.natAbs_pow]
+  rw [he]
+  exact padicValNat_choose hk hb

@@ -1,81 +1,57 @@
 import OMAReductions.R_mo_193713_R1
-import Mathlib
 
-/-!
-# Proof of MathOverflow 193713 reduction step R1.H1
-
-For every regular bipartite table `A ∈ tables n d` (row and column degrees equal to `d`),
-we evaluate `switchObs (A i) (A k) (fun a => if a = j then 1 else 0)` explicitly as
-`(if j ∈ A i then 1 else 0) - (if j ∈ A k then 1 else 0)`, and sum over `i, k` to
-obtain `scaledDrift A x j = 2 * n * centered d A x j`.
--/
-
-namespace OMA.Mo193713R1H1
-
+namespace BipartiteSwitch
 open OMA.S_mo_193713
 
-private lemma switchObs_indicator {n : ℕ} (S T : Finset (Fin n)) (j : Fin n)
-    (hcard : S.card = T.card) :
-    switchObs S T (fun a => if a = j then 1 else 0) =
-      (if j ∈ S then (1 : ℝ) else 0) - (if j ∈ T then 1 else 0) := by
-  have hdiff : (S \ T).card = (T \ S).card := by
-    have h1 := Finset.card_sdiff_add_card_inter S T
-    have h2 := Finset.card_sdiff_add_card_inter T S
-    rw [Finset.inter_comm] at h2
-    omega
-  by_cases h0 : (S \ T).card = 0
-  · have hST : S \ T = ∅ := Finset.card_eq_zero.mp h0
-    have hTS : T \ S = ∅ := Finset.card_eq_zero.mp (hdiff.symm.trans h0)
-    have heq : S = T :=
-      le_antisymm (Finset.sdiff_eq_empty_iff_subset.mp hST)
-        (Finset.sdiff_eq_empty_iff_subset.mp hTS)
-    subst heq
-    simp [switchObs]
-  · have hpos : ((S \ T).card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr h0
+lemma pair_mean {n : ℕ} (S T : Finset (Fin n)) (h : S.card = T.card) (f : Fin n → ℝ) :
+    switchObs S T f = ∑ a ∈ S, f a - ∑ b ∈ T, f b := by
+  classical
+  have hc := Finset.card_sdiff_eq_card_sdiff_iff.mpr h
+  have hS := Finset.sum_inter_add_sum_sdiff S T f
+  have hT := Finset.sum_inter_add_sum_sdiff T S f
+  rw [Finset.inter_comm T S] at hT
+  by_cases e : (S \ T).card = 0
+  · have a := Finset.card_eq_zero.mp e
+    have b := Finset.card_eq_zero.mp (hc.symm.trans e)
+    simp [a,b] at hS hT
+    simp [switchObs,a,← hS,← hT]
+  · have ne : ((S \ T).card : ℝ) ≠ 0 := by exact_mod_cast e
     unfold switchObs
-    have hsum : (∑ a ∈ S \ T, ∑ b ∈ T \ S,
-        ((if a = j then (1 : ℝ) else 0) - (if b = j then 1 else 0))) =
-        ((S \ T).card : ℝ) *
-          ((if j ∈ S \ T then (1 : ℝ) else 0) - (if j ∈ T \ S then 1 else 0)) := by
-      have h1 : ∀ a : Fin n, (∑ b ∈ T \ S,
-          ((if a = j then (1 : ℝ) else 0) - (if b = j then 1 else 0))) =
-          ((T \ S).card : ℝ) * (if a = j then (1 : ℝ) else 0) -
-            (if j ∈ T \ S then (1 : ℝ) else 0) := by
-        intro a
-        rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, Finset.sum_ite_eq']
-      simp_rw [h1]
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul,
-        Finset.sum_ite_eq', hdiff]
-      split_ifs <;> ring
-    rw [hsum, mul_div_cancel_left₀ _ hpos]
-    by_cases hjS : j ∈ S <;> by_cases hjT : j ∈ T <;> simp [hjS, hjT]
+    simp only [Finset.sum_sub_distrib,Finset.sum_const,nsmul_eq_mul,← hc,← Finset.mul_sum]
+    apply (div_eq_iff ne).mpr
+    rw [← hS,← hT]
+    ring
 
-end OMA.Mo193713R1H1
+lemma aggregate {n : ℕ} (x : Fin n) (g : Fin n → ℝ) :
+    (∑ i, ∑ k, ((if i = x then g i - g k else 0) -
+      (if k = x then g i - g k else 0))) = 2 * n * g x - 2 * (∑ i, g i) := by
+  simp only [Finset.sum_sub_distrib,Finset.sum_ite_irrel,Finset.sum_const_zero,
+    Finset.sum_ite_eq',Finset.mem_univ,if_true,Finset.sum_const,Finset.card_univ,
+    Fintype.card_fin,nsmul_eq_mul]
+  ring
+
+lemma regression {n d : ℕ} (hn : 0 < n) (A : Table n) (h : A ∈ tables n d)
+    (x j : Fin n) :
+    (∑ i, ∑ k, ((if i = x then switchObs (A i) (A k) (fun a => if a = j then 1 else 0) else 0) -
+      (if k = x then switchObs (A i) (A k) (fun a => if a = j then 1 else 0) else 0))) =
+    2 * n * centered d A x j := by
+  classical
+  obtain ⟨row,col⟩ := (Finset.mem_filter.mp h).2
+  have pair (i k : Fin n) : switchObs (A i) (A k) (fun a => if a = j then 1 else 0) =
+      (if j ∈ A i then 1 else (0 : ℝ)) - (if j ∈ A k then 1 else 0) := by
+    rw [pair_mean _ _ ((row i).trans (row k).symm)]
+    simp
+  simp only [pair,aggregate]
+  have degree : (∑ i, if j ∈ A i then (1 : ℝ) else 0) = d := by
+    rw [← col j]
+    simp [Finset.sum_boole]
+  have nonzero : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  rw [degree]
+  unfold centered
+  field_simp
+
+end BipartiteSwitch
 
 theorem OMA.solution : OMA.R_mo_193713_R1.H1 := by
-  intro n d hn A hA x j
-  obtain ⟨hrow, hcol⟩ := (Finset.mem_filter.mp hA).2
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  have hcol_sum : (∑ k : Fin n, (if j ∈ A k then (1 : ℝ) else 0)) = (d : ℝ) := by
-    rw [Finset.sum_boole]
-    exact_mod_cast hcol j
-  unfold OMA.S_mo_193713.scaledDrift OMA.S_mo_193713.centered
-  have hsw : ∀ i k : Fin n,
-      OMA.S_mo_193713.switchObs (A i) (A k) (fun a => if a = j then 1 else 0) =
-        (if j ∈ A i then (1 : ℝ) else 0) - (if j ∈ A k then 1 else 0) :=
-    fun i k => OMA.Mo193713R1H1.switchObs_indicator (A i) (A k) j ((hrow i).trans (hrow k).symm)
-  simp_rw [hsw, Finset.sum_sub_distrib]
-  have hs1 : (∑ i : Fin n, ∑ k : Fin n,
-      if i = x then (if j ∈ A i then (1 : ℝ) else 0) - (if j ∈ A k then 1 else 0) else 0) =
-      (n : ℝ) * (if j ∈ A x then (1 : ℝ) else 0) - (d : ℝ) := by
-    rw [Finset.sum_comm]
-    simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, hcol_sum]
-  have hs2 : (∑ i : Fin n, ∑ k : Fin n,
-      if k = x then (if j ∈ A i then (1 : ℝ) else 0) - (if j ∈ A k then 1 else 0) else 0) =
-      (d : ℝ) - (n : ℝ) * (if j ∈ A x then (1 : ℝ) else 0) := by
-    simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, hcol_sum]
-  rw [hs1, hs2]
-  field_simp [hn0]
-  ring
+  intro n d hn A h x j
+  exact BipartiteSwitch.regression hn A h x j

@@ -1,63 +1,48 @@
 import OMAReductions.R_Erdos782_erdos_782_parts_i_R1
 
-theorem OMA.solution :
-    OMA.R_Erdos782_erdos_782_parts_i_R1.H1 := by
-  rintro ⟨C, hC, hcore⟩
+/-! Proof of H1. -/
+
+private lemma nat_sq_sub_sq {a b : ℕ} (h : b ≤ a) :
+    (a - b) * (a + b) = a ^ 2 - b ^ 2 := by
+  have hb2 : b ^ 2 ≤ a ^ 2 := Nat.pow_le_pow_left h 2
+  zify [h, hb2]
+  ring
+
+theorem OMA.solution : OMA.R_Erdos782_erdos_782_parts_i_R1.H1 := by
+  rintro ⟨C, hC, hr⟩
   refine ⟨C, hC, fun k => ?_⟩
-  by_cases hk : 2 ≤ k
-  · obtain ⟨r, hmono, hdiam⟩ := hcore k hk
-    let gaps : Finset ℕ := (Finset.range (k - 1)).image fun i =>
-      if h : i + 1 < k then
-        (r ⟨i + 1, h⟩ - r ⟨i, by omega⟩) * (r ⟨i + 1, h⟩ + r ⟨i, by omega⟩)
-      else 0
-    have hne : gaps.Nonempty := by
-      refine ⟨_, Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr (by omega), rfl⟩⟩
-    let d : ℕ := gaps.min' hne
-    have hd_mem : d ∈ gaps := Finset.min'_mem gaps hne
-    obtain ⟨j₀, hj₀_mem, hj₀_eq⟩ := Finset.mem_image.mp hd_mem
-    have hj₀ : j₀ + 1 < k := by
-      rw [Finset.mem_range] at hj₀_mem
-      omega
-    have hd_eq : d = (r ⟨j₀ + 1, hj₀⟩ - r ⟨j₀, by omega⟩) * (r ⟨j₀ + 1, hj₀⟩ + r ⟨j₀, by omega⟩) := by
-      simpa [hj₀] using hj₀_eq.symm
-    have hgap_sq : ∀ (i : ℕ) (hi : i + 1 < k),
-        (r ⟨i + 1, hi⟩ - r ⟨i, by omega⟩) * (r ⟨i + 1, hi⟩ + r ⟨i, by omega⟩) =
-        r ⟨i + 1, hi⟩ * r ⟨i + 1, hi⟩ - r ⟨i, by omega⟩ * r ⟨i, by omega⟩ := by
-      intro i hi
-      have hlt : r ⟨i, by omega⟩ < r ⟨i + 1, hi⟩ :=
-        hmono ⟨i, by omega⟩ ⟨i + 1, hi⟩ (by simp [Fin.lt_def])
-      zify [hlt.le, Nat.mul_le_mul hlt.le hlt.le]
-      ring
-    have hd_pos : 0 < d := by
-      rw [hd_eq]
-      have hlt : r ⟨j₀, by omega⟩ < r ⟨j₀ + 1, hj₀⟩ :=
-        hmono ⟨j₀, by omega⟩ ⟨j₀ + 1, hj₀⟩ (by simp [Fin.lt_def])
-      have h1 : 0 < r ⟨j₀ + 1, hj₀⟩ - r ⟨j₀, by omega⟩ := by omega
-      have h2 : 0 < r ⟨j₀ + 1, hj₀⟩ + r ⟨j₀, by omega⟩ := by omega
-      exact Nat.mul_pos h1 h2
-    refine ⟨fun i => if h : i < k then r ⟨i, h⟩ * r ⟨i, h⟩ else 0, d, hd_pos, ?_, ?_⟩
-    · intro i hi
-      simp only [dif_pos hi, Set.mem_setOf_eq]
-      exact ⟨r ⟨i, hi⟩, rfl⟩
-    · intro i hi
-      have hi0 : i < k := by omega
-      simp only [dif_pos hi, dif_pos hi0]
-      have hlt : r ⟨i, hi0⟩ < r ⟨i + 1, hi⟩ :=
-        hmono ⟨i, hi0⟩ ⟨i + 1, hi⟩ (by simp [Fin.lt_def])
-      have hsq_le : r ⟨i, hi0⟩ * r ⟨i, hi0⟩ ≤ r ⟨i + 1, hi⟩ * r ⟨i + 1, hi⟩ :=
-        Nat.mul_le_mul hlt.le hlt.le
-      have hgi_mem : (r ⟨i + 1, hi⟩ - r ⟨i, hi0⟩) * (r ⟨i + 1, hi⟩ + r ⟨i, hi0⟩) ∈ gaps := by
-        refine Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (by omega), ?_⟩
-        simp [hi]
-      have hd_le : d ≤ (r ⟨i + 1, hi⟩ - r ⟨i, hi0⟩) * (r ⟨i + 1, hi⟩ + r ⟨i, hi0⟩) :=
-        Finset.min'_le gaps _ hgi_mem
-      have hgi_le : (r ⟨i + 1, hi⟩ - r ⟨i, hi0⟩) * (r ⟨i + 1, hi⟩ + r ⟨i, hi0⟩) ≤ d + C := by
-        rw [hd_eq]
-        exact hdiam i j₀ hi hj₀
-      rw [hgap_sq i hi] at hd_le hgi_le
-      omega
-  · refine ⟨fun _ => 0, 1, Nat.one_pos, ?_, ?_⟩
-    · intro i _
-      exact ⟨0, by norm_num⟩
-    · intro i hi
-      omega
+  by_cases hk : k < 2
+  · refine ⟨fun _ => 0, 1, by omega, fun i _ => ⟨0, by norm_num⟩, fun i hi => by omega⟩
+  have hk2 : 2 ≤ k := by omega
+  obtain ⟨r, hmono, hdiam⟩ := hr k hk2
+  let g : Fin (k - 1) → ℕ := fun i => r ⟨i.1 + 1, by omega⟩ ^ 2 - r ⟨i.1, by omega⟩ ^ 2
+  have hne : (Finset.univ : Finset (Fin (k - 1))).Nonempty :=
+    ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
+  obtain ⟨j₀, -, hj₀_min⟩ := Finset.exists_min_image Finset.univ g hne
+  let d := g j₀
+  have hd_pos : 0 < d := by
+    have hlt : r ⟨j₀.1, by omega⟩ < r ⟨j₀.1 + 1, by omega⟩ :=
+      hmono ⟨j₀.1, by omega⟩ ⟨j₀.1 + 1, by omega⟩ (by simp [Fin.lt_def])
+    have hsq : r ⟨j₀.1, by omega⟩ ^ 2 < r ⟨j₀.1 + 1, by omega⟩ ^ 2 :=
+      Nat.pow_lt_pow_left hlt (by omega)
+    show 0 < r ⟨j₀.1 + 1, by omega⟩ ^ 2 - r ⟨j₀.1, by omega⟩ ^ 2
+    omega
+  refine ⟨fun i => if hi : i < k then r ⟨i, hi⟩ ^ 2 else 0, d, hd_pos, ?_, ?_⟩
+  · intro i hi
+    simp only [hi, dite_true, Set.mem_ofPred_eq]
+    exact ⟨r ⟨i, hi⟩, by ring⟩
+  · intro i hi
+    have hi0 : i < k := by omega
+    simp only [hi0, hi, dite_true]
+    have hri : r ⟨i, hi0⟩ < r ⟨i + 1, hi⟩ :=
+      hmono ⟨i, hi0⟩ ⟨i + 1, hi⟩ (by simp [Fin.lt_def])
+    have hrj : r ⟨j₀.1, by omega⟩ < r ⟨j₀.1 + 1, by omega⟩ :=
+      hmono ⟨j₀.1, by omega⟩ ⟨j₀.1 + 1, by omega⟩ (by simp [Fin.lt_def])
+    have hri2 : r ⟨i, hi0⟩ ^ 2 ≤ r ⟨i + 1, hi⟩ ^ 2 :=
+      Nat.pow_le_pow_left (le_of_lt hri) 2
+    have hlo : d ≤ g ⟨i, by omega⟩ := hj₀_min ⟨i, by omega⟩ (Finset.mem_univ _)
+    have hhi_fac := hdiam i j₀.1 hi (by omega)
+    rw [nat_sq_sub_sq (le_of_lt hri), nat_sq_sub_sq (le_of_lt hrj)] at hhi_fac
+    have hg_eq : g ⟨i, by omega⟩ = r ⟨i + 1, hi⟩ ^ 2 - r ⟨i, hi0⟩ ^ 2 := rfl
+    have hd_eq : d = r ⟨j₀.1 + 1, by omega⟩ ^ 2 - r ⟨j₀.1, by omega⟩ ^ 2 := rfl
+    omega

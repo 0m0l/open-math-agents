@@ -1,182 +1,128 @@
 import OMAReductions.R_Erdos101_erdos_101_R8_H2_R3_H3_R2
+import Mathlib
 
-/-!
-# Proof of Erdos101.erdos_101.R8.H2.R3.H3.R2.H1
+/-! We formalize the random four-coloring argument described in @zazesty's
+reduction. Of all colorings, exactly 4! / 4^4 are rainbow on a fixed four-point
+set. Counting pairs of a coloring and a rainbow incidence proves the bound. -/
 
-Random 4-coloring averaging over `c : {p // p ∈ P} → Fin 4`: each 4-point fiber
-is rainbow with probability `24 / 256 = 3 / 32`, so some 4-partition `(P0, P1, P2, P3)`
-of `P` preserves at least `(3 / 32) * U.card` rainbow fibers.
--/
-
+namespace FourColorIncidences
+open scoped Classical Finset
 open EuclideanGeometry
-open scoped Classical
 
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R8_H2_R3_H3_R2.H1 := by
-  intro P U hU4
-  let Col := {p // p ∈ P} → Fin 4
-  let part (c : Col) (i : Fin 4) : Finset ℝ² :=
-    P.filter (fun p => ∃ h : p ∈ P, c ⟨p, h⟩ = i)
-  let good (c : Col) (u : ℝ²) : Prop :=
-    ∀ i : Fin 4, ((part c i).filter (fun p => p 0 * u 0 + p 1 * u 1 = 1)).card = 1
-  -- For each u ∈ U, exactly 24 * 4^(P.card - 4) colorings make u good.
-  have hcount_u : ∀ u ∈ U, 24 * 4 ^ (P.card - 4) ≤ (Finset.univ.filter (fun c : Col => good c u)).card := by
-    intro u hu
-    let Fu : Finset ℝ² := P.filter (fun p => p 0 * u 0 + p 1 * u 1 = 1)
-    have hFu_card : Fu.card = 4 := hU4 u hu
-    have hFu_sub : Fu ⊆ P := Finset.filter_subset _ P
-    -- Obtain the 4 distinct elements of Fu.
-    obtain ⟨p0, hp0, hcard3⟩ : ∃ p0 ∈ Fu, (Fu.erase p0).card = 3 := by
-      obtain ⟨p0, hp0⟩ := Finset.card_pos.mp (by omega : 0 < Fu.card)
-      exact ⟨p0, hp0, by rw [Finset.card_erase_of_mem hp0, hFu_card]⟩
-    obtain ⟨p1, p2, p3, h12, h13, h23, herase⟩ := Finset.card_eq_three.mp hcard3
-    have hp1_er : p1 ∈ Fu.erase p0 := by rw [herase]; simp
-    have hp2_er : p2 ∈ Fu.erase p0 := by rw [herase]; simp
-    have hp3_er : p3 ∈ Fu.erase p0 := by rw [herase]; simp
-    have h01 : p0 ≠ p1 := (Finset.mem_erase.mp hp1_er).1.symm
-    have h02 : p0 ≠ p2 := (Finset.mem_erase.mp hp2_er).1.symm
-    have h03 : p0 ≠ p3 := (Finset.mem_erase.mp hp3_er).1.symm
-    have hp1 : p1 ∈ Fu := (Finset.mem_erase.mp hp1_er).2
-    have hp2 : p2 ∈ Fu := (Finset.mem_erase.mp hp2_er).2
-    have hp3 : p3 ∈ Fu := (Finset.mem_erase.mp hp3_er).2
-    have hFu_eq : Fu = {p0, p1, p2, p3} := by
-      rw [← Finset.insert_erase hp0, herase]
-    -- Map (σ : Equiv.Perm (Fin 4), rest : {p // p ∈ P \ Fu} → Fin 4) injectively into good colorings.
-    let emb : Equiv.Perm (Fin 4) × ({p // p ∈ P \ Fu} → Fin 4) → Col := fun ⟨σ, rest⟩ x =>
-      if h0 : x.1 = p0 then σ 0
-      else if h1 : x.1 = p1 then σ 1
-      else if h2 : x.1 = p2 then σ 2
-      else if h3 : x.1 = p3 then σ 3
-      else rest ⟨x.1, Finset.mem_sdiff.mpr ⟨x.2, by
-        rw [hFu_eq]; simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨h0, h1, h2, h3⟩⟩⟩
-    have hemb_inj : Function.Injective emb := by
-      rintro ⟨σ1, r1⟩ ⟨σ2, r2⟩ hEq
-      have hσ : σ1 = σ2 := by
-        apply Equiv.ext
-        intro i
-        fin_cases i
-        · have := congrFun hEq ⟨p0, hFu_sub hp0⟩; simpa [emb] using this
-        · have := congrFun hEq ⟨p1, hFu_sub hp1⟩; simpa [emb, h01.symm] using this
-        · have := congrFun hEq ⟨p2, hFu_sub hp2⟩; simpa [emb, h02.symm, h12.symm] using this
-        · have := congrFun hEq ⟨p3, hFu_sub hp3⟩; simpa [emb, h03.symm, h13.symm, h23.symm] using this
-      have hr : r1 = r2 := by
-        funext x
-        have hxP : x.1 ∈ P := (Finset.mem_sdiff.mp x.2).1
-        have hxNot : x.1 ∉ ({p0, p1, p2, p3} : Finset ℝ²) := hFu_eq ▸ (Finset.mem_sdiff.mp x.2).2
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hxNot
-        have := congrFun hEq ⟨x.1, hxP⟩
-        simpa [emb, hxNot.1, hxNot.2.1, hxNot.2.2.1, hxNot.2.2.2] using this
-      exact Prod.ext hσ hr
-    have hemb_good : ∀ z : Equiv.Perm (Fin 4) × ({p // p ∈ P \ Fu} → Fin 4), good (emb z) u := by
-      rintro ⟨σ, rest⟩ i
-      have hfilt : (part (emb (σ, rest)) i).filter (fun p => p 0 * u 0 + p 1 * u 1 = 1) =
-          Fu.filter (fun p => ∃ h : p ∈ P, emb (σ, rest) ⟨p, h⟩ = i) := by
-        ext p; simp only [part, Fu, Finset.mem_filter]; tauto
-      rw [hfilt]
-      let p_hit : ℝ² := match σ.symm i with | 0 => p0 | 1 => p1 | 2 => p2 | 3 => p3
-      have hsingle : Fu.filter (fun p => ∃ h : p ∈ P, emb (σ, rest) ⟨p, h⟩ = i) = {p_hit} := by
-        ext p
-        simp only [Finset.mem_filter, Finset.mem_singleton]
-        constructor
-        · rintro ⟨hpFu, hpP, hcol⟩
-          rw [hFu_eq] at hpFu
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hpFu
-          rcases hpFu with rfl | rfl | rfl | rfl
-          · have : σ 0 = i := by simpa [emb] using hcol
-            have hsym : σ.symm i = 0 := by rw [← this, Equiv.symm_apply_apply]
-            simp [p_hit, hsym]
-          · have : σ 1 = i := by simpa [emb, h01.symm] using hcol
-            have hsym : σ.symm i = 1 := by rw [← this, Equiv.symm_apply_apply]
-            simp [p_hit, hsym]
-          · have : σ 2 = i := by simpa [emb, h02.symm, h12.symm] using hcol
-            have hsym : σ.symm i = 2 := by rw [← this, Equiv.symm_apply_apply]
-            simp [p_hit, hsym]
-          · have : σ 3 = i := by simpa [emb, h03.symm, h13.symm, h23.symm] using hcol
-            have hsym : σ.symm i = 3 := by rw [← this, Equiv.symm_apply_apply]
-            simp [p_hit, hsym]
-        · rintro rfl
-          dsimp only [p_hit]
-          generalize h : σ.symm i = j
-          have hi : σ j = i := by rw [← h, Equiv.apply_symm_apply]
-          fin_cases j
-          · exact ⟨hp0, hFu_sub hp0, by simpa [emb] using hi⟩
-          · exact ⟨hp1, hFu_sub hp1, by simpa [emb, h01.symm] using hi⟩
-          · exact ⟨hp2, hFu_sub hp2, by simpa [emb, h02.symm, h12.symm] using hi⟩
-          · exact ⟨hp3, hFu_sub hp3, by simpa [emb, h03.symm, h13.symm, h23.symm] using hi⟩
-      rw [hsingle, Finset.card_singleton]
-    have hcard_dom : Fintype.card (Equiv.Perm (Fin 4) × ({p // p ∈ P \ Fu} → Fin 4)) =
-        24 * 4 ^ (P.card - 4) := by
-      rw [Fintype.card_prod, Fintype.card_perm, Fintype.card_fin, Fintype.card_fun,
-        Fintype.card_fin, Fintype.card_coe, Finset.card_sdiff_of_subset hFu_sub, hFu_card]
-      rfl
-    rw [← hcard_dom, ← Finset.card_univ]
-    have hsub : (Finset.univ : Finset (Equiv.Perm (Fin 4) × ({p // p ∈ P \ Fu} → Fin 4))).image emb ⊆
-        Finset.univ.filter (fun c : Col => good c u) := by
-      intro c hc
-      rcases Finset.mem_image.mp hc with ⟨z, _, rfl⟩
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hemb_good z⟩
-    rw [← Finset.card_image_of_injective _ hemb_inj]
-    exact Finset.card_le_card hsub
-  -- Double count over c : Col and u ∈ U.
-  have hdouble : ∑ c : Col, (U.filter (fun u => good c u)).card =
-      ∑ u ∈ U, (Finset.univ.filter (fun c : Col => good c u)).card := by
-    simp_rw [Finset.card_filter]
+private def Rainbow {α : Type*} (q : α → Prop) (c : α → Fin 4) : Prop :=
+  Function.Bijective (fun x : Subtype q => c x.val)
+
+private noncomputable def joinColor {α : Type*} (q : α → Prop)
+    (e : Subtype q ≃ Fin 4) (f : {x // ¬ q x} → Fin 4) (x : α) : Fin 4 :=
+  if h : q x then e ⟨x, h⟩ else f ⟨x, h⟩
+
+private noncomputable def rainbowEquiv {α : Type*} (q : α → Prop) :
+    {c : α → Fin 4 // Rainbow q c} ≃ ((Subtype q ≃ Fin 4) × ({x // ¬ q x} → Fin 4)) where
+  toFun c := (Equiv.ofBijective _ c.property, fun x => c.val x.val)
+  invFun v := ⟨joinColor q v.1 v.2, by
+    change Function.Bijective (fun x : Subtype q => joinColor q v.1 v.2 x.val)
+    have he : (fun x : Subtype q => joinColor q v.1 v.2 x.val) = v.1 := by
+      funext x
+      simp [joinColor, x.property]
+    rw [he]
+    exact v.1.bijective⟩
+  left_inv c := by
+    apply Subtype.ext
+    funext x
+    by_cases h : q x <;> simp [joinColor, h] <;> rfl
+  right_inv v := by
+    apply Prod.ext
+    · apply Equiv.ext
+      intro x
+      simp [joinColor, x.property, Equiv.ofBijective_apply]
+    · funext x
+      simp [joinColor, x.property]
+
+private theorem rainbowCount {α : Type*} [Fintype α] (q : α → Prop)
+    (hq : Fintype.card (Subtype q) = 4) :
+    32 * (Finset.univ.filter (Rainbow q)).card = 3 * Fintype.card (α → Fin 4) := by
+  classical
+  have le4 : 4 ≤ Fintype.card α := hq ▸ Fintype.card_subtype_le q
+  have hp : (4 : ℕ) ^ Fintype.card α = 4 ^ (Fintype.card α - 4) * 4 ^ 4 := by
+    rw [← pow_add, Nat.sub_add_cancel le4]
+  let e : Subtype q ≃ Fin 4 := Fintype.equivFinOfCardEq hq
+  rw [← Fintype.card_subtype, Fintype.card_congr (rainbowEquiv q), Fintype.card_prod,
+    Fintype.card_equiv e, Fintype.card_fun, Fintype.card_fun,
+    Fintype.card_subtype_compl, hq, Fintype.card_fin, hp]
+  norm_num [Nat.factorial]
+  ring
+
+private theorem averageColor {α β : Type*} [Fintype α] (U : Finset β)
+    (q : β → α → Prop) (h4 : ∀ u ∈ U, Fintype.card (Subtype (q u)) = 4) :
+    ∃ c : α → Fin 4, 3 * U.card ≤ 32 * (U.filter (fun u => Rainbow (q u) c)).card := by
+  classical
+  let total (c : α → Fin 4) := (U.filter (fun u => Rainbow (q u) c)).card
+  let freq (u : β) := (Finset.univ.filter (Rainbow (q u))).card
+  have swap : (∑ c, total c) = ∑ u ∈ U, freq u := by
+    simp only [total, freq, Finset.card_eq_sum_ones, Finset.sum_filter]
     exact Finset.sum_comm
-  by_cases hU0 : U.card = 0
-  · refine ⟨∅, ∅, ∅, ∅, ∅, Finset.empty_subset _, Finset.empty_subset _, Finset.empty_subset _,
-      Finset.empty_subset _, Finset.empty_subset _,
-      Finset.disjoint_empty_left _, Finset.disjoint_empty_left _, Finset.disjoint_empty_left _,
-      Finset.disjoint_empty_left _, Finset.disjoint_empty_left _, Finset.disjoint_empty_left _,
-      by simp [hU0], fun _ h => absurd h (Finset.notMem_empty _)⟩
-  have hP4 : 4 ≤ P.card := by
-    obtain ⟨u0, hu0⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero hU0)
-    have hle := Finset.card_filter_le P (fun p => p 0 * u0 0 + p 1 * u0 1 = 1)
-    rw [hU4 u0 hu0] at hle
-    exact hle
-  have hsum_ge : U.card * (24 * 4 ^ (P.card - 4)) ≤ ∑ c : Col, (U.filter (fun u => good c u)).card := by
-    rw [hdouble]
-    calc U.card * (24 * 4 ^ (P.card - 4)) = ∑ _u ∈ U, (24 * 4 ^ (P.card - 4)) := by
-          rw [Finset.sum_const, smul_eq_mul]
-      _ ≤ ∑ u ∈ U, (Finset.univ.filter (fun c : Col => good c u)).card :=
-          Finset.sum_le_sum hcount_u
-  have hCol_card : (Finset.univ : Finset Col).card = 4 ^ P.card := by
-    rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe]
-  have hex_c : ∃ c : Col, (3 : ℝ) / 32 * (U.card : ℝ) ≤ ((U.filter (fun u => good c u)).card : ℝ) := by
-    by_contra hall
-    push Not at hall
-    have hCol_ne : (Finset.univ : Finset Col).Nonempty := ⟨fun _ => 0, Finset.mem_univ _⟩
-    have hstrict : ∑ c : Col, ((U.filter (fun u => good c u)).card : ℝ) <
-        ∑ _c : Col, ((3 : ℝ) / 32 * (U.card : ℝ)) :=
-      Finset.sum_lt_sum_of_nonempty hCol_ne (fun c _ => hall c)
-    rw [Finset.sum_const, hCol_card, nsmul_eq_mul] at hstrict
-    have hsumR : (U.card : ℝ) * (24 * (4 : ℝ) ^ (P.card - 4)) ≤
-        ∑ c : Col, ((U.filter (fun u => good c u)).card : ℝ) := by
-      have hR := Nat.cast_le (α := ℝ).mpr hsum_ge
-      push_cast at hR
-      exact hR
-    have hpow : (4 : ℝ) ^ P.card = 256 * (4 : ℝ) ^ (P.card - 4) := by
-      have hadd : P.card = (P.card - 4) + 4 := by omega
-      conv_lhs => rw [hadd, pow_add]
-      norm_num
-      ring
-    have heq : (4 : ℝ) ^ P.card * ((3 : ℝ) / 32 * (U.card : ℝ)) =
-        (U.card : ℝ) * (24 * (4 : ℝ) ^ (P.card - 4)) := by
-      rw [hpow]; ring
-    push_cast at hstrict
-    linarith
-  obtain ⟨c, hc⟩ := hex_c
-  have hdisj_part : ∀ i j : Fin 4, i ≠ j → Disjoint (part c i) (part c j) := by
-    intro i j hij
-    rw [Finset.disjoint_left]
-    intro p hpi hpj
-    rcases (Finset.mem_filter.mp hpi).2 with ⟨h1, hc1⟩
-    rcases (Finset.mem_filter.mp hpj).2 with ⟨h2, hc2⟩
-    exact hij (hc1.symm.trans hc2)
-  refine ⟨part c 0, part c 1, part c 2, part c 3, U.filter (fun u => good c u),
-    Finset.filter_subset _ P, Finset.filter_subset _ P, Finset.filter_subset _ P,
-    Finset.filter_subset _ P, Finset.filter_subset _ U,
-    hdisj_part 0 1 (by decide), hdisj_part 0 2 (by decide), hdisj_part 0 3 (by decide),
-    hdisj_part 1 2 (by decide), hdisj_part 1 3 (by decide), hdisj_part 2 3 (by decide),
-    hc, ?_⟩
-  intro u hu
-  have hgu := (Finset.mem_filter.mp hu).2
-  exact ⟨hgu 0, hgu 1, hgu 2, hgu 3⟩
+  have identity : (∑ c, 32 * total c) = ∑ _c : α → Fin 4, 3 * U.card := by
+    calc
+      (∑ c, 32 * total c) = 32 * ∑ c, total c := by rw [Finset.mul_sum]
+      _ = 32 * ∑ u ∈ U, freq u := by rw [swap]
+      _ = ∑ u ∈ U, 32 * freq u := by rw [Finset.mul_sum]
+      _ = ∑ _u ∈ U, 3 * Fintype.card (α → Fin 4) :=
+        Finset.sum_congr rfl fun u hu => rainbowCount (q u) (h4 u hu)
+      _ = ∑ _c : α → Fin 4, 3 * U.card := by simp [Nat.mul_comm, Nat.mul_assoc]
+  by_contra! h
+  have strict : (∑ c, 32 * total c) < ∑ _c : α → Fin 4, 3 * U.card :=
+    Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun c _ => h c
+  rw [identity] at strict
+  exact (lt_irrefl _ strict)
+
+theorem extraction : OMA.R_Erdos101_erdos_101_R8_H2_R3_H3_R2.H1 := by
+  classical
+  intro P U hU
+  let inc (u p : ℝ²) : Prop := p 0 * u 0 + p 1 * u 1 = 1
+  let q (u : ℝ²) (x : P) := inc u x.val
+  have h4 (u : ℝ²) (hu : u ∈ U) : Fintype.card (Subtype (q u)) = 4 := by
+    let e : Subtype (q u) ≃ ↥(P.filter (inc u)) := {
+      toFun := fun x => ⟨x.val.val, Finset.mem_filter.mpr ⟨x.val.property, x.property⟩⟩
+      invFun := fun x => ⟨⟨x.val, (Finset.mem_filter.mp x.property).1⟩,
+        (Finset.mem_filter.mp x.property).2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+    exact (Fintype.card_congr e).trans ((Fintype.card_coe _).trans (hU u hu))
+  obtain ⟨c, hc⟩ := averageColor U q h4
+  let paint (p : ℝ²) : Fin 4 := if h : p ∈ P then c ⟨p,h⟩ else 0
+  let part (j : Fin 4) := P.filter (fun p => paint p = j)
+  let good := U.filter (fun u => Rainbow (q u) c)
+  have sub (j : Fin 4) : part j ⊆ P := Finset.filter_subset _ _
+  have dj {a b : Fin 4} (hab : a ≠ b) : Disjoint (part a) (part b) := by
+    apply Finset.disjoint_left.mpr
+    intro x hxa hxb
+    exact hab ((Finset.mem_filter.mp hxa).2.symm.trans (Finset.mem_filter.mp hxb).2)
+  have one (u : ℝ²) (hu : u ∈ good) (j : Fin 4) : ((part j).filter (inc u)).card = 1 := by
+    have hb : Rainbow (q u) c := (Finset.mem_filter.mp hu).2
+    obtain ⟨x, hx⟩ := hb.2 j
+    apply Finset.card_eq_one.mpr
+    refine ⟨x.val.val, ?_⟩
+    ext p
+    constructor
+    · intro hp
+      obtain ⟨hpart, hq⟩ := Finset.mem_filter.mp hp
+      obtain ⟨hpP, hpcol⟩ := Finset.mem_filter.mp hpart
+      let y : Subtype (q u) := ⟨⟨p, hpP⟩, hq⟩
+      have hy : c y.val = j := by simpa [paint, y, hpP] using hpcol
+      exact Finset.mem_singleton.mpr (congrArg (fun z : Subtype (q u) => z.val.val)
+        (hb.1 (show c y.val = c x.val from hy.trans hx.symm)))
+    · intro hp
+      have he := Finset.mem_singleton.mp hp
+      subst p
+      exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨x.val.property,
+        by simpa [paint, x.val.property] using hx⟩, x.property⟩
+  have hr : (3 : ℝ) * U.card ≤ 32 * good.card := by exact_mod_cast hc
+  refine ⟨part 0, part 1, part 2, part 3, good, sub _, sub _, sub _, sub _,
+    Finset.filter_subset _ _, dj (by decide), dj (by decide), dj (by decide), dj (by decide),
+    dj (by decide), dj (by decide), by linarith, ?_⟩
+  exact fun u hu => ⟨one u hu 0, one u hu 1, one u hu 2, one u hu 3⟩
+
+end FourColorIncidences
+
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R8_H2_R3_H3_R2.H1 :=
+  FourColorIncidences.extraction

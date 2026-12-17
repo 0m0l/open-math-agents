@@ -1,175 +1,137 @@
 import OMAStatements.S_mo_387378
 import Mathlib
 
-/-! The quotient `V/W` is identified with `Wᗮ` through the orthogonal projection; since `Q`
-maps `W` into the next `W`, projecting after `Q` kills the `W`-part, which gives the chain
-map property and `d ∘ d = 0`; the adjoint of the compressed differential is `Q†` because
-`Q† y ⊥ W`; and finite-dimensional Hodge theory gives the unique harmonic representative. -/
+namespace OMA.S_mo_387378.Aux
 
-namespace OMA.X387378
+open OMA.S_mo_387378
 
-open Submodule
-
-section gen
+theorem hodge_aux {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    [FiniteDimensional ℂ E]
+    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+    [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
+    (d : F →ₗ[ℂ] G) (p : E →ₗ[ℂ] F) (hdp : d ∘ₗ p = 0) (x : F) (hx : d x = 0) :
+    ∃! y : F, (d.adjoint ∘ₗ d + p ∘ₗ p.adjoint) y = 0 ∧ x - y ∈ LinearMap.range p := by
+  have key : ∀ y : F, (d.adjoint ∘ₗ d + p ∘ₗ p.adjoint) y = 0 → p.adjoint y = 0 := by
+    intro y h
+    have h1 : inner ℂ ((d.adjoint ∘ₗ d + p ∘ₗ p.adjoint) y) y = 0 := by
+      rw [h, inner_zero_left]
+    rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, inner_add_left,
+      LinearMap.adjoint_inner_left d y (d y),
+      ← LinearMap.adjoint_inner_right p (p.adjoint y) y] at h1
+    have h2 : ‖d y‖ ^ 2 + ‖p.adjoint y‖ ^ 2 = 0 := by
+      have h := congrArg RCLike.re h1
+      rw [map_add, inner_self_eq_norm_sq, inner_self_eq_norm_sq, map_zero] at h
+      exact h
+    have h3 : ‖p.adjoint y‖ ^ 2 = 0 := by
+      nlinarith [sq_nonneg ‖d y‖, sq_nonneg ‖p.adjoint y‖]
+    simpa using h3
+  have hpd : ∀ e : E, d (p e) = 0 := fun e => by
+    have := LinearMap.congr_fun hdp e
+    simpa using this
+  obtain ⟨z, hz, y, hy, hxy⟩ := (LinearMap.range p).exists_add_mem_mem_orthogonal x
+  obtain ⟨e, rfl⟩ := LinearMap.mem_range.mp hz
+  have hpy : p.adjoint y = 0 := by
+    apply (inner_self_eq_zero (𝕜 := ℂ)).mp
+    rw [LinearMap.adjoint_inner_left]
+    exact Submodule.inner_left_of_mem_orthogonal (LinearMap.mem_range_self p _) hy
+  have hdy : d y = 0 := by
+    have : y = x - p e := by rw [hxy]; abel
+    rw [this, map_sub, hx, hpd, sub_zero]
+  refine ⟨y, ⟨?_, ?_⟩, ?_⟩
+  · simp [hpy, hdy]
+  · rw [hxy]
+    simp
+  · rintro y' ⟨h1, h2⟩
+    have hpy' := key y' h1
+    obtain ⟨e', he'⟩ := LinearMap.mem_range.mp h2
+    have hsub : y' - y = p (e - e') := by
+      rw [map_sub, he', hxy]; abel
+    rw [← sub_eq_zero]
+    apply (inner_self_eq_zero (𝕜 := ℂ)).mp
+    nth_rewrite 2 [hsub]
+    rw [← LinearMap.adjoint_inner_left, map_sub, hpy, hpy', sub_zero, inner_zero_left]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
 
-theorem subP (W : Submodule ℂ E) (x : E) : x - ((Wᗮ.orthogonalProjectionOnto x : Wᗮ) : E) ∈ W := by
-  have h := Wᗮ.sub_starProjection_mem_orthogonal x
+theorem sub_proj_mem (W : Submodule ℂ E) (v : E) :
+    v - (Wᗮ.orthogonalProjectionOnto v : E) ∈ W := by
+  have h := Submodule.sub_starProjection_mem_orthogonal (K := Wᗮ) v
   rw [Submodule.orthogonal_orthogonal] at h
-  simpa [Submodule.coe_orthogonalProjectionOnto_apply] using h
+  exact h
 
-theorem killP (W : Submodule ℂ E) {w : E} (hw : w ∈ W) : Wᗮ.orthogonalProjectionOnto w = 0 :=
-  Submodule.orthogonalProjectionOnto_eq_zero_iff.mpr (Submodule.le_orthogonal_orthogonal W hw)
-
-theorem eqP (W W' : Submodule ℂ E) {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-    [FiniteDimensional ℂ F] (Q : E →ₗ[ℂ] F) (W2 : Submodule ℂ F) (hW : ∀ w ∈ W, Q w ∈ W2)
-    (u v : E) (huv : u - v ∈ W) :
-    W2ᗮ.orthogonalProjectionOnto (Q u) = W2ᗮ.orthogonalProjectionOnto (Q v) := by
-  have : W2ᗮ.orthogonalProjectionOnto (Q (u - v)) = 0 := killP W2 (hW _ huv)
-  rw [map_sub, map_sub, sub_eq_zero] at this
-  exact this
-
-end gen
-
-section hodge
-
-variable {A H B : Type*} [NormedAddCommGroup A] [InnerProductSpace ℂ A] [FiniteDimensional ℂ A]
-  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
-  [NormedAddCommGroup B] [InnerProductSpace ℂ B] [FiniteDimensional ℂ B]
-
-theorem harm_iff (p : A →ₗ[ℂ] H) (d : H →ₗ[ℂ] B) (y : H) :
-    ((d.adjoint ∘ₗ d) + (p ∘ₗ p.adjoint)) y = 0 ↔ d y = 0 ∧ p.adjoint y = 0 := by
-  constructor
-  · intro h
-    have h1 : inner ℂ (((d.adjoint ∘ₗ d) + (p ∘ₗ p.adjoint)) y) y = 0 := by rw [h, inner_zero_left]
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, inner_add_left,
-      LinearMap.adjoint_inner_left] at h1
-    have h2 : inner ℂ (p (p.adjoint y)) y = inner ℂ (p.adjoint y) (p.adjoint y) := by
-      rw [← LinearMap.adjoint_inner_right p (p.adjoint y) y]
-    rw [h2] at h1
-    have h3 : ‖d y‖ ^ 2 + ‖p.adjoint y‖ ^ 2 = 0 := by
-      have := congrArg (RCLike.re : ℂ → ℝ) h1
-      rwa [map_add, inner_self_eq_norm_sq, inner_self_eq_norm_sq, map_zero] at this
-    have a1 := sq_nonneg ‖d y‖
-    have a2 := sq_nonneg ‖p.adjoint y‖
+noncomputable def phi (W : Submodule ℂ E) : (E ⧸ W) ≃ₗ[ℂ] Wᗮ :=
+  LinearEquiv.ofBijective (W.liftQ (Wᗮ.orthogonalProjectionOnto.toLinearMap) (by
+    intro w hw
+    rw [LinearMap.mem_ker]
+    exact Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero hw)) (by
     constructor
-    · have : ‖d y‖ ^ 2 = 0 := by linarith
-      simpa using this
-    · have : ‖p.adjoint y‖ ^ 2 = 0 := by linarith
-      simpa using this
-  · rintro ⟨h1, h2⟩
-    simp [h1, h2]
+    · rw [← LinearMap.ker_eq_bot]
+      apply Submodule.ker_liftQ_eq_bot
+      intro v hv
+      rw [LinearMap.mem_ker] at hv
+      have h := sub_proj_mem W v
+      have hv' : Wᗮ.orthogonalProjectionOnto v = 0 := hv
+      rw [hv'] at h
+      simpa using h
+    · rw [← LinearMap.range_eq_top, Submodule.range_liftQ, LinearMap.range_eq_top]
+      intro y
+      exact ⟨y, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self y⟩)
 
-theorem hodge (p : A →ₗ[ℂ] H) (d : H →ₗ[ℂ] B) (hdp : d ∘ₗ p = 0) (x : H) (hx : d x = 0) :
-    ∃! y : H, (d y = 0 ∧ p.adjoint y = 0) ∧ x - y ∈ LinearMap.range p := by
-  set R := LinearMap.range p
-  have orth : ∀ y : H, y ∈ Rᗮ ↔ p.adjoint y = 0 := by
-    intro y
-    rw [Submodule.mem_orthogonal]
-    constructor
-    · intro h
-      apply ext_inner_right ℂ
-      intro a
-      rw [inner_zero_left, ← inner_conj_symm, LinearMap.adjoint_inner_right, h _ ⟨a, rfl⟩]
-      simp
-    · rintro h u ⟨a, rfl⟩
-      rw [← LinearMap.adjoint_inner_right, h, inner_zero_right]
-  have dR : ∀ r ∈ R, d r = 0 := by
-    rintro r ⟨a, rfl⟩
-    have := congrArg (fun f => f a) hdp
-    simpa using this
-  refine ⟨x - (R.orthogonalProjectionOnto x : H), ⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
-  · rw [map_sub, hx, dR _ (R.orthogonalProjectionOnto x).2, sub_zero]
-  · rw [← orth]
-    simpa [Submodule.coe_orthogonalProjectionOnto_apply] using R.sub_starProjection_mem_orthogonal x
-  · simp
-  · rintro y ⟨⟨_, hy⟩, hxy⟩
-    have hmem : y - (x - (R.orthogonalProjectionOnto x : H)) ∈ R := by
-      have : y - (x - (R.orthogonalProjectionOnto x : H)) =
-          (R.orthogonalProjectionOnto x : H) - (x - y) := by abel
-      rw [this]
-      exact R.sub_mem (R.orthogonalProjectionOnto x).2 hxy
-    have hort : y - (x - (R.orthogonalProjectionOnto x : H)) ∈ Rᗮ := by
-      apply Rᗮ.sub_mem ((orth y).mpr hy)
-      simpa [Submodule.coe_orthogonalProjectionOnto_apply] using R.sub_starProjection_mem_orthogonal x
-    have := (Submodule.mem_orthogonal _ _).mp hort _ hmem
-    rw [inner_self_eq_zero, sub_eq_zero] at this
-    exact this
+theorem phi_mk (W : Submodule ℂ E) (v : E) :
+    phi W (W.mkQ v) = Wᗮ.orthogonalProjectionOnto v := rfl
 
-end hodge
+theorem comp_proj {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    [FiniteDimensional ℂ F] (W : Submodule ℂ E) (W' : Submodule ℂ F) (Q : E →ₗ[ℂ] F)
+    (hW : W ≤ W'.comap Q) (v : E) :
+    W'ᗮ.orthogonalProjectionOnto (Q (Wᗮ.orthogonalProjectionOnto v : E)) =
+      W'ᗮ.orthogonalProjectionOnto (Q v) := by
+  have h := hW (sub_proj_mem W v)
+  rw [Submodule.mem_comap, map_sub] at h
+  have h2 := Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero h
+  rw [map_sub, sub_eq_zero] at h2
+  exact h2.symm
 
-end OMA.X387378
+end OMA.S_mo_387378.Aux
 
-open OMA.X387378 OMA.S_mo_387378 in
+open OMA.S_mo_387378
+
 theorem OMA.solution : type_of% @OMA.S_mo_387378.main := by
   intro V _ _ _ Q W hQ hW
-  have hWm : ∀ i, ∀ w ∈ W i, Q i w ∈ W (i + 1) := fun i w hw => hW i hw
-  have hd : ∀ i (y : (W i)ᗮ), compressedDiff Q W i y =
-      (W (i + 1))ᗮ.orthogonalProjectionOnto (Q i (y : V i)) := fun i y => rfl
-  let φ : ∀ i, (V i ⧸ W i) ≃ₗ[ℂ] (W i)ᗮ := fun i =>
-    Submodule.quotientEquivOfIsCompl (W i) (W i)ᗮ
-      (Submodule.isCompl_orthogonal_of_hasOrthogonalProjection)
-  have hφ : ∀ i x, φ i ((W i).mkQ x) = (W i)ᗮ.orthogonalProjectionOnto x := by
-    intro i x
-    have : (W i).mkQ x = Submodule.Quotient.mk (((W i)ᗮ.orthogonalProjectionOnto x : (W i)ᗮ) : V i) := by
-      rw [Submodule.mkQ_apply, Submodule.Quotient.eq]
-      exact subP (W i) x
-    rw [this]
-    exact Submodule.quotientEquivOfIsCompl_apply_mk_right _ _
-  refine ⟨φ, hφ, ?_, ?_, ?_, ?_⟩
-  · intro i x
-    induction x using Submodule.Quotient.induction_on with
-    | H v =>
-      have e1 : (W i).mapQ (W (i + 1)) (Q i) (hW i) (Submodule.Quotient.mk v) =
-          (W (i + 1)).mkQ (Q i v) := rfl
-      have e2 : (Submodule.Quotient.mk v : V i ⧸ W i) = (W i).mkQ v := rfl
-      rw [e1, hφ, e2, hφ, hd]
-      exact eqP (W i) (W i) (Q i) (W (i + 1)) (hWm i) _ _ (subP (W i) v)
-  · intro i y
-    have hz : (Q i).adjoint (y : V (i + 1)) ∈ (W i)ᗮ := by
-      rw [Submodule.mem_orthogonal]
-      intro u hu
-      rw [LinearMap.adjoint_inner_right]
-      exact (Submodule.mem_orthogonal _ _).mp y.2 _ (hWm i u hu)
-    have : (compressedDiff Q W i).adjoint y = ⟨_, hz⟩ := by
-      apply ext_inner_right ℂ
-      intro v
-      rw [LinearMap.adjoint_inner_left, hd, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left,
-        Submodule.coe_inner, ← LinearMap.adjoint_inner_left]
-    rw [this]
-  · intro i
+  have h4 : ∀ i, compressedDiff Q W i ∘ₗ incomingDiff Q W i = 0 := by
+    intro i
     cases i with
     | zero => exact LinearMap.comp_zero _
     | succ j =>
       show compressedDiff Q W (j + 1) ∘ₗ compressedDiff Q W j = 0
-      ext x
-      simp only [LinearMap.comp_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
-      rw [hd, hd]
-      have := eqP (W (j + 1)) (W (j + 1)) (Q (j + 1)) (W (j + 1 + 1)) (hWm (j + 1)) _ _
-        (subP (W (j + 1)) (Q j (x : V j)))
-      rw [← this]
-      have h0 : Q (j + 1) (Q j (x : V j)) = 0 := by
-        have := congrArg (fun f => f (x : V j)) (hQ j)
-        simpa using this
-      rw [h0, map_zero]
-      rfl
+      apply LinearMap.ext
+      intro x
+      show (W (j + 1 + 1))ᗮ.orthogonalProjectionOnto
+        (Q (j + 1) ((W (j + 1))ᗮ.orthogonalProjectionOnto (Q j (x : V j)) : V (j + 1))) = 0
+      rw [Aux.comp_proj (W (j + 1)) (W (j + 1 + 1)) (Q (j + 1)) (hW (j + 1)) (Q j x)]
+      have h := LinearMap.congr_fun (hQ j) (x : V j)
+      rw [LinearMap.comp_apply] at h
+      rw [h]
+      simp
+  refine ⟨fun i => Aux.phi (W i), ?_, ?_, ?_, h4, ?_⟩
+  · intro i x
+    rfl
+  · intro i x
+    obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective _ x
+    show (W (i + 1))ᗮ.orthogonalProjectionOnto (Q i v) =
+      (W (i + 1))ᗮ.orthogonalProjectionOnto (Q i ((W i)ᗮ.orthogonalProjectionOnto v : V i))
+    exact (Aux.comp_proj (W i) (W (i + 1)) (Q i) (hW i) v).symm
+  · intro i y
+    have hz : (Q i).adjoint (y : V (i + 1)) ∈ (W i)ᗮ := by
+      intro w hw
+      rw [LinearMap.adjoint_inner_right]
+      exact y.2 _ (hW i hw)
+    have h : (compressedDiff Q W i).adjoint y = ⟨_, hz⟩ := by
+      apply ext_inner_right ℂ
+      intro u
+      rw [LinearMap.adjoint_inner_left]
+      show inner ℂ y ((W (i + 1))ᗮ.orthogonalProjectionOnto (Q i (u : V i))) =
+        inner ℂ ((Q i).adjoint (y : V (i + 1))) (u : V i)
+      rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left, LinearMap.adjoint_inner_left]
+    rw [h]
   · intro i x hx
-    have hdp : compressedDiff Q W i ∘ₗ incomingDiff Q W i = 0 := by
-      cases i with
-      | zero => exact LinearMap.comp_zero _
-      | succ j =>
-        show compressedDiff Q W (j + 1) ∘ₗ compressedDiff Q W j = 0
-        ext x
-        simp only [LinearMap.comp_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
-        rw [hd, hd]
-        have := eqP (W (j + 1)) (W (j + 1)) (Q (j + 1)) (W (j + 1 + 1)) (hWm (j + 1)) _ _
-          (subP (W (j + 1)) (Q j (x : V j)))
-        rw [← this]
-        have h0 : Q (j + 1) (Q j (x : V j)) = 0 := by
-          have := congrArg (fun f => f (x : V j)) (hQ j)
-          simpa using this
-        rw [h0, map_zero]
-        rfl
-    obtain ⟨y, hy, huniq⟩ := hodge (incomingDiff Q W i) (compressedDiff Q W i) hdp x hx
-    refine ⟨y, ⟨(harm_iff _ _ y).mpr hy.1, hy.2⟩, fun y' hy' => huniq y' ⟨(harm_iff _ _ y').mp hy'.1, hy'.2⟩⟩
+    exact Aux.hodge_aux (compressedDiff Q W i) (incomingDiff Q W i) (h4 i) x hx
