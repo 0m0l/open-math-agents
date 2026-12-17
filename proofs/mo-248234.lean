@@ -7,15 +7,6 @@ open MvPowerSeries
 
 abbrev PS (n : ℕ) := MvPowerSeries (Fin n) ℂ
 
-private lemma constantCoeff_X_eq_zero {n : ℕ} (i : Fin n) :
-    constantCoeff (X i : PS n) = 0 := by
-  rw [← coeff_zero_eq_constantCoeff_apply]
-  exact coeff_zero_X i
-
-private lemma constantCoeff_smul {n : ℕ} (c : ℂ) (f : PS n) :
-    constantCoeff (c • f) = c * constantCoeff f := by
-  rw [← coeff_zero_eq_constantCoeff_apply, map_smul, smul_eq_mul, coeff_zero_eq_constantCoeff_apply]
-
 private lemma constantCoeff_map_eq_zero {n : ℕ} (σ : PS n ≃ₐ[ℂ] PS n) {f : PS n}
     (hf : constantCoeff f = 0) : constantCoeff (σ f) = 0 := by
   by_contra h
@@ -28,46 +19,26 @@ private lemma constantCoeff_map_eq_zero {n : ℕ} (σ : PS n ≃ₐ[ℂ] PS n) {
   rw [hf] at h0
   exact not_isUnit_zero h0
 
-private lemma eq_zero_of_degree_eq_zero {n : ℕ} {d : Fin n →₀ ℕ} (hd : d.degree = 0) : d = 0 := by
-  ext i
-  have hsum : ∑ j ∈ d.support, d j = 0 := by
-    simpa [Finsupp.degree_apply] using hd
-  by_cases hi : i ∈ d.support
-  · exact Finset.sum_eq_zero_iff.mp hsum i hi
-  · exact Finsupp.notMem_support_iff.mp hi
-
 private lemma one_le_order_of_constantCoeff_eq_zero {n : ℕ} {f : PS n}
-    (hf : constantCoeff f = 0) : ((1 : ℕ) : ℕ∞) ≤ f.order := by
-  apply nat_le_order
-  intro d hd
-  have hd0 : d = 0 := eq_zero_of_degree_eq_zero (Nat.lt_one_iff.mp hd)
-  subst hd0
-  simpa [coeff_zero_eq_constantCoeff_apply] using hf
+    (hf : constantCoeff f = 0) : ((1 : ℕ) : ℕ∞) ≤ f.order :=
+  one_le_order_iff_constCoeff_eq_zero.mpr hf
 
 private lemma order_add_ge {n : ℕ} {k : ℕ} {f g : PS n}
     (hf : (k : ℕ∞) ≤ f.order) (hg : (k : ℕ∞) ≤ g.order) :
-    (k : ℕ∞) ≤ (f + g).order := by
-  apply nat_le_order
-  intro d hd
-  have h1 : coeff d f = 0 := coeff_of_lt_order (lt_of_lt_of_le (Nat.cast_lt.mpr hd) hf)
-  have h2 : coeff d g = 0 := coeff_of_lt_order (lt_of_lt_of_le (Nat.cast_lt.mpr hd) hg)
-  rw [map_add, h1, h2, add_zero]
+    (k : ℕ∞) ≤ (f + g).order :=
+  le_trans (le_min hf hg) min_order_le_add
 
 private lemma order_sub_ge {n : ℕ} {k : ℕ} {f g : PS n}
     (hf : (k : ℕ∞) ≤ f.order) (hg : (k : ℕ∞) ≤ g.order) :
     (k : ℕ∞) ≤ (f - g).order := by
-  apply nat_le_order
-  intro d hd
-  have h1 : coeff d f = 0 := coeff_of_lt_order (lt_of_lt_of_le (Nat.cast_lt.mpr hd) hf)
-  have h2 : coeff d g = 0 := coeff_of_lt_order (lt_of_lt_of_le (Nat.cast_lt.mpr hd) hg)
-  rw [map_sub, h1, h2, sub_zero]
+  rw [sub_eq_add_neg]
+  have h := min_order_le_add (f := f) (g := -g)
+  rw [order_neg] at h
+  exact le_trans (le_min hf hg) h
 
 private lemma order_smul_ge {n : ℕ} {k : ℕ} (c : ℂ) {f : PS n}
-    (hf : (k : ℕ∞) ≤ f.order) : (k : ℕ∞) ≤ (c • f).order := by
-  apply nat_le_order
-  intro d hd
-  have h1 : coeff d f = 0 := coeff_of_lt_order (lt_of_lt_of_le (Nat.cast_lt.mpr hd) hf)
-  rw [map_smul, h1, smul_zero]
+    (hf : (k : ℕ∞) ≤ f.order) : (k : ℕ∞) ≤ (c • f).order :=
+  le_trans hf le_order_smul
 
 private lemma order_sum_ge {n : ℕ} {ι : Type*} {s : Finset ι} {k : ℕ} {f : ι → PS n}
     (hf : ∀ i ∈ s, (k : ℕ∞) ≤ (f i).order) :
@@ -262,7 +233,7 @@ private lemma two_le_order_sub_linLift {n : ℕ} {f : PS n} (hf : constantCoeff 
   rw [map_sub]
   have hlt : d.degree = 0 ∨ d.degree = 1 := by omega
   rcases hlt with h0 | h1
-  · have hd0 : d = 0 := eq_zero_of_degree_eq_zero h0
+  · have hd0 : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
     subst hd0
     rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply, hf,
       constantCoeff_linLift, sub_self]
@@ -292,15 +263,8 @@ private lemma order_F_sub_self_mul {n : ℕ} (F : PS n →ₐ[ℂ] PS n)
     exact le_trans (add_le_add ha hFb) le_order_mul
 
 private lemma order_X_pow_ge {n : ℕ} (i : Fin n) (m : ℕ) :
-    (m : ℕ∞) ≤ ((X i : PS n) ^ m).order := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ]
-    have h1 : ((1 : ℕ) : ℕ∞) ≤ (X i : PS n).order :=
-      one_le_order_of_constantCoeff_eq_zero (constantCoeff_X_eq_zero i)
-    rw [Nat.cast_add]
-    exact le_trans (add_le_add ih h1) le_order_mul
+    (m : ℕ∞) ≤ ((X i : PS n) ^ m).order :=
+  le_order_pow_of_constantCoeff_eq_zero (f := (X i : PS n)) m (constantCoeff_X i)
 
 private lemma order_F_sub_self_X_pow {n : ℕ} (F : PS n →ₐ[ℂ] PS n)
     (hF : ∀ i, constantCoeff (F (X i)) = 0)
@@ -313,7 +277,7 @@ private lemma order_F_sub_self_X_pow {n : ℕ} (F : PS n →ₐ[ℂ] PS n)
   | succ m ih =>
     rw [pow_succ]
     have h1 : ((1 : ℕ) : ℕ∞) ≤ (X i : PS n).order :=
-      one_le_order_of_constantCoeff_eq_zero (constantCoeff_X_eq_zero i)
+      one_le_order_of_constantCoeff_eq_zero (constantCoeff_X i)
     exact order_F_sub_self_mul F hF (order_X_pow_ge i m) h1 ih (hF2 i)
 
 private lemma order_F_sub_self_monomial {n : ℕ} (F : PS n →ₐ[ℂ] PS n)
@@ -457,17 +421,7 @@ private lemma bijective_of_order_sub_X_ge_two {n : ℕ} (F : PS n →ₐ[ℂ] PS
     have hle : ((d + 1 : ℕ) : ℕ∞) ≤ (F f - f).order :=
       order_F_sub_self F hF hF2 (le_of_eq hfin)
     rw [hFf, zero_sub] at hle
-    have hneg : (-f).order = f.order := by
-      apply le_antisymm
-      · apply le_order
-        intro e he
-        have := coeff_of_lt_order (f := -f) he
-        rw [map_neg, neg_eq_zero] at this
-        exact this
-      · apply le_order
-        intro e he
-        rw [map_neg, coeff_of_lt_order he, neg_zero]
-    rw [hneg, ← hfin, Nat.cast_le] at hle
+    rw [order_neg, ← hfin, Nat.cast_le] at hle
     omega
   · intro g
     let h : PS n := fun e => coeff e (invRem F g e.degree)
@@ -590,7 +544,7 @@ private lemma main_proof :
   classical
   intro n σ hσ
   have hσ0 : ∀ i, constantCoeff (σ (X i)) = 0 := fun i =>
-    constantCoeff_map_eq_zero σ (constantCoeff_X_eq_zero i)
+    constantCoeff_map_eq_zero σ (constantCoeff_X i)
   let T : (Fin n → ℂ) →ₗ[ℂ] (Fin n → ℂ) :=
     (linProj n).comp (σ.toLinearMap.comp (linLift n))
   have hT_inv : ∀ v, T (T v) = v := by
@@ -623,7 +577,7 @@ private lemma main_proof :
   have hZ0 : ∀ i, constantCoeff (Z i) = 0 := by
     intro i
     simp only [Z, constantCoeff_smul, map_add, hY0 i, constantCoeff_map_eq_zero σ (hY0 i),
-      mul_zero, add_zero]
+      smul_zero, add_zero]
   have hσZ : ∀ i, σ (Z i) = ε i • Z i := by
     intro i
     have h1 : σ (Z i) = (2 : ℂ)⁻¹ • (σ (Y i) + ε i • Y i) := by
@@ -705,9 +659,9 @@ private lemma main_proof :
     · intro i
       change constantCoeff (ΨU (ΨY (X i))) = 0
       rw [show ΨY (X i) = Y i from substAlgHom_X hY_subst i, hΨU_Y i]
-      exact constantCoeff_X_eq_zero i
+      exact constantCoeff_X i
     · intro i
-      exact constantCoeff_X_eq_zero i
+      exact constantCoeff_X i
     · intro i
       change ΨU (ΨY (X i)) = X i
       rw [show ΨY (X i) = Y i from substAlgHom_X hY_subst i, hΨU_Y i]
@@ -716,9 +670,9 @@ private lemma main_proof :
     · intro i
       change constantCoeff (ΨY (ΨU (X i))) = 0
       rw [show ΨU (X i) = U i from substAlgHom_X hU_subst i, hΨY_U i]
-      exact constantCoeff_X_eq_zero i
+      exact constantCoeff_X i
     · intro i
-      exact constantCoeff_X_eq_zero i
+      exact constantCoeff_X i
     · intro i
       change ΨY (ΨU (X i)) = X i
       rw [show ΨU (X i) = U i from substAlgHom_X hU_subst i, hΨY_U i]
@@ -762,7 +716,7 @@ private lemma main_proof :
       have hres : rescaleAlgHom ε (X i) = ε i • X i := by
         rw [rescaleAlgHom, substAlgHom_X]
         rfl
-      rw [hres, map_smul, substAlgHom_X hZ_subst, constantCoeff_smul, hZ0 i, mul_zero]
+      rw [hres, map_smul, substAlgHom_X hZ_subst, constantCoeff_smul, hZ0 i, smul_zero]
     · intro i
       change σ (Φ (X i)) = Φ (rescaleAlgHom ε (X i))
       have hres : rescaleAlgHom ε (X i) = ε i • X i := by
