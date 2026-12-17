@@ -475,12 +475,26 @@ group_builder_enabled() {
       $expiry =~ ^[1-9][0-9]{9}$ ]] && (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) || return 1
 }
 
+# A worker may time out and unlink its atomic request while the leader
+# fetches. A failed redirection leaves all the previous read variables intact.
+read_build_request() {
+  IFS=$'\t' read -r P H F M PID B64 SRC 2>/dev/null < "$Q/req/$R" &&
+    [[ $P =~ ^[1-9][0-9]*$ && $H =~ ^[0-9a-f]{40}$ && -n $F &&
+       ( $M == new || $M == replace ) && $PID =~ ^[1-9][0-9]*$ &&
+       -n $B64 && -n $SRC && $SRC != *$'\t'* ]] &&
+    kill -0 "$PID" 2>/dev/null
+}
+
 # The original per-request builder also reports individual rule and retry outcomes.
 build_group() {
+  local -A built=()
   INDEX_TIP=""
   : > gm_results
   for R in "${REQS[@]}"; do
-    IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
+    if ! read_build_request || [[ -n ${built[$P@$H]:-} ]]; then
+      printf '%s\tDEFER\t-\n' "$R" >> gm_results
+      continue
+    fi
     B=$($G rev-parse "$H:$F" 2>/dev/null) || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
     if $G cat-file -e "$TIP:$F" 2>/dev/null; then
       [ "$M" = replace ] || { printf '%s\tRULE\talready on main\n' "$R" >> gm_results; continue; }
@@ -501,6 +515,7 @@ build_group() {
     [ "$CHANGES" = "$(printf 'A\t%s' "$F")" ] || [ "$CHANGES" = "$(printf 'M\t%s' "$F")" ] \
       || { printf '%s\tFAIL\tunexpected change\n' "$R" >> gm_results; continue; }
     C=$(printf '%s' "$B64" | base64 -d | $G "${ID[@]}" commit-tree "$TREE" -p "$TIP" -p "$H") || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+    built[$P@$H]=1
     printf '%s\tOK\t%s\n' "$R" "$C" >> gm_results; TIP=$C; INDEX_TIP=$C
   done
 }
@@ -731,7 +746,7 @@ fetch_group() {
   fi
   HEADS=(); LOCAL=()
   for R in "${REQS[@]}"; do
-    IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
+    read_build_request || continue
     if (( checked )) && [[ $H =~ ^[0-9a-f]{40}$ ]]; then
       [[ -z ${present[$H]:-} ]] || continue
     else
