@@ -128,6 +128,12 @@ def vacuity_issues(code):
     if re.search(r"\b(Nonempty|Inhabited)\s*\(?\s*(Decidable|DecidableEq|DecidablePred|DecidableRel)\b", code):
         issues.append("Nonempty (Decidable …) holds for every proposition in classical logic: "
                       "state decidability with ComputablePred / Computable instead")
+    # Existence-only extremal targets (wp-tripod-packing, erdos-1011): ∃ f, ∀ ..., IsGreatest/IsLeast ...
+    # is provable from boundedness + nonemptiness alone, without determining any value.
+    if re.search(r"theorem\s+main\b[^:=]*:\s*∃[^,]+,\s*∀[^,]+,.*?\b(IsGreatest|IsLeast|IsLUB|IsGLB|IsMaxOn|IsMinOn)\b", code, re.S):
+        issues.append("main only asserts an extremum exists (∃ f, ∀ ..., IsGreatest/IsLeast ...): that follows from "
+                      "boundedness and nonemptiness without determining the value. State the explicit value/formula, "
+                      "or get a maintainer override if existence itself is the open question")
     heads = list(re.finditer(r"^(?:@\[[^\]\n]*\]\s*)*(?:(?:private|protected|noncomputable)\s+)*(structure|class|def|abbrev|theorem|inductive|instance|variable|end|namespace|open|section)\b[ \t]*([^\s:({\[⦃]*)",
                              code, re.M))
     seg = lambda j: code[heads[j].start():heads[j + 1].start() if j + 1 < len(heads) else len(code)]
@@ -941,17 +947,29 @@ if ph:
     sol = re.findall(r"\btheorem\s+OMA\.solution\s*:\s*" + a + r"\s*=\s*OMA\.answer\s*→\s*type_of%\s*@" + d + r"\s*:=", code)
     if len(sol) != 1 or len(re.findall(r"\bOMA\.(solution|disproof)\b", code)) != 1:
         errors.append(f"this problem asks for a value: the file must contain exactly one `theorem OMA.solution : {ph[0]} = OMA.answer → type_of% @{target['decl']} := ...` (and no OMA.disproof)")
-    defs = re.findall(r"^\s*(?:noncomputable\s+)?(?:def|abbrev)\s+OMA\.answer\b(.*?)(?=^\S|\Z)", code, re.M | re.S)
+    defs = re.findall(r"^\s*(noncomputable\s+)?(?:def|abbrev)\s+OMA\.answer\b(.*?)(?=^\S|\Z)", code, re.M | re.S)
     if len(defs) != 1:
         errors.append("define the value exactly once: `def OMA.answer : <same type as the placeholder> := <explicit value>`")
     else:
-        body = defs[0]
+        noncomputable, body = defs[0]
+        # Transitive local helpers: hiding a banned construct in a private def must not bypass the checks below.
+        _helpers = dict(re.findall(r"^\s*(?:(?:private|protected|noncomputable)\s+)*(?:def|abbrev)\s+([A-Za-z_][\w'.]*)\b(.*?)(?=^\S|\Z)", code, re.M | re.S))
+        _seen, _queue = set(), [body]
+        while _queue and len(_seen) < 64:
+            _cur = _queue.pop()
+            for _name, _hbody in _helpers.items():
+                if _name != "OMA.answer" and _name not in _seen and re.search(r"(?<![\w.])" + re.escape(_name.split(".")[-1]) + r"(?![\w])", _cur):
+                    _seen.add(_name); _queue.append(_hbody); body += "\n" + _hbody
+        _ty = re.match(r"\s*:\s*([^:=]+?)(?::=|\Z)", defs[0][1], re.S)
+        _ret = _ty.group(1).split("→")[-1].strip() if _ty else ""
+        if noncomputable and re.match(r"(ℕ|ℤ|ℚ|Bool|Fin\b|List\b|String|Prop\b|Nat\b|Int\b|Rat\b)", _ret):
+            errors.append(f"OMA.answer of computable type {_ret} must not be noncomputable: give the explicit value")
         top = target["decl"].split(".")[0]
         if re.search(r"(?<![\w.])" + re.escape(top) + r"\.", body) or re.search(r"^\s*(open|namespace)\s+[^\n]*\b" + re.escape(top) + r"\b", code, re.M):
             errors.append(f"OMA.answer may not use the problem's own definitions ({top}.…): give the value itself, not a restatement of the question")
         if re.search(re.escape(ph[0].split(".")[-2] + "." + ph[0].split(".")[-1]) if "." in ph[0] else re.escape(ph[0]), body):
             errors.append("OMA.answer may not mention the placeholder")
-        if re.search(r"\b(Classical\.choose|Exists\.choose|Classical\.epsilon|Classical\.indefiniteDescription|Nat\.find|sInf|sSup|iInf|iSup|Function\.invFun|limUnder|choose)\b|[⨅⨆]", body):
+        if re.search(r"\b(Classical\.choose|Exists\.choose|Classical\.epsilon|Classical\.indefiniteDescription|Classical\.choice|Classical\.propDecidable|Classical\.dec|Nat\.find|Encodable\.choose|WellFounded\.fix|Acc\.rec|Quotient\.out|Quotient\.lift|Quotient\.liftOn|Quot\.out|sInf|sSup|iInf|iSup|csInf|csSup|ciInf|ciSup|Function\.invFun|limUnder|Filter\.lim|Filter\.limsup|Filter\.liminf|limsup|liminf|tsum|choose)\b|[⨅⨆]|∑'", body):
             errors.append("OMA.answer must be an explicit value: no choice, infimum/supremum or limit of the very quantity asked for")
     polarity, theorem = "proof", "OMA.solution"
     out["skipAxiomsOf"] = ph
