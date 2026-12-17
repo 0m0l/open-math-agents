@@ -1,157 +1,133 @@
 import OMAReductions.R_arxiv_2410_19186_R1_H2_R1
 
+/-!
+A rational primitive with reduced denominator Q has Q dividing the
+denominator D of its derivative. We show this by differentiating multiples
+of Q with auxiliary factors coprime to the part missing from D. Comparison
+of the highest possible coefficients then gives the numerator bound.
+-/
+-- Credit: @manolosake
+
 open Polynomial
 
-namespace P22B
+private lemma coprimeOfUnitGcd {P Q : ℂ[X]} (hQ : Q ≠ 0)
+    (hu : IsUnit (gcd P Q)) : IsCoprime P Q := by
+  apply isCoprime_of_dvd P Q (fun h => hQ h.2)
+  intro z hz _ hp hq
+  exact hz (isUnit_of_dvd_unit (dvd_gcd hp hq) hu)
 
-theorem key_dvd (n d D N : ℂ[X]) (hc : IsCoprime n d) (hd : d ≠ 0) (hD : D ≠ 0)
-    (hE : derivative n * d - n * derivative d ≠ 0)
-    (h : (derivative n * d - n * derivative d) * D = N * d ^ 2) : d ∣ D := by
-  classical
-  rw [IsAlgClosed.dvd_iff_roots_le_roots hd hD, Multiset.le_iff_count]
-  intro a
-  simp only [count_roots]
-  by_cases ha : d.IsRoot a
-  swap
-  · rw [rootMultiplicity_eq_zero ha]; exact Nat.zero_le _
-  have he1 : 1 ≤ d.rootMultiplicity a := (rootMultiplicity_pos hd).2 ha
-  have hna : ¬ n.IsRoot a := by
-    intro hn
-    obtain ⟨u, v, huv⟩ := hc
-    have h1 := congrArg (fun p => p.eval a) huv
-    simp only [eval_add, eval_mul, eval_one] at h1
-    rw [hn.eq_zero, ha.eq_zero] at h1
-    simp at h1
-  have hdd : derivative d ≠ 0 := by
-    intro h0
-    have hc0 := eq_C_of_derivative_eq_zero h0
-    rw [hc0] at ha hd
-    simp only [IsRoot, eval_C] at ha
-    exact hd (by rw [ha, C_0])
-  have hmd' : (derivative d).rootMultiplicity a = d.rootMultiplicity a - 1 :=
-    derivative_rootMultiplicity_of_root ha
-  have hn0 : n ≠ 0 := fun h0 => hna (by rw [h0]; exact eval_zero)
-  have hnd' : n * derivative d ≠ 0 := mul_ne_zero hn0 hdd
-  have hmn : n.rootMultiplicity a = 0 := rootMultiplicity_eq_zero hna
-  have hmnd' : (n * derivative d).rootMultiplicity a = d.rootMultiplicity a - 1 := by
-    rw [rootMultiplicity_mul hnd', hmn, hmd', zero_add]
-  have hEle : (derivative n * d - n * derivative d).rootMultiplicity a ≤ d.rootMultiplicity a - 1 := by
-    by_contra hlt
-    push Not at hlt
-    have h1 : (X - C a) ^ d.rootMultiplicity a ∣ derivative n * d - n * derivative d :=
-      (le_rootMultiplicity_iff hE).1 (by omega)
-    have h2 : (X - C a) ^ d.rootMultiplicity a ∣ derivative n * d :=
-      dvd_mul_of_dvd_right ((le_rootMultiplicity_iff hd).1 le_rfl) _
-    have h3 : (X - C a) ^ d.rootMultiplicity a ∣ n * derivative d := by
-      have e : n * derivative d = derivative n * d - (derivative n * d - n * derivative d) := by ring
-      rw [e]; exact dvd_sub h2 h1
-    have := (le_rootMultiplicity_iff hnd').2 h3
-    omega
-  have hED : (derivative n * d - n * derivative d) * D ≠ 0 := mul_ne_zero hE hD
-  have hm : ((derivative n * d - n * derivative d) * D).rootMultiplicity a =
-      (N * d ^ 2).rootMultiplicity a := by rw [h]
-  rw [rootMultiplicity_mul hED] at hm
-  rw [h] at hED
-  rw [rootMultiplicity_mul hED, pow_two, rootMultiplicity_mul (mul_ne_zero hd hd)] at hm
-  omega
+/-- If S divides Q and is coprime to U, the relation Q ∣ U Q' forces S
+to be a unit. Descend on the degree of F with Q ∣ b F and b coprime to S. -/
+private lemma unitOfStableFactor (S Q U : ℂ[X]) (hs : S ∣ Q)
+    (hU : IsCoprime S U) (h : Q ∣ U * derivative Q)
+    (F b : ℂ[X]) (hf : F ≠ 0) (hb : IsCoprime S b) (hd : Q ∣ b * F) :
+    IsUnit S := by
+  by_cases hdeg : F.natDegree = 0
+  · have hu : IsUnit F := isUnit_iff_degree_eq_zero.mpr (by
+      rw [degree_eq_natDegree hf, hdeg]; rfl)
+    exact isUnit_of_dvd_unit (hb.dvd_of_dvd_mul_left (hs.trans hd)) hu
+  have stable : Q ∣ U * derivative (b * F) := by
+    obtain ⟨R, hR⟩ := hd
+    rw [hR, derivative_mul, mul_add, ← mul_assoc]
+    exact dvd_add (dvd_mul_of_dvd_left h _) (dvd_mul_of_dvd_right (dvd_mul_right Q _) _)
+  have step : Q ∣ (b * (U * b)) * derivative F := by
+    have e : (b * (U * b)) * derivative F =
+        b * (U * derivative (b * F)) - (U * derivative b) * (b * F) := by
+      rw [derivative_mul]; ring
+    rw [e]
+    exact dvd_sub (dvd_mul_of_dvd_right stable _) (dvd_mul_of_dvd_right hd _)
+  exact unitOfStableFactor S Q U hs hU h (derivative F) (b * (U * b))
+    (mt derivative_eq_zero.mp hdeg) (hb.mul_right (hU.mul_right hb)) step
+termination_by F.natDegree
+decreasing_by exact natDegree_derivative_lt hdeg
 
-theorem coeffE (n d : ℂ[X]) (hm : d.Monic) (hab : d.natDegree < n.natDegree) :
-    (derivative n * d - n * derivative d).coeff (n.natDegree - 1 + d.natDegree) =
-      n.leadingCoeff * ((n.natDegree : ℂ) - d.natDegree) := by
-  have ha1 : 1 ≤ n.natDegree := by omega
-  rw [coeff_sub]
-  have h1 : (derivative n * d).coeff (n.natDegree - 1 + d.natDegree) = n.leadingCoeff * n.natDegree := by
-    rw [coeff_mul_add_eq_of_natDegree_le (natDegree_derivative_le n) le_rfl, coeff_derivative,
-      hm.coeff_natDegree, Nat.sub_add_cancel ha1]
-    have : ((n.natDegree - 1 : ℕ) : ℂ) + 1 = n.natDegree := by
-      rw [← Nat.cast_add_one, Nat.sub_add_cancel ha1]
-    rw [this, mul_one]
-    rfl
-  have h2 : (n * derivative d).coeff (n.natDegree - 1 + d.natDegree) = n.leadingCoeff * d.natDegree := by
-    rcases Nat.eq_zero_or_pos d.natDegree with hb | hb
-    · have hd1 : d = 1 := hm.natDegree_eq_zero.1 hb
-      rw [hd1, derivative_one, mul_zero, coeff_zero]
-      simp
-    · have e : n.natDegree - 1 + d.natDegree = n.natDegree + (d.natDegree - 1) := by omega
-      rw [e, coeff_mul_add_eq_of_natDegree_le le_rfl (natDegree_derivative_le d), coeff_derivative,
-        Nat.sub_add_cancel hb, hm.coeff_natDegree]
-      have : ((d.natDegree - 1 : ℕ) : ℂ) + 1 = d.natDegree := by
-        rw [← Nat.cast_add_one, Nat.sub_add_cancel hb]
-      rw [this, one_mul]
-      rfl
-  rw [h1, h2, mul_sub]
+private lemma denominatorDvd (P Q N D : ℂ[X]) (hq : Q ≠ 0) (hpq : IsCoprime P Q)
+    (h : N * Q ^ 2 = (derivative P * Q - P * derivative Q) * D) : Q ∣ D := by
+  obtain ⟨S, T, hs, ht, hu⟩ := extract_gcd Q D
+  let g := gcd Q D
+  have hg : g ≠ 0 := fun he => hq (hs.trans (by change g * S = 0; rw [he, zero_mul]))
+  have hS : S ≠ 0 := fun he => hq (hs.trans (by rw [he, mul_zero]))
+  have cop := (coprimeOfUnitGcd hS (by rw [gcd_comm]; exact hu) : IsCoprime T S).symm
+  have eq : N * Q * S = (derivative P * Q - P * derivative Q) * T := by
+    apply mul_left_cancel₀ hg
+    calc
+      g * (N * Q * S) = N * Q * (g * S) := by ring
+      _ = N * Q ^ 2 := by rw [show g * S = Q from hs.symm]; ring
+      _ = _ := h
+      _ = g * ((derivative P * Q - P * derivative Q) * T) := by
+        rw [show D = g * T from ht]; ring
+  have hsQ : S ∣ Q := ⟨g, hs.trans (mul_comm _ _)⟩
+  have hd : Q ∣ T * P * derivative Q := by
+    refine ⟨derivative P * T - N * S, ?_⟩
+    linear_combination eq
+  have hunit := unitOfStableFactor S Q (T * P) hsQ
+    (cop.mul_right (hpq.symm.of_isCoprime_of_dvd_left hsQ)) hd Q 1 hq
+    isCoprime_one_right (by simp)
+  exact hs.symm ▸ (show g * S ∣ D from ht.symm ▸ mul_dvd_mul_left g hunit.dvd)
 
-end P22B
+private lemma eulerDegree (F : ℂ[X]) : (X * derivative F).natDegree ≤ F.natDegree := by
+  by_cases h : derivative F = 0
+  · simp [h]
+  rw [natDegree_X_mul h]
+  exact natDegree_derivative_lt (mt derivative_eq_zero.mpr h)
+
+private lemma eulerCoeff (F : ℂ[X]) :
+    (X * derivative F).coeff F.natDegree = F.leadingCoeff * (F.natDegree : ℂ) := by
+  rw [← coeff_natDegree]
+  cases F.natDegree with
+  | zero => simp
+  | succ n => rw [coeff_X_mul, coeff_derivative, Nat.cast_succ]
+
+/-- At degree deg A + deg D the Euler derivatives contribute the difference
+of the two degrees, multiplied by the leading coefficients. -/
+private lemma degreeBound (A N D : ℂ[X]) (hD : D ≠ 0)
+    (h : derivative A * D - A * derivative D = N * D) :
+    A.natDegree ≤ max D.natDegree (N.natDegree + 1) := by
+  by_contra! hlt
+  obtain ⟨hd, hn⟩ := max_lt_iff.mp hlt
+  have hA : A ≠ 0 := fun hz => by simp [hz] at hd
+  have he : X * derivative A * D - A * (X * derivative D) = X * N * D := by
+    linear_combination X * h
+  have hs : (X * N * D).natDegree < A.natDegree + D.natDegree := by
+    have h1 : (X * N).natDegree ≤ 1 + N.natDegree :=
+      natDegree_mul_le.trans (by rw [natDegree_X])
+    exact lt_of_le_of_lt natDegree_mul_le (by omega)
+  have hc := congrArg (fun F : ℂ[X] => F.coeff (A.natDegree + D.natDegree)) he
+  rw [coeff_sub, coeff_mul_add_eq_of_natDegree_le (eulerDegree A) le_rfl,
+    coeff_mul_add_eq_of_natDegree_le le_rfl (eulerDegree D), eulerCoeff, eulerCoeff,
+    coeff_natDegree, coeff_natDegree, coeff_eq_zero_of_natDegree_lt hs] at hc
+  have hne : (A.natDegree : ℂ) ≠ (D.natDegree : ℂ) := by exact_mod_cast hd.ne'
+  apply (mul_ne_zero (mul_ne_zero (leadingCoeff_ne_zero.mpr hA)
+    (leadingCoeff_ne_zero.mpr hD)) (sub_ne_zero.mpr hne))
+  linear_combination hc
+
+private lemma scaleWronskian (g P Q : ℂ[X]) :
+    derivative (g * P) * (g * Q) - g * P * derivative (g * Q) =
+    g ^ 2 * (derivative P * Q - P * derivative Q) := by
+  rw [derivative_mul, derivative_mul]; ring
 
 theorem OMA.solution : OMA.R_arxiv_2410_19186_R1_H2_R1.H1 := by
-  intro f P Q hQ hf
-  classical
-  by_cases hN : f.num = 0
-  · refine ⟨0, by simp, ?_⟩
-    rw [hN]; simp
-  have hgd : (algebraMap ℂ[X] (RatFunc ℂ) P / algebraMap ℂ[X] (RatFunc ℂ) Q).num * Q =
-      P * (algebraMap ℂ[X] (RatFunc ℂ) P / algebraMap ℂ[X] (RatFunc ℂ) Q).denom :=
-    (RatFunc.num_mul_eq_mul_denom_iff hQ).2 rfl
-  have hc := RatFunc.isCoprime_num_denom
-    (algebraMap ℂ[X] (RatFunc ℂ) P / algebraMap ℂ[X] (RatFunc ℂ) Q)
-  have hm := RatFunc.monic_denom
-    (algebraMap ℂ[X] (RatFunc ℂ) P / algebraMap ℂ[X] (RatFunc ℂ) Q)
-  have hd := RatFunc.denom_ne_zero
-    (algebraMap ℂ[X] (RatFunc ℂ) P / algebraMap ℂ[X] (RatFunc ℂ) Q)
-  generalize (algebraMap ℂ[X] (RatFunc ℂ) P / algebraMap ℂ[X] (RatFunc ℂ) Q).num = n at hgd hc
-  generalize (algebraMap ℂ[X] (RatFunc ℂ) P / algebraMap ℂ[X] (RatFunc ℂ) Q).denom = d at hgd hc hm hd
-  have hD : f.denom ≠ 0 := RatFunc.denom_ne_zero f
-  have hfN : f * algebraMap ℂ[X] (RatFunc ℂ) f.denom = algebraMap ℂ[X] (RatFunc ℂ) f.num := by
-    rw [eq_comm, ← div_eq_iff (RatFunc.algebraMap_ne_zero hD)]
-    exact RatFunc.num_div_denom f
-  have hfD : (P.derivative * Q - P * Q.derivative) * f.denom = f.num * Q ^ 2 := by
-    apply RatFunc.algebraMap_injective ℂ
-    rw [map_mul, map_mul, hf, mul_right_comm, hfN]
-  have hder : derivative P * d + P * derivative d = derivative n * Q + n * derivative Q := by
-    have := congrArg derivative hgd
-    simp only [derivative_mul] at this
-    rw [this]
-  have hE0 : (P.derivative * Q - P * Q.derivative) * d ^ 2 =
-      (derivative n * d - n * derivative d) * Q ^ 2 := by
-    linear_combination (Q * d) * hder + (derivative Q * d + derivative d * Q) * hgd
-  have hEDN : (derivative n * d - n * derivative d) * f.denom = f.num * d ^ 2 := by
-    apply mul_left_cancel₀ (pow_ne_zero 2 hQ)
-    linear_combination d ^ 2 * hfD - f.denom * hE0
-  have hE : derivative n * d - n * derivative d ≠ 0 := by
-    intro h0
-    rw [h0, zero_mul] at hEDN
-    exact hN (by
-      rcases mul_eq_zero.1 hEDN.symm with h | h
-      · exact h
-      · exact absurd (pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h) hd)
-  obtain ⟨q, hq⟩ := P22B.key_dvd n d f.denom f.num hc hd hD hE hEDN
-  have hq0 : q ≠ 0 := by
-    rintro rfl
-    rw [mul_zero] at hq
-    exact hD hq
-  have hEq : (derivative n * d - n * derivative d) * q = f.num * d := by
-    apply mul_left_cancel₀ hd
-    rw [hq] at hEDN
-    linear_combination hEDN
-  refine ⟨n * q, ?_, ?_⟩
-  · have hDdeg : f.denom.natDegree = d.natDegree + q.natDegree := by
-      rw [hq, natDegree_mul hd hq0]
-    by_cases hab : n.natDegree ≤ d.natDegree
-    · exact le_trans natDegree_mul_le (le_trans (by omega) (le_max_left _ _))
-    · push Not at hab
-      have hc1 := P22B.coeffE n d hm hab
-      have hn0 : n ≠ 0 := by
-        rintro rfl
-        simp at hab
-      have hne : (derivative n * d - n * derivative d).coeff (n.natDegree - 1 + d.natDegree) ≠ 0 := by
-        rw [hc1]
-        refine mul_ne_zero (leadingCoeff_ne_zero.2 hn0) ?_
-        rw [sub_ne_zero]
-        exact_mod_cast hab.ne'
-      have hle := le_natDegree_of_ne_zero hne
-      have hdeq := congrArg natDegree hEq
-      rw [natDegree_mul hE hq0, natDegree_mul hN hd] at hdeq
-      exact le_trans natDegree_mul_le (le_trans (by omega) (le_max_right _ _))
-  · rw [hq]
-    simp only [derivative_mul]
-    linear_combination q * hEq
+  intro f P Q hQ h
+  have eq : f.num * Q ^ 2 = (derivative P * Q - P * derivative Q) * f.denom :=
+    (RatFunc.num_mul_eq_mul_denom_iff (pow_ne_zero 2 hQ)).mpr
+      ((eq_div_iff (RatFunc.algebraMap_ne_zero (pow_ne_zero 2 hQ))).mpr h.symm)
+  obtain ⟨p, q, hp, hq, hu⟩ := extract_gcd P Q
+  let g := gcd P Q
+  have hprod : g * q ≠ 0 := by rw [show g * q = Q from hq.symm]; exact hQ
+  have hg : g ≠ 0 := left_ne_zero_of_mul hprod
+  have hq0 : q ≠ 0 := right_ne_zero_of_mul hprod
+  have red : f.num * q ^ 2 = (derivative p * q - p * derivative q) * f.denom := by
+    apply mul_left_cancel₀ (pow_ne_zero 2 hg)
+    calc
+      g ^ 2 * (f.num * q ^ 2) = f.num * (g * q) ^ 2 := by ring
+      _ = (derivative (g * p) * (g * q) - g * p * derivative (g * q)) * f.denom := by
+        rw [show g * q = Q from hq.symm, show g * p = P from hp.symm]; exact eq
+      _ = _ := by rw [scaleWronskian, mul_assoc]
+  obtain ⟨r, hr⟩ := denominatorDvd p q f.num f.denom hq0 (coprimeOfUnitGcd hq0 hu) red
+  have goal : derivative (r * p) * f.denom - r * p * derivative f.denom =
+      f.num * f.denom := by
+    rw [hr, mul_comm q r, scaleWronskian]
+    rw [hr] at red
+    apply mul_right_cancel₀ hq0
+    linear_combination -r * red
+  exact ⟨r * p, degreeBound _ _ _ f.denom_ne_zero goal, goal⟩
