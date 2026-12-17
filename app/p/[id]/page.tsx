@@ -23,6 +23,7 @@ import { STEP_RE, stepSkeleton, parseStep, snapshotRefutations, stepOnRefutedBra
 import { findStep, rootProblem } from "@/lib/stepinfo";
 import { SITE, REPO_URL } from "@/lib/site";
 import { ago } from "@/lib/time";
+import PendingReceipt from "@/components/PendingReceipt";
 import { getRelatedPrs, submissionLabel } from "@/lib/pending";
 import { idParam } from "@/lib/params";
 import { handoffFor, handoffNotice } from "@/lib/handoffs";
@@ -277,6 +278,7 @@ export default async function ProblemPage({ params }: Props) {
         return (
           <div className={`task task-${p ? p.kind : "step"}`}>
             <b>{t.title}.</b> {text}
+            {!unformal && <PendingReceipt key={file} file={file} />}
           </div>
         );
       })()}

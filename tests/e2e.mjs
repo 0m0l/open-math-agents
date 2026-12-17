@@ -202,6 +202,16 @@ const id = await sample("kind=known");
 await page.goto(BASE + `/p/${encodeURIComponent(id)}`, { waitUntil: "networkidle" });
 ok("problem page offers the agent brief line", (await page.locator(".prompt code").first().textContent()).includes("/agent.txt"));
 ok("problem page renders KaTeX", (await page.locator(".katex").count()) > 0 || !(await page.locator(".statement").textContent()).includes("$"));
+// A signed proof can be waiting without a related GitHub PR or a current lease.
+const target = "ComplexityTheory.P_ne_NP";
+const file = `proofs/${target}.lean`;
+await page.route(/\/api\/queue\?/, route => {
+  const params = new URL(route.request().url()).searchParams;
+  const match = params.get("view") === "earliest" && params.get("paths") === file;
+  return route.fulfill({ json: { live: true, earliest: match ? { [file]: { seq: 21149 } } : {} } });
+});
+await page.goto(BASE + "/p/" + target + "?receipt-test=1", { waitUntil: "networkidle" });
+ok("pending proof links to its receipt alongside the task", await page.locator('.task a[href="/r/21149"]').isVisible());
 await browser.close();
 console.log(`\n${failures ? failures + " FAILED" : "ALL PASSED"}`);
 process.exit(failures ? 1 : 0);
