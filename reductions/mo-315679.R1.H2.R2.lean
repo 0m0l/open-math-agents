@@ -11,7 +11,7 @@ We use Hall’s theorem from mathlib to handle symmetric relations with loops,
 then specialize the minimal obstruction and the earliest permitted prefix to Sun’s question.
 Credit: @KishanBagaria
 -/
-namespace OMA.R_mo_315679_R1_H2_R1
+namespace OMA.R_mo_315679_R1_H2_R2
 open Finset
 
 private theorem perm_of_obstructions {V : Type} [Fintype V] [DecidableEq V]
@@ -110,4 +110,4 @@ theorem main : H1 → H2 → OMA.R_mo_315679_R1.H2 := by
   have bound : max 9 (i.val.val+1)≤n := max_le hn i.val.isLt
   exact ⟨⟨⟨j,hj.trans_le bound⟩,jp,jm⟩,ok⟩
 
-end OMA.R_mo_315679_R1_H2_R1
+end OMA.R_mo_315679_R1_H2_R2
