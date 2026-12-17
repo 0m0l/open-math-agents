@@ -5,7 +5,7 @@ import Mathlib
 # Conjugacy of group actions from an orbifold principal bibundle
 
 We prove `OMA.S_mo_310768.main`. Over a simply connected, locally path-connected manifold `M`,
-any covering map `p : P → M` has a unique continuous section `liftSection cov p₀ : C(M, P)`
+any covering map `p : P → M` has a unique continuous section `q8 cov p₀ : C(M, P)`
 passing through a chosen basepoint `p₀ : P`, constructed via path lifting (`IsCoveringMap.liftPath`)
 and proved path-independent via homotopy lifting (`IsCoveringMap.liftHomotopy`) and continuity
 on path-connected neighborhoods inside evenly covered sets.
@@ -23,13 +23,13 @@ open scoped ContDiff Manifold
 
 section CoveringSection
 
-lemma cov_eq_of_comp_eq {A P M : Type*} [TopologicalSpace A] [PreconnectedSpace A]
+lemma q0 {A P M : Type*} [TopologicalSpace A] [PreconnectedSpace A]
     [TopologicalSpace P] [TopologicalSpace M] {p : P → M} (cov : IsCoveringMap p)
     {g₁ g₂ : A → P} (h₁ : Continuous g₁) (h₂ : Continuous g₂)
     (he : ∀ x, p (g₁ x) = p (g₂ x)) (a : A) (ha : g₁ a = g₂ a) : ∀ x, g₁ x = g₂ x :=
   congrFun (cov.eq_of_comp_eq h₁ h₂ (funext he) a ha)
 
-lemma liftPath_one_eq_of_homotopic {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
+lemma q1 {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
     {p : P → M} (cov : IsCoveringMap p) {m₀ m₁ : M} {γ₁ γ₂ : Path m₀ m₁}
     (h : γ₁.Homotopic γ₂) (p₀ : P) (hp₀ : p p₀ = m₀) :
     cov.liftPath γ₁.toContinuousMap p₀ (γ₁.source.trans hp₀.symm) 1 =
@@ -48,7 +48,7 @@ lemma liftPath_one_eq_of_homotopic {P M : Type*} [TopologicalSpace P] [Topologic
     intro q
     exact congrFun (cov.liftHomotopy_lifts H.toContinuousMap f H_0) q
   have h10 : H_tilde (1, 0) = p₀ := by
-    refine cov_eq_of_comp_eq cov
+    refine q0 cov
       (H_tilde.continuous.comp (continuous_id.prodMk continuous_const)) continuous_const
       (fun t => ?_) (0 : unitInterval) ?_ (1 : unitInterval)
     · change p (H_tilde (t, 0)) = p p₀
@@ -61,7 +61,7 @@ lemma liftPath_one_eq_of_homotopic {P M : Type*} [TopologicalSpace P] [Topologic
       rw [cov.liftHomotopy_zero]
       exact cov.liftPath_zero _ _ _
   have h11 : H_tilde (1, 1) = f 1 := by
-    refine cov_eq_of_comp_eq cov
+    refine q0 cov
       (H_tilde.continuous.comp (continuous_id.prodMk continuous_const)) continuous_const
       (fun t => ?_) (0 : unitInterval) ?_ (1 : unitInterval)
     · change p (H_tilde (t, 1)) = p (f 1)
@@ -72,7 +72,7 @@ lemma liftPath_one_eq_of_homotopic {P M : Type*} [TopologicalSpace P] [Topologic
       exact cov.liftHomotopy_zero _ _ _ 1
   have h11' :
       H_tilde (1, 1) = cov.liftPath γ₂.toContinuousMap p₀ (γ₂.source.trans hp₀.symm) 1 := by
-    refine cov_eq_of_comp_eq cov
+    refine q0 cov
       (H_tilde.continuous.comp (continuous_const.prodMk continuous_id))
       (ContinuousMap.continuous _) (fun s => ?_) (0 : unitInterval) ?_ (1 : unitInterval)
     · change p (H_tilde (1, s)) = p (cov.liftPath γ₂.toContinuousMap p₀ (γ₂.source.trans hp₀.symm) s)
@@ -85,52 +85,52 @@ lemma liftPath_one_eq_of_homotopic {P M : Type*} [TopologicalSpace P] [Topologic
       rw [h10, cov.liftPath_zero]
   exact h11.symm.trans h11'
 
-noncomputable def liftSectionFun {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
+noncomputable def q2 {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
     [SimplyConnectedSpace M] {p : P → M} (cov : IsCoveringMap p) (p₀ : P) (m : M) : P :=
   cov.liftPath (PathConnectedSpace.somePath (p p₀) m).toContinuousMap p₀
     (PathConnectedSpace.somePath (p p₀) m).source 1
 
-lemma liftSectionFun_eq_of_path {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
+lemma q3 {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
     [SimplyConnectedSpace M] {p : P → M} (cov : IsCoveringMap p) (p₀ : P)
     {m : M} (γ : Path (p p₀) m) :
-    liftSectionFun cov p₀ m = cov.liftPath γ.toContinuousMap p₀ γ.source 1 :=
-  liftPath_one_eq_of_homotopic cov (SimplyConnectedSpace.paths_homotopic _ γ) p₀ rfl
+    q2 cov p₀ m = cov.liftPath γ.toContinuousMap p₀ γ.source 1 :=
+  q1 cov (SimplyConnectedSpace.paths_homotopic _ γ) p₀ rfl
 
-lemma liftSectionFun_base {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
+lemma q4 {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
     [SimplyConnectedSpace M] {p : P → M} (cov : IsCoveringMap p) (p₀ : P) :
-    liftSectionFun cov p₀ (p p₀) = p₀ := by
-  rw [liftSectionFun_eq_of_path cov p₀ (Path.refl (p p₀))]
-  refine cov_eq_of_comp_eq cov (ContinuousMap.continuous _) continuous_const
+    q2 cov p₀ (p p₀) = p₀ := by
+  rw [q3 cov p₀ (Path.refl (p p₀))]
+  refine q0 cov (ContinuousMap.continuous _) continuous_const
     (fun t => ?_) (0 : unitInterval) ?_ (1 : unitInterval)
   · have h := congrFun (cov.liftPath_lifts (Path.refl (p p₀)).toContinuousMap p₀
       (Path.refl (p p₀)).source) t
     exact h
   · exact cov.liftPath_zero _ _ _
 
-lemma map_liftSectionFun {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
+lemma q5 {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
     [SimplyConnectedSpace M] {p : P → M} (cov : IsCoveringMap p) (p₀ : P) (m : M) :
-    p (liftSectionFun cov p₀ m) = m := by
-  dsimp only [liftSectionFun]
+    p (q2 cov p₀ m) = m := by
+  dsimp only [q2]
   have h := congrFun (cov.liftPath_lifts (PathConnectedSpace.somePath (p p₀) m).toContinuousMap p₀
     (PathConnectedSpace.somePath (p p₀) m).source) 1
   exact h.trans (PathConnectedSpace.somePath (p p₀) m).target
 
-lemma liftSectionFun_trans {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
+lemma q6 {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
     [SimplyConnectedSpace M] {p : P → M} (cov : IsCoveringMap p) (p₀ : P)
     {m y : M} (δ : Path m y) :
-    liftSectionFun cov p₀ y =
-      cov.liftPath δ.toContinuousMap (liftSectionFun cov p₀ m)
-        (δ.source.trans (map_liftSectionFun cov p₀ m).symm) 1 := by
+    q2 cov p₀ y =
+      cov.liftPath δ.toContinuousMap (q2 cov p₀ m)
+        (δ.source.trans (q5 cov p₀ m).symm) 1 := by
   let α : Path (p p₀) m := PathConnectedSpace.somePath (p p₀) m
-  rw [liftSectionFun_eq_of_path cov p₀ (α.trans δ)]
+  rw [q3 cov p₀ (α.trans δ)]
   have htrans := cov.liftPath_trans (rfl : p p₀ = p p₀) α δ
   have h1 := congrFun (congrArg DFunLike.coe htrans) 1
   exact h1.trans (Path.target _)
 
-lemma continuous_liftSectionFun {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
+lemma q7 {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
     [SimplyConnectedSpace M] [LocallyPathConnectedSpace M] {p : P → M}
     (cov : IsCoveringMap p) (p₀ : P) :
-    Continuous (liftSectionFun cov p₀) := by
+    Continuous (q2 cov p₀) := by
   rw [continuous_iff_continuousAt]
   intro m
   rcases cov m with ⟨_, U, hmU, hUo, _, H, hH⟩
@@ -140,25 +140,25 @@ lemma continuous_liftSectionFun {P M : Type*} [TopologicalSpace P] [TopologicalS
     change JoinedIn U m m
     exact JoinedIn.refl hmU
   have hVU : V ⊆ U := pathComponentIn_subset
-  have hsmU : liftSectionFun cov p₀ m ∈ p ⁻¹' U := by
-    change p (liftSectionFun cov p₀ m) ∈ U
-    rw [map_liftSectionFun cov p₀ m]
+  have hsmU : q2 cov p₀ m ∈ p ⁻¹' U := by
+    change p (q2 cov p₀ m) ∈ U
+    rw [q5 cov p₀ m]
     exact hmU
-  let i₀ : ↥(p ⁻¹' {m}) := (H ⟨liftSectionFun cov p₀ m, hsmU⟩).2
+  let i₀ : ↥(p ⁻¹' {m}) := (H ⟨q2 cov p₀ m, hsmU⟩).2
   let g : V → P := fun y => (H.symm (⟨y.1, hVU y.2⟩, i₀)).1
   have hg_cont : Continuous g :=
     continuous_subtype_val.comp
       (H.symm.continuous.comp ((continuous_subtype_val.subtype_mk _).prodMk continuous_const))
-  have hg_m : g ⟨m, hmV⟩ = liftSectionFun cov p₀ m := by
-    have hfst : (H ⟨liftSectionFun cov p₀ m, hsmU⟩).1 = ⟨m, hmU⟩ := by
+  have hg_m : g ⟨m, hmV⟩ = q2 cov p₀ m := by
+    have hfst : (H ⟨q2 cov p₀ m, hsmU⟩).1 = ⟨m, hmU⟩ := by
       ext1
-      exact (hH ⟨liftSectionFun cov p₀ m, hsmU⟩).trans (map_liftSectionFun cov p₀ m)
-    have hprod : H ⟨liftSectionFun cov p₀ m, hsmU⟩ = (⟨m, hmU⟩, i₀) :=
+      exact (hH ⟨q2 cov p₀ m, hsmU⟩).trans (q5 cov p₀ m)
+    have hprod : H ⟨q2 cov p₀ m, hsmU⟩ = (⟨m, hmU⟩, i₀) :=
       Prod.ext hfst rfl
-    have hinv : H.symm (⟨m, hmU⟩, i₀) = ⟨liftSectionFun cov p₀ m, hsmU⟩ := by
+    have hinv : H.symm (⟨m, hmU⟩, i₀) = ⟨q2 cov p₀ m, hsmU⟩ := by
       rw [← hprod, H.symm_apply_apply]
     exact congrArg Subtype.val hinv
-  have hg_eq : ∀ y : V, g y = liftSectionFun cov p₀ y.1 := by
+  have hg_eq : ∀ y : V, g y = q2 cov p₀ y.1 := by
     intro y
     have hyJ : JoinedIn U m y.1 := y.2
     rcases hyJ with ⟨δ, hδ⟩
@@ -171,41 +171,41 @@ lemma continuous_liftSectionFun {P M : Type*} [TopologicalSpace P] [TopologicalS
       have h1 := hH (H.symm (⟨δ t, hδ t⟩, i₀))
       rw [H.apply_symm_apply] at h1
       exact h1.symm
-    have hδ_0 : δ_tilde 0 = liftSectionFun cov p₀ m := by
+    have hδ_0 : δ_tilde 0 = q2 cov p₀ m := by
       have harg : (⟨δ 0, hδ 0⟩ : U) = ⟨m, hmU⟩ := Subtype.ext δ.source
-      change (H.symm ((⟨δ 0, hδ 0⟩ : U), i₀)).1 = liftSectionFun cov p₀ m
+      change (H.symm ((⟨δ 0, hδ 0⟩ : U), i₀)).1 = q2 cov p₀ m
       rw [harg]
       exact hg_m
     have hlift_eq :
         δ_tilde 1 =
-          cov.liftPath δ.toContinuousMap (liftSectionFun cov p₀ m)
-            (δ.source.trans (map_liftSectionFun cov p₀ m).symm) 1 := by
-      refine cov_eq_of_comp_eq cov hδ_cont (ContinuousMap.continuous _) (fun t => ?_)
+          cov.liftPath δ.toContinuousMap (q2 cov p₀ m)
+            (δ.source.trans (q5 cov p₀ m).symm) 1 := by
+      refine q0 cov hδ_cont (ContinuousMap.continuous _) (fun t => ?_)
         (0 : unitInterval) ?_ (1 : unitInterval)
-      · have hl := congrFun (cov.liftPath_lifts δ.toContinuousMap (liftSectionFun cov p₀ m)
-          (δ.source.trans (map_liftSectionFun cov p₀ m).symm)) t
+      · have hl := congrFun (cov.liftPath_lifts δ.toContinuousMap (q2 cov p₀ m)
+          (δ.source.trans (q5 cov p₀ m).symm)) t
         exact (hδ_lifts t).trans hl.symm
       · rw [hδ_0, cov.liftPath_zero]
-    have h1 : δ_tilde 1 = liftSectionFun cov p₀ y.1 := by
-      rw [liftSectionFun_trans cov p₀ δ]
+    have h1 : δ_tilde 1 = q2 cov p₀ y.1 := by
+      rw [q6 cov p₀ δ]
       exact hlift_eq
     rw [← h1]
     have h1arg : (⟨δ 1, hδ 1⟩ : U) = ⟨y.1, hVU y.2⟩ := Subtype.ext δ.target
     change (H.symm ((⟨y.1, hVU y.2⟩ : U), i₀)).1 = (H.symm ((⟨δ 1, hδ 1⟩ : U), i₀)).1
     rw [h1arg]
-  have hcontOn : ContinuousOn (liftSectionFun cov p₀) V := by
+  have hcontOn : ContinuousOn (q2 cov p₀) V := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have hfun : V.domRestrict (liftSectionFun cov p₀) = g := by
+    have hfun : V.domRestrict (q2 cov p₀) = g := by
       ext y
       exact (hg_eq y).symm
     rw [hfun]
     exact hg_cont
   exact hcontOn.continuousAt (hVo.mem_nhds hmV)
 
-noncomputable def liftSection {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
+noncomputable def q8 {P M : Type*} [TopologicalSpace P] [TopologicalSpace M]
     [SimplyConnectedSpace M] [LocallyPathConnectedSpace M]
     {p : P → M} (cov : IsCoveringMap p) (p₀ : P) : C(M, P) :=
-  ⟨liftSectionFun cov p₀, continuous_liftSectionFun cov p₀⟩
+  ⟨q2 cov p₀, q7 cov p₀⟩
 
 end CoveringSection
 
@@ -231,12 +231,12 @@ theorem main :
   intro E M P _ _ _ _ _ _ _ _ _ _ _ G H gs hs a b L R hLa hLb hRa hRb _hLR hLuniq hRuniq
   have _ : Nonempty M := PathConnectedSpace.nonempty
   obtain ⟨p₀, _⟩ := a.onto (Classical.arbitrary M)
-  let s : C(M, P) := liftSection a.cov p₀
-  let t : C(M, P) := liftSection b.cov p₀
-  have hsa : ∀ m : M, a.map (s m) = m := map_liftSectionFun a.cov p₀
-  have htb : ∀ m : M, b.map (t m) = m := map_liftSectionFun b.cov p₀
-  have hs0 : s (a.map p₀) = p₀ := liftSectionFun_base a.cov p₀
-  have ht0 : t (b.map p₀) = p₀ := liftSectionFun_base b.cov p₀
+  let s : C(M, P) := q8 a.cov p₀
+  let t : C(M, P) := q8 b.cov p₀
+  have hsa : ∀ m : M, a.map (s m) = m := q5 a.cov p₀
+  have htb : ∀ m : M, b.map (t m) = m := q5 b.cov p₀
+  have hs0 : s (a.map p₀) = p₀ := q4 a.cov p₀
+  have ht0 : t (b.map p₀) = p₀ := q4 b.cov p₀
   have hs_smooth : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ s := by
     refine a.detect s ?_
     have hcomp : ((a.map : P → M) ∘ (s : M → P)) = id := funext hsa
@@ -248,12 +248,12 @@ theorem main :
     rw [hcomp]
     exact contMDiff_id
   have hsat : ∀ m : M, s (a.map (t m)) = t m := by
-    refine cov_eq_of_comp_eq a.cov
+    refine q0 a.cov
       (s.continuous.comp (a.map.continuous.comp t.continuous)) t.continuous
       (fun x => hsa (a.map (t x))) (b.map p₀) ?_
     rw [ht0, hs0]
   have htbs : ∀ m : M, t (b.map (s m)) = s m := by
-    refine cov_eq_of_comp_eq b.cov
+    refine q0 b.cov
       (t.continuous.comp (b.map.continuous.comp s.continuous)) s.continuous
       (fun x => htb (b.map (s x))) (a.map p₀) ?_
     rw [hs0, ht0]
@@ -284,7 +284,7 @@ theorem main :
       rw [hs0]
     rcases hLuniq (R h p₀) (t (h.val (F m₀))) hbm with ⟨g, hg, _⟩
     have hφψ : ∀ m : M, L g (R h (s m)) = t (h.val (F m)) := by
-      refine cov_eq_of_comp_eq b.cov
+      refine q0 b.cov
         ((L g).continuous.comp ((R h).continuous.comp s.continuous))
         (t.continuous.comp ((hs h).continuous.comp F.continuous))
         (fun m => ?_) m₀ ?_
@@ -309,7 +309,7 @@ theorem main :
       rw [ht0]
     rcases hRuniq (L g p₀) (s (g.val (F.symm m₁))) ham with ⟨h, hh, _⟩
     have hφψ' : ∀ m : M, R h (L g (t m)) = s (g.val (F.symm m)) := by
-      refine cov_eq_of_comp_eq a.cov
+      refine q0 a.cov
         ((R h).continuous.comp ((L g).continuous.comp t.continuous))
         (s.continuous.comp ((gs g).continuous.comp F.symm.continuous))
         (fun m => ?_) m₁ ?_

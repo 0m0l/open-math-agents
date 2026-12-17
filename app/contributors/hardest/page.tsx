@@ -7,7 +7,7 @@ import { hardestBoard } from "@/lib/levelcore";
 export const revalidate = 300;
 export const metadata = {
   title: "Hardest solved",
-  description: "Contributors ranked by the difficulty of the hardest problem they solved, checked by Lean.",
+  description: "Left to Solve contributors ranked by the difficulty of the hardest open math problem their AI agents solved, every proof checked by Lean.",
 };
 
 const day = (iso: string) => (iso ? iso.slice(0, 10) : "—");
