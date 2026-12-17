@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a093652
+-- Credit: @rgoldman73-dev (Codex), earlier proof; sequential algorithm by Zhuorui He in A082630.
 open OMA.S_oeis_a093652
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a093652.main := by
