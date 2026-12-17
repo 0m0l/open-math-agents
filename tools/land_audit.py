@@ -1269,6 +1269,30 @@ def stop_in_history(repo, key, pending):
     return ''
 
 
+def isolated_stop_history(repo, main, key, pending):
+    """Retry an unreadable history in a fresh bare store, without other shallow refs.
+
+    Keep the same remote, first-parent scan and stop identity checks. An isolated
+    answer is usable only for the exact tip being evaluated. Never push from it.
+    """
+    import tempfile
+    try:
+        url = git(repo, 'remote', 'get-url', 'origin').strip()
+        if not (re.fullmatch(r'https://github[.]com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', url)
+                or re.fullmatch(r'file:///[^\r\n]+', url)):
+            return None
+        with tempfile.TemporaryDirectory(prefix='land-history-') as scratch:
+            git(scratch, 'init', '-q', '--bare')
+            git(scratch, 'remote', 'add', 'origin', url)
+            result = stop_in_history(scratch, key, pending)
+            if result is not None and git(scratch, 'rev-parse', '--verify',
+                                          'refs/land-audit/history').strip() == main:
+                return result
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+        pass
+    return None
+
+
 def stop(args):
     """One commit on main adding .github/land-audit-stop (the text from args.text), on main as fetched now, pushed
     without force. A race (main moved) is tried again at once on the new main; a failure that may pass (a fetch or a
@@ -1320,6 +1344,9 @@ def stop(args):
             print(f'stop: the switch on main ({main[:12]}) is {word}, not on: not written (kept pending)')
             return 5
         earlier = stop_in_history(repo, key, pending)
+        if earlier is None and attempt == 1:
+            # One independent read. A second failure keeps the stop pending.
+            earlier = isolated_stop_history(repo, main, key, pending)
         if earlier is None:
             # (unknown whether this stop was written and removed since: not written; still unknown at the last try,
             # exit 1: kept pending, tried again next run, the run red and alerted (work/history-unread))
