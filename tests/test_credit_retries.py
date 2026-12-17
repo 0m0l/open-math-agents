@@ -59,6 +59,35 @@ class RetryRecovery(unittest.TestCase):
             subprocess.run([*cmd, "retry"], env=env, check=True)
             self.assertEqual(snapshot(), "")
 
+    def test_verdict_acknowledgment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            curl = root / "curl"
+            curl.write_text('#!/bin/sh\nprintf "%s" "$BODY"\nexit "$RC"\n')
+            curl.chmod(0o755)
+            pr, files, retry = root / "pr", root / "files", root / "retry"
+            pr.write_text('{"number":17}')
+            files.write_text('[]')
+            env = {"PATH": f"{root}:{os.environ['PATH']}", "CREDIT_PR": str(pr),
+                   "CREDIT_FILES": str(files), "MERGE_SHA": "invalid", "CREDIT_RETRY_FILE": str(retry)}
+            for body, rc, terminal in [
+                ('{"ok":true}', 18, False),  # curl received fewer bytes than promised
+                ('{"ok": true}', 0, True),
+                ('{"nested":{"ok":true}}', 0, False),
+                ('{"ok":true', 0, False),
+                ('{"ok":"true"}', 0, False),
+                ('{} {"ok":true}', 0, False),
+                ('{"error":"not_merged"}', 0, False),
+                ('{"error":"bad_request"}', 0, True),
+                ('{"error":"bad_request"}', 18, False),
+            ]:
+                with self.subTest(body=body, rc=rc):
+                    retry.unlink(missing_ok=True)
+                    result = subprocess.run(["bash", HELPER.with_name("credit.sh"), "17"], cwd=root,
+                                            env={**env, "BODY": body, "RC": str(rc)}, capture_output=True)
+                    self.assertEqual(result.returncode == 0, terminal, result.stderr)
+                    self.assertEqual(retry.read_text() if retry.exists() else "", "" if terminal else "17\n")
+
     def test_initial_credit_records_a_failed_file_read(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

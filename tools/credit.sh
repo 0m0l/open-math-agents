@@ -116,17 +116,16 @@ jq -n --argjson pr "$pr" --argjson files "$files" --arg oidc "$oidc" --rawfile s
   mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), mergedAt: ($pr.merged_at // null),
   files: [$files[] | {filename, status}]
 } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' > credit.json
-# The site answers {"ok":true} when the credit is recorded. A transient error (GitHub or database busy, merge not seen
-# yet) is retried here, then handed to the merger (CREDIT_RETRY_FILE), which retries it every 10 minutes; a refusal
-# for a reason that will not change (unknown problem, bad reduction) is final. not_formalized_yet is not final: the
-# Worker answers it from its build-time catalogue, so a statement formalized after the last deploy is credited once a
-# later deploy has it (as tools/site_batch.sh credit_one): it is retried like a transient error.
-# One try of at most 15 s: a slow or failing site must never hold a verdict slot of the merger; the merger retries
-# failures later in the background.
-for TRY in 1; do
-  OUT=$(curl -sS -m 15 -X POST "$SITE/api/verdict" -H "Content-Type: application/json" --data @credit.json 2>&1 || true)
-  echo "$OUT"
-  printf '%s' "$OUT" | grep -q '"ok":true' && exit 0
-  printf '%s' "$OUT" | grep -qE '"error":"(unknown_problem|unknown_step|unknown_target|bad_reduction|too_many_reductions|not_a_single_new_file|not_a_proof|hyps_out_of_range|bad_request)"' && exit 0
-done
-exit 1
+# An incomplete transfer must reach the retry trap even if curl printed a complete JSON object.
+# Try once per merger slot. Only success or a permanent refusal ends retries.
+OUT=$(curl -sS -m 15 -X POST "$SITE/api/verdict" -H "Content-Type: application/json" --data @credit.json)
+printf '%s\n' "$OUT"
+jq -es '
+  def final_errors:
+    ["unknown_problem", "unknown_step", "unknown_target", "bad_reduction", "too_many_reductions",
+     "not_a_single_new_file", "not_a_proof", "hyps_out_of_range", "bad_request"];
+  length == 1 and (.[0] | type == "object" and (
+    (.ok == true and .error == null) or
+    (.error as $err | any(final_errors[]; . == $err))
+  ))
+' <<< "$OUT" >/dev/null
