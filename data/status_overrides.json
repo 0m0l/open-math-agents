@@ -1331,6 +1331,16 @@
       ]
     },
     {
+      "id": "erdos-634",
+      "status": "open",
+      "summary": "The Lean target here asks whether a triangle can be cut into p congruent triangles for a prime p greater than 3 with p ≡ 3 (mod 4). Beeson and Roşu report that no such tiling exists (Theorem 42 and Corollary 43, source 1). Their Lean formalization includes prime634 and prime634cor (source 2). The full Erdős problem asks for all possible tile counts, including composite numbers.",
+      "date": "2026-11-10",
+      "sources": [
+        "https://arxiv.org/abs/2607.23453v4",
+        "https://github.com/mjbeeson/TriangleTilingPrimeLean"
+      ]
+    },
+    {
       "id": "wp-brumer-stark-conjecture",
       "status": "claimed",
       "title": "Brumer–Stark conjecture",
