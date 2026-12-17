@@ -35,7 +35,7 @@ shutil.copy(Path(ROOT, "tools", "lint.py"), test_tools)
 failures = 0
 
 
-def lint(rel, text, expect_ok, must_mention=None, name=""):
+def lint(rel, text, expect_ok, must_mention=None, name="", warn=False):
     global failures
     path = os.path.join(tmp, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -48,6 +48,7 @@ def lint(rel, text, expect_ok, must_mention=None, name=""):
         out = {"ok": False, "errors": ["no JSON: " + r.stdout + r.stderr]}
     ok = out.get("ok") is True and r.returncode == 0
     good = ok == expect_ok and (must_mention is None or any(must_mention in e for e in out.get("errors", [])))
+    good &= ("warning:" in r.stderr) == warn and (not warn or "analytic" in r.stderr and "∞" in r.stderr)
     print(("PASS" if good else "FAIL"), name or rel, "" if good else out)
     failures += not good
     return out
@@ -157,6 +158,17 @@ assert missing_statement["missingPrerequisite"] == f"statements/{U}.lean"
 SF = f"statements/{U}.lean"
 GOOD_ST = f"import Mathlib\n\nnamespace {SNS}\n\ndef Good (n : ℕ) : Prop := n = n\n\ntheorem main : ∀ n : ℕ, Good n := by\n  sorry\n\nend {SNS}\n"
 lint(SF, GOOD_ST, True, name="statement: valid")
+analytic = GOOD_ST.replace("n = n", "ContDiff ℝ ⊤ (fun x : ℝ => x)")
+lint(SF, analytic, True, warn=True, name="statement: warn about analytic regularity")
+lint(SF, analytic.replace("⊤", "∞"), True, name="statement: smooth")
+lint(SF, "/-- Analyticity is intended. -/\n" + analytic, True, name="statement: documented analyticity")
+lint(SF, "/-- Smooth, not analytic. -/\n" + analytic.replace("⊤", "(⊤ : WithTop ℕ∞)"), True,
+     warn=True, name="statement: annotated order and no intent to require analyticity")
+lint(SF, analytic.replace("ContDiff ℝ ⊤", "ContDiffAt ℝ (ω)"), True, warn=True, name="statement: parenthesized order")
+lint(SF, GOOD_ST + '-- ContDiff ℝ ⊤ f\n', True, name="statement: ignore commented example")
+lint(SF, GOOD_ST.replace("n = n", '"ContDiff ℝ ⊤ f" = ""'), False, "string literals", name="statement: ignore string")
+lint(SF, GOOD_ST.replace("n = n", "ContDiff ℝ 1 f ∧ s = ⊤"), True, name="statement: unrelated top")
+lint(PF, GOOD_PROOF + "example : ContDiff ℝ ⊤ f := by exact?\n", True, name="proof: no regularity advice")
 lint(SF, GOOD_ST.replace("n = n", "sorry"), False, "exactly one sorry", "statement: sorry in a definition")
 lint(SF, GOOD_ST.replace("∀ n : ℕ, Good n", "sorry"), False, "placeholder", "statement: placeholder statement")
 lint(SF, GOOD_ST + "theorem extra : 1 = 1 := rfl\n", False, "only `theorem main`", "statement: extra theorem")
@@ -194,6 +206,8 @@ RF = f"reductions/{RED}.lean"
 GOOD_RED = (f"import {P['module']}\n\nnamespace {RNS}\n\ndef H1 : Prop := ∀ k : ℕ, 3 ≤ k → 0 < k\n\ndef H2 : Prop :=\n  ∀ n : ℕ, n + 0 = n\n\n"
             f"lemma helper : 1 = 1 := rfl\n\ntheorem main : H1 → H2 → type_of% @{P['decl']} := by\n  intro h1 h2\n  exact?\n\nend {RNS}\n")
 lint(RF, GOOD_RED, True, name="reduction: valid")
+lint(RF, GOOD_RED.replace("0 < k", "ContMDiffWithinAt I J /- order -/\n  ω f s x"), True,
+     warn=True, name="reduction: check the order after both models")
 lint(RF, GOOD_RED.replace("def H2 : Prop :=\n  ∀ n : ℕ, n + 0 = n\n\n", "").replace("H1 → H2 →", "H1 →"), False, "2 to 4", "reduction: single hypothesis")
 lint(RF, GOOD_RED.replace("∀ k : ℕ, 3 ≤ k → 0 < k", f"type_of% @{P['decl']}"), False, "may not mention", "reduction: hypothesis restates the target")
 lint(RF, GOOD_RED.replace("∀ n : ℕ, n + 0 = n", "∀ k : ℕ, 3 ≤ k → 0 < k"), False, "identical", "reduction: duplicate hypotheses")

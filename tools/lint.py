@@ -639,12 +639,38 @@ def lean_scan(s):
 # ---- Lean 4 lexer (end) ----
 
 
-def strip_comments(s):
+def warn_regularity(s, spans):
+    # Advisory only. Match common positional arguments, not arbitrary Lean terms.
+    # Reuse the lexer's gaps for doc comments and mask quoted examples.
+    parts = []
+    end = 0
+    for a, b in spans:
+        if a > end:
+            for comment in s[end:a].split("-/"):
+                if re.match(r"/-[-!]", comment) and re.search(
+                    r"\b(?:analytic(?:ity)? (?:is )?(?:intended|required)|intentionally analytic)\b", comment, re.I
+                ):
+                    return
+        text = s[a:b]
+        parts.append('""' if text.startswith(('"', '«', 'r"', 'r#')) else text)
+        end = b
+    arg = r"(?:[\w.']+|𝓘?\([^()]*\))\s+"
+    suffix = r"(?:WithinAt|At|On)?\s+"
+    order = r"(?:⊤|ω(?![\w']))"
+    pattern = rf"\b(?:ContDiff{suffix}{arg}|ContMDiff{suffix}{arg}{arg})(?:{order}|\(\s*{order}\s*[:)])"
+    if re.search(pattern, " ".join(parts)):
+        print("warning: ⊤ or ω in ContDiff/ContMDiff means analytic. For smooth functions use ∞.",
+              file=sys.stderr)
+
+
+def strip_comments(s, *, advise=False):
     """The text Lean compiles, comments left out (lean_scan above). A file whose reading Lean decides by its token table
     or grammar rather than by the text alone is refused: a quote, a comment marker or a «» identifier read differently
     here than by Lean once hid a sorry, a forged axiom line or an #eval from this linter (1 and 12 Dec). So is a file with
     a lexical error, as Lean still runs the #eval commands it finds after one, reading on from where the error was."""
     spans, issues = lean_scan(s)
+    if advise and ("ContDiff" in s or "ContMDiff" in s):
+        warn_regularity(s, spans)
     said = set()
     for kind, pos, _ in issues:
         what = ("unterminated block comment" if s.startswith("/-", pos) else
@@ -886,7 +912,7 @@ try:
 except UnicodeDecodeError:
     src = ""
     errors.append("file is not UTF-8")
-code = strip_comments(src)
+code = strip_comments(src, advise=ftype in ("statement", "reduction"))
 
 # ---- rules shared by every file (shared_rules, above) ---------------------------------------------
 shared_rules(code, ftype)
