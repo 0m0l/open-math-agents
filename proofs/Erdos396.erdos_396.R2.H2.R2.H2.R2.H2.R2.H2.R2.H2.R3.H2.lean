@@ -1,13 +1,10 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R2_H2_R2_H2_R2_H2_R2_H2_R3
-import Mathlib
+
+-- Step Erdos396.erdos_396.R2.H2.R2.H2.R2.H2.R2.H2.R2.H2.R3.H2
+/-! m % p^(r+1) = m % p^r + p^r · ((m / p^r) % p) (`Nat.mod_pow_succ`), and p ≤ 2·digit gives the bound. -/
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R2_H2_R2_H2_R2_H2_R3.H2 := by
-  intro p c r hp h
-  have h1 := Nat.mod_pow_succ (b := p) (k := r) (x := c)
-  have hpr : 0 < p ^ r := pow_pos hp.pos r
-  have h2 : p * p ^ r ≤ 2 * (p ^ r * (c / p ^ r % p)) := by
-    calc p * p ^ r = p ^ r * p := by ring
-      _ ≤ p ^ r * (2 * (c / p ^ r % p)) := Nat.mul_le_mul_left _ h
-      _ = 2 * (p ^ r * (c / p ^ r % p)) := by ring
-  rw [h1, pow_succ]
-  nlinarith [h2, Nat.zero_le (c % p ^ r)]
+  intro p m r _ h
+  rw [Nat.mod_pow_succ, pow_succ]
+  have := Nat.mul_le_mul_left (p ^ r) h
+  nlinarith [Nat.zero_le (m % p ^ r)]
