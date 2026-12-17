@@ -16905,3 +16905,5 @@ theorem OMA.solution : OMA.R_Erdos1201_erdos_1201_R2.H2 := by
     exact hq
   exact_mod_cast hrealm.le
 
+
+-- retrigger after the Erdos1201 step allowance merged (tools/large_proofs.txt)
