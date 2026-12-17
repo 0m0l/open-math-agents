@@ -701,7 +701,7 @@ fetch_slot_batch() (
   # pack/unpack policies alone and retain the original fetch on uncertainty.
   local -a unpack=()
   local policy='^(fetch\.unpacklimit|transfer\.unpacklimit|pack\.(window|threads|windowmemory))$'
-  if (( $# >= 8 && $# <= 11 )); then
+  if (( $# >= 8 && $# <= 24 )); then
     if $G config --get-regexp "$policy" >/dev/null 2>&1; then
       : # Existing policy.
     elif [[ $? == 1 ]]; then

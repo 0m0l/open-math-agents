@@ -73,6 +73,54 @@ $G config pack.window 3
 wave 60
 [[ -s local_fetch && $(cat local_fetch) != *'fetch.unpackLimit'* ]]
 $G config --unset pack.window
+# Inspect the actual disposable sender before the local Git transfer.
+# Only batches of 8..24 pins receive pack settings. Existing policies win.
+(
+  pins=()
+  for i in {1..33}; do
+    src=$GITHUB_WORKSPACE/base_$i/.git
+    if (( i > 9 )); then
+      git init --bare -q "$src"
+      heads[i]=$(git -C "$src" commit-tree "$(git -C "$src" mktree </dev/null)" -m "trial $i")
+      git -C "$src" update-ref "refs/oma/req/$i" "${heads[i]}"
+    fi
+    slot_pin_matches "$i" "${heads[i]}" "$src"
+    pins+=("$i"$'\t'"${heads[i]}"$'\t'"$src")
+  done
+  timeout() {
+    local arg stage='' unpack='' config
+    [[ $1 == -k && $2 == 2 && $3 == 15 ]] || return 1
+    for arg in "$@"; do
+      case $arg in
+        file://*) stage=${arg#file://} ;;
+        fetch.unpackLimit=*) unpack=$arg ;;
+      esac
+    done
+    [[ -d $stage ]] || return 1
+    config=$(git -C "$stage" config --local --get-regexp '^pack\.' || :)
+    if [[ $expected == tuned ]]; then
+      [[ $unpack == fetch.unpackLimit=8 && $config == $'pack.threads 1\npack.window 4' ]] || return 1
+    else
+      [[ -z $unpack && -z $config ]] || return 1
+    fi
+    command timeout "$@"
+  }
+  batch() {
+    local expected=$2
+    fetch_slot_batch "${pins[@]:0:$1}"
+  }
+  batch 7 plain
+  for i in 8 11 12 24; do batch "$i" tuned; done
+  for i in 25 32 33; do batch "$i" plain; done
+  for key in pack.threads pack.window pack.windowMemory fetch.unpackLimit transfer.unpackLimit; do
+    $G config "$key" 3
+    batch 24 plain
+    [[ $($G config --get "$key") == 3 ]]
+    $G config --unset "$key"
+  done
+  [[ ! -e $MYREPO/objects/info/alternates && -z $($G show-ref || :) ]]
+)
+
 remote_growth 20
 [[ ! -s local_fetch ]]
 ( timeout() { return 124; }; remote_growth 60 )
