@@ -19,6 +19,30 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
+class LedgerRetry(unittest.TestCase):
+    def test_missing_source_waits_for_retry_before_recording_polarity(self):
+        for status, kind in (("added", "proof"), ("modified", "shorter")):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                ledger = root / "ledger.jsonl"
+                path = "proofs/example.lean"
+                (root / "pr.json").write_text(json.dumps({"number": 42}))
+                (root / "files.json").write_text(json.dumps([{"filename": path, "status": status}]))
+
+                def record():
+                    subprocess.run([sys.executable, "-I", HELPER.with_name("ledger_entry.py"), "pr.json", "files.json"],
+                                   cwd=root, env=dict(os.environ, LEDGER_FILE=str(ledger)), check=True)
+
+                record()
+                self.assertFalse(ledger.exists())
+                source = root / "base" / path
+                source.parent.mkdir(parents=True)
+                source.write_text("theorem OMA.disproof : ¬ False := id")
+                record()
+                entry = json.loads(ledger.read_text())
+                self.assertEqual((entry["kind"], entry["polarity"]), (kind, "disproof"))
+
+
 class RetryRecovery(unittest.TestCase):
     def test_interrupted_batch_and_handoff(self):
         with tempfile.TemporaryDirectory() as tmp:

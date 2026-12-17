@@ -4,7 +4,7 @@ $LEDGER_FILE. Called by tools/credit.sh after every merge; the merger (tools/mer
 (/api/ledger) in the background, so the credit shows on the site even when the site's database lost it.
 Usage: ledger_entry.py PR_JSON FILES_JSON   (the pull request and its files as the GitHub API describes them)
 The merged file is read from base/<path> (the checked file, in the verdict's work directory) or else from
-raw.githubusercontent.com at the merge commit (not the API); without it a reduction's hypotheses are left unknown.
+raw.githubusercontent.com at the merge commit (not the API); without it, defer proof entries and leave reduction hypotheses unknown.
 Parsing rules: the same as the verdict route (creditLine, reductionHypotheses, the disproof theorem)."""
 import json, os, re, sys, time, urllib.request
 from pathlib import Path
@@ -44,8 +44,8 @@ def main():
                 src = r.read().decode("utf-8", "replace")
         except Exception:
             src = None
-    # Without the source, a step result's polarity is unknown. A later credit retry can recover it.
-    if src is None and kind == "proof" and re.search(r"\.R\d{1,2}\.H[1-4]$", m.group(2)):
+    # A credit retry can recover the direction. Never guess proof for a missing disproof.
+    if kind in ("proof", "shorter") and not src:
         return
     body = str(pr.get("body") or "")
     entry = {
