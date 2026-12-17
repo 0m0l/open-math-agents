@@ -5,44 +5,44 @@ import OMAReductions.R_oeis_a272617_R1
 
 open OMA.S_oeis_a272617
 
-def squareMod (m x : ℕ) := x * x % m
+def sm (m x : ℕ) := x * x % m
 
-def powerWindow (m : ℕ) : ℕ → ℕ → ℕ
+def pw (m : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 1 % m
   | k + 1, e =>
-    let x := powerWindow m k (e / 16)
-    squareMod m (squareMod m (squareMod m (squareMod m x))) * 2 ^ (e % 16) % m
+    let x := pw m k (e / 16)
+    sm m (sm m (sm m (sm m x))) * 2 ^ (e % 16) % m
 
-theorem square_cast (m x : ℕ) :
-    ((squareMod m x : ℕ) : ZMod m) = (x : ZMod m) ^ 2 := by
-  simp [squareMod, ZMod.natCast_mod, pow_two]
+theorem sc (m x : ℕ) :
+    ((sm m x : ℕ) : ZMod m) = (x : ZMod m) ^ 2 := by
+  simp [sm, ZMod.natCast_mod, pow_two]
 
-theorem window_cast (m k e : ℕ) (he : e < 16 ^ k) :
-    ((powerWindow m k e : ℕ) : ZMod m) = 2 ^ e := by
+theorem wc (m k e : ℕ) (he : e < 16 ^ k) :
+    ((pw m k e : ℕ) : ZMod m) = 2 ^ e := by
   induction k generalizing e with
   | zero =>
     have : e = 0 := by simpa using he
     subst e
-    simp [powerWindow, ZMod.natCast_mod]
+    simp [pw, ZMod.natCast_mod]
   | succ k ih =>
     have hk : e / 16 < 16 ^ k := by
       apply (Nat.div_lt_iff_lt_mul (by decide)).mpr
       simpa [pow_succ] using he
-    simp only [powerWindow, ZMod.natCast_mod, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat,
-      square_cast, ih _ hk, ← pow_mul, ← pow_add]
+    simp only [pw, ZMod.natCast_mod, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat,
+      sc, ih _ hk, ← pow_mul, ← pow_add]
     congr 1
     omega
 
-theorem compositeByPower (m k : ℕ) (hk : m < 16 ^ k := by decide +kernel)
-    (hw : powerWindow m k m % m ≠ 2 % m := by decide +kernel) : ¬m.Prime := by
+theorem cp (m k : ℕ) (hk : m < 16 ^ k := by decide +kernel)
+    (hw : pw m k m % m ≠ 2 % m := by decide +kernel) : ¬m.Prime := by
   intro hp
   letI : Fact m.Prime := ⟨hp⟩
-  have H : ((powerWindow m k m : ℕ) : ZMod m) = ((2 : ℕ) : ZMod m) := by
-    rw [window_cast m k m hk, ZMod.pow_card]
+  have H : ((pw m k m : ℕ) : ZMod m) = ((2 : ℕ) : ZMod m) := by
+    rw [wc m k m hk, ZMod.pow_card]
     norm_num
   exact hw ((ZMod.natCast_eq_natCast_iff _ _ _).mp H)
 
-theorem compositeByFactor (m q : ℕ) (hsmall : 1 < q ∧ q < m) (hrem : m % q = 0) :
+theorem cf (m q : ℕ) (hsmall : 1 < q ∧ q < m) (hrem : m % q = 0) :
     ¬m.Prime := by
   intro hp
   rcases hp.eq_one_or_self_of_dvd q (Nat.dvd_of_mod_eq_zero hrem) with h | h <;> omega
@@ -67,71 +67,71 @@ def factors : List (ℕ × ℕ) :=
    (901, 541), (907, 1861), (913, 37), (919, 94063), (931, 1619), (937, 495037), (943, 23),
    (949, 233), (961, 103), (967, 179951), (973, 23), (979, 47), (991, 19), (997, 83)]
 
-def checkFactor (v : ℕ × ℕ) : Bool :=
+def ckf (v : ℕ × ℕ) : Bool :=
   decide (1 < v.2 ∧ v.2 < a v.1 ∧ a v.1 % v.2 = 0)
 
-theorem factors_checked : factors.all checkFactor = true := by decide +kernel
+theorem fc : factors.all ckf = true := by decide +kernel
 
-theorem checked_composite {n : ℕ} (h : n ∈ factors.map Prod.fst) : ¬(a n).Prime := by
+theorem cc {n : ℕ} (h : n ∈ factors.map Prod.fst) : ¬(a n).Prime := by
   obtain ⟨⟨k, q⟩, hmem, rfl⟩ := List.mem_map.mp h
-  have hc := List.all_eq_true.mp factors_checked (k, q) hmem
+  have hc := List.all_eq_true.mp fc (k, q) hmem
   change decide (1 < q ∧ q < a k ∧ a k % q = 0) = true at hc
   obtain ⟨h1, h2, h3⟩ := of_decide_eq_true hc
-  exact compositeByFactor _ q ⟨h1, h2⟩ h3
+  exact cf _ q ⟨h1, h2⟩ h3
 
 /- For the remaining terms, base two violates Fermat's little theorem.
 The second argument is the number of hexadecimal digits of the term. -/
 
-theorem term73 : ¬(a 73).Prime := compositeByPower _ 228
+theorem term73 : ¬(a 73).Prime := cp _ 228
 
-theorem term133 : ¬(a 133).Prime := compositeByPower _ 483
+theorem term133 : ¬(a 133).Prime := cp _ 483
 
-theorem term163 : ¬(a 163).Prime := compositeByPower _ 633
+theorem term163 : ¬(a 163).Prime := cp _ 633
 
-theorem term211 : ¬(a 211).Prime := compositeByPower _ 872
+theorem term211 : ¬(a 211).Prime := cp _ 872
 
-theorem term301 : ¬(a 301).Prime := compositeByPower _ 1321
+theorem term301 : ¬(a 301).Prime := cp _ 1321
 
-theorem term337 : ¬(a 337).Prime := compositeByPower _ 1500
+theorem term337 : ¬(a 337).Prime := cp _ 1500
 
-theorem term397 : ¬(a 397).Prime := compositeByPower _ 1799
+theorem term397 : ¬(a 397).Prime := cp _ 1799
 
-theorem term439 : ¬(a 439).Prime := compositeByPower _ 2008
+theorem term439 : ¬(a 439).Prime := cp _ 2008
 
-theorem term451 : ¬(a 451).Prime := compositeByPower _ 2068
+theorem term451 : ¬(a 451).Prime := cp _ 2068
 
-theorem term571 : ¬(a 571).Prime := compositeByPower _ 2666
+theorem term571 : ¬(a 571).Prime := cp _ 2666
 
-theorem term577 : ¬(a 577).Prime := compositeByPower _ 2696
+theorem term577 : ¬(a 577).Prime := cp _ 2696
 
-theorem term583 : ¬(a 583).Prime := compositeByPower _ 2726
+theorem term583 : ¬(a 583).Prime := cp _ 2726
 
-theorem term601 : ¬(a 601).Prime := compositeByPower _ 2816
+theorem term601 : ¬(a 601).Prime := cp _ 2816
 
-theorem term607 : ¬(a 607).Prime := compositeByPower _ 2846
+theorem term607 : ¬(a 607).Prime := cp _ 2846
 
-theorem term613 : ¬(a 613).Prime := compositeByPower _ 2875
+theorem term613 : ¬(a 613).Prime := cp _ 2875
 
-theorem term637 : ¬(a 637).Prime := compositeByPower _ 2995
+theorem term637 : ¬(a 637).Prime := cp _ 2995
 
-theorem term643 : ¬(a 643).Prime := compositeByPower _ 3025
+theorem term643 : ¬(a 643).Prime := cp _ 3025
 
-theorem term679 : ¬(a 679).Prime := compositeByPower _ 3204
+theorem term679 : ¬(a 679).Prime := cp _ 3204
 
-theorem term697 : ¬(a 697).Prime := compositeByPower _ 3294
+theorem term697 : ¬(a 697).Prime := cp _ 3294
 
-theorem term787 : ¬(a 787).Prime := compositeByPower _ 3743
+theorem term787 : ¬(a 787).Prime := cp _ 3743
 
-theorem term871 : ¬(a 871).Prime := compositeByPower _ 4161
+theorem term871 : ¬(a 871).Prime := cp _ 4161
 
-theorem cover : ∀ k : Fin 1000, 1 < k.val → k.val % 6 = 1 → k.val % 5 ≠ 0 →
+theorem cv : ∀ k : Fin 1000, 1 < k.val → k.val % 6 = 1 → k.val % 5 ≠ 0 →
     k.val ∈ factors.map Prod.fst ++ [73, 133, 163, 211, 301, 337, 397, 439, 451, 571, 577, 583,
    601, 607, 613, 637, 643, 679, 697, 787, 871] := by decide +kernel
 
-theorem bounded (n : ℕ) (h1 : 1 < n) (h6 : n % 6 = 1) (h5 : n % 5 ≠ 0) (hn : n < 1000) :
+theorem bd (n : ℕ) (h1 : 1 < n) (h6 : n % 6 = 1) (h5 : n % 5 ≠ 0) (hn : n < 1000) :
     ¬(a n).Prime := by
-  rcases List.mem_append.mp (cover ⟨n, hn⟩ h1 h6 h5) with small | large
-  · exact checked_composite small
+  rcases List.mem_append.mp (cv ⟨n, hn⟩ h1 h6 h5) with small | large
+  · exact cc small
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at large
     rcases large with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact term73
@@ -156,4 +156,4 @@ theorem bounded (n : ℕ) (h1 : 1 < n) (h6 : n % 6 = 1) (h5 : n % 5 ≠ 0) (hn :
     · exact term787
     · exact term871
 
-theorem OMA.solution : OMA.R_oeis_a272617_R1.H1 := by exact bounded
+theorem OMA.solution : OMA.R_oeis_a272617_R1.H1 := by exact bd

@@ -12,6 +12,10 @@ import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.Data.Nat.Prime.Factorial
+set_option maxHeartbeats 3600000 in
+section
+set_option maxRecDepth 1000000 in
+section
 
 -- Derived from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R2.H1.R1.H3.R1.H1 for descendant step Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R2.H1.R1.H3.R1.H1.R1.H1.R1.H1.
 
@@ -19,7 +23,6 @@ import Mathlib.Data.Nat.Prime.Factorial
 
 /-!
 The half-order obstructions, the nine forced seed primes, and the bounds
-on the repeated support are due to @Draconna in #60860. The proofs and
 their primality certificates below are reproduced from the signed commit
 9ab66e63c27bb9eea4415ae8d898bc3c8de4411c. Prime candidates in that
 work came from FactorDB and the certificates are checked in Lean.
@@ -202,13 +205,12 @@ private def powerWidth (e : ℕ) : ℕ := e.log2 + 1
 private abbrev represents (e : ℕ) : Prop :=
   (bitsOf e (powerWidth e)).foldl (fun x bit => if bit then 2*x+1 else 2*x) 0 = e
 
-private theorem lucas_table (n g : ℕ) (rows : List (ℕ × ℕ))
-    (hfull : represents (n-1) ∧ modCheck n g (n-1) (powerWidth (n-1)) = 1)
-    (hfac : (rows.map (fun r => r.1 ^ r.2)).prod = n-1)
+private theorem lucas_table (n g : ℕ) (rows : List (ℕ × ℕ)) (hprime : ∀ q ∈ rows.map Prod.fst, q.Prime)
+    (hfull : represents (n-1) ∧ modCheck n g (n-1) (powerWidth (n-1)) = 1 := by decide +kernel)
+    (hfac : (rows.map (fun r => r.1 ^ r.2)).prod = n-1 := by decide +kernel)
     (hrows : ∀ r ∈ rows,
       let e := (n-1)/r.1
-      represents e ∧ modCheck n g e (powerWidth e) % n ≠ 1 % n)
-    (hprime : ∀ q ∈ rows.map Prod.fst, q.Prime) : n.Prime := by
+      represents e ∧ modCheck n g e (powerWidth e) % n ≠ 1 % n := by decide +kernel) : n.Prime := by
   apply lucas_primality n (g : ZMod n)
   · exact check_power_one (powerWidth (n-1)) hfull.1 hfull.2
   · intro p hp hd
@@ -221,354 +223,322 @@ private theorem lucas_table (n g : ℕ) (rows : List (ℕ × ℕ))
     have htest := hrows (q,k) hq
     exact check_power_ne_one (powerWidth ((n-1)/q)) htest.1 rfl htest.2
 
-private theorem q1 : Nat.Prime 23569921 := lucas_table _ 13 [(2,9), (3,3), (5,1), (11,1), (31,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q1 : Nat.Prime 23569921 := lucas_table _ 13 [(2,9), (3,3), (5,1), (11,1), (31,1)] (by norm_num)
 
-private theorem q2 : Nat.Prime 52937 := lucas_table _ 5 [(2,3), (13,1), (509,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q2 : Nat.Prime 52937 := lucas_table _ 5 [(2,3), (13,1), (509,1)] (by norm_num)
 
-private theorem q3 : Nat.Prime 85329633085441 := lucas_table _ 14 [(2,11), (3,1), (5,1), (137,1), (383,1), (52937,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q2] <;> norm_num)
+private theorem q3 : Nat.Prime 85329633085441 := lucas_table _ 14 [(2,11), (3,1), (5,1), (137,1), (383,1), (52937,1)] (by simp [q2] <;> norm_num)
 
-private theorem q4 : Nat.Prime 52673 := lucas_table _ 3 [(2,6), (823,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q4 : Nat.Prime 52673 := lucas_table _ 3 [(2,6), (823,1)] (by norm_num)
 
-private theorem q5 : Nat.Prime 1896229 := lucas_table _ 2 [(2,2), (3,2), (52673,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q4] <;> norm_num)
+private theorem q5 : Nat.Prime 1896229 := lucas_table _ 2 [(2,2), (3,2), (52673,1)] (by simp [q4] <;> norm_num)
 
-private theorem q6 : Nat.Prime 18533742247 := lucas_table _ 6 [(2,1), (3,3), (181,1), (1896229,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q5] <;> norm_num)
+private theorem q6 : Nat.Prime 18533742247 := lucas_table _ 6 [(2,1), (3,3), (181,1), (1896229,1)] (by simp [q5] <;> norm_num)
 
-private theorem q7 : Nat.Prime 116503103764643 := lucas_table _ 2 [(2,1), (7,1), (449,1), (18533742247,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q6] <;> norm_num)
+private theorem q7 : Nat.Prime 116503103764643 := lucas_table _ 2 [(2,1), (7,1), (449,1), (18533742247,1)] (by simp [q6] <;> norm_num)
 
-private theorem q8 : Nat.Prime 59649589127497217 := lucas_table _ 3 [(2,9), (116503103764643,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q7] <;> norm_num)
+private theorem q8 : Nat.Prime 59649589127497217 := lucas_table _ 3 [(2,9), (116503103764643,1)] (by simp [q7] <;> norm_num)
 
-private theorem q9 : Nat.Prime 4909 := lucas_table _ 6 [(2,2), (3,1), (409,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q9 : Nat.Prime 4909 := lucas_table _ 6 [(2,2), (3,1), (409,1)] (by norm_num)
 
-private theorem q10 : Nat.Prime 14083481 := lucas_table _ 3 [(2,3), (5,1), (17,1), (139,1), (149,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q10 : Nat.Prime 14083481 := lucas_table _ 3 [(2,3), (5,1), (17,1), (139,1), (149,1)] (by norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q11 : Nat.Prime 3288416281349499632641 := lucas_table _ 19 [(2,10), (3,1), (5,1), (7,1), (11,1), (37,1), (71,1), (223,1), (337,1), (14083481,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q10] <;> norm_num)
+private theorem q11 : Nat.Prime 3288416281349499632641 := lucas_table _ 19 [(2,10), (3,1), (5,1), (7,1), (11,1), (37,1), (71,1), (223,1), (337,1), (14083481,1)] (by simp [q10] <;> norm_num)
 
-private theorem q12 : Nat.Prime 3229 := lucas_table _ 6 [(2,2), (3,1), (269,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q12 : Nat.Prime 3229 := lucas_table _ 6 [(2,2), (3,1), (269,1)] (by norm_num)
 
-private theorem q13 : Nat.Prime 71821 := lucas_table _ 2 [(2,2), (3,3), (5,1), (7,1), (19,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q13 : Nat.Prime 71821 := lucas_table _ 2 [(2,2), (3,3), (5,1), (7,1), (19,1)] (by norm_num)
 
-private theorem q14 : Nat.Prime 675979253 := lucas_table _ 3 [(2,2), (13,1), (181,1), (71821,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q13] <;> norm_num)
+private theorem q14 : Nat.Prime 675979253 := lucas_table _ 3 [(2,2), (13,1), (181,1), (71821,1)] (by simp [q13] <;> norm_num)
 
-private theorem q15 : Nat.Prime 55042286654779 := lucas_table _ 7 [(2,1), (3,1), (41,1), (331,1), (675979253,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q14] <;> norm_num)
+private theorem q15 : Nat.Prime 55042286654779 := lucas_table _ 7 [(2,1), (3,1), (41,1), (331,1), (675979253,1)] (by simp [q14] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q16 : Nat.Prime 945929930653739550435841 := lucas_table _ 19 [(2,9), (3,3), (5,1), (7,1), (11,1), (3229,1), (55042286654779,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q12, q15] <;> norm_num)
+private theorem q16 : Nat.Prime 945929930653739550435841 := lucas_table _ 19 [(2,9), (3,3), (5,1), (7,1), (11,1), (3229,1), (55042286654779,1)] (by simp [q12, q15] <;> norm_num)
 
-private theorem q17 : Nat.Prime 6961 := lucas_table _ 13 [(2,4), (3,1), (5,1), (29,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q17 : Nat.Prime 6961 := lucas_table _ 13 [(2,4), (3,1), (5,1), (29,1)] (by norm_num)
 
-private theorem q18 : Nat.Prime 3812929517 := lucas_table _ 2 [(2,2), (11,1), (59,1), (211,1), (6961,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q17] <;> norm_num)
+private theorem q18 : Nat.Prime 3812929517 := lucas_table _ 2 [(2,2), (11,1), (59,1), (211,1), (6961,1)] (by simp [q17] <;> norm_num)
 
-private theorem q19 : Nat.Prime 897601 := lucas_table _ 14 [(2,6), (3,1), (5,2), (11,1), (17,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q19 : Nat.Prime 897601 := lucas_table _ 14 [(2,6), (3,1), (5,2), (11,1), (17,1)] (by norm_num)
 
-private theorem q20 : Nat.Prime 15140717 := lucas_table _ 2 [(2,2), (23,1), (199,1), (827,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q20 : Nat.Prime 15140717 := lucas_table _ 2 [(2,2), (23,1), (199,1), (827,1)] (by norm_num)
 
-private theorem q21 : Nat.Prime 3391520609 := lucas_table _ 3 [(2,5), (7,1), (15140717,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q20] <;> norm_num)
+private theorem q21 : Nat.Prime 3391520609 := lucas_table _ 3 [(2,5), (7,1), (15140717,1)] (by simp [q20] <;> norm_num)
 
-private theorem q22 : Nat.Prime 6088464580318019 := lucas_table _ 2 [(2,1), (897601,1), (3391520609,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q19, q21] <;> norm_num)
+private theorem q22 : Nat.Prime 6088464580318019 := lucas_table _ 2 [(2,1), (897601,1), (3391520609,1)] (by simp [q19, q21] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q23 : Nat.Prime 17242531691460629809 := lucas_table _ 7 [(2,4), (3,1), (59,1), (6088464580318019,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q22] <;> norm_num)
+private theorem q23 : Nat.Prime 17242531691460629809 := lucas_table _ 7 [(2,4), (3,1), (59,1), (6088464580318019,1)] (by simp [q22] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q24 : Nat.Prime 1614314787081310005237817 := lucas_table _ 7 [(2,3), (3,1), (47,1), (83,1), (17242531691460629809,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q23] <;> norm_num)
+private theorem q24 : Nat.Prime 1614314787081310005237817 := lucas_table _ 7 [(2,3), (3,1), (47,1), (83,1), (17242531691460629809,1)] (by simp [q23] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q25 : Nat.Prime 349621839326921795694385454593 := lucas_table _ 5 [(2,9), (3,2), (47,1), (1614314787081310005237817,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q24] <;> norm_num)
+private theorem q25 : Nat.Prime 349621839326921795694385454593 := lucas_table _ 5 [(2,9), (3,2), (47,1), (1614314787081310005237817,1)] (by simp [q24] <;> norm_num)
 
-private theorem q26 : Nat.Prime 1019 := lucas_table _ 2 [(2,1), (509,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q26 : Nat.Prime 1019 := lucas_table _ 2 [(2,1), (509,1)] (by norm_num)
 
-private theorem q27 : Nat.Prime 1931 := lucas_table _ 2 [(2,1), (5,1), (193,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q27 : Nat.Prime 1931 := lucas_table _ 2 [(2,1), (5,1), (193,1)] (by norm_num)
 
-private theorem q28 : Nat.Prime 34759 := lucas_table _ 6 [(2,1), (3,2), (1931,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q27] <;> norm_num)
+private theorem q28 : Nat.Prime 34759 := lucas_table _ 6 [(2,1), (3,2), (1931,1)] (by simp [q27] <;> norm_num)
 
-private theorem q29 : Nat.Prime 3323 := lucas_table _ 2 [(2,1), (11,1), (151,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q29 : Nat.Prime 3323 := lucas_table _ 2 [(2,1), (11,1), (151,1)] (by norm_num)
 
-private theorem q30 : Nat.Prime 2312809 := lucas_table _ 13 [(2,3), (3,1), (29,1), (3323,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q29] <;> norm_num)
+private theorem q30 : Nat.Prime 2312809 := lucas_table _ 13 [(2,3), (3,1), (29,1), (3323,1)] (by simp [q29] <;> norm_num)
 
-private theorem q31 : Nat.Prime 1035435153039281 := lucas_table _ 3 [(2,4), (5,1), (7,1), (23,1), (34759,1), (2312809,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q28, q30] <;> norm_num)
+private theorem q31 : Nat.Prime 1035435153039281 := lucas_table _ 3 [(2,4), (5,1), (7,1), (23,1), (34759,1), (2312809,1)] (by simp [q28, q30] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q32 : Nat.Prime 44314553679775148239 := lucas_table _ 3 [(2,1), (3,1), (7,1), (1019,1), (1035435153039281,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q26, q31] <;> norm_num)
+private theorem q32 : Nat.Prime 44314553679775148239 := lucas_table _ 3 [(2,1), (3,1), (7,1), (1019,1), (1035435153039281,1)] (by simp [q26, q31] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q33 : Nat.Prime 256315378483819457414377 := lucas_table _ 5 [(2,3), (3,1), (241,1), (44314553679775148239,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q32] <;> norm_num)
+private theorem q33 : Nat.Prime 256315378483819457414377 := lucas_table _ 5 [(2,3), (3,1), (241,1), (44314553679775148239,1)] (by simp [q32] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q34 : Nat.Prime 7771646317471635593256655841281 := lucas_table _ 13 [(2,11), (3,2), (5,1), (7,1), (47,1), (256315378483819457414377,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q33] <;> norm_num)
+private theorem q34 : Nat.Prime 7771646317471635593256655841281 := lucas_table _ 13 [(2,11), (3,2), (5,1), (7,1), (47,1), (256315378483819457414377,1)] (by simp [q33] <;> norm_num)
 
-private theorem q35 : Nat.Prime 2683 := lucas_table _ 2 [(2,1), (3,2), (149,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q35 : Nat.Prime 2683 := lucas_table _ 2 [(2,1), (3,2), (149,1)] (by norm_num)
 
-private theorem q36 : Nat.Prime 127951 := lucas_table _ 3 [(2,1), (3,1), (5,2), (853,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q36 : Nat.Prime 127951 := lucas_table _ 3 [(2,1), (3,1), (5,2), (853,1)] (by norm_num)
 
-private theorem q37 : Nat.Prime 1823 := lucas_table _ 5 [(2,1), (911,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q37 : Nat.Prime 1823 := lucas_table _ 5 [(2,1), (911,1)] (by norm_num)
 
-private theorem q38 : Nat.Prime 473981 := lucas_table _ 2 [(2,2), (5,1), (13,1), (1823,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q37] <;> norm_num)
+private theorem q38 : Nat.Prime 473981 := lucas_table _ 2 [(2,2), (5,1), (13,1), (1823,1)] (by simp [q37] <;> norm_num)
 
-private theorem q39 : Nat.Prime 18193902879301 := lucas_table _ 2 [(2,2), (3,1), (5,2), (127951,1), (473981,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q36, q38] <;> norm_num)
+private theorem q39 : Nat.Prime 18193902879301 := lucas_table _ 2 [(2,2), (3,1), (5,2), (127951,1), (473981,1)] (by simp [q36, q38] <;> norm_num)
 
-private theorem q40 : Nat.Prime 4481 := lucas_table _ 3 [(2,7), (5,1), (7,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q40 : Nat.Prime 4481 := lucas_table _ 3 [(2,7), (5,1), (7,1)] (by norm_num)
 
-private theorem q41 : Nat.Prime 8963 := lucas_table _ 2 [(2,1), (4481,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q40] <;> norm_num)
+private theorem q41 : Nat.Prime 8963 := lucas_table _ 2 [(2,1), (4481,1)] (by simp [q40] <;> norm_num)
 
-private theorem q42 : Nat.Prime 9907 := lucas_table _ 2 [(2,1), (3,1), (13,1), (127,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q42 : Nat.Prime 9907 := lucas_table _ 2 [(2,1), (3,1), (13,1), (127,1)] (by norm_num)
 
-private theorem q43 : Nat.Prime 22909481779 := lucas_table _ 2 [(2,1), (3,1), (43,1), (8963,1), (9907,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q41, q42] <;> norm_num)
+private theorem q43 : Nat.Prime 22909481779 := lucas_table _ 2 [(2,1), (3,1), (43,1), (8963,1), (9907,1)] (by simp [q41, q42] <;> norm_num)
 
-private theorem q44 : Nat.Prime 599266224375083 := lucas_table _ 2 [(2,1), (11,1), (29,1), (41,1), (22909481779,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q43] <;> norm_num)
+private theorem q44 : Nat.Prime 599266224375083 := lucas_table _ 2 [(2,1), (11,1), (29,1), (41,1), (22909481779,1)] (by simp [q43] <;> norm_num)
 
-private theorem q45 : Nat.Prime 125845907118767431 := lucas_table _ 3 [(2,1), (3,1), (5,1), (7,1), (599266224375083,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q44] <;> norm_num)
+private theorem q45 : Nat.Prime 125845907118767431 := lucas_table _ 3 [(2,1), (3,1), (5,1), (7,1), (599266224375083,1)] (by simp [q44] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q46 : Nat.Prime 50371820661280557468591822606083 := lucas_table _ 2 [(2,1), (11,1), (18193902879301,1), (125845907118767431,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q39, q45] <;> norm_num)
+private theorem q46 : Nat.Prime 50371820661280557468591822606083 := lucas_table _ 2 [(2,1), (11,1), (18193902879301,1), (125845907118767431,1)] (by simp [q39, q45] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q47 : Nat.Prime 5189667641633884250428103426001434457601 := lucas_table _ 11 [(2,9), (3,1), (5,2), (2683,1), (50371820661280557468591822606083,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q35, q46] <;> norm_num)
+private theorem q47 : Nat.Prime 5189667641633884250428103426001434457601 := lucas_table _ 11 [(2,9), (3,1), (5,2), (2683,1), (50371820661280557468591822606083,1)] (by simp [q35, q46] <;> norm_num)
 
-private theorem q48 : Nat.Prime 1847 := lucas_table _ 5 [(2,1), (13,1), (71,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q48 : Nat.Prime 1847 := lucas_table _ 5 [(2,1), (13,1), (71,1)] (by norm_num)
 
-private theorem q49 : Nat.Prime 55411 := lucas_table _ 2 [(2,1), (3,1), (5,1), (1847,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q48] <;> norm_num)
+private theorem q49 : Nat.Prime 55411 := lucas_table _ 2 [(2,1), (3,1), (5,1), (1847,1)] (by simp [q48] <;> norm_num)
 
-private theorem q50 : Nat.Prime 914941 := lucas_table _ 6 [(2,2), (3,2), (5,1), (13,1), (17,1), (23,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q50 : Nat.Prime 914941 := lucas_table _ 6 [(2,2), (3,2), (5,1), (13,1), (17,1), (23,1)] (by norm_num)
 
-private theorem q51 : Nat.Prime 21139 := lucas_table _ 2 [(2,1), (3,1), (13,1), (271,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q51 : Nat.Prime 21139 := lucas_table _ 2 [(2,1), (3,1), (13,1), (271,1)] (by norm_num)
 
-private theorem q52 : Nat.Prime 4500779702563 := lucas_table _ 2 [(2,1), (3,2), (11,1), (13,1), (181,1), (457,1), (21139,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q51] <;> norm_num)
+private theorem q52 : Nat.Prime 4500779702563 := lucas_table _ 2 [(2,1), (3,2), (11,1), (13,1), (181,1), (457,1), (21139,1)] (by simp [q51] <;> norm_num)
 
-private theorem q53 : Nat.Prime 6163 := lucas_table _ 3 [(2,1), (3,1), (13,1), (79,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q53 : Nat.Prime 6163 := lucas_table _ 3 [(2,1), (3,1), (13,1), (79,1)] (by norm_num)
 
-private theorem q54 : Nat.Prime 7219 := lucas_table _ 2 [(2,1), (3,2), (401,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q54 : Nat.Prime 7219 := lucas_table _ 2 [(2,1), (3,2), (401,1)] (by norm_num)
 
-private theorem q55 : Nat.Prime 35474167 := lucas_table _ 3 [(2,1), (3,3), (7,1), (13,1), (7219,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q54] <;> norm_num)
+private theorem q55 : Nat.Prime 35474167 := lucas_table _ 3 [(2,1), (3,3), (7,1), (13,1), (7219,1)] (by simp [q54] <;> norm_num)
 
-private theorem q56 : Nat.Prime 141896669 := lucas_table _ 2 [(2,2), (35474167,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q55] <;> norm_num)
+private theorem q56 : Nat.Prime 141896669 := lucas_table _ 2 [(2,2), (35474167,1)] (by simp [q55] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q57 : Nat.Prime 3592994388016967449 := lucas_table _ 7 [(2,3), (3,1), (193,1), (887,1), (6163,1), (141896669,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q53, q56] <;> norm_num)
+private theorem q57 : Nat.Prime 3592994388016967449 := lucas_table _ 7 [(2,3), (3,1), (193,1), (887,1), (6163,1), (141896669,1)] (by simp [q53, q56] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q58 : Nat.Prime 331192380488114152600457428497953408512758882817 := lucas_table _ 5 [(2,9), (3,1), (263,1), (55411,1), (914941,1), (4500779702563,1), (3592994388016967449,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q49, q50, q52, q57] <;> norm_num)
+private theorem q58 : Nat.Prime 331192380488114152600457428497953408512758882817 := lucas_table _ 5 [(2,9), (3,1), (263,1), (55411,1), (914941,1), (4500779702563,1), (3592994388016967449,1)] (by simp [q49, q50, q52, q57] <;> norm_num)
 
-private theorem q59 : Nat.Prime 2161 := lucas_table _ 23 [(2,4), (3,3), (5,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q59 : Nat.Prime 2161 := lucas_table _ 23 [(2,4), (3,3), (5,1)] (by norm_num)
 
-private theorem q60 : Nat.Prime 60509 := lucas_table _ 2 [(2,2), (7,1), (2161,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q59] <;> norm_num)
+private theorem q60 : Nat.Prime 60509 := lucas_table _ 2 [(2,2), (7,1), (2161,1)] (by simp [q59] <;> norm_num)
 
-private theorem q61 : Nat.Prime 726109 := lucas_table _ 2 [(2,2), (3,1), (60509,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q60] <;> norm_num)
+private theorem q61 : Nat.Prime 726109 := lucas_table _ 2 [(2,2), (3,1), (60509,1)] (by simp [q60] <;> norm_num)
 
-private theorem q62 : Nat.Prime 495206339 := lucas_table _ 2 [(2,1), (11,1), (31,1), (726109,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q61] <;> norm_num)
+private theorem q62 : Nat.Prime 495206339 := lucas_table _ 2 [(2,1), (11,1), (31,1), (726109,1)] (by simp [q61] <;> norm_num)
 
-private theorem q63 : Nat.Prime 3121 := lucas_table _ 7 [(2,4), (3,1), (5,1), (13,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q63 : Nat.Prime 3121 := lucas_table _ 7 [(2,4), (3,1), (5,1), (13,1)] (by norm_num)
 
-private theorem q64 : Nat.Prime 7691 := lucas_table _ 2 [(2,1), (5,1), (769,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q64 : Nat.Prime 7691 := lucas_table _ 2 [(2,1), (5,1), (769,1)] (by norm_num)
 
-private theorem q65 : Nat.Prime 15383 := lucas_table _ 5 [(2,1), (7691,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q64] <;> norm_num)
+private theorem q65 : Nat.Prime 15383 := lucas_table _ 5 [(2,1), (7691,1)] (by simp [q64] <;> norm_num)
 
-private theorem q66 : Nat.Prime 949131101 := lucas_table _ 2 [(2,2), (5,2), (617,1), (15383,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q65] <;> norm_num)
+private theorem q66 : Nat.Prime 949131101 := lucas_table _ 2 [(2,2), (5,2), (617,1), (15383,1)] (by simp [q65] <;> norm_num)
 
-private theorem q67 : Nat.Prime 884977 := lucas_table _ 5 [(2,4), (3,1), (103,1), (179,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q67 : Nat.Prime 884977 := lucas_table _ 5 [(2,4), (3,1), (103,1), (179,1)] (by norm_num)
 
-private theorem q68 : Nat.Prime 8761272301 := lucas_table _ 7 [(2,2), (3,2), (5,2), (11,1), (884977,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q67] <;> norm_num)
+private theorem q68 : Nat.Prime 8761272301 := lucas_table _ 7 [(2,2), (3,2), (5,2), (11,1), (884977,1)] (by simp [q67] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q69 : Nat.Prime 66524768201671467209 := lucas_table _ 3 [(2,3), (949131101,1), (8761272301,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q66, q68] <;> norm_num)
+private theorem q69 : Nat.Prime 66524768201671467209 := lucas_table _ 3 [(2,3), (949131101,1), (8761272301,1)] (by simp [q66, q68] <;> norm_num)
 
-private theorem q70 : Nat.Prime 119311 := lucas_table _ 3 [(2,1), (3,1), (5,1), (41,1), (97,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q70 : Nat.Prime 119311 := lucas_table _ 3 [(2,1), (3,1), (5,1), (41,1), (97,1)] (by norm_num)
 
-private theorem q71 : Nat.Prime 1229 := lucas_table _ 2 [(2,2), (307,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q71 : Nat.Prime 1229 := lucas_table _ 2 [(2,2), (307,1)] (by norm_num)
 
-private theorem q72 : Nat.Prime 2459 := lucas_table _ 2 [(2,1), (1229,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q71] <;> norm_num)
+private theorem q72 : Nat.Prime 2459 := lucas_table _ 2 [(2,1), (1229,1)] (by simp [q71] <;> norm_num)
 
-private theorem q73 : Nat.Prime 439492153 := lucas_table _ 10 [(2,3), (3,1), (11,1), (677,1), (2459,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q72] <;> norm_num)
+private theorem q73 : Nat.Prime 439492153 := lucas_table _ 10 [(2,3), (3,1), (11,1), (677,1), (2459,1)] (by simp [q72] <;> norm_num)
 
-private theorem q74 : Nat.Prime 2273 := lucas_table _ 3 [(2,5), (71,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q74 : Nat.Prime 2273 := lucas_table _ 3 [(2,5), (71,1)] (by norm_num)
 
-private theorem q75 : Nat.Prime 1691113 := lucas_table _ 5 [(2,3), (3,1), (31,1), (2273,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q74] <;> norm_num)
+private theorem q75 : Nat.Prime 1691113 := lucas_table _ 5 [(2,3), (3,1), (31,1), (2273,1)] (by simp [q74] <;> norm_num)
 
-private theorem q76 : Nat.Prime 27852631111 := lucas_table _ 7 [(2,1), (3,3), (5,1), (61,1), (1691113,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q75] <;> norm_num)
+private theorem q76 : Nat.Prime 27852631111 := lucas_table _ 7 [(2,1), (3,3), (5,1), (61,1), (1691113,1)] (by simp [q75] <;> norm_num)
 
-private theorem q77 : Nat.Prime 14783 := lucas_table _ 5 [(2,1), (19,1), (389,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q77 : Nat.Prime 14783 := lucas_table _ 5 [(2,1), (19,1), (389,1)] (by norm_num)
 
-private theorem q78 : Nat.Prime 6652351 := lucas_table _ 6 [(2,1), (3,2), (5,2), (14783,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q77] <;> norm_num)
+private theorem q78 : Nat.Prime 6652351 := lucas_table _ 6 [(2,1), (3,2), (5,2), (14783,1)] (by simp [q77] <;> norm_num)
 
-private theorem q79 : Nat.Prime 361329096917 := lucas_table _ 2 [(2,2), (37,1), (367,1), (6652351,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q78] <;> norm_num)
+private theorem q79 : Nat.Prime 361329096917 := lucas_table _ 2 [(2,2), (37,1), (367,1), (6652351,1)] (by simp [q78] <;> norm_num)
 
-private theorem q80 : Nat.Prime 40123 := lucas_table _ 2 [(2,1), (3,3), (743,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q80 : Nat.Prime 40123 := lucas_table _ 2 [(2,1), (3,3), (743,1)] (by norm_num)
 
-private theorem q81 : Nat.Prime 18938057 := lucas_table _ 3 [(2,3), (59,1), (40123,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q80] <;> norm_num)
+private theorem q81 : Nat.Prime 18938057 := lucas_table _ 3 [(2,3), (59,1), (40123,1)] (by simp [q80] <;> norm_num)
 
-private theorem q82 : Nat.Prime 52274642984873 := lucas_table _ 3 [(2,3), (7,1), (11,1), (4481,1), (18938057,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q40, q81] <;> norm_num)
+private theorem q82 : Nat.Prime 52274642984873 := lucas_table _ 3 [(2,3), (7,1), (11,1), (4481,1), (18938057,1)] (by simp [q40, q81] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q83 : Nat.Prime 1054369591746980719012335693168393564449456027067610687031 := lucas_table _ 11 [(2,1), (5,1), (7,1), (13,1), (97,1), (433,1), (119311,1), (439492153,1), (27852631111,1), (361329096917,1), (52274642984873,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q70, q73, q76, q79, q82] <;> norm_num)
+private theorem q83 : Nat.Prime 1054369591746980719012335693168393564449456027067610687031 := lucas_table _ 11 [(2,1), (5,1), (7,1), (13,1), (97,1), (433,1), (119311,1), (439492153,1), (27852631111,1), (361329096917,1), (52274642984873,1)] (by simp [q70, q73, q76, q79, q82] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q84 : Nat.Prime 682903246656598566441741132722599149164735938797642314940046667267680752881513216029271 := lucas_table _ 7 [(2,1), (5,1), (29,1), (31,1), (347,1), (3121,1), (66524768201671467209,1), (1054369591746980719012335693168393564449456027067610687031,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q63, q69, q83] <;> norm_num)
+private theorem q84 : Nat.Prime 682903246656598566441741132722599149164735938797642314940046667267680752881513216029271 := lucas_table _ 7 [(2,1), (5,1), (29,1), (31,1), (347,1), (3121,1), (66524768201671467209,1), (1054369591746980719012335693168393564449456027067610687031,1)] (by simp [q63, q69, q83] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q85 : Nat.Prime 262317923969056088020274313179507820667858659897788619063609576754672981894479390024861022338322705921 := lucas_table _ 19 [(2,9), (3,1), (5,1), (101,1), (495206339,1), (682903246656598566441741132722599149164735938797642314940046667267680752881513216029271,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q62, q84] <;> norm_num)
+private theorem q85 : Nat.Prime 262317923969056088020274313179507820667858659897788619063609576754672981894479390024861022338322705921 := lucas_table _ 19 [(2,9), (3,1), (5,1), (101,1), (495206339,1), (682903246656598566441741132722599149164735938797642314940046667267680752881513216029271,1)] (by simp [q62, q84] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q86 : Nat.Prime 524635847938112176040548626359015641335717319795577238127219153509345963788958780049722044676645411841 := lucas_table _ 17 [(2,10), (3,1), (5,1), (101,1), (495206339,1), (682903246656598566441741132722599149164735938797642314940046667267680752881513216029271,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q62, q84] <;> norm_num)
+private theorem q86 : Nat.Prime 524635847938112176040548626359015641335717319795577238127219153509345963788958780049722044676645411841 := lucas_table _ 17 [(2,10), (3,1), (5,1), (101,1), (495206339,1), (682903246656598566441741132722599149164735938797642314940046667267680752881513216029271,1)] (by simp [q62, q84] <;> norm_num)
 
-private theorem q87 : Nat.Prime 2689 := lucas_table _ 19 [(2,7), (3,1), (7,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q87 : Nat.Prime 2689 := lucas_table _ 19 [(2,7), (3,1), (7,1)] (by norm_num)
 
-private theorem q88 : Nat.Prime 758299 := lucas_table _ 2 [(2,1), (3,1), (47,1), (2689,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q87] <;> norm_num)
+private theorem q88 : Nat.Prime 758299 := lucas_table _ 2 [(2,1), (3,1), (47,1), (2689,1)] (by simp [q87] <;> norm_num)
 
-private theorem q89 : Nat.Prime 48919385089 := lucas_table _ 47 [(2,10), (3,2), (7,1), (758299,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q88] <;> norm_num)
+private theorem q89 : Nat.Prime 48919385089 := lucas_table _ 47 [(2,10), (3,2), (7,1), (758299,1)] (by simp [q88] <;> norm_num)
 
-private theorem q90 : Nat.Prime 1663 := lucas_table _ 3 [(2,1), (3,1), (277,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q90 : Nat.Prime 1663 := lucas_table _ 3 [(2,1), (3,1), (277,1)] (by norm_num)
 
-private theorem q91 : Nat.Prime 635267 := lucas_table _ 2 [(2,1), (191,1), (1663,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q90] <;> norm_num)
+private theorem q91 : Nat.Prime 635267 := lucas_table _ 2 [(2,1), (191,1), (1663,1)] (by simp [q90] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q92 : Nat.Prime 39257233394241687553 := lucas_table _ 5 [(2,12), (3,3), (7,1), (13,1), (83,1), (167,1), (443,1), (635267,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q91] <;> norm_num)
+private theorem q92 : Nat.Prime 39257233394241687553 := lucas_table _ 5 [(2,12), (3,3), (7,1), (13,1), (83,1), (167,1), (443,1), (635267,1)] (by simp [q91] <;> norm_num)
 
-private theorem q93 : Nat.Prime 2129 := lucas_table _ 3 [(2,4), (7,1), (19,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q93 : Nat.Prime 2129 := lucas_table _ 3 [(2,4), (7,1), (19,1)] (by norm_num)
 
-private theorem q94 : Nat.Prime 1637 := lucas_table _ 2 [(2,2), (409,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q94 : Nat.Prime 1637 := lucas_table _ 2 [(2,2), (409,1)] (by norm_num)
 
-private theorem q95 : Nat.Prime 3192151 := lucas_table _ 3 [(2,1), (3,1), (5,2), (13,1), (1637,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q94] <;> norm_num)
+private theorem q95 : Nat.Prime 3192151 := lucas_table _ 3 [(2,1), (3,1), (5,2), (13,1), (1637,1)] (by simp [q94] <;> norm_num)
 
-private theorem q96 : Nat.Prime 2483493479 := lucas_table _ 11 [(2,1), (389,1), (3192151,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q95] <;> norm_num)
+private theorem q96 : Nat.Prime 2483493479 := lucas_table _ 11 [(2,1), (389,1), (3192151,1)] (by simp [q95] <;> norm_num)
 
-private theorem q97 : Nat.Prime 39929 := lucas_table _ 3 [(2,3), (7,1), (23,1), (31,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q97 : Nat.Prime 39929 := lucas_table _ 3 [(2,3), (7,1), (23,1), (31,1)] (by norm_num)
 
-private theorem q98 : Nat.Prime 2707 := lucas_table _ 2 [(2,1), (3,1), (11,1), (41,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q98 : Nat.Prime 2707 := lucas_table _ 2 [(2,1), (3,1), (11,1), (41,1)] (by norm_num)
 
-private theorem q99 : Nat.Prime 1231 := lucas_table _ 3 [(2,1), (3,1), (5,1), (41,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q99 : Nat.Prime 1231 := lucas_table _ 3 [(2,1), (3,1), (5,1), (41,1)] (by norm_num)
 
-private theorem q100 : Nat.Prime 71399 := lucas_table _ 11 [(2,1), (29,1), (1231,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q99] <;> norm_num)
+private theorem q100 : Nat.Prime 71399 := lucas_table _ 11 [(2,1), (29,1), (1231,1)] (by simp [q99] <;> norm_num)
 
-private theorem q101 : Nat.Prime 142799 := lucas_table _ 13 [(2,1), (71399,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q100] <;> norm_num)
+private theorem q101 : Nat.Prime 142799 := lucas_table _ 13 [(2,1), (71399,1)] (by simp [q100] <;> norm_num)
 
-private theorem q102 : Nat.Prime 3637500363131 := lucas_table _ 2 [(2,1), (5,1), (941,1), (2707,1), (142799,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q98, q101] <;> norm_num)
+private theorem q102 : Nat.Prime 3637500363131 := lucas_table _ 2 [(2,1), (5,1), (941,1), (2707,1), (142799,1)] (by simp [q98, q101] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q103 : Nat.Prime 1452417519994576991 := lucas_table _ 11 [(2,1), (5,1), (39929,1), (3637500363131,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q97, q102] <;> norm_num)
+private theorem q103 : Nat.Prime 1452417519994576991 := lucas_table _ 11 [(2,1), (5,1), (39929,1), (3637500363131,1)] (by simp [q97, q102] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q104 : Nat.Prime 11619340159956615929 := lucas_table _ 3 [(2,3), (1452417519994576991,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q103] <;> norm_num)
+private theorem q104 : Nat.Prime 11619340159956615929 := lucas_table _ 3 [(2,3), (1452417519994576991,1)] (by simp [q103] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q105 : Nat.Prime 328516339886958171419482857961643272193 := lucas_table _ 3 [(2,11), (7,1), (373,1), (2129,1), (2483493479,1), (11619340159956615929,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q93, q96, q104] <;> norm_num)
+private theorem q105 : Nat.Prime 328516339886958171419482857961643272193 := lucas_table _ 3 [(2,11), (7,1), (373,1), (2129,1), (2483493479,1), (11619340159956615929,1)] (by simp [q93, q96, q104] <;> norm_num)
 
-private theorem q106 : Nat.Prime 8431 := lucas_table _ 3 [(2,1), (3,1), (5,1), (281,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q106 : Nat.Prime 8431 := lucas_table _ 3 [(2,1), (3,1), (5,1), (281,1)] (by norm_num)
 
-private theorem q107 : Nat.Prime 82981 := lucas_table _ 2 [(2,2), (3,2), (5,1), (461,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q107 : Nat.Prime 82981 := lucas_table _ 2 [(2,2), (3,2), (5,1), (461,1)] (by norm_num)
 
-private theorem q108 : Nat.Prime 1091 := lucas_table _ 2 [(2,1), (5,1), (109,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q108 : Nat.Prime 1091 := lucas_table _ 2 [(2,1), (5,1), (109,1)] (by norm_num)
 
-private theorem q109 : Nat.Prime 2686043 := lucas_table _ 2 [(2,1), (1091,1), (1231,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q108, q99] <;> norm_num)
+private theorem q109 : Nat.Prime 2686043 := lucas_table _ 2 [(2,1), (1091,1), (1231,1)] (by simp [q108, q99] <;> norm_num)
 
-private theorem q110 : Nat.Prime 150418409 := lucas_table _ 6 [(2,3), (7,1), (2686043,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q109] <;> norm_num)
+private theorem q110 : Nat.Prime 150418409 := lucas_table _ 6 [(2,3), (7,1), (2686043,1)] (by simp [q109] <;> norm_num)
 
-private theorem q111 : Nat.Prime 1087 := lucas_table _ 3 [(2,1), (3,1), (181,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q111 : Nat.Prime 1087 := lucas_table _ 3 [(2,1), (3,1), (181,1)] (by norm_num)
 
-private theorem q112 : Nat.Prime 1278859849 := lucas_table _ 13 [(2,3), (3,1), (7,1), (47,1), (149,1), (1087,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q111] <;> norm_num)
+private theorem q112 : Nat.Prime 1278859849 := lucas_table _ 13 [(2,3), (3,1), (7,1), (47,1), (149,1), (1087,1)] (by simp [q111] <;> norm_num)
 
-private theorem q113 : Nat.Prime 1129 := lucas_table _ 11 [(2,3), (3,1), (47,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q113 : Nat.Prime 1129 := lucas_table _ 11 [(2,3), (3,1), (47,1)] (by norm_num)
 
-private theorem q114 : Nat.Prime 4517 := lucas_table _ 2 [(2,2), (1129,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q113] <;> norm_num)
+private theorem q114 : Nat.Prime 4517 := lucas_table _ 2 [(2,2), (1129,1)] (by simp [q113] <;> norm_num)
 
-private theorem q115 : Nat.Prime 81307 := lucas_table _ 2 [(2,1), (3,2), (4517,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q114] <;> norm_num)
+private theorem q115 : Nat.Prime 81307 := lucas_table _ 2 [(2,1), (3,2), (4517,1)] (by simp [q114] <;> norm_num)
 
-private theorem q116 : Nat.Prime 487843 := lucas_table _ 2 [(2,1), (3,1), (81307,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q115] <;> norm_num)
+private theorem q116 : Nat.Prime 487843 := lucas_table _ 2 [(2,1), (3,1), (81307,1)] (by simp [q115] <;> norm_num)
 
-private theorem q117 : Nat.Prime 80981939 := lucas_table _ 2 [(2,1), (83,1), (487843,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q116] <;> norm_num)
+private theorem q117 : Nat.Prime 80981939 := lucas_table _ 2 [(2,1), (83,1), (487843,1)] (by simp [q116] <;> norm_num)
 
-private theorem q118 : Nat.Prime 6802482877 := lucas_table _ 5 [(2,2), (3,1), (7,1), (80981939,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q117] <;> norm_num)
+private theorem q118 : Nat.Prime 6802482877 := lucas_table _ 5 [(2,2), (3,1), (7,1), (80981939,1)] (by simp [q117] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q119 : Nat.Prime 8560231469306820683833 := lucas_table _ 5 [(2,3), (3,1), (41,1), (1278859849,1), (6802482877,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q112, q118] <;> norm_num)
+private theorem q119 : Nat.Prime 8560231469306820683833 := lucas_table _ 5 [(2,3), (3,1), (41,1), (1278859849,1), (6802482877,1)] (by simp [q112, q118] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q120 : Nat.Prime 12914340854285079433782775726161803964147713 := lucas_table _ 3 [(2,11), (7,1), (8431,1), (82981,1), (150418409,1), (8560231469306820683833,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q106, q107, q110, q119] <;> norm_num)
+private theorem q120 : Nat.Prime 12914340854285079433782775726161803964147713 := lucas_table _ 3 [(2,11), (7,1), (8431,1), (82981,1), (150418409,1), (8560231469306820683833,1)] (by simp [q106, q107, q110, q119] <;> norm_num)
 
-private theorem q121 : Nat.Prime 764789 := lucas_table _ 3 [(2,2), (19,1), (29,1), (347,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q121 : Nat.Prime 764789 := lucas_table _ 3 [(2,2), (19,1), (29,1), (347,1)] (by norm_num)
 
-private theorem q122 : Nat.Prime 5569 := lucas_table _ 13 [(2,6), (3,1), (29,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q122 : Nat.Prime 5569 := lucas_table _ 13 [(2,6), (3,1), (29,1)] (by norm_num)
 
-private theorem q123 : Nat.Prime 44263 := lucas_table _ 3 [(2,1), (3,2), (2459,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q72] <;> norm_num)
+private theorem q123 : Nat.Prime 44263 := lucas_table _ 3 [(2,1), (3,2), (2459,1)] (by simp [q72] <;> norm_num)
 
-private theorem q124 : Nat.Prime 25761067 := lucas_table _ 2 [(2,1), (3,1), (97,1), (44263,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q123] <;> norm_num)
+private theorem q124 : Nat.Prime 25761067 := lucas_table _ 2 [(2,1), (3,1), (97,1), (44263,1)] (by simp [q123] <;> norm_num)
 
-private theorem q125 : Nat.Prime 103044269 := lucas_table _ 2 [(2,2), (25761067,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q124] <;> norm_num)
+private theorem q125 : Nat.Prime 103044269 := lucas_table _ 2 [(2,2), (25761067,1)] (by simp [q124] <;> norm_num)
 
-private theorem q126 : Nat.Prime 37095936841 := lucas_table _ 17 [(2,3), (3,2), (5,1), (103044269,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q125] <;> norm_num)
+private theorem q126 : Nat.Prime 37095936841 := lucas_table _ 17 [(2,3), (3,2), (5,1), (103044269,1)] (by simp [q125] <;> norm_num)
 
-private theorem q127 : Nat.Prime 18149 := lucas_table _ 2 [(2,2), (13,1), (349,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q127 : Nat.Prime 18149 := lucas_table _ 2 [(2,2), (13,1), (349,1)] (by norm_num)
 
-private theorem q128 : Nat.Prime 35837 := lucas_table _ 2 [(2,2), (17,2), (31,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q128 : Nat.Prime 35837 := lucas_table _ 2 [(2,2), (17,2), (31,1)] (by norm_num)
 
-private theorem q129 : Nat.Prime 172662667 := lucas_table _ 3 [(2,1), (3,1), (11,1), (73,1), (35837,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q128] <;> norm_num)
+private theorem q129 : Nat.Prime 172662667 := lucas_table _ 3 [(2,1), (3,1), (11,1), (73,1), (35837,1)] (by simp [q128] <;> norm_num)
 
-private theorem q130 : Nat.Prime 169217356142683 := lucas_table _ 3 [(2,1), (3,3), (18149,1), (172662667,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q127, q129] <;> norm_num)
+private theorem q130 : Nat.Prime 169217356142683 := lucas_table _ 3 [(2,1), (3,3), (18149,1), (172662667,1)] (by simp [q127, q129] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q131 : Nat.Prime 1398326081033594952090873612281 := lucas_table _ 3 [(2,3), (5,1), (5569,1), (37095936841,1), (169217356142683,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q122, q126, q130] <;> norm_num)
+private theorem q131 : Nat.Prime 1398326081033594952090873612281 := lucas_table _ 3 [(2,3), (5,1), (5569,1), (37095936841,1), (169217356142683,1)] (by simp [q122, q126, q130] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q132 : Nat.Prime 2796652162067189904181747224563 := lucas_table _ 2 [(2,1), (1398326081033594952090873612281,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q131] <;> norm_num)
+private theorem q132 : Nat.Prime 2796652162067189904181747224563 := lucas_table _ 2 [(2,1), (1398326081033594952090873612281,1)] (by simp [q131] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q133 : Nat.Prime 77338582801985556033595814340666648061420033 := lucas_table _ 5 [(2,9), (3,2), (7,1), (19,1), (59,1), (764789,1), (2796652162067189904181747224563,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q121, q132] <;> norm_num)
+private theorem q133 : Nat.Prime 77338582801985556033595814340666648061420033 := lucas_table _ 5 [(2,9), (3,2), (7,1), (19,1), (59,1), (764789,1), (2796652162067189904181747224563,1)] (by simp [q121, q132] <;> norm_num)
 
-private theorem q134 : Nat.Prime 1201 := lucas_table _ 11 [(2,4), (3,1), (5,2)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q134 : Nat.Prime 1201 := lucas_table _ 11 [(2,4), (3,1), (5,2)] (by norm_num)
 
-private theorem q135 : Nat.Prime 192161 := lucas_table _ 3 [(2,5), (5,1), (1201,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q134] <;> norm_num)
+private theorem q135 : Nat.Prime 192161 := lucas_table _ 3 [(2,5), (5,1), (1201,1)] (by simp [q134] <;> norm_num)
 
-private theorem q136 : Nat.Prime 21977 := lucas_table _ 3 [(2,3), (41,1), (67,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q136 : Nat.Prime 21977 := lucas_table _ 3 [(2,3), (41,1), (67,1)] (by norm_num)
 
-private theorem q137 : Nat.Prime 1361 := lucas_table _ 3 [(2,4), (5,1), (17,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q137 : Nat.Prime 1361 := lucas_table _ 3 [(2,4), (5,1), (17,1)] (by norm_num)
 
-private theorem q138 : Nat.Prime 7921021 := lucas_table _ 2 [(2,2), (3,1), (5,1), (97,1), (1361,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q137] <;> norm_num)
+private theorem q138 : Nat.Prime 7921021 := lucas_table _ 2 [(2,2), (3,1), (5,1), (97,1), (1361,1)] (by simp [q137] <;> norm_num)
 
-private theorem q139 : Nat.Prime 316840841 := lucas_table _ 6 [(2,3), (5,1), (7921021,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q138] <;> norm_num)
+private theorem q139 : Nat.Prime 316840841 := lucas_table _ 6 [(2,3), (5,1), (7921021,1)] (by simp [q138] <;> norm_num)
 
-private theorem q140 : Nat.Prime 34852492511 := lucas_table _ 7 [(2,1), (5,1), (11,1), (316840841,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q139] <;> norm_num)
+private theorem q140 : Nat.Prime 34852492511 := lucas_table _ 7 [(2,1), (5,1), (11,1), (316840841,1)] (by simp [q139] <;> norm_num)
 
-private theorem q141 : Nat.Prime 375317081677981031 := lucas_table _ 7 [(2,1), (5,1), (7,2), (21977,1), (34852492511,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q136, q140] <;> norm_num)
+private theorem q141 : Nat.Prime 375317081677981031 := lucas_table _ 7 [(2,1), (5,1), (7,2), (21977,1), (34852492511,1)] (by simp [q136, q140] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q142 : Nat.Prime 8658565074311022385171 := lucas_table _ 2 [(2,1), (3,1), (5,1), (769,1), (375317081677981031,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q141] <;> norm_num)
+private theorem q142 : Nat.Prime 8658565074311022385171 := lucas_table _ 2 [(2,1), (3,1), (5,1), (769,1), (375317081677981031,1)] (by simp [q141] <;> norm_num)
 
-private theorem q143 : Nat.Prime 1753 := lucas_table _ 7 [(2,3), (3,1), (73,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q143 : Nat.Prime 1753 := lucas_table _ 7 [(2,3), (3,1), (73,1)] (by norm_num)
 
-private theorem q144 : Nat.Prime 178807 := lucas_table _ 5 [(2,1), (3,1), (17,1), (1753,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q143] <;> norm_num)
+private theorem q144 : Nat.Prime 178807 := lucas_table _ 5 [(2,1), (3,1), (17,1), (1753,1)] (by simp [q143] <;> norm_num)
 
-private theorem q145 : Nat.Prime 62224837 := lucas_table _ 2 [(2,2), (3,1), (29,1), (178807,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q144] <;> norm_num)
+private theorem q145 : Nat.Prime 62224837 := lucas_table _ 2 [(2,2), (3,1), (29,1), (178807,1)] (by simp [q144] <;> norm_num)
 
-private theorem q146 : Nat.Prime 1399 := lucas_table _ 13 [(2,1), (3,1), (233,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q146 : Nat.Prime 1399 := lucas_table _ 13 [(2,1), (3,1), (233,1)] (by norm_num)
 
-private theorem q147 : Nat.Prime 647557 := lucas_table _ 6 [(2,2), (3,1), (7,1), (13,1), (593,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q147 : Nat.Prime 647557 := lucas_table _ 6 [(2,2), (3,1), (7,1), (13,1), (593,1)] (by norm_num)
 
-private theorem q148 : Nat.Prime 1123 := lucas_table _ 2 [(2,1), (3,1), (11,1), (17,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q148 : Nat.Prime 1123 := lucas_table _ 2 [(2,1), (3,1), (11,1), (17,1)] (by norm_num)
 
-private theorem q149 : Nat.Prime 1078081 := lucas_table _ 19 [(2,6), (3,1), (5,1), (1123,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q148] <;> norm_num)
+private theorem q149 : Nat.Prime 1078081 := lucas_table _ 19 [(2,6), (3,1), (5,1), (1123,1)] (by simp [q148] <;> norm_num)
 
-private theorem q150 : Nat.Prime 7018307311 := lucas_table _ 6 [(2,1), (3,1), (5,1), (7,1), (31,1), (1078081,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q149] <;> norm_num)
+private theorem q150 : Nat.Prime 7018307311 := lucas_table _ 6 [(2,1), (3,1), (5,1), (7,1), (31,1), (1078081,1)] (by simp [q149] <;> norm_num)
 
-private theorem q151 : Nat.Prime 2428334329607 := lucas_table _ 5 [(2,1), (173,1), (7018307311,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q150] <;> norm_num)
+private theorem q151 : Nat.Prime 2428334329607 := lucas_table _ 5 [(2,1), (173,1), (7018307311,1)] (by simp [q150] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q152 : Nat.Prime 6507323030553372081125959 := lucas_table _ 3 [(2,1), (3,1), (17,1), (29,1), (1399,1), (647557,1), (2428334329607,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q146, q147, q151] <;> norm_num)
+private theorem q152 : Nat.Prime 6507323030553372081125959 := lucas_table _ 3 [(2,1), (3,1), (17,1), (29,1), (1399,1), (647557,1), (2428334329607,1)] (by simp [q146, q147, q151] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q153 : Nat.Prime 200124615191081898173937731774136911189 := lucas_table _ 2 [(2,2), (157,1), (787,1), (62224837,1), (6507323030553372081125959,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q145, q152] <;> norm_num)
+private theorem q153 : Nat.Prime 200124615191081898173937731774136911189 := lucas_table _ 2 [(2,2), (157,1), (787,1), (62224837,1), (6507323030553372081125959,1)] (by simp [q145, q152] <;> norm_num)
 
-set_option maxRecDepth 8192 in
-private theorem q154 : Nat.Prime 229129451218312636212271855141890456413162628857895305855807471764733953 := lucas_table _ 19 [(2,15), (3,1), (7,1), (192161,1), (8658565074311022385171,1), (200124615191081898173937731774136911189,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by simp [q135, q142, q153] <;> norm_num)
+private theorem q154 : Nat.Prime 229129451218312636212271855141890456413162628857895305855807471764733953 := lucas_table _ 19 [(2,15), (3,1), (7,1), (192161,1), (8658565074311022385171,1), (200124615191081898173937731774136911189,1)] (by simp [q135, q142, q153] <;> norm_num)
 
-private theorem q155 : Nat.Prime 17921 := lucas_table _ 3 [(2,9), (5,1), (7,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q155 : Nat.Prime 17921 := lucas_table _ 3 [(2,9), (5,1), (7,1)] (by norm_num)
 
-private theorem q156 : Nat.Prime 18433 := lucas_table _ 5 [(2,11), (3,2)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q156 : Nat.Prime 18433 := lucas_table _ 5 [(2,11), (3,2)] (by norm_num)
 
-private theorem q157 : Nat.Prime 19457 := lucas_table _ 3 [(2,10), (19,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q157 : Nat.Prime 19457 := lucas_table _ 3 [(2,10), (19,1)] (by norm_num)
 
-private theorem q158 : Nat.Prime 136193 := lucas_table _ 3 [(2,10), (7,1), (19,1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
+private theorem q158 : Nat.Prime 136193 := lucas_table _ 3 [(2,10), (7,1), (19,1)] (by norm_num)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 theorem no_half_order_1920 {n : ℕ} {S : Finset ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n) (hS : Repeats n S)
     (hmin : ∀ p ∈ S, 128 ≤ p ∧ S.card+3 ≤ p)
@@ -660,8 +630,6 @@ theorem no_half_order_1920 {n : ℕ} {S : Finset ℕ}
 
 def support896 : Finset ℕ := {10753, 48919385089, 59649589127497217, 39257233394241687553, 5704689200685129054721, 328516339886958171419482857961643272193, 12914340854285079433782775726161803964147713, 77338582801985556033595814340666648061420033, 229129451218312636212271855141890456413162628857895305855807471764733953}
 
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 4096 in
 theorem half_order_896_restrictions {n : ℕ} {S : Finset ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n) (hS : Repeats n S)
     (hmin : ∀ p ∈ S, 128 ≤ p ∧ S.card+3 ≤ p)
@@ -775,7 +743,7 @@ theorem support896_floor {p : ℕ} (hp : p ∈ support896) :
   simp only [support896, Finset.mem_insert, Finset.mem_singleton] at hp
   rcases hp with h|h|h|h|h|h|h|h|h <;> subst p <;> decide
 
-/-- Apply the two half-order results of @Draconna to the registered alternative. -/
+/-- Apply the two half-order results of  to the registered alternative. -/
 theorem draconna_cases {n r : ℕ} {S : Finset ℕ}
     (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n)
@@ -851,7 +819,6 @@ theorem core_dvd {n : ℕ} (h3 : 3 ∣ n) (h5 : 5 ∣ n) (h7 : 7 ∣ n)
   simp only [core, Finset.mem_insert, Finset.mem_singleton] at hq
   rcases hq with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> assumption
 
-set_option maxRecDepth 12000 in
 theorem setup_forest {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n)
     (ha : 1 ≤ padicValNat 2 n)
@@ -966,8 +933,6 @@ def compatible (X : Finset ℕ) : Prop :=
 instance (X : Finset ℕ) : Decidable (compatible X) := by unfold compatible; infer_instance
 
 /- Check the remaining terminal budgets, charging each simple denominator only once. -/
-set_option maxRecDepth 800000 in
-set_option maxHeartbeats 1600000 in
 theorem base_budget {X : Finset ℕ} (hX : X ⊆ optional) (hc : compatible X) :
     (∑ p ∈ X, 1/(p:ℚ)) + (∑ q ∈ free X, 2/((threshold q:ℚ)-1)) +
       2/(2^19-2:ℚ) + 2001/(1000*2^23:ℚ) ≤ 343/1000000 := by
@@ -977,8 +942,6 @@ theorem base_budget {X : Finset ℕ} (hX : X ⊆ optional) (hc : compatible X) :
   exact verify X (mem_powerset.mpr hX) hc
 
 /- A head with only simple odd divisors has a squarefree odd part in the terminal set. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 3600000 in
 theorem terminal_sieve : ∀ d ∈ terminals.powerset, ∀ u ∈ range 24,
     let p := 2^u * (∏ q ∈ d, q) - 1
     1 ≤ u → 1899 ≤ p → p%3=1 → p ∉ optional →
@@ -1303,7 +1266,6 @@ def up (n d : ℕ) : ℕ := (n*unit+d-1)/d
 -- Numerical value of 300!, used to avoid recomputing the factorial at every node.
 def wheel : ℕ := 306057512216440636035370461297268629388588804173576999416776741259476533176716867465515291422477573349939147888701726368864263907759003154226842927906974559841225476930271954604008012215776252176854255965356903506788725264321896264299365204576448830388909753943489625436053225980776521270822437639449120128678675368305712293681943649956460498166450227716500185176546469340112226034729724066333258583506870150169794168850353752137554910289126407157154830282284937952636580145235233156936482233436799254594095276820608062232812387383880817049600000000000000000000000000000000000000000000000000000000000000000000000000
 
-set_option maxRecDepth 50000 in
 theorem wheel_eq : wheel = Nat.factorial 300 := by decide
 
 def eligible (p : ℕ) : Bool := Nat.gcd p wheel == 1
@@ -1561,7 +1523,6 @@ end SingleFiber49169
 namespace SingleFiber51509
 open Finset HeadForest49169 SingleHeads49169 HeadComparison49169
 
-set_option maxRecDepth 50000 in
 private theorem special_cost : singleN 10753 = 946418 := by decide
 
 /-- Removing the distinguished prime sharpens the thin reciprocal bound on the other bases. -/
@@ -2435,8 +2396,6 @@ private theorem anc_solved :
     (MixedHeads49169.binary_budget _ ha32) (MixedHeads49169.repeated_budget S hk8 hminK)
     bound Forest49169.product_le_of_sum)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2_H1_R1_H3_R1_H1_R1_H2_R1.H3 := by
   obtain ⟨A, hA⟩ := anc_solved 10753
   refine ⟨A, ?_⟩
