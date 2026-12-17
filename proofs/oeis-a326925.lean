@@ -19,7 +19,7 @@ open scoped QuadraticAlgebra
 /-- The quadratic field Q(phi) where phi^2 = 1 + phi. -/
 abbrev K := QuadraticAlgebra ℚ 1 1
 
-lemma no_rat_root_phi : ∀ r : ℚ, r ^ 2 ≠ 1 + 1 * r := by
+lemma q35 : ∀ r : ℚ, r ^ 2 ≠ 1 + 1 * r := by
   intro r hr
   have h5 : (2 * r - 1) ^ 2 = 5 := by linarith
   have hnum : (2 * r - 1).num ^ 2 = 5 * ((2 * r - 1).den : ℤ) ^ 2 := by
@@ -46,7 +46,7 @@ lemma no_rat_root_phi : ∀ r : ℚ, r ^ 2 ≠ 1 + 1 * r := by
   have h5_dvd_1 : 5 ∣ 1 := hcop.gcd_eq_one ▸ Nat.dvd_gcd h5_dvd_num_nat h5_dvd_den_nat
   omega
 
-instance : Fact (∀ r : ℚ, r ^ 2 ≠ 1 + 1 * r) := ⟨no_rat_root_phi⟩
+instance : Fact (∀ r : ℚ, r ^ 2 ≠ 1 + 1 * r) := ⟨q35⟩
 
 /-- Golden ratio phi = omega in K. -/
 def phi : K := ⟨0, 1⟩
@@ -60,28 +60,28 @@ def s5 : K := ⟨-1, 2⟩
 lemma ratCast_K_re (q : ℚ) : (algebraMap ℚ K q).re = q := rfl
 lemma ratCast_K_im (q : ℚ) : (algebraMap ℚ K q).im = 0 := rfl
 
-lemma norm_K_eq (z : K) : QuadraticAlgebra.norm z = z.re * z.re + z.re * z.im - z.im * z.im := by
+lemma q61 (z : K) : QuadraticAlgebra.norm z = z.re * z.re + z.re * z.im - z.im * z.im := by
   simp [QuadraticAlgebra.norm_def]
 
-lemma trace_K_eq (z : K) : QuadraticAlgebra.trace z = 2 * z.re + z.im := by
+lemma q56 (z : K) : QuadraticAlgebra.trace z = 2 * z.re + z.im := by
   simp [QuadraticAlgebra.trace_def]
 
-lemma phi_sq : phi ^ 2 = 1 + phi := by
+lemma q71 : phi ^ 2 = 1 + phi := by
   ext <;> simp [phi, sq]
 
-lemma psi_eq_star_phi : psi = star phi := by
+lemma q33 : psi = star phi := by
   ext <;> simp [phi, psi]
 
-lemma star_psi : star psi = phi := by
+lemma q67 : star psi = phi := by
   ext <;> simp [phi, psi]
 
-lemma phi_add_psi : phi + psi = 1 := by
+lemma q49 : phi + psi = 1 := by
   ext <;> simp [phi, psi]
 
-lemma phi_mul_psi : phi * psi = -1 := by
+lemma q50 : phi * psi = -1 := by
   ext <;> simp [phi, psi]
 
-lemma phi_sub_psi : phi - psi = s5 := by
+lemma q46 : phi - psi = s5 := by
   ext <;> simp [phi, psi, s5]
   ring
 
@@ -89,14 +89,14 @@ lemma s5_sq : s5 ^ 2 = 5 := by
   ext <;> simp [s5, sq]
   all_goals norm_num
 
-lemma star_s5 : star s5 = -s5 := by
+lemma q69 : star s5 = -s5 := by
   ext <;> simp [s5]
   ring
 
-lemma norm_phi : QuadraticAlgebra.norm phi = -1 := by
-  simp [norm_K_eq, phi]
+lemma q66 : QuadraticAlgebra.norm phi = -1 := by
+  simp [q61, phi]
 
-lemma phi_ne_zero : phi ≠ 0 := by
+lemma q47 : phi ≠ 0 := by
   intro h
   have := congr_arg QuadraticAlgebra.im h
   simp [phi] at this
@@ -106,35 +106,35 @@ lemma psi_ne_zero : psi ≠ 0 := by
   have := congr_arg QuadraticAlgebra.im h
   simp [psi] at this
 
-lemma s5_ne_zero : s5 ≠ 0 := by
+lemma q58 : s5 ≠ 0 := by
   intro h
   have := congr_arg QuadraticAlgebra.im h
   simp [s5] at this
 
 /-- Galois conjugation on K as a ring homomorphism. -/
-def conjHom : K →+* K where
+def q68 : K →+* K where
   toFun := star
   map_one' := star_one K
   map_mul' x y := by rw [star_mul, mul_comm]
   map_zero' := star_zero K
   map_add' := star_add
 
-lemma conjHom_algebraMap (q : ℚ) : conjHom (algebraMap ℚ K q) = algebraMap ℚ K q := by
-  ext <;> simp [conjHom]
+lemma q28 (q : ℚ) : q68 (algebraMap ℚ K q) = algebraMap ℚ K q := by
+  ext <;> simp [q68]
 
-lemma conjHom_invol (z : K) : conjHom (conjHom z) = z := star_star z
+lemma conjHom_invol (z : K) : q68 (q68 z) = z := star_star z
 
-lemma conjHom_eq_self_iff (z : K) : conjHom z = z ↔ z.im = 0 := by
+lemma q27 (z : K) : q68 z = z ↔ z.im = 0 := by
   constructor
   · intro h
     have him := congr_arg QuadraticAlgebra.im h
-    simp [conjHom] at him
+    simp [q68] at him
     linarith
   · intro h
-    ext <;> simp [conjHom, h]
+    ext <;> simp [q68, h]
 
 /-- Real embedding K -> R sending phi to (1 + sqrt 5) / 2. -/
-noncomputable def toReal : K →+* ℝ where
+noncomputable def q73 : K →+* ℝ where
   toFun z := (z.re : ℝ) + (z.im : ℝ) * ((1 + Real.sqrt 5) / 2)
   map_one' := by simp
   map_zero' := by simp
@@ -146,35 +146,35 @@ noncomputable def toReal : K →+* ℝ where
       Rat.cast_mul]
     linear_combination -((x.im : ℝ) * (y.im : ℝ)) * hphi2
 
-lemma toReal_phi : toReal phi = (1 + Real.sqrt 5) / 2 := by
-  simp [toReal, phi]
+lemma q57 : q73 phi = (1 + Real.sqrt 5) / 2 := by
+  simp [q73, phi]
 
-lemma toReal_psi : toReal psi = (1 - Real.sqrt 5) / 2 := by
-  simp [toReal, psi]; ring
+lemma toReal_psi : q73 psi = (1 - Real.sqrt 5) / 2 := by
+  simp [q73, psi]; ring
 
-lemma toReal_mk (a b : ℚ) :
-    toReal (⟨a, b⟩ : K) = (a : ℝ) + (b : ℝ) * ((1 + Real.sqrt 5) / 2) := rfl
+lemma q63 (a b : ℚ) :
+    q73 (⟨a, b⟩ : K) = (a : ℝ) + (b : ℝ) * ((1 + Real.sqrt 5) / 2) := rfl
 
-lemma toReal_star_mk (a b : ℚ) :
-    toReal (star (⟨a, b⟩ : K)) = (a : ℝ) + (b : ℝ) * ((1 - Real.sqrt 5) / 2) := by
-  simp [toReal]
+lemma q40 (a b : ℚ) :
+    q73 (star (⟨a, b⟩ : K)) = (a : ℝ) + (b : ℝ) * ((1 - Real.sqrt 5) / 2) := by
+  simp [q73]
   ring
 
-lemma toReal_algebraMap (q : ℚ) : toReal (algebraMap ℚ K q) = (q : ℝ) := by
-  simp [toReal]
+lemma q30 (q : ℚ) : q73 (algebraMap ℚ K q) = (q : ℝ) := by
+  simp [q73]
 
-lemma toReal_phi_gt_one : 1 < toReal phi := by
-  rw [toReal_phi]
+lemma q29 : 1 < q73 phi := by
+  rw [q57]
   have h5 : (2 : ℝ) < Real.sqrt 5 := by
     rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]
     exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
   linarith
 
-lemma toReal_phi_pos : 0 < toReal phi := by
-  linarith [toReal_phi_gt_one]
+lemma q36 : 0 < q73 phi := by
+  linarith [q29]
 
 /-- If z in K is integral over Z, then its coordinates in the Z[phi]-basis are integers. -/
-lemma int_coords_of_isIntegral {z : K} (hz : IsIntegral ℤ z) :
+lemma q18 {z : K} (hz : IsIntegral ℤ z) :
     ∃ a b : ℤ, z.re = a ∧ z.im = b := by
   by_cases him : z.im = 0
   · have hq : z = algebraMap ℚ K z.re := by
@@ -216,8 +216,8 @@ lemma int_coords_of_isIntegral {z : K} (hz : IsIntegral ℤ z) :
     have hQroot : aeval z Qpoly = 0 := by
       simp only [Qpoly, map_add, map_sub, map_mul, map_pow, aeval_X, aeval_C]
       ext
-      · simp [sq, trace_K_eq, norm_K_eq]; ring
-      · simp [sq, trace_K_eq, norm_K_eq]; ring
+      · simp [sq, q56, q61]; ring
+      · simp [sq, q56, q61]; ring
     have hmin_dvd : minpoly ℚ z ∣ Qpoly := minpoly.dvd ℚ z hQroot
     have hzQ : IsIntegral ℚ z := IsIntegral.tower_top hz
     have hmin_deg_ge : 2 ≤ (minpoly ℚ z).natDegree := by
@@ -262,8 +262,8 @@ lemma int_coords_of_isIntegral {z : K} (hz : IsIntegral ℤ z) :
     rcases htr_int with ⟨t, ht⟩
     rcases hnm_int with ⟨n, hn⟩
     have h5im : 5 * z.im ^ 2 = (t : ℚ) ^ 2 - 4 * (n : ℚ) := by
-      have ht' : 2 * z.re + z.im = t := by rw [← trace_K_eq]; exact ht
-      have hn' : z.re * z.re + z.re * z.im - z.im * z.im = n := by rw [← norm_K_eq]; exact hn
+      have ht' : 2 * z.re + z.im = t := by rw [← q56]; exact ht
+      have hn' : z.re * z.re + z.re * z.im - z.im * z.im = n := by rw [← q61]; exact hn
       rw [← ht', ← hn']
       ring
     have hden1 : z.im.den = 1 := by
@@ -312,32 +312,32 @@ lemma int_coords_of_isIntegral {z : K} (hz : IsIntegral ℤ z) :
         exact ⟨k - b, by linarith⟩
     rcases hpar with ⟨a, ha⟩
     refine ⟨a, b, ?_, him_int⟩
-    have ht' : 2 * z.re + z.im = t := by rw [← trace_K_eq]; exact ht
+    have ht' : 2 * z.re + z.im = t := by rw [← q56]; exact ht
     have ha' : (t : ℚ) - (b : ℚ) = 2 * (a : ℚ) := by exact_mod_cast ha
     linarith
 
 /-- Any unit in Z[phi] with real embedding > 1 is at least phi. -/
-lemma toReal_ge_phi_of_unit {z : K} (hz : IsIntegral ℤ z)
+lemma q24 {z : K} (hz : IsIntegral ℤ z)
     (hnorm : QuadraticAlgebra.norm z = 1 ∨ QuadraticAlgebra.norm z = -1)
-    (hgt : 1 < toReal z) : toReal phi ≤ toReal z := by
-  rcases int_coords_of_isIntegral hz with ⟨a, b, ha, hb⟩
+    (hgt : 1 < q73 z) : q73 phi ≤ q73 z := by
+  rcases q18 hz with ⟨a, b, ha, hb⟩
   have hz_mk : z = ⟨(a : ℚ), (b : ℚ)⟩ := by ext <;> simp [ha, hb]
-  have hrz : toReal z = (a : ℝ) + (b : ℝ) * ((1 + Real.sqrt 5) / 2) := by
-    rw [hz_mk, toReal_mk]; norm_cast
-  have hrs : toReal (star z) = (a : ℝ) + (b : ℝ) * ((1 - Real.sqrt 5) / 2) := by
-    rw [hz_mk, toReal_star_mk]; norm_cast
-  have hprod : toReal z * toReal (star z) = ((QuadraticAlgebra.norm z : ℚ) : ℝ) := by
+  have hrz : q73 z = (a : ℝ) + (b : ℝ) * ((1 + Real.sqrt 5) / 2) := by
+    rw [hz_mk, q63]; norm_cast
+  have hrs : q73 (star z) = (a : ℝ) + (b : ℝ) * ((1 - Real.sqrt 5) / 2) := by
+    rw [hz_mk, q40]; norm_cast
+  have hprod : q73 z * q73 (star z) = ((QuadraticAlgebra.norm z : ℚ) : ℝ) := by
     have hmul : z * star z = algebraMap ℚ K (QuadraticAlgebra.norm z) := by
-      ext <;> simp [norm_K_eq] <;> ring
-    rw [← map_mul, hmul, toReal_algebraMap]
-  have hs_abs : |toReal (star z)| < 1 := by
-    have habs_prod : |toReal z * toReal (star z)| = 1 := by
+      ext <;> simp [q61] <;> ring
+    rw [← map_mul, hmul, q30]
+  have hs_abs : |q73 (star z)| < 1 := by
+    have habs_prod : |q73 z * q73 (star z)| = 1 := by
       rw [hprod]
       rcases hnorm with h | h <;> simp [h]
-    rw [abs_mul, abs_of_pos (by linarith : 0 < toReal z)] at habs_prod
-    nlinarith [abs_nonneg (toReal (star z))]
-  have hs_lo : -1 < toReal (star z) := (abs_lt.mp hs_abs).1
-  have hs_hi : toReal (star z) < 1 := (abs_lt.mp hs_abs).2
+    rw [abs_mul, abs_of_pos (by linarith : 0 < q73 z)] at habs_prod
+    nlinarith [abs_nonneg (q73 (star z))]
+  have hs_lo : -1 < q73 (star z) := (abs_lt.mp hs_abs).1
+  have hs_hi : q73 (star z) < 1 := (abs_lt.mp hs_abs).2
   have hsum_pos : (0 : ℝ) < (2 * a + b : ℤ) := by
     push_cast
     linarith
@@ -354,11 +354,11 @@ lemma toReal_ge_phi_of_unit {z : K} (hz : IsIntegral ℤ z)
   have h1 : (1 : ℝ) ≤ (2 * a + b : ℤ) := by exact_mod_cast hsum_ge1
   have h2 : (1 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb_ge1
   have hs5 : (0 : ℝ) < Real.sqrt 5 := Real.sqrt_pos.mpr (by norm_num)
-  rw [toReal_phi, hrz]
+  rw [q57, hrz]
   push_cast at h1
   nlinarith
 
-lemma isIntegral_phi : IsIntegral ℤ phi := by
+lemma q38 : IsIntegral ℤ phi := by
   refine ⟨X ^ 2 - X - 1, ?_, ?_⟩
   · have h1 : (X ^ 2 - X : ℤ[X]).Monic := (monic_X_pow 2).sub_of_left (by simp)
     exact h1.sub_of_left (by
@@ -366,19 +366,19 @@ lemma isIntegral_phi : IsIntegral ℤ phi := by
         rw [degree_sub_eq_left_of_degree_lt (by simp : (X : ℤ[X]).degree < (X ^ 2 : ℤ[X]).degree)]
         simp
       rw [hd]; simp)
-  · simp [eval₂_sub, eval₂_X_pow, eval₂_X, eval₂_one, phi_sq]
+  · simp [eval₂_sub, eval₂_X_pow, eval₂_X, eval₂_one, q71]
 
-lemma isIntegral_of_pow_eq_phi_pow {z : K} {p k : ℕ} (hp : 0 < p)
+lemma q7 {z : K} {p k : ℕ} (hp : 0 < p)
     (h : z ^ p = phi ^ k ∨ z ^ p = -(phi ^ k)) : IsIntegral ℤ z := by
   have h1 : IsIntegral ℤ (z ^ p) := by
     rcases h with h | h <;> rw [h]
-    · exact isIntegral_phi.pow k
-    · exact (isIntegral_phi.pow k).neg
+    · exact q38.pow k
+    · exact (q38.pow k).neg
   exact IsIntegral.of_pow hp h1
 
 /-- Key non-power lemma in K: for k in {1, 2, 4} and odd prime p,
     no element z of K satisfies z^p = ± phi^k. -/
-lemma pow_ne_phi_pow_of_odd_prime {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2)
+lemma q12 {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2)
     {k : ℕ} (hk : k = 1 ∨ k = 2 ∨ k = 4) (z : K) :
     z ^ p ≠ phi ^ k ∧ z ^ p ≠ -(phi ^ k) := by
   have hp3 : 3 ≤ p := by
@@ -390,10 +390,10 @@ lemma pow_ne_phi_pow_of_odd_prime {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2)
     apply this (-z)
     rw [Odd.neg_pow hpodd, h, neg_neg]
   intro z hz
-  have hint : IsIntegral ℤ z := isIntegral_of_pow_eq_phi_pow hp.pos (Or.inl hz)
+  have hint : IsIntegral ℤ z := q7 hp.pos (Or.inl hz)
   have hnm : QuadraticAlgebra.norm z = 1 ∨ QuadraticAlgebra.norm z = -1 := by
     have h1 : (QuadraticAlgebra.norm z) ^ p = (-1 : ℚ) ^ k := by
-      rw [← map_pow, hz, map_pow, norm_phi]
+      rw [← map_pow, hz, map_pow, q66]
     have h1' : (QuadraticAlgebra.norm z) ^ p = 1 ∨ (QuadraticAlgebra.norm z) ^ p = -1 := by
       rcases hk with rfl | rfl | rfl
       · right; norm_num at h1; exact h1
@@ -414,36 +414,36 @@ lemma pow_ne_phi_pow_of_odd_prime {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2)
         rw [hpodd.neg_one_pow] at this; linarith
       · have : (-1 : ℚ) ^ p < (QuadraticAlgebra.norm z) ^ p := hpodd.strictMono_pow hgt
         rw [hpodd.neg_one_pow] at this; linarith
-  have hrpow : (toReal z) ^ p = (toReal phi) ^ k := by
+  have hrpow : (q73 z) ^ p = (q73 phi) ^ k := by
     rw [← map_pow, hz, map_pow]
-  have hphi1 : 1 < toReal phi := toReal_phi_gt_one
-  have hz_gt1 : 1 < toReal z := by
-    have hpk : 1 < (toReal phi) ^ k := by
+  have hphi1 : 1 < q73 phi := q29
+  have hz_gt1 : 1 < q73 z := by
+    have hpk : 1 < (q73 phi) ^ k := by
       have hkpos : k ≠ 0 := by rcases hk with rfl | rfl | rfl <;> decide
       exact one_lt_pow₀ hphi1 hkpos
     by_contra hle
     push Not at hle
-    have : (toReal z) ^ p ≤ (1 : ℝ) ^ p := hpodd.strictMono_pow.monotone hle
+    have : (q73 z) ^ p ≤ (1 : ℝ) ^ p := hpodd.strictMono_pow.monotone hle
     rw [one_pow] at this
     linarith
-  have hge : toReal phi ≤ toReal z := toReal_ge_phi_of_unit hint hnm hz_gt1
+  have hge : q73 phi ≤ q73 z := q24 hint hnm hz_gt1
   rcases hk with rfl | rfl | rfl
-  · have h3 : (toReal phi) ^ 3 ≤ (toReal z) ^ p :=
-      calc (toReal phi) ^ 3 ≤ (toReal phi) ^ p := pow_le_pow_right₀ (by linarith) hp3
-        _ ≤ (toReal z) ^ p := pow_le_pow_left₀ (by linarith) hge p
+  · have h3 : (q73 phi) ^ 3 ≤ (q73 z) ^ p :=
+      calc (q73 phi) ^ 3 ≤ (q73 phi) ^ p := pow_le_pow_right₀ (by linarith) hp3
+        _ ≤ (q73 z) ^ p := pow_le_pow_left₀ (by linarith) hge p
     rw [hrpow, pow_one] at h3
     exact not_lt.mpr h3 (by
       have := pow_lt_pow_right₀ hphi1 (by decide : 1 < 3)
       rwa [pow_one] at this)
-  · have h3 : (toReal phi) ^ 3 ≤ (toReal z) ^ p :=
-      calc (toReal phi) ^ 3 ≤ (toReal phi) ^ p := pow_le_pow_right₀ (by linarith) hp3
-        _ ≤ (toReal z) ^ p := pow_le_pow_left₀ (by linarith) hge p
+  · have h3 : (q73 phi) ^ 3 ≤ (q73 z) ^ p :=
+      calc (q73 phi) ^ 3 ≤ (q73 phi) ^ p := pow_le_pow_right₀ (by linarith) hp3
+        _ ≤ (q73 z) ^ p := pow_le_pow_left₀ (by linarith) hge p
     rw [hrpow] at h3
     exact not_lt.mpr h3 (pow_lt_pow_right₀ hphi1 (by decide : 2 < 3))
   · by_cases hp5 : 5 ≤ p
-    · have h5 : (toReal phi) ^ 5 ≤ (toReal z) ^ p :=
-        calc (toReal phi) ^ 5 ≤ (toReal phi) ^ p := pow_le_pow_right₀ (by linarith) hp5
-          _ ≤ (toReal z) ^ p := pow_le_pow_left₀ (by linarith) hge p
+    · have h5 : (q73 phi) ^ 5 ≤ (q73 z) ^ p :=
+        calc (q73 phi) ^ 5 ≤ (q73 phi) ^ p := pow_le_pow_right₀ (by linarith) hp5
+          _ ≤ (q73 z) ^ p := pow_le_pow_left₀ (by linarith) hge p
       rw [hrpow] at h5
       exact not_lt.mpr h5 (pow_lt_pow_right₀ hphi1 (by decide : 4 < 5))
     · have hp3eq : p = 3 := by
@@ -457,84 +457,84 @@ lemma pow_ne_phi_pow_of_odd_prime {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2)
         have hpsi_int : IsIntegral ℤ (-psi) := by
           have : -psi = phi - 1 := by ext <;> simp [phi, psi]
           rw [this]
-          exact isIntegral_phi.sub isIntegral_one
+          exact q38.sub isIntegral_one
         exact hint.mul hpsi_int
       have hy_nm : QuadraticAlgebra.norm y = 1 ∨ QuadraticAlgebra.norm y = -1 := by
         have hnp : QuadraticAlgebra.norm (-psi) = -1 := by
-          simp [QuadraticAlgebra.norm_neg, psi_eq_star_phi, QuadraticAlgebra.norm_star, norm_phi]
+          simp [QuadraticAlgebra.norm_neg, q33, QuadraticAlgebra.norm_star, q66]
         rw [show y = z * (-psi) from rfl, map_mul, hnp]
         rcases hnm with h | h <;> rw [h] <;> norm_num
-      have hy_mul : toReal y * toReal phi = toReal z := by
+      have hy_mul : q73 y * q73 phi = q73 z := by
         have : y * phi = z := by
           dsimp [y]
           calc z * (-psi) * phi = z * (-(phi * psi)) := by ring
-            _ = z * (-(-1)) := by rw [phi_mul_psi]
+            _ = z * (-(-1)) := by rw [q50]
             _ = z := by ring
         rw [← map_mul, this]
-      have hy_gt1 : 1 < toReal y := by
-        have h1 : (toReal phi) ^ 3 < (toReal z) ^ 3 := by
+      have hy_gt1 : 1 < q73 y := by
+        have h1 : (q73 phi) ^ 3 < (q73 z) ^ 3 := by
           rw [hrpow]; exact pow_lt_pow_right₀ hphi1 (by decide : 3 < 4)
-        have hlt : toReal phi < toReal z := by
+        have hlt : q73 phi < q73 z := by
           by_contra hle; push Not at hle
           have := pow_le_pow_left₀ (by linarith) hle 3
           linarith
-        nlinarith [toReal_phi_pos]
-      have hy_lt : toReal y < toReal phi := by
-        have h1 : (toReal z) ^ 3 < ((toReal phi) ^ 2) ^ 3 := by
+        nlinarith [q36]
+      have hy_lt : q73 y < q73 phi := by
+        have h1 : (q73 z) ^ 3 < ((q73 phi) ^ 2) ^ 3 := by
           rw [hrpow, ← pow_mul]
           exact pow_lt_pow_right₀ hphi1 (by decide : 4 < 6)
-        have hlt : toReal z < (toReal phi) ^ 2 := by
+        have hlt : q73 z < (q73 phi) ^ 2 := by
           by_contra hle; push Not at hle
           have := pow_le_pow_left₀ (by positivity) hle 3
           linarith
-        nlinarith [toReal_phi_pos]
-      have hy_ge : toReal phi ≤ toReal y := toReal_ge_phi_of_unit hy_int hy_nm hy_gt1
+        nlinarith [q36]
+      have hy_ge : q73 phi ≤ q73 y := q24 hy_int hy_nm hy_gt1
       linarith
 
-lemma sq_ne_neg_phi_sq (z : K) : z ^ 2 ≠ -(phi ^ 2) := by
+lemma q32 (z : K) : z ^ 2 ≠ -(phi ^ 2) := by
   intro h
-  have hr : (toReal z) ^ 2 = -((toReal phi) ^ 2) := by
+  have hr : (q73 z) ^ 2 = -((q73 phi) ^ 2) := by
     rw [← map_pow, h, map_neg, map_pow]
-  nlinarith [sq_nonneg (toReal z), toReal_phi_pos]
+  nlinarith [sq_nonneg (q73 z), q36]
 
-lemma neg_four_pow_four_ne_neg_phi_sq (z : K) : -4 * z ^ 4 ≠ -(phi ^ 2) := by
+lemma q3 (z : K) : -4 * z ^ 4 ≠ -(phi ^ 2) := by
   intro h
   have h1 : (2 * z ^ 2) ^ 2 = phi ^ 2 := by linear_combination -h
   have h2 : (2 * z ^ 2 - phi) * (2 * z ^ 2 + phi) = 0 := by linear_combination h1
   have h2nm : QuadraticAlgebra.norm (2 : K) = 4 := by
-    simp [norm_K_eq]; norm_num
+    simp [q61]; norm_num
   rcases mul_eq_zero.mp h2 with hsub | hadd
   · have heq : 2 * z ^ 2 = phi := sub_eq_zero.mp hsub
     have hnm := congr_arg QuadraticAlgebra.norm heq
-    rw [map_mul, map_pow, norm_phi, h2nm] at hnm
+    rw [map_mul, map_pow, q66, h2nm] at hnm
     nlinarith [sq_nonneg (QuadraticAlgebra.norm z)]
   · have heq : 2 * z ^ 2 = -phi := eq_neg_of_add_eq_zero_left hadd
     have hnm := congr_arg QuadraticAlgebra.norm heq
-    rw [map_mul, map_pow, QuadraticAlgebra.norm_neg, norm_phi, h2nm] at hnm
+    rw [map_mul, map_pow, QuadraticAlgebra.norm_neg, q66, h2nm] at hnm
     nlinarith [sq_nonneg (QuadraticAlgebra.norm z)]
 
-lemma sq_ne_pm_phi (z : K) : z ^ 2 ≠ phi ∧ z ^ 2 ≠ -phi := by
+lemma q44 (z : K) : z ^ 2 ≠ phi ∧ z ^ 2 ≠ -phi := by
   constructor <;> intro h <;> {
     have hnm := congr_arg QuadraticAlgebra.norm h
     rw [map_pow] at hnm
-    simp [norm_phi] at hnm
+    simp [q66] at hnm
     nlinarith [sq_nonneg (QuadraticAlgebra.norm z)]
   }
 
-lemma neg_four_pow_four_ne_pm_phi (z : K) : -4 * z ^ 4 ≠ phi ∧ -4 * z ^ 4 ≠ -phi := by
+lemma q11 (z : K) : -4 * z ^ 4 ≠ phi ∧ -4 * z ^ 4 ≠ -phi := by
   have hnm4 : QuadraticAlgebra.norm (-4 : K) = 16 := by
-    simp [norm_K_eq]; norm_num
+    simp [q61]; norm_num
   constructor <;> intro h <;> {
     have hnm := congr_arg QuadraticAlgebra.norm h
     rw [map_mul, map_pow, hnm4] at hnm
-    simp [norm_phi] at hnm
+    simp [q66] at hnm
     nlinarith [sq_nonneg (QuadraticAlgebra.norm z ^ 2)]
   }
 
 /-! ### Section 2: Irreducibility of X^n - C a over K -/
 
 /-- Split a polynomial into even and odd parts: P(X) = P_even(X^2) + X * P_odd(X^2). -/
-lemma exists_even_odd_split {F : Type*} [CommRing F] (P : F[X]) :
+lemma q23 {F : Type*} [CommRing F] (P : F[X]) :
     ∃ P₀ P₁ : F[X], P = P₀.comp (X ^ 2) + X * P₁.comp (X ^ 2) := by
   induction P using Polynomial.induction_on' with
   | add p q hp hq =>
@@ -554,12 +554,12 @@ lemma exists_even_odd_split {F : Type*} [CommRing F] (P : F[X]) :
       ring
 
 /-- Every element of AdjoinRoot f can be written as u + v * root f with u, v in K(root^2). -/
-lemma adjoinRoot_mem_span_sq {F : Type*} [Field F] {f : F[X]} [Fact (Irreducible f)]
+lemma q21 {F : Type*} [Field F] {f : F[X]} [Fact (Irreducible f)]
     (β : AdjoinRoot f) :
     ∃ u v : IntermediateField.adjoin F ({(AdjoinRoot.root f) ^ 2} : Set (AdjoinRoot f)),
       β = (u : AdjoinRoot f) + (v : AdjoinRoot f) * AdjoinRoot.root f := by
   obtain ⟨P, rfl⟩ := AdjoinRoot.mk_surjective β
-  obtain ⟨P₀, P₁, hP⟩ := exists_even_odd_split P
+  obtain ⟨P₀, P₁, hP⟩ := q23 P
   set α : AdjoinRoot f := AdjoinRoot.root f
   set K₁ := IntermediateField.adjoin F ({α ^ 2} : Set (AdjoinRoot f))
   have hmem : ∀ Q : F[X], aeval (α ^ 2) Q ∈ K₁ := by
@@ -576,7 +576,7 @@ lemma adjoinRoot_mem_span_sq {F : Type*} [Field F] {f : F[X]} [Fact (Irreducible
   ring
 
 /-- If a in K is not a square and not of the form -4 z^4, then X^(2^e) - C a is irreducible. -/
-lemma irreducible_X_pow_two_pow_sub_C {a : K}
+lemma q4 {a : K}
     (hsq : ∀ z : K, z ^ 2 ≠ a) (h4 : ∀ z : K, -4 * z ^ 4 ≠ a) :
     ∀ e : ℕ, Irreducible (X ^ (2 ^ e) - C a) := by
   have ha0 : a ≠ 0 := fun h => hsq 0 (by simp [h])
@@ -651,7 +651,7 @@ lemma irreducible_X_pow_two_pow_sub_C {a : K}
             Nat.pow_lt_pow_right (by decide) (Nat.lt_succ_self e')
           omega
         -- Write β = u + v * α with u, v ∈ K₁
-        obtain ⟨u, v, hβ_eq⟩ := adjoinRoot_mem_span_sq β
+        obtain ⟨u, v, hβ_eq⟩ := q21 β
         have hβ2 : (u : L) ^ 2 + (v : L) ^ 2 * α ^ 2 + (2 * (u : L) * (v : L)) * α = α := by
           have : ((u : L) + (v : L) * α) ^ 2 = α := by rw [← hβ_eq, hβ]
           linear_combination this
@@ -836,7 +836,7 @@ lemma irreducible_X_pow_two_pow_sub_C {a : K}
     omega
 
 /-- In R, x^k = y^k with k > 0 implies x = y or x = -y. -/
-lemma eq_or_eq_neg_of_pow_eq_real {x y : ℝ} {k : ℕ} (hk : 0 < k) (h : x ^ k = y ^ k) :
+lemma q9 {x y : ℝ} {k : ℕ} (hk : 0 < k) (h : x ^ k = y ^ k) :
     x = y ∨ x = -y := by
   have habs : |x| ^ k = |y| ^ k := by
     rw [← abs_pow, ← abs_pow, h]
@@ -844,7 +844,7 @@ lemma eq_or_eq_neg_of_pow_eq_real {x y : ℝ} {k : ℕ} (hk : 0 < k) (h : x ^ k 
   exact abs_eq_abs.mp heq
 
 /-- Unified binomial irreducibility over K for n = 2^e * m with Odd m. -/
-lemma irreducible_X_pow_sub_C_of_two_pow_mul_odd {a : K} (ha : a ≠ 0) {e m : ℕ}
+lemma q0 {a : K} (ha : a ≠ 0) {e m : ℕ}
     (hm : Odd m) (h2e : Irreducible (X ^ (2 ^ e) - C a))
     (hodd : ∀ p : ℕ, p.Prime → p ≠ 2 → p ∣ m → ∀ z : K, z ^ p ≠ a ∧ z ^ p ≠ -a) :
     Irreducible (X ^ (2 ^ e * m) - C a) := by
@@ -934,11 +934,11 @@ lemma irreducible_X_pow_sub_C_of_two_pow_mul_odd {a : K} (ha : a ≠ 0) {e m : �
     have h2 : s * (2 ^ e * g₀) = g.natDegree := by rw [ht, ← hs_mul]; ring
     rw [h1, h2, hnorm_eq]
   have hcq_pm : c ^ q = a ^ s ∨ c ^ q = -(a ^ s) := by
-    have hreal : (toReal (c ^ q)) ^ (2 ^ e * g₀) = (toReal (a ^ s)) ^ (2 ^ e * g₀) := by
-      rw [← toReal.map_pow, ← toReal.map_pow, hpow_g0]
-    rcases eq_or_eq_neg_of_pow_eq_real (by positivity) hreal with h1 | h2
-    · left; exact toReal.injective h1
-    · right; exact toReal.injective (by rw [map_neg]; exact h2)
+    have hreal : (q73 (c ^ q)) ^ (2 ^ e * g₀) = (q73 (a ^ s)) ^ (2 ^ e * g₀) := by
+      rw [← q73.map_pow, ← q73.map_pow, hpow_g0]
+    rcases q9 (by positivity) hreal with h1 | h2
+    · left; exact q73.injective h1
+    · right; exact q73.injective (by rw [map_neg]; exact h2)
   -- Step 3: Bezout in Kˣ gives w^q = ± a
   set cu : Kˣ := Units.mk0 c hc_ne
   set au : Kˣ := Units.mk0 a ha
@@ -1000,68 +1000,68 @@ lemma irreducible_X_pow_sub_C_of_two_pow_mul_odd {a : K} (ha : a ≠ 0) {e m : �
   · exact hcontra.2 h
 
 /-- Every positive natural number factors as 2^e * m with Odd m. -/
-lemma exists_two_pow_mul_odd {n : ℕ} (hn : 0 < n) : ∃ e m : ℕ, Odd m ∧ n = 2 ^ e * m := by
+lemma q20 {n : ℕ} (hn : 0 < n) : ∃ e m : ℕ, Odd m ∧ n = 2 ^ e * m := by
   refine ⟨n.factorization 2, n / 2 ^ (n.factorization 2), ?_, ?_⟩
   · have hndvd : ¬ 2 ∣ n / 2 ^ (n.factorization 2) := Nat.not_dvd_ordCompl Nat.prime_two hn.ne'
     exact Nat.odd_iff.mpr (by omega)
   · exact (Nat.mul_div_cancel' (Nat.ordProj_dvd n 2)).symm
 
 /-- Corollary 1: X^m - C (phi^4) is irreducible over K for every odd m. -/
-lemma irreducible_X_pow_sub_phi4 {m : ℕ} (hm : Odd m) :
+lemma q14 {m : ℕ} (hm : Odd m) :
     Irreducible (X ^ m - C (phi ^ 4)) := by
-  have h := irreducible_X_pow_sub_C_of_two_pow_mul_odd (a := phi ^ 4)
-    (pow_ne_zero 4 phi_ne_zero) (e := 0) (m := m) hm
+  have h := q0 (a := phi ^ 4)
+    (pow_ne_zero 4 q47) (e := 0) (m := m) hm
     (by rw [pow_zero, pow_one]; exact Polynomial.irreducible_X_sub_C (phi ^ 4))
-    (fun p hp hp2 _ z => pow_ne_phi_pow_of_odd_prime hp hp2 (Or.inr (Or.inr rfl)) z)
+    (fun p hp hp2 _ z => q12 hp hp2 (Or.inr (Or.inr rfl)) z)
   rw [pow_zero, one_mul] at h
   exact h
 
 /-- Corollary 2: X^k - C (phi^2) is irreducible over K for every odd k. -/
-lemma irreducible_X_pow_sub_phi2_of_odd {k : ℕ} (hk : Odd k) :
+lemma q2 {k : ℕ} (hk : Odd k) :
     Irreducible (X ^ k - C (phi ^ 2)) := by
-  have h := irreducible_X_pow_sub_C_of_two_pow_mul_odd (a := phi ^ 2)
-    (pow_ne_zero 2 phi_ne_zero) (e := 0) (m := k) hk
+  have h := q0 (a := phi ^ 2)
+    (pow_ne_zero 2 q47) (e := 0) (m := k) hk
     (by rw [pow_zero, pow_one]; exact Polynomial.irreducible_X_sub_C (phi ^ 2))
-    (fun p hp hp2 _ z => pow_ne_phi_pow_of_odd_prime hp hp2 (Or.inr (Or.inl rfl)) z)
+    (fun p hp hp2 _ z => q12 hp hp2 (Or.inr (Or.inl rfl)) z)
   rw [pow_zero, one_mul] at h
   exact h
 
 /-- Corollary 3: X^k - C (-(phi^2)) is irreducible over K for every k > 0. -/
-lemma irreducible_X_pow_sub_neg_phi2 {k : ℕ} (hk : 0 < k) :
+lemma q5 {k : ℕ} (hk : 0 < k) :
     Irreducible (X ^ k - C (-(phi ^ 2))) := by
-  rcases exists_two_pow_mul_odd hk with ⟨e, m, hm, rfl⟩
-  exact irreducible_X_pow_sub_C_of_two_pow_mul_odd (a := -(phi ^ 2))
-    (neg_ne_zero.mpr (pow_ne_zero 2 phi_ne_zero)) hm
-    (irreducible_X_pow_two_pow_sub_C sq_ne_neg_phi_sq neg_four_pow_four_ne_neg_phi_sq e)
+  rcases q20 hk with ⟨e, m, hm, rfl⟩
+  exact q0 (a := -(phi ^ 2))
+    (neg_ne_zero.mpr (pow_ne_zero 2 q47)) hm
+    (q4 q32 q3 e)
     (fun p hp hp2 _ z => by
-      have h := pow_ne_phi_pow_of_odd_prime hp hp2 (Or.inr (Or.inl rfl)) z
+      have h := q12 hp hp2 (Or.inr (Or.inl rfl)) z
       exact ⟨h.2, by rw [neg_neg]; exact h.1⟩)
 
 /-- Corollary 4: X^r - C phi and X^r - C (-phi) are irreducible over K for every r > 0. -/
-lemma irreducible_X_pow_sub_phi {r : ℕ} (hr : 0 < r) :
+lemma q16 {r : ℕ} (hr : 0 < r) :
     Irreducible (X ^ r - C phi) := by
-  rcases exists_two_pow_mul_odd hr with ⟨e, m, hm, rfl⟩
-  exact irreducible_X_pow_sub_C_of_two_pow_mul_odd (a := phi) phi_ne_zero hm
-    (irreducible_X_pow_two_pow_sub_C (fun z => (sq_ne_pm_phi z).1)
-      (fun z => (neg_four_pow_four_ne_pm_phi z).1) e)
+  rcases q20 hr with ⟨e, m, hm, rfl⟩
+  exact q0 (a := phi) q47 hm
+    (q4 (fun z => (q44 z).1)
+      (fun z => (q11 z).1) e)
     (fun p hp hp2 _ z => by
-      simpa only [pow_one] using pow_ne_phi_pow_of_odd_prime hp hp2 (Or.inl rfl) z)
+      simpa only [pow_one] using q12 hp hp2 (Or.inl rfl) z)
 
-lemma irreducible_X_pow_sub_neg_phi {r : ℕ} (hr : 0 < r) :
+lemma q6 {r : ℕ} (hr : 0 < r) :
     Irreducible (X ^ r - C (-phi)) := by
-  rcases exists_two_pow_mul_odd hr with ⟨e, m, hm, rfl⟩
-  exact irreducible_X_pow_sub_C_of_two_pow_mul_odd (a := -phi) (neg_ne_zero.mpr phi_ne_zero) hm
-    (irreducible_X_pow_two_pow_sub_C (fun z => (sq_ne_pm_phi z).2)
-      (fun z => (neg_four_pow_four_ne_pm_phi z).2) e)
+  rcases q20 hr with ⟨e, m, hm, rfl⟩
+  exact q0 (a := -phi) (neg_ne_zero.mpr q47) hm
+    (q4 (fun z => (q44 z).2)
+      (fun z => (q11 z).2) e)
     (fun p hp hp2 _ z => by
-      have h := pow_ne_phi_pow_of_odd_prime hp hp2 (Or.inl rfl) z
+      have h := q12 hp hp2 (Or.inl rfl) z
       rw [pow_one] at h
       exact ⟨h.2, by rw [neg_neg]; exact h.1⟩)
 
 /-! ### Section 3: Mobius transfer and irreducibility of P_n, W1_k, W2_k -/
 
 /-- Affine change of variables X ↦ u * X + v as a ring automorphism of K[X]. -/
-noncomputable def affineEquiv (u v : K) (hu : u ≠ 0) : K[X] ≃+* K[X] where
+noncomputable def q48 (u v : K) (hu : u ≠ 0) : K[X] ≃+* K[X] where
   toFun p := p.comp (C u * X + C v)
   invFun p := p.comp (C u⁻¹ * X + C (-u⁻¹ * v))
   left_inv p := by
@@ -1091,7 +1091,7 @@ noncomputable def affineEquiv (u v : K) (hu : u ≠ 0) : K[X] ≃+* K[X] where
   map_mul' p q := mul_comp p q _
   map_add' _ _ := add_comp
 
-lemma irreducible_of_ringEquiv (e : K[X] ≃+* K[X]) {p : K[X]} (h : Irreducible (e p)) :
+lemma q17 (e : K[X] ≃+* K[X]) {p : K[X]} (h : Irreducible (e p)) :
     Irreducible p := by
   constructor
   · intro hu
@@ -1106,7 +1106,7 @@ lemma irreducible_of_ringEquiv (e : K[X] ≃+* K[X]) {p : K[X]} (h : Irreducible
       have := hub.map e.symm.toRingHom
       simpa using this
 
-lemma irreducible_of_reverse {p : K[X]} (hp0 : p.coeff 0 ≠ 0) (hrev : Irreducible p.reverse) :
+lemma q22 {p : K[X]} (hp0 : p.coeff 0 ≠ 0) (hrev : Irreducible p.reverse) :
     Irreducible p := by
   have hp_ne : p ≠ 0 := fun h => hp0 (by simp [h])
   have hnt : p.natTrailingDegree = 0 := Polynomial.natTrailingDegree_eq_zero.mpr (Or.inr hp0)
@@ -1149,7 +1149,7 @@ lemma irreducible_of_reverse {p : K[X]} (hp0 : p.coeff 0 ≠ 0) (hrev : Irreduci
       rw [hb_eq]
       exact isUnit_C.mpr (isUnit_iff_ne_zero.mpr hb0)
 
-lemma natDegree_X_add_C_pow_sub_C_mul_X_pow {c a : K} {m : ℕ} (ha1 : a ≠ 1) :
+lemma q1 {c a : K} {m : ℕ} (ha1 : a ≠ 1) :
     ((X + C c) ^ m - C a * X ^ m).natDegree = m := by
   have hle : ((X + C c) ^ m - C a * X ^ m).natDegree ≤ m := by
     refine le_trans (natDegree_sub_le _ _) (max_le ?_ ?_)
@@ -1169,7 +1169,7 @@ lemma natDegree_X_add_C_pow_sub_C_mul_X_pow {c a : K} {m : ℕ} (ha1 : a ≠ 1) 
   omega
 
 /-- If two polynomials in K[X] agree at every nonzero element of K, they are equal. -/
-lemma poly_eq_of_eval_ne_zero {p q : K[X]} (h : ∀ y : K, y ≠ 0 → p.eval y = q.eval y) :
+lemma q19 {p q : K[X]} (h : ∀ y : K, y ≠ 0 → p.eval y = q.eval y) :
     p = q := by
   by_contra hne
   have hsub : p - q ≠ 0 := sub_ne_zero.mpr hne
@@ -1195,44 +1195,44 @@ lemma poly_eq_of_eval_ne_zero {p q : K[X]} (h : ∀ y : K, y ≠ 0 → p.eval y 
 
 /-- Key Mobius transfer: (X + C phi)^m - C a * (X + C psi)^m has degree m and is irreducible
     whenever X^m - C a is irreducible (for a ≠ 0, a ≠ 1, m > 0). -/
-lemma natDegree_binomial_phi_psi {a : K} {m : ℕ} (ha1 : a ≠ 1) :
+lemma q15 {a : K} {m : ℕ} (ha1 : a ≠ 1) :
     ((X + C phi) ^ m - C a * (X + C psi) ^ m).natDegree = m := by
   set F : K[X] := (X + C phi) ^ m - C a * (X + C psi) ^ m
   have hcomp : F.comp (X - C psi) = (X + C s5) ^ m - C a * X ^ m := by
     simp only [F, sub_comp, mul_comp, pow_comp, add_comp, X_comp, C_comp]
     have h1 : X - C psi + C phi = X + C s5 := by
-      rw [← phi_sub_psi, map_sub]; ring
+      rw [← q46, map_sub]; ring
     have h2 : X - C psi + C psi = X := by ring
     rw [h1, h2]
   have hdeg_comp : (F.comp (X - C psi)).natDegree = F.natDegree := by
     rw [natDegree_comp, natDegree_X_sub_C, mul_one]
   rw [← hdeg_comp, hcomp]
-  exact natDegree_X_add_C_pow_sub_C_mul_X_pow ha1
+  exact q1 ha1
 
-lemma irreducible_binomial_phi_psi {a : K} {m : ℕ} (hm : 0 < m) (ha1 : a ≠ 1)
+lemma q8 {a : K} {m : ℕ} (hm : 0 < m) (ha1 : a ≠ 1)
     (hirr : Irreducible (X ^ m - C a)) :
     Irreducible ((X + C phi) ^ m - C a * (X + C psi) ^ m) := by
   set F : K[X] := (X + C phi) ^ m - C a * (X + C psi) ^ m
   set F₁ : K[X] := (X + C s5) ^ m - C a * X ^ m
-  have hF1 : affineEquiv 1 (-psi) one_ne_zero F = F₁ := by
-    dsimp [affineEquiv, F, F₁]
+  have hF1 : q48 1 (-psi) one_ne_zero F = F₁ := by
+    dsimp [q48, F, F₁]
     simp only [map_one, one_mul, map_neg, ← sub_eq_add_neg, sub_comp, mul_comp, pow_comp,
       add_comp, X_comp, C_comp]
     have h1 : X - C psi + C phi = X + C s5 := by
-      rw [← phi_sub_psi, map_sub]; ring
+      rw [← q46, map_sub]; ring
     have h2 : X - C psi + C psi = X := by ring
     rw [h1, h2]
-  have hF1_deg : F₁.natDegree = m := natDegree_X_add_C_pow_sub_C_mul_X_pow ha1
+  have hF1_deg : F₁.natDegree = m := q1 ha1
   have hF1_c0 : F₁.coeff 0 ≠ 0 := by
     have hc : F₁.coeff 0 = s5 ^ m := by
       rw [show F₁.coeff 0 = F₁.eval 0 from coeff_zero_eq_eval_zero F₁]
       simp [F₁, zero_pow hm.ne']
     rw [hc]
-    exact pow_ne_zero m s5_ne_zero
+    exact pow_ne_zero m q58
   -- Step 2: F₁.reverse = (C s5 * X + 1)^m - C a
   set G : K[X] := (C s5 * X + 1) ^ m - C a
   have hrev_eq : F₁.reverse = G := by
-    apply poly_eq_of_eval_ne_zero
+    apply q19
     intro y hy
     have hx_ne : y⁻¹ ≠ 0 := inv_ne_zero hy
     let : Invertible y⁻¹ := invertibleOfNonzero hx_ne
@@ -1250,26 +1250,26 @@ lemma irreducible_binomial_phi_psi {a : K} {m : ℕ} (hm : 0 < m) (ha1 : a ≠ 1
       field_simp [hy]
       ring
     linear_combination -h1
-  -- Step 3: G under affineEquiv s5⁻¹ (-s5⁻¹) is X^m - C a
-  have hG_eq : affineEquiv s5⁻¹ (-s5⁻¹) (inv_ne_zero s5_ne_zero) G = X ^ m - C a := by
-    dsimp [affineEquiv, G]
+  -- Step 3: G under q48 s5⁻¹ (-s5⁻¹) is X^m - C a
+  have hG_eq : q48 s5⁻¹ (-s5⁻¹) (inv_ne_zero q58) G = X ^ m - C a := by
+    dsimp [q48, G]
     simp only [sub_comp, pow_comp, add_comp, mul_comp, C_comp, X_comp, one_comp]
     have hlin : C s5 * (C s5⁻¹ * X + C (-s5⁻¹)) + 1 = X := by
       calc C s5 * (C s5⁻¹ * X + C (-s5⁻¹)) + 1
           = C (s5 * s5⁻¹) * X + C (s5 * (-s5⁻¹) + 1) := by
             simp only [map_mul, map_add, map_neg, map_one]; ring
         _ = C 1 * X + C 0 := by
-            rw [mul_inv_cancel₀ s5_ne_zero, show s5 * (-s5⁻¹) + 1 = -(s5 * s5⁻¹) + 1 by ring,
-              mul_inv_cancel₀ s5_ne_zero]; ring_nf
+            rw [mul_inv_cancel₀ q58, show s5 * (-s5⁻¹) + 1 = -(s5 * s5⁻¹) + 1 by ring,
+              mul_inv_cancel₀ q58]; ring_nf
         _ = X := by simp
     rw [hlin]
   have hG_irr : Irreducible G :=
-    irreducible_of_ringEquiv (affineEquiv s5⁻¹ (-s5⁻¹) (inv_ne_zero s5_ne_zero)) (by rwa [hG_eq])
-  have hF1_irr : Irreducible F₁ := irreducible_of_reverse hF1_c0 (by rwa [hrev_eq])
-  exact irreducible_of_ringEquiv (affineEquiv 1 (-psi) one_ne_zero) (by rwa [hF1])
+    q17 (q48 s5⁻¹ (-s5⁻¹) (inv_ne_zero q58)) (by rwa [hG_eq])
+  have hF1_irr : Irreducible F₁ := q22 hF1_c0 (by rwa [hrev_eq])
+  exact q17 (q48 1 (-psi) one_ne_zero) (by rwa [hF1])
 
 /-- Irreducibility descends from K[X] to Q[X]. -/
-lemma irreducible_of_map_K {p : ℚ[X]} (hp : Irreducible (p.map (algebraMap ℚ K))) :
+lemma q26 {p : ℚ[X]} (hp : Irreducible (p.map (algebraMap ℚ K))) :
     Irreducible p := by
   have hinj : Function.Injective (algebraMap ℚ K) := (algebraMap ℚ K).injective
   constructor
@@ -1308,13 +1308,13 @@ noncomputable def P : ℕ → ℚ[X]
       C (((n + 1 : ℕ) : ℚ)⁻¹) *
         (D * (P n).derivative - C ((n + 1 : ℕ) : ℚ) * D.derivative * P n)
 
-lemma map_D_eq : D.map (algebraMap ℚ K) = -((X + C phi) * (X + C psi)) := by
+lemma q65 : D.map (algebraMap ℚ K) = -((X + C phi) * (X + C psi)) := by
   simp only [D, Polynomial.map_sub, Polynomial.map_one, Polynomial.map_X, Polynomial.map_pow]
-  have h1 : C phi + C psi = (1 : K[X]) := by rw [← map_add, phi_add_psi, map_one]
-  have h2 : C phi * C psi = (-1 : K[X]) := by rw [← map_mul, phi_mul_psi, map_neg, map_one]
+  have h1 : C phi + C psi = (1 : K[X]) := by rw [← map_add, q49, map_one]
+  have h2 : C phi * C psi = (-1 : K[X]) := by rw [← map_mul, q50, map_neg, map_one]
   linear_combination X * h1 + h2
 
-lemma map_D_deriv_eq : D.derivative.map (algebraMap ℚ K) = -((X + C phi) + (X + C psi)) := by
+lemma q37 : D.derivative.map (algebraMap ℚ K) = -((X + C phi) + (X + C psi)) := by
   have hD' : D.derivative = -1 - 2 * X := by
     simp only [D, derivative_sub, derivative_one, derivative_X, derivative_pow,
       Nat.cast_ofNat, map_ofNat, mul_one]
@@ -1322,11 +1322,11 @@ lemma map_D_deriv_eq : D.derivative.map (algebraMap ℚ K) = -((X + C phi) + (X 
   rw [hD']
   simp only [Polynomial.map_sub, Polynomial.map_neg, Polynomial.map_one, Polynomial.map_mul,
     Polynomial.map_X, Polynomial.map_ofNat]
-  have h1 : C phi + C psi = (1 : K[X]) := by rw [← map_add, phi_add_psi, map_one]
+  have h1 : C phi + C psi = (1 : K[X]) := by rw [← map_add, q49, map_one]
   linear_combination h1
 
 /-- Exact closed form of P n in K[X]. -/
-lemma map_P_eq (n : ℕ) :
+lemma q64 (n : ℕ) :
     C (s5 * phi ^ 2) * (P n).map (algebraMap ℚ K) =
       (X + C phi) ^ (n + 1) - C (phi ^ 4) * (X + C psi) ^ (n + 1) := by
   induction n with
@@ -1368,7 +1368,7 @@ lemma map_P_eq (n : ℕ) :
         _ = D.map (algebraMap ℚ K) * (C α * ((P n).map (algebraMap ℚ K)).derivative) -
             C c₁ * D.derivative.map (algebraMap ℚ K) * (C α * (P n).map (algebraMap ℚ K)) := by
           rw [hinv]; ring
-    rw [hstep, ih, map_D_eq, map_D_deriv_eq]
+    rw [hstep, ih, q65, q37]
     have hd1 : ((X + C phi) ^ (n + 1)).derivative = C c₁ * (X + C phi) ^ n := by
       simp [derivative_pow, derivative_X, derivative_C, c₁]
     have hd2 : ((X + C psi) ^ (n + 1)).derivative = C c₁ * (X + C psi) ^ n := by
@@ -1380,54 +1380,54 @@ lemma map_P_eq (n : ℕ) :
     set A : K[X] := C (phi ^ 4)
     ring
 
-lemma phi4_ne_one : phi ^ 4 ≠ 1 := by
+lemma q52 : phi ^ 4 ≠ 1 := by
   intro h
   have := congr_arg QuadraticAlgebra.im h
   simp [phi, pow_succ] at this
   norm_num at this
 
-lemma phi2_ne_one : phi ^ 2 ≠ 1 := by
+lemma q55 : phi ^ 2 ≠ 1 := by
   intro h
   have := congr_arg QuadraticAlgebra.im h
   simp [phi, pow_succ] at this
 
-lemma neg_phi2_ne_one : -(phi ^ 2) ≠ 1 := by
+lemma q34 : -(phi ^ 2) ≠ 1 := by
   intro h
   have := congr_arg QuadraticAlgebra.im h
   simp [phi, pow_succ] at this
 
-lemma phi_ne_one : phi ≠ 1 := by
+lemma q59 : phi ≠ 1 := by
   intro h
   have := congr_arg QuadraticAlgebra.im h
   simp [phi] at this
 
-lemma neg_phi_ne_one : -phi ≠ 1 := by
+lemma q39 : -phi ≠ 1 := by
   intro h
   have := congr_arg QuadraticAlgebra.im h
   simp [phi] at this
 
-lemma natDegree_P (n : ℕ) : (P n).natDegree = n + 1 := by
-  have hsc : s5 * phi ^ 2 ≠ 0 := mul_ne_zero s5_ne_zero (pow_ne_zero 2 phi_ne_zero)
-  have h1 := congr_arg Polynomial.natDegree (map_P_eq n)
+lemma q51 (n : ℕ) : (P n).natDegree = n + 1 := by
+  have hsc : s5 * phi ^ 2 ≠ 0 := mul_ne_zero q58 (pow_ne_zero 2 q47)
+  have h1 := congr_arg Polynomial.natDegree (q64 n)
   rw [natDegree_C_mul hsc, Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ K).injective,
-    natDegree_binomial_phi_psi phi4_ne_one] at h1
+    q15 q52] at h1
   exact h1
 
 /-- Pull back a Galois-invariant polynomial in K[X] to Q[X]. -/
-noncomputable def toRatPoly (Q : K[X]) : ℚ[X] :=
+noncomputable def q62 (Q : K[X]) : ℚ[X] :=
   ∑ i ∈ Q.support, C (Q.coeff i).re * X ^ i
 
-lemma map_toRatPoly_of_conjHom_eq {Q : K[X]} (hQ : Q.map conjHom = Q) :
-    (toRatPoly Q).map (algebraMap ℚ K) = Q := by
+lemma q10 {Q : K[X]} (hQ : Q.map q68 = Q) :
+    (q62 Q).map (algebraMap ℚ K) = Q := by
   have him : ∀ i, (Q.coeff i).im = 0 := by
     intro i
-    have hi : conjHom (Q.coeff i) = Q.coeff i := by
+    have hi : q68 (Q.coeff i) = Q.coeff i := by
       have := congr_arg (fun p => p.coeff i) hQ
       rwa [Polynomial.coeff_map] at this
-    exact (conjHom_eq_self_iff _).mp hi
+    exact (q27 _).mp hi
   apply Polynomial.ext
   intro i
-  simp only [toRatPoly, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
+  simp only [q62, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
     Polynomial.map_pow, Polynomial.map_X, Polynomial.finsetSum_coeff, coeff_C_mul, coeff_X_pow,
     mul_ite, mul_one, mul_zero]
   rw [Finset.sum_ite_eq]
@@ -1442,42 +1442,42 @@ noncomputable def W1K (k : ℕ) : K[X] :=
 noncomputable def W2K (k : ℕ) : K[X] :=
   C psi * (X + C phi) ^ k + C phi * (X + C psi) ^ k
 
-lemma conjHom_W1K (k : ℕ) : (W1K k).map conjHom = W1K k := by
-  have hphi : conjHom phi = psi := psi_eq_star_phi.symm
-  have hpsi : conjHom psi = phi := star_psi
-  have hs5 : conjHom s5 = -s5 := star_s5
+lemma q53 (k : ℕ) : (W1K k).map q68 = W1K k := by
+  have hphi : q68 phi = psi := q33.symm
+  have hpsi : q68 psi = phi := q67
+  have hs5 : q68 s5 = -s5 := q69
   simp only [W1K, Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_add,
     Polynomial.map_C, Polynomial.map_X, map_inv₀, hphi, hpsi, hs5, inv_neg, map_neg]
   ring
 
-lemma conjHom_W2K (k : ℕ) : (W2K k).map conjHom = W2K k := by
-  have hphi : conjHom phi = psi := psi_eq_star_phi.symm
-  have hpsi : conjHom psi = phi := star_psi
+lemma q54 (k : ℕ) : (W2K k).map q68 = W2K k := by
+  have hphi : q68 phi = psi := q33.symm
+  have hpsi : q68 psi = phi := q67
   simp only [W2K, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow,
     Polynomial.map_C, Polynomial.map_X, hphi, hpsi]
   ring
 
-noncomputable def W1 (k : ℕ) : ℚ[X] := toRatPoly (W1K k)
-noncomputable def W2 (k : ℕ) : ℚ[X] := toRatPoly (W2K k)
+noncomputable def W1 (k : ℕ) : ℚ[X] := q62 (W1K k)
+noncomputable def W2 (k : ℕ) : ℚ[X] := q62 (W2K k)
 
-lemma map_W1 (k : ℕ) : (W1 k).map (algebraMap ℚ K) = W1K k :=
-  map_toRatPoly_of_conjHom_eq (conjHom_W1K k)
+lemma q70 (k : ℕ) : (W1 k).map (algebraMap ℚ K) = W1K k :=
+  q10 (q53 k)
 
-lemma map_W2 (k : ℕ) : (W2 k).map (algebraMap ℚ K) = W2K k :=
-  map_toRatPoly_of_conjHom_eq (conjHom_W2K k)
+lemma q72 (k : ℕ) : (W2 k).map (algebraMap ℚ K) = W2K k :=
+  q10 (q54 k)
 
-lemma scale_map_W1 (k : ℕ) :
+lemma q45 (k : ℕ) :
     C (-s5 * phi) * (W1 k).map (algebraMap ℚ K) =
       (X + C phi) ^ k - C (-(phi ^ 2)) * (X + C psi) ^ k := by
-  rw [map_W1]
+  rw [q70]
   dsimp [W1K]
   have h1 : (-s5 * phi) * s5⁻¹ * psi = 1 := by
     calc (-s5 * phi) * s5⁻¹ * psi = -(s5 * s5⁻¹) * (phi * psi) := by ring
-      _ = -(1) * (-1) := by rw [mul_inv_cancel₀ s5_ne_zero, phi_mul_psi]
+      _ = -(1) * (-1) := by rw [mul_inv_cancel₀ q58, q50]
       _ = 1 := by ring
   have h2 : (-s5 * phi) * s5⁻¹ * phi = -(phi ^ 2) := by
     calc (-s5 * phi) * s5⁻¹ * phi = -(s5 * s5⁻¹) * phi ^ 2 := by ring
-      _ = -(phi ^ 2) := by rw [mul_inv_cancel₀ s5_ne_zero]; ring
+      _ = -(phi ^ 2) := by rw [mul_inv_cancel₀ q58]; ring
   calc C (-s5 * phi) * (C s5⁻¹ * (C psi * (X + C phi) ^ k - C phi * (X + C psi) ^ k))
       = C ((-s5 * phi) * s5⁻¹ * psi) * (X + C phi) ^ k -
           C ((-s5 * phi) * s5⁻¹ * phi) * (X + C psi) ^ k := by
@@ -1485,12 +1485,12 @@ lemma scale_map_W1 (k : ℕ) :
     _ = (X + C phi) ^ k - C (-(phi ^ 2)) * (X + C psi) ^ k := by
         rw [h1, h2, map_one, one_mul]
 
-lemma scale_map_W2 (k : ℕ) :
+lemma q43 (k : ℕ) :
     C (-phi) * (W2 k).map (algebraMap ℚ K) =
       (X + C phi) ^ k - C (phi ^ 2) * (X + C psi) ^ k := by
-  rw [map_W2]
+  rw [q72]
   dsimp [W2K]
-  have h1 : (-phi) * psi = 1 := by linear_combination -phi_mul_psi
+  have h1 : (-phi) * psi = 1 := by linear_combination -q50
   calc C (-phi) * (C psi * (X + C phi) ^ k + C phi * (X + C psi) ^ k)
       = C ((-phi) * psi) * (X + C phi) ^ k - C (phi ^ 2) * (X + C psi) ^ k := by
         simp only [map_mul, map_neg, map_pow]; ring
@@ -1501,15 +1501,15 @@ lemma P_eq_W1_mul_W2 {n k : ℕ} (h : n + 1 = 2 * k) : P n = W1 k * W2 k := by
   apply Polynomial.map_injective (algebraMap ℚ K) (algebraMap ℚ K).injective
   rw [Polynomial.map_mul]
   have hsc : (C (s5 * phi ^ 2) : K[X]) ≠ 0 :=
-    C_ne_zero.mpr (mul_ne_zero s5_ne_zero (pow_ne_zero 2 phi_ne_zero))
+    C_ne_zero.mpr (mul_ne_zero q58 (pow_ne_zero 2 q47))
   apply mul_left_cancel₀ hsc
-  rw [map_P_eq n, h]
+  rw [q64 n, h]
   have hprod : C (s5 * phi ^ 2) * ((W1 k).map (algebraMap ℚ K) * (W2 k).map (algebraMap ℚ K)) =
       (C (-s5 * phi) * (W1 k).map (algebraMap ℚ K)) * (C (-phi) * (W2 k).map (algebraMap ℚ K)) := by
     have : C (s5 * phi ^ 2) = C (-s5 * phi) * C (-phi) := by
       rw [← map_mul]; congr 1; ring
     rw [this]; ring
-  rw [hprod, scale_map_W1, scale_map_W2]
+  rw [hprod, q45, q43]
   have hpow1 : (X + C phi) ^ (2 * k) = ((X + C phi) ^ k) ^ 2 := by rw [← pow_mul, mul_comm]
   have hpow2 : (X + C psi) ^ (2 * k) = ((X + C psi) ^ k) ^ 2 := by rw [← pow_mul, mul_comm]
   have hphi4 : C (phi ^ 4) = C (phi ^ 2) ^ 2 := by rw [← map_pow, ← pow_mul]
@@ -1517,36 +1517,36 @@ lemma P_eq_W1_mul_W2 {n k : ℕ} (h : n + 1 = 2 * k) : P n = W1 k * W2 k := by
   ring
 
 lemma natDegree_W1 (k : ℕ) : (W1 k).natDegree = k := by
-  have hsc : -s5 * phi ≠ 0 := mul_ne_zero (neg_ne_zero.mpr s5_ne_zero) phi_ne_zero
-  have h1 := congr_arg Polynomial.natDegree (scale_map_W1 k)
+  have hsc : -s5 * phi ≠ 0 := mul_ne_zero (neg_ne_zero.mpr q58) q47
+  have h1 := congr_arg Polynomial.natDegree (q45 k)
   rw [natDegree_C_mul hsc, Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ K).injective,
-    natDegree_binomial_phi_psi neg_phi2_ne_one] at h1
+    q15 q34] at h1
   exact h1
 
 lemma natDegree_W2 (k : ℕ) : (W2 k).natDegree = k := by
-  have hsc : -phi ≠ 0 := neg_ne_zero.mpr phi_ne_zero
-  have h1 := congr_arg Polynomial.natDegree (scale_map_W2 k)
+  have hsc : -phi ≠ 0 := neg_ne_zero.mpr q47
+  have h1 := congr_arg Polynomial.natDegree (q43 k)
   rw [natDegree_C_mul hsc, Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ K).injective,
-    natDegree_binomial_phi_psi phi2_ne_one] at h1
+    q15 q55] at h1
   exact h1
 
 lemma irreducible_P_of_odd {n : ℕ} (hodd : Odd (n + 1)) : Irreducible (P n) := by
-  apply irreducible_of_map_K
+  apply q26
   have hpos : 0 < n + 1 := Nat.succ_pos n
   have hirr_bin : Irreducible ((X + C phi) ^ (n + 1) - C (phi ^ 4) * (X + C psi) ^ (n + 1)) :=
-    irreducible_binomial_phi_psi hpos phi4_ne_one (irreducible_X_pow_sub_phi4 hodd)
-  rw [← map_P_eq n] at hirr_bin
+    q8 hpos q52 (q14 hodd)
+  rw [← q64 n] at hirr_bin
   have hu : IsUnit (C (s5 * phi ^ 2) : K[X]) :=
-    isUnit_C.mpr (isUnit_iff_ne_zero.mpr (mul_ne_zero s5_ne_zero (pow_ne_zero 2 phi_ne_zero)))
+    isUnit_C.mpr (isUnit_iff_ne_zero.mpr (mul_ne_zero q58 (pow_ne_zero 2 q47)))
   exact (associated_unit_mul_left _ _ hu).irreducible_iff.mp hirr_bin
 
 lemma irreducible_W1 {k : ℕ} (hk : 0 < k) : Irreducible (W1 k) := by
-  apply irreducible_of_map_K
+  apply q26
   have hirr_bin : Irreducible ((X + C phi) ^ k - C (-(phi ^ 2)) * (X + C psi) ^ k) :=
-    irreducible_binomial_phi_psi hk neg_phi2_ne_one (irreducible_X_pow_sub_neg_phi2 hk)
-  rw [← scale_map_W1 k] at hirr_bin
+    q8 hk q34 (q5 hk)
+  rw [← q45 k] at hirr_bin
   have hu : IsUnit (C (-s5 * phi) : K[X]) :=
-    isUnit_C.mpr (isUnit_iff_ne_zero.mpr (mul_ne_zero (neg_ne_zero.mpr s5_ne_zero) phi_ne_zero))
+    isUnit_C.mpr (isUnit_iff_ne_zero.mpr (mul_ne_zero (neg_ne_zero.mpr q58) q47))
   exact (associated_unit_mul_left _ _ hu).irreducible_iff.mp hirr_bin
 
 lemma irreducible_W2 {k : ℕ} (hk : 0 < k) : Irreducible (W2 k) := by
@@ -1557,23 +1557,23 @@ lemma irreducible_W2 {k : ℕ} (hk : 0 < k) : Irreducible (W2 k) := by
     set G₁ : K[X] := (X + C phi) ^ r - C phi * (X + C psi) ^ r
     set G₂ : K[X] := (X + C phi) ^ r - C (-phi) * (X + C psi) ^ r
     have hG1_irr : Irreducible G₁ :=
-      irreducible_binomial_phi_psi hr phi_ne_one (irreducible_X_pow_sub_phi hr)
+      q8 hr q59 (q16 hr)
     have hG2_irr : Irreducible G₂ :=
-      irreducible_binomial_phi_psi hr neg_phi_ne_one (irreducible_X_pow_sub_neg_phi hr)
-    have hG1_deg : G₁.natDegree = r := natDegree_binomial_phi_psi phi_ne_one
-    have hG2_deg : G₂.natDegree = r := natDegree_binomial_phi_psi neg_phi_ne_one
+      q8 hr q39 (q6 hr)
+    have hG1_deg : G₁.natDegree = r := q15 q59
+    have hG2_deg : G₂.natDegree = r := q15 q39
     have hfac : C (-phi) * (W2 (r + r)).map (algebraMap ℚ K) = G₁ * G₂ := by
-      rw [scale_map_W2 (r + r)]
+      rw [q43 (r + r)]
       dsimp [G₁, G₂]
       rw [pow_add, pow_add, map_neg, map_pow]
       ring
-    have hswap : C phi * G₁.map conjHom = G₂ := by
-      have hphi : conjHom phi = psi := psi_eq_star_phi.symm
-      have hpsi : conjHom psi = phi := star_psi
+    have hswap : C phi * G₁.map q68 = G₂ := by
+      have hphi : q68 phi = psi := q33.symm
+      have hpsi : q68 psi = phi := q67
       dsimp [G₁, G₂]
       simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_add,
         Polynomial.map_C, Polynomial.map_X, hphi, hpsi, map_neg]
-      have hpm : C phi * C psi = (-1 : K[X]) := by rw [← map_mul, phi_mul_psi, map_neg, map_one]
+      have hpm : C phi * C psi = (-1 : K[X]) := by rw [← map_mul, q50, map_neg, map_one]
       calc C phi * ((X + C psi) ^ r - C psi * (X + C phi) ^ r)
           = -(C phi * C psi) * (X + C phi) ^ r + C phi * (X + C psi) ^ r := by ring
         _ = (X + C phi) ^ r - -(C phi) * (X + C psi) ^ r := by rw [hpm]; ring
@@ -1586,22 +1586,22 @@ lemma irreducible_W2 {k : ℕ} (hk : 0 < k) : Irreducible (W2 k) := by
       rw [huc] at hu
       have hev1 := congr_arg (Polynomial.eval (-psi)) hu
       simp only [G₁, G₂, eval_mul, eval_sub, eval_pow, eval_add, eval_X, eval_C] at hev1
-      have hadd1 : -psi + phi = s5 := by rw [← phi_sub_psi]; ring
+      have hadd1 : -psi + phi = s5 := by rw [← q46]; ring
       have hadd2 : -psi + psi = 0 := by ring
       rw [hadd1, hadd2, zero_pow hr.ne', mul_zero, sub_zero, mul_zero, sub_zero] at hev1
       have hc1 : c = 1 := by
-        have hs5r : s5 ^ r ≠ 0 := pow_ne_zero r s5_ne_zero
+        have hs5r : s5 ^ r ≠ 0 := pow_ne_zero r q58
         exact mul_left_cancel₀ hs5r (by rw [mul_one]; exact hev1)
       rw [hc1, map_one, mul_one] at hu
       have hev2 := congr_arg (Polynomial.eval (-phi)) hu
       simp only [G₁, G₂, eval_sub, eval_mul, eval_pow, eval_add, eval_X, eval_C] at hev2
       have hadd3 : -phi + phi = 0 := by ring
-      have hadd4 : -phi + psi = -s5 := by rw [← phi_sub_psi]; ring
+      have hadd4 : -phi + psi = -s5 := by rw [← q46]; ring
       rw [hadd3, hadd4, zero_pow hr.ne', zero_sub, zero_sub] at hev2
       have h20 : (2 : K) * phi * (-s5) ^ r = 0 := by linear_combination -hev2
       have h2ne : (2 : K) ≠ 0 := by norm_num
-      exact mul_ne_zero (mul_ne_zero h2ne phi_ne_zero)
-        (pow_ne_zero r (neg_ne_zero.mpr s5_ne_zero)) h20
+      exact mul_ne_zero (mul_ne_zero h2ne q47)
+        (pow_ne_zero r (neg_ne_zero.mpr q58)) h20
     have hW2_deg : (W2 (r + r)).natDegree = r + r := natDegree_W2 (r + r)
     have hW2_ne : W2 (r + r) ≠ 0 := by
       intro h0; rw [h0, natDegree_zero] at hW2_deg; omega
@@ -1634,29 +1634,29 @@ lemma irreducible_W2 {k : ℕ} (hk : 0 < k) : Irreducible (W2 k) := by
           rw [← Polynomial.map_mul, ← hpq, hfac]
           exact dvd_mul_right G₁ G₂
         have hu : IsUnit (C (-phi) : K[X]) :=
-          isUnit_C.mpr (isUnit_iff_ne_zero.mpr (neg_ne_zero.mpr phi_ne_zero))
+          isUnit_C.mpr (isUnit_iff_ne_zero.mpr (neg_ne_zero.mpr q47))
         exact (hu.dvd_mul_left).mp h1
       have hG1_prime : Prime G₁ := UniqueFactorizationMonoid.irreducible_iff_prime.mp hG1_irr
       have hG1_or : G₁ ∣ p.map (algebraMap ℚ K) ∨ G₁ ∣ q.map (algebraMap ℚ K) :=
         hG1_prime.dvd_or_dvd hG1_dvd_prod
       have hcontra : ∀ h : ℚ[X], h ≠ 0 → h.natDegree < r + r → G₁ ∣ h.map (algebraMap ℚ K) → False := by
         intro h hh_ne hh_lt hG1_dvd
-        have hconj_fix : (h.map (algebraMap ℚ K)).map conjHom = h.map (algebraMap ℚ K) := by
+        have hconj_fix : (h.map (algebraMap ℚ K)).map q68 = h.map (algebraMap ℚ K) := by
           rw [Polynomial.map_map]
           congr 1
           apply RingHom.ext
           intro q
-          exact conjHom_algebraMap q
-        have hG1c_dvd : G₁.map conjHom ∣ h.map (algebraMap ℚ K) := by
+          exact q28 q
+        have hG1c_dvd : G₁.map q68 ∣ h.map (algebraMap ℚ K) := by
           rcases hG1_dvd with ⟨t, ht⟩
-          refine ⟨t.map conjHom, ?_⟩
-          have := congr_arg (Polynomial.map conjHom) ht
+          refine ⟨t.map q68, ?_⟩
+          have := congr_arg (Polynomial.map q68) ht
           rw [hconj_fix, Polynomial.map_mul] at this
           exact this
         have hG2_dvd : G₂ ∣ h.map (algebraMap ℚ K) := by
           rw [← hswap]
           have hu : IsUnit (C phi : K[X]) :=
-            isUnit_C.mpr (isUnit_iff_ne_zero.mpr phi_ne_zero)
+            isUnit_C.mpr (isUnit_iff_ne_zero.mpr q47)
           exact hu.mul_left_dvd.mpr hG1c_dvd
         have hcop : IsCoprime G₁ G₂ := by
           refine hG1_irr.coprime_iff_not_dvd.mpr fun hdvd => ?_
@@ -1675,30 +1675,30 @@ lemma irreducible_W2 {k : ℕ} (hk : 0 < k) : Irreducible (W2 k) := by
       · exact hcontra p hp_ne (by omega) hdvd
       · exact hcontra q hq_ne (by omega) hdvd
   · -- k odd: W2 k is already irreducible over K
-    apply irreducible_of_map_K
+    apply q26
     have hirr_bin : Irreducible ((X + C phi) ^ k - C (phi ^ 2) * (X + C psi) ^ k) :=
-      irreducible_binomial_phi_psi hk phi2_ne_one (irreducible_X_pow_sub_phi2_of_odd hodd)
-    rw [← scale_map_W2 k] at hirr_bin
+      q8 hk q55 (q2 hodd)
+    rw [← q43 k] at hirr_bin
     have hu : IsUnit (C (-phi) : K[X]) :=
-      isUnit_C.mpr (isUnit_iff_ne_zero.mpr (neg_ne_zero.mpr phi_ne_zero))
+      isUnit_C.mpr (isUnit_iff_ne_zero.mpr (neg_ne_zero.mpr q47))
     exact (associated_unit_mul_left _ _ hu).irreducible_iff.mp hirr_bin
 
 /-! ### Section 4: Connection to OMA.S_oeis_a326925 and final theorem -/
 
-lemma algebraMap_ratFunc_ne_zero {p : ℚ[X]} (hp : p ≠ 0) :
+lemma q13 {p : ℚ[X]} (hp : p ≠ 0) :
     algebraMap ℚ[X] (RatFunc ℚ) p ≠ 0 := by
   intro h
   exact hp ((IsFractionRing.injective ℚ[X] (RatFunc ℚ)) (by rw [h, map_zero]))
 
-lemma derivative_div_eq (p q : ℚ[X]) (hq : q ≠ 0) :
+lemma q31 (p q : ℚ[X]) (hq : q ≠ 0) :
     OMA.S_oeis_a326925.derivative
         (algebraMap ℚ[X] (RatFunc ℚ) p / algebraMap ℚ[X] (RatFunc ℚ) q) =
       algebraMap ℚ[X] (RatFunc ℚ) (p.derivative * q - p * q.derivative) /
         (algebraMap ℚ[X] (RatFunc ℚ) q) ^ 2 := by
   set r : RatFunc ℚ := algebraMap ℚ[X] (RatFunc ℚ) p / algebraMap ℚ[X] (RatFunc ℚ) q
-  have hqR : algebraMap ℚ[X] (RatFunc ℚ) q ≠ 0 := algebraMap_ratFunc_ne_zero hq
+  have hqR : algebraMap ℚ[X] (RatFunc ℚ) q ≠ 0 := q13 hq
   have hdR : algebraMap ℚ[X] (RatFunc ℚ) r.denom ≠ 0 :=
-    algebraMap_ratFunc_ne_zero (RatFunc.denom_ne_zero r)
+    q13 (RatFunc.denom_ne_zero r)
   have hcrossR : algebraMap ℚ[X] (RatFunc ℚ) (r.num * q) =
       algebraMap ℚ[X] (RatFunc ℚ) (p * r.denom) := by
     have hnd : algebraMap ℚ[X] (RatFunc ℚ) r.num / algebraMap ℚ[X] (RatFunc ℚ) r.denom =
@@ -1719,12 +1719,12 @@ lemma derivative_div_eq (p q : ℚ[X]) (hq : q ≠ 0) :
   rw [div_eq_div_iff (pow_ne_zero 2 hdR) (pow_ne_zero 2 hqR)]
   rw [← map_pow, ← map_pow, ← map_mul, ← map_mul, hnum_id]
 
-lemma D_ne_zero : D ≠ 0 := by
+lemma q60 : D ≠ 0 := by
   intro h
   have := congr_arg (fun p => p.eval 0) h
   simp [D] at this
 
-lemma iterate_derivative_f (n : ℕ) :
+lemma q25 (n : ℕ) :
     OMA.S_oeis_a326925.derivative^[n] OMA.S_oeis_a326925.f =
       algebraMap ℚ[X] (RatFunc ℚ) (C (n.factorial : ℚ) * P n) /
         algebraMap ℚ[X] (RatFunc ℚ) (D ^ (n + 1)) := by
@@ -1732,7 +1732,7 @@ lemma iterate_derivative_f (n : ℕ) :
   | zero =>
     simp [OMA.S_oeis_a326925.f, P, D]
   | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, derivative_div_eq _ _ (pow_ne_zero (n + 1) D_ne_zero)]
+    rw [Function.iterate_succ_apply', ih, q31 _ _ (pow_ne_zero (n + 1) q60)]
     have hnum_eq :
         (C (n.factorial : ℚ) * P n).derivative * D ^ (n + 1) -
           C (n.factorial : ℚ) * P n * (D ^ (n + 1)).derivative =
@@ -1752,15 +1752,15 @@ lemma iterate_derivative_f (n : ℕ) :
             ring
     rw [hnum_eq, map_mul]
     rw [div_eq_div_iff
-      (pow_ne_zero 2 (algebraMap_ratFunc_ne_zero (pow_ne_zero (n + 1) D_ne_zero)))
-      (algebraMap_ratFunc_ne_zero (pow_ne_zero (n + 2) D_ne_zero))]
+      (pow_ne_zero 2 (q13 (pow_ne_zero (n + 1) q60)))
+      (q13 (pow_ne_zero (n + 2) q60))]
     simp only [map_pow]
     ring
 
-lemma irreducible_D : Irreducible D := by
+lemma q41 : Irreducible D := by
   have hD_deg : D.natDegree = 2 := by
     have h1 : (D.map (algebraMap ℚ K)).natDegree = 2 := by
-      rw [map_D_eq, natDegree_neg, natDegree_mul (X_add_C_ne_zero phi) (X_add_C_ne_zero psi),
+      rw [q65, natDegree_neg, natDegree_mul (X_add_C_ne_zero phi) (X_add_C_ne_zero psi),
         natDegree_X_add_C, natDegree_X_add_C]
     rwa [Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ K).injective] at h1
   constructor
@@ -1771,8 +1771,8 @@ lemma irreducible_D : Irreducible D := by
     by_contra hneither
     push Not at hneither
     rcases hneither with ⟨hna, hnb⟩
-    have ha_ne : a ≠ 0 := fun h => D_ne_zero (by rw [hab, h, zero_mul])
-    have hb_ne : b ≠ 0 := fun h => D_ne_zero (by rw [hab, h, mul_zero])
+    have ha_ne : a ≠ 0 := fun h => q60 (by rw [hab, h, zero_mul])
+    have hb_ne : b ≠ 0 := fun h => q60 (by rw [hab, h, mul_zero])
     have ha_pos : 0 < a.natDegree := by
       by_contra h0; push Not at h0
       have hd0 : a.natDegree = 0 := by omega
@@ -1802,42 +1802,42 @@ lemma irreducible_D : Irreducible D := by
     have hD_root : D.eval r = 0 := by
       rw [hab, eval_mul, ha_root, zero_mul]
     simp only [D, eval_sub, eval_one, eval_X, eval_pow] at hD_root
-    exact no_rat_root_phi (-r) (by linarith)
+    exact q35 (-r) (by linarith)
 
-lemma isCoprime_P_D (n : ℕ) : IsCoprime (P n) D := by
-  refine (irreducible_D.coprime_iff_not_dvd.mpr ?_).symm
+lemma q42 (n : ℕ) : IsCoprime (P n) D := by
+  refine (q41.coprime_iff_not_dvd.mpr ?_).symm
   rintro ⟨q, hq⟩
   have hmap := congr_arg (Polynomial.map (algebraMap ℚ K)) hq
-  rw [Polynomial.map_mul, map_D_eq] at hmap
-  have hev := congr_arg (Polynomial.eval (-psi)) (map_P_eq n)
+  rw [Polynomial.map_mul, q65] at hmap
+  have hev := congr_arg (Polynomial.eval (-psi)) (q64 n)
   rw [hmap] at hev
   simp only [eval_mul, eval_C, eval_neg, eval_add, eval_X, eval_sub, eval_pow] at hev
   have h1 : -psi + psi = 0 := by ring
-  have h2 : -psi + phi = s5 := by rw [← phi_sub_psi]; ring
+  have h2 : -psi + phi = s5 := by rw [← q46]; ring
   rw [h1, h2, mul_zero, neg_zero, zero_mul, mul_zero, zero_pow (Nat.succ_ne_zero n),
     mul_zero, sub_zero] at hev
-  exact pow_ne_zero (n + 1) s5_ne_zero hev.symm
+  exact pow_ne_zero (n + 1) q58 hev.symm
 
 lemma row_eq_C_mul_P (n : ℕ) : ∃ c : ℚ, c ≠ 0 ∧ OMA.S_oeis_a326925.row n = C c * P n := by
   set r : RatFunc ℚ := OMA.S_oeis_a326925.derivative^[n] OMA.S_oeis_a326925.f
   set A : ℚ[X] := C (n.factorial : ℚ) * P n
   set B : ℚ[X] := D ^ (n + 1)
-  have hB_ne : B ≠ 0 := pow_ne_zero (n + 1) D_ne_zero
+  have hB_ne : B ≠ 0 := pow_ne_zero (n + 1) q60
   have hr_eq : r = algebraMap ℚ[X] (RatFunc ℚ) A / algebraMap ℚ[X] (RatFunc ℚ) B :=
-    iterate_derivative_f n
+    q25 n
   have hnd : algebraMap ℚ[X] (RatFunc ℚ) r.num / algebraMap ℚ[X] (RatFunc ℚ) r.denom =
       algebraMap ℚ[X] (RatFunc ℚ) A / algebraMap ℚ[X] (RatFunc ℚ) B := by
     rw [RatFunc.num_div_denom r, hr_eq]
   have hdR : algebraMap ℚ[X] (RatFunc ℚ) r.denom ≠ 0 :=
-    algebraMap_ratFunc_ne_zero (RatFunc.denom_ne_zero r)
-  have hBR : algebraMap ℚ[X] (RatFunc ℚ) B ≠ 0 := algebraMap_ratFunc_ne_zero hB_ne
+    q13 (RatFunc.denom_ne_zero r)
+  have hBR : algebraMap ℚ[X] (RatFunc ℚ) B ≠ 0 := q13 hB_ne
   rw [div_eq_div_iff hdR hBR, ← map_mul, ← map_mul] at hnd
   have hcross : r.num * B = A * r.denom :=
     (IsFractionRing.injective ℚ[X] (RatFunc ℚ)) hnd
   have hcop_num : IsCoprime r.num r.denom := RatFunc.isCoprime_num_denom r
   have hfact_ne : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   have hcop_AB : IsCoprime A B := by
-    have h1 : IsCoprime (P n) B := (isCoprime_P_D n).pow_right
+    have h1 : IsCoprime (P n) B := (q42 n).pow_right
     have hu : IsCoprime (C (n.factorial : ℚ) : ℚ[X]) B :=
       ⟨C (n.factorial : ℚ)⁻¹, 0, by rw [← map_mul, inv_mul_cancel₀ hfact_ne, map_one, zero_mul, add_zero]⟩
     exact IsCoprime.mul_left_iff.mpr ⟨hu, h1⟩
@@ -1857,7 +1857,7 @@ lemma row_eq_C_mul_P (n : ℕ) : ∃ c : ℚ, c ≠ 0 ∧ OMA.S_oeis_a326925.row
 
 lemma natDegree_row (n : ℕ) : (OMA.S_oeis_a326925.row n).natDegree = n + 1 := by
   rcases row_eq_C_mul_P n with ⟨c, hc, hrow⟩
-  rw [hrow, natDegree_C_mul hc, natDegree_P]
+  rw [hrow, natDegree_C_mul hc, q51]
 
 end OEIS_A326925
 
