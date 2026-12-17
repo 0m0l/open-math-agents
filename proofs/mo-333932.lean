@@ -1,78 +1,57 @@
 import OMAStatements.S_mo_333932
-import Mathlib
+
 open OMA.S_mo_333932
 
-lemma relu_clip (A B w : ℝ) (h : A ≤ B) :
-    relu (clip A B w) = clip (relu A) (relu B) w := by
-  simp only [clip, relu, max_def, min_def]
-  split_ifs <;> linarith
+namespace ScalarNetwork
 
-lemma affine_clip (a b lo hi z : ℝ) (h : lo ≤ hi) :
-    ∃ A B : ℝ, A ≤ B ∧ a * clip lo hi z + b = clip A B (a * z + b) ∧
-      min (relu (a * lo + b)) (relu (a * hi + b)) = relu A ∧
-      max (relu (a * lo + b)) (relu (a * hi + b)) = relu B := by
-  rcases le_total 0 a with ha | ha
-  · have hm : a * lo + b ≤ a * hi + b := by nlinarith
-    refine ⟨a * lo + b, a * hi + b, hm, ?_, ?_, ?_⟩
-    · simp only [clip]
-      rcases le_total z lo with h1 | h1 <;> rcases le_total z hi with h2 | h2 <;>
-        simp only [max_def, min_def] <;> split_ifs <;> nlinarith
-    · exact min_eq_left (max_le_max le_rfl hm)
-    · exact max_eq_right (max_le_max le_rfl hm)
-  · have hm : a * hi + b ≤ a * lo + b := by nlinarith
-    refine ⟨a * hi + b, a * lo + b, hm, ?_, ?_, ?_⟩
-    · simp only [clip]
-      rcases le_total z lo with h1 | h1 <;> rcases le_total z hi with h2 | h2 <;>
-        simp only [max_def, min_def] <;> split_ifs <;> nlinarith
-    · exact min_eq_right (max_le_max le_rfl hm)
-    · exact max_eq_left (max_le_max le_rfl hm)
-
-lemma step_value (s : State) (p : ℝ × ℝ) (x : ℝ) (h : s.lo ≤ s.hi) :
+lemma affine_clip (s : State) (p : ℝ × ℝ) (x : ℝ) (h : s.lo ≤ s.hi) :
     relu (p.1 * s.value x + p.2) = (s.step p).value x := by
-  obtain ⟨A, B, hAB, e1, e2, e3⟩ := affine_clip p.1 p.2 s.lo s.hi (s.slope * x + s.bias) h
-  simp only [State.value, State.step]
-  rw [e1, relu_clip A B _ hAB, e2, e3]
-  congr 1; ring
+  let g := fun y : ℝ => relu (p.1 * y + p.2)
+  let z := s.slope * x + s.bias
+  change g (clip s.lo s.hi z) = clip (min (g s.lo) (g s.hi)) (max (g s.lo) (g s.hi))
+    ((p.1 * s.slope) * x + (p.1 * s.bias + p.2))
+  rw [show (p.1 * s.slope) * x + (p.1 * s.bias + p.2) = p.1*z+p.2 by dsimp [z]; ring]
+  have lo : 0 ≤ g s.lo := le_max_left _ _
+  have hi : 0 ≤ g s.hi := le_max_left _ _
+  have gz : g z = max 0 (p.1*z+p.2) := rfl
+  by_cases ha : 0 ≤ p.1
+  · have mono : Monotone g := fun a b hab =>
+      max_le_max_left _ (add_le_add_left (mul_le_mul_of_nonneg_left hab ha) _)
+    have ord := mono h
+    unfold clip
+    rw [mono.map_max, mono.map_min, gz]
+    grind
+  · have anti : Antitone g := fun a b hab =>
+      max_le_max_left _ (add_le_add_left (mul_le_mul_of_nonpos_left hab (le_of_not_ge ha)) _)
+    have ord := anti h
+    unfold clip
+    rw [anti.map_max, anti.map_min, gz]
+    grind
 
-lemma gen (x : ℝ) : ∀ (layers : List (ℝ × ℝ)) (s : State) (y : ℝ), s.lo ≤ s.hi → y = s.value x →
-    layers.foldl (fun y p => relu (p.1 * y + p.2)) y = (layers.foldl State.step s).value x := by
-  intro layers
-  induction layers with
-  | nil => intro s y _ hy; simpa using hy
-  | cons p rest ih =>
-    intro s y hs hy
-    simp only [List.foldl_cons]
-    apply ih
-    · simp only [State.step]; exact min_le_max
-    · rw [hy]; exact step_value s p x hs
+lemma run (ps : List (ℝ × ℝ)) (s : State) (x : ℝ) (hs : s.lo ≤ s.hi) :
+    network ps (s.value x) = (ps.foldl State.step s).value x := by
+  induction ps generalizing s with
+  | nil => rfl
+  | cons p ps ih =>
+    change network ps (relu (p.1*s.value x+p.2)) = (ps.foldl State.step (s.step p)).value x
+    rw [affine_clip s p x hs, ih _ (min_le_max)]
 
-lemma arctan_two (t : ℝ) (ht : 0 < t) : Real.arctan (2 * t) < 2 * Real.arctan t := by
-  rcases lt_or_ge t 1 with h1 | h1
-  · have hlt : t * t < 1 := by nlinarith
-    have e := Real.arctan_add hlt
-    have : 2 * t < (t + t) / (1 - t * t) := by
-      have h3 : 0 < t * t * t := by positivity
-      rw [lt_div_iff₀ (by linarith)]; nlinarith
-    calc Real.arctan (2 * t) < Real.arctan ((t + t) / (1 - t * t)) := Real.arctan_strictMono this
-      _ = 2 * Real.arctan t := by rw [← e]; ring
-  · have h2 : Real.pi / 4 ≤ Real.arctan t := by
-      rw [← Real.arctan_one]; exact Real.arctan_strictMono.monotone h1
-    have h3 := Real.arctan_lt_pi_div_two (2 * t)
-    linarith
+end ScalarNetwork
 
 theorem OMA.solution : type_of% @OMA.S_mo_333932.main := by
-  refine ⟨?_, ?_⟩
-  · intro l r x layers hl hr
-    apply gen x layers (initial l r) x (by simp only [initial]; linarith)
-    simp only [State.value, initial, clip]
-    rw [one_mul, add_zero, min_eq_right hr, max_eq_right hl]
+  constructor
+  · intro l r x ps hl hr
+    simpa [State.value, initial, clip, min_eq_right hr, max_eq_right hl] using
+      ScalarNetwork.run ps (initial l r) x (hl.trans hr)
   · intro s hs
     unfold oneLayerMean
-    have ht : 0 < 1 / s := by positivity
-    have key := arctan_two (1 / s) ht
-    have e : 2 / s = 2 * (1 / s) := by ring
-    rw [e, zero_div, Real.arctan_zero, sub_zero]
-    have hpi := Real.pi_pos
-    have : (Real.arctan (2 * (1 / s)) - Real.arctan (1 / s)) < Real.arctan (1 / s) := by linarith
-    have := div_lt_div_of_pos_right this hpi
-    linarith
+    simp only [zero_div, Real.arctan_zero, sub_zero]
+    apply add_lt_add_right
+    apply (div_lt_div_iff_of_pos_right Real.pi_pos).mpr
+    rw [sub_eq_add_neg, ← Real.arctan_neg, Real.arctan_add (by
+      have : 0 < 2/s * (1/s) := by positivity
+      linarith [mul_neg (2/s) (1/s)]), Real.arctan_lt_arctan_iff]
+    apply (div_lt_iff₀ (by have : 0 < 2/s * (1/s) := by positivity
+                           rw [mul_neg]; linarith)).mpr
+    field_simp
+    nlinarith

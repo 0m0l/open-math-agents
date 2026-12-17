@@ -441,42 +441,6 @@ private lemma quadratic_coeff {R : Type*} [CommRing R] [IsDomain R] [CharP R p]
   rw [mul_comm ((2*a)^(p-1)) (D^h)]
   exact e.symm
 
-private lemma apery_pred (K : Type*) [Field K] [CharP K p] : (apery' (p-1) : K) = 1 := by
-  unfold apery'
-  push_cast
-  rw [sum_eq_single 0]
-  · simp
-  · intro k hk hkn
-    have hk' : k < p := by have := mem_range.mp hk; omega
-    have hmod : (p-1+k)%p = k-1 := by
-      rw [Nat.mod_eq_sub_mod (by omega), show p-1+k-p = k-1 by omega,
-        Nat.mod_eq_of_lt (by omega)]
-    rw [choose_cast_zero (p := p) K (n := p-1+k) (by omega) hk', mul_zero]
-  · intro h
-    exact (h (mem_range.mpr (by omega))).elim
-
-private lemma five_pow_half (K : Type*) [CommRing K] [CharP K p] (hp2 : 2 < p)
-    (hmod : p%5 = 1 ∨ p%5 = 4) : (5 : K)^(p/2) = 1 := by
-  let _ : Fact (Nat.Prime 5) := ⟨by decide⟩
-  have hc : (p : ZMod 5) = 1 ∨ (p : ZMod 5) = 4 := by
-    rcases hmod with h | h
-    · exact Or.inl ((ZMod.natCast_eq_natCast_iff' p 1 5).mpr (by simpa using h))
-    · exact Or.inr ((ZMod.natCast_eq_natCast_iff' p 4 5).mpr (by simpa using h))
-  have hz : legendreSym 5 p = 1 := by
-    apply (legendreSym.eq_one_iff' 5 (a := p) (by rcases hc with h|h <;> rw [h] <;> decide)).2
-    rcases hc with h | h
-    · rw [h]; exact ⟨1, by simp⟩
-    · rw [h]; exact ⟨2, by decide⟩
-  have e := legendreSym.quadratic_reciprocity_one_mod_four (p := 5) (q := p)
-    (by decide : 5%4 = 1) (by omega)
-  rw [← e] at hz
-  have h := (legendreSym.eq_pow p 5).symm.trans (congrArg (fun z : ℤ => (z : ZMod p)) hz)
-  have h' : (5 : ZMod p)^(p/2) = 1 := by exact_mod_cast h
-  simpa only [map_pow, map_ofNat, map_one] using
-    congrArg (ZMod.castHom (dvd_rfl : p ∣ p) K) h'
-
-/-- At the root `a = 5 * u + 3`, the discriminant in the second variable has a double
-root at `u`. Translating that root to zero gives the highest shifted moment. -/
 private lemma shifted_at_root {K : Type*} [Field K] [CharP K p] {h : ℕ}
     (hh : 2*h = p-1) (hp2 : 2 < p)
     (u : K) (hu : u^2-u-1 = 0) :
@@ -612,17 +576,6 @@ private lemma invol_sq (a b : K) (f : Binary K) {n : ℕ} (hf : f.IsHomogeneous 
     intro i
     fin_cases i <;> simp [invol, dilation, map_add, map_sub, map_mul, map_pow] <;> ring
   exact (DFunLike.congr_fun he f).trans (dilation_apply _ hf)
-
-private lemma invol_anticomm (a : K) (f : Binary K) {n : ℕ} (hf : f.IsHomogeneous n)
-    (hn : Odd n) : invol 0 (-1) (invol a 1 f) = -invol a 1 (invol 0 (-1) f) := by
-  have he : (invol 0 (-1)).comp (invol a 1) =
-      (dilation (-1)).comp ((invol a 1).comp (invol 0 (-1))) := by
-    apply MvPolynomial.algHom_ext
-    intro i
-    fin_cases i <;> simp [invol, dilation, sub_eq_add_neg, add_comm]
-  have hh := DFunLike.congr_fun he f
-  change _ = dilation (-1) (invol a 1 (invol 0 (-1) f)) at hh
-  rwa [dilation_apply _ (invol_homog _ _ (invol_homog _ _ hf)), hn.neg_one_pow, neg_one_smul] at hh
 
 private noncomputable def binaryMoment : Binary K →ₗ[K] K := moment.comp dehom.toLinearMap
 
