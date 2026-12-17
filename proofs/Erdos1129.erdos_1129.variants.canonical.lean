@@ -36,6 +36,17 @@ import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 import Mathlib.Topology.IsLocalHomeomorph
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+open Finset renaming univ → 𝒜,mem_univ → 𝒠,mem_filter → 𝒡,mem_erase → 𝒢,card_univ → 𝒧,sum_congr → 𝒬,prod_mul_distrib → 𝒰,card_erase_of_mem → 𝒳,card_image_of_injective → 𝒵,range → 𝒶,induction_on → 𝒹,prod_insert → 𝒺,mul_sum → 𝒾,prod_pos → 𝓀,filter_insert → 𝓄,mem_insert_of_mem → 𝓆,sum_pos → 𝓇,mem_Icc → 𝓈,mem_insert_self → 𝓉,not_nonempty_iff_eq_empty → 𝓌,mem_image → 𝓎,prod_ne_zero_iff → 𝓓,mem_of_mem_erase → 𝓔,mul_prod_erase → 𝓘,disjoint_left → 𝓚,prod_congr → 𝓢,sum_pos_iff_of_nonneg → 𝓫,card_insert_of_notMem → 𝓬,sum_fin_eq_sum_range → 𝓰,Ioi → 𝓲,Ico → 𝓳,mem_Ioi → 𝓵,abs_sum_le_sum_abs → 𝓶,sum_sub_distrib → 𝓻,sum_neg_distrib → 𝓼,sum_range_succ → 𝓿,univ_nonempty → 𝔃,sum_range_sub → 𝔄,sum_erase_add → 𝔅,filter_subset → 𝔆,add_sum_erase → 𝔇,prod_le_prod → 𝔋,sum_le_sum → 𝔑,sum_insert → 𝔒,prod_union → 𝔓,mem_union → 𝔕,mem_range → 𝔖,prod_neg → 𝔗,sum_neg → 𝔙,sum_mul → 𝔚,mem_Ico → 𝔛,sup_le → 𝔞,card → 𝔥,Iio → 𝔦,union_subset → 𝕔,sum_union → 𝕕,sum_subset → 𝕖,sum_pos' → 𝕗,sum_nonpos → 𝕘,single_le_sum → 𝕙,prod_nonneg → 𝕚,prod_inv_distrib → 𝕛,prod_filter → 𝕜,prod_eq_zero → 𝕝,orderEmbOfFin_mem → 𝕞,mem_union_right → 𝕟,mem_union_left → 𝕠,mem_singleton → 𝕡,mem_insert → 𝕢,mem_Ioo → 𝕣,mem_Ioc → 𝕤,mem_Iio → 𝕥,mem_Iic → 𝕦,compl_singleton → 𝕧,card_le_card → 𝕨,card_image_of_injOn → 𝕩,card_bij → 𝕪,abs_prod → 𝕫,Ioo → 𝕬,Ioc → 𝕭,Iic → 𝕮,Icc → 𝕯
+open Fintype renaming card_fin → 𝒦,prod_dvd_of_coprime → 𝓂,card → 𝓡,card_subtype_compl → 𝓯,card_unique → 𝔂,sum_eq_single → 𝕄,prod_eq_mul_prod_compl → 𝕅
+open Function renaming Injective → 𝒨,comp_def → 𝓁,comp_apply → 𝓅,Bijective → 𝔁,ne_iff → 𝕀,id_comp → 𝕁,comp_id → 𝕂,comp_assoc → 𝕃
+open Matrix renaming exists_mulVec_eq_zero_iff → 𝓋,diagonal → 𝓪,det → 𝓱,det_mul → 𝓴,mulVec → 𝓷,submatrix_apply → 𝓺,updateRow_ne → 𝔉,diagonal_mul → 𝔊,det_fin_one → 𝔌,one_mulVec → 𝕆,mul_nonsing_inv → 𝕇,mul_diagonal → 𝕈,mulVec_mulVec → 𝕉,dotProduct_mulVec → 𝕊,det_zero_of_column_eq → 𝕌,det_transpose → 𝕍,det_succ_column_zero → 𝕎,det_succ_column → 𝕏,det_smul_inv_vecMul_eq_cramer_transpose → 𝕐,det_permute → 𝕑,det_diagonal → 𝕒,cramer_transpose_apply → 𝕓
+open Multiset renaming exists_mem_of_ne_zero → 𝓣,mem_toFinset → 𝓹,sum_lt_sum → 𝓾,toFinset_card_le → 𝔺,sum_cons → 𝔼,map_cons → 𝔾,induction_on → 𝔿
+open Nat renaming lt_of_not_ge → 𝒷,min_eq_left → 𝓑,cast_withBot → 𝓗,one_le_iff_ne_zero → 𝓙,zero_lt_of_lt → 𝓧,le_of_not_gt → 𝓭,add_comm → 𝔈,sub_le_sub_right → 𝔐,zero_lt_one → 𝔣,zero_le → 𝔨,sub_sub → 𝔩,sub_lt → 𝔪
+open Polynomial renaming eval_C → 𝒝,eval_mul → 𝒞,eval_sub → 𝒣,eval_finset_sum → 𝒤,eval_X → 𝒥,derivative_mul → 𝒩,eval_prod → 𝒪,derivative_C → 𝒭,eval_zero → 𝒯,degree_eq_natDegree → 𝒱,natDegree_eq_zero → 𝒲,natDegree_C_mul_le → 𝒴,eq_zero_of_degree_lt_of_eval_finset_eq_zero → 𝒸,dvd_iff_isRoot → 𝒻,eval → 𝒼,natDegree_mul → 𝒽,natDegree_sum_le_of_forall_le → 𝒿,eval_add → 𝓃,degree_le_natDegree → 𝓊,natDegree → 𝓍,derivative_add → 𝓐,eq_of_degrees_lt_of_eval_index_eq → 𝓒,mem_roots → 𝓖,natDegree_derivative_le → 𝓛,natDegree_divByMonic → 𝓠,derivative_sum → 𝓨,derivative_sub → 𝓩,derivative_X → 𝓮,eval_one → 𝓸,IsRoot → 𝓽,C → 𝔔,natDegree_sub_le → 𝔬,natDegree_le_iff_degree_le → 𝔭,natDegree_add_le → 𝔮,mul_divByMonic_eq_iff_isRoot → 𝔯,funext → 𝔰,exists_eq_X_add_C_of_natDegree_le_one → 𝔱,eq_C_of_derivative_eq_zero → 𝔲,divByMonic_add_X_sub_C_mul_derivative_divByMonic_eq_derivative → 𝔳,deriv → 𝔴,degree_mul → 𝔵,degree_C → 𝔶,continuous → 𝔷,card_roots' → 𝔸,X → 𝔹
+open Polynomial.Splits renaming prod → 𝔟,of_natDegree_le_one → 𝔡,X_sub_C → 𝔢
+open Real renaming exp → 𝓥,dist_eq → 𝓦,norm_eq_abs → 𝔘
+open Set renaming nonempty_Icc → 𝓏,range → 𝔀,univ → 𝔍,mem_Icc → 𝔎,mem_image_of_mem → 𝔏,mem_setOf_eq → 𝔜,mem_preimage → 𝔝,image_mono → 𝔤,mem_univ → 𝔧
+
 
 -- Problem: Erdős Problem 1129 — canonical
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/1129.lean:168 (declaration Erdos1129.erdos_1129.variants.canonical)
@@ -89,51 +100,49 @@ open Polynomial
 noncomputable section
 structure NodeFamily (n : ℕ) where
   point : Fin n → ℝ
-  injective : Function.Injective point
+  injective : 𝒨               point
   mem_Icc : ∀ i, point i ∈ Set.Icc (-1 : ℝ) 1
-def zb {n : ℕ} (nodes : NodeFamily n) (k : Fin n) : ℝ[X] :=
-  Lagrange.basis Finset.univ nodes.point k
-def qN {n : ℕ} (nodes : NodeFamily n) (k : Fin n)
+def lagrangeBasis {n : ℕ} (nodes : NodeFamily n) (k : Fin n) : ℝ[X] :=
+  Lagrange.basis 𝒜        nodes.point k
+def lagrangeFundamental {n : ℕ} (nodes : NodeFamily n) (k : Fin n)
     (t : ℝ) : ℝ :=
-  ∏ i ∈ Finset.univ.erase k,
+  ∏ i ∈ 𝒜.erase        k,
     (t - nodes.point i) / (nodes.point k - nodes.point i)
 lemma lagrangeBasis_eq_product {n : ℕ} (nodes : NodeFamily n) (k : Fin n) :
-    zb nodes k =
-      ∏ i ∈ Finset.univ.erase k,
-        (Polynomial.X - Polynomial.C (nodes.point i)) *
-          Polynomial.C (nodes.point k - nodes.point i)⁻¹ := by
+    lagrangeBasis nodes k =
+      ∏ i ∈ 𝒜.erase        k,
+        (𝔹         - 𝔔         (nodes.point i)) * 𝔔         (nodes.point k - nodes.point i)⁻¹ := by
   classical
-  simp only [zb, Lagrange.basis, Lagrange.basisDivisor]
-  apply Finset.prod_congr rfl
+  simp only [lagrangeBasis, Lagrange.basis, Lagrange.basisDivisor]
+  apply 𝓢              rfl
   intro i _
   exact mul_comm _ _
 lemma lagrangeBasis_eval {n : ℕ} (nodes : NodeFamily n) (k : Fin n) (t : ℝ) :
-    (zb nodes k).eval t = qN nodes k t := by
+    (lagrangeBasis nodes k).eval t = lagrangeFundamental nodes k t := by
   classical
   rw [lagrangeBasis_eq_product]
-  simp only [qN, Polynomial.eval_prod, Polynomial.eval_mul,
-    Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, div_eq_mul_inv]
+  simp only [lagrangeFundamental, 𝒪                , 𝒞               , 𝒣               , 𝒥             , 𝒝             , div_eq_mul_inv]
 @[simp]
 lemma lagrangeBasis_eval_self {n : ℕ} (nodes : NodeFamily n) (k : Fin n) :
-    (zb nodes k).eval (nodes.point k) = 1 := by
-  simpa only [zb] using
-    (Lagrange.eval_basis_self nodes.injective.injOn (Finset.mem_univ k))
+    (lagrangeBasis nodes k).eval (nodes.point k) = 1 := by
+  simpa only [lagrangeBasis] using
+    (Lagrange.eval_basis_self nodes.injective.injOn (𝒠            k))
 @[simp]
 lemma lagrangeBasis_eval_of_ne {n : ℕ} (nodes : NodeFamily n) {j k : Fin n}
     (hjk : j ≠ k) :
-    (zb nodes k).eval (nodes.point j) = 0 := by
-  simpa only [zb] using
-    (Lagrange.eval_basis_of_ne (s := Finset.univ) (v := nodes.point)
-      (i := k) (j := j) hjk.symm (Finset.mem_univ j))
+    (lagrangeBasis nodes k).eval (nodes.point j) = 0 := by
+  simpa only [lagrangeBasis] using
+    (Lagrange.eval_basis_of_ne (s := 𝒜       ) (v := nodes.point)
+      (i := k) (j := j) hjk.symm (𝒠            j))
 def lebesgueFunction {n : ℕ} (nodes : NodeFamily n) (t : ℝ) : ℝ :=
-  ∑ k : Fin n, |qN nodes k t|
+  ∑ k : Fin n, |lagrangeFundamental nodes k t|
 lemma continuous_lagrangeFundamental {n : ℕ} (nodes : NodeFamily n) (k : Fin n) :
-    Continuous (qN nodes k) := by
-  exact (zb nodes k).continuous.congr fun t => lagrangeBasis_eval nodes k t
+    Continuous (lagrangeFundamental nodes k) := by
+  exact (lagrangeBasis nodes k).continuous.congr fun t => lagrangeBasis_eval nodes k t
 lemma continuous_lebesgueFunction {n : ℕ} (nodes : NodeFamily n) :
     Continuous (lebesgueFunction nodes) := by
   classical
-  exact continuous_finset_sum Finset.univ fun k _ =>
+  exact continuous_finset_sum 𝒜        fun k _ =>
     (continuous_lagrangeFundamental nodes k).abs
 def lebesgueOn {n : ℕ} (nodes : NodeFamily n) (a b : ℝ) : ℝ :=
   sSup (lebesgueFunction nodes '' Set.Icc a b)
@@ -143,7 +152,7 @@ lemma exists_lebesgueOn_eq_and_ge {n : ℕ} (nodes : NodeFamily n) {a b : ℝ}
       lebesgueOn nodes a b = lebesgueFunction nodes t ∧
         ∀ u ∈ Set.Icc a b, lebesgueFunction nodes u ≤ lebesgueFunction nodes t := by
   simpa only [lebesgueOn] using
-    (isCompact_Icc.exists_sSup_image_eq_and_ge (Set.nonempty_Icc.mpr hab)
+    (isCompact_Icc.exists_sSup_image_eq_and_ge (𝓏.mpr             hab)
       (continuous_lebesgueFunction nodes).continuousOn)
 end
 end Randy1153
@@ -157,20 +166,20 @@ lemma NodeFamily.ext {n : ℕ} {x y : NodeFamily n} (h : x.point = y.point) : x 
   rfl
 @[simp]
 lemma lagrangeFundamental_self {n : ℕ} (nodes : NodeFamily n) (k : Fin n) :
-    qN nodes k (nodes.point k) = 1 := by
+    lagrangeFundamental nodes k (nodes.point k) = 1 := by
   rw [← lagrangeBasis_eval]
   exact lagrangeBasis_eval_self nodes k
 @[simp]
 lemma lagrangeFundamental_of_ne {n : ℕ} (nodes : NodeFamily n) {j k : Fin n}
     (hjk : j ≠ k) :
-    qN nodes k (nodes.point j) = 0 := by
+    lagrangeFundamental nodes k (nodes.point j) = 0 := by
   rw [← lagrangeBasis_eval]
   exact lagrangeBasis_eval_of_ne nodes hjk
 @[simp]
 lemma lebesgueFunction_at_node {n : ℕ} (nodes : NodeFamily n) (j : Fin n) :
     lebesgueFunction nodes (nodes.point j) = 1 := by
   classical
-  rw [lebesgueFunction, Fintype.sum_eq_single j]
+  rw [lebesgueFunction, 𝕄                  j]
   · simp
   · intro k hjk
     simp [lagrangeFundamental_of_ne nodes hjk.symm]
@@ -215,7 +224,7 @@ lemma le_one {n : ℕ} (nodes : OrderedNodes n) (i : Fin n) :
 end OrderedNodes
 namespace NodeFamily
 def nodeFinset {n : ℕ} (nodes : NodeFamily n) : Finset ℝ :=
-  Finset.univ.image nodes.point
+  𝒜.image        nodes.point
 @[simp]
 lemma mem_nodeFinset {n : ℕ} (nodes : NodeFamily n) (x : ℝ) :
     x ∈ nodes.nodeFinset ↔ ∃ i : Fin n, nodes.point i = x := by
@@ -223,14 +232,12 @@ lemma mem_nodeFinset {n : ℕ} (nodes : NodeFamily n) (x : ℝ) :
 @[simp]
 lemma card_nodeFinset {n : ℕ} (nodes : NodeFamily n) : nodes.nodeFinset.card = n := by
   classical
-  rw [nodeFinset, Finset.card_image_of_injOn nodes.injective.injOn,
-    Finset.card_univ, Fintype.card_fin]
+  rw [nodeFinset, 𝕩                       nodes.injective.injOn, 𝒧            , 𝒦            ]
 def sortedPoint {n : ℕ} (nodes : NodeFamily n) : Fin n ↪o ℝ :=
   nodes.nodeFinset.orderEmbOfFin (card_nodeFinset nodes)
 @[simp]
 lemma sortedPoint_mem_nodeFinset {n : ℕ} (nodes : NodeFamily n) (i : Fin n) :
-    nodes.sortedPoint i ∈ nodes.nodeFinset :=
-  Finset.orderEmbOfFin_mem _ _ _
+    nodes.sortedPoint i ∈ nodes.nodeFinset := 𝕞                     _ _ _
 def sorted {n : ℕ} (nodes : NodeFamily n) : OrderedNodes n where
   point := nodes.sortedPoint
   injective := nodes.sortedPoint.injective
@@ -261,27 +268,27 @@ namespace Randy1153
 open Polynomial
 open scoped BigOperators
 noncomputable section
-def qG {n : ℕ} (g : Fin (n - 1)) : Fin n :=
+def gapLeftIndex {n : ℕ} (g : Fin (n - 1)) : Fin n :=
   ⟨g.val, by omega⟩
-def qF {n : ℕ} (g : Fin (n - 1)) : Fin n :=
+def gapRightIndex {n : ℕ} (g : Fin (n - 1)) : Fin n :=
   ⟨g.val + 1, by omega⟩
 @[simp]
 lemma zz04 {n : ℕ} (g : Fin (n - 1)) :
-    (qG g).val = g.val :=
+    (gapLeftIndex g).val = g.val :=
   rfl
 @[simp]
 lemma zz02 {n : ℕ} (g : Fin (n - 1)) :
-    (qF g).val = g.val + 1 :=
+    (gapRightIndex g).val = g.val + 1 :=
   rfl
 lemma gapLeftIndex_lt_rightIndex {n : ℕ} (g : Fin (n - 1)) :
-    qG g < qF g := by
+    gapLeftIndex g < gapRightIndex g := by
   simp [Fin.lt_def]
-def zZ {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) : Set ℝ :=
-  Set.Icc (nodes.point (qG g)) (nodes.point (qF g))
+def closedGap {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) : Set ℝ :=
+  Set.Icc (nodes.point (gapLeftIndex g)) (nodes.point (gapRightIndex g))
 def openGap {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) : Set ℝ :=
-  Set.Ioo (nodes.point (qG g)) (nodes.point (qF g))
+  Set.Ioo (nodes.point (gapLeftIndex g)) (nodes.point (gapRightIndex g))
 lemma zz08 {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) :
-    nodes.point (qG g) < nodes.point (qF g) :=
+    nodes.point (gapLeftIndex g) < nodes.point (gapRightIndex g) :=
   nodes.point_lt (gapLeftIndex_lt_rightIndex g)
 lemma openGap_nonempty {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) :
     (openGap nodes g).Nonempty :=
@@ -292,59 +299,57 @@ instance gapNegativeDecidable {n : ℕ} (g : Fin (n - 1)) (k j : Fin n) :
     Decidable (gapNegative g k j) := by
   unfold gapNegative
   infer_instance
-def zc {n : ℕ} (g : Fin (n - 1)) (k j : Fin n) : ℝ :=
+def gapSignFactor {n : ℕ} (g : Fin (n - 1)) (k j : Fin n) : ℝ :=
   if gapNegative g k j then -1 else 1
-def qL {n : ℕ} (g : Fin (n - 1)) (k : Fin n) : ℝ :=
-  ∏ j ∈ Finset.univ.erase k, zc g k j
+def gapCoefficient {n : ℕ} (g : Fin (n - 1)) (k : Fin n) : ℝ :=
+  ∏ j ∈ 𝒜.erase        k, gapSignFactor g k j
 lemma gapSignFactor_eq_one_or_neg_one {n : ℕ} (g : Fin (n - 1)) (k j : Fin n) :
-    zc g k j = 1 ∨ zc g k j = -1 := by
-  simp only [zc]
+    gapSignFactor g k j = 1 ∨ gapSignFactor g k j = -1 := by
+  simp only [gapSignFactor]
   split_ifs <;> simp
 @[simp]
 lemma abs_gapSignFactor {n : ℕ} (g : Fin (n - 1)) (k j : Fin n) :
-    |zc g k j| = 1 := by
+    |gapSignFactor g k j| = 1 := by
   rcases gapSignFactor_eq_one_or_neg_one g k j with h | h <;> simp [h]
 lemma zz1j {n : ℕ} (g : Fin (n - 1)) (k : Fin n) :
-    qL g k = 1 ∨ qL g k = -1 := by
+    gapCoefficient g k = 1 ∨ gapCoefficient g k = -1 := by
   classical
-  rw [qL]
-  generalize Finset.univ.erase k = s
-  induction s using Finset.induction_on with
+  rw [gapCoefficient]
+  generalize 𝒜.erase        k = s
+  induction s using 𝒹                with
   | empty => simp
   | @insert j s hjs ih =>
-      rw [Finset.prod_insert hjs]
+      rw [𝒺               hjs]
       rcases gapSignFactor_eq_one_or_neg_one g k j with h | h <;>
         rcases ih with h' | h' <;> simp [h, h']
 @[simp]
 lemma abs_gapCoefficient {n : ℕ} (g : Fin (n - 1)) (k : Fin n) :
-    |qL g k| = 1 := by
+    |gapCoefficient g k| = 1 := by
   rcases zz1j g k with h | h <;> simp [h]
 lemma gapCoefficient_ne_zero {n : ℕ} (g : Fin (n - 1)) (k : Fin n) :
-    qL g k ≠ 0 := by
+    gapCoefficient g k ≠ 0 := by
   intro h
   have habs := abs_gapCoefficient g k
   simp [h] at habs
 private lemma prod_gapSignFactor_eq_pow_card_filter {n : ℕ}
     (g : Fin (n - 1)) (k : Fin n) (s : Finset (Fin n)) :
-    (∏ j ∈ s, zc g k j) =
+    (∏ j ∈ s, gapSignFactor g k j) =
       (-1 : ℝ) ^ (s.filter (gapNegative g k)).card := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝒹                with
   | empty => simp
   | @insert j s hjs ih =>
-      simp only [Finset.prod_insert hjs, Finset.filter_insert, ih]
+      simp only [𝒺               hjs, 𝓄                , ih]
       by_cases hj : gapNegative g k j
       · have hjfilter : j ∉ s.filter (gapNegative g k) := by simp [hjs]
-        simp [hj, hjfilter, zc, pow_succ]
-      · simp [hj, zc]
+        simp [hj, hjfilter, gapSignFactor, pow_succ]
+      · simp [hj, gapSignFactor]
 private lemma negative_filter_eq_Ioc {n : ℕ} (g : Fin (n - 1)) (k : Fin n)
     (hkg : k.val ≤ g.val) :
-    (Finset.univ.erase k).filter (gapNegative g k) =
-      Finset.Ioc k (qG g) := by
+    (𝒜.erase        k).filter (gapNegative g k) = 𝕭       k (gapLeftIndex g) := by
   classical
   ext j
-  simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true,
-    Finset.mem_Ioc, gapNegative]
+  simp only [𝒡             , 𝒢            , 𝒠           , and_true, 𝕤          , gapNegative]
   constructor
   · rintro ⟨hjk, (⟨hjklt, hgj⟩ | ⟨hkj, hjg⟩)⟩
     · have : j.val < k.val := hjklt
@@ -355,12 +360,10 @@ private lemma negative_filter_eq_Ioc {n : ℕ} (g : Fin (n - 1)) (k : Fin n)
     simpa only [Fin.le_iff_val_le_val, zz04] using hjg
 private lemma negative_filter_eq_Ioo {n : ℕ} (g : Fin (n - 1)) (k : Fin n)
     (hgk : g.val < k.val) :
-    (Finset.univ.erase k).filter (gapNegative g k) =
-      Finset.Ioo (qG g) k := by
+    (𝒜.erase        k).filter (gapNegative g k) = 𝕬       (gapLeftIndex g) k := by
   classical
   ext j
-  simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true,
-    Finset.mem_Ioo, gapNegative]
+  simp only [𝒡             , 𝒢            , 𝒠           , and_true, 𝕣          , gapNegative]
   constructor
   · rintro ⟨hjk, (⟨hjklt, hgj⟩ | ⟨hkj, hjg⟩)⟩
     · exact ⟨by simpa only [Fin.lt_def, zz04] using hgj, hjklt⟩
@@ -371,59 +374,59 @@ private lemma negative_filter_eq_Ioo {n : ℕ} (g : Fin (n - 1)) (k : Fin n)
     simpa only [Fin.lt_def, zz04] using hgj
 lemma zz0m {n : ℕ} (g : Fin (n - 1)) (k : Fin n)
     (hkg : k.val ≤ g.val) :
-    qL g k = (-1 : ℝ) ^ (g.val - k.val) := by
+    gapCoefficient g k = (-1 : ℝ) ^ (g.val - k.val) := by
   classical
-  rw [qL, prod_gapSignFactor_eq_pow_card_filter,
+  rw [gapCoefficient, prod_gapSignFactor_eq_pow_card_filter,
     negative_filter_eq_Ioc g k hkg, Fin.card_Ioc]
   rfl
 lemma zz0w {n : ℕ} (g : Fin (n - 1)) (k : Fin n)
     (hgk : g.val < k.val) :
-    qL g k = (-1 : ℝ) ^ (k.val - g.val - 1) := by
+    gapCoefficient g k = (-1 : ℝ) ^ (k.val - g.val - 1) := by
   classical
-  rw [qL, prod_gapSignFactor_eq_pow_card_filter,
+  rw [gapCoefficient, prod_gapSignFactor_eq_pow_card_filter,
     negative_filter_eq_Ioo g k hgk, Fin.card_Ioo]
   rfl
 @[simp]
 lemma gapCoefficient_left {n : ℕ} (g : Fin (n - 1)) :
-    qL g (qG g) = 1 := by
+    gapCoefficient g (gapLeftIndex g) = 1 := by
   rw [zz0m]
   · simp
   · simp
 @[simp]
 lemma gapCoefficient_right {n : ℕ} (g : Fin (n - 1)) :
-    qL g (qF g) = 1 := by
+    gapCoefficient g (gapRightIndex g) = 1 := by
   rw [zz0w]
   · simp
   · simp
 lemma zz1o {n : ℕ}
     (g h : Fin (n - 1)) (hhg : h ≠ g) :
-    qL g (qF h) =
-      -qL g (qG h) := by
+    gapCoefficient g (gapRightIndex h) =
+      -gapCoefficient g (gapLeftIndex h) := by
   rcases lt_or_gt_of_ne hhg with hhglt | hghlt
-  · have hright_le : (qF h).val ≤ g.val := by
+  · have hright_le : (gapRightIndex h).val ≤ g.val := by
       simp only [zz02]
       omega
-    have hleft_le : (qG h).val ≤ g.val := by
+    have hleft_le : (gapLeftIndex h).val ≤ g.val := by
       simp only [zz04]
       omega
     rw [zz0m g _ hright_le,
       zz0m g _ hleft_le]
-    have hexp : g.val - (qG h).val =
-        (g.val - (qF h).val) + 1 := by
+    have hexp : g.val - (gapLeftIndex h).val =
+        (g.val - (gapRightIndex h).val) + 1 := by
       simp only [zz04, zz02]
       omega
     rw [hexp, pow_succ]
     ring
-  · have hgleft : g.val < (qG h).val := by
+  · have hgleft : g.val < (gapLeftIndex h).val := by
       simp only [zz04]
       omega
-    have hgright : g.val < (qF h).val := by
+    have hgright : g.val < (gapRightIndex h).val := by
       simp only [zz02]
       omega
     rw [zz0w g _ hgright,
       zz0w g _ hgleft]
-    have hexp : (qF h).val - g.val - 1 =
-        ((qG h).val - g.val - 1) + 1 := by
+    have hexp : (gapRightIndex h).val - g.val - 1 =
+        ((gapLeftIndex h).val - g.val - 1) + 1 := by
       simp only [zz04, zz02]
       omega
     rw [hexp, pow_succ]
@@ -447,7 +450,7 @@ lemma adjacentCommonNode_val {n : ℕ} (q : Fin (n - 2)) :
     (adjacentCommonNode q).val = q.val + 1 :=
   rfl
 lemma exists_gapCoefficient_eq_neg_one {n : ℕ} (hn : 3 ≤ n) (g : Fin (n - 1)) :
-    ∃ k : Fin n, qL g k = -1 := by
+    ∃ k : Fin n, gapCoefficient g k = -1 := by
   by_cases hg0 : g.val = 0
   · let k : Fin n := ⟨2, by omega⟩
     refine ⟨k, ?_⟩
@@ -463,37 +466,37 @@ lemma exists_gapCoefficient_eq_neg_one {n : ℕ} (hn : 3 ≤ n) (g : Fin (n - 1)
       omega
     rw [hexp]
     norm_num
-def qH {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) : ℝ[X] :=
-  Lagrange.interpolate Finset.univ nodes.point (qL g)
+def gapPolynomial {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) : ℝ[X] :=
+  Lagrange.interpolate 𝒜        nodes.point (gapCoefficient g)
 lemma zz0o {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1))
     (k : Fin n) :
-    (qH nodes g).eval (nodes.point k) = qL g k := by
-  simpa only [qH] using
-    (Lagrange.eval_interpolate_at_node (r := qL g)
-      nodes.injective.injOn (Finset.mem_univ k))
+    (gapPolynomial nodes g).eval (nodes.point k) = gapCoefficient g k := by
+  simpa only [gapPolynomial] using
+    (Lagrange.eval_interpolate_at_node (r := gapCoefficient g)
+      nodes.injective.injOn (𝒠            k))
 @[simp]
 lemma zz1c {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) :
-    (qH nodes g).eval (nodes.point (qG g)) = 1 := by
+    (gapPolynomial nodes g).eval (nodes.point (gapLeftIndex g)) = 1 := by
   rw [zz0o, gapCoefficient_left]
 @[simp]
 lemma gapPolynomial_eval_right {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) :
-    (qH nodes g).eval (nodes.point (qF g)) = 1 := by
+    (gapPolynomial nodes g).eval (nodes.point (gapRightIndex g)) = 1 := by
   rw [zz0o, gapCoefficient_right]
 lemma zz1d {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) :
-    (qH nodes g).degree ≤ (n - 1 : ℕ) := by
-  simpa only [qH, Finset.card_univ, Fintype.card_fin] using
-    (Lagrange.degree_interpolate_le (s := Finset.univ) (r := qL g)
+    (gapPolynomial nodes g).degree ≤ (n - 1 : ℕ) := by
+  simpa only [gapPolynomial, 𝒧            , 𝒦            ] using
+    (Lagrange.degree_interpolate_le (s := 𝒜       ) (r := gapCoefficient g)
       nodes.injective.injOn)
 private lemma numerator_nonneg_of_le_gap {n : ℕ} (nodes : OrderedNodes n)
     (g : Fin (n - 1)) {j : Fin n} {t : ℝ} (hjg : j.val ≤ g.val)
-    (ht : t ∈ zZ nodes g) :
+    (ht : t ∈ closedGap nodes g) :
     0 ≤ t - nodes.point j := by
   rw [sub_nonneg]
   exact (nodes.strictMono.monotone
     (Fin.le_iff_val_le_val.mpr (by simpa using hjg))).trans ht.1
 private lemma numerator_nonpos_of_gap_lt {n : ℕ} (nodes : OrderedNodes n)
     (g : Fin (n - 1)) {j : Fin n} {t : ℝ} (hgj : g.val < j.val)
-    (ht : t ∈ zZ nodes g) :
+    (ht : t ∈ closedGap nodes g) :
     t - nodes.point j ≤ 0 := by
   rw [sub_nonpos]
   exact ht.2.trans (nodes.strictMono.monotone
@@ -524,11 +527,11 @@ private lemma denominator_neg_of_lt {n : ℕ} (nodes : OrderedNodes n) {j k : Fi
   exact nodes.point_lt hkj
 lemma gapSignFactor_mul_div_nonneg {n : ℕ} (nodes : OrderedNodes n)
     (g : Fin (n - 1)) {k j : Fin n} (hjk : j ≠ k) {t : ℝ}
-    (ht : t ∈ zZ nodes g) :
-    0 ≤ zc g k j *
+    (ht : t ∈ closedGap nodes g) :
+    0 ≤ gapSignFactor g k j *
       ((t - nodes.point j) / (nodes.point k - nodes.point j)) := by
   by_cases hneg : gapNegative g k j
-  · rw [zc, if_pos hneg, neg_one_mul]
+  · rw [gapSignFactor, if_pos hneg, neg_one_mul]
     apply neg_nonneg.mpr
     rcases hneg with ⟨hjklt, hgj⟩ | ⟨hkj, hjg⟩
     · exact div_nonpos_of_nonpos_of_nonneg
@@ -537,29 +540,29 @@ lemma gapSignFactor_mul_div_nonneg {n : ℕ} (nodes : OrderedNodes n)
     · exact div_nonpos_of_nonneg_of_nonpos
         (numerator_nonneg_of_le_gap nodes g hjg ht)
         (denominator_neg_of_lt nodes hkj).le
-  · rw [zc, if_neg hneg, one_mul]
+  · rw [gapSignFactor, if_neg hneg, one_mul]
     rcases lt_or_gt_of_ne hjk with hjklt | hkj
     · have hjg : j.val ≤ g.val := by
         by_contra h
         apply hneg
-        exact Or.inl ⟨hjklt, Nat.lt_of_not_ge h⟩
+        exact Or.inl ⟨hjklt, 𝒷             h⟩
       exact div_nonneg
         (numerator_nonneg_of_le_gap nodes g hjg ht)
         (denominator_pos_of_lt nodes hjklt).le
     · have hgj : g.val < j.val := by
         by_contra h
         apply hneg
-        exact Or.inr ⟨hkj, Nat.le_of_not_gt h⟩
+        exact Or.inr ⟨hkj, 𝓭             h⟩
       exact div_nonneg_of_nonpos
         (numerator_nonpos_of_gap_lt nodes g hgj ht)
         (denominator_neg_of_lt nodes hkj).le
 lemma gapSignFactor_mul_div_pos {n : ℕ} (nodes : OrderedNodes n)
     (g : Fin (n - 1)) {k j : Fin n} (hjk : j ≠ k) {t : ℝ}
     (ht : t ∈ openGap nodes g) :
-    0 < zc g k j *
+    0 < gapSignFactor g k j *
       ((t - nodes.point j) / (nodes.point k - nodes.point j)) := by
   by_cases hneg : gapNegative g k j
-  · rw [zc, if_pos hneg, neg_one_mul]
+  · rw [gapSignFactor, if_pos hneg, neg_one_mul]
     apply neg_pos.mpr
     rcases hneg with ⟨hjklt, hgj⟩ | ⟨hkj, hjg⟩
     · exact div_neg_of_neg_of_pos
@@ -568,125 +571,123 @@ lemma gapSignFactor_mul_div_pos {n : ℕ} (nodes : OrderedNodes n)
     · exact div_neg_of_pos_of_neg
         (numerator_pos_of_le_gap nodes g hjg ht)
         (denominator_neg_of_lt nodes hkj)
-  · rw [zc, if_neg hneg, one_mul]
+  · rw [gapSignFactor, if_neg hneg, one_mul]
     rcases lt_or_gt_of_ne hjk with hjklt | hkj
     · have hjg : j.val ≤ g.val := by
         by_contra h
         apply hneg
-        exact Or.inl ⟨hjklt, Nat.lt_of_not_ge h⟩
+        exact Or.inl ⟨hjklt, 𝒷             h⟩
       exact div_pos
         (numerator_pos_of_le_gap nodes g hjg ht)
         (denominator_pos_of_lt nodes hjklt)
     · have hgj : g.val < j.val := by
         by_contra h
         apply hneg
-        exact Or.inr ⟨hkj, Nat.le_of_not_gt h⟩
+        exact Or.inr ⟨hkj, 𝓭             h⟩
       exact div_pos_of_neg_of_neg
         (numerator_neg_of_gap_lt nodes g hgj ht)
         (denominator_neg_of_lt nodes hkj)
 lemma gapCoefficient_mul_lagrangeFundamental_nonneg {n : ℕ}
     (nodes : OrderedNodes n) (g : Fin (n - 1)) (k : Fin n) {t : ℝ}
-    (ht : t ∈ zZ nodes g) :
-    0 ≤ qL g k * qN nodes.toNodeFamily k t := by
+    (ht : t ∈ closedGap nodes g) :
+    0 ≤ gapCoefficient g k * lagrangeFundamental nodes.toNodeFamily k t := by
   classical
-  rw [qL, qN, ← Finset.prod_mul_distrib]
-  exact Finset.prod_nonneg fun j hj =>
-    gapSignFactor_mul_div_nonneg nodes g (Finset.mem_erase.mp hj).1 ht
+  rw [gapCoefficient, lagrangeFundamental, ← 𝒰                   ]
+  exact 𝕚               fun j hj =>
+    gapSignFactor_mul_div_nonneg nodes g (𝒢.mp             hj).1 ht
 lemma gapCoefficient_mul_lagrangeFundamental_pos {n : ℕ}
     (nodes : OrderedNodes n) (g : Fin (n - 1)) (k : Fin n) {t : ℝ}
     (ht : t ∈ openGap nodes g) :
-    0 < qL g k * qN nodes.toNodeFamily k t := by
+    0 < gapCoefficient g k * lagrangeFundamental nodes.toNodeFamily k t := by
   classical
-  rw [qL, qN, ← Finset.prod_mul_distrib]
-  exact Finset.prod_pos fun j hj =>
-    gapSignFactor_mul_div_pos nodes g (Finset.mem_erase.mp hj).1 ht
+  rw [gapCoefficient, lagrangeFundamental, ← 𝒰                   ]
+  exact 𝓀            fun j hj =>
+    gapSignFactor_mul_div_pos nodes g (𝒢.mp             hj).1 ht
 lemma abs_lagrangeFundamental_eq_gapCoefficient_mul {n : ℕ}
     (nodes : OrderedNodes n) (g : Fin (n - 1)) (k : Fin n) {t : ℝ}
-    (ht : t ∈ zZ nodes g) :
-    |qN nodes.toNodeFamily k t| =
-      qL g k * qN nodes.toNodeFamily k t := by
+    (ht : t ∈ closedGap nodes g) :
+    |lagrangeFundamental nodes.toNodeFamily k t| =
+      gapCoefficient g k * lagrangeFundamental nodes.toNodeFamily k t := by
   calc
-    |qN nodes.toNodeFamily k t| =
-        |qL g k| * |qN nodes.toNodeFamily k t| := by simp
-    _ = |qL g k * qN nodes.toNodeFamily k t| :=
+    |lagrangeFundamental nodes.toNodeFamily k t| =
+        |gapCoefficient g k| * |lagrangeFundamental nodes.toNodeFamily k t| := by simp
+    _ = |gapCoefficient g k * lagrangeFundamental nodes.toNodeFamily k t| :=
       (abs_mul _ _).symm
-    _ = qL g k * qN nodes.toNodeFamily k t :=
+    _ = gapCoefficient g k * lagrangeFundamental nodes.toNodeFamily k t :=
       abs_of_nonneg (gapCoefficient_mul_lagrangeFundamental_nonneg nodes g k ht)
 lemma gapPolynomial_eval_eq_sum {n : ℕ} (nodes : OrderedNodes n)
     (g : Fin (n - 1)) (t : ℝ) :
-    (qH nodes g).eval t =
-      ∑ k : Fin n, qL g k *
-        qN nodes.toNodeFamily k t := by
+    (gapPolynomial nodes g).eval t =
+      ∑ k : Fin n, gapCoefficient g k *
+        lagrangeFundamental nodes.toNodeFamily k t := by
   classical
-  simp only [qH, Lagrange.interpolate_apply, Polynomial.eval_finset_sum,
-    Polynomial.eval_mul, Polynomial.eval_C]
-  apply Finset.sum_congr rfl
+  simp only [gapPolynomial, Lagrange.interpolate_apply, 𝒤                      , 𝒞               , 𝒝             ]
+  apply 𝒬             rfl
   intro k _
-  change qL g k * (zb nodes.toNodeFamily k).eval t = _
+  change gapCoefficient g k * (lagrangeBasis nodes.toNodeFamily k).eval t = _
   rw [lagrangeBasis_eval]
 lemma sum_lagrangeFundamental_eq_one {n : ℕ} (nodes : OrderedNodes n)
     (hn : 0 < n) (t : ℝ) :
-    ∑ k : Fin n, qN nodes.toNodeFamily k t = 1 := by
+    ∑ k : Fin n, lagrangeFundamental nodes.toNodeFamily k t = 1 := by
   classical
-  have huniv : (Finset.univ : Finset (Fin n)).Nonempty :=
-    ⟨⟨0, hn⟩, Finset.mem_univ _⟩
+  have huniv : (𝒜        : Finset (Fin n)).Nonempty :=
+    ⟨⟨0, hn⟩, 𝒠            _⟩
   have hbasis := Lagrange.sum_basis nodes.injective.injOn huniv
-  have heval := congrArg (Polynomial.eval t) hbasis
-  simp only [Polynomial.eval_finset_sum, Polynomial.eval_one] at heval
+  have heval := congrArg (𝒼            t) hbasis
+  simp only [𝒤                      , 𝓸               ] at heval
   calc
-    ∑ k : Fin n, qN nodes.toNodeFamily k t =
-        ∑ k : Fin n, (Lagrange.basis Finset.univ nodes.point k).eval t := by
-      apply Finset.sum_congr rfl
+    ∑ k : Fin n, lagrangeFundamental nodes.toNodeFamily k t =
+        ∑ k : Fin n, (Lagrange.basis 𝒜        nodes.point k).eval t := by
+      apply 𝒬             rfl
       intro k _
       rw [← lagrangeBasis_eval]
       rfl
     _ = 1 := by simpa using heval
 lemma zz09 {n : ℕ} (nodes : OrderedNodes n)
-    (g : Fin (n - 1)) {t : ℝ} (ht : t ∈ zZ nodes g) :
-    lebesgueFunction nodes.toNodeFamily t = (qH nodes g).eval t := by
+    (g : Fin (n - 1)) {t : ℝ} (ht : t ∈ closedGap nodes g) :
+    lebesgueFunction nodes.toNodeFamily t = (gapPolynomial nodes g).eval t := by
   rw [lebesgueFunction, gapPolynomial_eval_eq_sum]
-  apply Finset.sum_congr rfl
+  apply 𝒬             rfl
   intro k _
   exact abs_lagrangeFundamental_eq_gapCoefficient_mul nodes g k ht
 lemma zz03 {n : ℕ} (nodes : OrderedNodes n)
     (hn : 3 ≤ n) (g : Fin (n - 1)) {t : ℝ} (ht : t ∈ openGap nodes g) :
-    1 < (qH nodes g).eval t := by
+    1 < (gapPolynomial nodes g).eval t := by
   obtain ⟨k, hcoeff⟩ := exists_gapCoefficient_eq_neg_one hn g
-  let f : Fin n → ℝ := fun j => qN nodes.toNodeFamily j t
+  let f : Fin n → ℝ := fun j => lagrangeFundamental nodes.toNodeFamily j t
   have hfk : f k < 0 := by
     have hpos := gapCoefficient_mul_lagrangeFundamental_pos nodes g k ht
     rw [hcoeff, neg_one_mul] at hpos
     exact neg_pos.mp hpos
   have hsum : ∑ j : Fin n, f j = 1 := by
     exact sum_lagrangeFundamental_eq_one nodes (by omega) t
-  have hsumErase : ∑ j ∈ Finset.univ.erase k, f j = 1 - f k := by
-    rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ k)] at hsum
+  have hsumErase : ∑ j ∈ 𝒜.erase        k, f j = 1 - f k := by
+    rw [← 𝔇                 𝒜        f (𝒠            k)] at hsum
     linarith
   have habsErase :
-      |∑ j ∈ Finset.univ.erase k, f j| ≤
-        ∑ j ∈ Finset.univ.erase k, |f j| :=
-    Finset.abs_sum_le_sum_abs f (Finset.univ.erase k)
+      |∑ j ∈ 𝒜.erase        k, f j| ≤
+        ∑ j ∈ 𝒜.erase        k, |f j| := 𝓶                      f (𝒜.erase        k)
   have hlower : 1 - 2 * f k ≤ lebesgueFunction nodes.toNodeFamily t := by
-    rw [lebesgueFunction, ← Finset.add_sum_erase Finset.univ
-      (fun j => |f j|) (Finset.mem_univ k)]
+    rw [lebesgueFunction, ← 𝔇                 𝒜       
+      (fun j => |f j|) (𝒠            k)]
     calc
-      1 - 2 * f k = |f k| + |∑ j ∈ Finset.univ.erase k, f j| := by
+      1 - 2 * f k = |f k| + |∑ j ∈ 𝒜.erase        k, f j| := by
         rw [abs_of_neg hfk, hsumErase, abs_of_pos (by linarith)]
         ring
-      _ ≤ |f k| + ∑ j ∈ Finset.univ.erase k, |f j| :=
+      _ ≤ |f k| + ∑ j ∈ 𝒜.erase        k, |f j| :=
         add_le_add (le_refl _) habsErase
   rw [← zz09 nodes g
     ⟨ht.1.le, ht.2.le⟩]
   linarith
 def gapHeight {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) : ℝ :=
   lebesgueOn nodes.toNodeFamily
-    (nodes.point (qG g)) (nodes.point (qF g))
+    (nodes.point (gapLeftIndex g)) (nodes.point (gapRightIndex g))
 lemma zz10 {n : ℕ} (nodes : OrderedNodes n)
     (g : Fin (n - 1)) :
-    ∃ t ∈ zZ nodes g,
-      gapHeight nodes g = (qH nodes g).eval t ∧
-        ∀ u ∈ zZ nodes g,
-          (qH nodes g).eval u ≤ (qH nodes g).eval t := by
+    ∃ t ∈ closedGap nodes g,
+      gapHeight nodes g = (gapPolynomial nodes g).eval t ∧
+        ∀ u ∈ closedGap nodes g,
+          (gapPolynomial nodes g).eval u ≤ (gapPolynomial nodes g).eval t := by
   obtain ⟨t, ht, heq, hmax⟩ := exists_lebesgueOn_eq_and_ge nodes.toNodeFamily
     (zz08 nodes g).le
   refine ⟨t, ht, ?_, ?_⟩
@@ -701,27 +702,27 @@ namespace Randy1153.DeBoorPinkus
 open Polynomial
 open scoped Topology
 noncomputable section
-def qP {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) : ℝ :=
+def gapArgmax {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) : ℝ :=
   Classical.choose (zz10 nodes g)
 lemma gapArgmax_mem_closedGap {n : ℕ} (nodes : OrderedNodes n) (g : Fin (n - 1)) :
-    qP nodes g ∈ zZ nodes g :=
+    gapArgmax nodes g ∈ closedGap nodes g :=
   (Classical.choose_spec (zz10 nodes g)).1
 lemma gapHeight_eq_eval_gapArgmax {n : ℕ} (nodes : OrderedNodes n)
     (g : Fin (n - 1)) :
-    gapHeight nodes g = (qH nodes g).eval (qP nodes g) :=
+    gapHeight nodes g = (gapPolynomial nodes g).eval (gapArgmax nodes g) :=
   (Classical.choose_spec (zz10 nodes g)).2.1
 lemma gapPolynomial_eval_le_gapArgmax {n : ℕ} (nodes : OrderedNodes n)
-    (g : Fin (n - 1)) {t : ℝ} (ht : t ∈ zZ nodes g) :
-    (qH nodes g).eval t ≤
-      (qH nodes g).eval (qP nodes g) :=
+    (g : Fin (n - 1)) {t : ℝ} (ht : t ∈ closedGap nodes g) :
+    (gapPolynomial nodes g).eval t ≤
+      (gapPolynomial nodes g).eval (gapArgmax nodes g) :=
   (Classical.choose_spec (zz10 nodes g)).2.2 t ht
 lemma zz0l {n : ℕ} (nodes : OrderedNodes n) (hn : 3 ≤ n)
     (g : Fin (n - 1)) :
-    qP nodes g ∈ openGap nodes g := by
+    gapArgmax nodes g ∈ openGap nodes g := by
   obtain ⟨t, ht⟩ := openGap_nonempty nodes g
-  have htgt : 1 < (qH nodes g).eval t :=
+  have htgt : 1 < (gapPolynomial nodes g).eval t :=
     zz03 nodes hn g ht
-  have hmaxgt : 1 < (qH nodes g).eval (qP nodes g) :=
+  have hmaxgt : 1 < (gapPolynomial nodes g).eval (gapArgmax nodes g) :=
     htgt.trans_le (gapPolynomial_eval_le_gapArgmax nodes g ⟨ht.1.le, ht.2.le⟩)
   have hclosed := gapArgmax_mem_closedGap nodes g
   refine ⟨lt_of_le_of_ne hclosed.1 ?_, lt_of_le_of_ne hclosed.2 ?_⟩
@@ -733,66 +734,66 @@ lemma zz0l {n : ℕ} (nodes : OrderedNodes n) (hn : 3 ≤ n)
     exact (lt_irrefl 1) hmaxgt
 lemma zz06 {n : ℕ}
     (nodes : OrderedNodes n) (hn : 3 ≤ n) (g : Fin (n - 1)) :
-    (qH nodes g).derivative.eval (qP nodes g) = 0 := by
-  let p : ℝ[X] := qH nodes g
+    (gapPolynomial nodes g).derivative.eval (gapArgmax nodes g) = 0 := by
+  let p : ℝ[X] := gapPolynomial nodes g
   have hopen := zz0l nodes hn g
-  have hmaxOn : IsMaxOn (fun t : ℝ => p.eval t) (zZ nodes g)
-      (qP nodes g) := by
+  have hmaxOn : IsMaxOn (fun t : ℝ => p.eval t) (closedGap nodes g)
+      (gapArgmax nodes g) := by
     intro t ht
     exact gapPolynomial_eval_le_gapArgmax nodes g ht
-  have hlocal : IsLocalMax (fun t : ℝ => p.eval t) (qP nodes g) :=
+  have hlocal : IsLocalMax (fun t : ℝ => p.eval t) (gapArgmax nodes g) :=
     hmaxOn.isLocalMax (Icc_mem_nhds hopen.1 hopen.2)
-  simpa only [p] using hlocal.hasDerivAt_eq_zero (p.hasDerivAt (qP nodes g))
+  simpa only [p] using hlocal.hasDerivAt_eq_zero (p.hasDerivAt (gapArgmax nodes g))
 lemma zz12 {n : ℕ} (nodes : OrderedNodes n)
     (hn : 3 ≤ n) (g : Fin (n - 1)) :
-    (qH nodes g).derivative ≠ 0 := by
+    (gapPolynomial nodes g).derivative ≠ 0 := by
   intro hderiv
   obtain ⟨t, ht⟩ := openGap_nonempty nodes g
   have htgt := zz03 nodes hn g ht
-  have hconst := Polynomial.eq_C_of_derivative_eq_zero hderiv
-  have heq := congrArg (Polynomial.eval t) hconst
+  have hconst := 𝔲                                  hderiv
+  have heq := congrArg (𝒼            t) hconst
   have heqLeft := congrArg
-    (Polynomial.eval (nodes.point (qG g))) hconst
-  simp only [Polynomial.eval_C] at heq heqLeft
+    (𝒼            (nodes.point (gapLeftIndex g))) hconst
+  simp only [𝒝             ] at heq heqLeft
   rw [zz1c] at heqLeft
   linarith
 lemma gapArgmax_mem_derivative_roots {n : ℕ} (nodes : OrderedNodes n)
     (hn : 3 ≤ n) (g : Fin (n - 1)) :
-    qP nodes g ∈ (qH nodes g).derivative.roots := by
-  rw [Polynomial.mem_roots (zz12 nodes hn g)]
+    gapArgmax nodes g ∈ (gapPolynomial nodes g).derivative.roots := by
+  rw [𝓖                 (zz12 nodes hn g)]
   exact zz06 nodes hn g
 private lemma zz1x {n : ℕ}
     (nodes : OrderedNodes n) (g : Fin (n - 1)) :
-    qH nodes g ≠ 0 := by
+    gapPolynomial nodes g ≠ 0 := by
   intro hzero
   have h := zz1c nodes g
-  rw [hzero, Polynomial.eval_zero] at h
+  rw [hzero, 𝒯                ] at h
   norm_num at h
-private abbrev zX {n : ℕ} (g : Fin (n - 1)) :=
+private abbrev CriticalOtherGapIndex {n : ℕ} (g : Fin (n - 1)) :=
   {h : Fin (n - 1) // h ≠ g}
 @[simp]
 private lemma card_criticalOtherGapIndex {n : ℕ} (g : Fin (n - 1)) :
-    Fintype.card (zX g) = n - 2 := by
+    𝓡         (CriticalOtherGapIndex g) = n - 2 := by
   classical
-  change Fintype.card {h : Fin (n - 1) // ¬h = g} = n - 2
-  rw [Fintype.card_subtype_compl]
-  simp only [Fintype.card_fin, Fintype.card_unique]
+  change 𝓡         {h : Fin (n - 1) // ¬h = g} = n - 2
+  rw [𝓯                      ]
+  simp only [𝒦            , 𝔂               ]
   omega
 private theorem exists_criticalOtherGapRoot {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hhg : h ≠ g) :
-    ∃ r ∈ openGap nodes h, (qH nodes g).eval r = 0 := by
-  let p : ℝ[X] := qH nodes g
-  let a : ℝ := nodes.point (qG h)
-  let b : ℝ := nodes.point (qF h)
+    ∃ r ∈ openGap nodes h, (gapPolynomial nodes g).eval r = 0 := by
+  let p : ℝ[X] := gapPolynomial nodes g
+  let a : ℝ := nodes.point (gapLeftIndex h)
+  let b : ℝ := nodes.point (gapRightIndex h)
   have hab : a ≤ b := (zz08 nodes h).le
   have hcont : ContinuousOn (fun x => p.eval x) (Set.Icc a b) :=
     p.continuous.continuousOn
-  have ha : p.eval a = qL g (qG h) := by
-    exact zz0o nodes g (qG h)
-  have hb : p.eval b = -qL g (qG h) := by
+  have ha : p.eval a = gapCoefficient g (gapLeftIndex h) := by
+    exact zz0o nodes g (gapLeftIndex h)
+  have hb : p.eval b = -gapCoefficient g (gapLeftIndex h) := by
     simp only [p, b]
     rw [zz0o, zz1o g h hhg]
-  rcases zz1j g (qG h) with hc | hc
+  rcases zz1j g (gapLeftIndex h) with hc | hc
   · have hz : (0 : ℝ) ∈ Set.Ioo (p.eval b) (p.eval a) := by
       rw [ha, hb, hc]
       norm_num
@@ -801,59 +802,59 @@ private theorem exists_criticalOtherGapRoot {n : ℕ} (nodes : OrderedNodes n)
       rw [ha, hb, hc]
       norm_num
     exact intermediate_value_Ioo hab hcont hz
-private def zq {n : ℕ} (nodes : OrderedNodes n)
-    (g : Fin (n - 1)) (h : zX g) : ℝ :=
+private def criticalOtherGapRoot {n : ℕ} (nodes : OrderedNodes n)
+    (g : Fin (n - 1)) (h : CriticalOtherGapIndex g) : ℝ :=
   Classical.choose (exists_criticalOtherGapRoot nodes g h.1 h.property)
 private lemma criticalOtherGapRoot_mem_openGap {n : ℕ}
     (nodes : OrderedNodes n) (g : Fin (n - 1))
-    (h : zX g) :
-    zq nodes g h ∈ openGap nodes h.1 :=
+    (h : CriticalOtherGapIndex g) :
+    criticalOtherGapRoot nodes g h ∈ openGap nodes h.1 :=
   (Classical.choose_spec
     (exists_criticalOtherGapRoot nodes g h.1 h.property)).1
 private lemma gapPolynomial_eval_criticalOtherGapRoot {n : ℕ}
     (nodes : OrderedNodes n) (g : Fin (n - 1))
-    (h : zX g) :
-    (qH nodes g).eval (zq nodes g h) = 0 :=
+    (h : CriticalOtherGapIndex g) :
+    (gapPolynomial nodes g).eval (criticalOtherGapRoot nodes g h) = 0 :=
   (Classical.choose_spec
     (exists_criticalOtherGapRoot nodes g h.1 h.property)).2
 private lemma criticalOtherGapRoot_strictMono {n : ℕ}
     (nodes : OrderedNodes n) (g : Fin (n - 1)) :
-    StrictMono (zq nodes g) := by
+    StrictMono (criticalOtherGapRoot nodes g) := by
   intro h k hhk
-  have hindex : qF h.1 ≤ qG k.1 := by
+  have hindex : gapRightIndex h.1 ≤ gapLeftIndex k.1 := by
     apply Fin.le_iff_val_le_val.mpr
     simp only [zz02, zz04]
     have hval : h.1.val < k.1.val := hhk
     omega
   calc
-    zq nodes g h < nodes.point (qF h.1) :=
+    criticalOtherGapRoot nodes g h < nodes.point (gapRightIndex h.1) :=
       (criticalOtherGapRoot_mem_openGap nodes g h).2
-    _ ≤ nodes.point (qG k.1) := nodes.strictMono.monotone hindex
-    _ < zq nodes g k :=
+    _ ≤ nodes.point (gapLeftIndex k.1) := nodes.strictMono.monotone hindex
+    _ < criticalOtherGapRoot nodes g k :=
       (criticalOtherGapRoot_mem_openGap nodes g k).1
 theorem gapPolynomial_splits {n : ℕ} (nodes : OrderedNodes n)
-    (g : Fin (n - 1)) : (qH nodes g).Splits := by
+    (g : Fin (n - 1)) : (gapPolynomial nodes g).Splits := by
   classical
-  let p : ℝ[X] := qH nodes g
-  let root : zX g → ℝ := zq nodes g
-  let D : ℝ[X] := ∏ h : zX g, (X - C (root h))
-  have hrootInjective : Function.Injective root :=
+  let p : ℝ[X] := gapPolynomial nodes g
+  let root : CriticalOtherGapIndex g → ℝ := criticalOtherGapRoot nodes g
+  let D : ℝ[X] := ∏ h : CriticalOtherGapIndex g, (X - C (root h))
+  have hrootInjective : 𝒨               root :=
     (criticalOtherGapRoot_strictMono nodes g).injective
   have hDvd : D ∣ p := by
-    apply Fintype.prod_dvd_of_coprime
+    apply 𝓂                       
     · exact pairwise_coprime_X_sub_C hrootInjective
     · intro h
-      rw [Polynomial.dvd_iff_isRoot]
+      rw [𝒻                     ]
       exact gapPolynomial_eval_criticalOtherGapRoot nodes g h
   obtain ⟨q, hq⟩ := hDvd
   have hDmonic : D.Monic := by
-    change (∏ h ∈ (Finset.univ : Finset (zX g)),
+    change (∏ h ∈ (𝒜        : Finset (CriticalOtherGapIndex g)),
       (X - C (root h))).Monic
     exact monic_prod_of_monic _ _ fun h _hh => monic_X_sub_C (root h)
   have hDsplits : D.Splits := by
-    change (∏ h ∈ (Finset.univ : Finset (zX g)),
+    change (∏ h ∈ (𝒜        : Finset (CriticalOtherGapIndex g)),
       (X - C (root h))).Splits
-    exact Polynomial.Splits.prod fun h _hh => Polynomial.Splits.X_sub_C (root h)
+    exact 𝔟                   fun h _hh => 𝔢                      (root h)
   have hDne : D ≠ 0 := hDmonic.ne_zero
   have hp : p ≠ 0 := zz1x nodes g
   have hqne : q ≠ 0 := by
@@ -862,36 +863,36 @@ theorem gapPolynomial_splits {n : ℕ} (nodes : OrderedNodes n)
     rw [hzero, mul_zero] at hq
     exact hq
   have hDdegree : D.natDegree = n - 2 := by
-    change (∏ h ∈ (Finset.univ : Finset (zX g)),
+    change (∏ h ∈ (𝒜        : Finset (CriticalOtherGapIndex g)),
       (X - C (root h))).natDegree = n - 2
-    rw [natDegree_finset_prod_X_sub_C_eq_card, Finset.card_univ,
+    rw [natDegree_finset_prod_X_sub_C_eq_card, 𝒧            ,
       card_criticalOtherGapIndex]
   have hpdegree : p.natDegree ≤ n - 1 := by
     have hdegree := zz1d nodes g
-    rw [Polynomial.degree_eq_natDegree hp] at hdegree
+    rw [𝒱                           hp] at hdegree
     exact_mod_cast hdegree
   have hqdegree : q.natDegree ≤ 1 := by
-    have hnat := congrArg Polynomial.natDegree hq
-    rw [Polynomial.natDegree_mul hDne hqne, hDdegree] at hnat
+    have hnat := congrArg 𝓍                 hq
+    rw [𝒽                     hDne hqne, hDdegree] at hnat
     have hn : 2 ≤ n := by
-      have hsub : 0 < n - 1 := lt_of_le_of_lt (Nat.zero_le _) g.isLt
+      have hsub : 0 < n - 1 := lt_of_le_of_lt (𝔨        _) g.isLt
       omega
     omega
   change p.Splits
   rw [hq]
-  exact hDsplits.mul (Polynomial.Splits.of_natDegree_le_one hqdegree)
+  exact hDsplits.mul (𝔡                                  hqdegree)
 private lemma zz21 {n : ℕ}
     (nodes : OrderedNodes n) (hn : 3 ≤ n) (g : Fin (n - 1))
-    {r : ℝ} (hr : r ∈ (qH nodes g).roots) :
-    r ∉ zZ nodes g := by
+    {r : ℝ} (hr : r ∈ (gapPolynomial nodes g).roots) :
+    r ∉ closedGap nodes g := by
   intro hrclosed
-  have hroot : (qH nodes g).eval r = 0 := by
-    rw [← Polynomial.IsRoot]
-    exact (Polynomial.mem_roots (zz1x nodes g)).mp hr
-  by_cases hleft : r = nodes.point (qG g)
+  have hroot : (gapPolynomial nodes g).eval r = 0 := by
+    rw [← 𝓽             ]
+    exact (𝓖                 (zz1x nodes g)).mp hr
+  by_cases hleft : r = nodes.point (gapLeftIndex g)
   · rw [hleft, zz1c] at hroot
     norm_num at hroot
-  by_cases hright : r = nodes.point (qF g)
+  by_cases hright : r = nodes.point (gapRightIndex g)
   · rw [hright, gapPolynomial_eval_right] at hroot
     norm_num at hroot
   have hopen : r ∈ openGap nodes g :=
@@ -931,20 +932,20 @@ private lemma hasDerivAt_rootReciprocalSum (roots : Multiset ℝ) (x : ℝ)
     HasDerivAt
       (fun y : ℝ => (roots.map fun r => 1 / (y - r)).sum)
       ((roots.map fun r => -1 / (x - r) ^ 2).sum) x := by
-  induction roots using Multiset.induction_on with
+  induction roots using 𝔿                  with
   | empty => simpa using hasDerivAt_const x (0 : ℝ)
   | cons r roots ih =>
-      simp only [Multiset.map_cons, Multiset.sum_cons]
+      simp only [𝔾             , 𝔼             ]
       exact (hasDerivAt_reciprocal_sub x r (hx r (by simp))).add
         (ih fun s hs => hx s (by simp [hs]))
 theorem gapLogDerivative_strictAntiOn {n : ℕ} (nodes : OrderedNodes n)
     (hn : 4 ≤ n) (g : Fin (n - 1)) :
     StrictAntiOn
-      (fun x => (qH nodes g).derivative.eval x /
-        (qH nodes g).eval x)
+      (fun x => (gapPolynomial nodes g).derivative.eval x /
+        (gapPolynomial nodes g).eval x)
       (openGap nodes g) := by
   intro x hx y hy hxy
-  let p : ℝ[X] := qH nodes g
+  let p : ℝ[X] := gapPolynomial nodes g
   have hp : p ≠ 0 := zz1x nodes g
   have hsplit : p.Splits := gapPolynomial_splits nodes g
   have hpx : p.eval x ≠ 0 := ne_of_gt
@@ -956,27 +957,27 @@ theorem gapLogDerivative_strictAntiOn {n : ℕ} (nodes : OrderedNodes n)
   change p.derivative.eval y / p.eval y < p.derivative.eval x / p.eval x
   rw [hsplit.eval_derivative_div_eval_of_ne_zero hpx,
     hsplit.eval_derivative_div_eval_of_ne_zero hpy]
-  apply Multiset.sum_lt_sum
+  apply 𝓾               
   · intro r hr
     apply (reciprocal_sub_strictAnti hxy hx hy ?_).le
     have hrout := zz21 nodes (by omega) g hr
-    simp only [zZ, Set.mem_Icc, not_and_or, not_le] at hrout
+    simp only [closedGap, 𝔎       , not_and_or, not_le] at hrout
     exact hrout
   · have hnat : p.natDegree ≠ 0 := by
       intro hzero
-      obtain ⟨c, hc⟩ := Polynomial.natDegree_eq_zero.mp hzero
+      obtain ⟨c, hc⟩ := 𝒲.mp                         hzero
       have hderiv : p.derivative = 0 := by rw [← hc]; simp
       exact (zz12 nodes (by omega) g) hderiv
-    obtain ⟨r, hr⟩ := Multiset.exists_mem_of_ne_zero (hsplit.roots_ne_zero hnat)
+    obtain ⟨r, hr⟩ := 𝓣                           (hsplit.roots_ne_zero hnat)
     refine ⟨r, hr, reciprocal_sub_strictAnti hxy hx hy ?_⟩
     have hrout := zz21 nodes (by omega) g hr
-    simp only [zZ, Set.mem_Icc, not_and_or, not_le] at hrout
+    simp only [closedGap, 𝔎       , not_and_or, not_le] at hrout
     exact hrout
 lemma eq_gapArgmax_of_derivative_eval_eq_zero {n : ℕ}
     (nodes : OrderedNodes n) (hn : 4 ≤ n) (g : Fin (n - 1))
     {r : ℝ} (hrgap : r ∈ openGap nodes g)
-    (hr : (qH nodes g).derivative.eval r = 0) :
-    r = qP nodes g := by
+    (hr : (gapPolynomial nodes g).derivative.eval r = 0) :
+    r = gapArgmax nodes g := by
   have harggap := zz0l nodes (by omega) g
   have harg := zz06 nodes (by omega) g
   have hanti := gapLogDerivative_strictAntiOn nodes hn g
@@ -990,9 +991,9 @@ lemma eq_gapArgmax_of_derivative_eval_eq_zero {n : ℕ}
     exact (lt_irrefl 0) hstrict
 lemma zz1p {n : ℕ}
     (nodes : OrderedNodes n) (hn : 4 ≤ n) (g : Fin (n - 1)) :
-    (qH nodes g).derivative.derivative.eval (qP nodes g) < 0 := by
-  let p : ℝ[X] := qH nodes g
-  let τ : ℝ := qP nodes g
+    (gapPolynomial nodes g).derivative.derivative.eval (gapArgmax nodes g) < 0 := by
+  let p : ℝ[X] := gapPolynomial nodes g
+  let τ : ℝ := gapArgmax nodes g
   have hτgap : τ ∈ openGap nodes g := zz0l nodes (by omega) g
   have hpτpos : 0 < p.eval τ := zero_lt_one.trans
     (zz03 nodes (by omega) g hτgap)
@@ -1028,7 +1029,7 @@ lemma zz1p {n : ℕ}
   have hroots : p.roots ≠ 0 := by
     have hnat : p.natDegree ≠ 0 := by
       intro hzero
-      obtain ⟨c, hc⟩ := Polynomial.natDegree_eq_zero.mp hzero
+      obtain ⟨c, hc⟩ := 𝒲.mp                         hzero
       have hderiv : p.derivative = 0 := by rw [← hc]; simp
       exact (zz12 nodes (by omega) g) hderiv
     exact hsplit.roots_ne_zero hnat
@@ -1038,10 +1039,10 @@ lemma zz1p {n : ℕ}
   have hsumneg : (p.roots.map fun r => -1 / (τ - r) ^ 2).sum < 0 := by
     have hlt : (p.roots.map fun r => -1 / (τ - r) ^ 2).sum <
         (p.roots.map fun _r => (0 : ℝ)).sum := by
-      apply Multiset.sum_lt_sum
+      apply 𝓾               
       · intro r hr
         exact (hterm r hr).le
-      · obtain ⟨r, hr⟩ := Multiset.exists_mem_of_ne_zero hroots
+      · obtain ⟨r, hr⟩ := 𝓣                           hroots
         exact ⟨r, hr, hterm r hr⟩
     simpa using hlt
   have hratio : p.derivative.derivative.eval τ / p.eval τ < 0 := by
@@ -1050,104 +1051,101 @@ lemma zz1p {n : ℕ}
   rcases (div_neg_iff.mp hratio) with hbad | hneg
   · exact (not_lt_of_ge hpτpos.le hbad.2).elim
   · exact hneg.1
-def qV {n : ℕ} (nodes : OrderedNodes n)
+def gapDerivativeQuotient {n : ℕ} (nodes : OrderedNodes n)
     (g : Fin (n - 1)) : ℝ[X] :=
-  (qH nodes g).derivative /ₘ (X - C (qP nodes g))
+  (gapPolynomial nodes g).derivative /ₘ (X - C (gapArgmax nodes g))
 lemma zz19 {n : ℕ}
     (nodes : OrderedNodes n) (hn : 3 ≤ n) (g : Fin (n - 1)) :
-    (X - C (qP nodes g)) * qV nodes g =
-      (qH nodes g).derivative := by
-  exact Polynomial.mul_divByMonic_eq_iff_isRoot.mpr
+    (X - C (gapArgmax nodes g)) * gapDerivativeQuotient nodes g =
+      (gapPolynomial nodes g).derivative := by
+  exact 𝔯.mpr                                   
     (zz06 nodes hn g)
 lemma gapDerivativeQuotient_eval_gapArgmax {n : ℕ}
     (nodes : OrderedNodes n) (g : Fin (n - 1)) :
-    (qV nodes g).eval (qP nodes g) =
-      (qH nodes g).derivative.derivative.eval (qP nodes g) := by
-  have h := congrArg (Polynomial.eval (qP nodes g))
-    (Polynomial.divByMonic_add_X_sub_C_mul_derivative_divByMonic_eq_derivative
-      (qH nodes g).derivative (qP nodes g))
-  simpa [qV] using h
+    (gapDerivativeQuotient nodes g).eval (gapArgmax nodes g) =
+      (gapPolynomial nodes g).derivative.derivative.eval (gapArgmax nodes g) := by
+  have h := congrArg (𝒼            (gapArgmax nodes g))
+    (𝔳                                                                     
+      (gapPolynomial nodes g).derivative (gapArgmax nodes g))
+  simpa [gapDerivativeQuotient] using h
 lemma gapDerivativeQuotient_eval_gapArgmax_neg {n : ℕ}
     (nodes : OrderedNodes n) (hn : 4 ≤ n) (g : Fin (n - 1)) :
-    (qV nodes g).eval (qP nodes g) < 0 := by
+    (gapDerivativeQuotient nodes g).eval (gapArgmax nodes g) < 0 := by
   rw [gapDerivativeQuotient_eval_gapArgmax]
   exact zz1p nodes hn g
 lemma zz2b {n : ℕ}
     (nodes : OrderedNodes n) (hn : 4 ≤ n) (g : Fin (n - 1)) :
-    (qV nodes g).natDegree ≤ n - 3 := by
-  have hp : qH nodes g ≠ 0 := zz1x nodes g
-  have hpdegree : (qH nodes g).natDegree ≤ n - 1 := by
+    (gapDerivativeQuotient nodes g).natDegree ≤ n - 3 := by
+  have hp : gapPolynomial nodes g ≠ 0 := zz1x nodes g
+  have hpdegree : (gapPolynomial nodes g).natDegree ≤ n - 1 := by
     have hdegree := zz1d nodes g
-    rw [Polynomial.degree_eq_natDegree hp] at hdegree
+    rw [𝒱                           hp] at hdegree
     exact_mod_cast hdegree
   have hderivative :
-      (qH nodes g).derivative.natDegree ≤ n - 2 := by
+      (gapPolynomial nodes g).derivative.natDegree ≤ n - 2 := by
     calc
-      (qH nodes g).derivative.natDegree ≤
-          (qH nodes g).natDegree - 1 :=
-        Polynomial.natDegree_derivative_le _
-      _ ≤ (n - 1) - 1 := Nat.sub_le_sub_right hpdegree 1
+      (gapPolynomial nodes g).derivative.natDegree ≤
+          (gapPolynomial nodes g).natDegree - 1 := 𝓛                               _
+      _ ≤ (n - 1) - 1 := 𝔐                 hpdegree 1
       _ = n - 2 := by omega
-  rw [qV,
-    Polynomial.natDegree_divByMonic _ (monic_X_sub_C _), natDegree_X_sub_C]
+  rw [gapDerivativeQuotient, 𝓠                            _ (monic_X_sub_C _), natDegree_X_sub_C]
   calc
-    (qH nodes g).derivative.natDegree - 1 ≤ (n - 2) - 1 :=
-      Nat.sub_le_sub_right hderivative 1
+    (gapPolynomial nodes g).derivative.natDegree - 1 ≤ (n - 2) - 1 := 𝔐                 hderivative 1
     _ = n - 3 := by omega
 lemma zz0i
     (nodes : OrderedNodes 3) (g : Fin 2) :
-    (qH nodes g).derivative.natDegree ≤ 1 := by
-  have hp : qH nodes g ≠ 0 := by
+    (gapPolynomial nodes g).derivative.natDegree ≤ 1 := by
+  have hp : gapPolynomial nodes g ≠ 0 := by
     intro hzero
     have h := zz1c nodes g
-    rw [hzero, Polynomial.eval_zero] at h
+    rw [hzero, 𝒯                ] at h
     norm_num at h
-  have hpdegree : (qH nodes g).natDegree ≤ 2 := by
+  have hpdegree : (gapPolynomial nodes g).natDegree ≤ 2 := by
     have hdegree := zz1d nodes g
-    rw [Polynomial.degree_eq_natDegree hp] at hdegree
+    rw [𝒱                           hp] at hdegree
     exact_mod_cast hdegree
-  exact (Polynomial.natDegree_derivative_le _).trans <| by omega
+  exact (𝓛                               _).trans <| by omega
 lemma eq_gapArgmax_of_derivative_eval_eq_zero_of_three_nodes
     (nodes : OrderedNodes 3) (g : Fin 2) {r : ℝ}
-    (hr : (qH nodes g).derivative.eval r = 0) :
-    r = qP nodes g := by
-  let dp : ℝ[X] := (qH nodes g).derivative
+    (hr : (gapPolynomial nodes g).derivative.eval r = 0) :
+    r = gapArgmax nodes g := by
+  let dp : ℝ[X] := (gapPolynomial nodes g).derivative
   have hdp : dp ≠ 0 := zz12 nodes (by norm_num) g
   have hrmem : r ∈ dp.roots.toFinset := by
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hdp]
+    rw [𝓹                 , 𝓖                 hdp]
     exact hr
-  have hamem : qP nodes g ∈ dp.roots.toFinset := by
-    rw [Multiset.mem_toFinset]
+  have hamem : gapArgmax nodes g ∈ dp.roots.toFinset := by
+    rw [𝓹                 ]
     exact gapArgmax_mem_derivative_roots nodes (by norm_num) g
   by_contra hne
-  have hpair : ({r, qP nodes g} : Finset ℝ) ⊆ dp.roots.toFinset := by
+  have hpair : ({r, gapArgmax nodes g} : Finset ℝ) ⊆ dp.roots.toFinset := by
     intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [𝕢             , 𝕡                ] at hx
     rcases hx with rfl | rfl
     · exact hrmem
     · exact hamem
   have hcard : 2 ≤ dp.roots.toFinset.card := by
-    have := Finset.card_le_card hpair
+    have := 𝕨                hpair
     simpa [hne] using this
   have hdegree : dp.roots.toFinset.card ≤ 1 :=
-    (Multiset.toFinset_card_le _).trans <|
-      (Polynomial.card_roots' dp).trans
+    (𝔺                      _).trans <|
+      (𝔸                   dp).trans
         (zz0i nodes g)
   omega
 lemma gapPolynomial_eq_one_of_two_nodes (nodes : OrderedNodes 2) (g : Fin 1) :
-    qH nodes g = 1 := by
+    gapPolynomial nodes g = 1 := by
   have hg : g = 0 := Subsingleton.elim _ _
   subst g
-  have hcoeff : (qL (0 : Fin 1) : Fin 2 → ℝ) = 1 := by
+  have hcoeff : (gapCoefficient (0 : Fin 1) : Fin 2 → ℝ) = 1 := by
     funext k
     fin_cases k <;> simp [zz0m, zz0w]
-  rw [qH, hcoeff]
+  rw [gapPolynomial, hcoeff]
   exact Lagrange.interpolate_one nodes.injective.injOn
-    ⟨(0 : Fin 2), Finset.mem_univ _⟩
+    ⟨(0 : Fin 2), 𝒠            _⟩
 @[simp]
 lemma zz27 (nodes : OrderedNodes 2)
     (g : Fin 1) :
-    (qH nodes g).derivative = 0 := by
+    (gapPolynomial nodes g).derivative = 0 := by
   rw [gapPolynomial_eq_one_of_two_nodes]
   simp
 end
@@ -1159,23 +1157,23 @@ lemma openGap_point_lt_of_gap_lt {n : ℕ} (nodes : OrderedNodes n)
     {g h : Fin (n - 1)} (hgh : g < h) {x y : ℝ}
     (hx : x ∈ openGap nodes g) (hy : y ∈ openGap nodes h) :
     x < y := by
-  have hindex : qF g ≤ qG h := by
+  have hindex : gapRightIndex g ≤ gapLeftIndex h := by
     apply Fin.le_iff_val_le_val.mpr
     simp only [zz02, zz04]
     omega
   calc
-    x < nodes.point (qF g) := hx.2
-    _ ≤ nodes.point (qG h) := nodes.strictMono.monotone hindex
+    x < nodes.point (gapRightIndex g) := hx.2
+    _ ≤ nodes.point (gapLeftIndex h) := nodes.strictMono.monotone hindex
     _ < y := hy.1
-abbrev qq {n : ℕ} (g : Fin (n - 1)) :=
+abbrev OtherGapIndex {n : ℕ} (g : Fin (n - 1)) :=
   {h : Fin (n - 1) // h ≠ g}
 @[simp]
 lemma card_otherGapIndex {n : ℕ} (g : Fin (n - 1)) :
-    Fintype.card (qq g) = n - 2 := by
+    𝓡         (OtherGapIndex g) = n - 2 := by
   classical
-  change Fintype.card {h : Fin (n - 1) // ¬h = g} = n - 2
-  rw [Fintype.card_subtype_compl]
-  simp only [Fintype.card_fin, Fintype.card_unique]
+  change 𝓡         {h : Fin (n - 1) // ¬h = g} = n - 2
+  rw [𝓯                      ]
+  simp only [𝒦            , 𝔂               ]
   omega
 end
 end Randy1153.DeBoorPinkus
@@ -1183,11 +1181,11 @@ namespace Randy1153.DeBoorPinkus
 open Polynomial
 open scoped BigOperators
 noncomputable section
-def qt {n : ℕ} (g h : Fin (n - 1)) : ℝ :=
+def gapPairParity {n : ℕ} (g h : Fin (n - 1)) : ℝ :=
   (-1 : ℝ) ^ (h.val - g.val)
 lemma gapPairParity_eq_one_or_neg_one {n : ℕ} (g h : Fin (n - 1)) :
-    qt g h = 1 ∨ qt g h = -1 := by
-  rw [qt]
+    gapPairParity g h = 1 ∨ gapPairParity g h = -1 := by
+  rw [gapPairParity]
   generalize h.val - g.val = m
   induction m with
   | zero => simp
@@ -1196,32 +1194,32 @@ lemma gapPairParity_eq_one_or_neg_one {n : ℕ} (g h : Fin (n - 1)) :
       rcases ih with ih | ih <;> simp [ih]
 @[simp]
 lemma sq_gapPairParity {n : ℕ} (g h : Fin (n - 1)) :
-    qt g h ^ 2 = 1 := by
+    gapPairParity g h ^ 2 = 1 := by
   rcases gapPairParity_eq_one_or_neg_one g h with hp | hp <;> simp [hp]
 lemma gapPairParity_mul_gapCoefficient {n : ℕ} (g h : Fin (n - 1))
     (hgh : g < h) (k : Fin n) :
-    qt g h * qL h k =
+    gapPairParity g h * gapCoefficient h k =
       if k.val ≤ g.val ∨ h.val < k.val then
-        qL g k
+        gapCoefficient g k
       else
-        -qL g k := by
+        -gapCoefficient g k := by
   by_cases hkg : k.val ≤ g.val
   · have hkh : k.val ≤ h.val := hkg.trans hgh.le
-    rw [if_pos (Or.inl hkg), qt, zz0m g k hkg,
+    rw [if_pos (Or.inl hkg), gapPairParity, zz0m g k hkg,
       zz0m h k hkh]
     have hexp : (h.val - g.val) + (h.val - k.val) =
         (g.val - k.val) + 2 * (h.val - g.val) := by omega
     rw [← pow_add, hexp, pow_add, pow_mul]
     norm_num
-  · have hgk : g.val < k.val := Nat.lt_of_not_ge hkg
+  · have hgk : g.val < k.val := 𝒷             hkg
     by_cases hhk : h.val < k.val
-    · rw [if_pos (Or.inr hhk), qt,
+    · rw [if_pos (Or.inr hhk), gapPairParity,
         zz0w g k hgk, zz0w h k hhk]
       have hexp : (h.val - g.val) + (k.val - h.val - 1) =
           k.val - g.val - 1 := by omega
       rw [← pow_add, hexp]
-    · have hkle : k.val ≤ h.val := Nat.le_of_not_gt hhk
-      rw [if_neg (by simp [hkg, hhk]), qt,
+    · have hkle : k.val ≤ h.val := 𝓭             hhk
+      rw [if_neg (by simp [hkg, hhk]), gapPairParity,
         zz0w g k hgk, zz0m h k hkle]
       have hexp : (h.val - g.val) + (h.val - k.val) =
           (k.val - g.val - 1) + (2 * (h.val - k.val) + 1) := by omega
@@ -1231,33 +1229,31 @@ lemma gapPairParity_mul_gapCoefficient {n : ℕ} (g h : Fin (n - 1))
         norm_num
       rw [hodd]
       ring
-def qb {n : ℕ} (nodes : OrderedNodes n)
+def gapDifferenceCombination {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) : ℝ[X] :=
-  qH nodes g - C (qt g h) * qH nodes h
-def ql {n : ℕ} (nodes : OrderedNodes n)
+  gapPolynomial nodes g - C (gapPairParity g h) * gapPolynomial nodes h
+def gapSumCombination {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) : ℝ[X] :=
-  qH nodes g + C (qt g h) * qH nodes h
+  gapPolynomial nodes g + C (gapPairParity g h) * gapPolynomial nodes h
 lemma zz0g {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) (k : Fin n) :
-    (qb nodes g h).eval (nodes.point k) =
+    (gapDifferenceCombination nodes g h).eval (nodes.point k) =
       if k.val ≤ g.val ∨ h.val < k.val then 0
-      else 2 * qL g k := by
-  rw [qb, Polynomial.eval_sub, Polynomial.eval_mul,
-    Polynomial.eval_C, zz0o, zz0o,
+      else 2 * gapCoefficient g k := by
+  rw [gapDifferenceCombination, 𝒣               , 𝒞               , 𝒝             , zz0o, zz0o,
     gapPairParity_mul_gapCoefficient g h hgh k]
   split_ifs <;> ring
 lemma zz0c {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) (k : Fin n) :
-    (ql nodes g h).eval (nodes.point k) =
-      if k.val ≤ g.val ∨ h.val < k.val then 2 * qL g k
+    (gapSumCombination nodes g h).eval (nodes.point k) =
+      if k.val ≤ g.val ∨ h.val < k.val then 2 * gapCoefficient g k
       else 0 := by
-  rw [ql, Polynomial.eval_add, Polynomial.eval_mul,
-    Polynomial.eval_C, zz0o, zz0o,
+  rw [gapSumCombination, 𝓃               , 𝒞               , 𝒝             , zz0o, zz0o,
     gapPairParity_mul_gapCoefficient g h hgh k]
   split_ifs <;> ring
 lemma degree_gapDifferenceCombination_le {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) :
-    (qb nodes g h).degree ≤ (n - 1 : ℕ) := by
+    (gapDifferenceCombination nodes g h).degree ≤ (n - 1 : ℕ) := by
   apply (degree_sub_le _ _).trans
   apply max_le
   · exact zz1d nodes g
@@ -1265,7 +1261,7 @@ lemma degree_gapDifferenceCombination_le {n : ℕ} (nodes : OrderedNodes n)
       simpa using add_le_add degree_C_le (zz1d nodes h)
 lemma degree_gapSumCombination_le {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) :
-    (ql nodes g h).degree ≤ (n - 1 : ℕ) := by
+    (gapSumCombination nodes g h).degree ≤ (n - 1 : ℕ) := by
   apply (degree_add_le _ _).trans
   apply max_le
   · exact zz1d nodes g
@@ -1273,49 +1269,49 @@ lemma degree_gapSumCombination_le {n : ℕ} (nodes : OrderedNodes n)
       simpa using add_le_add degree_C_le (zz1d nodes h)
 lemma gapDifferenceCombination_ne_zero {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) :
-    qb nodes g h ≠ 0 := by
-  let k : Fin n := qF g
+    gapDifferenceCombination nodes g h ≠ 0 := by
+  let k : Fin n := gapRightIndex g
   have hinside : ¬(k.val ≤ g.val ∨ h.val < k.val) := by
     simp only [k, zz02]
     omega
   have heval := zz0g nodes g h hgh k
   rw [if_neg hinside] at heval
   intro hzero
-  rw [hzero, Polynomial.eval_zero] at heval
+  rw [hzero, 𝒯                ] at heval
   have hcoeff := gapCoefficient_ne_zero g k
   have htwo : (2 : ℝ) ≠ 0 := by norm_num
   exact (mul_ne_zero htwo hcoeff) heval.symm
 theorem zz0v {n : ℕ}
     (nodes : OrderedNodes n) (g h q : Fin (n - 1))
     (hgh : g < h) (hgq : g < q) (hqh : q < h) :
-    ∃ r ∈ openGap nodes q, (qb nodes g h).eval r = 0 := by
-  let P : ℝ[X] := qb nodes g h
-  let a : ℝ := nodes.point (qG q)
-  let b : ℝ := nodes.point (qF q)
-  have hleftInside : ¬((qG q).val ≤ g.val ∨
-      h.val < (qG q).val) := by
+    ∃ r ∈ openGap nodes q, (gapDifferenceCombination nodes g h).eval r = 0 := by
+  let P : ℝ[X] := gapDifferenceCombination nodes g h
+  let a : ℝ := nodes.point (gapLeftIndex q)
+  let b : ℝ := nodes.point (gapRightIndex q)
+  have hleftInside : ¬((gapLeftIndex q).val ≤ g.val ∨
+      h.val < (gapLeftIndex q).val) := by
     simp only [zz04]
     omega
-  have hrightInside : ¬((qF q).val ≤ g.val ∨
-      h.val < (qF q).val) := by
+  have hrightInside : ¬((gapRightIndex q).val ≤ g.val ∨
+      h.val < (gapRightIndex q).val) := by
     simp only [zz02]
     omega
-  have ha : P.eval a = 2 * qL g (qG q) := by
+  have ha : P.eval a = 2 * gapCoefficient g (gapLeftIndex q) := by
     simpa only [P, a, if_neg hleftInside] using
-      zz0g nodes g h hgh (qG q)
-  have hb : P.eval b = -(2 * qL g (qG q)) := by
+      zz0g nodes g h hgh (gapLeftIndex q)
+  have hb : P.eval b = -(2 * gapCoefficient g (gapLeftIndex q)) := by
     have hqg : q ≠ g := ne_of_gt hgq
     calc
-      P.eval b = 2 * qL g (qF q) := by
+      P.eval b = 2 * gapCoefficient g (gapRightIndex q) := by
         simpa only [P, b, if_neg hrightInside] using
-          zz0g nodes g h hgh (qF q)
-      _ = -(2 * qL g (qG q)) := by
+          zz0g nodes g h hgh (gapRightIndex q)
+      _ = -(2 * gapCoefficient g (gapLeftIndex q)) := by
         rw [zz1o g q hqg]
         ring
   have hab : a ≤ b := (zz08 nodes q).le
   have hcont : ContinuousOn (fun x => P.eval x) (Set.Icc a b) :=
     P.continuous.continuousOn
-  rcases zz1j g (qG q) with hc | hc
+  rcases zz1j g (gapLeftIndex q) with hc | hc
   · have hz : (0 : ℝ) ∈ Set.Ioo (P.eval b) (P.eval a) := by
       rw [ha, hb, hc]
       norm_num
@@ -1324,40 +1320,40 @@ theorem zz0v {n : ℕ}
       rw [ha, hb, hc]
       norm_num
     exact intermediate_value_Ioo hab hcont hz
-def qX {n : ℕ} (nodes : OrderedNodes n)
+def gapDifferenceRootPoint {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) (q : Fin (n - 1)) : ℝ :=
   if hqg : q.val ≤ g.val then
-    nodes.point (qG q)
+    nodes.point (gapLeftIndex q)
   else if hhq : h.val ≤ q.val then
-    nodes.point (qF q)
+    nodes.point (gapRightIndex q)
   else
     Classical.choose (zz0v
       nodes g h q hgh (by omega) (by omega))
 lemma zz0n {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) (q : Fin (n - 1))
     (hqg : q.val ≤ g.val) :
-    qX nodes g h hgh q = nodes.point (qG q) := by
-  simp [qX, hqg]
+    gapDifferenceRootPoint nodes g h hgh q = nodes.point (gapLeftIndex q) := by
+  simp [gapDifferenceRootPoint, hqg]
 lemma zz15 {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) (q : Fin (n - 1))
     (hhq : h.val ≤ q.val) :
-    qX nodes g h hgh q = nodes.point (qF q) := by
+    gapDifferenceRootPoint nodes g h hgh q = nodes.point (gapRightIndex q) := by
   have hnqg : ¬q.val ≤ g.val := by omega
-  simp [qX, hnqg, hhq]
+  simp [gapDifferenceRootPoint, hnqg, hhq]
 lemma zz0j {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (hgh : g < h)
     (q : Fin (n - 1)) (hgq : g < q) (hqh : q < h) :
-    qX nodes g h hgh q ∈ openGap nodes q := by
+    gapDifferenceRootPoint nodes g h hgh q ∈ openGap nodes q := by
   have hnqg : ¬q.val ≤ g.val := by omega
   have hnhq : ¬h.val ≤ q.val := by omega
-  simp only [qX, dif_neg hnqg, dif_neg hnhq]
+  simp only [gapDifferenceRootPoint, dif_neg hnqg, dif_neg hnhq]
   exact (Classical.choose_spec (zz0v
     nodes g h q hgh hgq hqh)).1
 lemma gapDifferenceCombination_eval_rootPoint {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (hgh : g < h)
     (q : Fin (n - 1)) :
-    (qb nodes g h).eval
-      (qX nodes g h hgh q) = 0 := by
+    (gapDifferenceCombination nodes g h).eval
+      (gapDifferenceRootPoint nodes g h hgh q) = 0 := by
   by_cases hqg : q.val ≤ g.val
   · rw [zz0n nodes g h hgh q hqg,
       zz0g nodes g h hgh]
@@ -1366,114 +1362,114 @@ lemma gapDifferenceCombination_eval_rootPoint {n : ℕ}
     · rw [zz15 nodes g h hgh q hhq,
         zz0g nodes g h hgh]
       simp [hhq]
-    · have hgq : g < q := by exact Fin.lt_def.mpr (Nat.lt_of_not_ge hqg)
-      have hqh : q < h := by exact Fin.lt_def.mpr (Nat.lt_of_not_ge hhq)
-      simp only [qX, dif_neg hqg, dif_neg hhq]
+    · have hgq : g < q := by exact Fin.lt_def.mpr (𝒷             hqg)
+      have hqh : q < h := by exact Fin.lt_def.mpr (𝒷             hhq)
+      simp only [gapDifferenceRootPoint, dif_neg hqg, dif_neg hhq]
       exact (Classical.choose_spec (zz0v
         nodes g h q hgh hgq hqh)).2
 lemma gapDifferenceRootPoint_mem_closedGap {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) (q : Fin (n - 1)) :
-    qX nodes g h hgh q ∈ zZ nodes q := by
+    gapDifferenceRootPoint nodes g h hgh q ∈ closedGap nodes q := by
   by_cases hqg : q.val ≤ g.val
   · rw [zz0n nodes g h hgh q hqg]
     exact ⟨le_rfl, (zz08 nodes q).le⟩
   · by_cases hhq : h.val ≤ q.val
     · rw [zz15 nodes g h hgh q hhq]
       exact ⟨(zz08 nodes q).le, le_rfl⟩
-    · have hgq : g < q := Fin.lt_def.mpr (Nat.lt_of_not_ge hqg)
-      have hqh : q < h := Fin.lt_def.mpr (Nat.lt_of_not_ge hhq)
+    · have hgq : g < q := Fin.lt_def.mpr (𝒷             hqg)
+      have hqh : q < h := Fin.lt_def.mpr (𝒷             hhq)
       have hopen := zz0j
         nodes g h hgh q hgq hqh
       exact ⟨hopen.1.le, hopen.2.le⟩
 lemma gapDifferenceRootPoint_lt_right_of_lt {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) (q : Fin (n - 1))
     (hqh : q < h) :
-    qX nodes g h hgh q < nodes.point (qF q) := by
+    gapDifferenceRootPoint nodes g h hgh q < nodes.point (gapRightIndex q) := by
   by_cases hqg : q.val ≤ g.val
   · rw [zz0n nodes g h hgh q hqg]
     exact zz08 nodes q
-  · have hgq : g < q := Fin.lt_def.mpr (Nat.lt_of_not_ge hqg)
+  · have hgq : g < q := Fin.lt_def.mpr (𝒷             hqg)
     exact (zz0j nodes g h hgh q hgq hqh).2
 lemma left_lt_gapDifferenceRootPoint_of_lt {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) (q : Fin (n - 1))
     (hgq : g < q) :
-    nodes.point (qG q) < qX nodes g h hgh q := by
+    nodes.point (gapLeftIndex q) < gapDifferenceRootPoint nodes g h hgh q := by
   by_cases hhq : h.val ≤ q.val
   · rw [zz15 nodes g h hgh q hhq]
     exact zz08 nodes q
-  · have hqh : q < h := Fin.lt_def.mpr (Nat.lt_of_not_ge hhq)
+  · have hqh : q < h := Fin.lt_def.mpr (𝒷             hhq)
     exact (zz0j nodes g h hgh q hgq hqh).1
 lemma zz2f {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) :
-    StrictMono (qX nodes g h hgh) := by
+    StrictMono (gapDifferenceRootPoint nodes g h hgh) := by
   intro q r hqr
   by_cases hqh : q < h
   · calc
-      qX nodes g h hgh q < nodes.point (qF q) :=
+      gapDifferenceRootPoint nodes g h hgh q < nodes.point (gapRightIndex q) :=
         gapDifferenceRootPoint_lt_right_of_lt nodes g h hgh q hqh
-      _ ≤ nodes.point (qG r) := nodes.strictMono.monotone <| by
+      _ ≤ nodes.point (gapLeftIndex r) := nodes.strictMono.monotone <| by
         apply Fin.le_iff_val_le_val.mpr
         simp only [zz02, zz04]
         omega
-      _ ≤ qX nodes g h hgh r :=
+      _ ≤ gapDifferenceRootPoint nodes g h hgh r :=
         (gapDifferenceRootPoint_mem_closedGap nodes g h hgh r).1
   · have hhq : h ≤ q := le_of_not_gt hqh
     have hgr : g < r := hgh.trans_le (hhq.trans hqr.le)
     calc
-      qX nodes g h hgh q ≤ nodes.point (qF q) :=
+      gapDifferenceRootPoint nodes g h hgh q ≤ nodes.point (gapRightIndex q) :=
         (gapDifferenceRootPoint_mem_closedGap nodes g h hgh q).2
-      _ ≤ nodes.point (qG r) := nodes.strictMono.monotone <| by
+      _ ≤ nodes.point (gapLeftIndex r) := nodes.strictMono.monotone <| by
         apply Fin.le_iff_val_le_val.mpr
         simp only [zz02, zz04]
         omega
-      _ < qX nodes g h hgh r :=
+      _ < gapDifferenceRootPoint nodes g h hgh r :=
         left_lt_gapDifferenceRootPoint_of_lt nodes g h hgh r hgr
 lemma gapSumCombination_ne_zero {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) :
-    ql nodes g h ≠ 0 := by
-  let k : Fin n := qG g
+    gapSumCombination nodes g h ≠ 0 := by
+  let k : Fin n := gapLeftIndex g
   have houtside : k.val ≤ g.val ∨ h.val < k.val := by
     exact Or.inl (by simp only [k, zz04]; exact le_rfl)
   have heval := zz0c nodes g h hgh k
   rw [if_pos houtside] at heval
   intro hzero
-  rw [hzero, Polynomial.eval_zero] at heval
+  rw [hzero, 𝒯                ] at heval
   have hcoeff := gapCoefficient_ne_zero g k
   have htwo : (2 : ℝ) ≠ 0 := by norm_num
   exact (mul_ne_zero htwo hcoeff) heval.symm
 theorem zz0a {n : ℕ}
     (nodes : OrderedNodes n) (g h q : Fin (n - 1))
     (hgh : g < h) (hq : q < g ∨ h < q) :
-    ∃ r ∈ openGap nodes q, (ql nodes g h).eval r = 0 := by
-  let P : ℝ[X] := ql nodes g h
-  let a : ℝ := nodes.point (qG q)
-  let b : ℝ := nodes.point (qF q)
-  have hleftOutside : (qG q).val ≤ g.val ∨
-      h.val < (qG q).val := by
+    ∃ r ∈ openGap nodes q, (gapSumCombination nodes g h).eval r = 0 := by
+  let P : ℝ[X] := gapSumCombination nodes g h
+  let a : ℝ := nodes.point (gapLeftIndex q)
+  let b : ℝ := nodes.point (gapRightIndex q)
+  have hleftOutside : (gapLeftIndex q).val ≤ g.val ∨
+      h.val < (gapLeftIndex q).val := by
     rcases hq with hqg | hhq
     · exact Or.inl (by simp only [zz04]; omega)
     · exact Or.inr (by simp only [zz04]; omega)
-  have hrightOutside : (qF q).val ≤ g.val ∨
-      h.val < (qF q).val := by
+  have hrightOutside : (gapRightIndex q).val ≤ g.val ∨
+      h.val < (gapRightIndex q).val := by
     rcases hq with hqg | hhq
     · exact Or.inl (by simp only [zz02]; omega)
     · exact Or.inr (by simp only [zz02]; omega)
-  have ha : P.eval a = 2 * qL g (qG q) := by
+  have ha : P.eval a = 2 * gapCoefficient g (gapLeftIndex q) := by
     simpa only [P, a, if_pos hleftOutside] using
-      zz0c nodes g h hgh (qG q)
-  have hb : P.eval b = -(2 * qL g (qG q)) := by
+      zz0c nodes g h hgh (gapLeftIndex q)
+  have hb : P.eval b = -(2 * gapCoefficient g (gapLeftIndex q)) := by
     have hqg : q ≠ g := by rcases hq with hqg | hhq <;> omega
     calc
-      P.eval b = 2 * qL g (qF q) := by
+      P.eval b = 2 * gapCoefficient g (gapRightIndex q) := by
         simpa only [P, b, if_pos hrightOutside] using
-          zz0c nodes g h hgh (qF q)
-      _ = -(2 * qL g (qG q)) := by
+          zz0c nodes g h hgh (gapRightIndex q)
+      _ = -(2 * gapCoefficient g (gapLeftIndex q)) := by
         rw [zz1o g q hqg]
         ring
   have hab : a ≤ b := (zz08 nodes q).le
   have hcont : ContinuousOn (fun x => P.eval x) (Set.Icc a b) :=
     P.continuous.continuousOn
-  rcases zz1j g (qG q) with hc | hc
+  rcases zz1j g (gapLeftIndex q) with hc | hc
   · have hz : (0 : ℝ) ∈ Set.Ioo (P.eval b) (P.eval a) := by
       rw [ha, hb, hc]
       norm_num
@@ -1482,8 +1478,8 @@ theorem zz0a {n : ℕ}
       rw [ha, hb, hc]
       norm_num
     exact intermediate_value_Ioo hab hcont hz
-def zA {n : ℕ} (nodes : OrderedNodes n)
-    (g h : Fin (n - 1)) (hgh : g < h) (q : qq h) : ℝ :=
+def gapSumRootPoint {n : ℕ} (nodes : OrderedNodes n)
+    (g h : Fin (n - 1)) (hgh : g < h) (q : OtherGapIndex h) : ℝ :=
   if hqg : q.1 < g then
     Classical.choose (zz0a
       nodes g h q.1 hgh (Or.inl hqg))
@@ -1491,37 +1487,37 @@ def zA {n : ℕ} (nodes : OrderedNodes n)
     Classical.choose (zz0a
       nodes g h q.1 hgh (Or.inr hhq))
   else
-    nodes.point (qF q.1)
+    nodes.point (gapRightIndex q.1)
 lemma zz07 {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (hgh : g < h)
-    (q : qq h) (hq : q.1 < g ∨ h < q.1) :
-    zA nodes g h hgh q ∈ openGap nodes q.1 := by
+    (q : OtherGapIndex h) (hq : q.1 < g ∨ h < q.1) :
+    gapSumRootPoint nodes g h hgh q ∈ openGap nodes q.1 := by
   rcases hq with hqg | hhq
-  · simp only [zA, dif_pos hqg]
+  · simp only [gapSumRootPoint, dif_pos hqg]
     exact (Classical.choose_spec (zz0a
       nodes g h q.1 hgh (Or.inl hqg))).1
   · have hnqg : ¬q.1 < g := by omega
-    simp only [zA, dif_neg hnqg, dif_pos hhq]
+    simp only [gapSumRootPoint, dif_neg hnqg, dif_pos hhq]
     exact (Classical.choose_spec (zz0a
       nodes g h q.1 hgh (Or.inr hhq))).1
 lemma zz0b {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (hgh : g < h)
-    (q : qq h) (hgq : g ≤ q.1) (hqh : q.1 < h) :
-    zA nodes g h hgh q = nodes.point (qF q.1) := by
+    (q : OtherGapIndex h) (hgq : g ≤ q.1) (hqh : q.1 < h) :
+    gapSumRootPoint nodes g h hgh q = nodes.point (gapRightIndex q.1) := by
   have hnqg : ¬q.1 < g := not_lt.mpr hgq
   have hnhq : ¬h < q.1 := not_lt.mpr hqh.le
-  simp [zA, hnqg, hnhq]
+  simp [gapSumRootPoint, hnqg, hnhq]
 lemma gapSumCombination_eval_rootPoint {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (hgh : g < h)
-    (q : qq h) :
-    (ql nodes g h).eval
-      (zA nodes g h hgh q) = 0 := by
+    (q : OtherGapIndex h) :
+    (gapSumCombination nodes g h).eval
+      (gapSumRootPoint nodes g h hgh q) = 0 := by
   by_cases hqg : q.1 < g
-  · simp only [zA, dif_pos hqg]
+  · simp only [gapSumRootPoint, dif_pos hqg]
     exact (Classical.choose_spec (zz0a
       nodes g h q.1 hgh (Or.inl hqg))).2
   · by_cases hhq : h < q.1
-    · simp only [zA, dif_neg hqg, dif_pos hhq]
+    · simp only [gapSumRootPoint, dif_neg hqg, dif_pos hhq]
       exact (Classical.choose_spec (zz0a
         nodes g h q.1 hgh (Or.inr hhq))).2
     · have hgq : g ≤ q.1 := le_of_not_gt hqg
@@ -1533,8 +1529,8 @@ lemma gapSumCombination_eval_rootPoint {n : ℕ}
       simp only [zz02, not_or, not_le, not_lt]
       constructor <;> omega
 lemma gapSumRootPoint_mem_closedGap {n : ℕ} (nodes : OrderedNodes n)
-    (g h : Fin (n - 1)) (hgh : g < h) (q : qq h) :
-    zA nodes g h hgh q ∈ zZ nodes q.1 := by
+    (g h : Fin (n - 1)) (hgh : g < h) (q : OtherGapIndex h) :
+    gapSumRootPoint nodes g h hgh q ∈ closedGap nodes q.1 := by
   by_cases hqg : q.1 < g
   · have hopen := zz07
       nodes g h hgh q (Or.inl hqg)
@@ -1549,13 +1545,13 @@ lemma gapSumRootPoint_mem_closedGap {n : ℕ} (nodes : OrderedNodes n)
       exact ⟨(zz08 nodes q.1).le, le_rfl⟩
 lemma gapSumRootPoint_lt_right_of_outer {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (hgh : g < h)
-    (q : qq h) (hq : q.1 < g ∨ h < q.1) :
-    zA nodes g h hgh q < nodes.point (qF q.1) :=
+    (q : OtherGapIndex h) (hq : q.1 < g ∨ h < q.1) :
+    gapSumRootPoint nodes g h hgh q < nodes.point (gapRightIndex q.1) :=
   (zz07 nodes g h hgh q hq).2
 lemma left_lt_gapSumRootPoint_of_g_le {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (hgh : g < h)
-    (q : qq h) (hgq : g ≤ q.1) :
-    nodes.point (qG q.1) < zA nodes g h hgh q := by
+    (q : OtherGapIndex h) (hgq : g ≤ q.1) :
+    nodes.point (gapLeftIndex q.1) < gapSumRootPoint nodes g h hgh q := by
   by_cases hhq : h < q.1
   · exact (zz07
       nodes g h hgh q (Or.inr hhq)).1
@@ -1564,46 +1560,46 @@ lemma left_lt_gapSumRootPoint_of_g_le {n : ℕ}
     exact zz08 nodes q.1
 lemma gapSumRootPoint_strictMono {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) :
-    StrictMono (zA nodes g h hgh) := by
+    StrictMono (gapSumRootPoint nodes g h hgh) := by
   intro q r hqr
   have hqrval : q.1 < r.1 := hqr
   by_cases hqg : q.1 < g
   · calc
-      zA nodes g h hgh q < nodes.point (qF q.1) :=
+      gapSumRootPoint nodes g h hgh q < nodes.point (gapRightIndex q.1) :=
         gapSumRootPoint_lt_right_of_outer nodes g h hgh q (Or.inl hqg)
-      _ ≤ nodes.point (qG r.1) := nodes.strictMono.monotone <| by
+      _ ≤ nodes.point (gapLeftIndex r.1) := nodes.strictMono.monotone <| by
         apply Fin.le_iff_val_le_val.mpr
         simp only [zz02, zz04]
         omega
-      _ ≤ zA nodes g h hgh r :=
+      _ ≤ gapSumRootPoint nodes g h hgh r :=
         (gapSumRootPoint_mem_closedGap nodes g h hgh r).1
   · by_cases hhq : h < q.1
     · calc
-        zA nodes g h hgh q < nodes.point (qF q.1) :=
+        gapSumRootPoint nodes g h hgh q < nodes.point (gapRightIndex q.1) :=
           gapSumRootPoint_lt_right_of_outer nodes g h hgh q (Or.inr hhq)
-        _ ≤ nodes.point (qG r.1) := nodes.strictMono.monotone <| by
+        _ ≤ nodes.point (gapLeftIndex r.1) := nodes.strictMono.monotone <| by
           apply Fin.le_iff_val_le_val.mpr
           simp only [zz02, zz04]
           omega
-        _ ≤ zA nodes g h hgh r :=
+        _ ≤ gapSumRootPoint nodes g h hgh r :=
           (gapSumRootPoint_mem_closedGap nodes g h hgh r).1
     · have hgq : g ≤ q.1 := le_of_not_gt hqg
       have hqh : q.1 < h := lt_of_le_of_ne (le_of_not_gt hhq) q.property
       have hgr : g ≤ r.1 := hgq.trans hqrval.le
       rw [zz0b nodes g h hgh q hgq hqh]
       calc
-        nodes.point (qF q.1) ≤ nodes.point (qG r.1) :=
+        nodes.point (gapRightIndex q.1) ≤ nodes.point (gapLeftIndex r.1) :=
           nodes.strictMono.monotone <| by
             apply Fin.le_iff_val_le_val.mpr
             simp only [zz02, zz04]
             omega
-        _ < zA nodes g h hgh r :=
+        _ < gapSumRootPoint nodes g h hgh r :=
           left_lt_gapSumRootPoint_of_g_le nodes g h hgh r hgr
 lemma natDegree_gapSumCombination_le_sub_one {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (hgh : g < h) :
-    (ql nodes g h).natDegree ≤ n - 1 := by
+    (gapSumCombination nodes g h).natDegree ≤ n - 1 := by
   have hdegree := degree_gapSumCombination_le nodes g h
-  rw [Polynomial.degree_eq_natDegree
+  rw [𝒱                          
     (gapSumCombination_ne_zero nodes g h hgh)] at hdegree
   exact_mod_cast hdegree
 private lemma neg_one_pow_card_filter_mul_prod_pos {α : Type*}
@@ -1611,34 +1607,32 @@ private lemma neg_one_pow_card_filter_mul_prod_pos {α : Type*}
     (f : α → ℝ) (hneg : ∀ x ∈ s, p x → f x < 0)
     (hpos : ∀ x ∈ s, ¬p x → 0 < f x) :
     0 < (-1 : ℝ) ^ (s.filter p).card * ∏ x ∈ s, f x := by
-  induction s using Finset.induction_on with
+  induction s using 𝒹                with
   | empty => simp
   | @insert x s hxs ih =>
-      have ih' := ih (fun y hy => hneg y (Finset.mem_insert_of_mem hy))
-        (fun y hy => hpos y (Finset.mem_insert_of_mem hy))
+      have ih' := ih (fun y hy => hneg y (𝓆                     hy))
+        (fun y hy => hpos y (𝓆                     hy))
       by_cases hpx : p x
-      · have hfx : f x < 0 := hneg x (Finset.mem_insert_self x s) hpx
+      · have hfx : f x < 0 := hneg x (𝓉                   x s) hpx
         have hxfilter : x ∉ s.filter p := by simp [hxs]
-        rw [Finset.filter_insert, if_pos hpx,
-          Finset.card_insert_of_notMem hxfilter, pow_succ,
-          Finset.prod_insert hxs]
+        rw [𝓄                , if_pos hpx, 𝓬                         hxfilter, pow_succ, 𝒺               hxs]
         nlinarith
-      · have hfx : 0 < f x := hpos x (Finset.mem_insert_self x s) hpx
-        rw [Finset.filter_insert, if_neg hpx, Finset.prod_insert hxs]
+      · have hfx : 0 < f x := hpos x (𝓉                   x s) hpx
+        rw [𝓄                , if_neg hpx, 𝒺               hxs]
         calc
           0 < ((-1 : ℝ) ^ (s.filter p).card * ∏ y ∈ s, f y) * f x :=
             mul_pos ih' hfx
           _ = (-1 : ℝ) ^ (s.filter p).card * (f x * ∏ y ∈ s, f y) := by ring
 private lemma card_filter_middle_otherGapIndex {n : ℕ}
     (g h : Fin (n - 1)) :
-    ((Finset.univ : Finset (qq h)).filter
+    ((𝒜        : Finset (OtherGapIndex h)).filter
       (fun q => g ≤ q.1 ∧ q.1 < h)).card = h.val - g.val := by
-  let S := (Finset.univ : Finset (qq h)).filter
+  let S := (𝒜        : Finset (OtherGapIndex h)).filter
     (fun q => g ≤ q.1 ∧ q.1 < h)
-  have himage : S.image (fun q => q.1) = Finset.Ico g h := by
+  have himage : S.image (fun q => q.1) = 𝓳       g h := by
     ext q
-    simp only [S, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
-      true_and, Finset.mem_Ico]
+    simp only [S, 𝓎            , 𝒡             , 𝒠           ,
+      true_and, 𝔛          ]
     constructor
     · rintro ⟨r, ⟨hgr, hrh⟩, rfl⟩
       exact ⟨hgr, hrh⟩
@@ -1646,8 +1640,8 @@ private lemma card_filter_middle_otherGapIndex {n : ℕ}
       exact ⟨⟨q, ne_of_lt hq.2⟩, ⟨hq.1, hq.2⟩, rfl⟩
   calc
     S.card = (S.image (fun q => q.1)).card := by
-      rw [Finset.card_image_of_injective S Subtype.val_injective]
-    _ = (Finset.Ico g h).card := congrArg Finset.card himage
+      rw [𝒵                           S Subtype.val_injective]
+    _ = (𝓳       g h).card := congrArg 𝔥        himage
     _ = h.val - g.val := by simp
 private lemma zz1b
     (Q : ℝ[X]) {a b x : ℝ} (hdegree : Q.natDegree ≤ 1)
@@ -1655,10 +1649,10 @@ private lemma zz1b
     Q.eval x ≠ 0 := by
   intro hxzero
   have hxroot : Q.IsRoot x := hxzero
-  obtain ⟨R, hR⟩ := Polynomial.dvd_iff_isRoot.mpr hxroot
+  obtain ⟨R, hR⟩ := 𝒻.mpr                      hxroot
   have hQne : Q ≠ 0 := by
     intro hzero
-    rw [hzero, Polynomial.eval_zero] at hprod
+    rw [hzero, 𝒯                ] at hprod
     norm_num at hprod
   have hRne : R ≠ 0 := by
     intro hzero
@@ -1666,19 +1660,18 @@ private lemma zz1b
     rw [hzero, mul_zero] at hR
     exact hR
   have hRdegree : R.natDegree = 0 := by
-    have hnat := congrArg Polynomial.natDegree hR
-    rw [Polynomial.natDegree_mul (X_sub_C_ne_zero x) hRne,
+    have hnat := congrArg 𝓍                 hR
+    rw [𝒽                     (X_sub_C_ne_zero x) hRne,
       natDegree_X_sub_C] at hnat
     omega
-  obtain ⟨c, rfl⟩ := Polynomial.natDegree_eq_zero.mp hRdegree
+  obtain ⟨c, rfl⟩ := 𝒲.mp                         hRdegree
   have hc : c ≠ 0 := by
     intro hc
     apply hQne
     simpa [hc] using hR
   have hQprodNeg : Q.eval a * Q.eval b < 0 := by
     rw [hR]
-    simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X,
-      Polynomial.eval_C]
+    simp only [𝒞               , 𝒣               , 𝒥             , 𝒝             ]
     calc
       (a - x) * c * ((b - x) * c) =
           ((a - x) * (b - x)) * c ^ 2 := by ring
@@ -1704,36 +1697,36 @@ private lemma eval_mul_eval_pos_of_no_root_between (P : ℝ[X])
     exact hroot hx hxzero
 def gapSumRootProduct {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) : ℝ[X] :=
-  ∏ k : qq h, (X - C (zA nodes g h hgh k))
+  ∏ k : OtherGapIndex h, (X - C (gapSumRootPoint nodes g h hgh k))
 structure GapSumFactorData {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) where
   quotient : ℝ[X]
-  factor : ql nodes g h =
+  factor : gapSumCombination nodes g h =
     gapSumRootProduct nodes g h hgh * quotient
   quotient_ne_zero : quotient ≠ 0
   quotient_natDegree_le_one : quotient.natDegree ≤ 1
   quotient_endpoint_product_pos :
-    0 < quotient.eval (nodes.point (qG g)) *
-      quotient.eval (nodes.point (qF h))
+    0 < quotient.eval (nodes.point (gapLeftIndex g)) *
+      quotient.eval (nodes.point (gapRightIndex h))
 private theorem exists_gapSumFactorData {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) :
     Nonempty (GapSumFactorData nodes g h hgh) := by
   classical
-  let P : ℝ[X] := ql nodes g h
-  let root : qq h → ℝ := zA nodes g h hgh
+  let P : ℝ[X] := gapSumCombination nodes g h
+  let root : OtherGapIndex h → ℝ := gapSumRootPoint nodes g h hgh
   let D : ℝ[X] := gapSumRootProduct nodes g h hgh
   have hP : P ≠ 0 := gapSumCombination_ne_zero nodes g h hgh
-  have hrootInjective : Function.Injective root :=
+  have hrootInjective : 𝒨               root :=
     (gapSumRootPoint_strictMono nodes g h hgh).injective
   have hDvd : D ∣ P := by
-    apply Fintype.prod_dvd_of_coprime
+    apply 𝓂                       
     · exact pairwise_coprime_X_sub_C hrootInjective
     · intro k
-      rw [Polynomial.dvd_iff_isRoot]
+      rw [𝒻                     ]
       exact gapSumCombination_eval_rootPoint nodes g h hgh k
   obtain ⟨Q, hQ⟩ := hDvd
   have hDmonic : D.Monic := by
-    change (∏ k ∈ (Finset.univ : Finset (qq h)),
+    change (∏ k ∈ (𝒜        : Finset (OtherGapIndex h)),
       (X - C (root k))).Monic
     exact monic_prod_of_monic _ _ fun k _hk => monic_X_sub_C (root k)
   have hDne : D ≠ 0 := hDmonic.ne_zero
@@ -1743,27 +1736,27 @@ private theorem exists_gapSumFactorData {n : ℕ} (nodes : OrderedNodes n)
     rw [hzero, mul_zero] at hQ
     exact hQ
   have hDdegree : D.natDegree = n - 2 := by
-    change (∏ k ∈ (Finset.univ : Finset (qq h)),
+    change (∏ k ∈ (𝒜        : Finset (OtherGapIndex h)),
       (X - C (root k))).natDegree = n - 2
-    rw [natDegree_finset_prod_X_sub_C_eq_card, Finset.card_univ,
+    rw [natDegree_finset_prod_X_sub_C_eq_card, 𝒧            ,
       card_otherGapIndex]
   have hQdegree : Q.natDegree ≤ 1 := by
-    have hnat := congrArg Polynomial.natDegree hQ
-    rw [Polynomial.natDegree_mul hDne hQne, hDdegree] at hnat
+    have hnat := congrArg 𝓍                 hQ
+    rw [𝒽                     hDne hQne, hDdegree] at hnat
     have hPdegree : P.natDegree ≤ n - 1 := by
       simpa only [P] using natDegree_gapSumCombination_le_sub_one nodes g h hgh
     have hn : 2 ≤ n := by
-      have hsub : 0 < n - 1 := lt_of_le_of_lt (Nat.zero_le _) g.isLt
+      have hsub : 0 < n - 1 := lt_of_le_of_lt (𝔨        _) g.isLt
       omega
     omega
-  let a : ℝ := nodes.point (qG g)
-  let b : ℝ := nodes.point (qF h)
-  let pairValue : qq h → ℝ := fun k =>
+  let a : ℝ := nodes.point (gapLeftIndex g)
+  let b : ℝ := nodes.point (gapRightIndex h)
+  let pairValue : OtherGapIndex h → ℝ := fun k =>
     (a - root k) * (b - root k)
-  let middle : qq h → Prop := fun k => g ≤ k.1 ∧ k.1 < h
-  have hpairNeg : ∀ k : qq h, middle k → pairValue k < 0 := by
+  let middle : OtherGapIndex h → Prop := fun k => g ≤ k.1 ∧ k.1 < h
+  have hpairNeg : ∀ k : OtherGapIndex h, middle k → pairValue k < 0 := by
     intro k hk
-    have hrootEq : root k = nodes.point (qF k.1) := by
+    have hrootEq : root k = nodes.point (gapRightIndex k.1) := by
       simpa only [root] using zz0b
         nodes g h hgh k hk.1 hk.2
     have haroot : a < root k := by
@@ -1780,7 +1773,7 @@ private theorem exists_gapSumFactorData {n : ℕ} (nodes : OrderedNodes n)
       omega
     dsimp only [pairValue]
     exact mul_neg_of_neg_of_pos (sub_neg.mpr haroot) (sub_pos.mpr hrootb)
-  have hpairPos : ∀ k : qq h, ¬middle k → 0 < pairValue k := by
+  have hpairPos : ∀ k : OtherGapIndex h, ¬middle k → 0 < pairValue k := by
     intro k hk
     have hkouter : k.1 < g ∨ h < k.1 := by
       by_cases hkg : k.1 < g
@@ -1793,13 +1786,13 @@ private theorem exists_gapSumFactorData {n : ℕ} (nodes : OrderedNodes n)
     · have hroota : root k < a := by
         have hmem := zz07
           nodes g h hgh k (Or.inl hkg)
-        have hindex : qF k.1 ≤ qG g := by
+        have hindex : gapRightIndex k.1 ≤ gapLeftIndex g := by
           apply Fin.le_iff_val_le_val.mpr
           simp only [zz02, zz04]
           omega
         calc
-          root k < nodes.point (qF k.1) := by simpa only [root] using hmem.2
-          _ ≤ nodes.point (qG g) := nodes.strictMono.monotone hindex
+          root k < nodes.point (gapRightIndex k.1) := by simpa only [root] using hmem.2
+          _ ≤ nodes.point (gapLeftIndex g) := nodes.strictMono.monotone hindex
           _ = a := rfl
       have hab : a < b := by
         apply nodes.strictMono
@@ -1811,13 +1804,13 @@ private theorem exists_gapSumFactorData {n : ℕ} (nodes : OrderedNodes n)
     · have hbroot : b < root k := by
         have hmem := zz07
           nodes g h hgh k (Or.inr hhk)
-        have hindex : qF h ≤ qG k.1 := by
+        have hindex : gapRightIndex h ≤ gapLeftIndex k.1 := by
           apply Fin.le_iff_val_le_val.mpr
           simp only [zz02, zz04]
           omega
         calc
-          b = nodes.point (qF h) := rfl
-          _ ≤ nodes.point (qG k.1) := nodes.strictMono.monotone hindex
+          b = nodes.point (gapRightIndex h) := rfl
+          _ ≤ nodes.point (gapLeftIndex k.1) := nodes.strictMono.monotone hindex
           _ < root k := by simpa only [root] using hmem.1
       have hab : a < b := by
         apply nodes.strictMono
@@ -1828,48 +1821,47 @@ private theorem exists_gapSumFactorData {n : ℕ} (nodes : OrderedNodes n)
       exact mul_pos_of_neg_of_neg (sub_neg.mpr (hab.trans hbroot))
         (sub_neg.mpr hbroot)
   have hpairProduct :
-      0 < qt g h * ∏ k : qq h, pairValue k := by
+      0 < gapPairParity g h * ∏ k : OtherGapIndex h, pairValue k := by
     have hsign := neg_one_pow_card_filter_mul_prod_pos
-      (Finset.univ : Finset (qq h)) middle pairValue
+      (𝒜        : Finset (OtherGapIndex h)) middle pairValue
       (fun k _hk => hpairNeg k) (fun k _hk => hpairPos k)
     rw [card_filter_middle_otherGapIndex g h] at hsign
-    simpa [qt] using hsign
-  have hDevalProduct : 0 < qt g h * (D.eval a * D.eval b) := by
-    have heq : D.eval a * D.eval b = ∏ k : qq h, pairValue k := by
-      simp only [D, gapSumRootProduct, Polynomial.eval_prod, Polynomial.eval_sub,
-        Polynomial.eval_X, Polynomial.eval_C, pairValue, root]
-      rw [← Finset.prod_mul_distrib]
+    simpa [gapPairParity] using hsign
+  have hDevalProduct : 0 < gapPairParity g h * (D.eval a * D.eval b) := by
+    have heq : D.eval a * D.eval b = ∏ k : OtherGapIndex h, pairValue k := by
+      simp only [D, gapSumRootProduct, 𝒪                , 𝒣               , 𝒥             , 𝒝             , pairValue, root]
+      rw [← 𝒰                   ]
     rw [heq]
     exact hpairProduct
   have hPa : P.eval a = 2 := by
-    have houtside : (qG g).val ≤ g.val ∨
-        h.val < (qG g).val := Or.inl (by simp)
-    rw [show P = ql nodes g h from rfl,
+    have houtside : (gapLeftIndex g).val ≤ g.val ∨
+        h.val < (gapLeftIndex g).val := Or.inl (by simp)
+    rw [show P = gapSumCombination nodes g h from rfl,
       zz0c nodes g h hgh, if_pos houtside,
       zz0m]
     · simp
     · simp
-  have hPb : P.eval b = 2 * qt g h := by
-    have houtside : (qF h).val ≤ g.val ∨
-        h.val < (qF h).val := Or.inr (by simp)
-    have hrel := gapPairParity_mul_gapCoefficient g h hgh (qF h)
-    have hhval : h.val < (qF h).val := by simp
+  have hPb : P.eval b = 2 * gapPairParity g h := by
+    have houtside : (gapRightIndex h).val ≤ g.val ∨
+        h.val < (gapRightIndex h).val := Or.inr (by simp)
+    have hrel := gapPairParity_mul_gapCoefficient g h hgh (gapRightIndex h)
+    have hhval : h.val < (gapRightIndex h).val := by simp
     rw [if_pos houtside,
-      zz0w h (qF h) hhval] at hrel
-    rw [show P = ql nodes g h from rfl,
+      zz0w h (gapRightIndex h) hhval] at hrel
+    rw [show P = gapSumCombination nodes g h from rfl,
       zz0c nodes g h hgh, if_pos houtside, hrel.symm]
     simp only [zz02]
     norm_num
-  have hPevalProduct : 0 < qt g h * (P.eval a * P.eval b) := by
+  have hPevalProduct : 0 < gapPairParity g h * (P.eval a * P.eval b) := by
     rw [hPa, hPb]
     nlinarith [sq_gapPairParity g h]
   have hQevalProduct : 0 < Q.eval a * Q.eval b := by
-    have hfactor : qt g h * (P.eval a * P.eval b) =
-        (qt g h * (D.eval a * D.eval b)) * (Q.eval a * Q.eval b) := by
+    have hfactor : gapPairParity g h * (P.eval a * P.eval b) =
+        (gapPairParity g h * (D.eval a * D.eval b)) * (Q.eval a * Q.eval b) := by
       rw [hQ]
-      simp only [Polynomial.eval_mul]
+      simp only [𝒞               ]
       ring
-    have hmul : 0 < (qt g h * (D.eval a * D.eval b)) *
+    have hmul : 0 < (gapPairParity g h * (D.eval a * D.eval b)) *
         (Q.eval a * Q.eval b) := by rwa [← hfactor]
     rcases mul_pos_iff.mp hmul with hgood | hbad
     · exact hgood.2
@@ -1879,14 +1871,14 @@ private theorem exists_gapSumFactorData {n : ℕ} (nodes : OrderedNodes n)
   · simpa only [a, b] using hQevalProduct
 private lemma card_filter_between_otherGapIndex {n : ℕ}
     (h g u : Fin (n - 1)) (huh : u < h) :
-    ((Finset.univ : Finset (qq h)).filter
+    ((𝒜        : Finset (OtherGapIndex h)).filter
       (fun k => g ≤ k.1 ∧ k.1 < u)).card = u.val - g.val := by
-  let S := (Finset.univ : Finset (qq h)).filter
+  let S := (𝒜        : Finset (OtherGapIndex h)).filter
     (fun k => g ≤ k.1 ∧ k.1 < u)
-  have himage : S.image (fun k => k.1) = Finset.Ico g u := by
+  have himage : S.image (fun k => k.1) = 𝓳       g u := by
     ext k
-    simp only [S, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
-      true_and, Finset.mem_Ico]
+    simp only [S, 𝓎            , 𝒡             , 𝒠           ,
+      true_and, 𝔛          ]
     constructor
     · rintro ⟨j, ⟨hgj, hju⟩, rfl⟩
       exact ⟨hgj, hju⟩
@@ -1894,29 +1886,29 @@ private lemma card_filter_between_otherGapIndex {n : ℕ}
       exact ⟨⟨k, ne_of_lt (hk.2.trans huh)⟩, ⟨hk.1, hk.2⟩, rfl⟩
   calc
     S.card = (S.image (fun k => k.1)).card := by
-      rw [Finset.card_image_of_injective S Subtype.val_injective]
-    _ = (Finset.Ico g u).card := congrArg Finset.card himage
+      rw [𝒵                           S Subtype.val_injective]
+    _ = (𝓳       g u).card := congrArg 𝔥        himage
     _ = u.val - g.val := by simp
 theorem gapSumCombination_sign_middleGap {n : ℕ}
     (nodes : OrderedNodes n) (g h q : Fin (n - 1)) (hgh : g < h)
     (hgq : g ≤ q) (hqh : q < h) {x : ℝ} (hx : x ∈ openGap nodes q) :
     0 < (-1 : ℝ) ^ (q.val - g.val) *
-      (ql nodes g h).eval x := by
+      (gapSumCombination nodes g h).eval x := by
   classical
   let data := Classical.choice (exists_gapSumFactorData nodes g h hgh)
   let Q : ℝ[X] := data.quotient
   let D : ℝ[X] := gapSumRootProduct nodes g h hgh
-  let root : qq h → ℝ := zA nodes g h hgh
-  let a : ℝ := nodes.point (qG g)
-  let b : ℝ := nodes.point (qF h)
+  let root : OtherGapIndex h → ℝ := gapSumRootPoint nodes g h hgh
+  let a : ℝ := nodes.point (gapLeftIndex g)
+  let b : ℝ := nodes.point (gapRightIndex h)
   have hax : a < x := by
-    have hindex : qG g ≤ qG q := by
+    have hindex : gapLeftIndex g ≤ gapLeftIndex q := by
       apply Fin.le_iff_val_le_val.mpr
       simp only [zz04]
       omega
     exact lt_of_le_of_lt (nodes.strictMono.monotone hindex) hx.1
   have hxb : x < b := by
-    have hindex : qF q ≤ qF h := by
+    have hindex : gapRightIndex q ≤ gapRightIndex h := by
       apply Fin.le_iff_val_le_val.mpr
       simp only [zz02]
       omega
@@ -1934,13 +1926,13 @@ theorem gapSumCombination_sign_middleGap {n : ℕ}
       data.quotient_natDegree_le_one data.quotient_endpoint_product_pos
       ⟨hz.1, hz.2.trans hxb⟩
     exact hzne hzroot
-  let pairValue : qq h → ℝ := fun k =>
+  let pairValue : OtherGapIndex h → ℝ := fun k =>
     (a - root k) * (x - root k)
-  let before : qq h → Prop := fun k => g ≤ k.1 ∧ k.1 < q
-  have hpairNeg : ∀ k : qq h, before k → pairValue k < 0 := by
+  let before : OtherGapIndex h → Prop := fun k => g ≤ k.1 ∧ k.1 < q
+  have hpairNeg : ∀ k : OtherGapIndex h, before k → pairValue k < 0 := by
     intro k hk
     have hk_h : k.1 < h := hk.2.trans hqh
-    have hrootEq : root k = nodes.point (qF k.1) := by
+    have hrootEq : root k = nodes.point (gapRightIndex k.1) := by
       simpa only [root] using zz0b
         nodes g h hgh k hk.1 hk_h
     have haroot : a < root k := by
@@ -1951,26 +1943,26 @@ theorem gapSumCombination_sign_middleGap {n : ℕ}
       omega
     have hrootx : root k < x := by
       rw [hrootEq]
-      have hindex : qF k.1 ≤ qG q := by
+      have hindex : gapRightIndex k.1 ≤ gapLeftIndex q := by
         apply Fin.le_iff_val_le_val.mpr
         simp only [zz02, zz04]
         omega
       exact lt_of_le_of_lt (nodes.strictMono.monotone hindex) hx.1
     dsimp only [pairValue]
     exact mul_neg_of_neg_of_pos (sub_neg.mpr haroot) (sub_pos.mpr hrootx)
-  have hpairPos : ∀ k : qq h, ¬before k → 0 < pairValue k := by
+  have hpairPos : ∀ k : OtherGapIndex h, ¬before k → 0 < pairValue k := by
     intro k hk
     by_cases hkg : k.1 < g
     · have hroota : root k < a := by
         have hmem := zz07
           nodes g h hgh k (Or.inl hkg)
-        have hindex : qF k.1 ≤ qG g := by
+        have hindex : gapRightIndex k.1 ≤ gapLeftIndex g := by
           apply Fin.le_iff_val_le_val.mpr
           simp only [zz02, zz04]
           omega
         calc
-          root k < nodes.point (qF k.1) := by simpa only [root] using hmem.2
-          _ ≤ nodes.point (qG g) := nodes.strictMono.monotone hindex
+          root k < nodes.point (gapRightIndex k.1) := by simpa only [root] using hmem.2
+          _ ≤ nodes.point (gapLeftIndex g) := nodes.strictMono.monotone hindex
           _ = a := rfl
       dsimp only [pairValue]
       exact mul_pos (sub_pos.mpr hroota) (sub_pos.mpr (hroota.trans hax))
@@ -1982,21 +1974,21 @@ theorem gapSumCombination_sign_middleGap {n : ℕ}
         by_cases hhk : h < k.1
         · have hmem := zz07
             nodes g h hgh k (Or.inr hhk)
-          have hindex : qF q ≤ qG k.1 := by
+          have hindex : gapRightIndex q ≤ gapLeftIndex k.1 := by
             apply Fin.le_iff_val_le_val.mpr
             simp only [zz02, zz04]
             omega
           calc
-            x < nodes.point (qF q) := hx.2
-            _ ≤ nodes.point (qG k.1) := nodes.strictMono.monotone hindex
+            x < nodes.point (gapRightIndex q) := hx.2
+            _ ≤ nodes.point (gapLeftIndex k.1) := nodes.strictMono.monotone hindex
             _ < root k := by simpa only [root] using hmem.1
         · have hkh : k.1 < h :=
             lt_of_le_of_ne (le_of_not_gt hhk) k.property
-          have hrootEq : root k = nodes.point (qF k.1) := by
+          have hrootEq : root k = nodes.point (gapRightIndex k.1) := by
             simpa only [root] using zz0b
               nodes g h hgh k hgk hkh
           rw [hrootEq]
-          have hindex : qF q ≤ qF k.1 := by
+          have hindex : gapRightIndex q ≤ gapRightIndex k.1 := by
             apply Fin.le_iff_val_le_val.mpr
             simp only [zz02]
             omega
@@ -2006,41 +1998,40 @@ theorem gapSumCombination_sign_middleGap {n : ℕ}
         (sub_neg.mpr hxroot)
   have hDax : 0 < (-1 : ℝ) ^ (q.val - g.val) * (D.eval a * D.eval x) := by
     have hsign := neg_one_pow_card_filter_mul_prod_pos
-      (Finset.univ : Finset (qq h)) before pairValue
+      (𝒜        : Finset (OtherGapIndex h)) before pairValue
       (fun k _hk => hpairNeg k) (fun k _hk => hpairPos k)
     rw [card_filter_between_otherGapIndex h g q hqh] at hsign
-    have heq : D.eval a * D.eval x = ∏ k : qq h, pairValue k := by
-      simp only [D, gapSumRootProduct, Polynomial.eval_prod, Polynomial.eval_sub,
-        Polynomial.eval_X, Polynomial.eval_C, pairValue, root]
-      rw [← Finset.prod_mul_distrib]
+    have heq : D.eval a * D.eval x = ∏ k : OtherGapIndex h, pairValue k := by
+      simp only [D, gapSumRootProduct, 𝒪                , 𝒣               , 𝒥             , 𝒝             , pairValue, root]
+      rw [← 𝒰                   ]
     rw [heq]
     simpa using hsign
-  have hPa : (ql nodes g h).eval a = 2 := by
-    have houtside : (qG g).val ≤ g.val ∨
-        h.val < (qG g).val := Or.inl (by simp)
+  have hPa : (gapSumCombination nodes g h).eval a = 2 := by
+    have houtside : (gapLeftIndex g).val ≤ g.val ∨
+        h.val < (gapLeftIndex g).val := Or.inl (by simp)
     rw [zz0c nodes g h hgh, if_pos houtside,
       zz0m]
     · simp
     · simp
-  have hfactor : ql nodes g h = D * Q := by
+  have hfactor : gapSumCombination nodes g h = D * Q := by
     simpa only [D, Q] using data.factor
   have htotal : 0 < (-1 : ℝ) ^ (q.val - g.val) *
-      ((ql nodes g h).eval a *
-        (ql nodes g h).eval x) := by
+      ((gapSumCombination nodes g h).eval a *
+        (gapSumCombination nodes g h).eval x) := by
     rw [hfactor]
-    simp only [Polynomial.eval_mul]
+    simp only [𝒞               ]
     nlinarith [mul_pos hDax hQax]
   rw [hPa] at htotal
   nlinarith
-def zg {n : ℕ} (nodes : OrderedNodes n)
+def gapDifferenceRootProduct {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) : ℝ[X] :=
-  ∏ q : Fin (n - 1), (X - C (qX nodes g h hgh q))
+  ∏ q : Fin (n - 1), (X - C (gapDifferenceRootPoint nodes g h hgh q))
 structure GapDifferenceFactorData {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) where
   scale : ℝ
   scale_ne_zero : scale ≠ 0
-  factor : qb nodes g h =
-    zg nodes g h hgh * C scale
+  factor : gapDifferenceCombination nodes g h =
+    gapDifferenceRootProduct nodes g h hgh * C scale
 end
 end Randy1153.DeBoorPinkus
 namespace Randy1153.DeBoorPinkus
@@ -2049,50 +2040,49 @@ open scoped BigOperators
 noncomputable section
 lemma gapArgmax_lt_of_gap_lt {n : ℕ} (nodes : OrderedNodes n)
     (hn : 3 ≤ n) {g h : Fin (n - 1)} (hgh : g < h) :
-    qP nodes g < qP nodes h := by
+    gapArgmax nodes g < gapArgmax nodes h := by
   exact openGap_point_lt_of_gap_lt nodes hgh
     (zz0l nodes hn g)
     (zz0l nodes hn h)
 lemma gapArgmax_strictMono {n : ℕ} (nodes : OrderedNodes n) (hn : 3 ≤ n) :
-    StrictMono (qP nodes) :=
+    StrictMono (gapArgmax nodes) :=
   fun _g _h hgh => gapArgmax_lt_of_gap_lt nodes hn hgh
 lemma gapDerivativeQuotient_eval_eq_derivative_div {n : ℕ}
     (nodes : OrderedNodes n) (hn : 3 ≤ n) (i j : Fin (n - 1)) (hij : j ≠ i) :
-    (qV nodes i).eval (qP nodes j) =
-      (qH nodes i).derivative.eval (qP nodes j) /
-        (qP nodes j - qP nodes i) := by
-  have hargne : qP nodes j - qP nodes i ≠ 0 := by
+    (gapDerivativeQuotient nodes i).eval (gapArgmax nodes j) =
+      (gapPolynomial nodes i).derivative.eval (gapArgmax nodes j) /
+        (gapArgmax nodes j - gapArgmax nodes i) := by
+  have hargne : gapArgmax nodes j - gapArgmax nodes i ≠ 0 := by
     rw [sub_ne_zero]
     exact (gapArgmax_strictMono nodes hn).injective.ne hij
-  have hfactor := congrArg (Polynomial.eval (qP nodes j))
+  have hfactor := congrArg (𝒼            (gapArgmax nodes j))
     (zz19 nodes hn i)
-  simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X,
-    Polynomial.eval_C] at hfactor
+  simp only [𝒞               , 𝒣               , 𝒥             , 𝒝             ] at hfactor
   rw [eq_div_iff hargne]
   calc
-    (qV nodes i).eval (qP nodes j) *
-        (qP nodes j - qP nodes i) =
-        (qP nodes j - qP nodes i) *
-          (qV nodes i).eval (qP nodes j) := by ring
-    _ = (qH nodes i).derivative.eval (qP nodes j) := hfactor
-def zu {n : ℕ} (nodes : OrderedNodes n) : Prop :=
+    (gapDerivativeQuotient nodes i).eval (gapArgmax nodes j) *
+        (gapArgmax nodes j - gapArgmax nodes i) =
+        (gapArgmax nodes j - gapArgmax nodes i) *
+          (gapDerivativeQuotient nodes i).eval (gapArgmax nodes j) := by ring
+    _ = (gapPolynomial nodes i).derivative.eval (gapArgmax nodes j) := hfactor
+def DerivativeQuotientSignTable {n : ℕ} (nodes : OrderedNodes n) : Prop :=
   (∀ i : Fin (n - 1),
-    (qV nodes i).eval (qP nodes i) < 0) ∧
+    (gapDerivativeQuotient nodes i).eval (gapArgmax nodes i) < 0) ∧
   (∀ i j : Fin (n - 1), i ≠ j →
     0 < (-1 : ℝ) ^ (i.val + j.val) *
-      (qV nodes i).eval (qP nodes j))
+      (gapDerivativeQuotient nodes i).eval (gapArgmax nodes j))
 def CrossDerivativeCriticalSignTable {n : ℕ}
     (nodes : OrderedNodes n) : Prop :=
   (∀ i j : Fin (n - 1), i < j →
     0 < (-1 : ℝ) ^ (i.val + j.val) *
-      (qH nodes i).derivative.eval (qP nodes j)) ∧
+      (gapPolynomial nodes i).derivative.eval (gapArgmax nodes j)) ∧
   (∀ i j : Fin (n - 1), j < i →
     (-1 : ℝ) ^ (i.val + j.val) *
-      (qH nodes i).derivative.eval (qP nodes j) < 0)
+      (gapPolynomial nodes i).derivative.eval (gapArgmax nodes j) < 0)
 theorem zz2d
     {n : ℕ} (nodes : OrderedNodes n) (hn : 4 ≤ n)
     (hcross : CrossDerivativeCriticalSignTable nodes) :
-    zu nodes := by
+    DerivativeQuotientSignTable nodes := by
   constructor
   · exact fun i => gapDerivativeQuotient_eval_gapArgmax_neg nodes hn i
   · intro i j hij
@@ -2104,207 +2094,195 @@ theorem zz2d
     · simpa only [div_eq_mul_inv, mul_assoc] using
         div_pos_of_neg_of_neg (hcross.2 i j hjilt)
           (sub_neg.mpr (gapArgmax_lt_of_gap_lt nodes (by omega) hjilt))
-private def qo {m : ℕ} (d : Fin m → ℝ) : ℝ[X] :=
+private def finiteRootProduct {m : ℕ} (d : Fin m → ℝ) : ℝ[X] :=
   ∏ k : Fin m, (X - C (d k))
-private def qW {m : ℕ} (d : Fin m → ℝ)
+private def finiteRootComplement {m : ℕ} (d : Fin m → ℝ)
     (k : Fin m) : ℝ[X] :=
-  ∏ l ∈ (Finset.univ.erase k : Finset (Fin m)), (X - C (d l))
+  ∏ l ∈ (𝒜.erase        k : Finset (Fin m)), (X - C (d l))
 private lemma finiteRootProduct_eq_mul_complement {m : ℕ}
     (d : Fin m → ℝ) (k : Fin m) :
-    qo d = (X - C (d k)) * qW d k := by
+    finiteRootProduct d = (X - C (d k)) * finiteRootComplement d k := by
   classical
-  rw [qo, Fintype.prod_eq_mul_prod_compl k]
-  simp only [qW, Finset.compl_singleton]
+  rw [finiteRootProduct, 𝕅                           k]
+  simp only [finiteRootComplement, 𝕧                  ]
 private lemma zz0z {m : ℕ}
-    {d : Fin m → ℝ} (hd : Function.Injective d) (k : Fin m) :
-    (qW d k).eval (d k) ≠ 0 := by
+    {d : Fin m → ℝ} (hd : 𝒨               d) (k : Fin m) :
+    (finiteRootComplement d k).eval (d k) ≠ 0 := by
   classical
-  simp only [qW, Polynomial.eval_prod, Polynomial.eval_sub,
-    Polynomial.eval_X, Polynomial.eval_C]
-  apply Finset.prod_ne_zero_iff.mpr
+  simp only [finiteRootComplement, 𝒪                , 𝒣               , 𝒥             , 𝒝             ]
+  apply 𝓓.mpr                   
   intro l hl
-  have hlk : l ≠ k := (Finset.mem_erase.mp hl).1
+  have hlk : l ≠ k := (𝒢.mp             hl).1
   exact sub_ne_zero.mpr (hd.ne hlk.symm)
 private lemma finiteRootProduct_derivative_eval_root {m : ℕ}
     (d : Fin m → ℝ) (k : Fin m) :
-    (qo d).derivative.eval (d k) =
-      (qW d k).eval (d k) := by
-  rw [finiteRootProduct_eq_mul_complement d k, Polynomial.derivative_mul]
+    (finiteRootProduct d).derivative.eval (d k) =
+      (finiteRootComplement d k).eval (d k) := by
+  rw [finiteRootProduct_eq_mul_complement d k, 𝒩                     ]
   simp
-private def zT {m : ℕ} (d : Fin m → ℝ)
+private def finiteRootBasis {m : ℕ} (d : Fin m → ℝ)
     (k : Fin m) : ℝ[X] :=
-  C ((qW d k).eval (d k))⁻¹ *
-    qW d k
+  C ((finiteRootComplement d k).eval (d k))⁻¹ *
+    finiteRootComplement d k
 private lemma finiteRootBasis_eval_self {m : ℕ} {d : Fin m → ℝ}
-    (hd : Function.Injective d) (k : Fin m) :
-    (zT d k).eval (d k) = 1 := by
-  rw [zT, Polynomial.eval_mul, Polynomial.eval_C]
+    (hd : 𝒨               d) (k : Fin m) :
+    (finiteRootBasis d k).eval (d k) = 1 := by
+  rw [finiteRootBasis, 𝒞               , 𝒝             ]
   exact inv_mul_cancel₀ (zz0z hd k)
 private lemma finiteRootBasis_eval_of_ne {m : ℕ} {d : Fin m → ℝ}
     (k l : Fin m) (hlk : l ≠ k) :
-    (zT d k).eval (d l) = 0 := by
+    (finiteRootBasis d k).eval (d l) = 0 := by
   classical
-  rw [zT, Polynomial.eval_mul, Polynomial.eval_C]
-  suffices (qW d k).eval (d l) = 0 by rw [this, mul_zero]
-  simp only [qW, Polynomial.eval_prod, Polynomial.eval_sub,
-    Polynomial.eval_X, Polynomial.eval_C]
-  apply Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hlk, Finset.mem_univ l⟩)
+  rw [finiteRootBasis, 𝒞               , 𝒝             ]
+  suffices (finiteRootComplement d k).eval (d l) = 0 by rw [this, mul_zero]
+  simp only [finiteRootComplement, 𝒪                , 𝒣               , 𝒥             , 𝒝             ]
+  apply 𝕝                (𝒢.mpr             ⟨hlk, 𝒠            l⟩)
   simp
 private lemma finiteRootBasis_eq_lagrangeBasis {m : ℕ}
-    {d : Fin m → ℝ} (hd : Function.Injective d) (k : Fin m) :
-    zT d k = Lagrange.basis Finset.univ d k := by
+    {d : Fin m → ℝ} (hd : 𝒨               d) (k : Fin m) :
+    finiteRootBasis d k = Lagrange.basis 𝒜        d k := by
   classical
-  apply Polynomial.eq_of_degrees_lt_of_eval_index_eq Finset.univ hd.injOn
+  apply 𝓒                                         𝒜        hd.injOn
   · have hEvalNe := zz0z hd k
-    have hComplementNe : qW d k ≠ 0 := by
+    have hComplementNe : finiteRootComplement d k ≠ 0 := by
       intro hzero
-      rw [hzero, Polynomial.eval_zero] at hEvalNe
+      rw [hzero, 𝒯                ] at hEvalNe
       exact hEvalNe rfl
-    rw [zT, Polynomial.degree_mul,
-      Polynomial.degree_C (inv_ne_zero hEvalNe), zero_add,
-      Polynomial.degree_eq_natDegree hComplementNe,
-      qW, natDegree_finset_prod_X_sub_C_eq_card,
-      Finset.card_erase_of_mem (Finset.mem_univ k), Finset.card_univ,
-      Fintype.card_fin]
-    exact_mod_cast Nat.sub_lt (Nat.zero_lt_of_lt k.isLt) Nat.zero_lt_one
-  · have hdegree := Lagrange.degree_basis hd.injOn (Finset.mem_univ k)
-    rw [hdegree, Finset.card_univ, Fintype.card_fin]
-    exact_mod_cast Nat.sub_lt (Nat.zero_lt_of_lt k.isLt) Nat.zero_lt_one
+    rw [finiteRootBasis, 𝔵                 , 𝔶                (inv_ne_zero hEvalNe), zero_add, 𝒱                           hComplementNe,
+      finiteRootComplement, natDegree_finset_prod_X_sub_C_eq_card, 𝒳                     (𝒠            k), 𝒧            , 𝒦            ]
+    exact_mod_cast 𝔪       (𝓧              k.isLt) 𝔣           
+  · have hdegree := Lagrange.degree_basis hd.injOn (𝒠            k)
+    rw [hdegree, 𝒧            , 𝒦            ]
+    exact_mod_cast 𝔪       (𝓧              k.isLt) 𝔣           
   · intro l _hl
     by_cases hlk : l = k
     · subst l
       rw [finiteRootBasis_eval_self hd]
-      exact (Lagrange.eval_basis_self hd.injOn (Finset.mem_univ k)).symm
+      exact (Lagrange.eval_basis_self hd.injOn (𝒠            k)).symm
     · rw [finiteRootBasis_eval_of_ne k l hlk]
-      exact (Lagrange.eval_basis_of_ne (Ne.symm hlk) (Finset.mem_univ l)).symm
+      exact (Lagrange.eval_basis_of_ne (Ne.symm hlk) (𝒠            l)).symm
 private lemma finiteRootBasis_wronskian {m : ℕ} (d : Fin m → ℝ)
     (scale : ℝ) (k : Fin m) (x : ℝ) :
-    ((qo d * C scale).eval x *
-        (zT d k).derivative.eval x -
-      (qo d * C scale).derivative.eval x *
-        (zT d k).eval x) =
-      -(scale * ((qW d k).eval (d k))⁻¹) *
-        ((qW d k).eval x) ^ 2 := by
+    ((finiteRootProduct d * C scale).eval x *
+        (finiteRootBasis d k).derivative.eval x -
+      (finiteRootProduct d * C scale).derivative.eval x *
+        (finiteRootBasis d k).eval x) =
+      -(scale * ((finiteRootComplement d k).eval (d k))⁻¹) *
+        ((finiteRootComplement d k).eval x) ^ 2 := by
   rw [finiteRootProduct_eq_mul_complement d k]
-  simp only [zT, Polynomial.derivative_mul,
-    Polynomial.derivative_sub, Polynomial.derivative_X, Polynomial.derivative_C,
-    sub_zero, Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X,
-    Polynomial.eval_C, Polynomial.eval_add, Polynomial.eval_zero,
-    Polynomial.eval_one]
+  simp only [finiteRootBasis, 𝒩                     , 𝓩                     , 𝓮                   , 𝒭                   ,
+    sub_zero, 𝒞               , 𝒣               , 𝒥             , 𝒝             , 𝓃               , 𝒯                , 𝓸               ]
   ring
 private lemma finiteRootScaledBasis_wronskian {m : ℕ}
     (d : Fin m → ℝ) (scale value : ℝ) (k : Fin m) (x : ℝ) :
-    ((qo d * C scale).eval x *
-        (C value * zT d k).derivative.eval x -
-      (qo d * C scale).derivative.eval x *
-        (C value * zT d k).eval x) =
+    ((finiteRootProduct d * C scale).eval x *
+        (C value * finiteRootBasis d k).derivative.eval x -
+      (finiteRootProduct d * C scale).derivative.eval x *
+        (C value * finiteRootBasis d k).eval x) =
       -(value * scale *
-          ((qW d k).eval (d k))⁻¹) *
-        ((qW d k).eval x) ^ 2 := by
+          ((finiteRootComplement d k).eval (d k))⁻¹) *
+        ((finiteRootComplement d k).eval x) ^ 2 := by
   have hbase := finiteRootBasis_wronskian d scale k x
   calc
-    (qo d * C scale).eval x *
-          (C value * zT d k).derivative.eval x -
-        (qo d * C scale).derivative.eval x *
-          (C value * zT d k).eval x =
-        value * ((qo d * C scale).eval x *
-          (zT d k).derivative.eval x -
-        (qo d * C scale).derivative.eval x *
-          (zT d k).eval x) := by
-            simp only [Polynomial.derivative_mul, Polynomial.derivative_C,
-              zero_mul, zero_add, Polynomial.eval_mul, Polynomial.eval_C]
+    (finiteRootProduct d * C scale).eval x *
+          (C value * finiteRootBasis d k).derivative.eval x -
+        (finiteRootProduct d * C scale).derivative.eval x *
+          (C value * finiteRootBasis d k).eval x =
+        value * ((finiteRootProduct d * C scale).eval x *
+          (finiteRootBasis d k).derivative.eval x -
+        (finiteRootProduct d * C scale).derivative.eval x *
+          (finiteRootBasis d k).eval x) := by
+            simp only [𝒩                     , 𝒭                   ,
+              zero_mul, zero_add, 𝒞               , 𝒝             ]
             ring
     _ = value * (-(scale *
-          ((qW d k).eval (d k))⁻¹) *
-        ((qW d k).eval x) ^ 2) := by rw [hbase]
+          ((finiteRootComplement d k).eval (d k))⁻¹) *
+        ((finiteRootComplement d k).eval x) ^ 2) := by rw [hbase]
     _ = -(value * scale *
-          ((qW d k).eval (d k))⁻¹) *
-        ((qW d k).eval x) ^ 2 := by ring
-private def zh {m : ℕ} (d : Fin m → ℝ)
+          ((finiteRootComplement d k).eval (d k))⁻¹) *
+        ((finiteRootComplement d k).eval x) ^ 2 := by ring
+private def finiteRootInterpolant {m : ℕ} (d : Fin m → ℝ)
     (S : ℝ[X]) : ℝ[X] :=
-  ∑ k : Fin m, C (S.eval (d k)) * zT d k
+  ∑ k : Fin m, C (S.eval (d k)) * finiteRootBasis d k
 private lemma finiteRootInterpolant_eq_lagrange {m : ℕ}
-    {d : Fin m → ℝ} (hd : Function.Injective d) (S : ℝ[X]) :
-    zh d S =
-      Lagrange.interpolate Finset.univ d (fun k => S.eval (d k)) := by
+    {d : Fin m → ℝ} (hd : 𝒨               d) (S : ℝ[X]) :
+    finiteRootInterpolant d S =
+      Lagrange.interpolate 𝒜        d (fun k => S.eval (d k)) := by
   classical
-  rw [zh, Lagrange.interpolate_apply]
+  rw [finiteRootInterpolant, Lagrange.interpolate_apply]
   simp only [finiteRootBasis_eq_lagrangeBasis hd]
 private lemma finiteRootInterpolant_degree_lt {m : ℕ}
-    {d : Fin m → ℝ} (hd : Function.Injective d) (S : ℝ[X]) :
-    (zh d S).degree < m := by
+    {d : Fin m → ℝ} (hd : 𝒨               d) (S : ℝ[X]) :
+    (finiteRootInterpolant d S).degree < m := by
   rw [finiteRootInterpolant_eq_lagrange hd]
-  simpa only [Finset.card_univ, Fintype.card_fin] using
-    Lagrange.degree_interpolate_lt (s := Finset.univ) (v := d)
+  simpa only [𝒧            , 𝒦            ] using
+    Lagrange.degree_interpolate_lt (s := 𝒜       ) (v := d)
       (fun k => S.eval (d k)) hd.injOn
 private lemma finiteRootInterpolant_eval_root {m : ℕ}
-    {d : Fin m → ℝ} (hd : Function.Injective d) (S : ℝ[X])
+    {d : Fin m → ℝ} (hd : 𝒨               d) (S : ℝ[X])
     (k : Fin m) :
-    (zh d S).eval (d k) = S.eval (d k) := by
+    (finiteRootInterpolant d S).eval (d k) = S.eval (d k) := by
   rw [finiteRootInterpolant_eq_lagrange hd]
-  exact Lagrange.eval_interpolate_at_node _ hd.injOn (Finset.mem_univ k)
+  exact Lagrange.eval_interpolate_at_node _ hd.injOn (𝒠            k)
 private lemma exists_finiteRootComplement_eval_ne_zero {m : ℕ}
-    (hm : 0 < m) {d : Fin m → ℝ} (hd : Function.Injective d) (x : ℝ) :
-    ∃ k : Fin m, (qW d k).eval x ≠ 0 := by
+    (hm : 0 < m) {d : Fin m → ℝ} (hd : 𝒨               d) (x : ℝ) :
+    ∃ k : Fin m, (finiteRootComplement d k).eval x ≠ 0 := by
   classical
   by_cases hx : ∃ k : Fin m, x = d k
   · obtain ⟨k, rfl⟩ := hx
     exact ⟨k, zz0z hd k⟩
   · let k : Fin m := ⟨0, hm⟩
     refine ⟨k, ?_⟩
-    simp only [qW, Polynomial.eval_prod, Polynomial.eval_sub,
-      Polynomial.eval_X, Polynomial.eval_C]
-    apply Finset.prod_ne_zero_iff.mpr
+    simp only [finiteRootComplement, 𝒪                , 𝒣               , 𝒥             , 𝒝             ]
+    apply 𝓓.mpr                   
     intro l _hl
     exact sub_ne_zero.mpr (fun heq => hx ⟨l, heq⟩)
 private theorem finite_markov_wronskian_neg {m : ℕ} (hm : 0 < m)
-    (d : Fin m → ℝ) (hd : Function.Injective d) (scale : ℝ)
+    (d : Fin m → ℝ) (hd : 𝒨               d) (scale : ℝ)
     (hscale : scale ≠ 0) (S : ℝ[X]) (hSdegree : S.natDegree ≤ m)
     (hresidue : ∀ k : Fin m,
       0 < S.eval (d k) *
-        (qo d * C scale).derivative.eval (d k))
+        (finiteRootProduct d * C scale).derivative.eval (d k))
     (x : ℝ) :
-    (qo d * C scale).eval x * S.derivative.eval x -
-      (qo d * C scale).derivative.eval x * S.eval x < 0 := by
+    (finiteRootProduct d * C scale).eval x * S.derivative.eval x -
+      (finiteRootProduct d * C scale).derivative.eval x * S.eval x < 0 := by
   classical
-  let M : ℝ[X] := qo d
+  let M : ℝ[X] := finiteRootProduct d
   let D : ℝ[X] := M * C scale
-  let R : ℝ[X] := zh d S
+  let R : ℝ[X] := finiteRootInterpolant d S
   have hMmonic : M.Monic := by
-    change (∏ k ∈ (Finset.univ : Finset (Fin m)), (X - C (d k))).Monic
+    change (∏ k ∈ (𝒜        : Finset (Fin m)), (X - C (d k))).Monic
     exact monic_prod_of_monic _ _ fun k _hk => monic_X_sub_C (d k)
   have hMne : M ≠ 0 := hMmonic.ne_zero
   have hMdegree : M.natDegree = m := by
-    change (∏ k ∈ (Finset.univ : Finset (Fin m)),
+    change (∏ k ∈ (𝒜        : Finset (Fin m)),
       (X - C (d k))).natDegree = m
-    rw [natDegree_finset_prod_X_sub_C_eq_card, Finset.card_univ,
-      Fintype.card_fin]
+    rw [natDegree_finset_prod_X_sub_C_eq_card, 𝒧            , 𝒦            ]
   have hRdegree : R.degree < m := by
     simpa only [R] using finiteRootInterpolant_degree_lt hd S
   have hRnatDegree : R.natDegree ≤ m := by
-    rw [Polynomial.natDegree_le_iff_degree_le]
+    rw [𝔭                                 ]
     exact hRdegree.le
   have hMdvd : M ∣ S - R := by
     change (∏ k : Fin m, (X - C (d k))) ∣ S - R
-    apply Fintype.prod_dvd_of_coprime
+    apply 𝓂                       
     · exact pairwise_coprime_X_sub_C hd
     · intro k
-      rw [Polynomial.dvd_iff_isRoot, Polynomial.IsRoot,
-        Polynomial.eval_sub]
-      change S.eval (d k) - (zh d S).eval (d k) = 0
+      rw [𝒻                     , 𝓽             , 𝒣               ]
+      change S.eval (d k) - (finiteRootInterpolant d S).eval (d k) = 0
       rw [finiteRootInterpolant_eval_root hd S k, sub_self]
   obtain ⟨Q, hQ⟩ := hMdvd
   have hSRdegree : (S - R).natDegree ≤ m :=
-    (Polynomial.natDegree_sub_le S R).trans (max_le hSdegree hRnatDegree)
+    (𝔬                        S R).trans (max_le hSdegree hRnatDegree)
   have hQdegree : Q.natDegree = 0 := by
     by_cases hQzero : Q = 0
     · simp [hQzero]
     · have hproduct : (M * Q).natDegree ≤ m := by
         rw [← hQ]
         exact hSRdegree
-      rw [Polynomial.natDegree_mul hMne hQzero, hMdegree] at hproduct
+      rw [𝒽                     hMne hQzero, hMdegree] at hproduct
       omega
-  obtain ⟨q, hq⟩ := Polynomial.natDegree_eq_zero.mp hQdegree
+  obtain ⟨q, hq⟩ := 𝒲.mp                         hQdegree
   have hSfactor : S = R + M * C q := by
     rw [← hq] at hQ
     calc
@@ -2316,20 +2294,18 @@ private theorem finite_markov_wronskian_neg {m : ℕ} (hm : 0 < m)
         D.eval x * R.derivative.eval x - D.derivative.eval x * R.eval x := by
     rw [hSfactor]
     dsimp only [D]
-    simp only [Polynomial.derivative_add, Polynomial.derivative_mul,
-      Polynomial.derivative_C, mul_zero, add_zero,
-      Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C]
+    simp only [𝓐                     , 𝒩                     , 𝒭                   , mul_zero, add_zero, 𝓃               , 𝒞               , 𝒝             ]
     ring
   let coefficient : Fin m → ℝ := fun k =>
     S.eval (d k) * scale *
-      ((qW d k).eval (d k))⁻¹
+      ((finiteRootComplement d k).eval (d k))⁻¹
   have hcoefficient : ∀ k : Fin m, 0 < coefficient k := by
     intro k
-    let e : ℝ := (qW d k).eval (d k)
+    let e : ℝ := (finiteRootComplement d k).eval (d k)
     have he : e ≠ 0 := zz0z hd k
     have hderivative : D.derivative.eval (d k) = e * scale := by
-      simp only [D, M, Polynomial.derivative_mul, Polynomial.derivative_C,
-        mul_zero, add_zero, Polynomial.eval_mul, Polynomial.eval_C]
+      simp only [D, M, 𝒩                     , 𝒭                   ,
+        mul_zero, add_zero, 𝒞               , 𝒝             ]
       rw [finiteRootProduct_derivative_eval_root]
     have hpositive : 0 < S.eval (d k) * (e * scale) := by
       rw [← hderivative]
@@ -2342,23 +2318,22 @@ private theorem finite_markov_wronskian_neg {m : ℕ} (hm : 0 < m)
   have hWsum :
       D.eval x * R.derivative.eval x - D.derivative.eval x * R.eval x =
         -∑ k : Fin m, coefficient k *
-          ((qW d k).eval x) ^ 2 := by
-    simp only [R, zh, Polynomial.derivative_sum,
-      Polynomial.eval_finset_sum]
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
-      ← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
+          ((finiteRootComplement d k).eval x) ^ 2 := by
+    simp only [R, finiteRootInterpolant, 𝓨                     , 𝒤                      ]
+    rw [𝒾          , 𝒾          , ← 𝓻                  ,
+      ← 𝓼                  ]
+    apply 𝒬             rfl
     intro k _hk
     rw [finiteRootScaledBasis_wronskian]
     simp only [coefficient]
     ring
   have hsumPos : 0 < ∑ k : Fin m, coefficient k *
-      ((qW d k).eval x) ^ 2 := by
-    apply Finset.sum_pos'
+      ((finiteRootComplement d k).eval x) ^ 2 := by
+    apply 𝕗           
     · intro k _hk
       exact mul_nonneg (hcoefficient k).le (sq_nonneg _)
     · obtain ⟨k, hk⟩ := exists_finiteRootComplement_eval_ne_zero hm hd x
-      exact ⟨k, Finset.mem_univ k,
+      exact ⟨k, 𝒠            k,
         mul_pos (hcoefficient k) (sq_pos_of_ne_zero hk)⟩
   rw [hWinvariant, hWsum]
   exact neg_neg_of_pos hsumPos
@@ -2367,70 +2342,67 @@ private lemma negOnePowFilter_mul_prod_pos {α : Type*}
     (f : α → ℝ) (hneg : ∀ x ∈ s, p x → f x < 0)
     (hpos : ∀ x ∈ s, ¬p x → 0 < f x) :
     0 < (-1 : ℝ) ^ (s.filter p).card * ∏ x ∈ s, f x := by
-  induction s using Finset.induction_on with
+  induction s using 𝒹                with
   | empty => simp
   | @insert x s hxs ih =>
-      have ih' := ih (fun y hy => hneg y (Finset.mem_insert_of_mem hy))
-        (fun y hy => hpos y (Finset.mem_insert_of_mem hy))
+      have ih' := ih (fun y hy => hneg y (𝓆                     hy))
+        (fun y hy => hpos y (𝓆                     hy))
       by_cases hpx : p x
-      · have hfx : f x < 0 := hneg x (Finset.mem_insert_self x s) hpx
+      · have hfx : f x < 0 := hneg x (𝓉                   x s) hpx
         have hxfilter : x ∉ s.filter p := by simp [hxs]
-        rw [Finset.filter_insert, if_pos hpx,
-          Finset.card_insert_of_notMem hxfilter, pow_succ,
-          Finset.prod_insert hxs]
+        rw [𝓄                , if_pos hpx, 𝓬                         hxfilter, pow_succ, 𝒺               hxs]
         nlinarith
-      · have hfx : 0 < f x := hpos x (Finset.mem_insert_self x s) hpx
-        rw [Finset.filter_insert, if_neg hpx, Finset.prod_insert hxs]
+      · have hfx : 0 < f x := hpos x (𝓉                   x s) hpx
+        rw [𝓄                , if_neg hpx, 𝒺               hxs]
         calc
           0 < ((-1 : ℝ) ^ (s.filter p).card * ∏ y ∈ s, f y) * f x :=
             mul_pos ih' hfx
           _ = (-1 : ℝ) ^ (s.filter p).card *
               (f x * ∏ y ∈ s, f y) := by ring
 private lemma card_filter_gt_erase_fin {m : ℕ} (k : Fin m) :
-    (((Finset.univ.erase k : Finset (Fin m)).filter
+    (((𝒜.erase        k : Finset (Fin m)).filter
       (fun l => k < l))).card = m - 1 - k.val := by
-  have heq : (Finset.univ.erase k : Finset (Fin m)).filter
-      (fun l => k < l) = Finset.Ioi k := by
+  have heq : (𝒜.erase        k : Finset (Fin m)).filter
+      (fun l => k < l) = 𝓲       k := by
     ext l
-    simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ,
-      and_true, Finset.mem_Ioi]
+    simp only [𝒡             , 𝒢            , 𝒠           ,
+      and_true, 𝓵          ]
     omega
   rw [heq]
   simp
 private lemma finiteRootComplement_checkerboard_sign {m : ℕ}
     {d : Fin m → ℝ} (hd : StrictMono d) (k : Fin m) :
     0 < (-1 : ℝ) ^ (m - 1 - k.val) *
-      (qW d k).eval (d k) := by
+      (finiteRootComplement d k).eval (d k) := by
   classical
   have hsign := negOnePowFilter_mul_prod_pos
-    (Finset.univ.erase k : Finset (Fin m)) (fun l => k < l)
+    (𝒜.erase        k : Finset (Fin m)) (fun l => k < l)
     (fun l => d k - d l)
     (fun l _hl hkl => sub_neg.mpr (hd hkl))
     (fun l hl hnkl => by
-      have hlk : l ≠ k := (Finset.mem_erase.mp hl).1
+      have hlk : l ≠ k := (𝒢.mp             hl).1
       exact sub_pos.mpr (hd (lt_of_le_of_ne (le_of_not_gt hnkl) hlk)))
   rw [card_filter_gt_erase_fin k] at hsign
-  simpa only [qW, Polynomial.eval_prod,
-    Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] using hsign
+  simpa only [finiteRootComplement, 𝒪                , 𝒣               , 𝒥             , 𝒝             ] using hsign
 private theorem exists_markovGapDifferenceFactorData {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (hgh : g < h) :
     Nonempty (GapDifferenceFactorData nodes g h hgh) := by
   classical
-  let P : ℝ[X] := qb nodes g h
-  let root : Fin (n - 1) → ℝ := qX nodes g h hgh
-  let D : ℝ[X] := zg nodes g h hgh
+  let P : ℝ[X] := gapDifferenceCombination nodes g h
+  let root : Fin (n - 1) → ℝ := gapDifferenceRootPoint nodes g h hgh
+  let D : ℝ[X] := gapDifferenceRootProduct nodes g h hgh
   have hP : P ≠ 0 := gapDifferenceCombination_ne_zero nodes g h hgh
-  have hrootInjective : Function.Injective root :=
+  have hrootInjective : 𝒨               root :=
     (zz2f nodes g h hgh).injective
   have hDvd : D ∣ P := by
-    apply Fintype.prod_dvd_of_coprime
+    apply 𝓂                       
     · exact pairwise_coprime_X_sub_C hrootInjective
     · intro q
-      rw [Polynomial.dvd_iff_isRoot]
+      rw [𝒻                     ]
       exact gapDifferenceCombination_eval_rootPoint nodes g h hgh q
   obtain ⟨Q, hQ⟩ := hDvd
   have hDmonic : D.Monic := by
-    change (∏ q ∈ (Finset.univ : Finset (Fin (n - 1))),
+    change (∏ q ∈ (𝒜        : Finset (Fin (n - 1))),
       (X - C (root q))).Monic
     exact monic_prod_of_monic _ _ fun q _hq => monic_X_sub_C (root q)
   have hDne : D ≠ 0 := hDmonic.ne_zero
@@ -2440,28 +2412,27 @@ private theorem exists_markovGapDifferenceFactorData {n : ℕ}
     rw [hzero, mul_zero] at hQ
     exact hQ
   have hDdegree : D.natDegree = n - 1 := by
-    change (∏ q ∈ (Finset.univ : Finset (Fin (n - 1))),
+    change (∏ q ∈ (𝒜        : Finset (Fin (n - 1))),
       (X - C (root q))).natDegree = n - 1
-    rw [natDegree_finset_prod_X_sub_C_eq_card, Finset.card_univ,
-      Fintype.card_fin]
+    rw [natDegree_finset_prod_X_sub_C_eq_card, 𝒧            , 𝒦            ]
   have hQdegree : Q.natDegree = 0 := by
-    have hnat := congrArg Polynomial.natDegree hQ
-    rw [Polynomial.natDegree_mul hDne hQne, hDdegree] at hnat
+    have hnat := congrArg 𝓍                 hQ
+    rw [𝒽                     hDne hQne, hDdegree] at hnat
     have hPdegree : P.natDegree ≤ n - 1 := by
       have hdegree := degree_gapDifferenceCombination_le nodes g h
-      rw [Polynomial.degree_eq_natDegree hP] at hdegree
+      rw [𝒱                           hP] at hdegree
       exact_mod_cast hdegree
     omega
-  obtain ⟨c, hcQ⟩ := Polynomial.natDegree_eq_zero.mp hQdegree
+  obtain ⟨c, hcQ⟩ := 𝒲.mp                         hQdegree
   have hc : c ≠ 0 := by
     intro hzero
     apply hQne
     rw [← hcQ, hzero, C_0]
   refine ⟨⟨c, hc, ?_⟩⟩
   calc
-    qb nodes g h = P := rfl
+    gapDifferenceCombination nodes g h = P := rfl
     _ = D * Q := hQ
-    _ = zg nodes g h hgh * C c := by
+    _ = gapDifferenceRootProduct nodes g h hgh * C c := by
       rw [← hcQ]
 private lemma negOnePow_add_eq_sub {a b : ℕ} (hab : a ≤ b) :
     (-1 : ℝ) ^ (a + b) = (-1 : ℝ) ^ (b - a) := by
@@ -2469,7 +2440,7 @@ private lemma negOnePow_add_eq_sub {a b : ℕ} (hab : a ≤ b) :
   rw [heq, pow_add, pow_mul]
   norm_num
 @[simp]
-private lemma zl (a : ℕ) : ((-1 : ℝ) ^ a) ^ 2 = 1 := by
+private lemma sq_negOnePow (a : ℕ) : ((-1 : ℝ) ^ a) ^ 2 = 1 := by
   rw [← pow_mul]
   have heq : a * 2 = 2 * a := by omega
   rw [heq, pow_mul]
@@ -2477,34 +2448,34 @@ private lemma zl (a : ℕ) : ((-1 : ℝ) ^ a) ^ 2 = 1 := by
 private lemma gapSumCombination_eval_differenceRoot_checkerboard {n : ℕ}
     (nodes : OrderedNodes n) (g h q : Fin (n - 1)) (hgh : g < h) :
     0 < (-1 : ℝ) ^ (g.val + q.val) *
-      (ql nodes g h).eval
-        (qX nodes g h hgh q) := by
+      (gapSumCombination nodes g h).eval
+        (gapDifferenceRootPoint nodes g h hgh q) := by
   by_cases hqg : q.val ≤ g.val
   · rw [zz0n nodes g h hgh q hqg,
       zz0c nodes g h hgh]
-    have houtside : (qG q).val ≤ g.val ∨
-        h.val < (qG q).val := Or.inl (by simpa using hqg)
+    have houtside : (gapLeftIndex q).val ≤ g.val ∨
+        h.val < (gapLeftIndex q).val := Or.inl (by simpa using hqg)
     rw [if_pos houtside,
-      zz0m g (qG q) (by simpa using hqg)]
+      zz0m g (gapLeftIndex q) (by simpa using hqg)]
     simp only [zz04]
     have hparity : (-1 : ℝ) ^ (g.val + q.val) =
         (-1 : ℝ) ^ (g.val - q.val) := by
-      simpa only [Nat.add_comm] using negOnePow_add_eq_sub hqg
+      simpa only [𝔈        ] using negOnePow_add_eq_sub hqg
     rw [hparity]
-    nlinarith [zl (g.val - q.val)]
+    nlinarith [sq_negOnePow (g.val - q.val)]
   · by_cases hhq : h.val ≤ q.val
     · rw [zz15 nodes g h hgh q hhq,
         zz0c nodes g h hgh]
-      have houtside : (qF q).val ≤ g.val ∨
-          h.val < (qF q).val := Or.inr (by simp; omega)
-      have hgk : g.val < (qF q).val := by simp; omega
-      rw [if_pos houtside, zz0w g (qF q) hgk]
+      have houtside : (gapRightIndex q).val ≤ g.val ∨
+          h.val < (gapRightIndex q).val := Or.inr (by simp; omega)
+      have hgk : g.val < (gapRightIndex q).val := by simp; omega
+      rw [if_pos houtside, zz0w g (gapRightIndex q) hgk]
       simp only [zz02]
       have hgq : g.val ≤ q.val := by omega
       have hexp : q.val + 1 - g.val - 1 = q.val - g.val := by omega
       rw [hexp]
       rw [negOnePow_add_eq_sub hgq]
-      nlinarith [zl (q.val - g.val)]
+      nlinarith [sq_negOnePow (q.val - g.val)]
     · have hgq : g < q := Fin.lt_def.mpr (by omega)
       have hqh : q < h := Fin.lt_def.mpr (by omega)
       have hmem := zz0j
@@ -2516,10 +2487,9 @@ private lemma gapSumCombination_eval_differenceRoot_checkerboard {n : ℕ}
         negOnePow_add_eq_sub hgq.le
       rwa [hparity]
 private lemma card_filter_gt_fin {m : ℕ} (g : Fin m) :
-    ((Finset.univ : Finset (Fin m)).filter (fun q => g < q)).card =
+    ((𝒜        : Finset (Fin m)).filter (fun q => g < q)).card =
       m - 1 - g.val := by
-  have heq : (Finset.univ : Finset (Fin m)).filter (fun q => g < q) =
-      Finset.Ioi g := by
+  have heq : (𝒜        : Finset (Fin m)).filter (fun q => g < q) = 𝓲       g := by
     ext q
     simp
   rw [heq]
@@ -2543,7 +2513,7 @@ private lemma negOnePow_two_complements_eq_add {m : ℕ}
     _ = ((-1 : ℝ) ^ (m - 1 - g.val) *
           (-1 : ℝ) ^ (m - 1 - q.val)) *
         (((-1 : ℝ) ^ (g.val + q.val)) ^ 2) := by
-          rw [zl]
+          rw [sq_negOnePow]
     _ = ((((-1 : ℝ) ^ (m - 1 - g.val) *
           (-1 : ℝ) ^ (m - 1 - q.val)) *
         (-1 : ℝ) ^ (g.val + q.val)) *
@@ -2554,29 +2524,29 @@ private lemma gapDifferenceScale_checkerboard {n : ℕ}
     (data : GapDifferenceFactorData nodes g h hgh) :
     0 < (-1 : ℝ) ^ (n - 2 - g.val) * data.scale := by
   classical
-  let root : Fin (n - 1) → ℝ := qX nodes g h hgh
-  let M : ℝ[X] := qo root
-  let y : ℝ := nodes.point (qF g)
-  have hfactor : qb nodes g h = M * C data.scale := by
-    simpa only [M, root, qo, zg] using
+  let root : Fin (n - 1) → ℝ := gapDifferenceRootPoint nodes g h hgh
+  let M : ℝ[X] := finiteRootProduct root
+  let y : ℝ := nodes.point (gapRightIndex g)
+  have hfactor : gapDifferenceCombination nodes g h = M * C data.scale := by
+    simpa only [M, root, finiteRootProduct, gapDifferenceRootProduct] using
       data.factor
   have hMySign : 0 < (-1 : ℝ) ^ (n - 2 - g.val) * M.eval y := by
     have hsign := negOnePowFilter_mul_prod_pos
-      (Finset.univ : Finset (Fin (n - 1))) (fun q => g < q)
+      (𝒜        : Finset (Fin (n - 1))) (fun q => g < q)
       (fun q => y - root q)
       (fun q _hq hgq => by
-        have hleft : y ≤ nodes.point (qG q) := by
+        have hleft : y ≤ nodes.point (gapLeftIndex q) := by
           apply nodes.strictMono.monotone
           apply Fin.le_iff_val_le_val.mpr
           simp only [zz02, zz04]
           omega
-        have hroot : nodes.point (qG q) < root q := by
+        have hroot : nodes.point (gapLeftIndex q) < root q := by
           simpa only [root] using left_lt_gapDifferenceRootPoint_of_lt
             nodes g h hgh q hgq
         exact sub_neg.mpr (hleft.trans_lt hroot))
       (fun q _hq hngq => by
         have hqg : q.val ≤ g.val := by omega
-        have hroot : root q = nodes.point (qG q) := by
+        have hroot : root q = nodes.point (gapLeftIndex q) := by
           simpa only [root] using zz0n
             nodes g h hgh q hqg
         change 0 < y - root q
@@ -2586,21 +2556,20 @@ private lemma gapDifferenceScale_checkerboard {n : ℕ}
           simp only [zz02, zz04]
           omega)))
     rw [card_filter_gt_fin g] at hsign
-    simpa only [Nat.sub_sub, M, qo, Polynomial.eval_prod,
-      Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, root, y]
+    simpa only [𝔩       , M, finiteRootProduct, 𝒪                , 𝒣               , 𝒥             , 𝒝             , root, y]
       using hsign
-  have hDy : (qb nodes g h).eval y = 2 := by
+  have hDy : (gapDifferenceCombination nodes g h).eval y = 2 := by
     rw [zz0g nodes g h hgh]
-    have hinside : ¬((qF g).val ≤ g.val ∨
-        h.val < (qF g).val) := by
+    have hinside : ¬((gapRightIndex g).val ≤ g.val ∨
+        h.val < (gapRightIndex g).val) := by
       simp only [zz02]
       omega
     rw [if_neg hinside]
     simp
   have hMscale : M.eval y * data.scale = 2 := by
-    rw [hfactor, Polynomial.eval_mul, Polynomial.eval_C] at hDy
+    rw [hfactor, 𝒞               , 𝒝             ] at hDy
     exact hDy
-  have hsquare := zl (n - 2 - g.val)
+  have hsquare := sq_negOnePow (n - 2 - g.val)
   by_contra hnot
   have hle : (-1 : ℝ) ^ (n - 2 - g.val) * data.scale ≤ 0 :=
     le_of_not_gt hnot
@@ -2615,25 +2584,25 @@ private lemma gapDifference_derivative_eval_root_checkerboard {n : ℕ}
     (nodes : OrderedNodes n) (g h q : Fin (n - 1)) (hgh : g < h)
     (data : GapDifferenceFactorData nodes g h hgh) :
     0 < (-1 : ℝ) ^ (g.val + q.val) *
-      (qb nodes g h).derivative.eval
-        (qX nodes g h hgh q) := by
-  let root : Fin (n - 1) → ℝ := qX nodes g h hgh
-  let M : ℝ[X] := qo root
-  let e : ℝ := (qW root q).eval (root q)
-  have hfactor : qb nodes g h = M * C data.scale := by
-    simpa only [M, root, qo, zg] using
+      (gapDifferenceCombination nodes g h).derivative.eval
+        (gapDifferenceRootPoint nodes g h hgh q) := by
+  let root : Fin (n - 1) → ℝ := gapDifferenceRootPoint nodes g h hgh
+  let M : ℝ[X] := finiteRootProduct root
+  let e : ℝ := (finiteRootComplement root q).eval (root q)
+  have hfactor : gapDifferenceCombination nodes g h = M * C data.scale := by
+    simpa only [M, root, finiteRootProduct, gapDifferenceRootProduct] using
       data.factor
   have hderivative :
-      (qb nodes g h).derivative.eval (root q) =
+      (gapDifferenceCombination nodes g h).derivative.eval (root q) =
         e * data.scale := by
     rw [hfactor]
-    simp only [Polynomial.derivative_mul, Polynomial.derivative_C,
-      mul_zero, add_zero, Polynomial.eval_mul, Polynomial.eval_C]
+    simp only [𝒩                     , 𝒭                   ,
+      mul_zero, add_zero, 𝒞               , 𝒝             ]
     rw [finiteRootProduct_derivative_eval_root]
   have hscale := gapDifferenceScale_checkerboard nodes g h hgh data
   have hcomplement :
       0 < (-1 : ℝ) ^ (n - 2 - q.val) * e := by
-    simpa only [Nat.sub_sub, e, root] using finiteRootComplement_checkerboard_sign
+    simpa only [𝔩       , e, root] using finiteRootComplement_checkerboard_sign
       (zz2f nodes g h hgh) q
   have hparity := negOnePow_two_complements_eq_add
     (m := n - 1) g q
@@ -2643,35 +2612,35 @@ private lemma gapDifference_derivative_eval_root_checkerboard {n : ℕ}
 private lemma gapDifference_sum_residue_pos {n : ℕ}
     (nodes : OrderedNodes n) (g h q : Fin (n - 1)) (hgh : g < h)
     (data : GapDifferenceFactorData nodes g h hgh) :
-    0 < (ql nodes g h).eval
-        (qX nodes g h hgh q) *
-      (qb nodes g h).derivative.eval
-        (qX nodes g h hgh q) := by
+    0 < (gapSumCombination nodes g h).eval
+        (gapDifferenceRootPoint nodes g h hgh q) *
+      (gapDifferenceCombination nodes g h).derivative.eval
+        (gapDifferenceRootPoint nodes g h hgh q) := by
   have hsum := gapSumCombination_eval_differenceRoot_checkerboard
     nodes g h q hgh
   have hderiv := gapDifference_derivative_eval_root_checkerboard
     nodes g h q hgh data
-  have hsquare := zl (g.val + q.val)
+  have hsquare := sq_negOnePow (g.val + q.val)
   nlinarith [mul_pos hsum hderiv]
 theorem gapCombination_wronskian_neg {n : ℕ} (nodes : OrderedNodes n)
     (g h : Fin (n - 1)) (hgh : g < h) (x : ℝ) :
-    (qb nodes g h).eval x *
-        (ql nodes g h).derivative.eval x -
-      (qb nodes g h).derivative.eval x *
-        (ql nodes g h).eval x < 0 := by
+    (gapDifferenceCombination nodes g h).eval x *
+        (gapSumCombination nodes g h).derivative.eval x -
+      (gapDifferenceCombination nodes g h).derivative.eval x *
+        (gapSumCombination nodes g h).eval x < 0 := by
   let data := Classical.choice
     (exists_markovGapDifferenceFactorData nodes g h hgh)
-  let root : Fin (n - 1) → ℝ := qX nodes g h hgh
-  let M : ℝ[X] := qo root
+  let root : Fin (n - 1) → ℝ := gapDifferenceRootPoint nodes g h hgh
+  let M : ℝ[X] := finiteRootProduct root
   have hm : 0 < n - 1 := by
     have := g.isLt
     omega
-  have hfactor : qb nodes g h = M * C data.scale := by
-    simpa only [M, root, qo, zg] using
+  have hfactor : gapDifferenceCombination nodes g h = M * C data.scale := by
+    simpa only [M, root, finiteRootProduct, gapDifferenceRootProduct] using
       data.factor
   have hmarkov := finite_markov_wronskian_neg hm root
     (zz2f nodes g h hgh).injective
-    data.scale data.scale_ne_zero (ql nodes g h)
+    data.scale data.scale_ne_zero (gapSumCombination nodes g h)
     (natDegree_gapSumCombination_le_sub_one nodes g h hgh)
     (fun q => by
       have hr := gapDifference_sum_residue_pos nodes g h q hgh data
@@ -2681,97 +2650,92 @@ theorem gapCombination_wronskian_neg {n : ℕ} (nodes : OrderedNodes n)
   exact hmarkov
 private lemma gapCombination_wronskian_eq_gapPolynomials {n : ℕ}
     (nodes : OrderedNodes n) (g h : Fin (n - 1)) (x : ℝ) :
-    (qb nodes g h).eval x *
-        (ql nodes g h).derivative.eval x -
-      (qb nodes g h).derivative.eval x *
-        (ql nodes g h).eval x =
-      2 * qt g h *
-        ((qH nodes g).eval x *
-            (qH nodes h).derivative.eval x -
-          (qH nodes g).derivative.eval x *
-            (qH nodes h).eval x) := by
-  simp only [qb, ql,
-    Polynomial.derivative_sub, Polynomial.derivative_add,
-    Polynomial.derivative_mul, Polynomial.derivative_C, zero_mul, zero_add,
-    Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul,
-    Polynomial.eval_C]
+    (gapDifferenceCombination nodes g h).eval x *
+        (gapSumCombination nodes g h).derivative.eval x -
+      (gapDifferenceCombination nodes g h).derivative.eval x *
+        (gapSumCombination nodes g h).eval x =
+      2 * gapPairParity g h *
+        ((gapPolynomial nodes g).eval x *
+            (gapPolynomial nodes h).derivative.eval x -
+          (gapPolynomial nodes g).derivative.eval x *
+            (gapPolynomial nodes h).eval x) := by
+  simp only [gapDifferenceCombination, gapSumCombination, 𝓩                     , 𝓐                     , 𝒩                     , 𝒭                   , zero_mul, zero_add, 𝒣               , 𝓃               , 𝒞               , 𝒝             ]
   ring
 theorem crossDerivativeCriticalSignTable {n : ℕ}
     (nodes : OrderedNodes n) (hn : 3 ≤ n) :
     CrossDerivativeCriticalSignTable nodes := by
   constructor
   · intro i j hij
-    let x : ℝ := qP nodes j
+    let x : ℝ := gapArgmax nodes j
     have hw := gapCombination_wronskian_neg nodes i j hij x
     rw [gapCombination_wronskian_eq_gapPolynomials] at hw
     have hjderiv := zz06 nodes hn j
-    have hjpos : 0 < (qH nodes j).eval x := by
+    have hjpos : 0 < (gapPolynomial nodes j).eval x := by
       exact zero_lt_one.trans (zz03
         nodes hn j (zz0l nodes hn j))
-    have hprod : 0 < (qt i j *
-        (qH nodes i).derivative.eval x) *
-          (qH nodes j).eval x := by
-      rw [show (qH nodes j).derivative.eval x = 0 from hjderiv]
+    have hprod : 0 < (gapPairParity i j *
+        (gapPolynomial nodes i).derivative.eval x) *
+          (gapPolynomial nodes j).eval x := by
+      rw [show (gapPolynomial nodes j).derivative.eval x = 0 from hjderiv]
         at hw
       nlinarith
-    have htarget : 0 < qt i j *
-        (qH nodes i).derivative.eval x := by
+    have htarget : 0 < gapPairParity i j *
+        (gapPolynomial nodes i).derivative.eval x := by
       rcases mul_pos_iff.mp hprod with hgood | hbad
       · exact hgood.1
       · exact (not_lt_of_ge hjpos.le hbad.2).elim
-    have hparity : (-1 : ℝ) ^ (i.val + j.val) = qt i j := by
-      rw [qt]
+    have hparity : (-1 : ℝ) ^ (i.val + j.val) = gapPairParity i j := by
+      rw [gapPairParity]
       exact negOnePow_add_eq_sub hij.le
     rwa [hparity]
   · intro i j hji
-    let x : ℝ := qP nodes j
+    let x : ℝ := gapArgmax nodes j
     have hw := gapCombination_wronskian_neg nodes j i hji x
     rw [gapCombination_wronskian_eq_gapPolynomials] at hw
     have hjderiv := zz06 nodes hn j
-    have hjpos : 0 < (qH nodes j).eval x := by
+    have hjpos : 0 < (gapPolynomial nodes j).eval x := by
       exact zero_lt_one.trans (zz03
         nodes hn j (zz0l nodes hn j))
-    have hprod : (qt j i *
-        (qH nodes i).derivative.eval x) *
-          (qH nodes j).eval x < 0 := by
-      rw [show (qH nodes j).derivative.eval x = 0 from hjderiv]
+    have hprod : (gapPairParity j i *
+        (gapPolynomial nodes i).derivative.eval x) *
+          (gapPolynomial nodes j).eval x < 0 := by
+      rw [show (gapPolynomial nodes j).derivative.eval x = 0 from hjderiv]
         at hw
       nlinarith
-    have htarget : qt j i *
-        (qH nodes i).derivative.eval x < 0 := by
+    have htarget : gapPairParity j i *
+        (gapPolynomial nodes i).derivative.eval x < 0 := by
       rcases mul_neg_iff.mp hprod with hgood | hbad
       · exact (not_lt_of_ge hjpos.le hgood.2).elim
       · exact hbad.1
-    have hparity : (-1 : ℝ) ^ (i.val + j.val) = qt j i := by
-      rw [qt, Nat.add_comm]
+    have hparity : (-1 : ℝ) ^ (i.val + j.val) = gapPairParity j i := by
+      rw [gapPairParity, 𝔈        ]
       exact negOnePow_add_eq_sub hji.le
     rwa [hparity]
 theorem derivativeQuotientSignTable {n : ℕ}
     (nodes : OrderedNodes n) (hn : 4 ≤ n) :
-    zu nodes :=
+    DerivativeQuotientSignTable nodes :=
   zz2d nodes hn
     (crossDerivativeCriticalSignTable nodes (by omega))
 lemma natDegree_gapDerivativeQuotient_eq_zero_of_three_nodes
     (nodes : OrderedNodes 3) (i : Fin 2) :
-    (qV nodes i).natDegree = 0 := by
-  rw [qV,
-    Polynomial.natDegree_divByMonic _ (monic_X_sub_C _), natDegree_X_sub_C]
+    (gapDerivativeQuotient nodes i).natDegree = 0 := by
+  rw [gapDerivativeQuotient, 𝓠                            _ (monic_X_sub_C _), natDegree_X_sub_C]
   have hdegree := zz0i nodes i
   omega
 lemma gapDerivativeQuotient_eval_eq_of_three_nodes
     (nodes : OrderedNodes 3) (i : Fin 2) (x y : ℝ) :
-    (qV nodes i).eval x =
-      (qV nodes i).eval y := by
-  obtain ⟨c, hc⟩ := Polynomial.natDegree_eq_zero.mp
+    (gapDerivativeQuotient nodes i).eval x =
+      (gapDerivativeQuotient nodes i).eval y := by
+  obtain ⟨c, hc⟩ := 𝒲.mp                        
     (natDegree_gapDerivativeQuotient_eq_zero_of_three_nodes nodes i)
   rw [← hc]
   simp
 lemma zz0k
     (nodes : OrderedNodes 3) (i : Fin 2) (x : ℝ) :
-    (qV nodes i).eval x < 0 := by
-  let p : ℝ[X] := qH nodes i
-  let a : ℝ := nodes.point (qG i)
-  let τ : ℝ := qP nodes i
+    (gapDerivativeQuotient nodes i).eval x < 0 := by
+  let p : ℝ[X] := gapPolynomial nodes i
+  let a : ℝ := nodes.point (gapLeftIndex i)
+  let τ : ℝ := gapArgmax nodes i
   have haτ : a < τ := (zz0l nodes (by norm_num) i).1
   have hpa : p.eval a = 1 := by
     simpa only [p, a] using zz1c nodes i
@@ -2784,16 +2748,15 @@ lemma zz0k
     div_pos (by rw [hpa]; linarith) (sub_pos.mpr haτ)
   have hdpz : 0 < p.derivative.eval z := by
     have hpderiv : deriv p.eval z = p.derivative.eval z := by
-      simp only [Polynomial.deriv]
+      simp only [𝔴            ]
     rw [← hpderiv, hderiv]
     exact hslope
-  have hfactor := congrArg (Polynomial.eval z)
+  have hfactor := congrArg (𝒼            z)
     (zz19 nodes (by norm_num) i)
-  simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X,
-    Polynomial.eval_C] at hfactor
+  simp only [𝒞               , 𝒣               , 𝒥             , 𝒝             ] at hfactor
   have hzτ : z - τ < 0 := sub_neg.mpr hz.2
-  have hqz : (qV nodes i).eval z < 0 := by
-    have hmul : 0 < (z - τ) * (qV nodes i).eval z := by
+  have hqz : (gapDerivativeQuotient nodes i).eval z < 0 := by
+    have hmul : 0 < (z - τ) * (gapDerivativeQuotient nodes i).eval z := by
       rwa [hfactor]
     rcases mul_pos_iff.mp hmul with hbad | hgood
     · exact (not_lt_of_ge hbad.1.le hzτ).elim
@@ -2801,7 +2764,7 @@ lemma zz0k
   rw [gapDerivativeQuotient_eval_eq_of_three_nodes nodes i x z]
   exact hqz
 theorem derivativeQuotientSignTable_three_nodes (nodes : OrderedNodes 3) :
-    zu nodes := by
+    DerivativeQuotientSignTable nodes := by
   constructor
   · intro i
     exact zz0k nodes i _
@@ -2811,7 +2774,7 @@ theorem derivativeQuotientSignTable_three_nodes (nodes : OrderedNodes 3) :
       exact zz0k nodes _ _
 theorem zz1l {n : ℕ}
     (nodes : OrderedNodes n) (hn : 3 ≤ n) :
-    zu nodes := by
+    DerivativeQuotientSignTable nodes := by
   by_cases heq : n = 3
   · subst n
     exact derivativeQuotientSignTable_three_nodes nodes
@@ -2819,8 +2782,8 @@ theorem zz1l {n : ℕ}
 @[simp]
 lemma gapDerivativeQuotient_eq_zero_of_two_nodes
     (nodes : OrderedNodes 2) (g : Fin 1) :
-    qV nodes g = 0 := by
-  rw [qV, zz27]
+    gapDerivativeQuotient nodes g = 0 := by
+  rw [gapDerivativeQuotient, zz27]
   simp
 end
 end Randy1153.DeBoorPinkus
@@ -2832,7 +2795,7 @@ def endpointLeftIndex (d : ℕ) : Fin (d + 2) :=
   ⟨0, by omega⟩
 def endpointRightIndex (d : ℕ) : Fin (d + 2) :=
   Fin.last (d + 1)
-def qJ {d : ℕ} (i : Fin d) : Fin (d + 2) :=
+def interiorNodeIndex {d : ℕ} (i : Fin d) : Fin (d + 2) :=
   ⟨i.val + 1, by omega⟩
 @[simp]
 lemma endpointLeftIndex_val (d : ℕ) : (endpointLeftIndex d).val = 0 :=
@@ -2842,16 +2805,16 @@ lemma endpointRightIndex_val (d : ℕ) : (endpointRightIndex d).val = d + 1 :=
   rfl
 @[simp]
 lemma interiorNodeIndex_val {d : ℕ} (i : Fin d) :
-    (qJ i).val = i.val + 1 :=
+    (interiorNodeIndex i).val = i.val + 1 :=
   rfl
 lemma endpointLeftIndex_lt_interior {d : ℕ} (i : Fin d) :
-    endpointLeftIndex d < qJ i := by
+    endpointLeftIndex d < interiorNodeIndex i := by
   simp [Fin.lt_def]
 lemma interior_lt_endpointRightIndex {d : ℕ} (i : Fin d) :
-    qJ i < endpointRightIndex d := by
+    interiorNodeIndex i < endpointRightIndex d := by
   simp [Fin.lt_def]
-lemma zo {d : ℕ} :
-    StrictMono (qJ : Fin d → Fin (d + 2)) := by
+lemma interiorNodeIndex_strictMono {d : ℕ} :
+    StrictMono (interiorNodeIndex : Fin d → Fin (d + 2)) := by
   intro i j hij
   simpa only [Fin.lt_def, interiorNodeIndex_val] using Nat.add_lt_add_right hij 1
 structure EndpointArray (d : ℕ) (A B : ℝ) extends OrderedNodes (d + 2) where
@@ -2859,28 +2822,28 @@ structure EndpointArray (d : ℕ) (A B : ℝ) extends OrderedNodes (d + 2) where
   right_endpoint : point (endpointRightIndex d) = B
 namespace EndpointArray
 def interior {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) : Fin d → ℝ :=
-  fun i => nodes.point (qJ i)
+  fun i => nodes.point (interiorNodeIndex i)
 @[simp]
 lemma interior_apply {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (i : Fin d) :
-    nodes.interior i = nodes.point (qJ i) :=
+    nodes.interior i = nodes.point (interiorNodeIndex i) :=
   rfl
 lemma left_lt_interior {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (i : Fin d) :
     A < nodes.interior i := by
   calc
     A = nodes.point (endpointLeftIndex d) := nodes.left_endpoint.symm
-    _ < nodes.point (qJ i) :=
+    _ < nodes.point (interiorNodeIndex i) :=
       nodes.strictMono (endpointLeftIndex_lt_interior i)
     _ = nodes.interior i := rfl
 lemma interior_lt_right {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (i : Fin d) :
     nodes.interior i < B := by
   calc
-    nodes.interior i = nodes.point (qJ i) := rfl
+    nodes.interior i = nodes.point (interiorNodeIndex i) := rfl
     _ < nodes.point (endpointRightIndex d) :=
       nodes.strictMono (interior_lt_endpointRightIndex i)
     _ = B := nodes.right_endpoint
 lemma interior_strictMono {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) :
     StrictMono nodes.interior :=
-  nodes.strictMono.comp zo
+  nodes.strictMono.comp interiorNodeIndex_strictMono
 lemma endpoints_lt {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) : A < B := by
   calc
     A = nodes.point (endpointLeftIndex d) := nodes.left_endpoint.symm
@@ -2900,17 +2863,17 @@ lemma zz0f {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) :
 def height {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (g : Fin (d + 1)) : ℝ :=
   gapHeight nodes.toOrderedNodes g
 end EndpointArray
-def qA (d : ℕ) (A B : ℝ) : Set (Fin d → ℝ) :=
+def endpointNodeSpace (d : ℕ) (A B : ℝ) : Set (Fin d → ℝ) :=
   {u | (∀ i, A < u i) ∧ StrictMono u ∧ ∀ i, u i < B}
 lemma EndpointArray.zz0t {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) :
-    nodes.interior ∈ qA d A B :=
+    nodes.interior ∈ endpointNodeSpace d A B :=
   ⟨nodes.left_lt_interior, nodes.interior_strictMono, nodes.interior_lt_right⟩
 instance endpointArrayTopologicalSpace (d : ℕ) (A B : ℝ) :
     TopologicalSpace (EndpointArray d A B) :=
   TopologicalSpace.induced EndpointArray.interior inferInstance
 lemma zz17 (d : ℕ) (A B : ℝ) :
-    IsOpen (qA d A B) := by
+    IsOpen (endpointNodeSpace d A B) := by
   have hopenLeft : IsOpen {u : Fin d → ℝ | ∀ i, A < u i} := by
     rw [show {u : Fin d → ℝ | ∀ i, A < u i} =
         ⋂ i : Fin d, {u | A < u i} by ext u; simp]
@@ -2923,16 +2886,16 @@ lemma zz17 (d : ℕ) (A B : ℝ) :
     rw [show {u : Fin d → ℝ | StrictMono u} =
         ⋂ i : Fin d, ⋂ j : Fin d, ⋂ (_h : i < j), {u | u i < u j} by
       ext u
-      simp only [Set.mem_setOf_eq, Set.mem_iInter]
+      simp only [𝔜            , Set.mem_iInter]
       exact ⟨fun h i j hij => h hij, fun h i j hij => h i j hij⟩]
     exact isOpen_iInter_of_finite fun i =>
       isOpen_iInter_of_finite fun j =>
         isOpen_iInter_of_finite fun _h => isOpen_lt (continuous_apply i) (continuous_apply j)
-  rw [show qA d A B =
+  rw [show endpointNodeSpace d A B =
       {u : Fin d → ℝ | ∀ i, A < u i} ∩
         ({u : Fin d → ℝ | StrictMono u} ∩ {u : Fin d → ℝ | ∀ i, u i < B}) by
     ext u
-    simp [qA]]
+    simp [endpointNodeSpace]]
   exact hopenLeft.inter (hopenMono.inter hopenRight)
 end
 end Randy1153.DeBoorPinkus
@@ -2940,7 +2903,7 @@ namespace Randy1153.DeBoorPinkus
 noncomputable section
 lemma zz20 {d : ℕ} (k : Fin (d + 2)) :
     k = endpointLeftIndex d ∨ k = endpointRightIndex d ∨
-      ∃ i : Fin d, k = qJ i := by
+      ∃ i : Fin d, k = interiorNodeIndex i := by
   by_cases hk0 : k.val = 0
   · exact Or.inl (Fin.ext hk0)
   by_cases hkLast : k.val = d + 1
@@ -2949,7 +2912,7 @@ lemma zz20 {d : ℕ} (k : Fin (d + 2)) :
   right
   let i : Fin d := ⟨k.val - 1, by omega⟩
   exact ⟨i, Fin.ext (by simp [i]; omega)⟩
-def qI {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
+def endpointPoint {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
     (k : Fin (d + 2)) : ℝ :=
   if hkLeft : k = endpointLeftIndex d then A
   else if hkRight : k = endpointRightIndex d then B
@@ -2967,29 +2930,29 @@ def qI {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
     omega⟩
 @[simp]
 lemma endpointPoint_left {d : ℕ} (A B : ℝ) (u : Fin d → ℝ) :
-    qI A B u (endpointLeftIndex d) = A := by
-  simp [qI]
+    endpointPoint A B u (endpointLeftIndex d) = A := by
+  simp [endpointPoint]
 @[simp]
 lemma endpointPoint_right {d : ℕ} (A B : ℝ) (u : Fin d → ℝ) :
-    qI A B u (endpointRightIndex d) = B := by
+    endpointPoint A B u (endpointRightIndex d) = B := by
   have hne : endpointRightIndex d ≠ endpointLeftIndex d := by
     intro h
     have := congrArg Fin.val h
     simp at this
-  simp [qI, hne]
+  simp [endpointPoint, hne]
 @[simp]
 lemma endpointPoint_interior {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
     (i : Fin d) :
-    qI A B u (qJ i) = u i := by
-  have hleft : qJ i ≠ endpointLeftIndex d :=
+    endpointPoint A B u (interiorNodeIndex i) = u i := by
+  have hleft : interiorNodeIndex i ≠ endpointLeftIndex d :=
     (endpointLeftIndex_lt_interior i).ne'
-  have hright : qJ i ≠ endpointRightIndex d :=
+  have hright : interiorNodeIndex i ≠ endpointRightIndex d :=
     (interior_lt_endpointRightIndex i).ne
-  simp only [qI, dif_neg hleft, dif_neg hright]
+  simp only [endpointPoint, dif_neg hleft, dif_neg hright]
   congr 1
 lemma endpointPoint_strictMono {d : ℕ} {A B : ℝ} {u : Fin d → ℝ}
-    (hAB : A < B) (hu : u ∈ qA d A B) :
-    StrictMono (qI A B u) := by
+    (hAB : A < B) (hu : u ∈ endpointNodeSpace d A B) :
+    StrictMono (endpointPoint A B u) := by
   intro i j hij
   rcases zz20 i with hi | hi | ⟨r, hi⟩
   · subst i
@@ -3008,7 +2971,7 @@ lemma endpointPoint_strictMono {d : ℕ} {A B : ℝ} {u : Fin d → ℝ}
   · subst i
     rcases zz20 j with hj | hj | ⟨s, hj⟩
     · subst j
-      have : ¬qJ r < endpointLeftIndex d := by simp [Fin.lt_def]
+      have : ¬interiorNodeIndex r < endpointLeftIndex d := by simp [Fin.lt_def]
       exact (this hij).elim
     · subst j
       simpa using hu.2.2 r
@@ -3019,8 +2982,8 @@ lemma endpointPoint_strictMono {d : ℕ} {A B : ℝ} {u : Fin d → ℝ}
       simpa using hu.2.1 hrs
 lemma endpointPoint_mem_Icc {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) {u : Fin d → ℝ}
-    (hu : u ∈ qA d A B) (k : Fin (d + 2)) :
-    qI A B u k ∈ Set.Icc (-1 : ℝ) 1 := by
+    (hu : u ∈ endpointNodeSpace d A B) (k : Fin (d + 2)) :
+    endpointPoint A B u k ∈ Set.Icc (-1 : ℝ) 1 := by
   rcases zz20 k with hk | hk | ⟨i, hk⟩
   · subst k
     rw [endpointPoint_left]
@@ -3031,11 +2994,11 @@ lemma endpointPoint_mem_Icc {d : ℕ} {A B : ℝ}
   · subst k
     rw [endpointPoint_interior]
     exact ⟨hAB.1.trans (hu.1 i).le, (hu.2.2 i).le.trans hAB.2.2⟩
-def qB {d : ℕ} {A B : ℝ}
+def endpointArrayOfInterior {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B}) :
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B}) :
     EndpointArray d A B where
-  point := qI A B u.1
+  point := endpointPoint A B u.1
   injective := (endpointPoint_strictMono hAB.2.1 u.2).injective
   mem_Icc := endpointPoint_mem_Icc hAB u.2
   strictMono := endpointPoint_strictMono hAB.2.1 u.2
@@ -3044,15 +3007,15 @@ def qB {d : ℕ} {A B : ℝ}
 @[simp]
 lemma endpointArrayOfInterior_point {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (k : Fin (d + 2)) :
-    (qB hAB u).point k = qI A B u.1 k :=
+    (endpointArrayOfInterior hAB u).point k = endpointPoint A B u.1 k :=
   rfl
 @[simp]
 lemma interior_endpointArrayOfInterior {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B}) :
-    (qB hAB u).interior = u.1 := by
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B}) :
+    (endpointArrayOfInterior hAB u).interior = u.1 := by
   funext i
   exact endpointPoint_interior A B u.1 i
 lemma EndpointArray.ext {d : ℕ} {A B : ℝ} {x y : EndpointArray d A B}
@@ -3079,119 +3042,119 @@ lemma EndpointArray.ext_interior {d : ℕ} {A B : ℝ}
 @[simp]
 lemma zz13 {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) (nodes : EndpointArray d A B) :
-    qB hAB
+    endpointArrayOfInterior hAB
       ⟨nodes.interior, nodes.zz0t⟩ = nodes := by
   apply EndpointArray.ext_interior
   exact interior_endpointArrayOfInterior hAB _
 def endpointArrayEquiv {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) :
     EndpointArray d A B ≃
-      {u : Fin d → ℝ // u ∈ qA d A B} where
+      {u : Fin d → ℝ // u ∈ endpointNodeSpace d A B} where
   toFun nodes := ⟨nodes.interior, nodes.zz0t⟩
-  invFun := qB hAB
+  invFun := endpointArrayOfInterior hAB
   left_inv := zz13 hAB
   right_inv u := Subtype.ext (interior_endpointArrayOfInterior hAB u)
-def qr {d : ℕ} {A B : ℝ}
+def endpointArrayHomeomorph {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) :
     EndpointArray d A B ≃ₜ
-      {u : Fin d → ℝ // u ∈ qA d A B} where
+      {u : Fin d → ℝ // u ∈ endpointNodeSpace d A B} where
   toEquiv := endpointArrayEquiv hAB
   continuous_toFun := by
     exact Continuous.subtype_mk continuous_induced_dom _
   continuous_invFun := by
     rw [continuous_induced_rng]
-    change Continuous (fun u : {v : Fin d → ℝ // v ∈ qA d A B} ↦
-      (qB hAB u).interior)
+    change Continuous (fun u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} ↦
+      (endpointArrayOfInterior hAB u).interior)
     convert (continuous_subtype_val : Continuous
-      (fun u : {v : Fin d → ℝ // v ∈ qA d A B} ↦ u.1)) using 1
+      (fun u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} ↦ u.1)) using 1
     all_goals try rfl
     funext u
     exact interior_endpointArrayOfInterior hAB u
-def qv (d : ℕ) (L : ℝ) : Set (Fin (d + 1) → ℝ) :=
+def positiveSpacingSimplex (d : ℕ) (L : ℝ) : Set (Fin (d + 1) → ℝ) :=
   {s | (∀ g, 0 < s g) ∧ ∑ g, s g = L}
-def zD {d : ℕ} (z : Fin d → ℝ) : ℝ :=
-  1 + ∑ i, Real.exp (z i)
+def logRatioDenominator {d : ℕ} (z : Fin d → ℝ) : ℝ :=
+  1 + ∑ i, 𝓥     (z i)
 lemma zz1q {d : ℕ} (z : Fin d → ℝ) :
-    0 < zD z := by
-  unfold zD
+    0 < logRatioDenominator z := by
+  unfold logRatioDenominator
   positivity
-def zj {d : ℕ} (L : ℝ) (z : Fin d → ℝ) :
+def softmaxSpacing {d : ℕ} (L : ℝ) (z : Fin d → ℝ) :
     Fin (d + 1) → ℝ :=
   fun g ↦ Fin.lastCases
-    (L / zD z)
-    (fun i ↦ L * Real.exp (z i) / zD z) g
+    (L / logRatioDenominator z)
+    (fun i ↦ L * 𝓥     (z i) / logRatioDenominator z) g
 @[simp]
 lemma softmaxSpacing_last {d : ℕ} (L : ℝ) (z : Fin d → ℝ) :
-    zj L z (Fin.last d) = L / zD z := by
-  simp [zj]
+    softmaxSpacing L z (Fin.last d) = L / logRatioDenominator z := by
+  simp [softmaxSpacing]
 @[simp]
 lemma zz2i {d : ℕ} (L : ℝ) (z : Fin d → ℝ)
     (i : Fin d) :
-    zj L z i.castSucc =
-      L * Real.exp (z i) / zD z := by
-  simp [zj]
+    softmaxSpacing L z i.castSucc =
+      L * 𝓥     (z i) / logRatioDenominator z := by
+  simp [softmaxSpacing]
 lemma softmaxSpacing_pos {d : ℕ} {L : ℝ} (hL : 0 < L)
     (z : Fin d → ℝ) (g : Fin (d + 1)) :
-    0 < zj L z g := by
+    0 < softmaxSpacing L z g := by
   refine Fin.lastCases ?_ (fun i ↦ ?_) g
   · rw [softmaxSpacing_last]
     exact div_pos hL (zz1q z)
   · rw [zz2i]
     exact div_pos (mul_pos hL (Real.exp_pos _)) (zz1q z)
 lemma sum_softmaxSpacing {d : ℕ} (L : ℝ) (z : Fin d → ℝ) :
-    ∑ g, zj L z g = L := by
+    ∑ g, softmaxSpacing L z g = L := by
   rw [Fin.sum_univ_castSucc]
   simp only [zz2i, softmaxSpacing_last]
-  have hden : zD z ≠ 0 :=
+  have hden : logRatioDenominator z ≠ 0 :=
     (zz1q z).ne'
   simp only [div_eq_mul_inv]
-  rw [← Finset.sum_mul, ← Finset.mul_sum]
-  unfold zD at *
+  rw [← 𝔚          , ← 𝒾          ]
+  unfold logRatioDenominator at *
   field_simp
   ring
 lemma softmaxSpacing_mem_positiveSpacingSimplex {d : ℕ} {L : ℝ}
     (hL : 0 < L) (z : Fin d → ℝ) :
-    zj L z ∈ qv d L :=
+    softmaxSpacing L z ∈ positiveSpacingSimplex d L :=
   ⟨softmaxSpacing_pos hL z, sum_softmaxSpacing L z⟩
 def spacingLogRatio {d : ℕ} (s : Fin (d + 1) → ℝ) : Fin d → ℝ :=
   fun i ↦ Real.log (s i.castSucc / s (Fin.last d))
 @[simp]
 lemma spacingLogRatio_softmaxSpacing {d : ℕ} {L : ℝ} (hL : 0 < L)
     (z : Fin d → ℝ) :
-    spacingLogRatio (zj L z) = z := by
+    spacingLogRatio (softmaxSpacing L z) = z := by
   funext i
   unfold spacingLogRatio
   rw [zz2i, softmaxSpacing_last]
   have hL0 : L ≠ 0 := hL.ne'
-  have hden : zD z ≠ 0 :=
+  have hden : logRatioDenominator z ≠ 0 :=
     (zz1q z).ne'
   have hratio :
-      (L * Real.exp (z i) / zD z) /
-          (L / zD z) = Real.exp (z i) := by
+      (L * 𝓥     (z i) / logRatioDenominator z) /
+          (L / logRatioDenominator z) = 𝓥     (z i) := by
     field_simp
   rw [hratio, Real.log_exp]
 lemma exp_spacingLogRatio {d : ℕ} {s : Fin (d + 1) → ℝ}
     (hs : ∀ g, 0 < s g) (i : Fin d) :
-    Real.exp (spacingLogRatio s i) = s i.castSucc / s (Fin.last d) := by
+    𝓥     (spacingLogRatio s i) = s i.castSucc / s (Fin.last d) := by
   unfold spacingLogRatio
   exact Real.exp_log (div_pos (hs _) (hs _))
 lemma logRatioDenominator_spacingLogRatio {d : ℕ}
     {s : Fin (d + 1) → ℝ} (hs : ∀ g, 0 < s g) :
-    zD (spacingLogRatio s) =
+    logRatioDenominator (spacingLogRatio s) =
       (∑ g, s g) / s (Fin.last d) := by
-  unfold zD
+  unfold logRatioDenominator
   simp_rw [exp_spacingLogRatio hs]
   rw [Fin.sum_univ_castSucc]
   have href : s (Fin.last d) ≠ 0 := (hs _).ne'
   simp only [div_eq_mul_inv]
-  rw [← Finset.sum_mul]
+  rw [← 𝔚          ]
   field_simp
   ring
 @[simp]
 lemma softmaxSpacing_spacingLogRatio {d : ℕ} {L : ℝ} (hL : 0 < L)
     (s : Fin (d + 1) → ℝ) (hs : ∀ g, 0 < s g)
     (hsum : ∑ g, s g = L) :
-    zj L (spacingLogRatio s) = s := by
+    softmaxSpacing L (spacingLogRatio s) = s := by
   funext g
   refine Fin.lastCases ?_ (fun i ↦ ?_) g
   · rw [softmaxSpacing_last,
@@ -3206,19 +3169,19 @@ lemma softmaxSpacing_spacingLogRatio {d : ℕ} {L : ℝ} (hL : 0 < L)
     field_simp
 def positiveSpacingLogRatioEquiv {d : ℕ} {L : ℝ} (hL : 0 < L) :
     (Fin d → ℝ) ≃
-      {s : Fin (d + 1) → ℝ // s ∈ qv d L} where
-  toFun z := ⟨zj L z, softmaxSpacing_mem_positiveSpacingSimplex hL z⟩
+      {s : Fin (d + 1) → ℝ // s ∈ positiveSpacingSimplex d L} where
+  toFun z := ⟨softmaxSpacing L z, softmaxSpacing_mem_positiveSpacingSimplex hL z⟩
   invFun s := spacingLogRatio s.1
   left_inv := spacingLogRatio_softmaxSpacing hL
   right_inv s := Subtype.ext
     (softmaxSpacing_spacingLogRatio hL s.1 s.2.1 s.2.2)
 lemma continuous_logRatioDenominator {d : ℕ} :
-    Continuous (zD : (Fin d → ℝ) → ℝ) := by
-  unfold zD
-  exact continuous_const.add (continuous_finset_sum Finset.univ fun i _ ↦
+    Continuous (logRatioDenominator : (Fin d → ℝ) → ℝ) := by
+  unfold logRatioDenominator
+  exact continuous_const.add (continuous_finset_sum 𝒜        fun i _ ↦
     (continuous_apply i).rexp)
 lemma continuous_softmaxSpacing {d : ℕ} (L : ℝ) :
-    Continuous (zj L : (Fin d → ℝ) → Fin (d + 1) → ℝ) := by
+    Continuous (softmaxSpacing L : (Fin d → ℝ) → Fin (d + 1) → ℝ) := by
   apply continuous_pi
   intro g
   refine Fin.lastCases ?_ (fun i ↦ ?_) g
@@ -3231,11 +3194,11 @@ lemma continuous_softmaxSpacing {d : ℕ} (L : ℝ) :
         (fun z ↦ (zz1q z).ne')
 lemma continuous_spacingLogRatio_positive {d : ℕ} {L : ℝ} :
     Continuous (fun s :
-      {s : Fin (d + 1) → ℝ // s ∈ qv d L} ↦
+      {s : Fin (d + 1) → ℝ // s ∈ positiveSpacingSimplex d L} ↦
         spacingLogRatio s.1) := by
   apply continuous_pi
   intro i
-  let X := {s : Fin (d + 1) → ℝ // s ∈ qv d L}
+  let X := {s : Fin (d + 1) → ℝ // s ∈ positiveSpacingSimplex d L}
   have hnum : Continuous (fun s : X ↦ s.1 i.castSucc) :=
     (continuous_apply i.castSucc).comp continuous_subtype_val
   have href : Continuous (fun s : X ↦ s.1 (Fin.last d)) :=
@@ -3245,25 +3208,25 @@ lemma continuous_spacingLogRatio_positive {d : ℕ} {L : ℝ} :
   exact hdiv.log (fun s ↦ div_ne_zero (s.2.1 _).ne' (s.2.1 _).ne')
 def positiveSpacingLogRatioHomeomorph {d : ℕ} {L : ℝ} (hL : 0 < L) :
     (Fin d → ℝ) ≃ₜ
-      {s : Fin (d + 1) → ℝ // s ∈ qv d L} where
+      {s : Fin (d + 1) → ℝ // s ∈ positiveSpacingSimplex d L} where
   toEquiv := positiveSpacingLogRatioEquiv hL
   continuous_toFun := Continuous.subtype_mk (continuous_softmaxSpacing L) _
   continuous_invFun := continuous_spacingLogRatio_positive
-def qD {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) :
+def endpointSpacing {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) :
     Fin (d + 1) → ℝ :=
-  fun g ↦ nodes.point (qF g) - nodes.point (qG g)
+  fun g ↦ nodes.point (gapRightIndex g) - nodes.point (gapLeftIndex g)
 lemma zz05 {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (g : Fin (d + 1)) :
-    0 < qD nodes g := by
+    0 < endpointSpacing nodes g := by
   exact sub_pos.mpr (nodes.point_lt
     (gapLeftIndex_lt_rightIndex (n := d + 2) g))
 lemma sum_endpointSpacing {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) :
-    ∑ g, qD nodes g = B - A := by
+    ∑ g, endpointSpacing nodes g = B - A := by
   let f : ℕ → ℝ := fun i ↦
     nodes.point ⟨min i (d + 1), by omega⟩
-  rw [Finset.sum_fin_eq_sum_range]
-  have htel := Finset.sum_range_sub f (d + 1)
+  rw [𝓰                       ]
+  have htel := 𝔄                 f (d + 1)
   rw [show f (d + 1) = nodes.point (endpointRightIndex d) by
       apply congrArg nodes.point
       apply Fin.ext
@@ -3273,78 +3236,78 @@ lemma sum_endpointSpacing {d : ℕ} {A B : ℝ}
       apply Fin.ext
       simp [endpointLeftIndex]] at htel
   calc
-    (∑ i ∈ Finset.range (d + 1),
-        if h : i < d + 1 then qD nodes ⟨i, h⟩ else 0) =
-        ∑ i ∈ Finset.range (d + 1), (f (i + 1) - f i) := by
-      apply Finset.sum_congr rfl
+    (∑ i ∈ 𝒶         (d + 1),
+        if h : i < d + 1 then endpointSpacing nodes ⟨i, h⟩ else 0) =
+        ∑ i ∈ 𝒶         (d + 1), (f (i + 1) - f i) := by
+      apply 𝒬             rfl
       intro i hi
-      have hi' : i < d + 1 := Finset.mem_range.mp hi
+      have hi' : i < d + 1 := 𝔖.mp             hi
       rw [dif_pos hi']
-      unfold qD
-      simp only [qF, qG, f]
+      unfold endpointSpacing
+      simp only [gapRightIndex, gapLeftIndex, f]
       congr 2
       · apply Fin.ext
-        exact (Nat.min_eq_left (by omega)).symm
+        exact (𝓑            (by omega)).symm
       · apply Fin.ext
-        exact (Nat.min_eq_left hi'.le).symm
+        exact (𝓑            hi'.le).symm
     _ = nodes.point (endpointRightIndex d) -
         nodes.point (endpointLeftIndex d) := htel
     _ = B - A := by rw [nodes.right_endpoint, nodes.left_endpoint]
 lemma zz0p {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) :
-    qD nodes ∈ qv d (B - A) :=
+    endpointSpacing nodes ∈ positiveSpacingSimplex d (B - A) :=
   ⟨zz05 nodes, sum_endpointSpacing nodes⟩
-def zd {d : ℕ} (A : ℝ) (s : Fin (d + 1) → ℝ)
+def spacingPoint {d : ℕ} (A : ℝ) (s : Fin (d + 1) → ℝ)
     (k : Fin (d + 2)) : ℝ :=
-  A + ∑ i ∈ Finset.range k.val,
+  A + ∑ i ∈ 𝒶         k.val,
     if hi : i < d + 1 then s ⟨i, hi⟩ else 0
 @[simp]
 lemma spacingPoint_left {d : ℕ} (A : ℝ) (s : Fin (d + 1) → ℝ) :
-    zd A s (endpointLeftIndex d) = A := by
-  simp [zd, endpointLeftIndex]
+    spacingPoint A s (endpointLeftIndex d) = A := by
+  simp [spacingPoint, endpointLeftIndex]
 lemma spacingPoint_strictMono {d : ℕ} (A : ℝ) {s : Fin (d + 1) → ℝ}
     (hs : ∀ g, 0 < s g) :
-    StrictMono (zd A s) := by
+    StrictMono (spacingPoint A s) := by
   rw [Fin.strictMono_iff_lt_succ]
   intro i
-  change A + ∑ r ∈ Finset.range i.val,
+  change A + ∑ r ∈ 𝒶         i.val,
       (if hr : r < d + 1 then s ⟨r, hr⟩ else 0) <
-    A + ∑ r ∈ Finset.range (i.val + 1),
+    A + ∑ r ∈ 𝒶         (i.val + 1),
       (if hr : r < d + 1 then s ⟨r, hr⟩ else 0)
-  rw [Finset.sum_range_succ, dif_pos i.isLt]
+  rw [𝓿                 , dif_pos i.isLt]
   calc
-    A + ∑ r ∈ Finset.range i.val,
+    A + ∑ r ∈ 𝒶         i.val,
         (if hr : r < d + 1 then s ⟨r, hr⟩ else 0) <
-        (A + ∑ r ∈ Finset.range i.val,
+        (A + ∑ r ∈ 𝒶         i.val,
           (if hr : r < d + 1 then s ⟨r, hr⟩ else 0)) + s i :=
       lt_add_of_pos_right _ (hs i)
-    _ = A + ((∑ r ∈ Finset.range i.val,
+    _ = A + ((∑ r ∈ 𝒶         i.val,
           if hr : r < d + 1 then s ⟨r, hr⟩ else 0) + s i) := by ring
 @[simp]
 lemma spacingPoint_right {d : ℕ} {A B : ℝ}
     {s : Fin (d + 1) → ℝ} (hsum : ∑ g, s g = B - A) :
-    zd A s (endpointRightIndex d) = B := by
-  unfold zd
+    spacingPoint A s (endpointRightIndex d) = B := by
+  unfold spacingPoint
   simp only [endpointRightIndex_val]
-  rw [← Finset.sum_fin_eq_sum_range, hsum]
+  rw [← 𝓰                       , hsum]
   ring
-def zN {d : ℕ} {A B : ℝ}
+def endpointArrayOfSpacings {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (s : {v : Fin (d + 1) → ℝ // v ∈ qv d (B - A)}) :
+    (s : {v : Fin (d + 1) → ℝ // v ∈ positiveSpacingSimplex d (B - A)}) :
     EndpointArray d A B where
-  point := zd A s.1
+  point := spacingPoint A s.1
   injective := (spacingPoint_strictMono A s.2.1).injective
   mem_Icc k := by
     have hmono := (spacingPoint_strictMono A s.2.1).monotone
     constructor
     · calc
         (-1 : ℝ) ≤ A := hAB.1
-        _ = zd A s.1 (endpointLeftIndex d) :=
+        _ = spacingPoint A s.1 (endpointLeftIndex d) :=
           (spacingPoint_left A s.1).symm
-        _ ≤ zd A s.1 k :=
+        _ ≤ spacingPoint A s.1 k :=
           hmono (by simp [Fin.le_iff_val_le_val])
     · calc
-        zd A s.1 k ≤ zd A s.1 (endpointRightIndex d) :=
+        spacingPoint A s.1 k ≤ spacingPoint A s.1 (endpointRightIndex d) :=
           hmono (by
             apply Fin.le_iff_val_le_val.mpr
             simp only [endpointRightIndex_val]
@@ -3357,68 +3320,68 @@ def zN {d : ℕ} {A B : ℝ}
 @[simp]
 lemma endpointSpacing_endpointArrayOfSpacings {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (s : {v : Fin (d + 1) → ℝ // v ∈ qv d (B - A)}) :
-    qD (zN hAB s) = s.1 := by
+    (s : {v : Fin (d + 1) → ℝ // v ∈ positiveSpacingSimplex d (B - A)}) :
+    endpointSpacing (endpointArrayOfSpacings hAB s) = s.1 := by
   funext g
-  unfold qD zN zd
+  unfold endpointSpacing endpointArrayOfSpacings spacingPoint
   simp only [zz02, zz04]
-  rw [Finset.sum_range_succ, dif_pos g.isLt]
+  rw [𝓿                 , dif_pos g.isLt]
   ring
 lemma spacingPoint_endpointSpacing {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (k : Fin (d + 2)) :
-    zd A (qD nodes) k = nodes.point k := by
+    spacingPoint A (endpointSpacing nodes) k = nodes.point k := by
   let f : ℕ → ℝ := fun i ↦
     nodes.point ⟨min i (d + 1), by omega⟩
   have hk : k.val ≤ d + 1 := by omega
-  have htel := Finset.sum_range_sub f k.val
+  have htel := 𝔄                 f k.val
   rw [show f k.val = nodes.point k by
       apply congrArg nodes.point
       apply Fin.ext
-      simp [Nat.min_eq_left hk],
+      simp [𝓑            hk],
     show f 0 = nodes.point (endpointLeftIndex d) by
       apply congrArg nodes.point
       apply Fin.ext
       simp [endpointLeftIndex]] at htel
-  unfold zd
+  unfold spacingPoint
   calc
-    A + ∑ i ∈ Finset.range k.val,
-          (if hi : i < d + 1 then qD nodes ⟨i, hi⟩ else 0) =
+    A + ∑ i ∈ 𝒶         k.val,
+          (if hi : i < d + 1 then endpointSpacing nodes ⟨i, hi⟩ else 0) =
       nodes.point (endpointLeftIndex d) +
-        ∑ i ∈ Finset.range k.val,
-          (if hi : i < d + 1 then qD nodes ⟨i, hi⟩ else 0) := by
-      exact congrArg (fun x ↦ x + ∑ i ∈ Finset.range k.val,
-        if hi : i < d + 1 then qD nodes ⟨i, hi⟩ else 0)
+        ∑ i ∈ 𝒶         k.val,
+          (if hi : i < d + 1 then endpointSpacing nodes ⟨i, hi⟩ else 0) := by
+      exact congrArg (fun x ↦ x + ∑ i ∈ 𝒶         k.val,
+        if hi : i < d + 1 then endpointSpacing nodes ⟨i, hi⟩ else 0)
           nodes.left_endpoint.symm
     _ = nodes.point (endpointLeftIndex d) +
-        ∑ i ∈ Finset.range k.val, (f (i + 1) - f i) := by
+        ∑ i ∈ 𝒶         k.val, (f (i + 1) - f i) := by
       congr 1
-      apply Finset.sum_congr rfl
+      apply 𝒬             rfl
       intro i hiMem
-      have hiK : i < k.val := Finset.mem_range.mp hiMem
+      have hiK : i < k.val := 𝔖.mp             hiMem
       have hi : i < d + 1 := lt_of_lt_of_le hiK hk
       rw [dif_pos hi]
-      unfold qD
-      simp only [qF, qG, f]
+      unfold endpointSpacing
+      simp only [gapRightIndex, gapLeftIndex, f]
       congr 2
       · apply Fin.ext
-        exact (Nat.min_eq_left (by omega)).symm
+        exact (𝓑            (by omega)).symm
       · apply Fin.ext
-        exact (Nat.min_eq_left hi.le).symm
+        exact (𝓑            hi.le).symm
     _ = nodes.point k := by rw [htel]; ring
 @[simp]
 lemma endpointArrayOfSpacings_endpointSpacing {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) (nodes : EndpointArray d A B) :
-    zN hAB
-      ⟨qD nodes, zz0p nodes⟩ = nodes := by
+    endpointArrayOfSpacings hAB
+      ⟨endpointSpacing nodes, zz0p nodes⟩ = nodes := by
   apply EndpointArray.ext
   exact spacingPoint_endpointSpacing nodes
 def endpointArraySpacingEquiv {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) :
     EndpointArray d A B ≃
-      {s : Fin (d + 1) → ℝ // s ∈ qv d (B - A)} where
-  toFun nodes := ⟨qD nodes,
+      {s : Fin (d + 1) → ℝ // s ∈ positiveSpacingSimplex d (B - A)} where
+  toFun nodes := ⟨endpointSpacing nodes,
     zz0p nodes⟩
-  invFun := zN hAB
+  invFun := endpointArrayOfSpacings hAB
   left_inv := endpointArrayOfSpacings_endpointSpacing hAB
   right_inv s := Subtype.ext (endpointSpacing_endpointArrayOfSpacings hAB s)
 lemma continuous_endpointArray_point {d : ℕ} {A B : ℝ}
@@ -3440,31 +3403,31 @@ lemma continuous_endpointArray_point {d : ℕ} {A B : ℝ}
       (continuous_induced_dom : Continuous
         (fun nodes : EndpointArray d A B ↦ nodes.interior))
 lemma continuous_endpointSpacing {d : ℕ} {A B : ℝ} :
-    Continuous (qD : EndpointArray d A B → Fin (d + 1) → ℝ) := by
+    Continuous (endpointSpacing : EndpointArray d A B → Fin (d + 1) → ℝ) := by
   apply continuous_pi
   intro g
-  exact (continuous_endpointArray_point (qF g)).sub
-    (continuous_endpointArray_point (qG g))
+  exact (continuous_endpointArray_point (gapRightIndex g)).sub
+    (continuous_endpointArray_point (gapLeftIndex g))
 lemma continuous_endpointArrayOfSpacings {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) :
-    Continuous (zN (d := d) hAB) := by
+    Continuous (endpointArrayOfSpacings (d := d) hAB) := by
   rw [continuous_induced_rng]
   change Continuous (fun s :
-    {v : Fin (d + 1) → ℝ // v ∈ qv d (B - A)} ↦
-      (zN hAB s).interior)
+    {v : Fin (d + 1) → ℝ // v ∈ positiveSpacingSimplex d (B - A)} ↦
+      (endpointArrayOfSpacings hAB s).interior)
   apply continuous_pi
   intro i
   change Continuous (fun s :
-    {v : Fin (d + 1) → ℝ // v ∈ qv d (B - A)} ↦
-      zd A s.1 (qJ i))
-  unfold zd
+    {v : Fin (d + 1) → ℝ // v ∈ positiveSpacingSimplex d (B - A)} ↦
+      spacingPoint A s.1 (interiorNodeIndex i))
+  unfold spacingPoint
   apply continuous_const.add
   apply continuous_finset_sum
   intro r hr
   split_ifs with h
   · let k : Fin (d + 1) := ⟨r, h⟩
     have hc : Continuous (fun s :
-        {v : Fin (d + 1) → ℝ // v ∈ qv d (B - A)} ↦
+        {v : Fin (d + 1) → ℝ // v ∈ positiveSpacingSimplex d (B - A)} ↦
           s.1 k) :=
       (continuous_apply k).comp continuous_subtype_val
     exact hc
@@ -3472,11 +3435,11 @@ lemma continuous_endpointArrayOfSpacings {d : ℕ} {A B : ℝ}
 def endpointArraySpacingHomeomorph {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) :
     EndpointArray d A B ≃ₜ
-      {s : Fin (d + 1) → ℝ // s ∈ qv d (B - A)} where
+      {s : Fin (d + 1) → ℝ // s ∈ positiveSpacingSimplex d (B - A)} where
   toEquiv := endpointArraySpacingEquiv hAB
   continuous_toFun := Continuous.subtype_mk continuous_endpointSpacing _
   continuous_invFun := continuous_endpointArrayOfSpacings hAB
-def qx {d : ℕ} {A B : ℝ}
+def endpointArrayLogRatioHomeomorph {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) :
     EndpointArray d A B ≃ₜ (Fin d → ℝ) :=
   (endpointArraySpacingHomeomorph hAB).trans
@@ -3491,232 +3454,226 @@ namespace Randy1153.DeBoorPinkus
 open Polynomial
 open scoped BigOperators Topology
 noncomputable section
-def qY {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
+def coordinateLagrangePolynomial {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
     (k : Fin (d + 2)) : ℝ[X] :=
-  ∏ i ∈ Finset.univ.erase k,
-    (X - C (qI A B u i)) *
-      C (qI A B u k - qI A B u i)⁻¹
-def qg {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
+  ∏ i ∈ 𝒜.erase        k,
+    (X - C (endpointPoint A B u i)) *
+      C (endpointPoint A B u k - endpointPoint A B u i)⁻¹
+def coordinateGapPolynomial {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
     (g : Fin (d + 1)) : ℝ[X] :=
   ∑ k : Fin (d + 2),
-    C (qL g k) * qY A B u k
-def zJ {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
+    C (gapCoefficient g k) * coordinateLagrangePolynomial A B u k
+def coordinateGapValue {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
     (g : Fin (d + 1)) (x : ℝ) : ℝ :=
-  (qg A B u g).eval x
-def qs {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
+  (coordinateGapPolynomial A B u g).eval x
+def coordinateCriticalValue {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
     (g : Fin (d + 1)) (x : ℝ) : ℝ :=
-  (qg A B u g).derivative.eval x
+  (coordinateGapPolynomial A B u g).derivative.eval x
 lemma zz16 {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (k : Fin (d + 2)) :
-    qY A B u.1 k =
-      zb (qB hAB u).toNodeFamily k := by
+    coordinateLagrangePolynomial A B u.1 k =
+      lagrangeBasis (endpointArrayOfInterior hAB u).toNodeFamily k := by
   rw [lagrangeBasis_eq_product]
   rfl
 lemma coordinateGapPolynomial_eq {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) :
-    qg A B u.1 g =
-      qH (qB hAB u).toOrderedNodes g := by
+    coordinateGapPolynomial A B u.1 g =
+      gapPolynomial (endpointArrayOfInterior hAB u).toOrderedNodes g := by
   classical
-  simp only [qg, qH, Lagrange.interpolate_apply]
-  apply Finset.sum_congr rfl
+  simp only [coordinateGapPolynomial, gapPolynomial, Lagrange.interpolate_apply]
+  apply 𝒬             rfl
   intro k _hk
   rw [zz16 hAB u]
   rfl
 lemma coordinateGapValue_eq {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (x : ℝ) :
-    zJ A B u.1 g x =
-      (qH (qB hAB u).toOrderedNodes g).eval x := by
-  rw [zJ, coordinateGapPolynomial_eq hAB u]
+    coordinateGapValue A B u.1 g x =
+      (gapPolynomial (endpointArrayOfInterior hAB u).toOrderedNodes g).eval x := by
+  rw [coordinateGapValue, coordinateGapPolynomial_eq hAB u]
 lemma coordinateCriticalValue_eq {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (x : ℝ) :
-    qs A B u.1 g x =
-      (qH (qB hAB u).toOrderedNodes g).derivative.eval x := by
-  rw [qs, coordinateGapPolynomial_eq hAB u]
-def qf {d : ℕ} {A B : ℝ}
+    coordinateCriticalValue A B u.1 g x =
+      (gapPolynomial (endpointArrayOfInterior hAB u).toOrderedNodes g).derivative.eval x := by
+  rw [coordinateCriticalValue, coordinateGapPolynomial_eq hAB u]
+def coordinateGapHeight {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) : ℝ :=
-  gapHeight (qB hAB u).toOrderedNodes g
-def qj {d : ℕ} {A B : ℝ}
+  gapHeight (endpointArrayOfInterior hAB u).toOrderedNodes g
+def coordinateGapArgmax {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) : ℝ :=
-  qP (qB hAB u).toOrderedNodes g
+  gapArgmax (endpointArrayOfInterior hAB u).toOrderedNodes g
 lemma coordinateGapHeight_eq_value_at_argmax {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) :
-    qf hAB u g =
-      zJ A B u.1 g (qj hAB u g) := by
-  rw [qf, qj, coordinateGapValue_eq hAB u]
+    coordinateGapHeight hAB u g =
+      coordinateGapValue A B u.1 g (coordinateGapArgmax hAB u g) := by
+  rw [coordinateGapHeight, coordinateGapArgmax, coordinateGapValue_eq hAB u]
   exact gapHeight_eq_eval_gapArgmax _ _
 def coordinateNodalValue {d : ℕ} (A B : ℝ) (u : Fin d → ℝ) (x : ℝ) : ℝ :=
-  ∏ k : Fin (d + 2), (x - qI A B u k)
-def zk {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
+  ∏ k : Fin (d + 2), (x - endpointPoint A B u k)
+def coordinateBasisDenominator {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
     (j : Fin d) : ℝ :=
-  ∏ k ∈ Finset.univ.erase (qJ j),
-    (qI A B u (qJ j) - qI A B u k)
+  ∏ k ∈ 𝒜.erase        (interiorNodeIndex j),
+    (endpointPoint A B u (interiorNodeIndex j) - endpointPoint A B u k)
 lemma coordinateNodalValue_eq_mul_erase {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (j : Fin d) (x : ℝ) :
     coordinateNodalValue A B u x =
-      (x - qI A B u (qJ j)) *
-        ∏ k ∈ Finset.univ.erase (qJ j),
-          (x - qI A B u k) := by
+      (x - endpointPoint A B u (interiorNodeIndex j)) *
+        ∏ k ∈ 𝒜.erase        (interiorNodeIndex j),
+          (x - endpointPoint A B u k) := by
   classical
-  exact (Finset.mul_prod_erase (Finset.univ : Finset (Fin (d + 2)))
-    (fun k => x - qI A B u k) (Finset.mem_univ _)).symm
+  exact (𝓘                  (𝒜        : Finset (Fin (d + 2)))
+    (fun k => x - endpointPoint A B u k) (𝒠            _)).symm
 lemma lagrangeFundamental_interior_eq {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (j : Fin d) (x : ℝ) :
-    qN (qB hAB u).toNodeFamily
-        (qJ j) x =
-      (∏ k ∈ Finset.univ.erase (qJ j),
-          (x - qI A B u.1 k)) *
-        (zk A B u.1 j)⁻¹ := by
+    lagrangeFundamental (endpointArrayOfInterior hAB u).toNodeFamily
+        (interiorNodeIndex j) x =
+      (∏ k ∈ 𝒜.erase        (interiorNodeIndex j),
+          (x - endpointPoint A B u.1 k)) *
+        (coordinateBasisDenominator A B u.1 j)⁻¹ := by
   classical
-  rw [qN]
+  rw [lagrangeFundamental]
   simp only [endpointArrayOfInterior_point, div_eq_mul_inv]
-  rw [Finset.prod_mul_distrib, Finset.prod_inv_distrib]
+  rw [𝒰                   , 𝕛                   ]
   rfl
-def zM {d : ℕ} {A B : ℝ}
+def gapJacobianRowFactor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (g : Fin (d + 1)) : ℝ :=
-  coordinateNodalValue A B nodes.interior (qP nodes.toOrderedNodes g)
-def zB {d : ℕ} {A B : ℝ}
+  coordinateNodalValue A B nodes.interior (gapArgmax nodes.toOrderedNodes g)
+def gapJacobianColumnFactor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (j : Fin d) : ℝ :=
-  (zk A B nodes.interior j)⁻¹
-def qS {d : ℕ} {A B : ℝ}
+  (coordinateBasisDenominator A B nodes.interior j)⁻¹
+def gapQuotientEvaluationMatrix {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) : Matrix (Fin (d + 1)) (Fin d) ℝ :=
-  fun g j => (qV nodes.toOrderedNodes g).eval
-    (nodes.point (qJ j))
-def qO {d : ℕ} {A B : ℝ}
+  fun g j => (gapDerivativeQuotient nodes.toOrderedNodes g).eval
+    (nodes.point (interiorNodeIndex j))
+def gapHeightJacobianModel {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) : Matrix (Fin (d + 1)) (Fin d) ℝ :=
-  fun g j => zM nodes g *
-    qS nodes g j * zB nodes j
+  fun g j => gapJacobianRowFactor nodes g *
+    gapQuotientEvaluationMatrix nodes g j * gapJacobianColumnFactor nodes j
 lemma gapPolynomial_derivative_eval_interior_eq {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (g : Fin (d + 1)) (j : Fin d) :
-    (qH nodes.toOrderedNodes g).derivative.eval
-        (nodes.point (qJ j)) =
-      (nodes.point (qJ j) - qP nodes.toOrderedNodes g) *
-        (qV nodes.toOrderedNodes g).eval
-          (nodes.point (qJ j)) := by
-  have h := congrArg (Polynomial.eval (nodes.point (qJ j)))
+    (gapPolynomial nodes.toOrderedNodes g).derivative.eval
+        (nodes.point (interiorNodeIndex j)) =
+      (nodes.point (interiorNodeIndex j) - gapArgmax nodes.toOrderedNodes g) *
+        (gapDerivativeQuotient nodes.toOrderedNodes g).eval
+          (nodes.point (interiorNodeIndex j)) := by
+  have h := congrArg (𝒼            (nodes.point (interiorNodeIndex j)))
     (zz19 nodes.toOrderedNodes
       (by have := j.isLt; omega) g)
-  simpa only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X,
-    Polynomial.eval_C] using h.symm
+  simpa only [𝒞               , 𝒣               , 𝒥             , 𝒝             ] using h.symm
 lemma gapHeightJacobianModel_apply_eq {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (g : Fin (d + 1)) (j : Fin d) :
-    qO nodes g j =
-      -(qH nodes.toOrderedNodes g).derivative.eval
-          (nodes.point (qJ j)) *
-        qN nodes.toNodeFamily (qJ j)
-          (qP nodes.toOrderedNodes g) := by
+    gapHeightJacobianModel nodes g j =
+      -(gapPolynomial nodes.toOrderedNodes g).derivative.eval
+          (nodes.point (interiorNodeIndex j)) *
+        lagrangeFundamental nodes.toNodeFamily (interiorNodeIndex j)
+          (gapArgmax nodes.toOrderedNodes g) := by
   let hAB := nodes.zz0f
-  let u : {v : Fin d → ℝ // v ∈ qA d A B} :=
+  let u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} :=
     ⟨nodes.interior, nodes.zz0t⟩
-  have hnodes : qB hAB u = nodes :=
+  have hnodes : endpointArrayOfInterior hAB u = nodes :=
     zz13 hAB nodes
   have hnodal := coordinateNodalValue_eq_mul_erase A B nodes.interior j
-    (qP nodes.toOrderedNodes g)
+    (gapArgmax nodes.toOrderedNodes g)
   have hfund := lagrangeFundamental_interior_eq hAB u j
-    (qP nodes.toOrderedNodes g)
+    (gapArgmax nodes.toOrderedNodes g)
   dsimp [u] at hfund
   rw [hnodes] at hfund
-  rw [qO, zM,
-    qS, zB,
+  rw [gapHeightJacobianModel, gapJacobianRowFactor,
+    gapQuotientEvaluationMatrix, gapJacobianColumnFactor,
     gapPolynomial_derivative_eval_interior_eq, hfund, hnodal]
   simp only [endpointPoint_interior, EndpointArray.interior_apply]
   ring
-def qU {d : ℕ} (M : Matrix (Fin (d + 1)) (Fin d) ℝ)
+def deletedRowMinor {d : ℕ} (M : Matrix (Fin (d + 1)) (Fin d) ℝ)
     (omitted : Fin (d + 1)) : ℝ :=
   (M.submatrix omitted.succAbove id).det
 theorem deletedRowMinor_gapHeightJacobianModel {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (omitted : Fin (d + 1)) :
-    qU (qO nodes) omitted =
-      (∏ i : Fin d, zM nodes (omitted.succAbove i)) *
-        qU (qS nodes) omitted *
-          ∏ j : Fin d, zB nodes j := by
-  let R : Matrix (Fin d) (Fin d) ℝ :=
-    Matrix.diagonal (fun i => zM nodes (omitted.succAbove i))
+    deletedRowMinor (gapHeightJacobianModel nodes) omitted =
+      (∏ i : Fin d, gapJacobianRowFactor nodes (omitted.succAbove i)) *
+        deletedRowMinor (gapQuotientEvaluationMatrix nodes) omitted *
+          ∏ j : Fin d, gapJacobianColumnFactor nodes j := by
+  let R : Matrix (Fin d) (Fin d) ℝ := 𝓪            (fun i => gapJacobianRowFactor nodes (omitted.succAbove i))
   let Q : Matrix (Fin d) (Fin d) ℝ :=
-    (qS nodes).submatrix omitted.succAbove id
-  let C : Matrix (Fin d) (Fin d) ℝ :=
-    Matrix.diagonal (zB nodes)
+    (gapQuotientEvaluationMatrix nodes).submatrix omitted.succAbove id
+  let C : Matrix (Fin d) (Fin d) ℝ := 𝓪            (gapJacobianColumnFactor nodes)
   have hmatrix :
-      (qO nodes).submatrix omitted.succAbove id = R * Q * C := by
+      (gapHeightJacobianModel nodes).submatrix omitted.succAbove id = R * Q * C := by
     ext i j
-    simp [R, Q, C, qO, Matrix.diagonal_mul,
-      Matrix.mul_diagonal]
-  rw [qU, hmatrix, Matrix.det_mul, Matrix.det_mul]
-  simp [R, Q, C, qU]
+    simp [R, Q, C, gapHeightJacobianModel, 𝔊               , 𝕈               ]
+  rw [deletedRowMinor, hmatrix, 𝓴          , 𝓴          ]
+  simp [R, Q, C, deletedRowMinor]
 lemma coordinateCriticalValue_zero_dim {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin 0 → ℝ // v ∈ qA 0 A B})
+    (u : {v : Fin 0 → ℝ // v ∈ endpointNodeSpace 0 A B})
     (g : Fin 1) (x : ℝ) :
-    qs A B u.1 g x = 0 := by
+    coordinateCriticalValue A B u.1 g x = 0 := by
   rw [coordinateCriticalValue_eq hAB u,
     zz27]
   simp
 lemma coordinateGapHeight_zero_dim {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin 0 → ℝ // v ∈ qA 0 A B}) (g : Fin 1) :
-    qf hAB u g = 1 := by
-  rw [qf, gapHeight_eq_eval_gapArgmax,
+    (u : {v : Fin 0 → ℝ // v ∈ endpointNodeSpace 0 A B}) (g : Fin 1) :
+    coordinateGapHeight hAB u g = 1 := by
+  rw [coordinateGapHeight, gapHeight_eq_eval_gapArgmax,
     gapPolynomial_eq_one_of_two_nodes]
   simp
 lemma gapHeightJacobianModel_zero_dim {A B : ℝ}
     (nodes : EndpointArray 0 A B) :
-    qO nodes = (0 : Matrix (Fin 1) (Fin 0) ℝ) := by
+    gapHeightJacobianModel nodes = (0 : Matrix (Fin 1) (Fin 0) ℝ) := by
   ext g j
   exact Fin.elim0 j
 lemma deletedRowMinor_zero_dim {A B : ℝ} (nodes : EndpointArray 0 A B)
     (omitted : Fin 1) :
-    qU (qO nodes) omitted = 1 := by
+    deletedRowMinor (gapHeightJacobianModel nodes) omitted = 1 := by
   rw [gapHeightJacobianModel_zero_dim]
-  simp [qU]
-def qn {d : ℕ} (A B : ℝ) (g : Fin (d + 1)) :
+  simp [deletedRowMinor]
+def coordinateGapValueMap {d : ℕ} (A B : ℝ) (g : Fin (d + 1)) :
     (Fin d → ℝ) × ℝ → ℝ :=
-  fun z => zJ A B z.1 g z.2
-def zP {d : ℕ} (A B : ℝ) (g : Fin (d + 1)) :
+  fun z => coordinateGapValue A B z.1 g z.2
+def coordinateCriticalMap {d : ℕ} (A B : ℝ) (g : Fin (d + 1)) :
     (Fin d → ℝ) × ℝ → ℝ :=
-  fun z => qs A B z.1 g z.2
-def zt {d : ℕ} {A B : ℝ}
+  fun z => coordinateCriticalValue A B z.1 g z.2
+def criticalVerticalCoefficient {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (g : Fin (d + 1)) : ℝ :=
-  (qH nodes.toOrderedNodes g).derivative.derivative.eval
-    (qP nodes.toOrderedNodes g)
+  (gapPolynomial nodes.toOrderedNodes g).derivative.derivative.eval
+    (gapArgmax nodes.toOrderedNodes g)
 lemma criticalVerticalCoefficient_neg {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 2 ≤ d) (g : Fin (d + 1)) :
-    zt nodes g < 0 := by
+    criticalVerticalCoefficient nodes g < 0 := by
   exact zz1p nodes.toOrderedNodes
     (by omega) g
 lemma criticalVerticalCoefficient_ne_zero_of_one_coordinate {A B : ℝ}
     (nodes : EndpointArray 1 A B) (g : Fin 2) :
-    zt nodes g ≠ 0 := by
-  let dp : ℝ[X] := (qH nodes.toOrderedNodes g).derivative
+    criticalVerticalCoefficient nodes g ≠ 0 := by
+  let dp : ℝ[X] := (gapPolynomial nodes.toOrderedNodes g).derivative
   have hdegree : dp.natDegree ≤ 1 :=
     zz0i
       nodes.toOrderedNodes g
-  obtain ⟨a, b, hab⟩ :=
-    Polynomial.exists_eq_X_add_C_of_natDegree_le_one hdegree
+  obtain ⟨a, b, hab⟩ := 𝔱                                             hdegree
   have hdp : dp ≠ 0 := zz12
     nodes.toOrderedNodes (by norm_num) g
-  have hcrit : dp.eval (qP nodes.toOrderedNodes g) = 0 :=
+  have hcrit : dp.eval (gapArgmax nodes.toOrderedNodes g) = 0 :=
     zz06 nodes.toOrderedNodes
       (by norm_num) g
-  change dp.derivative.eval (qP nodes.toOrderedNodes g) ≠ 0
+  change dp.derivative.eval (gapArgmax nodes.toOrderedNodes g) ≠ 0
   intro hsecond
   rw [hab] at hdp hcrit hsecond
-  simp only [Polynomial.derivative_add, Polynomial.derivative_mul,
-    Polynomial.derivative_C, Polynomial.derivative_X, zero_mul, mul_one,
+  simp only [𝓐                     , 𝒩                     , 𝒭                   , 𝓮                   , zero_mul, mul_one,
     zero_add] at hsecond
   have ha : a = 0 := by simpa using hsecond
   rw [ha] at hdp hcrit
@@ -3724,49 +3681,49 @@ lemma criticalVerticalCoefficient_ne_zero_of_one_coordinate {A B : ℝ}
   exact hdp hcrit
 lemma criticalVerticalCoefficient_ne_zero {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 1 ≤ d) (g : Fin (d + 1)) :
-    zt nodes g ≠ 0 := by
+    criticalVerticalCoefficient nodes g ≠ 0 := by
   by_cases hd1 : d = 1
   · subst d
     exact criticalVerticalCoefficient_ne_zero_of_one_coordinate nodes g
   · exact ne_of_lt (criticalVerticalCoefficient_neg nodes (by omega) g)
 lemma coordinateCriticalMap_eq_zero {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1)) :
-    zP A B g (u.1, qj hAB u g) = 0 := by
-  rw [zP, qj,
+    coordinateCriticalMap A B g (u.1, coordinateGapArgmax hAB u g) = 0 := by
+  rw [coordinateCriticalMap, coordinateGapArgmax,
     coordinateCriticalValue_eq hAB u]
   exact zz06
-    (qB hAB u).toOrderedNodes (by omega) g
+    (endpointArrayOfInterior hAB u).toOrderedNodes (by omega) g
 structure GapCoordinateDerivativesAt {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) where
   criticalDifferential : ((Fin d → ℝ) × ℝ) →L[ℝ] ℝ
   valueDifferential : ((Fin d → ℝ) × ℝ) →L[ℝ] ℝ
-  hasFDerivAt_critical : HasFDerivAt (zP A B g)
-    criticalDifferential (u.1, qj hAB u g)
-  contDiffAt_critical : ContDiffAt ℝ 1 (zP A B g)
-    (u.1, qj hAB u g)
+  hasFDerivAt_critical : HasFDerivAt (coordinateCriticalMap A B g)
+    criticalDifferential (u.1, coordinateGapArgmax hAB u g)
+  contDiffAt_critical : ContDiffAt ℝ 1 (coordinateCriticalMap A B g)
+    (u.1, coordinateGapArgmax hAB u g)
   critical_vertical :
     criticalDifferential.comp
         (ContinuousLinearMap.inr ℝ (Fin d → ℝ) ℝ) =
       ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ)
-        (zt (qB hAB u) g)
-  hasFDerivAt_value : HasFDerivAt (qn A B g)
-    valueDifferential (u.1, qj hAB u g)
+        (criticalVerticalCoefficient (endpointArrayOfInterior hAB u) g)
+  hasFDerivAt_value : HasFDerivAt (coordinateGapValueMap A B g)
+    valueDifferential (u.1, coordinateGapArgmax hAB u g)
   value_vertical :
     valueDifferential.comp
       (ContinuousLinearMap.inr ℝ (Fin d → ℝ) ℝ) = 0
   value_horizontal_sensitivity : ∀ j : Fin d,
     (valueDifferential.comp
         (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)) (Pi.single j 1) =
-      -(qH (qB hAB u).toOrderedNodes g).derivative.eval
-          ((qB hAB u).point (qJ j)) *
-        qN (qB hAB u).toNodeFamily
-          (qJ j) (qj hAB u g)
+      -(gapPolynomial (endpointArrayOfInterior hAB u).toOrderedNodes g).derivative.eval
+          ((endpointArrayOfInterior hAB u).point (interiorNodeIndex j)) *
+        lagrangeFundamental (endpointArrayOfInterior hAB u).toNodeFamily
+          (interiorNodeIndex j) (coordinateGapArgmax hAB u g)
 private lemma continuousLinearMap_bijective_of_apply_one_ne_zero
-    (L : ℝ →L[ℝ] ℝ) (h : L 1 ≠ 0) : Function.Bijective L := by
+    (L : ℝ →L[ℝ] ℝ) (h : L 1 ≠ 0) : 𝔁               L := by
   have hformula (x : ℝ) : L x = x * L 1 := by
     calc
       L x = L (x • (1 : ℝ)) := by simp
@@ -3781,7 +3738,7 @@ private lemma continuousLinearMap_bijective_of_apply_one_ne_zero
     refine ⟨y / L 1, ?_⟩
     rw [hformula]
     exact div_mul_cancel₀ y h
-lemma port_isInvertible_of_bijective_real {L : ℝ →L[ℝ] ℝ} (h : Function.Bijective L) :
+lemma port_isInvertible_of_bijective_real {L : ℝ →L[ℝ] ℝ} (h : 𝔁               L) :
     L.IsInvertible :=
   ⟨(LinearEquiv.ofBijective (L : ℝ →ₗ[ℝ] ℝ) h).toContinuousLinearEquiv, by ext; rfl⟩
 lemma port_inv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -3793,13 +3750,13 @@ noncomputable def port_ifun {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
     {f : E × ℝ → ℝ} {f' : E × ℝ →L[ℝ] ℝ} {u : E × ℝ} (H : IsContDiffImplicitAt 1 f f' u) :
     E → ℝ :=
   H.contDiffAt.implicitFunction H.ne_zero (port_inv H)
-def zH {d : ℕ} {A B : ℝ}
+def gapCriticalIsContDiffImplicitAt {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) :
-    IsContDiffImplicitAt 1 (zP A B g)
-      data.criticalDifferential (u.1, qj hAB u g) where
+    IsContDiffImplicitAt 1 (coordinateCriticalMap A B g)
+      data.criticalDifferential (u.1, coordinateGapArgmax hAB u g) where
   hasFDerivAt := data.hasFDerivAt_critical
   contDiffAt := data.contDiffAt_critical
   bijective := by
@@ -3808,66 +3765,66 @@ def zH {d : ℕ} {A B : ℝ}
     simp only [ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.one_apply,
       one_smul]
     exact criticalVerticalCoefficient_ne_zero
-      (qB hAB u) hd g
+      (endpointArrayOfInterior hAB u) hd g
   ne_zero := by norm_num
-def qm {d : ℕ} {A B : ℝ}
+def localGapCriticalPoint {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) : (Fin d → ℝ) → ℝ :=
-  port_ifun (zH hAB u hd g data)
+  port_ifun (gapCriticalIsContDiffImplicitAt hAB u hd g data)
 lemma zz1i {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) :
-    qm hAB u hd g data u.1 = qj hAB u g := by
-  let hIFT := zH hAB u hd g data
+    localGapCriticalPoint hAB u hd g data u.1 = coordinateGapArgmax hAB u g := by
+  let hIFT := gapCriticalIsContDiffImplicitAt hAB u hd g data
   exact ContDiffAt.implicitFunction_apply_self hIFT.contDiffAt hIFT.ne_zero (port_inv hIFT)
 lemma contDiffAt_localGapCriticalPoint {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) :
-    ContDiffAt ℝ 1 (qm hAB u hd g data) u.1 :=
-  ContDiffAt.contDiffAt_implicitFunction (zH hAB u hd g data).contDiffAt
-    (zH hAB u hd g data).ne_zero (port_inv (zH hAB u hd g data))
+    ContDiffAt ℝ 1 (localGapCriticalPoint hAB u hd g data) u.1 :=
+  ContDiffAt.contDiffAt_implicitFunction (gapCriticalIsContDiffImplicitAt hAB u hd g data).contDiffAt
+    (gapCriticalIsContDiffImplicitAt hAB u hd g data).ne_zero (port_inv (gapCriticalIsContDiffImplicitAt hAB u hd g data))
 lemma zz2h
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) :
     ∀ᶠ v in 𝓝 u.1,
-      zP A B g
-        (v, qm hAB u hd g data v) = 0 := by
+      coordinateCriticalMap A B g
+        (v, localGapCriticalPoint hAB u hd g data v) = 0 := by
   have hevent :=
-    ContDiffAt.eventually_apply_implicitFunction (zH hAB u hd g data).contDiffAt
-      (zH hAB u hd g data).ne_zero (port_inv (zH hAB u hd g data))
+    ContDiffAt.eventually_apply_implicitFunction (gapCriticalIsContDiffImplicitAt hAB u hd g data).contDiffAt
+      (gapCriticalIsContDiffImplicitAt hAB u hd g data).ne_zero (port_inv (gapCriticalIsContDiffImplicitAt hAB u hd g data))
   rw [coordinateCriticalMap_eq_zero hAB u (by omega) g] at hevent
   exact hevent
 lemma localGapCriticalPoint_eq_gapArgmax_of_mem_openGap
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g)
-    (v : {w : Fin d → ℝ // w ∈ qA d A B})
-    (hcritical : zP A B g
-      (v.1, qm hAB u hd g data v.1) = 0)
-    (hgap : qm hAB u hd g data v.1 ∈
-      openGap (qB hAB v).toOrderedNodes g) :
-    qm hAB u hd g data v.1 =
-      qj hAB v g := by
+    (v : {w : Fin d → ℝ // w ∈ endpointNodeSpace d A B})
+    (hcritical : coordinateCriticalMap A B g
+      (v.1, localGapCriticalPoint hAB u hd g data v.1) = 0)
+    (hgap : localGapCriticalPoint hAB u hd g data v.1 ∈
+      openGap (endpointArrayOfInterior hAB v).toOrderedNodes g) :
+    localGapCriticalPoint hAB u hd g data v.1 =
+      coordinateGapArgmax hAB v g := by
   have hderiv :
-      (qH (qB hAB v).toOrderedNodes g).derivative.eval
-        (qm hAB u hd g data v.1) = 0 := by
+      (gapPolynomial (endpointArrayOfInterior hAB v).toOrderedNodes g).derivative.eval
+        (localGapCriticalPoint hAB u hd g data v.1) = 0 := by
     rw [← coordinateCriticalValue_eq hAB v]
     exact hcritical
   by_cases hd1 : d = 1
   · subst d
     exact eq_gapArgmax_of_derivative_eval_eq_zero_of_three_nodes
-      (qB hAB v).toOrderedNodes g hderiv
+      (endpointArrayOfInterior hAB v).toOrderedNodes g hderiv
   · exact eq_gapArgmax_of_derivative_eval_eq_zero
-      (qB hAB v).toOrderedNodes (by omega) g hgap hderiv
+      (endpointArrayOfInterior hAB v).toOrderedNodes (by omega) g hgap hderiv
 lemma hasFDerivAt_envelope_of_vertical_eq_zero
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {F : E × ℝ → ℝ} {F' : E × ℝ →L[ℝ] ℝ} {τ : E → ℝ}
@@ -3890,18 +3847,18 @@ lemma hasFDerivAt_envelope_of_vertical_eq_zero
     rw [show (v, τ' v) = (v, 0) + (0, τ' v) by ext <;> simp]
     rw [map_add, hv, add_zero]
   rw [hmaps] at hcomp
-  simpa only [Function.comp_def] using hcomp
+  simpa only [𝓁             ] using hcomp
 def localGapCriticalHeight {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) : (Fin d → ℝ) → ℝ :=
-  fun v => zJ A B v g
-    (qm hAB u hd g data v)
+  fun v => coordinateGapValue A B v g
+    (localGapCriticalPoint hAB u hd g data v)
 private lemma continuous_endpointPoint_coordinate {d : ℕ} (A B : ℝ)
     (k : Fin (d + 2)) :
-    Continuous (fun v : Fin d → ℝ => qI A B v k) := by
-  unfold qI
+    Continuous (fun v : Fin d → ℝ => endpointPoint A B v k) := by
+  unfold endpointPoint
   split
   · fun_prop
   · split
@@ -3909,139 +3866,137 @@ private lemma continuous_endpointPoint_coordinate {d : ℕ} (A B : ℝ)
     · fun_prop
 lemma eventually_localGapCriticalPoint_mem_coordinate_openGap
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) :
     ∀ᶠ v in 𝓝 u.1,
-      qI A B v (qG (n := d + 2) g) <
-          qm hAB u hd g data v ∧
-        qm hAB u hd g data v <
-          qI A B v (qF (n := d + 2) g) := by
-  have hτcont : ContinuousAt (qm hAB u hd g data) u.1 :=
+      endpointPoint A B v (gapLeftIndex (n := d + 2) g) <
+          localGapCriticalPoint hAB u hd g data v ∧
+        localGapCriticalPoint hAB u hd g data v <
+          endpointPoint A B v (gapRightIndex (n := d + 2) g) := by
+  have hτcont : ContinuousAt (localGapCriticalPoint hAB u hd g data) u.1 :=
     (contDiffAt_localGapCriticalPoint hAB u hd g data).continuousAt
   have hopen := zz0l
-    (qB hAB u).toOrderedNodes (by omega) g
+    (endpointArrayOfInterior hAB u).toOrderedNodes (by omega) g
   have hbaseLeft :
-      qI A B u.1 (qG (n := d + 2) g) <
-        qm hAB u hd g data u.1 := by
+      endpointPoint A B u.1 (gapLeftIndex (n := d + 2) g) <
+        localGapCriticalPoint hAB u hd g data u.1 := by
     rw [zz1i hAB u hd g data]
     exact hopen.1
   have hbaseRight :
-      qm hAB u hd g data u.1 <
-        qI A B u.1 (qF (n := d + 2) g) := by
+      localGapCriticalPoint hAB u hd g data u.1 <
+        endpointPoint A B u.1 (gapRightIndex (n := d + 2) g) := by
     rw [zz1i hAB u hd g data]
     exact hopen.2
   exact ((continuous_endpointPoint_coordinate A B
-      (qG (n := d + 2) g)).continuousAt.eventually_lt
+      (gapLeftIndex (n := d + 2) g)).continuousAt.eventually_lt
         hτcont hbaseLeft).and
     (hτcont.eventually_lt
       (continuous_endpointPoint_coordinate A B
-        (qF (n := d + 2) g)).continuousAt hbaseRight)
+        (gapRightIndex (n := d + 2) g)).continuousAt hbaseRight)
 lemma zz1a
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) :
-    ∀ᶠ v in 𝓝 u.1, ∀ hv : v ∈ qA d A B,
+    ∀ᶠ v in 𝓝 u.1, ∀ hv : v ∈ endpointNodeSpace d A B,
       localGapCriticalHeight hAB u hd g data v =
-        qf hAB ⟨v, hv⟩ g := by
+        coordinateGapHeight hAB ⟨v, hv⟩ g := by
   filter_upwards
       [zz2h
         hAB u hd g data,
        eventually_localGapCriticalPoint_mem_coordinate_openGap
         hAB u hd g data] with v hcritical hgap
   intro hv
-  let v' : {w : Fin d → ℝ // w ∈ qA d A B} := ⟨v, hv⟩
-  have hgap' : qm hAB u hd g data v ∈
-      openGap (qB hAB v').toOrderedNodes g := hgap
+  let v' : {w : Fin d → ℝ // w ∈ endpointNodeSpace d A B} := ⟨v, hv⟩
+  have hgap' : localGapCriticalPoint hAB u hd g data v ∈
+      openGap (endpointArrayOfInterior hAB v').toOrderedNodes g := hgap
   have harg := localGapCriticalPoint_eq_gapArgmax_of_mem_openGap
     hAB u hd g data v' hcritical hgap'
   rw [coordinateGapHeight_eq_value_at_argmax]
-  change zJ A B v g
-      (qm hAB u hd g data v) =
-    zJ A B v g (qj hAB v' g)
+  change coordinateGapValue A B v g
+      (localGapCriticalPoint hAB u hd g data v) =
+    coordinateGapValue A B v g (coordinateGapArgmax hAB v' g)
   rw [harg]
-def zR {d : ℕ} {A B : ℝ}
+def extendedCoordinateGapHeight {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) (v : Fin d → ℝ) : ℝ := by
   classical
-  exact if hv : v ∈ qA d A B then
-      qf hAB ⟨v, hv⟩ g
+  exact if hv : v ∈ endpointNodeSpace d A B then
+      coordinateGapHeight hAB ⟨v, hv⟩ g
     else localGapCriticalHeight hAB u hd g data v
 lemma hasFDerivAt_localGapCriticalHeight {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) :
     HasFDerivAt (localGapCriticalHeight hAB u hd g data)
       (data.valueDifferential.comp
         (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)) u.1 := by
   have hτdiff : DifferentiableAt ℝ
-      (qm hAB u hd g data) u.1 :=
+      (localGapCriticalPoint hAB u hd g data) u.1 :=
     (contDiffAt_localGapCriticalPoint hAB u hd g data).differentiableAt
       (by norm_num)
   have hτ := hτdiff.hasFDerivAt
-  have hvalue : HasFDerivAt (qn A B g)
+  have hvalue : HasFDerivAt (coordinateGapValueMap A B g)
       data.valueDifferential
-      (u.1, qm hAB u hd g data u.1) := by
+      (u.1, localGapCriticalPoint hAB u hd g data u.1) := by
     rw [zz1i hAB u hd g data]
     exact data.hasFDerivAt_value
   exact hasFDerivAt_envelope_of_vertical_eq_zero hvalue hτ data.value_vertical
 lemma hasFDerivAt_extendedCoordinateGapHeight {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1))
     (data : GapCoordinateDerivativesAt hAB u g) :
-    HasFDerivAt (zR hAB u hd g data)
+    HasFDerivAt (extendedCoordinateGapHeight hAB u hd g data)
       (data.valueDifferential.comp
         (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)) u.1 := by
   apply (hasFDerivAt_localGapCriticalHeight hAB u hd g data).congr_of_eventuallyEq
-  have hspace : qA d A B ∈ 𝓝 u.1 :=
+  have hspace : endpointNodeSpace d A B ∈ 𝓝 u.1 :=
     (zz17 d A B).mem_nhds u.2
   filter_upwards [hspace,
     zz1a
       hAB u hd g data] with v hv heq
-  rw [zR, dif_pos hv]
+  rw [extendedCoordinateGapHeight, dif_pos hv]
   exact (heq hv).symm
 def QuotientEvaluationMaximalMinorsNonzero {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) : Prop :=
   ∀ omitted : Fin (d + 1),
-    qU (qS nodes) omitted ≠ 0
-def qZ {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
+    deletedRowMinor (gapQuotientEvaluationMatrix nodes) omitted ≠ 0
+def coordinateLagrangeFactorValue {d : ℕ} (A B : ℝ) (u : Fin d → ℝ)
     (k i : Fin (d + 2)) (x : ℝ) : ℝ :=
-  (x - qI A B u i) *
-    (qI A B u k - qI A B u i)⁻¹
+  (x - endpointPoint A B u i) *
+    (endpointPoint A B u k - endpointPoint A B u i)⁻¹
 lemma zz0e {d : ℕ}
     (A B : ℝ) (u : Fin d → ℝ) (k : Fin (d + 2)) (x : ℝ) :
-    (qY A B u k).eval x =
-      ∏ i ∈ Finset.univ.erase k,
-        qZ A B u k i x := by
-  simp only [qY, Polynomial.eval_prod,
-    Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X,
-    Polynomial.eval_C, qZ]
+    (coordinateLagrangePolynomial A B u k).eval x =
+      ∏ i ∈ 𝒜.erase        k,
+        coordinateLagrangeFactorValue A B u k i x := by
+  simp only [coordinateLagrangePolynomial, 𝒪                , 𝒞               , 𝒣               , 𝒥             , 𝒝             , coordinateLagrangeFactorValue]
 lemma zz1k {d : ℕ} (A B : ℝ)
     (k : Fin (d + 2)) :
-    Differentiable ℝ (fun u : Fin d → ℝ => qI A B u k) := by
-  unfold qI
+    Differentiable ℝ (fun u : Fin d → ℝ => endpointPoint A B u k) := by
+  unfold endpointPoint
   split
   · fun_prop
   · split <;> fun_prop
 lemma endpointPoint_sub_ne_zero {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     {k i : Fin (d + 2)} (hki : k ≠ i) :
-    qI A B u.1 k - qI A B u.1 i ≠ 0 := by
+    endpointPoint A B u.1 k - endpointPoint A B u.1 i ≠ 0 := by
   exact sub_ne_zero.mpr
     ((endpointPoint_strictMono hAB.2.1 u.2).injective.ne hki)
 lemma differentiableAt_coordinateLagrangeFactorValue {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     {k i : Fin (d + 2)} (hki : k ≠ i) (x : ℝ) :
     DifferentiableAt ℝ (fun z : (Fin d → ℝ) × ℝ =>
-      qZ A B z.1 k i z.2) (u.1, x) := by
-  unfold qZ
+      coordinateLagrangeFactorValue A B z.1 k i z.2) (u.1, x) := by
+  unfold coordinateLagrangeFactorValue
   apply DifferentiableAt.mul
   · exact differentiableAt_snd.sub
       ((zz1k A B i).differentiableAt.comp
@@ -4054,102 +4009,98 @@ lemma differentiableAt_coordinateLagrangeFactorValue {d : ℕ} {A B : ℝ}
     · exact endpointPoint_sub_ne_zero hAB u hki
 lemma differentiableAt_coordinateLagrangePolynomial_eval {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (k : Fin (d + 2)) (x : ℝ) :
     DifferentiableAt ℝ (fun z : (Fin d → ℝ) × ℝ =>
-      (qY A B z.1 k).eval z.2) (u.1, x) := by
+      (coordinateLagrangePolynomial A B z.1 k).eval z.2) (u.1, x) := by
   simp only [zz0e]
   let fac : Fin (d + 2) → ((Fin d → ℝ) × ℝ) → ℝ :=
-    fun i z => qZ A B z.1 k i z.2
-  have hfac : ∀ i ∈ Finset.univ.erase k,
+    fun i z => coordinateLagrangeFactorValue A B z.1 k i z.2
+  have hfac : ∀ i ∈ 𝒜.erase        k,
       DifferentiableAt ℝ (fac i) (u.1, x) := by
     intro i hi
     exact differentiableAt_coordinateLagrangeFactorValue hAB u
-      (Finset.mem_erase.mp hi).1.symm x
+      (𝒢.mp             hi).1.symm x
   have hprod := HasFDerivAt.finset_prod
     (g' := fun i => fderiv ℝ (fac i) (u.1, x))
     (fun i hi => (hfac i hi).hasFDerivAt)
   exact hprod.differentiableAt
 lemma zz11 {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (x : ℝ) :
-    DifferentiableAt ℝ (qn A B g) (u.1, x) := by
-  rw [show qn A B g = fun z =>
-      ∑ k : Fin (d + 2), qL g k *
-        (qY A B z.1 k).eval z.2 by
+    DifferentiableAt ℝ (coordinateGapValueMap A B g) (u.1, x) := by
+  rw [show coordinateGapValueMap A B g = fun z =>
+      ∑ k : Fin (d + 2), gapCoefficient g k *
+        (coordinateLagrangePolynomial A B z.1 k).eval z.2 by
     funext z
-    simp only [qn, zJ,
-      qg, Polynomial.eval_finset_sum,
-      Polynomial.eval_mul, Polynomial.eval_C]]
-  have hsum := DifferentiableAt.sum (u := Finset.univ)
-    (A := fun k (z : (Fin d → ℝ) × ℝ) => qL g k *
-      (qY A B z.1 k).eval z.2)
-    (fun k _ => (differentiableAt_const (c := qL g k)).mul
+    simp only [coordinateGapValueMap, coordinateGapValue,
+      coordinateGapPolynomial, 𝒤                      , 𝒞               , 𝒝             ]]
+  have hsum := DifferentiableAt.sum (u := 𝒜       )
+    (A := fun k (z : (Fin d → ℝ) × ℝ) => gapCoefficient g k *
+      (coordinateLagrangePolynomial A B z.1 k).eval z.2)
+    (fun k _ => (differentiableAt_const (c := gapCoefficient g k)).mul
       (differentiableAt_coordinateLagrangePolynomial_eval hAB u k x))
   convert hsum using 1
   all_goals try rfl
   funext z
   simp
-def zU {d : ℕ} (A B : ℝ)
+def coordinateLagrangeCriticalFormula {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (k : Fin (d + 2)) (x : ℝ) : ℝ :=
-  ∑ i ∈ Finset.univ.erase k,
-    (∏ m ∈ (Finset.univ.erase k).erase i,
-      qZ A B u k m x) *
-      (qI A B u k - qI A B u i)⁻¹
+  ∑ i ∈ 𝒜.erase        k,
+    (∏ m ∈ (𝒜.erase        k).erase i,
+      coordinateLagrangeFactorValue A B u k m x) *
+      (endpointPoint A B u k - endpointPoint A B u i)⁻¹
 lemma hasDerivAt_coordinateLagrangeFactorValue_evaluation {d : ℕ}
     {A B : ℝ} {u : Fin d → ℝ} {k i : Fin (d + 2)} {x : ℝ} :
-    HasDerivAt (fun y => qZ A B u k i y)
-      (qI A B u k - qI A B u i)⁻¹ x := by
-  unfold qZ
+    HasDerivAt (fun y => coordinateLagrangeFactorValue A B u k i y)
+      (endpointPoint A B u k - endpointPoint A B u i)⁻¹ x := by
+  unfold coordinateLagrangeFactorValue
   convert ((hasDerivAt_id x).sub_const
-    (qI A B u i)).mul_const
-      (qI A B u k - qI A B u i)⁻¹ using 1
+    (endpointPoint A B u i)).mul_const
+      (endpointPoint A B u k - endpointPoint A B u i)⁻¹ using 1
   all_goals try rfl
   all_goals first | ring | (funext y; simp only [id]; ring)
 lemma coordinateLagrangeCriticalFormula_eq {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (k : Fin (d + 2)) (x : ℝ) :
-    (qY A B u k).derivative.eval x =
-      zU A B u k x := by
-  have hp := (qY A B u k).hasDerivAt x
+    (coordinateLagrangePolynomial A B u k).derivative.eval x =
+      coordinateLagrangeCriticalFormula A B u k x := by
+  have hp := (coordinateLagrangePolynomial A B u k).hasDerivAt x
   have hprod := HasDerivAt.finset_prod (x := x)
-    (u := Finset.univ.erase k)
-    (f := fun i y => qZ A B u k i y)
-    (f' := fun i => (qI A B u k - qI A B u i)⁻¹)
+    (u := 𝒜.erase        k)
+    (f := fun i y => coordinateLagrangeFactorValue A B u k i y)
+    (f' := fun i => (endpointPoint A B u k - endpointPoint A B u i)⁻¹)
     (fun _i _ => hasDerivAt_coordinateLagrangeFactorValue_evaluation)
   have hprod' : HasDerivAt
-      (fun y => ∏ i ∈ Finset.univ.erase k,
-        qZ A B u k i y)
-      (zU A B u k x) x := by
+      (fun y => ∏ i ∈ 𝒜.erase        k,
+        coordinateLagrangeFactorValue A B u k i y)
+      (coordinateLagrangeCriticalFormula A B u k x) x := by
     convert hprod using 1
     all_goals try rfl
     funext y
     simp
   have heqfun :
-      (fun y => (qY A B u k).eval y) =
-        fun y => ∏ i ∈ Finset.univ.erase k,
-          qZ A B u k i y := by
+      (fun y => (coordinateLagrangePolynomial A B u k).eval y) =
+        fun y => ∏ i ∈ 𝒜.erase        k,
+          coordinateLagrangeFactorValue A B u k i y := by
     funext y
     exact zz0e A B u k y
   rw [heqfun] at hp
   exact hp.unique hprod'
 def coordinateGapCriticalFormula {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (g : Fin (d + 1)) (x : ℝ) : ℝ :=
-  ∑ k : Fin (d + 2), qL g k *
-    zU A B u k x
+  ∑ k : Fin (d + 2), gapCoefficient g k *
+    coordinateLagrangeCriticalFormula A B u k x
 lemma coordinateGapCriticalFormula_eq {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (g : Fin (d + 1)) (x : ℝ) :
-    qs A B u g x =
+    coordinateCriticalValue A B u g x =
       coordinateGapCriticalFormula A B u g x := by
-  simp only [qs, qg,
-    Polynomial.derivative_sum, Polynomial.derivative_mul,
-    Polynomial.derivative_C, zero_mul, zero_add,
-    Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_C,
+  simp only [coordinateCriticalValue, coordinateGapPolynomial, 𝓨                     , 𝒩                     , 𝒭                   , zero_mul, zero_add, 𝒤                      , 𝒞               , 𝒝             ,
     coordinateGapCriticalFormula, coordinateLagrangeCriticalFormula_eq]
 lemma zz0x {d : ℕ} (n : WithTop ℕ∞)
     (A B : ℝ) (k : Fin (d + 2)) :
-    ContDiff ℝ n (fun u : Fin d → ℝ => qI A B u k) := by
-  unfold qI
+    ContDiff ℝ n (fun u : Fin d → ℝ => endpointPoint A B u k) := by
+  unfold endpointPoint
   split
   · fun_prop
   · split <;> fun_prop
@@ -4159,10 +4110,10 @@ private lemma contDiffAt_finset_prod_scalar {E ι : Type*}
     (hf : ∀ i ∈ s, ContDiffAt ℝ n (f i) z) :
     ContDiffAt ℝ n (fun w => ∏ i ∈ s, f i w) z := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝒹                with
   | empty => simpa using (contDiffAt_const (x := z) (c := (1 : ℝ)))
   | @insert a s ha ih =>
-      simp only [Finset.prod_insert ha]
+      simp only [𝒺               ha]
       exact (hf a (by simp)).mul (ih (fun i hi => hf i (by simp [hi])))
 private lemma contDiffAt_finset_sum_scalar {E ι : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] (n : WithTop ℕ∞)
@@ -4170,18 +4121,18 @@ private lemma contDiffAt_finset_sum_scalar {E ι : Type*}
     (hf : ∀ i ∈ s, ContDiffAt ℝ n (f i) z) :
     ContDiffAt ℝ n (fun w => ∑ i ∈ s, f i w) z := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝒹                with
   | empty => simpa using (contDiffAt_const (x := z) (c := (0 : ℝ)))
   | @insert a s ha ih =>
-      simp only [Finset.sum_insert ha]
+      simp only [𝔒              ha]
       exact (hf a (by simp)).add (ih (fun i hi => hf i (by simp [hi])))
 lemma contDiffAt_coordinateLagrangeFactorValue {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     {k i : Fin (d + 2)} (hki : k ≠ i) (x : ℝ) (n : WithTop ℕ∞) :
     ContDiffAt ℝ n (fun z : (Fin d → ℝ) × ℝ =>
-      qZ A B z.1 k i z.2) (u.1, x) := by
-  unfold qZ
+      coordinateLagrangeFactorValue A B z.1 k i z.2) (u.1, x) := by
+  unfold coordinateLagrangeFactorValue
   apply ContDiffAt.mul
   · exact contDiffAt_snd.sub
       ((zz0x n A B i).contDiffAt.comp
@@ -4194,18 +4145,18 @@ lemma contDiffAt_coordinateLagrangeFactorValue {d : ℕ} {A B : ℝ}
     · exact endpointPoint_sub_ne_zero hAB u hki
 lemma contDiffAt_coordinateLagrangeCriticalFormula {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (k : Fin (d + 2)) (x : ℝ) (n : WithTop ℕ∞) :
     ContDiffAt ℝ n (fun z : (Fin d → ℝ) × ℝ =>
-      zU A B z.1 k z.2) (u.1, x) := by
-  unfold zU
+      coordinateLagrangeCriticalFormula A B z.1 k z.2) (u.1, x) := by
+  unfold coordinateLagrangeCriticalFormula
   apply contDiffAt_finset_sum_scalar
   intro i hi
   apply ContDiffAt.mul
   · apply contDiffAt_finset_prod_scalar
     intro m hm
     exact contDiffAt_coordinateLagrangeFactorValue hAB u (by
-      have hm' := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hm)).1
+      have hm' := (𝒢.mp             (𝓔                    hm)).1
       exact hm'.symm) x n
   · apply ContDiffAt.inv
     · exact ((zz0x n A B k).contDiffAt.comp
@@ -4213,15 +4164,15 @@ lemma contDiffAt_coordinateLagrangeCriticalFormula {d : ℕ} {A B : ℝ}
         ((zz0x n A B i).contDiffAt.comp
           (u.1, x) contDiffAt_fst)
     · exact endpointPoint_sub_ne_zero hAB u
-        (Finset.mem_erase.mp hi).1.symm
+        (𝒢.mp             hi).1.symm
 lemma contDiffAt_coordinateCriticalMap {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (x : ℝ) (n : WithTop ℕ∞) :
-    ContDiffAt ℝ n (zP A B g) (u.1, x) := by
-  rw [show zP A B g = fun z =>
-      ∑ k : Fin (d + 2), qL g k *
-        zU A B z.1 k z.2 by
+    ContDiffAt ℝ n (coordinateCriticalMap A B g) (u.1, x) := by
+  rw [show coordinateCriticalMap A B g = fun z =>
+      ∑ k : Fin (d + 2), gapCoefficient g k *
+        coordinateLagrangeCriticalFormula A B z.1 k z.2 by
     funext z
     exact coordinateGapCriticalFormula_eq A B z.1 g z.2]
   apply contDiffAt_finset_sum_scalar
@@ -4244,66 +4195,66 @@ private lemma fderiv_comp_inr_eq_of_hasDeriv {E : Type*}
   exact hcomp.unique hx
 lemma coordinateGapValueMap_fderiv_vertical {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (x : ℝ) :
-    (fderiv ℝ (qn A B g) (u.1, x)).comp
+    (fderiv ℝ (coordinateGapValueMap A B g) (u.1, x)).comp
         (ContinuousLinearMap.inr ℝ (Fin d → ℝ) ℝ) =
       ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ)
-        (qs A B u.1 g x) := by
+        (coordinateCriticalValue A B u.1 g x) := by
   apply fderiv_comp_inr_eq_of_hasDeriv
     (zz11 hAB u g x)
-  change HasDerivAt (fun y => zJ A B u.1 g y)
-    (qs A B u.1 g x) x
-  simpa only [zJ, qs] using
-    (qg A B u.1 g).hasDerivAt x
+  change HasDerivAt (fun y => coordinateGapValue A B u.1 g y)
+    (coordinateCriticalValue A B u.1 g x) x
+  simpa only [coordinateGapValue, coordinateCriticalValue] using
+    (coordinateGapPolynomial A B u.1 g).hasDerivAt x
 lemma coordinateCriticalMap_fderiv_vertical {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (x : ℝ) :
-    (fderiv ℝ (zP A B g) (u.1, x)).comp
+    (fderiv ℝ (coordinateCriticalMap A B g) (u.1, x)).comp
         (ContinuousLinearMap.inr ℝ (Fin d → ℝ) ℝ) =
       ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ)
-        ((qg A B u.1 g).derivative.derivative.eval x) := by
+        ((coordinateGapPolynomial A B u.1 g).derivative.derivative.eval x) := by
   apply fderiv_comp_inr_eq_of_hasDeriv
     ((contDiffAt_coordinateCriticalMap hAB u g x 1).differentiableAt
       (by norm_num))
-  change HasDerivAt (fun y => qs A B u.1 g y)
-    ((qg A B u.1 g).derivative.derivative.eval x) x
-  simpa only [qs] using
-    (qg A B u.1 g).derivative.hasDerivAt x
-def zE {d : ℕ} (j : Fin d) : Fin d → ℝ := Pi.single j 1
-def qd {d : ℕ} (u : Fin d → ℝ) (j : Fin d) (s : ℝ) :
+  change HasDerivAt (fun y => coordinateCriticalValue A B u.1 g y)
+    ((coordinateGapPolynomial A B u.1 g).derivative.derivative.eval x) x
+  simpa only [coordinateCriticalValue] using
+    (coordinateGapPolynomial A B u.1 g).derivative.hasDerivAt x
+def coordinateDirection {d : ℕ} (j : Fin d) : Fin d → ℝ := Pi.single j 1
+def coordinateShift {d : ℕ} (u : Fin d → ℝ) (j : Fin d) (s : ℝ) :
     Fin d → ℝ :=
-  u + s • zE j
+  u + s • coordinateDirection j
 @[simp]
 lemma coordinateShift_zero {d : ℕ} (u : Fin d → ℝ) (j : Fin d) :
-    qd u j 0 = u := by
+    coordinateShift u j 0 = u := by
   ext i
-  simp [qd]
+  simp [coordinateShift]
 lemma coordinateShift_apply_self {d : ℕ} (u : Fin d → ℝ)
     (j : Fin d) (s : ℝ) :
-    qd u j s j = u j + s := by
-  simp [qd, zE]
+    coordinateShift u j s j = u j + s := by
+  simp [coordinateShift, coordinateDirection]
 lemma coordinateShift_apply_of_ne {d : ℕ} (u : Fin d → ℝ)
     {j i : Fin d} (hij : i ≠ j) (s : ℝ) :
-    qd u j s i = u i := by
-  simp [qd, zE, hij]
-def qM {d : ℕ} (j : Fin d) (k : Fin (d + 2)) : ℝ :=
-  if k = qJ j then 1 else 0
+    coordinateShift u j s i = u i := by
+  simp [coordinateShift, coordinateDirection, hij]
+def coordinateNodeVelocity {d : ℕ} (j : Fin d) (k : Fin (d + 2)) : ℝ :=
+  if k = interiorNodeIndex j then 1 else 0
 lemma zz1f {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (j : Fin d) (k : Fin (d + 2)) :
-    HasDerivAt (fun s => qI A B (qd u j s) k)
-      (qM j k) 0 := by
+    HasDerivAt (fun s => endpointPoint A B (coordinateShift u j s) k)
+      (coordinateNodeVelocity j k) 0 := by
   rcases zz20 k with rfl | rfl | ⟨i, rfl⟩
   · simp only [endpointPoint_left]
-    have hne : endpointLeftIndex d ≠ qJ j :=
+    have hne : endpointLeftIndex d ≠ interiorNodeIndex j :=
       (endpointLeftIndex_lt_interior j).ne
-    simpa [qM, hne] using
+    simpa [coordinateNodeVelocity, hne] using
       (hasDerivAt_const (x := (0 : ℝ)) (c := A))
   · simp only [endpointPoint_right]
-    have hne : endpointRightIndex d ≠ qJ j :=
+    have hne : endpointRightIndex d ≠ interiorNodeIndex j :=
       (interior_lt_endpointRightIndex j).ne'
-    simpa [qM, hne] using
+    simpa [coordinateNodeVelocity, hne] using
       (hasDerivAt_const (x := (0 : ℝ)) (c := B))
   · simp only [endpointPoint_interior]
     by_cases hij : i = j
@@ -4312,104 +4263,101 @@ lemma zz1f {d : ℕ} (A B : ℝ)
       convert (hasDerivAt_const (x := (0 : ℝ)) (c := u j)).add
         (hasDerivAt_id 0) using 1
       all_goals try rfl
-      simp [qM]
-    · have hfun : (fun s => qd u j s i) = fun _ => u i := by
+      simp [coordinateNodeVelocity]
+    · have hfun : (fun s => coordinateShift u j s i) = fun _ => u i := by
         funext s
         exact coordinateShift_apply_of_ne u hij s
-      have hnode : qJ i ≠ qJ j :=
-        zo.injective.ne hij
+      have hnode : interiorNodeIndex i ≠ interiorNodeIndex j :=
+        interiorNodeIndex_strictMono.injective.ne hij
       rw [hfun]
-      simpa [qM, hnode] using
+      simpa [coordinateNodeVelocity, hnode] using
         (hasDerivAt_const (x := (0 : ℝ)) (c := u i))
 lemma hasFDerivAt_coordinateShift {d : ℕ} (u : Fin d → ℝ) (j : Fin d) :
-    HasFDerivAt (qd u j)
+    HasFDerivAt (coordinateShift u j)
       (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ)
-        (zE j)) 0 := by
+        (coordinateDirection j)) 0 := by
   let L : ℝ →L[ℝ] (Fin d → ℝ) :=
     ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ)
-      (zE j)
+      (coordinateDirection j)
   have h := (hasFDerivAt_const (x := (0 : ℝ)) (c := u)).add L.hasFDerivAt
-  simpa [qd, L, smul_eq_mul, mul_comm] using h
-def zI {d : ℕ} (A B : ℝ)
+  simpa [coordinateShift, L, smul_eq_mul, mul_comm] using h
+def coordinateLagrangeFactorPolynomial {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (k i : Fin (d + 2)) : ℝ[X] :=
-  (X - C (qI A B u i)) *
-    C (qI A B u k - qI A B u i)⁻¹
-def zC {d : ℕ} (A B : ℝ)
+  (X - C (endpointPoint A B u i)) *
+    C (endpointPoint A B u k - endpointPoint A B u i)⁻¹
+def coordinateLagrangeFactorPartialPolynomial {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (j : Fin d) (k i : Fin (d + 2)) : ℝ[X] :=
-  (C (-(qM j i) *
-        (qI A B u k - qI A B u i)) -
-      (X - C (qI A B u i)) *
-        C (qM j k - qM j i)) *
-    C (((qI A B u k - qI A B u i) ^ 2)⁻¹)
+  (C (-(coordinateNodeVelocity j i) *
+        (endpointPoint A B u k - endpointPoint A B u i)) -
+      (X - C (endpointPoint A B u i)) *
+        C (coordinateNodeVelocity j k - coordinateNodeVelocity j i)) *
+    C (((endpointPoint A B u k - endpointPoint A B u i) ^ 2)⁻¹)
 lemma coordinateLagrangeFactorPolynomial_eval {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (k i : Fin (d + 2)) (x : ℝ) :
-    (zI A B u k i).eval x =
-      qZ A B u k i x := by
-  simp [zI,
-    qZ]
+    (coordinateLagrangeFactorPolynomial A B u k i).eval x =
+      coordinateLagrangeFactorValue A B u k i x := by
+  simp [coordinateLagrangeFactorPolynomial,
+    coordinateLagrangeFactorValue]
 lemma hasDerivAt_coordinateLagrangeFactor_coordinateShift {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (j : Fin d) {k i : Fin (d + 2)} (hki : k ≠ i) (x : ℝ) :
-    HasDerivAt (fun s => qZ A B
-      (qd u.1 j s) k i x)
-      ((zC A B u.1 j k i).eval x) 0 := by
+    HasDerivAt (fun s => coordinateLagrangeFactorValue A B
+      (coordinateShift u.1 j s) k i x)
+      ((coordinateLagrangeFactorPartialPolynomial A B u.1 j k i).eval x) 0 := by
   have hti := zz1f A B u.1 j i
   have htk := zz1f A B u.1 j k
   have hnum : HasDerivAt
-      (fun s => x - qI A B (qd u.1 j s) i)
-      (-(qM j i)) 0 := by
+      (fun s => x - endpointPoint A B (coordinateShift u.1 j s) i)
+      (-(coordinateNodeVelocity j i)) 0 := by
     convert (hasDerivAt_const (x := (0 : ℝ)) (c := x)).sub hti using 1
     all_goals try rfl
-    all_goals simp [qM]
+    all_goals simp [coordinateNodeVelocity]
   have hden : HasDerivAt
-      (fun s => qI A B (qd u.1 j s) k -
-        qI A B (qd u.1 j s) i)
-      (qM j k - qM j i) 0 := by
+      (fun s => endpointPoint A B (coordinateShift u.1 j s) k -
+        endpointPoint A B (coordinateShift u.1 j s) i)
+      (coordinateNodeVelocity j k - coordinateNodeVelocity j i) 0 := by
     exact htk.sub hti
   have hne := endpointPoint_sub_ne_zero hAB u hki
   have hquot := hnum.div hden (by simpa using hne)
   convert hquot using 1
   all_goals try rfl
-  simp only [zC,
-    Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C,
-    Polynomial.eval_X, coordinateShift_zero]
+  simp only [coordinateLagrangeFactorPartialPolynomial, 𝒞               , 𝒣               , 𝒝             , 𝒥             , coordinateShift_zero]
   field_simp [hne]
-def zG {d : ℕ} (A B : ℝ)
+def coordinateLagrangePartialPolynomial {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (j : Fin d) (k : Fin (d + 2)) : ℝ[X] :=
-  ∑ i ∈ Finset.univ.erase k,
-    zC A B u j k i *
-      ∏ m ∈ (Finset.univ.erase k).erase i,
-        zI A B u k m
-def qu {d : ℕ} (A B : ℝ)
+  ∑ i ∈ 𝒜.erase        k,
+    coordinateLagrangeFactorPartialPolynomial A B u j k i *
+      ∏ m ∈ (𝒜.erase        k).erase i,
+        coordinateLagrangeFactorPolynomial A B u k m
+def coordinateGapPartialPolynomial {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (g : Fin (d + 1)) (j : Fin d) : ℝ[X] :=
-  ∑ k : Fin (d + 2), C (qL g k) *
-    zG A B u j k
+  ∑ k : Fin (d + 2), C (gapCoefficient g k) *
+    coordinateLagrangePartialPolynomial A B u j k
 lemma hasDerivAt_coordinateLagrange_coordinateShift {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (j : Fin d) (k : Fin (d + 2)) (x : ℝ) :
     HasDerivAt (fun s =>
-      (qY A B (qd u.1 j s) k).eval x)
-      ((zG A B u.1 j k).eval x) 0 := by
+      (coordinateLagrangePolynomial A B (coordinateShift u.1 j s) k).eval x)
+      ((coordinateLagrangePartialPolynomial A B u.1 j k).eval x) 0 := by
   let fac : Fin (d + 2) → ℝ → ℝ := fun i s =>
-    qZ A B (qd u.1 j s) k i x
+    coordinateLagrangeFactorValue A B (coordinateShift u.1 j s) k i x
   have hprod := HasDerivAt.finset_prod (x := (0 : ℝ))
-    (u := Finset.univ.erase k) (f := fac)
+    (u := 𝒜.erase        k) (f := fac)
     (f' := fun i =>
-      (zC A B u.1 j k i).eval x)
+      (coordinateLagrangeFactorPartialPolynomial A B u.1 j k i).eval x)
     (fun i hi => hasDerivAt_coordinateLagrangeFactor_coordinateShift
-      hAB u j (Finset.mem_erase.mp hi).1.symm x)
+      hAB u j (𝒢.mp             hi).1.symm x)
   convert hprod using 1
   all_goals try rfl
   · funext s
     rw [zz0e]
     simp [fac]
-  · simp only [zG,
-      Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_prod,
+  · simp only [coordinateLagrangePartialPolynomial, 𝒤                      , 𝒞               , 𝒪                ,
       fac, coordinateLagrangeFactorPolynomial_eval, smul_eq_mul,
       coordinateShift_zero]
-    apply Finset.sum_congr rfl
+    apply 𝒬             rfl
     intro i _
     ring
 private lemma hasDerivAt_finset_sum_scalar {ι : Type*} {s : Finset ι}
@@ -4417,39 +4365,37 @@ private lemma hasDerivAt_finset_sum_scalar {ι : Type*} {s : Finset ι}
     (hf : ∀ i ∈ s, HasDerivAt (f i) (f' i) x) :
     HasDerivAt (fun y => ∑ i ∈ s, f i y) (∑ i ∈ s, f' i) x := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝒹                with
   | empty => simpa using hasDerivAt_const (x := x) (c := (0 : ℝ))
   | @insert a s ha ih =>
-      simp only [Finset.sum_insert ha]
+      simp only [𝔒              ha]
       convert (hf a (by simp)).add (ih (fun i hi => hf i (by simp [hi]))) using 1
       all_goals try rfl
 lemma hasDerivAt_coordinateGapValue_coordinateShift {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (j : Fin d) (x : ℝ) :
-    HasDerivAt (fun s => zJ A B
-      (qd u.1 j s) g x)
-      ((qu A B u.1 g j).eval x) 0 := by
-  rw [show (fun s => zJ A B
-      (qd u.1 j s) g x) =
-      fun s => ∑ k : Fin (d + 2), qL g k *
-        (qY A B
-          (qd u.1 j s) k).eval x by
+    HasDerivAt (fun s => coordinateGapValue A B
+      (coordinateShift u.1 j s) g x)
+      ((coordinateGapPartialPolynomial A B u.1 g j).eval x) 0 := by
+  rw [show (fun s => coordinateGapValue A B
+      (coordinateShift u.1 j s) g x) =
+      fun s => ∑ k : Fin (d + 2), gapCoefficient g k *
+        (coordinateLagrangePolynomial A B
+          (coordinateShift u.1 j s) k).eval x by
     funext s
-    simp only [zJ, qg,
-      Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_C]]
-  have hsum := hasDerivAt_finset_sum_scalar (s := Finset.univ)
-    (f := fun k s => qL g k *
-      (qY A B
-        (qd u.1 j s) k).eval x)
-    (f' := fun k => qL g k *
-      (zG A B u.1 j k).eval x)
+    simp only [coordinateGapValue, coordinateGapPolynomial, 𝒤                      , 𝒞               , 𝒝             ]]
+  have hsum := hasDerivAt_finset_sum_scalar (s := 𝒜       )
+    (f := fun k s => gapCoefficient g k *
+      (coordinateLagrangePolynomial A B
+        (coordinateShift u.1 j s) k).eval x)
+    (f' := fun k => gapCoefficient g k *
+      (coordinateLagrangePartialPolynomial A B u.1 j k).eval x)
     (fun k _ => (hasDerivAt_coordinateLagrange_coordinateShift
-      hAB u j k x).const_mul (qL g k))
+      hAB u j k x).const_mul (gapCoefficient g k))
   convert hsum using 1
   all_goals try rfl
-  simp only [qu,
-    Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_C]
+  simp only [coordinateGapPartialPolynomial, 𝒤                      , 𝒞               , 𝒝             ]
 private lemma fderiv_apply_inl_direction_eq_of_hasDeriv {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : E × ℝ → ℝ} {u v : E} {x c : ℝ}
@@ -4467,173 +4413,170 @@ private lemma fderiv_apply_inl_direction_eq_of_hasDeriv {E : Type*}
     simpa using hf.hasFDerivAt
   have hcomp := hfbase.comp 0 hcurve
   have hvalue := hcomp.unique (by
-    simpa only [Function.comp_def] using hx.hasFDerivAt)
+    simpa only [𝓁             ] using hx.hasFDerivAt)
   have happly := congrArg (fun L : ℝ →L[ℝ] ℝ => L 1) hvalue
   simpa using happly
 lemma zz1u {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (j : Fin d) (x : ℝ) :
-    fderiv ℝ (qn A B g) (u.1, x)
-        (zE j, 0) =
-      (qu A B u.1 g j).eval x := by
+    fderiv ℝ (coordinateGapValueMap A B g) (u.1, x)
+        (coordinateDirection j, 0) =
+      (coordinateGapPartialPolynomial A B u.1 g j).eval x := by
   apply fderiv_apply_inl_direction_eq_of_hasDeriv
     (zz11 hAB u g x)
   · exact hasFDerivAt_coordinateShift u.1 j
-  · simpa only [qn, qd] using
+  · simpa only [coordinateGapValueMap, coordinateShift] using
       hasDerivAt_coordinateGapValue_coordinateShift hAB u g j x
 lemma eventually_coordinateShift_mem_endpointNodeSpace {d : ℕ}
     {A B : ℝ}
-    (u : {v : Fin d → ℝ // v ∈ qA d A B}) (j : Fin d) :
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B}) (j : Fin d) :
     ∀ᶠ s in 𝓝 (0 : ℝ),
-      qd u.1 j s ∈ qA d A B := by
-  have hmem : qA d A B ∈ 𝓝 (qd u.1 j 0) := by
+      coordinateShift u.1 j s ∈ endpointNodeSpace d A B := by
+  have hmem : endpointNodeSpace d A B ∈ 𝓝 (coordinateShift u.1 j 0) := by
     simpa using (zz17 d A B).mem_nhds u.2
   exact (hasFDerivAt_coordinateShift u.1 j).continuousAt.eventually hmem
 lemma eventually_coordinateGapValue_shift_at_node {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (j : Fin d) (k : Fin (d + 2)) :
     ∀ᶠ s in 𝓝 (0 : ℝ),
-      zJ A B (qd u.1 j s) g
-        (qI A B (qd u.1 j s) k) =
-          qL g k := by
+      coordinateGapValue A B (coordinateShift u.1 j s) g
+        (endpointPoint A B (coordinateShift u.1 j s) k) =
+          gapCoefficient g k := by
   filter_upwards [eventually_coordinateShift_mem_endpointNodeSpace u j] with s hs
-  let v : {w : Fin d → ℝ // w ∈ qA d A B} :=
-    ⟨qd u.1 j s, hs⟩
+  let v : {w : Fin d → ℝ // w ∈ endpointNodeSpace d A B} :=
+    ⟨coordinateShift u.1 j s, hs⟩
   rw [coordinateGapValue_eq hAB v]
   exact zz0o
-    (qB hAB v).toOrderedNodes g k
+    (endpointArrayOfInterior hAB v).toOrderedNodes g k
 lemma coordinateGapPartialPolynomial_eval_node {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (j : Fin d) (k : Fin (d + 2)) :
-    (qu A B u.1 g j).eval
-        (qI A B u.1 k) =
-      -(qM j k) *
-        (qg A B u.1 g).derivative.eval
-          (qI A B u.1 k) := by
-  let t : ℝ := qI A B u.1 k
-  let L := fderiv ℝ (qn A B g) (u.1, t)
+    (coordinateGapPartialPolynomial A B u.1 g j).eval
+        (endpointPoint A B u.1 k) =
+      -(coordinateNodeVelocity j k) *
+        (coordinateGapPolynomial A B u.1 g).derivative.eval
+          (endpointPoint A B u.1 k) := by
+  let t : ℝ := endpointPoint A B u.1 k
+  let L := fderiv ℝ (coordinateGapValueMap A B g) (u.1, t)
   have hdiff := zz11 hAB u g t
   have hpoint := zz1f A B u.1 j k
   have hcurve : HasFDerivAt
-      (fun s : ℝ => (qd u.1 j s,
-        qI A B (qd u.1 j s) k))
+      (fun s : ℝ => (coordinateShift u.1 j s,
+        endpointPoint A B (coordinateShift u.1 j s) k))
       ((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ)
-          (zE j)).prod
+          (coordinateDirection j)).prod
         (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ)
-          (qM j k))) 0 :=
+          (coordinateNodeVelocity j k))) 0 :=
     (hasFDerivAt_coordinateShift u.1 j).prodMk hpoint.hasFDerivAt
-  have hbase : (qd u.1 j 0,
-      qI A B (qd u.1 j 0) k) = (u.1, t) := by
+  have hbase : (coordinateShift u.1 j 0,
+      endpointPoint A B (coordinateShift u.1 j 0) k) = (u.1, t) := by
     simp [t]
-  have hFbase : HasFDerivAt (qn A B g) L
-      (qd u.1 j 0,
-        qI A B (qd u.1 j 0) k) := by
+  have hFbase : HasFDerivAt (coordinateGapValueMap A B g) L
+      (coordinateShift u.1 j 0,
+        endpointPoint A B (coordinateShift u.1 j 0) k) := by
     rw [hbase]
     exact hdiff.hasFDerivAt
   have hcomp := hFbase.comp 0 hcurve
   have hevent :
-      (fun s => qn A B g
-        (qd u.1 j s,
-          qI A B (qd u.1 j s) k)) =ᶠ[𝓝 0]
-      (fun _ => qL g k) := by
+      (fun s => coordinateGapValueMap A B g
+        (coordinateShift u.1 j s,
+          endpointPoint A B (coordinateShift u.1 j s) k)) =ᶠ[𝓝 0]
+      (fun _ => gapCoefficient g k) := by
     exact eventually_coordinateGapValue_shift_at_node hAB u g j k
   have hzero : HasFDerivAt
-      (fun s => qn A B g
-        (qd u.1 j s,
-          qI A B (qd u.1 j s) k))
+      (fun s => coordinateGapValueMap A B g
+        (coordinateShift u.1 j s,
+          endpointPoint A B (coordinateShift u.1 j s) k))
       (0 : ℝ →L[ℝ] ℝ) 0 := by
     exact (hasFDerivAt_const (x := (0 : ℝ))
-      (c := qL g k)).congr_of_eventuallyEq hevent
+      (c := gapCoefficient g k)).congr_of_eventuallyEq hevent
   have hmaps := hcomp.unique hzero
   have happly := congrArg (fun M : ℝ →L[ℝ] ℝ => M 1) hmaps
   have hhorizontal := zz1u
     hAB u g j t
   have hverticalMap := coordinateGapValueMap_fderiv_vertical hAB u g t
   have hvertical := congrArg (fun M : ℝ →L[ℝ] ℝ =>
-    M (qM j k)) hverticalMap
-  change L (zE j, 0) =
-      (qu A B u.1 g j).eval t at hhorizontal
-  change L (0, qM j k) =
-      qM j k *
-        qs A B u.1 g t at hvertical
-  have hsplit : L (zE j, qM j k) =
-      L (zE j, 0) +
-        L (0, qM j k) := by
+    M (coordinateNodeVelocity j k)) hverticalMap
+  change L (coordinateDirection j, 0) =
+      (coordinateGapPartialPolynomial A B u.1 g j).eval t at hhorizontal
+  change L (0, coordinateNodeVelocity j k) =
+      coordinateNodeVelocity j k *
+        coordinateCriticalValue A B u.1 g t at hvertical
+  have hsplit : L (coordinateDirection j, coordinateNodeVelocity j k) =
+      L (coordinateDirection j, 0) +
+        L (0, coordinateNodeVelocity j k) := by
     calc
-      L (zE j, qM j k) =
-          L ((zE j, 0) +
-            (0, qM j k)) := by congr <;> simp
+      L (coordinateDirection j, coordinateNodeVelocity j k) =
+          L ((coordinateDirection j, 0) +
+            (0, coordinateNodeVelocity j k)) := by congr <;> simp
       _ = _ := map_add L _ _
-  have happly' : L (zE j, qM j k) = 0 := by
+  have happly' : L (coordinateDirection j, coordinateNodeVelocity j k) = 0 := by
     simpa using happly
   rw [hsplit, hhorizontal, hvertical] at happly'
-  rw [qs] at happly'
-  change (qu A B u.1 g j).eval t =
-    -(qM j k) *
-      (qg A B u.1 g).derivative.eval t
+  rw [coordinateCriticalValue] at happly'
+  change (coordinateGapPartialPolynomial A B u.1 g j).eval t =
+    -(coordinateNodeVelocity j k) *
+      (coordinateGapPolynomial A B u.1 g).derivative.eval t
   linarith
 lemma degree_coordinateLagrangeFactorPolynomial_le_one {d : ℕ}
     (A B : ℝ) (u : Fin d → ℝ) (k i : Fin (d + 2)) :
-    (zI A B u k i).degree ≤ 1 := by
-  unfold zI
-  have hc : (C (qI A B u k - qI A B u i)⁻¹ :
+    (coordinateLagrangeFactorPolynomial A B u k i).degree ≤ 1 := by
+  unfold coordinateLagrangeFactorPolynomial
+  have hc : (C (endpointPoint A B u k - endpointPoint A B u i)⁻¹ :
       ℝ[X]).degree ≤ 0 := degree_C_le
   exact (degree_mul_le _ _).trans <| by
     simpa using add_le_add
-      (degree_X_sub_C_le (R := ℝ) (qI A B u i)) hc
+      (degree_X_sub_C_le (R := ℝ) (endpointPoint A B u i)) hc
 lemma degree_coordinateLagrangeFactorPartialPolynomial_le_one {d : ℕ}
     (A B : ℝ) (u : Fin d → ℝ) (j : Fin d)
     (k i : Fin (d + 2)) :
-    (zC A B u j k i).degree ≤ 1 := by
-  unfold zC
+    (coordinateLagrangeFactorPartialPolynomial A B u j k i).degree ≤ 1 := by
+  unfold coordinateLagrangeFactorPartialPolynomial
   apply (degree_mul_le _ _).trans
-  have hcvel : (C (qM j k -
-      qM j i) : ℝ[X]).degree ≤ 0 := degree_C_le
-  have hmul : ((X - C (qI A B u i)) *
-      C (qM j k - qM j i)).degree ≤ 1 :=
+  have hcvel : (C (coordinateNodeVelocity j k -
+      coordinateNodeVelocity j i) : ℝ[X]).degree ≤ 0 := degree_C_le
+  have hmul : ((X - C (endpointPoint A B u i)) *
+      C (coordinateNodeVelocity j k - coordinateNodeVelocity j i)).degree ≤ 1 :=
     (degree_mul_le _ _).trans <| by
       simpa using add_le_add
-        (degree_X_sub_C_le (R := ℝ) (qI A B u i)) hcvel
-  have hcfirst : (C (-(qM j i) *
-      (qI A B u k - qI A B u i)) : ℝ[X]).degree ≤ 0 :=
+        (degree_X_sub_C_le (R := ℝ) (endpointPoint A B u i)) hcvel
+  have hcfirst : (C (-(coordinateNodeVelocity j i) *
+      (endpointPoint A B u k - endpointPoint A B u i)) : ℝ[X]).degree ≤ 0 :=
     degree_C_le
-  have hsub : (C (-(qM j i) *
-        (qI A B u k - qI A B u i)) -
-      (X - C (qI A B u i)) *
-        C (qM j k - qM j i)).degree ≤ 1 :=
+  have hsub : (C (-(coordinateNodeVelocity j i) *
+        (endpointPoint A B u k - endpointPoint A B u i)) -
+      (X - C (endpointPoint A B u i)) *
+        C (coordinateNodeVelocity j k - coordinateNodeVelocity j i)).degree ≤ 1 :=
     (degree_sub_le _ _).trans <| by
       exact max_le (hcfirst.trans (by simp)) hmul
   have hclast :
-      (C (((qI A B u k - qI A B u i) ^ 2)⁻¹) :
+      (C (((endpointPoint A B u k - endpointPoint A B u i) ^ 2)⁻¹) :
         ℝ[X]).degree ≤ 0 := degree_C_le
   simpa using add_le_add hsub hclast
 lemma degree_coordinateLagrangePartialPolynomial_le {d : ℕ}
     (A B : ℝ) (u : Fin d → ℝ) (j : Fin d) (k : Fin (d + 2)) :
-    (zG A B u j k).degree ≤
+    (coordinateLagrangePartialPolynomial A B u j k).degree ≤
       (d + 1 : ℕ) := by
   classical
-  unfold zG
+  unfold coordinateLagrangePartialPolynomial
   apply (degree_sum_le _ _).trans
-  apply Finset.sup_le
+  apply 𝔞         
   intro i hi
   apply (degree_mul_le _ _).trans
-  have hcard : ((Finset.univ.erase k).erase i).card = d := by
-    rw [Finset.card_erase_of_mem hi,
-      Finset.card_erase_of_mem (Finset.mem_univ k),
-      Finset.card_univ, Fintype.card_fin]
+  have hcard : ((𝒜.erase        k).erase i).card = d := by
+    rw [𝒳                     hi, 𝒳                     (𝒠            k), 𝒧            , 𝒦            ]
     omega
   have hprod :
-      (∏ m ∈ (Finset.univ.erase k).erase i,
-        zI A B u k m).degree ≤ (d : ℕ) := by
+      (∏ m ∈ (𝒜.erase        k).erase i,
+        coordinateLagrangeFactorPolynomial A B u k m).degree ≤ (d : ℕ) := by
     apply (degree_prod_le _ _).trans
     calc
-      (∑ m ∈ (Finset.univ.erase k).erase i,
-          (zI A B u k m).degree) ≤
-          ∑ _m ∈ (Finset.univ.erase k).erase i, (1 : WithBot ℕ) :=
-        Finset.sum_le_sum fun m _ =>
+      (∑ m ∈ (𝒜.erase        k).erase i,
+          (coordinateLagrangeFactorPolynomial A B u k m).degree) ≤
+          ∑ _m ∈ (𝒜.erase        k).erase i, (1 : WithBot ℕ) := 𝔑              fun m _ =>
           degree_coordinateLagrangeFactorPolynomial_le_one A B u k m
       _ = (d : ℕ) := by simp [hcard]
   simpa [Nat.cast_add, Nat.cast_one, add_comm] using
@@ -4642,178 +4585,177 @@ lemma degree_coordinateLagrangePartialPolynomial_le {d : ℕ}
       hprod
 lemma degree_coordinateGapPartialPolynomial_lt {d : ℕ} (A B : ℝ)
     (u : Fin d → ℝ) (g : Fin (d + 1)) (j : Fin d) :
-    (qu A B u g j).degree < (d + 2 : ℕ) := by
+    (coordinateGapPartialPolynomial A B u g j).degree < (d + 2 : ℕ) := by
   classical
-  unfold qu
-  have hle : (∑ k : Fin (d + 2), C (qL g k) *
-      zG A B u j k).degree ≤
+  unfold coordinateGapPartialPolynomial
+  have hle : (∑ k : Fin (d + 2), C (gapCoefficient g k) *
+      coordinateLagrangePartialPolynomial A B u j k).degree ≤
       (d + 1 : ℕ) := by
     apply (degree_sum_le _ _).trans
-    apply Finset.sup_le
+    apply 𝔞         
     intro k _
     apply (degree_mul_le _ _).trans
-    have hc : (C (qL g k) : ℝ[X]).degree ≤ 0 := degree_C_le
+    have hc : (C (gapCoefficient g k) : ℝ[X]).degree ≤ 0 := degree_C_le
     simpa using add_le_add hc
       (degree_coordinateLagrangePartialPolynomial_le A B u j k)
   exact hle.trans_lt (by
-    rw [Nat.cast_withBot, Nat.cast_withBot, WithBot.coe_lt_coe]
+    rw [𝓗            , 𝓗            , WithBot.coe_lt_coe]
     omega)
 lemma coordinateGapPartialPolynomial_eq_sourceSensitivity {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (j : Fin d) :
-    qu A B u.1 g j =
-      C (-(qg A B u.1 g).derivative.eval
-        (qI A B u.1 (qJ j))) *
-        qY A B u.1 (qJ j) := by
+    coordinateGapPartialPolynomial A B u.1 g j =
+      C (-(coordinateGapPolynomial A B u.1 g).derivative.eval
+        (endpointPoint A B u.1 (interiorNodeIndex j))) *
+        coordinateLagrangePolynomial A B u.1 (interiorNodeIndex j) := by
   classical
   let rhs : ℝ[X] :=
-    C (-(qg A B u.1 g).derivative.eval
-      (qI A B u.1 (qJ j))) *
-      qY A B u.1 (qJ j)
-  have hdegLeft : (qu A B u.1 g j).degree <
-      ((Finset.univ : Finset (Fin (d + 2))).card : ℕ) := by
+    C (-(coordinateGapPolynomial A B u.1 g).derivative.eval
+      (endpointPoint A B u.1 (interiorNodeIndex j))) *
+      coordinateLagrangePolynomial A B u.1 (interiorNodeIndex j)
+  have hdegLeft : (coordinateGapPartialPolynomial A B u.1 g j).degree <
+      ((𝒜        : Finset (Fin (d + 2))).card : ℕ) := by
     simpa using degree_coordinateGapPartialPolynomial_lt A B u.1 g j
-  apply Polynomial.eq_of_degrees_lt_of_eval_index_eq Finset.univ
+  apply 𝓒                                         𝒜       
     (endpointPoint_strictMono hAB.2.1 u.2).injective.injOn hdegLeft
   · have hbasis := Lagrange.degree_basis
-      (s := Finset.univ) (v := (qB hAB u).point)
-      (qB hAB u).injective.injOn
-      (Finset.mem_univ (qJ j))
-    have hcoord : (qY A B u.1
-        (qJ j)).degree = (d + 1 : ℕ) := by
-      rw [zz16 hAB u, zb]
+      (s := 𝒜       ) (v := (endpointArrayOfInterior hAB u).point)
+      (endpointArrayOfInterior hAB u).injective.injOn
+      (𝒠            (interiorNodeIndex j))
+    have hcoord : (coordinateLagrangePolynomial A B u.1
+        (interiorNodeIndex j)).degree = (d + 1 : ℕ) := by
+      rw [zz16 hAB u, lagrangeBasis]
       simpa using hbasis
     have hright : rhs.degree < (d + 2 : ℕ) := by
       unfold rhs
       apply (degree_mul_le _ _).trans_lt
-      have hc : (C (-(qg A B u.1 g).derivative.eval
-          (qI A B u.1 (qJ j))) : ℝ[X]).degree ≤ 0 :=
+      have hc : (C (-(coordinateGapPolynomial A B u.1 g).derivative.eval
+          (endpointPoint A B u.1 (interiorNodeIndex j))) : ℝ[X]).degree ≤ 0 :=
         degree_C_le
       calc
-        (C (-(qg A B u.1 g).derivative.eval
-              (qI A B u.1 (qJ j)))).degree +
-            (qY A B u.1
-              (qJ j)).degree ≤
+        (C (-(coordinateGapPolynomial A B u.1 g).derivative.eval
+              (endpointPoint A B u.1 (interiorNodeIndex j)))).degree +
+            (coordinateLagrangePolynomial A B u.1
+              (interiorNodeIndex j)).degree ≤
             0 + (d + 1 : ℕ) := add_le_add hc hcoord.le
         _ < (d + 2 : ℕ) := by
-          rw [zero_add, Nat.cast_withBot, Nat.cast_withBot,
+          rw [zero_add, 𝓗            , 𝓗            ,
             WithBot.coe_lt_coe]
           omega
-    simpa only [Finset.card_univ, Fintype.card_fin] using hright
+    simpa only [𝒧            , 𝒦            ] using hright
   · intro k _
-    rw [Polynomial.eval_mul, Polynomial.eval_C,
+    rw [𝒞               , 𝒝             ,
       coordinateGapPartialPolynomial_eval_node hAB u g j k]
-    by_cases hk : k = qJ j
+    by_cases hk : k = interiorNodeIndex j
     · subst k
-      simp only [qM]
+      simp only [coordinateNodeVelocity]
       rw [zz16 hAB u]
       change _ = _ *
-        (zb (qB hAB u).toNodeFamily
-          (qJ j)).eval
-            ((qB hAB u).point (qJ j))
+        (lagrangeBasis (endpointArrayOfInterior hAB u).toNodeFamily
+          (interiorNodeIndex j)).eval
+            ((endpointArrayOfInterior hAB u).point (interiorNodeIndex j))
       rw [lagrangeBasis_eval_self, mul_one]
       norm_num
-    · rw [show qM j k = 0 by
-        simp [qM, hk]]
+    · rw [show coordinateNodeVelocity j k = 0 by
+        simp [coordinateNodeVelocity, hk]]
       simp only [neg_zero, zero_mul]
       rw [zz16 hAB u]
       have heval :
-          (zb (qB hAB u).toNodeFamily
-            (qJ j)).eval
-              ((qB hAB u).point k) = 0 :=
+          (lagrangeBasis (endpointArrayOfInterior hAB u).toNodeFamily
+            (interiorNodeIndex j)).eval
+              ((endpointArrayOfInterior hAB u).point k) = 0 :=
         lagrangeBasis_eval_of_ne _ hk
       change 0 = _ *
-        (zb (qB hAB u).toNodeFamily
-          (qJ j)).eval
-            ((qB hAB u).point k)
+        (lagrangeBasis (endpointArrayOfInterior hAB u).toNodeFamily
+          (interiorNodeIndex j)).eval
+            ((endpointArrayOfInterior hAB u).point k)
       rw [heval, mul_zero]
 lemma coordinateGapValueMap_fderiv_horizontal_source {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (j : Fin d) (x : ℝ) :
-    fderiv ℝ (qn A B g) (u.1, x)
-        (zE j, 0) =
-      -(qg A B u.1 g).derivative.eval
-          (qI A B u.1 (qJ j)) *
-        (qY A B u.1
-          (qJ j)).eval x := by
+    fderiv ℝ (coordinateGapValueMap A B g) (u.1, x)
+        (coordinateDirection j, 0) =
+      -(coordinateGapPolynomial A B u.1 g).derivative.eval
+          (endpointPoint A B u.1 (interiorNodeIndex j)) *
+        (coordinateLagrangePolynomial A B u.1
+          (interiorNodeIndex j)).eval x := by
   rw [zz1u hAB u g j x,
-    coordinateGapPartialPolynomial_eq_sourceSensitivity hAB u g j,
-    Polynomial.eval_mul, Polynomial.eval_C]
-def qa {d : ℕ} {A B : ℝ}
+    coordinateGapPartialPolynomial_eq_sourceSensitivity hAB u g j, 𝒞               , 𝒝             ]
+def concreteGapCoordinateDerivativesAt {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) : GapCoordinateDerivativesAt hAB u g where
-  criticalDifferential := fderiv ℝ (zP A B g)
-    (u.1, qj hAB u g)
-  valueDifferential := fderiv ℝ (qn A B g)
-    (u.1, qj hAB u g)
+  criticalDifferential := fderiv ℝ (coordinateCriticalMap A B g)
+    (u.1, coordinateGapArgmax hAB u g)
+  valueDifferential := fderiv ℝ (coordinateGapValueMap A B g)
+    (u.1, coordinateGapArgmax hAB u g)
   hasFDerivAt_critical :=
     ((contDiffAt_coordinateCriticalMap hAB u g
-      (qj hAB u g) 1).differentiableAt
+      (coordinateGapArgmax hAB u g) 1).differentiableAt
         (by norm_num)).hasFDerivAt
   contDiffAt_critical :=
     contDiffAt_coordinateCriticalMap hAB u g
-      (qj hAB u g) 1
+      (coordinateGapArgmax hAB u g) 1
   critical_vertical := by
     rw [coordinateCriticalMap_fderiv_vertical hAB u g
-      (qj hAB u g)]
+      (coordinateGapArgmax hAB u g)]
     rw [coordinateGapPolynomial_eq hAB u]
     rfl
   hasFDerivAt_value :=
     (zz11 hAB u g
-      (qj hAB u g)).hasFDerivAt
+      (coordinateGapArgmax hAB u g)).hasFDerivAt
   value_vertical := by
     rw [coordinateGapValueMap_fderiv_vertical hAB u g
-      (qj hAB u g)]
-    have hcrit : qs A B u.1 g
-        (qj hAB u g) = 0 := by
+      (coordinateGapArgmax hAB u g)]
+    have hcrit : coordinateCriticalValue A B u.1 g
+        (coordinateGapArgmax hAB u g) = 0 := by
       by_cases hd : d = 0
       · subst d
         exact coordinateCriticalValue_zero_dim hAB u g _
       · exact coordinateCriticalMap_eq_zero hAB u
-          (Nat.one_le_iff_ne_zero.mpr hd) g
+          (𝓙.mpr                   hd) g
     rw [hcrit]
     ext
     simp
   value_horizontal_sensitivity := by
     intro j
-    change fderiv ℝ (qn A B g)
-      (u.1, qj hAB u g) (Pi.single j 1, 0) = _
-    rw [show Pi.single j 1 = zE j by rfl,
+    change fderiv ℝ (coordinateGapValueMap A B g)
+      (u.1, coordinateGapArgmax hAB u g) (Pi.single j 1, 0) = _
+    rw [show Pi.single j 1 = coordinateDirection j by rfl,
       coordinateGapValueMap_fderiv_horizontal_source hAB u g j
-        (qj hAB u g)]
+        (coordinateGapArgmax hAB u g)]
     rw [coordinateGapPolynomial_eq hAB u,
       zz16 hAB u, lagrangeBasis_eval]
     rfl
-def qR {d : ℕ} {A B : ℝ}
+def canonicalExtendedCoordinateGapHeight {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1)) : (Fin d → ℝ) → ℝ :=
-  zR hAB u hd g
-    (qa hAB u g)
+  extendedCoordinateGapHeight hAB u hd g
+    (concreteGapCoordinateDerivativesAt hAB u g)
 theorem zz01 {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1)) :
-    HasFDerivAt (qR hAB u hd g)
-      ((qa hAB u g).valueDifferential.comp
+    HasFDerivAt (canonicalExtendedCoordinateGapHeight hAB u hd g)
+      ((concreteGapCoordinateDerivativesAt hAB u g).valueDifferential.comp
         (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)) u.1 :=
   hasFDerivAt_extendedCoordinateGapHeight hAB u hd g
-    (qa hAB u g)
+    (concreteGapCoordinateDerivativesAt hAB u g)
 theorem zz0d {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1)) (j : Fin d) :
-    fderiv ℝ (qR hAB u hd g) u.1
+    fderiv ℝ (canonicalExtendedCoordinateGapHeight hAB u hd g) u.1
         (Pi.single j 1) =
-      qO (qB hAB u) g j := by
+      gapHeightJacobianModel (endpointArrayOfInterior hAB u) g j := by
   rw [(zz01 hAB u hd g).fderiv]
-  exact ((qa hAB u g).value_horizontal_sensitivity
+  exact ((concreteGapCoordinateDerivativesAt hAB u g).value_horizontal_sensitivity
     j).trans
       (gapHeightJacobianModel_apply_eq
-        (qB hAB u) g j).symm
+        (endpointArrayOfInterior hAB u) g j).symm
 end
 end Randy1153.DeBoorPinkus
 namespace Randy1153.DeBoorPinkus
@@ -4853,45 +4795,43 @@ private theorem eq_zero_of_eval_mul_next_neg {d : ℕ} (p : ℝ[X])
       apply hτ.monotone
       exact Fin.le_iff_val_le_val.mpr (by simpa using hij')
     exact ((hr_mem i).2.trans_le hmiddle).trans (hr_mem j).1
-  let s : Finset ℝ := Finset.univ.image r
+  let s : Finset ℝ := 𝒜.image        r
   have hs_card : s.card = d := by
-    rw [Finset.card_image_of_injective _ hr_strictMono.injective,
-      Finset.card_univ, Fintype.card_fin]
-  apply Polynomial.eq_zero_of_degree_lt_of_eval_finset_eq_zero s
+    rw [𝒵                           _ hr_strictMono.injective, 𝒧            , 𝒦            ]
+  apply 𝒸                                                   s
   · rw [hs_card]
-    exact Polynomial.degree_le_natDegree.trans_lt
+    exact 𝓊.trans_lt                          
       (WithBot.coe_lt_coe.mpr hdegree)
   · intro x hx
-    rcases Finset.mem_image.mp hx with ⟨j, _hj, rfl⟩
+    rcases 𝓎.mp             hx with ⟨j, _hj, rfl⟩
     exact hr_eval j
 private lemma ordered_gap_nodalProduct_sign {n : ℕ} (t : Fin n → ℝ)
     (ht : StrictMono t) (g : Fin (n - 1)) {x : ℝ}
-    (hx : t (qG g) < x ∧ x < t (qF g)) :
+    (hx : t (gapLeftIndex g) < x ∧ x < t (gapRightIndex g)) :
     0 < (-1 : ℝ) ^ (n - 1 - g.val) * ∏ k : Fin n, (x - t k) := by
   classical
-  let L : Finset (Fin n) := Finset.Iic (qG g)
-  let U : Finset (Fin n) := Finset.Ioi (qG g)
+  let L : Finset (Fin n) := 𝕮       (gapLeftIndex g)
+  let U : Finset (Fin n) := 𝓲       (gapLeftIndex g)
   have hdis : Disjoint L U := by
-    apply Finset.disjoint_left.mpr
+    apply 𝓚.mpr                
     intro k hkL hkU
-    have hkle : k ≤ qG g := by simpa [L] using hkL
-    have hgk : qG g < k := by simpa [U] using hkU
+    have hkle : k ≤ gapLeftIndex g := by simpa [L] using hkL
+    have hgk : gapLeftIndex g < k := by simpa [U] using hkU
     exact (not_lt_of_ge hkle) hgk
-  have hunion : L ∪ U = Finset.univ := by
+  have hunion : L ∪ U = 𝒜        := by
     ext k
-    simp only [L, U, Finset.mem_union, Finset.mem_Iic, Finset.mem_Ioi,
-      Finset.mem_univ, iff_true]
-    exact le_or_gt k (qG g)
+    simp only [L, U, 𝔕            , 𝕦          , 𝓵          , 𝒠           , iff_true]
+    exact le_or_gt k (gapLeftIndex g)
   have hleft : 0 < ∏ k ∈ L, (x - t k) := by
-    apply Finset.prod_pos
+    apply 𝓀           
     intro k hk
-    have hkle : k ≤ qG g := by simpa [L] using hk
+    have hkle : k ≤ gapLeftIndex g := by simpa [L] using hk
     exact sub_pos.mpr ((ht.monotone hkle).trans_lt hx.1)
   have hright : 0 < ∏ k ∈ U, (t k - x) := by
-    apply Finset.prod_pos
+    apply 𝓀           
     intro k hk
-    have hgk : qG g < k := by simpa [U] using hk
-    have hright_le : qF g ≤ k := by
+    have hgk : gapLeftIndex g < k := by simpa [U] using hk
+    have hright_le : gapRightIndex g ≤ k := by
       apply Fin.le_iff_val_le_val.mpr
       change g.val + 1 ≤ k.val
       change g.val < k.val at hgk
@@ -4899,15 +4839,15 @@ private lemma ordered_gap_nodalProduct_sign {n : ℕ} (t : Fin n → ℝ)
     exact sub_pos.mpr (hx.2.trans_le (ht.monotone hright_le))
   have hprod : (∏ k : Fin n, (x - t k)) =
       (∏ k ∈ L, (x - t k)) * ∏ k ∈ U, (x - t k) := by
-    rw [← Finset.prod_union hdis, hunion]
+    rw [← 𝔓              hdis, hunion]
   have hright_sign : (∏ k ∈ U, (x - t k)) =
       (-1 : ℝ) ^ U.card * ∏ k ∈ U, (t k - x) := by
     simpa only [neg_sub] using
-      (Finset.prod_neg (s := U) (fun k => t k - x))
+      (𝔗            (s := U) (fun k => t k - x))
   have hcard : U.card = n - 1 - g.val := by
     simp [U, zz04]
   let s : ℝ := (-1 : ℝ) ^ (n - 1 - g.val)
-  have hs : s ^ 2 = 1 := zl (n - 1 - g.val)
+  have hs : s ^ 2 = 1 := sq_negOnePow (n - 1 - g.val)
   have hboth : 0 <
       (∏ k ∈ L, (x - t k)) * ∏ k ∈ U, (t k - x) :=
     mul_pos hleft hright
@@ -4927,20 +4867,19 @@ private lemma ordered_gap_nodalProduct_sign {n : ℕ} (t : Fin n → ℝ)
 private lemma ordered_basisDenominator_sign {n : ℕ} (t : Fin n → ℝ)
     (ht : StrictMono t) (r : Fin n) :
     0 < (-1 : ℝ) ^ (n - 1 - r.val) *
-      ∏ k ∈ Finset.univ.erase r, (t r - t k) := by
+      ∏ k ∈ 𝒜.erase        r, (t r - t k) := by
   classical
-  let L : Finset (Fin n) := Finset.Iio r
-  let U : Finset (Fin n) := Finset.Ioi r
+  let L : Finset (Fin n) := 𝔦       r
+  let U : Finset (Fin n) := 𝓲       r
   have hdis : Disjoint L U := by
-    apply Finset.disjoint_left.mpr
+    apply 𝓚.mpr                
     intro k hkL hkU
     have hkr : k < r := by simpa [L] using hkL
     have hrk : r < k := by simpa [U] using hkU
     exact (not_lt_of_ge hkr.le) hrk
-  have hunion : L ∪ U = Finset.univ.erase r := by
+  have hunion : L ∪ U = 𝒜.erase        r := by
     ext k
-    simp only [L, U, Finset.mem_union, Finset.mem_Iio, Finset.mem_Ioi,
-      Finset.mem_erase, Finset.mem_univ, and_true]
+    simp only [L, U, 𝔕            , 𝕥          , 𝓵          , 𝒢            , 𝒠           , and_true]
     constructor
     · intro h
       rcases h with h | h
@@ -4949,23 +4888,23 @@ private lemma ordered_basisDenominator_sign {n : ℕ} (t : Fin n → ℝ)
     · intro h
       exact lt_or_gt_of_ne h
   have hleft : 0 < ∏ k ∈ L, (t r - t k) := by
-    apply Finset.prod_pos
+    apply 𝓀           
     intro k hk
     exact sub_pos.mpr (ht (by simpa [L] using hk))
   have hright : 0 < ∏ k ∈ U, (t k - t r) := by
-    apply Finset.prod_pos
+    apply 𝓀           
     intro k hk
     exact sub_pos.mpr (ht (by simpa [U] using hk))
-  have hprod : (∏ k ∈ Finset.univ.erase r, (t r - t k)) =
+  have hprod : (∏ k ∈ 𝒜.erase        r, (t r - t k)) =
       (∏ k ∈ L, (t r - t k)) * ∏ k ∈ U, (t r - t k) := by
-    rw [← Finset.prod_union hdis, hunion]
+    rw [← 𝔓              hdis, hunion]
   have hright_sign : (∏ k ∈ U, (t r - t k)) =
       (-1 : ℝ) ^ U.card * ∏ k ∈ U, (t k - t r) := by
     simpa only [neg_sub] using
-      (Finset.prod_neg (s := U) (fun k => t k - t r))
+      (𝔗            (s := U) (fun k => t k - t r))
   have hcard : U.card = n - 1 - r.val := by simp [U]
   let s : ℝ := (-1 : ℝ) ^ (n - 1 - r.val)
-  have hs : s ^ 2 = 1 := zl (n - 1 - r.val)
+  have hs : s ^ 2 = 1 := sq_negOnePow (n - 1 - r.val)
   have hboth : 0 <
       (∏ k ∈ L, (t r - t k)) * ∏ k ∈ U, (t k - t r) :=
     mul_pos hleft hright
@@ -4984,42 +4923,42 @@ private lemma ordered_basisDenominator_sign {n : ℕ} (t : Fin n → ℝ)
   exact hboth
 private lemma endpointPoint_eq_endpointArray_point {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (k : Fin (d + 2)) :
-    qI A B nodes.interior k = nodes.point k := by
-  let u : {v : Fin d → ℝ // v ∈ qA d A B} :=
+    endpointPoint A B nodes.interior k = nodes.point k := by
+  let u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} :=
     ⟨nodes.interior, nodes.zz0t⟩
   have harr := zz13 nodes.zz0f nodes
   have hpoint := congrArg (fun z : EndpointArray d A B => z.point k) harr
   exact hpoint
 theorem gapJacobianRowFactor_parity_pos {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 1 ≤ d) (g : Fin (d + 1)) :
-    0 < (-1 : ℝ) ^ (d + 1 - g.val) * zM nodes g := by
-  rw [zM, coordinateNodalValue]
+    0 < (-1 : ℝ) ^ (d + 1 - g.val) * gapJacobianRowFactor nodes g := by
+  rw [gapJacobianRowFactor, coordinateNodalValue]
   simp_rw [endpointPoint_eq_endpointArray_point nodes]
   have h := ordered_gap_nodalProduct_sign nodes.point nodes.strictMono g
     (zz0l nodes.toOrderedNodes (by omega) g)
   simpa using h
 theorem gapJacobianColumnFactor_parity_pos {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (j : Fin d) :
-    0 < (-1 : ℝ) ^ (d - j.val) * zB nodes j := by
+    0 < (-1 : ℝ) ^ (d - j.val) * gapJacobianColumnFactor nodes j := by
   have hden := ordered_basisDenominator_sign nodes.point nodes.strictMono
-    (qJ j)
+    (interiorNodeIndex j)
   have hden' : 0 < (-1 : ℝ) ^ (d - j.val) *
-      zk A B nodes.interior j := by
-    rw [zk]
+      coordinateBasisDenominator A B nodes.interior j := by
+    rw [coordinateBasisDenominator]
     simp_rw [endpointPoint_eq_endpointArray_point nodes]
-    have hexp : d + 2 - 1 - (qJ j).val = d - j.val := by
+    have hexp : d + 2 - 1 - (interiorNodeIndex j).val = d - j.val := by
       simp only [interiorNodeIndex_val]
       omega
     rw [hexp] at hden
     exact hden
-  rw [zB]
+  rw [gapJacobianColumnFactor]
   rcases neg_one_pow_eq_or ℝ (d - j.val) with hs | hs
   · rw [hs] at hden' ⊢
     simp only [one_mul] at hden' ⊢
     exact inv_pos.mpr hden'
   · rw [hs] at hden' ⊢
     simp only [neg_one_mul] at hden' ⊢
-    have hneg : zk A B nodes.interior j < 0 := by
+    have hneg : coordinateBasisDenominator A B nodes.interior j < 0 := by
       linarith
     exact neg_pos.mpr (inv_lt_zero.mpr hneg)
 def heightMinorFactorParity (d : ℕ) (omitted : Fin (d + 1)) : ℝ :=
@@ -5030,13 +4969,13 @@ lemma heightMinorFactorParity_eq_negOnePow (d : ℕ)
     heightMinorFactorParity d omitted = (-1 : ℝ) ^ omitted.val := by
   classical
   let S : Finset (Fin d) :=
-    Finset.univ.filter fun i => i.castSucc < omitted
+    𝒜.filter        fun i => i.castSucc < omitted
   have hcard : S.card = omitted.val := by
     calc
-      S.card = (Finset.Iio omitted).card := by
-        apply Finset.card_bij (fun i _hi => i.castSucc)
+      S.card = (𝔦       omitted).card := by
+        apply 𝕪            (fun i _hi => i.castSucc)
         · intro i hi
-          simpa [S] using (Finset.mem_filter.mp hi).2
+          simpa [S] using (𝒡.mp              hi).2
         · intro i _hi j _hj hij
           exact Fin.castSucc_inj.mp hij
         · intro k hk
@@ -5045,104 +4984,101 @@ lemma heightMinorFactorParity_eq_negOnePow (d : ℕ)
             have ho : omitted.val ≤ d := by omega
             exact lt_of_lt_of_le (Fin.lt_def.mp hko) ho⟩
           refine ⟨i, ?_, ?_⟩
-          · exact Finset.mem_filter.mpr
-              ⟨Finset.mem_univ i, by simpa [i] using hko⟩
+          · exact 𝒡.mpr             
+              ⟨𝒠            i, by simpa [i] using hko⟩
           · ext
             rfl
       _ = omitted.val := Fin.card_Iio omitted
-  rw [heightMinorFactorParity, ← Finset.prod_mul_distrib]
+  rw [heightMinorFactorParity, ← 𝒰                   ]
   calc
     (∏ i : Fin d,
         (-1 : ℝ) ^ (d + 1 - (omitted.succAbove i).val) *
           (-1 : ℝ) ^ (d - i.val)) =
         ∏ i : Fin d, if i.castSucc < omitted then (-1 : ℝ) else 1 := by
-      apply Finset.prod_congr rfl
+      apply 𝓢              rfl
       intro i _hi
       by_cases hio : i.castSucc < omitted
       · rw [if_pos hio, Fin.succAbove_of_castSucc_lt omitted i hio]
         simp only [Fin.val_castSucc]
         have hexp : d + 1 - i.val = (d - i.val) + 1 := by omega
         rw [hexp, pow_succ]
-        have hs := zl (d - i.val)
+        have hs := sq_negOnePow (d - i.val)
         nlinarith
       · have hoi : omitted ≤ i.castSucc := le_of_not_gt hio
         rw [if_neg hio, Fin.succAbove_of_le_castSucc omitted i hoi]
         simp only [Fin.val_succ]
         have hexp : d + 1 - (i.val + 1) = d - i.val := by omega
         rw [hexp]
-        simpa only [pow_two] using zl (d - i.val)
+        simpa only [pow_two] using sq_negOnePow (d - i.val)
     _ = (-1 : ℝ) ^ S.card := by
-      rw [← Finset.prod_filter (s := Finset.univ)
+      rw [← 𝕜               (s := 𝒜       )
         (fun i : Fin d => i.castSucc < omitted) (fun _ => (-1 : ℝ))]
       change (∏ _i ∈ S, (-1 : ℝ)) = (-1 : ℝ) ^ S.card
       simp
     _ = (-1 : ℝ) ^ omitted.val := by rw [hcard]
-def qc {m : ℕ} (i : Fin (m + 1)) : ℝ :=
+def sourceQuotientNormalizer {m : ℕ} (i : Fin (m + 1)) : ℝ :=
   if i = 0 then -1 else (-1 : ℝ) ^ i.val
 lemma sourceQuotientNormalizer_ne_zero {m : ℕ} (i : Fin (m + 1)) :
-    qc i ≠ 0 := by
-  rw [qc]
+    sourceQuotientNormalizer i ≠ 0 := by
+  rw [sourceQuotientNormalizer]
   split
   · norm_num
   · exact pow_ne_zero _ (by norm_num)
 lemma sourceQuotientNormalizer_sq {m : ℕ} (i : Fin (m + 1)) :
-    qc i ^ 2 = 1 := by
-  rw [qc]
+    sourceQuotientNormalizer i ^ 2 = 1 := by
+  rw [sourceQuotientNormalizer]
   split
   · norm_num
-  · exact zl i.val
-def qC {d : ℕ} {A B : ℝ}
+  · exact sq_negOnePow i.val
+def sourceNormalizedQuotient {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (i : Fin (d + 1)) : ℝ[X] :=
-  C (qc i) *
-    qV nodes.toOrderedNodes i
+  C (sourceQuotientNormalizer i) *
+    gapDerivativeQuotient nodes.toOrderedNodes i
 lemma zz1r {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 2 ≤ d) (i : Fin (d + 1)) :
-    (qC nodes i).natDegree ≤ d - 1 := by
+    (sourceNormalizedQuotient nodes i).natDegree ≤ d - 1 := by
   have hq := zz2b
     (n := d + 2) nodes.toOrderedNodes (by omega) i
-  exact (Polynomial.natDegree_C_mul_le _ _).trans (by omega)
+  exact (𝒴                          _ _).trans (by omega)
 lemma zz0h {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 1 ≤ d) (i : Fin (d + 1)) :
-    0 < (qC nodes i).eval
-      (qP nodes.toOrderedNodes ⟨0, by omega⟩) := by
+    0 < (sourceNormalizedQuotient nodes i).eval
+      (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) := by
   have htable := zz1l
     nodes.toOrderedNodes (by omega)
   by_cases hi : i = 0
   · subst i
-    simpa [qC, qc]
+    simpa [sourceNormalizedQuotient, sourceQuotientNormalizer]
       using neg_pos.mpr (htable.1 ⟨0, by omega⟩)
   · have h := htable.2 i ⟨0, by omega⟩ hi
-    simpa [qC, qc, hi,
-      Polynomial.eval_mul, Polynomial.eval_C] using h
+    simpa [sourceNormalizedQuotient, sourceQuotientNormalizer, hi, 𝒞               , 𝒝             ] using h
 lemma zz23 {d : ℕ}
     {A B : ℝ} (nodes : EndpointArray d A B) (hd : 1 ≤ d)
     (j : Fin (d + 1)) (hj : j ≠ 0) :
     0 < (-1 : ℝ) ^ (j.val + 1) *
-      (qC nodes 0).eval
-        (qP nodes.toOrderedNodes j) := by
+      (sourceNormalizedQuotient nodes 0).eval
+        (gapArgmax nodes.toOrderedNodes j) := by
   have htable := zz1l
     nodes.toOrderedNodes (by omega)
   have h := htable.2 ⟨0, by omega⟩ j hj.symm
-  simpa [qC, qc,
-    Polynomial.eval_mul, Polynomial.eval_C, pow_succ] using h
+  simpa [sourceNormalizedQuotient, sourceQuotientNormalizer, 𝒞               , 𝒝             , pow_succ] using h
 lemma zz14 {d : ℕ}
     {A B : ℝ} (nodes : EndpointArray d A B) (hd : 1 ≤ d)
     (i j : Fin (d + 1)) (hi : i ≠ 0) (hij : i ≠ j) :
     0 < (-1 : ℝ) ^ j.val *
-      (qC nodes i).eval
-        (qP nodes.toOrderedNodes j) := by
+      (sourceNormalizedQuotient nodes i).eval
+        (gapArgmax nodes.toOrderedNodes j) := by
   have htable := zz1l
     nodes.toOrderedNodes (by omega)
   have h := htable.2 i j hij
-  simpa [qC, qc, hi,
-    Polynomial.eval_mul, Polynomial.eval_C, pow_add, mul_assoc,
+  simpa [sourceNormalizedQuotient, sourceQuotientNormalizer, hi, 𝒞               , 𝒝             , pow_add, mul_assoc,
     mul_left_comm, mul_comm] using h
 private def negativeLaterIndices {d : ℕ} (a : Fin (d + 1) → ℝ) :
     Finset (Fin (d + 1)) :=
-  (Finset.univ.erase 0).filter fun i => a i < 0
+  (𝒜.erase        0).filter fun i => a i < 0
 private def positiveLaterIndices {d : ℕ} (a : Fin (d + 1) → ℝ) :
     Finset (Fin (d + 1)) :=
-  (Finset.univ.erase 0).filter fun i => 0 < a i
+  (𝒜.erase        0).filter fun i => 0 < a i
 private lemma sum_eq_first_add_negative_add_positive {d : ℕ}
     (a v : Fin (d + 1) → ℝ) :
     (∑ i, a i * v i) =
@@ -5150,34 +5086,34 @@ private lemma sum_eq_first_add_negative_add_positive {d : ℕ}
         ∑ i ∈ negativeLaterIndices a, a i * v i +
           ∑ i ∈ positiveLaterIndices a, a i * v i := by
   classical
-  let I : Finset (Fin (d + 1)) := Finset.univ.erase 0
+  let I : Finset (Fin (d + 1)) := 𝒜.erase        0
   let N := negativeLaterIndices a
   let P := positiveLaterIndices a
-  have hNsub : N ⊆ I := Finset.filter_subset _ _
-  have hPsub : P ⊆ I := Finset.filter_subset _ _
+  have hNsub : N ⊆ I := 𝔆                 _ _
+  have hPsub : P ⊆ I := 𝔆                 _ _
   have hdis : Disjoint N P := by
-    refine Finset.disjoint_left.mpr ?_
+    refine 𝓚.mpr                 ?_
     intro i hiN hiP
-    have hneg : a i < 0 := (Finset.mem_filter.mp hiN).2
-    have hpos : 0 < a i := (Finset.mem_filter.mp hiP).2
+    have hneg : a i < 0 := (𝒡.mp              hiN).2
+    have hpos : 0 < a i := (𝒡.mp              hiP).2
     linarith
   have hcover :
       (∑ i ∈ N ∪ P, a i * v i) = ∑ i ∈ I, a i * v i := by
-    apply Finset.sum_subset (Finset.union_subset hNsub hPsub)
+    apply 𝕖              (𝕔                hNsub hPsub)
     intro i hiI hiNP
-    have hiN : i ∉ N := fun h => hiNP (Finset.mem_union_left P h)
-    have hiP : i ∉ P := fun h => hiNP (Finset.mem_union_right N h)
+    have hiN : i ∉ N := fun h => hiNP (𝕠                  P h)
+    have hiP : i ∉ P := fun h => hiNP (𝕟                   N h)
     have hnneg : ¬a i < 0 := by
       intro h
-      exact hiN (Finset.mem_filter.mpr ⟨hiI, h⟩)
+      exact hiN (𝒡.mpr              ⟨hiI, h⟩)
     have hnpos : ¬0 < a i := by
       intro h
-      exact hiP (Finset.mem_filter.mpr ⟨hiI, h⟩)
+      exact hiP (𝒡.mpr              ⟨hiI, h⟩)
     have hai : a i = 0 := le_antisymm (le_of_not_gt hnpos) (le_of_not_gt hnneg)
     simp [hai]
-  rw [Finset.sum_union hdis] at hcover
-  have herase := Finset.sum_erase_add Finset.univ (fun i => a i * v i)
-    (Finset.mem_univ (0 : Fin (d + 1)))
+  rw [𝕕             hdis] at hcover
+  have herase := 𝔅                 𝒜        (fun i => a i * v i)
+    (𝒠            (0 : Fin (d + 1)))
   change (∑ i ∈ I, a i * v i) + a 0 * v 0 = ∑ i, a i * v i at herase
   rw [← herase, ← hcover]
   dsimp only [N, P]
@@ -5185,7 +5121,7 @@ private lemma sum_eq_first_add_negative_add_positive {d : ℕ}
 theorem zz22 {d : ℕ}
     {A B : ℝ} (nodes : EndpointArray d A B) (hd : 2 ≤ d)
     (a : Fin (d + 1) → ℝ)
-    (hrel : (∑ i, C (a i) * qC nodes i) = 0)
+    (hrel : (∑ i, C (a i) * sourceNormalizedQuotient nodes i) = 0)
     (ha : a ≠ 0) :
     (0 < a 0 ∧ ∀ i, i ≠ 0 → a i < 0) ∨
       (a 0 < 0 ∧ ∀ i, i ≠ 0 → 0 < a i) := by
@@ -5211,90 +5147,88 @@ theorem zz22 {d : ℕ}
     have hi := congrFun hb i
     dsimp [b] at hi
     exact (mul_eq_zero.mp hi).resolve_left horient_ne
-  have hbrel : (∑ i, C (b i) * qC nodes i) = 0 := by
+  have hbrel : (∑ i, C (b i) * sourceNormalizedQuotient nodes i) = 0 := by
     calc
-      (∑ i, C (b i) * qC nodes i) =
-          C orient * (∑ i, C (a i) * qC nodes i) := by
-            rw [Finset.mul_sum]
-            apply Finset.sum_congr rfl
+      (∑ i, C (b i) * sourceNormalizedQuotient nodes i) =
+          C orient * (∑ i, C (a i) * sourceNormalizedQuotient nodes i) := by
+            rw [𝒾          ]
+            apply 𝒬             rfl
             intro i _hi
             simp only [b, map_mul]
             ring
       _ = 0 := by rw [hrel, mul_zero]
   have hbrel_eval (x : ℝ) :
-      (∑ i, b i * (qC nodes i).eval x) = 0 := by
-    have h := congrArg (Polynomial.eval x) hbrel
-    simpa only [Polynomial.eval_finset_sum, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_zero] using h
+      (∑ i, b i * (sourceNormalizedQuotient nodes i).eval x) = 0 := by
+    have h := congrArg (𝒼            x) hbrel
+    simpa only [𝒤                      , 𝒞               , 𝒝             , 𝒯                ] using h
   let N := negativeLaterIndices b
   let P := positiveLaterIndices b
   have hN : N.Nonempty := by
     by_contra hNempty
-    rw [Finset.not_nonempty_iff_eq_empty] at hNempty
+    rw [𝓌                            ] at hNempty
     have hbnonneg (i : Fin (d + 1)) : 0 ≤ b i := by
       by_cases hi : i = 0
       · simpa [hi] using hbfirst
       · apply le_of_not_gt
         intro hneg
         have hiN : i ∈ N := by
-          exact Finset.mem_filter.mpr
-            ⟨Finset.mem_erase.mpr ⟨hi, Finset.mem_univ i⟩, hneg⟩
+          exact 𝒡.mpr             
+            ⟨𝒢.mpr             ⟨hi, 𝒠            i⟩, hneg⟩
         rw [hNempty] at hiN
         simp at hiN
-    obtain ⟨i, hbi⟩ := Function.ne_iff.mp hbne
+    obtain ⟨i, hbi⟩ := 𝕀.mp            hbne
     have hbipos : 0 < b i := lt_of_le_of_ne (hbnonneg i) (Ne.symm hbi)
     have hterm_nonneg (k : Fin (d + 1)) :
-        0 ≤ b k * (qC nodes k).eval
-          (qP nodes.toOrderedNodes ⟨0, by omega⟩) :=
+        0 ≤ b k * (sourceNormalizedQuotient nodes k).eval
+          (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) :=
       mul_nonneg (hbnonneg k)
         (zz0h nodes (by omega) k).le
     have hterm_pos :
-        0 < b i * (qC nodes i).eval
-          (qP nodes.toOrderedNodes ⟨0, by omega⟩) :=
+        0 < b i * (sourceNormalizedQuotient nodes i).eval
+          (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) :=
       mul_pos hbipos
         (zz0h nodes (by omega) i)
     have hsumpos : 0 <
-        ∑ k, b k * (qC nodes k).eval
-          (qP nodes.toOrderedNodes ⟨0, by omega⟩) := by
-      rw [Finset.sum_pos_iff_of_nonneg (fun k _hk => hterm_nonneg k)]
-      exact ⟨i, Finset.mem_univ i, hterm_pos⟩
+        ∑ k, b k * (sourceNormalizedQuotient nodes k).eval
+          (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) := by
+      rw [𝓫                         (fun k _hk => hterm_nonneg k)]
+      exact ⟨i, 𝒠            i, hterm_pos⟩
     rw [hbrel_eval] at hsumpos
     exact (lt_irrefl 0) hsumpos
-  let f : ℝ[X] := C (b 0) * qC nodes 0 +
-    ∑ i ∈ N, C (b i) * qC nodes i
+  let f : ℝ[X] := C (b 0) * sourceNormalizedQuotient nodes 0 +
+    ∑ i ∈ N, C (b i) * sourceNormalizedQuotient nodes i
   have hf_eval (x : ℝ) : f.eval x =
-      b 0 * (qC nodes 0).eval x +
-        ∑ i ∈ N, b i * (qC nodes i).eval x := by
-    simp only [f, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_finset_sum]
+      b 0 * (sourceNormalizedQuotient nodes 0).eval x +
+        ∑ i ∈ N, b i * (sourceNormalizedQuotient nodes i).eval x := by
+    simp only [f, 𝓃               , 𝒞               , 𝒝             , 𝒤                      ]
   have hf_eval_eq_neg_pos (x : ℝ) : f.eval x =
-      -∑ i ∈ P, b i * (qC nodes i).eval x := by
+      -∑ i ∈ P, b i * (sourceNormalizedQuotient nodes i).eval x := by
     have hsplit := sum_eq_first_add_negative_add_positive b
-      (fun i => (qC nodes i).eval x)
+      (fun i => (sourceNormalizedQuotient nodes i).eval x)
     have hzero := hbrel_eval x
-    change (∑ i, b i * (qC nodes i).eval x) =
-      b 0 * (qC nodes 0).eval x +
-        ∑ i ∈ N, b i * (qC nodes i).eval x +
-          ∑ i ∈ P, b i * (qC nodes i).eval x at hsplit
+    change (∑ i, b i * (sourceNormalizedQuotient nodes i).eval x) =
+      b 0 * (sourceNormalizedQuotient nodes 0).eval x +
+        ∑ i ∈ N, b i * (sourceNormalizedQuotient nodes i).eval x +
+          ∑ i ∈ P, b i * (sourceNormalizedQuotient nodes i).eval x at hsplit
     rw [hf_eval]
     linarith
   have hNmem {i : Fin (d + 1)} (hi : i ∈ N) : i ≠ 0 ∧ b i < 0 := by
-    exact ⟨(Finset.mem_erase.mp (Finset.mem_filter.mp hi).1).1,
-      (Finset.mem_filter.mp hi).2⟩
+    exact ⟨(𝒢.mp             (𝒡.mp              hi).1).1,
+      (𝒡.mp              hi).2⟩
   have hPmem {i : Fin (d + 1)} (hi : i ∈ P) : i ≠ 0 ∧ 0 < b i := by
-    exact ⟨(Finset.mem_erase.mp (Finset.mem_filter.mp hi).1).1,
-      (Finset.mem_filter.mp hi).2⟩
+    exact ⟨(𝒢.mp             (𝒡.mp              hi).1).1,
+      (𝒡.mp              hi).2⟩
   have hfzero : f = 0 := by
     by_cases hP : P.Nonempty
     · have hf_sign (j : Fin (d + 1)) :
           0 < (-1 : ℝ) ^ (j.val + 1) * f.eval
-            (qP nodes.toOrderedNodes j) := by
+            (gapArgmax nodes.toOrderedNodes j) := by
         by_cases hj0 : j = 0
         · subst j
           have hsumpos : 0 < ∑ i ∈ P,
-              b i * (qC nodes i).eval
-                (qP nodes.toOrderedNodes ⟨0, by omega⟩) := by
-            apply Finset.sum_pos
+              b i * (sourceNormalizedQuotient nodes i).eval
+                (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) := by
+            apply 𝓇          
             · intro i hi
               exact mul_pos (hPmem hi).2
                 (zz0h nodes (by omega) i)
@@ -5304,16 +5238,16 @@ theorem zz22 {d : ℕ}
         · by_cases hjP : j ∈ P
           · have hfirst : 0 ≤
                 b 0 * ((-1 : ℝ) ^ (j.val + 1) *
-                  (qC nodes 0).eval
-                    (qP nodes.toOrderedNodes j)) :=
+                  (sourceNormalizedQuotient nodes 0).eval
+                    (gapArgmax nodes.toOrderedNodes j)) :=
               mul_nonneg hbfirst
                 (zz23
                   nodes (by omega) j hj0).le
             have hNsum : 0 < ∑ i ∈ N,
                 (-1 : ℝ) ^ (j.val + 1) *
-                  (b i * (qC nodes i).eval
-                    (qP nodes.toOrderedNodes j)) := by
-              apply Finset.sum_pos
+                  (b i * (sourceNormalizedQuotient nodes i).eval
+                    (gapArgmax nodes.toOrderedNodes j)) := by
+              apply 𝓇          
               · intro i hi
                 have hine := (hNmem hi).1
                 have hibneg := (hNmem hi).2
@@ -5325,41 +5259,41 @@ theorem zz22 {d : ℕ}
                   nodes (by omega) i j hine hij
                 calc
                   0 < (-b i) * ((-1 : ℝ) ^ j.val *
-                      (qC nodes i).eval
-                        (qP nodes.toOrderedNodes j)) :=
+                      (sourceNormalizedQuotient nodes i).eval
+                        (gapArgmax nodes.toOrderedNodes j)) :=
                     mul_pos (neg_pos.mpr hibneg) hq
                   _ = (-1 : ℝ) ^ (j.val + 1) *
-                      (b i * (qC nodes i).eval
-                        (qP nodes.toOrderedNodes j)) := by
+                      (b i * (sourceNormalizedQuotient nodes i).eval
+                        (gapArgmax nodes.toOrderedNodes j)) := by
                     rw [pow_succ]
                     ring
               · exact hN
             rw [hf_eval]
             calc
               0 < b 0 * ((-1 : ℝ) ^ (j.val + 1) *
-                    (qC nodes 0).eval
-                      (qP nodes.toOrderedNodes j)) +
+                    (sourceNormalizedQuotient nodes 0).eval
+                      (gapArgmax nodes.toOrderedNodes j)) +
                   ∑ i ∈ N, (-1 : ℝ) ^ (j.val + 1) *
-                    (b i * (qC nodes i).eval
-                      (qP nodes.toOrderedNodes j)) :=
+                    (b i * (sourceNormalizedQuotient nodes i).eval
+                      (gapArgmax nodes.toOrderedNodes j)) :=
                 add_pos_of_nonneg_of_pos hfirst hNsum
               _ = (-1 : ℝ) ^ (j.val + 1) *
-                  (b 0 * (qC nodes 0).eval
-                      (qP nodes.toOrderedNodes j) +
+                  (b 0 * (sourceNormalizedQuotient nodes 0).eval
+                      (gapArgmax nodes.toOrderedNodes j) +
                     ∑ i ∈ N, b i *
-                      (qC nodes i).eval
-                        (qP nodes.toOrderedNodes j)) := by
-                rw [← Finset.mul_sum]
+                      (sourceNormalizedQuotient nodes i).eval
+                        (gapArgmax nodes.toOrderedNodes j)) := by
+                rw [← 𝒾          ]
                 ring
           · have hjnotpos : ¬0 < b j := by
               intro hjpos
-              exact hjP (Finset.mem_filter.mpr
-                ⟨Finset.mem_erase.mpr ⟨hj0, Finset.mem_univ j⟩, hjpos⟩)
+              exact hjP (𝒡.mpr             
+                ⟨𝒢.mpr             ⟨hj0, 𝒠            j⟩, hjpos⟩)
             have hPsum : 0 < ∑ i ∈ P,
                 (-1 : ℝ) ^ (j.val + 1) *
-                  (-(b i * (qC nodes i).eval
-                    (qP nodes.toOrderedNodes j))) := by
-              apply Finset.sum_pos
+                  (-(b i * (sourceNormalizedQuotient nodes i).eval
+                    (gapArgmax nodes.toOrderedNodes j))) := by
+              apply 𝓇          
               · intro i hi
                 have hine := (hPmem hi).1
                 have hibpos := (hPmem hi).2
@@ -5371,70 +5305,70 @@ theorem zz22 {d : ℕ}
                   nodes (by omega) i j hine hij
                 calc
                   0 < b i * ((-1 : ℝ) ^ j.val *
-                      (qC nodes i).eval
-                        (qP nodes.toOrderedNodes j)) := mul_pos hibpos hq
+                      (sourceNormalizedQuotient nodes i).eval
+                        (gapArgmax nodes.toOrderedNodes j)) := mul_pos hibpos hq
                   _ = (-1 : ℝ) ^ (j.val + 1) *
-                      (-(b i * (qC nodes i).eval
-                        (qP nodes.toOrderedNodes j))) := by
+                      (-(b i * (sourceNormalizedQuotient nodes i).eval
+                        (gapArgmax nodes.toOrderedNodes j))) := by
                     rw [pow_succ]
                     ring
               · exact hP
             rw [hf_eval_eq_neg_pos]
             calc
               0 < ∑ i ∈ P, (-1 : ℝ) ^ (j.val + 1) *
-                  (-(b i * (qC nodes i).eval
-                    (qP nodes.toOrderedNodes j))) := hPsum
+                  (-(b i * (sourceNormalizedQuotient nodes i).eval
+                    (gapArgmax nodes.toOrderedNodes j))) := hPsum
               _ = (-1 : ℝ) ^ (j.val + 1) *
                   (-∑ i ∈ P, b i *
-                    (qC nodes i).eval
-                      (qP nodes.toOrderedNodes j)) := by
-                rw [← Finset.mul_sum]
+                    (sourceNormalizedQuotient nodes i).eval
+                      (gapArgmax nodes.toOrderedNodes j)) := by
+                rw [← 𝒾          ]
                 congr 1
-                rw [← Finset.sum_neg_distrib]
+                rw [← 𝓼                  ]
       apply eq_zero_of_eval_mul_next_neg f
-          (qP nodes.toOrderedNodes)
+          (gapArgmax nodes.toOrderedNodes)
           (gapArgmax_strictMono nodes.toOrderedNodes (by omega))
       · have hfirstDegree :
-            (C (b 0) * qC nodes 0).natDegree ≤ d - 1 :=
-          (Polynomial.natDegree_C_mul_le _ _).trans
+            (C (b 0) * sourceNormalizedQuotient nodes 0).natDegree ≤ d - 1 :=
+          (𝒴                          _ _).trans
             (zz1r nodes hd 0)
         have hsumDegree :
-            (∑ i ∈ N, C (b i) * qC nodes i).natDegree ≤
+            (∑ i ∈ N, C (b i) * sourceNormalizedQuotient nodes i).natDegree ≤
               d - 1 := by
-          apply Polynomial.natDegree_sum_le_of_forall_le
+          apply 𝒿                                    
           intro i hi
-          exact (Polynomial.natDegree_C_mul_le _ _).trans
+          exact (𝒴                          _ _).trans
             (zz1r nodes hd i)
-        exact (Polynomial.natDegree_add_le _ _).trans_lt (by omega)
+        exact (𝔮                        _ _).trans_lt (by omega)
       · intro j
         have hleft := hf_sign j.castSucc
         have hright := hf_sign j.succ
         simp only [Fin.val_castSucc, Fin.val_succ] at hleft hright
         rw [show j.val + 1 + 1 = (j.val + 1) + 1 by omega, pow_succ] at hright
-        nlinarith [zl (j.val + 1)]
-    · apply Polynomial.funext
+        nlinarith [sq_negOnePow (j.val + 1)]
+    · apply 𝔰             
       have heval : ∀ x : ℝ, f.eval x = 0 := by
         intro x
         rw [hf_eval_eq_neg_pos]
-        rw [Finset.not_nonempty_iff_eq_empty.mp hP]
+        rw [𝓌.mp                             hP]
         simp
       intro x
       simpa using heval x
   have hPempty : P = ∅ := by
-    apply Finset.not_nonempty_iff_eq_empty.mp
+    apply 𝓌.mp                            
     intro hP
     have hsumpos : 0 < ∑ i ∈ P,
-        b i * (qC nodes i).eval
-          (qP nodes.toOrderedNodes ⟨0, by omega⟩) := by
-      apply Finset.sum_pos
+        b i * (sourceNormalizedQuotient nodes i).eval
+          (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) := by
+      apply 𝓇          
       · intro i hi
         exact mul_pos (hPmem hi).2
           (zz0h nodes (by omega) i)
       · exact hP
     have hf0 := congrArg
-      (fun p : ℝ[X] => p.eval (qP nodes.toOrderedNodes ⟨0, by omega⟩)) hfzero
-    have hf0' : f.eval (qP nodes.toOrderedNodes ⟨0, by omega⟩) = 0 := by
-      simpa only [Polynomial.eval_zero] using hf0
+      (fun p : ℝ[X] => p.eval (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩)) hfzero
+    have hf0' : f.eval (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) = 0 := by
+      simpa only [𝒯                ] using hf0
     rw [hf_eval_eq_neg_pos] at hf0'
     linarith
   have hblater (i : Fin (d + 1)) (hi0 : i ≠ 0) : b i ≠ 0 := by
@@ -5443,21 +5377,21 @@ theorem zz22 {d : ℕ}
     have hibnonpos : b i ≤ 0 := by
       apply le_of_not_gt
       intro hpos
-      exact hiP (Finset.mem_filter.mpr
-        ⟨Finset.mem_erase.mpr ⟨hi0, Finset.mem_univ i⟩, hpos⟩)
+      exact hiP (𝒡.mpr             
+        ⟨𝒢.mpr             ⟨hi0, 𝒠            i⟩, hpos⟩)
     have hiN : i ∉ N := by
       intro hiN
       exact (hNmem hiN).2.ne hbi
     have hfirst : 0 ≤ b 0 * ((-1 : ℝ) ^ (i.val + 1) *
-        (qC nodes 0).eval
-          (qP nodes.toOrderedNodes i)) :=
+        (sourceNormalizedQuotient nodes 0).eval
+          (gapArgmax nodes.toOrderedNodes i)) :=
       mul_nonneg hbfirst
         (zz23
           nodes (by omega) i hi0).le
     have hNsum : 0 < ∑ k ∈ N, (-1 : ℝ) ^ (i.val + 1) *
-        (b k * (qC nodes k).eval
-          (qP nodes.toOrderedNodes i)) := by
-      apply Finset.sum_pos
+        (b k * (sourceNormalizedQuotient nodes k).eval
+          (gapArgmax nodes.toOrderedNodes i)) := by
+      apply 𝓇          
       · intro k hk
         have hk0 := (hNmem hk).1
         have hkbneg := (hNmem hk).2
@@ -5469,56 +5403,56 @@ theorem zz22 {d : ℕ}
           nodes (by omega) k i hk0 hki
         calc
           0 < (-b k) * ((-1 : ℝ) ^ i.val *
-              (qC nodes k).eval
-                (qP nodes.toOrderedNodes i)) :=
+              (sourceNormalizedQuotient nodes k).eval
+                (gapArgmax nodes.toOrderedNodes i)) :=
             mul_pos (neg_pos.mpr hkbneg) hq
           _ = (-1 : ℝ) ^ (i.val + 1) *
-              (b k * (qC nodes k).eval
-                (qP nodes.toOrderedNodes i)) := by
+              (b k * (sourceNormalizedQuotient nodes k).eval
+                (gapArgmax nodes.toOrderedNodes i)) := by
             rw [pow_succ]
             ring
       · exact hN
     have hfpos : 0 < (-1 : ℝ) ^ (i.val + 1) *
-        f.eval (qP nodes.toOrderedNodes i) := by
+        f.eval (gapArgmax nodes.toOrderedNodes i) := by
       rw [hf_eval]
       calc
         0 < b 0 * ((-1 : ℝ) ^ (i.val + 1) *
-              (qC nodes 0).eval
-                (qP nodes.toOrderedNodes i)) +
+              (sourceNormalizedQuotient nodes 0).eval
+                (gapArgmax nodes.toOrderedNodes i)) +
             ∑ k ∈ N, (-1 : ℝ) ^ (i.val + 1) *
-              (b k * (qC nodes k).eval
-                (qP nodes.toOrderedNodes i)) :=
+              (b k * (sourceNormalizedQuotient nodes k).eval
+                (gapArgmax nodes.toOrderedNodes i)) :=
           add_pos_of_nonneg_of_pos hfirst hNsum
         _ = (-1 : ℝ) ^ (i.val + 1) *
-            (b 0 * (qC nodes 0).eval
-                (qP nodes.toOrderedNodes i) +
-              ∑ k ∈ N, b k * (qC nodes k).eval
-                (qP nodes.toOrderedNodes i)) := by
-          rw [← Finset.mul_sum]
+            (b 0 * (sourceNormalizedQuotient nodes 0).eval
+                (gapArgmax nodes.toOrderedNodes i) +
+              ∑ k ∈ N, b k * (sourceNormalizedQuotient nodes k).eval
+                (gapArgmax nodes.toOrderedNodes i)) := by
+          rw [← 𝒾          ]
           ring
     rw [hfzero] at hfpos
     simp at hfpos
   have hbzero : b 0 ≠ 0 := by
     intro hb0
     have hNsumneg :
-        ∑ i ∈ N, b i * (qC nodes i).eval
-          (qP nodes.toOrderedNodes ⟨0, by omega⟩) < 0 := by
-      apply Finset.sum_neg
+        ∑ i ∈ N, b i * (sourceNormalizedQuotient nodes i).eval
+          (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) < 0 := by
+      apply 𝔙          
       · intro i hi
         exact mul_neg_of_neg_of_pos (hNmem hi).2
           (zz0h nodes (by omega) i)
       · exact hN
     have hsplit := sum_eq_first_add_negative_add_positive b
-      (fun i => (qC nodes i).eval
-        (qP nodes.toOrderedNodes ⟨0, by omega⟩))
-    change (∑ i, b i * (qC nodes i).eval
-        (qP nodes.toOrderedNodes ⟨0, by omega⟩)) =
-      b 0 * (qC nodes 0).eval
-          (qP nodes.toOrderedNodes ⟨0, by omega⟩) +
-        ∑ i ∈ N, b i * (qC nodes i).eval
-          (qP nodes.toOrderedNodes ⟨0, by omega⟩) +
-        ∑ i ∈ P, b i * (qC nodes i).eval
-          (qP nodes.toOrderedNodes ⟨0, by omega⟩) at hsplit
+      (fun i => (sourceNormalizedQuotient nodes i).eval
+        (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩))
+    change (∑ i, b i * (sourceNormalizedQuotient nodes i).eval
+        (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩)) =
+      b 0 * (sourceNormalizedQuotient nodes 0).eval
+          (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) +
+        ∑ i ∈ N, b i * (sourceNormalizedQuotient nodes i).eval
+          (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) +
+        ∑ i ∈ P, b i * (sourceNormalizedQuotient nodes i).eval
+          (gapArgmax nodes.toOrderedNodes ⟨0, by omega⟩) at hsplit
     rw [hbrel_eval, hb0, hPempty] at hsplit
     simp at hsplit
     exact (ne_of_lt hNsumneg) hsplit.symm
@@ -5527,8 +5461,8 @@ theorem zz22 {d : ℕ}
     have hnonpos : b i ≤ 0 := by
       apply le_of_not_gt
       intro hpos
-      have hiP : i ∈ P := Finset.mem_filter.mpr
-        ⟨Finset.mem_erase.mpr ⟨hi, Finset.mem_univ i⟩, hpos⟩
+      have hiP : i ∈ P := 𝒡.mpr             
+        ⟨𝒢.mpr             ⟨hi, 𝒠            i⟩, hpos⟩
       rw [hPempty] at hiP
       simp at hiP
     exact lt_of_le_of_ne hnonpos (hblater i hi)
@@ -5550,7 +5484,7 @@ theorem zz22 {d : ℕ}
 theorem sourceNormalizedQuotient_relation_coeff_ne_zero {d : ℕ}
     {A B : ℝ} (nodes : EndpointArray d A B) (hd : 2 ≤ d)
     (a : Fin (d + 1) → ℝ)
-    (hrel : (∑ i, C (a i) * qC nodes i) = 0)
+    (hrel : (∑ i, C (a i) * sourceNormalizedQuotient nodes i) = 0)
     (ha : a ≠ 0) :
     ∀ i, a i ≠ 0 := by
   rcases zz22 nodes hd a hrel ha with
@@ -5565,55 +5499,53 @@ theorem sourceNormalizedQuotient_relation_coeff_ne_zero {d : ℕ}
     · subst i
       exact ne_of_lt h.1
     · exact ne_of_gt (h.2 i hi)
-def zW {d : ℕ} {A B : ℝ}
+def normalizedDeletedQuotientEvaluationMatrix {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (omitted : Fin (d + 1)) :
     Matrix (Fin d) (Fin d) ℝ :=
-  fun j i => (qC nodes (omitted.succAbove i)).eval
-    (nodes.point (qJ j))
+  fun j i => (sourceNormalizedQuotient nodes (omitted.succAbove i)).eval
+    (nodes.point (interiorNodeIndex j))
 theorem normalizedDeletedQuotientEvaluationMatrix_det_ne_zero {d : ℕ}
     {A B : ℝ} (nodes : EndpointArray d A B) (hd : 2 ≤ d)
     (omitted : Fin (d + 1)) :
-    (zW nodes omitted).det ≠ 0 := by
+    (normalizedDeletedQuotientEvaluationMatrix nodes omitted).det ≠ 0 := by
   classical
   intro hdet
-  obtain ⟨c, hcne, hc⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
+  obtain ⟨c, hcne, hc⟩ := 𝓋.mpr                             hdet
   let p : ℝ[X] := ∑ i : Fin d,
-    C (c i) * qC nodes (omitted.succAbove i)
+    C (c i) * sourceNormalizedQuotient nodes (omitted.succAbove i)
   have hpdegree : p.natDegree < d := by
     have hle : p.natDegree ≤ d - 1 := by
-      apply Polynomial.natDegree_sum_le_of_forall_le
+      apply 𝒿                                    
       intro i hi
-      exact (Polynomial.natDegree_C_mul_le _ _).trans
+      exact (𝒴                          _ _).trans
         (zz1r nodes hd _)
     omega
-  have hp_eval (j : Fin d) : p.eval (nodes.point (qJ j)) = 0 := by
+  have hp_eval (j : Fin d) : p.eval (nodes.point (interiorNodeIndex j)) = 0 := by
     have hj := congrFun hc j
-    simp only [zW, Matrix.mulVec,
-      dotProduct, p, Polynomial.eval_finset_sum, Polynomial.eval_mul,
-      Polynomial.eval_C, Pi.zero_apply] at hj ⊢
+    simp only [normalizedDeletedQuotientEvaluationMatrix, 𝓷         ,
+      dotProduct, p, 𝒤                      , 𝒞               , 𝒝             , Pi.zero_apply] at hj ⊢
     simpa only [mul_comm] using hj
-  let s : Finset ℝ := Finset.univ.image
-    (fun j : Fin d => nodes.point (qJ j))
-  have hxinj : Function.Injective
-      (fun j : Fin d => nodes.point (qJ j)) :=
-    nodes.strictMono.injective.comp zo.injective
+  let s : Finset ℝ := 𝒜.image       
+    (fun j : Fin d => nodes.point (interiorNodeIndex j))
+  have hxinj : 𝒨              
+      (fun j : Fin d => nodes.point (interiorNodeIndex j)) :=
+    nodes.strictMono.injective.comp interiorNodeIndex_strictMono.injective
   have hs_card : s.card = d := by
-    rw [Finset.card_image_of_injective _ hxinj, Finset.card_univ,
-      Fintype.card_fin]
+    rw [𝒵                           _ hxinj, 𝒧            , 𝒦            ]
   have hpzero : p = 0 := by
-    apply Polynomial.eq_zero_of_degree_lt_of_eval_finset_eq_zero s
+    apply 𝒸                                                   s
     · rw [hs_card]
-      exact Polynomial.degree_le_natDegree.trans_lt
+      exact 𝓊.trans_lt                          
         (WithBot.coe_lt_coe.mpr hpdegree)
     · intro x hx
-      rcases Finset.mem_image.mp hx with ⟨j, _hj, rfl⟩
+      rcases 𝓎.mp             hx with ⟨j, _hj, rfl⟩
       exact hp_eval j
   let a : Fin (d + 1) → ℝ :=
     Fin.succAboveCases (α := fun _ => ℝ) omitted 0 c
   have harel :
-      (∑ i, C (a i) * qC nodes i) = 0 := by
+      (∑ i, C (a i) * sourceNormalizedQuotient nodes i) = 0 := by
     rw [Fin.sum_univ_succAbove
-      (fun i => C (a i) * qC nodes i) omitted]
+      (fun i => C (a i) * sourceNormalizedQuotient nodes i) omitted]
     simp [a]
     exact hpzero
   have hane : a ≠ 0 := by
@@ -5628,27 +5560,26 @@ theorem normalizedDeletedQuotientEvaluationMatrix_det_ne_zero {d : ℕ}
 lemma zz29
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B)
     (omitted : Fin (d + 1)) :
-    (zW nodes omitted).transpose =
-      Matrix.diagonal
-        (fun i => qc (omitted.succAbove i)) *
-      (qS nodes).submatrix omitted.succAbove id := by
+    (normalizedDeletedQuotientEvaluationMatrix nodes omitted).transpose = 𝓪           
+        (fun i => sourceQuotientNormalizer (omitted.succAbove i)) *
+      (gapQuotientEvaluationMatrix nodes).submatrix omitted.succAbove id := by
   ext i j
-  simp [zW, qC,
-    qS, Matrix.diagonal_mul]
+  simp [normalizedDeletedQuotientEvaluationMatrix, sourceNormalizedQuotient,
+    gapQuotientEvaluationMatrix, 𝔊               ]
 theorem deletedRowMinor_gapQuotientEvaluationMatrix_ne_zero_of_two_le
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (hd : 2 ≤ d)
     (omitted : Fin (d + 1)) :
-    qU (qS nodes) omitted ≠ 0 := by
+    deletedRowMinor (gapQuotientEvaluationMatrix nodes) omitted ≠ 0 := by
   have hnormalized :=
     normalizedDeletedQuotientEvaluationMatrix_det_ne_zero nodes hd omitted
-  have hfactor := congrArg Matrix.det
+  have hfactor := congrArg 𝓱      
     (zz29
       nodes omitted)
-  rw [Matrix.det_transpose, Matrix.det_mul, Matrix.det_diagonal] at hfactor
+  rw [𝕍                , 𝓴          , 𝕒               ] at hfactor
   have hnormalizer :
-      (∏ i : Fin d, qc (omitted.succAbove i)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun i _hi => sourceQuotientNormalizer_ne_zero _
-  rw [qU]
+      (∏ i : Fin d, sourceQuotientNormalizer (omitted.succAbove i)) ≠ 0 :=
+    𝓓.mpr                    fun i _hi => sourceQuotientNormalizer_ne_zero _
+  rw [deletedRowMinor]
   intro hminor
   rw [hminor, mul_zero] at hfactor
   exact hnormalized hfactor
@@ -5658,30 +5589,30 @@ theorem quotientEvaluationMaximalMinorsNonzero {d : ℕ} {A B : ℝ}
   intro omitted
   by_cases hd0 : d = 0
   · subst d
-    simp [qU]
+    simp [deletedRowMinor]
   by_cases hd1 : d = 1
   · subst d
-    rw [qU]
+    rw [deletedRowMinor]
     have hentry := zz0k
       nodes.toOrderedNodes (omitted.succAbove 0)
-        (nodes.point (qJ 0))
-    simpa [qS, Matrix.det_fin_one] using
+        (nodes.point (interiorNodeIndex 0))
+    simpa [gapQuotientEvaluationMatrix, 𝔌              ] using
       (ne_of_lt hentry)
   · exact deletedRowMinor_gapQuotientEvaluationMatrix_ne_zero_of_two_le
       nodes (by omega) omitted
-def qy {d : ℕ} {A B : ℝ}
+def gapQuotientCofactor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (i : Fin (d + 1)) : ℝ :=
   (-1 : ℝ) ^ i.val *
-    qU (qS nodes) i
+    deletedRowMinor (gapQuotientEvaluationMatrix nodes) i
 private def duplicateQuotientColumnMatrix {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (j : Fin d) :
     Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
-  fun i k => Fin.cases (qS nodes i j)
-    (fun k' => qS nodes i k') k
+  fun i k => Fin.cases (gapQuotientEvaluationMatrix nodes i j)
+    (fun k' => gapQuotientEvaluationMatrix nodes i k') k
 lemma gapQuotientCofactor_evaluation_sum_eq_zero {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (j : Fin d) :
-    ∑ i : Fin (d + 1), qy nodes i *
-      qS nodes i j = 0 := by
+    ∑ i : Fin (d + 1), gapQuotientCofactor nodes i *
+      gapQuotientEvaluationMatrix nodes i j = 0 := by
   let M := duplicateQuotientColumnMatrix nodes j
   have hcols : ∀ i, M i 0 = M i j.succ := by
     intro i
@@ -5690,87 +5621,85 @@ lemma gapQuotientCofactor_evaluation_sum_eq_zero {d : ℕ} {A B : ℝ}
     intro h
     have := congrArg Fin.val h
     simp at this
-  have hdet : M.det = 0 := Matrix.det_zero_of_column_eq hne hcols
-  have hexpand := Matrix.det_succ_column M (0 : Fin (d + 1))
+  have hdet : M.det = 0 := 𝕌                         hne hcols
+  have hexpand := 𝕏                   M (0 : Fin (d + 1))
   rw [hdet] at hexpand
   have hminor (i : Fin (d + 1)) :
       (M.submatrix i.succAbove (0 : Fin (d + 1)).succAbove).det =
-        qU (qS nodes) i := by
-    rw [qU]
+        deletedRowMinor (gapQuotientEvaluationMatrix nodes) i := by
+    rw [deletedRowMinor]
     congr 1
   simp only [Fin.val_zero, Nat.add_zero, M, duplicateQuotientColumnMatrix,
     Fin.cases_zero, hminor] at hexpand
-  simpa [qy, mul_assoc, mul_left_comm, mul_comm] using
+  simpa [gapQuotientCofactor, mul_assoc, mul_left_comm, mul_comm] using
     hexpand.symm
 theorem gapQuotientCofactor_polynomial_relation {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 2 ≤ d) :
-    (∑ i : Fin (d + 1), C (qy nodes i) *
-      qV nodes.toOrderedNodes i) = 0 := by
-  let p : ℝ[X] := ∑ i : Fin (d + 1), C (qy nodes i) *
-    qV nodes.toOrderedNodes i
+    (∑ i : Fin (d + 1), C (gapQuotientCofactor nodes i) *
+      gapDerivativeQuotient nodes.toOrderedNodes i) = 0 := by
+  let p : ℝ[X] := ∑ i : Fin (d + 1), C (gapQuotientCofactor nodes i) *
+    gapDerivativeQuotient nodes.toOrderedNodes i
   have hpdegree : p.natDegree < d := by
     have hle : p.natDegree ≤ d - 1 := by
-      apply Polynomial.natDegree_sum_le_of_forall_le
+      apply 𝒿                                    
       intro i hi
-      exact (Polynomial.natDegree_C_mul_le _ _).trans
+      exact (𝒴                          _ _).trans
         (by
           have hq := zz2b
             (n := d + 2) nodes.toOrderedNodes (by omega) i
           omega)
     omega
-  let s : Finset ℝ := Finset.univ.image
-    (fun j : Fin d => nodes.point (qJ j))
-  have hxinj : Function.Injective
-      (fun j : Fin d => nodes.point (qJ j)) :=
-    nodes.strictMono.injective.comp zo.injective
+  let s : Finset ℝ := 𝒜.image       
+    (fun j : Fin d => nodes.point (interiorNodeIndex j))
+  have hxinj : 𝒨              
+      (fun j : Fin d => nodes.point (interiorNodeIndex j)) :=
+    nodes.strictMono.injective.comp interiorNodeIndex_strictMono.injective
   have hs_card : s.card = d := by
-    rw [Finset.card_image_of_injective _ hxinj, Finset.card_univ,
-      Fintype.card_fin]
+    rw [𝒵                           _ hxinj, 𝒧            , 𝒦            ]
   change p = 0
-  apply Polynomial.eq_zero_of_degree_lt_of_eval_finset_eq_zero s
+  apply 𝒸                                                   s
   · rw [hs_card]
-    exact Polynomial.degree_le_natDegree.trans_lt
+    exact 𝓊.trans_lt                          
       (WithBot.coe_lt_coe.mpr hpdegree)
   · intro x hx
-    rcases Finset.mem_image.mp hx with ⟨j, _hj, rfl⟩
-    simp only [p, Polynomial.eval_finset_sum, Polynomial.eval_mul,
-      Polynomial.eval_C]
+    rcases 𝓎.mp             hx with ⟨j, _hj, rfl⟩
+    simp only [p, 𝒤                      , 𝒞               , 𝒝             ]
     exact gapQuotientCofactor_evaluation_sum_eq_zero nodes j
 theorem gapQuotientCofactor_alternating_sign {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 2 ≤ d) :
     (∀ i : Fin (d + 1),
-      (-1 : ℝ) ^ i.val * qy nodes i < 0) ∨
+      (-1 : ℝ) ^ i.val * gapQuotientCofactor nodes i < 0) ∨
     (∀ i : Fin (d + 1),
-      0 < (-1 : ℝ) ^ i.val * qy nodes i) := by
+      0 < (-1 : ℝ) ^ i.val * gapQuotientCofactor nodes i) := by
   let a : Fin (d + 1) → ℝ := fun i =>
-    qc i * qy nodes i
-  have hrel : (∑ i, C (a i) * qC nodes i) = 0 := by
+    sourceQuotientNormalizer i * gapQuotientCofactor nodes i
+  have hrel : (∑ i, C (a i) * sourceNormalizedQuotient nodes i) = 0 := by
     calc
-      (∑ i, C (a i) * qC nodes i) =
-          ∑ i, C (qy nodes i) *
-            qV nodes.toOrderedNodes i := by
-        apply Finset.sum_congr rfl
+      (∑ i, C (a i) * sourceNormalizedQuotient nodes i) =
+          ∑ i, C (gapQuotientCofactor nodes i) *
+            gapDerivativeQuotient nodes.toOrderedNodes i := by
+        apply 𝒬             rfl
         intro i _hi
-        rw [qC]
+        rw [sourceNormalizedQuotient]
         have hs := sourceQuotientNormalizer_sq i
-        change C (qc i * qy nodes i) *
-            (C (qc i) *
-              qV nodes.toOrderedNodes i) = _
+        change C (sourceQuotientNormalizer i * gapQuotientCofactor nodes i) *
+            (C (sourceQuotientNormalizer i) *
+              gapDerivativeQuotient nodes.toOrderedNodes i) = _
         rw [← mul_assoc, ← map_mul]
         congr 2
         calc
-          qc i * qy nodes i *
-              qc i =
-              qy nodes i *
-                qc i ^ 2 := by ring
-          _ = qy nodes i := by rw [hs, mul_one]
+          sourceQuotientNormalizer i * gapQuotientCofactor nodes i *
+              sourceQuotientNormalizer i =
+              gapQuotientCofactor nodes i *
+                sourceQuotientNormalizer i ^ 2 := by ring
+          _ = gapQuotientCofactor nodes i := by rw [hs, mul_one]
       _ = 0 := gapQuotientCofactor_polynomial_relation nodes hd
   have hane : a ≠ 0 := by
     intro ha
     have h0 := congrFun ha (0 : Fin (d + 1))
     have hc0 := quotientEvaluationMaximalMinorsNonzero nodes (0 : Fin (d + 1))
-    have hcofactor0 : qy nodes 0 ≠ 0 := by
-      simpa [qy] using hc0
+    have hcofactor0 : gapQuotientCofactor nodes 0 ≠ 0 := by
+      simpa [gapQuotientCofactor] using hc0
     dsimp [a] at h0
     exact hcofactor0 ((mul_eq_zero.mp h0).resolve_left
       (sourceQuotientNormalizer_ne_zero 0))
@@ -5780,82 +5709,82 @@ theorem gapQuotientCofactor_alternating_sign {d : ℕ} {A B : ℝ}
     intro i
     by_cases hi : i = 0
     · subst i
-      dsimp [a, qc] at hneg
+      dsimp [a, sourceQuotientNormalizer] at hneg
       simpa using hneg.1
     · have hi' := hneg.2 i hi
-      dsimp [a, qc] at hi'
+      dsimp [a, sourceQuotientNormalizer] at hi'
       rw [if_neg hi] at hi'
       exact hi'
   · right
     intro i
     by_cases hi : i = 0
     · subst i
-      dsimp [a, qc] at hpos
+      dsimp [a, sourceQuotientNormalizer] at hpos
       simpa using hpos.1
     · have hi' := hpos.2 i hi
-      dsimp [a, qc] at hi'
+      dsimp [a, sourceQuotientNormalizer] at hi'
       rw [if_neg hi] at hi'
       exact hi'
 theorem gapQuotientEvaluation_deletedRowMinors_coherent_sign {d : ℕ}
     {A B : ℝ} (nodes : EndpointArray d A B) :
     (∀ omitted : Fin (d + 1),
-      qU (qS nodes) omitted < 0) ∨
+      deletedRowMinor (gapQuotientEvaluationMatrix nodes) omitted < 0) ∨
     (∀ omitted : Fin (d + 1),
-      0 < qU (qS nodes) omitted) := by
+      0 < deletedRowMinor (gapQuotientEvaluationMatrix nodes) omitted) := by
   by_cases hd0 : d = 0
   · subst d
     right
     intro omitted
-    simp [qU]
+    simp [deletedRowMinor]
   by_cases hd1 : d = 1
   · subst d
     left
     intro omitted
-    rw [qU]
-    simpa [qS, Matrix.det_fin_one] using
+    rw [deletedRowMinor]
+    simpa [gapQuotientEvaluationMatrix, 𝔌              ] using
       zz0k nodes.toOrderedNodes
-        (omitted.succAbove 0) (nodes.point (qJ 0))
+        (omitted.succAbove 0) (nodes.point (interiorNodeIndex 0))
   · rcases gapQuotientCofactor_alternating_sign nodes (by omega) with
       hneg | hpos
     · left
       intro omitted
       have h := hneg omitted
-      rw [qy] at h
-      nlinarith [zl omitted.val]
+      rw [gapQuotientCofactor] at h
+      nlinarith [sq_negOnePow omitted.val]
     · right
       intro omitted
       have h := hpos omitted
-      rw [qy] at h
-      nlinarith [zl omitted.val]
+      rw [gapQuotientCofactor] at h
+      nlinarith [sq_negOnePow omitted.val]
 theorem gapHeightMinor_diagonalFactor_parity_pos {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 1 ≤ d)
     (omitted : Fin (d + 1)) :
     0 < (-1 : ℝ) ^ omitted.val *
-      ((∏ i : Fin d, zM nodes (omitted.succAbove i)) *
-        ∏ j : Fin d, zB nodes j) := by
+      ((∏ i : Fin d, gapJacobianRowFactor nodes (omitted.succAbove i)) *
+        ∏ j : Fin d, gapJacobianColumnFactor nodes j) := by
   have hrow : 0 < ∏ i : Fin d,
       ((-1 : ℝ) ^ (d + 1 - (omitted.succAbove i).val) *
-        zM nodes (omitted.succAbove i)) := by
-    apply Finset.prod_pos
+        gapJacobianRowFactor nodes (omitted.succAbove i)) := by
+    apply 𝓀           
     intro i _hi
     exact gapJacobianRowFactor_parity_pos nodes hd _
   have hcol : 0 < ∏ j : Fin d,
-      ((-1 : ℝ) ^ (d - j.val) * zB nodes j) := by
-    apply Finset.prod_pos
+      ((-1 : ℝ) ^ (d - j.val) * gapJacobianColumnFactor nodes j) := by
+    apply 𝓀           
     intro j _hj
     exact gapJacobianColumnFactor_parity_pos nodes j
   have hboth := mul_pos hrow hcol
   rw [← heightMinorFactorParity_eq_negOnePow d omitted]
-  simpa [heightMinorFactorParity, Finset.prod_mul_distrib, mul_assoc,
+  simpa [heightMinorFactorParity, 𝒰                   , mul_assoc,
     mul_left_comm, mul_comm] using hboth
 def AlternatingHeightMaximalMinorSigns {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) : Prop :=
   (∀ omitted : Fin (d + 1),
       (-1 : ℝ) ^ omitted.val *
-        qU (qO nodes) omitted < 0) ∨
+        deletedRowMinor (gapHeightJacobianModel nodes) omitted < 0) ∨
   (∀ omitted : Fin (d + 1),
       0 < (-1 : ℝ) ^ omitted.val *
-        qU (qO nodes) omitted)
+        deletedRowMinor (gapHeightJacobianModel nodes) omitted)
 theorem alternatingHeightMaximalMinorSigns {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) :
     AlternatingHeightMaximalMinorSigns nodes := by
@@ -5874,13 +5803,13 @@ theorem alternatingHeightMaximalMinorSigns {d : ℕ} {A B : ℝ}
     have hq := hqneg omitted
     calc
       (-1 : ℝ) ^ omitted.val *
-          ((∏ i : Fin d, zM nodes (omitted.succAbove i)) *
-            qU (qS nodes) omitted *
-              ∏ j : Fin d, zB nodes j) =
+          ((∏ i : Fin d, gapJacobianRowFactor nodes (omitted.succAbove i)) *
+            deletedRowMinor (gapQuotientEvaluationMatrix nodes) omitted *
+              ∏ j : Fin d, gapJacobianColumnFactor nodes j) =
           ((-1 : ℝ) ^ omitted.val *
-            ((∏ i : Fin d, zM nodes (omitted.succAbove i)) *
-              ∏ j : Fin d, zB nodes j)) *
-            qU (qS nodes) omitted := by ring
+            ((∏ i : Fin d, gapJacobianRowFactor nodes (omitted.succAbove i)) *
+              ∏ j : Fin d, gapJacobianColumnFactor nodes j)) *
+            deletedRowMinor (gapQuotientEvaluationMatrix nodes) omitted := by ring
       _ < 0 := mul_neg_of_pos_of_neg hfactor hq
   · right
     intro omitted
@@ -5889,63 +5818,63 @@ theorem alternatingHeightMaximalMinorSigns {d : ℕ} {A B : ℝ}
     have hq := hqpos omitted
     calc
       0 < ((-1 : ℝ) ^ omitted.val *
-            ((∏ i : Fin d, zM nodes (omitted.succAbove i)) *
-              ∏ j : Fin d, zB nodes j)) *
-            qU (qS nodes) omitted :=
+            ((∏ i : Fin d, gapJacobianRowFactor nodes (omitted.succAbove i)) *
+              ∏ j : Fin d, gapJacobianColumnFactor nodes j)) *
+            deletedRowMinor (gapQuotientEvaluationMatrix nodes) omitted :=
         mul_pos hfactor hq
       _ = (-1 : ℝ) ^ omitted.val *
-          ((∏ i : Fin d, zM nodes (omitted.succAbove i)) *
-            qU (qS nodes) omitted *
-              ∏ j : Fin d, zB nodes j) := by ring
-def qw {d : ℕ} {A B : ℝ}
+          ((∏ i : Fin d, gapJacobianRowFactor nodes (omitted.succAbove i)) *
+            deletedRowMinor (gapQuotientEvaluationMatrix nodes) omitted *
+              ∏ j : Fin d, gapJacobianColumnFactor nodes j) := by ring
+def augmentedGapHeightJacobianMatrix {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) :
     Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
-  fun i k => Fin.cases 1 (fun j => qO nodes i j) k
+  fun i k => Fin.cases 1 (fun j => gapHeightJacobianModel nodes i j) k
 theorem augmentedGapHeightJacobianMatrix_det_sign {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) :
-    (qw nodes).det < 0 ∨
-      0 < (qw nodes).det := by
-  have hexpand := Matrix.det_succ_column_zero
-    (qw nodes)
-  simp only [qw, Fin.cases_zero, mul_one] at hexpand
+    (augmentedGapHeightJacobianMatrix nodes).det < 0 ∨
+      0 < (augmentedGapHeightJacobianMatrix nodes).det := by
+  have hexpand := 𝕎                       
+    (augmentedGapHeightJacobianMatrix nodes)
+  simp only [augmentedGapHeightJacobianMatrix, Fin.cases_zero, mul_one] at hexpand
   rcases alternatingHeightMaximalMinorSigns nodes with hneg | hpos
   · left
     rw [hexpand]
-    apply Finset.sum_neg
+    apply 𝔙          
     · intro i _hi
       exact hneg i
-    · exact Finset.univ_nonempty
+    · exact 𝔃                
   · right
     rw [hexpand]
-    apply Finset.sum_pos
+    apply 𝓇          
     · intro i _hi
       exact hpos i
-    · exact Finset.univ_nonempty
+    · exact 𝔃                
 theorem augmentedGapHeightJacobianMatrix_det_ne_zero {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) :
-    (qw nodes).det ≠ 0 := by
+    (augmentedGapHeightJacobianMatrix nodes).det ≠ 0 := by
   rcases augmentedGapHeightJacobianMatrix_det_sign nodes with h | h
   · exact ne_of_lt h
   · exact ne_of_gt h
 theorem gapHeightJacobianModel_consecutiveDifference_det_ne_zero
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) :
-    Matrix.det (fun i j : Fin d =>
-      qO nodes i.succ j -
-        qO nodes i.castSucc j) ≠ 0 := by
+    𝓱       (fun i j : Fin d =>
+      gapHeightJacobianModel nodes i.succ j -
+        gapHeightJacobianModel nodes i.castSucc j) ≠ 0 := by
   classical
   intro hdet
   let D : Matrix (Fin d) (Fin d) ℝ := fun i j =>
-    qO nodes i.succ j -
-      qO nodes i.castSucc j
-  obtain ⟨v, hvne, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr
+    gapHeightJacobianModel nodes i.succ j -
+      gapHeightJacobianModel nodes i.castSucc j
+  obtain ⟨v, hvne, hv⟩ := 𝓋.mpr                            
     (show D.det = 0 from hdet)
   let rowValue : Fin (d + 1) → ℝ := fun i =>
-    ∑ j : Fin d, qO nodes i j * v j
+    ∑ j : Fin d, gapHeightJacobianModel nodes i j * v j
   have hadj (i : Fin d) : rowValue i.succ = rowValue i.castSucc := by
     have hi := congrFun hv i
-    simp only [D, Matrix.mulVec, dotProduct, Pi.zero_apply, rowValue] at hi ⊢
+    simp only [D, 𝓷         , dotProduct, Pi.zero_apply, rowValue] at hi ⊢
     simp_rw [sub_mul] at hi
-    rw [Finset.sum_sub_distrib] at hi
+    rw [𝓻                  ] at hi
     linarith
   have hconst (i : Fin (d + 1)) : rowValue i = rowValue 0 := by
     induction i using Fin.induction with
@@ -5959,37 +5888,37 @@ theorem gapHeightJacobianModel_consecutiveDifference_det_ne_zero
     funext j
     have hj := congrFun hw j.succ
     simpa [w] using hj
-  have hAw : (qw nodes).mulVec w = 0 := by
+  have hAw : (augmentedGapHeightJacobianMatrix nodes).mulVec w = 0 := by
     funext i
-    rw [show (qw nodes).mulVec w i =
+    rw [show (augmentedGapHeightJacobianMatrix nodes).mulVec w i =
         -(rowValue 0) + rowValue i by
-      simp [Matrix.mulVec, dotProduct, qw,
+      simp [𝓷         , dotProduct, augmentedGapHeightJacobianMatrix,
         w, Fin.sum_univ_succ, rowValue]]
     rw [hconst i]
     simp
-  have hA0 : (qw nodes).det = 0 :=
-    Matrix.exists_mulVec_eq_zero_iff.mp ⟨w, hwne, hAw⟩
+  have hA0 : (augmentedGapHeightJacobianMatrix nodes).det = 0 :=
+    𝓋.mp                             ⟨w, hwne, hAw⟩
   exact (augmentedGapHeightJacobianMatrix_det_ne_zero nodes) hA0
 end
 end Randy1153.DeBoorPinkus
 namespace Randy1153.DeBoorPinkus
 noncomputable section
-def qK {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) : Fin d → ℝ :=
+def gapDifference {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) : Fin d → ℝ :=
   fun i => nodes.height i.succ - nodes.height i.castSucc
 def Equioscillates {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) : Prop :=
   ∀ i j : Fin (d + 1), nodes.height i = nodes.height j
-def qe (d : ℕ) (A B : ℝ) : Prop :=
+def GapDifferenceHomeomorphismStatement (d : ℕ) (A B : ℝ) : Prop :=
   AdmissibleInterval A B →
-    IsHomeomorph (qK : EndpointArray d A B → Fin d → ℝ)
+    IsHomeomorph (gapDifference : EndpointArray d A B → Fin d → ℝ)
 def GapHeightLeRigidityStatement (d : ℕ) (A B : ℝ) : Prop :=
   ∀ s t : EndpointArray d A B,
     (∀ i : Fin (d + 1), s.height i ≤ t.height i) → s = t
-def zm (d : ℕ) (A B : ℝ) : Prop :=
+def ExistsUniqueEquioscillatingStatement (d : ℕ) (A B : ℝ) : Prop :=
   AdmissibleInterval A B →
     ∃! nodes : EndpointArray d A B, Equioscillates nodes
 structure ComparisonPackage (d : ℕ) (A B : ℝ) : Prop where
   gapHeight_le_rigidity : GapHeightLeRigidityStatement d A B
-  exists_unique_equioscillating : zm d A B
+  exists_unique_equioscillating : ExistsUniqueEquioscillatingStatement d A B
 end
 end Randy1153.DeBoorPinkus
 namespace Randy1153.DeBoorPinkus
@@ -5999,52 +5928,51 @@ noncomputable section
 lemma lagrangeFundamental_eval_transport {n : ℕ} (nodes : NodeFamily n)
     (k : Fin n) {x y : ℝ}
     (hx : ∀ j : Fin n, j ≠ k → x ≠ nodes.point j) :
-    qN nodes k y =
-      qN nodes k x *
-        ∏ j ∈ Finset.univ.erase k,
+    lagrangeFundamental nodes k y =
+      lagrangeFundamental nodes k x *
+        ∏ j ∈ 𝒜.erase        k,
           ((y - nodes.point j) / (x - nodes.point j)) := by
   classical
-  unfold qN
-  rw [← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  unfold lagrangeFundamental
+  rw [← 𝒰                   ]
+  apply 𝓢              rfl
   intro j hj
-  have hjk : j ≠ k := (Finset.mem_erase.mp hj).1
+  have hjk : j ≠ k := (𝒢.mp             hj).1
   have hxj : x - nodes.point j ≠ 0 := sub_ne_zero.mpr (hx j hjk)
   field_simp
 lemma abs_lagrangeFundamental_eval_transport {n : ℕ} (nodes : NodeFamily n)
     (k : Fin n) {x y : ℝ}
     (hx : ∀ j : Fin n, j ≠ k → x ≠ nodes.point j) :
-    |qN nodes k y| =
-      |qN nodes k x| *
-        ∏ j ∈ Finset.univ.erase k,
+    |lagrangeFundamental nodes k y| =
+      |lagrangeFundamental nodes k x| *
+        ∏ j ∈ 𝒜.erase        k,
           |(y - nodes.point j) / (x - nodes.point j)| := by
-  rw [lagrangeFundamental_eval_transport nodes k hx, abs_mul,
-    Finset.abs_prod]
+  rw [lagrangeFundamental_eval_transport nodes k hx, abs_mul, 𝕫           ]
 lemma zz24 {n : ℕ}
     (nodes : NodeFamily n) {K x y : ℝ}
     (hdom : ∀ k : Fin n,
-      K * |qN nodes k x| ≤
-        |qN nodes k y|) :
+      K * |lagrangeFundamental nodes k x| ≤
+        |lagrangeFundamental nodes k y|) :
     K * lebesgueFunction nodes x ≤ lebesgueFunction nodes y := by
   classical
-  simp only [lebesgueFunction, Finset.mul_sum]
-  exact Finset.sum_le_sum fun k _ ↦ hdom k
+  simp only [lebesgueFunction, 𝒾          ]
+  exact 𝔑              fun k _ ↦ hdom k
 lemma one_le_lebesgueFunction_endpointArray {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (x : ℝ) :
     1 ≤ lebesgueFunction nodes.toNodeFamily x := by
   have hsum :
       ∑ k : Fin (d + 2),
-        qN nodes.toNodeFamily k x = 1 :=
+        lagrangeFundamental nodes.toNodeFamily k x = 1 :=
     sum_lagrangeFundamental_eq_one nodes.toOrderedNodes (by omega) x
   calc
     1 = |∑ k : Fin (d + 2),
-        qN nodes.toNodeFamily k x| := by rw [hsum, abs_one]
+        lagrangeFundamental nodes.toNodeFamily k x| := by rw [hsum, abs_one]
     _ ≤ ∑ k : Fin (d + 2),
-        |qN nodes.toNodeFamily k x| := Finset.abs_sum_le_sum_abs _ _
+        |lagrangeFundamental nodes.toNodeFamily k x| := 𝓶                      _ _
     _ = lebesgueFunction nodes.toNodeFamily x := rfl
-lemma zw {d : ℕ} {A B : ℝ}
+lemma lebesgueFunction_le_height {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (g : Fin (d + 1)) {x : ℝ}
-    (hx : x ∈ zZ nodes.toOrderedNodes g) :
+    (hx : x ∈ closedGap nodes.toOrderedNodes g) :
     lebesgueFunction nodes.toNodeFamily x ≤ nodes.height g := by
   obtain ⟨t, ht, heq, hmax⟩ :=
     exists_lebesgueOn_eq_and_ge nodes.toNodeFamily
@@ -6054,18 +5982,18 @@ lemma one_le_height {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (g : Fin (d + 1)) :
     1 ≤ nodes.height g := by
   exact (one_le_lebesgueFunction_endpointArray nodes
-    (nodes.point (qG g))).trans
-      (zw nodes g
+    (nodes.point (gapLeftIndex g))).trans
+      (lebesgueFunction_le_height nodes g
       ⟨le_rfl, (zz08 nodes.toOrderedNodes g).le⟩)
 lemma one_lt_height {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 1 ≤ d) (g : Fin (d + 1)) :
     1 < nodes.height g := by
   obtain ⟨x, hx⟩ := openGap_nonempty nodes.toOrderedNodes g
-  have hxClosed : x ∈ zZ nodes.toOrderedNodes g := ⟨hx.1.le, hx.2.le⟩
+  have hxClosed : x ∈ closedGap nodes.toOrderedNodes g := ⟨hx.1.le, hx.2.le⟩
   have hpoly := zz03
     nodes.toOrderedNodes (by omega) g hx
   rw [← zz09 nodes.toOrderedNodes g hxClosed] at hpoly
-  exact hpoly.trans_le (zw nodes g hxClosed)
+  exact hpoly.trans_le (lebesgueFunction_le_height nodes g hxClosed)
 lemma zz28 {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 1 ≤ d) (g : Fin (d + 1)) :
     ∃ x ∈ openGap nodes.toOrderedNodes g,
@@ -6074,73 +6002,73 @@ lemma zz28 {d : ℕ} {A B : ℝ}
     exists_lebesgueOn_eq_and_ge nodes.toNodeFamily
       (zz08 nodes.toOrderedNodes g).le
   have hheight : 1 < nodes.height g := one_lt_height nodes hd g
-  have hleft : x ≠ nodes.point (qG g) := by
+  have hleft : x ≠ nodes.point (gapLeftIndex g) := by
     intro h
     subst x
-    have hclosed : nodes.point (qG g) ∈ zZ nodes.toOrderedNodes g :=
+    have hclosed : nodes.point (gapLeftIndex g) ∈ closedGap nodes.toOrderedNodes g :=
       ⟨le_rfl, (zz08 nodes.toOrderedNodes g).le⟩
     have hvalue : lebesgueFunction nodes.toNodeFamily
-        (nodes.point (qG g)) = 1 := by
+        (nodes.point (gapLeftIndex g)) = 1 := by
       rw [zz09 nodes.toOrderedNodes g hclosed,
         zz1c]
     have heq' : nodes.height g = lebesgueFunction nodes.toNodeFamily
-        (nodes.point (qG g)) := heq
+        (nodes.point (gapLeftIndex g)) := heq
     rw [heq', hvalue] at hheight
     exact (lt_irrefl 1 hheight)
-  have hright : x ≠ nodes.point (qF g) := by
+  have hright : x ≠ nodes.point (gapRightIndex g) := by
     intro h
     subst x
-    have hclosed : nodes.point (qF g) ∈ zZ nodes.toOrderedNodes g :=
+    have hclosed : nodes.point (gapRightIndex g) ∈ closedGap nodes.toOrderedNodes g :=
       ⟨(zz08 nodes.toOrderedNodes g).le, le_rfl⟩
     have hvalue : lebesgueFunction nodes.toNodeFamily
-        (nodes.point (qF g)) = 1 := by
+        (nodes.point (gapRightIndex g)) = 1 := by
       rw [zz09 nodes.toOrderedNodes g hclosed,
         gapPolynomial_eval_right]
     have heq' : nodes.height g = lebesgueFunction nodes.toNodeFamily
-        (nodes.point (qF g)) := heq
+        (nodes.point (gapRightIndex g)) := heq
     rw [heq', hvalue] at hheight
     exact (lt_irrefl 1 hheight)
   refine ⟨x, ⟨lt_of_le_of_ne hx.1 hleft.symm,
     lt_of_le_of_ne hx.2 hright⟩, heq⟩
 def AdjacentCardinalAmplification {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) (K : ℝ) : Prop :=
-  ∃ y ∈ zZ nodes.toOrderedNodes q.castSucc,
+  ∃ y ∈ closedGap nodes.toOrderedNodes q.castSucc,
     ∀ x ∈ openGap nodes.toOrderedNodes q.succ,
       ∀ k : Fin (d + 2),
-        K * |qN nodes.toNodeFamily k x| ≤
-          |qN nodes.toNodeFamily k y|
-def zK {d : ℕ} {A B : ℝ}
+        K * |lagrangeFundamental nodes.toNodeFamily k x| ≤
+          |lagrangeFundamental nodes.toNodeFamily k y|
+def boundaryMidpoint {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) : ℝ :=
-  (nodes.point (qG q.castSucc) +
-    nodes.point (qF q.castSucc)) / 2
-def zn {d : ℕ} {A B : ℝ}
+  (nodes.point (gapLeftIndex q.castSucc) +
+    nodes.point (gapRightIndex q.castSucc)) / 2
+def boundaryAmplification {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) : ℝ :=
-  (qD nodes q.castSucc /
-      (2 * qD nodes q.succ)) *
-    (qD nodes q.castSucc / (2 * (B - A))) ^ d
+  (endpointSpacing nodes q.castSucc /
+      (2 * endpointSpacing nodes q.succ)) *
+    (endpointSpacing nodes q.castSucc / (2 * (B - A))) ^ d
 lemma boundary_common_index {d : ℕ} (q : Fin d) :
-    qF (n := d + 2) q.castSucc =
-      qG (n := d + 2) q.succ := by
+    gapRightIndex (n := d + 2) q.castSucc =
+      gapLeftIndex (n := d + 2) q.succ := by
   apply Fin.ext
   rfl
 lemma boundaryMidpoint_mem_lowerGap {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) :
-    zK nodes q ∈ zZ nodes.toOrderedNodes q.castSucc := by
+    boundaryMidpoint nodes q ∈ closedGap nodes.toOrderedNodes q.castSucc := by
   have h := zz08 nodes.toOrderedNodes q.castSucc
-  constructor <;> unfold zK <;> linarith
+  constructor <;> unfold boundaryMidpoint <;> linarith
 lemma upperGap_point_ne_node {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.succ) (j : Fin (d + 2)) :
     x ≠ nodes.point j := by
   intro heq
   by_cases hj : j.val ≤ q.val + 1
-  · have hjCommon : j ≤ qG q.succ := by
+  · have hjCommon : j ≤ gapLeftIndex q.succ := by
       change j.val ≤ q.val + 1
       exact hj
     have := (nodes.strictMono.monotone hjCommon).trans_lt hx.1
     rw [heq] at this
     exact (lt_irrefl _ this)
-  · have hrightj : qF q.succ ≤ j := by
+  · have hrightj : gapRightIndex q.succ ≤ j := by
       change q.val + 2 ≤ j.val
       omega
     have := hx.2.trans_le (nodes.strictMono.monotone hrightj)
@@ -6148,29 +6076,29 @@ lemma upperGap_point_ne_node {d : ℕ} {A B : ℝ}
     exact (lt_irrefl _ this)
 lemma zz1n {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) (j : Fin (d + 2)) :
-    qD nodes q.castSucc / 2 ≤
-      |zK nodes q - nodes.point j| := by
+    endpointSpacing nodes q.castSucc / 2 ≤
+      |boundaryMidpoint nodes q - nodes.point j| := by
   have hgap := zz08 nodes.toOrderedNodes q.castSucc
   by_cases hj : j.val ≤ q.val
-  · have hjleft : j ≤ qG q.castSucc := by
+  · have hjleft : j ≤ gapLeftIndex q.castSucc := by
       change j.val ≤ q.val
       exact hj
     have hpoint := nodes.strictMono.monotone hjleft
-    have hnonneg : 0 ≤ zK nodes q - nodes.point j := by
-      unfold zK
+    have hnonneg : 0 ≤ boundaryMidpoint nodes q - nodes.point j := by
+      unfold boundaryMidpoint
       linarith
     rw [abs_of_nonneg hnonneg]
-    unfold qD zK
+    unfold endpointSpacing boundaryMidpoint
     linarith
-  · have hcommonj : qF q.castSucc ≤ j := by
+  · have hcommonj : gapRightIndex q.castSucc ≤ j := by
       change q.val + 1 ≤ j.val
       omega
     have hpoint := nodes.strictMono.monotone hcommonj
-    have hnonpos : zK nodes q - nodes.point j ≤ 0 := by
-      unfold zK
+    have hnonpos : boundaryMidpoint nodes q - nodes.point j ≤ 0 := by
+      unfold boundaryMidpoint
       linarith
     rw [abs_of_nonpos hnonpos]
-    unfold qD zK
+    unfold endpointSpacing boundaryMidpoint
     linarith
 lemma upperGap_distance_le_intervalLength {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
@@ -6191,12 +6119,12 @@ lemma upperGap_distance_le_intervalLength {d : ℕ} {A B : ℝ}
   have hAx : A < x := by
     calc
       A = nodes.point (endpointLeftIndex d) := nodes.left_endpoint.symm
-      _ ≤ nodes.point (qG q.succ) :=
+      _ ≤ nodes.point (gapLeftIndex q.succ) :=
         nodes.strictMono.monotone (by simp [Fin.le_iff_val_le_val, endpointLeftIndex])
       _ < x := hx.1
   have hxB : x < B := by
     calc
-      x < nodes.point (qF q.succ) := hx.2
+      x < nodes.point (gapRightIndex q.succ) := hx.2
       _ ≤ nodes.point (endpointRightIndex d) :=
         nodes.strictMono.monotone (by
           simp [Fin.le_iff_val_le_val, endpointRightIndex])
@@ -6215,8 +6143,8 @@ private lemma zz1e {L D a b : ℝ}
 lemma boundary_base_le_factor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.succ) (j : Fin (d + 2)) :
-    qD nodes q.castSucc / (2 * (B - A)) ≤
-      |(zK nodes q - nodes.point j) /
+    endpointSpacing nodes q.castSucc / (2 * (B - A)) ≤
+      |(boundaryMidpoint nodes q - nodes.point j) /
         (x - nodes.point j)| := by
   rw [abs_div]
   apply zz1e
@@ -6228,71 +6156,71 @@ lemma boundary_base_le_factor {d : ℕ} {A B : ℝ}
 lemma boundary_ratio_le_common_factor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.succ) :
-    qD nodes q.castSucc /
-        (2 * qD nodes q.succ) ≤
-      |(zK nodes q -
-          nodes.point (qF q.castSucc)) /
-        (x - nodes.point (qF q.castSucc))| := by
+    endpointSpacing nodes q.castSucc /
+        (2 * endpointSpacing nodes q.succ) ≤
+      |(boundaryMidpoint nodes q -
+          nodes.point (gapRightIndex q.castSucc)) /
+        (x - nodes.point (gapRightIndex q.castSucc))| := by
   rw [abs_div]
   apply zz1e
   · exact (zz05 nodes q.castSucc).le
   · exact zz05 nodes q.succ
   · exact abs_pos.mpr (sub_ne_zero.mpr
-      (upperGap_point_ne_node nodes q hx (qF q.castSucc)))
+      (upperGap_point_ne_node nodes q hx (gapRightIndex q.castSucc)))
   · exact zz1n nodes q
-      (qF q.castSucc)
+      (gapRightIndex q.castSucc)
   · rw [boundary_common_index q]
     rw [abs_of_pos (sub_pos.mpr hx.1)]
-    unfold qD
+    unfold endpointSpacing
     linarith [hx.2]
 lemma boundary_ratio_le_upperRight_factor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.succ) :
-    qD nodes q.castSucc /
-        (2 * qD nodes q.succ) ≤
-      |(zK nodes q - nodes.point (qF q.succ)) /
-        (x - nodes.point (qF q.succ))| := by
+    endpointSpacing nodes q.castSucc /
+        (2 * endpointSpacing nodes q.succ) ≤
+      |(boundaryMidpoint nodes q - nodes.point (gapRightIndex q.succ)) /
+        (x - nodes.point (gapRightIndex q.succ))| := by
   rw [abs_div]
   apply zz1e
   · exact (zz05 nodes q.castSucc).le
   · exact zz05 nodes q.succ
   · exact abs_pos.mpr (sub_ne_zero.mpr
-      (upperGap_point_ne_node nodes q hx (qF q.succ)))
-  · exact zz1n nodes q (qF q.succ)
+      (upperGap_point_ne_node nodes q hx (gapRightIndex q.succ)))
+  · exact zz1n nodes q (gapRightIndex q.succ)
   · rw [abs_of_neg (sub_neg.mpr hx.2)]
-    unfold qD
+    unfold endpointSpacing
     linarith [hx.1]
 lemma exists_boundary_ratio_factor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.succ) (k : Fin (d + 2)) :
-    ∃ r ∈ Finset.univ.erase k,
-      qD nodes q.castSucc /
-          (2 * qD nodes q.succ) ≤
-        |(zK nodes q - nodes.point r) /
+    ∃ r ∈ 𝒜.erase        k,
+      endpointSpacing nodes q.castSucc /
+          (2 * endpointSpacing nodes q.succ) ≤
+        |(boundaryMidpoint nodes q - nodes.point r) /
           (x - nodes.point r)| := by
-  by_cases hk : qF q.castSucc = k
-  · refine ⟨qF q.succ, ?_,
+  by_cases hk : gapRightIndex q.castSucc = k
+  · refine ⟨gapRightIndex q.succ, ?_,
       boundary_ratio_le_upperRight_factor nodes q hx⟩
-    simp only [Finset.mem_erase, Finset.mem_univ, and_true]
+    simp only [𝒢            , 𝒠           , and_true]
     intro h
     apply (gapLeftIndex_lt_rightIndex (n := d + 2) q.succ).ne
     rw [← boundary_common_index q, hk, h]
-  · exact ⟨qF q.castSucc, by simp [hk],
+  · exact ⟨gapRightIndex q.castSucc, by simp [hk],
       boundary_ratio_le_common_factor nodes q hx⟩
 lemma boundaryAmplification_le_factorProduct {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.succ) (k : Fin (d + 2)) :
-    zn nodes q ≤
-      ∏ j ∈ Finset.univ.erase k,
-        |(zK nodes q - nodes.point j) /
+    boundaryAmplification nodes q ≤
+      ∏ j ∈ 𝒜.erase        k,
+        |(boundaryMidpoint nodes q - nodes.point j) /
           (x - nodes.point j)| := by
   classical
-  let s : Finset (Fin (d + 2)) := Finset.univ.erase k
+  let s : Finset (Fin (d + 2)) := 𝒜.erase        k
   let f : Fin (d + 2) → ℝ := fun j ↦
-    |(zK nodes q - nodes.point j) / (x - nodes.point j)|
-  let c : ℝ := qD nodes q.castSucc / (2 * (B - A))
-  let R : ℝ := qD nodes q.castSucc /
-    (2 * qD nodes q.succ)
+    |(boundaryMidpoint nodes q - nodes.point j) / (x - nodes.point j)|
+  let c : ℝ := endpointSpacing nodes q.castSucc / (2 * (B - A))
+  let R : ℝ := endpointSpacing nodes q.castSucc /
+    (2 * endpointSpacing nodes q.succ)
   obtain ⟨r, hrs, hrR⟩ := exists_boundary_ratio_factor nodes q hx k
   have hc : ∀ j ∈ s, c ≤ f j := by
     intro j _hj
@@ -6301,15 +6229,15 @@ lemma boundaryAmplification_le_factorProduct {d : ℕ} {A B : ℝ}
     exact div_nonneg (zz05 nodes q.castSucc).le
       (mul_nonneg (by norm_num) (sub_pos.mpr nodes.endpoints_lt).le)
   have hpow : c ^ (s.erase r).card ≤ ∏ j ∈ s.erase r, f j := by
-    have h := Finset.prod_le_prod (s := s.erase r)
+    have h := 𝔋                (s := s.erase r)
       (f := fun _ ↦ c) (g := f)
       (fun _ _ ↦ hc0)
-      (fun j hj ↦ hc j (Finset.mem_of_mem_erase hj))
+      (fun j hj ↦ hc j (𝓔                    hj))
     simpa using h
   have hcard : (s.erase r).card = d := by
     have hrs' : r ∈ s := hrs
-    simp only [s, Finset.card_erase_of_mem hrs', Finset.card_erase_of_mem
-      (Finset.mem_univ k), Finset.card_univ, Fintype.card_fin]
+    simp only [s, 𝒳                     hrs', 𝒳                    
+      (𝒠            k), 𝒧            , 𝒦            ]
     omega
   have hpow' : c ^ d ≤ ∏ j ∈ s.erase r, f j := by
     rwa [hcard] at hpow
@@ -6320,82 +6248,82 @@ lemma boundaryAmplification_le_factorProduct {d : ℕ} {A B : ℝ}
         mul_le_mul_of_nonneg_right hrR' (pow_nonneg hc0 d)
       _ ≤ f r * ∏ j ∈ s.erase r, f j :=
         mul_le_mul_of_nonneg_left hpow' (abs_nonneg _)
-      _ = ∏ j ∈ s, f j := Finset.mul_prod_erase s f hrs
-  simpa only [zn, s, f, c, R] using hprod
+      _ = ∏ j ∈ s, f j := 𝓘                  s f hrs
+  simpa only [boundaryAmplification, s, f, c, R] using hprod
 theorem adjacentCardinalAmplification_boundaryAmplification
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (q : Fin d) :
-    AdjacentCardinalAmplification nodes q (zn nodes q) := by
-  refine ⟨zK nodes q, boundaryMidpoint_mem_lowerGap nodes q, ?_⟩
+    AdjacentCardinalAmplification nodes q (boundaryAmplification nodes q) := by
+  refine ⟨boundaryMidpoint nodes q, boundaryMidpoint_mem_lowerGap nodes q, ?_⟩
   intro x hx k
   have hxnodes : ∀ j : Fin (d + 2), j ≠ k → x ≠ nodes.point j := by
     intro j _hjk
     exact upperGap_point_ne_node nodes q hx j
   have htransport := abs_lagrangeFundamental_eval_transport nodes.toNodeFamily k
-    (x := x) (y := zK nodes q) hxnodes
+    (x := x) (y := boundaryMidpoint nodes q) hxnodes
   rw [htransport]
   have hprod := boundaryAmplification_le_factorProduct nodes q hx k
   simpa only [mul_comm] using mul_le_mul_of_nonneg_left hprod
-    (abs_nonneg (qN nodes.toNodeFamily k x))
+    (abs_nonneg (lagrangeFundamental nodes.toNodeFamily k x))
 theorem tendsto_boundaryAmplification_atTop_of_upperSpacing
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B) (q : Fin d)
-    (hzero : Tendsto (fun m ↦ qD (nodes m) q.succ)
+    (hzero : Tendsto (fun m ↦ endpointSpacing (nodes m) q.succ)
       atTop (nhds 0))
     {delta : ℝ} (hdelta : 0 < delta)
     (hlower : ∀ᶠ m in atTop,
-      delta ≤ qD (nodes m) q.castSucc) :
-    Tendsto (fun m ↦ zn (nodes m) q) atTop atTop := by
+      delta ≤ endpointSpacing (nodes m) q.castSucc) :
+    Tendsto (fun m ↦ boundaryAmplification (nodes m) q) atTop atTop := by
   let C : ℝ := (delta / 2) * (delta / (2 * (B - A))) ^ d
   have hD : 0 < B - A := sub_pos.mpr (nodes 0).endpoints_lt
   have hC : 0 < C := by
     dsimp [C]
     positivity
   have hpositive : ∀ᶠ m in atTop,
-      qD (nodes m) q.succ ∈ Set.Ioi (0 : ℝ) :=
+      endpointSpacing (nodes m) q.succ ∈ Set.Ioi (0 : ℝ) :=
     Eventually.of_forall fun m ↦ zz05 (nodes m) q.succ
-  have hGT : Tendsto (fun m ↦ qD (nodes m) q.succ)
+  have hGT : Tendsto (fun m ↦ endpointSpacing (nodes m) q.succ)
       atTop (nhdsWithin 0 (Set.Ioi 0)) :=
     tendsto_nhdsWithin_iff.mpr ⟨hzero, hpositive⟩
   have hinv : Tendsto
-      (fun m ↦ (qD (nodes m) q.succ)⁻¹) atTop atTop :=
+      (fun m ↦ (endpointSpacing (nodes m) q.succ)⁻¹) atTop atTop :=
     hGT.inv_tendsto_nhdsGT_zero
   have hCinv : Tendsto
-      (fun m ↦ C * (qD (nodes m) q.succ)⁻¹) atTop atTop :=
+      (fun m ↦ C * (endpointSpacing (nodes m) q.succ)⁻¹) atTop atTop :=
     hinv.const_mul_atTop hC
   apply tendsto_atTop_mono' atTop _ hCinv
   filter_upwards [hlower] with m hm
-  have hLowerPos : 0 < qD (nodes m) q.castSucc :=
+  have hLowerPos : 0 < endpointSpacing (nodes m) q.castSucc :=
     zz05 (nodes m) q.castSucc
-  have hUpperPos : 0 < qD (nodes m) q.succ :=
+  have hUpperPos : 0 < endpointSpacing (nodes m) q.succ :=
     zz05 (nodes m) q.succ
   have hbase : delta / (2 * (B - A)) ≤
-      qD (nodes m) q.castSucc / (2 * (B - A)) := by
+      endpointSpacing (nodes m) q.castSucc / (2 * (B - A)) := by
     exact div_le_div_of_nonneg_right hm (mul_nonneg (by norm_num) hD.le)
   have hpow : (delta / (2 * (B - A))) ^ d ≤
-      (qD (nodes m) q.castSucc / (2 * (B - A))) ^ d := by
+      (endpointSpacing (nodes m) q.castSucc / (2 * (B - A))) ^ d := by
     exact pow_le_pow_left₀ (by positivity) hbase d
-  have hhalf : delta / 2 ≤ qD (nodes m) q.castSucc / 2 := by
+  have hhalf : delta / 2 ≤ endpointSpacing (nodes m) q.castSucc / 2 := by
     linarith
   have hinner : (delta / 2) * (delta / (2 * (B - A))) ^ d ≤
-      (qD (nodes m) q.castSucc / 2) *
-        (qD (nodes m) q.castSucc / (2 * (B - A))) ^ d := by
+      (endpointSpacing (nodes m) q.castSucc / 2) *
+        (endpointSpacing (nodes m) q.castSucc / (2 * (B - A))) ^ d := by
     exact mul_le_mul hhalf hpow (by positivity) (by positivity)
   dsimp only [C]
-  rw [zn, div_eq_mul_inv]
+  rw [boundaryAmplification, div_eq_mul_inv]
   calc
     (delta / 2 * (delta / (2 * (B - A))) ^ d) *
-        (qD (nodes m) q.succ)⁻¹ ≤
-      ((qD (nodes m) q.castSucc / 2) *
-        (qD (nodes m) q.castSucc / (2 * (B - A))) ^ d) *
-          (qD (nodes m) q.succ)⁻¹ :=
+        (endpointSpacing (nodes m) q.succ)⁻¹ ≤
+      ((endpointSpacing (nodes m) q.castSucc / 2) *
+        (endpointSpacing (nodes m) q.castSucc / (2 * (B - A))) ^ d) *
+          (endpointSpacing (nodes m) q.succ)⁻¹ :=
       mul_le_mul_of_nonneg_right hinner (inv_nonneg.mpr hUpperPos.le)
-    _ = (qD (nodes m) q.castSucc *
-          (2 * qD (nodes m) q.succ)⁻¹) *
-        (qD (nodes m) q.castSucc / (2 * (B - A))) ^ d := by
+    _ = (endpointSpacing (nodes m) q.castSucc *
+          (2 * endpointSpacing (nodes m) q.succ)⁻¹) *
+        (endpointSpacing (nodes m) q.castSucc / (2 * (B - A))) ^ d := by
       field_simp
 theorem gapDifference_le_one_sub_of_adjacentCardinalAmplification
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (q : Fin d) {K : ℝ}
     (hK : 1 ≤ K) (hamp : AdjacentCardinalAmplification nodes q K) :
-    qK nodes q ≤ 1 - K := by
+    gapDifference nodes q ≤ 1 - K := by
   rcases hamp with ⟨y, hy, hdom⟩
   obtain ⟨x, hx, heq⟩ :=
     zz28 nodes (by
@@ -6408,62 +6336,62 @@ theorem gapDifference_le_one_sub_of_adjacentCardinalAmplification
       (hdom x hx)
   have hlower :
       lebesgueFunction nodes.toNodeFamily y ≤ nodes.height q.castSucc :=
-    zw nodes q.castSucc hy
+    lebesgueFunction_le_height nodes q.castSucc hy
   have hupper : nodes.height q.succ = lebesgueFunction nodes.toNodeFamily x := by
     exact heq
   have hone : 1 ≤ nodes.height q.succ := one_le_height nodes q.succ
-  unfold qK
+  unfold gapDifference
   rw [hupper] at hone ⊢
   nlinarith
 theorem tendsto_norm_gapDifference_atTop_of_amplification
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B) (q : Fin d)
     (K : ℕ → ℝ) (hK : Tendsto K atTop atTop)
     (hamp : ∀ m, AdjacentCardinalAmplification (nodes m) q (K m)) :
-    Tendsto (fun m ↦ ‖qK (nodes m) q‖) atTop atTop := by
+    Tendsto (fun m ↦ ‖gapDifference (nodes m) q‖) atTop atTop := by
   refine tendsto_atTop.2 fun R ↦ ?_
   filter_upwards [hK.eventually (eventually_ge_atTop (max 1 (R + 1)))] with m hm
   have hKm : 1 ≤ K m := le_trans (le_max_left _ _) hm
   have hgap := gapDifference_le_one_sub_of_adjacentCardinalAmplification
     (nodes m) q hKm (hamp m)
-  rw [Real.norm_eq_abs]
-  have hneg : qK (nodes m) q ≤ 0 := by linarith
+  rw [𝔘            ]
+  have hneg : gapDifference (nodes m) q ≤ 0 := by linarith
   rw [abs_of_nonpos hneg]
   have hR : R + 1 ≤ K m := le_trans (le_max_right _ _) hm
   linarith
-def zp {d : ℕ} {A B : ℝ}
+def RightAdjacentCardinalAmplification {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) (K : ℝ) : Prop :=
-  ∃ y ∈ zZ nodes.toOrderedNodes q.succ,
+  ∃ y ∈ closedGap nodes.toOrderedNodes q.succ,
     ∀ x ∈ openGap nodes.toOrderedNodes q.castSucc,
       ∀ k : Fin (d + 2),
-        K * |qN nodes.toNodeFamily k x| ≤
-          |qN nodes.toNodeFamily k y|
-def qp {d : ℕ} {A B : ℝ}
+        K * |lagrangeFundamental nodes.toNodeFamily k x| ≤
+          |lagrangeFundamental nodes.toNodeFamily k y|
+def rightBoundaryMidpoint {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) : ℝ :=
-  (nodes.point (qG q.succ) +
-    nodes.point (qF q.succ)) / 2
-def za {d : ℕ} {A B : ℝ}
+  (nodes.point (gapLeftIndex q.succ) +
+    nodes.point (gapRightIndex q.succ)) / 2
+def rightBoundaryAmplification {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) : ℝ :=
-  (qD nodes q.succ /
-      (2 * qD nodes q.castSucc)) *
-    (qD nodes q.succ / (2 * (B - A))) ^ d
+  (endpointSpacing nodes q.succ /
+      (2 * endpointSpacing nodes q.castSucc)) *
+    (endpointSpacing nodes q.succ / (2 * (B - A))) ^ d
 lemma rightBoundaryMidpoint_mem_upperGap {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) :
-    qp nodes q ∈ zZ nodes.toOrderedNodes q.succ := by
+    rightBoundaryMidpoint nodes q ∈ closedGap nodes.toOrderedNodes q.succ := by
   have h := zz08 nodes.toOrderedNodes q.succ
-  constructor <;> unfold qp <;> linarith
+  constructor <;> unfold rightBoundaryMidpoint <;> linarith
 lemma lowerGap_point_ne_node {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.castSucc) (j : Fin (d + 2)) :
     x ≠ nodes.point j := by
   intro heq
   by_cases hj : j.val ≤ q.val
-  · have hjleft : j ≤ qG q.castSucc := by
+  · have hjleft : j ≤ gapLeftIndex q.castSucc := by
       change j.val ≤ q.val
       exact hj
     have := (nodes.strictMono.monotone hjleft).trans_lt hx.1
     rw [heq] at this
     exact (lt_irrefl _ this)
-  · have hrightj : qF q.castSucc ≤ j := by
+  · have hrightj : gapRightIndex q.castSucc ≤ j := by
       change q.val + 1 ≤ j.val
       omega
     have := hx.2.trans_le (nodes.strictMono.monotone hrightj)
@@ -6471,29 +6399,29 @@ lemma lowerGap_point_ne_node {d : ℕ} {A B : ℝ}
     exact (lt_irrefl _ this)
 lemma zz18 {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) (j : Fin (d + 2)) :
-    qD nodes q.succ / 2 ≤
-      |qp nodes q - nodes.point j| := by
+    endpointSpacing nodes q.succ / 2 ≤
+      |rightBoundaryMidpoint nodes q - nodes.point j| := by
   have hgap := zz08 nodes.toOrderedNodes q.succ
   by_cases hj : j.val ≤ q.val + 1
-  · have hjleft : j ≤ qG q.succ := by
+  · have hjleft : j ≤ gapLeftIndex q.succ := by
       change j.val ≤ q.val + 1
       exact hj
     have hpoint := nodes.strictMono.monotone hjleft
-    have hnonneg : 0 ≤ qp nodes q - nodes.point j := by
-      unfold qp
+    have hnonneg : 0 ≤ rightBoundaryMidpoint nodes q - nodes.point j := by
+      unfold rightBoundaryMidpoint
       linarith
     rw [abs_of_nonneg hnonneg]
-    unfold qD qp
+    unfold endpointSpacing rightBoundaryMidpoint
     linarith
-  · have hrightj : qF q.succ ≤ j := by
+  · have hrightj : gapRightIndex q.succ ≤ j := by
       change q.val + 2 ≤ j.val
       omega
     have hpoint := nodes.strictMono.monotone hrightj
-    have hnonpos : qp nodes q - nodes.point j ≤ 0 := by
-      unfold qp
+    have hnonpos : rightBoundaryMidpoint nodes q - nodes.point j ≤ 0 := by
+      unfold rightBoundaryMidpoint
       linarith
     rw [abs_of_nonpos hnonpos]
-    unfold qD qp
+    unfold endpointSpacing rightBoundaryMidpoint
     linarith
 lemma lowerGap_distance_le_intervalLength {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
@@ -6514,12 +6442,12 @@ lemma lowerGap_distance_le_intervalLength {d : ℕ} {A B : ℝ}
   have hAx : A < x := by
     calc
       A = nodes.point (endpointLeftIndex d) := nodes.left_endpoint.symm
-      _ ≤ nodes.point (qG q.castSucc) :=
+      _ ≤ nodes.point (gapLeftIndex q.castSucc) :=
         nodes.strictMono.monotone (by simp [Fin.le_iff_val_le_val, endpointLeftIndex])
       _ < x := hx.1
   have hxB : x < B := by
     calc
-      x < nodes.point (qF q.castSucc) := hx.2
+      x < nodes.point (gapRightIndex q.castSucc) := hx.2
       _ ≤ nodes.point (endpointRightIndex d) :=
         nodes.strictMono.monotone (by
           simp [Fin.le_iff_val_le_val, endpointRightIndex])
@@ -6529,8 +6457,8 @@ lemma lowerGap_distance_le_intervalLength {d : ℕ} {A B : ℝ}
 lemma rightBoundary_base_le_factor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.castSucc) (j : Fin (d + 2)) :
-    qD nodes q.succ / (2 * (B - A)) ≤
-      |(qp nodes q - nodes.point j) /
+    endpointSpacing nodes q.succ / (2 * (B - A)) ≤
+      |(rightBoundaryMidpoint nodes q - nodes.point j) /
         (x - nodes.point j)| := by
   rw [abs_div]
   apply zz1e
@@ -6542,72 +6470,72 @@ lemma rightBoundary_base_le_factor {d : ℕ} {A B : ℝ}
 lemma rightBoundary_ratio_le_common_factor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.castSucc) :
-    qD nodes q.succ /
-        (2 * qD nodes q.castSucc) ≤
-      |(qp nodes q -
-          nodes.point (qF q.castSucc)) /
-        (x - nodes.point (qF q.castSucc))| := by
+    endpointSpacing nodes q.succ /
+        (2 * endpointSpacing nodes q.castSucc) ≤
+      |(rightBoundaryMidpoint nodes q -
+          nodes.point (gapRightIndex q.castSucc)) /
+        (x - nodes.point (gapRightIndex q.castSucc))| := by
   rw [abs_div]
   apply zz1e
   · exact (zz05 nodes q.succ).le
   · exact zz05 nodes q.castSucc
   · exact abs_pos.mpr (sub_ne_zero.mpr
-      (lowerGap_point_ne_node nodes q hx (qF q.castSucc)))
+      (lowerGap_point_ne_node nodes q hx (gapRightIndex q.castSucc)))
   · exact zz18 nodes q
-      (qF q.castSucc)
+      (gapRightIndex q.castSucc)
   · rw [abs_of_neg (sub_neg.mpr hx.2)]
-    unfold qD
+    unfold endpointSpacing
     linarith [hx.1]
 lemma rightBoundary_ratio_le_lowerLeft_factor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.castSucc) :
-    qD nodes q.succ /
-        (2 * qD nodes q.castSucc) ≤
-      |(qp nodes q -
-          nodes.point (qG q.castSucc)) /
-        (x - nodes.point (qG q.castSucc))| := by
+    endpointSpacing nodes q.succ /
+        (2 * endpointSpacing nodes q.castSucc) ≤
+      |(rightBoundaryMidpoint nodes q -
+          nodes.point (gapLeftIndex q.castSucc)) /
+        (x - nodes.point (gapLeftIndex q.castSucc))| := by
   rw [abs_div]
   apply zz1e
   · exact (zz05 nodes q.succ).le
   · exact zz05 nodes q.castSucc
   · exact abs_pos.mpr (sub_ne_zero.mpr
-      (lowerGap_point_ne_node nodes q hx (qG q.castSucc)))
+      (lowerGap_point_ne_node nodes q hx (gapLeftIndex q.castSucc)))
   · exact zz18 nodes q
-      (qG q.castSucc)
+      (gapLeftIndex q.castSucc)
   · rw [abs_of_pos (sub_pos.mpr hx.1)]
-    unfold qD
+    unfold endpointSpacing
     linarith [hx.2]
 lemma exists_rightBoundary_ratio_factor {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.castSucc) (k : Fin (d + 2)) :
-    ∃ r ∈ Finset.univ.erase k,
-      qD nodes q.succ /
-          (2 * qD nodes q.castSucc) ≤
-        |(qp nodes q - nodes.point r) /
+    ∃ r ∈ 𝒜.erase        k,
+      endpointSpacing nodes q.succ /
+          (2 * endpointSpacing nodes q.castSucc) ≤
+        |(rightBoundaryMidpoint nodes q - nodes.point r) /
           (x - nodes.point r)| := by
-  by_cases hk : qF q.castSucc = k
-  · refine ⟨qG q.castSucc, ?_,
+  by_cases hk : gapRightIndex q.castSucc = k
+  · refine ⟨gapLeftIndex q.castSucc, ?_,
       rightBoundary_ratio_le_lowerLeft_factor nodes q hx⟩
-    simp only [Finset.mem_erase, Finset.mem_univ, and_true]
+    simp only [𝒢            , 𝒠           , and_true]
     intro h
     apply (gapLeftIndex_lt_rightIndex (n := d + 2) q.castSucc).ne
     rw [h, hk]
-  · exact ⟨qF q.castSucc, by simp [hk],
+  · exact ⟨gapRightIndex q.castSucc, by simp [hk],
       rightBoundary_ratio_le_common_factor nodes q hx⟩
 lemma rightBoundaryAmplification_le_factorProduct {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (q : Fin d) {x : ℝ}
     (hx : x ∈ openGap nodes.toOrderedNodes q.castSucc) (k : Fin (d + 2)) :
-    za nodes q ≤
-      ∏ j ∈ Finset.univ.erase k,
-        |(qp nodes q - nodes.point j) /
+    rightBoundaryAmplification nodes q ≤
+      ∏ j ∈ 𝒜.erase        k,
+        |(rightBoundaryMidpoint nodes q - nodes.point j) /
           (x - nodes.point j)| := by
   classical
-  let s : Finset (Fin (d + 2)) := Finset.univ.erase k
+  let s : Finset (Fin (d + 2)) := 𝒜.erase        k
   let f : Fin (d + 2) → ℝ := fun j ↦
-    |(qp nodes q - nodes.point j) / (x - nodes.point j)|
-  let c : ℝ := qD nodes q.succ / (2 * (B - A))
-  let R : ℝ := qD nodes q.succ /
-    (2 * qD nodes q.castSucc)
+    |(rightBoundaryMidpoint nodes q - nodes.point j) / (x - nodes.point j)|
+  let c : ℝ := endpointSpacing nodes q.succ / (2 * (B - A))
+  let R : ℝ := endpointSpacing nodes q.succ /
+    (2 * endpointSpacing nodes q.castSucc)
   obtain ⟨r, hrs, hrR⟩ := exists_rightBoundary_ratio_factor nodes q hx k
   have hc : ∀ j ∈ s, c ≤ f j := by
     intro j _hj
@@ -6616,15 +6544,15 @@ lemma rightBoundaryAmplification_le_factorProduct {d : ℕ} {A B : ℝ}
     exact div_nonneg (zz05 nodes q.succ).le
       (mul_nonneg (by norm_num) (sub_pos.mpr nodes.endpoints_lt).le)
   have hpow : c ^ (s.erase r).card ≤ ∏ j ∈ s.erase r, f j := by
-    have h := Finset.prod_le_prod (s := s.erase r)
+    have h := 𝔋                (s := s.erase r)
       (f := fun _ ↦ c) (g := f)
       (fun _ _ ↦ hc0)
-      (fun j hj ↦ hc j (Finset.mem_of_mem_erase hj))
+      (fun j hj ↦ hc j (𝓔                    hj))
     simpa using h
   have hcard : (s.erase r).card = d := by
     have hrs' : r ∈ s := hrs
-    simp only [s, Finset.card_erase_of_mem hrs', Finset.card_erase_of_mem
-      (Finset.mem_univ k), Finset.card_univ, Fintype.card_fin]
+    simp only [s, 𝒳                     hrs', 𝒳                    
+      (𝒠            k), 𝒧            , 𝒦            ]
     omega
   have hpow' : c ^ d ≤ ∏ j ∈ s.erase r, f j := by rwa [hcard] at hpow
   have hprod : R * c ^ d ≤ ∏ j ∈ s, f j := by
@@ -6633,27 +6561,27 @@ lemma rightBoundaryAmplification_le_factorProduct {d : ℕ} {A B : ℝ}
         mul_le_mul_of_nonneg_right hrR (pow_nonneg hc0 d)
       _ ≤ f r * ∏ j ∈ s.erase r, f j :=
         mul_le_mul_of_nonneg_left hpow' (abs_nonneg _)
-      _ = ∏ j ∈ s, f j := Finset.mul_prod_erase s f hrs
-  simpa only [za, s, f, c, R] using hprod
+      _ = ∏ j ∈ s, f j := 𝓘                  s f hrs
+  simpa only [rightBoundaryAmplification, s, f, c, R] using hprod
 theorem rightAdjacentCardinalAmplification_rightBoundaryAmplification
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (q : Fin d) :
-    zp nodes q
-      (za nodes q) := by
-  refine ⟨qp nodes q, rightBoundaryMidpoint_mem_upperGap nodes q, ?_⟩
+    RightAdjacentCardinalAmplification nodes q
+      (rightBoundaryAmplification nodes q) := by
+  refine ⟨rightBoundaryMidpoint nodes q, rightBoundaryMidpoint_mem_upperGap nodes q, ?_⟩
   intro x hx k
   have hxnodes : ∀ j : Fin (d + 2), j ≠ k → x ≠ nodes.point j := by
     intro j _hjk
     exact lowerGap_point_ne_node nodes q hx j
   have htransport := abs_lagrangeFundamental_eval_transport nodes.toNodeFamily k
-    (x := x) (y := qp nodes q) hxnodes
+    (x := x) (y := rightBoundaryMidpoint nodes q) hxnodes
   rw [htransport]
   have hprod := rightBoundaryAmplification_le_factorProduct nodes q hx k
   simpa only [mul_comm] using mul_le_mul_of_nonneg_left hprod
-    (abs_nonneg (qN nodes.toNodeFamily k x))
+    (abs_nonneg (lagrangeFundamental nodes.toNodeFamily k x))
 theorem zz2g
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (q : Fin d) {K : ℝ}
-    (hK : 1 ≤ K) (hamp : zp nodes q K) :
-    K - 1 ≤ qK nodes q := by
+    (hK : 1 ≤ K) (hamp : RightAdjacentCardinalAmplification nodes q K) :
+    K - 1 ≤ gapDifference nodes q := by
   rcases hamp with ⟨y, hy, hdom⟩
   obtain ⟨x, hx, heq⟩ :=
     zz28 nodes (by
@@ -6663,88 +6591,88 @@ theorem zz2g
       lebesgueFunction nodes.toNodeFamily y :=
     zz24 nodes.toNodeFamily (hdom x hx)
   have hupp : lebesgueFunction nodes.toNodeFamily y ≤ nodes.height q.succ :=
-    zw nodes q.succ hy
+    lebesgueFunction_le_height nodes q.succ hy
   have hlower : nodes.height q.castSucc = lebesgueFunction nodes.toNodeFamily x := heq
   have hone : 1 ≤ nodes.height q.castSucc := one_le_height nodes q.castSucc
-  unfold qK
+  unfold gapDifference
   rw [hlower] at hone ⊢
   nlinarith
 theorem tendsto_rightBoundaryAmplification_atTop_of_lowerSpacing
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B) (q : Fin d)
-    (hzero : Tendsto (fun m ↦ qD (nodes m) q.castSucc)
+    (hzero : Tendsto (fun m ↦ endpointSpacing (nodes m) q.castSucc)
       atTop (nhds 0))
     {delta : ℝ} (hdelta : 0 < delta)
-    (hupper : ∀ᶠ m in atTop, delta ≤ qD (nodes m) q.succ) :
-    Tendsto (fun m ↦ za (nodes m) q) atTop atTop := by
+    (hupper : ∀ᶠ m in atTop, delta ≤ endpointSpacing (nodes m) q.succ) :
+    Tendsto (fun m ↦ rightBoundaryAmplification (nodes m) q) atTop atTop := by
   let C : ℝ := (delta / 2) * (delta / (2 * (B - A))) ^ d
   have hD : 0 < B - A := sub_pos.mpr (nodes 0).endpoints_lt
   have hC : 0 < C := by dsimp [C]; positivity
   have hpositive : ∀ᶠ m in atTop,
-      qD (nodes m) q.castSucc ∈ Set.Ioi (0 : ℝ) :=
+      endpointSpacing (nodes m) q.castSucc ∈ Set.Ioi (0 : ℝ) :=
     Eventually.of_forall fun m ↦ zz05 (nodes m) q.castSucc
-  have hGT : Tendsto (fun m ↦ qD (nodes m) q.castSucc)
+  have hGT : Tendsto (fun m ↦ endpointSpacing (nodes m) q.castSucc)
       atTop (nhdsWithin 0 (Set.Ioi 0)) :=
     tendsto_nhdsWithin_iff.mpr ⟨hzero, hpositive⟩
-  have hinv : Tendsto (fun m ↦ (qD (nodes m) q.castSucc)⁻¹)
+  have hinv : Tendsto (fun m ↦ (endpointSpacing (nodes m) q.castSucc)⁻¹)
       atTop atTop := hGT.inv_tendsto_nhdsGT_zero
   have hCinv : Tendsto
-      (fun m ↦ C * (qD (nodes m) q.castSucc)⁻¹) atTop atTop :=
+      (fun m ↦ C * (endpointSpacing (nodes m) q.castSucc)⁻¹) atTop atTop :=
     hinv.const_mul_atTop hC
   apply tendsto_atTop_mono' atTop _ hCinv
   filter_upwards [hupper] with m hm
-  have hLowerPos : 0 < qD (nodes m) q.castSucc :=
+  have hLowerPos : 0 < endpointSpacing (nodes m) q.castSucc :=
     zz05 (nodes m) q.castSucc
-  have hUpperPos : 0 < qD (nodes m) q.succ :=
+  have hUpperPos : 0 < endpointSpacing (nodes m) q.succ :=
     zz05 (nodes m) q.succ
   have hbase : delta / (2 * (B - A)) ≤
-      qD (nodes m) q.succ / (2 * (B - A)) := by
+      endpointSpacing (nodes m) q.succ / (2 * (B - A)) := by
     exact div_le_div_of_nonneg_right hm (mul_nonneg (by norm_num) hD.le)
   have hpow : (delta / (2 * (B - A))) ^ d ≤
-      (qD (nodes m) q.succ / (2 * (B - A))) ^ d := by
+      (endpointSpacing (nodes m) q.succ / (2 * (B - A))) ^ d := by
     exact pow_le_pow_left₀ (by positivity) hbase d
-  have hhalf : delta / 2 ≤ qD (nodes m) q.succ / 2 := by linarith
+  have hhalf : delta / 2 ≤ endpointSpacing (nodes m) q.succ / 2 := by linarith
   have hinner : (delta / 2) * (delta / (2 * (B - A))) ^ d ≤
-      (qD (nodes m) q.succ / 2) *
-        (qD (nodes m) q.succ / (2 * (B - A))) ^ d := by
+      (endpointSpacing (nodes m) q.succ / 2) *
+        (endpointSpacing (nodes m) q.succ / (2 * (B - A))) ^ d := by
     exact mul_le_mul hhalf hpow (by positivity) (by positivity)
   dsimp only [C]
-  rw [za, div_eq_mul_inv]
+  rw [rightBoundaryAmplification, div_eq_mul_inv]
   calc
     (delta / 2 * (delta / (2 * (B - A))) ^ d) *
-        (qD (nodes m) q.castSucc)⁻¹ ≤
-      ((qD (nodes m) q.succ / 2) *
-        (qD (nodes m) q.succ / (2 * (B - A))) ^ d) *
-          (qD (nodes m) q.castSucc)⁻¹ :=
+        (endpointSpacing (nodes m) q.castSucc)⁻¹ ≤
+      ((endpointSpacing (nodes m) q.succ / 2) *
+        (endpointSpacing (nodes m) q.succ / (2 * (B - A))) ^ d) *
+          (endpointSpacing (nodes m) q.castSucc)⁻¹ :=
       mul_le_mul_of_nonneg_right hinner (inv_nonneg.mpr hLowerPos.le)
-    _ = (qD (nodes m) q.succ *
-          (2 * qD (nodes m) q.castSucc)⁻¹) *
-        (qD (nodes m) q.succ / (2 * (B - A))) ^ d := by
+    _ = (endpointSpacing (nodes m) q.succ *
+          (2 * endpointSpacing (nodes m) q.castSucc)⁻¹) *
+        (endpointSpacing (nodes m) q.succ / (2 * (B - A))) ^ d := by
       field_simp
 theorem tendsto_norm_gapDifference_atTop_of_rightAmplification
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B) (q : Fin d)
     (K : ℕ → ℝ) (hK : Tendsto K atTop atTop)
-    (hamp : ∀ m, zp (nodes m) q (K m)) :
-    Tendsto (fun m ↦ ‖qK (nodes m) q‖) atTop atTop := by
+    (hamp : ∀ m, RightAdjacentCardinalAmplification (nodes m) q (K m)) :
+    Tendsto (fun m ↦ ‖gapDifference (nodes m) q‖) atTop atTop := by
   refine tendsto_atTop.2 fun R ↦ ?_
   filter_upwards [hK.eventually (eventually_ge_atTop (max 1 (R + 1)))] with m hm
   have hKm : 1 ≤ K m := le_trans (le_max_left _ _) hm
   have hgap := zz2g
     (nodes m) q hKm (hamp m)
-  rw [Real.norm_eq_abs]
-  have hpos : 0 ≤ qK (nodes m) q := by linarith
+  rw [𝔘            ]
+  have hpos : 0 ≤ gapDifference (nodes m) q := by linarith
   rw [abs_of_nonneg hpos]
   have hR : R + 1 ≤ K m := le_trans (le_max_right _ _) hm
   linarith
 def LeftNeighborBoundaryEscapeStatement (d : ℕ) (A B : ℝ) : Prop :=
   ∀ (nodes : ℕ → EndpointArray d A B) (q : Fin d),
-    Tendsto (fun m ↦ qD (nodes m) q.succ) atTop (nhds 0) →
-    (∃ δ > 0, ∀ᶠ m in atTop, δ ≤ qD (nodes m) q.castSucc) →
-    Tendsto (fun m ↦ ‖qK (nodes m) q‖) atTop atTop
+    Tendsto (fun m ↦ endpointSpacing (nodes m) q.succ) atTop (nhds 0) →
+    (∃ δ > 0, ∀ᶠ m in atTop, δ ≤ endpointSpacing (nodes m) q.castSucc) →
+    Tendsto (fun m ↦ ‖gapDifference (nodes m) q‖) atTop atTop
 def RightNeighborBoundaryEscapeStatement (d : ℕ) (A B : ℝ) : Prop :=
   ∀ (nodes : ℕ → EndpointArray d A B) (q : Fin d),
-    Tendsto (fun m ↦ qD (nodes m) q.castSucc) atTop (nhds 0) →
-    (∃ δ > 0, ∀ᶠ m in atTop, δ ≤ qD (nodes m) q.succ) →
-    Tendsto (fun m ↦ ‖qK (nodes m) q‖) atTop atTop
+    Tendsto (fun m ↦ endpointSpacing (nodes m) q.castSucc) atTop (nhds 0) →
+    (∃ δ > 0, ∀ᶠ m in atTop, δ ≤ endpointSpacing (nodes m) q.succ) →
+    Tendsto (fun m ↦ ‖gapDifference (nodes m) q‖) atTop atTop
 theorem boundaryEscape_leftNeighbor (d : ℕ) (A B : ℝ) :
     LeftNeighborBoundaryEscapeStatement d A B := by
   intro nodes q hzero hdelta
@@ -6752,7 +6680,7 @@ theorem boundaryEscape_leftNeighbor (d : ℕ) (A B : ℝ) :
   have hK := tendsto_boundaryAmplification_atTop_of_upperSpacing
     nodes q hzero hdelta hlower
   exact tendsto_norm_gapDifference_atTop_of_amplification nodes q
-    (fun m ↦ zn (nodes m) q) hK
+    (fun m ↦ boundaryAmplification (nodes m) q) hK
     (fun m ↦ adjacentCardinalAmplification_boundaryAmplification (nodes m) q)
 theorem boundaryEscape_rightNeighbor (d : ℕ) (A B : ℝ) :
     RightNeighborBoundaryEscapeStatement d A B := by
@@ -6761,7 +6689,7 @@ theorem boundaryEscape_rightNeighbor (d : ℕ) (A B : ℝ) :
   have hK := tendsto_rightBoundaryAmplification_atTop_of_lowerSpacing
     nodes q hzero hdelta hupper
   exact tendsto_norm_gapDifference_atTop_of_rightAmplification nodes q
-    (fun m ↦ za (nodes m) q) hK
+    (fun m ↦ rightBoundaryAmplification (nodes m) q) hK
     (fun m ↦ rightAdjacentCardinalAmplification_rightBoundaryAmplification
       (nodes m) q)
 lemma exists_adjacent_zero_positive {d : ℕ} (s : Fin (d + 1) → ℝ)
@@ -6814,25 +6742,25 @@ lemma exists_adjacent_zero_positive {d : ℕ} (s : Fin (d + 1) → ℝ)
 theorem exists_coordinate_escape_of_boundarySpacingProfile
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B)
     (s : Fin (d + 1) → ℝ)
-    (hconv : ∀ g, Tendsto (fun m ↦ qD (nodes m) g) atTop (nhds (s g)))
+    (hconv : ∀ g, Tendsto (fun m ↦ endpointSpacing (nodes m) g) atTop (nhds (s g)))
     (hs : ∀ g, 0 ≤ s g) (hzero : ∃ g, s g = 0) (hpos : ∃ g, 0 < s g) :
     ∃ q : Fin d,
-      Tendsto (fun m ↦ ‖qK (nodes m) q‖) atTop atTop := by
+      Tendsto (fun m ↦ ‖gapDifference (nodes m) q‖) atTop atTop := by
   obtain ⟨q, hq⟩ := exists_adjacent_zero_positive s hs hzero hpos
   refine ⟨q, ?_⟩
   rcases hq with hleft | hright
-  · have hzero' : Tendsto (fun m ↦ qD (nodes m) q.succ)
+  · have hzero' : Tendsto (fun m ↦ endpointSpacing (nodes m) q.succ)
         atTop (nhds 0) := by simpa [hleft.2] using hconv q.succ
     have hevent : ∀ᶠ m in atTop,
-        s q.castSucc / 2 ≤ qD (nodes m) q.castSucc :=
+        s q.castSucc / 2 ≤ endpointSpacing (nodes m) q.castSucc :=
       ((hconv q.castSucc).eventually_const_lt (half_lt_self hleft.1)).mono
         fun _ h ↦ h.le
     exact boundaryEscape_leftNeighbor d A B nodes q hzero'
       ⟨s q.castSucc / 2, half_pos hleft.1, hevent⟩
-  · have hzero' : Tendsto (fun m ↦ qD (nodes m) q.castSucc)
+  · have hzero' : Tendsto (fun m ↦ endpointSpacing (nodes m) q.castSucc)
         atTop (nhds 0) := by simpa [hright.1] using hconv q.castSucc
     have hevent : ∀ᶠ m in atTop,
-        s q.succ / 2 ≤ qD (nodes m) q.succ :=
+        s q.succ / 2 ≤ endpointSpacing (nodes m) q.succ :=
       ((hconv q.succ).eventually_const_lt (half_lt_self hright.2)).mono
         fun _ h ↦ h.le
     exact boundaryEscape_rightNeighbor d A B nodes q hzero'
@@ -6840,65 +6768,64 @@ theorem exists_coordinate_escape_of_boundarySpacingProfile
 theorem tendsto_norm_gapDifference_atTop_of_boundarySpacingProfile
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B)
     (s : Fin (d + 1) → ℝ)
-    (hconv : ∀ g, Tendsto (fun m ↦ qD (nodes m) g) atTop (nhds (s g)))
+    (hconv : ∀ g, Tendsto (fun m ↦ endpointSpacing (nodes m) g) atTop (nhds (s g)))
     (hs : ∀ g, 0 ≤ s g) (hzero : ∃ g, s g = 0) (hpos : ∃ g, 0 < s g) :
-    Tendsto (fun m ↦ ‖qK (nodes m)‖) atTop atTop := by
+    Tendsto (fun m ↦ ‖gapDifference (nodes m)‖) atTop atTop := by
   obtain ⟨q, hq⟩ := exists_coordinate_escape_of_boundarySpacingProfile
     nodes s hconv hs hzero hpos
   exact tendsto_atTop_mono
-    (fun m ↦ norm_le_pi_norm (qK (nodes m)) q) hq
+    (fun m ↦ norm_le_pi_norm (gapDifference (nodes m)) q) hq
 def closedSpacingBox (d : ℕ) (A B : ℝ) : Set (Fin (d + 1) → ℝ) :=
-  Set.univ.pi fun _ ↦ Set.Icc 0 (B - A)
+  𝔍.pi     fun _ ↦ Set.Icc 0 (B - A)
 lemma isCompact_closedSpacingBox (d : ℕ) (A B : ℝ) :
     IsCompact (closedSpacingBox d A B) :=
   isCompact_univ_pi fun _ ↦ isCompact_Icc
 lemma endpointSpacing_mem_closedSpacingBox {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) :
-    qD nodes ∈ closedSpacingBox d A B := by
+    endpointSpacing nodes ∈ closedSpacingBox d A B := by
   intro g _hg
   constructor
   · exact (zz05 nodes g).le
   · calc
-      qD nodes g ≤ ∑ i, qD nodes i :=
-        Finset.single_le_sum
-          (fun i _ ↦ (zz05 nodes i).le) (Finset.mem_univ g)
+      endpointSpacing nodes g ≤ ∑ i, endpointSpacing nodes i := 𝕙                
+          (fun i _ ↦ (zz05 nodes i).le) (𝒠            g)
       _ = B - A := sum_endpointSpacing nodes
 theorem exists_convergent_spacing_subsequence
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B) :
     ∃ (s : Fin (d + 1) → ℝ) (φ : ℕ → ℕ),
       StrictMono φ ∧
-      (∀ g, Tendsto (fun m ↦ qD (nodes (φ m)) g)
+      (∀ g, Tendsto (fun m ↦ endpointSpacing (nodes (φ m)) g)
         atTop (nhds (s g))) ∧
       (∀ g, 0 ≤ s g) ∧
       ∑ g, s g = B - A := by
   obtain ⟨s, hsbox, φ, hφ, hlim⟩ :=
     (isCompact_closedSpacingBox d A B).tendsto_subseq
       (fun m ↦ endpointSpacing_mem_closedSpacingBox (nodes m))
-  have hcoord : ∀ g, Tendsto (fun m ↦ qD (nodes (φ m)) g)
+  have hcoord : ∀ g, Tendsto (fun m ↦ endpointSpacing (nodes (φ m)) g)
       atTop (nhds (s g)) := by
     intro g
     have h := (tendsto_pi_nhds.mp hlim) g
-    simpa only [Function.comp_apply] using h
+    simpa only [𝓅               ] using h
   have hsumlim : Tendsto
-      (fun m ↦ ∑ g, qD (nodes (φ m)) g)
+      (fun m ↦ ∑ g, endpointSpacing (nodes (φ m)) g)
       atTop (nhds (∑ g, s g)) :=
-    tendsto_finset_sum Finset.univ fun g _ ↦ hcoord g
+    tendsto_finset_sum 𝒜        fun g _ ↦ hcoord g
   have hsumlim' : Tendsto (fun _ : ℕ ↦ B - A)
       atTop (nhds (∑ g, s g)) := by
     simpa only [sum_endpointSpacing] using hsumlim
   have hsum : ∑ g, s g = B - A :=
     tendsto_nhds_unique hsumlim' tendsto_const_nhds
-  exact ⟨s, φ, hφ, hcoord, fun g ↦ (hsbox g (Set.mem_univ g)).1, hsum⟩
-def zS {d : ℕ} {A B : ℝ}
+  exact ⟨s, φ, hφ, hcoord, fun g ↦ (hsbox g (𝔧         g)).1, hsum⟩
+def HasNoConvergentEndpointSubsequence {d : ℕ} {A B : ℝ}
     (nodes : ℕ → EndpointArray d A B) : Prop :=
   ∀ (φ : ℕ → ℕ), StrictMono φ → ∀ limit : EndpointArray d A B,
     ¬ Tendsto (fun m ↦ nodes (φ m)) atTop (nhds limit)
 theorem zz1w
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B)
-    (hno : zS nodes) :
+    (hno : HasNoConvergentEndpointSubsequence nodes) :
     ∃ (s : Fin (d + 1) → ℝ) (φ : ℕ → ℕ),
       StrictMono φ ∧
-      (∀ g, Tendsto (fun m ↦ qD (nodes (φ m)) g)
+      (∀ g, Tendsto (fun m ↦ endpointSpacing (nodes (φ m)) g)
         atTop (nhds (s g))) ∧
       (∀ g, 0 ≤ s g) ∧ (∃ g, s g = 0) ∧ (∃ g, 0 < s g) := by
   obtain ⟨s, φ, hφ, hconv, hs, hsum⟩ := exists_convergent_spacing_subsequence nodes
@@ -6906,10 +6833,10 @@ theorem zz1w
     by_contra h
     push_neg at h
     have hspos : ∀ g, 0 < s g := fun g ↦ lt_of_le_of_ne (hs g) (Ne.symm (h g))
-    let σ : {v : Fin (d + 1) → ℝ // v ∈ qv d (B - A)} :=
+    let σ : {v : Fin (d + 1) → ℝ // v ∈ positiveSpacingSimplex d (B - A)} :=
       ⟨s, hspos, hsum⟩
     have hsub : Tendsto
-        (fun m ↦ ⟨qD (nodes (φ m)),
+        (fun m ↦ ⟨endpointSpacing (nodes (φ m)),
           zz0p (nodes (φ m))⟩)
         atTop (nhds σ) := by
       apply tendsto_subtype_rng.mpr
@@ -6918,16 +6845,16 @@ theorem zz1w
     have hnodes :=
       ((endpointArraySpacingHomeomorph hAB).continuous_invFun.tendsto σ).comp hsub
     have hnodes' : Tendsto (fun m ↦ nodes (φ m)) atTop
-        (nhds (zN hAB σ)) := by
+        (nhds (endpointArrayOfSpacings hAB σ)) := by
       change Tendsto
-        (fun m ↦ zN hAB
-          ⟨qD (nodes (φ m)),
+        (fun m ↦ endpointArrayOfSpacings hAB
+          ⟨endpointSpacing (nodes (φ m)),
             zz0p (nodes (φ m))⟩)
-        atTop (nhds (zN hAB σ)) at hnodes
+        atTop (nhds (endpointArrayOfSpacings hAB σ)) at hnodes
       simpa only [endpointArrayOfSpacings_endpointSpacing] using hnodes
-    exact hno φ hφ (zN hAB σ) hnodes'
+    exact hno φ hφ (endpointArrayOfSpacings hAB σ) hnodes'
   have hpos : ∃ g, 0 < s g := by
-    have hp := (Finset.sum_pos_iff_of_nonneg (s := Finset.univ)
+    have hp := (𝓫                         (s := 𝒜       )
       (fun g _ ↦ hs g)).mp (by
         rw [hsum]
         exact sub_pos.mpr (nodes 0).endpoints_lt)
@@ -6936,9 +6863,9 @@ theorem zz1w
   exact ⟨s, φ, hφ, hconv, hs, hzero, hpos⟩
 theorem exists_subsequence_tendsto_norm_gapDifference_atTop
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B)
-    (hno : zS nodes) :
+    (hno : HasNoConvergentEndpointSubsequence nodes) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧
-      Tendsto (fun m ↦ ‖qK (nodes (φ m))‖) atTop atTop := by
+      Tendsto (fun m ↦ ‖gapDifference (nodes (φ m))‖) atTop atTop := by
   obtain ⟨s, φ, hφ, hconv, hs, hzero, hpos⟩ :=
     zz1w nodes hno
   exact ⟨φ, hφ,
@@ -6946,26 +6873,26 @@ theorem exists_subsequence_tendsto_norm_gapDifference_atTop
       (fun m ↦ nodes (φ m)) s hconv hs hzero hpos⟩
 theorem zz25
     {d : ℕ} {A B : ℝ} (nodes : ℕ → EndpointArray d A B)
-    (hno : zS nodes) :
-    Tendsto (fun m ↦ ‖qK (nodes m)‖) atTop atTop := by
+    (hno : HasNoConvergentEndpointSubsequence nodes) :
+    Tendsto (fun m ↦ ‖gapDifference (nodes m)‖) atTop atTop := by
   rw [tendsto_atTop]
   intro R
   by_contra hR
-  have hfreq : ∃ᶠ m in atTop, ¬ R ≤ ‖qK (nodes m)‖ := by
+  have hfreq : ∃ᶠ m in atTop, ¬ R ≤ ‖gapDifference (nodes m)‖ := by
     exact Filter.not_eventually.mp hR
   obtain ⟨φ, hφ, hbound⟩ := Filter.extraction_of_frequently_atTop hfreq
-  have hnoφ : zS (fun m ↦ nodes (φ m)) := by
+  have hnoφ : HasNoConvergentEndpointSubsequence (fun m ↦ nodes (φ m)) := by
     intro ψ hψ limit hlim
     apply hno (φ ∘ ψ) (hφ.comp hψ) limit
-    simpa only [Function.comp_apply] using hlim
+    simpa only [𝓅               ] using hlim
   obtain ⟨ψ, _hψ, hescape⟩ :=
     exists_subsequence_tendsto_norm_gapDifference_atTop
       (fun m ↦ nodes (φ m)) hnoφ
   have hevent := hescape.eventually_ge_atTop R
   obtain ⟨m, hm⟩ := hevent.exists
   exact hbound (ψ m) hm
-def zv (d : ℕ) (A B : ℝ) : Prop :=
-  IsProperMap (qK : EndpointArray d A B → Fin d → ℝ)
+def GapDifferenceTopologicalPropernessStatement (d : ℕ) (A B : ℝ) : Prop :=
+  IsProperMap (gapDifference : EndpointArray d A B → Fin d → ℝ)
 end
 end Randy1153.DeBoorPinkus
 namespace Randy1153.DeBoorPinkus
@@ -6978,18 +6905,18 @@ lemma exists_norm_bound_of_isCompact {d : ℕ} {K : Set (Fin d → ℝ)}
 theorem isCompact_preimage_gapDifference_of_continuous
     {d : ℕ} {A B : ℝ}
     (hcont : Continuous
-      (qK : EndpointArray d A B → Fin d → ℝ))
+      (gapDifference : EndpointArray d A B → Fin d → ℝ))
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) :
     IsCompact
-      ((qK : EndpointArray d A B → Fin d → ℝ) ⁻¹' K) := by
+      ((gapDifference : EndpointArray d A B → Fin d → ℝ) ⁻¹' K) := by
   classical
   let S : Set (EndpointArray d A B) :=
-    (qK : EndpointArray d A B → Fin d → ℝ) ⁻¹' K
+    (gapDifference : EndpointArray d A B → Fin d → ℝ) ⁻¹' K
   by_cases hSne : S.Nonempty
   · let base : EndpointArray d A B := hSne.some
     have hAB : AdmissibleInterval A B := base.zz0f
     let e : EndpointArray d A B ≃ₜ (Fin d → ℝ) :=
-      qx hAB
+      endpointArrayLogRatioHomeomorph hAB
     have himageSeq : IsSeqCompact (e '' S) := by
       intro z hz
       let nodes : ℕ → EndpointArray d A B := fun m ↦ e.symm (z m)
@@ -7000,16 +6927,16 @@ theorem isCompact_preimage_gapDifference_of_continuous
           apply e.injective
           simp only [nodes, Homeomorph.apply_symm_apply, hx]
         simpa only [hnodes] using hxS
-      have hnotNo : ¬ zS nodes := by
+      have hnotNo : ¬ HasNoConvergentEndpointSubsequence nodes := by
         intro hno
         have hescape :=
           zz25
             nodes hno
         obtain ⟨C, hC⟩ := exists_norm_bound_of_isCompact hK
         obtain ⟨m, hm⟩ := (hescape.eventually_ge_atTop (C + 1)).exists
-        have hmem : qK (nodes m) ∈ K := hnodesMem m
-        linarith [hC (qK (nodes m)) hmem]
-      unfold zS at hnotNo
+        have hmem : gapDifference (nodes m) ∈ K := hnodesMem m
+        linarith [hC (gapDifference (nodes m)) hmem]
+      unfold HasNoConvergentEndpointSubsequence at hnotNo
       push_neg at hnotNo
       obtain ⟨φ, hφ, limit, hlim⟩ := hnotNo
       have hlimitS : limit ∈ S := by
@@ -7032,19 +6959,19 @@ theorem isCompact_preimage_gapDifference_of_continuous
 theorem gapDifference_isProperMap_of_continuous
     {d : ℕ} {A B : ℝ}
     (hcont : Continuous
-      (qK : EndpointArray d A B → Fin d → ℝ)) :
+      (gapDifference : EndpointArray d A B → Fin d → ℝ)) :
     IsProperMap
-      (qK : EndpointArray d A B → Fin d → ℝ) := by
+      (gapDifference : EndpointArray d A B → Fin d → ℝ) := by
   rw [isProperMap_iff_isCompact_preimage]
   refine ⟨hcont, ?_⟩
   intro K hK
   exact isCompact_preimage_gapDifference_of_continuous hcont hK
 def GapDifferenceContinuityStatement (d : ℕ) (A B : ℝ) : Prop :=
-  Continuous (qK : EndpointArray d A B → Fin d → ℝ)
+  Continuous (gapDifference : EndpointArray d A B → Fin d → ℝ)
 theorem gapDifference_topologicalProperness_of_continuity
     {d : ℕ} {A B : ℝ} :
     GapDifferenceContinuityStatement d A B →
-      zv d A B :=
+      GapDifferenceTopologicalPropernessStatement d A B :=
   gapDifference_isProperMap_of_continuous
 end
 end Randy1153.DeBoorPinkus
@@ -7084,7 +7011,7 @@ theorem IsCoveringMap.isHomeomorph_of_surjective
       (s.continuous.comp hcover.continuous) continuous_id ?_ e₀ ?_
     · funext e
       have hright := congrFun hfs (f e)
-      simpa [fid, Function.comp_def] using hright
+      simpa [fid, 𝓁             ] using hright
     · simpa [he₀] using hs₀
   rw [isHomeomorph_iff_exists_inverse]
   refine ⟨hcover.continuous, s, ?_, ?_, s.continuous⟩
@@ -7092,7 +7019,7 @@ theorem IsCoveringMap.isHomeomorph_of_surjective
     exact congrFun hsf e
   · intro x
     have hright := congrFun hfs x
-    simpa [fid, Function.comp_def] using hright
+    simpa [fid, 𝓁             ] using hright
 theorem fin_zero_isHomeomorph_of_isLocalHomeomorph
     {f : (Fin 0 → ℝ) → (Fin 0 → ℝ)}
     (hloc : IsLocalHomeomorph f) : IsHomeomorph f := by
@@ -7108,69 +7035,69 @@ theorem euclidean_isHomeomorph_of_isLocalHomeomorph_of_isProperMap
   | succ d =>
     have hcover : IsCoveringMap f :=
       isCoveringMap_of_isLocalHomeomorph_of_isProperMap hloc hproper
-    have hrangeOpen : IsOpen (Set.range f) := by
-      simpa only [Set.image_univ] using hloc.isOpenMap Set.univ isOpen_univ
-    have hrangeClosed : IsClosed (Set.range f) := hproper.isClosed_range
-    have hrangeNonempty : (Set.range f).Nonempty :=
+    have hrangeOpen : IsOpen (𝔀      f) := by
+      simpa only [Set.image_univ] using hloc.isOpenMap 𝔍     isOpen_univ
+    have hrangeClosed : IsClosed (𝔀      f) := hproper.isClosed_range
+    have hrangeNonempty : (𝔀      f).Nonempty :=
       ⟨f 0, 0, rfl⟩
-    have hrange : Set.range f = Set.univ :=
+    have hrange : 𝔀      f = 𝔍     :=
       IsClopen.eq_univ ⟨hrangeClosed, hrangeOpen⟩ hrangeNonempty
     exact IsCoveringMap.isHomeomorph_of_surjective hcover
       (Set.range_eq_univ.mp hrange)
 def transportedGapDifference {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) :
     (Fin d → ℝ) → (Fin d → ℝ) :=
-  qK ∘ (qx hAB).symm
+  gapDifference ∘ (endpointArrayLogRatioHomeomorph hAB).symm
 theorem isLocalHomeomorph_transportedGapDifference
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
     (hloc : IsLocalHomeomorph
-      (qK : EndpointArray d A B → Fin d → ℝ)) :
+      (gapDifference : EndpointArray d A B → Fin d → ℝ)) :
     IsLocalHomeomorph (transportedGapDifference (d := d) hAB) := by
-  exact hloc.comp (qx (d := d) hAB).symm.isLocalHomeomorph
+  exact hloc.comp (endpointArrayLogRatioHomeomorph (d := d) hAB).symm.isLocalHomeomorph
 theorem isProperMap_transportedGapDifference
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
     (hproper : IsProperMap
-      (qK : EndpointArray d A B → Fin d → ℝ)) :
+      (gapDifference : EndpointArray d A B → Fin d → ℝ)) :
     IsProperMap (transportedGapDifference (d := d) hAB) := by
-  exact hproper.comp (qx (d := d) hAB).symm.isProperMap
+  exact hproper.comp (endpointArrayLogRatioHomeomorph (d := d) hAB).symm.isProperMap
 theorem gapDifference_isHomeomorph_of_localHomeomorph_of_proper
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
     (hloc : IsLocalHomeomorph
-      (qK : EndpointArray d A B → Fin d → ℝ))
+      (gapDifference : EndpointArray d A B → Fin d → ℝ))
     (hproper : IsProperMap
-      (qK : EndpointArray d A B → Fin d → ℝ)) :
+      (gapDifference : EndpointArray d A B → Fin d → ℝ)) :
     IsHomeomorph
-      (qK : EndpointArray d A B → Fin d → ℝ) := by
+      (gapDifference : EndpointArray d A B → Fin d → ℝ) := by
   have htransport : IsHomeomorph (transportedGapDifference (d := d) hAB) :=
     euclidean_isHomeomorph_of_isLocalHomeomorph_of_isProperMap
       (isLocalHomeomorph_transportedGapDifference hAB hloc)
       (isProperMap_transportedGapDifference hAB hproper)
-  have hchart : IsHomeomorph (qx (d := d) hAB) :=
-    (qx (d := d) hAB).isHomeomorph
+  have hchart : IsHomeomorph (endpointArrayLogRatioHomeomorph (d := d) hAB) :=
+    (endpointArrayLogRatioHomeomorph (d := d) hAB).isHomeomorph
   have hcomp := htransport.comp hchart
-  simpa only [transportedGapDifference, Function.comp_assoc,
-    Homeomorph.symm_comp_self, Function.id_comp, Function.comp_id] using hcomp
-def zV (d : ℕ) (A B : ℝ) : Prop :=
+  simpa only [transportedGapDifference, 𝕃               ,
+    Homeomorph.symm_comp_self, 𝕁            , 𝕂            ] using hcomp
+def GapDifferenceLocalHomeomorphStatement (d : ℕ) (A B : ℝ) : Prop :=
   IsLocalHomeomorph
-    (qK : EndpointArray d A B → Fin d → ℝ)
+    (gapDifference : EndpointArray d A B → Fin d → ℝ)
 theorem zz2a
     {d : ℕ} {A B : ℝ}
-    (hloc : zV d A B)
-    (hproper : zv d A B) :
-    qe d A B := by
+    (hloc : GapDifferenceLocalHomeomorphStatement d A B)
+    (hproper : GapDifferenceTopologicalPropernessStatement d A B) :
+    GapDifferenceHomeomorphismStatement d A B := by
   intro hAB
   exact gapDifference_isHomeomorph_of_localHomeomorph_of_proper hAB hloc hproper
 theorem zz1y
     {d : ℕ} {A B : ℝ}
-    (hloc : zV d A B)
+    (hloc : GapDifferenceLocalHomeomorphStatement d A B)
     (hcont : GapDifferenceContinuityStatement d A B) :
-    qe d A B :=
+    GapDifferenceHomeomorphismStatement d A B :=
   zz2a hloc
     (gapDifference_topologicalProperness_of_continuity hcont)
 theorem gapDifference_homeomorphismStatement_of_localHomeomorph
     {d : ℕ} {A B : ℝ}
-    (hloc : zV d A B) :
-    qe d A B :=
+    (hloc : GapDifferenceLocalHomeomorphStatement d A B) :
+    GapDifferenceHomeomorphismStatement d A B :=
   zz1y
     hloc hloc.continuous
 end
@@ -7178,23 +7105,23 @@ end Randy1153.DeBoorPinkus
 namespace Randy1153.DeBoorPinkus
 open Function Topology unitInterval
 noncomputable section
-def qE {d : ℕ} {A B : ℝ}
+def tailGapHeight {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) : Fin d → ℝ :=
   fun i ↦ nodes.height i.succ
 theorem equioscillates_iff_gapDifference_eq_zero
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) :
     Equioscillates nodes ↔
-      qK nodes = (0 : Fin d → ℝ) := by
+      gapDifference nodes = (0 : Fin d → ℝ) := by
   constructor
   · intro heq
     funext i
-    simp only [qK, Pi.zero_apply, sub_eq_zero]
+    simp only [gapDifference, Pi.zero_apply, sub_eq_zero]
     exact heq i.succ i.castSucc
   · intro hzero
     have hadj (i : Fin d) :
         nodes.height i.succ = nodes.height i.castSucc := by
       have hi := congrFun hzero i
-      simpa only [qK, Pi.zero_apply, sub_eq_zero] using hi
+      simpa only [gapDifference, Pi.zero_apply, sub_eq_zero] using hi
     have hbase (i : Fin (d + 1)) :
         nodes.height i = nodes.height (0 : Fin (d + 1)) := by
       induction i using Fin.induction with
@@ -7205,8 +7132,8 @@ theorem equioscillates_iff_gapDifference_eq_zero
     exact (hbase i).trans (hbase j).symm
 theorem existsUniqueEquioscillating_of_gapDifferenceHomeomorphism
     {d : ℕ} {A B : ℝ}
-    (hhomeomorph : qe d A B) :
-    zm d A B := by
+    (hhomeomorph : GapDifferenceHomeomorphismStatement d A B) :
+    ExistsUniqueEquioscillatingStatement d A B := by
   intro hAB
   let hglobal := hhomeomorph hAB
   obtain ⟨nodes, hnodes⟩ := hglobal.surjective (0 : Fin d → ℝ)
@@ -7217,32 +7144,32 @@ theorem existsUniqueEquioscillating_of_gapDifferenceHomeomorphism
 structure GapHeightPathRayOrientationStatement (d : ℕ) (A B : ℝ) : Prop where
   lift_increasingSegment :
     ∀ (_hd : 1 ≤ d) (s : EndpointArray d A B) (y : Fin d → ℝ),
-      (∀ i, qE s i ≤ y i) →
-      y ≠ qE s →
+      (∀ i, tailGapHeight s i ≤ y i) →
+      y ≠ tailGapHeight s →
       ∃ g : C(I, EndpointArray d A B),
         g 0 = s ∧
         (∀ u i,
-          qE (g u) i =
-            (1 - (u : ℝ)) * qE s i + (u : ℝ) * y i) ∧
+          tailGapHeight (g u) i =
+            (1 - (u : ℝ)) * tailGapHeight s i + (u : ℝ) * y i) ∧
         StrictAnti (fun u : I ↦ (g u).height (0 : Fin (d + 1)))
   lift_decreasingRay_to_firstDifference :
     ∀ (hd : 1 ≤ d) (r : EndpointArray d A B) (c : ℝ),
-      c < qK r ⟨0, hd⟩ →
+      c < gapDifference r ⟨0, hd⟩ →
       ∃ α : ℝ, 0 < α ∧
         ∃ g : C(I, EndpointArray d A B),
           g 0 = r ∧
           (∀ u i,
-            qE (g u) i =
-              qE r i - (u : ℝ) * α) ∧
-          qK (g 1) ⟨0, hd⟩ = c
+            tailGapHeight (g u) i =
+              tailGapHeight r i - (u : ℝ) * α) ∧
+          gapDifference (g 1) ⟨0, hd⟩ = c
 theorem exists_tail_eq_and_height_zero_lt_of_le_of_ne
     {d : ℕ} {A B : ℝ}
     (horient : GapHeightPathRayOrientationStatement d A B)
     (hd : 1 ≤ d) (s : EndpointArray d A B) (y : Fin d → ℝ)
-    (hle : ∀ i, qE s i ≤ y i)
-    (hne : y ≠ qE s) :
+    (hle : ∀ i, tailGapHeight s i ≤ y i)
+    (hne : y ≠ tailGapHeight s) :
     ∃ r : EndpointArray d A B,
-      qE r = y ∧
+      tailGapHeight r = y ∧
         r.height (0 : Fin (d + 1)) < s.height (0 : Fin (d + 1)) := by
   obtain ⟨g, hgzero, hgtail, hganti⟩ :=
     horient.lift_increasingSegment hd s y hle hne
@@ -7255,10 +7182,10 @@ theorem exists_tail_eq_and_height_zero_lt_of_le_of_ne
 lemma zz2e
     {d : ℕ} {A B : ℝ} (hd : 1 ≤ d)
     {q t : EndpointArray d A B} {α : ℝ}
-    (htail : ∀ i, qE q i = qE t i - α)
-    (hzero : qK q ⟨0, hd⟩ =
-      qK t ⟨0, hd⟩) :
-    qK q = qK t := by
+    (htail : ∀ i, tailGapHeight q i = tailGapHeight t i - α)
+    (hzero : gapDifference q ⟨0, hd⟩ =
+      gapDifference t ⟨0, hd⟩) :
+    gapDifference q = gapDifference t := by
   let i₀ : Fin d := ⟨0, hd⟩
   funext i
   by_cases hi : i = i₀
@@ -7273,15 +7200,15 @@ lemma zz2e
       apply Fin.ext
       change i.val - 1 + 1 = i.val
       omega
-    rw [qK, qK]
+    rw [gapDifference, gapDifference]
     have hright := htail i
     have hleft := htail j
-    simp only [qE] at hright hleft
+    simp only [tailGapHeight] at hright hleft
     rw [hjsucc] at hleft
     linarith
 theorem gapHeightLeRigidity_of_homeomorphism_of_pathRayOrientation
     {d : ℕ} {A B : ℝ}
-    (hhomeomorph : qe d A B)
+    (hhomeomorph : GapDifferenceHomeomorphismStatement d A B)
     (horient : GapHeightPathRayOrientationStatement d A B) :
     GapHeightLeRigidityStatement d A B := by
   intro s t hle
@@ -7291,11 +7218,11 @@ theorem gapHeightLeRigidity_of_homeomorphism_of_pathRayOrientation
   have hdpos : 1 ≤ d := by omega
   let i₀ : Fin d := ⟨0, hdpos⟩
   by_contra hst
-  have htailCases : qE s = qE t ∨
-      qE s ≠ qE t := eq_or_ne _ _
+  have htailCases : tailGapHeight s = tailGapHeight t ∨
+      tailGapHeight s ≠ tailGapHeight t := eq_or_ne _ _
   obtain ⟨r, hrtail, hrzero⟩ :
       ∃ r : EndpointArray d A B,
-        qE r = qE t ∧
+        tailGapHeight r = tailGapHeight t ∧
           r.height (0 : Fin (d + 1)) < t.height (0 : Fin (d + 1)) := by
     rcases htailCases with htailEq | htailNe
     · refine ⟨s, htailEq, ?_⟩
@@ -7308,9 +7235,9 @@ theorem gapHeightLeRigidity_of_homeomorphism_of_pathRayOrientation
         · intro i
           have htail := congrFun htailEq i
           simpa using htail
-        · rw [qK, qK]
+        · rw [gapDifference, gapDifference]
           have htail := congrFun htailEq i₀
-          simp only [qE] at htail
+          simp only [tailGapHeight] at htail
           change s.height i₀.succ - s.height i₀.castSucc =
             t.height i₀.succ - t.height i₀.castSucc
           have hi₀cast : i₀.castSucc = (0 : Fin (d + 1)) := by
@@ -7318,17 +7245,17 @@ theorem gapHeightLeRigidity_of_homeomorphism_of_pathRayOrientation
             rfl
           rw [hi₀cast, heq]
           exact congrArg (fun z ↦ z - t.height (0 : Fin (d + 1))) htail
-    · have htailLe : ∀ i, qE s i ≤ qE t i := by
+    · have htailLe : ∀ i, tailGapHeight s i ≤ tailGapHeight t i := by
         intro i
         exact hle i.succ
       obtain ⟨r, hrtail, hrs⟩ :=
         exists_tail_eq_and_height_zero_lt_of_le_of_ne
-          horient hdpos s (qE t) htailLe htailNe.symm
+          horient hdpos s (tailGapHeight t) htailLe htailNe.symm
       exact ⟨r, hrtail, hrs.trans_le (hle (0 : Fin (d + 1)))⟩
-  have hfirst : qK t i₀ < qK r i₀ := by
-    rw [qK, qK]
+  have hfirst : gapDifference t i₀ < gapDifference r i₀ := by
+    rw [gapDifference, gapDifference]
     have htail0 := congrFun hrtail i₀
-    simp only [qE] at htail0
+    simp only [tailGapHeight] at htail0
     have hi₀cast : i₀.castSucc = (0 : Fin (d + 1)) := by
       apply Fin.ext
       rfl
@@ -7336,17 +7263,17 @@ theorem gapHeightLeRigidity_of_homeomorphism_of_pathRayOrientation
     linarith
   obtain ⟨α, hα, g, hgzero, hgtail, hgfirst⟩ :=
     horient.lift_decreasingRay_to_firstDifference hdpos r
-      (qK t i₀) hfirst
+      (gapDifference t i₀) hfirst
   let q : EndpointArray d A B := g 1
-  have hqtail : ∀ i, qE q i = qE t i - α := by
+  have hqtail : ∀ i, tailGapHeight q i = tailGapHeight t i - α := by
     intro i
     have hpath := hgtail 1 i
     calc
-      qE q i = qE r i - α := by simpa [q] using hpath
-      _ = qE t i - α := by rw [congrFun hrtail i]
-  have hqzero : qK q i₀ = qK t i₀ := by
+      tailGapHeight q i = tailGapHeight r i - α := by simpa [q] using hpath
+      _ = tailGapHeight t i - α := by rw [congrFun hrtail i]
+  have hqzero : gapDifference q i₀ = gapDifference t i₀ := by
     simpa [q] using hgfirst
-  have hqdiff : qK q = qK t :=
+  have hqdiff : gapDifference q = gapDifference t :=
     zz2e hdpos hqtail hqzero
   have hqt : q = t :=
     (hhomeomorph t.zz0f).injective hqdiff
@@ -7355,7 +7282,7 @@ theorem gapHeightLeRigidity_of_homeomorphism_of_pathRayOrientation
   linarith
 theorem comparisonPackage_of_homeomorphism_of_pathRayOrientation
     {d : ℕ} {A B : ℝ}
-    (hhomeomorph : qe d A B)
+    (hhomeomorph : GapDifferenceHomeomorphismStatement d A B)
     (horient : GapHeightPathRayOrientationStatement d A B) :
     ComparisonPackage d A B where
   gapHeight_le_rigidity :=
@@ -7369,22 +7296,22 @@ namespace Randy1153.DeBoorPinkus
 open Filter Function Topology unitInterval
 open scoped BigOperators
 noncomputable section
-def zQ {d : ℕ} {A B : ℝ}
+def heightZeroCramerCoefficient {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) (hd : 1 ≤ d) (k : Fin d) : ℝ :=
   (-1 : ℝ) ^ (k.val + 2) *
-    qU (qO nodes) k.succ /
-      qU (qO nodes) ⟨0, by omega⟩
-def qQ {d : ℕ} {A B : ℝ}
+    deletedRowMinor (gapHeightJacobianModel nodes) k.succ /
+      deletedRowMinor (gapHeightJacobianModel nodes) ⟨0, by omega⟩
+def CoherentHeightMaximalMinorSigns {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) : Prop :=
   ∃ sign : ℝ, (sign = 1 ∨ sign = -1) ∧
     ∀ omitted : Fin (d + 1),
       0 < sign * (-1 : ℝ) ^ (omitted.val + 1) *
-        qU (qO nodes) omitted
+        deletedRowMinor (gapHeightJacobianModel nodes) omitted
 theorem deletedRowMinor_ne_zero_of_coherentSigns
     {d : ℕ} {A B : ℝ} {nodes : EndpointArray d A B}
-    (hsigns : qQ nodes)
+    (hsigns : CoherentHeightMaximalMinorSigns nodes)
     (omitted : Fin (d + 1)) :
-    qU (qO nodes) omitted ≠ 0 := by
+    deletedRowMinor (gapHeightJacobianModel nodes) omitted ≠ 0 := by
   obtain ⟨sign, hsignValue, hsign⟩ := hsigns
   intro hzero
   have h := hsign omitted
@@ -7392,17 +7319,17 @@ theorem deletedRowMinor_ne_zero_of_coherentSigns
   linarith
 theorem zz1t
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) (hd : 1 ≤ d)
-    (hsigns : qQ nodes) (k : Fin d) :
-    zQ nodes hd k < 0 := by
+    (hsigns : CoherentHeightMaximalMinorSigns nodes) (k : Fin d) :
+    heightZeroCramerCoefficient nodes hd k < 0 := by
   obtain ⟨sign, hsignValue, hsign⟩ := hsigns
-  let D₀ : ℝ := qU (qO nodes) ⟨0, by omega⟩
-  let Dk : ℝ := qU (qO nodes) k.succ
+  let D₀ : ℝ := deletedRowMinor (gapHeightJacobianModel nodes) ⟨0, by omega⟩
+  let Dk : ℝ := deletedRowMinor (gapHeightJacobianModel nodes) k.succ
   let sk : ℝ := (-1 : ℝ) ^ (k.val + 2)
   have h₀ : 0 < sign * (-1 : ℝ) * D₀ := by
     simpa only [D₀, Fin.val_zero, zero_add, pow_one] using
       hsign (⟨0, by omega⟩ : Fin (d + 1))
   have hk : 0 < sign * sk * Dk := by
-    simpa only [Dk, sk, Fin.val_succ, Nat.add_assoc, Nat.add_comm,
+    simpa only [Dk, sk, Fin.val_succ, Nat.add_assoc, 𝔈        ,
       Nat.add_left_comm] using hsign k.succ
   have hsignSq : sign * sign = 1 := by
     rcases hsignValue with rfl | rfl <;> norm_num
@@ -7424,7 +7351,7 @@ theorem zz1t
     rw [hzero, mul_zero] at h₀
     linarith
   have hD₀sq : 0 < D₀ ^ 2 := sq_pos_of_ne_zero hD₀
-  rw [zQ]
+  rw [heightZeroCramerCoefficient]
   change sk * Dk / D₀ < 0
   rw [show sk * Dk / D₀ = (sk * Dk * D₀) / D₀ ^ 2 by
     field_simp]
@@ -7434,14 +7361,14 @@ structure OrientedTailHeightChart {d : ℕ} {A B : ℝ}
   chart : OpenPartialHomeomorph (EndpointArray d A B) (Fin d → ℝ)
   mem_source : nodes ∈ chart.source
   chart_eq :
-    (qE : EndpointArray d A B → Fin d → ℝ) = chart
+    (tailGapHeight : EndpointArray d A B → Fin d → ℝ) = chart
   convex_target : Convex ℝ chart.target
   height_zero_strictAnti : ∀ {y z : Fin d → ℝ},
     y ∈ chart.target → z ∈ chart.target →
       (∀ i, y i ≤ z i) → y ≠ z →
         (chart.symm z).height (0 : Fin (d + 1)) <
           (chart.symm y).height (0 : Fin (d + 1))
-def qk (d : ℕ) (A B : ℝ) : Prop :=
+def TailHeightLocalOrientationStatement (d : ℕ) (A B : ℝ) : Prop :=
   Continuous
     (fun nodes : EndpointArray d A B ↦
       nodes.height (0 : Fin (d + 1))) ∧
@@ -7449,29 +7376,29 @@ def qk (d : ℕ) (A B : ℝ) : Prop :=
       Nonempty (OrientedTailHeightChart nodes)
 theorem zz0q
     {d : ℕ} {A B : ℝ}
-    (hlocal : qk d A B) (hd : 1 ≤ d) :
+    (hlocal : TailHeightLocalOrientationStatement d A B) (hd : 1 ≤ d) :
     IsLocalHomeomorph
-      (qE : EndpointArray d A B → Fin d → ℝ) := by
+      (tailGapHeight : EndpointArray d A B → Fin d → ℝ) := by
   intro nodes
   let e := (hlocal.2 hd nodes).some
   exact ⟨e.chart, e.mem_source, e.chart_eq⟩
 theorem continuous_tailGapHeight_of_localOrientation
     {d : ℕ} {A B : ℝ}
-    (hlocal : qk d A B) (hd : 1 ≤ d) :
+    (hlocal : TailHeightLocalOrientationStatement d A B) (hd : 1 ≤ d) :
     Continuous
-      (qE : EndpointArray d A B → Fin d → ℝ) :=
+      (tailGapHeight : EndpointArray d A B → Fin d → ℝ) :=
   (zz0q hlocal hd).continuous
 lemma OrientedTailHeightChart.tail_mem_target
     {d : ℕ} {A B : ℝ} {nodes : EndpointArray d A B}
     (e : OrientedTailHeightChart nodes) :
-    qE nodes ∈ e.chart.target := by
+    tailGapHeight nodes ∈ e.chart.target := by
   rw [e.chart_eq]
   exact e.chart.map_source e.mem_source
 @[simp]
 lemma OrientedTailHeightChart.symm_tail_eq
     {d : ℕ} {A B : ℝ} {nodes : EndpointArray d A B}
     (e : OrientedTailHeightChart nodes) :
-    e.chart.symm (qE nodes) = nodes := by
+    e.chart.symm (tailGapHeight nodes) = nodes := by
   rw [e.chart_eq]
   exact e.chart.left_inv e.mem_source
 def tailLine {d : ℕ} (y z : Fin d → ℝ) (u : I) : Fin d → ℝ :=
@@ -7536,10 +7463,10 @@ lemma continuous_differenceOfBaseTail {d : ℕ} :
 lemma differenceOfBaseTail_height_eq_gapDifference
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) :
     differenceOfBaseTail
-      (nodes.height (0 : Fin (d + 1)), qE nodes) =
-        qK nodes := by
+      (nodes.height (0 : Fin (d + 1)), tailGapHeight nodes) =
+        gapDifference nodes := by
   funext i
-  unfold differenceOfBaseTail qK
+  unfold differenceOfBaseTail gapDifference
   split_ifs with hi
   · have hcast : i.castSucc = (0 : Fin (d + 1)) := by
       apply Fin.ext
@@ -7551,62 +7478,62 @@ lemma differenceOfBaseTail_height_eq_gapDifference
       apply Fin.ext
       change i.val - 1 + 1 = i.val
       omega
-    simp only [qE]
+    simp only [tailGapHeight]
     rw [hjsucc]
-def zi {d : ℕ} {A B : ℝ}
+def tailHeightSlab {d : ℕ} {A B : ℝ}
     (K : Set (Fin d → ℝ)) (a b : ℝ) : Set (EndpointArray d A B) :=
-  {nodes | qE nodes ∈ K ∧
+  {nodes | tailGapHeight nodes ∈ K ∧
     nodes.height (0 : Fin (d + 1)) ∈ Set.Icc a b}
 theorem isCompact_tailHeightSlab
     {d : ℕ} {A B : ℝ} (hd : 1 ≤ d) (hAB : AdmissibleInterval A B)
-    (hhomeomorph : qe d A B)
-    (hlocal : qk d A B)
+    (hhomeomorph : GapDifferenceHomeomorphismStatement d A B)
+    (hlocal : TailHeightLocalOrientationStatement d A B)
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) (a b : ℝ) :
-    IsCompact (zi (A := A) (B := B) K a b) := by
+    IsCompact (tailHeightSlab (A := A) (B := B) K a b) := by
   let e : EndpointArray d A B ≃ₜ (Fin d → ℝ) :=
-    (hhomeomorph hAB).homeomorph qK
+    (hhomeomorph hAB).homeomorph gapDifference
   let box : Set (ℝ × (Fin d → ℝ)) := Set.Icc a b ×ˢ K
   have hbox : IsCompact box := isCompact_Icc.prod hK
   have hslabClosed :
-      IsClosed (zi (A := A) (B := B) K a b) := by
+      IsClosed (tailHeightSlab (A := A) (B := B) K a b) := by
     have htail : Continuous
-        (qE : EndpointArray d A B → Fin d → ℝ) :=
+        (tailGapHeight : EndpointArray d A B → Fin d → ℝ) :=
       continuous_tailGapHeight_of_localOrientation hlocal hd
     exact (hK.isClosed.preimage htail).inter
       (isClosed_Icc.preimage hlocal.1)
   have himageClosed :
-      IsClosed (e '' zi (A := A) (B := B) K a b) :=
+      IsClosed (e '' tailHeightSlab (A := A) (B := B) K a b) :=
     e.isClosedMap _ hslabClosed
   have hboundContainer :=
     (hbox.image continuous_differenceOfBaseTail).isBounded
   have himageSubset :
-      e '' zi (A := A) (B := B) K a b ⊆
+      e '' tailHeightSlab (A := A) (B := B) K a b ⊆
         differenceOfBaseTail '' box := by
     rintro y ⟨nodes, hnodes, rfl⟩
-    refine ⟨(nodes.height (0 : Fin (d + 1)), qE nodes), ?_, ?_⟩
+    refine ⟨(nodes.height (0 : Fin (d + 1)), tailGapHeight nodes), ?_, ?_⟩
     · exact ⟨hnodes.2, hnodes.1⟩
     · exact differenceOfBaseTail_height_eq_gapDifference nodes
   have himageBounded :=
     hboundContainer.subset himageSubset
   have himageCompact :
-      IsCompact (e '' zi (A := A) (B := B) K a b) :=
+      IsCompact (e '' tailHeightSlab (A := A) (B := B) K a b) :=
     Metric.isCompact_iff_isClosed_bounded.mpr
       ⟨himageClosed, himageBounded⟩
   exact e.isCompact_image.mp himageCompact
 theorem zz1z
     {d : ℕ} {A B : ℝ} (hd : 1 ≤ d) (hAB : AdmissibleInterval A B)
-    (hhomeomorph : qe d A B)
-    (hlocal : qk d A B)
+    (hhomeomorph : GapDifferenceHomeomorphismStatement d A B)
+    (hlocal : TailHeightLocalOrientationStatement d A B)
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) (a b : ℝ)
     (nodes : ℕ → EndpointArray d A B)
-    (hnodes : ∀ n, nodes n ∈ zi K a b) :
-    ∃ limit ∈ zi K a b, ∃ phi : ℕ → ℕ,
+    (hnodes : ∀ n, nodes n ∈ tailHeightSlab K a b) :
+    ∃ limit ∈ tailHeightSlab K a b, ∃ phi : ℕ → ℕ,
       StrictMono phi ∧ Tendsto (nodes ∘ phi) atTop (𝓝 limit) := by
   let e : EndpointArray d A B ≃ₜ (Fin d → ℝ) :=
-    qx hAB
-  have hslab : IsCompact (zi (A := A) (B := B) K a b) :=
+    endpointArrayLogRatioHomeomorph hAB
+  have hslab : IsCompact (tailHeightSlab (A := A) (B := B) K a b) :=
     isCompact_tailHeightSlab hd hAB hhomeomorph hlocal hK a b
-  have himage : IsCompact (e '' zi (A := A) (B := B) K a b) :=
+  have himage : IsCompact (e '' tailHeightSlab (A := A) (B := B) K a b) :=
     hslab.image e.continuous
   obtain ⟨z, hz, phi, hphi, htend⟩ := himage.isSeqCompact
     (fun n ↦ ⟨nodes n, hnodes n, rfl⟩)
@@ -7691,9 +7618,9 @@ def appendChart {E X : Type*} [TopologicalSpace E] [TopologicalSpace X]
   map_eq := by
     intro t ht
     by_cases htu : t ≤ u
-    · simp only [Function.comp_apply, if_pos htu]
+    · simp only [𝓅               , if_pos htu]
       exact L.map_eq ⟨ht.1, htu⟩
-    · simp only [Function.comp_apply, if_neg htu]
+    · simp only [𝓅               , if_neg htu]
       rw [hchart]
       exact chart.right_inv (htarget t ⟨le_of_not_ge htu, ht.2⟩)
 @[simp]
@@ -7769,7 +7696,7 @@ theorem zz1g
           gamma t ∈ chart.target := by
         intro t ht
         apply hball
-        rw [Metric.mem_ball, Real.dist_eq] at hnball ⊢
+        rw [Metric.mem_ball, 𝓦        ] at hnball ⊢
         have hleft := hbelow (phi n)
         have habsLeft : |(q (phi n)).1 - p.1| = p.1 - (q (phi n)).1 := by
           rw [abs_of_nonpos (sub_nonpos.mpr hleft.le)]
@@ -7813,7 +7740,7 @@ theorem zz1g
           gamma t ∈ chart.target := by
         intro t ht
         apply hball
-        rw [Metric.mem_ball, Real.dist_eq]
+        rw [Metric.mem_ball, 𝓦        ]
         have habs : |t - q.1| = t - q.1 := by
           rw [abs_of_nonneg (sub_nonneg.mpr ht.1)]
         rw [habs]
@@ -7826,26 +7753,26 @@ theorem zz1g
     exact ⟨q0, ⟨PrefixLift.zero hzero⟩⟩
   letI : PreconnectedSpace Q :=
     isPreconnected_iff_preconnectedSpace.mp isPreconnected_Icc
-  have hSuniv : S = Set.univ :=
+  have hSuniv : S = 𝔍     :=
     IsClopen.eq_univ ⟨hSclosed, hSopen⟩ hSnonempty
   let qT : Q := ⟨T, ⟨hT, le_rfl⟩⟩
-  have hqT : qT ∈ S := by rw [hSuniv]; exact Set.mem_univ _
+  have hqT : qT ∈ S := by rw [hSuniv]; exact 𝔧         _
   exact hqT
-def zO {d : ℕ} (y z : Fin d → ℝ) (t : ℝ) : Fin d → ℝ :=
+def realTailLine {d : ℕ} (y z : Fin d → ℝ) (t : ℝ) : Fin d → ℝ :=
   fun i ↦ (1 - t) * y i + t * z i
 lemma continuous_realTailLine {d : ℕ} (y z : Fin d → ℝ) :
-    Continuous (zO y z) := by
-  unfold zO
+    Continuous (realTailLine y z) := by
+  unfold realTailLine
   fun_prop
 theorem PrefixLift.heightZero_endpoint_le_of_realTailLine
     {d : ℕ} {A B : ℝ} (hd : 1 ≤ d)
-    (hlocal : qk d A B)
+    (hlocal : TailHeightLocalOrientationStatement d A B)
     (s : EndpointArray d A B) (y : Fin d → ℝ)
-    (hle : ∀ i, qE s i ≤ y i)
-    (hne : y ≠ qE s) {u : ℝ} (hu : u ∈ Set.Icc 0 1)
+    (hle : ∀ i, tailGapHeight s i ≤ y i)
+    (hne : y ≠ tailGapHeight s) {u : ℝ} (hu : u ∈ Set.Icc 0 1)
     (L : PrefixLift
-      (qE : EndpointArray d A B → Fin d → ℝ)
-      (zO (qE s) y) s u) :
+      (tailGapHeight : EndpointArray d A B → Fin d → ℝ)
+      (realTailLine (tailGapHeight s) y) s u) :
     (L u).height (0 : Fin (d + 1)) ≤
       s.height (0 : Fin (d + 1)) := by
   let H : ℝ → ℝ := fun t ↦ (L t).height (0 : Fin (d + 1))
@@ -7881,7 +7808,7 @@ theorem PrefixLift.heightZero_endpoint_le_of_realTailLine
       linarith
     · exact hrlt.le.trans ht.2
   have hrball : r ∈ Metric.ball t eps := by
-    rw [Metric.mem_ball, Real.dist_eq]
+    rw [Metric.mem_ball, 𝓦        ]
     have habs : |r - t| = delta := by
       dsimp only [r]
       rw [show t - delta - t = -delta by ring, abs_neg,
@@ -7890,39 +7817,39 @@ theorem PrefixLift.heightZero_endpoint_le_of_realTailLine
     exact hdeltaeps
   have hrsource : L r ∈ e.chart.source :=
     hball ⟨hrball, hrmem⟩
-  have htailR : qE (L r) =
-      zO (qE s) y r :=
+  have htailR : tailGapHeight (L r) =
+      realTailLine (tailGapHeight s) y r :=
     L.map_eq hrmem
-  have htailT : qE (L t) =
-      zO (qE s) y t :=
+  have htailT : tailGapHeight (L t) =
+      realTailLine (tailGapHeight s) y t :=
     L.map_eq ht
-  have htailLe : ∀ i, qE (L r) i ≤
-      qE (L t) i := by
+  have htailLe : ∀ i, tailGapHeight (L r) i ≤
+      tailGapHeight (L t) i := by
     intro i
     rw [htailR, htailT]
-    unfold zO
+    unfold realTailLine
     have hi := hle i
     nlinarith
-  have hex : ∃ i, qE s i < y i := by
+  have hex : ∃ i, tailGapHeight s i < y i := by
     by_contra h
     push_neg at h
     apply hne
     funext i
     exact le_antisymm (h i) (hle i)
   obtain ⟨i0, hi0⟩ := hex
-  have htailNe : qE (L r) ≠ qE (L t) := by
+  have htailNe : tailGapHeight (L r) ≠ tailGapHeight (L t) := by
     intro heq
     have hi := congrFun heq i0
     rw [htailR, htailT] at hi
-    unfold zO at hi
+    unfold realTailLine at hi
     nlinarith
-  have htailEqChartR : qE (L r) = e.chart (L r) :=
+  have htailEqChartR : tailGapHeight (L r) = e.chart (L r) :=
     congrFun e.chart_eq (L r)
-  have htailRtarget : qE (L r) ∈ e.chart.target := by
+  have htailRtarget : tailGapHeight (L r) ∈ e.chart.target := by
     exact htailEqChartR.symm ▸ e.chart.map_source hrsource
   have hdecrease := e.height_zero_strictAnti
     htailRtarget e.tail_mem_target htailLe htailNe
-  have hsymmR : e.chart.symm (qE (L r)) = L r := by
+  have hsymmR : e.chart.symm (tailGapHeight (L r)) = L r := by
     exact (congrArg e.chart.symm htailEqChartR).trans
       (e.chart.left_inv hrsource)
   rw [hsymmR, e.symm_tail_eq] at hdecrease
@@ -7931,12 +7858,12 @@ def PrefixLift.reparamRealTailLine
     {d : ℕ} {A B : ℝ} {s : EndpointArray d A B}
     {y : Fin d → ℝ} {u a b : ℝ}
     (L : PrefixLift
-      (qE : EndpointArray d A B → Fin d → ℝ)
-      (zO (qE s) y) s u)
+      (tailGapHeight : EndpointArray d A B → Fin d → ℝ)
+      (realTailLine (tailGapHeight s) y) s u)
     (ha : a ∈ Set.Icc 0 u) (hb : b ∈ Set.Icc 0 u) (hab : a ≤ b) :
     PrefixLift
-      (qE : EndpointArray d A B → Fin d → ℝ)
-      (zO (qE (L a)) (qE (L b)))
+      (tailGapHeight : EndpointArray d A B → Fin d → ℝ)
+      (realTailLine (tailGapHeight (L a)) (tailGapHeight (L b)))
       (L a) 1 where
   toFun t := L ((1 - t) * a + t * b)
   continuousOn := by
@@ -7951,23 +7878,23 @@ def PrefixLift.reparamRealTailLine
     have hmain := L.map_eq hw
     have hleft := L.map_eq ha
     have hright := L.map_eq hb
-    simp only [Function.comp_apply] at hmain hleft hright ⊢
+    simp only [𝓅               ] at hmain hleft hright ⊢
     funext i
     have hmaini := congrFun hmain i
     have hlefti := congrFun hleft i
     have hrighti := congrFun hright i
-    unfold zO at hmaini hlefti hrighti ⊢
+    unfold realTailLine at hmaini hlefti hrighti ⊢
     rw [hmaini, hlefti, hrighti]
     ring
 theorem PrefixLift.heightZero_endpoint_lt_of_realTailLine
     {d : ℕ} {A B : ℝ} (hd : 1 ≤ d)
-    (hlocal : qk d A B)
+    (hlocal : TailHeightLocalOrientationStatement d A B)
     (s : EndpointArray d A B) (y : Fin d → ℝ)
-    (hle : ∀ i, qE s i ≤ y i)
-    (hne : y ≠ qE s) {u : ℝ} (hu0 : 0 < u) (_hu1 : u ≤ 1)
+    (hle : ∀ i, tailGapHeight s i ≤ y i)
+    (hne : y ≠ tailGapHeight s) {u : ℝ} (hu0 : 0 < u) (_hu1 : u ≤ 1)
     (L : PrefixLift
-      (qE : EndpointArray d A B → Fin d → ℝ)
-      (zO (qE s) y) s u) :
+      (tailGapHeight : EndpointArray d A B → Fin d → ℝ)
+      (realTailLine (tailGapHeight s) y) s u) :
     (L u).height (0 : Fin (d + 1)) <
       s.height (0 : Fin (d + 1)) := by
   let e := (hlocal.2 hd s).some
@@ -7984,65 +7911,65 @@ theorem PrefixLift.heightZero_endpoint_lt_of_realTailLine
     lt_of_le_of_lt (min_le_right _ _) (half_lt_self heps)
   have hdeltamem : delta ∈ Set.Icc 0 u := ⟨hdelta.le, hdeltau.le⟩
   have hdeltaball : delta ∈ Metric.ball (0 : ℝ) eps := by
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hdelta]
+    rw [Metric.mem_ball, 𝓦        , sub_zero, abs_of_pos hdelta]
     exact hdeltaeps
   have hdeltasource : L delta ∈ e.chart.source :=
     hball ⟨hdeltaball, hdeltamem⟩
-  have htailZero : qE (L 0) = qE s := by
+  have htailZero : tailGapHeight (L 0) = tailGapHeight s := by
     rw [L.zero_eq]
-  have htailDelta : qE (L delta) =
-      zO (qE s) y delta :=
+  have htailDelta : tailGapHeight (L delta) =
+      realTailLine (tailGapHeight s) y delta :=
     L.map_eq hdeltamem
-  have htailLe : ∀ i, qE s i ≤ qE (L delta) i := by
+  have htailLe : ∀ i, tailGapHeight s i ≤ tailGapHeight (L delta) i := by
     intro i
     rw [htailDelta]
-    unfold zO
+    unfold realTailLine
     have hi := hle i
     nlinarith
-  have hex : ∃ i, qE s i < y i := by
+  have hex : ∃ i, tailGapHeight s i < y i := by
     by_contra h
     push_neg at h
     apply hne
     funext i
     exact le_antisymm (h i) (hle i)
   obtain ⟨i0, hi0⟩ := hex
-  have htailNe : qE s ≠ qE (L delta) := by
+  have htailNe : tailGapHeight s ≠ tailGapHeight (L delta) := by
     intro heq
     have hi := congrFun heq i0
     rw [htailDelta] at hi
-    unfold zO at hi
+    unfold realTailLine at hi
     nlinarith
-  have htailDeltaTarget : qE (L delta) ∈ e.chart.target := by
-    have heq : qE (L delta) = e.chart (L delta) :=
+  have htailDeltaTarget : tailGapHeight (L delta) ∈ e.chart.target := by
+    have heq : tailGapHeight (L delta) = e.chart (L delta) :=
       congrFun e.chart_eq (L delta)
     exact heq.symm ▸ e.chart.map_source hdeltasource
   have hfirst := e.height_zero_strictAnti e.tail_mem_target
     htailDeltaTarget htailLe htailNe
-  have hsymmDelta : e.chart.symm (qE (L delta)) = L delta := by
-    have heq : qE (L delta) = e.chart (L delta) :=
+  have hsymmDelta : e.chart.symm (tailGapHeight (L delta)) = L delta := by
+    have heq : tailGapHeight (L delta) = e.chart (L delta) :=
       congrFun e.chart_eq (L delta)
     exact (congrArg e.chart.symm heq).trans
       (e.chart.left_inv hdeltasource)
   rw [e.symm_tail_eq, hsymmDelta] at hfirst
   let M := L.reparamRealTailLine hdeltamem ⟨hu0.le, le_rfl⟩ hdeltau.le
-  have htailU : qE (L u) =
-      zO (qE s) y u :=
+  have htailU : tailGapHeight (L u) =
+      realTailLine (tailGapHeight s) y u :=
     L.map_eq ⟨hu0.le, le_rfl⟩
-  have hsuffixLe : ∀ i, qE (L delta) i ≤
-      qE (L u) i := by
+  have hsuffixLe : ∀ i, tailGapHeight (L delta) i ≤
+      tailGapHeight (L u) i := by
     intro i
     rw [htailDelta, htailU]
-    unfold zO
+    unfold realTailLine
     have hi := hle i
     nlinarith
-  have hsuffixNe : qE (L u) ≠ qE (L delta) := by
+  have hsuffixNe : tailGapHeight (L u) ≠ tailGapHeight (L delta) := by
     intro heq
     have hi := congrFun heq i0
     rw [htailU, htailDelta] at hi
-    unfold zO at hi
+    unfold realTailLine at hi
     nlinarith
   have hsuffix := M.heightZero_endpoint_le_of_realTailLine hd hlocal
-    (L delta) (qE (L u)) hsuffixLe hsuffixNe
+    (L delta) (tailGapHeight (L u)) hsuffixLe hsuffixNe
     (u := 1) ⟨zero_le_one, le_rfl⟩
   have hfinal := hsuffix.trans_lt hfirst
   change (L ((1 - (1 : ℝ)) * delta + (1 : ℝ) * u)).height
@@ -8050,24 +7977,24 @@ theorem PrefixLift.heightZero_endpoint_lt_of_realTailLine
   simpa using hfinal
 theorem zz26
     {d : ℕ} {A B : ℝ} (hd : 1 ≤ d)
-    (hhomeomorph : qe d A B)
-    (hlocal : qk d A B)
+    (hhomeomorph : GapDifferenceHomeomorphismStatement d A B)
+    (hlocal : TailHeightLocalOrientationStatement d A B)
     (s : EndpointArray d A B) (y : Fin d → ℝ)
-    (hle : ∀ i, qE s i ≤ y i)
-    (hne : y ≠ qE s) :
+    (hle : ∀ i, tailGapHeight s i ≤ y i)
+    (hne : y ≠ tailGapHeight s) :
     ∃ g : C(I, EndpointArray d A B),
       g 0 = s ∧
-      (∀ u i, qE (g u) i =
-        (1 - (u : ℝ)) * qE s i + (u : ℝ) * y i) ∧
+      (∀ u i, tailGapHeight (g u) i =
+        (1 - (u : ℝ)) * tailGapHeight s i + (u : ℝ) * y i) ∧
       StrictAnti (fun u : I ↦
         (g u).height (0 : Fin (d + 1))) := by
   letI : T2Space (EndpointArray d A B) :=
-    (qx s.zz0f).isEmbedding.t2Space
-  let gamma : ℝ → (Fin d → ℝ) := zO (qE s) y
-  let K : Set (EndpointArray d A B) := zi
-    (segment ℝ (qE s) y) 1
+    (endpointArrayLogRatioHomeomorph s.zz0f).isEmbedding.t2Space
+  let gamma : ℝ → (Fin d → ℝ) := realTailLine (tailGapHeight s) y
+  let K : Set (EndpointArray d A B) := tailHeightSlab
+    (segment ℝ (tailGapHeight s) y) 1
       (s.height (0 : Fin (d + 1)))
-  have hsegment : IsCompact (segment ℝ (qE s) y) := by
+  have hsegment : IsCompact (segment ℝ (tailGapHeight s) y) := by
     rw [segment_eq_image_lineMap]
     exact isCompact_Icc.image (by fun_prop)
   have hKseq : IsSeqCompact K := by
@@ -8077,22 +8004,22 @@ theorem zz26
         (s.height (0 : Fin (d + 1))) nodes hnodes
   have hloc := zz0q hlocal hd
   have hgamma : Continuous gamma := continuous_realTailLine _ _
-  have hzero : qE s = gamma 0 := by
+  have hzero : tailGapHeight s = gamma 0 := by
     funext i
-    simp [gamma, zO]
+    simp [gamma, realTailLine]
   have hendpoint : ∀ {u : ℝ}, u ∈ Set.Icc 0 1 →
       ∀ L : PrefixLift
-        (qE : EndpointArray d A B → Fin d → ℝ)
+        (tailGapHeight : EndpointArray d A B → Fin d → ℝ)
         gamma s u, L u ∈ K := by
     intro u hu L
     constructor
-    · have htail : qE (L u) = gamma u :=
+    · have htail : tailGapHeight (L u) = gamma u :=
         L.map_eq ⟨hu.1, le_rfl⟩
       rw [htail]
       rw [segment_eq_image_lineMap]
       refine ⟨u, hu, ?_⟩
       funext i
-      simp only [gamma, zO, AffineMap.lineMap_apply_module,
+      simp only [gamma, realTailLine, AffineMap.lineMap_apply_module,
         Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     · constructor
       · exact one_le_height (L u) (0 : Fin (d + 1))
@@ -8111,33 +8038,33 @@ theorem zz26
     have huMem : (u : ℝ) ∈ Set.Icc 0 1 := u.2
     have hvMem : (v : ℝ) ∈ Set.Icc 0 1 := v.2
     let M := L.reparamRealTailLine huMem hvMem huv.le
-    have htailU : qE (L (u : ℝ)) = gamma (u : ℝ) :=
+    have htailU : tailGapHeight (L (u : ℝ)) = gamma (u : ℝ) :=
       L.map_eq huMem
-    have htailV : qE (L (v : ℝ)) = gamma (v : ℝ) :=
+    have htailV : tailGapHeight (L (v : ℝ)) = gamma (v : ℝ) :=
       L.map_eq hvMem
-    have htailLe : ∀ i, qE (L (u : ℝ)) i ≤
-        qE (L (v : ℝ)) i := by
+    have htailLe : ∀ i, tailGapHeight (L (u : ℝ)) i ≤
+        tailGapHeight (L (v : ℝ)) i := by
       intro i
       rw [htailU, htailV]
-      dsimp only [gamma, zO]
+      dsimp only [gamma, realTailLine]
       have hi := hle i
       nlinarith [show (u : ℝ) < (v : ℝ) from huv]
-    have hex : ∃ i, qE s i < y i := by
+    have hex : ∃ i, tailGapHeight s i < y i := by
       by_contra h
       push_neg at h
       apply hne
       funext i
       exact le_antisymm (h i) (hle i)
     obtain ⟨i0, hi0⟩ := hex
-    have htailNe : qE (L (v : ℝ)) ≠
-        qE (L (u : ℝ)) := by
+    have htailNe : tailGapHeight (L (v : ℝ)) ≠
+        tailGapHeight (L (u : ℝ)) := by
       intro heq
       have hi := congrFun heq i0
       rw [htailU, htailV] at hi
-      dsimp only [gamma, zO] at hi
+      dsimp only [gamma, realTailLine] at hi
       nlinarith [show (u : ℝ) < (v : ℝ) from huv]
     have hstrict := M.heightZero_endpoint_lt_of_realTailLine hd hlocal
-      (L (u : ℝ)) (qE (L (v : ℝ))) htailLe htailNe
+      (L (u : ℝ)) (tailGapHeight (L (v : ℝ))) htailLe htailNe
       (u := 1) zero_lt_one (by rfl)
     change (L ((1 - (1 : ℝ)) * (u : ℝ) + (1 : ℝ) * (v : ℝ))).height
       (0 : Fin (d + 1)) <
@@ -8152,28 +8079,28 @@ lemma continuous_decreasingTailRay {d : ℕ} (y : Fin d → ℝ) :
   fun_prop
 theorem zz1m
     {d : ℕ} {A B : ℝ} (hd : 1 ≤ d)
-    (hhomeomorph : qe d A B)
+    (hhomeomorph : GapDifferenceHomeomorphismStatement d A B)
     (r : EndpointArray d A B) (c : ℝ)
-    (hc : c < qK r ⟨0, hd⟩)
+    (hc : c < gapDifference r ⟨0, hd⟩)
     {u : ℝ} (hu : 0 ≤ u)
     (L : PrefixLift
-      (qE : EndpointArray d A B → Fin d → ℝ)
-      (decreasingTailRay (qE r)) r u)
-    (hend : qK (L u) ⟨0, hd⟩ ≤ c) :
+      (tailGapHeight : EndpointArray d A B → Fin d → ℝ)
+      (decreasingTailRay (tailGapHeight r)) r u)
+    (hend : gapDifference (L u) ⟨0, hd⟩ ≤ c) :
     ∃ alpha : ℝ, 0 < alpha ∧
       ∃ g : C(I, EndpointArray d A B),
         g 0 = r ∧
-        (∀ v i, qE (g v) i =
-          qE r i - (v : ℝ) * alpha) ∧
-        qK (g 1) ⟨0, hd⟩ = c := by
-  let F : ℝ → ℝ := fun t ↦ qK (L t) ⟨0, hd⟩
+        (∀ v i, tailGapHeight (g v) i =
+          tailGapHeight r i - (v : ℝ) * alpha) ∧
+        gapDifference (g 1) ⟨0, hd⟩ = c := by
+  let F : ℝ → ℝ := fun t ↦ gapDifference (L t) ⟨0, hd⟩
   have hFcont : ContinuousOn F (Set.Icc 0 u) := by
     have hdiffCont :=
       (hhomeomorph r.zz0f).continuous.comp_continuousOn
         L.continuousOn
-    simpa only [F, Function.comp_def] using
+    simpa only [F, 𝓁             ] using
       (continuous_apply ⟨0, hd⟩).comp_continuousOn hdiffCont
-  have hFzero : F 0 = qK r ⟨0, hd⟩ := by
+  have hFzero : F 0 = gapDifference r ⟨0, hd⟩ := by
     simp only [F, L.zero_eq]
   have hcIcc : c ∈ Set.Icc (F u) (F 0) := by
     exact ⟨hend, by simpa only [hFzero] using hc.le⟩
@@ -8201,30 +8128,30 @@ theorem zz1m
     have hmap := L.map_eq htime
     have hi := congrFun hmap i
     exact hi
-  · change qK (L ((1 : ℝ) * alpha)) ⟨0, hd⟩ = c
+  · change gapDifference (L ((1 : ℝ) * alpha)) ⟨0, hd⟩ = c
     simpa only [one_mul, F] using halphaEq
 theorem zz1h
     {d : ℕ} {A B : ℝ} (hd : 1 ≤ d)
-    (hhomeomorph : qe d A B)
-    (hlocal : qk d A B)
+    (hhomeomorph : GapDifferenceHomeomorphismStatement d A B)
+    (hlocal : TailHeightLocalOrientationStatement d A B)
     (r : EndpointArray d A B) (c : ℝ)
-    (hc : c < qK r ⟨0, hd⟩) :
+    (hc : c < gapDifference r ⟨0, hd⟩) :
     ∃ alpha : ℝ, 0 < alpha ∧
       ∃ g : C(I, EndpointArray d A B),
         g 0 = r ∧
-        (∀ v i, qE (g v) i =
-          qE r i - (v : ℝ) * alpha) ∧
-        qK (g 1) ⟨0, hd⟩ = c := by
+        (∀ v i, tailGapHeight (g v) i =
+          tailGapHeight r i - (v : ℝ) * alpha) ∧
+        gapDifference (g 1) ⟨0, hd⟩ = c := by
   let i0 : Fin d := ⟨0, hd⟩
-  let T : ℝ := qE r i0 - c
+  let T : ℝ := tailGapHeight r i0 - c
   have hi0cast : i0.castSucc = (0 : Fin (d + 1)) := by
     apply Fin.ext
     rfl
   have honeR : 1 ≤ r.height (0 : Fin (d + 1)) :=
     one_le_height r (0 : Fin (d + 1))
-  have hdiffR : qK r i0 =
-      qE r i0 - r.height (0 : Fin (d + 1)) := by
-    rw [qK, qE, hi0cast]
+  have hdiffR : gapDifference r i0 =
+      tailGapHeight r i0 - r.height (0 : Fin (d + 1)) := by
+    rw [gapDifference, tailGapHeight, hi0cast]
   have hT : 0 < T := by
     rw [hdiffR] at hc
     dsimp only [T]
@@ -8232,12 +8159,12 @@ theorem zz1h
   by_contra hno
   push_neg at hno
   letI : T2Space (EndpointArray d A B) :=
-    (qx r.zz0f).isEmbedding.t2Space
-  let gamma : ℝ → (Fin d → ℝ) := decreasingTailRay (qE r)
+    (endpointArrayLogRatioHomeomorph r.zz0f).isEmbedding.t2Space
+  let gamma : ℝ → (Fin d → ℝ) := decreasingTailRay (tailGapHeight r)
   let tailEnd : Fin d → ℝ := gamma T
-  let K : Set (EndpointArray d A B) := zi
-    (segment ℝ (qE r) tailEnd) 1 T
-  have hsegment : IsCompact (segment ℝ (qE r) tailEnd) := by
+  let K : Set (EndpointArray d A B) := tailHeightSlab
+    (segment ℝ (tailGapHeight r) tailEnd) 1 T
+  have hsegment : IsCompact (segment ℝ (tailGapHeight r) tailEnd) := by
     rw [segment_eq_image_lineMap]
     exact isCompact_Icc.image (by fun_prop)
   have hKseq : IsSeqCompact K := by
@@ -8246,21 +8173,21 @@ theorem zz1h
       r.zz0f hhomeomorph hlocal hsegment 1 T nodes hnodes
   have hloc := zz0q hlocal hd
   have hgamma : Continuous gamma := continuous_decreasingTailRay _
-  have hzero : qE r = gamma 0 := by
+  have hzero : tailGapHeight r = gamma 0 := by
     funext i
     simp [gamma, decreasingTailRay]
   have hendpoint : ∀ {u : ℝ}, u ∈ Set.Icc 0 T →
       ∀ L : PrefixLift
-        (qE : EndpointArray d A B → Fin d → ℝ)
+        (tailGapHeight : EndpointArray d A B → Fin d → ℝ)
         gamma r u, L u ∈ K := by
     intro u hu L
-    have htail : qE (L u) = gamma u :=
+    have htail : tailGapHeight (L u) = gamma u :=
       L.map_eq ⟨hu.1, le_rfl⟩
-    have hdiff : qK (L u) i0 =
-        qE (L u) i0 -
+    have hdiff : gapDifference (L u) i0 =
+        tailGapHeight (L u) i0 -
           (L u).height (0 : Fin (d + 1)) := by
-      rw [qK, qE, hi0cast]
-    have hdiffGt : c < qK (L u) i0 := by
+      rw [gapDifference, tailGapHeight, hi0cast]
+    have hdiffGt : c < gapDifference (L u) i0 := by
       by_contra hleDiff
       have hstopped := zz1m
         hd hhomeomorph r c hc hu.1 L (le_of_not_gt hleDiff)
@@ -8282,22 +8209,22 @@ theorem zz1h
     · constructor
       · exact one_le_height (L u) (0 : Fin (d + 1))
       · rw [hdiff, htail] at hdiffGt
-        have hgammaUi : gamma u i0 = qE r i0 - u := rfl
+        have hgammaUi : gamma u i0 = tailGapHeight r i0 - u := rfl
         rw [hgammaUi] at hdiffGt
         dsimp only [T]
         have hu0 := hu.1
         linarith
   obtain ⟨L⟩ := zz1g
     hloc hgamma hT.le hzero hKseq hendpoint
-  have htailFinal : qE (L T) = gamma T :=
+  have htailFinal : tailGapHeight (L T) = gamma T :=
     L.map_eq ⟨hT.le, le_rfl⟩
-  have hdiffFinal : qK (L T) i0 =
-      qE (L T) i0 -
+  have hdiffFinal : gapDifference (L T) i0 =
+      tailGapHeight (L T) i0 -
         (L T).height (0 : Fin (d + 1)) := by
-    rw [qK, qE, hi0cast]
+    rw [gapDifference, tailGapHeight, hi0cast]
   have honeFinal : 1 ≤ (L T).height (0 : Fin (d + 1)) :=
     one_le_height (L T) (0 : Fin (d + 1))
-  have hfinalLe : qK (L T) i0 ≤ c := by
+  have hfinalLe : gapDifference (L T) i0 ≤ c := by
     rw [hdiffFinal, htailFinal]
     dsimp only [gamma, decreasingTailRay, T]
     linarith
@@ -8307,8 +8234,8 @@ theorem zz1h
   exact hno alpha halpha g hg0 hgtail hgend
 theorem zz2c
     {d : ℕ} {A B : ℝ}
-    (hhomeomorph : qe d A B)
-    (hlocal : qk d A B) :
+    (hhomeomorph : GapDifferenceHomeomorphismStatement d A B)
+    (hlocal : TailHeightLocalOrientationStatement d A B) :
     GapHeightPathRayOrientationStatement d A B where
   lift_increasingSegment hd s y hle hne :=
     zz26
@@ -8323,31 +8250,31 @@ noncomputable section
 theorem coherentHeightMaximalMinorSigns_of_alternating
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B)
     (h : AlternatingHeightMaximalMinorSigns nodes) :
-    qQ nodes := by
+    CoherentHeightMaximalMinorSigns nodes := by
   rcases h with hneg | hpos
   · refine ⟨1, Or.inl rfl, ?_⟩
     intro omitted
     have hstrict := neg_pos.mpr (hneg omitted)
     calc
       0 < -((-1 : ℝ) ^ omitted.val *
-          qU (qO nodes) omitted) := hstrict
+          deletedRowMinor (gapHeightJacobianModel nodes) omitted) := hstrict
       _ = (1 : ℝ) * (-1 : ℝ) ^ (omitted.val + 1) *
-          qU (qO nodes) omitted := by
+          deletedRowMinor (gapHeightJacobianModel nodes) omitted := by
         rw [pow_succ]
         ring
   · refine ⟨-1, Or.inr rfl, ?_⟩
     intro omitted
     calc
       0 < (-1 : ℝ) ^ omitted.val *
-          qU (qO nodes) omitted :=
+          deletedRowMinor (gapHeightJacobianModel nodes) omitted :=
         hpos omitted
       _ = (-1 : ℝ) * (-1 : ℝ) ^ (omitted.val + 1) *
-          qU (qO nodes) omitted := by
+          deletedRowMinor (gapHeightJacobianModel nodes) omitted := by
         rw [pow_succ]
         ring
 theorem coherentHeightMaximalMinorSigns_unconditional
     {d : ℕ} {A B : ℝ} (nodes : EndpointArray d A B) :
-    qQ nodes :=
+    CoherentHeightMaximalMinorSigns nodes :=
   coherentHeightMaximalMinorSigns_of_alternating nodes
     (alternatingHeightMaximalMinorSigns nodes)
 end
@@ -8357,111 +8284,109 @@ open Filter Function Topology
 noncomputable section
 def gapDifferenceJacobianModel {d : ℕ} {A B : ℝ}
     (nodes : EndpointArray d A B) : Matrix (Fin d) (Fin d) ℝ :=
-  fun i j => qO nodes i.succ j -
-    qO nodes i.castSucc j
-def zf (d : ℕ) (A B : ℝ) : Prop :=
-  ∀ nodes : EndpointArray d A B,
-    Matrix.det (gapDifferenceJacobianModel nodes) ≠ 0
+  fun i j => gapHeightJacobianModel nodes i.succ j -
+    gapHeightJacobianModel nodes i.castSucc j
+def GapDifferenceJacobianDeterminantCondition (d : ℕ) (A B : ℝ) : Prop :=
+  ∀ nodes : EndpointArray d A B, 𝓱       (gapDifferenceJacobianModel nodes) ≠ 0
 lemma contDiffAt_coordinateGapValueMap {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (g : Fin (d + 1)) (x : ℝ) :
-    ContDiffAt ℝ 1 (qn A B g) (u.1, x) := by
-  rw [show qn A B g = fun z =>
-      ∑ k : Fin (d + 2), qL g k *
-        (qY A B z.1 k).eval z.2 by
+    ContDiffAt ℝ 1 (coordinateGapValueMap A B g) (u.1, x) := by
+  rw [show coordinateGapValueMap A B g = fun z =>
+      ∑ k : Fin (d + 2), gapCoefficient g k *
+        (coordinateLagrangePolynomial A B z.1 k).eval z.2 by
     funext z
-    simp only [qn, zJ,
-      qg, Polynomial.eval_finset_sum,
-      Polynomial.eval_mul, Polynomial.eval_C]]
+    simp only [coordinateGapValueMap, coordinateGapValue,
+      coordinateGapPolynomial, 𝒤                      , 𝒞               , 𝒝             ]]
   apply contDiffAt_finset_sum_scalar
   intro k _
   exact contDiffAt_const.mul (by
     simp only [zz0e]
     let fac : Fin (d + 2) → ((Fin d → ℝ) × ℝ) → ℝ :=
-      fun i z => qZ A B z.1 k i z.2
-    have hfac : ∀ i ∈ Finset.univ.erase k,
+      fun i z => coordinateLagrangeFactorValue A B z.1 k i z.2
+    have hfac : ∀ i ∈ 𝒜.erase        k,
         ContDiffAt ℝ 1 (fac i) (u.1, x) := by
       intro i hi
       exact contDiffAt_coordinateLagrangeFactorValue hAB u
-        (Finset.mem_erase.mp hi).1.symm x 1
-    exact contDiffAt_finset_prod_scalar 1 (Finset.univ.erase k) fac
+        (𝒢.mp             hi).1.symm x 1
+    exact contDiffAt_finset_prod_scalar 1 (𝒜.erase        k) fac
       (u.1, x) hfac)
 lemma contDiffAt_localGapCriticalHeight_concrete {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1)) :
     ContDiffAt ℝ 1
       (localGapCriticalHeight hAB u hd g
-        (qa hAB u g)) u.1 := by
-  let data := qa hAB u g
+        (concreteGapCoordinateDerivativesAt hAB u g)) u.1 := by
+  let data := concreteGapCoordinateDerivativesAt hAB u g
   have hpair : ContDiffAt ℝ 1
       (fun v : Fin d → ℝ =>
-        (v, qm hAB u hd g data v)) u.1 :=
+        (v, localGapCriticalPoint hAB u hd g data v)) u.1 :=
     contDiffAt_id.prodMk
       (contDiffAt_localGapCriticalPoint hAB u hd g data)
-  have hvalue : ContDiffAt ℝ 1 (qn A B g)
-      (u.1, qm hAB u hd g data u.1) := by
+  have hvalue : ContDiffAt ℝ 1 (coordinateGapValueMap A B g)
+      (u.1, localGapCriticalPoint hAB u hd g data u.1) := by
     rw [zz1i hAB u hd g data]
     exact contDiffAt_coordinateGapValueMap hAB u g
-      (qj hAB u g)
+      (coordinateGapArgmax hAB u g)
   exact hvalue.comp u.1 hpair
 lemma zz0y {d : ℕ}
     {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1)) :
     ContDiffAt ℝ 1
-      (qR hAB u hd g) u.1 := by
-  let data := qa hAB u g
+      (canonicalExtendedCoordinateGapHeight hAB u hd g) u.1 := by
+  let data := concreteGapCoordinateDerivativesAt hAB u g
   apply (contDiffAt_localGapCriticalHeight_concrete hAB u hd g).congr_of_eventuallyEq
-  have hspace : qA d A B ∈ 𝓝 u.1 :=
+  have hspace : endpointNodeSpace d A B ∈ 𝓝 u.1 :=
     (zz17 d A B).mem_nhds u.2
   filter_upwards [hspace,
     zz1a
       hAB u hd g data] with v hv heq
-  rw [qR, zR,
+  rw [canonicalExtendedCoordinateGapHeight, extendedCoordinateGapHeight,
     dif_pos hv]
   exact (heq hv).symm
 lemma continuous_coordinateGapHeight {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) (g : Fin (d + 1)) :
     Continuous (fun u : {v : Fin d → ℝ //
-      v ∈ qA d A B} => qf hAB u g) := by
+      v ∈ endpointNodeSpace d A B} => coordinateGapHeight hAB u g) := by
   rw [continuous_iff_continuousAt]
   intro u
   by_cases hd0 : d = 0
   · subst d
     have heq : (fun v : {w : Fin 0 → ℝ //
-        w ∈ qA 0 A B} => qf hAB v g) =
+        w ∈ endpointNodeSpace 0 A B} => coordinateGapHeight hAB v g) =
         fun _ => (1 : ℝ) := by
       funext v
       exact coordinateGapHeight_zero_dim hAB v g
     rw [heq]
     exact continuousAt_const
-  · have hd : 1 ≤ d := Nat.one_le_iff_ne_zero.mpr hd0
+  · have hd : 1 ≤ d := 𝓙.mpr                   hd0
     have hamb :=
       (zz01 hAB u hd g).continuousAt
     have hcomp := hamb.comp continuousAt_subtype_val
     apply hcomp.congr_of_eventuallyEq
     filter_upwards [] with v
-    change qf hAB v g =
-      qR hAB u hd g v.1
-    rw [qR, zR,
+    change coordinateGapHeight hAB v g =
+      canonicalExtendedCoordinateGapHeight hAB u hd g v.1
+    rw [canonicalExtendedCoordinateGapHeight, extendedCoordinateGapHeight,
       dif_pos v.2]
 theorem continuous_endpointArray_height_of_admissible {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) (g : Fin (d + 1)) :
     Continuous (fun nodes : EndpointArray d A B => nodes.height g) := by
-  let H : {v : Fin d → ℝ // v ∈ qA d A B} → ℝ :=
-    fun u => qf hAB u g
+  let H : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} → ℝ :=
+    fun u => coordinateGapHeight hAB u g
   have hH : Continuous H := continuous_coordinateGapHeight hAB g
   have heq : (fun nodes : EndpointArray d A B => nodes.height g) =
-      H ∘ qr hAB := by
+      H ∘ endpointArrayHomeomorph hAB := by
     funext nodes
-    change nodes.height g = qf hAB
+    change nodes.height g = coordinateGapHeight hAB
       ⟨nodes.interior, nodes.zz0t⟩ g
-    rw [qf, zz13]
+    rw [coordinateGapHeight, zz13]
     rfl
   rw [heq]
-  exact hH.comp (qr hAB).continuous
+  exact hH.comp (endpointArrayHomeomorph hAB).continuous
 theorem continuous_endpointArray_height {d : ℕ} {A B : ℝ}
     (g : Fin (d + 1)) :
     Continuous (fun nodes : EndpointArray d A B => nodes.height g) := by
@@ -8469,28 +8394,28 @@ theorem continuous_endpointArray_height {d : ℕ} {A B : ℝ}
   intro nodes
   exact (continuous_endpointArray_height_of_admissible
     nodes.zz0f g).continuousAt
-def zF {d : ℕ} {A B : ℝ}
+def canonicalExtendedCoordinateGapDifference {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) : (Fin d → ℝ) → Fin d → ℝ :=
   fun v i =>
-    qR hAB u hd i.succ v -
-      qR hAB u hd i.castSucc v
-def zY {d : ℕ} {A B : ℝ}
+    canonicalExtendedCoordinateGapHeight hAB u hd i.succ v -
+      canonicalExtendedCoordinateGapHeight hAB u hd i.castSucc v
+def gapDifferenceDifferentialAt {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (_hd : 1 ≤ d) : (Fin d → ℝ) →L[ℝ] Fin d → ℝ :=
   ContinuousLinearMap.pi fun i =>
-    (qa hAB u i.succ).valueDifferential.comp
+    (concreteGapCoordinateDerivativesAt hAB u i.succ).valueDifferential.comp
         (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ) -
-      (qa hAB u i.castSucc).valueDifferential.comp
+      (concreteGapCoordinateDerivativesAt hAB u i.castSucc).valueDifferential.comp
         (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)
 theorem hasFDerivAt_canonicalExtendedCoordinateGapDifference
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    HasFDerivAt (zF hAB u hd)
-      (zY hAB u hd) u.1 := by
+    HasFDerivAt (canonicalExtendedCoordinateGapDifference hAB u hd)
+      (gapDifferenceDifferentialAt hAB u hd) u.1 := by
   apply hasFDerivAt_pi.mpr
   intro i
   exact (zz01
@@ -8499,9 +8424,9 @@ theorem hasFDerivAt_canonicalExtendedCoordinateGapDifference
       hAB u hd i.castSucc)
 theorem contDiffAt_canonicalExtendedCoordinateGapDifference
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    ContDiffAt ℝ 1 (zF hAB u hd) u.1 := by
+    ContDiffAt ℝ 1 (canonicalExtendedCoordinateGapDifference hAB u hd) u.1 := by
   rw [contDiffAt_pi]
   intro i
   exact (zz0y
@@ -8510,14 +8435,14 @@ theorem contDiffAt_canonicalExtendedCoordinateGapDifference
       hAB u hd i.castSucc)
 theorem gapDifferenceDifferentialAt_basis_eq_model
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (i j : Fin d) :
-    zY hAB u hd (Pi.single j 1) i =
-      gapDifferenceJacobianModel (qB hAB u) i j := by
+    gapDifferenceDifferentialAt hAB u hd (Pi.single j 1) i =
+      gapDifferenceJacobianModel (endpointArrayOfInterior hAB u) i j := by
   change
-    ((qa hAB u i.succ).valueDifferential.comp
+    ((concreteGapCoordinateDerivativesAt hAB u i.succ).valueDifferential.comp
         (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)) (Pi.single j 1) -
-      ((qa hAB u i.castSucc).valueDifferential.comp
+      ((concreteGapCoordinateDerivativesAt hAB u i.castSucc).valueDifferential.comp
         (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)) (Pi.single j 1) = _
   rw [← (zz01
       hAB u hd i.succ).fderiv,
@@ -8528,55 +8453,55 @@ theorem gapDifferenceDifferentialAt_basis_eq_model
   rfl
 theorem gapDifferenceDifferentialAt_toMatrix_eq_model
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    LinearMap.toMatrix' (zY hAB u hd).toLinearMap =
-      gapDifferenceJacobianModel (qB hAB u) := by
+    LinearMap.toMatrix' (gapDifferenceDifferentialAt hAB u hd).toLinearMap =
+      gapDifferenceJacobianModel (endpointArrayOfInterior hAB u) := by
   ext i j
   rw [LinearMap.toMatrix'_apply]
   exact gapDifferenceDifferentialAt_basis_eq_model hAB u hd i j
 theorem gapDifferenceDifferentialAt_det_ne_zero
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hdet : Matrix.det
-      (gapDifferenceJacobianModel (qB hAB u)) ≠ 0) :
-    (zY hAB u hd).det ≠ 0 := by
-  change LinearMap.det (zY hAB u hd).toLinearMap ≠ 0
+    (hdet : 𝓱      
+      (gapDifferenceJacobianModel (endpointArrayOfInterior hAB u)) ≠ 0) :
+    (gapDifferenceDifferentialAt hAB u hd).det ≠ 0 := by
+  change LinearMap.det (gapDifferenceDifferentialAt hAB u hd).toLinearMap ≠ 0
   rw [← LinearMap.det_toMatrix',
     gapDifferenceDifferentialAt_toMatrix_eq_model hAB u hd]
   exact hdet
-def zs {d : ℕ} {A B : ℝ}
+def coordinateGapDifference {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) :
-    {v : Fin d → ℝ // v ∈ qA d A B} → Fin d → ℝ :=
-  fun v => qK (qB hAB v)
+    {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} → Fin d → ℝ :=
+  fun v => gapDifference (endpointArrayOfInterior hAB v)
 lemma canonicalExtendedCoordinateGapDifference_eq_coordinate
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u v : {w : Fin d → ℝ // w ∈ qA d A B})
+    (u v : {w : Fin d → ℝ // w ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    zF hAB u hd v.1 =
-      zs hAB v := by
+    canonicalExtendedCoordinateGapDifference hAB u hd v.1 =
+      coordinateGapDifference hAB v := by
   funext i
-  simp only [zF,
-    qR, zR,
-    dif_pos v.2, zs, qK,
-    qf]
+  simp only [canonicalExtendedCoordinateGapDifference,
+    canonicalExtendedCoordinateGapHeight, extendedCoordinateGapHeight,
+    dif_pos v.2, coordinateGapDifference, gapDifference,
+    coordinateGapHeight]
   rfl
 theorem isLocalHomeomorph_coordinateGapDifference_of_determinant
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B) (hd : 1 ≤ d)
-    (hdet : zf d A B) :
-    IsLocalHomeomorph (zs (d := d) hAB) := by
+    (hdet : GapDifferenceJacobianDeterminantCondition d A B) :
+    IsLocalHomeomorph (coordinateGapDifference (d := d) hAB) := by
   apply IsLocalHomeomorph.mk
   intro u
-  let F := zF hAB u hd
-  let L := zY hAB u hd
+  let F := canonicalExtendedCoordinateGapDifference hAB u hd
+  let L := gapDifferenceDifferentialAt hAB u hd
   have hLdet : L.det ≠ 0 :=
     gapDifferenceDifferentialAt_det_ne_zero hAB u hd
-      (hdet (qB hAB u))
+      (hdet (endpointArrayOfInterior hAB u))
   let eL : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ) :=
     L.toContinuousLinearEquivOfDetNeZero hLdet
   have hFderiv : HasFDerivAt F (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ) u.1 := by
-    change HasFDerivAt (zF hAB u hd)
+    change HasFDerivAt (canonicalExtendedCoordinateGapDifference hAB u hd)
       (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ) u.1
     rw [show (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ) = L by
       exact L.coe_toContinuousLinearEquivOfDetNeZero hLdet]
@@ -8588,60 +8513,59 @@ theorem isLocalHomeomorph_coordinateGapDifference_of_determinant
   have hue : u.1 ∈ e.source :=
     hFcont.mem_toOpenPartialHomeomorph_source hFderiv (by norm_num)
   let S : TopologicalSpace.Opens (Fin d → ℝ) :=
-    ⟨qA d A B, zz17 d A B⟩
+    ⟨endpointNodeSpace d A B, zz17 d A B⟩
   have hS : Nonempty S := ⟨u⟩
   let es : OpenPartialHomeomorph S (Fin d → ℝ) := e.subtypeRestr hS
   refine ⟨es, ?_, ?_⟩
-  · simpa only [es, OpenPartialHomeomorph.subtypeRestr_source,
-      Set.mem_preimage] using hue
+  · simpa only [es, OpenPartialHomeomorph.subtypeRestr_source, 𝔝            ] using hue
   · intro v _hv
-    change zs hAB v = F v.1
+    change coordinateGapDifference hAB v = F v.1
     exact (canonicalExtendedCoordinateGapDifference_eq_coordinate
       hAB u v hd).symm
 private theorem isLocalHomeomorph_gapDifference_zero
     {A B : ℝ} (hAB : AdmissibleInterval A B) :
     IsLocalHomeomorph
-      (qK : EndpointArray 0 A B → Fin 0 → ℝ) := by
+      (gapDifference : EndpointArray 0 A B → Fin 0 → ℝ) := by
   let u0 : Fin 0 → ℝ := fun i => Fin.elim0 i
-  have hu0 : u0 ∈ qA 0 A B := by
+  have hu0 : u0 ∈ endpointNodeSpace 0 A B := by
     refine ⟨?_, ?_, ?_⟩
     · exact fun i => Fin.elim0 i
     · intro i
       exact Fin.elim0 i
     · exact fun i => Fin.elim0 i
-  let S := {u : Fin 0 → ℝ // u ∈ qA 0 A B}
+  let S := {u : Fin 0 → ℝ // u ∈ endpointNodeSpace 0 A B}
   letI : Unique S := {
     default := ⟨u0, hu0⟩
     uniq := fun v => Subtype.ext (Subsingleton.elim _ _) }
   let e0 : S ≃ₜ (Fin 0 → ℝ) :=
     Homeomorph.homeomorphOfUnique S (Fin 0 → ℝ)
   let e : EndpointArray 0 A B ≃ₜ (Fin 0 → ℝ) :=
-    (qr hAB).trans e0
-  have heq : (qK : EndpointArray 0 A B → Fin 0 → ℝ) = e := by
+    (endpointArrayHomeomorph hAB).trans e0
+  have heq : (gapDifference : EndpointArray 0 A B → Fin 0 → ℝ) = e := by
     funext nodes
     exact Subsingleton.elim _ _
   rw [heq]
   exact e.isLocalHomeomorph
 theorem gapDifference_localHomeomorphStatement_of_determinant
     (d : ℕ) (A B : ℝ)
-    (hdet : zf d A B) :
-    zV d A B := by
+    (hdet : GapDifferenceJacobianDeterminantCondition d A B) :
+    GapDifferenceLocalHomeomorphStatement d A B := by
   intro nodes
   let hAB : AdmissibleInterval A B := nodes.zz0f
   by_cases hd0 : d = 0
   · subst d
     exact (isLocalHomeomorph_gapDifference_zero hAB) nodes
-  · have hd : 1 ≤ d := Nat.one_le_iff_ne_zero.mpr hd0
+  · have hd : 1 ≤ d := 𝓙.mpr                   hd0
     have hcoord :=
       isLocalHomeomorph_coordinateGapDifference_of_determinant hAB hd hdet
-    have hchart := (qr (d := d) hAB).isLocalHomeomorph
+    have hchart := (endpointArrayHomeomorph (d := d) hAB).isLocalHomeomorph
     have hcomp := hcoord.comp hchart
     have heq :
-        (qK : EndpointArray d A B → Fin d → ℝ) =
-          zs hAB ∘ qr hAB := by
+        (gapDifference : EndpointArray d A B → Fin d → ℝ) =
+          coordinateGapDifference hAB ∘ endpointArrayHomeomorph hAB := by
       funext r
-      change qK r = qK
-        (qB hAB
+      change gapDifference r = gapDifference
+        (endpointArrayOfInterior hAB
           ⟨r.interior, r.zz0t⟩)
       rw [zz13]
     rw [heq]
@@ -8652,17 +8576,17 @@ namespace Randy1153.DeBoorPinkus
 noncomputable section
 theorem gapDifference_jacobianDeterminantCondition
     (d : ℕ) (A B : ℝ) :
-    zf d A B := by
+    GapDifferenceJacobianDeterminantCondition d A B := by
   intro nodes
   exact gapHeightJacobianModel_consecutiveDifference_det_ne_zero nodes
 theorem gapDifference_localHomeomorphStatement
     (d : ℕ) (A B : ℝ) :
-    zV d A B :=
+    GapDifferenceLocalHomeomorphStatement d A B :=
   gapDifference_localHomeomorphStatement_of_determinant d A B
     (gapDifference_jacobianDeterminantCondition d A B)
 theorem gapDifference_homeomorphismStatement
     (d : ℕ) (A B : ℝ) :
-    qe d A B :=
+    GapDifferenceHomeomorphismStatement d A B :=
   gapDifference_homeomorphismStatement_of_localHomeomorph
     (gapDifference_localHomeomorphStatement d A B)
 end
@@ -8671,89 +8595,89 @@ namespace Randy1153.DeBoorPinkus
 open Filter Function Topology
 open scoped BigOperators Matrix
 noncomputable section
-def qh {d : ℕ} {A B : ℝ}
+def canonicalExtendedCoordinateTailHeight {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) : (Fin d → ℝ) → Fin d → ℝ :=
-  fun v i => qR hAB u hd i.succ v
-def qi {d : ℕ} {A B : ℝ}
+  fun v i => canonicalExtendedCoordinateGapHeight hAB u hd i.succ v
+def tailHeightDifferentialAt {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (_hd : 1 ≤ d) : (Fin d → ℝ) →L[ℝ] Fin d → ℝ :=
   ContinuousLinearMap.pi fun i =>
-    (qa hAB u i.succ).valueDifferential.comp
+    (concreteGapCoordinateDerivativesAt hAB u i.succ).valueDifferential.comp
       (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)
 theorem zz0u
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    HasFDerivAt (qh hAB u hd)
-      (qi hAB u hd) u.1 := by
+    HasFDerivAt (canonicalExtendedCoordinateTailHeight hAB u hd)
+      (tailHeightDifferentialAt hAB u hd) u.1 := by
   apply hasFDerivAt_pi.mpr
   intro i
   exact zz01 hAB u hd i.succ
 theorem zz1v
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    ContDiffAt ℝ 1 (qh hAB u hd) u.1 := by
+    ContDiffAt ℝ 1 (canonicalExtendedCoordinateTailHeight hAB u hd) u.1 := by
   rw [contDiffAt_pi]
   intro i
   exact zz0y hAB u hd i.succ
 theorem tailHeightDifferentialAt_basis_eq_model
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (i j : Fin d) :
-    qi hAB u hd (Pi.single j 1) i =
-      qO (qB hAB u) i.succ j := by
+    tailHeightDifferentialAt hAB u hd (Pi.single j 1) i =
+      gapHeightJacobianModel (endpointArrayOfInterior hAB u) i.succ j := by
   change
-    ((qa hAB u i.succ).valueDifferential.comp
+    ((concreteGapCoordinateDerivativesAt hAB u i.succ).valueDifferential.comp
       (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)) (Pi.single j 1) = _
   rw [← (zz01
     hAB u hd i.succ).fderiv]
   exact zz0d hAB u hd i.succ j
 theorem zz1s
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    LinearMap.toMatrix' (qi hAB u hd).toLinearMap =
-      (qO (qB hAB u)).submatrix
+    LinearMap.toMatrix' (tailHeightDifferentialAt hAB u hd).toLinearMap =
+      (gapHeightJacobianModel (endpointArrayOfInterior hAB u)).submatrix
         (0 : Fin (d + 1)).succAbove id := by
   ext i j
   rw [LinearMap.toMatrix'_apply]
   simpa using tailHeightDifferentialAt_basis_eq_model hAB u hd i j
 theorem tailHeightDifferentialAt_det_eq_deletedZero
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    (qi hAB u hd).det =
-      qU (qO
-        (qB hAB u)) (0 : Fin (d + 1)) := by
-  change LinearMap.det (qi hAB u hd).toLinearMap = _
+    (tailHeightDifferentialAt hAB u hd).det =
+      deletedRowMinor (gapHeightJacobianModel
+        (endpointArrayOfInterior hAB u)) (0 : Fin (d + 1)) := by
+  change LinearMap.det (tailHeightDifferentialAt hAB u hd).toLinearMap = _
   rw [← LinearMap.det_toMatrix',
     zz1s hAB u hd]
   rfl
 theorem zz00
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u)) :
-    (qi hAB u hd).det ≠ 0 := by
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u)) :
+    (tailHeightDifferentialAt hAB u hd).det ≠ 0 := by
   rw [tailHeightDifferentialAt_det_eq_deletedZero hAB u hd]
   exact deletedRowMinor_ne_zero_of_coherentSigns hsigns _
 private lemma updateRow_tailMatrix_eq_permuted_deletedRow
     {d : ℕ} (H : Matrix (Fin (d + 1)) (Fin d) ℝ) (k : Fin d) :
     (H.submatrix (0 : Fin (d + 1)).succAbove id).updateRow k (H 0) =
       (H.submatrix k.succ.succAbove id).submatrix k.cycleRange id := by
-  letI : NeZero d := ⟨Nat.ne_of_gt (Nat.zero_lt_of_lt k.isLt)⟩
+  letI : NeZero d := ⟨Nat.ne_of_gt (𝓧              k.isLt)⟩
   ext i j
   by_cases hik : i = k
   · subst i
     simp
   · by_cases hil : i < k
-    · rw [Matrix.updateRow_ne hik]
-      simp only [Matrix.submatrix_apply, id_eq, Fin.zero_succAbove]
+    · rw [𝔉                hik]
+      simp only [𝓺                  , id_eq, Fin.zero_succAbove]
       rw [Fin.cycleRange_of_lt hil]
       rw [Fin.succAbove_succ_of_le k (i + 1) (by
         apply Fin.le_def.mpr
@@ -8764,31 +8688,31 @@ private lemma updateRow_tailMatrix_eq_permuted_deletedRow
       rw [Fin.val_castSucc, Fin.val_succ,
         Fin.val_add_one_of_lt' (by omega)]
     · have hki : k < i := lt_of_le_of_ne (le_of_not_gt hil) (Ne.symm hik)
-      rw [Matrix.updateRow_ne hik]
-      simp only [Matrix.submatrix_apply, id_eq, Fin.zero_succAbove]
+      rw [𝔉                hik]
+      simp only [𝓺                  , id_eq, Fin.zero_succAbove]
       rw [Fin.cycleRange_of_gt hki]
       rw [Fin.succAbove_succ_of_lt k i hki]
 theorem det_updateRow_tailMatrix
     {d : ℕ} (H : Matrix (Fin (d + 1)) (Fin d) ℝ) (k : Fin d) :
     ((H.submatrix (0 : Fin (d + 1)).succAbove id).updateRow k (H 0)).det =
-      (-1 : ℝ) ^ (k.val + 2) * qU H k.succ := by
-  rw [updateRow_tailMatrix_eq_permuted_deletedRow H k, Matrix.det_permute]
-  simp only [Fin.sign_cycleRange, qU]
+      (-1 : ℝ) ^ (k.val + 2) * deletedRowMinor H k.succ := by
+  rw [updateRow_tailMatrix_eq_permuted_deletedRow H k, 𝕑              ]
+  simp only [Fin.sign_cycleRange, deletedRowMinor]
   norm_num [pow_add]
-def zL {d : ℕ} {A B : ℝ}
+def heightZeroDifferentialAt {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B}) :
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B}) :
     (Fin d → ℝ) →L[ℝ] ℝ :=
-  (qa hAB u (0 : Fin (d + 1))).valueDifferential.comp
+  (concreteGapCoordinateDerivativesAt hAB u (0 : Fin (d + 1))).valueDifferential.comp
     (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)
 theorem heightZeroDifferentialAt_basis_eq_model
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (j : Fin d) :
-    zL hAB u (Pi.single j 1) =
-      qO (qB hAB u) 0 j := by
+    heightZeroDifferentialAt hAB u (Pi.single j 1) =
+      gapHeightJacobianModel (endpointArrayOfInterior hAB u) 0 j := by
   change
-    ((qa hAB u 0).valueDifferential.comp
+    ((concreteGapCoordinateDerivativesAt hAB u 0).valueDifferential.comp
       (ContinuousLinearMap.inl ℝ (Fin d → ℝ) ℝ)) (Pi.single j 1) = _
   rw [← (zz01
     hAB u hd 0).fderiv]
@@ -8813,29 +8737,29 @@ private lemma continuousLinearEquiv_symm_apply_eq_nonsingInv_mulVec
       (LinearMap.toMatrix'_mulVec L.toLinearMap _).symm
     _ = ((LinearMap.toMatrix' L.toLinearMap) *
           (LinearMap.toMatrix' L.toLinearMap)⁻¹) *ᵥ v := by
-      rw [Matrix.mulVec_mulVec]
+      rw [𝕉                ]
     _ = v := by
-      rw [Matrix.mul_nonsing_inv]
-      · exact Matrix.one_mulVec v
+      rw [𝕇                  ]
+      · exact 𝕆              v
       · exact isUnit_iff_ne_zero.mpr (by
           rw [LinearMap.det_toMatrix']
           exact hdet)
 theorem heightZeroDifferential_comp_tailInverse_basis
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u)) (k : Fin d) :
-    (zL hAB u).comp
-        ((qi hAB u hd).toContinuousLinearEquivOfDetNeZero
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u)) (k : Fin d) :
+    (heightZeroDifferentialAt hAB u).comp
+        ((tailHeightDifferentialAt hAB u hd).toContinuousLinearEquivOfDetNeZero
           (zz00
             hAB u hd hsigns)).symm.toContinuousLinearMap
         (Pi.single k 1) =
-      zQ (qB hAB u) hd k := by
-  let H := qO (qB hAB u)
+      heightZeroCramerCoefficient (endpointArrayOfInterior hAB u) hd k := by
+  let H := gapHeightJacobianModel (endpointArrayOfInterior hAB u)
   let T := H.submatrix (0 : Fin (d + 1)).succAbove id
-  let L := qi hAB u hd
-  let D := zL hAB u
+  let L := tailHeightDifferentialAt hAB u hd
+  let D := heightZeroDifferentialAt hAB u
   have hLdet : L.det ≠ 0 :=
     zz00 hAB u hd hsigns
   have hT : LinearMap.toMatrix' L.toLinearMap = T := by
@@ -8866,91 +8790,91 @@ theorem heightZeroDifferential_comp_tailInverse_basis
         simp only [map_sum, map_smul, smul_eq_mul, hD]
       _ = H 0 ⬝ᵥ v := by
         simp only [dotProduct]
-        apply Finset.sum_congr rfl
+        apply 𝒬             rfl
         intro i _
         ring
-  rw [hD_apply, Matrix.dotProduct_mulVec, dotProduct_single_one]
-  have hcramer := Matrix.det_smul_inv_vecMul_eq_cramer_transpose
+  rw [hD_apply, 𝕊                    , dotProduct_single_one]
+  have hcramer := 𝕐                                          
     T (H 0) hTunit
   have hcramerK := congrFun hcramer k
-  simp only [Pi.smul_apply, smul_eq_mul, Matrix.cramer_transpose_apply] at hcramerK
+  simp only [Pi.smul_apply, smul_eq_mul, 𝕓                         ] at hcramerK
   rw [det_updateRow_tailMatrix H k] at hcramerK
-  rw [zQ]
+  rw [heightZeroCramerCoefficient]
   change (H 0 ᵥ* T⁻¹) k =
-    (-1) ^ (k.val + 2) * qU H k.succ /
-      qU H 0
-  have hTdetMinor : T.det = qU H 0 := rfl
+    (-1) ^ (k.val + 2) * deletedRowMinor H k.succ /
+      deletedRowMinor H 0
+  have hTdetMinor : T.det = deletedRowMinor H 0 := rfl
   rw [← hTdetMinor]
   apply (eq_div_iff hTdet).2
   nlinarith
-def zr {d : ℕ} {A B : ℝ}
+def coordinateTailHeight {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B) :
-    {v : Fin d → ℝ // v ∈ qA d A B} → Fin d → ℝ :=
-  fun v => qE (qB hAB v)
+    {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} → Fin d → ℝ :=
+  fun v => tailGapHeight (endpointArrayOfInterior hAB v)
 lemma zz0r
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u v : {w : Fin d → ℝ // w ∈ qA d A B})
+    (u v : {w : Fin d → ℝ // w ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    qh hAB u hd v.1 =
-      zr hAB v := by
+    canonicalExtendedCoordinateTailHeight hAB u hd v.1 =
+      coordinateTailHeight hAB v := by
   funext i
-  simp only [qh,
-    qR, zR,
-    dif_pos v.2, zr, qE,
-    qf]
+  simp only [canonicalExtendedCoordinateTailHeight,
+    canonicalExtendedCoordinateGapHeight, extendedCoordinateGapHeight,
+    dif_pos v.2, coordinateTailHeight, tailGapHeight,
+    coordinateGapHeight]
   rfl
 lemma zz0s
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u v : {w : Fin d → ℝ // w ∈ qA d A B})
+    (u v : {w : Fin d → ℝ // w ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) (g : Fin (d + 1)) :
-    qR hAB u hd g v.1 =
-      qf hAB v g := by
-  simp only [qR,
-    zR, dif_pos v.2]
+    canonicalExtendedCoordinateGapHeight hAB u hd g v.1 =
+      coordinateGapHeight hAB v g := by
+  simp only [canonicalExtendedCoordinateGapHeight,
+    extendedCoordinateGapHeight, dif_pos v.2]
 theorem hasFDerivAt_canonicalTailHeight_at_simplexPoint
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (base x : {v : Fin d → ℝ // v ∈ qA d A B})
+    (base x : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    HasFDerivAt (qh hAB base hd)
-      (qi hAB x hd) x.1 := by
+    HasFDerivAt (canonicalExtendedCoordinateTailHeight hAB base hd)
+      (tailHeightDifferentialAt hAB x hd) x.1 := by
   apply (zz0u
     hAB x hd).congr_of_eventuallyEq
-  have hspace : qA d A B ∈ 𝓝 x.1 :=
+  have hspace : endpointNodeSpace d A B ∈ 𝓝 x.1 :=
     (zz17 d A B).mem_nhds x.2
   filter_upwards [hspace] with v hv
-  let v' : {w : Fin d → ℝ // w ∈ qA d A B} := ⟨v, hv⟩
+  let v' : {w : Fin d → ℝ // w ∈ endpointNodeSpace d A B} := ⟨v, hv⟩
   exact (zz0r
     hAB base v' hd).trans
       (zz0r hAB x v' hd).symm
 theorem hasFDerivAt_canonicalHeightZero_at_simplexPoint
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (base x : {v : Fin d → ℝ // v ∈ qA d A B})
+    (base x : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d) :
-    HasFDerivAt (qR hAB base hd 0)
-      (zL hAB x) x.1 := by
+    HasFDerivAt (canonicalExtendedCoordinateGapHeight hAB base hd 0)
+      (heightZeroDifferentialAt hAB x) x.1 := by
   apply (zz01
     hAB x hd 0).congr_of_eventuallyEq
-  have hspace : qA d A B ∈ 𝓝 x.1 :=
+  have hspace : endpointNodeSpace d A B ∈ 𝓝 x.1 :=
     (zz17 d A B).mem_nhds x.2
   filter_upwards [hspace] with v hv
-  let v' : {w : Fin d → ℝ // w ∈ qA d A B} := ⟨v, hv⟩
+  let v' : {w : Fin d → ℝ // w ∈ endpointNodeSpace d A B} := ⟨v, hv⟩
   exact (zz0s
     hAB base v' hd 0).trans
       (zz0s hAB x v' hd 0).symm
 theorem heightZeroDifferential_comp_tailInverse_apply
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u)) (w : Fin d → ℝ) :
-    (zL hAB u).comp
-        ((qi hAB u hd).toContinuousLinearEquivOfDetNeZero
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u)) (w : Fin d → ℝ) :
+    (heightZeroDifferentialAt hAB u).comp
+        ((tailHeightDifferentialAt hAB u hd).toContinuousLinearEquivOfDetNeZero
           (zz00
             hAB u hd hsigns)).symm.toContinuousLinearMap w =
-      ∑ k, w k * zQ
-        (qB hAB u) hd k := by
-  let C := (zL hAB u).comp
-    ((qi hAB u hd).toContinuousLinearEquivOfDetNeZero
+      ∑ k, w k * heightZeroCramerCoefficient
+        (endpointArrayOfInterior hAB u) hd k := by
+  let C := (heightZeroDifferentialAt hAB u).comp
+    ((tailHeightDifferentialAt hAB u hd).toContinuousLinearEquivOfDetNeZero
       (zz00
         hAB u hd hsigns)).symm.toContinuousLinearMap
   have hw : w = ∑ k : Fin d,
@@ -8962,18 +8886,18 @@ theorem heightZeroDifferential_comp_tailInverse_apply
     _ = ∑ k, w k * C (Pi.single k 1) := by
       simp only [map_sum, map_smul, smul_eq_mul]
     _ = _ := by
-      apply Finset.sum_congr rfl
+      apply 𝒬             rfl
       intro k _
       rw [heightZeroDifferential_comp_tailInverse_basis hAB u hd hsigns k]
 theorem heightZeroDifferential_comp_tailInverse_neg
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u))
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u))
     {w : Fin d → ℝ} (hw : ∀ k, 0 ≤ w k) (hw0 : w ≠ 0) :
-    (zL hAB u).comp
-        ((qi hAB u hd).toContinuousLinearEquivOfDetNeZero
+    (heightZeroDifferentialAt hAB u).comp
+        ((tailHeightDifferentialAt hAB u hd).toContinuousLinearEquivOfDetNeZero
           (zz00
             hAB u hd hsigns)).symm.toContinuousLinearMap w < 0 := by
   rw [heightZeroDifferential_comp_tailInverse_apply hAB u hd hsigns w]
@@ -8984,52 +8908,52 @@ theorem heightZeroDifferential_comp_tailInverse_neg
     funext k
     exact le_antisymm (hn k) (hw k)
   obtain ⟨k0, hk0⟩ := hex
-  have hnonpos : ∀ k, w k * zQ
-      (qB hAB u) hd k ≤ 0 := by
+  have hnonpos : ∀ k, w k * heightZeroCramerCoefficient
+      (endpointArrayOfInterior hAB u) hd k ≤ 0 := by
     intro k
     exact mul_nonpos_of_nonneg_of_nonpos (hw k)
       (zz1t
         _ hd hsigns k).le
-  have hstrict : w k0 * zQ
-      (qB hAB u) hd k0 < 0 :=
+  have hstrict : w k0 * heightZeroCramerCoefficient
+      (endpointArrayOfInterior hAB u) hd k0 < 0 :=
     mul_neg_of_pos_of_neg hk0
       (zz1t
         _ hd hsigns k0)
-  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ k0)]
-  have herase : ∑ k ∈ Finset.univ.erase k0,
-      w k * zQ
-        (qB hAB u) hd k ≤ 0 := by
-    exact Finset.sum_nonpos fun k _ => hnonpos k
+  rw [← 𝔅                 _ _ (𝒠            k0)]
+  have herase : ∑ k ∈ 𝒜.erase        k0,
+      w k * heightZeroCramerCoefficient
+        (endpointArrayOfInterior hAB u) hd k ≤ 0 := by
+    exact 𝕘              fun k _ => hnonpos k
   linarith
 private theorem hasFDerivAt_heightZero_through_ambientInverse
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (base : {v : Fin d → ℝ // v ∈ qA d A B})
+    (base : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
     (e : OpenPartialHomeomorph (Fin d → ℝ) (Fin d → ℝ))
     (he : (e : (Fin d → ℝ) → Fin d → ℝ) =
-      qh hAB base hd)
+      canonicalExtendedCoordinateTailHeight hAB base hd)
     {y : Fin d → ℝ} (hy : y ∈ e.target)
-    (hyspace : e.symm y ∈ qA d A B)
-    (hsigns : qQ
-      (qB hAB ⟨e.symm y, hyspace⟩)) :
+    (hyspace : e.symm y ∈ endpointNodeSpace d A B)
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB ⟨e.symm y, hyspace⟩)) :
     HasFDerivAt
-      (fun q => qR hAB
+      (fun q => canonicalExtendedCoordinateGapHeight hAB
         ⟨e.symm y, hyspace⟩ hd 0 (e.symm q))
-      ((zL hAB ⟨e.symm y, hyspace⟩).comp
+      ((heightZeroDifferentialAt hAB ⟨e.symm y, hyspace⟩).comp
         (ContinuousLinearMap.toContinuousLinearEquivOfDetNeZero
-          (qi hAB ⟨e.symm y, hyspace⟩ hd)
+          (tailHeightDifferentialAt hAB ⟨e.symm y, hyspace⟩ hd)
             (zz00
               hAB ⟨e.symm y, hyspace⟩ hd hsigns)).symm.toContinuousLinearMap) y := by
-  let u : {v : Fin d → ℝ // v ∈ qA d A B} :=
+  let u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} :=
     ⟨e.symm y, hyspace⟩
-  let L := qi hAB u hd
+  let L := tailHeightDifferentialAt hAB u hd
   have hLdet : L.det ≠ 0 :=
     zz00 hAB u hd hsigns
   let eL := L.toContinuousLinearEquivOfDetNeZero hLdet
   have heDeriv : HasFDerivAt e (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ)
       (e.symm y) := by
     rw [he]
-    change HasFDerivAt (qh hAB base hd)
+    change HasFDerivAt (canonicalExtendedCoordinateTailHeight hAB base hd)
       (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ) u.1
     rw [show (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ) = L by
       exact L.coe_toContinuousLinearEquivOfDetNeZero hLdet]
@@ -9040,148 +8964,148 @@ private theorem hasFDerivAt_heightZero_through_ambientInverse
   have hzero := hasFDerivAt_canonicalHeightZero_at_simplexPoint
     hAB u u hd
   exact hzero.comp y heInv
-def ze {d : ℕ} {A B : ℝ}
+def ambientTailHeightChart {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u)) :
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u)) :
     OpenPartialHomeomorph (Fin d → ℝ) (Fin d → ℝ) := by
-  let L := qi hAB u hd
+  let L := tailHeightDifferentialAt hAB u hd
   have hLdet : L.det ≠ 0 :=
     zz00 hAB u hd hsigns
   let eL := L.toContinuousLinearEquivOfDetNeZero hLdet
   have hderiv : HasFDerivAt
-      (qh hAB u hd)
+      (canonicalExtendedCoordinateTailHeight hAB u hd)
       (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ) u.1 := by
     rw [show (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ) = L by
       exact L.coe_toContinuousLinearEquivOfDetNeZero hLdet]
     exact zz0u hAB u hd
   exact ContDiffAt.toOpenPartialHomeomorph
-    (qh hAB u hd)
+    (canonicalExtendedCoordinateTailHeight hAB u hd)
     (zz1v hAB u hd)
     hderiv (by norm_num)
 @[simp]
 theorem ambientTailHeightChart_coe {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u)) :
-    (ze hAB u hd hsigns :
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u)) :
+    (ambientTailHeightChart hAB u hd hsigns :
       (Fin d → ℝ) → Fin d → ℝ) =
-      qh hAB u hd := by
-  simp only [ze]
+      canonicalExtendedCoordinateTailHeight hAB u hd := by
+  simp only [ambientTailHeightChart]
   apply ContDiffAt.toOpenPartialHomeomorph_coe
 theorem mem_ambientTailHeightChart_source {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u)) :
-    u.1 ∈ (ze hAB u hd hsigns).source := by
-  let L := qi hAB u hd
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u)) :
+    u.1 ∈ (ambientTailHeightChart hAB u hd hsigns).source := by
+  let L := tailHeightDifferentialAt hAB u hd
   have hLdet : L.det ≠ 0 :=
     zz00 hAB u hd hsigns
   let eL := L.toContinuousLinearEquivOfDetNeZero hLdet
   have hderiv : HasFDerivAt
-      (qh hAB u hd)
+      (canonicalExtendedCoordinateTailHeight hAB u hd)
       (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ) u.1 := by
     rw [show (eL : (Fin d → ℝ) →L[ℝ] Fin d → ℝ) = L by
       exact L.coe_toContinuousLinearEquivOfDetNeZero hLdet]
     exact zz0u hAB u hd
-  simpa only [ze] using
+  simpa only [ambientTailHeightChart] using
     (ContDiffAt.mem_toOpenPartialHomeomorph_source
       (zz1v hAB u hd)
       hderiv (by norm_num))
-def qz {d : ℕ} {A B : ℝ}
+def simplexTailHeightChart {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u)) :
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u)) :
     OpenPartialHomeomorph
-      {v : Fin d → ℝ // v ∈ qA d A B} (Fin d → ℝ) :=
+      {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} (Fin d → ℝ) :=
   let S : TopologicalSpace.Opens (Fin d → ℝ) :=
-    ⟨qA d A B, zz17 d A B⟩
-  (ze hAB u hd hsigns).subtypeRestr
+    ⟨endpointNodeSpace d A B, zz17 d A B⟩
+  (ambientTailHeightChart hAB u hd hsigns).subtypeRestr
     (show Nonempty S from ⟨u⟩)
 theorem mem_simplexTailHeightChart_source {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u)) :
-    u ∈ (qz hAB u hd hsigns).source := by
-  simpa only [qz,
-    OpenPartialHomeomorph.subtypeRestr_source, Set.mem_preimage] using
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u)) :
+    u ∈ (simplexTailHeightChart hAB u hd hsigns).source := by
+  simpa only [simplexTailHeightChart,
+    OpenPartialHomeomorph.subtypeRestr_source, 𝔝            ] using
       mem_ambientTailHeightChart_source hAB u hd hsigns
 @[simp]
 theorem simplexTailHeightChart_coe {d : ℕ} {A B : ℝ}
     (hAB : AdmissibleInterval A B)
-    (u : {v : Fin d → ℝ // v ∈ qA d A B})
+    (u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
-    (hsigns : qQ
-      (qB hAB u)) :
-    (qz hAB u hd hsigns :
-      {v : Fin d → ℝ // v ∈ qA d A B} → Fin d → ℝ) =
-      zr hAB := by
+    (hsigns : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u)) :
+    (simplexTailHeightChart hAB u hd hsigns :
+      {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} → Fin d → ℝ) =
+      coordinateTailHeight hAB := by
   funext v
-  rw [show (qz hAB u hd hsigns :
-      {v : Fin d → ℝ // v ∈ qA d A B} → Fin d → ℝ) v =
-      (ze hAB u hd hsigns) v.1 by rfl]
+  rw [show (simplexTailHeightChart hAB u hd hsigns :
+      {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} → Fin d → ℝ) v =
+      (ambientTailHeightChart hAB u hd hsigns) v.1 by rfl]
   rw [ambientTailHeightChart_coe]
   exact zz0r hAB u v hd
 private theorem hasFDerivAt_coordinateHeightZero_through_simplexInverse
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (base : {v : Fin d → ℝ // v ∈ qA d A B})
+    (base : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
     (hsignsAll : ∀ nodes : EndpointArray d A B,
-      qQ nodes)
-    (hbase : qQ
-      (qB hAB base))
+      CoherentHeightMaximalMinorSigns nodes)
+    (hbase : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB base))
     {y : Fin d → ℝ}
-    (hy : y ∈ (qz hAB base hd hbase).target) :
-    let uy := (qz hAB base hd hbase).symm y
+    (hy : y ∈ (simplexTailHeightChart hAB base hd hbase).target) :
+    let uy := (simplexTailHeightChart hAB base hd hbase).symm y
     HasFDerivAt
-      (fun q => qf hAB
-        ((qz hAB base hd hbase).symm q) 0)
-      ((zL hAB uy).comp
+      (fun q => coordinateGapHeight hAB
+        ((simplexTailHeightChart hAB base hd hbase).symm q) 0)
+      ((heightZeroDifferentialAt hAB uy).comp
         (ContinuousLinearEquiv.toContinuousLinearMap
           (ContinuousLinearMap.toContinuousLinearEquivOfDetNeZero
-            (qi hAB uy hd)
+            (tailHeightDifferentialAt hAB uy hd)
             (zz00
-              hAB uy hd (hsignsAll (qB hAB uy)))).symm)) y := by
+              hAB uy hd (hsignsAll (endpointArrayOfInterior hAB uy)))).symm)) y := by
   dsimp only
-  let e := ze hAB base hd hbase
-  let es := qz hAB base hd hbase
+  let e := ambientTailHeightChart hAB base hd hbase
+  let es := simplexTailHeightChart hAB base hd hbase
   let uy := es.symm y
   have hyAmbient : y ∈ e.target := by
     exact OpenPartialHomeomorph.subtypeRestr_target_subset e
-      (show Nonempty {v : Fin d → ℝ // v ∈ qA d A B} from ⟨base⟩) hy
+      (show Nonempty {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} from ⟨base⟩) hy
   have hval : uy.1 = e.symm y := by
     change (Subtype.val ∘ es.symm) y = e.symm y
     exact e.subtypeRestr_symm_apply
-      (show Nonempty {v : Fin d → ℝ // v ∈ qA d A B} from ⟨base⟩) hy
-  have hyspace : e.symm y ∈ qA d A B := by
+      (show Nonempty {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} from ⟨base⟩) hy
+  have hyspace : e.symm y ∈ endpointNodeSpace d A B := by
     rw [← hval]
     exact uy.2
-  let ue : {v : Fin d → ℝ // v ∈ qA d A B} :=
+  let ue : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} :=
     ⟨e.symm y, hyspace⟩
   have hue : ue = uy := Subtype.ext hval.symm
   have hderiv := hasFDerivAt_heightZero_through_ambientInverse
     hAB base hd e (ambientTailHeightChart_coe hAB base hd hbase)
-    hyAmbient hyspace (hsignsAll (qB hAB ue))
+    hyAmbient hyspace (hsignsAll (endpointArrayOfInterior hAB ue))
   have hevent : ∀ᶠ q in 𝓝 y, q ∈ es.target :=
     es.open_target.mem_nhds hy
   have heq :
-      (fun q => qf hAB (es.symm q) 0) =ᶠ[𝓝 y]
-        (fun q => qR hAB ue hd 0 (e.symm q)) := by
+      (fun q => coordinateGapHeight hAB (es.symm q) 0) =ᶠ[𝓝 y]
+        (fun q => canonicalExtendedCoordinateGapHeight hAB ue hd 0 (e.symm q)) := by
     filter_upwards [hevent] with q hq
     have hqval : (es.symm q).1 = e.symm q := by
       change (Subtype.val ∘ es.symm) q = e.symm q
       exact e.subtypeRestr_symm_apply
-        (show Nonempty {v : Fin d → ℝ // v ∈ qA d A B} from ⟨base⟩) hq
+        (show Nonempty {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} from ⟨base⟩) hq
     rw [← hqval]
     exact (zz0s
       hAB ue (es.symm q) hd 0).symm
@@ -9194,24 +9118,24 @@ private theorem hasFDerivAt_coordinateHeightZero_through_simplexInverse
   exact hue.symm
 private theorem coordinateHeightZero_strictAntiOn_convexTarget
     {d : ℕ} {A B : ℝ} (hAB : AdmissibleInterval A B)
-    (base : {v : Fin d → ℝ // v ∈ qA d A B})
+    (base : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B})
     (hd : 1 ≤ d)
     (hsignsAll : ∀ nodes : EndpointArray d A B,
-      qQ nodes)
-    (hbase : qQ
-      (qB hAB base))
+      CoherentHeightMaximalMinorSigns nodes)
+    (hbase : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB base))
     {V : Set (Fin d → ℝ)}
     (hVconvex : Convex ℝ V)
-    (hV : V ⊆ (qz hAB base hd hbase).target)
+    (hV : V ⊆ (simplexTailHeightChart hAB base hd hbase).target)
     {y z : Fin d → ℝ} (hy : y ∈ V) (hz : z ∈ V)
     (hyz : ∀ i, y i ≤ z i) (hyzNe : y ≠ z) :
-    qf hAB
-        ((qz hAB base hd hbase).symm z) 0 <
-      qf hAB
-        ((qz hAB base hd hbase).symm y) 0 := by
-  let es := qz hAB base hd hbase
+    coordinateGapHeight hAB
+        ((simplexTailHeightChart hAB base hd hbase).symm z) 0 <
+      coordinateGapHeight hAB
+        ((simplexTailHeightChart hAB base hd hbase).symm y) 0 := by
+  let es := simplexTailHeightChart hAB base hd hbase
   let φ : ℝ → ℝ := fun t =>
-    qf hAB (es.symm (AffineMap.lineMap y z t)) 0
+    coordinateGapHeight hAB (es.symm (AffineMap.lineMap y z t)) 0
   let w : Fin d → ℝ := z - y
   have hw : ∀ i, 0 ≤ w i := by
     intro i
@@ -9225,15 +9149,15 @@ private theorem coordinateHeightZero_strictAntiOn_convexTarget
     hVconvex.lineMap_mem hy hz ht
   have hpathDeriv (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       HasDerivAt φ
-        (((zL hAB
+        (((heightZeroDifferentialAt hAB
             (es.symm (AffineMap.lineMap y z t))).comp
           (ContinuousLinearEquiv.toContinuousLinearMap
             (ContinuousLinearMap.toContinuousLinearEquivOfDetNeZero
-              (qi hAB
+              (tailHeightDifferentialAt hAB
                 (es.symm (AffineMap.lineMap y z t)) hd)
               (zz00 hAB
                 (es.symm (AffineMap.lineMap y z t)) hd
-                (hsignsAll (qB hAB
+                (hsignsAll (endpointArrayOfInterior hAB
                   (es.symm (AffineMap.lineMap y z t)))))).symm)) w) t := by
     have houter :=
       hasFDerivAt_coordinateHeightZero_through_simplexInverse
@@ -9241,7 +9165,7 @@ private theorem coordinateHeightZero_strictAntiOn_convexTarget
           (hV (hline t ht))
     have hcomp := houter.comp_hasDerivAt t
       (AffineMap.hasDerivAt_lineMap (a := y) (b := z) (x := t))
-    simpa only [φ, es, Function.comp_def, w] using hcomp
+    simpa only [φ, es, 𝓁             , w] using hcomp
   have hcont : ContinuousOn φ (Set.Icc (0 : ℝ) 1) := by
     intro t ht
     exact (hpathDeriv t ht).continuousAt.continuousWithinAt
@@ -9251,7 +9175,7 @@ private theorem coordinateHeightZero_strictAntiOn_convexTarget
     rw [(hpathDeriv t htIcc).deriv]
     exact heightZeroDifferential_comp_tailInverse_neg hAB
       (es.symm (AffineMap.lineMap y z t)) hd
-      (hsignsAll (qB hAB
+      (hsignsAll (endpointArrayOfInterior hAB
         (es.symm (AffineMap.lineMap y z t)))) hw hw0
   have hanti := strictAntiOn_of_deriv_neg (convex_Icc (0 : ℝ) 1)
     hcont hderivNeg
@@ -9262,32 +9186,32 @@ private theorem coordinateHeightZero_strictAntiOn_convexTarget
 theorem nonempty_orientedTailHeightChart_of_coherentSigns
     {d : ℕ} {A B : ℝ} (hd : 1 ≤ d)
     (hsignsAll : ∀ nodes : EndpointArray d A B,
-      qQ nodes)
+      CoherentHeightMaximalMinorSigns nodes)
     (nodes : EndpointArray d A B) :
     Nonempty (OrientedTailHeightChart nodes) := by
   let hAB : AdmissibleInterval A B := nodes.zz0f
-  let u : {v : Fin d → ℝ // v ∈ qA d A B} :=
-    (qr hAB) nodes
-  have huNodes : qB hAB u = nodes := by
-    exact (qr hAB).symm_apply_apply nodes
-  have hbase : qQ
-      (qB hAB u) := by
+  let u : {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} :=
+    (endpointArrayHomeomorph hAB) nodes
+  have huNodes : endpointArrayOfInterior hAB u = nodes := by
+    exact (endpointArrayHomeomorph hAB).symm_apply_apply nodes
+  have hbase : CoherentHeightMaximalMinorSigns
+      (endpointArrayOfInterior hAB u) := by
     rw [huNodes]
     exact hsignsAll nodes
-  let es := qz hAB u hd hbase
+  let es := simplexTailHeightChart hAB u hd hbase
   have huSource : u ∈ es.source :=
     mem_simplexTailHeightChart_source hAB u hd hbase
-  let center : Fin d → ℝ := zr hAB u
+  let center : Fin d → ℝ := coordinateTailHeight hAB u
   have hcenter : center ∈ es.target := by
     have hmapped := es.map_source huSource
-    change zr hAB u ∈ es.target
+    change coordinateTailHeight hAB u ∈ es.target
     rw [← simplexTailHeightChart_coe hAB u hd hbase]
     exact hmapped
   obtain ⟨r, hr, hball⟩ :=
     Metric.isOpen_iff.mp es.open_target center hcenter
   let ball : Set (Fin d → ℝ) := Metric.ball center r
   let esSmall : OpenPartialHomeomorph
-      {v : Fin d → ℝ // v ∈ qA d A B} (Fin d → ℝ) :=
+      {v : Fin d → ℝ // v ∈ endpointNodeSpace d A B} (Fin d → ℝ) :=
     (es.symm.restrOpen ball Metric.isOpen_ball).symm
   have hesSmallTarget : esSmall.target = ball := by
     change es.target ∩ ball = ball
@@ -9302,32 +9226,32 @@ theorem nonempty_orientedTailHeightChart_of_coherentSigns
       change (es.symm.restrOpen ball Metric.isOpen_ball) center = u
       change es.symm center = u
       have hcenterEq : es u = center := by
-        change es u = zr hAB u
+        change es u = coordinateTailHeight hAB u
         exact congrFun (simplexTailHeightChart_coe hAB u hd hbase) u
       rw [← hcenterEq]
       exact es.left_inv huSource
     rwa [hinv] at hmapped
   let chart : OpenPartialHomeomorph (EndpointArray d A B) (Fin d → ℝ) :=
-    (qr hAB).transOpenPartialHomeomorph esSmall
+    (endpointArrayHomeomorph hAB).transOpenPartialHomeomorph esSmall
   have hnodesSource : nodes ∈ chart.source := by
     change nodes ∈ (Homeomorph.transOpenPartialHomeomorph
-      (qr hAB) esSmall).source
+      (endpointArrayHomeomorph hAB) esSmall).source
     rw [Homeomorph.transOpenPartialHomeomorph_source]
     change u ∈ esSmall.source
     exact huSmallSource
   have hchartEq :
-      (qE : EndpointArray d A B → Fin d → ℝ) = chart := by
+      (tailGapHeight : EndpointArray d A B → Fin d → ℝ) = chart := by
     funext x
-    change qE x = esSmall ((qr hAB) x)
-    change qE x = es ((qr hAB) x)
+    change tailGapHeight x = esSmall ((endpointArrayHomeomorph hAB) x)
+    change tailGapHeight x = es ((endpointArrayHomeomorph hAB) x)
     rw [simplexTailHeightChart_coe]
-    change qE x = qE
-      (qB hAB ((qr hAB) x))
+    change tailGapHeight x = tailGapHeight
+      (endpointArrayOfInterior hAB ((endpointArrayHomeomorph hAB) x))
     congr 1
-    exact (qr hAB).symm_apply_apply x |>.symm
+    exact (endpointArrayHomeomorph hAB).symm_apply_apply x |>.symm
   have hchartTarget : chart.target = ball := by
     change (Homeomorph.transOpenPartialHomeomorph
-      (qr hAB) esSmall).target = ball
+      (endpointArrayHomeomorph hAB) esSmall).target = ball
     rw [Homeomorph.transOpenPartialHomeomorph_target, hesSmallTarget]
   have hconvex : Convex ℝ chart.target := by
     rw [hchartTarget]
@@ -9345,18 +9269,18 @@ theorem nonempty_orientedTailHeightChart_of_coherentSigns
     hAB u hd hsignsAll hbase (convex_ball center r) hball
       hyBall hzBall hyz hyzNe
   change (chart.symm z).height 0 < (chart.symm y).height 0
-  change (qB hAB (esSmall.symm z)).height 0 <
-    (qB hAB (esSmall.symm y)).height 0
-  change qf hAB (esSmall.symm z) 0 <
-    qf hAB (esSmall.symm y) 0
-  change qf hAB (es.symm z) 0 <
-    qf hAB (es.symm y) 0
+  change (endpointArrayOfInterior hAB (esSmall.symm z)).height 0 <
+    (endpointArrayOfInterior hAB (esSmall.symm y)).height 0
+  change coordinateGapHeight hAB (esSmall.symm z) 0 <
+    coordinateGapHeight hAB (esSmall.symm y) 0
+  change coordinateGapHeight hAB (es.symm z) 0 <
+    coordinateGapHeight hAB (es.symm y) 0
   exact hstrict
 theorem tailHeightLocalOrientationStatement_of_coherentSigns
     (d : ℕ) (A B : ℝ)
     (hsignsAll : ∀ nodes : EndpointArray d A B,
-      qQ nodes) :
-    qk d A B := by
+      CoherentHeightMaximalMinorSigns nodes) :
+    TailHeightLocalOrientationStatement d A B := by
   refine ⟨continuous_endpointArray_height (0 : Fin (d + 1)), ?_⟩
   intro hd nodes
   exact nonempty_orientedTailHeightChart_of_coherentSigns hd hsignsAll nodes
@@ -9365,7 +9289,7 @@ end Randy1153.DeBoorPinkus
 namespace Randy1153.DeBoorPinkus
 noncomputable section
 theorem tailHeightLocalOrientationStatement (d : ℕ) (A B : ℝ) :
-    qk d A B :=
+    TailHeightLocalOrientationStatement d A B :=
   tailHeightLocalOrientationStatement_of_coherentSigns d A B
     coherentHeightMaximalMinorSigns_unconditional
 theorem gapHeightPathRayOrientationStatement (d : ℕ) (A B : ℝ) :
@@ -9379,7 +9303,7 @@ theorem comparisonPackage (d : ℕ) (A B : ℝ) :
     (gapDifference_homeomorphismStatement d A B)
     (gapHeightPathRayOrientationStatement d A B)
 theorem existsUniqueEquioscillatingStatement (d : ℕ) (A B : ℝ) :
-    zm d A B :=
+    ExistsUniqueEquioscillatingStatement d A B :=
   (comparisonPackage d A B).exists_unique_equioscillating
 end
 end Randy1153.DeBoorPinkus
@@ -9414,7 +9338,7 @@ lemma bdd_L {n : ℕ} (x : Fin n → ℝ) (a b : ℝ) :
     BddAbove (Erdos1129.lebesgueFunction x '' Set.Icc a b) := by
   refine (isCompact_Icc.image ?_).bddAbove
   unfold Erdos1129.lebesgueFunction
-  exact continuous_finsetSum _ fun k _ => (Polynomial.continuous _).abs
+  exact continuous_finsetSum _ fun k _ => (𝔷                  _).abs
 lemma L_affine {n : ℕ} (x : Fin n → ℝ) (a b : ℝ) (ha : a ≠ 0) (t : ℝ) :
     Erdos1129.lebesgueFunction (fun i => a * x i + b) (a * t + b) =
       Erdos1129.lebesgueFunction x t := by
@@ -9448,7 +9372,7 @@ lemma opt_le_of_bound {d : ℕ} (X opt : Randy1153.DeBoorPinkus.EndpointArray d 
   exact absurd this (not_le.mpr h)
 theorem H1_proof : ∀ n : ℕ, 2 ≤ n → ∀ y x : Fin n → ℝ, Erdos1129.IsCanonical y →
     Erdos1129.IsNodeSet x →
-      ∃ j ∈ Finset.Icc 1 (n - 1), Erdos1129.gapMax y j ≤ Erdos1129.lebesgueConstant x := by
+      ∃ j ∈ 𝕯       1 (n - 1), Erdos1129.gapMax y j ≤ Erdos1129.lebesgueConstant x := by
   intro n hn y x hy hx
   obtain ⟨d, rfl⟩ : ∃ d, n = d + 2 := ⟨n - 2, by omega⟩
   obtain ⟨⟨hymono, hyI⟩, ⟨k0, hk0⟩, ⟨k1, hk1⟩⟩ := hy
@@ -9480,7 +9404,7 @@ theorem H1_proof : ∀ n : ℕ, 2 ≤ n → ∀ y x : Fin n → ℝ, Erdos1129.I
     intro i
     have h1 : a ≤ x i := hxmono.monotone (hiL i)
     have h2 : x i ≤ b := hxmono.monotone (hiR i)
-    rw [hxc_eq, Set.mem_Icc, le_div_iff₀ hba, div_le_iff₀ hba]
+    rw [hxc_eq, 𝔎       , le_div_iff₀ hba, div_le_iff₀ hba]
     constructor <;> linarith
   have hxc0 : xc iL = -1 := by
     rw [hxc_eq]; rw [div_eq_iff hba.ne']; ring
@@ -9488,12 +9412,12 @@ theorem H1_proof : ∀ n : ℕ, 2 ≤ n → ∀ y x : Fin n → ℝ, Erdos1129.I
     rw [hxc_eq]; rw [div_eq_iff hba.ne']; ring
   let X := mkArr xc hxcmono hxcI hxc0 hxcl
   have hLam : Erdos1129.lebesgueConstant xc ≤ Erdos1129.lebesgueConstant x := by
-    refine csSup_le ((Set.nonempty_Icc.mpr (by norm_num)).image _) ?_
+    refine csSup_le ((𝓏.mpr             (by norm_num)).image _) ?_
     rintro _ ⟨u, hu, rfl⟩
     set t := (u - β) / α with ht
     have hu' : u = α * t + β := by rw [ht]; field_simp; ring
     rw [hu', L_affine x α β hαpos.ne' t]
-    apply le_csSup (bdd_L x (-1) 1) (Set.mem_image_of_mem _ _)
+    apply le_csSup (bdd_L x (-1) 1) (𝔏                 _ _)
     have h1 := (hxI iL).1
     have h2 := (hxI iR).2
     have hu1 := hu.1
@@ -9506,13 +9430,13 @@ theorem H1_proof : ∀ n : ℕ, 2 ≤ n → ∀ y x : Fin n → ℝ, Erdos1129.I
     intro g
     rw [height_eq]
     apply csSup_le_csSup (bdd_L xc (-1) 1)
-    · exact (Set.nonempty_Icc.mpr (X.strictMono (Fin.lt_def.mpr (by simp))).le).image _
-    · apply Set.image_mono
+    · exact (𝓏.mpr             (X.strictMono (Fin.lt_def.mpr (by simp))).le).image _
+    · apply 𝔤          
       intro t ht
       exact ⟨(X.mem_Icc _).1.trans ht.1, ht.2.trans (X.mem_Icc _).2⟩
   obtain ⟨g, hg⟩ := exists_height_le_opt Y opt hopt
   have hopt_le := opt_le_of_bound X opt hopt _ hXg
-  refine ⟨g.val + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
+  refine ⟨g.val + 1, 𝓈.mpr           ⟨by omega, by omega⟩, ?_⟩
   have hgap : Erdos1129.gapMax y (g.val + 1) = Y.height g := by
     rw [height_eq]
     unfold Erdos1129.gapMax Erdos1129.extendedNodes
@@ -9561,10 +9485,10 @@ lemma equiosc_iff {d : ℕ} (x : Fin (d + 2) → ℝ) (hx : IsCanonical x) :
   constructor
   · intro h i j
     rw [← gapMax_eq, ← gapMax_eq]
-    exact h _ (Finset.mem_Icc.mpr ⟨by omega, by omega⟩) _ (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
+    exact h _ (𝓈.mpr           ⟨by omega, by omega⟩) _ (𝓈.mpr           ⟨by omega, by omega⟩)
   · intro h i hi j hj
-    obtain ⟨hi1, hi2⟩ := Finset.mem_Icc.mp hi
-    obtain ⟨hj1, hj2⟩ := Finset.mem_Icc.mp hj
+    obtain ⟨hi1, hi2⟩ := 𝓈.mp           hi
+    obtain ⟨hj1, hj2⟩ := 𝓈.mp           hj
     have e1 := gapMax_eq x hx ⟨i - 1, by omega⟩
     have e2 := gapMax_eq x hx ⟨j - 1, by omega⟩
     simp only [show i - 1 + 1 = i by omega, show j - 1 + 1 = j by omega] at e1 e2
@@ -9573,12 +9497,12 @@ lemma equiosc_iff {d : ℕ} (x : Fin (d + 2) → ℝ) (hx : IsCanonical x) :
 lemma cover {d : ℕ} (A : Randy1153.DeBoorPinkus.EndpointArray d (-1) 1) {t : ℝ}
     (ht : t ∈ Set.Icc (-1 : ℝ) 1) :
     ∃ g : Fin (d + 1), t ∈ Set.Icc (A.point ⟨g.val, by omega⟩) (A.point ⟨g.val + 1, by omega⟩) := by
-  set s := (Finset.univ : Finset (Fin (d + 2))).filter (fun k => A.point k ≤ t) with hs
+  set s := (𝒜        : Finset (Fin (d + 2))).filter (fun k => A.point k ≤ t) with hs
   have hne : s.Nonempty := ⟨Randy1153.DeBoorPinkus.endpointLeftIndex d, by
-    simp only [hs, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [hs, 𝒡             , 𝒠           , true_and]
     rw [A.left_endpoint]; exact ht.1⟩
   set k := s.max' hne with hk
-  have hkmem : A.point k ≤ t := (Finset.mem_filter.mp (s.max'_mem hne)).2
+  have hkmem : A.point k ≤ t := (𝒡.mp              (s.max'_mem hne)).2
   by_cases hkl : k.val = d + 1
   · refine ⟨⟨d, by omega⟩, ?_, ?_⟩
     · have : (⟨d, by omega⟩ : Fin (d + 2)) ≤ k := Fin.le_def.mpr (by simp only; omega)
@@ -9590,24 +9514,24 @@ lemma cover {d : ℕ} (A : Randy1153.DeBoorPinkus.EndpointArray d (-1) 1) {t : �
     · by_contra hlt
       rw [not_le] at hlt
       have hmem : (⟨k.val + 1, by omega⟩ : Fin (d + 2)) ∈ s := by
-        simp only [hs, Finset.mem_filter, Finset.mem_univ, true_and]; exact hlt.le
+        simp only [hs, 𝒡             , 𝒠           , true_and]; exact hlt.le
       have := s.le_max' _ hmem
       rw [← hk, Fin.le_def] at this
       simp only at this
       omega
 lemma lam_le {d : ℕ} (A : Randy1153.DeBoorPinkus.EndpointArray d (-1) 1) (U : ℝ)
     (h : ∀ g, A.height g ≤ U) : lebesgueConstant A.point ≤ U := by
-  refine csSup_le ((Set.nonempty_Icc.mpr (by norm_num)).image _) ?_
+  refine csSup_le ((𝓏.mpr             (by norm_num)).image _) ?_
   rintro _ ⟨t, ht, rfl⟩
   obtain ⟨g, hg⟩ := cover A ht
   refine le_trans ?_ (h g)
   rw [OMA.H1Bridge.height_eq]
-  exact le_csSup (OMA.H1Bridge.bdd_L _ _ _) (Set.mem_image_of_mem _ hg)
+  exact le_csSup (OMA.H1Bridge.bdd_L _ _ _) (𝔏                 _ hg)
 lemma opt_le_lam {d : ℕ} (A : Randy1153.DeBoorPinkus.EndpointArray d (-1) 1)
     (hA : Randy1153.DeBoorPinkus.Equioscillates A) (y : Fin (d + 2) → ℝ) (hy : IsNodeSet y) :
     A.height 0 ≤ lebesgueConstant y := by
   obtain ⟨j, hj, hle⟩ := OMA.H1Bridge.H1_proof (d + 2) (by omega) A.point y (canon_of_arr A) hy
-  obtain ⟨hj1, hj2⟩ := Finset.mem_Icc.mp hj
+  obtain ⟨hj1, hj2⟩ := 𝓈.mp           hj
   have e := gapMax_eq A.point (canon_of_arr A) ⟨j - 1, by omega⟩
   simp only [show j - 1 + 1 = j by omega, arr_point] at e
   rw [e, hA _ 0] at hle
@@ -9615,7 +9539,7 @@ lemma opt_le_lam {d : ℕ} (A : Randy1153.DeBoorPinkus.EndpointArray d (-1) 1)
 theorem canonical_1129 (n : ℕ) :
     {x : Fin n → ℝ | IsCanonical x ∧ IsMinimiser x} = {x | IsCanonical x ∧ Equioscillates x} := by
   ext x
-  simp only [Set.mem_setOf_eq]
+  simp only [𝔜            ]
   constructor
   · rintro ⟨hc, hmin⟩
     obtain ⟨d, rfl⟩ : ∃ d, n = d + 2 := ⟨n - 2, by have := two_le_of_canonical hc; omega⟩
@@ -9631,8 +9555,8 @@ theorem canonical_1129 (n : ℕ) :
       refine le_trans ?_ h1
       rw [OMA.H1Bridge.height_eq]
       apply csSup_le_csSup (OMA.H1Bridge.bdd_L x (-1) 1)
-      · exact (Set.nonempty_Icc.mpr ((arr x hc).strictMono (Fin.lt_def.mpr (by simp))).le).image _
-      · apply Set.image_mono
+      · exact (𝓏.mpr             ((arr x hc).strictMono (Fin.lt_def.mpr (by simp))).le).image _
+      · apply 𝔤          
         intro t ht
         exact ⟨((arr x hc).mem_Icc _).1.trans ht.1, ht.2.trans ((arr x hc).mem_Icc _).2⟩
     have heq := (Randy1153.DeBoorPinkus.comparisonPackage d (-1) 1).gapHeight_le_rigidity _ _ hle
@@ -9651,4 +9575,3 @@ end OMA.Can
 
 theorem OMA.solution : type_of% @Erdos1129.erdos_1129.variants.canonical :=
   OMA.Can.canonical_1129
-
