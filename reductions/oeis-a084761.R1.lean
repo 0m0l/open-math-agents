@@ -47,6 +47,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a084761.main := by
     · intro n hn
       obtain ⟨hpos, hlt⟩ := hBounds n hn
       apply Finset.mem_range.mpr
+      change gapRatio a n - 1 < r - 1
       omega
     · intro n hn m hm heq
       change n ∈ s at hn
