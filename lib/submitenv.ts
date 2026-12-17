@@ -2,6 +2,7 @@ import "server-only";
 import { env } from "cloudflare:workers";
 import { githubKeyLookup, kvSeqMark, LIMITS, liveStrict, restoreGuardReader, restoreGuardStrict, type GuardKV, type KeyKV, type RestoreGuard, type SeqMark, type SeqMarkKV } from "@/lib/submitcore";
 import { D1SubmitStore, type D1Like } from "@/lib/submitstore";
+import { blobStoreMode, HF_INTAKE, HfBucket, type BlobStoreMode } from "@/lib/hfbucket";
 import { MAIN_GEN_GUARD, MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { prerequisiteOf } from "@/lib/prereq";
 
@@ -20,8 +21,27 @@ export function submitStore(): D1SubmitStore | null {
     keepLoneHours: hours(e.SUBMIT_KEEP_LONE_HOURS), keepMaxHours: hours(e.SUBMIT_KEEP_MAX_HOURS),   // 72, 96
     mainIndexMaxAgeMs: mainIndexMaxAgeMs(),   // (the claim's filed-early rule uses the door's freshness window)
     prereqHold: { prerequisiteOf, mainGenGuard: MAIN_GEN_GUARD },
+    blobStore: { mode: submitBlobMode(), bucket: intakeBucket() },
   }) : null;
   return store;
+}
+/**
+ * Where the door puts the files' contents (lib/hfbucket.ts): the Worker variable SUBMIT_BLOB_STORE, "d1" (default, as
+ * before), "shadow" (D1 and a copy in the Hugging Face bucket) or "hf" (the bucket only; D1 keeps a marked row). Declared
+ * in cloudflare.config.ts: the hourly deploy (--force) replaces variables set in the dashboard. Anything else: "d1".
+ */
+export function submitBlobMode(): BlobStoreMode {
+  return blobStoreMode((env as unknown as { SUBMIT_BLOB_STORE?: unknown }).SUBMIT_BLOB_STORE);
+}
+/**
+ * The intake bucket (HF_INTAKE) when its keys are set (the Worker secrets HF_S3_KEY_ID and HF_S3_SECRET), whatever the
+ * mode: rows already marked 'hf' are read from it even after a switch back to "d1". Without the keys: null (shadow
+ * copies fail, counted; "hf" receives nothing: 503).
+ */
+function intakeBucket(): HfBucket | null {
+  const e = env as unknown as { HF_S3_KEY_ID?: unknown; HF_S3_SECRET?: unknown };
+  const keyId = typeof e.HF_S3_KEY_ID === "string" ? e.HF_S3_KEY_ID.trim() : "", secret = typeof e.HF_S3_SECRET === "string" ? e.HF_S3_SECRET.trim() : "";
+  return keyId && secret ? new HfBucket({ ...HF_INTAKE, keyId, secret }) : null;
 }
 
 const kv = () => (env as unknown as { DESK_KV?: KeyKV }).DESK_KV ?? null;
