@@ -374,7 +374,7 @@ lemma rootLive {T : Digraph (Fin k)} (hk : 2≤k) {r : Fin k}
 lemma simpleTrace {T : Digraph (Fin k)} (tree : IsOrientedTree T) {r : Fin k}
     (root : ∀ v, Relation.ReflTransGen T.Adj r v)
     (b : ℕ → Fin k) (br : b 0=r) {m : ℕ}
-    (step : ∀ i, i+1<m → T.Adj (b i) (b (i+1))) :
+    (step : ∀ i, i+1 < m → T.Adj (b i) (b (i+1))) :
     Set.InjOn b (range m : Set ℕ) := by
   obtain ⟨nr,unique⟩ := parents tree root
   intro i hi j hj eq
@@ -406,8 +406,8 @@ lemma indexCore {T : Digraph (Fin k)} (hk : 2≤k) (tree : IsOrientedTree T) {r 
       (∀ x∈OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T, d x < (OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T).card) ∧
       ∀ x y, T.Adj x y → y∈OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T → d x+1 = d y := by
   let S := OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T
-  let Good (m : ℕ) (b : ℕ → Fin k) := b 0=r ∧ (∀ i, i<m → b i∈S) ∧
-    ∀ i, i+1<m → T.Adj (b i) (b (i+1))
+  let Good (m : ℕ) (b : ℕ → Fin k) := b 0=r ∧ (∀ i, i < m → b i∈S) ∧
+    ∀ i, i+1 < m → T.Adj (b i) (b (i+1))
   have bound (m b) (ok : Good m b) : m ≤ S.card := by
     have := card_le_card_of_injOn (s:=range m) (t:=S) b (fun _ hi => ok.2.1 _ (mem_range.mp hi))
       (simpleTrace tree root b ok.1 ok.2.2)
@@ -420,9 +420,9 @@ lemma indexCore {T : Digraph (Fin k)} (hk : 2≤k) (tree : IsOrientedTree T) {r 
   obtain ⟨_,b,ok⟩ := mem_filter.mp hm
   have pos : 1≤m := top _ base
   have mon := simpleTrace tree root b ok.1 ok.2.2
-  have next (i) (hi : i<m) (y) (e : T.Adj (b i) y) (ys : y∈S) :
-      i+1<m ∧ b (i+1)=y := by
-    by_cases more : i+1<m
+  have next (i) (hi : i < m) (y) (e : T.Adj (b i) y) (ys : y∈S) :
+      i+1 < m ∧ b (i+1)=y := by
+    by_cases more : i+1 < m
     · refine ⟨more,?_⟩
       by_contra ne
       exact linear ⟨b i,b (i+1),y,ne,ok.2.2 _ more,e,ok.2.1 _ more,ys⟩
@@ -443,13 +443,13 @@ lemma indexCore {T : Digraph (Fin k)} (hk : 2≤k) (tree : IsOrientedTree T) {r 
       exact ok.2.2 _ (by omega)
     have : m+1≤m := top _ (mem _ _ longer)
     omega
-  have cover (x) (h : Relation.ReflTransGen T.Adj r x) (hx : x∈S) : ∃ i<m,b i=x := by
+  have cover (x) (h : Relation.ReflTransGen T.Adj r x) (hx : x∈S) : ∃ i < m,b i=x := by
     induction h with
     | refl => exact ⟨0,pos,ok.1⟩
     | @tail y z _ edge ih =>
       obtain ⟨i,hi,eq⟩ := ih (mem_filter.mpr ⟨mem_univ _,z,edge⟩)
       exact ⟨i+1,next i hi z (eq.symm ▸ edge) hx⟩
-  have all (x) : ∃ i, x∈S → i<m ∧ b i=x := by
+  have all (x) : ∃ i, x∈S → i < m ∧ b i=x := by
     by_cases h : x∈S
     · obtain ⟨i,hi⟩ := cover x (root x) h
       exact ⟨i,fun _ => hi⟩
