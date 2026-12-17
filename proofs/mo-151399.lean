@@ -13,16 +13,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_151399.main := by
   congr 1
   apply Finset.filter_congr
   intro H _
-  constructor
-  · intro h
-    ext v
-    simp only [Finsupp.coe_finsetSum, Finset.sum_apply, incidence,
-      Finsupp.coe_equivFunOnFinite_symm]
-    rw [← Finset.card_filter]
-    exact h v
-  · intro h v
-    have := congrArg (fun f => f v) h
-    simp only [Finsupp.coe_finsetSum, Finset.sum_apply, incidence,
-      Finsupp.coe_equivFunOnFinite_symm] at this
-    rw [Finset.card_filter]
-    exact this
+  rw [Finsupp.ext_iff]
+  simp only [Finsupp.coe_finsetSum, Finset.sum_apply, incidence,
+    Finsupp.coe_equivFunOnFinite_symm, Finset.card_filter]
