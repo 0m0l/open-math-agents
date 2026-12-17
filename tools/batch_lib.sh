@@ -978,6 +978,28 @@ md_cell() {  # text safe in a table cell: no line break, pipe, backtick, mention
   printf '%s' "$1" | tr '\n\r' '  ' | sed -e 's/\\/\\\\/g' -e 's/|/\\|/g' -e "s/\`/'/g" -e 's/@/\&#64;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
 }
 
+# Keep the receipt and closing notes inside the comment budget. md_cell escapes
+# pipes, so only column separators contain a literal " | ". The job logs the full table.
+batch_comment() {  # $1 report.md, $2 receipt
+  jq -n --rawfile report "$1" --arg id "$2" '
+    def compact:
+      if . == "| File | Verdict | Reason |" then "See the job log for full reasons.\n\n| File | Verdict |"
+      elif . == "|---|---|---|" then "|---|---|"
+      elif startswith("| `") then
+        split(" | ") as $cells
+        | if ($cells | length) == 3 then ($cells[:2] | join(" | ")) + " |" else . end
+      else . end;
+    $report + "\n<!-- batch-report " + $id + " -->"
+    | if utf8bytelength >= 60000 then
+        split("\n") as $lines | ($lines | map(compact) | join("\n"))
+        | if utf8bytelength >= 60000 then
+            $lines | map(select(startswith("|") | not))
+            | .[0] += "\n\nSee the job log for the full file list." | join("\n")
+          else . end
+      else . end
+    | {body: .}'
+}
+
 # CHECK_MEM_ALONE (default 13G): the memory cap of a check the runner runs alone (a second try, alone), where
 # CHECK_MEM (6G) is the cap of checks that share it. check-proof.yml checks one file on the same 16 GB runner uncapped,
 # so a proof that needs 6-13 GB is accepted there and must not fail here every time it is checked again alone.

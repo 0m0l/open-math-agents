@@ -117,6 +117,28 @@ due_now() {  # the held credit of batch 7 is due now: its ok marker says so (as 
   done
 }
 
+# Bound the final UTF-8 body, including the receipt, without losing the closing note.
+(
+  source "$here/tools/batch_lib.sh"
+  receipt=0123456789abcdef0123456789abcdef
+  for width in 1 110 320; do
+    jq -nr --argjson w "$width" '
+      "**Batch #7**\n\n| File | Verdict | Reason |\n|---|---|---|",
+      (range(200) | "| `proofs/\\|\(.).lean` | rejected | \("界" * $w) |"),
+      "\nClosed."' > "$fx/report"
+    batch_comment "$fx/report" "$receipt" > "$fx/body"
+    jq -e --rawfile report "$fx/report" --arg id "$receipt" --argjson w "$width" '
+      ("\n<!-- batch-report " + $id + " -->") as $mark | .body
+      | utf8bytelength < 60000 and endswith("Closed.\n" + $mark) and
+        (if $w == 1 then . == $report + $mark
+         else ([split("\n")[] | select(endswith(" | rejected |"))] | length) == 200 end)
+    ' "$fx/body" >/dev/null || fail "batch report width $width"
+  done
+  jq -Rr 'gsub("proofs"; "a" * 320)' "$fx/report" > "$fx/long"
+  batch_comment "$fx/long" "$receipt" | jq -e '.body | utf8bytelength < 60000 and
+    contains("full file list") and contains("Closed.") and contains("batch-report")' >/dev/null || fail "long paths"
+)
+
 # A failed POST may already have published the report. Only a clear refusal is safe to retry.
 (
   mkdir "$fx/delivery"

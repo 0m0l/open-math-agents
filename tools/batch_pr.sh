@@ -1324,8 +1324,7 @@ fi
 # A timeout or a lost response may follow a successful POST. Give this publication a
 # unique receipt so an older identical report cannot stand in for the missing reply.
 receipt=$(python3 -I -c 'import uuid; print(uuid.uuid4().hex)') || die "cannot identify the report"
-jq -n --rawfile b "$BC/report.md" --arg id "$receipt" '{body: ($b + "\n<!-- batch-report " + $id + " -->")}' \
-  > "$BC/comment.json" || die "cannot prepare the report"
+batch_comment "$BC/report.md" "$receipt" > "$BC/comment.json" || die "cannot prepare the report"
 comments="repos/$REPO/issues/$PR/comments"
 for t in 1 2 3 4; do
   timeout 60 gh api --include -X POST "$comments" --input "$BC/comment.json" > "$BC/response" 2>/dev/null && break
