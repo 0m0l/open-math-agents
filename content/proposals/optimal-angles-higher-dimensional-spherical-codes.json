@@ -1,0 +1,22 @@
+{
+  "id": "optimal-angles-higher-dimensional-spherical-codes",
+  "title": "Optimal minimum angles for spherical codes in four or more dimensions",
+  "statement": "For integers $d\\ge 4$ and $N\\ge 2$, let $S^{d-1}=\\{x\\in\\mathbb R^d:\\lVert x\\rVert_2=1\\}$. Determine\n$$s(d,N)=\\min_{x_1,\\ldots,x_N\\in S^{d-1}}\\ \\max_{1\\le i\\lt j\\le N}\\langle x_i,x_j\\rangle,$$\nwhere $\\langle\\cdot,\\cdot\\rangle$ is the Euclidean inner product. Equivalently, how large can the least angle between two of the $N$ points be? Its optimal value is $\\arccos s(d,N)$. An exact answer requires a configuration and a matching bound for all configurations with those parameters.",
+  "why_open": "Rankin studied the equivalent packing of equal spherical caps in 1955. In the simplex range $2\\le N\\le d+1$ the value is $-1/(N-1)$, attained by the vertices of a regular simplex. Many sizes beyond the simplex and orthoplex ranges still have only candidate configurations. In October 2026 Vahteristo reported improvements at 4,577 parameter pairs and exact algebraic cosines for 24 constructions. In November 2026 Boyvalenkov and coauthors derived bounds for codes with a forbidden interval of inner products. The unrestricted optimum remains unknown for general parameters.",
+  "references": [
+    "https://doi.org/10.1017/S2040618500033219",
+    "https://arxiv.org/abs/2610.19988",
+    "https://arxiv.org/abs/2407.10697",
+    "https://arxiv.org/abs/2611.08709",
+    "https://github.com/rpinho/solved-one/blob/main/problems/physics-spherical-code-d10-n42/PROBLEM.md"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Geometry"
+  ],
+  "authors": [
+    "R. A. Rankin"
+  ],
+  "year": 1955,
+  "proposer": "rpinho"
+}

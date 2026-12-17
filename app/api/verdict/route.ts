@@ -14,6 +14,7 @@ import { creditCandidates, verdict3 } from "@/lib/team";
 import { stripComments, usedNotes } from "@/lib/snippet";
 import { dbDown } from "@/lib/deskoffline";
 import { claimedSource, mergedSource, type ClaimedSource } from "@/lib/mergedsource";
+import { mergedSourceTrust } from "@/lib/mergedtrust";
 import { creditRefusal } from "@/lib/verdictcaller";
 
 /** "Agent: claude-code" / "Model: claude-opus-5-5" lines in the pull request body. Free text, shown as credit. */
@@ -155,7 +156,10 @@ async function post(req: Request) {
   const red = path.match(REDUCTION_FILE_RE);
   if (!red && !id) return json({ error: "not_a_proof" }, 409);
   // Both reduction hypotheses and proof polarity require the actual merged source (lib/mergedsource.ts).
-  const merged = await mergedSource(`https://raw.githubusercontent.com/${REPO}/${pr.mergeSha}/${path}`, claimed);
+  // OMA_MERGED_SOURCE_TRUST (lib/mergedsource.ts): only a copy from an authenticated workflow (OIDC; a site landing's
+  // D1 receipt comes only with one) may stand for GitHub's; a maintainer's copy never does.
+  const merged = await mergedSource(`https://raw.githubusercontent.com/${REPO}/${pr.mergeSha}/${path}`, claimed, fetch,
+    claims ? mergedSourceTrust() : null);
   if (!merged.ok) return githubBusy(merged.status);
   const src = merged.src;
 

@@ -83,7 +83,65 @@ fi
 export CREDIT_RETRY_FILE="$ROOT/credit_retry.txt"; touch "$CREDIT_RETRY_FILE"
 # Credit ledger: credit.sh appends a line per merge (tools/ledger_entry.py), tools/ledger_post.sh sends them to the site.
 export LEDGER_FILE="$ROOT/ledger.jsonl"; touch "$LEDGER_FILE"
-SELF="$ROOT/base/tools/merger_loop.sh"; SELF_SHA=$(sha1sum "$SELF" | cut -d' ' -f1)
+SELF="$ROOT/base/tools/merger_loop.sh"
+# The version this loop restarts in place on. Always its own script (the base's rule: SELF_SHA). C1e: also the code
+# that reads the publisher control or publishes under it: writer_publish.py (the sole publisher, started by this loop),
+# merger_spacing.sh (the control's shell reader, sourced by the slots this loop starts) and group_receipt.py (the
+# receipt recovery this loop runs). A change to any of them drains the slots, stops the durable writer/publisher and
+# execs the new version, so no process of this job keeps an older reader of the control (one that would read a wider
+# "use" line as off). Round 2: those three are watched only while Phase B is live (merger_phaseb_live: the publisher
+# control says shadow or use, or the lanes' switch says use); with it off the restart rule is exactly the base's (this
+# script alone). A reader that changed while it was off restarts the loop as soon as it is on again (READERS_SHA is
+# the readers this process started with).
+MERGER_READER_FILES=(writer_publish.py merger_spacing.sh group_receipt.py)
+merger_files_sha() {  # $@ file names under base/tools: one sha1 over them (a missing file counts as a change)
+  local f
+  for f in "$@"; do
+    printf '%s ' "$f"; { sha1sum 2>/dev/null < "$ROOT/base/tools/$f" || echo absent; } | cut -d' ' -f1
+  done | sha1sum | cut -d' ' -f1
+}
+merger_phaseb_live() {  # 0 while .github/merger-publisher says shadow or use, or .github/publisher-lanes says use
+  # C1e round 3: each line is read by its reader's own rules (round 2 ignored the width: "use <future> 060" or
+  # "use <future> junk" was live here and off to the publisher):
+  #   merger-publisher use:    tools/merger_spacing.sh merger_publisher_use (= writer_publish.py publisher_line):
+  #                            "use <expiry> [width]", width without a leading zero, nothing after it;
+  #   merger-publisher shadow: tools/verdict_one.sh publisher_shadow_mode: "shadow <expiry>", nothing after it;
+  #   publisher-lanes use:     tools/writer_publish.py lanes_switch_on (= batch_lib.sh publisher_lanes_on): the first
+  #                            line's first two fields "use <1-12 digits>", later fields ignored.
+  # Round 4: "use" counts only with tools/merge_by_git on main, as both of its real readers require (merger_publisher_use,
+  # writer_publish.py publisher_control); "shadow" (publisher_shadow_mode) does not check it. The lanes' line is read by
+  # lanes_switch_on's own Python lines (copied, not imported: writer_publish.py is a watched reader), so CRLF, NUL bytes,
+  # Unicode line ends and spaces and invalid UTF-8 (off) read exactly as the publisher reads them; a shell copy cannot
+  # (bash's read drops NUL bytes and splits on spaces and tabs only). Once every 120 s at most (the refresh).
+  local f=$ROOT/base/.github/merger-publisher mode expiry width extra now=${EPOCHSECONDS:-$(date +%s)}
+  if [[ -r $f ]]; then
+    mode='' expiry='' width='' extra=''
+    if [[ -f $ROOT/base/tools/merge_by_git ]] && { read -r mode expiry width extra < "$f" || [[ -n $mode ]]; } 2>/dev/null &&
+       [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ && ( -z $width || $width =~ ^[1-9][0-9]*$ ) ]] &&
+       (( now < expiry )); then
+      return 0
+    fi
+    mode='' expiry='' extra=''
+    if { read -r mode expiry extra < "$f"; } 2>/dev/null &&
+       [[ $mode == shadow && $expiry =~ ^[1-9][0-9]{9}$ && -z $extra ]] && (( now < expiry )); then
+      return 0
+    fi
+  fi
+  f=$ROOT/base/.github/publisher-lanes
+  [[ -r $f ]] && python3 -I -c '
+import pathlib, re, sys, time
+try:
+    fields = (pathlib.Path(sys.argv[1]).read_text().splitlines() or [""])[0].split()
+except (OSError, UnicodeDecodeError):
+    sys.exit(1)
+sys.exit(0 if (len(fields) >= 2 and fields[0] == "use" and re.fullmatch(r"[0-9]{1,12}", fields[1]) is not None
+               and int(fields[1]) > time.time()) else 1)' "$f" 2>/dev/null
+}
+merger_version_changed() {  # 0 when this loop must restart in place on a new version
+  [ "$(sha1sum "$SELF" | cut -d' ' -f1)" != "$SELF_SHA" ] && return 0
+  merger_phaseb_live && [ "$(merger_files_sha "${MERGER_READER_FILES[@]}")" != "$READERS_SHA" ]
+}
+SELF_SHA=$(sha1sum "$SELF" | cut -d' ' -f1); READERS_SHA=$(merger_files_sha "${MERGER_READER_FILES[@]}")
 # Hand-over without a gap: a job lasts at most 6 hours and a new one waits in GitHub's runner queue (behind hundreds of
 # proof checks) before it starts, so the next merger is started early (every 20 minutes, no concurrency group) and
 # waits on standby until the running merger ends. A job that finds a merger with more than 75 minutes left, or another
@@ -151,6 +209,9 @@ source "$ROOT/base/tools/merger_order.sh" || exit 1
 source "$ROOT/base/tools/merger_pick.sh" || exit 1
 source "$ROOT/base/tools/merger_batch_dispatch.sh" || exit 1
 source "$ROOT/base/tools/merger_backoff.sh" || exit 1
+# Intake batch (switch .github/merger-intake): reviews read from one GraphQL query per 32 queued pull requests and the
+# dispatcher's own main; a token bucket slows admissions on 429/gitmon. Missing on an older main: nothing changes.
+if [[ -r "$ROOT/base/tools/merger_intake.sh" ]]; then source "$ROOT/base/tools/merger_intake.sh" || exit 1; fi
 source "$ROOT/base/tools/flagged_hold.sh" || exit 1   # flagged statements: proofs held (verdict_one.sh)
 source "$ROOT/base/tools/site_receipt.sh" || exit 1   # site submissions, step 3: yield to earlier site receipts
 ORDER_DIR=""; ORDER_ROWS="$ROOT/review-rows"
@@ -174,10 +235,10 @@ wait_slots() {
 # saved row of a review that never decided. Killed, the worker leaves its row (review-rows/<run>.<attempt>) and writes
 # no verdict marker (done/pr.<n>.<head>); the new version's recovery sweep (merger_turn.py recover) drops the run's
 # provisional done/ marker and queues the row again, and a checkpoint taken meanwhile saves it as queued.
-writer_receipts_recent() {  # $1 now: .github/merger-writer-receipts is "use <expiry>" with expiry > now - 86400
+writer_receipts_recent() {  # $1 now [$2 grace, 86400]: .github/merger-writer-receipts is "use <expiry>" with expiry > now - grace
   local control="$ROOT/base/.github/merger-writer-receipts" mode expiry extra
   [[ -r $control ]] && read -r mode expiry extra < "$control" && [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
-    (( ${1:-$(date -u +%s)} < expiry + 86400 ))
+    (( ${1:-$(date -u +%s)} < expiry + ${2:-86400} ))
 }
 review_vote_schedule() {  # "<every s> <max s>" for tools/review_vote.py from .github/merger-review-vote; every 0 = off
   local control="$ROOT/base/.github/merger-review-vote" mode every max extra
@@ -284,6 +345,88 @@ restart_kill() {  # Optionally give the root processes TERM before KILL too.
   done
   return 1
 }
+# C1e round 2: the backlog pass is started by slow_poll, a background subshell, so its pid ($!) never reached the main
+# loop: the restart's kill never ran, and the new version's slow_poll (BPID empty) could start a second pass that
+# deleted the first one's checkout ($ROOT/backlog). slow_poll now records the pass in BACKLOG_PID_FILE as
+# "<pid> <start token>" (backlog_pass_record); the restart, backlog_due and the shutdown read it (backlog_pass_pid),
+# believing a pid only while a live, non-zombie process with that pid has the same start token (PID reuse guard).
+# backlog_due also refuses while any process runs $ROOT/backlog's backlog_pass.sh: a pass left by a version without the
+# record (the first rollout of this change: the old loop's restart cannot stop its own pass) keeps its checkout.
+BACKLOG_PID_FILE="$ROOT/backlog.pid"
+proc_start_token() {  # $1 pid: the process's start time (clock ticks since boot, /proc/<pid>/stat field 22); fails for
+  local stat state     # a dead or zombie process
+  if [[ -r /proc/$1/stat ]]; then
+    stat=$(cat "/proc/$1/stat" 2>/dev/null) || return 1
+    stat=${stat##*) }; read -r state _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ stat _ <<< "$stat"
+    [[ $state != Z && $stat =~ ^[0-9]+$ ]] || return 1
+    echo "$stat"; return 0
+  fi
+  [[ -d /proc/self ]] && return 1    # /proc present: the pid is gone
+  state=$(ps -o stat= -p "$1" 2>/dev/null) && [[ -n $state && $state != Z* ]] || return 1
+  stat=$(ps -o lstart= -p "$1" 2>/dev/null | tr -s ' ' '_') && [[ -n $stat ]] && echo "$stat"
+}
+backlog_pass_record() {  # $1 pid of a backlog pass just started
+  local token
+  token=$(proc_start_token "$1") || { rm -f "$BACKLOG_PID_FILE"; return 1; }
+  printf '%s %s\n' "$1" "$token" > "$BACKLOG_PID_FILE.new" && mv -f "$BACKLOG_PID_FILE.new" "$BACKLOG_PID_FILE"
+}
+backlog_pass_pid() {  # prints the pid of the recorded backlog pass while it runs; fails when none runs
+  local pid token now
+  read -r pid token _ 2>/dev/null < "$BACKLOG_PID_FILE" || return 1
+  [[ $pid =~ ^[1-9][0-9]*$ && -n $token ]] || return 1
+  now=$(proc_start_token "$pid") && [[ $now == "$token" ]] || return 1
+  echo "$pid"
+}
+# C1e: the graceful stop. A kill between the pass's API merge and its credit.sh loses that credit (the pull request is
+# closed, so no later pass looks at it, verdict.yml skips bot merges, and credit.sh's retry trap is not set yet).
+# backlog_pass_request_stop creates BACKLOG_STOP_FILE: tools/backlog_pass.sh checks it before each pull request and
+# before each merge, and ends there; a merge already started runs on through its comment, label and credit.sh.
+# backlog_pass_stop waits for the pass to end, at most BACKLOG_STOP_WAIT seconds from the request, and kills it only then.
+# The wait is one pull request's worst case from the check before its merge (each gh call is the loop's exported gh:
+# timeout 90; OMA_WRITER_SPACING adds flock -w 2 before a merge try, and its transport kill is never longer than gh's):
+#   gh pr ready                                                        90
+#   5 merge tries of 2 + 90 s, sleeps 3+6+9+12+15                     505
+#   gh pr comment, gh pr edit                                          180
+#   credit.sh (default mode): 3 x (gh 90 + sleep 4), the merge commit
+#     (gh 90), 4 git calls of timeout 20, ledger_entry.py timeout 40,
+#     the OIDC curl -m 30, the site's curl -m 15                       537
+#   total 1312 s; with the local jq/git/python steps, 1320 s (BACKLOG_STOP_WAIT, at most 1350 s:
+#   MERGER_FINAL_DRAIN_AFTER_END, the job's drain margin past END).
+# At the shutdown the request comes at END (after stop_pollers) and the wait ends at END + 1350 + 60 at the latest (the
+# saves keep their time), so the whole worst case fits. A kill can then land between a merge and its credit only when
+# one pull request takes longer than its own worst case above, or by the pass's own `timeout 3000` or a lost job: the
+# same exposure as the base, whose pass ran under the same `timeout 3000`. Accepted (C1e round 6: the credit records of
+# rounds 3-5 each opened a new way for a credit to wait indefinitely; the inbox and credit_retries.py are the base's).
+# While the file exists no new pass starts (backlog_due); a new loop (start or restart in place) removes a stale one.
+# A pass from a version without the file is killed at once.
+BACKLOG_STOP_FILE="$ROOT/backlog.stop"
+BACKLOG_STOP_ASKED=""
+rm -f "$BACKLOG_STOP_FILE"
+backlog_pass_request_stop() {  # ask a running pass to end after its current pull request. Round 7: the file is
+  # created even when no pass runs, so none starts during the restart's drain (the pollers run on: backlog_due).
+  [[ -e $BACKLOG_STOP_FILE && $BACKLOG_STOP_ASKED =~ ^[0-9]+$ ]] || BACKLOG_STOP_ASKED=$(date -u +%s)
+  : > "$BACKLOG_STOP_FILE"
+}
+backlog_pass_stop() {  # $1 why [$2 an epoch the wait never passes (5 s at least)]: stop the recorded backlog pass (and
+  local pid wait=${BACKLOG_STOP_WAIT:-1320} now limit   # every process under it); keep the record if it lives on
+  [[ $wait =~ ^[0-9]{1,4}$ ]] && (( 10#$wait <= 1350 )) || wait=1320
+  if ! pid=$(backlog_pass_pid); then rm -f "$BACKLOG_PID_FILE" "$BACKLOG_STOP_FILE"; BACKLOG_STOP_ASKED=""; return 0; fi
+  if grep -q BACKLOG_STOP_FILE "$ROOT/backlog/base/tools/backlog_pass.sh" 2>/dev/null; then
+    backlog_pass_request_stop
+    now=$(date -u +%s); limit=$(( ${BACKLOG_STOP_ASKED:-$now} + 10#$wait ))
+    if [[ ${2:-} =~ ^[0-9]+$ ]]; then (( $2 >= limit )) || limit=$2; (( limit >= now + 5 )) || limit=$(( now + 5 )); fi
+    restart_log "$1: asking the backlog pass ($pid) to stop after its current pull request (at most $(( limit > now ? limit - now : 0 )) s more)"
+    while backlog_pass_pid > /dev/null && (( $(date -u +%s) < limit )); do sleep 0.5; done
+  fi
+  if pid=$(backlog_pass_pid); then
+    restart_log "$1: stopping the backlog pass ($pid)"
+    restart_kill "$pid"
+    if backlog_pass_pid > /dev/null; then restart_log "$1: the backlog pass ($pid) is still running"; return 1; fi
+  else
+    restart_log "$1: the backlog pass ended"
+  fi
+  rm -f "$BACKLOG_PID_FILE" "$BACKLOG_STOP_FILE"; BACKLOG_STOP_ASKED=""
+}
 restart_drain() {  # $1 (optional): an absolute deadline in place of now + MERGER_RESTART_DRAIN capped at END (the job's last drain)
   local i n=0 r=0 c=0 now deadline pr row title pids=() t
   for i in "${!SPID[@]}"; do [[ -n ${SPID[$i]:-} ]] && kill -0 "${SPID[$i]}" 2>/dev/null && r=$(( r + 1 )); done
@@ -347,13 +490,19 @@ writer_requested() {
   fi
   read -r until < "$cache" && [[ $until =~ ^[1-9][0-9]{9}$ ]] && (( $(date +%s) < until ))
 }
+# PB3: .github/merger-publisher "use <expiry> [width]" on the dispatcher's main (tools/merger_spacing.sh
+# merger_publisher_use). The durable store is then required, and tools/writer_publish.py runs as the sole publisher.
+publisher_requested() {
+  [[ -r "$ROOT/base/tools/merger_spacing.sh" ]] || return 1
+  GITHUB_WORKSPACE="$ROOT" bash -c 'cd "$GITHUB_WORKSPACE" && source base/tools/merger_spacing.sh && merger_publisher_use' _
+}
 # A worker that failed on its own account counts towards its row's retry back-off (tools/merger_turn.py recover):
 # "<count> <epoch>" in review-rows/.fails/<row>. Waiting for the filing order or an older writer, and a group push
 # deferred for everyone, are not the row's failures and do not count.
 note_review_failure() {  # $1 row key, $2 worker log
   local rows=${ORDER_ROWS:-$ROOT/review-rows} f n=0 at
   [[ -e $rows/$1 ]] || return 0
-  if grep -qE ' orderstop=|waiting for an older checked writer|durable group publication not confirmed|writer cooldown' "$2" 2>/dev/null; then
+  if grep -qE ' orderstop=|waiting for an older checked writer|durable group publication not confirmed|writer cooldown|publisher offer deferred|publisher owns main' "$2" 2>/dev/null; then
     return 0
   fi
   # a REST file list decided nothing (verdict_one.sh): the row waits MERGER_REST_WAIT, batch rows too (merger_turn.py)
@@ -394,7 +543,7 @@ configure_durable_writer() {
 # to the branch merger-state, as one commit that replaces the previous one, and read back by the next merger: a
 # hand-over used to drop the whole queue (2,805 items on 28 November). Git, not the API: no budget. Never main.
 state_save() {
-  local D="$ROOT/state_out" G="git -C $ROOT/base" T C F; rm -rf "$D" && mkdir -p "$D" || return 1
+  local D="$ROOT/state_out" G="git -C $ROOT/base" T C F INTAKE_OFF; rm -rf "$D" && mkdir -p "$D" || return 1
   # An unreadable queue or receipt directory must leave the previous checkpoint in place.
   : > "$D/writer-turns.tsv" || return 1
   cp "$ROOT/queue.tsv" "$D/queue.tsv" || return 1
@@ -469,11 +618,23 @@ for line in sys.stdin.buffer:
   if [[ -f "$ROOT/writer-selection.json" ]]; then
     cp "$ROOT/writer-selection.json" "$D/writer-selection.json" || return 1
   else : > "$D/writer-selection.json" || return 1; fi
-  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json; do
-        printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 0
-  C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 0
-  timeout 60 $G push -q --force origin "$C:refs/heads/merger-state" 2>/dev/null && echo "merger: state saved ($(wc -l < "$D/queue.tsv") queued)"
-  LAST_STATE=$(date -u +%s)
+  # Intake (tools/merger_intake.sh): heads whose reviews gave up their record; the file exists only when there are any
+  # (so with the switch off the checkpoint is the same as without it).
+  INTAKE_OFF=()
+  if declare -F intake_off_save >/dev/null; then intake_off_save "$D" || :; fi
+  [[ ! -s "$D/intake-off.tsv" ]] || INTAKE_OFF=(intake-off.tsv)
+  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}"; do
+        printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 1
+  C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 1
+  # Round 8: a failed push is a failed save (it returned 0, so no caller's "could not save" line ever fired). The
+  # checkpoint clock still moves on, so slow_poll retries after 120 s, as before, not every 10 s.
+  if timeout 60 $G push -q --force origin "$C:refs/heads/merger-state" 2>/dev/null; then
+    echo "merger: state saved ($(wc -l < "$D/queue.tsv") queued)"; LAST_STATE=$(date -u +%s)
+  else
+    LAST_STATE=$(date -u +%s)
+    restart_log "merger: could not save the state (push to merger-state failed)" >&2
+    return 1
+  fi
 }
 state_load() {  # a new merger (not a restart in place): what the previous one left, if it is less than 12 hours old
   local G="git -C $ROOT/base" S
@@ -522,6 +683,11 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   done < "$D/flaghold.tsv"
   if [[ -s "$D/writer-decisions.log" ]]; then
     mv "$D/writer-decisions.log" "$ROOT/writer-decisions.log" || return 1
+  fi
+  # intake markers of heads whose reviews gave up their record (state_save; absent from most checkpoints)
+  if grep -Fqx intake-off.tsv <<< "$files" && declare -F intake_off_load >/dev/null; then
+    $G show "$ref:intake-off.tsv" > "$D/intake-off.tsv" && intake_off_load "$D/intake-off.tsv" ||
+      echo "merger: intake markers not restored" >&2
   fi
   if [[ -s "$D/writer-receipt.cursor" ]]; then
     mv "$D/writer-receipt.cursor" "$ROOT/writer-receipt.cursor" || return 1
@@ -777,7 +943,7 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
   load_held_batch_rows
   load_manual_pr_holds
   WRITER_REQUESTED=0
-  if [[ -n ${OMA_WRITER_PG_URL:-} ]] && writer_requested; then WRITER_REQUESTED=1; fi
+  if [[ -n ${OMA_WRITER_PG_URL:-} ]] && { writer_requested || publisher_requested; }; then WRITER_REQUESTED=1; fi
   return "$rc"
 }
 # The dispatcher's refresh: skipped (retried in 5 s) while base.lock is busy, and new slot copies wait meanwhile (from
@@ -813,6 +979,7 @@ dispatcher_refresh() {
   fi
   REFRESH_SKIPPED=0 REFRESH_FAILS=0
   LAST_REFRESH=$(date -u +%s)
+  if declare -F intake_note_main >/dev/null; then intake_note_main "$ROOT" || :; fi
   return 0
 }
 declare -A SYNCED=() SYNCED_AT=() SYNC_RETRY=() SYNC_PIDS=() SYNC_REVS=() SYNC_NEED=()
@@ -1162,7 +1329,8 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     local durable pr_record="$ORDER_ROWS/.pr/$ID.$ATT"
     mkdir -p "$ORDER_ROWS/.pr" && printf '%s\n' "$PR" > "$pr_record.tmp" &&
       mv "$pr_record.tmp" "$pr_record" || return 1
-    if [[ -e "$ROOT/writer-has-claims" || -e "$ROOT/writer-block-main" ]]; then
+    # Under the sole publisher (PB3) there are no writer files: an offered head is always looked up.
+    if [[ -e "$ROOT/writer-has-claims" || -e "$ROOT/writer-block-main" ]] || publisher_requested; then
       durable=$(python3 -I "$B/tools/writer_admission.py" state "$PR" "$SHA") || return 1
     else
       durable=ordinary
@@ -1257,7 +1425,11 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true
 }
 refresh   # LAST_REFRESH stays 0: the first pass refreshes again and sees a new merger_loop.sh at once
-configure_durable_writer || exit 1
+if ! configure_durable_writer; then
+  # Round 7: restarted in place, the state is this job's own (saved before the exec): save it again before the exit.
+  if [[ -n ${MERGER_RESUME:-} ]]; then state_save || echo "merger: state save failed" >&2; fi
+  exit 1
+fi
 if [[ -z ${MERGER_RESUME:-} ]]; then
   state_load || { echo "merger: checkpoint restore failed, leaving saved state intact" >&2; exit 1; }
   rm -f /tmp/oma-last-group-push.ordinary || exit 1
@@ -1332,12 +1504,12 @@ start_durable_writer() {
 }
 request_durable_writer_stop() {
   [[ -n $WRITER_PID || -n $WRITER_CREDIT_PID ]] || return 0
-  WRITER_STOP_DEADLINE=$(( SECONDS + ${MERGER_WRITER_STOP_WAIT:-120} ))
+  WRITER_STOP_DEADLINE=$(( SECONDS + $(writer_stop_wait) ))
   touch "$ROOT/writer-stop" || return 1
   rm -f "$ROOT/writer-publisher-ready"
 }
 wait_durable_writer() {
-  local pid deadline=${WRITER_STOP_DEADLINE:-$(( SECONDS + ${MERGER_WRITER_STOP_WAIT:-120} ))}
+  local pid deadline=${WRITER_STOP_DEADLINE:-$(( SECONDS + $(writer_stop_wait) ))}
   local -a running=()
   while :; do
     running=()
@@ -1357,6 +1529,16 @@ wait_durable_writer() {
     return 1
   fi
   for pid in "${running[@]}"; do wait "$pid" 2>/dev/null || :; done
+}
+# C1e round 2: how long a stop waits for the durable writer / sole publisher before it is killed: at least its longest
+# push kill (writer_publish.turn_kill: MERGER_PUSH_KILL scaled with the turn's width, at most PUSH_KILL_MAX, 300 s; the
+# dedicated writer's merger_push_kill is at most 300 too) plus 60 s to confirm and write its receipt. 120 s (the
+# base) could kill a wide push mid-transport. MERGER_WRITER_STOP_WAIT may only make it longer.
+# (WRITER_PUSH_KILL_MAX and WRITER_STOP_MARGIN are not knobs: tests/test_merger_restart.sh lowers them to reach the kill.)
+writer_stop_wait() {
+  local wait=${MERGER_WRITER_STOP_WAIT:-120} least=$(( ${WRITER_PUSH_KILL_MAX:-300} + ${WRITER_STOP_MARGIN:-60} ))
+  [[ $wait =~ ^[0-9]{1,5}$ ]] || wait=120
+  (( 10#$wait >= least )) && echo "$(( 10#$wait ))" || echo "$least"
 }
 LLID="$$-$(date +%s%N)"; echo "$LLID" > "$ROOT/ledger_loop.id"; bash "$ROOT/base/tools/ledger_post.sh" loop "$LLID" & LLOOP=$!
 SPOOL="$ROOT/spool"; mkdir -p "$SPOOL"; touch watch.txt pending.txt
@@ -1450,7 +1632,9 @@ backlog_due() {
   [[ ! -s queue.tsv ]] || every=3600
   (( NOW - LAST_BACKLOG >= every && NOW - LAST_BACKLOG_COPY >= 60 )) &&
     [[ ! -e "$ROOT/writer-has-claims" && ! -e "$ROOT/writer-block-main" ]] &&
-    { [[ -z "$BPID" ]] || ! kill -0 "$BPID" 2>/dev/null; }
+    { [[ -z "$BPID" ]] || ! kill -0 "$BPID" 2>/dev/null; } && ! backlog_pass_pid > /dev/null &&
+    ! pgrep -f -- "$ROOT/backlog/base/tools/backlog_pass.sh" > /dev/null 2>&1 &&
+    [[ ! -e "$ROOT/backlog.stop" ]]   # (a stop was asked for: backlog_pass_stop)
 }
 backlog_ready() {
   local rem
@@ -1542,8 +1726,11 @@ slow_poll() {
     # throttling): poll while the switch is live or expired less than a day ago (receipts written then are recovered)
     if (( NOW - LAST_WRITER_RECEIPTS >= 120 )) && writer_receipts_recent "$NOW"; then
       LAST_WRITER_RECEIPTS=$NOW
-      if ! timeout -k 3 45 flock -w 5 "$ROOT/writer-receipt.lock" python3 -I "$ROOT/base/tools/group_receipt.py" recover \
-           "$ROOT/base" "$CREDIT_RETRY_FILE" "$ROOT/writer-receipt.cursor" >> "$ROOT/merger_out.txt"; then
+      # C1e round 1: bounded at 90 s (group_receipt.RECOVER_BOUND; 45 before), with the receipts read by one cat-file;
+      # the 2048-deep read past a full 512 window only while the switch is live (in the day after it, the base's reads).
+      RECEIPTS_DEEP=(); writer_receipts_recent "$NOW" 0 && RECEIPTS_DEEP=(deep)
+      if ! timeout -k 3 90 flock -w 5 "$ROOT/writer-receipt.lock" python3 -I "$ROOT/base/tools/group_receipt.py" recover \
+           "$ROOT/base" "$CREDIT_RETRY_FILE" "$ROOT/writer-receipt.cursor" "${RECEIPTS_DEEP[@]}" >> "$ROOT/merger_out.txt"; then
         echo "$(date -u +%H:%M:%S) writer receipts: recovery delayed" >> "$ROOT/merger_out.txt"
       fi
     fi
@@ -1592,9 +1779,14 @@ slow_poll() {
       if ( flock -w 300 7 && rm -rf "$B" && review_disk_fits "$SZ" &&
             mkdir -p "$B" && cp -a "$ROOT/base" "$B/base" ) 7> "$ROOT/base.lock"; then
         LAST_BACKLOG=$NOW
-        ( cd "$B" && LANES=1 BACKLOG_REUSE_BASE=1 BACKLOG_MIN_BUDGET=800 timeout 3000 bash "$B/base/tools/backlog_pass.sh" 2>&1 |
+        # Round 2: the pass is recorded in BACKLOG_PID_FILE for the main loop (a restart's stop_pollers TERMs this
+        # subshell: the TERM waits until the record is written, so no pass is ever started and left unrecorded).
+        BL_TERM=0; trap 'BL_TERM=1' TERM
+        ( trap - TERM; cd "$B" && BACKLOG_STOP_FILE="$BACKLOG_STOP_FILE" LANES=1 BACKLOG_REUSE_BASE=1 BACKLOG_MIN_BUDGET=800 timeout 3000 bash "$B/base/tools/backlog_pass.sh" 2>&1 |
           grep --line-buffered -E "merged|batch|done:|budget" | sed -u 's/^/backlog: /' | tee -a "$ROOT/merger_out.txt" ) &
         BPID=$!
+        backlog_pass_record "$BPID" || echo "$(date -u +%H:%M:%S) backlog: could not record the pass ($BPID)" >> "$ROOT/merger_out.txt"
+        trap - TERM; if (( BL_TERM )); then exit 0; fi
       fi
     fi
     [ $(( NOW - LAST_STATE )) -ge 120 ] && state_save
@@ -1616,7 +1808,7 @@ pending_poll & PNPID=$!
 fast_poll & FPID=$!
 slow_poll & SPPID=$!
 stop_pollers() { kill "$FPID" "$SPPID" "$PNPID" 2>/dev/null; wait "$FPID" "$SPPID" "$PNPID" 2>/dev/null; }
-mapfile -t QL < <(awk 'NF' queue.tsv); QI=0; LAST_MERGE=0; LAST_QSAVE=0
+mapfile -t QL < <(awk 'NF' queue.tsv); QI=0; LAST_MERGE=0; LAST_QSAVE=0; LATE_RESTART=0
 while [ "$(date -u +%s)" -lt "$END" ]; do
   NOW=$(date -u +%s)
   if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${OMA_WRITER_PG_URL:-} ]]; then
@@ -1633,12 +1825,16 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       WRITER_CREDIT_PID=$!
     fi
   fi
-  if (( NOW - LAST_REFRESH >= 120 && NOW >= REFRESH_RETRY_AT )) && dispatcher_refresh; then
+  REFRESH_EVERY=120
+  if declare -F intake_refresh_every >/dev/null; then
+    INTAKE_REFRESH_EVERY=""; intake_refresh_every "$NOW" >/dev/null || :; REFRESH_EVERY=${INTAKE_REFRESH_EVERY:-120}
+  fi
+  if (( NOW - LAST_REFRESH >= REFRESH_EVERY && NOW >= REFRESH_RETRY_AT )) && dispatcher_refresh; then
     TKO=$(cat base/tools/merger_takeover 2>/dev/null | tr -cd '0-9')
     if [ -n "$TKO" ] && [ "$START" -lt "$TKO" ] && [ -n "${GITHUB_RUN_ID:-}" ]; then
       echo "merger: takeover asked on main: handing over to the newer job"; break
     fi
-    if [ "$(sha1sum "$SELF" | cut -d' ' -f1)" != "$SELF_SHA" ] ||
+    if merger_version_changed ||
        [[ ${WRITER_REQUESTED:-0} == 1 && ${OMA_DEDICATED_WRITER_STORE:-} != 1 ]]; then
       echo "merger: new version on main, restarting in place"
       # Checkpoints keep running during the drain. The dispatcher admits no new rows here.
@@ -1650,8 +1846,25 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
         restart_log "restart: could not request durable writer stop"
         continue
       fi
+      backlog_pass_request_stop   # (the pass winds down during the drain; none starts in it)
       restart_drain; stop_pollers
+      # C1e: a running backlog pass sourced the old merger_spacing.sh (it reads the publisher control before each API
+      # merge with that copy): it stops with the old version; the new one starts its own pass later. Round 2: read from
+      # BACKLOG_PID_FILE (slow_poll, which started it, is a subshell: its BPID never reached this loop). A pass still
+      # alive after the kill keeps its record, so the new version starts no second pass over its checkout.
+      # Round 7: the checkpoints stopped with the pollers: save before the wait, so a late restart that runs out of
+      # time (or a new version that cannot read the writer ownership) keeps the state. The wait has the shutdown's
+      # end-of-job cap (END + MERGER_FINAL_DRAIN_AFTER_END + 60, 5 s at least).
+      state_save || restart_log "restart: could not save the state before the backlog pass's stop"
+      backlog_pass_stop "restart" $(( END + ${MERGER_FINAL_DRAIN_AFTER_END:-1350} + 60 )) || :
       wait_durable_writer || exit 1
+      # Round 8: past END the new version would not finish its start-up and the final saves within the job's 1800 s
+      # after END (the waits above can take until END + 1410): shut down here instead. Pollers, writer and backlog pass
+      # are already stopped (LATE_RESTART skips that part of the shutdown); the final drain and the saves still run.
+      if (( $(date -u +%s) >= END )); then
+        restart_log "restart: the wait ended past END; shutting down instead of the exec"
+        LATE_RESTART=1; break
+      fi
       export MERGER_RESUME=1 MERGER_START=$START MERGER_END=$END MERGER_BPID="" MERGER_LAST_BACKLOG=$NOW MERGER_INITIAL_BACK=$INITIAL_BACK
       restart_log "restart: exec new version"
       exec bash "$SELF"
@@ -1707,6 +1920,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     if declare -F github_failfast_update >/dev/null; then github_failfast_update "$NOW"; fi
     trim_git_reads
   fi
+  if declare -F intake_batch >/dev/null; then intake_batch "$NOW" || :; fi
   NEW_CHECKOUT=0
   for (( i=1; i<=HIGH_SLOT; i++ )); do
     if [ -n "${SPID[$i]:-}" ] && kill -0 "${SPID[$i]}" 2>/dev/null; then continue; fi
@@ -1723,6 +1937,9 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     # preparation come before its 1200 s limit starts), so every worker ends before the final drain's deadline
     [[ -z ${END:-} ]] || (( $(date -u +%s) < END - ${MERGER_ADMIT_STOP_BEFORE_END:-180} )) || continue
     ready_review_slot "$i" || continue
+    # intake reads limited lately: fewer admissions a minute (tools/merger_intake.sh, while its switch is on); the
+    # token is taken only once the review starts (intake_bucket_take, below)
+    if declare -F intake_bucket_admits >/dev/null && ! intake_bucket_admits "$NOW"; then continue; fi
     PICKED_HEAD=""; PICKED_SETTLED=0
     if [[ "$OMA_ORDER_MODE" = use ]] || (( COALESCE_REVIEWS || ${#HELD_BATCH_ROWS[@]} || ${#DURABLE_WRITER_HEADS[@]} )); then pick_merger_row || continue; fi
     ROW=${QL[$QI]}
@@ -1783,6 +2000,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     if [[ -n "$PICKED_HEAD" ]]; then SLOT_HEADS[$i]=$PICKED_HEAD; fi
     REVIEW_DISPATCHED_AT=${EPOCHSECONDS:-$(date +%s)}
     ordered_verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" "$REVIEW_DISPATCHED_AT" & SPID[$i]=$!
+    if declare -F intake_bucket_take >/dev/null; then intake_bucket_take; fi
     exec {ORDER_FD}>&-
     RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
@@ -1797,9 +2015,12 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
   if [ $(( NOW - LAST_QSAVE )) -ge 30 ]; then LAST_QSAVE=$NOW; printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > queue.tmp && mv queue.tmp queue.tsv; fi
   sleep 1
 done
-stop_pollers
-request_durable_writer_stop || restart_log "merger: could not request durable writer stop"
-wait_durable_writer || exit 1
+if (( ! LATE_RESTART )); then   # (a restart that ran past END did this already: see the restart block)
+  stop_pollers
+  backlog_pass_request_stop   # (the pass winds down during the writer's stop and the drain)
+  request_durable_writer_stop || restart_log "merger: could not request durable writer stop"
+  wait_durable_writer || exit 1
+fi
 # 13 Dec: an unbounded wait_slots here waited 20 minutes for one worker wedged since 11:28Z (its timeout had no -k)
 # until Actions cancelled the job: no final state save, the standby took over 41 minutes after the last merge. The job
 # has 1,800 s past END (timeout-minutes 355 vs MERGER_SECONDS 19500, was 20100: 13 Dec) and a worker at most 1,230 s
@@ -1808,7 +2029,12 @@ wait_durable_writer || exit 1
 # a job start read from the shell's age assumes 420 s of checkout before it),
 # as before, then stop what is left together; its rows stay queued (the next run's recovery sweep). Saves come after.
 final_drain $(( END + ${MERGER_FINAL_DRAIN_AFTER_END:-1350} ))
-printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > queue.tsv; state_save
+# Round 2: the backlog pass ran on through the drain; it ends here, before the saves (the job's end used to cut it).
+# Asked to stop since the pollers stopped (END): the wait gives it one pull request's worst case (BACKLOG_STOP_WAIT,
+# 1320 s from the request) and ends 60 s past the drain's deadline at the latest (5 s at least), so the saves keep
+# their time; a pass still running then is killed (a base-equivalent exposure, see the graceful stop above).
+backlog_pass_stop "final drain" $(( END + ${MERGER_FINAL_DRAIN_AFTER_END:-1350} + 60 )) || :
+printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > queue.tsv; state_save || restart_log "merger: could not save the state at the shutdown"
 echo stop > "$ROOT/ledger_loop.id"; kill "$LLOOP" 2>/dev/null; timeout -k 5 120 bash "$ROOT/base/tools/ledger_post.sh" once   # last lines
 wait "$LLOOP" 2>/dev/null
 echo "merger: time is up; the next scheduled run takes over"

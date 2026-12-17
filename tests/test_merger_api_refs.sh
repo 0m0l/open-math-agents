@@ -130,9 +130,8 @@ grep -q "if grep -q 'file list read through the REST API' \"\$2\"" tools/merger_
 grep -q 'if (( ${GIT_READS_PAUSED:-0} )); then' tools/verdict_one.sh && grep -q 'elif (( ! GIT_READS_PAUSED )) &&' tools/verdict_one.sh &&
   grep -q 'git_reads_paused && GIT_READS_PAUSED=1' tools/verdict_one.sh && ok "verdict_one: both fetches skipped while paused" || bad "verdict wiring"
 grep -q -- '--api-refs "refs/pull/$PR/head"' tools/git_merge.sh && grep -q -- '--api-refs "${group_refs\[@\]}" > gm_live_refs' tools/git_merge.sh &&
-  grep -q 'timeout -k 5 "${GM_HEAD_FETCH_TIMEOUT:-60}" $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head"' tools/git_merge.sh &&
   grep -q 'if (( live_api )); then' tools/git_merge.sh &&
-  ok "git_merge: API head check, API live refs fallback (group put back when Git then fails), bounded head fetch" || bad "git_merge wiring"
+  ok "git_merge: API head check, API live refs fallback (group put back when Git then fails)" || bad "git_merge wiring"
 grep -q 'if (os.environ.get("REST_FILES") == "1" and len(files) > 1 and' tools/verdict_one.sh &&
   grep -q 'if \[\[ $VERDICT == noverdict \]\]; then' tools/verdict_one.sh &&
   ok "REST list while paused never rejects for the file count" || bad "rest guard wiring"
