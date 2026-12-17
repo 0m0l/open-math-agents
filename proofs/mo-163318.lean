@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_163318
-import Mathlib
-
 namespace OMA.MO163318
 
 open OMA.S_mo_163318
 
-open OMA.S_mo_163318
 
 theorem main' : 
     ∀ (G : Type) [Group G] [Infinite G],
@@ -23,5 +20,5 @@ theorem main' :
 
 end OMA.MO163318
 
-theorem OMA.solution : type_of% @OMA.S_mo_163318.main := by
-  exact OMA.MO163318.main'
+theorem OMA.solution : type_of% @OMA.S_mo_163318.main :=
+  OMA.MO163318.main'
