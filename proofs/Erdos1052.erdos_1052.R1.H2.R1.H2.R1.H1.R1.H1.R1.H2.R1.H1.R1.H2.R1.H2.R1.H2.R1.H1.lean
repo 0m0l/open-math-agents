@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 /-!
 The finite reciprocal-sum argument and core were proposed in desk note 374256
@@ -7,7 +11,7 @@ with the weaker binary-exponent lower bound 48. All 217 nodes are discharged
 by kernel reduction, and every rejected candidate has an explicit proper divisor.
 -/
 
-/- The finite-core abundance estimate behind @Katsurado's proposed reciprocal
+/- The finite-core abundance estimate behind 's proposed reciprocal
 bound for the ten-factor family, PR #90229 and desk note 374256. -/
 
 namespace OMA.ThinTailPressure
@@ -574,7 +578,7 @@ namespace OMA.ThinNodeOriginalBalance
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 hiding H1 H2 main
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C7
 
-/-- The odd prime-factor balance from @LordMike, open-math-agents PR #50696,
+/-- The odd prime-factor balance from , open-math-agents PR #50696,
 restated here for the separate #90229 parent chain. -/
 theorem odd_balance {n : ℕ} (hu : Erdos1052.IsUnitaryPerfect n) (h2 : 2 ∣ n)
     (S : Finset ℕ) (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n) :
@@ -882,7 +886,6 @@ theorem strict {a b d T t : ℕ} (hb : 0 < b) (hd : 3 ≤ d) (hT : 1 < T) :
 end OMA.ThinTreeStrict
 
 /- Least ordinary prime after a finite known set. The unique-supplier
-accounting follows the argument of @LordMike in PR #66314. Here it applies
 to an arbitrary known set and to every odd prime factor of the new successor. -/
 
 namespace OMA.ThinTreeLeast
@@ -1157,40 +1160,30 @@ variable (mark : List ℕ → Prop)
     mark E → ∃ p∈candidates (pool (core E)) (E.headD 41347) T, p.Prime ∧ mark (p::E))
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node216 : ¬ mark [262111] := by
   apply branch (children := []) (exc := [(456703,13),(507775,5)]) (hnext [262111] 523447 19 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node215 : ¬ mark [524287,155383] := by
   apply branch (children := []) (exc := []) (hnext [524287,155383] 686331 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node214 : ¬ mark [524287,262111,155383] := by
   apply branch (children := []) (exc := []) (hnext [524287,262111,155383] 929788 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node213 : ¬ mark [1048573,524287,524221,262111,155383] := by
   apply branch (children := []) (exc := [(1243063,89)]) (hnext [1048573,524287,524221,262111,155383] 1266800 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node212 : ¬ mark [524287,524221,262111,155383] := by
   apply branch (children := [1048573]) (exc := [(1048441,17)]) (hnext [524287,524221,262111,155383] 1130254 21 (by decide +kernel))
   · decide +kernel
@@ -1200,8 +1193,6 @@ private theorem node212 : ¬ mark [524287,524221,262111,155383] := by
     exact node213 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node211 : ¬ mark [524221,262111,155383] := by
   apply branch (children := [524287]) (exc := []) (hnext [524221,262111,155383] 743848 21 (by decide +kernel))
   · decide +kernel
@@ -1211,8 +1202,6 @@ private theorem node211 : ¬ mark [524221,262111,155383] := by
     exact node212 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node210 : ¬ mark [262111,155383] := by
   apply branch (children := [524221,524287]) (exc := [(456703,13),(507775,5),(310765,5)]) (hnext [262111,155383] 631789 21 (by decide +kernel))
   · decide +kernel
@@ -1223,8 +1212,6 @@ private theorem node210 : ¬ mark [262111,155383] := by
     · exact node214 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node209 : ¬ mark [155383] := by
   apply branch (children := [262111,524287]) (exc := [(456703,13),(507775,5),(310765,5)]) (hnext [155383] 524287 21 (by decide +kernel))
   · decide +kernel
@@ -1235,24 +1222,18 @@ private theorem node209 : ¬ mark [155383] := by
     · exact node215 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node208 : ¬ mark [524287,131071] := by
   apply branch (children := []) (exc := [(621535,5)]) (hnext [524287,131071] 897094 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node207 : ¬ mark [1048573,524287,262111,131071] := by
   apply branch (children := []) (exc := []) (hnext [1048573,524287,262111,131071] 1394091 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node206 : ¬ mark [524287,262111,131071] := by
   apply branch (children := [1048573]) (exc := [(621535,5),(1048567,13)]) (hnext [524287,262111,131071] 1255044 21 (by decide +kernel))
   · decide +kernel
@@ -1262,16 +1243,12 @@ private theorem node206 : ¬ mark [524287,262111,131071] := by
     exact node207 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node205 : ¬ mark [1769281,1048573,524287,524221,262111,131071] := by
   apply branch (children := []) (exc := []) (hnext [1769281,1048573,524287,524221,262111,131071] 1769282 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node204 : ¬ mark [1048573,524287,524221,262111,131071] := by
   apply branch (children := [1769281]) (exc := []) (hnext [1048573,524287,524221,262111,131071] 1790995 21 (by decide +kernel))
   · decide +kernel
@@ -1281,8 +1258,6 @@ private theorem node204 : ¬ mark [1048573,524287,524221,262111,131071] := by
     exact node205 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node203 : ¬ mark [524287,524221,262111,131071] := by
   apply branch (children := [1048573]) (exc := [(621535,5),(1048567,13),(1048441,17)]) (hnext [524287,524221,262111,131071] 1567838 21 (by decide +kernel))
   · decide +kernel
@@ -1292,8 +1267,6 @@ private theorem node203 : ¬ mark [524287,524221,262111,131071] := by
     exact node204 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node202 : ¬ mark [524221,262111,131071] := by
   apply branch (children := [524287]) (exc := [(621535,5)]) (hnext [524221,262111,131071] 1045896 21 (by decide +kernel))
   · decide +kernel
@@ -1303,8 +1276,6 @@ private theorem node202 : ¬ mark [524221,262111,131071] := by
     exact node203 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node201 : ¬ mark [262111,131071] := by
   apply branch (children := [524221,524287]) (exc := [(456703,13),(507775,5),(621535,5),(262141,11)]) (hnext [262111,131071] 871935 21 (by decide +kernel))
   · decide +kernel
@@ -1315,24 +1286,18 @@ private theorem node201 : ¬ mark [262111,131071] := by
     · exact node206 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node200 : ¬ mark [1048447,155383,131071] := by
   apply branch (children := []) (exc := [(1048567,13),(1243063,89)]) (hnext [1048447,155383,131071] 1266708 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node199 : ¬ mark [1769281,1048573,524287,155383,131071] := by
   apply branch (children := []) (exc := []) (hnext [1769281,1048573,524287,155383,131071] 1844315 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node198 : ¬ mark [1048573,524287,155383,131071] := by
   apply branch (children := [1769281]) (exc := [(1826815,5),(1243063,89)]) (hnext [1048573,524287,155383,131071] 2004254 21 (by decide +kernel))
   · decide +kernel
@@ -1342,32 +1307,24 @@ private theorem node198 : ¬ mark [1048573,524287,155383,131071] := by
     exact node199 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node197 : ¬ mark [1769281,1048447,524287,155383,131071] := by
   apply branch (children := []) (exc := []) (hnext [1769281,1048447,524287,155383,131071] 1844354 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node196 : ¬ mark [2096893,1048573,1048447,524287,155383,131071] := by
   apply branch (children := []) (exc := [(2097151,7),(2097145,5)]) (hnext [2096893,1048573,1048447,524287,155383,131071] 2177755 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node195 : ¬ mark [2096893,2031103,1048573,1048447,524287,155383,131071] := by
   apply branch (children := []) (exc := [(2097151,7),(2097145,5)]) (hnext [2096893,2031103,1048573,1048447,524287,155383,131071] 2391428 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node194 : ¬ mark [2031103,1048573,1048447,524287,155383,131071] := by
   apply branch (children := [2096893]) (exc := [(2097151,7),(2097145,5)]) (hnext [2031103,1048573,1048447,524287,155383,131071] 2183877 23 (by decide +kernel))
   · decide +kernel
@@ -1377,16 +1334,12 @@ private theorem node194 : ¬ mark [2031103,1048573,1048447,524287,155383,131071]
     exact node195 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node193 : ¬ mark [2096893,1769281,1048573,1048447,524287,155383,131071] := by
   apply branch (children := []) (exc := [(2097151,7),(2097145,5)]) (hnext [2096893,1769281,1048573,1048447,524287,155383,131071] 2097151 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node192 : ¬ mark [1769281,1048573,1048447,524287,155383,131071] := by
   apply branch (children := [2096893]) (exc := [(2097151,7),(2097145,5)]) (hnext [1769281,1048573,1048447,524287,155383,131071] 2097151 23 (by decide +kernel))
   · decide +kernel
@@ -1396,8 +1349,6 @@ private theorem node192 : ¬ mark [1769281,1048573,1048447,524287,155383,131071]
     exact node193 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node191 : ¬ mark [1048573,1048447,524287,155383,131071] := by
   apply branch (children := [1769281,2031103,2096893]) (exc := [(2097151,7),(1826815,5),(1243063,89),(2097145,5)]) (hnext [1048573,1048447,524287,155383,131071] 2097151 23 (by decide +kernel))
   · decide +kernel
@@ -1409,8 +1360,6 @@ private theorem node191 : ¬ mark [1048573,1048447,524287,155383,131071] := by
     · exact node196 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node190 : ¬ mark [1048447,524287,155383,131071] := by
   apply branch (children := [1048573,1769281]) (exc := [(1826815,5),(1048567,13),(1243063,89)]) (hnext [1048447,524287,155383,131071] 2004293 21 (by decide +kernel))
   · decide +kernel
@@ -1421,8 +1370,6 @@ private theorem node190 : ¬ mark [1048447,524287,155383,131071] := by
     · exact node197 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node189 : ¬ mark [524287,155383,131071] := by
   apply branch (children := [1048447,1048573]) (exc := [(1048567,13),(1243063,89)]) (hnext [524287,155383,131071] 1728874 21 (by decide +kernel))
   · decide +kernel
@@ -1433,40 +1380,30 @@ private theorem node189 : ¬ mark [524287,155383,131071] := by
     · exact node198 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node188 : ¬ mark [1769281,262111,155383,131071] := by
   apply branch (children := []) (exc := []) (hnext [1769281,262111,155383,131071] 1790538 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node187 : ¬ mark [2031103,524287,262111,155383,131071] := by
   apply branch (children := []) (exc := [(2097151,7),(2096887,13)]) (hnext [2031103,524287,262111,155383,131071] 3345298 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node186 : ¬ mark [1769281,524287,262111,155383,131071] := by
   apply branch (children := []) (exc := [(2097151,7),(2096887,13)]) (hnext [1769281,524287,262111,155383,131071] 2845544 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node185 : ¬ mark [4194271,2031103,1048573,524287,262111,155383,131071] := by
   apply branch (children := []) (exc := [(4972255,5)]) (hnext [4194271,2031103,1048573,524287,262111,155383,131071] 5010370 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node184 : ¬ mark [2031103,1048573,524287,262111,155383,131071] := by
   apply branch (children := [4194271]) (exc := [(2097151,7),(2096887,13),(2097145,5),(4062205,5)]) (hnext [2031103,1048573,524287,262111,155383,131071] 4556756 23 (by decide +kernel))
   · decide +kernel
@@ -1476,16 +1413,12 @@ private theorem node184 : ¬ mark [2031103,1048573,524287,262111,155383,131071] 
     exact node185 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node183 : ¬ mark [1769281,1048573,524287,262111,155383,131071] := by
   apply branch (children := []) (exc := [(2097151,7),(2096887,13),(2097145,5),(3538561,13)]) (hnext [1769281,1048573,524287,262111,155383,131071] 3905343 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node182 : ¬ mark [1048573,524287,262111,155383,131071] := by
   apply branch (children := [1769281,2031103]) (exc := [(2097151,7),(1826815,5),(1243063,89),(2096887,13),(2097145,5)]) (hnext [1048573,524287,262111,155383,131071] 3839025 23 (by decide +kernel))
   · decide +kernel
@@ -1496,8 +1429,6 @@ private theorem node182 : ¬ mark [1048573,524287,262111,155383,131071] := by
     · exact node184 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node181 : ¬ mark [524287,262111,155383,131071] := by
   apply branch (children := [1048573,1769281,2031103]) (exc := [(2097151,7),(1826815,5),(1048567,13),(1243063,89),(2096887,13)]) (hnext [524287,262111,155383,131071] 2941562 23 (by decide +kernel))
   · decide +kernel
@@ -1509,40 +1440,30 @@ private theorem node181 : ¬ mark [524287,262111,155383,131071] := by
     · exact node187 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node180 : ¬ mark [2031103,524221,262111,155383,131071] := by
   apply branch (children := []) (exc := [(2097151,7)]) (hnext [2031103,524221,262111,155383,131071] 2787935 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node179 : ¬ mark [1769281,524221,262111,155383,131071] := by
   apply branch (children := []) (exc := [(2097151,7)]) (hnext [1769281,524221,262111,155383,131071] 2276591 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node178 : ¬ mark [4194271,524287,524221,262111,155383,131071] := by
   apply branch (children := []) (exc := [(4972255,5),(4194295,5)]) (hnext [4194271,524287,524221,262111,155383,131071] 6206480 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node177 : ¬ mark [4194271,2031103,524287,524221,262111,155383,131071] := by
   apply branch (children := []) (exc := [(7307263,17),(4972255,5),(4194295,5)]) (hnext [4194271,2031103,524287,524221,262111,155383,131071] 8326851 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node176 : ¬ mark [2031103,524287,524221,262111,155383,131071] := by
   apply branch (children := [4194271]) (exc := [(2097151,7),(4972255,5),(4193767,41),(4194295,5),(4062205,5)]) (hnext [2031103,524287,524221,262111,155383,131071] 7144809 23 (by decide +kernel))
   · decide +kernel
@@ -1552,16 +1473,12 @@ private theorem node176 : ¬ mark [2031103,524287,524221,262111,155383,131071] :
     exact node177 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node175 : ¬ mark [4194271,1769281,524287,524221,262111,155383,131071] := by
   apply branch (children := []) (exc := [(4972255,5),(4194295,5)]) (hnext [4194271,1769281,524287,524221,262111,155383,131071] 7308535 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node174 : ¬ mark [1769281,524287,524221,262111,155383,131071] := by
   apply branch (children := [4194271]) (exc := [(2097151,7),(4972255,5),(4193767,41),(4194295,5),(3538561,13)]) (hnext [1769281,524287,524221,262111,155383,131071] 6224003 23 (by decide +kernel))
   · decide +kernel
@@ -1571,24 +1488,18 @@ private theorem node174 : ¬ mark [1769281,524287,524221,262111,155383,131071] :
     exact node175 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node173 : ¬ mark [7077127,1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := []) (exc := [(8388607,47),(8388583,7)]) (hnext [7077127,1048573,524287,524221,262111,155383,131071] 8388607 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node172 : ¬ mark [7077127,4194271,1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := []) (exc := [(8388607,47),(8388583,7),(8388541,7)]) (hnext [7077127,4194271,1048573,524287,524221,262111,155383,131071] 9285852 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node171 : ¬ mark [4194271,1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := [7077127]) (exc := [(8388607,47),(7307263,17),(8124415,5),(4972255,5),(8388583,7),(8388541,7)]) (hnext [4194271,1048573,524287,524221,262111,155383,131071] 9850541 25 (by decide +kernel))
   · decide +kernel
@@ -1598,16 +1509,12 @@ private theorem node171 : ¬ mark [4194271,1048573,524287,524221,262111,155383,1
     exact node172 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node170 : ¬ mark [16248823,4194271,2031103,1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := []) (exc := [(16775071,1447)]) (hnext [16248823,4194271,2031103,1048573,524287,524221,262111,155383,131071] 18063537 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node169 : ¬ mark [4194271,2031103,1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := [16248823]) (exc := [(8388607,47),(7307263,17),(4972255,5),(8388583,7),(8388541,7)]) (hnext [4194271,2031103,1048573,524287,524221,262111,155383,131071] 16532009 25 (by decide +kernel))
   · decide +kernel
@@ -1617,8 +1524,6 @@ private theorem node169 : ¬ mark [4194271,2031103,1048573,524287,524221,262111,
     exact node170 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node168 : ¬ mark [2031103,1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := [4194271]) (exc := [(2097151,7),(8388607,47),(7307263,17),(4972255,5),(4193767,41),(2097145,5),(8388583,7),(4062205,5)]) (hnext [2031103,1048573,524287,524221,262111,155383,131071] 12444457 25 (by decide +kernel))
   · decide +kernel
@@ -1628,16 +1533,12 @@ private theorem node168 : ¬ mark [2031103,1048573,524287,524221,262111,155383,1
     exact node169 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node167 : ¬ mark [14154247,4194271,1769281,1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := []) (exc := [(16775071,1447)]) (hnext [14154247,4194271,1769281,1048573,524287,524221,262111,155383,131071] 17171611 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node166 : ¬ mark [4194271,1769281,1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := [14154247]) (exc := [(8388607,47),(4972255,5),(8388583,7),(8388541,7)]) (hnext [4194271,1769281,1048573,524287,524221,262111,155383,131071] 15313780 25 (by decide +kernel))
   · decide +kernel
@@ -1647,8 +1548,6 @@ private theorem node166 : ¬ mark [4194271,1769281,1048573,524287,524221,262111,
     exact node167 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node165 : ¬ mark [1769281,1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := [4194271]) (exc := [(2097151,7),(8388607,47),(4972255,5),(4193767,41),(2097145,5),(8388583,7),(3538561,13)]) (hnext [1769281,1048573,524287,524221,262111,155383,131071] 11217971 25 (by decide +kernel))
   · decide +kernel
@@ -1658,8 +1557,6 @@ private theorem node165 : ¬ mark [1769281,1048573,524287,524221,262111,155383,1
     exact node166 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node164 : ¬ mark [1048573,524287,524221,262111,155383,131071] := by
   apply branch (children := [1769281,2031103,4194271,7077127]) (exc := [(2097151,7),(8388607,47),(1826815,5),(7307263,17),(8124415,5),(1243063,89),(4972255,5),(4193767,41),(2097145,5),(8388583,7)]) (hnext [1048573,524287,524221,262111,155383,131071] 8388607 25 (by decide +kernel))
   · decide +kernel
@@ -1672,8 +1569,6 @@ private theorem node164 : ¬ mark [1048573,524287,524221,262111,155383,131071] :
     · exact node173 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node163 : ¬ mark [524287,524221,262111,155383,131071] := by
   apply branch (children := [1048573,1769281,2031103,4194271]) (exc := [(2097151,7),(1826815,5),(1048567,13),(1243063,89),(4972255,5),(1048441,17),(4193767,41),(4194295,5)]) (hnext [524287,524221,262111,155383,131071] 5525160 23 (by decide +kernel))
   · decide +kernel
@@ -1686,8 +1581,6 @@ private theorem node163 : ¬ mark [524287,524221,262111,155383,131071] := by
     · exact node178 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node162 : ¬ mark [524221,262111,155383,131071] := by
   apply branch (children := [524287,1769281,2031103]) (exc := [(2097151,7),(1826815,5),(1048567,13),(1243063,89),(1048441,17)]) (hnext [524221,262111,155383,131071] 2451446 23 (by decide +kernel))
   · decide +kernel
@@ -1699,8 +1592,6 @@ private theorem node162 : ¬ mark [524221,262111,155383,131071] := by
     · exact node180 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node161 : ¬ mark [262111,155383,131071] := by
   apply branch (children := [524221,524287,1769281]) (exc := [(456703,13),(1826815,5),(507775,5),(262141,11),(1048567,13),(310765,5),(1243063,89)]) (hnext [262111,155383,131071] 1986836 21 (by decide +kernel))
   · decide +kernel
@@ -1712,8 +1603,6 @@ private theorem node161 : ¬ mark [262111,155383,131071] := by
     · exact node188 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node160 : ¬ mark [155383,131071] := by
   apply branch (children := [262111,524287,1048447]) (exc := [(456703,13),(507775,5),(262141,11),(1048567,13),(310765,5)]) (hnext [155383,131071] 1130166 21 (by decide +kernel))
   · decide +kernel
@@ -1725,8 +1614,6 @@ private theorem node160 : ¬ mark [155383,131071] := by
     · exact node200 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node159 : ¬ mark [131071] := by
   apply branch (children := [155383,262111,524287]) (exc := [(456703,13),(507775,5),(621535,5),(262141,11)]) (hnext [131071] 654286 21 (by decide +kernel))
   · decide +kernel
@@ -1738,24 +1625,18 @@ private theorem node159 : ¬ mark [131071] := by
     · exact node208 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node158 : ¬ mark [524287,126943] := by
   apply branch (children := []) (exc := [(621535,5)]) (hnext [524287,126943] 761705 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node157 : ¬ mark [1048573,524287,262111,126943] := by
   apply branch (children := []) (exc := []) (hnext [1048573,524287,262111,126943] 1196221 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node156 : ¬ mark [524287,262111,126943] := by
   apply branch (children := [1048573]) (exc := [(621535,5),(1015543,211)]) (hnext [524287,262111,126943] 1073730 21 (by decide +kernel))
   · decide +kernel
@@ -1765,16 +1646,12 @@ private theorem node156 : ¬ mark [524287,262111,126943] := by
     exact node157 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node155 : ¬ mark [1048573,524287,524221,262111,126943] := by
   apply branch (children := []) (exc := []) (hnext [1048573,524287,524221,262111,126943] 1549885 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node154 : ¬ mark [524287,524221,262111,126943] := by
   apply branch (children := [1048573]) (exc := [(621535,5),(1015543,211),(1048441,17)]) (hnext [524287,524221,262111,126943] 1350301 21 (by decide +kernel))
   · decide +kernel
@@ -1784,8 +1661,6 @@ private theorem node154 : ¬ mark [524287,524221,262111,126943] := by
     exact node155 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node153 : ¬ mark [524221,262111,126943] := by
   apply branch (children := [524287]) (exc := [(621535,5)]) (hnext [524221,262111,126943] 859007 21 (by decide +kernel))
   · decide +kernel
@@ -1795,8 +1670,6 @@ private theorem node153 : ¬ mark [524221,262111,126943] := by
     exact node154 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node152 : ¬ mark [262111,126943] := by
   apply branch (children := [524221,524287]) (exc := [(456703,13),(621535,5)]) (hnext [262111,126943] 712972 21 (by decide +kernel))
   · decide +kernel
@@ -1807,24 +1680,18 @@ private theorem node152 : ¬ mark [262111,126943] := by
     · exact node156 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node151 : ¬ mark [1048573,524287,155383,126943] := by
   apply branch (children := []) (exc := [(1243063,89)]) (hnext [1048573,524287,155383,126943] 1742412 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node150 : ¬ mark [1048573,1048447,524287,155383,126943] := by
   apply branch (children := []) (exc := [(1826815,5),(1243063,89)]) (hnext [1048573,1048447,524287,155383,126943] 2089696 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node149 : ¬ mark [1048447,524287,155383,126943] := by
   apply branch (children := [1048573]) (exc := [(1243063,89)]) (hnext [1048447,524287,155383,126943] 1742447 21 (by decide +kernel))
   · decide +kernel
@@ -1834,8 +1701,6 @@ private theorem node149 : ¬ mark [1048447,524287,155383,126943] := by
     exact node150 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node148 : ¬ mark [524287,155383,126943] := by
   apply branch (children := [1048447,1048573]) (exc := [(1015543,211),(1243063,89)]) (hnext [524287,155383,126943] 1494135 21 (by decide +kernel))
   · decide +kernel
@@ -1846,16 +1711,12 @@ private theorem node148 : ¬ mark [524287,155383,126943] := by
     · exact node151 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node147 : ¬ mark [1048573,524287,262111,155383,126943] := by
   apply branch (children := []) (exc := [(2097151,7),(1826815,5),(1243063,89),(2096887,13),(2097145,5)]) (hnext [1048573,524287,262111,155383,126943] 3475000 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node146 : ¬ mark [524287,262111,155383,126943] := by
   apply branch (children := [1048573]) (exc := [(2097151,7),(1826815,5),(1015543,211),(1243063,89),(2096887,13)]) (hnext [524287,262111,155383,126943] 2610033 23 (by decide +kernel))
   · decide +kernel
@@ -1865,16 +1726,12 @@ private theorem node146 : ¬ mark [524287,262111,155383,126943] := by
     exact node147 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node145 : ¬ mark [1048573,524287,524221,262111,155383,126943] := by
   apply branch (children := []) (exc := [(2097151,7),(8388607,47),(1826815,5),(7307263,17),(4062175,5),(1243063,89),(4972255,5),(4193767,41),(2097145,5),(8388583,7)]) (hnext [1048573,524287,524221,262111,155383,126943] 8388607 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node144 : ¬ mark [524287,524221,262111,155383,126943] := by
   apply branch (children := [1048573]) (exc := [(2097151,7),(1826815,5),(1015543,211),(4062175,5),(1243063,89),(4972255,5),(1048441,17),(4193767,41),(4194295,5)]) (hnext [524287,524221,262111,155383,126943] 5198081 23 (by decide +kernel))
   · decide +kernel
@@ -1884,8 +1741,6 @@ private theorem node144 : ¬ mark [524287,524221,262111,155383,126943] := by
     exact node145 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node143 : ¬ mark [524221,262111,155383,126943] := by
   apply branch (children := [524287]) (exc := [(2097151,7),(1826815,5),(1015543,211),(1243063,89),(1048441,17)]) (hnext [524221,262111,155383,126943] 2097151 23 (by decide +kernel))
   · decide +kernel
@@ -1895,8 +1750,6 @@ private theorem node143 : ¬ mark [524221,262111,155383,126943] := by
     exact node144 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node142 : ¬ mark [262111,155383,126943] := by
   apply branch (children := [524221,524287]) (exc := [(456703,13),(1015543,211),(310765,5),(1243063,89)]) (hnext [262111,155383,126943] 1671880 21 (by decide +kernel))
   · decide +kernel
@@ -1907,8 +1760,6 @@ private theorem node142 : ¬ mark [262111,155383,126943] := by
     · exact node146 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node141 : ¬ mark [155383,126943] := by
   apply branch (children := [262111,524287]) (exc := [(456703,13),(253885,5),(310765,5)]) (hnext [155383,126943] 930215 21 (by decide +kernel))
   · decide +kernel
@@ -1919,40 +1770,30 @@ private theorem node141 : ¬ mark [155383,126943] := by
     · exact node148 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node140 : ¬ mark [1048447,131071,126943] := by
   apply branch (children := []) (exc := [(1048567,13)]) (hnext [1048447,131071,126943] 1549747 21 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node139 : ¬ mark [1048573,524287,131071,126943] := by
   apply branch (children := []) (exc := [(2097151,7),(1826815,5),(2097145,5)]) (hnext [1048573,524287,131071,126943] 2182168 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node138 : ¬ mark [2096893,1048447,524287,131071,126943] := by
   apply branch (children := []) (exc := [(2097151,7)]) (hnext [2096893,1048447,524287,131071,126943] 2389433 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node137 : ¬ mark [2096893,1048573,1048447,524287,131071,126943] := by
   apply branch (children := []) (exc := [(2097151,7),(2486143,11),(2097145,5)]) (hnext [2096893,1048573,1048447,524287,131071,126943] 2949532 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node136 : ¬ mark [1048573,1048447,524287,131071,126943] := by
   apply branch (children := [2096893]) (exc := [(2097151,7),(1826815,5),(2486143,11),(2097145,5)]) (hnext [1048573,1048447,524287,131071,126943] 2640070 23 (by decide +kernel))
   · decide +kernel
@@ -1962,8 +1803,6 @@ private theorem node136 : ¬ mark [1048573,1048447,524287,131071,126943] := by
     exact node137 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node135 : ¬ mark [1048447,524287,131071,126943] := by
   apply branch (children := [1048573,2096893]) (exc := [(2097151,7),(1826815,5),(1048567,13)]) (hnext [1048447,524287,131071,126943] 2182213 23 (by decide +kernel))
   · decide +kernel
@@ -1974,8 +1813,6 @@ private theorem node135 : ¬ mark [1048447,524287,131071,126943] := by
     · exact node138 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node134 : ¬ mark [524287,131071,126943] := by
   apply branch (children := [1048447,1048573]) (exc := [(2097151,7),(1826815,5),(621535,5),(1015543,211),(1048567,13)]) (hnext [524287,131071,126943] 2097151 23 (by decide +kernel))
   · decide +kernel
@@ -1986,24 +1823,18 @@ private theorem node134 : ¬ mark [524287,131071,126943] := by
     · exact node139 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node133 : ¬ mark [4194271,524287,262111,131071,126943] := by
   apply branch (children := []) (exc := [(4194295,5)]) (hnext [4194271,524287,262111,131071,126943] 5001622 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node132 : ¬ mark [4194271,1048573,524287,262111,131071,126943] := by
   apply branch (children := []) (exc := [(7307263,17)]) (hnext [4194271,1048573,524287,262111,131071,126943] 8301352 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node131 : ¬ mark [1048573,524287,262111,131071,126943] := by
   apply branch (children := [4194271]) (exc := [(2097151,7),(1826815,5),(2486143,11),(4062175,5),(2096887,13),(2097145,5)]) (hnext [1048573,524287,262111,131071,126943] 7126028 23 (by decide +kernel))
   · decide +kernel
@@ -2013,8 +1844,6 @@ private theorem node131 : ¬ mark [1048573,524287,262111,131071,126943] := by
     exact node132 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node130 : ¬ mark [524287,262111,131071,126943] := by
   apply branch (children := [1048573,4194271]) (exc := [(2097151,7),(1826815,5),(621535,5),(2486143,11),(1015543,211),(4062175,5),(1048567,13),(2096887,13),(4194295,5)]) (hnext [524287,262111,131071,126943] 4549519 23 (by decide +kernel))
   · decide +kernel
@@ -2025,24 +1854,18 @@ private theorem node130 : ¬ mark [524287,262111,131071,126943] := by
     · exact node133 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node129 : ¬ mark [8662657,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [8662657,524287,524221,262111,131071,126943] 11722834 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node128 : ¬ mark [16777183,16248703,4194271,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [16777183,16248703,4194271,524287,524221,262111,131071,126943] 19707482 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node127 : ¬ mark [16248703,4194271,524287,524221,262111,131071,126943] := by
   apply branch (children := [16777183]) (exc := [(16775071,1447)]) (hnext [16248703,4194271,524287,524221,262111,131071,126943] 17950354 25 (by decide +kernel))
   · decide +kernel
@@ -2052,24 +1875,18 @@ private theorem node127 : ¬ mark [16248703,4194271,524287,524221,262111,131071,
     exact node128 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node126 : ¬ mark [17325313,16248703,8662657,4194271,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [17325313,16248703,8662657,4194271,524287,524221,262111,131071,126943] 20187599 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node125 : ¬ mark [17325313,16777183,16248703,8662657,4194271,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [17325313,16777183,16248703,8662657,4194271,524287,524221,262111,131071,126943] 22948997 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node124 : ¬ mark [16777183,16248703,8662657,4194271,524287,524221,262111,131071,126943] := by
   apply branch (children := [17325313]) (exc := []) (hnext [16777183,16248703,8662657,4194271,524287,524221,262111,131071,126943] 20264744 25 (by decide +kernel))
   · decide +kernel
@@ -2079,8 +1896,6 @@ private theorem node124 : ¬ mark [16777183,16248703,8662657,4194271,524287,5242
     exact node125 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node123 : ¬ mark [16248703,8662657,4194271,524287,524221,262111,131071,126943] := by
   apply branch (children := [16777183,17325313]) (exc := [(16775071,1447)]) (hnext [16248703,8662657,4194271,524287,524221,262111,131071,126943] 18080810 25 (by decide +kernel))
   · decide +kernel
@@ -2091,8 +1906,6 @@ private theorem node123 : ¬ mark [16248703,8662657,4194271,524287,524221,262111
     · exact node126 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node122 : ¬ mark [8662657,4194271,524287,524221,262111,131071,126943] := by
   apply branch (children := [16248703]) (exc := []) (hnext [8662657,4194271,524287,524221,262111,131071,126943] 16270324 25 (by decide +kernel))
   · decide +kernel
@@ -2102,8 +1915,6 @@ private theorem node122 : ¬ mark [8662657,4194271,524287,524221,262111,131071,1
     exact node123 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node121 : ¬ mark [4194271,524287,524221,262111,131071,126943] := by
   apply branch (children := [8662657,16248703]) (exc := [(8388607,47),(7307263,17),(9944575,5),(4194295,5),(8388541,7)]) (hnext [4194271,524287,524221,262111,131071,126943] 16437144 25 (by decide +kernel))
   · decide +kernel
@@ -2114,24 +1925,18 @@ private theorem node121 : ¬ mark [4194271,524287,524221,262111,131071,126943] :
     · exact node127 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node120 : ¬ mark [116916223,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := [(134217727,7),(134217343,13)]) (hnext [116916223,1048573,524287,524221,262111,131071,126943] 148605491 29 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node119 : ¬ mark [116916223,67108351,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := [(134217727,7),(159113215,5),(134217343,13),(134216701,31)]) (hnext [116916223,67108351,1048573,524287,524221,262111,131071,126943] 182233885 29 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node118 : ¬ mark [67108351,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [116916223]) (exc := [(134217727,7),(159113215,5),(134217343,13),(134216701,31),(138602527,7)]) (hnext [67108351,1048573,524287,524221,262111,131071,126943] 161284738 29 (by decide +kernel))
   · decide +kernel
@@ -2141,48 +1946,36 @@ private theorem node118 : ¬ mark [67108351,1048573,524287,524221,262111,131071,
     exact node119 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node117 : ¬ mark [116916223,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := [(134217727,7),(536870911,233),(159113215,5),(268433407,11),(268401151,17),(134217343,13),(536869375,5),(129989623,2239),(519958495,5),(233832445,5)]) (hnext [116916223,16248703,1048573,524287,524221,262111,131071,126943] 536870911 31 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node116 : ¬ mark [636452863,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [636452863,67108351,16248703,1048573,524287,524221,262111,131071,126943] 799291823 31 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node115 : ¬ mark [554410111,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [554410111,67108351,16248703,1048573,524287,524221,262111,131071,126943] 676554307 31 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node114 : ¬ mark [636452863,536866807,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [636452863,536866807,67108351,16248703,1048573,524287,524221,262111,131071,126943] 912503761 31 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node113 : ¬ mark [554410111,536866807,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [554410111,536866807,67108351,16248703,1048573,524287,524221,262111,131071,126943] 774106443 31 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node112 : ¬ mark [536866807,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [554410111,636452863]) (exc := [(536870911,233),(536869375,5)]) (hnext [536866807,67108351,16248703,1048573,524287,524221,262111,131071,126943] 815115559 31 (by decide +kernel))
   · decide +kernel
@@ -2193,32 +1986,24 @@ private theorem node112 : ¬ mark [536866807,67108351,16248703,1048573,524287,52
     · exact node114 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node111 : ¬ mark [636452863,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := [(1073604607,43),(935329783,17),(1272905725,5)]) (hnext [636452863,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 1857539910 31 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node110 : ¬ mark [2147483647,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [2147483647,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 2765072046 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node109 : ¬ mark [2147483647,2147477503,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [2147483647,2147477503,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 3045135480 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node108 : ¬ mark [2147477503,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [2147483647]) (exc := []) (hnext [2147477503,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 2370062377 33 (by decide +kernel))
   · decide +kernel
@@ -2228,24 +2013,18 @@ private theorem node108 : ¬ mark [2147477503,636452863,536866807,116916223,6710
     exact node109 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node107 : ¬ mark [2147483647,2079833983,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [2147483647,2079833983,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 3055199862 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node106 : ¬ mark [2147483647,2147477503,2079833983,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [2147483647,2147477503,2079833983,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 3400791274 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node105 : ¬ mark [2147477503,2079833983,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [2147483647]) (exc := []) (hnext [2147477503,2079833983,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 2618743500 33 (by decide +kernel))
   · decide +kernel
@@ -2255,8 +2034,6 @@ private theorem node105 : ¬ mark [2147477503,2079833983,636452863,536866807,116
     exact node106 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node104 : ¬ mark [2079833983,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [2147477503,2147483647]) (exc := []) (hnext [2079833983,636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 2377173010 33 (by decide +kernel))
   · decide +kernel
@@ -2267,8 +2044,6 @@ private theorem node104 : ¬ mark [2079833983,636452863,536866807,116916223,6710
     · exact node107 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node103 : ¬ mark [636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [2079833983,2147477503,2147483647]) (exc := [(1073604607,43),(935329783,17),(1073733613,29),(1272905725,5)]) (hnext [636452863,536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 2170444855 33 (by decide +kernel))
   · decide +kernel
@@ -2280,8 +2055,6 @@ private theorem node103 : ¬ mark [636452863,536866807,116916223,67108351,162487
     · exact node110 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node102 : ¬ mark [536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [636452863]) (exc := [(536870911,233),(1073604607,43),(536869375,5),(935329783,17),(1073733613,29)]) (hnext [536866807,116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 1945302574 31 (by decide +kernel))
   · decide +kernel
@@ -2291,8 +2064,6 @@ private theorem node102 : ¬ mark [536866807,116916223,67108351,16248703,1048573
     exact node103 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node101 : ¬ mark [116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [536866807,636452863]) (exc := [(134217727,7),(536870911,233),(159113215,5),(268401151,17),(1073604607,43),(134217343,13),(536869375,5),(129989623,2239),(519958495,5),(134216701,31),(233832445,5),(935329783,17)]) (hnext [116916223,67108351,16248703,1048573,524287,524221,262111,131071,126943] 1494141928 31 (by decide +kernel))
   · decide +kernel
@@ -2303,8 +2074,6 @@ private theorem node101 : ¬ mark [116916223,67108351,16248703,1048573,524287,52
     · exact node111 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node100 : ¬ mark [67108351,16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [116916223,536866807,554410111,636452863]) (exc := [(134217727,7),(536870911,233),(467664895,5),(159113215,5),(268401151,17),(134217343,13),(536869375,5),(129989623,2239),(519958495,5),(134216701,31),(138602527,7),(233802565,5),(467663557,17)]) (hnext [67108351,16248703,1048573,524287,524221,262111,131071,126943] 723567259 31 (by decide +kernel))
   · decide +kernel
@@ -2317,8 +2086,6 @@ private theorem node100 : ¬ mark [67108351,16248703,1048573,524287,524221,26211
     · exact node116 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node99 : ¬ mark [16248703,1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [67108351,116916223]) (exc := [(33554431,31),(134217727,7),(29229055,5),(39778303,2693),(159113215,5),(16777087,71),(268433407,11),(16775071,1447),(67100287,29),(268401151,17),(33554335,5),(134217343,13),(32497405,5),(129989623,2239),(34650631,97),(138602527,7),(58457665,5),(233830663,11),(233802565,5)]) (hnext [16248703,1048573,524287,524221,262111,131071,126943] 432269143 29 (by decide +kernel))
   · decide +kernel
@@ -2329,20 +2096,14 @@ private theorem node99 : ¬ mark [16248703,1048573,524287,524221,262111,131071,1
     · exact node117 mark hnext
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node98 : ¬ mark [8662657,1048573,524287,524221,262111,131071,126943] := by
   exact hover [8662657,1048573,524287,524221,262111,131071,126943] (by decide +kernel)
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node97 : ¬ mark [4194271,1048573,524287,524221,262111,131071,126943] := by
   exact hover [4194271,1048573,524287,524221,262111,131071,126943] (by decide +kernel)
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node96 : ¬ mark [1048573,524287,524221,262111,131071,126943] := by
   apply branch (children := [4194271,8662657,16248703,67108351,116916223]) (exc := [(2097151,7),(8388607,47),(33554431,31),(134217727,7),(1826815,5),(7307263,17),(29229055,5),(2486143,11),(9944575,5),(39778303,2693),(4062175,5),(64994815,5),(16777087,71),(4193767,41),(16775071,1447),(67100287,29),(2097145,5),(8388583,7),(33554335,5),(134217343,13),(34650631,97),(56616577,59),(58457665,5)]) (hnext [1048573,524287,524221,262111,131071,126943] 134372707 29 (by decide +kernel))
   · decide +kernel
@@ -2356,8 +2117,6 @@ private theorem node96 : ¬ mark [1048573,524287,524221,262111,131071,126943] :=
     · exact node120 mark hnext
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node95 : ¬ mark [524287,524221,262111,131071,126943] := by
   apply branch (children := [1048573,4194271,8662657]) (exc := [(2097151,7),(8388607,47),(1826815,5),(7307263,17),(621535,5),(2486143,11),(9944575,5),(1015543,211),(4062175,5),(1048567,13),(1048441,17),(4193767,41),(4194295,5)]) (hnext [524287,524221,262111,131071,126943] 12390627 25 (by decide +kernel))
   · decide +kernel
@@ -2369,8 +2128,6 @@ private theorem node95 : ¬ mark [524287,524221,262111,131071,126943] := by
     · exact node129 mark hnext
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node94 : ¬ mark [524221,262111,131071,126943] := by
   apply branch (children := [524287]) (exc := [(2097151,7),(1826815,5),(621535,5),(2486143,11),(1015543,211),(1048567,13),(1048441,17)]) (hnext [524221,262111,131071,126943] 3791611 23 (by decide +kernel))
   · decide +kernel
@@ -2380,8 +2137,6 @@ private theorem node94 : ¬ mark [524221,262111,131071,126943] := by
     exact node95 mark hover hnext
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node93 : ¬ mark [262111,131071,126943] := by
   apply branch (children := [524221,524287]) (exc := [(2097151,7),(456703,13),(1826815,5),(621535,5),(1015543,211),(262141,11),(1048567,13),(2096887,13)]) (hnext [262111,131071,126943] 2200229 23 (by decide +kernel))
   · decide +kernel
@@ -2392,32 +2147,24 @@ private theorem node93 : ¬ mark [262111,131071,126943] := by
     · exact node130 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node92 : ¬ mark [4194271,155383,131071,126943] := by
   apply branch (children := []) (exc := [(4972255,5)]) (hnext [4194271,155383,131071,126943] 5931006 23 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node91 : ¬ mark [4194271,1048447,155383,131071,126943] := by
   apply branch (children := []) (exc := [(8388607,47),(7307263,17),(4972255,5),(8387575,5),(8388541,7)]) (hnext [4194271,1048447,155383,131071,126943] 10302015 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node90 : ¬ mark [16248703,4194271,2096893,1048447,155383,131071,126943] := by
   apply branch (children := []) (exc := [(19889023,7),(16775143,7)]) (hnext [16248703,4194271,2096893,1048447,155383,131071,126943] 23135024 25 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node89 : ¬ mark [4194271,2096893,1048447,155383,131071,126943] := by
   apply branch (children := [16248703]) (exc := [(8388607,47),(7307263,17),(4972255,5),(19889023,7),(16775143,7),(8388541,7)]) (hnext [4194271,2096893,1048447,155383,131071,126943] 20251589 25 (by decide +kernel))
   · decide +kernel
@@ -2427,8 +2174,6 @@ private theorem node89 : ¬ mark [4194271,2096893,1048447,155383,131071,126943] 
     exact node90 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node88 : ¬ mark [2096893,1048447,155383,131071,126943] := by
   apply branch (children := [4194271]) (exc := [(2097151,7),(8388607,47),(7307263,17),(4062175,5),(4972255,5),(4193785,5)]) (hnext [2096893,1048447,155383,131071,126943] 13657310 25 (by decide +kernel))
   · decide +kernel
@@ -2438,8 +2183,6 @@ private theorem node88 : ¬ mark [2096893,1048447,155383,131071,126943] := by
     exact node89 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node87 : ¬ mark [1048447,155383,131071,126943] := by
   apply branch (children := [2096893,4194271]) (exc := [(2097151,7),(8388607,47),(1826815,5),(7307263,17),(4062175,5),(1048567,13),(1243063,89),(4972255,5),(8387575,5)]) (hnext [1048447,155383,131071,126943] 8388607 25 (by decide +kernel))
   · decide +kernel
@@ -2450,24 +2193,18 @@ private theorem node87 : ¬ mark [1048447,155383,131071,126943] := by
     · exact node91 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node86 : ¬ mark [16777183,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(33554431,31),(29229055,5),(19889023,7),(33554365,5)]) (hnext [16777183,524287,155383,131071,126943] 46958357 27 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node85 : ¬ mark [16777183,16248703,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(33554431,31),(29229055,5),(19889023,7),(32497405,5),(33554365,5),(58450975,5),(58457665,5)]) (hnext [16777183,16248703,524287,155383,131071,126943] 61854964 27 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node84 : ¬ mark [16248703,524287,155383,131071,126943] := by
   apply branch (children := [16777183]) (exc := [(33554431,31),(29229055,5),(16775167,1531),(16777087,71),(19889023,7),(32497405,5)]) (hnext [16248703,524287,155383,131071,126943] 47317314 27 (by decide +kernel))
   · decide +kernel
@@ -2477,24 +2214,18 @@ private theorem node84 : ¬ mark [16248703,524287,155383,131071,126943] := by
     exact node85 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node83 : ¬ mark [116916223,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(134217727,7),(134216671,229)]) (hnext [116916223,4194271,524287,155383,131071,126943] 144442624 29 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node82 : ¬ mark [116916223,33554167,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(134217727,7)]) (hnext [116916223,33554167,4194271,524287,155383,131071,126943] 225244606 29 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node81 : ¬ mark [33554167,4194271,524287,155383,131071,126943] := by
   apply branch (children := [116916223]) (exc := [(33554431,31),(134217727,7),(67100671,11),(64994815,5),(79556095,5),(67108735,5),(67108333,17),(58450975,5),(56616577,59),(69300817,23)]) (hnext [33554167,4194271,524287,155383,131071,126943] 194085101 29 (by decide +kernel))
   · decide +kernel
@@ -2504,24 +2235,18 @@ private theorem node81 : ¬ mark [33554167,4194271,524287,155383,131071,126943] 
     exact node82 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node80 : ¬ mark [259979263,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(268402687,7),(318224383,37),(277203271,31)]) (hnext [259979263,16777183,4194271,524287,155383,131071,126943] 425835640 29 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node79 : ¬ mark [259979263,233803903,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(318224383,37)]) (hnext [259979263,233803903,16777183,4194271,524287,155383,131071,126943] 418361062 29 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node78 : ¬ mark [233803903,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [259979263]) (exc := [(318224383,37)]) (hnext [233803903,16777183,4194271,524287,155383,131071,126943] 360369989 29 (by decide +kernel))
   · decide +kernel
@@ -2531,16 +2256,12 @@ private theorem node78 : ¬ mark [233803903,16777183,4194271,524287,155383,13107
     exact node79 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node77 : ¬ mark [259979263,116916223,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(536870911,233),(268402687,7),(318224383,37),(536866687,7),(536869855,5),(519958525,5)]) (hnext [259979263,116916223,16777183,4194271,524287,155383,131071,126943] 536870911 31 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node76 : ¬ mark [116916223,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [259979263]) (exc := [(134217727,7),(268402687,7),(318224383,37),(134216671,229),(134217463,19),(233832445,5)]) (hnext [116916223,16777183,4194271,524287,155383,131071,126943] 511220994 29 (by decide +kernel))
   · decide +kernel
@@ -2550,32 +2271,24 @@ private theorem node76 : ¬ mark [116916223,16777183,4194271,524287,155383,13107
     exact node77 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node75 : ¬ mark [1108813087,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [1108813087,33554167,16777183,4194271,524287,155383,131071,126943] 1981290477 31 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node74 : ¬ mark [2147483647,1073733343,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(2545484305,5)]) (hnext [2147483647,1073733343,33554167,16777183,4194271,524287,155383,131071,126943] 2553154807 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node73 : ¬ mark [2147483647,1108813087,1073733343,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(2217626173,7)]) (hnext [2147483647,1108813087,1073733343,33554167,16777183,4194271,524287,155383,131071,126943] 2619202718 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node72 : ¬ mark [1108813087,1073733343,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2147483647]) (exc := [(2147479423,17),(2147466685,5),(2079580225,5)]) (hnext [1108813087,1073733343,33554167,16777183,4194271,524287,155383,131071,126943] 2147483647 33 (by decide +kernel))
   · decide +kernel
@@ -2585,8 +2298,6 @@ private theorem node72 : ¬ mark [1108813087,1073733343,33554167,16777183,419427
     exact node73 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node71 : ¬ mark [1073733343,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [1108813087,2147483647]) (exc := [(1870659583,13),(1272897535,5),(2147479423,17),(2147466685,5),(2079580225,5)]) (hnext [1073733343,33554167,16777183,4194271,524287,155383,131071,126943] 2147483647 33 (by decide +kernel))
   · decide +kernel
@@ -2597,16 +2308,12 @@ private theorem node71 : ¬ mark [1073733343,33554167,16777183,4194271,524287,15
     · exact node74 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node70 : ¬ mark [5091590143,2147483647,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [5091590143,2147483647,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 5902492988 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node69 : ¬ mark [2147483647,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [5091590143]) (exc := [(4294443007,33601),(4294933375,5),(4294967293,9241),(3740862463,13),(4435252351,19379),(2545484305,5)]) (hnext [2147483647,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 5451115985 33 (by decide +kernel))
   · decide +kernel
@@ -2616,16 +2323,12 @@ private theorem node69 : ¬ mark [2147483647,259979263,33554167,16777183,4194271
     exact node70 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node68 : ¬ mark [2147483647,1108813087,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(4294443007,33601),(4294933375,5),(2217626173,7),(4294967293,9241)]) (hnext [2147483647,1108813087,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 7201082250 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node67 : ¬ mark [1108813087,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2147483647]) (exc := [(4294443007,33601),(2147479423,17),(4294933375,5),(2079834103,4021),(2217626173,7)]) (hnext [1108813087,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 4690261092 33 (by decide +kernel))
   · decide +kernel
@@ -2635,24 +2338,18 @@ private theorem node67 : ¬ mark [1108813087,259979263,33554167,16777183,4194271
     exact node68 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node66 : ¬ mark [5091590143,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [5091590143,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 6295212413 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node65 : ¬ mark [5091590143,2147483647,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(8589934591,7),(7482638335,5),(8589917695,5),(8319336415,5),(8589866743,17),(7482623617,7)]) (hnext [5091590143,2147483647,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 8589934591 35 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node64 : ¬ mark [2147483647,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [5091590143]) (exc := [(7482638335,5),(4294443007,33601),(8319336415,5),(4294967293,9241),(3740862463,13),(4435252351,19379),(7482623617,7),(2545484305,5)]) (hnext [2147483647,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 8552483023 33 (by decide +kernel))
   · decide +kernel
@@ -2662,16 +2359,12 @@ private theorem node64 : ¬ mark [2147483647,1073733343,259979263,33554167,16777
     exact node65 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node63 : ¬ mark [2147483647,1108813087,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(8589934591,7),(4294443007,33601),(8589917695,5),(8319336415,5),(8589866743,17),(2217626173,7),(8870504695,5),(4294967293,9241)]) (hnext [2147483647,1108813087,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 12397758545 35 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node62 : ¬ mark [1108813087,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2147483647]) (exc := [(4294443007,33601),(2147479423,17),(2079834103,4021),(8319336415,5),(2147466685,5),(2217626173,7)]) (hnext [1108813087,1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 8328145304 33 (by decide +kernel))
   · decide +kernel
@@ -2681,8 +2374,6 @@ private theorem node62 : ¬ mark [1108813087,1073733343,259979263,33554167,16777
     exact node63 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node61 : ¬ mark [1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [1108813087,2147483647,5091590143]) (exc := [(1870659583,13),(4294443007,33601),(1272897535,5),(2147479423,17),(2079834103,4021),(2147466685,5),(3740862463,13),(4435252351,19379),(2545484305,5)]) (hnext [1073733343,259979263,33554167,16777183,4194271,524287,155383,131071,126943] 5707184899 33 (by decide +kernel))
   · decide +kernel
@@ -2694,8 +2385,6 @@ private theorem node61 : ¬ mark [1073733343,259979263,33554167,16777183,4194271
     · exact node66 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node60 : ¬ mark [259979263,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [1073733343,1108813087,2147483647]) (exc := [(536870911,233),(467664895,5),(1870659583,13),(268402687,7),(1073610751,19),(318224383,37),(1272897535,5),(536869855,5),(2147479423,17),(268433335,5),(519958525,5),(2079834103,4021),(935215615,5),(3740862463,13),(277203271,31),(2545484305,5)]) (hnext [259979263,33554167,16777183,4194271,524287,155383,131071,126943] 3955249355 33 (by decide +kernel))
   · decide +kernel
@@ -2707,24 +2396,18 @@ private theorem node60 : ¬ mark [259979263,33554167,16777183,4194271,524287,155
     · exact node69 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node59 : ¬ mark [5091590143,2147483647,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [5091590143,2147483647,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 6181580177 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node58 : ¬ mark [5091590143,4159668223,2147483647,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [5091590143,4159668223,2147483647,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 7055306574 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node57 : ¬ mark [4159668223,2147483647,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [5091590143]) (exc := [(4294933375,5),(4294967293,9241)]) (hnext [4159668223,2147483647,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 6324944935 33 (by decide +kernel))
   · decide +kernel
@@ -2734,8 +2417,6 @@ private theorem node57 : ¬ mark [4159668223,2147483647,233803903,33554167,16777
     exact node58 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node56 : ¬ mark [2147483647,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [4159668223,5091590143]) (exc := [(4294933375,5),(4294967293,9241)]) (hnext [2147483647,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 5613631939 33 (by decide +kernel))
   · decide +kernel
@@ -2746,24 +2427,18 @@ private theorem node56 : ¬ mark [2147483647,233803903,33554167,16777183,4194271
     · exact node59 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node55 : ¬ mark [5091590143,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := []) (hnext [5091590143,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 6776984368 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node54 : ¬ mark [5091590143,4159668223,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(7481724895,5)]) (hnext [5091590143,4159668223,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 8095994004 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node53 : ¬ mark [4159668223,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [5091590143]) (exc := []) (hnext [4159668223,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 6985283726 33 (by decide +kernel))
   · decide +kernel
@@ -2773,24 +2448,18 @@ private theorem node53 : ¬ mark [4159668223,1073733343,233803903,33554167,16777
     exact node54 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node52 : ¬ mark [5091590143,2147483647,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(8589934591,7),(8589917695,5),(7481724895,5),(8589866743,17)]) (hnext [5091590143,2147483647,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 9655989866 35 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node51 : ¬ mark [5091590143,4159668223,2147483647,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(8589934591,7),(8589917695,5),(7481724895,5),(8589866743,17),(8319336445,5),(10183180285,5)]) (hnext [5091590143,4159668223,2147483647,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 11971888361 35 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node50 : ¬ mark [4159668223,2147483647,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [5091590143]) (exc := [(8589934591,7),(8589917695,5),(7481724895,5),(8589866743,17),(4294967293,9241),(8319336445,5)]) (hnext [4159668223,2147483647,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 10010423903 35 (by decide +kernel))
   · decide +kernel
@@ -2800,8 +2469,6 @@ private theorem node50 : ¬ mark [4159668223,2147483647,1073733343,233803903,335
     exact node51 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node49 : ¬ mark [2147483647,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [4159668223,5091590143]) (exc := [(8589934591,7),(8589917695,5),(7481724895,5),(8589866743,17),(4294967293,9241)]) (hnext [2147483647,1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 8589934591 35 (by decide +kernel))
   · decide +kernel
@@ -2812,8 +2479,6 @@ private theorem node49 : ¬ mark [2147483647,1073733343,233803903,33554167,16777
     · exact node52 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node48 : ¬ mark [1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2147483647,4159668223,5091590143]) (exc := [(1272897535,5),(2147479423,17),(1870431223,47),(2147466685,5)]) (hnext [1073733343,233803903,33554167,16777183,4194271,524287,155383,131071,126943] 5980915383 33 (by decide +kernel))
   · decide +kernel
@@ -2825,14 +2490,10 @@ private theorem node48 : ¬ mark [1073733343,233803903,33554167,16777183,4194271
     · exact node55 mark hnext
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node47 : ¬ mark [259979263,233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   exact hover [259979263,233803903,33554167,16777183,4194271,524287,155383,131071,126943] (by decide +kernel)
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node46 : ¬ mark [233803903,33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [259979263,1073733343,2147483647]) (exc := [(536870911,233),(1039917055,5),(318224383,37),(1272897535,5),(536869855,5),(2147479423,17),(268433335,5),(467607805,5),(1870431223,47)]) (hnext [233803903,33554167,16777183,4194271,524287,155383,131071,126943] 3841256551 33 (by decide +kernel))
   · decide +kernel
@@ -2844,14 +2505,10 @@ private theorem node46 : ¬ mark [233803903,33554167,16777183,4194271,524287,155
     · exact node56 mark hnext
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node45 : ¬ mark [116916223,33554167,16777183,4194271,524287,155383,131071,126943] := by
   exact hover [116916223,33554167,16777183,4194271,524287,155383,131071,126943] (by decide +kernel)
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node44 : ¬ mark [33554167,16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [116916223,233803903,259979263,1073733343,1108813087]) (exc := [(33554431,31),(134217727,7),(536870911,233),(467664895,5),(1870659583,13),(67100671,11),(268402687,7),(1073610751,19),(64994815,5),(1039917055,5),(79556095,5),(318224383,37),(1272897535,5),(33554365,5),(134217463,19),(536869855,5),(67108333,17),(268433335,5),(58450975,5),(935215615,5),(56616577,59),(226466311,3041),(905865247,7),(69300817,23),(277203271,31)]) (hnext [33554167,16777183,4194271,524287,155383,131071,126943] 2017118360 31 (by decide +kernel))
   · decide +kernel
@@ -2865,8 +2522,6 @@ private theorem node44 : ¬ mark [33554167,16777183,4194271,524287,155383,131071
     · exact node75 mark hnext
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node43 : ¬ mark [16777183,4194271,524287,155383,131071,126943] := by
   apply branch (children := [33554167,116916223,233803903,259979263]) (exc := [(33554431,31),(134217727,7),(29229055,5),(67100671,11),(268402687,7),(64994815,5),(19889023,7),(79556095,5),(318224383,37),(134216671,229),(33554365,5),(134217463,19),(58450975,5),(56616577,59),(226466311,3041),(69300817,23),(277203271,31)]) (hnext [16777183,4194271,524287,155383,131071,126943] 374691501 29 (by decide +kernel))
   · decide +kernel
@@ -2879,40 +2534,30 @@ private theorem node43 : ¬ mark [16777183,4194271,524287,155383,131071,126943] 
     · exact node80 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node42 : ¬ mark [233803903,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(318224383,37),(268434943,7)]) (hnext [233803903,16248703,4194271,524287,155383,131071,126943] 387437012 29 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node41 : ¬ mark [116916223,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(134217727,7),(536870911,233),(268402687,7),(318224383,37),(268434943,7),(134216671,229),(536866687,7),(129989623,2239),(519958495,5),(233832445,5)]) (hnext [116916223,16248703,4194271,524287,155383,131071,126943] 536870911 31 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node40 : ¬ mark [2147483647,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(2545484305,5)]) (hnext [2147483647,33554167,16248703,4194271,524287,155383,131071,126943] 3127701455 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node39 : ¬ mark [2147483647,2079833983,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(2545484305,5)]) (hnext [2147483647,2079833983,33554167,16248703,4194271,524287,155383,131071,126943] 3504097223 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node38 : ¬ mark [2079833983,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2147483647]) (exc := [(2545484305,5)]) (hnext [2079833983,33554167,16248703,4194271,524287,155383,131071,126943] 2689989341 33 (by decide +kernel))
   · decide +kernel
@@ -2922,24 +2567,18 @@ private theorem node38 : ¬ mark [2079833983,33554167,16248703,4194271,524287,15
     exact node39 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node37 : ¬ mark [2147483647,1108813087,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(2217626173,7)]) (hnext [2147483647,1108813087,33554167,16248703,4194271,524287,155383,131071,126943] 3357333337 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node36 : ¬ mark [2147483647,2079833983,1108813087,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(2217626173,7)]) (hnext [2147483647,2079833983,1108813087,33554167,16248703,4194271,524287,155383,131071,126943] 3879154407 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node35 : ¬ mark [2079833983,1108813087,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2147483647]) (exc := [(2217626173,7)]) (hnext [2079833983,1108813087,33554167,16248703,4194271,524287,155383,131071,126943] 2809684108 33 (by decide +kernel))
   · decide +kernel
@@ -2949,8 +2588,6 @@ private theorem node35 : ¬ mark [2079833983,1108813087,33554167,16248703,419427
     exact node36 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node34 : ¬ mark [1108813087,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2079833983,2147483647]) (exc := [(2217626173,7)]) (hnext [1108813087,33554167,16248703,4194271,524287,155383,131071,126943] 2475292514 33 (by decide +kernel))
   · decide +kernel
@@ -2961,24 +2598,18 @@ private theorem node34 : ¬ mark [1108813087,33554167,16248703,4194271,524287,15
     · exact node37 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node33 : ¬ mark [2147483647,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(3740862463,13),(3741312031,107),(2545484305,5)]) (hnext [2147483647,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] 3949446394 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node32 : ¬ mark [2147483647,2079833983,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(4294443007,33601),(4294959103,59),(4159667965,5),(4294967293,9241),(3740862463,13),(4435252351,19379),(3741312031,107),(2545484305,5)]) (hnext [2147483647,2079833983,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] 4569201026 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node31 : ¬ mark [2079833983,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2147483647]) (exc := [(2147466685,5),(2545484305,5)]) (hnext [2079833983,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] 3399766380 33 (by decide +kernel))
   · decide +kernel
@@ -2988,24 +2619,18 @@ private theorem node31 : ¬ mark [2079833983,1073733343,33554167,16248703,419427
     exact node32 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node30 : ¬ mark [2147483647,1108813087,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(4294443007,33601),(4294959103,59),(2217626173,7),(4294967293,9241)]) (hnext [2147483647,1108813087,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] 4540406164 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node29 : ¬ mark [2147483647,2079833983,1108813087,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(4294443007,33601),(4294959103,59),(2217626173,7),(4159667965,5),(4294967293,9241)]) (hnext [2147483647,2079833983,1108813087,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] 5550088321 33 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node28 : ¬ mark [2079833983,1108813087,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2147483647]) (exc := [(2147466685,5),(2217626173,7)]) (hnext [2079833983,1108813087,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] 3805480518 33 (by decide +kernel))
   · decide +kernel
@@ -3015,8 +2640,6 @@ private theorem node28 : ¬ mark [2079833983,1108813087,1073733343,33554167,1624
     exact node29 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node27 : ¬ mark [1108813087,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2079833983,2147483647]) (exc := [(2147466685,5),(2217626173,7)]) (hnext [1108813087,1073733343,33554167,16248703,4194271,524287,155383,131071,126943] 3216885669 33 (by decide +kernel))
   · decide +kernel
@@ -3027,8 +2650,6 @@ private theorem node27 : ¬ mark [1108813087,1073733343,33554167,16248703,419427
     · exact node30 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node26 : ¬ mark [1073733343,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [1108813087,2079833983,2147483647]) (exc := [(1870659583,13),(1272897535,5),(1073739775,5),(2147466685,5),(2545484305,5)]) (hnext [1073733343,33554167,16248703,4194271,524287,155383,131071,126943] 2992174045 33 (by decide +kernel))
   · decide +kernel
@@ -3040,24 +2661,18 @@ private theorem node26 : ¬ mark [1073733343,33554167,16248703,4194271,524287,15
     · exact node33 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node25 : ¬ mark [5091590143,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(8589934591,7),(8319335935,5),(7481724895,5),(10183180285,5)]) (hnext [5091590143,233803903,33554167,16248703,4194271,524287,155383,131071,126943] 14262657067 35 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node24 : ¬ mark [5091590143,2147483647,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(8589934591,7),(34359738367,31),(17179836415,5),(8319335935,5),(33277343743,7),(17179733503,17),(7481724895,5),(29926899583,7),(17179869175,5),(10183180285,5),(40732721143,281)]) (hnext [5091590143,2147483647,233803903,33554167,16248703,4194271,524287,155383,131071,126943] 40861078589 37 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node23 : ¬ mark [2147483647,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [5091590143]) (exc := [(8589934591,7),(20366360575,5),(4294959103,59),(17179836415,5),(8319335935,5),(4294933375,5),(17179733503,17),(7481724895,5),(4294967293,9241),(17179869175,5)]) (hnext [2147483647,233803903,33554167,16248703,4194271,524287,155383,131071,126943] 27785969490 35 (by decide +kernel))
   · decide +kernel
@@ -3067,30 +2682,22 @@ private theorem node23 : ¬ mark [2147483647,233803903,33554167,16248703,4194271
     exact node24 mark hnext
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node22 : ¬ mark [5091590143,2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(8589934591,7),(34359738367,31),(17179836415,5),(17179733503,17),(7481724895,5),(29926899583,7),(16638671863,11),(10183180285,5)]) (hnext [5091590143,2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] 35902558132 37 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node21 : ¬ mark [478830393343,2147483647,2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := []) (exc := [(549755813887,7)]) (hnext [478830393343,2147483647,2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] 549755813887 41 (by decide +kernel))
   · decide +kernel
   · simp
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node20 : ¬ mark [5091590143,2147483647,2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   exact hover [5091590143,2147483647,2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] (by decide +kernel)
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node19 : ¬ mark [2147483647,2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [5091590143,478830393343]) (exc := [(8589934591,7),(34359738367,31),(137438953471,223),(20366360575,5),(81465442303,7),(325861769215,5),(4294959103,59),(17179836415,5),(68719345663,20897),(274877382655,5),(4294933375,5),(17179733503,17),(68718934015,5),(274875736063,79),(7481724895,5),(29926899583,7),(119707598335,5),(4159667965,5),(16638671863,11),(66554687455,5),(266218749823,13),(4294967293,9241),(17179869175,5),(68719476703,17),(274877906815,5),(162930573841,7)]) (hnext [2147483647,2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] 503680865892 39 (by decide +kernel))
   · decide +kernel
@@ -3101,8 +2708,6 @@ private theorem node19 : ¬ mark [2147483647,2079833983,233803903,33554167,16248
     · exact node21 mark hnext
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node18 : ¬ mark [2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2147483647,5091590143]) (exc := [(8589934591,7),(20366360575,5),(4294959103,59),(17179836415,5),(4294933375,5),(17179733503,17),(7481724895,5),(4159667965,5),(16638671863,11)]) (hnext [2079833983,233803903,33554167,16248703,4194271,524287,155383,131071,126943] 23996564418 35 (by decide +kernel))
   · decide +kernel
@@ -3113,26 +2718,18 @@ private theorem node18 : ¬ mark [2079833983,233803903,33554167,16248703,4194271
     · exact node22 mark hnext
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node17 : ¬ mark [5091590143,1073733343,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   exact hover [5091590143,1073733343,233803903,33554167,16248703,4194271,524287,155383,131071,126943] (by decide +kernel)
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node16 : ¬ mark [2147483647,1073733343,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   exact hover [2147483647,1073733343,233803903,33554167,16248703,4194271,524287,155383,131071,126943] (by decide +kernel)
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node15 : ¬ mark [2079833983,1073733343,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   exact hover [2079833983,1073733343,233803903,33554167,16248703,4194271,524287,155383,131071,126943] (by decide +kernel)
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node14 : ¬ mark [1073733343,233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [2079833983,2147483647,5091590143]) (exc := [(8589934591,7),(34359738367,31),(137438953471,223),(1272897535,5),(20366360575,5),(81465442303,7),(1073739775,5),(4294959103,59),(17179836415,5),(68719345663,20897),(8319335935,5),(33277343743,7),(133109374975,5),(1870431223,47),(7481724895,5),(29926899583,7),(119707598335,5),(2147466685,5),(8589866743,17),(34359466975,5),(137437867903,7),(162930573841,7)]) (hnext [1073733343,233803903,33554167,16248703,4194271,524287,155383,131071,126943] 256649971276 39 (by decide +kernel))
   · decide +kernel
@@ -3144,8 +2741,6 @@ private theorem node14 : ¬ mark [1073733343,233803903,33554167,16248703,4194271
     · exact node17 mark hover
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node13 : ¬ mark [233803903,33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [1073733343,2079833983,2147483647,5091590143]) (exc := [(536870911,233),(8589934591,7),(318224383,37),(1272897535,5),(268434943,7),(1073739775,5),(4294959103,59),(519958495,5),(8319335935,5),(268433335,5),(4294933375,5),(467607805,5),(1870431223,47),(7481724895,5)]) (hnext [233803903,33554167,16248703,4194271,524287,155383,131071,126943] 11141640109 35 (by decide +kernel))
   · decide +kernel
@@ -3158,14 +2753,10 @@ private theorem node13 : ¬ mark [233803903,33554167,16248703,4194271,524287,155
     · exact node25 mark hnext
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node12 : ¬ mark [116916223,33554167,16248703,4194271,524287,155383,131071,126943] := by
   exact hover [116916223,33554167,16248703,4194271,524287,155383,131071,126943] (by decide +kernel)
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node11 : ¬ mark [33554167,16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [116916223,233803903,1073733343,1108813087,2079833983,2147483647]) (exc := [(33554431,31),(134217727,7),(536870911,233),(467664895,5),(1870659583,13),(67100671,11),(268402687,7),(1073610751,19),(79556095,5),(318224383,37),(1272897535,5),(67108735,5),(268434943,7),(1073739775,5),(129989623,2239),(519958495,5),(67108333,17),(268433335,5),(58450975,5),(935215615,5),(69300817,23),(277203271,31),(233832001,13),(935328007,113)]) (hnext [33554167,16248703,4194271,524287,155383,131071,126943] 2428269023 33 (by decide +kernel))
   · decide +kernel
@@ -3180,14 +2771,10 @@ private theorem node11 : ¬ mark [33554167,16248703,4194271,524287,155383,131071
     · exact node40 mark hnext
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node10 : ¬ mark [16777183,16248703,4194271,524287,155383,131071,126943] := by
   exact hover [16777183,16248703,4194271,524287,155383,131071,126943] (by decide +kernel)
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node9 : ¬ mark [16248703,4194271,524287,155383,131071,126943] := by
   apply branch (children := [16777183,33554167,116916223,233803903]) (exc := [(33554431,31),(134217727,7),(29229055,5),(16775167,1531),(67100671,11),(268402687,7),(19889023,7),(79556095,5),(318224383,37),(67108735,5),(268434943,7),(134216671,229),(32497405,5),(129989623,2239),(58450975,5),(69300817,23),(277203271,31),(233832001,13)]) (hnext [16248703,4194271,524287,155383,131071,126943] 398833604 29 (by decide +kernel))
   · decide +kernel
@@ -3200,8 +2787,6 @@ private theorem node9 : ¬ mark [16248703,4194271,524287,155383,131071,126943] :
     · exact node42 mark hnext
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node8 : ¬ mark [4194271,524287,155383,131071,126943] := by
   apply branch (children := [16248703,16777183,33554167,116916223]) (exc := [(8388607,47),(33554431,31),(134217727,7),(7307263,17),(29229055,5),(16775167,1531),(67100671,11),(64994815,5),(4972255,5),(19889023,7),(79556095,5),(4194295,5),(67108735,5),(8388541,7),(134216671,229),(14612743,37),(58450975,5),(56616577,59),(69300817,23)]) (hnext [4194271,524287,155383,131071,126943] 134217727 29 (by decide +kernel))
   · decide +kernel
@@ -3214,20 +2799,14 @@ private theorem node8 : ¬ mark [4194271,524287,155383,131071,126943] := by
     · exact node83 mark hnext
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node7 : ¬ mark [1048573,524287,155383,131071,126943] := by
   exact hover [1048573,524287,155383,131071,126943] (by decide +kernel)
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node6 : ¬ mark [1048447,524287,155383,131071,126943] := by
   exact hover [1048447,524287,155383,131071,126943] (by decide +kernel)
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node5 : ¬ mark [524287,155383,131071,126943] := by
   apply branch (children := [1048447,1048573,4194271,16248703,16777183]) (exc := [(2097151,7),(8388607,47),(33554431,31),(1826815,5),(7307263,17),(29229055,5),(4193791,7),(16775167,1531),(1015543,211),(4062175,5),(1048567,13),(16777087,71),(1243063,89),(4972255,5),(19889023,7),(4194295,5),(3653185,5),(14612743,37)]) (hnext [524287,155383,131071,126943] 38077069 27 (by decide +kernel))
   · decide +kernel
@@ -3241,14 +2820,10 @@ private theorem node5 : ¬ mark [524287,155383,131071,126943] := by
     · exact node86 mark hnext
 
 include hover in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node4 : ¬ mark [262111,155383,131071,126943] := by
   exact hover [262111,155383,131071,126943] (by decide +kernel)
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node3 : ¬ mark [155383,131071,126943] := by
   apply branch (children := [262111,524287,1048447,4194271]) (exc := [(2097151,7),(456703,13),(1826815,5),(4193791,7),(253885,5),(1015543,211),(4062175,5),(262141,11),(1048567,13),(310765,5),(1243063,89),(4972255,5),(3653185,5)]) (hnext [155383,131071,126943] 5196224 23 (by decide +kernel))
   · decide +kernel
@@ -3261,8 +2836,6 @@ private theorem node3 : ¬ mark [155383,131071,126943] := by
     · exact node92 mark hnext
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node2 : ¬ mark [131071,126943] := by
   apply branch (children := [155383,262111,524287,1048447]) (exc := [(456703,13),(621535,5),(253885,5),(1015543,211),(262141,11),(1048567,13)]) (hnext [131071,126943] 1350175 21 (by decide +kernel))
   · decide +kernel
@@ -3275,8 +2848,6 @@ private theorem node2 : ¬ mark [131071,126943] := by
     · exact node140 mark hnext
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem node1 : ¬ mark [126943] := by
   apply branch (children := [131071,155383,262111,524287]) (exc := [(456703,13),(253885,5)]) (hnext [126943] 532066 21 (by decide +kernel))
   · decide +kernel
@@ -3289,8 +2860,6 @@ private theorem node1 : ¬ mark [126943] := by
     · exact node158 mark hnext
 
 include hover hnext in
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem exhausted : ¬ mark [] := by
   apply branch (children := [126943,131071,155383,262111]) (exc := [(114175,5),(65527,7)]) (hnext [] 418884 19 (by decide +kernel))
   · decide +kernel
@@ -3306,7 +2875,7 @@ theorem exhausted : ¬ mark [] := by
 end
 end OMA.ThinTreeConcrete
 
-/- The reciprocal-sum lower bound from @Katsurado's desk note #374256 and PR #90229.
+/- The reciprocal-sum lower bound from 's desk note #374256 and PR #90229.
 The finite tree used here also permits a binary exponent of 48. -/
 
 namespace OMA.ThinTreeApplication

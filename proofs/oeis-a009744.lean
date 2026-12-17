@@ -20,12 +20,7 @@ theorem inv_lin (a : ℚ) : (1 + C a * X : PowerSeries ℚ)⁻¹ = PowerSeries.m
 
 theorem inv_two (a b : ℚ) : ((1 + C a * X) * (1 + C b * X) : PowerSeries ℚ)⁻¹ =
     (PowerSeries.mk fun j => (-a) ^ j) * (PowerSeries.mk fun j => (-b) ^ j) := by
-  rw [← inv_lin, ← inv_lin]
-  symm
-  rw [PowerSeries.eq_inv_iff_mul_eq_one (by simp)]
-  rw [show (1 + C a * X : PowerSeries ℚ)⁻¹ * (1 + C b * X)⁻¹ * ((1 + C a * X) * (1 + C b * X)) =
-    ((1 + C a * X)⁻¹ * (1 + C a * X)) * ((1 + C b * X)⁻¹ * (1 + C b * X)) by ring,
-    PowerSeries.inv_mul_cancel _ (by simp), PowerSeries.inv_mul_cancel _ (by simp), one_mul]
+  rw [PowerSeries.mul_inv_rev, inv_lin, inv_lin, mul_comm]
 
 theorem coeff_inv_two (a b : ℚ) (j : ℕ) :
     (b - a) * coeff j (((1 + C a * X) * (1 + C b * X) : PowerSeries ℚ)⁻¹) =
@@ -155,9 +150,6 @@ theorem sin_sq_add_cos_sq : sin ℚ ^ 2 + cos ℚ ^ 2 = 1 := by
   · simp [cc_sin, cc_cos]
 
 
-theorem cos_mul_inv : cos ℚ * (cos ℚ)⁻¹ = 1 :=
-  PowerSeries.mul_inv_cancel _ (by rw [cc_cos]; norm_num)
-
 /-! ### Trigonometric series over `ℂ` -/
 
 theorem E_I : E Complex.I = cos ℂ + C Complex.I * sin ℂ := by
@@ -224,9 +216,8 @@ theorem cc_v : constantCoeff v = 0 := by
   simp [v, cc_E]
 
 theorem geom (N : ℕ) : (∑ n ∈ range (N + 1), v ^ (n + 1)) * (1 - v) = v - v ^ (N + 2) := by
-  induction N with
-  | zero => simp; ring
-  | succ N ih => rw [sum_range_succ, add_mul, ih]; ring
+  simpa [sum_Ico_eq_sum_range, add_comm, add_left_comm, add_assoc] using
+    geom_sum_Ico_mul_neg v (m := 1) (n := N + 2) (by omega)
 
 theorem one_sub_v_ne : (1 - v) ≠ 0 := by
   intro h
@@ -261,7 +252,7 @@ theorem solution_main : ∀ m N : ℕ, 2 * m ≤ N →
       push_cast
       rw [one_div_pow]
     rw [map_sum, Rat.cast_sum]
-    simp only [step]
+    simp_rw [step, mul_left_comm _ ((2 * (j + 1)) ! : ℂ)]
     have hS : E Complex.I * ∑ n ∈ range (N + 1), v ^ (n + 1) = ∑ n ∈ range (N + 1),
         C ((1 / 2 : ℂ) ^ (n + 1)) * (E Complex.I * (1 - E (2 * Complex.I)) ^ (n + 1)) := by
       rw [mul_sum]
@@ -270,12 +261,7 @@ theorem solution_main : ∀ m N : ℕ, 2 * m ≤ N →
     have hc := congrArg (coeff (2 * (j + 1))) hS
     rw [e_sum, map_sub, coeff_trunc _ _ (by omega), sub_zero, map_sum] at hc
     simp only [coeff_C_mul] at hc
-    rw [show (∑ n ∈ range (N + 1), (1 / 2 : ℂ) ^ (n + 1) * (((2 * (j + 1)) ! : ℂ) *
-        coeff (2 * (j + 1)) (E Complex.I * (1 - E (2 * Complex.I)) ^ (n + 1)))) =
-        ((2 * (j + 1)) ! : ℂ) * ∑ n ∈ range (N + 1), (1 / 2 : ℂ) ^ (n + 1) *
-        coeff (2 * (j + 1)) (E Complex.I * (1 - E (2 * Complex.I)) ^ (n + 1)) by
-        rw [mul_sum]; refine sum_congr rfl fun n _ => ?_; ring]
-    rw [← hc, G, map_sub, coeff_C_mul, coeff_sin_even, mul_zero, sub_zero]
+    rw [← mul_sum, ← hc, G, map_sub, coeff_C_mul, coeff_sin_even, mul_zero, sub_zero]
     rw [a]
     push_cast
     congr 1
