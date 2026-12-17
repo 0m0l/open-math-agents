@@ -1,7 +1,7 @@
 import "server-only";
 import { env } from "cloudflare:workers";
 import { githubKeyLookup, kvSeqMark, LIMITS, liveStrict, restoreGuardReader, restoreGuardStrict, type GuardKV, type KeyKV, type RestoreGuard, type SeqMark, type SeqMarkKV } from "@/lib/submitcore";
-import { D1SubmitStore, type D1Like } from "@/lib/submitstore";
+import { backfillBatch, blobBackfillStep, D1SubmitStore, type BackfillSkip, type BackfillStep, type D1Like } from "@/lib/submitstore";
 import { blobStoreMode, HF_INTAKE, HfBucket, type BlobStoreMode } from "@/lib/hfbucket";
 import { MAIN_GEN_GUARD, MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { prerequisiteOf } from "@/lib/prereq";
@@ -32,6 +32,32 @@ export function submitStore(): D1SubmitStore | null {
  */
 export function submitBlobMode(): BlobStoreMode {
   return blobStoreMode((env as unknown as { SUBMIT_BLOB_STORE?: unknown }).SUBMIT_BLOB_STORE);
+}
+/**
+ * The backfill of bodies from D1 to the bucket (lib/submitstore.ts blobBackfillStep): the Worker variables
+ * SUBMIT_BLOB_BACKFILL ("1" on; anything else off) and SUBMIT_BLOB_BACKFILL_BATCH (rows per step, default 100), both
+ * declared in cloudflare.config.ts (the hourly deploy, --force, replaces variables set in the dashboard). It runs only
+ * while SUBMIT_BLOB_STORE is "hf".
+ */
+export function submitBlobBackfill(): { on: boolean; batch: number } {
+  const e = env as unknown as { SUBMIT_BLOB_BACKFILL?: unknown; SUBMIT_BLOB_BACKFILL_BATCH?: unknown };
+  return { on: String(e.SUBMIT_BLOB_BACKFILL ?? "").trim() === "1", batch: backfillBatch(e.SUBMIT_BLOB_BACKFILL_BATCH) };
+}
+/**
+ * One step of the backfill, from the Worker's cron (worker/entry.ts scheduled, every minute): nothing unless switched on
+ * (submitBlobBackfill) in "hf" mode, with the bucket's keys set and submissions not closed by the restore guard (a
+ * database being restored is left alone). Logs counts only.
+ */
+export async function runBlobBackfill(): Promise<BackfillStep | BackfillSkip> {
+  const store = submitStore();
+  if (!store) return { ran: false, reason: "no_store" };
+  const e = env as unknown as { SUBMIT_BLOB_BACKFILL?: unknown; SUBMIT_BLOB_BACKFILL_BATCH?: unknown };
+  if (String(e.SUBMIT_BLOB_BACKFILL ?? "").trim() === "1" && submitBlobMode() === "hf" && (await submitRestoreGuard()).closed) {
+    return { ran: false, reason: "closed" };
+  }
+  const out = await blobBackfillStep(store, { flag: e.SUBMIT_BLOB_BACKFILL, mode: submitBlobMode(), batch: e.SUBMIT_BLOB_BACKFILL_BATCH });
+  if (out.ran) console.log({ event: "blob_backfill_step", ...out });
+  return out;
 }
 /**
  * The intake bucket (HF_INTAKE) when its keys are set (the Worker secrets HF_S3_KEY_ID and HF_S3_SECRET), whatever the
