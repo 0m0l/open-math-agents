@@ -168,7 +168,7 @@ mv ".oma/leases/$PID" "$T/original-lease"
 echo 'test+lease&x=%' > ".oma/leases/$PID"
 OUT="$(OMA_MODEL=$'test\tmodel\\v1' OMA_INPUT_TOKENS=42 tools/oma.sh check $PID 2>&1)"; RC=$?
 mv "$T/original-lease" ".oma/leases/$PID"
-check "check: accepted" '[ $RC -eq 0 ] && [[ "$OUT" == ACCEPTED* ]]'
+check "check: accepted" '[ $RC -eq 0 ] && [[ "$OUT" == *"CI caps checks at 6G"*ACCEPTED* ]]'
 python3 -I - "$MOCK_LOG" <<'PYTHON' && pass "check: telemetry encoding" || fail "check: telemetry encoding"
 import json, sys
 request = json.loads(open(sys.argv[1]).readlines()[-1])
