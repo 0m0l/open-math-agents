@@ -9,17 +9,20 @@ without the owner's go.
 1. **Shadow first.** Set `SUBMIT_BLOB_STORE=shadow` in `cloudflare.config.ts` for a few days. Watch `GET /api/submit`
    `blobStore.putFailed` (counted per isolate) and the `blob_put_failed` log lines. Then switch to `hf`: D1 stops
    growing by bodies.
-2. **Copy, never move.** Read the rows `store = 'd1'` in sha256 order, about 500 at a time (one D1 statement stays
-   under the 50 MB result limit). Bodies already on main can go first: `sub_queue.state = 'landed'`, or no queue row.
-   PUT each body to `blobs/<sha[0:2]>/<sha>.lean` with `If-None-Match: *`. A 412 counts as done. Before each PUT, check
-   that the body's SHA-256 is its key (`HfBucket.put` does this). Keep a cursor (the last sha256 done), so a stopped
-   run resumes. Run it from a GitHub Actions job or a one-off Worker route behind the OIDC check the batch job uses.
-   Never run it from a pull request.
-3. **Verify.** For each copied sha256, GET it back from the bucket and compare its SHA-256. Use a sample, or all of
-   them: about 97k GETs.
-4. **Mark, then clear.** Only rows that were verified:
-   `UPDATE sub_blobs SET store = 'hf', content = '' WHERE sha256 IN (...) AND store = 'd1'`, in small batches (each
-   row rewritten is a row written). From then on, claims, credit reads and the purge read those bodies from the bucket.
+2. **Backfill, inside the Worker.** Only the Worker holds both the D1 binding and the bucket's keys, so the copy runs
+   there: the cron in `cloudflare.config.ts` (every minute) calls `worker/entry.ts` `scheduled`, which runs one step of
+   `lib/submitstore.ts` `blobBackfillStep` while `SUBMIT_BLOB_BACKFILL` is `"1"` and `SUBMIT_BLOB_STORE` is `"hf"`
+   (both declared in `cloudflare.config.ts`; `SUBMIT_BLOB_BACKFILL_BATCH` sets the rows per step, default 100). A step
+   takes the next rows `store = 'd1'` in rowid order (oldest first) after its cursor, at most 12 MB of contents, 8 at a
+   time, and starts no row after 40 s. Raw D1 data never leaves the Worker any other way.
+3. **Verify each row.** PUT with `If-None-Match: *` (412: already there), GET it back, compare bytes and SHA-256 with
+   the row. Only then `UPDATE sub_blobs SET content = '', store = 'hf' WHERE sha256 = ? AND store = 'd1'`. A row that
+   fails is skipped, counted and tried again 10 minutes later (doubling, at most 6 hours). A read-back mismatch
+   (`mismatch` in the progress) means the bucket holds other bytes under that key: If-None-Match keeps them, so a person
+   must delete that object; the row stays in D1 meanwhile.
+4. **Watch.** `GET /api/submit` → `blobStore.backfill`: the switch, and `progress` (moved, bytes, created, existed,
+   failed, mismatch, retryPending, `remainingAtMost`, `done`). Turn it off (`"0"`) once `done` is true. Claims, credit
+   reads and the purge read rows marked `hf` from the bucket, and any row read with empty contents as well.
 5. **Backups.** The restore procedure in `docs/site-submissions.md` says the `sub_blobs` export is the payload backup.
    For rows marked `hf`, the bucket is the payload backup. Keep the bucket private. Do not delete its objects. A
    snapshot of the bucket kept off Hugging Face, for example a periodic `hf` sync to other storage, replaces the D1
@@ -27,16 +30,10 @@ without the owner's go.
 
 ## Does D1's size go down after `content = ''`?
 
-- Cloudflare's D1 docs (SQL statements, limits and pricing pages, read 17 Dec 2026) do not list `VACUUM`,
-  `PRAGMA auto_vacuum` or `PRAGMA incremental_vacuum` among the supported statements. They do not say whether D1
-  compacts a database by itself. Nothing official says the reported size shrinks.
-- In plain SQLite without auto-vacuum, clearing a column frees pages. Those pages go to the freelist, and
-  `page_count × page_size` stays the same. Later inserts reuse the freed pages first.
-- So the expected effect is this: `meta.size_after`, which the door compares with `SUBMIT_DB_MAX_BYTES`, stays near
-  3.7 GB but stops growing until about 3.4 GB of new rows have filled the freed pages. In `hf` mode, new rows are
-  receipts and queue rows, about 1–1.5 KB a file. That is enough for years at the current rate. The storage bill
-  (per GB stored) probably stays at the larger size.
-- **Check before relying on it.** On a throwaway D1 database (`wrangler d1 create`, never `oma-submissions`), insert
-  about 100 MB of rows and note `meta.size_after`. Then set their content to `''` and note it again. Then insert
-  100 MB of new rows and note it once more. If the size does not drop, the only way to get the space back is an
-  export and re-import into a new database, plus a binding switch. That is a separate decision.
+Yes, at once. Measured on 17 Dec 2026 on a throwaway D1 database (`lts-scratch-vacuum-test`, deleted afterwards), with
+the `sub_blobs` schema: 200 rows of 100 KB took `meta.size_after` from 20 KB to 20.1 MB; clearing their contents took it
+to 0.47 MB. 400 rows of 50 KB (20.6 MB), half of them cleared one row in two: 10.7 MB. One row of 50 KB cleared by
+sha256: 61,440 bytes less (15 pages). 200 new rows of 50 KB afterwards: 20.7 MB. The database's `file_size` (API)
+matched. So D1 gives freed pages back without `VACUUM` (which D1 does not list among its supported statements, nor
+`auto_vacuum`), and `SUBMIT_DB_MAX_BYTES` and storage billing both see the smaller size. Moving the 3.38 GB of bodies
+should bring `oma-submissions` from about 3.7 GB to about 0.3 GB.
