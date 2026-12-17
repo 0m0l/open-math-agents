@@ -2607,7 +2607,7 @@ test("the earliest view: one cache key per set of paths and author; a 200-path r
   const db = new sqlite.DatabaseSync(":memory:");
   const inner = d1(db);
   let n = 0;
-  const counting = { ...inner, prepare: (sql) => { if (/FROM sub_receipts r JOIN sub_queue q/.test(sql)) n++; return inner.prepare(sql); } };
+  const counting = { ...inner, prepare: (sql) => { if (/FROM sub_receipts r INDEXED BY sub_receipts_path CROSS JOIN sub_queue q/.test(sql)) n++; return inner.prepare(sql); } };
   const s = new D1SubmitStore(counting);
   await s.init();
   const paths = Array.from({ length: 200 }, (_, i) => `proofs/p${i}.lean`);
