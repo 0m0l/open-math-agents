@@ -229,7 +229,8 @@ START = f"""\
           if [[ $GITHUB_REF == refs/heads/main && $GITHUB_RUN_ATTEMPT == 1 && $BATCH_HF_MODE == reuse &&
                 -n $BATCH_HF_HOLD && -z $BATCH_HF_RECEIPT && ! -e /mnt/oma/census/rejection-gaps.tsv ]] &&
              kill -0 "$worker_pid" 2>/dev/null &&
-             blobs=$(git hash-object "$BC/batch_check.sh" tools/hf_gate.py tools/hf_scope.txt tools/hf_campaign.json tools/batch_routes.py); then
+             blobs=$(git hash-object "$BC/batch_check.sh" tools/hf_gate.py tools/hf_scope.txt tools/hf_campaign.json tools/batch_routes.py \\
+                     tools/hf_trusted_keys.json); then
             if [[ -z $BATCH_HF_INDEX_SHA256 && $BATCH_HF_CAMPAIGN_SHA256 =~ ^[0-9a-f]{{64}}$ ]]; then
               ready=$(printf '%s\\n' 'hf-delivery/1' "$GITHUB_WORKFLOW_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" \\
                 "$GITHUB_RUN_ATTEMPT" "$SHARD" "$SHARDS" "$BATCH_HF_CAMPAIGN_SHA256" "$BATCH_HF_HOLD" "$blobs" | sha256sum)
