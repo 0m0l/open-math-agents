@@ -1,0 +1,31 @@
+.pace {
+  margin: 24px 0;
+  padding: clamp(12px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+.pace figcaption, .dates {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.pace figcaption span, .dates, .scale {
+  font-size: .8rem;
+  color: var(--muted);
+}
+.summary { margin-top: 6px; font-size: .94rem; }
+.summary b { color: var(--warmup); }
+.plot { display: flex; gap: 8px; height: 128px; margin: 20px 0 6px; }
+.scale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; line-height: 1; }
+.bars {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(2px, .5vw, 6px);
+  border-block: 1px solid var(--line);
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+.bars span { flex: 1; background: var(--warmup); border-radius: 3px 3px 0 0; }
