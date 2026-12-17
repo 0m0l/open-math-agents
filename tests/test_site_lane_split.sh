@@ -696,8 +696,11 @@ cl = J["site_claim"]; ct = json.dumps(cl)
 assert cl["permissions"] == {"contents": "read", "pull-requests": "read", "id-token": "write", "actions": "write"}, cl["permissions"]
 for k in ("claimed", "work", "claim", "sha256", "claimed_at", "receipts", "needloc", "landed", "correlation"):
     assert cl["outputs"][k] == "${{ steps.claim.outputs.%s }}" % k, k
-assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", ct)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET"}
+# (round 7: and the decision store's URL, for the credit the claim job sends itself: a publisher landing's credit needs
+# the store's word, else it stays owed; the CA variable written to a file of its own)
+assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", ct)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET", "OMA_WRITER_PG_URL"}
 st = {s.get("name"): s for s in cl["steps"]}
+assert st["Claim"]["env"]["OMA_WRITER_PG_URL"] == "${{ secrets.OMA_WRITER_PG_URL }}" and "OMA_WRITER_PG_CA_FILE" in st["Claim"]["run"], st["Claim"]["env"]
 assert "SITE_SPLIT=claim" in st["Claim"]["run"] and st["Claim"]["id"] == "claim"
 assert 'correlation=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$c' in st["Claim"]["run"]
 d = st["The work run (rented-lane.yml, on the rented runner)"]
@@ -741,7 +744,9 @@ assert 'SITE_SPLIT_LANDED="$LANDED"' in step["run"], step["run"]
 assert ld["steps"][0]["run"] == 'echo "LAND_T0=$(date +%s)" >> "$GITHUB_ENV"' and "SITE_DEADLINE=$(( LAND_T0 + 230 * 60 ))" in step["run"]
 assert step["id"] == "land" and "SITE_DEADLINE=" in step["run"] and "SITE_SPLIT_CORRELATION=\"$CORR\"" in step["run"]
 assert "upload-artifact" not in lt
-assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", lt)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET"}, re.findall(r"secrets\.\w+", lt)
+assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", lt)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET", "OMA_WRITER_PG_URL"}, re.findall(r"secrets\.\w+", lt)
+# (the decision store, for a [site] landing through the publisher under .github/publisher-lanes: the owner's secret)
+assert step["env"]["OMA_WRITER_PG_URL"] == "${{ secrets.OMA_WRITER_PG_URL }}" and "OMA_WRITER_PG_CA_FILE" in step["run"], step["env"]
 assert step["env"]["LEANFAST_KEY_ID"] == "${{ secrets.LEANFAST_KEY_ID }}" and step["env"]["LEANFAST_SECRET"] == "${{ secrets.LEANFAST_SECRET }}", step["env"]
 again = [s for s in ld["steps"] if s.get("name") == "Start this lane again"][0]
 assert again["if"] == "${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}", again["if"]
@@ -1085,6 +1090,32 @@ case_rerun() {
   (( RC == 0 )) && [[ $(main_now) == "$m" && $(reported 51) == "landed $m" && $(reported 52) == "landed $m" ]] || fail "rerun: rc $RC, $(reported 51) / $(reported 52), main $(main_now) (was $m)"
   [[ $(jq -r .seq "$MOCK_SITE/credits.log" 2>/dev/null | sort | tr '\n' ' ') == "51 52 " ]] || fail "rerun: credit $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
 }
+# 16c (round 6). The rerun finds this claim's landing on main (split_landed_here: REASON "") and the decision store names
+# that commit the publisher's (here the stub's record of it): the store's credit of both files is settled before their
+# credit is recorded ok. 7695359 settled only rows taken as "landed earlier", so a split land job's own landing through
+# the publisher stayed open for good (the rollback of 035 refused, credit_stop filling).
+case_rerun_publisher() {
+  local m pub="$fx/pub"
+  forged ""; echo 20 > "$MOCK_SITE/report503"; run_land; rm -f "$MOCK_SITE/report503"
+  m=$(main_now); only_landed rerun_publisher proofs/s2.lean p-s2 statements/f1.lean f1
+  # (round 7: the landing made the publisher's as the real one builds it: the same tree and parent, its message ending
+  # with the Published-by line; a landing without the line is a lane's own, and the store is never asked about it)
+  m=$(GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    git --git-dir="$fx/origin.git" commit-tree "$m^{tree}" -p "$m^" \
+      -m "$(git --git-dir="$fx/origin.git" log -1 --format=%B "$m")" -m "Published-by: oma-sole-publisher")
+  git --git-dir="$fx/origin.git" update-ref refs/heads/main "$m"
+  rm -rf "$pub"; mkdir -p "$pub"; echo "$m" > "$pub/answered.log"
+  rm -f "$MOCK_SITE/credits.log"
+  PUB="$pub" PUB_ORIGIN="$fx/origin.git" PUBLISHER_CLI="python3 -I $here/tests/publisher_stub.py" run_land
+  (( RC == 0 )) && [[ $(main_now) == "$m" && $(reported 51) == "landed $m" && $(reported 52) == "landed $m" ]] ||
+    fail "rerun_publisher: rc $RC, $(reported 51) / $(reported 52) $(tail -3 "$fx/err.land")"
+  [[ $(sort "$pub/settles.log" 2>/dev/null | tr '\n' '|') == "site $m proofs/s2.lean|site $m statements/f1.lean|" ]] ||
+    fail "rerun_publisher: the store's credit not settled: $(cat "$pub/settles.log" 2>/dev/null)"
+  [[ $(jq -r '"\(.seq) \(.credit)"' "$MOCK_SITE/credits.log" 2>/dev/null | sort | tr '\n' ' ') == "51 ok 52 ok " ]] ||
+    fail "rerun_publisher: credit $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
+  rm -rf "$pub"
+}
 # (the same with the site's detail: site_final checks the landing on main (path, bytes, a claim that held it) and reports
 # both landed at once, their credit owed; nothing deferred)
 case_rerun_detail() {
@@ -1259,11 +1290,13 @@ vland() {
   git -C "$d" push -q origin HEAD:main 2>/dev/null; git -C "$d" rev-parse HEAD
 }
 # (the give-back's check of main: a landing is believed only with the receipt's bytes at its path, from a claim that held
-# it; any path the site accepts (an apostrophe); a receipt a claim held more than ten days ago is left held, unknown)
+# it; any path the site accepts (an apostrophe); a receipt a claim held more than ten days ago is left held, unknown;
+# round 12: and only in a commit that changed the file: 76's Receipt: line is on a commit after another one brought
+# its very bytes)
 case_verify() {
-  local cl0 c73 c74 o71 k
+  local cl0 c73 c74 o71 k d
   setup
-  claim <<< $'71 statements/h1.lean alice h1\n72 statements/h2.lean bob h2\n73 statements/h3.lean carol h3\n74 statements/o\'k.lean dave h4\n75 statements/h5.lean erin h5'
+  claim <<< $'71 statements/h1.lean alice h1\n72 statements/h2.lean bob h2\n73 statements/h3.lean carol h3\n74 statements/o\'k.lean dave h4\n75 statements/h5.lean erin h5\n76 statements/h6.lean frank h6'
   CL=$(cid 600 7); cl0=$(jq -r '.[0].claims[0]' "$MOCK_SITE/claim.json")
   o71=$(cid 7200 55)   # (a claim that held 71 alone: its landing of 72 is not 72's)
   jq -c --arg o "$o71" 'map(if .seq == 75 then .claims = ["c2020010100000011"] elif .seq == 71 then .claims += [$o] else . end)' "$MOCK_SITE/claim.json" > "$MOCK_SITE/claimfiles.json"
@@ -1273,9 +1306,15 @@ case_verify() {
   # (73's landing message over a pipe's buffer, as a 200-file landing's is: its parents still counted)
   { echo; for (( k = 0; k < 3000; k++ )); do printf 'Submitted-by: someone-with-a-long-handle-%05d via an agent and a model name\n' "$k"; done; } > "$fx/bigmsg"
   c73=$(vland "$(jq -r '.[2].claims[0]' "$MOCK_SITE/claim.json")" 73 statements/h3.lean h3 carol "$fx/bigmsg"); c74=$(vland "$CL" 74 "statements/o'k.lean" h4 dave)
-  RC=0; WS="$fx/ws-claim" BC="$fx/bc-rel" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CL" SITE_SPLIT_RECEIPTS="71 72 73 74 75" SITE_SPLIT_NEEDLOC="" \
+  d="$fx/vl"; rm -rf "$d"; git clone -q "file://$fx/origin.git" "$d" 2>/dev/null; printf '%s' h6 > "$d/statements/h6.lean"
+  git -C "$d" add -A && git -C "$d" commit -qm "h6 (#9)"
+  GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    git -C "$d" commit -q --allow-empty -m "[site] 1 files (claim $(jq -r '.[5].claims[0]' "$MOCK_SITE/claim.json"))" -m "Receipt: 76 statements/h6.lean frank"
+  git -C "$d" push -q origin HEAD:main 2>/dev/null
+  RC=0; WS="$fx/ws-claim" BC="$fx/bc-rel" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CL" SITE_SPLIT_RECEIPTS="71 72 73 74 75 76" SITE_SPLIT_NEEDLOC="" \
     LEANFAST_URL="" LEANFAST_KEY_ID="" LEANFAST_SECRET="" sb > /dev/null 2> "$fx/err.rel" || RC=$?
-  (( RC == 0 )) && [[ $(reported 71) == defer* && $(reported 72) == defer* && $(reported 73) == "landed $c73" && $(reported 74) == "landed $c74" ]] &&
+  (( RC == 0 )) && [[ $(reported 71) == defer* && $(reported 72) == defer* && $(reported 73) == "landed $c73" && $(reported 74) == "landed $c74" && $(reported 76) == defer* ]] &&
     (( $(nrep 75) == 0 )) && grep -q 'receipt 75: whether it landed cannot be told' "$fx/err.rel" ||
     fail "verify: rc $RC $(cat "$MOCK_SITE/reports.log" 2>/dev/null) $(tail -3 "$fx/err.rel")"
 }
@@ -1294,7 +1333,13 @@ case_earlylanded() {
 }
 CASES=(case_basic case_gone_credit case_bytes case_cap45 case_dup case_alien case_shorttry case_week case_boxn case_runs case_art
   case_noremote case_worknotime case_rerun case_partial case_release case_claimlink case_presend case_refused case_heldback
-  case_sibling case_lostanswers case_rerun_detail case_verify case_earlylanded)
+  case_sibling case_lostanswers case_rerun_detail case_verify case_earlylanded case_rerun_publisher)
+# (SPLIT_CASES: only these cases, and no mutation checks: a quick run of one case)
+if [[ -n ${SPLIT_CASES:-} ]]; then
+  for c in $SPLIT_CASES; do "$c"; done
+  (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
+  echo "site lane split: the cases asked for passed ($SPLIT_CASES)"; exit 0
+fi
 for c in "${CASES[@]}"; do "$c"; done
 
 # 17b. The land audit's stop (.github/land-audit-stop on main, Phase C C1a). Reaching main between the work job and the
@@ -1380,7 +1425,9 @@ mutant "a lost claim answer read again" case_lostanswers site_split.sh '  if [[ 
   '  elif [[ -z $rs ]]; then' '  elif false; then'
 mutant "site_final reports a checked landing landed" case_rerun_detail site_split.sh '    if ! ver=$(split_verified_landings "$c" "$det"); then' '    if ! ver=$(true); then'
 mutant "a landing believed only with the receipt's bytes at its path" case_verify site_split.sh \
-  '      [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "${DB[$s]}" ]] && printf' '      true && printf'
+  '      [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "${DB[$s]}" &&' '      [[ 1 &&'
+mutant "a landing believed only where the commit changed the file (round 12)" case_verify site_split.sh \
+  '         $(git -C "$BC/rel.git" rev-parse -q --verify "$h^1:$p" 2> /dev/null) != "${DB[$s]}" ]] && printf' '         1 ]] && printf'
 mutant "a landing believed only from a claim that held the receipt" case_verify site_split.sh \
   '[[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" && ${DC[$s]} == *" $cl "* ]] || continue' '[[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" ]] || continue'
 mutant "parents counted from the whole commit object" case_verify site_split.sh \

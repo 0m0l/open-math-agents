@@ -127,48 +127,57 @@ load_durable_writer_hints() {
   return 0
 }
 
+# Whether the dispatcher would select the row QL[$1] now (the eligibility filter of pick_merger_row); sets PICKED_HEAD
+# and PICKED_SETTLED for it. Rows the durable writer owns, held batch rows not yet delivered and green heads already
+# under review (SLOT_HEADS) are not selected.
+merger_row_eligible() {  # $1 the row's position in QL
+  local id sha attempt url updated conclusion title mode number active
+  IFS=$'\t' read -r id sha attempt url updated conclusion title mode <<< "${QL[$1]}"
+  PICKED_HEAD=""; PICKED_SETTLED=0
+  if (( ${#DURABLE_WRITER_HEADS[@]} )) && [[ $sha =~ ^[0-9a-f]{40}$ && $id =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ &&
+       $attempt =~ ^[1-9][0-9]*$ ]]; then
+    [[ ${DURABLE_WRITER_RUNS[$id.$attempt]:-} != "$sha" ]] || return 1
+    if [[ -z $mode && $id =~ ^[0-9]+$ && $title =~ ^check-proof\ \#([1-9][0-9]{0,8})$ ]]; then
+      number=${BASH_REMATCH[1]}
+      [[ -z ${DURABLE_WRITER_HEADS[$number.$sha]:-} ]] || return 1
+    elif [[ $mode == batch && $title =~ ^batch\ \#([1-9][0-9]{0,8})$ ]]; then
+      number=${BASH_REMATCH[1]}
+      if [[ $id == "b$number-${sha:0:12}" || $id =~ ^b$number-${sha:0:12}-r[1-9][0-9]*$ ]]; then
+        [[ -z ${DURABLE_WRITER_HEADS[$number.$sha]:-} ]] || return 1
+      fi
+    fi
+  fi
+  if [[ $mode == batch && $conclusion == failure && -n $id && ${HELD_BATCH_ROWS[$id]:-} == "${QL[$1]}" ]]; then
+    number=${title#batch #}
+    [[ -f "$ROOT/done/pr.$number.$sha" ]] || return 1
+    PICKED_SETTLED=1
+  fi
+  if [[ ( ${OMA_ORDER_MODE:-use} == use || ${COALESCE_REVIEWS:-0} == 1 ) &&
+        $conclusion == success && $sha =~ ^[a-f0-9]{40}$ ]]; then
+    if [[ -z $mode && $id =~ ^[0-9]+$ && $title =~ ^check-proof\ \#([0-9]+)$ ]]; then
+      PICKED_HEAD="${BASH_REMATCH[1]}.$sha"
+    elif [[ $mode == batch && $title =~ ^batch\ \#([0-9]+)$ ]]; then
+      number=${BASH_REMATCH[1]}
+      if [[ $id == "b$number-${sha:0:12}" || $id =~ ^b$number-${sha:0:12}-r[0-9]+$ ]]; then
+        PICKED_HEAD="$number.$sha"
+      fi
+    fi
+  fi
+  if [[ -n $PICKED_HEAD ]]; then
+    for active in "${SLOT_HEADS[@]}"; do
+      [[ $active == "$PICKED_HEAD" ]] && return 1
+    done
+  fi
+  return 0
+}
+
 # Select one queue row without dispatching a second green check for a busy PR revision.
 # QL[QI:] stays checkpointable. Only the selected row advances past the cursor.
 pick_merger_row() {
-  local pos index row id sha attempt url updated conclusion title mode number active
+  local pos index row
   local limit=$(( QI + 2 * SLOTS + 1 + ${#HELD_BATCH_ROWS[@]} + ${#DURABLE_WRITER_HEADS[@]} ))
   for ((pos=QI; pos<${#QL[@]} && pos<limit; pos++)); do
-    IFS=$'\t' read -r id sha attempt url updated conclusion title mode <<< "${QL[pos]}"
-    PICKED_HEAD=""; PICKED_SETTLED=0
-    if (( ${#DURABLE_WRITER_HEADS[@]} )) && [[ $sha =~ ^[0-9a-f]{40}$ && $id =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ &&
-         $attempt =~ ^[1-9][0-9]*$ ]]; then
-      [[ ${DURABLE_WRITER_RUNS[$id.$attempt]:-} != "$sha" ]] || continue
-      if [[ -z $mode && $id =~ ^[0-9]+$ && $title =~ ^check-proof\ \#([1-9][0-9]{0,8})$ ]]; then
-        number=${BASH_REMATCH[1]}
-        [[ -z ${DURABLE_WRITER_HEADS[$number.$sha]:-} ]] || continue
-      elif [[ $mode == batch && $title =~ ^batch\ \#([1-9][0-9]{0,8})$ ]]; then
-        number=${BASH_REMATCH[1]}
-        if [[ $id == "b$number-${sha:0:12}" || $id =~ ^b$number-${sha:0:12}-r[1-9][0-9]*$ ]]; then
-          [[ -z ${DURABLE_WRITER_HEADS[$number.$sha]:-} ]] || continue
-        fi
-      fi
-    fi
-    if [[ $mode == batch && $conclusion == failure && -n $id && ${HELD_BATCH_ROWS[$id]:-} == "${QL[pos]}" ]]; then
-      number=${title#batch #}
-      [[ -f "$ROOT/done/pr.$number.$sha" ]] || continue
-      PICKED_SETTLED=1
-    fi
-    if [[ ( ${OMA_ORDER_MODE:-use} == use || ${COALESCE_REVIEWS:-0} == 1 ) &&
-          $conclusion == success && $sha =~ ^[a-f0-9]{40}$ ]]; then
-      if [[ -z $mode && $id =~ ^[0-9]+$ && $title =~ ^check-proof\ \#([0-9]+)$ ]]; then
-        PICKED_HEAD="${BASH_REMATCH[1]}.$sha"
-      elif [[ $mode == batch && $title =~ ^batch\ \#([0-9]+)$ ]]; then
-        number=${BASH_REMATCH[1]}
-        if [[ $id == "b$number-${sha:0:12}" || $id =~ ^b$number-${sha:0:12}-r[0-9]+$ ]]; then
-          PICKED_HEAD="$number.$sha"
-        fi
-      fi
-    fi
-    if [[ -n $PICKED_HEAD ]]; then
-      for active in "${SLOT_HEADS[@]}"; do
-        [[ $active == "$PICKED_HEAD" ]] && continue 2
-      done
-    fi
+    merger_row_eligible "$pos" || continue
     # Move the selected item to the cursor. Deferred items retain their order,
     # their run IDs and their original completion markers (if any).
     row=${QL[pos]}
@@ -177,6 +186,39 @@ pick_merger_row() {
     return 0
   done
   return 1
+}
+
+# The next $1 rows the dispatcher would start a review for (merger_loop.sh's admission loop, one per free slot), printed
+# one per line, without changing the queue or SLOT_HEADS: on copies of QL and QI it picks as that loop does
+# (pick_merger_row, under the same condition), so rows the filter holds back are not counted; a picked green head is
+# busy for the rows after it, and only heads of reviews still running count (a finished slot's head is cleared before
+# that slot picks). Rows already done/, malformed rows and settled rows retired without a worker take no slot.
+merger_next_rows() {  # $1 how many
+  local want=$1 n=0 i row id att PICKED_HEAD PICKED_SETTLED gated=0
+  local -A live=()
+  if declare -p SLOT_HEADS >/dev/null 2>&1; then
+    for i in "${!SLOT_HEADS[@]}"; do
+      [[ -n ${SPID[$i]:-} ]] && kill -0 "${SPID[$i]}" 2>/dev/null && live[$i]=${SLOT_HEADS[$i]}
+    done
+  fi
+  local -a QL=("${QL[@]}")
+  local QI=${QI:-0}
+  local -A SLOT_HEADS=()
+  for i in "${!live[@]}"; do SLOT_HEADS[$i]=${live[$i]}; done
+  [[ ${OMA_ORDER_MODE:-} == use ]] ||
+    (( ${COALESCE_REVIEWS:-0} || ${#HELD_BATCH_ROWS[@]} || ${#DURABLE_WRITER_HEADS[@]} )) && gated=1
+  while (( n < want && QI < ${#QL[@]} )); do
+    PICKED_HEAD=""; PICKED_SETTLED=0
+    if (( gated )); then pick_merger_row || break; fi
+    row=${QL[$QI]}; QI=$(( QI + 1 ))
+    IFS=$'\t' read -r id _ att _ <<< "$row"
+    [[ ! -e $ROOT/done/$id.$att && "$id.$att" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || continue
+    if (( PICKED_SETTLED )) && [[ ! -e "${ORDER_ROWS:-$ROOT/review-rows}/$id.$att" &&
+                                  ! -e "$ROOT/writer-turns/$id.$att" ]]; then continue; fi
+    n=$(( n + 1 ))
+    [[ -z $PICKED_HEAD ]] || SLOT_HEADS[next$n]=$PICKED_HEAD
+    printf '%s\n' "$row"
+  done
 }
 
 # A partial result is discarded by the caller. The usual sort, deduplication
