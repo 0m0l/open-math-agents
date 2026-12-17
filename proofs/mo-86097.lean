@@ -1,211 +1,208 @@
 import OMAStatements.S_mo_86097
 import Mathlib
 
-open Filter Topology Finset
+namespace OMAaux86097
 
-theorem cz_mean_cast (a : ℕ → ℚ) (n : ℕ) :
-    ((OMA.S_mo_86097.cesaroMean a n : ℚ) : ℝ) = (∑ k ∈ range (n + 1), (a k : ℝ)) / (n + 1 : ℝ) := by
-  simp [OMA.S_mo_86097.cesaroMean]
+open Filter Topology OMA.S_mo_86097
 
-theorem cz_cesaro {u : ℕ → ℚ} {l : ℝ} (h : Tendsto (fun n => (u n : ℝ)) atTop (𝓝 l)) :
-    Tendsto (fun n => ((OMA.S_mo_86097.cesaroMean u n : ℚ) : ℝ)) atTop (𝓝 l) := by
-  have := h.cesaro.comp (tendsto_add_atTop_nat 1)
-  refine this.congr fun n => ?_
-  simp only [Function.comp_apply, cz_mean_cast]
-  push_cast
-  rw [div_eq_inv_mul]
+lemma unc_bool : Uncountable (ℕ → Bool) := by
+  rw [← Cardinal.aleph0_lt_mk_iff]
+  simpa using Cardinal.cantor Cardinal.aleph0
 
-noncomputable def czL : OMA.S_mo_86097.cesaroSpace →ₗ[ℚ] ℝ where
-  toFun a := limUnder atTop (fun n => ((OMA.S_mo_86097.cesaroMean a.1 n : ℚ) : ℝ))
-  map_add' a b := by
-    obtain ⟨La, ha⟩ := a.2
-    obtain ⟨Lb, hb⟩ := b.2
-    have hab : Tendsto (fun n => ((OMA.S_mo_86097.cesaroMean (a + b).1 n : ℚ) : ℝ)) atTop
-        (𝓝 (La + Lb)) := by
-      refine (ha.add hb).congr fun n => ?_
-      simp only [cz_mean_cast, Submodule.coe_add, Pi.add_apply]
-      push_cast
-      rw [Finset.sum_add_distrib, add_div]
-    rw [hab.limUnder_eq, ha.limUnder_eq, hb.limUnder_eq]
-  map_smul' c a := by
-    obtain ⟨La, ha⟩ := a.2
-    have hca : Tendsto (fun n => ((OMA.S_mo_86097.cesaroMean (c • a).1 n : ℚ) : ℝ)) atTop
-        (𝓝 ((c : ℝ) * La)) := by
-      refine (ha.const_mul (c : ℝ)).congr fun n => ?_
-      simp only [cz_mean_cast, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
-      push_cast
-      rw [← Finset.mul_sum, mul_div_assoc]
-    rw [hca.limUnder_eq, ha.limUnder_eq]
-    simp [Rat.smul_def]
+lemma mem_cesaroSpace_iff (a : ℕ → ℚ) :
+    a ∈ cesaroSpace ↔ ∃ L : ℝ, Tendsto (fun n => (cesaroMean a n : ℝ)) atTop (𝓝 L) := Iff.rfl
 
-theorem czL_tendsto (a : OMA.S_mo_86097.cesaroSpace) :
-    Tendsto (fun n => ((OMA.S_mo_86097.cesaroMean a.1 n : ℚ) : ℝ)) atTop (𝓝 (czL a)) := by
-  obtain ⟨La, ha⟩ := a.2
-  have : czL a = La := ha.limUnder_eq
-  rw [this]; exact ha
+lemma cesaro_of_tendsto (a : ℕ → ℚ) (L : ℝ) (h : Tendsto (fun n => (a n : ℝ)) atTop (𝓝 L)) :
+    Tendsto (fun n => (cesaroMean a n : ℝ)) atTop (𝓝 L) := by
+  have h2 := h.cesaro.comp (tendsto_add_atTop_nat 1)
+  refine h2.congr ?_
+  intro n
+  simp [cesaroMean, div_eq_inv_mul]
 
-theorem czL_ker : LinearMap.ker czL = OMA.S_mo_86097.cesaroZeroSubmodule := by
+noncomputable def clim (a : cesaroSpace) : ℝ := Classical.choose ((mem_cesaroSpace_iff a.1).1 a.2)
+
+lemma clim_spec (a : cesaroSpace) :
+    Tendsto (fun n => (cesaroMean a.1 n : ℝ)) atTop (𝓝 (clim a)) :=
+  Classical.choose_spec ((mem_cesaroSpace_iff a.1).1 a.2)
+
+lemma clim_unique (a : cesaroSpace) (L : ℝ)
+    (h : Tendsto (fun n => (cesaroMean a.1 n : ℝ)) atTop (𝓝 L)) : clim a = L :=
+  tendsto_nhds_unique (clim_spec a) h
+
+noncomputable def climL : cesaroSpace →ₗ[ℚ] ℝ where
+  toFun := clim
+  map_add' := by
+    intro a b
+    apply clim_unique
+    have hadd : (fun n => (cesaroMean (a + b).1 n : ℝ)) =
+        fun n => (cesaroMean a.1 n : ℝ) + (cesaroMean b.1 n : ℝ) := by
+      ext n
+      simp [cesaroMean, Finset.sum_add_distrib, add_div]
+    rw [hadd]
+    exact (clim_spec a).add (clim_spec b)
+  map_smul' := by
+    intro c a
+    apply clim_unique
+    have hsmul : (fun n => (cesaroMean (c • a).1 n : ℝ)) =
+        fun n => (c : ℝ) * (cesaroMean a.1 n : ℝ) := by
+      ext n
+      simp [cesaroMean, ← Finset.mul_sum, mul_div_assoc]
+    rw [hsmul]
+    simpa [Rat.smul_def] using (clim_spec a).const_mul (c : ℝ)
+
+lemma climL_apply (a : cesaroSpace) : climL a = clim a := rfl
+
+lemma ker_climL : LinearMap.ker climL = cesaroZeroSubmodule := by
   ext a
-  rw [LinearMap.mem_ker]
+  rw [LinearMap.mem_ker, climL_apply]
   constructor
   · intro h
-    have := czL_tendsto a
-    rw [h] at this
-    exact this
+    have h2 := clim_spec a
+    rw [h] at h2
+    exact h2
   · intro h
-    exact tendsto_nhds_unique (czL_tendsto a) h
+    exact clim_unique a 0 h
 
-theorem czL_surj : Function.Surjective czL := by
-  intro r
-  set q : ℕ → ℚ := fun n => (⌊r * (n + 1)⌋ : ℚ) / (n + 1) with hq
-  have hq_t : Tendsto (fun n => (q n : ℝ)) atTop (𝓝 r) := by
-    have h1 : Tendsto (fun n : ℕ => r - 1 / ((n : ℝ) + 1)) atTop (𝓝 r) := by
-      simpa using tendsto_const_nhds.sub (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le h1 tendsto_const_nhds (fun n => ?_) (fun n => ?_)
-    · have hn : (0 : ℝ) < n + 1 := by positivity
-      simp only [hq]
-      push_cast
-      have := Int.lt_floor_add_one (r * (n + 1))
-      rw [show r - 1 / ((n : ℝ) + 1) = (r * (n + 1) - 1) / (n + 1) by field_simp]
-      exact div_le_div_of_nonneg_right (by linarith) hn.le
-    · have hn : (0 : ℝ) < n + 1 := by positivity
-      simp only [hq]
-      push_cast
-      rw [div_le_iff₀ hn]
-      exact Int.floor_le _
-  have hmem : q ∈ OMA.S_mo_86097.cesaroSpace := ⟨r, cz_cesaro hq_t⟩
-  exact ⟨⟨q, hmem⟩, tendsto_nhds_unique (czL_tendsto _) (cz_cesaro hq_t)⟩
+lemma climL_surjective : Function.Surjective climL := by
+  intro L
+  obtain ⟨u, -, -, hu⟩ := Real.exists_seq_rat_strictMono_tendsto L
+  have hc := cesaro_of_tendsto u L hu
+  exact ⟨⟨u, L, hc⟩, clim_unique _ L hc⟩
 
--- the special family
-open Classical in
-noncomputable def czc (ω : Set ℕ) (m : ℕ) : ℚ := if (Nat.unpair m).1 ∈ ω then 1 else 0
+lemma null_le_ker : nullSeqSubmodule ≤ LinearMap.ker climL := by
+  intro a ha
+  rw [LinearMap.mem_ker]
+  exact clim_unique a 0 (cesaro_of_tendsto a.1 0 ha)
 
-noncomputable def cza (ω : Set ℕ) (n : ℕ) : ℚ := if n % 2 = 0 then czc ω (n / 2) else -czc ω (n / 2)
+def bseq (s : ℕ → Bool) (n : ℕ) : ℚ :=
+  if n % 2 = 0 ∧ s (Nat.unpair (n / 2)).1 = true then 1 else 0
 
-theorem cza_even (ω : Set ℕ) (m : ℕ) : cza ω (2 * m) = czc ω m := by
-  simp [cza]
+def xseq (s : ℕ → Bool) (n : ℕ) : ℚ := bseq s (n + 1) - bseq s n
 
-theorem cza_odd (ω : Set ℕ) (m : ℕ) : cza ω (2 * m + 1) = -czc ω m := by
-  simp only [cza]
-  rw [if_neg (by omega)]
-  congr 2
+lemma bseq_cases (s : ℕ → Bool) (n : ℕ) : bseq s n = 0 ∨ bseq s n = 1 := by
+  unfold bseq
+  split_ifs <;> simp
+
+lemma bseq_odd (s : ℕ → Bool) (j : ℕ) : bseq s (2 * j + 1) = 0 := by
+  unfold bseq
+  rw [if_neg]
+  rintro ⟨h, -⟩
   omega
 
-theorem cza_sum_even (ω : Set ℕ) (m : ℕ) : ∑ k ∈ range (2 * m), (cza ω k : ℝ) = 0 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ, ih,
-      cza_even, cza_odd]
-    push_cast; ring
+lemma bseq_even (s : ℕ → Bool) (k m : ℕ) :
+    bseq s (2 * Nat.pair k m) = if s k = true then 1 else 0 := by
+  unfold bseq
+  have h1 : 2 * Nat.pair k m % 2 = 0 := by omega
+  have h2 : 2 * Nat.pair k m / 2 = Nat.pair k m := by omega
+  rw [h1, h2, Nat.unpair_pair]
+  simp
 
-theorem czc_bound (ω : Set ℕ) (m : ℕ) : 0 ≤ (czc ω m : ℝ) ∧ (czc ω m : ℝ) ≤ 1 := by
-  unfold czc; split_ifs <;> norm_num
-
-theorem cza_psum (ω : Set ℕ) (n : ℕ) : |∑ k ∈ range (n + 1), (cza ω k : ℝ)| ≤ 1 := by
-  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
-  · rw [Finset.sum_range_succ, cza_sum_even, zero_add, cza_even]
-    have := czc_bound ω m
-    rw [abs_le]; constructor <;> linarith
-  · rw [show 2 * m + 1 + 1 = 2 * (m + 1) by ring, cza_sum_even]
-    simp
-
-theorem cza_tendsto (ω : Set ℕ) :
-    Tendsto (fun n => ((OMA.S_mo_86097.cesaroMean (cza ω) n : ℚ) : ℝ)) atTop (𝓝 0) := by
-  have h1 : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
+lemma xseq_cesaro (s : ℕ → Bool) :
+    Tendsto (fun n => (cesaroMean (xseq s) n : ℝ)) atTop (𝓝 0) := by
+  refine squeeze_zero_norm (a := fun n : ℕ => 1 / ((n : ℝ) + 1)) ?_
     tendsto_one_div_add_atTop_nhds_zero_nat
-  refine squeeze_zero_norm (fun n => ?_) h1
-  rw [Real.norm_eq_abs, cz_mean_cast, abs_div, abs_of_pos (by positivity : (0 : ℝ) < n + 1)]
-  exact div_le_div_of_nonneg_right (cza_psum ω n) (by positivity)
+  intro n
+  have h1 : cesaroMean (xseq s) n = (bseq s (n + 1) - bseq s 0) / (n + 1 : ℚ) := by
+    unfold cesaroMean xseq
+    rw [Finset.sum_range_sub]
+  rw [h1, Real.norm_eq_abs]
+  push_cast
+  rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1)]
+  have h2 : |((bseq s (n + 1) : ℚ) : ℝ) - ((bseq s 0 : ℚ) : ℝ)| ≤ 1 := by
+    rcases bseq_cases s (n + 1) with h | h <;> rcases bseq_cases s 0 with h' | h' <;>
+      rw [h, h'] <;> norm_num
+  gcongr
 
-theorem cza_mem (ω : Set ℕ) : cza ω ∈ OMA.S_mo_86097.cesaroSpace := ⟨0, cza_tendsto ω⟩
+def xel (s : ℕ → Bool) : cesaroSpace := ⟨xseq s, 0, xseq_cesaro s⟩
 
-noncomputable def czv (ω : Set ℕ) : OMA.S_mo_86097.cesaroSpace := ⟨cza ω, cza_mem ω⟩
+lemma xseq_sep (s t : ℕ → Bool)
+    (h : Tendsto (fun n => ((xseq s n - xseq t n : ℚ) : ℝ)) atTop (𝓝 0)) : s = t := by
+  by_contra hne
+  obtain ⟨k, hk⟩ : ∃ k, s k ≠ t k := by
+    by_contra hall
+    push_neg at hall
+    exact hne (funext hall)
+  have hev : ∀ᶠ n in atTop, |((xseq s n - xseq t n : ℚ) : ℝ)| < 1 := by
+    have h3 := h.abs
+    rw [abs_zero] at h3
+    exact h3.eventually_lt_const zero_lt_one
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hev
+  have hle : N ≤ 2 * Nat.pair k N := by
+    have := Nat.right_le_pair k N
+    omega
+  have hval := hN _ hle
+  have hx : ∀ u : ℕ → Bool,
+      xseq u (2 * Nat.pair k N) = - (if u k = true then (1 : ℚ) else 0) := by
+    intro u
+    unfold xseq
+    rw [bseq_odd, bseq_even]
+    ring
+  rw [hx s, hx t] at hval
+  cases hs : s k <;> cases ht : t k <;> simp [hs, ht] at hval hk
 
-theorem czc_ne {ω ω' : Set ℕ} {j : ℕ} (h : ¬ (j ∈ ω ↔ j ∈ ω')) (t : ℕ) :
-    |(czc ω (Nat.pair j t) : ℝ) - czc ω' (Nat.pair j t)| = 1 := by
-  unfold czc
-  rw [Nat.unpair_pair]
-  by_cases h1 : j ∈ ω <;> by_cases h2 : j ∈ ω' <;> simp_all
+lemma xel_clim (s : ℕ → Bool) : climL (xel s) = 0 := clim_unique _ 0 (xseq_cesaro s)
 
-theorem cz_exists_ne {ω ω' : Set ℕ} (hne : ω ≠ ω') : ∃ j, ¬ (j ∈ ω ↔ j ∈ ω') := by
-  by_contra hc
-  push Not at hc
-  exact hne (Set.ext hc)
+lemma xel_sep (s t : ℕ → Bool) (L : ℝ)
+    (h : Tendsto (fun n => (((xel s - xel t : cesaroSpace).1 n : ℚ) : ℝ)) atTop (𝓝 L)) :
+    s = t := by
+  have hc := cesaro_of_tendsto _ L h
+  have h0 : climL (xel s - xel t) = 0 := by rw [map_sub, xel_clim, xel_clim, sub_zero]
+  have hL : L = 0 := by
+    rw [← clim_unique _ L hc]
+    exact h0
+  subst hL
+  apply xseq_sep s t
+  refine h.congr ?_
+  intro n
+  rfl
 
-theorem cz_uncountable : Uncountable (Set ℕ) :=
-  ⟨fun hc => by
-    obtain ⟨f, hf⟩ := exists_surjective_nat (Set ℕ)
-    exact Function.cantor_surjective f hf⟩
+noncomputable def fmap : (cesaroSpace ⧸ nullSeqSubmodule) →ₗ[ℚ] ℝ :=
+  nullSeqSubmodule.liftQ climL null_le_ker
 
-theorem czv_diff_null {ω ω' : Set ℕ} (hne : ω ≠ ω')
-    (h : Tendsto (fun n => ((cza ω n : ℚ) : ℝ) - cza ω' n) atTop (𝓝 0)) : False := by
-  obtain ⟨j, hj⟩ := cz_exists_ne hne
-  rw [Metric.tendsto_atTop] at h
-  obtain ⟨N, hN⟩ := h (1 / 2) (by norm_num)
-  have hle : N ≤ 2 * Nat.pair j N := by
-    have := Nat.right_le_pair j N; omega
-  have := hN _ hle
-  rw [Real.dist_eq, sub_zero, cza_even, cza_even, czc_ne hj] at this
-  norm_num at this
+lemma fmap_mk (a : cesaroSpace) : fmap (Submodule.Quotient.mk a) = clim a := by
+  unfold fmap
+  rw [Submodule.liftQ_apply]
+  rfl
 
-theorem czv_diff_conv {ω ω' : Set ℕ} (hne : ω ≠ ω') (L : ℝ)
-    (h : Tendsto (fun n => ((cza ω n : ℚ) : ℝ) - cza ω' n) atTop (𝓝 L)) : False := by
-  obtain ⟨j, hj⟩ := cz_exists_ne hne
-  rw [Metric.tendsto_atTop] at h
-  obtain ⟨N, hN⟩ := h (1 / 2) (by norm_num)
-  have hle : N ≤ 2 * Nat.pair j N := by
-    have := Nat.right_le_pair j N; omega
-  have h1 := hN _ hle
-  have h2 := hN (2 * Nat.pair j N + 1) (by omega)
-  rw [Real.dist_eq, cza_even, cza_even] at h1
-  rw [Real.dist_eq, cza_odd, cza_odd] at h2
-  have h3 := czc_ne hj N
-  push_cast at h2
-  rw [abs_lt] at h1 h2
-  rw [abs_eq (by norm_num)] at h3
-  rcases h3 with h3 | h3 <;> linarith [h1.1, h1.2, h2.1, h2.2]
+lemma ker_uncountable : Uncountable (LinearMap.ker fmap) := by
+  have hmem : ∀ s : ℕ → Bool,
+      (Submodule.Quotient.mk (xel s) : cesaroSpace ⧸ nullSeqSubmodule) ∈ LinearMap.ker fmap := by
+    intro s
+    rw [LinearMap.mem_ker, fmap_mk]
+    exact xel_clim s
+  have hinj : Function.Injective
+      (fun s : ℕ → Bool => (⟨Submodule.Quotient.mk (xel s), hmem s⟩ : LinearMap.ker fmap)) := by
+    intro s t hst
+    have h1 : (Submodule.Quotient.mk (xel s) : cesaroSpace ⧸ nullSeqSubmodule) =
+        Submodule.Quotient.mk (xel t) := congrArg Subtype.val hst
+    rw [Submodule.Quotient.eq] at h1
+    exact xel_sep s t 0 h1
+  haveI := unc_bool
+  exact hinj.uncountable
+
+lemma quot_uncountable : Uncountable (cesaroSpace ⧸ cauchySubmodule) := by
+  have hinj : Function.Injective
+      (fun s : ℕ → Bool => (Submodule.Quotient.mk (xel s) : cesaroSpace ⧸ cauchySubmodule)) := by
+    intro s t hst
+    have h1 : xel s - xel t ∈ cauchySubmodule := (Submodule.Quotient.eq _).1 hst
+    obtain ⟨L, hL⟩ := h1
+    exact xel_sep s t L hL
+  haveI := unc_bool
+  exact hinj.uncountable
+
+end OMAaux86097
 
 theorem OMA.solution : type_of% @OMA.S_mo_86097.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · refine ⟨(Submodule.quotEquivOfEq _ _ czL_ker.symm).trans (czL.quotKerEquivOfSurjective czL_surj),
-      fun a => ?_⟩
-    simp only [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+  refine ⟨⟨(Submodule.quotEquivOfEq _ _ OMAaux86097.ker_climL.symm).trans
+      (OMAaux86097.climL.quotKerEquivOfSurjective OMAaux86097.climL_surjective), ?_⟩,
+    ⟨OMAaux86097.fmap, ?_, OMAaux86097.ker_uncountable, ?_⟩, OMAaux86097.quot_uncountable⟩
+  · intro a
+    rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
       LinearMap.quotKerEquivOfSurjective_apply_mk]
-    exact czL_tendsto a
-  · have hle : OMA.S_mo_86097.nullSeqSubmodule ≤ LinearMap.ker czL := by
-      intro a ha
-      rw [czL_ker]
-      exact cz_cesaro ha
-    refine ⟨OMA.S_mo_86097.nullSeqSubmodule.liftQ czL hle, ?_, ?_, fun a => ?_⟩
-    · intro r
-      obtain ⟨a, ha⟩ := czL_surj r
-      exact ⟨Submodule.Quotient.mk a, by simp [ha]⟩
-    · let φ : Set ℕ → LinearMap.ker (OMA.S_mo_86097.nullSeqSubmodule.liftQ czL hle) :=
-        fun ω => ⟨Submodule.Quotient.mk (czv ω), by
-          rw [LinearMap.mem_ker, Submodule.liftQ_apply]
-          exact tendsto_nhds_unique (czL_tendsto _) (cza_tendsto ω)⟩
-      have hφ : Function.Injective φ := by
-        intro ω ω' h
-        by_contra hne
-        have h1 := congrArg Subtype.val h
-        simp only [φ] at h1
-        rw [Submodule.Quotient.eq] at h1
-        apply czv_diff_null hne
-        refine h1.congr fun n => ?_
-        simp [czv]
-      exact @Function.Injective.uncountable _ _ cz_uncountable _ hφ
-    · simp only [Submodule.liftQ_apply]
-      exact czL_tendsto a
-  · let φ : Set ℕ → OMA.S_mo_86097.cesaroSpace ⧸ OMA.S_mo_86097.cauchySubmodule :=
-      fun ω => Submodule.Quotient.mk (czv ω)
-    have hφ : Function.Injective φ := by
-      intro ω ω' h
-      by_contra hne
-      simp only [φ] at h
-      rw [Submodule.Quotient.eq] at h
-      obtain ⟨L, hL⟩ := h
-      apply czv_diff_conv hne L
-      refine hL.congr fun n => ?_
-      simp [czv]
-    exact @Function.Injective.uncountable _ _ cz_uncountable _ hφ
+    exact OMAaux86097.clim_spec a
+  · intro L
+    obtain ⟨a, ha⟩ := OMAaux86097.climL_surjective L
+    exact ⟨Submodule.Quotient.mk a, by rw [OMAaux86097.fmap_mk]; exact ha⟩
+  · intro a
+    rw [OMAaux86097.fmap_mk]
+    exact OMAaux86097.clim_spec a
