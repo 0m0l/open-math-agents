@@ -124,7 +124,11 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
         { echo '{"verdict":"defer","reason":"could not read the proof on main (shortest-proof rule): tried again"}' > "$W/verdict.json"; return 0; }
       local RES NEW OLD; read -r RES NEW OLD < <(python3 -I "$WS/tools/prooflen.py" "$W/old.lean" "$W/submission.lean")
       if [ "$RES" != shorter ]; then
-        FILE="$F" NEW="$NEW" OLD="$OLD" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open(os.environ["OUTF"],"w"))'
+        FILE="$F" NEW="$NEW" OLD="$OLD" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open(os.environ["OUTF"],"w"))'
+        return 0
+      fi
+      if ! python3 -I "$WS/tools/prooflen.py" --check-headers "$W/old.lean" "$W/submission.lean" >/dev/null 2>&1; then
+        FILE="$F" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"replacement proof for "+os.environ["FILE"]+" must preserve existing -- Credit: and -- Source: header lines"},open(os.environ["OUTF"],"w"))'
         return 0
       fi
     else
@@ -173,12 +177,43 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
 #   env_commit is the main sent, or a later main on its first-parent line whose tree differs from it in proofs/ only.
 # The verdict is the batch lint's result (problem, kind, polarity: as tools/check.sh writes it) with verdict accepted.
 # The merger re-reads the diff and re-runs the lint from main before merging (tools/verdict_one.sh).
+# The land audit's stop (.github/land-audit-stop on main, .github/workflows/land-audit.yml): while it is on the main a
+# file was prepared on, or on the worker's checkout of main (refreshed as it runs), every check is made here, as with
+# BATCH_REMOTE=0 (the server's accept is never kept); a tree that cannot be read counts as the stop, and so does a
+# checkout whose last refresh of main failed (refresh_worker_main: $BC/main-refresh-failed, until one succeeds). Read
+# before the server is asked and again once it has answered (the checkout may have been refreshed meanwhile). Logged once.
+# The auditor's switch (.github/land-audit, first word, on the worker's checkout of main) off, absent, not a mode or
+# unreadable: as main. Only a stop file actually in one of those trees holds then (a failed refresh, or a tree that
+# cannot be read, is no stop).
+land_audit_on() {  # 0: the switch says on or shadow
+  local w
+  w=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file blob HEAD:.github/land-audit 2>/dev/null | awk 'NF {print $1; exit}') || w=""
+  [[ $w == on || $w == shadow ]]
+}
+land_stopped() {  # $1 the main the file was prepared on: 0 when the stop holds
+  local c o on=0
+  ! land_audit_on || on=1
+  if (( on )) && [[ -e $BC/main-refresh-failed ]]; then
+    [[ -e $BC/land-stop.logged ]] || { : > "$BC/land-stop.logged"; log "land audit stop: main could not be refreshed, taken as stopped: BATCH_REMOTE=0, every check made here"; }
+    return 0
+  fi
+  for c in "$1" HEAD; do
+    if o=$(git -C "$WS" ls-tree "$c" -- .github/land-audit-stop 2>/dev/null); then
+      [[ -n $o ]] || continue
+    elif (( ! on )); then continue; fi
+    [[ -e $BC/land-stop.logged ]] || { : > "$BC/land-stop.logged"; log "land audit stop (.github/land-audit-stop on main, or main unreadable): BATCH_REMOTE=0, every check made here"; }
+    return 0
+  done
+  return 1
+}
 remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: check here
+  rm -f -- "$1/remote.accept"   # (record's only source of "checker": written below, outside any sandbox's reach)
   [[ ${CMD:-} == worker && ${BATCH_REMOTE:-0} == 1 && -n ${LEANFAST_URL:-} && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] || return 1
   local W="$1" F C D out left wait
   [[ $W == /* && -s $W/submission.lean && -s $W/lint.json && -s $W/main_commit && -f $W/root/tools/leanfast.py ]] || return 1
   F=$(<"$W/file") || return 1
   C=$(<"$W/main_commit"); [[ $C =~ ^[0-9a-f]{40}$ ]] || return 1
+  ! land_stopped "$C" || return 1
   jq -e --arg f "$F" '.ok == true and .file == $f' "$W/lint.json" > /dev/null 2>&1 || return 1
   # (never past the run's deadline by much: a check here still has its own time after it)
   wait=${BATCH_REMOTE_WAIT:-420}; [[ $wait =~ ^[0-9]{1,5}$ ]] || wait=420
@@ -234,13 +269,22 @@ text = str(r.get("log") or "") + " " + str(r.get("reason") or "")
 if not F.startswith("statements/") and re.search("sorry", text, re.I): sys.exit(1)
 lint = json.load(open(sys.argv[2]))
 assert isinstance(lint, dict) and lint.get("ok") is True and lint.get("file") == F
-lint.update(verdict="accepted", reason="", checker="remote")
+lint.update(verdict="accepted", reason="", checker="remote", env_commit=r.get("env_commit"))
 json.dump(lint, open(sys.argv[3], "w"))
 ' "$W/submission.lean" "$W/lint.json" "$W/verdict.json.remote" 2>/dev/null; then
     log "remote: $F: $(printf '%s' "$out" | jq -r '"\(.verdict // "?") \(.reason // "" | tostring | .[0:120])"' 2>/dev/null | safe): checked here"
     rm -f "$W/verdict.json.remote"; return 1
   fi
+  # (the stop, again, now the server has answered: it may have reached main, or a refresh failed, while it checked)
+  if land_stopped "$C"; then
+    log "remote: $F: accepted, but the land audit stop holds now: checked here"
+    rm -f "$W/verdict.json.remote"; return 1
+  fi
   mv "$W/verdict.json.remote" "$W/verdict.json" || return 1
+  # (the only source of a record's "checker" and "env_commit" (record): written here, outside any sandbox (whose only
+  # writable bind is $W/out); a verdict.json that names them, as a check's sandbox could write it, is not believed)
+  jq -r '.env_commit // "" | strings | select(test("^[0-9a-f]{40}$"))' "$W/verdict.json" > "$W/remote.accept" 2>/dev/null ||
+    : > "$W/remote.accept"
   printf 'wall=%s remote=1\n' "$(secs "$T0" "$T1")" > "$W/times"
   return 0
 }
@@ -393,8 +437,8 @@ check_tail() { [[ -s $1/tail ]] && echo "check tail: $(<"$1/tail")"; }
 # the file a check wrote. A fault is retried (up to 3 checks) before it is published.
 record() {  # $1 work dir, $2 PR, $3 merge, $4 head; sets RECORDED=1 once the verdict is kept for publishing
   local W="$1" PR="$2" M="$3" H="$4" OUT V; RECORDED=0
-  OUT=$(BC="$BC" PR="$PR" M="$M" H="$H" python3 -I - "$W/verdict.json" <<'PY'
-import json, os, sys, time
+  OUT=$(BC="$BC" PR="$PR" M="$M" H="$H" python3 -I - "$W/verdict.json" "$W/remote.accept" <<'PY'
+import json, os, re, sys, time
 try:
     d = json.load(open(sys.argv[1]))
     assert isinstance(d, dict)
@@ -406,6 +450,11 @@ if v == "defer":   # (prepare: main could not be read; the merger's pipeline kno
 if v not in ("accepted", "rejected", "fault"):
     v, d["reason"] = "fault", "unknown verdict"
 s = lambda k: d.get(k) if isinstance(d.get(k), str) else None
+try:
+    remote = open(sys.argv[2]).read().strip()
+    remote = remote if re.fullmatch(r"[0-9a-f]{40}", remote) else ""
+except OSError:
+    remote = None
 retry = os.path.join(os.environ["BC"], "recheck.tsv")
 rechecked = False
 if os.path.isfile(retry):
@@ -413,7 +462,12 @@ if os.path.isfile(retry):
         rechecked = any(row.split()[:2] == [os.environ["PR"], os.environ["H"]] for row in rows)
 print(json.dumps({"pr": int(os.environ["PR"]), "head": os.environ["H"], "merge": os.environ["M"], "verdict": v,
                   "reason": (s("reason") or "")[:2000], "problem": s("problem"), "kind": s("kind"),
-                  "polarity": s("polarity"), **({"rechecked": True} if rechecked else {}), "t": int(time.time())}, ensure_ascii=False))
+                  "polarity": s("polarity"), **({"rechecked": True} if rechecked else {}),
+                  # (the checking server's accept, remote_check: named for the land audit, which reads the census's copy.
+                  # Believed only from remote_check's own mark, remote.accept, never from the verdict file's words)
+                  **({"checker": "remote"} if v == "accepted" and remote is not None else {}),
+                  **({"env_commit": remote} if v == "accepted" and remote else {}),
+                  "t": int(time.time())}, ensure_ascii=False))
 PY
 )
   [ -n "$OUT" ] || return 0
@@ -581,11 +635,13 @@ fetch_deadline() {
 fetch_heads() {  # $1 rows "pr head"
   local offset; local -a refs=() chunk=() named=()
   mapfile -t refs < <(awk '{print "+" $2 ":refs/oma/h/" $1}' "$1")
-  for (( offset=0; offset<${#refs[@]}; offset+=400 )); do
+  local head_size=400
+  if [[ ${CMD:-} == worker && ${DESCRIBE_EXTRA:-0} == 1 ]] && (( ${#refs[@]} <= 448 )); then head_size=448; fi
+  for (( offset=0; offset<${#refs[@]}; offset+=head_size )); do
     if past_deadline || (( ${HEAD_DEADLINE:-0} > 0 && $(date -u +%s) >= HEAD_DEADLINE )); then
       log "heads: deadline reached, $(( ${#refs[@]} - offset )) heads left unfetched"; return 0
     fi
-    chunk=("${refs[@]:offset:400}")
+    chunk=("${refs[@]:offset:head_size}")
     # depth 2: the head and its parent, nothing older, whatever history a head brings (each fetch cut at 300 s, 120 s
     # in the census's discovery, or at what is left before the earlier of HEAD_DEADLINE and BATCH_DEADLINE; one cut
     # there ends the heads' fetching, the fallback too)
@@ -611,12 +667,14 @@ probe_merges() {  # $1 rows "pr head merge", $2 main (in $BC/graph.git); prints 
       git -C "$store" config remote.origin.promisor true && git -C "$store" config remote.origin.partialclonefilter tree:0 || return 1
   fi
   mapfile -t refs < <(awk '{print "+" $3 ":refs/oma/m/" $1}' "$1")
-  for (( offset=0; offset<${#refs[@]}; offset+=400 )); do
+  local probe_size=400
+  if [[ ${CMD:-} == worker && ${DESCRIBE_EXTRA:-0} == 1 ]] && (( ${#refs[@]} <= 448 )); then probe_size=448; fi
+  for (( offset=0; offset<${#refs[@]}; offset+=probe_size )); do
     if past_deadline; then log "heads: deadline reached, $(( ${#refs[@]} - offset )) merge commits not probed" >&2; break; fi
     # a chunk that fails (a commit no longer advertised) is simply not judged from its heads: today's path takes it.
     # One that times out ends the probe: a slow GitHub is not asked twice for the same rows (probe, then merge fetch).
     local t; t=$(cut_secs "${BATCH_DEADLINE:-0}" 120); (( t > 0 )) || break
-    rc=0; timeout -k 5 "$t" git -C "$store" fetch -q --no-tags --depth 2 --filter=tree:0 origin "${refs[@]:offset:400}" 2>/dev/null || rc=$?
+    rc=0; timeout -k 5 "$t" git -C "$store" fetch -q --no-tags --depth 2 --filter=tree:0 origin "${refs[@]:offset:probe_size}" 2>/dev/null || rc=$?
     if (( rc == 124 || rc == 137 )); then log "heads: merge probe timed out, $(( ${#refs[@]} - offset )) merge commits fetched as before" >&2; break; fi
   done
   local -a skip=()
@@ -662,7 +720,7 @@ describe_merge_heads() {
     "$BC/merge_fresh.txt" "$BC/merge_described.txt" > "$BC/merge_proved.tsv"
   : > "$BC/merge_proved.txt"
   cut -f2 "$BC/merge_proved.tsv" | git --no-lazy-fetch -C "$WS" log --no-walk=unsorted --stdin --format='%H %ct' > "$BC/merge_times.txt" 2>/dev/null
-  awk -F'\t' -v meta="$BC/meta.tsv" -v via="$BC/via-head.tsv" -v proved="$BC/merge_proved.txt" \
+  awk -F'\t' -v meta="${staged_meta:-$BC/meta.tsv}" -v via="$BC/via-head.tsv" -v proved="$BC/merge_proved.txt" \
       'FILENAME == ARGV[1] {split($0, f, " "); t[f[1]] = f[2]; next}
        ($2 in t) {print $1 "\t" $2 "\t" t[$2] "\t1\t" $3 "\t1" >> meta; print $1 "\t" $2 >> via; print $1 >> proved}' \
     "$BC/merge_times.txt" "$BC/merge_proved.tsv"
@@ -696,6 +754,18 @@ load_worker_routes() {
   fi
 }
 
+# Only an authenticated index may narrow the extra Git window. The full
+# run-level hold remains the authority for preventing a second compilation.
+hf_dynamic() {
+  [[ ${BATCH_HF_MODE:-} == reuse && -n ${BATCH_HF_HOLD:-} ]] || return 1
+  if [[ -n ${BATCH_HF_INDEX_SHA256:-} ]]; then
+    [[ -z ${BATCH_HF_CAMPAIGN_SHA256:-} && ${BATCH_HF_INDEX_SHA256} =~ ^[0-9a-f]{64}$ &&
+       -n ${BATCH_HF_LOCAL_HOLD:-} && ${BATCH_HF_LOCAL_HOLD:-} != '|' ]]
+  else
+    [[ ${BATCH_HF_CAMPAIGN_SHA256:-} =~ ^[0-9a-f]{64}$ ]]
+  fi
+}
+
 # Fetch the immutable merge commits from one trusted ls-remote listing. If a
 # commit is no longer advertised, use the ordinary named-ref reads for that
 # chunk. describe() always checks what arrived against the original listing.
@@ -712,9 +782,13 @@ fetch_batch_refs() {
   mapfile -t refs < <(awk '$1 ~ /^[0-9]+$/ && length($3) == 40 && $3 ~ /^[0-9a-f]+$/ {
     print "+" $3 ":refs/oma/m/" $1
   }' "$BC/missing.txt")
-  for (( offset=0; offset<${#refs[@]}; offset+=400 )); do
+  # Either bounded window can add up to 48 references. Keep its one fetch.
+  local chunk_size=400
+  if [[ $CMD == worker ]] && (( ${#refs[@]} <= 448 )) &&
+     { hf_dynamic || [[ ${DESCRIBE_EXTRA:-0} == 1 ]]; }; then chunk_size=448; fi
+  for (( offset=0; offset<${#refs[@]}; offset+=chunk_size )); do
     if past_deadline; then log "batch: deadline reached, $(( ${#refs[@]} - offset )) merge refs left unfetched"; return 0; fi
-    chunk=("${refs[@]:offset:400}")
+    chunk=("${refs[@]:offset:chunk_size}")
     if (( bounded )); then
       t=$(cut_secs "${BATCH_DEADLINE:-0}" "$cap"); (( t > 0 )) || return 0
       timeout -k 5 "$t" git -C "$WS" fetch -q --no-tags --depth 2 "${filter[@]}" origin "${chunk[@]}" 2>/dev/null && continue
@@ -778,10 +852,47 @@ describe() {
     "$reviewed" "$BC/rej.tsv" "$BC/meta.tsv" "$other" "$exact" "$heads" "$recheck" "$BC/open.txt" > "$BC/new.txt"
   if [[ -n "$report" ]]; then touch "$BC/routes.logged"; fi
   describe_window
-  describe_pending
+  if [[ $DESCRIBE_EXTRA == 1 ]]; then
+    # Stage descriptions away from both the selector and the artifact writer.
+    # Preserve the snapshot: describe_pending removes synthetic refs from new.txt.
+    local staged_meta="$BC/expanded-meta.tsv"
+    : > "$staged_meta" || return 1
+    cp "$BC/new.txt" "$BC/expanded-refs.txt" || return 1
+    describe_pending
+    commit_descriptions
+  else
+    describe_pending
+  fi
+}
+
+commit_descriptions() {
+  # A missing, ambiguous or incomplete diff anywhere in this window suppresses
+  # all extras. Only ordinary rows are retained then. Never promote a partial
+  # prefix or mark an unconfirmed extra as tried.
+  awk -F '\t' -v complete="$(wc -l < "$BC/expanded-meta.tsv")" '
+    FILENAME == ARGV[1] {
+      split($0, ref, " ")
+      if (ref[3] in idx) bad = 1
+      idx[ref[3]] = ++total
+      head[ref[3]] = ref[2]
+      next
+    }
+    {
+      if (!($1 in idx) || ++seen[$1] != 1 || NF != 6 || head[$1] != $2 ||
+          $3 !~ /^[0-9]+$/ || length($3) > 12 || $4 !~ /^[1-9][0-9]*$/ ||
+          $6 !~ /^[01]$/ || ($4 == 1 && $5 == "")) bad = 1
+      if (($1 in idx) && idx[$1] <= 400) print
+      else extra[++n] = $0
+    }
+    END {
+      if (!bad && total > 400 && total <= 448 && FNR == total && complete + 0 == total)
+        for (i = 1; i <= n; i++) print extra[i]
+    }' "$BC/expanded-refs.txt" "$BC/expanded-meta.tsv" >> "$BC/meta.tsv"
 }
 
 DESCRIBE_MORE=0
+DESCRIBE_EXTRA=0
+staged_meta=
 # At most BATCH_DESCRIBE_MAX rows a pass, oldest pull requests first (open.txt is sorted by number), so a shard starts
 # checking minutes after it starts instead of after describing every open pull request (9 Dec, run 48288171286: ~22,600
 # merge refs per shard, the describe pass reached the job deadline 47 min in, one check per shard). The next pass (every
@@ -793,6 +904,7 @@ describe_window() {
   # oldest-first walk, continuing immediately when a window yields no pick.
   local max=${BATCH_DESCRIBE_MAX:-400} tried="$BC/describe_tried.txt"
   DESCRIBE_MORE=0
+  DESCRIBE_EXTRA=0
   [[ $max =~ ^[0-9]{1,6}$ ]] || max=400
   (( max > 0 )) && [[ -s $BC/new.txt ]] && (( $(wc -l < "$BC/new.txt") > max )) || return 0
   touch "$tried" || return 0
@@ -802,8 +914,40 @@ describe_window() {
   fi
   log "batch: describing the oldest $max of $(wc -l < "$BC/new_window.txt") open merge refs not tried yet this round"
   if (( $(wc -l < "$BC/new_window.txt") > max )); then DESCRIBE_MORE=1; fi
-  head -n "$max" "$BC/new_window.txt" > "$BC/new.txt.w" && mv "$BC/new.txt.w" "$BC/new.txt" &&
-    awk '{print $1 " " $3}' "$BC/new.txt" >> "$tried"
+  head -n "$max" "$BC/new_window.txt" > "$BC/new.txt.w" || return 0
+  # Include up to 48 extra held revisions, without removing ordinary oldest
+  # entries. These are still subject to the same diff, ownership and pick rules.
+  if hf_dynamic; then
+    if [[ -n ${BATCH_HF_INDEX_SHA256:-} ]]; then
+      # Incomplete, duplicate or reordered lines suppress only extra hints.
+      awk -v limit="$max" '
+        NF != 3 || $1 !~ /^[1-9][0-9]*$/ || $1 + 0 <= last || length($2) != 40 || length($3) != 40 ||
+          $2 !~ /^[0-9a-f]+$/ || $3 !~ /^[0-9a-f]+$/ {bad = 1; exit}
+        {last = $1 + 0}
+        NR > limit && index(ENVIRON["BATCH_HF_LOCAL_HOLD"], "|" $1 "@" $2 "|") &&
+          index(ENVIRON["BATCH_HF_HOLD"], "|" $1 "@" $2 "|") {extra[++n] = $0}
+        END {if (!bad && n <= 48) for (i = 1; i <= n; i++) print extra[i]}' \
+        "$BC/new_window.txt" >> "$BC/new.txt.w" || return 0
+    else
+      awk -v limit="$max" 'NR > limit && n < 48 && index(ENVIRON["BATCH_HF_HOLD"], "|" $1 "@" $2 "|") {print; n++}' \
+        "$BC/new_window.txt" >> "$BC/new.txt.w" || return 0
+    fi
+  elif [[ ${CMD:-} == worker && $max == 400 && ${SHARDS:-} == 64 &&
+          ${BATCH_HF_MODE:-off} == off && -z ${BATCH_HF_HOLD:-} &&
+          -z ${BATCH_HF_LOCAL_HOLD:-} && -z ${BATCH_HF_INDEX_SHA256:-} &&
+          -z ${BATCH_HF_CAMPAIGN_SHA256:-} && -f $WS/tools/hf_discovery.py ]] &&
+       cmp -s "$BC/new.txt" "$BC/new_window.txt"; then
+    # Extend the oldest-first prefix only, never jump to a later hint.
+    # The worker still derives the diff and owner for every candidate.
+    if python3 -I "$WS/tools/hf_discovery.py" "$BC/new_window.txt" "$SHARD" > "$BC/extra.txt" &&
+       [[ -s $BC/extra.txt ]] &&
+       cat "$BC/new.txt.w" "$BC/extra.txt" > "$BC/expanded.txt" &&
+       mv "$BC/expanded.txt" "$BC/new.txt.w"; then
+      DESCRIBE_EXTRA=1
+    fi
+  fi
+  mv "$BC/new.txt.w" "$BC/new.txt" &&
+    awk -v extra="$DESCRIBE_EXTRA" '!extra || NR <= 400 {print $1 " " $3}' "$BC/new.txt" >> "$tried"
 }
 
 describe_pending() {
@@ -843,7 +987,7 @@ describe_pending() {
   awk 'NF == 3 {print $1, $2}' "$BC/new_parents.txt" | git -C "$WS" diff-tree --stdin -r --name-status --no-renames > "$BC/new_diffs.txt" 2>/dev/null || {
     retry_batch_diffs || return 0
   }
-  python3 -I - "$BC" <<'PY' >> "$BC/meta.tsv"
+  python3 -I - "$BC" <<'PY' >> "${staged_meta:-$BC/meta.tsv}"
 import os, re, sys
 bc = sys.argv[1]
 parents = {}
@@ -898,7 +1042,7 @@ describe_heads() {  # $1 rows "pr head"
     else
       printf '%s\t%s\t%s\t1\t%s\t1\n' "$head" "$head" "$t" "$path"
     fi
-  done < "$BC/heads_described.txt" >> "$BC/meta.tsv"
+  done < "$BC/heads_described.txt" >> "${staged_meta:-$BC/meta.tsv}"
 }
 
 # Census: the open pull requests GitHub gave no merge ref, described from their heads (batch_heads.py open, then
@@ -982,7 +1126,7 @@ discover() {  # $1 historical routes, $2 answered heads, $3 previous discovery, 
 # pick(): the next pull request for this shard, or nothing
 pick() {  # $1 pick counter
   printf '%s\n' "${LANE_ITEM[@]}" | awk 'NF {print $1}' > "$BC/running.txt"
-  python3 -I - "$BC" "$SHARD" "$SHARDS" "$1" <<'PY'
+  python3 -I - "$BC" "$SHARD" "$SHARDS" "$1" "${2:-}" <<'PY'
 import calendar, os, re, sys, time, zlib
 bc, shard, shards, n = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 def rows(name, k, active=None):
@@ -1012,17 +1156,37 @@ receipt = re.compile(r"[1-9][0-9]*\t[0-9a-f]{40}\n")
 reviewed = set()
 if os.path.isfile(os.path.join(bc, "reviewed.tsv")):
     with open(os.path.join(bc, "reviewed.tsv"), errors="replace") as source:
-        reviewed = {tuple(line.split()) for line in source if receipt.fullmatch(line)}
+        # Only opened PRs are queried below. Keep the first valid receipt
+        # even if it is closed, preserving the global snapshot-presence test.
+        indexed = bool(os.environ.get('BATCH_HF_INDEX_SHA256'))
+        for line in source:
+            if indexed and reviewed and line.partition("\t")[0] not in active:
+                continue
+            if receipt.fullmatch(line):
+                reviewed.add(tuple(line.split()))
 done.update(reviewed)
 running = {r[0] for r in rows("running.txt", 1)}
 deferred = {tuple(r[:2]) for r in rows("deferred.tsv", 2)}
 now = int(time.time())
+hf_paths, last_wait = {}, {}
+for r in rows("hf-wait.tsv", 3):
+    if r[2].isdigit():
+        revision = (r[0], r[1])
+        last_wait[revision] = max(last_wait.get(revision, 0), int(r[2]))
+        if last_wait[revision] > now:
+            deferred.add(revision)
+    if len(r) == 4 and r[3]:
+        hf_paths[r[0], r[1]] = r[3]
 groups = {}
 unreported = {}
 resolved = []
 for p, h, m in opened:
     d = meta.get(m)
     known = d and d[1] == h and d[5] == "1"
+    if not known and (p, h) not in done and (p, h) in hf_paths:
+        # Keep the first filing ahead while a replacement merge ref awaits a diff.
+        key = hf_paths[p, h]
+        unreported[key] = min(int(p), unreported.get(key, int(p)))
     if not known or (p, h) in done:
         if (p, h) in answered and (p, h) not in reviewed:
             stamp, mark = answered[p, h]
@@ -1059,6 +1223,7 @@ for key, items in groups.items():
     if key in unreported and unreported[key] < p:
         continue   # an earlier filing answered here still waits for its verdict: it keeps its place
     cands.append((max(i[3] for i in items), p, h, m))
+receipt_only = sys.argv[5] == 'receipt'
 def settled(pool):
     # Heads committed 15 minutes before the census: check-proof has had time to answer them, and the census lists
     # its answers (rej.tsv), so what is left among them has no verdict at all. A newer head is usually one that
@@ -1077,7 +1242,7 @@ if cands:
     # Prefer fresh work on another file while a result waits for the merger.
     # Preserve the oldest turn, explicit recovery, and the fallback when every
     # remaining file is waiting. Hints never change verdicts or filing order.
-    if n % 3 != 2:
+    if n % 3 != 2 or receipt_only:
         try:
             with open(os.path.join(os.environ.get("BATCH_CENSUS", "/mnt/oma/census"), "green-queue.tsv")) as source:
                 age = now - int(source.readline())
@@ -1088,6 +1253,33 @@ if cands:
             _, pr, head, _ = item
             revision = str(pr), head
             return revision not in recheck_heads and revision in green
+        if receipt_only:
+            # Deliver only after all the normal filters, using the same settled
+            # pool, preserving first filings, active checks and pending merges.
+            hold = os.environ.get('BATCH_HF_HOLD', '')
+            indexed = bool(os.environ.get('BATCH_HF_INDEX_SHA256'))
+            local_hold = os.environ.get('BATCH_HF_LOCAL_HOLD', '') if indexed else hold
+            def priority(item):
+                # Each path has just its first filing in cands. A missing
+                # packet must not keep other files waiting behind its retries.
+                _, p, h, _ = item
+                retry = last_wait.get((str(p), h), 0) if indexed else 0
+                return retry, p
+            for item in sorted(settled(cands), key=priority):
+                _, p, h, m = item
+                if f'|{p}@{h}|' in hold and f'|{p}@{h}|' in local_hold and not awaiting_merge(item):
+                    print(p, h, m)
+                    break
+            sys.exit(0)
+        # A hint changes only the settled turn. All normal eligibility, path
+        # precedence, receipt-only work and green-queue exclusions still apply.
+        if n % 3 == 1:
+            try:
+                from batch_routes import prefer
+                c = prefer(c, settled(cands), awaiting_merge, now,
+                           os.environ.get('BATCH_HF_HOLD', ''))
+            except (ImportError, OSError, ValueError):
+                pass  # Older checkout or unavailable hints.
         if awaiting_merge(c):
             preferred = max((item for item in cands if not awaiting_merge(item)),
                             key=lambda item: (item[0], -item[1]), default=c)
@@ -1132,7 +1324,12 @@ refresh_reviewed_heads() {
 
 refresh_worker_main() {
   EXTRA_UNTIL=0
-  git -C "$WS" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WS" checkout -q -f FETCH_HEAD 2>/dev/null || return 1
+  # (a failed refresh: the checkout may lack the land audit's stop, so it counts as the stop until one succeeds:
+  # land_stopped)
+  if ! { git -C "$WS" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WS" checkout -q -f FETCH_HEAD 2>/dev/null; }; then
+    : > "$BC/main-refresh-failed"; return 1
+  fi
+  rm -f "$BC/main-refresh-failed"
   LAST_MAIN=$(date -u +%s)
   read_extra_lane
 }
@@ -1192,8 +1389,14 @@ early_check() {  # seed directory, provisional output directory
     # complete local diff must agree before any check is started.
     awk -F '\t' -v m="$M" -v h="$H" -v f="$F" \
       '$1 == m && $2 == h && $4 == 1 && $5 == f && $6 == 1 {found=1} END {exit !found}' "$BC/meta.tsv" || continue
+    [[ ${BATCH_HF_HOLD:-} != *"|$P@$H|"* ]] || continue
     if prepare "$W" "$P" "$M"; then continue; fi
     key=$(early_inputs "$W") || continue
+    # A speculative job never publishes or prolongs a reviewed receipt.
+    # The normal worker rechecks it against its own current inputs.
+    local hf_rc=0
+    hf_route "$W" "$P" "$H" "$M" early 0 || hf_rc=$?
+    (( hf_rc == 10 )) || continue
     log "early shard 0: starting #$P ${H:0:10}"
     sandbox "$W"
     t=$(check_times "$W") && log "early shard 0: #$P ${H:0:10} $t"
@@ -1220,6 +1423,57 @@ reuse_early_check() {  # work dir, PR, head, merge, whether census history is pa
   log "early shard 0: reused acceptance for #$P ${H:0:10}"
 }
 
+# Scope and gate are from the same trusted main snapshot linked by prepare().
+# The worker refreshes main synchronously between picks, never during this call.
+# 10 resumes the unchanged native path. Only 0 with a verified acceptance may
+# bypass compilation. A held head or any uncertainty never creates a verdict.
+hf_route() {
+  local W="$1" P="$2" H="$3" M="$4" mode="$5" degraded="$6" scope rc=0
+  # An exact hold in the run snapshot survives an older/missing workspace scope.
+  # Only the verifier can return an acceptance. Delivery uses a credential-free GET.
+  local tools="$W/root/tools" miss=10
+  if [[ ${BATCH_HF_HOLD:-} == *"|$P@$H|"* ]]; then
+    [[ $mode == worker && $degraded == 0 ]] || return 20
+    miss=20
+  fi
+  local wait=4
+  if [[ $miss == 20 && ( -n ${BATCH_HF_CAMPAIGN_SHA256:-} || -n ${BATCH_HF_INDEX_SHA256:-} ) ]]; then
+    hf_dynamic || return 20
+    [[ -z ${BATCH_HF_INDEX_SHA256:-} || ${BATCH_HF_LOCAL_HOLD:-} == *"|$P@$H|"* ]] || return 20
+    wait=8
+  else
+    [[ -f $tools/hf_scope.txt && -s $tools/hf_scope.txt ]] || return "$miss"
+    scope=$(<"$tools/hf_scope.txt") || return 20
+    [[ $P =~ ^[1-9][0-9]*$ && " $scope " == *" $P "* ]] || return "$miss"
+  fi
+  [[ ! -L $tools/hf_scope.txt && -f $tools/hf_gate.py && ! -L $tools/hf_gate.py ]] || return 20
+  local judged
+  judged=$(judged_commit "$M") || return 20
+  [[ $judged == "$M" || $judged == "$H" ]] || return 20
+  git -C "$WS" rev-parse --verify HEAD > "$W/hf_base" 2>/dev/null || return 20
+  timeout -k 1 "$wait" python3 -IB "$tools/hf_gate.py" "$W" "$P" "$H" "$WS" "${OMA_FC:-}" "$judged" "$mode" "$degraded" \
+      > "$W/hf_gate.tmp" 2>/dev/null || rc=$?
+  if (( rc == 10 )); then return "$miss"; fi
+  (( rc == 0 && degraded == 0 )) || return 20
+  [[ -s $W/file && -s $W/lint.json && -s $W/hf_gate.tmp ]] || return 20
+  jq -es --arg file "$(<"$W/file")" --slurpfile lint "$W/lint.json" '
+    length == 1 and ($lint|length) == 1 and $lint[0].ok == true and
+    $lint[0].file == $file and $lint[0].errors == [] and
+    .[0] == ($lint[0] + {verdict:"accepted",reason:"",checker:"remote"})' \
+    "$W/hf_gate.tmp" >/dev/null 2>&1 || return 20
+  mv "$W/hf_gate.tmp" "$W/verdict.json" || return 20
+  return 0
+}
+
+# Hold the oldest filing in place. Do not mark the head as done, reviewed,
+# failed or in progress. Native picks on other files keep running.
+hf_hold() {
+  local file=""
+  if [[ -n ${3:-} && -s $3/file ]]; then file=$(<"$3/file"); fi
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$(( $(date -u +%s) + 120 ))" "$file" >> "$BC/hf-wait.tsv" || return 1
+  log "#$1: HF review pending; filing priority retained"
+}
+
 # Only normal worker picks, after prepare and the existing provisional cache.
 # Missing review key, partial census, timeout or any mismatch continues to the original checks.
 reuse_hf_check() {  # work dir, PR, head, whether census history is partial
@@ -1239,10 +1493,49 @@ reuse_hf_check() {  # work dir, PR, head, whether census history is partial
   return 0
 }
 
+# One extra receipt-only opportunity while the ordinary Lean lanes are busy.
+# Never call sandbox, accept a local short circuit or alter the ordinary turn counter.
+hf_delivery_tick() {
+  local selection p h m extra w="$BC/hf-delivery"
+  HF_RECEIPT_SELECTED=0
+  [[ -s $BC/open.txt && -s $BC/meta.tsv ]] || return 0
+  selection=$(pick 0 receipt) || return 0
+  [[ -n $selection ]] || return 0
+  read -r p h m extra <<< "$selection"
+  [[ $p =~ ^[1-9][0-9]{0,8}$ && $h =~ ^[0-9a-f]{40}$ && $m =~ ^[0-9a-f]{40}$ &&
+     -z $extra && ${BATCH_HF_HOLD:-} == *"|$p@$h|"* ]] || return 0
+  HF_RECEIPT_SELECTED=1
+  if ! prepare "$w" "$p" "$m" && hf_route "$w" "$p" "$h" "$m" worker 0; then
+    [[ ! -e $BC/stop ]] && ! past_deadline || return 0
+    record "$w" "$p" "$m" "$h"
+    if [[ ${RECORDED:-0} == 1 ]]; then
+      log "#$p: reviewed HF acceptance"
+      return 0
+    fi
+  fi
+  hf_hold "$p" "$h" "$w"
+}
+
+# The index can assign several receipts to a busy shard. Re-run the full
+# selection after each attempt. Stop the burst when a normal lane is free.
+hf_delivery_wave() {
+  local HF_RECEIPT_SELECTED=0 iteration started=$EPOCHSECONDS pid
+  for (( iteration=0; iteration<4; iteration++ )); do
+    if (( iteration )); then
+      [[ -n ${BATCH_HF_INDEX_SHA256:-} && ! -e $BC/stop ]] || break
+      (( HF_RECEIPT_SELECTED && EPOCHSECONDS - started < 4 && $(busy) >= LANES )) || break
+      past_deadline && break
+      for pid in "${LANE_PID[@]}"; do kill -0 "$pid" 2>/dev/null || return 0; done
+    fi
+    hf_delivery_tick || return 1
+  done
+  return 0
+}
+
 worker() {
   declare -A LANE_ITEM=() LANE_PID=() LANE_T0=()
   local LAST_MAIN=0 LAST_MAIN_ATTEMPT=0 LAST_REFS=0 EXTRA_UNTIL=0 L PICKS=0 active occupied
-  local receipt_refresh_at=0 degraded=0 probes_left=0
+  local receipt_refresh_at=0 degraded=0 probes_left=0 hf_next=0
   if [[ -e "${BATCH_CENSUS:-/mnt/oma/census}/rejection-gaps.tsv" ]]; then
     degraded=1
     # Four lookups per shard per wave bound the extra load on GitHub. After them the shard goes on checking without a
@@ -1256,6 +1549,8 @@ worker() {
     receipt_refresh_at=$(( $(date -u +%s) + 900 ))
   fi
   local -a SOLO=()
+  local -A HF_SOLO=()
+  local hf_rc
   local -A LANE_OVERLAP=() SHARED_EXTRA=()
   touch "$BC/meta.tsv" "$BC/rej.tsv"
   load_worker_routes
@@ -1285,13 +1580,31 @@ worker() {
       receipt_refresh_at=0
       (refresh_reviewed_heads || log "batch: keeping the census receipts") &
     fi
+    if (( degraded == 0 && LAST_REFS > 0 && EPOCHSECONDS >= hf_next )) &&
+       [[ ${GITHUB_RUN_ATTEMPT:-} == 1 ]] && hf_dynamic; then
+      hf_next=$(( EPOCHSECONDS + 45 ))
+      hf_delivery_wave || return 1
+      if past_deadline || [[ -e "$BC/stop" ]]; then continue; fi
+    fi
     # a check to repeat alone: wait until the runner is free, then run it in the foreground
     if (( ${#SOLO[@]} )); then
       [ "$(busy)" = 0 ] || { sleep 2; continue; }
       local P H M; read -r P H M <<< "${SOLO[0]}"; SOLO=("${SOLO[@]:1}")
       local T0; T0=$(date -u +%s)
       LANE_ITEM[0]="$P $H $M"
-      prepare "$BC/w0" "$P" "$M" || BATCH_REMOTE=0 CHECK_MEM=$(alone_mem) sandbox "$BC/w0"
+      if [[ ${BATCH_HF_HOLD:-} == *"|$P@$H|"* ]]; then
+        HF_SOLO[$P]="$H"; unset "LANE_ITEM[0]"
+        hf_hold "$P" "$H" || return 1; continue
+      fi
+      if ! prepare "$BC/w0" "$P" "$M"; then
+        hf_rc=0; hf_route "$BC/w0" "$P" "$H" "$M" solo "$degraded" || hf_rc=$?
+        case $hf_rc in
+          0) : ;;
+          10) BATCH_REMOTE=0 CHECK_MEM=$(alone_mem) sandbox "$BC/w0" ;;
+          *) HF_SOLO[$P]="$H"; unset "LANE_ITEM[0]"
+             hf_hold "$P" "$H" "$BC/w0" || return 1; continue ;;
+        esac
+      fi
       local t; t=$(check_times "$BC/w0") && log "#$P ${H:0:10} $t"
       t=$(check_tail "$BC/w0") && log "#$P ${H:0:10} $t"
       record "$BC/w0" "$P" "$M" "$H"; unset "LANE_ITEM[0]"
@@ -1337,12 +1650,36 @@ worker() {
       fi
       if past_deadline || [[ -e "$BC/stop" ]]; then continue; fi
     fi
+    if [[ ${HF_SOLO[$P]:-} == "$H" ]]; then
+      unset "HF_SOLO[$P]"
+      SOLO+=("$P $H $M")
+      continue
+    fi
     # a free lane
     for L in $(seq 1 "$limit"); do [ -z "${LANE_PID[$L]:-}" ] && break; done
     LANE_T0[$L]=$(date -u +%s); LANE_ITEM[$L]="$P $H $M"
     if prepare "$BC/w$L" "$P" "$M"; then
+      # Never record a local short-circuit verdict for a reserved revision.
+      if [[ ${BATCH_HF_HOLD:-} == *"|$P@$H|"* ]]; then
+        PICKS=$(( PICKS - 1 ))
+        hf_hold "$P" "$H" "$BC/w$L" || return 1
+        unset "LANE_ITEM[$L]" "LANE_T0[$L]"
+        continue
+      fi
       record "$BC/w$L" "$P" "$M" "$H"
       log "#$P decided before compiling"; unset "LANE_ITEM[$L]" "LANE_T0[$L]"; continue
+    fi
+    hf_rc=0; hf_route "$BC/w$L" "$P" "$H" "$M" worker "$degraded" || hf_rc=$?
+    if (( hf_rc != 10 )); then
+      if (( hf_rc == 0 )); then
+        record "$BC/w$L" "$P" "$M" "$H"
+        log "#$P: reviewed HF acceptance"
+      else
+        PICKS=$(( PICKS - 1 ))
+        hf_hold "$P" "$H" "$BC/w$L" || return 1
+      fi
+      unset "LANE_ITEM[$L]" "LANE_T0[$L]"
+      continue
     fi
     # Selection used the current census, complete local diffs and the normal
     # filing order. The provisional artifact cannot add new picks or receipts.
@@ -1443,7 +1780,18 @@ once() {  # $1 PR
   local P="$1" M H
   git -C "$WS" fetch -q --no-tags --depth 2 origin "+refs/pull/$P/merge:refs/oma/m/$P" || { echo "no merge ref for #$P" >&2; return 1; }
   M=$(git -C "$WS" rev-parse "refs/oma/m/$P"); H=$(git -C "$WS" rev-parse "$M^2")
-  prepare "$BC/w0" "$P" "$M" || sandbox "$BC/w0"
+  if [[ ${BATCH_HF_HOLD:-} == *"|$P@$H|"* ]]; then
+    echo "#$P: HF review pending" >&2; return 75
+  fi
+  if ! prepare "$BC/w0" "$P" "$M"; then
+    local hf_rc=0
+    hf_route "$BC/w0" "$P" "$H" "$M" single 0 || hf_rc=$?
+    case $hf_rc in
+      0) : ;;
+      10) sandbox "$BC/w0" ;;
+      *) echo "#$P: HF review pending" >&2; return 75 ;;
+    esac
+  fi
   check_times "$BC/w0" >&2; check_tail "$BC/w0" >&2
   python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));d.pop("log",None);print(json.dumps(d))' "$BC/w0/verdict.json"
 }
