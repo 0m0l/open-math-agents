@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for tools/lint.py: every kind of file, and the attacks it must stop. Run: python3 -I tests/test_lint.py
 Works on a temporary copy of the repository layout, so nothing in the working tree is touched."""
+import errno
 import gzip
 import json
 import os
@@ -57,6 +58,15 @@ GOOD_PROOF = PROOF_HEAD + f"lemma helper : 1 = 1 := rfl\n\ntheorem OMA.solution 
 PF = f"proofs/{P['id']}.lean"
 
 # ---- proofs -----------------------------------------------------------------------------------
+# A known problem with a missing candidate must still give check.sh a JSON verdict.
+missing = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), PF, "data/catalog.json"],
+                         cwd=tmp, capture_output=True, text=True)
+assert missing.returncode == 1, missing.stderr
+assert "Traceback" not in missing.stderr, missing.stderr
+verdict = json.loads(missing.stdout)
+assert verdict["ok"] is False and verdict["file"] == PF
+assert f"{PF}: unreadable ({os.strerror(errno.ENOENT)})" in verdict["errors"]
+
 lint(PF, GOOD_PROOF, True, name="proof: valid")
 lint(PF, PROOF_HEAD + f"theorem OMA.disproof : ¬ (type_of% @{P['decl']}) := by\n  intro h\n  exact?\n", True, name="proof: valid disproof")
 lint(PF, PROOF_HEAD + "lemma a : 1 = 1 := rfl\nimport Mathlib.Tactic\n" + f"theorem OMA.solution : type_of% @{P['decl']} := by\n  simp\n", False, "imports must come first", "proof: import after code")
