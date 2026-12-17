@@ -33,11 +33,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_314779.main := by
   intro G V _ _ _
   refine ⟨MvPolynomial V ℂ, inferInstance, inferInstance, fun s => pt s.val, ?_, fun s t => pt_spec _ _⟩
   intro s t h
+  change pt s.val = pt t.val at h
   apply Subtype.ext
   apply Set.Subset.antisymm
-  · apply (pt_spec _ _).mpr
-    change pt s.val = pt t.val at h
-    rw [h]; exact subset_closure (Set.mem_singleton _)
-  · apply (pt_spec _ _).mpr
-    change pt s.val = pt t.val at h
-    rw [h]; exact subset_closure (Set.mem_singleton _)
+  all_goals
+    apply (pt_spec _ _).mpr
+    rw [h]; exact subset_closure rfl
+
