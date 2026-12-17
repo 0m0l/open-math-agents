@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a004129
 import Mathlib
+-- Credit: earlier Lean disproof by @Volkopat (#24935).
 
 open Finset OMA.S_oeis_a004129 PowerSeries Pointwise in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a004129.main) := by
