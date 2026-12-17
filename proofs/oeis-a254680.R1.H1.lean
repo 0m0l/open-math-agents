@@ -1,325 +1,192 @@
 import OMAReductions.R_oeis_a254680_R1
+import Mathlib
 
-open OMA.S_oeis_a254680
+/-!
+# Certificates for the representation counts in A254680
 
-private def isTri (rem : ℕ) : Bool :=
-  let x := Nat.sqrt (2 * rem)
-  x * (x + 1) / 2 == rem
+The three nonnegative summands are a triangular number, an even square and
+a second pentagonal number. Encode each summand as a power of a fixed radix.
+Their product records all possible triples. The radix exceeds the size of
+the entire coordinate box, so the digit in position m counts exactly the
+triples of weight m. The coordinate bounds cover every m up to 86000.
 
-private def findX (rem : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | x + 1 => if (x + 1) * (x + 2) / 2 ≤ rem then x + 1 else findX rem x
+The first 170 witnesses agree with Zhi-Wei Sun's published table. The
+remaining witnesses were found by enumerating triples. The kernel checks
+the representation count of every displayed witness, including 171 to 256.
+Source https://oeis.org/A254680/b254680.txt
+Credit: @i-qedaudit
+-/
 
-private def rLoopZ (m y2 bz : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, acc => acc
-  | fuel + 1, x, acc =>
-    let z := bz - (fuel + 1)
-    let s := y2 + z * (3 * z + 1) / 2
-    if s ≤ m then
-      let rem := m - s
-      let x' := findX rem x
-      let acc' := if x' * (x' + 1) / 2 == rem then acc + 1 else acc
-      rLoopZ m y2 bz fuel x' acc'
-    else
-      acc
+namespace RepresentationCounts
 
-private def rLoopY (m bz x0 : ℕ) : ℕ → ℕ → ℕ
-  | 0, acc => acc
-  | y + 1, acc =>
-    let y2 := (2 * y) ^ 2
-    if y2 ≤ m then
-      rLoopY m bz x0 y (rLoopZ m y2 bz bz x0 acc)
-    else
-      rLoopY m bz x0 y acc
+open Finset
 
-private def rFast (m : ℕ) : ℕ :=
-  rLoopY m (min 103 (m + 1)) (min 178 (m + 1)) (min 63 (m + 1)) 0
+/-- Each coefficient counts a fiber when the entire index set is smaller
+than the radix. Positive degrees suffice for the witness table. -/
+theorem digit_of_sum {α : Type*} (s : Finset α) (w : α → ℕ) {b m : ℕ}
+    (hb : 0 < b) (hsize : s.card < b) (hm : 0 < m) :
+    (∑ i ∈ s, b^(w i)) / b^m % b = (s.filter fun i ↦ w i = m).card := by
+  classical
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
+  let lo := s.filter fun i ↦ w i < d+1
+  let rest := s.filter fun i ↦ ¬w i < d+1
+  let mid := rest.filter fun i ↦ w i = d+1
+  let hi := rest.filter fun i ↦ ¬w i = d+1
+  have split₁ := sum_filter_add_sum_filter_not s (fun i ↦ w i < d+1) (fun i ↦ b^(w i))
+  have split₂ := sum_filter_add_sum_filter_not rest (fun i ↦ w i = d+1) (fun i ↦ b^(w i))
+  change (∑ i ∈ lo, b^(w i)) + (∑ i ∈ rest, b^(w i)) = _ at split₁
+  change (∑ i ∈ mid, b^(w i)) + (∑ i ∈ hi, b^(w i)) = _ at split₂
+  have mid_eq : mid = s.filter (fun i ↦ w i = d+1) := by
+    ext i
+    simp only [mid,rest,mem_filter]
+    constructor
+    · rintro ⟨⟨hs,_⟩,he⟩
+      exact ⟨hs,he⟩
+    · rintro ⟨hs,he⟩
+      exact ⟨⟨hs,by omega⟩,he⟩
+  have low : (∑ i ∈ lo, b^(w i)) < b^(d+1) := by
+    calc
+      _ ≤ ∑ _i ∈ lo, b^d := sum_le_sum (fun i hi ↦ Nat.pow_le_pow_right hb
+        (by have := (mem_filter.mp hi).2; omega))
+      _ = lo.card*b^d := sum_const_nat (fun _ _ ↦ rfl)
+      _ < b*b^d := Nat.mul_lt_mul_of_pos_right
+        ((card_filter_le _ _).trans_lt hsize) (Nat.pow_pos hb)
+      _ = b^(d+1) := by rw [pow_succ, mul_comm]
+  have middle : (∑ i ∈ mid, b^(w i)) = mid.card*b^(d+1) := by
+    exact sum_const_nat (fun i hi ↦ congrArg (b^·) (mem_filter.mp hi).2)
+  have high : b^(d+1+1) ∣ ∑ i ∈ hi, b^(w i) := by
+    apply dvd_sum
+    intro i h
+    have h₀ := (mem_filter.mp (mem_filter.mp h).1).2
+    have h₁ := (mem_filter.mp h).2
+    apply Nat.pow_dvd_pow
+    omega
+  obtain ⟨z,hz⟩ := high
+  have collect : (∑ i ∈ s, b^(w i)) =
+      (∑ i ∈ lo, b^(w i)) + (mid.card+b*z)*b^(d+1) := by
+    rw [← split₁, ← split₂, middle, hz, pow_succ b (d+1)]
+    ring
+  have small : mid.card < b := mid_eq ▸ (card_filter_le _ _).trans_lt hsize
+  rw [collect, Nat.add_mul_div_right _ _ (Nat.pow_pos hb), Nat.div_eq_of_lt low, zero_add,
+    Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt small, mid_eq]
 
-private lemma tri_even (x : ℕ) : 2 ∣ x * (x + 1) := by
-  rcases Nat.even_or_odd x with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · exact ⟨k * (2 * k + 1), by ring⟩
-  · exact ⟨(2 * k + 1) * (k + 1), by ring⟩
 
-private lemma pent_mono {z1 z2 : ℕ} (h : z1 ≤ z2) :
-    z1 * (3 * z1 + 1) / 2 ≤ z2 * (3 * z2 + 1) / 2 :=
-  Nat.div_le_div_right (by nlinarith)
+def tri (x : ℕ) := x*(x+1)/2
+def evenSq (y : ℕ) := (2*y)^2
+def pent (z : ℕ) := z*(3*z+1)/2
+def base : ℕ := 16777216
+def packed : ℕ :=
+  (∑ x ∈ range 415, base^(tri x)) *
+  ((∑ y ∈ range 147, base^(evenSq y)) * (∑ z ∈ range 240, base^(pent z)))
+def coefficient (m : ℕ) := packed / base^m % base
 
-private lemma tri_mono {a b : ℕ} (h : a ≤ b) :
-    a * (a + 1) / 2 ≤ b * (b + 1) / 2 :=
-  Nat.div_le_div_right (by nlinarith)
+def box : Finset (ℕ × ℕ × ℕ) := range 415 ×ˢ range 147 ×ˢ range 240
+def weight (p : ℕ × ℕ × ℕ) : ℕ := tri p.1 + evenSq p.2.1 + pent p.2.2
 
-private lemma findX_le (rem : ℕ) : ∀ x, findX rem x * (findX rem x + 1) / 2 ≤ rem
-  | 0 => by simp [findX]
-  | x + 1 => by
-    simp only [findX]
-    split_ifs with h
-    · exact h
-    · exact findX_le rem x
+theorem expand_packed : packed = ∑ v ∈ box, base^(weight v) := by
+  simp only [box, weight, sum_product, pow_add]
+  unfold packed
+  rw [sum_mul]
+  apply sum_congr rfl
+  intro x _
+  rw [sum_mul, mul_sum]
+  apply sum_congr rfl
+  intro y _
+  rw [← mul_assoc, mul_sum]
 
-private lemma findX_lt (rem : ℕ) : ∀ x, rem < (x + 1) * (x + 2) / 2 →
-    rem < (findX rem x + 1) * (findX rem x + 2) / 2
-  | 0, h => by simpa [findX] using h
-  | x + 1, h => by
-    simp only [findX]
-    split_ifs with hle
-    · exact h
-    · exact findX_lt rem x (by omega)
+theorem coordinate_bounds {x y z m : ℕ} (hw : tri x + evenSq y + pent z = m) :
+    x ≤ m ∧ y ≤ m ∧ z ≤ m := by
+  have ht : x ≤ tri x := by
+    apply (Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr
+    nlinarith [Nat.le_mul_self x]
+  have hy : y ≤ evenSq y := by
+    unfold evenSq
+    nlinarith [Nat.le_mul_self y]
+  have hz : z ≤ pent z := by
+    apply (Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr
+    nlinarith [Nat.le_mul_self z]
+  omega
 
-private lemma tri_eq_iff (x rem : ℕ) :
-    x * (x + 1) / 2 = rem ↔ x = Nat.sqrt (2 * rem) ∧ isTri rem = true := by
-  have hev : x * (x + 1) = 2 * (x * (x + 1) / 2) := (Nat.mul_div_cancel' (tri_even x)).symm
+theorem box_bounds {x y z m : ℕ} (hw : tri x + evenSq y + pent z = m) (hm : m ≤ 86000) :
+    x < 415 ∧ y < 147 ∧ z < 240 := by
+  have ht : 415 ≤ x → 86320 ≤ tri x := fun h ↦
+    Nat.div_le_div_right (c := 2) (Nat.mul_le_mul h (Nat.add_le_add_right h 1))
+  have hy : 147 ≤ y → 86436 ≤ evenSq y := fun h ↦
+    Nat.pow_le_pow_left (Nat.mul_le_mul_left 2 h) 2
+  have hz : 240 ≤ z → 86520 ≤ pent z := fun h ↦
+    Nat.div_le_div_right (c := 2) (Nat.mul_le_mul h (Nat.add_le_add_right (Nat.mul_le_mul_left 3 h) 1))
+  omega
+
+theorem box_count_eq {m : ℕ} (hm : m ≤ 86000) :
+    OMA.S_oeis_a254680.r m = (box.filter fun v ↦ weight v=m).card := by
+  unfold OMA.S_oeis_a254680.r
+  apply congrArg Finset.card
+  ext ⟨x,y,z⟩
+  simp only [box, mem_filter, mem_product, mem_range]
+  change ((x < m+1 ∧ y < m+1 ∧ z < m+1) ∧ tri x+evenSq y+pent z=m) ↔
+    ((x < 415 ∧ y < 147 ∧ z < 240) ∧ tri x+evenSq y+pent z=m)
   constructor
-  · intro h
-    have hmul : x * (x + 1) = 2 * rem := by omega
-    have hsq : Nat.sqrt (2 * rem) = x :=
-      le_antisymm (Nat.lt_succ_iff.mp (Nat.sqrt_lt.mpr (by nlinarith)))
-        (Nat.le_sqrt.mpr (by nlinarith))
-    refine ⟨hsq.symm, ?_⟩
-    simp [isTri, hsq, h]
-  · rintro ⟨rfl, ht⟩
-    simpa [isTri] using ht
+  · rintro ⟨_,hw⟩
+    obtain ⟨hx,hy,hz⟩ := box_bounds hw hm
+    exact ⟨⟨hx,hy,hz⟩,hw⟩
+  · rintro ⟨_,hw⟩
+    obtain ⟨hx,hy,hz⟩ := coordinate_bounds hw
+    exact ⟨⟨by omega,by omega,by omega⟩,hw⟩
 
-private lemma findX_isTri (rem x : ℕ) (hx : rem < (x + 1) * (x + 2) / 2) :
-    (findX rem x * (findX rem x + 1) / 2 == rem) = isTri rem := by
-  have hle := findX_le rem x
-  have hlt := findX_lt rem x hx
-  apply Bool.eq_iff_iff.mpr
-  simp only [beq_iff_eq]
-  constructor
-  · intro h
-    exact ((tri_eq_iff (findX rem x) rem).mp h).2
-  · intro ht
-    set k := Nat.sqrt (2 * rem)
-    have hk : k * (k + 1) / 2 = rem := by simpa [isTri, k] using ht
-    by_contra hne
-    have h1 : findX rem x * (findX rem x + 1) / 2 < k * (k + 1) / 2 := by omega
-    have h2 : findX rem x < k := by
-      by_contra hge
-      have := tri_mono (Nat.le_of_not_lt hge)
-      omega
-    have h3 : (findX rem x + 1) * (findX rem x + 2) / 2 ≤ k * (k + 1) / 2 :=
-      tri_mono h2
-    omega
 
-private lemma rLoopZ_eq (m y2 bz : ℕ) : ∀ fuel x acc, fuel ≤ bz →
-    (∀ z, bz - fuel ≤ z → y2 + z * (3 * z + 1) / 2 ≤ m → m - (y2 + z * (3 * z + 1) / 2) < (x + 1) * (x + 2) / 2) →
-    rLoopZ m y2 bz fuel x acc = acc + ∑ z ∈ Finset.Ico (bz - fuel) bz,
-      if y2 + z * (3 * z + 1) / 2 ≤ m ∧ isTri (m - (y2 + z * (3 * z + 1) / 2)) = true then 1 else 0
-  | 0, x, acc, _, _ => by simp [rLoopZ]
-  | fuel + 1, x, acc, hfb, hx => by
-    have hlt_bz : bz - (fuel + 1) < bz := by omega
-    have hnext : bz - (fuel + 1) + 1 = bz - fuel := by omega
-    rw [Finset.sum_eq_sum_Ico_succ_bot hlt_bz, hnext]
-    simp only [rLoopZ]
-    set z0 := bz - (fuel + 1)
-    set s0 := y2 + z0 * (3 * z0 + 1) / 2
-    by_cases hs0 : s0 ≤ m
-    · rw [if_pos hs0]
-      have hx0 : m - s0 < (x + 1) * (x + 2) / 2 := hx z0 (le_refl z0) hs0
-      have htri : (findX (m - s0) x * (findX (m - s0) x + 1) / 2 == m - s0) = isTri (m - s0) :=
-        findX_isTri (m - s0) x hx0
-      have hx_next : ∀ z, bz - fuel ≤ z → y2 + z * (3 * z + 1) / 2 ≤ m →
-          m - (y2 + z * (3 * z + 1) / 2) < (findX (m - s0) x + 1) * (findX (m - s0) x + 2) / 2 := by
-        intro z hz _
-        have hpm : z0 * (3 * z0 + 1) / 2 ≤ z * (3 * z + 1) / 2 := pent_mono (by omega)
-        have hle_rem : m - (y2 + z * (3 * z + 1) / 2) ≤ m - s0 := by omega
-        exact lt_of_le_of_lt hle_rem (findX_lt (m - s0) x hx0)
-      rw [rLoopZ_eq m y2 bz fuel (findX (m - s0) x) _ (by omega) hx_next, htri]
-      change (if isTri (m - s0) = true then acc + 1 else acc) + _ =
-        acc + ((if s0 ≤ m ∧ isTri (m - s0) = true then 1 else 0) + _)
-      by_cases ht : isTri (m - s0) = true
-      · rw [if_pos ht, if_pos ⟨hs0, ht⟩]; omega
-      · rw [if_neg ht, if_neg (fun h => ht h.2)]; omega
-    · rw [if_neg hs0]
-      have hsum0 : (∑ z ∈ Finset.Ico (bz - fuel) bz,
-          if y2 + z * (3 * z + 1) / 2 ≤ m ∧ isTri (m - (y2 + z * (3 * z + 1) / 2)) = true then 1 else 0) = 0 := by
-        refine Finset.sum_eq_zero fun z hz => ?_
-        rw [Finset.mem_Ico] at hz
-        have hpm : z0 * (3 * z0 + 1) / 2 ≤ z * (3 * z + 1) / 2 := pent_mono (by omega)
-        rw [if_neg]; omega
-      rw [hsum0, if_neg (by tauto)]; omega
+/-- A positive witness for each requested representation count. -/
+def witness (n : ℕ) : ℕ :=
+  [1, 3, 7, 17, 21, 51, 66, 72, 157, 147,
+   121, 136, 246, 297, 332, 367, 402, 506, 547, 577,
+   677, 796, 892, 731, 926, 1216, 1116, 976, 1181, 1402,
+   1556, 1416, 1507, 1496, 2287, 1622, 1977, 2112, 1942, 2131,
+   2017, 2882, 2767, 2501, 3162, 3671, 3097, 3187, 3047, 3762,
+   3867, 2952, 4356, 4111, 4826, 5112, 5211, 4811, 4686, 5461,
+   4917, 5596, 5406, 5372, 6256, 5346, 6267, 5882, 5176, 7166,
+   7572, 8657, 7607, 8146, 8137, 9207, 6802, 8976, 8881, 9431,
+   8916, 8661, 9046, 9257, 9376, 10307, 10652, 10432, 10806, 11686,
+   10377, 10986, 13116, 12427, 13492, 14212, 12941, 13162, 15122, 15676,
+   14416, 13662, 14696, 15382, 15172, 15416, 17782, 16957, 13557, 15846,
+   18231, 16992, 16511, 16747, 18062, 17582, 20751, 18686, 18601, 20361,
+   19057, 19672, 20851, 21786, 22391, 23042, 21516, 21037, 23061, 23522,
+   22066, 20281, 22206, 25517, 26001, 24701, 25847, 24321, 25062, 29346,
+   24776, 30486, 28122, 30217, 27676, 28254, 25426, 29242, 34331, 29706,
+   34386, 29412, 29906, 30837, 33402, 33127, 32681, 30371, 39532, 35387,
+   34247, 36711, 37686, 38726, 39947, 35996, 37152, 38082, 35436, 38992,
+   36822, 35131, 33701, 34722, 39597, 42222, 46996, 36416, 43731, 41827,
+   42086, 47267, 42152, 43522, 45137, 43956, 48807, 43137, 45551, 44957,
+   44336, 44866, 45467, 50452, 46931, 47007, 48697, 52167, 52201, 55547,
+   56997, 53366, 51257, 59747, 57437, 55781, 57552, 52981, 55261, 53961,
+   61021, 57426, 64356, 61311, 64829, 55576, 63157, 53706, 67601, 65161,
+   64251, 56551, 63621, 66566, 65032, 60401, 70537, 62156, 65896, 63716,
+   69891, 73257, 68021, 72242, 68106, 71011, 84957, 69471, 73386, 74756,
+   75091, 73202, 76862, 69592, 79756, 76711, 84752, 84397, 79747, 69946,
+   85291, 81807, 72831, 77017, 85377, 84766].getD (n-1) 0
 
-private lemma rLoopY_eq (m bz x0 : ℕ) (hx0 : m < (x0 + 1) * (x0 + 2) / 2) : ∀ n acc,
-    rLoopY m bz x0 n acc = acc + ∑ y ∈ Finset.range n, ∑ z ∈ Finset.range bz,
-      if (2 * y) ^ 2 + z * (3 * z + 1) / 2 ≤ m ∧ isTri (m - ((2 * y) ^ 2 + z * (3 * z + 1) / 2)) = true
-      then 1 else 0
-  | 0, acc => by simp [rLoopY]
-  | n + 1, acc => by
-    simp only [rLoopY, Finset.sum_range_succ]
-    split_ifs with hy
-    · rw [rLoopY_eq m bz x0 hx0]
-      have hZ := rLoopZ_eq m ((2 * n) ^ 2) bz bz x0 acc (le_refl bz) (fun z _ _ => by omega)
-      simp only [Nat.sub_self, Nat.Ico_zero_eq_range] at hZ
-      rw [hZ]; omega
-    · rw [rLoopY_eq m bz x0 hx0]
-      have hsum0 : (∑ z ∈ Finset.range bz,
-          if (2 * n) ^ 2 + z * (3 * z + 1) / 2 ≤ m ∧
-             isTri (m - ((2 * n) ^ 2 + z * (3 * z + 1) / 2)) = true then 1 else 0) = 0 := by
-        refine Finset.sum_eq_zero fun z _ => ?_
-        rw [if_neg]; omega
-      rw [hsum0]; omega
+set_option maxRecDepth 5000 in
+set_option maxHeartbeats 6000000 in
+theorem witness_table : ∀ i : Fin 256,
+    let n := i.val+1
+    0 < witness n ∧ witness n ≤ 86000 ∧ coefficient (witness n) = n := by
+  decide +kernel
 
-private lemma r_eq_rFast (m : ℕ) (hm : m ≤ 15676) : r m = rFast m := by
-  unfold r rFast
-  set bz := min 103 (m + 1)
-  set x0 := min 178 (m + 1)
-  set by_ := min 63 (m + 1)
-  have hx0 : m < (x0 + 1) * (x0 + 2) / 2 := by
-    have : x0 = 178 ∨ x0 = m + 1 := min_choice 178 (m + 1)
-    rcases this with h | h <;> rw [h]
-    · omega
-    · have h1 : 2 * m < (m + 1 + 1) * (m + 1 + 2) := by nlinarith
-      have h2 : (m + 1 + 1) * (m + 1 + 2) = 2 * ((m + 1 + 1) * (m + 1 + 2) / 2) :=
-        (Nat.mul_div_cancel' (tri_even (m + 1 + 1))).symm
-      omega
-  rw [rLoopY_eq m bz x0 hx0, zero_add]
-  have hcard :
-      ((Finset.range (m + 1) ×ˢ Finset.range (m + 1) ×ˢ Finset.range (m + 1)).filter
-        (fun p => p.1 * (p.1 + 1) / 2 + (2 * p.2.1) ^ 2 + p.2.2 * (3 * p.2.2 + 1) / 2 = m)).card =
-      ∑ y ∈ Finset.range (m + 1), ∑ z ∈ Finset.range (m + 1), ∑ x ∈ Finset.range (m + 1),
-        if x * (x + 1) / 2 + (2 * y) ^ 2 + z * (3 * z + 1) / 2 = m then 1 else 0 := by
-    rw [Finset.card_filter]
-    simp_rw [Finset.sum_product]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    rw [Finset.sum_comm]
-  rw [hcard]
-  have hinner : ∀ y z,
-      (∑ x ∈ Finset.range (m + 1),
-        if x * (x + 1) / 2 + (2 * y) ^ 2 + z * (3 * z + 1) / 2 = m then 1 else 0) =
-      if (2 * y) ^ 2 + z * (3 * z + 1) / 2 ≤ m ∧
-         isTri (m - ((2 * y) ^ 2 + z * (3 * z + 1) / 2)) = true then 1 else 0 := by
-    intro y z
-    set s := (2 * y) ^ 2 + z * (3 * z + 1) / 2
-    by_cases hs : s ≤ m
-    · by_cases ht : isTri (m - s) = true
-      · rw [if_pos ⟨hs, ht⟩]
-        set x1 := Nat.sqrt (2 * (m - s))
-        have hx1_tri : x1 * (x1 + 1) / 2 = m - s := by simpa [isTri, x1] using ht
-        have hx1_le : x1 < m + 1 := by
-          have : x1 ≤ x1 * (x1 + 1) / 2 := by
-            rcases x1 with _ | k
-            · omega
-            · have h1 : 2 * (k + 1) ≤ (k + 1) * (k + 1 + 1) := by nlinarith
-              have h2 : (k + 1) * (k + 1 + 1) = 2 * ((k + 1) * (k + 1 + 1) / 2) :=
-                (Nat.mul_div_cancel' (tri_even (k + 1))).symm
-              omega
-          omega
-        rw [Finset.sum_eq_single x1]
-        · rw [if_pos (by omega)]
-        · intro x _ hne
-          rw [if_neg]
-          intro hEq
-          have h1 : x * (x + 1) / 2 = m - s := by omega
-          exact hne ((tri_eq_iff x (m - s)).mp h1).1
-        · intro hmem
-          exact absurd (Finset.mem_range.mpr hx1_le) hmem
-      · rw [if_neg (by tauto)]
-        refine Finset.sum_eq_zero fun x _ => ?_
-        rw [if_neg]
-        intro hEq
-        have h1 : x * (x + 1) / 2 = m - s := by omega
-        exact ht ((tri_eq_iff x (m - s)).mp h1).2
-    · rw [if_neg (by tauto)]
-      refine Finset.sum_eq_zero fun x _ => ?_
-      rw [if_neg]; omega
-  simp_rw [hinner]
-  rw [← Finset.sum_subset (Finset.range_mono (Nat.min_le_right 63 (m + 1)))]
-  · refine Finset.sum_congr rfl fun y _ => ?_
-    rw [← Finset.sum_subset (Finset.range_mono (Nat.min_le_right 103 (m + 1)))]
-    intro z _ hz
-    simp only [Finset.mem_range, not_lt] at hz
-    rw [if_neg]
-    rintro ⟨hs, _⟩
-    have hz103 : 103 ≤ z := by
-      have : bz = 103 ∨ bz = m + 1 := min_choice 103 (m + 1)
-      rcases this with h | h
-      · omega
-      · exfalso
-        have : z < m + 1 := Finset.mem_range.mp (by assumption)
-        omega
-    have : 103 * (3 * 103 + 1) / 2 ≤ z * (3 * z + 1) / 2 := pent_mono hz103
-    omega
-  · intro y _ hy
-    simp only [Finset.mem_range, not_lt] at hy
-    refine Finset.sum_eq_zero fun z _ => ?_
-    rw [if_neg]
-    rintro ⟨hs, _⟩
-    have hy63 : 63 ≤ y := by
-      have : by_ = 63 ∨ by_ = m + 1 := min_choice 63 (m + 1)
-      rcases this with h | h
-      · omega
-      · exfalso
-        have : y < m + 1 := Finset.mem_range.mp (by assumption)
-        omega
-    have : (2 * 63) ^ 2 ≤ (2 * y) ^ 2 := by nlinarith
-    omega
+theorem coefficient_correct {m : ℕ} (hm : 0 < m) (hmax : m ≤ 86000) :
+    coefficient m = OMA.S_oeis_a254680.r m := by
+  unfold coefficient
+  rw [expand_packed, digit_of_sum box weight (b:=base) (by decide)
+    (by norm_num [box,base]) hm, box_count_eq hmax]
 
-private def witnesses : Array ℕ :=
-  #[1, 3, 7, 17, 21, 51, 66, 72, 157, 147,
-    121, 136, 246, 297, 332, 367, 402, 506, 547, 577,
-    677, 796, 892, 731, 926, 1216, 1116, 976, 1181, 1402,
-    1556, 1416, 1507, 1496, 2287, 1622, 1977, 2112, 1942, 2131,
-    2017, 2882, 2767, 2501, 3162, 3671, 3097, 3187, 3047, 3762,
-    3867, 2952, 4356, 4111, 4826, 5112, 5211, 4811, 4686, 5461,
-    4917, 5596, 5406, 5372, 6256, 5346, 6267, 5882, 5176, 7166,
-    7572, 8657, 7607, 8146, 8137, 9207, 6802, 8976, 8881, 9431,
-    8916, 8661, 9046, 9257, 9376, 10307, 10652, 10432, 10806, 11686,
-    10377, 10986, 13116, 12427, 13492, 14212, 12941, 13162, 15122, 15676]
+theorem certified_through_256 (n : ℕ) (hn : 0 < n) (hmax : n ≤ 256) :
+    ∃ m : ℕ, 0 < m ∧ OMA.S_oeis_a254680.r m = n := by
+  let i : Fin 256 := ⟨n-1,by omega⟩
+  have ht := witness_table i
+  change 0 < witness (n-1+1) ∧ witness (n-1+1) ≤ 86000 ∧
+    coefficient (witness (n-1+1)) = n-1+1 at ht
+  rw [Nat.sub_add_cancel hn] at ht
+  exact ⟨witness n, ht.1, (coefficient_correct ht.1 ht.2.1).symm.trans ht.2.2⟩
 
-private def checkRange (lo hi : ℕ) : Bool :=
-  (List.range (hi - lo)).all fun i =>
-    let idx := lo + i
-    let m := witnesses[idx]!
-    0 < m && m ≤ 15676 && rFast m == idx + 1
-
-private lemma check_0_20 : checkRange 0 20 = true := by decide +kernel
-private lemma check_20_40 : checkRange 20 40 = true := by decide +kernel
-private lemma check_40_55 : checkRange 40 55 = true := by decide +kernel
-private lemma check_55_65 : checkRange 55 65 = true := by decide +kernel
-private lemma check_65_75 : checkRange 65 75 = true := by decide +kernel
-private lemma check_75_80 : checkRange 75 80 = true := by decide +kernel
-private lemma check_80_85 : checkRange 80 85 = true := by decide +kernel
-private lemma check_85_90 : checkRange 85 90 = true := by decide +kernel
-private lemma check_90_95 : checkRange 90 95 = true := by decide +kernel
-private lemma check_95_100 : checkRange 95 100 = true := by decide +kernel
-
-private lemma check_all (k : ℕ) (hk : k < 100) :
-    0 < witnesses[k]! ∧ witnesses[k]! ≤ 15676 ∧ rFast witnesses[k]! = k + 1 := by
-  have haux : ∀ lo hi, checkRange lo hi = true → lo ≤ k → k < hi →
-      0 < witnesses[k]! ∧ witnesses[k]! ≤ 15676 ∧ rFast witnesses[k]! = k + 1 := by
-    intro lo hi hc hlo hhi
-    unfold checkRange at hc
-    rw [List.all_eq_true] at hc
-    have hmem : k - lo ∈ List.range (hi - lo) := List.mem_range.mpr (by omega)
-    have h := hc (k - lo) hmem
-    have hidx : lo + (k - lo) = k := by omega
-    simp only [hidx, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-    exact ⟨h.1.1, h.1.2, h.2⟩
-  by_cases h1 : k < 20
-  · exact haux 0 20 check_0_20 (by omega) h1
-  · by_cases h2 : k < 40
-    · exact haux 20 40 check_20_40 (by omega) h2
-    · by_cases h3 : k < 55
-      · exact haux 40 55 check_40_55 (by omega) h3
-      · by_cases h4 : k < 65
-        · exact haux 55 65 check_55_65 (by omega) h4
-        · by_cases h5 : k < 75
-          · exact haux 65 75 check_65_75 (by omega) h5
-          · by_cases h6 : k < 80
-            · exact haux 75 80 check_75_80 (by omega) h6
-            · by_cases h7 : k < 85
-              · exact haux 80 85 check_80_85 (by omega) h7
-              · by_cases h8 : k < 90
-                · exact haux 85 90 check_85_90 (by omega) h8
-                · by_cases h9 : k < 95
-                  · exact haux 90 95 check_90_95 (by omega) h9
-                  · exact haux 95 100 check_95_100 (by omega) hk
+end RepresentationCounts
 
 theorem OMA.solution : OMA.R_oeis_a254680_R1.H1 := by
   intro n hn hpos
-  have hk : n - 1 < 100 := by omega
-  obtain ⟨hm, hle, hr⟩ := check_all (n - 1) hk
-  refine ⟨witnesses[n - 1]!, hm, ?_⟩
-  rw [r_eq_rFast _ hle, hr]
-  omega
+  exact RepresentationCounts.certified_through_256 n hpos (by omega)

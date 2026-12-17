@@ -33,93 +33,11 @@ lemma one_mem_spectrum_koopmanOp (T : C(I, I)) : (1 : ℂ) ∈ spectrum ℂ (koo
   have hval : c1 ⟨0, unitInterval.zero_mem⟩ = (0 : C(I, ℂ)) ⟨0, unitInterval.zero_mem⟩ :=
     congrArg (fun f : C(I, ℂ) => f ⟨0, unitInterval.zero_mem⟩) h0
   simp [c1] at hval
-
+set_option maxHeartbeats 1000000 in
 lemma norm_le_one_of_mem_spectrum (T : C(I, I)) {z : ℂ} (hz : z ∈ spectrum ℂ (koopmanOp T)) :
-    ‖z‖ ≤ 1 := by
-  by_contra hgt
-  push Not at hgt
-  have hz0 : z ≠ 0 := norm_pos_iff.mp (lt_trans zero_lt_one hgt)
-  have hinv_lt : ‖z⁻¹‖ < 1 := by
-    rw [norm_inv]
-    exact inv_lt_one_of_one_lt₀ hgt
-  apply hz
-  rw [resolventSet, Set.mem_ofPred_eq, ContinuousLinearMap.isUnit_iff_bijective]
-  let L : C(I, ℂ) →L[ℂ] C(I, ℂ) := algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z - koopmanOp T
-  change Function.Bijective L
-  constructor
-  · intro f₁ f₂ hfeq
-    have hker : L (f₁ - f₂) = 0 := by rw [map_sub, hfeq, sub_self]
-    suffices f₁ - f₂ = 0 from sub_eq_zero.mp this
-    let d : C(I, ℂ) := f₁ - f₂
-    change L d = 0 at hker
-    have hzd : z • d = koopmanOp T d := by
-      have hsub : (algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z) d - koopmanOp T d = 0 := hker
-      rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self, sub_eq_zero] at hsub
-      exact hsub
-    have hnorm : ‖z‖ * ‖d‖ ≤ ‖d‖ := by
-      calc
-        ‖z‖ * ‖d‖ = ‖z • d‖ := (norm_smul z d).symm
-        _ = ‖koopmanOp T d‖ := by rw [hzd]
-        _ ≤ ‖koopmanOp T‖ * ‖d‖ := (koopmanOp T).le_opNorm d
-        _ ≤ 1 * ‖d‖ := mul_le_mul_of_nonneg_right (koopmanOp_norm_le T) (norm_nonneg d)
-        _ = ‖d‖ := one_mul _
-    by_contra hd0
-    have hd_pos : 0 < ‖d‖ := norm_pos_iff.mpr hd0
-    nlinarith
-  · intro h
-    let term : ℕ → C(I, ℂ) := fun k => (z⁻¹ ^ (k + 1)) • ((koopmanOp T ^ k) h)
-    have hpow_le : ∀ k : ℕ, ‖(koopmanOp T ^ k) h‖ ≤ ‖h‖ := by
-      intro k
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        calc
-          ‖(koopmanOp T ^ (k + 1)) h‖ = ‖koopmanOp T ((koopmanOp T ^ k) h)‖ := by
-            rw [pow_succ', mul_apply_eq_comp]
-          _ ≤ ‖koopmanOp T‖ * ‖(koopmanOp T ^ k) h‖ := (koopmanOp T).le_opNorm _
-          _ ≤ 1 * ‖h‖ := mul_le_mul (koopmanOp_norm_le T) ih (norm_nonneg _) zero_le_one
-          _ = ‖h‖ := one_mul _
-    have hnorm_term : ∀ k : ℕ, ‖term k‖ ≤ (‖z‖⁻¹ * ‖h‖) * ‖z⁻¹‖ ^ k := by
-      intro k
-      calc
-        ‖term k‖ = ‖z⁻¹‖ ^ (k + 1) * ‖(koopmanOp T ^ k) h‖ := by
-          rw [norm_smul, norm_pow]
-        _ ≤ ‖z⁻¹‖ ^ (k + 1) * ‖h‖ := by gcongr; exact hpow_le k
-        _ = (‖z‖⁻¹ * ‖h‖) * ‖z⁻¹‖ ^ k := by rw [pow_succ', norm_inv]; ring
-    have hsumm : Summable term :=
-      Summable.of_norm_bounded (g := fun k => (‖z‖⁻¹ * ‖h‖) * ‖z⁻¹‖ ^ k)
-        ((summable_geometric_of_lt_one (norm_nonneg _) hinv_lt).mul_left _) hnorm_term
-    refine ⟨∑' k : ℕ, term k, ?_⟩
-    have hL_map : L (∑' k : ℕ, term k) = ∑' k : ℕ, L (term k) := L.map_tsum hsumm
-    rw [hL_map]
-    have hL_term : ∀ k : ℕ, L (term k) =
-        (z⁻¹ ^ k) • ((koopmanOp T ^ k) h) -
-          (z⁻¹ ^ (k + 1)) • ((koopmanOp T ^ (k + 1)) h) := by
-      intro k
-      have h1 : (algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z) (term k) =
-          (z⁻¹ ^ k) • ((koopmanOp T ^ k) h) := by
-        rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self]
-        dsimp [term]
-        rw [smul_smul, pow_succ', ← mul_assoc, mul_inv_cancel₀ hz0, one_mul]
-      have h2 : koopmanOp T (term k) = (z⁻¹ ^ (k + 1)) • ((koopmanOp T ^ (k + 1)) h) := by
-        dsimp [term]
-        rw [map_smul, ← mul_apply_eq_comp, ← pow_succ']
-      rw [show L (term k) = (algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z) (term k) - koopmanOp T (term k) from rfl,
-        h1, h2]
-    simp_rw [hL_term]
-    have hsumm_p : Summable (fun k : ℕ => (z⁻¹ ^ k) • ((koopmanOp T ^ k) h)) := by
-      refine Summable.of_norm_bounded (g := fun k => ‖h‖ * ‖z⁻¹‖ ^ k)
-        ((summable_geometric_of_lt_one (norm_nonneg _) hinv_lt).mul_left _) fun k => ?_
-      rw [norm_smul, norm_pow, mul_comm ‖h‖]
-      gcongr
-      exact hpow_le k
-    have hsumm_q : Summable (fun k : ℕ => (z⁻¹ ^ (k + 1)) • ((koopmanOp T ^ (k + 1)) h)) :=
-      (summable_nat_add_iff 1).mpr hsumm_p
-    rw [hsumm_p.tsum_sub hsumm_q, hsumm_p.tsum_eq_zero_add]
-    have h0 : (z⁻¹ ^ 0) • ((koopmanOp T ^ 0) h) = h := by
-      rw [pow_zero, one_smul, pow_zero]
-      rfl
-    rw [h0, add_sub_cancel_right]
+    ‖z‖ ≤ 1 :=
+  (spectrum.norm_le_norm_of_mem (A := C(I, ℂ) →L[ℂ] C(I, ℂ)) (a := koopmanOp T) (k := z) hz).trans
+    (koopmanOp_norm_le T)
 
 lemma spectralRadius_koopmanOp (T : C(I, I)) : spectralRadius ℂ (koopmanOp T) = 1 := by
   apply le_antisymm
