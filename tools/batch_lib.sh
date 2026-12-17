@@ -982,21 +982,21 @@ md_cell() {  # text safe in a table cell: no line break, pipe, backtick, mention
 # pipes, so only column separators contain a literal " | ". The job logs the full table.
 batch_comment() {  # $1 report.md, $2 receipt
   jq -n --rawfile report "$1" --arg id "$2" '
-    def compact:
+    def compact($line):
       if . == "| File | Verdict | Reason |" then "See the job log for full reasons.\n\n| File | Verdict |"
       elif . == "|---|---|---|" then "|---|---|"
       elif startswith("| `") then
         split(" | ") as $cells
-        | if ($cells | length) == 3 then ($cells[:2] | join(" | ")) + " |" else . end
-      else . end;
-    $report + "\n<!-- batch-report " + $id + " -->"
-    | if utf8bytelength >= 60000 then
-        split("\n") as $lines | ($lines | map(compact) | join("\n"))
-        | if utf8bytelength >= 60000 then
+        | if ($cells | length) == 3 then ($cells[:2] | join(" | ")) + " |" else $line end
+      else $line end;
+    ($report + "\n<!-- batch-report " + $id + " -->") as $body
+    | if ($body | utf8bytelength) >= 60000 then
+        ($body | split("\n")) as $lines | ($lines | map(compact(.)) | join("\n")) as $short
+        | if ($short | utf8bytelength) >= 60000 then
             $lines | map(select(startswith("|") | not))
             | .[0] += "\n\nSee the job log for the full file list." | join("\n")
-          else . end
-      else . end
+          else $short end
+      else $body end
     | {body: .}'
 }
 
