@@ -400,7 +400,7 @@ export const BLOB_FETCH_CONCURRENCY = 16, BLOB_RETRY_MINUTES = 15;
 /**
  * The backfill (blobBackfillStep; the Worker's cron, worker/entry.ts, while SUBMIT_BLOB_BACKFILL is "1" and
  * SUBMIT_BLOB_STORE is "hf"): bodies stored in D1 before the switch, copied to the bucket, read back and checked, and
- * only then cleared in D1 (content '', store 'hf'). One step a minute: at most SUBMIT_BLOB_BACKFILL_BATCH rows (default
+ * only then cleared in D1 (content '', store 'hf'). One step a minute (or several back to back: blobBackfillRun): at most SUBMIT_BLOB_BACKFILL_BATCH rows (default
  * BACKFILL_BATCH, at most BACKFILL_BATCH_MAX), oldest first (rowid order), at most BACKFILL_MAX_BYTES of contents read,
  * BACKFILL_CONCURRENCY rows at a time, no row started after BACKFILL_BUDGET_MS. A row that fails is skipped, counted and
  * tried again BACKFILL_RETRY_MINUTES later (doubling each time, at most BACKFILL_RETRY_MAX_MINUTES). One step at a time
@@ -2485,4 +2485,66 @@ export async function blobBackfillStep(store: Pick<D1SubmitStore, "blobBackfillS
   if (String(o.flag ?? "").trim() !== "1") return { ran: false, reason: "off" };
   if (o.mode !== "hf") return { ran: false, reason: "mode" };
   return store.blobBackfillStep({ batch: backfillBatch(o.batch), budgetMs: o.budgetMs, now: o.now });
+}
+/**
+ * Several steps per cron run (SUBMIT_BLOB_BACKFILL_STEPS, 1 to BACKFILL_STEPS_MAX; 1 = one step a minute, as before):
+ * the steps run one after the other, each exactly blobBackfillStep (its own lease, its own read-back check before any
+ * row is cleared, its own small D1 batch), while all of these hold: a step started less than BACKFILL_RUN_MS after the
+ * run began (each step's budget is cut to what is left of it, so no row starts later: with the 10 s bucket timeouts and
+ * the 90 s lease, a run is over before the next minute's run can take the lease); the step before moved rows and failed
+ * none (a failure stops the run: counted and retried by the step as before); and the rows tried so far leave room under
+ * BACKFILL_RUN_SUBREQUESTS (BACKFILL_SUBREQUESTS_PER_ROW each: PUT, GET, its redirect, the mirror's head and put) below
+ * the Workers Paid 10,000 subrequests per invocation (the next step's batch is cut to fit). CPU: each row's bytes are
+ * hashed about 3 times, at most BACKFILL_MAX_BYTES a step, so about 6 x 36 MB at most for 6 steps: well under the
+ * 30 s of CPU a cron invocation has. D1: about 6 queries a step.
+ */
+export const BACKFILL_STEPS = 1, BACKFILL_STEPS_MAX = 20, BACKFILL_RUN_MS = 45_000, BACKFILL_STEP_MIN_MS = 2_000;
+export const BACKFILL_RUN_SUBREQUESTS = 9_000, BACKFILL_SUBREQUESTS_PER_ROW = 5;
+/** A cron run of the backfill: the steps it ran, summed (counts only), why it stopped, and the last step. */
+export type BackfillRun = {
+  ran: true; steps: number; picked: number; attempted: number; moved: number; bytes: number; created: number; existed: number;
+  failed: number; mismatch: number; ms: number; done: boolean; remainingAtMost: number;
+  stopped: "steps" | "time" | "failed" | "end" | "busy" | "subrequests" | "idle" | "closed";
+  last: BackfillStep;
+};
+/** SUBMIT_BLOB_BACKFILL_STEPS: a whole number from 1 to BACKFILL_STEPS_MAX, else BACKFILL_STEPS. */
+export function backfillSteps(v: unknown): number {
+  const n = Number(String(v ?? "").trim() || NaN);
+  return Number.isSafeInteger(n) && n >= 1 && n <= BACKFILL_STEPS_MAX ? n : BACKFILL_STEPS;
+}
+export async function blobBackfillRun(
+  store: Pick<D1SubmitStore, "blobBackfillStep">,
+  o: { flag: unknown; mode: BlobStoreMode; batch?: unknown; steps?: unknown; runMs?: number; budgetMs?: number; now?: () => number;
+    onStep?: (s: BackfillStep) => void; stillOpen?: () => Promise<boolean> },
+): Promise<BackfillRun | BackfillSkip> {
+  const clock = o.now ?? Date.now, t0 = clock();
+  const steps = backfillSteps(o.steps), batch = backfillBatch(o.batch), runMs = o.runMs ?? BACKFILL_RUN_MS;
+  const rowsMax = Math.floor(BACKFILL_RUN_SUBREQUESTS / BACKFILL_SUBREQUESTS_PER_ROW);
+  let run: BackfillRun | null = null;
+  for (let i = 0; i < steps; i++) {
+    const left = runMs - (clock() - t0);
+    if (run && left < BACKFILL_STEP_MIN_MS) { run.stopped = "time"; break; }
+    const room = rowsMax - (run?.attempted ?? 0);
+    if (run && room < 1) { run.stopped = "subrequests"; break; }
+    if (run && o.stillOpen && !(await o.stillOpen())) { run.stopped = "closed"; break; }
+    const s = await blobBackfillStep(store, {
+      flag: o.flag, mode: o.mode, batch: Math.min(batch, room), budgetMs: Math.max(0, Math.min(o.budgetMs ?? BACKFILL_BUDGET_MS, left)), now: o.now,
+    });
+    if (!s.ran) {
+      if (!run) return s;
+      run.stopped = "busy";   // (another run holds the lease: it carries on from the cursor)
+      break;
+    }
+    o.onStep?.(s);
+    run = run ?? { ran: true, steps: 0, picked: 0, attempted: 0, moved: 0, bytes: 0, created: 0, existed: 0, failed: 0, mismatch: 0, ms: 0, done: false, remainingAtMost: 0, stopped: "steps", last: s };
+    run.steps++;
+    for (const k of ["picked", "attempted", "moved", "bytes", "created", "existed", "failed", "mismatch"] as const) run[k] += s[k];
+    run.done = s.done; run.remainingAtMost = s.remainingAtMost; run.last = s; run.stopped = "steps";
+    if (s.failed > 0) { run.stopped = "failed"; break; }
+    if (s.done || s.stopped === "end") { run.stopped = "end"; break; }
+    if (s.stopped === "budget") { run.stopped = "time"; break; }
+    if (s.moved === 0) { run.stopped = "idle"; break; }
+  }
+  if (run) run.ms = clock() - t0;
+  return run!;
 }
