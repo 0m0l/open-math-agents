@@ -1,9 +1,6 @@
 import OMAReductions.R_Erdos307_erdos_307_R2
 import Mathlib.Tactic
 
--- Step Erdos307.erdos_307.R2.H1: hypothesis H1 of reduction Erdos307.erdos_307.R2
--- Credit: @ehsanmok
-
 theorem OMA.solution : OMA.R_Erdos307_erdos_307_R2.H1 := by
   intro a b c d l hcop hb hba hl hcap heq hdiv
   have hcopZ : IsCoprime (a : ℤ) (b : ℤ) := Nat.isCoprime_iff_coprime.mpr hcop
@@ -39,26 +36,12 @@ theorem OMA.solution : OMA.R_Erdos307_erdos_307_R2.H1 := by
   have hm0 : m = 0 := by
     rcases lt_trichotomy m 0 with hneg | hzero | hpos
     · exfalso
-      have hm1 : m ≤ -1 := by omega
-      -- c = b + a * l * m ≥ 0, so b ≥ a * l * (-m) ≥ a * l > a ≥ b
       have hc' : (c : ℤ) = b + a * (l * m) := by rw [← hm]; linarith
-      have h4 : (a : ℤ) * l ≤ a * l * (-m) := by
-        have : (0 : ℤ) ≤ a * l * (-m - 1) := by
-          apply mul_nonneg (mul_nonneg haZ.le (by linarith)) (by linarith)
-        nlinarith
-      have h5 : (a : ℤ) < a * l := by nlinarith
-      nlinarith
+      nlinarith [hcZ, hbZ, haZ, hlZ, hbaZ]
     · exact hzero
     · exfalso
-      have hm1 : 1 ≤ m := by omega
       have hd' : (d : ℤ) = a - b * (l * m) := by rw [← hm]; linarith
-      have h4 : (b : ℤ) * l ≤ b * l * m := by
-        have : (0 : ℤ) ≤ b * l * (m - 1) := by
-          apply mul_nonneg (mul_nonneg hbZ.le (by linarith)) (by linarith)
-        nlinarith
-      have h5 : (b : ℤ) * l ≤ a := by nlinarith
-      have h6 : (l : ℤ) * (a * b) ≤ a * a := by nlinarith
-      nlinarith
+      nlinarith [hdZ, hbZ, haZ, hlZ, hbaZ, hcapZ]
   subst hm0
   rw [mul_zero] at hm
   subst hm
