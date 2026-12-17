@@ -64,7 +64,7 @@ def is_boundary_face I := ∃! J, @is_face SC n1 I J
 
 def complete_boundary_face I := is_boundary_face SC I ∧ complete_simplex SC n1 I
 
-/-! ### Decidability
+/- ### Decidability
 
 The predicates above are `def`s, so instance search does not unfold them, and every one of
 them quantifies only over finite types.  Rather than let `Classical.propDecidable` supply
@@ -1689,7 +1689,7 @@ section
 section completeness
 
 lemma complete_simplex_iff {SC} m I(hs : simplex SC m I) :
-    complete_simplex SC m I ↔ ∀ c, c≤m → ∃ i, SC.RL (I i) = c := by {
+    complete_simplex SC m I ↔ ∀ c, c ≤ m → ∃ i, SC.RL (I i) = c := by {
   apply Iff.intro
   {
     intro h1 c hc
