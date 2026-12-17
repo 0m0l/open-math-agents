@@ -110,7 +110,9 @@ class RetryRecovery(unittest.TestCase):
             for name in ("gh", "curl"):
                 (root / name).chmod(0o755)
             pull, files, posted = (root / name for name in ("pull", "files", "posted"))
-            files.write_text('[{"filename":"proofs/test.lean","status":"added"}]')
+            # A large patch exceeds exec's argument limit but must not be sent to the site.
+            entry = {"filename": "proofs/test.lean", "status": "added"}
+            files.write_text(json.dumps([{**entry, "patch": "x" * (2 * 1024 * 1024)}]))
             head, sha = "a" * 40, "b" * 40
             pr = dict(number=17, merged=True, base={"ref": "main"}, head={"sha": head},
                       merge_commit_sha=sha, changed_files=1, user={"login": "author"})
@@ -124,7 +126,9 @@ class RetryRecovery(unittest.TestCase):
                 self.assertFalse(posted.exists())
             pull.write_text(json.dumps(pr))
             subprocess.run(cmd, cwd=root, env=env, check=True, capture_output=True)
-            self.assertEqual(json.loads(posted.read_text())["mergeSha"], sha)
+            payload = json.loads(posted.read_text())
+            self.assertEqual(payload["mergeSha"], sha)
+            self.assertEqual(payload["files"], [entry])
 
     def test_default_credit_needs_the_pull_requests_own_merge_commit(self):
         # Default mode (verdict.yml, backlog_pass.sh): GitHub's merged flag follows the head commit, so a pull request

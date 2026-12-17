@@ -111,7 +111,11 @@ oidc=""
 if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
   oidc=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -r '.value // ""')
 fi
-jq -n --argjson pr "$pr" --argjson files "$files" --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '{
+# GitHub patches can exceed the OS limit for a single argument. Require both responses before posting.
+printf '%s\n' "$pr" "$files" |
+  jq -es --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '
+select(length == 2 and (.[0] | type) == "object" and (.[1] | type) == "array")
+| . as [$pr, $files] | {
   pr: $pr.number, oidc: $oidc, merged: $pr.merged, base: $pr.base.ref, handle: $pr.user.login, body: ($pr.body // ""),
   mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), mergedAt: ($pr.merged_at // null),
   files: [$files[] | {filename, status}]
