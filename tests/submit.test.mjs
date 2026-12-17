@@ -11,7 +11,7 @@ import {
   CONSENT_V1, MANIFEST_HEADER, NAMESPACE, LIMITS, acceptSubmission, gitBlobId, parseKeys, parseManifest, parseSshSig,
   receiptLine, sha256hex, verifyChain, verifySshSig, parseResults, parseCredits, receiptAsPr, receiptUrl, githubKeyLookup, earliestView,
   readLimited, QUEUE_BODY_MAX, parseRestoreGuard, restoreGate, checkpointState, restoreGuardReader, GUARD_KEYS, GUARD_TTL_MS, GUARD_STALE_MS,
-  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet,
+  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet, deadBatchSet, DEAD_BATCHES_MAX,
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
 import { D1SubmitStore, DEPENDENT_WAIT_RE, HOLD_RANGES, claimTimeBad, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
@@ -2448,6 +2448,45 @@ test("filing-order hold: the open list ([batch] included, rejected not), sibling
   const upd = db.prepare(`EXPLAIN QUERY PLAN WITH j(seq, reason) AS MATERIALIZED (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))
     UPDATE sub_queue SET retry_at = ? FROM j WHERE sub_queue.seq = j.seq AND sub_queue.reason = j.reason AND sub_queue.state = 'queued' AND sub_queue.retry_at <= ?`).all("[]", "x", "x");
   assert.ok(upd.some((r) => /SEARCH sub_queue USING INTEGER PRIMARY KEY/.test(String(r.detail))) && !upd.some((r) => /CORRELATED/.test(String(r.detail))), JSON.stringify(upd));
+});
+
+test("filing-order hold: a batch the job found cannot land (dead) holds nothing at the claim; one that can still holds", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  // the claim's dead: whole numbers > 0 only, at most DEAD_BATCHES_MAX; anything else drops nothing (every hold stands)
+  assert.deepEqual([...deadBatchSet([7, 7, 9])], [7, 9]);
+  for (const bad of [undefined, null, "7", 7, {}, [7, 0], [7, -1], [7, 1.5], [7, "8"], [7, 2 ** 60], Array(DEAD_BATCHES_MAX + 1).fill(3)]) {
+    assert.deepEqual([...deadBatchSet(bad)], [], JSON.stringify(bad)?.slice(0, 40));
+  }
+  assert.equal(deadBatchSet(Array.from({ length: DEAD_BATCHES_MAX }, (_, i) => i + 1)).size, DEAD_BATCHES_MAX);
+  // the open set less the dead ones; the open list's own checks unchanged
+  assert.deepEqual([...openPrSet([5, 6, 0, 8], deadBatchSet([6, 99]))], [5, 8]);
+  assert.deepEqual([...openPrSet([5, 6], deadBatchSet("junk"))], [5, 6]);
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  // 1: behind batch #100 (has the file), 2: behind pull request #100, 3: behind batch #200, 4: behind batch #300 (closed)
+  for (const f of ["d1", "d2", "d3", "d4"]) assert.ok((await acceptSubmission(s, lookup, await body("alice", { [`proofs/${f}.lean`]: f }), ta, { live: true })).ok);
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString();
+  const set = (seq, reason) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, past, seq);
+  set(1, "an earlier open batch from another author (#100) has this file: it goes first");
+  set(2, "an earlier open pull request from another author (#100) is waiting with this problem: it goes first");
+  set(3, "an earlier open batch from another author (#200) has this file: it goes first");
+  set(4, "an earlier open batch from another author (#300) has this file: it goes first");
+  // #100 and #200 open on the merger's list; the job's map found #100 cannot land (no head, or unrelated to main)
+  const openPrs = openPrSet([100, 200], deadBatchSet([100, 300]));
+  const cid = (t, k) => `c${t.toISOString().replace(/[-:T]/g, "").slice(0, 14)}00000000${k}`;   // (a claim id the week rule reads)
+  const got = (await s.claim(200, 8e6, cid(t0, 1), 3600, t0, FAR, { openPrs })).map((f) => f.seq).sort((a, b) => a - b);
+  // 1, 2 (behind the dead #100) and 4 (behind a closed one) handed out, for the job's map to decide; 3 still held behind #200
+  assert.deepEqual(got, [1, 2, 4]);
+  assert.equal(db.prepare("SELECT state AS s FROM sub_queue WHERE seq = 3").get().s, "queued");
+  // without dead, as before: 1, 2 held too
+  db.prepare("UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL WHERE seq IN (1, 2, 4)").run();
+  set(1, "an earlier open batch from another author (#100) has this file: it goes first");
+  set(2, "an earlier open pull request from another author (#100) is waiting with this problem: it goes first");
+  set(3, "an earlier open batch from another author (#200) has this file: it goes first");
+  set(4, "an earlier open batch from another author (#300) has this file: it goes first");
+  const t1 = new Date(t0.getTime() + 60_000);
+  const got2 = (await s.claim(200, 8e6, cid(t1, 2), 3600, t1, FAR, { openPrs: openPrSet([100, 200]) })).map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(got2, [4]);
 });
 
 
