@@ -23,34 +23,34 @@ open OMA.S_mo_89866
 
 /-! ### Part 1: Basic properties of `H2`, `minkowskiInner`, `h2Dist`, and `h2Geodesic` -/
 
-private lemma cosh_le_cosh_iff {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+private lemma ze {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     Real.cosh x ≤ Real.cosh y ↔ x ≤ y := by
   rw [← Real.arcosh_le_arcosh (Real.cosh_pos x) (Real.cosh_pos y),
     Real.arcosh_cosh hx, Real.arcosh_cosh hy]
 
-private lemma cosh_lt_cosh_iff {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+private lemma zK {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     Real.cosh x < Real.cosh y ↔ x < y := by
   rw [← Real.arcosh_lt_arcosh (Real.cosh_pos x) (Real.cosh_pos y),
     Real.arcosh_cosh hx, Real.arcosh_cosh hy]
 
-private lemma cosh_inj_nonneg {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
+private lemma zO {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
     (h : Real.cosh x = Real.cosh y) : x = y := by
   rw [← Real.arcosh_cosh hx, ← Real.arcosh_cosh hy, h]
 
 private lemma h2_ext {u v : H2} (h : u.val = v.val) : u = v := by
   cases u; cases v; simp only [H2.mk.injEq]; exact h
 
-private lemma minkowskiInner_comm (x y : Fin 3 → ℝ) :
+private lemma zc (x y : Fin 3 → ℝ) :
     minkowskiInner x y = minkowskiInner y x := by
   unfold minkowskiInner; ring
 
-private lemma h2_val_zero_ge_one (u : H2) : 1 ≤ u.val 0 := by
+private lemma zd (u : H2) : 1 ≤ u.val 0 := by
   have hu := u.on_hyperboloid
   unfold minkowskiInner at hu
   have hpos := u.pos_time
   nlinarith [sq_nonneg (u.val 1), sq_nonneg (u.val 2)]
 
-private lemma neg_minkowskiInner_ge_one (u v : H2) :
+private lemma za (u v : H2) :
     1 ≤ -minkowskiInner u.val v.val := by
   have hu := u.on_hyperboloid
   have hv := v.on_hyperboloid
@@ -60,7 +60,7 @@ private lemma neg_minkowskiInner_ge_one (u v : H2) :
   nlinarith [sq_nonneg (u.val 1 - v.val 1), sq_nonneg (u.val 2 - v.val 2),
     sq_nonneg (u.val 1 * v.val 2 - u.val 2 * v.val 1), mul_pos hpu hpv]
 
-private lemma neg_minkowskiInner_eq_one_iff (u v : H2) :
+private lemma zj (u v : H2) :
     -minkowskiInner u.val v.val = 1 ↔ u = v := by
   constructor
   · intro h
@@ -100,10 +100,10 @@ private lemma neg_minkowskiInner_eq_one_iff (u v : H2) :
 
 private lemma cosh_h2Dist (u v : H2) :
     Real.cosh (h2Dist u v) = -minkowskiInner u.val v.val :=
-  Real.cosh_arcosh (neg_minkowskiInner_ge_one u v)
+  Real.cosh_arcosh (za u v)
 
-private lemma h2Dist_nonneg (u v : H2) : 0 ≤ h2Dist u v :=
-  Real.arcosh_nonneg (neg_minkowskiInner_ge_one u v)
+private lemma zb (u v : H2) : 0 ≤ h2Dist u v :=
+  Real.arcosh_nonneg (za u v)
 
 private lemma h2Dist_self (u : H2) : h2Dist u u = 0 := by
   unfold h2Dist
@@ -112,25 +112,25 @@ private lemma h2Dist_self (u : H2) : h2Dist u u = 0 := by
 
 private lemma h2Dist_comm (u v : H2) : h2Dist u v = h2Dist v u := by
   unfold h2Dist
-  rw [minkowskiInner_comm]
+  rw [zc]
 
-private lemma h2Dist_eq_zero_iff (u v : H2) : h2Dist u v = 0 ↔ u = v := by
+private lemma zm (u v : H2) : h2Dist u v = 0 ↔ u = v := by
   unfold h2Dist
-  rw [Real.arcosh_eq_zero_iff (neg_minkowskiInner_ge_one u v), neg_minkowskiInner_eq_one_iff]
+  rw [Real.arcosh_eq_zero_iff (za u v), zj]
 
-private lemma h2Dist_le_iff (u v : H2) {r : ℝ} (hr : 0 ≤ r) :
+private lemma zA (u v : H2) {r : ℝ} (hr : 0 ≤ r) :
     h2Dist u v ≤ r ↔ -minkowskiInner u.val v.val ≤ Real.cosh r := by
-  rw [← cosh_h2Dist u v, cosh_le_cosh_iff (h2Dist_nonneg u v) hr]
+  rw [← cosh_h2Dist u v, ze (zb u v) hr]
 
-private lemma h2Dist_lt_iff (u v : H2) {r : ℝ} (hr : 0 ≤ r) :
+private lemma zI (u v : H2) {r : ℝ} (hr : 0 ≤ r) :
     h2Dist u v < r ↔ -minkowskiInner u.val v.val < Real.cosh r := by
-  rw [← cosh_h2Dist u v, cosh_lt_cosh_iff (h2Dist_nonneg u v) hr]
+  rw [← cosh_h2Dist u v, zK (zb u v) hr]
 
-private lemma h2Dist_le_h2Dist_iff (u₁ v₁ u₂ v₂ : H2) :
+private lemma zR (u₁ v₁ u₂ v₂ : H2) :
     h2Dist u₁ v₁ ≤ h2Dist u₂ v₂ ↔ -minkowskiInner u₁.val v₁.val ≤ -minkowskiInner u₂.val v₂.val := by
-  rw [h2Dist_le_iff u₁ v₁ (h2Dist_nonneg u₂ v₂), cosh_h2Dist]
+  rw [zA u₁ v₁ (zb u₂ v₂), cosh_h2Dist]
 
-private lemma h2_coord_bound (u v : H2) :
+private lemma zV (u v : H2) :
     v.val 0 ≤ 2 * u.val 0 * (-minkowskiInner u.val v.val) ∧
     |v.val 1| ≤ v.val 0 ∧ |v.val 2| ≤ v.val 0 := by
   have hu := u.on_hyperboloid
@@ -153,7 +153,7 @@ private lemma h2_coord_bound (u v : H2) :
     constructor <;> nlinarith [sq_nonneg (v.val 1)]
   exact ⟨h0, h1, h2⟩
 
-private lemma h2Geodesic_zero (u v : H2) : h2Geodesic u v 0 = u := by
+private lemma zU (u v : H2) : h2Geodesic u v 0 = u := by
   unfold h2Geodesic
   split_ifs with h
   · apply h2_ext
@@ -162,7 +162,7 @@ private lemma h2Geodesic_zero (u v : H2) : h2Geodesic u v 0 = u := by
     simp [div_self hsinh]
   · rfl
 
-private lemma h2Geodesic_end (u v : H2) : h2Geodesic u v (h2Dist u v) = v := by
+private lemma zW (u v : H2) : h2Geodesic u v (h2Dist u v) = v := by
   unfold h2Geodesic
   split_ifs with h
   · apply h2_ext
@@ -170,13 +170,13 @@ private lemma h2Geodesic_end (u v : H2) : h2Geodesic u v (h2Dist u v) = v := by
     have hsinh : Real.sinh (h2Dist u v) ≠ 0 := ne_of_gt (Real.sinh_pos_iff.mpr h.1)
     simp [div_self hsinh]
   · have hD0 : h2Dist u v = 0 := by
-      have hnn := h2Dist_nonneg u v
+      have hnn := zb u v
       by_contra hne
       have hpos : 0 < h2Dist u v := lt_of_le_of_ne hnn (Ne.symm hne)
       exact h ⟨hpos, hnn, le_refl _⟩
-    exact (h2Dist_eq_zero_iff u v).mp hD0
+    exact (zm u v).mp hD0
 
-private lemma h2Geodesic_stewart (u v w : H2) {t : ℝ} (ht : t ∈ Set.Icc 0 (h2Dist u v)) :
+private lemma zT (u v w : H2) {t : ℝ} (ht : t ∈ Set.Icc 0 (h2Dist u v)) :
     Real.sinh (h2Dist u v) * Real.cosh (h2Dist (h2Geodesic u v t) w) =
       Real.sinh (h2Dist u v - t) * Real.cosh (h2Dist u w) +
       Real.sinh t * Real.cosh (h2Dist v w) := by
@@ -184,7 +184,7 @@ private lemma h2Geodesic_stewart (u v w : H2) {t : ℝ} (ht : t ∈ Set.Icc 0 (h
   · have ht0 : t = 0 := le_antisymm (by linarith [ht.2]) ht.1
     subst ht0
     simp [hD]
-  · have hDpos : 0 < h2Dist u v := lt_of_le_of_ne (h2Dist_nonneg u v) (Ne.symm hD)
+  · have hDpos : 0 < h2Dist u v := lt_of_le_of_ne (zb u v) (Ne.symm hD)
     have hcond : 0 < h2Dist u v ∧ 0 ≤ t ∧ t ≤ h2Dist u v := ⟨hDpos, ht.1, ht.2⟩
     have hsinhD : Real.sinh (h2Dist u v) ≠ 0 := ne_of_gt (Real.sinh_pos_iff.mpr hDpos)
     rw [cosh_h2Dist, cosh_h2Dist, cosh_h2Dist]
@@ -195,7 +195,7 @@ private lemma h2Geodesic_stewart (u v w : H2) {t : ℝ} (ht : t ∈ Set.Icc 0 (h
     field_simp [hsinhD]
     ring
 
-private lemma h2Geodesic_dist (u v : H2) {s t : ℝ}
+private lemma zp (u v : H2) {s t : ℝ}
     (hs : s ∈ Set.Icc 0 (h2Dist u v)) (ht : t ∈ Set.Icc 0 (h2Dist u v)) :
     h2Dist (h2Geodesic u v s) (h2Geodesic u v t) = |s - t| := by
   by_cases hD : h2Dist u v = 0
@@ -203,7 +203,7 @@ private lemma h2Geodesic_dist (u v : H2) {s t : ℝ}
     have ht0 : t = 0 := le_antisymm (by linarith [ht.2]) ht.1
     subst hs0; subst ht0
     simp [h2Dist_self]
-  · have hDpos : 0 < h2Dist u v := lt_of_le_of_ne (h2Dist_nonneg u v) (Ne.symm hD)
+  · have hDpos : 0 < h2Dist u v := lt_of_le_of_ne (zb u v) (Ne.symm hD)
     have hsinhD : Real.sinh (h2Dist u v) ≠ 0 := ne_of_gt (Real.sinh_pos_iff.mpr hDpos)
     have hcs : 0 < h2Dist u v ∧ 0 ≤ s ∧ s ≤ h2Dist u v := ⟨hDpos, hs.1, hs.2⟩
     have hct : 0 < h2Dist u v ∧ 0 ≤ t ∧ t ≤ h2Dist u v := ⟨hDpos, ht.1, ht.2⟩
@@ -233,9 +233,9 @@ private lemma h2Geodesic_dist (u v : H2) {s t : ℝ}
             (Real.sinh (h2Dist u v) * Real.cosh t - Real.cosh (h2Dist u v) * Real.sinh t)) *
           huv -
         Real.sinh s * Real.sinh t * hcsD
-    exact cosh_inj_nonneg (h2Dist_nonneg _ _) (abs_nonneg _) hcosh
+    exact zO (zb _ _) (abs_nonneg _) hcosh
 
-private lemma h2Geodesic_mem_h2Triangle_ab (a' b' c' : H2) {t : ℝ} :
+private lemma zz (a' b' c' : H2) {t : ℝ} :
     h2Geodesic a' b' t ∈ h2Triangle a' b' c' := by
   unfold h2Geodesic
   split_ifs with h
@@ -247,7 +247,7 @@ private lemma h2Geodesic_mem_h2Triangle_ab (a' b' c' : H2) {t : ℝ} :
         (le_of_lt (Real.sinh_pos_iff.mpr h.1))
   · exact ⟨1, 0, 0, zero_le_one, le_refl 0, le_refl 0, fun i => by simp⟩
 
-private lemma h2Geodesic_mem_h2Triangle_bc (a' b' c' : H2) {t : ℝ} :
+private lemma zy (a' b' c' : H2) {t : ℝ} :
     h2Geodesic b' c' t ∈ h2Triangle a' b' c' := by
   unfold h2Geodesic
   split_ifs with h
@@ -259,7 +259,7 @@ private lemma h2Geodesic_mem_h2Triangle_bc (a' b' c' : H2) {t : ℝ} :
         (le_of_lt (Real.sinh_pos_iff.mpr h.1))
   · exact ⟨0, 1, 0, le_refl 0, zero_le_one, le_refl 0, fun i => by simp⟩
 
-private lemma h2Geodesic_mem_h2Triangle_ca (a' b' c' : H2) {t : ℝ} :
+private lemma zx (a' b' c' : H2) {t : ℝ} :
     h2Geodesic c' a' t ∈ h2Triangle a' b' c' := by
   unfold h2Geodesic
   split_ifs with h
@@ -274,15 +274,15 @@ private lemma h2Geodesic_mem_h2Triangle_ca (a' b' c' : H2) {t : ℝ} :
 
 /-! ### Part 2: `CBB(-1)` Stewart inequality and `1`-Lipschitz boundary identification -/
 
-private lemma hypCompAngle_nonneg {X : Type*} [MetricSpace X] (p x y : X) :
+private lemma zB {X : Type*} [MetricSpace X] (p x y : X) :
     0 ≤ hypCompAngle p x y :=
   Real.arccos_nonneg _
 
-private lemma hypCompAngle_le_pi {X : Type*} [MetricSpace X] (p x y : X) :
+private lemma zD {X : Type*} [MetricSpace X] (p x y : X) :
     hypCompAngle p x y ≤ Real.pi :=
   Real.arccos_le_pi _
 
-private lemma hypCompAngle_arg_mem {X : Type*} [MetricSpace X]
+private lemma zP {X : Type*} [MetricSpace X]
     (p x y : X) (hx : x ≠ p) (hy : y ≠ p) :
     (Real.cosh (dist p x) * Real.cosh (dist p y) - Real.cosh (dist x y)) /
       (Real.sinh (dist p x) * Real.sinh (dist p y)) ∈ Set.Icc (-1 : ℝ) 1 := by
@@ -299,26 +299,26 @@ private lemma hypCompAngle_arg_mem {X : Type*} [MetricSpace X]
     · linarith [dist_triangle p x y]
     · linarith [dist_triangle p y x, dist_comm y x]
   have hcosh_hi : Real.cosh (dist x y) ≤ Real.cosh (dist p x + dist p y) :=
-    (cosh_le_cosh_iff dist_nonneg (by linarith)).mpr htri_hi
+    (ze dist_nonneg (by linarith)).mpr htri_hi
   have hcosh_lo : Real.cosh (dist p x - dist p y) ≤ Real.cosh (dist x y) := by
     rw [← Real.cosh_abs]
-    exact (cosh_le_cosh_iff (abs_nonneg _) dist_nonneg).mpr htri_lo
+    exact (ze (abs_nonneg _) dist_nonneg).mpr htri_lo
   rw [Real.cosh_add] at hcosh_hi
   rw [Real.cosh_sub] at hcosh_lo
   constructor
   · rw [le_div_iff₀ hden]; linarith
   · rw [div_le_iff₀ hden]; linarith
 
-private lemma cos_hypCompAngle {X : Type*} [MetricSpace X]
+private lemma zL {X : Type*} [MetricSpace X]
     (p x y : X) (hx : x ≠ p) (hy : y ≠ p) :
     Real.cos (hypCompAngle p x y) =
       (Real.cosh (dist p x) * Real.cosh (dist p y) - Real.cosh (dist x y)) /
         (Real.sinh (dist p x) * Real.sinh (dist p y)) := by
   unfold hypCompAngle
-  have hmem := hypCompAngle_arg_mem p x y hx hy
+  have hmem := zP p x y hx hy
   exact Real.cos_arccos hmem.1 hmem.2
 
-private lemma hypCompAngle_geodesic_pi {X : Type*} [MetricSpace X]
+private lemma zF {X : Type*} [MetricSpace X]
     {a b p : X} (ha : a ≠ p) (hb : b ≠ p) (hmid : dist p a + dist p b = dist a b) :
     hypCompAngle p a b = Real.pi := by
   unfold hypCompAngle
@@ -372,20 +372,20 @@ private lemma cbb_stewart {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegOne
     linarith
   have h4 := hX (γ t) a b z ha_ne hb_ne hz
   have hpi : hypCompAngle (γ t) a b = Real.pi :=
-    hypCompAngle_geodesic_pi ha_ne hb_ne (by linarith)
+    zF ha_ne hb_ne (by linarith)
   have hsum_le : hypCompAngle (γ t) b z + hypCompAngle (γ t) z a ≤ Real.pi := by linarith
   have hcos_sum : 0 ≤ Real.cos (hypCompAngle (γ t) b z) + Real.cos (hypCompAngle (γ t) z a) := by
     have h1 : hypCompAngle (γ t) b z ∈ Set.Icc 0 Real.pi :=
-      ⟨hypCompAngle_nonneg _ _ _, hypCompAngle_le_pi _ _ _⟩
+      ⟨zB _ _ _, zD _ _ _⟩
     have h2 : Real.pi - hypCompAngle (γ t) z a ∈ Set.Icc 0 Real.pi :=
-      ⟨by linarith [hypCompAngle_le_pi (γ t) z a], by linarith [hypCompAngle_nonneg (γ t) z a]⟩
+      ⟨by linarith [zD (γ t) z a], by linarith [zB (γ t) z a]⟩
     have hanti : Real.cos (Real.pi - hypCompAngle (γ t) z a) ≤
         Real.cos (hypCompAngle (γ t) b z) :=
       Real.strictAntiOn_cos.antitoneOn h1 h2 (by linarith)
     rw [Real.cos_pi_sub] at hanti
     linarith
-  have hcos_bz := cos_hypCompAngle (γ t) b z hb_ne hz
-  have hcos_za := cos_hypCompAngle (γ t) z a hz ha_ne
+  have hcos_bz := zL (γ t) b z hb_ne hz
+  have hcos_za := zL (γ t) z a hz ha_ne
   have hdz_pos : 0 < dist (γ t) z := dist_pos.mpr (Ne.symm hz)
   have hst : 0 < Real.sinh t := Real.sinh_pos_iff.mpr ht_pos
   have hsdt : 0 < Real.sinh (dist a b - t) := Real.sinh_pos_iff.mpr (sub_pos.mpr ht_lt)
@@ -426,7 +426,7 @@ private lemma cbb_stewart {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegOne
     _ ≤ Real.sinh (dist a b) * Real.cosh (dist (γ t) z) := by
           rw [hsinh_add]; linarith
 
-private lemma side_vertex_comparison {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegOne X)
+private lemma zq {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegOne X)
     {a b : X} {γ : ℝ → X} (hγ : IsGeodesicSegment a b γ)
     {a' b' w' : H2} {z : X}
     (hab : h2Dist a' b' = dist a b)
@@ -437,18 +437,18 @@ private lemma side_vertex_comparison {X : Type*} [MetricSpace X] (hX : HasCurvat
   by_cases hD : dist a b = 0
   · have ht0 : t = 0 := le_antisymm (by linarith [ht.2]) ht.1
     subst ht0
-    rw [h2Geodesic_zero, hγ.1]
+    rw [zU, hγ.1]
     exact haz
   · have hDpos : 0 < dist a b := lt_of_le_of_ne dist_nonneg (Ne.symm hD)
     have hsinhD : 0 < Real.sinh (dist a b) := Real.sinh_pos_iff.mpr hDpos
     have ht' : t ∈ Set.Icc 0 (h2Dist a' b') := by rwa [hab]
-    have hst_h2 := h2Geodesic_stewart a' b' w' ht'
+    have hst_h2 := zT a' b' w' ht'
     rw [hab] at hst_h2
     have hst_X := cbb_stewart hX hγ ht z
     have hca : Real.cosh (h2Dist a' w') ≤ Real.cosh (dist a z) :=
-      (cosh_le_cosh_iff (h2Dist_nonneg _ _) dist_nonneg).mpr haz
+      (ze (zb _ _) dist_nonneg).mpr haz
     have hcb : Real.cosh (h2Dist b' w') ≤ Real.cosh (dist b z) :=
-      (cosh_le_cosh_iff (h2Dist_nonneg _ _) dist_nonneg).mpr hbz
+      (ze (zb _ _) dist_nonneg).mpr hbz
     have h1 : 0 ≤ Real.sinh (dist a b - t) := Real.sinh_nonneg_iff.mpr (sub_nonneg.mpr ht.2)
     have h2 : 0 ≤ Real.sinh t := Real.sinh_nonneg_iff.mpr ht.1
     have hcosh_le : Real.cosh (h2Dist (h2Geodesic a' b' t) w') ≤ Real.cosh (dist (γ t) z) := by
@@ -461,9 +461,9 @@ private lemma side_vertex_comparison {X : Type*} [MetricSpace X] (hX : HasCurvat
                 Real.sinh t * Real.cosh (dist b z) := by nlinarith
           _ ≤ Real.sinh (dist a b) * Real.cosh (dist (γ t) z) := hst_X
       exact le_of_mul_le_mul_left hmul hsinhD
-    exact (cosh_le_cosh_iff (h2Dist_nonneg _ _) dist_nonneg).mp hcosh_le
+    exact (ze (zb _ _) dist_nonneg).mp hcosh_le
 
-private lemma side_side_comparison {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegOne X)
+private lemma zf {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegOne X)
     {a b c : X} {γab γbc : ℝ → X}
     (hγab : IsGeodesicSegment a b γab) (hγbc : IsGeodesicSegment b c γbc)
     {a' b' c' : H2}
@@ -474,19 +474,19 @@ private lemma side_side_comparison {X : Type*} [MetricSpace X] (hX : HasCurvatur
     {s : ℝ} (hs : s ∈ Set.Icc 0 (dist b c)) :
     h2Dist (h2Geodesic a' b' t) (h2Geodesic b' c' s) ≤ dist (γab t) (γbc s) := by
   have hpc : h2Dist (h2Geodesic a' b' t) c' ≤ dist (γab t) c :=
-    side_vertex_comparison hX hγab hab
+    zq hX hγab hab
       (by rw [h2Dist_comm, hca, dist_comm]) (by rw [hbc]) ht
   have hpb : h2Dist (h2Geodesic a' b' t) b' = dist (γab t) b := by
     have ht' : t ∈ Set.Icc 0 (h2Dist a' b') := by rwa [hab]
     calc h2Dist (h2Geodesic a' b' t) b'
         = h2Dist (h2Geodesic a' b' t) (h2Geodesic a' b' (h2Dist a' b')) := by
-            rw [h2Geodesic_end]
-      _ = |t - h2Dist a' b'| := h2Geodesic_dist a' b' ht' ⟨h2Dist_nonneg _ _, le_refl _⟩
+            rw [zW]
+      _ = |t - h2Dist a' b'| := zp a' b' ht' ⟨zb _ _, le_refl _⟩
       _ = |t - dist a b| := by rw [hab]
       _ = dist (γab t) (γab (dist a b)) := (hγab.2.2 t ht (dist a b) ⟨dist_nonneg, le_refl _⟩).symm
       _ = dist (γab t) b := by rw [hγab.2.1]
   rw [h2Dist_comm, dist_comm]
-  exact side_vertex_comparison hX hγbc hbc
+  exact zq hX hγbc hbc
     (by rw [h2Dist_comm, dist_comm, hpb])
     (by rw [h2Dist_comm, dist_comm]; exact hpc) hs
 
@@ -494,7 +494,7 @@ private lemma side_side_comparison {X : Type*} [MetricSpace X] (hX : HasCurvatur
 
 /-- General Lorentzian Parseval identity for any orthonormal basis `(e₀, e₁, e₂)` of `ℝ^{1,2}`,
 proved via `Matrix.mul_eq_one_comm`. -/
-private lemma lorentz_parseval (e₀ e₁ e₂ : Fin 3 → ℝ)
+private lemma zJ (e₀ e₁ e₂ : Fin 3 → ℝ)
     (h00 : minkowskiInner e₀ e₀ = -1) (h11 : minkowskiInner e₁ e₁ = 1)
     (h22 : minkowskiInner e₂ e₂ = 1) (h01 : minkowskiInner e₀ e₁ = 0)
     (h02 : minkowskiInner e₀ e₂ = 0) (h12 : minkowskiInner e₁ e₂ = 0)
@@ -541,13 +541,13 @@ private lemma frame_s_sq (y : H2) :
     Real.sqrt (1 + y.val 2 ^ 2) ^ 2 = 1 + y.val 2 ^ 2 :=
   Real.sq_sqrt (by positivity)
 
-private lemma frame_y0_sq_sub_y1_sq (y : H2) :
+private lemma zw (y : H2) :
     y.val 0 ^ 2 - y.val 1 ^ 2 = 1 + y.val 2 ^ 2 := by
   have hy := y.on_hyperboloid
   unfold minkowskiInner at hy
   linarith
 
-private lemma frame_orthonormal (y : H2) :
+private lemma zG (y : H2) :
     minkowskiInner y.val (frameE1 y) = 0 ∧
     minkowskiInner y.val (frameE2 y) = 0 ∧
     minkowskiInner (frameE1 y) (frameE2 y) = 0 ∧
@@ -557,7 +557,7 @@ private lemma frame_orthonormal (y : H2) :
   have hs_sq := frame_s_sq y
   have hs_mul : Real.sqrt (1 + y.val 2 ^ 2) * Real.sqrt (1 + y.val 2 ^ 2) = 1 + y.val 2 ^ 2 :=
     Real.mul_self_sqrt (by positivity)
-  have hy := frame_y0_sq_sub_y1_sq y
+  have hy := zw y
   unfold frameE1 frameE2 minkowskiInner
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · simp [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring
@@ -576,13 +576,13 @@ private lemma frame_orthonormal (y : H2) :
       rw [show Real.sqrt (1 + y.val 2 ^ 2) ^ 4 = (Real.sqrt (1 + y.val 2 ^ 2) ^ 2) ^ 2 by ring, hs_sq]
     linear_combination -(y.val 2 ^ 2) * hy + h4 - hs_sq
 
-private lemma frame_parseval (y : H2) (u v : Fin 3 → ℝ) :
+private lemma zS (y : H2) (u v : Fin 3 → ℝ) :
     minkowskiInner u v =
       -(minkowskiInner u y.val * minkowskiInner v y.val) +
         minkowskiInner u (frameE1 y) * minkowskiInner v (frameE1 y) +
         minkowskiInner u (frameE2 y) * minkowskiInner v (frameE2 y) := by
-  have ⟨hye1, hye2, he12, he11, he22⟩ := frame_orthonormal y
-  exact lorentz_parseval y.val (frameE1 y) (frameE2 y)
+  have ⟨hye1, hye2, he12, he11, he22⟩ := zG y
+  exact zJ y.val (frameE1 y) (frameE2 y)
     y.on_hyperboloid he11 he22 hye1 hye2 he12 u v
 
 /-- Unit-speed geodesic ray in `ℍ²` starting at `y` in unit direction `(w1, w2)`. -/
@@ -591,7 +591,7 @@ private noncomputable def h2Ray (y : H2) (w1 w2 : ℝ) (hw : w1 ^ 2 + w2 ^ 2 = 1
     Real.cosh t * y.val i + Real.sinh t * (w1 * frameE1 y i + w2 * frameE2 y i)
   on_hyperboloid := by
     have hy := y.on_hyperboloid
-    have ⟨hye1, hye2, he12, he11, he22⟩ := frame_orthonormal y
+    have ⟨hye1, hye2, he12, he11, he22⟩ := zG y
     have hcs := Real.cosh_sq_sub_sinh_sq t
     unfold minkowskiInner at hy hye1 hye2 he12 he11 he22 ⊢
     linear_combination
@@ -606,7 +606,7 @@ private noncomputable def h2Ray (y : H2) (w1 w2 : ℝ) (hw : w1 ^ 2 + w2 ^ 2 = 1
     have hs_pos := frame_s_pos y
     have hs_ne : Real.sqrt (1 + y.val 2 ^ 2) ≠ 0 := ne_of_gt hs_pos
     have hs_sq := frame_s_sq y
-    have hy := frame_y0_sq_sub_y1_sq y
+    have hy := zw y
     have hsum_sq : (frameE1 y 0) ^ 2 + (frameE2 y 0) ^ 2 = y.val 0 ^ 2 - 1 := by
       unfold frameE1 frameE2
       simp only [Matrix.cons_val_zero]
@@ -630,7 +630,7 @@ private noncomputable def h2Ray (y : H2) (w1 w2 : ℝ) (hw : w1 ^ 2 + w2 ^ 2 = 1
         _ = (Real.cosh t * y.val 0) ^ 2 := by ring
     nlinarith [mul_pos hcosh_pos hy0_pos]
 
-private lemma neg_minkowskiInner_h2Ray (y z : H2) (w1 w2 : ℝ) (hw : w1 ^ 2 + w2 ^ 2 = 1) (t : ℝ) :
+private lemma zi (y z : H2) (w1 w2 : ℝ) (hw : w1 ^ 2 + w2 ^ 2 = 1) (t : ℝ) :
     -minkowskiInner (h2Ray y w1 w2 hw t).val z.val =
       Real.cosh t * (-minkowskiInner y.val z.val) -
       Real.sinh t * (w1 * minkowskiInner (frameE1 y) z.val +
@@ -652,7 +652,7 @@ private lemma unitAngle_mem {x y : ℝ} :
   · push Not at h
     exact ⟨by linarith [hmem.1, Real.pi_pos], by linarith⟩
 
-private lemma cos_sin_unitAngle {x y : ℝ} (hxy : x ^ 2 + y ^ 2 = 1) :
+private lemma zt {x y : ℝ} (hxy : x ^ 2 + y ^ 2 = 1) :
     Real.cos (unitAngle x y) = x ∧ Real.sin (unitAngle x y) = y := by
   let z : ℂ := ⟨x, y⟩
   have hnorm : ‖z‖ = 1 := by
@@ -673,7 +673,7 @@ private lemma cos_sin_unitAngle {x y : ℝ} (hxy : x ^ 2 + y ^ 2 = 1) :
     exact ⟨hcos, hsin⟩
 
 /-- Circular angle trichotomy for a nonempty finite family of unit vectors in `ℝ²`. -/
-private lemma unit_vectors_trichotomy {ι : Type*} (I : Finset ι) (hI : I.Nonempty)
+private lemma zH {ι : Type*} (I : Finset ι) (hI : I.Nonempty)
     (v : ι → ℝ × ℝ) (hv : ∀ i ∈ I, (v i).1 ^ 2 + (v i).2 ^ 2 = 1) :
     (∃ w : ℝ × ℝ, w.1 ^ 2 + w.2 ^ 2 = 1 ∧
       ∀ i ∈ I, 0 < w.1 * (v i).1 + w.2 * (v i).2) ∨
@@ -704,15 +704,15 @@ private lemma unit_vectors_trichotomy {ι : Type*} (I : Finset ι) (hI : I.Nonem
   have hdot : ∀ i ∈ I, ∀ j ∈ I,
       (v i).1 * (v j).1 + (v i).2 * (v j).2 = Real.cos (ang i - ang j) := by
     intro i hi j hj
-    obtain ⟨hci, hsi⟩ := cos_sin_unitAngle (hv i hi)
-    obtain ⟨hcj, hsj⟩ := cos_sin_unitAngle (hv j hj)
+    obtain ⟨hci, hsi⟩ := zt (hv i hi)
+    obtain ⟨hcj, hsj⟩ := zt (hv j hj)
     rw [Real.cos_sub, hci, hsi, hcj, hsj]
   have from_dir : ∀ ψ : ℝ, (∀ m : Fin k, 0 < Real.cos (φ m - ψ)) →
       ∃ w : ℝ × ℝ, w.1 ^ 2 + w.2 ^ 2 = 1 ∧
         ∀ i ∈ I, 0 < w.1 * (v i).1 + w.2 * (v i).2 := by
     intro ψ hψ
     refine ⟨(Real.cos ψ, Real.sin ψ), by rw [Real.cos_sq_add_sin_sq], fun i hi => ?_⟩
-    obtain ⟨hci, hsi⟩ := cos_sin_unitAngle (hv i hi)
+    obtain ⟨hci, hsi⟩ := zt (hv i hi)
     obtain ⟨m, hm⟩ := hφ_range i hi
     have heq : Real.cos ψ * (v i).1 + Real.sin ψ * (v i).2 = Real.cos (φ m - ψ) := by
       rw [hm, Real.cos_sub, hci, hsi]; ring
@@ -815,7 +815,7 @@ private lemma unit_vectors_trichotomy {ι : Type*} (I : Finset ι) (hI : I.Nonem
       Real.cos_add_two_pi, Real.cos_neg]
 
 /-- Strict monotonicity of hyperbolic angles under additive radius shift `rᵢ ↦ rᵢ + l`. -/
-private lemma hyp_angle_strict_mono {r₁ r₂ l c c' θ' : ℝ}
+private lemma zN {r₁ r₂ l c c' θ' : ℝ}
     (hr₁ : 0 < r₁) (hr₂ : 0 < r₂) (hl : 0 < l)
     (hc'0 : 0 ≤ c') (hc'c : c' ≤ c)
     (htri_lo : |r₁ - r₂| ≤ c) (htri_hi : c ≤ r₁ + r₂)
@@ -840,10 +840,10 @@ private lemma hyp_angle_strict_mono {r₁ r₂ l c c' θ' : ℝ}
   have harg_mem : (Real.cosh r₁ * Real.cosh r₂ - Real.cosh c) / (Real.sinh r₁ * Real.sinh r₂) ∈
       Set.Icc (-1 : ℝ) 1 := by
     have hhi : Real.cosh c ≤ Real.cosh (r₁ + r₂) :=
-      (cosh_le_cosh_iff (by linarith) (by linarith)).mpr htri_hi
+      (ze (by linarith) (by linarith)).mpr htri_hi
     have hlo : Real.cosh (r₁ - r₂) ≤ Real.cosh c := by
       rw [← Real.cosh_abs]
-      exact (cosh_le_cosh_iff (abs_nonneg _) (by linarith)).mpr htri_lo
+      exact (ze (abs_nonneg _) (by linarith)).mpr htri_lo
     rw [Real.cosh_add] at hhi
     rw [Real.cosh_sub] at hlo
     constructor
@@ -878,7 +878,7 @@ private lemma hyp_angle_strict_mono {r₁ r₂ l c c' θ' : ℝ}
     exact this
   have hnum_le : Real.cosh c' - Real.cosh (r₁ - r₂) ≤ Real.cosh c - Real.cosh (r₁ - r₂) := by
     have : Real.cosh c' ≤ Real.cosh c :=
-      (cosh_le_cosh_iff hc'0 (by linarith)).mpr hc'c
+      (ze hc'0 (by linarith)).mpr hc'c
     linarith
   have h1sub_lt : 1 - Real.cos θ' < 1 - Real.cos θ := by
     rw [h1sub', h1sub]
@@ -900,12 +900,12 @@ private lemma hyp_angle_strict_mono {r₁ r₂ l c c' θ' : ℝ}
 private def h2Set : Set (Fin 3 → ℝ) :=
   {v | minkowskiInner v v = -1 ∧ 1 ≤ v 0}
 
-private lemma continuous_minkowskiInner_left (u : Fin 3 → ℝ) :
+private lemma zg (u : Fin 3 → ℝ) :
     Continuous (fun v : Fin 3 → ℝ => minkowskiInner u v) := by
   unfold minkowskiInner
   fun_prop
 
-private lemma continuous_minkowskiInner_right (u : Fin 3 → ℝ) :
+private lemma zh (u : Fin 3 → ℝ) :
     Continuous (fun v : Fin 3 → ℝ => minkowskiInner v u) := by
   unfold minkowskiInner
   fun_prop
@@ -921,20 +921,20 @@ private lemma isClosed_h2Set : IsClosed h2Set := by
 private noncomputable def h2ClosedBall (u : H2) (r : ℝ) : Set (Fin 3 → ℝ) :=
   {v ∈ h2Set | -minkowskiInner v u.val ≤ Real.cosh r}
 
-private lemma isClosed_h2ClosedBall (u : H2) (r : ℝ) : IsClosed (h2ClosedBall u r) := by
+private lemma zu (u : H2) (r : ℝ) : IsClosed (h2ClosedBall u r) := by
   apply isClosed_h2Set.inter
-  exact isClosed_le (continuous_minkowskiInner_right u.val).neg continuous_const
+  exact isClosed_le (zh u.val).neg continuous_const
 
-private lemma isCompact_h2ClosedBall (u : H2) (r : ℝ) : IsCompact (h2ClosedBall u r) := by
+private lemma zr (u : H2) (r : ℝ) : IsCompact (h2ClosedBall u r) := by
   let R : ℝ := 2 * u.val 0 * Real.cosh r
   refine (isCompact_closedBall (0 : Fin 3 → ℝ) R).of_isClosed_subset
-    (isClosed_h2ClosedBall u r) ?_
+    (zu u r) ?_
   intro v ⟨⟨hv1, hv0⟩, hbd⟩
   let vh2 : H2 := ⟨v, hv1, by linarith⟩
-  have ⟨hb0, hb1, hb2⟩ := h2_coord_bound u vh2
+  have ⟨hb0, hb1, hb2⟩ := zV u vh2
   have hv0_le : v 0 ≤ R := by
     have hcomm : -minkowskiInner u.val v ≤ Real.cosh r := by
-      rw [minkowskiInner_comm]; exact hbd
+      rw [zc]; exact hbd
     have h2u : 0 ≤ 2 * u.val 0 := by linarith [u.pos_time]
     calc v 0 ≤ 2 * u.val 0 * (-minkowskiInner u.val v) := hb0
       _ ≤ 2 * u.val 0 * Real.cosh r := mul_le_mul_of_nonneg_left hcomm h2u
@@ -951,7 +951,7 @@ private lemma isCompact_h2ClosedBall (u : H2) (r : ℝ) : IsCompact (h2ClosedBal
     exact le_trans hb2 hv0_le
 
 /-- Finite ball intersection property in `ℍ²` for `CBB(-1)` spaces (Kirszbraun core lemma). -/
-private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegOne X)
+private lemma zQ {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegOne X)
     {n : ℕ} (hn : 0 < n) (p : X) (a : Fin n → X) (y : Fin n → H2)
     (hlip : ∀ i j : Fin n, h2Dist (y i) (y j) ≤ dist (a i) (a j)) :
     ∃ z : H2, ∀ i : Fin n, h2Dist z (y i) ≤ dist p (a i) := by
@@ -975,10 +975,10 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
           h2Set := by
       intro i
       refine ContinuousOn.sub ?_ continuousOn_const
-      refine Real.continuousOn_arcosh.comp (continuous_minkowskiInner_right (y i).val).neg.continuousOn ?_
+      refine Real.continuousOn_arcosh.comp (zh (y i).val).neg.continuousOn ?_
       intro v hv
       let vh2 : H2 := ⟨v, hv.1, by linarith [hv.2]⟩
-      exact neg_minkowskiInner_ge_one vh2 (y i)
+      exact za vh2 (y i)
     have hsup : ∀ (s : Finset (Fin n)) (hs : s.Nonempty),
         ContinuousOn (fun v => s.sup' hs
           (fun i => Real.arcosh (-minkowskiInner v (y i).val) - dist p (a i))) h2Set := by
@@ -1001,10 +1001,10 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
   let K : Set (Fin 3 → ℝ) := h2ClosedBall (y i0) R₀
   have hK_sub : K ⊆ h2Set := fun _ hv => hv.1
   have hK_ne : K.Nonempty := by
-    refine ⟨(y i0).val, ⟨(y i0).on_hyperboloid, h2_val_zero_ge_one (y i0)⟩, ?_⟩
+    refine ⟨(y i0).val, ⟨(y i0).on_hyperboloid, zd (y i0)⟩, ?_⟩
     rw [(y i0).on_hyperboloid, neg_neg]
     exact Real.one_le_cosh R₀
-  have hK_comp : IsCompact K := isCompact_h2ClosedBall (y i0) R₀
+  have hK_comp : IsCompact K := zr (y i0) R₀
   obtain ⟨vstar, hvstar_K, hvstar_min⟩ := hK_comp.exists_isMinOn hK_ne (hL_cont.mono hK_sub)
   let ystar : H2 := ⟨vstar, hvstar_K.1.1, by linarith [hvstar_K.1.2]⟩
   have hglobal_min : ∀ z : H2, L ystar.val ≤ L z.val := by
@@ -1012,15 +1012,15 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
     by_cases hzK : z.val ∈ K
     · exact hvstar_min hzK
     · have hy0K : (y i0).val ∈ K := by
-        refine ⟨⟨(y i0).on_hyperboloid, h2_val_zero_ge_one (y i0)⟩, ?_⟩
+        refine ⟨⟨(y i0).on_hyperboloid, zd (y i0)⟩, ?_⟩
         rw [(y i0).on_hyperboloid, neg_neg]; exact Real.one_le_cosh R₀
       have h1 : L ystar.val ≤ L (y i0).val := hvstar_min hy0K
       have hz_out : Real.cosh R₀ < -minkowskiInner z.val (y i0).val := by
         by_contra hle; push Not at hle
-        exact hzK ⟨⟨z.on_hyperboloid, h2_val_zero_ge_one z⟩, hle⟩
+        exact hzK ⟨⟨z.on_hyperboloid, zd z⟩, hle⟩
       have hd_gt : R₀ < h2Dist z (y i0) := by
         rw [← cosh_h2Dist z (y i0)] at hz_out
-        exact (cosh_lt_cosh_iff (le_max_left _ _) (h2Dist_nonneg _ _)).mp hz_out
+        exact (zK (le_max_left _ _) (zb _ _)).mp hz_out
       have h2 : L (y i0).val < L z.val := by
         have hle_sup : h2Dist z (y i0) - dist p (a i0) ≤ L z.val :=
           Finset.le_sup' (f := fun i => Real.arcosh (-minkowskiInner z.val (y i).val) - dist p (a i))
@@ -1055,10 +1055,10 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
     intro i hi
     have hs_ne : Real.sinh (h2Dist ystar (y i)) ≠ 0 :=
       ne_of_gt (Real.sinh_pos_iff.mpr (hdi_pos i hi))
-    have hpar := frame_parseval ystar (y i).val (y i).val
-    rw [(y i).on_hyperboloid, minkowskiInner_comm (y i).val ystar.val,
-      minkowskiInner_comm (y i).val (frameE1 ystar),
-      minkowskiInner_comm (y i).val (frameE2 ystar)] at hpar
+    have hpar := zS ystar (y i).val (y i).val
+    rw [(y i).on_hyperboloid, zc (y i).val ystar.val,
+      zc (y i).val (frameE1 ystar),
+      zc (y i).val (frameE2 ystar)] at hpar
     have hcosh := cosh_h2Dist ystar (y i)
     have hcs := Real.cosh_sq_sub_sinh_sq (h2Dist ystar (y i))
     dsimp only [v]
@@ -1076,10 +1076,10 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
       ne_of_gt (Real.sinh_pos_iff.mpr (hdi_pos i hi))
     have hsj : Real.sinh (h2Dist ystar (y j)) ≠ 0 :=
       ne_of_gt (Real.sinh_pos_iff.mpr (hdi_pos j hj))
-    have hpar := frame_parseval ystar (y i).val (y j).val
-    rw [minkowskiInner_comm (y i).val ystar.val, minkowskiInner_comm (y j).val ystar.val,
-      minkowskiInner_comm (y i).val (frameE1 ystar), minkowskiInner_comm (y j).val (frameE1 ystar),
-      minkowskiInner_comm (y i).val (frameE2 ystar), minkowskiInner_comm (y j).val (frameE2 ystar)] at hpar
+    have hpar := zS ystar (y i).val (y j).val
+    rw [zc (y i).val ystar.val, zc (y j).val ystar.val,
+      zc (y i).val (frameE1 ystar), zc (y j).val (frameE1 ystar),
+      zc (y i).val (frameE2 ystar), zc (y j).val (frameE2 ystar)] at hpar
     have hci := cosh_h2Dist ystar (y i)
     have hcj := cosh_h2Dist ystar (y j)
     have hcij := cosh_h2Dist (y i) (y j)
@@ -1088,7 +1088,7 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
     linear_combination -hpar + hcij -
       Real.cosh (h2Dist ystar (y j)) * hci +
       minkowskiInner ystar.val (y i).val * hcj
-  rcases unit_vectors_trichotomy I hI_ne v hv_unit with
+  rcases zH I hI_ne v hv_unit with
     ⟨w, hw_unit, hw_pos⟩ | ⟨i, hi, j, hj, hij⟩ | ⟨i, hi, j, hj, k, hk, α, β, γ,
       hα0, hαpi, hβ0, hβpi, hγ0, hγpi, hsum2pi, hcosα, hcosβ, hcosγ⟩
   · have hstep : ∀ idx : Fin n, ∃ δ > 0, ∀ t : ℝ, 0 < t → t < δ →
@@ -1135,7 +1135,7 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
           linarith
         have hinner_lt : -minkowskiInner (h2Ray ystar w.1 w.2 hw_unit t).val (y idx).val <
             Real.cosh (h2Dist ystar (y idx)) := by
-          rw [neg_minkowskiInner_h2Ray, ← cosh_h2Dist]
+          rw [zi, ← cosh_h2Dist]
           have hdiff : (Real.cosh t - 1) * A - Real.sinh t * B =
               2 * Real.sinh (t / 2) * (Real.sinh (t / 2) * A - Real.cosh (t / 2) * B) := by
             rw [hcosh_sub, hsinh_double]; ring
@@ -1145,20 +1145,20 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
           dsimp only [A, B] at hneg
           linarith
         have hlt_d : h2Dist (h2Ray ystar w.1 w.2 hw_unit t) (y idx) < h2Dist ystar (y idx) :=
-          (h2Dist_lt_iff _ _ (h2Dist_nonneg _ _)).mpr hinner_lt
+          (zI _ _ (zb _ _)).mpr hinner_lt
         linarith [hdi_eq idx hidx]
       · have hlt0 : h2Dist ystar (y idx) - dist p (a idx) < lstar :=
           lt_of_le_of_ne (hdist_le idx) (fun heq => hidx (Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩))
         have hr_l : 0 ≤ dist p (a idx) + lstar := by linarith [hr_pos idx]
         have hinner0 : -minkowskiInner ystar.val (y idx).val < Real.cosh (dist p (a idx) + lstar) :=
-          (h2Dist_lt_iff ystar (y idx) hr_l).mp (by linarith)
+          (zI ystar (y idx) hr_l).mp (by linarith)
         have hcont_g : Continuous (fun t : ℝ =>
             -minkowskiInner (h2Ray ystar w.1 w.2 hw_unit t).val (y idx).val) := by
           have heq : (fun t : ℝ => -minkowskiInner (h2Ray ystar w.1 w.2 hw_unit t).val (y idx).val) =
               (fun t : ℝ => Real.cosh t * (-minkowskiInner ystar.val (y idx).val) -
                 Real.sinh t * (w.1 * minkowskiInner (frameE1 ystar) (y idx).val +
                   w.2 * minkowskiInner (frameE2 ystar) (y idx).val)) := by
-            funext t; exact neg_minkowskiInner_h2Ray ystar (y idx) w.1 w.2 hw_unit t
+            funext t; exact zi ystar (y idx) w.1 w.2 hw_unit t
           rw [heq]; fun_prop
         let ε := Real.cosh (dist p (a idx) + lstar) - (-minkowskiInner ystar.val (y idx).val)
         have hε : 0 < ε := by linarith
@@ -1166,7 +1166,7 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
         refine ⟨δ, hδ_pos, fun t ht0 htδ => ?_⟩
         have hg0 : -minkowskiInner (h2Ray ystar w.1 w.2 hw_unit 0).val (y idx).val =
             -minkowskiInner ystar.val (y idx).val := by
-          rw [neg_minkowskiInner_h2Ray]; simp
+          rw [zi]; simp
         have hdist_t : dist t 0 < δ := by rwa [Real.dist_eq, sub_zero, abs_of_pos ht0]
         have hclose := hδ hdist_t
         rw [Real.dist_eq, hg0] at hclose
@@ -1174,7 +1174,7 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
             Real.cosh (dist p (a idx) + lstar) := by
           linarith [(abs_lt.mp hclose).2]
         have hlt_d : h2Dist (h2Ray ystar w.1 w.2 hw_unit t) (y idx) < dist p (a idx) + lstar :=
-          (h2Dist_lt_iff _ _ hr_l).mpr hinner_lt
+          (zI _ _ hr_l).mpr hinner_lt
         linarith
     choose δ hδ_pos hδ_lt using hstep
     let δmin : ℝ := Finset.univ.inf' ⟨i0, Finset.mem_univ _⟩ δ
@@ -1208,7 +1208,7 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
       field_simp [hden] at hij
       linarith
     have hd_eq : h2Dist (y i) (y j) = h2Dist ystar (y i) + h2Dist ystar (y j) :=
-      cosh_inj_nonneg (h2Dist_nonneg _ _) (by linarith [hdi_pos i hi, hdi_pos j hj]) hcosh_eq
+      zO (zb _ _) (by linarith [hdi_pos i hi, hdi_pos j hj]) hcosh_eq
     have htri : dist (a i) (a j) ≤ dist p (a i) + dist p (a j) := by
       calc dist (a i) (a j) ≤ dist (a i) p + dist p (a j) := dist_triangle _ _ _
         _ = dist p (a i) + dist p (a j) := by rw [dist_comm]
@@ -1229,7 +1229,7 @@ private lemma h2_finite_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatur
       have htri_hi : dist (a u) (a w) ≤ dist p (a u) + dist p (a w) := by
         calc dist (a u) (a w) ≤ dist (a u) p + dist p (a w) := dist_triangle _ _ _
           _ = dist p (a u) + dist p (a w) := by rw [dist_comm]
-      exact hyp_angle_strict_mono (hr_pos u) (hr_pos w) hl (h2Dist_nonneg _ _) (hlip u w)
+      exact zN (hr_pos u) (hr_pos w) hl (zb _ _) (hlip u w)
         htri_lo htri_hi hθ0 hθpi hcosθ
     have hα_lt := hstep3 i j hi hj α hα0 hαpi hcosα
     have hβ_lt := hstep3 j k hj hk β hβ0 hβpi hcosβ
@@ -1247,8 +1247,8 @@ private lemma h2_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegO
   obtain ⟨p₀, hp₀⟩ := hG_ne
   let s : Set (Fin 3 → ℝ) := h2ClosedBall p₀.2 (dist x p₀.1)
   let t : G → Set (Fin 3 → ℝ) := fun q => h2ClosedBall q.1.2 (dist x q.1.1)
-  have hs_comp : IsCompact s := isCompact_h2ClosedBall p₀.2 (dist x p₀.1)
-  have ht_closed : ∀ q : G, IsClosed (t q) := fun q => isClosed_h2ClosedBall q.1.2 (dist x q.1.1)
+  have hs_comp : IsCompact s := zr p₀.2 (dist x p₀.1)
+  have ht_closed : ∀ q : G, IsClosed (t q) := fun q => zu q.1.2 (dist x q.1.1)
   have hfin : ∀ u : Finset G, (s ∩ ⋂ q ∈ u, t q).Nonempty := by
     intro u
     let p₀' : G := ⟨p₀, hp₀⟩
@@ -1259,25 +1259,25 @@ private lemma h2_ball_inter {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegO
     let y : Fin u'.card → H2 := fun k => (e k).1.1.2
     have hlip : ∀ i j : Fin u'.card, h2Dist (y i) (y j) ≤ dist (a i) (a j) := fun i j =>
       hG_lip (e i).1.1 (e i).1.2 (e j).1.1 (e j).1.2
-    obtain ⟨z, hz⟩ := h2_finite_ball_inter hX hu'_pos x a y hlip
+    obtain ⟨z, hz⟩ := zQ hX hu'_pos x a y hlip
     refine ⟨z.val, ?_, ?_⟩
     · have hp0_mem : p₀' ∈ u' := Finset.mem_insert_self _ _
       let k₀ := e.symm ⟨p₀', hp0_mem⟩
       have hk₀ := hz k₀
       simp only [a, y, k₀, Equiv.apply_symm_apply] at hk₀
-      exact ⟨⟨z.on_hyperboloid, h2_val_zero_ge_one z⟩, (h2Dist_le_iff z p₀.2 dist_nonneg).mp hk₀⟩
+      exact ⟨⟨z.on_hyperboloid, zd z⟩, (zA z p₀.2 dist_nonneg).mp hk₀⟩
     · rw [Set.mem_iInter₂]
       intro q hqu
       have hq_mem : q ∈ u' := Finset.mem_insert_of_mem hqu
       let kq := e.symm ⟨q, hq_mem⟩
       have hkq := hz kq
       simp only [a, y, kq, Equiv.apply_symm_apply] at hkq
-      exact ⟨⟨z.on_hyperboloid, h2_val_zero_ge_one z⟩, (h2Dist_le_iff z q.1.2 dist_nonneg).mp hkq⟩
+      exact ⟨⟨z.on_hyperboloid, zd z⟩, (zA z q.1.2 dist_nonneg).mp hkq⟩
   obtain ⟨v, hv_s, hv_inter⟩ := hs_comp.inter_iInter_nonempty t ht_closed hfin
   let z : H2 := ⟨v, hv_s.1.1, by linarith [hv_s.1.2]⟩
   refine ⟨z, fun q hq => ?_⟩
   have hv_q : v ∈ t ⟨q, hq⟩ := Set.mem_iInter.mp hv_inter ⟨q, hq⟩
-  exact (h2Dist_le_iff z q.2 dist_nonneg).mpr hv_q.2
+  exact (zA z q.2 dist_nonneg).mpr hv_q.2
 
 /-- Kirszbraun's extension theorem from a `CBB(-1)` metric space to `ℍ²`. -/
 private lemma kirszbraun_h2 {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegOne X)
@@ -1327,7 +1327,7 @@ private lemma kirszbraun_h2 {X : Type*} [MetricSpace X] (hX : HasCurvatureGeNegO
   have h0 : h2Dist (F p.1) p.2 ≤ dist p.1 p.1 :=
     hG_mem.2 (p.1, F p.1) (hF_mem p.1) p (hG_sub0 hp)
   rw [dist_self] at h0
-  exact (h2Dist_eq_zero_iff (F p.1) p.2).mp (le_antisymm h0 (h2Dist_nonneg _ _))
+  exact (zm (F p.1) p.2).mp (le_antisymm h0 (zb _ _))
 
 /-! ### Part 4: `1`-Lipschitz nearest-point projection onto `h2Triangle a' b' c'` -/
 
@@ -1335,7 +1335,7 @@ private def h2TriangleVec (a' b' c' : H2) : Set (Fin 3 → ℝ) :=
   {v ∈ h2Set | ∃ α β γ : ℝ, 0 ≤ α ∧ 0 ≤ β ∧ 0 ≤ γ ∧
     ∀ i : Fin 3, v i = α * a'.val i + β * b'.val i + γ * c'.val i}
 
-private lemma h2TriangleVec_compact (a' b' c' : H2) :
+private lemma zn (a' b' c' : H2) :
     IsCompact (h2TriangleVec a' b' c') := by
   let f : (ℝ × ℝ × ℝ) → (Fin 3 → ℝ) := fun t i =>
     t.1 * a'.val i + t.2.1 * b'.val i + t.2.2 * c'.val i
@@ -1364,9 +1364,9 @@ private lemma h2TriangleVec_compact (a' b' c' : H2) :
     constructor
     · rintro ⟨⟨hv1, _⟩, α, β, γ, hα, hβ, hγ, hv⟩
       have hfv : f (α, β, γ) = v := funext fun i => (hv i).symm
-      have hab := neg_minkowskiInner_ge_one a' b'
-      have hbc := neg_minkowskiInner_ge_one b' c'
-      have hca := neg_minkowskiInner_ge_one c' a'
+      have hab := za a' b'
+      have hbc := za b' c'
+      have hca := za c' a'
       have haa := a'.on_hyperboloid
       have hbb := b'.on_hyperboloid
       have hcc := c'.on_hyperboloid
@@ -1394,9 +1394,9 @@ private lemma h2TriangleVec_compact (a' b' c' : H2) :
           have hγ0 : γ = 0 := by linarith
           subst hα0; subst hβ0; subst hγ0
           simp [f, minkowskiInner] at h1
-        have ha0 := h2_val_zero_ge_one a'
-        have hb0 := h2_val_zero_ge_one b'
-        have hc0 := h2_val_zero_ge_one c'
+        have ha0 := zd a'
+        have hb0 := zd b'
+        have hc0 := zd c'
         dsimp only [f]
         nlinarith
       unfold minkowskiInner at h1
@@ -1404,12 +1404,12 @@ private lemma h2TriangleVec_compact (a' b' c' : H2) :
   rw [himg]
   exact hS_comp.image hf_cont
 
-private lemma h2TriangleVec_nonempty (a' b' c' : H2) :
+private lemma zk (a' b' c' : H2) :
     (h2TriangleVec a' b' c').Nonempty :=
-  ⟨a'.val, ⟨a'.on_hyperboloid, h2_val_zero_ge_one a'⟩, 1, 0, 0,
+  ⟨a'.val, ⟨a'.on_hyperboloid, zd a'⟩, 1, 0, 0,
     zero_le_one, le_refl 0, le_refl 0, fun i => by simp⟩
 
-private lemma h2Triangle_geodesic_convex (a' b' c' : H2) {p q : H2}
+private lemma zC (a' b' c' : H2) {p q : H2}
     (hp : p ∈ h2Triangle a' b' c') (hq : q ∈ h2Triangle a' b' c')
     {t : ℝ} :
     h2Geodesic p q t ∈ h2Triangle a' b' c' := by
@@ -1437,55 +1437,55 @@ private lemma h2Triangle_geodesic_convex (a' b' c' : H2) {p q : H2}
 
 /-- Nearest-point projection onto `h2Triangle a' b' c'`. -/
 private noncomputable def h2TriangleProj (a' b' c' : H2) (x : H2) : H2 :=
-  let hmin := (h2TriangleVec_compact a' b' c').exists_isMinOn
-    (h2TriangleVec_nonempty a' b' c')
-    ((continuous_minkowskiInner_left x.val).neg.continuousOn)
+  let hmin := (zn a' b' c').exists_isMinOn
+    (zk a' b' c')
+    ((zg x.val).neg.continuousOn)
   let v := Classical.choose hmin
   let hv := (Classical.choose_spec hmin).1
   ⟨v, hv.1.1, by linarith [hv.1.2]⟩
 
-private lemma h2TriangleProj_mem (a' b' c' x : H2) :
+private lemma zl (a' b' c' x : H2) :
     h2TriangleProj a' b' c' x ∈ h2Triangle a' b' c' := by
-  let hmin := (h2TriangleVec_compact a' b' c').exists_isMinOn
-    (h2TriangleVec_nonempty a' b' c')
-    ((continuous_minkowskiInner_left x.val).neg.continuousOn)
+  let hmin := (zn a' b' c').exists_isMinOn
+    (zk a' b' c')
+    ((zg x.val).neg.continuousOn)
   exact (Classical.choose_spec hmin).1.2
 
-private lemma h2TriangleProj_min (a' b' c' x z : H2) (hz : z ∈ h2Triangle a' b' c') :
+private lemma zE (a' b' c' x z : H2) (hz : z ∈ h2Triangle a' b' c') :
     -minkowskiInner x.val (h2TriangleProj a' b' c' x).val ≤ -minkowskiInner x.val z.val := by
-  let hmin := (h2TriangleVec_compact a' b' c').exists_isMinOn
-    (h2TriangleVec_nonempty a' b' c')
-    ((continuous_minkowskiInner_left x.val).neg.continuousOn)
-  have hz' : z.val ∈ h2TriangleVec a' b' c' := ⟨⟨z.on_hyperboloid, h2_val_zero_ge_one z⟩, hz⟩
+  let hmin := (zn a' b' c').exists_isMinOn
+    (zk a' b' c')
+    ((zg x.val).neg.continuousOn)
+  have hz' : z.val ∈ h2TriangleVec a' b' c' := ⟨⟨z.on_hyperboloid, zd z⟩, hz⟩
   exact (Classical.choose_spec hmin).2 hz'
 
-private lemma h2TriangleProj_self (a' b' c' x : H2) (hx : x ∈ h2Triangle a' b' c') :
+private lemma zo (a' b' c' x : H2) (hx : x ∈ h2Triangle a' b' c') :
     h2TriangleProj a' b' c' x = x := by
-  have hle := h2TriangleProj_min a' b' c' x x hx
+  have hle := zE a' b' c' x x hx
   rw [x.on_hyperboloid, neg_neg] at hle
-  have hge := neg_minkowskiInner_ge_one x (h2TriangleProj a' b' c' x)
-  exact ((neg_minkowskiInner_eq_one_iff x (h2TriangleProj a' b' c' x)).mp (le_antisymm hle hge)).symm
+  have hge := za x (h2TriangleProj a' b' c' x)
+  exact ((zj x (h2TriangleProj a' b' c' x)).mp (le_antisymm hle hge)).symm
 
 /-- First-order optimality condition for nearest-point projection onto `h2Triangle`:
 the angle at `p = π x` toward any `q ∈ h2Triangle` is obtuse (`⟨x, v⟩ ≤ 0`). -/
-private lemma h2TriangleProj_obtuse (a' b' c' x q : H2)
+private lemma zv (a' b' c' x q : H2)
     (hq : q ∈ h2Triangle a' b' c') (hne : h2TriangleProj a' b' c' x ≠ q) :
     let p := h2TriangleProj a' b' c' x
     let D := h2Dist p q
     let v : Fin 3 → ℝ := fun i => (q.val i - Real.cosh D * p.val i) / Real.sinh D
     minkowskiInner x.val v ≤ 0 := by
   intro p D v
-  have hp : p ∈ h2Triangle a' b' c' := h2TriangleProj_mem a' b' c' x
-  have hD_pos : 0 < D := lt_of_le_of_ne (h2Dist_nonneg p q)
-    (Ne.symm (fun h => hne ((h2Dist_eq_zero_iff p q).mp h)))
+  have hp : p ∈ h2Triangle a' b' c' := zl a' b' c' x
+  have hD_pos : 0 < D := lt_of_le_of_ne (zb p q)
+    (Ne.symm (fun h => hne ((zm p q).mp h)))
   have hsinhD : Real.sinh (h2Dist p q) ≠ 0 := ne_of_gt (Real.sinh_pos_iff.mpr hD_pos)
   have hle_t : ∀ t : ℝ, 0 < t → t ≤ D →
       minkowskiInner x.val v ≤
         ((Real.cosh t - 1) / Real.sinh t) * (-minkowskiInner x.val p.val) := by
     intro t ht0 htD
     have hγ_mem : h2Geodesic p q t ∈ h2Triangle a' b' c' :=
-      h2Triangle_geodesic_convex a' b' c' hp hq
-    have hmin := h2TriangleProj_min a' b' c' x (h2Geodesic p q t) hγ_mem
+      zC a' b' c' hp hq
+    have hmin := zE a' b' c' x (h2Geodesic p q t) hγ_mem
     have hcond : 0 < h2Dist p q ∧ 0 ≤ t ∧ t ≤ h2Dist p q := ⟨hD_pos, le_of_lt ht0, htD⟩
     have hγ_val : ∀ i : Fin 3, (h2Geodesic p q t).val i =
         Real.cosh t * p.val i + Real.sinh t * v i := by
@@ -1545,8 +1545,8 @@ private lemma h2TriangleProj_obtuse (a' b' c' x q : H2)
   dsimp only [A, B] at hneg
   linarith
 
-/-- Pure algebraic boost inequality on the hyperboloid for `h2TriangleProj_one_lip`. -/
-private lemma hyperboloid_boost_ineq {D x₀ x₁ x₂ y₀ y₁ y₂ : ℝ}
+/-- Pure algebraic boost inequality on the hyperboloid for `zs`. -/
+private lemma zM {D x₀ x₁ x₂ y₀ y₁ y₂ : ℝ}
     (hD_pos : 0 < D) (hx0_ge : 1 ≤ x₀) (hx1_le : x₁ ≤ 0)
     (hy0'_ge : 1 ≤ y₀ * Real.cosh D - y₁ * Real.sinh D)
     (hy1'_ge : 0 ≤ -y₀ * Real.sinh D + y₁ * Real.cosh D)
@@ -1602,19 +1602,19 @@ private lemma hyperboloid_boost_ineq {D x₀ x₁ x₂ y₀ y₁ y₂ : ℝ}
   linarith
 
 /-- Nearest-point projection onto `h2Triangle a' b' c'` is `1`-Lipschitz. -/
-private lemma h2TriangleProj_one_lip (a' b' c' x y : H2) :
+private lemma zs (a' b' c' x y : H2) :
     h2Dist (h2TriangleProj a' b' c' x) (h2TriangleProj a' b' c' y) ≤ h2Dist x y := by
   let p := h2TriangleProj a' b' c' x
   let q := h2TriangleProj a' b' c' y
   by_cases hpq : p = q
   · change h2Dist p q ≤ h2Dist x y
     rw [hpq, h2Dist_self]
-    exact h2Dist_nonneg x y
+    exact zb x y
   change h2Dist p q ≤ h2Dist x y
-  rw [h2Dist_le_h2Dist_iff]
+  rw [zR]
   let D := h2Dist p q
-  have hD_pos : 0 < D := lt_of_le_of_ne (h2Dist_nonneg p q)
-    (Ne.symm (fun h => hpq ((h2Dist_eq_zero_iff p q).mp h)))
+  have hD_pos : 0 < D := lt_of_le_of_ne (zb p q)
+    (Ne.symm (fun h => hpq ((zm p q).mp h)))
   have hsinhD_pos : 0 < Real.sinh D := Real.sinh_pos_iff.mpr hD_pos
   have hsinhD_ne : Real.sinh D ≠ 0 := ne_of_gt hsinhD_pos
   let e₀ : Fin 3 → ℝ := p.val
@@ -1661,24 +1661,24 @@ private lemma h2TriangleProj_one_lip (a' b' c' x y : H2) :
         -(minkowskiInner u e₀ * minkowskiInner v e₀) +
           minkowskiInner u e₁ * minkowskiInner v e₁ +
           minkowskiInner u e₂ * minkowskiInner v e₂ :=
-    lorentz_parseval e₀ e₁ e₂ he00 he11 he22 he01 he02 he12
+    zJ e₀ e₁ e₂ he00 he11 he22 he01 he02 he12
   let x₀ := -minkowskiInner x.val e₀
   let x₁ := minkowskiInner x.val e₁
   let x₂ := minkowskiInner x.val e₂
   let y₀ := -minkowskiInner y.val e₀
   let y₁ := minkowskiInner y.val e₁
   let y₂ := minkowskiInner y.val e₂
-  have hx0_ge : 1 ≤ x₀ := neg_minkowskiInner_ge_one x p
-  have hx1_le : x₁ ≤ 0 := h2TriangleProj_obtuse a' b' c' x q (h2TriangleProj_mem a' b' c' y) hpq
+  have hx0_ge : 1 ≤ x₀ := za x p
+  have hx1_le : x₁ ≤ 0 := zv a' b' c' x q (zl a' b' c' y) hpq
   have hy0'_eq : y₀ * Real.cosh D - y₁ * Real.sinh D = -minkowskiInner y.val q.val := by
     dsimp only [y₀, y₁, e₀, e₁]
     unfold minkowskiInner
     field_simp [hsinhD_ne]
     ring
   have hy0'_ge : 1 ≤ y₀ * Real.cosh D - y₁ * Real.sinh D := by
-    rw [hy0'_eq]; exact neg_minkowskiInner_ge_one y q
+    rw [hy0'_eq]; exact za y q
   have hy1'_ge : 0 ≤ -y₀ * Real.sinh D + y₁ * Real.cosh D := by
-    have hobt := h2TriangleProj_obtuse a' b' c' y p (h2TriangleProj_mem a' b' c' x) (Ne.symm hpq)
+    have hobt := zv a' b' c' y p (zl a' b' c' x) (Ne.symm hpq)
     dsimp only at hobt
     have hDc : h2Dist q p = D := h2Dist_comm q p
     rw [hDc] at hobt
@@ -1705,7 +1705,7 @@ private lemma h2TriangleProj_one_lip (a' b' c' x y : H2) :
     dsimp only [x₀, x₁, x₂, y₀, y₁, y₂]
     linarith
   rw [← cosh_h2Dist p q, hxy_par]
-  exact hyperboloid_boost_ineq hD_pos hx0_ge hx1_le hy0'_ge hy1'_ge hx_norm hy_norm
+  exact zM hD_pos hx0_ge hx1_le hy0'_ge hy1'_ge hx_norm hy_norm
 
 /-! ### Part 5: Assembly of the main theorem -/
 
@@ -1736,42 +1736,42 @@ private lemma main_proof :
     intro p hp q hq
     rcases hp with ⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩ <;>
     rcases hq with ⟨s, hs, rfl⟩ | ⟨s, hs, rfl⟩ | ⟨s, hs, rfl⟩
-    · rw [h2Geodesic_dist a' b' (by rwa [hab]) (by rwa [hab]), hγab.2.2 t ht s hs]
-    · exact side_side_comparison hX hγab hγbc hab hbc hca ht hs
+    · rw [zp a' b' (by rwa [hab]) (by rwa [hab]), hγab.2.2 t ht s hs]
+    · exact zf hX hγab hγbc hab hbc hca ht hs
     · rw [h2Dist_comm, dist_comm]
-      exact side_side_comparison hX hγca hγab hca hab hbc hs ht
+      exact zf hX hγca hγab hca hab hbc hs ht
     · rw [h2Dist_comm, dist_comm]
-      exact side_side_comparison hX hγab hγbc hab hbc hca hs ht
-    · rw [h2Geodesic_dist b' c' (by rwa [hbc]) (by rwa [hbc]), hγbc.2.2 t ht s hs]
-    · exact side_side_comparison hX hγbc hγca hbc hca hab ht hs
-    · exact side_side_comparison hX hγca hγab hca hab hbc ht hs
+      exact zf hX hγab hγbc hab hbc hca hs ht
+    · rw [zp b' c' (by rwa [hbc]) (by rwa [hbc]), hγbc.2.2 t ht s hs]
+    · exact zf hX hγbc hγca hbc hca hab ht hs
+    · exact zf hX hγca hγab hca hab hbc ht hs
     · rw [h2Dist_comm, dist_comm]
-      exact side_side_comparison hX hγbc hγca hbc hca hab hs ht
-    · rw [h2Geodesic_dist c' a' (by rwa [hca]) (by rwa [hca]), hγca.2.2 t ht s hs]
+      exact zf hX hγbc hγca hbc hca hab hs ht
+    · rw [zp c' a' (by rwa [hca]) (by rwa [hca]), hγca.2.2 t ht s hs]
   obtain ⟨F, hF_lip, hF_ext⟩ := kirszbraun_h2 hX G₀ hG₀_ne hG₀_lip
   refine ⟨fun x => h2TriangleProj a' b' c' (F x), ?_, ?_, ?_, ?_, ?_⟩
   · intro x y
-    exact le_trans (h2TriangleProj_one_lip a' b' c' (F x) (F y)) (hF_lip x y)
+    exact le_trans (zs a' b' c' (F x) (F y)) (hF_lip x y)
   · intro x
-    exact h2TriangleProj_mem a' b' c' (F x)
+    exact zl a' b' c' (F x)
   · intro t ht
     dsimp only
     have hFt : F (γab t) = h2Geodesic a' b' t :=
       hF_ext (γab t, h2Geodesic a' b' t) (Or.inl ⟨t, ht, rfl⟩)
     rw [hFt]
-    exact h2TriangleProj_self a' b' c' _ (h2Geodesic_mem_h2Triangle_ab a' b' c')
+    exact zo a' b' c' _ (zz a' b' c')
   · intro t ht
     dsimp only
     have hFt : F (γbc t) = h2Geodesic b' c' t :=
       hF_ext (γbc t, h2Geodesic b' c' t) (Or.inr (Or.inl ⟨t, ht, rfl⟩))
     rw [hFt]
-    exact h2TriangleProj_self a' b' c' _ (h2Geodesic_mem_h2Triangle_bc a' b' c')
+    exact zo a' b' c' _ (zy a' b' c')
   · intro t ht
     dsimp only
     have hFt : F (γca t) = h2Geodesic c' a' t :=
       hF_ext (γca t, h2Geodesic c' a' t) (Or.inr (Or.inr ⟨t, ht, rfl⟩))
     rw [hFt]
-    exact h2TriangleProj_self a' b' c' _ (h2Geodesic_mem_h2Triangle_ca a' b' c')
+    exact zo a' b' c' _ (zx a' b' c')
 
 end OMA.P_mo_89866
 

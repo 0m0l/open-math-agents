@@ -1,78 +1,58 @@
 import OMAStatements.S_mo_153059
 import Mathlib
 
-namespace OMA.W250b
+private def val3 {n : ℕ} (c : Fin n → ℤ) := ∑ i, (c i + 1) * 3 ^ (i : ℕ)
 
-def g (n : ℕ) (c : Fin n → ℤ) : ℤ := ∑ i, c i * 3 ^ (i : ℕ) + ∑ i : Fin n, (3 : ℤ) ^ (i : ℕ)
+private def good {n : ℕ} (c : Fin n → ℤ) := ∀ i, -1 ≤ c i ∧ c i ≤ 1
 
-theorem g_succ (n : ℕ) (c : Fin (n + 1) → ℤ) :
-    g (n + 1) c = (c 0 + 1) + 3 * g n (Fin.tail c) := by
-  unfold g
-  rw [Fin.sum_univ_succ, Fin.sum_univ_succ]
-  simp only [Fin.val_zero, pow_zero, Fin.val_succ, pow_succ, Fin.tail, mul_add, Finset.mul_sum]
-  have h2 : ∀ i : Fin n, (3 : ℤ) ^ (i : ℕ) * 3 = 3 * 3 ^ (i : ℕ) := by
-    intro i; ring
-  simp only [h2]
-  ring_nf
+private lemma step3 {n : ℕ} (c : Fin (n+1) → ℤ) : val3 c = c 0 + 1 + 3 * val3 (fun i : Fin n => c i.succ) := by
+  unfold val3
+  rw [Fin.sum_univ_succ, Finset.mul_sum]
+  simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
 
-def D : Set ℤ := {-1, 0, 1}
-
-theorem mem_D (x : ℤ) : x ∈ ({-1, 0, 1} : Set ℤ) ↔ -1 ≤ x ∧ x ≤ 1 := by
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-  omega
-
-theorem main_aux (n : ℕ) :
-    Set.BijOn (g n) {c | ∀ i, c i ∈ ({-1, 0, 1} : Set ℤ)} (Set.Ico 0 (3 ^ n)) := by
+private lemma bij3 (n : ℕ) : Set.BijOn (@val3 n) {c | good c} (Set.Ico 0 (3^n)) := by
   induction n with
   | zero =>
-    refine ⟨?_, ?_, ?_⟩
-    · intro c _
-      simp [g]
-    · intro c _ c' _ _
-      funext i; exact i.elim0
-    · intro m hm
-      simp only [pow_zero, Set.mem_Ico] at hm
-      refine ⟨fun i => i.elim0, by simp, ?_⟩
-      simp [g]; omega
+    refine ⟨fun c _ => by simp [val3], fun a _ b _ _ => Subsingleton.elim _ _, ?_⟩
+    intro x hx
+    change 0 ≤ x ∧ x < 3^0 at hx
+    refine ⟨fun _ => 0, fun i => by norm_num, ?_⟩
+    simp [val3]; omega
   | succ n ih =>
-    obtain ⟨hmap, hinj, hsurj⟩ := ih
-    refine ⟨?_, ?_, ?_⟩
+    obtain ⟨hm, hi, hs⟩ := ih
+    have tail (c : Fin (n+1) → ℤ) (h : good c) : good (fun i : Fin n => c i.succ) := fun i => h i.succ
+    constructor
     · intro c hc
-      have ht : Fin.tail c ∈ {c : Fin n → ℤ | ∀ i, c i ∈ ({-1, 0, 1} : Set ℤ)} :=
-        fun i => hc i.succ
-      have h1 := hmap ht
-      have h0 := (mem_D _).1 (hc 0)
-      simp only [Set.mem_Ico] at h1 ⊢
-      rw [g_succ, pow_succ]
-      constructor <;> nlinarith
-    · intro c hc c' hc' he
-      have ht : Fin.tail c ∈ {c : Fin n → ℤ | ∀ i, c i ∈ ({-1, 0, 1} : Set ℤ)} :=
-        fun i => hc i.succ
-      have ht' : Fin.tail c' ∈ {c : Fin n → ℤ | ∀ i, c i ∈ ({-1, 0, 1} : Set ℤ)} :=
-        fun i => hc' i.succ
-      have h0 := (mem_D _).1 (hc 0)
-      have h0' := (mem_D _).1 (hc' 0)
-      rw [g_succ, g_succ] at he
-      have e0 : c 0 = c' 0 := by omega
-      have et : g n (Fin.tail c) = g n (Fin.tail c') := by omega
-      have := hinj ht ht' et
-      rw [← Fin.cons_self_tail c, ← Fin.cons_self_tail c', e0, this]
-    · intro m hm
-      simp only [Set.mem_Ico, pow_succ] at hm
-      have hq : m / 3 ∈ Set.Ico (0 : ℤ) (3 ^ n) := by
-        simp only [Set.mem_Ico]; constructor <;> omega
-      obtain ⟨c', hc', he⟩ := hsurj hq
-      refine ⟨Fin.cons (m % 3 - 1) c', ?_, ?_⟩
+      obtain ⟨hl, hu⟩ := hm (tail c hc)
+      have hd := (show good c from hc) 0
+      change 0 ≤ _ ∧ _ < 3^(n+1)
+      rw [step3, pow_succ]; omega
+    constructor
+    · intro a ha b hb he
+      rw [step3, step3 b] at he
+      have da := (show good a from ha) 0
+      have db := (show good b from hb) 0
+      have ht := hi (tail a ha) (tail b hb) (by omega)
+      funext i
+      refine Fin.cases (by omega) (fun j => congrFun ht j) i
+    · intro x hx
+      change 0 ≤ x ∧ x < 3^(n+1) at hx
+      rw [pow_succ] at hx
+      obtain ⟨c, hc, he⟩ := hs (show x / 3 ∈ Set.Ico 0 (3^n) by constructor <;> omega)
+      refine ⟨Fin.cons (x % 3 - 1) c, ?_, ?_⟩
       · intro i
-        refine Fin.cases ?_ (fun j => ?_) i
-        · simp only [Fin.cons_zero]; rw [mem_D]; omega
-        · simp only [Fin.cons_succ]; exact hc' j
-      · rw [g_succ]
-        simp only [Fin.cons_zero, Fin.tail_cons]
-        rw [he]; omega
-
-end OMA.W250b
+        refine Fin.cases (by simp; omega) (fun j => ?_) i
+        simpa using (show good c from hc) j
+      · rw [step3]; simp [he]; omega
 
 theorem OMA.solution : type_of% @OMA.S_mo_153059.main := by
   intro n
-  exact OMA.W250b.main_aux n
+  convert bij3 n using 2
+  · simp [val3, add_mul, Finset.sum_add_distrib]
+  · ext c
+    simp only [Set.mem_setOf_eq, good, Set.mem_insert_iff, Set.mem_singleton_iff]
+    constructor <;> intro h i <;> specialize h i <;> omega
