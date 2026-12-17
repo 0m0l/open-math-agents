@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a085264_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 8192 in
+section
 
 namespace OMA.PackedConvolution
 
@@ -10,9 +14,9 @@ def pack (base count : ℕ) (f : ℕ → ℕ) : ℕ :=
 theorem pack_succ (base count : ℕ) (f : ℕ → ℕ) :
     pack base (count+1) f = f 0 + base * pack base count (fun i => f (i+1)) := by
   unfold pack
-  rw [sum_range_succ', add_comm, Finset.mul_sum]
+  rw [sum_range_succ', add_comm, mul_sum]
   simp only [pow_zero, mul_one, add_right_inj]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [pow_succ']
   ring
@@ -40,15 +44,15 @@ def convolution (m n : ℕ) (f g : ℕ → ℕ) (k : ℕ) : ℕ :=
 theorem pack_mul (base m n : ℕ) (f g : ℕ → ℕ) :
     pack base m f * pack base n g = pack base (m+n) (convolution m n f g) := by
   unfold pack convolution
-  rw [Finset.sum_mul]
-  simp_rw [Finset.mul_sum]
+  rw [sum_mul]
+  simp_rw [mul_sum]
   calc
     ∑ i ∈ range m, ∑ j ∈ range n, (f i*base^i)*(g j*base^j) =
         ∑ i ∈ range m, ∑ j ∈ range n, ∑ k ∈ range (m+n),
           (if k=i+j then f i*g j else 0)*base^k := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i hi
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro j hj
       have ht : i+j ∈ range (m+n) := by
         have := mem_range.mp hi
@@ -56,37 +60,30 @@ theorem pack_mul (base m n : ℕ) (f g : ℕ → ℕ) :
         rw [mem_range]
         omega
       simp_rw [ite_mul, zero_mul]
-      rw [Finset.sum_ite_eq', if_pos ht, pow_add]
+      rw [sum_ite_eq', if_pos ht, pow_add]
       ring
     _ = ∑ i ∈ range m, ∑ k ∈ range (m+n), ∑ j ∈ range n,
         (if k=i+j then f i*g j else 0)*base^k := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
-      exact Finset.sum_comm
+      exact sum_comm
     _ = ∑ k ∈ range (m+n), ∑ i ∈ range m, ∑ j ∈ range n,
-        (if k=i+j then f i*g j else 0)*base^k := Finset.sum_comm
+        (if k=i+j then f i*g j else 0)*base^k := sum_comm
     _ = ∑ k ∈ range (m+n),
         (∑ i ∈ range m, ∑ j ∈ range n, if k=i+j then f i*g j else 0)*base^k := by
-      simp_rw [Finset.sum_mul]
-
-theorem digit_mul {base m n k : ℕ} (f g : ℕ → ℕ) (positive : 0 < base)
-    (bound : ∀ j < m+n, convolution m n f g j < base) (hi : k < m+n) :
-    pack base m f * pack base n g / base^k % base = convolution m n f g k := by
-  rw [pack_mul]
-  exact digit_pack _ positive bound hi
-
+      simp_rw [sum_mul]
 
 private theorem convolution_right (m n k : ℕ) (f g : ℕ → ℕ) :
     convolution m n f g k =
       ∑ j ∈ range n, if j ≤ k ∧ k - j < m then f (k-j)*g j else 0 := by
   unfold convolution
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_comm]
+  apply sum_congr rfl
   intro j _
   by_cases hj : j ≤ k
   · have eq (i : ℕ) : k = i+j ↔ i = k-j := by omega
     simp_rw [eq]
-    simp only [Finset.sum_ite_eq', Finset.mem_range, hj, true_and]
+    simp only [sum_ite_eq', Finset.mem_range, hj, true_and]
   · have ne (i : ℕ) : ¬ k = i+j := by omega
     simp [hj, ne]
 
@@ -99,15 +96,15 @@ private def squareRoster (N : ℕ) : Finset ℕ :=
 
 theorem squareRoster_card_le (N : ℕ) : (squareRoster N).card ≤ N.sqrt := by
   have h : (squareRoster N).card ≤ (Icc 1 N.sqrt).card := by
-    apply Finset.card_le_card_of_injOn Nat.sqrt
+    apply card_le_card_of_injOn Nat.sqrt
     · intro i hi
-      have hm := Finset.mem_filter.mp hi
+      have hm := mem_filter.mp hi
       rw [Finset.mem_range] at hm
       exact Finset.mem_Icc.mpr
         ⟨Nat.sqrt_pos.mpr hm.2.1, Nat.sqrt_le_sqrt (by omega)⟩
     · intro i hi j hj e
-      have hi := (Finset.mem_filter.mp hi).2.2
-      have hj := (Finset.mem_filter.mp hj).2.2
+      have hi := (mem_filter.mp hi).2.2
+      have hj := (mem_filter.mp hj).2.2
       exact hi.symm.trans (e ▸ hj)
   simpa [Nat.card_Icc] using h
 
@@ -116,7 +113,7 @@ theorem convolution_square_bound (N k : ℕ) :
   rw [convolution_right]
   calc
     _ ≤ ∑ j ∈ range (N+1), squareDigit j := by
-      apply Finset.sum_le_sum
+      apply sum_le_sum
       intro j _
       by_cases pred : j ≤ k ∧ k-j<N+1
       · have h : squarefreeDigit (k-j) ≤ 1 := by unfold squarefreeDigit; split <;> omega
@@ -141,7 +138,7 @@ theorem convolution_square_eq (N n : ℕ) (h : n ≤ N) :
       support.card := by
     rw [show support.card = ∑ j ∈ range (N+1), (if good j then (1:ℕ) else 0) by
       simp [support]]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j _
     by_cases hj : j < n
     · have hj' : j≤n ∧ n-j<N+1 := by omega
@@ -153,56 +150,49 @@ theorem convolution_square_eq (N n : ℕ) (h : n ≤ N) :
       · have above : ¬ j≤n := by omega
         simp [good, hj, above]
   rw [fold, representationCount]
-  refine Finset.card_bij' (fun j _ => j.sqrt) (fun k _ => k^2) ?forward ?backward ?left ?right
+  refine card_bij' (fun j _ => j.sqrt) (fun k _ => k^2) ?forward ?backward ?left ?right
   case forward =>
     intro j hj
-    have hx := (Finset.mem_filter.mp hj).2
+    have hx := (mem_filter.mp hj).2
     rcases hx with ⟨pos,square,below,sf⟩
-    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, ?_⟩
+    refine mem_filter.mpr ⟨Finset.mem_range.mpr ?_, ?_⟩
     · exact Nat.lt_succ_of_le (Nat.sqrt_le_sqrt below.le)
     · exact ⟨Nat.sqrt_pos.mpr pos, by rwa [square], by rwa [square]⟩
   case backward =>
     intro k hk
-    have hx := (Finset.mem_filter.mp hk).2
+    have hx := (mem_filter.mp hk).2
     rcases hx with ⟨pos,below,sf⟩
-    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ?_⟩
+    refine mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ?_⟩
     exact ⟨by positivity, by simp [Nat.sqrt_eq'], below, sf⟩
   case left =>
     intro j hj
-    exact (Finset.mem_filter.mp hj).2.2.1
+    exact (mem_filter.mp hj).2.2.1
   case right =>
     intro k _
     exact Nat.sqrt_eq' k
-
-theorem digit_square_representations {base N n : ℕ} (large : N.sqrt < base) (hi : n ≤ N) :
-    pack base (N+1) squarefreeDigit * pack base (N+1) squareDigit / base^n % base =
-      representationCount n := by
-  rw [digit_mul _ _ (by omega) (fun j _ => (convolution_square_bound N j).trans_lt large) (by omega)]
-  exact convolution_square_eq N n hi
-
 
 def truncatedSquareDigit (cap i : ℕ) : ℕ :=
   if 0 < i ∧ i.sqrt^2 = i ∧ i.sqrt ≤ cap then 1 else 0
 
 private theorem truncatedSquare_sum_le (cap count : ℕ) :
     (∑ i ∈ range count, truncatedSquareDigit cap i) ≤ cap := by
-  simp only [truncatedSquareDigit, Finset.sum_boole]
+  simp only [truncatedSquareDigit, sum_boole]
   have h :
       ((range count).filter (fun i => 0 < i ∧ i.sqrt^2 = i ∧ i.sqrt≤cap)).card ≤ (Icc 1 cap).card := by
-    apply Finset.card_le_card_of_injOn Nat.sqrt
+    apply card_le_card_of_injOn Nat.sqrt
     · intro i hi
-      have hm := (Finset.mem_filter.mp hi).2
+      have hm := (mem_filter.mp hi).2
       exact Finset.mem_Icc.mpr ⟨Nat.sqrt_pos.mpr hm.1,hm.2.2⟩
     · intro i hi j hj e
-      have hi := (Finset.mem_filter.mp hi).2.2.1
-      have hj := (Finset.mem_filter.mp hj).2.2.1
+      have hi := (mem_filter.mp hi).2.2.1
+      have hj := (mem_filter.mp hj).2.2.1
       exact hi.symm.trans (e ▸ hj)
   simpa [Nat.card_Icc] using h
 
 theorem convolution_truncated_bound (start m n cap k : ℕ) :
     convolution m n (fun i => squarefreeDigit (start+i)) (truncatedSquareDigit cap) k ≤ cap := by
   rw [convolution_right]
-  refine le_trans (Finset.sum_le_sum (g := fun j => truncatedSquareDigit cap j) ?_)
+  refine le_trans (sum_le_sum (g := fun j => truncatedSquareDigit cap j) ?_)
     (truncatedSquare_sum_le cap n)
   intro j _
   by_cases pred : j ≤ k ∧ k - j < m
@@ -226,43 +216,35 @@ theorem convolution_truncated_le (start m n cap k : ℕ) :
       (∑ j ∈ range n, if j ≤ k ∧ k - j < m then
         squarefreeDigit (start+(k-j))*truncatedSquareDigit cap j else 0) = support.card := by
     rw [show support.card = ∑ j ∈ range n, (if good j then (1:ℕ) else 0) by simp [support]]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j _
     by_cases p : j≤k ∧ k - j < m
     by_cases q : 0 < j ∧ j.sqrt^2=j ∧ j.sqrt≤cap
     by_cases f : Squarefree (start+(k-j))
     all_goals simp [*, good, squarefreeDigit, truncatedSquareDigit]
   rw [fold, representationCount]
-  apply Finset.card_le_card_of_injOn Nat.sqrt
+  apply card_le_card_of_injOn Nat.sqrt
   · intro j hj
-    have jm := (Finset.mem_filter.mp hj).2
+    have jm := (mem_filter.mp hj).2
     obtain ⟨⟨loc,_⟩,⟨pos,sq,_⟩,sf⟩ := jm
     have nonzero : 0 < start+(k-j) := Nat.pos_of_ne_zero sf.ne_zero
     have jlt : j < start+k := by omega
     have eq : start+(k-j) = start+k-j := by omega
-    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_,?_⟩
+    refine mem_filter.mpr ⟨Finset.mem_range.mpr ?_,?_⟩
     · exact Nat.lt_succ_of_le (Nat.sqrt_le_sqrt jlt.le)
     · exact ⟨Nat.sqrt_pos.mpr pos, by rwa [sq], by rwa [sq, ← eq]⟩
   · intro i hi j hj e
-    have hi := (Finset.mem_filter.mp hi).2.2.1.2.1
-    have hj := (Finset.mem_filter.mp hj).2.2.1.2.1
+    have hi := (mem_filter.mp hi).2.2.1.2.1
+    have hj := (mem_filter.mp hj).2.2.1.2.1
     exact hi.symm.trans (e ▸ hj)
-
-theorem digit_truncated_le {base start m n cap k : ℕ}
-    (large : cap < base) (hi : k < m+n) :
-    pack base m (fun i => squarefreeDigit (start+i)) *
-      pack base n (truncatedSquareDigit cap) / base^k % base ≤
-      representationCount (start+k) := by
-  rw [digit_mul _ _ (by omega) (fun j _ => (convolution_truncated_bound start m n cap j).trans_lt large) hi]
-  exact convolution_truncated_le start m n cap k
 
 theorem pack_add (base count : ℕ) (f g : ℕ → ℕ) :
     pack base count f + pack base count g = pack base count (fun i => f i + g i) := by
-  simp only [pack, Nat.add_mul, Finset.sum_add_distrib]
+  simp only [pack, Nat.add_mul, sum_add_distrib]
 
 theorem pack_const (base count c : ℕ) (large : 2 ≤ base) :
     pack base count (fun _ => c) = c * ((base^count-1)/(base-1)) := by
-  simp only [pack, ← Finset.mul_sum, Nat.geomSum_eq large]
+  simp only [pack, ← mul_sum, Nat.geomSum_eq large]
 
 theorem pack_lt_pow {base count : ℕ} (f : ℕ → ℕ)
     (bound : ∀ i < count, f i < base) :
@@ -360,64 +342,12 @@ theorem thresholdBits_eq_of_padded (width count level : ℕ) (f : ℕ → ℕ)
       by_cases marked : level ≤ f (j/(width+1)) <;> simp [hg,marked]
   · simp [inside]
 
-theorem thresholdBits_eq (width count level : ℕ) (f : ℕ → ℕ)
-    (bound : ∀ i < count, f i < 2^width) (levelBound : level ≤ 2^width) :
-    thresholdBits (pack (2^(width+1)) count f)
-      (repeated width count (2^width-level)) (repeated width count (2^width)) =
-        pack (2^(width+1)) count (fun i => if level ≤ f i then 2^width else 0) := by
-  apply thresholdBits_eq_of_padded width count level f _ levelBound
-  intro i hi
-  have := bound i hi
-  rw [pow_succ]
-  omega
-
-def equalLevelBits (width count level word : ℕ) : ℕ :=
-  let guards := repeated width count (2^width)
-  thresholdBits word (repeated width count (2^width-level)) guards ^^^
-    thresholdBits word (repeated width count (2^width-(level+1))) guards
-
-theorem equalLevelBits_eq (width count level : ℕ) (f : ℕ → ℕ)
-    (bound : ∀ i < count, f i < 2^width) (levelBound : level < 2^width) :
-    equalLevelBits width count level (pack (2^(width+1)) count f) =
-      pack (2^(width+1)) count (fun i => if f i = level then 2^width else 0) := by
-  have highSmall : 2^width < 2^(width+1) := by
-    have p : 0 < 2^width := by positivity
-    rw [pow_succ]
-    omega
-  unfold equalLevelBits
-  dsimp only
-  rw [thresholdBits_eq _ _ _ _ bound (by omega), thresholdBits_eq _ _ _ _ bound (by omega)]
-  apply Nat.eq_of_testBit_eq
-  intro j
-  rw [Nat.testBit_xor]
-  have h0 (p : Prop) [Decidable p] : (if p then 2^width else 0) < 2^(width+1) := by
-    split <;> omega
-  rw [pack_testBit _ _ _ (by omega) (fun _ _ => h0 _) j,
-    pack_testBit _ _ _ (by omega) (fun _ _ => h0 _) j,
-    pack_testBit _ _ _ (by omega) (fun _ _ => h0 _) j]
-  by_cases inside : j/(width+1) < count
-  · simp only [if_pos inside]
-    let v := f (j/(width+1))
-    change ((if level≤v then 2^width else 0).testBit (j%(width+1)) ^^
-      (if level+1≤v then 2^width else 0).testBit (j%(width+1))) =
-      (if v=level then 2^width else 0).testBit (j%(width+1))
-    by_cases h : v=level
-    · simp [h]
-    · by_cases hv : v<level
-      · have not1 : ¬ level≤v := by omega
-        have not2 : ¬ level+1≤v := by omega
-        simp [h,not1,not2]
-      · have yes : level≤v := by omega
-        have next : level+1≤v := by omega
-        simp [h,yes,next]
-  · simp [inside]
-
 theorem pack_append (base a b : ℕ) (f : ℕ → ℕ) :
     pack base (a+b) f = pack base a f + base^a*pack base b (fun i => f (a+i)) := by
   unfold pack
-  rw [Finset.sum_range_add, Finset.mul_sum]
+  rw [sum_range_add, mul_sum]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [pow_add]
   ring
@@ -465,21 +395,9 @@ theorem threshold_full_iff_of_padded (width count level : ℕ) (f : ℕ → ℕ)
     exact (pow_ne_zero width (by decide : (2:ℕ) ≠ 0)) h.symm
   · intro h
     unfold pack
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i hi
     simp only [if_pos (h i (Finset.mem_range.mp hi))]
-
-theorem threshold_full_iff (width count level : ℕ) (f : ℕ → ℕ)
-    (bound : ∀ i < count, f i < 2^width) (levelBound : level ≤ 2^width) :
-    thresholdBits (pack (2^(width+1)) count f)
-      (repeated width count (2^width-level)) (repeated width count (2^width)) =
-        repeated width count (2^width) ↔
-      ∀ i < count, level ≤ f i := by
-  apply threshold_full_iff_of_padded width count level f _ levelBound
-  intro i hi
-  have := bound i hi
-  rw [pow_succ]
-  omega
 
 theorem representation_lower_window_padded {width start m n cap offset count level : ℕ}
     (capSmall : cap+(2^width-level) < 2^(width+1)) (levelSmall : level ≤ 2^width)
@@ -513,28 +431,28 @@ theorem pack_truncated_squares (base cap count : ℕ) (fits : cap^2 < count) :
     pack base count (truncatedSquareDigit cap) =
       ∑ k ∈ Icc 1 cap, base^(k^2) := by
   unfold pack
-  simp only [truncatedSquareDigit, ite_mul, one_mul, zero_mul, ← Finset.sum_filter]
-  refine Finset.sum_bij' (fun i _ => i.sqrt) (fun k _ => k^2) ?forward ?backward ?left ?right ?value
+  simp only [truncatedSquareDigit, ite_mul, one_mul, zero_mul, ← sum_filter]
+  refine sum_bij' (fun i _ => i.sqrt) (fun k _ => k^2) ?forward ?backward ?left ?right ?value
   case forward =>
     intro i hi
-    have hm := (Finset.mem_filter.mp hi).2
+    have hm := (mem_filter.mp hi).2
     exact Finset.mem_Icc.mpr ⟨Nat.sqrt_pos.mpr hm.1,hm.2.2⟩
   case backward =>
     intro k hk
     have hm := Finset.mem_Icc.mp hk
-    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_,?_⟩
+    refine mem_filter.mpr ⟨Finset.mem_range.mpr ?_,?_⟩
     · exact (Nat.pow_le_pow_left hm.2 2).trans_lt fits
     · have positive : 0 < k := by omega
       exact ⟨pow_pos positive 2, by simp [Nat.sqrt_eq'], by simpa [Nat.sqrt_eq'] using hm.2⟩
   case left =>
     intro i hi
-    exact (Finset.mem_filter.mp hi).2.2.1
+    exact (mem_filter.mp hi).2.2.1
   case right =>
     intro k _
     exact Nat.sqrt_eq' k
   case value =>
     intro i hi
-    have eq := (Finset.mem_filter.mp hi).2.2.1
+    have eq := (mem_filter.mp hi).2.2.1
     simp only [eq]
 
 end OMA.PackedConvolution
@@ -542,13 +460,6 @@ end OMA.PackedConvolution
 namespace OMA.PackedConvolution
 
 open Finset
-
-/-- Dividing out a common positive coefficient factor preserves the packed positions. -/
-theorem pack_div_scalar (base count scalar : ℕ) (f : ℕ → ℕ) (hp : 0 < scalar) :
-    pack base count (fun i => scalar * f i) / scalar = pack base count f := by
-  unfold pack
-  simp_rw [Nat.mul_assoc]
-  rw [← Finset.mul_sum, Nat.mul_div_cancel_left _ hp]
 
 /-- Every radix place has residue one modulo one less than the radix. -/
 theorem pack_mod_pred {base count : ℕ} (f : ℕ → ℕ) (hp : 0 < base) :
@@ -657,7 +568,7 @@ private theorem coefficients_mod {base N cap squarefree squares : ℕ}
   have hsq' : squares = pack base (N+1) squareDigit := by
     rw [hsq, ← pack_truncated_squares base cap (N+1) fits]
     unfold pack
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i hi
     rw [eq i (mem_range.mp hi)]
   rw [hsf, hsq', pack_mul]
@@ -667,7 +578,7 @@ private theorem coefficients_mod {base N cap squarefree squares : ℕ}
   simp only [pow_zero, Nat.div_one, zero_add] at subword
   rw [subword]
   unfold pack
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i hi
   change convolution (N+1) (N+1) squarefreeDigit squareDigit i * base^i = _
   have hi' := mem_range.mp hi
@@ -861,7 +772,7 @@ theorem low_data_from_gates (coefficients ones : ℕ)
       rw [← indicator_set]
       exact mem_filter.mpr ⟨mem_range.mpr bound,h⟩
     symm
-    apply Finset.eq_of_subset_of_card_le
+    apply eq_of_subset_of_card_le
     · intro i hi
       exact has i (by simpa using hi)
     · rw [card]
@@ -890,7 +801,6 @@ def repeatedBits (stride count : ℕ) : ℕ :=
   | 2 => 1 + (1 <<< stride)
   | 3 => 1 + (1 <<< stride) + (1 <<< (2 * stride))
   | m + 4 => ((1 <<< (stride * (m + 4))) - 1) / ((1 <<< stride) - 1)
-
 
 open Finset
 
@@ -962,7 +872,6 @@ def sieveBandStep (lane start last acc p : ℕ) : ℕ :=
 def squarefreeBand (lane start last : ℕ) : ℕ :=
   let all := repeatedBits lane (last + 1)
   primeRoster.foldl (sieveBandStep lane start last) (if start = 0 then all ^^^ 1 else all)
-
 
 theorem firstMultiple_iff {square start i : ℕ} (positive : 0 < square) :
     square ∣ start+i ↔ ∃ q, i = firstMultiple start square + square*q := by
@@ -1066,20 +975,14 @@ private def rosterWord : ℕ := 0x8820028800000200028020000208800820020220008808
 private def divisorWord : ℕ := 0x20c21c25c20c27c20020c20021420c20022c20c21424c20c20020020c20027420c21c21420c25c2bc20c21421c20c2ac20020c23427c20c2d421420c20020020c21422c20c20023420c27421c20c24c21420c22c20020c21420020c20024420c21c29420c20021420c20021c20c2142ac20c20022c20c24420020c20021420c21c23420c21420020c20021c20c25c20020c27c21420c20020020c2142a420c21c27420c24c22c20c23421420c20020020c21420020c22c20020c20023420c21c21420c24420020c21421c20c27420020c29425c20c20021420c2a420020c21420020c23420020c22c21c20c20021420c2ac20020c21423420c24c2bc20c21c20020c20021420c20021c20c21420020c24420020c20024c20c22c21420c21c20020c21427420c2d421c20c20020020c20021420c20020020c21422c20c21c20020c2bc24420c20021420c22c27c20c21420020c2002a420c23420020c21c21420c20020020c21421c20c20022c20c20020020c20021420c29420020c21420020c20020020c20021c20c20021420c20024420c21420020c20020020c21c22c20c20021420c24c21c20c21420020c22c29420c2ac20020c20021420c21c20020c21424c20c25c21c20c20020020c23421420c27420020c21427c20c21c24420c22c23420c20021420c20020020c21420020c2002ac20c24420020c21c21420c20022c20c21421c20c23425c20c2002a420c22c21420c2bc24c20c21423420c29420020c20021c20c20021420c25c20020c21422c20c27c20020c21c20020c20021420c22c21c20c21420020c2a420020c24c20020c27421420c21c20020c21420020c20021c20c20020020c20021420c20025c20c21424420c21c20020c23420020c20021420c20020020c21420020c24423420c25c22c20c21c21420c20020020c21421c20c22c20020c20027420c20021420c2002ac20c21420020c20020020c27c21c20c29421420c20023420c21420020c20020020c21c25c20c24421420c20021c20c21420020c2bc20020c20027c20c23421420c21c22c20c21429420c20021c20c2a423420c22c21420c20024420c21420020c21c24c20c20020020c20021420c20020020c21422c20c23427420c20020020c21c21420c22c20020c21421c20c20020020c20020020c27c21420c24c20020c21420020c27422c20c20021c20c25c21420c23420020c21424c20c20020020c21c2ac20c20021420c20021c20c21420020c20020020c20022c20c20021420c21c20020c21420020c22c21c20c23429420c24c21420c20020020c21427420c21c23420c20020020c2a421420c24424c20c21420020c25c20020c22c20020c21c21420c27c20020c21421c20c20020020c20020020c20021420c20022c20c21424420c2ac20020c24c21c20c22c21420c20027c20c21420020c24425c20c21c20020c23421420c20021c20c21422c20c20020020c20023420c20021420c21c27420c2142a420c20021c20c20024420c20021420c20029420c21420020c21c22c20c20020020c24421420c27420020c21423420c20020020c20024c20c21c21420c2a425c20c21421c20c20020020c20022c20c20021420c23424420c21427c20c22c20020c25c21c20c20021420c20020020c21420020c20020020c21c20020c20021420c29421c20c21420020c20024c20c22c20020c20021420c21c20020c21420020c20021c20c20025c20c27421420c20022c20c21420020c21c29420c24420020c22c21420c24c20020c21420020c20020020c20020020c21c21420c20023420c21421c20c20027c20c20020020c20021420c22c20020c21420020c20020020c20021c20c23421420c24420020c21425c20c20022c20c21c23420c24c21420c20021c20c21420020c29420020c27420020c25c21420c21c24c20c21424420c23421c20c27c22c20c20021420c20020020c21423420c21c20020c20020020c20021420c20020020c21420020c20020020c24c27c20c21c21420c23420020c21421c20c20027420c22c24420c20021420c20020020c21420020c25c20020c20021c20c24421420c20022c20c21420020c27420020c21c20020c22c21420c20021c20c21420020c24c23420c20020020c27c21420c21c24420c21422c20c20021c20c20024c20c20021420c22c20020c21420020c21c20020c20020020c20021420c25c23420c21427420c20022c20c20020020c21c21420c20020020c21421c20c20024420c20020020c23421420c20020020c21420020c20024c20c24421c20c20021420c20025c20c21420020c22c20020c21c20020c20021420c27c21c20c21420020c23420020c25c20020c20021420c21c20020c21423420c20021c20c22c20020c20021420c24427420c21424c20c21c20020c20020020c20021420c23422c20c21420020c20020020c20025c20c21c21420c27420020c21421c20c20020020c20020020c24c21420c20020020c21422c20c24420020c23421c20c20021420c22c24c20c21420020c20023420c21c20020c20021420c20021c20c21420020c20022c20c20024420c20021420c21c20020c21425c20c20021c20c24c20020c24421420c20023420c21420020c21c20020c20022c20c25c21420c20020020c21420020c22c20020c20020020c21c21420c20024420c21421c20c20020020c20023420c20021420c20020020c21420020c24c20020c22c21c20c20021420c20020020c21420020c23420020c21c24c20c20021420c20021c20c21423420c25c24420c20020020c22c21420c21c20020c21420020c20021c20c24420020c20021420c23420020c21422c20c21c20020c20020020c20021420c22c20020c21420020c20024c20c20020020c21c21420c20020020c21421c20c20022c20c23420020c20021420c24420020c21420020c20023420c20021c20c20021420c24c20020c21420020c20020020c21c22c20c20021420c20021c20c21424420c22c20020c20020020c20021420c21c23420c21420020c24421c20c20020020c20021420c20020020c21420020c21c20020c22c20020c23421420c20020020c21420020c20020020c20023420c21c21420c20022c20c21421c20c20020020c20020020c22c21420c20020020c21420020c23420020c20021c20c20021420c20020020c21422c20c20020020c21c20020c20021420c22c21c20c21420020c20020020c20020020c20021420c21c20020c21420020c20021c20c20020020c20021420c20020020c21420020c21c20020c20020020c20021420c20020020c21420020c20020020c20020020c2002002000000
 private def divisorDigit (p : ℕ) : ℕ := (divisorWord >>> (6*p)) % 64
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rosterWord_eq : sparseMask primeRoster = rosterWord := by decide +kernel
 
 private def rosterCondition (p : ℕ) : Bool :=
   decide (p < 2) || (rosterWord.testBit p ||
     (decide (2 ≤ divisorDigit p) && decide (divisorDigit p < p) && decide (p % divisorDigit p = 0)))
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rosterGate : (List.range 3203).all rosterCondition = true := by decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rosterLowerGate : primeRoster.all (fun p => 2 ≤ p) = true := by decide +kernel
 
 theorem roster_contains {p : ℕ} (prime : Nat.Prime p) (bound : p < 3203) : p ∈ primeRoster := by
@@ -1185,7 +1088,6 @@ theorem squarefreeBand_support {lane start last index : ℕ} (width : 0 < lane) 
   intro h
   exact (initial_true width).1 (sieveBandFold_nonzero_bit primeRoster _ h)
 
-
 open OMA.PackedConvolution
 
 theorem squarefreeBand_pack {lane start last : ℕ} (width : 0 < lane)
@@ -1266,8 +1168,8 @@ private theorem pack_or (width count : ℕ) (f g : ℕ → ℕ) (positive : 0 < 
 
 theorem pack_shiftLeft (base count shift : ℕ) (f : ℕ → ℕ) :
     (pack base count f) <<< shift = pack base count (fun i => f i <<< shift) := by
-  simp only [pack,Nat.shiftLeft_eq,Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  simp only [pack,Nat.shiftLeft_eq,sum_mul]
+  apply sum_congr rfl
   intro i _
   ring
 
@@ -1360,7 +1262,7 @@ theorem spreadStep_eq_of_mask {lane block groups guard : ℕ} (f : ℕ → ℕ)
     rw [show guard = pack (2^width) groups (fun _ => half-1) from hguard,pack_shiftLeft,
       pack_and width groups f (fun _ => (half-1) <<< block) len fits hiMaskFits,pack_shiftLeft]
     unfold pack
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i hmem
     change ((f i &&& ((half-1) <<< block)) <<< ((lane-1)*block))*base^i = hi i*base^i
     rw [show f i &&& ((half-1) <<< block) = (f i >>> block) <<< block from high_half (hf i (mem_range.mp hmem))]
@@ -1370,7 +1272,7 @@ theorem spreadStep_eq_of_mask {lane block groups guard : ℕ} (f : ℕ → ℕ)
       pack base groups (fun i => lo i + 2^w*(f i / half)) := by
     rw [pack_or width groups lo hi len hlo' hhi]
     unfold pack
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i _
     change (lo i ||| ((f i / half) <<< w))*base^i = (lo i + 2^w*(f i / half))*base^i
     rw [Nat.or_comm,← Nat.shiftLeft_add_eq_or_of_lt (hlo i),Nat.shiftLeft_eq]
@@ -1420,7 +1322,7 @@ private theorem split_rawDigit (source block i : ℕ) :
 private theorem guard_pack (lane block groups : ℕ) (positive : 0 < lane*(2*block)) :
     (2^block-1) * repeatedBits (lane*(2*block)) groups =
       pack (2^(lane*(2*block))) groups (fun _ => 2^block-1) := by
-  rw [repeatedBits_eq_sum positive,Finset.mul_sum]
+  rw [repeatedBits_eq_sum positive,mul_sum]
   unfold pack
   simp only [pow_mul]
 
@@ -1482,14 +1384,14 @@ theorem spread_pack (lane bits count : ℕ) (f : ℕ → ℕ) (hlane : 0<lane) (
   calc
     _ = ∑ i ∈ range count, (source / 2^i % 2)*(2^lane)^i := by
       symm
-      apply Finset.sum_subset (Finset.range_subset_range.mpr hcount)
+      apply sum_subset (range_subset_range.mpr hcount)
       intro i _ out
       have above : count ≤ i := by simpa [Finset.mem_range] using out
       have hz : source/2^i = 0 := Nat.div_eq_of_lt
         (small.trans_le (Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) above))
       simp [hz]
     _ = _ := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i hin
       rw [show source/2^i%2=f i from digit_pack f (by decide) hf (Finset.mem_range.mp hin)]
 
@@ -1538,21 +1440,14 @@ def lowThreshold (value : ℕ) : ℕ :=
 def lowLevel (value : ℕ) : ℕ :=
   ((lowThreshold value) ^^^ (lowThreshold (value + 1))) >>> (lowLane - 1)
 
-def lowCounts : List ℕ :=
-  (List.range 101).map fun value => lowLevel value % ((1 <<< lowLane) - 1)
-
 def expectedCounts : List ℕ := [2, 9, 19, 27, 38, 36, 57, 63, 62, 74, 94, 86, 101, 112, 123, 113, 139, 140, 146, 170, 155, 202, 167, 196, 204, 213, 213, 215, 233, 232, 255, 249, 276, 261, 278, 310, 321, 300, 302, 336, 347, 325, 325, 350, 375, 367, 413, 393, 377, 384, 427, 435, 440, 447, 434, 472, 445, 476, 470, 518, 482, 499, 510, 542, 519, 550, 506, 553, 591, 572, 626, 586, 582, 585, 598, 623, 623, 656, 595, 697, 641, 672, 702, 689, 733, 696, 661, 718, 738, 757, 755, 739, 820, 734, 717, 834, 792, 811, 780, 831, 867]
 def expectedLast : List ℕ := [13, 61, 85, 196, 225, 441, 621, 909, 1089, 1125, 1521, 2025, 2700, 2200, 2925, 3969, 3825, 4500, 5625, 4869, 6084, 8100, 11025, 7425, 9900, 9981, 10584, 11925, 12825, 14400, 13500, 14625, 18081, 18225, 17424, 20925, 22500, 27225, 21825, 25425, 27000, 28224, 27900, 38025, 44100, 33300, 35721, 35325, 39825, 37044, 39600, 40725, 44325, 55125, 50625, 53100, 52200, 54000, 60300, 65025, 63900, 60025, 63504, 64125, 74529, 81225, 77400, 99225, 88200, 76500, 79200, 87525, 90000, 108900, 88425, 91800, 95400, 96300, 100125, 107325, 132300]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 theorem allCounts :
     (List.range 101).all (fun value =>
       lowLevel value % ((1 <<< lowLane) - 1) == expectedCounts[value]!) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 theorem allEndpoints :
     (List.range 81).all (fun value =>
       let mask := lowLevel value
@@ -1560,8 +1455,6 @@ theorem allEndpoints :
       mask.testBit (lowLane * endpoint) && (mask >>> (lowLane * (endpoint + 1)) == 0)) = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 theorem zeros : lowLevel 0 = (1 <<< lowLane) + (1 <<< (13 * lowLane)) := by
   decide +kernel
 
@@ -1610,8 +1503,6 @@ private theorem lowOnes_pack : lowOnes = repeated 17 187426 1 := by
   change ((1 <<< (18*187426))-1) / ((1 <<< 18)-1) = repeated 17 187426 1
   simp only [Nat.shiftLeft_eq, Nat.one_mul, repeated]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 theorem lowIntervalData
     (hsf : squarefreeMask lowLane cutoff = pack (2^18) 187426 squarefreeDigit) :
     let T := fun j => (Icc 1 187425).filter
@@ -1782,8 +1673,6 @@ instance (first last : ℕ) : Decidable (bandMask first last) := by unfold bandM
 def firstOfBand (index : ℕ) : ℕ := 187426 + 786432 * index
 def lastOfBand (index : ℕ) : ℕ := min 10252804 (firstOfBand index + 786431)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def bandCertificate : PLift ((List.range 13).all (fun index => decide (bandMask (firstOfBand index) (lastOfBand index))) = true) := ⟨by decide +kernel⟩
 
 theorem allBands : (List.range 13).all (fun index => decide (bandMask (firstOfBand index) (lastOfBand index))) = true := bandCertificate.down
