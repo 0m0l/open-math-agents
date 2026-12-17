@@ -7,23 +7,6 @@ namespace OMA.R_oeis_a100952_R1
 
 open OMA.S_oeis_a100952
 
--- Ask for two raw pairs, without requiring the three primes to be distinct.
-def H1 : Prop :=
-  ∀ n : ℕ, 1 ≤ n → n ∉ knownTerms →
-    ∃ p q₁ r₁ q₂ r₂ : ℕ,
-      p.Prime ∧ (¬ p ∣ n) ∧
-      (∀ a : ℕ, a.Prime → a < p → a ∣ n) ∧
-      q₁.Prime ∧ r₁.Prime ∧ q₂.Prime ∧ r₂.Prime ∧ q₁ ≠ q₂ ∧
-      n = p * q₁ + r₁ ∧ n = p * q₂ + r₂
-
--- Only the three coefficients 2, 3 and 5 can need a third raw pair.
-def H2 : Prop :=
-  ∀ n p : ℕ, 1 ≤ n → n ∉ knownTerms →
-    p.Prime → p ≤ 5 → (¬ p ∣ n) → (∀ a : ℕ, a.Prime → a < p → a ∣ n) →
-    ∀ s t : ℕ, s.Prime → t.Prime →
-      n = p * p + s → n = (p + 1) * t →
-      ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ q ≠ p ∧ q ≠ t ∧ n = p * q + r
-
 private theorem bad_pair {n p q r : ℕ}
     (hn : ¬ Representable n) (hp : p.Prime) (hpn : ¬ p ∣ n)
     (hq : q.Prime) (hr : r.Prime) (he : n = p * q + r) :
@@ -88,6 +71,23 @@ private theorem small_factor {n p s t : ℕ} (hp : p.Prime) (hpn : ¬ p ∣ n)
       exact (ha.dvd_mul.mp hdif).elim id id
   have hae : a = 2 := le_antisymm (Nat.le_of_dvd (by decide : 0 < 2) ha2) ha.two_le
   exact ho (hae ▸ hak)
+
+-- Ask for two raw pairs, without requiring the three primes to be distinct.
+def H1 : Prop :=
+  ∀ n : ℕ, 1 ≤ n → n ∉ knownTerms →
+    ∃ p q₁ r₁ q₂ r₂ : ℕ,
+      p.Prime ∧ (¬ p ∣ n) ∧
+      (∀ a : ℕ, a.Prime → a < p → a ∣ n) ∧
+      q₁.Prime ∧ r₁.Prime ∧ q₂.Prime ∧ r₂.Prime ∧ q₁ ≠ q₂ ∧
+      n = p * q₁ + r₁ ∧ n = p * q₂ + r₂
+
+-- Only the three coefficients 2, 3 and 5 can need a third raw pair.
+def H2 : Prop :=
+  ∀ n p : ℕ, 1 ≤ n → n ∉ knownTerms →
+    p.Prime → p ≤ 5 → (¬ p ∣ n) → (∀ a : ℕ, a.Prime → a < p → a ∣ n) →
+    ∀ s t : ℕ, s.Prime → t.Prime →
+      n = p * p + s → n = (p + 1) * t →
+      ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ q ≠ p ∧ q ≠ t ∧ n = p * q + r
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a100952.main := by
   intro h1 h2 n hn hnr
