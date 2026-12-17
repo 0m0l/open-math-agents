@@ -28,7 +28,7 @@ case "$*" in
   "api repos/example/test/commits/"*" --jq .commit.committer.date // empty")
     sha=${2#repos/example/test/commits/}
     if [ -s "$COMMITTED_AT.$sha" ]; then cat "$COMMITTED_AT.$sha"; else exit 1; fi ;;
-  "api -X PUT repos/example/test/pulls/7/merge"*) echo '{"sha": "0000000000000000000000000000000000000001"}' ;;
+  "api -X PUT repos/example/test/pulls/7/merge"*) echo '{"merged": true, "sha": "0000000000000000000000000000000000000001"}' ;;
   *"/comments -f body="*|*"/labels -f labels[]="*|"api -X PATCH repos/example/test/pulls/7 -f state=closed") ;;
   *) exit 1 ;;
 esac
@@ -47,6 +47,9 @@ class FiledEarlyTest(unittest.TestCase):
         self.git("config", "user.email", "t@example.com")
         self.git("config", "user.name", "t")
         (self.source / "README").write_text("main\n")
+        for d in ("statements", "reductions", "data"):   # main always has these: lint checks them out from main
+            (self.source / d).mkdir()
+            (self.source / d / ".keep").write_text("")
         self.git("add", ".")
         self.git("commit", "-qm", "main")
         (self.bin / "gh").write_text(GH)
@@ -79,9 +82,9 @@ class FiledEarlyTest(unittest.TestCase):
         self.git("checkout", "-q", "main")
         shutil.rmtree(self.slot / "base", ignore_errors=True)
         subprocess.run(["git", "clone", "-q", self.source.as_uri(), "base"], cwd=self.slot, check=True)
-        (self.slot / "base/data").mkdir()
+        (self.slot / "base/data").mkdir(exist_ok=True)
         (self.slot / "base/data/catalog.json").write_text('{"problems": []}')
-        (self.slot / "base/tools").mkdir()
+        (self.slot / "base/tools").mkdir(exist_ok=True)
         (self.slot / "artifact/pr.txt").write_text("7\n")
         (self.slot / "artifact/verdict.json").write_text(json.dumps({"verdict": verdict, "reason": reason}))
         pr = {"number": 7, "state": "open", "base": {"ref": "main"}, "head": {"sha": head}, "changed_files": 1,
@@ -120,6 +123,7 @@ class FiledEarlyTest(unittest.TestCase):
                "RUN_ID": "1", "RUN_ATTEMPT": "1", "GH_LOG": str(log), "PR_JSON": str(self.root / "pr.json"),
                "ADDED_AT": str(self.root / "added"), "MERGED_AT": str(self.root / "merged"),
                "COMMITTED_AT": str(self.root / "committed"), "PATH": str(self.bin) + os.pathsep + os.environ["PATH"]}
+        env["RELINT"] = str(self.slot / "relint.json")
         env.pop("GITHUB_WORKSPACE", None)
         env.pop("OMA_PREREQ_CACHE", None)
         # The fixtures date pull requests on 30 Nov morning; move the grandfathering cutoff before them so the rule
@@ -445,6 +449,143 @@ class FiledEarlyTest(unittest.TestCase):
                                               merged_at="2026-12-12T03:10:00Z", committed="2026-12-12T03:58:11+01:00")
         self.assert_open(calls)
 
+    def publication_clock(self, days_later=5):
+        # Merger run 48002316789 confirmed both statements at 2026-12-08 08:15:20 UTC.
+        confirmed = 1796717720
+        clock = self.bin / "date"
+        clock.write_text('#!/bin/sh\nif [ "$*" = "-u +%%s" ]; then echo %d; else exec "%s" "$@"; fi\n'
+                         % (confirmed + days_later * 86400, shutil.which("date")))
+        clock.chmod(0o755)
+        return confirmed
+
+    @unittest.skipUnless(shutil.which("flock"), "requires native flock")
+    def test_statement_merge_records_confirmation_for_dependent_proof(self):
+        # Exercise the actual merge-success hook, including the SHA from the REST response.
+        env = {"GITHUB_WORKSPACE": str(self.root), "MERGE_SHA": "b" * 40}
+        path = "statements/mo-52.lean"
+        sha = "0" * 39 + "1"
+        stamp = self.publication_clock(days_later=0)
+        (self.bin / "flock").unlink()  # use the real publication lock
+        _, calls, _ = self.run_verdict("mo-52", "accepted", "ok", path=path, extra_env=env)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+        records = self.root / "publications.tsv"
+        self.assertEqual(records.read_text(), f"{stamp}\t{sha}\t{path}\n")
+        self.on_main(path)
+        _, calls, _ = self.run_verdict("mo-52", "accepted", "ok", created="2026-12-08T08:18:08Z",
+                                       merged_at="2026-12-08T08:55:37Z", committed="2026-12-08T08:14:08Z",
+                                       merge_sha=sha, extra_env=env)
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+        self.assertEqual(records.read_text().splitlines(), [f"{stamp}\t{sha}\t{path}"])
+
+    def test_unconfirmed_rest_response_cannot_record_a_sha(self):
+        (self.bin / "gh").write_text(GH.replace('"merged": true', '"merged": false'))
+        (self.bin / "flock").write_text("#!/bin/sh\nexit 0\n")
+        _, calls, _ = self.run_verdict("mo-54", "accepted", "ok", path="statements/mo-54.lean",
+                                       extra_env={"GITHUB_WORKSPACE": str(self.root)})
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+        self.assertFalse((self.root / "publications.tsv").exists())
+
+    @unittest.skipUnless(shutil.which("flock"), "requires native flock")
+    def test_graphql_success_without_sha_cannot_record_inherited_sha(self):
+        (self.bin / "flock").unlink()
+        (self.source / "tools").mkdir()
+        (self.source / "tools/merger_spacing.sh").write_text('writer_api_merge() { echo "$*" >> "$GH_LOG"; }\n')
+        self.git("add", "tools/merger_spacing.sh")
+        self.git("commit", "-qm", "mock deferred GraphQL merge")
+        (self.root / ".graphql-merge").mkdir()
+        (self.root / ".graphql-merge/7").touch()
+        env = {"GITHUB_WORKSPACE": str(self.root), "MERGE_SHA": "b" * 40,
+               "OMA_WRITER_SPACING": "1", "OMA_ORDER_ROW": str(self.root / "7")}
+        _, calls, _ = self.run_verdict("mo-53", "accepted", "ok", path="statements/mo-53.lean", extra_env=env)
+        self.assertIn("pr merge 7", calls)
+        self.assertFalse((self.root / "publications.tsv").exists())
+
+    def test_confirmed_publications_with_lag_beyond_cap(self):
+        confirmed = self.publication_clock()
+        records = self.root / "publications.tsv"
+        cache = self.root / "cache"
+        env = {"GITHUB_WORKSPACE": str(self.root), "OMA_PREREQ_CACHE": str(cache)}
+        for pr, pid, opened, merged, sha in (
+            (226839, "mo-252077", "08:18:08", "08:55:37", "813f38ed5861db56d15844755e861935902c144e"),
+            (226840, "mo-368471", "08:18:27", "09:19:24", "d3592770ac00098eb963d799edd22c5ffc19218d"),
+        ):
+            with self.subTest(pr=pr):
+                path = f"statements/{pid}.lean"
+                self.on_main(path)
+
+                def replay(verdict="accepted", reason="kernel accepted"):
+                    return self.run_verdict(pid, verdict, reason, created=f"2026-12-08T{opened}Z",
+                                            merged_at=f"2026-12-08T{merged}Z", committed="2026-12-08T08:14:08Z",
+                                            merge_sha=sha, extra_env=env)
+
+                def reads(calls):
+                    return [line for line in calls.splitlines() if line.startswith("api repos/") and " -f " not in line]
+
+                baseline = replay()
+                self.assert_closed(*baseline, path)
+                self.assertEqual(len(reads(baseline[1])), 4)
+                records.write_text(f"{confirmed}\t{sha}\t{path}\n")
+                _, cached, _ = replay()
+                self.assert_open(cached)
+                self.assertIn("api -X PUT repos/example/test/pulls/7/merge", cached)
+                self.assertEqual(reads(cached), reads(baseline[1])[:2])  # PR and live path history only
+                shutil.rmtree(cache)
+                _, cold, _ = replay()
+                self.assert_open(cold)
+                self.assertIn("api -X PUT repos/example/test/pulls/7/merge", cold)
+                self.assertEqual(reads(cold), reads(baseline[1]))
+                self.assertLessEqual(cold.count("api "), baseline[1].count("api "))
+                # Removing the timing penalty must not turn a failed check into an acceptance.
+                reason = MISSING_STATEMENT.format(id=pid)
+                _, failed, saved_reason = replay("rejected", reason)
+                self.assert_open(failed)
+                self.assertNotIn("pulls/7/merge", failed)
+                self.assertEqual(saved_reason, reason + "\n")
+                # Legacy cache rows have no authenticated merge identity for the override.
+                entry, = cache.iterdir()
+                entry.write_text(entry.read_text().replace("at3 ", "at2 ").replace(" " + sha, ""))
+                legacy = replay()
+                self.assert_closed(*legacy, path)
+                self.assertEqual(reads(legacy[1]), reads(cached))
+                self.assertLessEqual(cached.count("api "), legacy[1].count("api "))
+
+    def test_reduction_confirmation_boundaries(self):
+        now = self.publication_clock() + 5 * 86400
+        path = "reductions/Y.y.R2.lean"
+        self.on_main(path)
+        records = self.root / "publications.tsv"
+        opened = now - 5 * 86400 + 168
+        def row(t):
+            return f"{t}\t{'c' * 40}\t{path}\n"
+
+        for evidence, valid in ((row(opened).rstrip(), False), (row(opened + 1), False),
+                                (row(now - 604800), False), (row(now - 604799), True),
+                                (row(opened + 1) + row(opened), True)):
+            with self.subTest(evidence=evidence):
+                records.write_text(evidence)
+                result = self.run_verdict("Y.y.R2.H1", "accepted", "ok", created="2026-12-08T08:18:08Z",
+                                          merged_at="2026-12-08T09:00:00Z",
+                                          extra_env={"GITHUB_WORKSPACE": str(self.root)})
+                if valid:
+                    self.assert_open(result[1])
+                else:
+                    self.assert_closed(*result, path)
+
+    def test_invalid_confirmation_does_not_override_early_filing(self):
+        confirmed = self.publication_clock()
+        path = "statements/mo-51.lean"
+        self.on_main(path)
+        sha = "c" * 40
+        records = self.root / "publications.tsv"
+        for stamp, oid, file in ((confirmed + 600, sha, path), (confirmed - 3 * 86400, sha, path),
+                                 ("invalid", sha, path), (confirmed, "d" * 40, path), (confirmed, sha, path + "x")):
+            with self.subTest(stamp=stamp, oid=oid, file=file):
+                records.write_text(f"{stamp}\t{oid}\t{file}\n")
+                self.assert_closed(*self.run_verdict("mo-51", "accepted", "kernel accepted",
+                                   created="2026-12-08T08:18:08Z", merged_at="2026-12-08T09:00:00Z",
+                                   extra_env={"GITHUB_WORKSPACE": str(self.root)}), path)
+
     def test_within_grace_not_filed_early(self):
         self.on_main("statements/mo-43.lean")
         out, calls, reason = self.run_verdict("mo-43", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
@@ -477,7 +618,7 @@ class FiledEarlyTest(unittest.TestCase):
         self.on_main(path)
         self.run_verdict("mo-47", "accepted", "kernel accepted", created="2026-11-30T08:00:00Z", extra_env=env)
         entry, = (runner_temp / "oma-prereq-merged").glob("*")
-        self.assertTrue(entry.read_text().rstrip().endswith("\tat2 2026-11-30T07:30:00Z"))
+        self.assertTrue(entry.read_text().rstrip().endswith("\tat3 2026-11-30T07:30:00Z " + "c" * 40))
         # a line written before the fix (merged_at alone, "at"): read again from the API, not trusted
         entry.write_text("example/test\t" + path + "\t" + "a" * 40 + "\tat 2026-11-30T09:00:00Z\n")
         out, calls, reason = self.run_verdict("mo-47", "accepted", "kernel accepted", created="2026-11-30T08:00:00Z",

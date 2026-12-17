@@ -208,6 +208,24 @@ rank_merger_queue() {
     # should hear at once; accepted runs stay oldest pull request first
     P=1; [ "$CONC" = success ] || [ -n "${MODE:-}" ] || P=0
     [[ $PRIO == *" $N "* ]] && P=0
+    # Temporary priority for an exact, successful check only. Expires 18 Dec 2026 UTC.
+    # A new revision, run, attempt or route stays in the ordinary queue.
+    if [[ $CONC == success && -z ${MODE:-} && $TITLE == "check-proof #$N" &&
+          $URL == "https://github.com/lefttosolve2/open-math-agents/actions/runs/$ID" &&
+          ${NOW:-} =~ ^[1-9][0-9]{9}$ && $NOW < 1797552000 ]]; then
+      case "$N:$SHA:$ID:$ATT" in
+        302915:5f71feb8ba61c16068cb14f8c6256218a8633715:49819640457:1) P=0 ;;
+        302922:4d46dfccf234bb06f69af793e303416244ccecda:49819857790:1) P=0 ;;
+        303023:c1a16285fa340fd36479c70856d8f8cf6a37707f:49834996849:1) P=0 ;;
+        303063:960cc9e0718aa237b81c3c369632f60d68f4c75a:49839989244:1) P=0 ;;
+        303089:95ae51a4659d6d627873163808789790b054dfeb:49841188179:1) P=0 ;;
+        303091:0244973713a7bb8379bd9f059e3c2c16f7a234c9:49840945737:1) P=0 ;;
+        303156:51aba19ebbd4445c5a2ba9f2c9eae7fbf0acdaa5:49847713214:1) P=0 ;;
+        303167:a5e6e6dd3037deaa62d93e214f58187123699d34:49849358869:1) P=0 ;;
+        303172:2dc8f920f7a5befd07f6104894a3dbb249010999:49849696331:1) P=0 ;;
+        303192:8899964deaaee06da254954edcbfee12bf26241d:49853339691:1) P=0 ;;
+      esac
+    fi
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$P" "$N" "$ID" "$SHA" "$ATT" "$URL" "$UPD" "$CONC" "$TITLE" "${MODE:-}" >> next.tsv || return 1
   done < all.tsv
 }
