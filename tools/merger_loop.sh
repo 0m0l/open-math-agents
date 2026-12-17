@@ -477,7 +477,7 @@ for line in sys.stdin.buffer:
     python3 -I "$ROOT/base/tools/merger_turn.py" release-notices "$ROOT" "$D" && echo "merger: state saved ($(wc -l < "$D/queue.tsv") queued)"
   LAST_STATE=$(date -u +%s)
 }
-state_load() {  # a new merger (not a restart in place): what the previous one left, if it is less than 12 hours old
+state_load() {  # a cold runner restores decisions even when transient work has expired
   local G="git -C $ROOT/base" S
   local rc ref files F D N delay=5
   while ! timeout 60 $G fetch -q --depth 1 origin refs/heads/merger-state; do
@@ -491,7 +491,9 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   done
   ref=$($G rev-parse --verify 'FETCH_HEAD^{commit}') && S=$($G show "$ref:saved") || return 1
   [[ $S =~ ^[1-9][0-9]{0,9}$ ]] || return 1
-  [ $(( $(date -u +%s) - S )) -lt 43200 ] || { echo "merger: saved state too old, ignored"; return 0; }
+  # Expire queue work, never the exact decisions behind published feedback.
+  local expired=0
+  (( $(date -u +%s) - S < 43200 )) || expired=1
   D=$(mktemp -d "$ROOT/state-load.XXXXXXXX") || return 1
   files=$($G ls-tree --name-only "$ref") || return 1
   for F in queue.tsv publications.tsv notices.jsonl done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv writer-decisions.log flaghold.tsv; do
@@ -499,6 +501,13 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
     elif [[ $F == queue.tsv || $F == done.list ]]; then return 1
     else : > "$D/$F" || return 1; fi   # older checkpoints predate some of the retry files
   done
+  if (( expired )); then
+    LC_ALL=C awk '/^(pr|redo)\.[1-9][0-9]*\.[0-9a-f]{40}(\.r[0-9]+)?$/' "$D/done.list" > "$D/terminal" &&
+      mv "$D/terminal" "$D/done.list" || return 1
+    for F in queue.tsv publications.tsv remerge.tsv credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv writer-decisions.log flaghold.tsv; do
+      : > "$D/$F" || return 1
+    done
+  fi
   if [[ -s "$D/writer-turns.tsv" ]]; then
     python3 -I "$ROOT/base/tools/merger_turn.py" restore-writer "$D/writer-turns.tsv" "$ROOT/writer-turns" || return 1
   fi
@@ -541,7 +550,27 @@ deliver_notice() {
   local row=$1 pr=$2 head=$3 body action current url
   body=$(jq -er .body <<< "$row") && action=$(jq -er .action <<< "$row") || return 1
   if ! jq -e '.posted' <<< "$row" >/dev/null; then
-    gh api "repos/$REPO/issues/$pr/comments" -f body="$body" >/dev/null || [[ $action == filed ]] || return 1
+    # The server may have stored a POST whose response never arrived. Only
+    # a matching bot comment counts. A partial read cannot authorize a retry.
+    local pages found=false
+    if [[ -e "$ROOT/sending.$pr.$head" ]] || jq -e '.recovered or .attempts' <<< "$row" >/dev/null; then
+      pages=$(gh api --paginate --slurp "repos/$REPO/issues/$pr/comments?per_page=100") || return 75
+      found=$(jq -er --arg body "$body" --arg app "${OMA_APP_ID:-}" '
+        select(type=="array" and length>0 and all(.[]; type=="array" and all(.[]; (.body|type)=="string" and (.user.id|type)=="number"))) |
+        any(.[][]; .body==$body and (.user.id==41898282 or
+          ($app!="" and (.performed_via_github_app.id|tostring)==$app))) | tostring' <<< "$pages") || return 75
+    fi
+    if [[ $found != true ]]; then
+      # Delivery may trail the checkpoint by many minutes. Only the paced
+      # comment lane pays for this last read, never the review slots.
+      if jq -e '.reason and .action != "filed"' <<< "$row" >/dev/null; then
+        current=$(gh api "repos/$REPO/pulls/$pr") || return 75
+        jq -e '.state=="closed" or (.state=="open" and (.head.sha|test("^[0-9a-f]{40}$")))' <<< "$current" >/dev/null || return 75
+        jq -e --arg head "$head" '.state=="open" and .merged!=true and .head.sha==$head' <<< "$current" >/dev/null || return 0
+      fi
+      : > "$ROOT/sending.$pr.$head" || return 1
+      gh api "repos/$REPO/issues/$pr/comments" -f body="$body" >/dev/null || [[ $action == filed ]] || return 1
+    fi
     posted=true
   fi
   # The filed-early decision follows the PR. Ordinary opt-in closes must
@@ -571,7 +600,13 @@ deliver_notices() {
     start=$SECONDS
     posted=$(jq -r '.posted // false' <<< "$row")
     : > "$ROOT/notice.next" || return 1
-    if ! deliver_notice "$row" "${key%.*}" "${key#*.}"; then
+    if deliver_notice "$row" "${key%.*}" "${key#*.}"; then
+      :
+    elif [[ $? == 75 ]]; then
+      # An unavailable reconciliation read is not a failed write.
+      sleep "${OMA_COMMENT_EVERY:-8}"
+      continue
+    else
       attempts=$(jq '(.attempts // 0) + 1' <<< "$row")
       if (( attempts < 3 )); then
         jq -c --argjson n "$attempts" --argjson sent "$posted" '.attempts=$n | .posted=$sent' <<< "$row" > "$ROOT/notice.next" || return 1
@@ -580,6 +615,7 @@ deliver_notices() {
       fi
     fi
     [[ -s $receipt && $(< "$receipt") == "$row" ]] && mv "$ROOT/notice.next" "$receipt"
+    [[ -s $receipt ]] || rm -f "$ROOT/sending.$key"
     delay=$(( ${OMA_COMMENT_EVERY:-8} - (SECONDS - start) ))
     if (( delay > 0 )); then sleep "$delay"; fi
   done < "$ROOT/feedback.jsonl"

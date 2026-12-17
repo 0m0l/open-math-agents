@@ -3,6 +3,7 @@ import fcntl
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -198,11 +199,38 @@ def restore_writer_turns(source, directory):
     list(saved_writer_turns(directory))
 
 
+def current_heads(numbers):
+    """One bounded batch read per 50 refusals, outside the review and checkpoint locks."""
+    result = {}
+    deadline = time.monotonic() + 6
+    for start in range(0, len(numbers), 50):
+        batch = numbers[start:start + 50]
+        remaining = deadline - time.monotonic()
+        if remaining < .25:
+            break
+        fields = ' '.join(f'p{n}:pullRequest(number:{int(n)}){{state headRefOid}}' for n in batch)
+        query = 'query($o:String!,$r:String!){repository(owner:$o,name:$r){' + fields + '}}'
+        try:
+            owner, repo = os.environ['REPO'].split('/')
+            reply = subprocess.run(['bash', '-c', 'gh "$@"', '_', 'api', 'graphql', '-f', 'query=' + query,
+                                    '-f', 'o=' + owner, '-f', 'r=' + repo],
+                                   capture_output=True, timeout=remaining, check=True)
+            data = json.loads(reply.stdout)['data']['repository']
+            for n in batch:
+                pr = data.get('p' + n)
+                if pr and pr['state'] in ('OPEN', 'MERGED', 'CLOSED') and re.fullmatch('[a-f0-9]{40}', pr['headRefOid']):
+                    result[n] = pr['headRefOid'] if pr['state'] == 'OPEN' else None
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
+            break  # Keep unresolved notices in the checkpoint for the next pass.
+    return result
+
+
 def save_notices(root, snapshot):
     """Only publish decisions whose receipt made this snapshot, even during a concurrent finish."""
     done = (snapshot / 'done.list').read_text().splitlines()
     rejected = set((snapshot / 'rejected.txt').read_text().splitlines())
     with (snapshot / 'notices.jsonl').open('wb') as out, (snapshot / 'rejected.txt').open('a') as refusals:
+        notices = []
         for name in done:
             if not name.startswith('pr.'):
                 continue
@@ -218,6 +246,17 @@ def save_notices(root, snapshot):
             item = json.loads(data)
             if name != f"pr.{item['pr']}.{item['head']}":
                 raise ValueError('wrong verdict receipt')
+            notices.append((item, data))
+        heads = current_heads(sorted({item['pr'] for item, _ in notices if item.get('reason')}))
+        for item, data in notices:
+            if item.get('reason'):
+                # Preserve the exact bytes for the dispatcher's compare before acknowledgement.
+                if item['pr'] not in heads:
+                    out.write(json.dumps({'defer': data.decode()}).encode() + b'\n')
+                    continue
+                if heads[item['pr']] != item['head']:
+                    out.write(json.dumps({'retire': data.decode()}).encode() + b'\n')
+                    continue
             if item.get('reason') and item['pr'] not in rejected:
                 refusals.write(item['pr'] + '\n')
                 rejected.add(item['pr'])
@@ -231,11 +270,26 @@ def release_notices(root, snapshot, restore):
     with feedback.open('wb') as queue, (root / 'reasons.jsonl').open('a') as reasons:
         for data in (snapshot / 'notices.jsonl').read_bytes().splitlines(keepends=True):
             item = json.loads(data)
+            deferred, retired = 'defer' in item, 'retire' in item
+            if deferred or retired:
+                data = item['defer' if deferred else 'retire'].encode()
+                item = json.loads(data)
             key = f"pr.{item['pr']}.{item['head']}"
             if not re.fullmatch(r'pr\.[1-9][0-9]*\.[0-9a-f]{40}', key):
                 raise ValueError('invalid verdict receipt')
             receipt = root / 'done' / key
             if not receipt.exists() or (not restore and receipt.read_bytes() != data):
+                continue
+            if retired:
+                if not restore:
+                    site_only.append(receipt)
+                continue
+            if restore and item.get('body'):
+                item['recovered'] = True
+                data = json.dumps(item, separators=(',', ':'), ensure_ascii=False).encode() + b'\n'
+            if deferred:
+                if restore:
+                    receipt.write_bytes(data)
                 continue
             if item.get('reason'):
                 reasons.write(json.dumps(dict(pr=int(item['pr']), head=item['head'], reason=item['reason'])) + '\n')
