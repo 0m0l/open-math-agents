@@ -106,6 +106,21 @@ def publish_exact(open_path, meta_path):
             yield b"\t".join((pr, head, merge, path)) + b"\n"
 
 
+def batch_deferrals(census):
+    """Allow one batch-pr loop plus scheduling margin, never renewed by a push or reopen."""
+    now = time.time()
+    try:
+        lines = (Path(census) / "batch-defer.tsv").read_bytes().splitlines()
+    except OSError:
+        return set()
+    deferred = set()
+    for line in lines:
+        match = re.fullmatch(rb"([1-9][0-9]*)\t([0-9a-f]{40})\t([0-9]{10})", line)
+        if match and 0 <= now - int(match[3]) < 6 * 3600:
+            deferred.add((match[1].decode(), match[2].decode()))
+    return deferred
+
+
 def early_candidates(seed, live, catalog, limit, shards):
     """Pick standalone shard-zero proofs. The worker re-derives every live diff."""
     standalone = {
@@ -130,7 +145,7 @@ def early_candidates(seed, live, catalog, limit, shards):
             if files.setdefault(head, file) != file:
                 files[head] = None
 
-    excluded = set()
+    excluded = {(p.encode(), h.encode()) for p, h in batch_deferrals(seed / "census")}
     for filename in ("census/done.tsv", "shard/done.tsv", "census/rej.tsv",
                      "census/rej-partial.tsv", "census/reviewed.tsv", "census/recheck.tsv"):
         path = seed / filename

@@ -56,6 +56,11 @@ sandbox() {
   printf '%s\n' '{"ok":true,"verdict":"accepted","file":"proofs/shared.lean","reason":"kernel accepted"}' > "$1/verdict.json"
   echo 'wall=1.00 cpu=0.90 maxrss_mb=12 lint=0.10 lintread=0.00 total=0.80' > "$1/times"
 }
+# A previous census can save speculative work, but only for the exact revision.
+printf '11\t%s\t%s\n' "$(head 11)" "$(date +%s)" > "$seed/census/batch-defer.tsv"
+early_check "$seed" "$BATCH_EARLY_RESULTS" > "$T/batch.log"
+[[ ! -e "$BATCH_EARLY_RESULTS/11.json" ]]
+rm "$seed/census/batch-defer.tsv"
 early_check "$seed" "$BATCH_EARLY_RESULTS" > "$T/early.log"; cat "$T/early.log"
 [[ $(ls "$BATCH_EARLY_RESULTS") == 11.json && ! -s "$BC/verdicts.jsonl" && ! -s "$BC/done.tsv" ]]
 # each check it compiles logs its times line (tools/batch_check.sh check_times) after its start
