@@ -9,7 +9,8 @@
 # shared heads too old, failing their checks, or too many to read again: listed (and shared again when old);
 # BATCH_HEADS_SHARE=0: listed, nothing read or shared; the tags
 # shared_open_batches has just read (SOB_REFS) used without another read; the batches updated since a shared list
-# written by _sob_reconcile; old heads tags pruned, the newest kept. A blocker whose head came from the tag
+# written by _sob_reconcile; the batches updated since the shared heads searched at each map (required: the search
+# failing, listed here); old heads tags pruned, the newest kept. A blocker whose head came from the tag
 # (open_blocker_first): read again by name before it turns a file away (one that has the file still: turned away, as
 # before; one force-pushed without it since: not; a later one that has it: that one), at most BATCH_HEADS_RECHECK_MAX
 # fetches a map, then one listing; unreadable: "cannot tell" (tried again later). Off by default (BATCH_HEADS_SHARE
@@ -39,12 +40,19 @@ chmod +x "$T/bin/git"; export PATH="$T/bin:$PATH"
 full() { [[ -f $T/full ]] && wc -l < "$T/full" || echo 0; }
 tagls() { [[ -f $T/tagls ]] && wc -l < "$T/tagls" || echo 0; }
 byname() { [[ -f $T/byname ]] && wc -l < "$T/byname" || echo 0; }
-# gh: the search of updated batches (_sob_reconcile), from $T/updated.json
+# gh: the search of updated batches (_sob_reconcile, _open_heads_updated), from $T/updated.json (none updated unless a
+# case says so); each search's query in $T/gh.args; $T/ghfail: the search fails
 cat > "$T/bin/gh" <<SH
 #!/usr/bin/env bash
+printf '%s\n' "\$*" >> "$T/gh.args"
+[[ ! -e "$T/ghfail" ]] || exit 1
 jq -r "\${!#}" "$T/updated.json"
 SH
 chmod +x "$T/bin/gh"
+noupd() { echo '{"total_count": 0, "incomplete_results": false, "items": []}' > "$T/updated.json"; }
+upd205() { jq -n '{total_count: 1, incomplete_results: false, items: [{number: 205, title: "[batch] x", user: {login: "bob"},
+  created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-07T00:00:01Z", body: ""}]}' > "$T/updated.json"; }
+noupd
 source "$here/tools/batch_lib.sh"
 _sob_clock_ok() { [[ ! -f $T/clockbad ]]; }
 now() { date +%s; }
@@ -92,8 +100,9 @@ grep -q "the heads shared at .*0 read again by name" "$T/m2.log" || fail "2: log
 git -C "$T/ws2" for-each-ref 'refs/oma/' | grep -q . && fail "2: a temporary ref left behind"
 [[ -e $T/m2.heads.all.shared || -e $T/m2.heads.all.again ]] && fail "2: temporary files left"
 
-# 3. #205 pushed again (proofs/d.lean added): unseen while not known as updated (the shared head, at most
-# BATCH_HEADS_SHARE_SECONDS old); with <queue>.updated listing it (the batches updated since the list), read again by name
+# 3. #205 pushed again (proofs/d.lean added): unseen while not known as updated (not yet found by the search: the shared
+# head, at most BATCH_HEADS_SHARE_SECONDS old); with <queue>.updated listing it (the batches updated since the list), read
+# again by name; 3b: found by the search of the batches updated since the shared heads (no <queue>.updated): read again
 ( cd "$T/src"; git checkout -q p205; echo y > proofs/d.lean; git add -A; git commit -qm more; git checkout -q main )
 git -C "$T/origin.git" fetch -q "$T/src" "+p205:refs/pull/205/head"
 map "$T/ws2" "$T/m3a" || fail "3a: map failed"
@@ -106,6 +115,15 @@ grep -q "1 read again by name" "$T/m3.log" || fail "3: log: $(cat "$T/m3.log")"
 [[ $(awk -F'\t' '$2 == "refs/pull/205/head" { print $1 }' "$T/m3.heads") == $(git -C "$T/origin.git" rev-parse refs/pull/205/head) ]] ||
   fail "3: #205's head is not the one on origin"
 rm -f "$T/q.updated"
+# 3b. no <queue>.updated (a list listed here, or one whose reconcile failed): the search since the shared heads finds #205
+rm -f "$T/gh.args"; upd205
+map "$T/ws2" "$T/m3b" || fail "3b: map failed: $(cat "$T/m3b.log")"
+[[ $(full) == 1 ]] || fail "3b: listed ($(full))"
+[[ $(files "$T/m3b") == "proofs/a.lean	101 proofs/b.lean	205 proofs/d.lean	205 " ]] || fail "3b: map: $(files "$T/m3b")"
+grep -q "1 read again by name" "$T/m3b.log" || fail "3b: log: $(cat "$T/m3b.log")"
+[[ $(grep -c 'search/issues' "$T/gh.args" 2>/dev/null) == 1 ]] || fail "3b: $(grep -c 'search/issues' "$T/gh.args" 2>/dev/null) searches, want 1"
+grep -q "updated:>=$(date -u -d "@$(( at1 - 120 ))" +%Y-%m-%dT%H:%M:%SZ)" "$T/gh.args" || fail "3b: not searched from the heads' time: $(cat "$T/gh.args")"
+noupd
 
 # 4. a batch new since (#300, not in the shared heads): its head read by name, no full listing
 printf '101 alice 2026-12-01T00:00:00Z\n205 bob 2026-12-02T00:00:00Z\n300 carol 2026-12-03T00:00:00Z\n' > "$T/q4"
@@ -175,6 +193,7 @@ jq -n '{total_count: 1, incomplete_results: false, items: [{number: 205, title: 
 cp "$T/q" "$T/q12"; printf '101\tproofs/a.lean\n' > "$T/q12.paths"
 WS=$T/ws2 _sob_reconcile "$T/q12" "$(now)" 2>/dev/null || fail "12: reconcile failed"
 [[ $(cat "$T/q12.updated" 2>/dev/null) == 205 ]] || fail "12: updated: $(cat "$T/q12.updated" 2>/dev/null)"
+noupd
 
 # 13. pruning (the lister, _sob_prune): heads tags over BATCH_LIST_SHARE_KEEP old deleted, the newest kept
 a13=$(( $(now) - 15000 )); clear_tags; put_heads "$(( a13 - 5000 ))"; put_heads "$a13"
@@ -254,6 +273,20 @@ for v in unset true; do
   b0=$(byname); r=$(WS=$T/ws2 open_blocker_first "$T/m15" proofs/b.lean 205 2>/dev/null); rc=$?
   [[ $rc == 0 && $r == 205 && $(byname) == "$b0" ]] || fail "15 ($v): rc $rc '$r'"
 done
+
+# 16. the search of the batches updated since the shared heads fails (or cannot run: no gh): the young shared heads are
+# not taken, listed here (one full listing), the map whole; not shared again (young heads seen)
+clear_tags; put_heads "$(now)"; touch "$T/ghfail"; f0=$(full)
+map "$T/ws2" "$T/m16" || fail "16: map failed: $(cat "$T/m16.log")"; rm -f "$T/ghfail"
+[[ $(full) == $(( f0 + 1 )) ]] || fail "16: $(( $(full) - f0 )) full listings, want 1"
+grep -q "could not be searched: listed here" "$T/m16.log" || fail "16: log: $(cat "$T/m16.log")"
+[[ -e $T/m16.tagged ]] && fail "16: heads from the tag"
+grep -q $'^proofs/x.lean\t205\t' "$T/m16" || fail "16: map: $(files "$T/m16")"
+[[ $(tags | wc -l) == 1 ]] || fail "16: shared again: $(tags | tr '\n' ' ')"
+f0=$(full); REPO="" map "$T/ws2" "$T/m16b" || fail "16b: map failed"
+[[ $(full) == $(( f0 + 1 )) ]] && grep -q "could not be searched" "$T/m16b.log" || fail "16b: no REPO: $(cat "$T/m16b.log")"
+f0=$(full); noupd; map "$T/ws2" "$T/m16c" || fail "16c: map failed"
+[[ $(full) == "$f0" ]] && grep -q "0 read again by name" "$T/m16c.log" || fail "16c: the search back: $(cat "$T/m16c.log")"
 
 if (( FAILS )); then echo "$FAILS failures"; exit 1; fi
 echo "ok: shared open-batch heads"

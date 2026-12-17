@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # tools/batch_lib.sh dead_batches: the open batches the last map found cannot land (<kept>/.nohead, written by
 # build_open_paths), as the JSON array a site claim sends (dead); [] when off, missing, damaged, stale, dated ahead or
-# too long; and prune_open_map keeps that file. Run: bash tests/test_dead_batches.sh
+# too long; and prune_open_map keeps that file; order_live / order_put_back set them aside from a pass's order and put
+# them back. Run: bash tests/test_dead_batches.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d); trap 'rm -rf "$fx"' EXIT
@@ -40,5 +41,16 @@ BATCH_MAP_KEEP=$fx/keep prune_open_map > /dev/null
   fail "prune_open_map: $(ls -A "$fx/keep" | tr '\n' ' ')"
 rm -f "$fx/keep/.nohead"; ln -s /etc/hostname "$fx/keep/.nohead"; BATCH_MAP_KEEP=$fx/keep prune_open_map > /dev/null
 [[ ! -e $fx/keep/.nohead && ! -L $fx/keep/.nohead ]] || fail "prune_open_map: a linked .nohead kept"
+# order_live / order_put_back (tools/batch_pr.sh: the dead batches set aside from a pass's order, the others reordered,
+# the dead ones put back in their places)
+printf '9 a 1\n4 b 2\n7 c 3\n4 b 2\n12 d 4\n' > "$fx/order"; printf '7\n12\n' > "$fx/nohead"
+[[ $(order_live "$fx/order" "$fx/nohead" | tr '\n' ' ') == "9 a 1 4 b 2 4 b 2 " ]] || fail "order_live: $(order_live "$fx/order" "$fx/nohead")"
+printf '4 b 2\n9 a 1\n4 b 2\n' > "$fx/live"
+got=$(order_put_back "$fx/order" "$fx/nohead" "$fx/live") || fail "order_put_back failed"
+[[ $(tr '\n' ' ' <<< "$got") == "4 b 2 9 a 1 7 c 3 4 b 2 12 d 4 " ]] || fail "order_put_back: $got"
+printf '4 b 2\n9 a 1\n' > "$fx/short"; order_put_back "$fx/order" "$fx/nohead" "$fx/short" > /dev/null && fail "order_put_back: a row short"
+printf '4 b 2\n9 a 1\n4 b 2\n1 z 9\n' > "$fx/long"; order_put_back "$fx/order" "$fx/nohead" "$fx/long" > /dev/null && fail "order_put_back: a row more"
+: > "$fx/none"; [[ $(order_live "$fx/order" "$fx/none") == "$(cat "$fx/order")" ]] || fail "order_live: no dead batch"
+cp "$fx/order" "$fx/same"; got=$(order_put_back "$fx/order" "$fx/none" "$fx/same") && [[ $got == "$(cat "$fx/order")" ]] || fail "order_put_back: no dead batch"
 if (( FAILS )); then echo "dead batches: $FAILS FAILED"; exit 1; fi
 echo "dead batches: ok"
