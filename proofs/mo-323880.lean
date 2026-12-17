@@ -1,9 +1,4 @@
 import OMAStatements.S_mo_323880
-import Mathlib
-
-open OMA.S_mo_323880
-
-
 theorem OMA.solution : type_of% @OMA.S_mo_323880.main := by
   intro u p q f rho E hb h0 hq hf
   have hu0 : u 0 = p := funext h0
