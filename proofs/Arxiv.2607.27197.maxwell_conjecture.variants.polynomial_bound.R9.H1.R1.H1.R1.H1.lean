@@ -10,29 +10,6 @@ abbrev E := EuclideanSpace ℝ (Fin 3)
 noncomputable def coulomb (v : E) : E := (‖v‖ ^ 3)⁻¹ • v
 noncomputable def undo (w : E) : E := (Real.sqrt ‖w‖ ^ 3)⁻¹ • w
 
-lemma norm_coulomb (v : E) : ‖coulomb v‖ = (‖v‖⁻¹)^2 := by
-  by_cases h : v = 0
-  · simp [h, coulomb]
-  rw [coulomb, norm_smul, Real.norm_of_nonneg (by positivity)]
-  field_simp [norm_ne_zero_iff.mpr h]
-
-lemma undo_coulomb (v : E) : undo (coulomb v) = v := by
-  by_cases h : v = 0
-  · simp [h, coulomb, undo]
-  rw [undo, norm_coulomb, Real.sqrt_sq (by positivity), coulomb, smul_smul]
-  simp [norm_ne_zero_iff.mpr h]
-
-lemma coulomb_undo (v : E) : coulomb (undo v) = v := by
-  by_cases h : v = 0
-  · simp [h, coulomb, undo]
-  have hs := Real.sqrt_pos.mpr (norm_pos_iff.mpr h)
-  have hn : ‖undo v‖ = (Real.sqrt ‖v‖)⁻¹ := by
-    rw [undo, norm_smul, Real.norm_of_nonneg (by positivity)]
-    field_simp
-    nlinarith [Real.sq_sqrt (norm_nonneg v)]
-  rw [coulomb, hn, undo, smul_smul]
-  simp [hs.ne']
-
 lemma coulomb_smooth {v : E} (h : v ≠ 0) : ContDiffAt ℝ 1 coulomb v := by
   have hn : ContDiffAt ℝ 1 (fun z : E => ‖z‖) v := contDiffAt_id.norm ℝ h
   exact ((hn.pow 3).inv (pow_ne_zero 3 (norm_ne_zero_iff.mpr h))).smul contDiffAt_id
@@ -82,37 +59,6 @@ namespace OMA.MaxwellWeakProbe
 open OMA.MaxwellWeakProbe.Aux OMA.MaxwellWeakProbe.Homogeneity
 
 /-- The derivative of the explicit inverse is a left inverse of the kernel derivative. -/
-theorem kernel_derivative_left_inverse {v : E} (hv : v ≠ 0) :
-    (fderiv ℝ undo (coulomb v)).comp (fderiv ℝ coulomb v) = 1 := by
-  have hw : coulomb v ≠ 0 := by
-    intro h
-    have := undo_coulomb v
-    exact hv (by simpa [h, undo] using this.symm)
-  have hd := ((undo_smooth hw).differentiableAt one_ne_zero).hasFDerivAt.comp v
-    ((coulomb_smooth hv).differentiableAt one_ne_zero).hasFDerivAt
-  have he : undo ∘ coulomb = id := funext undo_coulomb
-  rw [he] at hd
-  apply ContinuousLinearMap.ext
-  intro x
-  exact congrArg (fun L : E →L[ℝ] E => L x) (hd.unique (hasFDerivAt_id v))
-
-/-- The same derivative is a two-sided inverse. -/
-theorem kernel_derivative_right_inverse {v : E} (hv : v ≠ 0) :
-    (fderiv ℝ coulomb v).comp (fderiv ℝ undo (coulomb v)) = 1 := by
-  have hw : coulomb v ≠ 0 := by
-    intro h
-    have := undo_coulomb v
-    exact hv (by simpa [h, undo] using this.symm)
-  have hc : HasFDerivAt coulomb (fderiv ℝ coulomb v) (undo (coulomb v)) := by
-    simpa only [undo_coulomb] using ((coulomb_smooth hv).differentiableAt one_ne_zero).hasFDerivAt
-  have hd := hc.comp (coulomb v) ((undo_smooth hw).differentiableAt one_ne_zero).hasFDerivAt
-  have he : coulomb ∘ undo = id := funext coulomb_undo
-  rw [he] at hd
-  apply ContinuousLinearMap.ext
-  intro x
-  exact congrArg (fun L : E →L[ℝ] E => L x) (hd.unique (hasFDerivAt_id (coulomb v)))
-
-/-- A probe of strength δ² at b, viewed at b+δv, has unscaled force K(v). -/
 theorem probe_force (δ : ℝ) (hδ : 0 < δ) (b v : E) :
     (δ^2) • coulomb ((b + δ • v) - b) = coulomb v := by
   rw [add_sub_cancel_left, OMA.MaxwellWeakProbe.Scale.coulomb_positive_smul δ hδ, smul_smul]
@@ -740,29 +686,6 @@ theorem implicit_branch (G : U × V → V) (t₀ : U) (u₀ : V)
 
 /-- If each equation's spatial derivative acts only on its corresponding
 probe variable, invertibility of the individual blocks suffices. -/
-theorem simultaneous_probes {ι : Type*} [Fintype ι]
-    (G : U × (ι → V) → (ι → V)) (t₀ : U) (u₀ : ι → V)
-    (A : ι → V ≃L[ℝ] V)
-    (hs : ContDiffAt ℝ 1 G (t₀, u₀)) (hz : ∀ i, G (t₀, u₀) i = 0)
-    (hblocks : ∀ i, HasFDerivAt (fun u => G (t₀, u) i)
-      ((A i : V →L[ℝ] V).comp (ContinuousLinearMap.proj i)) u₀) :
-    ∃ u : U → (ι → V), u t₀ = u₀ ∧ ContDiffAt ℝ 1 u t₀ ∧
-      ∀ᶠ t in 𝓝 t₀, (∀ i, G (t, u t) i = 0) ∧
-        (fderiv ℝ (fun v => G (t, v)) (u t)).IsInvertible := by
-  let L := ContinuousLinearEquiv.piCongrRight A
-  have hL : HasFDerivAt (fun u => G (t₀, u)) (L : (ι → V) →L[ℝ] (ι → V)) u₀ := by
-    apply hasFDerivAt_pi''
-    intro i
-    exact hblocks i
-  have hInv : (fderiv ℝ (fun u => G (t₀, u)) u₀).IsInvertible := ⟨L, hL.fderiv.symm⟩
-  obtain ⟨u, hu₀, hu, heq⟩ := implicit_branch G t₀ u₀ hs (funext hz) hInv
-  refine ⟨u, hu₀, hu, heq.mono ?_⟩
-  intro t ht
-  exact ⟨fun i => congrFun ht.1 i, ht.2⟩
-
-/-- Finitely many simple zeros continue under the same parameter. Their
-continuations stay distinct and avoid any finite set of continuously moving
-sites that they originally avoided. -/
 theorem persistent_sample {ι κ : Type*} [Fintype ι] [Fintype κ]
     (G : U × V → V) (t₀ : U) (x₀ : ι → V) (a : U → κ → V)
     (hinit : Function.Injective x₀) (hsite : ∀ j, ContinuousAt (fun t => a t j) t₀)
@@ -939,46 +862,6 @@ theorem mem_equilibria_iff_force {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E)
     x ∈ equilibria q a ↔ (∀ j, x ≠ a j) ∧ (∑ j, q j • coulomb (x - a j)) = 0 :=
   mem_eq q a x
 
-private lemma force_scale {n : ℕ} (r : ℝ) (q : Fin n → ℝ) (a : Fin n → E) (x : E) :
-    force (fun j => r * q j) a x = r • force q a x := by
-  simp only [force, Finset.smul_sum, mul_smul]
-
-private lemma equilibria_scale {n : ℕ} (r : ℝ) (hr : r ≠ 0) (q : Fin n → ℝ) (a : Fin n → E) :
-    equilibria (fun j => r * q j) a = equilibria q a := by
-  ext x
-  rw [mem_eq, mem_eq, force_scale]
-  simp [hr]
-
-private lemma hessian_scale_iff {n : ℕ} (r : ℝ) (hr : r ≠ 0) (q : Fin n → ℝ)
-    (a : Fin n → E) {x : E} (hx : ∀ j, x ≠ a j) :
-    HasNondegenerateHessianAt (potential (fun j => r * q j) a) x ↔
-      HasNondegenerateHessianAt (potential q a) x := by
-  rw [hessian_iff_inj _ _ hx, hessian_iff_inj _ _ hx]
-  have hfun : force (fun j => r * q j) a = r • force q a :=
-    funext (force_scale r q a)
-  rw [hfun, (((force_smooth q a hx).differentiableAt one_ne_zero).hasFDerivAt.const_smul r).fderiv]
-  constructor
-  · intro h y z he
-    apply h
-    change r • (fderiv ℝ (force q a) x) y = r • (fderiv ℝ (force q a) x) z
-    rw [he]
-  · intro h y z he
-    apply h
-    change r • (fderiv ℝ (force q a) x) y = r • (fderiv ℝ (force q a) x) z at he
-    exact (smul_right_injective E hr) he
-
-/-- Multiplying all charge strengths by the same nonzero scalar preserves
-the catalog Morse equilibrium set. -/
-theorem nondegenerate_scale {n : ℕ} (r : ℝ) (hr : r ≠ 0)
-    (q : Fin n → ℝ) (a : Fin n → E) :
-    nondegenerateEquilibria (fun j => r * q j) a = nondegenerateEquilibria q a := by
-  ext x
-  change (_ ∧ _) ↔ (_ ∧ _)
-  rw [equilibria_scale r hr]
-  exact and_congr_right fun hx => hessian_scale_iff r hr q a ((mem_eq q a x).mp hx).1
-
-/-- A zero of the outward Coulomb field with invertible derivative,
-away from all charge sites, is a catalog Morse equilibrium. -/
 theorem mem_nondegenerate_of_force {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (x : E)
     (haway : ∀ j, x ≠ a j)
     (hz : (∑ j, q j • coulomb (x - a j)) = 0)
@@ -992,133 +875,6 @@ theorem mem_nondegenerate_of_force {n : ℕ} (q : Fin n → ℝ) (a : Fin n → 
 
 /-- A finite sample avoiding the original sites and fixed probe anchors
 continues to distinct physical Morse equilibria under weak probes. -/
-theorem persistent_physical_sample {ι : Type*} [Fintype ι] {n m : ℕ}
-    (q : Fin n → ℝ) (a : Fin n → E) (b : Fin m → E) (v : ℝ → Fin m → E)
-    (hv : ContDiffAt ℝ 1 v 0) (x₀ : ι → E) (hi : Function.Injective x₀)
-    (hx : ∀ i, x₀ i ∈ nondegenerateEquilibria q a)
-    (hb : ∀ i j, x₀ i ≠ b j) :
-    let Q := fun δ : ℝ => Fin.addCases q (fun _ : Fin m => δ ^ 2)
-    let A := fun δ : ℝ => Fin.addCases a (fun j : Fin m => b j + δ • v δ j)
-    ∃ x : ι → ℝ → E, (∀ i, x i 0 = x₀ i ∧ ContDiffAt ℝ 1 (x i) 0) ∧
-      ∀ᶠ δ in 𝓝 (0 : ℝ), Function.Injective (fun i => x i δ) ∧
-        (∀ i j, x i δ ≠ b j) ∧
-        ∀ i, x i δ ∈ nondegenerateEquilibria (Q δ) (A δ) := by
-  classical
-  intro Q A
-  let G : ℝ × E → E := fun z => ∑ j, Q z.1 j • coulomb (z.2 - A z.1 j)
-  have hQ (j : Fin (n + m)) : ContDiffAt ℝ 1 (fun δ => Q δ j) 0 := by
-    refine Fin.addCases ?_ ?_ j
-    · intro i
-      simpa [Q] using (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℝ => q i) 0)
-    · intro i
-      simpa [Q] using (contDiffAt_id.pow 2 :
-        ContDiffAt ℝ 1 (fun δ : ℝ => δ ^ 2) 0)
-  have hA (j : Fin (n + m)) : ContDiffAt ℝ 1 (fun δ => A δ j) 0 := by
-    refine Fin.addCases ?_ ?_ j
-    · intro i
-      simpa [A] using (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℝ => a i) 0)
-    · intro i
-      have hvi : ContDiffAt ℝ 1 (fun δ => v δ i) 0 := (contDiffAt_pi.mp hv) i
-      simpa [A] using (contDiffAt_const (c := b i)).add (contDiffAt_id.smul hvi)
-  have hbase (i : ι) := (mem_eq q a (x₀ i)).mp (hx i).1
-  have haway (i : ι) (j : Fin (n + m)) : x₀ i ≠ A 0 j := by
-    refine Fin.addCases ?_ ?_ j
-    · intro k
-      simpa [A] using (hbase i).1 k
-    · intro k
-      simpa [A] using hb i k
-  have hG (i : ι) : ContDiffAt ℝ 1 G (0, x₀ i) := by
-    unfold G
-    apply ContDiffAt.sum
-    intro j _
-    have haComp : ContDiffAt ℝ 1 (fun z : ℝ × E => A z.1 j) (0, x₀ i) :=
-      ContDiffAt.comp (g := fun δ : ℝ => A δ j) (f := Prod.fst)
-        (0, x₀ i) (hA j) contDiffAt_fst
-    have hqComp : ContDiffAt ℝ 1 (fun z : ℝ × E => Q z.1 j) (0, x₀ i) :=
-      ContDiffAt.comp (g := fun δ : ℝ => Q δ j) (f := Prod.fst)
-        (0, x₀ i) (hQ j) contDiffAt_fst
-    have hsub : ContDiffAt ℝ 1 (fun z : ℝ × E => z.2 - A z.1 j) (0, x₀ i) :=
-      contDiffAt_snd.sub haComp
-    have hk : ContDiffAt ℝ 1 (fun z : ℝ × E => coulomb (z.2 - A z.1 j)) (0, x₀ i) :=
-      ContDiffAt.comp (g := coulomb) (f := fun z : ℝ × E => z.2 - A z.1 j)
-        (0, x₀ i) (coulomb_smooth (sub_ne_zero.mpr (haway i j))) hsub
-    exact hqComp.smul hk
-  have hphysical (δ : ℝ) : (fun y => G (δ, y)) =
-      force (Q δ) (A δ) := rfl
-  have hzero : (fun y => G (0, y)) = force q a := by
-    funext y
-    change (∑ j, Q 0 j • coulomb (y - A 0 j)) = force q a y
-    rw [Fin.sum_univ_add]
-    simp [Q, A, force]
-  have hinv (i : ι) : (fderiv ℝ (fun y => G (0, y)) (x₀ i)).IsInvertible := by
-    rw [hzero]
-    let L := fderiv ℝ (force q a) (x₀ i)
-    have hj : Function.Injective L :=
-      (hessian_iff_inj q a (hbase i).1).mp (hx i).2
-    have hsurj := (LinearMap.injective_iff_surjective (f := L.toLinearMap)).mp hj
-    exact ⟨ContinuousLinearEquiv.ofBijective L (LinearMap.ker_eq_bot.mpr hj)
-      (LinearMap.range_eq_top.mpr hsurj), rfl⟩
-  have hz (i : ι) : G (0, x₀ i) = 0 :=
-    (congrFun hzero (x₀ i)).trans (hbase i).2
-  obtain ⟨x, hinit, hnear⟩ := persistent_sample G 0 x₀ A hi
-    (fun j => (hA j).continuousAt) haway hG hz hinv
-  have hanchors : ∀ᶠ δ in 𝓝 (0 : ℝ), ∀ i j, x i δ ≠ b j := by
-    apply eventually_all.mpr
-    intro i
-    apply eventually_all.mpr
-    intro j
-    have ht : Tendsto (x i) (𝓝 (0 : ℝ)) (𝓝 (x₀ i)) := by
-      rw [← (hinit i).1]
-      exact (hinit i).2.continuousAt
-    exact ht (isOpen_compl_singleton.mem_nhds (hb i j))
-  refine ⟨x, hinit, (hnear.and hanchors).mono ?_⟩
-  rintro δ ⟨⟨hinj, hsafe, hfield⟩, hfixed⟩
-  refine ⟨hinj, hfixed, fun i => mem_nondegenerate_of_force (Q δ) (A δ) (x i δ)
-    (hsafe i) ?_ ?_⟩
-  · exact (congrFun (hphysical δ).symm (x i δ)).trans (hfield i).1
-  · rw [← show (fun y => G (δ, y)) =
-        (fun y => ∑ j, Q δ j • coulomb (y - A δ j)) from hphysical δ]
-    exact (hfield i).2
-
-/-- Distinct planted anchors add their full cardinality to a continued
-finite sample that initially avoids them. -/
-theorem persistent_sample_with_anchors {n m : ℕ}
-    (q : Fin n → ℝ) (a : Fin n → E) (b : Fin m → E) (v : ℝ → Fin m → E)
-    (hv : ContDiffAt ℝ 1 v 0) (T : Finset E)
-    (hT : ∀ x ∈ T, x ∈ nondegenerateEquilibria q a)
-    (hbi : Function.Injective b) (hb : ∀ x ∈ T, ∀ j, x ≠ b j) :
-    let Q := fun δ : ℝ => Fin.addCases q (fun _ : Fin m => δ ^ 2)
-    let A := fun δ : ℝ => Fin.addCases a (fun j : Fin m => b j + δ • v δ j)
-    (∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ j, b j ∈ nondegenerateEquilibria (Q δ) (A δ)) →
-    ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∃ S : Finset E, T.card + m = S.card ∧
-      (∀ y ∈ S, y ∈ nondegenerateEquilibria (Q δ) (A δ)) ∧ ∀ j, b j ∈ S := by
-  classical
-  intro Q A hplanted
-  obtain ⟨x, _, hnear⟩ := persistent_physical_sample q a b v hv
-    (fun i : T => (i : E)) Subtype.val_injective
-    (fun i => hT i i.property) (fun i => hb i i.property)
-  filter_upwards [hnear.filter_mono nhdsWithin_le_nhds, hplanted] with δ hx hp
-  rcases hx with ⟨hi, hd, hm⟩
-  let f : T ⊕ Fin m → E := Sum.elim (fun i => x i δ) b
-  have hf : Function.Injective f := by
-    rintro (i | j) (i' | j') hh
-    · exact congrArg Sum.inl (hi hh)
-    · exact (hd i j' hh).elim
-    · exact (hd i' j hh.symm).elim
-    · exact congrArg Sum.inr (hbi hh)
-  let e : T ⊕ Fin m ↪ E := ⟨f, hf⟩
-  refine ⟨Finset.univ.map e, ?_, ?_, ?_⟩
-  · simp
-  · intro y hy
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hy
-    rcases i with i | j
-    · exact hm i
-    · exact hp j
-  · intro j
-    exact Finset.mem_map.mpr ⟨Sum.inr j, Finset.mem_univ _, rfl⟩
-
-/-- A finite Morse sample persists along a continuously differentiable
-curve of strengths and sites. -/
 theorem persistent_along_curve {n : ℕ} (q : ℝ → Fin n → ℝ) (a : ℝ → Fin n → E)
     (hq : ContDiffAt ℝ 1 q 0) (ha : ContDiffAt ℝ 1 a 0) (T : Finset E)
     (hT : ∀ x ∈ T, x ∈ nondegenerateEquilibria (q 0) (a 0)) :
@@ -1163,16 +919,6 @@ theorem persistent_along_curve {n : ℕ} (q : ℝ → Fin n → ℝ) (a : ℝ �
 
 /-- An analytic curve with an accumulating set of good parameters supplies nearby
 good configurations carrying the entire Morse sample. -/
-theorem frequent_sample_along_analytic_curve {n : ℕ}
-    (q : ℝ → Fin n → ℝ) (a : ℝ → Fin n → E)
-    (hq : AnalyticAt ℝ q 0) (ha : AnalyticAt ℝ a 0) (T : Finset E)
-    (hT : ∀ x ∈ T, x ∈ nondegenerateEquilibria (q 0) (a 0))
-    (good : ℝ → Prop) (hgood : ∃ᶠ t in 𝓝[≠] (0 : ℝ), good t) :
-    ∃ᶠ t in 𝓝[≠] (0 : ℝ), good t ∧ ∃ S : Finset E, S.card = T.card ∧
-      ∀ x ∈ S, x ∈ nondegenerateEquilibria (q t) (a t) := by
-  have hnear := persistent_along_curve q a hq.contDiffAt ha.contDiffAt T hT
-  exact hgood.and_eventually (hnear.filter_mono nhdsWithin_le_nhds)
-
 private theorem mem_translate {n : ℕ} (q : Fin n → ℝ) (a : Fin n → E) (x c : E)
     (hx : x ∈ nondegenerateEquilibria q a) :
     x + c ∈ nondegenerateEquilibria q (fun j => a j + c) := by
