@@ -1,17 +1,17 @@
 import OMAStatements.S_arxiv_2610_34398
 import Mathlib
 
-open CategoryTheory in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2610_34398.main := by
-  intro k R _ _ _ _ T T₀ _ g hg
-  obtain ⟨hT₀, hfac⟩ := hg
-  refine ⟨⟨T₀, hT₀, 𝟙 T₀, inferInstance⟩, ?_⟩
-  rintro X ⟨Y, hY, p, hp⟩ h
-  have hsurj : Function.Surjective p := (ModuleCat.epi_iff_surjective p).mp hp
-  obtain ⟨y, hy⟩ := hsurj (h (1 : R))
-  let h' : ModuleCat.of R R ⟶ Y := ModuleCat.ofHom (LinearMap.toSpanSingleton R Y y)
-  obtain ⟨v, hv⟩ := hfac Y hY h'
+open CategoryTheory
+
+ theorem OMA.solution : type_of% @OMA.S_arxiv_2610_34398.main := by
+  intro k R _ _ _ _ T T₀ hT g hg
+  refine ⟨⟨T₀, hg.1, 𝟙 T₀, inferInstance⟩, ?_⟩
+  intro X hX h
+  rcases hX with ⟨Y, hY, p, hp⟩
+  letI : Epi p := hp
+  letI : Projective (ModuleCat.of R R) :=
+    ModuleCat.projective_of_free (Module.Basis.singleton Unit R)
+  obtain ⟨q, hq⟩ := Projective.factors h p
+  obtain ⟨v, hv⟩ := hg.2 Y hY q
   refine ⟨v ≫ p, ?_⟩
-  rw [← Category.assoc, hv]
-  ext
-  simp [h', hy]
+  rw [← Category.assoc, hv, hq]
