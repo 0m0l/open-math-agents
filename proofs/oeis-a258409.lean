@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a258409
+-- Credit: @bnb9001 (original proof); golfed.
 open OMA.S_oeis_a258409 Finset Nat
 theorem OMA.solution : type_of% @OMA.S_oeis_a258409.main := fun n _ => by
   have : n ≠ 0 := by omega
