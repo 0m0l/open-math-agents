@@ -8832,6 +8832,14 @@
     "jswiergo"
    ]
   },
+  "mo-118758": {
+   "reason": "R W proved the zero-entropy claim on MathOverflow in 2013. Adding the first symbol to countably many itineraries still gives only countably many sequences because the partition is finite. The shift-invariant distribution is therefore atomic and supported on periodic orbits, so its entropy rate is zero.",
+   "source": "https://mathoverflow.net/a/118764",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/178240",
+   "date": "2026-12-17",
+   "reporter": "Innocent-172",
+   "from": "2026-12-18T00:00:00Z"
+  },
   "mo-204740": {
    "reason": "Community review (issue 193115): `main` says the equality fails in general. A question comment already refutes it for n = 2, with a construction. Source (lefttosolve.com/p/mo-204740, https://mathoverflow.net/questions/204740), question body: $\\mathbf{Question}:$ Is it always true that the orthogonal complement $(H_1\\cap\\cdots\\cap H_n)^\\bot$ of the intersection $H_1\\cap\\cdots\\cap H_n$ in $H$ is equal to the sum $\\sum_{j=1}^n H_j^\\bot$ of the orthogonal complements of $H_1,\\cdots, H_n$? Comment: Pietro Majer: In general it is not true even for $n=2$, because $(H_1\\cap H_2)^{\\perp}$ is always closed, while the sum of two closed subspaces may fail to be closed. (For instance, in $H:=X\\times X$ take the graph of the zero operator as $H_1^{\\perp}$ and the graph of a dense, non-surjective bounded operator $T$ on $X$ as $H_2^{\\perp}$: then $H_1^{\\perp} + H_2^{\\perp}= X\\times T(X)$ is a dense not closed subspace). `statements/mo-204740.lean`: [code] What is wrong: - `main` is exactly the negation Majer gives, with the same mechanism. The accepted disproof uses the graphs of 0 and of a dense-range diagonal operator on ℓ², whose sum is not closed. - Recording mo-204740 as solved credits a result that was already on the page.…",
    "source": "https://mathoverflow.net/questions/204740",
