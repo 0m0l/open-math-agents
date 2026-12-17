@@ -1,231 +1,146 @@
 import OMAReductions.R_oeis_a354532_R1
-import Mathlib
 
-/-!
-# Proof of oeis-a354532.R1.H1
+namespace OMA.P_oeis_a354532_R1_H1
 
-Proves that if `k` is odd, `3 ∣ k`, and `2^(k+1) + 5` is `7`-smooth, then `k = 3` or `k = 9`.
-Writing `k = 6 * m + 3`, modular arithmetic mod `2`, `5`, and `9` rules out prime factors
-`2` and `5` as well as `9 ∣ 2^(k+1) + 5`, forcing `2^(k+1) + 5 = 3 * 7^d`. For `m ≥ 2`,
-`2048 ∣ 2^(k+1)` constrains `d ≡ 131 (mod 256)`, which yields `3 * 7^d ≡ 256 (mod 257)`
-whereas `2^(6*m+4) + 5` never takes value `256 (mod 257)`.
--/
-
-namespace OEIS_A354532_H1
-
-private def powModBin (a e m : ℕ) : ℕ → ℕ
+private def powMod (a e m : ℕ) : ℕ :=
+  match e with
   | 0 => 1 % m
-  | fuel + 1 =>
-    if e = 0 then 1 % m
-    else
-      let half := powModBin a (e / 2) m fuel
-      let sq := (half * half) % m
-      if e % 2 = 0 then sq else (a * sq) % m
+  | e + 1 => (a * powMod a e m) % m
 
-private lemma powModBin_eq (a e m fuel : ℕ) (he : e < 2 ^ fuel) :
-    powModBin a e m fuel = a ^ e % m := by
-  induction fuel generalizing e with
-  | zero =>
-    have he0 : e = 0 := by omega
-    subst he0
-    simp [powModBin]
-  | succ f ih =>
-    unfold powModBin
-    split_ifs with he0 hpar
-    · simp [he0]
-    · dsimp only
-      have ih' := ih (e / 2) (by rw [pow_succ] at he; omega)
-      have hsq : (powModBin a (e / 2) m f * powModBin a (e / 2) m f) % m =
-          a ^ (2 * (e / 2)) % m := by
-        rw [ih', ← Nat.mul_mod, ← pow_add, show e / 2 + e / 2 = 2 * (e / 2) by omega]
-      simpa [show 2 * (e / 2) = e by omega] using hsq
-    · dsimp only
-      have ih' := ih (e / 2) (by rw [pow_succ] at he; omega)
-      have hsq : (powModBin a (e / 2) m f * powModBin a (e / 2) m f) % m =
-          a ^ (2 * (e / 2)) % m := by
-        rw [ih', ← Nat.mul_mod, ← pow_add, show e / 2 + e / 2 = 2 * (e / 2) by omega]
-      rw [hsq, Nat.mul_mod a (a ^ (2 * (e / 2)) % m) m, Nat.mod_mod, ← Nat.mul_mod]
-      rw [show a * a ^ (2 * (e / 2)) = a ^ (2 * (e / 2) + 1) by rw [pow_succ']]
-      congr 2
-      omega
+private lemma powMod_eq (a e m : ℕ) : powMod a e m = a ^ e % m := by
+  induction e with
+  | zero => simp [powMod]
+  | succ e ih =>
+    rw [powMod, ih, pow_succ', Nat.mul_mod, Nat.mod_mod_of_dvd _ (dvd_refl m), ← Nat.mul_mod]
 
-private lemma pow_mod_of_period {a p q r m : ℕ} (hm : 1 < m) (hper : a ^ p % m = 1) :
-    a ^ (p * q + r) % m = a ^ r % m := by
-  have hq : (a ^ p) ^ q % m = 1 := by
-    induction q with
-    | zero => simp [Nat.mod_eq_of_lt hm]
-    | succ q ih =>
-      rw [pow_succ, Nat.mul_mod, ih, hper, mul_one, Nat.mod_eq_of_lt hm]
-  rw [pow_add, pow_mul, Nat.mul_mod, hq, one_mul, Nat.mod_mod]
+private lemma pow_mod_one (a m : ℕ) (hm : 1 < m) (h : a % m = 1) (q : ℕ) : a ^ q % m = 1 := by
+  induction q with
+  | zero => exact Nat.mod_eq_of_lt hm
+  | succ q ih =>
+    rw [pow_succ, Nat.mul_mod, ih, h]
+    simpa using Nat.mod_eq_of_lt hm
 
-private def checkPow2 : ℕ → ℕ → ℕ → Bool
-  | 0, idx, cur => if cur == 5 then idx == 131 || idx == 387 else true
-  | k + 1, idx, cur =>
-      checkPow2 k idx cur &&
-      checkPow2 k (idx + 2 ^ k) ((cur * powModBin 7 (2 ^ k) 2048 (k + 1)) % 2048)
+private lemma pow_eq_seven_pow {M : ℕ} (hM : 0 < M)
+    (hp : ∀ q : ℕ, q.Prime → q ∣ M → q = 7) : ∃ b : ℕ, M = 7 ^ b := by
+  induction M using Nat.strong_induction_on with
+  | h M ih =>
+    by_cases h1 : M = 1
+    · exact ⟨0, h1⟩
+    · have hmin_prime : M.minFac.Prime := Nat.minFac_prime h1
+      have hmin_dvd : M.minFac ∣ M := Nat.minFac_dvd M
+      have h7 : M.minFac = 7 := hp M.minFac hmin_prime hmin_dvd
+      have h7dvd : 7 ∣ M := h7 ▸ hmin_dvd
+      have hlt : M / 7 < M := Nat.div_lt_self hM (by decide)
+      have hpos : 0 < M / 7 := Nat.div_pos (Nat.le_of_dvd hM h7dvd) (by decide)
+      obtain ⟨b, hb⟩ := ih (M / 7) hlt hpos (fun q hq hqd =>
+        hp q hq (dvd_trans hqd (Nat.div_dvd_of_dvd h7dvd)))
+      refine ⟨b + 1, ?_⟩
+      rw [pow_succ', ← hb, Nat.mul_div_cancel' h7dvd]
 
-private lemma checkPow2_sound (k : ℕ) :
-    ∀ idx cur : ℕ, cur = (3 * 7 ^ idx) % 2048 → checkPow2 k idx cur = true →
-      ∀ i < 2 ^ k, (3 * 7 ^ (idx + i)) % 2048 = 5 → idx + i = 131 ∨ idx + i = 387 := by
-  induction k with
-  | zero =>
-    intro idx cur hcur h i hi h5
-    have hi0 : i = 0 := by omega
-    subst hi0
-    rw [Nat.add_zero] at h5
-    unfold checkPow2 at h
-    rw [hcur, h5] at h
-    simp only [beq_self_eq_true, ↓reduceIte, Bool.or_eq_true, beq_iff_eq] at h
-    simpa using h
-  | succ k ih =>
-    intro idx cur hcur h i hi h5
-    unfold checkPow2 at h
-    simp only [Bool.and_eq_true] at h
-    by_cases hlt : i < 2 ^ k
-    · exact ih idx cur hcur h.1 i hlt h5
-    · have hpow_eq := powModBin_eq 7 (2 ^ k) 2048 (k + 1)
-        (Nat.pow_lt_pow_right (by decide) (by omega))
-      have hcur2 : (cur * powModBin 7 (2 ^ k) 2048 (k + 1)) % 2048 =
-          (3 * 7 ^ (idx + 2 ^ k)) % 2048 := by
-        rw [hcur, hpow_eq, ← Nat.mul_mod, mul_assoc, ← pow_add]
-      have hrec := ih (idx + 2 ^ k) ((cur * powModBin 7 (2 ^ k) 2048 (k + 1)) % 2048) hcur2 h.2
-        (i - 2 ^ k) (by rw [pow_succ] at hi; omega)
-      rw [show idx + 2 ^ k + (i - 2 ^ k) = idx + i by omega] at hrec
-      exact hrec h5
+private lemma rem2048_unique_aux :
+    ∀ r : Fin 256, (3 * powMod 7 r.val 2048) % 2048 = 5 → r.val = 131 := by
+  decide +kernel
 
-private theorem ok2048 : checkPow2 9 0 3 = true := by rfl
+private lemma rem2048_unique (r : ℕ) (hr : r < 256) (h : (3 * 7 ^ r) % 2048 = 5) : r = 131 := by
+  apply rem2048_unique_aux ⟨r, hr⟩
+  rw [powMod_eq]
+  simpa [Nat.mul_mod] using h
 
-private theorem pow7_512_mod_2048 : 7 ^ 512 % 2048 = 1 := by
-  rw [← powModBin_eq 7 512 2048 10 (by decide)]
-  rfl
+private lemma rem257_ne : ∀ v : Fin 16, (2 ^ v.val + 5) % 257 ≠ 256 := by
+  decide +kernel
 
-private theorem pow7_256_mod_257 : 7 ^ 256 % 257 = 1 := by
-  rw [← powModBin_eq 7 256 257 9 (by decide)]
-  rfl
+private lemma seven_pow_256_mod_2048_base : 7 ^ 256 % 2048 = 1 := by
+  rw [← powMod_eq]; decide +kernel
 
-private theorem three_pow7_131_mod_257 : (3 * 7 ^ 131) % 257 = 256 := by
-  rw [Nat.mul_mod, ← powModBin_eq 7 131 257 8 (by decide)]
-  rfl
+private lemma seven_pow_256_mod_257_base : 7 ^ 256 % 257 = 1 := by
+  rw [← powMod_eq]; decide +kernel
 
-private lemma not_dvd_five (m : ℕ) : ¬ 5 ∣ 2 ^ (6 * m + 4) + 5 := by
-  have hper : 2 ^ 4 % 5 = 1 := by decide
-  have hm : 6 * m + 4 = 4 * (3 * (m / 2)) + (6 * (m % 2) + 4) := by omega
-  have hmod2 : 2 ^ (6 * m + 4) % 5 = 2 ^ (6 * (m % 2) + 4) % 5 := by
-    rw [hm]
-    exact pow_mod_of_period (by decide) hper
-  have hne : (2 ^ (6 * m + 4) + 5) % 5 ≠ 0 := by
-    rw [Nat.add_mod, hmod2]
-    rcases Nat.mod_two_eq_zero_or_one m with h0 | h1
-    · rw [h0]; decide
-    · rw [h1]; decide
-  intro hd
-  exact hne (Nat.mod_eq_zero_of_dvd hd)
+private lemma seven_pow_131_mod_257 : (3 * 7 ^ 131) % 257 = 256 := by
+  rw [Nat.mul_mod, ← powMod_eq]; decide +kernel
 
-private lemma mod_nine_eq_three (m : ℕ) : (2 ^ (6 * m + 4) + 5) % 9 = 3 := by
-  have hper : 2 ^ 6 % 9 = 1 := by decide
-  have hmod : 2 ^ (6 * m + 4) % 9 = 2 ^ 4 % 9 := pow_mod_of_period (by decide) hper
-  rw [Nat.add_mod, hmod]
-  decide
+private lemma two_pow_six_mod_nine (t : ℕ) : (2 ^ 6) ^ t % 9 = 1 :=
+  pow_mod_one (2 ^ 6) 9 (by decide) (by decide) t
 
-end OEIS_A354532_H1
+private lemma seven_pow_256_mod_2048 (q : ℕ) : (7 ^ 256) ^ q % 2048 = 1 :=
+  pow_mod_one (7 ^ 256) 2048 (by decide) seven_pow_256_mod_2048_base q
 
+private lemma seven_pow_256_mod_257 (q : ℕ) : (7 ^ 256) ^ q % 257 = 1 :=
+  pow_mod_one (7 ^ 256) 257 (by decide) seven_pow_256_mod_257_base q
+
+private lemma two_pow_16_mod_257 (u : ℕ) : (2 ^ 16) ^ u % 257 = 1 :=
+  pow_mod_one (2 ^ 16) 257 (by decide) (by decide) u
+
+end OMA.P_oeis_a354532_R1_H1
+
+open OMA.P_oeis_a354532_R1_H1 in
 theorem OMA.solution : OMA.R_oeis_a354532_R1.H1 := by
-  intro k hk_odd hk_dvd3 hsmooth
-  have hk6 : k % 6 = 3 := by
-    rcases hk_odd with ⟨a, ha⟩
-    rcases hk_dvd3 with ⟨b, hb⟩
+  intro k hk_odd h3k hs
+  obtain ⟨a, ha⟩ := hk_odd
+  obtain ⟨c, hc⟩ := h3k
+  obtain ⟨t, rfl⟩ : ∃ t : ℕ, k = 6 * t + 3 := ⟨(k - 3) / 6, by omega⟩
+  have hmod9 : (2 ^ (6 * t + 3 + 1) + 5) % 9 = 3 := by
+    have hpow : 2 ^ (6 * t + 3 + 1) = (2 ^ 6) ^ t * 16 := by
+      rw [← pow_mul, show 6 * t + 3 + 1 = 6 * t + 4 by omega, pow_add]; norm_num
+    rw [hpow, Nat.add_mod, Nat.mul_mod, two_pow_six_mod_nine t]
+  have h3dvd : 3 ∣ 2 ^ (6 * t + 3 + 1) + 5 := by omega
+  have h9ndvd : ¬ 9 ∣ 2 ^ (6 * t + 3 + 1) + 5 := by omega
+  have h2ndvd : ¬ 2 ∣ 2 ^ (6 * t + 3 + 1) + 5 := by
+    have hpow : 2 ∣ 2 ^ (6 * t + 3 + 1) := dvd_pow_self 2 (by omega)
     omega
-  set m : ℕ := k / 6
-  have hk_eq : k = 6 * m + 3 := by omega
-  have hN_eq : 2 ^ (k + 1) + 5 = 2 ^ (6 * m + 4) + 5 := by rw [hk_eq]
-  set N : ℕ := 2 ^ (6 * m + 4) + 5
-  have hsmooth' : ∀ q : ℕ, q.Prime → q ∣ N → q ≤ 7 := by
-    simpa [N, hN_eq] using hsmooth
-  have hN_not2 : ¬ 2 ∣ N := by
-    intro hd
-    have hpow2 : 2 ∣ 2 ^ (6 * m + 4) := dvd_pow_self 2 (by omega)
-    have h5 : 2 ∣ 5 := (Nat.dvd_add_right hpow2).mp hd
+  have h5ndvd : ¬ 5 ∣ 2 ^ (6 * t + 3 + 1) + 5 := by
+    intro h5
+    have h5p : 5 ∣ 2 ^ (6 * t + 3 + 1) := (Nat.dvd_add_left (dvd_refl 5)).mp h5
+    have h52 : 5 ∣ 2 := Nat.Prime.dvd_of_dvd_pow Nat.prime_five h5p
     omega
-  have hN_not5 : ¬ 5 ∣ N := OEIS_A354532_H1.not_dvd_five m
-  have hN_mod9 : N % 9 = 3 := OEIS_A354532_H1.mod_nine_eq_three m
-  have hN_dvd3 : 3 ∣ N := Nat.dvd_of_mod_eq_zero (by omega)
-  have hN_not9 : ¬ 9 ∣ N := fun hd => by
-    have := Nat.mod_eq_zero_of_dvd hd
-    omega
-  set M : ℕ := N / 3
-  have hNM : 3 * M = N := Nat.mul_div_cancel' hN_dvd3
-  have hN_ge : 21 ≤ N := by
-    have : 16 ≤ 2 ^ (6 * m + 4) := by
-      calc 16 = 2 ^ 4 := by decide
-        _ ≤ 2 ^ (6 * m + 4) := Nat.pow_le_pow_right (by omega) (by omega)
-    dsimp [N]
-    omega
-  have hM_ne0 : M ≠ 0 := by omega
-  have hM_not3 : ¬ 3 ∣ M := fun hd => hN_not9 (by
-    rcases hd with ⟨t, ht⟩
-    exact ⟨t, by omega⟩)
-  have hM_prime_eq_7 : ∀ q : ℕ, q.Prime → q ∣ M → q = 7 := by
-    intro q hq hqM
-    have hqN : q ∣ N := hqM.trans ⟨3, by omega⟩
-    have hq7 : q ≤ 7 := hsmooth' q hq hqN
+  set M := (2 ^ (6 * t + 3 + 1) + 5) / 3
+  have hN_eq : 2 ^ (6 * t + 3 + 1) + 5 = 3 * M := (Nat.mul_div_cancel' h3dvd).symm
+  have hMpos : 0 < M := by omega
+  have hM7 : ∀ q : ℕ, q.Prime → q ∣ M → q = 7 := by
+    intro q hq hqd
+    have hqN : q ∣ 2 ^ (6 * t + 3 + 1) + 5 := by
+      rw [hN_eq]; exact dvd_mul_of_dvd_right hqd 3
+    have hqle : q ≤ 7 := hs q hq hqN
     have hq2 : 2 ≤ q := hq.two_le
     interval_cases q
-    · exact absurd hqN hN_not2
-    · exact absurd hqM hM_not3
-    · norm_num at hq
-    · exact absurd hqN hN_not5
-    · norm_num at hq
+    · exact absurd hqN h2ndvd
+    · exfalso; apply h9ndvd; rw [hN_eq]; exact mul_dvd_mul_left 3 hqd
+    · exact absurd hq (by decide)
+    · exact absurd hqN h5ndvd
+    · exact absurd hq (by decide)
     · rfl
-  set d : ℕ := M.primeFactorsList.length
-  have hM_pow : M = 7 ^ d :=
-    Nat.eq_prime_pow_of_unique_prime_dvd hM_ne0 fun {q} hq hqd => hM_prime_eq_7 q hq hqd
-  have hN_form : N = 3 * 7 ^ d := by omega
-  by_cases hm0 : m = 0
-  · exact Or.inl (by omega)
-  by_cases hm1 : m = 1
-  · exact Or.inr (by omega)
-  have hm2 : 2 ≤ m := by omega
-  have h11 : 11 ≤ 6 * m + 4 := by omega
-  have h2048_dvd : 2048 ∣ 2 ^ (6 * m + 4) := by
-    have h211 : (2048 : ℕ) = 2 ^ 11 := by decide
-    have he : 2 ^ (6 * m + 4) = 2 ^ 11 * 2 ^ (6 * m + 4 - 11) := by
-      rw [← pow_add]
-      congr 1
-      omega
-    rw [he, ← h211]
-    exact ⟨2 ^ (6 * m + 4 - 11), rfl⟩
-  have hN_mod2048 : N % 2048 = 5 := by
-    rcases h2048_dvd with ⟨t, ht⟩
-    dsimp [N]
-    rw [ht]
-    omega
-  have hd_eq : d = 512 * (d / 512) + d % 512 := (Nat.div_add_mod d 512).symm
-  have h7_mod2048 : 7 ^ d % 2048 = 7 ^ (d % 512) % 2048 := by
-    conv_lhs => rw [hd_eq]
-    exact OEIS_A354532_H1.pow_mod_of_period (by decide) OEIS_A354532_H1.pow7_512_mod_2048
-  have hr_5 : (3 * 7 ^ (d % 512)) % 2048 = 5 := by
-    rw [Nat.mul_mod, ← h7_mod2048, ← Nat.mul_mod, ← hN_form, hN_mod2048]
-  have hr_cases := OEIS_A354532_H1.checkPow2_sound 9 0 3 rfl
-    OEIS_A354532_H1.ok2048 (d % 512) (Nat.mod_lt d (by decide)) (by simpa using hr_5)
-  simp only [Nat.zero_add] at hr_cases
-  have hd256 : d % 256 = 131 := by
-    rcases hr_cases with hr131 | hr387 <;> omega
-  have hd_256_eq : d = 256 * (d / 256) + 131 := by omega
-  have hN_mod257 : N % 257 = 256 := by
-    rw [hN_form, Nat.mul_mod]
-    have h7_257 : 7 ^ d % 257 = 7 ^ 131 % 257 := by
-      conv_lhs => rw [hd_256_eq]
-      exact OEIS_A354532_H1.pow_mod_of_period (by decide) OEIS_A354532_H1.pow7_256_mod_257
-    rw [h7_257, ← Nat.mul_mod]
-    exact OEIS_A354532_H1.three_pow7_131_mod_257
-  have hper257 : 2 ^ 16 % 257 = 1 := by decide
-  have hm_eq : 6 * m + 4 = 16 * (3 * (m / 8)) + (6 * (m % 8) + 4) := by omega
-  have h2_257 : 2 ^ (6 * m + 4) % 257 = 2 ^ (6 * (m % 8) + 4) % 257 := by
-    rw [hm_eq]
-    exact OEIS_A354532_H1.pow_mod_of_period (by decide) hper257
-  have hN_mod257_ne : N % 257 ≠ 256 := by
-    dsimp [N]
-    rw [Nat.add_mod, h2_257]
-    have hm8 : m % 8 < 8 := Nat.mod_lt m (by decide)
-    interval_cases hmu : m % 8 <;> decide
-  exact False.elim (hN_mod257_ne hN_mod257)
+  obtain ⟨b, hb⟩ := pow_eq_seven_pow hMpos hM7
+  rw [hb] at hN_eq
+  rcases t with _ | _ | t
+  · left; rfl
+  · right; rfl
+  · exfalso
+    have h2048 : 2048 ∣ 2 ^ (6 * (t + 2) + 3 + 1) := by
+      have hexp : 2 ^ (6 * (t + 2) + 3 + 1) = 2048 * 2 ^ (6 * t + 5) := by
+        rw [show 6 * (t + 2) + 3 + 1 = 11 + (6 * t + 5) by omega, pow_add]; norm_num
+      rw [hexp]; exact dvd_mul_right _ _
+    have hmod2048 : (3 * 7 ^ b) % 2048 = 5 := by
+      rw [← hN_eq]
+      obtain ⟨w, hw⟩ := h2048
+      rw [hw]; omega
+    have hb_div : b = 256 * (b / 256) + b % 256 := (Nat.div_add_mod b 256).symm
+    have hmod2048_r : (3 * 7 ^ (b % 256)) % 2048 = 5 := by
+      have h1 : 3 * 7 ^ b = (7 ^ 256) ^ (b / 256) * (3 * 7 ^ (b % 256)) := by
+        rw [← pow_mul, mul_left_comm, ← pow_add, ← hb_div]
+      rw [h1, Nat.mul_mod, seven_pow_256_mod_2048 (b / 256)] at hmod2048
+      simpa [Nat.mod_mod] using hmod2048
+    have hr131 : b % 256 = 131 :=
+      rem2048_unique (b % 256) (Nat.mod_lt b (by decide)) hmod2048_r
+    have hmod257_rhs : (3 * 7 ^ b) % 257 = 256 := by
+      have h1 : 3 * 7 ^ b = (7 ^ 256) ^ (b / 256) * (3 * 7 ^ 131) := by
+        rw [← pow_mul, mul_left_comm, ← pow_add, ← hr131, ← hb_div]
+      rw [h1, Nat.mul_mod, seven_pow_256_mod_257 (b / 256), seven_pow_131_mod_257]
+    have hmod257_lhs : (2 ^ (6 * (t + 2) + 3 + 1) + 5) % 257 = 256 := by
+      rw [hN_eq]; exact hmod257_rhs
+    set n := 6 * (t + 2) + 3 + 1
+    have hn_div : n = 16 * (n / 16) + n % 16 := (Nat.div_add_mod n 16).symm
+    have hmod257_v : (2 ^ (n % 16) + 5) % 257 = 256 := by
+      have h1 : 2 ^ n = (2 ^ 16) ^ (n / 16) * 2 ^ (n % 16) := by
+        rw [← pow_mul, ← pow_add, ← hn_div]
+      rw [h1, Nat.add_mod, Nat.mul_mod, two_pow_16_mod_257 (n / 16)] at hmod257_lhs
+      simpa [Nat.add_mod] using hmod257_lhs
+    exact rem257_ne ⟨n % 16, Nat.mod_lt n (by decide)⟩ hmod257_v
