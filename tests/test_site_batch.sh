@@ -244,6 +244,7 @@ claim <<'EOF'
 24 statements/x2.lean frank x2
 EOF
 MISSING_BATCHES="62 64" run || fail "missing batches: $(tail -5 "$fx/err")"
+grep -q 'claim c[0-9]*: 1 of 2 receipts deferred by unread batches$' "$fx/err" || fail "expected one unread batch deferral"
 [[ $(reported 23) == "defer an open batch from another author opened before this file was received (#62) could not be read yet"* ]] ||
   fail "a receipt went ahead of an earlier open batch the map could not read: $(reported 23)"
 jq -e 'select(.seq == 23 and (.retryAt | length > 0) and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "missing batches: the wait has no retry time, or a keep"
@@ -263,6 +264,7 @@ grep -qx '[0-9:]* would hold: 26 statements/x4.lean behind batch #62 (head missi
 # SITE_MISSING_HOLD=0: a .missing batch is only logged too
 echo "27 statements/x5.lean gina x5" | claim
 MISSING_BATCHES="62" SITE_MISSING_HOLD=0 run || fail "missing batches, no hold: $(tail -5 "$fx/err")"
+grep -q 'claim c[0-9]*: 0 of 1 receipts deferred by unread batches$' "$fx/err" || fail "expected 0 unread batch deferrals"
 [[ $(reported 27) == landed* ]] || fail "SITE_MISSING_HOLD=0 held a receipt: $(reported 27)"
 grep -qx '[0-9:]* would hold: 27 statements/x5.lean behind batch #62 (not read in time)' "$fx/err" || fail "missing batches, no hold: not logged: $(grep -i hold "$fx/err")"
 # a held receipt that has waited longer than SITE_MISSING_HOLD_HOURS: no longer held (an error is logged)
