@@ -1,227 +1,174 @@
 import OMAStatements.S_mo_287511
-/- References:
-Levent Alpöge, Jacobian counterexample, 2026, https://isa-afp.org/entries/Jacobian_Counterexample.html
-numberwat, Polynomial maps over the integers, 2017, https://mathoverflow.net/questions/287511
--/
 
-namespace OMA_mo_287511_proof
+namespace OMA.ZPoly
+open MvPolynomial Matrix OMA.S_mo_287511
+abbrev P := MvPolynomial (Fin 3) ℤ
+noncomputable abbrev AInt := OMA.S_mo_287511.O
 
-open MvPolynomial OMA.S_mo_287511
+noncomputable def x : P := X 0
+noncomputable def y : P := X 1
+noncomputable def z : P := X 2
 
-private lemma q0 {m n : ℤ} (hm : m ≠ 0)
-    (h : (m : O) ∣ (n : O)) : m ∣ n := by
-  obtain ⟨t, ht⟩ := h
-  let q : ℚ := n / (m : ℚ)
-  let f : O →ₐ[ℤ] AlgebraicClosure ℚ := (integralClosure ℤ (AlgebraicClosure ℚ)).val
-  let g : ℚ →ₐ[ℤ] AlgebraicClosure ℚ := IsScalarTower.toAlgHom ℤ ℚ (AlgebraicClosure ℚ)
-  have hmQ : (m : ℚ) ≠ 0 := by exact_mod_cast hm
-  have hmK : (m : AlgebraicClosure ℚ) ≠ 0 := by exact_mod_cast hm
-  have hqt : g q = f t := by
-    change g ((n : ℚ) / (m : ℚ)) = _
-    rw [map_div₀, map_intCast, map_intCast, div_eq_iff hmK]
-    simpa only [map_intCast, map_mul, mul_comm] using congrArg f ht
-  obtain ⟨P, hPm, hP⟩ := integralClosure.isIntegral t
-  have hqint : IsIntegral ℤ q := by
-    refine ⟨P, hPm, ?_⟩
-    change Polynomial.aeval q P = 0
-    apply g.toRingHom.injective
-    change g (Polynomial.aeval q P) = g 0
-    change Polynomial.aeval t P = 0 at hP
-    rw [← Polynomial.aeval_algHom_apply g, hqt, Polynomial.aeval_algHom_apply f, hP]
-    simp
-  obtain ⟨j, hj⟩ := IsIntegrallyClosed.isIntegral_iff.mp hqint
-  change (j : ℚ) = (n : ℚ) / (m : ℚ) at hj
-  refine ⟨j, ?_⟩
-  have hnm := (eq_div_iff hmQ).mp hj
-  exact_mod_cast (hnm.symm.trans (mul_comm _ _))
+noncomputable def f : Fin 3 → P := ![
+  x - C 12 * x ^ 2 * y - C 8 * x ^ 3 * z,
+  y + C 6 * x * (1 + C 8 * x * y) ^ 2 * z + C 48 * x * y ^ 2 * (C 2 + C 12 * x * y),
+  (1 + C 8 * x * y) ^ 3 * z + C 8 * y ^ 2 * (1 + C 8 * x * y) * (C 2 + C 12 * x * y)]
 
-private lemma q1 {x : O} (hx : x ≠ 0) :
-    ∃ z : ℤ, z ≠ 0 ∧ x ∣ (z : O) := by
-  let P := minpoly ℤ x
-  have hp : Irreducible P := minpoly.irreducible (integralClosure.isIntegral x)
-  obtain ⟨Q, hQ⟩ := Polynomial.X_dvd_sub_C (p := P)
-  have hQeval := congrArg (Polynomial.aeval x) hQ
-  have hP : Polynomial.aeval x P = 0 := minpoly.aeval ℤ x
-  simp only [map_sub, map_mul, hP, Polynomial.aeval_C, Polynomial.aeval_X, zero_sub] at hQeval
-  refine ⟨P.coeff 0, ?_, ⟨-Polynomial.aeval x Q, ?_⟩⟩
-  · intro hz
-    have hfac : P = Polynomial.X * Q := by simpa [hz] using hQ
-    have hQu : IsUnit Q :=
-      (hp.isUnit_or_isUnit hfac).resolve_left Polynomial.not_isUnit_X
-    have hunit := hQu.map (Polynomial.aeval x)
-    have hzero : x * Polynomial.aeval x Q = 0 := by
-      simpa [hz] using hQeval.symm
-    exact hx ((mul_eq_zero.mp hzero).resolve_right hunit.ne_zero)
-  · change algebraMap ℤ O (P.coeff 0) = _
-    rw [mul_neg, ← hQeval, neg_neg]
+noncomputable def evalF (u : Fin 3 → AInt) (i : Fin 3) : AInt := aeval u (f i)
 
-private lemma q2 (x : O) (h : ∀ k : ℕ, (2 : O) ^ k ∣ x) : x = 0 := by
-  by_contra hx
-  obtain ⟨z, hz, hzx⟩ := q1 hx
-  have hd : (2 : ℤ) ^ z.natAbs ∣ z := by
-    apply q0 (by positivity)
-    push_cast
-    exact (h z.natAbs).trans hzx
-  have hnd := Int.natAbs_dvd_natAbs.mpr hd
-  rw [Int.natAbs_pow] at hnd
-  change 2 ^ z.natAbs ∣ z.natAbs at hnd
-  have hle := Nat.le_of_dvd (Int.natAbs_pos.mpr hz) hnd
-  exact (not_le_of_gt (Nat.lt_pow_self (n := z.natAbs) (by decide : 1 < 2))) hle
+theorem evalF_eq (u : Fin 3 → AInt) (i : Fin 3) :
+    evalF u i = eval₂Hom (algebraMap ℤ AInt) u (f i) := rfl
 
-private lemma q3 (m : ℤ) (hm : 1 < m) : ¬ (m : O) ∣ 1 := by
-  intro h
-  have hn : m ∣ (1 : ℤ) := q0 (by omega) (by simpa using h)
-  exact (not_le_of_gt hm) (Int.le_of_dvd (by decide) hn)
-
-private noncomputable def q4 (x : Fin 3 → O) : Fin 3 → O :=
-  ![x 2, x 1, -x 0]
-
-private lemma q5 (G P : Fin 3 → MvPolynomial (Fin 3) ℤ)
-    (hG : ∀ (x : Fin 3 → O) i, aeval x (G i) = q4 x i + 2 * aeval x (P i))
-    (hsep : ∀ z : O, (∀ k : ℕ, (2 : O) ^ k ∣ z) → z = 0) :
-    Function.Injective (fun x : Fin 3 → O => fun i => aeval x (G i)) := by
-  intro x y hxy
-  have hlin (i : Fin 3) :
-      q4 x i - q4 y i = 2 * (aeval y (P i) - aeval x (P i)) := by
-    have hi : aeval x (G i) = aeval y (G i) := congrFun hxy i
-    rw [hG, hG] at hi
-    linear_combination hi
-  have hdiv (k : ℕ) : ∀ i, (2 : O) ^ k ∣ x i - y i := by
-    induction k with
-    | zero => intro i; simp
-    | succ k ih =>
-      let I : Ideal O := Ideal.span {(2 : O) ^ k}
-      let q := Ideal.Quotient.mkₐ ℤ I
-      have hq (i : Fin 3) : q (x i) = q (y i) :=
-        Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (ih i))
-      have hcomp : q.comp (aeval x) = q.comp (aeval y) := by
-        apply MvPolynomial.algHom_ext
-        intro i
-        simpa only [AlgHom.comp_apply, aeval_X] using hq i
-      have hstep (i : Fin 3) : (2 : O) ^ (k + 1) ∣ q4 x i - q4 y i := by
-        have hqi : q (aeval y (P i)) = q (aeval x (P i)) :=
-          (AlgHom.congr_fun hcomp (P i)).symm
-        have hd : (2 : O) ^ k ∣ aeval y (P i) - aeval x (P i) :=
-          Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp hqi)
-        rw [hlin, pow_succ']
-        exact mul_dvd_mul_left 2 hd
-      intro i
-      fin_cases i
-      · change (2 : O) ^ (k + 1) ∣ x 0 - y 0
-        have h0 : (2 : O) ^ (k + 1) ∣ -x 0 - -y 0 := hstep 2
-        have hneg : x 0 - y 0 = -(-x 0 - -y 0) := by ring
-        rw [hneg]
-        exact dvd_neg.mpr h0
-      · exact hstep 1
-      · exact hstep 0
-  funext i
-  exact sub_eq_zero.mp (hsep (x i - y i) (fun k => hdiv k i))
-
-private noncomputable def q6 : Fin 3 → MvPolynomial (Fin 3) ℤ :=
-  let a : MvPolynomial (Fin 3) ℤ := X 0
-  let b : MvPolynomial (Fin 3) ℤ := X 1
-  let c : MvPolynomial (Fin 3) ℤ := X 2
-  let u := 1 + 8 * a * b
-  let v := 2 + 12 * a * b
-  ![u ^ 3 * c + 8 * b ^ 2 * u * v,
-    b + 6 * a * u ^ 2 * c + 48 * a * b ^ 2 * v,
-    -a + 12 * a ^ 2 * b + 8 * a ^ 3 * c]
-
-private lemma q7 : (Matrix.of fun i j => pderiv j (q6 i)).det = 1 := by
-  simp only [q6, ← map_ofNat (C : ℤ →+* MvPolynomial (Fin 3) ℤ), Matrix.det_fin_three,
-    Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons, map_add, map_neg, Derivation.map_one_eq_zero, pderiv_mul,
-    pderiv_pow, pderiv_C, pderiv_X_self, pderiv_X_of_ne, ne_eq, Fin.reduceEq, not_false_eq_true]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 1000000 in
+theorem f_det : (Matrix.of fun i j => pderiv j (f i)).det = 1 := by
+  simp only [det_fin_three, of_apply, f, cons_val_zero, cons_val_one,
+    cons_val_two, head_cons, tail_cons, x, y, z, map_add, map_sub, Derivation.map_one_eq_zero,
+    pderiv_mul, pderiv_pow, pderiv_C, pderiv_X_self, pderiv_X_of_ne, ne_eq, Fin.reduceEq,
+    not_false_eq_true]
   simp only [map_ofNat]
   ring
 
-private noncomputable def q8 (x : Fin 3 → O) (i : Fin 3) : O :=
-  aeval x (q6 i)
-
-private lemma q9 (x : Fin 3 → O) :
-    q8 x 0 = (1 + 8 * x 0 * x 1) ^ 3 * x 2 +
-      8 * (x 1) ^ 2 * (1 + 8 * x 0 * x 1) * (2 + 12 * x 0 * x 1) := by
-  simp [q8, q6]
-
-private lemma q10 (x : Fin 3 → O) :
-    q8 x 1 = x 1 + 6 * x 0 * (1 + 8 * x 0 * x 1) ^ 2 * x 2 +
-      48 * x 0 * (x 1) ^ 2 * (2 + 12 * x 0 * x 1) := by
-  simp [q8, q6]
-
-private lemma q11 (x : Fin 3 → O) :
-    q8 x 2 = -x 0 + 12 * (x 0) ^ 2 * x 1 + 8 * (x 0) ^ 3 * x 2 := by
-  simp [q8, q6]
-
-private lemma q12 (h8 : ¬ (8 : O) ∣ 1) (h17 : ¬ (17 : O) ∣ 1) :
-    ¬ Function.Surjective q8 := by
+theorem span_proper (n : ℕ) (hn : 1 < n) : Ideal.span ({(n : AInt)} : Set AInt) ≠ ⊤ := by
   intro h
-  obtain ⟨x, hx⟩ := h ![0, 1, 1]
-  have h0 : q8 x 0 = 0 := congrFun hx 0
-  have h1 : q8 x 1 = 1 := congrFun hx 1
-  have h2 : q8 x 2 = 1 := congrFun hx 2
-  let a := x 0
-  let b := x 1
-  let c := x 2
-  let u : O := 1 + 8 * a * b
-  let v : O := 2 + 12 * a * b
-  have hu : u ≠ 0 := by
-    intro huz
-    apply h8
-    refine ⟨-(a * b), ?_⟩
-    dsimp [u] at huz
-    linear_combination huz
-  rw [q9] at h0
-  rw [q10] at h1
-  rw [q11] at h2
-  change u ^ 3 * c + 8 * b ^ 2 * u * v = 0 at h0
-  change b + 6 * a * u ^ 2 * c + 48 * a * b ^ 2 * v = 1 at h1
-  change -a + 12 * a ^ 2 * b + 8 * a ^ 3 * c = 1 at h2
-  have hc : u ^ 2 * c + 8 * b ^ 2 * v = 0 := by
-    apply (mul_eq_zero.mp ?_).resolve_left hu
-    linear_combination h0
-  have hb : b = 1 := by
-    linear_combination h1 - 6 * a * hc
-  apply h17
-  refine ⟨(1 + 8 * a) ^ 2, ?_⟩
-  dsimp [u, v] at hc
-  rw [hb] at hc h2
-  linear_combination (16 : O) * (1 + 8 * a) ^ 2 * h2 - 128 * a ^ 3 * hc
+  have hu : IsUnit (algebraMap ℤ AInt (n : ℤ)) := by
+    rw [map_natCast, isUnit_iff_dvd_one, ← Ideal.mem_span_singleton, h]
+    trivial
+  have hd : (n : ℤ) ∣ 1 := isUnit_iff_dvd_one.mp ((isUnit_map_iff (algebraMap ℤ AInt) _).mp hu)
+  have hd' : n ∣ 1 := by exact_mod_cast hd
+  exact (Nat.ne_of_gt hn) (Nat.dvd_one.mp hd')
 
-private noncomputable def q13 : Fin 3 → MvPolynomial (Fin 3) ℤ :=
-  let a : MvPolynomial (Fin 3) ℤ := X 0
-  let b : MvPolynomial (Fin 3) ℤ := X 1
-  let c : MvPolynomial (Fin 3) ℤ := X 2
-  let u := 1 + 8 * a * b
-  let v := 2 + 12 * a * b
-  ![4 * a * b * (u ^ 2 + u + 1) * c + 4 * b ^ 2 * u * v,
-    3 * a * u ^ 2 * c + 24 * a * b ^ 2 * v,
-    6 * a ^ 2 * b + 4 * a ^ 3 * c]
+noncomputable def g : Fin 3 → P := ![
+  -6 * x ^ 2 * y - 4 * x ^ 3 * z,
+  3 * x * (1 + 8 * x * y) ^ 2 * z + 24 * x * y ^ 2 * (2 + 12 * x * y),
+  4 * x * y * ((1 + 8 * x * y) ^ 2 + (1 + 8 * x * y) + 1) * z +
+    4 * y ^ 2 * (1 + 8 * x * y) * (2 + 12 * x * y)]
 
-private lemma q14 (x : Fin 3 → O) (i : Fin 3) :
-    aeval x (q6 i) = q4 x i + 2 * aeval x (q13 i) := by
-  change q8 x i = _
-  fin_cases i
-  · change q8 x 0 = q4 x 0 + 2 * aeval x (q13 0)
-    rw [q9]
-    simp [q4, q13]
-    ring
-  · change q8 x 1 = q4 x 1 + 2 * aeval x (q13 1)
-    rw [q10]
-    simp [q4, q13]
-    ring
-  · change q8 x 2 = q4 x 2 + 2 * aeval x (q13 2)
-    rw [q11]
-    simp [q4, q13]
-    ring
+theorem f_eq (i : Fin 3) : f i = X i + 2 * g i := by
+  have c2 : (C 2 : P) = 2 := by norm_num
+  have c6 : (C 6 : P) = 6 := by norm_num
+  have c8 : (C 8 : P) = 8 := by norm_num
+  have c12 : (C 12 : P) = 12 := by norm_num
+  have c48 : (C 48 : P) = 48 := by norm_num
+  fin_cases i <;> simp [f, g, x, y, z, c2, c6, c8, c12, c48] <;> ring
 
-private lemma q15 : Function.Injective q8 :=
-  q5 q6 q13 q14 q2
+theorem eval_diff (u v : Fin 3 → AInt) (p : P) : ∃ a : Fin 3 → AInt,
+    eval₂ (algebraMap ℤ AInt) u p - eval₂ (algebraMap ℤ AInt) v p =
+      ∑ j, a j * (u j - v j) := by
+  let d := fun j => u j - v j
+  let I : Ideal AInt := Ideal.span (Set.range d)
+  let q := Ideal.Quotient.mk I
+  have h : q.comp (eval₂Hom (algebraMap ℤ AInt) u) = q.comp (eval₂Hom (algebraMap ℤ AInt) v) := by
+    apply MvPolynomial.ringHom_ext
+    · intro r
+      simp
+    · intro i
+      simp only [RingHom.comp_apply, coe_eval₂Hom, eval₂_X]
+      have hm : d i ∈ I := Ideal.subset_span ⟨i, rfl⟩
+      exact sub_eq_zero.mp (by rw [← map_sub]; exact Ideal.Quotient.eq_zero_iff_mem.mpr hm)
+  have hm : eval₂ (algebraMap ℤ AInt) u p - eval₂ (algebraMap ℤ AInt) v p ∈ I := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    rw [map_sub]
+    exact sub_eq_zero.mpr (DFunLike.congr_fun h p)
+  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun AInt).mp hm
+  exact ⟨a, ha.symm⟩
 
-end OMA_mo_287511_proof
+theorem f_inj : Function.Injective evalF := by
+  classical
+  intro u v huv
+  choose a ha using fun i : Fin 3 => eval_diff u v (g i)
+  let B : Matrix (Fin 3) (Fin 3) AInt := of a
+  let A : Matrix (Fin 3) (Fin 3) AInt := 1 + (2 : AInt) • B
+  let d : Fin 3 → AInt := fun j => u j - v j
+  have hA : A *ᵥ d = 0 := by
+    rw [show A = 1 + (2 : AInt) • B by rfl, add_mulVec, one_mulVec, smul_mulVec]
+    funext i
+    have h := congrFun huv i
+    simp only [evalF_eq, f_eq, map_add, map_mul, map_ofNat, coe_eval₂Hom, eval₂_X] at h
+    change (u i - v i) + 2 * (∑ j, a i j * (u j - v j)) = 0
+    rw [← ha i]
+    linear_combination h
+  let I : Ideal AInt := Ideal.span ({(2 : AInt)} : Set AInt)
+  have hI : I ≠ ⊤ := span_proper 2 (by decide)
+  let q := Ideal.Quotient.mk I
+  have hq : q (2 : AInt) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
+  have hqA : q.mapMatrix A = 1 := by
+    ext i j
+    change q (A i j) = (1 : Matrix (Fin 3) (Fin 3) (AInt ⧸ I)) i j
+    simp only [A, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, map_add, map_mul, hq, zero_mul, add_zero]
+    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+  have hdet : A.det ≠ 0 := by
+    intro hz
+    have h : (0 : AInt ⧸ I) = 1 := calc
+      0 = q A.det := by rw [hz, map_zero]
+      _ = (q.mapMatrix A).det := RingHom.map_det q A
+      _ = 1 := by rw [hqA, det_one]
+    apply hI
+    apply (Ideal.eq_top_iff_one I).mpr
+    exact Ideal.Quotient.eq_zero_iff_mem.mp (show q 1 = 0 by rw [map_one, ← h])
+  have hh := congrArg (fun t => A.adjugate *ᵥ t) hA
+  change A.adjugate *ᵥ (A *ᵥ d) = A.adjugate *ᵥ 0 at hh
+  rw [mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec, mulVec_zero] at hh
+  funext i
+  have hi : A.det * (u i - v i) = 0 := congrFun hh i
+  exact sub_eq_zero.mp ((mul_eq_zero.mp hi).resolve_left hdet)
+
+theorem char_five_obstruction {R : Type*} [CommRing R] [IsDomain R]
+    (h5 : (5 : R) = 0) (s t r : R)
+    (h0 : s - 12 * s ^ 2 * t - 8 * s ^ 3 * r = 1)
+    (h1 : t + 6 * s * (1 + 8 * s * t) ^ 2 * r + 48 * s * t ^ 2 * (2 + 12 * s * t) = 3)
+    (h2 : (1 + 8 * s * t) ^ 3 * r + 8 * t ^ 2 * (1 + 8 * s * t) * (2 + 12 * s * t) = 3) : False := by
+  let γ := 2 - 24 * s * t - 16 * s ^ 2 * r
+  let w := γ * (1 + 8 * s * t)
+  have hC : γ * (2 * s) = 4 := by
+    dsimp [γ]
+    linear_combination 4 * h0
+  have hP : 4 * w - 3 * w ^ 2 + 2 * γ = 3 := by
+    have hh : 4 * w - 3 * w ^ 2 + 2 * γ =
+        (γ * (2 * s)) * (4 * (t + 6 * s * (1 + 8 * s * t) ^ 2 * r + 48 * s * t ^ 2 * (2 + 12 * s * t))) := by
+      dsimp [w, γ]
+      ring
+    rw [hh, hC, h1]
+    linear_combination 9 * h5
+  have hQ : w ^ 2 - w ^ 3 + γ * w = 2 := by
+    have hh : w ^ 2 - w ^ 3 + γ * w =
+        (γ * (2 * s)) ^ 2 * (4 * ((1 + 8 * s * t) ^ 3 * r + 8 * t ^ 2 * (1 + 8 * s * t) * (2 + 12 * s * t))) := by
+      dsimp [w, γ]
+      ring
+    rw [hh, hC, h2]
+    linear_combination 38 * h5
+  have hw3 : (w - 4) ^ 3 = 0 := by
+    linear_combination -w * hP + 2 * hQ + (-2 * w ^ 2 + 9 * w - 12) * h5
+  have hw0 : w - 4 = 0 := by exact eq_zero_of_pow_eq_zero hw3
+  have hw : w = 4 := sub_eq_zero.mp hw0
+  rw [hw] at hP
+  have hγ : γ = 0 := by
+    linear_combination 3 * hP + (21 - γ) * h5
+  rw [hγ, zero_mul] at hC
+  exact one_ne_zero (by linear_combination h5 + hC)
+
+theorem f_not_surj : ¬ Function.Surjective evalF := by
+  intro h
+  obtain ⟨u, hu⟩ := h (![1, 3, 3] : Fin 3 → AInt)
+  let I : Ideal AInt := Ideal.span ({(5 : AInt)} : Set AInt)
+  obtain ⟨M, hM, hIM⟩ := Ideal.exists_le_maximal I (span_proper 5 (by decide))
+  let q := Ideal.Quotient.mk M
+  have h5 : (5 : AInt ⧸ M) = 0 := by
+    have hq : q (5 : AInt) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (hIM (Ideal.subset_span (by simp)))
+    rwa [map_ofNat] at hq
+  have pol (i : Fin 3) : (eval₂Hom (Int.castRingHom (AInt ⧸ M)) (q ∘ u)) (f i) = q (![1, 3, 3] i) := by
+    have he : q.comp (algebraMap ℤ AInt) = Int.castRingHom (AInt ⧸ M) := Subsingleton.elim _ _
+    rw [← he]
+    change (eval₂Hom (q.comp (algebraMap ℤ AInt)) (fun j => q (u j))) (f i) = _
+    rw [← comp_eval₂Hom]
+    exact congrArg q (congrFun hu i)
+  apply char_five_obstruction h5 (q (u 0)) (q (u 1)) (q (u 2))
+  · simpa [f, x, y, z, map_ofNat] using pol 0
+  · simpa [f, x, y, z, map_ofNat] using pol 1
+  · simpa [f, x, y, z, map_ofNat] using pol 2
+
+end OMA.ZPoly
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_287511.main) := by
   intro h
-  exact OMA_mo_287511_proof.q12
-    (OMA_mo_287511_proof.q3 8 (by decide))
-    (OMA_mo_287511_proof.q3 17 (by decide))
-    (h 3 OMA_mo_287511_proof.q6 OMA_mo_287511_proof.q7 OMA_mo_287511_proof.q15).2
+  exact OMA.ZPoly.f_not_surj (h 3 OMA.ZPoly.f OMA.ZPoly.f_det OMA.ZPoly.f_inj).2
