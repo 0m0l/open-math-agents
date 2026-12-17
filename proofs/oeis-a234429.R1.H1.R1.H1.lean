@@ -1,7 +1,5 @@
 import OMAReductions.R_oeis_a234429_R1_H1_R1
-import Mathlib
 
-open OMA.S_oeis_a234429
 
 theorem OMA.solution : OMA.R_oeis_a234429_R1_H1_R1.H1 := by
   intro m h0 h1 hN
