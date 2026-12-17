@@ -264,6 +264,24 @@ REFS_FAIL="fatal error in commit_refs"
 PUSH_TIMEOUT=150 FETCH_TIMEOUT=90
 # (the push limit follows tools/merger_spacing.sh: MERGER_PUSH_KILL, so writer_transport's kill and this one agree)
 if declare -F merger_push_kill >/dev/null; then PUSH_TIMEOUT=$(merger_push_kill); fi
+# 17 Dec 09:44Z: a 29-request group push spent 98.6 s in push.negotiate and 21.3 s packing, then hit the kill (124).
+# push.negotiate opens one more GitHub upload-pack session (a request per round) inside the push's own time limit, so
+# when GitHub's upload-pack is slow the push stalls before sending anything. The same lead's group fetch from GitHub
+# already measured upload-pack: when it failed or took OMA_PUSH_NEGOTIATE_SLOW s (default 30) or more, push without it.
+# The thin pack still deltas the heads' trees against main (tests/test_git_merge_push_negotiate.sh: 29 heads, same
+# upload size with and without). OMA_PUSH_NEGOTIATE: auto (default), on (always, the old behaviour), off.
+gm_upload_slow=0
+push_negotiate_set() {
+  negotiate_opts=(-c push.negotiate=true)
+  case ${OMA_PUSH_NEGOTIATE:-auto} in
+    on) return 0 ;;
+    off) ;;
+    *) (( gm_upload_slow )) || return 0 ;;
+  esac
+  negotiate_opts=(-c push.negotiate=false)
+  transfer_note+=" no-negotiate"
+  ! declare -F gm_tick >/dev/null || gm_tick gmpushnoneg || :
+}
 refs_landed() {  # $1: the commit just pushed. True when main is exactly that commit now.
   local live
   live=$(timeout 15 $G ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) || return 1
@@ -866,9 +884,12 @@ fetch_group() {
     fi
     gm_count gmleadgh "${#HEADS[@]}"
     (( ${#wants[@]} + ${#HEADS[@]} == 0 )) || gm_tick gmghfetch
+    local gh_started=$SECONDS gh_slow=${OMA_PUSH_NEGOTIATE_SLOW:-30}
+    [[ $gh_slow =~ ^[1-9][0-9]{0,2}$ ]] || gh_slow=30
+    gm_upload_slow=0
     if (( ${#wants[@]} + ${#HEADS[@]} )) &&
        ! timeout -k 5 "$FETCH_TIMEOUT" $G fetch -q --no-tags --depth 1 origin "${wants[@]}" "${HEADS[@]}" 2>/dev/null; then
-      gm_tick gmghfail
+      gm_tick gmghfail; gm_upload_slow=1
       # An unreadable main blocks the group. A missing late head only blocks
       # its own request. Keep the pinned objects already in the leader.
       if (( ${#wants[@]} )); then
@@ -879,6 +900,7 @@ fetch_group() {
       gm_tick gmslotsdone
     elif (( ${#wants[@]} + ${#HEADS[@]} )); then
       gm_tick gmghgot
+      (( SECONDS - gh_started < gh_slow )) || gm_upload_slow=1
     fi
   else
     gm_count gmleadsmall "${#HEADS[@]}"
@@ -1681,19 +1703,22 @@ lead() {
         # end-based clock allowed. This is a turn measurement, not PR latency.
         prior_wait=$(writer_gap_remaining "$(date +%s)") || prior_wait=0
         (( prior_wait > 0 )) || prior_wait=0
-        # Serialize delta selection only for complete ordinary chains.
-        # Requests can outnumber actual commits when a group partly succeeds.
-        # Leave small workers and explicit Git packing settings alone.
+        # Serialize delta selection for ordinary chains. Each merge writes a new proofs/ tree (72.5k entries, ~4.6 MB);
+        # with several pack threads the sorted trees are split between threads and each part's first tree goes whole
+        # (tests/test_git_merge_push_negotiate.sh, 29 merges: 2-6 MB uploaded with 4 threads, ~26 KB with one).
+        # A group that partly succeeded (RULE/ALONE/FAIL rows) is tuned too: its OK rows must still end at TIP.
+        # OMA_GROUP_PACK_MIN (default 4; 11 was the old rule). Leave explicit Git packing settings alone.
         local -a pack_opts=()
-        local pack_cpus=""
-        if (( ordinary_turn && ${#REQS[@]} >= 11 && ! complete_objects )) &&
+        local pack_cpus="" pack_min=${OMA_GROUP_PACK_MIN:-4}
+        [[ $pack_min =~ ^[1-9][0-9]?$ ]] || pack_min=4
+        if (( ordinary_turn && ${#REQS[@]} >= pack_min && ! complete_objects )) &&
            pack_cpus=$(nproc 2>/dev/null) && [[ $pack_cpus =~ ^[1-9][0-9]{0,3}$ ]] &&
-           (( pack_cpus >= 4 )) &&
+           (( pack_cpus >= 2 )) &&
            $G "${push_context[@]}" rev-parse --git-dir >/dev/null 2>&1 &&
            awk -F '\t' -v count="${#REQS[@]}" -v tip="$TIP" '
-             NF != 3 || !$1 || seen[$1]++ || $2 != "OK" || length($3) != 40 || $3 ~ /[^0-9a-f]/ || $3 ~ /^0+$/ || oids[$3]++ { bad=1 }
-             { last=$3 }
-             END { exit (bad || NR != count || last != tip) }
+             NF != 3 || !$1 || seen[$1]++ { bad=1 }
+             $2 == "OK" { if (length($3) != 40 || $3 ~ /[^0-9a-f]/ || $3 ~ /^0+$/ || oids[$3]++) bad=1; ok++; last=$3 }
+             END { exit (bad || NR != count || ok < 2 || last != tip) }
            ' gm_results 2>/dev/null; then
           if $G "${push_context[@]}" config --get-regexp '^pack\.(threads|window|windowmemory|depth|compression)$' >/dev/null 2>&1; then
             :
@@ -1705,7 +1730,8 @@ lead() {
             fi
           fi
         fi
-        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
+        local -a negotiate_opts=(); push_negotiate_set
+        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${negotiate_opts[@]}" push -q origin "$TIP:refs/heads/main"); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
         else
@@ -1748,7 +1774,8 @@ lead() {
         fi
       else
         push_started=$(date +%s)
-        if OUT=$(timeout -k 5 "$PUSH_TIMEOUT" env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
+        local -a negotiate_opts=(); push_negotiate_set
+        if OUT=$(timeout -k 5 "$PUSH_TIMEOUT" env "${push_env[@]}" $G "${push_context[@]}" "${negotiate_opts[@]}" push -q origin "$TIP:refs/heads/main" 2>&1); then
           push_clean=1
         else
           PRC=$?; [[ $PRC == 124 || $PRC == 137 ]] && OUT+=" (push timed out after ${PUSH_TIMEOUT} s)"
