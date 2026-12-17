@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a025183
 
 /-!
+Coefficient-lemma simplification: @macneil78.
+
 The row-coefficient argument follows the related A025184 proof. For this
 diagonal, take the coefficient of Xⁿ in X G' − n G, with
 G = R(n, X) (1 + X + X²)^(2n−7). The identity `poly_cert` checks the
@@ -17,37 +19,14 @@ private lemma T_eq_coeff (m : ℕ) (hm : 1 ≤ m) (k : ℕ) :
     T m k = (Q ^ (m - 1) * (1 + X ^ 2)).coeff k := by
   induction m, hm using Nat.le_induction generalizing k with
   | base =>
-    simp only [Nat.sub_self, pow_zero, one_mul, coeff_add, coeff_one, coeff_X_pow]
-    unfold T
-    by_cases h0 : k = 0
-    · subst h0; simp
-    · by_cases h2 : k = 2
-      · subst h2; simp
-      · simp [h0, h2]
+    simp only [Nat.sub_self, pow_zero, one_mul, coeff_add, coeff_one, coeff_X_pow, T]
+    split_ifs <;> omega
   | succ m hm ih =>
-    obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-    have hpow : Q ^ (m' + 1 + 1 - 1) * (1 + X ^ 2) =
-        (Q ^ (m' + 1 - 1) * (1 + X ^ 2)) * (1 + X + X ^ 2) := by
-      simp only [Nat.add_sub_cancel, pow_succ]
-      ring
-    rw [hpow, mul_add, mul_add, mul_one, coeff_add, coeff_add]
-    change T (m' + 1) k + (if 1 ≤ k then T (m' + 1) (k - 1) else 0) +
-      (if 2 ≤ k then T (m' + 1) (k - 2) else 0) = _
-    rw [ih k]
-    congr 1
-    · congr 1
-      by_cases hk1 : 1 ≤ k
-      · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-        simp only [hk1, ↓reduceIte, Nat.add_sub_cancel, coeff_mul_X]
-        exact ih j
-      · have hk0 : k = 0 := by omega
-        subst hk0
-        simp
-    · by_cases hk2 : 2 ≤ k
-      · obtain ⟨j, rfl⟩ : ∃ j, k = j + 2 := ⟨k - 2, by omega⟩
-        simp only [hk2, ↓reduceIte, Nat.add_sub_cancel, coeff_mul_X_pow]
-        exact ih j
-      · simp only [↓reduceIte, coeff_mul_X_pow', hk2]
+    obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    simp only [Nat.add_sub_cancel] at *
+    rw [show Q ^ (m + 1) * (1 + X ^ 2) =
+      (Q ^ m * (1 + X ^ 2)) * (1 + X ^ 1 + X ^ 2) by simp only [pow_succ, pow_one]; ring]
+    simp only [mul_add, mul_one, coeff_add, coeff_mul_X_pow', T, ih]
 
 private lemma a_eq_coeff (n : ℕ) (hn : 1 ≤ n) :
     a n = (Q ^ (2 * n - 2) * (1 + X ^ 2)).coeff n := by
