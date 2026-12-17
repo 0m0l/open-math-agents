@@ -203,6 +203,32 @@ jobs:
           sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
             --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true
+      # The loop's start, spread out (17 Dec, run 50011800444: its 6 shards and both site lanes started within 10 seconds
+      # and cloned main's whole history together, 8 clones at once; site-0's took 15.5 minutes, the previous loop's shard
+      # 4 died on a clone refused with 429, and GitHub refused the merger's reads meanwhile). Each job of the loop waits
+      # its turn before its first read of GitHub here (the pinned formal-conjectures, the clone, then the open batches'
+      # list and heads): shard s waits s steps (shard 0 none), site-0 2.5 and site-1 5.5 (the lanes start a few seconds
+      # after shard 0 has dispatched them). A step is the repository variable BATCH_STAGGER_SECONDS (60, at most 120; 0:
+      # no wait, as before). A shard's loop is shortened by its wait (BATCH_LOOP_MINUTES, below), so the run still ends
+      # when it did and the next loop does not start later. A maintainer's run (pr, dry_run, credit_only, site_release)
+      # does not wait. After the work directory: the restarts' time budget still counts from the job's start.
+      - name: Stagger the loop's start
+        if: ${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        timeout-minutes: 15
+        env:
+          SHARD: ${{ matrix.shard }}
+          STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
+        run: |
+          [[ $STEP =~ ^[0-9]{1,3}$ ]] && STEP=$(( 10#$STEP )) || STEP=60
+          (( STEP <= 120 )) || STEP=120
+          case $SHARD in
+            [0-9]) d=$(( SHARD * STEP )) ;;
+            site-0) d=$(( STEP * 5 / 2 )) ;;
+            site-1) d=$(( STEP * 11 / 2 )) ;;
+            *) d=0 ;;
+          esac
+          echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
+          if (( d > 0 )); then echo "loop start spread out: $SHARD waits ${d}s before reading GitHub"; sleep "$d"; fi
       - name: Pinned formal-conjectures
         id: fc
         if: ${{ steps.nolocal.outputs.nolocal != '1' }}
@@ -350,7 +376,8 @@ jobs:
             # site lanes take the bulk of the site's queue, the shards what only they take (needsLocal files, a queue under
             # 500, the lanes down). 10 Dec: a shard's one claim of 100 files held 4 of the 6 shards for 80-231 minutes
             # each (42% of their time), checking no [batch] meanwhile
-            BATCH_LOOP_MINUTES=200 BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
+            # (200 minutes less this shard's wait at the start: Stagger the loop's start)
+            BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
       - name: Start the next loop
@@ -561,6 +588,23 @@ jobs:
           (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES"; exit 1; }
           if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi
           echo "the site lane $LANE (split)"
+      # The checking server, before main's clone below: the split's claim has no Lean (tools/site_batch.sh forces
+      # SITE_NO_LOCAL_LEAN=1 and SITE_REMOTE_ACCEPT=land for SITE_SPLIT=claim), so without SITE_REMOTE_WAVES=1, LEANFAST_URL
+      # and the secrets LEANFAST_KEY_ID and LEANFAST_SECRET it exits 9 before anything is claimed. Stop here, in seconds, with
+      # the reason, instead of after the clone (17 Dec: both lanes of loop 50011800444 cloned main 15 min under GitHub's
+      # refusals, then exit 9 at 13:45:01Z). The same test as tools/site_batch.sh's REMOTE (SITE_SECOND_TRY is not passed
+      # to the claim: its default, 1).
+      - name: The checking server (the split has no Lean)
+        env:
+          WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          URL: ${{ vars.LEANFAST_URL || '' }}
+          KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
+        run: |
+          if [[ $WAVES != 1 || -z $URL || -z $KEYS ]]; then
+            echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
+            exit 9
+          fi
+          echo "the checking server is set up (SITE_REMOTE_WAVES=1, LEANFAST_URL and keys set)"
       # (.github: the lanes' switch, .github/publisher-lanes, read from here when main's blob is the same (tools/batch_lib.sh
       # publisher_lanes_on): the clone below is blob-less and leaves .github out, so reading it there fetched it from GitHub)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
