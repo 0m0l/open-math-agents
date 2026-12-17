@@ -515,55 +515,6 @@ lemma profile {k n : ℕ} (hk : 2 ≤ k) (hl : level k ≤ n) (hu : n<level (k+1
   rw [sub] at low
   exact ⟨he.1,(full_iff ..).mp full,un,az,by omega,by omega⟩
 
-lemma shift_win (b : Bool) (w : W) (k i : ℕ) : win (b::w) k (i+1)=win w k i := by simp [win]
-lemma cons_full {w : W} {k : ℕ} (hc : covers w k) : covers (false::w) k := by
-  intro v hv
-  obtain ⟨i,hi,h⟩ := mem_wins.mp (hc v hv)
-  exact mem_wins.mpr ⟨i+1,by simp;omega,(shift_win ..).trans h⟩
-lemma cons_distinct {w : W} {k : ℕ} (hu : uniqueWin w k) : uniqueWin (false::w) (k+1) := by
-  intro i j hi hj h
-  have e := (win_prefix h).2
-  rw [shift_win,shift_win] at e
-  exact hu i j (by simp at hi;omega) (by simp at hj;omega) e
-lemma tail_full {w : W} {k : ℕ} (h : covers (false::w) k)
-    (hz : zeroPrefix (false::w) (k+1)) (hk : k ≤ w.length) : covers w k := by
-  intro v hv
-  obtain ⟨i,hi,e⟩ := mem_wins.mp (h v hv)
-  cases i with
-  | zero =>
-    have h0 := zeroPrefix_win (i:=0) (k:=k) (w:=false::w) (fun j hj => hz j (by omega)) (by simp;omega)
-    have h1 := zeroPrefix_win (i:=1) (k:=k) (w:=false::w) (by simpa [Nat.add_comm] using hz) (by simp;omega)
-    refine mem_wins.mpr ⟨0,by omega,?_⟩
-    exact (shift_win false w k 0).symm.trans (h1.trans (h0.symm.trans e))
-  | succ i =>
-    exact mem_wins.mpr ⟨i,by simp at hi;omega,(shift_win false w k i).symm.trans e⟩
-lemma repeat_at {k : ℕ} (hk : 2 ≤ k) : a (level k+1)=a (level k) := by
-  let n := level k
-  have hpow : 4 ≤ 2^k := Nat.pow_le_pow_right (by decide : 0<2) hk
-  have en : n+1=2^k+k := level_add _
-  have hgap : n+1<level (k+1) := by rw [level_succ];omega
-  obtain ⟨he,hc,hu,_,_,_⟩ := profile hk (le_refl n) (by omega)
-  rw [show zeros k n=k by simp [zeros,n]] at hu
-  have hp := two_levels (cons_full hc) (cons_distinct hu)
-  have hm := (argmax n).1
-  have sm : a n<2^(n+1) := by rw [pow_succ];omega
-  have new : word (n+1) (a n)=false::word n (a n) := by rw [word_succ,Nat.testBit_lt_two_pow hm]
-  obtain ⟨ee,hc',_,hz,_,hb⟩ := profile hk (n:=n+1) (by omega) hgap
-  have z : zeros k (n+1)=k+1 := by simp [zeros,n]
-  rw [z] at hz hb
-  have hm' : a (n+1)<2^n := lt_of_lt_of_le hb (Nat.pow_le_pow_right (by decide) (by omega))
-  have new' : word (n+1) (a (n+1))=false::word n (a (n+1)) := by rw [word_succ,Nat.testBit_lt_two_pow hm']
-  rw [new'] at hc' hz
-  have ht := tail_full hc' hz (by simp;omega)
-  have unique : uniqueWin (word n (a (n+1))) k := by
-    apply (distinct_iff ..).mp
-    rw [(full_iff ..).mpr ht,word_len];omega
-  have htight := two_levels ht (longer unique (by omega))
-  apply Nat.le_antisymm
-  · apply ((argmax (n+1)).2 _ sm).2
-    rw [ee,new];simpa using hp
-  · apply ((argmax n).2 _ hm').2
-    simpa [he] using htight
 end OMA.Aux134466
 namespace OMA.Aux134466
 open OMA.S_oeis_a134466
