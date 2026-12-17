@@ -1,899 +1,830 @@
 import OMAReductions.R_AlmostPerfectNumbers_exists_almost_perfect_not_power_of_two_R1_H1_R1_H2_R1
 
 /-!
-Proof of `H1`: for `a ≥ 2`, there is no odd square `m > 1` with exactly two
-distinct prime factors satisfying `1 + (2^(a+1) - 1) * σ 1 m = 2 * (2^a * m)`.
-
-Write `t = 2^(a+1) ≥ 8` and `m = p^(2r) * q^(2s)` with odd primes `p < q` and
-`r, s ≥ 1`. We show in succession:
-1. `p ≥ t + 1` and `(p - t) * (q - t) < t * (t - 1)`, whence `p < 2t` and `q < t^2`.
-2. `r = 1` (if `r ≥ 2`, then `(t - 1) p A + (t - 1) q B < A B`, contradicting the
-   cross-multiplied identity).
-3. `s = 1` (subtracting `M = t p^2 - K q` from `M B = t p^2 - K - (q - 1)` gives
-   `M * (q^(2s) - 1) / (q - 1) = (p - t) * (p + 1) < p^3`, forcing `s = 1`).
-4. Writing `c = p - t`, `g = gcd c M`, `c = g c₁`, `M = g M₁`, `p + 1 = M₁ u`,
-   `q + 1 = c₁ u`, the equation `M (q^2 + q + 1) + q = t p^2` forces `u ∣ g (M₁ + c₁)`.
-   Setting `g (M₁ + c₁) = d u` yields `1 ≤ d < M₁`, `c₁ + d = λ M₁` with `λ ≥ 2`,
-   `V = M₁^2 - c₁ d ≥ 1`, and a quadratic in `u` whose exact divisibility by
-   `S = (M₁ + c₁) / gcd (λ + 1) d` gives a contradiction for both `λ = 2` and `λ ≥ 3`.
+Adapted from Ibrahim Amin Nicola Shnoudi, AlmostPerfect/TwoPrime.lean and
+AlmostPerfect/Bridge.lean, accompanying the October 2026 report
+On the Almost Perfect Number Conjecture.
+Source archive: https://doi.org/10.5281/zenodo.23674909
+Copyright 2026 Ibrahim Amin Nicola Shnoudi. Licensed CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+Changes: combined the two source modules, ported tactics to the pinned
+Mathlib version, and added the final bridge to the canonical target.
+The original mathematical result and formal proof are credited to Shnoudi.
 -/
 
-namespace AlmostPerfectR1H1R1H2R1H1Proof
+/-!
+# Two distinct prime factors: the integer core of Theorem 6.3 for `N = 2^k`
 
-open scoped ArithmeticFunction.sigma
-open OMA.R_AlmostPerfectNumbers_exists_almost_perfect_not_power_of_two_R1_H1_R1_H2_R1
+All statements are over `ℤ`. The hypotheses encode a counterexample `b = p^α r^β`:
+`N = 2^k`, `q = N - 1`, `x = p^(2α)`, `y = r^(2β)`, `Sp = σ(p^(2α))`, `Sr = σ(r^(2β))` given
+through `(p-1) Sp = p x - 1`, `(r-1) Sr = r y - 1`, and the central equation
+`q Sp Sr = N x y - 1`. The only property of `r` used beyond oddness is that it is not a
+product of two integers `> 1` (`hrirr`).
+-/
 
-private lemma two_prime_square_decomp {m : ℕ} (hm_odd : Odd m) (hm1 : 1 < m)
-    (hsq : IsSquare m) (hcard : m.primeFactors.card = 2) :
-    ∃ p q r s : ℕ, p.Prime ∧ q.Prime ∧ Odd p ∧ Odd q ∧ p < q ∧ 1 ≤ r ∧ 1 ≤ s ∧
-      m = p ^ (2 * r) * q ^ (2 * s) := by
-  have hm0 : m ≠ 0 := by omega
-  obtain ⟨b, hb⟩ := hsq
-  have hmb : m = b ^ 2 := by rw [hb, sq]
-  obtain ⟨p₀, q₀, hpq₀, hpf₀⟩ := Finset.card_eq_two.mp hcard
-  have hordered : ∃ p q : ℕ, p < q ∧ m.primeFactors = {p, q} := by
-    rcases lt_or_gt_of_ne hpq₀ with hlt | hgt
-    · exact ⟨p₀, q₀, hlt, hpf₀⟩
-    · refine ⟨q₀, p₀, hgt, ?_⟩
-      rw [hpf₀, Finset.pair_comm]
-  obtain ⟨p, q, hpq_lt, hpf⟩ := hordered
-  have hpq_ne : p ≠ q := ne_of_lt hpq_lt
-  have hp_mem : p ∈ m.primeFactors := by rw [hpf]; simp
-  have hq_mem : q ∈ m.primeFactors := by rw [hpf]; simp
-  have hp : p.Prime := Nat.prime_of_mem_primeFactors hp_mem
-  have hq : q.Prime := Nat.prime_of_mem_primeFactors hq_mem
-  have hp_dvd : p ∣ m := Nat.dvd_of_mem_primeFactors hp_mem
-  have hq_dvd : q ∣ m := Nat.dvd_of_mem_primeFactors hq_mem
-  have hp_odd : Odd p := Odd.of_dvd_nat hm_odd hp_dvd
-  have hq_odd : Odd q := Odd.of_dvd_nat hm_odd hq_dvd
-  have hm_prod : m = p ^ (m.factorization p) * q ^ (m.factorization q) := by
-    have h1 := Nat.prod_factorization_pow_eq_self hm0
-    rw [Finsupp.prod, Nat.support_factorization, hpf, Finset.prod_pair hpq_ne] at h1
-    exact h1.symm
-  have hfp : m.factorization p = 2 * b.factorization p := by
-    rw [hmb, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
-  have hfq : m.factorization q = 2 * b.factorization q := by
-    rw [hmb, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
-  have hfp_pos : 0 < m.factorization p :=
-    Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Nat.support_factorization m ▸ hp_mem))
-  have hfq_pos : 0 < m.factorization q :=
-    Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Nat.support_factorization m ▸ hq_mem))
-  refine ⟨p, q, b.factorization p, b.factorization q, hp, hq, hp_odd, hq_odd, hpq_lt, ?_, ?_, ?_⟩
-  · omega
-  · omega
-  · rw [hm_prod, hfp, hfq]
+namespace AlmostPerfect
 
-private lemma sigma_prime_pow_ge {p r : ℕ} (hp : p.Prime) (hr : 1 ≤ r) :
-    p ^ (2 * r - 2) * (p ^ 2 + p + 1) ≤ σ 1 (p ^ (2 * r)) := by
-  have hp1 : 1 < p := hp.one_lt
-  have hZ : ((p : ℤ) - 1) * (σ 1 (p ^ (2 * r)) : ℤ) = (p : ℤ) ^ (2 * r + 1) - 1 :=
-    sigma_prime_pow_int hp
-  have hexp : 2 * r + 1 = (2 * r - 2) + 3 := by omega
-  have hge1 : (1 : ℤ) ≤ (p : ℤ) ^ (2 * r - 2) := by
-    exact_mod_cast Nat.one_le_pow (2 * r - 2) p hp.pos
-  have hZ_le : ((p : ℤ) - 1) * ((p : ℤ) ^ (2 * r - 2) * ((p : ℤ) ^ 2 + p + 1)) ≤
-      ((p : ℤ) - 1) * (σ 1 (p ^ (2 * r)) : ℤ) := by
-    rw [hZ, hexp, pow_add]
-    have hmul : ((p : ℤ) - 1) * ((p : ℤ) ^ (2 * r - 2) * ((p : ℤ) ^ 2 + p + 1)) =
-        (p : ℤ) ^ (2 * r - 2) * (p : ℤ) ^ 3 - (p : ℤ) ^ (2 * r - 2) := by ring
-    linarith only [hmul, hge1]
-  have hp_sub_pos : (0 : ℤ) < (p : ℤ) - 1 := by omega
-  have hZ_cancel : (p : ℤ) ^ (2 * r - 2) * ((p : ℤ) ^ 2 + p + 1) ≤ (σ 1 (p ^ (2 * r)) : ℤ) :=
-    le_of_mul_le_mul_left hZ_le hp_sub_pos
-  exact_mod_cast hZ_cancel
+/-- Hypotheses of the two-prime case, in pure integer form. -/
+structure TwoPrimeHyp (k α β : ℕ) (p r Sp Sr : ℤ) : Prop where
+  hk : 1 ≤ k
+  hα : 1 ≤ α
+  hβ : 1 ≤ β
+  hp3 : 3 ≤ p
+  hpodd : Odd p
+  hrodd : Odd r
+  hpr : p < r
+  hrirr : ∀ a b : ℤ, 1 < a → 1 < b → a * b ≠ r
+  hSp : (p - 1) * Sp = p * p ^ (2 * α) - 1
+  hSr : (r - 1) * Sr = r * r ^ (2 * β) - 1
+  hEq : ((2 : ℤ) ^ k - 1) * Sp * Sr = (2 : ℤ) ^ k * p ^ (2 * α) * r ^ (2 * β) - 1
 
-private lemma sigma_prime_pow_gt {q s : ℕ} (hq : q.Prime) (hs : 1 ≤ s) :
-    q ^ (2 * s) < σ 1 (q ^ (2 * s)) := by
-  have hq1 : 1 < q := hq.one_lt
-  have hZ : ((q : ℤ) - 1) * (σ 1 (q ^ (2 * s)) : ℤ) = (q : ℤ) ^ (2 * s + 1) - 1 :=
-    sigma_prime_pow_int hq
-  have hB_gt1 : (1 : ℤ) < (q : ℤ) ^ (2 * s) := by
-    have : 1 < q ^ (2 * s) := one_lt_pow' hq.one_lt (by omega)
-    exact_mod_cast this
-  have hlt : ((q : ℤ) - 1) * (q : ℤ) ^ (2 * s) < ((q : ℤ) - 1) * (σ 1 (q ^ (2 * s)) : ℤ) := by
-    rw [hZ, pow_succ]
-    linarith only [hB_gt1]
-  have hq_sub_pos : (0 : ℤ) < (q : ℤ) - 1 := by omega
-  have hZ_cancel : (q : ℤ) ^ (2 * s) < (σ 1 (q ^ (2 * s)) : ℤ) :=
-    lt_of_mul_lt_mul_left hlt (le_of_lt hq_sub_pos)
-  exact_mod_cast hZ_cancel
+/-! ### Exponents one: the quadratic identity -/
 
-private lemma quad_impossible {M₁ c₁ d lam g u : ℕ}
-    (hM₁_ge3 : 3 ≤ M₁) (hc₁_ge5 : 5 ≤ c₁) (hM₁_odd : Odd M₁) (hc₁_odd : Odd c₁)
-    (hcop_cM : Nat.Coprime c₁ M₁) (hd_pos : 1 ≤ d) (hd_lt_M₁ : d < M₁)
-    (hu_ge2 : 2 ≤ u) (hlam_ge2 : 2 ≤ lam) (hlam_eq : c₁ + d = M₁ * lam)
-    (hd_eq : g * (M₁ + c₁) = u * d)
-    (hquad : ((M₁ : ℤ) + c₁) * ((M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d) * (u : ℤ) ^ 2
-      - 3 * (((M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d) + (M₁ : ℤ) * c₁) * (u : ℤ)
-      + (3 - (lam : ℤ)) * ((M₁ : ℤ) + c₁) = 0) : False := by
-  have hM₁Z_ge3 : (3 : ℤ) ≤ M₁ := by exact_mod_cast hM₁_ge3
-  have hc₁Z_ge5 : (5 : ℤ) ≤ c₁ := by exact_mod_cast hc₁_ge5
-  have huZ_ge2 : (2 : ℤ) ≤ u := by exact_mod_cast hu_ge2
-  have hlamZ_ge2 : (2 : ℤ) ≤ lam := by exact_mod_cast hlam_ge2
-  have hcd_lt : c₁ * d < M₁ ^ 2 := by
-    by_contra hlt
-    have hle : M₁ ^ 2 ≤ c₁ * d := Nat.le_of_not_lt hlt
-    set W : ℤ := (c₁ : ℤ) * d - (M₁ : ℤ) ^ 2
-    have hW_nonneg : 0 ≤ W := by
-      have : (M₁ : ℤ) ^ 2 ≤ (c₁ : ℤ) * d := by exact_mod_cast hle
-      linarith only [this]
-    have hquadW :
-        W * ((M₁ : ℤ) + c₁) * (u : ℤ) ^ 2 - 3 * W * (u : ℤ) + 3 * (M₁ : ℤ) * c₁ * (u : ℤ)
-          = (3 - (lam : ℤ)) * ((M₁ : ℤ) + c₁) := by
-      have hW_def : (M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d = -W := by simp [W]
-      rw [hW_def] at hquad
-      linarith only [hquad]
-    have hterm1 : 0 ≤ W * ((M₁ : ℤ) + c₁) * (u : ℤ) ^ 2 - 3 * W * (u : ℤ) := by
-      have h1 : (0 : ℤ) ≤ W * (u : ℤ) := mul_nonneg hW_nonneg (by linarith only [huZ_ge2])
-      have h2 : (0 : ℤ) ≤ ((M₁ : ℤ) + c₁) * (u : ℤ) - 3 := by
-        nlinarith only [hM₁Z_ge3, hc₁Z_ge5, huZ_ge2]
-      have hmul := mul_nonneg h1 h2
-      have hexp : W * (u : ℤ) * (((M₁ : ℤ) + c₁) * (u : ℤ) - 3) =
-          W * ((M₁ : ℤ) + c₁) * (u : ℤ) ^ 2 - 3 * W * (u : ℤ) := by ring
-      linarith only [hmul, hexp]
-    have hterm2 : (3 - (lam : ℤ)) * ((M₁ : ℤ) + c₁) < 3 * (M₁ : ℤ) * c₁ * (u : ℤ) := by
-      have h1 : (3 - (lam : ℤ)) * ((M₁ : ℤ) + c₁) ≤ (M₁ : ℤ) + c₁ := by
-        nlinarith only [hlamZ_ge2, hM₁Z_ge3, hc₁Z_ge5]
-      have hMc : (M₁ : ℤ) + c₁ < 3 * (M₁ : ℤ) * c₁ := by nlinarith only [hM₁Z_ge3, hc₁Z_ge5]
-      have h2 : (M₁ : ℤ) + c₁ < 3 * (M₁ : ℤ) * c₁ * (u : ℤ) := by
-        have hpos : (0 : ℤ) < 3 * (M₁ : ℤ) * c₁ := by nlinarith only [hM₁Z_ge3, hc₁Z_ge5]
-        nlinarith only [hMc, hpos, huZ_ge2]
-      linarith only [h1, h2]
-    linarith only [hquadW, hterm1, hterm2]
-  set V := M₁ ^ 2 - c₁ * d
-  have hV_pos : 1 ≤ V := by omega
-  have hVZ : (V : ℤ) = (M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d :=
-    Nat.cast_sub (le_of_lt hcd_lt)
-  have hquadV :
-      ((M₁ : ℤ) + c₁) * (V : ℤ) * (u : ℤ) ^ 2
-        - 3 * ((V : ℤ) + (M₁ : ℤ) * c₁) * (u : ℤ)
-        + (3 - (lam : ℤ)) * ((M₁ : ℤ) + c₁) = 0 := by
-    rwa [← hVZ] at hquad
-  have hcop_Md : Nat.Coprime M₁ d := by
-    rw [Nat.coprime_iff_gcd_eq_one]
-    set e := Nat.gcd M₁ d
-    have heM : e ∣ M₁ := Nat.gcd_dvd_left M₁ d
-    have hed : e ∣ d := Nat.gcd_dvd_right M₁ d
-    have hec : e ∣ c₁ := by
-      have hsum : e ∣ c₁ + d := by
-        rw [hlam_eq]
-        exact dvd_mul_of_dvd_left heM lam
-      exact (Nat.dvd_add_left hed).mp hsum
-    have hedvd : e ∣ Nat.gcd c₁ M₁ := Nat.dvd_gcd hec heM
-    rw [hcop_cM.gcd_eq_one] at hedvd
-    exact Nat.dvd_one.mp hedvd
-  set h := Nat.gcd (lam + 1) d
-  have hh_pos : 1 ≤ h := Nat.gcd_pos_of_pos_left d (by omega)
-  have hh_dvd_lam : h ∣ lam + 1 := Nat.gcd_dvd_left (lam + 1) d
-  have hh_dvd_d : h ∣ d := Nat.gcd_dvd_right (lam + 1) d
-  set a₀ := (lam + 1) / h
-  set b₀ := d / h
-  have ha₀_eq : h * a₀ = lam + 1 := Nat.mul_div_cancel' hh_dvd_lam
-  have hb₀_eq : h * b₀ = d := Nat.mul_div_cancel' hh_dvd_d
-  have ha₀_pos : 1 ≤ a₀ := by
-    by_contra h0
-    have : a₀ = 0 := Nat.lt_one_iff.mp (Nat.lt_of_not_ge h0)
-    rw [this, mul_zero] at ha₀_eq
-    omega
-  have hb₀_pos : 1 ≤ b₀ := by
-    by_contra h0
-    have : b₀ = 0 := Nat.lt_one_iff.mp (Nat.lt_of_not_ge h0)
-    rw [this, mul_zero] at hb₀_eq
-    omega
-  have hcop_ab : Nat.Coprime a₀ b₀ := Nat.coprime_div_gcd_div_gcd (by omega)
-  have hcop_Mb : Nat.Coprime M₁ b₀ := hcop_Md.coprime_dvd_right ⟨h, by rw [← hb₀_eq]; ring⟩
-  have hcop_aMb : Nat.Coprime (a₀ * M₁) b₀ := hcop_ab.mul_left hcop_Mb
-  have hb₀_lt_aM : b₀ < a₀ * M₁ := by
-    have h1 : h * b₀ < h * (a₀ * M₁) := by
-      calc h * b₀ = d := hb₀_eq
-        _ < M₁ := hd_lt_M₁
-        _ ≤ (lam + 1) * M₁ := Nat.le_mul_of_pos_left M₁ (by omega)
-        _ = h * (a₀ * M₁) := by rw [← ha₀_eq]; ring
-    exact Nat.lt_of_mul_lt_mul_left h1
-  set S := a₀ * M₁ - b₀
-  have hS_pos : 1 ≤ S := by omega
-  have hS_add : S + b₀ = a₀ * M₁ := Nat.sub_add_cancel (le_of_lt hb₀_lt_aM)
-  have hhS_eq : h * S = M₁ + c₁ := by
-    have h1 : h * S + h * b₀ = (lam + 1) * M₁ := by
-      calc h * S + h * b₀ = h * (S + b₀) := by ring
-        _ = h * (a₀ * M₁) := by rw [hS_add]
-        _ = (h * a₀) * M₁ := by ring
-        _ = (lam + 1) * M₁ := by rw [ha₀_eq]
-    have h2 : M₁ + c₁ + d = (lam + 1) * M₁ := by
-      calc M₁ + c₁ + d = M₁ + (c₁ + d) := by ring
-        _ = M₁ + M₁ * lam := by rw [hlam_eq]
-        _ = (lam + 1) * M₁ := by ring
-    omega
-  have hcop_Sb : Nat.Coprime S b₀ := by
-    rw [Nat.coprime_iff_gcd_eq_one]
-    set e := Nat.gcd S b₀
-    have heS : e ∣ S := Nat.gcd_dvd_left S b₀
-    have heb : e ∣ b₀ := Nat.gcd_dvd_right S b₀
-    have heaM : e ∣ a₀ * M₁ := by
-      rw [← hS_add]
-      exact dvd_add heS heb
-    have hedvd : e ∣ Nat.gcd (a₀ * M₁) b₀ := Nat.dvd_gcd heaM heb
-    rw [hcop_aMb.gcd_eq_one] at hedvd
-    exact Nat.dvd_one.mp hedvd
-  have hS_dvd_u : S ∣ u := by
-    have h1 : h * (u * b₀) = h * (g * S) := by
-      calc h * (u * b₀) = u * (h * b₀) := by ring
-        _ = u * d := by rw [hb₀_eq]
-        _ = g * (M₁ + c₁) := hd_eq.symm
-        _ = g * (h * S) := by rw [hhS_eq]
-        _ = h * (g * S) := by ring
-    have h2 : u * b₀ = g * S := Nat.eq_of_mul_eq_mul_left (by omega) h1
-    have h3 : S ∣ u * b₀ := ⟨g, by rw [h2, mul_comm]⟩
-    exact hcop_Sb.dvd_of_dvd_mul_right h3
-  obtain ⟨k, hk_eq⟩ := hS_dvd_u
-  have hk_pos : 1 ≤ k := by
-    by_contra h0
-    have : k = 0 := Nat.lt_one_iff.mp (Nat.lt_of_not_ge h0)
-    rw [this, mul_zero] at hk_eq
-    omega
-  have hhSZ : (M₁ : ℤ) + c₁ = (h : ℤ) * S := by exact_mod_cast hhS_eq.symm
-  have hkZ : (u : ℤ) = (S : ℤ) * k := by exact_mod_cast hk_eq
-  have hdag :
-      (h : ℤ) * V * (k : ℤ) ^ 2 * (S : ℤ) ^ 2
-        - 3 * (k : ℤ) * ((V : ℤ) + (M₁ : ℤ) * c₁)
-        + (3 - (lam : ℤ)) * (h : ℤ) = 0 := by
-    have h1 : (S : ℤ) * ((h : ℤ) * V * (k : ℤ) ^ 2 * (S : ℤ) ^ 2
-        - 3 * (k : ℤ) * ((V : ℤ) + (M₁ : ℤ) * c₁)
-        + (3 - (lam : ℤ)) * (h : ℤ)) = 0 := by
-      rw [hhSZ, hkZ] at hquadV
-      linear_combination hquadV
-    rcases Int.mul_eq_zero.mp h1 with hS0 | hrest
-    · omega
-    · exact hrest
-  have hk1Z : (1 : ℤ) ≤ k := by exact_mod_cast hk_pos
-  have hV1Z : (1 : ℤ) ≤ V := by exact_mod_cast hV_pos
-  have hh1Z : (1 : ℤ) ≤ h := by exact_mod_cast hh_pos
-  have hS1Z : (1 : ℤ) ≤ S := by exact_mod_cast hS_pos
-  rcases eq_or_lt_of_le hlam_ge2 with hlam2 | hlam3
-  · -- Case lam = 2
-    have hlamZ : (c₁ : ℤ) + d = 2 * (M₁ : ℤ) := by
-      have : c₁ + d = M₁ * 2 := by rwa [← hlam2] at hlam_eq
-      have : (c₁ : ℤ) + d = (M₁ : ℤ) * 2 := by exact_mod_cast this
-      linarith only [this]
-    have hd_odd : Odd d := by
-      rcases hc₁_odd with ⟨kc, hkc⟩
-      rcases hM₁_odd with ⟨km, hkm⟩
-      have hcd2 : c₁ + d = 2 * M₁ := by rw [hlam_eq, ← hlam2]; ring
-      refine ⟨2 * km - kc, ?_⟩
-      omega
-    have hMd_ge2 : (2 : ℤ) ≤ (M₁ : ℤ) - d := by
-      rcases hM₁_odd with ⟨km, hkm⟩
-      rcases hd_odd with ⟨kd, hkd⟩
-      omega
-    have hV_eq_sq : (V : ℤ) = ((M₁ : ℤ) - d) ^ 2 := by
-      have hc1_eq : (c₁ : ℤ) = 2 * (M₁ : ℤ) - d := by linarith only [hlamZ]
-      rw [hVZ, hc1_eq]; ring
-    have hV4Z : (4 : ℤ) ≤ V := by
-      rw [hV_eq_sq]; nlinarith only [hMd_ge2]
-    have hh_le3 : h ≤ 3 := by
-      have : h ∣ 3 := by rwa [← hlam2] at hh_dvd_lam
-      exact Nat.le_of_dvd (by decide) this
-    have hh3Z : (h : ℤ) ≤ 3 := by exact_mod_cast hh_le3
-    have hlt_dag : (h : ℤ) * V * (k : ℤ) * (S : ℤ) ^ 2 < 3 * ((V : ℤ) + (M₁ : ℤ) * c₁) := by
-      have hlam2Z : (3 - (lam : ℤ)) * (h : ℤ) = (h : ℤ) := by
-        have : (lam : ℤ) = 2 := by exact_mod_cast hlam2.symm
-        rw [this]; ring
-      rw [hlam2Z] at hdag
-      have hmul : (k : ℤ) * ((h : ℤ) * V * (k : ℤ) * (S : ℤ) ^ 2 - 3 * ((V : ℤ) + (M₁ : ℤ) * c₁)) = -(h : ℤ) := by
-        linarith only [hdag]
-      nlinarith only [hmul, hk1Z, hh1Z]
-    have h3S_ge : (M₁ : ℤ) + c₁ ≤ 3 * (S : ℤ) := by
-      rw [hhSZ]; nlinarith only [hh3Z, hS1Z]
-    have hV_sq_lt : (V : ℤ) * ((M₁ : ℤ) + c₁) ^ 2 < 9 * ((V : ℤ) + (M₁ : ℤ) * c₁) := by
-      have h2 : (V : ℤ) * ((M₁ : ℤ) + c₁) * (S : ℤ) ≤ (h : ℤ) * V * (k : ℤ) * (S : ℤ) ^ 2 := by
-        rw [hhSZ]
-        have hnn : (0 : ℤ) ≤ (h : ℤ) * V * (S : ℤ) ^ 2 := by positivity
-        have hmul := mul_le_mul_of_nonneg_left hk1Z hnn
-        linarith only [hmul]
-      have h1 : (V : ℤ) * ((M₁ : ℤ) + c₁) * (3 * (S : ℤ)) < 9 * ((V : ℤ) + (M₁ : ℤ) * c₁) := by
-        linarith only [h2, hlt_dag]
-      have hnn : (0 : ℤ) ≤ (V : ℤ) * ((M₁ : ℤ) + c₁) := by positivity
-      have h3 : (V : ℤ) * ((M₁ : ℤ) + c₁) * ((M₁ : ℤ) + c₁) ≤
-          (V : ℤ) * ((M₁ : ℤ) + c₁) * (3 * (S : ℤ)) :=
-        mul_le_mul_of_nonneg_left h3S_ge hnn
-      linarith only [h1, h3]
-    have hsq_nn : (0 : ℤ) ≤ ((M₁ : ℤ) - c₁) ^ 2 := sq_nonneg _
-    have hMc_sq : (9 : ℤ) < ((M₁ : ℤ) + c₁) ^ 2 := by nlinarith only [hM₁Z_ge3, hc₁Z_ge5]
-    have h4step : 4 * (((M₁ : ℤ) + c₁) ^ 2 - 9) ≤ (V : ℤ) * (((M₁ : ℤ) + c₁) ^ 2 - 9) :=
-      mul_le_mul_of_nonneg_right hV4Z (by linarith only [hMc_sq])
-    nlinarith only [hV_sq_lt, h4step, hsq_nn, hM₁Z_ge3, hc₁Z_ge5]
-  · -- Case lam >= 3
-    have hlam_ge3 : 3 ≤ lam := hlam3
-    have hlam3Z : (3 : ℤ) ≤ lam := by exact_mod_cast hlam_ge3
-    have h2M_lt_c : 2 * M₁ < c₁ := by
-      have : 3 * M₁ ≤ M₁ * lam := by
-        have := Nat.mul_le_mul_left M₁ hlam_ge3
-        linarith only [this]
-      omega
-    have h2McZ : 2 * (M₁ : ℤ) < c₁ := by exact_mod_cast h2M_lt_c
-    set P := k * a₀ * V
-    have hP_ge3 : 3 ≤ P := by
-      by_contra hlt3
-      have hP2Z : (P : ℤ) ≤ 2 := by
-        have : P ≤ 2 := by omega
-        exact_mod_cast this
-      have hrhs_ge0 : (0 : ℤ) ≤ ((lam : ℤ) - 3) * (h : ℤ) :=
-        mul_nonneg (by linarith only [hlam3Z]) (by linarith only [hh1Z])
-      have hlhs_ge : 3 * ((V : ℤ) + (M₁ : ℤ) * c₁) ≤ (h : ℤ) * V * (k : ℤ) * (S : ℤ) ^ 2 := by
-        have hk_eq0 : (k : ℤ) * ((h : ℤ) * V * (k : ℤ) * (S : ℤ) ^ 2 - 3 * ((V : ℤ) + (M₁ : ℤ) * c₁))
-            = ((lam : ℤ) - 3) * (h : ℤ) := by linarith only [hdag]
-        nlinarith only [hk_eq0, hrhs_ge0, hk1Z]
-      have hS_lt : (S : ℤ) < (a₀ : ℤ) * M₁ := by
-        have : S < a₀ * M₁ := by omega
-        exact_mod_cast this
-      have hbound : (h : ℤ) * V * (k : ℤ) * (S : ℤ) ^ 2 < ((M₁ : ℤ) + c₁) * (P : ℤ) * M₁ := by
-        have h1 : (h : ℤ) * V * (k : ℤ) * (S : ℤ) ^ 2 = ((M₁ : ℤ) + c₁) * ((k : ℤ) * V) * (S : ℤ) := by
-          rw [hhSZ]; ring
-        have h2 : ((M₁ : ℤ) + c₁) * ((k : ℤ) * V) * ((a₀ : ℤ) * M₁) = ((M₁ : ℤ) + c₁) * (P : ℤ) * M₁ := by
-          have : (P : ℤ) = (k : ℤ) * a₀ * V := by exact_mod_cast rfl
-          rw [this]; ring
-        have hpos : (0 : ℤ) < ((M₁ : ℤ) + c₁) * ((k : ℤ) * V) := by positivity
-        rw [h1, ← h2]
-        exact mul_lt_mul_of_pos_left hS_lt hpos
-      have hPstep : ((M₁ : ℤ) + c₁) * (P : ℤ) * M₁ ≤ 2 * ((M₁ : ℤ) + c₁) * M₁ := by
-        have hnn : (0 : ℤ) ≤ ((M₁ : ℤ) + c₁) * (M₁ : ℤ) := by positivity
-        have hmul := mul_le_mul_of_nonneg_left hP2Z hnn
-        linarith only [hmul]
-      nlinarith only [hlhs_ge, hbound, hPstep, h2McZ, hV1Z, hM₁Z_ge3]
-    have hSZ : (S : ℤ) = (a₀ : ℤ) * M₁ - b₀ :=
-      Nat.cast_sub (le_of_lt hb₀_lt_aM)
-    have hPZ : (P : ℤ) = (k : ℤ) * a₀ * V := by exact_mod_cast rfl
-    have ha₀hZ : (a₀ : ℤ) * h = (lam : ℤ) + 1 := by
-      have : a₀ * h = lam + 1 := by rw [mul_comm, ha₀_eq]
-      exact_mod_cast this
-    have hb₀hZ : (b₀ : ℤ) * h = d := by
-      have : b₀ * h = d := by rw [mul_comm, hb₀_eq]
-      exact_mod_cast this
-    have hMsqZ : (M₁ : ℤ) ^ 2 = (V : ℤ) + (c₁ : ℤ) * b₀ * h := by
-      rw [hVZ, ← hb₀hZ]; ring
-    have hid :
-        (h : ℤ) * V * (k : ℤ) * (S : ℤ) ^ 2 - 3 * ((V : ℤ) + (M₁ : ℤ) * c₁)
-          = ((P : ℤ) - 3) * ((M₁ : ℤ) * c₁ + V)
-            + (k : ℤ) * V * b₀ * ((lam : ℤ) * c₁ - M₁) := by
-      have h1 : (h : ℤ) * V * (k : ℤ) * (S : ℤ) ^ 2 = ((M₁ : ℤ) + c₁) * (k : ℤ) * V * ((a₀ : ℤ) * M₁ - b₀) := by
-        rw [hhSZ, hSZ]; ring
-      rw [h1, hPZ]
-      linear_combination (k : ℤ) * a₀ * V * hMsqZ + (k : ℤ) * V * b₀ * c₁ * ha₀hZ
-    have hfin :
-        (k : ℤ) * (((P : ℤ) - 3) * ((M₁ : ℤ) * c₁ + V)
-            + (k : ℤ) * V * b₀ * ((lam : ℤ) * c₁ - M₁))
-          = ((lam : ℤ) - 3) * (h : ℤ) := by
-      linear_combination hdag - (k : ℤ) * hid
-    have hP3Z : (3 : ℤ) ≤ P := by exact_mod_cast hP_ge3
-    have hb1Z : (1 : ℤ) ≤ b₀ := by exact_mod_cast hb₀_pos
-    have hh_lt_M : (h : ℤ) < M₁ := by
-      have h1 : h ≤ d := Nat.le_of_dvd (by omega) hh_dvd_d
-      have h2 : h < M₁ := lt_of_le_of_lt h1 hd_lt_M₁
-      exact_mod_cast h2
-    have hterm_a : (0 : ℤ) ≤ ((P : ℤ) - 3) * ((M₁ : ℤ) * c₁ + V) :=
-      mul_nonneg (by linarith only [hP3Z]) (by positivity)
-    have hlamc_ge : (0 : ℤ) ≤ (lam : ℤ) * c₁ - M₁ := by
-      nlinarith only [hlam3Z, h2McZ, hM₁Z_ge3]
-    have hkVb_ge1 : (1 : ℤ) ≤ (k : ℤ) * V * b₀ := by
-      have h1 : (1 : ℤ) ≤ (k : ℤ) * V := by nlinarith only [hk1Z, hV1Z]
-      nlinarith only [h1, hb1Z]
-    have hterm_b : (lam : ℤ) * c₁ - M₁ ≤ (k : ℤ) * V * b₀ * ((lam : ℤ) * c₁ - M₁) := by
-      have := mul_le_mul_of_nonneg_right hkVb_ge1 hlamc_ge
-      linarith only [this]
-    have hsum_ge : (lam : ℤ) * c₁ - M₁ ≤
-        ((P : ℤ) - 3) * ((M₁ : ℤ) * c₁ + V) + (k : ℤ) * V * b₀ * ((lam : ℤ) * c₁ - M₁) := by
-      linarith only [hterm_a, hterm_b]
-    have hkmul_ge : (lam : ℤ) * c₁ - M₁ ≤
-        (k : ℤ) * (((P : ℤ) - 3) * ((M₁ : ℤ) * c₁ + V) + (k : ℤ) * V * b₀ * ((lam : ℤ) * c₁ - M₁)) := by
-      have h1 := mul_le_mul_of_nonneg_right hk1Z (le_trans hlamc_ge hsum_ge)
-      linarith only [h1, hsum_ge]
-    have hgt : ((lam : ℤ) - 3) * (h : ℤ) < (lam : ℤ) * c₁ - M₁ := by
-      nlinarith only [hlam3Z, h2McZ, hh_lt_M, hh1Z, hM₁Z_ge3]
-    linarith only [hfin, hkmul_ge, hgt]
+/-- The key identity: with `w = p + r - 1`, `A = C(N+1) + 3(N-1)`, `c₀ = C² - 3(N-1) - 1`,
+the central equation for `b = p r` is equivalent to `w (A - w) = c₀`. -/
+theorem thm18_key (N p r : ℤ)
+    (hE : (N - 1) * (1 + p + p ^ 2) * (1 + r + r ^ 2) = N * p ^ 2 * r ^ 2 - 1) :
+    let C := N * (p + r - 1) - p * r
+    (p + r - 1) * ((C * (N + 1) + 3 * (N - 1)) - (p + r - 1)) = C ^ 2 - 3 * (N - 1) - 1 := by
+  intro C
+  simp only [C]
+  linear_combination hE
 
-private lemma p_sq_q_sq_impossible {t p q c M : ℕ}
-    (ht_even : Even t) (hp_odd : Odd p) (hq_odd : Odd q)
-    (hc_eq : p = t + c) (hc_pos : 1 ≤ c) (hc_lt_t : c < t)
-    (hM_pos : 1 ≤ M) (hM_lt_c : M < c)
-    (heq1 : M * (q + 1) = c * (p + 1))
-    (heq2 : M * (q ^ 2 + q + 1) + q = t * p ^ 2) : False := by
-  have hc_odd : Odd c := by
-    rcases ht_even with ⟨k, hk⟩
-    rcases hp_odd with ⟨l, hl⟩
-    refine ⟨l - k, ?_⟩
+/-- A square is never `2 mod 4`; stated as: `C² ≠ 4m - 2`. -/
+theorem sq_ne_four_mul_sub_two (C m : ℤ) : C ^ 2 ≠ 4 * m - 2 := by
+  intro h
+  rcases Int.even_or_odd C with ⟨t, ht⟩ | ⟨t, ht⟩
+  · subst ht
+    have h' : 4 * (t * t) = 4 * m - 2 := by linear_combination h
+    generalize t * t = s at h'
     omega
-  have hM_odd : Odd M := by
-    rcases ht_even with ⟨kt, hkt⟩
-    rcases hq_odd with ⟨kq, hkq⟩
-    have hrhs_odd : Odd (M * (q ^ 2 + q + 1)) := by
-      have h1 : M * (q ^ 2 + q + 1) + q = 2 * (kt * p ^ 2) := by
-        rw [heq2, hkt]; ring
-      refine ⟨kt * p ^ 2 - kq - 1, ?_⟩
-      omega
-    exact (Nat.odd_mul.mp hrhs_odd).1
-  set g := Nat.gcd c M
-  have hg_pos : 1 ≤ g := Nat.gcd_pos_of_pos_left M (by omega)
-  have hg_dvd_c : g ∣ c := Nat.gcd_dvd_left c M
-  have hg_dvd_M : g ∣ M := Nat.gcd_dvd_right c M
-  set c₁ := c / g
-  set M₁ := M / g
-  have hc_fac : c = g * c₁ := (Nat.mul_div_cancel' hg_dvd_c).symm
-  have hM_fac : M = g * M₁ := (Nat.mul_div_cancel' hg_dvd_M).symm
-  have hcop_cM : Nat.Coprime c₁ M₁ := Nat.coprime_div_gcd_div_gcd (by omega)
-  have hM₁_pos : 1 ≤ M₁ := by
-    by_contra h
-    have : M₁ = 0 := Nat.lt_one_iff.mp (Nat.lt_of_not_ge h)
-    rw [this, mul_zero] at hM_fac
+  · subst ht
+    have h' : 4 * (t * t + t) + 1 = 4 * m - 2 := by linear_combination h
+    generalize t * t + t = s at h'
     omega
-  have hM₁_lt_c₁ : M₁ < c₁ := by
-    have : g * M₁ < g * c₁ := by rw [← hM_fac, ← hc_fac]; exact hM_lt_c
-    exact Nat.lt_of_mul_lt_mul_left this
-  have hc₁_odd : Odd c₁ := (Nat.odd_mul.mp (hc_fac ▸ hc_odd)).2
-  have hM₁_odd : Odd M₁ := (Nat.odd_mul.mp (hM_fac ▸ hM_odd)).2
-  have heq1_red : M₁ * (q + 1) = c₁ * (p + 1) := by
-    have h1 : g * (M₁ * (q + 1)) = g * (c₁ * (p + 1)) := by
-      calc g * (M₁ * (q + 1)) = (g * M₁) * (q + 1) := by ring
-        _ = M * (q + 1) := by rw [← hM_fac]
-        _ = c * (p + 1) := heq1
-        _ = (g * c₁) * (p + 1) := by rw [hc_fac]
-        _ = g * (c₁ * (p + 1)) := by ring
-    exact Nat.eq_of_mul_eq_mul_left (by omega) h1
-  have hM₁_dvd : M₁ ∣ p + 1 := by
-    have h1 : M₁ ∣ c₁ * (p + 1) := ⟨q + 1, heq1_red.symm⟩
-    exact hcop_cM.symm.dvd_of_dvd_mul_left h1
-  obtain ⟨u, hu_eq⟩ := hM₁_dvd
-  have hu_pos : 1 ≤ u := by
-    by_contra h
-    have : u = 0 := Nat.lt_one_iff.mp (Nat.lt_of_not_ge h)
-    rw [this, mul_zero] at hu_eq
-    omega
-  have hq_u : q + 1 = c₁ * u := by
-    have h1 : M₁ * (q + 1) = M₁ * (c₁ * u) := by
-      rw [heq1_red, hu_eq]; ring
-    exact Nat.eq_of_mul_eq_mul_left (by omega) h1
-  have hu_even : Even u := by
-    have hp1_even : Even (p + 1) := hp_odd.add_one
-    rw [hu_eq] at hp1_even
-    rcases Nat.even_mul.mp hp1_even with hM1e | hue
-    · exfalso
-      exact (Nat.not_even_iff_odd.mpr hM₁_odd) hM1e
-    · exact hue
-  have hu_ge2 : 2 ≤ u := by
-    rcases hu_even with ⟨ku, hku⟩
-    omega
-  have hpZ : (p : ℤ) = (M₁ : ℤ) * u - 1 := by
-    have : (p : ℤ) + 1 = (M₁ : ℤ) * u := by exact_mod_cast hu_eq
-    linarith only [this]
-  have hqZ : (q : ℤ) = (c₁ : ℤ) * u - 1 := by
-    have : (q : ℤ) + 1 = (c₁ : ℤ) * u := by exact_mod_cast hq_u
-    linarith only [this]
-  have htZ : (t : ℤ) = (M₁ : ℤ) * u - 1 - (g : ℤ) * c₁ := by
-    have h1 : (p : ℤ) = (t : ℤ) + (c : ℤ) := by exact_mod_cast hc_eq
-    have h2 : (c : ℤ) = (g : ℤ) * c₁ := by exact_mod_cast hc_fac
-    linarith only [h1, h2, hpZ]
-  have hMZ : (M : ℤ) = (g : ℤ) * M₁ := by exact_mod_cast hM_fac
-  have heq2Z : (M : ℤ) * ((q : ℤ) ^ 2 + q + 1) + q = (t : ℤ) * (p : ℤ) ^ 2 := by
-    exact_mod_cast heq2
-  have hpolyZ :
-      (M₁ : ℤ) ^ 3 * (u : ℤ) ^ 3
-        - (3 * (M₁ : ℤ) ^ 2 + (g : ℤ) * M₁ * c₁ * ((M₁ : ℤ) + c₁)) * (u : ℤ) ^ 2
-        + (3 * (M₁ : ℤ) - c₁ + 3 * (g : ℤ) * M₁ * c₁) * (u : ℤ)
-        - (g : ℤ) * ((M₁ : ℤ) + c₁) = 0 := by
-    have hsub : (t : ℤ) * (p : ℤ) ^ 2 - ((M : ℤ) * ((q : ℤ) ^ 2 + q + 1) + q) = 0 := by
-      linarith only [heq2Z]
-    rw [htZ, hpZ, hMZ, hqZ] at hsub
-    linarith only [hsub]
-  have hu_dvd_gMc : u ∣ g * (M₁ + c₁) := by
-    have hu_dvdZ : (u : ℤ) ∣ (g : ℤ) * ((M₁ : ℤ) + c₁) := by
-      refine ⟨(M₁ : ℤ) ^ 3 * (u : ℤ) ^ 2
-        - (3 * (M₁ : ℤ) ^ 2 + (g : ℤ) * M₁ * c₁ * ((M₁ : ℤ) + c₁)) * (u : ℤ)
-        + (3 * (M₁ : ℤ) - c₁ + 3 * (g : ℤ) * M₁ * c₁), ?_⟩
-      linarith only [hpolyZ]
-    exact_mod_cast hu_dvdZ
-  obtain ⟨d, hd_eq⟩ := hu_dvd_gMc
-  have hd_pos : 1 ≤ d := by
-    by_contra h
-    have : d = 0 := Nat.lt_one_iff.mp (Nat.lt_of_not_ge h)
-    rw [this, mul_zero] at hd_eq
-    have : 0 < g * (M₁ + c₁) := Nat.mul_pos (by omega) (by omega)
-    omega
-  have hd_lt_M₁ : d < M₁ := by
-    have h1 : u * d < u * M₁ := by
-      have h2 : g * (M₁ + c₁) = M + c := by rw [hM_fac, hc_fac]; ring
-      have h3 : M + c < p + 1 := by omega
-      have h4 : u * d = M + c := by rw [← hd_eq, h2]
-      have h5 : u * M₁ = p + 1 := by rw [mul_comm, ← hu_eq]
-      omega
-    exact Nat.lt_of_mul_lt_mul_left h1
-  have hM₁_ge3 : 3 ≤ M₁ := by
-    rcases hM₁_odd with ⟨km, hkm⟩
-    omega
-  have hc₁_ge5 : 5 ≤ c₁ := by
-    rcases hc₁_odd with ⟨kc, hkc⟩
-    omega
-  have hdZ : (g : ℤ) * ((M₁ : ℤ) + c₁) = (u : ℤ) * d := by exact_mod_cast hd_eq
-  have hpoly2 :
-      (M₁ : ℤ) * ((M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d) * (u : ℤ) ^ 2
-        - 3 * (M₁ : ℤ) ^ 2 * (u : ℤ)
-        + 3 * (g : ℤ) * M₁ * c₁ + (3 * (M₁ : ℤ) - c₁ - d) = 0 := by
-    have h1 : (u : ℤ) * ((M₁ : ℤ) * ((M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d) * (u : ℤ) ^ 2
-        - 3 * (M₁ : ℤ) ^ 2 * (u : ℤ)
-        + 3 * (g : ℤ) * M₁ * c₁ + (3 * (M₁ : ℤ) - c₁ - d)) = 0 := by
-      have h2 : (g : ℤ) * M₁ * c₁ * ((M₁ : ℤ) + c₁) = (M₁ : ℤ) * c₁ * ((u : ℤ) * d) := by
-        calc (g : ℤ) * M₁ * c₁ * ((M₁ : ℤ) + c₁)
-            = (M₁ : ℤ) * c₁ * ((g : ℤ) * ((M₁ : ℤ) + c₁)) := by ring
-          _ = (M₁ : ℤ) * c₁ * ((u : ℤ) * d) := by rw [hdZ]
-      linear_combination hpolyZ + h2 * (u : ℤ) ^ 2 + hdZ
-    rcases Int.mul_eq_zero.mp h1 with hu0 | hrest
-    · omega
-    · exact hrest
-  have hM₁_dvd_cd : M₁ ∣ c₁ + d := by
-    have hZ : (M₁ : ℤ) ∣ (c₁ : ℤ) + d := by
-      refine ⟨((M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d) * (u : ℤ) ^ 2
-        - 3 * (M₁ : ℤ) * (u : ℤ) + 3 * (g : ℤ) * c₁ + 3, ?_⟩
-      linarith only [hpoly2]
-    exact_mod_cast hZ
-  obtain ⟨lam, hlam_eq⟩ := hM₁_dvd_cd
-  have hlam_ge2 : 2 ≤ lam := by
-    have h1 : M₁ * 1 < M₁ * lam := by rw [← hlam_eq]; omega
-    exact Nat.lt_of_mul_lt_mul_left h1
-  have hlamZ : (c₁ : ℤ) + d = (M₁ : ℤ) * lam := by exact_mod_cast hlam_eq
-  have hquad :
-      ((M₁ : ℤ) + c₁) * ((M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d) * (u : ℤ) ^ 2
-        - 3 * (((M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d) + (M₁ : ℤ) * c₁) * (u : ℤ)
-        + (3 - (lam : ℤ)) * ((M₁ : ℤ) + c₁) = 0 := by
-    have h1 : (M₁ : ℤ) * (((M₁ : ℤ) + c₁) * ((M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d) * (u : ℤ) ^ 2
-        - 3 * (((M₁ : ℤ) ^ 2 - (c₁ : ℤ) * d) + (M₁ : ℤ) * c₁) * (u : ℤ)
-        + (3 - (lam : ℤ)) * ((M₁ : ℤ) + c₁)) = 0 := by
-      have h2 : 3 * (g : ℤ) * M₁ * c₁ * ((M₁ : ℤ) + c₁) = 3 * (M₁ : ℤ) * c₁ * ((u : ℤ) * d) := by
-        calc 3 * (g : ℤ) * M₁ * c₁ * ((M₁ : ℤ) + c₁)
-            = 3 * (M₁ : ℤ) * c₁ * ((g : ℤ) * ((M₁ : ℤ) + c₁)) := by ring
-          _ = 3 * (M₁ : ℤ) * c₁ * ((u : ℤ) * d) := by rw [hdZ]
-      linear_combination ((M₁ : ℤ) + c₁) * hpoly2 - h2 + ((M₁ : ℤ) + c₁) * hlamZ
-    rcases Int.mul_eq_zero.mp h1 with hM0 | hrest
-    · omega
-    · exact hrest
-  exact quad_impossible hM₁_ge3 hc₁_ge5 hM₁_odd hc₁_odd hcop_cM hd_pos hd_lt_M₁
-    hu_ge2 hlam_ge2 hlam_eq hd_eq hquad
-
-private lemma r_eq_one_aux {t p q A B : ℕ}
-    (hp9 : 9 ≤ p) (ht_lt_p : t + 1 ≤ p) (hq_ge_p2 : p + 2 ≤ q) (hq_lt_t2 : q < t ^ 2)
-    (hA_ge_p4 : p ^ 4 ≤ A) (hB_ge_q2 : q ^ 2 ≤ B)
-    (hAB_lt : (A : ℤ) * (B : ℤ) < ((t : ℤ) - 1) * (p : ℤ) * (A : ℤ) + ((t : ℤ) - 1) * (q : ℤ) * (B : ℤ)) :
+theorem thm18_core (N p r C : ℤ) (hN : 4 ∣ N) (hN4 : 4 ≤ N)
+    (hC1 : 1 ≤ C) (hCN : C ≤ N - 1)
+    (hw : 0 < p + r - 1)
+    (hdef : C = N * (p + r - 1) - p * r)
+    (hE : (N - 1) * (1 + p + p ^ 2) * (1 + r + r ^ 2) = N * p ^ 2 * r ^ 2 - 1) :
     False := by
-  have hp9Z : (9 : ℤ) ≤ p := by exact_mod_cast hp9
-  have ht_lt_pZ : (t : ℤ) + 1 ≤ p := by exact_mod_cast ht_lt_p
-  have hq_ge_p2Z : (p : ℤ) + 2 ≤ q := by exact_mod_cast hq_ge_p2
-  have hq_lt_t2Z : (q : ℤ) < (t : ℤ) ^ 2 := by exact_mod_cast hq_lt_t2
-  have hA4Z : (p : ℤ) ^ 4 ≤ A := by exact_mod_cast hA_ge_p4
-  have hBq2Z : (q : ℤ) ^ 2 ≤ B := by exact_mod_cast hB_ge_q2
-  have hp_posZ : (0 : ℤ) < p := by linarith only [hp9Z]
-  have hq_posZ : (0 : ℤ) < q := by linarith only [hp9Z, hq_ge_p2Z]
-  have hp3_pos : (0 : ℤ) < (p : ℤ) ^ 3 := pow_pos hp_posZ 3
-  have hp_mul_p3 : (p : ℤ) * (p : ℤ) ^ 3 = (p : ℤ) ^ 4 := by ring
-  have hmain_lt : (p : ℤ) ^ 4 * (q : ℤ) ^ 2 < ((t : ℤ) - 1) * (p : ℤ) ^ 5 + ((t : ℤ) - 1) * (q : ℤ) ^ 3 := by
-    have h1 : ((A : ℤ) - ((t : ℤ) - 1) * (q : ℤ)) * ((B : ℤ) - ((t : ℤ) - 1) * (p : ℤ))
-        < (((t : ℤ) - 1) ^ 2) * (p : ℤ) * (q : ℤ) := by linarith only [hAB_lt]
-    have h2 : (0 : ℤ) ≤ (p : ℤ) ^ 4 - ((t : ℤ) - 1) * (q : ℤ) := by
-      have ht2_lt : (t : ℤ) ^ 2 < (p : ℤ) ^ 2 := by nlinarith only [ht_lt_pZ, hp9Z]
-      have hq_lt_p2 : (q : ℤ) < (p : ℤ) ^ 2 := lt_trans hq_lt_t2Z ht2_lt
-      have htp : ((t : ℤ) - 1) * (q : ℤ) < (p : ℤ) ^ 3 := by nlinarith only [ht_lt_pZ, hq_lt_p2, hp9Z]
-      have hp3_le_p4 : (p : ℤ) ^ 3 ≤ (p : ℤ) ^ 4 := by
-        have := mul_le_mul_of_nonneg_right (by linarith only [hp9Z] : (1 : ℤ) ≤ p) (le_of_lt hp3_pos)
-        linarith only [this, hp_mul_p3]
-      linarith only [htp, hp3_le_p4]
-    have h3 : (0 : ℤ) ≤ (q : ℤ) ^ 2 - ((t : ℤ) - 1) * (p : ℤ) := by
-      nlinarith only [ht_lt_pZ, hq_ge_p2Z, hp9Z]
-    have h4 : ((p : ℤ) ^ 4 - ((t : ℤ) - 1) * (q : ℤ)) * ((q : ℤ) ^ 2 - ((t : ℤ) - 1) * (p : ℤ))
-        ≤ ((A : ℤ) - ((t : ℤ) - 1) * (q : ℤ)) * ((B : ℤ) - ((t : ℤ) - 1) * (p : ℤ)) :=
-      mul_le_mul (by linarith only [hA4Z]) (by linarith only [hBq2Z]) h3 (by linarith only [h2, hA4Z])
-    linarith only [h1, h4]
-  by_cases hq2p : 2 * p ≤ q
-  · have hq2pZ : 2 * (p : ℤ) ≤ q := by exact_mod_cast hq2p
-    have hp4_pos : (0 : ℤ) < (p : ℤ) ^ 4 := pow_pos hp_posZ 4
-    have hq2_pos : (0 : ℤ) < (q : ℤ) ^ 2 := pow_pos hq_posZ 2
-    have h1 : 4 * (((t : ℤ) - 1) * (p : ℤ) ^ 5) < (p : ℤ) ^ 4 * (q : ℤ) ^ 2 := by
-      have hpq4 : 4 * (p : ℤ) ^ 2 ≤ (q : ℤ) ^ 2 := by nlinarith only [hq2pZ, hp9Z]
-      have htp : ((t : ℤ) - 1) * (p : ℤ) < (p : ℤ) ^ 2 := by nlinarith only [ht_lt_pZ, hp9Z]
-      have hm1 : 4 * (((t : ℤ) - 1) * (p : ℤ)) < (q : ℤ) ^ 2 := by linarith only [hpq4, htp]
-      have hm2 := mul_lt_mul_of_pos_left hm1 hp4_pos
-      linarith only [hm2]
-    have h2 : 4 * (((t : ℤ) - 1) * (q : ℤ) ^ 3) < (p : ℤ) ^ 4 * (q : ℤ) ^ 2 := by
-      have ht2_lt : (t : ℤ) ^ 2 < (p : ℤ) ^ 2 := by nlinarith only [ht_lt_pZ, hp9Z]
-      have hq_lt_p2 : (q : ℤ) < (p : ℤ) ^ 2 := lt_trans hq_lt_t2Z ht2_lt
-      have htq : 4 * (((t : ℤ) - 1) * (q : ℤ)) < (p : ℤ) ^ 4 := by
-        have h3 : ((t : ℤ) - 1) * (q : ℤ) < (p : ℤ) ^ 3 := by nlinarith only [ht_lt_pZ, hq_lt_p2, hp9Z]
-        have h4p3 : 4 * (p : ℤ) ^ 3 ≤ (p : ℤ) ^ 4 := by
-          have := mul_le_mul_of_nonneg_right (by linarith only [hp9Z] : (4 : ℤ) ≤ p) (le_of_lt hp3_pos)
-          linarith only [this, hp_mul_p3]
-        linarith only [h3, h4p3]
-      have hm2 := mul_lt_mul_of_pos_right htq hq2_pos
-      linarith only [hm2]
-    have hpos : (0 : ℤ) < (p : ℤ) ^ 4 * (q : ℤ) ^ 2 := mul_pos hp4_pos hq2_pos
-    linarith only [hmain_lt, h1, h2, hpos]
-  · have hq_lt_2pZ : (q : ℤ) < 2 * (p : ℤ) := by omega
-    have hgap : 6 * (p : ℤ) + 4 ≤ (q : ℤ) ^ 2 - ((t : ℤ) - 1) * (p : ℤ) := by
-      nlinarith only [hq_ge_p2Z, ht_lt_pZ, hp9Z]
-    have h1 : (p : ℤ) ^ 4 * (6 * (p : ℤ) + 4) ≤ (p : ℤ) ^ 4 * ((q : ℤ) ^ 2 - ((t : ℤ) - 1) * (p : ℤ)) :=
-      mul_le_mul_of_nonneg_left hgap (by positivity)
-    have h2 : ((t : ℤ) - 1) * (q : ℤ) ^ 3 < 8 * (p : ℤ) ^ 4 := by
-      have hq3 : (q : ℤ) ^ 3 < 8 * (p : ℤ) ^ 3 := by
-        have hq2_lt : (q : ℤ) ^ 2 < 4 * (p : ℤ) ^ 2 := by nlinarith only [hq_lt_2pZ, hq_ge_p2Z, hp9Z]
-        nlinarith only [hq2_lt, hq_lt_2pZ, hq_ge_p2Z, hp9Z]
-      have ht_lt_p : (t : ℤ) - 1 < (p : ℤ) := by linarith only [ht_lt_pZ]
-      have hq3_pos : (0 : ℤ) < (q : ℤ) ^ 3 := pow_pos hq_posZ 3
-      have hm1 : ((t : ℤ) - 1) * (q : ℤ) ^ 3 < (p : ℤ) * (q : ℤ) ^ 3 :=
-        mul_lt_mul_of_pos_right ht_lt_p hq3_pos
-      have hm2 : (p : ℤ) * (q : ℤ) ^ 3 < (p : ℤ) * (8 * (p : ℤ) ^ 3) :=
-        mul_lt_mul_of_pos_left hq3 hp_posZ
-      linarith only [hm1, hm2]
-    have h3 : 8 * (p : ℤ) ^ 4 ≤ (p : ℤ) ^ 4 * (6 * (p : ℤ) + 4) := by
-      have : (8 : ℤ) ≤ 6 * (p : ℤ) + 4 := by linarith only [hp9Z]
-      have := mul_le_mul_of_nonneg_left this (by positivity : (0 : ℤ) ≤ (p : ℤ) ^ 4)
-      linarith only [this]
-    linarith only [hmain_lt, h1, h2, h3]
+  have key := thm18_key N p r hE
+  simp only at key
+  rw [← hdef] at key
+  -- abbreviations
+  set w := p + r - 1 with hwdef
+  set A := C * (N + 1) + 3 * (N - 1) with hAdef
+  set c0 := C ^ 2 - 3 * (N - 1) - 1 with hc0def
+  have hA : 3 * (N - 1) < A := by
+    have : 0 < C * (N + 1) := by positivity
+    linarith
+  rcases lt_trichotomy c0 0 with hneg | hzero | hpos
+  · -- c0 < 0 : then w > A, so -c0 = w (w - A) ≥ w > A > 3(N-1) ≥ -c0
+    have hlt : A - w < 0 := by
+      by_contra hc
+      push_neg at hc
+      have : 0 ≤ w * (A - w) := mul_nonneg hw.le hc
+      linarith
+    have h1 : w ≤ w * (w - A) := by
+      have : 1 ≤ w - A := by linarith
+      nlinarith
+    have h2 : -c0 ≤ 3 * (N - 1) := by
+      have : 1 ≤ C ^ 2 := by nlinarith
+      linarith
+    nlinarith
+  · -- c0 = 0 : C² = 3N - 2 with 4 ∣ N, impossible mod 4
+    obtain ⟨m, hm⟩ := hN
+    apply sq_ne_four_mul_sub_two C (3 * m)
+    rw [hc0def] at hzero
+    subst hm
+    linarith
+  · -- c0 > 0 : 0 < w < A, so w (A - w) ≥ A - 1, giving C (C - N - 1) ≥ 6(N - 1) > 0
+    have hgt : 0 < A - w := by
+      by_contra hc
+      push_neg at hc
+      have : w * (A - w) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hw.le hc
+      linarith
+    have hprod : A - 1 ≤ w * (A - w) := by nlinarith
+    have hcC : C * (C - N - 1) < 0 := by nlinarith
+    nlinarith
+variable {k α β : ℕ} {p r Sp Sr : ℤ}
 
-private theorem target_proof :
-    ∀ a m : ℕ, 2 ≤ a → Odd m → 1 < m → IsSquare m → m.primeFactors.card = 2 →
-      ¬ (1 + (2 ^ (a + 1) - 1) * σ 1 m = 2 * (2 ^ a * m)) := by
-  intro a m ha hm_odd hm1 hsq hcard heq
-  obtain ⟨p, q, r, s, hp, hq, hp_odd, hq_odd, hpq_lt, hr1, hs1, hm_eq⟩ :=
-    two_prime_square_decomp hm_odd hm1 hsq hcard
-  set t := 2 ^ (a + 1)
-  have ht8 : 8 ≤ t := by
-    calc 8 = 2 ^ 3 := by decide
-      _ ≤ 2 ^ (a + 1) := Nat.pow_le_pow_right (by decide) (by omega)
-  have ht_even : Even t := ⟨2 ^ a, by
-    change 2 ^ (a + 1) = 2 ^ a + 2 ^ a
-    rw [pow_succ, mul_comm, two_mul]⟩
-  set A := p ^ (2 * r)
-  set B := q ^ (2 * s)
-  have hcop_AB : Nat.Coprime A B :=
-    ((Nat.coprime_primes hp hq).mpr (ne_of_lt hpq_lt)).pow (2 * r) (2 * s)
-  have hsig_m : σ 1 m = σ 1 A * σ 1 B := by
-    rw [hm_eq]
-    exact ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop_AB
-  have heqNat : 1 + (t - 1) * (σ 1 A * σ 1 B) = t * (A * B) := by
-    have h1 : 1 + (t - 1) * σ 1 m = t * m := by rwa [two_mul_two_pow] at heq
-    rwa [hsig_m, hm_eq] at h1
-  have hA_pos : 1 ≤ A := Nat.one_le_pow (2 * r) p hp.pos
-  have hB_pos : 1 ≤ B := Nat.one_le_pow (2 * s) q hq.pos
-  have hA_ge_p2 : p ^ 2 ≤ A := Nat.pow_le_pow_right hp.pos (by omega)
-  have hB_ge_q2 : q ^ 2 ≤ B := Nat.pow_le_pow_right hq.pos (by omega)
-  -- Step 1: p >= t + 1
-  have hp_ge_t1 : t + 1 ≤ p := by
-    have hsigA : p ^ (2 * r - 2) * (p ^ 2 + p + 1) ≤ σ 1 A := sigma_prime_pow_ge hp hr1
-    have hsigB : B < σ 1 B := sigma_prime_pow_gt hq hs1
-    have hA_split : A = p ^ (2 * r - 2) * p ^ 2 := by
-      change p ^ (2 * r) = p ^ (2 * r - 2) * p ^ 2
-      rw [← pow_add]
-      congr 1; omega
-    have hlt_prod : (t - 1) * (p ^ (2 * r - 2) * (p ^ 2 + p + 1)) * B < t * (A * B) := by
-      have h1 : (t - 1) * (p ^ (2 * r - 2) * (p ^ 2 + p + 1)) * B ≤ (t - 1) * σ 1 A * B := by
-        have := Nat.mul_le_mul_left (t - 1) hsigA
-        exact Nat.mul_le_mul_right B this
-      have h2 : (t - 1) * σ 1 A * B < (t - 1) * σ 1 A * σ 1 B := by
-        have hpos_sigA : 0 < σ 1 A :=
-          lt_of_lt_of_le (Nat.mul_pos (Nat.pow_pos hp.pos) (by positivity)) hsigA
-        exact Nat.mul_lt_mul_of_pos_left hsigB (Nat.mul_pos (by omega) hpos_sigA)
-      have h3 : (t - 1) * σ 1 A * σ 1 B < t * (A * B) := by
-        have : (t - 1) * (σ 1 A * σ 1 B) < t * (A * B) := by omega
-        rwa [← mul_assoc] at this
-      exact lt_of_le_of_lt h1 (lt_trans h2 h3)
-    have hlt_p2 : (t - 1) * (p ^ 2 + p + 1) < t * p ^ 2 := by
-      have h1 : (p ^ (2 * r - 2) * B) * ((t - 1) * (p ^ 2 + p + 1)) <
-          (p ^ (2 * r - 2) * B) * (t * p ^ 2) := by
-        calc (p ^ (2 * r - 2) * B) * ((t - 1) * (p ^ 2 + p + 1))
-            = (t - 1) * (p ^ (2 * r - 2) * (p ^ 2 + p + 1)) * B := by ring
-          _ < t * (A * B) := hlt_prod
-          _ = (p ^ (2 * r - 2) * B) * (t * p ^ 2) := by rw [hA_split]; ring
-      exact Nat.lt_of_mul_lt_mul_left h1
-    have hp_ne_t : p ≠ t := by
-      intro hpt
-      exact (Nat.not_even_iff_odd.mpr hp_odd) (hpt ▸ ht_even)
-    by_contra hlt
-    have hple : p ≤ t - 1 := by omega
-    have htp : t * p ^ 2 = (t - 1) * p ^ 2 + p ^ 2 := by
-      have ht_eq : t = (t - 1) + 1 := by omega
-      conv_lhs => rw [ht_eq]
-      ring
-    have hp2_le : p ^ 2 ≤ (t - 1) * p := by nlinarith only [hple]
-    have hsum : (t - 1) * (p ^ 2 + p + 1) = (t - 1) * p ^ 2 + (t - 1) * p + (t - 1) := by ring
-    omega
-  have hp_ge9 : 9 ≤ p := by omega
-  have hq_ge_p2 : p + 2 ≤ q := by
-    rcases hp_odd with ⟨kp, hkp⟩
-    rcases hq_odd with ⟨kq, hkq⟩
-    omega
-  -- Step 2: Cross-multiplied identity in Z
-  have heqZ : ((t : ℤ) - 1) * (σ 1 A : ℤ) * (σ 1 B : ℤ) = (t : ℤ) * (A : ℤ) * (B : ℤ) - 1 := by
-    have h1 : (1 : ℤ) + ((t - 1 : ℕ) : ℤ) * ((σ 1 A : ℤ) * (σ 1 B : ℤ)) = (t : ℤ) * ((A : ℤ) * (B : ℤ)) := by
-      exact_mod_cast heqNat
-    have ht1 : ((t - 1 : ℕ) : ℤ) = (t : ℤ) - 1 := Nat.cast_sub (by omega)
-    rw [ht1] at h1
-    linarith only [h1]
-  have hsigAZ : ((p : ℤ) - 1) * (σ 1 A : ℤ) = (p : ℤ) * (A : ℤ) - 1 := by
-    have h1 := sigma_prime_pow_int (k := 2 * r) hp
-    change ((p : ℤ) - 1) * (σ 1 A : ℤ) = (p : ℤ) ^ (2 * r + 1) - 1 at h1
-    rw [pow_succ'] at h1
-    simpa [A] using h1
-  have hsigBZ : ((q : ℤ) - 1) * (σ 1 B : ℤ) = (q : ℤ) * (B : ℤ) - 1 := by
-    have h1 := sigma_prime_pow_int (k := 2 * s) hq
-    change ((q : ℤ) - 1) * (σ 1 B : ℤ) = (q : ℤ) ^ (2 * s + 1) - 1 at h1
-    rw [pow_succ'] at h1
-    simpa [B] using h1
-  set D : ℤ := (t : ℤ) * ((t : ℤ) - 1) - ((p : ℤ) - t) * ((q : ℤ) - t)
-  have hcrossZ :
-      D * (A : ℤ) * (B : ℤ) + ((p : ℤ) - 1) * ((q : ℤ) - 1) + ((t : ℤ) - 1)
-        = ((t : ℤ) - 1) * (p : ℤ) * (A : ℤ) + ((t : ℤ) - 1) * (q : ℤ) * (B : ℤ) := by
-    have hmul : ((t : ℤ) - 1) * ((p : ℤ) * (A : ℤ) - 1) * ((q : ℤ) * (B : ℤ) - 1)
-        = ((p : ℤ) - 1) * ((q : ℤ) - 1) * ((t : ℤ) * (A : ℤ) * (B : ℤ) - 1) := by
-      calc ((t : ℤ) - 1) * ((p : ℤ) * (A : ℤ) - 1) * ((q : ℤ) * (B : ℤ) - 1)
-          = ((t : ℤ) - 1) * (((p : ℤ) - 1) * (σ 1 A : ℤ)) * (((q : ℤ) - 1) * (σ 1 B : ℤ)) := by
-            rw [hsigAZ, hsigBZ]
-        _ = ((p : ℤ) - 1) * ((q : ℤ) - 1) * (((t : ℤ) - 1) * (σ 1 A : ℤ) * (σ 1 B : ℤ)) := by ring
-        _ = ((p : ℤ) - 1) * ((q : ℤ) - 1) * ((t : ℤ) * (A : ℤ) * (B : ℤ) - 1) := by rw [heqZ]
-    dsimp only [D]
-    linarith only [hmul]
-  have ht8Z : (8 : ℤ) ≤ t := by exact_mod_cast ht8
-  have hp_t1Z : (t : ℤ) + 1 ≤ p := by exact_mod_cast hp_ge_t1
-  have hq_p2Z : (p : ℤ) + 2 ≤ q := by exact_mod_cast hq_ge_p2
-  have hD_ge1 : 1 ≤ D := by
-    by_contra hle
-    have hD0 : D ≤ 0 := by omega
-    have hAB_nn : (0 : ℤ) ≤ (A : ℤ) * (B : ℤ) := by positivity
-    have hDAB : D * (A : ℤ) * (B : ℤ) ≤ 0 := by
-      have := mul_nonpos_of_nonpos_of_nonneg hD0 hAB_nn
-      linarith only [this]
-    have hB_q2Z : (q : ℤ) ^ 2 ≤ B := by exact_mod_cast hB_ge_q2
-    have hq_big : ((p : ℤ) - 1) * ((q : ℤ) - 1) + ((t : ℤ) - 1) < ((t : ℤ) - 1) * (q : ℤ) * (B : ℤ) := by
-      have h1 : (q : ℤ) ^ 3 ≤ (q : ℤ) * (B : ℤ) := by
-        have := mul_le_mul_of_nonneg_left hB_q2Z (by positivity : (0 : ℤ) ≤ q)
-        linarith only [this]
-      have h2 : (q : ℤ) ^ 2 < (q : ℤ) ^ 3 := by nlinarith only [ht8Z, hp_t1Z, hq_p2Z]
-      have h3 : ((p : ℤ) - 1) * ((q : ℤ) - 1) + ((t : ℤ) - 1) < ((t : ℤ) - 1) * (q : ℤ) ^ 2 := by
-        nlinarith only [ht8Z, hp_t1Z, hq_p2Z]
-      have h4 : ((t : ℤ) - 1) * (q : ℤ) ^ 2 < ((t : ℤ) - 1) * ((q : ℤ) * (B : ℤ)) :=
-        mul_lt_mul_of_pos_left (lt_of_lt_of_le h2 h1) (by linarith only [ht8Z])
-      linarith only [h3, h4]
-    have hA_nn : (0 : ℤ) ≤ ((t : ℤ) - 1) * (p : ℤ) * (A : ℤ) :=
-      mul_nonneg (mul_nonneg (by linarith only [ht8Z]) (by positivity)) (by positivity)
-    linarith only [hcrossZ, hDAB, hq_big, hA_nn]
-  set c := p - t
-  have hc_eq : p = t + c := by omega
-  have hc_pos : 1 ≤ c := by omega
-  have hc_lt_t : c < t := by
-    have h1 : ((p : ℤ) - t) * ((q : ℤ) - t) < (t : ℤ) * ((t : ℤ) - 1) := by
-      dsimp only [D] at hD_ge1; linarith only [hD_ge1]
-    have h2 : (c : ℤ) = (p : ℤ) - t := Nat.cast_sub (by omega)
-    have h3 : (c : ℤ) + 2 ≤ (q : ℤ) - t := by linarith only [h2, hq_p2Z]
-    have h4 : (c : ℤ) * ((c : ℤ) + 2) < (t : ℤ) * ((t : ℤ) - 1) := by
-      nlinarith only [h1, h2, h3, hp_t1Z]
-    have h5 : (c : ℤ) < t := by nlinarith only [h4, ht8Z]
-    exact_mod_cast h5
-  have hq_lt_t2 : q < t ^ 2 := by
-    have h1 : ((p : ℤ) - t) * ((q : ℤ) - t) < (t : ℤ) * ((t : ℤ) - 1) := by
-      dsimp only [D] at hD_ge1; linarith only [hD_ge1]
-    have h2 : (1 : ℤ) ≤ (p : ℤ) - t := by linarith only [hp_t1Z]
-    have h3 : (q : ℤ) - t < (t : ℤ) * ((t : ℤ) - 1) := by
-      nlinarith only [h1, h2, hq_p2Z, hp_t1Z]
-    have h4 : (q : ℤ) < (t : ℤ) ^ 2 := by nlinarith only [h3]
-    exact_mod_cast h4
-  -- Step 3: r = 1
-  have hr_eq1 : r = 1 := by
-    by_contra hr_ne1
-    have hA_ge_p4 : p ^ 4 ≤ A := Nat.pow_le_pow_right hp.pos (by omega)
-    have hAB_lt : (A : ℤ) * (B : ℤ) < ((t : ℤ) - 1) * (p : ℤ) * (A : ℤ) + ((t : ℤ) - 1) * (q : ℤ) * (B : ℤ) := by
-      have h1 : (A : ℤ) * (B : ℤ) ≤ D * (A : ℤ) * (B : ℤ) := by
-        have := mul_le_mul_of_nonneg_right hD_ge1 (by positivity : (0 : ℤ) ≤ (A : ℤ) * (B : ℤ))
-        linarith only [this]
-      have h2 : (0 : ℤ) < ((p : ℤ) - 1) * ((q : ℤ) - 1) + ((t : ℤ) - 1) := by
-        nlinarith only [ht8Z, hp_t1Z, hq_p2Z]
-      linarith only [hcrossZ, h1, h2]
-    exact r_eq_one_aux hp_ge9 hp_ge_t1 hq_ge_p2 hq_lt_t2 hA_ge_p4 hB_ge_q2 hAB_lt
-  -- Step 4: r = 1, prove s = 1 and get the (M, c, p, q) system
-  have hA_eq : A = p ^ 2 := by
-    change p ^ (2 * r) = p ^ 2
-    rw [hr_eq1]
-  have hsigA_eq : σ 1 A = p ^ 2 + p + 1 := by
-    have h1 : ((p : ℤ) - 1) * (σ 1 A : ℤ) = ((p : ℤ) - 1) * ((p : ℤ) ^ 2 + p + 1) := by
-      rw [hsigAZ, hA_eq]; push_cast; ring
-    have h2 : (σ 1 A : ℤ) = (p : ℤ) ^ 2 + p + 1 :=
-      mul_left_cancel₀ (by linarith only [ht8Z, hp_t1Z] : ((p : ℤ) - 1) ≠ 0) h1
-    exact_mod_cast h2
-  set K := c * (p + 1) + 1
-  have hKZ : ((t : ℤ) - 1) * ((p : ℤ) ^ 2 + p + 1) = (t : ℤ) * (p : ℤ) ^ 2 - (K : ℤ) := by
-    have hcZ : (c : ℤ) = (p : ℤ) - t := Nat.cast_sub (by omega)
-    have h1 : (K : ℤ) = ((p : ℤ) - t) * ((p : ℤ) + 1) + 1 := by
-      dsimp only [K]; push_cast; rw [hcZ]
-    linarith only [h1]
-  have hMB_id :
-      ((t : ℤ) * (p : ℤ) ^ 2 - (K : ℤ) * (q : ℤ)) * (B : ℤ)
-        = (t : ℤ) * (p : ℤ) ^ 2 - (K : ℤ) - ((q : ℤ) - 1) := by
-    have hmul : ((t : ℤ) - 1) * ((p : ℤ) ^ 2 + p + 1) * ((q : ℤ) * (B : ℤ) - 1)
-        = ((q : ℤ) - 1) * ((t : ℤ) * (p : ℤ) ^ 2 * (B : ℤ) - 1) := by
-      calc ((t : ℤ) - 1) * ((p : ℤ) ^ 2 + p + 1) * ((q : ℤ) * (B : ℤ) - 1)
-          = ((t : ℤ) - 1) * (σ 1 A : ℤ) * (((q : ℤ) - 1) * (σ 1 B : ℤ)) := by
-            rw [hsigA_eq, hsigBZ]; push_cast; rfl
-        _ = ((q : ℤ) - 1) * (((t : ℤ) - 1) * (σ 1 A : ℤ) * (σ 1 B : ℤ)) := by ring
-        _ = ((q : ℤ) - 1) * ((t : ℤ) * (p : ℤ) ^ 2 * (B : ℤ) - 1) := by
-            rw [heqZ, hA_eq]; push_cast; rfl
-    rw [hKZ] at hmul
-    linarith only [hmul]
-  have hKq_lt : K * q < t * p ^ 2 := by
-    have hrhs_pos : (0 : ℤ) < (t : ℤ) * (p : ℤ) ^ 2 - (K : ℤ) - ((q : ℤ) - 1) := by
-      rw [← hKZ]
-      have hq_t2Z : (q : ℤ) < (t : ℤ) ^ 2 := by exact_mod_cast hq_lt_t2
-      have ht2_lt_p2 : (t : ℤ) ^ 2 < (p : ℤ) ^ 2 := by nlinarith only [ht8Z, hp_t1Z]
-      nlinarith only [ht8Z, hq_t2Z, ht2_lt_p2, hp_t1Z]
-    have hB_posZ : (0 : ℤ) < (B : ℤ) := by positivity
-    have hM_posZ : (0 : ℤ) < (t : ℤ) * (p : ℤ) ^ 2 - (K : ℤ) * (q : ℤ) := by
-      nlinarith only [hMB_id, hrhs_pos, hB_posZ]
-    have : (K : ℤ) * (q : ℤ) < (t : ℤ) * (p : ℤ) ^ 2 := by linarith only [hM_posZ]
-    exact_mod_cast this
-  set M := t * p ^ 2 - K * q
-  have hM_pos : 1 ≤ M := by omega
-  have hMZ : (M : ℤ) = (t : ℤ) * (p : ℤ) ^ 2 - (K : ℤ) * (q : ℤ) :=
-    Nat.cast_sub (le_of_lt hKq_lt)
-  have hMB_sub : (M : ℤ) * ((B : ℤ) - 1) = (c : ℤ) * ((p : ℤ) + 1) * ((q : ℤ) - 1) := by
-    have hKsub : (K : ℤ) - 1 = (c : ℤ) * ((p : ℤ) + 1) := by dsimp only [K]; push_cast; ring
-    linear_combination ((B : ℤ) - 1) * hMZ + hMB_id + ((q : ℤ) - 1) * hKsub
-  have hs_eq1 : s = 1 := by
-    by_contra hs_ne1
-    have hB_ge_q4 : q ^ 4 ≤ B := Nat.pow_le_pow_right hq.pos (by omega)
-    have hq4Z : (q : ℤ) ^ 4 ≤ B := by exact_mod_cast hB_ge_q4
-    have hM1Z : (1 : ℤ) ≤ M := by exact_mod_cast hM_pos
-    have hB1Z : (1 : ℤ) ≤ B := by exact_mod_cast hB_pos
-    have hc_lt_pZ : (c : ℤ) < p := by omega
-    have hq_ge11 : (11 : ℤ) ≤ q := by linarith only [ht8Z, hp_t1Z, hq_p2Z]
-    have hq2_ge11 : (11 : ℤ) ≤ (q : ℤ) ^ 2 := by nlinarith only [hq_ge11]
-    have hB_sub_ge : ((q : ℤ) - 1) * (q : ℤ) ^ 3 < (B : ℤ) - 1 := by
-      have hq3_gt1 : (1 : ℤ) < (q : ℤ) ^ 3 := by nlinarith only [hq_ge11, hq2_ge11]
-      have hexp : ((q : ℤ) - 1) * (q : ℤ) ^ 3 = (q : ℤ) ^ 4 - (q : ℤ) ^ 3 := by ring
-      linarith only [hq4Z, hq3_gt1, hexp]
-    have hq3_gt : (c : ℤ) * ((p : ℤ) + 1) < (q : ℤ) ^ 3 := by
-      have h1 : (c : ℤ) * ((p : ℤ) + 1) < (p : ℤ) * (q : ℤ) := by
-        nlinarith only [hc_lt_pZ, hq_p2Z, hp_t1Z, ht8Z]
-      have h2 : (p : ℤ) * (q : ℤ) < (q : ℤ) ^ 3 := by
-        have hq2 : (p : ℤ) < (q : ℤ) ^ 2 := by nlinarith only [hq_p2Z, hq_ge11]
-        nlinarith only [hq2, hq_ge11]
-      linarith only [h1, h2]
-    have hmul1 : ((q : ℤ) - 1) * ((c : ℤ) * ((p : ℤ) + 1)) < ((q : ℤ) - 1) * (q : ℤ) ^ 3 :=
-      mul_lt_mul_of_pos_left hq3_gt (by linarith only [hq_ge11])
-    have hmul2 : ((q : ℤ) - 1) * (q : ℤ) ^ 3 < (M : ℤ) * ((B : ℤ) - 1) := by
-      have h1 : (B : ℤ) - 1 ≤ (M : ℤ) * ((B : ℤ) - 1) := by
-        have := mul_le_mul_of_nonneg_right hM1Z (by linarith only [hB1Z] : (0 : ℤ) ≤ (B : ℤ) - 1)
-        linarith only [this]
-      linarith only [hB_sub_ge, h1]
-    linarith only [hMB_sub, hmul1, hmul2]
-  have hB_eq : B = q ^ 2 := by
-    change q ^ (2 * s) = q ^ 2
-    rw [hs_eq1]
-  have heq1 : M * (q + 1) = c * (p + 1) := by
-    have h1 : ((q : ℤ) - 1) * ((M : ℤ) * ((q : ℤ) + 1)) =
-        ((q : ℤ) - 1) * ((c : ℤ) * ((p : ℤ) + 1)) := by
-      have hB2 : (B : ℤ) - 1 = ((q : ℤ) - 1) * ((q : ℤ) + 1) := by
-        rw [hB_eq]; push_cast; ring
-      linear_combination hMB_sub - (M : ℤ) * hB2
-    have h2 : (M : ℤ) * ((q : ℤ) + 1) = (c : ℤ) * ((p : ℤ) + 1) :=
-      mul_left_cancel₀ (by linarith only [ht8Z, hp_t1Z, hq_p2Z] : ((q : ℤ) - 1) ≠ 0) h1
-    exact_mod_cast h2
-  have hM_lt_c : M < c := by
-    have h1 : M * (q + 1) < c * (q + 1) := by
-      rw [heq1]
-      exact Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
-    exact Nat.lt_of_mul_lt_mul_right h1
-  have heq2 : M * (q ^ 2 + q + 1) + q = t * p ^ 2 := by
-    have h1 : (M : ℤ) * ((q : ℤ) ^ 2 + q + 1) + q = (t : ℤ) * (p : ℤ) ^ 2 := by
-      have h2 : (M : ℤ) * ((q : ℤ) + 1) = (c : ℤ) * ((p : ℤ) + 1) := by exact_mod_cast heq1
-      have h3 : (K : ℤ) = (c : ℤ) * ((p : ℤ) + 1) + 1 := by dsimp only [K]; push_cast; ring
-      linear_combination (q : ℤ) * h2 + hMZ - (q : ℤ) * h3
-    exact_mod_cast h1
-  exact p_sq_q_sq_impossible ht_even hp_odd hq_odd hc_eq hc_pos hc_lt_t
-    hM_pos hM_lt_c heq1 heq2
+section basic
+variable (h : TwoPrimeHyp k α β p r Sp Sr)
+include h
 
-end AlmostPerfectR1H1R1H2R1H1Proof
+lemma N_ge_two : (2 : ℤ) ≤ 2 ^ k := by
+  calc (2 : ℤ) = 2 ^ 1 := by norm_num
+    _ ≤ 2 ^ k := pow_le_pow_right₀ (by norm_num) h.hk
+
+lemma N_even : Even ((2 : ℤ) ^ k) := by
+  obtain ⟨j, hj⟩ : ∃ j, k = j + 1 := ⟨k - 1, by have := h.hk; omega⟩
+  exact ⟨2 ^ j, by rw [hj, pow_succ]; ring⟩
+
+lemma x_ge : p ^ 2 ≤ p ^ (2 * α) :=
+  pow_le_pow_right₀ (by linarith [h.hp3]) (by have := h.hα; omega)
+
+lemma y_ge : r ^ 2 ≤ r ^ (2 * β) :=
+  pow_le_pow_right₀ (by linarith [h.hp3, h.hpr]) (by have := h.hβ; omega)
+
+/-- `p Sp > (p+1) x`. -/
+lemma pSp_gt : (p + 1) * p ^ (2 * α) < p * Sp := by
+  have hx := x_ge h
+  have hp := h.hp3
+  by_contra hc
+  push_neg at hc
+  have h1 : (p - 1) * (p * Sp) ≤ (p - 1) * ((p + 1) * p ^ (2 * α)) :=
+      mul_le_mul_of_nonneg_left hc (by linarith)
+  have h2 : (p - 1) * (p * Sp) = (p - 1) * ((p + 1) * p ^ (2 * α)) + (p ^ (2 * α) - p) := by
+    linear_combination p * h.hSp
+  nlinarith
+
+lemma rSr_gt : (r + 1) * r ^ (2 * β) < r * Sr := by
+  have hy := y_ge h
+  have hr : 3 < r := by linarith [h.hp3, h.hpr]
+  by_contra hc
+  push_neg at hc
+  have h1 : (r - 1) * (r * Sr) ≤ (r - 1) * ((r + 1) * r ^ (2 * β)) :=
+      mul_le_mul_of_nonneg_left hc (by linarith)
+  have h2 : (r - 1) * (r * Sr) = (r - 1) * ((r + 1) * r ^ (2 * β)) + (r ^ (2 * β) - r) := by
+    linear_combination r * h.hSr
+  nlinarith
+
+lemma Sp_pos : 0 < Sp := by
+  have := pSp_gt h; have := x_ge h; have := h.hp3
+  nlinarith
+
+lemma Sr_pos : 0 < Sr := by
+  have := rSr_gt h; have := y_ge h; have := h.hp3; have := h.hpr
+  nlinarith
+
+/-- Lemma 3.5 (i) for two primes, integer form: `q (p + r + 1) < p r`. -/
+lemma lemma9i : ((2 : ℤ) ^ k - 1) * (p + r + 1) < p * r := by
+  set N : ℤ := 2 ^ k with hN
+  set x := p ^ (2 * α)
+  set y := r ^ (2 * β)
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3; have hpr := h.hpr
+  have hx : p ^ 2 ≤ x := x_ge h
+  have hy : r ^ 2 ≤ y := y_ge h
+  have hxpos : 0 < x := by nlinarith
+  have hypos : 0 < y := by nlinarith
+  have h1 : (p + 1) * x * ((r + 1) * y) < p * Sp * (r * Sr) :=
+      mul_lt_mul'' (pSp_gt h) (rSr_gt h) (mul_nonneg (by linarith) hxpos.le)
+      (mul_nonneg (by linarith) hypos.le)
+  have hq : 0 < N - 1 := by linarith
+  have h2 : (N - 1) * ((p + 1) * x * ((r + 1) * y)) < (N - 1) * (p * Sp * (r * Sr)) :=
+      mul_lt_mul_of_pos_left h1 hq
+  have h3 : (N - 1) * (p * Sp * (r * Sr)) = p * r * (N * x * y - 1) := by
+    linear_combination p * r * h.hEq
+  have hpr0 : 0 < p * r := mul_pos (by linarith) (by linarith)
+  have h4 : ((N - 1) * ((p + 1) * (r + 1))) * (x * y) < (p * r * N) * (x * y) := by
+    nlinarith
+  have h5 := lt_of_mul_lt_mul_right h4 (by positivity)
+  nlinarith
+
+lemma p_gt_q : (2 : ℤ) ^ k - 1 < p := by
+  have h9 := lemma9i h
+  have hp := h.hp3; have hpr := h.hpr
+  by_contra hc
+  push_neg at hc
+  nlinarith
+
+lemma p_ge_N_add_one : (2 : ℤ) ^ k + 1 ≤ p := by
+  have h1 := p_gt_q h
+  obtain ⟨j, hj⟩ := N_even h
+  obtain ⟨t, ht⟩ := h.hpodd
+  omega
+
+/-- The base inequality behind Lemma 3.5 (ii): `(p-1)(r-1)(N x y - 1) < q p r x y`. -/
+lemma base_ii : (p - 1) * (r - 1) * ((2 : ℤ) ^ k * p ^ (2 * α) * r ^ (2 * β) - 1)
+    < ((2 : ℤ) ^ k - 1) * (p * r * (p ^ (2 * α) * r ^ (2 * β))) := by
+  set N : ℤ := 2 ^ k
+  set x := p ^ (2 * α)
+  set y := r ^ (2 * β)
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3; have hpr := h.hpr
+  have hSpl : (p - 1) * Sp < p * x := by linarith [h.hSp]
+  have hSrl : (r - 1) * Sr < r * y := by linarith [h.hSr]
+  have hSp0 := Sp_pos h; have hSr0 := Sr_pos h
+  have h1 : (p - 1) * Sp * ((r - 1) * Sr) < p * x * (r * y) :=
+      mul_lt_mul'' hSpl hSrl (by nlinarith) (by nlinarith)
+  have hq : 0 < N - 1 := by linarith
+  have h2 := mul_lt_mul_of_pos_left h1 hq
+  have h3 : (N - 1) * ((p - 1) * Sp * ((r - 1) * Sr)) = (p - 1) * (r - 1) * (N * x * y - 1) := by
+    linear_combination (p - 1) * (r - 1) * h.hEq
+  nlinarith
+
+/-- `x y > N²`. -/
+lemma xy_gt_NN : ((2 : ℤ) ^ k) ^ 2 < p ^ (2 * α) * r ^ (2 * β) := by
+  have hpN := p_ge_N_add_one h
+  have hx := x_ge h; have hy := y_ge h
+  have hp := h.hp3; have hpr := h.hpr
+  have hN2 := N_ge_two h
+  have hx' : (2 : ℤ) ^ k < p ^ (2 * α) := by nlinarith
+  have hy' : (2 : ℤ) ^ k < r ^ (2 * β) := by nlinarith
+  have := mul_lt_mul'' hx' hy' (by linarith) (by linarith)
+  nlinarith
+
+/-- Lemma 3.5 (ii) for two primes, integer form: `(N²+N+1)(p-1)(r-1) < N² p r`. -/
+lemma lemma9ii : (((2 : ℤ) ^ k) ^ 2 + 2 ^ k + 1) * ((p - 1) * (r - 1))
+    < ((2 : ℤ) ^ k) ^ 2 * (p * r) := by
+  have hb := base_ii h
+  have hZ := xy_gt_NN h
+  set N : ℤ := 2 ^ k
+  set Z := p ^ (2 * α) * r ^ (2 * β) with hZdef
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3; have hpr := h.hpr
+  set P := (p - 1) * (r - 1) with hPdef
+  have hP : 0 < P := mul_pos (by linarith) (by linarith)
+  have hb' : P * (N * Z - 1) < (N - 1) * (p * r * Z) := by
+    have : (p - 1) * (r - 1) * (N * (p ^ (2 * α)) * r ^ (2 * β) - 1) = P * (N * Z - 1) := by
+      simp only [hPdef, hZdef]; ring
+    rw [← this]; convert hb using 2
+  by_contra hc
+  push_neg at hc
+  have hZpos : 0 ≤ (N - 1) * Z := by nlinarith
+  have m1 := mul_le_mul_of_nonneg_left hc hZpos
+  have m2 := mul_lt_mul_of_pos_left hb' (by positivity : (0 : ℤ) < N ^ 2)
+  have m3 : 0 < P * (Z - N ^ 2) := mul_pos hP (by linarith)
+  nlinarith
+
+/-- `k ≥ 2`: for `k = 1` the sandwich inequalities are incompatible. -/
+lemma k_ge_two : 2 ≤ k := by
+  by_contra hc
+  have hk1 : k = 1 := by have := h.hk; omega
+  have hb := base_ii h
+  have hZ := xy_gt_NN h
+  rw [hk1] at hb hZ
+  norm_num at hb hZ
+  set Z := p ^ (2 * α) * r ^ (2 * β) with hZdef
+  have hp := h.hp3; have hpr := h.hpr
+  have hr5 : 5 ≤ r := by
+    obtain ⟨t, ht⟩ := h.hrodd; obtain ⟨u, hu⟩ := h.hpodd; omega
+  have hx := x_ge h; have hy := y_ge h
+  have hZ2 : p * r ≤ Z := by
+    have := mul_le_mul hx hy (by positivity) (by positivity)
+    nlinarith
+  have key : 0 ≤ (2 * ((p - 1) * (r - 1)) - p * r - 1) * Z := by
+    apply mul_nonneg _ (by nlinarith); nlinarith
+  have hb' : (p - 1) * (r - 1) * (2 * Z - 1) < p * r * Z := by
+    have e : (p - 1) * (r - 1) * (2 * (p ^ (2 * α) * r ^ (2 * β)) - 1) =
+        (p - 1) * (r - 1) * (2 * Z - 1) := by rw [hZdef]
+    nlinarith
+  nlinarith
+
+/-- Consequence of the sandwich: `r ≤ N p`. -/
+lemma r_le_Np : r ≤ (2 : ℤ) ^ k * p := by
+  have h9 := lemma9ii h
+  have hpN := p_ge_N_add_one h
+  set N : ℤ := 2 ^ k
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3; have hpr := h.hpr
+  set D' := (N + 1) * p - N ^ 2 - N - 1 with hD'
+  have hD'N : N ≤ D' := by nlinarith
+  by_contra hc
+  push_neg at hc
+  have h1 : 0 ≤ (r - 1 - N * p) * D' := mul_nonneg (by linarith) (by linarith)
+  have h2 : 0 ≤ N * p * (D' - N) := mul_nonneg (by positivity) (by linarith)
+  nlinarith
+
+/-! ### The multilinear form for two primes -/
+
+/-- Multilinear form: `C x y - q p x - q r y + K = 0`. -/
+lemma thm14_identity :
+    ((2 : ℤ) ^ k * (p + r - 1) - p * r) * p ^ (2 * α) * r ^ (2 * β)
+    - ((2 : ℤ) ^ k - 1) * p * p ^ (2 * α) - ((2 : ℤ) ^ k - 1) * r * r ^ (2 * β)
+    + (((2 : ℤ) ^ k - 1) + (p - 1) * (r - 1)) = 0 := by
+  linear_combination (p - 1) * (r - 1) * h.hEq
+      - ((2 : ℤ) ^ k - 1) * (p * p ^ (2 * α) - 1) * h.hSr
+      - ((2 : ℤ) ^ k - 1) * (r - 1) * Sr * h.hSp
+
+/-- Positivity: `C ≥ 1`. -/
+lemma C_pos : 1 ≤ (2 : ℤ) ^ k * (p + r - 1) - p * r := by
+  have hid := thm14_identity h
+  have hq := p_gt_q h
+  set N : ℤ := 2 ^ k
+  set x := p ^ (2 * α)
+  set y := r ^ (2 * β)
+  set C := N * (p + r - 1) - p * r
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3; have hpr := h.hpr
+  have hx : p ^ 2 ≤ x := x_ge h
+  have hy : r ^ 2 ≤ y := y_ge h
+  have hxpos : 0 < x := by nlinarith
+  have hypos : 0 < y := by nlinarith
+  have h1 : r * r ^ 2 ≤ (N - 1) * r * y := by
+    have : r ^ 2 ≤ (N - 1) * y := by nlinarith
+    nlinarith
+  have h2 : (N - 1) + (p - 1) * (r - 1) < r * r ^ 2 := by nlinarith
+  have h3 : 0 < (N - 1) * p * x := by
+    have : 0 < N - 1 := by linarith
+    positivity
+  have hC : 0 < C * (x * y) := by nlinarith
+  have := pos_of_mul_pos_left hC (by positivity)
+  omega
+
+/-- Positivity, auxiliary step: `q p² ≥ r + p`. -/
+lemma qpp_ge : r + p ≤ ((2 : ℤ) ^ k - 1) * p ^ 2 := by
+  have hpN := p_ge_N_add_one h
+  have hr := r_le_Np h
+  set N : ℤ := 2 ^ k
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3
+  nlinarith
+
+/-- Consequences of the multilinear form: `M := q p x - K > 0`, `D := C x - q r > 0`, and `y D = M`. -/
+lemma thm14_DM :
+    0 < ((2 : ℤ) ^ k - 1) * p * p ^ (2 * α) - (((2 : ℤ) ^ k - 1) + (p - 1) * (r - 1)) ∧
+    0 < ((2 : ℤ) ^ k * (p + r - 1) - p * r) * p ^ (2 * α) - ((2 : ℤ) ^ k - 1) * r ∧
+    r ^ (2 * β) * (((2 : ℤ) ^ k * (p + r - 1) - p * r) * p ^ (2 * α) - ((2 : ℤ) ^ k - 1) * r)
+    = ((2 : ℤ) ^ k - 1) * p * p ^ (2 * α) - (((2 : ℤ) ^ k - 1) + (p - 1) * (r - 1)) := by
+  have hid := thm14_identity h
+  have hq := p_gt_q h
+  have h3 := qpp_ge h
+  set N : ℤ := 2 ^ k
+  set x := p ^ (2 * α)
+  set y := r ^ (2 * β)
+  set C := N * (p + r - 1) - p * r
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3; have hpr := h.hpr
+  have hx : p ^ 2 ≤ x := x_ge h
+  have hy : r ^ 2 ≤ y := y_ge h
+  have hypos : 0 < y := by nlinarith
+  have hyD : y * (C * x - (N - 1) * r) = (N - 1) * p * x - ((N - 1) + (p - 1) * (r - 1)) := by
+    linear_combination hid
+  have hM : 0 < (N - 1) * p * x - ((N - 1) + (p - 1) * (r - 1)) := by
+    have e1 : (N - 1) * p * p ^ 2 ≤ (N - 1) * p * x := by
+      apply mul_le_mul_of_nonneg_left hx; nlinarith
+    have e2 : p * (r + p) ≤ p * ((N - 1) * p ^ 2) := mul_le_mul_of_nonneg_left h3 (by linarith)
+    nlinarith
+  refine ⟨hM, ?_, hyD⟩
+  rw [← hyD] at hM
+  exact pos_of_mul_pos_right hM hypos.le
+
+/-- Auxiliary bound: `x (C r² - q p) < q r³`. -/
+lemma thm16c :
+    p ^ (2 * α) * (((2 : ℤ) ^ k * (p + r - 1) - p * r) * r ^ 2 - ((2 : ℤ) ^ k - 1) * p)
+    < ((2 : ℤ) ^ k - 1) * r ^ 3 := by
+  obtain ⟨hM, hD, hyD⟩ := thm14_DM h
+  set N : ℤ := 2 ^ k
+  set x := p ^ (2 * α)
+  set y := r ^ (2 * β)
+  set C := N * (p + r - 1) - p * r
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3; have hpr := h.hpr
+  have hy : r ^ 2 ≤ y := y_ge h
+  have h1 : r ^ 2 * (C * x - (N - 1) * r) ≤ y * (C * x - (N - 1) * r) :=
+      mul_le_mul_of_nonneg_right hy hD.le
+  have h2 : 0 < (N - 1) + (p - 1) * (r - 1) := by nlinarith
+  nlinarith
+
+/-- `r < p²` (from the multilinear form with `δ ≥ 1`). -/
+lemma r_lt_pp : r < p ^ 2 := by
+  have hC := C_pos h
+  have hpN := p_ge_N_add_one h
+  set N : ℤ := 2 ^ k
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3; have hpr := h.hpr
+  have e : N * (p + r - 1) - p * r = N * (p - 1) - (p - N) * r := by ring
+  rw [e] at hC
+  have : r ≤ (p - N) * r := by nlinarith
+  nlinarith
+
+/-! ### The case `p = N + 1` is impossible -/
+
+end basic
+
+lemma dvd_succ_pow_sub_one (N : ℤ) (n : ℕ) : N ∣ (N + 1) ^ n - 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨t, ht⟩ := ih
+    exact ⟨(N + 1) * t + 1, by rw [pow_succ]; linear_combination (N + 1) * ht⟩
+section basic2
+variable (h : TwoPrimeHyp k α β p r Sp Sr)
+include h
+
+lemma thm15 (hpN : p = (2 : ℤ) ^ k + 1) : False := by
+  have hk2 := k_ge_two h
+  obtain ⟨hM, hD, hyD⟩ := thm14_DM h
+  have hC1 := C_pos h
+  have hxdvd : (2 : ℤ) ^ k ∣ p ^ (2 * α) - 1 := by
+    have := dvd_succ_pow_sub_one ((2 : ℤ) ^ k) (2 * α)
+    rw [← hpN] at this
+    exact this
+  set N : ℤ := 2 ^ k with hNdef
+  have hN4 : 4 ≤ N := by
+    calc (4 : ℤ) = 2 ^ 2 := by norm_num
+    _ ≤ 2 ^ k := pow_le_pow_right₀ (by norm_num) hk2
+  set x := p ^ (2 * α) with hxdef
+  set y := r ^ (2 * β) with hydef
+  have hp := h.hp3; have hpr := h.hpr
+  have hx : p ^ 2 ≤ x := x_ge h
+  have hy : r ^ 2 ≤ y := y_ge h
+  subst hpN
+  set C := N * (N + 1 + r - 1) - (N + 1) * r with hCdef
+  have hC : C = N ^ 2 - r := by rw [hCdef]; ring
+  -- N ∣ D
+  have hND : N ∣ C * x - (N - 1) * r := by
+    obtain ⟨t, ht⟩ := hxdvd
+    refine ⟨N * x - r * t - r, ?_⟩
+    rw [hC]; linear_combination (-r) * ht
+  have hDN : N ≤ C * x - (N - 1) * r := Int.le_of_dvd hD hND
+  set D := C * x - (N - 1) * r with hDdef
+  set M := (N - 1) * (N + 1) * x - ((N - 1) + (N + 1 - 1) * (r - 1)) with hMdef
+  have hMlt : M < (N ^ 2 - 1) * x := by
+    have : 0 < (N - 1) + (N + 1 - 1) * (r - 1) := by nlinarith
+    rw [hMdef]; nlinarith
+  have hypos : 0 < y := by nlinarith
+  -- (2) r² < N x
+  have h2 : r ^ 2 < N * x := by
+    have a1 : N * y ≤ D * y := mul_le_mul_of_nonneg_right hDN hypos.le
+    have a2 : D * y = M := by rw [mul_comm]; exact hyD
+    have a3 : N * y < N * (N * x) := by nlinarith
+    have a4 : y < N * x := lt_of_mul_lt_mul_left a3 (by linarith)
+    linarith
+    -- (3) (C - 1) x < q r
+  have hrN : N + 2 ≤ r := by linarith
+  have h3 : (C - 1) * x < (N - 1) * r := by
+    have a1 : r ^ 2 * D ≤ y * D := mul_le_mul_of_nonneg_right hy hD.le
+    have a2 : N ^ 2 * D ≤ r ^ 2 * D := by
+      apply mul_le_mul_of_nonneg_right _ hD.le; nlinarith
+    have a3 : D < x := by nlinarith
+    rw [hDdef] at a3; linarith
+    -- (4) C ≠ 1
+  have hC2 : 2 ≤ C := by
+    by_contra hc
+    have hc1 : C = 1 := by omega
+    apply h.hrirr (N - 1) (N + 1) (by linarith) (by linarith)
+    rw [hC] at hc1; linarith
+    -- (5) (C - 1) r < N q
+  have h5 : (C - 1) * r < N * (N - 1) := by
+    have b1 : (C - 1) * r ^ 2 < (C - 1) * (N * x) := mul_lt_mul_of_pos_left h2 (by linarith)
+    have b2 : N * ((C - 1) * x) < N * ((N - 1) * r) := mul_lt_mul_of_pos_left h3 (by linarith)
+    have b3 : r * ((C - 1) * r) < r * (N * (N - 1)) := by nlinarith
+    exact lt_of_mul_lt_mul_left b3 (by linarith)
+    -- (6) contradiction
+  have hCu : C ≤ N ^ 2 - N - 2 := by rw [hC]; linarith
+  have u : 0 ≤ (C - 2) * (N ^ 2 - N - 2 - C) := mul_nonneg (by linarith) (by linarith)
+  have hr : r = N ^ 2 - C := by rw [hC]; ring
+  rw [hr] at h5
+  nlinarith
+
+/-! ### Reduction to `α = β = 1` (Theorem 6.1) -/
+
+lemma thm17 (hpN : p ≠ (2 : ℤ) ^ k + 1) : α = 1 ∧ β = 1 := by
+  have hp1 := p_ge_N_add_one h
+  have hC1 := C_pos h
+  have h16 := thm16c h
+  obtain ⟨hM, hD, hyD⟩ := thm14_DM h
+  have hrpp := r_lt_pp h
+  have hq := p_gt_q h
+  have hp3N : (2 : ℤ) ^ k + 3 ≤ p := by
+    obtain ⟨j, hj⟩ := N_even h
+    obtain ⟨t, ht⟩ := h.hpodd
+    omega
+  set N : ℤ := 2 ^ k with hNdef
+  have hN2 : 2 ≤ N := N_ge_two h
+  have hp := h.hp3; have hpr := h.hpr
+  set x := p ^ (2 * α) with hxdef
+  set y := r ^ (2 * β) with hydef
+  set C := N * (p + r - 1) - p * r with hCdef
+  have hx : p ^ 2 ≤ x := x_ge h
+  have hy : r ^ 2 ≤ y := y_ge h
+  have hrpos : 0 < r := by linarith
+  -- 3 r < N p
+  have h3r : 3 * r < N * p := by
+    have e : C = N * (p - 1) - (p - N) * r := by rw [hCdef]; ring
+    have : 3 * r ≤ (p - N) * r := by nlinarith
+    linarith
+  have hqp : (N - 1) * p < r ^ 2 := by nlinarith
+  have hx0 : 0 ≤ x := by nlinarith
+  have hNp : N < p := by linarith
+  have hα1 : α = 1 := by
+    by_contra hα
+    have hα2 : 2 ≤ α := by have := h.hα; omega
+    have hx4 : p ^ 4 ≤ x := pow_le_pow_right₀ (by linarith) (by omega)
+    rcases eq_or_lt_of_le hC1 with hCeq | hCgt
+    · -- C = 1
+      have he : (p - N) * (r - N) = N ^ 2 - N - 1 := by
+        have : C = N ^ 2 - N - (p - N) * (r - N) := by rw [hCdef]; ring
+        linarith
+      have hee : N ≤ r - N := by
+        by_contra hc; push_neg at hc
+        have c1 : (p - N) * (r - N) < (r - N) * (r - N) :=
+            mul_lt_mul_of_pos_right (by linarith) (by linarith)
+        have c2 : (r - N) * (r - N) ≤ (N - 1) * (N - 1) :=
+            mul_le_mul (by linarith) (by linarith) (by linarith) (by linarith)
+        nlinarith [c1, c2, he, hN2]
+      have hrq : r * (N + 1) ≤ 1 * r ^ 2 - (N - 1) * p := by
+        have c1 : r * (N + 1) ≤ r * (r - N + 1) := mul_le_mul_of_nonneg_left (by linarith) hrpos.le
+        have c2 : (N - 1) * p ≤ (N - 1) * r := mul_le_mul_of_nonneg_left hpr.le (by linarith)
+        have e : r * (r - N + 1) = r ^ 2 - (N - 1) * r := by ring
+        linarith
+      have hlt : x * (r * (N + 1)) < (N - 1) * r ^ 3 := by
+        rw [← hCeq] at h16
+        have := mul_le_mul_of_nonneg_left hrq hx0
+        linarith
+      have hxr : x < r ^ 2 := by
+        have c1 : r * ((N + 1) * x) < r * ((N + 1) * r ^ 2) := by
+          have e1 : r * ((N + 1) * x) = x * (r * (N + 1)) := by ring
+          have e2 : r * ((N + 1) * r ^ 2) = (N - 1) * r ^ 3 + 2 * r ^ 3 := by ring
+          have : 0 < r ^ 3 := by positivity
+          linarith
+        have c2 := lt_of_mul_lt_mul_left c1 hrpos.le
+        have c3 : (N + 1) * x < (N + 1) * r ^ 2 := c2
+        exact lt_of_mul_lt_mul_left c3 (by linarith)
+      have : r ^ 2 < p ^ 4 := by
+        have := pow_lt_pow_left₀ hrpp hrpos.le (by norm_num : (2 : ℕ) ≠ 0)
+        rw [← pow_mul] at this; exact this
+      linarith
+    · -- C ≥ 2
+      have hC2 : 2 ≤ C := by omega
+      have a : x * ((C - 1) * r ^ 2) < (N - 1) * r ^ 3 := by
+        have c1 : (C - 1) * r ^ 2 ≤ C * r ^ 2 - (N - 1) * p := by linarith
+        have := mul_le_mul_of_nonneg_left c1 hx0
+        linarith
+      have hxr : x * (C - 1) < (N - 1) * r := by
+        have e1 : r ^ 2 * (x * (C - 1)) = x * ((C - 1) * r ^ 2) := by ring
+        have e2 : r ^ 2 * ((N - 1) * r) = (N - 1) * r ^ 3 := by ring
+        have : r ^ 2 * (x * (C - 1)) < r ^ 2 * ((N - 1) * r) := by rw [e1, e2]; exact a
+        exact lt_of_mul_lt_mul_left this (by positivity)
+      have hxNr : x < N * r := by
+        have := le_mul_of_one_le_right hx0 (by linarith : (1 : ℤ) ≤ C - 1)
+        linarith
+      have c1 : N * (3 * r) < N * (N * p) := mul_lt_mul_of_pos_left h3r (by linarith)
+      have c2 : N * N < p * p := mul_lt_mul'' hNp hNp (by linarith) (by linarith)
+      have c3 : N * N * p < p * p * p := mul_lt_mul_of_pos_right c2 (by linarith)
+      have c4 : p ^ 3 ≤ p ^ 4 := pow_le_pow_right₀ (by linarith) (by norm_num)
+      have e : p ^ 3 = p * p * p := by ring
+      linarith
+  refine ⟨hα1, ?_⟩
+  by_contra hβ
+  have hβ2 : 2 ≤ β := by have := h.hβ; omega
+  have hy4 : r ^ 4 ≤ y := pow_le_pow_right₀ (by linarith) (by omega)
+  have hxp : x = p ^ 2 := by rw [hxdef, hα1]
+  have hK : 0 < (N - 1) + (p - 1) * (r - 1) := by nlinarith
+  have hy0 : 0 ≤ y := by nlinarith
+  have hD1 : (1 : ℤ) ≤ C * x - (N - 1) * r := by
+    have := Int.lt_iff_add_one_le.mp hD; linarith
+  have hyM : y ≤ y * (C * x - (N - 1) * r) := le_mul_of_one_le_right hy0 hD1
+  have hp4 : (N - 1) * p * x < p ^ 4 := by
+    rw [hxp]
+    have c : (N - 1) * (p * p ^ 2) < p * (p * p ^ 2) :=
+        mul_lt_mul_of_pos_right (by linarith) (by positivity)
+    have e1 : (N - 1) * p * p ^ 2 = (N - 1) * (p * p ^ 2) := by ring
+    have e2 : p ^ 4 = p * (p * p ^ 2) := by ring
+    linarith
+  have hpr4 : p ^ 4 < r ^ 4 := pow_lt_pow_left₀ hpr (by linarith) (by norm_num)
+  linarith
+
+/-! ### Exponents one (Theorem 6.2 for `N = 2^k`) -/
+
+
+lemma thm18 (hα1 : α = 1) (hβ1 : β = 1) : False := by
+  have hk2 := k_ge_two h
+  have hC1 := C_pos h
+  have hrpp := r_lt_pp h
+  have hq := p_gt_q h
+  have hid := thm14_identity h
+  have hE := h.hEq
+  have hSp := h.hSp
+  have hSr := h.hSr
+  subst hα1 hβ1
+  simp only [Nat.mul_one] at hid hE hSp hSr
+  set N : ℤ := 2 ^ k with hNdef
+  have hN4 : 4 ≤ N := by
+    calc (4 : ℤ) = 2 ^ 2 := by norm_num
+    _ ≤ 2 ^ k := pow_le_pow_right₀ (by norm_num) hk2
+  have hN4d : 4 ∣ N := by
+    refine ⟨2 ^ (k - 2), ?_⟩
+    rw [hNdef, show (4 : ℤ) = 2 ^ 2 by norm_num, ← pow_add]; congr 1; omega
+  have hp := h.hp3; have hpr := h.hpr
+  have hSp' : Sp = 1 + p + p ^ 2 := by
+    have : (p - 1) * Sp = (p - 1) * (1 + p + p ^ 2) := by linear_combination hSp
+    exact mul_left_cancel₀ (by linarith) this
+  have hSr' : Sr = 1 + r + r ^ 2 := by
+    have : (r - 1) * Sr = (r - 1) * (1 + r + r ^ 2) := by linear_combination hSr
+    exact mul_left_cancel₀ (by linarith) this
+  rw [hSp', hSr'] at hE
+  set C := N * (p + r - 1) - p * r with hCdef
+  have hCN : C ≤ N - 1 := by
+    have a1 : (N - 1) * p * p ^ 2 < p ^ 2 * r ^ 2 := by
+      have : (N - 1) * p < r ^ 2 := by nlinarith
+      nlinarith
+    have a2 : (N - 1) * r * r ^ 2 < (N - 1) * p ^ 2 * r ^ 2 := by
+      have : 0 < N - 1 := by linarith
+      have : r * r ^ 2 < p ^ 2 * r ^ 2 := by nlinarith
+      nlinarith
+    have a3 : 0 < (N - 1) + (p - 1) * (r - 1) := by nlinarith
+    by_contra hc; push_neg at hc
+    have : N * (p ^ 2 * r ^ 2) ≤ C * (p ^ 2 * r ^ 2) :=
+        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+    nlinarith
+  exact thm18_core N p r C hN4d hN4 hC1 hCN (by linarith) rfl (by linear_combination hE)
+
+/-- **Two-prime theorem (integer core of Theorem 6.3).** The two-prime hypotheses are contradictory. -/
+theorem two_prime_impossible : False := by
+  by_cases hpN : p = (2 : ℤ) ^ k + 1
+  · exact thm15 h hpN
+  · obtain ⟨hα1, hβ1⟩ := thm17 h hpN
+    exact thm18 h hα1 hβ1
+end basic2
+
+end AlmostPerfect
+
+/-!
+# From `σ(n) = 2n - 1` to the integer core
+
+Main results:
+* `pow_two_isAlmostPerfect`: every power of two is almost perfect.
+* `odd_part_one_or_three_primes`: if `n = 2^a * m` with `m` odd is almost perfect, then
+`m = 1` or `m` has at least three distinct prime factors (Lemma 3.2 and Theorem 6.3 of the report).
+-/
+
+open ArithmeticFunction Finset
+open scoped ArithmeticFunction.sigma
+
+namespace AlmostPerfect
+
+/-- `n` is almost perfect: `σ(n) = 2n - 1`, written additively. -/
+def IsAlmostPerfect (n : ℕ) : Prop := 0 < n ∧ σ 1 n + 1 = 2 * n
+
+lemma geom_int (p : ℤ) (n : ℕ) : (p - 1) * ∑ i ∈ range n, p ^ i = p ^ n - 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, mul_add, ih, pow_succ]; ring
+
+lemma sigma_prime_pow_int {p e : ℕ} (hp : p.Prime) :
+    ((p : ℤ) - 1) * (σ 1 (p ^ e) : ℤ) = (p : ℤ) * (p : ℤ) ^ e - 1 := by
+  rw [sigma_one_apply_prime_pow hp]
+  push_cast
+  rw [geom_int, pow_succ, mul_comm]
+
+theorem pow_two_isAlmostPerfect (m : ℕ) : IsAlmostPerfect (2 ^ m) := by
+  refine ⟨by positivity, ?_⟩
+  have h := sigma_prime_pow_int (p := 2) (e := m) Nat.prime_two
+  have h' : (σ 1 (2 ^ m) : ℤ) + 1 = 2 * 2 ^ m := by
+    push_cast at h; linarith
+  exact_mod_cast h'
+
+/-- For odd `p`, `σ(p^e) ≡ e + 1 (mod 2)`. -/
+lemma sum_pow_mod_two {p : ℕ} (hp : Odd p) (n : ℕ) :
+    (∑ i ∈ range n, p ^ i) % 2 = n % 2 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, Nat.add_mod, ih, Nat.pow_mod, Nat.odd_iff.mp hp, one_pow]
+    omega
+lemma exp_even_of_sigma_odd {p e : ℕ} (hp : p.Prime) (hpo : Odd p) (h : Odd (σ 1 (p ^ e))) :
+    Even e := by
+  rw [sigma_one_apply_prime_pow hp] at h
+  have := sum_pow_mod_two hpo (e + 1)
+  rw [Nat.odd_iff] at h
+  rw [Nat.even_iff]; omega
+
+/-- The central equation: if `2^a * m` (with `m` odd) is almost perfect, then
+`(2^(a+1) - 1) σ(m) = 2^(a+1) m - 1` over `ℤ`, and `σ(m)` is odd. -/
+lemma central {a m : ℕ} (hm : Odd m) (h : IsAlmostPerfect (2 ^ a * m)) :
+    ((2 : ℤ) ^ (a + 1) - 1) * (σ 1 m : ℤ) = (2 : ℤ) ^ (a + 1) * m - 1 ∧ Odd (σ 1 m) := by
+  have hcop : Nat.Coprime (2 ^ a) m := Nat.Coprime.pow_left _ (Nat.coprime_two_left.mpr hm)
+  have hmul : σ 1 (2 ^ a * m) = σ 1 (2 ^ a) * σ 1 m := isMultiplicative_sigma.map_mul_of_coprime hcop
+  have h2 := sigma_prime_pow_int (p := 2) (e := a) Nat.prime_two
+  have hh := h.2
+  rw [hmul] at hh
+  have hz : (σ 1 (2 ^ a) : ℤ) * (σ 1 m : ℤ) + 1 = 2 * (2 ^ a * m) := by exact_mod_cast hh
+  have h2' : (σ 1 (2 ^ a) : ℤ) = 2 * 2 ^ a - 1 := by push_cast at h2; linarith
+  refine ⟨by rw [h2'] at hz; rw [pow_succ]; linarith, ?_⟩
+  by_contra hev
+  rw [Nat.not_odd_iff_even] at hev
+  obtain ⟨u, hu⟩ : Even (σ 1 (2 ^ a) * σ 1 m) := hev.mul_left _
+  rw [hu] at hh
+  omega
+
+/-- Lemma 3.2: the odd part is not a prime power. -/
+lemma not_prime_pow {a p e : ℕ} (hp : p.Prime) (hpo : Odd p) (he : 1 ≤ e)
+    (h : IsAlmostPerfect (2 ^ a * p ^ e)) : False := by
+  obtain ⟨hc, -⟩ := central (hpo.pow) h
+  -- σ(p^e) = 1 + p T
+  obtain ⟨T, hT⟩ : ∃ T : ℕ, σ 1 (p ^ e) = 1 + p * T := by
+    refine ⟨∑ i ∈ range e, p ^ i, ?_⟩
+    rw [sigma_one_apply_prime_pow hp, sum_range_succ', mul_sum]
+    simp [pow_succ, mul_comm, add_comm]
+  rw [hT] at hc
+  push_cast at hc
+  obtain ⟨e', rfl⟩ : ∃ e', e = e' + 1 := ⟨e - 1, by omega⟩
+  have hdvd : (p : ℤ) ∣ (2 : ℤ) ^ (a + 1) :=
+      ⟨(2 : ℤ) ^ (a + 1) * (p : ℤ) ^ e' - ((2 : ℤ) ^ (a + 1) - 1) * T, by
+      rw [pow_succ (p : ℤ)] at hc; linear_combination hc⟩
+  have hdvd' : p ∣ 2 ^ (a + 1) := by exact_mod_cast hdvd
+  have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow hdvd')
+  subst this
+  exact absurd hpo (by decide)
+
+lemma three_le_of_prime_odd {p : ℕ} (hp : p.Prime) (hpo : Odd p) : 3 ≤ p := by
+  have := hp.two_le
+  rcases Nat.lt_or_ge p 3 with h | h
+  · interval_cases p; exact absurd hpo (by decide)
+  · exact h
+
+/-- Theorem 6.3, number-theoretic form: the odd part is not `p^e r^f` with `p ≠ r` primes. -/
+lemma not_two_primes {a p r e f : ℕ} (hp : p.Prime) (hr : r.Prime) (hpr : p < r)
+    (hpo : Odd p) (hro : Odd r) (he : 1 ≤ e) (hf : 1 ≤ f)
+    (h : IsAlmostPerfect (2 ^ a * (p ^ e * r ^ f))) : False := by
+  have hm : Odd (p ^ e * r ^ f) := hpo.pow.mul hro.pow
+  obtain ⟨hc, hodd⟩ := central hm h
+  have hcop : Nat.Coprime (p ^ e) (r ^ f) := Nat.coprime_pow_primes _ _ hp hr hpr.ne
+  have hmul : σ 1 (p ^ e * r ^ f) = σ 1 (p ^ e) * σ 1 (r ^ f) :=
+      isMultiplicative_sigma.map_mul_of_coprime hcop
+  rw [hmul] at hc hodd
+  obtain ⟨α, hα⟩ := exp_even_of_sigma_odd hp hpo (Nat.odd_mul.mp hodd).1
+  obtain ⟨β, hβ⟩ := exp_even_of_sigma_odd hr hro (Nat.odd_mul.mp hodd).2
+  have hα' : e = 2 * α := by omega
+  have hβ' : f = 2 * β := by omega
+  subst hα' hβ'
+  have hrirr : ∀ u v : ℤ, 1 < u → 1 < v → u * v ≠ r := by
+    intro u v hu hv huv
+    lift u to ℕ using (by linarith)
+    lift v to ℕ using (by linarith)
+    have huv' : u * v = r := by exact_mod_cast huv
+    have hu' : 1 < u := by exact_mod_cast hu
+    have hv' : 1 < v := by exact_mod_cast hv
+    rcases hr.eq_one_or_self_of_dvd u ⟨v, huv'.symm⟩ with h1 | h1
+    · omega
+    · subst h1; nlinarith
+  have H : TwoPrimeHyp (a + 1) α β (p : ℤ) (r : ℤ) (σ 1 (p ^ (2 * α)) : ℤ)
+      (σ 1 (r ^ (2 * β)) : ℤ) :=
+      { hk := by omega
+        hα := by omega
+        hβ := by omega
+        hp3 := by exact_mod_cast three_le_of_prime_odd hp hpo
+        hpodd := by exact_mod_cast hpo.natCast
+        hrodd := by exact_mod_cast hro.natCast
+        hpr := by exact_mod_cast hpr
+        hrirr := hrirr
+        hSp := by have := sigma_prime_pow_int (e := 2 * α) hp; linarith
+        hSr := by have := sigma_prime_pow_int (e := 2 * β) hr; linarith
+        hEq := by push_cast at hc ⊢; linear_combination hc }
+  exact two_prime_impossible H
+
+/-- **Main theorem.** If `2^a * m` (with `m` odd) is almost perfect, then `m = 1` or `m` has at
+least three distinct prime factors. Equivalently: an almost perfect number that is not a power
+of two has at least three distinct odd prime factors. -/
+theorem odd_part_one_or_three_primes {a m : ℕ} (hm : Odd m) (h : IsAlmostPerfect (2 ^ a * m)) :
+    m = 1 ∨ 3 ≤ m.primeFactors.card := by
+  have hm0 : m ≠ 0 := by rintro rfl; exact absurd hm (by decide)
+  have hodd_of_mem : ∀ q ∈ m.primeFactors, Odd q := fun q hq =>
+      Odd.of_dvd_nat hm (Nat.dvd_of_mem_primeFactors hq)
+  have hexp_pos : ∀ q ∈ m.primeFactors, 1 ≤ m.factorization q := fun q hq =>
+      (Nat.prime_of_mem_primeFactors hq).factorization_pos_of_dvd hm0 (Nat.dvd_of_mem_primeFactors hq)
+  have hprod := Nat.prod_primeFactors_pow_factorization hm0
+  rcases Nat.lt_or_ge m.primeFactors.card 3 with hlt | hge
+  · interval_cases hc : m.primeFactors.card
+    · left
+      rcases Nat.primeFactors_eq_empty.mp (Finset.card_eq_zero.mp hc) with h0 | h1
+      · exact absurd h0 hm0
+      · exact h1
+    · exfalso
+      obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hc
+      have hpm : p ∈ m.primeFactors := by rw [hp]; exact mem_singleton_self p
+      rw [hp, prod_singleton] at hprod
+      exact not_prime_pow (Nat.prime_of_mem_primeFactors hpm) (hodd_of_mem p hpm)
+          (hexp_pos p hpm) (hprod ▸ h)
+    · exfalso
+      obtain ⟨p, r, hne, hpr⟩ := card_eq_two.mp hc
+      have hpm : p ∈ m.primeFactors := by rw [hpr]; simp
+      have hrm : r ∈ m.primeFactors := by rw [hpr]; simp
+      rw [hpr, prod_pair hne] at hprod
+      rcases lt_or_gt_of_ne hne with hlt' | hgt'
+      · exact not_two_primes (Nat.prime_of_mem_primeFactors hpm) (Nat.prime_of_mem_primeFactors hrm)
+          hlt' (hodd_of_mem p hpm) (hodd_of_mem r hrm) (hexp_pos p hpm) (hexp_pos r hrm)
+          (hprod ▸ h)
+      · rw [mul_comm] at hprod
+        exact not_two_primes (Nat.prime_of_mem_primeFactors hrm) (Nat.prime_of_mem_primeFactors hpm)
+            hgt' (hodd_of_mem r hrm) (hodd_of_mem p hpm) (hexp_pos r hrm) (hexp_pos p hpm)
+            (hprod ▸ h)
+  · exact Or.inr hge
+
+/-- Corollary in terms of `n` alone: an almost perfect `n` is a power of two, or its odd part
+has at least three distinct prime factors. -/
+theorem almostPerfect_classification {n : ℕ} (h : IsAlmostPerfect n) :
+    (∃ j, n = 2 ^ j) ∨ ∃ a m, Odd m ∧ n = 2 ^ a * m ∧ 3 ≤ m.primeFactors.card := by
+  obtain ⟨a, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd h.1.ne'
+  rcases odd_part_one_or_three_primes hm h with h1 | h3
+  · exact Or.inl ⟨a, by rw [h1, mul_one]⟩
+  · exact Or.inr ⟨a, m, hm, rfl, h3⟩
+
+end AlmostPerfect
 
 theorem OMA.solution :
-    OMA.R_AlmostPerfectNumbers_exists_almost_perfect_not_power_of_two_R1_H1_R1_H2_R1.H1 :=
-  AlmostPerfectR1H1R1H2R1H1Proof.target_proof
+    OMA.R_AlmostPerfectNumbers_exists_almost_perfect_not_power_of_two_R1_H1_R1_H2_R1.H1 := by
+  intro a m ha hm hm1 hsq hc heq
+  have hAP : AlmostPerfectNumbers.AlmostPerfect (2 ^ a * m) :=
+    (OMA.R_AlmostPerfectNumbers_exists_almost_perfect_not_power_of_two_R1.almostPerfect_two_pow_mul_iff hm).2 heq
+  have h : AlmostPerfect.IsAlmostPerfect (2 ^ a * m) := by
+    refine ⟨by positivity, ?_⟩
+    simpa [AlmostPerfectNumbers.AlmostPerfect, add_comm] using hAP
+  rcases AlmostPerfect.odd_part_one_or_three_primes hm h with h1 | h3
+  · omega
+  · omega
