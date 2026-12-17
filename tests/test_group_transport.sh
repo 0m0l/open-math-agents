@@ -146,14 +146,23 @@ options() {
     printf 'r%s\tOK\t%s\n' "$i" "$TIP" >> gm_results
   done
   if [[ ${partial:-0} == 1 ]]; then echo partial >> gm_results; fi
+  if [[ ${rule:-0} == 1 ]]; then REQS+=(rx); printf 'rx\tRULE\talready on main\n' >> gm_results; fi
   source ./options
   [[ ${pack_opts[*]} == "$2" ]]
 }
-options 10 ''
+options 3 ''
+options 4 '-c pack.threads=1 -c pack.window=2'   # (one pack thread from 4 requests since 17 Dec; 11 before)
+options 10 '-c pack.threads=1 -c pack.window=2'
 options 11 '-c pack.threads=1 -c pack.window=2'
 options 17 '-c pack.threads=1 -c pack.window=2'
 options 36 '-c pack.threads=1 -c pack.window=1'
-cpus=2 options 36 ''
+cpus=2 options 36 '-c pack.threads=1 -c pack.window=1'   # (from 2 CPUs since 17 Dec; 4 before)
+cpus=1 options 36 ''
+rule=1 options 8 '-c pack.threads=1 -c pack.window=2'   # a partly successful group whose OK rows end at TIP
+rule=1 options 1 ''
+OMA_GROUP_PACK_MIN=11 options 10 ''
+OMA_GROUP_PACK_MIN=11 options 11 '-c pack.threads=1 -c pack.window=2'
+OMA_GROUP_PACK_MIN=x options 4 '-c pack.threads=1 -c pack.window=2'
 ordinary=0 options 36 ''
 retry=1 options 36 ''
 partial=1 options 36 ''
