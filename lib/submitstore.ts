@@ -397,10 +397,58 @@ const BLOB_COLUMNS: [string, string][] = [["store", "TEXT NOT NULL DEFAULT 'd1'"
  * key, or answers other bytes than its hash) is given back to the queue, claimable again BLOB_RETRY_MINUTES later.
  */
 export const BLOB_FETCH_CONCURRENCY = 16, BLOB_RETRY_MINUTES = 15;
-/** Where new bodies go (lib/hfbucket.ts BlobStoreMode) and the bucket, if any: it also serves rows already marked 'hf'. */
-export type BlobStoreOpts = { mode: BlobStoreMode; bucket: BodyBucket | null };
+/**
+ * The backfill (blobBackfillStep; the Worker's cron, worker/entry.ts, while SUBMIT_BLOB_BACKFILL is "1" and
+ * SUBMIT_BLOB_STORE is "hf"): bodies stored in D1 before the switch, copied to the bucket, read back and checked, and
+ * only then cleared in D1 (content '', store 'hf'). One step a minute: at most SUBMIT_BLOB_BACKFILL_BATCH rows (default
+ * BACKFILL_BATCH, at most BACKFILL_BATCH_MAX), oldest first (rowid order), at most BACKFILL_MAX_BYTES of contents read,
+ * BACKFILL_CONCURRENCY rows at a time, no row started after BACKFILL_BUDGET_MS. A row that fails is skipped, counted and
+ * tried again BACKFILL_RETRY_MINUTES later (doubling each time, at most BACKFILL_RETRY_MAX_MINUTES). One step at a time
+ * (a lease in sub_blob_backfill, BACKFILL_LEASE_MS). Assumed budget per step: 1 + 2 + 1 D1 queries (the writes in one
+ * batch) and up to 3 subrequests per row (PUT, GET, the GET's redirect; 2 more with the R2 mirror on: head, put), under the Workers Paid limits (1,000 D1
+ * queries, 10,000 subrequests, 30 s of CPU per invocation; the CPU is hashing the bytes, about 3 x 12 MB at most).
+ */
+export const BACKFILL_BATCH = 100, BACKFILL_BATCH_MAX = 1000, BACKFILL_MAX_BYTES = 12_000_000, BACKFILL_CONCURRENCY = 8;
+export const BACKFILL_BUDGET_MS = 40_000, BACKFILL_LEASE_MS = 90_000, BACKFILL_RETRY_MINUTES = 10, BACKFILL_RETRY_MAX_MINUTES = 6 * 60;
+/** One step of the backfill: what it did (counts only: never a body, a key or a header). */
+export type BackfillStep = {
+  ran: true; picked: number; attempted: number; moved: number; bytes: number; created: number; existed: number;
+  failed: number; mismatch: number; retried: number; stopped: "batch" | "bytes" | "budget" | "end"; ms: number;
+  cursor: number; end: number; remainingAtMost: number; done: boolean;
+  /** The mirror's puts of the rows read back (SUBMIT_BLOB_MIRROR "r2" only): failures never keep a row in D1. */
+  mirror?: { created: number; existed: number; failed: number };
+};
+export type BackfillSkip = { ran: false; reason: "off" | "mode" | "no_bucket" | "busy" | "closed" | "no_store" };
+/** The backfill's progress (sub_blob_backfill), as GET /api/submit shows it. */
+export type BackfillState = {
+  started: boolean; cursor: number; end: number | null; moved: number; bytes: number; created: number; existed: number;
+  failed: number; mismatch: number; steps: number; retryPending: number; remainingAtMost: number | null; done: boolean;
+  startedAt: string | null; stepAt: string | null; doneAt: string | null; last: unknown;
+};
+const BACKFILL_SCHEMA = [
+  // k = 1: the cursor (every row of sub_blobs up to this rowid was tried once), the end of the rows to visit (MAX(rowid)
+  // when it was read: rows after it were written once the door stored bodies in the bucket), the totals, and the lease
+  `CREATE TABLE IF NOT EXISTS sub_blob_backfill (k INTEGER PRIMARY KEY CHECK (k = 1), cursor INTEGER NOT NULL DEFAULT 0, end_rowid INTEGER,
+    moved INTEGER NOT NULL DEFAULT 0, bytes INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL DEFAULT 0, existed INTEGER NOT NULL DEFAULT 0,
+    failed INTEGER NOT NULL DEFAULT 0, mismatch INTEGER NOT NULL DEFAULT 0, steps INTEGER NOT NULL DEFAULT 0,
+    started_at TEXT, step_at TEXT, done_at TEXT, lease_until TEXT, last TEXT)`,
+  // the rows that failed, tried again from next_at (rows behind the cursor)
+  `CREATE TABLE IF NOT EXISTS sub_blob_backfill_retry (sha256 TEXT PRIMARY KEY, tries INTEGER NOT NULL, next_at TEXT NOT NULL, reason TEXT)`,
+  "INSERT OR IGNORE INTO sub_blob_backfill (k) VALUES (1)",
+];
+const sha256Of = async (s: string) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+/**
+ * Where new bodies go (lib/hfbucket.ts BlobStoreMode) and the bucket, if any: it also serves rows already marked 'hf'.
+ * mirror (lib/hfbucket.ts R2Mirror, SUBMIT_BLOB_MIRROR): a second copy off Hugging Face. write: every body put in the
+ * bucket is put there too (a failure counted, never fatal); bucket: the copy itself (null: no binding), read whenever
+ * the Hugging Face bucket cannot serve a body, whatever write says.
+ */
+export type BlobStoreOpts = { mode: BlobStoreMode; bucket: BodyBucket | null; mirror?: { write: boolean; bucket: BodyBucket | null } };
 /** Per isolate: the bucket's writes and reads since it started (GET /api/submit shows them). */
 export type BlobStats = { put: number; exists: number; putFailed: number; got: number; getFailed: number };
+/** Per isolate: the mirror's writes (exists: one of the same size was there) and its reads in the bucket's place. */
+export type MirrorStats = { put: number; exists: number; failed: number; got: number; getFailed: number };
 const COUNTS_TTL_MS = 30_000; // the public route shares a copy for another 30 s at most
 /** The purge's candidates (purgeCandidates): the newest receipts of each path named that it reads (older ones: the sweep). */
 const PURGE_PER_PATH = 16;
@@ -433,6 +481,16 @@ async function limited<T, R>(items: T[], limit: number, f: (x: T) => Promise<R>)
   return out;
 }
 const takenKey = (sha256: string, path: string) => `${sha256} ${path}`;
+/** The SHA-256 of zero bytes: the one body whose contents are rightly empty. */
+const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+/**
+ * Whether a row's body must be read from the bucket: marked 'hf', or read with empty contents (any store) while its hash
+ * is not that of empty contents. The second case is the backfill's (blobBackfillStep): a row whose contents it cleared
+ * is never served empty, even by a reader that saw the cleared contents with a stale store (a statement reads both at
+ * once in SQLite, so this is a guard, not a path taken today).
+ */
+const bodyFromBucket = (r: { sha256: string; content: string; blob_store?: string | null }) =>
+  r.blob_store === "hf" || (r.content === "" && r.sha256 !== EMPTY_SHA256);
 
 type ReceiptRow = {
   seq: number; received_at: string; handle: string; path: string; git_blob: string; sha256: string; submission: string;
@@ -511,6 +569,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private prereqDeps: PrereqHoldDeps | null;
   private blobs: BlobStoreOpts;
   readonly blobStats: BlobStats = { put: 0, exists: 0, putFailed: 0, got: 0, getFailed: 0 };
+  readonly mirrorStats: MirrorStats = { put: 0, exists: 0, failed: 0, got: 0, getFailed: 0 };
   constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps; blobStore?: BlobStoreOpts } = {}) {
     this.db = db;
     this.blobs = opts.blobStore ?? { mode: "d1", bucket: null };
@@ -676,7 +735,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const mode = this.blobs.mode;
     // hf: the bodies go to the bucket first, all of them, else nothing is written (no receipt: 503 at the door). A
     // body already there (412) is taken; a retried commit puts them again (the same keys: nothing changes)
-    if (mode === "hf" && blobs.length && !(await this.putBodies(blobs))) return "blob_store";
+    const held = mode === "hf" && blobs.length ? await this.putBodies(blobs) : null;
+    if (held && !held.all) return "blob_store";
     const stmts = [
       // first, this request's reservation (its token, still held): else the transaction fails and nothing is written
       this.db.prepare(
@@ -730,36 +790,63 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       return "conflict";
     }
     // shadow: a copy in the bucket once the receipts stand; its failure fails nothing (counted, logged)
-    if (mode === "shadow" && blobs.length) await this.putBodies(blobs);
+    const inBucket = held ?? (mode === "shadow" && blobs.length ? await this.putBodies(blobs) : null);
+    // the mirror (if on): each body the bucket now holds, once the receipts stand; its failure fails nothing (counted)
+    if (inBucket?.held.length) await this.mirrorBodies(inBucket.held);
     return "ok";
   }
-  /** Puts these bodies in the bucket (BLOB_FETCH_CONCURRENCY at a time): true when every one is there now. Never throws. */
-  private async putBodies(blobs: Blob[]): Promise<boolean> {
+  /**
+   * Puts these bodies in the bucket (BLOB_FETCH_CONCURRENCY at a time): all, true when every one is there now; held,
+   * those that are. Never throws.
+   */
+  private async putBodies(blobs: Blob[]): Promise<{ all: boolean; held: Blob[] }> {
     const bucket = this.blobs.bucket;
     if (!bucket) {
       this.blobStats.putFailed += blobs.length;
       console.error({ event: "blob_put_failed", reason: "no_bucket", files: blobs.length, mode: this.blobs.mode });
-      return false;
+      return { all: false, held: [] };
     }
     const out = await limited(blobs, BLOB_FETCH_CONCURRENCY, (b) => bucket.put(b.sha256, b.content));
     let failed = 0, status: unknown = null;
-    for (const r of out) {
-      if (r.ok) { if (r.value === "exists") this.blobStats.exists++; else this.blobStats.put++; }
+    const held: Blob[] = [];
+    out.forEach((r, i) => {
+      if (r.ok) { held.push(blobs[i]); if (r.value === "exists") this.blobStats.exists++; else this.blobStats.put++; }
       else { failed++; status ??= (r.error as { status?: unknown })?.status ?? null; }
-    }
+    });
     if (failed) {
       this.blobStats.putFailed += failed;
       // (counts and an HTTP status only: never a key, a header or a body)
       console.error({ event: "blob_put_failed", failed, files: blobs.length, status, mode: this.blobs.mode });
     }
-    return failed === 0;
+    return { all: failed === 0, held };
+  }
+  /** The mirror's put of one body (when its writes are on): what it did, or null when off. Never throws; counted. */
+  private async mirrorOne(sha256: string, content: string): Promise<"created" | "exists" | "failed" | null> {
+    const m = this.blobs.mirror;
+    if (!m?.write) return null;
+    if (!m.bucket) { this.mirrorStats.failed++; return "failed"; }
+    try {
+      const r = await m.bucket.put(sha256, content);
+      if (r === "exists") this.mirrorStats.exists++; else this.mirrorStats.put++;
+      return r;
+    } catch { this.mirrorStats.failed++; return "failed"; }
+  }
+  /** These bodies to the mirror (when its writes are on), BLOB_FETCH_CONCURRENCY at a time. Never throws; counted. */
+  private async mirrorBodies(blobs: { sha256: string; content: string }[]): Promise<void> {
+    if (!this.blobs.mirror?.write || !blobs.length) return;
+    const out = await limited(blobs, BLOB_FETCH_CONCURRENCY, (b) => this.mirrorOne(b.sha256, b.content));
+    const failed = out.filter((r) => !r.ok || r.value === "failed").length;
+    // (counts only: never a key or a body)
+    if (failed) console.error({ event: "blob_mirror_failed", failed, files: blobs.length, bound: Boolean(this.blobs.mirror.bucket) });
   }
   /**
    * The contents of rows whose body is in the bucket (blob_store 'hf'), fetched (each hash once) and checked against
    * the hash by the bucket: the rows, filled, and the hashes that could not be served. Rows kept in D1 pass as they are.
+   * A row read with empty contents is read from the bucket too, whatever its store says (bodyFromBucket): never handed
+   * out empty in place of its body (the backfill, blobBackfillStep, clears a row's contents once the bucket holds them).
    */
   private async fillBodies<T extends { sha256: string; content: string; blob_store?: string | null }>(rows: T[]): Promise<{ rows: T[]; missing: Set<string> }> {
-    const want = [...new Set(rows.filter((r) => r.blob_store === "hf").map((r) => r.sha256))];
+    const want = [...new Set(rows.filter(bodyFromBucket).map((r) => r.sha256))];
     const missing = new Set<string>();
     if (!want.length) return { rows, missing };
     const bucket = this.blobs.bucket;
@@ -768,13 +855,25 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       const out = await limited(want, BLOB_FETCH_CONCURRENCY, (sha) => bucket.get(sha));
       out.forEach((r, i) => { if (r.ok && r.value !== null) got.set(want[i], r.value); });
     }
-    for (const sha of want) if (!got.has(sha)) missing.add(sha);
-    this.blobStats.got += got.size;
-    if (missing.size) {
-      this.blobStats.getFailed += missing.size;
-      console.error({ event: "blob_get_failed", missing: missing.size, wanted: want.length, bucket: Boolean(bucket) });
+    const fromBucket = got.size;
+    this.blobStats.got += fromBucket;
+    if (fromBucket < want.length) {
+      this.blobStats.getFailed += want.length - fromBucket;
+      // the mirror in the bucket's place (missing, down, or other bytes): its bytes checked against the hash the same way
+      const mirror = this.blobs.mirror?.bucket;
+      const rest = want.filter((sha) => !got.has(sha));
+      if (mirror) {
+        const out = await limited(rest, BLOB_FETCH_CONCURRENCY, (sha) => mirror.get(sha));
+        out.forEach((r, i) => { if (r.ok && r.value !== null) got.set(rest[i], r.value); });
+        this.mirrorStats.got += got.size - fromBucket;
+        this.mirrorStats.getFailed += want.length - got.size;
+      }
     }
-    return { rows: rows.map((r) => (r.blob_store === "hf" && got.has(r.sha256) ? { ...r, content: got.get(r.sha256)! } : r)), missing };
+    for (const sha of want) if (!got.has(sha)) missing.add(sha);
+    if (got.size > fromBucket || missing.size) {
+      console.error({ event: "blob_get_failed", missing: missing.size, wanted: want.length, bucket: Boolean(bucket), fromMirror: got.size - fromBucket });
+    }
+    return { rows: rows.map((r) => (bodyFromBucket(r) && got.has(r.sha256) ? { ...r, content: got.get(r.sha256)! } : r)), missing };
   }
   /**
    * What a claim hands out: its files with their contents. A submission (claimed whole) with a body the bucket could not
@@ -799,6 +898,193 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     console.error({ event: "claim_blob_unserved", claim, submissions: subs.length, files: back.length });
     onUnserved?.(back.length);
     return this.withGroups(out.map(toQueueFile));
+  }
+  // --- the backfill: bodies from D1 to the bucket (BACKFILL_*) -------------------------------------------------------
+  private backfillReady: Promise<void> | null = null;
+  private backfillMem: { at: number; state: BackfillState } | null = null;
+  private backfillInit() {
+    this.backfillReady ??= (async () => {
+      await this.init();
+      await this.db.batch(BACKFILL_SCHEMA.map((q) => this.db.prepare(q)));
+    })().then(() => undefined, (e) => { this.backfillReady = null; throw e; });
+    return this.backfillReady;
+  }
+  /**
+   * One step of the backfill (see BACKFILL_BATCH). For each row: PUT to the bucket (If-None-Match: *, a 412 meaning it is
+   * there already), GET it back, its SHA-256 and bytes compared with the row's; only a row read back whole is cleared
+   * (UPDATE ... WHERE store = 'd1', so a row is cleared once). Rows whose contents are being claimed are safe: a claim
+   * reads contents and store in one statement, and a row read empty is read from the bucket (bodyFromBucket).
+   */
+  async blobBackfillStep(opts: { batch?: number; budgetMs?: number; maxBytes?: number; concurrency?: number; now?: () => number } = {}): Promise<BackfillStep | BackfillSkip> {
+    const bucket = this.blobs.bucket;
+    if (!bucket) return { ran: false, reason: "no_bucket" };
+    const clock = opts.now ?? Date.now, t0 = clock();
+    const batch = Math.max(1, Math.min(BACKFILL_BATCH_MAX, Math.floor(opts.batch ?? BACKFILL_BATCH)));
+    const budget = opts.budgetMs ?? BACKFILL_BUDGET_MS, maxBytes = opts.maxBytes ?? BACKFILL_MAX_BYTES;
+    await this.backfillInit();
+    const iso = (ms: number) => new Date(ms).toISOString();
+    // one step at a time (the cron fires every minute; a step stops starting rows after its budget)
+    const leased = changes(await this.db.prepare(
+      "UPDATE sub_blob_backfill SET lease_until = ?1 WHERE k = 1 AND (lease_until IS NULL OR lease_until < ?2)",
+    ).bind(iso(t0 + BACKFILL_LEASE_MS), iso(t0)).run());
+    if (!leased) return { ran: false, reason: "busy" };
+    try {
+      const st = await this.db.prepare("SELECT cursor, end_rowid FROM sub_blob_backfill WHERE k = 1").first<{ cursor: number; end_rowid: number | null }>();
+      const cursor = Number(st?.cursor ?? 0);
+      let end = st?.end_rowid == null ? null : Number(st.end_rowid);
+      // (the end, read once, then again each time the cursor reaches it: MAX(rowid) is one seek)
+      if (end === null || cursor >= end) end = Number((await this.db.prepare("SELECT COALESCE(MAX(rowid), 0) AS m FROM sub_blobs").first<{ m: number }>())?.m ?? 0);
+      type Row = { rid: number; sha256: string; size: number; content: string; tries?: number; window_rows?: number };
+      // rows that failed earlier and are due (a quarter of the batch at most), then the next ones after the cursor
+      const retryCap = Math.max(1, Math.ceil(batch / 4));
+      const retries = (await this.db.prepare(
+        `SELECT b.rowid AS rid, b.sha256, b.size, b.content, t.tries FROM sub_blob_backfill_retry t JOIN sub_blobs b ON b.sha256 = t.sha256
+         WHERE t.next_at <= ?1 AND b.size > 0 AND b.store = 'd1' ORDER BY t.next_at LIMIT ?2`,
+      ).bind(iso(t0), retryCap).all<Row>()).results ?? [];
+      let retryBytes = 0;
+      const retryRows: Row[] = [];
+      for (const r of retries) {
+        if (retryRows.length && retryBytes + Number(r.size) > maxBytes / 4) break;
+        retryRows.push(r); retryBytes += Number(r.size);
+      }
+      // the next rows in rowid order (oldest first), whole, until the batch or the byte budget (the first one always)
+      const room = batch - retryRows.length;
+      const fwd = room <= 0 || cursor >= end ? [] : (await this.db.prepare(
+        `WITH c AS (SELECT rowid AS rid, size FROM sub_blobs WHERE rowid > ?1 AND rowid <= ?2 AND size > 0 AND store = 'd1' ORDER BY rowid LIMIT ?3),
+           w AS (SELECT rid, SUM(size) OVER (ORDER BY rid ROWS UNBOUNDED PRECEDING) AS run FROM c)
+         SELECT b.rowid AS rid, b.sha256, b.size, b.content, (SELECT COUNT(*) FROM c) AS window_rows FROM w JOIN sub_blobs b ON b.rowid = w.rid
+         WHERE w.run <= ?4 OR w.rid = (SELECT MIN(rid) FROM c) ORDER BY b.rowid`,
+      ).bind(cursor, end, room, maxBytes - retryBytes).all<Row>()).results ?? [];
+      const windowRows = fwd.length ? Number(fwd[0].window_rows ?? fwd.length) : 0;
+      const rows = [...retryRows, ...fwd];
+      // each row: put, read back, compare; none started after the budget
+      type Out = { ok: true; put: "created" | "exists"; mirror: "created" | "exists" | "failed" | null } | { ok: false; reason: string; mismatch?: boolean };
+      const outs: (Out | undefined)[] = new Array(rows.length);
+      let next = 0, started = 0, stoppedByBudget = false;
+      const one = async (r: Row): Promise<Out> => {
+        if ((await sha256Of(r.content)) !== r.sha256) return { ok: false, reason: "d1_hash" };   // (never sent: the bucket's key is the hash)
+        let put: "created" | "exists";
+        try { put = await bucket.put(r.sha256, r.content); }
+        catch (e) { return { ok: false, reason: `put_${(e as { status?: unknown })?.status ?? "error"}` }; }
+        let back: string | null;
+        try { back = await bucket.get(r.sha256); }
+        catch (e) {
+          const status = (e as { status?: unknown })?.status ?? null;
+          // (200 with other bytes: the bucket holds something else under this key; If-None-Match keeps it: a person must look)
+          return status === 200 ? { ok: false, reason: "readback_mismatch", mismatch: true } : { ok: false, reason: `get_${status ?? "error"}` };
+        }
+        if (back === null) return { ok: false, reason: "get_missing" };
+        if (back !== r.content || (await sha256Of(back)) !== r.sha256) return { ok: false, reason: "readback_mismatch", mismatch: true };
+        // the mirror (if on), once the bucket holds the body: counted, never in the way of clearing the row
+        return { ok: true, put, mirror: await this.mirrorOne(r.sha256, r.content) };
+      };
+      const worker = async () => {
+        while (next < rows.length) {
+          if (clock() - t0 >= budget) { stoppedByBudget = true; return; }
+          const i = next++;
+          started++;
+          try { outs[i] = await one(rows[i]); } catch { outs[i] = { ok: false, reason: "error" }; }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.max(1, Math.min(opts.concurrency ?? BACKFILL_CONCURRENCY, rows.length)) }, worker));
+      // the cursor: past the forward rows tried (a prefix, taken in order); past the whole window when every row of it was
+      // tried and it was not cut short by the batch or the bytes (rows marked 'hf' in between are not read again)
+      const fwdTried = fwd.filter((_, j) => outs[retryRows.length + j] !== undefined);
+      const fwdAll = fwdTried.length === fwd.length;
+      const reachedEnd = fwdAll && fwd.length === windowRows && windowRows < room;
+      const newCursor = room <= 0 ? cursor : reachedEnd || (fwd.length === 0 && cursor < end) ? end : fwdTried.length ? Number(fwdTried[fwdTried.length - 1].rid) : cursor;
+      const verified: Row[] = [], failed: { r: Row; reason: string }[] = [];
+      let created = 0, existed = 0, mismatch = 0;
+      const mirror = { created: 0, existed: 0, failed: 0 };
+      rows.forEach((r, i) => {
+        const o = outs[i];
+        if (!o) return;
+        if (o.ok) {
+          verified.push(r); if (o.put === "created") created++; else existed++;
+          if (o.mirror === "created") mirror.created++; else if (o.mirror === "exists") mirror.existed++; else if (o.mirror === "failed") mirror.failed++;
+        }
+        else { failed.push({ r, reason: o.reason }); if (o.mismatch) mismatch++; }
+      });
+      const now = clock();
+      const shas = JSON.stringify(verified.map((r) => r.sha256));
+      const stopped: BackfillStep["stopped"] = stoppedByBudget ? "budget" : reachedEnd || (fwd.length === 0 && room > 0) ? "end"
+        : fwd.length < room && fwd.length < windowRows ? "bytes" : "batch";
+      const doneNow = newCursor >= end;
+      const stmts = [
+        // (counted before the rows are cleared: exactly those this step clears)
+        this.db.prepare(
+          `UPDATE sub_blob_backfill SET moved = moved + (SELECT COUNT(*) FROM sub_blobs WHERE sha256 IN (SELECT value FROM json_each(?1)) AND store = 'd1'),
+             bytes = bytes + (SELECT COALESCE(SUM(size), 0) FROM sub_blobs WHERE sha256 IN (SELECT value FROM json_each(?1)) AND store = 'd1') WHERE k = 1`,
+        ).bind(shas),
+        ...verified.map((r) => this.db.prepare("UPDATE sub_blobs SET content = '', store = 'hf' WHERE sha256 = ? AND store = 'd1'").bind(r.sha256)),
+        this.db.prepare("DELETE FROM sub_blob_backfill_retry WHERE sha256 IN (SELECT value FROM json_each(?))").bind(shas),
+        ...failed.map(({ r, reason }) => {
+          const tries = Number(r.tries ?? 0) + 1;
+          const wait = Math.min(BACKFILL_RETRY_MAX_MINUTES, BACKFILL_RETRY_MINUTES * 2 ** (tries - 1));
+          return this.db.prepare(
+            `INSERT INTO sub_blob_backfill_retry (sha256, tries, next_at, reason) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(sha256) DO UPDATE SET tries = ?2, next_at = ?3, reason = ?4`,
+          ).bind(r.sha256, tries, iso(now + wait * 60_000), reason);
+        }),
+        // (retry rows whose body is no longer in D1: moved by a step, or gone)
+        this.db.prepare(
+          `DELETE FROM sub_blob_backfill_retry WHERE NOT EXISTS (SELECT 1 FROM sub_blobs b WHERE b.sha256 = sub_blob_backfill_retry.sha256 AND b.size > 0 AND b.store = 'd1')`,
+        ),
+      ];
+      const summary = { picked: rows.length, attempted: started, created, existed, failed: failed.length, mismatch, retried: retryRows.length, stopped, ms: now - t0,
+        ...(this.blobs.mirror?.write ? { mirror } : {}) };
+      stmts.push(this.db.prepare(
+        `UPDATE sub_blob_backfill SET cursor = MAX(cursor, ?1), end_rowid = ?2, created = created + ?3, existed = existed + ?4, failed = failed + ?5,
+           mismatch = mismatch + ?6, steps = steps + 1, started_at = COALESCE(started_at, ?7), step_at = ?7,
+           done_at = CASE WHEN ?8 = 1 AND NOT EXISTS (SELECT 1 FROM sub_blob_backfill_retry) THEN COALESCE(done_at, ?7) ELSE NULL END,
+           lease_until = NULL, last = ?9 WHERE k = 1`,
+      ).bind(newCursor, end, created, existed, failed.length, mismatch, iso(now), doneNow ? 1 : 0, JSON.stringify(summary)));
+      const res = await this.db.batch(stmts);
+      const moved = res.slice(1, 1 + verified.length).reduce((a: number, x) => a + changes(x), 0);
+      const bytes = verified.reduce((a, r, j) => a + (changes(res[1 + j]) ? Number(r.size) : 0), 0);
+      const retryPending = Number((await this.db.prepare("SELECT COUNT(*) AS n FROM sub_blob_backfill_retry").first<{ n: number }>())?.n ?? 0);
+      this.backfillMem = null;
+      if (failed.length) console.error({ event: "blob_backfill_failed", failed: failed.length, mismatch, reasons: [...new Set(failed.map((f) => f.reason))].slice(0, 5) });
+      if (mirror.failed) console.error({ event: "blob_mirror_failed", failed: mirror.failed, files: verified.length, backfill: true });
+      return {
+        ran: true, ...summary, moved, bytes, cursor: Math.max(cursor, newCursor), end,
+        remainingAtMost: Math.max(0, end - Math.max(cursor, newCursor)) + retryPending, done: doneNow && retryPending === 0,
+      };
+    } catch (e) {
+      // (the lease given back; nothing was cleared unless the batch above committed)
+      await this.db.prepare("UPDATE sub_blob_backfill SET lease_until = NULL WHERE k = 1").run().catch(() => undefined);
+      throw e;
+    }
+  }
+  /**
+   * The backfill's progress (GET /api/submit), read at most once every 30 seconds per isolate; null before it ever ran.
+   * remainingAtMost: rows of sub_blobs after the cursor, up to the end it last read (one rowid each, so an upper bound:
+   * rows written in 'hf' mode in that range count too), plus the rows waiting to be tried again. Cheap: no scan of the
+   * contents (counting the rows still in D1 exactly would read all of them, 3.4 GB).
+   */
+  async blobBackfillState(now = Date.now()): Promise<BackfillState | null> {
+    if (this.backfillMem && now - this.backfillMem.at < COUNTS_TTL_MS) return this.backfillMem.state;
+    let r: Record<string, unknown> | null, retry: number;
+    try {
+      r = await this.db.prepare("SELECT * FROM sub_blob_backfill WHERE k = 1").first<Record<string, unknown>>();
+      retry = Number((await this.db.prepare("SELECT COUNT(*) AS n FROM sub_blob_backfill_retry").first<{ n: number }>())?.n ?? 0);
+    } catch (e) {
+      if (/no such table/i.test(String(e))) return null;
+      throw e;
+    }
+    if (!r) return null;
+    const num = (k: string) => Number(r![k] ?? 0);
+    const end = r.end_rowid == null ? null : Number(r.end_rowid), cursor = num("cursor");
+    let last: unknown = null;
+    try { last = r.last ? JSON.parse(String(r.last)) : null; } catch { last = null; }
+    const state: BackfillState = {
+      started: r.started_at != null, cursor, end, moved: num("moved"), bytes: num("bytes"), created: num("created"), existed: num("existed"),
+      failed: num("failed"), mismatch: num("mismatch"), steps: num("steps"), retryPending: retry,
+      remainingAtMost: end === null ? null : Math.max(0, end - cursor) + retry, done: r.done_at != null,
+      startedAt: (r.started_at as string | null) ?? null, stepAt: (r.step_at as string | null) ?? null, doneAt: (r.done_at as string | null) ?? null, last,
+    };
+    this.backfillMem = { at: now, state };
+    return state;
   }
   async receiptsAfter(after: number, limit: number): Promise<Receipt[]> {
     await this.init();
@@ -2184,4 +2470,19 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     this.countsMem = { at: now, counts: out };
     return out;
   }
+}
+
+/**
+ * The backfill's switch: a step runs only while SUBMIT_BLOB_BACKFILL is "1" and new bodies go to the bucket
+ * (SUBMIT_BLOB_STORE "hf"; in "d1" or "shadow" D1 keeps receiving bodies, so emptying it would be undone). batch:
+ * SUBMIT_BLOB_BACKFILL_BATCH, a whole number from 1 to BACKFILL_BATCH_MAX, else BACKFILL_BATCH.
+ */
+export function backfillBatch(v: unknown): number {
+  const n = Number(String(v ?? "").trim() || NaN);
+  return Number.isSafeInteger(n) && n >= 1 && n <= BACKFILL_BATCH_MAX ? n : BACKFILL_BATCH;
+}
+export async function blobBackfillStep(store: Pick<D1SubmitStore, "blobBackfillStep">, o: { flag: unknown; mode: BlobStoreMode; batch?: unknown; budgetMs?: number; now?: () => number }): Promise<BackfillStep | BackfillSkip> {
+  if (String(o.flag ?? "").trim() !== "1") return { ran: false, reason: "off" };
+  if (o.mode !== "hf") return { ran: false, reason: "mode" };
+  return store.blobBackfillStep({ batch: backfillBatch(o.batch), budgetMs: o.budgetMs, now: o.now });
 }

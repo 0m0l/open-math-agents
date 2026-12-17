@@ -1,4 +1,4 @@
-import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 
 export default defineConfig({
   worker: defineWorker({
@@ -21,6 +21,10 @@ export default defineConfig({
     // not kept: what must not be lost is stored, not only logged (the merged-source trust trip: DESK_KV
     // credit:merged-source-trust-off:v1 and the SUBMISSIONS row merged_source_trust, lib/mergedsource.ts).
     observability: { enabled: true, headSamplingRate: 0.01 },
+    // The Worker's cron (worker/entry.ts scheduled), every minute: one bounded step of the bodies' backfill from D1 to the
+    // Hugging Face bucket while SUBMIT_BLOB_BACKFILL is "1" (lib/submitenv.ts runBlobBackfill); otherwise it returns at
+    // once. Declared here because a forced deploy re-applies this file.
+    triggers: [triggers.scheduled({ schedule: "* * * * *" })],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -71,6 +75,20 @@ export default defineConfig({
       // HF_S3_KEY_ID and HF_S3_SECRET, are Worker secrets (wrangler secret put), not declared here: a deploy keeps them.
       // Owner's go, 17 Dec: shadow first to prove the bucket writes in production, then "hf".
       SUBMIT_BLOB_STORE: bindings.text("shadow"),
+      // The move of the bodies already in D1 to that bucket (lib/submitstore.ts blobBackfillStep, run by the cron above):
+      // "1" runs one step a minute while SUBMIT_BLOB_STORE is "hf" (each body copied, read back and checked before its D1
+      // copy is cleared); "0" (default) does nothing. SUBMIT_BLOB_BACKFILL_BATCH: rows per step (1 to 1000; 100). Progress:
+      // GET /api/submit blobStore.backfill. Declared because the hourly deploy (--force) replaces dashboard variables.
+      SUBMIT_BLOB_BACKFILL: bindings.text("0"),
+      SUBMIT_BLOB_BACKFILL_BATCH: bindings.text("100"),
+      // A second copy of the bodies off Hugging Face (lib/hfbucket.ts R2Mirror, lib/submitenv.ts submitBlobMirror): "r2"
+      // puts every body written to the bucket above (the door in "shadow"/"hf", each backfill step) in the R2 bucket
+      // lts-proof-bodies too (one of the same size already there: skipped); a failure there is counted (GET /api/submit
+      // blobStore.mirror), never fatal. Claims and credit read it when the Hugging Face bucket cannot serve a body. "off"
+      // (default): no writes. Declared because the hourly deploy (--force) replaces variables set in the dashboard.
+      SUBMIT_BLOB_MIRROR: bindings.text("r2"),
+      // The R2 bucket itself (created 17 Dec 2026, owner's go).
+      BLOB_MIRROR: bindings.r2({ name: "lts-proof-bodies" }),
       // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy
       // stand for GitHub's raw read, with a 1% audit. Off ("0") until the owner turns it on here: declared because the
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV

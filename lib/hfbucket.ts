@@ -141,3 +141,71 @@ export class HfBucket implements BodyBucket {
   }
 }
 
+// --- the R2 mirror ---------------------------------------------------------------------------------------------------
+/**
+ * A second copy of the proof bodies, off Hugging Face: a Cloudflare R2 bucket (lts-proof-bodies) bound to the Worker as
+ * BLOB_MIRROR, under the same keys as the Hugging Face bucket (blobKey). Tests run it under node with a stub of the binding.
+ *
+ * The Worker variable SUBMIT_BLOB_MIRROR (lib/submitenv.ts, cloudflare.config.ts): "off" (default) or "r2". When "r2",
+ * every body written to the Hugging Face bucket (the door in "shadow" or "hf" mode, each backfill step) is also put here;
+ * an object already here with the same size is left as it is. A failure here is counted, never fatal: it never fails or
+ * holds up a submission (each operation is bounded by MIRROR_TIMEOUT_MS). Whatever the variable, while the binding is
+ * there, a claim, a credit or the purge reads a body from here when the Hugging Face bucket cannot serve it (its
+ * SHA-256 checked, as the bucket's).
+ */
+
+export type BlobMirrorMode = "off" | "r2";
+export const blobMirrorMode = (v: unknown): BlobMirrorMode => (String(v ?? "").trim().toLowerCase() === "r2" ? "r2" : "off");
+/** The R2 bucket's name (created once by the owner: see cloudflare.config.ts BLOB_MIRROR). */
+export const R2_MIRROR_BUCKET = "lts-proof-bodies";
+/** At most this long for one R2 operation (head, put or get): past it, the operation counts as failed. */
+export const MIRROR_TIMEOUT_MS = 5_000;
+
+/** What this needs of the R2 binding (a subset of the Workers R2Bucket API). */
+export interface R2Like {
+  head(key: string): Promise<{ size: number } | null>;
+  put(key: string, value: Uint8Array, options?: { sha256?: string; httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
+}
+/** An error that names the operation only (never a key or a body). */
+export class MirrorError extends Error {
+  op: "put" | "get"; status: number | null;
+  constructor(op: "put" | "get", why: string, status: number | null = null) { super(`mirror ${op}: ${why}`); this.op = op; this.status = status; }
+}
+async function bounded<T>(p: Promise<T>, ms: number, op: "put" | "get"): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([p, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new MirrorError(op, "timeout")), ms); })]);
+  } finally { if (timer !== undefined) clearTimeout(timer); }
+}
+/** The R2 copy, with the same contract as the Hugging Face bucket (lib/hfbucket.ts BodyBucket). */
+export class R2Mirror implements BodyBucket {
+  private r2: R2Like; private timeoutMs: number;
+  constructor(r2: R2Like, timeoutMs = MIRROR_TIMEOUT_MS) { this.r2 = r2; this.timeoutMs = timeoutMs; }
+  /** "exists" when an object of the same size is there (nothing written), else "created". Throws on any failure. */
+  async put(sha256: string, content: string): Promise<"created" | "exists"> {
+    const bytes = enc.encode(content);
+    if ((await sha256Hex(bytes)) !== sha256) throw new MirrorError("put", "content does not match its sha256");
+    const key = blobKey(sha256);
+    let head: { size: number } | null;
+    try { head = await bounded(this.r2.head(key), this.timeoutMs, "put"); }
+    catch (e) { throw e instanceof MirrorError ? e : new MirrorError("put", "head failed"); }
+    if (head && Number(head.size) === bytes.length) return "exists";
+    // (sha256: R2 checks the bytes it received against it and refuses the write otherwise)
+    try { await bounded(this.r2.put(key, bytes, { sha256, httpMetadata: { contentType: "application/octet-stream" } }), this.timeoutMs, "put"); }
+    catch (e) { throw e instanceof MirrorError ? e : new MirrorError("put", "put failed"); }
+    return "created";
+  }
+  /** The body, its SHA-256 checked; null when R2 has no such key. Throws on anything else (other bytes included). */
+  async get(sha256: string): Promise<string | null> {
+    const key = blobKey(sha256);
+    let bytes: Uint8Array;
+    try {
+      const obj = await bounded(this.r2.get(key), this.timeoutMs, "get");
+      if (!obj) return null;
+      bytes = new Uint8Array(await bounded(obj.arrayBuffer(), this.timeoutMs, "get"));
+    } catch (e) { throw e instanceof MirrorError ? e : new MirrorError("get", "get failed"); }
+    if ((await sha256Hex(bytes)) !== sha256) throw new MirrorError("get", "sha256 mismatch", 200);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  }
+}
