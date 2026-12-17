@@ -11,29 +11,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_242227.main := by
   have hA : MeasurableSet A := (isOpen_lt hc continuous_const).measurableSet
   have hB : MeasurableSet B := hop.measurable hA
   have heq : μ B = μ A := hop.measure_preimage hA.nullMeasurableSet
-  have hun : A ∪ B = univ := by
-    apply eq_univ_of_forall
-    intro y
-    change inner ℝ (x : E d) (y : E d) < a ∨ inner ℝ (x : E d) (- (y : E d)) < a
-    rw [inner_neg_right]
-    by_cases h : inner ℝ (x : E d) (y : E d) < a
-    · exact Or.inl h
-    · right; linarith
+  have hun : A ∪ B = univ := eq_univ_of_forall fun y => by
+    simp only [A, B, miss, opp, mem_union, mem_preimage, mem_setOf_eq, inner_neg_right]
+    by_contra! h; linarith
   have hsum := measure_union_add_inter (μ := μ) A hB
   rw [hun, measure_univ, heq] at hsum
   have hn : ‖(x : E d)‖ = 1 := by simpa using x.property
   have hs : μ A < 1 := by
-    let U : Set (S d) := {y | a < inner ℝ (x : E d) (y : E d)}
-    have hu : IsOpen U := isOpen_lt continuous_const hc
-    have hx : x ∈ U := by simpa [U, real_inner_self_eq_norm_sq, hn] using ha'
-    have hp := hu.measure_pos μ ⟨x,hx⟩
-    have hsub : U ⊆ Aᶜ := by
-      intro y hy
-      change ¬ inner ℝ (x : E d) (y : E d) < a
-      exact not_lt_of_ge (le_of_lt (show a < inner ℝ (x : E d) (y : E d) from hy))
-    have hp' := lt_of_lt_of_le hp (measure_mono hsub)
-    rw [measure_compl hA (measure_ne_top μ A), measure_univ] at hp'
-    exact tsub_pos_iff_lt.mp hp'
+    have : 0 < μ Aᶜ := ((isOpen_lt continuous_const hc).measure_pos μ ⟨x, by simpa [real_inner_self_eq_norm_sq, hn] using ha'⟩).trans_le
+      (measure_mono (fun y (hy : a < inner ℝ (x : E d) (y : E d)) => not_lt.2 hy.le : _ ⊆ Aᶜ))
+    rw [prob_compl_eq_one_sub hA] at this
+    exact tsub_pos_iff_lt.1 this
   have hlt : μ (A ∩ B) < (μ A)^2 := by
     have h := congrArg ENNReal.toReal hsum
     simp [ENNReal.toReal_add, measure_ne_top] at h
