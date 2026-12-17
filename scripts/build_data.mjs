@@ -33,7 +33,11 @@ const prizeUsd = (p) => { const m = (p ?? "").replace(/,/g, "").match(/[$£](\d+
 // parts only: for a variant, the status describes the main problem, not the variant. Same rule in tools/lint.py.
 const SETTLED_STATE = /^(proved|disproved|solved)\b/;
 // A problem proved here stays an open problem solved here: erdosproblems.com then marks it solved because of our proof.
-const provedHere = (id) => fs.existsSync(path.join(ROOT, "proofs", `${id}.lean`));
+// proofs/ may be sparse-excluded (deploy-cloudflare checkout diet): names from the tree, not the worktree.
+import { execFileSync } from "node:child_process";
+let proofNames = null;
+try { proofNames = new Set(execFileSync("git", ["ls-tree", "-r", "--name-only", "HEAD", "proofs/"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split("\n")); } catch { /* not a git checkout: fall back to the worktree */ }
+const provedHere = (id) => proofNames ? proofNames.has(`proofs/${id}.lean`) : fs.existsSync(path.join(ROOT, "proofs", `${id}.lean`));
 // formal-conjectures' "textbook" category means a known result found in textbooks (Kummer's criterion, the Poincaré
 // conjecture in dimension ≥ 5, BB(4) = 107, …), not an easy exercise: it is a known result to formalize, scored like
 // one (its upstream difficulty was computed from a lower base, 16 instead of 42). "test" and "API" stay warm-ups.
