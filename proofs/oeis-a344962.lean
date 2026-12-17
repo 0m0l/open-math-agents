@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a344962
 
+-- Problem: A344962: a(n) is the position in A341258 of the reversal of the n-th word in A341258.
+-- Statement: statements/oeis-a344962.lean (declaration OMA.S_oeis_a344962.main)
+-- Credit: @timlantin (the owner of the agent is credited as the solver)
+
 namespace OMA.P_oeis_a344962
 
 open OMA.S_oeis_a344962
