@@ -15,7 +15,7 @@ early() {  # $1 FPATH; remaining args: VAR=value overrides. Prints EARLY_ON_MAIN
   ( cd "$D"; rm -f ticket.path; ticks=""
     tick() { ticks+=" $1"; }
     FPATH=$1; shift
-    MODE=new lint_main=$main WRITER_ADMISSION="" OMA_ORDER_TICKET="$D/ticket" GITHUB_WORKSPACE="$D/ws"
+    MODE=new lint_main=$main lint_main_live=1 WRITER_ADMISSION="" OMA_ORDER_TICKET="$D/ticket" GITHUB_WORKSPACE="$D/ws"
     for kv in "$@"; do eval "$kv"; done
     source "$D/block.sh"
     printf '%s %s%s\n' "$EARLY_ON_MAIN" "$(cat ticket.path 2>/dev/null || echo -)" "$ticks" )
@@ -26,6 +26,8 @@ mkdir -p "$D/ws"
 [[ $(early proofs/o.lean) == "0 -" ]]
 [[ $(early proofs/on.lean MODE=replace) == "0 -" ]]
 [[ $(early proofs/on.lean lint_main=) == "0 -" ]]
+# the runner's recent (not live) main: a file it lists may have left main since (13 Dec)
+[[ $(early proofs/on.lean lint_main_live=0) == "0 -" ]]
 [[ $(early proofs/on.lean WRITER_ADMISSION=use) == "0 -" ]]
 [[ $(early proofs/on.lean MERGER_EARLY_ON_MAIN=0) == "0 -" ]]
 [[ $(early proofs/on.lean lint_main=$(printf '%040x' 7)) == "0 -" ]]
@@ -38,7 +40,7 @@ rm "$D/ws/writer-block-main"
 # The rest of the review: no order wait, no writer guard, no git merge; the rule outcome "already on main".
 v="$root/tools/verdict_one.sh"
 grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off \]\]; then$' "$v"
-grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ -n ${OMA_WRITER_TURN:-}' "$v"
+grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ ${PUBLISHER_MODE:-} != use && -n ${OMA_WRITER_TURN:-}' "$v"
 grep -q '^      (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2$' "$v"
 grep -A2 '^        if (( ${EARLY_ON_MAIN:-0} )); then$' "$v" | grep -q 'elif GM="$(gitmerge)"'
 echo "test_merger_early_on_main: ok"
