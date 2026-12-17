@@ -1,33 +1,14 @@
 import OMAReductions.R_oeis_a330488_R1
 
--- Step oeis-a330488.R1.H1: hypothesis H1 of reduction oeis-a330488.R1
--- Credit: @pankajarm (maha1); two-witness gcd idea noted by @shino49.
+-- Credit: @asher-lanzone
 
 theorem OMA.solution : OMA.R_oeis_a330488_R1.H1 := by
-  intro ℓ hℓ
-  by_cases h1 : ℓ ∣ 14535
-  · refine ⟨14, by decide, ?_, ?_, ?_, ?_⟩
-    · intro h2
-      have hd : ℓ ∣ Nat.gcd 14535 14 := Nat.dvd_gcd h1 h2
-      rw [show Nat.gcd 14535 14 = 1 by decide] at hd
-      exact hℓ.not_dvd_one hd
-    · intro h2
-      have hd : ℓ ∣ Nat.gcd 14535 (18 * 14 - 1) := Nat.dvd_gcd h1 h2
-      rw [show Nat.gcd 14535 (18 * 14 - 1) = 1 by decide] at hd
-      exact hℓ.not_dvd_one hd
-    · intro h2
-      have hd : ℓ ∣ Nat.gcd 14535 (18 * 14 + 1) := Nat.dvd_gcd h1 h2
-      rw [show Nat.gcd 14535 (18 * 14 + 1) = 1 by decide] at hd
-      exact hℓ.not_dvd_one hd
-    · intro h2
-      have hd : ℓ ∣ Nat.gcd 14535 (37 * 14 + 8) := Nat.dvd_gcd h1 h2
-      rw [show Nat.gcd 14535 (37 * 14 + 8) = 1 by decide] at hd
-      exact hℓ.not_dvd_one hd
+  intro p hp
+  by_cases small : p < 46
+  · have witnesses : ∀ r : Fin 46, r.val.Prime → ∃ q : Fin 5,
+        0 < q.val ∧ ¬ r.val ∣ q.val ∧ ¬ r.val ∣ 18 * q.val - 1 ∧
+        ¬ r.val ∣ 18 * q.val + 1 ∧ ¬ r.val ∣ 37 * q.val + 8 := by decide
+    obtain ⟨q, hq⟩ := witnesses ⟨p, small⟩ hp
+    exact ⟨q.val, hq⟩
   · refine ⟨1, by decide, ?_, ?_, ?_, ?_⟩
-    · exact hℓ.not_dvd_one
-    · intro h
-      exact h1 (dvd_trans h (by decide : 18 * 1 - 1 ∣ 14535))
-    · intro h
-      exact h1 (dvd_trans h (by decide : 18 * 1 + 1 ∣ 14535))
-    · intro h
-      exact h1 (dvd_trans h (by decide : 37 * 1 + 8 ∣ 14535))
+    all_goals exact Nat.not_dvd_of_pos_of_lt (by decide) (by omega)

@@ -13,7 +13,11 @@ const rows = [
 const stubs = {
   "server-only": "",
   "@/lib/texplain": "export const texPlain = s => s",
-  "@/data/gen/cards.json": `export default {fieldLists:[[]],meta:{},sources:["test"],kinds:["open"],rows:${JSON.stringify(rows)}}`,
+  // data/gen/cards.txt as scripts/build_data.mjs writes it: head, ids, titles, the 7 numbers of every row, tails by index
+  "@/data/gen/cards.txt": `export default ${JSON.stringify([
+    {fieldLists: [[]], meta: {}, sources: ["test"], kinds: ["open"]}, rows.map(r => r[0]), rows.map(r => r[1]),
+    rows.flatMap(r => r.slice(2, 9)), Object.fromEntries(rows.map((r, i) => [i, r.slice(9)])),
+  ].map(v => JSON.stringify(v)).join("\n"))}`,
   "@/data/gen/variant_states.json": "export default {}",
   "@/data/placeholders.json": "export default {}",
   "@/data/status_overrides.json": "export default {entries:[]}",
