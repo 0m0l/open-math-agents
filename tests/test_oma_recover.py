@@ -124,6 +124,47 @@ class Recovery(unittest.TestCase):
         (self.batch.parent / "verdict.json").write_text(json.dumps(dict(file=FILE, verdict="accepted", log="SECRET")))
         self.assertIn("checked version unknown", self.recover(True, offline=True))
 
+    def accepted(self, data):
+        folder = self.repo / ".oma/accepted/local.lean"
+        folder.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        folder.mkdir(mode=0o700, exist_ok=True)
+        copy = folder / self.git("hash-object", "--stdin", data=data)
+        copy.write_bytes(data)
+        copy.chmod(0o400)
+        return copy
+
+    def test_offline_copies(self):
+        raw = b"-- SECRET proof\r\n"
+        copy = self.accepted(raw)
+        self.assertIn(f"draft absent — .oma/accepted/local.lean/{copy.name}", self.recover(True, offline=True))
+        self.save("queue", data=raw.replace(b"\r", b""))
+        out = self.recover()
+        self.assertIn("prior local pass, draft differs", out)
+        self.assertIn("checked version unknown", out)
+        self.accepted((self.repo / FILE).read_bytes())
+        out = self.recover()
+        self.assertIn("prior local pass, draft matches", out)
+        self.assertIn("prior local pass, draft differs", out)
+        self.assertNotIn("checked version unknown", out)
+        self.save("queue", path="proofs/other.lean")
+        self.assertEqual(self.recover().count("checked version unknown"), 1)
+
+    def test_corrupt_or_linked_archive(self):
+        copy = self.accepted(b"-- SECRET proof")
+        copy.chmod(0o600)
+        copy.write_bytes(b"corrupt")
+        self.assertIn("checked version unknown", self.recover())
+        copy.unlink()
+        source = self.repo / "source"
+        source.write_bytes(b"-- SECRET proof")
+        source.chmod(0o400)
+        copy.symlink_to(source)
+        self.assertIn("checked version unknown", self.recover())
+        copy.unlink()
+        copy.parent.rmdir()
+        copy.parent.symlink_to(self.repo)
+        self.assertIn("checked version unknown", self.recover())
+
     def test_waiting_without_check_evidence(self):
         sha = self.save("queue")  # Same queue format for resubmit --no-check.
         (self.repo / FILE).write_bytes(b"-- SECRET proof\r\n")

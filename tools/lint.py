@@ -870,7 +870,8 @@ if ftype == "proof":
 limit = cap_kib * 1024
 try:
     # Retry short reads through EOF without rounding up to a larger block.
-    with io.BufferedReader(open(path, "rb", buffering=0), buffer_size=1) as candidate:
+    source_path = sys.argv[4] if len(sys.argv) == 5 and sys.argv[3] == "--local-proof" else path
+    with io.BufferedReader(open(source_path, "rb", buffering=0), buffer_size=1) as candidate:
         raw = candidate.read(limit + 1)
     if len(raw) > limit:
         errors.append(f"file larger than {cap_kib} KiB")

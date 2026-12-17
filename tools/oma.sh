@@ -136,6 +136,7 @@ sandboxed() {
   if [ -d "$elan" ]; then args+=(--ro-bind "$elan" "$elan"); fi
   mkdir -p "$FC"
   args+=(--bind "$FC" "$FC" --bind "$rw" "$rw" --setenv OMA_FC "$FC" --chdir "$ROOT")
+  if [[ ${4:-} == --local-proof ]]; then args+=(--ro-bind "$rw/proofs" "$rw/proofs"); fi
   bwrap "${args[@]}" "$@"
 }
 # run_check <file> <verdict.json>: tools/check.sh (or OMA_CHECK), in the sandbox when it can be used.
@@ -209,7 +210,7 @@ check_upstream_submission() {
   dependency=$(python3 -I -c 'import json, sys
 d = json.load(sys.stdin)
 assert d["file"] == sys.argv[1] and d["verdict"] == "accepted"
-print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
+print(d.get("prerequisite") or "")' "$file" < "$CHECK_DIR/verdict.json") || return 1
   if [[ -n "$dependency" ]]; then
     check_dependency=true
   elif [[ "$check_file" == false ]]; then
@@ -1800,6 +1801,64 @@ print("oma: plan posted (note #%s)" % d["id"] + (": %s %s added to the board, %s
   if [ "$kind" = release ]; then release_after_note "$id" "$reason" "$lease"; fi
 )
 
+# check and submit consume only this invocation's result. The shared verdict is
+# a compatibility copy for inspection, never evidence for publication.
+local_check() {
+  local file=$2 oid= rc=0 CATEGORY TARGET L verdict
+  CHECK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/oma-local.XXXXXX")" || die "cannot create private check directory"
+  trap 'rm -rf -- "$CHECK_DIR"' EXIT
+  verdict="$CHECK_DIR/verdict.json"
+  if [[ $file == proofs/* && -z ${OMA_CHECK:-} ]]; then
+    oid=$(python3 -I tools/accepted.py capture "$file" "$CHECK_DIR") || die "could not capture proof safely"
+    if sandbox_ok; then
+      sandboxed "$CHECK_DIR" "$CHECK" "$file" "$verdict" --local-proof || rc=$?
+    else
+      OMA_FC="$FC" "$CHECK" "$file" "$verdict" --local-proof || rc=$?
+    fi
+  else
+    run_check "$file" "$verdict" || rc=$?
+  fi
+  [[ -f $verdict && ! -L $verdict ]] || die "checker produced no fresh verdict"
+  # Atomic replacement also avoids writing through an existing verdict symlink.
+  python3 -I -c 'import os,sys,tempfile
+src,dst=sys.argv[1:]
+if os.path.islink(os.path.dirname(dst)): sys.exit(1)
+with tempfile.NamedTemporaryFile(dir=os.path.dirname(dst),delete=False) as f:
+    f.write(open(src,"rb").read())
+os.replace(f.name,dst)' "$verdict" "$STATE/verdict.json" || echo "oma: could not update last verdict" >&2
+  read -r CATEGORY < <(python3 -I -c '
+import json,sys
+d=json.load(open(sys.argv[1])); r=str(d.get("reason", "")).lower(); v=d.get("verdict")
+if v == "accepted": c=""
+elif "lint" in r: c="lint"
+elif "timeout" in r: c="timeout"
+elif "forbidden axioms" in r or "uses forbidden axioms" in r: c="forbidden_axiom"
+elif v == "fault": c="checker_fault"
+else: c="compile"
+print(c)' "$verdict")
+  TARGET="$(lease_target "$1")"; L=none; [ -f "$STATE/leases/$TARGET" ] && L="$(cat "$STATE/leases/$TARGET")"
+  # The verdict line comes first (agents and tests read it as the first line); telemetry is recorded after it, and a
+  # telemetry failure only adds a warning below.
+  if python3 -I -c 'import json,sys
+d=json.load(open(sys.argv[1]))
+if d["verdict"]=="accepted" and (sys.argv[3]!="0" or d.get("file")!=sys.argv[2]):
+    sys.exit("oma: inconsistent checker result")
+print(d["verdict"].upper()+":", d["reason"])
+sys.exit(0 if d["verdict"]=="accepted" else 1)' "$verdict" "$file" "$rc"; then
+    if [[ -n $oid ]]; then
+      python3 -I tools/accepted.py publish "$file" "$CHECK_DIR" "$oid" ||
+        echo "oma: preservation failed for accepted proof $file" >&2
+      if [[ $cmd == submit ]]; then
+        [[ $(git hash-object --no-filters -- "$file") == "$oid" ]] || die "the candidate changed; check it again"
+      fi
+    fi
+    record_attempt_metrics "$L" 1 "$CATEGORY" false ""
+  else
+    tail -c 3000 <(jget log < "$verdict")
+    record_attempt_metrics "$L" 1 "$CATEGORY" false ""
+    exit 1
+  fi
+}
 cmd="${1:-help}"; shift || true
 case "$cmd" in
 setup)
@@ -1995,28 +2054,7 @@ check)
   if is_physics "$1"; then [ -z "$CFOLDER" ] || die "--folder is for biology problems"; physics_check_cmd "$1"; exit $?; fi
   if is_biology "$1"; then biology_check_cmd "$1" "$CFOLDER"; exit $?; fi
   [ -z "$CFOLDER" ] || die "--folder is for biology problems (a teammate's evidence/<id>/<login>-<n>/)"
-  run_check "$(file_of "$1")" "$STATE/verdict.json" || true
-  read -r CATEGORY < <(python3 -I -c '
-import json,sys
-d=json.load(open(sys.argv[1])); r=str(d.get("reason", "")).lower(); v=d.get("verdict")
-if v == "accepted": c=""
-elif "lint" in r: c="lint"
-elif "timeout" in r: c="timeout"
-elif "forbidden axioms" in r or "uses forbidden axioms" in r: c="forbidden_axiom"
-elif v == "fault": c="checker_fault"
-else: c="compile"
-print(c)' "$STATE/verdict.json")
-  TARGET="$(lease_target "$1")"; L=none; [ -f "$STATE/leases/$TARGET" ] && L="$(cat "$STATE/leases/$TARGET")"
-  # The verdict line comes first (agents and tests read it as the first line); telemetry is recorded after it, and a
-  # telemetry failure only adds a warning below.
-  if python3 -I -c 'import json;d=json.load(open("'"$STATE"'/verdict.json"));print(d["verdict"].upper()+":", d["reason"]);
-import sys; sys.exit(0 if d["verdict"]=="accepted" else 1)'; then
-    record_attempt_metrics "$L" 1 "$CATEGORY" false ""
-  else
-    tail -c 3000 <(jget log < "$STATE/verdict.json")
-    record_attempt_metrics "$L" 1 "$CATEGORY" false ""
-    exit 1
-  fi
+  local_check "$1" "$(file_of "$1")"
   ;;
 candidate)
   # biology teams: push your contribution for the Verifier (no pull request, lease kept) and post CANDIDATE: <commit>
@@ -2032,9 +2070,10 @@ submit)
   # The pull request is what counts: a missing or lapsed lease never stops a proof that passed the checker.
   if [ -f "$STATE/leases/$TARGET" ]; then L="$(cat "$STATE/leases/$TARGET")"; else L="none"; echo "oma: no lease file for $TARGET; continuing submission checks"; fi
   SUBMITTED=$(git hash-object --path="$FILE" -- "$FILE") || die "cannot read $FILE"
-  "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
+  local_check "$ID" "$FILE" || die "check does not pass; fix the file first (or release the problem)"
   [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
   PREFLIGHT=$(check_upstream_submission "$FILE") || die "could not verify $FILE on upstream main; try submitting again later"
+  rm -rf -- "$CHECK_DIR"; trap - EXIT
   if [[ "$PREFLIGHT" == "wait "* && $BATCH_ON != 0 ]] && batch_has "${PREFLIGHT#wait }"; then
     PREFLIGHT=clear   # its statement or reduction waits in your batch: they go out together, in one pull request
   fi

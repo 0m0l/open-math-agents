@@ -20,15 +20,22 @@ LOOKUP_ERRORS = (OSError, subprocess.SubprocessError, ValueError, KeyError, Type
 HELP = "Stop. Preserve both copies and local records. See docs/proof-recovery.md#get-help."
 
 
-def read(path):
-    """Open only regular files beneath the checkout, including through directory components."""
+def read(path, *, directory=False, snapshot=False):
+    """Read a regular file or list a directory without following any symlinks."""
     fd = os.open(".", os.O_RDONLY)
     try:
         for part in Path(path).parts:
             child = os.open(part, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
             os.close(fd)
             fd = child
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
+        info = os.fstat(fd)
+        if (directory or snapshot) and info.st_mode & 0o077:
+            raise PermissionError
+        if directory:
+            return sorted(os.listdir(fd))
+        if snapshot and (info.st_nlink != 1 or info.st_size > 4 * 1024 * 1024):
+            raise ValueError
+        if not stat.S_ISREG(info.st_mode):
             raise ValueError
         with os.fdopen(fd, "rb", closefd=False) as stream:
             return stream.read()
@@ -41,6 +48,49 @@ def read(path):
 def blob(data):
     # Raw Git blob identity, without invoking Git, clean filters or a partial clone's remote.
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+
+
+def checked_copies():
+    """Private local evidence only. Never infer delivery or trigger a GitHub lookup."""
+    root = Path(".oma/accepted")
+    checked = set()
+    try:
+        names = read(root, directory=True) or []
+    except OSError:
+        print("Unreadable archive — checked version unknown")
+        return checked
+    for name in names:
+        path = f"proofs/{name}"
+        if not FILE.fullmatch(path):
+            continue
+        try:
+            entries = read(root / name, directory=True) or []
+        except OSError:
+            print(f"{path}: unreadable archive — checked version unknown")
+            continue
+        try:
+            draft = read(path)
+            draft_id = blob(draft) if draft is not None else None
+        except (OSError, ValueError):
+            draft_id = ""
+        for oid in entries:
+            if not SHA.fullmatch(oid):
+                continue
+            copy = root / name / oid
+            try:
+                data = read(copy, snapshot=True)
+            except (OSError, ValueError):
+                data = None
+            if data is None or blob(data) != oid:
+                print(f"{copy}: invalid copy — checked version unknown")
+                continue
+            checked.add((path, oid))
+            comparison = ("draft absent" if draft_id is None else "draft unreadable" if not draft_id else
+                          "draft matches" if draft_id == oid else "draft differs")
+            print(f"{path}: prior local pass, {comparison} — {copy}")
+    if checked:
+        print("Run a fresh check before submitting.")
+    return checked
 
 
 def records():
@@ -225,6 +275,7 @@ def github(versions, batch):
 
 
 def report(public):
+    checked = checked_copies()
     versions, blocked = records()
     try:
         verdict = read(".oma/verdict.json")
@@ -271,7 +322,8 @@ def report(public):
             reason = "GitHub lookup failed, incomplete or inconsistent"
     for (path, oid), info in versions.items():
         print(f"{path}  {oid}")
-        print(f"  {info['local']}, checked version unknown")
+        evidence = "prior local pass" if (path, oid) in checked else "checked version unknown"
+        print(f"  {info['local']}, {evidence}")
         if info.get("queue"):
             print("  waiting locally")
         if info.get("sending"):

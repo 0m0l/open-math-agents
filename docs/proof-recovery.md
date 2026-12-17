@@ -71,9 +71,18 @@ edit or a conversion. Keep both versions. The saved copy, if present, is in
 `.oma/batch/files/` under the recorded ID. A filename alone cannot identify
 the target or establish a successful check.
 
-A standalone `check` does not queue a copy. Its verdict names a path, not a
-hash. Without a trusted snapshot or matching check record, keep all drafts
-and treat the checked version as unknown.
+A successful local mathematics proof check with the standard checker saves
+the original bytes privately in `.oma/accepted/<id>.lean/<raw Git blob ID>`,
+even without a queue entry. Run `tools/oma.sh recover` to see verified paths
+and whether the draft matches, differs or is absent. A **prior local pass**
+applies only to that path and those exact bytes. Git filters can change the
+queued bytes. A verdict alone cannot identify the checked version.
+
+These ignored copies survive batch cleanup. Storage grows with every distinct
+accepted version per path. Nothing automatically prunes, restores or uploads
+them. Keep your own private backup. If preservation failed or a copy is
+missing or corrupt, treat its evidence as unknown. Always check again before
+submitting.
 
 For a queued file, set `BLOB` to column 3 (column 4 for a sent row). Type
 `BLOB=...` with the full lowercase object ID in place of the dots. Verify
