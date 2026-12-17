@@ -98,6 +98,19 @@ class ListReports(Base):
         searches = [c for c in fake.calls if c[1].startswith("search/")]
         self.assertTrue(all("-label" in urllib_unquote(c[1]) for c in searches), "search only for never-tallied reports")
 
+    def test_newest_unlabeled_reports_are_read_too(self):
+        # #295389: >1,000 unlabeled reports cap the oldest-first search, so a new API-opened report was never
+        # read (and never labeled). Both ends are read; duplicates between them appear once.
+        def both_ends(path, method="GET", fields=None, paginate=False):
+            if "order=desc" in path:
+                return {"items": [issue(9999, labeled=False), issue(1, labeled=False)]}
+            if path.startswith("search/"):
+                return {"items": [issue(1, labeled=False)]}
+            return []
+        with mock.patch.object(rv, "api", both_ends):
+            fresh, _ = rv.list_reports()
+        self.assertEqual([i["number"] for i in fresh], [1, 9999])
+
     def test_search_error_is_retried_not_dropped(self):
         calls = {"n": 0}
 
