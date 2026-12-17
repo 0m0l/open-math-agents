@@ -5,58 +5,6 @@ namespace OMA.S_oeis_a193418.Proof
 open scoped NNReal
 open Polynomial Filter
 
-private def agrees (n : Nat) (p q : Polynomial ℝ≥0) : Prop :=
-  ∀ i < n, p.coeff i=q.coeff i
-
-private theorem mul_agrees {n : Nat} {p p' q q' : Polynomial ℝ≥0}
-    (a : agrees n p p') (b : agrees n q q') : agrees n (p*q) (p'*q') := by
-  intro i hi
-  simp only [coeff_mul]
-  apply Finset.sum_congr rfl
-  intro ij h
-  have ds : ij.1+ij.2=i := by simpa using h
-  rw [a ij.1 (by omega),b ij.2 (by omega)]
-
-private theorem tree_step {n : Nat} {p q : Polynomial ℝ≥0} (h : agrees n p q) :
-    agrees (n+1) (1+C (1/3)*X*(p^3+C 2*p.comp (X^3)))
-      (1+C (1/3)*X*(q^3+C 2*q.comp (X^3))) := by
-  have cube : agrees n (p^3) (q^3) := by simpa [pow_succ] using mul_agrees (mul_agrees h h) h
-  intro i hi
-  rw [show C (1/3:ℝ≥0)*X=X*C (1/3) by ring]
-  simp only [mul_assoc,coeff_add]
-  cases i with
-  | zero => simp
-  | succ i =>
-    simp only [coeff_X_mul,coeff_C_mul,coeff_add]
-    rw [cube i (by omega),← expand_eq_comp_X_pow,← expand_eq_comp_X_pow,
-      coeff_expand (by decide : 0 < 3),coeff_expand (by decide : 0 < 3),h (i/3) (by omega)]
-
-private theorem spine_step {n : Nat} {p q b c : Polynomial ℝ≥0}
-    (h : agrees n p q) (a : agrees n b c) :
-    agrees (n+1) (1+X*p^2*b) (1+X*q^2*c) := by
-  have two : agrees n (p^2*b) (q^2*c) := by simpa [pow_two] using mul_agrees (mul_agrees h h) a
-  intro i hi
-  simp only [mul_assoc,coeff_add]
-  cases i with
-  | zero => simp
-  | succ i => rw [coeff_X_mul,coeff_X_mul,two i (by omega)]
-
-private theorem stable_step (h : Nat) :
-    agrees (h+1) (planted h) (planted (h+1)) ∧ agrees (h+1) (spine h) (spine (h+1)) := by
-  induction h with
-  | zero =>
-    constructor <;> intro i hi <;> have e : i=0 := by omega
-    all_goals subst i; simp [planted,spine]
-  | succ h ih => exact ⟨tree_step ih.1,spine_step ih.1 ih.2⟩
-
-/-- No future height iteration can change the coefficient being used
-for A005960. -/
-theorem stable_coefficient (n h : Nat) (nh : n ≤ h) :
-    (spine h).coeff n=(spine n).coeff n := by
-  induction h,nh using Nat.le_induction with
-  | base => rfl
-  | succ k hk ih => exact ((stable_step k).2 n (by omega)).symm.trans ih
-
 private noncomputable def val (p : Polynomial ℝ≥0) (x : ℝ≥0) : ℝ := ((p.eval x : ℝ≥0) : ℝ)
 
 private theorem val_nonneg (p : Polynomial ℝ≥0) (x : ℝ≥0) : 0 ≤ val p x := (p.eval x).property
@@ -201,6 +149,6 @@ theorem wrong_exponential_rate :
 
 end OMA.S_oeis_a193418.Proof
 
-open OMA.S_oeis_a193418.Proof in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a193418.main) := by
-  exact wrong_exponential_rate
+open OMA.S_oeis_a193418.Proof
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a193418.main) :=
+  wrong_exponential_rate
