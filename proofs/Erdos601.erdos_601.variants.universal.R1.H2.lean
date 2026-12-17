@@ -80,14 +80,6 @@ lemma exists_orderIso_toType {α : Type} [LinearOrder α] [WellFoundedLT α]
   obtain ⟨e⟩ := Ordinal.type_eq.1 h1
   exact ⟨OrderIso.ofRelIsoLT e⟩
 
-lemma typeLT_le_of_forall_typein_lt {α : Type} [LinearOrder α] [WellFoundedLT α]
-    {γ : Ordinal.{0}} (h : ∀ x : α, Ordinal.typein LT.lt x < γ) :
-    typeLT α ≤ γ := by
-  by_contra hlt
-  push Not at hlt
-  obtain ⟨x, hx⟩ := Ordinal.typein_surj LT.lt hlt
-  exact (h x).ne hx
-
 lemma typeLT_Iio_subtype {α : Type} [LinearOrder α] [WellFoundedLT α]
     (s : Set α) (x : s) :
     typeLT {y : α | y ∈ s ∧ y < x.1} = Ordinal.typein LT.lt x := by
@@ -587,62 +579,6 @@ section FiniteSetMappings
 
 /-- If `G` has no infinite simple path, every nonempty subset `s` contains a vertex with
 finitely many neighbors inside `s`. -/
-lemma exists_finite_deg_in_subset {V : Type*} {G : SimpleGraph V}
-    (hno : ¬ ∃ p : ℕ → V, Function.Injective p ∧ ∀ n, G.Adj (p n) (p (n + 1)))
-    {s : Set V} (hs : s.Nonempty) :
-    ∃ x ∈ s, {y ∈ s | G.Adj x y}.Finite := by
-  classical
-  by_contra hall
-  push Not at hall
-  have hnext : ∀ (x : V) (hx : x ∈ s) (L : Finset V),
-      ∃ y ∈ s, G.Adj x y ∧ y ∉ L := fun x hx L => by
-    have hinf := hall x hx
-    have hne : ({y ∈ s | G.Adj x y} \ (L : Set V)).Nonempty :=
-      (hinf.sdiff L.finite_toSet).nonempty
-    obtain ⟨y, ⟨hys, hadj⟩, hyL⟩ := hne
-    exact ⟨y, hys, hadj, hyL⟩
-  let stepFn : {p : V × Finset V // p.1 ∈ s ∧ p.1 ∈ p.2} →
-      {p : V × Finset V // p.1 ∈ s ∧ p.1 ∈ p.2} := fun prev =>
-    let h := hnext prev.1.1 prev.2.1 prev.1.2
-    let y := Classical.choose h
-    have hy := Classical.choose_spec h
-    ⟨(y, insert y prev.1.2), hy.1, Finset.mem_insert_self y _⟩
-  let initSt : {p : V × Finset V // p.1 ∈ s ∧ p.1 ∈ p.2} :=
-    let x0 := Classical.choose hs
-    ⟨(x0, {x0}), Classical.choose_spec hs, Finset.mem_singleton_self x0⟩
-  let build : ℕ → {p : V × Finset V // p.1 ∈ s ∧ p.1 ∈ p.2} := fun n => stepFn^[n] initSt
-  have hbuild_succ : ∀ n, build (n + 1) = stepFn (build n) := fun n =>
-    Function.iterate_succ_apply' stepFn n initSt
-  have hsub : ∀ m n, m ≤ n → (build m).1.2 ⊆ (build n).1.2 := by
-    intro m n hmn
-    induction hmn with
-    | refl => exact Finset.Subset.refl _
-    | step _ ih =>
-      rw [hbuild_succ]
-      exact ih.trans (Finset.subset_insert _ _)
-  have hnotmem : ∀ n, (build (n + 1)).1.1 ∉ (build n).1.2 := fun n => by
-    rw [hbuild_succ]
-    exact (Classical.choose_spec (hnext (build n).1.1 (build n).2.1 (build n).1.2)).2.2
-  have hadj : ∀ n, G.Adj (build n).1.1 (build (n + 1)).1.1 := fun n => by
-    rw [hbuild_succ]
-    exact (Classical.choose_spec (hnext (build n).1.1 (build n).2.1 (build n).1.2)).2.1
-  have hinj : Function.Injective (fun n => (build n).1.1) := by
-    intro m n hmn
-    dsimp only at hmn
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have h1 : (build m).1.1 ∈ (build (n - 1)).1.2 :=
-        hsub m (n - 1) (Nat.le_sub_one_of_lt hlt) (build m).2.2
-      have h2 : (build ((n - 1) + 1)).1.1 ∉ (build (n - 1)).1.2 := hnotmem (n - 1)
-      rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero (by omega)), ← hmn] at h2
-      exact h2 h1
-    · have h1 : (build n).1.1 ∈ (build (m - 1)).1.2 :=
-        hsub n (m - 1) (Nat.le_sub_one_of_lt hgt) (build n).2.2
-      have h2 : (build ((m - 1) + 1)).1.1 ∉ (build (m - 1)).1.2 := hnotmem (m - 1)
-      rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero (by omega)), hmn] at h2
-      exact h2 h1
-  exact hno ⟨fun n => (build n).1.1, hinj, hadj⟩
-
 private structure PartialOrient {V : Type*} (G : SimpleGraph V) where
   dom : Set V
   f : V → Finset V
@@ -670,85 +606,6 @@ private instance partialOrientOrder {V : Type*} (G : SimpleGraph V) :
     rfl
 
 /-- Every graph without an infinite simple path admits a finite orientation `F : V → Finset V`. -/
-lemma finiteOrientation {V : Type*} (G : SimpleGraph V)
-    (hno : ¬ ∃ p : ℕ → V, Function.Injective p ∧ ∀ n, G.Adj (p n) (p (n + 1))) :
-    ∃ F : V → Finset V, (∀ x, x ∉ F x) ∧ (∀ x y, G.Adj x y → y ∈ F x ∨ x ∈ F y) := by
-  classical
-  have hchain : ∀ c : Set (PartialOrient G), IsChain (· ≤ ·) c → BddAbove c := by
-    intro c hch
-    let S := ⋃ p ∈ c, p.dom
-    let f : V → Finset V := fun x =>
-      if hx : ∃ p ∈ c, x ∈ p.dom then (Classical.choose hx).f x else ∅
-    have hf_eq : ∀ p ∈ c, ∀ x ∈ p.dom, f x = p.f x := fun p hp x hx => by
-      have hex : ∃ q ∈ c, x ∈ q.dom := ⟨p, hp, hx⟩
-      simp only [f, dif_pos hex]
-      let q := Classical.choose hex
-      have hq := Classical.choose_spec hex
-      rcases hch.total hq.1 hp with ⟨_, hqp⟩ | ⟨_, hpq⟩
-      · exact hqp x hq.2
-      · exact (hpq x hx).symm
-    let ub : PartialOrient G :=
-      { dom := S
-        f := f
-        irr := fun x => by
-          by_cases hex : ∃ p ∈ c, x ∈ p.dom
-          · obtain ⟨p, hp, hxp⟩ := hex
-            rw [hf_eq p hp x hxp]
-            exact p.irr x
-          · simp [f, hex]
-        cov := fun x hx y hadj => by
-          obtain ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.1 hx
-          rcases p.cov x hxp y hadj with h1 | ⟨hy, h2⟩
-          · left; rwa [hf_eq p hp x hxp]
-          · right; refine ⟨Set.mem_biUnion hp hy, ?_⟩; rwa [hf_eq p hp y hy]
-        out := fun x hx => by
-          have hne : ¬ ∃ p ∈ c, x ∈ p.dom := fun ⟨p, hp, hxp⟩ => hx (Set.mem_biUnion hp hxp)
-          simp [f, hne] }
-    exact ⟨ub, fun p hp => ⟨Set.subset_biUnion_of_mem hp, fun x hx => (hf_eq p hp x hx).symm⟩⟩
-  obtain ⟨m, hm_max⟩ := zorn_le hchain
-  have huniv : m.dom = Set.univ := by
-    by_contra hne
-    have hcomp : m.domᶜ.Nonempty := Set.nonempty_compl.2 hne
-    obtain ⟨x, hx, hfin⟩ := exists_finite_deg_in_subset hno hcomp
-    let m' : PartialOrient G :=
-      { dom := insert x m.dom
-        f := Function.update m.f x hfin.toFinset
-        irr := fun z => by
-          by_cases hzx : z = x
-          · subst hzx; simp
-          · simp [hzx, m.irr z]
-        cov := fun z hz y hadj => by
-          rcases Set.mem_insert_iff.1 hz with rfl | hzm
-          · by_cases hym : y ∈ m.dom
-            · rcases m.cov y hym z hadj.symm with h1 | ⟨hz', _⟩
-              · right; refine ⟨Set.mem_insert_of_mem z hym, ?_⟩
-                have hyx : y ≠ z := hadj.ne'
-                simp [hyx, h1]
-              · exact (hx hz').elim
-            · left; simp [hfin.mem_toFinset, hym, hadj]
-          · have hzx : z ≠ x := fun h => hx (h ▸ hzm)
-            rcases m.cov z hzm y hadj with h1 | ⟨hym, h2⟩
-            · left; simp [hzx, h1]
-            · right
-              have hyx : y ≠ x := fun h => hx (h ▸ hym)
-              exact ⟨Set.mem_insert_of_mem x hym, by simp [hyx, h2]⟩
-        out := fun z hz => by
-          have hzx : z ≠ x := fun h => hz (h ▸ Set.mem_insert x m.dom)
-          have hzm : z ∉ m.dom := fun h => hz (Set.mem_insert_of_mem x h)
-          simp [hzx, m.out z hzm] }
-    have hle : m ≤ m' :=
-      ⟨Set.subset_insert x m.dom, fun z hz => by
-        have hzx : z ≠ x := fun h => hx (h ▸ hz)
-        simp [m', hzx]⟩
-    have hge : m' ≤ m := hm_max hle
-    exact hx (hge.1 (Set.mem_insert x m.dom))
-  refine ⟨m.f, m.irr, fun x y hadj => ?_⟩
-  have hx : x ∈ m.dom := huniv ▸ Set.mem_univ x
-  rcases m.cov x hx y hadj with h | ⟨_, h⟩
-  · exact Or.inl h
-  · exact Or.inr h
-
-/-- Every finite set mapping on a set of cardinality `≤ ℵ₁` is `ℕ`-colorable. -/
 lemma natColoring_of_finsetMapping {V : Type} (hcard : #V ≤ ℵ₁)
     (F : V → Finset V) (hirr : ∀ x, x ∉ F x) :
     ∃ c : V → ℕ, ∀ x y, y ∈ F x → c x ≠ c y := by
