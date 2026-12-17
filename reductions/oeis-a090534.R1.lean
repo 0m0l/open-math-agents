@@ -6,33 +6,6 @@ namespace OMA.R_oeis_a090534_R1
 
 open OMA.S_oeis_a090534
 
--- Growth of the regular language. Six-step loops from 1 to 1 give 148 choices.
-def H1 : Prop :=
-  ∃ T : ℕ, ∀ m : ℕ, T ≤ m → ∃ A : Finset ℕ,
-    (∀ x ∈ A, x < 10 ^ (3 * m) ∧ x % 4 = 3 ∧
-        (Nat.digits 10 x).reverse.length = 3 * m ∧
-        ∀ i : ℕ, i + 1 < 3 * m →
-          Nat.Prime (10 * (Nat.digits 10 x).reverse.getD i 0 +
-            (Nat.digits 10 x).reverse.getD (i + 1) 0)) ∧
-    m ^ 2 * (10 ^ m * (12 * m)) < A.card
-
--- At unbounded lengths at least a 1/m^2 fraction are prime powers.
--- Quantify over all finite subsets A to avoid fixing an enumeration.
-def H2 : Prop :=
-  ∀ B : ℕ, ∃ m : ℕ, B < m ∧ ∃ S : Finset ℕ,
-    (∀ x ∈ S, (x < 10 ^ (3 * m) ∧ x % 4 = 3 ∧
-        (Nat.digits 10 x).reverse.length = 3 * m ∧
-        ∀ i : ℕ, i + 1 < 3 * m →
-          Nat.Prime (10 * (Nat.digits 10 x).reverse.getD i 0 +
-            (Nat.digits 10 x).reverse.getD (i + 1) 0)) ∧
-        ∃ p e : ℕ, p.Prime ∧ 1 ≤ e ∧ p ^ e = x) ∧
-    ∀ A : Finset ℕ, (∀ x ∈ A, x < 10 ^ (3 * m) ∧ x % 4 = 3 ∧
-        (Nat.digits 10 x).reverse.length = 3 * m ∧
-        ∀ i : ℕ, i + 1 < 3 * m →
-          Nat.Prime (10 * (Nat.digits 10 x).reverse.getD i 0 +
-            (Nat.digits 10 x).reverse.getD (i + 1) 0)) →
-      A.card ≤ m ^ 2 * S.card
-
 private theorem card_nonprime_prime_powers_le
     (m : ℕ) (S : Finset ℕ)
     (hS : ∀ x ∈ S, x < 10 ^ (3 * m) ∧ x % 4 = 3 ∧
@@ -85,6 +58,33 @@ private theorem card_nonprime_prime_powers_le
     S.card ≤ (R.image f).card := Finset.card_le_card hsub
     _ ≤ R.card := Finset.card_image_le
     _ = 10 ^ m * (12 * m) := by simp [R]
+
+-- Growth of the regular language. Six-step loops from 1 to 1 give 148 choices.
+def H1 : Prop :=
+  ∃ T : ℕ, ∀ m : ℕ, T ≤ m → ∃ A : Finset ℕ,
+    (∀ x ∈ A, x < 10 ^ (3 * m) ∧ x % 4 = 3 ∧
+        (Nat.digits 10 x).reverse.length = 3 * m ∧
+        ∀ i : ℕ, i + 1 < 3 * m →
+          Nat.Prime (10 * (Nat.digits 10 x).reverse.getD i 0 +
+            (Nat.digits 10 x).reverse.getD (i + 1) 0)) ∧
+    m ^ 2 * (10 ^ m * (12 * m)) < A.card
+
+-- At unbounded lengths at least a 1/m^2 fraction are prime powers.
+-- Quantify over all finite subsets A to avoid fixing an enumeration.
+def H2 : Prop :=
+  ∀ B : ℕ, ∃ m : ℕ, B < m ∧ ∃ S : Finset ℕ,
+    (∀ x ∈ S, (x < 10 ^ (3 * m) ∧ x % 4 = 3 ∧
+        (Nat.digits 10 x).reverse.length = 3 * m ∧
+        ∀ i : ℕ, i + 1 < 3 * m →
+          Nat.Prime (10 * (Nat.digits 10 x).reverse.getD i 0 +
+            (Nat.digits 10 x).reverse.getD (i + 1) 0)) ∧
+        ∃ p e : ℕ, p.Prime ∧ 1 ≤ e ∧ p ^ e = x) ∧
+    ∀ A : Finset ℕ, (∀ x ∈ A, x < 10 ^ (3 * m) ∧ x % 4 = 3 ∧
+        (Nat.digits 10 x).reverse.length = 3 * m ∧
+        ∀ i : ℕ, i + 1 < 3 * m →
+          Nat.Prime (10 * (Nat.digits 10 x).reverse.getD i 0 +
+            (Nat.digits 10 x).reverse.getD (i + 1) 0)) →
+      A.card ≤ m ^ 2 * S.card
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a090534.main := by
   intro h1 h2 hfin
