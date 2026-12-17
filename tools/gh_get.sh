@@ -29,3 +29,28 @@ gh_get() {
   printf '%s\n' "$err" >&2
   return 1
 }
+
+# Contents omits inline data starting at exactly 1 MiB. Fetch that blob by
+# its immutable object ID. Missing inline content must not decode as empty.
+gh_checked_file() (
+  local path=$1 ref=$2 out=$3 dir oid encoding actual parent=.
+  [[ ! -d $out ]] || return 1
+  if [[ $out == */* ]]; then parent=${out%/*}; fi
+  dir=$(mktemp -d "$parent/.gh-read.XXXXXX") || return 1
+  trap 'rm -rf -- "$dir"' EXIT
+  gh api "repos/$REPO/contents/$path?ref=$ref" \
+    --jq 'select(.encoding == "none" or (.content | type == "string")) | .sha, .encoding, .content' > "$dir/meta" || return 1
+  {
+    read -r oid && read -r encoding && [[ $oid =~ ^[0-9a-f]{40}$ ]] || return 1
+    case $encoding in
+      base64) base64 -d > "$dir/data" || return 1 ;;
+      none) gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/git/blobs/$oid" > "$dir/data" || return 1 ;;
+      *) return 1 ;;
+    esac
+  } < "$dir/meta"
+  if [[ $encoding == none && ! -s $dir/data ]] || ! actual=$(git hash-object --no-filters -- "$dir/data") || [[ $actual != "$oid" ]]; then
+    echo "Missing or mismatched GitHub blob $oid for $path" >&2
+    return 1
+  fi
+  mv -f -- "$dir/data" "$out"
+)

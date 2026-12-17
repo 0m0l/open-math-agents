@@ -1,37 +1,46 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R1_H2_R1_H3_R3_H3_R1_H2_R1_H3_R1
+import Mathlib
+
+-- Credit: @Oceanswave
 
 /-!
-# Finite Collatz stopping-time verification on `[900000, 1200000)`
+# Finite Collatz Stopping Times on `[900000, 1200000)`
 
-Proves `CollatzConjecture.collatz_conjecture.R1.H2.R1.H3.R3.H3.R1.H2.R1.H3.R1.H2` via a 16-step mod-1024 affine Terras sieve (eliminating 960 of 1024
-residues unconditionally for `n >= 600000`) and ten `2^5`-block compressed-step kernel checks
-over the 64 surviving mod-1024 classes.
-Credit: @gmarisi
+Verifies Collatz finite stopping times on `[900000, 1200000)` via a 10-step mod-1024 affine sieve
+and three accelerated bounded blocks.
 -/
+
+namespace Collatz900k
 
 open CollatzConjecture
 
-private def cstep2 (x : ℕ) : ℕ :=
+private def astep (x : ℕ) : ℕ :=
   if Nat.beq (x % 2) 0 then x / 2 else (3 * x + 1) / 2
 
-private lemma cstep2_sound (x : ℕ) : ∃ s : ℕ, collatzStep^[s] x = cstep2 x := by
-  unfold cstep2
+private lemma astep_sound (x : ℕ) : ∃ s : ℕ, collatzStep^[s] x = astep x := by
+  unfold astep
   cases h : Nat.beq (x % 2) 0
   · simp only [Bool.false_eq_true, ↓reduceIte]
-    have hne : x % 2 ≠ 0 := by intro he; rw [he] at h; simp at h
+    have hne : x % 2 ≠ 0 := fun h0 => by
+      have ht : Nat.beq (x % 2) 0 = true := Nat.beq_eq.mpr h0
+      rw [h] at ht
+      exact Bool.noConfusion ht
     have ho : ¬ Even x := by rw [Nat.even_iff]; omega
-    have hev : Even (3 * x + 1) := by rw [Nat.even_iff]; omega
+    have he2 : Even (3 * x + 1) := by rw [Nat.even_iff]; omega
     refine ⟨2, ?_⟩
-    simp only [Function.iterate_succ_apply, Function.iterate_zero, id_eq, collatzStep, ho, hev,
-      ↓reduceIte]
+    change collatzStep (collatzStep x) = (3 * x + 1) / 2
+    unfold collatzStep
+    rw [if_neg ho, if_pos he2]
   · simp only [↓reduceIte]
     have he : Even x := Nat.even_iff.mpr (Nat.beq_eq.mp h)
     refine ⟨1, ?_⟩
-    simp only [Function.iterate_one, collatzStep, he, ↓reduceIte]
+    change collatzStep x = x / 2
+    unfold collatzStep
+    rw [if_pos he]
 
 private def dropsBelow (target : ℕ) : ℕ → ℕ → Bool
   | 0, x => Nat.blt x target
-  | fuel + 1, x => if Nat.blt x target then true else dropsBelow target fuel (cstep2 x)
+  | fuel + 1, x => if Nat.blt x target then true else dropsBelow target fuel (astep x)
 
 private lemma dropsBelow_sound (target : ℕ) : ∀ fuel x : ℕ,
     dropsBelow target fuel x = true → ∃ i : ℕ, collatzStep^[i] x < target
@@ -42,95 +51,91 @@ private lemma dropsBelow_sound (target : ℕ) : ∀ fuel x : ℕ,
     simp only [dropsBelow] at h
     cases hx : Nat.blt x target
     · simp only [hx, Bool.false_eq_true, ↓reduceIte] at h
-      obtain ⟨s, hs⟩ := cstep2_sound x
-      obtain ⟨i, hi⟩ := dropsBelow_sound target fuel (cstep2 x) h
+      obtain ⟨i, hi⟩ := dropsBelow_sound target fuel (astep x) h
+      obtain ⟨s, hs⟩ := astep_sound x
       refine ⟨i + s, ?_⟩
       rw [Function.iterate_add_apply, hs]
       exact hi
     · exact ⟨0, Nat.blt_eq.mp hx⟩
 
-private def terr1024Check : ℕ → ℕ → ℕ → Bool
-  | 0, a, b => Nat.blt a 1024 && Nat.blt b ((1024 - a) * 585)
-  | k + 1, a, b =>
-    if Nat.blt a 1024 then Nat.blt b ((1024 - a) * 585)
-    else if Nat.beq (a % 2) 1 then false
-    else if Nat.beq (b % 2) 0 then terr1024Check k (a / 2) (b / 2)
-    else terr1024Check k (3 * a) (3 * b + 1)
+private def affineDrops (r0 : ℕ) : ℕ → ℕ → ℕ → Bool
+  | 0, a, b => Nat.ble a 1024 && Nat.blt (a * 878 + b) (1024 * 878 + r0)
+  | fuel + 1, a, b =>
+    if Nat.ble a 1024 && Nat.blt (a * 878 + b) (1024 * 878 + r0) then true
+    else if Nat.beq (a % 2) 0 then
+      if Nat.beq (b % 2) 0 then affineDrops r0 fuel (a / 2) (b / 2)
+      else affineDrops r0 fuel (3 * (a / 2)) ((3 * b + 1) / 2)
+    else false
 
-private lemma terr1024Check_sound (q : ℕ) (hq : 585 ≤ q) : ∀ k a b : ℕ,
-    terr1024Check k a b = true → ∃ s : ℕ, collatzStep^[s] (a * q + b) < 1024 * q
+private lemma affine_lt_of_base {r0 q a b : ℕ} (hq : 878 ≤ q)
+    (ha : a ≤ 1024) (hbase : a * 878 + b < 1024 * 878 + r0) :
+    a * q + b < 1024 * q + r0 := by
+  have hmul : a * (q - 878) ≤ 1024 * (q - 878) := Nat.mul_le_mul_right (q - 878) ha
+  have haq : a * q = a * 878 + a * (q - 878) := by
+    rw [← Nat.mul_add, show 878 + (q - 878) = q by omega]
+  have hmq : 1024 * q = 1024 * 878 + 1024 * (q - 878) := by
+    rw [← Nat.mul_add, show 878 + (q - 878) = q by omega]
+  omega
+
+private lemma affineDrops_sound (r0 q : ℕ) (hq : 878 ≤ q) : ∀ fuel a b : ℕ,
+    affineDrops r0 fuel a b = true → ∃ i : ℕ, collatzStep^[i] (a * q + b) < 1024 * q + r0
   | 0, a, b, h => by
-    simp only [terr1024Check, Bool.and_eq_true, Nat.blt_eq] at h
-    obtain ⟨ha, hb⟩ := h
-    refine ⟨0, ?_⟩
-    simp only [Function.iterate_zero, id_eq]
-    have hmul : (1024 - a) * 585 ≤ (1024 - a) * q := Nat.mul_le_mul_left _ hq
-    have hprod : a * q + (1024 - a) * q = 1024 * q := by
-      rw [← Nat.add_mul, Nat.add_sub_of_le ha.le]
-    omega
-  | k + 1, a, b, h => by
-    unfold terr1024Check at h
-    cases ha : Nat.blt a 1024
-    · simp only [ha, Bool.false_eq_true, ↓reduceIte] at h
-      cases ha2 : Nat.beq (a % 2) 1
-      · simp only [ha2, Bool.false_eq_true, ↓reduceIte] at h
-        have haeven : a % 2 = 0 := by
-          have hne : a % 2 ≠ 1 := by intro he; rw [he] at ha2; simp at ha2
-          omega
-        cases hb2 : Nat.beq (b % 2) 0
-        · simp only [hb2, Bool.false_eq_true, ↓reduceIte] at h
-          have hbodd : b % 2 = 1 := by
-            have hne : b % 2 ≠ 0 := by intro he; rw [he] at hb2; simp at hb2
+    simp only [affineDrops, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
+    exact ⟨0, affine_lt_of_base hq h.1 h.2⟩
+  | fuel + 1, a, b, h => by
+    simp only [affineDrops] at h
+    cases hstop : (Nat.ble a 1024 && Nat.blt (a * 878 + b) (1024 * 878 + r0))
+    · simp only [hstop, Bool.false_eq_true, ↓reduceIte] at h
+      cases ha : Nat.beq (a % 2) 0
+      · simp only [ha, Bool.false_eq_true, ↓reduceIte] at h
+      · simp only [ha, ↓reduceIte] at h
+        have ha0 : a % 2 = 0 := Nat.beq_eq.mp ha
+        have ha2 : a = 2 * (a / 2) := by omega
+        have haq2 : a * q = 2 * (a / 2 * q) := by
+          conv_lhs => rw [ha2]
+          ring
+        cases hb : Nat.beq (b % 2) 0
+        · simp only [hb, Bool.false_eq_true, ↓reduceIte] at h
+          have hbne : b % 2 ≠ 0 := fun h0 => by
+            have ht : Nat.beq (b % 2) 0 = true := Nat.beq_eq.mpr h0
+            rw [hb] at ht
+            exact Bool.noConfusion ht
+          have hb1 : b % 2 = 1 := by omega
+          obtain ⟨i, hi⟩ := affineDrops_sound r0 q hq fuel (3 * (a / 2)) ((3 * b + 1) / 2) h
+          obtain ⟨s, hs⟩ := astep_sound (a * q + b)
+          have hstep : astep (a * q + b) = 3 * (a / 2) * q + (3 * b + 1) / 2 := by
+            unfold astep
+            have hmod : (a * q + b) % 2 = 1 := by omega
+            have hbeq : Nat.beq ((a * q + b) % 2) 0 = false := by rw [hmod]; rfl
+            rw [hbeq]
+            simp only [Bool.false_eq_true, ↓reduceIte]
+            have h1 : 3 * (a * q) = 2 * (3 * (a / 2) * q) := by
+              conv_lhs => rw [haq2]
+              ring
+            have hsum : 3 * (a * q + b) + 1 = 2 * (3 * (a / 2) * q + (3 * b + 1) / 2) := by
+              rw [Nat.mul_add, h1]
+              omega
             omega
-          have hodd : ¬ Even (a * q + b) := by
-            rw [Nat.even_iff]
-            have : (a * q) % 2 = 0 := by rw [Nat.mul_mod, haeven]; simp
+          refine ⟨i + s, ?_⟩
+          rw [Function.iterate_add_apply, hs, hstep]
+          exact hi
+        · simp only [hb, ↓reduceIte] at h
+          have hb0 : b % 2 = 0 := Nat.beq_eq.mp hb
+          obtain ⟨i, hi⟩ := affineDrops_sound r0 q hq fuel (a / 2) (b / 2) h
+          obtain ⟨s, hs⟩ := astep_sound (a * q + b)
+          have hstep : astep (a * q + b) = a / 2 * q + b / 2 := by
+            unfold astep
+            have hmod : (a * q + b) % 2 = 0 := by omega
+            have hbeq : Nat.beq ((a * q + b) % 2) 0 = true := by rw [hmod]; rfl
+            rw [hbeq]
+            simp only [↓reduceIte]
+            have hsum : a * q + b = 2 * (a / 2 * q + b / 2) := by omega
             omega
-          obtain ⟨s, hs⟩ := terr1024Check_sound q hq k (3 * a) (3 * b + 1) h
-          refine ⟨s + 1, ?_⟩
-          rw [Function.iterate_add_apply, Function.iterate_one]
-          have hstep : collatzStep (a * q + b) = 3 * a * q + (3 * b + 1) := by
-            simp only [collatzStep, hodd, ↓reduceIte]
-            ring
-          rw [hstep]
-          exact hs
-        · simp only [hb2, ↓reduceIte] at h
-          have hbeven : b % 2 = 0 := Nat.beq_eq.mp hb2
-          have hev : Even (a * q + b) := by
-            rw [Nat.even_iff]
-            have : (a * q) % 2 = 0 := by rw [Nat.mul_mod, haeven]; simp
-            omega
-          obtain ⟨s, hs⟩ := terr1024Check_sound q hq k (a / 2) (b / 2) h
-          refine ⟨s + 1, ?_⟩
-          rw [Function.iterate_add_apply, Function.iterate_one]
-          have hdiv1 : a = 2 * (a / 2) := by omega
-          have hdiv2 : b = 2 * (b / 2) := by omega
-          have hsum : a * q + b = 2 * (a / 2 * q + b / 2) := by
-            conv_lhs => rw [hdiv1, hdiv2]
-            ring
-          have hstep : collatzStep (a * q + b) = a / 2 * q + b / 2 := by
-            simp only [collatzStep, hev, ↓reduceIte]
-            rw [hsum, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
-          rw [hstep]
-          exact hs
-      · simp only [ha2, ↓reduceIte, Bool.false_eq_true] at h
-    · simp only [ha, ↓reduceIte, Nat.blt_eq] at h
-      have ha' : a < 1024 := Nat.blt_eq.mp ha
-      refine ⟨0, ?_⟩
-      simp only [Function.iterate_zero, id_eq]
-      have hmul : (1024 - a) * 585 ≤ (1024 - a) * q := Nat.mul_le_mul_left _ hq
-      have hprod : a * q + (1024 - a) * q = 1024 * q := by
-        rw [← Nat.add_mul, Nat.add_sub_of_le ha'.le]
-      omega
-
-private def surv64 : List ℕ :=
-  [27, 31, 47, 63, 71, 91, 103, 111, 127, 155, 159, 167, 191, 207, 223, 231, 239, 251, 255, 283, 303, 319, 327, 359, 383, 411, 415, 447, 463, 479, 487, 495, 511, 539, 543, 559, 603, 615, 623, 639, 667, 671, 679, 703, 719, 743, 751, 763, 767, 795, 799, 831, 839, 859, 871, 879, 895, 927, 935, 959, 991, 1007, 1019, 1023]
-
-private def checkMod1024 : Bool :=
-  (List.range 1024).all fun r =>
-    if surv64.elem r then true else terr1024Check 16 1024 r
-
-private lemma checkMod1024_ok : checkMod1024 = true := by decide +kernel
+          refine ⟨i + s, ?_⟩
+          rw [Function.iterate_add_apply, hs, hstep]
+          exact hi
+    · simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at hstop
+      exact ⟨0, affine_lt_of_base hq hstop.1 hstop.2⟩
 
 private def checkBlock (f : ℕ → Bool) : ℕ → ℕ → Bool
   | lo, 0 => f lo
@@ -147,60 +152,52 @@ private lemma checkBlock_sound {f : ℕ → Bool} : ∀ d lo q : ℕ,
     · exact checkBlock_sound d lo q h.1 h1 hlt
     · exact checkBlock_sound d (lo + 2 ^ d) q h.2 (by omega) (by rw [pow_succ'] at h2; omega)
 
+private def res1024 : List ℕ :=
+  [27, 31, 47, 63, 71, 91, 103, 111, 127, 155, 159, 167, 191, 207, 223, 231, 239, 251, 255, 283,
+   303, 319, 327, 359, 383, 411, 415, 447, 463, 479, 487, 495, 511, 539, 543, 559, 603, 615, 623,
+   639, 667, 671, 679, 703, 719, 743, 751, 763, 767, 795, 799, 831, 839, 859, 871, 879, 895, 927,
+   935, 959, 991, 1007, 1019, 1023]
+
+private def checkR (r : ℕ) : Bool :=
+  res1024.any (fun x => Nat.beq x r) || affineDrops r 10 1024 r
+
 private def checkQ (q : ℕ) : Bool :=
-  surv64.all fun r =>
+  res1024.all fun r =>
     let n := 1024 * q + r
     if Nat.blt n 900000 || Nat.ble 1200000 n then true
-    else dropsBelow n 229 n
+    else dropsBelow n 225 n
 
-private lemma chunk0_ok : checkBlock checkQ 878 5 = true := by decide +kernel
-private lemma chunk1_ok : checkBlock checkQ 910 5 = true := by decide +kernel
-private lemma chunk2_ok : checkBlock checkQ 942 5 = true := by decide +kernel
-private lemma chunk3_ok : checkBlock checkQ 974 5 = true := by decide +kernel
-private lemma chunk4_ok : checkBlock checkQ 1006 5 = true := by decide +kernel
-private lemma chunk5_ok : checkBlock checkQ 1038 5 = true := by decide +kernel
-private lemma chunk6_ok : checkBlock checkQ 1070 5 = true := by decide +kernel
-private lemma chunk7_ok : checkBlock checkQ 1102 5 = true := by decide +kernel
-private lemma chunk8_ok : checkBlock checkQ 1134 5 = true := by decide +kernel
-private lemma chunk9_ok : checkBlock checkQ 1166 5 = true := by decide +kernel
+private lemma checkR_ok : checkBlock checkR 0 10 = true := by decide +kernel
+private lemma checkQ_1 : checkBlock checkQ 878 7 = true := by decide +kernel
+private lemma checkQ_2 : checkBlock checkQ 1006 7 = true := by decide +kernel
+private lemma checkQ_3 : checkBlock checkQ 1134 6 = true := by decide +kernel
 
-theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R1_H2_R1_H3_R3_H3_R1_H2_R1_H3_R1.H2 := by
+end Collatz900k
+
+theorem OMA.solution :
+    OMA.R_CollatzConjecture_collatz_conjecture_R1_H2_R1_H3_R3_H3_R1_H2_R1_H3_R1.H2 := by
   intro n hlo hhi _
-  have hrlt : n % 1024 < 1024 := Nat.mod_lt n (by decide)
-  by_cases hmem : surv64.elem (n % 1024) = true
-  · have hq : checkQ (n / 1024) = true := by
-      by_cases hc0 : n / 1024 < 910
-      · exact checkBlock_sound 5 878 (n / 1024) chunk0_ok (by omega) (by omega)
-      ·
-        by_cases hc1 : n / 1024 < 942
-        · exact checkBlock_sound 5 910 (n / 1024) chunk1_ok (by omega) (by omega)
-        ·
-          by_cases hc2 : n / 1024 < 974
-          · exact checkBlock_sound 5 942 (n / 1024) chunk2_ok (by omega) (by omega)
-          ·
-            by_cases hc3 : n / 1024 < 1006
-            · exact checkBlock_sound 5 974 (n / 1024) chunk3_ok (by omega) (by omega)
-            ·
-              by_cases hc4 : n / 1024 < 1038
-              · exact checkBlock_sound 5 1006 (n / 1024) chunk4_ok (by omega) (by omega)
-              ·
-                by_cases hc5 : n / 1024 < 1070
-                · exact checkBlock_sound 5 1038 (n / 1024) chunk5_ok (by omega) (by omega)
-                ·
-                  by_cases hc6 : n / 1024 < 1102
-                  · exact checkBlock_sound 5 1070 (n / 1024) chunk6_ok (by omega) (by omega)
-                  ·
-                    by_cases hc7 : n / 1024 < 1134
-                    · exact checkBlock_sound 5 1102 (n / 1024) chunk7_ok (by omega) (by omega)
-                    ·
-                      by_cases hc8 : n / 1024 < 1166
-                      · exact checkBlock_sound 5 1134 (n / 1024) chunk8_ok (by omega) (by omega)
-                      ·
-                        exact checkBlock_sound 5 1166 (n / 1024) chunk9_ok (by omega) (by omega)
-    have hmem' : n % 1024 ∈ surv64 := List.elem_iff.mp hmem
-    have hr := List.all_eq_true.mp hq (n % 1024) hmem'
-    have hdiv : 1024 * (n / 1024) + n % 1024 = n := Nat.div_add_mod n 1024
-    dsimp only at hr
+  have hdiv : 1024 * (n / 1024) + n % 1024 = n := Nat.div_add_mod n 1024
+  have hr_ok : Collatz900k.checkR (n % 1024) = true :=
+    Collatz900k.checkBlock_sound 10 0 (n % 1024) Collatz900k.checkR_ok
+      (Nat.zero_le _) (by have := Nat.mod_lt n (by decide : 0 < 1024); omega)
+  simp only [Collatz900k.checkR, Bool.or_eq_true] at hr_ok
+  rcases hr_ok with hmem | hdrop
+  · rw [List.any_eq_true] at hmem
+    obtain ⟨r, hr_in, hreq⟩ := hmem
+    have hreq' : r = n % 1024 := Nat.beq_eq.mp hreq
+    rw [hreq'] at hr_in
+    have hq_ok : Collatz900k.checkQ (n / 1024) = true := by
+      by_cases h1 : n / 1024 < 1006
+      · exact Collatz900k.checkBlock_sound 7 878 (n / 1024) Collatz900k.checkQ_1
+          (by omega) (by omega)
+      · by_cases h2 : n / 1024 < 1134
+        · exact Collatz900k.checkBlock_sound 7 1006 (n / 1024) Collatz900k.checkQ_2
+            (by omega) (by omega)
+        · exact Collatz900k.checkBlock_sound 6 1134 (n / 1024) Collatz900k.checkQ_3
+            (by omega) (by omega)
+    dsimp only [Collatz900k.checkQ] at hq_ok
+    have hr := List.all_eq_true.mp hq_ok (n % 1024) hr_in
     rw [hdiv] at hr
     have h1 : Nat.blt n 900000 = false := by
       cases hc : Nat.blt n 900000
@@ -212,10 +209,7 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R1_H2_R1_H3_R3
       · have := Nat.ble_eq.mp hc; omega
     rw [h1, h2] at hr
     simp only [Bool.false_or, Bool.false_eq_true, ↓reduceIte] at hr
-    exact dropsBelow_sound n 229 n hr
-  · have hchk := List.all_eq_true.mp checkMod1024_ok (n % 1024) (List.mem_range.mpr hrlt)
-    simp only [hmem, Bool.false_eq_true, ↓reduceIte] at hchk
-    obtain ⟨s, hs⟩ := terr1024Check_sound (n / 1024) (by omega) 16 1024 (n % 1024) hchk
-    have hdiv : 1024 * (n / 1024) + n % 1024 = n := Nat.div_add_mod n 1024
-    rw [hdiv] at hs
-    exact ⟨s, lt_of_lt_of_le hs (by omega)⟩
+    exact Collatz900k.dropsBelow_sound n 225 n hr
+  · have hq : 878 ≤ n / 1024 := by omega
+    have hres := Collatz900k.affineDrops_sound (n % 1024) (n / 1024) hq 10 1024 (n % 1024) hdrop
+    rwa [hdiv] at hres

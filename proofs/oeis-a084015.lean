@@ -31,6 +31,22 @@ so it sits in the filtered finset that `a_val n` ranges over, and
 `Finset.le_sup` gives `0 < N0 <= a_val n`.
 -/
 
+private lemma head_nine {P t k : ℕ} (ht : 0 < t)
+    (h : Nat.digits 10 P = List.replicate t 9 ++ List.replicate k 0 ++ List.replicate t 9) :
+    (Nat.digits 10 P).head? = some 9 := by
+  rw [h]
+  rw [show List.replicate t 9 = 9 :: List.replicate (t - 1) 9 from by
+    nth_rewrite 1 [(Nat.sub_add_cancel ht).symm]
+    rw [List.replicate_succ],
+    List.cons_append]
+  simp
+
+private lemma pal_nine_zero_nine (t k : ℕ) :
+    List.Palindrome (List.replicate t 9 ++ List.replicate k 0 ++ List.replicate t 9) := by
+  simp [List.Palindrome.iff_reverse_eq, List.reverse_replicate]
+
+abbrev Wz (n : ℕ) : Prop := ∃ N : ℕ, 0 < N ∧ n ∣ N ∧ (Nat.digits 10 N).length = n ∧ List.Palindrome ((Nat.digits 10 N).dropWhile (· = 0))
+
 namespace OMA.A084015Port
 
 section A084013src
@@ -108,14 +124,6 @@ theorem dropWhile_self_of_head_ne_zero {l : List ℕ} {x : ℕ}
   | cons y ys =>
     simp only [List.head?_cons, Option.some.injEq] at h; subst h
     rw [List.dropWhile_cons_of_neg (by simp [hx])]
-
-
-theorem dropWhile_zero_prefix' (z : ℕ) {l : List ℕ} {x : ℕ}
-    (h : l.head? = some x) (hx : x ≠ 0) :
-    (List.replicate z 0 ++ l).dropWhile (· = 0) = l := by
-  rw [List.dropWhile_append_of_pos
-      (fun a ha => by simp [List.mem_replicate.mp ha])]
-  exact dropWhile_self_of_head_ne_zero h hx
 
 
 theorem pal_head?_ne_zero {l : List ℕ} (hp : List.Palindrome l)
@@ -1020,55 +1028,33 @@ theorem wit013_spec (n : ℕ) (h1 : 1 ≤ n) (h23 : n ≤ 23)
     ∃ N : ℕ, 0 < N ∧ n ∣ N ∧ (Nat.digits 10 N).length = n ∧
       List.Palindrome (Nat.digits 10 N) := by
   interval_cases n
-  · exact ⟨1, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨22, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨111, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨2112, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨50005, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨201102, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨1002001, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨21100112, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨100070001, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact absurd (by decide : 10 ∣ 10) h10
-  · exact ⟨10000200001, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨210000000012, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨1000029200001, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨20000055000002, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨500000020000005, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨2110000000000112, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨10000000200000001, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨200000007700000002, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨1000000002000000001, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact absurd (by decide : 10 ∣ 20) h10
-  · exact ⟨100000000010000000001, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨2000000000000000000002, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
-  · exact ⟨10000000000200000000001, by norm_num, by norm_num, by decide,
-      List.Palindrome.iff_reverse_eq.mpr (by decide)⟩
+  · use 1 <;> decide
+  · use 22 <;> decide
+  · use 111 <;> decide
+  · use 2112 <;> decide
+  · use 50005 <;> decide
+  · use 201102 <;> decide
+  · use 1002001 <;> decide
+  · use 21100112 <;> decide
+  · use 100070001 <;> decide
+  · exact absurd (by decide) h10
+  · use 10000200001 <;> decide
+  · use 210000000012 <;> decide
+  · use 1000029200001 <;> decide
+  · use 20000055000002 <;> decide
+  · use 500000020000005 <;> decide
+  · use 2110000000000112 <;> decide
+  · use 10000000200000001 <;> decide
+  · use 200000007700000002 <;> decide
+  · use 1000000002000000001 <;> decide
+  · exact absurd (by decide) h10
+  · use 100000000010000000001 <;> decide
+  · use 2000000000000000000002 <;> decide
+  · use 10000000000200000000001 <;> decide
 
 
 theorem A084013_relaxed (n : ℕ) (hn : 1 ≤ n) (h10 : 10 ∣ n) :
-    ∃ N : ℕ, 0 < N ∧ n ∣ N ∧ (Nat.digits 10 N).length = n ∧
-      List.Palindrome ((Nat.digits 10 N).dropWhile (· = 0)) := by
+    Wz n := by
   haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   haveI : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   set a := padicValNat 2 n
@@ -1144,14 +1130,7 @@ theorem A084013_relaxed (n : ℕ) (hn : 1 ≤ n) (h10 : 10 ∣ n) :
     rcases Nat.eq_zero_or_pos P with h | h
     · rw [h] at hdigP; simp at hdigP; omega
     · exact h
-  have hhead : (Nat.digits 10 P).head? = some 9 := by
-    rw [hdigP]
-    rw [show List.replicate m.totient 9 = 9 :: List.replicate (m.totient - 1) 9
-        from by
-          nth_rewrite 1 [(Nat.sub_add_cancel htpos).symm]
-          rw [List.replicate_succ],
-        List.cons_append]
-    simp
+  have hhead := head_nine htpos hdigP
   refine ⟨P * 10 ^ max a b, by positivity, ?_, ?_, ?_⟩
   · rw [hdecomp]
     have h2a : 2 ^ a ∣ 10 ^ max a b := by
@@ -1177,15 +1156,11 @@ theorem A084013_relaxed (n : ℕ) (hn : 1 ≤ n) (h10 : 10 ∣ n) :
   · have hdN : Nat.digits 10 (P * 10 ^ max a b) =
         List.replicate (max a b) 0 ++ Nat.digits 10 P := by
       rw [mul_comm]; exact Nat.digits_base_pow_mul (by norm_num) hPpos
-    rw [hdN, dropWhile_zero_prefix _ hhead, hdigP,
-        List.Palindrome.iff_reverse_eq, List.reverse_append,
-        List.reverse_append, List.reverse_replicate, List.reverse_replicate,
-        List.append_assoc]
+    rw [hdN, dropWhile_zero_prefix _ hhead, hdigP]; exact pal_nine_zero_nine _ _
 
 
 theorem A084013_strict (n : ℕ) (hn : 1 ≤ n) (h10 : ¬ 10 ∣ n) :
-    ∃ N : ℕ, 0 < N ∧ n ∣ N ∧ (Nat.digits 10 N).length = n ∧
-      List.Palindrome ((Nat.digits 10 N).dropWhile (· = 0)) := by
+    Wz n := by
   haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   haveI : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   set a := padicValNat 2 n
@@ -1283,23 +1258,13 @@ theorem A084013_strict (n : ℕ) (hn : 1 ≤ n) (h10 : ¬ 10 ∣ n) :
           rcases Nat.eq_zero_or_pos P with h0 | hp
           · rw [h0] at hdigP; simp at hdigP; omega
           · exact hp
-        have hhead : (Nat.digits 10 P).head? = some 9 := by
-          rw [hdigP]
-          rw [show List.replicate (m.totient / 2) 9 =
-              9 :: List.replicate (m.totient / 2 - 1) 9 from by
-                nth_rewrite 1 [(Nat.sub_add_cancel ht2pos).symm]
-                rw [List.replicate_succ],
-              List.cons_append]
-          simp
+        have hhead := head_nine ht2pos hdigP
         rw [← hnm] at hmP
         refine ⟨P, hPpos, hmP, ?_, ?_⟩
         · rw [hnm, hdigP, List.length_append, List.length_append,
             List.length_replicate, List.length_replicate]
           omega
-        · rw [dropWhile_self_of_head?_nine hhead, hdigP,
-            List.Palindrome.iff_reverse_eq, List.reverse_append,
-            List.reverse_append, List.reverse_replicate,
-            List.reverse_replicate, List.append_assoc]
+        · rw [dropWhile_self_of_head?_nine hhead, hdigP]; exact pal_nine_zero_nine _ _
     · 
       have hT : m ∣ 10 ^ m.totient - 1 := by
         have h1 : 1 ≤ 10 ^ m.totient := Nat.one_le_pow _ _ (by norm_num)
@@ -1343,14 +1308,7 @@ theorem A084013_strict (n : ℕ) (hn : 1 ≤ n) (h10 : ¬ 10 ∣ n) :
         rcases Nat.eq_zero_or_pos P with h0 | hp
         · rw [h0] at hdigP; simp at hdigP; omega
         · exact hp
-      have hhead : (Nat.digits 10 P).head? = some 9 := by
-        rw [hdigP]
-        rw [show List.replicate m.totient 9 = 9 :: List.replicate (m.totient - 1) 9
-            from by
-              nth_rewrite 1 [(Nat.sub_add_cancel htpos).symm]
-              rw [List.replicate_succ],
-            List.cons_append]
-        simp
+      have hhead := head_nine htpos hdigP
       refine ⟨P * 10 ^ z, by positivity, ?_, ?_, ?_⟩
       · rw [hdecomp]
         have h2a : 2 ^ a ∣ 10 ^ z := by
@@ -1376,10 +1334,7 @@ theorem A084013_strict (n : ℕ) (hn : 1 ≤ n) (h10 : ¬ 10 ∣ n) :
       · have hdN : Nat.digits 10 (P * 10 ^ z) =
             List.replicate z 0 ++ Nat.digits 10 P := by
           rw [mul_comm]; exact Nat.digits_base_pow_mul (by norm_num) hPpos
-        rw [hdN, dropWhile_zero_prefix _ hhead, hdigP,
-            List.Palindrome.iff_reverse_eq, List.reverse_append,
-            List.reverse_append, List.reverse_replicate, List.reverse_replicate,
-            List.append_assoc]
+        rw [hdN, dropWhile_zero_prefix _ hhead, hdigP]; exact pal_nine_zero_nine _ _
   · have hk : ∀ k : ℕ, 5 ≤ k → k + 20 ≤ 2 ^ k := by
       intro k hk5
       induction' k, hk5 using Nat.le_induction with k' hk' ih
@@ -1398,9 +1353,7 @@ theorem A084013_strict (n : ℕ) (hn : 1 ≤ n) (h10 : ¬ 10 ∣ n) :
 
 
 theorem A084013 (n : ℕ) (hn : 1 ≤ n) :
-    ∃ N : ℕ, 0 < N ∧ n ∣ N ∧
-      (Nat.digits 10 N).length = n ∧
-      List.Palindrome ((Nat.digits 10 N).dropWhile (· = 0)) := by
+    Wz n := by
   by_cases h10 : 10 ∣ n
   · exact A084013_relaxed n hn h10
   · exact A084013_strict n hn h10
