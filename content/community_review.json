@@ -4623,6 +4623,155 @@
     "tox5tox5"
    ],
    "issue": 136052
+  },
+  "mo-247468": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-247468.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185939"
+   ],
+   "reason": "Community review (issue 185939): Please review whether the catalogued statement covers the independent test sample. The [statement on main](https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-247468.lean) quantifies only over two real numbers and proves scalar training feasibility and optimality. The original asks for a high-probability guarantee on another Gaussian batch. That guarantee is false uniformly over the training tolerance: already in dimension one the unique fitted coefficient is (1−μ)/S₁; for two independent batches S₂/S₁ has the F(n,n) law. For fixed n and C, the interval defining success shrinks to {1} as μ tends to zero, giving success probability tending to zero. The written submission gives the exact finite-sample probability, asymptotic tolerance scale and a multivariate replacement bound. Attached Lean lemmas verify the scalar optimizer and the no-atom obstruction; the distribution identification and the multivariate results are in the written proof.",
+   "reporter": "aimsen1",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 185939
+  },
+  "mo-393940": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/393940",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-393940.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-393940.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186218"
+   ],
+   "reason": "Community review (issue 186218): The formal statement replaces a MathOverflow question about extending microlocal and pseudolocal theorems from compactly supported distributions to tempered distributions via density with a logically trivial strawman. By quantifying over arbitrary predicates P on tempered distributions without any continuity or density condition, the statement is equivalent to asserting that every tempered distribution has compact support, which the proof immediately refutes by taking P := CompactlySupported. Source: https://mathoverflow.net/questions/393940 In the original question (\"If theorem valid for compactly supported distribution then is it also valid for tempered distribution?\"), the author gives the pseudolocal and microlocal properties of pseudodifferential operators $A \\in \\Psi^m$ as examples and asks: \"In functional analysis, with suitable norm using density property one can prove result for small set then it is also valid for larger set tho which that set is dense. Is there any property between tempered and compactly supported distribution, that holds that similarly?\" In `statements/mo-393940.lean`, `theorem main` instead quantifies over completely arbitrary predicates `P`: [code] `pr…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186218
+  },
+  "mo-423983": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/423983",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-423983.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-423983.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186235"
+   ],
+   "reason": "Community review (issue 186235): The MathOverflow post is a reference and exposition request asking whether $\\operatorname{Aut}(M) = \\operatorname{Diff}(M)$ has a natural topology and differentiable structure and asking for learning resources (a classical Fréchet-manifold topic for compact $M$ addressed in standard texts such as Hirsch and Banyaga). Rather than engaging any of the five questions posed in the post, `statements/mo-423983.lean` targets only a casual background remark from the first paragraph ('the complete vector fields on $M$ form an infinite dimensional Lie algebra', which holds for compact manifolds) and refutes it on non-compact $\\mathbb{R}^2$. `proofs/mo-423983.lean` simply formalizes the textbook ODE blowup example $V(x,y) = (y^2, 0)$, $W(x,y) = (0, x^2)$. Source: https://mathoverflow.net/questions/423983 Verbatim source excerpt: I have some question. Does the infinite dimensional Lie algebra of complete vector fields have a natural topology? Does $Aut(M)$ have a natural topology? Does it have a differentiable structure? What type of things can be said about $Aut(M)$? What would be good resources to learn more about this topic? Exact Lean statement (`statements/mo-423983.lean`, lines 14-16): [c…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186235
+  },
+  "mo-486045": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/486045",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-486045.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-486045.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186274"
+   ],
+   "reason": "Community review (issue 186274): The MathOverflow post asks how to determine the limiting probability $\\lim_{H \\to \\infty} R_{n, C, \\mathcal{P}}(H)$ that a random monic integer polynomial with coefficients restricted to subsets $S_i \\subset \\mathbb{Z}$ omits Galois cycle types in $C$, explicitly stating: 'I suspect that the limit depends heavily on the specific structure of $\\mathcal{P}$.' Directly contradicting the source, `statements/mo-486045.lean` asserts that there exists a single distribution-independent constant `L` equal to the limit for *every* pair of nonempty supports `A, B : Set ℤ`. Consequently, `proofs/mo-486045.lean` trivially refutes it by comparing the singleton supports `{0}, {-1}` (giving `x^2 - 1`, ratio `1`) and `{0}, {-2}` (giving `x^2 - 2`, ratio `0`). Source: https://mathoverflow.net/questions/486045 Verbatim source excerpt: Question: For a distribution $\\mathcal{P}$ defined by the sets $S_i$ (e.g., $S_i = [-H, H] \\cap \\mathbb{Z}$ for even $i$, and $S_i = \\{0\\}$ for odd $i$), determine $\\lim_{H \\to \\infty} R_{n,C, \\mathcal{P}}(H)$ for specific $C$, such as $C = \\{(n)\\}$? I suspect that the limit depends heavily on the specific structure of $\\mathcal{P}$ Exact Lean statement (`statements/mo-…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186274
+  },
+  "mo-60766": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/60766",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-60766.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-60766.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186301"
+   ],
+   "reason": "Community review (issue 186301): The formal statement reduces a 2D electrostatic field-line tracking problem for a collection of charged line segments to the single trivial vertical symmetry axis above the midpoint of one segment. Even for one segment, the off-axis 2D confocal-hyperbola solution (already cited in the MathOverflow comments via Rowley 2006) is omitted, leaving only the elementary observation that an odd function integrates to zero over [-a, a]. Source: https://mathoverflow.net/questions/60766 In the original question (\"Collection of charged line segments in 2D - where do electric field lines meet it?\"), the author asks to track electric field lines \"from an arbitrary point in the plane\" to a collection of charged line segments and \"from a point on one of the line segments\" for a given arc length. In `statements/mo-60766.lean` (whose header explicitly admits \"perpendicular-bisector special case\"), multiple segments and all off-axis points are dropped, testing only the vertical ray `(0, s)` at the midpoint of `[-a, a] × {0}`: [code] `proofs/mo-60766.lean` merely applies `intervalIntegral.integral_comp_neg` to show the horizontal field component vanishes along `x = 0`. Statement: https://github.com/lef…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186301
+  },
+  "mo-168557": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/168557",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-168557.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-168557.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186361"
+   ],
+   "reason": "Community review (issue 186361): The Lean statement does not formalize the MathOverflow question, which asks what physical quantum system corresponds to the noncommutative torus `A_θ` and whether it arises from quantizing a different Poisson structure than the free particle. Instead, it only checks that multiplication by `z` and rotation by `e^{-2 pi i theta}` are unitaries `U, V` on `L^2(Circle)` and that `H = U + U* + V + V*` equals its own adjoint—an algebraic identity true for any two bounded operators, without even stating the commutation relation `UV = e^{2 pi i theta} VU` or using `Irrational θ`. **Source question ( https://mathoverflow.net/questions/168557 , 1 existing answer):** This is cool... but what quantum mechanical system does this correspond to? In particular, • can we find a hamiltonian $\\mathcal{H}$ corresponding to this system? • Or is this a quantization of a different Poisson structure than the free particle? **Mismatch in `statements/mo-168557.lean` (lines 13-16):** [code] - **No physics, Poisson structure, or commutation relation:** Neither quantization nor any Poisson structure appears anywhere in the statement, and the noncommutative torus relation `UV = e^{2 pi i theta} VU` is not even a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186361
+  },
+  "mo-313798": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/313798",
+    "https://arxiv.org/abs/1310.5374",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313798.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-313798.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186395"
+   ],
+   "reason": "Community review (issue 186395): The MathOverflow post asks for references and the best known lower-bound construction for the maximum size of a `k`-fold Sidon subset of `{1, ..., N}`, a question already answered on MathOverflow with reference to Cilleruelo and Timmons (2013). Rather than formalizing any nontrivial algebraic or probabilistic lower-bound construction, `statements/mo-313798.lean` weakens the target to the elementary logarithmic bound `Nat.log (2*k+1) N + 1 ≤ A.card`, proved via `{ (2k+1)^j }` in `proofs/mo-313798.lean`. Source: https://mathoverflow.net/questions/313798 Related prior-art paper: https://arxiv.org/abs/1310.5374 Weakened logarithmic lower bound in `statements/mo-313798.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313798.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-313798.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186395
+  },
+  "mo-449460": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/449460",
+    "https://arxiv.org/abs/0710.2861",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-449460.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-449460.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186415"
+   ],
+   "reason": "Community review (issue 186415): The Lean statement replaces the genuine Feynman-Kac functional integral question for the wave equation and other hyperbolic PDEs with a degenerate two-atom Dirac measure (`δ_{id} + δ_{-id}`) on `C(ℝ, ℝ)` that immediately reduces to classical d'Alembert evaluation, while ignoring other hyperbolic PDEs completely. Moreover, https://mathoverflow.net/questions/449460 already has 2 existing answers covering Kac's telegrapher Poisson process, Dalang-Mueller-Tribe ( https://arxiv.org/abs/0710.2861 ), and Chatterjee's formulas. **Source question ( https://mathoverflow.net/questions/449460 , 2 existing answers):** Question. Is it possible to express the solution to the 1D wave equation as an integral in a space of functions with respect to an appropriate measure? More generally, what is the situation for other hyperbolic PDEs? **Mismatch in `statements/mo-449460.lean` (lines 11-16) and `proofs/mo-449460.lean` (lines 17-20):** [code] - **Trivial 2-atom sum instead of functional measure:** `proofs/mo-449460.lean` (lines 17-20) unfolds `rays` via `integral_add_measure` to `(A (x+t) + B (x-t))/2`, i.e., ordinary d'Alembert evaluation at two characteristic endpoints. - **Partial formalization:**…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman",
+    "tox5tox5"
+   ],
+   "issue": 186415
+  },
+  "mo-293337": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/293337",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186431"
+   ],
+   "reason": "Community review (issue 186431): **The source's question** (MathOverflow 293337, asked 2018-02-19, last line of the post, verbatim): Question: Does the function $f$ have a standard terminology in algebra/number theory? That is the whole question: a request for a name. It has 0 answers. Source: https://mathoverflow.net/questions/293337 **The Lean statement** (`statements/mo-293337.lean`, `theorem main`) contains nothing about terminology. Its four conjuncts are the facts the post itself gives as set-up, each one written out on the source page: | Lean conjunct | Sentence on the source page | |---|---| | `(truncatedPadicVal p M 0).val = M` | question body: \"obviously it is not the same: for example, $f(0)=M$ but $v_p(0)=\\infty$\" | | `truncatedPadicVal p M x = m ↔ ∃ u : (ZMod (p ^ M))ˣ, x = (p : ZMod (p ^ M)) ^ m.val * ↑u` | question body: \"Define the function $f$ ... by $f(x):=m$ if and only if $x\\in p^m(\\mathbb{Z}/p^M\\mathbb{Z})^*$ in the union above\" (the asker's definition of $f$, over \"the partition ... as the union of the following disjoint sets\") | | `∀ y : ℤ, ((truncatedPadicVal p M (y : ZMod (p ^ M))).val : ℕ∞) = min (M : ℕ∞) (emultiplicity (p : ℤ) y)` | comment by Laurent Moret-Bailly (2018): \"a simpler form…",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "PRabahy",
+    "tox5tox5"
+   ],
+   "issue": 186431
   }
  },
  "known": {
@@ -14569,6 +14718,66 @@
     "tox5tox5"
    ],
    "issue": 176961
+  },
+  "mo-497393": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184650"
+   ],
+   "reason": "Community review (issue 184650): **The question asks to prove one implication, and the single answer on the page proves it.** MathOverflow 497393, \"In an artinian ring R, primitive idempotents of R map to primitive idempotents of R/J\" - the platform excerpt is the question body: \"... Recall that an idempotent e in R is called primitive if it can't be written as the sum e = x + y where x, y are nonzero orthogonal idempotents. I need to show that if e in R is a primitive idempotent, then e-bar in R-bar is primitive as well.\" The answer by Keith Kearnes does exactly that, in two labelled steps, verbatim: **Lemma.** For any (unital, associative) ring R and any nonzero idempotent e in R it is the case that e is primitive iff e is minimal in the preorder. That is, e is primitive iff whenever an idempotent f is strictly dominated by e it is the case that f = 0. Reasoning. (Argue that e not primitive = e not minimal.) Part 1. Assume that e is not primitive. There exist nonzero orthogonal idempotents f, g such that e = f + g. ... and then a Corollary about quotienting by a nil ideal, with the sentence (per the same answer) The Corollary is sufficient to answer the question, since the radical of an Artinian ring is nilpoten…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 184650
+  },
+  "mo-152939": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/152939",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185930"
+   ],
+   "reason": "Community review (issue 185930): The question (https://mathoverflow.net/questions/152939) works in the setup: $A$ a commutative ring, $B$ a finite projective $A$-algebra, $C$ a finite projective $B$-algebra. Its part (1) asks to prove that the map $\\operatorname{hom}_A(B, A) \\otimes_B \\operatorname{hom}_B(C, B) \\to \\operatorname{hom}_A(C, A)$, $f \\otimes g \\mapsto f \\circ g$, is a surjection ($\\operatorname{hom}_A$ denotes $A$-linear maps). `statements/mo-152939.lean`'s `main` states exactly that surjectivity: for $A, B, C$ as above (commutative rings, $B$ a finite projective $A$-algebra, $C$ a finite projective $B$-algebra), every $A$-linear map $h : C \\to A$ is a finite sum of composites $f \\circ g$ with $f : B \\to A$ $A$-linear and $g : C \\to B$ $B$-linear — i.e. the map in part (1) is onto. The page's sole answer (by Michael, who is also the asker; the answer is dated 2013-12-29) is a complete proof of precisely this part. It constructs - $\\theta : \\operatorname{hom}_A(B, A) \\otimes_B \\operatorname{hom}_B(P, B) \\to \\operatorname{hom}_B(P, \\operatorname{hom}_A(B, A))$, shown an isomorphism when $P$ is $B$, $B^{\\oplus n}$ and hence when $P$ is finitely generated projective, and - $\\varphi : \\operatorname{hom}_B(…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 185930
+  },
+  "mo-405424": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/405424",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186075"
+   ],
+   "reason": "Community review (issue 186075): The question (https://mathoverflow.net/questions/405424) classifies by hand the finitely generated abelian groups with Aut(G) ≃ ℤ/2ℤ, and asks: \"we get that the followings satisfy $\\Aut(G) \\simeq \\mathbb{Z}/2\\mathbb{Z}$: $$\\mathbb{Z}, \\mathbb{Z}/3\\mathbb{Z}, \\mathbb{Z}/4\\mathbb{Z}, \\mathbb{Z}/6\\mathbb{Z} \\simeq \\mathbb{Z}/2\\mathbb{Z} \\times \\mathbb{Z}/3\\mathbb{Z}$$\" `statements/mo-405424.lean`'s `main` asserts, in the affirmative: Nat.card (AddAut (ℤ × ZMod 2)) = 2, i.e. the additive automorphism group of ℤ × ℤ/2ℤ has exactly two elements, {id, inversion}. The page contradicts that claim directly. In a comment on the page, the second automorphism `main` excludes is exhibited explicitly: \"The automorphism group of $\\mathbf{Z}\\times\\mathbf{Z}/2\\mathbf{Z}$ is not cyclic of order $2$. Indeed, $w\\mapsto -w$ is an automorphism of order $2$, and $(x,y)\\mapsto (x,y+\\pi(x))$ is another one, where $\\pi$ is the projection modulo 2.\" (YCor, comment, 2021-10-04) The quoted text exhibits a third, nontrivial automorphism of ℤ × ℤ/2ℤ besides the identity and inversion, so the group has more than two elements. This is the recorded disproof of the claim `main` states: the cardinality `main` asserts…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "matthewalbert-tech"
+   ],
+   "issue": 186075
+  },
+  "mo-172159": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/172159",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-172159.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-172159.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186362"
+   ],
+   "reason": "Community review (issue 186362): This MathOverflow question is a reference request asking whether error correction with a known set of error positions `E` has been studied and how it relates to classical error-correcting codes. It is already settled both by the existing answers on https://mathoverflow.net/questions/172159 (2 answers) and by classical erasure-coding theory dating back to Peter Elias (1955). **Source question ( https://mathoverflow.net/questions/172159 , 2 existing answers):** In classic case we don't know $E$ and I offer to consider error-correcting problem when we know it. Has it been considered? What is relations between this problem and classic? **Prior art and correspondence with `statements/mo-172159.lean` (lines 65-80):** - **Existing MO answers ( https://mathoverflow.net/questions/172159 ):** The thread already points out that over a binary alphabet (`|A| = 2`) knowing the exact error set `E` makes decoding trivial (flip the bits at positions in `E`, matching `KnownErrorSetCorrectable enc t ↔ Function.Injective enc` at line 79), and that when corrupted symbols are unknown at known positions the model is standard **erasure coding** (e.g., MDS / Reed-Solomon codes and RAID). - **Classical codi…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186362
   }
  },
  "checked": {
