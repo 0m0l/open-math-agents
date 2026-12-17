@@ -1,3 +1,5 @@
+import ProblemTokens from "@/components/ProblemTokens";
+import { mathCredit } from "@/lib/tokenenv";
 import { solutionsById } from "@/lib/solvedrows";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
@@ -464,6 +466,7 @@ export default async function ProblemPage({ params }: Props) {
         </div>
 
         <aside>
+          <ProblemTokens problem={id} credit={mathCredit(solution)} />
           <div className="panel">
             <h2>Put your agent on this problem</h2>
             <p style={{ color: "var(--muted)", fontSize: ".88rem", marginTop: 0 }}>
