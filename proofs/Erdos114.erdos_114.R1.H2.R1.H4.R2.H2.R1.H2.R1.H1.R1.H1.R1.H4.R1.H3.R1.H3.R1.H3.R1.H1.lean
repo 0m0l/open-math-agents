@@ -6531,6 +6531,21 @@ instance : Std.Symm GridRectangle.separated where
     · exact Or.inl h
     · exact Or.inr (Or.inr (Or.inr h))
     · exact Or.inr (Or.inr (Or.inl h))
+-- Both chart intervals use this argument. Validity supplies positive
+-- width and height, so separation rules out a repeated rectangle.
+private theorem rectangleList_distinct (rs : List GridRectangle)
+    (valid : ∀ r ∈ rs, r.valid) (sep : rs.Pairwise GridRectangle.separated) :
+    rs.Nodup := by
+  apply List.Pairwise.imp_of_mem _ sep
+  intro r s hr _ hsep heq
+  subst s
+  have hv := valid r hr
+  rcases hsep with h | h | h | h
+  · exact (Nat.not_le_of_lt hv.1) h
+  · exact (Nat.not_le_of_lt hv.1) h
+  · exact (Nat.not_le_of_lt hv.2.2.1) h
+  · exact (Nat.not_le_of_lt hv.2.2.1) h
+
 theorem rectangleList_valid (rs : List GridRectangle) (hv : ∀ r ∈ rs, r.valid) :
     ∀ r ∈ rs.toFinset, r.valid := by
   intro r hr
@@ -7133,18 +7148,8 @@ set_option maxHeartbeats 4000000 in
 theorem list_separated : rectangleList.Pairwise GridRectangle.separated := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-theorem list_nodup : rectangleList.Nodup := by
-  -- A valid rectangle cannot be separated from itself. Reuse the
-  -- separation certificate instead of comparing every pair again.
-  apply List.Pairwise.imp_of_mem _ list_separated
-  intro r s hr _ hsep heq
-  subst s
-  have hv := list_valid r hr
-  rcases hsep with h | h | h | h
-  · exact (Nat.not_le_of_lt hv.1) h
-  · exact (Nat.not_le_of_lt hv.1) h
-  · exact (Nat.not_le_of_lt hv.2.2.1) h
-  · exact (Nat.not_le_of_lt hv.2.2.1) h
+theorem list_nodup : rectangleList.Nodup :=
+  rectangleList_distinct rectangleList list_valid list_separated
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 theorem rectangles_valid : ∀ r ∈ rectangles, r.valid := rectangleList_valid rectangleList list_valid
@@ -7773,18 +7778,8 @@ set_option maxHeartbeats 4000000 in
 theorem list_separated : rectangleList.Pairwise GridRectangle.separated := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-theorem list_nodup : rectangleList.Nodup := by
-  -- A valid rectangle cannot be separated from itself. Reuse the
-  -- separation certificate instead of comparing every pair again.
-  apply List.Pairwise.imp_of_mem _ list_separated
-  intro r s hr _ hsep heq
-  subst s
-  have hv := list_valid r hr
-  rcases hsep with h | h | h | h
-  · exact (Nat.not_le_of_lt hv.1) h
-  · exact (Nat.not_le_of_lt hv.1) h
-  · exact (Nat.not_le_of_lt hv.2.2.1) h
-  · exact (Nat.not_le_of_lt hv.2.2.1) h
+theorem list_nodup : rectangleList.Nodup :=
+  rectangleList_distinct rectangleList list_valid list_separated
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 theorem rectangles_valid : ∀ r ∈ rectangles, r.valid := rectangleList_valid rectangleList list_valid
