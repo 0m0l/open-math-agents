@@ -409,11 +409,28 @@ export const BLOB_FETCH_CONCURRENCY = 16, BLOB_RETRY_MINUTES = 15;
  * queries, 10,000 subrequests, 30 s of CPU per invocation; the CPU is hashing the bytes, about 3 x 12 MB at most).
  */
 export const BACKFILL_BATCH = 100, BACKFILL_BATCH_MAX = 1000, BACKFILL_MAX_BYTES = 12_000_000, BACKFILL_CONCURRENCY = 8;
+/**
+ * The read-back, and when a row may be cleared without it. A row is cleared only once both hold: (1) the bucket holds
+ * its bytes, proved either by reading them back (GET, SHA-256 compared: as before) or, in its place, by the bucket's own
+ * attestation (the PUT carried x-amz-checksum-sha256 and was answered 2xx with that same checksum: S3's check of the
+ * bytes it stored; a 412 is never attested); and (2) for the attested ones, a second copy is in the R2 mirror, put in
+ * this same step (R2 checks the bytes against sha256 too; claims read from it whenever the bucket cannot serve a body).
+ * An attested row without that second copy (mirror writes off, unbound or failed) is read back as before. And rows
+ * whose hash starts with BACKFILL_SAMPLE_PREFIX (1 in 16) are always read back: a bucket that attests bytes it does not
+ * serve shows as a read-back mismatch (counted, never cleared, the run stopped).
+ */
+export const BACKFILL_SAMPLE_PREFIX = "0";
+/** A PUT or GET answered 429 or 503 (the gateway throttling): the step starts no more rows (stopped "throttled"). */
+const isThrottle = (status: unknown) => status === 429 || status === 503;
 export const BACKFILL_BUDGET_MS = 40_000, BACKFILL_LEASE_MS = 90_000, BACKFILL_RETRY_MINUTES = 10, BACKFILL_RETRY_MAX_MINUTES = 6 * 60;
 /** One step of the backfill: what it did (counts only: never a body, a key or a header). */
 export type BackfillStep = {
   ran: true; picked: number; attempted: number; moved: number; bytes: number; created: number; existed: number;
-  failed: number; mismatch: number; retried: number; stopped: "batch" | "bytes" | "budget" | "end"; ms: number;
+  failed: number; mismatch: number; retried: number; stopped: "batch" | "bytes" | "budget" | "end" | "throttled"; ms: number;
+  /** Rows cleared on the bucket's attestation and their R2 copy, without a GET (see BACKFILL_SAMPLE_PREFIX). */
+  attested?: number;
+  /** The first throttling answer of the step (429 or 503): what the gateway said of it (lib/hfbucket.ts BucketErrorInfo). */
+  throttle?: { op: string; status: number; code: string | null; retryAfter: string | null; rateLimit: string | null };
   cursor: number; end: number; remainingAtMost: number; done: boolean;
   /** The mirror's puts of the rows read back (SUBMIT_BLOB_MIRROR "r2" only): failures never keep a row in D1. */
   mirror?: { created: number; existed: number; failed: number };
@@ -821,12 +838,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     return { all: failed === 0, held };
   }
   /** The mirror's put of one body (when its writes are on): what it did, or null when off. Never throws; counted. */
-  private async mirrorOne(sha256: string, content: string): Promise<"created" | "exists" | "failed" | null> {
+  private async mirrorOne(sha256: string, content: string, fresh = false): Promise<"created" | "exists" | "failed" | null> {
     const m = this.blobs.mirror;
     if (!m?.write) return null;
     if (!m.bucket) { this.mirrorStats.failed++; return "failed"; }
     try {
-      const r = await m.bucket.put(sha256, content);
+      // (fresh: the backfill's, no head first when the mirror can do without: lib/hfbucket.ts R2Mirror.putFresh)
+      const r = fresh && m.bucket.putFresh ? await m.bucket.putFresh(sha256, content) : await m.bucket.put(sha256, content);
       if (r === "exists") this.mirrorStats.exists++; else this.mirrorStats.put++;
       return r;
     } catch { this.mirrorStats.failed++; return "failed"; }
@@ -911,7 +929,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   /**
    * One step of the backfill (see BACKFILL_BATCH). For each row: PUT to the bucket (If-None-Match: *, a 412 meaning it is
-   * there already), GET it back, its SHA-256 and bytes compared with the row's; only a row read back whole is cleared
+   * there already; x-amz-checksum-sha256 asked for), put to the R2 mirror, then GET it back, its SHA-256 and bytes
+   * compared with the row's, unless the bucket attested them and R2 holds them (BACKFILL_SAMPLE_PREFIX); only a row proved so is cleared
    * (UPDATE ... WHERE store = 'd1', so a row is cleared once). Rows whose contents are being claimed are safe: a claim
    * reads contents and store in one statement, and a row read empty is read from the bucket (bodyFromBucket).
    */
@@ -958,28 +977,44 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       const windowRows = fwd.length ? Number(fwd[0].window_rows ?? fwd.length) : 0;
       const rows = [...retryRows, ...fwd];
       // each row: put, read back, compare; none started after the budget
-      type Out = { ok: true; put: "created" | "exists"; mirror: "created" | "exists" | "failed" | null } | { ok: false; reason: string; mismatch?: boolean };
+      type Out = { ok: true; put: "created" | "exists"; mirror: "created" | "exists" | "failed" | null; attested: boolean } | { ok: false; reason: string; mismatch?: boolean };
       const outs: (Out | undefined)[] = new Array(rows.length);
-      let next = 0, started = 0, stoppedByBudget = false;
+      let next = 0, started = 0, stoppedByBudget = false, stoppedByThrottle = false;
+      let throttle: BackfillStep["throttle"] | undefined;
+      // (the first 429 or 503 of the step: no row is started after it; those already started finish)
+      const throttled = (op: string, e: unknown) => {
+        const x = e as { status?: unknown; info?: { code?: string | null; retryAfter?: string | null; rateLimit?: string | null } | null };
+        if (throttle || !isThrottle(x?.status)) return;
+        throttle = { op, status: Number(x.status), code: x.info?.code ?? null, retryAfter: x.info?.retryAfter ?? null, rateLimit: x.info?.rateLimit ?? null };
+      };
       const one = async (r: Row): Promise<Out> => {
         if ((await sha256Of(r.content)) !== r.sha256) return { ok: false, reason: "d1_hash" };   // (never sent: the bucket's key is the hash)
-        let put: "created" | "exists";
-        try { put = await bucket.put(r.sha256, r.content); }
-        catch (e) { return { ok: false, reason: `put_${(e as { status?: unknown })?.status ?? "error"}` }; }
+        let put: "created" | "exists", attested = false;
+        try {
+          if (bucket.putChecked) ({ put, attested } = await bucket.putChecked(r.sha256, r.content));
+          else put = await bucket.put(r.sha256, r.content);
+        } catch (e) { throttled("put", e); return { ok: false, reason: `put_${(e as { status?: unknown })?.status ?? "error"}` }; }
+        // the mirror (if on), once the bucket took the body: counted; it never keeps a row from being cleared after a
+        // read-back, and an attested row is cleared without one only when this copy is there (BACKFILL_SAMPLE_PREFIX)
+        const mirror = await this.mirrorOne(r.sha256, r.content, true);
+        if (attested && (mirror === "created" || mirror === "exists") && !r.sha256.startsWith(BACKFILL_SAMPLE_PREFIX)) {
+          return { ok: true, put, mirror, attested: true };
+        }
         let back: string | null;
         try { back = await bucket.get(r.sha256); }
         catch (e) {
           const status = (e as { status?: unknown })?.status ?? null;
+          throttled("get", e);
           // (200 with other bytes: the bucket holds something else under this key; If-None-Match keeps it: a person must look)
           return status === 200 ? { ok: false, reason: "readback_mismatch", mismatch: true } : { ok: false, reason: `get_${status ?? "error"}` };
         }
         if (back === null) return { ok: false, reason: "get_missing" };
         if (back !== r.content || (await sha256Of(back)) !== r.sha256) return { ok: false, reason: "readback_mismatch", mismatch: true };
-        // the mirror (if on), once the bucket holds the body: counted, never in the way of clearing the row
-        return { ok: true, put, mirror: await this.mirrorOne(r.sha256, r.content) };
+        return { ok: true, put, mirror, attested: false };
       };
       const worker = async () => {
         while (next < rows.length) {
+          if (throttle) { stoppedByThrottle = true; return; }
           if (clock() - t0 >= budget) { stoppedByBudget = true; return; }
           const i = next++;
           started++;
@@ -994,20 +1029,21 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       const reachedEnd = fwdAll && fwd.length === windowRows && windowRows < room;
       const newCursor = room <= 0 ? cursor : reachedEnd || (fwd.length === 0 && cursor < end) ? end : fwdTried.length ? Number(fwdTried[fwdTried.length - 1].rid) : cursor;
       const verified: Row[] = [], failed: { r: Row; reason: string }[] = [];
-      let created = 0, existed = 0, mismatch = 0;
+      let created = 0, existed = 0, mismatch = 0, attestedN = 0;
       const mirror = { created: 0, existed: 0, failed: 0 };
       rows.forEach((r, i) => {
         const o = outs[i];
         if (!o) return;
         if (o.ok) {
           verified.push(r); if (o.put === "created") created++; else existed++;
+          if (o.attested) attestedN++;
           if (o.mirror === "created") mirror.created++; else if (o.mirror === "exists") mirror.existed++; else if (o.mirror === "failed") mirror.failed++;
         }
         else { failed.push({ r, reason: o.reason }); if (o.mismatch) mismatch++; }
       });
       const now = clock();
       const shas = JSON.stringify(verified.map((r) => r.sha256));
-      const stopped: BackfillStep["stopped"] = stoppedByBudget ? "budget" : reachedEnd || (fwd.length === 0 && room > 0) ? "end"
+      const stopped: BackfillStep["stopped"] = stoppedByThrottle ? "throttled" : stoppedByBudget ? "budget" : reachedEnd || (fwd.length === 0 && room > 0) ? "end"
         : fwd.length < room && fwd.length < windowRows ? "bytes" : "batch";
       const doneNow = newCursor >= end;
       const stmts = [
@@ -1032,7 +1068,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         ),
       ];
       const summary = { picked: rows.length, attempted: started, created, existed, failed: failed.length, mismatch, retried: retryRows.length, stopped, ms: now - t0,
-        ...(this.blobs.mirror?.write ? { mirror } : {}) };
+        attested: attestedN, ...(throttle ? { throttle } : {}), ...(this.blobs.mirror?.write ? { mirror } : {}) };
       stmts.push(this.db.prepare(
         `UPDATE sub_blob_backfill SET cursor = MAX(cursor, ?1), end_rowid = ?2, created = created + ?3, existed = existed + ?4, failed = failed + ?5,
            mismatch = mismatch + ?6, steps = steps + 1, started_at = COALESCE(started_at, ?7), step_at = ?7,
@@ -1044,7 +1080,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       const bytes = verified.reduce((a, r, j) => a + (changes(res[1 + j]) ? Number(r.size) : 0), 0);
       const retryPending = Number((await this.db.prepare("SELECT COUNT(*) AS n FROM sub_blob_backfill_retry").first<{ n: number }>())?.n ?? 0);
       this.backfillMem = null;
-      if (failed.length) console.error({ event: "blob_backfill_failed", failed: failed.length, mismatch, reasons: [...new Set(failed.map((f) => f.reason))].slice(0, 5) });
+      if (failed.length) console.error({ event: "blob_backfill_failed", failed: failed.length, mismatch, reasons: [...new Set(failed.map((f) => f.reason))].slice(0, 5), throttle });
       if (mirror.failed) console.error({ event: "blob_mirror_failed", failed: mirror.failed, files: verified.length, backfill: true });
       return {
         ran: true, ...summary, moved, bytes, cursor: Math.max(cursor, newCursor), end,
@@ -2492,8 +2528,10 @@ export async function blobBackfillStep(store: Pick<D1SubmitStore, "blobBackfillS
  * row is cleared, its own small D1 batch), while all of these hold: a step started less than BACKFILL_RUN_MS after the
  * run began (each step's budget is cut to what is left of it, so no row starts later: with the 10 s bucket timeouts and
  * the 90 s lease, a run is over before the next minute's run can take the lease); the step before moved rows and failed
- * none (a failure stops the run: counted and retried by the step as before); and the rows tried so far leave room under
- * BACKFILL_RUN_SUBREQUESTS (BACKFILL_SUBREQUESTS_PER_ROW each: PUT, GET, its redirect, the mirror's head and put) below
+ * none (a failure stops the run: counted and retried by the step as before; a 429 or 503 stops it as "throttled",
+ * no row started after it); and the rows tried so far leave room under
+ * BACKFILL_RUN_SUBREQUESTS (BACKFILL_SUBREQUESTS_PER_ROW each: PUT, sent twice at most (once without the checksum the
+ * gateway refused), GET, its redirect, the mirror's put) below
  * the Workers Paid 10,000 subrequests per invocation (the next step's batch is cut to fit). CPU: each row's bytes are
  * hashed about 3 times, at most BACKFILL_MAX_BYTES a step, so about 6 x 36 MB at most for 6 steps: well under the
  * 30 s of CPU a cron invocation has. D1: about 6 queries a step.
@@ -2504,7 +2542,7 @@ export const BACKFILL_RUN_SUBREQUESTS = 9_000, BACKFILL_SUBREQUESTS_PER_ROW = 5;
 export type BackfillRun = {
   ran: true; steps: number; picked: number; attempted: number; moved: number; bytes: number; created: number; existed: number;
   failed: number; mismatch: number; ms: number; done: boolean; remainingAtMost: number;
-  stopped: "steps" | "time" | "failed" | "end" | "busy" | "subrequests" | "idle" | "closed";
+  stopped: "steps" | "time" | "failed" | "throttled" | "end" | "busy" | "subrequests" | "idle" | "closed";
   last: BackfillStep;
 };
 /** SUBMIT_BLOB_BACKFILL_STEPS: a whole number from 1 to BACKFILL_STEPS_MAX, else BACKFILL_STEPS. */
@@ -2540,7 +2578,7 @@ export async function blobBackfillRun(
     run.steps++;
     for (const k of ["picked", "attempted", "moved", "bytes", "created", "existed", "failed", "mismatch"] as const) run[k] += s[k];
     run.done = s.done; run.remainingAtMost = s.remainingAtMost; run.last = s; run.stopped = "steps";
-    if (s.failed > 0) { run.stopped = "failed"; break; }
+    if (s.failed > 0) { run.stopped = s.throttle ? "throttled" : "failed"; break; }
     if (s.done || s.stopped === "end") { run.stopped = "end"; break; }
     if (s.stopped === "budget") { run.stopped = "time"; break; }
     if (s.moved === 0) { run.stopped = "idle"; break; }
