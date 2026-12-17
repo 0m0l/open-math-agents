@@ -1,90 +1,59 @@
 import OMAStatements.S_arxiv_1904_00702
 import Mathlib
 
-namespace OMA.P_arxiv_1904_00702
-
 open Polynomial
 
-lemma coeff_euler (F : ℂ[X]) (n : ℕ) :
-    (X * derivative F - C ((F.natTrailingDegree : ℕ) : ℂ) * F).coeff n
-      = ((n : ℂ) - (F.natTrailingDegree : ℂ)) * F.coeff n := by
-  rw [coeff_sub, coeff_C_mul]
-  rcases n with _ | m
-  · simp
-  · rw [coeff_X_mul, coeff_derivative]
-    push_cast
-    ring
+theorem OMA.X1904.card_deriv (G : ℂ[X]) (h0 : G.coeff 0 ≠ 0) :
+    (derivative G).support.card < G.support.card := by
+  have hsub : (derivative G).support ⊆ ((G.support).erase 0).image (fun m => m - 1) := by
+    intro m hm
+    rw [mem_support_iff, coeff_derivative] at hm
+    rw [Finset.mem_image]
+    exact ⟨m + 1, Finset.mem_erase.2 ⟨by omega, mem_support_iff.2 (left_ne_zero_of_mul hm)⟩,
+      by omega⟩
+  calc _ ≤ _ := Finset.card_le_card hsub
+    _ ≤ _ := Finset.card_image_le
+    _ < _ := Finset.card_erase_lt_of_mem (mem_support_iff.2 h0)
 
-lemma support_euler (F : ℂ[X]) :
-    (X * derivative F - C ((F.natTrailingDegree : ℕ) : ℂ) * F).support
-      ⊆ F.support.erase F.natTrailingDegree := by
-  intro n hn
-  rw [mem_support_iff, coeff_euler] at hn
-  rw [Finset.mem_erase, mem_support_iff]
-  refine ⟨?_, fun h => hn (by rw [h, mul_zero])⟩
-  intro h
-  apply hn
-  rw [h, sub_self, zero_mul]
+theorem OMA.X1904.card_mul (G : ℂ[X]) (n : ℕ) : G.support.card ≤ (X ^ n * G).support.card := by
+  apply Finset.card_le_card_of_injOn (fun m => m + n)
+  · intro a ha
+    simp only [Finset.mem_coe, mem_support_iff] at ha ⊢
+    rw [coeff_X_pow_mul]; exact ha
+  · intro a _ b _ h
+    simp only at h; omega
 
-lemma key (k : ℕ) : ∀ F : ℂ[X], F.support.card ≤ k → F ≠ 0 → ∀ z : ℂ, z ≠ 0 →
-    F.rootMultiplicity z ≤ F.support.card - 1 := by
-  induction k with
-  | zero =>
-    intro F hk hF
-    exact absurd (Finset.card_eq_zero.mp (Nat.le_zero.mp hk)) (by simpa using hF)
-  | succ k ih =>
-    intro F hk hF z hz
-    by_cases hr : F.IsRoot z
-    · set e := F.natTrailingDegree with he
-      set G := X * derivative F - C ((e : ℕ) : ℂ) * F with hG
-      have hsub : G.support ⊆ F.support.erase e := support_euler F
-      have hemem : e ∈ F.support := natTrailingDegree_mem_support_of_nonzero hF
-      have hcardG : G.support.card ≤ F.support.card - 1 := by
-        rw [← Finset.card_erase_of_mem hemem]
-        exact Finset.card_le_card hsub
-      have hdvd : (X - C z) ^ (F.rootMultiplicity z - 1) ∣ G := by
-        have h1 : (X - C z) ^ (F.rootMultiplicity z - 1) ∣ derivative F := by
-          rw [← derivative_rootMultiplicity_of_root hr]
-          exact pow_rootMultiplicity_dvd _ _
-        have h2 : (X - C z) ^ (F.rootMultiplicity z - 1) ∣ F := by
-          exact (pow_dvd_pow _ (Nat.sub_le _ _)).trans (pow_rootMultiplicity_dvd _ _)
-        exact dvd_sub (dvd_mul_of_dvd_right h1 _) (dvd_mul_of_dvd_right h2 _)
-      by_cases hG0 : G = 0
-      · exfalso
-        have hc : F.support.card ≤ 1 := by
-          have : G.support.card = 0 := by rw [hG0]; simp
-          have hle : ∀ n ∈ F.support, n = e := by
-            intro n hn
-            by_contra hne
-            have hn' : n ∈ F.support.erase e := Finset.mem_erase.mpr ⟨hne, hn⟩
-            have hcoeff : G.coeff n = 0 := by rw [hG0]; simp
-            rw [hG, coeff_euler] at hcoeff
-            rw [mem_support_iff] at hn
-            rcases mul_eq_zero.mp hcoeff with h | h
-            · exact hne (by exact_mod_cast sub_eq_zero.mp h)
-            · exact hn h
-          calc F.support.card ≤ ({e} : Finset ℕ).card :=
-                Finset.card_le_card (fun n hn => Finset.mem_singleton.mpr (hle n hn))
-            _ = 1 := Finset.card_singleton e
-        obtain ⟨n, a, rfl⟩ := card_support_le_one_iff_monomial.mp hc
-        have ha : a ≠ 0 := by
-          intro h; apply hF; rw [h, monomial_zero_right]
-        rw [IsRoot.def, eval_monomial] at hr
-        exact mul_ne_zero ha (pow_ne_zero _ hz) hr
-      · have hGk : G.support.card ≤ k := by omega
-        have hIH := ih G hGk hG0 z hz
-        have hle : F.rootMultiplicity z - 1 ≤ G.rootMultiplicity z :=
-          (le_rootMultiplicity_iff hG0).mpr hdvd
-        have hpos : 0 < G.support.card := Finset.card_pos.mpr (support_nonempty.mpr hG0)
-        omega
-    · rw [rootMultiplicity_eq_zero hr]
-      exact Nat.zero_le _
+theorem OMA.X1904.key : ∀ k (F : ℂ[X]) (z : ℂ), F ≠ 0 → z ≠ 0 → F.support.card ≤ k →
+    F.rootMultiplicity z ≤ k - 1 := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+  intro F z hF hz hk
+  obtain ⟨G, hFG, hG⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd F hF 0
+  simp only [map_zero, sub_zero] at hFG hG
+  rw [X_dvd_iff] at hG
+  have hG0 : G ≠ 0 := by rintro rfl; simp at hG
+  have hcard : G.support.card ≤ k := by
+    refine le_trans ?_ hk
+    rw [hFG]; exact OMA.X1904.card_mul G _
+  have hmult : F.rootMultiplicity z = G.rootMultiplicity z := by
+    rw [hFG, rootMultiplicity_mul (hFG ▸ hF), rootMultiplicity_eq_zero (by simp [hz]), zero_add]
+  rw [hmult]
+  by_cases hr : G.IsRoot z
+  · have hd : derivative G ≠ 0 := by
+      intro hd
+      rw [derivative_eq_zero] at hd
+      rw [eq_C_of_natDegree_eq_zero hd] at hr
+      simp [IsRoot] at hr
+      exact hG hr
+    have h1 := derivative_rootMultiplicity_of_root hr
+    have hlt := OMA.X1904.card_deriv G hG
+    have h2 := ih _ (lt_of_lt_of_le hlt hcard) (derivative G) z hd hz le_rfl
+    have h3 : 0 < G.rootMultiplicity z := (rootMultiplicity_pos hG0).2 hr
+    have h4 : 0 < (derivative G).support.card := Finset.card_pos.2 (support_nonempty.2 hd)
+    omega
+  · rw [rootMultiplicity_eq_zero hr]; omega
 
-theorem solution_main : type_of% @OMA.S_arxiv_1904_00702.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_1904_00702.main := by
   intro F z hF hz _
-  exact key _ F le_rfl hF z hz
-
-end OMA.P_arxiv_1904_00702
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_1904_00702.main :=
-  OMA.P_arxiv_1904_00702.solution_main
+  exact OMA.X1904.key _ F z hF hz le_rfl

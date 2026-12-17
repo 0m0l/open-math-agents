@@ -1,22 +1,11 @@
 import OMAStatements.S_mo_369074
 import Mathlib
-open Set
 theorem OMA.solution : type_of% @OMA.S_mo_369074.main := by
-  intro X _ _ _
-  constructor
-  · intro h F hF
-    refine ⟨ConnectedComponents F, inferInstance, inferInstance, ⟨_, ConnectedComponents.continuous_coe⟩, ConnectedComponents.surjective_coe, ?_⟩
-    intro d
-    obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe d
-    have e : ((fun y : F => (y : ConnectedComponents F)) ⁻¹' {↑x}) = connectedComponent x := Set.ext fun _ => ConnectedComponents.coe_eq_coe'
-    change IsPathConnected (Subtype.val '' ((fun y : F => (y : ConnectedComponents F)) ⁻¹' {↑x}))
-    rw [e]
-    exact h _ (hF.isClosedEmbedding_subtypeVal.isClosedMap _ isClosed_connectedComponent) (isConnected_connectedComponent.image _ continuous_subtype_val.continuousOn)
-  · intro h s hs hc
-    obtain ⟨D, t, td, f, hf, hpc⟩ := h s hs
-    haveI : ConnectedSpace s := isConnected_iff_connectedSpace.mp hc
-    obtain ⟨x⟩ := (inferInstance : Nonempty s)
-    have he : ∀ y, f y = f x := fun y => IsPreconnected.subsingleton (isPreconnected_range f.continuous) ⟨y,rfl⟩ ⟨x,rfl⟩
-    have hu : f ⁻¹' {f x} = univ := by ext y; simp [he y]
-    have hp := hpc (f x)
-    simpa [hu] using hp
+  refine fun X _ _ _ => ⟨fun h F hF => ⟨ConnectedComponents F, _, inferInstance, ⟨_, ConnectedComponents.continuous_coe⟩, ConnectedComponents.surjective_coe, ConnectedComponents.surjective_coe.forall.2 fun x => ?_⟩, fun h s hs hc => ?_⟩
+  · convert h _ (hF.isClosedEmbedding_subtypeVal.isClosedMap _ isClosed_connectedComponent) (isConnected_connectedComponent.image _ continuous_subtype_val.continuousOn) using 2
+    exact Set.ext fun _ => ConnectedComponents.coe_eq_coe'
+  obtain ⟨D, t, td, f, hf, hpc⟩ := h s hs
+  have := isConnected_iff_connectedSpace.1 hc
+  have x : s := ⟨_, hc.nonempty.some_mem⟩
+  have he y : f y = f x := (isPreconnected_range f.continuous).subsingleton ⟨y, rfl⟩ ⟨x, rfl⟩
+  simpa [Set.preimage, he] using hpc (f x)
