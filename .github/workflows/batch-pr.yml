@@ -561,6 +561,23 @@ jobs:
           (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES"; exit 1; }
           if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi
           echo "the site lane $LANE (split)"
+      # The checking server, before main's clone below: the split's claim has no Lean (tools/site_batch.sh forces
+      # SITE_NO_LOCAL_LEAN=1 and SITE_REMOTE_ACCEPT=land for SITE_SPLIT=claim), so without SITE_REMOTE_WAVES=1, LEANFAST_URL
+      # and the secrets LEANFAST_KEY_ID and LEANFAST_SECRET it exits 9 before anything is claimed. Stop here, in seconds, with
+      # the reason, instead of after the clone (17 Dec: both lanes of loop 50011800444 cloned main 15 min under GitHub's
+      # refusals, then exit 9 at 13:45:01Z). The same test as tools/site_batch.sh's REMOTE (SITE_SECOND_TRY is not passed
+      # to the claim: its default, 1).
+      - name: The checking server (the split has no Lean)
+        env:
+          WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          URL: ${{ vars.LEANFAST_URL || '' }}
+          KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
+        run: |
+          if [[ $WAVES != 1 || -z $URL || -z $KEYS ]]; then
+            echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
+            exit 9
+          fi
+          echo "the checking server is set up (SITE_REMOTE_WAVES=1, LEANFAST_URL and keys set)"
       # (.github: the lanes' switch, .github/publisher-lanes, read from here when main's blob is the same (tools/batch_lib.sh
       # publisher_lanes_on): the clone below is blob-less and leaves .github out, so reading it there fetched it from GitHub)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
