@@ -35,19 +35,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a133212.main := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have : ∀ n, (b n : ℤ) = T c n := fun n => by
     unfold b T c
-    have hs : (range (n + 1)).filter (4 ∣ ·) = (range (n / 4 + 1)).image (4 * ·) := by
-      ext j
-      simp only [mem_filter, mem_range, mem_image]
-      constructor
-      · rintro ⟨hj, k, rfl⟩
-        exact ⟨k, by omega, rfl⟩
-      · rintro ⟨k, hk, rfl⟩
-        exact ⟨by omega, dvd_mul_right 4 k⟩
-    rw [show ∑ j ∈ range (n + 1), (n.choose j : ℤ) * (if 4 ∣ j then 1 else 0)
-      = ∑ j ∈ (range (n + 1)).filter (4 ∣ ·), (n.choose j : ℤ) by
-        rw [sum_filter]; exact sum_congr rfl fun j _ => by split_ifs <;> simp,
-      hs, sum_image (fun x _ y _ h => by omega)]
-    push_cast
-    rfl
+    simp only [Nat.cast_sum, mul_ite, mul_one, mul_zero, ← sum_filter]
+    refine sum_nbij (4 * ·) ?_ (by intro u _ v _ h; change 4 * u = 4 * v at h; omega) ?_ (fun _ _ => rfl)
+    · intro j hj
+      simp only [mem_range, mem_filter] at hj ⊢
+      exact ⟨by omega, dvd_mul_right _ _⟩
+    · rintro j hj
+      obtain ⟨hj, k, rfl⟩ := mem_filter.mp hj
+      exact ⟨k, mem_range.mpr (by have := mem_range.mp hj; omega), rfl⟩
   rw [this]
   exact (K m).1
