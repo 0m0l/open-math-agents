@@ -852,12 +852,47 @@ fetch_slot_batch() (
   [[ $actual == "$(printf '%s commit\n' "${pins[@]}")" ]]
 )
 
+# 17 Dec: half the leads fetched main from GitHub (23-105 s, one 90 s failure) because pushes had moved main past the
+# leader's slot. The live-confirmed main is usually already in the runner base or in a newer worker slot: copy that
+# exact commit from there (fetch_slot_batch, OMA_LOCAL_MAIN_TIMEOUT default 20 s, 5-30), else GitHub as before.
+# OMA_LOCAL_MAIN_COPY=0 turns it off. Ticks: gmmainlocal (copied) | gmmainlocalfail (found, copy failed).
+local_main_limit() {
+  local t=${OMA_LOCAL_MAIN_TIMEOUT:-20}
+  if [[ $t =~ ^-[0-9]+$ ]]; then t=5
+  elif [[ $t =~ ^[0-9]+$ ]]; then
+    while [[ $t == 0?* ]]; do t=${t#0}; done
+    if (( ${#t} > 2 )); then t=30; else t=$((10#$t)); fi
+  else t=20; fi
+  (( t < 5 )) && t=5; (( t > 30 )) && t=30
+  echo "$t"
+}
+copy_local_main() {
+  local sha=$1 cand src="" mine
+  [[ ${OMA_LOCAL_MAIN_COPY:-1} == 1 && $sha =~ ^[0-9a-f]{40}$ && -n ${GITHUB_WORKSPACE:-} ]] || return 1
+  mine=$(cd "$MYREPO" 2>/dev/null && pwd -P) || return 1
+  for cand in "$GITHUB_WORKSPACE/base/.git" "$GITHUB_WORKSPACE"/base_*/.git; do
+    [[ -d $cand/objects && ! -e $cand/objects/info/alternates && $cand != *$'\n'* && $cand != *$'\t'* ]] || continue
+    [[ $(cd "$cand" && pwd -P) != "$mine" ]] || continue
+    git --git-dir="$cand" --no-lazy-fetch cat-file -e "$sha^{commit}" 2>/dev/null || continue
+    src=$(cd "$cand" && pwd -P); break
+  done
+  [[ -n $src ]] || return 1
+  if SLOT_BATCH_LIMIT=$(local_main_limit) fetch_slot_batch "main"$'\t'"$sha"$'\t'"$src" 2>/dev/null &&
+     $G --no-lazy-fetch cat-file -e "$sha^{commit}" 2>/dev/null; then
+    gm_tick gmmainlocal; return 0
+  fi
+  rm -f gm-slot-batch.rc; gm_tick gmmainlocalfail; return 1
+}
 fetch_group() {
   local verified_main=${1:-} source_ref batch=0 checked=0 objects oid kind
   local -A present=()
   local -a wants=() ready=() remote=()
   if [[ -z $verified_main ]] || ! $G --no-lazy-fetch cat-file -e "$verified_main^{commit}" 2>/dev/null; then
-    wants+=("+refs/heads/main:refs/oma/main")
+    if [[ -n $verified_main ]] && copy_local_main "$verified_main"; then
+      transfer_note+=" main=local"
+    else
+      wants+=("+refs/heads/main:refs/oma/main")
+    fi
   fi
   if [[ -n $verified_main ]] && group_builder_enabled 4; then
     batch=1
@@ -1133,7 +1168,7 @@ request_can_wait() {  # $1: request name, "<epoch ns>.<pr>.<pid>[.handoff]"
   local born=${1#.} now
   born=${born:0:10}; now=$(date +%s)
   [[ $born =~ ^[1-9][0-9]{9}$ && ${gap:-} =~ ^[0-9]+$ && ! -e "$Q/req/.rq.$1" ]] &&
-    (( now - born + 90 + 10#$gap + $(slot_batch_limit) + 5 + FETCH_TIMEOUT + PUSH_TIMEOUT + 30 + 120 < 1200 ))
+    (( now - born + 90 + 10#$gap + $(slot_batch_limit) + 5 + FETCH_TIMEOUT + PUSH_TIMEOUT + 30 + 120 + $(local_main_limit) < 1200 ))
 }
 # Writer spacing: can request $1 wait for the next paced turn? Timed from its worker's whole verdict (.t0, its
 # OMA_VERDICT_T0), with the gap still to run on the shared clock (and a reserved next turn, as retry_shared_group).
@@ -1148,7 +1183,7 @@ alone_can_wait() {
   fi
   # the verdict's age, the gap, one more full attempt by the next leader (slot copy, fetch, push, check), 120 s spare,
   # inside 1200
-  (( now - t0 + gap + $(slot_batch_limit) + 5 + FETCH_TIMEOUT + PUSH_TIMEOUT + 30 + 120 < 1200 ))
+  (( now - t0 + gap + $(slot_batch_limit) + 5 + FETCH_TIMEOUT + PUSH_TIMEOUT + 30 + 120 + $(local_main_limit) < 1200 ))
 }
 # True while a request handed back alone may still need the main lock: its result is unread, or its worker (alive,
 # the pid in its name) marked that it went to merge_alone.
