@@ -43,11 +43,15 @@ build_open_paths() {
   # 17 Dec: that listing, in every job's every pass (6 shards, the site's lanes and claims), was the largest steady git
   # read on GitHub (~600k refs, 20+ MB each). Now one job lists and shares the heads of its list for ~10 minutes
   # (_open_heads_take, BATCH_HEADS_SHARE): the others read them from a tag, and fetch by name only the heads of the
-  # batches new or updated since; listed here as before when no young shared heads can be read.
+  # batches new or updated since; listed here as before when no young shared heads can be read. (Off unless
+  # BATCH_HEADS_SHARE=1. The batches whose heads came from the tag: $2.tagged, checked again before they turn a file
+  # away, open_blocker_first.)
   : > "$out.heads" || return 1
+  rm -f "$out.tagged" "$out.recheck" "$out.recheck.ls" "$out.heads.all.tagged"   # (this map's: none yet)
   local listed=0 shared=0 t_ls=0
   if _open_heads_take "$queue" "$out.heads.all"; then
     listed=1; shared=1
+    mv -f "$out.heads.all.tagged" "$out.tagged" || return 1
   else
     for t in 1 2; do
       t_ls=$(date +%s)
@@ -191,7 +195,8 @@ build_open_paths() {
   return 0
 }
 
-# The open batches' heads, shared (BATCH_HEADS_SHARE, default on; 0: every map lists them itself, as before). A job that
+# The open batches' heads, shared (BATCH_HEADS_SHARE=1; off by default, and any other value: every map lists them
+# itself, as before; batch-pr.yml's repository variable turns it on). A job that
 # listed refs/pull/*/head (build_open_paths) publishes the heads of its list's batches, unless a shared listing under
 # BATCH_HEADS_SHARE_SECONDS / 2 old was seen:
 #   refs/tags/oma-open-batches/heads/<at>   files "heads" ("<sha>\trefs/pull/<n>/head" lines, as ls-remote --refs gives
@@ -205,15 +210,19 @@ build_open_paths() {
 # check that fails, a tag that fails its checks or none young enough: 1 (listed here, as before). A head shared that
 # moved since is at most BATCH_HEADS_SHARE_SECONDS old in the map, which is a filing-order snapshot anyway (each pass's
 # map stands for the whole pass); nothing lands on it: a landing fetches and checks the pull request's own head again
-# (tools/batch_pr.sh, the head before every attempt; tools/git_merge.sh verify_current_head). The old tags go with the
-# lists' (_sob_prune).
-_open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines); OPEN_HEADS_NEWEST: the newest shared
-  # heads' time seen (0: none; empty: not read, or sharing off)
+# (tools/batch_pr.sh, the head before every attempt; tools/git_merge.sh verify_current_head). Nor is a file turned away
+# on it: a batch whose head came from the tag ($2.tagged) is checked again before it holds a later batch's file back
+# (open_blocker_first: a head force-pushed without that file since would otherwise turn the file away from both). The
+# old tags go with the lists' (_sob_prune).
+_open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), and $2.tagged ("<n>\t<sha>": those taken
+  # from the tag, not read again by name); OPEN_HEADS_NEWEST: the newest shared heads' time seen (0: none; empty: not
+  # read, or sharing off)
   local queue=$1 out=$2 refs now secs at r="refs/oma/open-heads-$$" meta n m k rc max i sat
   local -A have=() again=() seen=()
   local reread=() specs=()
   OPEN_HEADS_NEWEST=""
-  [[ ${BATCH_HEADS_SHARE:-1} != 0 ]] || return 1
+  rm -f "$out.tagged"
+  [[ ${BATCH_HEADS_SHARE:-0} == 1 ]] || return 1
   now=$(date +%s); secs=$(_sob_n "${BATCH_HEADS_SHARE_SECONDS:-}" 600 60 3600)
   sat=${SOB_REFS_AT:-0}
   if [[ $sat =~ ^[0-9]{1,12}$ ]] && (( sat > 0 && now - sat <= 300 && sat <= now + 5 )); then
@@ -268,8 +277,11 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines); 
       { echo "open batches map: the heads fetched again could not be read: listed here" >&2; rm -f "$out.shared" "$out.again"; return 1; }
   fi
   # the shared heads, those read again in their place
-  { awk -F'\t' 'FILENAME == ARGV[1] { again[$2] = 1; next } !($2 in again)' "$out.again" "$out.shared" && cat "$out.again"; } > "$out" ||
-    { rm -f "$out.shared" "$out.again"; return 1; }
+  { awk -F'\t' 'FILENAME == ARGV[1] { again[$2] = 1; next } !($2 in again)' "$out.again" "$out.shared" && cat "$out.again"; } > "$out" &&
+    awk -F'\t' 'FILENAME == ARGV[1] { again[$2] = 1; next }
+      !($2 in again) { k = $2; sub(/^refs\/pull\//, "", k); sub(/\/head$/, "", k); print k "\t" $1 }' \
+      "$out.again" "$out.shared" > "$out.tagged" ||
+    { rm -f "$out.shared" "$out.again" "$out.tagged"; return 1; }
   rm -f "$out.shared" "$out.again"
   echo "open batches map: the heads shared at $(date -u -d "@$at" +%H:%M:%S) (heads/$at, $(( now - at )) s old), ${#reread[@]} read again by name (new or updated since)" >&2
 }
@@ -277,7 +289,7 @@ _open_heads_publish() {  # $1 the heads just listed for the queue ("<sha>\t<ref>
   # $3 the queue: shared as refs/tags/oma-open-batches/heads/<$2>, unless the newest shared heads seen
   # (OPEN_HEADS_NEWEST) are under half of BATCH_HEADS_SHARE_SECONDS older, or were not read. Best effort: always 0
   local n b m tr c at=$2 secs nh no k
-  [[ ${BATCH_HEADS_SHARE:-1} != 0 && ${OPEN_HEADS_NEWEST:-} =~ ^[0-9]+$ && $at =~ ^[1-9][0-9]{8,10}$ ]] || return 0
+  [[ ${BATCH_HEADS_SHARE:-0} == 1 && ${OPEN_HEADS_NEWEST:-} =~ ^[0-9]+$ && $at =~ ^[1-9][0-9]{8,10}$ ]] || return 0
   secs=$(_sob_n "${BATCH_HEADS_SHARE_SECONDS:-}" 600 60 3600)
   (( at - OPEN_HEADS_NEWEST >= secs / 2 )) || return 0
   [[ -s $1 ]] || return 0
@@ -296,6 +308,72 @@ _open_heads_publish() {  # $1 the heads just listed for the queue ("<sha>\t<ref>
   if _sob_push "$c:refs/tags/oma-open-batches/heads/$at"; then echo "open batches map: the heads of $n batches shared (heads/$at)" >&2
   else echo "open batches map: the heads could not be shared: $SOB_ERR" >&2; fi
   return 0
+}
+
+# open_blocker_first <map> <path> <n>...: of the batches <n> (the map's earlier open batches with <path>, in its order),
+# the first that has <path> still. The map may hold a batch's files as of a head taken from the shared heads
+# (_open_heads_take: <map>.tagged, up to BATCH_HEADS_SHARE_SECONDS old and not read again unless known as updated): a
+# batch force-pushed since without the file would still turn that file away from a later batch, which then closes,
+# and neither lands it. So before such a batch holds a file back its head is fetched again by name (one ref,
+# refs/pull/<n>/head, not a listing) and its files read: at most BATCH_HEADS_RECHECK_MAX (4) fetches a map (a pass),
+# each batch's result kept in <map>.recheck for the pass's other batches; past that, one listing of every head for the
+# map (<map>.recheck.ls): a head unchanged since the tag stands, a moved one is read from this checkout if it holds it.
+# A batch whose head came from a listing or a fetch by name in this map is taken as the map says, as before (no
+# <map>.tagged: sharing off, every head listed). Prints the batch that has it (0), nothing (1: none has it now), or the
+# batch that could not be read again (2: the caller tries the file again later, never turns it away nor closes on it).
+open_blocker_first() {
+  local map=$1 p=$2 n st unknown=""
+  shift 2
+  for n in "$@"; do
+    [[ $n =~ ^[1-9][0-9]*$ ]] || continue
+    _open_blocker_has "$map" "$n" "$p"; st=$?
+    if (( st == 0 )); then printf '%s\n' "$n"; return 0; fi
+    (( st == 2 )) && [[ -z $unknown ]] && unknown=$n
+  done
+  [[ -z $unknown ]] && return 1
+  printf '%s\n' "$unknown"; return 2
+}
+_open_blocker_has() {  # $1 the map, $2 the batch, $3 the path: 0 it has the file, 1 not (now), 2 cannot tell now
+  local map=$1 n=$2 p=$3 sha cur how max fetched out mb
+  [[ -f $map.tagged ]] || return 0
+  sha=$(awk -F'\t' -v n="$n" '$1 == n { print $2; exit }' "$map.tagged")
+  [[ $sha =~ ^[0-9a-f]{40}$ ]] || return 0   # (its head listed, or read by name, for this map: as the map says)
+  cur=$(awk -F'\t' -v n="$n" '$1 == n { c = $2 } END { print c }' "$map.recheck" 2>/dev/null)
+  if [[ -z $cur ]]; then
+    max=$(_sob_n "${BATCH_HEADS_RECHECK_MAX:-}" 4 0 50)
+    fetched=0; [[ -f $map.recheck ]] && fetched=$(awk -F'\t' '$3 == "fetch"' "$map.recheck" | wc -l)
+    if (( fetched < max )); then
+      how=fetch
+      if timeout -k 5 120 git -C "$WS" fetch -q --no-tags origin "+refs/pull/$n/head:refs/batch/open/$n" 2>/dev/null; then
+        cur=$(git -C "$WS" rev-parse -q --verify "refs/batch/open/$n^{commit}" 2>/dev/null) || cur=unknown
+      else cur=unknown; fi
+    else
+      how=ls
+      if [[ ! -s $map.recheck.ls ]]; then
+        if timeout "${BATCH_MAP_LS_SECONDS:-180}" git -C "$WS" ls-remote --refs origin 'refs/pull/*/head' > "$map.recheck.ls.$$" 2>/dev/null &&
+           [[ -s $map.recheck.ls.$$ ]]; then mv -f "$map.recheck.ls.$$" "$map.recheck.ls"
+        else rm -f "$map.recheck.ls.$$"; echo failed > "$map.recheck.ls"; fi
+      fi
+      if [[ $(head -n 1 "$map.recheck.ls" 2>/dev/null) == failed ]]; then cur=unknown
+      else
+        cur=$(awk -F'\t' -v r="refs/pull/$n/head" '$2 == r { print $1; exit }' "$map.recheck.ls" 2>/dev/null)
+        [[ -n $cur ]] || cur=gone   # (no head now: it cannot land, it holds nothing)
+      fi
+    fi
+    [[ $cur =~ ^([0-9a-f]{40}|unknown|gone)$ ]] || cur=unknown
+    printf '%s\t%s\t%s\n' "$n" "$cur" "$how" >> "$map.recheck" 2>/dev/null || true
+    echo "open batches map: #$n's head (shared, ${sha:0:12}) checked again ($how): $([[ $cur == "$sha" ]] && echo unchanged || echo "$cur")" >&2
+  fi
+  case $cur in
+    "$sha") return 0 ;;   # (unchanged since it was shared: the map is right)
+    gone) return 1 ;;
+    unknown) return 2 ;;
+  esac
+  # pushed again since: its files now, from this checkout (fetched above, or held from before)
+  GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$cur^{commit}" 2>/dev/null || return 2
+  mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base refs/batch/main "$cur" 2>/dev/null) || return 2
+  out=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" diff --name-only --no-renames "$mb" "$cur" -- ":(literal)$p" 2>/dev/null) || return 2
+  [[ -n $out ]]
 }
 
 # The kept file lists (BATCH_MAP_KEEP, the shared open-batch map): "<kept>/<head sha>" files of the form

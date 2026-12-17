@@ -9,7 +9,11 @@
 # shared heads too old, failing their checks, or too many to read again: listed (and shared again when old);
 # BATCH_HEADS_SHARE=0: listed, nothing read or shared; the tags
 # shared_open_batches has just read (SOB_REFS) used without another read; the batches updated since a shared list
-# written by _sob_reconcile; old heads tags pruned, the newest kept.
+# written by _sob_reconcile; old heads tags pruned, the newest kept. A blocker whose head came from the tag
+# (open_blocker_first): read again by name before it turns a file away (one that has the file still: turned away, as
+# before; one force-pushed without it since: not; a later one that has it: that one), at most BATCH_HEADS_RECHECK_MAX
+# fetches a map, then one listing; unreadable: "cannot tell" (tried again later). Off by default (BATCH_HEADS_SHARE
+# unset or not 1: listed, nothing read or shared, every blocker as the map says).
 # Run: bash tests/test_open_heads.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -18,19 +22,23 @@ FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 export REPO=o/r GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null BATCH_MAP_RETRY_SLEEP=0 BATCH_LIST_SHARE_LS_BACKOFF=0
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-unset GH_TOKEN BATCH_HEADS_SHARE BATCH_HEADS_SHARE_SECONDS BATCH_HEADS_SHARE_REREAD GIT_NO_LAZY_FETCH
-# git: each ls-remote of every pull request's head counted ($T/full), each read of the tags too ($T/tagls)
+unset GH_TOKEN BATCH_HEADS_SHARE BATCH_HEADS_SHARE_SECONDS BATCH_HEADS_SHARE_REREAD BATCH_HEADS_RECHECK_MAX GIT_NO_LAZY_FETCH
+export BATCH_HEADS_SHARE=1   # (off by default: on for 1-14, off again in 15)
+# git: each ls-remote of every pull request's head counted ($T/full), each read of the tags too ($T/tagls), each
+# fetch of pull request heads by name ($T/byname)
 mkdir -p "$T/bin"; cat > "$T/bin/git" <<SH
 #!/usr/bin/env bash
 case " \$* " in
   *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
   *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
+  *" fetch "*"refs/pull/"*) echo x >> "$T/byname" ;;
 esac
 exec $(command -v git) "\$@"
 SH
 chmod +x "$T/bin/git"; export PATH="$T/bin:$PATH"
 full() { [[ -f $T/full ]] && wc -l < "$T/full" || echo 0; }
 tagls() { [[ -f $T/tagls ]] && wc -l < "$T/tagls" || echo 0; }
+byname() { [[ -f $T/byname ]] && wc -l < "$T/byname" || echo 0; }
 # gh: the search of updated batches (_sob_reconcile), from $T/updated.json
 cat > "$T/bin/gh" <<SH
 #!/usr/bin/env bash
@@ -174,6 +182,78 @@ WS=$T/ws1 _sob_prune 2>/dev/null
 [[ $(tags) == "refs/tags/oma-open-batches/heads/$a13" ]] || fail "13: tags left: $(tags | tr '\n' ' ')"
 b13=$(now); put_heads "$b13"; WS=$T/ws1 _sob_prune 2>/dev/null
 [[ $(tags) == "refs/tags/oma-open-batches/heads/$b13" ]] || fail "13b: tags left: $(tags | tr '\n' ' ')"
+
+# 14. a stale blocker (open_blocker_first): #101 also holds proofs/x.lean; one job lists and shares, another takes the
+# shared heads (#101's head from the tag: <map>.tagged)
+( cd "$T/src"; git checkout -q p101; echo z > proofs/x.lean; git add -A; git commit -qm x; git checkout -q main )
+git -C "$T/origin.git" fetch -q "$T/src" "+p101:refs/pull/101/head"
+clear_tags; rm -f "$T/q.updated"
+map "$T/ws1" "$T/m14l" || fail "14: map failed: $(cat "$T/m14l.log")"
+map "$T/ws2" "$T/m14" || fail "14: map failed: $(cat "$T/m14.log")"
+grep -q "0 read again by name" "$T/m14.log" || fail "14: shared heads not taken: $(cat "$T/m14.log")"
+grep -q $'^proofs/x.lean\t101\t' "$T/m14" || fail "14: x.lean not mapped: $(files "$T/m14")"
+[[ $(cut -f1 "$T/m14.tagged" 2>/dev/null | sort | tr '\n' ' ') == "101 205 " ]] || fail "14: tagged: $(cat "$T/m14.tagged" 2>/dev/null)"
+[[ -e $T/m14l.tagged ]] && fail "14: a listed map has heads from the tag"
+# 14a. the blocker has the file still: turned away on it, as before (one fetch by name, no listing); again in the same
+# map: no fetch (its result kept)
+f0=$(full); b0=$(byname)
+r=$(WS=$T/ws2 open_blocker_first "$T/m14" proofs/x.lean 101 2> "$T/m14a.log"); rc=$?
+[[ $rc == 0 && $r == 101 ]] || fail "14a: rc $rc '$r': $(cat "$T/m14a.log")"
+[[ $(byname) == $(( b0 + 1 )) && $(full) == "$f0" ]] || fail "14a: $(( $(byname) - b0 )) fetches by name, $(( $(full) - f0 )) listings"
+r=$(WS=$T/ws2 open_blocker_first "$T/m14" proofs/x.lean 101 2>/dev/null); rc=$?
+[[ $rc == 0 && $r == 101 && $(byname) == $(( b0 + 1 )) ]] || fail "14a: again: rc $rc '$r', $(( $(byname) - b0 )) fetches"
+# 14b. a map that listed every head (no <map>.tagged): as the map says, nothing read
+r=$(WS=$T/ws1 open_blocker_first "$T/m14l" proofs/x.lean 101 2>/dev/null); rc=$?
+[[ $rc == 0 && $r == 101 && $(byname) == $(( b0 + 1 )) && $(full) == "$f0" ]] || fail "14b: rc $rc '$r'"
+# 14c. the stale blocker: #101 force-pushed without x.lean, not known as updated: the next map still takes #101's shared head
+# (x.lean in the map), but a batch with only x.lean is not turned away on it (nothing printed, 1); #101's own a.lean
+# still holds (its new head, already fetched: no other fetch)
+( cd "$T/src"; git checkout -q p101; git rm -q proofs/x.lean; echo y > proofs/a.lean; git add -A; git commit -q --amend -m "pr 101 again"; git checkout -q main )
+git -C "$T/origin.git" fetch -q "$T/src" "+p101:refs/pull/101/head"
+map "$T/ws2" "$T/m14c" || fail "14c: map failed: $(cat "$T/m14c.log")"
+grep -q $'^proofs/x.lean\t101\t' "$T/m14c" || fail "14c: the shared head not stale here: $(files "$T/m14c")"
+b0=$(byname)
+r=$(WS=$T/ws2 open_blocker_first "$T/m14c" proofs/x.lean 101 2> "$T/m14c.r.log"); rc=$?
+[[ $rc == 1 && -z $r ]] || fail "14c: a stale blocker turns the file away: rc $rc '$r': $(cat "$T/m14c.r.log")"
+[[ $(byname) == $(( b0 + 1 )) ]] || fail "14c: $(( $(byname) - b0 )) fetches by name"
+r=$(WS=$T/ws2 open_blocker_first "$T/m14c" proofs/a.lean 101 2>/dev/null); rc=$?
+[[ $rc == 0 && $r == 101 && $(byname) == $(( b0 + 1 )) ]] || fail "14c: a.lean: rc $rc '$r'"
+# 14d. a later blocker that has the file (#205, read again by name: updated): that one
+( cd "$T/src"; git checkout -q p205; echo w > proofs/x.lean; git add -A; git commit -qm x205; git checkout -q main )
+git -C "$T/origin.git" fetch -q "$T/src" "+p205:refs/pull/205/head"
+echo 205 > "$T/q.updated"; map "$T/ws2" "$T/m14d" || fail "14d: map failed"; rm -f "$T/q.updated"
+b0=$(byname)
+r=$(WS=$T/ws2 open_blocker_first "$T/m14d" proofs/x.lean 101 205 2>/dev/null); rc=$?
+[[ $rc == 0 && $r == 205 && $(byname) == $(( b0 + 1 )) ]] || fail "14d: rc $rc '$r', $(( $(byname) - b0 )) fetches"
+# 14e. no fetches left (BATCH_HEADS_RECHECK_MAX=0): one listing for the map instead; #101 moved, its head held here: read
+f0=$(full); b0=$(byname); cp "$T/m14c" "$T/m14e"; cp "$T/m14c.tagged" "$T/m14e.tagged"
+r=$(BATCH_HEADS_RECHECK_MAX=0 WS=$T/ws2 open_blocker_first "$T/m14e" proofs/x.lean 101 2>/dev/null); rc=$?
+[[ $rc == 1 && -z $r && $(full) == $(( f0 + 1 )) && $(byname) == "$b0" ]] || fail "14e: rc $rc '$r', $(( $(full) - f0 )) listings"
+r=$(BATCH_HEADS_RECHECK_MAX=0 WS=$T/ws2 open_blocker_first "$T/m14e" proofs/b.lean 205 2>/dev/null); rc=$?
+[[ $rc == 0 && $r == 205 && $(full) == $(( f0 + 1 )) ]] || fail "14e: #205 (moved, held here, b.lean still): rc $rc '$r', $(( $(full) - f0 )) listings"
+# 14f. a checkout that does not hold #101's new head (and the listing): cannot tell (2, #101), neither turned away nor let by
+mkws "$T/ws4"; cp "$T/m14c" "$T/m14f"; cp "$T/m14c.tagged" "$T/m14f.tagged"
+r=$(BATCH_HEADS_RECHECK_MAX=0 WS=$T/ws4 open_blocker_first "$T/m14f" proofs/x.lean 101 2>/dev/null); rc=$?
+[[ $rc == 2 && $r == 101 ]] || fail "14f: rc $rc '$r'"
+# 14g. the fetch fails (no origin): cannot tell
+cp "$T/m14c" "$T/m14g"; cp "$T/m14c.tagged" "$T/m14g.tagged"
+r=$(WS=$T/nowhere open_blocker_first "$T/m14g" proofs/x.lean 101 2>/dev/null); rc=$?
+[[ $rc == 2 && $r == 101 ]] || fail "14g: rc $rc '$r'"
+# 14h. a new map starts with no results kept (each map: its own fetches)
+map "$T/ws2" "$T/m14c" || fail "14h: map failed"; [[ -e $T/m14c.recheck ]] && fail "14h: results kept from the last map"
+
+# 15. off by default: BATCH_HEADS_SHARE unset (or not 1, e.g. "true"): listed here, young shared heads neither read nor
+# shared again, no heads from a tag (every blocker as the map says, nothing read again)
+for v in unset true; do
+  f0=$(full); l0=$(tagls); n0=$(tags | wc -l)
+  ( if [[ $v == unset ]]; then unset BATCH_HEADS_SHARE; else BATCH_HEADS_SHARE=$v; fi; map "$T/ws2" "$T/m15" ) || fail "15 ($v): map failed"
+  [[ $(full) == $(( f0 + 1 )) && $(tagls) == "$l0" && $(tags | wc -l) == "$n0" ]] ||
+    fail "15 ($v): $(( $(full) - f0 )) listings, tags read $(( $(tagls) - l0 )), shared $(( $(tags | wc -l) - n0 ))"
+  [[ -e $T/m15.tagged ]] && fail "15 ($v): heads from a tag"
+  grep -q "heads shared" "$T/m15.log" && fail "15 ($v): log: $(cat "$T/m15.log")"
+  b0=$(byname); r=$(WS=$T/ws2 open_blocker_first "$T/m15" proofs/b.lean 205 2>/dev/null); rc=$?
+  [[ $rc == 0 && $r == 205 && $(byname) == "$b0" ]] || fail "15 ($v): rc $rc '$r'"
+done
 
 if (( FAILS )); then echo "$FAILS failures"; exit 1; fi
 echo "ok: shared open-batch heads"

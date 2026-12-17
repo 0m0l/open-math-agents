@@ -1659,7 +1659,8 @@ reuse_open_paths() {
   (( at > 0 && $(date +%s) - at <= 10#$max && at <= $(date +%s) + 60 )) || return 1
   [[ -f $m && -r $m && -f $m.missing && -f $m.nohead && ! -e $m.partial ]] || return 1
   for x in "" .missing .nohead; do cp -f "$m$x" "$BC/open-paths$x" || return 1; done
-  rm -f "$BC/open-paths.partial"
+  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls"
+  [[ ! -f $m.tagged ]] || cp -f "$m.tagged" "$BC/open-paths.tagged" || return 1   # (tools/batch_lib.sh open_blocker_first)
   log "the open batches' files: the loop's map from $(date -u -d "@$at" +%H:%M:%S), whole (not read again)"
 }
 open_listed && { reuse_open_paths || build_open_paths "$BC/open-queue" "$BC/open-paths" "$BC/needed-paths"; } || {
@@ -1697,7 +1698,15 @@ for h in $(for (( i = 0; i < N; i++ )); do [[ -z ${VERDICT[$i]} ]] && printf '%s
     # batch first, as tools/batch_pr.sh decides it. AT_ISO is the receipt's time cut to whole seconds, so with "<" a
     # receipt at 12:00:00.400 and a batch opened at 12:00:00 would each go ahead, both thinking they were first)
     b_pr=$(awk -F'\t' -v p="${PATHS[$i]}" -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" \
-      '$1 == p && tolower($3) != me && $4 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ && $4 <= at { print $2; exit }' "$BC/open-paths")
+      '$1 == p && tolower($3) != me && $4 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ && $4 <= at { print $2 }' "$BC/open-paths")
+    if [[ -n $b_pr ]]; then
+      # (the first that has the file still: one whose head came from the shared heads is read again first,
+      # tools/batch_lib.sh open_blocker_first; unreadable: the file keeps its place, tried again)
+      b_pr=$(open_blocker_first "$BC/open-paths" "${PATHS[$i]}" $b_pr); ob_rc=$?
+      if (( ob_rc == 2 )); then
+        keep_place "$i" "whether the earlier open batch #$b_pr still has this file could not be read again (filing order)"; continue
+      fi
+    fi
     if [[ $b_pr =~ ^[0-9]+$ ]]; then
       block "$i" "an earlier open batch from another author (#$b_pr) has this file: it goes first" "$order_retry"
     fi
