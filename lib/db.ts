@@ -7,7 +7,8 @@ import { cachedIfOk, inBackground, joinFlight, type Flight } from "@/lib/edgecac
 import { trimHypothesisTail } from "@/lib/auditstatic";
 import { snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
 import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
-import { bioLeaseId, d1Api, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
+import { bioLeaseId, d1Api, d1CreditBatch, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
+import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditbatch";
 import { biologyProblem } from "@/lib/biology";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
@@ -129,6 +130,7 @@ async function tripColo(b: Breaker): Promise<void> {
 }
 
 async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 4000, kind: "read" | "write" = "write", explicit?: DeskScope): Promise<T> {
+  if (kind === "write" && stageCredit(fn, args)) return { ok: true } as T;
   const scope = deskScopeOf(args, explicit);
   const b = BREAKERS[scope];
   const open = () => {
@@ -185,6 +187,7 @@ async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: 
   const d1 = bio ?? deskDb();
   if (d1) {
     try {
+      if (fn === "verdict_batch") return await within(d1CreditBatch(d1, args.items as CreditWrite[]), timeoutMs) as T;
       return (await within(d1Api(d1, fn, args, bio ? { leaseId: bioLeaseId } : {}), Math.max(timeoutMs, 3000))) as T;
     } catch (e) {
       if (e instanceof D1Refused) throw new DeskRefused(`oma_api ${fn} 400: ${e.message}`);
@@ -197,10 +200,11 @@ async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: 
   // page renders as a dynamic API. Its background re-render of a cached page (ISR) then threw "Page changed from static
   // to dynamic at runtime" whenever a desk read had to ask the database, and vinext kept serving the previous copy:
   // the home page's counters (and problem pages) froze for as long as the isolate lived.
-  const res = await fetch(`${URL_}/rest/v1/rpc/oma_api`, {
+  const batch = fn === "verdict_batch";
+  const res = await fetch(`${URL_}/rest/v1/rpc/${batch ? "oma_verdict_batch" : "oma_api"}`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_secret: SECRET, p_fn: fn, p_args: args }),
+    body: JSON.stringify(batch ? { p_secret: SECRET, p_items: args.items } : { p_secret: SECRET, p_fn: fn, p_args: args }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) {
@@ -1009,3 +1013,22 @@ export async function getSolution(id: string): Promise<Solved | null> {
 /** The desk's own calls, for lib/team.ts (the team board of supabase/pending-review/022_swarm.sql): the cached read or
  * plain call (api), and one uncached call with its own timeout (rpc). */
 export { api as deskCall, rpc as deskRpc };
+
+/** One transaction per backing desk. Never route a biology write into the mathematics desk. */
+export async function commitCredits(writes: CreditWrite[]): Promise<CreditResult[]> {
+  const results: CreditResult[] = new Array(writes.length);
+  for (const scope of ["main", "bio"] as const) {
+    const group = writes.flatMap((write, index) => deskScopeOf(write.args) === scope ? [{ write, index }] : []);
+    if (!group.length) continue;
+    try {
+      const committed = await rpc<CreditResult[]>("verdict_batch", { items: group.map(p => p.write) }, 60_000, "write", scope);
+      if (!Array.isArray(committed) || committed.length !== group.length || committed.some(r =>
+        !r || !Number.isInteger(r.status) || r.status < 200 || r.status > 599 || !r.body || typeof r.body !== "object"))
+        throw new Error("invalid credit batch response");
+      group.forEach((p, i) => { results[p.index] = committed[i]; });
+    } catch {
+      group.forEach(p => { results[p.index] = { status: 503, body: { error: "desk_unavailable" } }; });
+    }
+  }
+  return results;
+}

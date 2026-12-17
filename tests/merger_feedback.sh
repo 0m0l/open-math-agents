@@ -29,6 +29,7 @@ gh() {
 export -f gh
 batch() { (set +e; verdict "$id" "$HEAD_SHA" 3 url 0 1 success 'batch #7' batch); }
 individual() { (set +e; verdict 111 "$HEAD_SHA" 1 url 0 1 failure 'check-proof #7' ''); }
+restart_log() { echo "$*"; }
 iso() { echo "$1"; }
 END=$(( $(date +%s) + 600 ))
 git init -q --bare remote
@@ -75,7 +76,7 @@ mv bin/gh.original bin/gh
 individual
 [[ -s $receipt ]]
 git -C base remote set-url --push origin "file://$ROOT/no-push"
-state_save
+if state_save; then exit 1; fi
 deliver_notices
 [[ ! -s rejected.txt && ! -s feedback.jsonl ]]
 git -C base remote set-url --push origin "file://$ROOT/remote"

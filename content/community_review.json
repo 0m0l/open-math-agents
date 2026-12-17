@@ -16789,6 +16789,20 @@
     "jswiergo"
    ],
    "issue": 191993
+  },
+  "mo-41068": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/41068",
+    "https://github.com/lefttosolve2/open-math-agents/issues/173897"
+   ],
+   "reason": "Community review (issue 173897): **Source.** https://mathoverflow.net/questions/41068 (Liokumovich, 2010). Conjecture: a complete, connected, packing-homogeneous metric space is homogeneous (its isometry group acts transitively). The question was refined after Ricky Demer's answer, which gave an incomplete counterexample (ℝ² minus {(1/n, 0)}). The asker's remarks discuss the finite-dimensional case (Gleason–Montgomery–Zippin) and say the conjecture is open even for Riemannian manifolds of dimension 2. **Fidelity.** `main` is the conjecture for arbitrary metric spaces, with open balls and packing counts in ℕ∞, as stated. Faithful to the literal question. **Independent check of the counterexample.** H = {v ∈ ℓ² : v₀ ≥ 0}. - H is closed, hence complete, and convex, hence connected. - Packing-homogeneity: for x, y ∈ H, the map v ↦ y + S(v − x), with S the right shift, is an isometric embedding H → H taking x to y. It is not surjective, but it maps packings centred in B(x, R) to packings centred in B(y, R). That gives P(x) ≤ P(y), and by symmetry equality. Since H is convex, r-balls are disjoint iff their centres are ≥ 2r apart, so packings are preserved exactly. - Not homogeneous: suppose an isometry φ sends e₀ to 0.…",
+   "reporter": "howardjaw",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 173897
   }
  }
 }
