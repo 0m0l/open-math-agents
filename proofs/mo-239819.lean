@@ -1,716 +1,429 @@
 import OMAStatements.S_mo_239819
-import Mathlib
+import Mathlib.Analysis.Calculus.SmoothSeries
 
-namespace P239
+open OMA.S_mo_239819 MeasureTheory Set Filter Topology
 
-open OMA.S_mo_239819
+namespace OMA.BesselWork
 
-/-- Term bound: the terms of the derivative series are dominated by an exponential series. -/
-theorem term_bound (k : ℕ) (R : ℝ) (hR : 0 ≤ R) (z : ℝ) (hz : |z| ≤ R) :
-    |(k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * (z / 2) / (k.factorial : ℝ) ^ 2|
-      ≤ (R + 1) * (R ^ 2 / 4 + 1) ^ k / (k.factorial : ℝ) := by
-  have hf : (1 : ℝ) ≤ k.factorial := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.factorial_ne_zero k)
-  have hkf : (k : ℝ) ≤ k.factorial := by exact_mod_cast Nat.self_le_factorial k
-  have hz2 : z ^ 2 / 4 ≤ R ^ 2 / 4 := by
-    have : z ^ 2 ≤ R ^ 2 := by
-      rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg z) hz 2
-    linarith
-  have hz2' : 0 ≤ z ^ 2 / 4 := by positivity
-  have hpow : (z ^ 2 / 4) ^ (k - 1) ≤ (R ^ 2 / 4 + 1) ^ k := by
-    calc (z ^ 2 / 4) ^ (k - 1) ≤ (R ^ 2 / 4 + 1) ^ (k - 1) :=
-          pow_le_pow_left₀ hz2' (by linarith) _
-      _ ≤ (R ^ 2 / 4 + 1) ^ k := pow_le_pow_right₀ (by nlinarith) (Nat.sub_le k 1)
-  have hz' : |z / 2| ≤ R + 1 := by rw [abs_div]; norm_num; linarith [abs_nonneg z]
-  rw [abs_div, abs_mul, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (k : ℝ)),
-    abs_of_nonneg (pow_nonneg hz2' _), abs_of_nonneg (by positivity : (0 : ℝ) ≤ (k.factorial : ℝ) ^ 2)]
-  have hfpos : (0 : ℝ) < k.factorial := by linarith
-  rw [div_le_div_iff₀ (by positivity) hfpos]
-  have h1 : (k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * |z / 2| ≤ k.factorial * ((R ^ 2 / 4 + 1) ^ k * (R + 1)) := by
-    have := mul_le_mul hpow hz' (abs_nonneg _) (by positivity)
-    calc (k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * |z / 2| = (k : ℝ) * ((z ^ 2 / 4) ^ (k - 1) * |z / 2|) := by ring
-      _ ≤ k.factorial * ((R ^ 2 / 4 + 1) ^ k * (R + 1)) := by
-        apply mul_le_mul hkf this (by positivity) (by positivity)
-  calc (k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * |z / 2| * (k.factorial : ℝ)
-      ≤ k.factorial * ((R ^ 2 / 4 + 1) ^ k * (R + 1)) * k.factorial := by gcongr
-    _ = (R + 1) * (R ^ 2 / 4 + 1) ^ k * (k.factorial : ℝ) ^ 2 := by ring
+noncomputable abbrev A := besselI0
+noncomputable abbrev B := besselI1
+noncomputable abbrev a (x : ℝ) (k : ℕ) := (x / 2) ^ (2*k) / (k.factorial : ℝ)^2
+noncomputable abbrev b (x : ℝ) (k : ℕ) := (x / 2) ^ (2*k+1) / ((k.factorial : ℝ) * ((k+1).factorial : ℝ))
+noncomputable abbrev c (x : ℝ) (k : ℕ) := a x k / (2 * (k+1 : ℕ))
+noncomputable abbrev integrand (n x : ℝ) := Real.exp (-x) * A (x / n) ^ (n - 1) * B (x / n)
 
-theorem hasDerivAt_I0 (u : ℝ) : HasDerivAt besselI0 (besselI1 u) u := by
-  set R := |u| + 1 with hR
-  have hR0 : 0 ≤ R := by positivity
-  set g : ℕ → ℝ → ℝ := fun k z => (z ^ 2 / 4) ^ k / (k.factorial : ℝ) ^ 2 with hg
-  set g' : ℕ → ℝ → ℝ := fun k z => (k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * (z / 2) / (k.factorial : ℝ) ^ 2
-    with hg'
-  set b : ℕ → ℝ := fun k => (R + 1) * ((R ^ 2 / 4 + 1) ^ k / (k.factorial : ℝ)) with hb
-  have hbs : Summable b := (Real.summable_pow_div_factorial _).mul_left _
-  have hder : ∀ k z, z ∈ Metric.ball (0 : ℝ) R → HasDerivAt (g k) (g' k z) z := by
-    intro k z _
-    have h1 : HasDerivAt (fun z : ℝ => z ^ 2 / 4) (2 * z / 4) z := by
-      have := (hasDerivAt_pow 2 z).div_const 4
-      simpa using this
-    have h2 := (h1.pow k).div_const ((k.factorial : ℝ) ^ 2)
-    have e : (k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * (2 * z / 4) / (k.factorial : ℝ) ^ 2 = g' k z := by
-      simp only [g']; ring
-    rw [e] at h2
-    exact h2
-  have hbound : ∀ k z, z ∈ Metric.ball (0 : ℝ) R → ‖g' k z‖ ≤ b k := by
-    intro k z hz
-    rw [Metric.mem_ball, dist_zero_right] at hz
-    rw [Real.norm_eq_abs]
-    have := term_bound k R hR0 z hz.le
-    show |(k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * (z / 2) / (k.factorial : ℝ) ^ 2|
-      ≤ (R + 1) * ((R ^ 2 / 4 + 1) ^ k / (k.factorial : ℝ))
-    exact this.trans (le_of_eq (by ring))
-  have hg0 : Summable fun k => g k 0 := by
-    have e : (fun k => g k 0) = fun k => if k = 0 then (1 : ℝ) else 0 := by
-      funext k
-      rcases Nat.eq_zero_or_pos k with h | h
-      · subst h; simp [g]
-      · simp [g, h.ne', zero_pow h.ne']
-    rw [e]
-    exact summable_of_ne_finset_zero (s := {0}) (fun k hk => by simp at hk; simp [hk])
-  have hu : u ∈ Metric.ball (0 : ℝ) R := by
-    rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs]; linarith
-  have hD := hasDerivAt_tsum_of_isPreconnected hbs Metric.isOpen_ball
-    (convex_ball (0 : ℝ) R).isPreconnected hder hbound (Metric.mem_ball_self (by rw [hR]; positivity)) hg0 hu
-  have hfun : (fun z => ∑' k, g k z) = besselI0 := by
-    funext z; rfl
-  rw [hfun] at hD
-  have hs : Summable fun k => g' k u :=
-    Summable.of_norm_bounded hbs (fun k => hbound k u hu)
-  suffices key : ∑' k, g' k u = besselI1 u by rw [key] at hD; exact hD
-  rw [hs.tsum_eq_zero_add]
-  simp only [g', Nat.cast_zero, zero_mul, zero_div, zero_add]
-  rw [besselI1, ← tsum_mul_left]
-  apply tsum_congr
+lemma A_series (x : ℝ) : A x = ∑' k, a x k := by
+  unfold A besselI0
+  congr 1
+  funext k
+  rw [a, pow_mul, show x ^ 2 / 4 = (x / 2) ^ 2 by ring]
+
+lemma B_series (x : ℝ) : B x = ∑' k, b x k := by
+  unfold B besselI1
+  rw [← tsum_mul_left]
+  congr 1
+  funext k
+  rw [b, pow_succ (x / 2) (2*k), pow_mul (x / 2) 2 k, show x ^ 2 / 4 = (x / 2) ^ 2 by ring]
+  ring
+
+lemma a_nonneg (x : ℝ) (k : ℕ) : 0 ≤ a x k := by
+  dsimp only [a]
+  rw [pow_mul]
+  positivity
+
+lemma sa (x : ℝ) : Summable (a x) := by
+  apply (Real.summable_pow_div_factorial ((x / 2)^2)).of_nonneg_of_le (a_nonneg x)
   intro k
-  rw [Nat.add_sub_cancel, Nat.factorial_succ]
-  push_cast
-  have hk : (0 : ℝ) < k.factorial := by exact_mod_cast Nat.factorial_pos k
-  field_simp
-
-theorem hasDerivAt_S (u : ℝ) : HasDerivAt (fun z : ℝ => ∑' k : ℕ, (z ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial))
-    (∑' k : ℕ, (k : ℝ) * (u ^ 2 / 4) ^ (k - 1) * (u / 2) / ((k.factorial : ℝ) * (k + 1).factorial)) u := by
-  set R := |u| + 1 with hR
-  have hR0 : 0 ≤ R := by positivity
-  set g : ℕ → ℝ → ℝ := fun k z => (z ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial) with hg
-  set g' : ℕ → ℝ → ℝ := fun k z => (k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * (z / 2) / ((k.factorial : ℝ) * (k + 1).factorial)
-    with hg'
-  set b : ℕ → ℝ := fun k => (R + 1) * ((R ^ 2 / 4 + 1) ^ k / (k.factorial : ℝ)) with hb
-  have hbs : Summable b := (Real.summable_pow_div_factorial _).mul_left _
-  have hder : ∀ k z, z ∈ Metric.ball (0 : ℝ) R → HasDerivAt (g k) (g' k z) z := by
-    intro k z _
-    have h1 : HasDerivAt (fun z : ℝ => z ^ 2 / 4) (2 * z / 4) z := by
-      have := (hasDerivAt_pow 2 z).div_const 4
-      simpa using this
-    have h2 := (h1.pow k).div_const (((k.factorial : ℝ) * (k + 1).factorial))
-    have e : (k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * (2 * z / 4) / ((k.factorial : ℝ) * (k + 1).factorial) = g' k z := by
-      simp only [g']; ring
-    rw [e] at h2
-    exact h2
-  have hbound : ∀ k z, z ∈ Metric.ball (0 : ℝ) R → ‖g' k z‖ ≤ b k := by
-    intro k z hz
-    rw [Metric.mem_ball, dist_zero_right] at hz
-    rw [Real.norm_eq_abs]
-    have := term_bound k R hR0 z hz.le
-    show |(k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * (z / 2) / ((k.factorial : ℝ) * (k + 1).factorial)|
-      ≤ (R + 1) * ((R ^ 2 / 4 + 1) ^ k / (k.factorial : ℝ))
-    refine le_trans ?_ (this.trans (le_of_eq (by ring)))
-    rw [abs_div, abs_div]
-    apply div_le_div_of_nonneg_left (abs_nonneg _)
-    · have : (0 : ℝ) < k.factorial := by exact_mod_cast Nat.factorial_pos k
-      rw [abs_of_pos (by positivity)]; positivity
-    · have h1 : (k.factorial : ℝ) ≤ (k + 1).factorial := by exact_mod_cast Nat.factorial_le (Nat.le_succ k)
-      have h0 : (0 : ℝ) ≤ k.factorial := by positivity
-      rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity), sq]
-      exact mul_le_mul_of_nonneg_left h1 h0
-  have hg0 : Summable fun k => g k 0 := by
-    have e : (fun k => g k 0) = fun k => if k = 0 then (1 : ℝ) else 0 := by
-      funext k
-      rcases Nat.eq_zero_or_pos k with h | h
-      · subst h; simp [g]
-      · simp [g, h.ne', zero_pow h.ne']
-    rw [e]
-    exact summable_of_ne_finset_zero (s := {0}) (fun k hk => by simp at hk; simp [hk])
-  have hu : u ∈ Metric.ball (0 : ℝ) R := by
-    rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs]; linarith
-  have hD := hasDerivAt_tsum_of_isPreconnected hbs Metric.isOpen_ball
-    (convex_ball (0 : ℝ) R).isPreconnected hder hbound (Metric.mem_ball_self (by rw [hR]; positivity)) hg0 hu
-  exact hD
-
-theorem summable_Sd (u : ℝ) : Summable (fun k : ℕ => (k : ℝ) * (u ^ 2 / 4) ^ (k - 1) * (u / 2) / ((k.factorial : ℝ) * (k + 1).factorial)) := by
-  set R := |u| + 1 with hR
-  have hR0 : 0 ≤ R := by positivity
-  set g : ℕ → ℝ → ℝ := fun k z => (z ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial) with hg
-  set g' : ℕ → ℝ → ℝ := fun k z => (k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * (z / 2) / ((k.factorial : ℝ) * (k + 1).factorial)
-    with hg'
-  set b : ℕ → ℝ := fun k => (R + 1) * ((R ^ 2 / 4 + 1) ^ k / (k.factorial : ℝ)) with hb
-  have hbs : Summable b := (Real.summable_pow_div_factorial _).mul_left _
-  have hbound : ∀ k z, z ∈ Metric.ball (0 : ℝ) R → ‖g' k z‖ ≤ b k := by
-    intro k z hz
-    rw [Metric.mem_ball, dist_zero_right] at hz
-    rw [Real.norm_eq_abs]
-    have := term_bound k R hR0 z hz.le
-    show |(k : ℝ) * (z ^ 2 / 4) ^ (k - 1) * (z / 2) / ((k.factorial : ℝ) * (k + 1).factorial)|
-      ≤ (R + 1) * ((R ^ 2 / 4 + 1) ^ k / (k.factorial : ℝ))
-    refine le_trans ?_ (this.trans (le_of_eq (by ring)))
-    rw [abs_div, abs_div]
-    apply div_le_div_of_nonneg_left (abs_nonneg _)
-    · have : (0 : ℝ) < k.factorial := by exact_mod_cast Nat.factorial_pos k
-      rw [abs_of_pos (by positivity)]; positivity
-    · have h1 : (k.factorial : ℝ) ≤ (k + 1).factorial := by exact_mod_cast Nat.factorial_le (Nat.le_succ k)
-      have h0 : (0 : ℝ) ≤ k.factorial := by positivity
-      rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity), sq]
-      exact mul_le_mul_of_nonneg_left h1 h0
-  have hu : u ∈ Metric.ball (0 : ℝ) R := by
-    rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs]; linarith
-  exact Summable.of_norm_bounded hbs (fun k => hbound k u hu)
-
-theorem summable_S (u : ℝ) : Summable (fun k : ℕ => (u ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial)) := by
-  refine Summable.of_nonneg_of_le (fun k => by positivity) (fun k => ?_) (Real.summable_pow_div_factorial (u ^ 2 / 4))
-  have h0 : (0 : ℝ) < k.factorial := by exact_mod_cast Nat.factorial_pos k
-  have h1 : (1 : ℝ) ≤ (k + 1).factorial := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.factorial_ne_zero _)
-  apply div_le_div_of_nonneg_left (by positivity) h0
+  dsimp only [a]
+  rw [pow_mul]
+  apply div_le_div_of_nonneg_left (by positivity) (by positivity)
+  have h : (1 : ℝ) ≤ k.factorial := by exact_mod_cast Nat.factorial_pos k
   nlinarith
 
-theorem hasDerivAt_I1 (u : ℝ) (hu : u ≠ 0) :
-    HasDerivAt besselI1 (besselI0 u - besselI1 u / u) u := by
-  have hS := hasDerivAt_S u
-  have hP := ((hasDerivAt_id u).div_const 2).mul hS
-  have hfun : ((fun x : ℝ => id x / 2) * fun z => ∑' k : ℕ, (z ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial))
-      = besselI1 := by funext z; rfl
-  rw [hfun] at hP
-  refine hP.congr_deriv ?_
-  have key : (∑' k : ℕ, (u ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial))
-      + u / 2 * (∑' k : ℕ, (k : ℝ) * (u ^ 2 / 4) ^ (k - 1) * (u / 2) / ((k.factorial : ℝ) * (k + 1).factorial))
-      = besselI0 u := by
-    rw [← tsum_mul_left, ← (summable_S u).tsum_add ((summable_Sd u).mul_left _), besselI0]
-    apply tsum_congr
-    intro k
-    rcases Nat.eq_zero_or_pos k with h | h
-    · subst h; simp
-    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-      rw [Nat.add_sub_cancel, Nat.factorial_succ (m + 1), Nat.factorial_succ m, pow_succ]
-      push_cast
-      have h0 : (0 : ℝ) < m.factorial := by exact_mod_cast Nat.factorial_pos m
-      field_simp
-      ring
-  rw [← key, besselI1]
-  simp only [id]
+lemma b_eq (x : ℝ) (k : ℕ) : b x k = x * c x k := by
+  dsimp only [a, b, c]
+  rw [pow_succ, Nat.factorial_succ]
+  push_cast
+  field_simp
+
+lemma c_le (x : ℝ) (k : ℕ) : c x k ≤ a x k := by
+  dsimp only [c]
+  apply div_le_self (a_nonneg x k)
+  push_cast
+  linarith [show 0 ≤ (k : ℝ) by positivity]
+
+lemma sc (x : ℝ) : Summable (c x) :=
+  (sa x).of_nonneg_of_le (fun k => div_nonneg (a_nonneg x k) (by positivity)) (c_le x)
+
+lemma sb (x : ℝ) : Summable (b x) := by
+  change Summable (fun k => b x k)
+  simpa only [b_eq] using (sc x).mul_left x
+
+lemma norm_a_bound {x T : ℝ} (hx : |x| ≤ T) (k : ℕ) : ‖a x k‖ ≤ a T k := by
+  dsimp only [a]
+  simp only [Real.norm_eq_abs, abs_div, abs_pow, abs_of_nonneg (show (0:ℝ) ≤ 2 by norm_num), Nat.abs_cast]
+  gcongr
+
+lemma norm_b_bound {x T : ℝ} (hx : |x| ≤ T) (k : ℕ) : ‖b x k‖ ≤ b T k := by
+  rw [b_eq, b_eq, norm_mul]
+  change ‖x‖ * ‖a x k / (2 * (↑(k+1) : ℝ))‖ ≤ T * (a T k / (2 * (↑(k+1) : ℝ)))
+  rw [norm_div, Real.norm_of_nonneg (show 0 ≤ 2 * (↑(k+1) : ℝ) by positivity), Real.norm_eq_abs x]
+  exact mul_le_mul hx (div_le_div_of_nonneg_right (norm_a_bound hx k) (by positivity)) (by positivity) ((abs_nonneg x).trans hx)
+
+lemma seriesD {g g' : ℕ → ℝ → ℝ} {u : ℝ → ℕ → ℝ}
+    (hs : ∀ x, Summable fun k => g k x) (hu : ∀ T, Summable (u T))
+    (hd : ∀ k x, HasDerivAt (g k) (g' k x) x)
+    (hb : ∀ k x T, |x| ≤ T → ‖g' k x‖ ≤ u T k) (x : ℝ) :
+    HasDerivAt (fun x => ∑' k, g k x) (∑' k, g' k x) x := by
+  let T := |x| + 1
+  have hx : x ∈ Ioo (-T) T := by
+    exact ⟨by dsimp [T]; linarith [neg_abs_le x], by dsimp [T]; linarith [le_abs_self x]⟩
+  exact hasDerivAt_tsum_of_isPreconnected (hu T) isOpen_Ioo (convex_Ioo _ _).isPreconnected
+    (fun k y _ => hd k y) (fun k y hy => hb k y T (abs_le.mpr ⟨hy.1.le, hy.2.le⟩)) hx (hs x) hx
+
+lemma da_term (k : ℕ) (x : ℝ) : HasDerivAt (fun y => a y (k+1)) (b x k) x := by
+  have h := ((((hasDerivAt_id x).div_const 2).pow (2*(k+1))).div_const (((k+1).factorial : ℝ)^2))
+  refine h.congr_deriv ?_
+  dsimp only [id, b]
+  rw [show 2*(k+1)-1 = 2*k+1 by omega, Nat.factorial_succ]
+  push_cast
+  field_simp
+
+lemma da (x : ℝ) : HasDerivAt A (B x) x := by
+  have h := seriesD (g := fun k x => a x (k+1)) (g' := fun k x => b x k)
+    (fun x => (sa x).comp_injective Nat.succ_injective) sb da_term
+    (fun k x T h => norm_b_bound h k) x
+  have e : A = fun y => 1 + ∑' k, a y (k+1) := by
+    funext y
+    rw [A_series, (sa y).tsum_eq_zero_add]
+    simp [a]
+  rw [e, B_series]
+  exact h.const_add 1
+
+lemma db_term (k : ℕ) (x : ℝ) : HasDerivAt (fun y => b y k) (a x k - c x k) x := by
+  have h := ((((hasDerivAt_id x).div_const 2).pow (2*k+1)).div_const ((k.factorial : ℝ)*((k+1).factorial : ℝ)))
+  refine h.congr_deriv ?_
+  dsimp only [id, a, c]
+  rw [show 2*k+1-1 = 2*k by omega, Nat.factorial_succ]
+  push_cast
   field_simp
   ring
 
+lemma db_aux (x : ℝ) : HasDerivAt B (A x - ∑' k, c x k) x := by
+  have h := seriesD (g := fun k x => b x k) (g' := fun k x => a x k - c x k) sb sa db_term (by
+    intro k y T hy
+    have hc : 0 ≤ c y k := div_nonneg (a_nonneg y k) (by positivity)
+    rw [Real.norm_of_nonneg (sub_nonneg.mpr (c_le y k))]
+    exact (sub_le_self _ hc).trans ((Real.norm_of_nonneg (a_nonneg y k)) ▸ norm_a_bound hy k)) x
+  have he : B = fun y => ∑' k, b y k := funext B_series
+  rw [he, A_series]
+  exact h.congr_deriv ((sa x).tsum_sub (sc x))
 
-theorem summable_I0 (u : ℝ) : Summable (fun k : ℕ => (u ^ 2 / 4) ^ k / (k.factorial : ℝ) ^ 2) := by
-  refine Summable.of_nonneg_of_le (fun k => by positivity) (fun k => ?_)
-    (Real.summable_pow_div_factorial (u ^ 2 / 4))
-  have h0 : (0 : ℝ) < k.factorial := by exact_mod_cast Nat.factorial_pos k
-  have h1 : (1 : ℝ) ≤ k.factorial := by
-    exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.factorial_ne_zero _)
-  apply div_le_div_of_nonneg_left (by positivity) h0
-  nlinarith
+lemma B_eq (x : ℝ) : B x = x * ∑' k, c x k := by
+  rw [B_series]
+  simp only [b_eq, tsum_mul_left]
 
-theorem one_le_I0 (u : ℝ) : 1 ≤ besselI0 u := by
-  have h := (summable_I0 u).le_tsum 0 (fun j _ => by positivity)
-  simpa [besselI0] using h
+lemma db {x : ℝ} (hx : x ≠ 0) : HasDerivAt B (A x - B x / x) x := by
+  rw [B_eq x, mul_comm x, mul_div_cancel_right₀ _ hx]
+  exact db_aux x
 
-theorem S_pos (u : ℝ) :
-    0 < ∑' k : ℕ, (u ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial) := by
-  have h := (summable_S u).le_tsum 0 (fun j _ => by positivity)
-  have : (1 : ℝ) ≤ ∑' k : ℕ, (u ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial) := by
-    simpa using h
-  linarith
+lemma cA : Continuous A := continuous_iff_continuousAt.mpr fun x => (da x).continuousAt
+lemma cB : Continuous B := continuous_iff_continuousAt.mpr fun x => (db_aux x).continuousAt
 
-theorem I1_pos (u : ℝ) (hu : 0 < u) : 0 < besselI1 u := by
-  have := S_pos u
-  unfold besselI1
+lemma A0 : A 0 = 1 := by
+  rw [A_series, (sa 0).tsum_eq_zero_add]
+  simp [a, show ∀ k : ℕ, 2*(k+1) ≠ 0 by omega]
+
+lemma B0 : B 0 = 0 := by rw [B_eq, zero_mul]
+
+lemma A_gt {x : ℝ} (hx : 0 < x) : 1 < A x := by
+  rw [A_series, (sa x).tsum_eq_zero_add, show a x 0 = 1 by simp [a], lt_add_iff_pos_right]
+  refine ((sa x).comp_injective Nat.succ_injective).tsum_pos (fun k => a_nonneg x (k+1)) 0 ?_
+  change 0 < (x / 2) ^ (2 * (1 : ℕ)) / ((1 : ℕ).factorial : ℝ)^2
   positivity
 
-theorem S_lt_I0 (u : ℝ) (hu : u ≠ 0) :
-    ∑' k : ℕ, (u ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial) < besselI0 u := by
-  unfold besselI0
-  refine (summable_S u).tsum_lt_tsum (i := 1) (fun k => ?_) ?_ (summable_I0 u)
-  · have h0 : (0 : ℝ) < k.factorial := by exact_mod_cast Nat.factorial_pos k
-    have h1 : (k.factorial : ℝ) ≤ (k + 1).factorial := by
-      exact_mod_cast Nat.factorial_le (Nat.le_succ k)
-    apply div_le_div_of_nonneg_left (by positivity) (by positivity)
-    rw [sq]; exact mul_le_mul_of_nonneg_left h1 h0.le
-  · have hu2 : 0 < u ^ 2 / 4 := by positivity
-    norm_num [Nat.factorial]
-    linarith
+lemma A_pos (x : ℝ) : 0 < A x := by
+  rw [A_series]
+  exact (sa x).tsum_pos (a_nonneg x) 0 (by simp [a])
 
-theorem I1_lt (u : ℝ) (hu : 0 < u) : besselI1 u < u / 2 * besselI0 u := by
-  unfold besselI1
-  exact mul_lt_mul_of_pos_left (S_lt_I0 u hu.ne') (by positivity)
+lemma B_ge {x : ℝ} (hx : 0 ≤ x) : x / 2 ≤ B x := by
+  rw [B_series]
+  simpa [b] using (sb x).le_tsum 0 (fun k _ => show 0 ≤ b x k by dsimp only [b]; positivity)
 
+noncomputable def R (t : ℝ) := B t / A t
+noncomputable def Q (t : ℝ) := 1 - R t / t - R t ^ 2
+noncomputable def H (t : ℝ) := A t ^ 2 - 1 - t * B t
+noncomputable def G (t : ℝ) := t * (A t ^ 2 - B t ^ 2) - (A t + 1) * B t
 
-theorem cont_I0 : Continuous besselI0 :=
-  continuous_iff_continuousAt.2 fun u => (hasDerivAt_I0 u).continuousAt
+lemma dr {t : ℝ} (ht : 0 < t) : HasDerivAt R (Q t) t := by
+  refine ((db ht.ne').div (da t) (A_pos t).ne').congr_deriv ?_
+  unfold Q R
+  field_simp [ht.ne', (A_pos t).ne']
 
-theorem cont_I1 : Continuous besselI1 := by
-  have hS : Continuous (fun z : ℝ => ∑' k : ℕ, (z ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial)) :=
-    continuous_iff_continuousAt.2 fun u => (hasDerivAt_S u).continuousAt
-  have : besselI1 = fun z => z / 2 * ∑' k : ℕ, (z ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial) := by
-    funext z; rfl
-  rw [this]
-  exact (continuous_id.div_const 2).mul hS
-
-theorem I1_zero : besselI1 0 = 0 := by simp [besselI1]
-
-/-- The Turan type quantity `D = y (I0^2 - I1^2) - I0 I1` is positive for `y > 0`. -/
-theorem D_pos (y : ℝ) (hy : 0 < y) :
-    0 < y * (besselI0 y ^ 2 - besselI1 y ^ 2) - besselI0 y * besselI1 y := by
-  set D : ℝ → ℝ := fun z => z * (besselI0 z ^ 2 - besselI1 z ^ 2) - besselI0 z * besselI1 z with hD
-  have hderiv : ∀ z, z ≠ 0 → HasDerivAt D (besselI0 z * besselI1 z / z) z := by
-    intro z hz
-    have h0 := hasDerivAt_I0 z
-    have h1 := hasDerivAt_I1 z hz
-    have := ((hasDerivAt_id z).mul ((h0.pow 2).sub (h1.pow 2))).sub (h0.mul h1)
-    refine this.congr_deriv ?_
-    simp only [id, Nat.cast_ofNat, Pi.sub_apply, Pi.pow_apply]
-    field_simp
-    ring
-  have hcont : ContinuousOn D (Set.Ici 0) := by
-    apply Continuous.continuousOn
-    exact (continuous_id.mul ((cont_I0.pow 2).sub (cont_I1.pow 2))).sub (cont_I0.mul cont_I1)
-  have hmono : StrictMonoOn D (Set.Ici 0) := by
-    apply strictMonoOn_of_deriv_pos (convex_Ici 0) hcont
-    intro z hz
-    rw [interior_Ici] at hz
-    have hz' : (0 : ℝ) < z := hz
-    rw [(hderiv z hz'.ne').deriv]
-    have := one_le_I0 z
-    have := I1_pos z hz'
-    positivity
-  have h := hmono (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hy.le) hy
-  have h0 : D 0 = 0 := by simp [D, I1_zero]
-  rw [h0] at h
-  exact h
-
-/-- The second Turan type quantity is positive for positive arguments. -/
-theorem E_pos (y : ℝ) (hy : 0 < y) :
-    0 < 2 * (besselI0 y * besselI1 y) - y * (besselI0 y ^ 2 - besselI1 y ^ 2) := by
-  set D : ℝ → ℝ := fun z => 2 * (besselI0 z * besselI1 z) - z * (besselI0 z ^ 2 - besselI1 z ^ 2) with hD
-  have hderiv : ∀ z, z ≠ 0 → HasDerivAt D (besselI0 z ^ 2 + besselI1 z ^ 2 - 2 * (besselI0 z * besselI1 z) / z) z := by
-    intro z hz
-    have h0 := hasDerivAt_I0 z
-    have h1 := hasDerivAt_I1 z hz
-    have := ((h0.mul h1).const_mul 2).sub ((hasDerivAt_id z).mul ((h0.pow 2).sub (h1.pow 2)))
-    refine this.congr_deriv ?_
-    simp only [id, Nat.cast_ofNat, Pi.sub_apply, Pi.pow_apply]
-    field_simp
-    ring
-  have hcont : ContinuousOn D (Set.Ici 0) := by
-    apply Continuous.continuousOn
-    exact ((cont_I0.mul cont_I1).const_smul (2:ℝ)).sub (continuous_id.mul ((cont_I0.pow 2).sub (cont_I1.pow 2)))
-  have hmono : StrictMonoOn D (Set.Ici 0) := by
-    apply strictMonoOn_of_deriv_pos (convex_Ici 0) hcont
-    intro z hz
-    rw [interior_Ici] at hz
-    have hz' : (0 : ℝ) < z := hz
-    rw [(hderiv z hz'.ne').deriv]
-    have h1 := one_le_I0 z
-    have h2 := I1_pos z hz'
-    have h3 := I1_lt z hz'
-    have h4 : 2 * (besselI0 z * besselI1 z) / z < besselI0 z ^ 2 := by
-      rw [div_lt_iff₀ hz']; nlinarith
-    nlinarith
-  have h := hmono (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hy.le) hy
-  have h0 : D 0 = 0 := by simp [D, I1_zero]
-  rw [h0] at h
-  exact h
-
-
-theorem I0_zero : besselI0 0 = 1 := by
-  unfold besselI0
-  rw [tsum_eq_single 0]
-  · simp
-  · intro k hk
-    simp [hk]
-
-theorem N_pos (a b y : ℝ) (ha : 1 ≤ a) (hb : 0 < b) (hy : 0 < y)
-    (hD : 0 < y * (a ^ 2 - b ^ 2) - a * b) (hE : 0 < 2 * (a * b) - y * (a ^ 2 - b ^ 2)) :
-    0 < 2 * a ^ 3 * b - 3 * a * b ^ 3 - y * (a ^ 2 - b ^ 2) * (a ^ 2 - 2 * b ^ 2) := by
-  set W := y * (a ^ 2 - b ^ 2) with hW
-  have hab : 0 < a * b := by positivity
-  have hab2 : b ^ 2 < a ^ 2 := by
-    by_contra h
-    push Not at h
-    have : W ≤ 0 := by rw [hW]; nlinarith
-    linarith
-  rcases le_total (2 * b ^ 2) (a ^ 2) with h | h
-  · have h1 : W * (a ^ 2 - 2 * b ^ 2) ≤ 2 * (a * b) * (a ^ 2 - 2 * b ^ 2) :=
-      mul_le_mul_of_nonneg_right (by linarith : W ≤ 2 * (a * b)) (by linarith)
-    nlinarith
-  · have h1 : a * b * (a ^ 2 - 2 * b ^ 2) ≥ W * (a ^ 2 - 2 * b ^ 2) :=
-      mul_le_mul_of_nonpos_right (by linarith : a * b ≤ W) (by linarith)
-    nlinarith
-
-/-- `L = y I1 / I0 - log I0` is nonnegative, i.e. `log I0 y ≤ y r(y)`. -/
-theorem L_nonneg (y : ℝ) (hy : 0 ≤ y) :
-    Real.log (besselI0 y) ≤ y * besselI1 y / besselI0 y := by
-  set L : ℝ → ℝ := fun z => z * besselI1 z / besselI0 z - Real.log (besselI0 z) with hL
-  have hI0pos : ∀ z, 0 < besselI0 z := fun z => lt_of_lt_of_le one_pos (one_le_I0 z)
-  have hderiv : ∀ z, z ≠ 0 → HasDerivAt L
-      ((z * (besselI0 z ^ 2 - besselI1 z ^ 2) - besselI0 z * besselI1 z) / besselI0 z ^ 2) z := by
-    intro z hz
-    have h0 := hasDerivAt_I0 z
-    have h1 := hasDerivAt_I1 z hz
-    have hne := (hI0pos z).ne'
-    have := (((hasDerivAt_id z).mul h1).div h0 hne).sub (h0.log hne)
-    refine this.congr_deriv ?_
-    simp only [id, Pi.mul_apply]
-    field_simp
-    ring
-  have hcont : ContinuousOn L (Set.Ici 0) := by
-    apply Continuous.continuousOn
-    refine ((continuous_id.mul cont_I1).div cont_I0 (fun z => (hI0pos z).ne')).sub ?_
-    exact cont_I0.log (fun z => (hI0pos z).ne')
-  have hmono : MonotoneOn L (Set.Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0) hcont
-    · intro z hz
-      rw [interior_Ici] at hz
-      exact (hderiv z (ne_of_gt hz)).differentiableAt.differentiableWithinAt
-    · intro z hz
-      rw [interior_Ici] at hz
-      have hz' : (0 : ℝ) < z := hz
-      rw [(hderiv z hz'.ne').deriv]
-      have := D_pos z hz'
-      positivity
-  have h := hmono (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hy) hy
-  have h0 : L 0 = 0 := by simp [L, I1_zero, I0_zero]
-  rw [h0] at h
-  simp only [L] at h
-  linarith
-
-
-theorem P_pos (y : ℝ) (hy : 0 < y) :
-    0 < y * besselI0 y / besselI1 y + 2 * (y * besselI1 y / besselI0 y) - 2
-      - 3 * Real.log (besselI0 y) := by
-  set S : ℝ → ℝ := fun z => ∑' k : ℕ, (z ^ 2 / 4) ^ k / ((k.factorial : ℝ) * (k + 1).factorial)
-    with hS
-  have hSpos : ∀ z, 0 < S z := fun z => S_pos z
-  have hSc : Continuous S := continuous_iff_continuousAt.2 fun u => (hasDerivAt_S u).continuousAt
-  have hI0pos : ∀ z, 0 < besselI0 z := fun z => lt_of_lt_of_le one_pos (one_le_I0 z)
-  have hI1S : ∀ z, besselI1 z = z / 2 * S z := fun z => rfl
-  set P : ℝ → ℝ := fun z => 2 * besselI0 z / S z + 2 * (z * besselI1 z / besselI0 z) - 2
-    - 3 * Real.log (besselI0 z) with hP
-  set Q : ℝ → ℝ := fun z => z * besselI0 z / besselI1 z + 2 * (z * besselI1 z / besselI0 z) - 2
-    - 3 * Real.log (besselI0 z) with hQ
-  have hPQ : ∀ z, 0 < z → P z = Q z := by
-    intro z hz
-    simp only [P, Q]
-    rw [hI1S z]
-    have := hSpos z
-    field_simp
-  have hderivQ : ∀ z, 0 < z → HasDerivAt Q
-      ((2 * besselI0 z ^ 3 * besselI1 z - 3 * besselI0 z * besselI1 z ^ 3
-        - z * (besselI0 z ^ 2 - besselI1 z ^ 2) * (besselI0 z ^ 2 - 2 * besselI1 z ^ 2))
-        / (besselI0 z ^ 2 * besselI1 z ^ 2)) z := by
-    intro z hz
-    have h0 := hasDerivAt_I0 z
-    have h1 := hasDerivAt_I1 z hz.ne'
-    have ha := (hI0pos z).ne'
-    have hb := (I1_pos z hz).ne'
-    have := (((((hasDerivAt_id z).mul h0).div h1 hb).add
-      ((((hasDerivAt_id z).mul h1).div h0 ha).const_mul 2)).sub_const 2).sub
-      ((h0.log ha).const_mul 3)
-    refine this.congr_deriv ?_
-    simp only [id, Pi.mul_apply]
-    field_simp
-    ring
-  have hderivP : ∀ z, 0 < z → HasDerivAt P
-      ((2 * besselI0 z ^ 3 * besselI1 z - 3 * besselI0 z * besselI1 z ^ 3
-        - z * (besselI0 z ^ 2 - besselI1 z ^ 2) * (besselI0 z ^ 2 - 2 * besselI1 z ^ 2))
-        / (besselI0 z ^ 2 * besselI1 z ^ 2)) z := by
-    intro z hz
-    apply (hderivQ z hz).congr_of_eventuallyEq
-    filter_upwards [lt_mem_nhds hz] with w hw
-    exact hPQ w hw
-  have hcont : ContinuousOn P (Set.Ici 0) := by
-    apply Continuous.continuousOn
-    refine ((((continuous_const.mul cont_I0).div hSc (fun z => (hSpos z).ne')).add
-      (continuous_const.mul ((continuous_id.mul cont_I1).div cont_I0
-        (fun z => (hI0pos z).ne')))).sub continuous_const).sub
-      (continuous_const.mul (cont_I0.log (fun z => (hI0pos z).ne')))
-  have hmono : StrictMonoOn P (Set.Ici 0) := by
-    apply strictMonoOn_of_deriv_pos (convex_Ici 0) hcont
-    intro z hz
-    rw [interior_Ici] at hz
-    have hz' : (0 : ℝ) < z := hz
-    rw [(hderivP z hz').deriv]
-    have hN := N_pos (besselI0 z) (besselI1 z) z (one_le_I0 z) (I1_pos z hz') hz'
-      (D_pos z hz') (E_pos z hz')
-    have := I1_pos z hz'
-    have := hI0pos z
-    positivity
-  have h := hmono (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hy.le) hy
-  have hS0 : S 0 = 1 := by
-    simp only [S]
-    rw [tsum_eq_single 0]
-    · simp
-    · intro k hk; simp [hk]
-  have h0 : P 0 = 0 := by simp [P, hS0, I0_zero, I1_zero]
-  rw [h0, hPQ y hy] at h
-  exact h
-
-
-/-- For fixed `x > 0` the integrand factor `n I0(x/n)^(n-1) I1(x/n)` is strictly decreasing on `[3, ∞)`. -/
-theorem integrand_anti (x : ℝ) (hx : 0 < x) :
-    StrictAntiOn (fun n : ℝ => n * besselI0 (x / n) ^ (n - 1) * besselI1 (x / n)) (Set.Ici 3) := by
-  have hI0pos : ∀ z, 0 < besselI0 z := fun z => lt_of_lt_of_le one_pos (one_le_I0 z)
-  set h : ℝ → ℝ := fun n => Real.log n + (n - 1) * Real.log (besselI0 (x / n))
-    + Real.log (besselI1 (x / n)) with hh
-  have hexp : ∀ n, 0 < n → n * besselI0 (x / n) ^ (n - 1) * besselI1 (x / n) = Real.exp (h n) := by
-    intro n hn
-    have hy : 0 < x / n := div_pos hx hn
-    simp only [h]
-    rw [Real.exp_add, Real.exp_add, Real.exp_log hn, Real.exp_log (I1_pos _ hy),
-      Real.rpow_def_of_pos (hI0pos _)]
-    ring_nf
-  have hderiv : ∀ n, 0 < n → HasDerivAt h
-      ((2 + n * Real.log (besselI0 (x / n)) - (n - 1) * (x / n) * besselI1 (x / n) / besselI0 (x / n)
-        - (x / n) * besselI0 (x / n) / besselI1 (x / n)) / n) n := by
-    intro n hn
-    have hy : 0 < x / n := div_pos hx hn
-    have hq : HasDerivAt (fun m : ℝ => x / m) (-(x / n) / n) n := by
-      have := (hasDerivAt_inv hn.ne').const_mul x
-      refine (this.congr_deriv ?_)
-      field_simp
-    have h0 := (hasDerivAt_I0 (x / n)).comp n hq
-    have h1 := (hasDerivAt_I1 (x / n) hy.ne').comp n hq
-    have ha := (hI0pos (x / n)).ne'
-    have hb := (I1_pos _ hy).ne'
-    have := ((Real.hasDerivAt_log hn.ne').add (((hasDerivAt_id n).sub_const 1).mul (h0.log ha))).add
-      (h1.log hb)
-    refine (this.congr_deriv ?_)
-    simp only [id, Function.comp_apply]
-    field_simp
-    ring
-  have hcont : ContinuousOn h (Set.Ici 3) := by
-    intro n hn
-    have hn' : (0 : ℝ) < n := by have := Set.mem_Ici.mp hn; linarith
-    exact (hderiv n hn').continuousAt.continuousWithinAt
-  have hanti : StrictAntiOn h (Set.Ici 3) := by
-    apply strictAntiOn_of_deriv_neg (convex_Ici 3) hcont
-    intro n hn
-    rw [interior_Ici] at hn
-    have hn3 : (3 : ℝ) < n := hn
-    have hn0 : (0 : ℝ) < n := by linarith
-    have hy : 0 < x / n := div_pos hx hn0
-    rw [(hderiv n hn0).deriv]
-    apply div_neg_of_neg_of_pos _ hn0
-    have hL := L_nonneg (x / n) hy.le
-    have hPp := P_pos (x / n) hy
-    set y := x / n
-    set a := besselI0 y
-    set b := besselI1 y
-    have hrr : (n - 1) * y * b / a = (n - 3) * (y * b / a) + 2 * (y * b / a) := by ring
-    have hn3' : 0 ≤ n - 3 := by linarith
-    have hmul : n * Real.log a = (n - 3) * Real.log a + 3 * Real.log a := by ring
-    have key : (n - 3) * Real.log a ≤ (n - 3) * (y * b / a) := mul_le_mul_of_nonneg_left hL hn3'
-    have e2 : y * a / b = y * a / b := rfl
-    nlinarith
-  intro m hm n hn hmn
-  have hm0 : (0 : ℝ) < m := by have := Set.mem_Ici.mp hm; linarith
-  have hn0 : (0 : ℝ) < n := by have := Set.mem_Ici.mp hn; linarith
-  simp only
-  rw [hexp m hm0, hexp n hn0]
-  exact Real.exp_lt_exp.mpr (hanti hm hn hmn)
-
-
-theorem log_I0_le (y : ℝ) (hy : 0 ≤ y) :
-    Real.log (besselI0 y) + Real.log (1 + y) / 2 - y ≤ 0 := by
-  have hI0pos : ∀ z, 0 < besselI0 z := fun z => lt_of_lt_of_le one_pos (one_le_I0 z)
-  set M : ℝ → ℝ := fun z => Real.log (besselI0 z) + Real.log (1 + z) / 2 - z with hM
-  have hderiv : ∀ z, 0 < z → HasDerivAt M
-      (besselI1 z / besselI0 z + 1 / (2 * (1 + z)) - 1) z := by
-    intro z hz
-    have h0 := hasDerivAt_I0 z
-    have hne := (hI0pos z).ne'
-    have h1 : HasDerivAt (fun w : ℝ => 1 + w) 1 z := (hasDerivAt_id z).const_add 1
-    have := (((h0.log hne).add ((h1.log (by linarith)).div_const 2))).sub (hasDerivAt_id z)
-    refine this.congr_deriv ?_
-    field_simp
-  have hcont : ContinuousOn M (Set.Ici 0) := by
-    intro z hz
-    have hz' : (0 : ℝ) ≤ z := hz
-    apply ContinuousAt.continuousWithinAt
-    have c0 : ContinuousAt (fun w => Real.log (besselI0 w)) z :=
-      (hasDerivAt_I0 z).continuousAt.log (hI0pos z).ne'
-    have c1 : ContinuousAt (fun w : ℝ => Real.log (1 + w)) z :=
-      (continuousAt_const.add continuousAt_id).log (by simp; linarith)
-    exact (c0.add (c1.div_const 2)).sub continuousAt_id
-  have hanti : AntitoneOn M (Set.Ici 0) := by
-    apply antitoneOn_of_deriv_nonpos (convex_Ici 0) hcont
-    · intro z hz
-      rw [interior_Ici] at hz
-      exact (hderiv z hz).differentiableAt.differentiableWithinAt
-    · intro z hz
-      rw [interior_Ici] at hz
-      have hz' : (0 : ℝ) < z := hz
-      rw [(hderiv z hz').deriv]
-      have hD := D_pos z hz'
-      have ha := one_le_I0 z
-      have hb := I1_pos z hz'
-      -- r = b / a satisfies r < (1 + 2 z) / (2 + 2 z)
-      have hr : besselI1 z / besselI0 z ≤ (1 + 2 * z) / (2 + 2 * z) := by
-        rw [div_le_div_iff₀ (by linarith) (by linarith)]
-        by_contra hcon
-        push Not at hcon
-        set a := besselI0 z
-        set b := besselI1 z
-        set c := (1 + 2 * z) / (2 + 2 * z) with hc
-        have h22 : (0 : ℝ) < 2 + 2 * z := by linarith
-        have hac : a * c < b := by
-          rw [hc, mul_div_assoc', div_lt_iff₀ h22]; linarith
-        have hc0 : 0 < c := by positivity
-        have hcz : z * (1 - c ^ 2) - c ≤ 0 := by
-          have e : z * (1 - c ^ 2) - c = -(2 + 3 * z) / (2 + 2 * z) ^ 2 := by
-            rw [hc]; field_simp; ring
-          rw [e]
-          apply div_nonpos_of_nonpos_of_nonneg _ (by positivity)
-          linarith
-        have hb2 : (a * c) ^ 2 < b ^ 2 := by
-          have : 0 < a * c := by positivity
-          nlinarith
-        have hab : a * (a * c) < a * b := mul_lt_mul_of_pos_left hac (by linarith)
-        have : z * (a ^ 2 - b ^ 2) - a * b < a ^ 2 * (z * (1 - c ^ 2) - c) := by nlinarith
-        have : a ^ 2 * (z * (1 - c ^ 2) - c) ≤ 0 :=
-          mul_nonpos_of_nonneg_of_nonpos (by positivity) hcz
-        linarith
-      have : (1 + 2 * z) / (2 + 2 * z) + 1 / (2 * (1 + z)) - 1 = 0 := by
-        field_simp; ring
-      linarith
-  have h := hanti (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hy) hy
-  have h0 : M 0 = 0 := by simp [M, I0_zero]
-  rw [h0] at h
-  exact h
-
-end P239
-
-open MeasureTheory in
-theorem OMA.solution : type_of% @OMA.S_mo_239819.main := by
-  intro a ha b hb hab
-  have ha3 : (3 : ℝ) ≤ a := ha
-  have hb3 : (3 : ℝ) ≤ b := hb
-  have hI0pos : ∀ z, 0 < OMA.S_mo_239819.besselI0 z :=
-    fun z => lt_of_lt_of_le one_pos (P239.one_le_I0 z)
-  set H : ℝ → ℝ → ℝ := fun n x => Real.exp (-x) *
-    (n * OMA.S_mo_239819.besselI0 (x / n) ^ (n - 1) * OMA.S_mo_239819.besselI1 (x / n)) with hH
-  have hpsi : ∀ n, OMA.S_mo_239819.psi n = ∫ x in Set.Ioi 0, H n x := by
-    intro n
-    simp only [OMA.S_mo_239819.psi, H]
-    rw [← integral_const_mul]
-    congr 1
-    funext x
-    ring
-  have hHnn : ∀ n, 3 ≤ n → ∀ x, 0 < x → 0 ≤ H n x := by
-    intro n hn x hx
-    have hn0 : 0 < n := by linarith
-    have := P239.I1_pos (x / n) (div_pos hx hn0)
-    have := hI0pos (x / n)
-    simp only [H]
-    positivity
-  have hHle : ∀ n, 3 ≤ n → ∀ x, 0 < x → H n x ≤ H 3 x := by
-    intro n hn x hx
-    rcases eq_or_lt_of_le hn with h | h
-    · rw [h]
-    · have := P239.integrand_anti x hx (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hn) h
-      simp only [H]
-      exact mul_le_mul_of_nonneg_left this.le (Real.exp_pos _).le
-  have hcont : ∀ n, 3 ≤ n → ContinuousOn (H n) (Set.Ioi 0) := by
-    intro n hn
-    apply Continuous.continuousOn
-    exact (Real.continuous_exp.comp continuous_neg).mul ((continuous_const.mul
-      ((P239.cont_I0.comp (continuous_id.div_const n)).rpow_const
-        (fun x => Or.inl (hI0pos _).ne'))).mul (P239.cont_I1.comp (continuous_id.div_const n)))
-  have hint3 : IntegrableOn (H 3) (Set.Ioi 0) := by
-    have hG : IntegrableOn (fun x : ℝ => (1 + x / 3) ^ (-(3 / 2 : ℝ))) (Set.Ioi 0) := by
-      refine integrableOn_Ioi_deriv_of_nonneg' (g := fun x : ℝ => -6 * (1 + x / 3) ^ (-(1 / 2 : ℝ)))
-        (l := 0) ?_ ?_ ?_
-      · intro x hx
-        have hx0 : (0 : ℝ) ≤ x := hx
-        have h1 : HasDerivAt (fun x : ℝ => 1 + x / 3) (1 / 3) x := by
-          simpa using ((hasDerivAt_id x).div_const 3).const_add 1
-        have h2 := (h1.rpow_const (p := -(1 / 2 : ℝ)) (Or.inl (by linarith))).const_mul (-6)
-        refine h2.congr_deriv ?_
-        rw [show (-(1 / 2 : ℝ)) - 1 = -(3 / 2) by norm_num]
+lemma hn {t : ℝ} (ht : 0 ≤ t) : 0 ≤ H t := by
+  have hm : MonotoneOn H (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici _)
+    · exact ((cA.pow 2).sub continuous_const |>.sub (continuous_id.mul cB)).continuousOn
+    · intro x hx
+      rw [interior_Ici] at hx
+      exact ((((da x).pow 2).sub_const 1).sub ((hasDerivAt_id x).mul (db (show 0 < x from hx).ne'))).differentiableAt.differentiableWithinAt
+    · intro x hx
+      rw [interior_Ici] at hx
+      have hx' : 0 < x := hx
+      have d := (((da x).pow 2).sub_const 1).sub ((hasDerivAt_id x).mul (db hx'.ne'))
+      have d' : HasDerivAt H (A x * (2 * B x - x)) x := by
+        refine d.congr_deriv ?_
+        dsimp only [id]
+        field_simp [hx'.ne']
         ring
-      · intro x hx
-        have hx0 : (0 : ℝ) < x := hx
-        positivity
-      · have ht : Filter.Tendsto (fun x : ℝ => 1 + x / 3) Filter.atTop Filter.atTop :=
-          Filter.tendsto_atTop_add_const_left _ _ (Filter.tendsto_id.atTop_div_const (by norm_num))
-        have := ((tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 1 / 2)).comp ht).const_mul (-6)
-        simpa using this
-    refine Integrable.mono' (hG.const_mul 3) ((hcont 3 le_rfl).aestronglyMeasurable measurableSet_Ioi) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    have hx0 : (0 : ℝ) < x := hx
-    rw [Real.norm_eq_abs, abs_of_nonneg (hHnn 3 le_rfl x hx)]
-    set y := x / 3 with hy
-    have hy0 : 0 < y := by positivity
-    have hA := hI0pos y
-    have hB := P239.I1_pos y hy0
-    have hD := P239.D_pos y hy0
-    have hab2 : OMA.S_mo_239819.besselI1 y ^ 2 < OMA.S_mo_239819.besselI0 y ^ 2 := by
-      by_contra h
-      push Not at h
-      have : y * (OMA.S_mo_239819.besselI0 y ^ 2 - OMA.S_mo_239819.besselI1 y ^ 2) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos hy0.le (by linarith)
-      nlinarith [mul_pos hA hB]
-    have hba : OMA.S_mo_239819.besselI1 y ≤ OMA.S_mo_239819.besselI0 y :=
-      (lt_of_pow_lt_pow_left₀ 2 hA.le hab2).le
-    have hlog := P239.log_I0_le y hy0.le
-    have hexp : OMA.S_mo_239819.besselI0 y ≤ Real.exp (y - Real.log (1 + y) / 2) := by
-      rw [← Real.exp_log hA]; exact Real.exp_le_exp.mpr (by linarith)
-    simp only [H]
-    rw [show (3 : ℝ) - 1 = 2 by norm_num, Real.rpow_two]
-    have h3 : OMA.S_mo_239819.besselI0 y ^ 2 * OMA.S_mo_239819.besselI1 y
-        ≤ Real.exp (y - Real.log (1 + y) / 2) ^ 3 := by
-      calc OMA.S_mo_239819.besselI0 y ^ 2 * OMA.S_mo_239819.besselI1 y
-          ≤ OMA.S_mo_239819.besselI0 y ^ 3 := by nlinarith
-        _ ≤ Real.exp (y - Real.log (1 + y) / 2) ^ 3 := pow_le_pow_left₀ hA.le hexp 3
-    have e : Real.exp (-x) * Real.exp (y - Real.log (1 + y) / 2) ^ 3 = (1 + y) ^ (-(3 / 2 : ℝ)) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add, Real.rpow_def_of_pos (by linarith)]
-      congr 1
-      rw [hy]; push_cast; ring
-    have : Real.exp (-x) * (3 * (OMA.S_mo_239819.besselI0 y ^ 2 * OMA.S_mo_239819.besselI1 y))
-        ≤ 3 * (1 + y) ^ (-(3 / 2 : ℝ)) := by
-      rw [← e]
-      have := Real.exp_pos (-x)
-      nlinarith
-    calc Real.exp (-x) * (3 * OMA.S_mo_239819.besselI0 y ^ 2 * OMA.S_mo_239819.besselI1 y)
-        = Real.exp (-x) * (3 * (OMA.S_mo_239819.besselI0 y ^ 2 * OMA.S_mo_239819.besselI1 y)) := by ring
-      _ ≤ 3 * (1 + y) ^ (-(3 / 2 : ℝ)) := this
-  have hint : ∀ n, 3 ≤ n → IntegrableOn (H n) (Set.Ioi 0) := by
-    intro n hn
-    refine Integrable.mono' hint3 ((hcont n hn).aestronglyMeasurable measurableSet_Ioi) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    rw [Real.norm_eq_abs, abs_of_nonneg (hHnn n hn x hx)]
-    exact hHle n hn x hx
-  have hlt : ∀ x, 0 < x → H b x < H a x := by
-    intro x hx
-    have := P239.integrand_anti x hx (Set.mem_Ici.mpr ha3) (Set.mem_Ici.mpr hb3) hab
-    simp only [H]
-    exact mul_lt_mul_of_pos_left this (Real.exp_pos _)
-  rw [hpsi a, hpsi b]
-  have hpos : 0 < ∫ x in Set.Ioi 0, (H a x - H b x) := by
-    rw [integral_pos_iff_support_of_nonneg_ae]
-    · have hsub : Set.Ioi (0 : ℝ) ⊆ Function.support (fun x => H a x - H b x) := by
-        intro x hx
-        rw [Function.mem_support]
-        have := hlt x hx
-        linarith
-      rw [Measure.restrict_apply' measurableSet_Ioi]
-      have : Set.Ioi (0 : ℝ) ∩ Set.Ioi 0 ⊆ Function.support (fun x => H a x - H b x) ∩ Set.Ioi 0 :=
-        fun x hx => ⟨hsub hx.1, hx.1⟩
-      refine lt_of_lt_of_le ?_ (measure_mono this)
-      rw [Set.inter_self, Real.volume_Ioi]
-      exact ENNReal.zero_lt_top
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-      have := hlt x hx
-      simp only [Pi.zero_apply]
-      linarith
-    · exact (hint a ha3).sub (hint b hb3)
-  rw [integral_sub (hint a ha3) (hint b hb3)] at hpos
+      rw [d'.deriv]
+      exact mul_nonneg (A_pos x).le (by linarith [B_ge hx'.le])
+  have h := hm (show (0 : ℝ) ∈ Ici 0 from mem_Ici.mpr (le_refl 0)) ht ht
+  simpa [H, A0] using h
+
+lemma dg {t : ℝ} (ht : 0 < t) : HasDerivAt G ((A t + 1) * B t / t - A t) t := by
+  have d := ((hasDerivAt_id t).mul (((da t).pow 2).sub ((db ht.ne').pow 2))).sub
+    (((da t).add_const 1).mul (db ht.ne'))
+  refine d.congr_deriv ?_
+  simp only [id_eq, Pi.sub_apply, Pi.pow_apply]
+  field_simp [ht.ne']
+  ring
+
+lemma nonneg_of_deriv_at_neg {f : ℝ → ℝ} (hc : Continuous f) (h0 : 0 ≤ f 0)
+    (hd : ∀ x > 0, f x < 0 → ∃ d > 0, HasDerivAt f d x) {t : ℝ} (ht : 0 < t) : 0 ≤ f t := by
+  by_contra! h
+  obtain ⟨y, hy, hmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.mpr ht.le) hc.continuousOn
+  have hyneg : f y < 0 := (hmin (right_mem_Icc.mpr ht.le)).trans_lt h
+  have hyp : 0 < y := lt_of_le_of_ne hy.1 (by rintro rfl; linarith)
+  obtain ⟨d, hd0, hd'⟩ := hd y hyp hyneg
+  have hs : Tendsto (slope f y) (nhdsWithin y (Iio y)) (𝓝 d) :=
+    (hasDerivAt_iff_tendsto_slope_left_right.mp hd').1
+  have hl : ∀ᶠ z in nhdsWithin y (Iio y), z ∈ Iio y := self_mem_nhdsWithin
+  have hr : ∀ᶠ z in nhdsWithin y (Iio y), z ∈ Ioi (0 : ℝ) := mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hyp)
+  have hdle : d ≤ 0 := le_of_tendsto hs (by
+    filter_upwards [hl, hr] with z hz hz'
+    rw [slope_def_field]
+    exact div_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr (hmin ⟨hz'.le, hz.le.trans hy.2⟩)) (sub_nonpos.mpr hz.le))
+  exact (not_lt_of_ge hdle) hd0
+
+lemma gn {t : ℝ} (ht : 0 < t) : 0 ≤ G t := by
+  apply nonneg_of_deriv_at_neg _ _ _ ht
+  · exact (continuous_id.mul ((cA.pow 2).sub (cB.pow 2))).sub ((cA.add continuous_const).mul cB)
+  · simp [G, B0]
+  · intro x hx hg
+    refine ⟨_, ?_, dg hx⟩
+    apply sub_pos.mpr
+    rw [lt_div_iff₀ hx]
+    have he : (A x + 1) * B x - A x * x = (B x * H x - G x) / A x := by
+      unfold H G
+      field_simp [(A_pos x).ne']
+      ring
+    apply sub_pos.mp
+    rw [he]
+    exact div_pos (sub_pos.mpr (hg.trans_le (mul_nonneg (by linarith [B_ge hx.le]) (hn hx.le)))) (A_pos x)
+
+lemma q_lower {t : ℝ} (ht : 0 < t) : R t / A t ≤ t * Q t := by
+  have h := gn ht
+  apply sub_nonneg.mp
+  have he : t * Q t - R t / A t = G t / A t ^ 2 := by
+    unfold Q R G
+    field_simp [ht.ne', (A_pos t).ne']
+    ring
+  rw [he]
+  positivity
+
+lemma r_pos {t : ℝ} (ht : 0 < t) : 0 < R t := by
+  exact div_pos (by linarith [B_ge ht.le]) (A_pos t)
+
+lemma q_pos {t : ℝ} (ht : 0 < t) : 0 < Q t := by
+  have h := (div_pos (r_pos ht) (A_pos t)).trans_le (q_lower ht)
+  exact pos_of_mul_pos_right h ht.le
+
+lemma r_upper {t : ℝ} (ht : 0 < t) : R t ≤ 1 - 1 / (2 * (1 + t)) := by
+  have hq := q_pos ht
+  have h' : R t ≤ (1 - R t ^ 2) * t := by
+    unfold Q at hq
+    exact (div_le_iff₀ ht).mp (by linarith)
+  have hh : (1 - R t ^ 2) * t ≤ (2 * (1 - R t)) * t :=
+    mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg (R t - 1)]) ht.le
+  have hr1 : 0 ≤ 1 - R t := by
+    have hr := r_pos ht
+    have hdr := div_pos hr ht
+    unfold Q at hq
+    nlinarith
+  suffices 1 / (2 * (1 + t)) ≤ 1 - R t by linarith
+  apply (div_le_iff₀ (by positivity : 0 < 2 * (1 + t))).mpr
+  nlinarith [h'.trans hh]
+
+noncomputable def D (t : ℝ) := t * R t - Real.log (A t)
+
+lemma dD {t : ℝ} (ht : 0 < t) :
+    HasDerivAt (fun t => D t - 1 + 1 / A t) (t * Q t - R t / A t) t := by
+  refine ((((hasDerivAt_id t).mul (dr ht)).sub ((da t).log (A_pos t).ne')).sub_const 1 |>.add
+    ((hasDerivAt_const t (1 : ℝ)).div (da t) (A_pos t).ne')).congr_deriv ?_
+  dsimp only [id]
+  unfold R
+  field_simp [(A_pos t).ne']
+  ring
+
+lemma D_lower {t : ℝ} (ht : 0 < t) : 1 - 1 / A t ≤ D t := by
+  have hm : MonotoneOn (fun t => D t - 1 + 1 / A t) (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici _)
+    · have cr : Continuous R := cB.div cA fun x => (A_pos x).ne'
+      have cl : Continuous (fun t => Real.log (A t)) :=
+        continuous_iff_continuousAt.mpr fun x => ((da x).log (A_pos x).ne').continuousAt
+      exact ((((continuous_id.mul cr).sub cl).sub continuous_const).add
+        (continuous_const.div cA fun x => (A_pos x).ne')).continuousOn
+    · intro x hx
+      rw [interior_Ici] at hx
+      exact (dD hx).differentiableAt.differentiableWithinAt
+    · intro x hx
+      rw [interior_Ici] at hx
+      rw [(dD hx).deriv]
+      exact sub_nonneg.mpr (q_lower hx)
+  have h := hm (show (0 : ℝ) ∈ Ici 0 from mem_Ici.mpr (le_refl 0)) ht.le ht.le
+  change D 0 - 1 + 1 / A 0 ≤ D t - 1 + 1 / A t at h
+  have h0 : D 0 - 1 + 1 / A 0 = 0 := by simp [D, A0]
+  rw [h0] at h
   linarith
+
+lemma dF {t : ℝ} (ht : 0 ≤ t) :
+    HasDerivAt (fun t => Real.log (A t) - t + Real.log (1 + t) / 2)
+      (R t - 1 + 1 / (2 * (1 + t))) t := by
+  have h : 0 < 1 + t := by linarith
+  refine ((((da t).log (A_pos t).ne').sub (hasDerivAt_id t)).add
+    ((((hasDerivAt_id t).const_add 1).log h.ne').div_const 2)).congr_deriv ?_
+  dsimp only [id]
+  unfold R
+  field_simp [h.ne', (A_pos t).ne']
+
+lemma log_upper {t : ℝ} (ht : 0 < t) : Real.log (A t) - t ≤ -Real.log (1 + t) / 2 := by
+  have hm : AntitoneOn (fun t => Real.log (A t) - t + Real.log (1 + t) / 2) (Ici 0) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Ici _)
+    · intro x hx
+      exact (dF hx).continuousAt.continuousWithinAt
+    · intro x hx
+      rw [interior_Ici] at hx
+      exact (dF (show 0 < x from hx).le).differentiableAt.differentiableWithinAt
+    · intro x hx
+      rw [interior_Ici] at hx
+      rw [(dF (show 0 < x from hx).le).deriv]
+      linarith [r_upper hx]
+  have h := hm (show (0 : ℝ) ∈ Ici 0 from mem_Ici.mpr (le_refl 0)) ht.le ht.le
+  simp only [A0, Real.log_one, sub_zero, add_zero, zero_div] at h
+  linarith
+
+lemma integrand_eq (n x : ℝ) (hn : n ≠ 0) :
+    integrand n x = Real.exp (n * (Real.log (A (x / n)) - x / n)) * R (x / n) := by
+  let t := x / n
+  have h : n * t = x := by dsimp [t]; field_simp
+  change Real.exp (-x) * (A t) ^ (n - 1) * B t = _
+  change _ = Real.exp (n * (Real.log (A t) - t)) * R t
+  rw [Real.rpow_def_of_pos (A_pos t)]
+  have he : n * (Real.log (A t) - t) = -x + Real.log (A t) * (n - 1) + Real.log (A t) := by nlinarith [h]
+  rw [he, Real.exp_add, Real.exp_add, Real.exp_log (A_pos t), R]
+  field_simp [(A_pos t).ne']
+
+lemma bound {n x : ℝ} (hn : 3 ≤ n) (hx : 0 < x) :
+    |integrand n x| ≤ (x + n) ^ (-n / 2) * (1 / n) ^ (-n / 2) := by
+  have hn' : 0 < n := by linarith
+  have ht : 0 < x / n := div_pos hx hn'
+  have hr := r_pos ht
+  have hr' : R (x / n) ≤ 1 := (r_upper ht).trans (sub_le_self _ (by positivity))
+  rw [integrand_eq n x hn'.ne', abs_of_nonneg (mul_nonneg (Real.exp_pos _).le hr.le)]
+  calc
+    _ ≤ Real.exp (n * (Real.log (A (x / n)) - x / n)) := mul_le_of_le_one_right (Real.exp_pos _).le hr'
+    _ ≤ Real.exp (Real.log (1 + x / n) * (-n / 2)) := by
+      apply Real.exp_le_exp.mpr
+      nlinarith [mul_le_mul_of_nonneg_left (log_upper ht) hn'.le]
+    _ = _ := by
+      rw [← Real.rpow_def_of_pos (show 0 < 1 + x / n by positivity), ← Real.mul_rpow (by positivity) (by positivity)]
+      congr 1
+      field_simp
+      ring
+
+lemma integrable_work {n : ℝ} (hn : 3 ≤ n) : IntegrableOn (integrand n) (Ioi (0 : ℝ)) := by
+  have hu : IntegrableOn (fun x : ℝ => (x + n) ^ (-n / 2)) (Ioi (0 : ℝ)) :=
+    integrableOn_add_rpow_Ioi_of_lt (by linarith) (by linarith)
+  refine (hu.mul_const ((1 / n) ^ (-n / 2))).mono' ?_ ?_
+  · have ht : Continuous (fun x : ℝ => x / n) := continuous_id.div_const _
+    have hc : Continuous (integrand n) :=
+      ((Real.continuous_exp.comp continuous_id.neg).mul
+        ((cA.comp ht).rpow_const (fun x => Or.inl (A_pos (x / n)).ne'))).mul (cB.comp ht)
+    exact hc.aestronglyMeasurable
+  · filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with x hx
+    exact (Real.norm_eq_abs _).symm ▸ bound hn hx
+
+noncomputable def L (x n : ℝ) := Real.log n + n * Real.log (A (x / n)) + Real.log (R (x / n))
+
+lemma dL {x n : ℝ} (hx : 0 < x) (hn : 0 < n) :
+    HasDerivAt (L x) ((1 - n * D (x / n) - (x / n) * Q (x / n) / R (x / n)) / n) n := by
+  have ht := div_pos hx hn
+  have hd := (hasDerivAt_const n x).div (hasDerivAt_id n) hn.ne'
+  have hl := ((da (x / n)).log (A_pos (x / n)).ne').comp n hd
+  have hr := ((dr ht).log (r_pos ht).ne').comp n hd
+  refine (((Real.hasDerivAt_log hn.ne').add ((hasDerivAt_id n).mul hl)).add hr).congr_deriv ?_
+  dsimp only [Function.comp_apply, id_eq]
+  unfold D
+  have he : R (x / n) = B (x / n) / A (x / n) := rfl
+  rw [← he]
+  field_simp [hn.ne', (r_pos ht).ne']
+  ring
+
+lemma anti_L {x : ℝ} (hx : 0 < x) : StrictAntiOn (L x) (Ici 3) := by
+  apply strictAntiOn_of_deriv_neg (convex_Ici _)
+  · intro n hn
+    exact (dL hx (by have : 3 ≤ n := hn; linarith)).continuousAt.continuousWithinAt
+  · intro n hn
+    rw [interior_Ici] at hn
+    have hn' : 3 < n := hn
+    have hnp : 0 < n := by linarith
+    have ht := div_pos hx hnp
+    rw [(dL hx hnp).deriv]
+    apply div_neg_of_neg_of_pos _ hnp
+    have hq : 1 / A (x / n) ≤ (x / n) * Q (x / n) / R (x / n) :=
+      (le_div_iff₀ (r_pos ht)).mpr (by simpa [div_eq_mul_inv, mul_comm] using q_lower ht)
+    have hD := D_lower ht
+    have hp : 0 < 1 - 1 / A (x / n) := by
+      apply sub_pos.mpr
+      exact (div_lt_iff₀ (A_pos _)).mpr (by simpa using A_gt ht)
+    nlinarith [mul_pos (show 0 < n - 1 by linarith) hp, mul_le_mul_of_nonneg_left hD hnp.le]
+
+lemma exp_L {x n : ℝ} (hx : 0 < x) (hn : 0 < n) :
+    Real.exp (L x n - x) = n * integrand n x := by
+  have h : n * (x / n) = x := by field_simp
+  rw [integrand_eq n x hn.ne']
+  unfold L
+  have he : Real.log n + n * Real.log (A (x / n)) + Real.log (R (x / n)) - x =
+      Real.log n + n * (Real.log (A (x / n)) - x / n) + Real.log (R (x / n)) := by nlinarith [h]
+  rw [he, Real.exp_add, Real.exp_add, Real.exp_log hn, Real.exp_log (r_pos (div_pos hx hn))]
+  ring
+
+lemma point_anti {x u v : ℝ} (hx : 0 < x) (hu : 3 ≤ u) (huv : u < v) :
+    v * integrand v x < u * integrand u x := by
+  rw [← exp_L hx (show 0 < v by linarith), ← exp_L hx (show 0 < u by linarith)]
+  exact Real.exp_lt_exp.mpr (sub_lt_sub_right (anti_L hx hu (show v ∈ Ici 3 from le_trans hu huv.le) huv) _)
+
+end OMA.BesselWork
+
+open OMA.BesselWork
+
+theorem OMA.solution : type_of% @OMA.S_mo_239819.main := by
+  intro u hu v hv huv
+  have hiu := (integrable_work hu).const_mul u
+  have hiv := (integrable_work hv).const_mul v
+  let f := fun x => u * integrand u x - v * integrand v x
+  have hf : IntegrableOn f (Ioi (0 : ℝ)) := hiu.sub hiv
+  have hp : 0 < ∫ x in Ioi (0 : ℝ), f x := by
+    apply (setIntegral_pos_iff_support_of_nonneg_ae (f := f) ?_ hf).mpr
+    · have he : Function.support f ∩ Ioi 0 = Ioi 0 := by
+        apply inter_eq_right.mpr
+        intro x hx
+        exact (sub_pos.mpr (point_anti hx hu huv)).ne'
+      rw [he]
+      simp
+    · filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with x hx
+      exact (sub_pos.mpr (point_anti hx hu huv)).le
+  change 0 < ∫ x in Ioi (0 : ℝ), u * integrand u x - v * integrand v x at hp
+  rw [integral_sub hiu hiv, integral_const_mul, integral_const_mul] at hp
+  exact sub_pos.mp hp

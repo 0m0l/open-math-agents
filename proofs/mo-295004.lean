@@ -26,28 +26,28 @@ section Helpers
 variable {R : Type u} [Ring R] {M : Type u} [AddCommGroup M] [Module R M]
 
 /-- Transport `res.P a ≃ₗ[R] res.P b` along `h : a = b`. -/
-def castP (res : ProjResolution R M) {a b : ℕ} (h : a = b) : res.P a ≃ₗ[R] res.P b :=
+def q0 (res : ProjResolution R M) {a b : ℕ} (h : a = b) : res.P a ≃ₗ[R] res.P b :=
   h ▸ LinearEquiv.refl R (res.P a)
 
-lemma castP_d (res : ProjResolution R M) {a b : ℕ} (h : a = b) :
-    (castP res h).toLinearMap.comp (res.d a) =
-      (res.d b).comp (castP res (congrArg Nat.succ h)).toLinearMap := by
+lemma q1 (res : ProjResolution R M) {a b : ℕ} (h : a = b) :
+    (q0 res h).toLinearMap.comp (res.d a) =
+      (res.d b).comp (q0 res (congrArg Nat.succ h)).toLinearMap := by
   subst h
   rfl
 
-lemma castP_comp (res : ProjResolution R M) {a b c : ℕ} (h1 : a = b) (h2 : b = c) (x : res.P a) :
-    (castP res h2) ((castP res h1) x) = (castP res (h1.trans h2)) x := by
+lemma q2 (res : ProjResolution R M) {a b c : ℕ} (h1 : a = b) (h2 : b = c) (x : res.P a) :
+    (q0 res h2) ((q0 res h1) x) = (q0 res (h1.trans h2)) x := by
   subst h1
   subst h2
   rfl
 
-lemma castP_trans_cancel (res : ProjResolution R M) {a b : ℕ} (h1 : a = b) (h2 : b = a)
+lemma q3 (res : ProjResolution R M) {a b : ℕ} (h1 : a = b) (h2 : b = a)
     (x : res.P a) :
-    (castP res h2) ((castP res h1) x) = x := by
+    (q0 res h2) ((q0 res h1) x) = x := by
   subst h1
   rfl
 
-lemma d_comp_d (res : ProjResolution R M) (i : ℕ) :
+lemma q4 (res : ProjResolution R M) (i : ℕ) :
     (res.d i).comp (res.d (i + 1)) = 0 := by
   ext x
   have hx : res.d (i + 1) x ∈ LinearMap.ker (res.d i) := by
@@ -55,9 +55,9 @@ lemma d_comp_d (res : ProjResolution R M) (i : ℕ) :
     exact ⟨x, rfl⟩
   exact hx
 
-lemma d_comp_d_apply (res : ProjResolution R M) (i : ℕ) (x : res.P (i + 2)) :
+lemma q5 (res : ProjResolution R M) (i : ℕ) (x : res.P (i + 2)) :
     res.d i (res.d (i + 1) x) = 0 :=
-  congrArg (fun φ => φ x) (d_comp_d res i)
+  congrArg (fun φ => φ x) (q4 res i)
 
 lemma ε_comp_d0 (res : ProjResolution R M) :
     res.ε.comp (res.d 0) = 0 := by
@@ -75,7 +75,7 @@ instance punitProjective : Module.Projective R PUnit.{u + 1} :=
   Module.Projective.of_lifting_property'' fun _ _ => ⟨0, Subsingleton.elim _ _⟩
 
 /-- `HasFiniteProjDim` is preserved across `R`-linear equivalences. -/
-lemma hasFiniteProjDim_of_equiv {X Y : Type u} [AddCommGroup X] [Module R X]
+lemma q6 {X Y : Type u} [AddCommGroup X] [Module R X]
     [AddCommGroup Y] [Module R Y] (e : X ≃ₗ[R] Y) (hY : HasFiniteProjDim R Y) :
     HasFiniteProjDim R X := by
   rcases hY with ⟨L, res, hL⟩
@@ -97,7 +97,7 @@ variable {R : Type u} [Ring R] {M : Type u} [AddCommGroup M] [Module R M]
 
 /-- Iterating a `q`-periodic resolution `m` times (`1 ≤ m`) yields an `(m * q)`-periodic
 resolution after the same degree `k`. -/
-lemma isPeriodicResolution_mul (res : ProjResolution R M) {q k : ℕ}
+lemma q7 (res : ProjResolution R M) {q k : ℕ}
     (hper : IsPeriodicResolution res q k) :
     ∀ m : ℕ, 1 ≤ m → IsPeriodicResolution res (m * q) k := by
   rcases hper with ⟨f, hf⟩
@@ -107,27 +107,27 @@ lemma isPeriodicResolution_mul (res : ProjResolution R M) {q k : ℕ}
   | succ m ih =>
       cases m with
       | zero =>
-          refine ⟨fun i hi => (castP res (by simp : 1 * q + i = q + i)).trans (f i hi), ?_⟩
+          refine ⟨fun i hi => (q0 res (by simp : 1 * q + i = q + i)).trans (f i hi), ?_⟩
           intro i hi
           have h1 : 1 * q + i = q + i := by simp
           have h2 : 1 * q + (i + 1) = q + (i + 1) := by simp
           calc
-            ((castP res h1).trans (f i hi)).toLinearMap.comp (res.d (1 * q + i))
-              = (f i hi).toLinearMap.comp ((castP res h1).toLinearMap.comp (res.d (1 * q + i))) :=
+            ((q0 res h1).trans (f i hi)).toLinearMap.comp (res.d (1 * q + i))
+              = (f i hi).toLinearMap.comp ((q0 res h1).toLinearMap.comp (res.d (1 * q + i))) :=
                   rfl
-            _ = (f i hi).toLinearMap.comp ((res.d (q + i)).comp (castP res h2).toLinearMap) := by
-                  rw [castP_d res h1]
-            _ = ((f i hi).toLinearMap.comp (res.d (q + i))).comp (castP res h2).toLinearMap := rfl
+            _ = (f i hi).toLinearMap.comp ((res.d (q + i)).comp (q0 res h2).toLinearMap) := by
+                  rw [q1 res h1]
+            _ = ((f i hi).toLinearMap.comp (res.d (q + i))).comp (q0 res h2).toLinearMap := rfl
             _ = ((res.d i).comp (f (i + 1) (Nat.le_succ_of_le hi)).toLinearMap).comp
-                  (castP res h2).toLinearMap := by
+                  (q0 res h2).toLinearMap := by
                   rw [hf i hi]
             _ = (res.d i).comp
-                  ((castP res h2).trans (f (i + 1) (Nat.le_succ_of_le hi))).toLinearMap := rfl
+                  ((q0 res h2).trans (f (i + 1) (Nat.le_succ_of_le hi))).toLinearMap := rfl
       | succ m' =>
           obtain ⟨g, hg⟩ := ih (Nat.succ_le_succ (Nat.zero_le m'))
           let n := m' + 1
           refine ⟨fun i hi =>
-            ((castP res (by rw [Nat.succ_mul, Nat.add_assoc] :
+            ((q0 res (by rw [Nat.succ_mul, Nat.add_assoc] :
                 (n + 1) * q + i = n * q + (q + i))).trans
               (g (q + i) (by omega))).trans (f i hi), ?_⟩
           intro i hi
@@ -135,30 +135,30 @@ lemma isPeriodicResolution_mul (res : ProjResolution R M) {q k : ℕ}
           have h2 : (n + 1) * q + (i + 1) = n * q + (q + (i + 1)) := by
             rw [Nat.succ_mul, Nat.add_assoc]
           calc
-            (((castP res h1).trans (g (q + i) (by omega))).trans (f i hi)).toLinearMap.comp
+            (((q0 res h1).trans (g (q + i) (by omega))).trans (f i hi)).toLinearMap.comp
                 (res.d ((n + 1) * q + i))
               = (f i hi).toLinearMap.comp ((g (q + i) (by omega)).toLinearMap.comp
-                  ((castP res h1).toLinearMap.comp (res.d ((n + 1) * q + i)))) := rfl
+                  ((q0 res h1).toLinearMap.comp (res.d ((n + 1) * q + i)))) := rfl
             _ = (f i hi).toLinearMap.comp ((g (q + i) (by omega)).toLinearMap.comp
-                  ((res.d (n * q + (q + i))).comp (castP res h2).toLinearMap)) := by
-                  rw [castP_d res h1]
+                  ((res.d (n * q + (q + i))).comp (q0 res h2).toLinearMap)) := by
+                  rw [q1 res h1]
             _ = (f i hi).toLinearMap.comp ((((g (q + i) (by omega)).toLinearMap.comp
-                  (res.d (n * q + (q + i)))).comp (castP res h2).toLinearMap)) := rfl
+                  (res.d (n * q + (q + i)))).comp (q0 res h2).toLinearMap)) := rfl
             _ = (f i hi).toLinearMap.comp (((res.d (q + i)).comp
-                  (g (q + (i + 1)) (by omega)).toLinearMap).comp (castP res h2).toLinearMap) := by
+                  (g (q + (i + 1)) (by omega)).toLinearMap).comp (q0 res h2).toLinearMap) := by
                   rw [hg (q + i) (by omega)]; rfl
             _ = (((f i hi).toLinearMap.comp (res.d (q + i))).comp
-                  (g (q + (i + 1)) (by omega)).toLinearMap).comp (castP res h2).toLinearMap := rfl
+                  (g (q + (i + 1)) (by omega)).toLinearMap).comp (q0 res h2).toLinearMap := rfl
             _ = (((res.d i).comp (f (i + 1) (Nat.le_succ_of_le hi)).toLinearMap).comp
-                  (g (q + (i + 1)) (by omega)).toLinearMap).comp (castP res h2).toLinearMap := by
+                  (g (q + (i + 1)) (by omega)).toLinearMap).comp (q0 res h2).toLinearMap := by
                   rw [hf i hi]
-            _ = (res.d i).comp ((((castP res h2).trans
+            _ = (res.d i).comp ((((q0 res h2).trans
                   (g (q + (i + 1)) (by omega))).trans
                   (f (i + 1) (Nat.le_succ_of_le hi))).toLinearMap) := rfl
 
 /-- Extend a partial degree-`Q` chain map defined for `i ≥ r + 1` down by one step to `i ≥ r`
 using `CohomologyVanishesAt res (Q + r) (res.P r)`. -/
-lemma extend_one_step (res : ProjResolution R M) (Q r : ℕ)
+lemma q8 (res : ProjResolution R M) (Q r : ℕ)
     (f : ∀ i, r + 1 ≤ i → res.P (Q + i) →ₗ[R] res.P i)
     (hcomm : ∀ (i : ℕ) (hi : r + 1 ≤ i),
       (f i hi).comp (res.d (Q + i)) = (res.d i).comp (f (i + 1) (Nat.le_succ_of_le hi)))
@@ -175,7 +175,7 @@ lemma extend_one_step (res : ProjResolution R M) (Q r : ℕ)
       _ = (res.d r).comp ((res.d (r + 1)).comp (f (r + 2) (by omega))) := by
             rw [hcomm (r + 1) le_rfl]
       _ = ((res.d r).comp (res.d (r + 1))).comp (f (r + 2) (by omega)) := rfl
-      _ = 0 := by rw [d_comp_d res r, LinearMap.zero_comp]
+      _ = 0 := by rw [q4 res r, LinearMap.zero_comp]
   obtain ⟨fr, hfr⟩ := hvan c hc
   let f' : ∀ i, r ≤ i → res.P (Q + i) →ₗ[R] res.P i := fun i hi =>
     if h : r + 1 ≤ i then f i h
@@ -199,7 +199,7 @@ lemma extend_one_step (res : ProjResolution R M) (Q r : ℕ)
 
 /-- Extend a degree-`Q` periodic chain isomorphism defined for `i ≥ k` all the way down to a
 full chain map `f : (i : ℕ) → res.P (Q + i) →ₗ[R] res.P i` that remains bijective for `i ≥ k`. -/
-lemma extend_chain_map (res : ProjResolution R M) (Q k s : ℕ) (hsQ : s ≤ Q)
+lemma q9 (res : ProjResolution R M) (Q k s : ℕ) (hsQ : s ≤ Q)
     (hper : IsPeriodicResolution res Q k)
     (hvan : ∀ (P : Type u) [AddCommGroup P] [Module R P] [Module.Projective R P] (j : ℕ),
       s ≤ j → CohomologyVanishesAt res j P) :
@@ -228,7 +228,7 @@ lemma extend_chain_map (res : ProjResolution R M) (Q k s : ℕ) (hsQ : s ≤ Q)
             (f_shifted i hi).comp (res.d (Q + i)) =
               (res.d i).comp (f_shifted (i + 1) (Nat.le_succ_of_le hi)) :=
           fun i hi => hcomm i (by omega)
-        obtain ⟨f', hcomm', hge'⟩ := extend_one_step res Q (k - (t + 1)) f_shifted hcomm_shifted
+        obtain ⟨f', hcomm', hge'⟩ := q8 res Q (k - (t + 1)) f_shifted hcomm_shifted
           (hvan (res.P (k - (t + 1))) (Q + (k - (t + 1))) (by omega))
         refine ⟨f', hcomm', ?_⟩
         intro i hi
@@ -249,14 +249,14 @@ section PushoutAndResolution
 variable {R : Type u} [Ring R] {M : Type u} [AddCommGroup M] [Module R M]
 
 /-- The pushout submodule `range (ε ∘ f 0, -d Q₀)` inside `M × P Q₀` where `Q = Q₀ + 1`. -/
-def pushoutSub (res : ProjResolution R M) (Q₀ : ℕ)
+def q10 (res : ProjResolution R M) (Q₀ : ℕ)
     (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0) : Submodule R (M × res.P Q₀) :=
   LinearMap.range ((res.ε.comp f0).prod (-res.d Q₀))
 
 /-- The quotient module `X` sitting in degree 1 of the `Q`-extension. -/
-abbrev PushoutMod (res : ProjResolution R M) (Q₀ : ℕ)
+abbrev q11 (res : ProjResolution R M) (Q₀ : ℕ)
     (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0) : Type u :=
-  (M × res.P Q₀) ⧸ pushoutSub res Q₀ f0
+  (M × res.P Q₀) ⧸ q10 res Q₀ f0
 
 /-- Case tag for the truncated mapping-cone resolution of length `k + 2`. -/
 inductive ConeIdx (k i : ℕ) : Type
@@ -264,106 +264,106 @@ inductive ConeIdx (k i : ℕ) : Type
   | top (h : i = k + 2)
   | gt (h : k + 3 ≤ i)
 
-def classifyCone (k i : ℕ) : ConeIdx k i :=
+def q12 (k i : ℕ) : ConeIdx k i :=
   if h1 : i ≤ k + 1 then .le h1
   else if h2 : i = k + 2 then .top h2
   else .gt (by omega)
 
-def coneTermAux (res : ProjResolution R M) (Q₀ k i : ℕ) : ConeIdx k i → Type u
+def q13 (res : ProjResolution R M) (Q₀ k i : ℕ) : ConeIdx k i → Type u
   | .le _ => res.P i × res.P (Q₀ + i)
   | .top _ => res.P (k + 1)
   | .gt _ => PUnit.{u + 1}
 
 instance coneTermAuxAdd (res : ProjResolution R M) (Q₀ k i : ℕ) :
-    ∀ c : ConeIdx k i, AddCommGroup (coneTermAux res Q₀ k i c)
+    ∀ c : ConeIdx k i, AddCommGroup (q13 res Q₀ k i c)
   | .le _ => inferInstanceAs (AddCommGroup (res.P i × res.P (Q₀ + i)))
   | .top _ => inferInstanceAs (AddCommGroup (res.P (k + 1)))
   | .gt _ => inferInstanceAs (AddCommGroup PUnit.{u + 1})
 
 instance coneTermAuxMod (res : ProjResolution R M) (Q₀ k i : ℕ) :
-    ∀ c : ConeIdx k i, Module R (coneTermAux res Q₀ k i c)
+    ∀ c : ConeIdx k i, Module R (q13 res Q₀ k i c)
   | .le _ => inferInstanceAs (Module R (res.P i × res.P (Q₀ + i)))
   | .top _ => inferInstanceAs (Module R (res.P (k + 1)))
   | .gt _ => inferInstanceAs (Module R PUnit.{u + 1})
 
 instance coneTermAuxProj (res : ProjResolution R M) (Q₀ k i : ℕ) :
-    ∀ c : ConeIdx k i, Module.Projective R (coneTermAux res Q₀ k i c)
+    ∀ c : ConeIdx k i, Module.Projective R (q13 res Q₀ k i c)
   | .le _ => inferInstanceAs (Module.Projective R (res.P i × res.P (Q₀ + i)))
   | .top _ => inferInstanceAs (Module.Projective R (res.P (k + 1)))
   | .gt _ => inferInstanceAs (Module.Projective R PUnit.{u + 1})
 
-/-- Degree-`i` term of the truncated mapping-cone resolution of `PushoutMod`. -/
-abbrev coneTerm (res : ProjResolution R M) (Q₀ k i : ℕ) : Type u :=
-  coneTermAux res Q₀ k i (classifyCone k i)
+/-- Degree-`i` term of the truncated mapping-cone resolution of `q11`. -/
+abbrev q14 (res : ProjResolution R M) (Q₀ k i : ℕ) : Type u :=
+  q13 res Q₀ k i (q12 k i)
 
-def coneEquivCast (res : ProjResolution R M) (Q₀ k i : ℕ) {c1 c2 : ConeIdx k i} (h : c1 = c2) :
-    coneTermAux res Q₀ k i c1 ≃ₗ[R] coneTermAux res Q₀ k i c2 :=
-  h ▸ LinearEquiv.refl R (coneTermAux res Q₀ k i c1)
+def q15 (res : ProjResolution R M) (Q₀ k i : ℕ) {c1 c2 : ConeIdx k i} (h : c1 = c2) :
+    q13 res Q₀ k i c1 ≃ₗ[R] q13 res Q₀ k i c2 :=
+  h ▸ LinearEquiv.refl R (q13 res Q₀ k i c1)
 
-def coneEquivLe (res : ProjResolution R M) (Q₀ k i : ℕ) (hi : i ≤ k + 1) :
-    coneTerm res Q₀ k i ≃ₗ[R] res.P i × res.P (Q₀ + i) :=
-  coneEquivCast res Q₀ k i (by simp [classifyCone, hi] : classifyCone k i = .le hi)
+def q16 (res : ProjResolution R M) (Q₀ k i : ℕ) (hi : i ≤ k + 1) :
+    q14 res Q₀ k i ≃ₗ[R] res.P i × res.P (Q₀ + i) :=
+  q15 res Q₀ k i (by simp [q12, hi] : q12 k i = .le hi)
 
-def coneEquivTop (res : ProjResolution R M) (Q₀ k : ℕ) :
-    coneTerm res Q₀ k (k + 2) ≃ₗ[R] res.P (k + 1) :=
-  coneEquivCast res Q₀ k (k + 2) (by
+def q17 (res : ProjResolution R M) (Q₀ k : ℕ) :
+    q14 res Q₀ k (k + 2) ≃ₗ[R] res.P (k + 1) :=
+  q15 res Q₀ k (k + 2) (by
     have h1 : ¬ (k + 2 ≤ k + 1) := by omega
-    simp [classifyCone, h1] : classifyCone k (k + 2) = .top rfl)
+    simp [q12, h1] : q12 k (k + 2) = .top rfl)
 
-lemma coneTerm_subsingleton (res : ProjResolution R M) (Q₀ k i : ℕ) (hi : k + 3 ≤ i) :
-    Subsingleton (coneTerm res Q₀ k i) := by
-  have hc : classifyCone k i = .gt hi := by
+lemma q18 (res : ProjResolution R M) (Q₀ k i : ℕ) (hi : k + 3 ≤ i) :
+    Subsingleton (q14 res Q₀ k i) := by
+  have hc : q12 k i = .gt hi := by
     have h1 : ¬ (i ≤ k + 1) := by omega
     have h2 : ¬ (i = k + 2) := by omega
-    simp [classifyCone, h1, h2]
-  change Subsingleton (coneTermAux res Q₀ k i (classifyCone k i))
+    simp [q12, h1, h2]
+  change Subsingleton (q13 res Q₀ k i (q12 k i))
   rw [hc]
   exact inferInstanceAs (Subsingleton PUnit.{u + 1})
 
-/-- Explicit finite projective resolution of `PushoutMod` of length `k + 2`, establishing
-`HasFiniteProjDim R (PushoutMod res Q₀ (f 0))`. -/
-lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
+/-- Explicit finite projective resolution of `q11` of length `k + 2`, establishing
+`HasFiniteProjDim R (q11 res Q₀ (f 0))`. -/
+lemma q19 (res : ProjResolution R M) (Q₀ k : ℕ)
     (f : (i : ℕ) → res.P ((Q₀ + 1) + i) →ₗ[R] res.P i)
     (hcomm : ∀ i, (f i).comp (res.d ((Q₀ + 1) + i)) = (res.d i).comp (f (i + 1)))
     (hbij : ∀ i, k ≤ i → Function.Bijective (f i)) :
-    HasFiniteProjDim R (PushoutMod res Q₀ (f 0)) := by
+    HasFiniteProjDim R (q11 res Q₀ (f 0)) := by
   let e_k1 : res.P ((Q₀ + 1) + (k + 1)) ≃ₗ[R] res.P (k + 1) :=
     LinearEquiv.ofBijective (f (k + 1)) (hbij (k + 1) (by omega))
-  -- Augmentation `C 0 = P 0 × P Q₀ → PushoutMod`
-  let ε0 : res.P 0 × res.P Q₀ →ₗ[R] PushoutMod res Q₀ (f 0) :=
-    (Submodule.mkQ (pushoutSub res Q₀ (f 0))).comp
+  -- Augmentation `C 0 = P 0 × P Q₀ → q11`
+  let ε0 : res.P 0 × res.P Q₀ →ₗ[R] q11 res Q₀ (f 0) :=
+    (Submodule.mkQ (q10 res Q₀ (f 0))).comp
       ((res.ε.comp (LinearMap.fst R (res.P 0) (res.P Q₀))).prod
         (LinearMap.snd R (res.P 0) (res.P Q₀)))
-  let εX : coneTerm res Q₀ k 0 →ₗ[R] PushoutMod res Q₀ (f 0) :=
-    ε0.comp (coneEquivLe res Q₀ k 0 (Nat.zero_le _)).toLinearMap
+  let εX : q14 res Q₀ k 0 →ₗ[R] q11 res Q₀ (f 0) :=
+    ε0.comp (q16 res Q₀ k 0 (Nat.zero_le _)).toLinearMap
   -- Mapping-cone differential `∂_i : P (i + 1) × P (Q₀ + (i + 1)) → P i × P (Q₀ + i)`
   let dMid (i : ℕ) : res.P (i + 1) × res.P (Q₀ + (i + 1)) →ₗ[R] res.P i × res.P (Q₀ + i) :=
     let fi : res.P (Q₀ + (i + 1)) →ₗ[R] res.P i :=
-      (f i).comp (castP res (by omega : Q₀ + (i + 1) = (Q₀ + 1) + i)).toLinearMap
+      (f i).comp (q0 res (by omega : Q₀ + (i + 1) = (Q₀ + 1) + i)).toLinearMap
     ((res.d i).comp (LinearMap.fst R _ _) + fi.comp (LinearMap.snd R _ _)).prod
       ((-res.d (Q₀ + i)).comp (LinearMap.snd R _ _))
   -- Top differential `∂_{k+1} : P (k + 1) → P (k + 1) × P (Q₀ + (k + 1))`
   let dTop : res.P (k + 1) →ₗ[R] res.P (k + 1) × res.P (Q₀ + (k + 1)) :=
     let g : res.P (k + 1) →ₗ[R] res.P (Q₀ + (k + 1)) :=
-      (castP res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1))).toLinearMap.comp
+      (q0 res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1))).toLinearMap.comp
         ((res.d ((Q₀ + 1) + k)).comp e_k1.symm.toLinearMap)
     (LinearMap.id : res.P (k + 1) →ₗ[R] res.P (k + 1)).prod (-g)
-  -- Assemble differential `dX i : coneTerm (i + 1) →ₗ[R] coneTerm i`
-  let dX : (i : ℕ) → coneTerm res Q₀ k (i + 1) →ₗ[R] coneTerm res Q₀ k i := fun i =>
+  -- Assemble differential `dX i : q14 (i + 1) →ₗ[R] q14 i`
+  let dX : (i : ℕ) → q14 res Q₀ k (i + 1) →ₗ[R] q14 res Q₀ k i := fun i =>
     if h1 : i ≤ k then
-      ((coneEquivLe res Q₀ k i (by omega)).symm.toLinearMap.comp (dMid i)).comp
-        (coneEquivLe res Q₀ k (i + 1) (by omega)).toLinearMap
+      ((q16 res Q₀ k i (by omega)).symm.toLinearMap.comp (dMid i)).comp
+        (q16 res Q₀ k (i + 1) (by omega)).toLinearMap
     else if h2 : i = k + 1 then
-      h2 ▸ (((coneEquivLe res Q₀ k (k + 1) le_rfl).symm.toLinearMap.comp dTop).comp
-        (coneEquivTop res Q₀ k).toLinearMap)
+      h2 ▸ (((q16 res Q₀ k (k + 1) le_rfl).symm.toLinearMap.comp dTop).comp
+        (q17 res Q₀ k).toLinearMap)
     else 0
   have hdX_le : ∀ (i : ℕ) (hi : i ≤ k),
-      dX i = ((coneEquivLe res Q₀ k i (by omega)).symm.toLinearMap.comp (dMid i)).comp
-        (coneEquivLe res Q₀ k (i + 1) (by omega)).toLinearMap := by
+      dX i = ((q16 res Q₀ k i (by omega)).symm.toLinearMap.comp (dMid i)).comp
+        (q16 res Q₀ k (i + 1) (by omega)).toLinearMap := by
     intro i hi; simp only [dX, dif_pos hi]
   have hdX_top :
-      dX (k + 1) = ((coneEquivLe res Q₀ k (k + 1) le_rfl).symm.toLinearMap.comp dTop).comp
-        (coneEquivTop res Q₀ k).toLinearMap := by
+      dX (k + 1) = ((q16 res Q₀ k (k + 1) le_rfl).symm.toLinearMap.comp dTop).comp
+        (q17 res Q₀ k).toLinearMap := by
     have h1 : ¬ (k + 1 ≤ k) := by omega
     simp only [dX, dif_neg h1, ↓reduceDIte]
   have hdX_gt : ∀ (i : ℕ), k + 2 ≤ i → dX i = 0 := by
@@ -376,7 +376,7 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
     intro x
     obtain ⟨⟨m, p⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     obtain ⟨p0, hp0⟩ := res.surj_ε m
-    refine ⟨(coneEquivLe res Q₀ k 0 (Nat.zero_le _)).symm (p0, p), ?_⟩
+    refine ⟨(q16 res Q₀ k 0 (Nat.zero_le _)).symm (p0, p), ?_⟩
     simp only [εX, ε0, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
       LinearMap.prod_apply, Function.prod, LinearMap.fst_apply, LinearMap.snd_apply,
       Submodule.mkQ_apply, hp0]
@@ -384,12 +384,12 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
   have hexact0 : LinearMap.ker εX = LinearMap.range (dX 0) := by
     ext z
     simp only [LinearMap.mem_ker, LinearMap.mem_range]
-    let e0 := coneEquivLe res Q₀ k 0 (Nat.zero_le _)
-    let e1 := coneEquivLe res Q₀ k 1 (by omega)
+    let e0 := q16 res Q₀ k 0 (Nat.zero_le _)
+    let e1 := q16 res Q₀ k 1 (by omega)
     constructor
     · intro hz
       rcases hze : e0 z with ⟨p0, p⟩
-      have hq : Submodule.Quotient.mk (res.ε p0, p) = (0 : PushoutMod res Q₀ (f 0)) := by
+      have hq : Submodule.Quotient.mk (res.ε p0, p) = (0 : q11 res Q₀ (f 0)) := by
         simpa [εX, ε0, e0, hze, Function.prod] using hz
       rw [Submodule.Quotient.mk_eq_zero] at hq
       obtain ⟨w, hw⟩ := hq
@@ -399,18 +399,18 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
         simp [LinearMap.mem_ker, map_sub, hw1]
       rw [res.exact_zero] at hker
       obtain ⟨p1, hp1⟩ := hker
-      refine ⟨e1.symm (p1, (castP res (by omega : (Q₀ + 1) + 0 = Q₀ + 1)) w), ?_⟩
+      refine ⟨e1.symm (p1, (q0 res (by omega : (Q₀ + 1) + 0 = Q₀ + 1)) w), ?_⟩
       apply e0.injective
       rw [hdX_le 0 (Nat.zero_le k)]
       simp only [e0, e1, dMid, LinearMap.comp_apply, LinearEquiv.coe_coe,
         LinearEquiv.apply_symm_apply, LinearMap.prod_apply, Function.prod, LinearMap.add_apply,
         LinearMap.fst_apply, LinearMap.snd_apply, LinearMap.neg_apply]
-      have hcast : (castP res (by omega : Q₀ + 1 = (Q₀ + 1) + 0))
-          ((castP res (by omega : (Q₀ + 1) + 0 = Q₀ + 1)) w) = w :=
-        castP_trans_cancel res _ _ w
-      have hd0w : res.d (Q₀ + 0) ((castP res (by omega : (Q₀ + 1) + 0 = Q₀ + 1)) w) =
+      have hcast : (q0 res (by omega : Q₀ + 1 = (Q₀ + 1) + 0))
+          ((q0 res (by omega : (Q₀ + 1) + 0 = Q₀ + 1)) w) = w :=
+        q3 res _ _ w
+      have hd0w : res.d (Q₀ + 0) ((q0 res (by omega : (Q₀ + 1) + 0 = Q₀ + 1)) w) =
           res.d Q₀ w := by
-        simp [castP]
+        simp [q0]
       rw [hcast, hd0w, hp1, sub_add_cancel, hw2]
       exact hze.symm
     · rintro ⟨u, rfl⟩
@@ -421,10 +421,10 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
         LinearMap.fst_apply, LinearMap.snd_apply, LinearMap.neg_apply, Submodule.mkQ_apply]
       rw [Submodule.Quotient.mk_eq_zero]
       rw [map_add, ε_comp_d0_apply res p1, zero_add]
-      refine ⟨(castP res (by omega : Q₀ + 1 = (Q₀ + 1) + 0)) w, ?_⟩
+      refine ⟨(q0 res (by omega : Q₀ + 1 = (Q₀ + 1) + 0)) w, ?_⟩
       apply Prod.ext
       · rfl
-      · simp [castP]
+      · simp [q0]
   -- 3. Exactness at `dX i` for all `i : ℕ`
   have hexact_succ : ∀ i : ℕ, LinearMap.ker (dX i) = LinearMap.range (dX (i + 1)) := by
     intro i
@@ -432,20 +432,20 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
     · -- Case `i + 1 ≤ k`: both `dX i` and `dX (i + 1)` are `dMid`
       ext z
       simp only [LinearMap.mem_ker, LinearMap.mem_range]
-      let ei := coneEquivLe res Q₀ k i (by omega)
-      let ei1 := coneEquivLe res Q₀ k (i + 1) (by omega)
-      let ei2 := coneEquivLe res Q₀ k (i + 2) (by omega)
+      let ei := q16 res Q₀ k i (by omega)
+      let ei1 := q16 res Q₀ k (i + 1) (by omega)
+      let ei2 := q16 res Q₀ k (i + 2) (by omega)
       have hcomm_cast :
           ∀ x : res.P (Q₀ + (i + 2)),
-            (f i) ((castP res (by omega : Q₀ + (i + 1) = (Q₀ + 1) + i))
+            (f i) ((q0 res (by omega : Q₀ + (i + 1) = (Q₀ + 1) + i))
               (res.d (Q₀ + (i + 1)) x)) =
-            res.d i ((f (i + 1)) ((castP res (by omega : Q₀ + (i + 2) = (Q₀ + 1) + (i + 1))) x)) := by
+            res.d i ((f (i + 1)) ((q0 res (by omega : Q₀ + (i + 2) = (Q₀ + 1) + (i + 1))) x)) := by
         intro x
-        have h1 := castP_d res (by omega : Q₀ + (i + 1) = (Q₀ + 1) + i)
+        have h1 := q1 res (by omega : Q₀ + (i + 1) = (Q₀ + 1) + i)
         have h1x := congrArg (fun φ => φ x) h1
         simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1x
         rw [h1x]
-        exact congrArg (fun φ => φ ((castP res (by omega : Q₀ + (i + 2) = (Q₀ + 1) + (i + 1))) x))
+        exact congrArg (fun φ => φ ((q0 res (by omega : Q₀ + (i + 2) = (Q₀ + 1) + (i + 1))) x))
           (hcomm i)
       constructor
       · intro hz
@@ -455,7 +455,7 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
           simpa [ei, ei1] using hz
         rcases hze : ei1 z with ⟨y, w⟩
         rw [hze] at hmid0
-        have h1 : res.d i y + (f i) ((castP res (by omega : Q₀ + (i + 1) = (Q₀ + 1) + i)) w) = 0 :=
+        have h1 : res.d i y + (f i) ((q0 res (by omega : Q₀ + (i + 1) = (Q₀ + 1) + i)) w) = 0 :=
           congrArg Prod.fst hmid0
         have h2 : -res.d (Q₀ + i) w = 0 := congrArg Prod.snd hmid0
         have hw_ker : w ∈ LinearMap.ker (res.d (Q₀ + i)) := by
@@ -464,7 +464,7 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
         obtain ⟨w', hw'⟩ := hw_ker
         have hw'' : res.d (Q₀ + (i + 1)) w' = w := hw'
         have hy_ker : y + (f (i + 1))
-            ((castP res (by omega : Q₀ + (i + 2) = (Q₀ + 1) + (i + 1))) w') ∈
+            ((q0 res (by omega : Q₀ + (i + 2) = (Q₀ + 1) + (i + 1))) w') ∈
             LinearMap.ker (res.d i) := by
           simp only [LinearMap.mem_ker, map_add]
           rw [← hcomm_cast w', hw'', h1]
@@ -487,19 +487,19 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
           map_add, map_neg, map_zero]
         apply Prod.ext
         · dsimp only
-          rw [d_comp_d_apply res i y', zero_add, hcomm_cast w', add_neg_cancel]
+          rw [q5 res i y', zero_add, hcomm_cast w', add_neg_cancel]
           rfl
         · dsimp only
           simp only [neg_neg]
-          exact d_comp_d_apply res (Q₀ + i) w'
+          exact q5 res (Q₀ + i) w'
     · by_cases hi2 : i = k
       · -- Case `i = k`: `dX k` is `dMid k` and `dX (k + 1)` is `dTop`
         subst i
         ext z
         simp only [LinearMap.mem_ker, LinearMap.mem_range]
-        let ek := coneEquivLe res Q₀ k k (by omega)
-        let ek1 := coneEquivLe res Q₀ k (k + 1) le_rfl
-        let etop := coneEquivTop res Q₀ k
+        let ek := q16 res Q₀ k k (by omega)
+        let ek1 := q16 res Q₀ k (k + 1) le_rfl
+        let etop := q17 res Q₀ k
         constructor
         · intro hz
           rw [hdX_le k le_rfl] at hz
@@ -508,11 +508,11 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
             simpa [ek, ek1] using hz
           rcases hze : ek1 z with ⟨y, w⟩
           rw [hze] at hmid0
-          have h1 : res.d k y + (f k) ((castP res (by omega : Q₀ + (k + 1) = (Q₀ + 1) + k)) w) = 0 :=
+          have h1 : res.d k y + (f k) ((q0 res (by omega : Q₀ + (k + 1) = (Q₀ + 1) + k)) w) = 0 :=
             congrArg Prod.fst hmid0
-          have hw_eq : w = -(castP res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1)))
+          have hw_eq : w = -(q0 res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1)))
               (res.d ((Q₀ + 1) + k) (e_k1.symm y)) := by
-            apply (castP res (by omega : Q₀ + (k + 1) = (Q₀ + 1) + k)).injective
+            apply (q0 res (by omega : Q₀ + (k + 1) = (Q₀ + 1) + k)).injective
             apply (hbij k le_rfl).1
             have hcomm_y :
                 (f k) (res.d ((Q₀ + 1) + k) (e_k1.symm y)) = res.d k y := by
@@ -521,11 +521,11 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
               rw [h]
               congr 1
               exact e_k1.apply_symm_apply y
-            have hcancel : (castP res (by omega : Q₀ + (k + 1) = (Q₀ + 1) + k))
-                ((castP res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1)))
+            have hcancel : (q0 res (by omega : Q₀ + (k + 1) = (Q₀ + 1) + k))
+                ((q0 res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1)))
                   (res.d ((Q₀ + 1) + k) (e_k1.symm y))) =
                 res.d ((Q₀ + 1) + k) (e_k1.symm y) :=
-              castP_trans_cancel res _ _ _
+              q3 res _ _ _
             rw [map_neg, map_neg, hcancel, hcomm_y]
             exact eq_neg_of_add_eq_zero_right h1
           refine ⟨etop.symm y, ?_⟩
@@ -545,11 +545,11 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
             map_neg, map_zero]
           apply Prod.ext
           · dsimp only
-            have hcancel : (castP res (by omega : Q₀ + (k + 1) = (Q₀ + 1) + k))
-                ((castP res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1)))
+            have hcancel : (q0 res (by omega : Q₀ + (k + 1) = (Q₀ + 1) + k))
+                ((q0 res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1)))
                   (res.d ((Q₀ + 1) + k) (e_k1.symm y))) =
                 res.d ((Q₀ + 1) + k) (e_k1.symm y) :=
-              castP_trans_cancel res _ _ _
+              q3 res _ _ _
             rw [hcancel]
             have h := congrArg (fun φ => φ (e_k1.symm y)) (hcomm k)
             simp only [LinearMap.comp_apply] at h
@@ -558,12 +558,12 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
             rw [heq, add_neg_cancel]
             rfl
           · dsimp only
-            have h1 := castP_d res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1))
+            have h1 := q1 res (by omega : (Q₀ + 1) + k = Q₀ + (k + 1))
             have h1y := congrArg (fun φ => φ (e_k1.symm y)) h1
             simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1y
             rw [h1y]
             simp only [neg_neg]
-            exact d_comp_d_apply res (Q₀ + k) _
+            exact q5 res (Q₀ + k) _
       · by_cases hi3 : i = k + 1
         · -- Case `i = k + 1`: `dX (k + 1)` is injective and `dX (k + 2) = 0`
           subst i
@@ -573,22 +573,22 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
           constructor
           · intro hz
             rw [hdX_top] at hz
-            have h1 : dTop ((coneEquivTop res Q₀ k) z) = 0 := by
-              apply (coneEquivLe res Q₀ k (k + 1) le_rfl).symm.injective
+            have h1 : dTop ((q17 res Q₀ k) z) = 0 := by
+              apply (q16 res Q₀ k (k + 1) le_rfl).symm.injective
               simpa using hz
-            have hfst : (coneEquivTop res Q₀ k) z = 0 := congrArg Prod.fst h1
-            exact (coneEquivTop res Q₀ k).injective (by simpa using hfst)
+            have hfst : (q17 res Q₀ k) z = 0 := congrArg Prod.fst h1
+            exact (q17 res Q₀ k).injective (by simpa using hfst)
           · intro hz; subst hz; simp
-        · -- Case `i ≥ k + 2`: `coneTerm (i + 1) = PUnit`, both `dX i` and `dX (i + 1)` are `0`
+        · -- Case `i ≥ k + 2`: `q14 (i + 1) = PUnit`, both `dX i` and `dX (i + 1)` are `0`
           have hge : k + 2 ≤ i := by omega
           rw [hdX_gt i hge, hdX_gt (i + 1) (by omega), LinearMap.ker_zero, LinearMap.range_zero]
           ext z
           simp only [Submodule.mem_top, Submodule.mem_bot, true_iff]
-          have : Subsingleton (coneTerm res Q₀ k (i + 1)) :=
-            coneTerm_subsingleton res Q₀ k (i + 1) (by omega)
+          have : Subsingleton (q14 res Q₀ k (i + 1)) :=
+            q18 res Q₀ k (i + 1) (by omega)
           exact Subsingleton.elim z 0
   refine ⟨k + 2, {
-    P := coneTerm res Q₀ k
+    P := q14 res Q₀ k
     ε := εX
     d := dX
     surj_ε := hsurj
@@ -596,7 +596,7 @@ lemma pushout_hasFiniteProjDim (res : ProjResolution R M) (Q₀ k : ℕ)
     exact_succ := hexact_succ
   }, ?_⟩
   intro i hi
-  exact coneTerm_subsingleton res Q₀ k i (by omega)
+  exact q18 res Q₀ k i (by omega)
 
 end PushoutAndResolution
 
@@ -611,94 +611,94 @@ inductive ExtIdx (Q₀ : ℕ) (i : Fin (Q₀ + 3)) : Type
   | mid (h2 : 2 ≤ i.val) (hQ : i.val ≤ Q₀ + 1)
   | last (h : i.val = Q₀ + 2)
 
-def classifyExt (Q₀ : ℕ) (i : Fin (Q₀ + 3)) : ExtIdx Q₀ i :=
+def q20 (Q₀ : ℕ) (i : Fin (Q₀ + 3)) : ExtIdx Q₀ i :=
   if h0 : i.val = 0 then .zero h0
   else if h1 : i.val = 1 then .one h1
   else if hQ : i.val ≤ Q₀ + 1 then .mid (by omega) hQ
   else .last (by omega)
 
-def extTermAux (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
+def q21 (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
     (i : Fin (Q₀ + 3)) : ExtIdx Q₀ i → Type u
   | .zero _ => M
-  | .one _ => PushoutMod res Q₀ f0
+  | .one _ => q11 res Q₀ f0
   | .mid _ _ => res.P (Q₀ + 1 - i.val)
   | .last _ => M
 
 instance extTermAuxAdd (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
     (i : Fin (Q₀ + 3)) :
-    ∀ c : ExtIdx Q₀ i, AddCommGroup (extTermAux res Q₀ f0 i c)
+    ∀ c : ExtIdx Q₀ i, AddCommGroup (q21 res Q₀ f0 i c)
   | .zero _ => inferInstanceAs (AddCommGroup M)
-  | .one _ => inferInstanceAs (AddCommGroup (PushoutMod res Q₀ f0))
+  | .one _ => inferInstanceAs (AddCommGroup (q11 res Q₀ f0))
   | .mid _ _ => inferInstanceAs (AddCommGroup (res.P (Q₀ + 1 - i.val)))
   | .last _ => inferInstanceAs (AddCommGroup M)
 
 instance extTermAuxMod (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
     (i : Fin (Q₀ + 3)) :
-    ∀ c : ExtIdx Q₀ i, Module R (extTermAux res Q₀ f0 i c)
+    ∀ c : ExtIdx Q₀ i, Module R (q21 res Q₀ f0 i c)
   | .zero _ => inferInstanceAs (Module R M)
-  | .one _ => inferInstanceAs (Module R (PushoutMod res Q₀ f0))
+  | .one _ => inferInstanceAs (Module R (q11 res Q₀ f0))
   | .mid _ _ => inferInstanceAs (Module R (res.P (Q₀ + 1 - i.val)))
   | .last _ => inferInstanceAs (Module R M)
 
 /-- Terms of the `(Q₀ + 1)`-extension on `Fin (Q₀ + 3)`. -/
-abbrev extTerm (res : ProjResolution R M) (Q₀ : ℕ)
+abbrev q22 (res : ProjResolution R M) (Q₀ : ℕ)
     (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0) (i : Fin (Q₀ + 3)) : Type u :=
-  extTermAux res Q₀ f0 i (classifyExt Q₀ i)
+  q21 res Q₀ f0 i (q20 Q₀ i)
 
-def extEquivCast (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
+def q23 (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
     (i : Fin (Q₀ + 3)) {c1 c2 : ExtIdx Q₀ i} (h : c1 = c2) :
-    extTermAux res Q₀ f0 i c1 ≃ₗ[R] extTermAux res Q₀ f0 i c2 :=
-  h ▸ LinearEquiv.refl R (extTermAux res Q₀ f0 i c1)
+    q21 res Q₀ f0 i c1 ≃ₗ[R] q21 res Q₀ f0 i c2 :=
+  h ▸ LinearEquiv.refl R (q21 res Q₀ f0 i c1)
 
-def extEquiv0 (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
-    (i : Fin (Q₀ + 3)) (h : i.val = 0) : extTerm res Q₀ f0 i ≃ₗ[R] M :=
-  extEquivCast res Q₀ f0 i (by simp [classifyExt, h] : classifyExt Q₀ i = .zero h)
+def q24 (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
+    (i : Fin (Q₀ + 3)) (h : i.val = 0) : q22 res Q₀ f0 i ≃ₗ[R] M :=
+  q23 res Q₀ f0 i (by simp [q20, h] : q20 Q₀ i = .zero h)
 
-def extEquiv1 (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
-    (i : Fin (Q₀ + 3)) (h : i.val = 1) : extTerm res Q₀ f0 i ≃ₗ[R] PushoutMod res Q₀ f0 :=
-  extEquivCast res Q₀ f0 i (by simp [classifyExt, h] : classifyExt Q₀ i = .one h)
+def q25 (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
+    (i : Fin (Q₀ + 3)) (h : i.val = 1) : q22 res Q₀ f0 i ≃ₗ[R] q11 res Q₀ f0 :=
+  q23 res Q₀ f0 i (by simp [q20, h] : q20 Q₀ i = .one h)
 
-def extEquivMid (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
+def q26 (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
     (i : Fin (Q₀ + 3)) (h2 : 2 ≤ i.val) (hQ : i.val ≤ Q₀ + 1) :
-    extTerm res Q₀ f0 i ≃ₗ[R] res.P (Q₀ + 1 - i.val) :=
-  extEquivCast res Q₀ f0 i (by
+    q22 res Q₀ f0 i ≃ₗ[R] res.P (Q₀ + 1 - i.val) :=
+  q23 res Q₀ f0 i (by
     have h0 : i.val ≠ 0 := by omega
     have h1 : i.val ≠ 1 := by omega
-    simp [classifyExt, h0, h1, hQ] : classifyExt Q₀ i = .mid h2 hQ)
+    simp [q20, h0, h1, hQ] : q20 Q₀ i = .mid h2 hQ)
 
-def extEquivLast (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
-    (i : Fin (Q₀ + 3)) (h : i.val = Q₀ + 2) : extTerm res Q₀ f0 i ≃ₗ[R] M :=
-  extEquivCast res Q₀ f0 i (by
+def q27 (res : ProjResolution R M) (Q₀ : ℕ) (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0)
+    (i : Fin (Q₀ + 3)) (h : i.val = Q₀ + 2) : q22 res Q₀ f0 i ≃ₗ[R] M :=
+  q23 res Q₀ f0 i (by
     have h0 : i.val ≠ 0 := by omega
     have h1 : i.val ≠ 1 := by omega
     have hQ : ¬ (i.val ≤ Q₀ + 1) := by omega
-    simp [classifyExt, h0, h1, hQ] : classifyExt Q₀ i = .last h)
+    simp [q20, h0, h1, hQ] : q20 Q₀ i = .last h)
 
-lemma extEquivMid_symm_apply_eq (res : ProjResolution R M) (Q₀ : ℕ)
+lemma q28 (res : ProjResolution R M) (Q₀ : ℕ)
     (f0 : res.P (Q₀ + 1) →ₗ[R] res.P 0) (i : Fin (Q₀ + 1))
     (hi2 : 2 ≤ i.castSucc.succ.val) (hiQ : i.castSucc.succ.val ≤ Q₀ + 1)
     (hj2 : 2 ≤ i.succ.castSucc.val) (hjQ : i.succ.castSucc.val ≤ Q₀ + 1)
     (x : res.P (Q₀ + 1 - i.castSucc.succ.val)) :
-    (extEquivMid res Q₀ f0 i.succ.castSucc hj2 hjQ)
-      ((extEquivMid res Q₀ f0 i.castSucc.succ hi2 hiQ).symm x) = x :=
-  (extEquivMid res Q₀ f0 i.castSucc.succ hi2 hiQ).apply_symm_apply x
+    (q26 res Q₀ f0 i.succ.castSucc hj2 hjQ)
+      ((q26 res Q₀ f0 i.castSucc.succ hi2 hiQ).symm x) = x :=
+  (q26 res Q₀ f0 i.castSucc.succ hi2 hiQ).apply_symm_apply x
 
 /-- Construct the exact `(Q₀ + 1)`-extension `0 → M → X → P (Q₀ - 1) → ⋯ → P 0 → M → 0`
 from a degree-`(Q₀ + 1)` chain map `f` that is bijective above degree `k`. -/
-noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
+noncomputable def q29 (res : ProjResolution R M) (Q₀ k : ℕ)
     (f : (i : ℕ) → res.P ((Q₀ + 1) + i) →ₗ[R] res.P i)
     (hcomm : ∀ i, (f i).comp (res.d ((Q₀ + 1) + i)) = (res.d i).comp (f (i + 1)))
     (hbij : ∀ i, k ≤ i → Function.Bijective (f i)) :
     QExtension R M (Q₀ + 1) := by
   let f0 := f 0
-  let X := PushoutMod res Q₀ f0
+  let X := q11 res Q₀ f0
   -- First map `ι : M →ₗ[R] X`, `m ↦ [(m, 0)]`
   let ι : M →ₗ[R] X :=
-    (Submodule.mkQ (pushoutSub res Q₀ f0)).comp (LinearMap.inl R M (res.P Q₀))
+    (Submodule.mkQ (q10 res Q₀ f0)).comp (LinearMap.inl R M (res.P Q₀))
   have hinj_ι : Function.Injective ι := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro m hm
-    have hm' : (m, (0 : res.P Q₀)) ∈ pushoutSub res Q₀ f0 :=
+    have hm' : (m, (0 : res.P Q₀)) ∈ q10 res Q₀ f0 :=
       (Submodule.Quotient.mk_eq_zero _).mp hm
     obtain ⟨w, hw⟩ := hm'
     have hw1 : res.ε (f0 w) = m := congrArg Prod.fst hw
@@ -713,34 +713,34 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
     exact ε_comp_d0_apply res (f 1 w')
   -- Map out of `X`: if `Q₀ = 0` to `M` via `ε`; if `Q₀ ≥ 1` to `P (Q₀ - 1)` via `d (Q₀ - 1)`
   let outZero (h0 : Q₀ = 0) : X →ₗ[R] M :=
-    Submodule.liftQ (pushoutSub res Q₀ f0)
-      ((res.ε.comp (castP res h0).toLinearMap).comp (LinearMap.snd R M (res.P Q₀)))
+    Submodule.liftQ (q10 res Q₀ f0)
+      ((res.ε.comp (q0 res h0).toLinearMap).comp (LinearMap.snd R M (res.P Q₀)))
       (by
         rintro _ ⟨w, rfl⟩
         simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.snd_apply,
           LinearMap.prod_apply, Function.prod, LinearMap.neg_apply, map_neg, LinearEquiv.coe_coe]
         subst h0
-        simp only [castP, LinearEquiv.refl_apply, neg_eq_zero]
+        simp only [q0, LinearEquiv.refl_apply, neg_eq_zero]
         exact ε_comp_d0_apply res w)
   let outPos (hpos : 1 ≤ Q₀) : X →ₗ[R] res.P (Q₀ - 1) :=
-    Submodule.liftQ (pushoutSub res Q₀ f0)
-      (((res.d (Q₀ - 1)).comp (castP res (by omega : Q₀ = (Q₀ - 1) + 1)).toLinearMap).comp
+    Submodule.liftQ (q10 res Q₀ f0)
+      (((res.d (Q₀ - 1)).comp (q0 res (by omega : Q₀ = (Q₀ - 1) + 1)).toLinearMap).comp
         (LinearMap.snd R M (res.P Q₀)))
       (by
         rintro _ ⟨w, rfl⟩
         simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.snd_apply,
           LinearMap.prod_apply, Function.prod, LinearMap.neg_apply, map_neg, LinearEquiv.coe_coe]
-        have hd := castP_d res (by omega : Q₀ = (Q₀ - 1) + 1)
+        have hd := q1 res (by omega : Q₀ = (Q₀ - 1) + 1)
         have hdw := congrArg (fun φ => φ w) hd
         simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hdw
         rw [hdw, neg_eq_zero]
-        exact d_comp_d_apply res (Q₀ - 1) _)
+        exact q5 res (Q₀ - 1) _)
   have hsurj_outZero : ∀ h0 : Q₀ = 0, Function.Surjective (outZero h0) := by
     intro h0 m
     obtain ⟨p0, hp0⟩ := res.surj_ε m
-    refine ⟨Submodule.Quotient.mk (0, (castP res h0.symm) p0), ?_⟩
-    change res.ε ((castP res h0) ((castP res h0.symm) p0)) = m
-    rw [castP_trans_cancel, hp0]
+    refine ⟨Submodule.Quotient.mk (0, (q0 res h0.symm) p0), ?_⟩
+    change res.ε ((q0 res h0) ((q0 res h0.symm) p0)) = m
+    rw [q3, hp0]
   have hker_outZero : ∀ h0 : Q₀ = 0, LinearMap.ker (outZero h0) = LinearMap.range ι := by
     intro h0
     ext x
@@ -748,18 +748,18 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
     simp only [LinearMap.mem_ker, LinearMap.mem_range]
     constructor
     · intro hp
-      have hp_ker : (castP res h0) p ∈ LinearMap.ker res.ε := hp
+      have hp_ker : (q0 res h0) p ∈ LinearMap.ker res.ε := hp
       rw [res.exact_zero] at hp_ker
       obtain ⟨w0, hw0⟩ := hp_ker
-      let w : res.P (Q₀ + 1) := (castP res (by omega : 1 = Q₀ + 1)) w0
+      let w : res.P (Q₀ + 1) := (q0 res (by omega : 1 = Q₀ + 1)) w0
       have hdw : res.d Q₀ w = p := by
-        apply (castP res h0).injective
-        have hd := castP_d res h0
+        apply (q0 res h0).injective
+        have hd := q1 res h0
         have hdw' := congrArg (fun φ => φ w) hd
         simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hdw'
         rw [hdw']
-        have hwc : (castP res (congrArg Nat.succ h0)) w = w0 :=
-          castP_trans_cancel res _ _ w0
+        have hwc : (q0 res (congrArg Nat.succ h0)) w = w0 :=
+          q3 res _ _ w0
         rw [hwc, hw0]
       refine ⟨m + res.ε (f0 w), ?_⟩
       change Submodule.Quotient.mk (m + res.ε (f0 w), (0 : res.P Q₀)) =
@@ -773,7 +773,7 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
         rw [hdw, zero_sub]
     · rintro ⟨m', hm'⟩
       rw [← hm']
-      change res.ε ((castP res h0) 0) = 0
+      change res.ε ((q0 res h0) 0) = 0
       simp
   have hker_outPos : ∀ hpos : 1 ≤ Q₀, LinearMap.ker (outPos hpos) = LinearMap.range ι := by
     intro hpos
@@ -782,19 +782,19 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
     simp only [LinearMap.mem_ker, LinearMap.mem_range]
     constructor
     · intro hp
-      have hp_ker : (castP res (by omega : Q₀ = (Q₀ - 1) + 1)) p ∈ LinearMap.ker (res.d (Q₀ - 1)) :=
+      have hp_ker : (q0 res (by omega : Q₀ = (Q₀ - 1) + 1)) p ∈ LinearMap.ker (res.d (Q₀ - 1)) :=
         hp
       rw [res.exact_succ (Q₀ - 1)] at hp_ker
       obtain ⟨w0, hw0⟩ := hp_ker
-      let w : res.P (Q₀ + 1) := (castP res (by omega : (Q₀ - 1) + 2 = Q₀ + 1)) w0
+      let w : res.P (Q₀ + 1) := (q0 res (by omega : (Q₀ - 1) + 2 = Q₀ + 1)) w0
       have hdw : res.d Q₀ w = p := by
-        apply (castP res (by omega : Q₀ = (Q₀ - 1) + 1)).injective
-        have hd := castP_d res (by omega : Q₀ = (Q₀ - 1) + 1)
+        apply (q0 res (by omega : Q₀ = (Q₀ - 1) + 1)).injective
+        have hd := q1 res (by omega : Q₀ = (Q₀ - 1) + 1)
         have hdw' := congrArg (fun φ => φ w) hd
         simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hdw'
         rw [hdw']
-        have hwc : (castP res (congrArg Nat.succ (by omega : Q₀ = (Q₀ - 1) + 1))) w = w0 :=
-          castP_trans_cancel res _ _ w0
+        have hwc : (q0 res (congrArg Nat.succ (by omega : Q₀ = (Q₀ - 1) + 1))) w = w0 :=
+          q3 res _ _ w0
         rw [hwc, hw0]
       refine ⟨m + res.ε (f0 w), ?_⟩
       change Submodule.Quotient.mk (m + res.ε (f0 w), (0 : res.P Q₀)) =
@@ -808,7 +808,7 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
         rw [hdw, zero_sub]
     · rintro ⟨m', hm'⟩
       rw [← hm']
-      change res.d (Q₀ - 1) ((castP res (by omega : Q₀ = (Q₀ - 1) + 1)) 0) = 0
+      change res.d (Q₀ - 1) ((q0 res (by omega : Q₀ = (Q₀ - 1) + 1)) 0) = 0
       simp
   have hrange_outPos : ∀ hpos : 1 ≤ Q₀,
       LinearMap.range (outPos hpos) = LinearMap.range (res.d (Q₀ - 1)) := by
@@ -818,44 +818,44 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
     constructor
     · rintro ⟨x, rfl⟩
       obtain ⟨⟨m, p⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      exact ⟨(castP res (by omega : Q₀ = (Q₀ - 1) + 1)) p, rfl⟩
+      exact ⟨(q0 res (by omega : Q₀ = (Q₀ - 1) + 1)) p, rfl⟩
     · rintro ⟨p', rfl⟩
-      refine ⟨Submodule.Quotient.mk (0, (castP res (by omega : (Q₀ - 1) + 1 = Q₀)) p'), ?_⟩
+      refine ⟨Submodule.Quotient.mk (0, (q0 res (by omega : (Q₀ - 1) + 1 = Q₀)) p'), ?_⟩
       change res.d (Q₀ - 1)
-        ((castP res (by omega : Q₀ = (Q₀ - 1) + 1))
-          ((castP res (by omega : (Q₀ - 1) + 1 = Q₀)) p')) = res.d (Q₀ - 1) p'
-      rw [castP_trans_cancel]
-  -- Differentials `dExt : (i : Fin (Q₀ + 2)) → extTerm i.castSucc →ₗ[R] extTerm i.succ`
+        ((q0 res (by omega : Q₀ = (Q₀ - 1) + 1))
+          ((q0 res (by omega : (Q₀ - 1) + 1 = Q₀)) p')) = res.d (Q₀ - 1) p'
+      rw [q3]
+  -- Differentials `dExt : (i : Fin (Q₀ + 2)) → q22 i.castSucc →ₗ[R] q22 i.succ`
   let dExt : (i : Fin (Q₀ + 2)) →
-      extTerm res Q₀ f0 i.castSucc →ₗ[R] extTerm res Q₀ f0 i.succ := fun i =>
+      q22 res Q₀ f0 i.castSucc →ₗ[R] q22 res Q₀ f0 i.succ := fun i =>
     if h0 : i.val = 0 then
-      ((extEquiv1 res Q₀ f0 i.succ (by simp [Fin.val_succ, h0])).symm.toLinearMap.comp ι).comp
-        (extEquiv0 res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc, h0])).toLinearMap
+      ((q25 res Q₀ f0 i.succ (by simp [Fin.val_succ, h0])).symm.toLinearMap.comp ι).comp
+        (q24 res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc, h0])).toLinearMap
     else if h1 : i.val = 1 then
       if hQ0 : Q₀ = 0 then
-        ((extEquivLast res Q₀ f0 i.succ (by simp [Fin.val_succ, h1, hQ0])).symm.toLinearMap.comp
+        ((q27 res Q₀ f0 i.succ (by simp [Fin.val_succ, h1, hQ0])).symm.toLinearMap.comp
           (outZero hQ0)).comp
-          (extEquiv1 res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc, h1])).toLinearMap
+          (q25 res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc, h1])).toLinearMap
       else
         have hpos : 1 ≤ Q₀ := by omega
-        (((extEquivMid res Q₀ f0 i.succ (by simp [Fin.val_succ, h1])
+        (((q26 res Q₀ f0 i.succ (by simp [Fin.val_succ, h1])
             (by simp [Fin.val_succ, h1]; omega)).symm.toLinearMap.comp
-          (castP res (by simp [Fin.val_succ, h1] : Q₀ - 1 = Q₀ + 1 - i.succ.val)).toLinearMap).comp
+          (q0 res (by simp [Fin.val_succ, h1] : Q₀ - 1 = Q₀ + 1 - i.succ.val)).toLinearMap).comp
           (outPos hpos)).comp
-          (extEquiv1 res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc, h1])).toLinearMap
+          (q25 res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc, h1])).toLinearMap
     else if hQ : i.val = Q₀ + 1 then
-      ((extEquivLast res Q₀ f0 i.succ (by simp [Fin.val_succ, hQ])).symm.toLinearMap.comp
-        (res.ε.comp (castP res (by simp [Fin.val_castSucc, hQ] :
+      ((q27 res Q₀ f0 i.succ (by simp [Fin.val_succ, hQ])).symm.toLinearMap.comp
+        (res.ε.comp (q0 res (by simp [Fin.val_castSucc, hQ] :
           Q₀ + 1 - i.castSucc.val = 0)).toLinearMap)).comp
-        (extEquivMid res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc]; omega)
+        (q26 res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc]; omega)
           (by simp [Fin.val_castSucc, hQ])).toLinearMap
     else
-      (((extEquivMid res Q₀ f0 i.succ (by simp [Fin.val_succ]; omega)
+      (((q26 res Q₀ f0 i.succ (by simp [Fin.val_succ]; omega)
           (by simp [Fin.val_succ]; omega)).symm.toLinearMap.comp
         (res.d (Q₀ + 1 - i.succ.val))).comp
-        (castP res (by simp [Fin.val_castSucc, Fin.val_succ]; omega :
+        (q0 res (by simp [Fin.val_castSucc, Fin.val_succ]; omega :
           Q₀ + 1 - i.castSucc.val = (Q₀ + 1 - i.succ.val) + 1)).toLinearMap).comp
-        (extEquivMid res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc]; omega)
+        (q26 res Q₀ f0 i.castSucc (by simp [Fin.val_castSucc]; omega)
           (by simp [Fin.val_castSucc]; omega)).toLinearMap
   -- 1. Injectivity of `dExt 0`
   have hinj_first : Function.Injective (dExt ⟨0, Nat.zero_lt_succ (Q₀ + 1)⟩) := by
@@ -863,22 +863,22 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
     simp only [dExt, dif_pos h0]
     intro x y hxy
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hxy
-    exact (extEquiv0 res Q₀ f0 _ _).injective
-      (hinj_ι ((extEquiv1 res Q₀ f0 _ _).symm.injective hxy))
+    exact (q24 res Q₀ f0 _ _).injective
+      (hinj_ι ((q25 res Q₀ f0 _ _).symm.injective hxy))
   -- 2. Surjectivity of `dExt (Q₀ + 1)`
   have hsurj_last : Function.Surjective (dExt ⟨Q₀ + 1, Nat.lt_succ_self (Q₀ + 1)⟩) := by
     by_cases hQ0 : Q₀ = 0
     · have hne0 : (⟨Q₀ + 1, Nat.lt_succ_self (Q₀ + 1)⟩ : Fin (Q₀ + 2)).val ≠ 0 := by simp
       have h1 : (⟨Q₀ + 1, Nat.lt_succ_self (Q₀ + 1)⟩ : Fin (Q₀ + 2)).val = 1 := by simp [hQ0]
       simp only [dExt, dif_neg hne0, dif_pos h1, dif_pos hQ0]
-      exact ((extEquivLast res Q₀ f0 _ _).symm.surjective.comp (hsurj_outZero hQ0)).comp
-        (extEquiv1 res Q₀ f0 _ _).surjective
+      exact ((q27 res Q₀ f0 _ _).symm.surjective.comp (hsurj_outZero hQ0)).comp
+        (q25 res Q₀ f0 _ _).surjective
     · have hne0 : (⟨Q₀ + 1, Nat.lt_succ_self (Q₀ + 1)⟩ : Fin (Q₀ + 2)).val ≠ 0 := by simp
       have hne1 : (⟨Q₀ + 1, Nat.lt_succ_self (Q₀ + 1)⟩ : Fin (Q₀ + 2)).val ≠ 1 := by dsimp; omega
       simp only [dExt, dif_neg hne0, dif_neg hne1, ↓reduceDIte]
-      exact ((extEquivLast res Q₀ f0 _ _).symm.surjective.comp
-        (res.surj_ε.comp (castP res _).surjective)).comp
-        (extEquivMid res Q₀ f0 _ _ _).surjective
+      exact ((q27 res Q₀ f0 _ _).symm.surjective.comp
+        (res.surj_ε.comp (q0 res _).surjective)).comp
+        (q26 res Q₀ f0 _ _ _).surjective
   -- 3. Exactness at every middle term `i : Fin (Q₀ + 1)`
   have hexact_mid : ∀ i : Fin (Q₀ + 1),
       LinearMap.ker (dExt i.succ) = LinearMap.range (dExt i.castSucc) := by
@@ -899,27 +899,27 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
       · simp only [dExt, dif_pos hcs0, dif_neg hsc_ne0, dif_pos hsc1, dif_pos hQ0]
         ext z
         simp only [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, map_eq_zero_iff _ (extEquivLast res Q₀ f0 _ _).symm.injective]
-        have hmem : (extEquiv1 res Q₀ f0 i.succ.castSucc (by omega)) z ∈
+          LinearEquiv.coe_coe, map_eq_zero_iff _ (q27 res Q₀ f0 _ _).symm.injective]
+        have hmem : (q25 res Q₀ f0 i.succ.castSucc (by omega)) z ∈
             LinearMap.ker (outZero hQ0) ↔
-            (extEquiv1 res Q₀ f0 i.succ.castSucc (by omega)) z ∈ LinearMap.range ι := by
+            (q25 res Q₀ f0 i.succ.castSucc (by omega)) z ∈ LinearMap.range ι := by
           rw [hker_outZero hQ0]
         constructor
         · intro hz
           have ⟨m, hm⟩ := hmem.mp hz
-          refine ⟨(extEquiv0 res Q₀ f0 i.castSucc.castSucc (by omega)).symm m, ?_⟩
+          refine ⟨(q24 res Q₀ f0 i.castSucc.castSucc (by omega)).symm m, ?_⟩
           simp only [LinearEquiv.apply_symm_apply]
-          apply (extEquiv1 res Q₀ f0 i.castSucc.succ (by omega)).injective
+          apply (q25 res Q₀ f0 i.castSucc.succ (by omega)).injective
           simp only [LinearEquiv.apply_symm_apply]
           simpa [heq_idx] using hm
         · rintro ⟨u, rfl⟩
           apply hmem.mpr
-          refine ⟨(extEquiv0 res Q₀ f0 i.castSucc.castSucc (by omega)) u, ?_⟩
+          refine ⟨(q24 res Q₀ f0 i.castSucc.castSucc (by omega)) u, ?_⟩
           have happly :
-              (extEquiv1 res Q₀ f0 i.succ.castSucc (by omega))
-                ((extEquiv1 res Q₀ f0 i.castSucc.succ (by omega)).symm
-                  (ι ((extEquiv0 res Q₀ f0 i.castSucc.castSucc (by omega)) u))) =
-              ι ((extEquiv0 res Q₀ f0 i.castSucc.castSucc (by omega)) u) := by
+              (q25 res Q₀ f0 i.succ.castSucc (by omega))
+                ((q25 res Q₀ f0 i.castSucc.succ (by omega)).symm
+                  (ι ((q24 res Q₀ f0 i.castSucc.castSucc (by omega)) u))) =
+              ι ((q24 res Q₀ f0 i.castSucc.castSucc (by omega)) u) := by
             cases heq_idx
             simp
           exact happly.symm
@@ -927,28 +927,28 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
         simp only [dExt, dif_pos hcs0, dif_neg hsc_ne0, dif_pos hsc1, dif_neg hQ0]
         ext z
         simp only [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, map_eq_zero_iff _ (extEquivMid res Q₀ f0 _ _ _).symm.injective,
-          map_eq_zero_iff _ (castP res _).injective]
-        have hmem : (extEquiv1 res Q₀ f0 i.succ.castSucc (by omega)) z ∈
+          LinearEquiv.coe_coe, map_eq_zero_iff _ (q26 res Q₀ f0 _ _ _).symm.injective,
+          map_eq_zero_iff _ (q0 res _).injective]
+        have hmem : (q25 res Q₀ f0 i.succ.castSucc (by omega)) z ∈
             LinearMap.ker (outPos hpos) ↔
-            (extEquiv1 res Q₀ f0 i.succ.castSucc (by omega)) z ∈ LinearMap.range ι := by
+            (q25 res Q₀ f0 i.succ.castSucc (by omega)) z ∈ LinearMap.range ι := by
           rw [hker_outPos hpos]
         constructor
         · intro hz
           have ⟨m, hm⟩ := hmem.mp hz
-          refine ⟨(extEquiv0 res Q₀ f0 i.castSucc.castSucc (by omega)).symm m, ?_⟩
+          refine ⟨(q24 res Q₀ f0 i.castSucc.castSucc (by omega)).symm m, ?_⟩
           simp only [LinearEquiv.apply_symm_apply]
-          apply (extEquiv1 res Q₀ f0 i.castSucc.succ (by omega)).injective
+          apply (q25 res Q₀ f0 i.castSucc.succ (by omega)).injective
           simp only [LinearEquiv.apply_symm_apply]
           simpa [heq_idx] using hm
         · rintro ⟨u, rfl⟩
           apply hmem.mpr
-          refine ⟨(extEquiv0 res Q₀ f0 i.castSucc.castSucc (by omega)) u, ?_⟩
+          refine ⟨(q24 res Q₀ f0 i.castSucc.castSucc (by omega)) u, ?_⟩
           have happly :
-              (extEquiv1 res Q₀ f0 i.succ.castSucc (by omega))
-                ((extEquiv1 res Q₀ f0 i.castSucc.succ (by omega)).symm
-                  (ι ((extEquiv0 res Q₀ f0 i.castSucc.castSucc (by omega)) u))) =
-              ι ((extEquiv0 res Q₀ f0 i.castSucc.castSucc (by omega)) u) := by
+              (q25 res Q₀ f0 i.succ.castSucc (by omega))
+                ((q25 res Q₀ f0 i.castSucc.succ (by omega)).symm
+                  (ι ((q24 res Q₀ f0 i.castSucc.castSucc (by omega)) u))) =
+              ι ((q24 res Q₀ f0 i.castSucc.castSucc (by omega)) u) := by
             cases heq_idx
             simp
           exact happly.symm
@@ -967,52 +967,52 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
             dif_neg hsc_ne0, dif_neg hsc_ne1, dif_pos hscQ]
           ext z
           simp only [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.comp_apply,
-            LinearEquiv.coe_coe, map_eq_zero_iff _ (extEquivLast res Q₀ f0 _ _).symm.injective]
-          let eMid := extEquivMid res Q₀ f0 i.succ.castSucc (by omega) (by omega)
-          let c0 := castP res (by omega : Q₀ + 1 - i.succ.castSucc.val = 0)
-          let c1 := castP res (by omega : Q₀ - 1 = Q₀ + 1 - i.castSucc.succ.val)
+            LinearEquiv.coe_coe, map_eq_zero_iff _ (q27 res Q₀ f0 _ _).symm.injective]
+          let eMid := q26 res Q₀ f0 i.succ.castSucc (by omega) (by omega)
+          let c0 := q0 res (by omega : Q₀ + 1 - i.succ.castSucc.val = 0)
+          let c1 := q0 res (by omega : Q₀ - 1 = Q₀ + 1 - i.castSucc.succ.val)
           constructor
           · intro hz
             have hker : c0 (eMid z) ∈ LinearMap.ker res.ε := hz
             rw [res.exact_zero] at hker
-            have hrng : (castP res (by omega : 0 = Q₀ - 1)) (c0 (eMid z)) ∈
+            have hrng : (q0 res (by omega : 0 = Q₀ - 1)) (c0 (eMid z)) ∈
                 LinearMap.range (outPos hpos) := by
               rw [hrange_outPos hpos]
               obtain ⟨p1, hp1⟩ := hker
-              refine ⟨(castP res (by omega : 1 = (Q₀ - 1) + 1)) p1, ?_⟩
-              have hd := castP_d res (by omega : 0 = Q₀ - 1)
+              refine ⟨(q0 res (by omega : 1 = (Q₀ - 1) + 1)) p1, ?_⟩
+              have hd := q1 res (by omega : 0 = Q₀ - 1)
               have hdp := congrArg (fun φ => φ p1) hd
               simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hdp
               rw [← hdp, hp1]
             obtain ⟨x, hx⟩ := hrng
-            refine ⟨(extEquiv1 res Q₀ f0 i.castSucc.castSucc (by omega)).symm x, ?_⟩
+            refine ⟨(q25 res Q₀ f0 i.castSucc.castSucc (by omega)).symm x, ?_⟩
             simp only [LinearEquiv.apply_symm_apply]
             apply eMid.injective
             dsimp only [eMid]
-            rw [extEquivMid_symm_apply_eq res Q₀ f0 i]
+            rw [q28 res Q₀ f0 i]
             apply c0.injective
-            apply (castP res (by omega : 0 = Q₀ - 1)).injective
+            apply (q0 res (by omega : 0 = Q₀ - 1)).injective
             rw [hx]
             dsimp only [c0, c1]
-            rw [castP_comp, castP_comp]
+            rw [q2, q2]
             rfl
           · rintro ⟨u, rfl⟩
             have hmem : outPos hpos
-                ((extEquiv1 res Q₀ f0 i.castSucc.castSucc (by omega)) u) ∈
+                ((q25 res Q₀ f0 i.castSucc.castSucc (by omega)) u) ∈
                 LinearMap.range (res.d (Q₀ - 1)) := by
               rw [← hrange_outPos hpos]
               exact ⟨_, rfl⟩
             obtain ⟨p1, hp1⟩ := hmem
             have hstep :
-                c0 (eMid ((extEquivMid res Q₀ f0 i.castSucc.succ (by omega)
+                c0 (eMid ((q26 res Q₀ f0 i.castSucc.succ (by omega)
                   (by omega)).symm
                   (c1 (outPos hpos
-                    ((extEquiv1 res Q₀ f0 i.castSucc.castSucc (by omega)) u))))) =
-                (castP res (by omega : Q₀ - 1 = 0)) (res.d (Q₀ - 1) p1) := by
+                    ((q25 res Q₀ f0 i.castSucc.castSucc (by omega)) u))))) =
+                (q0 res (by omega : Q₀ - 1 = 0)) (res.d (Q₀ - 1) p1) := by
               dsimp only [eMid, c0, c1]
-              rw [extEquivMid_symm_apply_eq res Q₀ f0 i, hp1, castP_comp]
+              rw [q28 res Q₀ f0 i, hp1, q2]
             rw [hstep]
-            have hd := castP_d res (by omega : Q₀ - 1 = 0)
+            have hd := q1 res (by omega : Q₀ - 1 = 0)
             have hdp := congrArg (fun φ => φ p1) hd
             simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hdp
             rw [hdp]
@@ -1023,63 +1023,63 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
             dif_neg hsc_ne0, dif_neg hsc_ne1, dif_neg hsc_neQ]
           ext z
           simp only [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.comp_apply,
-            LinearEquiv.coe_coe, map_eq_zero_iff _ (extEquivMid res Q₀ f0 _ _ _).symm.injective]
-          let eMid := extEquivMid res Q₀ f0 i.succ.castSucc (by omega) (by omega)
-          let c0 := castP res (by omega :
+            LinearEquiv.coe_coe, map_eq_zero_iff _ (q26 res Q₀ f0 _ _ _).symm.injective]
+          let eMid := q26 res Q₀ f0 i.succ.castSucc (by omega) (by omega)
+          let c0 := q0 res (by omega :
             Q₀ + 1 - i.succ.castSucc.val = (Q₀ + 1 - i.succ.succ.val) + 1)
-          let c1 := castP res (by omega : Q₀ - 1 = Q₀ + 1 - i.castSucc.succ.val)
+          let c1 := q0 res (by omega : Q₀ - 1 = Q₀ + 1 - i.castSucc.succ.val)
           constructor
           · intro hz
             have hker : c0 (eMid z) ∈ LinearMap.ker (res.d (Q₀ + 1 - i.succ.succ.val)) := hz
             rw [res.exact_succ] at hker
             obtain ⟨p1, hp1⟩ := hker
-            have hrng : (castP res (by omega :
+            have hrng : (q0 res (by omega :
                 (Q₀ + 1 - i.succ.succ.val) + 1 = Q₀ - 1)) (c0 (eMid z)) ∈
                 LinearMap.range (outPos hpos) := by
               rw [hrange_outPos hpos]
-              refine ⟨(castP res (by omega :
+              refine ⟨(q0 res (by omega :
                 (Q₀ + 1 - i.succ.succ.val) + 2 = (Q₀ - 1) + 1)) p1, ?_⟩
-              have hd := castP_d res (by omega :
+              have hd := q1 res (by omega :
                 (Q₀ + 1 - i.succ.succ.val) + 1 = Q₀ - 1)
               have hdp := congrArg (fun φ => φ p1) hd
               simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hdp
               rw [← hdp, hp1]
             obtain ⟨x, hx⟩ := hrng
-            refine ⟨(extEquiv1 res Q₀ f0 i.castSucc.castSucc (by omega)).symm x, ?_⟩
+            refine ⟨(q25 res Q₀ f0 i.castSucc.castSucc (by omega)).symm x, ?_⟩
             simp only [LinearEquiv.apply_symm_apply]
             apply eMid.injective
             dsimp only [eMid]
-            rw [extEquivMid_symm_apply_eq res Q₀ f0 i]
+            rw [q28 res Q₀ f0 i]
             apply c0.injective
-            apply (castP res (by omega :
+            apply (q0 res (by omega :
               (Q₀ + 1 - i.succ.succ.val) + 1 = Q₀ - 1)).injective
             rw [hx]
             dsimp only [c0, c1]
-            rw [castP_comp, castP_comp]
+            rw [q2, q2]
             rfl
           · rintro ⟨u, rfl⟩
             have hmem : outPos hpos
-                ((extEquiv1 res Q₀ f0 i.castSucc.castSucc (by omega)) u) ∈
+                ((q25 res Q₀ f0 i.castSucc.castSucc (by omega)) u) ∈
                 LinearMap.range (res.d (Q₀ - 1)) := by
               rw [← hrange_outPos hpos]
               exact ⟨_, rfl⟩
             obtain ⟨p1, hp1⟩ := hmem
             have hstep :
-                c0 (eMid ((extEquivMid res Q₀ f0 i.castSucc.succ (by omega)
+                c0 (eMid ((q26 res Q₀ f0 i.castSucc.succ (by omega)
                   (by omega)).symm
                   (c1 (outPos hpos
-                    ((extEquiv1 res Q₀ f0 i.castSucc.castSucc (by omega)) u))))) =
-                (castP res (by omega :
+                    ((q25 res Q₀ f0 i.castSucc.castSucc (by omega)) u))))) =
+                (q0 res (by omega :
                   Q₀ - 1 = (Q₀ + 1 - i.succ.succ.val) + 1)) (res.d (Q₀ - 1) p1) := by
               dsimp only [eMid, c0, c1]
-              rw [extEquivMid_symm_apply_eq res Q₀ f0 i, hp1, castP_comp]
+              rw [q28 res Q₀ f0 i, hp1, q2]
             rw [hstep]
-            have hd := castP_d res (by omega :
+            have hd := q1 res (by omega :
               Q₀ - 1 = (Q₀ + 1 - i.succ.succ.val) + 1)
             have hdp := congrArg (fun φ => φ p1) hd
             simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hdp
             rw [hdp]
-            exact d_comp_d_apply res (Q₀ + 1 - i.succ.succ.val) _
+            exact q5 res (Q₀ + 1 - i.succ.succ.val) _
       · -- `2 ≤ i.val`
         have hi2 : 2 ≤ i.val := by omega
         have hcs_ne0 : i.castSucc.val ≠ 0 := by omega
@@ -1094,37 +1094,37 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
             dif_neg hsc_ne0, dif_neg hsc_ne1, dif_pos hscQ]
           ext z
           simp only [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.comp_apply,
-            LinearEquiv.coe_coe, map_eq_zero_iff _ (extEquivLast res Q₀ f0 _ _).symm.injective]
-          let eMid := extEquivMid res Q₀ f0 i.succ.castSucc (by omega) (by omega)
-          let c0 := castP res (by omega : Q₀ + 1 - i.succ.castSucc.val = 0)
+            LinearEquiv.coe_coe, map_eq_zero_iff _ (q27 res Q₀ f0 _ _).symm.injective]
+          let eMid := q26 res Q₀ f0 i.succ.castSucc (by omega) (by omega)
+          let c0 := q0 res (by omega : Q₀ + 1 - i.succ.castSucc.val = 0)
           constructor
           · intro hz
             have hker : c0 (eMid z) ∈ LinearMap.ker res.ε := hz
             rw [res.exact_zero] at hker
             obtain ⟨p1, hp1⟩ := hker
-            let ePrev := extEquivMid res Q₀ f0 i.castSucc.castSucc (by omega) (by omega)
-            let cPrev := castP res (by omega :
+            let ePrev := q26 res Q₀ f0 i.castSucc.castSucc (by omega) (by omega)
+            let cPrev := q0 res (by omega :
               Q₀ + 1 - i.castSucc.castSucc.val = (Q₀ + 1 - i.castSucc.succ.val) + 1)
-            refine ⟨ePrev.symm (cPrev.symm ((castP res (by omega :
+            refine ⟨ePrev.symm (cPrev.symm ((q0 res (by omega :
               1 = (Q₀ + 1 - i.castSucc.succ.val) + 1)) p1)), ?_⟩
             simp only [ePrev, cPrev, LinearEquiv.apply_symm_apply]
             apply eMid.injective
             dsimp only [eMid]
-            rw [extEquivMid_symm_apply_eq res Q₀ f0 i]
+            rw [q28 res Q₀ f0 i]
             apply c0.injective
             dsimp only [c0]
             have hzero : Q₀ + 1 - i.castSucc.succ.val = 0 := by omega
-            have hd := castP_d res hzero
-            have hdp := congrArg (fun φ => φ ((castP res (by omega :
+            have hd := q1 res hzero
+            have hdp := congrArg (fun φ => φ ((q0 res (by omega :
               1 = (Q₀ + 1 - i.castSucc.succ.val) + 1)) p1)) hd
             simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hdp
-            rw [hdp, castP_trans_cancel, hp1]
+            rw [hdp, q3, hp1]
           · rintro ⟨u, rfl⟩
-            rw [extEquivMid_symm_apply_eq res Q₀ f0 i]
+            rw [q28 res Q₀ f0 i]
             have hzero : Q₀ + 1 - i.castSucc.succ.val = 0 := by omega
-            have hd := castP_d res hzero
-            have hdp : ∀ x, (castP res hzero) (res.d (Q₀ + 1 - i.castSucc.succ.val) x) =
-                res.d 0 ((castP res (congrArg Nat.succ hzero)) x) := fun x =>
+            have hd := q1 res hzero
+            have hdp : ∀ x, (q0 res hzero) (res.d (Q₀ + 1 - i.castSucc.succ.val) x) =
+                res.d 0 ((q0 res (congrArg Nat.succ hzero)) x) := fun x =>
               congrArg (fun φ => φ x) hd
             rw [hdp]
             exact ε_comp_d0_apply res _
@@ -1134,56 +1134,56 @@ noncomputable def buildQExtension (res : ProjResolution R M) (Q₀ k : ℕ)
             dif_neg hsc_ne0, dif_neg hsc_ne1, dif_neg hsc_neQ]
           ext z
           simp only [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.comp_apply,
-            LinearEquiv.coe_coe, map_eq_zero_iff _ (extEquivMid res Q₀ f0 _ _ _).symm.injective]
-          let eMid := extEquivMid res Q₀ f0 i.succ.castSucc (by omega) (by omega)
-          let c0 := castP res (by omega :
+            LinearEquiv.coe_coe, map_eq_zero_iff _ (q26 res Q₀ f0 _ _ _).symm.injective]
+          let eMid := q26 res Q₀ f0 i.succ.castSucc (by omega) (by omega)
+          let c0 := q0 res (by omega :
             Q₀ + 1 - i.succ.castSucc.val = (Q₀ + 1 - i.succ.succ.val) + 1)
           constructor
           · intro hz
             have hker : c0 (eMid z) ∈ LinearMap.ker (res.d (Q₀ + 1 - i.succ.succ.val)) := hz
             rw [res.exact_succ] at hker
             obtain ⟨p1, hp1⟩ := hker
-            let ePrev := extEquivMid res Q₀ f0 i.castSucc.castSucc (by omega) (by omega)
-            let cPrev := castP res (by omega :
+            let ePrev := q26 res Q₀ f0 i.castSucc.castSucc (by omega) (by omega)
+            let cPrev := q0 res (by omega :
               Q₀ + 1 - i.castSucc.castSucc.val = (Q₀ + 1 - i.castSucc.succ.val) + 1)
-            refine ⟨ePrev.symm (cPrev.symm ((castP res (by omega :
+            refine ⟨ePrev.symm (cPrev.symm ((q0 res (by omega :
               (Q₀ + 1 - i.succ.succ.val) + 2 = (Q₀ + 1 - i.castSucc.succ.val) + 1)) p1)), ?_⟩
             simp only [ePrev, cPrev, LinearEquiv.apply_symm_apply]
             apply eMid.injective
             dsimp only [eMid]
-            rw [extEquivMid_symm_apply_eq res Q₀ f0 i]
+            rw [q28 res Q₀ f0 i]
             apply c0.injective
             dsimp only [c0]
             have hstep : Q₀ + 1 - i.castSucc.succ.val = (Q₀ + 1 - i.succ.succ.val) + 1 := by omega
-            have hd := castP_d res hstep
-            have hdp := congrArg (fun φ => φ ((castP res (by omega :
+            have hd := q1 res hstep
+            have hdp := congrArg (fun φ => φ ((q0 res (by omega :
               (Q₀ + 1 - i.succ.succ.val) + 2 = (Q₀ + 1 - i.castSucc.succ.val) + 1)) p1)) hd
             simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hdp
-            rw [hdp, castP_trans_cancel, hp1]
+            rw [hdp, q3, hp1]
           · rintro ⟨u, rfl⟩
-            rw [extEquivMid_symm_apply_eq res Q₀ f0 i]
+            rw [q28 res Q₀ f0 i]
             have hstep : Q₀ + 1 - i.castSucc.succ.val = (Q₀ + 1 - i.succ.succ.val) + 1 := by omega
-            have hd := castP_d res hstep
-            have hdp : ∀ x, (castP res hstep) (res.d (Q₀ + 1 - i.castSucc.succ.val) x) =
-                res.d ((Q₀ + 1 - i.succ.succ.val) + 1) ((castP res (congrArg Nat.succ hstep)) x) :=
+            have hd := q1 res hstep
+            have hdp : ∀ x, (q0 res hstep) (res.d (Q₀ + 1 - i.castSucc.succ.val) x) =
+                res.d ((Q₀ + 1 - i.succ.succ.val) + 1) ((q0 res (congrArg Nat.succ hstep)) x) :=
               fun x => congrArg (fun φ => φ x) hd
             rw [hdp]
-            exact d_comp_d_apply res (Q₀ + 1 - i.succ.succ.val) _
+            exact q5 res (Q₀ + 1 - i.succ.succ.val) _
   exact {
-    E := extTerm res Q₀ f0
-    leftEquiv := extEquiv0 res Q₀ f0 ⟨0, Nat.zero_lt_succ _⟩ rfl
-    rightEquiv := extEquivLast res Q₀ f0 ⟨Q₀ + 2, Nat.lt_succ_self _⟩ rfl
+    E := q22 res Q₀ f0
+    leftEquiv := q24 res Q₀ f0 ⟨0, Nat.zero_lt_succ _⟩ rfl
+    rightEquiv := q27 res Q₀ f0 ⟨Q₀ + 2, Nat.lt_succ_self _⟩ rfl
     projMid := fun i h2 hQ => by
-      have hc : classifyExt Q₀ i = .mid h2 hQ := by
+      have hc : q20 Q₀ i = .mid h2 hQ := by
         have h0 : i.val ≠ 0 := by omega
         have h1 : i.val ≠ 1 := by omega
-        simp [classifyExt, h0, h1, hQ]
-      change Module.Projective R (extTermAux res Q₀ f0 i (classifyExt Q₀ i))
+        simp [q20, h0, h1, hQ]
+      change Module.Projective R (q21 res Q₀ f0 i (q20 Q₀ i))
       rw [hc]
       exact inferInstanceAs (Module.Projective R (res.P (Q₀ + 1 - i.val)))
-    finProjDim := hasFiniteProjDim_of_equiv
-      (extEquiv1 res Q₀ f0 ⟨1, Nat.succ_lt_succ (Nat.zero_lt_succ (Q₀ + 1))⟩ rfl)
-      (pushout_hasFiniteProjDim res Q₀ k f hcomm hbij)
+    finProjDim := q6
+      (q25 res Q₀ f0 ⟨1, Nat.succ_lt_succ (Nat.zero_lt_succ (Q₀ + 1))⟩ rfl)
+      (q19 res Q₀ k f hcomm hbij)
     d := dExt
     inj_first := hinj_first
     surj_last := hsurj_last
@@ -1196,8 +1196,8 @@ end OMA.P_mo_295004
 
 theorem OMA.solution : type_of% @OMA.S_mo_295004.main := by
   intro G _ q k s hq res hper hvan m hm hsQ
-  have hperQ := OMA.P_mo_295004.isPeriodicResolution_mul res hper m hm
-  obtain ⟨f, hcomm, hbij⟩ := OMA.P_mo_295004.extend_chain_map res (m * q) k s hsQ hperQ hvan
+  have hperQ := OMA.P_mo_295004.q7 res hper m hm
+  obtain ⟨f, hcomm, hbij⟩ := OMA.P_mo_295004.q9 res (m * q) k s hsQ hperQ hvan
   have hQpos : 1 ≤ m * q := Nat.mul_pos (by omega) (by omega)
   refine ⟨?_, f, hcomm, hbij⟩
   obtain ⟨Q₀, hQ₀⟩ : ∃ Q₀, m * q = Q₀ + 1 := ⟨m * q - 1, by omega⟩
@@ -1206,14 +1206,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_295004.main := by
     intro Q₀ hQ
     rw [hQ]
     let f' : (i : ℕ) → res.P ((Q₀ + 1) + i) →ₗ[MonoidAlgebra ℤ G] res.P i :=
-      fun i => (f i).comp (OMA.P_mo_295004.castP res (by rw [hQ] : (Q₀ + 1) + i = m * q + i)).toLinearMap
+      fun i => (f i).comp (OMA.P_mo_295004.q0 res (by rw [hQ] : (Q₀ + 1) + i = m * q + i)).toLinearMap
     have hcomm' : ∀ i, (f' i).comp (res.d ((Q₀ + 1) + i)) = (res.d i).comp (f' (i + 1)) := by
       intro i
       dsimp only [f']
-      rw [LinearMap.comp_assoc, OMA.P_mo_295004.castP_d res (by rw [hQ]), ← LinearMap.comp_assoc,
+      rw [LinearMap.comp_assoc, OMA.P_mo_295004.q1 res (by rw [hQ]), ← LinearMap.comp_assoc,
         hcomm i, LinearMap.comp_assoc]
     have hbij' : ∀ i, k ≤ i → Function.Bijective (f' i) := by
       intro i hi
-      exact (hbij i hi).comp (OMA.P_mo_295004.castP res _).bijective
-    exact ⟨OMA.P_mo_295004.buildQExtension res Q₀ k f' hcomm' hbij'⟩
+      exact (hbij i hi).comp (OMA.P_mo_295004.q0 res _).bijective
+    exact ⟨OMA.P_mo_295004.q29 res Q₀ k f' hcomm' hbij'⟩
   exact hbuild Q₀ hQ₀

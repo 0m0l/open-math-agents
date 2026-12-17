@@ -1,92 +1,92 @@
 import OMAReductions.R_oeis_a347865_R1
 
--- Step oeis-a347865.R1.H1: hypothesis H1 of reduction oeis-a347865.R1
--- Credit: @Stewasev
--- H1 := ∀ p : ℕ, Nat.Prime p → (p % 8 = 1 ∨ p % 8 = 3) →     ∃ w x : ℕ, w ^ 2 + 2 * x ^ 2 = p
--- Proof: -2 is a square mod p; Thue's pigeonhole lemma gives x ≡ a*y with |x|,|y| ≤ √p,
--- so p ∣ x^2 + 2 y^2 < 3p, hence x^2 + 2y^2 ∈ {p, 2p}.
+namespace OMA.A347865H1
+
+lemma thue (p : ℕ) [Fact p.Prime] (a : ZMod p) (ha : a * a = -2) :
+    ∃ x y : ℤ, (x ≠ 0 ∨ y ≠ 0) ∧ x ^ 2 < p ∧ y ^ 2 < p ∧ (p : ℤ) ∣ x ^ 2 + 2 * y ^ 2 := by
+  have hpr : p.Prime := Fact.out
+  set m := Nat.sqrt p with hm
+  have hmm : m * m < p := by
+    have h1 : m * m ≤ p := Nat.sqrt_le p
+    rcases lt_or_eq_of_le h1 with h | h
+    · exact h
+    · exfalso
+      have hd : m ∣ p := ⟨m, h.symm⟩
+      rcases (Nat.dvd_prime hpr).mp hd with h2 | h2
+      · rw [h2] at h
+        exact hpr.one_lt.ne' (by omega)
+      · rw [h2] at h
+        have := hpr.one_lt
+        nlinarith
+  have hcard : Fintype.card (ZMod p) < Fintype.card (Fin (m + 1) × Fin (m + 1)) := by
+    rw [ZMod.card, Fintype.card_prod, Fintype.card_fin]
+    exact Nat.lt_succ_sqrt p
+  obtain ⟨⟨u1, v1⟩, ⟨u2, v2⟩, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
+    (fun q : Fin (m + 1) × Fin (m + 1) =>
+      ((q.1 : ℕ) : ZMod p) - a * ((q.2 : ℕ) : ZMod p)) hcard
+  simp only at heq
+  have hu1 := u1.isLt
+  have hu2 := u2.isLt
+  have hv1 := v1.isLt
+  have hv2 := v2.isLt
+  have hmmZ : (m : ℤ) * m < p := by exact_mod_cast hmm
+  refine ⟨((u1 : ℕ) : ℤ) - ((u2 : ℕ) : ℤ), ((v1 : ℕ) : ℤ) - ((v2 : ℕ) : ℤ), ?_, ?_, ?_, ?_⟩
+  · by_contra h
+    simp only [not_or, not_not, sub_eq_zero, Nat.cast_inj] at h
+    exact hne (Prod.ext (Fin.ext h.1) (Fin.ext h.2))
+  · have a1 : ((u1 : ℕ) : ℤ) ≤ m := by omega
+    have a2 : ((u2 : ℕ) : ℤ) ≤ m := by omega
+    have a3 : (0 : ℤ) ≤ ((u1 : ℕ) : ℤ) := by omega
+    have a4 : (0 : ℤ) ≤ ((u2 : ℕ) : ℤ) := by omega
+    nlinarith
+  · have a1 : ((v1 : ℕ) : ℤ) ≤ m := by omega
+    have a2 : ((v2 : ℕ) : ℤ) ≤ m := by omega
+    have a3 : (0 : ℤ) ≤ ((v1 : ℕ) : ℤ) := by omega
+    have a4 : (0 : ℤ) ≤ ((v2 : ℕ) : ℤ) := by omega
+    nlinarith
+  · rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    push_cast
+    linear_combination
+      (((u1 : ℕ) : ZMod p) - ((u2 : ℕ) : ZMod p) + a * (((v1 : ℕ) : ZMod p) - ((v2 : ℕ) : ZMod p))) * heq
+      + (((v1 : ℕ) : ZMod p) - ((v2 : ℕ) : ZMod p)) ^ 2 * ha
+
+end OMA.A347865H1
 
 theorem OMA.solution : OMA.R_oeis_a347865_R1.H1 := by
   intro p hp hmod
   have := Fact.mk hp
-  have hp2 : p ≠ 2 := by rintro rfl; omega
-  obtain ⟨a, ha⟩ := (ZMod.exists_sq_eq_neg_two_iff hp2).mpr hmod
-  set m := Nat.sqrt p with hm
-  have hm2 : m * m ≤ p := Nat.sqrt_le p
-  have hm3 : p < (m + 1) * (m + 1) := Nat.lt_succ_sqrt p
-  have hmne : m * m ≠ p := by
-    intro h
-    rcases hp.eq_one_or_self_of_dvd m ⟨m, h.symm⟩ with h1 | h1
-    · rw [h1] at h; exact hp.one_lt.ne' (by simpa using h.symm)
-    · rw [h1] at h
-      have : p * p = p * 1 := by simpa using h
-      have := Nat.eq_of_mul_eq_mul_left hp.pos this
-      exact hp.one_lt.ne' this
-  have hmlt : m * m < p := lt_of_le_of_ne hm2 hmne
-  -- pigeonhole
-  let s : Finset (ℕ × ℕ) := Finset.range (m + 1) ×ˢ Finset.range (m + 1)
-  let f : ℕ × ℕ → ZMod p := fun uv => (uv.1 : ZMod p) - a * (uv.2 : ZMod p)
-  have hcard : (Finset.univ : Finset (ZMod p)).card < s.card := by
-    simp only [s, Finset.card_product, Finset.card_range, Finset.card_univ, ZMod.card]
-    exact hm3
-  obtain ⟨⟨u1, v1⟩, h1, ⟨u2, v2⟩, h2, hne, heq⟩ :=
-    Finset.exists_ne_map_eq_of_card_lt_of_maps_to (f := f) hcard (fun _ _ => Finset.mem_univ _)
-  simp only [s, Finset.mem_product, Finset.mem_range] at h1 h2
-  change (u1 : ZMod p) - a * (v1 : ZMod p) = (u2 : ZMod p) - a * (v2 : ZMod p) at heq
-  set x : ℤ := (u1 : ℤ) - u2 with hx
-  set y : ℤ := (v1 : ℤ) - v2 with hy
-  have hxy : ((x : ℤ) : ZMod p) = a * ((y : ℤ) : ZMod p) := by
-    simp only [hx, hy, Int.cast_sub, Int.cast_natCast]
-    linear_combination heq
-  have hdvd : (p : ℤ) ∣ x ^ 2 + 2 * y ^ 2 := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    push_cast
-    rw [hxy]
-    linear_combination (-((y : ZMod p)) ^ 2) * ha
-  obtain ⟨c, hc⟩ := hdvd
-  have hxb : x ^ 2 ≤ (m : ℤ) * m := by
-    have h1' : |x| ≤ m := by rw [abs_le]; constructor <;> omega
-    nlinarith [abs_nonneg x, sq_abs x]
-  have hyb : y ^ 2 ≤ (m : ℤ) * m := by
-    have h1' : |y| ≤ m := by rw [abs_le]; constructor <;> omega
-    nlinarith [abs_nonneg y, sq_abs y]
-  have hmltz : (m : ℤ) * m < p := by exact_mod_cast hmlt
+  have hp2 : p ≠ 2 := by
+    rintro rfl
+    omega
+  obtain ⟨r, hr⟩ := (ZMod.exists_sq_eq_neg_two_iff hp2).mpr hmod
+  obtain ⟨x, y, hnz, hx, hy, k, hk⟩ := OMA.A347865H1.thue p r hr.symm
   have hpos : 0 < x ^ 2 + 2 * y ^ 2 := by
-    have : x ≠ 0 ∨ y ≠ 0 := by
-      by_contra hcon
-      push_neg at hcon
-      apply hne
-      have e1 : u1 = u2 := by omega
-      have e2 : v1 = v2 := by omega
-      rw [e1, e2]
-    rcases this with h | h
+    rcases hnz with h | h
     · have := pow_pos (abs_pos.mpr h) 2
       rw [sq_abs] at this
       nlinarith [sq_nonneg y]
     · have := pow_pos (abs_pos.mpr h) 2
       rw [sq_abs] at this
       nlinarith [sq_nonneg x]
-  have hpz : (0 : ℤ) < p := by exact_mod_cast hp.pos
-  have hc0 : 0 < c := by
-    by_contra h0; push_neg at h0
+  have hp0 : (0 : ℤ) < p := by exact_mod_cast hp.pos
+  have hk1 : 0 < k := by
+    by_contra hk0
+    rw [not_lt] at hk0
     nlinarith
-  have hc3 : c < 3 := by
-    by_contra h0; push_neg at h0
+  have hk3 : k < 3 := by
+    by_contra hk0
+    rw [not_lt] at hk0
     nlinarith
-  have hc12 : c = 1 ∨ c = 2 := by omega
-  rcases hc12 with rfl | rfl
+  interval_cases k
   · refine ⟨x.natAbs, y.natAbs, ?_⟩
-    have : ((x.natAbs ^ 2 + 2 * y.natAbs ^ 2 : ℕ) : ℤ) = (p : ℤ) := by
-      push_cast
-      rw [sq_abs, sq_abs]
-      linarith
-    exact_mod_cast this
-  · have hev : Even (x ^ 2) := ⟨p - y ^ 2, by linarith⟩
-    obtain ⟨r, hr⟩ := (Int.even_pow.mp hev).1
-    refine ⟨y.natAbs, r.natAbs, ?_⟩
-    have : ((y.natAbs ^ 2 + 2 * r.natAbs ^ 2 : ℕ) : ℤ) = (p : ℤ) := by
-      push_cast
-      rw [sq_abs, sq_abs]
-      rw [hr] at hc
-      nlinarith
-    exact_mod_cast this
+    zify
+    simp only [sq_abs]
+    linarith
+  · have hxe : Even x := by
+      have : Even (x ^ 2) := ⟨p - y ^ 2, by linarith⟩
+      exact (Int.even_pow.mp this).1
+    obtain ⟨t, rfl⟩ := hxe
+    refine ⟨y.natAbs, t.natAbs, ?_⟩
+    zify
+    simp only [sq_abs]
+    nlinarith
