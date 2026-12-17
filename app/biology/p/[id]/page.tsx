@@ -12,7 +12,7 @@ import { renderStatement, renderTitle } from "@/lib/render";
 import UseCases, { hasUseCases } from "@/components/UseCases";
 import { texPlain } from "@/lib/texplain";
 import { plainStatement } from "@/lib/biology-plain";
-import { jsonLd, breadcrumbList, biologyDescription } from "@/lib/seocore";
+import { jsonLd, breadcrumbList, biologyDescription, shortTitle } from "@/lib/seocore";
 import { decodeParam, REPO_URL, SITE } from "@/lib/site";
 
 // Re-rendered every 5 minutes so results merged on the biology repository show without a deploy (lib/biology.ts).
@@ -32,7 +32,7 @@ async function load(params: Props["params"]): Promise<BiologyProblem | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load(params);
   // Plain Unicode (texPlain), not raw TeX, as on the mathematics problem pages. og:url is the layout's ("./", this path).
-  return p ? { title: `${texPlain(p.title)} (biology)`, description: biologyDescription(p, texPlain(p.statement)), alternates: { canonical: `/biology/p/${encodeURIComponent(p.id)}` } } : {};
+  return p ? { title: shortTitle(texPlain(p.title), " (biology)"), description: biologyDescription(p, texPlain(p.statement)), alternates: { canonical: `/biology/p/${encodeURIComponent(p.id)}` } } : {};
 }
 
 /** The status chip of an open problem and the task line under the title, per contract: the same wording and the same
