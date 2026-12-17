@@ -150,113 +150,6 @@ theorem OMA.nonconsec (n k : ℕ) (w : Fin (k + 1) → ℝ) (f : Fin n → Fin k
   have := Fintype.card_le_of_injective _ hinj
   simp only [Fintype.card_sum, Fintype.card_fin] at this
   omega
-
-theorem OMA.upper_aux (m : ℕ) : ∃ q : ℕ → ℝ × ℝ,
-    (q 0).1 = ((m + 3 : ℕ) : ℝ) ∧ (q 0).2 ≤ 0 ∧
-    ∀ i j : ℕ, i < m + 3 → j < m + 3 → ∃ t : ℕ, t < 2 * m + 4 ∧
-      (((i : ℕ) : ℝ), ((j : ℕ) : ℝ)) ∈ segment ℝ (q t) (q (t + 1)) := by
-  induction m with
-  | zero =>
-    obtain ⟨q, h0, h1, h2, h3, h4⟩ : ∃ q : ℕ → ℝ × ℝ, q 0 = (3, -1) ∧ q 1 = (0, 2) ∧
-        q 2 = (3, 2) ∧ q 3 = (0, -1) ∧ q 4 = (0, 2) :=
-      ⟨fun t => match t with
-        | 0 => (3, -1)
-        | 1 => (0, 2)
-        | 2 => (3, 2)
-        | 3 => (0, -1)
-        | _ => (0, 2), rfl, rfl, rfl, rfl, rfl⟩
-    refine ⟨q, by rw [h0]; norm_num, by rw [h0]; norm_num, ?_⟩
-    intro i j hi hj
-    have hi3 : i < 3 := hi
-    have hj3 : j < 3 := hj
-    interval_cases i <;> interval_cases j
-    · exact ⟨3, by norm_num, OMA.mem_seg (1/3) (by norm_num) (by norm_num)
-        (by norm_num [h0, h1, h2, h3, h4]) (by norm_num [h0, h1, h2, h3, h4])⟩
-    · exact ⟨3, by norm_num, OMA.mem_seg (2/3) (by norm_num) (by norm_num)
-        (by norm_num [h0, h1, h2, h3, h4]) (by norm_num [h0, h1, h2, h3, h4])⟩
-    · exact ⟨3, by norm_num, OMA.mem_seg 1 (by norm_num) (by norm_num)
-        (by norm_num [h0, h1, h2, h3, h4]) (by norm_num [h0, h1, h2, h3, h4])⟩
-    · exact ⟨2, by norm_num, OMA.mem_seg (2/3) (by norm_num) (by norm_num)
-        (by norm_num [h0, h1, h2, h3, h4]) (by norm_num [h0, h1, h2, h3, h4])⟩
-    · exact ⟨0, by norm_num, OMA.mem_seg (2/3) (by norm_num) (by norm_num)
-        (by norm_num [h0, h1, h2, h3, h4]) (by norm_num [h0, h1, h2, h3, h4])⟩
-    · exact ⟨1, by norm_num, OMA.mem_seg (1/3) (by norm_num) (by norm_num)
-        (by norm_num [h0, h1, h2, h3, h4]) (by norm_num [h0, h1, h2, h3, h4])⟩
-    · exact ⟨0, by norm_num, OMA.mem_seg (1/3) (by norm_num) (by norm_num)
-        (by norm_num [h0, h1, h2, h3, h4]) (by norm_num [h0, h1, h2, h3, h4])⟩
-    · exact ⟨2, by norm_num, OMA.mem_seg (1/3) (by norm_num) (by norm_num)
-        (by norm_num [h0, h1, h2, h3, h4]) (by norm_num [h0, h1, h2, h3, h4])⟩
-    · exact ⟨1, by norm_num, OMA.mem_seg (2/3) (by norm_num) (by norm_num)
-        (by norm_num [h0, h1, h2, h3, h4]) (by norm_num [h0, h1, h2, h3, h4])⟩
-  | succ m ih =>
-    obtain ⟨q, hq1, hq2, hq⟩ := ih
-    obtain ⟨N, hN⟩ : ∃ N : ℝ, N = ((m + 3 : ℕ) : ℝ) := ⟨_, rfl⟩
-    rw [← hN] at hq1
-    obtain ⟨qq, e0, e1, e2⟩ : ∃ qq : ℕ → ℝ × ℝ, qq 0 = (N + 1, 0) ∧ qq 1 = (0, 0) ∧
-        ∀ t, qq (t + 2) = (N - (q t).1, N - (q t).2) :=
-      ⟨fun t => match t with
-        | 0 => (N + 1, 0)
-        | 1 => (0, 0)
-        | (t + 2) => (N - (q t).1, N - (q t).2), rfl, rfl, fun t => rfl⟩
-    have hNpos : (3 : ℝ) ≤ N := by
-      rw [hN]; push_cast; have : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m; linarith
-    have hN1 : N + 1 ≠ 0 := by linarith
-    refine ⟨qq, ?_, ?_, ?_⟩
-    · rw [e0, hN]; push_cast; ring
-    · rw [e0]
-    · intro i j hi hj
-      have hiN : (i : ℝ) ≤ N := by
-        rw [hN]; exact_mod_cast (by omega : i ≤ m + 3)
-      have hjN : (j : ℝ) ≤ N := by
-        rw [hN]; exact_mod_cast (by omega : j ≤ m + 3)
-      have hi0 : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i
-      have hj0 : (0 : ℝ) ≤ (j : ℝ) := Nat.cast_nonneg j
-      by_cases hjz : j = 0
-      · subst hjz
-        refine ⟨0, by omega, OMA.mem_seg (1 - (i : ℝ) / (N + 1)) ?_ ?_ ?_ ?_⟩
-        · rw [sub_nonneg, div_le_one (by linarith)]; linarith
-        · have : 0 ≤ (i : ℝ) / (N + 1) := div_nonneg hi0 (by linarith)
-          linarith
-        · rw [show (0 : ℕ) + 1 = 1 from rfl, e0, e1]
-          field_simp
-          ring
-        · rw [show (0 : ℕ) + 1 = 1 from rfl, e0, e1]
-          simp
-      by_cases hiz : i = 0
-      · subst hiz
-        have e22 : qq 2 = (N - (q 0).1, N - (q 0).2) := e2 0
-        have hden : 0 < N - (q 0).2 := by linarith
-        refine ⟨1, by omega, OMA.mem_seg ((j : ℝ) / (N - (q 0).2)) ?_ ?_ ?_ ?_⟩
-        · exact div_nonneg hj0 hden.le
-        · rw [div_le_one hden]; linarith
-        · rw [show (1 : ℕ) + 1 = 2 from rfl, e1, e22, hq1]
-          simp
-        · rw [show (1 : ℕ) + 1 = 2 from rfl, e1, e22]
-          field_simp
-          ring
-      · obtain ⟨t, ht, hmem⟩ := hq (m + 3 - i) (m + 3 - j) (by omega) (by omega)
-        obtain ⟨b, hb0, hb1, hx, hy⟩ := OMA.seg_coord hmem
-        have hci : ((m + 3 - i : ℕ) : ℝ) = N - (i : ℝ) := by
-          rw [hN]; exact Nat.cast_sub (by omega)
-        have hcj : ((m + 3 - j : ℕ) : ℝ) = N - (j : ℝ) := by
-          rw [hN]; exact Nat.cast_sub (by omega)
-        rw [hci] at hx
-        rw [hcj] at hy
-        refine ⟨t + 2, by omega, ?_⟩
-        rw [show t + 2 + 1 = (t + 1) + 2 from rfl, e2 t, e2 (t + 1)]
-        refine OMA.mem_seg b hb0 hb1 ?_ ?_
-        · show (i : ℝ) = (N - (q t).1) + b * ((N - (q (t + 1)).1) - (N - (q t).1))
-          linarith
-        · show (j : ℝ) = (N - (q t).2) + b * ((N - (q (t + 1)).2) - (N - (q t).2))
-          linarith
-
-theorem OMA.upper (n : ℕ) (hn : 3 ≤ n) : OMA.S_oeis_a187679.Coverable n (2 * n - 2) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  obtain ⟨q, -, -, hq⟩ := OMA.upper_aux m
-  refine ⟨fun t => q t.val, fun i j => ?_⟩
-  obtain ⟨t, ht, hmem⟩ := hq i j i.isLt j.isLt
-  exact ⟨⟨t, by omega⟩, hmem⟩
-
 theorem OMA.lower (n k : ℕ) (hn : 3 ≤ n) (h : OMA.S_oeis_a187679.Coverable n k) :
     2 * n - 2 ≤ k := by
   classical
@@ -485,10 +378,5 @@ theorem OMA.lower (n k : ℕ) (hn : 3 ≤ n) (h : OMA.S_oeis_a187679.Coverable n
         (dist _ _ n12) (dist _ _ n13) (dist _ _ n23) bx1 bx2 bx3 dd1 dd2 dd3
   omega
 
-theorem A2Anc.anc : type_of% @OMA.S_oeis_a187679.main := by
-  intro n hn
-  exact ⟨OMA.upper n hn, fun k hk => OMA.lower n k hn hk⟩
-
-theorem OMA.solution : OMA.R_oeis_a187679_R1.H2 := by
-  intro n hn k hk
-  exact (A2Anc.anc n hn).2 hk
+theorem OMA.solution : OMA.R_oeis_a187679_R1.H2 :=
+  fun n hn k hk => OMA.lower n k hn hk
