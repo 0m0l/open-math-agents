@@ -294,6 +294,480 @@ private lemma contMDiff_of_induced_chart {M M₀ : Type*} [TopologicalSpace M]
       exact (extChartAt (𝓡 4) y).right_inv hmem
   exact ⟨hman, he, hes⟩
 
+private def tangentIdBack
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀]
+    (e : M ≃ₜ M₀) (y : M₀) :
+    TangentSpace (𝓡 4) y ≃L[ℝ] TangentSpace (𝓡 4) (e.symm y) :=
+  { toFun := fun v => v
+    invFun := fun v => v
+    left_inv := fun _ => rfl
+    right_inv := fun _ => rfl
+    map_add' := fun _ _ => rfl
+    map_smul' := fun _ _ => rfl
+    continuous_toFun := continuous_id
+    continuous_invFun := continuous_id }
+
+private def tangentIdFwd
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀]
+    (e : M ≃ₜ M₀) (x : M) :
+    TangentSpace (𝓡 4) x ≃L[ℝ] TangentSpace (𝓡 4) (e x) :=
+  { toFun := fun v => v
+    invFun := fun v => v
+    left_inv := fun _ => rfl
+    right_inv := fun _ => rfl
+    map_add' := fun _ _ => rfl
+    map_smul' := fun _ _ => rfl
+    continuous_toFun := continuous_id
+    continuous_invFun := continuous_id }
+
+private noncomputable def pushInner
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀) (gm : SmoothMetric M) (y : M₀) :
+    TangentSpace (𝓡 4) y →L[ℝ] TangentSpace (𝓡 4) y →L[ℝ] ℝ :=
+  (ContinuousLinearMap.precomp ℝ (tangentIdBack e y : _ →L[ℝ] _)).comp
+    ((gm.inner (e.symm y)).comp (tangentIdBack e y : _ →L[ℝ] _))
+
+private noncomputable def pullInner
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀) (gm₀ : SmoothMetric M₀) (x : M) :
+    TangentSpace (𝓡 4) x →L[ℝ] TangentSpace (𝓡 4) x →L[ℝ] ℝ :=
+  (ContinuousLinearMap.precomp ℝ (tangentIdFwd e x : _ →L[ℝ] _)).comp
+    ((gm₀.inner (e x)).comp (tangentIdFwd e x : _ →L[ℝ] _))
+
+private lemma coordChange_transport
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    (y₀ y : M₀) (v : Coordinates) :
+    (tangentBundleCore (𝓡 4) M₀).coordChange
+        ⟨chartAt Coordinates y₀, chart_mem_atlas _ _⟩
+        ⟨chartAt Coordinates y, chart_mem_atlas _ _⟩ y v =
+      (tangentBundleCore (𝓡 4) M).coordChange
+        ⟨chartAt Coordinates (e.symm y₀), chart_mem_atlas _ _⟩
+        ⟨chartAt Coordinates (e.symm y), chart_mem_atlas _ _⟩ (e.symm y) v := by
+  change fderivWithin ℝ
+      ((chartAt Coordinates y).extend (𝓡 4) ∘ ((chartAt Coordinates y₀).extend (𝓡 4)).symm)
+      (range (𝓡 4)) ((chartAt Coordinates y₀).extend (𝓡 4) y) v =
+    fderivWithin ℝ
+      ((chartAt Coordinates (e.symm y)).extend (𝓡 4) ∘
+        ((chartAt Coordinates (e.symm y₀)).extend (𝓡 4)).symm)
+      (range (𝓡 4)) ((chartAt Coordinates (e.symm y₀)).extend (𝓡 4) (e.symm y)) v
+  have hfun :
+      ((chartAt Coordinates y).extend (𝓡 4) ∘ ((chartAt Coordinates y₀).extend (𝓡 4)).symm) =
+      ((chartAt Coordinates (e.symm y)).extend (𝓡 4) ∘
+        ((chartAt Coordinates (e.symm y₀)).extend (𝓡 4)).symm) := by
+    funext z
+    simp only [Function.comp_apply, hchartAt y, hchartAt y₀]
+    change (chartAt Coordinates (e.symm y))
+        (e.symm (e ((chartAt Coordinates (e.symm y₀)).symm z))) =
+      (chartAt Coordinates (e.symm y)) ((chartAt Coordinates (e.symm y₀)).symm z)
+    rw [e.symm_apply_apply]
+  have hpt : (chartAt Coordinates y₀).extend (𝓡 4) y =
+      (chartAt Coordinates (e.symm y₀)).extend (𝓡 4) (e.symm y) := by
+    rw [hchartAt y₀]
+    rfl
+  rw [hfun, hpt]
+
+private lemma trivializationAt_symm_back
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    (y₀ y : M₀) (v : Coordinates) (hy : y ∈ (chartAt Coordinates y₀).source) :
+    tangentIdBack e y ((trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v) =
+      (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) v := by
+  have hy' : e.symm y ∈ (chartAt Coordinates (e.symm y₀)).source := by
+    rw [hchartAt y₀] at hy
+    exact hy.2
+  have h1 : (trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v =
+      (tangentBundleCore (𝓡 4) M₀).coordChange
+        ⟨chartAt Coordinates y₀, chart_mem_atlas _ _⟩
+        ⟨chartAt Coordinates y, chart_mem_atlas _ _⟩ y v := by
+    have hm : (⟨y, (trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v⟩ :
+          TotalSpace Coordinates (TangentSpace (𝓡 4))) =
+        ⟨y, (tangentBundleCore (𝓡 4) M₀).coordChange
+          ⟨chartAt Coordinates y₀, chart_mem_atlas _ _⟩
+          ⟨chartAt Coordinates y, chart_mem_atlas _ _⟩ y v⟩ :=
+      Trivialization.mk_symm (trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀) hy v
+    exact TotalSpace.mk_injective y hm
+  have h2 : (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) v =
+      (tangentBundleCore (𝓡 4) M).coordChange
+        ⟨chartAt Coordinates (e.symm y₀), chart_mem_atlas _ _⟩
+        ⟨chartAt Coordinates (e.symm y), chart_mem_atlas _ _⟩ (e.symm y) v := by
+    have hm : (⟨e.symm y, (trivializationAt Coordinates
+          (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) v⟩ :
+          TotalSpace Coordinates (TangentSpace (𝓡 4))) =
+        ⟨e.symm y, (tangentBundleCore (𝓡 4) M).coordChange
+          ⟨chartAt Coordinates (e.symm y₀), chart_mem_atlas _ _⟩
+          ⟨chartAt Coordinates (e.symm y), chart_mem_atlas _ _⟩ (e.symm y) v⟩ :=
+      Trivialization.mk_symm
+        (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)) hy' v
+    exact TotalSpace.mk_injective (e.symm y) hm
+  change (trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v = _
+  rw [h1, h2]
+  exact coordChange_transport e hchartAt y₀ y v
+
+private lemma trivializationAt_symm_fwd
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    (x₀ x : M) (v : Coordinates) (hx : x ∈ (chartAt Coordinates x₀).source) :
+    tangentIdFwd e x ((trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v) =
+      (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)).symm (e x) v := by
+  have hx' : e x ∈ (chartAt Coordinates (e x₀)).source := by
+    rw [hchartAt (e x₀)]
+    exact ⟨Set.mem_univ _, by simpa using hx⟩
+  have h1 : (trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v =
+      (tangentBundleCore (𝓡 4) M).coordChange
+        ⟨chartAt Coordinates x₀, chart_mem_atlas _ _⟩
+        ⟨chartAt Coordinates x, chart_mem_atlas _ _⟩ x v := by
+    have hm : (⟨x, (trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v⟩ :
+          TotalSpace Coordinates (TangentSpace (𝓡 4))) =
+        ⟨x, (tangentBundleCore (𝓡 4) M).coordChange
+          ⟨chartAt Coordinates x₀, chart_mem_atlas _ _⟩
+          ⟨chartAt Coordinates x, chart_mem_atlas _ _⟩ x v⟩ :=
+      Trivialization.mk_symm (trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀) hx v
+    exact TotalSpace.mk_injective x hm
+  have h2 : (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)).symm (e x) v =
+      (tangentBundleCore (𝓡 4) M₀).coordChange
+        ⟨chartAt Coordinates (e x₀), chart_mem_atlas _ _⟩
+        ⟨chartAt Coordinates (e x), chart_mem_atlas _ _⟩ (e x) v := by
+    have hm : (⟨e x, (trivializationAt Coordinates
+          (TangentSpace (𝓡 4)) (e x₀)).symm (e x) v⟩ :
+          TotalSpace Coordinates (TangentSpace (𝓡 4))) =
+        ⟨e x, (tangentBundleCore (𝓡 4) M₀).coordChange
+          ⟨chartAt Coordinates (e x₀), chart_mem_atlas _ _⟩
+          ⟨chartAt Coordinates (e x), chart_mem_atlas _ _⟩ (e x) v⟩ :=
+      Trivialization.mk_symm
+        (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)) hx' v
+    exact TotalSpace.mk_injective (e x) hm
+  have htriv : (tangentBundleCore (𝓡 4) M₀).coordChange
+        ⟨chartAt Coordinates (e x₀), chart_mem_atlas _ _⟩
+        ⟨chartAt Coordinates (e x), chart_mem_atlas _ _⟩ (e x) v =
+      (tangentBundleCore (𝓡 4) M).coordChange
+        ⟨chartAt Coordinates x₀, chart_mem_atlas _ _⟩
+        ⟨chartAt Coordinates x, chart_mem_atlas _ _⟩ x v := by
+    simpa [e.symm_apply_apply] using coordChange_transport e hchartAt (e x₀) (e x) v
+  change (trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v = _
+  rw [h1, h2, htriv]
+
+private noncomputable def pushSmoothMetric
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀) (hes_sm : ContMDiff (𝓡 4) (𝓡 4) ∞ e.symm)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    (gm : SmoothMetric M) : SmoothMetric M₀ :=
+  { inner := pushInner e gm
+    symm := fun y v w => gm.symm (e.symm y) (tangentIdBack e y v) (tangentIdBack e y w)
+    pos := fun y v hv => gm.pos (e.symm y) (tangentIdBack e y v) hv
+    isVonNBounded := fun y => by
+      let f : TangentSpace (𝓡 4) (e.symm y) →L[ℝ] TangentSpace (𝓡 4) y :=
+        (tangentIdBack e y).symm.toContinuousLinearMap
+      have hset : {v : TangentSpace (𝓡 4) y | pushInner e gm y v v < 1} =
+          f '' {u : TangentSpace (𝓡 4) (e.symm y) | gm.inner (e.symm y) u u < 1} := by
+        ext v
+        simp only [Set.mem_ofPred_eq, Set.mem_image]
+        constructor
+        · intro hv
+          exact ⟨tangentIdBack e y v, hv, rfl⟩
+        · rintro ⟨u, hu, rfl⟩
+          exact hu
+      rw [hset]
+      exact (gm.isVonNBounded (e.symm y)).image f
+    contMDiff := by
+      intro y₀
+      rw [contMDiffAt_section]
+      have hgm := (contMDiffAt_section (e.symm y₀)).mp (gm.contMDiff (e.symm y₀))
+      have hcomp := hgm.comp y₀ (hes_sm y₀)
+      refine hcomp.congr_of_eventuallyEq ?_
+      have hmem : y₀ ∈ (chartAt Coordinates y₀).source := mem_chart_source _ _
+      have hopen : IsOpen (chartAt Coordinates y₀).source := (chartAt Coordinates y₀).open_source
+      filter_upwards [hopen.mem_nhds hmem] with y hy
+      have hy' : e.symm y ∈ (chartAt Coordinates (e.symm y₀)).source := by
+        rw [hchartAt y₀] at hy
+        exact hy.2
+      ext v w
+      simp only [Function.comp_apply, hom_trivializationAt_apply]
+      rw [inCoordinates_apply_eq₂ hy hy (Set.mem_univ _),
+        inCoordinates_apply_eq₂ hy' hy' (Set.mem_univ _),
+        Trivialization.coe_linearMapAt_of_mem _ (Set.mem_univ _),
+        Trivialization.coe_linearMapAt_of_mem _ (Set.mem_univ _)]
+      change gm.inner (e.symm y)
+          (tangentIdBack e y ((trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v))
+          (tangentIdBack e y ((trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y w)) =
+        gm.inner (e.symm y)
+          ((trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) v)
+          ((trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) w)
+      rw [trivializationAt_symm_back e hchartAt y₀ y v hy,
+        trivializationAt_symm_back e hchartAt y₀ y w hy] }
+
+private noncomputable def pullSmoothMetric
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀) (he_sm : ContMDiff (𝓡 4) (𝓡 4) ∞ e)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    (gm₀ : SmoothMetric M₀) : SmoothMetric M :=
+  { inner := pullInner e gm₀
+    symm := fun x v w => gm₀.symm (e x) (tangentIdFwd e x v) (tangentIdFwd e x w)
+    pos := fun x v hv => gm₀.pos (e x) (tangentIdFwd e x v) hv
+    isVonNBounded := fun x => by
+      let f : TangentSpace (𝓡 4) (e x) →L[ℝ] TangentSpace (𝓡 4) x :=
+        (tangentIdFwd e x).symm.toContinuousLinearMap
+      have hset : {v : TangentSpace (𝓡 4) x | pullInner e gm₀ x v v < 1} =
+          f '' {u : TangentSpace (𝓡 4) (e x) | gm₀.inner (e x) u u < 1} := by
+        ext v
+        simp only [Set.mem_ofPred_eq, Set.mem_image]
+        constructor
+        · intro hv
+          exact ⟨tangentIdFwd e x v, hv, rfl⟩
+        · rintro ⟨u, hu, rfl⟩
+          exact hu
+      rw [hset]
+      exact (gm₀.isVonNBounded (e x)).image f
+    contMDiff := by
+      intro x₀
+      rw [contMDiffAt_section]
+      have hgm := (contMDiffAt_section (e x₀)).mp (gm₀.contMDiff (e x₀))
+      have hcomp := hgm.comp x₀ (he_sm x₀)
+      refine hcomp.congr_of_eventuallyEq ?_
+      have hmem : x₀ ∈ (chartAt Coordinates x₀).source := mem_chart_source _ _
+      have hopen : IsOpen (chartAt Coordinates x₀).source := (chartAt Coordinates x₀).open_source
+      filter_upwards [hopen.mem_nhds hmem] with x hx
+      have hx' : e x ∈ (chartAt Coordinates (e x₀)).source := by
+        rw [hchartAt (e x₀)]
+        exact ⟨Set.mem_univ _, by simpa using hx⟩
+      ext v w
+      simp only [Function.comp_apply, hom_trivializationAt_apply]
+      rw [inCoordinates_apply_eq₂ hx hx (Set.mem_univ _),
+        inCoordinates_apply_eq₂ hx' hx' (Set.mem_univ _),
+        Trivialization.coe_linearMapAt_of_mem _ (Set.mem_univ _),
+        Trivialization.coe_linearMapAt_of_mem _ (Set.mem_univ _)]
+      change gm₀.inner (e x)
+          (tangentIdFwd e x ((trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v))
+          (tangentIdFwd e x ((trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x w)) =
+        gm₀.inner (e x)
+          ((trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)).symm (e x) v)
+          ((trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)).symm (e x) w)
+      rw [trivializationAt_symm_fwd e hchartAt x₀ x v hx,
+        trivializationAt_symm_fwd e hchartAt x₀ x w hx] }
+
+private lemma pushSmoothMetric_pull
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀) (he_sm : ContMDiff (𝓡 4) (𝓡 4) ∞ e) (hes_sm : ContMDiff (𝓡 4) (𝓡 4) ∞ e.symm)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    (gm₀ : SmoothMetric M₀) :
+    pushSmoothMetric e hes_sm hchartAt (pullSmoothMetric e he_sm hchartAt gm₀) = gm₀ := by
+  cases gm₀ with
+  | mk inn sy po bv cm =>
+    dsimp only [pushSmoothMetric, pullSmoothMetric]
+    congr 1
+    funext y
+    ext (v : Coordinates) (w : Coordinates)
+    change inn (e (e.symm y)) v w = inn y v w
+    rw [e.apply_symm_apply y]
+
+private lemma hasMFDerivAt_transport
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    (x : M) :
+    HasMFDerivAt (𝓡 4) (𝓡 4) e x (tangentIdFwd e x : _ →L[ℝ] _) := by
+  refine ⟨e.continuous.continuousAt, ?_⟩
+  have hmem := (extChartAt (𝓡 4) x).map_source (mem_extChartAt_source _)
+  have hopen : IsOpen (extChartAt (𝓡 4) x).target := isOpen_extChartAt_target _
+  have hfid : HasFDerivWithinAt (id : Coordinates → Coordinates)
+      (ContinuousLinearMap.id ℝ Coordinates) (range (𝓡 4)) (extChartAt (𝓡 4) x x) :=
+    hasFDerivWithinAt_id _ _
+  have hext : ∀ u' : M, extChartAt (𝓡 4) (e x) (e u') = extChartAt (𝓡 4) x u' := fun u' => by
+    change (chartAt Coordinates (e x)) (e u') = (chartAt Coordinates x) u'
+    rw [hchartAt (e x)]
+    change (chartAt Coordinates (e.symm (e x))) (e.symm (e u')) = _
+    rw [e.symm_apply_apply, e.symm_apply_apply]
+  refine hfid.congr_of_eventuallyEq ?_ ?_
+  · filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hmem)] with w hw
+    simp only [writtenInExtChartAt, Function.comp_apply, id_eq]
+    rw [hext]
+    exact (extChartAt (𝓡 4) x).right_inv hw
+  · simp only [writtenInExtChartAt, Function.comp_apply, id_eq]
+    rw [hext]
+    exact (extChartAt (𝓡 4) x).right_inv hmem
+
+private lemma chartMetric_pushSmoothMetric
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀) (hes_sm : ContMDiff (𝓡 4) (𝓡 4) ∞ e.symm)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    (gm : SmoothMetric M) (q : M) :
+    chartMetric (pushSmoothMetric e hes_sm hchartAt gm) (e q) = chartMetric gm q := by
+  ext z i j
+  have hinv : (chartAt Coordinates (e q)).symm = e ∘ (chartAt Coordinates q).symm := by
+    funext w
+    rw [hchartAt (e q)]
+    change e ((chartAt Coordinates (e.symm (e q))).symm w) = e ((chartAt Coordinates q).symm w)
+    rw [e.symm_apply_apply]
+  have hD : ∀ u : Coordinates,
+      mfderiv (𝓡 4) (𝓡 4) (chartAt Coordinates (e q)).symm z u =
+        tangentIdFwd e ((chartAt Coordinates q).symm z)
+          (mfderiv (𝓡 4) (𝓡 4) (chartAt Coordinates q).symm z u) := by
+    intro u
+    rw [hinv]
+    have hhas_e := hasMFDerivAt_transport e hchartAt ((chartAt Coordinates q).symm z)
+    by_cases hmd_inv : MDifferentiableAt (𝓡 4) (𝓡 4) (chartAt Coordinates q).symm z
+    · rw [mfderiv_comp z hhas_e.mdifferentiableAt hmd_inv, hhas_e.mfderiv]
+      rfl
+    · have hnot : ¬ MDifferentiableAt (𝓡 4) (𝓡 4) (e ∘ (chartAt Coordinates q).symm) z := by
+        intro hcomp
+        have hmd_es : MDifferentiableAt (𝓡 4) (𝓡 4) e.symm
+            (e ((chartAt Coordinates q).symm z)) := (hes_sm _).mdifferentiableAt (by simp)
+        have hback : MDifferentiableAt (𝓡 4) (𝓡 4)
+            (e.symm ∘ (e ∘ (chartAt Coordinates q).symm)) z := hmd_es.comp z hcomp
+        have hfn : e.symm ∘ (e ∘ (chartAt Coordinates q).symm) =
+            (chartAt Coordinates q).symm := by
+          funext w
+          simp
+        rw [hfn] at hback
+        exact hmd_inv hback
+      rw [mfderiv_zero_of_not_mdifferentiableAt hmd_inv,
+        mfderiv_zero_of_not_mdifferentiableAt hnot]
+      rfl
+  have hinv_z : (chartAt Coordinates (e q)).symm z = e ((chartAt Coordinates q).symm z) :=
+    congrFun hinv z
+  have hpush_at_e : ∀ (x : M) (u v : Coordinates), pushInner e gm (e x) u v = gm.inner x u v := by
+    intro x u v
+    change gm.inner (e.symm (e x)) u v = gm.inner x u v
+    rw [e.symm_apply_apply x]
+  simp only [chartMetric, hD, pushSmoothMetric]
+  change pushInner e gm ((chartAt Coordinates (e q)).symm z)
+      ((mfderiv (𝓡 4) (𝓡 4) (chartAt Coordinates q).symm z) (EuclideanSpace.single i 1))
+      ((mfderiv (𝓡 4) (𝓡 4) (chartAt Coordinates q).symm z) (EuclideanSpace.single j 1)) = _
+  rw [hinv_z]
+  exact hpush_at_e ((chartAt Coordinates q).symm z) _ _
+
+private lemma chartPiece_transport
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀]
+    (e : M ≃ₜ M₀)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    {n : ℕ} (p : Fin n → M) (hcov : (⋃ i : Fin n, (chartAt Coordinates (p i)).source) = Set.univ) :
+    ((⋃ i : Fin n, (chartAt Coordinates (e (p i))).source) = Set.univ) ∧
+      ∀ i : Fin n,
+        (chartAt Coordinates (e (p i))) '' chartPiece (fun j => e (p j)) i =
+          (chartAt Coordinates (p i)) '' chartPiece p i := by
+  have hsrc_iff : ∀ (i : Fin n) (y : M₀),
+      y ∈ (chartAt Coordinates (e (p i))).source ↔
+        e.symm y ∈ (chartAt Coordinates (p i)).source := by
+    intro i y
+    rw [hchartAt (e (p i))]
+    change (y ∈ Set.univ ∧ e.symm y ∈ (chartAt Coordinates (e.symm (e (p i)))).source) ↔
+      e.symm y ∈ (chartAt Coordinates (p i)).source
+    simp
+  refine ⟨?_, fun i => ?_⟩
+  · ext y
+    simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
+    have hx : e.symm y ∈ (⋃ i : Fin n, (chartAt Coordinates (p i)).source) := by
+      rw [hcov]
+      trivial
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
+    exact ⟨i, (hsrc_iff i y).mpr hi⟩
+  · ext z
+    simp only [Set.mem_image, chartPiece, Set.mem_sdiff, Set.mem_iUnion]
+    constructor
+    · rintro ⟨y, ⟨hy1, hy2⟩, rfl⟩
+      refine ⟨e.symm y, ⟨(hsrc_iff i y).mp hy1, ?_⟩, ?_⟩
+      · intro hex
+        apply hy2
+        obtain ⟨j, hj, hmem⟩ := hex
+        exact ⟨j, hj, (hsrc_iff j y).mpr hmem⟩
+      · rw [hchartAt (e (p i))]
+        change (chartAt Coordinates (p i)) (e.symm y) =
+          (chartAt Coordinates (e.symm (e (p i)))) (e.symm y)
+        simp
+    · rintro ⟨x, ⟨hx1, hx2⟩, rfl⟩
+      refine ⟨e x, ⟨(hsrc_iff i (e x)).mpr (by simpa using hx1), ?_⟩, ?_⟩
+      · intro hex
+        apply hx2
+        obtain ⟨j, hj, hmem⟩ := hex
+        have hmem' := (hsrc_iff j (e x)).mp hmem
+        simp only [e.symm_apply_apply] at hmem'
+        exact ⟨j, hj, hmem'⟩
+      · rw [hchartAt (e (p i))]
+        change (chartAt Coordinates (e.symm (e (p i)))) (e.symm (e x)) =
+          (chartAt Coordinates (p i)) x
+        simp
+
+private lemma minVol_transport
+    {M : Type*} [TopologicalSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
+    {M₀ : Type} [TopologicalSpace M₀] [ChartedSpace Coordinates M₀] [IsManifold (𝓡 4) ∞ M₀]
+    (e : M ≃ₜ M₀) (he_sm : ContMDiff (𝓡 4) (𝓡 4) ∞ e) (hes_sm : ContMDiff (𝓡 4) (𝓡 4) ∞ e.symm)
+    (hchartAt : ∀ y : M₀, chartAt Coordinates y =
+      e.symm.toOpenPartialHomeomorph.trans (chartAt Coordinates (e.symm y)))
+    {n : ℕ} (p : Fin n → M)
+    (hpiece : ∀ i : Fin n,
+      (chartAt Coordinates (e (p i))) '' chartPiece (fun j => e (p j)) i =
+        (chartAt Coordinates (p i)) '' chartPiece p i) :
+    minVol (fun i => e (p i)) = minVol p := by
+  have hint : ∀ gm : SmoothMetric M,
+      integrateMetric (fun i => e (p i)) (pushSmoothMetric e hes_sm hchartAt gm) (fun _ _ => 1) =
+        integrateMetric p gm (fun _ _ => 1) := by
+    intro gm
+    unfold integrateMetric
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hpiece i, chartMetric_pushSmoothMetric e hes_sm hchartAt gm (p i)]
+  unfold minVol
+  congr 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨gm₀, hsec₀, rfl⟩
+    refine ⟨pullSmoothMetric e he_sm hchartAt gm₀, ?_, ?_⟩
+    · intro x
+      dsimp only
+      intro v₁ w₁
+      have hch : chartMetric (pullSmoothMetric e he_sm hchartAt gm₀) x = chartMetric gm₀ (e x) := by
+        rw [← chartMetric_pushSmoothMetric e hes_sm hchartAt
+            (pullSmoothMetric e he_sm hchartAt gm₀) x,
+          pushSmoothMetric_pull e he_sm hes_sm hchartAt gm₀]
+      have hz : chartAt Coordinates x x = chartAt Coordinates (e x) (e x) := by
+        rw [hchartAt (e x)]
+        change chartAt Coordinates x x = chartAt Coordinates (e.symm (e x)) (e.symm (e x))
+        rw [e.symm_apply_apply]
+      rw [hch, hz]
+      exact hsec₀ (e x) v₁ w₁
+    · rw [← hint (pullSmoothMetric e he_sm hchartAt gm₀),
+        pushSmoothMetric_pull e he_sm hes_sm hchartAt gm₀]
+  · rintro ⟨gm, hsec, rfl⟩
+    refine ⟨pushSmoothMetric e hes_sm hchartAt gm, ?_, (hint gm).symm⟩
+    intro y
+    dsimp only
+    intro v₁ w₁
+    have hch : chartMetric (pushSmoothMetric e hes_sm hchartAt gm) y =
+        chartMetric gm (e.symm y) := by
+      have h := chartMetric_pushSmoothMetric e hes_sm hchartAt gm (e.symm y)
+      rw [e.apply_symm_apply] at h
+      exact h
+    have hz : chartAt Coordinates y y = chartAt Coordinates (e.symm y) (e.symm y) := by
+      rw [hchartAt y]
+      rfl
+    rw [hch, hz]
+    exact hsec (e.symm y) v₁ w₁
+
 private lemma transport_einstein_bounds
     {M : Type*} [TopologicalSpace M] [T2Space M] [SecondCountableTopology M]
     [CompactSpace M] [ChartedSpace Coordinates M] [IsManifold (𝓡 4) ∞ M]
@@ -317,322 +791,14 @@ private lemma transport_einstein_bounds
     (p : Fin n → M) (hcov : (⋃ i : Fin n, (chartAt Coordinates (p i)).source) = Set.univ) :
     (max C₁ C₂)⁻¹ * eulerCharacteristic p g ≤ minVol p ∧
       minVol p ≤ max C₁ C₂ * eulerCharacteristic p g := by
-  have htriv_eq : ∀ (y₀ y : M₀) (v : Coordinates),
-      (tangentBundleCore (𝓡 4) M₀).coordChange
-          ⟨chartAt Coordinates y₀, chart_mem_atlas _ _⟩
-          ⟨chartAt Coordinates y, chart_mem_atlas _ _⟩ y v =
-        (tangentBundleCore (𝓡 4) M).coordChange
-          ⟨chartAt Coordinates (e.symm y₀), chart_mem_atlas _ _⟩
-          ⟨chartAt Coordinates (e.symm y), chart_mem_atlas _ _⟩ (e.symm y) v := by
-    intro y₀ y v
-    change fderivWithin ℝ
-        ((chartAt Coordinates y).extend (𝓡 4) ∘ ((chartAt Coordinates y₀).extend (𝓡 4)).symm)
-        (range (𝓡 4)) ((chartAt Coordinates y₀).extend (𝓡 4) y) v =
-      fderivWithin ℝ
-        ((chartAt Coordinates (e.symm y)).extend (𝓡 4) ∘
-          ((chartAt Coordinates (e.symm y₀)).extend (𝓡 4)).symm)
-        (range (𝓡 4)) ((chartAt Coordinates (e.symm y₀)).extend (𝓡 4) (e.symm y)) v
-    have hfun :
-        ((chartAt Coordinates y).extend (𝓡 4) ∘ ((chartAt Coordinates y₀).extend (𝓡 4)).symm) =
-        ((chartAt Coordinates (e.symm y)).extend (𝓡 4) ∘
-          ((chartAt Coordinates (e.symm y₀)).extend (𝓡 4)).symm) := by
-      funext z
-      simp only [Function.comp_apply, hchartAt y, hchartAt y₀]
-      change (chartAt Coordinates (e.symm y))
-          (e.symm (e ((chartAt Coordinates (e.symm y₀)).symm z))) =
-        (chartAt Coordinates (e.symm y)) ((chartAt Coordinates (e.symm y₀)).symm z)
-      rw [e.symm_apply_apply]
-    have hpt : (chartAt Coordinates y₀).extend (𝓡 4) y =
-        (chartAt Coordinates (e.symm y₀)).extend (𝓡 4) (e.symm y) := by
-      rw [hchartAt y₀]
-      rfl
-    rw [hfun, hpt]
-  let idBack (y : M₀) : TangentSpace (𝓡 4) y ≃L[ℝ] TangentSpace (𝓡 4) (e.symm y) :=
-    { toFun := fun v => v
-      invFun := fun v => v
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl
-      continuous_toFun := continuous_id
-      continuous_invFun := continuous_id }
-  let idFwd (x : M) : TangentSpace (𝓡 4) x ≃L[ℝ] TangentSpace (𝓡 4) (e x) :=
-    { toFun := fun v => v
-      invFun := fun v => v
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl
-      continuous_toFun := continuous_id
-      continuous_invFun := continuous_id }
-  let pushInner (gm : SmoothMetric M) (y : M₀) :
-      TangentSpace (𝓡 4) y →L[ℝ] TangentSpace (𝓡 4) y →L[ℝ] ℝ :=
-    (ContinuousLinearMap.precomp ℝ (idBack y : _ →L[ℝ] _)).comp
-      ((gm.inner (e.symm y)).comp (idBack y : _ →L[ℝ] _))
-  let pullInner (gm₀ : SmoothMetric M₀) (x : M) :
-      TangentSpace (𝓡 4) x →L[ℝ] TangentSpace (𝓡 4) x →L[ℝ] ℝ :=
-    (ContinuousLinearMap.precomp ℝ (idFwd x : _ →L[ℝ] _)).comp
-      ((gm₀.inner (e x)).comp (idFwd x : _ →L[ℝ] _))
-  have htriv_M : ∀ (x₀ x : M) (v : Coordinates),
-      (tangentBundleCore (𝓡 4) M₀).coordChange
-          ⟨chartAt Coordinates (e x₀), chart_mem_atlas _ _⟩
-          ⟨chartAt Coordinates (e x), chart_mem_atlas _ _⟩ (e x) v =
-        (tangentBundleCore (𝓡 4) M).coordChange
-          ⟨chartAt Coordinates x₀, chart_mem_atlas _ _⟩
-          ⟨chartAt Coordinates x, chart_mem_atlas _ _⟩ x v := by
-    intro x₀ x v
-    simpa [e.symm_apply_apply] using htriv_eq (e x₀) (e x) v
-  have hsymm_eq : ∀ (y₀ y : M₀) (v : Coordinates),
-      y ∈ (chartAt Coordinates y₀).source →
-      idBack y ((trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v) =
-        (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) v := by
-    intro y₀ y v hy
-    have hy' : e.symm y ∈ (chartAt Coordinates (e.symm y₀)).source := by
-      rw [hchartAt y₀] at hy
-      exact hy.2
-    have h1 : (trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v =
-        (tangentBundleCore (𝓡 4) M₀).coordChange
-          ⟨chartAt Coordinates y₀, chart_mem_atlas _ _⟩
-          ⟨chartAt Coordinates y, chart_mem_atlas _ _⟩ y v := by
-      have hm : (⟨y, (trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v⟩ :
-            TotalSpace Coordinates (TangentSpace (𝓡 4))) =
-          ⟨y, (tangentBundleCore (𝓡 4) M₀).coordChange
-            ⟨chartAt Coordinates y₀, chart_mem_atlas _ _⟩
-            ⟨chartAt Coordinates y, chart_mem_atlas _ _⟩ y v⟩ :=
-        Trivialization.mk_symm (trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀) hy v
-      exact TotalSpace.mk_injective y hm
-    have h2 : (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) v =
-        (tangentBundleCore (𝓡 4) M).coordChange
-          ⟨chartAt Coordinates (e.symm y₀), chart_mem_atlas _ _⟩
-          ⟨chartAt Coordinates (e.symm y), chart_mem_atlas _ _⟩ (e.symm y) v := by
-      have hm : (⟨e.symm y, (trivializationAt Coordinates
-            (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) v⟩ :
-            TotalSpace Coordinates (TangentSpace (𝓡 4))) =
-          ⟨e.symm y, (tangentBundleCore (𝓡 4) M).coordChange
-            ⟨chartAt Coordinates (e.symm y₀), chart_mem_atlas _ _⟩
-            ⟨chartAt Coordinates (e.symm y), chart_mem_atlas _ _⟩ (e.symm y) v⟩ :=
-        Trivialization.mk_symm
-          (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)) hy' v
-      exact TotalSpace.mk_injective (e.symm y) hm
-    change (trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v = _
-    rw [h1, h2]
-    exact htriv_eq y₀ y v
-  have hsymm_fwd : ∀ (x₀ x : M) (v : Coordinates),
-      x ∈ (chartAt Coordinates x₀).source →
-      idFwd x ((trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v) =
-        (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)).symm (e x) v := by
-    intro x₀ x v hx
-    have hx' : e x ∈ (chartAt Coordinates (e x₀)).source := by
-      rw [hchartAt (e x₀)]
-      exact ⟨Set.mem_univ _, by simpa using hx⟩
-    have h1 : (trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v =
-        (tangentBundleCore (𝓡 4) M).coordChange
-          ⟨chartAt Coordinates x₀, chart_mem_atlas _ _⟩
-          ⟨chartAt Coordinates x, chart_mem_atlas _ _⟩ x v := by
-      have hm : (⟨x, (trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v⟩ :
-            TotalSpace Coordinates (TangentSpace (𝓡 4))) =
-          ⟨x, (tangentBundleCore (𝓡 4) M).coordChange
-            ⟨chartAt Coordinates x₀, chart_mem_atlas _ _⟩
-            ⟨chartAt Coordinates x, chart_mem_atlas _ _⟩ x v⟩ :=
-        Trivialization.mk_symm (trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀) hx v
-      exact TotalSpace.mk_injective x hm
-    have h2 : (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)).symm (e x) v =
-        (tangentBundleCore (𝓡 4) M₀).coordChange
-          ⟨chartAt Coordinates (e x₀), chart_mem_atlas _ _⟩
-          ⟨chartAt Coordinates (e x), chart_mem_atlas _ _⟩ (e x) v := by
-      have hm : (⟨e x, (trivializationAt Coordinates
-            (TangentSpace (𝓡 4)) (e x₀)).symm (e x) v⟩ :
-            TotalSpace Coordinates (TangentSpace (𝓡 4))) =
-          ⟨e x, (tangentBundleCore (𝓡 4) M₀).coordChange
-            ⟨chartAt Coordinates (e x₀), chart_mem_atlas _ _⟩
-            ⟨chartAt Coordinates (e x), chart_mem_atlas _ _⟩ (e x) v⟩ :=
-        Trivialization.mk_symm
-          (trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)) hx' v
-      exact TotalSpace.mk_injective (e x) hm
-    change (trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v = _
-    rw [h1, h2]
-    exact (htriv_M x₀ x v).symm
-  let pushMetric : SmoothMetric M → SmoothMetric M₀ := fun gm =>
-    { inner := pushInner gm
-      symm := fun y v w => gm.symm (e.symm y) (idBack y v) (idBack y w)
-      pos := fun y v hv => gm.pos (e.symm y) (idBack y v) hv
-      isVonNBounded := fun y => by
-        let f : TangentSpace (𝓡 4) (e.symm y) →L[ℝ] TangentSpace (𝓡 4) y :=
-          (idBack y).symm.toContinuousLinearMap
-        have hset : {v : TangentSpace (𝓡 4) y | pushInner gm y v v < 1} =
-            f '' {u : TangentSpace (𝓡 4) (e.symm y) | gm.inner (e.symm y) u u < 1} := by
-          ext v
-          simp only [Set.mem_ofPred_eq, Set.mem_image]
-          constructor
-          · intro hv
-            exact ⟨idBack y v, hv, rfl⟩
-          · rintro ⟨u, hu, rfl⟩
-            exact hu
-        rw [hset]
-        exact (gm.isVonNBounded (e.symm y)).image f
-      contMDiff := by
-        intro y₀
-        rw [contMDiffAt_section]
-        have hgm := (contMDiffAt_section (e.symm y₀)).mp (gm.contMDiff (e.symm y₀))
-        have hcomp := hgm.comp y₀ (hes_sm y₀)
-        refine hcomp.congr_of_eventuallyEq ?_
-        have hmem : y₀ ∈ (chartAt Coordinates y₀).source := mem_chart_source _ _
-        have hopen : IsOpen (chartAt Coordinates y₀).source := (chartAt Coordinates y₀).open_source
-        filter_upwards [hopen.mem_nhds hmem] with y hy
-        have hy' : e.symm y ∈ (chartAt Coordinates (e.symm y₀)).source := by
-          rw [hchartAt y₀] at hy
-          exact hy.2
-        ext v w
-        simp only [Function.comp_apply, hom_trivializationAt_apply]
-        rw [inCoordinates_apply_eq₂ hy hy (Set.mem_univ _),
-          inCoordinates_apply_eq₂ hy' hy' (Set.mem_univ _),
-          Trivialization.coe_linearMapAt_of_mem _ (Set.mem_univ _),
-          Trivialization.coe_linearMapAt_of_mem _ (Set.mem_univ _)]
-        change gm.inner (e.symm y)
-            (idBack y ((trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y v))
-            (idBack y ((trivializationAt Coordinates (TangentSpace (𝓡 4)) y₀).symm y w)) =
-          gm.inner (e.symm y)
-            ((trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) v)
-            ((trivializationAt Coordinates (TangentSpace (𝓡 4)) (e.symm y₀)).symm (e.symm y) w)
-        rw [hsymm_eq y₀ y v hy, hsymm_eq y₀ y w hy] }
-  let pullMetric : SmoothMetric M₀ → SmoothMetric M := fun gm₀ =>
-    { inner := pullInner gm₀
-      symm := fun x v w => gm₀.symm (e x) (idFwd x v) (idFwd x w)
-      pos := fun x v hv => gm₀.pos (e x) (idFwd x v) hv
-      isVonNBounded := fun x => by
-        let f : TangentSpace (𝓡 4) (e x) →L[ℝ] TangentSpace (𝓡 4) x :=
-          (idFwd x).symm.toContinuousLinearMap
-        have hset : {v : TangentSpace (𝓡 4) x | pullInner gm₀ x v v < 1} =
-            f '' {u : TangentSpace (𝓡 4) (e x) | gm₀.inner (e x) u u < 1} := by
-          ext v
-          simp only [Set.mem_ofPred_eq, Set.mem_image]
-          constructor
-          · intro hv
-            exact ⟨idFwd x v, hv, rfl⟩
-          · rintro ⟨u, hu, rfl⟩
-            exact hu
-        rw [hset]
-        exact (gm₀.isVonNBounded (e x)).image f
-      contMDiff := by
-        intro x₀
-        rw [contMDiffAt_section]
-        have hgm := (contMDiffAt_section (e x₀)).mp (gm₀.contMDiff (e x₀))
-        have hcomp := hgm.comp x₀ (he_sm x₀)
-        refine hcomp.congr_of_eventuallyEq ?_
-        have hmem : x₀ ∈ (chartAt Coordinates x₀).source := mem_chart_source _ _
-        have hopen : IsOpen (chartAt Coordinates x₀).source := (chartAt Coordinates x₀).open_source
-        filter_upwards [hopen.mem_nhds hmem] with x hx
-        have hx' : e x ∈ (chartAt Coordinates (e x₀)).source := by
-          rw [hchartAt (e x₀)]
-          exact ⟨Set.mem_univ _, by simpa using hx⟩
-        ext v w
-        simp only [Function.comp_apply, hom_trivializationAt_apply]
-        rw [inCoordinates_apply_eq₂ hx hx (Set.mem_univ _),
-          inCoordinates_apply_eq₂ hx' hx' (Set.mem_univ _),
-          Trivialization.coe_linearMapAt_of_mem _ (Set.mem_univ _),
-          Trivialization.coe_linearMapAt_of_mem _ (Set.mem_univ _)]
-        change gm₀.inner (e x)
-            (idFwd x ((trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x v))
-            (idFwd x ((trivializationAt Coordinates (TangentSpace (𝓡 4)) x₀).symm x w)) =
-          gm₀.inner (e x)
-            ((trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)).symm (e x) v)
-            ((trivializationAt Coordinates (TangentSpace (𝓡 4)) (e x₀)).symm (e x) w)
-        rw [hsymm_fwd x₀ x v hx, hsymm_fwd x₀ x w hx] }
-  have hpush_pull : ∀ gm₀ : SmoothMetric M₀, pushMetric (pullMetric gm₀) = gm₀ := by
-    intro gm₀
-    cases gm₀ with
-    | mk inn sy po bv cm =>
-      dsimp only [pushMetric, pullMetric]
-      congr 1
-      funext y
-      ext (v : Coordinates) (w : Coordinates)
-      change inn (e (e.symm y)) v w = inn y v w
-      rw [e.apply_symm_apply y]
-  have hpush_at_e : ∀ (gm : SmoothMetric M) (x : M) (u v : Coordinates),
-      pushInner gm (e x) u v = gm.inner x u v := by
-    intro gm x u v
-    change gm.inner (e.symm (e x)) u v = gm.inner x u v
-    rw [e.symm_apply_apply x]
-  have hchart_eq : ∀ (gm : SmoothMetric M) (q : M),
-      chartMetric (pushMetric gm) (e q) = chartMetric gm q := by
-    intro gm q
-    ext z i j
-    have hinv : (chartAt Coordinates (e q)).symm = e ∘ (chartAt Coordinates q).symm := by
-      funext w
-      rw [hchartAt (e q)]
-      change e ((chartAt Coordinates (e.symm (e q))).symm w) = e ((chartAt Coordinates q).symm w)
-      rw [e.symm_apply_apply]
-    have hD : ∀ u : Coordinates,
-        mfderiv (𝓡 4) (𝓡 4) (chartAt Coordinates (e q)).symm z u =
-          idFwd ((chartAt Coordinates q).symm z)
-            (mfderiv (𝓡 4) (𝓡 4) (chartAt Coordinates q).symm z u) := by
-      intro u
-      rw [hinv]
-      have hhas_e : HasMFDerivAt (𝓡 4) (𝓡 4) e ((chartAt Coordinates q).symm z)
-          (idFwd ((chartAt Coordinates q).symm z) : _ →L[ℝ] _) := by
-        refine ⟨e.continuous.continuousAt, ?_⟩
-        have hmem := (extChartAt (𝓡 4) ((chartAt Coordinates q).symm z)).map_source
-          (mem_extChartAt_source _)
-        have hopen : IsOpen (extChartAt (𝓡 4) ((chartAt Coordinates q).symm z)).target :=
-          isOpen_extChartAt_target _
-        have hfid : HasFDerivWithinAt (id : Coordinates → Coordinates)
-            (ContinuousLinearMap.id ℝ Coordinates) (range (𝓡 4))
-            (extChartAt (𝓡 4) ((chartAt Coordinates q).symm z) ((chartAt Coordinates q).symm z)) :=
-          hasFDerivWithinAt_id _ _
-        have hext : ∀ u' : M,
-            extChartAt (𝓡 4) (e ((chartAt Coordinates q).symm z)) (e u') =
-              extChartAt (𝓡 4) ((chartAt Coordinates q).symm z) u' := fun u' => by
-          change (chartAt Coordinates (e ((chartAt Coordinates q).symm z))) (e u') =
-            (chartAt Coordinates ((chartAt Coordinates q).symm z)) u'
-          rw [hchartAt (e ((chartAt Coordinates q).symm z))]
-          change (chartAt Coordinates (e.symm (e ((chartAt Coordinates q).symm z))))
-              (e.symm (e u')) = _
-          rw [e.symm_apply_apply, e.symm_apply_apply]
-        refine hfid.congr_of_eventuallyEq ?_ ?_
-        · filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hmem)] with w hw
-          simp only [writtenInExtChartAt, Function.comp_apply, id_eq]
-          rw [hext]
-          exact (extChartAt (𝓡 4) ((chartAt Coordinates q).symm z)).right_inv hw
-        · simp only [writtenInExtChartAt, Function.comp_apply, id_eq]
-          rw [hext]
-          exact (extChartAt (𝓡 4) ((chartAt Coordinates q).symm z)).right_inv hmem
-      by_cases hmd_inv : MDifferentiableAt (𝓡 4) (𝓡 4) (chartAt Coordinates q).symm z
-      · rw [mfderiv_comp z hhas_e.mdifferentiableAt hmd_inv, hhas_e.mfderiv]
-        rfl
-      · have hnot : ¬ MDifferentiableAt (𝓡 4) (𝓡 4) (e ∘ (chartAt Coordinates q).symm) z := by
-          intro hcomp
-          have hmd_es : MDifferentiableAt (𝓡 4) (𝓡 4) e.symm
-              (e ((chartAt Coordinates q).symm z)) := (hes_sm _).mdifferentiableAt (by simp)
-          have hback : MDifferentiableAt (𝓡 4) (𝓡 4)
-              (e.symm ∘ (e ∘ (chartAt Coordinates q).symm)) z := hmd_es.comp z hcomp
-          have hfn : e.symm ∘ (e ∘ (chartAt Coordinates q).symm) =
-              (chartAt Coordinates q).symm := by
-            funext w
-            simp
-          rw [hfn] at hback
-          exact hmd_inv hback
-        rw [mfderiv_zero_of_not_mdifferentiableAt hmd_inv,
-          mfderiv_zero_of_not_mdifferentiableAt hnot]
-        rfl
-    have hinv_z : (chartAt Coordinates (e q)).symm z = e ((chartAt Coordinates q).symm z) :=
-      congrFun hinv z
-    simp only [chartMetric, hD, pushMetric]
-    change pushInner gm ((chartAt Coordinates (e q)).symm z)
-        ((mfderiv (𝓡 4) (𝓡 4) (chartAt Coordinates q).symm z) (EuclideanSpace.single i 1))
-        ((mfderiv (𝓡 4) (𝓡 4) (chartAt Coordinates q).symm z) (EuclideanSpace.single j 1)) = _
-    rw [hinv_z]
-    exact hpush_at_e gm ((chartAt Coordinates q).symm z) _ _
-  have hchart_pull : ∀ (gm₀ : SmoothMetric M₀) (q : M),
-      chartMetric (pullMetric gm₀) q = chartMetric gm₀ (e q) := by
-    intro gm₀ q
-    rw [← hchart_eq (pullMetric gm₀) q, hpush_pull gm₀]
-  let g₀ : SmoothMetric M₀ := pushMetric g
+  let g₀ : SmoothMetric M₀ := pushSmoothMetric e hes_sm hchartAt g
   let p₀ : Fin n → M₀ := fun i => e (p i)
+  obtain ⟨hcov₀, hpiece⟩ := chartPiece_transport e hchartAt p hcov
   have hEin₀ : IsEinstein g₀ := by
     obtain ⟨c, hc⟩ := hEin
     refine ⟨c, fun y => ?_⟩
     have hch : chartMetric g₀ y = chartMetric g (e.symm y) := by
-      have h := hchart_eq g (e.symm y)
+      have h := chartMetric_pushSmoothMetric e hes_sm hchartAt g (e.symm y)
       rw [e.apply_symm_apply] at h
       exact h
     have hz : chartAt Coordinates y y = chartAt Coordinates (e.symm y) (e.symm y) := by
@@ -640,92 +806,12 @@ private lemma transport_einstein_bounds
       rfl
     rw [hch, hz]
     exact hc (e.symm y)
-  have hsrc_iff : ∀ (i : Fin n) (y : M₀),
-      y ∈ (chartAt Coordinates (p₀ i)).source ↔ e.symm y ∈ (chartAt Coordinates (p i)).source := by
-    intro i y
-    rw [hchartAt (p₀ i)]
-    change (y ∈ Set.univ ∧ e.symm y ∈ (chartAt Coordinates (e.symm (e (p i)))).source) ↔
-      e.symm y ∈ (chartAt Coordinates (p i)).source
-    simp
-  have hcov₀ : (⋃ i : Fin n, (chartAt Coordinates (p₀ i)).source) = Set.univ := by
-    ext y
-    simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    have hx : e.symm y ∈ (⋃ i : Fin n, (chartAt Coordinates (p i)).source) := by
-      rw [hcov]
-      trivial
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
-    exact ⟨i, (hsrc_iff i y).mpr hi⟩
-  have hpiece : ∀ i : Fin n,
-      (chartAt Coordinates (p₀ i)) '' chartPiece p₀ i =
-        (chartAt Coordinates (p i)) '' chartPiece p i := by
-    intro i
-    ext z
-    simp only [Set.mem_image, chartPiece, Set.mem_sdiff, Set.mem_iUnion]
-    constructor
-    · rintro ⟨y, ⟨hy1, hy2⟩, rfl⟩
-      refine ⟨e.symm y, ⟨(hsrc_iff i y).mp hy1, ?_⟩, ?_⟩
-      · intro hex
-        apply hy2
-        obtain ⟨j, hj, hmem⟩ := hex
-        exact ⟨j, hj, (hsrc_iff j y).mpr hmem⟩
-      · rw [hchartAt (p₀ i)]
-        change (chartAt Coordinates (p i)) (e.symm y) =
-          (chartAt Coordinates (e.symm (e (p i)))) (e.symm y)
-        simp
-    · rintro ⟨x, ⟨hx1, hx2⟩, rfl⟩
-      refine ⟨e x, ⟨(hsrc_iff i (e x)).mpr (by simpa using hx1), ?_⟩, ?_⟩
-      · intro hex
-        apply hx2
-        obtain ⟨j, hj, hmem⟩ := hex
-        have hmem' := (hsrc_iff j (e x)).mp hmem
-        simp only [e.symm_apply_apply] at hmem'
-        exact ⟨j, hj, hmem'⟩
-      · rw [hchartAt (p₀ i)]
-        change (chartAt Coordinates (e.symm (e (p i)))) (e.symm (e x)) =
-          (chartAt Coordinates (p i)) x
-        simp
-  have hint_eq : ∀ (gm : SmoothMetric M) (density : MetricCoefficients → Coordinates → ℝ),
-      integrateMetric p₀ (pushMetric gm) density = integrateMetric p gm density := by
-    intro gm density
-    unfold integrateMetric
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hpiece i, hchart_eq gm (p i)]
   have hchi_eq : eulerCharacteristic p₀ g₀ = eulerCharacteristic p g := by
-    unfold eulerCharacteristic
-    rw [hint_eq g curvatureNormSq]
-  have hmv_eq : minVol p₀ = minVol p := by
-    unfold minVol
+    unfold eulerCharacteristic integrateMetric
     congr 1
-    ext v
-    simp only [Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨gm₀, hsec₀, rfl⟩
-      refine ⟨pullMetric gm₀, ?_, ?_⟩
-      · intro x
-        dsimp only
-        intro v₁ w₁
-        have hch := hchart_pull gm₀ x
-        have hz : chartAt Coordinates x x = chartAt Coordinates (e x) (e x) := by
-          rw [hchartAt (e x)]
-          change chartAt Coordinates x x = chartAt Coordinates (e.symm (e x)) (e.symm (e x))
-          rw [e.symm_apply_apply]
-        rw [hch, hz]
-        exact hsec₀ (e x) v₁ w₁
-      · rw [← hint_eq (pullMetric gm₀) (fun _ _ => 1), hpush_pull gm₀]
-    · rintro ⟨gm, hsec, rfl⟩
-      refine ⟨pushMetric gm, ?_, (hint_eq gm (fun _ _ => 1)).symm⟩
-      intro y
-      dsimp only
-      intro v₁ w₁
-      have hch : chartMetric (pushMetric gm) y = chartMetric gm (e.symm y) := by
-        have h := hchart_eq gm (e.symm y)
-        rw [e.apply_symm_apply] at h
-        exact h
-      have hz : chartAt Coordinates y y = chartAt Coordinates (e.symm y) (e.symm y) := by
-        rw [hchartAt y]
-        rfl
-      rw [hch, hz]
-      exact hsec (e.symm y) v₁ w₁
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hpiece i, chartMetric_pushSmoothMetric e hes_sm hchartAt g (p i)]
+  have hmv_eq : minVol p₀ = minVol p := minVol_transport e he_sm hes_sm hchartAt p hpiece
   have hchi0_nn : 0 ≤ eulerCharacteristic p₀ g₀ := eulerCharacteristic_nonneg p₀ g₀
   have hmv0_nn : 0 ≤ minVol p₀ := minVol_nonneg p₀
   have hlo₀ : C₁⁻¹ * eulerCharacteristic p₀ g₀ ≤ minVol p₀ :=
@@ -734,8 +820,7 @@ private lemma transport_einstein_bounds
     hhi g₀ hEin₀ n hn1 p₀ hcov₀ hchi0_nn hmv0_nn
   rw [← hchi_eq, ← hmv_eq]
   constructor
-  · have hinv_le : (max C₁ C₂)⁻¹ ≤ C₁⁻¹ :=
-      inv_anti₀ hC₁ (le_max_left C₁ C₂)
+  · have hinv_le : (max C₁ C₂)⁻¹ ≤ C₁⁻¹ := inv_anti₀ hC₁ (le_max_left C₁ C₂)
     exact le_trans (mul_le_mul_of_nonneg_right hinv_le hchi0_nn) hlo₀
   · exact le_trans hhi₀ (mul_le_mul_of_nonneg_right (le_max_right C₁ C₂) hchi0_nn)
 
