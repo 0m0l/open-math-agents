@@ -1,642 +1,418 @@
 import OMAReductions.R_oeis_a292570_R1
 import Mathlib
 
+namespace PandigitalAddition
+
+open Finset
 open OMA.S_oeis_a292570
 
-/-- Digit x of the substitution code s, so the substitution sends x to this digit. -/
-def a292570_sg (s x : ℕ) : ℕ := s / 10 ^ x % 10
+-- Digits 5 through 9 send a carry. A row is indexed by the set of digits
+-- receiving a carry. Its decimal digit at position d is the partner of d.
+private def carry (d : ℕ) := if 5 ≤ d then 1 else 0
+private def bit (S : Finset ℕ) (d : ℕ) := if d ∈ S then 1 else 0
+private def code (S : Finset ℕ) := ∑ d ∈ S, 2 ^ d
+private def mate (row d : ℕ) := row / 10 ^ d % 10
+private def out (S : Finset ℕ) (row : ℕ) (d : ℕ) := (d + mate row d + bit S d) % 10
+private def valid (S : Finset ℕ) (row : ℕ) : Prop :=
+  (∀ d ∈ range 10, d + mate row d + bit S d = out S row d + 10 * carry d) ∧
+  (range 10).image (mate row) = range 10 ∧
+  (range 10).image (out S row) ∪ (if S.card = 4 then {1} else ∅) = range 10 ∧
+  ∀ d ∈ range 10, (if S.card = 4 then 5 ≤ d else d ≠ 0) → mate row d ≠ 0
 
-/-- The carry produced by a digit x under every substitution used here. -/
-def a292570_bg (x : ℕ) : ℕ := if 5 ≤ x then 1 else 0
+private instance (S : Finset ℕ) (row : ℕ) : Decidable (valid S row) := by unfold valid; infer_instance
 
-/-- Bit x of a. -/
-def a292570_bit (a x : ℕ) : ℕ := a / 2 ^ x % 2
+private def certified (m row : ℕ) : Prop :=
+  let S := m.bitIndices.toFinset
+  (S.card = 5 ∨ S.card = 4) → valid S row
 
-/-- Digits (little endian) of the sum of a digit list and its substitution, with carry c. -/
-def a292570_res (s : ℕ) : List ℕ → ℕ → List ℕ
-  | [], c => if c = 0 then [] else [c]
-  | d :: t, c => (d + a292570_sg s d + c) % 10 :: a292570_res s t (a292570_bg d)
+private instance (m row : ℕ) : Decidable (certified m row) := by unfold certified; infer_instance
 
-/-- The carry received by the digit x of a digit list. -/
-def a292570_cin : List ℕ → ℕ → ℕ → ℕ
-  | [], _, _ => 0
-  | d :: t, c, x => if x = d then c else a292570_cin t (a292570_bg d) x
+private def row0 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9836510472, 0, 0, 0, 0, 0, 0, 0, 9836504172, 0, 0, 0, 3974502618, 0, 3964502187, 3964502178, 9468513270]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check0 : ∀ i : Fin 32, certified (0 + i.val) (row0[i.val]?.getD 0) := by decide +kernel
 
-/-- The total carry received along a digit list. -/
-def a292570_cs : List ℕ → ℕ → ℕ
-  | [], _ => 0
-  | d :: t, c => c + a292570_cs t (a292570_bg d)
+private def row1 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 7936405218, 0, 0, 0, 9836410752, 0, 7936410582, 8296410573, 9538621470, 0, 0, 0, 9836401752, 0, 7936405182, 8296405173, 9538614270, 0, 5936402187, 5936402718, 9586413720, 8536402179, 9576413280, 9468513270, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check1 : ∀ i : Fin 32, certified (32 + i.val) (row1[i.val]?.getD 0) := by decide +kernel
 
-theorem a292570_bg_le (x : ℕ) : a292570_bg x ≤ 1 := by
-  unfold a292570_bg; split <;> omega
+private def row2 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 9863504271, 0, 0, 0, 8493510762, 0, 3296510487, 9863510472, 9653821470, 0, 0, 0, 8493501762, 0, 3296504187, 9863504172, 9583716420, 0, 4973502681, 8473502619, 9486513720, 8463502179, 9476513280, 9584713620, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check2 : ∀ i : Fin 32, certified (64 + i.val) (row2[i.val]?.getD 0) := by decide +kernel
 
-theorem a292570_res_val (s : ℕ)
-    (hs : ∀ d < 10, ∀ c ≤ 1, d + a292570_sg s d + c = (d + a292570_sg s d + c) % 10 + 10 * a292570_bg d) :
-    ∀ (l : List ℕ) (c : ℕ), (∀ d ∈ l, d < 10) → c ≤ 1 →
-      Nat.ofDigits 10 (a292570_res s l c) =
-        Nat.ofDigits 10 l + Nat.ofDigits 10 (l.map (a292570_sg s)) + c := by
-  intro l
-  induction l with
-  | nil =>
-    intro c _ hc
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hc with h | h <;> subst h <;> simp [a292570_res]
-  | cons d t ih =>
-    intro c hl hc
-    have hd := hl d (by simp)
-    have ht : ∀ x ∈ t, x < 10 := fun x hx => hl x (by simp [hx])
-    have e := ih (a292570_bg d) ht (a292570_bg_le d)
-    have h2 := hs d hd c hc
-    simp only [a292570_res, List.map_cons, Nat.ofDigits_cons, e]
+private def row3 : Array ℕ := #[0, 0, 0, 9853402716, 0, 1965403287, 1965403278, 9265814370, 0, 9853410762, 9863410752, 9463821750, 8265410379, 9573621480, 9365821470, 0, 0, 9853401762, 9863401752, 9463812750, 8265403179, 9573614280, 9365814270, 0, 8653402179, 9765413280, 9486513720, 0, 9476513280, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check3 : ∀ i : Fin 32, certified (96 + i.val) (row3[i.val]?.getD 0) := by decide +kernel
+
+private def row4 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 3984506217, 0, 0, 0, 3984510762, 0, 3984510672, 4926510378, 3964821570, 0, 0, 0, 3984501762, 0, 3984506172, 4926503178, 9528716430, 0, 3964502187, 3964502718, 5429813760, 1947502638, 9647513280, 9548613270, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check4 : ∀ i : Fin 32, certified (128 + i.val) (row4[i.val]?.getD 0) := by decide +kernel
+
+private def row5 : Array ℕ := #[0, 0, 0, 9726403518, 0, 1956403287, 1956403278, 9528614370, 0, 3927410685, 9826410753, 3958421760, 8526410379, 3967421580, 9538621470, 0, 0, 5926403187, 9826401753, 3958412760, 8526403179, 3967415280, 9538614270, 0, 1956402738, 9756413280, 2549813760, 0, 9647513280, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check5 : ∀ i : Fin 32, certified (160 + i.val) (row5[i.val]?.getD 0) := by decide +kernel
+
+private def row6 : Array ℕ := #[0, 0, 0, 4983502761, 0, 1946503287, 1946503278, 9853716420, 0, 9843510762, 4983510762, 9643821750, 8426510379, 9653721480, 9635821470, 0, 0, 9843501762, 4983501762, 9643812750, 8426503179, 9653714280, 9538716420, 0, 4963502718, 9746513280, 9548613720, 0, 9547613280, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check6 : ∀ i : Fin 32, certified (192 + i.val) (row6[i.val]?.getD 0) := by decide +kernel
+
+private def row7 : Array ℕ := #[0, 9853402761, 1985402763, 9426813750, 9853406217, 9527614380, 2946815370, 0, 9853410762, 3957421680, 9436821750, 0, 9537621480, 0, 0, 0, 9853401762, 3957412680, 9436812750, 0, 9537614280, 0, 0, 0, 9746513280, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check7 : ∀ i : Fin 32, certified (224 + i.val) (row7[i.val]?.getD 0) := by decide +kernel
+
+private def row8 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 9864503271, 0, 0, 0, 8394510762, 0, 8394510672, 9864510372, 9368521470, 0, 0, 0, 8394501762, 0, 8394506172, 9864503172, 9368514270, 0, 9864502731, 8374502619, 9486513720, 8364502179, 9476513280, 9458613270, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check8 : ∀ i : Fin 32, certified (256 + i.val) (row8[i.val]?.getD 0) := by decide +kernel
+
+private def row9 : Array ℕ := #[0, 0, 0, 9836402715, 0, 9157403286, 8736405219, 9857416320, 0, 9836410752, 9836420715, 9368421750, 8736410529, 9537621480, 9368521470, 0, 0, 9836401752, 8736405219, 9368412750, 8736405129, 9537614280, 9368514270, 0, 8536402179, 9586413720, 9486513720, 0, 9476513280, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check9 : ∀ i : Fin 32, certified (288 + i.val) (row9[i.val]?.getD 0) := by decide +kernel
+
+private def row10 : Array ℕ := #[0, 0, 0, 9863502741, 0, 9763504281, 3196504278, 8493716520, 0, 9863520741, 9863510742, 8453921760, 9763510482, 9376521480, 9374821650, 0, 0, 9763504281, 9863501742, 9386514720, 9763504182, 9376514280, 9374816250, 0, 9863502714, 8653914720, 9485613720, 0, 9475613280, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check10 : ∀ i : Fin 32, certified (320 + i.val) (row10[i.val]?.getD 0) := by decide +kernel
+
+private def row11 : Array ℕ := #[0, 9753402186, 8753402619, 9865413720, 8165403279, 9875416320, 9265814370, 0, 8753410629, 9376421580, 9364821750, 0, 9376521480, 0, 0, 0, 8753401629, 9376412580, 9364812750, 0, 9376514280, 0, 0, 0, 9584613720, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check11 : ∀ i : Fin 32, certified (352 + i.val) (row11[i.val]?.getD 0) := by decide +kernel
+
+private def row12 : Array ℕ := #[0, 0, 0, 9384502716, 0, 9874506321, 9384506217, 9847516320, 0, 9384510762, 9826510743, 4398521760, 9384510627, 9367521480, 9358621470, 0, 0, 9384501762, 9864503712, 4398512760, 9384506127, 9367514280, 9358614270, 0, 9864502713, 9476513280, 9645813720, 0, 9547613280, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check12 : ∀ i : Fin 32, certified (384 + i.val) (row12[i.val]?.getD 0) := by decide +kernel
+
+private def row13 : Array ℕ := #[0, 9176403582, 9186402753, 9856413720, 8156403279, 9527614380, 9258614370, 0, 9826410753, 9856421730, 4398521760, 0, 9367521480, 0, 0, 0, 9826401753, 9856412730, 4398512760, 0, 9367514280, 0, 0, 0, 9476513280, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check13 : ∀ i : Fin 32, certified (416 + i.val) (row13[i.val]?.getD 0) := by decide +kernel
+
+private def row14 : Array ℕ := #[0, 9483502761, 8743502619, 9846513720, 8146503279, 9847516320, 9854716320, 0, 8743510629, 4397521680, 9364821750, 0, 9357621480, 0, 0, 0, 8743501629, 4397512680, 9358614720, 0, 9357614280, 0, 0, 0, 9475613280, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check14 : ∀ i : Fin 32, certified (448 + i.val) (row14[i.val]?.getD 0) := by decide +kernel
+
+private def row15 : Array ℕ := #[8753402619, 9865413720, 9846513720, 0, 9257614380, 0, 0, 0, 4397521680, 0, 0, 0, 0, 0, 0, 0, 4397512680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check15 : ∀ i : Fin 32, certified (480 + i.val) (row15[i.val]?.getD 0) := by decide +kernel
+
+private def row16 : Array ℕ := #[0, 0, 0, 0, 0, 0, 0, 8964503271, 0, 0, 0, 8936510742, 0, 2964510387, 2964510378, 9538721460, 0, 0, 0, 8964503721, 0, 2964503187, 2964503178, 9538714260, 0, 8964502731, 4936502718, 9487513620, 3974502618, 9468513270, 9487613520, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check16 : ∀ i : Fin 32, certified (512 + i.val) (row16[i.val]?.getD 0) := by decide +kernel
+
+private def row17 : Array ℕ := #[0, 0, 0, 8936402715, 0, 9837405261, 7836405219, 9258714360, 0, 8936410752, 3296410758, 3958421760, 7836410529, 9538621470, 9358721460, 0, 0, 8936401752, 3296401758, 3958412760, 7836405129, 9538614270, 9358714260, 0, 8637402519, 9586413270, 9487513620, 0, 9468513270, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check17 : ∀ i : Fin 32, certified (544 + i.val) (row17[i.val]?.getD 0) := by decide +kernel
+
+private def row18 : Array ℕ := #[0, 0, 0, 8963502741, 0, 9863504271, 7493506218, 9863715420, 0, 2963510487, 2963510748, 9473821650, 2863510479, 4963721580, 9375821460, 0, 0, 2963501487, 2963501748, 9583714620, 2863504179, 4963715280, 9386715420, 0, 4963502718, 9486513270, 9584713620, 0, 9487613520, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check18 : ∀ i : Fin 32, certified (576 + i.val) (row18[i.val]?.getD 0) := by decide +kernel
+
+private def row19 : Array ℕ := #[0, 9853402176, 7853402619, 8965413720, 7863405219, 9265814370, 2964815370, 0, 7853410629, 3975421680, 3954821760, 0, 9365821470, 0, 0, 0, 7853401629, 3975412680, 3954812760, 0, 9365814270, 0, 0, 0, 9486513270, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check19 : ∀ i : Fin 32, certified (608 + i.val) (row19[i.val]?.getD 0) := by decide +kernel
+
+private def row20 : Array ℕ := #[0, 0, 0, 3984502761, 0, 3984506271, 2974506318, 8947516320, 0, 3926510487, 2984510763, 3948521760, 2984510673, 8947521630, 3948621570, 0, 0, 8964503721, 2984501763, 3948512760, 2984506173, 8947516230, 3948615270, 0, 3964502718, 9748513620, 8549613720, 0, 9548613270, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check20 : ∀ i : Fin 32, certified (640 + i.val) (row20[i.val]?.getD 0) := by decide +kernel
+
+private def row21 : Array ℕ := #[0, 5926403187, 8726403519, 8956413720, 5927406318, 9528614370, 8947516320, 0, 3926410758, 8956421730, 3948521760, 0, 9538621470, 0, 0, 0, 3926401758, 8956412730, 3948512760, 0, 9538614270, 0, 0, 0, 9748513620, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check21 : ∀ i : Fin 32, certified (672 + i.val) (row21[i.val]?.getD 0) := by decide +kernel
+
+private def row22 : Array ℕ := #[0, 9843502176, 7843502619, 8946513720, 8726504319, 8947516320, 8954716320, 0, 7843510629, 3947521680, 9437821650, 0, 3947621580, 0, 0, 0, 7843501629, 3947512680, 3948615720, 0, 3947615280, 0, 0, 0, 9548613270, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check22 : ∀ i : Fin 32, certified (704 + i.val) (row22[i.val]?.getD 0) := by decide +kernel
+
+private def row23 : Array ℕ := #[7853402619, 2957413680, 8946513720, 0, 2964715380, 0, 0, 0, 3947521680, 0, 0, 0, 0, 0, 0, 0, 3947512680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check23 : ∀ i : Fin 32, certified (736 + i.val) (row23[i.val]?.getD 0) := by decide +kernel
+
+private def row24 : Array ℕ := #[0, 0, 0, 3894502761, 0, 9864503271, 7394506218, 2968514370, 0, 8394510762, 2894510763, 9438721650, 2864510379, 3976521480, 3958621470, 0, 0, 8394501762, 2894501763, 3986514720, 2864503179, 3976514280, 3958614270, 0, 3874502619, 9486513270, 8459613720, 0, 4957613280, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check24 : ∀ i : Fin 32, certified (768 + i.val) (row24[i.val]?.getD 0) := by decide +kernel
+
+private def row25 : Array ℕ := #[0, 9836402175, 8736402519, 9857413620, 3196405287, 9876415320, 2968514370, 0, 8736410529, 3976421580, 3948621750, 0, 3976521480, 0, 0, 0, 8736401529, 3976412580, 3948612750, 0, 3976514280, 0, 0, 0, 9486513270, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check25 : ∀ i : Fin 32, certified (800 + i.val) (row25[i.val]?.getD 0) := by decide +kernel
+
+private def row26 : Array ℕ := #[0, 9863502471, 2783504619, 8396514720, 8763504219, 2976514380, 9864715320, 0, 2863510479, 4963721580, 9374821650, 0, 3975621480, 0, 0, 0, 2863501479, 9386514270, 3985614720, 0, 3975614280, 0, 0, 0, 9485613270, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check26 : ∀ i : Fin 32, certified (832 + i.val) (row26[i.val]?.getD 0) := by decide +kernel
+
+private def row27 : Array ℕ := #[8753402169, 9865413270, 9854713620, 0, 2976514380, 0, 0, 0, 3974621580, 0, 0, 0, 0, 0, 0, 0, 3974612580, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check27 : ∀ i : Fin 32, certified (864 + i.val) (row27[i.val]?.getD 0) := by decide +kernel
+
+private def row28 : Array ℕ := #[0, 3984502761, 7384502619, 8496513720, 3984506217, 2967514380, 2958614370, 0, 7384510629, 8496521730, 3948621750, 0, 9358621470, 0, 0, 0, 7384501629, 8496512730, 3948612750, 0, 9358614270, 0, 0, 0, 5947613280, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check28 : ∀ i : Fin 32, certified (896 + i.val) (row28[i.val]?.getD 0) := by decide +kernel
+
+private def row29 : Array ℕ := #[3196402758, 9856413270, 8496513720, 0, 2967514380, 0, 0, 0, 8496521730, 0, 0, 0, 0, 0, 0, 0, 8496512730, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check29 : ∀ i : Fin 32, certified (928 + i.val) (row29[i.val]?.getD 0) := by decide +kernel
+
+private def row30 : Array ℕ := #[7483502619, 9846513270, 8495613720, 0, 2957614380, 0, 0, 0, 3947621580, 0, 0, 0, 0, 0, 0, 0, 3947612580, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check30 : ∀ i : Fin 32, certified (960 + i.val) (row30[i.val]?.getD 0) := by decide +kernel
+
+private def row31 : Array ℕ := #[9846513270, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem check31 : ∀ i : Fin 32, certified (992 + i.val) (row31[i.val]?.getD 0) := by decide +kernel
+
+private theorem table (S : Finset ℕ) (hs : S ⊆ range 10) (hc : S.card = 5 ∨ S.card = 4) :
+    ∃ row, valid S row := by
+  let m := code S
+  have hm : m < 1024 := by
+    have ub : code S ≤ code (range 10) := Finset.sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ => Nat.zero_le _)
+    have bound : code (range 10) = 1023 := by decide
     omega
+  have hdecode : m.bitIndices.toFinset = S := toFinset_bitIndices_sum_two_pow S
+  let i : Fin 32 := ⟨m % 32, Nat.mod_lt _ (by decide)⟩
+  let j : Fin 32 := ⟨m / 32, by omega⟩
+  have he : 32 * j.val + i.val = m := Nat.div_add_mod _ _
+  have finish (row : ℕ) (h : certified (32 * j.val + i.val) row) : ∃ r, valid S r := by
+    refine ⟨row, ?_⟩
+    rw [he] at h
+    simp only [certified, hdecode] at h
+    exact h hc
+  suffices all : ∀ b : Fin 32, ∃ row, certified (32 * b.val + i.val) row by
+    obtain ⟨row, hr⟩ := all j
+    exact finish row hr
+  intro b
+  fin_cases b
+  · exact ⟨_, check0 i⟩
+  · exact ⟨_, check1 i⟩
+  · exact ⟨_, check2 i⟩
+  · exact ⟨_, check3 i⟩
+  · exact ⟨_, check4 i⟩
+  · exact ⟨_, check5 i⟩
+  · exact ⟨_, check6 i⟩
+  · exact ⟨_, check7 i⟩
+  · exact ⟨_, check8 i⟩
+  · exact ⟨_, check9 i⟩
+  · exact ⟨_, check10 i⟩
+  · exact ⟨_, check11 i⟩
+  · exact ⟨_, check12 i⟩
+  · exact ⟨_, check13 i⟩
+  · exact ⟨_, check14 i⟩
+  · exact ⟨_, check15 i⟩
+  · exact ⟨_, check16 i⟩
+  · exact ⟨_, check17 i⟩
+  · exact ⟨_, check18 i⟩
+  · exact ⟨_, check19 i⟩
+  · exact ⟨_, check20 i⟩
+  · exact ⟨_, check21 i⟩
+  · exact ⟨_, check22 i⟩
+  · exact ⟨_, check23 i⟩
+  · exact ⟨_, check24 i⟩
+  · exact ⟨_, check25 i⟩
+  · exact ⟨_, check26 i⟩
+  · exact ⟨_, check27 i⟩
+  · exact ⟨_, check28 i⟩
+  · exact ⟨_, check29 i⟩
+  · exact ⟨_, check30 i⟩
+  · exact ⟨_, check31 i⟩
 
-theorem a292570_res_mem (s : ℕ) : ∀ (l : List ℕ) (c x : ℕ), x ∈ l →
-    (x + a292570_sg s x + a292570_cin l c x) % 10 ∈ a292570_res s l c := by
-  intro l
-  induction l with
-  | nil => intro c x h; simp at h
-  | cons d t ih =>
-    intro c x hx
-    by_cases h : x = d
-    · subst h; simp [a292570_res, a292570_cin]
-    · have hx' : x ∈ t := by simpa [h] using hx
-      simp only [a292570_res, a292570_cin, if_neg h]
-      exact List.mem_cons_of_mem _ (ih _ _ hx')
+-- Record which input digits receive a carry, reading from the units upward.
+private def mask (c : ℕ) : List ℕ → Finset ℕ
+  | [] => ∅
+  | d :: ds => if c = 1 then insert d (mask (carry d) ds) else mask (carry d) ds
 
-theorem a292570_res_top (s : ℕ) : ∀ (l : List ℕ) (z c : ℕ), a292570_bg z = 1 →
-    1 ∈ a292570_res s (l ++ [z]) c := by
-  intro l
-  induction l with
-  | nil => intro z c hz; simp [a292570_res, hz]
-  | cons d t ih =>
-    intro z c hz
-    simp only [List.cons_append, a292570_res]
-    exact List.mem_cons_of_mem _ (ih z _ hz)
+private def finish (c : ℕ) : List ℕ → ℕ
+  | [] => c
+  | d :: ds => finish (carry d) ds
 
-theorem a292570_res_lt (s : ℕ) : ∀ (l : List ℕ) (c : ℕ), c ≤ 1 → ∀ y ∈ a292570_res s l c, y < 10 := by
-  intro l
-  induction l with
-  | nil =>
-    intro c hc y hy
-    simp only [a292570_res] at hy
-    split at hy
-    · simp at hy
-    · simp at hy; omega
-  | cons d t ih =>
-    intro c hc y hy
-    simp only [a292570_res, List.mem_cons] at hy
-    rcases hy with h | h
-    · rw [h]; exact Nat.mod_lt _ (by norm_num)
-    · exact ih _ (a292570_bg_le d) y h
+private theorem finish_last (c z : ℕ) (l : List ℕ) :
+    finish c (l ++ [z]) = carry z := by
+  induction l generalizing c with
+  | nil => rfl
+  | cons d l ih => exact ih (carry d)
 
-theorem a292570_res_last (s : ℕ)
-    (hs : ∀ d < 10, ∀ c ≤ 1, d + a292570_sg s d + c = (d + a292570_sg s d + c) % 10 + 10 * a292570_bg d) :
-    ∀ (l : List ℕ) (z c : ℕ), 1 ≤ z → z < 10 → c ≤ 1 →
-      ∃ L y, a292570_res s (l ++ [z]) c = L ++ [y] ∧ y ≠ 0 := by
-  intro l
-  induction l with
-  | nil =>
-    intro z c hz hz' hc
-    have h2 := hs z hz' c hc
-    by_cases hb : a292570_bg z = 0
-    · refine ⟨[], (z + a292570_sg s z + c) % 10, ?_, ?_⟩
-      · simp [a292570_res, hb]
-      · rw [hb] at h2; omega
-    · refine ⟨[(z + a292570_sg s z + c) % 10], a292570_bg z, ?_, hb⟩
-      simp [a292570_res, hb]
-  | cons d t ih =>
-    intro z c hz hz' hc
-    obtain ⟨L, y, e, hy⟩ := ih z (a292570_bg d) hz hz' (a292570_bg_le d)
-    refine ⟨(d + a292570_sg s d + c) % 10 :: L, y, ?_, hy⟩
-    simp only [List.cons_append, a292570_res, e]
+private theorem subset_mask (c : ℕ) (l : List ℕ) : mask c l ⊆ l.toFinset := by
+  induction l generalizing c with
+  | nil => simp [mask]
+  | cons d l ih =>
+    simp only [mask, List.toFinset_cons]
+    split <;> grind [ih (carry d)]
 
-theorem a292570_cin_not_mem : ∀ (l : List ℕ) (c x : ℕ), x ∉ l → a292570_cin l c x = 0 := by
-  intro l
-  induction l with
-  | nil => intro c x _; rfl
-  | cons d t ih =>
-    intro c x hx
-    have h1 : x ≠ d := fun h => hx (by simp [h])
-    have h2 : x ∉ t := fun h => hx (by simp [h])
-    simp only [a292570_cin, if_neg h1]
-    exact ih _ _ h2
+private theorem count_mask (c : ℕ) (hc : c ≤ 1) (l : List ℕ) (hn : l.Nodup) :
+    (mask c l).card + finish c l = c + l.countP (fun d => decide (5 ≤ d)) := by
+  induction l generalizing c with
+  | nil => simp [mask, finish]
+  | cons d l ih =>
+    obtain ⟨hd,hn⟩ := List.nodup_cons.mp hn
+    have hm : d ∉ mask (carry d) l :=
+      fun h => hd (List.mem_toFinset.mp (subset_mask _ _ h))
+    have hh := ih (carry d) (by simp [carry]; split <;> decide) hn
+    simp only [mask, finish, List.countP_cons]
+    by_cases h : c = 1 <;> by_cases q : 5 ≤ d <;>
+      simp only [h, if_true, if_false, Finset.card_insert_of_notMem hm] <;> simp [q, carry] at hh ⊢ <;> omega
 
-theorem a292570_cin_le : ∀ (l : List ℕ) (c x : ℕ), c ≤ 1 → a292570_cin l c x ≤ 1 := by
-  intro l
-  induction l with
-  | nil => intro c x _; simp [a292570_cin]
-  | cons d t ih =>
-    intro c x hc
-    simp only [a292570_cin]
-    split
-    · exact hc
-    · exact ih _ _ (a292570_bg_le d)
+private def agrees (S : Finset ℕ) (c : ℕ) : List ℕ → Prop
+  | [] => True
+  | d :: ds => bit S d = c ∧ agrees S (carry d) ds
 
-theorem a292570_sum_cin : ∀ (l : List ℕ) (c : ℕ), l.Nodup → (∀ x ∈ l, x < 10) →
-    ∑ x ∈ Finset.range 10, a292570_cin l c x = a292570_cs l c := by
-  intro l
-  induction l with
-  | nil => intro c _ _; simp [a292570_cin, a292570_cs]
-  | cons d t ih =>
-    intro c hnd hl
-    rw [List.nodup_cons] at hnd
-    have hd : d < 10 := hl d (by simp)
-    have ht : ∀ x ∈ t, x < 10 := fun x hx => hl x (by simp [hx])
-    have e : ∀ x, a292570_cin (d :: t) c x =
-        a292570_cin t (a292570_bg d) x + (if x = d then c else 0) := by
-      intro x
-      by_cases h : x = d
-      · subst h; simp [a292570_cin, a292570_cin_not_mem t _ x hnd.1]
-      · simp [a292570_cin, h]
-    simp only [e, Finset.sum_add_distrib, ih _ hnd.2 ht, Finset.sum_ite_eq',
-      Finset.mem_range, hd, if_true, a292570_cs]
-    omega
+private theorem agrees_of_mask (l : List ℕ) (hn : l.Nodup) (c : ℕ) (hc : c ≤ 1)
+    (S : Finset ℕ) (hs : ∀ d ∈ l, d ∈ S ↔ d ∈ mask c l) : agrees S c l := by
+  induction l generalizing c with
+  | nil => trivial
+  | cons d l ih =>
+    obtain ⟨hd,hn⟩ := List.nodup_cons.mp hn
+    have hm : d ∉ mask (carry d) l :=
+      fun h => hd (List.mem_toFinset.mp (subset_mask _ _ h))
+    have he := hs d List.mem_cons_self
+    constructor
+    · by_cases h : c = 1 <;> simp [bit, he, mask, h, hm]
+      omega
+    · apply ih hn (carry d) (by unfold carry; split <;> decide)
+      intro a ha
+      have h := hs a (List.mem_cons_of_mem _ ha)
+      have hne : a ≠ d := fun e => hd (e ▸ ha)
+      by_cases hc' : c = 1 <;> simpa [mask, hc', hne] using h
 
-theorem a292570_cs_last : ∀ (l : List ℕ) (z c : ℕ),
-    a292570_cs (l ++ [z]) c + a292570_bg z = c + ((l ++ [z]).map a292570_bg).sum := by
-  intro l
-  induction l with
-  | nil => intro z c; simp [a292570_cs]
-  | cons d t ih =>
-    intro z c
-    have := ih z (a292570_bg d)
-    simp only [List.cons_append, a292570_cs, List.map_cons, List.sum_cons]
-    omega
+-- The column identities telescope, leaving just the final carry.
+private theorem add_columns (S : Finset ℕ) (row : ℕ) (l : List ℕ) (c : ℕ) (h : agrees S c l)
+    (hv : ∀ d ∈ l, d + mate row d + bit S d = out S row d + 10 * carry d) :
+    Nat.ofDigits 10 l + Nat.ofDigits 10 (l.map (mate row)) + c =
+      Nat.ofDigits 10 (l.map (out S row)) + 10 ^ l.length * finish c l := by
+  induction l generalizing c with
+  | nil => simp [finish]
+  | cons d l ih =>
+    obtain ⟨hc, ht⟩ := h
+    have hi := ih (carry d) ht (fun x hx => hv x (List.mem_cons_of_mem _ hx))
+    have hd := hv d List.mem_cons_self
+    rw [hc] at hd
+    simp only [List.map_cons, Nat.ofDigits_cons, List.length_cons, pow_succ, finish]
+    nlinarith only [hi, hd]
 
-/-- The ten-digit pandigital numbers are the permutations of the decimal digits. -/
-theorem a292570_perm (N : ℕ) (hN : N < 10 ^ 10) (hp : IsPandigital N) :
-    (Nat.digits 10 N).length = 10 ∧ (Nat.digits 10 N).Nodup ∧
-      (∀ d < 10, d ∈ Nat.digits 10 N) ∧ (∀ x ∈ Nat.digits 10 N, x < 10) := by
-  have hlen : (Nat.digits 10 N).length ≤ 10 := (Nat.digits_length_le_iff (by norm_num) N).2 hN
-  have hsub : Finset.range 10 ⊆ (Nat.digits 10 N).toFinset := fun d hd =>
-    List.mem_toFinset.2 (hp d (Finset.mem_range.1 hd))
-  have hc := Finset.card_le_card hsub
-  simp only [Finset.card_range] at hc
-  have hc2 := List.toFinset_card_le (Nat.digits 10 N)
-  have heq : (Nat.digits 10 N).length = 10 := by omega
-  refine ⟨heq, ?_, hp, fun x hx => Nat.digits_lt_base (by norm_num) hx⟩
-  have h : (Nat.digits 10 N).toFinset.card = (Nat.digits 10 N).length := by omega
-  rw [List.card_toFinset] at h
-  have := (List.dedup_sublist _).eq_of_length h
-  rw [← this]; exact List.nodup_dedup _
-
-/-- The key: the carries received by the ten digits, as a ten-bit number. -/
-def a292570_enc (f : ℕ → ℕ) : ℕ :=
-  f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6 + 128 * f 7 +
-    256 * f 8 + 512 * f 9
-
-theorem a292570_enc_bit (f : ℕ → ℕ) (hf : ∀ x, f x ≤ 1) (x : ℕ) (hx : x < 10) :
-    a292570_bit (a292570_enc f) x = f x := by
-  have := hf 0; have := hf 1; have := hf 2; have := hf 3; have := hf 4
-  have := hf 5; have := hf 6; have := hf 7; have := hf 8; have := hf 9
-  unfold a292570_bit a292570_enc
-  interval_cases x <;> simp only [pow_zero, pow_succ, one_mul, Nat.reduceMul] <;> omega
-
-theorem a292570_enc_lt (f : ℕ → ℕ) (hf : ∀ x, f x ≤ 1) : a292570_enc f < 1024 := by
-  have := hf 0; have := hf 1; have := hf 2; have := hf 3; have := hf 4
-  have := hf 5; have := hf 6; have := hf 7; have := hf 8; have := hf 9
-  unfold a292570_enc; omega
-
-def a292570_popc (a : ℕ) : ℕ :=
-  a292570_bit a 0 + a292570_bit a 1 + a292570_bit a 2 + a292570_bit a 3 + a292570_bit a 4 +
-    a292570_bit a 5 + a292570_bit a 6 + a292570_bit a 7 + a292570_bit a 8 + a292570_bit a 9
-
-/-- The digit mask of n (with enough fuel f). -/
-def a292570_msk (f : ℕ) : ℕ → ℕ :=
-  Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => 0)
-    (fun _ ih n => if n = 0 then 0 else ih (n / 10) ||| 2 ^ (n % 10)) f
-
-theorem a292570_msk_mem : ∀ (f n d : ℕ), (a292570_msk f n).testBit d = true → d ∈ Nat.digits 10 n := by
-  intro f
-  induction f with
-  | zero => intro n d h; simp [a292570_msk] at h
-  | succ f ih =>
-    intro n d h
-    change (if n = 0 then 0 else a292570_msk f (n / 10) ||| 2 ^ (n % 10)).testBit d = true at h
-    by_cases hn : n = 0
-    · simp [hn] at h
-    · rw [if_neg hn, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_two_pow] at h
-      rw [Nat.digits_def' (by norm_num) (Nat.pos_of_ne_zero hn)]
-      rcases h with h | h
-      · exact List.mem_cons_of_mem _ (ih _ _ h)
-      · simp at h; simp [h]
-
-theorem a292570_pand_of_msk (f n : ℕ) (h : a292570_msk f n = 1023) : IsPandigital n := by
+private theorem realize {l pre : List ℕ} {z : ℕ} (form : l = pre ++ [z]) (hz : z ≠ 0)
+    (bd : ∀ d ∈ l, d < 10) (all : range 10 ⊆ l.toFinset) :
+    IsPandigital (Nat.ofDigits 10 l) := by
   intro d hd
-  apply a292570_msk_mem f
-  rw [h]; interval_cases d <;> decide
+  rw [Nat.digits_ofDigits 10 (by decide) l bd (by subst l; simpa using hz)]
+  exact List.mem_toFinset.mp (all (mem_range.mpr hd))
 
-/-- The result mask of a substitution s for the key a (first k digits). -/
-def a292570_rm (s a : ℕ) (k : ℕ) : ℕ :=
-  Nat.rec (motive := fun _ => ℕ) 0
-    (fun x ih => ih ||| 2 ^ ((x + a292570_sg s x + a292570_bit a x) % 10)) k
+private theorem map_set (f : ℕ → ℕ) (l : List ℕ) : (l.map f).toFinset = l.toFinset.image f := by
+  ext x
+  simp
 
-theorem a292570_rm_mem (s a : ℕ) : ∀ (k y : ℕ), (a292570_rm s a k).testBit y = true →
-    ∃ x < k, (x + a292570_sg s x + a292570_bit a x) % 10 = y := by
-  intro k
-  induction k with
-  | zero => intro y h; simp [a292570_rm] at h
-  | succ k ih =>
-    intro y h
-    change (a292570_rm s a k ||| 2 ^ ((k + a292570_sg s k + a292570_bit a k) % 10)).testBit y = true at h
-    rw [Nat.testBit_or, Bool.or_eq_true, Nat.testBit_two_pow] at h
-    rcases h with h | h
-    · obtain ⟨x, hx, e⟩ := ih y h
-      exact ⟨x, by omega, e⟩
-    · exact ⟨k, by omega, by simpa using h⟩
+set_option maxHeartbeats 1000000 in
+theorem result : OMA.R_oeis_a292570_R1.H1 := by
+  intro N hn hp
+  let ds := Nat.digits 10 N
+  have dsall : ds.toFinset = range 10 := by
+    ext d
+    constructor
+    · intro hd
+      exact mem_range.mpr (Nat.digits_lt_base (by decide : 1 < 10) (List.mem_toFinset.mp hd))
+    · intro hd
+      exact List.mem_toFinset.mpr (hp d (mem_range.mp hd))
+  have dslen : ds.length ≤ 10 := (Nat.digits_length_le_iff (by decide : 1 < 10) N).mpr hn
+  have lower := List.toFinset_card_le (l := ds)
+  rw [dsall, card_range] at lower
+  have nodup : ds.Nodup := by
+    apply (Multiset.toFinset_card_eq_card_iff_nodup (m := (ds : Multiset ℕ))).mp
+    change ds.toFinset.card = ds.length
+    rw [dsall, card_range]
+    omega
+  have dsne : ds ≠ [] := by intro h; simp [h] at lower
+  let z := ds.getLast dsne
+  let l := ds.dropLast
+  have form : ds = l ++ [z] := (List.dropLast_append_getLast dsne).symm
+  have hN : N ≠ 0 := by intro e; subst N; simp [ds] at dsne
+  have hz : z ≠ 0 := Nat.getLast_digit_ne_zero 10 hN
+  let S := mask 0 ds
+  have hfinish : finish 0 ds = carry z := by rw [form, finish_last]
+  have hcount := count_mask 0 (by decide) ds nodup
+  have hhigh := nodup.card_eq_countP (P := fun d => 5 ≤ d)
+  rw [dsall] at hhigh
+  have five : ((range 10).filter (fun d => 5 ≤ d)).card = 5 := by decide
+  rw [five] at hhigh
+  have htotal : S.card + carry z = 5 := by simpa [S, hfinish, ← hhigh] using hcount
+  have casesS : S.card = 5 ∨ S.card = 4 := by unfold carry at htotal; split at htotal <;> omega
+  have hsub : S ⊆ range 10 := dsall ▸ subset_mask 0 ds
+  obtain ⟨row, step, allM, allO, lead⟩ := table S hsub casesS
+  have agree := agrees_of_mask ds nodup 0 (by decide) S (fun _ _ => Iff.rfl)
+  have memD {d : ℕ} (hd : d ∈ ds) : d ∈ range 10 := by
+    rw [← dsall]; exact List.mem_toFinset.mpr hd
+  have hzmem : z ∈ range 10 := memD (List.getLast_mem dsne)
+  have hsum := add_columns S row ds 0 agree (fun d hd => step d (memD hd))
+  rw [Nat.add_zero, Nat.ofDigits_digits, hfinish] at hsum
+  let M := Nat.ofDigits 10 (ds.map (mate row))
+  have mform : ds.map (mate row) = l.map (mate row) ++ [mate row z] := by rw [form]; simp
+  have mnon : mate row z ≠ 0 := by
+    apply lead z hzmem
+    by_cases h : S.card = 4
+    · simp [h]
+      unfold carry at htotal
+      split at htotal <;> omega
+    · simpa [h] using hz
+  have mbdd (d : ℕ) (hd : d ∈ ds.map (mate row)) : d < 10 := by
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hd
+    exact Nat.mod_lt _ (by decide)
+  have mall : (ds.map (mate row)).toFinset = range 10 := by
+    simpa only [map_set, dsall] using allM
+  refine ⟨M, realize mform mnon mbdd mall.ge, ?_, ?_⟩
+  · exact (Nat.ofDigits_lt_base_pow_length (by decide : 1 < 10) mbdd).trans_le
+      (Nat.pow_le_pow_right (by decide) (by simpa using dslen))
+  have obdd (d : ℕ) (hd : d ∈ ds.map (out S row)) : d < 10 := by
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hd
+    exact Nat.mod_lt _ (by decide)
+  have oform : ds.map (out S row) = l.map (out S row) ++ [out S row z] := by rw [form]; simp
+  change IsPandigital (N + Nat.ofDigits 10 (ds.map (mate row)))
+  rw [hsum]
+  by_cases high : 5 ≤ z
+  · have hc : carry z = 1 := by simp [carry, high]
+    have hfour : S.card = 4 := by omega
+    have e : Nat.ofDigits 10 (ds.map (out S row) ++ [1]) =
+        Nat.ofDigits 10 (ds.map (out S row)) + 10 ^ ds.length * carry z := by
+      simp [Nat.ofDigits_append, hc]
+    rw [← e]
+    apply realize rfl (by decide : (1:ℕ) ≠ 0)
+    · intro d hd
+      simp only [List.mem_append, List.mem_singleton] at hd
+      rcases hd with h | rfl
+      · exact obdd _ h
+      · decide
+    · simpa [map_set, dsall, hfour] using allO.ge
+  · have hc : carry z = 0 := by simp [carry, high]
+    have hfive : S.card ≠ 4 := by omega
+    have hzout : out S row z ≠ 0 := by
+      have hh := step z hzmem
+      rw [hc] at hh
+      omega
+    rw [hc, Nat.mul_zero, Nat.add_zero]
+    apply realize oform hzout obdd
+    simpa [map_set, dsall, hfive] using allO.ge
 
-def a292570_chk (s a n9 : ℕ) : Bool :=
-  (a292570_sg s n9 != 0) &&
-    ((a292570_rm s a 10 ||| (if a292570_bg n9 = 1 then 2 else 0)) == 1023)
+end PandigitalAddition
 
-def a292570_sok (s : ℕ) : Bool :=
-  (List.range 10).all (fun d => (List.range 2).all (fun c =>
-    d + a292570_sg s d + c == (d + a292570_sg s d + c) % 10 + 10 * a292570_bg d)) &&
-  (List.range 10).all (fun y => (List.range 10).any (fun x => a292570_sg s x == y))
-
-/-- The substitutions used for the keys. -/
-def a292570_sigs : List ℕ :=
-  [9876543210, 9854721630, 9638725410, 1458923670, 9438721650, 1256903478, 1694725038, 7236941058,
-   1498503672, 1654923078, 3298741650, 9836521074, 1836905472, 7254903618, 1698543072, 4289530671,
-   6249835170, 4937512068, 1856943270, 9486521370, 9734815026, 3296501478, 4296513078, 8237905416,
-   9867542310, 1397825640, 9835721640, 6239740158, 9874625130, 1936702458, 9235701468, 1297640358,
-   9258631470, 3694521078, 1976524038, 1937620548, 1439820576, 9487625310, 2369815470, 9876531402]
-
-/-- Read decimal chunks of 100 digits, most significant first. -/
-def a292570_hz (l : List ℕ) : ℕ := l.foldl (fun acc c => acc * 10 ^ 100 + c) 0
-
-/-- For each key, the index of a working substitution (six bits per key). -/
-def a292570_tab : ℕ := a292570_hz [
-  1413075506558750280866413975685866165,
-  3593468477902263520481862064004028825523108170017401308505445005475017899500462056562764905617287306,
-  5909324018626881078149150739140561529287483766147861490590484754639104151579157980960083484956957547,
-  126244198005482281786610870022926955631916773585113682873985159380480038195200088988555729301401681,
-  2299640543493914411508860138148104459444700302953724062431881616510698213387636221589003498465848455,
-  4218508675266113428307477733687049151824170776067735070889580712054596730952315447932077274671700313,
-  5933058799510149730757121856982103064734424777020030220920046856377559671532559225863669529126867088,
-  7829393826045197116098933265079635518026623211583182783538822699057906068447651043819279279673810981,
-  8081610274802844398935041732871213334929670165724013040457947894275559849076221443811558993167942226,
-  1520075307689812925837908853197933602314298228713908507552608457455994063719233720858619666036787412,
-  9265141720478912373864606990932729280184487118423138431103578602277256839482189076633862710840657936,
-  3317452064513179547811736789128368909717856632902280218864494135379423166730943050990939290563269303,
-  5266445762375507544778732919882995009933264867237145086915472947712112636986267999422206158785797945,
-  666577685155129740671563103582655537310519519082849246392013958521317669368296221193431073836205382,
-  1009788064008731592630400861780149594769950518948387574459309294664455960295319147448793481056693458,
-  8296164924568912422602350180456547200154584745917884381042097821263410543391342185411323347070421220,
-  6148077788987133370965341769757872201235296676926556880105476968256683258608631859867895507310907672,
-  6587638352462665285898340988047443207281977116029565815741084300595696086401462527753464696639132506,
-  6560789624660595194955153536131628602718567175231152192888124035843434557558244245085567020224820152,
-  9835263451562634233459023661591545045433107268982877509061005385364738579882468362240687169211956632,
-  7304675502355613060656327281347391802226281415737562331772593168203514143263247680828361938446150152,
-  6655158510842324059423489483861225856762452879288867226610841181465625497391295026604126875464051090,
-  7673945960801328705236117832531917289183988850832056294276427722540410953829759713939188963275105152,
-  806617803064098473524735262341234177945129596131499699104702360876251319479297437652858847061160771,
-  4326307548240334786637726461353704917305660999110090353962976175992894689082008653443070111349039972,
-  4440879927605029499495641625211417819948929646124129372268859937434092923574446589740494872419004285,
-  5354052021625894355555795750710822772368508087566644105106606818248579059675614114621945397564716845,
-  6708150592027026838485654517872758704935902805174519450440141694783668113510854345640153132451199284,
-  3339684811975393763680736865892510115801773982589498390135457549277421609008619290406728360645767220,
-  4572911808930597749536554878913712310930516514508271345070458165550232676353046634838582406128365899,
-  9525206090230265101428715406904744550218859039420935523351002445767353756982769892662657967451965252,
-  8244075741601336130446327240098781768607461675840191344290456539335983856434319757042785725559480521,
-  8362315044296410116375432042226195477030696142377286672922598500178852760955992554776115392532478011,
-  7873402656784311614161065605307479203580977048493562595442912103077052898391007638753927600293653016,
-  1739903017784395058661471999428316825169815866036913628664804015065164638588782061970831956059489002,
-  5263181041252158283055676476513344158749874055394067223844589514578410599582723438369437917452984931,
-  2519870710795352867286327132158491707742639267952715470163223086036923907948677525104254613398648836,
-  7359616455123759103622194190201570522213614824026546587123069508958170746065962389050444042090436456,
-  3246812675578877951806637532586803647865240909129518633184473666163275554267110178154854630395491513,
-  2147793970800714623162725961832483999232526739175607275669975919498706219926063541459536463516281738,
-  3796577306738294835347023532242841637756446670401513081552193192010592379472691875529365471005107780,
-  9979766828412586107022162788608633334040175103027778236582279853850571425807046249831049316371989661,
-  1340958585379414386036913525297850257735660365028832203036358626556856169936951376646862599861611226,
-  6326941499582677780930669782522490579339190421050286469413954692341538361031541525136100291019663762,
-  2269151385217131806692158741817398480281491005141066747332773907955032552677264238068103196066213461,
-  6247202365599708802138061895285650112899115205364159476183904735142993359153498016473457693733797171,
-  9521603231454471134865479490932977366334190486101660661553339531063978416137837392361620174725026163,
-  6856129605686869152142113820912154409873034073494459519573526789539517902075622922479129501821848770,
-  9809467839390197080103595096363332986173625530126337676926037892604830370379175719277067611365417664,
-  6259914098859496658508388467993104612203377203533113707228470885517529417035137228936688197164010837,
-  7302180830045467225615883246680961313480110531480618858257882521197232178771106378734395778010657573,
-  722396643580581448129595444156942856930771037610229599002281576304525505914818682057114310056547701,
-  9764824204645327940022634287454416232348987106888059430764251815362907932829537169920776124343126826,
-  6665554387296167929942987843265889828379129355508006528099392234551116750817859691159633322085678964,
-  680121009412278941665731357316313439665649228994554959048701334185322892360198568260316155635096480,
-  8883272983600942437864306756254391232420489315891016059280144176983633559701178518813057920830100186,
-  3241407278445692933877759079731523726400497934623778815253989132547846963200310664628151717185993203,
-  5304366148585822023668407913608541454539621172733781131296215964444647434303772531178504415481260883,
-  376344136773240913589960073051526214089111983908378720882573634108412373091761762292343499014443908,
-  9058535696907727166650717972246017837022709376570528989650193471865169366020262838988624407223291158,
-  6842637285428818665502523425948469625202108965835803003941980773562787565620537282472630807127307528,
-  6386066328800257669255744162908481008257561757301709351875070954381613766327718104087169913631399174,
-  2960963313203338753815161647341005004982700388439980102252656813657235305175958940235818020236034678,
-  8971169721568661651191588835964204667398738155218991471042349119698752766127293749630867529942284980,
-  3725258031922411470321164327771866992851087082462841183116568367790180002666628937271480570176039896,
-  4574334634197555257891206954987247034025148283415225013930940618110239233766747646804223233727410498,
-  1033857085320112263045591179231524131234214580163217122985917940873708104583758242901714269179335264,
-  2467140628149641947714131693689078582236140538200630813882535804735529170247568032172742279540844448,
-  5511572600661522526471506326228064177624412098335193278279839500869920714286603813472791411528159252,
-  9440835258736539333557825624701666014747840639175385029564905198726564868539697965011378767863157852,
-  4745279978517394855581561999075512353000166212717935685660588677214991362301915487859367795207734771,
-  6187265584826747228390241335658638039069667791025374297873685845780689563545235521530068560306252788,
-  5520989112692414837650774837313617772858518986706175845371843995640972931417659374452105201426611653,
-  5904098829390410706860364001527625672372015007682169961679989493322726389785879466680363590978806953,
-  6796928007911136606881819460127075316586525065780727888944138505496442507951840912769456173223056667,
-  3659808680280162461431755202372977187763282537943413868691329612853097289301711773764204365512997608,
-  1978801860936321345864706224810550486799693120082680804816906686342485111305802265537004156650390922,
-  5828112079949803543550392371954763271056580777000189653643761125186408485221064683905825784909245873,
-  2783885336814489140207647852493432918419957896943423672970012669360457994544902600954538850903203389,
-  8038766724593085749137608419509506429748421732513078619959608210168652342731975330695758426536585176,
-  7783014704732011675029278196182371428344365035652588717566043373724747410708774838218662655650462958,
-  818876634560614578343642011664764884469914104195319566686681079591748037569118338871459502222548151,
-  1285392262827672934913158479825160377771731758886417205527527477707560536967782615605232752860754525,
-  4258403503829853118991425503531900104888558854771801611043347834068137191329169014651244541236835610,
-  4654753727606586377288796682118045422644236043610705914650054886356640132446716953561708503185349400,
-  5156033472649807060923719122006314172007348606299983903724535199054835549254991585196360918753325403,
-  8722259376244529879742862806558229692197200104258725344461594443172093331620849142388179855823885354,
-  1618223660048390709977443567210562176147492641251856020058823442618956849323902237498691236588062338,
-  3123240407293818335685372776538271911719035756560760774133934769446124811773902641125755149972991775,
-  3380067440619240516850559693527865870911571656470436780540510135151445212571409479972222216389124045,
-  7447776724973181178403355698859295497786511409844344862632308748382041678252117118059198541430816446,
-  4564586223058133285545885732028546373986636881327462645430560630545284541686213969256222934337857446,
-  2694400482763092420512594784707974030946378303508031299694018370927732970884420820178739261391829349,
-  1989969827789945710891393222399273562318279437419217040958120038404398949888092920301298599817099695,
-  4684310758368057111098783631098244494523342306208207079129910211830027266960863353715365628146209572,
-  7703156485373270420212009290586270676690429715025232975213204599481165989102703675083980825147704225,
-  3972195752913580403101144915776779662620260905539603374671689866631048085650842834814647803584057661,
-  83258151486304368315535906314356065078823165090455780091690483076109777905743664369562355048017390,
-  2920760084242962907496759935768029031604276445981944265216536267672565757691283575632376012788072921,
-  5296888343586776040350378407606207426236204586546875599852244973298387344028319209422847622097486284,
-  2953953511160593855647544659545801213979758938721923871376710106655353581419003909010555183035086946,
-  4484056165900804107695314431291987356158600830398101349224941840389744454651437568637863944035257986,
-  1678530192250244426351094395152741773856110597285104953522640027714386819762951557066813507502920036,
-  3048274659497462408634415547490834855633006058302162064297793321918391182835111835248935414794441077,
-  4362824309136154736006059162945255080088230721188762824771460250857339391270674437814375624600597098,
-  7849761381327696963194814928217620069708289575804210142567866789700850041625177275938007138630609529,
-  101060527360115674096166781758626797407442058985945040394232365063762150054294744481567582238229634,
-  7079685706806528132580165895519053819484510650440975210071590279566965026348321239308191718758680243,
-  5929187386206167990612814663497630999399938186284153103822050036781169630579657749857017236967874947,
-  9655149957782952864695393771225404492410630028507758624758416601759406744357623238245530048819602669,
-  7994749880791637231470897524810478076077142109268481318753845165328713919011393120843421573991958700,
-  2132077074063895470853387753472734648124421323902988578548170118928719262872802206810863964308233547,
-  4614959132936785397449121993209385820710383913871368227296239879709181743679052277110316303627185627,
-  992337621732603179044091123815744211326288760689206779005014445722332087480853009410543941668607420,
-  3733622373908572423153860867880818145622533153775162468427773942687930794754062071553927669911746755,
-  3593133635030203286495707634896184712661545152709127120548125655776158417201755763097169705326535495,
-  1041549528191125250212544846070730611752907571402273125066499395599331730613222832488117304832389335,
-  182306606900257870738921612431922323561607402911995225653780001303617111215030937248548994580557559,
-  9800147270042014717464286518579886599598153113162192370558721363931932757520255407549321325723973771,
-  1779084350722735010698663930044257614274460483775558454167903795920284095604904850806218540949141821,
-  9809422057429548944053933686805440858937749420872254797093320216900488457888406847806572307346990736,
-  7498792916497407086127053373427124212305174037177761159663732157700327133152682968863832056097355111,
-  3451226082292877400032776940487234194340084339947626871676825553060770646543958506401985460127901920,
-  9943757764216638502680947866255064303864099201938041322886158720111328475599140237836923981866581408,
-  2607343084209382089395729348679496037989555411559632200353056340310943986190073677691051147963799822,
-  267318307634260057596787846606239486335097551394756028817027453291109823943351366653590747374964642,
-  5541037823591041556800533306651072783580539100617017689537728587303415852535526204299450618057170395,
-  3342520057442329504658941377099758135745696664513925859857673313978162966919825980209987509988775010,
-  5298339997818123770863931912229881126336258444182154981208911293197943204389443244594304813199736258,
-  8665202823475536921539218255286339312705666888375868484340078192703468639407776085773961258680950727,
-  8288683815235432311559239805343959572456360283368111642961536113901314359026507955725904116664735354,
-  5496865070937543685585485779641695209729688906315934772760910088735024560129654765577375336817631424,
-  8030395522968603612253688136135398714679235685757391294565731563441997801710738617996233097419537373,
-  2436461441842088803705989209547681878640669216913038817734353712777099215913948368986409668635262885,
-  396375728641715001437234247011533650002713734069287691532267501263389650621065137650995374288238667,
-  888350052436346204834480196773084531649689059721837260595616996851971007682796272818952427473747832,
-  5013457216724430494769522715510583384364347551479481762224386274007541200623912201177113523739907559,
-  9257460590545938377981242215023911889322991068059451912047119307725417696316220680107614792375708813,
-  8310778472240508373719102237514094160144248386067602600285020072754929532815576595962624479991371412,
-  6287009923707281446203531844786320703547845096884449509866865339613276509692154738241479229999219905,
-  1777026796683377004977630247278807120488534970023415156886679925349283993155169348068975097292381143,
-  9503876586993208259017763782137725268800927527957128675154923535657310962997023774340976172176589384,
-  5206795906026819872758580855660554694233135412946771177942924398442751327055141926682978474466407427,
-  7556894560909943755249507150773409384206247936183984018105809887920917098371309476763105480180600549,
-  5375885163184973659841822935004088833472208956892105156521883669653224987914679169472118092485587969,
-  2906570379089593814243881130615608761026127071124948153617934205506297812297280148071501199592351258,
-  6442090891591939105147076330653899446232779760728966941806740462072378864939189985032258816880442238,
-  9496402609614724714798357836735948298282155565546702650715622733574302842864593194446331290741703950,
-  957779907358994206292694314210200418614732860570433290946989996676215774394622163202492449111630180,
-  2637197605744254501605879692910891635004096579110355261976689381750507225958270526078046510564336111,
-  9740993599633773854184035987765952228083246684261160741389453844279138749246581153673638298789648295,
-  59361780428424717913865208112789205743728179012453141119721312046815226347193749838189497374771572,
-  899491389337233464518638931390078484114717570041765858653045658276298390857437033840427600578616689,
-  6774987209182984780927256734261587935711561249744266947374845686841731367296163090256375690015574058,
-  3438922578808675395830920123529168919348789825103900895096461542154012692892723596682977821180333289,
-  3427842445315147355497738649183151713184625868232134120861968183905864612428258928371924113211545574,
-  61082861311630876949128601501423215351326715804438923351528088612991436712592199130134260458110694,
-  9163840851176150310012532096117942043696919069038565454083679332182907846477907041486454245060788985,
-  4553223393838184788643995705958215586010718174618483358686379010159200193863397668377681538708723887,
-  443722733745133796062288362436569792894502118330792950571148907754287473452019645205570594702263537,
-  7280333462259357127329578307641787682476399485103537304709922306497815109641561831163268275535147075,
-  1863557286522372758938609522580560094574911220024049816572373275115928211017765340737122050795423194,
-  6574303280356773770779621220520901636115875251241035366090218992253034832591128732779901329256166947,
-  2069807615985299682765448932998788655216226935161718164822653472893971492671923520259514947958854678,
-  2540168460761230829735434141045204514166781063345265203883493739836026105832242859830087585754621572,
-  3692068347598642605752785717326050430049239002848198948525305813694796137768951310872673607779046477,
-  8669777746306670828170257716674301269332319160701179926404483501136019226012693041756980644204119176,
-  1107953321105198805018288064465678419387065625481789263224719036231853452965332164256536898135493438,
-  3889055541755516061518454050008039793874022290928972294626140978714226372578537522087515138029543492,
-  3008069033538734855237170121458636923873238653345823710645263663127862976035879571043606406220149239,
-  5498349708098723507734347724947239274968548558323685328676932714221839768586565623410361212354682115,
-  237088757443599790780149971547573372461112208626783915582012858740065354124817206659801057406683734,
-  4640959869818766974258873485632187773673983611244847638234855925572588752856661869983111461774507931,
-  716435577877268117793268257997530374984753610698591874956412861839280565367313706071938733938030305,
-  6469636024923462578907805051981657314680739429456097378821355214536544431875678717464946189415743567,
-  3869986634797901217998580860230243980888265968861883553392179102969298175750192684626758982343900663,
-  5989289199677677438932549532613893011595827988647383331576859029018086096774680241015558393600933888]
-
-def a292570_pick (a n9 : ℕ) : ℕ := (a292570_tab >>> (6 * (a * 10 + n9))) % 64
-
-def a292570_kok (a n9 : ℕ) : Bool :=
-  (a292570_popc a + a292570_bg n9 != 5) || (a == 480) ||
-    ((a292570_sigs.drop (a292570_pick a n9)).take 1).any (fun s => a292570_chk s a n9)
-
-theorem a292570_kall : (List.range 1024).all (fun a => (List.range 9).all (fun i => a292570_kok a (i + 1))) = true := by
-  decide +kernel
-
-theorem a292570_sall : a292570_sigs.all a292570_sok = true := by
-  decide +kernel
-
-/-- The leaf test: M is a ten-digit pandigital number with N + M pandigital. -/
-def a292570_leaf (N M : ℕ) : Bool :=
-  decide (M < 10 ^ 10) && (a292570_msk 12 M == 1023) && (a292570_msk 12 (N + M) == 1023)
-
-/-- Enumerate the digit lists (low digit first) whose received carries match the key 480:
-r1 holds the unused digits 5, 6, 7, 8 (they receive a carry), r0 the other unused digits.
-The partner m is the image of the digits so far under the substitution 2516043789. -/
-def a292570_ex (k : ℕ) : ℕ → ℕ → ℕ → List ℕ → List ℕ → ℕ → Bool :=
-  Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → List ℕ → List ℕ → ℕ → Bool)
-    (fun p _ m _ _ _ => a292570_leaf p m)
-    (fun _ ih p pw m r0 r1 c => if c = 1 then
-        r1.all (fun d => ih (p + d * pw) (pw * 10) (m + a292570_sg 9873406152 d * pw) r0 (r1.erase d) (a292570_bg d))
-      else
-        r0.all (fun d => ih (p + d * pw) (pw * 10) (m + a292570_sg 9873406152 d * pw) (r0.erase d) r1 (a292570_bg d))) k
-
-theorem a292570_ex_succ (k p pw m : ℕ) (r0 r1 : List ℕ) (c : ℕ) :
-    a292570_ex (k + 1) p pw m r0 r1 c = if c = 1 then
-        r1.all (fun d => a292570_ex k (p + d * pw) (pw * 10) (m + a292570_sg 9873406152 d * pw) r0 (r1.erase d) (a292570_bg d))
-      else
-        r0.all (fun d => a292570_ex k (p + d * pw) (pw * 10) (m + a292570_sg 9873406152 d * pw) (r0.erase d) r1 (a292570_bg d)) := rfl
-
-theorem a292570_x0 : a292570_ex 9 (0 + 0 * 1) (1 * 10) (0 + a292570_sg 9873406152 0 * 1) ([0, 1, 2, 3, 4, 9].erase 0) [5, 6, 7, 8] (a292570_bg 0) = true := by
-  decide +kernel
-
-theorem a292570_x1 : a292570_ex 9 (0 + 1 * 1) (1 * 10) (0 + a292570_sg 9873406152 1 * 1) ([0, 1, 2, 3, 4, 9].erase 1) [5, 6, 7, 8] (a292570_bg 1) = true := by
-  decide +kernel
-
-theorem a292570_x2 : a292570_ex 9 (0 + 2 * 1) (1 * 10) (0 + a292570_sg 9873406152 2 * 1) ([0, 1, 2, 3, 4, 9].erase 2) [5, 6, 7, 8] (a292570_bg 2) = true := by
-  decide +kernel
-
-theorem a292570_x3 : a292570_ex 9 (0 + 3 * 1) (1 * 10) (0 + a292570_sg 9873406152 3 * 1) ([0, 1, 2, 3, 4, 9].erase 3) [5, 6, 7, 8] (a292570_bg 3) = true := by
-  decide +kernel
-
-theorem a292570_x4 : a292570_ex 9 (0 + 4 * 1) (1 * 10) (0 + a292570_sg 9873406152 4 * 1) ([0, 1, 2, 3, 4, 9].erase 4) [5, 6, 7, 8] (a292570_bg 4) = true := by
-  decide +kernel
-
-theorem a292570_x9 : a292570_ex 9 (0 + 9 * 1) (1 * 10) (0 + a292570_sg 9873406152 9 * 1) ([0, 1, 2, 3, 4, 9].erase 9) [5, 6, 7, 8] (a292570_bg 9) = true := by
-  decide +kernel
-
-theorem a292570_exall : a292570_ex 10 0 1 0 [0, 1, 2, 3, 4, 9] [5, 6, 7, 8] 0 = true := by
-  rw [a292570_ex_succ, if_neg (by decide)]
-  simp only [List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true]
-  exact ⟨a292570_x0, a292570_x1, a292570_x2, a292570_x3, a292570_x4, a292570_x9⟩
-
-theorem a292570_ex_spec : ∀ (t : List ℕ) (p pw m : ℕ) (r0 r1 : List ℕ) (c : ℕ), t.Nodup →
-    (∀ x ∈ t, a292570_cin t c x = a292570_bit 480 x) →
-    (∀ x ∈ t, (a292570_bit 480 x = 1 → x ∈ r1) ∧ (a292570_bit 480 x ≠ 1 → x ∈ r0)) →
-    a292570_ex t.length p pw m r0 r1 c = true →
-    ∃ M, a292570_leaf (p + pw * Nat.ofDigits 10 t) M = true := by
-  intro t
-  induction t with
-  | nil => intro p pw m r0 r1 c _ _ _ h; exact ⟨m, by simpa [a292570_ex] using h⟩
-  | cons d t ih =>
-    intro p pw m r0 r1 c hnd hk hr h
-    rw [List.nodup_cons] at hnd
-    have hkd : a292570_bit 480 d = c := by
-      rw [← hk d (by simp)]; simp [a292570_cin]
-    have hkt : ∀ x ∈ t, a292570_cin t (a292570_bg d) x = a292570_bit 480 x := fun x hx => by
-      have hxd : x ≠ d := fun e => hnd.1 (e ▸ hx)
-      rw [← hk x (by simp [hx])]; simp [a292570_cin, hxd]
-    have e : p + pw * Nat.ofDigits 10 (d :: t) = p + d * pw + pw * 10 * Nat.ofDigits 10 t := by
-      rw [Nat.ofDigits_cons]; ring
-    rw [e]
-    rw [List.length_cons, a292570_ex_succ] at h
-    by_cases hc : c = 1
-    · rw [if_pos hc, List.all_eq_true] at h
-      have hd1 : d ∈ r1 := (hr d (by simp)).1 (hkd.trans hc)
-      refine ih _ _ _ r0 (r1.erase d) _ hnd.2 hkt (fun x hx => ?_) (h d hd1)
-      have hxd : x ≠ d := fun e => hnd.1 (e ▸ hx)
-      obtain ⟨h1, h0⟩ := hr x (by simp [hx])
-      exact ⟨fun hb => (List.mem_erase_of_ne hxd).2 (h1 hb), h0⟩
-    · rw [if_neg hc, List.all_eq_true] at h
-      have hd0 : d ∈ r0 := (hr d (by simp)).2 (by rw [hkd]; exact hc)
-      refine ih _ _ _ (r0.erase d) r1 _ hnd.2 hkt (fun x hx => ?_) (h d hd0)
-      have hxd : x ≠ d := fun e => hnd.1 (e ▸ hx)
-      obtain ⟨h1, h0⟩ := hr x (by simp [hx])
-      exact ⟨h1, fun hb => (List.mem_erase_of_ne hxd).2 (h0 hb)⟩
-
-theorem a292570_leaf_spec (N M : ℕ) (h : a292570_leaf N M = true) :
-    ∃ M : ℕ, IsPandigital M ∧ M < 10 ^ 10 ∧ IsPandigital (N + M) := by
-  simp only [a292570_leaf, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  exact ⟨M, a292570_pand_of_msk _ _ h.1.2, h.1.1, a292570_pand_of_msk _ _ h.2⟩
-
-theorem OMA.solution : OMA.R_oeis_a292570_R1.H1 := by
-  intro N hN hp
-  obtain ⟨hlen, hnd, hall, hlt⟩ := a292570_perm N hN hp
-  have hN0 : N ≠ 0 := by intro h; subst h; simp at hlen
-  have hne : Nat.digits 10 N ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hN0
-  have hn9 : (Nat.digits 10 N).getLast hne ≠ 0 := Nat.getLast_digit_ne_zero 10 hN0
-  have hsplit := List.dropLast_append_getLast hne
-  generalize hl : Nat.digits 10 N = l at *
-  generalize hz : l.getLast hne = n9 at *
-  have hNl : N = Nat.ofDigits 10 l := by rw [← hl, Nat.ofDigits_digits]
-  have hn9lt : n9 < 10 := hlt n9 (by rw [← hsplit]; simp)
-  have hf : ∀ x, a292570_cin l 0 x ≤ 1 := fun x => a292570_cin_le l 0 x (by norm_num)
-  set a := a292570_enc (a292570_cin l 0) with ha
-  have hbit : ∀ x < 10, a292570_bit a x = a292570_cin l 0 x :=
-    fun x hx => a292570_enc_bit _ hf x hx
-  have halt : a < 1024 := a292570_enc_lt _ hf
-  -- the number of carries
-  have hset : l.toFinset = Finset.range 10 := by
-    ext x; simp only [List.mem_toFinset, Finset.mem_range]
-    exact ⟨hlt x, hall x⟩
-  have hsum5 : (l.map a292570_bg).sum = 5 := by
-    rw [← List.sum_toFinset _ hnd, hset]; decide
-  have hcs := a292570_cs_last l.dropLast n9 0
-  rw [hsplit, hsum5] at hcs
-  have hsc := a292570_sum_cin l 0 hnd hlt
-  have hpop : a292570_popc a + a292570_bg n9 = 5 := by
-    have e : a292570_popc a = ∑ x ∈ Finset.range 10, a292570_cin l 0 x := by
-      simp only [a292570_popc, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-      rw [hbit 0 (by norm_num), hbit 1 (by norm_num), hbit 2 (by norm_num), hbit 3 (by norm_num),
-        hbit 4 (by norm_num), hbit 5 (by norm_num), hbit 6 (by norm_num), hbit 7 (by norm_num),
-        hbit 8 (by norm_num), hbit 9 (by norm_num)]
-    rw [e, hsc]; omega
-  have hk := a292570_kall
-  rw [List.all_eq_true] at hk
-  have hk2 := hk a (List.mem_range.2 halt)
-  rw [List.all_eq_true] at hk2
-  have hk3 := hk2 (n9 - 1) (List.mem_range.2 (by omega))
-  rw [show n9 - 1 + 1 = n9 by omega] at hk3
-  simp only [a292570_kok, hpop, bne_self_eq_false, Bool.false_or, Bool.or_eq_true, beq_iff_eq,
-    List.any_eq_true] at hk3
-  rcases hk3 with h480 | ⟨s, hs', hc⟩
-  · -- the exceptional key: enumerate
-    obtain ⟨M, hM⟩ := a292570_ex_spec l 0 1 0 [0, 1, 2, 3, 4, 9] [5, 6, 7, 8] 0 hnd
-      (fun x hx => by rw [← h480, hbit x (hlt x hx)])
-      (fun x hx => by have := hlt x hx; interval_cases x <;> decide)
-      (by rw [hlen]; exact a292570_exall)
-    rw [zero_add, one_mul, ← hNl] at hM
-    exact a292570_leaf_spec N M hM
-  · -- a substitution
-    have hs : s ∈ a292570_sigs := List.mem_of_mem_drop (List.mem_of_mem_take hs')
-    have hso := a292570_sall
-    rw [List.all_eq_true] at hso
-    have hs1 := hso s hs
-    simp only [a292570_sok, Bool.and_eq_true, List.all_eq_true, List.any_eq_true, List.mem_range,
-      beq_iff_eq] at hs1
-    obtain ⟨hcar, hsurj⟩ := hs1
-    have hcarry : ∀ d < 10, ∀ c ≤ 1, d + a292570_sg s d + c =
-        (d + a292570_sg s d + c) % 10 + 10 * a292570_bg d :=
-      fun d hd c hc => hcar d hd c (by omega)
-    simp only [a292570_chk, Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hc
-    obtain ⟨hs9, hfull⟩ := hc
-    have hsglt : ∀ x, a292570_sg s x < 10 := fun x => Nat.mod_lt _ (by norm_num)
-    refine ⟨Nat.ofDigits 10 (l.map (a292570_sg s)), ?_, ?_, ?_⟩
-    · -- the partner is pandigital
-      have hdig : Nat.digits 10 (Nat.ofDigits 10 (l.map (a292570_sg s))) = l.map (a292570_sg s) := by
-        apply Nat.digits_ofDigits _ (by norm_num)
-        · intro x hx; obtain ⟨y, _, rfl⟩ := List.mem_map.1 hx; exact hsglt y
-        · intro h; rw [List.getLast_map]; simp only [hz]; exact hs9
-      intro y hy
-      rw [hdig]
-      obtain ⟨x, hx, e⟩ := hsurj y hy
-      exact List.mem_map.2 ⟨x, hall x hx, e⟩
-    · have := Nat.ofDigits_lt_base_pow_length (b := 10) (l := l.map (a292570_sg s)) (by norm_num)
-        (fun x hx => by obtain ⟨y, _, rfl⟩ := List.mem_map.1 hx; exact hsglt y)
-      simpa [hlen] using this
-    · have hval := a292570_res_val s hcarry l 0 hlt (by norm_num)
-      rw [add_zero, ← hNl] at hval
-      rw [← hval]
-      obtain ⟨L, y, e, hy⟩ := a292570_res_last s hcarry l.dropLast n9 0 (by omega) hn9lt (by norm_num)
-      rw [hsplit] at e
-      have hdig : Nat.digits 10 (Nat.ofDigits 10 (a292570_res s l 0)) = a292570_res s l 0 := by
-        apply Nat.digits_ofDigits _ (by norm_num)
-        · exact a292570_res_lt s _ 0 (by norm_num)
-        · rw [e]; intro h; simp only [List.getLast_append_singleton]; exact hy
-      intro t ht
-      rw [hdig]
-      have hb : (1023 : ℕ).testBit t = true := by interval_cases t <;> decide
-      rw [← hfull, Nat.testBit_or, Bool.or_eq_true] at hb
-      rcases hb with hb | hb
-      · obtain ⟨x, hx, ex⟩ := a292570_rm_mem s a 10 t hb
-        rw [hbit x hx] at ex
-        rw [← ex]
-        exact a292570_res_mem s l 0 x (hall x hx)
-      · by_cases h9 : a292570_bg n9 = 1
-        · rw [if_pos h9] at hb
-          have : t = 1 := by
-            have := Nat.testBit_two_pow (n := 1) (m := t)
-            rw [pow_one] at this; rw [this] at hb; simpa [eq_comm] using hb
-          have h1 := a292570_res_top s l.dropLast n9 0 h9
-          rw [hsplit] at h1; rw [this]; exact h1
-        · rw [if_neg h9] at hb; simp at hb
+theorem OMA.solution : OMA.R_oeis_a292570_R1.H1 := PandigitalAddition.result
