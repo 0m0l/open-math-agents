@@ -19,6 +19,10 @@ SCHEMA = 'lefttosolve2/open-math-agents/hf-flight/1'
 POSITIVE = 'proofs/Erdos501.erdos_501.variants.gladysz_size2.lean'
 CONTROL = [POSITIVE, 'neg/wrong/' + POSITIVE]
 DER = bytes.fromhex('302a300506032b6570032100')
+# Signer keys are read only from this file in the same trusted main snapshot.
+# A campaign may name a listed key, never introduce one. Empty refuses all.
+TRUSTED_KEYS = Path(__file__).with_name('hf_trusted_keys.json')
+KEYS_SCHEMA = 'lts/hf-trusted-keys/1'
 FILES = frozenset(('tools/check.sh tools/lint.py tools/proof_checkout.py tools/prooflen.py '
                    'tools/large_proofs.txt tools/oma_audit.lean tools/oma_guard.lean tools/oma_stage.lean '
                    'data/catalog.json data/extra.json data/extra2.json data/extra3.json.gz data/placeholders.json').split())
@@ -70,9 +74,46 @@ def git(repo, *args):
                            timeout=2, stderr=sp.DEVNULL, stdin=sp.DEVNULL)
 
 
-def verify(public, body, signature):
-    key = base64.b64decode(public, validate=True)
+def public_key(text):
+    require(type(text) is str)
+    key = base64.b64decode(text, validate=True)
     require(len(key) == 44 and key.startswith(DER))
+    return key
+
+
+def trusted_keys(raw):
+    """Strict allow-list: {schema, witness: [...], reviewer: [...]}, entries {key[, not_after]}."""
+    doc = decode(raw)
+    exact(doc, 'schema witness reviewer')
+    require(doc['schema'] == KEYS_SCHEMA)
+    roles = {}
+    for role in ('witness', 'reviewer'):
+        entries = doc[role]
+        require(type(entries) is list and len(entries) <= 16)
+        keys = {}
+        for entry in entries:
+            require(type(entry) is dict and set(entry) in ({'key'}, {'key', 'not_after'}))
+            until = entry.get('not_after')
+            require('not_after' not in entry or type(until) is int and until > 0)
+            key = public_key(entry['key'])
+            require(key not in keys)
+            keys[key] = until
+        roles[role] = keys
+    require(not roles['witness'].keys() & roles['reviewer'].keys())
+    return roles
+
+
+def trusted(cfg, now):
+    roles = trusted_keys(read(TRUSTED_KEYS, 65536))
+    for role in ('witness', 'reviewer'):
+        key = public_key(cfg[role])
+        require(key in roles[role])
+        until = roles[role][key]
+        require(until is None or now < until)
+
+
+def verify(public, body, signature):
+    key = public_key(public)
     raw = base64.b64decode(body, validate=True)
     sig = base64.b64decode(signature, validate=True)
     require(0 < len(raw) <= 32768 and len(sig) == 64)
@@ -128,6 +169,7 @@ def policy(raw, scope):
 def evidence(raw, cfg, wire, now):
     require(len(wire) <= 48000)
     body, signature, endorsement, stamp = wire.split('.')
+    trusted(cfg, now)
     witness = verify(cfg['witness'], body, signature)
     reviewer = verify(cfg['reviewer'], endorsement, stamp)
     exact(witness, 'schema request challenge started finished expires reusable report')
@@ -288,7 +330,10 @@ def fetch_packet(pin, folder='campaigns', *, window=None):
 
 
 def delivery(packet, pin, hold):
-    """The repository variable commits to both public keys and every case before the run."""
+    """The repository variable commits to both public keys and every case before the run.
+
+    Both keys must also be listed for their role in tools/hf_trusted_keys.json (see trusted()).
+    """
     require(0 < len(packet) <= PACKET_LIMIT)
     obj = decode(packet)
     exact(obj, 'campaign receipt')
