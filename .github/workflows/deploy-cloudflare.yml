@@ -52,6 +52,9 @@ jobs:
         id: inputs
         env:
           GH_TOKEN: ${{ github.token }}
+          # Data-only changes deploy at most this often (scripts/cloudflare_deploy_state.sh); a repository variable
+          # changes it without a code change ("0" deploys every change at once, as before).
+          DATA_DEPLOY_MINUTES: ${{ vars.DATA_DEPLOY_MINUTES }}
         run: bash scripts/cloudflare_deploy_state.sh check
       - uses: actions/setup-node@v4
         if: steps.inputs.outputs.deploy == 'true'
@@ -81,6 +84,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOY_FINGERPRINT: ${{ steps.inputs.outputs.fingerprint }}
+          DEPLOY_CODE_FINGERPRINT: ${{ steps.inputs.outputs.code }}
         run: bash scripts/cloudflare_deploy_state.sh begin
       # Incremental (scripts/d1sync.mjs): only the rows that changed since the last import are written (D1 bills
       # every row written; a full import is about 135,000). Set the repository variable SEED_D1_FULL=1 to go back to

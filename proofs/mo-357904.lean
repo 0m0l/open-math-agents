@@ -1,5 +1,5 @@
 import OMAStatements.S_mo_357904
-open Polynomial
+import Mathlib
 open OMA.S_mo_357904
 open Filter
 open scoped Topology
@@ -8,12 +8,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_357904.main := by
   have eqn (p : ℕ) (hp : Nat.Prime p) (hN' : ¬ p ∣ N) (m : ℕ) : a (p^m) = tracePower m (a p) := by
     induction m using Nat.twoStepInduction with
     | zero => simp [tracePower, ha]
-    | one => simp [tracePower, Chebyshev.U_one] <;> ring
+    | one => simp [tracePower, Polynomial.Chebyshev.U_one] <;> ring
     | more m h0 h1 =>
       rw [rec p hp hN', h0, h1]
-      simp only [tracePower, Nat.cast_add, Nat.cast_ofNat, Chebyshev.U_add_two, eval_sub, eval_mul, eval_ofNat, eval_X, Nat.cast_one]
-      ring
-  have h := st (fun x => g (tracePower n x)) (hg.comp ((Chebyshev.U ℝ n).continuous.comp (continuous_id.div_const 2)))
+      simp [tracePower]
+      ring_nf <;> simp
+  have h := st (fun x => g (tracePower n x)) (hg.comp ((Polynomial.Chebyshev.U ℝ n).continuous.comp (continuous_id.div_const 2)))
   apply h.congr'
   apply Filter.Eventually.of_forall
   intro X

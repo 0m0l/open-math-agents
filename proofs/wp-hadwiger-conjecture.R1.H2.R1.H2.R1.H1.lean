@@ -1,232 +1,155 @@
 import OMAReductions.R_wp_hadwiger_conjecture_R1_H2_R1_H2_R1
 
--- Proof of step wp-hadwiger-conjecture.R1.H2.R1.H2.R1.H1
--- Proves sharp explicit positive homothetic coverings at uniform scale 3 / 4 (and hence CoveredBy K 7)
--- for every 3D convex polyhedron with at most 5 facets:
---   1. All 3D tetrahedra K = convexHull R (range p): covered by 4 homothets via barycentric
---      pigeonhole with scale 3 / 4 and translations (1 / 4) • p_j.
---   2. All 3D affine parallelogram pyramids: reduced by affine invariance to the reference
---      square pyramid and covered by 5 homothets of scale 3 / 4 (1 apex shift + 4 base shifts).
---   3. All 3D affine triangular prisms: reduced by affine invariance to the reference
---      triangular prism and covered by 6 homothets of scale 3 / 4 (3 bottom + 3 top shifts).
+/-!
+For the tetrahedral case, remove a fixed mass at a vertex.
+For a pyramid or prism, choose a vertex by comparing coordinates
+with one quarter and rescale the residual point by four thirds.
+-/
 
-namespace OMA.PolyhedraLeFiveHadwiger
+namespace PolyhedralCovers
 
 open OMA.S_wp_hadwiger_conjecture
 
-private lemma coveredBy_mono {n m₁ m₂ : ℕ} {K : Set (Fin n → ℝ)}
-    (hm₁ : 1 ≤ m₁) (hle : m₁ ≤ m₂) (h : CoveredBy K m₁) : CoveredBy K m₂ := by
-  rcases h with ⟨s, v, hs, hcov⟩
-  have h0 : 0 < m₁ := by omega
-  let pad : Fin m₂ → Fin m₁ := fun j =>
-    if hj : j.1 < m₁ then ⟨j.1, hj⟩ else ⟨0, h0⟩
-  refine ⟨fun j => s (pad j), fun j => v (pad j), fun j => hs (pad j), ?_⟩
-  intro y hy
-  obtain ⟨i, hx⟩ := Set.mem_iUnion.1 (hcov hy)
-  refine Set.mem_iUnion.2 ⟨⟨i.1, Nat.lt_of_lt_of_le i.2 hle⟩, ?_⟩
-  have hpad : pad ⟨i.1, Nat.lt_of_lt_of_le i.2 hle⟩ = i := by
-    simp only [pad, dif_pos i.2]
-  simpa [hpad] using hx
+variable {n m : ℕ}
 
-private lemma affine_apply_decomp {n : ℕ} (f : (Fin n → ℝ) ≃ᵃ[ℝ] (Fin n → ℝ))
-    (z : Fin n → ℝ) : f z = f.linear z + f 0 := by
-  have hz : z = z +ᵥ (0 : Fin n → ℝ) := by simp [vadd_eq_add]
-  conv_lhs => rw [hz]
-  simpa [vadd_eq_add] using f.toAffineMap.map_vadd (0 : Fin n → ℝ) z
-
-private lemma coveredBy_affine_image {n m : ℕ} {K : Set (Fin n → ℝ)}
-    (f : (Fin n → ℝ) ≃ᵃ[ℝ] (Fin n → ℝ)) (h : CoveredBy K m) :
-    CoveredBy (f '' K) m := by
-  rcases h with ⟨s, v, hs, hcov⟩
-  refine ⟨s, fun i => f.linear (v i) + (1 - s i) • f 0, hs, ?_⟩
-  rintro _ ⟨y, hy, rfl⟩
-  obtain ⟨i, x, hx, hxy⟩ := Set.mem_iUnion.1 (hcov hy)
-  refine Set.mem_iUnion.2 ⟨i, f x, ⟨x, hx, rfl⟩, ?_⟩
-  rw [← hxy, affine_apply_decomp f (s i • x + v i), affine_apply_decomp f x,
-    map_add, map_smul]
-  ext k
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  ring
-
-private lemma mem_convexHull_range_weights {n m : ℕ} (p : Fin m → (Fin n → ℝ))
-    {x : Fin n → ℝ} (hx : x ∈ convexHull ℝ (Set.range p)) :
-    ∃ w : Fin m → ℝ, (∀ i, 0 ≤ w i) ∧ (∑ i : Fin m, w i = 1) ∧
-      ∑ i : Fin m, w i • p i = x := by
-  let S : Set (Fin n → ℝ) :=
-    {z | ∃ w : Fin m → ℝ, (∀ i, 0 ≤ w i) ∧ (∑ i : Fin m, w i = 1) ∧
-      ∑ i : Fin m, w i • p i = z}
-  have hsub : Set.range p ⊆ S := by
-    rintro _ ⟨j, rfl⟩
-    refine ⟨fun i => if i = j then (1 : ℝ) else 0, ?_, ?_, ?_⟩
-    · intro i
-      dsimp only
-      split_ifs <;> norm_num
-    · simp
-    · simp [ite_smul]
-  have hconv : Convex ℝ S := by
-    rintro x₁ ⟨w₁, hw₁0, hw₁1, rfl⟩ x₂ ⟨w₂, hw₂0, hw₂1, rfl⟩ a b ha hb hab
-    refine ⟨fun i => a * w₁ i + b * w₂ i, ?_, ?_, ?_⟩
-    · intro i
-      have h1 := hw₁0 i
-      have h2 := hw₂0 i
-      positivity
-    · simp only [Finset.sum_add_distrib, ← Finset.mul_sum, hw₁1, hw₂1, mul_one, hab]
-    · simp only [add_smul, mul_smul, Finset.sum_add_distrib, ← Finset.smul_sum]
-  exact convexHull_min hsub hconv hx
-
-private lemma tetrahedron_coveredBy_four (p : Fin 4 → (Fin 3 → ℝ)) :
-    CoveredBy (convexHull ℝ (Set.range p)) 4 := by
-  refine ⟨fun _ => 3 / 4, fun j => (1 / 4 : ℝ) • p j, fun _ => by norm_num, ?_⟩
+private lemma cover {ι : Type} [Fintype ι] {K : Set (Fin n → ℝ)}
+    (hcard : Fintype.card ι ≤ m) {r : ℝ} (hr : 0 < r) (hr' : r < 1)
+    (v : ι → Fin n → ℝ)
+    (h : ∀ x ∈ K, ∃ i, ∃ y ∈ K, r • y + v i = x) : CoveredBy K m := by
+  classical
+  let e : ι ↪ Fin m := (Function.Embedding.nonempty_of_card_le (by simpa using hcard)).some
+  refine ⟨fun _ => r, Function.extend e v 0, fun _ => ⟨hr, hr'⟩, ?_⟩
   intro x hx
-  obtain ⟨w, hw0, hw1, hwx⟩ := mem_convexHull_range_weights p hx
-  have ⟨j, hj⟩ : ∃ j : Fin 4, (1 / 4 : ℝ) ≤ w j := by
-    by_contra hlt
-    have hlt' : ∀ j : Fin 4, w j < 1 / 4 :=
-      fun j => lt_of_not_ge fun hge => hlt ⟨j, hge⟩
-    have hsum_lt : ∑ j : Fin 4, w j < ∑ _j : Fin 4, (1 / 4 : ℝ) :=
-      Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun j _ => hlt' j)
-    have hconst : (∑ _j : Fin 4, (1 / 4 : ℝ)) = 1 := by norm_num
+  obtain ⟨i, y, hy, he⟩ := h x hx
+  refine Set.mem_iUnion.mpr ⟨e i, y, hy, ?_⟩
+  simpa only [e.injective.extend_apply] using he
+
+private lemma affine {K : Set (Fin n → ℝ)} (f : (Fin n → ℝ) ≃ᵃ[ℝ] (Fin n → ℝ))
+    (h : CoveredBy K m) : CoveredBy (f '' K) m := by
+  obtain ⟨s, v, hs, hcov⟩ := h
+  refine ⟨s, fun i => f (v i) - s i • f 0, hs, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨i, y, hy, he⟩ := Set.mem_iUnion.mp (hcov hx)
+  refine Set.mem_iUnion.mpr ⟨i, f y, ⟨y, hy, rfl⟩, ?_⟩
+  have hf (u z : Fin n → ℝ) : f (u + z) = f.linear u + f z := f.map_vadd z u
+  change s i • y + v i = x at he
+  dsimp only
+  rw [← he, hf, map_smul, show f y = f.linear y + f 0 by simpa using hf y 0, smul_add]
+  abel
+
+private lemma hull (F : Finset (Fin n → ℝ)) (hc : F.card ≤ m) (hne : F.Nonempty) :
+    CoveredBy (convexHull ℝ (F : Set (Fin n → ℝ))) m := by
+  classical
+  let a : ℝ := 1 / (F.card + 1 : ℝ)
+  have ha : 0 < a := by unfold a; positivity
+  have hp : 0 < (F.card : ℝ) := by exact_mod_cast Finset.card_pos.mpr hne
+  have hr : 0 < 1 - a := sub_pos.mpr ((div_lt_one (by positivity : 0 < (F.card : ℝ) + 1)).mpr
+    (by linarith))
+  apply cover (ι := ↥F) (by simpa using hc) hr (by linarith) (fun i => a • i.val)
+  intro x hx
+  obtain ⟨w, hw, hw1, hwx⟩ := Finset.mem_convexHull.mp hx
+  have hle : ∑ _i ∈ F, a ≤ ∑ i ∈ F, w i := by
+    rw [hw1, Finset.sum_const, nsmul_eq_mul]
+    unfold a
+    rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
     linarith
-  let δ : Fin 4 → ℝ := fun i => if i = j then 1 / 4 else 0
-  let w' : Fin 4 → ℝ := fun i => (w i - δ i) * (4 / 3)
-  have hw'0 : ∀ i : Fin 4, 0 ≤ w' i := by
-    intro i
-    dsimp [w', δ]
-    by_cases hij : i = j
-    · subst hij
-      rw [if_pos rfl]
-      linarith
-    · rw [if_neg hij]
-      linarith [hw0 i]
-  have hδ_sum : ∑ i : Fin 4, δ i = 1 / 4 := by simp [δ]
-  have hw'1 : ∑ i : Fin 4, w' i = 1 := by
-    dsimp [w']
-    rw [← Finset.sum_mul, Finset.sum_sub_distrib, hw1, hδ_sum]
-    norm_num
-  let y : Fin 3 → ℝ := ∑ i : Fin 4, w' i • p i
-  have hy_mem : y ∈ convexHull ℝ (Set.range p) :=
-    (convex_convexHull ℝ (Set.range p)).sum_mem
-      (fun i _ => hw'0 i) hw'1
-      (fun i _ => subset_convexHull ℝ (Set.range p) ⟨i, rfl⟩)
-  refine Set.mem_iUnion.2 ⟨j, y, hy_mem, ?_⟩
-  have hδ_vec : ∑ i : Fin 4, δ i • p i = (1 / 4 : ℝ) • p j := by
-    simp [δ, ite_smul]
-  calc
-    (3 / 4 : ℝ) • y + (1 / 4 : ℝ) • p j
-        = ∑ i : Fin 4, ((3 / 4 : ℝ) * w' i) • p i + ∑ i : Fin 4, δ i • p i := by
-          rw [← hδ_vec, Finset.smul_sum]
-          simp only [smul_smul]
-    _ = ∑ i : Fin 4, (((3 / 4 : ℝ) * w' i) + δ i) • p i := by
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [add_smul]
-    _ = ∑ i : Fin 4, w i • p i := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          congr 1
-          dsimp [w']
-          ring
-    _ = x := hwx
+  obtain ⟨j, hj, hjw⟩ := Finset.exists_le_of_sum_le hne hle
+  let u (i : Fin n → ℝ) := (w i - if i = j then a else 0) / (1 - a)
+  have hu (i) (hi : i ∈ F) : 0 ≤ u i := by
+    apply div_nonneg _ hr.le
+    split_ifs with h
+    · subst i
+      exact sub_nonneg.mpr hjw
+    · simpa using hw i hi
+  have hu1 : ∑ i ∈ F, u i = 1 := by
+    unfold u
+    rw [← Finset.sum_div, Finset.sum_sub_distrib, hw1]
+    simp [hj, hr.ne']
+  refine ⟨⟨j, hj⟩, ∑ i ∈ F, u i • i,
+    (convex_convexHull ℝ (F : Set (Fin n → ℝ))).sum_mem hu hu1
+      (fun i hi => subset_convexHull ℝ _ hi), ?_⟩
+  simp only [Finset.centerMass, hw1, inv_one, one_smul, id_eq] at hwx
+  have he (i : Fin n → ℝ) :
+      (1 - a) • u i • i = w i • i - if i = j then a • i else 0 := by
+    rw [smul_smul, show (1 - a) * u i = w i - (if i = j then a else 0) by
+      unfold u; exact mul_div_cancel₀ _ hr.ne', sub_smul, ite_smul, zero_smul]
+  rw [Finset.smul_sum]
+  simp_rw [he]
+  rw [Finset.sum_sub_distrib, hwx]
+  simp [hj]
 
-private lemma coveredBy_three_quarters {m : ℕ} {S : Set (Fin 3 → ℝ)}
-      (v : Fin m → (Fin 3 → ℝ))
-      (hcov : ∀ x ∈ S, ∃ j : Fin m, (fun i : Fin 3 => (4 / 3 : ℝ) * (x i - v j i)) ∈ S) :
-      CoveredBy S m := by
-  refine ⟨fun _ => 3 / 4, v, fun _ => by norm_num, ?_⟩
+
+private lemma quarters {ι : Type} [Fintype ι] {K : Set (Fin 3 → ℝ)}
+    (hc : Fintype.card ι ≤ 7) (v : ι → Fin 3 → ℝ)
+    (h : ∀ x ∈ K, ∃ i, (fun j => (4 * x j - v i j) / 3) ∈ K) :
+    CoveredBy K 7 := by
+  apply cover hc (show (0 : ℝ) < 3 / 4 by norm_num) (by norm_num)
+    (fun i => (1 / 4 : ℝ) • v i)
   intro x hx
-  obtain ⟨j, hj⟩ := hcov x hx
-  refine Set.mem_iUnion.2 ⟨j, fun i => (4 / 3 : ℝ) * (x i - v j i), hj, ?_⟩
-  ext i
+  obtain ⟨i, hi⟩ := h x hx
+  refine ⟨i, _, hi, ?_⟩
+  ext j
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
-private lemma refPyramid_coveredBy_five :
+private lemma interval (x t : ℝ) (hx : 0 ≤ x) (ht : x ≤ t) (hl : 1 / 2 ≤ t) :
+    ∃ b : Bool, 0 ≤ (4 * x - (if b then 1 else 0)) / 3 ∧
+      (4 * x - (if b then 1 else 0)) / 3 ≤ (4 * t - 1) / 3 := by
+  by_cases h : 1 ≤ 4 * x
+  · exact ⟨true, by simp only [↓reduceIte]; constructor <;> linarith⟩
+  · exact ⟨false, by simp only [↓reduceIte, Bool.false_eq_true]; constructor <;> linarith⟩
+
+private lemma pyramid :
     CoveredBy {x : Fin 3 → ℝ | 0 ≤ x 2 ∧ x 2 ≤ 1 ∧
-      0 ≤ x 0 ∧ x 0 ≤ 1 - x 2 ∧ 0 ≤ x 1 ∧ x 1 ≤ 1 - x 2} 5 := by
-  let v : Fin 5 → (Fin 3 → ℝ) := fun j i =>
-    if j = 0 then (if i = 2 then 1 / 4 else 0)
-    else if j = 1 then 0
-    else if j = 2 then (if i = 0 then 1 / 4 else 0)
-    else if j = 3 then (if i = 1 then 1 / 4 else 0)
-    else (if i = 0 ∨ i = 1 then 1 / 4 else 0)
-  refine coveredBy_three_quarters v ?_
-  rintro x ⟨hz0, hz1, hx0, hx1, hy0, hy1⟩
-  by_cases hz : (1 / 4 : ℝ) ≤ x 2
-  · refine ⟨0, ?_⟩
+      0 ≤ x 0 ∧ x 0 ≤ 1 - x 2 ∧ 0 ≤ x 1 ∧ x 1 ≤ 1 - x 2} 7 := by
+  let v : Option (Bool × Bool) → Fin 3 → ℝ
+    | none => ![0, 0, 1]
+    | some (b,c) => ![if b then 1 else 0, if c then 1 else 0, 0]
+  apply quarters (by simp) v
+  rintro x ⟨hz, hz', hx, hx', hy, hy'⟩
+  by_cases h : 1 ≤ 4 * x 2
+  · refine ⟨none, ?_⟩
     simp [v]
-    norm_num
-    exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
-  · by_cases hx : x 0 ≤ 1 / 2
-    · by_cases hy : x 1 ≤ 1 / 2
-      · refine ⟨1, ?_⟩
-        simp [v]
-        norm_num
-        exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
-      · refine ⟨3, ?_⟩
-        simp [v]
-        norm_num
-        exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
-    · by_cases hy : x 1 ≤ 1 / 2
-      · refine ⟨2, ?_⟩
-        simp [v]
-        norm_num
-        exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
-      · refine ⟨4, ?_⟩
-        simp [v]
-        norm_num
-        exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+    (repeat' apply And.intro) <;> linarith
+  · have ht : 1 / 2 ≤ 1 - x 2 := by linarith
+    obtain ⟨b, hb, hb'⟩ := interval _ _ hx hx' ht
+    obtain ⟨c, hc, hc'⟩ := interval _ _ hy hy' ht
+    refine ⟨some (b,c), ?_⟩
+    simp [v]
+    (repeat' apply And.intro) <;> linarith
 
-private lemma refPrism_coveredBy_six :
-    CoveredBy {x : Fin 3 → ℝ |
-      0 ≤ x 0 ∧ 0 ≤ x 1 ∧ x 0 + x 1 ≤ 1 ∧ 0 ≤ x 2 ∧ x 2 ≤ 1} 6 := by
-  let v : Fin 6 → (Fin 3 → ℝ) := fun j i =>
-    if j = 0 then 0
-    else if j = 1 then (if i = 0 then 1 / 4 else 0)
-    else if j = 2 then (if i = 1 then 1 / 4 else 0)
-    else if j = 3 then (if i = 2 then 1 / 4 else 0)
-    else if j = 4 then (if i = 0 ∨ i = 2 then 1 / 4 else 0)
-    else (if i = 1 ∨ i = 2 then 1 / 4 else 0)
-  refine coveredBy_three_quarters v ?_
-  rintro x ⟨hx0, hy0, hsum, hz0, hz1⟩
-  by_cases hz : x 2 ≤ 3 / 4
-  · by_cases hx : (1 / 4 : ℝ) ≤ x 0
-    · refine ⟨1, ?_⟩
-      simp [v]
-      norm_num
-      exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
-    · by_cases hy : (1 / 4 : ℝ) ≤ x 1
-      · refine ⟨2, ?_⟩
-        simp [v]
-        norm_num
-        exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
-      · refine ⟨0, ?_⟩
-        simp [v]
-        norm_num
-        exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
-  · by_cases hx : (1 / 4 : ℝ) ≤ x 0
-    · refine ⟨4, ?_⟩
-      simp [v]
-      norm_num
-      exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
-    · by_cases hy : (1 / 4 : ℝ) ≤ x 1
-      · refine ⟨5, ?_⟩
-        simp [v]
-        norm_num
-        exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
-      · refine ⟨3, ?_⟩
-        simp [v]
-        norm_num
-        exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
+private lemma prism :
+    CoveredBy {x : Fin 3 → ℝ | 0 ≤ x 0 ∧ 0 ≤ x 1 ∧ x 0 + x 1 ≤ 1 ∧
+      0 ≤ x 2 ∧ x 2 ≤ 1} 7 := by
+  let v : (Option Bool × Bool) → Fin 3 → ℝ
+    | (none,b) => ![0, 0, if b then 1 else 0]
+    | (some false,b) => ![1, 0, if b then 1 else 0]
+    | (some true,b) => ![0, 1, if b then 1 else 0]
+  apply quarters (by simp) v
+  rintro x ⟨hx, hy, hxy, hz, hz'⟩
+  obtain ⟨b, hb, hb'⟩ := interval _ _ hz hz' (by norm_num)
+  by_cases h : 1 ≤ 4 * x 0
+  · refine ⟨(some false,b), ?_⟩
+    simp [v]
+    (repeat' apply And.intro) <;> linarith
+  by_cases h' : 1 ≤ 4 * x 1
+  · refine ⟨(some true,b), ?_⟩
+    simp [v]
+    (repeat' apply And.intro) <;> linarith
+  · refine ⟨(none,b), ?_⟩
+    simp [v]
+    (repeat' apply And.intro) <;> linarith
 
-theorem main : OMA.R_wp_hadwiger_conjecture_R1_H2_R1_H2_R1.H1 := by
-  intro K hpoly
-  rcases hpoly with ⟨p, rfl⟩ | ⟨f, rfl⟩ | ⟨f, rfl⟩
-  · exact coveredBy_mono (by omega) (by omega) (tetrahedron_coveredBy_four p)
-  · exact coveredBy_mono (by omega) (by omega)
-      (coveredBy_affine_image f refPyramid_coveredBy_five)
-  · exact coveredBy_mono (by omega) (by omega)
-      (coveredBy_affine_image f refPrism_coveredBy_six)
+end PolyhedralCovers
 
-end OMA.PolyhedraLeFiveHadwiger
+open PolyhedralCovers
 
-theorem OMA.solution : OMA.R_wp_hadwiger_conjecture_R1_H2_R1_H2_R1.H1 :=
-  OMA.PolyhedraLeFiveHadwiger.main
+theorem OMA.solution : OMA.R_wp_hadwiger_conjecture_R1_H2_R1_H2_R1.H1 := by
+  classical
+  rintro K (⟨p, rfl⟩ | ⟨f, rfl⟩ | ⟨f, rfl⟩)
+  · let F := Finset.univ.image p
+    have he : (F : Set (Fin 3 → ℝ)) = Set.range p := by simp [F]
+    rw [← he]
+    exact hull F (Finset.card_image_le.trans (by simp)) (Finset.univ_nonempty.image p)
+  · exact affine f pyramid
+  · exact affine f prism
