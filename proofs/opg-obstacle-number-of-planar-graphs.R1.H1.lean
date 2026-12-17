@@ -1,1390 +1,1056 @@
 import OMAReductions.R_opg_obstacle_number_of_planar_graphs_R1
 
-namespace OpGObstacleH1
+/-!
+Proof of `OMA.R_opg_obstacle_number_of_planar_graphs_R1.H1`:
+Every finite nonempty subset `S` of a connected open set `U ⊆ ℝ × ℝ` is contained in a simple
+polygon `P ⊆ U` (here constructed as an axis-aligned finite tree of closed line segments).
+-/
+
+namespace OpgObstacleH1Proof
 
 open OMA.S_opg_obstacle_number_of_planar_graphs
 open Set
 
-/-! ### Section 1: Basic geometry of axis-aligned segments in the plane -/
+private lemma mem_ball_point {p q : Point} {r : ℝ} :
+    p ∈ Metric.ball q r ↔ |p.1 - q.1| < r ∧ |p.2 - q.2| < r := by
+  rw [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq, max_lt_iff]
 
-lemma mem_segment_iff_prod (a b q : Point) :
-    q ∈ segment ℝ a b ↔
-      ∃ t : ℝ, 0 ≤ t ∧ t ≤ 1 ∧
-        q.1 = (1 - t) * a.1 + t * b.1 ∧ q.2 = (1 - t) * a.2 + t * b.2 := by
-  rw [segment_eq_image']
+private lemma mem_segment_point {a b p : Point} :
+    p ∈ segment ℝ a b ↔
+      ∃ t ∈ Icc (0 : ℝ) 1,
+        p = ((1 - t) * a.1 + t * b.1, (1 - t) * a.2 + t * b.2) := by
+  rw [segment_eq_image_lineMap]
   constructor
-  · rintro ⟨t, ⟨ht0, ht1⟩, rfl⟩
-    refine ⟨t, ht0, ht1, ?_, ?_⟩
-    · simp [Prod.smul_fst, Prod.fst_add]
-      ring
-    · simp [Prod.smul_snd, Prod.snd_add]
-      ring
-  · rintro ⟨t, ht0, ht1, h1, h2⟩
-    refine ⟨t, ⟨ht0, ht1⟩, ?_⟩
-    ext
-    · simp [Prod.smul_fst, Prod.fst_add, h1]
-      ring
-    · simp [Prod.smul_snd, Prod.snd_add, h2]
-      ring
+  · rintro ⟨t, ht, rfl⟩
+    refine ⟨t, ht, ?_⟩
+    ext <;> simp [AffineMap.lineMap_apply_module, smul_eq_mul]
+  · rintro ⟨t, ht, hp⟩
+    refine ⟨t, ht, ?_⟩
+    rw [hp]
+    ext <;> simp [AffineMap.lineMap_apply_module, smul_eq_mul]
 
-lemma mem_horiz_segment {a b q : Point} (hy : a.2 = b.2) (hx : a.1 ≤ b.1) :
-    q ∈ segment ℝ a b ↔ a.1 ≤ q.1 ∧ q.1 ≤ b.1 ∧ q.2 = a.2 := by
-  rw [mem_segment_iff_prod]
-  constructor
-  · rintro ⟨t, ht0, ht1, h1, h2⟩
-    refine ⟨?_, ?_, ?_⟩
-    · nlinarith
-    · nlinarith
-    · rw [← hy] at h2; linarith
-  · rintro ⟨h1, h2, h3⟩
-    by_cases heq : a.1 = b.1
-    · refine ⟨0, le_refl 0, zero_le_one, ?_, ?_⟩ <;> linarith
-    · have hlt : a.1 < b.1 := lt_of_le_of_ne hx heq
-      have hpos : 0 < b.1 - a.1 := sub_pos.mpr hlt
-      refine ⟨(q.1 - a.1) / (b.1 - a.1), ?_, ?_, ?_, ?_⟩
-      · exact div_nonneg (sub_nonneg.mpr h1) hpos.le
-      · rw [div_le_one hpos]; linarith
-      · field_simp [hpos.ne']; ring
-      · rw [← hy]; field_simp [hpos.ne']; rw [h3]; ring
+private def AxisAligned (a b : Point) : Prop :=
+  a.1 = b.1 ∨ a.2 = b.2
 
-lemma mem_vert_segment {a b q : Point} (hx : a.1 = b.1) (hy : a.2 ≤ b.2) :
-    q ∈ segment ℝ a b ↔ q.1 = a.1 ∧ a.2 ≤ q.2 ∧ q.2 ≤ b.2 := by
-  rw [mem_segment_iff_prod]
-  constructor
-  · rintro ⟨t, ht0, ht1, h1, h2⟩
-    refine ⟨?_, ?_, ?_⟩
-    · rw [← hx] at h1; linarith
-    · nlinarith
-    · nlinarith
-  · rintro ⟨h1, h2, h3⟩
-    by_cases heq : a.2 = b.2
-    · refine ⟨0, le_refl 0, zero_le_one, ?_, ?_⟩ <;> linarith
-    · have hlt : a.2 < b.2 := lt_of_le_of_ne hy heq
-      have hpos : 0 < b.2 - a.2 := sub_pos.mpr hlt
-      refine ⟨(q.2 - a.2) / (b.2 - a.2), ?_, ?_, ?_, ?_⟩
-      · exact div_nonneg (sub_nonneg.mpr h2) hpos.le
-      · rw [div_le_one hpos]; linarith
-      · rw [← hx]; field_simp [hpos.ne']; rw [h1]; ring
-      · field_simp [hpos.ne']; ring
-
-lemma isCompact_segment (a b : Point) : IsCompact (segment ℝ a b) := by
+private lemma isCompact_segment_point (a b : Point) : IsCompact (segment ℝ a b) := by
   rw [segment_eq_image_lineMap]
   exact isCompact_Icc.image AffineMap.lineMap_continuous
 
-lemma isPathConnected_segment (a b : Point) : IsPathConnected (segment ℝ a b) :=
-  (convex_segment a b).isPathConnected ⟨a, left_mem_segment ℝ a b⟩
-
-lemma isConnected_segment (a b : Point) : IsConnected (segment ℝ a b) :=
-  (isPathConnected_segment a b).isConnected
-
-lemma joinedIn_of_segment_subset {s : Set Point} {a b : Point} (h : segment ℝ a b ⊆ s) :
-    JoinedIn s a b :=
-  ((isPathConnected_segment a b).joinedIn a (left_mem_segment ℝ a b)
-    b (right_mem_segment ℝ a b)).mono h
-
-/-! ### Section 2: Path-connectedness of complements -/
-
-lemma isPathConnected_compl_singleton (p : Point) : IsPathConnected ({p}ᶜ : Set Point) := by
-  refine ⟨(p.1 + 1, p.2), ?_, ?_⟩
-  · intro h; linarith [congrArg Prod.fst h]
-  · intro y hy
-    let x : Point := (p.1 + 1, p.2)
-    have hpx : x ≠ p := fun h => by linarith [congrArg Prod.fst h]
-    have hpy : y ≠ p := hy
-    let M : ℝ := max (|x.1| + |y.1| + |p.1| + 1) (|x.2| + |y.2| + |p.2| + 1)
-    have hMx : p.1 < M := by
-      have h1 : |p.1| < |x.1| + |y.1| + |p.1| + 1 := by
-        have := abs_nonneg x.1; have := abs_nonneg y.1; linarith
-      exact lt_of_le_of_lt (le_abs_self p.1) (lt_of_lt_of_le h1 (le_max_left _ _))
-    have hMy : p.2 < M := by
-      have h1 : |p.2| < |x.2| + |y.2| + |p.2| + 1 := by
-        have := abs_nonneg x.2; have := abs_nonneg y.2; linarith
-      exact lt_of_le_of_lt (le_abs_self p.2) (lt_of_lt_of_le h1 (le_max_right _ _))
-    have join_to_M : ∀ z : Point, z ≠ p → JoinedIn ({p}ᶜ : Set Point) z (M, M) := by
-      intro z hz
-      by_cases hzx : z.1 = p.1
-      · have hzy : z.2 ≠ p.2 := fun h => hz (Prod.ext hzx h)
-        have h1 : segment ℝ z (M, z.2) ⊆ ({p}ᶜ : Set Point) := by
-          intro q hq hp
-          subst hp
-          rw [mem_segment_iff_prod] at hq
-          rcases hq with ⟨t, _, _, _, hq2⟩
-          apply hzy; linarith
-        have h2 : segment ℝ (M, z.2) (M, M) ⊆ ({p}ᶜ : Set Point) := by
-          intro q hq hp
-          subst hp
-          rw [mem_segment_iff_prod] at hq
-          rcases hq with ⟨t, _, _, hq1, _⟩
-          linarith
-        exact (joinedIn_of_segment_subset h1).trans (joinedIn_of_segment_subset h2)
-      · have h1 : segment ℝ z (z.1, M) ⊆ ({p}ᶜ : Set Point) := by
-          intro q hq hp
-          subst hp
-          rw [mem_segment_iff_prod] at hq
-          rcases hq with ⟨t, _, _, hq1, _⟩
-          apply hzx; linarith
-        have h2 : segment ℝ (z.1, M) (M, M) ⊆ ({p}ᶜ : Set Point) := by
-          intro q hq hp
-          subst hp
-          rw [mem_segment_iff_prod] at hq
-          rcases hq with ⟨t, _, _, _, hq2⟩
-          linarith
-        exact (joinedIn_of_segment_subset h1).trans (joinedIn_of_segment_subset h2)
-    exact (join_to_M x hpx).trans (join_to_M y hpy).symm
-
-/-- Attaching a horizontal rightward leaf segment `[x0, x1] x {y0}` to a compact set `K`
-meeting it only at `(x0, y0)` preserves path-connectedness of the complement. -/
-lemma isPathConnected_compl_union_horiz {K : Set Point} {x0 x1 y0 : ℝ}
-    (hK_comp : IsCompact K) (hK_conn : IsPathConnected Kᶜ)
-    (hx : x0 < x1)
-    (hinter : K ∩ segment ℝ (x0, y0) (x1, y0) = {(x0, y0)}) :
-    IsPathConnected (K ∪ segment ℝ (x0, y0) (x1, y0))ᶜ := by
-  let L : Set Point := segment ℝ (x0, y0) (x1, y0)
-  have hKL_comp : IsCompact (K ∪ L) := hK_comp.union (isCompact_segment _ _)
-  have hnonempty : (K ∪ L)ᶜ.Nonempty := by
-    obtain ⟨R, hR⟩ := hKL_comp.isBounded.subset_ball (0 : Point)
-    refine ⟨(R + 1, 0), fun hmem => ?_⟩
-    have hlt := hR hmem
-    rw [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hlt
-    simp only [Prod.fst_zero, Prod.snd_zero, sub_zero, abs_zero] at hlt
-    have h1 : R + 1 ≤ |R + 1| := le_abs_self _
-    have h2 : |R + 1| ≤ max |R + 1| 0 := le_max_left _ _
-    linarith
-  refine ⟨hnonempty.some, hnonempty.some_mem, ?_⟩
-  let p : Point := hnonempty.some
-  have hp : p ∈ (K ∪ L)ᶜ := hnonempty.some_mem
+private lemma interior_segment_eq_empty {a b : Point} (h : AxisAligned a b) :
+    interior (segment ℝ a b) = ∅ := by
+  rw [eq_empty_iff_forall_notMem]
   intro q hq
-  have hpK : p ∈ Kᶜ := fun h => hp (Or.inl h)
-  have hqK : q ∈ Kᶜ := fun h => hq (Or.inl h)
-  have hpL : p ∉ L := fun h => hp (Or.inr h)
-  have hqL : q ∉ L := fun h => hq (Or.inr h)
-  obtain ⟨γ, hγ⟩ := hK_conn.joinedIn p hpK q hqK
-  have huK : (x0, y0) ∈ K := by
-    have hmem : (x0, y0) ∈ K ∩ L := by rw [hinter]; exact Set.mem_singleton _
-    exact hmem.1
-  -- Step 1: Uniform positive distance from γ to (x0, y0)
-  let f : unitInterval → ℝ := fun t => dist (γ t) (x0, y0)
-  have hf_cont : Continuous f := γ.continuous.dist continuous_const
-  obtain ⟨t0, _, ht0_min⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty hf_cont.continuousOn
-  have hd_pos : 0 < f t0 := by
-    refine dist_pos.mpr fun h => hγ t0 ?_
-    rw [h]; exact huK
-  let δ : ℝ := min (f t0 / 2) ((x1 - x0) / 2)
-  have hδ_pos : 0 < δ := lt_min (by linarith) (by linarith)
-  have hδ_lt_d : δ < f t0 := lt_of_le_of_lt (min_le_left _ _) (by linarith)
-  have hδ_lt_len : x0 + δ < x1 := by
-    have : δ ≤ (x1 - x0) / 2 := min_le_right _ _
-    linarith
-  have hγ_away : ∀ t : unitInterval, δ < dist (γ t) (x0, y0) := fun t =>
-    lt_of_lt_of_le hδ_lt_d (ht0_min (Set.mem_univ t))
-  -- Step 2: Closed rectangle R around L' = [x0 + δ, x1] x {y0} disjoint from F = K ∪ {p, q}
-  let L' : Set Point := segment ℝ (x0 + δ, y0) (x1, y0)
-  let F : Set Point := K ∪ {p, q}
-  have hF_closed : IsClosed F := hK_comp.isClosed.union ((isClosed_singleton).union isClosed_singleton)
-  have hL'_disj : Disjoint L' F := by
-    rw [Set.disjoint_left]
-    intro z hzL' hzF
-    have hzL : z ∈ L := by
-      rw [show L' = segment ℝ (x0 + δ, y0) (x1, y0) from rfl,
-          mem_horiz_segment (a := (x0 + δ, y0)) (b := (x1, y0)) rfl hδ_lt_len.le] at hzL'
-      rw [show L = segment ℝ (x0, y0) (x1, y0) from rfl,
-          mem_horiz_segment (a := (x0, y0)) (b := (x1, y0)) rfl hx.le]
-      exact ⟨by linarith, hzL'.2.1, hzL'.2.2⟩
-    rcases hzF with hzK | rfl | rfl
-    · have : z ∈ K ∩ L := ⟨hzK, hzL⟩
-      rw [hinter, Set.mem_singleton_iff] at this
-      rw [show L' = segment ℝ (x0 + δ, y0) (x1, y0) from rfl,
-          mem_horiz_segment (a := (x0 + δ, y0)) (b := (x1, y0)) rfl hδ_lt_len.le] at hzL'
-      have hx_eq : z.1 = x0 := by rw [this]
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hq)
+  have hq_seg : q ∈ segment ℝ a b := hball (Metric.mem_ball_self hr)
+  rcases h with h1 | h2
+  · have hq1_mem : (q.1 + r / 2, q.2) ∈ Metric.ball q r := by
+      rw [mem_ball_point]
+      refine ⟨?_, ?_⟩
+      · simp [abs_of_pos (half_pos hr), half_lt_self hr]
+      · simp [hr]
+    have hq1_seg : (q.1 + r / 2, q.2) ∈ segment ℝ a b := hball hq1_mem
+    obtain ⟨t₁, _, ht₁⟩ := mem_segment_point.mp hq_seg
+    obtain ⟨t₂, _, ht₂⟩ := mem_segment_point.mp hq1_seg
+    have hq_fst : q.1 = a.1 := by
+      have := congrArg Prod.fst ht₁
+      dsimp at this
+      rw [h1] at this
       linarith
-    · exact hpL hzL
-    · exact hqL hzL
-  have hball_ex : ∀ z ∈ L', ∃ r > 0, Metric.ball z r ⊆ Fᶜ := by
-    intro z hz
-    have hzF : z ∈ Fᶜ := Set.disjoint_left.mp hL'_disj hz
-    exact Metric.isOpen_iff.mp hF_closed.isOpen_compl z hzF
-  choose r hr_pos hr_sub using hball_ex
-  -- Cover L' by half-radius balls
-  have hL'_comp : IsCompact L' := isCompact_segment _ _
-  have hcover : L' ⊆ ⋃ z : L', Metric.ball z.1 (r z.1 z.2 / 2) := by
-    intro z hz
-    refine Set.mem_iUnion.mpr ⟨⟨z, hz⟩, ?_⟩
-    exact Metric.mem_ball_self (half_pos (hr_pos z hz))
-  obtain ⟨T, hT_cov⟩ := hL'_comp.elim_finite_subcover
-    (fun z : L' => Metric.ball z.1 (r z.1 z.2 / 2))
-    (fun _ => Metric.isOpen_ball) hcover
-  let ε : ℝ := min (δ / 2) (T.inf' (by
-      by_contra hT_empty
-      rw [Finset.not_nonempty_iff_eq_empty] at hT_empty
-      have hmem : (x1, y0) ∈ L' := right_mem_segment ℝ _ _
-      have := hT_cov hmem
-      simp [hT_empty] at this)
-    (fun z => r z.1 z.2 / 4))
-  have hε_pos : 0 < ε := by
-    refine lt_min (by linarith) ?_
+    have hq1_fst : q.1 + r / 2 = a.1 := by
+      have := congrArg Prod.fst ht₂
+      dsimp at this
+      rw [h1] at this
+      linarith
+    linarith
+  · have hq2_mem : (q.1, q.2 + r / 2) ∈ Metric.ball q r := by
+      rw [mem_ball_point]
+      refine ⟨?_, ?_⟩
+      · simp [hr]
+      · simp [abs_of_pos (half_pos hr), half_lt_self hr]
+    have hq2_seg : (q.1, q.2 + r / 2) ∈ segment ℝ a b := hball hq2_mem
+    obtain ⟨t₁, _, ht₁⟩ := mem_segment_point.mp hq_seg
+    obtain ⟨t₂, _, ht₂⟩ := mem_segment_point.mp hq2_seg
+    have hq_snd : q.2 = a.2 := by
+      have := congrArg Prod.snd ht₁
+      dsimp at this
+      rw [h2] at this
+      linarith
+    have hq2_snd : q.2 + r / 2 = a.2 := by
+      have := congrArg Prod.snd ht₂
+      dsimp at this
+      rw [h2] at this
+      linarith
+    linarith
+
+private lemma interior_union_eq_empty_of_isClosed {F G : Set Point}
+    (hF_closed : IsClosed F) (hF : interior F = ∅) (hG : interior G = ∅) :
+    interior (F ∪ G) = ∅ := by
+  rw [eq_empty_iff_forall_notMem]
+  intro z hz
+  let V : Set Point := interior (F ∪ G)
+  have hVG : V ∩ Fᶜ ⊆ G := by
+    rintro w ⟨hw, hwF⟩
+    exact (interior_subset hw).resolve_left hwF
+  have hW_open : IsOpen (V ∩ Fᶜ) := isOpen_interior.inter hF_closed.isOpen_compl
+  have hW_sub : V ∩ Fᶜ ⊆ interior G := interior_maximal hVG hW_open
+  rw [hG] at hW_sub
+  have hVF : V ⊆ F := fun w hw => by_contra fun hwF => hW_sub ⟨hw, hwF⟩
+  have hV_sub : V ⊆ interior F := interior_maximal hVF isOpen_interior
+  rw [hF] at hV_sub
+  exact hV_sub hz
+
+private lemma interior_biUnion_segment_eq_empty (E : Finset (Point × Point))
+    (hE : ∀ e ∈ E, AxisAligned e.1 e.2) :
+    interior (⋃ e ∈ E, segment ℝ e.1 e.2) = ∅ := by
+  classical
+  induction E using Finset.induction_on with
+  | empty =>
+    simp
+  | insert a s _ ih =>
+    have hunion :
+        (⋃ e ∈ insert a s, segment ℝ e.1 e.2) =
+          segment ℝ a.1 a.2 ∪ ⋃ e ∈ s, segment ℝ e.1 e.2 := by
+      ext x
+      simp
+    rw [hunion]
+    refine interior_union_eq_empty_of_isClosed
+      (isCompact_segment_point a.1 a.2).isClosed
+      (interior_segment_eq_empty (hE a (Finset.mem_insert_self a s)))
+      (ih fun e he => hE e (Finset.mem_insert_of_mem he))
+
+private def GoodSet (U P : Set Point) : Prop :=
+  P ⊆ U ∧ IsCompact P ∧ IsPathConnected P ∧ IsPathConnected Pᶜ ∧
+    ∃ E : Finset (Point × Point), E.Nonempty ∧
+      (∀ e ∈ E, e.1 ≠ e.2 ∧ AxisAligned e.1 e.2) ∧
+      P = ⋃ e ∈ E, segment ℝ e.1 e.2
+
+private lemma GoodSet.isPolygon {U P : Set Point} (hG : GoodSet U P) : IsPolygon P := by
+  rcases hG with ⟨_, hComp, hPath, hPathc, E, hEne, hEprop, hPeq⟩
+  have hInt : interior P = ∅ := by
+    rw [hPeq]
+    exact interior_biUnion_segment_eq_empty E fun e he => (hEprop e he).2
+  have hFront : frontier P = P := by
+    rw [hComp.isClosed.frontier_eq, hInt, sdiff_empty]
+  refine ⟨hComp, hPath.isConnected, hPathc.isConnected, E, fun e he => (hEprop e he).1, ?_⟩
+  intro q
+  rw [hFront, hPeq]
+  simp
+
+private lemma joinedIn_of_segment_subset {S : Set Point} {a b : Point} (h : segment ℝ a b ⊆ S) :
+    JoinedIn S a b := by
+  refine ⟨⟨⟨fun t => AffineMap.lineMap a b (t : ℝ),
+    AffineMap.lineMap_continuous.comp continuous_subtype_val⟩, ?_, ?_⟩, ?_⟩
+  · simp
+  · simp
+  · intro t
+    exact h (segment_eq_image_lineMap ℝ a b ▸ ⟨(t : ℝ), t.2, rfl⟩)
+
+private lemma isPathConnected_compl_singleton (s₀ : Point) :
+    IsPathConnected ({s₀}ᶜ : Set Point) := by
+  let ref : Point := (s₀.1 + 1, s₀.2 + 1)
+  have href : ref ∈ ({s₀}ᶜ : Set Point) := by
+    intro h
+    have := congrArg Prod.fst h
+    dsimp [ref] at this
+    linarith
+  refine ⟨ref, href, fun p hp => ?_⟩
+  have hp_ne : p ≠ s₀ := hp
+  by_cases hp1 : p.1 = s₀.1
+  · have hp2 : p.2 ≠ s₀.2 := fun h2 => hp_ne (Prod.ext hp1 h2)
+    let mid : Point := (s₀.1 + 1, p.2)
+    have hseg1 : segment ℝ ref mid ⊆ ({s₀}ᶜ : Set Point) := by
+      intro z hz hzs
+      obtain ⟨t, _, ht⟩ := mem_segment_point.mp hz
+      have hfst := congrArg Prod.fst ht
+      rw [hzs] at hfst
+      dsimp [ref, mid] at hfst
+      linarith
+    have hseg2 : segment ℝ mid p ⊆ ({s₀}ᶜ : Set Point) := by
+      intro z hz hzs
+      obtain ⟨t, _, ht⟩ := mem_segment_point.mp hz
+      have hsnd := congrArg Prod.snd ht
+      rw [hzs] at hsnd
+      dsimp [mid] at hsnd
+      have hz2 : s₀.2 = p.2 := by linarith
+      exact hp2 hz2.symm
+    exact (joinedIn_of_segment_subset hseg1).trans (joinedIn_of_segment_subset hseg2)
+  · let mid : Point := (p.1, s₀.2 + 1)
+    have hseg1 : segment ℝ ref mid ⊆ ({s₀}ᶜ : Set Point) := by
+      intro z hz hzs
+      obtain ⟨t, _, ht⟩ := mem_segment_point.mp hz
+      have hsnd := congrArg Prod.snd ht
+      rw [hzs] at hsnd
+      dsimp [ref, mid] at hsnd
+      linarith
+    have hseg2 : segment ℝ mid p ⊆ ({s₀}ᶜ : Set Point) := by
+      intro z hz hzs
+      obtain ⟨t, _, ht⟩ := mem_segment_point.mp hz
+      have hfst := congrArg Prod.fst ht
+      rw [hzs] at hfst
+      dsimp [mid] at hfst
+      have hz1 : s₀.1 = p.1 := by linarith
+      exact hp1 hz1.symm
+    exact (joinedIn_of_segment_subset hseg1).trans (joinedIn_of_segment_subset hseg2)
+
+private lemma segment_horizontal_eq {x₀ x₁ y₀ : ℝ} (hx : x₀ < x₁) :
+    segment ℝ (x₀, y₀) (x₁, y₀) = Icc x₀ x₁ ×ˢ {y₀} := by
+  ext p
+  constructor
+  · intro hp
+    obtain ⟨t, ht, hp_eq⟩ := mem_segment_point.mp hp
+    rw [hp_eq]
+    refine ⟨⟨?_, ?_⟩, ?_⟩ <;> dsimp
+    · nlinarith [ht.1, ht.2]
+    · nlinarith [ht.1, ht.2]
+    · simp only [mem_singleton_iff]
+      ring
+  · rintro ⟨⟨hx0, hx1⟩, hy⟩
+    rw [mem_segment_point]
+    refine ⟨(p.1 - x₀) / (x₁ - x₀), ⟨div_nonneg (by linarith) (by linarith),
+      div_le_one_of_le₀ (by linarith) (by linarith)⟩, ?_⟩
+    have hden : x₁ - x₀ ≠ 0 := by linarith
+    ext <;> dsimp
+    · field_simp [hden]
+      ring
+    · rw [hy]
+      ring
+
+private lemma isPathConnected_compl_union_segment_right
+    {P : Set Point} {x₀ x₁ y₀ : ℝ}
+    (hx : x₀ < x₁)
+    (hPc : IsCompact P)
+    (hP_pathc : IsPathConnected Pᶜ)
+    (hcP : (x₀, y₀) ∈ P)
+    (hinter : ∀ q ∈ segment ℝ (x₀, y₀) (x₁, y₀), q ∈ P → q = (x₀, y₀)) :
+    IsPathConnected (P ∪ segment ℝ (x₀, y₀) (x₁, y₀))ᶜ := by
+  let K : Set Point := P ∪ segment ℝ (x₀, y₀) (x₁, y₀)
+  have hseg_eq : segment ℝ (x₀, y₀) (x₁, y₀) = Icc x₀ x₁ ×ˢ {y₀} :=
+    segment_horizontal_eq hx
+  have hK_compact : IsCompact K := hPc.union (isCompact_segment_point (x₀, y₀) (x₁, y₀))
+  obtain ⟨M, hM⟩ := (hK_compact.image continuous_fst).bddAbove
+  let base : Point := (M + 1, y₀)
+  have hbase : base ∈ Kᶜ := by
+    intro hb
+    have hM1 : M + 1 ≤ M := hM ⟨base, hb, rfl⟩
+    linarith
+  refine ⟨base, hbase, fun q hq => ?_⟩
+  change JoinedIn Kᶜ base q
+  obtain ⟨γ, hγ⟩ := hP_pathc.joinedIn base (fun hb => hbase (Or.inl hb)) q (fun hqP => hq (Or.inl hqP))
+  have hγ_closed : IsClosed (Set.range γ) := (isCompact_range γ.continuous).isClosed
+  have hc_not_range : (x₀, y₀) ∉ Set.range γ := by
+    rintro ⟨t, ht⟩
+    have := hγ t
+    rw [ht] at this
+    exact this hcP
+  obtain ⟨δ, hδ, hball_δ⟩ :=
+    Metric.mem_nhds_iff.mp (hγ_closed.isOpen_compl.mem_nhds hc_not_range)
+  let x' : ℝ := x₀ + min (δ / 2) ((x₁ - x₀) / 2)
+  have hx0_x' : x₀ < x' := by
+    dsimp [x']
+    linarith [lt_min (half_pos hδ) (half_pos (sub_pos.mpr hx))]
+  have hx'_x1 : x' < x₁ := by
+    dsimp [x']
+    linarith [min_le_right (δ / 2) ((x₁ - x₀) / 2)]
+  have hx'_δ : x' - x₀ < δ := by
+    dsimp [x']
+    have h1 : min (δ / 2) ((x₁ - x₀) / 2) ≤ δ / 2 := min_le_left _ _
+    linarith
+  have hγ_past_x' : ∀ t : unitInterval, γ t ∈ segment ℝ (x₀, y₀) (x₁, y₀) → x' < (γ t).1 := by
+    intro t ht
+    rw [hseg_eq] at ht
+    by_contra hle
+    have hle' : (γ t).1 ≤ x' := not_lt.mp hle
+    have hball : γ t ∈ Metric.ball (x₀, y₀) δ := by
+      rw [mem_ball_point]
+      refine ⟨?_, ?_⟩
+      · rw [abs_of_nonneg (sub_nonneg.mpr ht.1.1)]
+        linarith
+      · rw [ht.2]
+        simpa using hδ
+    exact hball_δ hball ⟨t, rfl⟩
+  let x'' : ℝ := (x₀ + x') / 2
+  let xL : ℝ := (x'' + x') / 2
+  have hx0_x'' : x₀ < x'' := by dsimp [x'']; linarith
+  have hx''_x' : x'' < x' := by dsimp [x'']; linarith
+  have hx''_xL : x'' < xL := by dsimp [xL]; linarith
+  have hxL_x' : xL < x' := by dsimp [xL]; linarith
+  let I₀ : Set Point := Icc x'' x₁ ×ˢ {y₀}
+  let Q : Set Point := P ∪ ({base, q} : Set Point)
+  have hI₀_comp : IsCompact I₀ := isCompact_Icc.prod isCompact_singleton
+  have hQ_closed : IsClosed Q :=
+    hPc.isClosed.union (isClosed_singleton.union isClosed_singleton)
+  have hDisj_IQ : ∀ z ∈ I₀, z ∉ Q := by
+    rintro z ⟨⟨hz1, hz2⟩, hzy⟩ hQz
+    have hz_seg : z ∈ segment ℝ (x₀, y₀) (x₁, y₀) := by
+      rw [hseg_eq]
+      exact ⟨⟨by linarith, hz2⟩, hzy⟩
+    have hz_ne : z ≠ (x₀, y₀) := by
+      intro h
+      have := congrArg Prod.fst h
+      dsimp at this
+      linarith
+    rcases hQz with hzP | rfl | rfl
+    · exact hz_ne (hinter z hz_seg hzP)
+    · exact hbase (Or.inr hz_seg)
+    · exact hq (Or.inr hz_seg)
+  have hcover : ∀ z : I₀, ∃ r > 0, Metric.ball z.1 r ⊆ Qᶜ := fun z =>
+    Metric.mem_nhds_iff.mp (hQ_closed.isOpen_compl.mem_nhds (hDisj_IQ z.1 z.2))
+  choose rad hrad_pos hrad_sub using hcover
+  have hI₀_sub_cov : I₀ ⊆ ⋃ z : I₀, Metric.ball z.1 (rad z / 2) := fun z hz =>
+    mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (half_pos (hrad_pos ⟨z, hz⟩))⟩
+  obtain ⟨F, hF⟩ := hI₀_comp.elim_finite_subcover
+    (fun z : I₀ => Metric.ball z.1 (rad z / 2)) (fun _ => Metric.isOpen_ball) hI₀_sub_cov
+  have hx1_I₀ : (x₁, y₀) ∈ I₀ := ⟨⟨by linarith, le_rfl⟩, rfl⟩
+  have hF_ne : F.Nonempty := by
+    have := hF hx1_I₀
+    simp only [mem_iUnion, exists_prop] at this
+    rcases this with ⟨z, hzF, _⟩
+    exact ⟨z, hzF⟩
+  let r₀ : ℝ := F.inf' hF_ne (fun z => rad z / 2)
+  have hr₀ : 0 < r₀ := by
     rw [Finset.lt_inf'_iff]
     intro z _
-    linarith [hr_pos z.1 z.2]
-  have hε_lt_δ : ε < δ := lt_of_le_of_lt (min_le_left _ _) (by linarith)
-  have hε_lt_r : ∀ z ∈ T, ε < r z.1 z.2 / 2 := by
-    intro z hz
-    have h1 : ε ≤ r z.1 z.2 / 4 := le_trans (min_le_right _ _) (Finset.inf'_le _ hz)
-    linarith [hr_pos z.1 z.2]
-  let R : Set Point := Set.Icc (x0 + δ) (x1 + ε) ×ˢ Set.Icc (y0 - ε) (y0 + ε)
+    exact half_pos (hrad_pos z)
+  have hr₀_avoid : ∀ z ∈ I₀, ∀ w : Point, dist w z < r₀ → w ∉ Q := by
+    intro z hz w hdist
+    have hmem := hF hz
+    simp only [mem_iUnion, exists_prop] at hmem
+    rcases hmem with ⟨z₀, hz₀F, hz_ball⟩
+    have hr₀_le : r₀ ≤ rad z₀ / 2 := Finset.inf'_le _ hz₀F
+    have hdist_z₀ : dist w z₀.1 < rad z₀ := by
+      have h1 : dist z z₀.1 < rad z₀ / 2 := Metric.mem_ball.mp hz_ball
+      linarith [dist_triangle w z z₀.1]
+    exact hrad_sub z₀ hdist_z₀
+  let ε : ℝ := r₀ / 2
+  have hε : 0 < ε := half_pos hr₀
+  have hε_lt : ε < r₀ := half_lt_self hr₀
+  let R : Set Point := Icc xL (x₁ + ε) ×ˢ Icc (y₀ - ε) (y₀ + ε)
   have hR_closed : IsClosed R := isClosed_Icc.prod isClosed_Icc
-  have hR_disj_F : Disjoint R F := by
-    rw [Set.disjoint_left]
-    intro w hwR hwF
-    let w' : Point := (min w.1 x1, y0)
-    have hw'_L' : w' ∈ L' := by
-      rw [show L' = segment ℝ (x0 + δ, y0) (x1, y0) from rfl,
-          mem_horiz_segment (a := (x0 + δ, y0)) (b := (x1, y0)) rfl hδ_lt_len.le]
-      exact ⟨le_min hwR.1.1 hδ_lt_len.le, min_le_right _ _, rfl⟩
-    have hcov_w' := hT_cov hw'_L'
-    simp only [Set.mem_iUnion] at hcov_w'
-    rcases hcov_w' with ⟨z, hzT, hw'_ball⟩
-    have hdist_ww' : dist w w' ≤ ε := by
-      rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-      refine max_le ?_ ?_
-      · rw [abs_le]
-        have h1 : w.1 ≤ x1 + ε := hwR.1.2
-        have h2 : min w.1 x1 ≤ w.1 := min_le_left _ _
-        have h3 : w.1 - min w.1 x1 ≤ ε := by
-          rcases le_total w.1 x1 with h | h
-          · rw [min_eq_left h]; linarith
-          · rw [min_eq_right h]; linarith
-        exact ⟨by linarith, h3⟩
-      · rw [abs_le]
-        exact ⟨by linarith [hwR.2.1], by linarith [hwR.2.2]⟩
-    have hdist_wz : dist w z.1 < r z.1 z.2 := by
-      calc dist w z.1 ≤ dist w w' + dist w' z.1 := dist_triangle w w' z.1
-        _ < ε + r z.1 z.2 / 2 := add_lt_add_of_le_of_lt hdist_ww' (Metric.mem_ball.mp hw'_ball)
-        _ < r z.1 z.2 / 2 + r z.1 z.2 / 2 := by linarith [hε_lt_r z hzT]
-        _ = r z.1 z.2 := add_halves _
-    exact hr_sub z.1 z.2 hdist_wz hwF
-  have hpR : p ∉ R := fun h => Set.disjoint_left.mp hR_disj_F h (Or.inr (Or.inl rfl))
-  have hqR : q ∉ R := fun h => Set.disjoint_left.mp hR_disj_F h (Or.inr (Or.inr rfl))
-  have hR_disj_K : Disjoint R K := hR_disj_F.mono_right Set.subset_union_left
-  -- Any point on γ outside R is outside K ∪ L
-  have hγ_outside_R : ∀ t : unitInterval, γ t ∉ R → γ t ∈ (K ∪ L)ᶜ := by
-    intro t htR hmem
-    rcases hmem with hK | hL
-    · exact hγ t hK
-    · rw [show L = segment ℝ (x0, y0) (x1, y0) from rfl,
-          mem_horiz_segment (a := (x0, y0)) (b := (x1, y0)) rfl hx.le] at hL
-      by_cases hle : (γ t).1 < x0 + δ
-      · have hdist : dist (γ t) (x0, y0) < δ := by
-          rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, hL.2.2, sub_self, abs_zero]
-          refine max_lt ?_ hδ_pos
-          rw [abs_lt]; constructor <;> linarith
-        linarith [hγ_away t]
-      · apply htR
-        exact ⟨⟨by linarith, by linarith [hL.2.1]⟩, ⟨by linarith [hL.2.2], by linarith [hL.2.2]⟩⟩
-  -- Step 3: Three-sided detour arc C = top ∪ right ∪ bottom of R
-  let Ctop : Set Point := segment ℝ (x0 + δ, y0 + ε) (x1 + ε, y0 + ε)
-  let Cright : Set Point := segment ℝ (x1 + ε, y0 + ε) (x1 + ε, y0 - ε)
-  let Cbot : Set Point := segment ℝ (x0 + δ, y0 - ε) (x1 + ε, y0 - ε)
-  let C : Set Point := (Ctop ∪ Cright) ∪ Cbot
-  have hC_sub_R : C ⊆ R := by
-    intro w hw
-    rcases hw with (h | h) | h
-    · rw [show Ctop = segment ℝ (x0 + δ, y0 + ε) (x1 + ε, y0 + ε) from rfl,
-          mem_horiz_segment (a := (x0 + δ, y0 + ε)) (b := (x1 + ε, y0 + ε)) rfl (by linarith)] at h
-      exact ⟨⟨h.1, h.2.1⟩, ⟨by linarith [h.2.2], by linarith [h.2.2]⟩⟩
-    · rw [show Cright = segment ℝ (x1 + ε, y0 + ε) (x1 + ε, y0 - ε) from rfl,
-          segment_symm, mem_vert_segment (a := (x1 + ε, y0 - ε)) (b := (x1 + ε, y0 + ε)) rfl (by linarith)] at h
-      exact ⟨⟨by linarith [h.1], by linarith [h.1]⟩, ⟨h.2.1, h.2.2⟩⟩
-    · rw [show Cbot = segment ℝ (x0 + δ, y0 - ε) (x1 + ε, y0 - ε) from rfl,
-          mem_horiz_segment (a := (x0 + δ, y0 - ε)) (b := (x1 + ε, y0 - ε)) rfl (by linarith)] at h
-      exact ⟨⟨h.1, h.2.1⟩, ⟨by linarith [h.2.2], by linarith [h.2.2]⟩⟩
-  have hC_sub_compl : C ⊆ (K ∪ L)ᶜ := by
-    intro w hw hmem
-    rcases hmem with hK | hL
-    · exact Set.disjoint_left.mp hR_disj_K (hC_sub_R hw) hK
-    · rw [show L = segment ℝ (x0, y0) (x1, y0) from rfl,
-          mem_horiz_segment (a := (x0, y0)) (b := (x1, y0)) rfl hx.le] at hL
-      rcases hw with (h | h) | h
-      · rw [show Ctop = segment ℝ (x0 + δ, y0 + ε) (x1 + ε, y0 + ε) from rfl,
-            mem_horiz_segment (a := (x0 + δ, y0 + ε)) (b := (x1 + ε, y0 + ε)) rfl (by linarith)] at h; linarith [h.2.2, hL.2.2]
-      · rw [show Cright = segment ℝ (x1 + ε, y0 + ε) (x1 + ε, y0 - ε) from rfl,
-            segment_symm, mem_vert_segment (a := (x1 + ε, y0 - ε)) (b := (x1 + ε, y0 + ε)) rfl (by linarith)] at h; linarith [h.1, hL.2.1]
-      · rw [show Cbot = segment ℝ (x0 + δ, y0 - ε) (x1 + ε, y0 - ε) from rfl,
-            mem_horiz_segment (a := (x0 + δ, y0 - ε)) (b := (x1 + ε, y0 - ε)) rfl (by linarith)] at h; linarith [h.2.2, hL.2.2]
-  have hC_conn : IsPathConnected C := by
-    refine ⟨(x1 + ε, y0 + ε), Or.inl (Or.inl (right_mem_segment ℝ _ _)), ?_⟩
-    intro w hw
-    rcases hw with (h | h) | h
-    · exact ((isPathConnected_segment _ _).joinedIn _ (right_mem_segment ℝ _ _) w h).mono
-        (fun _ hz => Or.inl (Or.inl hz))
-    · exact ((isPathConnected_segment _ _).joinedIn _ (left_mem_segment ℝ _ _) w h).mono
-        (fun _ hz => Or.inl (Or.inr hz))
-    · have j1 : JoinedIn C (x1 + ε, y0 + ε) (x1 + ε, y0 - ε) :=
-        ((isPathConnected_segment _ _).joinedIn _ (left_mem_segment ℝ _ _)
-          _ (right_mem_segment ℝ _ _)).mono (fun _ hz => Or.inl (Or.inr hz))
-      have j2 : JoinedIn C (x1 + ε, y0 - ε) w :=
-        ((isPathConnected_segment _ _).joinedIn _ (right_mem_segment ℝ _ _) w h).mono
-          (fun _ hz => Or.inr hz)
-      exact j1.trans j2
-  -- Any point on γ ∩ R that is not in the open interior box of R must lie on C
-  let Rint : Set Point := Set.Ioo (x0 + δ) (x1 + ε) ×ˢ Set.Ioo (y0 - ε) (y0 + ε)
-  have hRint_open : IsOpen Rint := isOpen_Ioo.prod isOpen_Ioo
-  have hRint_sub_R : Rint ⊆ R := Set.prod_mono Set.Ioo_subset_Icc_self Set.Ioo_subset_Icc_self
-  have hbdry_C : ∀ t : unitInterval, γ t ∈ R → γ t ∉ Rint → γ t ∈ C := by
-    intro t htR htNotInt
-    have hnot_left : (γ t).1 ≠ x0 + δ := by
-      intro heq
-      have hdist : dist (γ t) (x0, y0) ≤ δ := by
-        rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, heq]
-        refine max_le ?_ ?_
-        · rw [abs_le]; constructor <;> linarith
-        · rw [abs_le]; constructor <;> linarith [htR.2.1, htR.2.2]
-      linarith [hγ_away t]
-    have hx_gt : x0 + δ < (γ t).1 := lt_of_le_of_ne htR.1.1 (Ne.symm hnot_left)
-    by_cases hx_eq : (γ t).1 = x1 + ε
-    · exact Or.inl (Or.inr (by
-        rw [show Cright = segment ℝ (x1 + ε, y0 + ε) (x1 + ε, y0 - ε) from rfl,
-            segment_symm, mem_vert_segment (a := (x1 + ε, y0 - ε)) (b := (x1 + ε, y0 + ε)) rfl (by linarith)]
-        exact ⟨hx_eq, htR.2.1, htR.2.2⟩))
-    · have hx_lt : (γ t).1 < x1 + ε := lt_of_le_of_ne htR.1.2 hx_eq
-      by_cases hy_top : (γ t).2 = y0 + ε
-      · exact Or.inl (Or.inl (by
-          rw [show Ctop = segment ℝ (x0 + δ, y0 + ε) (x1 + ε, y0 + ε) from rfl,
-              mem_horiz_segment (a := (x0 + δ, y0 + ε)) (b := (x1 + ε, y0 + ε)) rfl (by linarith)]
-          exact ⟨htR.1.1, htR.1.2, hy_top⟩))
-      · have hy_lt : (γ t).2 < y0 + ε := lt_of_le_of_ne htR.2.2 hy_top
-        by_cases hy_bot : (γ t).2 = y0 - ε
-        · exact Or.inr (by
-            rw [show Cbot = segment ℝ (x0 + δ, y0 - ε) (x1 + ε, y0 - ε) from rfl,
-                mem_horiz_segment (a := (x0 + δ, y0 - ε)) (b := (x1 + ε, y0 - ε)) rfl (by linarith)]
-            exact ⟨htR.1.1, htR.1.2, hy_bot⟩)
-        · have hy_gt : y0 - ε < (γ t).2 := lt_of_le_of_ne htR.2.1 (Ne.symm hy_bot)
-          exact absurd ⟨⟨hx_gt, hx_lt⟩, ⟨hy_gt, hy_lt⟩⟩ htNotInt
-  -- Step 4: Either γ avoids R completely, or detour between first and last hit of R
+  have hR_sub_Qc : ∀ w ∈ R, w ∉ Q := by
+    rintro w ⟨⟨hwxL, hwx1⟩, ⟨hwy1, hwy2⟩⟩
+    by_cases hle : w.1 ≤ x₁
+    · refine hr₀_avoid (w.1, y₀) ⟨⟨by linarith, hle⟩, rfl⟩ w ?_
+      rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, max_lt_iff]
+      refine ⟨by simpa using hr₀, ?_⟩
+      rw [abs_lt]
+      constructor <;> linarith [hε_lt]
+    · have hgt : x₁ < w.1 := not_le.mp hle
+      refine hr₀_avoid (x₁, y₀) hx1_I₀ w ?_
+      rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, max_lt_iff]
+      refine ⟨?_, ?_⟩
+      · rw [abs_lt]
+        constructor <;> linarith [hε_lt]
+      · rw [abs_lt]
+        constructor <;> linarith [hε_lt]
+  have hR_disj_P : ∀ w ∈ R, w ∉ P := fun w hw hwP => hR_sub_Qc w hw (Or.inl hwP)
+  have hbase_not_R : base ∉ R := fun hb => hR_sub_Qc base hb (Or.inr (Or.inl rfl))
+  have hq_not_R : q ∉ R := fun hqR => hR_sub_Qc q hqR (Or.inr (Or.inr rfl))
+  have hseg_to_R : ∀ t : unitInterval, γ t ∈ segment ℝ (x₀, y₀) (x₁, y₀) → γ t ∈ R := by
+    intro t ht
+    have hx't : x' < (γ t).1 := hγ_past_x' t ht
+    rw [hseg_eq] at ht
+    refine ⟨⟨by linarith, by linarith [ht.1.2]⟩, ?_⟩
+    rw [ht.2]
+    exact ⟨by linarith, by linarith⟩
+  let hub : Point := (x₁ + ε, y₀)
+  have hhub_mem : hub ∈ Kᶜ := by
+    rintro (hP | hseg)
+    · exact hR_disj_P hub ⟨⟨by linarith, le_rfl⟩, ⟨by linarith, by linarith⟩⟩ hP
+    · rw [hseg_eq] at hseg
+      dsimp [hub] at hseg
+      linarith [hseg.1.2]
+  have hseg_in_Kc_of_R :
+      ∀ a b : Point, segment ℝ a b ⊆ R →
+        (∀ z ∈ segment ℝ a b, z ∉ segment ℝ (x₀, y₀) (x₁, y₀)) →
+        JoinedIn Kᶜ a b := by
+    intro a b haR hanot
+    refine joinedIn_of_segment_subset ?_
+    rintro z hz (hzP | hzseg)
+    · exact hR_disj_P z (haR hz) hzP
+    · exact hanot z hz hzseg
+  have hright_edge : ∀ v : ℝ, v ∈ Icc (y₀ - ε) (y₀ + ε) →
+      JoinedIn Kᶜ (x₁ + ε, v) hub := by
+    intro v hv
+    refine hseg_in_Kc_of_R _ _ ?_ ?_
+    · intro z hz
+      obtain ⟨t, ht, hp⟩ := mem_segment_point.mp hz
+      rw [hp]
+      refine ⟨⟨by simp; linarith, by simp; linarith⟩, ⟨?_, ?_⟩⟩ <;> dsimp
+      · nlinarith [ht.1, ht.2, hv.1]
+      · nlinarith [ht.1, ht.2, hv.2]
+    · intro z hz hseg
+      rw [hseg_eq] at hseg
+      obtain ⟨t, _, hp⟩ := mem_segment_point.mp hz
+      have hfst := congrArg Prod.fst hp
+      dsimp at hfst
+      have hzx : z.1 = x₁ + ε := by linarith
+      linarith [hseg.1.2]
+  have htop_edge : ∀ u : ℝ, u ∈ Icc xL (x₁ + ε) →
+      JoinedIn Kᶜ (u, y₀ + ε) hub := by
+    intro u hu
+    have h1 : JoinedIn Kᶜ (u, y₀ + ε) (x₁ + ε, y₀ + ε) := by
+      refine hseg_in_Kc_of_R _ _ ?_ ?_
+      · intro z hz
+        obtain ⟨t, ht, hp⟩ := mem_segment_point.mp hz
+        rw [hp]
+        refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> dsimp
+        · nlinarith [ht.1, ht.2, hu.1]
+        · nlinarith [ht.1, ht.2, hu.2]
+        · have : (1 - t) * (y₀ + ε) + t * (y₀ + ε) = y₀ + ε := by ring
+          linarith
+        · have : (1 - t) * (y₀ + ε) + t * (y₀ + ε) = y₀ + ε := by ring
+          linarith
+      · intro z hz hseg
+        rw [hseg_eq] at hseg
+        obtain ⟨t, _, hp⟩ := mem_segment_point.mp hz
+        have hsnd := congrArg Prod.snd hp
+        dsimp at hsnd
+        rw [hseg.2] at hsnd
+        linarith
+    exact h1.trans (hright_edge (y₀ + ε) ⟨by linarith, le_rfl⟩)
+  have hbot_edge : ∀ u : ℝ, u ∈ Icc xL (x₁ + ε) →
+      JoinedIn Kᶜ (u, y₀ - ε) hub := by
+    intro u hu
+    have h1 : JoinedIn Kᶜ (u, y₀ - ε) (x₁ + ε, y₀ - ε) := by
+      refine hseg_in_Kc_of_R _ _ ?_ ?_
+      · intro z hz
+        obtain ⟨t, ht, hp⟩ := mem_segment_point.mp hz
+        rw [hp]
+        refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> dsimp
+        · nlinarith [ht.1, ht.2, hu.1]
+        · nlinarith [ht.1, ht.2, hu.2]
+        · have : (1 - t) * (y₀ - ε) + t * (y₀ - ε) = y₀ - ε := by ring
+          linarith
+        · have : (1 - t) * (y₀ - ε) + t * (y₀ - ε) = y₀ - ε := by ring
+          linarith
+      · intro z hz hseg
+        rw [hseg_eq] at hseg
+        obtain ⟨t, _, hp⟩ := mem_segment_point.mp hz
+        have hsnd := congrArg Prod.snd hp
+        dsimp at hsnd
+        rw [hseg.2] at hsnd
+        linarith
+    exact h1.trans (hright_edge (y₀ - ε) ⟨le_rfl, by linarith⟩)
+  let O : Set Point := Ioo xL (x₁ + ε) ×ˢ Ioo (y₀ - ε) (y₀ + ε)
+  have hO_open : IsOpen O := isOpen_Ioo.prod isOpen_Ioo
+  have hBoundary_arc : ∀ w ∈ R, w ∉ O → w ≠ (xL, y₀) → JoinedIn Kᶜ w hub := by
+    rintro ⟨u, v⟩ ⟨⟨hux1, hux2⟩, ⟨hvy1, hvy2⟩⟩ hwO hwne
+    have hsplit : u = xL ∨ u = x₁ + ε ∨ v = y₀ - ε ∨ v = y₀ + ε := by
+      by_contra hnot
+      push Not at hnot
+      rcases hnot with ⟨h1, h2, h3, h4⟩
+      exact hwO ⟨⟨lt_of_le_of_ne hux1 h1.symm, lt_of_le_of_ne hux2 h2⟩,
+        ⟨lt_of_le_of_ne hvy1 h3.symm, lt_of_le_of_ne hvy2 h4⟩⟩
+    rcases hsplit with rfl | rfl | rfl | rfl
+    · have hvne : v ≠ y₀ := fun hvy => hwne (Prod.ext rfl hvy)
+      rcases lt_or_gt_of_ne hvne with hvlt | hvgt
+      · have h1 : JoinedIn Kᶜ (xL, v) (xL, y₀ - ε) := by
+          refine hseg_in_Kc_of_R _ _ ?_ ?_
+          · intro z hz
+            obtain ⟨t, ht, hp⟩ := mem_segment_point.mp hz
+            rw [hp]
+            refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> dsimp
+            · have : (1 - t) * xL + t * xL = xL := by ring
+              linarith
+            · have : (1 - t) * xL + t * xL = xL := by ring
+              linarith
+            · nlinarith [ht.1, ht.2, hvy1]
+            · nlinarith [ht.1, ht.2, hvy2]
+          · intro z hz hseg
+            rw [hseg_eq] at hseg
+            obtain ⟨t, ht, hp⟩ := mem_segment_point.mp hz
+            have hsnd := congrArg Prod.snd hp
+            dsimp at hsnd
+            rw [hseg.2] at hsnd
+            nlinarith [ht.1, ht.2]
+        exact h1.trans (hbot_edge xL ⟨le_rfl, by linarith⟩)
+      · have h1 : JoinedIn Kᶜ (xL, v) (xL, y₀ + ε) := by
+          refine hseg_in_Kc_of_R _ _ ?_ ?_
+          · intro z hz
+            obtain ⟨t, ht, hp⟩ := mem_segment_point.mp hz
+            rw [hp]
+            refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> dsimp
+            · have : (1 - t) * xL + t * xL = xL := by ring
+              linarith
+            · have : (1 - t) * xL + t * xL = xL := by ring
+              linarith
+            · nlinarith [ht.1, ht.2, hvy1]
+            · nlinarith [ht.1, ht.2, hvy2]
+          · intro z hz hseg
+            rw [hseg_eq] at hseg
+            obtain ⟨t, ht, hp⟩ := mem_segment_point.mp hz
+            have hsnd := congrArg Prod.snd hp
+            dsimp at hsnd
+            rw [hseg.2] at hsnd
+            nlinarith [ht.1, ht.2]
+        exact h1.trans (htop_edge xL ⟨le_rfl, by linarith⟩)
+    · exact hright_edge v ⟨hvy1, hvy2⟩
+    · exact hbot_edge u ⟨hux1, hux2⟩
+    · exact htop_edge u ⟨hux1, hux2⟩
+  have hBoundary_not_seg : ∀ w ∈ R, w ∉ O → w ≠ (xL, y₀) →
+      w ∉ segment ℝ (x₀, y₀) (x₁, y₀) := by
+    rintro ⟨u, v⟩ ⟨⟨hux1, hux2⟩, ⟨hvy1, hvy2⟩⟩ hwO hwne hseg
+    rw [hseg_eq] at hseg
+    rcases hseg with ⟨⟨_, hux⟩, rfl⟩
+    dsimp at *
+    have hsplit : u = xL ∨ u = x₁ + ε := by
+      by_contra hnot
+      push Not at hnot
+      exact hwO ⟨⟨lt_of_le_of_ne hux1 hnot.1.symm, lt_of_le_of_ne hux2 hnot.2⟩,
+        ⟨by linarith, by linarith⟩⟩
+    rcases hsplit with h_u | h_u
+    · exact hwne (Prod.ext h_u rfl)
+    · linarith
   by_cases hhit : ∃ t : unitInterval, γ t ∈ R
-  · let A : Set unitInterval := {t | γ t ∈ R}
-    have hA_closed : IsClosed A := hR_closed.preimage γ.continuous
-    have hA_comp : IsCompact A := hA_closed.isCompact
-    obtain ⟨t1, ht1_A, ht1_min⟩ := hA_comp.exists_isMinOn hhit continuous_id.continuousOn
-    obtain ⟨t2, ht2_A, ht2_max⟩ := hA_comp.exists_isMaxOn hhit continuous_id.continuousOn
-    have ht1_pos : (0 : ℝ) < t1.1 := by
-      refine lt_of_le_of_ne t1.2.1 ?_
-      intro h0
-      have : t1 = 0 := Subtype.ext h0.symm
-      have ht1_R : γ t1 ∈ R := ht1_A
-      rw [this, γ.source] at ht1_R
-      exact hpR ht1_R
-    have ht2_lt_one : t2.1 < (1 : ℝ) := by
-      refine lt_of_le_of_ne t2.2.2 ?_
-      intro h1
-      have : t2 = 1 := Subtype.ext h1
-      have ht2_R : γ t2 ∈ R := ht2_A
-      rw [this, γ.target] at ht2_R
-      exact hqR ht2_R
-    have ht1_C : γ t1 ∈ C := by
-      refine hbdry_C t1 ht1_A fun ht1_int => ?_
-      have hopen : IsOpen (γ ⁻¹' Rint) := hRint_open.preimage γ.continuous
-      obtain ⟨r1, hr1_pos, hr1_sub⟩ := Metric.isOpen_iff.mp hopen t1 ht1_int
-      let s1_val : ℝ := t1.1 - min (r1 / 2) (t1.1 / 2)
-      have hs1_mem : s1_val ∈ Set.Icc (0 : ℝ) 1 := by
-        constructor
-        · have : min (r1 / 2) (t1.1 / 2) ≤ t1.1 / 2 := min_le_right _ _
-          linarith
-        · have : 0 < min (r1 / 2) (t1.1 / 2) := lt_min (by linarith) (by linarith)
-          linarith [t1.2.2]
-      let s1 : unitInterval := ⟨s1_val, hs1_mem⟩
-      have hs1_ball : s1 ∈ Metric.ball t1 r1 := by
-        rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq]
-        have h1 : 0 < min (r1 / 2) (t1.1 / 2) := lt_min (by linarith) (by linarith)
-        have h2 : min (r1 / 2) (t1.1 / 2) ≤ r1 / 2 := min_le_left _ _
-        rw [abs_lt]; constructor <;> linarith
-      have hs1_A : s1 ∈ A := hRint_sub_R (hr1_sub hs1_ball)
-      have hle : t1 ≤ s1 := ht1_min hs1_A
-      have hle' : t1.1 ≤ s1_val := hle
-      have : 0 < min (r1 / 2) (t1.1 / 2) := lt_min (by linarith) (by linarith)
+  · let clamp : ℝ → unitInterval := fun t =>
+      ⟨max 0 (min 1 t), ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩⟩
+    have hclamp_cont : Continuous clamp :=
+      (continuous_const.max (continuous_const.min continuous_id)).subtype_mk _
+    have hclamp_mem : ∀ t : ℝ, t ∈ Icc (0 : ℝ) 1 → (clamp t : ℝ) = t := by
+      intro t ⟨ht0, ht1⟩
+      dsimp [clamp]
+      rw [min_eq_right ht1, max_eq_right ht0]
+    let γR : ℝ → Point := fun t => γ (clamp t)
+    have hγR_cont : Continuous γR := γ.continuous.comp hclamp_cont
+    let T : Set ℝ := Icc 0 1 ∩ γR ⁻¹' R
+    have hT_closed : IsClosed T := isClosed_Icc.inter (hR_closed.preimage hγR_cont)
+    have hT_ne : T.Nonempty := by
+      obtain ⟨t, ht⟩ := hhit
+      refine ⟨(t : ℝ), t.2, ?_⟩
+      change γ (clamp (t : ℝ)) ∈ R
+      have hcl : clamp (t : ℝ) = t := Subtype.ext (hclamp_mem t.1 t.2)
+      rwa [hcl]
+    have h0_not_T : (0 : ℝ) ∉ T := by
+      rintro ⟨_, h0⟩
+      have hcl0 : clamp 0 = 0 := Subtype.ext (hclamp_mem 0 ⟨le_rfl, zero_le_one⟩)
+      change γ (clamp 0) ∈ R at h0
+      rw [hcl0, γ.source] at h0
+      exact hbase_not_R h0
+    have h1_not_T : (1 : ℝ) ∉ T := by
+      rintro ⟨_, h1⟩
+      have hcl1 : clamp 1 = 1 := Subtype.ext (hclamp_mem 1 ⟨zero_le_one, le_rfl⟩)
+      change γ (clamp 1) ∈ R at h1
+      rw [hcl1, γ.target] at h1
+      exact hq_not_R h1
+    let t₁ : ℝ := sInf T
+    let t₂ : ℝ := sSup T
+    have ht₁_mem : t₁ ∈ T := hT_closed.csInf_mem hT_ne ⟨0, fun _ ht => ht.1.1⟩
+    have ht₂_mem : t₂ ∈ T := hT_closed.csSup_mem hT_ne ⟨1, fun _ ht => ht.1.2⟩
+    have ht₁_pos : 0 < t₁ := lt_of_le_of_ne ht₁_mem.1.1 fun h => h0_not_T (h ▸ ht₁_mem)
+    have ht₂_lt1 : t₂ < 1 := lt_of_le_of_ne ht₂_mem.1.2 fun h => h1_not_T (h.symm ▸ ht₂_mem)
+    have ht₁_not_O : γR t₁ ∉ O := by
+      intro ht₁O
+      have hnhds : γR ⁻¹' O ∈ nhds t₁ := (hO_open.preimage hγR_cont).mem_nhds ht₁O
+      obtain ⟨η, hη, hball⟩ := Metric.mem_nhds_iff.mp hnhds
+      let s : ℝ := max 0 (t₁ - min η t₁ / 2)
+      have hs0 : 0 ≤ s := le_max_left _ _
+      have hs_lt : s < t₁ := by
+        dsimp [s]
+        refine max_lt ht₁_pos ?_
+        linarith [lt_min hη ht₁_pos]
+      have hs1 : s ≤ 1 := le_trans hs_lt.le ht₁_mem.1.2
+      have hdist : s ∈ Metric.ball t₁ η := by
+        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+        have hmin1 : min η t₁ ≤ η := min_le_left _ _
+        have hmin2 : min η t₁ ≤ t₁ := min_le_right _ _
+        have hs_ge : t₁ - min η t₁ / 2 ≤ s := le_max_right _ _
+        constructor <;> linarith
+      have hsT : s ∈ T :=
+        ⟨⟨hs0, hs1⟩, ⟨⟨(hball hdist).1.1.le, (hball hdist).1.2.le⟩,
+          ⟨(hball hdist).2.1.le, (hball hdist).2.2.le⟩⟩⟩
+      exact absurd (csInf_le ⟨0, fun _ ht => ht.1.1⟩ hsT) (not_le_of_gt hs_lt)
+    have ht₂_not_O : γR t₂ ∉ O := by
+      intro ht₂O
+      have hnhds : γR ⁻¹' O ∈ nhds t₂ := (hO_open.preimage hγR_cont).mem_nhds ht₂O
+      obtain ⟨η, hη, hball⟩ := Metric.mem_nhds_iff.mp hnhds
+      let s : ℝ := min 1 (t₂ + min η (1 - t₂) / 2)
+      have hs1 : s ≤ 1 := min_le_left _ _
+      have hs_gt : t₂ < s := by
+        dsimp [s]
+        refine lt_min ht₂_lt1 ?_
+        linarith [lt_min hη (sub_pos.mpr ht₂_lt1)]
+      have hs0 : 0 ≤ s := le_trans ht₂_mem.1.1 hs_gt.le
+      have hdist : s ∈ Metric.ball t₂ η := by
+        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+        have hmin1 : min η (1 - t₂) ≤ η := min_le_left _ _
+        have hs_le : s ≤ t₂ + min η (1 - t₂) / 2 := min_le_right _ _
+        constructor <;> linarith
+      have hsT : s ∈ T :=
+        ⟨⟨hs0, hs1⟩, ⟨⟨(hball hdist).1.1.le, (hball hdist).1.2.le⟩,
+          ⟨(hball hdist).2.1.le, (hball hdist).2.2.le⟩⟩⟩
+      exact absurd (le_csSup ⟨1, fun _ ht => ht.1.2⟩ hsT) (not_le_of_gt hs_gt)
+    have hxL_not_range : (xL, y₀) ∉ Set.range γ := by
+      intro hmem
+      apply hball_δ _ hmem
+      rw [mem_ball_point]
+      refine ⟨?_, by simpa using hδ⟩
+      rw [abs_of_pos (by linarith)]
       linarith
-    have ht2_C : γ t2 ∈ C := by
-      refine hbdry_C t2 ht2_A fun ht2_int => ?_
-      have hopen : IsOpen (γ ⁻¹' Rint) := hRint_open.preimage γ.continuous
-      obtain ⟨r2, hr2_pos, hr2_sub⟩ := Metric.isOpen_iff.mp hopen t2 ht2_int
-      let s2_val : ℝ := t2.1 + min (r2 / 2) ((1 - t2.1) / 2)
-      have hs2_mem : s2_val ∈ Set.Icc (0 : ℝ) 1 := by
-        constructor
-        · have : 0 < min (r2 / 2) ((1 - t2.1) / 2) := lt_min (by linarith) (by linarith)
-          linarith [t2.2.1]
-        · have : min (r2 / 2) ((1 - t2.1) / 2) ≤ (1 - t2.1) / 2 := min_le_right _ _
-          linarith
-      let s2 : unitInterval := ⟨s2_val, hs2_mem⟩
-      have hs2_ball : s2 ∈ Metric.ball t2 r2 := by
-        rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq]
-        have h1 : 0 < min (r2 / 2) ((1 - t2.1) / 2) := lt_min (by linarith) (by linarith)
-        have h2 : min (r2 / 2) ((1 - t2.1) / 2) ≤ r2 / 2 := min_le_left _ _
-        rw [abs_lt]; constructor <;> linarith
-      have hs2_A : s2 ∈ A := hRint_sub_R (hr2_sub hs2_ball)
-      have hle : s2 ≤ t2 := ht2_max hs2_A
-      have hle' : s2_val ≤ t2.1 := hle
-      have : 0 < min (r2 / 2) ((1 - t2.1) / 2) := lt_min (by linarith) (by linarith)
-      linarith
-    -- Build prefix path p -> γ t1 in (K ∪ L)ᶜ
-    have hjoin1 : JoinedIn (K ∪ L)ᶜ p (γ t1) := by
-      let φ1 : unitInterval → unitInterval := fun s =>
-        ⟨s.1 * t1.1, ⟨mul_nonneg s.2.1 t1.2.1, mul_le_one₀ s.2.2 t1.2.1 t1.2.2⟩⟩
-      have hφ1_cont : Continuous φ1 :=
-        (continuous_subtype_val.mul continuous_const).subtype_mk _
-      refine ⟨{ toFun := fun s => γ (φ1 s)
-                continuous_toFun := γ.continuous.comp hφ1_cont
-                source' := by
-                  have : φ1 0 = 0 := Subtype.ext (by simp [φ1])
-                  rw [this, γ.source]
-                target' := by
-                  have : φ1 1 = t1 := Subtype.ext (by simp [φ1])
-                  rw [this] }, ?_⟩
-      intro s
-      by_cases hs1 : s.1 = 1
-      · change γ (φ1 s) ∈ (K ∪ L)ᶜ
-        have : φ1 s = t1 := Subtype.ext (by simp [φ1, hs1])
-        rw [this]
-        exact hC_sub_compl ht1_C
-      · have hs_lt : s.1 < 1 := lt_of_le_of_ne s.2.2 hs1
-        have hφ_lt : (φ1 s).1 < t1.1 := by
-          dsimp [φ1]; nlinarith
-        refine hγ_outside_R (φ1 s) fun hmem => ?_
-        have hle : t1.1 ≤ (φ1 s).1 := ht1_min hmem
-        linarith
-    -- Build middle path γ t1 -> γ t2 inside C ⊆ (K ∪ L)ᶜ
-    have hjoin2 : JoinedIn (K ∪ L)ᶜ (γ t1) (γ t2) :=
-      (hC_conn.joinedIn (γ t1) ht1_C (γ t2) ht2_C).mono hC_sub_compl
-    -- Build suffix path γ t2 -> q in (K ∪ L)ᶜ
-    have hjoin3 : JoinedIn (K ∪ L)ᶜ (γ t2) q := by
-      let φ2 : unitInterval → unitInterval := fun s =>
-        ⟨t2.1 + s.1 * (1 - t2.1), by
-          constructor
-          · nlinarith [t2.2.1, s.2.1, t2.2.2]
-          · nlinarith [t2.2.1, s.2.2, t2.2.2]⟩
-      have hφ2_cont : Continuous φ2 :=
-        (continuous_const.add (continuous_subtype_val.mul continuous_const)).subtype_mk _
-      refine ⟨{ toFun := fun s => γ (φ2 s)
-                continuous_toFun := γ.continuous.comp hφ2_cont
-                source' := by
-                  have : φ2 0 = t2 := Subtype.ext (by simp [φ2])
-                  rw [this]
-                target' := by
-                  have : φ2 1 = 1 := Subtype.ext (by simp [φ2])
-                  rw [this, γ.target] }, ?_⟩
-      intro s
-      by_cases hs0 : s.1 = 0
-      · change γ (φ2 s) ∈ (K ∪ L)ᶜ
-        have : φ2 s = t2 := Subtype.ext (by simp [φ2, hs0])
-        rw [this]
-        exact hC_sub_compl ht2_C
-      · have hs_pos : 0 < s.1 := lt_of_le_of_ne s.2.1 (Ne.symm hs0)
-        have hφ_gt : t2.1 < (φ2 s).1 := by
-          dsimp [φ2]; nlinarith
-        refine hγ_outside_R (φ2 s) fun hmem => ?_
-        have hle : (φ2 s).1 ≤ t2.1 := ht2_max hmem
-        linarith
-    exact (hjoin1.trans hjoin2).trans hjoin3
-  · push Not at hhit
-    exact ⟨γ, fun t => hγ_outside_R t (hhit t)⟩
+    have ht₁_ne_xL : γR t₁ ≠ (xL, y₀) := fun h => hxL_not_range ⟨clamp t₁, h⟩
+    have ht₂_ne_xL : γR t₂ ≠ (xL, y₀) := fun h => hxL_not_range ⟨clamp t₂, h⟩
+    have hjoin_base_t₁ : JoinedIn Kᶜ base (γR t₁) := by
+      refine ⟨⟨⟨fun s => γR ((s : ℝ) * t₁),
+        hγR_cont.comp (continuous_subtype_val.mul continuous_const)⟩, ?_, ?_⟩, ?_⟩
+      · have hcl0 : clamp 0 = 0 := Subtype.ext (hclamp_mem 0 ⟨le_rfl, zero_le_one⟩)
+        dsimp [γR]
+        simp [hcl0, γ.source]
+      · simp [γR]
+      · rintro s (hP | hseg)
+        · exact hγ _ hP
+        · by_cases hs1 : (s : ℝ) = 1
+          · change γR ((s : ℝ) * t₁) ∈ segment ℝ (x₀, y₀) (x₁, y₀) at hseg
+            rw [hs1, one_mul] at hseg
+            exact hBoundary_not_seg (γR t₁) ht₁_mem.2 ht₁_not_O ht₁_ne_xL hseg
+          · have hslt1 : (s : ℝ) < 1 := lt_of_le_of_ne s.2.2 hs1
+            have hst1_0 : 0 ≤ (s : ℝ) * t₁ := mul_nonneg s.2.1 ht₁_mem.1.1
+            have hst1_lt : (s : ℝ) * t₁ < t₁ := mul_lt_of_lt_one_left ht₁_pos hslt1
+            have hst1_1 : (s : ℝ) * t₁ ≤ 1 := le_trans hst1_lt.le ht₁_mem.1.2
+            have hcl_eq : clamp ((s : ℝ) * t₁) =
+                ⟨(s : ℝ) * t₁, ⟨hst1_0, hst1_1⟩⟩ :=
+              Subtype.ext (hclamp_mem ((s : ℝ) * t₁) ⟨hst1_0, hst1_1⟩)
+            have hseg' : γ ⟨(s : ℝ) * t₁, ⟨hst1_0, hst1_1⟩⟩ ∈ segment ℝ (x₀, y₀) (x₁, y₀) := by
+              dsimp [γR] at hseg
+              rwa [hcl_eq] at hseg
+            have hR : γR ((s : ℝ) * t₁) ∈ R := by
+              dsimp [γR]
+              rw [hcl_eq]
+              exact hseg_to_R ⟨(s : ℝ) * t₁, ⟨hst1_0, hst1_1⟩⟩ hseg'
+            have hinT : (s : ℝ) * t₁ ∈ T := ⟨⟨hst1_0, hst1_1⟩, hR⟩
+            exact absurd (csInf_le ⟨0, fun _ ht => ht.1.1⟩ hinT) (not_le_of_gt hst1_lt)
+    have hjoin_t₂_q : JoinedIn Kᶜ (γR t₂) q := by
+      refine ⟨⟨⟨fun s => γR ((1 - (s : ℝ)) * t₂ + (s : ℝ)),
+        hγR_cont.comp (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
+          continuous_subtype_val)⟩, ?_, ?_⟩, ?_⟩
+      · simp [γR]
+      · have hcl1 : clamp 1 = 1 := Subtype.ext (hclamp_mem 1 ⟨zero_le_one, le_rfl⟩)
+        dsimp [γR]
+        simp [hcl1, γ.target]
+      · rintro s (hP | hseg)
+        · exact hγ _ hP
+        · by_cases hs0 : (s : ℝ) = 0
+          · change γR ((1 - (s : ℝ)) * t₂ + (s : ℝ)) ∈ segment ℝ (x₀, y₀) (x₁, y₀) at hseg
+            rw [hs0, sub_zero, one_mul, add_zero] at hseg
+            exact hBoundary_not_seg (γR t₂) ht₂_mem.2 ht₂_not_O ht₂_ne_xL hseg
+          · have hsgt0 : 0 < (s : ℝ) := lt_of_le_of_ne s.2.1 (Ne.symm hs0)
+            let u : ℝ := (1 - (s : ℝ)) * t₂ + (s : ℝ)
+            have hu_gt : t₂ < u := by
+              dsimp [u]
+              nlinarith [ht₂_lt1]
+            have hu_0 : 0 ≤ u := le_trans ht₂_mem.1.1 hu_gt.le
+            have hu_1 : u ≤ 1 := by
+              dsimp [u]
+              nlinarith [s.2.1, s.2.2, ht₂_mem.1.2]
+            have hcl_eq : clamp u = ⟨u, ⟨hu_0, hu_1⟩⟩ :=
+              Subtype.ext (hclamp_mem u ⟨hu_0, hu_1⟩)
+            have hseg' : γ ⟨u, ⟨hu_0, hu_1⟩⟩ ∈ segment ℝ (x₀, y₀) (x₁, y₀) := by
+              change γ (clamp u) ∈ segment ℝ (x₀, y₀) (x₁, y₀) at hseg
+              rwa [hcl_eq] at hseg
+            have hR : γR u ∈ R := by
+              dsimp [γR]
+              rw [hcl_eq]
+              exact hseg_to_R ⟨u, ⟨hu_0, hu_1⟩⟩ hseg'
+            have hinT : u ∈ T := ⟨⟨hu_0, hu_1⟩, hR⟩
+            exact absurd (le_csSup ⟨1, fun _ ht => ht.1.2⟩ hinT) (not_le_of_gt hu_gt)
+    have hjoin_mid1 : JoinedIn Kᶜ (γR t₁) hub :=
+      hBoundary_arc (γR t₁) ht₁_mem.2 ht₁_not_O ht₁_ne_xL
+    have hjoin_mid2 : JoinedIn Kᶜ hub (γR t₂) :=
+      (hBoundary_arc (γR t₂) ht₂_mem.2 ht₂_not_O ht₂_ne_xL).symm
+    exact ((hjoin_base_t₁.trans hjoin_mid1).trans hjoin_mid2).trans hjoin_t₂_q
+  · refine ⟨γ, ?_⟩
+    rintro t (hP | hseg)
+    · exact hγ t hP
+    · exact hhit ⟨t, hseg_to_R t hseg⟩
 
-/-- Helper to transport `isPathConnected_compl_union_horiz` along an affine homeomorphism. -/
-lemma isPathConnected_compl_union_of_equiv (e : Point ≃ₜ Point)
-    (he_lin : ∀ (t : ℝ) (a b : Point), e (a + t • (b - a)) = e a + t • (e b - e a))
-    {K : Set Point} {u v : Point}
-    (hK_comp : IsCompact K) (hK_conn : IsPathConnected Kᶜ)
-    (hinter : K ∩ segment ℝ u v = {u})
-    (h_horiz : (e u).2 = (e v).2 ∧ (e u).1 < (e v).1) :
-    IsPathConnected (K ∪ segment ℝ u v)ᶜ := by
-  have he_seg : e '' segment ℝ u v = segment ℝ (e u) (e v) := by
-    ext q
-    constructor
-    · rintro ⟨w, hw, rfl⟩
-      rw [segment_eq_image'] at hw ⊢
-      rcases hw with ⟨t, ht, rfl⟩
-      exact ⟨t, ht, (he_lin t u v).symm⟩
-    · intro hq
-      rw [segment_eq_image'] at hq
-      rcases hq with ⟨t, ht, rfl⟩
-      refine ⟨u + t • (v - u), ?_, he_lin t u v⟩
-      rw [segment_eq_image']
-      exact ⟨t, ht, rfl⟩
-  have hK'_comp : IsCompact (e '' K) := hK_comp.image e.continuous
-  have hK'_compl : (e '' K)ᶜ = e '' Kᶜ := by
-    ext q
-    constructor
-    · intro hq
-      refine ⟨e.symm q, fun h => hq ⟨e.symm q, h, e.apply_symm_apply q⟩, e.apply_symm_apply q⟩
-    · rintro ⟨w, hw, rfl⟩ ⟨w', hw', heq⟩
-      exact hw (e.injective heq ▸ hw')
-  have hK'_conn : IsPathConnected (e '' K)ᶜ := by
-    rw [hK'_compl]
-    exact hK_conn.image e.continuous
-  have hinter' : (e '' K) ∩ segment ℝ (e u) (e v) = {(e u)} := by
-    rw [← he_seg, ← Set.image_inter e.injective, hinter, Set.image_singleton]
-  have hev_eq : (e v) = ((e v).1, (e u).2) := Prod.ext rfl h_horiz.1.symm
-  have heu_eq : (e u) = ((e u).1, (e u).2) := Prod.ext rfl rfl
-  have hres : IsPathConnected ((e '' K) ∪ segment ℝ (e u) (e v))ᶜ := by
-    rw [heu_eq, hev_eq]
-    exact isPathConnected_compl_union_horiz hK'_comp hK'_conn h_horiz.2 (by rwa [← heu_eq, ← hev_eq])
-  have hback : (K ∪ segment ℝ u v)ᶜ = e.symm '' ((e '' K) ∪ segment ℝ (e u) (e v))ᶜ := by
-    ext w
-    constructor
-    · intro hw
-      refine ⟨e w, ?_, e.symm_apply_apply w⟩
-      rintro (⟨a, ha, heq⟩ | hseg)
-      · exact hw (Or.inl (e.injective heq ▸ ha))
-      · rw [← he_seg] at hseg
-        rcases hseg with ⟨a, ha, heq⟩
-        exact hw (Or.inr (e.injective heq ▸ ha))
-    · rintro ⟨z, hz, rfl⟩ hmem
-      apply hz
-      rcases hmem with hK | hL
-      · exact Or.inl ⟨e.symm z, hK, e.apply_symm_apply z⟩
-      · rw [← he_seg]
-        exact Or.inr ⟨e.symm z, hL, e.apply_symm_apply z⟩
-  rw [hback]
-  exact hres.image e.symm.continuous
+private lemma homeomorph_image_compl (e : Point ≃ₜ Point) (s : Set Point) :
+    (e '' s)ᶜ = e '' sᶜ := by
+  ext x
+  constructor
+  · intro hx
+    exact ⟨e.symm x, fun h => hx ⟨e.symm x, h, e.apply_symm_apply x⟩, e.apply_symm_apply x⟩
+  · rintro ⟨y, hy, rfl⟩ ⟨z, hz, hez⟩
+    exact hy (e.injective hez.symm ▸ hz)
 
-lemma isPathConnected_compl_union_axis {K : Set Point} {u v : Point}
-    (hK_comp : IsCompact K) (hK_conn : IsPathConnected Kᶜ)
-    (hinter : K ∩ segment ℝ u v = {u})
-    (haxis : (u.2 = v.2 ∧ u.1 ≠ v.1) ∨ (u.1 = v.1 ∧ u.2 ≠ v.2)) :
-    IsPathConnected (K ∪ segment ℝ u v)ᶜ := by
-  rcases haxis with ⟨hy, hx⟩ | ⟨hx, hy⟩
-  · rcases lt_or_gt_of_ne hx with hlt | hgt
-    · exact isPathConnected_compl_union_of_equiv (Homeomorph.refl Point)
-        (fun _ _ _ => rfl) hK_comp hK_conn hinter ⟨hy, hlt⟩
-    · let e : Point ≃ₜ Point := (Homeomorph.neg ℝ).prodCongr (Homeomorph.refl ℝ)
-      exact isPathConnected_compl_union_of_equiv e
-        (fun t a b => by ext <;> (simp [e, Prod.smul_fst, Prod.smul_snd, Prod.fst_sub, Prod.snd_sub]; try ring))
-        hK_comp hK_conn hinter ⟨by simp [e, hy], by simp [e]; linarith⟩
-  · rcases lt_or_gt_of_ne hy with hlt | hgt
-    · let e : Point ≃ₜ Point := Homeomorph.prodComm ℝ ℝ
-      exact isPathConnected_compl_union_of_equiv e
-        (fun t a b => by ext <;> simp [e, Prod.smul_fst, Prod.smul_snd, Prod.fst_sub, Prod.snd_sub])
-        hK_comp hK_conn hinter ⟨by simp [e, hx], by simp [e, hlt]⟩
-    · let e : Point ≃ₜ Point :=
-        (Homeomorph.prodComm ℝ ℝ).trans ((Homeomorph.neg ℝ).prodCongr (Homeomorph.refl ℝ))
-      exact isPathConnected_compl_union_of_equiv e
-        (fun t a b => by ext <;> (simp [e, Prod.smul_fst, Prod.smul_snd, Prod.fst_sub, Prod.snd_sub]; try ring))
-        hK_comp hK_conn hinter ⟨by simp [e, hx], by simp [e]; linarith⟩
+private lemma isPathConnected_compl_union_segment_of_homeomorph
+    (e : Point ≃ₜ Point)
+    (he_seg : ∀ u v : Point, e '' segment ℝ u v = segment ℝ (e u) (e v))
+    {P : Set Point} {c b : Point}
+    (h_target : IsPathConnected ((e '' P) ∪ segment ℝ (e c) (e b))ᶜ) :
+    IsPathConnected (P ∪ segment ℝ c b)ᶜ := by
+  have himg : (e '' P) ∪ segment ℝ (e c) (e b) = e '' (P ∪ segment ℝ c b) := by
+    rw [← he_seg c b, ← image_union]
+  have hcompl : ((e '' P) ∪ segment ℝ (e c) (e b))ᶜ = e '' (P ∪ segment ℝ c b)ᶜ := by
+    rw [himg, homeomorph_image_compl]
+  have hpc : IsPathConnected (e.symm '' ((e '' P ∪ segment ℝ (e c) (e b))ᶜ)) :=
+    h_target.image' e.symm.continuous.continuousOn
+  rw [hcompl] at hpc
+  simpa [Set.image_image, e.symm_apply_apply] using hpc
 
-/-! ### Section 3: Axis-aligned reachability in open connected sets -/
+private def reflX : Point ≃ₜ Point where
+  toFun p := (-p.1, p.2)
+  invFun p := (-p.1, p.2)
+  left_inv p := by ext <;> simp
+  right_inv p := by ext <;> simp
+  continuous_toFun := continuous_fst.neg.prodMk continuous_snd
+  continuous_invFun := continuous_fst.neg.prodMk continuous_snd
 
-def AxisStep (U : Set Point) (a b : Point) : Prop :=
-  (a.1 = b.1 ∨ a.2 = b.2) ∧ segment ℝ a b ⊆ U
+private def swapXY : Point ≃ₜ Point where
+  toFun p := (p.2, p.1)
+  invFun p := (p.2, p.1)
+  left_inv p := by ext <;> rfl
+  right_inv p := by ext <;> rfl
+  continuous_toFun := continuous_snd.prodMk continuous_fst
+  continuous_invFun := continuous_snd.prodMk continuous_fst
 
-def AxisReach (U : Set Point) : Point → Point → Prop :=
-  Relation.ReflTransGen (AxisStep U)
+private lemma reflX_image_segment (u v : Point) :
+    reflX '' segment ℝ u v = segment ℝ (reflX u) (reflX v) := by
+  ext p
+  constructor
+  · rintro ⟨q, hq, rfl⟩
+    obtain ⟨t, ht, hqt⟩ := mem_segment_point.mp hq
+    rw [mem_segment_point]
+    refine ⟨t, ht, ?_⟩
+    rw [hqt]
+    ext <;> (simp [reflX]; try ring)
+  · intro hp
+    obtain ⟨t, ht, hpt⟩ := mem_segment_point.mp hp
+    refine ⟨reflX p, ?_, by simp [reflX]⟩
+    rw [mem_segment_point]
+    refine ⟨t, ht, ?_⟩
+    rw [hpt]
+    ext <;> (simp [reflX]; try ring)
 
-lemma axisStep_symm {U : Set Point} {a b : Point} (h : AxisStep U a b) : AxisStep U b a :=
-  ⟨h.1.imp Eq.symm Eq.symm, by rw [segment_symm]; exact h.2⟩
+private lemma swapXY_image_segment (u v : Point) :
+    swapXY '' segment ℝ u v = segment ℝ (swapXY u) (swapXY v) := by
+  ext p
+  constructor
+  · rintro ⟨q, hq, rfl⟩
+    obtain ⟨t, ht, hqt⟩ := mem_segment_point.mp hq
+    rw [mem_segment_point]
+    refine ⟨t, ht, ?_⟩
+    rw [hqt]
+    ext <;> rfl
+  · intro hp
+    obtain ⟨t, ht, hpt⟩ := mem_segment_point.mp hp
+    refine ⟨swapXY p, ?_, by simp [swapXY]⟩
+    rw [mem_segment_point]
+    refine ⟨t, ht, ?_⟩
+    rw [hpt]
+    ext <;> rfl
 
-lemma axisReach_symm {U : Set Point} {a b : Point} (h : AxisReach U a b) : AxisReach U b a := by
-  induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | tail _ hstep ih => exact Relation.ReflTransGen.head (axisStep_symm hstep) ih
+private lemma isPathConnected_compl_union_segment_horiz
+    {P : Set Point} {c b : Point}
+    (hc2 : c.2 = b.2)
+    (hne : c.1 ≠ b.1)
+    (hPc : IsCompact P)
+    (hP_pathc : IsPathConnected Pᶜ)
+    (hcP : c ∈ P)
+    (hinter : ∀ q ∈ segment ℝ c b, q ∈ P → q = c) :
+    IsPathConnected (P ∪ segment ℝ c b)ᶜ := by
+  rcases c with ⟨cx, cy⟩
+  rcases b with ⟨bx, by'⟩
+  dsimp at hc2 hne
+  subst hc2
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · exact isPathConnected_compl_union_segment_right hlt hPc hP_pathc hcP hinter
+  · refine isPathConnected_compl_union_segment_of_homeomorph reflX reflX_image_segment ?_
+    have hlt : -cx < -bx := by linarith
+    have hPc' : IsCompact (reflX '' P) := hPc.image reflX.continuous
+    have hP_pathc' : IsPathConnected (reflX '' P)ᶜ := by
+      rw [homeomorph_image_compl]
+      exact hP_pathc.image' reflX.continuous.continuousOn
+    have hcP' : (-cx, cy) ∈ reflX '' P := mem_image_of_mem reflX hcP
+    have hinter' : ∀ q ∈ segment ℝ (-cx, cy) (-bx, cy), q ∈ reflX '' P → q = (-cx, cy) := by
+      intro q hq hqP
+      change q ∈ segment ℝ (reflX (cx, cy)) (reflX (bx, cy)) at hq
+      rw [← reflX_image_segment] at hq
+      obtain ⟨q₀, hq₀, rfl⟩ := hq
+      have hq₀P : q₀ ∈ P := (reflX.injective.mem_set_image).mp hqP
+      exact congrArg reflX (hinter q₀ hq₀ hq₀P)
+    exact isPathConnected_compl_union_segment_right hlt hPc' hP_pathc' hcP' hinter'
 
-lemma axisReach_of_ball {U : Set Point} {x y : Point} {r : ℝ}
-    (hball : Metric.ball x r ⊆ U) (hy : y ∈ Metric.ball x r) :
-    AxisReach U x y := by
-  have hx : x ∈ Metric.ball x r := Metric.mem_ball_self (by
-    have := Metric.mem_ball.mp hy
-    exact lt_of_le_of_lt dist_nonneg this)
-  let m : Point := (y.1, x.2)
-  have hm : m ∈ Metric.ball x r := by
-    rw [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hy ⊢
-    simp only [m, sub_self, abs_zero]
-    exact max_lt (lt_of_le_of_lt (le_max_left _ _) hy)
-      (lt_of_le_of_lt (abs_nonneg _) (lt_of_le_of_lt (le_max_left _ _) hy))
-  have hconv : Convex ℝ (Metric.ball x r) := convex_ball x r
-  have h1 : AxisStep U x m := ⟨Or.inr rfl, (hconv.segment_subset hx hm).trans hball⟩
-  have h2 : AxisStep U m y := ⟨Or.inl rfl, (hconv.segment_subset hm hy).trans hball⟩
-  exact (Relation.ReflTransGen.single h1).trans (Relation.ReflTransGen.single h2)
+private lemma isPathConnected_compl_union_segment
+    {P : Set Point} {c b : Point}
+    (halign : AxisAligned c b)
+    (hne : c ≠ b)
+    (hPc : IsCompact P)
+    (hP_pathc : IsPathConnected Pᶜ)
+    (hcP : c ∈ P)
+    (hinter : ∀ q ∈ segment ℝ c b, q ∈ P → q = c) :
+    IsPathConnected (P ∪ segment ℝ c b)ᶜ := by
+  rcases halign with h1 | h2
+  · refine isPathConnected_compl_union_segment_of_homeomorph swapXY swapXY_image_segment ?_
+    have hc2' : (swapXY c).2 = (swapXY b).2 := h1
+    have hne1' : (swapXY c).1 ≠ (swapXY b).1 := by
+      intro heq
+      apply hne
+      exact Prod.ext h1 heq
+    have hPc' : IsCompact (swapXY '' P) := hPc.image swapXY.continuous
+    have hP_pathc' : IsPathConnected (swapXY '' P)ᶜ := by
+      rw [homeomorph_image_compl]
+      exact hP_pathc.image' swapXY.continuous.continuousOn
+    have hcP' : swapXY c ∈ swapXY '' P := mem_image_of_mem swapXY hcP
+    have hinter' : ∀ q ∈ segment ℝ (swapXY c) (swapXY b), q ∈ swapXY '' P → q = swapXY c := by
+      intro q hq hqP
+      rw [← swapXY_image_segment] at hq
+      obtain ⟨q₀, hq₀, rfl⟩ := hq
+      have hq₀P : q₀ ∈ P := (swapXY.injective.mem_set_image).mp hqP
+      exact congrArg swapXY (hinter q₀ hq₀ hq₀P)
+    exact isPathConnected_compl_union_segment_horiz hc2' hne1' hPc' hP_pathc' hcP' hinter'
+  · have hne1 : c.1 ≠ b.1 := fun h1 => hne (Prod.ext h1 h2)
+    exact isPathConnected_compl_union_segment_horiz h2 hne1 hPc hP_pathc hcP hinter
 
-lemma axisReach_all {U : Set Point} {s0 : Point}
-    (hU_open : IsOpen U) (hU_conn : IsConnected U) (hs0 : s0 ∈ U) :
-    ∀ x ∈ U, AxisReach U s0 x := by
-  let A : Set Point := {x ∈ U | AxisReach U s0 x}
-  let B : Set Point := {x ∈ U | ¬ AxisReach U s0 x}
-  have hA_open : IsOpen A := by
-    rw [Metric.isOpen_iff]
-    intro x ⟨hxU, hxR⟩
-    obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hU_open x hxU
-    refine ⟨r, hr_pos, fun y hy => ⟨hr_sub hy, hxR.trans (axisReach_of_ball hr_sub hy)⟩⟩
-  have hB_open : IsOpen B := by
-    rw [Metric.isOpen_iff]
-    intro x ⟨hxU, hxNR⟩
-    obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hU_open x hxU
-    refine ⟨r, hr_pos, fun y hy => ⟨hr_sub hy, fun hyR =>
-      hxNR (hyR.trans (axisReach_symm (axisReach_of_ball hr_sub hy)))⟩⟩
-  have hsub : U ⊆ A ∪ B := fun x hx => by
-    by_cases h : AxisReach U s0 x
-    · exact Or.inl ⟨hx, h⟩
-    · exact Or.inr ⟨hx, h⟩
-  have hdisj : Disjoint A B := Set.disjoint_left.mpr fun _ hA hB => hB.2 hA.2
-  have hne : (U ∩ A).Nonempty := ⟨s0, hs0, hs0, Relation.ReflTransGen.refl⟩
-  have hUA : U ⊆ A := by
-    have hpre := hU_conn.isPreconnected
-    have hcontra : ¬ (U ∩ B).Nonempty := by
-      intro hneB
-      obtain ⟨z, hzU, hzA, hzB⟩ := hpre A B hA_open hB_open hsub hne hneB
-      exact hzB.2 hzA.2
-    intro x hx
-    rcases hsub hx with hA | hB
-    · exact hA
-    · exact absurd ⟨x, hx, hB⟩ hcontra
-  intro x hx
-  exact (hUA hx).2
-
-/-- Extract a finite list of vertices witnessing `AxisReach U a b`. -/
-lemma exists_axis_chain {U : Set Point} {a b : Point} (h : AxisReach U a b) :
-    ∃ L : List Point, a ∈ L ∧ b ∈ L ∧
-      (∀ i (hi : i + 1 < L.length), AxisStep U L[i] L[i + 1]) ∧
-      L.head? = some a ∧ L.getLast? = some b := by
-  induction h with
-  | refl =>
-    exact ⟨[a], by simp, by simp, fun i hi => by simp at hi, by simp, by simp⟩
-  | @tail c d _ hstep ih =>
-    rcases ih with ⟨L, haL, hcL, hsteps, hhead, hlast⟩
-    refine ⟨L ++ [d], List.mem_append_left _ haL, by simp, ?_, ?_, ?_⟩
-    · intro i hi
-      simp only [List.length_append, List.length_singleton] at hi
-      by_cases hlt : i + 1 < L.length
-      · rw [List.getElem_append_left (by omega), List.getElem_append_left hlt]
-        exact hsteps i hlt
-      · have hi_eq : i + 1 = L.length := by omega
-        have hi_lt : i < L.length := by omega
-        rw [List.getElem_append_left hi_lt]
-        have hright : (L ++ [d])[i + 1] = d := by
-          rw [List.getElem_append_right (by omega)]
-          simp [hi_eq]
-        rw [hright]
-        have hlast_eq : L[i] = c := by
-          have hne : L ≠ [] := by intro h; simp [h] at hi_lt
-          have hgl := List.getLast?_eq_some_getLast hne
-          rw [hlast] at hgl
-          have hceq : L.getLast hne = c := Option.some.inj hgl.symm
-          rw [← hceq, List.getLast_eq_getElem]
-          congr 1; omega
-        rw [hlast_eq]
-        exact hstep
-    · cases L with
-      | nil => simp at hhead
-      | cons x xs => simpa using hhead
-    · simp
-
-/-! ### Section 4: Finite Grid and Greedy Spanning Tree -/
-
-section Grid
-
-variable {nx ny : ℕ} (xs : Fin nx ↪o ℝ) (ys : Fin ny ↪o ℝ) (U : Set Point)
-
-def pt (v : Fin nx × Fin ny) : Point := (xs v.1, ys v.2)
-
-lemma pt_injective : Function.Injective (pt xs ys) := by
-  intro a b h
-  have h1 : xs a.1 = xs b.1 := congrArg Prod.fst h
-  have h2 : ys a.2 = ys b.2 := congrArg Prod.snd h
-  exact Prod.ext (xs.injective h1) (ys.injective h2)
-
-def GridAdj (u v : Fin nx × Fin ny) : Prop :=
-  (((u.1.val + 1 = v.1.val ∨ v.1.val + 1 = u.1.val) ∧ u.2 = v.2) ∨
-   (u.1 = v.1 ∧ (u.2.val + 1 = v.2.val ∨ v.2.val + 1 = u.2.val))) ∧
-  segment ℝ (pt xs ys u) (pt xs ys v) ⊆ U
-
-lemma gridAdj_symm {u v : Fin nx × Fin ny} (h : GridAdj xs ys U u v) : GridAdj xs ys U v u := by
-  refine ⟨?_, by rw [segment_symm]; exact h.2⟩
-  rcases h.1 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact Or.inl ⟨h1.symm, h2.symm⟩
-  · exact Or.inr ⟨h1.symm, h2.symm⟩
-
-lemma gridAdj_ne {u v : Fin nx × Fin ny} (h : GridAdj xs ys U u v) : u ≠ v := by
-  intro heq; subst heq
-  rcases h.1 with ⟨h1, _⟩ | ⟨_, h2⟩ <;> omega
-
-lemma gridAdj_axis {u v : Fin nx × Fin ny} (h : GridAdj xs ys U u v) :
-    ((pt xs ys u).2 = (pt xs ys v).2 ∧ (pt xs ys u).1 ≠ (pt xs ys v).1) ∨
-    ((pt xs ys u).1 = (pt xs ys v).1 ∧ (pt xs ys u).2 ≠ (pt xs ys v).2) := by
-  rcases h.1 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · left
-    refine ⟨by simp [pt, h2], fun heq => ?_⟩
-    have := xs.injective heq
-    have : u.1.val = v.1.val := congrArg Fin.val this
-    omega
-  · right
-    refine ⟨by simp [pt, h1], fun heq => ?_⟩
-    have := ys.injective heq
-    have : u.2.val = v.2.val := congrArg Fin.val this
-    omega
-
-lemma gridReach_horiz {i1 i2 : Fin nx} {j : Fin ny} (hle : i1.val ≤ i2.val)
-    (hseg : segment ℝ (pt xs ys (i1, j)) (pt xs ys (i2, j)) ⊆ U) :
-    Relation.ReflTransGen (GridAdj xs ys U) (i1, j) (i2, j) := by
-  suffices ∀ d : ℕ, ∀ i1 i2 : Fin nx, i1.val + d = i2.val →
-      segment ℝ (pt xs ys (i1, j)) (pt xs ys (i2, j)) ⊆ U →
-      Relation.ReflTransGen (GridAdj xs ys U) (i1, j) (i2, j) by
-    exact this (i2.val - i1.val) i1 i2 (by omega) hseg
-  intro d
-  induction d with
-  | zero =>
-    intro i1 i2 h _
-    have : i1 = i2 := Fin.ext (by omega)
-    subst this
-    exact Relation.ReflTransGen.refl
-  | succ k ih =>
-    intro i1 i2 h hsub
-    let im : Fin nx := ⟨i1.val + 1, by omega⟩
-    have hstep_sub : segment ℝ (pt xs ys (i1, j)) (pt xs ys (im, j)) ⊆
-        segment ℝ (pt xs ys (i1, j)) (pt xs ys (i2, j)) := by
-      intro q hq
-      have h1 : xs i1 ≤ xs im := xs.monotone (show i1 ≤ im by change i1.val ≤ i1.val + 1; omega)
-      have h2 : xs im ≤ xs i2 := xs.monotone (show im ≤ i2 by change i1.val + 1 ≤ i2.val; omega)
-      rw [mem_horiz_segment (a := pt xs ys (i1, j)) (b := pt xs ys (im, j)) rfl h1] at hq
-      rw [mem_horiz_segment (a := pt xs ys (i1, j)) (b := pt xs ys (i2, j)) rfl (le_trans h1 h2)]
-      exact ⟨hq.1, le_trans hq.2.1 h2, hq.2.2⟩
-    have hrest_sub : segment ℝ (pt xs ys (im, j)) (pt xs ys (i2, j)) ⊆
-        segment ℝ (pt xs ys (i1, j)) (pt xs ys (i2, j)) := by
-      intro q hq
-      have h1 : xs i1 ≤ xs im := xs.monotone (show i1 ≤ im by change i1.val ≤ i1.val + 1; omega)
-      have h2 : xs im ≤ xs i2 := xs.monotone (show im ≤ i2 by change i1.val + 1 ≤ i2.val; omega)
-      rw [mem_horiz_segment (a := pt xs ys (im, j)) (b := pt xs ys (i2, j)) rfl h2] at hq
-      rw [mem_horiz_segment (a := pt xs ys (i1, j)) (b := pt xs ys (i2, j)) rfl (le_trans h1 h2)]
-      exact ⟨le_trans h1 hq.1, hq.2.1, hq.2.2⟩
-    have hadj : GridAdj xs ys U (i1, j) (im, j) :=
-      ⟨Or.inl ⟨Or.inl rfl, rfl⟩, hstep_sub.trans hsub⟩
-    exact Relation.ReflTransGen.head hadj (ih im i2 (by simp [im]; omega) (hrest_sub.trans hsub))
-
-lemma gridReach_vert {i : Fin nx} {j1 j2 : Fin ny} (hle : j1.val ≤ j2.val)
-    (hseg : segment ℝ (pt xs ys (i, j1)) (pt xs ys (i, j2)) ⊆ U) :
-    Relation.ReflTransGen (GridAdj xs ys U) (i, j1) (i, j2) := by
-  suffices ∀ d : ℕ, ∀ j1 j2 : Fin ny, j1.val + d = j2.val →
-      segment ℝ (pt xs ys (i, j1)) (pt xs ys (i, j2)) ⊆ U →
-      Relation.ReflTransGen (GridAdj xs ys U) (i, j1) (i, j2) by
-    exact this (j2.val - j1.val) j1 j2 (by omega) hseg
-  intro d
-  induction d with
-  | zero =>
-    intro j1 j2 h _
-    have : j1 = j2 := Fin.ext (by omega)
-    subst this
-    exact Relation.ReflTransGen.refl
-  | succ k ih =>
-    intro j1 j2 h hsub
-    let jm : Fin ny := ⟨j1.val + 1, by omega⟩
-    have hstep_sub : segment ℝ (pt xs ys (i, j1)) (pt xs ys (i, jm)) ⊆
-        segment ℝ (pt xs ys (i, j1)) (pt xs ys (i, j2)) := by
-      intro q hq
-      have h1 : ys j1 ≤ ys jm := ys.monotone (show j1 ≤ jm by change j1.val ≤ j1.val + 1; omega)
-      have h2 : ys jm ≤ ys j2 := ys.monotone (show jm ≤ j2 by change j1.val + 1 ≤ j2.val; omega)
-      rw [mem_vert_segment (a := pt xs ys (i, j1)) (b := pt xs ys (i, jm)) rfl h1] at hq
-      rw [mem_vert_segment (a := pt xs ys (i, j1)) (b := pt xs ys (i, j2)) rfl (le_trans h1 h2)]
-      exact ⟨hq.1, hq.2.1, le_trans hq.2.2 h2⟩
-    have hrest_sub : segment ℝ (pt xs ys (i, jm)) (pt xs ys (i, j2)) ⊆
-        segment ℝ (pt xs ys (i, j1)) (pt xs ys (i, j2)) := by
-      intro q hq
-      have h1 : ys j1 ≤ ys jm := ys.monotone (show j1 ≤ jm by change j1.val ≤ j1.val + 1; omega)
-      have h2 : ys jm ≤ ys j2 := ys.monotone (show jm ≤ j2 by change j1.val + 1 ≤ j2.val; omega)
-      rw [mem_vert_segment (a := pt xs ys (i, jm)) (b := pt xs ys (i, j2)) rfl h2] at hq
-      rw [mem_vert_segment (a := pt xs ys (i, j1)) (b := pt xs ys (i, j2)) rfl (le_trans h1 h2)]
-      exact ⟨hq.1, le_trans h1 hq.2.1, hq.2.2⟩
-    have hadj : GridAdj xs ys U (i, j1) (i, jm) :=
-      ⟨Or.inr ⟨rfl, Or.inl rfl⟩, hstep_sub.trans hsub⟩
-    exact Relation.ReflTransGen.head hadj (ih jm j2 (by simp [jm]; omega) (hrest_sub.trans hsub))
-
-lemma gridReach_symm {u v : Fin nx × Fin ny}
-    (h : Relation.ReflTransGen (GridAdj xs ys U) u v) :
-    Relation.ReflTransGen (GridAdj xs ys U) v u := by
-  induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | tail _ hs ih => exact Relation.ReflTransGen.head (gridAdj_symm xs ys U hs) ih
-
-lemma gridReach_of_axisStep {u v : Fin nx × Fin ny}
-    (h : AxisStep U (pt xs ys u) (pt xs ys v)) :
-    Relation.ReflTransGen (GridAdj xs ys U) u v := by
-  rcases u with ⟨u1, u2⟩
-  rcases v with ⟨v1, v2⟩
-  rcases h.1 with hx | hy
-  · have hu1 : u1 = v1 := xs.injective hx
-    subst hu1
-    rcases le_total u2.val v2.val with hle | hle
-    · exact gridReach_vert xs ys U hle h.2
-    · exact gridReach_symm xs ys U (gridReach_vert xs ys U hle (by rw [segment_symm]; exact h.2))
-  · have hu2 : u2 = v2 := ys.injective hy
-    subst hu2
-    rcases le_total u1.val v1.val with hle | hle
-    · exact gridReach_horiz xs ys U hle h.2
-    · exact gridReach_symm xs ys U (gridReach_horiz xs ys U hle (by rw [segment_symm]; exact h.2))
-
-/-- Any grid point lying on an elementary grid edge must be one of its two endpoints. -/
-lemma grid_point_on_grid_edge {u v w : Fin nx × Fin ny}
-    (huv : GridAdj xs ys U u v) (hw : pt xs ys w ∈ segment ℝ (pt xs ys u) (pt xs ys v)) :
-    w = u ∨ w = v := by
-  rcases huv.1 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · rcases h1 with hlt | hgt
-    · have hle : xs u.1 ≤ xs v.1 := xs.monotone (show u.1 ≤ v.1 by change u.1.val ≤ v.1.val; omega)
-      rw [mem_horiz_segment (by simp [pt, h2]) hle] at hw
-      have hw1_ge : u.1 ≤ w.1 := xs.le_iff_le.mp hw.1
-      have hw1_le : w.1 ≤ v.1 := xs.le_iff_le.mp hw.2.1
-      have hw2 : w.2 = u.2 := ys.injective hw.2.2
-      have hcases : w.1.val = u.1.val ∨ w.1.val = v.1.val := by
-        have : u.1.val ≤ w.1.val := hw1_ge
-        have : w.1.val ≤ v.1.val := hw1_le
-        omega
-      rcases hcases with heq | heq
-      · exact Or.inl (Prod.ext (Fin.ext heq) hw2)
-      · exact Or.inr (Prod.ext (Fin.ext heq) (hw2.trans h2))
-    · rw [segment_symm] at hw
-      have hle : xs v.1 ≤ xs u.1 := xs.monotone (show v.1 ≤ u.1 by change v.1.val ≤ u.1.val; omega)
-      rw [mem_horiz_segment (by simp [pt, h2]) hle] at hw
-      have hw1_ge : v.1 ≤ w.1 := xs.le_iff_le.mp hw.1
-      have hw1_le : w.1 ≤ u.1 := xs.le_iff_le.mp hw.2.1
-      have hw2 : w.2 = v.2 := ys.injective hw.2.2
-      have hcases : w.1.val = v.1.val ∨ w.1.val = u.1.val := by
-        have : v.1.val ≤ w.1.val := hw1_ge
-        have : w.1.val ≤ u.1.val := hw1_le
-        omega
-      rcases hcases with heq | heq
-      · exact Or.inr (Prod.ext (Fin.ext heq) hw2)
-      · exact Or.inl (Prod.ext (Fin.ext heq) (hw2.trans h2.symm))
-  · rcases h2 with hlt | hgt
-    · have hle : ys u.2 ≤ ys v.2 := ys.monotone (show u.2 ≤ v.2 by change u.2.val ≤ v.2.val; omega)
-      rw [mem_vert_segment (by simp [pt, h1]) hle] at hw
-      have hw2_ge : u.2 ≤ w.2 := ys.le_iff_le.mp hw.2.1
-      have hw2_le : w.2 ≤ v.2 := ys.le_iff_le.mp hw.2.2
-      have hw1 : w.1 = u.1 := xs.injective hw.1
-      have hcases : w.2.val = u.2.val ∨ w.2.val = v.2.val := by
-        have : u.2.val ≤ w.2.val := hw2_ge
-        have : w.2.val ≤ v.2.val := hw2_le
-        omega
-      rcases hcases with heq | heq
-      · exact Or.inl (Prod.ext hw1 (Fin.ext heq))
-      · exact Or.inr (Prod.ext (hw1.trans h1) (Fin.ext heq))
-    · rw [segment_symm] at hw
-      have hle : ys v.2 ≤ ys u.2 := ys.monotone (show v.2 ≤ u.2 by change v.2.val ≤ u.2.val; omega)
-      rw [mem_vert_segment (by simp [pt, h1]) hle] at hw
-      have hw2_ge : v.2 ≤ w.2 := ys.le_iff_le.mp hw.2.1
-      have hw2_le : w.2 ≤ u.2 := ys.le_iff_le.mp hw.2.2
-      have hw1 : w.1 = v.1 := xs.injective hw.1
-      have hcases : w.2.val = v.2.val ∨ w.2.val = u.2.val := by
-        have : v.2.val ≤ w.2.val := hw2_ge
-        have : w.2.val ≤ u.2.val := hw2_le
-        omega
-      rcases hcases with heq | heq
-      · exact Or.inr (Prod.ext hw1 (Fin.ext heq))
-      · exact Or.inl (Prod.ext (hw1.trans h1.symm) (Fin.ext heq))
-
-/-- Two elementary grid edges with disjoint endpoint sets or sharing at most one endpoint
-intersect only at a shared endpoint (specifically, if `v ∉ {a, b}`, any intersection point is `pt u`). -/
-lemma grid_edges_inter {a b u v : Fin nx × Fin ny} {q : Point}
-    (hab : GridAdj xs ys U a b) (huv : GridAdj xs ys U u v)
-    (hva : v ≠ a) (hvb : v ≠ b)
-    (hq1 : q ∈ segment ℝ (pt xs ys a) (pt xs ys b))
-    (hq2 : q ∈ segment ℝ (pt xs ys u) (pt xs ys v)) :
-    q = pt xs ys u := by
-  have hgrid_case : ∀ w : Fin nx × Fin ny, q = pt xs ys w → q = pt xs ys u := by
-    intro w hqw
-    rw [hqw] at hq1 hq2
-    rcases grid_point_on_grid_edge xs ys U huv hq2 with rfl | rfl
-    · exact hqw
-    · rcases grid_point_on_grid_edge xs ys U hab hq1 with h | h
-      · exact absurd h hva
-      · exact absurd h hvb
-  -- Helper for two overlapping elementary 1D intervals
-  have h1d_x : ∀ (i1 i2 j1 j2 : Fin nx),
-      i1.val + 1 = i2.val → j1.val + 1 = j2.val →
-      xs i1 ≤ q.1 → q.1 ≤ xs i2 → xs j1 ≤ q.1 → q.1 ≤ xs j2 →
-      (i1 = j1 ∧ i2 = j2) ∨ q.1 = xs j1 ∨ q.1 = xs j2 := by
-    intro i1 i2 j1 j2 hi hj h1 h2 h3 h4
-    by_cases hlt : i2.val ≤ j1.val
-    · have : xs i2 ≤ xs j1 := xs.monotone hlt
-      exact Or.inr (Or.inl (le_antisymm (le_trans h2 this) h3))
-    · by_cases hgt : j2.val ≤ i1.val
-      · have : xs j2 ≤ xs i1 := xs.monotone hgt
-        exact Or.inr (Or.inr (le_antisymm h4 (le_trans this h1)))
-      · left
-        exact ⟨Fin.ext (by omega), Fin.ext (by omega)⟩
-  have h1d_y : ∀ (i1 i2 j1 j2 : Fin ny),
-      i1.val + 1 = i2.val → j1.val + 1 = j2.val →
-      ys i1 ≤ q.2 → q.2 ≤ ys i2 → ys j1 ≤ q.2 → q.2 ≤ ys j2 →
-      (i1 = j1 ∧ i2 = j2) ∨ q.2 = ys j1 ∨ q.2 = ys j2 := by
-    intro i1 i2 j1 j2 hi hj h1 h2 h3 h4
-    by_cases hlt : i2.val ≤ j1.val
-    · have : ys i2 ≤ ys j1 := ys.monotone hlt
-      exact Or.inr (Or.inl (le_antisymm (le_trans h2 this) h3))
-    · by_cases hgt : j2.val ≤ i1.val
-      · have : ys j2 ≤ ys i1 := ys.monotone hgt
-        exact Or.inr (Or.inr (le_antisymm h4 (le_trans this h1)))
-      · left
-        exact ⟨Fin.ext (by omega), Fin.ext (by omega)⟩
-  rcases hab.1 with ⟨hab1, hab2⟩ | ⟨hab1, hab2⟩ <;> rcases huv.1 with ⟨huv1, huv2⟩ | ⟨huv1, huv2⟩
-  · -- Both horizontal
-    have hq1' : (a.1.val + 1 = b.1.val → xs a.1 ≤ q.1 ∧ q.1 ≤ xs b.1 ∧ q.2 = ys a.2) ∧
-                (b.1.val + 1 = a.1.val → xs b.1 ≤ q.1 ∧ q.1 ≤ xs a.1 ∧ q.2 = ys b.2) := by
-      constructor
-      · intro h; exact (mem_horiz_segment (by simp [pt, hab2])
-          (xs.monotone (show a.1 ≤ b.1 by change a.1.val ≤ b.1.val; omega))).mp hq1
-      · intro h; rw [segment_symm] at hq1
-        exact (mem_horiz_segment (by simp [pt, hab2])
-          (xs.monotone (show b.1 ≤ a.1 by change b.1.val ≤ a.1.val; omega))).mp hq1
-    have hq2' : (u.1.val + 1 = v.1.val → xs u.1 ≤ q.1 ∧ q.1 ≤ xs v.1 ∧ q.2 = ys u.2) ∧
-                (v.1.val + 1 = u.1.val → xs v.1 ≤ q.1 ∧ q.1 ≤ xs u.1 ∧ q.2 = ys v.2) := by
-      constructor
-      · intro h; exact (mem_horiz_segment (by simp [pt, huv2])
-          (xs.monotone (show u.1 ≤ v.1 by change u.1.val ≤ v.1.val; omega))).mp hq2
-      · intro h; rw [segment_symm] at hq2
-        exact (mem_horiz_segment (by simp [pt, huv2])
-          (xs.monotone (show v.1 ≤ u.1 by change v.1.val ≤ u.1.val; omega))).mp hq2
-    rcases hab1 with hab1 | hab1 <;> rcases huv1 with huv1 | huv1
-    · obtain ⟨h1, h2, hy1⟩ := hq1'.1 hab1
-      obtain ⟨h3, h4, hy2⟩ := hq2'.1 huv1
-      have hy_eq : a.2 = u.2 := ys.injective (hy1.symm.trans hy2)
-      rcases h1d_x a.1 b.1 u.1 v.1 hab1 huv1 h1 h2 h3 h4 with ⟨_, heq2⟩ | hq1x | hq1x
-      · exact absurd (Prod.ext heq2.symm (huv2.symm.trans (hy_eq.symm.trans hab2))) hvb
-      · exact hgrid_case u (Prod.ext hq1x hy2)
-      · exact hgrid_case v (Prod.ext hq1x (hy2.trans (congrArg ys huv2)))
-    · obtain ⟨h1, h2, hy1⟩ := hq1'.1 hab1
-      obtain ⟨h3, h4, hy2⟩ := hq2'.2 huv1
-      have hy_eq : a.2 = v.2 := ys.injective (hy1.symm.trans hy2)
-      rcases h1d_x a.1 b.1 v.1 u.1 hab1 huv1 h1 h2 h3 h4 with ⟨heq1, _⟩ | hq1x | hq1x
-      · exact absurd (Prod.ext heq1.symm hy_eq.symm) hva
-      · exact hgrid_case v (Prod.ext hq1x hy2)
-      · exact hgrid_case u (Prod.ext hq1x (hy2.trans (congrArg ys huv2.symm)))
-    · obtain ⟨h1, h2, hy1⟩ := hq1'.2 hab1
-      obtain ⟨h3, h4, hy2⟩ := hq2'.1 huv1
-      have hy_eq : b.2 = u.2 := ys.injective (hy1.symm.trans hy2)
-      rcases h1d_x b.1 a.1 u.1 v.1 hab1 huv1 h1 h2 h3 h4 with ⟨_, heq2⟩ | hq1x | hq1x
-      · exact absurd (Prod.ext heq2.symm (huv2.symm.trans (hy_eq.symm.trans hab2.symm))) hva
-      · exact hgrid_case u (Prod.ext hq1x hy2)
-      · exact hgrid_case v (Prod.ext hq1x (hy2.trans (congrArg ys huv2)))
-    · obtain ⟨h1, h2, hy1⟩ := hq1'.2 hab1
-      obtain ⟨h3, h4, hy2⟩ := hq2'.2 huv1
-      have hy_eq : b.2 = v.2 := ys.injective (hy1.symm.trans hy2)
-      rcases h1d_x b.1 a.1 v.1 u.1 hab1 huv1 h1 h2 h3 h4 with ⟨heq1, _⟩ | hq1x | hq1x
-      · exact absurd (Prod.ext heq1.symm hy_eq.symm) hvb
-      · exact hgrid_case v (Prod.ext hq1x hy2)
-      · exact hgrid_case u (Prod.ext hq1x (hy2.trans (congrArg ys huv2.symm)))
-  · -- First horizontal, second vertical
-    have hq2y : q.2 = ys a.2 := by
-      rcases hab1 with h | h
-      · exact ((mem_horiz_segment (by simp [pt, hab2])
-          (xs.monotone (show a.1 ≤ b.1 by change a.1.val ≤ b.1.val; omega))).mp hq1).2.2
-      · rw [segment_symm] at hq1
-        have := ((mem_horiz_segment (by simp [pt, hab2])
-          (xs.monotone (show b.1 ≤ a.1 by change b.1.val ≤ a.1.val; omega))).mp hq1).2.2
-        simp [pt, this, hab2]
-    have hq1x : q.1 = xs u.1 := by
-      rcases huv2 with h | h
-      · exact ((mem_vert_segment (by simp [pt, huv1])
-          (ys.monotone (show u.2 ≤ v.2 by change u.2.val ≤ v.2.val; omega))).mp hq2).1
-      · rw [segment_symm] at hq2
-        have := ((mem_vert_segment (by simp [pt, huv1])
-          (ys.monotone (show v.2 ≤ u.2 by change v.2.val ≤ u.2.val; omega))).mp hq2).1
-        simp [pt, this, huv1]
-    exact hgrid_case (u.1, a.2) (Prod.ext hq1x hq2y)
-  · -- First vertical, second horizontal
-    have hq1x : q.1 = xs a.1 := by
-      rcases hab2 with h | h
-      · exact ((mem_vert_segment (by simp [pt, hab1])
-          (ys.monotone (show a.2 ≤ b.2 by change a.2.val ≤ b.2.val; omega))).mp hq1).1
-      · rw [segment_symm] at hq1
-        have := ((mem_vert_segment (by simp [pt, hab1])
-          (ys.monotone (show b.2 ≤ a.2 by change b.2.val ≤ a.2.val; omega))).mp hq1).1
-        simp [pt, this, hab1]
-    have hq2y : q.2 = ys u.2 := by
-      rcases huv1 with h | h
-      · exact ((mem_horiz_segment (by simp [pt, huv2])
-          (xs.monotone (show u.1 ≤ v.1 by change u.1.val ≤ v.1.val; omega))).mp hq2).2.2
-      · rw [segment_symm] at hq2
-        have := ((mem_horiz_segment (by simp [pt, huv2])
-          (xs.monotone (show v.1 ≤ u.1 by change v.1.val ≤ u.1.val; omega))).mp hq2).2.2
-        simp [pt, this, huv2]
-    exact hgrid_case (a.1, u.2) (Prod.ext hq1x hq2y)
-  · -- Both vertical
-    have hq1' : (a.2.val + 1 = b.2.val → q.1 = xs a.1 ∧ ys a.2 ≤ q.2 ∧ q.2 ≤ ys b.2) ∧
-                (b.2.val + 1 = a.2.val → q.1 = xs b.1 ∧ ys b.2 ≤ q.2 ∧ q.2 ≤ ys a.2) := by
-      constructor
-      · intro h; exact (mem_vert_segment (by simp [pt, hab1])
-          (ys.monotone (show a.2 ≤ b.2 by change a.2.val ≤ b.2.val; omega))).mp hq1
-      · intro h; rw [segment_symm] at hq1
-        exact (mem_vert_segment (by simp [pt, hab1])
-          (ys.monotone (show b.2 ≤ a.2 by change b.2.val ≤ a.2.val; omega))).mp hq1
-    have hq2' : (u.2.val + 1 = v.2.val → q.1 = xs u.1 ∧ ys u.2 ≤ q.2 ∧ q.2 ≤ ys v.2) ∧
-                (v.2.val + 1 = u.2.val → q.1 = xs v.1 ∧ ys v.2 ≤ q.2 ∧ q.2 ≤ ys u.2) := by
-      constructor
-      · intro h; exact (mem_vert_segment (by simp [pt, huv1])
-          (ys.monotone (show u.2 ≤ v.2 by change u.2.val ≤ v.2.val; omega))).mp hq2
-      · intro h; rw [segment_symm] at hq2
-        exact (mem_vert_segment (by simp [pt, huv1])
-          (ys.monotone (show v.2 ≤ u.2 by change v.2.val ≤ u.2.val; omega))).mp hq2
-    rcases hab2 with hab2 | hab2 <;> rcases huv2 with huv2 | huv2
-    · obtain ⟨hx1, h1, h2⟩ := hq1'.1 hab2
-      obtain ⟨hx2, h3, h4⟩ := hq2'.1 huv2
-      have hx_eq : a.1 = u.1 := xs.injective (hx1.symm.trans hx2)
-      rcases h1d_y a.2 b.2 u.2 v.2 hab2 huv2 h1 h2 h3 h4 with ⟨_, heq2⟩ | hq2y | hq2y
-      · exact absurd (Prod.ext (huv1.symm.trans (hx_eq.symm.trans hab1)) heq2.symm) hvb
-      · exact hgrid_case u (Prod.ext hx2 hq2y)
-      · exact hgrid_case v (Prod.ext (hx2.trans (congrArg xs huv1)) hq2y)
-    · obtain ⟨hx1, h1, h2⟩ := hq1'.1 hab2
-      obtain ⟨hx2, h3, h4⟩ := hq2'.2 huv2
-      have hx_eq : a.1 = v.1 := xs.injective (hx1.symm.trans hx2)
-      rcases h1d_y a.2 b.2 v.2 u.2 hab2 huv2 h1 h2 h3 h4 with ⟨heq1, _⟩ | hq2y | hq2y
-      · exact absurd (Prod.ext hx_eq.symm heq1.symm) hva
-      · exact hgrid_case v (Prod.ext hx2 hq2y)
-      · exact hgrid_case u (Prod.ext (hx2.trans (congrArg xs huv1.symm)) hq2y)
-    · obtain ⟨hx1, h1, h2⟩ := hq1'.2 hab2
-      obtain ⟨hx2, h3, h4⟩ := hq2'.1 huv2
-      have hx_eq : b.1 = u.1 := xs.injective (hx1.symm.trans hx2)
-      rcases h1d_y b.2 a.2 u.2 v.2 hab2 huv2 h1 h2 h3 h4 with ⟨_, heq2⟩ | hq2y | hq2y
-      · exact absurd (Prod.ext (huv1.symm.trans (hx_eq.symm.trans hab1.symm)) heq2.symm) hva
-      · exact hgrid_case u (Prod.ext hx2 hq2y)
-      · exact hgrid_case v (Prod.ext (hx2.trans (congrArg xs huv1)) hq2y)
-    · obtain ⟨hx1, h1, h2⟩ := hq1'.2 hab2
-      obtain ⟨hx2, h3, h4⟩ := hq2'.2 huv2
-      have hx_eq : b.1 = v.1 := xs.injective (hx1.symm.trans hx2)
-      rcases h1d_y b.2 a.2 v.2 u.2 hab2 huv2 h1 h2 h3 h4 with ⟨heq1, _⟩ | hq2y | hq2y
-      · exact absurd (Prod.ext hx_eq.symm heq1.symm) hvb
-      · exact hgrid_case v (Prod.ext hx2 hq2y)
-      · exact hgrid_case u (Prod.ext (hx2.trans (congrArg xs huv1.symm)) hq2y)
-
-def treeSet (v0 : Fin nx × Fin ny)
-    (E : Finset ((Fin nx × Fin ny) × (Fin nx × Fin ny))) : Set Point :=
-  {pt xs ys v0} ∪ ⋃ e ∈ E, segment ℝ (pt xs ys e.1) (pt xs ys e.2)
-
-structure TreeInv (v0 : Fin nx × Fin ny)
-    (V : Finset (Fin nx × Fin ny))
-    (E : Finset ((Fin nx × Fin ny) × (Fin nx × Fin ny))) : Prop where
-  hv0 : v0 ∈ V
-  hedges : ∀ e ∈ E, e.1 ∈ V ∧ e.2 ∈ V ∧ GridAdj xs ys U e.1 e.2
-  hverts : ∀ w ∈ V, pt xs ys w ∈ treeSet xs ys v0 E
-  hcomp : IsCompact (treeSet xs ys v0 E)
-  hconn : IsConnected (treeSet xs ys v0 E)
-  hcompl : IsPathConnected (treeSet xs ys v0 E)ᶜ
-  hroot : E.Nonempty → pt xs ys v0 ∈ ⋃ e ∈ E, segment ℝ (pt xs ys e.1) (pt xs ys e.2)
-
-lemma treeInv_step {v0 : Fin nx × Fin ny} {V : Finset (Fin nx × Fin ny)}
-    {E : Finset ((Fin nx × Fin ny) × (Fin nx × Fin ny))}
-    (hinv : TreeInv xs ys U v0 V E)
-    {u v : Fin nx × Fin ny} (hu : u ∈ V) (hv : v ∉ V) (huv : GridAdj xs ys U u v) :
-    TreeInv xs ys U v0 (insert v V) (insert (u, v) E) := by
-  classical
-  have hset_eq : treeSet xs ys v0 (insert (u, v) E) =
-      treeSet xs ys v0 E ∪ segment ℝ (pt xs ys u) (pt xs ys v) := by
-    ext q
-    simp only [treeSet, Set.mem_union, Set.mem_singleton_iff, Set.mem_iUnion, Finset.mem_insert]
-    constructor
-    · rintro (rfl | ⟨e, rfl | heE, hqe⟩)
-      · exact Or.inl (Or.inl rfl)
-      · exact Or.inr hqe
-      · exact Or.inl (Or.inr ⟨e, heE, hqe⟩)
-    · rintro ((rfl | ⟨e, heE, hqe⟩) | hq)
-      · exact Or.inl rfl
-      · exact Or.inr ⟨e, Or.inr heE, hqe⟩
-      · exact Or.inr ⟨(u, v), Or.inl rfl, hq⟩
-  have hinter : treeSet xs ys v0 E ∩ segment ℝ (pt xs ys u) (pt xs ys v) = {pt xs ys u} := by
-    ext q
-    constructor
-    · rintro ⟨hqT, hqS⟩
-      rw [Set.mem_singleton_iff]
-      rcases hqT with rfl | hqE
-      · rcases grid_point_on_grid_edge xs ys U huv hqS with rfl | rfl
-        · rfl
-        · exact absurd hinv.hv0 hv
-      · simp only [Set.mem_iUnion] at hqE
-        rcases hqE with ⟨e, heE, hqe⟩
-        have he := hinv.hedges e heE
-        exact grid_edges_inter xs ys U he.2.2 huv
-          (fun h => hv (h ▸ he.1)) (fun h => hv (h ▸ he.2.1)) hqe hqS
-    · rintro rfl
-      exact ⟨hinv.hverts u hu, left_mem_segment ℝ _ _⟩
-  refine ⟨Finset.mem_insert_of_mem hinv.hv0, ?_, ?_, ?_, ?_, ?_, ?_⟩
+private lemma attach_segment_goodSet {U P : Set Point} {a b : Point}
+    (hG : GoodSet U P) (haP : a ∈ P) (hbP : b ∉ P)
+    (halign : AxisAligned a b) (hsegU : segment ℝ a b ⊆ U) :
+    ∃ P' : Set Point, GoodSet U P' ∧ P ⊆ P' ∧ b ∈ P' := by
+  rcases hG with ⟨hPU, hPcomp, hPpath, hPpathc, E, hEne, hEprop, hPeq⟩
+  let f : ℝ → Point := AffineMap.lineMap a b
+  have hf_cont : Continuous f := AffineMap.lineMap_continuous
+  have hf_coord : ∀ t : ℝ,
+      f t = ((1 - t) * a.1 + t * b.1, (1 - t) * a.2 + t * b.2) := by
+    intro t
+    ext <;> simp [f, AffineMap.lineMap_apply_module, smul_eq_mul]
+  let A : Set ℝ := Icc 0 1 ∩ f ⁻¹' P
+  have hA_closed : IsClosed A := isClosed_Icc.inter (hPcomp.isClosed.preimage hf_cont)
+  have hA_ne : A.Nonempty := ⟨0, ⟨le_rfl, zero_le_one⟩, by simpa [f] using haP⟩
+  have hA_bdd : BddAbove A := ⟨1, fun _ ht => ht.1.2⟩
+  let tStar : ℝ := sSup A
+  have htStar_mem : tStar ∈ A := hA_closed.csSup_mem hA_ne hA_bdd
+  have h1_not_A : (1 : ℝ) ∉ A := fun h => hbP (by simpa [f] using h.2)
+  let c : Point := f tStar
+  have hcP : c ∈ P := htStar_mem.2
+  have hc_ne_b : c ≠ b := fun h => hbP (h ▸ hcP)
+  have hc_align : AxisAligned c b := by
+    dsimp [c]
+    rw [hf_coord]
+    rcases halign with h1 | h2
+    · left
+      dsimp
+      rw [h1]
+      ring
+    · right
+      dsimp
+      rw [h2]
+      ring
+  have hc_seg : c ∈ segment ℝ a b :=
+    segment_eq_image_lineMap ℝ a b ▸ ⟨tStar, htStar_mem.1, rfl⟩
+  have hseg_sub : segment ℝ c b ⊆ segment ℝ a b :=
+    (convex_segment a b).segment_subset hc_seg (right_mem_segment ℝ a b)
+  have hsegU' : segment ℝ c b ⊆ U := hseg_sub.trans hsegU
+  have hinter : ∀ q ∈ segment ℝ c b, q ∈ P → q = c := by
+    intro q hq hqP
+    obtain ⟨u, hu, hqu⟩ := mem_segment_point.mp hq
+    let s : ℝ := (1 - u) * tStar + u
+    have hqs : q = f s := by
+      rw [hqu]
+      dsimp [c]
+      rw [hf_coord tStar, hf_coord s]
+      ext <;> dsimp [s] <;> ring
+    have hs0 : 0 ≤ s := by
+      dsimp [s]
+      nlinarith [hu.1, hu.2, htStar_mem.1.1]
+    have hs1 : s ≤ 1 := by
+      dsimp [s]
+      nlinarith [hu.1, hu.2, htStar_mem.1.2]
+    have hts : tStar ≤ s := by
+      dsimp [s]
+      nlinarith [hu.1, htStar_mem.1.2]
+    have hsA : s ∈ A := ⟨⟨hs0, hs1⟩, by change f s ∈ P; rwa [← hqs]⟩
+    have hst : s ≤ tStar := le_csSup hA_bdd hsA
+    have hs_eq : s = tStar := le_antisymm hst hts
+    rw [hqs, hs_eq]
+  have hPpathc' : IsPathConnected (P ∪ segment ℝ c b)ᶜ :=
+    isPathConnected_compl_union_segment hc_align hc_ne_b hPcomp hPpathc hcP hinter
+  have hPpath' : IsPathConnected (P ∪ segment ℝ c b) :=
+    hPpath.union ((convex_segment c b).isPathConnected ⟨c, left_mem_segment ℝ c b⟩)
+      ⟨c, hcP, left_mem_segment ℝ c b⟩
+  refine ⟨P ∪ segment ℝ c b, ⟨union_subset hPU hsegU',
+    hPcomp.union (isCompact_segment_point c b), hPpath', hPpathc', insert (c, b) E,
+    Finset.insert_nonempty _ _, ?_, ?_⟩, subset_union_left, Or.inr (right_mem_segment ℝ c b)⟩
   · intro e he
     rcases Finset.mem_insert.mp he with rfl | heE
-    · exact ⟨Finset.mem_insert_of_mem hu, Finset.mem_insert_self v V, huv⟩
-    · have h := hinv.hedges e heE
-      exact ⟨Finset.mem_insert_of_mem h.1, Finset.mem_insert_of_mem h.2.1, h.2.2⟩
-  · intro w hw
-    rw [hset_eq]
-    rcases Finset.mem_insert.mp hw with rfl | hwV
-    · exact Or.inr (right_mem_segment ℝ _ _)
-    · exact Or.inl (hinv.hverts w hwV)
-  · rw [hset_eq]
-    exact hinv.hcomp.union (isCompact_segment _ _)
-  · rw [hset_eq]
-    exact hinv.hconn.union ⟨pt xs ys u, hinv.hverts u hu, left_mem_segment ℝ _ _⟩
-      (isConnected_segment _ _)
-  · rw [hset_eq]
-    exact isPathConnected_compl_union_axis hinv.hcomp hinv.hcompl hinter (gridAdj_axis xs ys U huv)
-  · intro _
-    by_cases hE : E.Nonempty
-    · have hr := hinv.hroot hE
-      simp only [Set.mem_iUnion] at hr ⊢
-      rcases hr with ⟨e, heE, hqe⟩
-      exact ⟨e, Finset.mem_insert_of_mem heE, hqe⟩
-    · rw [Finset.not_nonempty_iff_eq_empty] at hE
-      subst hE
-      have hu0 : u = v0 := by
-        have hmem := hinv.hverts u hu
-        simp only [treeSet, Finset.notMem_empty, Set.iUnion_of_empty, Set.iUnion_empty,
-          Set.union_empty, Set.mem_singleton_iff] at hmem
-        exact pt_injective xs ys hmem
-      subst hu0
-      simp only [Set.mem_iUnion]
-      exact ⟨(u, v), Finset.mem_insert_self _ _, left_mem_segment ℝ _ _⟩
+    · exact ⟨hc_ne_b, hc_align⟩
+    · exact hEprop e heE
+  · ext x
+    simp [hPeq, or_comm]
 
-lemma grow_spanning_tree (v0 : Fin nx × Fin ny) :
-    ∀ (k : ℕ) (V : Finset (Fin nx × Fin ny)) (E : Finset ((Fin nx × Fin ny) × (Fin nx × Fin ny))),
-      (Finset.univ \ V).card ≤ k →
-      TreeInv xs ys U v0 V E →
-      ∃ V' E', V ⊆ V' ∧ TreeInv xs ys U v0 V' E' ∧
-        ∀ u ∈ V', ∀ v, GridAdj xs ys U u v → v ∈ V' := by
-  classical
-  intro k
-  induction k with
-  | zero =>
-    intro V E hk hinv
-    have hfull : Finset.univ \ V = ∅ := Finset.card_eq_zero.mp (Nat.le_zero.mp hk)
-    refine ⟨V, E, Finset.Subset.refl _, hinv, fun _ _ v _ => ?_⟩
-    by_contra hv
-    have : v ∈ Finset.univ \ V := Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hv⟩
-    simp [hfull] at this
-  | succ m ih =>
-    intro V E hk hinv
-    by_cases hstep : ∃ u ∈ V, ∃ v, v ∉ V ∧ GridAdj xs ys U u v
-    · rcases hstep with ⟨u, hu, v, hv, huv⟩
-      have hcard : (Finset.univ \ insert v V).card ≤ m := by
-        have hss : Finset.univ \ insert v V ⊂ Finset.univ \ V := by
-          rw [Finset.ssubset_iff_of_subset]
-          · exact ⟨v, Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hv⟩,
-              fun h => (Finset.mem_sdiff.mp h).2 (Finset.mem_insert_self v V)⟩
-          · intro w hw
-            exact Finset.mem_sdiff.mpr
-              ⟨Finset.mem_univ w, fun h => (Finset.mem_sdiff.mp hw).2 (Finset.mem_insert_of_mem h)⟩
-        have hlt := Finset.card_lt_card hss
-        omega
-      obtain ⟨V', E', hsub, hinv', hclosed⟩ :=
-        ih (insert v V) (insert (u, v) E) hcard (treeInv_step xs ys U hinv hu hv huv)
-      exact ⟨V', E', (Finset.subset_insert v V).trans hsub, hinv', hclosed⟩
-    · push Not at hstep
-      exact ⟨V, E, Finset.Subset.refl _, hinv, fun u hu v huv => by
-        by_contra hv; exact hstep u hu v hv huv⟩
+private inductive AxisReach (U : Set Point) (p₀ : Point) : Point → Prop
+  | base : p₀ ∈ U → AxisReach U p₀ p₀
+  | step (a b : Point) : AxisReach U p₀ a → AxisAligned a b → segment ℝ a b ⊆ U →
+      AxisReach U p₀ b
 
-end Grid
+private lemma axisReach_mem {U : Set Point} {p₀ p : Point} (h : AxisReach U p₀ p) :
+    p ∈ U := by
+  induction h with
+  | base h0 => exact h0
+  | step _ _ _ _ hseg _ => exact hseg (right_mem_segment ℝ _ _)
 
-/-! ### Section 5: Empty interior of finite union of grid lines -/
-
-lemma interior_grid_lines_empty (X Y : Finset ℝ) {P : Set Point}
-    (hP : P ⊆ {q : Point | q.1 ∈ X ∨ q.2 ∈ Y}) :
-    interior P = ∅ := by
-  rw [Set.eq_empty_iff_forall_notMem]
+private lemma isOpen_axisReach {U : Set Point} {p₀ : Point} (hU : IsOpen U) :
+    IsOpen {p | AxisReach U p₀ p} := by
+  rw [Metric.isOpen_iff]
   intro q hq
-  obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp isOpen_interior q hq
-  have hx_inf : (Set.Ioo (q.1 - r) (q.1 + r)).Infinite :=
-    Set.Ioo_infinite (by linarith)
-  have hy_inf : (Set.Ioo (q.2 - r) (q.2 + r)).Infinite :=
-    Set.Ioo_infinite (by linarith)
-  obtain ⟨x', hx'_Ioo, hx'_nX⟩ := (hx_inf.sdiff X.finite_toSet).nonempty
-  obtain ⟨y', hy'_Ioo, hy'_nY⟩ := (hy_inf.sdiff Y.finite_toSet).nonempty
-  have hmem_ball : (x', y') ∈ Metric.ball q r := by
-    rw [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-    refine max_lt ?_ ?_
-    · rw [abs_lt]; constructor <;> linarith [hx'_Ioo.1, hx'_Ioo.2]
-    · rw [abs_lt]; constructor <;> linarith [hy'_Ioo.1, hy'_Ioo.2]
-  have hmem_P : (x', y') ∈ P := interior_subset (hr_sub hmem_ball)
-  rcases hP hmem_P with hX | hY
-  · exact hx'_nX hX
-  · exact hy'_nY hY
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU q (axisReach_mem hq)
+  refine ⟨r, hr, fun q' hq' => ?_⟩
+  rw [mem_ball_point] at hq'
+  let m : Point := (q'.1, q.2)
+  have hseg1 : segment ℝ q m ⊆ U := by
+    intro z hz
+    obtain ⟨t, ht, hzt⟩ := mem_segment_point.mp hz
+    apply hball
+    rw [mem_ball_point, hzt]
+    refine ⟨?_, ?_⟩ <;> dsimp [m]
+    · have : (1 - t) * q.1 + t * q'.1 - q.1 = t * (q'.1 - q.1) := by ring
+      rw [this, abs_mul, abs_of_nonneg ht.1]
+      nlinarith [ht.2, abs_nonneg (q'.1 - q.1), hq'.1]
+    · have : (1 - t) * q.2 + t * q.2 - q.2 = 0 := by ring
+      rw [this, abs_zero]
+      exact hr
+  have hseg2 : segment ℝ m q' ⊆ U := by
+    intro z hz
+    obtain ⟨t, ht, hzt⟩ := mem_segment_point.mp hz
+    apply hball
+    rw [mem_ball_point, hzt]
+    refine ⟨?_, ?_⟩ <;> dsimp [m]
+    · have : (1 - t) * q'.1 + t * q'.1 - q.1 = q'.1 - q.1 := by ring
+      rw [this]
+      exact hq'.1
+    · have : (1 - t) * q.2 + t * q'.2 - q.2 = t * (q'.2 - q.2) := by ring
+      rw [this, abs_mul, abs_of_nonneg ht.1]
+      nlinarith [ht.2, abs_nonneg (q'.2 - q.2), hq'.2]
+  exact AxisReach.step m q' (AxisReach.step q m hq (Or.inr rfl) hseg1) (Or.inl rfl) hseg2
 
-/-! ### Section 6: Main Theorem -/
+private lemma isOpen_diff_axisReach {U : Set Point} {p₀ : Point} (hU : IsOpen U) :
+    IsOpen (U \ {p | AxisReach U p₀ p}) := by
+  rw [Metric.isOpen_iff]
+  intro q ⟨hqU, hqnA⟩
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU q hqU
+  refine ⟨r, hr, fun q' hq' => ⟨hball hq', fun hq'A => hqnA ?_⟩⟩
+  rw [mem_ball_point] at hq'
+  let n : Point := (q.1, q'.2)
+  have hseg1 : segment ℝ q' n ⊆ U := by
+    intro z hz
+    obtain ⟨t, ht, hzt⟩ := mem_segment_point.mp hz
+    apply hball
+    rw [mem_ball_point, hzt]
+    refine ⟨?_, ?_⟩ <;> dsimp [n]
+    · have : (1 - t) * q'.1 + t * q.1 - q.1 = (1 - t) * (q'.1 - q.1) := by ring
+      rw [this, abs_mul, abs_of_nonneg (sub_nonneg.mpr ht.2)]
+      nlinarith [ht.1, abs_nonneg (q'.1 - q.1), hq'.1]
+    · have : (1 - t) * q'.2 + t * q'.2 - q.2 = q'.2 - q.2 := by ring
+      rw [this]
+      exact hq'.2
+  have hseg2 : segment ℝ n q ⊆ U := by
+    intro z hz
+    obtain ⟨t, ht, hzt⟩ := mem_segment_point.mp hz
+    apply hball
+    rw [mem_ball_point, hzt]
+    refine ⟨?_, ?_⟩ <;> dsimp [n]
+    · have : (1 - t) * q.1 + t * q.1 - q.1 = 0 := by ring
+      rw [this, abs_zero]
+      exact hr
+    · have : (1 - t) * q'.2 + t * q.2 - q.2 = (1 - t) * (q'.2 - q.2) := by ring
+      rw [this, abs_mul, abs_of_nonneg (sub_nonneg.mpr ht.2)]
+      nlinarith [ht.1, abs_nonneg (q'.2 - q.2), hq'.2]
+  exact AxisReach.step n q (AxisReach.step q' n hq'A (Or.inr rfl) hseg1) (Or.inl rfl) hseg2
 
-theorem main_proof : OMA.R_opg_obstacle_number_of_planar_graphs_R1.H1 := by
-  classical
-  intro U S hU_open hU_conn hS_ne hS_sub
-  obtain ⟨s0, hs0_S⟩ := hS_ne
-  have hs0_U : s0 ∈ U := hS_sub hs0_S
-  -- Add a second distinct point s1 ∈ U so the spanning tree has at least one edge
-  obtain ⟨r0, hr0_pos, hr0_sub⟩ := Metric.isOpen_iff.mp hU_open s0 hs0_U
-  let s1 : Point := (s0.1 + r0 / 2, s0.2)
-  have hs1_U : s1 ∈ U := by
-    apply hr0_sub
-    rw [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-    simp only [s1, sub_self, abs_zero]
-    refine max_lt ?_ hr0_pos
-    rw [abs_lt]; constructor <;> linarith
-  have hs1_ne : s1 ≠ s0 := by
+private lemma axisReach_of_mem {U : Set Point} {p₀ w : Point}
+    (hU_open : IsOpen U) (hU_conn : IsConnected U)
+    (hp₀ : p₀ ∈ U) (hw : w ∈ U) : AxisReach U p₀ w := by
+  have hsub : U ⊆ {p | AxisReach U p₀ p} :=
+    hU_conn.isPreconnected.subset_left_of_subset_union
+      (isOpen_axisReach hU_open)
+      (isOpen_diff_axisReach hU_open)
+      disjoint_sdiff_self_right
+      (fun x hx => by
+        by_cases hxA : AxisReach U p₀ x
+        · exact Or.inl hxA
+        · exact Or.inr ⟨hx, hxA⟩)
+      ⟨p₀, hp₀, AxisReach.base hp₀⟩
+  exact hsub hw
+
+private lemma goodSet_reach {U P : Set Point} {p₀ w : Point}
+    (hG : GoodSet U P) (hp₀ : p₀ ∈ P) (hreach : AxisReach U p₀ w) :
+    ∃ P' : Set Point, GoodSet U P' ∧ P ⊆ P' ∧ w ∈ P' := by
+  induction hreach with
+  | base _ => exact ⟨P, hG, subset_rfl, hp₀⟩
+  | step a b _ halign hseg ih =>
+    obtain ⟨P₁, hG₁, hPP₁, haP₁⟩ := ih
+    by_cases hbP₁ : b ∈ P₁
+    · exact ⟨P₁, hG₁, hPP₁, hbP₁⟩
+    · obtain ⟨P₂, hG₂, hP₁P₂, hbP₂⟩ := attach_segment_goodSet hG₁ haP₁ hbP₁ halign hseg
+      exact ⟨P₂, hG₂, hPP₁.trans hP₁P₂, hbP₂⟩
+
+private lemma goodSet_base {U : Set Point} {s₀ : Point}
+    (hU : IsOpen U) (hs₀ : s₀ ∈ U) :
+    ∃ P : Set Point, GoodSet U P ∧ s₀ ∈ P := by
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU s₀ hs₀
+  let s₁ : Point := (s₀.1 + r / 2, s₀.2)
+  let P₀ : Set Point := segment ℝ s₀ s₁
+  have hs01 : s₀ ≠ s₁ := by
     intro h
-    have : s0.1 + r0 / 2 = s0.1 := congrArg Prod.fst h
+    have := congrArg Prod.fst h
+    dsimp [s₁] at this
     linarith
-  let S' : Finset Point := insert s1 S
-  have hS'_sub : (S' : Set Point) ⊆ U := by
-    intro x hx
-    simp only [S', Finset.coe_insert, Set.mem_insert_iff] at hx
-    rcases hx with rfl | h
-    · exact hs1_U
-    · exact hS_sub h
-  -- For each s ∈ S', choose an axis-aligned chain from s0 to s in U
-  have hchains : ∀ s ∈ S', ∃ L : List Point, s0 ∈ L ∧ s ∈ L ∧
-      (∀ i (hi : i + 1 < L.length), AxisStep U L[i] L[i + 1]) ∧
-      L.head? = some s0 ∧ L.getLast? = some s := fun s hs =>
-    exists_axis_chain (axisReach_all hU_open hU_conn hs0_U s (hS'_sub hs))
-  choose chain hchain_s0 hchain_s hchain_steps hchain_head hchain_last using hchains
-  -- Collect all x and y coordinates of all vertices appearing in S' and all chains
-  let allPts : Finset Point :=
-    S' ∪ S'.attach.biUnion (fun s => (chain s.1 s.2).toFinset)
-  let X : Finset ℝ := allPts.image Prod.fst
-  let Y : Finset ℝ := allPts.image Prod.snd
-  let xs : Fin X.card ↪o ℝ := X.orderEmbOfFin rfl
-  let ys : Fin Y.card ↪o ℝ := Y.orderEmbOfFin rfl
-  have hpt_of_mem : ∀ p ∈ allPts, ∃ v : Fin X.card × Fin Y.card, pt xs ys v = p := by
-    intro p hp
-    have hx : p.1 ∈ Set.range xs := by
-      rw [Finset.range_orderEmbOfFin]
-      exact Finset.mem_image_of_mem Prod.fst hp
-    have hy : p.2 ∈ Set.range ys := by
-      rw [Finset.range_orderEmbOfFin]
-      exact Finset.mem_image_of_mem Prod.snd hp
-    rcases hx with ⟨i, hi⟩
-    rcases hy with ⟨j, hj⟩
-    exact ⟨(i, j), Prod.ext hi hj⟩
-  have hs0_all : s0 ∈ allPts := Finset.mem_union_left _ (Finset.mem_insert_of_mem hs0_S)
-  have hs1_all : s1 ∈ allPts := Finset.mem_union_left _ (Finset.mem_insert_self s1 S)
-  obtain ⟨v0, hv0_eq⟩ := hpt_of_mem s0 hs0_all
-  obtain ⟨v1, hv1_eq⟩ := hpt_of_mem s1 hs1_all
-  -- Every s ∈ S' is GridAdj-reachable from v0
-  have hgrid_reach_S' : ∀ s ∈ S', ∃ v : Fin X.card × Fin Y.card,
-      pt xs ys v = s ∧ Relation.ReflTransGen (GridAdj xs ys U) v0 v := by
-    intro s hs
-    let L := chain s hs
-    have hL_all : ∀ p ∈ L, p ∈ allPts := fun p hp =>
-      Finset.mem_union_right _ (Finset.mem_biUnion.mpr
-        ⟨⟨s, hs⟩, Finset.mem_attach _ _, List.mem_toFinset.mpr hp⟩)
-    have hL_ne : L ≠ [] := by
-      intro h; have := hchain_s0 s hs; simp [L, h] at this
-    have hL_len_pos : 0 < L.length := List.length_pos_of_ne_nil hL_ne
-    have hL_reach : ∀ k (hk : k < L.length),
-        ∃ v : Fin X.card × Fin Y.card,
-          pt xs ys v = L[k] ∧ Relation.ReflTransGen (GridAdj xs ys U) v0 v := by
-      intro k
-      induction k with
-      | zero =>
-        intro hk
-        refine ⟨v0, ?_, Relation.ReflTransGen.refl⟩
-        have hhd := hchain_head s hs
-        rw [List.head?_eq_some_iff] at hhd
-        rcases hhd with ⟨tl, htl⟩
-        have : L[0] = s0 := by
-          have h0 : L[0] = (s0 :: tl)[0]'(by rw [← htl]; exact hk) := by
-            congr 1
-          exact h0
-        rw [this, hv0_eq]
-      | succ m ih =>
-        intro hk
-        obtain ⟨vm, hvm_eq, hvm_reach⟩ := ih (by omega)
-        obtain ⟨vm1, hvm1_eq⟩ := hpt_of_mem L[m + 1] (hL_all _ (List.getElem_mem hk))
-        have hstep : AxisStep U (pt xs ys vm) (pt xs ys vm1) := by
-          rw [hvm_eq, hvm1_eq]
-          exact hchain_steps s hs m hk
-        exact ⟨vm1, hvm1_eq, hvm_reach.trans (gridReach_of_axisStep xs ys U hstep)⟩
-    obtain ⟨v, hv_eq, hv_reach⟩ := hL_reach (L.length - 1) (by omega)
-    have hlast_eq : L[L.length - 1]'(by omega) = s := by
-      have hgl := hchain_last s hs
-      rw [List.getLast?_eq_some_getLast hL_ne] at hgl
-      have := Option.some.inj hgl
-      rw [List.getLast_eq_getElem] at this
-      exact this
-    rw [hlast_eq] at hv_eq
-    exact ⟨v, hv_eq, hv_reach⟩
-  -- Build the initial tree invariant at {v0}
-  have hinit : TreeInv xs ys U v0 {v0} ∅ := by
-    have hset : treeSet xs ys v0 (∅ : Finset _) = {pt xs ys v0} := by
-      simp [treeSet]
-    refine ⟨Finset.mem_singleton_self v0, fun e he => by simp at he, ?_, ?_, ?_, ?_, ?_⟩
-    · intro w hw
-      rw [Finset.mem_singleton.mp hw, hset]
-      exact Set.mem_singleton _
-    · rw [hset]; exact isCompact_singleton
-    · rw [hset]; exact isConnected_singleton
-    · rw [hset]; exact isPathConnected_compl_singleton _
-    · intro h; simp at h
-  -- Grow the spanning tree to cover the entire GridAdj-component of v0
-  obtain ⟨Vfin, Efin, _, hinv, hclosed⟩ :=
-    grow_spanning_tree xs ys U v0 (Finset.univ \ {v0}).card {v0} ∅ (le_refl _) hinit
-  have hreach_in_Vfin : ∀ v, Relation.ReflTransGen (GridAdj xs ys U) v0 v → v ∈ Vfin := by
-    intro v hv
-    induction hv with
-    | refl => exact hinv.hv0
-    | tail _ hstep ih => exact hclosed _ ih _ hstep
-  have hv1_in : v1 ∈ Vfin := by
-    obtain ⟨v1', hv1'_eq, hv1'_reach⟩ := hgrid_reach_S' s1 (Finset.mem_insert_self s1 S)
-    have : v1' = v1 := pt_injective xs ys (hv1'_eq.trans hv1_eq.symm)
-    subst this
-    exact hreach_in_Vfin v1' hv1'_reach
-  have hEfin_ne : Efin.Nonempty := by
-    by_contra hE
-    rw [Finset.not_nonempty_iff_eq_empty] at hE
-    have hmem := hinv.hverts v1 hv1_in
-    simp only [treeSet, hE, Finset.notMem_empty, Set.iUnion_of_empty, Set.iUnion_empty,
-      Set.union_empty, Set.mem_singleton_iff] at hmem
-    rw [hv1_eq, hv0_eq] at hmem
-    exact hs1_ne hmem
-  let P : Set Point := treeSet xs ys v0 Efin
-  have hP_eq_union : P = ⋃ e ∈ Efin, segment ℝ (pt xs ys e.1) (pt xs ys e.2) := by
-    dsimp [P, treeSet]
-    exact Set.union_eq_right.mpr (Set.singleton_subset_iff.mpr (hinv.hroot hEfin_ne))
-  -- Verify P ⊆ grid lines, hence interior P = ∅ and frontier P = P
-  have hP_grid_lines : P ⊆ {q : Point | q.1 ∈ X ∨ q.2 ∈ Y} := by
-    rw [hP_eq_union]
+  have hsegU : P₀ ⊆ U := by
     intro q hq
-    simp only [Set.mem_iUnion] at hq
-    rcases hq with ⟨e, heE, hqe⟩
-    have hadj := (hinv.hedges e heE).2.2
-    rcases gridAdj_axis xs ys U hadj with ⟨hy, _⟩ | ⟨hx, _⟩
-    · right
-      rw [mem_segment_iff_prod] at hqe
-      rcases hqe with ⟨t, _, _, _, hq2⟩
-      have hq2' : q.2 = ys e.1.2 := by
-        dsimp [pt] at hy hq2; rw [← hy] at hq2; linarith
-      rw [hq2']
-      have : ys e.1.2 ∈ Set.range ys := ⟨e.1.2, rfl⟩
-      rw [Finset.range_orderEmbOfFin] at this
-      exact this
-    · left
-      rw [mem_segment_iff_prod] at hqe
-      rcases hqe with ⟨t, _, _, hq1, _⟩
-      have hq1' : q.1 = xs e.1.1 := by
-        dsimp [pt] at hx hq1; rw [← hx] at hq1; linarith
-      rw [hq1']
-      have : xs e.1.1 ∈ Set.range xs := ⟨e.1.1, rfl⟩
-      rw [Finset.range_orderEmbOfFin] at this
-      exact this
-  have hfront : frontier P = P := by
-    rw [frontier, hinv.hcomp.isClosed.closure_eq, interior_grid_lines_empty X Y hP_grid_lines,
-      Set.sdiff_empty]
-  -- Assemble the polygon
-  let segs : Finset (Point × Point) := Efin.image (fun e => (pt xs ys e.1, pt xs ys e.2))
-  refine ⟨P, ⟨hinv.hcomp, hinv.hconn, hinv.hcompl.isConnected, segs, ?_, ?_⟩, ?_, ?_⟩
-  · intro p hp
-    rcases Finset.mem_image.mp hp with ⟨e, heE, rfl⟩
-    intro heq
-    exact gridAdj_ne xs ys U (hinv.hedges e heE).2.2 (pt_injective xs ys heq)
-  · intro q
-    rw [hfront, hP_eq_union]
-    simp only [Set.mem_iUnion, segs, Finset.mem_image]
+    apply hball
+    obtain ⟨t, ht, hqt⟩ := mem_segment_point.mp hq
+    rw [mem_ball_point, hqt]
+    refine ⟨?_, ?_⟩ <;> dsimp [s₁]
+    · have : (1 - t) * s₀.1 + t * (s₀.1 + r / 2) - s₀.1 = t * (r / 2) := by ring
+      rw [this, abs_of_nonneg (mul_nonneg ht.1 (half_pos hr).le)]
+      nlinarith [ht.2]
+    · have : (1 - t) * s₀.2 + t * s₀.2 - s₀.2 = 0 := by ring
+      rw [this, abs_zero]
+      exact hr
+  have hP0_eq : ({s₀} : Set Point) ∪ P₀ = P₀ := by
+    ext x
     constructor
-    · rintro ⟨e, heE, hqe⟩
-      exact ⟨(pt xs ys e.1, pt xs ys e.2), ⟨e, heE, rfl⟩, hqe⟩
-    · rintro ⟨p, ⟨e, heE, rfl⟩, hqp⟩
-      exact ⟨e, heE, hqp⟩
-  · intro s hs
-    obtain ⟨v, hv_eq, hv_reach⟩ := hgrid_reach_S' s (Finset.mem_insert_of_mem hs)
-    rw [← hv_eq]
-    exact hinv.hverts v (hreach_in_Vfin v hv_reach)
-  · rw [hP_eq_union]
-    intro q hq
-    simp only [Set.mem_iUnion] at hq
-    rcases hq with ⟨e, heE, hqe⟩
-    exact (hinv.hedges e heE).2.2.2 hqe
+    · rintro (hx | hx)
+      · rw [hx]
+        exact left_mem_segment ℝ s₀ s₁
+      · exact hx
+    · exact fun hx => Or.inr hx
+  have hP0_pathc : IsPathConnected P₀ᶜ := by
+    rw [← hP0_eq]
+    exact isPathConnected_compl_union_segment (Or.inr rfl) hs01
+      isCompact_singleton (isPathConnected_compl_singleton s₀) rfl fun _ _ h => h
+  refine ⟨P₀, ⟨hsegU, isCompact_segment_point s₀ s₁,
+    (convex_segment s₀ s₁).isPathConnected ⟨s₀, left_mem_segment ℝ s₀ s₁⟩, hP0_pathc,
+    {(s₀, s₁)}, Finset.singleton_nonempty _, ?_, ?_⟩, left_mem_segment ℝ s₀ s₁⟩
+  · intro e he
+    rw [Finset.mem_singleton] at he
+    rw [he]
+    exact ⟨hs01, Or.inr rfl⟩
+  · ext x
+    simp [P₀]
 
-end OpGObstacleH1
+end OpgObstacleH1Proof
 
-theorem OMA.solution : OMA.R_opg_obstacle_number_of_planar_graphs_R1.H1 :=
-  OpGObstacleH1.main_proof
+theorem OMA.solution : OMA.R_opg_obstacle_number_of_planar_graphs_R1.H1 := by
+  classical
+  intro U S hU_open hU_conn hS_ne hSU
+  obtain ⟨s₀, hs₀⟩ := hS_ne
+  obtain ⟨P₀, hG₀, hs₀P₀⟩ := OpgObstacleH1Proof.goodSet_base hU_open (hSU hs₀)
+  have hall : ∀ T : Finset (ℝ × ℝ), (T : Set (ℝ × ℝ)) ⊆ U →
+      ∃ P : Set (ℝ × ℝ), OpgObstacleH1Proof.GoodSet U P ∧ s₀ ∈ P ∧ (T : Set (ℝ × ℝ)) ⊆ P := by
+    intro T hTU
+    induction T using Finset.induction_on with
+    | empty =>
+      exact ⟨P₀, hG₀, hs₀P₀, by simp⟩
+    | @insert w T _ ih =>
+      have hTU' : (T : Set (ℝ × ℝ)) ⊆ U := by
+        intro x hx
+        exact hTU (Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_coe.mp hx)))
+      obtain ⟨P, hGP, hs₀P, hTP⟩ := ih hTU'
+      have hwU : w ∈ U := hTU (Finset.mem_coe.mpr (Finset.mem_insert_self w T))
+      have hreach := OpgObstacleH1Proof.axisReach_of_mem hU_open hU_conn (hSU hs₀) hwU
+      obtain ⟨P', hGP', hPP', hwP'⟩ := OpgObstacleH1Proof.goodSet_reach hGP hs₀P hreach
+      refine ⟨P', hGP', hPP' hs₀P, ?_⟩
+      intro x hx
+      rw [Finset.coe_insert, Set.mem_insert_iff] at hx
+      rcases hx with rfl | hxT
+      · exact hwP'
+      · exact hPP' (hTP hxT)
+  obtain ⟨P, hGP, _, hSP⟩ := hall S hSU
+  exact ⟨P, hGP.isPolygon, hSP, hGP.1⟩

@@ -1,465 +1,319 @@
 import OMAReductions.R_oeis_a216217_R1
 
-/-!
-Proof of `oeis-a216217.R1.H1`: for `2 ≤ n ≤ 40`, `(¬ ∃ k ≥ 1, IsTwinPair n k) ↔ n = 5`.
-For `n ∈ [2..40] \ {5}`, explicit witnesses `k` yield `M = (2^n - 2k) * 3^n` with `M - 1`
-certified prime by single-prime (`3^n`) Morrison `N + 1` and `M + 1` certified prime by
-single-prime (`3^n`) Pocklington `N - 1`. For `n = 5`, all `1 ≤ k ≤ 15` have explicit small factors.
--/
+-- Step oeis-a216217.R1.H1: hypothesis H1 of reduction oeis-a216217.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 2 ≤ n → n ≤ 40 → ((¬ ∃ k : ℕ, 1 ≤ k ∧ IsTwinPair n k) ↔ n = 5)
+-- The Lucas (Pratt) primality checker `modPow` / `checkLucas` / `primeFromLucas` is reused from
+-- proofs/oeis-a109132.R1.H1.lean (Credit: @manolosake, adapted from ehsanmok's checker).
+--
+-- Proof outline. Writing j = 2^(n-1) - k, the pair is 2*j*3^n - 1, 2*j*3^n + 1.
+-- * n ≠ 5: for each n an explicit k (found by a computer search) is given, and both members are
+--   certified prime by a Lucas certificate; the prime factors of p - 1 are all below 10^6 and are
+--   proved prime by `norm_num`.
+-- * n = 5: for k ≥ 16 the truncated subtraction gives 0 and 1, which are not prime; for
+--   1 ≤ k ≤ 15 one of the two numbers 486*(16-k) ± 1 is composite, checked by `norm_num`.
 
-private lemma pow3_dvd_of_not_dvd_div3 {d M n : ℕ} (hdM : d ∣ M) (h3M : 3 ^ n ∣ M)
-    (hnd : ¬ d ∣ M / 3) : 3 ^ n ∣ d := by
-  obtain ⟨t, ht⟩ := hdM
-  have h3t : ¬ 3 ∣ t := by
-    intro ⟨s, hs⟩
-    apply hnd
-    refine ⟨s, ?_⟩
-    have hM : M = 3 * (d * s) := by rw [ht, hs]; ring
-    rw [hM, Nat.mul_div_right _ (by decide)]
-  have hcop : Nat.Coprime (3 ^ n) t :=
-    (Nat.prime_three.coprime_iff_not_dvd.mpr h3t).pow_left n
-  rw [ht] at h3M
-  exact hcop.dvd_of_dvd_mul_right h3M
+namespace A216217H1
 
-private structure QExt (q : ℕ) (D : ZMod q) where
-  re : ZMod q
-  im : ZMod q
+open OMA.S_oeis_a216217
 
-private lemma QExt.mk_eq {q : ℕ} {D : ZMod q} {x y : QExt q D}
-    (h1 : x.re = y.re) (h2 : x.im = y.im) : x = y := by
-  cases x; cases y; congr
+/-- Modular exponentiation by repeated squaring, with fuel; the fuel-free fallback is exact. -/
+def modPow : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, a, e, m => a ^ e % m
+  | f + 1, a, e, m =>
+    if e = 0 then 1 % m
+    else if e % 2 = 0 then modPow f (a * a % m) (e / 2) m
+    else a * modPow f (a * a % m) (e / 2) m % m
 
-private instance {q : ℕ} {D : ZMod q} : Zero (QExt q D) := ⟨⟨0, 0⟩⟩
-private instance {q : ℕ} {D : ZMod q} : One (QExt q D) := ⟨⟨1, 0⟩⟩
-private instance {q : ℕ} {D : ZMod q} : Add (QExt q D) := ⟨fun x y => ⟨x.re + y.re, x.im + y.im⟩⟩
-private instance {q : ℕ} {D : ZMod q} : Neg (QExt q D) := ⟨fun x => ⟨-x.re, -x.im⟩⟩
-private instance {q : ℕ} {D : ZMod q} : Sub (QExt q D) := ⟨fun x y => ⟨x.re - y.re, x.im - y.im⟩⟩
-private instance {q : ℕ} {D : ZMod q} : Mul (QExt q D) :=
-  ⟨fun x y => ⟨x.re * y.re + D * x.im * y.im, x.re * y.im + x.im * y.re⟩⟩
-private instance {q : ℕ} {D : ZMod q} : NatCast (QExt q D) := ⟨fun n => ⟨(n : ZMod q), 0⟩⟩
-private instance {q : ℕ} {D : ZMod q} : IntCast (QExt q D) := ⟨fun n => ⟨(n : ZMod q), 0⟩⟩
+theorem modPow_eq (f a e m : ℕ) : modPow f a e m = a ^ e % m := by
+  induction f generalizing a e with
+  | zero => rfl
+  | succ f ih =>
+    simp only [modPow]
+    split_ifs with h0 h2
+    · subst h0; simp
+    · rw [ih, ← Nat.pow_mod, ← pow_two, ← pow_mul]
+      congr 2; omega
+    · rw [ih, Nat.mul_mod, Nat.mod_mod, ← Nat.pow_mod, ← Nat.mul_mod, ← pow_two, ← pow_mul,
+        ← pow_succ']
+      congr 2; omega
 
-@[simp] private lemma QExt.zero_re {q : ℕ} {D : ZMod q} : (0 : QExt q D).re = 0 := rfl
-@[simp] private lemma QExt.zero_im {q : ℕ} {D : ZMod q} : (0 : QExt q D).im = 0 := rfl
-@[simp] private lemma QExt.one_re {q : ℕ} {D : ZMod q} : (1 : QExt q D).re = 1 := rfl
-@[simp] private lemma QExt.one_im {q : ℕ} {D : ZMod q} : (1 : QExt q D).im = 0 := rfl
-@[simp] private lemma QExt.add_re {q : ℕ} {D : ZMod q} (x y : QExt q D) : (x + y).re = x.re + y.re := rfl
-@[simp] private lemma QExt.add_im {q : ℕ} {D : ZMod q} (x y : QExt q D) : (x + y).im = x.im + y.im := rfl
-@[simp] private lemma QExt.neg_re {q : ℕ} {D : ZMod q} (x : QExt q D) : (-x).re = -x.re := rfl
-@[simp] private lemma QExt.neg_im {q : ℕ} {D : ZMod q} (x : QExt q D) : (-x).im = -x.im := rfl
-@[simp] private lemma QExt.sub_re {q : ℕ} {D : ZMod q} (x y : QExt q D) : (x - y).re = x.re - y.re := rfl
-@[simp] private lemma QExt.sub_im {q : ℕ} {D : ZMod q} (x y : QExt q D) : (x - y).im = x.im - y.im := rfl
-@[simp] private lemma QExt.mul_re {q : ℕ} {D : ZMod q} (x y : QExt q D) :
-    (x * y).re = x.re * y.re + D * x.im * y.im := rfl
-@[simp] private lemma QExt.mul_im {q : ℕ} {D : ZMod q} (x y : QExt q D) :
-    (x * y).im = x.re * y.im + x.im * y.re := rfl
-@[simp] private lemma QExt.natCast_re {q : ℕ} {D : ZMod q} (n : ℕ) : ((n : QExt q D)).re = (n : ZMod q) := rfl
-@[simp] private lemma QExt.natCast_im {q : ℕ} {D : ZMod q} (n : ℕ) : ((n : QExt q D)).im = 0 := rfl
-@[simp] private lemma QExt.intCast_re {q : ℕ} {D : ZMod q} (n : ℤ) : ((n : QExt q D)).re = (n : ZMod q) := rfl
-@[simp] private lemma QExt.intCast_im {q : ℕ} {D : ZMod q} (n : ℤ) : ((n : QExt q D)).im = 0 := rfl
+/-- The computable part of a Lucas (Pratt) certificate. -/
+def checkLucas (p a : ℕ) (L : List (ℕ × ℕ)) : Bool :=
+  (L.map (fun qk => qk.1 ^ qk.2)).prod == p - 1 && modPow 400 a (p - 1) p == 1 &&
+    L.all (fun qk => modPow 400 a ((p - 1) / qk.1) p != 1)
 
-private instance {q : ℕ} {D : ZMod q} : CommRing (QExt q D) where
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-  add_assoc := fun ⟨_, _⟩ ⟨_, _⟩ ⟨_, _⟩ => QExt.mk_eq (by simp; ring) (by simp; ring)
-  zero_add := fun ⟨_, _⟩ => QExt.mk_eq (by simp) (by simp)
-  add_zero := fun ⟨_, _⟩ => QExt.mk_eq (by simp) (by simp)
-  add_comm := fun ⟨_, _⟩ ⟨_, _⟩ => QExt.mk_eq (by simp; ring) (by simp; ring)
-  neg_add_cancel := fun ⟨_, _⟩ => QExt.mk_eq (by simp) (by simp)
-  sub_eq_add_neg := fun ⟨_, _⟩ ⟨_, _⟩ => QExt.mk_eq (by simp; ring) (by simp; ring)
-  left_distrib := fun ⟨_, _⟩ ⟨_, _⟩ ⟨_, _⟩ => QExt.mk_eq (by simp; ring) (by simp; ring)
-  right_distrib := fun ⟨_, _⟩ ⟨_, _⟩ ⟨_, _⟩ => QExt.mk_eq (by simp; ring) (by simp; ring)
-  zero_mul := fun ⟨_, _⟩ => QExt.mk_eq (by simp) (by simp)
-  mul_zero := fun ⟨_, _⟩ => QExt.mk_eq (by simp) (by simp)
-  mul_assoc := fun ⟨_, _⟩ ⟨_, _⟩ ⟨_, _⟩ => QExt.mk_eq (by simp; ring) (by simp; ring)
-  one_mul := fun ⟨_, _⟩ => QExt.mk_eq (by simp) (by simp)
-  mul_one := fun ⟨_, _⟩ => QExt.mk_eq (by simp) (by simp)
-  mul_comm := fun ⟨_, _⟩ ⟨_, _⟩ => QExt.mk_eq (by simp; ring) (by simp; ring)
-  natCast_zero := QExt.mk_eq (by simp) (by simp)
-  natCast_succ := fun _ => QExt.mk_eq (by simp) (by simp)
-  intCast_ofNat := fun _ => QExt.mk_eq (by simp) (by simp)
-  intCast_negSucc := fun _ => QExt.mk_eq (by simp) (by simp)
+theorem primeFromLucas (p a : ℕ) (L : List (ℕ × ℕ)) (hc : checkLucas p a L = true) (hp : 1 < p)
+    (hL : ∀ qk ∈ L, qk.1.Prime) : p.Prime := by
+  simp only [checkLucas, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, bne_iff_ne, ne_eq,
+    modPow_eq] at hc
+  obtain ⟨⟨hprod, hpow⟩, hall⟩ := hc
+  have h1 : (1 : ℕ) % p = 1 := Nat.mod_eq_of_lt hp
+  apply lucas_primality p (a : ZMod p)
+  · rw [← Nat.cast_pow, ← ZMod.natCast_mod, hpow, Nat.cast_one]
+  · intro q hq hdvd heq
+    rw [← hprod] at hdvd
+    obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).mp hdvd
+    obtain ⟨qk, hqk, rfl⟩ := List.mem_map.mp hr
+    have hq' : q = qk.1 := (Nat.prime_dvd_prime_iff_eq hq (hL qk hqk)).mp (hq.dvd_of_dvd_pow hqr)
+    subst hq'
+    apply hall qk hqk
+    have h2 := (ZMod.natCast_eq_natCast_iff' (a ^ ((p - 1) / qk.1)) 1 p).mp
+      (by rw [Nat.cast_pow, Nat.cast_one]; exact heq)
+    rw [h1] at h2
+    exact h2
 
-private instance {q : ℕ} {D : ZMod q} : CharP (QExt q D) q where
-  cast_eq_zero_iff n := by
-    constructor
-    · intro h
-      have hre : (n : ZMod q) = 0 := by simpa using congrArg QExt.re h
-      exact (ZMod.natCast_eq_zero_iff n q).mp hre
-    · intro h
-      exact QExt.mk_eq (by simp [(ZMod.natCast_eq_zero_iff n q).mpr h]) (by simp)
+/-- Both members of the pair are prime, given a Lucas certificate for each. -/
+theorem twin_of_lucas {n k : ℕ} (a b : ℕ) (L M : List (ℕ × ℕ))
+    (hc1 : checkLucas (6 ^ n - 2 * k * 3 ^ n - 1) a L = true)
+    (hc2 : checkLucas (6 ^ n - 2 * k * 3 ^ n + 1) b M = true)
+    (hp : 1 < 6 ^ n - 2 * k * 3 ^ n - 1)
+    (hL : ∀ qk ∈ L, qk.1.Prime) (hM : ∀ qk ∈ M, qk.1.Prime) : IsTwinPair n k :=
+  ⟨primeFromLucas _ a L hc1 hp hL, primeFromLucas _ b M hc2 (by omega) hM⟩
 
-private lemma qext_re_pow {q : ℕ} {D : ZMod q} (x : ZMod q) :
-    ∀ n : ℕ, (⟨x, 0⟩ : QExt q D) ^ n = ⟨x ^ n, 0⟩
-  | 0 => QExt.mk_eq (by simp) (by simp)
-  | n + 1 => by
-    rw [pow_succ, qext_re_pow x n, pow_succ]
-    exact QExt.mk_eq (by simp) (by simp)
+private theorem twin_2 : IsTwinPair 2 1 :=
+  twin_of_lucas 3 2 [(2, 4)]
+    [(2, 1), (3, 2)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma qext_im_pow_two_mul {q : ℕ} {D : ZMod q} :
-    ∀ k : ℕ, (⟨0, 1⟩ : QExt q D) ^ (2 * k) = ⟨D ^ k, 0⟩
-  | 0 => QExt.mk_eq (by simp) (by simp)
-  | k + 1 => by
-    have hsq : (⟨0, 1⟩ : QExt q D) ^ 2 = ⟨D, 0⟩ := by
-      rw [sq]; exact QExt.mk_eq (by simp) (by simp)
-    rw [Nat.mul_succ, pow_add, qext_im_pow_two_mul k, hsq, pow_succ]
-    exact QExt.mk_eq (by simp) (by simp)
+private theorem twin_3 : IsTwinPair 3 2 :=
+  twin_of_lucas 2 6 [(2, 1), (53, 1)]
+    [(2, 2), (3, 3)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def qMulMod (D N : ℕ) (x y : ℕ × ℕ) : ℕ × ℕ :=
-  ((x.1 * y.1 + D * x.2 * y.2) % N, (x.1 * y.2 + x.2 * y.1) % N)
+private theorem twin_4 : IsTwinPair 4 3 :=
+  twin_of_lucas 3 3 [(2, 3), (101, 1)]
+    [(2, 1), (3, 4), (5, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def qPowBits (a D N e : ℕ) : ℕ × ℕ :=
-  e.bits.foldr
-    (fun b r =>
-      let r2 := qMulMod D N r r
-      if b then qMulMod D N r2 (a, 1) else r2)
-    (1 % N, 0)
+private theorem twin_6 : IsTwinPair 6 3 :=
+  twin_of_lucas 11 2 [(2, 3), (5, 1), (7, 1), (151, 1)]
+    [(2, 1), (3, 6), (29, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def toQExt {q : ℕ} (D : ZMod q) (x : ℕ × ℕ) : QExt q D :=
-  ⟨(x.1 : ZMod q), (x.2 : ZMod q)⟩
+private theorem twin_7 : IsTwinPair 7 32 :=
+  twin_of_lucas 5 13 [(2, 1), (47, 1), (1489, 1)]
+    [(2, 6), (3, 7)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma zmod_cast_mod {q N z : ℕ} (hqN : q ∣ N) : ((z % N : ℕ) : ZMod q) = (z : ZMod q) :=
-  (ZMod.natCast_eq_natCast_iff (z % N) z q).mpr ((Nat.mod_modEq z N).of_dvd hqN)
+private theorem twin_8 : IsTwinPair 8 114 :=
+  twin_of_lucas 2 2 [(2, 1), (31, 1), (2963, 1)]
+    [(2, 2), (3, 8), (7, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma toQExt_qMulMod {q D N : ℕ} (hqN : q ∣ N) (x y : ℕ × ℕ) :
-    toQExt (D : ZMod q) (qMulMod D N x y) = toQExt (D : ZMod q) x * toQExt (D : ZMod q) y := by
-  apply QExt.mk_eq
-  · dsimp only [toQExt, qMulMod]; rw [zmod_cast_mod hqN]; push_cast; rfl
-  · dsimp only [toQExt, qMulMod]; rw [zmod_cast_mod hqN]; push_cast; rfl
+private theorem twin_9 : IsTwinPair 9 244 :=
+  twin_of_lucas 17 5 [(2, 1), (5, 1), (97, 1), (487, 1)]
+    [(2, 3), (3, 10)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma qPowBits_spec {q a D N : ℕ} (hqN : q ∣ N) (e : ℕ) :
-    toQExt (D : ZMod q) (qPowBits a D N e) = (⟨(a : ZMod q), 1⟩ : QExt q (D : ZMod q)) ^ e := by
-  unfold qPowBits
-  induction e using Nat.binaryRec' with
-  | zero =>
-    have h0 : Nat.bits 0 = [] := by simp
-    rw [h0, List.foldr_nil, pow_zero]
-    apply QExt.mk_eq
-    · simp [toQExt, zmod_cast_mod hqN]
-    · simp [toQExt]
-  | bit b n h ih =>
-    rw [Nat.bits_append_bit n b h, List.foldr_cons]
-    cases b
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [toQExt_qMulMod hqN, ih]
-      simp only [Nat.bit_false, two_mul, pow_add]
-    · simp only [↓reduceIte]
-      rw [toQExt_qMulMod hqN, toQExt_qMulMod hqN, ih]
-      have hbase : toQExt (D : ZMod q) (a, 1) = ⟨(a : ZMod q), 1⟩ := by
-        apply QExt.mk_eq <;> simp [toQExt]
-      rw [hbase]
-      simp only [Nat.bit_true, two_mul, pow_succ, pow_add]
+private theorem twin_10 : IsTwinPair 10 508 :=
+  twin_of_lucas 17 5 [(2, 1), (5, 1), (97, 1), (487, 1)]
+    [(2, 3), (3, 10)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def checkMorrison3 (N n a : ℕ) : Bool :=
-  let D := a * a - 1
-  let F := 3 ^ n
-  3 ≤ N && N % 2 == 1 && 2 ≤ a &&
-  Nat.gcd D N == 1 &&
-  (N + 1) % F == 0 &&
-  N < F * F &&
-  (let p1 := qPowBits a D N (N + 1); p1.1 == 1 && p1.2 == 0) &&
-  (let pr := qPowBits a D N ((N + 1) / 3);
-    Nat.gcd (pr.1 + N - 1) N == 1 || Nat.gcd pr.2 N == 1)
+private theorem twin_11 : IsTwinPair 11 919 :=
+  twin_of_lucas 2 7 [(2, 2), (31, 1), (300007, 1)]
+    [(2, 1), (3, 12), (5, 1), (7, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma prime_of_checkMorrison3 {N n a : ℕ}
-    (hc : checkMorrison3 N n a = true) : N.Prime := by
-  simp only [checkMorrison3, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, Bool.or_eq_true] at hc
-  rcases hc with ⟨⟨⟨⟨⟨⟨⟨hN3, hNodd⟩, ha2⟩, hgcdD⟩, hFdiv⟩, hNF⟩, ⟨hp1_1, hp1_2⟩⟩, hsub⟩
-  set D := a * a - 1
-  set q := N.minFac
-  have hqPrime : q.Prime := Nat.minFac_prime (by omega)
-  have hqN : q ∣ N := Nat.minFac_dvd N
-  have hqOdd : q % 2 = 1 := by
-    have hne2 : q ≠ 2 := by
-      intro h2; rw [h2] at hqN; have : N % 2 = 0 := Nat.mod_eq_zero_of_dvd hqN; omega
-    have := hqPrime.eq_two_or_odd; omega
-  have : Fact q.Prime := ⟨hqPrime⟩
-  have hD_cast : (D : ZMod q) = (a : ZMod q) ^ 2 - 1 := by
-    have h1 : D + 1 = a * a := by
-      dsimp only [D]; have : 1 ≤ a * a := by nlinarith
-      omega
-    have h2 : ((D + 1 : ℕ) : ZMod q) = ((a * a : ℕ) : ZMod q) := by rw [h1]
-    push_cast at h2; linear_combination h2
-  have hD_ne0 : (D : ZMod q) ≠ 0 := by
-    intro h0
-    have hqD : q ∣ D := (ZMod.natCast_eq_zero_iff D q).mp h0
-    have hqg : q ∣ Nat.gcd D N := Nat.dvd_gcd hqD hqN
-    rw [hgcdD] at hqg; exact hqPrime.not_dvd_one hqg
-  set α : QExt q (D : ZMod q) := ⟨(a : ZMod q), 1⟩
-  set β : QExt q (D : ZMod q) := ⟨(a : ZMod q), -1⟩
-  have hαβ : α * β = 1 := by
-    apply QExt.mk_eq
-    · change (a : ZMod q) * (a : ZMod q) + (D : ZMod q) * 1 * (-1) = 1
-      rw [hD_cast]; ring
-    · change (a : ZMod q) * (-1) + 1 * (a : ZMod q) = 0; ring
-  let u : (QExt q (D : ZMod q))ˣ := ⟨α, β, hαβ, by rw [mul_comm]; exact hαβ⟩
-  have hα_frob : α ^ q = ⟨(a : ZMod q), (D : ZMod q) ^ ((q - 1) / 2)⟩ := by
-    have hsplit : α = ⟨(a : ZMod q), 0⟩ + ⟨0, 1⟩ :=
-      QExt.mk_eq (by change (a : ZMod q) = (a : ZMod q) + 0; ring) (by change (1 : ZMod q) = 0 + 1; ring)
-    rw [hsplit, add_pow_char, qext_re_pow, ZMod.pow_card]
-    have hqeq : q = 2 * ((q - 1) / 2) + 1 := by omega
-    have hpowi : (⟨0, 1⟩ : QExt q (D : ZMod q)) ^ q = ⟨0, (D : ZMod q) ^ ((q - 1) / 2)⟩ := by
-      rw [show (⟨0, 1⟩ : QExt q (D : ZMod q)) ^ q = (⟨0, 1⟩ : QExt q (D : ZMod q)) ^ (2 * ((q - 1) / 2) + 1) from congrArg (HPow.hPow _) hqeq]
-      rw [pow_succ, qext_im_pow_two_mul]
-      exact QExt.mk_eq
-        (by change (D : ZMod q) ^ ((q - 1) / 2) * 0 + (D : ZMod q) * 0 * 1 = 0; ring)
-        (by change (D : ZMod q) ^ ((q - 1) / 2) * 1 + 0 * 0 = (D : ZMod q) ^ ((q - 1) / 2); ring)
-    rw [hpowi]
-    exact QExt.mk_eq
-      (by change (a : ZMod q) + 0 = (a : ZMod q); ring)
-      (by change 0 + (D : ZMod q) ^ ((q - 1) / 2) = (D : ZMod q) ^ ((q - 1) / 2); ring)
-  have hD_sq : ((D : ZMod q) ^ ((q - 1) / 2)) ^ 2 = 1 := by
-    rw [← pow_mul]
-    have h2 : (q - 1) / 2 * 2 = q - 1 := by omega
-    rw [h2]; exact ZMod.pow_card_sub_one_eq_one hD_ne0
-  have hu_pow_pm : u ^ (q - 1) = 1 ∨ u ^ (q + 1) = 1 := by
-    rcases sq_eq_one_iff.mp hD_sq with hpos | hneg
-    · left
-      have hαq : α ^ q = α := by rw [hα_frob, hpos]
-      have h1 : α ^ (q - 1) * α = α := by rw [← pow_succ, Nat.sub_add_cancel hqPrime.one_le, hαq]
-      have h2 : α ^ (q - 1) = 1 := by
-        calc α ^ (q - 1) = α ^ (q - 1) * (α * β) := by rw [hαβ, mul_one]
-          _ = (α ^ (q - 1) * α) * β := by ring
-          _ = α * β := by rw [h1]
-          _ = 1 := hαβ
-      exact Units.ext (by simpa [u] using h2)
-    · right
-      have hαq : α ^ q = β := by rw [hα_frob, hneg]
-      have h2 : α ^ (q + 1) = 1 := by rw [pow_succ, hαq, mul_comm, hαβ]
-      exact Units.ext (by simpa [u] using h2)
-  have hu_Np1 : u ^ (N + 1) = 1 := by
-    apply Units.ext
-    change α ^ (N + 1) = 1
-    rw [← qPowBits_spec hqN (N + 1)]
-    apply QExt.mk_eq
-    · change ((qPowBits a D N (N + 1)).1 : ZMod q) = 1; rw [hp1_1]; simp
-    · change ((qPowBits a D N (N + 1)).2 : ZMod q) = 0; rw [hp1_2]; simp
-  set d := orderOf u
-  have hd_dvd : d ∣ N + 1 := orderOf_dvd_of_pow_eq_one hu_Np1
-  have hnd : ¬ d ∣ (N + 1) / 3 := by
-    intro hdiv
-    have hu_sub : u ^ ((N + 1) / 3) = 1 := orderOf_dvd_iff_pow_eq_one.mp hdiv
-    have hα_sub : toQExt (D : ZMod q) (qPowBits a D N ((N + 1) / 3)) = 1 := by
-      rw [qPowBits_spec hqN]; simpa [u] using congrArg Units.val hu_sub
-    have hre1 : ((qPowBits a D N ((N + 1) / 3)).1 : ZMod q) = 1 := congrArg QExt.re hα_sub
-    have him0 : ((qPowBits a D N ((N + 1) / 3)).2 : ZMod q) = 0 := congrArg QExt.im hα_sub
-    have hq_dvd_re : q ∣ (qPowBits a D N ((N + 1) / 3)).1 + N - 1 := by
-      rw [← ZMod.natCast_eq_zero_iff]
-      have hge1 : 1 ≤ (qPowBits a D N ((N + 1) / 3)).1 + N := by omega
-      rw [Nat.cast_sub hge1, Nat.cast_add, hre1, (ZMod.natCast_eq_zero_iff N q).mpr hqN]; ring
-    have hq_dvd_im : q ∣ (qPowBits a D N ((N + 1) / 3)).2 := (ZMod.natCast_eq_zero_iff _ _).mp him0
-    rcases hsub with hg1 | hg2
-    · have hqg : q ∣ Nat.gcd ((qPowBits a D N ((N + 1) / 3)).1 + N - 1) N := Nat.dvd_gcd hq_dvd_re hqN
-      rw [hg1] at hqg; exact hqPrime.not_dvd_one hqg
-    · have hqg : q ∣ Nat.gcd (qPowBits a D N ((N + 1) / 3)).2 N := Nat.dvd_gcd hq_dvd_im hqN
-      rw [hg2] at hqg; exact hqPrime.not_dvd_one hqg
-  have h3d : 3 ^ n ∣ d := pow3_dvd_of_not_dvd_div3 hd_dvd (Nat.dvd_of_mod_eq_zero hFdiv) hnd
-  have hd_pos : 0 < d := orderOf_pos_iff.mpr (isOfFinOrder_iff_pow_eq_one.mpr ⟨N + 1, by omega, hu_Np1⟩)
-  have h3_le_d : 3 ^ n ≤ d := Nat.le_of_dvd hd_pos h3d
-  have hd_le : d ≤ q + 1 := by
-    rcases hu_pow_pm with h1 | h2
-    · have hle := Nat.le_of_dvd (by have := hqPrime.two_le; omega) (orderOf_dvd_of_pow_eq_one h1); omega
-    · exact Nat.le_of_dvd (by omega) (orderOf_dvd_of_pow_eq_one h2)
-  have h3odd : 3 ^ n % 2 = 1 := by
-    have : Odd (3 ^ n) := Odd.pow (by decide)
-    exact Nat.odd_iff.mp this
-  have hq_ge : 3 ^ n ≤ q := by omega
-  by_contra hcomp
-  have hsq : q * q ≤ N := by
-    have h1 := Nat.minFac_sq_le_self (by omega) hcomp
-    simpa [sq] using h1
-  have : 3 ^ n * 3 ^ n ≤ q * q := Nat.mul_le_mul hq_ge hq_ge
-  omega
+private theorem twin_12 : IsTwinPair 12 2013 :=
+  twin_of_lucas 2 7 [(2, 2), (31, 1), (300007, 1)]
+    [(2, 1), (3, 12), (5, 1), (7, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def powModBits (a m e : ℕ) : ℕ :=
-  e.bits.foldr (fun b r => if b then (r * r * a) % m else (r * r) % m) (1 % m)
+private theorem twin_13 : IsTwinPair 13 4078 :=
+  twin_of_lucas 2 10 [(2, 1), (23, 1), (43, 1), (29017, 1)]
+    [(2, 2), (3, 15)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma powModBits_eq (a m e : ℕ) : powModBits a m e = a ^ e % m := by
-  unfold powModBits
-  induction e using Nat.binaryRec' with
-  | zero => simp
-  | bit b e h ih =>
-    rw [Nat.bits_append_bit e b h, List.foldr_cons, ih]
-    cases b <;> simp [Nat.bit, two_mul, pow_add, pow_succ, Nat.mul_mod]
+private theorem twin_14 : IsTwinPair 14 8186 :=
+  twin_of_lucas 2 10 [(2, 1), (23, 1), (43, 1), (29017, 1)]
+    [(2, 2), (3, 15)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def checkPocklington3 (N n g : ℕ) : Bool :=
-  let F := 3 ^ n
-  3 ≤ N &&
-  (N - 1) % F == 0 &&
-  N < F * F &&
-  powModBits g N (N - 1) == 1 &&
-  Nat.gcd (powModBits g N ((N - 1) / 3) + N - 1) N == 1
+private theorem twin_15 : IsTwinPair 15 16382 :=
+  twin_of_lucas 2 10 [(2, 1), (23, 1), (43, 1), (29017, 1)]
+    [(2, 2), (3, 15)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma prime_of_checkPocklington3 {N n g : ℕ}
-    (hc : checkPocklington3 N n g = true) : N.Prime := by
-  simp only [checkPocklington3, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
-  rcases hc with ⟨⟨⟨⟨hN3, hFdiv⟩, hNF⟩, hpow1⟩, hgcd⟩
-  set q := N.minFac
-  have hqPrime : q.Prime := Nat.minFac_prime (by omega)
-  have hqN : q ∣ N := Nat.minFac_dvd N
-  have : Fact q.Prime := ⟨hqPrime⟩
-  have hpowN : g ^ (N - 1) % N = 1 := (powModBits_eq _ _ _).symm.trans hpow1
-  have hgq_pow : (g : ZMod q) ^ (N - 1) = 1 := by
-    have hmodN : g ^ (N - 1) ≡ 1 [MOD N] := by
-      change g ^ (N - 1) % N = 1 % N
-      rw [hpowN, Nat.mod_eq_of_lt (by omega)]
-    have hmodq : g ^ (N - 1) ≡ 1 [MOD q] := hmodN.of_dvd hqN
-    simpa using (ZMod.natCast_eq_natCast_iff _ _ _).mpr hmodq
-  have hg_ne0 : (g : ZMod q) ≠ 0 := by
-    intro h0
-    have h1 : ((0 : ZMod q) ^ (N - 1)) = 1 := by rwa [h0] at hgq_pow
-    rw [zero_pow (by omega)] at h1
-    exact zero_ne_one h1
-  set d := orderOf (g : ZMod q)
-  have hd_dvd : d ∣ N - 1 := orderOf_dvd_of_pow_eq_one hgq_pow
-  have hnd : ¬ d ∣ (N - 1) / 3 := by
-    intro hdiv
-    have hsub : (g : ZMod q) ^ ((N - 1) / 3) = 1 := orderOf_dvd_iff_pow_eq_one.mp hdiv
-    have hcast : ((powModBits g N ((N - 1) / 3) : ℕ) : ZMod q) = 1 := by
-      rw [powModBits_eq, zmod_cast_mod hqN]; push_cast; exact hsub
-    have hq_dvd_sub : q ∣ powModBits g N ((N - 1) / 3) + N - 1 := by
-      rw [← ZMod.natCast_eq_zero_iff]
-      have hge1 : 1 ≤ powModBits g N ((N - 1) / 3) + N := by omega
-      rw [Nat.cast_sub hge1, Nat.cast_add, hcast, (ZMod.natCast_eq_zero_iff N q).mpr hqN]; ring
-    have hqg : q ∣ Nat.gcd (powModBits g N ((N - 1) / 3) + N - 1) N := Nat.dvd_gcd hq_dvd_sub hqN
-    rw [hgcd] at hqg; exact hqPrime.not_dvd_one hqg
-  have h3d : 3 ^ n ∣ d := pow3_dvd_of_not_dvd_div3 hd_dvd (Nat.dvd_of_mod_eq_zero hFdiv) hnd
-  have hd_pos : 0 < d := orderOf_pos_iff.mpr (isOfFinOrder_iff_pow_eq_one.mpr ⟨N - 1, by omega, hgq_pow⟩)
-  have h3_le_d : 3 ^ n ≤ d := Nat.le_of_dvd hd_pos h3d
-  have hd_le : d ≤ q - 1 :=
-    Nat.le_of_dvd (by have := hqPrime.two_le; omega)
-      (orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one hg_ne0))
-  have hq_ge : 3 ^ n ≤ q := by omega
-  by_contra hcomp
-  have hsq : q * q ≤ N := by
-    have h1 := Nat.minFac_sq_le_self (by omega) hcomp
-    simpa [sq] using h1
-  have : 3 ^ n * 3 ^ n ≤ q * q := Nat.mul_le_mul hq_ge hq_ge
-  omega
+private theorem twin_16 : IsTwinPair 16 32712 :=
+  twin_of_lucas 11 5 [(2, 1), (5, 3), (107, 1), (180233, 1)]
+    [(2, 4), (3, 16), (7, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def checkRow (t : ℕ × ℕ × ℕ × ℕ) : Bool :=
-  let n := t.1; let k := t.2.1; let a := t.2.2.1; let g := t.2.2.2
-  1 ≤ k &&
-  checkMorrison3 (6 ^ n - 2 * k * 3 ^ n - 1) n a &&
-  checkPocklington3 (6 ^ n - 2 * k * 3 ^ n + 1) n g
+private theorem twin_17 : IsTwinPair 17 65494 :=
+  twin_of_lucas 2 2 [(2, 1), (5, 1), (13, 2), (67, 1), (95803, 1)]
+    [(2, 2), (3, 18), (7, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def blk0 : List (ℕ × ℕ × ℕ × ℕ) := [
-  (2, 1, 2, 2),
-  (3, 2, 3, 3),
-  (4, 3, 2, 3),
-  (6, 3, 4, 2),
-  (7, 11, 2, 3),
-  (8, 33, 2, 2),
-  (9, 9, 2, 2),
-  (10, 26, 3, 5)
-]
-private lemma blk0_ok : blk0.all checkRow = true := by decide +kernel
+private theorem twin_18 : IsTwinPair 18 131058 :=
+  twin_of_lucas 2 2 [(2, 1), (5, 1), (13, 2), (67, 1), (95803, 1)]
+    [(2, 2), (3, 18), (7, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def blk1 : List (ℕ × ℕ × ℕ × ℕ) := [
-  (11, 6, 3, 7),
-  (12, 34, 3, 3),
-  (13, 138, 4, 3),
-  (14, 51, 2, 2),
-  (15, 19, 3, 2),
-  (16, 33, 3, 2),
-  (17, 246, 3, 2),
-  (18, 66, 3, 2)
-]
-private lemma blk1_ok : blk1.all checkRow = true := by decide +kernel
+private theorem twin_19 : IsTwinPair 19 262134 :=
+  twin_of_lucas 2 6 [(2, 1), (107, 1), (8779, 1), (12373, 1)]
+    [(2, 2), (3, 19), (5, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def blk2 : List (ℕ × ℕ × ℕ × ℕ) := [
-  (19, 31, 2, 2),
-  (20, 167, 2, 2),
-  (21, 73, 2, 2),
-  (22, 13, 2, 2),
-  (23, 716, 12, 3),
-  (24, 138, 5, 2),
-  (25, 148, 11, 3),
-  (26, 138, 3, 2)
-]
-private lemma blk2_ok : blk2.all checkRow = true := by decide +kernel
+private theorem twin_20 : IsTwinPair 20 524243 :=
+  twin_of_lucas 3 3 [(2, 3), (11, 1), (9341, 1), (381761, 1)]
+    [(2, 1), (3, 22), (5, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def blk3 : List (ℕ × ℕ × ℕ × ℕ) := [
-  (27, 339, 3, 2),
-  (28, 447, 2, 2),
-  (29, 41, 2, 5),
-  (30, 131, 2, 2),
-  (31, 41, 4, 3),
-  (32, 9, 3, 2),
-  (33, 178, 3, 2),
-  (34, 778, 5, 2)
-]
-private lemma blk3_ok : blk3.all checkRow = true := by decide +kernel
+private theorem twin_21 : IsTwinPair 21 1048561 :=
+  twin_of_lucas 3 3 [(2, 3), (11, 1), (9341, 1), (381761, 1)]
+    [(2, 1), (3, 22), (5, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def blk4 : List (ℕ × ℕ × ℕ × ℕ) := [
-  (35, 337, 2, 2),
-  (36, 543, 2, 3),
-  (37, 2154, 3, 2),
-  (38, 213, 2, 2),
-  (39, 1216, 6, 2),
-  (40, 454, 3, 5)
-]
-private lemma blk4_ok : blk4.all checkRow = true := by decide +kernel
+private theorem twin_22 : IsTwinPair 22 2097147 :=
+  twin_of_lucas 3 3 [(2, 3), (11, 1), (9341, 1), (381761, 1)]
+    [(2, 1), (3, 22), (5, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
+private theorem twin_23 : IsTwinPair 23 4193989 :=
+  twin_of_lucas 3 2 [(2, 4), (13, 1), (89, 1), (307, 1), (1009, 1), (10343, 1)]
+    [(2, 1), (3, 25), (5, 1), (7, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def allRows : List (ℕ × ℕ × ℕ × ℕ) := blk0 ++ blk1 ++ blk2 ++ blk3 ++ blk4
+private theorem twin_24 : IsTwinPair 24 8388503 :=
+  twin_of_lucas 3 2 [(2, 4), (13, 1), (89, 1), (307, 1), (1009, 1), (10343, 1)]
+    [(2, 1), (3, 25), (5, 1), (7, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma allRows_ok : allRows.all checkRow = true := by
-  simp only [allRows, List.all_append, blk0_ok, blk1_ok, blk2_ok, blk3_ok, blk4_ok, Bool.and_self]
+private theorem twin_25 : IsTwinPair 25 16777181 :=
+  twin_of_lucas 3 2 [(2, 4), (13, 1), (89, 1), (307, 1), (1009, 1), (10343, 1)]
+    [(2, 1), (3, 25), (5, 1), (7, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma cover_rows : ∀ n : ℕ, 2 ≤ n → n ≤ 40 → n ≠ 5 →
-    ∃ t ∈ allRows, t.1 = n := by
-  have hcov : (List.range 39).all (fun i =>
-      let n := i + 2
-      (n == 5) || allRows.any (fun t => t.1 == n)) = true := by decide +kernel
-  intro n h1 h2 hne5
-  simp only [List.all_eq_true, List.any_eq_true, Bool.or_eq_true, beq_iff_eq] at hcov
-  have h := hcov (n - 2) (List.mem_range.mpr (by omega))
-  have hne : n - 2 + 2 ≠ 5 := by omega
-  rcases h with h5 | ⟨t, ht, htn⟩
-  · exact absurd h5 hne
-  · exact ⟨t, ht, by omega⟩
+private theorem twin_26 : IsTwinPair 26 33552181 :=
+  twin_of_lucas 2 6 [(2, 2), (7, 1), (31, 1), (947, 1), (25357, 1), (549023, 1)]
+    [(2, 1), (3, 26), (2251, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def n5Certs : List (ℕ × Bool × ℕ) := [(1, false, 37), (2, true, 5), (3, true, 71), (4, false, 7), (5, false, 5), (6, false, 43), (7, true, 5), (8, false, 13), (9, false, 19), (10, false, 5), (11, false, 7), (12, false, 29), (13, false, 31), (14, true, 7), (15, false, 5)]
+private theorem twin_27 : IsTwinPair 27 67108002 :=
+  twin_of_lucas 2 2 [(2, 1), (383, 1), (463, 1), (61379, 1), (603923, 1)]
+    [(2, 2), (3, 27), (431, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private def checkN5Cert (c : ℕ × Bool × ℕ) : Bool :=
-  let k := c.1; let isR := c.2.1; let d := c.2.2
-  let v := if isR then 6 ^ 5 - 2 * k * 3 ^ 5 + 1 else 6 ^ 5 - 2 * k * 3 ^ 5 - 1
-  2 ≤ d && d < v && v % d == 0
+private theorem twin_28 : IsTwinPair 28 134216639 :=
+  twin_of_lucas 3 10 [(2, 5), (19, 1), (197, 1), (1399, 1), (2969, 1), (100151, 1)]
+    [(2, 1), (3, 30), (11, 2)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
 
-private lemma n5_no_twin : ¬ ∃ k : ℕ, 1 ≤ k ∧ OMA.S_oeis_a216217.IsTwinPair 5 k := by
-  have hc : n5Certs.all checkN5Cert = true := by decide +kernel
-  have hcov : (List.range 15).all (fun i => n5Certs.any (fun c => c.1 == i + 1)) = true := by decide +kernel
-  rintro ⟨k, hk1, hp1, hp2⟩
+private theorem twin_29 : IsTwinPair 29 268435093 :=
+  twin_of_lucas 3 10 [(2, 5), (19, 1), (197, 1), (1399, 1), (2969, 1), (100151, 1)]
+    [(2, 1), (3, 30), (11, 2)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_30 : IsTwinPair 30 536870791 :=
+  twin_of_lucas 3 10 [(2, 5), (19, 1), (197, 1), (1399, 1), (2969, 1), (100151, 1)]
+    [(2, 1), (3, 30), (11, 2)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_31 : IsTwinPair 31 1073741359 :=
+  twin_of_lucas 2 3 [(2, 2), (37, 1), (47, 1), (53, 1), (281, 1), (67481, 1), (82171, 1)]
+    [(2, 1), (3, 32), (5, 1), (31, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_32 : IsTwinPair 32 2147483493 :=
+  twin_of_lucas 2 3 [(2, 2), (37, 1), (47, 1), (53, 1), (281, 1), (67481, 1), (82171, 1)]
+    [(2, 1), (3, 32), (5, 1), (31, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_33 : IsTwinPair 33 4294962058 :=
+  twin_of_lucas 2 10 [(2, 1), (541, 1), (2539, 1), (7867, 1), (25943, 1), (103867, 1)]
+    [(2, 2), (3, 36), (97, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_34 : IsTwinPair 34 8589932846 :=
+  twin_of_lucas 2 10 [(2, 1), (541, 1), (2539, 1), (7867, 1), (25943, 1), (103867, 1)]
+    [(2, 2), (3, 36), (97, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_35 : IsTwinPair 35 17179868602 :=
+  twin_of_lucas 2 10 [(2, 1), (541, 1), (2539, 1), (7867, 1), (25943, 1), (103867, 1)]
+    [(2, 2), (3, 36), (97, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_36 : IsTwinPair 36 34359738174 :=
+  twin_of_lucas 2 10 [(2, 1), (541, 1), (2539, 1), (7867, 1), (25943, 1), (103867, 1)]
+    [(2, 2), (3, 36), (97, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_37 : IsTwinPair 37 68719475691 :=
+  twin_of_lucas 2 3 [(2, 2), (419, 1), (2399, 1), (8951, 1), (70241, 1), (372277, 1)]
+    [(2, 1), (3, 37), (5, 1), (11, 1), (19, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_38 : IsTwinPair 38 137438899981 :=
+  twin_of_lucas 2 6 [(2, 2), (7, 2), (11, 2), (23, 1), (131, 1), (229, 1), (7607, 1), (29683, 1), (39113, 1)]
+    [(2, 1), (3, 38), (149, 1), (359, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_39 : IsTwinPair 39 274877870286 :=
+  twin_of_lucas 2 2 [(2, 1), (5, 1), (7, 1), (29, 1), (97, 1), (179, 1), (27983, 1), (465173, 1), (647587, 1)]
+    [(2, 2), (3, 39), (18329, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+private theorem twin_40 : IsTwinPair 40 549755541647 :=
+  twin_of_lucas 3 3 [(2, 5), (5, 1), (41, 1), (557, 1), (829, 1), (5351, 1), (442781, 1), (922351, 1)]
+    [(2, 1), (3, 44), (3361, 1)]
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num) (by norm_num)
+
+/-- For `n = 5` no `k ≥ 1` gives a twin prime pair. -/
+theorem no_twin_5 : ¬ ∃ k : ℕ, 1 ≤ k ∧ IsTwinPair 5 k := by
+  rintro ⟨k, hk, h1, h2⟩
   by_cases hk15 : k ≤ 15
-  · simp only [List.all_eq_true, List.any_eq_true, beq_iff_eq] at hcov
-    obtain ⟨c, hcmem, hck⟩ := hcov (k - 1) (List.mem_range.mpr (by omega))
-    have hck' : c.1 = k := by omega
-    have hcc := List.all_eq_true.mp hc c hcmem
-    simp only [checkN5Cert, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcc
-    rcases hcc with ⟨⟨hd2, hdlt⟩, hdmod⟩
-    rw [hck'] at hdlt hdmod
-    cases hR : c.2.1
-    · rw [hR] at hdlt hdmod
-      simp only [Bool.false_eq_true, ↓reduceIte] at hdlt hdmod
-      rcases hp1.eq_one_or_self_of_dvd c.2.2 (Nat.dvd_of_mod_eq_zero hdmod) with h1 | h2 <;> omega
-    · rw [hR] at hdlt hdmod
-      simp only [↓reduceIte] at hdlt hdmod
-      rcases hp2.eq_one_or_self_of_dvd c.2.2 (Nat.dvd_of_mod_eq_zero hdmod) with h1 | h2 <;> omega
-  · have hzero : 6 ^ 5 - 2 * k * 3 ^ 5 - 1 = 0 := by omega
-    rw [hzero] at hp1
-    exact Nat.not_prime_zero hp1
+  · revert h1 h2; interval_cases k <;> norm_num
+  · have h0 : 6 ^ 5 - 2 * k * 3 ^ 5 = 0 := by
+      rw [Nat.sub_eq_zero_iff_le]; norm_num; omega
+    rw [h0] at h2
+    exact Nat.not_prime_one h2
+
+end A216217H1
+
+open A216217H1
 
 theorem OMA.solution : OMA.R_oeis_a216217_R1.H1 := by
-  intro n h1 h2
-  by_cases h5 : n = 5
-  · subst h5
-    exact ⟨fun _ => rfl, fun _ => n5_no_twin⟩
-  · obtain ⟨t, ht, htn⟩ := cover_rows n h1 h2 h5
-    have hok := List.all_eq_true.mp allRows_ok t ht
-    simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hok
-    rcases hok with ⟨⟨hk1, hm⟩, hp⟩
-    rw [htn] at hm hp
-    have hex : ∃ k : ℕ, 1 ≤ k ∧ OMA.S_oeis_a216217.IsTwinPair n k :=
-      ⟨t.2.1, hk1, prime_of_checkMorrison3 hm, prime_of_checkPocklington3 hp⟩
-    exact ⟨fun hnot => absurd hex hnot, fun heq => absurd heq h5⟩
+  intro n hn2 hn40
+  interval_cases n
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_2⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_3⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_4⟩) (by norm_num)
+  · exact iff_of_true no_twin_5 rfl
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_6⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_7⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_8⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_9⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_10⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_11⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_12⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_13⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_14⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_15⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_16⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_17⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_18⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_19⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_20⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_21⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_22⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_23⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_24⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_25⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_26⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_27⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_28⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_29⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_30⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_31⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_32⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_33⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_34⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_35⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_36⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_37⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_38⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_39⟩) (by norm_num)
+  · exact iff_of_false (fun h => h ⟨_, by norm_num, twin_40⟩) (by norm_num)

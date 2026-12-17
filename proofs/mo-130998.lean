@@ -1,130 +1,132 @@
 import OMAStatements.S_mo_130998
 import Mathlib
 
-open Metric Set Filter Topology in
-theorem OMA.aux130998_bound (z0 : ℂ) (r : ℝ) (hr : 0 < r)
-    (hsub : closedBall z0 r ⊆ ball (0 : ℂ) 1)
-    (g : ℂ → ℂ) (hg : DifferentiableOn ℂ g (ball 0 1)) (hgm : MapsTo g (ball 0 1) (ball 0 1))
-    (u v : ℂ) (hu : u ∈ ball z0 (r / 2)) (hv : v ∈ ball z0 (r / 2)) :
-    ‖dslope g z0 u - dslope g z0 v‖ ≤ 8 / r ^ 2 * ‖u - v‖ := by
-  have hz0 : z0 ∈ ball (0 : ℂ) 1 := hsub (mem_closedBall_self hr.le)
-  have hopen : ball (0 : ℂ) 1 ∈ 𝓝 z0 := isOpen_ball.mem_nhds hz0
-  set h := dslope g z0 with hh
-  have hdh : DifferentiableOn ℂ h (ball 0 1) := (Complex.differentiableOn_dslope hopen).2 hg
-  have hfront : frontier (ball z0 r) = sphere z0 r := frontier_ball z0 hr.ne'
-  have hclos : closure (ball z0 r) = closedBall z0 r := closure_ball z0 hr.ne'
-  have hgb : ∀ w ∈ ball (0 : ℂ) 1, ‖g w‖ < 1 := fun w hw => by
-    simpa using hgm hw
-  -- Step 1: bound on h
-  have h1 : ∀ w ∈ closedBall z0 r, ‖h w‖ ≤ 2 / r := by
-    intro w hw
-    have hdc : DiffContOnCl ℂ h (ball z0 r) := by
-      apply DifferentiableOn.diffContOnCl
-      rw [hclos]; exact hdh.mono hsub
-    refine Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hdc ?_ (by rw [hclos]; exact hw)
-    intro y hy
-    rw [hfront] at hy
-    have hyz : y ≠ z0 := by
-      intro e; rw [e, mem_sphere, dist_self] at hy; exact hr.ne' hy.symm
-    have hyd : ‖y - z0‖ = r := by rw [← dist_eq_norm]; exact hy
-    rw [hh, dslope_of_ne _ hyz, slope_def_module, norm_smul, norm_inv, hyd]
-    have hy1 : y ∈ ball (0 : ℂ) 1 := hsub (sphere_subset_closedBall hy)
-    have : ‖g y - g z0‖ ≤ 2 := by
-      calc ‖g y - g z0‖ ≤ ‖g y‖ + ‖g z0‖ := norm_sub_le _ _
-        _ ≤ 2 := by linarith [hgb y hy1, hgb z0 hz0]
-    rw [inv_mul_eq_div]
-    exact div_le_div_of_nonneg_right this hr.le
-  -- Step 2
-  have hv1 : v ∈ ball (0 : ℂ) 1 := hsub (ball_subset_closedBall (ball_subset_ball (by linarith) hv))
-  have hopen2 : ball (0 : ℂ) 1 ∈ 𝓝 v := isOpen_ball.mem_nhds hv1
-  set k := dslope h v with hk
-  have hdk : DifferentiableOn ℂ k (ball 0 1) := (Complex.differentiableOn_dslope hopen2).2 hdh
-  have hvr : v ∈ closedBall z0 r := ball_subset_closedBall (ball_subset_ball (by linarith) hv)
-  have hur : u ∈ closedBall z0 r := ball_subset_closedBall (ball_subset_ball (by linarith) hu)
-  have h2 : ‖k u‖ ≤ 8 / r ^ 2 := by
-    have hdc : DiffContOnCl ℂ k (ball z0 r) := by
-      apply DifferentiableOn.diffContOnCl
-      rw [hclos]; exact hdk.mono hsub
-    refine Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hdc ?_ (by rw [hclos]; exact hur)
-    intro y hy
-    rw [hfront] at hy
-    have hyd : dist y z0 = r := hy
-    have hvd : dist v z0 < r / 2 := hv
-    have hyv : r / 2 ≤ ‖y - v‖ := by
-      rw [← dist_eq_norm]
-      have := dist_triangle y v z0
-      linarith
-    have hyv' : y ≠ v := by
-      intro e; rw [e, sub_self, norm_zero] at hyv; linarith
-    rw [hk, dslope_of_ne _ hyv', slope_def_module, norm_smul, norm_inv]
-    have hb : ‖h y - h v‖ ≤ 4 / r := by
-      calc ‖h y - h v‖ ≤ ‖h y‖ + ‖h v‖ := norm_sub_le _ _
-        _ ≤ 2 / r + 2 / r := add_le_add (h1 y (sphere_subset_closedBall hy)) (h1 v hvr)
-        _ = 4 / r := by ring
-    have hpos : 0 < ‖y - v‖ := by linarith
-    rw [inv_mul_eq_div, div_le_iff₀ hpos]
-    calc ‖h y - h v‖ ≤ 4 / r := hb
-      _ = 8 / r ^ 2 * (r / 2) := by field_simp; ring
-      _ ≤ 8 / r ^ 2 * ‖y - v‖ := by gcongr
-  have hdiff : h u - h v = (u - v) • k u := by
-    rw [hk, sub_smul_dslope]
-  rw [hdiff, norm_smul, mul_comm]
-  exact mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
+namespace OMA.P_mo_130998
 
-open Metric Set Filter Topology in
-theorem OMA.solution : type_of% @OMA.S_mo_130998.main := by
-  intro F hFm hF z0 hz0
-  have hz0' : ‖z0‖ < 1 := by simpa using hz0
-  set r := (1 - ‖z0‖) / 2 with hrdef
-  have hr : 0 < r := by rw [hrdef]; linarith
-  have hsub : closedBall z0 r ⊆ ball (0 : ℂ) 1 := by
-    intro w hw
-    rw [mem_closedBall, dist_eq_norm] at hw
-    rw [mem_ball, dist_zero_right]
-    calc ‖w‖ = ‖(w - z0) + z0‖ := by ring_nf
-      _ ≤ ‖w - z0‖ + ‖z0‖ := norm_add_le _ _
-      _ < 1 := by rw [hrdef] at hw; linarith
-  set C := 8 / r ^ 2 with hC
-  have hC0 : 0 ≤ C := by positivity
-  have key : ∀ u ∈ ball z0 (r / 2), ∀ v ∈ ball z0 (r / 2), u ≠ z0 → v ≠ z0 →
-      ‖slope F z0 u - slope F z0 v‖ ≤ C * ‖u - v‖ := by
-    intro u hu v hv hu0 hv0
-    have hu1 : u ∈ ball (0 : ℂ) 1 :=
-      hsub (ball_subset_closedBall (ball_subset_ball (by linarith) hu))
-    have hv1 : v ∈ ball (0 : ℂ) 1 :=
-      hsub (ball_subset_closedBall (ball_subset_ball (by linarith) hv))
-    obtain ⟨g, hg, hgm, e0, eu, ev⟩ := hF z0 hz0 u hu1 v hv1
-    have su : slope F z0 u = dslope g z0 u := by
-      rw [dslope_of_ne _ hu0, slope_def_module, slope_def_module, e0, eu]
-    have sv : slope F z0 v = dslope g z0 v := by
-      rw [dslope_of_ne _ hv0, slope_def_module, slope_def_module, e0, ev]
-    rw [su, sv]
-    exact OMA.aux130998_bound z0 r hr hsub g hg hgm u v hu hv
-  have hcau : Cauchy (map (slope F z0) (𝓝[≠] z0)) := by
-    rw [Metric.cauchy_iff]
-    refine ⟨inferInstance, ?_⟩
-    intro ε hε
-    set δ := min (r / 2) (ε / (2 * C + 1)) with hδ
-    have hδpos : 0 < δ := lt_min (by linarith) (by positivity)
-    refine ⟨slope F z0 '' (ball z0 δ \ {z0}), image_mem_map
-      (sdiff_mem_nhdsWithin_compl (ball_mem_nhds z0 hδpos) {z0}), ?_⟩
-    rintro _ ⟨u, ⟨hu, hu0⟩, rfl⟩ _ ⟨v, ⟨hv, hv0⟩, rfl⟩
-    have hu' : u ∈ ball z0 (r / 2) := ball_subset_ball (min_le_left _ _) hu
-    have hv' : v ∈ ball z0 (r / 2) := ball_subset_ball (min_le_left _ _) hv
-    rw [dist_eq_norm]
-    have h := key u hu' v hv' hu0 hv0
-    have huv : ‖u - v‖ < 2 * δ := by
-      rw [← dist_eq_norm]
-      have := dist_triangle_right u v z0
-      have a1 : dist u z0 < δ := hu
-      have a2 : dist v z0 < δ := hv
-      linarith
-    have hδε : δ ≤ ε / (2 * C + 1) := min_le_right _ _
-    have : C * ‖u - v‖ ≤ C * (2 * δ) := mul_le_mul_of_nonneg_left huv.le hC0
-    have h3 : C * (2 * δ) ≤ C * 2 * (ε / (2 * C + 1)) := by nlinarith
-    have h4 : C * 2 * (ε / (2 * C + 1)) < ε := by
-      rw [mul_div_assoc', div_lt_iff₀ (by positivity)]; nlinarith
+open Metric Set Filter Topology
+
+/-- For a holomorphic self-map `g` of the unit disk and `z₀` in the disk, `dslope g z₀` is
+Lipschitz near `z₀` with a constant that does not depend on `g`. -/
+theorem dslope_lip {g : ℂ → ℂ} {z₀ : ℂ} (hz₀ : z₀ ∈ ball (0:ℂ) 1)
+    (hg : DifferentiableOn ℂ g (ball 0 1)) (hgm : MapsTo g (ball 0 1) (ball 0 1))
+    {u v : ℂ} (hu : u ∈ ball z₀ ((1 - ‖z₀‖) / 4)) (hv : v ∈ ball z₀ ((1 - ‖z₀‖) / 4)) :
+    ‖dslope g z₀ u - dslope g z₀ v‖ ≤ 8 / (1 - ‖z₀‖) ^ 2 * ‖u - v‖ := by
+  set ρ := 1 - ‖z₀‖ with hρdef
+  have hρ : 0 < ρ := by
+    rw [mem_ball_zero_iff] at hz₀
     linarith
-  obtain ⟨L, hL⟩ := cauchy_map_iff_exists_tendsto.1 hcau
-  have hd : HasDerivAt F L z0 := hasDerivAt_iff_tendsto_slope.2 hL
-  exact hd.differentiableAt.differentiableWithinAt
+  have hρ0 : ρ ≠ 0 := hρ.ne'
+  have hsub : ball z₀ ρ ⊆ ball (0:ℂ) 1 := by
+    intro w hw
+    rw [mem_ball, dist_eq_norm] at hw
+    rw [mem_ball_zero_iff]
+    calc ‖w‖ = ‖(w - z₀) + z₀‖ := by rw [sub_add_cancel]
+      _ ≤ ‖w - z₀‖ + ‖z₀‖ := norm_add_le _ _
+      _ < ρ + ‖z₀‖ := by linarith
+      _ = 1 := by rw [hρdef]; ring
+  have hk : DifferentiableOn ℂ (dslope g z₀) (ball z₀ ρ) :=
+    (Complex.differentiableOn_dslope (ball_mem_nhds z₀ hρ)).mpr (hg.mono hsub)
+  have hbd : ∀ w ∈ ball z₀ ρ, ‖dslope g z₀ w‖ ≤ 2 / ρ := by
+    intro w hw
+    refine Complex.norm_dslope_le_div_of_mapsTo_ball (hg.mono hsub) ?_ hw
+    intro x hx
+    rw [mem_closedBall, dist_eq_norm]
+    have h1 := mem_ball_zero_iff.mp (hgm (hsub hx))
+    have h2 := mem_ball_zero_iff.mp (hgm (hsub (mem_ball_self hρ)))
+    calc ‖g x - g z₀‖ ≤ ‖g x‖ + ‖g z₀‖ := norm_sub_le _ _
+      _ ≤ 2 := by linarith
+  have hvb : v ∈ ball z₀ (ρ / 2) := by
+    rw [mem_ball] at hv ⊢
+    linarith
+  have hsub2 : ball v (ρ / 2) ⊆ ball z₀ ρ := by
+    intro w hw
+    rw [mem_ball] at hw hvb ⊢
+    calc dist w z₀ ≤ dist w v + dist v z₀ := dist_triangle _ _ _
+      _ < ρ / 2 + ρ / 2 := by linarith
+      _ = ρ := by ring
+  have huv : u ∈ ball v (ρ / 2) := by
+    rw [mem_ball] at hu hv ⊢
+    calc dist u v ≤ dist u z₀ + dist v z₀ := dist_triangle_right _ _ _
+      _ < ρ / 4 + ρ / 4 := by linarith
+      _ ≤ ρ / 2 := by linarith
+  have hmaps : MapsTo (dslope g z₀) (ball v (ρ / 2))
+      (closedBall (dslope g z₀ v) (4 / ρ)) := by
+    intro x hx
+    rw [mem_closedBall, dist_eq_norm]
+    have h1 := hbd x (hsub2 hx)
+    have h2 := hbd v (hsub2 (mem_ball_self (by linarith)))
+    calc ‖dslope g z₀ x - dslope g z₀ v‖ ≤ ‖dslope g z₀ x‖ + ‖dslope g z₀ v‖ :=
+          norm_sub_le _ _
+      _ ≤ 2 / ρ + 2 / ρ := by linarith
+      _ = 4 / ρ := by ring
+  have hmain := Complex.dist_le_div_mul_dist_of_mapsTo_ball (hk.mono hsub2) hmaps huv
+  rw [dist_eq_norm, dist_eq_norm] at hmain
+  calc ‖dslope g z₀ u - dslope g z₀ v‖ ≤ 4 / ρ / (ρ / 2) * ‖u - v‖ := hmain
+    _ = 8 / ρ ^ 2 * ‖u - v‖ := by field_simp; ring
+
+/-- A function with the three-point interpolation property is complex differentiable at every
+point of the disk. -/
+theorem diffAt (F : ℂ → ℂ)
+    (hF : ∀ z ∈ ball (0 : ℂ) 1, ∀ u ∈ ball (0 : ℂ) 1, ∀ v ∈ ball (0 : ℂ) 1,
+        ∃ g : ℂ → ℂ, DifferentiableOn ℂ g (ball 0 1) ∧
+          MapsTo g (ball 0 1) (ball 0 1) ∧ g z = F z ∧ g u = F u ∧ g v = F v)
+    {z₀ : ℂ} (hz₀ : z₀ ∈ ball (0:ℂ) 1) : DifferentiableAt ℂ F z₀ := by
+  set ρ := 1 - ‖z₀‖ with hρdef
+  have hρ : 0 < ρ := by
+    rw [mem_ball_zero_iff] at hz₀
+    linarith
+  set L := 8 / ρ ^ 2 with hL
+  have hLpos : 0 < L := by rw [hL]; positivity
+  have hsub : ball z₀ (ρ / 4) ⊆ ball (0:ℂ) 1 := by
+    intro w hw
+    rw [mem_ball, dist_eq_norm] at hw
+    rw [mem_ball_zero_iff]
+    calc ‖w‖ = ‖(w - z₀) + z₀‖ := by rw [sub_add_cancel]
+      _ ≤ ‖w - z₀‖ + ‖z₀‖ := norm_add_le _ _
+      _ < ρ / 4 + ‖z₀‖ := by linarith
+      _ ≤ 1 := by rw [hρdef]; linarith
+  have key : ∀ u ∈ ball z₀ (ρ / 4), ∀ v ∈ ball z₀ (ρ / 4), u ≠ z₀ → v ≠ z₀ →
+      ‖slope F z₀ u - slope F z₀ v‖ ≤ L * ‖u - v‖ := by
+    intro u hu v hv hu0 hv0
+    obtain ⟨g, hgd, hgm, hg0, hgu, hgv⟩ := hF z₀ hz₀ u (hsub hu) v (hsub hv)
+    have e1 : slope F z₀ u = dslope g z₀ u := by
+      rw [dslope_of_ne _ hu0, slope_def_module, slope_def_module, hg0, hgu]
+    have e2 : slope F z₀ v = dslope g z₀ v := by
+      rw [dslope_of_ne _ hv0, slope_def_module, slope_def_module, hg0, hgv]
+    rw [e1, e2]
+    exact dslope_lip hz₀ hgd hgm hu hv
+  have hne : NeBot (𝓝[≠] z₀) := inferInstance
+  have hcau : Cauchy (map (slope F z₀) (𝓝[≠] z₀)) := by
+    rw [Metric.cauchy_iff]
+    refine ⟨hne.map _, fun ε hε => ?_⟩
+    set δ := min (ρ / 4) (ε / (4 * L)) with hδ
+    have hδpos : 0 < δ := by rw [hδ]; exact lt_min (by positivity) (by positivity)
+    have hδ1 : δ ≤ ρ / 4 := min_le_left _ _
+    have hδ2 : δ ≤ ε / (4 * L) := min_le_right _ _
+    refine ⟨slope F z₀ '' (ball z₀ δ \ {z₀}), ?_, ?_⟩
+    · apply image_mem_map
+      exact sdiff_mem_nhdsWithin_compl (ball_mem_nhds _ hδpos) _
+    · rintro _ ⟨u, ⟨hu, hu0⟩, rfl⟩ _ ⟨v, ⟨hv, hv0⟩, rfl⟩
+      have hu' : u ∈ ball z₀ (ρ / 4) := ball_subset_ball hδ1 hu
+      have hv' : v ∈ ball z₀ (ρ / 4) := ball_subset_ball hδ1 hv
+      have hk := key u hu' v hv' hu0 hv0
+      rw [mem_ball] at hu hv
+      have huv : ‖u - v‖ < 2 * δ := by
+        rw [← dist_eq_norm]
+        calc dist u v ≤ dist u z₀ + dist v z₀ := dist_triangle_right _ _ _
+          _ < δ + δ := by linarith
+          _ = 2 * δ := by ring
+      rw [dist_eq_norm]
+      calc ‖slope F z₀ u - slope F z₀ v‖ ≤ L * ‖u - v‖ := hk
+        _ ≤ L * (2 * δ) := mul_le_mul_of_nonneg_left huv.le hLpos.le
+        _ ≤ L * (2 * (ε / (4 * L))) := mul_le_mul_of_nonneg_left (by linarith) hLpos.le
+        _ = ε / 2 := by field_simp; ring
+        _ < ε := by linarith
+  obtain ⟨a, ha⟩ := cauchy_map_iff_exists_tendsto.mp hcau
+  exact (hasDerivAt_iff_tendsto_slope.mpr ha).differentiableAt
+
+end OMA.P_mo_130998
+
+theorem OMA.solution : type_of% @OMA.S_mo_130998.main := by
+  intro F _ hF
+  exact fun z hz => (OMA.P_mo_130998.diffAt F hF hz).differentiableWithinAt

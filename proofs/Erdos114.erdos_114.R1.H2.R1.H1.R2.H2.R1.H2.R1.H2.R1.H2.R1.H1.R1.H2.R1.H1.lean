@@ -15,19 +15,19 @@ open scoped Real NNReal Classical
 section PolyAndCompanion
 
 /-- Centered monic polynomial of degree n from its n - 1 lower coefficients. -/
-noncomputable def polyOf {n : ℕ} (a : Fin (n - 1) → ℂ) : ℂ[X] :=
+noncomputable def q0 {n : ℕ} (a : Fin (n - 1) → ℂ) : ℂ[X] :=
   X ^ n + ∑ k : Fin (n - 1), C (a k) * X ^ (k : ℕ)
 
 /-- Extract the lower n - 1 coefficients of a polynomial. -/
-def coeffsOf (n : ℕ) (p : ℂ[X]) : Fin (n - 1) → ℂ :=
+def q1 (n : ℕ) (p : ℂ[X]) : Fin (n - 1) → ℂ :=
   fun k => p.coeff k
 
-lemma coeff_polyOf {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) (k : ℕ) :
-    (polyOf a).coeff k =
+lemma q2 {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) (k : ℕ) :
+    (q0 a).coeff k =
       if k = n then 1
       else if h : k < n - 1 then a ⟨k, h⟩
       else 0 := by
-  unfold polyOf
+  unfold q0
   rw [coeff_add, coeff_X_pow, finsetSum_coeff]
   simp_rw [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
   by_cases hkn : k = n
@@ -53,59 +53,59 @@ lemma coeff_polyOf {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) (k : ℕ) 
         simp [hne]
       rw [if_neg hkn, zero_add, hsum, if_neg hkn, dif_neg hk]
 
-lemma natDegree_polyOf {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) :
-    (polyOf a).natDegree = n := by
+lemma q3 {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) :
+    (q0 a).natDegree = n := by
   apply le_antisymm
   · rw [natDegree_le_iff_coeff_eq_zero]
     intro k hk
-    rw [coeff_polyOf hn]
+    rw [q2 hn]
     have h1 : k ≠ n := by omega
     have h2 : ¬ k < n - 1 := by omega
     simp [h1, h2]
   · apply le_natDegree_of_ne_zero
-    rw [coeff_polyOf hn]
+    rw [q2 hn]
     simp
 
-lemma monic_polyOf {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) :
-    (polyOf a).Monic := by
-  rw [Monic, leadingCoeff, natDegree_polyOf hn, coeff_polyOf hn]
+lemma q4 {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) :
+    (q0 a).Monic := by
+  rw [Monic, leadingCoeff, q3 hn, q2 hn]
   simp
 
-lemma coeff_sub_one_polyOf {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) :
-    (polyOf a).coeff (n - 1) = 0 := by
-  rw [coeff_polyOf hn]
+lemma q5 {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) :
+    (q0 a).coeff (n - 1) = 0 := by
+  rw [q2 hn]
   have h1 : n - 1 ≠ n := by omega
   simp [h1]
 
-lemma polyOf_coeffsOf {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q6 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) (hc : p.coeff (n - 1) = 0) :
-    polyOf (coeffsOf n p) = p := by
+    q0 (q1 n p) = p := by
   apply Polynomial.ext
   intro k
-  rw [coeff_polyOf hn]
+  rw [q2 hn]
   by_cases hkn : k = n
   · subst hkn
     simp [← hd, hm.coeff_natDegree]
   · by_cases hk : k < n - 1
-    · simp [hkn, hk, coeffsOf]
+    · simp [hkn, hk, q1]
     · by_cases hk1 : k = n - 1
       · subst hk1
         simp [hkn, hc]
       · have hgt : p.natDegree < k := by omega
         simp [hkn, hk, coeff_eq_zero_of_natDegree_lt hgt]
 
-lemma coeffsOf_polyOf {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) :
-    coeffsOf n (polyOf a) = a := by
+lemma q7 {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) :
+    q1 n (q0 a) = a := by
   ext k
-  simp only [coeffsOf, coeff_polyOf hn]
+  simp only [q1, q2 hn]
   have h1 : (k : ℕ) ≠ n := by omega
   simp [h1, k.isLt]
 
 /-- Monic derivative of a degree-n polynomial over C. -/
-noncomputable def monicDeriv (n : ℕ) (p : ℂ[X]) : ℂ[X] :=
+noncomputable def q8 (n : ℕ) (p : ℂ[X]) : ℂ[X] :=
   C ((n : ℂ)⁻¹) * derivative p
 
-lemma natDegree_derivative_of_monic {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q9 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) :
     (derivative p).natDegree = n - 1 := by
   apply le_antisymm
@@ -119,54 +119,54 @@ lemma natDegree_derivative_of_monic {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     rw [hcast]
     exact Nat.cast_ne_zero.mpr (by omega)
 
-lemma leadingCoeff_derivative_of_monic {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q10 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) :
     (derivative p).leadingCoeff = (n : ℂ) := by
-  rw [leadingCoeff, natDegree_derivative_of_monic hn hm hd, coeff_derivative,
+  rw [leadingCoeff, q9 hn hm hd, coeff_derivative,
     Nat.sub_add_cancel (by omega : 1 ≤ n), ← hd, hm.coeff_natDegree, one_mul, hd]
   have : (n - 1) + 1 = n := by omega
   exact_mod_cast this
 
-lemma monicDeriv_eq_mul_inv_leadingCoeff {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q11 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) :
-    monicDeriv n p = derivative p * C (derivative p).leadingCoeff⁻¹ := by
-  rw [monicDeriv, leadingCoeff_derivative_of_monic hn hm hd, mul_comm]
+    q8 n p = derivative p * C (derivative p).leadingCoeff⁻¹ := by
+  rw [q8, q10 hn hm hd, mul_comm]
 
-lemma monic_monicDeriv {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q12 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) :
-    (monicDeriv n p).Monic := by
-  rw [monicDeriv_eq_mul_inv_leadingCoeff hn hm hd]
+    (q8 n p).Monic := by
+  rw [q11 hn hm hd]
   have hne : derivative p ≠ 0 := by
     intro h
-    have hlc := leadingCoeff_derivative_of_monic hn hm hd
+    have hlc := q10 hn hm hd
     rw [h, leadingCoeff_zero] at hlc
     exact (Nat.cast_ne_zero.mpr (by omega : n ≠ 0)) hlc.symm
   exact monic_mul_leadingCoeff_inv hne
 
-lemma natDegree_monicDeriv {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q13 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) :
-    (monicDeriv n p).natDegree = n - 1 := by
-  rw [monicDeriv, natDegree_C_mul (inv_ne_zero (Nat.cast_ne_zero.mpr (by omega : n ≠ 0)))]
-  exact natDegree_derivative_of_monic hn hm hd
+    (q8 n p).natDegree = n - 1 := by
+  rw [q8, natDegree_C_mul (inv_ne_zero (Nat.cast_ne_zero.mpr (by omega : n ≠ 0)))]
+  exact q9 hn hm hd
 
-lemma coeff_monicDeriv {n : ℕ} (p : ℂ[X]) (k : ℕ) :
-    (monicDeriv n p).coeff k = (n : ℂ)⁻¹ * (p.coeff (k + 1) * ((k + 1 : ℕ) : ℂ)) := by
-  rw [monicDeriv, coeff_C_mul, coeff_derivative]
+lemma q14 {n : ℕ} (p : ℂ[X]) (k : ℕ) :
+    (q8 n p).coeff k = (n : ℂ)⁻¹ * (p.coeff (k + 1) * ((k + 1 : ℕ) : ℂ)) := by
+  rw [q8, coeff_C_mul, coeff_derivative]
   push_cast
   rfl
 
 /-- Companion matrix of a polynomial g of degree m over any commutative ring R. -/
-def companion {R : Type*} [CommRing R] (m : ℕ) (g : R[X]) : Matrix (Fin m) (Fin m) R :=
+def q15 {R : Type*} [CommRing R] (m : ℕ) (g : R[X]) : Matrix (Fin m) (Fin m) R :=
   Matrix.of fun i j =>
     if (j : ℕ) + 1 = m then -g.coeff i
     else if (i : ℕ) = (j : ℕ) + 1 then 1
     else 0
 
-lemma companion_mulVec_single {R : Type*} [CommRing R] {m : ℕ} (g : R[X])
+lemma q16 {R : Type*} [CommRing R] {m : ℕ} (g : R[X])
     (k : ℕ) (hk : k + 1 < m) :
-    companion m g *ᵥ Pi.single ⟨k, by omega⟩ (1 : R) = Pi.single ⟨k + 1, hk⟩ 1 := by
+    q15 m g *ᵥ Pi.single ⟨k, by omega⟩ (1 : R) = Pi.single ⟨k + 1, hk⟩ 1 := by
   ext i
-  simp only [mulVec, dotProduct, companion, of_apply, Pi.single_apply]
+  simp only [mulVec, dotProduct, q15, of_apply, Pi.single_apply]
   rw [Finset.sum_eq_single ⟨k, by omega⟩]
   · have hne : k + 1 ≠ m := by omega
     simp only [hne, ite_false, ite_true, mul_one]
@@ -178,9 +178,9 @@ lemma companion_mulVec_single {R : Type*} [CommRing R] {m : ℕ} (g : R[X])
   · intro j _ hj; simp [hj]
   · intro h; exact absurd (Finset.mem_univ _) h
 
-lemma companion_pow_mulVec_zero {R : Type*} [CommRing R] {m : ℕ} (hm : 0 < m) (g : R[X]) :
+lemma q17 {R : Type*} [CommRing R] {m : ℕ} (hm : 0 < m) (g : R[X]) :
     ∀ (k : ℕ) (hk : k < m),
-      (companion m g ^ k) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) = Pi.single ⟨k, hk⟩ 1 := by
+      (q15 m g ^ k) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) = Pi.single ⟨k, hk⟩ 1 := by
   intro k
   induction k with
   | zero =>
@@ -189,24 +189,24 @@ lemma companion_pow_mulVec_zero {R : Type*} [CommRing R] {m : ℕ} (hm : 0 < m) 
   | succ k ih =>
     intro hk
     rw [pow_succ', ← mulVec_mulVec, ih (by omega)]
-    exact companion_mulVec_single g k hk
+    exact q16 g k hk
 
-lemma companion_pow_m_mulVec_zero {R : Type*} [CommRing R] {m : ℕ} (hm : 0 < m) (g : R[X]) :
-    (companion m g ^ m) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) = fun i : Fin m => -g.coeff i := by
-  have hpow : companion m g ^ m = companion m g * companion m g ^ (m - 1) := by
+lemma q18 {R : Type*} [CommRing R] {m : ℕ} (hm : 0 < m) (g : R[X]) :
+    (q15 m g ^ m) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) = fun i : Fin m => -g.coeff i := by
+  have hpow : q15 m g ^ m = q15 m g * q15 m g ^ (m - 1) := by
     rw [← pow_succ', Nat.sub_add_cancel hm]
-  rw [hpow, ← mulVec_mulVec, companion_pow_mulVec_zero hm g (m - 1) (by omega)]
+  rw [hpow, ← mulVec_mulVec, q17 hm g (m - 1) (by omega)]
   ext i
-  simp only [mulVec, dotProduct, companion, of_apply, Pi.single_apply]
+  simp only [mulVec, dotProduct, q15, of_apply, Pi.single_apply]
   rw [Finset.sum_eq_single ⟨m - 1, by omega⟩]
   · have h1 : m - 1 + 1 = m := by omega
     simp [h1]
   · intro j _ hj; simp [hj]
   · intro h; exact absurd (Finset.mem_univ _) h
 
-lemma aeval_companion_self_mulVec_zero {R : Type*} [CommRing R] {m : ℕ} (hm : 0 < m)
+lemma q19 {R : Type*} [CommRing R] {m : ℕ} (hm : 0 < m)
     {g : R[X]} (hg_monic : g.Monic) (hg_deg : g.natDegree = m) :
-    (aeval (companion m g) g) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) = 0 := by
+    (aeval (q15 m g) g) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) = 0 := by
   have hg_eq : g = X ^ m + ∑ k : Fin m, C (g.coeff k) * X ^ (k : ℕ) := by
     apply Polynomial.ext
     intro k
@@ -226,18 +226,18 @@ lemma aeval_companion_self_mulVec_zero {R : Type*} [CommRing R] {m : ℕ} (hm : 
       · have hsum : (∑ x : Fin m, if k = (x : ℕ) then g.coeff x else 0) = 0 := by
           apply Finset.sum_eq_zero; intro x _; simp [show k ≠ (x : ℕ) by omega]
         rw [hsum, add_zero, if_neg hkm, coeff_eq_zero_of_natDegree_lt (by omega)]
-  have h1 := congr_arg (fun q => aeval (companion m g) q *ᵥ Pi.single ⟨0, hm⟩ (1 : R)) hg_eq
+  have h1 := congr_arg (fun q => aeval (q15 m g) q *ᵥ Pi.single ⟨0, hm⟩ (1 : R)) hg_eq
   rw [h1]
   simp only [map_add, map_pow, aeval_X, map_sum, map_mul, aeval_C]
   rw [add_mulVec, sum_mulVec]
-  rw [companion_pow_m_mulVec_zero hm g]
+  rw [q18 hm g]
   ext i
   simp only [Pi.add_apply, Finset.sum_apply, Pi.zero_apply]
   have hterm : ∀ k : Fin m,
-      ((algebraMap R (Matrix (Fin m) (Fin m) R) (g.coeff k) * companion m g ^ (k : ℕ)) *ᵥ
+      ((algebraMap R (Matrix (Fin m) (Fin m) R) (g.coeff k) * q15 m g ^ (k : ℕ)) *ᵥ
         Pi.single ⟨0, hm⟩ (1 : R)) i = if i = k then g.coeff k else 0 := by
     intro k
-    rw [← mulVec_mulVec, companion_pow_mulVec_zero hm g k k.isLt]
+    rw [← mulVec_mulVec, q17 hm g k k.isLt]
     rw [Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec, Pi.smul_apply, smul_eq_mul]
     by_cases hik : i = k
     · subst hik; simp
@@ -245,9 +245,9 @@ lemma aeval_companion_self_mulVec_zero {R : Type*} [CommRing R] {m : ℕ} (hm : 
   simp_rw [hterm]
   simp
 
-lemma aeval_companion_of_natDegree_lt {R : Type*} [CommRing R] {m : ℕ} (hm : 0 < m)
+lemma q20 {R : Type*} [CommRing R] {m : ℕ} (hm : 0 < m)
     (g : R[X]) {r : R[X]} (hr : r.natDegree < m) :
-    (aeval (companion m g) r) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) = fun i : Fin m => r.coeff i := by
+    (aeval (q15 m g) r) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) = fun i : Fin m => r.coeff i := by
   have hr_eq : r = ∑ k : Fin m, C (r.coeff k) * X ^ (k : ℕ) := by
     apply Polynomial.ext
     intro k
@@ -261,17 +261,17 @@ lemma aeval_companion_of_natDegree_lt {R : Type*} [CommRing R] {m : ℕ} (hm : 0
     · rw [Finset.sum_eq_zero]
       · exact coeff_eq_zero_of_natDegree_lt (by omega)
       · intro x _; simp [show k ≠ (x : ℕ) by omega]
-  have h1 := congr_arg (fun q => aeval (companion m g) q *ᵥ Pi.single ⟨0, hm⟩ (1 : R)) hr_eq
+  have h1 := congr_arg (fun q => aeval (q15 m g) q *ᵥ Pi.single ⟨0, hm⟩ (1 : R)) hr_eq
   rw [h1]
   simp only [map_sum, map_mul, aeval_C, map_pow, aeval_X]
   rw [sum_mulVec]
   ext i
   simp only [Finset.sum_apply]
   have hterm : ∀ k : Fin m,
-      ((algebraMap R (Matrix (Fin m) (Fin m) R) (r.coeff k) * companion m g ^ (k : ℕ)) *ᵥ
+      ((algebraMap R (Matrix (Fin m) (Fin m) R) (r.coeff k) * q15 m g ^ (k : ℕ)) *ᵥ
         Pi.single ⟨0, hm⟩ (1 : R)) i = if i = k then r.coeff k else 0 := by
     intro k
-    rw [← mulVec_mulVec, companion_pow_mulVec_zero hm g k k.isLt]
+    rw [← mulVec_mulVec, q17 hm g k k.isLt]
     rw [Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec, Pi.smul_apply, smul_eq_mul]
     by_cases hik : i = k
     · subst hik; simp
@@ -279,26 +279,26 @@ lemma aeval_companion_of_natDegree_lt {R : Type*} [CommRing R] {m : ℕ} (hm : 0
   simp_rw [hterm]
   simp
 
-lemma modByMonic_coeff_eq_aeval_companion {R : Type*} [CommRing R] [Nontrivial R] {m : ℕ} (hm : 0 < m)
+lemma q21 {R : Type*} [CommRing R] [Nontrivial R] {m : ℕ} (hm : 0 < m)
     {g : R[X]} (hg_monic : g.Monic) (hg_deg : g.natDegree = m) (h : R[X]) (k : Fin m) :
-    (h %ₘ g).coeff k = (aeval (companion m g) h) k ⟨0, hm⟩ := by
+    (h %ₘ g).coeff k = (aeval (q15 m g) h) k ⟨0, hm⟩ := by
   have hdiv := (modByMonic_add_div h g).symm
-  have h0 : (aeval (companion m g) h) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) =
-      (aeval (companion m g) (h %ₘ g)) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) := by
+  have h0 : (aeval (q15 m g) h) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) =
+      (aeval (q15 m g) (h %ₘ g)) *ᵥ Pi.single ⟨0, hm⟩ (1 : R) := by
     conv_lhs => rw [hdiv]
     rw [map_add, map_mul, add_mulVec]
-    have hcomm : aeval (companion m g) g * aeval (companion m g) (h /ₘ g) =
-        aeval (companion m g) (h /ₘ g) * aeval (companion m g) g := by
+    have hcomm : aeval (q15 m g) g * aeval (q15 m g) (h /ₘ g) =
+        aeval (q15 m g) (h /ₘ g) * aeval (q15 m g) g := by
       rw [← map_mul, ← map_mul, mul_comm]
     rw [hcomm, ← mulVec_mulVec,
-      aeval_companion_self_mulVec_zero hm hg_monic hg_deg, mulVec_zero, add_zero]
+      q19 hm hg_monic hg_deg, mulVec_zero, add_zero]
   have hdeg : (h %ₘ g).natDegree < m := by
     by_cases hrem : h %ₘ g = 0
     · rw [hrem, natDegree_zero]; exact hm
     · have hlt : (h %ₘ g).degree < g.degree := degree_modByMonic_lt h hg_monic
       rw [← hg_deg]
       exact (natDegree_lt_iff_degree_lt hrem).mpr (by rwa [← degree_eq_natDegree hg_monic.ne_zero])
-  rw [aeval_companion_of_natDegree_lt hm g hdeg] at h0
+  rw [q20 hm g hdeg] at h0
   have hk := congr_fun h0 k
   simp only [mulVec, dotProduct, Pi.single_apply] at hk
   rw [Finset.sum_eq_single ⟨0, hm⟩] at hk
@@ -306,19 +306,19 @@ lemma modByMonic_coeff_eq_aeval_companion {R : Type*} [CommRing R] [Nontrivial R
   · intro j _ hj; simp [hj]
   · intro hmem; exact absurd (Finset.mem_univ _) hmem
 
-lemma vandermonde_mul_companion {R : Type*} [CommRing R] {m : ℕ}
+lemma q22 {R : Type*} [CommRing R] {m : ℕ}
     (c : Fin m → R) (g : R[X]) (hg_monic : g.Monic) (hg_deg : g.natDegree = m)
     (hroot : ∀ i : Fin m, g.eval (c i) = 0) :
-    vandermonde c * companion m g = diagonal c * vandermonde c := by
+    vandermonde c * q15 m g = diagonal c * vandermonde c := by
   ext i j
   rw [mul_apply, diagonal_mul, vandermonde_apply]
   by_cases hj : (j : ℕ) + 1 = m
-  · have hsum : (∑ k : Fin m, vandermonde c i k * companion m g k j) =
+  · have hsum : (∑ k : Fin m, vandermonde c i k * q15 m g k j) =
         -∑ k : Fin m, g.coeff k * c i ^ (k : ℕ) := by
       rw [← Finset.sum_neg_distrib]
       apply Finset.sum_congr rfl
       intro k _
-      simp [vandermonde_apply, companion, hj, mul_comm]
+      simp [vandermonde_apply, q15, hj, mul_comm]
     rw [hsum]
     have heval : g.eval (c i) = c i ^ m + ∑ k : Fin m, g.coeff k * c i ^ (k : ℕ) := by
       rw [eval_eq_sum_range, hg_deg, Finset.sum_range_succ, ← hg_deg, hg_monic.coeff_natDegree,
@@ -332,54 +332,54 @@ lemma vandermonde_mul_companion {R : Type*} [CommRing R] {m : ℕ}
     rw [hpowm, show c i ^ m = c i ^ ((j : ℕ) + 1) by rw [hj], pow_succ']
   · have hlt : (j : ℕ) + 1 < m := by omega
     rw [Finset.sum_eq_single ⟨(j : ℕ) + 1, hlt⟩]
-    · simp [vandermonde_apply, companion, hj, pow_succ']
+    · simp [vandermonde_apply, q15, hj, pow_succ']
     · intro k _ hk
       have hne : (k : ℕ) ≠ (j : ℕ) + 1 := fun h => hk (Fin.ext h)
-      simp [companion, hj, hne]
+      simp [q15, hj, hne]
     · intro h; exact absurd (Finset.mem_univ _) h
 
-lemma vandermonde_mul_aeval_companion {R : Type*} [CommRing R] {m : ℕ}
+lemma q23 {R : Type*} [CommRing R] {m : ℕ}
     (c : Fin m → R) (g : R[X]) (hg_monic : g.Monic) (hg_deg : g.natDegree = m)
     (hroot : ∀ i : Fin m, g.eval (c i) = 0) (p : R[X]) :
-    vandermonde c * aeval (companion m g) p = diagonal (fun i => p.eval (c i)) * vandermonde c := by
+    vandermonde c * aeval (q15 m g) p = diagonal (fun i => p.eval (c i)) * vandermonde c := by
   induction p using Polynomial.induction_on' with
   | add p₁ p₂ ih₁ ih₂ =>
     simp only [map_add, mul_add, eval_add]
     rw [ih₁, ih₂, ← diagonal_add, add_mul]
   | monomial k a =>
     simp only [aeval_monomial, eval_monomial]
-    have hpow : ∀ k : ℕ, vandermonde c * companion m g ^ k =
+    have hpow : ∀ k : ℕ, vandermonde c * q15 m g ^ k =
         diagonal (fun i => c i ^ k) * vandermonde c := by
       intro k
       induction k with
       | zero => simp
       | succ k ih =>
         rw [pow_succ, ← mul_assoc, ih, mul_assoc,
-          vandermonde_mul_companion c g hg_monic hg_deg hroot,
+          q22 c g hg_monic hg_deg hroot,
           ← mul_assoc, diagonal_mul_diagonal]
         simp_rw [← pow_succ]
     rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, mul_smul_comm, hpow k]
     ext i j
     simp [diagonal_mul, mul_assoc]
 
-lemma charpoly_aeval_companion_of_isUnit_vandermonde {R : Type*} [CommRing R] {m : ℕ}
+lemma q24 {R : Type*} [CommRing R] {m : ℕ}
     (c : Fin m → R) (g : R[X]) (hg_monic : g.Monic) (hg_deg : g.natDegree = m)
     (hroot : ∀ i : Fin m, g.eval (c i) = 0) (hV : IsUnit (vandermonde c).det) (p : R[X]) :
-    (aeval (companion m g) p).charpoly = ∏ i : Fin m, (X - C (p.eval (c i))) := by
+    (aeval (q15 m g) p).charpoly = ∏ i : Fin m, (X - C (p.eval (c i))) := by
   obtain ⟨U, hU⟩ := (Matrix.isUnit_iff_isUnit_det (vandermonde c)).mpr hV
   have hUinv : (↑(U⁻¹) : Matrix (Fin m) (Fin m) R) * (↑U : Matrix (Fin m) (Fin m) R) = 1 := by
     exact_mod_cast U.inv_mul
   have hUinv' : (↑U : Matrix (Fin m) (Fin m) R) * (↑(U⁻¹) : Matrix (Fin m) (Fin m) R) = 1 := by
     exact_mod_cast U.mul_inv
-  have hconj : aeval (companion m g) p =
+  have hconj : aeval (q15 m g) p =
       (↑(U⁻¹) : Matrix (Fin m) (Fin m) R) * (diagonal (fun i => p.eval (c i)) * (↑U : Matrix (Fin m) (Fin m) R)) := by
-    have h1 := vandermonde_mul_aeval_companion c g hg_monic hg_deg hroot p
+    have h1 := q23 c g hg_monic hg_deg hroot p
     rw [← hU] at h1
-    calc aeval (companion m g) p
-        = 1 * aeval (companion m g) p := (one_mul _).symm
-      _ = ((↑(U⁻¹) : Matrix (Fin m) (Fin m) R) * (↑U : Matrix (Fin m) (Fin m) R)) * aeval (companion m g) p := by
+    calc aeval (q15 m g) p
+        = 1 * aeval (q15 m g) p := (one_mul _).symm
+      _ = ((↑(U⁻¹) : Matrix (Fin m) (Fin m) R) * (↑U : Matrix (Fin m) (Fin m) R)) * aeval (q15 m g) p := by
             rw [hUinv]
-      _ = (↑(U⁻¹) : Matrix (Fin m) (Fin m) R) * ((↑U : Matrix (Fin m) (Fin m) R) * aeval (companion m g) p) := by
+      _ = (↑(U⁻¹) : Matrix (Fin m) (Fin m) R) * ((↑U : Matrix (Fin m) (Fin m) R) * aeval (q15 m g) p) := by
             rw [mul_assoc]
       _ = (↑(U⁻¹) : Matrix (Fin m) (Fin m) R) * (diagonal (fun i => p.eval (c i)) * (↑U : Matrix (Fin m) (Fin m) R)) := by
             rw [h1]
@@ -390,37 +390,37 @@ end PolyAndCompanion
 section CriticalPolyAndDualIdentity
 
 /-- Critical-value polynomial of a degree-n polynomial p. -/
-noncomputable def critPolyOfPoly (n : ℕ) (p : ℂ[X]) : ℂ[X] :=
-  (aeval (companion (n - 1) (monicDeriv n p)) p).charpoly
+noncomputable def q25 (n : ℕ) (p : ℂ[X]) : ℂ[X] :=
+  (aeval (q15 (n - 1) (q8 n p)) p).charpoly
 
 /-- Critical-value polynomial of a centered monic polynomial given by its lower coefficients. -/
-noncomputable def critPoly {n : ℕ} (a : Fin (n - 1) → ℂ) : ℂ[X] :=
-  critPolyOfPoly n (polyOf a)
+noncomputable def q26 {n : ℕ} (a : Fin (n - 1) → ℂ) : ℂ[X] :=
+  q25 n (q0 a)
 
 /-- Remainder vector field: lower n - 1 coefficients of p^2 % derivative p. -/
-noncomputable def remCoeffs {n : ℕ} (a : Fin (n - 1) → ℂ) : Fin (n - 1) → ℂ :=
-  fun k => ((polyOf a) ^ 2 % derivative (polyOf a)).coeff k
+noncomputable def q27 {n : ℕ} (a : Fin (n - 1) → ℂ) : Fin (n - 1) → ℂ :=
+  fun k => ((q0 a) ^ 2 % derivative (q0 a)).coeff k
 
-lemma remCoeffs_eq_aeval_companion {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) (k : Fin (n - 1)) :
-    remCoeffs a k =
-      (aeval (companion (n - 1) (monicDeriv n (polyOf a))) ((polyOf a) ^ 2)) k ⟨0, by omega⟩ := by
-  unfold remCoeffs
+lemma q28 {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) (k : Fin (n - 1)) :
+    q27 a k =
+      (aeval (q15 (n - 1) (q8 n (q0 a))) ((q0 a) ^ 2)) k ⟨0, by omega⟩ := by
+  unfold q27
   rw [Polynomial.mod_def]
-  rw [← monicDeriv_eq_mul_inv_leadingCoeff hn (monic_polyOf hn a) (natDegree_polyOf hn a)]
-  exact modByMonic_coeff_eq_aeval_companion (by omega)
-    (monic_monicDeriv hn (monic_polyOf hn a) (natDegree_polyOf hn a))
-    (natDegree_monicDeriv hn (monic_polyOf hn a) (natDegree_polyOf hn a))
-    ((polyOf a) ^ 2) k
+  rw [← q11 hn (q4 hn a) (q3 hn a)]
+  exact q21 (by omega)
+    (q12 hn (q4 hn a) (q3 hn a))
+    (q13 hn (q4 hn a) (q3 hn a))
+    ((q0 a) ^ 2) k
 
 /-- Regularity helper: coefficient k of a product of polynomials with smooth coefficients is smooth. -/
-lemma contDiff_coeff_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+lemma q29 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {p q : E → ℂ[X]} (hp : ∀ k, ContDiff ℂ 2 (fun x => (p x).coeff k))
     (hq : ∀ k, ContDiff ℂ 2 (fun x => (q x).coeff k)) (k : ℕ) :
     ContDiff ℂ 2 (fun x => (p x * q x).coeff k) := by
   simp_rw [coeff_mul]
   exact ContDiff.sum fun ij _ => (hp ij.1).mul (hq ij.2)
 
-lemma contDiff_coeff_prod {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+lemma q30 {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (s : Finset ι) {p : ι → E → ℂ[X]}
     (hp : ∀ i ∈ s, ∀ k, ContDiff ℂ 2 (fun x => (p i x).coeff k)) :
     ∀ k, ContDiff ℂ 2 (fun x => (∏ i ∈ s, p i x).coeff k) := by
@@ -436,10 +436,10 @@ lemma contDiff_coeff_prod {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ
         fun x => (p a x * ∏ i ∈ s, p i x).coeff k := by
       ext x; rw [Finset.prod_insert ha]
     rw [heq]
-    exact contDiff_coeff_mul (hp a (Finset.mem_insert_self a s))
+    exact q29 (hp a (Finset.mem_insert_self a s))
       (ih fun i hi => hp i (Finset.mem_insert_of_mem hi)) k
 
-lemma contDiff_charpoly_coeff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+lemma q31 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {m : ℕ} {M : E → Matrix (Fin m) (Fin m) ℂ}
     (hM : ∀ i j, ContDiff ℂ 2 (fun x => M x i j)) (k : ℕ) :
     ContDiff ℂ 2 (fun x => (M x).charpoly.coeff k) := by
@@ -453,7 +453,7 @@ lemma contDiff_charpoly_coeff {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     rw [Units.smul_def, coeff_smul, zsmul_eq_mul]
   rw [heq]
   refine ContDiff.sum fun σ _ => contDiff_const.mul ?_
-  refine contDiff_coeff_prod Finset.univ (fun i _ r => ?_) k
+  refine q30 Finset.univ (fun i _ r => ?_) k
   by_cases h : σ i = i
   · have hcm : (fun x => (charmatrix (M x) (σ i) i).coeff r) =
         fun x => (X - C (M x (σ i) i)).coeff r := by
@@ -472,7 +472,7 @@ lemma contDiff_charpoly_coeff {E : Type*} [NormedAddCommGroup E] [NormedSpace �
       · exact contDiff_const
     exact hdiff.neg
 
-lemma contDiff_matrix_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+lemma q32 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {m : ℕ} {A B : E → Matrix (Fin m) (Fin m) ℂ}
     (hA : ∀ i j, ContDiff ℂ 2 (fun x => A x i j))
     (hB : ∀ i j, ContDiff ℂ 2 (fun x => B x i j)) :
@@ -483,7 +483,7 @@ lemma contDiff_matrix_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   rw [heq]
   exact ContDiff.sum fun k _ => (hA i k).mul (hB k j)
 
-lemma contDiff_matrix_pow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+lemma q33 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {m : ℕ} {A : E → Matrix (Fin m) (Fin m) ℂ}
     (hA : ∀ i j, ContDiff ℂ 2 (fun x => A x i j)) :
     ∀ (d : ℕ) (i j : Fin m), ContDiff ℂ 2 (fun x => (A x ^ d) i j) := by
@@ -496,9 +496,9 @@ lemma contDiff_matrix_pow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   | succ d ih =>
     intro i j
     simp_rw [pow_succ]
-    exact contDiff_matrix_mul ih hA i j
+    exact q32 ih hA i j
 
-lemma contDiff_aeval_entry {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+lemma q34 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {m N : ℕ} {A : E → Matrix (Fin m) (Fin m) ℂ} {p : E → ℂ[X]}
     (hA : ∀ i j, ContDiff ℂ 2 (fun x => A x i j))
     (hp : ∀ k, ContDiff ℂ 2 (fun x => (p x).coeff k))
@@ -526,14 +526,14 @@ lemma contDiff_aeval_entry {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E
     simp only [map_sum, map_mul, aeval_C, map_pow, aeval_X, Matrix.sum_apply,
       Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, Matrix.smul_apply, smul_eq_mul]
   rw [heq]
-  exact ContDiff.sum fun k _ => (hp k).mul (contDiff_matrix_pow hA k i j)
+  exact ContDiff.sum fun k _ => (hp k).mul (q33 hA k i j)
 
-lemma contDiff_companion_monicDeriv_polyOf {n : ℕ} (hn : 2 ≤ n) (i j : Fin (n - 1)) :
+lemma q35 {n : ℕ} (hn : 2 ≤ n) (i j : Fin (n - 1)) :
     ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ =>
-      companion (n - 1) (monicDeriv n (polyOf a)) i j) := by
-  simp only [companion, of_apply]
+      q15 (n - 1) (q8 n (q0 a)) i j) := by
+  simp only [q15, of_apply]
   split_ifs
-  · simp_rw [coeff_monicDeriv, coeff_polyOf hn]
+  · simp_rw [q14, q2 hn]
     have hcoeff : ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ =>
         if (i : ℕ) + 1 = n then (1 : ℂ)
         else if h : (i : ℕ) + 1 < n - 1 then a ⟨(i : ℕ) + 1, h⟩
@@ -546,75 +546,75 @@ lemma contDiff_companion_monicDeriv_polyOf {n : ℕ} (hn : 2 ≤ n) (i j : Fin (
   · exact contDiff_const
   · exact contDiff_const
 
-lemma contDiff_polyOf_coeff {n : ℕ} (hn : 2 ≤ n) (k : ℕ) :
-    ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => (polyOf a).coeff k) := by
-  simp_rw [coeff_polyOf hn]
+lemma q36 {n : ℕ} (hn : 2 ≤ n) (k : ℕ) :
+    ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => (q0 a).coeff k) := by
+  simp_rw [q2 hn]
   split_ifs
   · exact contDiff_const
   · exact contDiff_apply ℂ ℂ _
   · exact contDiff_const
 
-lemma contDiff_critPoly_coeff {n : ℕ} (hn : 2 ≤ n) (k : ℕ) :
-    ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => (critPoly a).coeff k) := by
-  apply contDiff_charpoly_coeff
-  exact contDiff_aeval_entry
-    (contDiff_companion_monicDeriv_polyOf hn)
-    (contDiff_polyOf_coeff hn)
-    (fun a => le_of_eq (natDegree_polyOf hn a))
+lemma q37 {n : ℕ} (hn : 2 ≤ n) (k : ℕ) :
+    ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => (q26 a).coeff k) := by
+  apply q31
+  exact q34
+    (q35 hn)
+    (q36 hn)
+    (fun a => le_of_eq (q3 hn a))
 
-lemma differentiable_critPoly_coeff {n : ℕ} (hn : 2 ≤ n) (k : ℕ) :
-    Differentiable ℂ (fun a : Fin (n - 1) → ℂ => (critPoly a).coeff k) :=
-  (contDiff_critPoly_coeff hn k).differentiable (by simp)
+lemma q38 {n : ℕ} (hn : 2 ≤ n) (k : ℕ) :
+    Differentiable ℂ (fun a : Fin (n - 1) → ℂ => (q26 a).coeff k) :=
+  (q37 hn k).differentiable (by simp)
 
-lemma contDiff_remCoeffs {n : ℕ} (hn : 2 ≤ n) :
-    ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => remCoeffs a) := by
+lemma q39 {n : ℕ} (hn : 2 ≤ n) :
+    ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => q27 a) := by
   rw [contDiff_pi]
   intro k
-  simp_rw [remCoeffs_eq_aeval_companion hn, sq]
-  exact contDiff_aeval_entry
-    (contDiff_companion_monicDeriv_polyOf hn)
-    (fun r => contDiff_coeff_mul (contDiff_polyOf_coeff hn) (contDiff_polyOf_coeff hn) r)
+  simp_rw [q28 hn, sq]
+  exact q34
+    (q35 hn)
+    (fun r => q29 (q36 hn) (q36 hn) r)
     (fun a => by
-      have := natDegree_mul_le (p := polyOf a) (q := polyOf a)
-      exact le_trans this (by rw [natDegree_polyOf hn a]))
+      have := natDegree_mul_le (p := q0 a) (q := q0 a)
+      exact le_trans this (by rw [q3 hn a]))
     k ⟨0, by omega⟩
 
-lemma differentiable_remCoeffs {n : ℕ} (hn : 2 ≤ n) :
-    Differentiable ℂ (fun a : Fin (n - 1) → ℂ => remCoeffs a) :=
-  (contDiff_remCoeffs hn).differentiable (by simp)
+lemma q40 {n : ℕ} (hn : 2 ≤ n) :
+    Differentiable ℂ (fun a : Fin (n - 1) → ℂ => q27 a) :=
+  (q39 hn).differentiable (by simp)
 
 /-- Dual-number lift predicate for connecting DualNumber ℂ algebra to HasDerivAt at 0. -/
-def IsDualLift (f : ℝ → ℂ) (d : DualNumber ℂ) : Prop :=
+def q41 (f : ℝ → ℂ) (d : DualNumber ℂ) : Prop :=
   f 0 = d.fst ∧ HasDerivAt f d.snd 0
 
-lemma isDualLift_const (c : ℂ) : IsDualLift (fun _ => c) (inl c) :=
+lemma q42 (c : ℂ) : q41 (fun _ => c) (inl c) :=
   ⟨rfl, hasDerivAt_const 0 c⟩
 
-lemma isDualLift_affine (x v : ℂ) :
-    IsDualLift (fun t : ℝ => x + (t : ℂ) * v) (inl x + inr v) := by
+lemma q43 (x v : ℂ) :
+    q41 (fun t : ℝ => x + (t : ℂ) * v) (inl x + inr v) := by
   constructor
   · simp
   · have h1 : HasDerivAt (fun t : ℝ => (t : ℂ)) 1 0 := Complex.ofRealCLM.hasDerivAt
     have h2 : HasDerivAt (fun t : ℝ => (t : ℂ) * v) (1 * v) 0 := h1.mul_const v
     simpa [one_mul] using h2.const_add x
 
-lemma isDualLift_add {f g : ℝ → ℂ} {d₁ d₂ : DualNumber ℂ}
-    (hf : IsDualLift f d₁) (hg : IsDualLift g d₂) :
-    IsDualLift (fun t => f t + g t) (d₁ + d₂) :=
+lemma q44 {f g : ℝ → ℂ} {d₁ d₂ : DualNumber ℂ}
+    (hf : q41 f d₁) (hg : q41 g d₂) :
+    q41 (fun t => f t + g t) (d₁ + d₂) :=
   ⟨by simp [hf.1, hg.1], hf.2.add hg.2⟩
 
-lemma isDualLift_neg {f : ℝ → ℂ} {d : DualNumber ℂ}
-    (hf : IsDualLift f d) : IsDualLift (fun t => -f t) (-d) :=
+lemma q45 {f : ℝ → ℂ} {d : DualNumber ℂ}
+    (hf : q41 f d) : q41 (fun t => -f t) (-d) :=
   ⟨by simp [hf.1], hf.2.neg⟩
 
-lemma isDualLift_sub {f g : ℝ → ℂ} {d₁ d₂ : DualNumber ℂ}
-    (hf : IsDualLift f d₁) (hg : IsDualLift g d₂) :
-    IsDualLift (fun t => f t - g t) (d₁ - d₂) :=
+lemma q46 {f g : ℝ → ℂ} {d₁ d₂ : DualNumber ℂ}
+    (hf : q41 f d₁) (hg : q41 g d₂) :
+    q41 (fun t => f t - g t) (d₁ - d₂) :=
   ⟨by simp [hf.1, hg.1], hf.2.sub hg.2⟩
 
-lemma isDualLift_mul {f g : ℝ → ℂ} {d₁ d₂ : DualNumber ℂ}
-    (hf : IsDualLift f d₁) (hg : IsDualLift g d₂) :
-    IsDualLift (fun t => f t * g t) (d₁ * d₂) := by
+lemma q47 {f g : ℝ → ℂ} {d₁ d₂ : DualNumber ℂ}
+    (hf : q41 f d₁) (hg : q41 g d₂) :
+    q41 (fun t => f t * g t) (d₁ * d₂) := by
   constructor
   · simp [hf.1, hg.1]
   · have h : HasDerivAt (fun t => f t * g t) (d₁.snd * g 0 + f 0 * d₂.snd) 0 := hf.2.mul hg.2
@@ -623,44 +623,44 @@ lemma isDualLift_mul {f g : ℝ → ℂ} {d₁ d₂ : DualNumber ℂ}
     rw [DualNumber.snd_mul]
     ring
 
-lemma isDualLift_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℂ} {d : ι → DualNumber ℂ}
-    (h : ∀ i ∈ s, IsDualLift (f i) (d i)) :
-    IsDualLift (fun t => ∑ i ∈ s, f i t) (∑ i ∈ s, d i) := by
+lemma q48 {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℂ} {d : ι → DualNumber ℂ}
+    (h : ∀ i ∈ s, q41 (f i) (d i)) :
+    q41 (fun t => ∑ i ∈ s, f i t) (∑ i ∈ s, d i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using isDualLift_const 0
+  | empty => simpa using q42 0
   | insert a s ha ih =>
     simp_rw [Finset.sum_insert ha]
-    exact isDualLift_add (h a (Finset.mem_insert_self a s))
+    exact q44 (h a (Finset.mem_insert_self a s))
       (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
 
-lemma isDualLift_poly_mul {p q : ℝ → ℂ[X]} {pd qd : (DualNumber ℂ)[X]}
-    (hp : ∀ k, IsDualLift (fun t => (p t).coeff k) (pd.coeff k))
-    (hq : ∀ k, IsDualLift (fun t => (q t).coeff k) (qd.coeff k)) (k : ℕ) :
-    IsDualLift (fun t => (p t * q t).coeff k) ((pd * qd).coeff k) := by
+lemma q49 {p q : ℝ → ℂ[X]} {pd qd : (DualNumber ℂ)[X]}
+    (hp : ∀ k, q41 (fun t => (p t).coeff k) (pd.coeff k))
+    (hq : ∀ k, q41 (fun t => (q t).coeff k) (qd.coeff k)) (k : ℕ) :
+    q41 (fun t => (p t * q t).coeff k) ((pd * qd).coeff k) := by
   simp_rw [coeff_mul]
-  exact isDualLift_sum _ fun ij _ => isDualLift_mul (hp ij.1) (hq ij.2)
+  exact q48 _ fun ij _ => q47 (hp ij.1) (hq ij.2)
 
-lemma isDualLift_poly_prod {ι : Type*} (s : Finset ι) {p : ι → ℝ → ℂ[X]}
+lemma q50 {ι : Type*} (s : Finset ι) {p : ι → ℝ → ℂ[X]}
     {pd : ι → (DualNumber ℂ)[X]}
-    (hp : ∀ i ∈ s, ∀ k, IsDualLift (fun t => (p i t).coeff k) ((pd i).coeff k)) :
-    ∀ k, IsDualLift (fun t => (∏ i ∈ s, p i t).coeff k) ((∏ i ∈ s, pd i).coeff k) := by
+    (hp : ∀ i ∈ s, ∀ k, q41 (fun t => (p i t).coeff k) ((pd i).coeff k)) :
+    ∀ k, q41 (fun t => (∏ i ∈ s, p i t).coeff k) ((∏ i ∈ s, pd i).coeff k) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
     intro k
     simp only [Finset.prod_empty, coeff_one]
-    split_ifs <;> [exact isDualLift_const 1; exact isDualLift_const 0]
+    split_ifs <;> [exact q42 1; exact q42 0]
   | insert a s ha ih =>
     intro k
     simp_rw [Finset.prod_insert ha]
-    exact isDualLift_poly_mul (hp a (Finset.mem_insert_self a s))
+    exact q49 (hp a (Finset.mem_insert_self a s))
       (ih fun i hi => hp i (Finset.mem_insert_of_mem hi)) k
 
-lemma isDualLift_charpoly {m : ℕ} {M : ℝ → Matrix (Fin m) (Fin m) ℂ}
+lemma q51 {m : ℕ} {M : ℝ → Matrix (Fin m) (Fin m) ℂ}
     {Md : Matrix (Fin m) (Fin m) (DualNumber ℂ)}
-    (hM : ∀ i j, IsDualLift (fun t => M t i j) (Md i j)) (k : ℕ) :
-    IsDualLift (fun t => (M t).charpoly.coeff k) ((Md.charpoly).coeff k) := by
+    (hM : ∀ i j, q41 (fun t => M t i j) (Md i j)) (k : ℕ) :
+    q41 (fun t => (M t).charpoly.coeff k) ((Md.charpoly).coeff k) := by
   have hL : (fun t => (M t).charpoly.coeff k) =
       fun t => ∑ σ : Equiv.Perm (Fin m),
         ((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i : Fin m, (charmatrix (M t)) (σ i) i).coeff k := by
@@ -677,8 +677,8 @@ lemma isDualLift_charpoly {m : ℕ} {M : ℝ → Matrix (Fin m) (Fin m) ℂ}
       rw [← map_intCast (inlHom ℂ ℂ)]; rfl
     rw [hcast]
   rw [hL, hR]
-  refine isDualLift_sum Finset.univ fun σ _ => isDualLift_mul (isDualLift_const _) ?_
-  refine isDualLift_poly_prod Finset.univ (fun i _ r => ?_) k
+  refine q48 Finset.univ fun σ _ => q47 (q42 _) ?_
+  refine q50 Finset.univ (fun i _ r => ?_) k
   by_cases h : σ i = i
   · have hcm1 : (fun t => (charmatrix (M t) (σ i) i).coeff r) =
         fun t => (X - C (M t (σ i) i)).coeff r := by ext t; simp [charmatrix, h]
@@ -686,48 +686,48 @@ lemma isDualLift_charpoly {m : ℕ} {M : ℝ → Matrix (Fin m) (Fin m) ℂ}
       simp [charmatrix, h]
     rw [hcm1, hcm2]
     simp_rw [coeff_sub, coeff_X, coeff_C]
-    refine isDualLift_sub ?_ ?_
-    · split_ifs <;> [exact isDualLift_const 1; exact isDualLift_const 0]
-    · split_ifs <;> [exact hM (σ i) i; exact isDualLift_const 0]
+    refine q46 ?_ ?_
+    · split_ifs <;> [exact q42 1; exact q42 0]
+    · split_ifs <;> [exact hM (σ i) i; exact q42 0]
   · have hcm1 : (fun t => (charmatrix (M t) (σ i) i).coeff r) =
         fun t => (-C (M t (σ i) i)).coeff r := by ext t; simp [charmatrix, h]
     have hcm2 : (charmatrix Md (σ i) i).coeff r = (-C (Md (σ i) i)).coeff r := by
       simp [charmatrix, h]
     rw [hcm1, hcm2]
     simp_rw [coeff_neg, coeff_C]
-    exact isDualLift_neg (by split_ifs <;> [exact hM (σ i) i; exact isDualLift_const 0])
+    exact q45 (by split_ifs <;> [exact hM (σ i) i; exact q42 0])
 
-lemma isDualLift_matrix_mul {m : ℕ} {A B : ℝ → Matrix (Fin m) (Fin m) ℂ}
+lemma q52 {m : ℕ} {A B : ℝ → Matrix (Fin m) (Fin m) ℂ}
     {Ad Bd : Matrix (Fin m) (Fin m) (DualNumber ℂ)}
-    (hA : ∀ i j, IsDualLift (fun t => A t i j) (Ad i j))
-    (hB : ∀ i j, IsDualLift (fun t => B t i j) (Bd i j)) :
-    ∀ i j, IsDualLift (fun t => (A t * B t) i j) ((Ad * Bd) i j) := by
+    (hA : ∀ i j, q41 (fun t => A t i j) (Ad i j))
+    (hB : ∀ i j, q41 (fun t => B t i j) (Bd i j)) :
+    ∀ i j, q41 (fun t => (A t * B t) i j) ((Ad * Bd) i j) := by
   intro i j
   simp_rw [Matrix.mul_apply]
-  exact isDualLift_sum Finset.univ fun k _ => isDualLift_mul (hA i k) (hB k j)
+  exact q48 Finset.univ fun k _ => q47 (hA i k) (hB k j)
 
-lemma isDualLift_matrix_pow {m : ℕ} {A : ℝ → Matrix (Fin m) (Fin m) ℂ}
+lemma q53 {m : ℕ} {A : ℝ → Matrix (Fin m) (Fin m) ℂ}
     {Ad : Matrix (Fin m) (Fin m) (DualNumber ℂ)}
-    (hA : ∀ i j, IsDualLift (fun t => A t i j) (Ad i j)) :
-    ∀ (d : ℕ) (i j : Fin m), IsDualLift (fun t => (A t ^ d) i j) ((Ad ^ d) i j) := by
+    (hA : ∀ i j, q41 (fun t => A t i j) (Ad i j)) :
+    ∀ (d : ℕ) (i j : Fin m), q41 (fun t => (A t ^ d) i j) ((Ad ^ d) i j) := by
   intro d
   induction d with
   | zero =>
     intro i j
     simp only [pow_zero, Matrix.one_apply]
-    split_ifs <;> [exact isDualLift_const 1; exact isDualLift_const 0]
+    split_ifs <;> [exact q42 1; exact q42 0]
   | succ d ih =>
     intro i j
     simp_rw [pow_succ]
-    exact isDualLift_matrix_mul ih hA i j
+    exact q52 ih hA i j
 
-lemma isDualLift_aeval {m N : ℕ} {A : ℝ → Matrix (Fin m) (Fin m) ℂ}
+lemma q54 {m N : ℕ} {A : ℝ → Matrix (Fin m) (Fin m) ℂ}
     {Ad : Matrix (Fin m) (Fin m) (DualNumber ℂ)}
     {p : ℝ → ℂ[X]} {pd : (DualNumber ℂ)[X]}
-    (hA : ∀ i j, IsDualLift (fun t => A t i j) (Ad i j))
-    (hp : ∀ k, IsDualLift (fun t => (p t).coeff k) (pd.coeff k))
+    (hA : ∀ i j, q41 (fun t => A t i j) (Ad i j))
+    (hp : ∀ k, q41 (fun t => (p t).coeff k) (pd.coeff k))
     (hdeg : ∀ t, (p t).natDegree ≤ N) (hdegd : pd.natDegree ≤ N) :
-    ∀ i j, IsDualLift (fun t => (aeval (A t) (p t)) i j) ((aeval Ad pd) i j) := by
+    ∀ i j, q41 (fun t => (aeval (A t) (p t)) i j) ((aeval Ad pd) i j) := by
   intro i j
   have hpeq : ∀ t, (aeval (A t) (p t)) i j =
       ∑ k ∈ Finset.range (N + 1), (p t).coeff k * (A t ^ k) i j := by
@@ -763,11 +763,11 @@ lemma isDualLift_aeval {m N : ℕ} {A : ℝ → Matrix (Fin m) (Fin m) ℂ}
     simp only [map_sum, map_mul, aeval_C, map_pow, aeval_X, Matrix.sum_apply,
       Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, Matrix.smul_apply, smul_eq_mul]
   simp_rw [hpeq, hdeq]
-  exact isDualLift_sum (Finset.range (N + 1)) fun k _ =>
-    isDualLift_mul (hp k) (isDualLift_matrix_pow hA k i j)
+  exact q48 (Finset.range (N + 1)) fun k _ =>
+    q47 (hp k) (q53 hA k i j)
 
 /-- Taylor expansion of a polynomial lifted to DualNumber ℂ. -/
-lemma eval_map_inl_add_inr (q : ℂ[X]) (x y : ℂ) :
+lemma q55 (q : ℂ[X]) (x y : ℂ) :
     (q.map (inlHom ℂ ℂ)).eval (inl x + inr y) =
       inl (q.eval x) + inr (y * q.derivative.eval x) := by
   induction q using Polynomial.induction_on' with
@@ -803,16 +803,16 @@ lemma eval_map_inl_add_inr (q : ℂ[X]) (x y : ℂ) :
         simp only [Nat.add_sub_cancel]
         ring
 
-lemma eval_eps_mul_map_inl (q : ℂ[X]) (x y : ℂ) :
+lemma q56 (q : ℂ[X]) (x y : ℂ) :
     (C (eps : DualNumber ℂ) * q.map (inlHom ℂ ℂ)).eval (inl x + inr y) =
       inr (q.eval x) := by
-  rw [eval_mul, eval_C, eval_map_inl_add_inr]
+  rw [eval_mul, eval_C, q55]
   ext
   · simp
   · simp
 
 /-- Perturbation sequence making a finite tuple of complex numbers pairwise distinct. -/
-lemma exists_perturbation_injective {m : ℕ} (c : Fin m → ℂ) :
+lemma q57 {m : ℕ} (c : Fin m → ℂ) :
     ∃ N : ℕ, ∀ k ≥ N,
       Function.Injective (fun i : Fin m =>
         c i + ((1 / ((k + 1 : ℕ) : ℝ) : ℝ) : ℂ) * ((i : ℂ) - ((m - 1 : ℕ) : ℂ) / 2)) := by
@@ -854,7 +854,7 @@ lemma exists_perturbation_injective {m : ℕ} (c : Fin m → ℂ) :
   omega
 
 /-- Helper: product over a List equals Finset product over Fin L.length. -/
-lemma list_prod_eq_fin_prod {R : Type*} [CommMonoid R] (L : List R) :
+lemma q58 {R : Type*} [CommMonoid R] (L : List R) :
     L.prod = ∏ i : Fin L.length, L[i] := by
   induction L with
   | nil => simp
@@ -864,7 +864,7 @@ lemma list_prod_eq_fin_prod {R : Type*} [CommMonoid R] (L : List R) :
     exact Fin.prod_univ_succ (fun i : Fin (L.length + 1) => (a :: L)[i])
 
 /-- Every monic degree-m polynomial over C splits into m linear factors. -/
-lemma exists_roots_prod_of_monic {m : ℕ} {g : ℂ[X]} (hg_monic : g.Monic) (hg_deg : g.natDegree = m) :
+lemma q59 {m : ℕ} {g : ℂ[X]} (hg_monic : g.Monic) (hg_deg : g.natDegree = m) :
     ∃ c : Fin m → ℂ, g = ∏ i : Fin m, (X - C (c i)) := by
   have hsp : g.Splits := IsAlgClosed.splits g
   have hcard : g.roots.card = m := by rw [← hg_deg]; exact hsp.natDegree_eq_card_roots.symm
@@ -875,16 +875,16 @@ lemma exists_roots_prod_of_monic {m : ℕ} {g : ℂ[X]} (hg_monic : g.Monic) (hg
   conv_lhs => rw [hprod]
   have hml : g.roots = Multiset.ofList L := (Multiset.coe_toList g.roots).symm
   conv_lhs => rw [hml]
-  rw [Multiset.map_coe, Multiset.prod_coe, list_prod_eq_fin_prod]
+  rw [Multiset.map_coe, Multiset.prod_coe, q58]
   refine Finset.prod_equiv (finCongr (by simp [hlen])) (by simp) fun i _ => ?_
   simp
 
-/-- For every monic degree-n polynomial p over C, critPolyOfPoly n p = prod_i (X - C (p.eval (c i))). -/
-lemma critPolyOfPoly_eq_prod {n : ℕ} (_hn : 2 ≤ n) {p : ℂ[X]}
+/-- For every monic degree-n polynomial p over C, q25 n p = prod_i (X - C (p.eval (c i))). -/
+lemma q60 {n : ℕ} (_hn : 2 ≤ n) {p : ℂ[X]}
     (_hm : p.Monic) (_hd : p.natDegree = n)
-    {c : Fin (n - 1) → ℂ} (hg : monicDeriv n p = ∏ i : Fin (n - 1), (X - C (c i))) :
-    critPolyOfPoly n p = ∏ i : Fin (n - 1), (X - C (p.eval (c i))) := by
-  obtain ⟨N, hN⟩ := exists_perturbation_injective c
+    {c : Fin (n - 1) → ℂ} (hg : q8 n p = ∏ i : Fin (n - 1), (X - C (c i))) :
+    q25 n p = ∏ i : Fin (n - 1), (X - C (p.eval (c i))) := by
+  obtain ⟨N, hN⟩ := q57 c
   let cseq : ℕ → Fin (n - 1) → ℂ := fun k i =>
     c i + ((1 / ((k + 1 : ℕ) : ℝ) : ℝ) : ℂ) * ((i : ℂ) - ((n - 1 - 1 : ℕ) : ℂ) / 2)
   let gseq : ℕ → ℂ[X] := fun k => ∏ i : Fin (n - 1), (X - C (cseq k i))
@@ -898,7 +898,7 @@ lemma critPolyOfPoly_eq_prod {n : ℕ} (_hn : 2 ≤ n) {p : ℂ[X]}
       simpa [Function.comp_def] using h
     simpa [cseq] using tendsto_const_nhds.add (h1.mul tendsto_const_nhds)
   have heq_ev : ∀ k ≥ N,
-      (aeval (companion (n - 1) (gseq k)) p).charpoly =
+      (aeval (q15 (n - 1) (gseq k)) p).charpoly =
         ∏ i : Fin (n - 1), (X - C (p.eval (cseq k i))) := by
     intro k hk
     have hmon : (gseq k).Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
@@ -911,19 +911,19 @@ lemma critPolyOfPoly_eq_prod {n : ℕ} (_hn : 2 ≤ n) {p : ℂ[X]}
       exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
     have hV : IsUnit (vandermonde (cseq k)).det :=
       isUnit_iff_ne_zero.mpr (det_vandermonde_ne_zero_iff.mpr (hN k hk))
-    exact charpoly_aeval_companion_of_isUnit_vandermonde (cseq k) (gseq k) hmon hdeg hroot hV p
+    exact q24 (cseq k) (gseq k) hmon hdeg hroot hV p
   apply Polynomial.ext
   intro r
-  have hLHS : Filter.Tendsto (fun k => ((aeval (companion (n - 1) (gseq k)) p).charpoly).coeff r)
-      Filter.atTop (nhds ((critPolyOfPoly n p).coeff r)) := by
+  have hLHS : Filter.Tendsto (fun k => ((aeval (q15 (n - 1) (gseq k)) p).charpoly).coeff r)
+      Filter.atTop (nhds ((q25 n p).coeff r)) := by
     have hcont : Continuous (fun v : Fin (n - 1) → ℂ =>
-        ((aeval (companion (n - 1) (∏ i : Fin (n - 1), (X - C (v i)))) p).charpoly).coeff r) := by
-      refine (contDiff_charpoly_coeff (m := n - 1) ?_ r).continuous
-      refine contDiff_aeval_entry ?_ (fun _ => contDiff_const) (fun _ => le_rfl)
+        ((aeval (q15 (n - 1) (∏ i : Fin (n - 1), (X - C (v i)))) p).charpoly).coeff r) := by
+      refine (q31 (m := n - 1) ?_ r).continuous
+      refine q34 ?_ (fun _ => contDiff_const) (fun _ => le_rfl)
       intro i j
-      simp only [companion, of_apply]
+      simp only [q15, of_apply]
       split_ifs
-      · refine (contDiff_coeff_prod Finset.univ (fun l _ s => ?_) i).neg
+      · refine (q30 Finset.univ (fun l _ s => ?_) i).neg
         simp_rw [coeff_sub, coeff_X, coeff_C]
         exact contDiff_const.sub
           (by split_ifs <;> [exact contDiff_apply ℂ ℂ l; exact contDiff_const])
@@ -931,9 +931,9 @@ lemma critPolyOfPoly_eq_prod {n : ℕ} (_hn : 2 ≤ n) {p : ℂ[X]}
       · exact contDiff_const
     have htc : Filter.Tendsto cseq Filter.atTop (nhds c) := tendsto_pi_nhds.mpr htend_c
     have hlim := (hcont.tendsto c).comp htc
-    have hval : ((aeval (companion (n - 1) (∏ i : Fin (n - 1), (X - C (c i)))) p).charpoly).coeff r =
-        (critPolyOfPoly n p).coeff r := by
-      unfold critPolyOfPoly
+    have hval : ((aeval (q15 (n - 1) (∏ i : Fin (n - 1), (X - C (c i)))) p).charpoly).coeff r =
+        (q25 n p).coeff r := by
+      unfold q25
       rw [← hg]
     rwa [hval] at hlim
   have hRHS : Filter.Tendsto (fun k => (∏ i : Fin (n - 1), (X - C (p.eval (cseq k i)))).coeff r)
@@ -945,7 +945,7 @@ lemma critPolyOfPoly_eq_prod {n : ℕ} (_hn : 2 ≤ n) {p : ℂ[X]}
       | monomial k a => simp_rw [eval_monomial]; exact contDiff_const.mul (contDiff_id.pow k)
     have hcont : Continuous (fun v : Fin (n - 1) → ℂ =>
         (∏ i : Fin (n - 1), (X - C (p.eval (v i)))).coeff r) := by
-      refine (contDiff_coeff_prod Finset.univ (fun l _ s => ?_) r).continuous
+      refine (q30 Finset.univ (fun l _ s => ?_) r).continuous
       simp_rw [coeff_sub, coeff_X, coeff_C]
       refine contDiff_const.sub ?_
       split_ifs
@@ -953,17 +953,17 @@ lemma critPolyOfPoly_eq_prod {n : ℕ} (_hn : 2 ≤ n) {p : ℂ[X]}
       · exact contDiff_const
     exact (hcont.tendsto c).comp (tendsto_pi_nhds.mpr htend_c)
   have hLHS' : Filter.Tendsto (fun k => (∏ i : Fin (n - 1), (X - C (p.eval (cseq k i)))).coeff r)
-      Filter.atTop (nhds ((critPolyOfPoly n p).coeff r)) := by
+      Filter.atTop (nhds ((q25 n p).coeff r)) := by
     refine hLHS.congr' ?_
     filter_upwards [Filter.eventually_ge_atTop N] with k hk
     rw [heq_ev k hk]
   exact tendsto_nhds_unique hLHS' hRHS
 
 /-- RHS polynomial of the critical-value PDE: -X^2 * C' + (m * X - C.coeff (m - 1)) * C. -/
-noncomputable def critRHS (m : ℕ) (P : ℂ[X]) : ℂ[X] :=
+noncomputable def q61 (m : ℕ) (P : ℂ[X]) : ℂ[X] :=
   -(X ^ 2 * derivative P) + (C (m : ℂ) * X - C (P.coeff (m - 1))) * P
 
-lemma prod_X_sub_C_coeff_sub_one {ι : Type*} (s : Finset ι) (v : ι → ℂ) (hs : 1 ≤ s.card) :
+lemma q62 {ι : Type*} (s : Finset ι) (v : ι → ℂ) (hs : 1 ≤ s.card) :
     (∏ i ∈ s, (X - C (v i))).coeff (s.card - 1) = -∑ i ∈ s, v i := by
   classical
   induction s using Finset.induction_on with
@@ -990,7 +990,7 @@ lemma prod_X_sub_C_coeff_sub_one {ι : Type*} (s : Finset ι) (v : ι → ℂ) (
       rw [hX, ih hs1, hc1, mul_one]
       ring
 
-lemma prod_dual_sq_eq {ι : Type*} (s : Finset ι) (v : ι → ℂ) :
+lemma q63 {ι : Type*} (s : Finset ι) (v : ι → ℂ) :
     ∏ i ∈ s, (X - C (inl (v i) + inr ((v i) ^ 2))) =
       (∏ i ∈ s, (X - C (v i))).map (inlHom ℂ ℂ) +
       C (eps : DualNumber ℂ) *
@@ -1048,23 +1048,23 @@ lemma prod_dual_sq_eq {ι : Type*} (s : Finset ι) (v : ι → ℂ) :
     ring
 
 /-- Dual-number algebraic identity at a polynomial with distinct critical points. -/
-lemma dual_critPoly_eq_of_distinct_crit {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ)
+lemma q64 {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ)
     {c : Fin (n - 1) → ℂ} (hc_inj : Function.Injective c)
-    (hg : monicDeriv n (polyOf a) = ∏ i : Fin (n - 1), (X - C (c i))) :
-    let p := polyOf a
+    (hg : q8 n (q0 a) = ∏ i : Fin (n - 1), (X - C (c i))) :
+    let p := q0 a
     let R := p ^ 2 % derivative p
     let pd : (DualNumber ℂ)[X] := p.map (inlHom ℂ ℂ) + C eps * R.map (inlHom ℂ ℂ)
     let gd : (DualNumber ℂ)[X] :=
-      (monicDeriv n p).map (inlHom ℂ ℂ) + C eps * (monicDeriv n R).map (inlHom ℂ ℂ)
-    ∀ k : ℕ, (((aeval (companion (n - 1) gd) pd).charpoly).coeff k).snd =
-      (critRHS (n - 1) (critPoly a)).coeff k := by
+      (q8 n p).map (inlHom ℂ ℂ) + C eps * (q8 n R).map (inlHom ℂ ℂ)
+    ∀ k : ℕ, (((aeval (q15 (n - 1) gd) pd).charpoly).coeff k).snd =
+      (q61 (n - 1) (q26 a)).coeff k := by
   intro p R pd gd k
-  set g := monicDeriv n p
-  have hg_mon : g.Monic := monic_monicDeriv hn (monic_polyOf hn a) (natDegree_polyOf hn a)
-  have hg_deg : g.natDegree = n - 1 := natDegree_monicDeriv hn (monic_polyOf hn a) (natDegree_polyOf hn a)
+  set g := q8 n p
+  have hg_mon : g.Monic := q12 hn (q4 hn a) (q3 hn a)
+  have hg_deg : g.natDegree = n - 1 := q13 hn (q4 hn a) (q3 hn a)
   have hR_eq : R = p ^ 2 %ₘ g := by
     dsimp only [R, g, p]
-    rw [Polynomial.mod_def, ← monicDeriv_eq_mul_inv_leadingCoeff hn (monic_polyOf hn a) (natDegree_polyOf hn a)]
+    rw [Polynomial.mod_def, ← q11 hn (q4 hn a) (q3 hn a)]
   have hR_deg : R.natDegree < n - 1 := by
     rw [hR_eq]
     by_cases hrem : p ^ 2 %ₘ g = 0
@@ -1072,32 +1072,32 @@ lemma dual_critPoly_eq_of_distinct_crit {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1
     · have hlt : (p ^ 2 %ₘ g).degree < g.degree := degree_modByMonic_lt (p ^ 2) hg_mon
       rw [← hg_deg]
       exact (natDegree_lt_iff_degree_lt hrem).mpr (by rwa [← degree_eq_natDegree hg_mon.ne_zero])
-  have hgd_deg_R : (monicDeriv n R).natDegree < n - 1 := by
-    have h1 : (monicDeriv n R).natDegree ≤ (derivative R).natDegree := by
-      rw [monicDeriv]; exact natDegree_C_mul_le _ _
+  have hgd_deg_R : (q8 n R).natDegree < n - 1 := by
+    have h1 : (q8 n R).natDegree ≤ (derivative R).natDegree := by
+      rw [q8]; exact natDegree_C_mul_le _ _
     have h2 : (derivative R).natDegree ≤ R.natDegree - 1 := natDegree_derivative_le R
     omega
   have hinj : Function.Injective (inlHom ℂ ℂ) := TrivSqZeroExt.inl_injective
   have hgd_mon : gd.Monic := by
     have hgm : (g.map (inlHom ℂ ℂ)).natDegree = n - 1 := by
       rw [natDegree_map_eq_of_injective hinj _, hg_deg]
-    have hlt : (C (eps : DualNumber ℂ) * (monicDeriv n R).map (inlHom ℂ ℂ)).natDegree <
+    have hlt : (C (eps : DualNumber ℂ) * (q8 n R).map (inlHom ℂ ℂ)).natDegree <
         (g.map (inlHom ℂ ℂ)).natDegree := by
       rw [hgm]
-      calc (C (eps : DualNumber ℂ) * (monicDeriv n R).map (inlHom ℂ ℂ)).natDegree
-          ≤ ((monicDeriv n R).map (inlHom ℂ ℂ)).natDegree := natDegree_C_mul_le _ _
-        _ = (monicDeriv n R).natDegree := natDegree_map_eq_of_injective hinj _
+      calc (C (eps : DualNumber ℂ) * (q8 n R).map (inlHom ℂ ℂ)).natDegree
+          ≤ ((q8 n R).map (inlHom ℂ ℂ)).natDegree := natDegree_C_mul_le _ _
+        _ = (q8 n R).natDegree := natDegree_map_eq_of_injective hinj _
         _ < n - 1 := hgd_deg_R
     exact (hg_mon.map (inlHom ℂ ℂ)).add_of_left (degree_lt_degree hlt)
   have hgd_deg : gd.natDegree = n - 1 := by
     have hgm : (g.map (inlHom ℂ ℂ)).natDegree = n - 1 := by
       rw [natDegree_map_eq_of_injective hinj _, hg_deg]
-    have hlt : (C (eps : DualNumber ℂ) * (monicDeriv n R).map (inlHom ℂ ℂ)).natDegree <
+    have hlt : (C (eps : DualNumber ℂ) * (q8 n R).map (inlHom ℂ ℂ)).natDegree <
         (g.map (inlHom ℂ ℂ)).natDegree := by
       rw [hgm]
-      calc (C (eps : DualNumber ℂ) * (monicDeriv n R).map (inlHom ℂ ℂ)).natDegree
-          ≤ ((monicDeriv n R).map (inlHom ℂ ℂ)).natDegree := natDegree_C_mul_le _ _
-        _ = (monicDeriv n R).natDegree := natDegree_map_eq_of_injective hinj _
+      calc (C (eps : DualNumber ℂ) * (q8 n R).map (inlHom ℂ ℂ)).natDegree
+          ≤ ((q8 n R).map (inlHom ℂ ℂ)).natDegree := natDegree_C_mul_le _ _
+        _ = (q8 n R).natDegree := natDegree_map_eq_of_injective hinj _
         _ < n - 1 := hgd_deg_R
     dsimp only [gd]
     rw [natDegree_add_eq_left_of_natDegree_lt hlt, hgm]
@@ -1121,12 +1121,12 @@ lemma dual_critPoly_eq_of_distinct_crit {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1
         Finset.prod_eq_zero hi_mem (by simp)
       rw [hz, zero_mul]
     · intro h; exact absurd (Finset.mem_univ i) h
-  let δ : Fin (n - 1) → ℂ := fun i => -((monicDeriv n R).eval (c i) / g.derivative.eval (c i))
+  let δ : Fin (n - 1) → ℂ := fun i => -((q8 n R).eval (c i) / g.derivative.eval (c i))
   let cd : Fin (n - 1) → DualNumber ℂ := fun i => inl (c i) + inr (δ i)
   have hgd_root : ∀ i : Fin (n - 1), gd.eval (cd i) = 0 := by
     intro i
     dsimp only [gd, cd]
-    rw [eval_add, eval_map_inl_add_inr, eval_eps_mul_map_inl, hg_root i]
+    rw [eval_add, q55, q56, hg_root i]
     ext
     · simp
     · simp only [snd_add, snd_inl, snd_inr, zero_add, δ, snd_zero]
@@ -1142,14 +1142,14 @@ lemma dual_critPoly_eq_of_distinct_crit {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1
       exact AlgHom.map_det (TrivSqZeroExt.fstHom ℂ ℂ ℂ) (vandermonde cd)
     rw [hfst]
     exact isUnit_iff_ne_zero.mpr (det_vandermonde_ne_zero_iff.mpr hc_inj)
-  have hchar := charpoly_aeval_companion_of_isUnit_vandermonde cd gd hgd_mon hgd_deg hgd_root hV_unit pd
+  have hchar := q24 cd gd hgd_mon hgd_deg hgd_root hV_unit pd
   have hp_eval : ∀ i : Fin (n - 1), pd.eval (cd i) = inl (p.eval (c i)) + inr ((p.eval (c i)) ^ 2) := by
     intro i
     dsimp only [pd, cd]
-    rw [eval_add, eval_map_inl_add_inr, eval_eps_mul_map_inl]
+    rw [eval_add, q55, q56]
     have hp'_zero : p.derivative.eval (c i) = 0 := by
       have h1 := hg_root i
-      dsimp only [g, monicDeriv] at h1
+      dsimp only [g, q8] at h1
       rw [eval_mul, eval_C] at h1
       exact (mul_eq_zero.mp h1).resolve_left (inv_ne_zero (Nat.cast_ne_zero.mpr (by omega)))
     have hR_eval : R.eval (c i) = (p.eval (c i)) ^ 2 := by
@@ -1160,27 +1160,27 @@ lemma dual_critPoly_eq_of_distinct_crit {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1
     rw [hp'_zero, mul_zero, hR_eval]
     ext <;> simp
   simp_rw [hp_eval] at hchar
-  rw [hchar, prod_dual_sq_eq]
-  have hcp : critPoly a = ∏ i : Fin (n - 1), (X - C (p.eval (c i))) :=
-    critPolyOfPoly_eq_prod hn (monic_polyOf hn a) (natDegree_polyOf hn a) hg
+  rw [hchar, q63]
+  have hcp : q26 a = ∏ i : Fin (n - 1), (X - C (p.eval (c i))) :=
+    q60 hn (q4 hn a) (q3 hn a) hg
   rw [hcp]
   have hcoeff_m1 : (∏ i : Fin (n - 1), (X - C (p.eval (c i)))).coeff (n - 1 - 1) =
       -∑ i : Fin (n - 1), p.eval (c i) := by
-    have := prod_X_sub_C_coeff_sub_one Finset.univ (fun i : Fin (n - 1) => p.eval (c i)) (by simp; omega)
+    have := q62 Finset.univ (fun i : Fin (n - 1) => p.eval (c i)) (by simp; omega)
     simpa using this
   rw [coeff_add, coeff_map, coeff_C_mul, coeff_map]
   simp only [inlHom_apply, snd_add, snd_inl, zero_add, DualNumber.snd_mul, fst_eps, snd_eps,
     zero_mul, one_mul, fst_inl, Finset.card_univ, Fintype.card_fin]
-  simp only [critRHS, hcoeff_m1, map_neg, sub_neg_eq_add]
+  simp only [q61, hcoeff_m1, map_neg, sub_neg_eq_add]
 
 /-- Extend the fderiv identity to all centered monic polynomials by density. -/
-lemma fderiv_critPoly_remCoeffs {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) (k : ℕ) :
-    fderiv ℂ (fun x : Fin (n - 1) → ℂ => (critPoly x).coeff k) a (remCoeffs a) =
-      (critRHS (n - 1) (critPoly a)).coeff k := by
-  obtain ⟨c, hc⟩ := exists_roots_prod_of_monic
-    (monic_monicDeriv hn (monic_polyOf hn a) (natDegree_polyOf hn a))
-    (natDegree_monicDeriv hn (monic_polyOf hn a) (natDegree_polyOf hn a))
-  obtain ⟨N, hN⟩ := exists_perturbation_injective c
+lemma q65 {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → ℂ) (k : ℕ) :
+    fderiv ℂ (fun x : Fin (n - 1) → ℂ => (q26 x).coeff k) a (q27 a) =
+      (q61 (n - 1) (q26 a)).coeff k := by
+  obtain ⟨c, hc⟩ := q59
+    (q12 hn (q4 hn a) (q3 hn a))
+    (q13 hn (q4 hn a) (q3 hn a))
+  obtain ⟨N, hN⟩ := q57 c
   let cseq : ℕ → Fin (n - 1) → ℂ := fun j i =>
     c i + ((1 / ((j + 1 : ℕ) : ℝ) : ℝ) : ℂ) * ((i : ℂ) - ((n - 1 - 1 : ℕ) : ℂ) / 2)
   let gseq : ℕ → ℂ[X] := fun j => ∏ i : Fin (n - 1), (X - C (cseq j i))
@@ -1203,21 +1203,21 @@ lemma fderiv_critPoly_remCoeffs {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → �
     rw [hsum_nat]
     ring
   have hsum_c : ∑ i : Fin (n - 1), c i = 0 := by
-    have h1 := prod_X_sub_C_coeff_sub_one Finset.univ c (by simp; omega)
+    have h1 := q62 Finset.univ c (by simp; omega)
     simp only [Finset.card_univ, Fintype.card_fin] at h1
-    rw [← hc, coeff_monicDeriv, Nat.sub_add_cancel (by omega : 1 ≤ n - 1)] at h1
-    have h2 : (polyOf a).coeff (n - 1) = 0 := coeff_sub_one_polyOf hn a
+    rw [← hc, q14, Nat.sub_add_cancel (by omega : 1 ≤ n - 1)] at h1
+    have h2 : (q0 a).coeff (n - 1) = 0 := q5 hn a
     rw [h2, zero_mul, mul_zero] at h1
     exact neg_eq_zero.mp h1.symm
   have hgseq_m1 : ∀ j, (gseq j).coeff (n - 1 - 1) = 0 := by
     intro j
-    have h1 := prod_X_sub_C_coeff_sub_one Finset.univ (cseq j) (by simp; omega)
+    have h1 := q62 Finset.univ (cseq j) (by simp; omega)
     simp only [Finset.card_univ, Fintype.card_fin] at h1
     rw [h1]
     have hsum : ∑ i : Fin (n - 1), cseq j i = 0 := by
       simp only [cseq, Finset.sum_add_distrib, ← Finset.mul_sum, hsum_c, hsum_zero, mul_zero, add_zero]
     rw [hsum, neg_zero]
-  have hmd_aseq : ∀ j, monicDeriv n (polyOf (aseq j)) = gseq j := by
+  have hmd_aseq : ∀ j, q8 n (q0 (aseq j)) = gseq j := by
     intro j
     have hg_mon : (gseq j).Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
     have hg_deg : (gseq j).natDegree = n - 1 := by
@@ -1225,7 +1225,7 @@ lemma fderiv_critPoly_remCoeffs {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → �
       simp
     apply Polynomial.ext
     intro r
-    rw [coeff_monicDeriv, coeff_polyOf hn]
+    rw [q14, q2 hn]
     by_cases hr : r + 1 = n
     · have hrm : r = n - 1 := by omega
       subst hrm
@@ -1257,10 +1257,10 @@ lemma fderiv_critPoly_remCoeffs {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → �
       simpa [Function.comp_def] using h
     simpa [cseq] using tendsto_const_nhds.add (h1.mul tendsto_const_nhds)
   have htend_g : ∀ r : ℕ, Filter.Tendsto (fun j : ℕ => (gseq j).coeff r) Filter.atTop
-      (nhds ((monicDeriv n (polyOf a)).coeff r)) := by
+      (nhds ((q8 n (q0 a)).coeff r)) := by
     intro r
     have hcont : Continuous (fun v : Fin (n - 1) → ℂ => (∏ i : Fin (n - 1), (X - C (v i))).coeff r) := by
-      refine (contDiff_coeff_prod Finset.univ (fun l _ s => ?_) r).continuous
+      refine (q30 Finset.univ (fun l _ s => ?_) r).continuous
       simp_rw [coeff_sub, coeff_X, coeff_C]
       exact contDiff_const.sub
         (by split_ifs <;> [exact contDiff_apply ℂ ℂ l; exact contDiff_const])
@@ -1276,8 +1276,8 @@ lemma fderiv_critPoly_remCoeffs {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → �
       exact tendsto_const_nhds
     · simp only [aseq, hr0, ite_false]
       have hlim := (tendsto_const_nhds (x := (n : ℂ) / ((r : ℕ) : ℂ))).mul (htend_g ((r : ℕ) - 1))
-      have hval : (n : ℂ) / ((r : ℕ) : ℂ) * (monicDeriv n (polyOf a)).coeff ((r : ℕ) - 1) = a r := by
-        rw [coeff_monicDeriv, Nat.sub_add_cancel (by omega : 1 ≤ (r : ℕ)), coeff_polyOf hn]
+      have hval : (n : ℂ) / ((r : ℕ) : ℂ) * (q8 n (q0 a)).coeff ((r : ℕ) - 1) = a r := by
+        rw [q14, Nat.sub_add_cancel (by omega : 1 ≤ (r : ℕ)), q2 hn]
         have h1 : (r : ℕ) ≠ n := by omega
         simp only [h1, ite_false, r.isLt, dite_true, Fin.eta]
         have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -1285,121 +1285,121 @@ lemma fderiv_critPoly_remCoeffs {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → �
         field_simp
       rwa [hval] at hlim
   have hLHS_eq : ∀ b : Fin (n - 1) → ℂ,
-      let pb := polyOf b
+      let pb := q0 b
       let Rb := pb ^ 2 % derivative pb
       let pbd : (DualNumber ℂ)[X] := pb.map (inlHom ℂ ℂ) + C eps * Rb.map (inlHom ℂ ℂ)
       let gbd : (DualNumber ℂ)[X] :=
-        (monicDeriv n pb).map (inlHom ℂ ℂ) + C eps * (monicDeriv n Rb).map (inlHom ℂ ℂ)
-      (((aeval (companion (n - 1) gbd) pbd).charpoly).coeff k).snd =
-        fderiv ℂ (fun x : Fin (n - 1) → ℂ => (critPoly x).coeff k) b (remCoeffs b) := by
+        (q8 n pb).map (inlHom ℂ ℂ) + C eps * (q8 n Rb).map (inlHom ℂ ℂ)
+      (((aeval (q15 (n - 1) gbd) pbd).charpoly).coeff k).snd =
+        fderiv ℂ (fun x : Fin (n - 1) → ℂ => (q26 x).coeff k) b (q27 b) := by
     intro b pb Rb pbd gbd
     have hinj : Function.Injective (inlHom ℂ ℂ) := TrivSqZeroExt.inl_injective
     have hR_deg : Rb.natDegree < n - 1 := by
-      have hR_eq : Rb = pb ^ 2 %ₘ monicDeriv n pb := by
+      have hR_eq : Rb = pb ^ 2 %ₘ q8 n pb := by
         dsimp only [Rb, pb]
-        rw [Polynomial.mod_def, ← monicDeriv_eq_mul_inv_leadingCoeff hn (monic_polyOf hn b) (natDegree_polyOf hn b)]
+        rw [Polynomial.mod_def, ← q11 hn (q4 hn b) (q3 hn b)]
       rw [hR_eq]
-      by_cases hrem : pb ^ 2 %ₘ monicDeriv n pb = 0
+      by_cases hrem : pb ^ 2 %ₘ q8 n pb = 0
       · rw [hrem, natDegree_zero]; omega
-      · have hmon := monic_monicDeriv hn (monic_polyOf hn b) (natDegree_polyOf hn b)
-        have hdeg := natDegree_monicDeriv hn (monic_polyOf hn b) (natDegree_polyOf hn b)
-        have hlt : (pb ^ 2 %ₘ monicDeriv n pb).degree < (monicDeriv n pb).degree :=
+      · have hmon := q12 hn (q4 hn b) (q3 hn b)
+        have hdeg := q13 hn (q4 hn b) (q3 hn b)
+        have hlt : (pb ^ 2 %ₘ q8 n pb).degree < (q8 n pb).degree :=
           degree_modByMonic_lt (pb ^ 2) hmon
         rw [← hdeg]
         exact (natDegree_lt_iff_degree_lt hrem).mpr (by rwa [← degree_eq_natDegree hmon.ne_zero])
-    have hRb_eq : ∀ r : ℕ, Rb.coeff r = if h : r < n - 1 then remCoeffs b ⟨r, h⟩ else 0 := by
+    have hRb_eq : ∀ r : ℕ, Rb.coeff r = if h : r < n - 1 then q27 b ⟨r, h⟩ else 0 := by
       intro r
       split_ifs with h
       · rfl
       · exact coeff_eq_zero_of_natDegree_lt (by omega)
     have hlift_p : ∀ r : ℕ,
-        IsDualLift (fun t : ℝ => (polyOf (b + (t : ℂ) • remCoeffs b)).coeff r) (pbd.coeff r) := by
+        q41 (fun t : ℝ => (q0 (b + (t : ℂ) • q27 b)).coeff r) (pbd.coeff r) := by
       intro r
       dsimp only [pbd, pb]
-      rw [coeff_add, coeff_map, coeff_C_mul, coeff_map, inlHom_apply, hRb_eq, coeff_polyOf hn]
-      simp_rw [coeff_polyOf hn]
+      rw [coeff_add, coeff_map, coeff_C_mul, coeff_map, inlHom_apply, hRb_eq, q2 hn]
+      simp_rw [q2 hn]
       by_cases h1 : r = n
       · have h2' : ¬ n < n - 1 := by omega
         simp only [h1, ite_true, h2', dite_false, map_zero, mul_zero, add_zero]
-        exact isDualLift_const 1
+        exact q42 1
       · by_cases h2 : r < n - 1
         · simp only [h1, ite_false, h2, dite_true, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
             inlHom_apply]
-          have heq : inl (b ⟨r, h2⟩) + eps * inl (remCoeffs b ⟨r, h2⟩) =
-              inl (b ⟨r, h2⟩) + inr (remCoeffs b ⟨r, h2⟩) := by
+          have heq : inl (b ⟨r, h2⟩) + eps * inl (q27 b ⟨r, h2⟩) =
+              inl (b ⟨r, h2⟩) + inr (q27 b ⟨r, h2⟩) := by
             ext <;> simp
           rw [heq]
-          exact isDualLift_affine (b ⟨r, h2⟩) (remCoeffs b ⟨r, h2⟩)
+          exact q43 (b ⟨r, h2⟩) (q27 b ⟨r, h2⟩)
         · simp only [h1, ite_false, h2, dite_false, map_zero, mul_zero, add_zero]
-          exact isDualLift_const 0
+          exact q42 0
     have hlift_comp : ∀ i j : Fin (n - 1),
-        IsDualLift (fun t : ℝ => companion (n - 1) (monicDeriv n (polyOf (b + (t : ℂ) • remCoeffs b))) i j)
-          (companion (n - 1) gbd i j) := by
+        q41 (fun t : ℝ => q15 (n - 1) (q8 n (q0 (b + (t : ℂ) • q27 b))) i j)
+          (q15 (n - 1) gbd i j) := by
       intro i j
-      simp only [companion, of_apply]
+      simp only [q15, of_apply]
       split_ifs
-      · refine isDualLift_neg ?_
+      · refine q45 ?_
         dsimp only [gbd, pb]
         rw [coeff_add, coeff_map, coeff_C_mul, coeff_map]
-        simp_rw [coeff_monicDeriv]
-        have hmul := isDualLift_mul (isDualLift_const (n : ℂ)⁻¹)
-          (isDualLift_mul (hlift_p ((i : ℕ) + 1)) (isDualLift_const (((i : ℕ) + 1 : ℕ) : ℂ)))
+        simp_rw [q14]
+        have hmul := q47 (q42 (n : ℂ)⁻¹)
+          (q47 (hlift_p ((i : ℕ) + 1)) (q42 (((i : ℕ) + 1 : ℕ) : ℂ)))
         have heq : inl (n : ℂ)⁻¹ * (pbd.coeff ((i : ℕ) + 1) * inl (((i : ℕ) + 1 : ℕ) : ℂ)) =
-            inlHom ℂ ℂ ((n : ℂ)⁻¹ * ((polyOf b).coeff ((i : ℕ) + 1) * (((i : ℕ) + 1 : ℕ) : ℂ))) +
+            inlHom ℂ ℂ ((n : ℂ)⁻¹ * ((q0 b).coeff ((i : ℕ) + 1) * (((i : ℕ) + 1 : ℕ) : ℂ))) +
             eps * inlHom ℂ ℂ ((n : ℂ)⁻¹ * (Rb.coeff ((i : ℕ) + 1) * (((i : ℕ) + 1 : ℕ) : ℂ))) := by
           dsimp only [pbd, pb]
           rw [coeff_add, coeff_map, coeff_C_mul, coeff_map]
           ext <;> simp [inlHom_apply]
         rwa [heq] at hmul
-      · exact isDualLift_const 1
-      · exact isDualLift_const 0
+      · exact q42 1
+      · exact q42 0
     have hpbd_deg : pbd.natDegree ≤ n := by
       calc pbd.natDegree
           ≤ max (pb.map (inlHom ℂ ℂ)).natDegree
               (C (eps : DualNumber ℂ) * Rb.map (inlHom ℂ ℂ)).natDegree := natDegree_add_le _ _
         _ ≤ n := by
             apply max_le
-            · rw [natDegree_map_eq_of_injective hinj _, natDegree_polyOf hn b]
+            · rw [natDegree_map_eq_of_injective hinj _, q3 hn b]
             · calc (C (eps : DualNumber ℂ) * Rb.map (inlHom ℂ ℂ)).natDegree
                   ≤ (Rb.map (inlHom ℂ ℂ)).natDegree := natDegree_C_mul_le _ _
                 _ = Rb.natDegree := natDegree_map_eq_of_injective hinj _
                 _ ≤ n := by omega
-    have hlift_cp := isDualLift_charpoly
-      (isDualLift_aeval hlift_comp hlift_p (fun t => le_of_eq (natDegree_polyOf hn _)) hpbd_deg) k
-    have hderiv_line : HasDerivAt (fun t : ℝ => (critPoly (b + (t : ℂ) • remCoeffs b)).coeff k)
-        (((aeval (companion (n - 1) gbd) pbd).charpoly).coeff k).snd 0 := hlift_cp.2
-    have hfderiv : HasDerivAt (fun t : ℝ => (critPoly (b + (t : ℂ) • remCoeffs b)).coeff k)
-        (fderiv ℂ (fun x : Fin (n - 1) → ℂ => (critPoly x).coeff k) b (remCoeffs b)) 0 := by
-      have hfd := ((differentiable_critPoly_coeff hn k b).hasFDerivAt).restrictScalars ℝ
-      have hline : HasDerivAt (fun t : ℝ => b + (t : ℂ) • remCoeffs b) (remCoeffs b) 0 := by
+    have hlift_cp := q51
+      (q54 hlift_comp hlift_p (fun t => le_of_eq (q3 hn _)) hpbd_deg) k
+    have hderiv_line : HasDerivAt (fun t : ℝ => (q26 (b + (t : ℂ) • q27 b)).coeff k)
+        (((aeval (q15 (n - 1) gbd) pbd).charpoly).coeff k).snd 0 := hlift_cp.2
+    have hfderiv : HasDerivAt (fun t : ℝ => (q26 (b + (t : ℂ) • q27 b)).coeff k)
+        (fderiv ℂ (fun x : Fin (n - 1) → ℂ => (q26 x).coeff k) b (q27 b)) 0 := by
+      have hfd := ((q38 hn k b).hasFDerivAt).restrictScalars ℝ
+      have hline : HasDerivAt (fun t : ℝ => b + (t : ℂ) • q27 b) (q27 b) 0 := by
         have h1 : HasDerivAt (fun t : ℝ => (t : ℂ)) 1 0 := Complex.ofRealCLM.hasDerivAt
-        have h2 : HasDerivAt (fun t : ℝ => (t : ℂ) • remCoeffs b) ((1 : ℂ) • remCoeffs b) 0 :=
-          h1.smul_const (remCoeffs b)
+        have h2 : HasDerivAt (fun t : ℝ => (t : ℂ) • q27 b) ((1 : ℂ) • q27 b) 0 :=
+          h1.smul_const (q27 b)
         simpa [one_smul] using h2.const_add b
-      have hb0 : b + ((0 : ℝ) : ℂ) • remCoeffs b = b := by simp
+      have hb0 : b + ((0 : ℝ) : ℂ) • q27 b = b := by simp
       rw [← hb0] at hfd
       have hcomp := hfd.comp_hasDerivAt 0 hline
       rw [hb0] at hcomp
       exact hcomp
     exact hderiv_line.unique hfderiv
   have hcont_LHS : Continuous (fun b : Fin (n - 1) → ℂ =>
-      fderiv ℂ (fun x : Fin (n - 1) → ℂ => (critPoly x).coeff k) b (remCoeffs b)) := by
-    have hdiff_cp : ContDiff ℂ 2 (fun x : Fin (n - 1) → ℂ => (critPoly x).coeff k) :=
-      contDiff_critPoly_coeff hn k
+      fderiv ℂ (fun x : Fin (n - 1) → ℂ => (q26 x).coeff k) b (q27 b)) := by
+    have hdiff_cp : ContDiff ℂ 2 (fun x : Fin (n - 1) → ℂ => (q26 x).coeff k) :=
+      q37 hn k
     have hcont_fd : Continuous (fun b : Fin (n - 1) → ℂ =>
-        fderiv ℂ (fun x : Fin (n - 1) → ℂ => (critPoly x).coeff k) b) :=
+        fderiv ℂ (fun x : Fin (n - 1) → ℂ => (q26 x).coeff k) b) :=
       hdiff_cp.continuous_fderiv (by simp)
-    exact Continuous.clm_apply hcont_fd (differentiable_remCoeffs hn).continuous
-  have hcont_RHS : Continuous (fun b : Fin (n - 1) → ℂ => (critRHS (n - 1) (critPoly b)).coeff k) := by
-    have h1 : ∀ r, Continuous (fun b : Fin (n - 1) → ℂ => (critPoly b).coeff r) :=
-      fun r => (differentiable_critPoly_coeff hn r).continuous
-    have hRHS_eq : (fun b : Fin (n - 1) → ℂ => (critRHS (n - 1) (critPoly b)).coeff k) =
+    exact Continuous.clm_apply hcont_fd (q40 hn).continuous
+  have hcont_RHS : Continuous (fun b : Fin (n - 1) → ℂ => (q61 (n - 1) (q26 b)).coeff k) := by
+    have h1 : ∀ r, Continuous (fun b : Fin (n - 1) → ℂ => (q26 b).coeff r) :=
+      fun r => (q38 hn r).continuous
+    have hRHS_eq : (fun b : Fin (n - 1) → ℂ => (q61 (n - 1) (q26 b)).coeff k) =
         fun b =>
-          -((X ^ 2 * derivative (critPoly b)).coeff k) +
-          ((C ((n - 1 : ℕ) : ℂ) * X - C ((critPoly b).coeff (n - 1 - 1))) * critPoly b).coeff k := by
-      ext b; simp [critRHS]
+          -((X ^ 2 * derivative (q26 b)).coeff k) +
+          ((C ((n - 1 : ℕ) : ℂ) * X - C ((q26 b).coeff (n - 1 - 1))) * q26 b).coeff k := by
+      ext b; simp [q61]
     rw [hRHS_eq]
-    have hder : ∀ r, Continuous (fun b : Fin (n - 1) → ℂ => (derivative (critPoly b)).coeff r) := by
+    have hder : ∀ r, Continuous (fun b : Fin (n - 1) → ℂ => (derivative (q26 b)).coeff r) := by
       intro r; simp_rw [coeff_derivative]; exact (h1 (r + 1)).mul continuous_const
     have hmul : ∀ {p q : (Fin (n - 1) → ℂ) → ℂ[X]},
         (∀ r, Continuous (fun b => (p b).coeff r)) →
@@ -1413,29 +1413,29 @@ lemma fderiv_critPoly_remCoeffs {n : ℕ} (hn : 2 ≤ n) (a : Fin (n - 1) → �
     exact continuous_const.sub (by split_ifs <;> [exact h1 (n - 1 - 1); exact continuous_const])
   have hLimL := (hcont_LHS.tendsto a).comp htend_a
   have hLimR := (hcont_RHS.tendsto a).comp htend_a
-  have hLimL' : Filter.Tendsto (fun j => (critRHS (n - 1) (critPoly (aseq j))).coeff k)
-      Filter.atTop (nhds (fderiv ℂ (fun x => (critPoly x).coeff k) a (remCoeffs a))) := by
+  have hLimL' : Filter.Tendsto (fun j => (q61 (n - 1) (q26 (aseq j))).coeff k)
+      Filter.atTop (nhds (fderiv ℂ (fun x => (q26 x).coeff k) a (q27 a))) := by
     refine hLimL.congr' ?_
     filter_upwards [Filter.eventually_ge_atTop N] with j hj
     dsimp only [Function.comp_def]
     rw [← hLHS_eq (aseq j)]
-    exact dual_critPoly_eq_of_distinct_crit hn (aseq j) (hN j hj) (hmd_aseq j) k
+    exact q64 hn (aseq j) (hN j hj) (hmd_aseq j) k
   exact tendsto_nhds_unique hLimL' hLimR
 
-/-- Along any curve solving γ' = i * τ * remCoeffs(γ), critPoly(γ) solves the critical-value PDE. -/
-lemma hasDerivWithinAt_critPoly_of_ode {n : ℕ} (hn : 2 ≤ n) (τ : ℝ)
+/-- Along any curve solving γ' = i * τ * q27(γ), q26(γ) solves the critical-value PDE. -/
+lemma q66 {n : ℕ} (hn : 2 ≤ n) (τ : ℝ)
     {γ : ℝ → Fin (n - 1) → ℂ} {S : Set ℝ} {s : ℝ}
-    (hγ : HasDerivWithinAt γ (fun j => Complex.I * (τ : ℂ) * remCoeffs (γ s) j) S s) (k : ℕ) :
-    HasDerivWithinAt (fun t => (critPoly (γ t)).coeff k)
-      (Complex.I * (τ : ℂ) * (critRHS (n - 1) (critPoly (γ s))).coeff k) S s := by
-  have hfd := ((differentiable_critPoly_coeff hn k (γ s)).hasFDerivAt).restrictScalars ℝ
+    (hγ : HasDerivWithinAt γ (fun j => Complex.I * (τ : ℂ) * q27 (γ s) j) S s) (k : ℕ) :
+    HasDerivWithinAt (fun t => (q26 (γ t)).coeff k)
+      (Complex.I * (τ : ℂ) * (q61 (n - 1) (q26 (γ s))).coeff k) S s := by
+  have hfd := ((q38 hn k (γ s)).hasFDerivAt).restrictScalars ℝ
   have hcomp := hfd.comp_hasDerivWithinAt s hγ
-  have hval : (fderiv ℂ (fun x : Fin (n - 1) → ℂ => (critPoly x).coeff k) (γ s)).restrictScalars ℝ
-      (fun j => Complex.I * (τ : ℂ) * remCoeffs (γ s) j) =
-      Complex.I * (τ : ℂ) * (critRHS (n - 1) (critPoly (γ s))).coeff k := by
-    change fderiv ℂ (fun x : Fin (n - 1) → ℂ => (critPoly x).coeff k) (γ s)
-      ((Complex.I * (τ : ℂ)) • remCoeffs (γ s)) = _
-    rw [map_smul, smul_eq_mul, fderiv_critPoly_remCoeffs hn (γ s) k]
+  have hval : (fderiv ℂ (fun x : Fin (n - 1) → ℂ => (q26 x).coeff k) (γ s)).restrictScalars ℝ
+      (fun j => Complex.I * (τ : ℂ) * q27 (γ s) j) =
+      Complex.I * (τ : ℂ) * (q61 (n - 1) (q26 (γ s))).coeff k := by
+    change fderiv ℂ (fun x : Fin (n - 1) → ℂ => (q26 x).coeff k) (γ s)
+      ((Complex.I * (τ : ℂ)) • q27 (γ s)) = _
+    rw [map_smul, smul_eq_mul, q65 hn (γ s) k]
   rw [hval] at hcomp
   exact hcomp
 
@@ -1443,7 +1443,7 @@ end CriticalPolyAndDualIdentity
 
 section CriticalCompactness
 
-lemma rootMultiplicity_derivative_of_pos {p : ℂ[X]} (hp : p ≠ 0) {ξ : ℂ}
+lemma q67 {p : ℂ[X]} (hp : p ≠ 0) {ξ : ℂ}
     (hpos : 1 ≤ p.rootMultiplicity ξ) :
     p.derivative.rootMultiplicity ξ = p.rootMultiplicity ξ - 1 := by
   set k := p.rootMultiplicity ξ
@@ -1467,12 +1467,12 @@ lemma rootMultiplicity_derivative_of_pos {p : ℂ[X]} (hp : p ≠ 0) {ξ : ℂ}
     rootMultiplicity_X_sub_C_pow, rootMultiplicity_eq_zero_iff.mpr (fun hr => absurd hr hfac_eval), add_zero]
 
 /-- Step 1 of lem:critical-compactness: centered monic with all critical values 0 equals X^n. -/
-lemma centered_monic_eq_X_pow_of_critVal_zero {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q68 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) (hc : p.coeff (n - 1) = 0)
     (hcv : ∀ c : ℂ, p.derivative.IsRoot c → p.eval c = 0) :
     p = X ^ n := by
   have hp_ne : p ≠ 0 := hm.ne_zero
-  have hp'_deg : p.derivative.natDegree = n - 1 := natDegree_derivative_of_monic hn hm hd
+  have hp'_deg : p.derivative.natDegree = n - 1 := q9 hn hm hd
   have hp'_ne : p.derivative ≠ 0 := by
     intro h; rw [h, natDegree_zero] at hp'_deg; omega
   have hsp : p.Splits := IsAlgClosed.splits p
@@ -1507,7 +1507,7 @@ lemma centered_monic_eq_X_pow_of_critVal_zero {n : ℕ} (hn : 2 ≤ n) {p : ℂ[
     exact Nat.pos_of_ne_zero (fun h => hp_ne (rootMultiplicity_eq_zero_iff.mp h hξ))
   have hsum_sub : ∑ ξ ∈ S, p.derivative.rootMultiplicity ξ + S.card = ∑ ξ ∈ S, p.rootMultiplicity ξ := by
     have hcongr : ∑ ξ ∈ S, p.derivative.rootMultiplicity ξ = ∑ ξ ∈ S, (p.rootMultiplicity ξ - 1) :=
-      Finset.sum_congr rfl fun ξ hξ => rootMultiplicity_derivative_of_pos hp_ne (hpos_S ξ hξ)
+      Finset.sum_congr rfl fun ξ hξ => q67 hp_ne (hpos_S ξ hξ)
     rw [hcongr]
     have hadd : ∑ ξ ∈ S, ((p.rootMultiplicity ξ - 1) + 1) = ∑ ξ ∈ S, p.rootMultiplicity ξ :=
       Finset.sum_congr rfl fun ξ hξ => Nat.sub_add_cancel (hpos_S ξ hξ)
@@ -1530,7 +1530,7 @@ lemma centered_monic_eq_X_pow_of_critVal_zero {n : ℕ} (hn : 2 ≤ n) {p : ℂ[
   have hpeq : p = (X - C ξ) ^ n := by
     rw [hsp.eq_prod_roots_of_monic hm, hroots, Multiset.map_replicate, Multiset.prod_replicate]
   have hcoeff : ((X - C ξ) ^ n).coeff (n - 1) = -(n : ℂ) * ξ := by
-    have h1 := prod_X_sub_C_coeff_sub_one (Finset.univ : Finset (Fin n)) (fun _ => ξ) (by simp; omega)
+    have h1 := q62 (Finset.univ : Finset (Fin n)) (fun _ => ξ) (by simp; omega)
     simp only [Finset.prod_const, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul] at h1
     rw [h1]
@@ -1542,13 +1542,13 @@ lemma centered_monic_eq_X_pow_of_critVal_zero {n : ℕ} (hn : 2 ≤ n) {p : ℂ[
   rw [hpeq, hξ0, map_zero, sub_zero]
 
 /-- Step 2 of lem:critical-compactness: uniform coefficient bound from critical-value bound. -/
-lemma exists_coeff_bound_of_critVal_bound {n : ℕ} (hn : 2 ≤ n) {M : ℝ} (hM : 0 ≤ M) :
+lemma q69 {n : ℕ} (hn : 2 ≤ n) {M : ℝ} (hM : 0 ≤ M) :
     ∃ R : ℝ, 0 < R ∧ ∀ a : Fin (n - 1) → ℂ,
-      (∀ c : ℂ, (polyOf a).derivative.IsRoot c → ‖(polyOf a).eval c‖ ≤ M) → ‖a‖ ≤ R := by
+      (∀ c : ℂ, (q0 a).derivative.IsRoot c → ‖(q0 a).eval c‖ ≤ M) → ‖a‖ ≤ R := by
   by_contra hcontra
   push Not at hcontra
   have hseq : ∀ k : ℕ, ∃ a : Fin (n - 1) → ℂ,
-      (∀ c : ℂ, (polyOf a).derivative.IsRoot c → ‖(polyOf a).eval c‖ ≤ M) ∧
+      (∀ c : ℂ, (q0 a).derivative.IsRoot c → ‖(q0 a).eval c‖ ≤ M) ∧
       ((k + 1 : ℕ) : ℝ) ^ n < ‖a‖ := by
     intro k
     exact hcontra (((k + 1 : ℕ) : ℝ) ^ n) (by positivity)
@@ -1622,14 +1622,14 @@ lemma exists_coeff_bound_of_critVal_bound {n : ℕ} (hn : 2 ≤ n) {M : ℝ} (hM
       rw [← hnorm_j0]
       exact norm_le_pi_norm (bseq k) j₀
   obtain ⟨b, hb_mem, φ, hφ_mono, hφ_tend⟩ := (isCompact_sphere (0 : Fin (n - 1) → ℂ) 1).tendsto_subseq hb_sphere
-  -- Critical values of polyOf (bseq k) are bounded by (Kseq k)⁻¹ ^ n * M
-  have hb_cv : ∀ k : ℕ, ∀ c : ℂ, (polyOf (bseq k)).derivative.IsRoot c →
-      ‖(polyOf (bseq k)).eval c‖ ≤ (Kseq k ^ n)⁻¹ * M := by
+  -- Critical values of q0 (bseq k) are bounded by (Kseq k)⁻¹ ^ n * M
+  have hb_cv : ∀ k : ℕ, ∀ c : ℂ, (q0 (bseq k)).derivative.IsRoot c →
+      ‖(q0 (bseq k)).eval c‖ ≤ (Kseq k ^ n)⁻¹ * M := by
     intro k c hc
-    have hscale_eval : ∀ z : ℂ, (polyOf (bseq k)).eval z =
-        ((Kseq k : ℂ) ^ n)⁻¹ * (polyOf (aseq k)).eval ((Kseq k : ℂ) * z) := by
+    have hscale_eval : ∀ z : ℂ, (q0 (bseq k)).eval z =
+        ((Kseq k : ℂ) ^ n)⁻¹ * (q0 (aseq k)).eval ((Kseq k : ℂ) * z) := by
       intro z
-      simp only [polyOf, eval_add, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C,
+      simp only [q0, eval_add, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C,
         mul_pow, mul_add, Finset.mul_sum]
       have hK0 : (Kseq k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt (hK_pos k))
       congr 1
@@ -1643,20 +1643,20 @@ lemma exists_coeff_bound_of_critVal_bound {n : ℕ} (hn : 2 ≤ n) {M : ℝ} (hM
                 (aseq k j * ((Kseq k : ℂ) ^ (j : ℕ) * z ^ (j : ℕ))) := by field_simp
           _ = ((Kseq k : ℂ) ^ n)⁻¹ * (aseq k j * ((Kseq k : ℂ) ^ (j : ℕ) * z ^ (j : ℕ))) := by
                 rw [← pow_add, ← hsub]
-    have hscale_deriv : ∀ z : ℂ, (polyOf (bseq k)).derivative.eval z =
-        ((Kseq k : ℂ) ^ (n - 1))⁻¹ * (polyOf (aseq k)).derivative.eval ((Kseq k : ℂ) * z) := by
+    have hscale_deriv : ∀ z : ℂ, (q0 (bseq k)).derivative.eval z =
+        ((Kseq k : ℂ) ^ (n - 1))⁻¹ * (q0 (aseq k)).derivative.eval ((Kseq k : ℂ) * z) := by
       intro z
       have hK0 : (Kseq k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt (hK_pos k))
-      have hd1 : HasDerivAt (fun w : ℂ => (polyOf (bseq k)).eval w) ((polyOf (bseq k)).derivative.eval z) z :=
-        Polynomial.hasDerivAt (polyOf (bseq k)) z
-      have hd2 : HasDerivAt (fun w : ℂ => ((Kseq k : ℂ) ^ n)⁻¹ * (polyOf (aseq k)).eval ((Kseq k : ℂ) * w))
-          (((Kseq k : ℂ) ^ n)⁻¹ * ((polyOf (aseq k)).derivative.eval ((Kseq k : ℂ) * z) * (Kseq k : ℂ))) z := by
+      have hd1 : HasDerivAt (fun w : ℂ => (q0 (bseq k)).eval w) ((q0 (bseq k)).derivative.eval z) z :=
+        Polynomial.hasDerivAt (q0 (bseq k)) z
+      have hd2 : HasDerivAt (fun w : ℂ => ((Kseq k : ℂ) ^ n)⁻¹ * (q0 (aseq k)).eval ((Kseq k : ℂ) * w))
+          (((Kseq k : ℂ) ^ n)⁻¹ * ((q0 (aseq k)).derivative.eval ((Kseq k : ℂ) * z) * (Kseq k : ℂ))) z := by
         have hlin : HasDerivAt (fun w : ℂ => (Kseq k : ℂ) * w) ((Kseq k : ℂ) * 1) z :=
           (hasDerivAt_id z).const_mul (Kseq k : ℂ)
         rw [mul_one] at hlin
-        exact ((Polynomial.hasDerivAt (polyOf (aseq k)) ((Kseq k : ℂ) * z)).comp z hlin).const_mul _
-      have heq_f : (fun w : ℂ => (polyOf (bseq k)).eval w) =
-          fun w : ℂ => ((Kseq k : ℂ) ^ n)⁻¹ * (polyOf (aseq k)).eval ((Kseq k : ℂ) * w) :=
+        exact ((Polynomial.hasDerivAt (q0 (aseq k)) ((Kseq k : ℂ) * z)).comp z hlin).const_mul _
+      have heq_f : (fun w : ℂ => (q0 (bseq k)).eval w) =
+          fun w : ℂ => ((Kseq k : ℂ) ^ n)⁻¹ * (q0 (aseq k)).eval ((Kseq k : ℂ) * w) :=
         funext hscale_eval
       rw [heq_f] at hd1
       have huniq := hd1.unique hd2
@@ -1665,7 +1665,7 @@ lemma exists_coeff_bound_of_critVal_bound {n : ℕ} (hn : 2 ≤ n) {M : ℝ} (hM
         rw [← pow_succ, Nat.sub_add_cancel (by omega : 1 ≤ n)]
       rw [hpow]
       field_simp
-    have hc_a : (polyOf (aseq k)).derivative.IsRoot ((Kseq k : ℂ) * c) := by
+    have hc_a : (q0 (aseq k)).derivative.IsRoot ((Kseq k : ℂ) * c) := by
       rw [IsRoot] at hc ⊢
       rw [hscale_deriv c] at hc
       have hne0 : ((Kseq k : ℂ) ^ (n - 1))⁻¹ ≠ 0 :=
@@ -1674,28 +1674,28 @@ lemma exists_coeff_bound_of_critVal_bound {n : ℕ} (hn : 2 ≤ n) {M : ℝ} (hM
     rw [hscale_eval c, norm_mul, norm_inv, norm_pow, Complex.norm_real,
       Real.norm_of_nonneg (le_of_lt (hK_pos k))]
     exact mul_le_mul_of_nonneg_left (ha_cv k _ hc_a) (inv_nonneg.mpr (pow_nonneg (le_of_lt (hK_pos k)) _))
-  -- Therefore critPoly (bseq (φ k)) → X^(n-1) AND critPoly (bseq (φ k)) → critPoly b
-  have hcrit_eq : critPoly b = X ^ (n - 1) := by
+  -- Therefore q26 (bseq (φ k)) → X^(n-1) AND q26 (bseq (φ k)) → q26 b
+  have hcrit_eq : q26 b = X ^ (n - 1) := by
     apply Polynomial.ext
     intro r
-    have hlim1 : Filter.Tendsto (fun k => (critPoly (bseq (φ k))).coeff r) Filter.atTop
-        (nhds ((critPoly b).coeff r)) :=
-      ((differentiable_critPoly_coeff hn r).continuous.tendsto b).comp hφ_tend
-    have hlim2 : Filter.Tendsto (fun k => (critPoly (bseq (φ k))).coeff r) Filter.atTop
+    have hlim1 : Filter.Tendsto (fun k => (q26 (bseq (φ k))).coeff r) Filter.atTop
+        (nhds ((q26 b).coeff r)) :=
+      ((q38 hn r).continuous.tendsto b).comp hφ_tend
+    have hlim2 : Filter.Tendsto (fun k => (q26 (bseq (φ k))).coeff r) Filter.atTop
         (nhds ((X ^ (n - 1) : ℂ[X]).coeff r)) := by
       have hfactor : ∀ k : ℕ, ∃ v : Fin (n - 1) → ℂ,
-          critPoly (bseq (φ k)) = ∏ i : Fin (n - 1), (X - C (v i)) ∧
+          q26 (bseq (φ k)) = ∏ i : Fin (n - 1), (X - C (v i)) ∧
           ∀ i, ‖v i‖ ≤ (((φ k + 1 : ℕ) : ℝ) ^ n)⁻¹ * M := by
         intro k
-        obtain ⟨c, hc⟩ := exists_roots_prod_of_monic
-          (monic_monicDeriv hn (monic_polyOf hn (bseq (φ k))) (natDegree_polyOf hn (bseq (φ k))))
-          (natDegree_monicDeriv hn (monic_polyOf hn (bseq (φ k))) (natDegree_polyOf hn (bseq (φ k))))
-        refine ⟨fun i => (polyOf (bseq (φ k))).eval (c i),
-          critPolyOfPoly_eq_prod hn (monic_polyOf hn _) (natDegree_polyOf hn _) hc, fun i => ?_⟩
-        have hroot : (polyOf (bseq (φ k))).derivative.IsRoot (c i) := by
-          have h1 : (monicDeriv n (polyOf (bseq (φ k)))).eval (c i) = 0 := by
+        obtain ⟨c, hc⟩ := q59
+          (q12 hn (q4 hn (bseq (φ k))) (q3 hn (bseq (φ k))))
+          (q13 hn (q4 hn (bseq (φ k))) (q3 hn (bseq (φ k))))
+        refine ⟨fun i => (q0 (bseq (φ k))).eval (c i),
+          q60 hn (q4 hn _) (q3 hn _) hc, fun i => ?_⟩
+        have hroot : (q0 (bseq (φ k))).derivative.IsRoot (c i) := by
+          have h1 : (q8 n (q0 (bseq (φ k)))).eval (c i) = 0 := by
             rw [hc, eval_prod]; exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
-          rw [monicDeriv, eval_mul, eval_C] at h1
+          rw [q8, eval_mul, eval_C] at h1
           exact (mul_eq_zero.mp h1).resolve_left (inv_ne_zero (Nat.cast_ne_zero.mpr (by omega)))
         refine le_trans (hb_cv (φ k) (c i) hroot) ?_
         apply mul_le_mul_of_nonneg_right _ hM
@@ -1718,7 +1718,7 @@ lemma exists_coeff_bound_of_critVal_bound {n : ℕ} (hn : 2 ≤ n) {M : ℝ} (hM
           simpa [inv_pow] using h2
         simpa using h0
       have hcont : Continuous (fun w : Fin (n - 1) → ℂ => (∏ i : Fin (n - 1), (X - C (w i))).coeff r) := by
-        refine (contDiff_coeff_prod Finset.univ (fun l _ s => ?_) r).continuous
+        refine (q30 Finset.univ (fun l _ s => ?_) r).continuous
         simp_rw [coeff_sub, coeff_X, coeff_C]
         exact contDiff_const.sub
           (by split_ifs <;> [exact contDiff_apply ℂ ℂ l; exact contDiff_const])
@@ -1728,33 +1728,33 @@ lemma exists_coeff_bound_of_critVal_bound {n : ℕ} (hn : 2 ≤ n) {M : ℝ} (hM
       rw [hzero] at hlim
       simpa [Function.comp_def, hv_eq] using hlim
     exact tendsto_nhds_unique hlim1 hlim2
-  -- Every critical value of polyOf b is a root of critPoly b = X^(n-1), hence 0
-  have hb_cv0 : ∀ c : ℂ, (polyOf b).derivative.IsRoot c → (polyOf b).eval c = 0 := by
+  -- Every critical value of q0 b is a root of q26 b = X^(n-1), hence 0
+  have hb_cv0 : ∀ c : ℂ, (q0 b).derivative.IsRoot c → (q0 b).eval c = 0 := by
     intro c hc
-    obtain ⟨cs, hcs⟩ := exists_roots_prod_of_monic
-      (monic_monicDeriv hn (monic_polyOf hn b) (natDegree_polyOf hn b))
-      (natDegree_monicDeriv hn (monic_polyOf hn b) (natDegree_polyOf hn b))
+    obtain ⟨cs, hcs⟩ := q59
+      (q12 hn (q4 hn b) (q3 hn b))
+      (q13 hn (q4 hn b) (q3 hn b))
     have hc_mem : ∃ i : Fin (n - 1), c = cs i := by
-      have h1 : (monicDeriv n (polyOf b)).eval c = 0 := by
-        rw [monicDeriv, eval_mul, eval_C, hc, mul_zero]
+      have h1 : (q8 n (q0 b)).eval c = 0 := by
+        rw [q8, eval_mul, eval_C, hc, mul_zero]
       rw [hcs, eval_prod, Finset.prod_eq_zero_iff] at h1
       obtain ⟨i, _, hi⟩ := h1
       exact ⟨i, sub_eq_zero.mp (by simpa using hi)⟩
     obtain ⟨i, rfl⟩ := hc_mem
-    have hprod := critPolyOfPoly_eq_prod hn (monic_polyOf hn b) (natDegree_polyOf hn b) hcs
-    have hev : (critPoly b).eval ((polyOf b).eval (cs i)) = 0 := by
-      change (critPolyOfPoly n (polyOf b)).eval _ = 0
+    have hprod := q60 hn (q4 hn b) (q3 hn b) hcs
+    have hev : (q26 b).eval ((q0 b).eval (cs i)) = 0 := by
+      change (q25 n (q0 b)).eval _ = 0
       rw [hprod, eval_prod]
       exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
     rw [hcrit_eq, eval_pow, eval_X] at hev
     exact eq_zero_of_pow_eq_zero hev
-  have hb_Xn : polyOf b = X ^ n :=
-    centered_monic_eq_X_pow_of_critVal_zero hn (monic_polyOf hn b) (natDegree_polyOf hn b)
-      (coeff_sub_one_polyOf hn b) hb_cv0
+  have hb_Xn : q0 b = X ^ n :=
+    q68 hn (q4 hn b) (q3 hn b)
+      (q5 hn b) hb_cv0
   have hb_zero : b = 0 := by
-    rw [← coeffsOf_polyOf hn b, hb_Xn]
+    rw [← q7 hn b, hb_Xn]
     ext j
-    simp only [coeffsOf, coeff_X_pow, Pi.zero_apply]
+    simp only [q1, coeff_X_pow, Pi.zero_apply]
     have hne : (j : ℕ) ≠ n := by omega
     simp [hne]
   rw [mem_sphere_zero_iff_norm, hb_zero, norm_zero] at hb_mem
@@ -1765,15 +1765,15 @@ end CriticalCompactness
 section ODEAndGlobalExtension
 
 /-- Monic polynomial of degree m from its m lower coefficients. -/
-noncomputable def monicPoly (m : ℕ) (y : Fin m → ℂ) : ℂ[X] :=
+noncomputable def q70 (m : ℕ) (y : Fin m → ℂ) : ℂ[X] :=
   X ^ m + ∑ k : Fin m, C (y k) * X ^ (k : ℕ)
 
-lemma coeff_monicPoly (m : ℕ) (y : Fin m → ℂ) (k : ℕ) :
-    (monicPoly m y).coeff k =
+lemma q71 (m : ℕ) (y : Fin m → ℂ) (k : ℕ) :
+    (q70 m y).coeff k =
       if k = m then 1
       else if h : k < m then y ⟨k, h⟩
       else 0 := by
-  unfold monicPoly
+  unfold q70
   rw [coeff_add, coeff_X_pow, finsetSum_coeff]
   simp_rw [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
   by_cases hkm : k = m
@@ -1791,11 +1791,11 @@ lemma coeff_monicPoly (m : ℕ) (y : Fin m → ℂ) (k : ℕ) :
         apply Finset.sum_eq_zero; intro x _; simp [show k ≠ (x : ℕ) by omega]
       rw [if_neg hkm, zero_add, hsum, if_neg hkm, dif_neg hk]
 
-lemma monicPoly_of_monic {m : ℕ} {P : ℂ[X]} (hm : P.Monic) (hd : P.natDegree = m) :
-    monicPoly m (fun k : Fin m => P.coeff k) = P := by
+lemma q72 {m : ℕ} {P : ℂ[X]} (hm : P.Monic) (hd : P.natDegree = m) :
+    q70 m (fun k : Fin m => P.coeff k) = P := by
   apply Polynomial.ext
   intro k
-  rw [coeff_monicPoly]
+  rw [q71]
   by_cases hkm : k = m
   · subst hkm; simp [← hd, hm.coeff_natDegree]
   · by_cases hk : k < m
@@ -1804,36 +1804,36 @@ lemma monicPoly_of_monic {m : ℕ} {P : ℂ[X]} (hm : P.Monic) (hd : P.natDegree
       simp [hkm, hk, coeff_eq_zero_of_natDegree_lt hgt]
 
 /-- Vector field for the critical-value polynomial ODE on Fin m → ℂ. -/
-noncomputable def critVF (m : ℕ) (τ : ℝ) (y : Fin m → ℂ) : Fin m → ℂ :=
-  fun k => Complex.I * (τ : ℂ) * (critRHS m (monicPoly m y)).coeff k
+noncomputable def q73 (m : ℕ) (τ : ℝ) (y : Fin m → ℂ) : Fin m → ℂ :=
+  fun k => Complex.I * (τ : ℂ) * (q61 m (q70 m y)).coeff k
 
-lemma contDiff_critVF (m : ℕ) (τ : ℝ) : ContDiff ℂ 2 (critVF m τ) := by
+lemma q74 (m : ℕ) (τ : ℝ) : ContDiff ℂ 2 (q73 m τ) := by
   rw [contDiff_pi]
   intro k
-  unfold critVF
+  unfold q73
   refine contDiff_const.mul ?_
-  have h1 : ∀ r, ContDiff ℂ 2 (fun y : Fin m → ℂ => (monicPoly m y).coeff r) := by
+  have h1 : ∀ r, ContDiff ℂ 2 (fun y : Fin m → ℂ => (q70 m y).coeff r) := by
     intro r
-    simp_rw [coeff_monicPoly]
+    simp_rw [q71]
     split_ifs
     · exact contDiff_const
     · exact contDiff_apply ℂ ℂ _
     · exact contDiff_const
-  have hder : ∀ r, ContDiff ℂ 2 (fun y : Fin m → ℂ => (derivative (monicPoly m y)).coeff r) := by
+  have hder : ∀ r, ContDiff ℂ 2 (fun y : Fin m → ℂ => (derivative (q70 m y)).coeff r) := by
     intro r; simp_rw [coeff_derivative]; exact (h1 (r + 1)).mul contDiff_const
-  have hRHS_eq : (fun y : Fin m → ℂ => (critRHS m (monicPoly m y)).coeff k) =
-      fun y => -((X ^ 2 * derivative (monicPoly m y)).coeff k) +
-        ((C (m : ℂ) * X - C ((monicPoly m y).coeff (m - 1))) * monicPoly m y).coeff k := by
-    ext y; simp [critRHS]
+  have hRHS_eq : (fun y : Fin m → ℂ => (q61 m (q70 m y)).coeff k) =
+      fun y => -((X ^ 2 * derivative (q70 m y)).coeff k) +
+        ((C (m : ℂ) * X - C ((q70 m y).coeff (m - 1))) * q70 m y).coeff k := by
+    ext y; simp [q61]
   rw [hRHS_eq]
-  refine (contDiff_coeff_mul (fun _ => contDiff_const) hder k).neg.add
-    (contDiff_coeff_mul (fun r => ?_) h1 k)
+  refine (q29 (fun _ => contDiff_const) hder k).neg.add
+    (q29 (fun r => ?_) h1 k)
   simp_rw [coeff_sub, coeff_C_mul, coeff_X, coeff_C]
   exact contDiff_const.sub
     (by split_ifs <;> [exact h1 (m - 1); exact contDiff_const])
 
 /-- Any ContDiff ℂ 2 function on a finite-dimensional space is Lipschitz on every closed ball. -/
-lemma lipschitzOnWith_closedBall_of_contDiff {E F : Type*}
+lemma q75 {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [ProperSpace E]
     [NormedAddCommGroup F] [NormedSpace ℂ F]
     {f : E → F} (hf : ContDiff ℂ 1 f) (x₀ : E) (R : ℝ) :
@@ -1851,7 +1851,7 @@ lemma lipschitzOnWith_closedBall_of_contDiff {E F : Type*}
   exact NNReal.coe_le_coe.mp (le_trans h1 (le_max_left _ _))
 
 /-- Product rule for the Möbius critical-value polynomial M_poly(s) = prod (X - C (w_j s)). -/
-lemma hasDerivAt_prod_X_sub_C_of_sq {ι : Type*} (s_set : Finset ι)
+lemma q76 {ι : Type*} (s_set : Finset ι)
     {w : ι → ℝ → ℂ} {c : ℂ} {s : ℝ}
     (hw : ∀ j ∈ s_set, HasDerivAt (w j) (c * (w j s) ^ 2) s) :
     ∀ k : ℕ, HasDerivAt (fun t => (∏ j ∈ s_set, (X - C (w j t))).coeff k)
@@ -1910,25 +1910,25 @@ lemma hasDerivAt_prod_X_sub_C_of_sq {ι : Type*} (s_set : Finset ι)
 
 
 /-- Radial clamp onto closedBall 0 M in ℂ. -/
-noncomputable def clampC (M : ℝ) (z : ℂ) : ℂ :=
+noncomputable def q77 (M : ℝ) (z : ℂ) : ℂ :=
   if ‖z‖ ≤ M then z else ((M / ‖z‖ : ℝ) : ℂ) * z
 
-lemma norm_clampC_le {M : ℝ} (hM : 0 ≤ M) (z : ℂ) : ‖clampC M z‖ ≤ M := by
-  unfold clampC
+lemma q78 {M : ℝ} (hM : 0 ≤ M) (z : ℂ) : ‖q77 M z‖ ≤ M := by
+  unfold q77
   split_ifs with h
   · exact h
   · have hpos : 0 < ‖z‖ := lt_of_le_of_lt hM (not_le.mp h)
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (div_nonneg hM (le_of_lt hpos)),
       div_mul_cancel₀ _ (ne_of_gt hpos)]
 
-lemma clampC_of_norm_le {M : ℝ} {z : ℂ} (hz : ‖z‖ ≤ M) : clampC M z = z :=
+lemma q79 {M : ℝ} {z : ℂ} (hz : ‖z‖ ≤ M) : q77 M z = z :=
   if_pos hz
 
-lemma lipschitzWith_clampC {M : ℝ} (hM : 0 ≤ M) : LipschitzWith 2 (clampC M) := by
+lemma q80 {M : ℝ} (hM : 0 ≤ M) : LipschitzWith 2 (q77 M) := by
   rw [lipschitzWith_iff_dist_le_mul]
   intro z w
   simp only [NNReal.coe_ofNat, dist_eq_norm]
-  unfold clampC
+  unfold q77
   split_ifs with hz hw hw
   · linarith [norm_nonneg (z - w)]
   · have hwpos : 0 < ‖w‖ := lt_of_le_of_lt hM (not_le.mp hw)
@@ -1984,33 +1984,33 @@ lemma lipschitzWith_clampC {M : ℝ} (hM : 0 ≤ M) : LipschitzWith 2 (clampC M)
       _ = 2 * ‖z - w‖ := by ring
 
 /-- Coordinatewise radial clamp onto closedBall 0 M in Fin m → ℂ. -/
-noncomputable def clampVec {m : ℕ} (M : ℝ) (a : Fin m → ℂ) : Fin m → ℂ :=
-  fun k => clampC M (a k)
+noncomputable def q81 {m : ℕ} (M : ℝ) (a : Fin m → ℂ) : Fin m → ℂ :=
+  fun k => q77 M (a k)
 
-lemma clampVec_mem_closedBall {m : ℕ} {M : ℝ} (hM : 0 ≤ M) (a : Fin m → ℂ) :
-    clampVec M a ∈ closedBall (0 : Fin m → ℂ) M := by
+lemma q82 {m : ℕ} {M : ℝ} (hM : 0 ≤ M) (a : Fin m → ℂ) :
+    q81 M a ∈ closedBall (0 : Fin m → ℂ) M := by
   rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg hM]
   intro k
-  exact norm_clampC_le hM (a k)
+  exact q78 hM (a k)
 
-lemma clampVec_of_norm_le {m : ℕ} {M : ℝ} {a : Fin m → ℂ} (ha : ‖a‖ ≤ M) :
-    clampVec M a = a := by
+lemma q83 {m : ℕ} {M : ℝ} {a : Fin m → ℂ} (ha : ‖a‖ ≤ M) :
+    q81 M a = a := by
   ext k
-  exact clampC_of_norm_le (le_trans (norm_le_pi_norm a k) ha)
+  exact q79 (le_trans (norm_le_pi_norm a k) ha)
 
-lemma lipschitzWith_clampVec {m : ℕ} {M : ℝ} (hM : 0 ≤ M) : LipschitzWith 2 (clampVec (m := m) M) := by
+lemma q84 {m : ℕ} {M : ℝ} (hM : 0 ≤ M) : LipschitzWith 2 (q81 (m := m) M) := by
   rw [lipschitzWith_iff_dist_le_mul]
   intro a b
   rw [dist_pi_le_iff (mul_nonneg (by norm_num) dist_nonneg)]
   intro k
-  have h1 := (lipschitzWith_clampC hM).dist_le_mul (a k) (b k)
+  have h1 := (q80 hM).dist_le_mul (a k) (b k)
   exact le_trans h1 (mul_le_mul_of_nonneg_left (dist_le_pi_dist a b k) (by norm_num))
 
 end ODEAndGlobalExtension
 
 section VariationalGronwall
 
-lemma norm_sub_sub_fderiv_le_of_lipschitzOnWith {E F : Type*}
+lemma q85 {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E]
     [NormedAddCommGroup F] [NormedSpace ℂ F]
     {G : E → F} {S : Set E} {L_D : ℝ≥0}
@@ -2051,7 +2051,7 @@ lemma norm_sub_sub_fderiv_le_of_lipschitzOnWith {E F : Type*}
     (left_mem_segment ℝ p q) (right_mem_segment ℝ p q)
   simpa [sq, mul_assoc] using hmvt
 
-lemma gronwallBound_le_add_mul_exp {δ K e t : ℝ}
+lemma q86 {δ K e t : ℝ}
     (hδ : 0 ≤ δ) (hK : 0 ≤ K) (he : 0 ≤ e) (_ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     gronwallBound δ K e t ≤ (δ + e) * Real.exp K := by
   rw [gronwallBound]
@@ -2076,7 +2076,7 @@ lemma gronwallBound_le_add_mul_exp {δ K e t : ℝ}
       exact mul_le_mul_of_nonneg_left hexp_le he
     linarith
 
-lemma hasDerivAt_radial_ode_solution {E : Type*}
+lemma q87 {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E]
     {G : ℂ × E → E} {r₁ C : ℝ} (_hr₁ : 0 < r₁) (_hC : 0 ≤ C)
     {M_G M_D : ℝ} (hM_G : 0 ≤ M_G) (hM_D : 0 ≤ M_D)
@@ -2214,7 +2214,7 @@ lemma hasDerivAt_radial_ode_solution {E : Type*}
         mul_nonneg (add_nonneg hK_nn hM_G) (norm_nonneg h)
       calc ‖δ t‖ ≤ gronwallBound 0 K_lip ((‖β₀‖ * (L_G : ℝ) + M_G) * ‖h‖) (t - 0) := hgron
         _ ≤ (0 + (‖β₀‖ * (L_G : ℝ) + M_G) * ‖h‖) * Real.exp K_lip := by
-            rw [sub_zero]; exact gronwallBound_le_add_mul_exp le_rfl hK_nn hε_nn ht.1 ht.2
+            rw [sub_zero]; exact q86 le_rfl hK_nn hε_nn ht.1 ht.2
         _ = C_1 * ‖h‖ := by dsimp only [C_1]; ring
     let Δ : ℝ → E := fun t => δ t - h • w t
     let Δ' : ℝ → E := fun s =>
@@ -2279,7 +2279,7 @@ lemma hasDerivAt_radial_ode_solution {E : Type*}
         have ht1 : ‖β₀ • (G q - G p - fderiv ℂ G p (q - p))‖ ≤
             ‖β₀‖ * (L_D : ℝ) * (K_1 * ‖h‖) ^ 2 := by
           rw [norm_smul]
-          have hrem := norm_sub_sub_fderiv_le_of_lipschitzOnWith hS_conv hG_diff hG'_lip hpS hqS
+          have hrem := q85 hS_conv hG_diff hG'_lip hpS hqS
           have hsq : ‖q - p‖ ^ 2 ≤ (K_1 * ‖h‖) ^ 2 :=
             pow_le_pow_left₀ (norm_nonneg _) hqp_norm 2
           calc ‖β₀‖ * ‖G q - G p - fderiv ℂ G p (q - p)‖
@@ -2324,7 +2324,7 @@ lemma hasDerivAt_radial_ode_solution {E : Type*}
     calc ‖Δ 1‖ ≤ gronwallBound 0 K_D ((‖β₀‖ * (L_D : ℝ) * K_1 ^ 2 + (L_G : ℝ) * K_1) * ‖h‖ ^ 2) (1 - 0) :=
           hΔ_gron
       _ ≤ (0 + (‖β₀‖ * (L_D : ℝ) * K_1 ^ 2 + (L_G : ℝ) * K_1) * ‖h‖ ^ 2) * Real.exp K_D := by
-          rw [sub_zero]; exact gronwallBound_le_add_mul_exp le_rfl hKD_nn hε_nn zero_le_one le_rfl
+          rw [sub_zero]; exact q86 le_rfl hKD_nn hε_nn zero_le_one le_rfl
       _ = C_2 * ‖h‖ ^ 2 := by dsimp only [C_2]; ring
   rw [hasDerivAt_iff_isLittleO]
   rw [Asymptotics.isLittleO_iff]
@@ -2354,7 +2354,7 @@ lemma hasDerivAt_radial_ode_solution {E : Type*}
         exact le_trans h1 h2
 
 /-- Radial antiderivative of a holomorphic function on a disk. -/
-lemma hasDerivAt_radial_integral {R : ℝ} {f : ℂ → ℂ}
+lemma q88 {R : ℝ} {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) R)) {β₀ : ℂ} (hβ₀ : β₀ ∈ ball (0 : ℂ) R) :
     HasDerivAt (fun β => ∫ t in (0 : ℝ)..1, β * f ((t : ℂ) * β)) (f β₀) β₀ := by
   have hf_an : AnalyticOnNhd ℂ f (ball (0 : ℂ) R) := hf.analyticOnNhd isOpen_ball
@@ -2477,52 +2477,52 @@ end VariationalGronwall
 
 section ComplexMobiusFlow
 
-lemma hasDerivWithinAt_critPoly_of_ode_complex {n : ℕ} (hn : 2 ≤ n) (β : ℂ)
+lemma q89 {n : ℕ} (hn : 2 ≤ n) (β : ℂ)
     {γ : ℝ → Fin (n - 1) → ℂ} {S : Set ℝ} {s : ℝ}
-    (hγ : HasDerivWithinAt γ (β • remCoeffs (γ s)) S s) (k : ℕ) :
-    HasDerivWithinAt (fun t => (critPoly (γ t)).coeff k)
-      (β * (critRHS (n - 1) (critPoly (γ s))).coeff k) S s := by
-  have hfd := ((differentiable_critPoly_coeff hn k (γ s)).hasFDerivAt).restrictScalars ℝ
+    (hγ : HasDerivWithinAt γ (β • q27 (γ s)) S s) (k : ℕ) :
+    HasDerivWithinAt (fun t => (q26 (γ t)).coeff k)
+      (β * (q61 (n - 1) (q26 (γ s))).coeff k) S s := by
+  have hfd := ((q38 hn k (γ s)).hasFDerivAt).restrictScalars ℝ
   have hcomp := hfd.comp_hasDerivWithinAt s hγ
   refine hcomp.congr_deriv ?_
-  change fderiv ℂ (fun x : Fin (n - 1) → ℂ => (critPoly x).coeff k) (γ s) (β • remCoeffs (γ s)) = _
-  rw [map_smul, smul_eq_mul, fderiv_critPoly_remCoeffs hn (γ s) k]
+  change fderiv ℂ (fun x : Fin (n - 1) → ℂ => (q26 x).coeff k) (γ s) (β • q27 (γ s)) = _
+  rw [map_smul, smul_eq_mul, q65 hn (γ s) k]
 
-noncomputable def critVF_complex (m : ℕ) (β : ℂ) (y : Fin m → ℂ) : Fin m → ℂ :=
-  fun k => β * (critRHS m (monicPoly m y)).coeff k
+noncomputable def q90 (m : ℕ) (β : ℂ) (y : Fin m → ℂ) : Fin m → ℂ :=
+  fun k => β * (q61 m (q70 m y)).coeff k
 
-lemma contDiff_critVF_complex (m : ℕ) (β : ℂ) : ContDiff ℂ 1 (critVF_complex m β) := by
+lemma q91 (m : ℕ) (β : ℂ) : ContDiff ℂ 1 (q90 m β) := by
   rw [contDiff_pi]
   intro k
-  unfold critVF_complex
+  unfold q90
   refine contDiff_const.mul ?_
-  have h1 : ∀ r, ContDiff ℂ 2 (fun y : Fin m → ℂ => (monicPoly m y).coeff r) := by
+  have h1 : ∀ r, ContDiff ℂ 2 (fun y : Fin m → ℂ => (q70 m y).coeff r) := by
     intro r
-    simp_rw [coeff_monicPoly]
+    simp_rw [q71]
     split_ifs
     · exact contDiff_const
     · exact contDiff_apply ℂ ℂ _
     · exact contDiff_const
-  have hder : ∀ r, ContDiff ℂ 2 (fun y : Fin m → ℂ => (derivative (monicPoly m y)).coeff r) := by
+  have hder : ∀ r, ContDiff ℂ 2 (fun y : Fin m → ℂ => (derivative (q70 m y)).coeff r) := by
     intro r; simp_rw [coeff_derivative]; exact (h1 (r + 1)).mul contDiff_const
-  have hRHS_eq : (fun y : Fin m → ℂ => (critRHS m (monicPoly m y)).coeff k) =
-      fun y => -((X ^ 2 * derivative (monicPoly m y)).coeff k) +
-        ((C (m : ℂ) * X - C ((monicPoly m y).coeff (m - 1))) * monicPoly m y).coeff k := by
-    ext y; simp [critRHS]
+  have hRHS_eq : (fun y : Fin m → ℂ => (q61 m (q70 m y)).coeff k) =
+      fun y => -((X ^ 2 * derivative (q70 m y)).coeff k) +
+        ((C (m : ℂ) * X - C ((q70 m y).coeff (m - 1))) * q70 m y).coeff k := by
+    ext y; simp [q61]
   rw [hRHS_eq]
   have h2 : ContDiff ℂ 2 (fun y : Fin m → ℂ =>
-      -((X ^ 2 * derivative (monicPoly m y)).coeff k) +
-        ((C (m : ℂ) * X - C ((monicPoly m y).coeff (m - 1))) * monicPoly m y).coeff k) := by
-    refine (contDiff_coeff_mul (fun _ => contDiff_const) hder k).neg.add
-      (contDiff_coeff_mul (fun r => ?_) h1 k)
+      -((X ^ 2 * derivative (q70 m y)).coeff k) +
+        ((C (m : ℂ) * X - C ((q70 m y).coeff (m - 1))) * q70 m y).coeff k) := by
+    refine (q29 (fun _ => contDiff_const) hder k).neg.add
+      (q29 (fun r => ?_) h1 k)
     simp_rw [coeff_sub, coeff_C_mul, coeff_X, coeff_C]
     exact contDiff_const.sub (by split_ifs <;> [exact h1 (m - 1); exact contDiff_const])
   exact h2.of_le (by norm_num)
 
-noncomputable def mobiusC (β v : ℂ) (s : ℝ) : ℂ :=
+noncomputable def q92 (β v : ℂ) (s : ℝ) : ℂ :=
   v / (1 - (s : ℂ) * β * v)
 
-lemma norm_one_sub_ge_half {β v : ℂ} {s : ℝ}
+lemma q93 {β v : ℂ} {s : ℝ}
     (hβ : ‖β‖ ≤ 1 / 2) (hv : ‖v‖ ≤ 1) (hs : s ∈ Icc (0 : ℝ) 1) :
     (1 / 2 : ℝ) ≤ ‖1 - (s : ℂ) * β * v‖ := by
   have hprod : ‖(s : ℂ) * β * v‖ ≤ 1 / 2 := by
@@ -2534,24 +2534,24 @@ lemma norm_one_sub_ge_half {β v : ℂ} {s : ℝ}
   rw [norm_one] at htri
   linarith
 
-lemma mobiusC_denom_ne_zero {β v : ℂ} {s : ℝ}
+lemma q94 {β v : ℂ} {s : ℝ}
     (hβ : ‖β‖ ≤ 1 / 2) (hv : ‖v‖ ≤ 1) (hs : s ∈ Icc (0 : ℝ) 1) :
     1 - (s : ℂ) * β * v ≠ 0 := by
   intro h0
-  have := norm_one_sub_ge_half hβ hv hs
+  have := q93 hβ hv hs
   rw [h0, norm_zero] at this
   linarith
 
-lemma norm_mobiusC_le_two {β v : ℂ} {s : ℝ}
+lemma q95 {β v : ℂ} {s : ℝ}
     (hβ : ‖β‖ ≤ 1 / 2) (hv : ‖v‖ ≤ 1) (hs : s ∈ Icc (0 : ℝ) 1) :
-    ‖mobiusC β v s‖ ≤ 2 := by
-  rw [mobiusC, norm_div]
-  have hden := norm_one_sub_ge_half hβ hv hs
+    ‖q92 β v s‖ ≤ 2 := by
+  rw [q92, norm_div]
+  have hden := q93 hβ hv hs
   rw [div_le_iff₀ (by linarith)]
   linarith
 
-lemma hasDerivAt_mobiusC {β v : ℂ} {s : ℝ} (hden : 1 - (s : ℂ) * β * v ≠ 0) :
-    HasDerivAt (mobiusC β v) (β * (mobiusC β v s) ^ 2) s := by
+lemma q96 {β v : ℂ} {s : ℝ} (hden : 1 - (s : ℂ) * β * v ≠ 0) :
+    HasDerivAt (q92 β v) (β * (q92 β v s) ^ 2) s := by
   have h1 : HasDerivAt (fun t : ℝ => (1 : ℂ) - (t : ℂ) * β * v) (-(β * v)) s := by
     have ht : HasDerivAt (fun t : ℝ => (t : ℂ)) (1 : ℂ) s := Complex.ofRealCLM.hasDerivAt
     have hmul : HasDerivAt (fun t : ℝ => (t : ℂ) * β * v) (β * v) s := by
@@ -2559,55 +2559,55 @@ lemma hasDerivAt_mobiusC {β v : ℂ} {s : ℝ} (hden : 1 - (s : ℂ) * β * v �
     exact hmul.const_sub 1
   have h2 := (hasDerivAt_const s v).div h1 hden
   refine h2.congr_deriv ?_
-  simp only [mobiusC]
+  simp only [q92]
   field_simp [hden]
   ring
 
-lemma critPoly_eq_mobiusC_of_ode {n : ℕ} (hn : 2 ≤ n) {β : ℂ} (hβ : ‖β‖ ≤ 1 / 2)
+lemma q97 {n : ℕ} (hn : 2 ≤ n) {β : ℂ} (hβ : ‖β‖ ≤ 1 / 2)
     {s₁ : ℝ} (hs₁ : s₁ ∈ Icc (0 : ℝ) 1)
     {γ : ℝ → Fin (n - 1) → ℂ}
     (hγ_ode : ∀ s ∈ Icc (0 : ℝ) s₁,
-      HasDerivWithinAt γ (β • remCoeffs (γ s)) (Icc 0 s₁) s)
+      HasDerivWithinAt γ (β • q27 (γ s)) (Icc 0 s₁) s)
     {v : Fin (n - 1) → ℂ} (hv : ∀ j, ‖v j‖ ≤ 1)
-    (hinit : critPoly (γ 0) = ∏ j : Fin (n - 1), (X - C (v j))) :
-    ∀ s ∈ Icc (0 : ℝ) s₁, critPoly (γ s) = ∏ j : Fin (n - 1), (X - C (mobiusC β (v j) s)) := by
-  let Mpoly : ℝ → ℂ[X] := fun s => ∏ j : Fin (n - 1), (X - C (mobiusC β (v j) s))
-  let cvec : ℝ → Fin (n - 1) → ℂ := fun s k => (critPoly (γ s)).coeff k
+    (hinit : q26 (γ 0) = ∏ j : Fin (n - 1), (X - C (v j))) :
+    ∀ s ∈ Icc (0 : ℝ) s₁, q26 (γ s) = ∏ j : Fin (n - 1), (X - C (q92 β (v j) s)) := by
+  let Mpoly : ℝ → ℂ[X] := fun s => ∏ j : Fin (n - 1), (X - C (q92 β (v j) s))
+  let cvec : ℝ → Fin (n - 1) → ℂ := fun s k => (q26 (γ s)).coeff k
   let mvec : ℝ → Fin (n - 1) → ℂ := fun s k => (Mpoly s).coeff k
-  have hc_mon : ∀ s, (critPoly (γ s)).Monic := fun s => Matrix.charpoly_monic _
-  have hc_deg : ∀ s, (critPoly (γ s)).natDegree = n - 1 := by
-    intro s; rw [critPoly, critPolyOfPoly, Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin]
+  have hc_mon : ∀ s, (q26 (γ s)).Monic := fun s => Matrix.charpoly_monic _
+  have hc_deg : ∀ s, (q26 (γ s)).natDegree = n - 1 := by
+    intro s; rw [q26, q25, Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin]
   have hm_mon : ∀ s, (Mpoly s).Monic := fun s => monic_prod_of_monic _ _ fun j _ => monic_X_sub_C _
   have hm_deg : ∀ s, (Mpoly s).natDegree = n - 1 := by
     intro s; rw [natDegree_prod_of_monic _ _ (fun j _ => monic_X_sub_C _)]; simp
   have hc_deriv : ∀ s ∈ Icc (0 : ℝ) s₁,
-      HasDerivWithinAt cvec (critVF_complex (n - 1) β (cvec s)) (Icc 0 s₁) s := by
+      HasDerivWithinAt cvec (q90 (n - 1) β (cvec s)) (Icc 0 s₁) s := by
     intro s hs
     rw [hasDerivWithinAt_pi]
     intro k
-    have h1 := hasDerivWithinAt_critPoly_of_ode_complex hn β (hγ_ode s hs) k
-    have hmp : monicPoly (n - 1) (cvec s) = critPoly (γ s) :=
-      monicPoly_of_monic (hc_mon s) (hc_deg s)
-    have hder_eq : critVF_complex (n - 1) β (cvec s) k =
-        β * (critRHS (n - 1) (critPoly (γ s))).coeff k := by
-      dsimp only [critVF_complex]; rw [hmp]
+    have h1 := q89 hn β (hγ_ode s hs) k
+    have hmp : q70 (n - 1) (cvec s) = q26 (γ s) :=
+      q72 (hc_mon s) (hc_deg s)
+    have hder_eq : q90 (n - 1) β (cvec s) k =
+        β * (q61 (n - 1) (q26 (γ s))).coeff k := by
+      dsimp only [q90]; rw [hmp]
     rw [hder_eq]; exact h1
   have hm_deriv : ∀ s ∈ Icc (0 : ℝ) s₁,
-      HasDerivAt mvec (critVF_complex (n - 1) β (mvec s)) s := by
+      HasDerivAt mvec (q90 (n - 1) β (mvec s)) s := by
     intro s hs
     have hs01 : s ∈ Icc (0 : ℝ) 1 := ⟨hs.1, le_trans hs.2 hs₁.2⟩
     rw [hasDerivAt_pi]
     intro k
-    have h1 := hasDerivAt_prod_X_sub_C_of_sq Finset.univ (w := fun j => mobiusC β (v j))
-      (c := β) (s := s) (fun j _ => hasDerivAt_mobiusC (mobiusC_denom_ne_zero hβ (hv j) hs01)) k
-    have hmp : monicPoly (n - 1) (mvec s) = Mpoly s :=
-      monicPoly_of_monic (hm_mon s) (hm_deg s)
-    have hcm1 : (Mpoly s).coeff (n - 1 - 1) = -∑ j : Fin (n - 1), mobiusC β (v j) s := by
-      have := prod_X_sub_C_coeff_sub_one Finset.univ (fun j : Fin (n - 1) => mobiusC β (v j) s)
+    have h1 := q76 Finset.univ (w := fun j => q92 β (v j))
+      (c := β) (s := s) (fun j _ => q96 (q94 hβ (hv j) hs01)) k
+    have hmp : q70 (n - 1) (mvec s) = Mpoly s :=
+      q72 (hm_mon s) (hm_deg s)
+    have hcm1 : (Mpoly s).coeff (n - 1 - 1) = -∑ j : Fin (n - 1), q92 β (v j) s := by
+      have := q62 Finset.univ (fun j : Fin (n - 1) => q92 β (v j) s)
         (by simp; omega)
       simpa [Mpoly] using this
     refine h1.congr_deriv ?_
-    simp only [critVF_complex, hmp, critRHS, Finset.card_univ, Fintype.card_fin, hcm1, map_neg,
+    simp only [q90, hmp, q61, Finset.card_univ, Fintype.card_fin, hcm1, map_neg,
       sub_neg_eq_add]
     rfl
   have hc_cont : ContinuousOn cvec (Icc 0 s₁) := fun s hs => (hc_deriv s hs).continuousWithinAt
@@ -2615,9 +2615,9 @@ lemma critPoly_eq_mobiusC_of_ode {n : ℕ} (hn : 2 ≤ n) {β : ℂ} (hβ : ‖�
   obtain ⟨B₁, hB₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hc_cont
   obtain ⟨B₂, hB₂⟩ := isCompact_Icc.exists_bound_of_continuousOn hm_cont
   let B : ℝ := max (max B₁ B₂) 1
-  obtain ⟨K, hK⟩ := lipschitzOnWith_closedBall_of_contDiff (contDiff_critVF_complex (n - 1) β) 0 B
+  obtain ⟨K, hK⟩ := q75 (q91 (n - 1) β) 0 B
   have huniq := ODE_solution_unique_of_mem_Icc_right
-    (v := fun _ => critVF_complex (n - 1) β) (s := fun _ => closedBall 0 B)
+    (v := fun _ => q90 (n - 1) β) (s := fun _ => closedBall 0 B)
     (f := cvec) (g := mvec) (K := K) (a := 0) (b := s₁)
     (fun _ _ => hK)
     hc_cont
@@ -2640,44 +2640,44 @@ lemma critPoly_eq_mobiusC_of_ode {n : ℕ} (hn : 2 ≤ n) {β : ℂ} (hβ : ‖�
       congr 1
       apply Finset.prod_congr rfl
       intro j _
-      simp [mobiusC])
+      simp [q92])
   intro s hs
   have heq : cvec s = mvec s := huniq hs
-  change critPoly (γ s) = Mpoly s
-  rw [← monicPoly_of_monic (hc_mon s) (hc_deg s), ← monicPoly_of_monic (hm_mon s) (hm_deg s)]
-  exact congr_arg (monicPoly (n - 1)) heq
+  change q26 (γ s) = Mpoly s
+  rw [← q72 (hc_mon s) (hc_deg s), ← q72 (hm_mon s) (hm_deg s)]
+  exact congr_arg (q70 (n - 1)) heq
 
-lemma exists_complex_mobius_flow {n : ℕ} (hn : 2 ≤ n) (F : ℂ[X])
+lemma q98 {n : ℕ} (hn : 2 ≤ n) (F : ℂ[X])
     (hFm : F.Monic) (hFd : F.natDegree = n) (hFc : F.coeff (n - 1) = 0)
     (hFcv : ∀ x : ℂ, F.derivative.IsRoot x → ‖F.eval x‖ ≤ 1) :
     ∃ (R : ℝ) (α : ℂ → Fin (n - 1) → ℂ),
       0 ≤ R ∧
-      α 0 = coeffsOf n F ∧
+      α 0 = q1 n F ∧
       (∀ β ∈ closedBall (0 : ℂ) (1 / 2), ‖α β‖ ≤ R) ∧
-      (∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (remCoeffs (α β)) β) := by
-  let a₀ : Fin (n - 1) → ℂ := coeffsOf n F
-  have hpolyF : polyOf a₀ = F := polyOf_coeffsOf hn hFm hFd hFc
-  obtain ⟨cF, hcF⟩ := exists_roots_prod_of_monic (monic_monicDeriv hn hFm hFd) (natDegree_monicDeriv hn hFm hFd)
+      (∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (q27 (α β)) β) := by
+  let a₀ : Fin (n - 1) → ℂ := q1 n F
+  have hpolyF : q0 a₀ = F := q6 hn hFm hFd hFc
+  obtain ⟨cF, hcF⟩ := q59 (q12 hn hFm hFd) (q13 hn hFm hFd)
   let v : Fin (n - 1) → ℂ := fun j => F.eval (cF j)
   have hv : ∀ j, ‖v j‖ ≤ 1 := by
     intro j
     apply hFcv (cF j)
-    have h1 : (monicDeriv n F).eval (cF j) = 0 := by
+    have h1 : (q8 n F).eval (cF j) = 0 := by
       rw [hcF, eval_prod]; exact Finset.prod_eq_zero (Finset.mem_univ j) (by simp)
-    rw [monicDeriv, eval_mul, eval_C] at h1
+    rw [q8, eval_mul, eval_C] at h1
     exact (mul_eq_zero.mp h1).resolve_left (inv_ne_zero (Nat.cast_ne_zero.mpr (by omega)))
-  have hcritF : critPoly a₀ = ∏ j : Fin (n - 1), (X - C (v j)) := by
-    change critPolyOfPoly n (polyOf a₀) = _
-    rw [hpolyF, critPolyOfPoly_eq_prod hn hFm hFd hcF]
-  obtain ⟨R, hR_nn, hR_bound⟩ := exists_coeff_bound_of_critVal_bound hn (by norm_num : (0 : ℝ) ≤ 2)
+  have hcritF : q26 a₀ = ∏ j : Fin (n - 1), (X - C (v j)) := by
+    change q25 n (q0 a₀) = _
+    rw [hpolyF, q60 hn hFm hFd hcF]
+  obtain ⟨R, hR_nn, hR_bound⟩ := q69 hn (by norm_num : (0 : ℝ) ≤ 2)
   have hR1_nn : 0 ≤ R + 1 := by linarith
   have ha₀_norm : ‖a₀‖ ≤ R := by
     apply hR_bound a₀
     intro c hc
     rw [hpolyF] at hc ⊢
     exact le_trans (hFcv c hc) (by norm_num)
-  have hrem_cd1 : ContDiff ℂ 1 (remCoeffs (n := n)) := (contDiff_remCoeffs hn).of_le (by norm_num)
-  obtain ⟨K₀, hK₀⟩ := lipschitzOnWith_closedBall_of_contDiff hrem_cd1 0 (R + 1)
+  have hrem_cd1 : ContDiff ℂ 1 (q27 (n := n)) := (q39 hn).of_le (by norm_num)
+  obtain ⟨K₀, hK₀⟩ := q75 hrem_cd1 0 (R + 1)
   obtain ⟨L₀, hL₀⟩ := (isCompact_closedBall (0 : Fin (n - 1) → ℂ) (R + 1)).exists_bound_of_continuousOn
     hrem_cd1.continuous.continuousOn
   let L : NNReal := ⟨max L₀ 1, le_trans zero_le_one (le_max_right _ _)⟩
@@ -2685,24 +2685,24 @@ lemma exists_complex_mobius_flow {n : ℕ} (hn : 2 ≤ n) (F : ℂ[X])
       ∃ γ : ℝ → Fin (n - 1) → ℂ,
         γ 0 = a₀ ∧
         (∀ t ∈ Icc (0 : ℝ) 1, ‖γ t‖ ≤ R) ∧
-        (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt γ (β • remCoeffs (γ t)) (Icc 0 1) t) := by
+        (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt γ (β • q27 (γ t)) (Icc 0 1) t) := by
     intro β hβ
     rw [mem_closedBall_zero_iff] at hβ
-    let V_cut : (Fin (n - 1) → ℂ) → (Fin (n - 1) → ℂ) := fun a => β • remCoeffs (clampVec (R + 1) a)
+    let V_cut : (Fin (n - 1) → ℂ) → (Fin (n - 1) → ℂ) := fun a => β • q27 (q81 (R + 1) a)
     have hV_bound : ∀ a, ‖V_cut a‖ ≤ L := by
       intro a
       rw [norm_smul]
-      have h1 : ‖remCoeffs (clampVec (R + 1) a)‖ ≤ L :=
-        le_trans (hL₀ _ (clampVec_mem_closedBall hR1_nn a)) (le_max_left _ _)
+      have h1 : ‖q27 (q81 (R + 1) a)‖ ≤ L :=
+        le_trans (hL₀ _ (q82 hR1_nn a)) (le_max_left _ _)
       exact le_trans (mul_le_of_le_one_left (norm_nonneg _) (by linarith)) h1
     have hV_lip : LipschitzWith (K₀ * 2) V_cut := by
       rw [lipschitzWith_iff_dist_le_mul]
       intro a b
       rw [dist_eq_norm, ← smul_sub, norm_smul]
-      have h1 := hK₀.dist_le_mul _ (clampVec_mem_closedBall hR1_nn a) _ (clampVec_mem_closedBall hR1_nn b)
-      have h2 := (lipschitzWith_clampVec (m := n - 1) hR1_nn).dist_le_mul a b
+      have h1 := hK₀.dist_le_mul _ (q82 hR1_nn a) _ (q82 hR1_nn b)
+      have h2 := (q84 (m := n - 1) hR1_nn).dist_le_mul a b
       rw [dist_eq_norm] at h1
-      calc ‖β‖ * ‖remCoeffs (clampVec (R + 1) a) - remCoeffs (clampVec (R + 1) b)‖
+      calc ‖β‖ * ‖q27 (q81 (R + 1) a) - q27 (q81 (R + 1) b)‖
           ≤ 1 * ((K₀ : ℝ) * (2 * dist a b)) :=
             mul_le_mul (by linarith) (le_trans h1 (mul_le_mul_of_nonneg_left h2 K₀.coe_nonneg))
               (norm_nonneg _) zero_le_one
@@ -2758,37 +2758,37 @@ lemma exists_complex_mobius_flow {n : ℕ} (hn : 2 ≤ n) (F : ℂ[X])
         have h1 := hδ hdist_s
         have h2 := hs_mem.2 s ⟨hs_mem.1.1, le_rfl⟩
         linarith
-    have hγ_ode_s₁ : ∀ s ∈ Icc (0 : ℝ) s₁, HasDerivWithinAt γ (β • remCoeffs (γ s)) (Icc 0 s₁) s := by
+    have hγ_ode_s₁ : ∀ s ∈ Icc (0 : ℝ) s₁, HasDerivWithinAt γ (β • q27 (γ s)) (Icc 0 s₁) s := by
       intro s hs
       have hs_01 : s ∈ Icc (0 : ℝ) 1 := ⟨hs.1, le_trans hs.2 hs₁_mem_Icc.2⟩
       have h1 := (hγ_deriv_cut s hs_01).mono (Icc_subset_Icc_right hs₁_mem_Icc.2)
-      have hclamp : V_cut (γ s) = β • remCoeffs (γ s) := by
-        dsimp only [V_cut]; rw [clampVec_of_norm_le (hs₁_mem_S.2 s hs)]
+      have hclamp : V_cut (γ s) = β • q27 (γ s) := by
+        dsimp only [V_cut]; rw [q83 (hs₁_mem_S.2 s hs)]
       rwa [hclamp] at h1
-    have hcrit_s₁ := critPoly_eq_mobiusC_of_ode hn hβ hs₁_mem_Icc hγ_ode_s₁ hv (by rw [hγ0]; exact hcritF)
+    have hcrit_s₁ := q97 hn hβ hs₁_mem_Icc hγ_ode_s₁ hv (by rw [hγ0]; exact hcritF)
     have hnorm_s₁ : ∀ s ∈ Icc (0 : ℝ) s₁, ‖γ s‖ ≤ R := by
       intro s hs
       apply hR_bound (γ s)
       intro c hc
-      obtain ⟨cs, hcs⟩ := exists_roots_prod_of_monic
-        (monic_monicDeriv hn (monic_polyOf hn (γ s)) (natDegree_polyOf hn (γ s)))
-        (natDegree_monicDeriv hn (monic_polyOf hn (γ s)) (natDegree_polyOf hn (γ s)))
+      obtain ⟨cs, hcs⟩ := q59
+        (q12 hn (q4 hn (γ s)) (q3 hn (γ s)))
+        (q13 hn (q4 hn (γ s)) (q3 hn (γ s)))
       have hc_mem : ∃ i : Fin (n - 1), c = cs i := by
-        have h1 : (monicDeriv n (polyOf (γ s))).eval c = 0 := by
-          rw [monicDeriv, eval_mul, eval_C, hc, mul_zero]
+        have h1 : (q8 n (q0 (γ s))).eval c = 0 := by
+          rw [q8, eval_mul, eval_C, hc, mul_zero]
         rw [hcs, eval_prod, Finset.prod_eq_zero_iff] at h1
         obtain ⟨i, _, hi⟩ := h1
         exact ⟨i, sub_eq_zero.mp (by simpa using hi)⟩
       obtain ⟨i, rfl⟩ := hc_mem
-      have hprod := critPolyOfPoly_eq_prod hn (monic_polyOf hn (γ s)) (natDegree_polyOf hn (γ s)) hcs
-      have hev : (critPoly (γ s)).eval ((polyOf (γ s)).eval (cs i)) = 0 := by
-        change (critPolyOfPoly n (polyOf (γ s))).eval _ = 0
+      have hprod := q60 hn (q4 hn (γ s)) (q3 hn (γ s)) hcs
+      have hev : (q26 (γ s)).eval ((q0 (γ s)).eval (cs i)) = 0 := by
+        change (q25 n (q0 (γ s))).eval _ = 0
         rw [hprod, eval_prod]; exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
       rw [hcrit_s₁ s hs, eval_prod, Finset.prod_eq_zero_iff] at hev
       obtain ⟨j, _, hj⟩ := hev
-      have hval : (polyOf (γ s)).eval (cs i) = mobiusC β (v j) s := sub_eq_zero.mp (by simpa using hj)
+      have hval : (q0 (γ s)).eval (cs i) = q92 β (v j) s := sub_eq_zero.mp (by simpa using hj)
       rw [hval]
-      exact norm_mobiusC_le_two hβ (hv j) ⟨hs.1, le_trans hs.2 hs₁_mem_Icc.2⟩
+      exact q95 hβ (hv j) ⟨hs.1, le_trans hs.2 hs₁_mem_Icc.2⟩
     have hs₁_one : s₁ = 1 := by
       by_contra hne1
       have hlt1 : s₁ < 1 := lt_of_le_of_ne hs₁_mem_Icc.2 hne1
@@ -2816,7 +2816,7 @@ lemma exists_complex_mobius_flow {n : ℕ} (hn : 2 ≤ n) (F : ℂ[X])
   have hγ_spec : ∀ β (hβ : β ∈ closedBall (0 : ℂ) (1 / 2)),
       γ_fun β 0 = a₀ ∧
       (∀ t ∈ Icc (0 : ℝ) 1, ‖γ_fun β t‖ ≤ R) ∧
-      (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt (γ_fun β) (β • remCoeffs (γ_fun β t)) (Icc 0 1) t) := by
+      (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt (γ_fun β) (β • q27 (γ_fun β t)) (Icc 0 1) t) := by
     intro β hβ
     simp only [γ_fun, dif_pos hβ]
     exact Classical.choose_spec (hexists_γ β hβ)
@@ -2834,8 +2834,8 @@ lemma exists_complex_mobius_flow {n : ℕ} (hn : 2 ≤ n) (F : ℂ[X])
           simp)
         (right_mem_Icc.mpr zero_le_one) (left_mem_Icc.mpr zero_le_one)
     rw [← hspec.1]; exact hconst
-  let G : ℂ × (Fin (n - 1) → ℂ) → (Fin (n - 1) → ℂ) := fun p => remCoeffs p.2
-  have hG_cd2 : ContDiff ℂ 2 G := (contDiff_remCoeffs hn).comp contDiff_snd
+  let G : ℂ × (Fin (n - 1) → ℂ) → (Fin (n - 1) → ℂ) := fun p => q27 p.2
+  have hG_cd2 : ContDiff ℂ 2 G := (q39 hn).comp contDiff_snd
   have hG_cd1 : ContDiff ℂ 1 G := hG_cd2.of_le (by norm_num)
   have hG'_cd1 : ContDiff ℂ 1 (fderiv ℂ G) := hG_cd2.fderiv_right (by norm_num)
   let S_comp : Set (ℂ × (Fin (n - 1) → ℂ)) := closedBall (0 : ℂ) (1 / 2) ×ˢ closedBall (0 : Fin (n - 1) → ℂ) R
@@ -2844,15 +2844,15 @@ lemma exists_complex_mobius_flow {n : ℕ} (hn : 2 ≤ n) (F : ℂ[X])
     rw [mem_closedBall_zero_iff, Prod.norm_def]
     exact max_le (le_trans (mem_closedBall_zero_iff.mp hp.1) (le_max_left _ _))
       (le_trans (mem_closedBall_zero_iff.mp hp.2) (le_max_right _ _))
-  obtain ⟨L_G, hL_G⟩ := lipschitzOnWith_closedBall_of_contDiff hG_cd1 0 (max (1 / 2) R)
-  obtain ⟨L_D, hL_D⟩ := lipschitzOnWith_closedBall_of_contDiff hG'_cd1 0 (max (1 / 2) R)
+  obtain ⟨L_G, hL_G⟩ := q75 hG_cd1 0 (max (1 / 2) R)
+  obtain ⟨L_D, hL_D⟩ := q75 hG'_cd1 0 (max (1 / 2) R)
   obtain ⟨M_G0, hM_G0⟩ := ((isCompact_closedBall _ _).prod (isCompact_closedBall _ _)).exists_bound_of_continuousOn
     hG_cd1.continuous.continuousOn
   obtain ⟨M_D0, hM_D0⟩ := ((isCompact_closedBall _ _).prod (isCompact_closedBall _ _)).exists_bound_of_continuousOn
     hG'_cd1.continuous.continuousOn
   refine ⟨R, α, hR_nn.le, hα0, fun β hβ => (hγ_spec β hβ).2.1 1 (right_mem_Icc.mpr zero_le_one), ?_⟩
   intro β₀ hβ₀
-  exact hasDerivAt_radial_ode_solution (G := G) (r₁ := 1 / 2) (C := R) (by norm_num) hR_nn.le
+  exact q87 (G := G) (r₁ := 1 / 2) (C := R) (by norm_num) hR_nn.le
     (le_max_right M_G0 0) (le_max_right M_D0 0)
     (fun p _ => hG_cd1.differentiable (by simp) p)
     (fun p hp => le_trans (hM_G0 p hp) (le_max_left _ _))
@@ -2863,27 +2863,27 @@ lemma exists_complex_mobius_flow {n : ℕ} (hn : 2 ≤ n) (F : ℂ[X])
     (fun β hβ t ht => (hγ_spec β hβ).2.2 t ht)
     hβ₀
 
-lemma complex_flow_eq_P1 {n : ℕ} (hn : 2 ≤ n) {τ : ℝ} (hτ : 0 < τ) (hτ_lt : τ < 1 / 2)
+lemma q99 {n : ℕ} (hn : 2 ≤ n) {τ : ℝ} (hτ : 0 < τ) (hτ_lt : τ < 1 / 2)
     {F : ℂ[X]} (hFm : F.Monic) (hFd : F.natDegree = n) (hFc : F.coeff (n - 1) = 0)
     {P : ℝ → ℂ[X]} (hP0 : P 0 = F)
     (hflow : ∀ s ∈ Icc (0 : ℝ) 1, (P s).Monic ∧ (P s).natDegree = n ∧
       ∀ k : ℕ, HasDerivWithinAt (fun t : ℝ => (P t).coeff k)
         (Complex.I * (τ : ℂ) * ((P s) ^ 2 % derivative (P s)).coeff k) (Icc 0 1) s)
-    {α : ℂ → Fin (n - 1) → ℂ} (hα0 : α 0 = coeffsOf n F)
-    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (remCoeffs (α β)) β) :
-    polyOf (α (Complex.I * (τ : ℂ))) = P 1 := by
+    {α : ℂ → Fin (n - 1) → ℂ} (hα0 : α 0 = q1 n F)
+    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (q27 (α β)) β) :
+    q0 (α (Complex.I * (τ : ℂ))) = P 1 := by
   have hPc : ∀ s ∈ Icc (0 : ℝ) 1, (P s).coeff (n - 1) = 0 := by
     have hderiv0 : ∀ s ∈ Icc (0 : ℝ) 1,
         HasDerivWithinAt (fun t : ℝ => (P t).coeff (n - 1)) 0 (Icc 0 1) s := by
       intro s hs
       have h1 := (hflow s hs).2.2 (n - 1)
       have hrem0 : ((P s) ^ 2 % derivative (P s)).coeff (n - 1) = 0 := by
-        rw [Polynomial.mod_def, ← monicDeriv_eq_mul_inv_leadingCoeff hn (hflow s hs).1 (hflow s hs).2.1]
-        have hmon := monic_monicDeriv hn (hflow s hs).1 (hflow s hs).2.1
-        have hdeg := natDegree_monicDeriv hn (hflow s hs).1 (hflow s hs).2.1
-        by_cases h0 : (P s) ^ 2 %ₘ monicDeriv n (P s) = 0
+        rw [Polynomial.mod_def, ← q11 hn (hflow s hs).1 (hflow s hs).2.1]
+        have hmon := q12 hn (hflow s hs).1 (hflow s hs).2.1
+        have hdeg := q13 hn (hflow s hs).1 (hflow s hs).2.1
+        by_cases h0 : (P s) ^ 2 %ₘ q8 n (P s) = 0
         · rw [h0, coeff_zero]
-        · have hlt : ((P s) ^ 2 %ₘ monicDeriv n (P s)).natDegree < n - 1 := by
+        · have hlt : ((P s) ^ 2 %ₘ q8 n (P s)).natDegree < n - 1 := by
             rw [← hdeg]
             exact (natDegree_lt_iff_degree_lt h0).mpr
               (by rw [← degree_eq_natDegree hmon.ne_zero]; exact degree_modByMonic_lt _ hmon)
@@ -2897,16 +2897,16 @@ lemma complex_flow_eq_P1 {n : ℕ} (hn : 2 ≤ n) {τ : ℝ} (hτ : 0 < τ) (hτ
         simp)
       hs (left_mem_Icc.mpr zero_le_one)
     rw [hconst, hP0, hFc]
-  let f₁ : ℝ → Fin (n - 1) → ℂ := fun s => coeffsOf n (P s)
+  let f₁ : ℝ → Fin (n - 1) → ℂ := fun s => q1 n (P s)
   let f₂ : ℝ → Fin (n - 1) → ℂ := fun s => α ((s : ℂ) * (Complex.I * (τ : ℂ)))
-  let V : (Fin (n - 1) → ℂ) → (Fin (n - 1) → ℂ) := fun a => (Complex.I * (τ : ℂ)) • remCoeffs a
+  let V : (Fin (n - 1) → ℂ) → (Fin (n - 1) → ℂ) := fun a => (Complex.I * (τ : ℂ)) • q27 a
   have hf₁_ode : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivWithinAt f₁ (V (f₁ s)) (Icc 0 1) s := by
     intro s hs
     rw [hasDerivWithinAt_pi]
     intro k
-    have hpoly : polyOf (f₁ s) = P s := polyOf_coeffsOf hn (hflow s hs).1 (hflow s hs).2.1 (hPc s hs)
+    have hpoly : q0 (f₁ s) = P s := q6 hn (hflow s hs).1 (hflow s hs).2.1 (hPc s hs)
     have h1 := (hflow s hs).2.2 k
-    simpa [f₁, V, remCoeffs, coeffsOf, hpoly] using h1
+    simpa [f₁, V, q27, q1, hpoly] using h1
   have hf₂_ode : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt f₂ (V (f₂ s)) s := by
     intro s hs
     have hmem : (s : ℂ) * (Complex.I * (τ : ℂ)) ∈ ball (0 : ℂ) (1 / 2) := by
@@ -2919,16 +2919,16 @@ lemma complex_flow_eq_P1 {n : ℕ} (hn : 2 ≤ n) {τ : ℝ} (hτ : 0 < τ) (hτ
     have hfd := ((hα_deriv _ hmem).hasFDerivAt).restrictScalars ℝ
     have hcomp := hfd.comp_hasDerivAt s hlin
     refine hcomp.congr_deriv ?_
-    change (ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) (remCoeffs (f₂ s))) (Complex.I * (τ : ℂ)) = V (f₂ s)
+    change (ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) (q27 (f₂ s))) (Complex.I * (τ : ℂ)) = V (f₂ s)
     simp [V]
   have hf₁_cont : ContinuousOn f₁ (Icc 0 1) := fun s hs => (hf₁_ode s hs).continuousWithinAt
   have hf₂_cont : ContinuousOn f₂ (Icc 0 1) := fun s hs => (hf₂_ode s hs).continuousAt.continuousWithinAt
   obtain ⟨B₁, hB₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hf₁_cont
   obtain ⟨B₂, hB₂⟩ := isCompact_Icc.exists_bound_of_continuousOn hf₂_cont
   let B : ℝ := max (max B₁ B₂) 1
-  have hrem_cd1 : ContDiff ℂ 1 (remCoeffs (n := n)) := (contDiff_remCoeffs hn).of_le (by norm_num)
+  have hrem_cd1 : ContDiff ℂ 1 (q27 (n := n)) := (q39 hn).of_le (by norm_num)
   have hV_cd : ContDiff ℂ 1 V := hrem_cd1.const_smul (Complex.I * (τ : ℂ))
-  obtain ⟨K, hK⟩ := lipschitzOnWith_closedBall_of_contDiff hV_cd 0 B
+  obtain ⟨K, hK⟩ := q75 hV_cd 0 B
   have huniq := ODE_solution_unique_of_mem_Icc_right
     (v := fun _ => V) (s := fun _ => closedBall 0 B)
     (f := f₁) (g := f₂) (K := K) (a := 0) (b := 1)
@@ -2948,52 +2948,52 @@ lemma complex_flow_eq_P1 {n : ℕ} (hn : 2 ≤ n) {τ : ℝ} (hτ : 0 < τ) (hτ
       exact le_trans (hB₂ s (Ico_subset_Icc_self hs)) (le_trans (le_max_right _ _) (le_max_left _ _)))
     (by simp [f₁, f₂, hP0, hα0])
   have h1 : f₁ 1 = f₂ 1 := huniq (right_mem_Icc.mpr zero_le_one)
-  have hpoly1 : polyOf (f₁ 1) = P 1 :=
-    polyOf_coeffsOf hn (hflow 1 (right_mem_Icc.mpr zero_le_one)).1
+  have hpoly1 : q0 (f₁ 1) = P 1 :=
+    q6 hn (hflow 1 (right_mem_Icc.mpr zero_le_one)).1
       (hflow 1 (right_mem_Icc.mpr zero_le_one)).2.1 (hPc 1 (right_mem_Icc.mpr zero_le_one))
   rw [← hpoly1, h1]
   simp [f₂]
 
 end ComplexMobiusFlow
 
-/-! ### Section C: Quotient Polynomial qPoly and Regularity -/
+/-! ### Section C: Quotient Polynomial q100 and Regularity -/
 
 section QuotientPoly
 
-noncomputable def qPoly (n : ℕ) (p : ℂ[X]) : ℂ[X] :=
-  C ((n : ℂ)⁻¹) * (p ^ 2 /ₘ monicDeriv n p)
+noncomputable def q100 (n : ℕ) (p : ℂ[X]) : ℂ[X] :=
+  C ((n : ℂ)⁻¹) * (p ^ 2 /ₘ q8 n p)
 
-lemma sq_eq_mod_add_derivative_mul_qPoly {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q101 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) :
-    p ^ 2 = p ^ 2 % derivative p + derivative p * qPoly n p := by
-  have hdiv := Polynomial.modByMonic_add_div (p ^ 2) (monicDeriv n p)
-  have hmod : p ^ 2 % derivative p = p ^ 2 %ₘ monicDeriv n p := by
-    rw [Polynomial.mod_def, ← monicDeriv_eq_mul_inv_leadingCoeff hn hm hd]
+    p ^ 2 = p ^ 2 % derivative p + derivative p * q100 n p := by
+  have hdiv := Polynomial.modByMonic_add_div (p ^ 2) (q8 n p)
+  have hmod : p ^ 2 % derivative p = p ^ 2 %ₘ q8 n p := by
+    rw [Polynomial.mod_def, ← q11 hn hm hd]
   rw [hmod]
   conv_lhs => rw [← hdiv]
   congr 1
-  unfold qPoly monicDeriv
+  unfold q100 q8
   ring
 
-lemma natDegree_divByMonic_monicDeriv_le {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q102 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) :
-    (p ^ 2 /ₘ monicDeriv n p).natDegree ≤ n + 1 := by
-  have hmon := monic_monicDeriv hn hm hd
-  have hdeg := natDegree_monicDeriv hn hm hd
+    (p ^ 2 /ₘ q8 n p).natDegree ≤ n + 1 := by
+  have hmon := q12 hn hm hd
+  have hdeg := q13 hn hm hd
   have h1 := Polynomial.natDegree_divByMonic (p ^ 2) hmon
   have hsq : (p ^ 2).natDegree = 2 * n := by rw [Polynomial.natDegree_pow, hd]
   rw [h1, hsq, hdeg]
   omega
 
-lemma natDegree_qPoly_le {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
+lemma q103 {n : ℕ} (hn : 2 ≤ n) {p : ℂ[X]}
     (hm : p.Monic) (hd : p.natDegree = n) :
-    (qPoly n p).natDegree ≤ n + 1 := by
-  unfold qPoly
-  exact le_trans (natDegree_C_mul_le _ _) (natDegree_divByMonic_monicDeriv_le hn hm hd)
+    (q100 n p).natDegree ≤ n + 1 := by
+  unfold q100
+  exact le_trans (natDegree_C_mul_le _ _) (q102 hn hm hd)
 
-lemma contDiff_qPoly_coeff {n : ℕ} (hn : 2 ≤ n) :
-    ∀ k : ℕ, ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => (qPoly n (polyOf a)).coeff k) := by
-  let qraw : (Fin (n - 1) → ℂ) → ℂ[X] := fun a => (polyOf a) ^ 2 /ₘ monicDeriv n (polyOf a)
+lemma q104 {n : ℕ} (hn : 2 ≤ n) :
+    ∀ k : ℕ, ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => (q100 n (q0 a)).coeff k) := by
+  let qraw : (Fin (n - 1) → ℂ) → ℂ[X] := fun a => (q0 a) ^ 2 /ₘ q8 n (q0 a)
   have hqraw : ∀ d : ℕ, ∀ k : ℕ, n + 2 - d ≤ k →
       ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => (qraw a).coeff k) := by
     intro d
@@ -3004,7 +3004,7 @@ lemma contDiff_qPoly_coeff {n : ℕ} (hn : 2 ≤ n) :
         ext a
         apply coeff_eq_zero_of_natDegree_lt
         dsimp only [qraw]
-        have := natDegree_divByMonic_monicDeriv_le hn (monic_polyOf hn a) (natDegree_polyOf hn a)
+        have := q102 hn (q4 hn a) (q3 hn a)
         omega
       rw [h0]
       exact contDiff_const
@@ -3013,19 +3013,19 @@ lemma contDiff_qPoly_coeff {n : ℕ} (hn : 2 ≤ n) :
       by_cases hk_ge : n + 2 - d ≤ k
       · exact ih k hk_ge
       · have heq : (fun a : Fin (n - 1) → ℂ => (qraw a).coeff k) =
-            fun a => (polyOf a * polyOf a).coeff ((n - 1) + k) -
-              ∑ j ∈ Finset.range (n - 1), (monicDeriv n (polyOf a)).coeff j * (qraw a).coeff ((n - 1) + k - j) := by
+            fun a => (q0 a * q0 a).coeff ((n - 1) + k) -
+              ∑ j ∈ Finset.range (n - 1), (q8 n (q0 a)).coeff j * (qraw a).coeff ((n - 1) + k - j) := by
           ext a
           rw [← sq]
-          have hm := monic_polyOf hn a
-          have hd := natDegree_polyOf hn a
-          have hmon := monic_monicDeriv hn hm hd
-          have hdeg := natDegree_monicDeriv hn hm hd
-          have hdiv := Polynomial.modByMonic_add_div ((polyOf a) ^ 2) (monicDeriv n (polyOf a))
-          have hrem0 : ((polyOf a) ^ 2 %ₘ monicDeriv n (polyOf a)).coeff ((n - 1) + k) = 0 := by
-            by_cases h0 : (polyOf a) ^ 2 %ₘ monicDeriv n (polyOf a) = 0
+          have hm := q4 hn a
+          have hd := q3 hn a
+          have hmon := q12 hn hm hd
+          have hdeg := q13 hn hm hd
+          have hdiv := Polynomial.modByMonic_add_div ((q0 a) ^ 2) (q8 n (q0 a))
+          have hrem0 : ((q0 a) ^ 2 %ₘ q8 n (q0 a)).coeff ((n - 1) + k) = 0 := by
+            by_cases h0 : (q0 a) ^ 2 %ₘ q8 n (q0 a) = 0
             · rw [h0, coeff_zero]
-            · have hlt : ((polyOf a) ^ 2 %ₘ monicDeriv n (polyOf a)).natDegree < n - 1 := by
+            · have hlt : ((q0 a) ^ 2 %ₘ q8 n (q0 a)).natDegree < n - 1 := by
                 rw [← hdeg]
                 exact (natDegree_lt_iff_degree_lt h0).mpr
                   (by rw [← degree_eq_natDegree hmon.ne_zero]; exact degree_modByMonic_lt _ hmon)
@@ -3033,16 +3033,16 @@ lemma contDiff_qPoly_coeff {n : ℕ} (hn : 2 ≤ n) :
           have hcoeff := congr_arg (fun P : ℂ[X] => P.coeff ((n - 1) + k)) hdiv
           rw [coeff_add, hrem0, zero_add] at hcoeff
           rw [← hcoeff, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j =>
-            (monicDeriv n (polyOf a)).coeff i * (qraw a).coeff j)]
+            (q8 n (q0 a)).coeff i * (qraw a).coeff j)]
           have hsub : Finset.range (n - 1 + k + 1) =
               (Finset.range (n - 1) ∪ {n - 1}) ∪ Finset.Ico n (n - 1 + k + 1) := by
             ext x; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_singleton, Finset.mem_Ico]
             omega
           rw [hsub, Finset.sum_union, Finset.sum_union, Finset.sum_singleton]
-          · have htop : (monicDeriv n (polyOf a)).coeff (n - 1) = 1 := by
+          · have htop : (q8 n (q0 a)).coeff (n - 1) = 1 := by
               rw [← hdeg]; exact hmon.leadingCoeff
             have htail : ∑ x ∈ Finset.Ico n (n - 1 + k + 1),
-                (monicDeriv n (polyOf a)).coeff x * (qraw a).coeff (n - 1 + k - x) = 0 := by
+                (q8 n (q0 a)).coeff x * (qraw a).coeff (n - 1 + k - x) = 0 := by
               apply Finset.sum_eq_zero
               intro x hx
               rw [Finset.mem_Ico] at hx
@@ -3056,15 +3056,15 @@ lemma contDiff_qPoly_coeff {n : ℕ} (hn : 2 ≤ n) :
             rw [Finset.mem_Ico] at hx2
             omega
         rw [heq]
-        refine (contDiff_coeff_mul (contDiff_polyOf_coeff hn) (contDiff_polyOf_coeff hn) ((n - 1) + k)).sub ?_
+        refine (q29 (q36 hn) (q36 hn) ((n - 1) + k)).sub ?_
         refine ContDiff.sum fun j hj => ?_
         rw [Finset.mem_range] at hj
-        have hmd : ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => (monicDeriv n (polyOf a)).coeff j) := by
-          simp_rw [coeff_monicDeriv]
-          exact contDiff_const.mul ((contDiff_polyOf_coeff hn (j + 1)).mul contDiff_const)
+        have hmd : ContDiff ℂ 2 (fun a : Fin (n - 1) → ℂ => (q8 n (q0 a)).coeff j) := by
+          simp_rw [q14]
+          exact contDiff_const.mul ((q36 hn (j + 1)).mul contDiff_const)
         exact hmd.mul (ih ((n - 1) + k - j) (by omega))
   intro k
-  simp_rw [qPoly, coeff_C_mul]
+  simp_rw [q100, coeff_C_mul]
   exact contDiff_const.mul (hqraw (n + 2) k (by omega))
 
 end QuotientPoly
@@ -3073,7 +3073,7 @@ end QuotientPoly
 
 section SourceFlowAndU
 
-lemma norm_le_of_eval_le {n : ℕ} (hn : 1 ≤ n) {p : ℂ[X]} (hm : p.Monic) (hd : p.natDegree = n)
+lemma q105 {n : ℕ} (hn : 1 ≤ n) {p : ℂ[X]} (hm : p.Monic) (hd : p.natDegree = n)
     {R B : ℝ} (hR : 0 ≤ R) (hcoeff : ∀ k < n, ‖p.coeff k‖ ≤ R) {w : ℂ} (hw : ‖p.eval w‖ ≤ B) :
     ‖w‖ ≤ max 1 ((n : ℝ) * R + B) := by
   by_cases hw1 : ‖w‖ ≤ 1
@@ -3108,43 +3108,43 @@ lemma norm_le_of_eval_le {n : ℕ} (hn : 1 ≤ n) {p : ℂ[X]} (hm : p.Monic) (h
       nlinarith
     exact le_trans (le_of_mul_le_mul_right hle hpow_pos) (le_max_right _ _)
 
-lemma contDiffOn_qPoly_eval {n : ℕ} (hn : 2 ≤ n) {α : ℂ → Fin (n - 1) → ℂ}
-    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (remCoeffs (α β)) β) :
-    ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (qPoly n (polyOf (α p.1))).eval p.2) (ball (0 : ℂ) (1 / 2) ×ˢ univ) ∧
-    ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (qPoly n (polyOf (α p.1))).derivative.eval p.2) (ball (0 : ℂ) (1 / 2) ×ˢ univ) := by
+lemma q106 {n : ℕ} (hn : 2 ≤ n) {α : ℂ → Fin (n - 1) → ℂ}
+    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (q27 (α β)) β) :
+    ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (q100 n (q0 (α p.1))).eval p.2) (ball (0 : ℂ) (1 / 2) ×ˢ univ) ∧
+    ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (q100 n (q0 (α p.1))).derivative.eval p.2) (ball (0 : ℂ) (1 / 2) ×ˢ univ) := by
   have hα_diff : DifferentiableOn ℂ α (ball (0 : ℂ) (1 / 2)) :=
     fun β hβ => (hα_deriv β hβ).differentiableAt.differentiableWithinAt
   have hα_cd2 : ContDiffOn ℂ 2 α (ball (0 : ℂ) (1 / 2)) :=
     (hα_diff.analyticOnNhd isOpen_ball).contDiffOn isOpen_ball.uniqueDiffOn
   refine ⟨?_, ?_⟩
-  · have heq : (fun p : ℂ × ℂ => (qPoly n (polyOf (α p.1))).eval p.2) =
-        fun p => ∑ k ∈ Finset.range (n + 2), (qPoly n (polyOf (α p.1))).coeff k * p.2 ^ k := by
+  · have heq : (fun p : ℂ × ℂ => (q100 n (q0 (α p.1))).eval p.2) =
+        fun p => ∑ k ∈ Finset.range (n + 2), (q100 n (q0 (α p.1))).coeff k * p.2 ^ k := by
       ext p
-      have hlt : (qPoly n (polyOf (α p.1))).natDegree < n + 2 :=
-        lt_of_le_of_lt (natDegree_qPoly_le hn (monic_polyOf hn (α p.1)) (natDegree_polyOf hn (α p.1))) (by omega)
+      have hlt : (q100 n (q0 (α p.1))).natDegree < n + 2 :=
+        lt_of_le_of_lt (q103 hn (q4 hn (α p.1)) (q3 hn (α p.1))) (by omega)
       exact Polynomial.eval_eq_sum_range' hlt p.2
     rw [heq]
     refine ContDiffOn.sum fun k _ => ?_
-    have hcoeff : ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (qPoly n (polyOf (α p.1))).coeff k) (ball (0 : ℂ) (1 / 2) ×ˢ univ) :=
-      ((contDiff_qPoly_coeff hn k).contDiffOn.comp (hα_cd2.comp contDiffOn_fst (fun p hp => hp.1)) (fun _ _ => mem_univ _))
+    have hcoeff : ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (q100 n (q0 (α p.1))).coeff k) (ball (0 : ℂ) (1 / 2) ×ˢ univ) :=
+      ((q104 hn k).contDiffOn.comp (hα_cd2.comp contDiffOn_fst (fun p hp => hp.1)) (fun _ _ => mem_univ _))
     exact hcoeff.mul (contDiffOn_snd.pow k)
-  · have heq : (fun p : ℂ × ℂ => (qPoly n (polyOf (α p.1))).derivative.eval p.2) =
-        fun p => ∑ k ∈ Finset.range (n + 2), ((k + 1 : ℂ) * (qPoly n (polyOf (α p.1))).coeff (k + 1)) * p.2 ^ k := by
+  · have heq : (fun p : ℂ × ℂ => (q100 n (q0 (α p.1))).derivative.eval p.2) =
+        fun p => ∑ k ∈ Finset.range (n + 2), ((k + 1 : ℂ) * (q100 n (q0 (α p.1))).coeff (k + 1)) * p.2 ^ k := by
       ext p
-      have hdeg : (qPoly n (polyOf (α p.1))).derivative.natDegree < n + 2 := by
-        have h1 := natDegree_qPoly_le hn (monic_polyOf hn (α p.1)) (natDegree_polyOf hn (α p.1))
-        have h2 := natDegree_derivative_le (p := qPoly n (polyOf (α p.1)))
+      have hdeg : (q100 n (q0 (α p.1))).derivative.natDegree < n + 2 := by
+        have h1 := q103 hn (q4 hn (α p.1)) (q3 hn (α p.1))
+        have h2 := natDegree_derivative_le (p := q100 n (q0 (α p.1)))
         omega
       rw [Polynomial.eval_eq_sum_range' hdeg]
       refine Finset.sum_congr rfl fun k _ => ?_
       rw [coeff_derivative]; ring
     rw [heq]
     refine ContDiffOn.sum fun k _ => ?_
-    have hcoeff : ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (qPoly n (polyOf (α p.1))).coeff (k + 1)) (ball (0 : ℂ) (1 / 2) ×ˢ univ) :=
-      ((contDiff_qPoly_coeff hn (k + 1)).contDiffOn.comp (hα_cd2.comp contDiffOn_fst (fun p hp => hp.1)) (fun _ _ => mem_univ _))
+    have hcoeff : ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (q100 n (q0 (α p.1))).coeff (k + 1)) (ball (0 : ℂ) (1 / 2) ×ˢ univ) :=
+      ((q104 hn (k + 1)).contDiffOn.comp (hα_cd2.comp contDiffOn_fst (fun p hp => hp.1)) (fun _ _ => mem_univ _))
     exact (contDiffOn_const.mul hcoeff).mul (contDiffOn_snd.pow k)
 
-lemma lip_bounds_of_contDiffOn_box {Q : ℂ × ℂ → ℂ}
+lemma q107 {Q : ℂ × ℂ → ℂ}
     (hQ_cd2 : ContDiffOn ℂ 2 Q (ball (0 : ℂ) (1 / 2) ×ˢ univ))
     {r₁ C : ℝ} (hr₁ : r₁ < 1 / 2) :
     ∃ (M_G M_D : ℝ) (L_G L_D : ℝ≥0), 0 ≤ M_G ∧ 0 ≤ M_D ∧
@@ -3201,18 +3201,18 @@ lemma lip_bounds_of_contDiffOn_box {Q : ℂ × ℂ → ℂ}
         fun x => (fderiv ℂ (fderiv ℂ Q) p).le_opNorm x
     exact NNReal.coe_le_coe.mp (le_trans h1 (le_trans (hMD2_le p hp) (le_max_left _ _)))
 
-lemma hasDerivWithinAt_eval_polyOf_flow {n : ℕ} (hn : 2 ≤ n)
+lemma q108 {n : ℕ} (hn : 2 ≤ n)
     {α : ℂ → Fin (n - 1) → ℂ}
-    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (remCoeffs (α β)) β)
+    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (q27 (α β)) β)
     {β : ℂ} (hβ : β ∈ ball (0 : ℂ) (1 / 2))
     {φ : ℝ → ℂ} {S : Set ℝ} {t : ℝ} {φ' : ℂ} (ht : t ∈ Icc (0 : ℝ) 1)
     (hφ : HasDerivWithinAt φ φ' S t) :
-    HasDerivWithinAt (fun s : ℝ => (polyOf (α ((s : ℂ) * β))).eval (φ s))
-      (β * ((polyOf (α ((t : ℂ) * β))) ^ 2 % derivative (polyOf (α ((t : ℂ) * β)))).eval (φ t) +
-        (polyOf (α ((t : ℂ) * β))).derivative.eval (φ t) * φ') S t := by
-  let F_ : ℂ → ℂ[X] := fun b => polyOf (α b)
-  have hF_mon : ∀ b, (F_ b).Monic := fun b => monic_polyOf hn (α b)
-  have hF_deg : ∀ b, (F_ b).natDegree = n := fun b => natDegree_polyOf hn (α b)
+    HasDerivWithinAt (fun s : ℝ => (q0 (α ((s : ℂ) * β))).eval (φ s))
+      (β * ((q0 (α ((t : ℂ) * β))) ^ 2 % derivative (q0 (α ((t : ℂ) * β)))).eval (φ t) +
+        (q0 (α ((t : ℂ) * β))).derivative.eval (φ t) * φ') S t := by
+  let F_ : ℂ → ℂ[X] := fun b => q0 (α b)
+  have hF_mon : ∀ b, (F_ b).Monic := fun b => q4 hn (α b)
+  have hF_deg : ∀ b, (F_ b).natDegree = n := fun b => q3 hn (α b)
   have htβ : (t : ℂ) * β ∈ ball (0 : ℂ) (1 / 2) := by
     rw [mem_ball_zero_iff] at hβ ⊢
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht.1]
@@ -3220,12 +3220,12 @@ lemma hasDerivWithinAt_eval_polyOf_flow {n : ℕ} (hn : 2 ≤ n)
   have hrem0_ge : ∀ m : ℕ, n - 1 ≤ m →
       ((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).coeff m = 0 := by
     intro m hm
-    rw [Polynomial.mod_def, ← monicDeriv_eq_mul_inv_leadingCoeff hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))]
-    have hmon := monic_monicDeriv hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
-    have hdeg := natDegree_monicDeriv hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
-    by_cases h0 : (F_ ((t : ℂ) * β)) ^ 2 %ₘ monicDeriv n (F_ ((t : ℂ) * β)) = 0
+    rw [Polynomial.mod_def, ← q11 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))]
+    have hmon := q12 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
+    have hdeg := q13 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
+    by_cases h0 : (F_ ((t : ℂ) * β)) ^ 2 %ₘ q8 n (F_ ((t : ℂ) * β)) = 0
     · rw [h0, coeff_zero]
-    · have hlt : ((F_ ((t : ℂ) * β)) ^ 2 %ₘ monicDeriv n (F_ ((t : ℂ) * β))).natDegree < n - 1 := by
+    · have hlt : ((F_ ((t : ℂ) * β)) ^ 2 %ₘ q8 n (F_ ((t : ℂ) * β))).natDegree < n - 1 := by
         rw [← hdeg]
         exact (natDegree_lt_iff_degree_lt h0).mpr
           (by rw [← degree_eq_natDegree hmon.ne_zero]; exact degree_modByMonic_lt _ hmon)
@@ -3233,14 +3233,14 @@ lemma hasDerivWithinAt_eval_polyOf_flow {n : ℕ} (hn : 2 ≤ n)
   have hcoeff_deriv : ∀ k : ℕ, HasDerivWithinAt (fun s : ℝ => (F_ ((s : ℂ) * β)).coeff k)
       (β * ((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).coeff k) S t := by
     intro k
-    simp_rw [F_, coeff_polyOf hn]
+    simp_rw [F_, q2 hn]
     split_ifs with hkn hk
     · rw [hrem0_ge k (by omega), mul_zero]; exact hasDerivWithinAt_const t S 1
     · have hlin : HasDerivAt (fun s : ℝ => (s : ℂ) * β) β t := by
         simpa using Complex.ofRealCLM.hasDerivAt.mul_const β
       have hcomp := ((hasDerivAt_pi.mp (hα_deriv _ htβ)) ⟨k, hk⟩).comp t hlin
       refine (hcomp.hasDerivWithinAt).congr_deriv ?_
-      dsimp only [remCoeffs]; ring
+      dsimp only [q27]; ring
     · rw [hrem0_ge k (by omega), mul_zero]; exact hasDerivWithinAt_const t S 0
   have heval_eq : (fun s : ℝ => (F_ ((s : ℂ) * β)).eval (φ s)) =
       fun s : ℝ => ∑ k ∈ Finset.range (n + 1), (F_ ((s : ℂ) * β)).coeff k * (φ s) ^ k := by
@@ -3256,12 +3256,12 @@ lemma hasDerivWithinAt_eval_polyOf_flow {n : ℕ} (hn : 2 ≤ n)
       ∑ k ∈ Finset.range (n + 1),
         ((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).coeff k * (φ t) ^ k := by
     apply Polynomial.eval_eq_sum_range'
-    rw [Polynomial.mod_def, ← monicDeriv_eq_mul_inv_leadingCoeff hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))]
-    have hmon := monic_monicDeriv hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
-    have hdeg := natDegree_monicDeriv hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
-    by_cases h0 : (F_ ((t : ℂ) * β)) ^ 2 %ₘ monicDeriv n (F_ ((t : ℂ) * β)) = 0
+    rw [Polynomial.mod_def, ← q11 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))]
+    have hmon := q12 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
+    have hdeg := q13 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
+    by_cases h0 : (F_ ((t : ℂ) * β)) ^ 2 %ₘ q8 n (F_ ((t : ℂ) * β)) = 0
     · rw [h0, natDegree_zero]; omega
-    · have hlt : ((F_ ((t : ℂ) * β)) ^ 2 %ₘ monicDeriv n (F_ ((t : ℂ) * β))).natDegree < n - 1 := by
+    · have hlt : ((F_ ((t : ℂ) * β)) ^ 2 %ₘ q8 n (F_ ((t : ℂ) * β))).natDegree < n - 1 := by
         rw [← hdeg]
         exact (natDegree_lt_iff_degree_lt h0).mpr
           (by rw [← degree_eq_natDegree hmon.ne_zero]; exact degree_modByMonic_lt _ hmon)
@@ -3286,15 +3286,15 @@ lemma hasDerivWithinAt_eval_polyOf_flow {n : ℕ} (hn : 2 ≤ n)
   refine Finset.sum_congr rfl fun k _ => ?_
   simp only [Pi.pow_apply]; ring
 
-lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
+lemma q109 {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
     (hFm : F.Monic) (hFd : F.natDegree = n)
     {R : ℝ} (hR_nn : 0 ≤ R) {α : ℂ → Fin (n - 1) → ℂ}
-    (hF0 : polyOf (α 0) = F)
+    (hF0 : q0 (α 0) = F)
     (hα_bound : ∀ β ∈ closedBall (0 : ℂ) (1 / 2), ‖α β‖ ≤ R)
-    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (remCoeffs (α β)) β)
+    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (q27 (α β)) β)
     {β : ℂ} (hβ : β ∈ ball (0 : ℂ) (1 / 3)) {z : ℂ} (hz : ‖F.eval z‖ ≤ 3) :
-    let F_ : ℂ → ℂ[X] := fun b => polyOf (α b)
-    let Q : ℂ × ℂ → ℂ := fun p => (qPoly n (F_ p.1)).eval p.2
+    let F_ : ℂ → ℂ[X] := fun b => q0 (α b)
+    let Q : ℂ × ℂ → ℂ := fun p => (q100 n (F_ p.1)).eval p.2
     let B_φ : ℝ → ℝ := fun r => max 1 ((n : ℝ) * R + 3 / (1 - 3 * r))
     ∃ φ : ℝ → ℂ,
       φ 0 = z ∧
@@ -3302,10 +3302,10 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
       (∀ t ∈ Icc (0 : ℝ) 1, (F_ ((t : ℂ) * β)).eval (φ t) = F.eval z / (1 - (t : ℂ) * β * F.eval z)) ∧
       (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt φ (β * Q ((t : ℂ) * β, φ t)) (Icc 0 1) t) := by
   intro F_ Q B_φ
-  have hF_mon : ∀ b, (F_ b).Monic := fun b => monic_polyOf hn (α b)
-  have hF_deg : ∀ b, (F_ b).natDegree = n := fun b => natDegree_polyOf hn (α b)
+  have hF_mon : ∀ b, (F_ b).Monic := fun b => q4 hn (α b)
+  have hF_deg : ∀ b, (F_ b).natDegree = n := fun b => q3 hn (α b)
   have hQ_cd2 : ContDiffOn ℂ 2 Q (ball (0 : ℂ) (1 / 2) ×ˢ univ) :=
-    (contDiffOn_qPoly_eval hn hα_deriv).1
+    (q106 hn hα_deriv).1
   have hβ_lt : ‖β‖ < 1 / 3 := mem_ball_zero_iff.mp hβ
   have hβ_half : β ∈ ball (0 : ℂ) (1 / 2) := mem_ball_zero_iff.mpr (by linarith)
   let r₁ : ℝ := max ‖β‖ (1 / 4)
@@ -3313,8 +3313,8 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
   let C_φ : ℝ := B_φ ‖β‖ + 1
   have hB_nn : 0 ≤ B_φ ‖β‖ := le_trans zero_le_one (le_max_left _ _)
   have hC_φ_nn : 0 ≤ C_φ := by linarith
-  obtain ⟨M_Q, _, L_Q, _, _, _, hM_Q, _, hL_Q, _⟩ := lip_bounds_of_contDiffOn_box hQ_cd2 hr₁_lt (C := C_φ)
-  let V : ℝ → ℂ → ℂ := fun t w => β * Q ((t : ℂ) * β, clampC C_φ w)
+  obtain ⟨M_Q, _, L_Q, _, _, _, hM_Q, _, hL_Q, _⟩ := q107 hQ_cd2 hr₁_lt (C := C_φ)
+  let V : ℝ → ℂ → ℂ := fun t w => β * Q ((t : ℂ) * β, q77 C_φ w)
   let L_V : ℝ≥0 := ⟨max (‖β‖ * M_Q) 1, le_trans zero_le_one (le_max_right _ _)⟩
   let K_V : ℝ≥0 := ⟨‖β‖, norm_nonneg β⟩ * (L_Q * 2)
   have htβ_mem : ∀ t ∈ Icc (0 : ℝ) 1, (t : ℂ) * β ∈ closedBall (0 : ℂ) r₁ := by
@@ -3325,25 +3325,25 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
     refine continuousOn_const.mul ?_
     refine hQ_cd2.continuousOn.comp ?_ (fun p hp => ⟨closedBall_subset_ball hr₁_lt (htβ_mem p.1 hp.1), mem_univ _⟩)
     exact (Complex.continuous_ofReal.comp _root_.continuous_fst |>.mul continuous_const).prodMk
-      ((lipschitzWith_clampC hC_φ_nn).continuous.comp _root_.continuous_snd) |>.continuousOn
+      ((q80 hC_φ_nn).continuous.comp _root_.continuous_snd) |>.continuousOn
   have hV_lip : ∀ t ∈ Icc (0 : ℝ) 1, LipschitzOnWith K_V (V t) (closedBall z L_V) := by
     intro t ht
     rw [lipschitzOnWith_iff_dist_le_mul]
     intro w₁ _ w₂ _
     rw [dist_eq_norm, ← mul_sub, norm_mul]
-    have h1 := hL_Q.dist_le_mul ((t : ℂ) * β, clampC C_φ w₁)
-      ⟨htβ_mem t ht, mem_closedBall_zero_iff.mpr (norm_clampC_le hC_φ_nn w₁)⟩
-      ((t : ℂ) * β, clampC C_φ w₂)
-      ⟨htβ_mem t ht, mem_closedBall_zero_iff.mpr (norm_clampC_le hC_φ_nn w₂)⟩
+    have h1 := hL_Q.dist_le_mul ((t : ℂ) * β, q77 C_φ w₁)
+      ⟨htβ_mem t ht, mem_closedBall_zero_iff.mpr (q78 hC_φ_nn w₁)⟩
+      ((t : ℂ) * β, q77 C_φ w₂)
+      ⟨htβ_mem t ht, mem_closedBall_zero_iff.mpr (q78 hC_φ_nn w₂)⟩
     rw [dist_eq_norm] at h1
-    have hdist_prod : dist ((t : ℂ) * β, clampC C_φ w₁) ((t : ℂ) * β, clampC C_φ w₂) ≤
+    have hdist_prod : dist ((t : ℂ) * β, q77 C_φ w₁) ((t : ℂ) * β, q77 C_φ w₂) ≤
         2 * dist w₁ w₂ := by
       rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
-      exact (lipschitzWith_clampC hC_φ_nn).dist_le_mul w₁ w₂
+      exact (q80 hC_φ_nn).dist_le_mul w₁ w₂
     have hK_eq : (K_V : ℝ) = ‖β‖ * ((L_Q : ℝ) * 2) := by
       dsimp only [K_V]; push_cast; rfl
     rw [hK_eq]
-    calc ‖β‖ * ‖Q ((t : ℂ) * β, clampC C_φ w₁) - Q ((t : ℂ) * β, clampC C_φ w₂)‖
+    calc ‖β‖ * ‖Q ((t : ℂ) * β, q77 C_φ w₁) - Q ((t : ℂ) * β, q77 C_φ w₂)‖
         ≤ ‖β‖ * ((L_Q : ℝ) * (2 * dist w₁ w₂)) :=
           mul_le_mul_of_nonneg_left (le_trans h1 (mul_le_mul_of_nonneg_left hdist_prod L_Q.coe_nonneg))
             (norm_nonneg β)
@@ -3356,8 +3356,8 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
   have hV_norm : ∀ t ∈ Icc (0 : ℝ) 1, ∀ w ∈ closedBall z L_V, ‖V t w‖ ≤ L_V := by
     intro t ht w _
     rw [norm_mul]
-    have h1 := hM_Q ((t : ℂ) * β, clampC C_φ w)
-      ⟨htβ_mem t ht, mem_closedBall_zero_iff.mpr (norm_clampC_le hC_φ_nn w)⟩
+    have h1 := hM_Q ((t : ℂ) * β, q77 C_φ w)
+      ⟨htβ_mem t ht, mem_closedBall_zero_iff.mpr (q78 hC_φ_nn w)⟩
     exact le_trans (mul_le_mul_of_nonneg_left h1 (norm_nonneg β)) (le_max_left _ _)
   have hPL : IsPicardLindelof V (tmin := (0 : ℝ)) (tmax := 1)
       ⟨0, left_mem_Icc.mpr zero_le_one⟩ z L_V 0 L_V K_V :=
@@ -3398,24 +3398,24 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
       have hφ_t : HasDerivWithinAt φ (β * Q ((t : ℂ) * β, φ t)) (Icc 0 s₁) t := by
         have h1 := (hφ_deriv_cut t ht01).mono (Icc_subset_Icc_right hs₁.2)
         have hc : V t (φ t) = β * Q ((t : ℂ) * β, φ t) := by
-          dsimp only [V]; rw [clampC_of_norm_le (hle t ht)]
+          dsimp only [V]; rw [q79 (hle t ht)]
         rwa [hc] at h1
-      have h1 := hasDerivWithinAt_eval_polyOf_flow hn hα_deriv hβ_half ht01 hφ_t
+      have h1 := q108 hn hα_deriv hβ_half ht01 hφ_t
       refine h1.congr_deriv ?_
       have hsq := congr_arg (fun P : ℂ[X] => P.eval (φ t))
-        (sq_eq_mod_add_derivative_mul_qPoly hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β)))
+        (q101 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β)))
       simp only [eval_pow, eval_add, eval_mul] at hsq
       dsimp only [H, Q, F_] at hsq ⊢
       rw [hsq]; ring
     have hm_ode : ∀ t ∈ Icc (0 : ℝ) s₁, HasDerivAt m (β * (m t) ^ 2) t := fun t ht =>
-      hasDerivAt_mobiusC (hden t ⟨ht.1, le_trans ht.2 hs₁.2⟩)
+      q96 (hden t ⟨ht.1, le_trans ht.2 hs₁.2⟩)
     have hH_cont : ContinuousOn H (Icc 0 s₁) := fun t ht => (hH_ode t ht).continuousWithinAt
     have hm_cont : ContinuousOn m (Icc 0 s₁) := fun t ht => (hm_ode t ht).continuousAt.continuousWithinAt
     obtain ⟨B₁, hB₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hH_cont
     obtain ⟨B₂, hB₂⟩ := isCompact_Icc.exists_bound_of_continuousOn hm_cont
     let B : ℝ := max (max B₁ B₂) 1
     have hsq_cd : ContDiff ℂ 1 (fun y : ℂ => β * y ^ 2) := contDiff_const.mul (contDiff_id.pow 2)
-    obtain ⟨K, hK⟩ := lipschitzOnWith_closedBall_of_contDiff hsq_cd 0 B
+    obtain ⟨K, hK⟩ := q75 hsq_cd 0 B
     have huniq := ODE_solution_unique_of_mem_Icc_right
       (v := fun _ (y : ℂ) => β * y ^ 2) (s := fun _ => closedBall 0 B)
       (f := H) (g := m) (K := K) (a := 0) (b := s₁)
@@ -3433,7 +3433,7 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
   have hz_norm : ‖z‖ ≤ B_φ ‖β‖ := by
     have hcoeff : ∀ k < n, ‖F.coeff k‖ ≤ R := by
       intro k hk
-      rw [← hF0, coeff_polyOf hn]
+      rw [← hF0, q2 hn]
       split_ifs with hkn hk'
       · omega
       · exact le_trans (norm_le_pi_norm (α 0) ⟨k, hk'⟩) (hα_bound 0 (mem_closedBall_self (by norm_num)))
@@ -3441,7 +3441,7 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
     have h3_le : (3 : ℝ) ≤ 3 / (1 - 3 * ‖β‖) := by
       rw [le_div_iff₀ (by linarith : 0 < 1 - 3 * ‖β‖)]
       nlinarith [norm_nonneg β]
-    exact le_trans (norm_le_of_eval_le (by omega) hFm hFd hR_nn hcoeff hz)
+    exact le_trans (q105 (by omega) hFm hFd hR_nn hcoeff hz)
       (max_le_max_left 1 (by linarith))
   let S_good : Set ℝ := {s ∈ Icc (0 : ℝ) 1 | ∀ t ∈ Icc 0 s, ‖φ t‖ ≤ C_φ}
   have h0_mem : (0 : ℝ) ∈ S_good := by
@@ -3487,7 +3487,7 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
     have hcoeff : ∀ k < n, ‖(F_ ((t : ℂ) * β)).coeff k‖ ≤ R := by
       intro k hk
       dsimp only [F_]
-      rw [coeff_polyOf hn]
+      rw [q2 hn]
       split_ifs with hkn hk'
       · omega
       · have htβ_half : (t : ℂ) * β ∈ closedBall (0 : ℂ) (1 / 2) := by
@@ -3495,7 +3495,7 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
           exact le_trans (mul_le_of_le_one_left (norm_nonneg β) ht01.2) (by linarith)
         exact le_trans (norm_le_pi_norm (α ((t : ℂ) * β)) ⟨k, hk'⟩) (hα_bound _ htβ_half)
       · rw [norm_zero]; exact hR_nn
-    exact norm_le_of_eval_le (by omega) (hF_mon _) (hF_deg _) hR_nn hcoeff hval_le
+    exact q105 (by omega) (hF_mon _) (hF_deg _) hR_nn hcoeff hval_le
   have hs₁_one : s₁ = 1 := by
     by_contra hne1
     have hlt1 : s₁ < 1 := lt_of_le_of_ne hs₁_mem_Icc.2 hne1
@@ -3521,31 +3521,31 @@ lemma exists_source_flow_single {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
   have h1 := hφ_deriv_cut t ht
   have hle_t : ‖φ t‖ ≤ C_φ := le_trans (hnorm_s₁ t ht) (by linarith)
   have hc : V t (φ t) = β * Q ((t : ℂ) * β, φ t) := by
-    dsimp only [V]; rw [clampC_of_norm_le hle_t]
+    dsimp only [V]; rw [q79 hle_t]
   rwa [hc] at h1
 
 /-! ### Section E: Derivative Transport and Root-Sum Identity -/
 
-lemma derivative_transport_identity {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
+lemma q110 {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
     {α : ℂ → Fin (n - 1) → ℂ}
-    (hF0 : polyOf (α 0) = F)
-    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (remCoeffs (α β)) β)
+    (hF0 : q0 (α 0) = F)
+    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (q27 (α β)) β)
     {r : ℝ} (hr : r ∈ Icc (-3 : ℝ) 3)
     {β : ℂ} (hβ : β ∈ ball (0 : ℂ) (1 / 3))
     {z : ℂ} (hz_eq : F.eval z = (r : ℂ))
     {φ : ℝ → ℂ} (hφ0 : φ 0 = z)
-    (hφ_cons : ∀ t ∈ Icc (0 : ℝ) 1, (polyOf (α ((t : ℂ) * β))).eval (φ t) = (r : ℂ) / (1 - (t : ℂ) * β * (r : ℂ)))
+    (hφ_cons : ∀ t ∈ Icc (0 : ℝ) 1, (q0 (α ((t : ℂ) * β))).eval (φ t) = (r : ℂ) / (1 - (t : ℂ) * β * (r : ℂ)))
     (hφ_ode : ∀ t ∈ Icc (0 : ℝ) 1,
-      HasDerivWithinAt φ (β * (qPoly n (polyOf (α ((t : ℂ) * β)))).eval (φ t)) (Icc 0 1) t) :
-    let F_ : ℂ → ℂ[X] := fun b => polyOf (α b)
-    let Q' : ℂ × ℂ → ℂ := fun p => (qPoly n (F_ p.1)).derivative.eval p.2
+      HasDerivWithinAt φ (β * (q100 n (q0 (α ((t : ℂ) * β)))).eval (φ t)) (Icc 0 1) t) :
+    let F_ : ℂ → ℂ[X] := fun b => q0 (α b)
+    let Q' : ℂ × ℂ → ℂ := fun p => (q100 n (F_ p.1)).derivative.eval p.2
     let u_val : ℂ := Complex.exp ((1 / 2 : ℂ) * ∫ t in (0 : ℝ)..1, β * Q' ((t : ℂ) * β, φ t))
     (F_ β).derivative.eval (φ 1) * (1 - β * (r : ℂ)) ^ 2 * u_val ^ 2 = F.derivative.eval z := by
   intro F_ Q' u_val
-  have hF_mon : ∀ b, (F_ b).Monic := fun b => monic_polyOf hn (α b)
-  have hF_deg : ∀ b, (F_ b).natDegree = n := fun b => natDegree_polyOf hn (α b)
+  have hF_mon : ∀ b, (F_ b).Monic := fun b => q4 hn (α b)
+  have hF_deg : ∀ b, (F_ b).natDegree = n := fun b => q3 hn (α b)
   have hQ'_cd2 : ContDiffOn ℂ 2 Q' (ball (0 : ℂ) (1 / 2) ×ˢ univ) :=
-    (contDiffOn_qPoly_eval hn hα_deriv).2
+    (q106 hn hα_deriv).2
   have hβ_half : β ∈ ball (0 : ℂ) (1 / 2) := ball_subset_ball (by norm_num) hβ
   let D : ℝ → ℂ := fun t => (F_ ((t : ℂ) * β)).derivative.eval (φ t)
   have hD_deriv : ∀ t ∈ Icc (0 : ℝ) 1,
@@ -3560,12 +3560,12 @@ lemma derivative_transport_identity {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
     have hrem0_ge : ∀ m : ℕ, n - 1 ≤ m →
         ((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).coeff m = 0 := by
       intro m hm
-      rw [Polynomial.mod_def, ← monicDeriv_eq_mul_inv_leadingCoeff hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))]
-      have hmon := monic_monicDeriv hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
-      have hdeg := natDegree_monicDeriv hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
-      by_cases h0 : (F_ ((t : ℂ) * β)) ^ 2 %ₘ monicDeriv n (F_ ((t : ℂ) * β)) = 0
+      rw [Polynomial.mod_def, ← q11 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))]
+      have hmon := q12 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
+      have hdeg := q13 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
+      by_cases h0 : (F_ ((t : ℂ) * β)) ^ 2 %ₘ q8 n (F_ ((t : ℂ) * β)) = 0
       · rw [h0, coeff_zero]
-      · have hlt : ((F_ ((t : ℂ) * β)) ^ 2 %ₘ monicDeriv n (F_ ((t : ℂ) * β))).natDegree < n - 1 := by
+      · have hlt : ((F_ ((t : ℂ) * β)) ^ 2 %ₘ q8 n (F_ ((t : ℂ) * β))).natDegree < n - 1 := by
           rw [← hdeg]
           exact (natDegree_lt_iff_degree_lt h0).mpr
             (by rw [← degree_eq_natDegree hmon.ne_zero]; exact degree_modByMonic_lt _ hmon)
@@ -3576,14 +3576,14 @@ lemma derivative_transport_identity {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
       simp_rw [coeff_derivative]
       have hbase : HasDerivWithinAt (fun s : ℝ => (F_ ((s : ℂ) * β)).coeff (k + 1))
           (β * ((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).coeff (k + 1)) (Icc 0 1) t := by
-        simp_rw [F_, coeff_polyOf hn]
+        simp_rw [F_, q2 hn]
         split_ifs with hkn hk
         · rw [hrem0_ge (k + 1) (by omega), mul_zero]; exact hasDerivWithinAt_const t _ 1
         · have hlin : HasDerivAt (fun s : ℝ => (s : ℂ) * β) β t := by
             simpa using Complex.ofRealCLM.hasDerivAt.mul_const β
           have hcomp := ((hasDerivAt_pi.mp (hα_deriv _ htβ)) ⟨k + 1, hk⟩).comp t hlin
           refine (hcomp.hasDerivWithinAt).congr_deriv ?_
-          dsimp only [remCoeffs]; ring
+          dsimp only [q27]; ring
         · rw [hrem0_ge (k + 1) (by omega), mul_zero]; exact hasDerivWithinAt_const t _ 0
       refine (hbase.mul_const ((k : ℂ) + 1)).congr_deriv ?_; ring
     have heval_eq : D = fun s : ℝ => ∑ k ∈ Finset.range n, (F_ ((s : ℂ) * β)).derivative.coeff k * (φ s) ^ k := by
@@ -3597,11 +3597,11 @@ lemma derivative_transport_identity {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
       (hcoeff_deriv k).mul ((hφ_ode t ht).pow k)
     refine hsum.congr_deriv ?_
     have hpoly_der := congr_arg Polynomial.derivative
-      (sq_eq_mod_add_derivative_mul_qPoly hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β)))
+      (q101 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β)))
     have hpoly_der' : 2 * F_ ((t : ℂ) * β) * (F_ ((t : ℂ) * β)).derivative =
         ((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).derivative +
-        (F_ ((t : ℂ) * β)).derivative.derivative * qPoly n (F_ ((t : ℂ) * β)) +
-        (F_ ((t : ℂ) * β)).derivative * (qPoly n (F_ ((t : ℂ) * β))).derivative := by
+        (F_ ((t : ℂ) * β)).derivative.derivative * q100 n (F_ ((t : ℂ) * β)) +
+        (F_ ((t : ℂ) * β)).derivative * (q100 n (F_ ((t : ℂ) * β))).derivative := by
       rw [derivative_pow, derivative_add, derivative_mul] at hpoly_der
       simpa [Nat.cast_ofNat, map_ofNat, pow_one, mul_assoc, add_assoc] using hpoly_der
     have hev_der := congr_arg (fun P : ℂ[X] => P.eval (φ t)) hpoly_der'
@@ -3611,12 +3611,12 @@ lemma derivative_transport_identity {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
           ((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).derivative.coeff k * (φ t) ^ k := by
       apply Polynomial.eval_eq_sum_range'
       refine lt_of_le_of_lt (natDegree_derivative_le (p := (F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β)))) ?_
-      rw [Polynomial.mod_def, ← monicDeriv_eq_mul_inv_leadingCoeff hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))]
-      have hmon := monic_monicDeriv hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
-      have hdeg := natDegree_monicDeriv hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
-      by_cases h0 : (F_ ((t : ℂ) * β)) ^ 2 %ₘ monicDeriv n (F_ ((t : ℂ) * β)) = 0
+      rw [Polynomial.mod_def, ← q11 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))]
+      have hmon := q12 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
+      have hdeg := q13 hn (hF_mon ((t : ℂ) * β)) (hF_deg ((t : ℂ) * β))
+      by_cases h0 : (F_ ((t : ℂ) * β)) ^ 2 %ₘ q8 n (F_ ((t : ℂ) * β)) = 0
       · rw [h0, natDegree_zero]; omega
-      · have hlt : ((F_ ((t : ℂ) * β)) ^ 2 %ₘ monicDeriv n (F_ ((t : ℂ) * β))).natDegree < n - 1 := by
+      · have hlt : ((F_ ((t : ℂ) * β)) ^ 2 %ₘ q8 n (F_ ((t : ℂ) * β))).natDegree < n - 1 := by
           rw [← hdeg]
           exact (natDegree_lt_iff_degree_lt h0).mpr
             (by rw [← degree_eq_natDegree hmon.ne_zero]; exact degree_modByMonic_lt _ hmon)
@@ -3643,9 +3643,9 @@ lemma derivative_transport_identity {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
       rw [coeff_derivative]; push_cast; ring
     have hsum_eq : ∑ k ∈ Finset.range n,
         (β * ((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).derivative.coeff k * (φ t) ^ k +
-          (F_ ((t : ℂ) * β)).derivative.coeff k * ((k : ℂ) * (φ t) ^ (k - 1) * (β * (qPoly n (F_ ((t : ℂ) * β))).eval (φ t)))) =
+          (F_ ((t : ℂ) * β)).derivative.coeff k * ((k : ℂ) * (φ t) ^ (k - 1) * (β * (q100 n (F_ ((t : ℂ) * β))).eval (φ t)))) =
         β * (((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).derivative.eval (φ t) +
-          (F_ ((t : ℂ) * β)).derivative.derivative.eval (φ t) * (qPoly n (F_ ((t : ℂ) * β))).eval (φ t)) := by
+          (F_ ((t : ℂ) * β)).derivative.derivative.eval (φ t) * (q100 n (F_ ((t : ℂ) * β))).eval (φ t)) := by
       rw [hrem'_eval, hder2_eval, mul_add, Finset.mul_sum, Finset.sum_mul, Finset.mul_sum,
         ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun k _ => ?_
@@ -3653,7 +3653,7 @@ lemma derivative_transport_identity {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
     simp only [Pi.pow_apply]
     change ∑ k ∈ Finset.range n,
         (β * ((F_ ((t : ℂ) * β)) ^ 2 % derivative (F_ ((t : ℂ) * β))).derivative.coeff k * (φ t) ^ k +
-          (F_ ((t : ℂ) * β)).derivative.coeff k * ((k : ℂ) * (φ t) ^ (k - 1) * (β * (qPoly n (F_ ((t : ℂ) * β))).eval (φ t)))) = _
+          (F_ ((t : ℂ) * β)).derivative.coeff k * ((k : ℂ) * (φ t) ^ (k - 1) * (β * (q100 n (F_ ((t : ℂ) * β))).eval (φ t)))) = _
     rw [hsum_eq]
     have hFev := hφ_cons t ht
     have hDt : ∑ k ∈ Finset.range n, (F_ ((t : ℂ) * β)).derivative.coeff k * (φ t) ^ k =
@@ -3747,7 +3747,7 @@ lemma derivative_transport_identity {n : ℕ} (hn : 2 ≤ n) {F : ℂ[X]}
     simp [R_fun, D, hE1]
   rw [← hR1, hR_const, hR0]
 
-private lemma prove_H1_u_cont {n : ℕ} {R : ℝ} {F : ℂ[X]}
+private lemma q111 {n : ℕ} {R : ℝ} {F : ℂ[X]}
     {F_ : ℂ → ℂ[X]} {Q Q' : ℂ × ℂ → ℂ} {φ_fun : ℂ → ℂ → ℝ → ℂ}
     (hQ_cd2 : ContDiffOn ℂ 2 Q (ball (0 : ℂ) (1 / 2) ×ˢ univ))
     (hQ'_cd2 : ContDiffOn ℂ 2 Q' (ball (0 : ℂ) (1 / 2) ×ˢ univ))
@@ -3773,7 +3773,7 @@ private lemma prove_H1_u_cont {n : ℕ} {R : ℝ} {F : ℂ[X]}
   have hr₁_lt3 : r₁ < 1 / 3 := by dsimp only [r₁]; linarith [mem_ball_zero_iff.mp hβ₀]
   have hr₁_lt2 : r₁ < 1 / 2 := by linarith
   obtain ⟨M_Q, _, L_Q, _, hM_Q_nn, _, hM_Q, _, hL_Q, _⟩ :=
-    lip_bounds_of_contDiffOn_box hQ_cd2 hr₁_lt2 (C := B_φ r₁)
+    q107 hQ_cd2 hr₁_lt2 (C := B_φ r₁)
   have hB_mono : ∀ β ∈ closedBall (0 : ℂ) r₁, B_φ ‖β‖ ≤ B_φ r₁ := by
     intro β hβ
     rw [mem_closedBall_zero_iff] at hβ
@@ -3840,7 +3840,7 @@ private lemma prove_H1_u_cont {n : ℕ} {R : ℝ} {F : ℂ[X]}
     have hK_nn : 0 ≤ r₁ * (L_Q : ℝ) := mul_nonneg hr₁_pos.le L_Q.coe_nonneg
     have hε_nn : 0 ≤ (r₁ * (L_Q : ℝ) + M_Q) * ‖β - β₀‖ := mul_nonneg (add_nonneg hK_nn hM_Q_nn) (norm_nonneg _)
     rw [sub_zero] at hgron
-    exact le_trans hgron (gronwallBound_le_add_mul_exp (norm_nonneg _) hK_nn hε_nn ht.1 ht.2)
+    exact le_trans hgron (q86 (norm_nonneg _) hK_nn hε_nn ht.1 ht.2)
   have hJ_cont : ContinuousWithinAt (Function.uncurry J) (ball (0 : ℂ) (1 / 3) ×ˢ Kset) (β₀, z₀) := by
     let S_box : Set (ℂ × ℂ) := closedBall (0 : ℂ) r₁ ×ˢ closedBall (0 : ℂ) (B_φ r₁)
     have hS_sub : S_box ⊆ ball (0 : ℂ) (1 / 2) ×ˢ univ :=
@@ -3976,34 +3976,34 @@ private lemma prove_H1_u_cont {n : ℕ} {R : ℝ} {F : ℂ[X]}
     linarith
   exact (hJ_cont.const_mul (1 / 2 : ℂ)).cexp
 
-private lemma prove_H1_root_sum {n : ℕ} (hn2 : 2 ≤ n) {R : ℝ} {F : ℂ[X]}
+private lemma q112 {n : ℕ} (hn2 : 2 ≤ n) {R : ℝ} {F : ℂ[X]}
     (hFm : F.Monic) (hFd : F.natDegree = n)
     {α : ℂ → Fin (n - 1) → ℂ}
-    (hF0 : polyOf (α 0) = F)
-    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (remCoeffs (α β)) β)
-    (hQ_cd2 : ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (qPoly n (polyOf (α p.1))).eval p.2)
+    (hF0 : q0 (α 0) = F)
+    (hα_deriv : ∀ β ∈ ball (0 : ℂ) (1 / 2), HasDerivAt α (q27 (α β)) β)
+    (hQ_cd2 : ContDiffOn ℂ 2 (fun p : ℂ × ℂ => (q100 n (q0 (α p.1))).eval p.2)
       (ball (0 : ℂ) (1 / 2) ×ˢ univ))
     {φ_fun : ℂ → ℂ → ℝ → ℂ}
     (hφ_spec : ∀ {β z : ℂ}, β ∈ ball (0 : ℂ) (1 / 3) → z ∈ {z : ℂ | ‖F.eval z‖ ≤ 3} →
       φ_fun β z 0 = z ∧
       (∀ t ∈ Icc (0 : ℝ) 1, ‖φ_fun β z t‖ ≤ max 1 ((n : ℝ) * R + 3 / (1 - 3 * ‖β‖))) ∧
-      (∀ t ∈ Icc (0 : ℝ) 1, (polyOf (α ((t : ℂ) * β))).eval (φ_fun β z t) = F.eval z / (1 - (t : ℂ) * β * F.eval z)) ∧
+      (∀ t ∈ Icc (0 : ℝ) 1, (q0 (α ((t : ℂ) * β))).eval (φ_fun β z t) = F.eval z / (1 - (t : ℂ) * β * F.eval z)) ∧
       (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt (φ_fun β z)
-        (β * (qPoly n (polyOf (α ((t : ℂ) * β)))).eval (φ_fun β z t)) (Icc 0 1) t))
+        (β * (q100 n (q0 (α ((t : ℂ) * β)))).eval (φ_fun β z t)) (Icc 0 1) t))
     {r : ℝ} (hr : r ∈ Set.Icc (-3 : ℝ) 3)
     (hreg : ∀ z : ℂ, F.eval z = (r : ℂ) → F.derivative.eval z ≠ 0)
     {β : ℂ} (hβ : β ∈ Metric.ball (0 : ℂ) (1 / 3)) :
-    let F_ : ℂ → ℂ[X] := fun b => polyOf (α b)
-    let Q' : ℂ × ℂ → ℂ := fun p => (qPoly n (F_ p.1)).derivative.eval p.2
+    let F_ : ℂ → ℂ[X] := fun b => q0 (α b)
+    let Q' : ℂ × ℂ → ℂ := fun p => (q100 n (F_ p.1)).derivative.eval p.2
     let u : ℂ → ℂ → ℂ := fun b z => Complex.exp (1 / 2 * ∫ t in (0 : ℝ)..1, b * Q' ((t : ℂ) * b, φ_fun b z t))
     let M : ℂ → ℂ → ℂ := fun b w => w / (1 - b * w)
     let S : ℂ[X] → ℂ → ℝ := fun P w => ((P - C w).roots.map (fun z => ‖P.derivative.eval z‖⁻¹)).sum
     S (F_ β) (M β (r : ℂ)) / ‖1 - β * (r : ℂ)‖ ^ 2 =
       ((F - C (r : ℂ)).roots.map (fun z => ‖u β z‖ ^ 2 / ‖F.derivative.eval z‖)).sum := by
   intro F_ Q' u M S
-  have hF_mon : ∀ b, (F_ b).Monic := fun b => monic_polyOf hn2 (α b)
-  have hF_deg : ∀ b, (F_ b).natDegree = n := fun b => natDegree_polyOf hn2 (α b)
-  let Q : ℂ × ℂ → ℂ := fun p => (qPoly n (F_ p.1)).eval p.2
+  have hF_mon : ∀ b, (F_ b).Monic := fun b => q4 hn2 (α b)
+  have hF_deg : ∀ b, (F_ b).natDegree = n := fun b => q3 hn2 (α b)
+  let Q : ℂ × ℂ → ℂ := fun p => (q100 n (F_ p.1)).eval p.2
   let Kset : Set ℂ := {z : ℂ | ‖F.eval z‖ ≤ 3}
   let B_φ : ℝ → ℝ := fun r => max 1 ((n : ℝ) * R + 3 / (1 - 3 * r))
   let Φ : ℂ → ℂ → ℂ := fun b z => φ_fun b z 1
@@ -4015,7 +4015,7 @@ private lemma prove_H1_root_sum {n : ℕ} (hn2 : 2 ≤ n) {R : ℝ} {F : ℂ[X]}
     let f₂ : ℝ → ℂ := fun s => φ_fun β z₂ (1 - s)
     let r₁ : ℝ := max ‖β‖ (1 / 4)
     have hr₁_lt2 : r₁ < 1 / 2 := max_lt (by linarith [mem_ball_zero_iff.mp hβ]) (by norm_num)
-    obtain ⟨_, _, L_Q, _, _, _, _, _, hL_Q, _⟩ := lip_bounds_of_contDiffOn_box hQ_cd2 hr₁_lt2 (C := B_φ ‖β‖)
+    obtain ⟨_, _, L_Q, _, _, _, _, _, hL_Q, _⟩ := q107 hQ_cd2 hr₁_lt2 (C := B_φ ‖β‖)
     let K_rev : ℝ≥0 := ⟨‖β‖, norm_nonneg β⟩ * L_Q
     have hlip_rev : ∀ s ∈ Ico (0 : ℝ) 1,
         LipschitzOnWith K_rev (fun w => -(β * Q (((1 - s : ℝ) : ℂ) * β, w))) (closedBall (0 : ℂ) (B_φ ‖β‖)) := by
@@ -4124,7 +4124,7 @@ private lemma prove_H1_root_sum {n : ℕ} (hn2 : 2 ≤ n) {R : ℝ} {F : ℂ[X]}
   refine Multiset.map_congr rfl fun z hz => ?_
   have hz_ev : F.eval z = (r : ℂ) := sub_eq_zero.mp (by simpa [mem_roots hFr_mon.ne_zero, IsRoot] using hz)
   have hsp := hφ_spec hβ (hmem_K z hz_ev)
-  have hpt := derivative_transport_identity hn2 hF0 hα_deriv hr hβ hz_ev hsp.1
+  have hpt := q110 hn2 hF0 hα_deriv hr hβ hz_ev hsp.1
     (fun t ht => by simpa [hz_ev] using hsp.2.2.1 t ht) hsp.2.2.2
   have hnorm := congr_arg (fun c : ℂ => ‖c‖) hpt
   simp only [norm_mul, norm_pow] at hnorm
@@ -4149,7 +4149,7 @@ private lemma prove_H1_root_sum {n : ℕ} (hn2 : 2 ≤ n) {R : ℝ} {F : ℂ[X]}
   linarith
 
 
-theorem prove_H1 :
+theorem q113 :
     ∀ n : ℕ, 28 ≤ n → ∀ (τ : ℝ) (F : ℂ[X]) (P : ℝ → ℂ[X]),
       0 < τ → τ ≤ 1 / (128 * (n : ℝ) ^ 2) →
       F.Monic → F.natDegree = n → F.coeff (n - 1) = 0 →
@@ -4179,27 +4179,27 @@ theorem prove_H1 :
     obtain ⟨him, hre⟩ := hFre x hx
     have heq : F.eval x = ((F.eval x).re : ℂ) := Complex.ext rfl (by simpa using him)
     rw [heq, Complex.norm_real, Real.norm_eq_abs]; exact hre
-  obtain ⟨R, α, hR_nn, hα0, hα_bound, hα_deriv⟩ := exists_complex_mobius_flow hn2 F hFm hFd hFc hFcv
-  let F_ : ℂ → ℂ[X] := fun β => polyOf (α β)
-  have hF0 : F_ 0 = F := by dsimp only [F_]; rw [hα0]; exact polyOf_coeffsOf hn2 hFm hFd hFc
-  have hF_mon : ∀ β, (F_ β).Monic := fun β => monic_polyOf hn2 (α β)
-  have hF_deg : ∀ β, (F_ β).natDegree = n := fun β => natDegree_polyOf hn2 (α β)
+  obtain ⟨R, α, hR_nn, hα0, hα_bound, hα_deriv⟩ := q98 hn2 F hFm hFd hFc hFcv
+  let F_ : ℂ → ℂ[X] := fun β => q0 (α β)
+  have hF0 : F_ 0 = F := by dsimp only [F_]; rw [hα0]; exact q6 hn2 hFm hFd hFc
+  have hF_mon : ∀ β, (F_ β).Monic := fun β => q4 hn2 (α β)
+  have hF_deg : ∀ β, (F_ β).natDegree = n := fun β => q3 hn2 (α β)
   have hτ_lt : τ < 1 / 2 := by
     have hn_pos : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 1 ≤ n)
     have : 1 / (128 * (n : ℝ) ^ 2) ≤ 1 / 128 := by gcongr; nlinarith
     linarith
   have hF_P1 : F_ (Complex.I * (τ : ℂ)) = P 1 :=
-    complex_flow_eq_P1 hn2 hτ hτ_lt hFm hFd hFc hP0 hflow hα0 hα_deriv
-  let Q : ℂ × ℂ → ℂ := fun p => (qPoly n (F_ p.1)).eval p.2
-  let Q' : ℂ × ℂ → ℂ := fun p => (qPoly n (F_ p.1)).derivative.eval p.2
-  have hQ_cd2 : ContDiffOn ℂ 2 Q (ball (0 : ℂ) (1 / 2) ×ˢ univ) := (contDiffOn_qPoly_eval hn2 hα_deriv).1
-  have hQ'_cd2 : ContDiffOn ℂ 2 Q' (ball (0 : ℂ) (1 / 2) ×ˢ univ) := (contDiffOn_qPoly_eval hn2 hα_deriv).2
+    q99 hn2 hτ hτ_lt hFm hFd hFc hP0 hflow hα0 hα_deriv
+  let Q : ℂ × ℂ → ℂ := fun p => (q100 n (F_ p.1)).eval p.2
+  let Q' : ℂ × ℂ → ℂ := fun p => (q100 n (F_ p.1)).derivative.eval p.2
+  have hQ_cd2 : ContDiffOn ℂ 2 Q (ball (0 : ℂ) (1 / 2) ×ˢ univ) := (q106 hn2 hα_deriv).1
+  have hQ'_cd2 : ContDiffOn ℂ 2 Q' (ball (0 : ℂ) (1 / 2) ×ˢ univ) := (q106 hn2 hα_deriv).2
   let Kset : Set ℂ := {z : ℂ | ‖F.eval z‖ ≤ 3}
   let B_φ : ℝ → ℝ := fun r => max 1 ((n : ℝ) * R + 3 / (1 - 3 * r))
   have hB_φ_nn : ∀ r, 0 ≤ B_φ r := fun r => le_trans zero_le_one (le_max_left _ _)
   let φ_fun : ℂ → ℂ → ℝ → ℂ := fun β z =>
     if h : β ∈ ball (0 : ℂ) (1 / 3) ∧ z ∈ Kset then
-      Classical.choose (exists_source_flow_single hn2 hFm hFd hR_nn hF0 hα_bound hα_deriv h.1 h.2)
+      Classical.choose (q109 hn2 hFm hFd hR_nn hF0 hα_bound hα_deriv h.1 h.2)
     else fun _ => z
   have hφ_spec : ∀ {β z}, β ∈ ball (0 : ℂ) (1 / 3) → z ∈ Kset →
       φ_fun β z 0 = z ∧
@@ -4208,7 +4208,7 @@ theorem prove_H1 :
       (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt (φ_fun β z) (β * Q ((t : ℂ) * β, φ_fun β z t)) (Icc 0 1) t) := by
     intro β z hβ hz
     simp only [φ_fun, dif_pos (And.intro hβ hz)]
-    exact Classical.choose_spec (exists_source_flow_single hn2 hFm hFd hR_nn hF0 hα_bound hα_deriv hβ hz)
+    exact Classical.choose_spec (q109 hn2 hFm hFd hR_nn hF0 hα_bound hα_deriv hβ hz)
   let Φ : ℂ → ℂ → ℂ := fun β z => φ_fun β z 1
   -- Scaling invariance
   have hφ_scale : ∀ {β z}, β ∈ ball (0 : ℂ) (1 / 3) → z ∈ Kset → ∀ t ∈ Icc (0 : ℝ) 1,
@@ -4225,7 +4225,7 @@ theorem prove_H1 :
     let r₁ : ℝ := max ‖β‖ (1 / 4)
     have hr₁_lt : r₁ < 1 / 2 := max_lt (by linarith [mem_ball_zero_iff.mp hβ]) (by norm_num)
     let C₀ : ℝ := max (B_φ ‖β‖) (B_φ ‖(t : ℂ) * β‖)
-    obtain ⟨_, _, L_Q, _, _, _, _, _, hL_Q, _⟩ := lip_bounds_of_contDiffOn_box hQ_cd2 hr₁_lt (C := C₀)
+    obtain ⟨_, _, L_Q, _, _, _, _, _, hL_Q, _⟩ := q107 hQ_cd2 hr₁_lt (C := C₀)
     let K_u : ℝ≥0 := ⟨‖(t : ℂ) * β‖, norm_nonneg _⟩ * L_Q
     have hlip_u : ∀ s ∈ Ico (0 : ℝ) 1,
         LipschitzOnWith K_u (fun w => ((t : ℂ) * β) * Q ((s : ℂ) * ((t : ℂ) * β), w)) (closedBall (0 : ℂ) C₀) := by
@@ -4289,7 +4289,7 @@ theorem prove_H1 :
     have hr₁_lt3 : r₁ < 1 / 3 := by dsimp only [r₁]; linarith [mem_ball_zero_iff.mp hβ₀]
     have hr₁_lt2 : r₁ < 1 / 2 := by linarith
     obtain ⟨M_Q, M_D, L_Q, L_D, hM_Q_nn, hM_D_nn, hM_Q, hM_D, hL_Q, hL_D⟩ :=
-      lip_bounds_of_contDiffOn_box hQ_cd2 hr₁_lt2 (C := B_φ r₁)
+      q107 hQ_cd2 hr₁_lt2 (C := B_φ r₁)
     have hB_mono : ∀ β ∈ closedBall (0 : ℂ) r₁, B_φ ‖β‖ ≤ B_φ r₁ := by
       intro β hβ
       rw [mem_closedBall_zero_iff] at hβ
@@ -4298,7 +4298,7 @@ theorem prove_H1 :
         div_le_div_of_nonneg_left (by norm_num) (by linarith) (by linarith)
       linarith
     have hopen : IsOpen (ball (0 : ℂ) (1 / 2) ×ˢ (univ : Set ℂ)) := isOpen_ball.prod isOpen_univ
-    have hderiv := hasDerivAt_radial_ode_solution (G := Q) (r₁ := r₁) (C := B_φ r₁)
+    have hderiv := q87 (G := Q) (r₁ := r₁) (C := B_φ r₁)
       hr₁_pos (hB_φ_nn r₁) hM_Q_nn hM_D_nn
       (fun p hp => (hQ_cd2.differentiableOn (by norm_num) p
         ⟨closedBall_subset_ball hr₁_lt2 hp.1, mem_univ _⟩).differentiableAt
@@ -4331,16 +4331,16 @@ theorem prove_H1 :
       rw [Set.uIcc_of_le zero_le_one] at ht
       simp only [f, hφ_scale hβ hz t ht]
     intro β hβ
-    have hJ_at := hasDerivAt_radial_integral hf_diff hβ
+    have hJ_at := q88 hf_diff hβ
     have hJ_diff : DifferentiableWithinAt ℂ (fun b => J b z) (ball (0 : ℂ) (1 / 3)) β :=
       hJ_at.differentiableAt.differentiableWithinAt.congr hJ_eq (hJ_eq β hβ)
     exact (hJ_diff.const_mul (1 / 2 : ℂ)).cexp
   have hu_cont : ContinuousOn (Function.uncurry u) (ball (0 : ℂ) (1 / 3) ×ˢ Kset) :=
-    prove_H1_u_cont hQ_cd2 hQ'_cd2 hφ_spec
+    q111 hQ_cd2 hQ'_cd2 hφ_spec
   refine ⟨F_, u, fun β _ => ⟨hF_mon β, hF_deg β⟩, hF_P1, hu_cont,
     fun z hz => ⟨hu_diff z hz, hu0 z⟩, ?_⟩
   intro r hr hreg β hβ
-  exact prove_H1_root_sum hn2 hFm hFd hF0 hα_deriv hQ_cd2 hφ_spec hr hreg hβ
+  exact q112 hn2 hFm hFd hF0 hα_deriv hQ_cd2 hφ_spec hr hreg hβ
 
 end SourceFlowAndU
 
@@ -4348,4 +4348,4 @@ end Erdos114ComplexMobiusH1
 
 theorem OMA.solution :
     OMA.R_Erdos114_erdos_114_R1_H2_R1_H1_R2_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1.H1 :=
-  Erdos114ComplexMobiusH1.prove_H1
+  Erdos114ComplexMobiusH1.q113

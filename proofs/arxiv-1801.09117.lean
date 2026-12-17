@@ -5,37 +5,37 @@ namespace OMA.P_arxiv_1801_09117
 open Matrix Matrix.SpecialLinearGroup
 open scoped MatrixGroups LinearAlgebra.Projectivization commutatorElement
 
-private abbrev SL3 := Matrix.SpecialLinearGroup (Fin 3) (ZMod 2)
-private abbrev PSL3 := Matrix.ProjectiveSpecialLinearGroup (Fin 3) (ZMod 2)
+private abbrev q0 := Matrix.SpecialLinearGroup (Fin 3) (ZMod 2)
+private abbrev q1 := Matrix.ProjectiveSpecialLinearGroup (Fin 3) (ZMod 2)
 
-private lemma zmod2_add_self (a : ZMod 2) : a + a = 0 := by
+private lemma q2 (a : ZMod 2) : a + a = 0 := by
   fin_cases a <;> decide
 
-private lemma zmod2_eq_one_of_ne_zero {a : ZMod 2} (ha : a ≠ 0) : a = 1 := by
+private lemma q3 {a : ZMod 2} (ha : a ≠ 0) : a = 1 := by
   fin_cases a
   · exact (ha rfl).elim
   · rfl
 
-private lemma zmod2_eq_of_add_eq_zero {a b : ZMod 2} (h : a + b = 0) : a = b := by
+private lemma q4 {a b : ZMod 2} (h : a + b = 0) : a = b := by
   have h1 := congr_arg (a + ·) h
-  simpa [← add_assoc, zmod2_add_self] using h1.symm
+  simpa [← add_assoc, q2] using h1.symm
 
-private lemma vec_add_self (x : Fin 3 → ZMod 2) : x + x = 0 := by
+private lemma q5 (x : Fin 3 → ZMod 2) : x + x = 0 := by
   funext i
-  exact zmod2_add_self (x i)
+  exact q2 (x i)
 
-private lemma vec_eq_of_add_eq_zero {x y : Fin 3 → ZMod 2} (h : x + y = 0) : x = y := by
+private lemma q6 {x y : Fin 3 → ZMod 2} (h : x + y = 0) : x = y := by
   funext i
-  exact zmod2_eq_of_add_eq_zero (congr_fun h i)
+  exact q4 (congr_fun h i)
 
 /-! ### Part 1: Transvection generation, perfection, center, and simplicity of `PSL(3, ZMod 2)` -/
 
-private lemma sl3_transvection_induction (P : SL3 → Prop)
+private lemma q7 (P : q0 → Prop)
     (htransvec : ∀ (i j : Fin 3) (hij : i ≠ j) (a : ZMod 2), P (SpecialLinearGroup.transvection hij a))
-    (hmul : ∀ A B, P A → P B → P (A * B)) (A : SL3) : P A := by
+    (hmul : ∀ A B, P A → P B → P (A * B)) (A : q0) : P A := by
   refine SpecialLinearGroup.diagonal_transvection_induction' P A
     (fun i j hij c hc => ?_) htransvec hmul
-  have hc1 : c = 1 := zmod2_eq_one_of_ne_zero hc
+  have hc1 : c = 1 := q3 hc
   have hdiag1 : diag2n hij c hc = SpecialLinearGroup.transvection hij 0 := by
     subst hc1
     ext r s
@@ -43,13 +43,13 @@ private lemma sl3_transvection_induction (P : SL3 → Prop)
   rw [hdiag1]
   exact htransvec i j hij 0
 
-private lemma transvection_mem_commutator (i j : Fin 3) (hij : i ≠ j) (a : ZMod 2) :
-    SpecialLinearGroup.transvection hij a ∈ commutator SL3 := by
+private lemma q8 (i j : Fin 3) (hij : i ≠ j) (a : ZMod 2) :
+    SpecialLinearGroup.transvection hij a ∈ commutator q0 := by
   by_cases ha : a = 0
   · subst ha
     rw [SpecialLinearGroup.transvection_coeff_zero]
     exact one_mem _
-  · have ha1 : a = 1 := zmod2_eq_one_of_ne_zero ha
+  · have ha1 : a = 1 := q3 ha
     subst ha1
     have hstep : ∀ {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hkj : k ≠ j),
         (SpecialLinearGroup.transvection hik (1 : ZMod 2) : Matrix (Fin 3) (Fin 3) (ZMod 2)) *
@@ -57,7 +57,7 @@ private lemma transvection_mem_commutator (i j : Fin 3) (hij : i ≠ j) (a : ZMo
           SpecialLinearGroup.transvection hik (-1 : ZMod 2) *
           SpecialLinearGroup.transvection hkj (-1 : ZMod 2) =
           SpecialLinearGroup.transvection hij (1 : ZMod 2) →
-        SpecialLinearGroup.transvection hij (1 : ZMod 2) ∈ commutator SL3 := by
+        SpecialLinearGroup.transvection hij (1 : ZMod 2) ∈ commutator q0 := by
       intro i j k hij hik hkj heq
       have hcomm : ⁅SpecialLinearGroup.transvection hik (1 : ZMod 2),
           SpecialLinearGroup.transvection hkj (1 : ZMod 2)⁆ =
@@ -88,20 +88,20 @@ private lemma transvection_mem_commutator (i j : Fin 3) (hij : i ≠ j) (a : ZMo
         (Matrix.ext fun r s => by fin_cases r <;> fin_cases s <;> decide)
     | 0, 0, h | 1, 1, h | 2, 2, h => exact (h rfl).elim
 
-private lemma sl3_commutator_eq_top : commutator SL3 = ⊤ :=
+private lemma q9 : commutator q0 = ⊤ :=
   le_antisymm le_top fun A _ =>
-    sl3_transvection_induction (fun X => X ∈ commutator SL3)
-      transvection_mem_commutator (fun _ _ => mul_mem) A
+    q7 (fun X => X ∈ commutator q0)
+      q8 (fun _ _ => mul_mem) A
 
-private lemma psl3_commutator_eq_top : commutator PSL3 = ⊤ := by
-  have : Group.IsPerfect SL3 := ⟨sl3_commutator_eq_top⟩
-  have : Group.IsPerfect PSL3 := inferInstance
+private lemma q10 : commutator q1 = ⊤ := by
+  have : Group.IsPerfect q0 := ⟨q9⟩
+  have : Group.IsPerfect q1 := inferInstance
   exact Group.IsPerfect.commutator_eq_top
 
-private lemma sl3_iSup_lineStab_eq_top :
-    (⨆ p : ℙ (ZMod 2) (Fin 3 → ZMod 2), lineStab p.submodule) = (⊤ : Subgroup SL3) := by
+private lemma q11 :
+    (⨆ p : ℙ (ZMod 2) (Fin 3 → ZMod 2), lineStab p.submodule) = (⊤ : Subgroup q0) := by
   refine le_antisymm le_top fun M _ =>
-    sl3_transvection_induction
+    q7
       (fun X => X ∈ ⨆ p : ℙ (ZMod 2) (Fin 3 → ZMod 2), lineStab p.submodule)
       (fun i j hij a => ?_) (fun _ _ => mul_mem) M
   have hmem : SpecialLinearGroup.transvection hij a ∈
@@ -114,17 +114,17 @@ private lemma sl3_iSup_lineStab_eq_top :
   rw [← hp] at hmem
   exact Subgroup.mem_iSup_of_mem p hmem
 
-private lemma psl3_iSup_iwasawaT_eq_top :
+private lemma q12 :
     iSup (PSL.iwasawaT (F := ZMod 2) (ι := Fin 3)) = ⊤ := by
   have step1 : iSup (PSL.iwasawaT (F := ZMod 2) (ι := Fin 3)) =
-      Subgroup.map (QuotientGroup.mk' (Subgroup.center SL3))
+      Subgroup.map (QuotientGroup.mk' (Subgroup.center q0))
         (⨆ p : ℙ (ZMod 2) (Fin 3 → ZMod 2), lineStab p.submodule) := by
     rw [Subgroup.map_iSup]
-  rw [step1, sl3_iSup_lineStab_eq_top]
+  rw [step1, q11]
   exact Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective _)
 
-private noncomputable def psl3_iwasawa :
-    MulAction.IwasawaStructure PSL3 (ℙ (ZMod 2) (Fin 3 → ZMod 2)) where
+private noncomputable def q13 :
+    MulAction.IwasawaStructure q1 (ℙ (ZMod 2) (Fin 3 → ZMod 2)) where
   T := PSL.iwasawaT
   is_comm p := by
     have hSL : IsMulCommutative (lineStab (F := ZMod 2) (ι := Fin 3) p.submodule) := by
@@ -137,12 +137,12 @@ private noncomputable def psl3_iwasawa :
     change Subgroup.map _ _ = _
     rw [PSL.smul_submodule, Matrix.SpecialLinearGroup.lineStab_smul,
       PSL.iwasawaT_map_conj]
-  is_generator := psl3_iSup_iwasawaT_eq_top
+  is_generator := q12
 
-private lemma psl3_isSimple : IsSimpleGroup PSL3 :=
-  MulAction.IwasawaStructure.isSimpleGroup psl3_commutator_eq_top psl3_iwasawa inferInstance
+private lemma q14 : IsSimpleGroup q1 :=
+  MulAction.IwasawaStructure.isSimpleGroup q10 q13 inferInstance
 
-private lemma sl3_center_eq_bot : Subgroup.center SL3 = ⊥ := by
+private lemma q15 : Subgroup.center q0 = ⊥ := by
   ext A
   simp only [Subgroup.mem_bot]
   constructor
@@ -159,52 +159,52 @@ private lemma sl3_center_eq_bot : Subgroup.center SL3 = ⊥ := by
   · rintro rfl
     exact one_mem _
 
-private noncomputable def sl3EquivPsl3 : SL3 ≃* PSL3 :=
-  MulEquiv.ofBijective (QuotientGroup.mk' (Subgroup.center SL3))
-    ⟨(MonoidHom.ker_eq_bot_iff _).mp (by rw [QuotientGroup.ker_mk', sl3_center_eq_bot]),
+private noncomputable def q16 : q0 ≃* q1 :=
+  MulEquiv.ofBijective (QuotientGroup.mk' (Subgroup.center q0))
+    ⟨(MonoidHom.ker_eq_bot_iff _).mp (by rw [QuotientGroup.ker_mk', q15]),
       QuotientGroup.mk'_surjective _⟩
 
-private lemma sl3_isSimple : IsSimpleGroup SL3 := by
-  have : IsSimpleGroup PSL3 := psl3_isSimple
-  exact sl3EquivPsl3.isSimpleGroup
+private lemma q17 : IsSimpleGroup q0 := by
+  have : IsSimpleGroup q1 := q14
+  exact q16.isSimpleGroup
 
-private lemma sl3_not_isSolvable : ¬ Group.IsSolvable SL3 := by
-  have : IsSimpleGroup SL3 := sl3_isSimple
-  have : Group.IsPerfect SL3 := ⟨sl3_commutator_eq_top⟩
-  exact Group.IsPerfect.not_isSolvable SL3
+private lemma q18 : ¬ Group.IsSolvable q0 := by
+  have : IsSimpleGroup q0 := q17
+  have : Group.IsPerfect q0 := ⟨q9⟩
+  exact Group.IsPerfect.not_isSolvable q0
 
 /-! ### Part 2: Involution centralizers in `SL(3, ZMod 2)` have order 8 -/
 
-private def x0 : SL3 :=
+private def q19 : q0 :=
   SpecialLinearGroup.transvection (show (0 : Fin 3) ≠ 2 by decide) (1 : ZMod 2)
 
-private lemma x0_sq : x0 ^ 2 = 1 := by
+private lemma q20 : q19 ^ 2 = 1 := by
   rw [pow_two]
   refine Subtype.ext (Matrix.ext fun i j => ?_)
   fin_cases i <;> fin_cases j <;> decide
 
-private lemma x0_ne_one : x0 ≠ 1 := by
+private lemma q21 : q19 ≠ 1 := by
   intro h
-  have h02 : (x0 : Matrix (Fin 3) (Fin 3) (ZMod 2)) 0 2 =
-      ((1 : SL3) : Matrix (Fin 3) (Fin 3) (ZMod 2)) 0 2 :=
+  have h02 : (q19 : Matrix (Fin 3) (Fin 3) (ZMod 2)) 0 2 =
+      ((1 : q0) : Matrix (Fin 3) (Fin 3) (ZMod 2)) 0 2 :=
     congr_fun (congr_fun (congr_arg Subtype.val h) 0) 2
   revert h02
   decide
 
-private lemma x0_orderOf : orderOf x0 = 2 :=
-  orderOf_eq_prime x0_sq x0_ne_one
+private lemma q22 : orderOf q19 = 2 :=
+  orderOf_eq_prime q20 q21
 
-private def upperMat (a b c : ZMod 2) : Matrix (Fin 3) (Fin 3) (ZMod 2) :=
+private def q23 (a b c : ZMod 2) : Matrix (Fin 3) (Fin 3) (ZMod 2) :=
   !![1, a, b; 0, 1, c; 0, 0, 1]
 
-private lemma upperMat_det (a b c : ZMod 2) : (upperMat a b c).det = 1 := by
-  simp [upperMat, Matrix.det_fin_three]
+private lemma q24 (a b c : ZMod 2) : (q23 a b c).det = 1 := by
+  simp [q23, Matrix.det_fin_three]
 
-private def upperSL (a b c : ZMod 2) : SL3 :=
-  ⟨upperMat a b c, upperMat_det a b c⟩
+private def q25 (a b c : ZMod 2) : q0 :=
+  ⟨q23 a b c, q24 a b c⟩
 
-private lemma upperSL_mem_centralizer (a b c : ZMod 2) :
-    upperSL a b c ∈ OMA.S_arxiv_1801_09117.involutionCentralizer x0 := by
+private lemma q26 (a b c : ZMod 2) :
+    q25 a b c ∈ OMA.S_arxiv_1801_09117.involutionCentralizer q19 := by
   rw [OMA.S_arxiv_1801_09117.involutionCentralizer, Subgroup.mem_centralizer_iff]
   intro z hz
   rw [Set.mem_singleton_iff] at hz
@@ -212,43 +212,43 @@ private lemma upperSL_mem_centralizer (a b c : ZMod 2) :
   refine Subtype.ext (Matrix.ext fun i j => ?_)
   fin_cases i <;> fin_cases j <;> fin_cases a <;> fin_cases b <;> fin_cases c <;> decide
 
-private lemma eq_upperSL_of_mem_centralizer {A : SL3}
-    (hA : A ∈ OMA.S_arxiv_1801_09117.involutionCentralizer x0) :
-    A = upperSL (A.1 0 1) (A.1 0 2) (A.1 1 2) := by
+private lemma q27 {A : q0}
+    (hA : A ∈ OMA.S_arxiv_1801_09117.involutionCentralizer q19) :
+    A = q25 (A.1 0 1) (A.1 0 2) (A.1 1 2) := by
   rw [OMA.S_arxiv_1801_09117.involutionCentralizer, Subgroup.mem_centralizer_iff] at hA
-  have hcomm : x0 * A = A * x0 := hA x0 (Set.mem_singleton x0)
-  have hmat : (x0.1 * A.1) = (A.1 * x0.1) := congr_arg Subtype.val hcomm
+  have hcomm : q19 * A = A * q19 := hA q19 (Set.mem_singleton q19)
+  have hmat : (q19.1 * A.1) = (A.1 * q19.1) := congr_arg Subtype.val hcomm
   have h00 : A.1 0 0 + A.1 2 0 = A.1 0 0 := by
     have := congr_fun (congr_fun hmat 0) 0
-    simpa [x0, SpecialLinearGroup.transvection_coe, Matrix.transvection, Matrix.mul_apply,
+    simpa [q19, SpecialLinearGroup.transvection_coe, Matrix.transvection, Matrix.mul_apply,
       Fin.sum_univ_three] using this
   have h20 : A.1 2 0 = 0 := by
     have := congr_arg (A.1 0 0 + ·) h00
-    simpa [← add_assoc, zmod2_add_self] using this
+    simpa [← add_assoc, q2] using this
   have h01 : A.1 0 1 + A.1 2 1 = A.1 0 1 := by
     have := congr_fun (congr_fun hmat 0) 1
-    simpa [x0, SpecialLinearGroup.transvection_coe, Matrix.transvection, Matrix.mul_apply,
+    simpa [q19, SpecialLinearGroup.transvection_coe, Matrix.transvection, Matrix.mul_apply,
       Fin.sum_univ_three] using this
   have h21 : A.1 2 1 = 0 := by
     have := congr_arg (A.1 0 1 + ·) h01
-    simpa [← add_assoc, zmod2_add_self] using this
+    simpa [← add_assoc, q2] using this
   have h12 : A.1 1 2 = A.1 1 0 + A.1 1 2 := by
     have := congr_fun (congr_fun hmat 1) 2
-    simpa [x0, SpecialLinearGroup.transvection_coe, Matrix.transvection, Matrix.mul_apply,
+    simpa [q19, SpecialLinearGroup.transvection_coe, Matrix.transvection, Matrix.mul_apply,
       Fin.sum_univ_three] using this
   have h10 : A.1 1 0 = 0 := by
     have := congr_arg (· + A.1 1 2) h12.symm
-    simpa [add_assoc, zmod2_add_self] using this
+    simpa [add_assoc, q2] using this
   have hdet := A.2
   rw [Matrix.det_fin_three, h20, h21, h10] at hdet
   simp only [mul_zero, zero_mul, sub_zero, add_zero] at hdet
   have ha00 : A.1 0 0 = 1 := by
-    apply zmod2_eq_one_of_ne_zero
+    apply q3
     intro h0
     rw [h0, zero_mul, zero_mul] at hdet
     exact zero_ne_one hdet
   have ha11 : A.1 1 1 = 1 := by
-    apply zmod2_eq_one_of_ne_zero
+    apply q3
     intro h0
     rw [h0, mul_zero, zero_mul] at hdet
     exact zero_ne_one hdet
@@ -256,26 +256,26 @@ private lemma eq_upperSL_of_mem_centralizer {A : SL3}
     rw [ha00, ha11, one_mul, one_mul] at hdet
     exact hdet
   refine Subtype.ext (Matrix.ext fun i j => ?_)
-  fin_cases i <;> fin_cases j <;> simp [upperSL, upperMat, ha00, ha11, ha22, h10, h20, h21]
+  fin_cases i <;> fin_cases j <;> simp [q25, q23, ha00, ha11, ha22, h10, h20, h21]
 
-private def centralizerX0Equiv :
-    (ZMod 2 × ZMod 2 × ZMod 2) ≃ OMA.S_arxiv_1801_09117.involutionCentralizer x0 where
-  toFun p := ⟨upperSL p.1 p.2.1 p.2.2, upperSL_mem_centralizer p.1 p.2.1 p.2.2⟩
+private def q28 :
+    (ZMod 2 × ZMod 2 × ZMod 2) ≃ OMA.S_arxiv_1801_09117.involutionCentralizer q19 where
+  toFun p := ⟨q25 p.1 p.2.1 p.2.2, q26 p.1 p.2.1 p.2.2⟩
   invFun A := (A.1.1 0 1, A.1.1 0 2, A.1.1 1 2)
   left_inv p := by
     rcases p with ⟨a, b, c⟩
     rfl
   right_inv A := by
     ext1
-    exact (eq_upperSL_of_mem_centralizer A.2).symm
+    exact (q27 A.2).symm
 
-private lemma centralizer_x0_card :
-    Nat.card (OMA.S_arxiv_1801_09117.involutionCentralizer x0) = 8 := by
-  rw [← Nat.card_congr centralizerX0Equiv]
+private lemma q29 :
+    Nat.card (OMA.S_arxiv_1801_09117.involutionCentralizer q19) = 8 := by
+  rw [← Nat.card_congr q28]
   simp
 
-private lemma involution_conj_x0 (y : SL3) (hy : orderOf y = 2) :
-    ∃ P : SL3, y * P = P * x0 := by
+private lemma q30 (y : q0) (hy : orderOf y = 2) :
+    ∃ P : q0, y * P = P * q19 := by
   have hy2 : y * y = 1 := by
     have h := pow_orderOf_eq_one y
     rwa [hy, pow_two] at h
@@ -302,13 +302,13 @@ private lemma involution_conj_x0 (y : SL3) (hy : orderOf y = 2) :
     simp only [d, Matrix.mulVec_add, hYmulVec2, add_comm]
   have hdd : ∀ z, d (d z) = 0 := by
     intro z
-    simp only [d, hYd, vec_add_self]
+    simp only [d, hYd, q5]
   have hex_i : ∃ i : Fin 3, d (Pi.single i (1 : ZMod 2)) ≠ 0 := by
     by_contra hall
     push Not at hall
     apply hY1
     ext r c
-    have hc := congr_fun (vec_eq_of_add_eq_zero (hall c)) r
+    have hc := congr_fun (q6 (hall c)) r
     simpa [Matrix.mulVec_single, Matrix.one_apply, Pi.single_apply, eq_comm] using hc
   obtain ⟨i, hi⟩ := hex_i
   set v : Fin 3 → ZMod 2 := Pi.single i (1 : ZMod 2)
@@ -319,9 +319,9 @@ private lemma involution_conj_x0 (y : SL3) (hy : orderOf y = 2) :
     have : Y.mulVec v + (v + u) = 0 := by
       calc Y.mulVec v + (v + (Y.mulVec v + v))
           = (Y.mulVec v + Y.mulVec v) + (v + v) := by abel
-        _ = 0 + 0 := by rw [vec_add_self, vec_add_self]
+        _ = 0 + 0 := by rw [q5, q5]
         _ = 0 := add_zero 0
-    exact vec_eq_of_add_eq_zero this
+    exact q6 this
   -- Pick a vector `w` fixed by `Y` with `w ≠ 0` and `w ≠ u`.
   have hex_w : ∃ w : Fin 3 → ZMod 2, Y.mulVec w = w ∧ w ≠ 0 ∧ w ≠ u := by
     let j1 : Fin 3 := i + 1
@@ -347,19 +347,19 @@ private lemma involution_conj_x0 (y : SL3) (hy : orderOf y = 2) :
             Y.mulVec (if d e = 0 then e else e + v) = (if d e = 0 then e else e + v) := by
           intro e he
           split_ifs with h0
-          · exact vec_eq_of_add_eq_zero h0
+          · exact q6 h0
           · have heu : d e = u := he.resolve_left h0
             have hYe : Y.mulVec e = e + u := by
               have : Y.mulVec e + (e + u) = 0 := by
                 rw [← heu]
                 calc Y.mulVec e + (e + (Y.mulVec e + e))
                     = (Y.mulVec e + Y.mulVec e) + (e + e) := by abel
-                  _ = 0 + 0 := by rw [vec_add_self, vec_add_self]
+                  _ = 0 + 0 := by rw [q5, q5]
                   _ = 0 := add_zero 0
-              exact vec_eq_of_add_eq_zero this
+              exact q6 this
             rw [Matrix.mulVec_add, hYe, hYv]
             calc (e + u) + (v + u) = (e + v) + (u + u) := by abel
-              _ = (e + v) + 0 := by rw [vec_add_self]
+              _ = (e + v) + 0 := by rw [q5]
               _ = e + v := add_zero _
         have hf1_j1 : f1 j1 = 1 := by
           dsimp only [f1]
@@ -400,7 +400,7 @@ private lemma involution_conj_x0 (y : SL3) (hy : orderOf y = 2) :
     intro c hc
     rw [hM_mulVec] at hc
     have hdu : d u = 0 := hdd v
-    have hdw : d w = 0 := by simp [d, hYw, vec_add_self]
+    have hdw : d w = 0 := by simp [d, hYw, q5]
     have hdc : d (c 0 • u + c 1 • w + c 2 • v) = 0 := by
       rw [hc]
       simp [d]
@@ -408,7 +408,7 @@ private lemma involution_conj_x0 (y : SL3) (hy : orderOf y = 2) :
       zero_add, zero_add] at hdc
     have hc2 : c 2 = 0 := by
       by_contra h
-      have h1 := zmod2_eq_one_of_ne_zero h
+      have h1 := q3 h
       rw [h1, one_smul] at hdc
       exact hu_ne hdc
     rw [hc2, zero_smul, add_zero] at hc
@@ -416,16 +416,16 @@ private lemma involution_conj_x0 (y : SL3) (hy : orderOf y = 2) :
       by_cases h0 : c 0 = 0
       · by_cases h1 : c 1 = 0
         · exact ⟨h0, h1⟩
-        · have h1' := zmod2_eq_one_of_ne_zero h1
+        · have h1' := q3 h1
           rw [h0, h1', zero_smul, one_smul, zero_add] at hc
           exact (hw_ne hc).elim
-      · have h0' := zmod2_eq_one_of_ne_zero h0
+      · have h0' := q3 h0
         by_cases h1 : c 1 = 0
         · rw [h0', h1, one_smul, zero_smul, add_zero] at hc
           exact (hu_ne hc).elim
-        · have h1' := zmod2_eq_one_of_ne_zero h1
+        · have h1' := q3 h1
           rw [h0', h1', one_smul, one_smul] at hc
-          exact (hwu (vec_eq_of_add_eq_zero hc).symm).elim
+          exact (hwu (q6 hc).symm).elim
     funext k
     fin_cases k
     · exact hc01.1
@@ -435,37 +435,37 @@ private lemma involution_conj_x0 (y : SL3) (hy : orderOf y = 2) :
     intro hdet0
     obtain ⟨c, hc_ne, hc_eq⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet0
     exact hc_ne (hM_ker c hc_eq)
-  have hM_det : M.det = 1 := zmod2_eq_one_of_ne_zero hM_det_ne
-  let P : SL3 := ⟨M, hM_det⟩
+  have hM_det : M.det = 1 := q3 hM_det_ne
+  let P : q0 := ⟨M, hM_det⟩
   refine ⟨P, Subtype.ext (Matrix.ext fun r c => ?_)⟩
   have hYM_col : ∀ k : Fin 3, (Y * M) r k = (Y.mulVec (fun j => M j k)) r := by
     intro k
     simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
-  change (Y * M) r c = (M * x0.1) r c
+  change (Y * M) r c = (M * q19.1) r c
   match c with
   | 0 =>
     rw [hYM_col 0]
     have : (fun j => M j 0) = u := rfl
     rw [this, hYu]
-    simp [M, x0, SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_three]
+    simp [M, q19, SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_three]
   | 1 =>
     rw [hYM_col 1]
     have : (fun j => M j 1) = w := rfl
     rw [this, hYw]
-    simp [M, x0, SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_three]
+    simp [M, q19, SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_three]
   | 2 =>
     rw [hYM_col 2]
     have : (fun j => M j 2) = v := rfl
     rw [this, hYv]
-    simp [M, x0, SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_three,
+    simp [M, q19, SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_three,
       add_comm]
 
-private lemma centralizer_card_eq_eight (y : SL3) (hy : orderOf y = 2) :
+private lemma q31 (y : q0) (hy : orderOf y = 2) :
     Nat.card (OMA.S_arxiv_1801_09117.involutionCentralizer y) = 8 := by
-  obtain ⟨P, hP⟩ := involution_conj_x0 y hy
-  have hyP : P * x0 * P⁻¹ = y := by
+  obtain ⟨P, hP⟩ := q30 y hy
+  have hyP : P * q19 * P⁻¹ = y := by
     rw [← hP, mul_inv_cancel_right]
-  have hmap : (OMA.S_arxiv_1801_09117.involutionCentralizer x0).map (MulAut.conj P).toMonoidHom =
+  have hmap : (OMA.S_arxiv_1801_09117.involutionCentralizer q19).map (MulAut.conj P).toMonoidHom =
       OMA.S_arxiv_1801_09117.involutionCentralizer y := by
     ext g
     simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
@@ -474,27 +474,27 @@ private lemma centralizer_card_eq_eight (y : SL3) (hy : orderOf y = 2) :
     constructor
     · rintro ⟨a, ha, rfl⟩
       rw [← hyP]
-      calc P * x0 * P⁻¹ * (P * a * P⁻¹) = P * (x0 * a) * P⁻¹ := by group
-        _ = P * (a * x0) * P⁻¹ := by rw [ha]
-        _ = P * a * P⁻¹ * (P * x0 * P⁻¹) := by group
+      calc P * q19 * P⁻¹ * (P * a * P⁻¹) = P * (q19 * a) * P⁻¹ := by group
+        _ = P * (a * q19) * P⁻¹ := by rw [ha]
+        _ = P * a * P⁻¹ * (P * q19 * P⁻¹) := by group
     · intro hg
       refine ⟨P⁻¹ * g * P, ?_, by group⟩
-      calc x0 * (P⁻¹ * g * P) = P⁻¹ * (P * x0 * P⁻¹ * g) * P := by group
+      calc q19 * (P⁻¹ * g * P) = P⁻¹ * (P * q19 * P⁻¹ * g) * P := by group
         _ = P⁻¹ * (y * g) * P := by rw [hyP]
         _ = P⁻¹ * (g * y) * P := by rw [hg]
-        _ = P⁻¹ * (g * (P * x0 * P⁻¹)) * P := by rw [hyP]
-        _ = P⁻¹ * g * P * x0 := by group
-  have heq : OMA.S_arxiv_1801_09117.involutionCentralizer x0 ≃*
+        _ = P⁻¹ * (g * (P * q19 * P⁻¹)) * P := by rw [hyP]
+        _ = P⁻¹ * g * P * q19 := by group
+  have heq : OMA.S_arxiv_1801_09117.involutionCentralizer q19 ≃*
       OMA.S_arxiv_1801_09117.involutionCentralizer y :=
-    ((MulAut.conj P).subgroupMap (OMA.S_arxiv_1801_09117.involutionCentralizer x0)).trans
+    ((MulAut.conj P).subgroupMap (OMA.S_arxiv_1801_09117.involutionCentralizer q19)).trans
       (MulEquiv.subgroupCongr hmap)
-  rw [← Nat.card_congr heq.toEquiv, centralizer_x0_card]
+  rw [← Nat.card_congr heq.toEquiv, q29]
 
-private lemma centralizer_isSolvable (y : SL3) (hy : orderOf y = 2) :
+private lemma q32 (y : q0) (hy : orderOf y = 2) :
     Group.IsSolvable (OMA.S_arxiv_1801_09117.involutionCentralizer y) := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hcard : Nat.card (OMA.S_arxiv_1801_09117.involutionCentralizer y) = 2 ^ 3 := by
-    rw [centralizer_card_eq_eight y hy]
+    rw [q31 y hy]
     rfl
   have hp : IsPGroup 2 (OMA.S_arxiv_1801_09117.involutionCentralizer y) :=
     IsPGroup.of_card hcard
@@ -502,32 +502,32 @@ private lemma centralizer_isSolvable (y : SL3) (hy : orderOf y = 2) :
     hp.isNilpotent
   exact IsNilpotent.to_isSolvable
 
-private lemma centralizer_hasNormalTwoComplement (y : SL3) (hy : orderOf y = 2) :
+private lemma q33 (y : q0) (hy : orderOf y = 2) :
     OMA.S_arxiv_1801_09117.HasNormalTwoComplement
       (OMA.S_arxiv_1801_09117.involutionCentralizer y) := by
   refine ⟨⊥, inferInstance, ?_, 3, ?_⟩
   · simp
-  · rw [Subgroup.index_bot, centralizer_card_eq_eight y hy]
+  · rw [Subgroup.index_bot, q31 y hy]
     rfl
 
-private lemma exists_sylow_central_involution :
-    ∃ (P : Sylow 2 SL3) (x : SL3),
-      orderOf x = 2 ∧ (P : Subgroup SL3) ≤ OMA.S_arxiv_1801_09117.involutionCentralizer x := by
+private lemma q34 :
+    ∃ (P : Sylow 2 q0) (x : q0),
+      orderOf x = 2 ∧ (P : Subgroup q0) ≤ OMA.S_arxiv_1801_09117.involutionCentralizer x := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have hzpow : IsPGroup 2 (Subgroup.zpowers x0) := by
+  have hzpow : IsPGroup 2 (Subgroup.zpowers q19) := by
     apply IsPGroup.of_card (n := 1)
-    rw [Nat.card_zpowers, x0_orderOf, pow_one]
+    rw [Nat.card_zpowers, q22, pow_one]
   obtain ⟨P, hP⟩ := hzpow.exists_le_sylow
-  have hx0P : x0 ∈ (P : Subgroup SL3) := hP (Subgroup.mem_zpowers x0)
-  have : Nontrivial (P : Subgroup SL3) :=
-    ⟨⟨⟨x0, hx0P⟩, 1, fun h => x0_ne_one (congr_arg Subtype.val h)⟩⟩
-  have hP2 : IsPGroup 2 (P : Subgroup SL3) := P.2
-  have : Nontrivial (Subgroup.center (P : Subgroup SL3)) := hP2.center_nontrivial
-  have hZ2 : IsPGroup 2 (Subgroup.center (P : Subgroup SL3)) :=
-    hP2.to_subgroup (Subgroup.center (P : Subgroup SL3))
-  have h2dvd : 2 ∣ Nat.card (Subgroup.center (P : Subgroup SL3)) := by
+  have hx0P : q19 ∈ (P : Subgroup q0) := hP (Subgroup.mem_zpowers q19)
+  have : Nontrivial (P : Subgroup q0) :=
+    ⟨⟨⟨q19, hx0P⟩, 1, fun h => q21 (congr_arg Subtype.val h)⟩⟩
+  have hP2 : IsPGroup 2 (P : Subgroup q0) := P.2
+  have : Nontrivial (Subgroup.center (P : Subgroup q0)) := hP2.center_nontrivial
+  have hZ2 : IsPGroup 2 (Subgroup.center (P : Subgroup q0)) :=
+    hP2.to_subgroup (Subgroup.center (P : Subgroup q0))
+  have h2dvd : 2 ∣ Nat.card (Subgroup.center (P : Subgroup q0)) := by
     obtain ⟨k, hk⟩ := hZ2.exists_card_eq
-    have hgt1 : 1 < Nat.card (Subgroup.center (P : Subgroup SL3)) :=
+    have hgt1 : 1 < Nat.card (Subgroup.center (P : Subgroup q0)) :=
       Finite.one_lt_card
     have hk0 : k ≠ 0 := by
       intro h0
@@ -543,46 +543,46 @@ private lemma exists_sylow_central_involution :
     intro w hw
     rw [Set.mem_singleton_iff] at hw
     subst hw
-    have hcomm : (⟨g, hg⟩ : (P : Subgroup SL3)) * z.1 = z.1 * ⟨g, hg⟩ :=
+    have hcomm : (⟨g, hg⟩ : (P : Subgroup q0)) * z.1 = z.1 * ⟨g, hg⟩ :=
       Subgroup.mem_center_iff.mp z.2 ⟨g, hg⟩
     exact (congr_arg Subtype.val hcomm).symm
 
-private lemma bot_isSolvableRadical :
-    OMA.S_arxiv_1801_09117.IsSolvableRadical (⊥ : Subgroup SL3) := by
-  have : IsSimpleGroup SL3 := sl3_isSimple
+private lemma q35 :
+    OMA.S_arxiv_1801_09117.IsSolvableRadical (⊥ : Subgroup q0) := by
+  have : IsSimpleGroup q0 := q17
   refine ⟨inferInstance, inferInstance, fun N hN hS => ?_⟩
   rcases hN.eq_bot_or_eq_top with rfl | rfl
   · exact le_rfl
   · exfalso
-    have : Group.IsSolvable (⊤ : Subgroup SL3) := hS
-    have hG : Group.IsSolvable SL3 :=
-      Group.isSolvable_of_surjective (f := (Subgroup.topEquiv (G := SL3)).toMonoidHom)
-        (Subgroup.topEquiv (G := SL3)).surjective
-    exact sl3_not_isSolvable hG
+    have : Group.IsSolvable (⊤ : Subgroup q0) := hS
+    have hG : Group.IsSolvable q0 :=
+      Group.isSolvable_of_surjective (f := (Subgroup.topEquiv (G := q0)).toMonoidHom)
+        (Subgroup.topEquiv (G := q0)).surjective
+    exact q18 hG
 
-private lemma sl3_quot_bot_isSimple : IsSimpleGroup (SL3 ⧸ (⊥ : Subgroup SL3)) := by
-  have : IsSimpleGroup SL3 := sl3_isSimple
-  exact (QuotientGroup.quotientBot (G := SL3)).isSimpleGroup
+private lemma q36 : IsSimpleGroup (q0 ⧸ (⊥ : Subgroup q0)) := by
+  have : IsSimpleGroup q0 := q17
+  exact (QuotientGroup.quotientBot (G := q0)).isSimpleGroup
 
-private lemma sl3_quot_bot_exceptional :
-    OMA.S_arxiv_1801_09117.ExceptionalQuotient (SL3 ⧸ (⊥ : Subgroup SL3)) := by
+private lemma q37 :
+    OMA.S_arxiv_1801_09117.ExceptionalQuotient (q0 ⧸ (⊥ : Subgroup q0)) := by
   refine Or.inr (Or.inl ⟨1, ZMod 2, inferInstance, inferInstance, Nat.one_pos, ?_, ?_⟩)
   · simp
-  · exact ⟨(QuotientGroup.quotientBot (G := SL3)).trans sl3EquivPsl3⟩
+  · exact ⟨(QuotientGroup.quotientBot (G := q0)).trans q16⟩
 
 end OMA.P_arxiv_1801_09117
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1801_09117.main) := by
   intro hmain
-  obtain ⟨P, x, hx_ord, hPx⟩ := OMA.P_arxiv_1801_09117.exists_sylow_central_involution
+  obtain ⟨P, x, hx_ord, hPx⟩ := OMA.P_arxiv_1801_09117.q34
   have hiff := hmain
-    OMA.P_arxiv_1801_09117.SL3
-    (⊥ : Subgroup OMA.P_arxiv_1801_09117.SL3)
-    OMA.P_arxiv_1801_09117.sl3_not_isSolvable
-    OMA.P_arxiv_1801_09117.centralizer_isSolvable
-    OMA.P_arxiv_1801_09117.bot_isSolvableRadical
+    OMA.P_arxiv_1801_09117.q0
+    (⊥ : Subgroup OMA.P_arxiv_1801_09117.q0)
+    OMA.P_arxiv_1801_09117.q18
+    OMA.P_arxiv_1801_09117.q32
+    OMA.P_arxiv_1801_09117.q35
     (by simp)
-    OMA.P_arxiv_1801_09117.sl3_quot_bot_isSimple
+    OMA.P_arxiv_1801_09117.q36
     P x hx_ord hPx
-  exact (hiff.mpr OMA.P_arxiv_1801_09117.sl3_quot_bot_exceptional)
-    (OMA.P_arxiv_1801_09117.centralizer_hasNormalTwoComplement x hx_ord)
+  exact (hiff.mpr OMA.P_arxiv_1801_09117.q37)
+    (OMA.P_arxiv_1801_09117.q33 x hx_ord)

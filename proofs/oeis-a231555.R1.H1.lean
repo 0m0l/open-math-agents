@@ -1,39 +1,24 @@
 import OMAReductions.R_oeis_a231555_R1
-namespace OMA.Auto
-def pl : ℕ → ℕ → ℕ → Bool
-  | 0, x, d => Nat.blt x (d * d)
-  | f + 1, x, d => Nat.blt x (d * d) || (Nat.blt 0 (x % d) && pl f x (d + 2))
-theorem pl_sound : ∀ f x d, pl f x d = true → ∀ m, d ≤ m → m * m ≤ x → m % 2 = d % 2 → x % m ≠ 0 := by
-  intro f
+
+def q (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | f + 1, d => n < d * d || n % d != 0 && q n f (d + 1)
+
+theorem Q (n f : ℕ) : ∀ d, q n f d → ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
   induction f with
-  | zero =>
-    intro x d h m hm hmx _
-    simp only [pl, Nat.blt_eq] at h
-    nlinarith [Nat.mul_le_mul hm hm]
+  | zero => simp [q]
   | succ f ih =>
-    intro x d h m hm hmx hpar
-    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
+    intro d h m hm hmn hdv
+    simp only [q, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at h
     rcases h with h | ⟨h1, h2⟩
-    · nlinarith [Nat.mul_le_mul hm hm]
-    · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
-      · omega
-      · exact ih x (d + 2) h2 m (by omega) hmx (by omega)
-def pr (x : ℕ) : Bool := Nat.beq x 2 || (Nat.blt 2 x && Nat.blt 0 (x % 2) && pl x x 3)
-theorem pr_prime (x : ℕ) : pr x = true → x.Prime := by
-  simp only [pr, Bool.or_eq_true, Nat.beq_eq, Bool.and_eq_true, Nat.blt_eq]
-  rintro (rfl | ⟨⟨h1, h2⟩, h3⟩)
-  · exact Nat.prime_two
-  · by_contra hp
-    have h4 := Nat.minFac_prime (show x ≠ 1 by omega)
-    have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hp
-    have hd := Nat.minFac_dvd x
-    have hodd : x.minFac % 2 = 1 := by
-      rcases h4.eq_two_or_odd with h5 | h5
-      · rw [h5] at hd; omega
-      · exact h5
-    rcases Nat.eq_or_lt_of_le h4.two_le with h5 | h5
-    · omega
-    · exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith) (by omega) (Nat.mod_eq_zero_of_dvd hd)
-end OMA.Auto
-open OMA.Auto in
-theorem OMA.solution : OMA.R_oeis_a231555_R1.H1 := λ n a b => ((by decide +kernel : ∀ n ≤ 58, 1 < n → ∃ x ∈ [51, 44, 42, 41, 40, 38, 36, 35, 34, 32, 31, 30, 29, 27, 25, 23, 22, 21, 20, 19, 18, 17, 13, 12, 10, 9, 8, 6, 4, 3, 2, 1], 0 < x ∧ x < n ∧ pr (x * (x + 1) + Nat.fib (n - x)) = true) n b a).elim λ x h => ⟨x, n - x, h.2.1, by omega, by omega, pr_prime _ h.2.2.2⟩
+    · nlinarith
+    rcases hm.eq_or_lt with rfl | hm
+    · exact h1 (Nat.mod_eq_zero_of_dvd hdv)
+    exact ih (d + 1) h2 m hm hmn hdv
+
+set_option maxHeartbeats 0 in
+theorem OMA.solution : OMA.R_oeis_a231555_R1.H1 := by
+  intro n h1 h2
+  obtain ⟨y, -, hy, hx, h, hq⟩ : ∃ y < n, 0 < y ∧ 0 < n - y ∧ 2 ≤ (n - y) * (n - y + 1) + Nat.fib y ∧ q ((n - y) * (n - y + 1) + Nat.fib y) 2000 2 := by
+    interval_cases n <;> decide +kernel
+  exact ⟨n - y, y, hx, hy, by omega, Nat.prime_def_le_sqrt.2 ⟨h, fun m h3 h4 => Q _ _ 2 hq m h3 (Nat.le_sqrt.1 h4)⟩⟩

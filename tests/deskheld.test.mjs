@@ -53,3 +53,30 @@ test("a desk that does not say held (the main desk, an offline lease) answers as
   assert.deepEqual(r, { id: "example-a", r: { lease: "x" } });
   assert.equal(calls, 1);
 });
+
+test("a problem held from another address (held_elsewhere) is skipped like a held one", async () => {
+  const { takeUnheld } = await import("../lib/deskheld.ts");
+  const answers = { p1: { error: "held_elsewhere", problem: "p1" }, p2: { lease: "L2" } };
+  const got = await takeUnheld("p1", async (id) => answers[id], (skip) => (skip.has("p2") ? null : "p2"));
+  assert.equal(got.id, "p2");
+  assert.equal(got.r.lease, "L2");
+});
+
+test("mathematics desk (oma_claim, migration 031): a handout by kind skips a problem held from another address, the next draw async", async () => {
+  // oma_claim's answers: a lease (new or handed back: never marked held) or held_elsewhere; the route draws again
+  // through pickOffMain, which is async
+  const answers = { m1: { error: "held_elsewhere", problem: "m1" }, m2: { error: "held_elsewhere", problem: "m2" }, m3: { lease: "L3" } };
+  const order = ["m1", "m2", "m3"];
+  const taken = [];
+  const got = await takeUnheld("m1", async (id) => { taken.push(id); return answers[id]; }, async (skip) => order.find((id) => !skip.has(id)) ?? null);
+  assert.deepEqual(got, { id: "m3", r: { lease: "L3" } });
+  assert.deepEqual(taken, ["m1", "m2", "m3"]);
+  // a lease handed back by oma_claim (same address) is kept: one claim, no second draw
+  let calls = 0;
+  const own = await takeUnheld("m3", async (id) => { calls++; return answers[id]; }, async () => "m1");
+  assert.deepEqual(own, { id: "m3", r: { lease: "L3" } });
+  assert.equal(calls, 1);
+  // every candidate held from elsewhere: the refusal comes back (the route answers it 409 with a hint), never a lease id
+  const none = await takeUnheld("m1", async (id) => answers[id], async (skip) => (skip.has("m2") ? null : "m2"));
+  assert.deepEqual(none, { id: "m2", r: { error: "held_elsewhere", problem: "m2" }, allHeld: true });
+});

@@ -3,262 +3,154 @@ import OMAStatements.S_mo_252512
 open Finset
 open scoped BigOperators
 
-namespace BinaryMartingaleStability
+namespace BinaryMartingaleStabilityHelpers
 
-noncomputable section
+open BinaryMartingaleStability
 
-theorem probability_range (a b x : ℝ) (ab : a<b) (x0 : a≤x) (x1 : x≤b) :
+private lemma probability_bounds {a b x : ℝ} (ab : a < b) (hx : a ≤ x ∧ x ≤ b) :
     0 ≤ probability a b x ∧ probability a b x ≤ 1 := by
+  have hd : 0 < b - a := sub_pos.mpr ab
   unfold probability
-  have pos := sub_pos.mpr ab
-  exact ⟨div_nonneg (sub_nonneg.mpr x0) pos.le, (div_le_one pos).2 (by linarith)⟩
+  exact ⟨div_nonneg (sub_nonneg.mpr hx.1) hd.le,
+    (div_le_one hd).mpr (sub_le_sub_right hx.2 a)⟩
 
-theorem unique_barycenter (a b x p : ℝ) (ab : a<b) :
-    (∑ r, mass p r * endpoint a b r) = x ↔ p = probability a b x := by
-  rw [Fintype.sum_bool]
-  simp [mass, endpoint]
-  rw [probability, eq_div_iff (sub_ne_zero.mpr ab.ne')]
-  constructor <;> intro h <;> linarith
+private lemma monotone_nonneg {p q : ℝ} (hp : 0 ≤ p ∧ p ≤ 1)
+    (hq : 0 ≤ q ∧ q ≤ 1) (u v : Bool) : 0 ≤ monotonePlan p q u v := by
+  cases u <;> cases v <;> simp [monotonePlan]
+  · exact ⟨hp.2, hq.2⟩
+  · exact ⟨hp.1, hq.1⟩
 
-theorem plan_nonnegative (p q : ℝ)
-    (p0 : 0≤p) (p1 : p≤1) (q0 : 0≤q) (q1 : q≤1) (u v : Bool) :
-    0 ≤ monotonePlan p q u v := by
-  cases u <;> cases v <;> simp only [monotonePlan, Bool.false_eq_true, if_false, if_true]
-  · exact sub_nonneg.mpr (max_le p1 q1)
-  · exact le_max_right _ _
-  · exact le_max_right _ _
-  · exact le_min p0 q0
-
-theorem plan_left (p q : ℝ) (u : Bool) :
+private lemma monotone_row (p q : ℝ) (u : Bool) :
     (∑ v, monotonePlan p q u v) = mass p u := by
-  rw [Fintype.sum_bool]
-  cases u
+  rcases le_total p q with h | h <;> cases u
   all_goals
-    rcases le_total p q with h | h
-    · simp [monotonePlan,mass,min_eq_left h,max_eq_right h,
-        max_eq_right (sub_nonpos.mpr h), max_eq_left (sub_nonneg.mpr h)]
-    · simp [monotonePlan,mass,min_eq_right h,max_eq_left h,
-        max_eq_right (sub_nonpos.mpr h), max_eq_left (sub_nonneg.mpr h)]
+    have hn := sub_nonneg.mpr h
+    have hp := sub_nonpos.mpr h
+    simp [monotonePlan, mass, *]
 
-theorem plan_right (p q : ℝ) (v : Bool) :
+private lemma monotone_column (p q : ℝ) (v : Bool) :
     (∑ u, monotonePlan p q u v) = mass q v := by
-  rw [Fintype.sum_bool]
-  cases v
+  rcases le_total p q with h | h <;> cases v
   all_goals
-    rcases le_total p q with h | h
-    · simp [monotonePlan,mass,min_eq_left h,max_eq_right h,
-        max_eq_right (sub_nonpos.mpr h), max_eq_left (sub_nonneg.mpr h)]
-    · simp [monotonePlan,mass,min_eq_right h,max_eq_left h,
-        max_eq_right (sub_nonpos.mpr h), max_eq_left (sub_nonneg.mpr h)]
+    have hn := sub_nonneg.mpr h
+    have hp := sub_nonpos.mpr h
+    simp [monotonePlan, mass, *]
 
-theorem cost_off_diagonal (a b : ℝ) (ab : a≤b) (plan : Bool → Bool → ℝ) :
-    twoPointCost a b plan = (b-a)*(plan true false + plan false true) := by
-  unfold twoPointCost
-  simp [endpoint, abs_of_nonneg (sub_nonneg.mpr ab),abs_of_nonpos (sub_nonpos.mpr ab)]
-  ring
+private lemma endpoint_gaps {a b : ℝ} (ab : a ≤ b) :
+    |a - b| = b - a ∧ |b - a| = b - a := by
+  have h := abs_of_nonneg (sub_nonneg.mpr ab)
+  exact ⟨(abs_sub_comm a b).trans h, h⟩
 
-theorem monotone_cost (a b p q : ℝ) (ab : a≤b) :
-    twoPointCost a b (monotonePlan p q) = (b-a)*|p-q| := by
-  rw [cost_off_diagonal a b ab]
+private lemma local_cost {a b : ℝ} (ab : a ≤ b) (p q d : ℝ) :
+    (∑ u, ∑ v, monotonePlan p q u v * (d + |endpoint a b u - endpoint a b v|)) =
+      d + (b - a) * |p - q| := by
+  obtain ⟨hab, hba⟩ := endpoint_gaps ab
   rcases le_total p q with h | h
-  · simp [monotonePlan,max_eq_right (sub_nonpos.mpr h),
-      max_eq_left (sub_nonneg.mpr h),abs_of_nonpos (sub_nonpos.mpr h)]
-  · simp [monotonePlan,max_eq_right (sub_nonpos.mpr h),
-      max_eq_left (sub_nonneg.mpr h),abs_of_nonneg (sub_nonneg.mpr h)]
+  all_goals
+    have hn := sub_nonneg.mpr h
+    have hp := sub_nonpos.mpr h
+    first | rw [abs_of_nonpos hp] | rw [abs_of_nonneg hn]
+    simp [monotonePlan, endpoint, *]
+    ring
 
-theorem optimal_binary (a b p q : ℝ) (ab : a≤b) (plan : Bool → Bool → ℝ)
-    (nonneg : ∀ u v, 0≤plan u v)
-    (left : ∀ u, (∑ v, plan u v)=mass p u)
-    (right : ∀ v, (∑ u, plan u v)=mass q v) :
-    (b-a)*|p-q| ≤ twoPointCost a b plan := by
-  rw [cost_off_diagonal a b ab]
-  apply mul_le_mul_of_nonneg_left _ (sub_nonneg.mpr ab)
-  have l := left true
-  have r := right true
-  rw [Fintype.sum_bool] at l r
-  simp only [mass, if_true] at l r
-  rw [abs_le]
-  exact ⟨by linarith [nonneg true false],by linarith [nonneg false true]⟩
+private lemma inward_distance {ε : ℝ} (lo : 0 ≤ ε) (hi : ε ≤ 1 / 2)
+    (old row : Bool) :
+    |endpoint 0 1 old - inwardEndpoint ε row| = if old = row then ε else 1 - ε := by
+  have hn : 0 ≤ 1 - ε := by linarith
+  have hd : 1 - (1 - ε) = ε := by ring
+  have he : |ε - 1| = 1 - ε := (abs_sub_comm ε 1).trans (abs_of_nonneg hn)
+  cases old <;> cases row <;>
+    simp [endpoint, inwardEndpoint, hd, he, abs_of_nonneg lo, abs_of_nonneg hn]
 
-theorem normalization_factor (a b x y : ℝ) (ab : a<b) :
-    (b-a)*|probability a b x-probability a b y| = |x-y| := by
-  have den : 0 < b-a := sub_pos.mpr ab
-  unfold probability
-  rw [← sub_div, abs_div, abs_of_pos den]
-  have eq : x-a-(y-a) = x-y := by ring
-  rw [eq]
-  field_simp [den.ne']
-
-
-end
-
-end BinaryMartingaleStability
-
-open Finset
-open scoped BigOperators
-
-namespace BinaryMartingaleStability
-
-noncomputable section
-
-theorem lift_nonnegative {I J : Type*} (a b : ℝ) (ab : a<b)
-    (x : I → ℝ) (y : J → ℝ)
-    (hx : ∀ i, a≤x i ∧ x i≤b) (hy : ∀ j, a≤y j ∧ y j≤b)
-    (source : I → J → ℝ) (hs : ∀ i j, 0≤source i j) :
-    ∀ i j u v, 0 ≤ liftPlan a b x y source i j u v := by
-  intro i j u v
-  obtain ⟨p0,p1⟩ := probability_range a b _ ab (hx i).1 (hx i).2
-  obtain ⟨q0,q1⟩ := probability_range a b _ ab (hy j).1 (hy j).2
-  exact mul_nonneg (hs i j) (plan_nonnegative _ _ p0 p1 q0 q1 u v)
-
-theorem lift_marginals {I J : Type*} [Fintype I] [Fintype J] (a b : ℝ)
-    (x : I → ℝ) (y : J → ℝ) (source : I → J → ℝ) :
-    (∀ i u, (∑ j, ∑ v, liftPlan a b x y source i j u v) =
-      (∑ j, source i j) * mass (probability a b (x i)) u) ∧
-    (∀ j v, (∑ i, ∑ u, liftPlan a b x y source i j u v) =
-      (∑ i, source i j) * mass (probability a b (y j)) v) := by
-  constructor
-  · intro i u
-    simp only [liftPlan, ← mul_sum, plan_left, sum_mul]
-  · intro j v
-    simp only [liftPlan, ← mul_sum, plan_right, sum_mul]
-
-theorem plan_total (p q : ℝ) : (∑ u, ∑ v, monotonePlan p q u v)=1 := by
-  simp_rw [plan_left]
-  simp [mass]
-
-theorem exact_lift_cost {I J : Type*} [Fintype I] [Fintype J] (a b : ℝ) (ab : a<b)
-    (x : I → ℝ) (y : J → ℝ) (source : I → J → ℝ) :
-    pairCost a b x y (liftPlan a b x y source) = 2*sourceCost x y source := by
-  unfold pairCost sourceCost
-  simp only [mul_sum]
-  apply sum_congr rfl
-  intro i _
-  apply sum_congr rfl
-  intro j _
-  let p := probability a b (x i)
-  let q := probability a b (y j)
-  let d := |x i-y j|
-  let K := monotonePlan p q
-  have term :
-      (∑ u, ∑ v, K u v * (d+|endpoint a b u-endpoint a b v|)) = d+d := by
-    have first : (∑ u, ∑ v, K u v * d) = d := by
-      simp only [← sum_mul, K, plan_total, one_mul]
-    have second : (∑ u, ∑ v, K u v * |endpoint a b u-endpoint a b v|) = d := by
-      change twoPointCost a b (monotonePlan p q) = _
-      rw [monotone_cost a b p q ab.le]
-      exact normalization_factor a b _ _ ab
-    simp only [mul_add,sum_add_distrib,first,second]
-  calc
-    _ = source i j * (∑ u, ∑ v, K u v * (d+|endpoint a b u-endpoint a b v|)) := by
-      simp only [liftPlan,K,p,q,d,mul_sum,mul_assoc]
-    _ = _ := by rw [term]; dsimp [d]; ring
-
-
-end
-
-end BinaryMartingaleStability
-
-open Finset
-open scoped BigOperators
-
-namespace BinaryMartingaleStability
-
-noncomputable section
-
-theorem destination_dual (ε : ℝ) (lo : 0≤ε) (hi : ε≤1/2) :
-    (∑ row, ∑ terminal, inwardMass ε row terminal *
-      |inwardEndpoint ε row - endpoint 0 1 terminal|) = 2*ε*(1-ε) := by
-  have e1 : ε≤1 := by linarith
-  norm_num [Fintype.sum_bool,inwardMass,mass,inwardEndpoint,endpoint,
-    abs_of_nonneg lo,abs_of_nonneg (sub_nonneg.mpr e1)]
-  have h : |ε-1| = 1-ε := by rw [abs_of_nonpos (sub_nonpos.mpr e1)]; ring
-  rw [h]
+private lemma inward_weighted_distance {ε : ℝ} (lo : 0 ≤ ε) (hi : ε ≤ 1 / 2) :
+    (∑ row, ∑ term, inwardMass ε row term *
+      |endpoint 0 1 term - inwardEndpoint ε row|) = 2 * ε * (1 - ε) := by
+  simp only [inward_distance lo hi, Fintype.sum_bool]
+  simp [inwardMass, inwardEndpoint, mass]
   ring
 
-theorem repair_lower (ε : ℝ) (lo : 0≤ε) (hi : ε≤1/2)
-    (repair : Bool → Bool → Bool → ℝ) (nonnegative : ∀ old row term, 0≤repair old row term)
-    (columns : ∀ row term, (∑ old, repair old row term) = inwardMass ε row term) :
-    2*ε*(1-ε) ≤ repairCost ε repair := by
-  have bound (old row term : Bool) :
-      |inwardEndpoint ε row - endpoint 0 1 term| ≤
-        |endpoint 0 1 old-inwardEndpoint ε row|+|endpoint 0 1 old-endpoint 0 1 term| := by
-    have he : inwardEndpoint ε row - endpoint 0 1 term =
-        -(endpoint 0 1 old-inwardEndpoint ε row)+(endpoint 0 1 old-endpoint 0 1 term) := by ring
-    rw [he]
-    simpa only [abs_neg] using abs_add_le (-(endpoint 0 1 old-inwardEndpoint ε row))
-      (endpoint 0 1 old-endpoint 0 1 term)
-  calc
-    _ = ∑ row, ∑ term, inwardMass ε row term * |inwardEndpoint ε row-endpoint 0 1 term| :=
-      (destination_dual ε lo hi).symm
-    _ = ∑ row, ∑ term, ∑ old, repair old row term * |inwardEndpoint ε row-endpoint 0 1 term| := by
-      simp only [← sum_mul,columns]
-    _ = ∑ row, ∑ old, ∑ term, repair old row term * |inwardEndpoint ε row-endpoint 0 1 term| := by
-      exact sum_congr rfl fun row _ => sum_comm
-    _ = ∑ old, ∑ row, ∑ term, repair old row term * |inwardEndpoint ε row-endpoint 0 1 term| := sum_comm
-    _ ≤ _ := by
-      apply sum_le_sum
-      intro old _
-      apply sum_le_sum
-      intro row _
-      apply sum_le_sum
-      intro term _
-      exact mul_le_mul_of_nonneg_left (bound old row term) (nonnegative old row term)
+end BinaryMartingaleStabilityHelpers
 
-theorem diagonal_repair_feasible (ε : ℝ) (lo : 0≤ε) (hi : ε≤1/2) :
-    (∀ old row term, 0≤diagonalRepair ε old row term) ∧
-    (∀ row term, (∑ old, diagonalRepair ε old row term) = inwardMass ε row term) ∧
-    (∀ old, (∑ row, ∑ term, diagonalRepair ε old row term) = 1/2) := by
-  constructor
-  · intro old row term
-    have h : 0≤inwardMass ε row term := by
-      cases row <;> cases term <;> simp [inwardMass,inwardEndpoint,mass] <;> linarith
-    by_cases eq : old=term <;> simp [diagonalRepair,eq,h]
-  · constructor
+open BinaryMartingaleStability BinaryMartingaleStabilityHelpers
+
+theorem OMA.solution : type_of% @OMA.S_mo_252512.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro a b x p ab
+    simp [mass, endpoint, probability, eq_div_iff (sub_ne_zero.mpr ab.ne')]
+    constructor <;> intro h <;> nlinarith
+  · intro a b p q ab plan nonneg left right
+    have hp : p = plan true true + plan true false := by
+      simpa [mass] using (left true).symm
+    have hq : q = plan true true + plan false true := by
+      simpa [mass] using (right true).symm
+    obtain ⟨hab, hba⟩ := endpoint_gaps ab
+    have hcost : twoPointCost a b plan = (b - a) * (plan true false + plan false true) := by
+      simp [twoPointCost, endpoint, hab, hba]
+      ring
+    have hdiff : p - q = plan true false - plan false true := by
+      rw [hp, hq]
+      ring
+    rw [hcost, hdiff]
+    apply mul_le_mul_of_nonneg_left _ (sub_nonneg.mpr ab)
+    exact abs_le.mpr ⟨by linarith [nonneg true false], by linarith [nonneg false true]⟩
+  · intro I J a b ab x y hx hy source hs i j u v
+    exact mul_nonneg (hs i j)
+      (monotone_nonneg (probability_bounds ab (hx i)) (probability_bounds ab (hy j)) u v)
+  · intro I J _ _ a b x y source
+    constructor
+    · intro i u
+      simp only [liftPlan, ← Finset.mul_sum, monotone_row, ← Finset.sum_mul]
+    · intro j v
+      simp only [liftPlan, ← Finset.mul_sum, monotone_column, ← Finset.sum_mul]
+  · intro I J _ _ a b ab x y source
+    simp only [pairCost, sourceCost, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    have hd : 0 < b - a := sub_pos.mpr ab
+    have hdiff : (x i - a) - (y j - a) = x i - y j := by ring
+    have habs : (b - a) * |probability a b (x i) - probability a b (y j)| =
+        |x i - y j| := by
+      rw [mul_comm, probability, probability, div_sub_div_same, hdiff, abs_div,
+        abs_of_pos hd, div_mul_cancel₀ _ hd.ne']
+    simp only [liftPlan, mul_assoc, ← Finset.mul_sum]
+    rw [local_cost ab.le, habs]
+    ring
+  · intro ε lo hi
+    constructor
+    · intro old row
+      rw [inward_distance lo hi]
+      split <;> linarith
+    · intro old
+      simp [inward_distance lo hi]
+  · intro ε lo hi repair nonnegative columns
+    have hpoint (old row term : Bool) :
+        |endpoint 0 1 term - inwardEndpoint ε row| ≤
+          |endpoint 0 1 old - inwardEndpoint ε row| +
+            |endpoint 0 1 old - endpoint 0 1 term| := by
+      rw [abs_sub_comm (endpoint 0 1 old) (endpoint 0 1 term), add_comm]
+      exact abs_sub_le _ _ _
+    calc
+      2 * ε * (1 - ε) =
+          ∑ row, ∑ term, inwardMass ε row term * |endpoint 0 1 term - inwardEndpoint ε row| :=
+        (inward_weighted_distance lo hi).symm
+      _ = ∑ old, ∑ row, ∑ term, repair old row term *
+            |endpoint 0 1 term - inwardEndpoint ε row| := by
+        simp only [← columns, Fintype.sum_bool]
+        ring
+      _ ≤ repairCost ε repair := by
+        unfold repairCost
+        exact Finset.sum_le_sum fun old _ => Finset.sum_le_sum fun row _ =>
+          Finset.sum_le_sum fun term _ =>
+            mul_le_mul_of_nonneg_left (hpoint old row term) (nonnegative old row term)
+  · intro ε lo hi
+    refine ⟨?_, ?_, ?_⟩
+    · intro old row term
+      cases old <;> cases row <;> cases term <;>
+        simp [diagonalRepair, inwardMass, inwardEndpoint, mass] <;> linarith
     · intro row term
       cases term <;> simp [diagonalRepair]
     · intro old
-      cases old <;>
-        norm_num [Fintype.sum_bool,diagonalRepair,inwardMass,inwardEndpoint,mass] <;> ring
-
-theorem diagonal_repair_cost (ε : ℝ) (lo : 0≤ε) (hi : ε≤1/2) :
-    repairCost ε (diagonalRepair ε) = 2*ε*(1-ε) := by
-  unfold repairCost
-  calc
-    _ = ∑ row, ∑ old, ∑ term, diagonalRepair ε old row term *
-          (|endpoint 0 1 old-inwardEndpoint ε row|+|endpoint 0 1 old-endpoint 0 1 term|) := sum_comm
-    _ = ∑ row, ∑ term, ∑ old, diagonalRepair ε old row term *
-          (|endpoint 0 1 old-inwardEndpoint ε row|+|endpoint 0 1 old-endpoint 0 1 term|) := by
-      exact sum_congr rfl fun row _ => sum_comm
-    _ = ∑ row, ∑ term, inwardMass ε row term*|inwardEndpoint ε row-endpoint 0 1 term| := by
-      apply sum_congr rfl
-      intro row _
-      apply sum_congr rfl
-      intro term _
-      cases term <;>
-        simp [diagonalRepair,abs_sub_comm]
-    _ = _ := destination_dual ε lo hi
-
-theorem source_sharp_cost (ε : ℝ) (lo : 0≤ε) (hi : ε≤1/2) :
-    (∀ old row, ε≤|endpoint 0 1 old - inwardEndpoint ε row|) ∧
-    (∀ old, |endpoint 0 1 old - inwardEndpoint ε old| = ε) := by
-  constructor
-  · intro old row
-    cases old <;> cases row <;> simp [endpoint,inwardEndpoint,abs_of_nonneg lo] <;>
-      first | linarith [le_abs_self (1-ε)] | linarith [neg_abs_le (ε-1)]
-  · intro old
-    cases old <;>
-      simp [endpoint,inwardEndpoint,abs_of_nonneg lo, show 1-(1-ε)=ε by ring]
-
-
-end
-
-end BinaryMartingaleStability
-
-open BinaryMartingaleStability in
-theorem OMA.solution : type_of% @OMA.S_mo_252512.main :=
-  ⟨unique_barycenter, optimal_binary,
-    fun I J => @lift_nonnegative I J,
-    fun I J _ _ => @lift_marginals I J _ _,
-    fun I J _ _ => @exact_lift_cost I J _ _,
-    source_sharp_cost, repair_lower, diagonal_repair_feasible, diagonal_repair_cost⟩
+      cases old <;> simp [diagonalRepair, inwardMass, inwardEndpoint, mass] <;> ring
+  · intro ε lo hi
+    simp only [repairCost, inward_distance lo hi, Fintype.sum_bool]
+    simp [diagonalRepair, endpoint, inwardMass, inwardEndpoint, mass]
+    ring

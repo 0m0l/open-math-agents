@@ -15,14 +15,10 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2607_12597.main := by
     simp only [diff, ends, lab, Fin.val_castSucc]; refine na ?_; unfold spineLabel tooth; split_ifs <;> omega
   refine ⟨lab, ⟨?_, ?_, ?_, ?_⟩, fun _ => rfl⟩
   · rintro (i | i) <;> simp only [lab, spineLabel, tooth] <;> split_ifs <;> omega
-  · rintro (i | i) (j | j) h  <;> simp only [lab, spineLabel, tooth] at h
-    · congr 1; ext; split_ifs at h <;> omega
-    · split_ifs at h <;> omega
-    · split_ifs at h <;> omega
-    · congr 1; ext; split_ifs at h <;> omega
-  · rintro (i | i) (j | j) h <;> simp only [ds, dt] at h 
-    · congr 1; ext; omega
-    · omega
-    · omega
-    · congr 1; ext; omega
+  · rintro (i | i) (j | j) h <;> simp only [lab, spineLabel, tooth] at h
+    all_goals try (congr 1; ext)
+    all_goals split_ifs at h <;> omega
+  · rintro (i | i) (j | j) h <;> simp only [ds, dt] at h
+    all_goals try (congr 1; ext)
+    all_goals omega
   · rintro (i | i) <;> simp only [ds, dt] <;> omega

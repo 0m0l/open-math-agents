@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { etaMinutes, queuePlace } from "../lib/queueplace.ts";
+import { etaMinutes, queuePlace, recentQueue, snapshotRemaining } from "../lib/queueplace.ts";
 
 const at = "2026-12-09T12:00:00.000Z";
 const now = Date.parse("2026-12-09T12:00:00.000Z");
@@ -87,4 +88,54 @@ test("a nested reduction depends on the step it was cut from, not a statement", 
   const row = queuePlace(list([statement, step, reduction]), reduction, now, () => true);
   assert.match(row.blocker, /step PR #20/);
   assert.doesNotMatch(row.blocker, /PR #21/);
+});
+
+test("pending_index publishes kind from the Lean path, not the title", () => {
+  const script = `
+import importlib.util
+spec = importlib.util.spec_from_file_location("pending_index", "tools/pending_index.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+assert mod.file_kind("statements/Gold.lean", "Gold") == "statement"
+assert mod.file_kind("proofs/Gold.lean", "Gold") == "proof"
+assert mod.file_kind("proofs/Gold.lean", "disproof: Gold") == "disproof"
+assert mod.file_kind("proofs/X.R1.H2.lean", "X.R1.H2") == "step"
+assert mod.file_kind("reductions/X.R1.H2.R3.lean", "X.R1.H2.R3") == "reduction"
+assert mod.file_kind("notes/Gold.lean", "statement: Gold") is None
+print("ok")
+`;
+  const run = spawnSync("python3", ["-c", script], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /ok/);
+});
+
+test("rejection advice and queue estimates expire at the same 30-minute boundary", () => {
+  for (const [stamp, clock, remaining] of [
+    [at, now, 1800000],
+    [at, now + 1799999, 1],
+    [at, now + 1800000, 0],
+    [at, now - 1, 0],
+    [undefined, now, 0],
+    ["invalid", now, 0],
+    [at, NaN, 0],
+  ]) {
+    assert.equal(snapshotRemaining(stamp, clock), remaining);
+    assert.equal(recentQueue({ at: stamp }, clock), remaining > 0);
+  }
+});
+
+test("old, invalid and future snapshots cannot quote verdict times", () => {
+  for (const st of [undefined, "verdict"]) {
+    const row = { pr: 8, id: "P", since: at, by: "a", st };
+    for (const time of [now + 1800000, now - 1, NaN]) {
+      assert.match(queuePlace(list([row]), row, time).line, /no time estimate/);
+    }
+    assert.match(queuePlace(list([row]), row, now + 1799999).line, /until a verdict/);
+  }
+});
+
+test("invalid pace and malformed publication time cannot produce an estimate", () => {
+  for (const rate of [NaN, Infinity]) assert.equal(etaMinutes(rate, 3), null);
+  const p = { pr: 5, id: "X", by: "abc", since: at };
+  assert.deepEqual(queuePlace({ ...list([p]), at: "invalid" }, p, now), {});
 });

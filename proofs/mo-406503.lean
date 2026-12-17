@@ -1,9 +1,12 @@
 import OMAStatements.S_mo_406503
+
 open CategoryTheory OMA.S_mo_406503
+
+-- One term: 2-cells of a discrete hom-category are equality witnesses (destructured directly),
+-- hcomp and NatTrans.prod give the circuit operations, and congrArg of app gives injectivity.
 theorem OMA.solution : type_of% @OMA.S_mo_406503.main :=
-  ⟨fun _ _ => ⟨⟨inferInstance⟩, fun _ _ f _ => ⟨⟨fun ⟨η⟩ => LocallyDiscrete.eq_of_hom η, by rintro rfl; exact ⟨𝟙 f⟩⟩, inferInstance⟩⟩,
-   ⟨⟨inferInstance⟩, fun _ _ f _ => ⟨fun ⟨η⟩ => Discrete.eq_of_hom η, by rintro rfl; exact ⟨𝟙 (Discrete.mk f)⟩⟩⟩,
-   fun _ _ _ _ _ _ _ _ _ _ _ ⟨α⟩ ⟨β⟩ => by
-     obtain rfl : _ = _ := Discrete.eq_of_hom α; obtain rfl : _ = _ := Discrete.eq_of_hom β; exact ⟨𝟙 _⟩,
-   fun _ _ _ _ _ _ _ _ => ⟨fun _ _ _ _ α β => ⟨NatTrans.hcomp α β⟩, fun _ _ _ _ α β => ⟨NatTrans.prod α β⟩⟩,
+  ⟨fun _ => ⟨⟨inferInstance⟩, fun _ _ _ _ => ⟨⟨fun ⟨η⟩ => IsDiscrete.eq_of_hom η, (· ▸ ⟨𝟙 _⟩)⟩, inferInstance⟩⟩,
+   ⟨⟨inferInstance⟩, fun _ _ _ _ => ⟨fun ⟨⟨⟨h⟩⟩⟩ => h, fun h => ⟨⟨⟨h⟩⟩⟩⟩⟩,
+   fun _ _ _ _ _ _ _ _ _ _ _ ⟨⟨⟨α⟩⟩⟩ ⟨⟨⟨β⟩⟩⟩ => ⟨⟨⟨by simp_all⟩⟩⟩,
+   fun _ _ _ _ => ⟨fun _ _ _ _ α β => ⟨α ◫ β⟩, fun _ _ _ _ α β => ⟨α.prod β⟩⟩,
    fun _ _ _ _ j _ _ _ _ h => congrArg (·.app j) h⟩

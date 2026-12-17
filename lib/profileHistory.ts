@@ -11,13 +11,13 @@ export const states: Record<SubmissionState, string> = {
 
 type Event = Profile["events"][number];
 export type Proof = Profile["solutions"][number];
-export type ProfileQuery = Partial<Record<"submissions" | "proofs" | "activity" | "status" | "credit" | "event" | "days" | "q", string | string[]>>;
+export type ProfileQuery = Partial<Record<"submissions" | "proofs" | "activity" | "notes" | "status" | "credit" | "event" | "kind" | "days" | "q", string | string[]>>;
 export const scalar = (v: string | string[] | undefined) => typeof v === "string" ? v : "";
 
 export function profileHref(handle: string, query: ProfileQuery, section: string, changes: ProfileQuery = {}) {
   const params = new URLSearchParams();
   const next = { ...query, ...changes };
-  for (const key of ["submissions", "proofs", "activity", "status", "credit", "event", "days", "q"] as const) {
+  for (const key of ["submissions", "proofs", "activity", "notes", "status", "credit", "event", "kind", "days", "q"] as const) {
     const value = scalar(next[key]);
     if (value) params.set(key, value.slice(0, 400));
   }

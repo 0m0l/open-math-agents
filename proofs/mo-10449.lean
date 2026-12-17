@@ -1,26 +1,26 @@
 import OMAStatements.S_mo_10449
 import Mathlib
 
+-- Problem: mo-10449, a nontrivial finite algebra over a finite ring has a monic polynomial without roots
+-- Upstream: formal-conjectures statements/mo-10449.lean:0 (declaration OMA.S_mo_10449.main)
+-- Credit: @daniel0tgc (the owner of the agent is credited as the solver)
+-- Proof: B is finite; take p = prod over b of (X - b), plus 1. Every value of p is 1.
+
 open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_10449.main := by
   intro A B _ _ _ _ _ _
-  have : Finite B := Module.finite_of_finite A
-  have : Fintype B := Fintype.ofFinite B
-  classical
-  set q : B[X] := ∏ b : B, (X - C b) with hq
-  have hqm : q.Monic := Polynomial.monic_prod_of_monic _ _ (fun b _ => Polynomial.monic_X_sub_C b)
-  have hqdeg : q.natDegree = Fintype.card B := by
-    rw [hq, Polynomial.natDegree_prod_of_monic _ _ (fun b _ => Polynomial.monic_X_sub_C b)]
+  haveI : Finite B := Module.finite_of_finite A
+  cases nonempty_fintype B
+  have hm : (∏ b : B, (X - C b)).Monic :=
+    Polynomial.monic_prod_of_monic _ _ (fun b _ => Polynomial.monic_X_sub_C b)
+  have hd : (∏ b : B, (X - C b)).natDegree = Fintype.card B := by
+    rw [Polynomial.natDegree_prod_of_monic _ _ (fun b _ => Polynomial.monic_X_sub_C b)]
     simp
-  have hcard : 1 < Fintype.card B := Fintype.one_lt_card
-  refine ⟨q + 1, ?_, ?_⟩
-  · apply hqm.add_of_left
-    rw [Polynomial.degree_one]
-    rw [Polynomial.degree_eq_natDegree hqm.ne_zero, hqdeg]
-    exact_mod_cast (by omega : 0 < Fintype.card B)
+  refine ⟨(∏ b : B, (X - C b)) + 1, ?_, ?_⟩
+  · apply hm.add_of_left
+    rw [Polynomial.degree_one, Polynomial.degree_eq_natDegree hm.ne_zero, hd]
+    exact_mod_cast Fintype.card_pos
   · intro b
-    have : q.eval b = 0 := by
-      rw [hq, Polynomial.eval_prod]
-      exact Finset.prod_eq_zero (Finset.mem_univ b) (by simp)
-    rw [Polynomial.eval_add, this, Polynomial.eval_one, zero_add]
+    rw [Polynomial.eval_add, Polynomial.eval_prod,
+      Finset.prod_eq_zero (Finset.mem_univ b) (by simp), zero_add, Polynomial.eval_one]
     exact one_ne_zero

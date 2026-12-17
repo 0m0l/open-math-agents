@@ -1,31 +1,14 @@
 import OMAStatements.S_mo_122546
-import Mathlib
 
-theorem OMA.solution : type_of% @OMA.S_mo_122546.main := by
-  let A : NFA Unit Unit := ⟨fun _ _ => Set.univ, Set.univ, Set.univ⟩
-  let B : NFA Unit Bool := ⟨fun b _ => if b then ∅ else Set.univ, Set.univ, {true}⟩
-  have hS : ∀ a : Unit, B.stepSet Set.univ a = Set.univ := by
-    intro a
-    ext b
-    simp only [Set.mem_univ, iff_true]
-    rw [NFA.mem_stepSet]
-    exact ⟨false, Set.mem_univ _, by simp [B]⟩
-  have hB : ∀ x : List Unit, B.evalFrom Set.univ x = Set.univ := by
-    intro x
-    induction x with
-    | nil => rfl
-    | cons a x ih => rw [NFA.evalFrom_cons, hS, ih]
-  refine ⟨Unit, Unit, Bool, inferInstance, inferInstance, inferInstance, A, B, ?_, ?_⟩
-  · intro x _
-    rw [NFA.mem_accepts]
-    refine ⟨true, rfl, ?_⟩
-    have : B.start = Set.univ := rfl
-    rw [this, hB]
-    exact Set.mem_univ _
-  · intro h
-    obtain ⟨r, -, hr, hinf⟩ := h (fun _ => ()) ⟨fun _ => (), Set.mem_univ _, fun _ => Set.mem_univ _,
-      fun N => ⟨N, le_refl N, Set.mem_univ _⟩⟩
-    obtain ⟨n, -, hn⟩ := hinf 0
-    have h1 := hr n
-    have h2 : r n = true := hn
-    simp [B, h2] at h1
+-- Problem: containment of NFA languages is not preserved by Büchi acceptance (MathOverflow 122546)
+-- Upstream: formal-conjectures statements/mo-122546.lean (declaration OMA.S_mo_122546.main)
+-- Credit: @yhay81
+-- One letter. A has one state that is start and accepting with all transitions, so it accepts a^ω.
+-- B has states false, true, all starting, true accepting; false moves anywhere, true is stuck.
+-- Every step set of the full set is full again (List.foldl_fixed'), so B accepts every finite word,
+-- but true has no transitions, so an infinite run of B is never in true and B does not accept a^ω.
+theorem OMA.solution : type_of% @OMA.S_mo_122546.main :=
+  ⟨Unit, Unit, Bool, inferInstance, inferInstance, inferInstance, ⟨fun _ _ => ⊤, ⊤, ⊤⟩, ⟨fun s _ => {_t | ¬s}, ⊤, {true}⟩,
+    fun x _ => ⟨true, rfl, by rw [NFA.eval, NFA.evalFrom, List.foldl_fixed'] <;> simp [NFA.stepSet, Set.ext_iff]⟩,
+    fun h => let ⟨r, _, h1, h2⟩ := h default ⟨fun _ => (), ⟨⟩, fun _ => ⟨⟩, fun N => ⟨N, le_rfl, ⟨⟩⟩⟩
+      let ⟨n, _, e⟩ := h2 0; h1 n e⟩

@@ -1,100 +1,94 @@
 import OMAStatements.S_mo_127212
-import Mathlib
+namespace W127212
+open MvPolynomial OMA.S_mo_127212
 
-namespace OMA.W232
-
-open MvPolynomial
-
-theorem fiber_comp (P : Ideal (MvPolynomial (Fin 2) ℤ)) (p : ℕ)
-    [CharP (MvPolynomial (Fin 2) ℤ ⧸ P) p] :
-    (eval₂Hom (ZMod.castHom (dvd_refl p) (MvPolynomial (Fin 2) ℤ ⧸ P))
-      (fun i => Ideal.Quotient.mk P (X i))).comp
-      (MvPolynomial.map (Int.castRingHom (ZMod p))) = Ideal.Quotient.mk P := by
-  apply MvPolynomial.ringHom_ext'
-  · exact RingHom.ext_int _ _
-  · intro i
-    simp
-
-theorem fiber_ker (P : Ideal (MvPolynomial (Fin 2) ℤ)) (p : ℕ)
-    [CharP (MvPolynomial (Fin 2) ℤ ⧸ P) p] :
-    (RingHom.ker (eval₂Hom (ZMod.castHom (dvd_refl p) (MvPolynomial (Fin 2) ℤ ⧸ P))
-      (fun i => Ideal.Quotient.mk P (X i)))).comap
-      (MvPolynomial.map (Int.castRingHom (ZMod p))) = P := by
-  rw [RingHom.comap_ker, fiber_comp, Ideal.mk_ker]
-
-theorem fiber_surj (P : Ideal (MvPolynomial (Fin 2) ℤ)) (p : ℕ)
-    [CharP (MvPolynomial (Fin 2) ℤ ⧸ P) p] :
-    Function.Surjective (eval₂Hom (ZMod.castHom (dvd_refl p) (MvPolynomial (Fin 2) ℤ ⧸ P))
-      (fun i => Ideal.Quotient.mk P (X i))) := by
-  intro y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  refine ⟨MvPolynomial.map (Int.castRingHom (ZMod p)) x, ?_⟩
-  rw [← RingHom.comp_apply, fiber_comp]
-
-theorem generic_ker (P : Ideal (MvPolynomial (Fin 2) ℤ)) [P.IsPrime]
-    [CharZero (MvPolynomial (Fin 2) ℤ ⧸ P)] :
-    ∃ J : Ideal (MvPolynomial (Fin 2) ℚ), J.IsPrime ∧
-      J.comap (MvPolynomial.map (algebraMap ℤ ℚ)) = P := by
-  set R := MvPolynomial (Fin 2) ℤ ⧸ P
-  set K := FractionRing R
-  have hinj : Function.Injective (algebraMap R K) := IsFractionRing.injective R K
-  have : CharZero K := charZero_of_injective_algebraMap hinj
-  let φ : MvPolynomial (Fin 2) ℚ →+* K :=
-    eval₂Hom (algebraMap ℚ K) (fun i => algebraMap R K (Ideal.Quotient.mk P (X i)))
-  have hcomp : φ.comp (MvPolynomial.map (algebraMap ℤ ℚ)) =
-      (algebraMap R K).comp (Ideal.Quotient.mk P) := by
-    apply MvPolynomial.ringHom_ext'
-    · exact RingHom.ext_int _ _
-    · intro i
-      simp [φ]
-  refine ⟨RingHom.ker φ, RingHom.ker_isPrime φ, ?_⟩
-  rw [RingHom.comap_ker, hcomp]
-  ext x
-  simp only [RingHom.mem_ker, RingHom.comp_apply]
-  constructor
-  · intro h
-    rw [← Ideal.Quotient.eq_zero_iff_mem]
-    exact hinj (by rw [h, map_zero])
-  · intro h
-    rw [Ideal.Quotient.eq_zero_iff_mem.mpr h, map_zero]
-
-theorem toFiber_surj (p : ℕ) :
-    Function.Surjective (MvPolynomial.map (σ := Fin 2) (Int.castRingHom (ZMod p))) :=
+lemma fiber_surj (p : ℕ) : Function.Surjective (toFiber p) :=
   MvPolynomial.map_surjective _ (ZMod.intCast_surjective)
 
-end OMA.W232
+lemma fiber_ker_le (P : Ideal ZXY) (p : ℕ) (hmem : (C (p : ℤ) : ZXY) ∈ P) :
+    RingHom.ker (toFiber p) ≤ P := by
+  unfold toFiber
+  rw [MvPolynomial.ker_map, ZMod.ker_intCastRingHom, Ideal.map_span, Ideal.span_le]
+  rintro _ ⟨x, hx, rfl⟩
+  rw [Set.mem_singleton_iff] at hx
+  rw [hx]; exact hmem
 
-open OMA.W232 in
+lemma fiber_comap_map (P : Ideal ZXY) (p : ℕ) (hmem : (C (p : ℤ) : ZXY) ∈ P) :
+    Ideal.comap (toFiber p) (Ideal.map (toFiber p) P) = P := by
+  rw [Ideal.comap_map_of_surjective _ (fiber_surj p)]
+  exact sup_eq_left.mpr (fiber_ker_le P p hmem)
+
+lemma mem_of_char (P : Ideal ZXY) (p : ℕ) [CharP (ZXY ⧸ P) p] : (C (p : ℤ) : ZXY) ∈ P := by
+  rw [← Ideal.Quotient.eq_zero_iff_mem]
+  have h : (Ideal.Quotient.mk P) (C (p : ℤ)) = ((p : ℕ) : ZXY ⧸ P) := by
+    simp
+  rw [h]
+  exact CharP.cast_eq_zero _ p
+
+end W127212
+
+open MvPolynomial OMA.S_mo_127212 W127212 in
 theorem OMA.solution : type_of% @OMA.S_mo_127212.main := by
-  refine ⟨fun P => ⟨fun hP => ?_, fun h => ?_⟩, fun I _ P => ⟨fun ⟨hIP, hP⟩ => ?_, fun h => ?_⟩⟩
-  · obtain ⟨p, hp⟩ := CharP.exists (MvPolynomial (Fin 2) ℤ ⧸ P)
-    rcases CharP.char_is_prime_or_zero (MvPolynomial (Fin 2) ℤ ⧸ P) p with h | h
+  refine ⟨fun P => ⟨fun hP => ?_, ?_⟩, fun I _ P => ⟨?_, ?_⟩⟩
+  · -- prime: split by characteristic of the quotient domain
+    haveI := hP
+    obtain ⟨q, hq⟩ := CharP.exists (ZXY ⧸ P)
+    haveI := hq
+    rcases CharP.char_is_prime_or_zero (ZXY ⧸ P) q with hqp | hq0
     · right
-      exact ⟨p, h, _, RingHom.ker_isPrime _, fiber_ker P p⟩
+      have hmem := mem_of_char P q
+      refine ⟨q, hqp, Ideal.map (toFiber q) P, ?_, fiber_comap_map P q hmem⟩
+      exact Ideal.map_isPrime_of_surjective (fiber_surj q) (fiber_ker_le P q hmem)
     · left
-      subst h
-      have := (CharP.charP_zero_iff_charZero (MvPolynomial (Fin 2) ℤ ⧸ P)).mp hp
-      exact generic_ker P
-  · rcases h with ⟨J, hJ, rfl⟩ | ⟨p, _, J, hJ, rfl⟩
-    · exact hJ.comap _
-    · exact hJ.comap _
-  · obtain ⟨p, hp⟩ := CharP.exists (MvPolynomial (Fin 2) ℤ ⧸ P)
-    let : Field (MvPolynomial (Fin 2) ℤ ⧸ P) := Ideal.Quotient.field P
-    rcases CharP.char_is_prime_or_zero (MvPolynomial (Fin 2) ℤ ⧸ P) p with h | h
-    · refine ⟨p, h, _, RingHom.ker_isMaximal_of_surjective _ (fiber_surj P p), ?_, fiber_ker P p⟩
-      rw [Ideal.map_le_iff_le_comap]
-      exact hIP.trans (fiber_ker P p).ge
+      subst hq0
+      letI := MvPolynomial.algebraMvPolynomial (σ := Fin 2) (R := ℤ) (S := ℚ)
+      have hloc : IsLocalization ((nonZeroDivisors ℤ).map (C (σ := Fin 2)))
+          (MvPolynomial (Fin 2) ℚ) := MvPolynomial.isLocalization (nonZeroDivisors ℤ) ℚ
+      have hdisj : Disjoint (((nonZeroDivisors ℤ).map (C (σ := Fin 2)) : Submonoid ZXY) : Set ZXY)
+          (P : Set ZXY) := by
+        rw [Set.disjoint_left]
+        rintro _ ⟨n, hn, rfl⟩ hnP
+        have h0 : (Ideal.Quotient.mk P) (C n) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hnP
+        have h1 : (Ideal.Quotient.mk P) (C n) = ((n : ℤ) : ZXY ⧸ P) := by simp
+        rw [h1] at h0
+        have h2 : n = 0 := by
+          have := (CharP.intCast_eq_zero_iff (ZXY ⧸ P) 0 n).mp h0
+          simpa using this
+        exact (mem_nonZeroDivisors_iff_ne_zero.mp hn) h2
+      refine ⟨Ideal.map toGeneric P, ?_, ?_⟩
+      · exact IsLocalization.isPrime_of_isPrime_disjoint
+          ((nonZeroDivisors ℤ).map (C (σ := Fin 2))) (MvPolynomial (Fin 2) ℚ) P hP hdisj
+      · exact IsLocalization.under_map_of_isPrime_disjoint
+          ((nonZeroDivisors ℤ).map (C (σ := Fin 2))) (MvPolynomial (Fin 2) ℚ) hP hdisj
+  · rintro (⟨J, hJ, rfl⟩ | ⟨p, _, J, hJ, rfl⟩)
+    · exact Ideal.comap_isPrime _ J
+    · exact Ideal.comap_isPrime _ J
+  · rintro ⟨hIP, hPmax⟩
+    haveI := hPmax
+    haveI : P.IsPrime := hPmax.isPrime
+    obtain ⟨q, hq⟩ := CharP.exists (ZXY ⧸ P)
+    haveI := hq
+    letI : Field (ZXY ⧸ P) := Ideal.Quotient.field P
+    rcases CharP.char_is_prime_or_zero (ZXY ⧸ P) q with hqp | hq0
+    · have hmem := mem_of_char P q
+      refine ⟨q, hqp, Ideal.map (toFiber q) P, ?_, Ideal.map_mono hIP, fiber_comap_map P q hmem⟩
+      rcases Ideal.map_eq_top_or_isMaximal_of_surjective (toFiber q) (fiber_surj q) hPmax with h | h
+      · exfalso
+        have := fiber_comap_map P q hmem
+        rw [h, Ideal.comap_top] at this
+        exact hPmax.ne_top this.symm
+      · exact h
     · exfalso
-      subst h
-      have := (CharP.charP_zero_iff_charZero (MvPolynomial (Fin 2) ℤ ⧸ P)).mp hp
-      let f : (MvPolynomial (Fin 2) ℤ ⧸ I) →ₗ[ℤ] (MvPolynomial (Fin 2) ℤ ⧸ P) :=
-        (Ideal.Quotient.factor hIP).toAddMonoidHom.toIntLinearMap
-      have hf : Function.Surjective f := Ideal.Quotient.factor_surjective hIP
-      have : Module.Finite ℤ (MvPolynomial (Fin 2) ℤ ⧸ P) := Module.Finite.of_surjective f hf
-      have hinj : Function.Injective (algebraMap ℤ (MvPolynomial (Fin 2) ℤ ⧸ P)) :=
-        Int.cast_injective
-      exact Int.not_isField ((Algebra.IsIntegral.isField_iff_isField hinj).mpr
-        (Field.toIsField _))
-  · obtain ⟨p, _, J, hJ, hIJ, rfl⟩ := h
-    refine ⟨Ideal.map_le_iff_le_comap.mp hIJ, ?_⟩
-    exact Ideal.comap_isMaximal_of_surjective _ (toFiber_surj p)
+      subst hq0
+      haveI : CharZero (ZXY ⧸ P) := CharP.charP_to_charZero _
+      have hfin : Module.Finite ℤ (ZXY ⧸ P) :=
+        Module.Finite.of_surjective (Ideal.Quotient.factor hIP).toIntAlgHom.toLinearMap
+          (Ideal.Quotient.factor_surjective hIP)
+      haveI : Algebra.IsIntegral ℤ (ZXY ⧸ P) := Algebra.IsIntegral.of_finite ℤ _
+      have hinj : Function.Injective (algebraMap ℤ (ZXY ⧸ P)) :=
+        (algebraMap ℤ (ZXY ⧸ P)).injective_int
+      exact Int.not_isField
+        (isField_of_isIntegral_of_isField hinj (Field.toIsField (ZXY ⧸ P)))
+  · rintro ⟨p, _, J, hJ, hIJ, rfl⟩
+    haveI := hJ
+    exact ⟨Ideal.map_le_iff_le_comap.mp hIJ, Ideal.comap_isMaximal_of_surjective _ (fiber_surj p)⟩
