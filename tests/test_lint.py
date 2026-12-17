@@ -112,6 +112,9 @@ V_HEAD = "import FormalConjectures.Wikipedia.BusyBeaver\n\n"
 V_SOL = ("def OMA.answer : ℕ := 7\n\ntheorem OMA.solution : BusyBeaver.BB_6.answer = OMA.answer → type_of% @BusyBeaver.BB_6 :=\n"
          "  fun _ => by\n    exact?\n")
 lint(VF, V_HEAD + V_SOL, True, name="value proof: plain file is fine")
+lint(VF, V_HEAD + V_SOL.replace("def OMA.answer : ℕ := 7", "noncomputable def OMA.answer : ℕ := 7"), False, "must not be noncomputable", "value proof: noncomputable ℕ answer rejected")
+lint(VF, V_HEAD + "private def helper : ℕ := Classical.choose ⟨7, rfl⟩\n\n" + V_SOL.replace(":= 7", ":= helper"), False, "explicit value", "value proof: helper-hidden Classical.choose rejected")
+lint(VF, V_HEAD + V_SOL.replace(":= 7", ":= WellFounded.fix Nat.lt_wfRel.wf (fun n _ => n) 0"), False, "explicit value", "value proof: WellFounded.fix answer rejected")
 INSTANCE_CASE = V_HEAD + "open Lean in\ninstance : ToMessageData (List Name) := ⟨fun _ => toMessageData ([] : List ℕ)⟩\n\n" + V_SOL
 lint(VF, INSTANCE_CASE, False, "MessageData", "rejected: instance changing how the axiom list prints")
 for text, word in [
@@ -179,6 +182,10 @@ lint(SF, VAC_HEAD + "def IsPerm : Prop := True\n\ntheorem main : IsPerm → ∀ 
 lint(SF, VAC_HEAD + "theorem main : ∃ t : ℕ → Prop, (∀ n, Nonempty (Decidable (t n))) ∧ ∀ n, t n ↔ Nat.Prime n := by\n" + VAC_TAIL,
      False, "Nonempty (Decidable", "statement: classical decidability wrapper")
 lint(SF, VAC_HEAD + "theorem main : ∀ n : ℕ, 1 ≤ n →\n    True := by\n" + VAC_TAIL, False, "concludes True", "statement: conclusion True")
+lint(SF, VAC_HEAD + "theorem main : ∃ maximum : ℕ → ℕ, ∀ n : ℕ, 0 < n → IsGreatest {size : ℕ | size ≤ n} (maximum n) := by\n" + VAC_TAIL,
+     False, "extremum exists", "statement: existence-only IsGreatest target (wp-tripod-packing)")
+lint(SF, VAC_HEAD + "theorem main : ∃ f : ℕ → ℕ, ∀ n : ℕ, IsLeast {k : ℕ | n ≤ k} (f n) := by\n" + VAC_TAIL,
+     False, "extremum exists", "statement: existence-only IsLeast target (erdos-1011)")
 # Not vacuous (mo-451791, mo-509294): a record only defs build, a predicate that is True by definition, an axiom in an heir
 lint(SF, VAC_HEAD + "structure Info where\n  size : ℕ\n  well : Prop\n\ndef atom (n : ℕ) : Info := ⟨n, n = 0⟩\n\n"
      "theorem main : ∀ n : ℕ, (atom n).well → n = 0 := by\n" + VAC_TAIL, True, None, "statement: computed record with a Prop field")
