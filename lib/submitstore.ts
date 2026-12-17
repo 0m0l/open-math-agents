@@ -5,6 +5,7 @@
  */
 import type { MainFile, MainIndexStore, MainInvalidateRequest, MainSnapshot, MainSyncRequest, MainSyncResult, MainSyncState } from "@/lib/mainindex";
 import type { prerequisiteOf } from "@/lib/prereq";
+import type { BlobStoreMode, BodyBucket } from "@/lib/hfbucket";
 import type {
   Blob, CommitLimits, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, QueueFile, QueueResult, QueueStore, Receipt, ReserveLimits, ReserveResult,
   SubmissionRow, SubmitStore,
@@ -35,7 +36,9 @@ export const SCHEMA = [
      entry_hash TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sub_receipts_sha ON sub_receipts (sha256, seq)`,
   `CREATE INDEX IF NOT EXISTS sub_receipts_submission ON sub_receipts (submission)`,
-  // (a file's contents are written only in the transaction that writes a receipt naming it: commit)
+  // (a file's contents are written only in the transaction that writes a receipt naming it: commit). store: where its
+  // contents are, 'd1' (content) or 'hf' (the Hugging Face bucket, lib/hfbucket.ts; content empty): added by init to a
+  // table from before it (BLOB_COLUMNS)
   `CREATE TABLE IF NOT EXISTS sub_blobs (sha256 TEXT PRIMARY KEY, git_blob TEXT NOT NULL, size INTEGER NOT NULL, content TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sub_submissions (id TEXT PRIMARY KEY, handle TEXT NOT NULL, received_at TEXT NOT NULL, agent TEXT NOT NULL,
      model TEXT NOT NULL, manifest TEXT NOT NULL, signature TEXT NOT NULL, key_type TEXT NOT NULL, files INTEGER NOT NULL,
@@ -386,6 +389,18 @@ export const isWaste = (reason: string | null | undefined) => {
 };
 /** Columns added to sub_keeps after it was first created (init adds those missing, e.g. on staging). */
 const KEEP_COLUMNS: [string, string][] = [["kept", "INTEGER NOT NULL DEFAULT 0"], ["lone_since", "TEXT"], ["lone_at", "TEXT"], ["first_at", "TEXT"]];
+/** sub_blobs' later columns (init: ALTER TABLE ... ADD COLUMN, a constant default, so SQLite rewrites no row). */
+const BLOB_COLUMNS: [string, string][] = [["store", "TEXT NOT NULL DEFAULT 'd1'"]];
+/**
+ * Bodies kept in the bucket (sub_blobs.store = 'hf'): fetched at most BLOB_FETCH_CONCURRENCY at a time when a claim, a
+ * credit or the purge reads them. A claimed submission with a body that cannot be served (the bucket fails, has no such
+ * key, or answers other bytes than its hash) is given back to the queue, claimable again BLOB_RETRY_MINUTES later.
+ */
+export const BLOB_FETCH_CONCURRENCY = 16, BLOB_RETRY_MINUTES = 15;
+/** Where new bodies go (lib/hfbucket.ts BlobStoreMode) and the bucket, if any: it also serves rows already marked 'hf'. */
+export type BlobStoreOpts = { mode: BlobStoreMode; bucket: BodyBucket | null };
+/** Per isolate: the bucket's writes and reads since it started (GET /api/submit shows them). */
+export type BlobStats = { put: number; exists: number; putFailed: number; got: number; getFailed: number };
 const COUNTS_TTL_MS = 30_000; // the public route shares a copy for another 30 s at most
 /** The purge's candidates (purgeCandidates): the newest receipts of each path named that it reads (older ones: the sweep). */
 const PURGE_PER_PATH = 16;
@@ -404,6 +419,19 @@ const changes = (out: unknown) => {
   return Number(o?.meta?.changes ?? o?.changes ?? 0);
 };
 const ZERO = "0".repeat(64);
+/** `f` over `items`, at most `limit` at a time; each result a value or the error it threw (lib/hfbucket.ts mapLimit). */
+async function limited<T, R>(items: T[], limit: number, f: (x: T) => Promise<R>): Promise<({ ok: true; value: R } | { ok: false; error: unknown })[]> {
+  const out: ({ ok: true; value: R } | { ok: false; error: unknown })[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      try { out[i] = { ok: true, value: await f(items[i]) }; } catch (error) { out[i] = { ok: false, error }; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
+  return out;
+}
 const takenKey = (sha256: string, path: string) => `${sha256} ${path}`;
 
 type ReceiptRow = {
@@ -415,7 +443,7 @@ export const toReceipt = (r: ReceiptRow): Receipt => ({
   submission: r.submission, sigDigest: r.sig_digest, prevHash: r.prev_hash, entryHash: r.entry_hash,
 });
 
-type QueueRow = ReceiptRow & { agent: string; model: string; content: string; state?: string; landed_sha?: string | null; refused?: number | null; claims?: string | null; slow?: number | null; runner_faults?: number | null; attempts?: number | null; needs_local?: number | null };
+type QueueRow = ReceiptRow & { agent: string; model: string; content: string; blob_store?: string | null; state?: string; landed_sha?: string | null; refused?: number | null; claims?: string | null; slow?: number | null; runner_faults?: number | null; attempts?: number | null; needs_local?: number | null };
 const toQueueFile = (r: QueueRow): QueueFile => ({
   seq: Number(r.seq), path: r.path, gitBlob: r.git_blob, sha256: r.sha256, content: r.content, handle: r.handle,
   receivedAt: r.received_at, submission: r.submission, agent: r.agent, model: r.model, entryHash: r.entry_hash,
@@ -428,7 +456,7 @@ const toQueueFile = (r: QueueRow): QueueFile => ({
 });
 // (refused: the keeps of the file's push in the current run of them, counted or by time, sub_keeps; the batch job pushes
 // such files last, each alone)
-const QUEUE_SELECT = `SELECT r.*, s.agent, s.model, b.content, q.state, q.landed_sha, k.kept AS refused FROM sub_queue q
+const QUEUE_SELECT = `SELECT r.*, s.agent, s.model, b.content, b.store AS blob_store, q.state, q.landed_sha, k.kept AS refused FROM sub_queue q
   JOIN sub_receipts r ON r.seq = q.seq JOIN sub_submissions s ON s.id = r.submission JOIN sub_blobs b ON b.sha256 = r.sha256
   LEFT JOIN sub_keeps k ON k.seq = q.seq`;
 /** QUEUE_SELECT plus when the landing was recorded (receiptForCredit: a credit is scored at its landing time). */
@@ -481,8 +509,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private maxHours: number;
   private mainMaxAgeMs: number | undefined;
   private prereqDeps: PrereqHoldDeps | null;
-  constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps } = {}) {
+  private blobs: BlobStoreOpts;
+  readonly blobStats: BlobStats = { put: 0, exists: 0, putFailed: 0, got: 0, getFailed: 0 };
+  constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps; blobStore?: BlobStoreOpts } = {}) {
     this.db = db;
+    this.blobs = opts.blobStore ?? { mode: "d1", bucket: null };
     this.mainMaxAgeMs = opts.mainIndexMaxAgeMs && opts.mainIndexMaxAgeMs > 0 ? opts.mainIndexMaxAgeMs : undefined;   // (mainSnapshot's default)
     this.prereqDeps = opts.prereqHold ?? null;
     this.loneHours = opts.keepLoneHours && opts.keepLoneHours > 0 ? opts.keepLoneHours : KEEP_LONE_HOURS;
@@ -503,6 +534,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }   // another isolate added it meanwhile
       }
       await this.db.prepare("CREATE INDEX IF NOT EXISTS sub_keeps_lone ON sub_keeps (lone_since)").run();
+      // the same for sub_blobs (store: where a body is; 'd1' for every row from before)
+      const bcols = new Set(((await this.db.prepare("PRAGMA table_info(sub_blobs)").all<{ name: string }>()).results ?? []).map((c) => c.name));
+      for (const [c, def] of BLOB_COLUMNS) {
+        if (bcols.has(c)) continue;
+        try { await this.db.prepare(`ALTER TABLE sub_blobs ADD COLUMN ${c} ${def}`).run(); }
+        catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+      }
     })().then(() => undefined, (e) => { this.ready = null; throw e; });
     return this.ready;
   }
@@ -633,8 +671,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       this.db.prepare(`DELETE FROM sub_reserve WHERE ${mine}`).bind(hold.key, hold.token),
     ]);
   }
-  async commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold): Promise<"ok" | "conflict" | "replay" | "quota" | "lost"> {
+  async commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store"> {
     await this.init();
+    const mode = this.blobs.mode;
+    // hf: the bodies go to the bucket first, all of them, else nothing is written (no receipt: 503 at the door). A
+    // body already there (412) is taken; a retried commit puts them again (the same keys: nothing changes)
+    if (mode === "hf" && blobs.length && !(await this.putBodies(blobs))) return "blob_store";
     const stmts = [
       // first, this request's reservation (its token, still held): else the transaction fails and nothing is written
       this.db.prepare(
@@ -643,8 +685,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       this.db.prepare("UPDATE sub_reserve SET state = 'done' WHERE key = ? AND token = ?").bind(hold.key, hold.token),
       // the new files, in the same transaction as the receipts that name them: a refused commit (the limits, a replay, a
       // moved chain) leaves none behind. One statement per file, each value under D1's 2 MB (LIMITS.fileBytes)
-      ...blobs.map((b) => this.db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, ?, ?)")
-        .bind(b.sha256, b.gitBlob, b.size, b.content)),
+      // (hf: the row without its contents, marked; a hash already stored, either way, keeps its row)
+      ...blobs.map((b) => mode === "hf"
+        ? this.db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content, store) VALUES (?, ?, ?, '', 'hf')")
+          .bind(b.sha256, b.gitBlob, b.size)
+        : this.db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, ?, ?)")
+          .bind(b.sha256, b.gitBlob, b.size, b.content)),
       this.db.prepare("INSERT INTO sub_nonces (handle, nonce) VALUES (?, ?)").bind(sub.handle, nonce),
       this.db.prepare(
         `INSERT INTO sub_submissions (id, handle, received_at, agent, model, manifest, signature, key_type, files, accepted, state, rejected)
@@ -674,7 +720,6 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     ];
     try {
       await this.db.batch(stmts);
-      return "ok";
     } catch {
       // the same manifest committed meanwhile (its nonce is there now), the limits, or the chain moved: try again
       if (await this.hasNonce(sub.handle, nonce)) return "replay";
@@ -684,6 +729,76 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       if (h.submissions + 1 > limits.perHour || d.files + sub.files > limits.perDay) return "quota";
       return "conflict";
     }
+    // shadow: a copy in the bucket once the receipts stand; its failure fails nothing (counted, logged)
+    if (mode === "shadow" && blobs.length) await this.putBodies(blobs);
+    return "ok";
+  }
+  /** Puts these bodies in the bucket (BLOB_FETCH_CONCURRENCY at a time): true when every one is there now. Never throws. */
+  private async putBodies(blobs: Blob[]): Promise<boolean> {
+    const bucket = this.blobs.bucket;
+    if (!bucket) {
+      this.blobStats.putFailed += blobs.length;
+      console.error({ event: "blob_put_failed", reason: "no_bucket", files: blobs.length, mode: this.blobs.mode });
+      return false;
+    }
+    const out = await limited(blobs, BLOB_FETCH_CONCURRENCY, (b) => bucket.put(b.sha256, b.content));
+    let failed = 0, status: unknown = null;
+    for (const r of out) {
+      if (r.ok) { if (r.value === "exists") this.blobStats.exists++; else this.blobStats.put++; }
+      else { failed++; status ??= (r.error as { status?: unknown })?.status ?? null; }
+    }
+    if (failed) {
+      this.blobStats.putFailed += failed;
+      // (counts and an HTTP status only: never a key, a header or a body)
+      console.error({ event: "blob_put_failed", failed, files: blobs.length, status, mode: this.blobs.mode });
+    }
+    return failed === 0;
+  }
+  /**
+   * The contents of rows whose body is in the bucket (blob_store 'hf'), fetched (each hash once) and checked against
+   * the hash by the bucket: the rows, filled, and the hashes that could not be served. Rows kept in D1 pass as they are.
+   */
+  private async fillBodies<T extends { sha256: string; content: string; blob_store?: string | null }>(rows: T[]): Promise<{ rows: T[]; missing: Set<string> }> {
+    const want = [...new Set(rows.filter((r) => r.blob_store === "hf").map((r) => r.sha256))];
+    const missing = new Set<string>();
+    if (!want.length) return { rows, missing };
+    const bucket = this.blobs.bucket;
+    const got = new Map<string, string>();
+    if (bucket) {
+      const out = await limited(want, BLOB_FETCH_CONCURRENCY, (sha) => bucket.get(sha));
+      out.forEach((r, i) => { if (r.ok && r.value !== null) got.set(want[i], r.value); });
+    }
+    for (const sha of want) if (!got.has(sha)) missing.add(sha);
+    this.blobStats.got += got.size;
+    if (missing.size) {
+      this.blobStats.getFailed += missing.size;
+      console.error({ event: "blob_get_failed", missing: missing.size, wanted: want.length, bucket: Boolean(bucket) });
+    }
+    return { rows: rows.map((r) => (r.blob_store === "hf" && got.has(r.sha256) ? { ...r, content: got.get(r.sha256)! } : r)), missing };
+  }
+  /**
+   * What a claim hands out: its files with their contents. A submission (claimed whole) with a body the bucket could not
+   * serve is given back to the queue, not handed out (never other bytes): its claim and lease dropped, the claim's
+   * attempt given back (as a lapse gives it back: not the author's doing), out of this claim's history, and claimable
+   * again in BLOB_RETRY_MINUTES (so a bucket that is down does not hand the same submissions to every claim).
+   */
+  private async serveClaim(claim: string, rows: QueueRow[], now: Date, onUnserved?: (files: number) => void): Promise<QueueFile[]> {
+    const { rows: filled, missing } = await this.fillBodies(rows);
+    if (!missing.size) return this.withGroups(filled.map(toQueueFile));
+    const subs = [...new Set(filled.filter((r) => missing.has(r.sha256)).map((r) => r.submission))];
+    const out = filled.filter((r) => !subs.includes(r.submission));
+    const back = filled.filter((r) => subs.includes(r.submission)).map((r) => Number(r.seq));
+    const retry = new Date(now.getTime() + BLOB_RETRY_MINUTES * 60_000).toISOString();
+    await this.db.batch([
+      this.db.prepare(
+        `UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL, attempts = MAX(attempts - 1, 0), retry_at = ?, updated_at = ?
+         WHERE claim = ? AND state = 'claimed' AND seq IN (SELECT value FROM json_each(?))`,
+      ).bind(retry, now.toISOString(), claim, JSON.stringify(back)),
+      this.db.prepare("DELETE FROM sub_claim_files WHERE claim = ? AND seq IN (SELECT value FROM json_each(?))").bind(claim, JSON.stringify(back)),
+    ]);
+    console.error({ event: "claim_blob_unserved", claim, submissions: subs.length, files: back.length });
+    onUnserved?.(back.length);
+    return this.withGroups(out.map(toQueueFile));
   }
   async receiptsAfter(after: number, limit: number): Promise<Receipt[]> {
     await this.init();
@@ -723,12 +838,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------
-  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void } = {}): Promise<QueueFile[]> {
+  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
     const held = () => this.db.prepare(
-      `SELECT r.*, s.agent, s.model, b.content, q.state, q.landed_sha, k.kept AS refused, COALESCE(sl.n, 0) AS slow, COALESCE(sl.f, 0) AS runner_faults, q.attempts AS attempts,
+      `SELECT r.*, s.agent, s.model, b.content, b.store AS blob_store, q.state, q.landed_sha, k.kept AS refused, COALESCE(sl.n, 0) AS slow, COALESCE(sl.f, 0) AS runner_faults, q.attempts AS attempts,
          CASE WHEN nl.seq IS NULL THEN 0 ELSE 1 END AS needs_local,
          (SELECT GROUP_CONCAT(cf.claim, ' ') FROM sub_claim_files cf WHERE cf.seq = q.seq) AS claims FROM sub_queue q
        JOIN sub_receipts r ON r.seq = q.seq JOIN sub_submissions s ON s.id = r.submission JOIN sub_blobs b ON b.sha256 = r.sha256
@@ -745,7 +860,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const replay = async () => {
       opts.onReplay?.();
       await record();
-      return this.withGroups((await held()).results.map(toQueueFile));
+      return this.serveClaim(claim, (await held()).results, now, opts.onUnserved);
     };
     if (await this.db.prepare("SELECT 1 AS x FROM sub_claim_ids WHERE claim = ?").bind(claim).first()) return replay();
     let hold = await this.prereqHold(now, opts.main);
@@ -957,7 +1072,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       if (!progressed) { if (got > 0 || !capHeld || capOff) break; capOff = true; } else capOff = false;   // (one fill round at a time)
     }
     if (got) await record();
-    return this.withGroups((await held()).results.map(toQueueFile));
+    return this.serveClaim(claim, (await held()).results, now, opts.onUnserved);
   }
   /**
    * Lapsed leases (claimed, the lease run out, no report), found by a claim: back to the queue with the claim's attempt
@@ -1771,9 +1886,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
           if (!take.length) { stopBefore = seq; break; }   // the byte budget: the rest next time
           bytes += sum;
           const r = await this.db.prepare(
-            "SELECT r.seq, b.content FROM sub_receipts r JOIN sub_blobs b ON b.sha256 = r.sha256 WHERE r.seq IN (SELECT value FROM json_each(?))",
-          ).bind(JSON.stringify(take)).all<{ seq: number; content: string }>();
-          for (const x of r.results) lens.set(Number(x.seq), o.normLen(x.content));
+            "SELECT r.seq, r.sha256, b.content, b.store AS blob_store FROM sub_receipts r JOIN sub_blobs b ON b.sha256 = r.sha256 WHERE r.seq IN (SELECT value FROM json_each(?))",
+          ).bind(JSON.stringify(take)).all<{ seq: number; sha256: string; content: string; blob_store: string | null }>();
+          // (a body in the bucket that cannot be read now: left alone, as one whose bytes are gone)
+          const { rows: bodies, missing } = await this.fillBodies(r.results);
+          for (const x of bodies) if (!missing.has(x.sha256)) lens.set(Number(x.seq), o.normLen(x.content));
           for (const t of take) if (!lens.has(t)) lens.set(t, -1);   // (its bytes gone: left alone)
         }
         const mine = lens.get(seq)!, cur = Number(h.norm_len);
@@ -1863,9 +1980,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   async receiptForCredit(seq: number): Promise<CreditReceipt | null> {
     await this.init();
-    const x = await this.db.prepare(`${CREDIT_SELECT} WHERE q.seq = ?`).bind(seq)
+    const row = await this.db.prepare(`${CREDIT_SELECT} WHERE q.seq = ?`).bind(seq)
       .first<QueueRow & { landed_at?: string | null }>();
-    return x ? { ...toQueueFile(x), state: String(x.state), landedSha: x.landed_sha ?? null, landedAt: x.landed_at ?? null } : null;
+    if (!row) return null;
+    // a body in the bucket that cannot be read now: none (bodyUnavailable), never an empty one in its place
+    const { rows: [x], missing } = await this.fillBodies([row]);
+    return { ...toQueueFile(x), state: String(x.state), landedSha: x.landed_sha ?? null, landedAt: x.landed_at ?? null, ...(missing.size ? { bodyUnavailable: true as const } : {}) };
   }
   // --- the index of main (lib/mainindex.ts) ---------------------------------------------------------------------------
   /** The recorded index from one row (null: none, or a full load in progress); `pending` while a sync is in progress. */
