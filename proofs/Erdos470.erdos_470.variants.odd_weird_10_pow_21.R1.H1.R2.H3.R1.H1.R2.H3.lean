@@ -12,29 +12,38 @@ import Mathlib.NumberTheory.FactorisationProperties
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+open ArithmeticFunction renaming sigma_one_apply → 𝓴
+open Bool renaming and_eq_true → 𝒞,or_eq_true → 𝒤,noConfusion → 𝒾,rec → 𝓒,eq_iff_iff → 𝓣,and_true → 𝔎,not_eq_true' → 𝔩,eq_false_iff → 𝔪
+open Finset renaming sort_toFinset → 𝒼,sort_nodup → 𝓁,mem_insert → 𝓂,mem_filter → 𝓉,sum_le_sum_of_subset → 𝓑,disjoint_left → 𝓯,sum_insert → 𝓸,mem_union → 𝓼,mem_erase → 𝓽,insert_subset_insert → 𝔇,sum_range_succ → 𝔚,insert_subset → 𝔛,sdiff_subset → 𝔞,insert_erase → 𝔟,sort_insert → 𝔥,sum_sdiff → 𝔮,sum_image → 𝔯,mem_image → 𝔰,mem_sort → 𝔷,mul_sum → 𝔸
+open List renaming mem_cons_of_mem → 𝒣,mem_toFinset → 𝒭,mem_cons → 𝒯,pairwise_cons → 𝒰,rec → 𝒳,pairwise_append → 𝒶,all_eq_true → 𝒷,mem_map → 𝒻,map_cons → 𝓀,nodup_append → 𝓈,range → 𝓓,prod_cons → 𝓔,length_cons → 𝓚,mem_append_right → 𝓨,mem_append_left → 𝓮,prod_append → 𝓺,filter_cons → 𝓻,mem_range → 𝔊,sum_cons → 𝔍,sum_map_mul_left → 𝔙,mem_cons_self → 𝔤,pairwise_map → 𝔨,any_eq_true → 𝔭,nodup_cons → 𝔴,mem_filter → 𝔵,map_append → 𝔶
+open Nat renaming sum_divisors_eq_sum_properDivisors_add_self → 𝒜,mem_properDivisors → 𝒝,mul_le_mul_left → 𝒠,succ → 𝒡,mul_le_mul_right → 𝒢,mul_lt_mul_of_pos_left → 𝒥,mul_comm → 𝒦,mul_left_comm → 𝒧,mul_add → 𝒨,mul_assoc → 𝒩,add_mul → 𝒪,add_le_add_right → 𝒬,mul_le_mul_right_iff → 𝒱,le_of_ble_eq_true → 𝒲,mul_pos → 𝒴,mul_le_mul → 𝒵,sub_add_cancel → 𝒸,ble_eq_true_of_le → 𝒹,Coprime → 𝒺,mul_div_cancel' → 𝒽,le_of_dvd → 𝒿,mul_lt_mul_of_pos_right → 𝓃,testBit_or → 𝓄,cast_mul → 𝓆,gcd_dvd_right → 𝓇,le_mul_of_pos_left → 𝓊,coprime_list_prod_right_iff → 𝓋,gcd_dvd_left → 𝓌,mul_one → 𝓍,succ_pos → 𝓎,testBit_two_pow_sub_one → 𝓏,dvd_of_mem_primeFactors → 𝓐,abundancyIndex → 𝓖,lt_of_mul_lt_mul_left → 𝓗,log2 → 𝓘,mem_divisors → 𝓙,le_mul_of_pos_right → 𝓛,testBit_shiftRight → 𝓜,dvd_of_mod_eq_zero → 𝓠,coprime_pow_primes → 𝓡,le_self_pow → 𝓢,testBit_shiftLeft → 𝓥,pos_of_dvd_of_pos → 𝓦,eq_of_beq_eq_true → 𝓧,prod_primeFactors_pow_factorization → 𝓩,shiftRight → 𝓪,pow_le_pow_right → 𝓫,mem_primeFactors → 𝓬,abundant_iff_two_lt_abundancyIndex → 𝓰,Prime → 𝓱,pow_le_pow_left → 𝓲,beq_eq → 𝓳,land → 𝓵,add_comm → 𝓶,dvd_add_right → 𝓷,le_add_right → 𝓹,self_notMem_properDivisors → 𝓾,coprime_list_prod_left_iff → 𝓿,zero_le → 𝔀,one_mul → 𝔁,prime_of_mem_primeFactors → 𝔂,testBit_and → 𝔄,mul_dvd_mul → 𝔅,ble_eq → 𝔈,add_le_add → 𝔉,sum_divisors_prime_pow → 𝔋,add_assoc → 𝔌,mul_dvd_mul_iff_left → 𝔏,gcd_pos_of_pos_right → 𝔐,mul_div_cancel_left → 𝔒,cast_sub → 𝔓,mod_eq_zero_of_dvd → 𝔔,modEq_zero_iff_dvd → 𝔕,mul_dvd_mul_right → 𝔖,le_div_iff_mul_le → 𝔗,testBit_two_pow → 𝔜,succ_eq_add_one → 𝔝,eq_zero_or_pos → 𝔡,eq_or_lt_of_le → 𝔢,add_sub_cancel → 𝔣,one_shiftLeft → 𝔦,add_sub_of_le → 𝔧,testBit_succ → 𝔫,succ_le_succ → 𝔬,div_add_mod → 𝔲,cast_nonneg → 𝔳
+open Nat.Coprime renaming pow_left → 𝓭,sum_divisors_mul → 𝔆,pow_right → 𝔘
+open Nat.Prime renaming coprime_iff_not_dvd → 𝔃
+open Option renaming bind_eq_some_iff → 𝔑
+
 
 namespace OddWeirdSubproblems
 
 open Finset
 
-abbrev qF := List (ℕ × ℕ)
+abbrev Coordinates := List (ℕ × ℕ)
 
-def qO (p : ℕ) : ℕ → ℕ
+def powerSum (p : ℕ) : ℕ → ℕ
   | 0 => 1
-  | e + 1 => qO p e + p ^ (e + 1)
+  | e + 1 => powerSum p e + p ^ (e + 1)
 
-theorem qn              (p e : ℕ) : qO       p e = ∑ i ∈ range (e + 1), p ^ i := by
+theorem powerSum_eq_sum (p e : ℕ) : powerSum p e = ∑ i ∈ range (e + 1), p ^ i := by
   induction e with
-  | zero => simp [qO]
-  | succ e ih => rw [qO, sum_range_succ, ih]
+  | zero => simp [powerSum]
+  | succ e ih => rw [powerSum, sum_range_succ, ih]
 
-def number (fs : qF) : ℕ := (fs.map fun (p, e) => p ^ e).prod
+def number (fs : Coordinates) : ℕ := (fs.map fun (p, e) => p ^ e).prod
 
-def qI (fs : qF) : ℕ := (fs.map fun (p, e) => qO p e).prod
+def divisorSum (fs : Coordinates) : ℕ := (fs.map fun (p, e) => powerSum p e).prod
 
-def index (p e : ℕ) : ℚ := (qO p e : ℚ) / (p : ℚ) ^ e
+def index (p e : ℕ) : ℚ := (powerSum p e : ℚ) / (p : ℚ) ^ e
 
-def qf (p : ℕ) : ℚ := (p : ℚ) / ((p : ℚ) - 1)
+def limitingIndex (p : ℕ) : ℚ := (p : ℚ) / ((p : ℚ) - 1)
 
 structure Slot where
   prime : ℕ
@@ -45,33 +54,33 @@ def Slot.Fits (s : Slot) (x : ℕ × ℕ) : Prop :=
   x.1.Prime ∧ s.prime = x.1 ∧ s.exponent ≤ x.2 ∧ (s.fixed = true → s.exponent = x.2)
 
 def Slot.upper (s : Slot) : ℚ :=
-  if s.fixed then index s.prime s.exponent else qf s.prime
+  if s.fixed then index s.prime s.exponent else limitingIndex s.prime
 
 def Slot.minimum (s : Slot) : ℕ × ℕ := (s.prime, s.exponent)
 
-def qq : ℕ → qF → Prop
+def TailFits : ℕ → Coordinates → Prop
   | _, [] => True
-  | p, (q, e) :: qs => p ≤ q ∧ 2 < q ∧ q.Prime ∧ Odd q ∧ 0 < e ∧ qq (q + 2) qs
+  | p, (q, e) :: qs => p ≤ q ∧ 2 < q ∧ q.Prime ∧ Odd q ∧ 0 < e ∧ TailFits (q + 2) qs
 
-def zB : ℕ → ℕ → ℚ
+def tailUpper : ℕ → ℕ → ℚ
   | _, 0 => 1
-  | p, r + 1 => qf p * zB (p + 2) r
+  | p, r + 1 => limitingIndex p * tailUpper (p + 2) r
 
-theorem zs {p e : ℕ} (hp : 1 < p) :
-    index p e ≤ qf            p := by
+theorem index_le_limitingIndex {p e : ℕ} (hp : 1 < p) :
+    index p e ≤ limitingIndex p := by
   have hpq : (1 : ℚ) < p := by exact_mod_cast hp
   have hpow : (0 : ℚ) < (p : ℚ) ^ e := pow_pos (by linarith) _
-  unfold index qf
-  rw [qn]
+  unfold index limitingIndex
+  rw [powerSum_eq_sum]
   push_cast
   rw [div_le_div_iff₀ hpow (sub_pos.mpr hpq), geom_sum_mul, pow_succ]
   linarith
 
-theorem zq {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) :
-    qf            q ≤ qf            p := by
+theorem limitingIndex_antitone {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) :
+    limitingIndex q ≤ limitingIndex p := by
   have hp' : (1 : ℚ) < p := by exact_mod_cast hp
   have hpq' : (p : ℚ) ≤ q := by exact_mod_cast hpq
-  unfold qf
+  unfold limitingIndex
   rw [div_le_div_iff₀ (sub_pos.mpr (hp'.trans_le hpq')) (sub_pos.mpr hp')]
   nlinarith
 
@@ -79,146 +88,146 @@ theorem slot_index_le {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) :
     index x.1 x.2 ≤ s.upper := by
   obtain ⟨hp, hs, _, he⟩ := h
   cases hf : s.fixed
-  · simpa [Slot.upper, hf, hs] using (zs (e := x.2) hp.one_lt)
+  · simpa [Slot.upper, hf, hs] using (index_le_limitingIndex (e := x.2) hp.one_lt)
   · simp [Slot.upper, hf, hs, he hf]
 
 theorem index_nonneg (p e : ℕ) : 0 ≤ index p e := by unfold index; positivity
 
-theorem zY                   {p : ℕ} (hp : 1 < p) : 0 ≤ qf            p := by
+theorem limitingIndex_nonneg {p : ℕ} (hp : 1 < p) : 0 ≤ limitingIndex p := by
   have hp' : (1 : ℚ) < p := by exact_mod_cast hp
   exact div_nonneg (by positivity) (sub_nonneg.mpr hp'.le)
 
-theorem coordinate_index_eq (xs : qF) :
-    (xs.map fun x => index x.1 x.2).prod = (qI         xs : ℚ) / (number xs : ℚ) := by
+theorem coordinate_index_eq (xs : Coordinates) :
+    (xs.map fun x => index x.1 x.2).prod = (divisorSum xs : ℚ) / (number xs : ℚ) := by
   induction xs with
-  | nil => simp [qI, number]
+  | nil => simp [divisorSum, number]
   | cons x xs ih =>
     rcases x with ⟨p, e⟩
-    simp only [List.map_cons, List.prod_cons, ih]
-    simp only [index, qI, number, List.map_cons, List.prod_cons, Nat.cast_mul,
+    simp only [𝓀, 𝓔, ih]
+    simp only [index, divisorSum, number, 𝓀, 𝓔, 𝓆,
       Nat.cast_pow, div_mul_div_comm]
 
-theorem zA (xs : qF) :
+theorem coordinate_prod_nonneg (xs : Coordinates) :
     0 ≤ (xs.map fun x => index x.1 x.2).prod := by
   induction xs with
   | nil => norm_num
   | cons x xs ih => exact mul_nonneg (index_nonneg _ _) ih
 
-theorem slot_prod_upper {ss : List Slot} {xs : qF}
+theorem slot_prod_upper {ss : List Slot} {xs : Coordinates}
     (h : List.Forall₂ Slot.Fits ss xs) :
     (xs.map fun x => index x.1 x.2).prod ≤ (ss.map Slot.upper).prod := by
   induction h with
   | nil => simp
   | cons h₁ _ ih =>
-    simp only [List.map_cons, List.prod_cons]
+    simp only [𝓀, 𝓔]
     refine mul_le_mul (slot_index_le h₁) ih ?_ ((index_nonneg _ _).trans (slot_index_le h₁))
-    exact zA _
+    exact coordinate_prod_nonneg _
 
-theorem tailUpper_nonneg {p : ℕ} (hp : 1 < p) (r : ℕ) : 0 ≤ zB        p r := by
+theorem tailUpper_nonneg {p : ℕ} (hp : 1 < p) (r : ℕ) : 0 ≤ tailUpper p r := by
   induction r generalizing p with
-  | zero => simp [zB]
-  | succ r ih => exact mul_nonneg (zY                   hp) (ih (by omega))
+  | zero => simp [tailUpper]
+  | succ r ih => exact mul_nonneg (limitingIndex_nonneg hp) (ih (by omega))
 
 theorem tailUpper_antitone {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) (r : ℕ) :
-    zB        q r ≤ zB        p r := by
+    tailUpper q r ≤ tailUpper p r := by
   induction r generalizing p q with
-  | zero => simp [zB]
+  | zero => simp [tailUpper]
   | succ r ih =>
-    exact mul_le_mul (zq                     hp hpq) (ih (by omega) (by omega))
-      (tailUpper_nonneg (show 1 < q + 2 by omega) r) (zY hp)
+    exact mul_le_mul (limitingIndex_antitone hp hpq) (ih (by omega) (by omega))
+      (tailUpper_nonneg (show 1 < q + 2 by omega) r) (limitingIndex_nonneg hp)
 
-theorem tail_prod_upper {p : ℕ} {xs : qF} (hp : 1 < p) (h : qq p xs) :
-    (xs.map fun x => index x.1 x.2).prod ≤ zB        p xs.length := by
+theorem tail_prod_upper {p : ℕ} {xs : Coordinates} (hp : 1 < p) (h : TailFits p xs) :
+    (xs.map fun x => index x.1 x.2).prod ≤ tailUpper p xs.length := by
   induction xs generalizing p with
-  | nil => simp [zB]
+  | nil => simp [tailUpper]
   | cons x xs ih =>
     rcases x with ⟨q, e⟩
     obtain ⟨hpq, _, hq, _, _, ht⟩ := h
-    simp only [List.map_cons, List.prod_cons, List.length_cons, zB]
-    exact mul_le_mul ((zs hq.one_lt).trans (zq hp hpq))
+    simp only [𝓀, 𝓔, 𝓚, tailUpper]
+    exact mul_le_mul ((index_le_limitingIndex hq.one_lt).trans (limitingIndex_antitone hp hpq))
       ((ih (show 1 < q + 2 by omega) ht).trans
         (tailUpper_antitone (show 1 < p + 2 by omega) (by omega) xs.length))
-      (zA xs) (zY hp)
+      (coordinate_prod_nonneg xs) (limitingIndex_nonneg hp)
 
-def qJ (xs : qF) : Prop :=
+def PrimeCoordinates (xs : Coordinates) : Prop :=
   (∀ x ∈ xs, x.1.Prime) ∧ xs.Pairwise (fun x y => x.1 < y.1)
 
-theorem zL (x : ℕ × ℕ) (xs : qF) :
+theorem number_cons (x : ℕ × ℕ) (xs : Coordinates) :
     number (x :: xs) = x.1 ^ x.2 * number xs := rfl
 
-theorem qP            (xs ys : qF         ) : number (xs ++ ys) = number xs * number ys := by
-  simp [number, List.prod_append]
+theorem number_append (xs ys : Coordinates) : number (xs ++ ys) = number xs * number ys := by
+  simp [number, 𝓺]
 
-theorem zw (xs ys : qF) :
-    qI         (xs ++ ys) = qI         xs * qI         ys := by
-  simp [qI, List.prod_append]
+theorem divisorSum_append (xs ys : Coordinates) :
+    divisorSum (xs ++ ys) = divisorSum xs * divisorSum ys := by
+  simp [divisorSum, 𝓺]
 
-theorem number_pos {xs : qF         } (h : ∀ x ∈ xs, Nat.Prime x.1) : 0 < number xs := by
+theorem number_pos {xs : Coordinates} (h : ∀ x ∈ xs, 𝓱 x.1) : 0 < number xs := by
   induction xs with
   | nil => decide
   | cons x xs ih =>
-    rw [zL]
-    exact Nat.mul_pos (pow_pos (h x (by simp)).pos _)
-      (ih (fun y hy => h y (List.mem_cons_of_mem _ hy)))
+    rw [number_cons]
+    exact 𝒴 (pow_pos (h x (by simp)).pos _)
+      (ih (fun y hy => h y (𝒣 _ hy)))
 
-theorem qc {xs : qF} (hs : qJ xs) :
-    qI         xs = ∑ d ∈ (number xs).divisors, d := by
+theorem divisorSum_eq {xs : Coordinates} (hs : PrimeCoordinates xs) :
+    divisorSum xs = ∑ d ∈ (number xs).divisors, d := by
   induction xs with
   | nil => decide
   | cons x xs ih =>
     obtain ⟨hp, hlt⟩ := hs
-    obtain ⟨horder, htail⟩ := List.pairwise_cons.mp hlt
-    have hp' : ∀ y ∈ xs, Nat.Prime y.1 := fun y hy => hp y (List.mem_cons_of_mem _ hy)
+    obtain ⟨horder, htail⟩ := 𝒰.mp hlt
+    have hp' : ∀ y ∈ xs, 𝓱 y.1 := fun y hy => hp y (𝒣 _ hy)
     have hcop : (x.1 ^ x.2).Coprime (number xs) := by
-      apply Nat.coprime_list_prod_right_iff.mpr
+      apply 𝓋.mpr
       intro m hm
-      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hm
-      exact Nat.coprime_pow_primes _ _ (hp x (by simp)) (hp' y hy) (horder y hy).ne
-    rw [zL, hcop.sum_divisors_mul, ← ih ⟨hp', htail⟩,
-      ← ArithmeticFunction.sigma_one_apply, ArithmeticFunction.sigma_one_apply_prime_pow (hp x (by simp))]
-    change qO x.1 x.2 * qI xs = _
-    rw [qn]
+      obtain ⟨y, hy, rfl⟩ := 𝒻.mp hm
+      exact 𝓡 _ _ (hp x (by simp)) (hp' y hy) (horder y hy).ne
+    rw [number_cons, hcop.sum_divisors_mul, ← ih ⟨hp', htail⟩,
+      ← 𝓴, ArithmeticFunction.sigma_one_apply_prime_pow (hp x (by simp))]
+    change powerSum x.1 x.2 * divisorSum xs = _
+    rw [powerSum_eq_sum]
 
-theorem qV {xs : qF} (hs : qJ xs) :
-    (number xs).Deficient ↔ qI         xs < 2 * number xs := by
-  rw [qc hs, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+theorem deficient_iff_divisorSum_lt {xs : Coordinates} (hs : PrimeCoordinates xs) :
+    (number xs).Deficient ↔ divisorSum xs < 2 * number xs := by
+  rw [divisorSum_eq hs, 𝒜]
   unfold Nat.Deficient
   omega
 
-theorem minimum_dvd {ss : List Slot} {xs : qF} (h : List.Forall₂ Slot.Fits ss xs) :
+theorem minimum_dvd {ss : List Slot} {xs : Coordinates} (h : List.Forall₂ Slot.Fits ss xs) :
     number (ss.map Slot.minimum) ∣ number xs := by
   induction h with
   | nil => exact dvd_rfl
   | @cons s x ss xs hfit _ ih =>
-    simp only [List.map_cons, zL, Slot.minimum, hfit.2.1]
-    exact Nat.mul_dvd_mul (pow_dvd_pow _ hfit.2.2.1) ih
+    simp only [𝓀, number_cons, Slot.minimum, hfit.2.1]
+    exact 𝔅 (pow_dvd_pow _ hfit.2.2.1) ih
 
-theorem exists_fit_of_mem {s : Slot} {ss : List Slot} {xs : qF}
+theorem exists_fit_of_mem {s : Slot} {ss : List Slot} {xs : Coordinates}
     (h : List.Forall₂ Slot.Fits ss xs) (hm : s ∈ ss) : ∃ x ∈ xs, s.Fits x := by
   induction h with
   | nil => simp at hm
   | @cons t x ts xs hfit ht ih =>
-    rcases List.mem_cons.mp hm with rfl | hm
+    rcases 𝒯.mp hm with rfl | hm
     · exact ⟨x, by simp, hfit⟩
     · obtain ⟨y, hy, hsy⟩ := ih hm
-      exact ⟨y, List.mem_cons_of_mem _ hy, hsy⟩
+      exact ⟨y, 𝒣 _ hy, hsy⟩
 
-theorem zP {ss : List Slot} {xs : qF}
-    (h : List.Forall₂ Slot.Fits ss xs) (hxs : qJ xs) :
-    qJ               (ss.map Slot.minimum) := by
+theorem minimum_valid {ss : List Slot} {xs : Coordinates}
+    (h : List.Forall₂ Slot.Fits ss xs) (hxs : PrimeCoordinates xs) :
+    PrimeCoordinates (ss.map Slot.minimum) := by
   induction h with
-  | nil => simp [qJ]
+  | nil => simp [PrimeCoordinates]
   | @cons s x ss xs hfit ht ih =>
     obtain ⟨hp, hpw⟩ := hxs
-    obtain ⟨horder, htail⟩ := List.pairwise_cons.mp hpw
-    obtain ⟨htp, htw⟩ := ih ⟨fun y hy => hp y (List.mem_cons_of_mem _ hy), htail⟩
+    obtain ⟨horder, htail⟩ := 𝒰.mp hpw
+    obtain ⟨htp, htw⟩ := ih ⟨fun y hy => hp y (𝒣 _ hy), htail⟩
     constructor
-    · simp only [List.map_cons, List.mem_cons, forall_eq_or_imp]
+    · simp only [𝓀, 𝒯, forall_eq_or_imp]
       exact ⟨by simpa only [Slot.minimum, hfit.2.1] using hfit.1, htp⟩
-    · simp only [List.map_cons, List.pairwise_cons]
+    · simp only [𝓀, 𝒰]
       refine ⟨?_, htw⟩
       intro y hy
-      obtain ⟨t, htmem, rfl⟩ := List.mem_map.mp hy
+      obtain ⟨t, htmem, rfl⟩ := 𝒻.mp hy
       obtain ⟨z, hzmem, hzfit⟩ := exists_fit_of_mem ht htmem
       simpa only [Slot.minimum, hfit.2.1, hzfit.2.1] using horder z hzmem
 
@@ -233,20 +242,20 @@ structure Box where
   next : ℕ
   remaining : ℕ
 
-def Box.Matches (b : Box) (xs ys : qF) : Prop :=
-  List.Forall₂ Slot.Fits b.slots xs ∧ qq b.next ys ∧ ys.length = b.remaining
+def Box.Matches (b : Box) (xs ys : Coordinates) : Prop :=
+  List.Forall₂ Slot.Fits b.slots xs ∧ TailFits b.next ys ∧ ys.length = b.remaining
 
 def Box.Closed (b : Box) : Prop :=
-  ∀ xs ys, b.Matches xs ys → qJ (xs ++ ys) →
+  ∀ xs ys, b.Matches xs ys → PrimeCoordinates (xs ++ ys) →
     (number (xs ++ ys)).Weird →
     (∀ d ∈ (number (xs ++ ys)).properDivisors, d.Deficient) → False
 
-def Box.minimum (b : Box) : qF := b.slots.map Slot.minimum
+def Box.minimum (b : Box) : Coordinates := b.slots.map Slot.minimum
 
-def Box.upper (b : Box) : ℚ := (b.slots.map Slot.upper).prod * zB b.next b.remaining
+def Box.upper (b : Box) : ℚ := (b.slots.map Slot.upper).prod * tailUpper b.next b.remaining
 
 def Slot.upperNum (s : Slot) : ℕ :=
-  if s.fixed then qO s.prime s.exponent else s.prime
+  if s.fixed then powerSum s.prime s.exponent else s.prime
 
 def Slot.upperDen (s : Slot) : ℕ :=
   if s.fixed then s.prime ^ s.exponent else s.prime - 1
@@ -267,7 +276,7 @@ theorem Slot.upper_eq (s : Slot) (hp : 1 < s.prime) :
     s.upper = (s.upperNum : ℚ) / (s.upperDen : ℚ) := by
   cases hs : s.fixed
   · have h : 1 ≤ s.prime := by omega
-    simp [Slot.upper, Slot.upperNum, Slot.upperDen, hs, qf, Nat.cast_sub h]
+    simp [Slot.upper, Slot.upperNum, Slot.upperDen, hs, limitingIndex, 𝔓 h]
   · simp [Slot.upper, Slot.upperNum, Slot.upperDen, hs, index]
 
 theorem slot_upper_eq {ss : List Slot} (h : ∀ s ∈ ss, 1 < s.prime) :
@@ -276,16 +285,16 @@ theorem slot_upper_eq {ss : List Slot} (h : ∀ s ∈ ss, 1 < s.prime) :
   induction ss with
   | nil => simp
   | cons s ss ih =>
-    simp only [List.map_cons, List.prod_cons, Nat.cast_mul]
+    simp only [𝓀, 𝓔, 𝓆]
     rw [s.upper_eq (h s (by simp)), ih (fun t ht => h t (by simp [ht])), div_mul_div_comm]
 
 theorem tailUpper_eq {p : ℕ} (hp : 1 < p) (r : ℕ) :
-    zB        p r = (tailNum p r : ℚ) / (tailDen p r : ℚ) := by
+    tailUpper p r = (tailNum p r : ℚ) / (tailDen p r : ℚ) := by
   induction r generalizing p with
-  | zero => simp [zB, tailNum, tailDen]
+  | zero => simp [tailUpper, tailNum, tailDen]
   | succ r ih =>
-    simp only [zB, tailNum, tailDen, Nat.cast_mul, qf]
-    rw [ih (by omega), div_mul_div_comm, Nat.cast_sub (show 1 ≤ p by omega)]
+    simp only [tailUpper, tailNum, tailDen, 𝓆, limitingIndex]
+    rw [ih (by omega), div_mul_div_comm, 𝔓 (show 1 ≤ p by omega)]
     simp
 
 theorem Slot.upperDen_pos (s : Slot) (hp : 1 < s.prime) : 0 < s.upperDen := by
@@ -299,24 +308,24 @@ theorem slot_den_pos {ss : List Slot} (h : ∀ s ∈ ss, 1 < s.prime) :
   induction ss with
   | nil => decide
   | cons s ss ih =>
-    exact Nat.mul_pos (s.upperDen_pos (h s (by simp))) (ih (fun t ht => h t (by simp [ht])))
+    exact 𝒴 (s.upperDen_pos (h s (by simp))) (ih (fun t ht => h t (by simp [ht])))
 
 theorem tail_den_pos {p : ℕ} (hp : 1 < p) (r : ℕ) : 0 < tailDen p r := by
   induction r generalizing p with
   | zero => simp [tailDen]
-  | succ r ih => exact Nat.mul_pos (by omega) (ih (by omega))
+  | succ r ih => exact 𝒴 (by omega) (ih (by omega))
 
 theorem close_of_upper_le_two {b : Box} (hnext : 1 < b.next) (hbound : b.upper ≤ 2) :
     b.Closed := by
   intro xs ys ⟨hxs, hys, hylen⟩ hvalid hw _
   have hprod :
       ((xs ++ ys).map fun x => index x.1 x.2).prod ≤ b.upper := by
-    rw [List.map_append, List.prod_append, Box.upper, ← hylen]
+    rw [𝔶, 𝓺, Box.upper, ← hylen]
     have h := slot_prod_upper hxs
-    exact mul_le_mul h (tail_prod_upper hnext hys) (zA _)
-      ((zA _).trans h)
-  rw [coordinate_index_eq, qc hvalid, ← Nat.abundancyIndex] at hprod
-  exact (Nat.abundant_iff_two_lt_abundancyIndex.mp hw.1).not_ge (hprod.trans hbound)
+    exact mul_le_mul h (tail_prod_upper hnext hys) (coordinate_prod_nonneg _)
+      ((coordinate_prod_nonneg _).trans h)
+  rw [coordinate_index_eq, divisorSum_eq hvalid, ← 𝓖] at hprod
+  exact (𝓰.mp hw.1).not_ge (hprod.trans hbound)
 
 theorem close_of_upperNum_le {b : Box} (hnext : 1 < b.next)
     (hbound : b.upperNum ≤ 2 * b.upperDen) : b.Closed := by
@@ -325,44 +334,44 @@ theorem close_of_upperNum_le {b : Box} (hnext : 1 < b.next)
     obtain ⟨x, _, hfit⟩ := exists_fit_of_mem hmatch.1 hs
     rw [hfit.2.1]
     exact hfit.1.one_lt
-  have hden : 0 < b.upperDen := Nat.mul_pos (slot_den_pos hslot) (tail_den_pos hnext _)
+  have hden : 0 < b.upperDen := 𝒴 (slot_den_pos hslot) (tail_den_pos hnext _)
   have h : b.upper ≤ 2 := by
-    rw [Box.upper, slot_upper_eq hslot, tailUpper_eq hnext, div_mul_div_comm, ← Nat.cast_mul, ← Nat.cast_mul]
+    rw [Box.upper, slot_upper_eq hslot, tailUpper_eq hnext, div_mul_div_comm, ← 𝓆, ← 𝓆]
     change (b.upperNum : ℚ) / (b.upperDen : ℚ) ≤ 2
     rw [div_le_iff₀ (by exact_mod_cast hden)]
     exact_mod_cast hbound
   exact close_of_upper_le_two hnext h xs ys hmatch hcoord hw hprim
 
-theorem qM {xs ys : qF} (h : qJ (xs ++ ys)) :
-    qJ xs :=
-  ⟨fun x hx => h.1 x (List.mem_append_left _ hx), (List.pairwise_append.mp h.2).1⟩
+theorem primeCoordinates_left {xs ys : Coordinates} (h : PrimeCoordinates (xs ++ ys)) :
+    PrimeCoordinates xs :=
+  ⟨fun x hx => h.1 x (𝓮 _ hx), (𝒶.mp h.2).1⟩
 
-theorem qZ {b : Box}
-    (hnondef : 2 * number b.minimum ≤ qI b.minimum)
+theorem close_at_nondeficient_minimum {b : Box}
+    (hnondef : 2 * number b.minimum ≤ divisorSum b.minimum)
     (hpoint : ¬ (number b.minimum).Abundant ∨ (number b.minimum).Pseudoperfect ∨
       ∃ d ∈ (number b.minimum).properDivisors, ¬ d.Deficient) :
     b.Closed := by
   intro xs ys ⟨hfit, _, _⟩ hvalid hw hprimitive
   have hdvd : number b.minimum ∣ number (xs ++ ys) := by
-    rw [qP]
+    rw [number_append]
     exact dvd_mul_of_dvd_left (minimum_dvd hfit) _
-  have hmin : qJ b.minimum := zP hfit (qM hvalid)
+  have hmin : PrimeCoordinates b.minimum := minimum_valid hfit (primeCoordinates_left hvalid)
   have hnd : ¬ (number b.minimum).Deficient :=
-    fun h => (qV hmin).mp h |>.not_ge hnondef
-  obtain hlt | heq := lt_or_eq_of_le (Nat.le_of_dvd hw.1.pos hdvd)
-  · exact hnd (hprimitive _ (Nat.mem_properDivisors.mpr ⟨hdvd, hlt⟩))
+    fun h => (deficient_iff_divisorSum_lt hmin).mp h |>.not_ge hnondef
+  obtain hlt | heq := lt_or_eq_of_le (𝒿 hw.1.pos hdvd)
+  · exact hnd (hprimitive _ (𝒝.mpr ⟨hdvd, hlt⟩))
   · rw [heq] at hpoint
     rcases hpoint with h | h | ⟨d, hd, h⟩
     · exact h hw.1
     · exact hw.2 h
     · exact h (hprimitive d hd)
 
-def qt : List ℕ → Bool
+def tightlySorted : List ℕ → Bool
   | [] => true
   | [_] => true
-  | a :: b :: as => decide (a < b) && qt (b :: as)
+  | a :: b :: as => decide (a < b) && tightlySorted (b :: as)
 
-theorem tightlySorted_pairwise {ds : List ℕ} (h : qt ds = true) :
+theorem tightlySorted_pairwise {ds : List ℕ} (h : tightlySorted ds = true) :
     ds.Pairwise (· < ·) := by
   induction ds with
   | nil => exact .nil
@@ -370,15 +379,15 @@ theorem tightlySorted_pairwise {ds : List ℕ} (h : qt ds = true) :
     cases ds with
     | nil => exact .cons (by simp) .nil
     | cons b ds =>
-      simp only [qt, Bool.and_eq_true, decide_eq_true_eq] at h
+      simp only [tightlySorted, 𝒞, decide_eq_true_eq] at h
       have hpw := ih h.2
       refine .cons ?_ hpw
       intro c hc
-      rcases List.mem_cons.mp hc with rfl | hc
+      rcases 𝒯.mp hc with rfl | hc
       · exact h.1
-      · exact h.1.trans ((List.pairwise_cons.mp hpw).1 c hc)
+      · exact h.1.trans ((𝒰.mp hpw).1 c hc)
 
-theorem tightlySorted_nodup {ds : List ℕ} (h : qt ds = true) : ds.Nodup :=
+theorem tightlySorted_nodup {ds : List ℕ} (h : tightlySorted ds = true) : ds.Nodup :=
   (tightlySorted_pairwise h).imp Nat.ne_of_lt
 
 theorem pseudoperfect_of_excess_list {n : ℕ} {ds : List ℕ}
@@ -389,44 +398,44 @@ theorem pseudoperfect_of_excess_list {n : ℕ} {ds : List ℕ}
     induction ds with
     | nil => simp
     | cons d ds ih =>
-      obtain ⟨hd, hnd⟩ := List.nodup_cons.mp hnodup
+      obtain ⟨hd, hnd⟩ := 𝔴.mp hnodup
       have hd' : d ∉ ds.toFinset := by simpa using hd
-      rw [List.toFinset_cons, sum_insert hd', List.sum_cons, ih hnd]
+      rw [List.toFinset_cons, sum_insert hd', 𝔍, ih hnd]
   have hsub : ds.toFinset ⊆ n.properDivisors := by
     intro d hd
-    exact Nat.mem_properDivisors.mpr (hdivs d (List.mem_toFinset.mp hd))
+    exact 𝒝.mpr (hdivs d (𝒭.mp hd))
   refine ⟨hn, n.properDivisors \ ds.toFinset, sdiff_subset, ?_⟩
   have hdiff := sum_sdiff (f := fun d : ℕ => d) hsub
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self] at hsum
+  rw [𝒜] at hsum
   omega
 
 theorem close_minimum_eq_two {b : Box}
-    (h : qI         b.minimum = 2 * number b.minimum) : b.Closed := by
+    (h : divisorSum b.minimum = 2 * number b.minimum) : b.Closed := by
   intro xs ys hmatch hvalid hw hproper
-  have hv : qJ b.minimum := zP hmatch.1 (qM hvalid)
+  have hv : PrimeCoordinates b.minimum := minimum_valid hmatch.1 (primeCoordinates_left hvalid)
   have hp : ¬ (number b.minimum).Abundant := by
-    rw [Nat.abundant_iff_sum_divisors, ← qc hv, h]
+    rw [Nat.abundant_iff_sum_divisors, ← divisorSum_eq hv, h]
     exact lt_irrefl _
-  exact qZ h.ge (Or.inl hp) xs ys hmatch hvalid hw hproper
+  exact close_at_nondeficient_minimum h.ge (Or.inl hp) xs ys hmatch hvalid hw hproper
 
 theorem close_minimum_witness {b : Box} {ds : List ℕ}
     (hnodup : ds.Nodup) (hdivs : ∀ d ∈ ds, d ∣ number b.minimum ∧ d < number b.minimum)
-    (hsum : qI         b.minimum = 2 * number b.minimum + ds.sum) : b.Closed := by
+    (hsum : divisorSum b.minimum = 2 * number b.minimum + ds.sum) : b.Closed := by
   intro xs ys hmatch hvalid hw hproper
-  have hv : qJ b.minimum := zP hmatch.1 (qM hvalid)
-  have hnondef : 2 * number b.minimum ≤ qI         b.minimum := by omega
+  have hv : PrimeCoordinates b.minimum := minimum_valid hmatch.1 (primeCoordinates_left hvalid)
+  have hnondef : 2 * number b.minimum ≤ divisorSum b.minimum := by omega
   have h : (number b.minimum).Pseudoperfect := pseudoperfect_of_excess_list
-    (number_pos hv.1) hnodup hdivs (qc hv ▸ hsum)
-  exact qZ hnondef (Or.inr (Or.inl h)) xs ys hmatch hvalid hw hproper
+    (number_pos hv.1) hnodup hdivs (divisorSum_eq hv ▸ hsum)
+  exact close_at_nondeficient_minimum hnondef (Or.inr (Or.inl h)) xs ys hmatch hvalid hw hproper
 
 theorem close_minimum_has_nondeficient_divisor {b : Box} {d : ℕ}
-    (hnondef : 2 * number b.minimum ≤ qI b.minimum)
+    (hnondef : 2 * number b.minimum ≤ divisorSum b.minimum)
     (hdvd : d ∣ number b.minimum) (hdlt : d < number b.minimum) (hd : ¬ d.Deficient) :
     b.Closed :=
-  qZ hnondef (Or.inr (Or.inr
-    ⟨d, Nat.mem_properDivisors.mpr ⟨hdvd, hdlt⟩, hd⟩))
+  close_at_nondeficient_minimum hnondef (Or.inr (Or.inr
+    ⟨d, 𝒝.mpr ⟨hdvd, hdlt⟩, hd⟩))
 
-theorem zW {p : ℕ} {ys : qF} (h : qq p ys)
+theorem number_gt_one_of_tail {p : ℕ} {ys : Coordinates} (h : TailFits p ys)
     (hne : ys ≠ []) : 1 < number ys := by
   induction ys generalizing p with
   | nil => contradiction
@@ -434,80 +443,80 @@ theorem zW {p : ℕ} {ys : qF} (h : qq p ys)
     obtain ⟨q, e⟩ := y
     obtain ⟨_, hq, hprime, _, he, ht⟩ := h
     have hpow : 1 < q ^ e := one_lt_pow₀ (by omega) he.ne'
-    rw [zL]
+    rw [number_cons]
     change 1 < q ^ e * number ys
     by_cases hnil : ys = []
     · simpa [hnil, number] using hpow
-    · exact hpow.trans_le (Nat.le_mul_of_pos_right _ (ih ht hnil).pos)
+    · exact hpow.trans_le (𝓛 _ (ih ht hnil).pos)
 
 theorem close_minimum_with_tail {b : Box} (hr : 0 < b.remaining)
-    (hnondef : 2 * number b.minimum ≤ qI         b.minimum) : b.Closed := by
+    (hnondef : 2 * number b.minimum ≤ divisorSum b.minimum) : b.Closed := by
   intro xs ys ⟨hfit, htail, hylen⟩ hvalid hw hprimitive
   have hne : ys ≠ [] := by
     rintro rfl
     simp at hylen
     omega
-  have hlarge := zW htail hne
-  have hxs : 0 < number xs := number_pos (qM hvalid).1
+  have hlarge := number_gt_one_of_tail htail hne
+  have hxs : 0 < number xs := number_pos (primeCoordinates_left hvalid).1
   have hdvd := minimum_dvd hfit
   have hlt : number b.minimum < number (xs ++ ys) := by
-    rw [qP]
-    exact (Nat.le_of_dvd hxs hdvd).trans_lt (by
-      simpa using (Nat.mul_lt_mul_of_pos_left hlarge hxs))
+    rw [number_append]
+    exact (𝒿 hxs hdvd).trans_lt (by
+      simpa using (𝒥 hlarge hxs))
   have hmem : number b.minimum ∈ (number (xs ++ ys)).properDivisors :=
-    Nat.mem_properDivisors.mpr ⟨by
-      rw [qP]
+    𝒝.mpr ⟨by
+      rw [number_append]
       exact dvd_mul_of_dvd_left hdvd _, hlt⟩
-  have hv : qJ b.minimum := zP hfit (qM hvalid)
-  exact (qV hv).mp (hprimitive _ hmem) |>.not_ge hnondef
+  have hv : PrimeCoordinates b.minimum := minimum_valid hfit (primeCoordinates_left hvalid)
+  exact (deficient_iff_divisorSum_lt hv).mp (hprimitive _ hmem) |>.not_ge hnondef
 
-def qU : qF → ℕ → qF
+def decrement : Coordinates → ℕ → Coordinates
   | [], _ => []
   | (p, e) :: xs, 0 => (p, e - 1) :: xs
-  | x :: xs, i + 1 => x :: qU xs i
+  | x :: xs, i + 1 => x :: decrement xs i
 
-theorem decrement_primes (xs : qF) (i : ℕ) :
-    (qU        xs i).map Prod.fst = xs.map Prod.fst := by
+theorem decrement_primes (xs : Coordinates) (i : ℕ) :
+    (decrement xs i).map Prod.fst = xs.map Prod.fst := by
   induction xs generalizing i with
-  | nil => simp [qU]
+  | nil => simp [decrement]
   | cons x xs ih =>
     rcases x with ⟨p, e⟩
     cases i with
     | zero => rfl
-    | succ i => simp [qU, ih i]
+    | succ i => simp [decrement, ih i]
 
-theorem xA {xs : qF} (h : qJ xs) (i : ℕ) :
-    qJ               (qU        xs i) := by
-  have hprime (ls : qF) :
-      (∀ x ∈ ls, Nat.Prime x.1) ↔ ∀ p ∈ ls.map Prod.fst, Nat.Prime p := by simp
-  have hordered (ls : qF) :
+theorem decrement_coordinates {xs : Coordinates} (h : PrimeCoordinates xs) (i : ℕ) :
+    PrimeCoordinates (decrement xs i) := by
+  have hprime (ls : Coordinates) :
+      (∀ x ∈ ls, 𝓱 x.1) ↔ ∀ p ∈ ls.map Prod.fst, 𝓱 p := by simp
+  have hordered (ls : Coordinates) :
       ls.Pairwise (fun x y => x.1 < y.1) ↔ (ls.map Prod.fst).Pairwise (· < ·) :=
-    List.pairwise_map.symm
-  rw [qJ, hprime, hordered, decrement_primes]
+    𝔨.symm
+  rw [PrimeCoordinates, hprime, hordered, decrement_primes]
   exact ⟨(hprime xs).mp h.1, (hordered xs).mp h.2⟩
 
-theorem decrement_dvd (xs : qF) (i : ℕ) :
-    number (qU        xs i) ∣ number xs := by
+theorem decrement_dvd (xs : Coordinates) (i : ℕ) :
+    number (decrement xs i) ∣ number xs := by
   induction xs generalizing i with
-  | nil => simp [qU]
+  | nil => simp [decrement]
   | cons x xs ih =>
     rcases x with ⟨p, e⟩
     cases i with
     | zero =>
-      simp only [qU, zL]
-      exact Nat.mul_dvd_mul (pow_dvd_pow p (Nat.sub_le e 1)) dvd_rfl
+      simp only [decrement, number_cons]
+      exact 𝔅 (pow_dvd_pow p (Nat.sub_le e 1)) dvd_rfl
     | succ i =>
-      exact Nat.mul_dvd_mul dvd_rfl (ih i)
+      exact 𝔅 dvd_rfl (ih i)
 
 theorem close_minimum_decrement {b : Box} {i : ℕ}
-    (hnondef : 2 * number b.minimum ≤ qI b.minimum)
-    (hlt : number (qU b.minimum i) < number b.minimum)
-    (hdec : 2 * number (qU b.minimum i) ≤ qI (qU b.minimum i)) :
+    (hnondef : 2 * number b.minimum ≤ divisorSum b.minimum)
+    (hlt : number (decrement b.minimum i) < number b.minimum)
+    (hdec : 2 * number (decrement b.minimum i) ≤ divisorSum (decrement b.minimum i)) :
     b.Closed := by
   intro xs ys hfit hvalid hw hprim
-  have hv : qJ b.minimum := zP hfit.1 (qM hvalid)
-  have hd : ¬ (number (qU b.minimum i)).Deficient :=
-    fun h => (qV (xA hv i)).mp h |>.not_ge hdec
+  have hv : PrimeCoordinates b.minimum := minimum_valid hfit.1 (primeCoordinates_left hvalid)
+  have hd : ¬ (number (decrement b.minimum i)).Deficient :=
+    fun h => (deficient_iff_divisorSum_lt (decrement_coordinates hv i)).mp h |>.not_ge hdec
   exact close_minimum_has_nondeficient_divisor hnondef (decrement_dvd b.minimum i)
     hlt hd xs ys hfit hvalid hw hprim
 
@@ -516,28 +525,28 @@ end OddWeirdSubproblems
 namespace OddWeirdSubproblems
 
 def witnessOk (n s : ℕ) (ds : List ℕ) : Bool :=
-  ds.all (fun d => decide (d ∣ n ∧ d < n)) && qt ds && decide (s = 2 * n + ds.sum)
+  ds.all (fun d => decide (d ∣ n ∧ d < n)) && tightlySorted ds && decide (s = 2 * n + ds.sum)
 
 theorem witnessOk_closes {b : Box} {ds : List ℕ}
-    (h : witnessOk (number b.minimum) (qI b.minimum) ds = true) :
+    (h : witnessOk (number b.minimum) (divisorSum b.minimum) ds = true) :
     b.Closed := by
-  simp only [witnessOk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  simp only [witnessOk, 𝒞, decide_eq_true_eq, 𝒷] at h
   exact close_minimum_witness (tightlySorted_nodup h.1.2) (by simpa using h.1.1) h.2
 
-def decrementOk (fs : qF) (i : ℕ) : Bool :=
-  let ds := qU fs i
-  decide (number ds < number fs ∧ 2 * number ds ≤ qI ds)
+def decrementOk (fs : Coordinates) (i : ℕ) : Bool :=
+  let ds := decrement fs i
+  decide (number ds < number fs ∧ 2 * number ds ≤ divisorSum ds)
 
 def minimumOk (witness : ℕ → List ℕ) (b : Box) : Bool :=
   let n := number b.minimum
-  let s := qI b.minimum
+  let s := divisorSum b.minimum
   decide (0 < b.remaining) || decide (s = 2 * n) ||
-    (List.range b.slots.length).any (decrementOk b.minimum) || witnessOk n s (witness n)
+    (𝓓 b.slots.length).any (decrementOk b.minimum) || witnessOk n s (witness n)
 
 theorem minimumOk_closes {witness : ℕ → List ℕ} {b : Box}
-    (hnondef : 2 * number b.minimum ≤ qI b.minimum)
+    (hnondef : 2 * number b.minimum ≤ divisorSum b.minimum)
     (h : minimumOk witness b = true) : b.Closed := by
-  simp only [minimumOk, Bool.or_eq_true, decide_eq_true_eq, List.any_eq_true] at h
+  simp only [minimumOk, 𝒤, decide_eq_true_eq, 𝔭] at h
   rcases h with ((h | h) | h) | h
   · exact close_minimum_with_tail h hnondef
   · exact close_minimum_eq_two h
@@ -557,7 +566,7 @@ def chooseSlot (b : Box) : Option ℕ :=
 def replay (witness : ℕ → List ℕ) : ℕ → Box → Bool
   | 0, _ => false
   | fuel + 1, b =>
-    if 2 * number b.minimum ≤ qI b.minimum then minimumOk witness b
+    if 2 * number b.minimum ≤ divisorSum b.minimum then minimumOk witness b
     else if b.upperNum ≤ 2 * b.upperDen then true
     else match (chooseSlot b).bind (fun i => b.slots[i]?.map (fun s => (i, s))) with
     | some (i, s) =>
@@ -580,103 +589,102 @@ namespace OddWeirdSubproblems
 open scoped BigOperators
 
 /-- The prime factorization of n as an increasing list of prime and exponent pairs. -/
-def qN (n : ℕ) : List (ℕ × ℕ) :=
+def primeCoordinates (n : ℕ) : List (ℕ × ℕ) :=
   n.primeFactors.sort.map (fun p => (p, n.factorization p))
 
-theorem qu {n p a : ℕ} :
-    (p, a) ∈ qN               n ↔ p ∈ n.primeFactors ∧ a = n.factorization p := by
-  simp only [qN, List.mem_map, Finset.mem_sort, Prod.mk.injEq]
+theorem mem_primeCoordinates {n p a : ℕ} :
+    (p, a) ∈ primeCoordinates n ↔ p ∈ n.primeFactors ∧ a = n.factorization p := by
+  simp only [primeCoordinates, 𝒻, 𝔷, Prod.mk.injEq]
   constructor
   · rintro ⟨q, hq, rfl, rfl⟩
     exact ⟨hq, rfl⟩
   · rintro ⟨hp, rfl⟩
     exact ⟨p, hp, rfl, rfl⟩
 
-theorem zH (n : ℕ) :
-    (qN               n).Pairwise (fun x y => x.1 < y.1) := by
-  simpa only [qN, List.pairwise_map] using n.primeFactors.sortedLT_sort.pairwise
+theorem primeCoordinates_pairwise (n : ℕ) :
+    (primeCoordinates n).Pairwise (fun x y => x.1 < y.1) := by
+  simpa only [primeCoordinates, 𝔨] using n.primeFactors.sortedLT_sort.pairwise
 
 theorem primeCoordinates_length (n : ℕ) :
-    (qN               n).length = n.primeFactors.card := by
-  simp [qN, Finset.length_sort]
+    (primeCoordinates n).length = n.primeFactors.card := by
+  simp [primeCoordinates, Finset.length_sort]
 
-theorem qj {n : ℕ} {x : ℕ × ℕ}
-    (hx : x ∈ qN               n) : x.1.Prime ∧ 0 < x.2 := by
+theorem primeCoordinates_prime_pos {n : ℕ} {x : ℕ × ℕ}
+    (hx : x ∈ primeCoordinates n) : x.1.Prime ∧ 0 < x.2 := by
   obtain ⟨p, a⟩ := x
-  obtain ⟨hp, rfl⟩ := qu.mp hx
-  exact ⟨Nat.prime_of_mem_primeFactors hp, by
+  obtain ⟨hp, rfl⟩ := mem_primeCoordinates.mp hx
+  exact ⟨𝔂 hp, by
     rw [Nat.pos_iff_ne_zero, ← Finsupp.mem_support_iff, Nat.support_factorization]
     exact hp⟩
 
-theorem zK {n : ℕ} (hn : Odd n) {x : ℕ × ℕ}
-    (hx : x ∈ qN               n) : Odd x.1 := by
+theorem primeCoordinates_odd {n : ℕ} (hn : Odd n) {x : ℕ × ℕ}
+    (hx : x ∈ primeCoordinates n) : Odd x.1 := by
   obtain ⟨p, a⟩ := x
-  exact hn.of_dvd_nat (Nat.dvd_of_mem_primeFactors (qu.mp hx).1)
+  exact hn.of_dvd_nat (𝓐 (mem_primeCoordinates.mp hx).1)
 
 theorem primeCoordinates_prod_map (n : ℕ) (f : ℕ × ℕ → ℕ) :
-    ((qN n).map f).prod =
+    ((primeCoordinates n).map f).prod =
       ∏ p ∈ n.primeFactors, f (p, n.factorization p) := by
-  rw [qN, List.map_map, ← List.prod_toFinset _ (Finset.sort_nodup _ _),
-    Finset.sort_toFinset]
+  rw [primeCoordinates, List.map_map, ← List.prod_toFinset _ (𝓁 _ _), 𝒼]
   rfl
 
 theorem primeCoordinates_prod {n : ℕ} (hn : n ≠ 0) :
-    ((qN               n).map (fun x => x.1 ^ x.2)).prod = n := by
+    ((primeCoordinates n).map (fun x => x.1 ^ x.2)).prod = n := by
   rw [primeCoordinates_prod_map]
-  exact (Nat.prod_primeFactors_pow_factorization hn).symm
+  exact (𝓩 hn).symm
 
 /-- The ordered prime coordinates of an odd multiple of three begin with
 the exact valuation at three. -/
 theorem primeCoordinates_three {n : ℕ} (hodd : Odd n) (hthree : 3 ∣ n) :
-    ∃ xs : List (ℕ × ℕ), qN n = (3, n.factorization 3) :: xs ∧
+    ∃ xs : List (ℕ × ℕ), primeCoordinates n = (3, n.factorization 3) :: xs ∧
       ∀ x ∈ xs, 5 ≤ x.1 := by
-  have hp : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr
+  have hp : 3 ∈ n.primeFactors := 𝓬.mpr
     ⟨by decide, hthree, hodd.pos.ne'⟩
   let tail := n.primeFactors.erase 3
   have htail (p : ℕ) (hp' : p ∈ tail) : 5 ≤ p := by
-    obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp hp'
-    have hmin := (Nat.prime_of_mem_primeFactors hmem).one_lt
-    obtain ⟨k, hk⟩ := hodd.of_dvd_nat (Nat.dvd_of_mem_primeFactors hmem)
+    obtain ⟨hne, hmem⟩ := 𝓽.mp hp'
+    have hmin := (𝔂 hmem).one_lt
+    obtain ⟨k, hk⟩ := hodd.of_dvd_nat (𝓐 hmem)
     omega
   have hlo : ∀ p ∈ tail, 3 ≤ p := fun p hp' => (show 3 ≤ 5 by decide).trans (htail p hp')
   have hn3 : 3 ∉ tail := Finset.notMem_erase _ _
   refine ⟨tail.sort.map (fun p => (p, n.factorization p)), ?_, ?_⟩
-  · rw [qN, ← Finset.insert_erase hp, Finset.sort_insert (· ≤ ·) hlo hn3]
+  · rw [primeCoordinates, ← 𝔟 hp, 𝔥 (· ≤ ·) hlo hn3]
     rfl
   · intro x hx
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
-    exact htail p ((Finset.mem_sort (· ≤ ·)).mp hp)
+    obtain ⟨p, hp, rfl⟩ := 𝒻.mp hx
+    exact htail p ((𝔷 (· ≤ ·)).mp hp)
 
 end OddWeirdSubproblems
 
 namespace OddWeirdSubproblems
 
 /-- The product of the least possible distinct odd primes after the slots. -/
-def qQ : ℕ → ℕ → ℕ
+def tailMinimum : ℕ → ℕ → ℕ
   | _, 0 => 1
-  | p, r + 1 => p * qQ (p + 2) r
+  | p, r + 1 => p * tailMinimum (p + 2) r
 
 theorem tailMinimum_mono {p q : ℕ} (hpq : p ≤ q) (r : ℕ) :
-    qQ          p r ≤ qQ          q r := by
+    tailMinimum p r ≤ tailMinimum q r := by
   induction r generalizing p q with
-  | zero => simp [qQ]
-  | succ r ih => exact Nat.mul_le_mul hpq (ih (by omega))
+  | zero => simp [tailMinimum]
+  | succ r ih => exact 𝒵 hpq (ih (by omega))
 
-theorem zy {ys : qF} {p : ℕ} (h : qq p ys) :
-    qQ          p ys.length ≤ number ys := by
+theorem tailMinimum_le_number {ys : Coordinates} {p : ℕ} (h : TailFits p ys) :
+    tailMinimum p ys.length ≤ number ys := by
   induction ys generalizing p with
-  | nil => simp [qQ, number]
+  | nil => simp [tailMinimum, number]
   | cons y ys ih =>
     obtain ⟨q, e⟩ := y
     obtain ⟨hpq, _, hprime, _, he, ht⟩ := h
-    rw [zL]
-    simp only [List.length_cons, qQ]
-    refine Nat.mul_le_mul (hpq.trans ?_) ?_
-    · simpa using (Nat.pow_le_pow_right hprime.pos (show 1 ≤ e by omega))
+    rw [number_cons]
+    simp only [𝓚, tailMinimum]
+    refine 𝒵 (hpq.trans ?_) ?_
+    · simpa using (𝓫 hprime.pos (show 1 ≤ e by omega))
     · exact (tailMinimum_mono (show p + 2 ≤ q + 2 by omega) _).trans (ih ht)
 
 def Box.ClosedBelow (b : Box) (B : ℕ) : Prop :=
-  ∀ xs ys, b.Matches xs ys → qJ (xs ++ ys) →
+  ∀ xs ys, b.Matches xs ys → PrimeCoordinates (xs ++ ys) →
     number (xs ++ ys) < B → (number (xs ++ ys)).Weird →
     (∀ d ∈ (number (xs ++ ys)).properDivisors, d.Deficient) → False
 
@@ -687,8 +695,8 @@ end OddWeirdSubproblems
 
 namespace OddWeirdSubproblems
 
-theorem tailFits_weaken {p q : ℕ} {xs : qF} (hp : p ≤ q) (h : qq q xs) :
-    qq       p xs := by
+theorem tailFits_weaken {p q : ℕ} {xs : Coordinates} (hp : p ≤ q) (h : TailFits q xs) :
+    TailFits p xs := by
   cases xs with
   | nil => trivial
   | cons x xs =>
@@ -710,9 +718,9 @@ theorem squarefreeExcess {m q s : ℕ} (hq : q.Prime) (hfresh : ¬ q ∣ m)
   have hqsum : (∑ d ∈ q.divisors, d) = 1 + q := by
     rw [hq.divisors]
     simp [hq.ne_one.symm]
-  have hadd := congrArg (· * q) (Nat.sub_add_cancel hdef)
-  rw [Nat.add_mul, Nat.mul_assoc] at hadd
-  rw [hc.sum_divisors_mul, hs, hqsum, Nat.mul_add, Nat.mul_one]
+  have hadd := congrArg (· * q) (𝒸 hdef)
+  rw [𝒪, 𝒩] at hadd
+  rw [hc.sum_divisors_mul, hs, hqsum, 𝒨, 𝓍]
   omega
 
 /-- A core subset sum may be extended by one multiple of the new prime to
@@ -723,31 +731,31 @@ theorem squarefreePseudoperfectOfSubset {m q s h : ℕ} (hq : q.Prime) (hfresh :
     (htsum : (∑ d ∈ t, d) + (2 * m - s + h) * q = s) :
     (m * q).Pseudoperfect := by
   have hm : 0 < m := Nat.pos_of_ne_zero (fun hm => hfresh (hm ▸ dvd_zero q))
-  have hmq : 0 < m * q := Nat.mul_pos hm hq.pos
-  have hltmq : m < m * q := by simpa using Nat.mul_lt_mul_of_pos_left hq.one_lt hm
+  have hmq : 0 < m * q := 𝒴 hm hq.pos
+  have hltmq : m < m * q := by simpa using 𝒥 hq.one_lt hm
   have heq := squarefreeExcess hq hfresh hs hdef
-  rw [Nat.add_mul] at htsum
+  rw [𝒪] at htsum
   have hbase : t ⊆ (m * q).properDivisors := by
     intro d hd
-    have hdvd := (Nat.mem_divisors.mp (ht hd)).1
-    exact Nat.mem_properDivisors.mpr
+    have hdvd := (𝓙.mp (ht hd)).1
+    exact 𝒝.mpr
       ⟨hdvd.trans (dvd_mul_right m q),
-        (Nat.le_of_dvd hm hdvd).trans_lt hltmq⟩
+        (𝒿 hm hdvd).trans_lt hltmq⟩
   suffices hex : ∃ u ⊆ (m * q).properDivisors, ∑ d ∈ u, d = (∑ d ∈ t, d) + h * q by
     obtain ⟨u, hu, hus⟩ := hex
-    refine ⟨hmq, (m * q).properDivisors \ u, Finset.sdiff_subset, ?_⟩
-    have hc := Finset.sum_sdiff (f := fun d : ℕ => d) hu
-    rw [Nat.sum_divisors_eq_sum_properDivisors_add_self] at heq
+    refine ⟨hmq, (m * q).properDivisors \ u, 𝔞, ?_⟩
+    have hc := 𝔮 (f := fun d : ℕ => d) hu
+    rw [𝒜] at heq
     omega
   rcases hh with rfl | hh
   · exact ⟨t, hbase, by simp⟩
-  · obtain ⟨hdiv, hlt⟩ := Nat.mem_properDivisors.mp hh
-    have hmem : h * q ∈ (m * q).properDivisors := Nat.mem_properDivisors.mpr
-      ⟨Nat.mul_dvd_mul_right hdiv q, Nat.mul_lt_mul_of_pos_right hlt hq.pos⟩
+  · obtain ⟨hdiv, hlt⟩ := 𝒝.mp hh
+    have hmem : h * q ∈ (m * q).properDivisors := 𝒝.mpr
+      ⟨𝔖 hdiv q, 𝓃 hlt hq.pos⟩
     have hnot : h * q ∉ t := fun htq =>
-      hfresh ((dvd_mul_left q h).trans (Nat.mem_divisors.mp (ht htq)).1)
-    refine ⟨insert (h * q) t, Finset.insert_subset hmem hbase, ?_⟩
-    rw [Finset.sum_insert hnot, Nat.add_comm]
+      hfresh ((dvd_mul_left q h).trans (𝓙.mp (ht htq)).1)
+    refine ⟨insert (h * q) t, 𝔛 hmem hbase, ?_⟩
+    rw [𝓸 hnot, 𝓶]
 
 /-- A certified interval of core subset sums excludes all supported prime extensions. -/
 theorem squarefreePseudoperfectOfInterval {m q s h a b : ℕ} (hq : q.Prime)
@@ -760,7 +768,7 @@ theorem squarefreePseudoperfectOfInterval {m q s h a b : ℕ} (hq : q.Prime)
   exact squarefreePseudoperfectOfSubset hq hfresh hs hdef hh ht (by omega)
 
 /-- A fresh divisor extends a covered interval whenever its two translates touch. -/
-theorem qw {D : Finset ℕ} {v a b : ℕ} (hv : v ∉ D)
+theorem subsetSumIntervalInsert {D : Finset ℕ} {v a b : ℕ} (hv : v ∉ D)
     (hcover : ∀ x, a ≤ x → x ≤ b → ∃ t ⊆ D, ∑ d ∈ t, d = x)
     (htouch : a + v ≤ b + 1) :
     ∀ x, a ≤ x → x ≤ b + v → ∃ t ⊆ insert v D, ∑ d ∈ t, d = x := by
@@ -769,8 +777,8 @@ theorem qw {D : Finset ℕ} {v a b : ℕ} (hv : v ∉ D)
   · obtain ⟨t, ht, hs⟩ := hcover x ha hx
     exact ⟨t, ht.trans (Finset.subset_insert v D), hs⟩
   · obtain ⟨t, ht, hs⟩ := hcover (x - v) (by omega) (by omega)
-    refine ⟨insert v t, Finset.insert_subset_insert _ ht, ?_⟩
-    rw [Finset.sum_insert (fun h => hv (ht h)), hs]
+    refine ⟨insert v t, 𝔇 _ ht, ?_⟩
+    rw [𝓸 (fun h => hv (ht h)), hs]
     omega
 
 /-- Complementing within the divisor set reflects an interval of covered sums. -/
@@ -781,8 +789,8 @@ theorem subsetSumIntervalReflect {D : Finset ℕ} {a b : ℕ}
       ∃ t ⊆ D, ∑ d ∈ t, d = x := by
   intro x hlow hhigh
   obtain ⟨t, ht, hs⟩ := hcover ((∑ d ∈ D, d) - x) (by omega) (by omega)
-  refine ⟨D \ t, Finset.sdiff_subset, ?_⟩
-  have htotal := Finset.sum_sdiff (f := fun d : ℕ => d) ht
+  refine ⟨D \ t, 𝔞, ?_⟩
+  have htotal := 𝔮 (f := fun d : ℕ => d) ht
   omega
 
 /-- A proper-divisor interval may be shifted by the core before adjoining the prime. -/
@@ -797,14 +805,14 @@ theorem squarefreePseudoperfectOfProperInterval {m q s h a b c : ℕ} (hq : q.Pr
   have hm : m ≠ 0 := fun hm => hfresh (hm ▸ dvd_zero q)
   obtain ⟨t, ht, hsum⟩ := hcover (x - c) (by omega) (by omega)
   have hbase : t ⊆ m.divisors := fun d hd =>
-    Nat.mem_divisors.mpr ⟨(Nat.mem_properDivisors.mp (ht hd)).1, hm⟩
+    𝓙.mpr ⟨(𝒝.mp (ht hd)).1, hm⟩
   rcases hc with hz | he
   · subst c
     exact ⟨t, hbase, by simpa using hsum⟩
   · subst c
-    have hnot : m ∉ t := fun h => (lt_irrefl m) (Nat.mem_properDivisors.mp (ht h)).2
-    refine ⟨insert m t, Finset.insert_subset (Nat.mem_divisors.mpr ⟨dvd_rfl, hm⟩) hbase, ?_⟩
-    rw [Finset.sum_insert hnot, hsum]
+    have hnot : m ∉ t := fun h => (lt_irrefl m) (𝒝.mp (ht h)).2
+    refine ⟨insert m t, 𝔛 (𝓙.mpr ⟨dvd_rfl, hm⟩) hbase, ?_⟩
+    rw [𝓸 hnot, hsum]
     omega
 
 end OddWeirdSubproblems
@@ -817,7 +825,7 @@ box, including all greater exponents of the fresh or old primes. -/
 theorem close_squarefree_interval
     {ss : List Slot} {q next : ℕ} {m s h a b c : ℕ}
     (hm : number (ss.map Slot.minimum) = m)
-    (hs : qI (ss.map Slot.minimum) = s)
+    (hs : divisorSum (ss.map Slot.minimum) = s)
     (hdef : s ≤ 2 * m)
     (hh : h = 0 ∨ (h ∣ m ∧ h < m)) (hc : c = 0 ∨ c = m)
     (hcover : ∀ x, a ≤ x → x ≤ b → ∃ t ⊆ m.properDivisors, ∑ d ∈ t, d = x)
@@ -827,42 +835,42 @@ theorem close_squarefree_interval
     (⟨ss ++ [⟨q, 1, false⟩], next, 0⟩ : Box).Closed := by
   let box : Box := ⟨ss ++ [⟨q, 1, false⟩], next, 0⟩
   intro xs ys hmatch hvalid hw hprim
-  have hminimum : qJ box.minimum :=
-    zP hmatch.1 (qM hvalid)
+  have hminimum : PrimeCoordinates box.minimum :=
+    minimum_valid hmatch.1 (primeCoordinates_left hvalid)
   have hcoords : box.minimum = ss.map Slot.minimum ++ [(q, 1)] := by
     simp [box, Box.minimum, Slot.minimum]
   rw [hcoords] at hminimum
   have hq : q.Prime := hminimum.1 (q, 1) (by simp)
   have hqcop : q.Coprime m := by
     rw [← hm]
-    apply Nat.coprime_list_prod_right_iff.mpr
+    apply 𝓋.mpr
     intro w hw
-    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hw
-    have hyq := (List.pairwise_append.mp hminimum.2).2.2 y hy (q, 1) (by simp)
+    obtain ⟨y, hy, rfl⟩ := 𝒻.mp hw
+    have hyq := (𝒶.mp hminimum.2).2.2 y hy (q, 1) (by simp)
     rw [← pow_one q]
-    exact Nat.coprime_pow_primes _ _ hq (hminimum.1 y (List.mem_append_left _ hy)) (Ne.symm hyq.ne)
+    exact 𝓡 _ _ hq (hminimum.1 y (𝓮 _ hy)) (Ne.symm hyq.ne)
   have hsum : ∑ d ∈ m.divisors, d = s := by
-    rw [← hm, ← qc (qM hminimum), hs]
+    rw [← hm, ← divisorSum_eq (primeCoordinates_left hminimum), hs]
   have hnot : ¬ q ∣ m := hq.coprime_iff_not_dvd.mp hqcop
   have hpp : (m * q).Pseudoperfect := squarefreePseudoperfectOfProperInterval hq hnot
-    hsum hdef (hh.imp_right Nat.mem_properDivisors.mpr) hc hcover hlo hhi
+    hsum hdef (hh.imp_right 𝒝.mpr) hc hcover hlo hhi
   have hn : number box.minimum = m * q := by
-    rw [hcoords, qP, hm]
+    rw [hcoords, number_append, hm]
     simp [number]
-  have hd : 2 * number box.minimum ≤ qI         box.minimum := by
-    rw [qc (hcoords.symm ▸ hminimum), hn]
+  have hd : 2 * number box.minimum ≤ divisorSum box.minimum := by
+    rw [divisorSum_eq (hcoords.symm ▸ hminimum), hn]
     have he := squarefreeExcess hq hnot hsum hdef
     omega
-  exact qZ hd (Or.inr (Or.inl (hn.symm ▸ hpp)))
+  exact close_at_nondeficient_minimum hd (Or.inr (Or.inl (hn.symm ▸ hpp)))
     xs ys hmatch hvalid hw hprim
 
-def zI (ss : List Slot) (r lo hi : ℕ) : Prop :=
+def HeadRangeClosed (ss : List Slot) (r lo hi : ℕ) : Prop :=
   ∀ q, lo ≤ q → q < hi → q.Prime → Odd q →
     (⟨ss ++ [⟨q, 1, false⟩], q + 2, r⟩ : Box).Closed
 
 theorem headRange_single {ss : List Slot} {r q : ℕ}
     (h : q.Prime → Odd q → (⟨ss ++ [⟨q, 1, false⟩], q + 2, r⟩ : Box).Closed) :
-    zI              ss r q (q + 1) := by
+    HeadRangeClosed ss r q (q + 1) := by
   intro p hlo hhi hp ho
   have e : p = q := by omega
   subst p
@@ -870,22 +878,22 @@ theorem headRange_single {ss : List Slot} {r q : ℕ}
 
 theorem headRange_squarefree {ss : List Slot} {m s h a b c lo hi : ℕ}
     (hm : number (ss.map Slot.minimum) = m)
-    (hs : qI (ss.map Slot.minimum) = s)
+    (hs : divisorSum (ss.map Slot.minimum) = s)
     (hdef : s ≤ 2 * m)
     (hh : h = 0 ∨ (h ∣ m ∧ h < m)) (hc : c = 0 ∨ c = m)
     (hcover : ∀ x, a ≤ x → x ≤ b → ∃ t ⊆ m.properDivisors, ∑ d ∈ t, d = x)
     (hlow : s ≤ b + c + (2 * m - s + h) * lo)
     (hhigh : a + c + (2 * m - s + h) * (hi - 1) ≤ s) :
-    zI              ss 0 lo hi := by
+    HeadRangeClosed ss 0 lo hi := by
   intro q hqlo hqhi _ _
   have hu : q ≤ hi - 1 := by omega
-  have ha := Nat.mul_le_mul_left (2 * m - s + h) hu
-  have hb := Nat.mul_le_mul_left (2 * m - s + h) hqlo
-  have hc' := Nat.mul_le_mul_right q (show 2 * m - s ≤ 2 * m - s + h by omega)
+  have ha := 𝒠 (2 * m - s + h) hu
+  have hb := 𝒠 (2 * m - s + h) hqlo
+  have hc' := 𝒢 q (show 2 * m - s ≤ 2 * m - s + h by omega)
   exact close_squarefree_interval hm hs hdef hh hc hcover (by omega) (by omega) (by omega)
 
-theorem decrement_append_left {xs ys : qF} {i : ℕ} (hi : i < xs.length) :
-    qU        (xs ++ ys) i = qU        xs i ++ ys := by
+theorem decrement_append_left {xs ys : Coordinates} {i : ℕ} (hi : i < xs.length) :
+    decrement (xs ++ ys) i = decrement xs i ++ ys := by
   induction xs generalizing i with
   | nil => simp at hi
   | cons x xs ih =>
@@ -894,56 +902,56 @@ theorem decrement_append_left {xs ys : qF} {i : ℕ} (hi : i < xs.length) :
     | zero => rfl
     | succ i =>
       have hi' : i < xs.length := by simpa using hi
-      simp [qU, ih hi']
+      simp [decrement, ih hi']
 
 theorem product_after_head (ss : List Slot) (q : ℕ) :
     number ((ss ++ [({ prime := q, exponent := 1, fixed := false } : Slot)]).map Slot.minimum)
     = number (ss.map Slot.minimum) * q := by
-  rw [List.map_append, qP]
+  rw [𝔶, number_append]
   simp [number, Slot.minimum]
 
 theorem headRange_decrement_nondeficient {ss : List Slot} {r lo hi i z t : ℕ}
     (hi' : i < ss.length)
-    (hz : number (qU (ss.map Slot.minimum) i) = z)
-    (ht : qI (qU (ss.map Slot.minimum) i) = t)
+    (hz : number (decrement (ss.map Slot.minimum) i) = z)
+    (ht : divisorSum (decrement (ss.map Slot.minimum) i) = t)
     (hzlt : z < number (ss.map Slot.minimum))
     (hcut : (2 * z - t) * (hi - 1) ≤ t) :
-    zI              ss r lo hi := by
+    HeadRangeClosed ss r lo hi := by
   intro q _ hqhi hq _
   let b : Box := ⟨ss ++ [⟨q, 1, false⟩], q + 2, r⟩
   intro xs ys hfit hcoord hw hprim
-  have hv : qJ b.minimum :=
-    zP hfit.1 (qM hcoord)
+  have hv : PrimeCoordinates b.minimum :=
+    minimum_valid hfit.1 (primeCoordinates_left hcoord)
   have hminimum : b.minimum = ss.map Slot.minimum ++ [(q, 1)] := by
     simp [b, Box.minimum, Slot.minimum]
   have hcut' : 2 * (z * q) ≤ t * (1 + q) := by
     have hq' : q ≤ hi - 1 := by omega
-    have h₁ := (Nat.mul_le_mul_left (2 * z - t) hq').trans hcut
-    have h₂ := Nat.mul_le_mul_right q (show 2 * z ≤ 2 * z - t + t by omega)
-    rw [Nat.add_mul] at h₂
-    rw [← Nat.mul_assoc, Nat.mul_add] 
-    simp only [Nat.mul_one]
+    have h₁ := (𝒠 (2 * z - t) hq').trans hcut
+    have h₂ := 𝒢 q (show 2 * z ≤ 2 * z - t + t by omega)
+    rw [𝒪] at h₂
+    rw [← 𝒩, 𝒨] 
+    simp only [𝓍]
     omega
-  have hdcoords : qU        b.minimum i = qU        (ss.map Slot.minimum) i ++ [(q, 1)] := by
+  have hdcoords : decrement b.minimum i = decrement (ss.map Slot.minimum) i ++ [(q, 1)] := by
     rw [hminimum, decrement_append_left (by simpa using hi')]
-  have hdn : number (qU        b.minimum i) = z * q := by
-    rw [hdcoords, qP, hz]
+  have hdn : number (decrement b.minimum i) = z * q := by
+    rw [hdcoords, number_append, hz]
     simp [number]
-  have hds : qI         (qU        b.minimum i) = t * (1 + q) := by
-    rw [hdcoords, zw, ht]
-    simp [qI, qO]
-  have hdnd : ¬ (number (qU        b.minimum i)).Deficient := by
-    rw [qV (xA hv i), hdn, hds]
+  have hds : divisorSum (decrement b.minimum i) = t * (1 + q) := by
+    rw [hdcoords, divisorSum_append, ht]
+    simp [divisorSum, powerSum]
+  have hdnd : ¬ (number (decrement b.minimum i)).Deficient := by
+    rw [deficient_iff_divisorSum_lt (decrement_coordinates hv i), hdn, hds]
     exact hcut'.not_gt
-  have hdnlt : number (qU        b.minimum i) < number b.minimum := by
+  have hdnlt : number (decrement b.minimum i) < number b.minimum := by
     rw [hdn, show number b.minimum = _ from product_after_head ss q]
-    exact Nat.mul_lt_mul_of_pos_right hzlt hq.pos
+    exact 𝓃 hzlt hq.pos
   have hminDvd : number b.minimum ∣ number (xs ++ ys) := by
-    rw [qP]
+    rw [number_append]
     exact dvd_mul_of_dvd_left (minimum_dvd hfit.1) _
   have hdvd := (decrement_dvd b.minimum i).trans hminDvd
-  have hlt := hdnlt.trans_le (Nat.le_of_dvd hw.1.pos hminDvd)
-  exact hdnd (hprim _ (Nat.mem_properDivisors.mpr ⟨hdvd, hlt⟩))
+  have hlt := hdnlt.trans_le (𝒿 hw.1.pos hminDvd)
+  exact hdnd (hprim _ (𝒝.mpr ⟨hdvd, hlt⟩))
 
 end OddWeirdSubproblems
 
@@ -968,11 +976,11 @@ theorem hasOddFactor_false_of_prime {n : ℕ} (hp : n.Prime) (fuel d : ℕ)
     · rfl
     · next h =>
       have hlt : d < n := by
-        have h₂ := Nat.mul_le_mul_right d hd
+        have h₂ := 𝒢 d hd
         omega
       have hmod : n % d ≠ 0 := by
         intro hmod
-        rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h₁ | hn
+        rcases (Nat.dvd_prime hp).mp (𝓠 hmod) with h₁ | hn
         · omega
         · omega
       exact (if_neg hmod).trans (ih (d + 2) (by omega))
@@ -993,12 +1001,12 @@ def Covered (D : Finset ℕ) (a b : ℕ) : Prop :=
 
 def bitsStep (bits value : ℕ) : ℕ := bits ||| (bits <<< value)
 
-def qi : List ℕ → ℕ
+def subsetBits : List ℕ → ℕ
   | [] => 1
-  | w :: ws => bitsStep (qi ws) w
+  | w :: ws => bitsStep (subsetBits ws) w
 
-theorem zC {ds : List ℕ} (hnodup : ds.Nodup) {x : ℕ}
-    (h : (qi ds).testBit x = true) :
+theorem testBit_subsetBits {ds : List ℕ} (hnodup : ds.Nodup) {x : ℕ}
+    (h : (subsetBits ds).testBit x = true) :
     ∃ t ⊆ ds.toFinset, ∑ d ∈ t, d = x := by
   induction ds generalizing x with
   | nil =>
@@ -1007,63 +1015,62 @@ theorem zC {ds : List ℕ} (hnodup : ds.Nodup) {x : ℕ}
       | zero => rfl
       | succ x =>
         change (1 : ℕ).testBit (x + 1) = true at h
-        simp [Nat.testBit_succ] at h
+        simp [𝔫] at h
     exact ⟨∅, by simp, by simp [hx]⟩
   | cons w ws ih =>
-    obtain ⟨hnmem, hnd⟩ := List.nodup_cons.mp hnodup
-    simp only [qi, bitsStep, Nat.testBit_or, Nat.testBit_shiftLeft,
-      Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨hnmem, hnd⟩ := 𝔴.mp hnodup
+    simp only [subsetBits, bitsStep, 𝓄, 𝓥, 𝒤, 𝒞, decide_eq_true_eq] at h
     rcases h with hl | ⟨hlo, hr⟩
     · obtain ⟨t, ht, hs⟩ := ih hnd hl
       exact ⟨t, ht.trans (by simp), hs⟩
     · obtain ⟨t, ht, hs⟩ := ih hnd hr
-      have hnot : w ∉ t := fun hmem => hnmem (List.mem_toFinset.mp (ht hmem))
-      refine ⟨insert w t, by simpa using Finset.insert_subset_insert w ht, ?_⟩
+      have hnot : w ∉ t := fun hmem => hnmem (𝒭.mp (ht hmem))
+      refine ⟨insert w t, by simpa using 𝔇 w ht, ?_⟩
       rw [sum_insert hnot, hs]
       omega
 
-def qh (ds : List ℕ) (a b : ℕ) : Bool :=
+def bitIntervalOk (ds : List ℕ) (a b : ℕ) : Bool :=
   let mask := 2 ^ (b + 1 - a) - 1
-  decide (((qi ds >>> a) &&& mask) = mask)
+  decide (((subsetBits ds >>> a) &&& mask) = mask)
 
 theorem cover_of_bitIntervalOk {ds : List ℕ} {a b : ℕ}
-    (hnodup : ds.Nodup) (h : qh ds a b = true) :
+    (hnodup : ds.Nodup) (h : bitIntervalOk ds a b = true) :
     Covered ds.toFinset a b := by
   intro x hlo hhi
-  simp only [qh, decide_eq_true_eq] at h
+  simp only [bitIntervalOk, decide_eq_true_eq] at h
   have hb := congrArg (fun k : ℕ => k.testBit (x - a)) h
   have hj : x - a < b + 1 - a := by omega
-  simp only [Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_two_pow_sub_one,
-    decide_eq_true hj, Bool.and_true] at hb
+  simp only [𝔄, 𝓜, 𝓏,
+    decide_eq_true hj, 𝔎] at hb
   rw [show a + (x - a) = x by omega] at hb
-  exact zC hnodup hb
+  exact testBit_subsetBits hnodup hb
 
 /-- Verify that each next divisor touches the current interval, then extend. -/
-def qY (a : ℕ) : ℕ → List ℕ → Bool
+def growIntervalOk (a : ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
-  | b, w :: ws => decide (a + w ≤ b + 1) && qY a (b + w) ws
+  | b, w :: ws => decide (a + w ≤ b + 1) && growIntervalOk a (b + w) ws
 
-theorem zk {ds ws : List ℕ} {a b : ℕ}
+theorem cover_of_growIntervalOk {ds ws : List ℕ} {a b : ℕ}
     (hnodup : (ds ++ ws).Nodup) (hcover : Covered ds.toFinset a b)
-    (h : qY a b ws = true) :
+    (h : growIntervalOk a b ws = true) :
     Covered (ds ++ ws).toFinset a (b + ws.sum) := by
   induction ws generalizing ds b with
   | nil => simpa using hcover
   | cons w ws ih =>
-    simp only [qY, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [growIntervalOk, 𝒞, decide_eq_true_eq] at h
     have heq : ds ++ w :: ws = (ds ++ [w]) ++ ws := by simp [List.append_assoc]
     rw [heq] at hnodup ⊢
-    rw [List.sum_cons, ← Nat.add_assoc]
+    rw [𝔍, ← 𝔌]
     apply ih hnodup _ h.2
     have hnot : w ∉ ds.toFinset := by
       intro hw
-      have hnd : (ds ++ [w]).Nodup := (List.nodup_append.mp hnodup).1
-      exact (List.nodup_append.mp hnd).2.2 _ (List.mem_toFinset.mp hw) _ (by simp) rfl
+      have hnd : (ds ++ [w]).Nodup := (𝓈.mp hnodup).1
+      exact (𝓈.mp hnd).2.2 _ (𝒭.mp hw) _ (by simp) rfl
     have heq' : (ds ++ [w]).toFinset = insert w ds.toFinset := by
       ext d
       simp
     rw [heq']
-    exact qw hnot hcover h.1
+    exact subsetSumIntervalInsert hnot hcover h.1
 
 theorem cover_mono {D E : Finset ℕ} {a b : ℕ} (hDE : D ⊆ E)
     (h : Covered D a b) : Covered E a b := by
@@ -1071,23 +1078,23 @@ theorem cover_mono {D E : Finset ℕ} {a b : ℕ} (hDE : D ⊆ E)
   obtain ⟨t, ht, hs⟩ := h x hx hy
   exact ⟨t, ht.trans hDE, hs⟩
 
-def qg (n : ℕ) (ds : List ℕ) : Bool :=
-  qt ds && ds.all (fun d => decide (d ∣ n ∧ d < n))
+def divisorListOk (n : ℕ) (ds : List ℕ) : Bool :=
+  tightlySorted ds && ds.all (fun d => decide (d ∣ n ∧ d < n))
 
-theorem divisorListOk_sound {n : ℕ} {ds : List ℕ} (h : qg n ds = true) :
+theorem divisorListOk_sound {n : ℕ} {ds : List ℕ} (h : divisorListOk n ds = true) :
     ds.Nodup ∧ ds.toFinset ⊆ n.properDivisors := by
-  simp only [qg, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
-  exact ⟨tightlySorted_nodup h.1, fun d hd => Nat.mem_properDivisors.mpr (h.2 d (List.mem_toFinset.mp hd))⟩
+  simp only [divisorListOk, 𝒞, decide_eq_true_eq, 𝒷] at h
+  exact ⟨tightlySorted_nodup h.1, fun d hd => 𝒝.mpr (h.2 d (𝒭.mp hd))⟩
 
-theorem zc {n a b : ℕ} {ds ws : List ℕ}
-    (hd : qg n (ds ++ ws) = true)
-    (hb : qh ds a b = true) (hg : qY a b ws = true) :
+theorem cover_of_validated_growth {n a b : ℕ} {ds ws : List ℕ}
+    (hd : divisorListOk n (ds ++ ws) = true)
+    (hb : bitIntervalOk ds a b = true) (hg : growIntervalOk a b ws = true) :
     Covered n.properDivisors a (b + ws.sum) := by
   obtain ⟨hnodup, hsub⟩ := divisorListOk_sound hd
-  exact cover_mono hsub (zk hnodup
-    (cover_of_bitIntervalOk (List.nodup_append.mp hnodup).1 hb) hg)
+  exact cover_mono hsub (cover_of_growIntervalOk hnodup
+    (cover_of_bitIntervalOk (𝓈.mp hnodup).1 hb) hg)
 
-theorem zV {ds : List ℕ} (h : ds.Nodup) :
+theorem sum_toFinset_of_nodup {ds : List ℕ} (h : ds.Nodup) :
     ∑ d ∈ ds.toFinset, d = ds.sum := by
   simpa using List.sum_toFinset (fun x : ℕ => x) h
 
@@ -1124,16 +1131,16 @@ def IntervalSource.endpoints (c : CoreCoverage) (t : IntervalSource) : ℕ × �
 
 def IntervalSource.ok (n : ℕ) (c : CoreCoverage) (t : IntervalSource) : Bool :=
   if t.kind = 0 then
-    qg n (c.small ++ c.growing) &&
-      qh c.small c.seedLo c.seedHi &&
-      qY c.seedLo c.seedHi c.growing &&
+    divisorListOk n (c.small ++ c.growing) &&
+      bitIntervalOk c.small c.seedLo c.seedHi &&
+      growIntervalOk c.seedLo c.seedHi c.growing &&
       decide (c.seedLo ≤ t.low ∧ t.high ≤ c.seedHi + c.growing.sum)
   else if t.kind = 1 then
-    qg n c.small && qh c.small t.low t.high
+    divisorListOk n c.small && bitIntervalOk c.small t.low t.high
   else if t.kind = 2 then
-    qg n c.proper && qt c.small &&
+    divisorListOk n c.proper && tightlySorted c.small &&
       decide (c.small = c.proper.take c.small.length) &&
-      qh c.small t.low t.high &&
+      bitIntervalOk c.small t.low t.high &&
       decide (t.low ≤ t.high ∧ t.high ≤ c.proper.sum)
   else false
 
@@ -1157,22 +1164,22 @@ structure LiteralInterval where
   multiple : ℕ
   shift : ℕ
 
-def zp (n s first stop : ℕ) (a : LiteralInterval) : Bool :=
+def literalIntervalOk (n s first stop : ℕ) (a : LiteralInterval) : Bool :=
   let high := a.seedHigh + a.growth.sum
   let slope := 2 * n - s + a.multiple
-  qg n (a.seed ++ a.growth) &&
-  qh a.seed a.low a.seedHigh &&
-  qY a.low a.seedHigh a.growth &&
+  divisorListOk n (a.seed ++ a.growth) &&
+  bitIntervalOk a.seed a.low a.seedHigh &&
+  growIntervalOk a.low a.seedHigh a.growth &&
   decide (s ≤ 2 * n ∧ (a.multiple = 0 ∨ (a.multiple ∣ n ∧ a.multiple < n)) ∧
     (a.shift = 0 ∨ a.shift = n) ∧
     s ≤ high + a.shift + slope * first ∧ a.low + a.shift + slope * (stop - 1) ≤ s)
 
 theorem literalIntervalOk_closes {ss : List Slot} {first stop : ℕ} {a : LiteralInterval}
-    (h : zp (number (ss.map Slot.minimum)) (qI (ss.map Slot.minimum))
-      first stop a = true) : zI              ss 0 first stop := by
-  simp only [zp, Bool.and_eq_true, decide_eq_true_eq] at h
+    (h : literalIntervalOk (number (ss.map Slot.minimum)) (divisorSum (ss.map Slot.minimum))
+      first stop a = true) : HeadRangeClosed ss 0 first stop := by
+  simp only [literalIntervalOk, 𝒞, decide_eq_true_eq] at h
   exact headRange_squarefree rfl rfl h.2.1 h.2.2.1 h.2.2.2.1
-    (zc h.1.1.1 h.1.1.2 h.1.2) h.2.2.2.2.1 h.2.2.2.2.2
+    (cover_of_validated_growth h.1.1.1 h.1.1.2 h.1.2) h.2.2.2.2.1 h.2.2.2.2.2
 
 inductive SweepAction where
   | nonprimitive (i stop : ℕ)
@@ -1184,45 +1191,44 @@ def SweepAction.stop (first : ℕ) : SweepAction → ℕ
   | .nonprimitive _ stop | .interval stop _ | .composite stop => stop
   | .point _ => first + 1
 
-def zd (ss : List Slot) (first : ℕ) : SweepAction → Bool
+def sweepActionOk (ss : List Slot) (first : ℕ) : SweepAction → Bool
   | .nonprimitive i stop =>
     let fs := ss.map Slot.minimum
-    let ds := qU fs i
+    let ds := decrement fs i
     let z := number ds
-    let t := qI ds
+    let t := divisorSum ds
     decide (i < ss.length ∧ z < number fs ∧ (2 * z - t) * (stop - 1) ≤ t)
   | .interval stop cert =>
     let fs := ss.map Slot.minimum
-    zp (number fs) (qI fs) first stop cert
+    literalIntervalOk (number fs) (divisorSum fs) first stop cert
   | .composite stop =>
-    (List.range (stop - first)).all
+    (𝓓 (stop - first)).all
       (fun j => decide ((first + j) % 2 = 0) || !mayBeOddPrime (first + j))
   | .point ds =>
     let b : Box := ⟨ss ++ [⟨first, 1, false⟩], first + 2, 0⟩
-    decide (2 * number b.minimum ≤ qI b.minimum) &&
+    decide (2 * number b.minimum ≤ divisorSum b.minimum) &&
       minimumOk (fun _ => ds) b
 
 theorem sweepActionOk_closes {ss : List Slot} {first : ℕ} {a : SweepAction}
-    (h : zd            ss first a = true) : zI              ss 0 first (a.stop first) := by
+    (h : sweepActionOk ss first a = true) : HeadRangeClosed ss 0 first (a.stop first) := by
   cases a with
   | nonprimitive i stop =>
-    simp only [zd, decide_eq_true_eq] at h
+    simp only [sweepActionOk, decide_eq_true_eq] at h
     exact headRange_decrement_nondeficient h.1 rfl rfl h.2.1 h.2.2
   | interval stop cert =>
     exact literalIntervalOk_closes h
   | composite stop =>
-    simp only [zd, List.all_eq_true, Bool.or_eq_true, decide_eq_true_eq,
-      Bool.not_eq_true'] at h
+    simp only [sweepActionOk, 𝒷, 𝒤, decide_eq_true_eq, 𝔩] at h
     intro q hlo hhi hp ho
     change q < stop at hhi
-    have hno := h (q - first) (List.mem_range.mpr (by omega))
+    have hno := h (q - first) (𝔊.mpr (by omega))
     rw [show first + (q - first) = q by omega] at hno
     rcases hno with he | hnp
     · obtain ⟨k, hk⟩ := ho
       omega
     · exact (Bool.false_ne_true (hnp.symm.trans (mayBeOddPrime_of_prime hp))).elim
   | point ds =>
-    simp only [zd, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [sweepActionOk, 𝒞, decide_eq_true_eq] at h
     exact headRange_single (fun _ _ => minimumOk_closes h.1 h.2)
 
 structure LiteralInputs where
@@ -1240,10 +1246,10 @@ structure PointReplay where
 def PointReplay.ofDivisors (read : Box → List ℕ → Option (List ℕ × List ℕ)) : PointReplay where
   verify b data := do
     let (ds, tail) ← read b data
-    if witnessOk (number b.minimum) (qI b.minimum) ds then some tail else none
+    if witnessOk (number b.minimum) (divisorSum b.minimum) ds then some tail else none
   sound := by
     intro b data tail h
-    obtain ⟨⟨ds, tail'⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨ds, tail'⟩, _, h⟩ := 𝔑.mp h
     dsimp only at h
     split at h
     · exact witnessOk_closes ‹_›
@@ -1254,15 +1260,15 @@ abbrev SweepReader := Box → ℕ → ℕ → List ℕ → Option (SweepAction �
 structure SweepVerifier where
   run : Box → ℕ → ℕ → List ℕ → Option (ℕ × List ℕ)
   sound : ∀ {b first top data stop tail}, run b first top data = some (stop, tail) →
-    zI b.slots 0 first stop
+    HeadRangeClosed b.slots 0 first stop
 
 def SweepVerifier.ofActions (reader : SweepReader) : SweepVerifier where
   run b first top data := do
     let (a, rest) ← reader b first top data
-    if zd b.slots first a then some (a.stop first, rest) else none
+    if sweepActionOk b.slots first a then some (a.stop first, rest) else none
   sound := by
     intro b first top data stop tail h
-    obtain ⟨⟨a, rest⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨a, rest⟩, _, h⟩ := 𝔑.mp h
     dsimp only at h
     split at h
     · have he : a.stop first = stop := by simpa using congrArg (Option.map Prod.fst) h
@@ -1288,7 +1294,7 @@ theorem ClosedCuts.closedOfMem {cuts : List Box} (hcuts : ClosedCuts cuts)
   induction hcuts with
   | nil => simp at hb
   | cons hd _ ih =>
-    rcases List.mem_cons.mp hb with rfl | hb
+    rcases 𝒯.mp hb with rfl | hb
     · exact hd
     · exact ih hb
 
@@ -1329,64 +1335,61 @@ namespace OddWeirdSubproblems
 open Finset
 
 /-- Each weight is at most G plus the sum of the preceding weights. -/
-def qT : ℕ → List ℕ → Prop
+def PrefixGapBound : ℕ → List ℕ → Prop
   | _, [] => True
-  | G, d :: ds => d ≤ G ∧ qT (G + d) ds
+  | G, d :: ds => d ≤ G ∧ PrefixGapBound (G + d) ds
 
-theorem qT.scale {G : ℕ} {ds : List ℕ} (h : qT G ds) (v : ℕ) :
-    qT             (v * G) (ds.map (v * ·)) := by
+theorem PrefixGapBound.scale {G : ℕ} {ds : List ℕ} (h : PrefixGapBound G ds) (v : ℕ) :
+    PrefixGapBound (v * G) (ds.map (v * ·)) := by
   induction ds generalizing G with
   | nil => trivial
   | cons d ds ih =>
     obtain ⟨hd, hs⟩ := h
-    exact ⟨Nat.mul_le_mul_left v hd, by simpa only [Nat.mul_add] using ih hs⟩
+    exact ⟨𝒠 v hd, by simpa only [𝒨] using ih hs⟩
 
 theorem growIntervalOk_of_prefixGapBound {C T G : ℕ} {ws : List ℕ}
-    (hgap : qT G ws) (hwidth : G + 2 * C ≤ T + 1) :
-    qY             C (T - C) ws = true := by
+    (hgap : PrefixGapBound G ws) (hwidth : G + 2 * C ≤ T + 1) :
+    growIntervalOk C (T - C) ws = true := by
   induction ws generalizing T G with
   | nil => rfl
   | cons w ws ih =>
     obtain ⟨hw, htail⟩ := hgap
-    simp only [qY, Bool.and_eq_true, decide_eq_true_eq]
+    simp only [growIntervalOk, 𝒞, decide_eq_true_eq]
     refine ⟨by omega, ?_⟩
     rw [show T - C + w = T + w - C by omega]
     exact ih htail (by omega)
 
 /-- Append fresh weights in order to a covered central interval. The budget
 allows each weight to exceed its preceding weights' sum by at most G. -/
-theorem zS {D : Finset ℕ} {ws : List ℕ} {C T G : ℕ}
+theorem cover_of_fresh_prefixGapBound {D : Finset ℕ} {ws : List ℕ} {C T G : ℕ}
     (hcover : Covered D C (T - C)) (hnd : ws.Nodup) (hfresh : Disjoint D ws.toFinset)
-    (hgap : qT G ws) (hwidth : G + 2 * C ≤ T + 1) :
+    (hgap : PrefixGapBound G ws) (hwidth : G + 2 * C ≤ T + 1) :
     Covered (D ∪ ws.toFinset) C (T + ws.sum - C) := by
   have hnodup : (D.toList ++ ws).Nodup := by
-    apply List.nodup_append.mpr
+    apply 𝓈.mpr
     refine ⟨Finset.nodup_toList _, hnd, ?_⟩
     intro d hd d' hd' h
     subst d'
-    exact (Finset.disjoint_left.mp hfresh) (Finset.mem_toList.mp hd) (List.mem_toFinset.mpr hd')
-  have hg := zk                      hnodup (by simpa using hcover)
+    exact (𝓯.mp hfresh) (Finset.mem_toList.mp hd) (𝒭.mpr hd')
+  have hg := cover_of_growIntervalOk hnodup (by simpa using hcover)
     (growIntervalOk_of_prefixGapBound hgap hwidth)
   simpa only [List.toFinset_append, Finset.toList_toFinset, show T - C + ws.sum = T + ws.sum - C by omega]
     using hg
 
-theorem qW {u p : ℕ} (hp : p.Prime) (hpu : ¬ p ∣ u)
+theorem sumDivisors_coprime_prime_power {u p : ℕ} (hp : p.Prime) (hpu : ¬ p ∣ u)
     (b : ℕ) : (∑ d ∈ (u * p ^ b).divisors, d) =
       (∑ d ∈ u.divisors, d) * ∑ j ∈ range (b + 1), p ^ j := by
-  rw [((hp.coprime_iff_not_dvd.mpr hpu).symm.pow_right b).sum_divisors_mul,
-    Nat.sum_divisors_prime_pow hp]
+  rw [((hp.coprime_iff_not_dvd.mpr hpu).symm.pow_right b).sum_divisors_mul, 𝔋 hp]
 
 theorem sumProperDivisors_raise_coprime_prime_power {u p a : ℕ}
     (hp : p.Prime) (hpu : ¬ p ∣ u) :
     (∑ d ∈ (u * p ^ (a + 1)).properDivisors, d) =
       (∑ d ∈ (u * p ^ a).properDivisors, d) + p ^ (a + 1) * (∑ d ∈ u.properDivisors, d) + u * p ^ a := by
-  let hsum := qW hp hpu
+  let hsum := sumDivisors_coprime_prime_power hp hpu
   have h : (∑ d ∈ (u * p ^ (a + 1)).divisors, d) =
       (∑ d ∈ (u * p ^ a).divisors, d) + (∑ d ∈ u.divisors, d) * p ^ (a + 1) := by
-    rw [hsum, hsum, sum_range_succ, Nat.mul_add]
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ a),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ (a + 1)), Nat.add_mul,
+    rw [hsum, hsum, sum_range_succ, 𝒨]
+  rw [𝒜 (n := u), 𝒜 (n := u * p ^ a), 𝒜 (n := u * p ^ (a + 1)), 𝒪,
     mul_comm (∑ d ∈ u.properDivisors, d)] at h
   omega
 
@@ -1395,7 +1398,7 @@ then the old full number m. The two budget tests express the first interval
 lift with additive inequalities over naturals. -/
 theorem cover_raise_coprime_prime_power {u p a C G : ℕ} {ds : List ℕ}
     (hu : 0 < u) (hp : p.Prime) (hpu : ¬ p ∣ u) (hnd : ds.Nodup)
-    (hds : ds.toFinset = u.properDivisors) (hgap : qT G ds) :
+    (hds : ds.toFinset = u.properDivisors) (hgap : PrefixGapBound G ds) :
     let m := u * p ^ a
     let n := u * p ^ (a + 1)
     let v := p ^ (a + 1)
@@ -1408,51 +1411,51 @@ theorem cover_raise_coprime_prime_power {u p a C G : ℕ} {ds : List ℕ}
   intro m n v T U hcover hscaled hlast
   let ws := ds.map (v * ·)
   have hv : 0 < v := pow_pos hp.pos _
-  have hm : 0 < m := Nat.mul_pos hu (pow_pos hp.pos _)
+  have hm : 0 < m := 𝒴 hu (pow_pos hp.pos _)
   have hn : n = m * p := by simp only [n, m, pow_succ, mul_assoc]
   have hvnot : ¬ v ∣ m := by
     intro hvm
     apply hpu
-    apply (Nat.mul_dvd_mul_iff_left (pow_pos hp.pos a)).mp
+    apply (𝔏 (pow_pos hp.pos a)).mp
     simpa only [v, m, pow_succ, mul_comm p, mul_comm u] using hvm
   have hval {d : ℕ} (hd : d ∈ ws.toFinset) : ∃ e ∈ u.properDivisors, d = v * e := by
-    obtain ⟨e, he, heq⟩ := List.mem_map.mp (List.mem_toFinset.mp hd)
-    exact ⟨e, hds ▸ List.mem_toFinset.mpr he, heq.symm⟩
+    obtain ⟨e, he, heq⟩ := 𝒻.mp (𝒭.mp hd)
+    exact ⟨e, hds ▸ 𝒭.mpr he, heq.symm⟩
   have hfresh : Disjoint m.properDivisors ws.toFinset := by
-    apply Finset.disjoint_left.mpr
+    apply 𝓯.mpr
     intro d hd hd'
     obtain ⟨e, _, rfl⟩ := hval hd'
-    exact hvnot ((dvd_mul_right v e).trans (Nat.mem_properDivisors.mp hd).1)
+    exact hvnot ((dvd_mul_right v e).trans (𝒝.mp hd).1)
   have hws : ws.Nodup := hnd.map (mul_right_injective₀ hv.ne')
   have hsum : ws.sum = v * U := by
     unfold U
-    rw [← hds, zV hnd]
-    simpa only [List.map_id, ws, id_eq] using List.sum_map_mul_left ds id v
-  have hc := zS hcover hws hfresh (hgap.scale v) hscaled
+    rw [← hds, sum_toFinset_of_nodup hnd]
+    simpa only [List.map_id, ws, id_eq] using 𝔙 ds id v
+  have hc := cover_of_fresh_prefixGapBound hcover hws hfresh (hgap.scale v) hscaled
   rw [hsum] at hc
   have hnot : m ∉ m.properDivisors ∪ ws.toFinset := by
     intro h
-    rcases Finset.mem_union.mp h with h | h
-    · exact Nat.self_notMem_properDivisors h
+    rcases 𝓼.mp h with h | h
+    · exact 𝓾 h
     · obtain ⟨e, _, he⟩ := hval h
       exact hvnot ⟨e, he⟩
-  have hmore := qw                      hnot hc (by omega : C + m ≤ T + v * U - C + 1)
+  have hmore := subsetSumIntervalInsert hnot hc (by omega : C + m ≤ T + v * U - C + 1)
   have hsub : insert m (m.properDivisors ∪ ws.toFinset) ⊆ n.properDivisors := by
     have hmlt : m < n := by
       rw [hn]
-      simpa only [mul_one] using Nat.mul_lt_mul_of_pos_left hp.one_lt hm
+      simpa only [mul_one] using 𝒥 hp.one_lt hm
     have hmdvd : m ∣ n := hn ▸ dvd_mul_right m p
     intro d hd
-    rcases Finset.mem_insert.mp hd with rfl | hd
-    · exact Nat.mem_properDivisors.mpr ⟨hmdvd, hmlt⟩
-    rcases Finset.mem_union.mp hd with hd | hd
-    · exact Nat.mem_properDivisors.mpr
-        ⟨(Nat.mem_properDivisors.mp hd).1.trans hmdvd, (Nat.mem_properDivisors.mp hd).2.trans hmlt⟩
+    rcases 𝓂.mp hd with rfl | hd
+    · exact 𝒝.mpr ⟨hmdvd, hmlt⟩
+    rcases 𝓼.mp hd with hd | hd
+    · exact 𝒝.mpr
+        ⟨(𝒝.mp hd).1.trans hmdvd, (𝒝.mp hd).2.trans hmlt⟩
     · obtain ⟨e, he, rfl⟩ := hval hd
-      obtain ⟨hdvd, hlt⟩ := Nat.mem_properDivisors.mp he
+      obtain ⟨hdvd, hlt⟩ := 𝒝.mp he
       change v * e ∈ (u * v).properDivisors
       rw [mul_comm u v]
-      exact Nat.mem_properDivisors.mpr ⟨mul_dvd_mul_left v hdvd, Nat.mul_lt_mul_of_pos_left hlt hv⟩
+      exact 𝒝.mpr ⟨mul_dvd_mul_left v hdvd, 𝒥 hlt hv⟩
   have htotal : (∑ d ∈ n.properDivisors, d) = T + v * U + m :=
     sumProperDivisors_raise_coprime_prime_power (a := a) hp hpu
   rw [htotal, show T + v * U + m - C = T + v * U - C + m by omega]
@@ -1463,13 +1466,12 @@ theorem mul_sumProperDivisors_le_raise_coprime_prime_power {u p a : ℕ}
     p * (∑ d ∈ (u * p ^ a).properDivisors, d) ≤ (∑ d ∈ (u * p ^ (a + 1)).properDivisors, d) := by
   have h : (∑ d ∈ (u * p ^ (a + 1)).divisors, d) =
       p * (∑ d ∈ (u * p ^ a).divisors, d) + ∑ d ∈ u.divisors, d := by
-    rw [qW hp hpu (a + 1), qW hp hpu a,
-      geom_sum_succ, Nat.mul_add, Nat.mul_one, mul_left_comm]
+    rw [sumDivisors_coprime_prime_power hp hpu (a + 1), sumDivisors_coprime_prime_power hp hpu a,
+      geom_sum_succ, 𝒨, 𝓍, mul_left_comm]
   have hm : u * p ^ (a + 1) = p * (u * p ^ a) := by
     rw [pow_succ]
     ac_rfl
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ (a + 1)),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ a), Nat.mul_add] at h
+  rw [𝒜 (n := u * p ^ (a + 1)), 𝒜 (n := u * p ^ a), 𝒨] at h
   conv at h =>
     lhs
     arg 2
@@ -1478,9 +1480,9 @@ theorem mul_sumProperDivisors_le_raise_coprime_prime_power {u p a : ℕ}
 
 /-- If the first interval lift succeeds with a positive lower endpoint, the
 same ordered cofactor divisors and budget tests certify all higher exponents. -/
-theorem qd {u p a C G : ℕ} {ds : List ℕ}
+theorem cover_raise_coprime_prime_power_add {u p a C G : ℕ} {ds : List ℕ}
     (hu : 0 < u) (hp : p.Prime) (hpu : ¬ p ∣ u) (hC : 0 < C) (hnd : ds.Nodup)
-    (hds : ds.toFinset = u.properDivisors) (hgap : qT G ds) :
+    (hds : ds.toFinset = u.properDivisors) (hgap : PrefixGapBound G ds) :
     let m := u * p ^ a
     let v := p ^ (a + 1)
     let T := ∑ d ∈ m.properDivisors, d
@@ -1496,9 +1498,9 @@ theorem qd {u p a C G : ℕ} {ds : List ℕ}
   let S (b : ℕ) := ∑ d ∈ (M b).properDivisors, d
   have hpush {x y : ℕ} (h : x + 2 * C ≤ y + 1) :
       p * x + 2 * C ≤ p * y + 1 := by
-    have hm := Nat.mul_le_mul_left p (show x + (2 * C - 1) ≤ y by omega)
-    rw [Nat.mul_add] at hm
-    have hl := Nat.le_mul_of_pos_left (2 * C - 1) hp.pos
+    have hm := 𝒠 p (show x + (2 * C - 1) ≤ y by omega)
+    rw [𝒨] at hm
+    have hl := 𝓊 (2 * C - 1) hp.pos
     omega
   have hstep (b : ℕ) (hc : Covered (M b).properDivisors C (S b - C))
       (hs : V b * G + 2 * C ≤ S b + 1) (hl : M b + 2 * C ≤ S b + V b * U + 1) :
@@ -1513,11 +1515,11 @@ theorem qd {u p a C G : ℕ} {ds : List ℕ}
     have hS : p * S b ≤ S (b + 1) := mul_sumProperDivisors_le_raise_coprime_prime_power hp hpu
     refine ⟨cover_raise_coprime_prime_power (a := b) hu hp hpu hnd hds hgap hc hs hl, ?_, ?_⟩
     · rw [hV, mul_assoc]
-      exact (hpush hs).trans (Nat.add_le_add_right hS 1)
+      exact (hpush hs).trans (𝒬 hS 1)
     · rw [hM, hV, mul_assoc p (V b) U]
       have hh := hpush hl
-      rw [Nat.mul_add] at hh
-      exact hh.trans (Nat.add_le_add_right (Nat.add_le_add_right hS _) 1)
+      rw [𝒨] at hh
+      exact hh.trans (𝒬 (𝒬 hS _) 1)
   have hall (i : ℕ) : Covered (M (a + i)).properDivisors C (S (a + i) - C) ∧
       V (a + i) * G + 2 * C ≤ S (a + i) + 1 ∧
       M (a + i) + 2 * C ≤ S (a + i) + V (a + i) * U + 1 := by
@@ -1547,107 +1549,107 @@ theorem GapUpTo.mul_prime {u q g : ℕ} (hg : GapUpTo u g) (hu : 0 < u) (hq : q.
   let G := max (q * g) (2 * u - ∑ d ∈ u.divisors, d)
   have hle : q * g ≤ G := le_max_left _ _
   have hult : u < u * q := by
-    simpa only [mul_one] using Nat.mul_lt_mul_of_pos_left hq.one_lt hu
+    simpa only [mul_one] using 𝒥 hq.one_lt hu
   have hsub : u.properDivisors ⊆ (u * q).properDivisors := by
     intro d hd
-    obtain ⟨hdvd, hlt⟩ := Nat.mem_properDivisors.mp hd
-    exact Nat.mem_properDivisors.mpr ⟨hdvd.trans (dvd_mul_right u q), hlt.trans hult⟩
+    obtain ⟨hdvd, hlt⟩ := 𝒝.mp hd
+    exact 𝒝.mpr ⟨hdvd.trans (dvd_mul_right u q), hlt.trans hult⟩
   have hsum (d : ℕ) : (∑ x ∈ u.properDivisors.filter (· < d), x) ≤
       ∑ x ∈ (u * q).properDivisors.filter (· < d), x := by
-    apply Finset.sum_le_sum_of_subset
+    apply 𝓑
     intro x hx
-    obtain ⟨hx, hlt⟩ := Finset.mem_filter.mp hx
-    exact Finset.mem_filter.mpr ⟨hsub hx, hlt⟩
+    obtain ⟨hx, hlt⟩ := 𝓉.mp hx
+    exact 𝓉.mpr ⟨hsub hx, hlt⟩
   intro d hd
-  obtain ⟨hdvd, hdlt⟩ := Nat.mem_properDivisors.mp hd
+  obtain ⟨hdvd, hdlt⟩ := 𝒝.mp hd
   obtain ⟨a, b, ha, hb, rfl⟩ := exists_dvd_and_dvd_of_dvd_mul hdvd
   rcases (Nat.dvd_prime hq).mp hb with hb | hb
   · subst b
     simp only [mul_one]
-    have hal := Nat.le_of_dvd hu ha
+    have hal := 𝒿 hu ha
     by_cases h : a = u
     · subst a
       have hB : 2 * u - ∑ d ∈ u.divisors, d ≤ G := le_max_right _ _
-      rw [Nat.sum_divisors_eq_sum_properDivisors_add_self] at hB
+      rw [𝒜] at hB
       have hsumu : u.properDivisors.filter (· < u) = u.properDivisors :=
-        Finset.filter_true_of_mem fun d hd => (Nat.mem_properDivisors.mp hd).2
+        Finset.filter_true_of_mem fun d hd => (𝒝.mp hd).2
       have hs := hsum u
       rw [hsumu] at hs
       omega
-    · have hap : a ∈ u.properDivisors := Nat.mem_properDivisors.mpr ⟨ha, lt_of_le_of_ne hal h⟩
-      exact (hg a hap).trans (Nat.add_le_add ((Nat.le_mul_of_pos_left g hq.pos).trans hle) (hsum a))
+    · have hap : a ∈ u.properDivisors := 𝒝.mpr ⟨ha, lt_of_le_of_ne hal h⟩
+      exact (hg a hap).trans (𝔉 ((𝓊 g hq.pos).trans hle) (hsum a))
   · subst b
-    have hap : a ∈ u.properDivisors := Nat.mem_properDivisors.mpr
+    have hap : a ∈ u.properDivisors := 𝒝.mpr
       ⟨ha, (Nat.mul_lt_mul_right hq.pos).mp hdlt⟩
     rw [mul_comm a q]
     have hscaled : (u.properDivisors.filter (· < a)).image (q * ·) ⊆
         (u * q).properDivisors.filter (· < q * a) := by
       intro x hx
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨hy, hylt⟩ := Finset.mem_filter.mp hy
-      obtain ⟨hyd, hyu⟩ := Nat.mem_properDivisors.mp hy
-      refine Finset.mem_filter.mpr ⟨?_, Nat.mul_lt_mul_of_pos_left hylt hq.pos⟩
+      obtain ⟨y, hy, rfl⟩ := 𝔰.mp hx
+      obtain ⟨hy, hylt⟩ := 𝓉.mp hy
+      obtain ⟨hyd, hyu⟩ := 𝒝.mp hy
+      refine 𝓉.mpr ⟨?_, 𝒥 hylt hq.pos⟩
       rw [mul_comm u q]
-      exact Nat.mem_properDivisors.mpr ⟨mul_dvd_mul_left q hyd, Nat.mul_lt_mul_of_pos_left hyu hq.pos⟩
-    have hsumScaled := Finset.sum_le_sum_of_subset (f := fun x : ℕ => x) hscaled
-    rw [Finset.sum_image (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← Finset.mul_sum] at hsumScaled
-    exact (Nat.mul_le_mul_left q (hg a hap)).trans (by
-      rw [Nat.mul_add]
-      exact Nat.add_le_add hle hsumScaled)
+      exact 𝒝.mpr ⟨mul_dvd_mul_left q hyd, 𝒥 hyu hq.pos⟩
+    have hsumScaled := 𝓑 (f := fun x : ℕ => x) hscaled
+    rw [𝔯 (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← 𝔸] at hsumScaled
+    exact (𝒠 q (hg a hap)).trans (by
+      rw [𝒨]
+      exact 𝔉 hle hsumScaled)
 
-theorem zJ {ds : List ℕ} (hnd : ds.Nodup) (d : ℕ) :
+theorem sum_filtered_toFinset_eq_listSum {ds : List ℕ} (hnd : ds.Nodup) (d : ℕ) :
     (∑ x ∈ ds.toFinset.filter (· < d), x) = (ds.filter (fun x => decide (x < d))).sum := by
-  rw [← zV (hnd.filter (fun x => decide (x < d))), List.toFinset_filter]
+  rw [← sum_toFinset_of_nodup (hnd.filter (fun x => decide (x < d))), List.toFinset_filter]
   simp
 
 theorem prefixGapBound_of_sortedLT {ds : List ℕ} {g : ℕ} (hs : ds.SortedLT)
     (hg : ∀ d ∈ ds, d ≤ g + (ds.filter (fun x => decide (x < d))).sum) :
-    qT             g ds := by
+    PrefixGapBound g ds := by
   induction ds generalizing g with
   | nil => trivial
   | cons w ds ih =>
-    obtain ⟨hsmall, htail⟩ := List.pairwise_cons.mp hs.pairwise
+    obtain ⟨hsmall, htail⟩ := 𝒰.mp hs.pairwise
     refine ⟨?_, ih htail.sortedLT ?_⟩
     · have hnil : ds.filter (fun d => decide (d < w)) = [] := by
         apply List.filter_eq_nil_iff.mpr
         intro d hd
         simpa only [decide_eq_true_eq] using not_lt_of_gt (hsmall d hd)
-      have hw := hg w List.mem_cons_self
-      simpa [List.filter_cons, hnil] using hw
+      have hw := hg w 𝔤
+      simpa [𝓻, hnil] using hw
     · intro d hd
-      have hh := hg d (List.mem_cons_of_mem _ hd)
-      simpa [List.filter_cons, hsmall d hd, Nat.add_assoc] using hh
+      have hh := hg d (𝒣 _ hd)
+      simpa [𝓻, hsmall d hd, 𝔌] using hh
 
 /-- Sorting the proper divisors gives a duplicate-free increasing list
 whose prefix gap is bounded by g. -/
 theorem GapUpTo.prefixGapBound_sort {n g : ℕ} (hg : GapUpTo n g) :
-    qT             g n.properDivisors.sort := by
+    PrefixGapBound g n.properDivisors.sort := by
   let ds := n.properDivisors.sort
-  have hd : ds.toFinset = n.properDivisors := Finset.sort_toFinset _ _
+  have hd : ds.toFinset = n.properDivisors := 𝒼 _ _
   apply prefixGapBound_of_sortedLT (Finset.sortedLT_sort n.properDivisors)
   intro d hmem
-  rw [← zJ (Finset.sort_nodup _ _) d, hd]
-  exact hg d (hd ▸ List.mem_toFinset.mpr hmem)
+  rw [← sum_filtered_toFinset_eq_listSum (𝓁 _ _) d, hd]
+  exact hg d (hd ▸ 𝒭.mpr hmem)
 
 theorem le_gap_add_sum_smaller_of_prefixGapBound {ds : List ℕ} {g d : ℕ}
-    (hg : qT g ds) (hd : d ∈ ds) :
+    (hg : PrefixGapBound g ds) (hd : d ∈ ds) :
     d ≤ g + (ds.filter (fun x => decide (x < d))).sum := by
   induction ds generalizing g with
   | nil => simp at hd
   | cons w ds ih =>
     rcases hg with ⟨hw, htail⟩
     by_cases h : w < d
-    · have hmem : d ∈ ds := (List.mem_cons.mp hd).resolve_left (by omega)
-      simpa [List.filter_cons, h, Nat.add_assoc] using ih htail hmem
-    · exact ((Nat.le_of_not_gt h).trans hw).trans (Nat.le_add_right _ _)
+    · have hmem : d ∈ ds := (𝒯.mp hd).resolve_left (by omega)
+      simpa [𝓻, h, 𝔌] using ih htail hmem
+    · exact ((Nat.le_of_not_gt h).trans hw).trans (𝓹 _ _)
 
 /-- A gap certificate in any order, including prime-power layers, bounds
 the gap after sorting the same proper divisors. -/
-theorem qT.gapUpTo {ds : List ℕ} {n g : ℕ} (hg : qT g ds)
+theorem PrefixGapBound.gapUpTo {ds : List ℕ} {n g : ℕ} (hg : PrefixGapBound g ds)
     (hnd : ds.Nodup) (hds : ds.toFinset = n.properDivisors) : GapUpTo n g := by
   intro d hd
-  rw [← hds, zJ hnd]
-  exact le_gap_add_sum_smaller_of_prefixGapBound hg (List.mem_toFinset.mp (hds.symm ▸ hd))
+  rw [← hds, sum_filtered_toFinset_eq_listSum hnd]
+  exact le_gap_add_sum_smaller_of_prefixGapBound hg (𝒭.mp (hds.symm ▸ hd))
 
 end OddWeirdSubproblems
 
@@ -1657,11 +1659,11 @@ open Finset
 
 def HasSubsetSum (D : Finset ℕ) (x : ℕ) : Prop := ∃ t ⊆ D, ∑ d ∈ t, d = x
 
-def zN (D : Finset ℕ) (C G : ℕ) : Prop :=
+def DenseLowSums (D : Finset ℕ) (C G : ℕ) : Prop :=
   ∀ j, j + G ≤ C → ∃ x, j ≤ x ∧ x < j + G ∧ HasSubsetSum D x
 
-theorem zN.mono {D E : Finset ℕ} {C G : ℕ} (h : zN D C G)
-    (hsub : D ⊆ E) : zN           E C G := by
+theorem DenseLowSums.mono {D E : Finset ℕ} {C G : ℕ} (h : DenseLowSums D C G)
+    (hsub : D ⊆ E) : DenseLowSums E C G := by
   intro j hj
   obtain ⟨x, hx, hy, t, ht, hs⟩ := h j hj
   exact ⟨x, hx, hy, t, ht.trans hsub, hs⟩
@@ -1669,14 +1671,14 @@ theorem zN.mono {D E : Finset ℕ} {C G : ℕ} (h : zN D C G)
 theorem gapUpTo_of_central_and_low {n C G : ℕ}
     (hG : 0 < G) (hC : 2 * C ≤ ∑ d ∈ n.properDivisors, d)
     (hcovered : Covered n.properDivisors C ((∑ d ∈ n.properDivisors, d) - C))
-    (hlow : zN           n.properDivisors C G) : GapUpTo n G := by
+    (hlow : DenseLowSums n.properDivisors C G) : GapUpTo n G := by
   intro d hd
   let D := n.properDivisors
   let T := ∑ v ∈ D, v
   let S := ∑ v ∈ D.filter (· < d), v
   change d ≤ G + S
   by_contra! hgap
-  have hdT : d ≤ T := single_le_sum (f := fun x : ℕ => x) (fun _ _ => Nat.zero_le _) hd
+  have hdT : d ≤ T := single_le_sum (f := fun x : ℕ => x) (fun _ _ => 𝔀 _) hd
   have hC' : 2 * C ≤ T := hC
   have hgap' : S + G < d := by omega
   obtain ⟨x, hx, hx', t, hsub, hsum⟩ : ∃ x, S < x ∧ x ≤ S + G ∧ HasSubsetSum D x := by
@@ -1702,23 +1704,23 @@ theorem gapUpTo_of_central_and_low {n C G : ℕ}
         · omega
   have hsmall : t ⊆ D.filter (· < d) := by
     intro v hv
-    refine Finset.mem_filter.mpr ⟨hsub hv, ?_⟩
-    have hle : v ≤ ∑ k ∈ t, k := single_le_sum (f := fun k : ℕ => k) (fun _ _ => Nat.zero_le _) hv
+    refine 𝓉.mpr ⟨hsub hv, ?_⟩
+    have hle : v ≤ ∑ k ∈ t, k := single_le_sum (f := fun k : ℕ => k) (fun _ _ => 𝔀 _) hv
     omega
   have hle : (∑ v ∈ t, v) ≤ S := sum_le_sum_of_subset hsmall
   omega
 
 def lowDensityOk (ds : List ℕ) (C G : ℕ) : Bool :=
-  let bits := qi ds
-  (List.range (C + 1 - G)).all (fun j =>
-    (List.range G).any (fun i => bits.testBit (j + i)))
+  let bits := subsetBits ds
+  (𝓓 (C + 1 - G)).all (fun j =>
+    (𝓓 G).any (fun i => bits.testBit (j + i)))
 
 theorem lowDensityOk_sound {ds : List ℕ} {C G : ℕ} (hn : ds.Nodup)
-    (h : lowDensityOk ds C G = true) : zN           ds.toFinset C G := by
+    (h : lowDensityOk ds C G = true) : DenseLowSums ds.toFinset C G := by
   intro j hj
-  simp only [lowDensityOk, List.all_eq_true, List.any_eq_true, List.mem_range] at h
+  simp only [lowDensityOk, 𝒷, 𝔭, 𝔊] at h
   obtain ⟨i, hi, hbit⟩ := h j (by omega)
-  exact ⟨j + i, by omega, by omega, zC hn hbit⟩
+  exact ⟨j + i, by omega, by omega, testBit_subsetBits hn hbit⟩
 
 end OddWeirdSubproblems
 
@@ -1754,7 +1756,7 @@ theorem freshPrime_deficiency_lt {u s t r : ℕ} (hu : 0 < u) (ht : 1 < t)
   have hq : (2 * (u : ℚ) - s) * (t : ℚ) < 2 * (r : ℚ) * (u : ℚ) := by
     nlinarith only [hmul]
   exact_mod_cast (show (((2 * u - s : ℕ) : ℚ) * (t : ℚ)) < 2 * (r : ℚ) * (u : ℚ) by
-    simpa only [Nat.cast_sub hs, Nat.cast_mul, Nat.cast_ofNat] using hq)
+    simpa only [𝔓 hs, 𝓆, Nat.cast_ofNat] using hq)
 
 /-- The bound on the next prime and the accompanying lower bound on the sum
 of the proper divisors, written without rational denominators. -/
@@ -1763,12 +1765,12 @@ theorem freshPrimeBudget_of_ratio {u s t P r : ℕ} (hu : 0 < u) (ht : 1 < t)
     (hratio : 2 < ((s : ℚ) / u) * ((t : ℚ) / ((t : ℚ) - 1)) ^ r) :
     (2 * u - s) * t < 2 * r * u ∧ (P - 2 * r) * u < P * (s - u) := by
   have htbudget := freshPrime_deficiency_lt hu ht hs hratio
-  have hPbudget := (Nat.mul_le_mul_left (2 * u - s) hPt).trans_lt htbudget
+  have hPbudget := (𝒠 (2 * u - s) hPt).trans_lt htbudget
   have hsum : 2 * u - s + (s - u) = u := by omega
   have h₁ := congrArg (fun n : ℕ => P * n) hsum
-  have h₂ := congrArg (fun n : ℕ => n * u) (Nat.sub_add_cancel hP)
-  simp only [Nat.mul_add, Nat.add_mul] at h₁ h₂
-  rw [Nat.mul_comm (2 * u - s) P] at hPbudget
+  have h₂ := congrArg (fun n : ℕ => n * u) (𝒸 hP)
+  simp only [𝒨, 𝒪] at h₁ h₂
+  rw [𝒦 (2 * u - s) P] at hPbudget
   exact ⟨htbudget, by omega⟩
 
 /-- The fresh-prime budget for a deficient prefix, given a saturated upper
@@ -1778,8 +1780,7 @@ theorem freshPrimeBudget {u t P r : ℕ} (hu : 0 < u) (hdef : u.Deficient)
     (hratio : 2 < u.abundancyIndex * ((t : ℚ) / ((t : ℚ) - 1)) ^ r) :
     (2 * u - ∑ d ∈ u.divisors, d) * t < 2 * r * u ∧
       (P - 2 * r) * u < P * (∑ d ∈ u.properDivisors, d) := by
-  have hsum : (∑ d ∈ u.divisors, d) = (∑ d ∈ u.properDivisors, d) + u :=
-    Nat.sum_divisors_eq_sum_properDivisors_add_self
+  have hsum : (∑ d ∈ u.divisors, d) = (∑ d ∈ u.properDivisors, d) + u := 𝒜
   have hus : u ≤ ∑ d ∈ u.divisors, d := by omega
   have hs : (∑ d ∈ u.divisors, d) ≤ 2 * u := by
     unfold Nat.Deficient at hdef
@@ -1798,10 +1799,10 @@ theorem abundancyIndex_le_pow_of_fresh_primes {v t r : ℕ} (hv : 0 < v) (ht : 1
   have hindex : v.abundancyIndex = ∏ p ∈ v.primeFactors, localIndex p := by
     have hsigma := ArithmeticFunction.sigma_eq_prod_primeFactors_sum_range_factorization_pow_mul
       (k := 1) hv.ne'
-    rw [ArithmeticFunction.sigma_one_apply] at hsigma
+    rw [𝓴] at hsigma
     simp only [mul_one] at hsigma
-    rw [Nat.abundancyIndex, hsigma]
-    conv_lhs => arg 2; rw [Nat.prod_primeFactors_pow_factorization hv.ne']
+    rw [𝓖, hsigma]
+    conv_lhs => arg 2; rw [𝓩 hv.ne']
     simp only [localIndex, Nat.cast_prod, Nat.cast_sum, Nat.cast_pow, ← Finset.prod_div_distrib]
   have htq : (1 : ℚ) < t := by exact_mod_cast ht
   have hone : (1 : ℚ) ≤ (t : ℚ) / ((t : ℚ) - 1) := by
@@ -1810,8 +1811,8 @@ theorem abundancyIndex_le_pow_of_fresh_primes {v t r : ℕ} (hv : 0 < v) (ht : 1
   refine (Finset.prod_le_prod (g := fun _ => (t : ℚ) / ((t : ℚ) - 1))
     (fun p _ => ?_) (fun p hp => ?_)).trans ?_
   · unfold localIndex
-    exact div_nonneg (Finset.sum_nonneg fun _ _ => pow_nonneg (Nat.cast_nonneg p) _)
-      (pow_nonneg (Nat.cast_nonneg p) _)
+    exact div_nonneg (Finset.sum_nonneg fun _ _ => pow_nonneg (𝔳 p) _)
+      (pow_nonneg (𝔳 p) _)
   · have hpq : (t : ℚ) ≤ p := by exact_mod_cast hmin p hp
     have hpq1 := htq.trans_le hpq
     calc
@@ -1828,7 +1829,7 @@ theorem abundancyIndex_le_pow_of_fresh_primes {v t r : ℕ} (hv : 0 < v) (ht : 1
 
 /-- Apply the budget to an actual abundant coprime extension whose fresh
 primes are at least (t). -/
-theorem qv {u v t P r : ℕ}
+theorem freshPrimeBudget_of_coprime_completion {u v t P r : ℕ}
     (hdef : u.Deficient) (hcop : u.Coprime v) (habund : (u * v).Abundant)
     (ht : 1 < t) (hP : 2 * r ≤ P) (hPt : P ≤ t)
     (hcard : v.primeFactors.card ≤ r) (hmin : ∀ p ∈ v.primeFactors, t ≤ p) :
@@ -1836,11 +1837,11 @@ theorem qv {u v t P r : ℕ}
       (P - 2 * r) * u < P * (∑ d ∈ u.properDivisors, d) := by
   have hu := Nat.pos_of_mul_pos_right habund.pos
   have hv := Nat.pos_of_mul_pos_left habund.pos
-  have hidx := Nat.abundant_iff_two_lt_abundancyIndex.mp habund
+  have hidx := 𝓰.mp habund
   have hmul : (u * v).abundancyIndex = u.abundancyIndex * v.abundancyIndex := by
-    simp only [Nat.abundancyIndex, hcop.sum_divisors_mul, Nat.cast_mul, div_mul_div_comm]
+    simp only [𝓖, hcop.sum_divisors_mul, 𝓆, div_mul_div_comm]
   rw [hmul] at hidx
-  have huindex : 0 ≤ u.abundancyIndex := by unfold Nat.abundancyIndex; positivity
+  have huindex : 0 ≤ u.abundancyIndex := by unfold 𝓖; positivity
   exact freshPrimeBudget hu hdef ht hP hPt
     (hidx.trans_le (mul_le_mul_of_nonneg_left
       (abundancyIndex_le_pow_of_fresh_primes hv ht hcard hmin) huindex))
@@ -1851,13 +1852,13 @@ namespace OddWeirdSubproblems
 
 open Finset
 
-theorem qp {p : ℕ} {xs : qF} (hp : p.Prime)
+theorem coprime_coordinateProduct {p : ℕ} {xs : Coordinates} (hp : p.Prime)
     (hv : ∀ x ∈ xs, x.1.Prime) (hf : ∀ x ∈ xs, p ≠ x.1) : p.Coprime (number xs) := by
-  apply Nat.coprime_list_prod_right_iff.mpr
+  apply 𝓋.mpr
   intro w hw
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hw
+  obtain ⟨x, hx, rfl⟩ := 𝒻.mp hw
   rw [← pow_one p]
-  exact Nat.coprime_pow_primes _ _ hp (hv x hx) (hf x hx)
+  exact 𝓡 _ _ hp (hv x hx) (hf x hx)
 
 /-- A covered interval reaching the midpoint of the full divisor total
 extends to its reflection by taking complements. -/
@@ -1879,17 +1880,17 @@ structure CentralCoverData where
 
 def CentralCoverData.ok (data : CentralCoverData) (n total : ℕ) : Bool :=
   let high := data.seedHigh + data.growth.sum
-  qg n (data.seed ++ data.growth) &&
-    qh data.seed data.low data.seedHigh &&
-    qY data.low data.seedHigh data.growth &&
+  divisorListOk n (data.seed ++ data.growth) &&
+    bitIntervalOk data.seed data.low data.seedHigh &&
+    growIntervalOk data.low data.seedHigh data.growth &&
     decide (data.low ≤ high ∧ high ≤ total ∧ total / 2 ≤ high)
 
 theorem CentralCoverData.sound {data : CentralCoverData} {n total : ℕ}
     (hsum : ∑ d ∈ n.properDivisors, d = total) (h : data.ok n total = true) :
     Covered n.properDivisors data.low (total - data.low) := by
-  simp only [CentralCoverData.ok, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [CentralCoverData.ok, 𝒞, decide_eq_true_eq] at h
   rw [← hsum]
-  exact cover_proper_central (zc h.1.1.1 h.1.1.2 h.1.2)
+  exact cover_proper_central (cover_of_validated_growth h.1.1.1 h.1.1.2 h.1.2)
     h.2.1 (hsum.symm ▸ h.2.2.1) (hsum.symm ▸ h.2.2.2)
 
 end OddWeirdSubproblems
@@ -1898,30 +1899,30 @@ namespace OddWeirdSubproblems
 
 open Finset
 
-theorem zx {base u a b c : ℕ}
+theorem affine_mul_bound_of_le {base u a b c : ℕ}
     (hbase : 0 < base) (hu : base ≤ u) (h : a * base + c ≤ b * base) :
     a * u + c ≤ b * u := by
-  have hab : a ≤ b := (Nat.mul_le_mul_right_iff hbase).mp (le_trans (Nat.le_add_right _ _) h)
-  have hd := Nat.mul_le_mul_left (b - a) hu
-  have hb := Nat.sub_add_cancel hab
+  have hab : a ≤ b := (𝒱 hbase).mp (le_trans (𝓹 _ _) h)
+  have hd := 𝒠 (b - a) hu
+  have hb := 𝒸 hab
   have hb₁ := congrArg (· * base) hb
   have hb₂ := congrArg (· * u) hb
-  rw [Nat.add_mul] at hb₁ hb₂
+  rw [𝒪] at hb₁ hb₂
   omega
 
 /-- The two initial rational budget tests, cleared of denominators. -/
-def qm (base P r C G M : ℕ) : Prop :=
+def FreshIntervalBudget (base P r C G M : ℕ) : Prop :=
   let R := base * (P - 2 * r)
   let Z := base * P
   let K := (2 * C - 1) * P
   2 * r * G * Z + M * K ≤ M * R ∧ Z + K ≤ (P + 1) * R
 
-instance (base P r C G M : ℕ) : Decidable (qm                  base P r C G M) := by
-  unfold qm
+instance (base P r C G M : ℕ) : Decidable (FreshIntervalBudget base P r C G M) := by
+  unfold FreshIntervalBudget
   infer_instance
 
-theorem qm.lift {base P r C G M u v p a : ℕ}
-    (hbudget : qm base P r C G M) (hbase : 0 < base) (hle : base ≤ u)
+theorem FreshIntervalBudget.lift {base P r C G M u v p a : ℕ}
+    (hbudget : FreshIntervalBudget base P r C G M) (hbase : 0 < base) (hle : base ≤ u)
     (hC : 0 < C) (hP : 2 * r < P) (hPt : P ≤ p)
     (hp : p.Prime) (hpu : ¬ p ∣ u) (hdef : u.Deficient)
     (hcop : u.Coprime v) (hA : (u * v).Abundant)
@@ -1933,60 +1934,58 @@ theorem qm.lift {base P r C G M u v p a : ℕ}
   let delta := 2 * u - ∑ d ∈ u.divisors, d
   let k := 2 * C - 1
   have hu := hbase.trans_le hle
-  have hp0 : 0 < P := Nat.zero_le _ |>.trans_lt hP
+  have hp0 : 0 < P := 𝔀 _ |>.trans_lt hP
   have hT : T < u := hdef
-  have hs := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u)
+  have hs := 𝒜 (n := u)
   have hdelta : 0 < delta := by dsimp [delta, T] at *; omega
-  have hM0 : 0 < M := Nat.pos_of_dvd_of_pos hM hdelta
-  have hMle := Nat.le_of_dvd hdelta hM
+  have hM0 : 0 < M := 𝓦 hM hdelta
+  have hMle := 𝒿 hdelta hM
   have ⟨hpbound, hTbound⟩ :=
-    qv hdef hcop hA hp.one_lt hP.le hPt hcard hmin
+    freshPrimeBudget_of_coprime_completion hdef hcop hA hp.one_lt hP.le hPt hcard hmin
   change delta * p < 2 * r * u at hpbound
   change (P - 2 * r) * u < P * T at hTbound
   have ha₁ : (2 * r * G * P) * u + M * (k * P) ≤ (M * (P - 2 * r)) * u := by
-    apply zx hbase hle
-    simpa only [qm, k, Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using hbudget.1
+    apply affine_mul_bound_of_le hbase hle
+    simpa only [FreshIntervalBudget, k, 𝒧, 𝒦, 𝒩] using hbudget.1
   have hb₁ : p * G + k ≤ T := by
-    apply (Nat.mul_le_mul_right_iff (Nat.mul_pos hM0 hp0)).mp
+    apply (𝒱 (𝒴 hM0 hp0)).mp
     calc
       (p * G + k) * (M * P) ≤ (2 * r * G * P) * u + M * (k * P) := by
-        have hm := Nat.mul_le_mul_right (G * P)
-          ((Nat.mul_le_mul_right p hMle).trans hpbound.le)
-        rw [Nat.add_mul]
-        apply Nat.add_le_add
-        · simpa only [Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using hm
+        have hm := 𝒢 (G * P)
+          ((𝒢 p hMle).trans hpbound.le)
+        rw [𝒪]
+        apply 𝔉
+        · simpa only [𝒧, 𝒦, 𝒩] using hm
         · exact le_of_eq (by ac_rfl)
       _ ≤ (M * (P - 2 * r)) * u := ha₁
       _ ≤ T * (M * P) := by
-        simpa only [Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using
-          Nat.mul_le_mul_left M hTbound.le
+        simpa only [𝒧, 𝒦, 𝒩] using 𝒠 M hTbound.le
   have ha₂ : P * u + k * P ≤ ((P + 1) * (P - 2 * r)) * u := by
-    apply zx hbase hle
-    simpa only [qm, k, Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using hbudget.2
+    apply affine_mul_bound_of_le hbase hle
+    simpa only [FreshIntervalBudget, k, 𝒧, 𝒦, 𝒩] using hbudget.2
   have hb₂ : u + k ≤ (p + 1) * T := by
-    apply (Nat.mul_le_mul_right_iff hp0).mp
+    apply (𝒱 hp0).mp
     calc
-      (u + k) * P = P * u + k * P := by rw [Nat.add_mul, mul_comm u P]
+      (u + k) * P = P * u + k * P := by rw [𝒪, mul_comm u P]
       _ ≤ ((P + 1) * (P - 2 * r)) * u := ha₂
       _ ≤ ((P + 1) * T) * P := by
-        simpa only [Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using
-          Nat.mul_le_mul_left (P + 1) hTbound.le
+        simpa only [𝒧, 𝒦, 𝒩] using 𝒠 (P + 1) hTbound.le
       _ ≤ ((p + 1) * T) * P := by
-        exact Nat.mul_le_mul_right P (Nat.mul_le_mul_right T (Nat.succ_le_succ hPt))
-  have ha := qd (a := 0) hu hp hpu hC
-    (Finset.sort_nodup _ _) (Finset.sort_toFinset _ _) hgap.prefixGapBound_sort
+        exact 𝒢 P (𝒢 T (𝔬 hPt))
+  have ha := cover_raise_coprime_prime_power_add (a := 0) hu hp hpu hC
+    (𝓁 _ _) (𝒼 _ _) hgap.prefixGapBound_sort
   simp only [pow_zero, mul_one, zero_add, pow_one] at ha
   refine ha hcover (by dsimp [k] at hb₁; omega) ?_ a
   change u + 2 * C ≤ T + p * T + 1
-  rw [Nat.add_mul, Nat.one_mul] at hb₂
+  rw [𝒪, 𝔁] at hb₂
   dsimp [k] at hb₂
   omega
 
 theorem properDivisors_subset_of_dvd {u v : ℕ} (hv : 0 < v) (huv : u ∣ v) :
     u.properDivisors ⊆ v.properDivisors := by
   intro d h
-  obtain ⟨hd, hlt⟩ := Nat.mem_properDivisors.mp h
-  exact Nat.mem_properDivisors.mpr ⟨hd.trans huv, hlt.trans_le (Nat.le_of_dvd hv huv)⟩
+  obtain ⟨hd, hlt⟩ := 𝒝.mp h
+  exact 𝒝.mpr ⟨hd.trans huv, hlt.trans_le (𝒿 hv huv)⟩
 
 end OddWeirdSubproblems
 
@@ -1994,133 +1993,129 @@ namespace OddWeirdSubproblems
 
 open Finset
 
-def ql (n : ℕ) : ℕ := ∑ d ∈ n.properDivisors, d
+def properSum (n : ℕ) : ℕ := ∑ d ∈ n.properDivisors, d
 
-theorem zE {u q : ℕ} (hq : q.Prime) (hqu : ¬ q ∣ u)
+theorem sumDivisors_fresh_pow {u q : ℕ} (hq : q.Prime) (hqu : ¬ q ∣ u)
     (a : ℕ) :
     (∑ d ∈ (u * q ^ a).divisors, d) =
       (∑ d ∈ u.divisors, d) * ∑ j ∈ range (a + 1), q ^ j := by
-  rw [((hq.coprime_iff_not_dvd.mpr hqu).symm.pow_right a).sum_divisors_mul,
-    Nat.sum_divisors_prime_pow hq]
+  rw [((hq.coprime_iff_not_dvd.mpr hqu).symm.pow_right a).sum_divisors_mul, 𝔋 hq]
 
 theorem properSum_fresh_pow_step {u q : ℕ} (hq : q.Prime) (hqu : ¬ q ∣ u)
     (a : ℕ) :
-    ql (u * q ^ (a + 1)) = ql (u * q ^ a) + q ^ (a + 1) * ql u +
+    properSum (u * q ^ (a + 1)) = properSum (u * q ^ a) + q ^ (a + 1) * properSum u +
       u * q ^ a := by
   have h := calc
     (∑ d ∈ (u * q ^ (a + 1)).divisors, d) =
         (∑ d ∈ u.divisors, d) * ∑ j ∈ range (a + 1 + 1), q ^ j :=
-      zE hq hqu (a + 1)
+      sumDivisors_fresh_pow hq hqu (a + 1)
     _ = (∑ d ∈ (u * q ^ a).divisors, d) + (∑ d ∈ u.divisors, d) * q ^ (a + 1) := by
-      rw [sum_range_succ, Nat.mul_add, zE hq hqu a]
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ (a + 1)),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ a),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u), Nat.add_mul,
+      rw [sum_range_succ, 𝒨, sumDivisors_fresh_pow hq hqu a]
+  rw [𝒜 (n := u * q ^ (a + 1)), 𝒜 (n := u * q ^ a), 𝒜 (n := u), 𝒪,
     mul_comm (∑ d ∈ u.properDivisors, d)] at h
-  unfold ql
+  unfold properSum
   omega
 
 theorem properSum_scale_le_fresh_pow {u q : ℕ} (hq : q.Prime) (hqu : ¬ q ∣ u)
-    (a : ℕ) : q * ql        (u * q ^ a) ≤ ql        (u * q ^ (a + 1)) := by
+    (a : ℕ) : q * properSum (u * q ^ a) ≤ properSum (u * q ^ (a + 1)) := by
   have h : (∑ d ∈ (u * q ^ (a + 1)).divisors, d) =
       q * (∑ d ∈ (u * q ^ a).divisors, d) + ∑ d ∈ u.divisors, d := by
-    rw [zE hq hqu (a + 1), zE hq hqu a,
-      geom_sum_succ, Nat.mul_add, Nat.mul_one, mul_left_comm]
+    rw [sumDivisors_fresh_pow hq hqu (a + 1), sumDivisors_fresh_pow hq hqu a,
+      geom_sum_succ, 𝒨, 𝓍, mul_left_comm]
   have hscale : u * q ^ (a + 1) = q * (u * q ^ a) := by
     rw [pow_succ]
     ac_rfl
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ (a + 1)),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ a), Nat.mul_add] at h
+  rw [𝒜 (n := u * q ^ (a + 1)), 𝒜 (n := u * q ^ a), 𝒨] at h
   conv at h =>
     lhs
     arg 2
     rw [hscale]
-  unfold ql
+  unfold properSum
   omega
 
 theorem cover_raise_fresh_pow_alternate {u q a C G : ℕ} {ds : List ℕ}
     (hu : 1 < u) (hq : q.Prime) (hqu : ¬ q ∣ u) (hnd : ds.Nodup)
-    (hds : ds.toFinset = u.properDivisors.erase 1) (hgap : qT (G + 1) ds) :
+    (hds : ds.toFinset = u.properDivisors.erase 1) (hgap : PrefixGapBound (G + 1) ds) :
     let m := u * q ^ a
     let v := q ^ (a + 1)
-    let T := ql m
+    let T := properSum m
     Covered m.properDivisors C (T - C) →
       v + 2 * C ≤ T + 1 →
       m + 2 * C ≤ T + v + 1 →
       v * G + 2 * C ≤ T + m + 1 →
-      Covered (u * q ^ (a + 1)).properDivisors C (ql        (u * q ^ (a + 1)) - C) := by
+      Covered (u * q ^ (a + 1)).properDivisors C (properSum (u * q ^ (a + 1)) - C) := by
   intro m v T hcover hfirst hsecond hthird
   let n := u * q ^ (a + 1)
   let ws := ds.map (v * ·)
   have hv : 0 < v := pow_pos hq.pos _
-  have hm : 0 < m := Nat.mul_pos (Nat.zero_lt_one.trans hu) (pow_pos hq.pos _)
+  have hm : 0 < m := 𝒴 (Nat.zero_lt_one.trans hu) (pow_pos hq.pos _)
   have hn : n = m * q := by simp only [n, m, pow_succ, mul_assoc]
   have hvnot : ¬ v ∣ m := by
     intro h
     apply hqu
-    apply (Nat.mul_dvd_mul_iff_left (pow_pos hq.pos a)).mp
+    apply (𝔏 (pow_pos hq.pos a)).mp
     simpa only [v, m, pow_succ, mul_comm q, mul_comm u] using h
   have hvm : v ≠ m := fun he => hvnot (he ▸ dvd_rfl)
-  have hvfresh : v ∉ m.properDivisors := fun h => hvnot (Nat.mem_properDivisors.mp h).1
+  have hvfresh : v ∉ m.properDivisors := fun h => hvnot (𝒝.mp h).1
   have hmfresh : m ∉ insert v m.properDivisors := by
     intro h
-    rcases Finset.mem_insert.mp h with he | hm'
+    rcases 𝓂.mp h with he | hm'
     · exact hvm he.symm
-    · exact Nat.self_notMem_properDivisors hm'
-  have hcover₁ := qw                      hvfresh hcover (by omega : C + v ≤ T - C + 1)
-  have hcover₂ := qw                      hmfresh hcover₁ (by omega : C + m ≤ T - C + v + 1)
+    · exact 𝓾 hm'
+  have hcover₁ := subsetSumIntervalInsert hvfresh hcover (by omega : C + v ≤ T - C + 1)
+  have hcover₂ := subsetSumIntervalInsert hmfresh hcover₁ (by omega : C + m ≤ T - C + v + 1)
   have hinterval : Covered (insert m (insert v m.properDivisors)) C (T + v + m - C) := by
     rwa [show T + v + m - C = T - C + v + m by omega]
   have hval {d : ℕ} (hd : d ∈ ws.toFinset) : ∃ e ∈ u.properDivisors, e ≠ 1 ∧ d = v * e := by
-    obtain ⟨e, he, heq⟩ := List.mem_map.mp (List.mem_toFinset.mp hd)
-    have hei := Finset.mem_erase.mp (hds ▸ List.mem_toFinset.mpr he)
+    obtain ⟨e, he, heq⟩ := 𝒻.mp (𝒭.mp hd)
+    have hei := 𝓽.mp (hds ▸ 𝒭.mpr he)
     exact ⟨e, hei.2, hei.1, heq.symm⟩
   have hdisjoint : Disjoint (insert m (insert v m.properDivisors)) ws.toFinset := by
-    apply Finset.disjoint_left.mpr
+    apply 𝓯.mpr
     intro d hd hd'
     obtain ⟨e, _, he, rfl⟩ := hval hd'
-    rcases Finset.mem_insert.mp hd with hm' | hd
+    rcases 𝓂.mp hd with hm' | hd
     · exact hvnot ⟨e, hm'.symm⟩
-    rcases Finset.mem_insert.mp hd with hv' | hd
+    rcases 𝓂.mp hd with hv' | hd
     · apply he
       apply mul_left_cancel₀ hv.ne'
       simpa only [mul_one] using hv'
-    · exact hvnot ((dvd_mul_right v e).trans (Nat.mem_properDivisors.mp hd).1)
+    · exact hvnot ((dvd_mul_right v e).trans (𝒝.mp hd).1)
   have hws : ws.Nodup := hnd.map (mul_right_injective₀ hv.ne')
   have hwidth : v * (G + 1) + 2 * C ≤ T + v + m + 1 := by
-    rw [Nat.mul_add, Nat.mul_one]
+    rw [𝒨, 𝓍]
     omega
-  have hfinal := zS hinterval hws hdisjoint (hgap.scale v) hwidth
+  have hfinal := cover_of_fresh_prefixGapBound hinterval hws hdisjoint (hgap.scale v) hwidth
   have hsub : insert m (insert v m.properDivisors) ∪ ws.toFinset ⊆ n.properDivisors := by
     have hmlt : m < n := by
       rw [hn]
-      simpa only [mul_one] using Nat.mul_lt_mul_of_pos_left hq.one_lt hm
+      simpa only [mul_one] using 𝒥 hq.one_lt hm
     have hmdvd : m ∣ n := hn ▸ dvd_mul_right m q
     intro d hd
-    rcases Finset.mem_union.mp hd with hd | hd
-    · rcases Finset.mem_insert.mp hd with rfl | hd
-      · exact Nat.mem_properDivisors.mpr ⟨hmdvd, hmlt⟩
-      rcases Finset.mem_insert.mp hd with rfl | hd
-      · refine Nat.mem_properDivisors.mpr ⟨dvd_mul_left v u, ?_⟩
-        simpa only [one_mul] using Nat.mul_lt_mul_of_pos_right hu hv
-      · obtain ⟨hdvd, hlt⟩ := Nat.mem_properDivisors.mp hd
-        exact Nat.mem_properDivisors.mpr ⟨hdvd.trans hmdvd, hlt.trans hmlt⟩
+    rcases 𝓼.mp hd with hd | hd
+    · rcases 𝓂.mp hd with rfl | hd
+      · exact 𝒝.mpr ⟨hmdvd, hmlt⟩
+      rcases 𝓂.mp hd with rfl | hd
+      · refine 𝒝.mpr ⟨dvd_mul_left v u, ?_⟩
+        simpa only [one_mul] using 𝓃 hu hv
+      · obtain ⟨hdvd, hlt⟩ := 𝒝.mp hd
+        exact 𝒝.mpr ⟨hdvd.trans hmdvd, hlt.trans hmlt⟩
     · obtain ⟨e, he, _, rfl⟩ := hval hd
-      obtain ⟨hdvd, hlt⟩ := Nat.mem_properDivisors.mp he
+      obtain ⟨hdvd, hlt⟩ := 𝒝.mp he
       change v * e ∈ (u * v).properDivisors
       rw [mul_comm u v]
-      exact Nat.mem_properDivisors.mpr ⟨mul_dvd_mul_left v hdvd, Nat.mul_lt_mul_of_pos_left hlt hv⟩
-  have hone : 1 ∈ u.properDivisors := Nat.mem_properDivisors.mpr ⟨one_dvd _, hu⟩
-  have hsum : ds.sum + 1 = ql        u := by
-    rw [← zV hnd, hds]
+      exact 𝒝.mpr ⟨mul_dvd_mul_left v hdvd, 𝒥 hlt hv⟩
+  have hone : 1 ∈ u.properDivisors := 𝒝.mpr ⟨one_dvd _, hu⟩
+  have hsum : ds.sum + 1 = properSum u := by
+    rw [← sum_toFinset_of_nodup hnd, hds]
     exact Finset.sum_erase_add _ (fun d => d) hone
   have hscaled : ws.sum = v * ds.sum := by
-    simpa only [List.map_id, ws, id_eq] using List.sum_map_mul_left ds id v
-  have htotal : ql        n = T + v + m + ws.sum := by
-    rw [show ql n = T + v * ql u + m from properSum_fresh_pow_step hq hqu a,
-      ← hsum, hscaled, Nat.mul_add, Nat.mul_one]
+    simpa only [List.map_id, ws, id_eq] using 𝔙 ds id v
+  have htotal : properSum n = T + v + m + ws.sum := by
+    rw [show properSum n = T + v * properSum u + m from properSum_fresh_pow_step hq hqu a,
+      ← hsum, hscaled, 𝒨, 𝓍]
     ac_rfl
-  change Covered n.properDivisors C (ql n - C)
+  change Covered n.properDivisors C (properSum n - C)
   rw [htotal]
   exact cover_mono hsub hfinal
 
@@ -2143,51 +2138,51 @@ theorem cover_coprime_prime_power_alternate {u q C G : ℕ}
     have hp := hq.one_lt
     omega
   let ds := (u.properDivisors.erase 1).sort
-  have hone : 1 ∈ u.properDivisors := Nat.mem_properDivisors.mpr ⟨one_dvd _, hu'⟩
+  have hone : 1 ∈ u.properDivisors := 𝒝.mpr ⟨one_dvd _, hu'⟩
   have hs : u.properDivisors.sort = 1 :: ds := by
     calc
-      _ = (insert 1 (u.properDivisors.erase 1)).sort := by rw [Finset.insert_erase hone]
+      _ = (insert 1 (u.properDivisors.erase 1)).sort := by rw [𝔟 hone]
       _ = _ := by
-        apply Finset.sort_insert (· ≤ ·)
+        apply 𝔥 (· ≤ ·)
         · intro d hd
-          have hdiv := (Nat.mem_properDivisors.mp ((Finset.mem_erase.mp hd).2)).1
-          exact Nat.pos_of_dvd_of_pos hdiv hu
+          have hdiv := (𝒝.mp ((𝓽.mp hd).2)).1
+          exact 𝓦 hdiv hu
         · simp
-  have hds : ds.toFinset = u.properDivisors.erase 1 := Finset.sort_toFinset _ _
-  have hrest : qT             (G + 1) ds := by
+  have hds : ds.toFinset = u.properDivisors.erase 1 := 𝒼 _ _
+  have hrest : PrefixGapBound (G + 1) ds := by
     have hg := hgap.prefixGapBound_sort
     rw [hs] at hg
     exact hg.2
   let M (a : ℕ) := u * q ^ a
   let V (a : ℕ) := q ^ (a + 1)
-  let S (a : ℕ) := ql (M a)
+  let S (a : ℕ) := properSum (M a)
   have hpush {x y : ℕ} (h : x + 2 * C ≤ y + 1) : q * x + 2 * C ≤ q * y + 1 := by
-    have hm := Nat.mul_le_mul_left q (show x + (2 * C - 1) ≤ y by omega)
-    rw [Nat.mul_add] at hm
-    have hl := Nat.le_mul_of_pos_left (2 * C - 1) hq.pos
+    have hm := 𝒠 q (show x + (2 * C - 1) ≤ y by omega)
+    rw [𝒨] at hm
+    have hl := 𝓊 (2 * C - 1) hq.pos
     omega
   have hall (a : ℕ) : Covered (M a).properDivisors C (S a - C) ∧
       V a + 2 * C ≤ S a + 1 ∧ M a + 2 * C ≤ S a + V a + 1 ∧
       V a * G + 2 * C ≤ S a + M a + 1 := by
     induction a with
-    | zero => simpa [M, V, S, ql, T] using ⟨hcover, hfirst, hsecond, hthird⟩
+    | zero => simpa [M, V, S, properSum, T] using ⟨hcover, hfirst, hsecond, hthird⟩
     | succ a ih =>
       obtain ⟨hc, h₁, h₂, h₃⟩ := ih
       have hm : M (a + 1) = q * M a := by unfold M; rw [pow_succ]; ac_rfl
       have hv : V (a + 1) = q * V a := by simp only [V, pow_succ']
       have hs : q * S a ≤ S (a + 1) := properSum_scale_le_fresh_pow hq hqu a
       refine ⟨cover_raise_fresh_pow_alternate (a := a) hu' hq hqu
-          (Finset.sort_nodup _ _) hds hrest hc h₁ h₂ h₃, ?_, ?_, ?_⟩
+          (𝓁 _ _) hds hrest hc h₁ h₂ h₃, ?_, ?_, ?_⟩
       · rw [hv]
-        exact (hpush h₁).trans (Nat.add_le_add_right hs 1)
+        exact (hpush h₁).trans (𝒬 hs 1)
       · rw [hm, hv]
         have hh := hpush h₂
-        rw [Nat.mul_add] at hh
-        exact hh.trans (Nat.add_le_add_right (Nat.add_le_add_right hs _) 1)
+        rw [𝒨] at hh
+        exact hh.trans (𝒬 (𝒬 hs _) 1)
       · rw [hv, mul_assoc, hm]
         have hh := hpush h₃
-        rw [Nat.mul_add] at hh
-        exact hh.trans (Nat.add_le_add_right (Nat.add_le_add_right hs _) 1)
+        rw [𝒨] at hh
+        exact hh.trans (𝒬 (𝒬 hs _) 1)
   intro a
   exact (hall a).1
 
@@ -2199,7 +2194,7 @@ open Finset
 
 /-- Sufficient conditions at the box minimum for either of the two central
 interval lifts to apply at every later deficient prefix. -/
-def qr (base P r C G M : ℕ) : Prop :=
+def FreshTwoCaseBudget (base P r C G M : ℕ) : Prop :=
   let R := base * (P - 2 * r)
   let Z := base * P
   let K := (2 * C - 1) * P
@@ -2208,25 +2203,25 @@ def qr (base P r C G M : ℕ) : Prop :=
     2 * r * G * Z + M * K ≤ M * (R + Z) ∧
     2 * r * G * base + (G + 1) * K ≤ R
 
-instance (base P r C G M : ℕ) : Decidable (qr                 base P r C G M) := by
-  unfold qr
+instance (base P r C G M : ℕ) : Decidable (FreshTwoCaseBudget base P r C G M) := by
+  unfold FreshTwoCaseBudget
   infer_instance
 
-theorem zg {base u a b c : ℕ}
+theorem affine_mul_mono {base u a b c : ℕ}
     (hb : 0 < base) (hu : base ≤ u) (h : a * base + c ≤ b * base) :
     a * u + c ≤ b * u := by
-  have hab : a ≤ b := (Nat.mul_le_mul_right_iff hb).mp (le_trans (Nat.le_add_right _ _) h)
+  have hab : a ≤ b := (𝒱 hb).mp (le_trans (𝓹 _ _) h)
   have hbase : c ≤ (b - a) * base := by
-    have he := congrArg (· * base) (Nat.sub_add_cancel hab)
-    rw [Nat.add_mul] at he
+    have he := congrArg (· * base) (𝒸 hab)
+    rw [𝒪] at he
     omega
-  have hnew := hbase.trans (Nat.mul_le_mul_left _ hu)
-  have he := congrArg (· * u) (Nat.sub_add_cancel hab)
-  rw [Nat.add_mul] at he
+  have hnew := hbase.trans (𝒠 _ hu)
+  have he := congrArg (· * u) (𝒸 hab)
+  rw [𝒪] at he
   omega
 
-theorem qr.alternatives {base u T P r C G M p : ℕ}
-    (h : qr base P r C G M) (hbase : 0 < base) (hle : base ≤ u)
+theorem FreshTwoCaseBudget.alternatives {base u T P r C G M p : ℕ}
+    (h : FreshTwoCaseBudget base P r C G M) (hbase : 0 < base) (hle : base ≤ u)
     (hC : 0 < C) (hP : 2 * r < P) (hPp : P ≤ p) (hT : T < u)
     (hM : M ∣ u - T) (hprime : (u - T) * p < 2 * r * u)
     (hratio : (P - 2 * r) * u < P * T) :
@@ -2237,9 +2232,9 @@ theorem qr.alternatives {base u T P r C G M p : ℕ}
   let R := (P - 2 * r) * u
   have hPpos : 0 < P := by omega
   have hdelta : 0 < u - T := by omega
-  have hMpos : 0 < M := Nat.pos_of_dvd_of_pos hM hdelta
-  have hMle : M ≤ u - T := Nat.le_of_dvd hdelta hM
-  have hMp : M * p ≤ 2 * r * u := ((Nat.mul_le_mul_right p hMle).trans_lt hprime).le
+  have hMpos : 0 < M := 𝓦 hM hdelta
+  have hMle : M ≤ u - T := 𝒿 hdelta hM
+  have hMp : M * p ≤ 2 * r * u := ((𝒢 p hMle).trans_lt hprime).le
   have hk₂ : k + 1 = 2 * C := by dsimp [k]; omega
   change 2 * r * (base * P) + M * (k * P) ≤ M * (base * (P - 2 * r)) ∧
     base * P + k * P ≤ (P + 1) * (base * (P - 2 * r)) ∧
@@ -2247,90 +2242,87 @@ theorem qr.alternatives {base u T P r C G M p : ℕ}
     2 * r * G * base + (G + 1) * (k * P) ≤ base * (P - 2 * r) at h
   have ha : 2 * r * (u * P) + M * (k * P) ≤ M * R := by
     have hx : (2 * r * P) * base + M * (k * P) ≤ (M * (P - 2 * r)) * base :=
-      by simpa only [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using h.1
-    simpa only [R, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using zg hbase hle hx
+      by simpa only [𝒦, 𝒧, 𝒩] using h.1
+    simpa only [R, 𝒦, 𝒧, 𝒩] using affine_mul_mono hbase hle hx
   have hb : u * P + k * P ≤ (P + 1) * R := by
     have hx : P * base + k * P ≤ ((P + 1) * (P - 2 * r)) * base :=
-      by simpa only [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using h.2.1
-    simpa only [R, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using zg hbase hle hx
+      by simpa only [𝒦, 𝒧, 𝒩] using h.2.1
+    simpa only [R, 𝒦, 𝒧, 𝒩] using affine_mul_mono hbase hle hx
   have hc : 2 * r * G * (u * P) + M * (k * P) ≤ M * (R + P * u) := by
     have hx : (2 * r * G * P) * base + M * (k * P) ≤
         (M * (P - 2 * r + P)) * base := by
-      simp only [Nat.mul_add, Nat.add_mul]
-      simpa only [Nat.mul_add, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using h.2.2.1
-    have hv := zg hbase hle hx
-    simpa only [R, Nat.mul_add, Nat.add_mul, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using hv
+      simp only [𝒨, 𝒪]
+      simpa only [𝒨, 𝒦, 𝒧, 𝒩] using h.2.2.1
+    have hv := affine_mul_mono hbase hle hx
+    simpa only [R, 𝒨, 𝒪, 𝒦, 𝒧, 𝒩] using hv
   have hd : 2 * r * G * u + (G + 1) * (k * P) ≤ R := by
-    apply zg hbase hle
-    simpa only [Nat.mul_comm (P - 2 * r) base] using h.2.2.2
+    apply affine_mul_mono hbase hle
+    simpa only [𝒦 (P - 2 * r) base] using h.2.2.2
   have hR : R ≤ P * T := hratio.le
   have hqk : p + k ≤ T := by
-    apply (Nat.mul_le_mul_right_iff (Nat.mul_pos hMpos hPpos)).mp
+    apply (𝒱 (𝒴 hMpos hPpos)).mp
     calc
-      (p + k) * (M * P) = (M * p) * P + M * (k * P) := by rw [Nat.add_mul]; ac_rfl
+      (p + k) * (M * P) = (M * p) * P + M * (k * P) := by rw [𝒪]; ac_rfl
       _ ≤ 2 * r * (u * P) + M * (k * P) := by
-        simpa only [Nat.mul_assoc] using Nat.add_le_add_right (Nat.mul_le_mul_right P hMp) _
+        simpa only [𝒩] using 𝒬 (𝒢 P hMp) _
       _ ≤ M * R := ha
       _ ≤ T * (M * P) := by
-        simpa only [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using Nat.mul_le_mul_left M hR
+        simpa only [𝒦, 𝒧, 𝒩] using 𝒠 M hR
   have hlast : u + k ≤ (p + 1) * T := by
-    apply (Nat.mul_le_mul_right_iff hPpos).mp
-    rw [Nat.add_mul]
+    apply (𝒱 hPpos).mp
+    rw [𝒪]
     calc
       _ ≤ (P + 1) * R := hb
-      _ ≤ (P + 1) * (P * T) := Nat.mul_le_mul_left _ hR
+      _ ≤ (P + 1) * (P * T) := 𝒠 _ hR
       _ ≤ (p + 1) * T * P := by
-        have hm := Nat.mul_le_mul_right (P * T) (Nat.succ_le_succ hPp)
-        simpa only [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using hm
+        have hm := 𝒢 (P * T) (𝔬 hPp)
+        simpa only [𝒦, 𝒧, 𝒩] using hm
   by_cases hsmall : p * G + k ≤ T
   · left
     omega
   · right
     have hscaled : p * G + k ≤ T + u := by
-      apply (Nat.mul_le_mul_right_iff (Nat.mul_pos hMpos hPpos)).mp
+      apply (𝒱 (𝒴 hMpos hPpos)).mp
       calc
-        (p * G + k) * (M * P) = (M * p) * (G * P) + M * (k * P) := by rw [Nat.add_mul]; ac_rfl
+        (p * G + k) * (M * P) = (M * p) * (G * P) + M * (k * P) := by rw [𝒪]; ac_rfl
         _ ≤ 2 * r * G * (u * P) + M * (k * P) := by
-          simpa only [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using
-            Nat.add_le_add_right (Nat.mul_le_mul_right (G * P) hMp) _
+          simpa only [𝒦, 𝒧, 𝒩] using 𝒬 (𝒢 (G * P) hMp) _
         _ ≤ M * (R + P * u) := hc
         _ ≤ (T + u) * (M * P) := by
-          simpa only [Nat.mul_add, Nat.add_mul, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using
-            Nat.mul_le_mul_left M (Nat.add_le_add_right hR (P * u))
+          simpa only [𝒨, 𝒪, 𝒦, 𝒧, 𝒩] using 𝒠 M (𝒬 hR (P * u))
     have hmiss : G * (u - T + k) + k ≤ T := by
-      apply (Nat.mul_le_mul_right_iff hPpos).mp
-      have huT : (u - T) * P + T * P = u * P := by rw [← Nat.add_mul, Nat.sub_add_cancel hT.le]
+      apply (𝒱 hPpos).mp
+      have huT : (u - T) * P + T * P = u * P := by rw [← 𝒪, 𝒸 hT.le]
       have hd₀ : P * u - T * P ≤ 2 * r * u := by
         have hsum : R + 2 * r * u = P * u := by
           unfold R
-          rw [← Nat.add_mul, Nat.sub_add_cancel hP.le]
-        have hRT : R ≤ T * P := by simpa only [Nat.mul_comm T P] using hR
+          rw [← 𝒪, 𝒸 hP.le]
+        have hRT : R ≤ T * P := by simpa only [𝒦 T P] using hR
         exact Nat.sub_le_iff_le_add.mpr (by
-          rw [← hsum, Nat.add_comm]
+          rw [← hsum, 𝓶]
           exact Nat.add_le_add_left hRT _)
-      have he := Nat.mul_le_mul_left G hd₀
+      have he := 𝒠 G hd₀
       have hd₁ : (u - T) * P = P * u - T * P := by
-        rw [Nat.mul_comm P u]
+        rw [𝒦 P u]
         omega
       rw [← hd₁] at he
       calc
         _ = G * ((u - T) * P) + (G + 1) * (k * P) := by
-          simp only [Nat.add_mul, Nat.mul_add, Nat.one_mul]
+          simp only [𝒪, 𝒨, 𝔁]
           ac_rfl
         _ ≤ 2 * r * G * u + (G + 1) * (k * P) := by
-          simpa only [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using
-            Nat.add_le_add_right he ((G + 1) * (k * P))
+          simpa only [𝒦, 𝒧, 𝒩] using 𝒬 he ((G + 1) * (k * P))
         _ ≤ R := hd
-        _ ≤ T * P := by simpa only [Nat.mul_comm T P] using hR
+        _ ≤ T * P := by simpa only [𝒦 T P] using hR
     have hwide : u - T + k < p := by
       by_contra! hm
-      have hx := Nat.mul_le_mul_right G hm
-      rw [Nat.mul_comm (u - T + k) G] at hx
+      have hx := 𝒢 G hm
+      rw [𝒦 (u - T + k) G] at hx
       omega
     exact ⟨by omega, by omega, by omega⟩
 
-theorem qr.lift {base P r C G M u v p a : ℕ}
-    (hbudget : qr base P r C G M) (hbase : 0 < base) (hle : base ≤ u)
+theorem FreshTwoCaseBudget.lift {base P r C G M u v p a : ℕ}
+    (hbudget : FreshTwoCaseBudget base P r C G M) (hbase : 0 < base) (hle : base ≤ u)
     (hC : 0 < C) (hP : 2 * r < P) (hPt : P ≤ p)
     (hp : p.Prime) (hpu : ¬ p ∣ u) (hdef : u.Deficient)
     (hcop : u.Coprime v) (hA : (u * v).Abundant)
@@ -2339,21 +2331,21 @@ theorem qr.lift {base P r C G M u v p a : ℕ}
     (hcover : Covered u.properDivisors C ((∑ d ∈ u.properDivisors, d) - C)) :
     Covered (u * p ^ a).properDivisors C ((∑ d ∈ (u * p ^ a).properDivisors, d) - C) := by
   let T := ∑ d ∈ u.properDivisors, d
-  have hsum : (∑ d ∈ u.divisors, d) = T + u := Nat.sum_divisors_eq_sum_properDivisors_add_self
+  have hsum : (∑ d ∈ u.divisors, d) = T + u := 𝒜
   have hdeficiency : 2 * u - (∑ d ∈ u.divisors, d) = u - T := by rw [hsum]; omega
   obtain ⟨hprime, hratio⟩ :=
-    qv hdef hcop hA hp.one_lt hP.le hPt hcard hmin
+    freshPrimeBudget_of_coprime_completion hdef hcop hA hp.one_lt hP.le hPt hcard hmin
   rw [hdeficiency] at hprime hM
   obtain ⟨hw, hlast⟩ | ⟨hfirst, hsecond, hthird⟩ :=
     hbudget.alternatives hbase hle hC hP hPt hdef hM hprime hratio
-  · have hstep := qd (a := 0) (hbase.trans_le hle) hp hpu hC
-      (Finset.sort_nodup _ _) (Finset.sort_toFinset _ _) hgap.prefixGapBound_sort
+  · have hstep := cover_raise_coprime_prime_power_add (a := 0) (hbase.trans_le hle) hp hpu hC
+      (𝓁 _ _) (𝒼 _ _) hgap.prefixGapBound_sort
     simp only [pow_zero, mul_one, zero_add, pow_one] at hstep
     apply hstep hcover hw _ a
     change u + 2 * C ≤ T + p * T + 1
     calc
       _ ≤ (p + 1) * T + 1 := hlast
-      _ = _ := by rw [Nat.add_mul, Nat.one_mul]; ac_rfl
+      _ = _ := by rw [𝒪, 𝔁]; ac_rfl
   · exact cover_coprime_prime_power_alternate (hbase.trans_le hle) hp hpu hC hgap
       hcover hfirst hsecond hthird a
 
@@ -2374,19 +2366,19 @@ namespace OddWeirdSubproblems
 
 open Finset
 
-theorem zR {fs : qF} (hv : qJ fs) :
-    ∑ d ∈ (number fs).properDivisors, d = qI         fs - number fs := by
-  have hs := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := number fs)
-  rw [← qc hv] at hs
+theorem properSum_of_validCoordinates {fs : Coordinates} (hv : PrimeCoordinates fs) :
+    ∑ d ∈ (number fs).properDivisors, d = divisorSum fs - number fs := by
+  have hs := 𝒜 (n := number fs)
+  rw [← divisorSum_eq hv] at hs
   omega
 
 theorem CentralCoverData.seed_sound {data : CentralCoverData} {n T : ℕ}
     (hok : data.ok n T = true) : data.seed.Nodup ∧ data.seed.toFinset ⊆ n.properDivisors := by
-  simp only [CentralCoverData.ok, Bool.and_eq_true, decide_eq_true_eq] at hok
+  simp only [CentralCoverData.ok, 𝒞, decide_eq_true_eq] at hok
   obtain ⟨hnodup, hseed⟩ := divisorListOk_sound hok.1.1.1
-  refine ⟨(List.nodup_append.mp hnodup).1, ?_⟩
+  refine ⟨(𝓈.mp hnodup).1, ?_⟩
   intro x hx
-  exact hseed (List.mem_toFinset.mpr (List.mem_append_left _ (List.mem_toFinset.mp hx)))
+  exact hseed (𝒭.mpr (𝓮 _ (𝒭.mp hx)))
 
 end OddWeirdSubproblems
 
@@ -2402,7 +2394,7 @@ theorem ClosedBelowCuts.closedOfMem {B : ℕ} {cuts : List Box} (hcuts : ClosedB
   induction hcuts with
   | nil => simp at hb
   | cons hd _ ih =>
-    rcases List.mem_cons.mp hb with rfl | hb
+    rcases 𝒯.mp hb with rfl | hb
     · exact hd
     · exact ih hb
 
@@ -2414,30 +2406,30 @@ open Finset
 
 /-- Cover invariant for an exact number u: a central interval of subset sums of proper
 divisors, a density bound below C, and a list NS containing every non-sum below C. -/
-def qX (u C G : ℕ) (NS : List ℕ) : Prop :=
+def CoverInv (u C G : ℕ) (NS : List ℕ) : Prop :=
   0 < C ∧ 0 < G ∧ C ≤ u ∧ 2 * C ≤ ∑ d ∈ u.properDivisors, d ∧
     Covered u.properDivisors C ((∑ d ∈ u.properDivisors, d) - C) ∧
-    zN u.properDivisors C G ∧
+    DenseLowSums u.properDivisors C G ∧
     ∀ x, x < C → x ∉ NS → HasSubsetSum u.properDivisors x
 
 /-- The non-sums of the seed below C. -/
 def coverNS (seed : List ℕ) (C : ℕ) : List ℕ :=
-  (List.range C).filter fun x => !(qi seed).testBit x
+  (𝓓 C).filter fun x => !(subsetBits seed).testBit x
 
 /-- Checker for a cover context built from verified central-cover data. -/
-def coverCtxOk (fs : qF) (data : CentralCoverData) (G : ℕ) : Bool :=
+def coverCtxOk (fs : Coordinates) (data : CentralCoverData) (G : ℕ) : Bool :=
   let u := number fs
-  let T := qI fs - u
+  let T := divisorSum fs - u
   data.ok u T && decide (0 < data.low ∧ 0 < G ∧ data.low ≤ u ∧ 2 * data.low ≤ T) &&
     lowDensityOk data.seed data.low G
 
 /-- Size-aware lift check along rem further primes. base is a lower bound for the current
 prefix, Tl a lower bound for its proper-divisor sum, P a lower bound for the next prime. -/
-def zO (B C G : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
+def sizeLiftOk (B C G : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
   | _, _, _, 0 => true
   | base, Tl, P, rem + 1 =>
     decide (B ≤ base * ((Tl + 1 - 2 * C) / G + 1) ^ (rem + 1)) &&
-      zO B C G (base * P) (Tl * P) (P + 2) rem
+      sizeLiftOk B C G (base * P) (Tl * P) (P + 2) rem
 
 theorem hole_residue_of_inverse {u s w sw x' g A D inv : ℕ} (hg : 0 < g) (hApos : 0 < A)
     (hA : s = g * A) (hD : 2 * u = g * D) (hinv : (D * inv) % A = 1 % A)
@@ -2450,7 +2442,7 @@ theorem hole_residue_of_inverse {u s w sw x' g A D inv : ℕ} (hg : 0 < g) (hApo
     exact Nat.eq_of_mul_eq_mul_left hg h
   have hinvm : D * inv ≡ 1 [MOD A] := hinv
   have h2 : D * w + x' ≡ 0 [MOD A] :=
-    (Nat.modEq_zero_iff_dvd).2 ⟨sw, by linarith⟩
+    (𝔕).2 ⟨sw, by linarith⟩
   have h3 : w + inv * x' ≡ 0 [MOD A] := by
     calc w + inv * x' = w * 1 + inv * x' := by ring
       _ ≡ w * (D * inv) + inv * x' [MOD A] := (hinvm.mul_left w).symm.add_right _
@@ -2459,7 +2451,7 @@ theorem hole_residue_of_inverse {u s w sw x' g A D inv : ℕ} (hg : 0 < g) (hApo
       _ = 0 := by ring
   have hdvd : A ∣ A - x' % A + x' := by
     have hlt := Nat.mod_lt x' hApos
-    have hdm := Nat.div_add_mod x' A
+    have hdm := 𝔲 x' A
     refine ⟨1 + x' / A, ?_⟩
     rw [mul_add, mul_one]
     omega
@@ -2469,7 +2461,7 @@ theorem hole_residue_of_inverse {u s w sw x' g A D inv : ℕ} (hg : 0 < g) (hApo
           (Nat.mod_modEq _ _).add_right _
       _ = inv * (A - x' % A + x') := by ring
       _ ≡ inv * 0 [MOD A] :=
-          (((Nat.modEq_zero_iff_dvd).2 hdvd)).mul_left inv
+          (((𝔕).2 hdvd)).mul_left inv
       _ = 0 := by ring
   have h5 : w + inv * x' ≡ ((A - x' % A) * inv) % A + inv * x' [MOD A] :=
     h3.trans h4.symm
@@ -2477,18 +2469,18 @@ theorem hole_residue_of_inverse {u s w sw x' g A D inv : ℕ} (hg : 0 < g) (hApo
   have h7 : w % A = (((A - x' % A) * inv) % A) % A := h6
   rw [h7, Nat.mod_mod]
 
-theorem ze {u s w sw x' g A D inv B : ℕ} (hg : 0 < g)
+theorem hole_excluded_of_inverse {u s w sw x' g A D inv B : ℕ} (hg : 0 < g)
     (hA : s = g * A) (hD : 2 * u = g * D) (hinv : (D * inv) % A = 1 % A)
     (heq : s * sw = 2 * u * w + g * x')
     (hB : B ≤ u * (((A - x' % A) * inv) % A)) : B ≤ u * w := by
-  rcases Nat.eq_zero_or_pos A with h0 | hpos
+  rcases 𝔡 A with h0 | hpos
   · subst h0
     have h : ((0 - x' % 0) * inv) % 0 = 0 := by simp
     rw [h, mul_zero] at hB
-    exact le_trans hB (Nat.zero_le _)
+    exact le_trans hB (𝔀 _)
   · have hr := hole_residue_of_inverse hg hpos hA hD hinv heq
     rw [← hr] at hB
-    exact le_trans hB (Nat.mul_le_mul_left u (Nat.mod_le w A))
+    exact le_trans hB (𝒠 u (Nat.mod_le w A))
 
 theorem last_prime_excess {u s q x : ℕ} (hdef : s < 2 * u)
     (heq : s * (q + 1) = 2 * u * q + x) :
@@ -2500,48 +2492,48 @@ theorem last_prime_excess {u s q x : ℕ} (hdef : s < 2 * u)
   have hs : s = d * q + x := by linarith
   have hsx : s - x = d * q := by omega
   rw [hd', hsx]
-  refine ⟨by omega, ⟨q, rfl⟩, Nat.mul_div_cancel_left q hdpos⟩
+  refine ⟨by omega, ⟨q, rfl⟩, 𝔒 q hdpos⟩
 
 theorem excess_dvd_of_gcd {u s sw w x : ℕ} (heq : s * sw = 2 * u * w + x) :
     Nat.gcd (2 * u) s ∣ x := by
-  have h1 : Nat.gcd (2 * u) s ∣ 2 * u * w := Dvd.dvd.mul_right (Nat.gcd_dvd_left _ _) w
-  have h2 : Nat.gcd (2 * u) s ∣ s * sw := Dvd.dvd.mul_right (Nat.gcd_dvd_right _ _) sw
+  have h1 : Nat.gcd (2 * u) s ∣ 2 * u * w := Dvd.dvd.mul_right (𝓌 _ _) w
+  have h2 : Nat.gcd (2 * u) s ∣ s * sw := Dvd.dvd.mul_right (𝓇 _ _) sw
   rw [heq] at h2
-  exact (Nat.dvd_add_right h1).1 h2
+  exact (𝓷 h1).1 h2
 
 theorem powerSum_mul_pred (q b : ℕ) (hq : 1 ≤ q) :
-    qO       q b * (q - 1) + 1 = q ^ (b + 1) := by
+    powerSum q b * (q - 1) + 1 = q ^ (b + 1) := by
   obtain ⟨k, rfl⟩ : ∃ k, q = k + 1 := ⟨q - 1, by omega⟩
   induction b with
-  | zero => simp [qO]
+  | zero => simp [powerSum]
   | succ b ih =>
-    rw [qO]
-    simp only [Nat.add_sub_cancel] at ih ⊢
+    rw [powerSum]
+    simp only [𝔣] at ih ⊢
     rw [pow_succ (k + 1) (b + 1)]
     linarith
 
 theorem last_prime_bound {u s q b : ℕ} (hu : 0 < u) (hq : 2 ≤ q) (hb : 1 ≤ b)
-    (hab : 2 * (u * q ^ b) < s * qO       q b) : (2 * u - s) * q < 2 * u := by
+    (hab : 2 * (u * q ^ b) < s * powerSum q b) : (2 * u - s) * q < 2 * u := by
   obtain ⟨k, rfl⟩ : ∃ k, q = k + 1 := ⟨q - 1, by omega⟩
   have hk : 1 ≤ k := by omega
   have hP := powerSum_mul_pred (k + 1) b (by omega)
-  simp only [Nat.add_sub_cancel] at hP
+  simp only [𝔣] at hP
   have hspos : 0 < s := by
-    rcases Nat.eq_zero_or_pos s with h | h
+    rcases 𝔡 s with h | h
     · subst h
       simp at hab
     · exact h
   have h1 : (k + 1) ^ b * (2 * u * k) < (k + 1) ^ b * (s * (k + 1)) := by
-    have h2 : 2 * (u * (k + 1) ^ b) * k < s * qO (k + 1) b * k :=
+    have h2 : 2 * (u * (k + 1) ^ b) * k < s * powerSum (k + 1) b * k :=
       mul_lt_mul_of_pos_right hab (by omega)
     calc (k + 1) ^ b * (2 * u * k) = 2 * (u * (k + 1) ^ b) * k := by ring
-      _ < s * qO (k + 1) b * k := h2
-      _ = s * (qO       (k + 1) b * k) := by ring
-      _ < s * (qO       (k + 1) b * k + 1) := by
+      _ < s * powerSum (k + 1) b * k := h2
+      _ = s * (powerSum (k + 1) b * k) := by ring
+      _ < s * (powerSum (k + 1) b * k + 1) := by
           rw [mul_add, mul_one]; omega
       _ = s * (k + 1) ^ (b + 1) := by rw [hP]
       _ = (k + 1) ^ b * (s * (k + 1)) := by ring
-  have h3 := Nat.lt_of_mul_lt_mul_left h1
+  have h3 := 𝓗 h1
   by_cases h : 2 * u ≤ s
   · have h0 : 2 * u - s = 0 := by omega
     rw [h0, zero_mul]
@@ -2554,13 +2546,13 @@ theorem last_prime_bound {u s q b : ℕ} (hu : 0 < u) (hq : 2 ≤ q) (hb : 1 ≤
 
 theorem zone_prime {u s q b : ℕ} (hu : 0 < u) (hq : 2 ≤ q) (hb : 1 ≤ b)
     (hdefq : s * (q + 1) < 2 * (u * q))
-    (hab : 2 * (u * q ^ b) < s * qO q b) :
+    (hab : 2 * (u * q ^ b) < s * powerSum q b) :
     q = s / (2 * u - s) + 1 ∧ ¬ (2 * u - s) ∣ s := by
   have hbound := last_prime_bound hu hq hb hab
   have hs : s < 2 * u := by
     by_contra h
     replace h := not_lt.mp h
-    have := Nat.mul_le_mul_right (q + 1) h
+    have := 𝒢 (q + 1) h
     nlinarith
   obtain ⟨d, hd⟩ : ∃ d, 2 * u = s + d := ⟨2 * u - s, by omega⟩
   have hd' : 2 * u - s = d := by omega
@@ -2578,16 +2570,16 @@ theorem zone_prime {u s q b : ℕ} (hu : 0 < u) (hq : 2 ≤ q) (hb : 1 ≤ b)
   · rintro ⟨c, hc⟩
     have h1 : d * k < d * c := by rw [← hc]; exact hlo
     have h2 : d * c < d * (k + 1) := by rw [← hc]; exact hhi
-    have h3 := Nat.lt_of_mul_lt_mul_left h1
-    have h4 := Nat.lt_of_mul_lt_mul_left h2
+    have h3 := 𝓗 h1
+    have h4 := 𝓗 h2
     omega
 
-theorem zG {n C G : ℕ} {NS : List ℕ} (h : qX n C G NS)
+theorem pseudoperfect_of_coverInv {n C G : ℕ} {NS : List ℕ} (h : CoverInv n C G NS)
     (hA : n.Abundant) (hE : (∑ d ∈ n.divisors, d) - 2 * n ∉ NS) : n.Pseudoperfect := by
   obtain ⟨hC, hG, hCn, hCT, hcover, hlow, hsmall⟩ := h
   let T := ∑ d ∈ n.properDivisors, d
   have ha : n < T := hA
-  have heq := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := n)
+  have heq := 𝒜 (n := n)
   change (∑ d ∈ n.divisors, d) = T + n at heq
   rw [heq, show T + n - 2 * n = T - n by omega] at hE
   have hwitness : HasSubsetSum n.properDivisors (T - n) := by
@@ -2600,54 +2592,54 @@ theorem zG {n C G : ℕ} {NS : List ℕ} (h : qX n C G NS)
   change (∑ v ∈ n.properDivisors \ t, v) + (∑ v ∈ t, v) = T at hdiff
   omega
 
-theorem qX.lift {u C G : ℕ} {NS : List ℕ} (h : qX u C G NS) {p : ℕ}
+theorem CoverInv.lift {u C G : ℕ} {NS : List ℕ} (h : CoverInv u C G NS) {p : ℕ}
     (hp : p.Prime) (hpu : ¬ p ∣ u)
     (h1 : p * G + 2 * C ≤ (∑ d ∈ u.properDivisors, d) + 1)
     (h2 : u + 2 * C ≤ (p + 1) * (∑ d ∈ u.properDivisors, d) + 1) (e : ℕ) :
-    qX       (u * p ^ e) C G NS := by
+    CoverInv (u * p ^ e) C G NS := by
   obtain ⟨hC, hG, hCu, hCT, hcover, hlow, hsmall⟩ := h
   have hu : 0 < u := by omega
-  have hlift := qd (a := 0) hu hp hpu hC
-    (Finset.sort_nodup _ _) (Finset.sort_toFinset _ _)
+  have hlift := cover_raise_coprime_prime_power_add (a := 0) hu hp hpu hC
+    (𝓁 _ _) (𝒼 _ _)
     (gapUpTo_of_central_and_low hG hCT hcover hlow).prefixGapBound_sort
   simp only [pow_zero, mul_one, zero_add, pow_one] at hlift
   have hl : u + 2 * C ≤ (∑ d ∈ u.properDivisors, d) + p * (∑ d ∈ u.properDivisors, d) + 1 := by
-    simpa only [Nat.add_mul, Nat.one_mul, Nat.add_comm (p * _)] using h2
+    simpa only [𝒪, 𝔁, 𝓶 (p * _)] using h2
   have hcov := hlift hcover h1 hl e
-  have hpe : 0 < u * p ^ e := Nat.mul_pos hu (pow_pos hp.pos e)
+  have hpe : 0 < u * p ^ e := 𝒴 hu (pow_pos hp.pos e)
   have hsub := properDivisors_subset_of_dvd hpe (dvd_mul_right u (p ^ e))
-  refine ⟨hC, hG, hCu.trans (Nat.le_mul_of_pos_right u (pow_pos hp.pos e)),
+  refine ⟨hC, hG, hCu.trans (𝓛 u (pow_pos hp.pos e)),
     hCT.trans (sum_le_sum_of_subset hsub), hcov, hlow.mono hsub, ?_⟩
   intro x hx hxn
   obtain ⟨t, ht, hs⟩ := hsmall x hx hxn
   exact ⟨t, ht.trans hsub, hs⟩
 
-theorem coverInv_of_data {fs : qF} (hv : qJ fs)
+theorem coverInv_of_data {fs : Coordinates} (hv : PrimeCoordinates fs)
     {data : CentralCoverData} {G : ℕ}
-    (hok : data.ok (number fs) (qI fs - number fs) = true)
+    (hok : data.ok (number fs) (divisorSum fs - number fs) = true)
     (hpos : 0 < data.low ∧ 0 < G ∧ data.low ≤ number fs ∧
-      2 * data.low ≤ qI fs - number fs)
-    (hdense : zN data.seed.toFinset data.low G) :
-    qX       (number fs) data.low G (coverNS data.seed data.low) := by
-  have hps := zR hv
+      2 * data.low ≤ divisorSum fs - number fs)
+    (hdense : DenseLowSums data.seed.toFinset data.low G) :
+    CoverInv (number fs) data.low G (coverNS data.seed data.low) := by
+  have hps := properSum_of_validCoordinates hv
   obtain ⟨hnodup, hsub⟩ := CentralCoverData.seed_sound hok
   have hcov := CentralCoverData.sound hps hok
   refine ⟨hpos.1, hpos.2.1, hpos.2.2.1, by rw [hps]; exact hpos.2.2.2,
     by rw [hps]; exact hcov,
     hdense.mono hsub, ?_⟩
   intro x hx hxn
-  have hbit : (qi         data.seed).testBit x = true := by
+  have hbit : (subsetBits data.seed).testBit x = true := by
     by_contra hb
     apply hxn
-    simp only [coverNS, List.mem_filter, List.mem_range]
+    simp only [coverNS, 𝔵, 𝔊]
     exact ⟨hx, by simpa using hb⟩
-  obtain ⟨t, ht, hs⟩ := zC hnodup hbit
+  obtain ⟨t, ht, hs⟩ := testBit_subsetBits hnodup hbit
   exact ⟨t, ht.trans hsub, hs⟩
 
-theorem coverInv_of_coverCtxOk {fs : qF} (hv : qJ fs)
+theorem coverInv_of_coverCtxOk {fs : Coordinates} (hv : PrimeCoordinates fs)
     {data : CentralCoverData} {G : ℕ} (h : coverCtxOk fs data G = true) :
-    qX       (number fs) data.low G (coverNS data.seed data.low) := by
-  simp only [coverCtxOk, Bool.and_eq_true, decide_eq_true_eq] at h
+    CoverInv (number fs) data.low G (coverNS data.seed data.low) := by
+  simp only [coverCtxOk, 𝒞, decide_eq_true_eq] at h
   obtain ⟨⟨hok, hpos⟩, hd⟩ := h
   obtain ⟨hnodup, _⟩ := CentralCoverData.seed_sound hok
   exact coverInv_of_data hv hok hpos (lowDensityOk_sound hnodup hd)
@@ -2665,33 +2657,33 @@ theorem denseFold_spec (bits : ℕ) (G j : ℕ) (h : (denseFold bits G).testBit 
   induction G with
   | zero => simp [denseFold] at h
   | succ G ih =>
-    simp only [denseFold, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftRight] at h
+    simp only [denseFold, 𝓄, 𝒤, 𝓜] at h
     rcases h with h | h
     · obtain ⟨i, hi, hb⟩ := ih h
       exact ⟨i, by omega, hb⟩
-    · exact ⟨G, by omega, by rwa [Nat.add_comm]⟩
+    · exact ⟨G, by omega, by rwa [𝓶]⟩
 
 theorem denseBitsOk_sound {seed : List ℕ} {C G : ℕ} (hn : seed.Nodup)
-    (h : denseBitsOk (qi         seed) C G = true) : zN           seed.toFinset C G := by
+    (h : denseBitsOk (subsetBits seed) C G = true) : DenseLowSums seed.toFinset C G := by
   intro j hj
   simp only [denseBitsOk, decide_eq_true_eq] at h
   have h1 := congrArg (fun x => Nat.testBit x j) h
-  simp only [Nat.testBit_and, Nat.testBit_two_pow_sub_one] at h1
+  simp only [𝔄, 𝓏] at h1
   have hjm : j < C + 1 - G := by omega
-  simp only [hjm, decide_true, Bool.and_true] at h1
+  simp only [hjm, decide_true, 𝔎] at h1
   obtain ⟨i, hi, hb⟩ := denseFold_spec _ G j h1
-  exact ⟨j + i, by omega, by omega, zC hn hb⟩
+  exact ⟨j + i, by omega, by omega, testBit_subsetBits hn hb⟩
 
-def coverCtxOk2 (fs : qF) (data : CentralCoverData) (G : ℕ) : Bool :=
+def coverCtxOk2 (fs : Coordinates) (data : CentralCoverData) (G : ℕ) : Bool :=
   let u := number fs
-  let T := qI fs - u
+  let T := divisorSum fs - u
   data.ok u T && decide (0 < data.low ∧ 0 < G ∧ data.low ≤ u ∧ 2 * data.low ≤ T) &&
-    denseBitsOk (qi data.seed) data.low G
+    denseBitsOk (subsetBits data.seed) data.low G
 
-theorem coverInv_of_coverCtxOk2 {fs : qF} (hv : qJ fs)
+theorem coverInv_of_coverCtxOk2 {fs : Coordinates} (hv : PrimeCoordinates fs)
     {data : CentralCoverData} {G : ℕ} (h : coverCtxOk2 fs data G = true) :
-    qX       (number fs) data.low G (coverNS data.seed data.low) := by
-  simp only [coverCtxOk2, Bool.and_eq_true, decide_eq_true_eq] at h
+    CoverInv (number fs) data.low G (coverNS data.seed data.low) := by
+  simp only [coverCtxOk2, 𝒞, decide_eq_true_eq] at h
   obtain ⟨⟨hok, hpos⟩, hd⟩ := h
   obtain ⟨hnodup, _⟩ := CentralCoverData.seed_sound hok
   exact coverInv_of_data hv hok hpos (denseBitsOk_sound hnodup hd)
@@ -2703,15 +2695,15 @@ theorem sum_properDivisors_mul_ge (u w : ℕ) (hu : 0 < u) (hw : 0 < w) :
     exact Nat.eq_of_mul_eq_mul_right hw h
   have hsub : u.properDivisors.image (fun d => d * w) ⊆ (u * w).properDivisors := by
     intro x hx
-    obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hx
-    rw [Nat.mem_properDivisors] at hd ⊢
-    exact ⟨Nat.mul_dvd_mul_right hd.1 w, by nlinarith [hd.2]⟩
+    obtain ⟨d, hd, rfl⟩ := 𝔰.mp hx
+    rw [𝒝] at hd ⊢
+    exact ⟨𝔖 hd.1 w, by nlinarith [hd.2]⟩
   calc w * ∑ d ∈ u.properDivisors, d = ∑ d ∈ u.properDivisors, d * w := by
-        rw [Finset.mul_sum]; exact Finset.sum_congr rfl (fun d _ => mul_comm _ _)
-    _ = ∑ x ∈ u.properDivisors.image (fun d => d * w), x := (Finset.sum_image (f := fun x => x) (g := fun d => d * w) hinj).symm
-    _ ≤ _ := Finset.sum_le_sum_of_subset hsub
+        rw [𝔸]; exact Finset.sum_congr rfl (fun d _ => mul_comm _ _)
+    _ = ∑ x ∈ u.properDivisors.image (fun d => d * w), x := (𝔯 (f := fun x => x) (g := fun d => d * w) hinj).symm
+    _ ≤ _ := 𝓑 hsub
 
-theorem pow_length_le_number_of_tailFits {q : ℕ} {ys : qF} (h : qq q ys) :
+theorem pow_length_le_number_of_tailFits {q : ℕ} {ys : Coordinates} (h : TailFits q ys) :
     q ^ ys.length ≤ number ys := by
   induction ys generalizing q with
   | nil => simp [number]
@@ -2720,23 +2712,22 @@ theorem pow_length_le_number_of_tailFits {q : ℕ} {ys : qF} (h : qq q ys) :
     obtain ⟨hlo, hpos, hprime, hodd, he, ht⟩ := h
     have h1 : (q' + 2) ^ ys.length ≤ number ys := ih ht
     have h2 : q' ^ ys.length ≤ number ys :=
-      le_trans (Nat.pow_le_pow_left (by omega) _) h1
-    have h3 : q' ≤ q' ^ e := Nat.le_self_pow (by omega) q'
-    have hn : number ((q', e) :: ys) = q' ^ e * number ys := zL _ _
-    rw [hn, List.length_cons, pow_succ]
-    calc q ^ ys.length * q ≤ q' ^ ys.length * q' :=
-          Nat.mul_le_mul (Nat.pow_le_pow_left hlo _) hlo
-      _ ≤ number ys * q' ^ e := Nat.mul_le_mul h2 h3
+      le_trans (𝓲 (by omega) _) h1
+    have h3 : q' ≤ q' ^ e := 𝓢 (by omega) q'
+    have hn : number ((q', e) :: ys) = q' ^ e * number ys := number_cons _ _
+    rw [hn, 𝓚, pow_succ]
+    calc q ^ ys.length * q ≤ q' ^ ys.length * q' := 𝒵 (𝓲 hlo _) hlo
+      _ ≤ number ys * q' ^ e := 𝒵 h2 h3
       _ = q' ^ e * number ys := mul_comm _ _
 
 theorem coverInv_tail_aux {B u C G P : ℕ} {NS : List ℕ}
     (hC : 0 < C) (hG : 0 < G) (hu : 0 < u)
     (hA2 : u + 2 * C ≤ (P + 1) * (∑ d ∈ u.properDivisors, d) + 1) :
-    ∀ (ys : qF) (w wmin Pj : ℕ), 0 < w → wmin ≤ w → P ≤ Pj →
-      qX (u * w) C G NS → qJ ys → qq Pj ys →
+    ∀ (ys : Coordinates) (w wmin Pj : ℕ), 0 < w → wmin ≤ w → P ≤ Pj →
+      CoverInv (u * w) C G NS → PrimeCoordinates ys → TailFits Pj ys →
       (u * w).Coprime (number ys) → u * w * number ys < B →
-      zO B C G (u * wmin) ((∑ d ∈ u.properDivisors, d) * wmin) Pj ys.length = true →
-      qX       (u * w * number ys) C G NS := by
+      sizeLiftOk B C G (u * wmin) ((∑ d ∈ u.properDivisors, d) * wmin) Pj ys.length = true →
+      CoverInv (u * w * number ys) C G NS := by
   intro ys
   induction ys with
   | nil =>
@@ -2746,80 +2737,76 @@ theorem coverInv_tail_aux {B u C G P : ℕ} {NS : List ℕ}
     intro w wmin Pj hw hwmin hPj hinv hv htail hcop hlt hok
     obtain ⟨q, e⟩ := x
     obtain ⟨hPjq, hq2, hqp, hqodd, he, htail'⟩ := htail
-    have hn : number ((q, e) :: ys') = q ^ e * number ys' := zL _ _
+    have hn : number ((q, e) :: ys') = q ^ e * number ys' := number_cons _ _
     generalize hT : (∑ d ∈ u.properDivisors, d) = T at hA2 hok
-    simp only [List.length_cons, zO, Bool.and_eq_true, decide_eq_true_eq] at hok
+    simp only [𝓚, sizeLiftOk, 𝒞, decide_eq_true_eq] at hok
     obtain ⟨hok1, hok2⟩ := hok
     obtain ⟨D, hD⟩ : ∃ D, D = (T * wmin + 1 - 2 * C) / G := ⟨_, rfl⟩
     rw [← hD] at hok1
     have hTx : w * T ≤ ∑ d ∈ (u * w).properDivisors, d := by
       rw [← hT]; exact sum_properDivisors_mul_ge u w hu hw
     have hTl : T * wmin ≤ w * T :=
-      calc T * wmin ≤ T * w := Nat.mul_le_mul_left _ hwmin
+      calc T * wmin ≤ T * w := 𝒠 _ hwmin
         _ = w * T := mul_comm _ _
-    have hqe : q ≤ q ^ e := Nat.le_self_pow (by omega) q
+    have hqe : q ≤ q ^ e := 𝓢 (by omega) q
     have hpow : q ^ (ys'.length + 1) ≤ number ((q, e) :: ys') := by
       have h1 : q ^ ys'.length ≤ number ys' :=
         pow_length_le_number_of_tailFits (tailFits_weaken (by omega : q ≤ q + 2) htail')
       rw [hn, pow_succ]
-      calc q ^ ys'.length * q ≤ number ys' * q ^ e := Nat.mul_le_mul h1 hqe
+      calc q ^ ys'.length * q ≤ number ys' * q ^ e := 𝒵 h1 hqe
         _ = q ^ e * number ys' := mul_comm _ _
     have hqD : q ≤ D := by
       by_contra hlt'
       have hQ : D + 1 ≤ q := Nat.lt_of_not_ge hlt'
-      have hQ2 : (D + 1) ^ (ys'.length + 1) ≤ q ^ (ys'.length + 1) :=
-        Nat.pow_le_pow_left hQ _
+      have hQ2 : (D + 1) ^ (ys'.length + 1) ≤ q ^ (ys'.length + 1) := 𝓲 hQ _
       have hb : B ≤ u * w * number ((q, e) :: ys') :=
         calc B ≤ u * wmin * (D + 1) ^ (ys'.length + 1) := hok1
-          _ ≤ u * w * q ^ (ys'.length + 1) :=
-              Nat.mul_le_mul (Nat.mul_le_mul_left u hwmin) hQ2
-          _ ≤ _ := Nat.mul_le_mul_left _ hpow
+          _ ≤ u * w * q ^ (ys'.length + 1) := 𝒵 (𝒠 u hwmin) hQ2
+          _ ≤ _ := 𝒠 _ hpow
       omega
     have hqG : q * G ≤ T * wmin + 1 - 2 * C := by
-      calc q * G ≤ D * G := Nat.mul_le_mul_right _ hqD
+      calc q * G ≤ D * G := 𝒢 _ hqD
         _ ≤ _ := by rw [hD]; exact Nat.div_mul_le_self _ _
-    have hqGpos : 0 < q * G := Nat.mul_pos (by omega) hG
+    have hqGpos : 0 < q * G := 𝒴 (by omega) hG
     have h1 : q * G + 2 * C ≤ (∑ d ∈ (u * w).properDivisors, d) + 1 := by omega
     have hP1 : P + 1 ≤ q + 1 := by omega
     have hw1 : 1 ≤ w := hw
     have hC1 : 1 ≤ C := hC
     have h3 : w * ((P + 1) * T) ≤ (q + 1) * ∑ d ∈ (u * w).properDivisors, d :=
       calc w * ((P + 1) * T) = (P + 1) * (w * T) := by ring
-        _ ≤ _ := Nat.mul_le_mul hP1 hTx
-    have h4 : w * (u + 2 * C) ≤ w * ((P + 1) * T + 1) := Nat.mul_le_mul_left w hA2
+        _ ≤ _ := 𝒵 hP1 hTx
+    have h4 : w * (u + 2 * C) ≤ w * ((P + 1) * T + 1) := 𝒠 w hA2
     have h2 : u * w + 2 * C ≤ (q + 1) * (∑ d ∈ (u * w).properDivisors, d) + 1 := by
-      nlinarith [h3, h4, Nat.mul_le_mul hw1 hC1]
+      nlinarith [h3, h4, 𝒵 hw1 hC1]
     have hcop' : (u * w).Coprime (q ^ e * number ys') := by rw [← hn]; exact hcop
     have hnd : ¬ q ∣ u * w := by
       intro hd
       have hdq : q ∣ q ^ e * number ys' :=
         dvd_mul_of_dvd_left (dvd_pow_self q (by omega)) _
       have := Nat.dvd_gcd hd hdq
-      rw [Nat.Coprime.gcd_eq_one hcop'] at this
+      rw [𝒺.gcd_eq_one hcop'] at this
       exact hqp.one_lt.ne' (Nat.dvd_one.mp this)
-    have hlift : qX (u * w * q ^ e) C G NS :=
-      qX.lift hinv hqp hnd h1 h2 e
+    have hlift : CoverInv (u * w * q ^ e) C G NS :=
+      CoverInv.lift hinv hqp hnd h1 h2 e
     have hv1 := hv.1
-    have hv2 := List.pairwise_cons.mp hv.2
-    have hvs : qJ ys' :=
-      ⟨fun y hy => hv1 y (List.mem_cons_of_mem _ hy), hv2.2⟩
-    have hcopq : (q ^ e).Coprime (number ys') :=
-      Nat.Coprime.pow_left e (qp hqp hvs.1
+    have hv2 := 𝒰.mp hv.2
+    have hvs : PrimeCoordinates ys' :=
+      ⟨fun y hy => hv1 y (𝒣 _ hy), hv2.2⟩
+    have hcopq : (q ^ e).Coprime (number ys') := 𝓭 e (coprime_coordinateProduct hqp hvs.1
         (fun y hy => (hv2.1 y hy).ne))
     have hcop1 : (u * w).Coprime (number ys') :=
-      Nat.Coprime.coprime_mul_left_right hcop'
+      𝒺.coprime_mul_left_right hcop'
     have hcop2 : (u * (w * q ^ e)).Coprime (number ys') := by
-      rw [← mul_assoc]; exact Nat.Coprime.mul_left hcop1 hcopq
+      rw [← mul_assoc]; exact 𝒺.mul_left hcop1 hcopq
     have hlt2 : u * (w * q ^ e) * number ys' < B := by
       have : u * (w * q ^ e) * number ys' = u * w * number ((q, e) :: ys') := by
         rw [hn]; ring
       rw [this]; exact hlt
-    have hok3 : zO B C G (u * (wmin * Pj)) (T * (wmin * Pj)) (Pj + 2) ys'.length
+    have hok3 : sizeLiftOk B C G (u * (wmin * Pj)) (T * (wmin * Pj)) (Pj + 2) ys'.length
         = true := by
       rw [← mul_assoc, ← mul_assoc]; exact hok2
-    have hw2 : 0 < w * q ^ e := Nat.mul_pos hw (pow_pos (by omega) _)
-    have hwmin2 : wmin * Pj ≤ w * q ^ e :=
-      Nat.mul_le_mul hwmin (le_trans hPjq hqe)
+    have hw2 : 0 < w * q ^ e := 𝒴 hw (pow_pos (by omega) _)
+    have hwmin2 : wmin * Pj ≤ w * q ^ e := 𝒵 hwmin (le_trans hPjq hqe)
     have res := ih (w * q ^ e) (wmin * Pj) (Pj + 2) hw2 hwmin2 (by omega)
       (by rw [← mul_assoc]; exact hlift) hvs (tailFits_weaken (by omega) htail') hcop2 hlt2
       (by rw [hT]; exact hok3)
@@ -2827,12 +2814,12 @@ theorem coverInv_tail_aux {B u C G P : ℕ} {NS : List ℕ}
       rw [hn]; ring
     rw [this]; exact res
 
-theorem zX {B u C G P : ℕ} {NS : List ℕ} {ys : qF}
-    (hinv : qX u C G NS) (hv : qJ ys) (htail : qq P ys)
+theorem coverInv_tail_of_sizeLiftOk {B u C G P : ℕ} {NS : List ℕ} {ys : Coordinates}
+    (hinv : CoverInv u C G NS) (hv : PrimeCoordinates ys) (htail : TailFits P ys)
     (hcop : u.Coprime (number ys)) (hlt : u * number ys < B)
     (hA2 : u + 2 * C ≤ (P + 1) * (∑ d ∈ u.properDivisors, d) + 1)
-    (hok : zO B C G u (∑ d ∈ u.properDivisors, d) P ys.length = true) :
-    qX       (u * number ys) C G NS := by
+    (hok : sizeLiftOk B C G u (∑ d ∈ u.properDivisors, d) P ys.length = true) :
+    CoverInv (u * number ys) C G NS := by
   have hC : 0 < C := hinv.1
   have hG : 0 < G := hinv.2.1
   have hu : 0 < u := lt_of_lt_of_le hC hinv.2.2.1
@@ -2848,12 +2835,12 @@ def x1HolesOk (B u s P : ℕ) (NS : List ℕ) : Bool :=
       decide (P ≤ (s - x) / (2 * u - s)) && decide (u * ((s - x) / (2 * u - s)) < B))
 
 /-- Exponents at least 2 of the last prime: the prime is forced to be qz. -/
-def zT (B u s qz : ℕ) (NS : List ℕ) : ℕ → ℕ → Bool
+def zoneLoopOk (B u s qz : ℕ) (NS : List ℕ) : ℕ → ℕ → Bool
   | 0, _ => false
   | fuel + 1, b =>
     if B ≤ u * qz ^ b then true
-    else !(decide (s * qO qz b - 2 * (u * qz ^ b) ∈ NS)) &&
-      zT B u s qz NS fuel (b + 1)
+    else !(decide (s * powerSum qz b - 2 * (u * qz ^ b) ∈ NS)) &&
+      zoneLoopOk B u s qz NS fuel (b + 1)
 
 /-- The last-prime rule for the exact prefix u with s = sigma(u). -/
 def x1Ok (B u s P C G : ℕ) (NS : List ℕ) : Bool :=
@@ -2862,30 +2849,29 @@ def x1Ok (B u s P C G : ℕ) (NS : List ℕ) : Bool :=
   decide (u + 2 * C ≤ (P + 1) * (s - u) + 1) &&
   x1HolesOk B u s P NS &&
   (decide ((2 * u - s) ∣ s) || decide (s / (2 * u - s) + 1 < P) ||
-    zT B u s (s / (2 * u - s) + 1) NS 80 2)
+    zoneLoopOk B u s (s / (2 * u - s) + 1) NS 80 2)
 
 theorem zoneLoopOk_sound {B u s qz : ℕ} {NS : List ℕ} (hq : 1 ≤ qz) :
-    ∀ (fuel b0 b : ℕ), zT B u s qz NS fuel b0 = true → b0 ≤ b → u * qz ^ b < B →
-      s * qO       qz b - 2 * (u * qz ^ b) ∉ NS := by
+    ∀ (fuel b0 b : ℕ), zoneLoopOk B u s qz NS fuel b0 = true → b0 ≤ b → u * qz ^ b < B →
+      s * powerSum qz b - 2 * (u * qz ^ b) ∉ NS := by
   intro fuel
   induction fuel with
-  | zero => intro b0 b h; simp [zT] at h
+  | zero => intro b0 b h; simp [zoneLoopOk] at h
   | succ fuel ih =>
     intro b0 b h hb hlt
-    simp only [zT] at h
+    simp only [zoneLoopOk] at h
     by_cases hB : B ≤ u * qz ^ b0
     · exfalso
-      have : u * qz ^ b0 ≤ u * qz ^ b :=
-        Nat.mul_le_mul_left u (Nat.pow_le_pow_right hq hb)
+      have : u * qz ^ b0 ≤ u * qz ^ b := 𝒠 u (𝓫 hq hb)
       omega
-    · simp only [hB, if_false, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at h
+    · simp only [hB, if_false, 𝒞, 𝔩, decide_eq_false_iff_not] at h
       obtain ⟨hn, hrest⟩ := h
-      rcases Nat.eq_or_lt_of_le hb with heq | hlt'
+      rcases 𝔢 hb with heq | hlt'
       · subst heq; exact hn
       · exact ih (b0 + 1) b hrest hlt' hlt
 
 theorem x1_sound {B u s P C G : ℕ} {NS : List ℕ}
-    (hs : ∑ d ∈ u.divisors, d = s) (hinv : qX u C G NS)
+    (hs : ∑ d ∈ u.divisors, d = s) (hinv : CoverInv u C G NS)
     (hok : x1Ok B u s P C G NS = true)
     {q b : ℕ} (hq : q.Prime) (hPq : P ≤ q) (hb : 0 < b) (hqu : ¬ q ∣ u)
     (hlt : u * q ^ b < B) (hA : (u * q ^ b).Abundant)
@@ -2895,47 +2881,47 @@ theorem x1_sound {B u s P C G : ℕ} {NS : List ℕ}
     omega
   have hq2 : 2 ≤ q := hq.two_le
   unfold x1Ok at hok
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true] at hok
+  simp only [𝒞, decide_eq_true_eq, 𝒤] at hok
   obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hok
-  have hT := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u)
-  have hsig : ∑ d ∈ (u * q ^ b).divisors, d = s * qO       q b := by
-    rw [qW hq hqu b, hs, qn]
-  have hsigp := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ b)
+  have hT := 𝒜 (n := u)
+  have hsig : ∑ d ∈ (u * q ^ b).divisors, d = s * powerSum q b := by
+    rw [sumDivisors_coprime_prime_power hq hqu b, hs, powerSum_eq_sum]
+  have hsigp := 𝒜 (n := u * q ^ b)
   have hA' : u * q ^ b < ∑ i ∈ (u * q ^ b).properDivisors, i := hA
-  have hab : 2 * (u * q ^ b) < s * qO       q b := by omega
+  have hab : 2 * (u * q ^ b) < s * powerSum q b := by omega
   have hbd := last_prime_bound hu hq2 (by omega) hab
   have hdpos : 0 < 2 * u - s := by omega
   have hq1 : q ≤ (2 * u - 1) / (2 * u - s) := by
-    rw [Nat.le_div_iff_mul_le hdpos]
+    rw [𝔗 hdpos]
     have h' : q * (2 * u - s) < 2 * u := by rw [mul_comm]; exact hbd
     omega
   have hq3 : q ≤ (B - 1) / u := by
-    rw [Nat.le_div_iff_mul_le hu]
-    have : u * q ≤ u * q ^ b := Nat.mul_le_mul_left u (Nat.le_self_pow (by omega) q)
+    rw [𝔗 hu]
+    have : u * q ≤ u * q ^ b := 𝒠 u (𝓢 (by omega) q)
     have h'' : q * u ≤ u * q := by rw [mul_comm]
     omega
-  have hmin := Nat.mul_le_mul_right G (le_min hq1 hq3)
+  have hmin := 𝒢 G (le_min hq1 hq3)
   have hTT : s - u = ∑ d ∈ u.properDivisors, d := by omega
   rw [hTT] at h2 h3
   have h1' : q * G + 2 * C ≤ (∑ d ∈ u.properDivisors, d) + 1 := by omega
   have h2' : u + 2 * C ≤ (q + 1) * (∑ d ∈ u.properDivisors, d) + 1 := by
-    have := Nat.mul_le_mul_right (∑ d ∈ u.properDivisors, d) (show P + 1 ≤ q + 1 by omega)
+    have := 𝒢 (∑ d ∈ u.properDivisors, d) (show P + 1 ≤ q + 1 by omega)
     omega
-  have hlift := qX.lift hinv hq hqu h1' h2' b
-  refine zG hlift hA ?_
+  have hlift := CoverInv.lift hinv hq hqu h1' h2' b
+  refine pseudoperfect_of_coverInv hlift hA ?_
   intro hE
   rw [hsig] at hE
-  rcases Nat.eq_or_lt_of_le (show 1 ≤ b by omega) with hb1 | hb2
+  rcases 𝔢 (show 1 ≤ b by omega) with hb1 | hb2
   · subst hb1
     simp only [pow_one] at hE hab hlt
-    have hps : qO       q 1 = q + 1 := by
-      simp [qn, Finset.sum_range_succ, add_comm]
+    have hps : powerSum q 1 = q + 1 := by
+      simp [powerSum_eq_sum, 𝔚, add_comm]
     rw [hps] at hE hab
     have heq : s * (q + 1) = 2 * u * q + (s * (q + 1) - 2 * (u * q)) := by
       have : 2 * u * q = 2 * (u * q) := by ring
       omega
     obtain ⟨hxs, hdvd, hdiv⟩ := last_prime_excess (by omega) heq
-    have hall := List.all_eq_true.mp h4 _ hE
+    have hall := 𝒷.mp h4 _ hE
     have key : (decide (s * (q + 1) - 2 * (u * q) ≤ s) &&
         decide ((2 * u - s) ∣ (s - (s * (q + 1) - 2 * (u * q)))) &&
         decide (P ≤ (s - (s * (q + 1) - 2 * (u * q))) / (2 * u - s)) &&
@@ -2945,18 +2931,18 @@ theorem x1_sound {B u s P C G : ℕ} {NS : List ℕ}
     rw [key] at hall
     simp at hall
   · have hmem : u * q ∈ (u * q ^ b).properDivisors := by
-      rw [Nat.mem_properDivisors]
+      rw [𝒝]
       refine ⟨mul_dvd_mul_left u (dvd_pow_self q (by omega)), ?_⟩
       have := Nat.pow_lt_pow_right hq.one_lt (show 1 < b by omega)
       rw [pow_one] at this
       nlinarith
     have hdef := hprim _ hmem
-    have hps : qO       q 1 = q + 1 := by
-      simp [qn, Finset.sum_range_succ, add_comm]
-    have hs1 := qW hq hqu 1
-    rw [← qn, hps, hs] at hs1
+    have hps : powerSum q 1 = q + 1 := by
+      simp [powerSum_eq_sum, 𝔚, add_comm]
+    have hs1 := sumDivisors_coprime_prime_power hq hqu 1
+    rw [← powerSum_eq_sum, hps, hs] at hs1
     simp only [pow_one] at hs1
-    have hsp1 := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q)
+    have hsp1 := 𝒜 (n := u * q)
     have hdef' : ∑ i ∈ (u * q).properDivisors, i < u * q := hdef
     have hdefq : s * (q + 1) < 2 * (u * q) := by omega
     obtain ⟨hqeq, hnd⟩ := zone_prime hu hq2 (by omega) hdefq hab
@@ -2989,35 +2975,35 @@ def xsHolesOk (B u s : ℕ) (NS : List ℕ) : Bool :=
 
 /-- The residue rule for the exact prefix u with s = sigma(u) and r further primes. -/
 def xsOk (B u s P r C G : ℕ) (NS : List ℕ) : Bool :=
-  decide (u + 2 * C ≤ (P + 1) * (s - u) + 1) && zO B C G u (s - u) P r &&
+  decide (u + 2 * C ≤ (P + 1) * (s - u) + 1) && sizeLiftOk B C G u (s - u) P r &&
     xsHolesOk B u s NS
 
-theorem xs_sound {B u s P C G : ℕ} {NS : List ℕ} {ys : qF}
-    (hs : ∑ d ∈ u.divisors, d = s) (hinv : qX u C G NS)
+theorem xs_sound {B u s P C G : ℕ} {NS : List ℕ} {ys : Coordinates}
+    (hs : ∑ d ∈ u.divisors, d = s) (hinv : CoverInv u C G NS)
     (hok : xsOk B u s P ys.length C G NS = true)
-    (hv : qJ ys) (htail : qq P ys) (hcop : u.Coprime (number ys))
+    (hv : PrimeCoordinates ys) (htail : TailFits P ys) (hcop : u.Coprime (number ys))
     (hlt : u * number ys < B) (hA : (u * number ys).Abundant) :
     (u * number ys).Pseudoperfect := by
   have hu : 0 < u := lt_of_lt_of_le hinv.1 hinv.2.2.1
   have hT : ∑ d ∈ u.properDivisors, d = s - u := by
-    have := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u)
+    have := 𝒜 (n := u)
     omega
   have hspos : 0 < s := by
-    have := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u)
+    have := 𝒜 (n := u)
     omega
   unfold xsOk at hok
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+  simp only [𝒞, decide_eq_true_eq] at hok
   obtain ⟨⟨hA2, hlift⟩, hholes⟩ := hok
   rw [← hT] at hA2 hlift
-  have hinvn := zX hinv hv htail hcop hlt hA2 hlift
-  apply zG hinvn hA
+  have hinvn := coverInv_tail_of_sizeLiftOk hinv hv htail hcop hlt hA2 hlift
+  apply pseudoperfect_of_coverInv hinvn hA
   intro hE
   have hsig : ∑ d ∈ (u * number ys).divisors, d
       = s * ∑ d ∈ (number ys).divisors, d := by
-    rw [Nat.Coprime.sum_divisors_mul hcop, hs]
+    rw [𝔆 hcop, hs]
   rw [hsig] at hE
   have hlt2 : 2 * (u * number ys) < s * ∑ d ∈ (number ys).divisors, d := by
-    have h1 := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * number ys)
+    have h1 := 𝒜 (n := u * number ys)
     unfold Nat.Abundant at hA
     rw [hsig] at h1
     omega
@@ -3026,45 +3012,45 @@ theorem xs_sound {B u s P C G : ℕ} {NS : List ℕ} {ys : qF}
   generalize hEd : s * sw - 2 * (u * w) = E at *
   have heq : s * sw = 2 * u * w + E := by
     rw [mul_assoc, ← hEd]
-    exact (Nat.add_sub_of_le hlt2.le).symm
+    exact (𝔧 hlt2.le).symm
   have hg1 : Nat.gcd (2 * u) s ∣ 2 * u * w :=
-    Dvd.dvd.mul_right (Nat.gcd_dvd_left _ _) w
+    Dvd.dvd.mul_right (𝓌 _ _) w
   have hg2 : Nat.gcd (2 * u) s ∣ s * sw :=
-    Dvd.dvd.mul_right (Nat.gcd_dvd_right _ _) sw
+    Dvd.dvd.mul_right (𝓇 _ _) sw
   rw [heq] at hg2
-  have hgE : Nat.gcd (2 * u) s ∣ E := (Nat.dvd_add_right hg1).mp hg2
-  have hgpos : 0 < Nat.gcd (2 * u) s := Nat.gcd_pos_of_pos_right _ hspos
+  have hgE : Nat.gcd (2 * u) s ∣ E := (𝓷 hg1).mp hg2
+  have hgpos : 0 < Nat.gcd (2 * u) s := 𝔐 _ hspos
   have hmem : E ∈ NS.filter (fun x => decide (Nat.gcd (2 * u) s ∣ x)) :=
-    List.mem_filter.2 ⟨hE, by simpa using hgE⟩
+    𝔵.2 ⟨hE, by simpa using hgE⟩
   unfold xsHolesOk at hholes
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+  simp only [𝒤, 𝒞, decide_eq_true_eq, 𝒷,
     List.isEmpty_iff] at hholes
   rcases hholes with h | ⟨hinvc, hall⟩
   · rw [h] at hmem
     simp at hmem
   · have hB := hall E hmem
     have hsA : s = Nat.gcd (2 * u) s * (s / Nat.gcd (2 * u) s) :=
-      (Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)).symm
+      (𝒽 (𝓇 _ _)).symm
     have hDA : 2 * u = Nat.gcd (2 * u) s * (2 * u / Nat.gcd (2 * u) s) :=
-      (Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)).symm
+      (𝒽 (𝓌 _ _)).symm
     have heq' : s * sw = 2 * u * w + Nat.gcd (2 * u) s * (E / Nat.gcd (2 * u) s) := by
-      rw [Nat.mul_div_cancel' hgE]
+      rw [𝒽 hgE]
       exact heq
-    have := ze hgpos hsA hDA hinvc heq' hB
+    have := hole_excluded_of_inverse hgpos hsA hDA hinvc heq' hB
     omega
 
 /-- Every abundant primitive member below B of the exact prefix fs with r further primes,
 all at least P, is pseudoperfect. -/
-def qG (B : ℕ) (fs : qF) (P r : ℕ) : Prop :=
-  ∀ ys : qF, qq P ys → ys.length = r → qJ (fs ++ ys) →
+def NodeClosed (B : ℕ) (fs : Coordinates) (P r : ℕ) : Prop :=
+  ∀ ys : Coordinates, TailFits P ys → ys.length = r → PrimeCoordinates (fs ++ ys) →
     number (fs ++ ys) < B → (number (fs ++ ys)).Abundant →
     (∀ d ∈ (number (fs ++ ys)).properDivisors, d.Deficient) →
     (number (fs ++ ys)).Pseudoperfect
 
 /-- The same for the members whose first further prime is below stop. -/
-def qB (B : ℕ) (fs : qF) (P stop r : ℕ) : Prop :=
-  ∀ (q e : ℕ) (ys : qF), q < stop → qq P ((q, e) :: ys) →
-    ((q, e) :: ys).length = r → qJ (fs ++ (q, e) :: ys) →
+def RangeClosed (B : ℕ) (fs : Coordinates) (P stop r : ℕ) : Prop :=
+  ∀ (q e : ℕ) (ys : Coordinates), q < stop → TailFits P ((q, e) :: ys) →
+    ((q, e) :: ys).length = r → PrimeCoordinates (fs ++ (q, e) :: ys) →
     number (fs ++ (q, e) :: ys) < B → (number (fs ++ (q, e) :: ys)).Abundant →
     (∀ d ∈ (number (fs ++ (q, e) :: ys)).properDivisors, d.Deficient) →
     (number (fs ++ (q, e) :: ys)).Pseudoperfect
@@ -3078,13 +3064,13 @@ structure CoverCtx where
 /-- A cover context, if present, is a cover invariant of u. -/
 def CtxValid (u : ℕ) : Option CoverCtx → Prop
   | none => True
-  | some c => qX u c.C c.G c.NS
+  | some c => CoverInv u c.C c.G c.NS
 
 /-- Evaluate a number before passing it on. -/
 noncomputable def force {α : Type} (v : ℕ) (k : ℕ → α) : α :=
   Nat.casesOn (motive := fun _ => α) v (k 0) (fun p => k (p + 1))
 
-theorem zD       {α : Type} (v : ℕ) (k : ℕ → α) : force v k = k v := by
+theorem force_eq {α : Type} (v : ℕ) (k : ℕ → α) : force v k = k v := by
   cases v <;> rfl
 
 /-- Evaluate the entries of a list before passing it on. -/
@@ -3095,7 +3081,7 @@ noncomputable def forceList {α : Type} : List ℕ → (List ℕ → α) → α
 theorem forceList_eq {α : Type} (l : List ℕ) (k : List ℕ → α) : forceList l k = k l := by
   induction l generalizing k with
   | nil => rfl
-  | cons x xs ih => simp only [forceList, zD, ih]
+  | cons x xs ih => simp only [forceList, force_eq, ih]
 
 /-! Sieve -/
 
@@ -3106,12 +3092,12 @@ def multMask (p : ℕ) : ℕ → ℕ
 
 /-- Add the multiples of the odd number 2 * j + 3, from the second one on. -/
 def sieveStep (lg acc j : ℕ) : ℕ :=
-  acc ||| ((multMask (2 * j + 3) (lg - Nat.log2 (2 * j + 3)) >>> (2 * (2 * j + 3))) <<<
+  acc ||| ((multMask (2 * j + 3) (lg - 𝓘 (2 * j + 3)) >>> (2 * (2 * j + 3))) <<<
     (2 * (2 * j + 3)))
 
 /-- A set bit q means that q is a proper multiple of an odd number at least 3. Every odd
 composite number below 2 ^ lg is marked. -/
-def za (lg : ℕ) : ℕ := (List.range (2 ^ (lg / 2) / 2)).foldl (sieveStep lg) 0
+def sieveMask (lg : ℕ) : ℕ := (𝓓 (2 ^ (lg / 2) / 2)).foldl (sieveStep lg) 0
 
 /-! Cover builder -/
 
@@ -3119,7 +3105,7 @@ def za (lg : ℕ) : ℕ := (List.range (2 ^ (lg / 2) / 2)).foldl (sieveStep lg) 
 def lowOf (bits W : ℕ) : ℕ :=
   let mask := 2 ^ (W / 2 + 1) - 1
   let missing := mask ^^^ (mask &&& bits)
-  if missing = 0 then 0 else Nat.log2 missing + 1
+  if missing = 0 then 0 else 𝓘 missing + 1
 
 /-- Least window length G, by search. The third argument is denseFold bits G. -/
 def findG (bits C : ℕ) : ℕ → ℕ → ℕ → ℕ
@@ -3132,7 +3118,7 @@ def findG (bits C : ℕ) : ℕ → ℕ → ℕ → ℕ
 def nsLoop : ℕ → ℕ → List ℕ → List ℕ
   | 0, _, acc => acc
   | fuel + 1, m, acc =>
-    if m = 0 then acc else nsLoop fuel (m ^^^ (1 <<< Nat.log2 m)) (Nat.log2 m :: acc)
+    if m = 0 then acc else nsLoop fuel (m ^^^ (1 <<< 𝓘 m)) (𝓘 m :: acc)
 
 def nsMask : List ℕ → ℕ
   | [] => 0
@@ -3143,9 +3129,9 @@ def nsOk (bits C : ℕ) (NS : List ℕ) : Bool :=
   decide ((bits ||| nsMask NS) &&& (2 ^ C - 1) = 2 ^ C - 1)
 
 /-- Checker for a cover context with an explicit list of the small non-sums. -/
-def zm (u T : ℕ) (data : CentralCoverData) (G : ℕ) (NS : List ℕ) : Bool :=
+def coverCtxOk3 (u T : ℕ) (data : CentralCoverData) (G : ℕ) (NS : List ℕ) : Bool :=
   data.ok u T && decide (0 < data.low ∧ 0 < G ∧ data.low ≤ u ∧ 2 * data.low ≤ T) &&
-    denseBitsOk (qi data.seed) data.low G && nsOk (qi data.seed) data.low NS
+    denseBitsOk (subsetBits data.seed) data.low G && nsOk (subsetBits data.seed) data.low NS
 
 /-- Merge of two ascending lists. -/
 noncomputable def mergeAsc (fuel : ℕ) : List ℕ → List ℕ → List ℕ :=
@@ -3168,7 +3154,7 @@ noncomputable def mergePowers (p : ℕ) : ℕ → List ℕ → List ℕ → List
       forceList (mergeAsc 100000 acc nxt) fun acc1 => mergePowers p e nxt acc1
 
 /-- The divisors of number fs in ascending order. Unverified: the results are checked. -/
-noncomputable def sortedDivs : qF → List ℕ
+noncomputable def sortedDivs : Coordinates → List ℕ
   | [] => [1]
   | (p, e) :: fs => forceList (sortedDivs fs) fun ds => mergePowers p e ds ds
 
@@ -3189,12 +3175,12 @@ noncomputable def growAsc (C target : ℕ) (fuel : ℕ) : ℕ → List ℕ → L
 /-- Unverified construction of the data of a cover context, in continuation style: the seed,
 the growth, the lower end, the upper end of the seed interval, the window and the small
 non-sums. K bounds the sum of the seed and T is the sum of the proper divisors. -/
-noncomputable def coverBuild {α : Type} (K : ℕ) (fs : qF) (_u T : ℕ)
+noncomputable def coverBuild {α : Type} (K : ℕ) (fs : Coordinates) (_u T : ℕ)
     (k : List ℕ → List ℕ → ℕ → ℕ → ℕ → List ℕ → α) : α :=
   forceList (sortedDivs fs.reverse).dropLast fun ds =>
   forceList (smallPrefix K ds) fun seed =>
   force seed.sum fun W =>
-  force (qi seed) fun bits =>
+  force (subsetBits seed) fun bits =>
   force (lowOf bits W) fun C =>
   force (W - C) fun hi =>
   forceList (growAsc C (T / 2) 100000 hi (ds.drop seed.length)) fun growth =>
@@ -3204,10 +3190,10 @@ noncomputable def coverBuild {α : Type} (K : ℕ) (fs : qF) (_u T : ℕ)
 
 /-- Build and check a cover context for the exact prefix fs with number u and divisor sum s.
 K bounds the sum of the seed. -/
-noncomputable def mkCover (K : ℕ) (fs : qF) (u s : ℕ) : Option CoverCtx :=
+noncomputable def mkCover (K : ℕ) (fs : Coordinates) (u s : ℕ) : Option CoverCtx :=
   force (s - u) fun T =>
   coverBuild K fs u T fun seed growth C hi G NS =>
-    if zm u T ⟨seed, growth, C, hi⟩ G NS = true then some ⟨C, G, NS⟩ else none
+    if coverCtxOk3 u T ⟨seed, growth, C, hi⟩ G NS = true then some ⟨C, G, NS⟩ else none
 
 /-! Engine -/
 
@@ -3223,7 +3209,7 @@ def ctxLeafOk (B u s P : ℕ) (c : CoverCtx) : Bool :=
   x1Ok B u s P c.C c.G c.NS || xsOk B u s P 1 c.C c.G c.NS
 
 /-- A node with one further prime. -/
-noncomputable def leafOk (B K : ℕ) (fs : qF) (u s P : ℕ) (cc : Option CoverCtx) :
+noncomputable def leafOk (B K : ℕ) (fs : Coordinates) (u s P : ℕ) (cc : Option CoverCtx) :
     Bool :=
   decide (2 * u ≤ s) || decide (s * tailNum P 1 ≤ 2 * (u * tailDen P 1)) ||
     (match cc with
@@ -3236,8 +3222,8 @@ noncomputable def leafOk (B K : ℕ) (fs : qF) (u s P : ℕ) (cc : Option CoverC
 /-- The exponents a, a + 1, ... of the new prime q. Here u2 = u * q ^ a and
 s2 = s * powerSum q a, and tm = tailMinimum (q + 2) r1 for the children. -/
 noncomputable def expLoop (B : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (s q tm : ℕ) (cc : Option CoverCtx) (fuel : ℕ) : ℕ → ℕ → ℕ → Bool :=
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (s q tm : ℕ) (cc : Option CoverCtx) (fuel : ℕ) : ℕ → ℕ → ℕ → Bool :=
   Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → Bool)
     (fun _ _ _ => false)
     (fun _ ih a u2 s2 =>
@@ -3249,9 +3235,9 @@ noncomputable def expLoop (B : ℕ)
 
 /-- All members whose next prime is q. The children have r1 further primes. -/
 noncomputable def takeOk (B r1 : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s : ℕ) (cc : Option CoverCtx) (q : ℕ) : Bool :=
-  force (qQ (q + 2) r1) fun tm =>
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s : ℕ) (cc : Option CoverCtx) (q : ℕ) : Bool :=
+  force (tailMinimum (q + 2) r1) fun tm =>
     force (u * q) fun u2 => force (s * (q + 1)) fun s2 =>
       match cc with
       | none => expLoop B child fs s q tm none 70 1 u2 s2
@@ -3261,23 +3247,23 @@ noncomputable def takeOk (B r1 : ℕ)
 
 /-- The next primes q, q + 2, ... below stop of a node with r1 + 1 further primes. -/
 noncomputable def branchLoop (B r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s : ℕ) (cc : Option CoverCtx) (stop fuel : ℕ) : ℕ → Bool :=
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s : ℕ) (cc : Option CoverCtx) (stop fuel : ℕ) : ℕ → Bool :=
   Nat.rec (motive := fun _ => ℕ → Bool)
     (fun _ => false)
     (fun _ ih q =>
       decide (stop ≤ q) ||
         (bif skip.testBit q then force (q + 2) ih
          else
-           decide (B ≤ u * qQ q (r1 + 1)) ||
+           decide (B ≤ u * tailMinimum q (r1 + 1)) ||
            decide (s * tailNum q (r1 + 1) ≤ 2 * (u * tailDen q (r1 + 1))) ||
            (takeOk B r1 child fs u s cc q && force (q + 2) ih)))
     fuel
 
 /-- The branch of a node with r1 + 1 further primes once its cover context is settled. -/
 noncomputable def ctxBranchOk (B r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s P1 : ℕ) : Option CoverCtx → Bool
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s P1 : ℕ) : Option CoverCtx → Bool
   | some c =>
     xsOk B u s P1 (r1 + 1) c.C c.G c.NS ||
       branchLoop B r1 skip child fs u s (some c) B 4000000 P1
@@ -3285,36 +3271,36 @@ noncomputable def ctxBranchOk (B r1 skip : ℕ)
 
 /-- A node with r1 + 1 further primes, where r1 is positive. -/
 noncomputable def nodeStep (B K r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s P : ℕ) (cc : Option CoverCtx) : Bool :=
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s P : ℕ) (cc : Option CoverCtx) : Bool :=
   decide (2 * u ≤ s) ||
     force (max P (thr u s)) fun P1 =>
-      decide (B ≤ u * qQ P1 (r1 + 1)) ||
+      decide (B ≤ u * tailMinimum P1 (r1 + 1)) ||
       decide (s * tailNum P1 (r1 + 1) ≤ 2 * (u * tailDen P1 (r1 + 1))) ||
       (match cc with
        | some c => ctxBranchOk B r1 skip child fs u s P1 (some c)
        | none => ctxBranchOk B r1 skip child fs u s P1 (mkCover K fs u s))
 
-noncomputable def node1 (B K : ℕ) : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
+noncomputable def node1 (B K : ℕ) : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
   leafOk B K
 
-noncomputable def node2 (B K skip : ℕ) : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
+noncomputable def node2 (B K skip : ℕ) : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
   nodeStep B K 1 skip (node1 B K)
 
-noncomputable def node3 (B K skip : ℕ) : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
+noncomputable def node3 (B K skip : ℕ) : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
   nodeStep B K 2 skip (node2 B K skip)
 
-noncomputable def node4 (B K skip : ℕ) : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
+noncomputable def node4 (B K skip : ℕ) : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
   nodeStep B K 3 skip (node3 B K skip)
 
-noncomputable def node5 (B K skip : ℕ) : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
+noncomputable def node5 (B K skip : ℕ) : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool :=
   nodeStep B K 4 skip (node4 B K skip)
 
 /-- The members of the node (fs, q0, r1 + 1) whose next prime is below stop. Here r1 is
 positive, u = number fs and s = divisorSum fs. -/
 noncomputable def rangeStep (B K r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s q0 stop : ℕ) : Bool :=
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s q0 stop : ℕ) : Bool :=
   decide (s < 2 * u) && decide (q0 % 2 = 1) && decide (1 < q0) &&
     force (max q0 (thr u s)) fun P1 =>
       match mkCover K fs u s with
@@ -3323,9 +3309,9 @@ noncomputable def rangeStep (B K r1 skip : ℕ)
 
 /-- Block check: the members of the node (fs, q0, r) whose next prime is below stop.
 K bounds the seed sums of the covers, and 2 ^ lg is the size of the sieve. -/
-noncomputable def rangeOk (B K lg r : ℕ) (fs : qF) (q0 stop : ℕ) : Bool :=
-  force (number fs) fun u => force (qI fs) fun s =>
-    force (za lg) fun skip =>
+noncomputable def rangeOk (B K lg r : ℕ) (fs : Coordinates) (q0 stop : ℕ) : Bool :=
+  force (number fs) fun u => force (divisorSum fs) fun s =>
+    force (sieveMask lg) fun skip =>
       match r with
       | 2 => rangeStep B K 1 skip (node1 B K) fs u s q0 stop
       | 3 => rangeStep B K 2 skip (node2 B K skip) fs u s q0 stop
@@ -3335,34 +3321,34 @@ noncomputable def rangeOk (B K lg r : ℕ) (fs : qF) (q0 stop : ℕ) : Bool :=
       | _ => false
 
 /-- What a node check must guarantee. -/
-def qS (B r1 : ℕ) (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool) : Prop :=
-  ∀ (fs : qF) (u s P : ℕ) (cc : Option CoverCtx), number fs = u → qI fs = s →
-    1 < P → Odd P → (qJ fs → CtxValid u cc) → child fs u s P cc = true →
-    qG B fs P r1
+def ChildSound (B r1 : ℕ) (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool) : Prop :=
+  ∀ (fs : Coordinates) (u s P : ℕ) (cc : Option CoverCtx), number fs = u → divisorSum fs = s →
+    1 < P → Odd P → (PrimeCoordinates fs → CtxValid u cc) → child fs u s P cc = true →
+    NodeClosed B fs P r1
 
 /-! Group RULES -/
 
-theorem rules_powerSum_ge (q : ℕ) : ∀ e, 1 ≤ e → q ^ e * (q + 1) ≤ qO       q e * q := by
+theorem rules_powerSum_ge (q : ℕ) : ∀ e, 1 ≤ e → q ^ e * (q + 1) ≤ powerSum q e * q := by
   intro e he
   induction e, he using Nat.le_induction with
   | base =>
-    have h : qO       q 1 = 1 + q := by simp [qO]
+    have h : powerSum q 1 = 1 + q := by simp [powerSum]
     rw [h, pow_one]
     nlinarith
   | succ e he ih =>
-    have h : qO q (e + 1) = qO q e + q ^ (e + 1) := rfl
+    have h : powerSum q (e + 1) = powerSum q e + q ^ (e + 1) := rfl
     rw [h, pow_succ]
     nlinarith [ih]
 
 theorem rules_jump_arith {u s q e : ℕ} (he : 1 ≤ e) (hqp : 0 < q)
-    (hlt : s * qO       q e < 2 * (u * q ^ e)) : s * (q + 1) < 2 * u * q := by
+    (hlt : s * powerSum q e < 2 * (u * q ^ e)) : s * (q + 1) < 2 * u * q := by
   have h1 := rules_powerSum_ge q e he
-  have h2 : s * (q ^ e * (q + 1)) ≤ s * (qO q e * q) := Nat.mul_le_mul_left _ h1
-  have h3 : s * qO q e * q < 2 * (u * q ^ e) * q := Nat.mul_lt_mul_of_pos_right hlt hqp
+  have h2 : s * (q ^ e * (q + 1)) ≤ s * (powerSum q e * q) := 𝒠 _ h1
+  have h3 : s * powerSum q e * q < 2 * (u * q ^ e) * q := 𝓃 hlt hqp
   have hpos : 0 < q ^ e := pow_pos hqp e
   by_contra hc
   have hc' : 2 * u * q ≤ s * (q + 1) := Nat.le_of_not_lt hc
-  have h4 : 2 * u * q * q ^ e ≤ s * (q + 1) * q ^ e := Nat.mul_le_mul_right _ hc'
+  have h4 : 2 * u * q * q ^ e ≤ s * (q + 1) * q ^ e := 𝒢 _ hc'
   nlinarith [h2, h3, h4]
 
 theorem rules_thr_le_of_ineq {u s q : ℕ} (hdef : s < 2 * u) (hq : Odd q)
@@ -3378,75 +3364,75 @@ theorem rules_thr_le_of_ineq {u s q : ℕ} (hdef : s < 2 * u) (hq : Odd q)
   generalize s / d = k at h2 ⊢
   omega
 
-theorem rules_thr_le {fs : qF} {q e : ℕ} {ys : qF}
-    (hdef : qI fs < 2 * number fs) (hq : Odd q) (hqp : 0 < q) (he : 0 < e)
-    (hy : qq (q + 2) ys) (hne : ys ≠ [])
-    (hprim : qJ (fs ++ (q, e) :: ys))
+theorem rules_thr_le {fs : Coordinates} {q e : ℕ} {ys : Coordinates}
+    (hdef : divisorSum fs < 2 * number fs) (hq : Odd q) (hqp : 0 < q) (he : 0 < e)
+    (hy : TailFits (q + 2) ys) (hne : ys ≠ [])
+    (hprim : PrimeCoordinates (fs ++ (q, e) :: ys))
     (hpr : ∀ d ∈ (number (fs ++ (q, e) :: ys)).properDivisors, d.Deficient) :
-    thr (number fs) (qI         fs) ≤ q := by
+    thr (number fs) (divisorSum fs) ≤ q := by
   have hsplit : fs ++ (q, e) :: ys = (fs ++ [(q, e)]) ++ ys := by simp
   rw [hsplit] at hprim hpr
-  have hv : qJ (fs ++ [(q, e)]) := qM hprim
-  have hlarge := zW hy hne
+  have hv : PrimeCoordinates (fs ++ [(q, e)]) := primeCoordinates_left hprim
+  have hlarge := number_gt_one_of_tail hy hne
   have hpos : 0 < number (fs ++ [(q, e)]) := number_pos hv.1
   have hmem : number (fs ++ [(q, e)]) ∈ (number ((fs ++ [(q, e)]) ++ ys)).properDivisors := by
-    refine Nat.mem_properDivisors.mpr ⟨?_, ?_⟩
-    · rw [qP (fs ++ [(q, e)]) ys]
+    refine 𝒝.mpr ⟨?_, ?_⟩
+    · rw [number_append (fs ++ [(q, e)]) ys]
       exact dvd_mul_right _ _
-    · rw [qP (fs ++ [(q, e)]) ys]
-      simpa using (Nat.mul_lt_mul_of_pos_left hlarge hpos)
-  have hd := (qV hv).mp (hpr _ hmem)
-  have h1 : qI         [(q, e)] = qO       q e := by simp [qI]
+    · rw [number_append (fs ++ [(q, e)]) ys]
+      simpa using (𝒥 hlarge hpos)
+  have hd := (deficient_iff_divisorSum_lt hv).mp (hpr _ hmem)
+  have h1 : divisorSum [(q, e)] = powerSum q e := by simp [divisorSum]
   have h2 : number [(q, e)] = q ^ e := by simp [number]
-  rw [zw fs [(q, e)], qP fs [(q, e)], h1, h2] at hd
+  rw [divisorSum_append fs [(q, e)], number_append fs [(q, e)], h1, h2] at hd
   exact rules_thr_le_of_ineq hdef hq (rules_jump_arith he hqp hd)
 
 theorem thr_odd (u s : ℕ) : Odd (thr u s) := ⟨(s / (2 * u - s) + 1) / 2, rfl⟩
 
-theorem zi {B : ℕ} {fs : qF} {P r : ℕ}
-    (h : B ≤ number fs * qQ          P r) : qG         B fs P r := by
+theorem nodeClosed_of_size {B : ℕ} {fs : Coordinates} {P r : ℕ}
+    (h : B ≤ number fs * tailMinimum P r) : NodeClosed B fs P r := by
   intro ys hfit hlen _ hlt _ _
-  have h1 := zy hfit
+  have h1 := tailMinimum_le_number hfit
   rw [hlen] at h1
-  rw [qP] at hlt
-  exact absurd hlt (not_lt.mpr (h.trans (Nat.mul_le_mul_left _ h1)))
+  rw [number_append] at hlt
+  exact absurd hlt (not_lt.mpr (h.trans (𝒠 _ h1)))
 
-theorem qk {B : ℕ} {fs : qF} {P r : ℕ} (hr : 0 < r)
-    (h : 2 * number fs ≤ qI         fs) : qG         B fs P r := by
+theorem nodeClosed_of_nondeficient {B : ℕ} {fs : Coordinates} {P r : ℕ} (hr : 0 < r)
+    (h : 2 * number fs ≤ divisorSum fs) : NodeClosed B fs P r := by
   intro ys hfit hlen hprim _ _ hpr
   have hne : ys ≠ [] := by
     rintro rfl
     simp at hlen
     omega
-  have hlarge := zW hfit hne
-  have hv : qJ fs := qM hprim
+  have hlarge := number_gt_one_of_tail hfit hne
+  have hv : PrimeCoordinates fs := primeCoordinates_left hprim
   have hpos : 0 < number fs := number_pos hv.1
   have hmem : number fs ∈ (number (fs ++ ys)).properDivisors := by
-    refine Nat.mem_properDivisors.mpr ⟨?_, ?_⟩
-    · rw [qP]
+    refine 𝒝.mpr ⟨?_, ?_⟩
+    · rw [number_append]
       exact dvd_mul_right _ _
-    · rw [qP]
-      simpa using (Nat.mul_lt_mul_of_pos_left hlarge hpos)
-  exact absurd ((qV hv).mp (hpr _ hmem)) (not_lt.mpr h)
+    · rw [number_append]
+      simpa using (𝒥 hlarge hpos)
+  exact absurd ((deficient_iff_divisorSum_lt hv).mp (hpr _ hmem)) (not_lt.mpr h)
 
-theorem rules_slots_fit (fs : qF) (h : ∀ x ∈ fs, x.1.Prime) :
+theorem rules_slots_fit (fs : Coordinates) (h : ∀ x ∈ fs, x.1.Prime) :
     List.Forall₂ Slot.Fits (fs.map fun x => (⟨x.1, x.2, true⟩ : Slot)) fs := by
   induction fs with
   | nil => exact List.Forall₂.nil
   | cons x xs ih =>
     exact List.Forall₂.cons ⟨h x (by simp), rfl, le_rfl, fun _ => rfl⟩
-      (ih fun y hy => h y (List.mem_cons_of_mem _ hy))
+      (ih fun y hy => h y (𝒣 _ hy))
 
-theorem rules_upperNum (fs : qF) :
-    ((fs.map fun x => (⟨x.1, x.2, true⟩ : Slot)).map Slot.upperNum).prod = qI         fs := by
+theorem rules_upperNum (fs : Coordinates) :
+    ((fs.map fun x => (⟨x.1, x.2, true⟩ : Slot)).map Slot.upperNum).prod = divisorSum fs := by
   induction fs with
-  | nil => simp [qI]
+  | nil => simp [divisorSum]
   | cons x xs ih =>
-    have h : qI (x :: xs) = qO x.1 x.2 * qI xs := rfl
+    have h : divisorSum (x :: xs) = powerSum x.1 x.2 * divisorSum xs := rfl
     rw [h, ← ih]
     simp [Slot.upperNum]
 
-theorem rules_upperDen (fs : qF) :
+theorem rules_upperDen (fs : Coordinates) :
     ((fs.map fun x => (⟨x.1, x.2, true⟩ : Slot)).map Slot.upperDen).prod = number fs := by
   induction fs with
   | nil => simp [number]
@@ -3455,9 +3441,9 @@ theorem rules_upperDen (fs : qF) :
     rw [h, ← ih]
     simp [Slot.upperDen]
 
-theorem qy {B : ℕ} {fs : qF} {P r : ℕ} (hP : 1 < P)
-    (h : qI fs * tailNum P r ≤ 2 * (number fs * tailDen P r)) :
-    qG         B fs P r := by
+theorem nodeClosed_of_upper {B : ℕ} {fs : Coordinates} {P r : ℕ} (hP : 1 < P)
+    (h : divisorSum fs * tailNum P r ≤ 2 * (number fs * tailDen P r)) :
+    NodeClosed B fs P r := by
   intro ys hfit hlen hprim _ hab hpr
   have hcl := close_of_upperNum_le
     (b := ⟨fs.map fun x => (⟨x.1, x.2, true⟩ : Slot), P, r⟩) (show 1 < P from hP)
@@ -3465,13 +3451,13 @@ theorem qy {B : ℕ} {fs : qF} {P r : ℕ} (hP : 1 < P)
       simp only [Box.upperNum, Box.upperDen, rules_upperNum, rules_upperDen]
       exact h)
   by_contra hnp
-  exact hcl fs ys ⟨rules_slots_fit fs (qM hprim).1, hfit, hlen⟩ hprim
+  exact hcl fs ys ⟨rules_slots_fit fs (primeCoordinates_left hprim).1, hfit, hlen⟩ hprim
     ⟨hab, hnp⟩ hpr
 
-theorem nodeClosed_of_jump {B : ℕ} {fs : qF} {P r : ℕ} (hr : 2 ≤ r)
-    (hdef : qI fs < 2 * number fs)
-    (h : qG B fs (max P (thr (number fs) (qI fs))) r) :
-    qG         B fs P r := by
+theorem nodeClosed_of_jump {B : ℕ} {fs : Coordinates} {P r : ℕ} (hr : 2 ≤ r)
+    (hdef : divisorSum fs < 2 * number fs)
+    (h : NodeClosed B fs (max P (thr (number fs) (divisorSum fs))) r) :
+    NodeClosed B fs P r := by
   intro ys hfit hlen hprim hlt hab hpr
   match ys, hfit, hlen, hprim, hlt, hab, hpr with
   | [], _, hlen, _, _, _, _ => simp at hlen; omega
@@ -3482,10 +3468,10 @@ theorem nodeClosed_of_jump {B : ℕ} {fs : qF} {P r : ℕ} (hr : 2 ≤ r)
     exact h ((q, e) :: y2 :: ys2) ⟨max_le hpq hthr, by omega, hprime, hodd, he, ht⟩ hlen
       hprim hlt hab hpr
 
-theorem rangeClosed_of_jump {B : ℕ} {fs : qF} {P stop r : ℕ} (hr : 2 ≤ r)
-    (hdef : qI fs < 2 * number fs)
-    (h : qB B fs (max P (thr (number fs) (qI fs))) stop r) :
-    qB          B fs P stop r := by
+theorem rangeClosed_of_jump {B : ℕ} {fs : Coordinates} {P stop r : ℕ} (hr : 2 ≤ r)
+    (hdef : divisorSum fs < 2 * number fs)
+    (h : RangeClosed B fs (max P (thr (number fs) (divisorSum fs))) stop r) :
+    RangeClosed B fs P stop r := by
   intro q e ys hs hfit hlen hprim hlt hab hpr
   obtain ⟨hpq, h2, hprime, hodd, he, ht⟩ := hfit
   have hne : ys ≠ [] := by
@@ -3495,43 +3481,42 @@ theorem rangeClosed_of_jump {B : ℕ} {fs : qF} {P stop r : ℕ} (hr : 2 ≤ r)
   have hthr := rules_thr_le hdef hodd hprime.pos he ht hne hprim hpr
   exact h q e ys hs ⟨max_le hpq hthr, h2, hprime, hodd, he, ht⟩ hlen hprim hlt hab hpr
 
-theorem qo {B : ℕ} {fs : qF} {P r : ℕ} (hr : 0 < r)
-    (h : qB          B fs P B r) : qG         B fs P r := by
+theorem nodeClosed_of_rangeClosed {B : ℕ} {fs : Coordinates} {P r : ℕ} (hr : 0 < r)
+    (h : RangeClosed B fs P B r) : NodeClosed B fs P r := by
   intro ys hfit hlen hprim hlt hab hpr
   match ys, hfit, hlen, hprim, hlt, hab, hpr with
   | [], _, hlen, _, _, _, _ => simp at hlen; omega
   | (q, e) :: ys', hfit, hlen, hprim, hlt, hab, hpr =>
     have he : 0 < e := hfit.2.2.2.2.1
-    have hfs : 0 < number fs := number_pos (qM hprim).1
+    have hfs : 0 < number fs := number_pos (primeCoordinates_left hprim).1
     have hys' : 0 < number ys' :=
       number_pos fun x hx =>
-        hprim.1 x (List.mem_append_right _ (List.mem_cons_of_mem _ hx))
+        hprim.1 x (𝓨 _ (𝒣 _ hx))
     have h1 : q ≤ q ^ e * number ys' :=
-      le_trans (Nat.le_self_pow he.ne' q) (Nat.le_mul_of_pos_right _ hys')
-    have h2 : q ^ e * number ys' ≤ number fs * (q ^ e * number ys') :=
-      Nat.le_mul_of_pos_left _ hfs
+      le_trans (𝓢 he.ne' q) (𝓛 _ hys')
+    have h2 : q ^ e * number ys' ≤ number fs * (q ^ e * number ys') := 𝓊 _ hfs
     have hlt' : number fs * (q ^ e * number ys') < B := by
-      rw [qP, zL] at hlt
+      rw [number_append, number_cons] at hlt
       exact hlt
     exact h q e ys' ((h1.trans h2).trans_lt hlt') hfit hlen hprim hlt hab hpr
 
-theorem zF {B : ℕ} {fs : qF} {P stop r : ℕ}
-    (h : qG         B fs P r) : qB          B fs P stop r := by
+theorem rangeClosed_of_nodeClosed {B : ℕ} {fs : Coordinates} {P stop r : ℕ}
+    (h : NodeClosed B fs P r) : RangeClosed B fs P stop r := by
   intro q e ys _ hfit hlen hprim hlt hab hpr
   exact h ((q, e) :: ys) hfit hlen hprim hlt hab hpr
 
-theorem zh {B : ℕ} {fs : qF} {P mid stop r : ℕ}
-    (h1 : qB B fs P mid r) (h2 : qB B fs mid stop r) :
-    qB          B fs P stop r := by
+theorem rangeClosed_append {B : ℕ} {fs : Coordinates} {P mid stop r : ℕ}
+    (h1 : RangeClosed B fs P mid r) (h2 : RangeClosed B fs mid stop r) :
+    RangeClosed B fs P stop r := by
   intro q e ys hs hfit hlen hprim hlt hab hpr
   by_cases hq : q < mid
   · exact h1 q e ys hq hfit hlen hprim hlt hab hpr
   · exact h2 q e ys hs ⟨not_lt.mp hq, hfit.2⟩ hlen hprim hlt hab hpr
 
-theorem rangeClosed_step {B : ℕ} {fs : qF} {q stop r : ℕ} (hq : Odd q)
-    (htake : q.Prime → ∀ e, 0 < e → qG B (fs ++ [(q, e)]) (q + 2) r)
-    (hrest : qB B fs (q + 2) stop (r + 1)) :
-    qB          B fs q stop (r + 1) := by
+theorem rangeClosed_step {B : ℕ} {fs : Coordinates} {q stop r : ℕ} (hq : Odd q)
+    (htake : q.Prime → ∀ e, 0 < e → NodeClosed B (fs ++ [(q, e)]) (q + 2) r)
+    (hrest : RangeClosed B fs (q + 2) stop (r + 1)) :
+    RangeClosed B fs q stop (r + 1) := by
   intro q' e ys hs hfit hlen hprim hlt hab hpr
   rcases eq_or_lt_of_le hfit.1 with h | h
   · subst h
@@ -3547,31 +3532,30 @@ theorem rangeClosed_step {B : ℕ} {fs : qF} {q stop r : ℕ} (hq : Odd q)
     have hle : q + 2 ≤ q' := by omega
     exact hrest q' e ys hs ⟨hle, hfit.2⟩ hlen hprim hlt hab hpr
 
-theorem qe {B : ℕ} {fs : qF} {q r : ℕ} (hq : Odd q)
-    (h : ∀ e, 0 < e → qG B (fs ++ [(q, e)]) (q + 2) r) :
-    qB          B fs q (q + 2) (r + 1) := by
+theorem rangeClosed_single {B : ℕ} {fs : Coordinates} {q r : ℕ} (hq : Odd q)
+    (h : ∀ e, 0 < e → NodeClosed B (fs ++ [(q, e)]) (q + 2) r) :
+    RangeClosed B fs q (q + 2) (r + 1) := by
   refine rangeClosed_step hq (fun _ e he => h e he) ?_
   intro q' e ys hlt hfit
   exact absurd hfit.1 (by omega)
 
-theorem qR {B : ℕ} {fs : qF} {q E P r : ℕ} (hq : 0 < q)
-    (h : B ≤ number fs * q ^ E * qQ P r) :
-    ∀ e, E ≤ e → qG         B (fs ++ [(q, e)]) P r := by
+theorem nodeClosed_exp_of_size {B : ℕ} {fs : Coordinates} {q E P r : ℕ} (hq : 0 < q)
+    (h : B ≤ number fs * q ^ E * tailMinimum P r) :
+    ∀ e, E ≤ e → NodeClosed B (fs ++ [(q, e)]) P r := by
   intro e he ys hfit hlen _ hlt _ _
-  have h1 := zy hfit
+  have h1 := tailMinimum_le_number hfit
   rw [hlen] at h1
-  have h2 : q ^ E ≤ q ^ e := Nat.pow_le_pow_right hq he
-  have h3 : number fs * q ^ E * qQ P r ≤ number fs * q ^ e * number ys :=
-    Nat.mul_le_mul (Nat.mul_le_mul_left _ h2) h1
+  have h2 : q ^ E ≤ q ^ e := 𝓫 hq he
+  have h3 : number fs * q ^ E * tailMinimum P r ≤ number fs * q ^ e * number ys := 𝒵 (𝒠 _ h2) h1
   have h4 : number [(q, e)] = q ^ e := by simp [number]
-  rw [qP, qP, h4] at hlt
+  rw [number_append, number_append, h4] at hlt
   exact absurd hlt (not_lt.mpr (h.trans h3))
 
-theorem zj {B : ℕ} {fs : qF} {p E P stop r : ℕ} (hp : 0 < p)
-    (h : B ≤ number fs * p ^ E * qQ P r) :
-    ∀ e, E ≤ e → qB          B (fs ++ [(p, e)]) P stop r := by
+theorem rangeClosed_exp_of_size {B : ℕ} {fs : Coordinates} {p E P stop r : ℕ} (hp : 0 < p)
+    (h : B ≤ number fs * p ^ E * tailMinimum P r) :
+    ∀ e, E ≤ e → RangeClosed B (fs ++ [(p, e)]) P stop r := by
   intro e he
-  exact zF (qR hp h e he)
+  exact rangeClosed_of_nodeClosed (nodeClosed_exp_of_size hp h e he)
 
 theorem forall_ge_cons {Q : ℕ → Prop} {E : ℕ} (h0 : Q E) (h : ∀ e, E + 1 ≤ e → Q e) :
     ∀ e, E ≤ e → Q e := by
@@ -3589,15 +3573,15 @@ theorem multMask_dvd {p k i : ℕ} (h : (multMask p k).testBit i = true) : p ∣
     have : i = 0 := by
       cases i with
       | zero => rfl
-      | succ n => simp [Nat.testBit_succ] at h
+      | succ n => simp [𝔫] at h
     subst this
     exact dvd_zero p
   | succ k ih =>
-    simp only [multMask, bitsStep, Nat.testBit_or, Bool.or_eq_true] at h
+    simp only [multMask, bitsStep, 𝓄, 𝒤] at h
     rcases h with h | h
     · exact ih h
-    · rw [Nat.testBit_shiftLeft] at h
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    · rw [𝓥] at h
+      simp only [𝒞, decide_eq_true_eq] at h
       obtain ⟨hle, h2⟩ := h
       have h3 := ih h2
       have h4 : p ∣ p * 2 ^ k := Dvd.intro _ rfl
@@ -3609,13 +3593,13 @@ theorem sieve_step_inv {lg j : ℕ} {acc : ℕ}
     (hacc : ∀ q, acc.testBit q = true → ∃ d, 2 ≤ d ∧ d ∣ q ∧ 2 * d ≤ q) :
     ∀ q, (sieveStep lg acc j).testBit q = true → ∃ d, 2 ≤ d ∧ d ∣ q ∧ 2 * d ≤ q := by
   intro q h
-  simp only [sieveStep, Nat.testBit_or, Bool.or_eq_true] at h
+  simp only [sieveStep, 𝓄, 𝒤] at h
   rcases h with h | h
   · exact hacc q h
-  · rw [Nat.testBit_shiftLeft] at h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  · rw [𝓥] at h
+    simp only [𝒞, decide_eq_true_eq] at h
     obtain ⟨hle, h2⟩ := h
-    rw [Nat.testBit_shiftRight] at h2
+    rw [𝓜] at h2
     have h3 := multMask_dvd h2
     refine ⟨2 * j + 3, by omega, ?_, by omega⟩
     have h5 : 2 * (2 * j + 3) + (q - 2 * (2 * j + 3)) = q := by omega
@@ -3631,8 +3615,8 @@ theorem sieve_foldl_inv (lg : ℕ) (l : List ℕ) :
     intro acc hacc
     exact ih _ (sieve_step_inv hacc)
 
-theorem sieveMask_sound {lg q : ℕ} (h : (za        lg).testBit q = true) : ¬ q.Prime := by
-  have hinv := sieve_foldl_inv lg (List.range (2 ^ (lg / 2) / 2)) 0
+theorem sieveMask_sound {lg q : ℕ} (h : (sieveMask lg).testBit q = true) : ¬ q.Prime := by
+  have hinv := sieve_foldl_inv lg (𝓓 (2 ^ (lg / 2) / 2)) 0
     (by intro q hq; simp at hq) q h
   obtain ⟨d, hd2, hdq, hdl⟩ := hinv
   intro hp
@@ -3647,58 +3631,57 @@ theorem coverb_nsMask_mem (NS : List ℕ) (x : ℕ) (h : (nsMask NS).testBit x =
   induction NS with
   | nil => simp [nsMask] at h
   | cons y ys ih =>
-    simp only [nsMask, Nat.testBit_or, Bool.or_eq_true, Nat.one_shiftLeft,
-      Nat.testBit_two_pow, decide_eq_true_eq] at h
+    simp only [nsMask, 𝓄, 𝒤, 𝔦, 𝔜, decide_eq_true_eq] at h
     rcases h with h | h
-    · subst h; exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (ih h)
+    · subst h; exact 𝔤
+    · exact 𝒣 _ (ih h)
 
 theorem nsOk_sound {bits C : ℕ} {NS : List ℕ} (h : nsOk bits C NS = true) :
     ∀ x, x < C → x ∉ NS → bits.testBit x = true := by
   intro x hx hxn
   simp only [nsOk, decide_eq_true_eq] at h
   have h1 := congrArg (fun m => Nat.testBit m x) h
-  simp only [Nat.testBit_and, Nat.testBit_or, Nat.testBit_two_pow_sub_one, hx,
-    decide_true, Bool.and_true] at h1
+  simp only [𝔄, 𝓄, 𝓏, hx,
+    decide_true, 𝔎] at h1
   have hn : (nsMask NS).testBit x = false := by
     by_contra hc
     exact hxn (coverb_nsMask_mem NS x (by simpa using hc))
   rw [hn, Bool.or_false] at h1
   exact h1
 
-theorem zl {fs : qF} (hv : qJ fs) {u T : ℕ}
-    (hu : number fs = u) (hT : qI fs - u = T) {data : CentralCoverData} {G : ℕ}
-    {NS : List ℕ} (h : zm          u T data G NS = true) : qX       u data.low G NS := by
+theorem coverInv_of_coverCtxOk3 {fs : Coordinates} (hv : PrimeCoordinates fs) {u T : ℕ}
+    (hu : number fs = u) (hT : divisorSum fs - u = T) {data : CentralCoverData} {G : ℕ}
+    {NS : List ℕ} (h : coverCtxOk3 u T data G NS = true) : CoverInv u data.low G NS := by
   subst hu
   subst hT
-  simp only [zm, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [coverCtxOk3, 𝒞, decide_eq_true_eq] at h
   obtain ⟨⟨⟨hok, hpos⟩, hd⟩, hns⟩ := h
   have h2 : coverCtxOk2 fs data G = true := by
-    simp only [coverCtxOk2, Bool.and_eq_true, decide_eq_true_eq]
+    simp only [coverCtxOk2, 𝒞, decide_eq_true_eq]
     exact ⟨⟨hok, hpos⟩, hd⟩
   obtain ⟨c1, c2, c3, c4, c5, c6, _⟩ := coverInv_of_coverCtxOk2 hv h2
   obtain ⟨hnodup, hsub⟩ := CentralCoverData.seed_sound hok
   refine ⟨c1, c2, c3, c4, c5, c6, ?_⟩
   intro x hx hxn
   have hbit := nsOk_sound hns x hx hxn
-  obtain ⟨t, ht, hs⟩ := zC hnodup hbit
+  obtain ⟨t, ht, hs⟩ := testBit_subsetBits hnodup hbit
   exact ⟨t, ht.trans hsub, hs⟩
 
-theorem coverBuild_spec {α : Type} (K : ℕ) (fs : qF) (u T : ℕ)
+theorem coverBuild_spec {α : Type} (K : ℕ) (fs : Coordinates) (u T : ℕ)
     (k : List ℕ → List ℕ → ℕ → ℕ → ℕ → List ℕ → α) :
     ∃ seed growth C hi G NS, coverBuild K fs u T k = k seed growth C hi G NS := by
   unfold coverBuild
-  simp only [zD, forceList_eq]
+  simp only [force_eq, forceList_eq]
   exact ⟨_, _, _, _, _, _, rfl⟩
 
-theorem mkCover_sound {K : ℕ} {fs : qF} {u s : ℕ} {c : CoverCtx}
-    (hv : qJ fs) (hu : number fs = u) (hs : qI fs = s)
-    (h : mkCover K fs u s = some c) : qX       u c.C c.G c.NS := by
+theorem mkCover_sound {K : ℕ} {fs : Coordinates} {u s : ℕ} {c : CoverCtx}
+    (hv : PrimeCoordinates fs) (hu : number fs = u) (hs : divisorSum fs = s)
+    (h : mkCover K fs u s = some c) : CoverInv u c.C c.G c.NS := by
   unfold mkCover at h
-  rw [zD] at h
+  rw [force_eq] at h
   obtain ⟨seed, growth, C, hi, G, NS, hb⟩ := coverBuild_spec K fs u (s - u)
     (fun (seed growth : List ℕ) (C hi G : ℕ) (NS : List ℕ) =>
-      if zm u (s - u) ⟨seed, growth, C, hi⟩ G NS = true then
+      if coverCtxOk3 u (s - u) ⟨seed, growth, C, hi⟩ G NS = true then
         (some ⟨C, G, NS⟩ : Option CoverCtx)
       else none)
   rw [hb] at h
@@ -3706,73 +3689,73 @@ theorem mkCover_sound {K : ℕ} {fs : qF} {u s : ℕ} {c : CoverCtx}
   · rename_i hc
     have hc' := Option.some.inj h
     subst hc'
-    exact zl                      hv hu (by rw [hs]) (data := ⟨seed, growth, C, hi⟩) hc
+    exact coverInv_of_coverCtxOk3 hv hu (by rw [hs]) (data := ⟨seed, growth, C, hi⟩) hc
   · exact absurd h (by simp)
 
 /-! Group LEAF -/
 
-theorem zr           (q b : ℕ) : number [(q, b)] = q ^ b := by simp [number]
+theorem leaf_number1 (q b : ℕ) : number [(q, b)] = q ^ b := by simp [number]
 
-theorem leaf_divisorSum1 (q b : ℕ) : qI         [(q, b)] = qO       q b := by
-  simp [qI]
+theorem leaf_divisorSum1 (q b : ℕ) : divisorSum [(q, b)] = powerSum q b := by
+  simp [divisorSum]
 
-theorem leaf_powerSum_succ (q a : ℕ) : qO       q (a + 1) = qO       q a * q + 1 := by
-  rw [qn, qn, Finset.sum_range_succ', Finset.sum_mul]
+theorem leaf_powerSum_succ (q a : ℕ) : powerSum q (a + 1) = powerSum q a * q + 1 := by
+  rw [powerSum_eq_sum, powerSum_eq_sum, Finset.sum_range_succ', Finset.sum_mul]
   simp [pow_succ]
 
-theorem leaf_powerSum_one (q : ℕ) : qO       q 1 = q + 1 := by
+theorem leaf_powerSum_one (q : ℕ) : powerSum q 1 = q + 1 := by
   show 1 + q ^ 1 = q + 1
   rw [pow_one]; omega
 
-theorem leaf_lt {fs : qF} {q e : ℕ} (hv : qJ (fs ++ [(q, e)])) :
+theorem leaf_lt {fs : Coordinates} {q e : ℕ} (hv : PrimeCoordinates (fs ++ [(q, e)])) :
     ∀ x ∈ fs, x.1 < q := by
   intro x hx
-  exact (List.pairwise_append.mp hv.2).2.2 x hx (q, e) (by simp)
+  exact (𝒶.mp hv.2).2.2 x hx (q, e) (by simp)
 
-theorem leaf_not_dvd {fs : qF} {q e : ℕ} (hq : q.Prime)
-    (hv : qJ               (fs ++ [(q, e)])) : ¬ q ∣ number fs := by
-  have hfs := qM hv
+theorem leaf_not_dvd {fs : Coordinates} {q e : ℕ} (hq : q.Prime)
+    (hv : PrimeCoordinates (fs ++ [(q, e)])) : ¬ q ∣ number fs := by
+  have hfs := primeCoordinates_left hv
   have hcop : q.Coprime (number fs) :=
-    qp hq hfs.1 (fun x hx => (leaf_lt hv x hx).ne')
+    coprime_coordinateProduct hq hfs.1 (fun x hx => (leaf_lt hv x hx).ne')
   intro hd
-  exact hq.one_lt.ne' (Nat.Coprime.eq_one_of_dvd hcop hd)
+  exact hq.one_lt.ne' (𝒺.eq_one_of_dvd hcop hd)
 
-theorem ctxLeafOk_sound {B u s P : ℕ} {c : CoverCtx} {fs : qF}
-    (hu : number fs = u) (hs : qI fs = s) (hP : 1 < P)
-    (hinv : qJ fs → qX u c.C c.G c.NS)
-    (h : ctxLeafOk B u s P c = true) : qG         B fs P 1 := by
+theorem ctxLeafOk_sound {B u s P : ℕ} {c : CoverCtx} {fs : Coordinates}
+    (hu : number fs = u) (hs : divisorSum fs = s) (hP : 1 < P)
+    (hinv : PrimeCoordinates fs → CoverInv u c.C c.G c.NS)
+    (h : ctxLeafOk B u s P c = true) : NodeClosed B fs P 1 := by
   intro ys hfit hlen hv hlt hA hprim
   rcases ys with _ | ⟨⟨q, b⟩, _ | ⟨y2, ys⟩⟩
   · simp at hlen
   · obtain ⟨hPq, hq2, hq, hodd, hb, -⟩ := hfit
-    have hfs := qM hv
+    have hfs := primeCoordinates_left hv
     have hqu : ¬ q ∣ u := by rw [← hu]; exact leaf_not_dvd hq hv
     have hnum : number (fs ++ [(q, b)]) = u * number [(q, b)] := by
-      rw [qP, hu]
+      rw [number_append, hu]
     have hnum1 : number (fs ++ [(q, b)]) = u * q ^ b := by
-      rw [hnum, zr]
+      rw [hnum, leaf_number1]
     have hsum : ∑ d ∈ u.divisors, d = s := by
-      rw [← hu, ← qc hfs]; exact hs
-    simp only [ctxLeafOk, Bool.or_eq_true] at h
+      rw [← hu, ← divisorSum_eq hfs]; exact hs
+    simp only [ctxLeafOk, 𝒤] at h
     rcases h with h | h
     · rw [hnum1] at hlt hA hprim ⊢
       exact x1_sound hsum (hinv hfs) h hq hPq hb hqu hlt hA hprim
     · rw [hnum] at hlt hA hprim ⊢
       have hcop : u.Coprime (number [(q, b)]) := by
-        rw [zr]
-        exact Nat.Coprime.pow_right b ((Nat.Prime.coprime_iff_not_dvd hq).2 hqu).symm
-      have hv1 : qJ               [(q, b)] := ⟨by simp [hq], by simp⟩
+        rw [leaf_number1]
+        exact 𝔘 b ((𝔃 hq).2 hqu).symm
+      have hv1 : PrimeCoordinates [(q, b)] := ⟨by simp [hq], by simp⟩
       exact xs_sound (ys := [(q, b)]) hsum (hinv hfs) h hv1
         ⟨hPq, hq2, hq, hodd, hb, trivial⟩ hcop hlt hA
   · simp at hlen
 
-theorem leafOk_sound (B K : ℕ) : qS         B 1 (leafOk B K) := by
+theorem leafOk_sound (B K : ℕ) : ChildSound B 1 (leafOk B K) := by
   intro fs u s P cc hu hs hP hodd hcc h
   unfold leafOk at h
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
+  simp only [𝒤, decide_eq_true_eq] at h
   rcases h with (h | h) | h
-  · exact qk                         (by norm_num) (by rw [hu, hs]; exact h)
-  · exact qy                  hP (by rw [hu, hs]; exact h)
+  · exact nodeClosed_of_nondeficient (by norm_num) (by rw [hu, hs]; exact h)
+  · exact nodeClosed_of_upper hP (by rw [hu, hs]; exact h)
   · cases cc with
     | some c => exact ctxLeafOk_sound hu hs hP (fun hv => hcc hv) h
     | none =>
@@ -3786,13 +3769,13 @@ theorem leafOk_sound (B K : ℕ) : qS         B 1 (leafOk B K) := by
         exact ctxLeafOk_sound hu hs hP (fun hv => mkCover_sound hv hu hs hm) h'
 
 theorem leaf_expLoop {B r1 : ℕ}
-    {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
-    (hchild : qS B r1 child) {fs : qF} {u s q : ℕ} {cc2 : Option CoverCtx}
-    (hu : number fs = u) (hs : qI fs = s) (hq : q.Prime) (hodd : Odd q)
-    (hcc : ∀ e, qJ (fs ++ [(q, e)]) → CtxValid (u * q ^ e) cc2) :
-    ∀ (fuel a u2 s2 : ℕ), 0 < a → u2 = u * q ^ a → s2 = s * qO q a →
-      expLoop B child fs s q (qQ (q + 2) r1) cc2 fuel a u2 s2 = true →
-      ∀ e, a ≤ e → qG         B (fs ++ [(q, e)]) (q + 2) r1 := by
+    {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
+    (hchild : ChildSound B r1 child) {fs : Coordinates} {u s q : ℕ} {cc2 : Option CoverCtx}
+    (hu : number fs = u) (hs : divisorSum fs = s) (hq : q.Prime) (hodd : Odd q)
+    (hcc : ∀ e, PrimeCoordinates (fs ++ [(q, e)]) → CtxValid (u * q ^ e) cc2) :
+    ∀ (fuel a u2 s2 : ℕ), 0 < a → u2 = u * q ^ a → s2 = s * powerSum q a →
+      expLoop B child fs s q (tailMinimum (q + 2) r1) cc2 fuel a u2 s2 = true →
+      ∀ e, a ≤ e → NodeClosed B (fs ++ [(q, e)]) (q + 2) r1 := by
   intro fuel
   induction fuel with
   | zero =>
@@ -3801,21 +3784,21 @@ theorem leaf_expLoop {B r1 : ℕ}
     exact absurd h (by decide)
   | succ fuel ih =>
     intro a u2 s2 ha hu2 hs2 h
-    have h' : (decide (B ≤ u2 * qQ (q + 2) r1) ||
+    have h' : (decide (B ≤ u2 * tailMinimum (q + 2) r1) ||
         (child (fs ++ [(q, a)]) u2 s2 (q + 2) cc2 &&
           force (a + 1) fun a1 => force (u2 * q) fun u3 => force (s2 * q + s) fun s3 =>
-            expLoop B child fs s q (qQ (q + 2) r1) cc2 fuel a1 u3 s3)) = true := h
-    simp only [zD, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h'
+            expLoop B child fs s q (tailMinimum (q + 2) r1) cc2 fuel a1 u3 s3)) = true := h
+    simp only [force_eq, 𝒤, 𝒞, decide_eq_true_eq] at h'
     rcases h' with hB | ⟨hc, hrec⟩
-    · apply qR hq.pos
+    · apply nodeClosed_exp_of_size hq.pos
       rw [hu, ← hu2]
       exact hB
-    · apply forall_ge_cons (Q := fun e => qG B (fs ++ [(q, e)]) (q + 2) r1)
+    · apply forall_ge_cons (Q := fun e => NodeClosed B (fs ++ [(q, e)]) (q + 2) r1)
       · have hq1 := hq.pos
         refine hchild (fs ++ [(q, a)]) u2 s2 (q + 2) cc2 ?_ ?_ (by omega)
           (hodd.add_even even_two) ?_ hc
-        · rw [qP, hu, zr, hu2]
-        · rw [zw, hs, leaf_divisorSum1, hs2]
+        · rw [number_append, hu, leaf_number1, hu2]
+        · rw [divisorSum_append, hs, leaf_divisorSum1, hs2]
         · intro hv
           rw [hu2]
           exact hcc a hv
@@ -3824,25 +3807,25 @@ theorem leaf_expLoop {B r1 : ℕ}
         · rw [hu2, pow_succ]; ring
         · rw [hs2, leaf_powerSum_succ]; ring
 
-theorem takeOk_sound {B r1 : ℕ} {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
-    (hchild : qS B r1 child) {fs : qF} {u s q : ℕ} {cc : Option CoverCtx}
-    (hu : number fs = u) (hs : qI fs = s) (hq : q.Prime) (hodd : Odd q)
-    (hcc : qJ fs → CtxValid u cc)
+theorem takeOk_sound {B r1 : ℕ} {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
+    (hchild : ChildSound B r1 child) {fs : Coordinates} {u s q : ℕ} {cc : Option CoverCtx}
+    (hu : number fs = u) (hs : divisorSum fs = s) (hq : q.Prime) (hodd : Odd q)
+    (hcc : PrimeCoordinates fs → CtxValid u cc)
     (h : takeOk B r1 child fs u s cc q = true) :
-    ∀ e, 0 < e → qG         B (fs ++ [(q, e)]) (q + 2) r1 := by
+    ∀ e, 0 < e → NodeClosed B (fs ++ [(q, e)]) (q + 2) r1 := by
   have h1 : u * q = u * q ^ 1 := by rw [pow_one]
-  have h2 : s * (q + 1) = s * qO       q 1 := by rw [leaf_powerSum_one]
-  have hnone : ∀ h0 : expLoop B child fs s q (qQ (q + 2) r1) none 70 1 (u * q)
-      (s * (q + 1)) = true, ∀ e, 0 < e → qG         B (fs ++ [(q, e)]) (q + 2) r1 := by
+  have h2 : s * (q + 1) = s * powerSum q 1 := by rw [leaf_powerSum_one]
+  have hnone : ∀ h0 : expLoop B child fs s q (tailMinimum (q + 2) r1) none 70 1 (u * q)
+      (s * (q + 1)) = true, ∀ e, 0 < e → NodeClosed B (fs ++ [(q, e)]) (q + 2) r1 := by
     intro h0
     exact leaf_expLoop (cc2 := none) hchild hu hs hq hodd (fun e _ => trivial) 70 1 (u * q) (s * (q + 1))
       one_pos h1 h2 h0
   cases cc with
   | none =>
-    simp only [takeOk, zD] at h
+    simp only [takeOk, force_eq] at h
     exact hnone h
   | some c =>
-    simp only [takeOk, zD] at h
+    simp only [takeOk, force_eq] at h
     cases hl : liftOk u s q c
     · rw [hl] at h
       simp only [cond_false] at h
@@ -3852,49 +3835,49 @@ theorem takeOk_sound {B r1 : ℕ} {child : qF → ℕ → ℕ → ℕ → Option
       refine leaf_expLoop hchild hu hs hq hodd ?_ 70 1 (u * q) (s * (q + 1))
         one_pos h1 h2 h
       intro e hv
-      have hvfs := qM hv
-      have hinv : qX u c.C c.G c.NS := hcc hvfs
-      simp only [liftOk, Bool.and_eq_true, decide_eq_true_eq] at hl
+      have hvfs := primeCoordinates_left hv
+      have hinv : CoverInv u c.C c.G c.NS := hcc hvfs
+      simp only [liftOk, 𝒞, decide_eq_true_eq] at hl
       have hps : ∑ d ∈ u.properDivisors, d = s - u := by
-        rw [← hu, ← hs]; exact zR hvfs
+        rw [← hu, ← hs]; exact properSum_of_validCoordinates hvfs
       have hqu : ¬ q ∣ u := by rw [← hu]; exact leaf_not_dvd hq hv
-      exact qX.lift       hinv hq hqu (by rw [hps]; exact hl.1) (by rw [hps]; exact hl.2) e
+      exact CoverInv.lift hinv hq hqu (by rw [hps]; exact hl.1) (by rw [hps]; exact hl.2) e
 
 /-! Group ENGINE -/
 
-theorem zv (B r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s : ℕ) (cc : Option CoverCtx) (stop n q : ℕ) :
+theorem engine_branchLoop_succ (B r1 skip : ℕ)
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s : ℕ) (cc : Option CoverCtx) (stop n q : ℕ) :
     branchLoop B r1 skip child fs u s cc stop (n + 1) q =
       (decide (stop ≤ q) ||
         (bif skip.testBit q then branchLoop B r1 skip child fs u s cc stop n (q + 2)
          else
-           decide (B ≤ u * qQ q (r1 + 1)) ||
+           decide (B ≤ u * tailMinimum q (r1 + 1)) ||
            decide (s * tailNum q (r1 + 1) ≤ 2 * (u * tailDen q (r1 + 1))) ||
            (takeOk B r1 child fs u s cc q &&
              branchLoop B r1 skip child fs u s cc stop n (q + 2)))) := by
   first
-    | (simp only [branchLoop, Nat.rec_add_one, zD]; done)
-    | (unfold branchLoop; simp only [zD]; done)
-    | (unfold branchLoop; simp only [zD])
+    | (simp only [branchLoop, Nat.rec_add_one, force_eq]; done)
+    | (unfold branchLoop; simp only [force_eq]; done)
+    | (unfold branchLoop; simp only [force_eq])
     | rfl
 
-theorem zu             {a b : ℕ} (ha : Odd a) (hb : Odd b) : Odd (max a b) := by
+theorem engine_odd_max {a b : ℕ} (ha : Odd a) (hb : Odd b) : Odd (max a b) := by
   rcases max_choice a b with h | h <;> rw [h] <;> assumption
 
-theorem zb {B r1 skip : ℕ}
-    {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
-    (hchild : qS B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
-    {fs : qF} {u s : ℕ} {cc : Option CoverCtx} {stop fuel q0 : ℕ}
-    (hu : number fs = u) (hs : qI fs = s) (hodd : Odd q0) (hq0 : 1 < q0)
-    (hcc : qJ fs → CtxValid u cc)
+theorem branchLoop_sound {B r1 skip : ℕ}
+    {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
+    (hchild : ChildSound B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
+    {fs : Coordinates} {u s : ℕ} {cc : Option CoverCtx} {stop fuel q0 : ℕ}
+    (hu : number fs = u) (hs : divisorSum fs = s) (hodd : Odd q0) (hq0 : 1 < q0)
+    (hcc : PrimeCoordinates fs → CtxValid u cc)
     (h : branchLoop B r1 skip child fs u s cc stop fuel q0 = true) :
-    qB          B fs q0 stop (r1 + 1) := by
+    RangeClosed B fs q0 stop (r1 + 1) := by
   subst hu hs
   induction fuel generalizing q0 with
   | zero => exact absurd h (by simp [branchLoop])
   | succ n ih =>
-    rw [zv] at h
+    rw [engine_branchLoop_succ] at h
     by_cases hstop : stop ≤ q0
     · intro q e ys hq hfit hlen hpc hlt hab hprim
       obtain ⟨hpq, -⟩ := hfit
@@ -3902,157 +3885,157 @@ theorem zb {B r1 skip : ℕ}
     · have hodd2 : Odd (q0 + 2) := hodd.add_even even_two
       cases hsk : skip.testBit q0
       · rw [hsk] at h
-        simp only [cond_false, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+        simp only [cond_false, 𝒤, 𝒞, decide_eq_true_eq] at h
         rcases h with h | (h | h) | ⟨h1, h2⟩
         · exact absurd h hstop
-        · exact zF (zi h)
-        · exact zF (qy hq0 h)
+        · exact rangeClosed_of_nodeClosed (nodeClosed_of_size h)
+        · exact rangeClosed_of_nodeClosed (nodeClosed_of_upper hq0 h)
         · exact rangeClosed_step hodd
             (fun hprime => takeOk_sound hchild rfl rfl hprime hodd hcc h1)
             (ih hodd2 (by omega) h2)
       · rw [hsk] at h
-        simp only [cond_true, Bool.or_eq_true, decide_eq_true_eq] at h
+        simp only [cond_true, 𝒤, decide_eq_true_eq] at h
         rcases h with h | h
         · exact absurd h hstop
         · exact rangeClosed_step hodd (fun hp => absurd hp (hskip q0 hsk))
             (ih hodd2 (by omega) h)
 
 theorem engine_ctxBranch {B r1 skip : ℕ}
-    {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
-    (hchild : qS B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
-    {fs : qF} {u s P1 : ℕ} {cc : Option CoverCtx}
-    (hu : number fs = u) (hs : qI fs = s) (hP1 : 1 < P1) (hodd : Odd P1)
-    (hcc : qJ fs → CtxValid u cc)
+    {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
+    (hchild : ChildSound B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
+    {fs : Coordinates} {u s P1 : ℕ} {cc : Option CoverCtx}
+    (hu : number fs = u) (hs : divisorSum fs = s) (hP1 : 1 < P1) (hodd : Odd P1)
+    (hcc : PrimeCoordinates fs → CtxValid u cc)
     (h : ctxBranchOk B r1 skip child fs u s P1 cc = true) :
-    qG         B fs P1 (r1 + 1) := by
-  have hbr : ∀ c : Option CoverCtx, (qJ fs → CtxValid u c) →
+    NodeClosed B fs P1 (r1 + 1) := by
+  have hbr : ∀ c : Option CoverCtx, (PrimeCoordinates fs → CtxValid u c) →
       branchLoop B r1 skip child fs u s c B 4000000 P1 = true →
-      qG         B fs P1 (r1 + 1) := by
+      NodeClosed B fs P1 (r1 + 1) := by
     intro c hc hb
-    exact qo (Nat.succ_pos _)
-      (zb hchild hskip hu hs hodd hP1 hc hb)
+    exact nodeClosed_of_rangeClosed (𝓎 _)
+      (branchLoop_sound hchild hskip hu hs hodd hP1 hc hb)
   cases cc with
   | none => exact hbr none hcc h
   | some c =>
     have h' : xsOk B u s P1 (r1 + 1) c.C c.G c.NS = true ∨
         branchLoop B r1 skip child fs u s (some c) B 4000000 P1 = true := by
-      simpa only [ctxBranchOk, Bool.or_eq_true] using h
+      simpa only [ctxBranchOk, 𝒤] using h
     rcases h' with hx | hb
     · intro ys hfit hlen hpc hlt hab hprim
-      have hv := qM hpc
-      have hinv : qX u c.C c.G c.NS := hcc hv
-      have hys : qJ ys :=
-        ⟨fun x hx => hpc.1 x (List.mem_append_right _ hx),
-          (List.pairwise_append.mp hpc.2).2.1⟩
+      have hv := primeCoordinates_left hpc
+      have hinv : CoverInv u c.C c.G c.NS := hcc hv
+      have hys : PrimeCoordinates ys :=
+        ⟨fun x hx => hpc.1 x (𝓨 _ hx),
+          (𝒶.mp hpc.2).2.1⟩
       have hcop : u.Coprime (number ys) := by
         have key : ∀ x ∈ fs, (x.1 ^ x.2).Coprime (number ys) := by
           intro x hx
-          apply Nat.Coprime.pow_left
-          apply qp (hv.1 x hx) hys.1
+          apply 𝓭
+          apply coprime_coordinateProduct (hv.1 x hx) hys.1
           intro y hy heq
-          have := (List.pairwise_append.mp hpc.2).2.2 x hx y hy
+          have := (𝒶.mp hpc.2).2.2 x hx y hy
           omega
         rw [← hu]
         show (List.prod (fs.map fun x : ℕ × ℕ => x.1 ^ x.2)).Coprime _
-        apply Nat.coprime_list_prod_left_iff.mpr
+        apply 𝓿.mpr
         intro w hw
-        obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hw
+        obtain ⟨x, hx, rfl⟩ := 𝒻.mp hw
         exact key x hx
       have hsum : ∑ d ∈ u.divisors, d = s := by
         rw [← hu, ← hs]
-        exact (qc hv).symm
+        exact (divisorSum_eq hv).symm
       have hok : xsOk B u s P1 ys.length c.C c.G c.NS = true := by
         rw [hlen]
         exact hx
       have hlt' : u * number ys < B := by
-        rw [qP, hu] at hlt
+        rw [number_append, hu] at hlt
         exact hlt
       have hab' : (u * number ys).Abundant := by
-        rw [qP, hu] at hab
+        rw [number_append, hu] at hab
         exact hab
       have := xs_sound hsum hinv hok hys hfit hcop hlt' hab'
-      rw [qP, hu]
+      rw [number_append, hu]
       exact this
     · exact hbr (some c) hcc hb
 
-theorem zo {B K r1 skip : ℕ}
-    {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool} (hr1 : 0 < r1)
-    (hchild : qS B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime) :
-    qS         B (r1 + 1) (nodeStep B K r1 skip child) := by
+theorem nodeStep_sound {B K r1 skip : ℕ}
+    {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool} (hr1 : 0 < r1)
+    (hchild : ChildSound B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime) :
+    ChildSound B (r1 + 1) (nodeStep B K r1 skip child) := by
   intro fs u s P cc hu hs hP hPodd hcc h
   subst hu hs
   unfold nodeStep at h
-  simp only [zD, Bool.or_eq_true, decide_eq_true_eq] at h
-  by_cases hnd : 2 * number fs ≤ qI fs
-  · exact qk (Nat.succ_pos _) hnd
-  · have hdef : qI         fs < 2 * number fs := by omega
-    have hodd1 : Odd (max P (thr (number fs) (qI fs))) :=
-      zu hPodd (thr_odd _ _)
-    have hgt1 : 1 < max P (thr (number fs) (qI fs)) :=
+  simp only [force_eq, 𝒤, decide_eq_true_eq] at h
+  by_cases hnd : 2 * number fs ≤ divisorSum fs
+  · exact nodeClosed_of_nondeficient (𝓎 _) hnd
+  · have hdef : divisorSum fs < 2 * number fs := by omega
+    have hodd1 : Odd (max P (thr (number fs) (divisorSum fs))) :=
+      engine_odd_max hPodd (thr_odd _ _)
+    have hgt1 : 1 < max P (thr (number fs) (divisorSum fs)) :=
       lt_of_lt_of_le hP (le_max_left _ _)
-    have key : qG         B fs (max P (thr (number fs) (qI         fs))) (r1 + 1) := by
-      generalize max P (thr (number fs) (qI fs)) = P1 at h hodd1 hgt1 ⊢
+    have key : NodeClosed B fs (max P (thr (number fs) (divisorSum fs))) (r1 + 1) := by
+      generalize max P (thr (number fs) (divisorSum fs)) = P1 at h hodd1 hgt1 ⊢
       rcases h with h | (h | h) | h
       · exact absurd h hnd
-      · exact zi h
-      · exact qy hgt1 h
+      · exact nodeClosed_of_size h
+      · exact nodeClosed_of_upper hgt1 h
       · cases cc with
         | some c => exact engine_ctxBranch hchild hskip rfl rfl hgt1 hodd1 hcc h
         | none =>
-          refine engine_ctxBranch (cc := mkCover K fs (number fs) (qI fs)) hchild hskip rfl rfl
+          refine engine_ctxBranch (cc := mkCover K fs (number fs) (divisorSum fs)) hchild hskip rfl rfl
             hgt1 hodd1 ?_ h
           intro hv
-          cases hm : mkCover K fs (number fs) (qI fs) with
+          cases hm : mkCover K fs (number fs) (divisorSum fs) with
           | none => exact True.intro
           | some c => exact mkCover_sound hv rfl rfl hm
     exact nodeClosed_of_jump (by omega) hdef key
 
-theorem zU {B K r1 skip : ℕ}
-    {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool} (hr1 : 0 < r1)
-    (hchild : qS B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
-    {fs : qF} {u s q0 stop : ℕ} (hu : number fs = u) (hs : qI fs = s)
+theorem rangeStep_sound {B K r1 skip : ℕ}
+    {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool} (hr1 : 0 < r1)
+    (hchild : ChildSound B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
+    {fs : Coordinates} {u s q0 stop : ℕ} (hu : number fs = u) (hs : divisorSum fs = s)
     (h : rangeStep B K r1 skip child fs u s q0 stop = true) :
-    qB          B fs q0 stop (r1 + 1) := by
+    RangeClosed B fs q0 stop (r1 + 1) := by
   subst hu hs
   unfold rangeStep at h
-  simp only [zD, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [force_eq, 𝒞, decide_eq_true_eq] at h
   obtain ⟨⟨⟨hdef, hq⟩, hq1⟩, h⟩ := h
-  have hodd1 : Odd (max q0 (thr (number fs) (qI fs))) :=
-    zu (Nat.odd_iff.mpr hq) (thr_odd _ _)
-  have hgt1 : 1 < max q0 (thr (number fs) (qI fs)) :=
+  have hodd1 : Odd (max q0 (thr (number fs) (divisorSum fs))) :=
+    engine_odd_max (Nat.odd_iff.mpr hq) (thr_odd _ _)
+  have hgt1 : 1 < max q0 (thr (number fs) (divisorSum fs)) :=
     lt_of_lt_of_le hq1 (le_max_left _ _)
   apply rangeClosed_of_jump (by omega) hdef
-  cases hm : mkCover K fs (number fs) (qI fs) with
+  cases hm : mkCover K fs (number fs) (divisorSum fs) with
   | none =>
     rw [hm] at h
-    exact zb (cc := none) hchild hskip rfl rfl hodd1 hgt1
+    exact branchLoop_sound (cc := none) hchild hskip rfl rfl hodd1 hgt1
       (fun _ => True.intro) h
   | some c =>
     rw [hm] at h
-    exact zb (cc := some c) hchild hskip rfl rfl hodd1 hgt1
+    exact branchLoop_sound (cc := some c) hchild hskip rfl rfl hodd1 hgt1
       (fun hv => mkCover_sound hv rfl rfl hm) h
 
-theorem rangeOk_sound {B K lg r : ℕ} {fs : qF} {q0 stop : ℕ}
-    (h : rangeOk B K lg r fs q0 stop = true) : qB          B fs q0 stop r := by
+theorem rangeOk_sound {B K lg r : ℕ} {fs : Coordinates} {q0 stop : ℕ}
+    (h : rangeOk B K lg r fs q0 stop = true) : RangeClosed B fs q0 stop r := by
   unfold rangeOk at h
-  simp only [zD] at h
-  generalize hsk : za lg = skip at h
+  simp only [force_eq] at h
+  generalize hsk : sieveMask lg = skip at h
   have hskip : ∀ q, skip.testBit q = true → ¬ q.Prime := by
     rw [← hsk]
     exact fun q hq => sieveMask_sound hq
-  have c1 : qS B 1 (node1 B K) := leafOk_sound B K
-  have c2 : qS         B 2 (node2 B K skip) := zo             (by norm_num) c1 hskip
-  have c3 : qS         B 3 (node3 B K skip) := zo             (by norm_num) c2 hskip
-  have c4 : qS         B 4 (node4 B K skip) := zo             (by norm_num) c3 hskip
-  have c5 : qS         B 5 (node5 B K skip) := zo             (by norm_num) c4 hskip
+  have c1 : ChildSound B 1 (node1 B K) := leafOk_sound B K
+  have c2 : ChildSound B 2 (node2 B K skip) := nodeStep_sound (by norm_num) c1 hskip
+  have c3 : ChildSound B 3 (node3 B K skip) := nodeStep_sound (by norm_num) c2 hskip
+  have c4 : ChildSound B 4 (node4 B K skip) := nodeStep_sound (by norm_num) c3 hskip
+  have c5 : ChildSound B 5 (node5 B K skip) := nodeStep_sound (by norm_num) c4 hskip
   rcases r with _ | _ | _ | _ | _ | _ | _ | r
   · cases h
   · cases h
-  · exact zU              (r1 := 1) (by norm_num) c1 hskip rfl rfl h
-  · exact zU              (r1 := 2) (by norm_num) c2 hskip rfl rfl h
-  · exact zU              (r1 := 3) (by norm_num) c3 hskip rfl rfl h
-  · exact zU              (r1 := 4) (by norm_num) c4 hskip rfl rfl h
-  · exact zU              (r1 := 5) (by norm_num) c5 hskip rfl rfl h
+  · exact rangeStep_sound (r1 := 1) (by norm_num) c1 hskip rfl rfl h
+  · exact rangeStep_sound (r1 := 2) (by norm_num) c2 hskip rfl rfl h
+  · exact rangeStep_sound (r1 := 3) (by norm_num) c3 hskip rfl rfl h
+  · exact rangeStep_sound (r1 := 4) (by norm_num) c4 hskip rfl rfl h
+  · exact rangeStep_sound (r1 := 5) (by norm_num) c5 hskip rfl rfl h
   · cases h
 
 /-! Group DECODE -/
@@ -4063,8 +4046,8 @@ theorem decode_head {l : List (ℕ × ℕ)} {q e : ℕ}
   cases l with
   | nil => simp at hm
   | cons x t =>
-    rw [List.pairwise_cons] at hp
-    rcases List.mem_cons.mp hm with h | h
+    rw [𝒰] at hp
+    rcases 𝒯.mp hm with h | h
     · subst h
       exact ⟨t, rfl, fun y hy => hp.1 y hy⟩
     · have h1 : x.1 < q := hp.1 _ h
@@ -4073,61 +4056,61 @@ theorem decode_head {l : List (ℕ × ℕ)} {q e : ℕ}
 
 theorem decode_tailFits {n : ℕ} (ho : Odd n) :
     ∀ (l : List (ℕ × ℕ)) (p : ℕ), l.Pairwise (fun x y => x.1 < y.1) →
-      (∀ x ∈ l, x ∈ qN n) → (∀ x ∈ l, p ≤ x.1) → qq p l
+      (∀ x ∈ l, x ∈ primeCoordinates n) → (∀ x ∈ l, p ≤ x.1) → TailFits p l
   | [], _, _, _, _ => trivial
   | (q, e) :: t, p, hp, hm, hge => by
-    have hq : (q, e) ∈ qN               n := hm _ (by simp)
-    have hpr := qj hq
+    have hq : (q, e) ∈ primeCoordinates n := hm _ (by simp)
+    have hpr := primeCoordinates_prime_pos hq
     have hpq : q.Prime := hpr.1
-    have hod : Odd q := zK ho hq
-    rw [List.pairwise_cons] at hp
+    have hod : Odd q := primeCoordinates_odd ho hq
+    rw [𝒰] at hp
     obtain ⟨k, hk⟩ := hod
     have h2 := hpq.two_le
     refine ⟨hge (q, e) (by simp), by omega, hpq, ⟨k, hk⟩, hpr.2, ?_⟩
-    refine decode_tailFits ho t (q + 2) hp.2 (fun x hx => hm x (List.mem_cons_of_mem _ hx)) ?_
+    refine decode_tailFits ho t (q + 2) hp.2 (fun x hx => hm x (𝒣 _ hx)) ?_
     intro x hx
     have h3 : q < x.1 := hp.1 x hx
-    have h4 : Odd x.1 := zK ho (hm x (List.mem_cons_of_mem _ hx))
+    have h4 : Odd x.1 := primeCoordinates_odd ho (hm x (𝒣 _ hx))
     obtain ⟨j, hj⟩ := h4
     omega
 
 theorem decode_shape {n : ℕ} (ho : Odd n) (h3 : 3 ∣ n) (h5 : ¬ 5 ∣ n) (h7 : 7 ∣ n)
     (hn0 : n ≠ 0) :
-    ∃ L2 : List (ℕ × ℕ), qN n =
+    ∃ L2 : List (ℕ × ℕ), primeCoordinates n =
       (3, n.factorization 3) :: (7, n.factorization 7) :: L2 ∧ ∀ x ∈ L2, 11 ≤ x.1 := by
   obtain ⟨L1, hL, h5L⟩ := primeCoordinates_three ho h3
   have hge7 : ∀ x ∈ L1, 7 ≤ x.1 := by
     rintro ⟨p, a'⟩ hx
-    have hmem : (p, a') ∈ qN               n := by
-      rw [hL]; exact List.mem_cons_of_mem _ hx
-    have hod : Odd p := zK ho hmem
+    have hmem : (p, a') ∈ primeCoordinates n := by
+      rw [hL]; exact 𝒣 _ hx
+    have hod : Odd p := primeCoordinates_odd ho hmem
     have h5p : 5 ≤ p := h5L _ hx
     have hne : p ≠ 5 := by
       intro h
       apply h5
-      have := (qu.mp hmem).1
+      have := (mem_primeCoordinates.mp hmem).1
       rw [h] at this
-      exact Nat.dvd_of_mem_primeFactors this
+      exact 𝓐 this
     obtain ⟨k, hk⟩ := hod
     show 7 ≤ p
     omega
-  have hmem7 : (7, n.factorization 7) ∈ qN n :=
-    qu.mpr                   ⟨Nat.mem_primeFactors.mpr ⟨by norm_num, h7, hn0⟩, rfl⟩
+  have hmem7 : (7, n.factorization 7) ∈ primeCoordinates n :=
+    mem_primeCoordinates.mpr ⟨𝓬.mpr ⟨by norm_num, h7, hn0⟩, rfl⟩
   have hm7 : (7, n.factorization 7) ∈ L1 := by
     rw [hL] at hmem7
-    rcases List.mem_cons.mp hmem7 with h | h
+    rcases 𝒯.mp hmem7 with h | h
     · simp at h
     · exact h
-  have hpair := zH n
-  rw [hL, List.pairwise_cons] at hpair
+  have hpair := primeCoordinates_pairwise n
+  rw [hL, 𝒰] at hpair
   obtain ⟨L2, hL1, hL2⟩ := decode_head hpair.2 hge7 hm7
   refine ⟨L2, by rw [hL, hL1], ?_⟩
   intro x hx
-  have hxm : x ∈ qN               n := by
+  have hxm : x ∈ primeCoordinates n := by
     rw [hL, hL1]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx)
-  have hpr : x.1.Prime := (qj hxm).1
-  have hod : Odd x.1 := zK ho hxm
+    exact 𝒣 _ (𝒣 _ hx)
+  have hpr : x.1.Prime := (primeCoordinates_prime_pos hxm).1
+  have hod : Odd x.1 := primeCoordinates_odd ho hxm
   have hgt : 7 < x.1 := hL2 x hx
   have h9 : x.1 ≠ 9 := by
     intro h
@@ -4137,43 +4120,43 @@ theorem decode_shape {n : ℕ} (ho : Odd n) (h3 : 3 ∣ n) (h5 : ¬ 5 ∣ n) (h7
   omega
 
 theorem h3_of_families
-    (hA : ∀ b, 1 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4)
-    (hB : ∀ a, 2 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5)
+    (hA : ∀ b, 1 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4)
+    (hB : ∀ a, 2 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5)
     {n : ℕ} (hn : n < 10 ^ 21) (ho : Odd n) (ha : n.Abundant)
     (hprim : ∀ d ∈ n.properDivisors, d.Deficient) (hc : n.primeFactors.card = 6)
     (h3 : 3 ∣ n) (h5 : ¬ 5 ∣ n) (h7 : 7 ∣ n) (h11 : n.factorization 3 = 1 → 11 ∣ n) :
     n.Pseudoperfect := by
   have hn0 : n ≠ 0 := ho.pos.ne'
-  have pcL : qJ (qN n) :=
-    ⟨fun x hx => (qj hx).1, zH n⟩
-  have hnum : number (qN               n) = n := by
+  have pcL : PrimeCoordinates (primeCoordinates n) :=
+    ⟨fun x hx => (primeCoordinates_prime_pos hx).1, primeCoordinates_pairwise n⟩
+  have hnum : number (primeCoordinates n) = n := by
     unfold number
     exact primeCoordinates_prod hn0
   obtain ⟨L2, hsh, h11L⟩ := decode_shape ho h3 h5 h7 hn0
-  have hpair := zH n
+  have hpair := primeCoordinates_pairwise n
   rw [hsh] at hpair
   have hlen : L2.length = 4 := by
     have h := primeCoordinates_length n
     rw [hc, hsh] at h
     simp at h
     omega
-  have hsub : ∀ x ∈ L2, x ∈ qN               n := fun x hx => by
+  have hsub : ∀ x ∈ L2, x ∈ primeCoordinates n := fun x hx => by
     rw [hsh]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx)
-  have hmem7 : (7, n.factorization 7) ∈ qN               n := by
+    exact 𝒣 _ (𝒣 _ hx)
+  have hmem7 : (7, n.factorization 7) ∈ primeCoordinates n := by
     rw [hsh]; simp
-  have hb : 0 < n.factorization 7 := (qj hmem7).2
-  have hpair1 := (List.pairwise_cons.mp hpair).2
-  have hpair2 := (List.pairwise_cons.mp hpair1).2
+  have hb : 0 < n.factorization 7 := (primeCoordinates_prime_pos hmem7).2
+  have hpair1 := (𝒰.mp hpair).2
+  have hpair2 := (𝒰.mp hpair1).2
   by_cases h1 : n.factorization 3 = 1
   · have h11d := h11 h1
-    have hm11 : (11, n.factorization 11) ∈ qN n :=
-      qu.mpr                   ⟨Nat.mem_primeFactors.mpr ⟨by norm_num, h11d, hn0⟩, rfl⟩
+    have hm11 : (11, n.factorization 11) ∈ primeCoordinates n :=
+      mem_primeCoordinates.mpr ⟨𝓬.mpr ⟨by norm_num, h11d, hn0⟩, rfl⟩
     have hm11' : (11, n.factorization 11) ∈ L2 := by
       rw [hsh] at hm11
-      rcases List.mem_cons.mp hm11 with h | h
+      rcases 𝒯.mp hm11 with h | h
       · simp at h
-      · rcases List.mem_cons.mp h with h | h
+      · rcases 𝒯.mp h with h | h
         · simp at h
         · exact h
     obtain ⟨L3, hL2, hL3⟩ := decode_head hpair2 h11L hm11'
@@ -4181,45 +4164,45 @@ theorem h3_of_families
       rw [hL2] at hlen
       simp at hlen
       omega
-    have hfit : qq       11 ((11, n.factorization 11) :: L3) := by
+    have hfit : TailFits 11 ((11, n.factorization 11) :: L3) := by
       refine decode_tailFits ho _ 11 ?_ ?_ ?_
       · rw [← hL2]; exact hpair2
       · rw [← hL2]; exact hsub
       · rw [← hL2]; exact h11L
     have hcat : [(3, 1), (7, n.factorization 7)] ++ (11, n.factorization 11) :: L3 =
-        qN               n := by
+        primeCoordinates n := by
       rw [hsh, hL2, h1]
       try rfl
     have hnum2 : number ([(3, 1), (7, n.factorization 7)] ++
         (11, n.factorization 11) :: L3) = n := by
       rw [hcat]; exact hnum
     have hR := hA _ hb
-    unfold qB at hR
+    unfold RangeClosed at hR
     have h := hR 11 (n.factorization 11) L3 (by norm_num) hfit (by simp [hlen3])
       (by rw [hcat]; exact pcL) (by rw [hnum2]; exact hn) (by rw [hnum2]; exact ha)
       (by rw [hnum2]; exact hprim)
     rwa [hnum2] at h
   · have ha0 : 0 < n.factorization 3 := Nat.prime_three.factorization_pos_of_dvd hn0 h3
     have ha2 : 2 ≤ n.factorization 3 := by omega
-    have hfit : qq       7 ((7, n.factorization 7) :: L2) := by
+    have hfit : TailFits 7 ((7, n.factorization 7) :: L2) := by
       refine decode_tailFits ho _ 7 hpair1 ?_ ?_
       · intro x hx
-        rcases List.mem_cons.mp hx with rfl | hx
+        rcases 𝒯.mp hx with rfl | hx
         · exact hmem7
         · exact hsub x hx
       · intro x hx
-        rcases List.mem_cons.mp hx with rfl | hx
+        rcases 𝒯.mp hx with rfl | hx
         · simp
         · have := h11L x hx
           omega
     have hcat : [(3, n.factorization 3)] ++ (7, n.factorization 7) :: L2 =
-        qN               n := by
+        primeCoordinates n := by
       rw [hsh]
       try rfl
     have hnum2 : number ([(3, n.factorization 3)] ++ (7, n.factorization 7) :: L2) = n := by
       rw [hcat]; exact hnum
     have hR := hB _ ha2
-    unfold qB at hR
+    unfold RangeClosed at hR
     have h := hR 7 (n.factorization 7) L2 (by norm_num) hfit (by simp [hlen])
       (by rw [hcat]; exact pcL) (by rw [hnum2]; exact hn) (by rw [hnum2]; exact ha)
       (by rw [hnum2]; exact hprim)
@@ -4231,15 +4214,14 @@ natural numbers and strict evaluation, so that the kernel needs few reduction st
 /-- Strict evaluation of a natural number argument: the continuation receives the value as a
 numeral. -/
 noncomputable def fc {α : Type} (v : ℕ) (k : ℕ → α) : α :=
-  Nat.rec (motive := fun _ => α) (k 0) (fun p _ => k p) (Nat.succ v)
+  Nat.rec (motive := fun _ => α) (k 0) (fun p _ => k p) (𝒡 v)
 
 /-- Strict evaluation of a list of natural numbers. -/
-noncomputable def fcList {α : Type} (l : List ℕ) (k : List ℕ → α) : α :=
-  List.rec (motive := fun _ => (List ℕ → α) → α) (fun k => k [])
+noncomputable def fcList {α : Type} (l : List ℕ) (k : List ℕ → α) : α := 𝒳 (motive := fun _ => (List ℕ → α) → α) (fun k => k [])
     (fun x _ ih k => fc x fun x1 => ih fun r => k (x1 :: r)) l k
 
 /-- Bit test with primitive operations. -/
-def tb (m x : ℕ) : Bool := Nat.beq (Nat.land (Nat.shiftRight m x) 1) 1
+def tb (m x : ℕ) : Bool := Nat.beq (𝓵 (𝓪 m x) 1) 1
 
 /-! ## Last prime, exponent one and exponents at least two -/
 
@@ -4250,7 +4232,7 @@ noncomputable def holesF (B u d P M bound : ℕ) (fuel : ℕ) : ℕ → ℕ → 
     (fun _ _ => false)
     (fun _ ih x qx =>
       bif Nat.ble bound x then true
-      else bif (tb M x && (Nat.ble P qx && Nat.ble (Nat.succ (Nat.mul u qx)) B)) then false
+      else bif (tb M x && (Nat.ble P qx && Nat.ble (𝒡 (Nat.mul u qx)) B)) then false
       else fc (Nat.add x d) fun x1 => fc (Nat.sub qx 1) fun q1 => ih x1 q1)
     fuel
 
@@ -4262,7 +4244,7 @@ noncomputable def zoneF (B u s qz M bound : ℕ) (fuel : ℕ) : ℕ → ℕ → 
       fc (Nat.mul u pw) fun n =>
         bif Nat.ble B n then true
         else fc (Nat.sub (Nat.mul s sig) (Nat.mul 2 n)) fun e =>
-          bif (Nat.ble (Nat.succ e) bound && tb M e) then false
+          bif (Nat.ble (𝒡 e) bound && tb M e) then false
           else fc (Nat.mul pw qz) fun pw1 => fc (Nat.add sig pw1) fun sig1 => ih pw1 sig1)
     fuel
 
@@ -4278,16 +4260,16 @@ noncomputable def x1M (B u s P C G M bound : ℕ) : Bool :=
     fc (Nat.div (Nat.sub u2 1) d) fun qa =>
     fc (Nat.div (Nat.sub B 1) u) fun qb =>
     fc (Nat.mul 2 C) fun c2 =>
-    Nat.ble (Nat.add (Nat.mul (bif Nat.ble qa qb then qa else qb) G) c2) (Nat.succ T) &&
-    (Nat.ble (Nat.add u c2) (Nat.succ (Nat.mul (Nat.succ P) T)) &&
-    (holesF B u d P M bound (Nat.succ bound) rho k &&
+    Nat.ble (Nat.add (Nat.mul (bif Nat.ble qa qb then qa else qb) G) c2) (𝒡 T) &&
+    (Nat.ble (Nat.add u c2) (𝒡 (Nat.mul (𝒡 P) T)) &&
+    (holesF B u d P M bound (𝒡 bound) rho k &&
     (Nat.beq rho 0 || (Nat.ble (Nat.add k 2) P ||
-      (fc (Nat.succ k) fun qz => fc (Nat.mul qz qz) fun pw =>
-        zoneF B u s qz M bound 80 pw (Nat.succ (Nat.add qz pw)))))))
+      (fc (𝒡 k) fun qz => fc (Nat.mul qz qz) fun pw =>
+        zoneF B u s qz M bound 80 pw (𝒡 (Nat.add qz pw)))))))
 
 /-- The last-prime rule. The mask of the hole list is evaluated once per list. -/
 noncomputable def x1F (B u s P C G : ℕ) (NS : List ℕ) : Bool :=
-  fc (nsMask NS) fun M => x1M B u s P C G M (Nat.succ (Nat.log2 M))
+  fc (nsMask NS) fun M => x1M B u s P C G M (𝒡 (𝓘 M))
 
 /-! ## Residue rule -/
 
@@ -4296,7 +4278,7 @@ noncomputable def sizeLiftF (B C2 G : ℕ) (rem : ℕ) : ℕ → ℕ → ℕ →
     (fun _ _ _ => true)
     (fun n ih base Tl P =>
       Nat.ble B (Nat.mul base
-          (Nat.pow (Nat.succ (Nat.div (Nat.sub (Nat.succ Tl) C2) G)) (Nat.succ n))) &&
+          (Nat.pow (𝒡 (Nat.div (Nat.sub (𝒡 Tl) C2) G)) (𝒡 n))) &&
         (fc (Nat.mul base P) fun b1 => fc (Nat.mul Tl P) fun t1 => fc (Nat.add P 2) fun p1 =>
           ih b1 t1 p1))
     rem
@@ -4316,14 +4298,14 @@ noncomputable def invF (A : ℕ) (fuel : ℕ) : ℕ → ℕ → ℕ → ℕ → 
 noncomputable def xsHolesF (B u s : ℕ) (NS : List ℕ) : Bool :=
   fc (Nat.mul 2 u) fun u2 =>
   fc (Nat.gcd u2 s) fun g =>
-  bif List.rec (motive := fun _ => Bool) true
+  bif 𝒳 (motive := fun _ => Bool) true
       (fun x _ ih => bif Nat.beq (Nat.mod x g) 0 then false else ih) NS then true
   else
     fc (Nat.div s g) fun A =>
     fc (Nat.div u2 g) fun D =>
     fc (invF A 200 A (Nat.mod D A) 0 1 1) fun inv =>
       Nat.beq (Nat.mod (Nat.mul D inv) A) (Nat.mod 1 A) &&
-        List.rec (motive := fun _ => Bool) true
+        𝒳 (motive := fun _ => Bool) true
           (fun x _ ih =>
             bif Nat.beq (Nat.mod x g) 0 then
               (Nat.ble B (Nat.mul u
@@ -4334,60 +4316,52 @@ noncomputable def xsHolesF (B u s : ℕ) (NS : List ℕ) : Bool :=
 noncomputable def xsF (B u s P r C G : ℕ) (NS : List ℕ) : Bool :=
   fc (Nat.sub s u) fun T =>
   fc (Nat.mul 2 C) fun c2 =>
-  Nat.ble (Nat.add u c2) (Nat.succ (Nat.mul (Nat.succ P) T)) &&
+  Nat.ble (Nat.add u c2) (𝒡 (Nat.mul (𝒡 P) T)) &&
     (sizeLiftF B c2 G r u T P && xsHolesF B u s NS)
 
 /-! ## Cover construction and its checker -/
 
 /-- Conjunction by the recursor: the second argument is evaluated only if the first is true. -/
-noncomputable def andB (x y : Bool) : Bool := Bool.rec (motive := fun _ => Bool) false y x
+noncomputable def andB (x y : Bool) : Bool := 𝓒 (motive := fun _ => Bool) false y x
 
 /-- Strictly increasing proper divisors of u, all at least lo, then the check fin at one above
 the last of them. -/
-noncomputable def divChainF (u : ℕ) (fin : ℕ → Bool) (l : List ℕ) : ℕ → Bool :=
-  List.rec (motive := fun _ => ℕ → Bool) fin
+noncomputable def divChainF (u : ℕ) (fin : ℕ → Bool) (l : List ℕ) : ℕ → Bool := 𝒳 (motive := fun _ => ℕ → Bool) fin
     (fun d _ ih lo =>
       andB (Nat.ble lo d) (andB (Nat.beq (Nat.mod u d) 0)
-        (andB (Nat.ble (Nat.succ d) u) (ih (Nat.succ d))))) l
+        (andB (Nat.ble (𝒡 d) u) (ih (𝒡 d))))) l
 
 /-- Growth of the covered interval, with the final bounds checked at the end. -/
-noncomputable def growChainF (C T : ℕ) (l : List ℕ) : ℕ → Bool :=
-  List.rec (motive := fun _ => ℕ → Bool)
+noncomputable def growChainF (C T : ℕ) (l : List ℕ) : ℕ → Bool := 𝒳 (motive := fun _ => ℕ → Bool)
     (fun hi => andB (Nat.ble C hi) (andB (Nat.ble hi T) (Nat.ble (Nat.div T 2) hi)))
-    (fun w _ ih b => andB (Nat.ble (Nat.add C w) (Nat.succ b)) (ih (Nat.add b w))) l
+    (fun w _ ih b => andB (Nat.ble (Nat.add C w) (𝒡 b)) (ih (Nat.add b w))) l
 
 /-- Sum of a list with primitive operations. -/
-noncomputable def sumF : List ℕ → ℕ :=
-  List.rec (motive := fun _ => ℕ) 0 (fun d _ ih => Nat.add d ih)
+noncomputable def sumF : List ℕ → ℕ := 𝒳 (motive := fun _ => ℕ) 0 (fun d _ ih => Nat.add d ih)
 
 /-- The subset-sum bits of a list with primitive operations. -/
-noncomputable def subsetBitsF : List ℕ → ℕ :=
-  List.rec (motive := fun _ => ℕ) 1 (fun w _ ih => Nat.lor ih (Nat.shiftLeft ih w))
+noncomputable def subsetBitsF : List ℕ → ℕ := 𝒳 (motive := fun _ => ℕ) 1 (fun w _ ih => Nat.lor ih (Nat.shiftLeft ih w))
 
 /-- Fast checker for a cover context. The window G and the list NS are used last, so that
 they are not evaluated when an earlier check fails. -/
 noncomputable def coverOkF (u T : ℕ) (seed growth : List ℕ) (C hi G : ℕ) (NS : List ℕ) : Bool :=
   andB (divChainF u (divChainF u (fun _ => true) growth) seed 0)
   (fc (subsetBitsF seed) fun bits =>
-    fc (Nat.sub (Nat.pow 2 (Nat.sub (Nat.succ hi) C)) 1) fun mask =>
-    andB (Nat.beq (Nat.land (Nat.shiftRight bits C) mask) mask)
+    fc (Nat.sub (Nat.pow 2 (Nat.sub (𝒡 hi) C)) 1) fun mask =>
+    andB (Nat.beq (𝓵 (𝓪 bits C) mask) mask)
     (andB (growChainF C T growth hi)
     (andB (Nat.ble 1 C) (andB (Nat.ble 1 G) (andB (Nat.ble C u) (andB (Nat.ble (Nat.mul 2 C) T)
     (andB (denseBitsOk bits C G) (nsOk bits C NS))))))))
 
 /-- Every entry times p (lazy). -/
-noncomputable def scaleF (p : ℕ) : List ℕ → List ℕ :=
-  List.rec (motive := fun _ => List ℕ) [] (fun y _ ih => Nat.mul p y :: ih)
+noncomputable def scaleF (p : ℕ) : List ℕ → List ℕ := 𝒳 (motive := fun _ => List ℕ) [] (fun y _ ih => Nat.mul p y :: ih)
 
 /-- Ascending merge of xs with p times ys, for ascending xs and ys (lazy, unverified). -/
-noncomputable def mergeMulF (p : ℕ) : List ℕ → List ℕ → List ℕ :=
-  List.rec (motive := fun _ => List ℕ → List ℕ)
+noncomputable def mergeMulF (p : ℕ) : List ℕ → List ℕ → List ℕ := 𝒳 (motive := fun _ => List ℕ → List ℕ)
     (fun ys => scaleF p ys)
-    (fun x xs ihx =>
-      List.rec (motive := fun _ => List ℕ)
+    (fun x xs ihx => 𝒳 (motive := fun _ => List ℕ)
         (x :: xs)
-        (fun y ys1 ihy =>
-          Bool.rec (motive := fun _ => List ℕ)
+        (fun y ys1 ihy => 𝓒 (motive := fun _ => List ℕ)
             (Nat.mul p y :: ihy)
             (x :: ihx (y :: ys1))
             (Nat.ble x (Nat.mul p y))))
@@ -4400,65 +4374,58 @@ noncomputable def powMergeF (p : ℕ) (R : List ℕ) (e : ℕ) : ℕ → List �
     e
 
 /-- All divisors in ascending order (lazy, unverified). -/
-noncomputable def sortedDivsF (fs : qF) : List ℕ :=
-  List.rec (motive := fun _ => List ℕ → List ℕ) (fun acc => acc)
+noncomputable def sortedDivsF (fs : Coordinates) : List ℕ := 𝒳 (motive := fun _ => List ℕ → List ℕ) (fun acc => acc)
     (fun pe _ ih acc => ih (powMergeF pe.1 acc pe.2 pe.1 acc)) fs [1]
 
 /-- Longest prefix of proper divisors with sum at most room, and the rest. -/
-noncomputable def splitK {α : Type} (u : ℕ) (l : List ℕ) : ℕ → (List ℕ → List ℕ → α) → α :=
-  List.rec (motive := fun _ => ℕ → (List ℕ → List ℕ → α) → α)
+noncomputable def splitK {α : Type} (u : ℕ) (l : List ℕ) : ℕ → (List ℕ → List ℕ → α) → α := 𝒳 (motive := fun _ => ℕ → (List ℕ → List ℕ → α) → α)
     (fun _ k => k [] [])
-    (fun d t ih room k =>
-      Bool.rec (motive := fun _ => α) (k [] (d :: t))
+    (fun d t ih room k => 𝓒 (motive := fun _ => α) (k [] (d :: t))
         (ih (Nat.sub room d) fun sd rest => k (d :: sd) rest)
-        (andB (Nat.ble d room) (Nat.ble (Nat.succ d) u))) l
+        (andB (Nat.ble d room) (Nat.ble (𝒡 d) u))) l
 
 /-- Ascending growth (lazy): every further proper divisor that keeps the interval connected,
 until the target is reached. -/
-noncomputable def growAscF (u C target : ℕ) (l : List ℕ) : ℕ → List ℕ :=
-  List.rec (motive := fun _ => ℕ → List ℕ)
+noncomputable def growAscF (u C target : ℕ) (l : List ℕ) : ℕ → List ℕ := 𝒳 (motive := fun _ => ℕ → List ℕ)
     (fun _ => [])
-    (fun d _ ih hi =>
-      Bool.rec (motive := fun _ => List ℕ) [] (d :: ih (Nat.add hi d))
-        (andB (Nat.ble (Nat.succ hi) target)
-          (andB (Nat.ble (Nat.add C d) (Nat.succ hi)) (Nat.ble (Nat.succ d) u)))) l
+    (fun d _ ih hi => 𝓒 (motive := fun _ => List ℕ) [] (d :: ih (Nat.add hi d))
+        (andB (Nat.ble (𝒡 hi) target)
+          (andB (Nat.ble (Nat.add C d) (𝒡 hi)) (Nat.ble (𝒡 d) u)))) l
 
 /-- Binary logarithm of a positive number below 2 ^ (2 ^ n), by bisection (unverified). -/
 noncomputable def log2F (m : ℕ) (n : ℕ) : ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ) (fun r => r)
     (fun j ih r =>
-      ih (Bool.rec (motive := fun _ => ℕ) (Nat.add r (Nat.pow 2 j)) r
-        (Nat.beq (Nat.shiftRight m (Nat.add r (Nat.pow 2 j))) 0)))
+      ih (𝓒 (motive := fun _ => ℕ) (Nat.add r (Nat.pow 2 j)) r
+        (Nat.beq (𝓪 m (Nat.add r (Nat.pow 2 j))) 0)))
     n
 
 /-- One plus the highest position up to W / 2 that is missing from bits, zero if none. -/
 noncomputable def lowOfF (bits W : ℕ) : ℕ :=
-  fc (Nat.sub (Nat.pow 2 (Nat.succ (Nat.div W 2))) 1) fun mask =>
-  fc (Nat.xor mask (Nat.land mask bits)) fun missing =>
-  Bool.rec (motive := fun _ => ℕ) (Nat.succ (log2F missing 14 0)) 0 (Nat.beq missing 0)
+  fc (Nat.sub (Nat.pow 2 (𝒡 (Nat.div W 2))) 1) fun mask =>
+  fc (Nat.xor mask (𝓵 mask bits)) fun missing => 𝓒 (motive := fun _ => ℕ) (𝒡 (log2F missing 14 0)) 0 (Nat.beq missing 0)
 
 /-- Least window length, by search. The last argument is the fold of the shifted bits. -/
 noncomputable def findGF (bits C : ℕ) (fuel : ℕ) : ℕ → ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ → ℕ)
     (fun G _ => G)
-    (fun _ ih G fold =>
-      Bool.rec (motive := fun _ => ℕ)
-        (ih (Nat.succ G) (Nat.lor fold (Nat.shiftRight bits G)))
+    (fun _ ih G fold => 𝓒 (motive := fun _ => ℕ)
+        (ih (𝒡 G) (Nat.lor fold (𝓪 bits G)))
         G
-        (Nat.beq (Nat.land fold (Nat.sub (Nat.pow 2 (Nat.sub (Nat.succ C) G)) 1))
-          (Nat.sub (Nat.pow 2 (Nat.sub (Nat.succ C) G)) 1)))
+        (Nat.beq (𝓵 fold (Nat.sub (Nat.pow 2 (Nat.sub (𝒡 C) G)) 1))
+          (Nat.sub (Nat.pow 2 (Nat.sub (𝒡 C) G)) 1)))
     fuel
 
 /-- The positions below n of the set bits of m, in increasing order, in front of acc. -/
 noncomputable def nsScanF (m : ℕ) (n : ℕ) : List ℕ → List ℕ :=
   Nat.rec (motive := fun _ => List ℕ → List ℕ)
     (fun acc => acc)
-    (fun x ih acc => ih (Bool.rec (motive := fun _ => List ℕ) acc (x :: acc) (tb m x)))
+    (fun x ih acc => ih (𝓒 (motive := fun _ => List ℕ) acc (x :: acc) (tb m x)))
     n
 
 /-- Unverified construction of the cover data. The growth, the window and the list of the
 small non-sums are passed on unevaluated. -/
-noncomputable def coverBuildF {α : Type} (K : ℕ) (fs : qF) (u T : ℕ)
+noncomputable def coverBuildF {α : Type} (K : ℕ) (fs : Coordinates) (u T : ℕ)
     (k : List ℕ → List ℕ → ℕ → ℕ → ℕ → List ℕ → α) : α :=
   splitK u (sortedDivsF fs) K fun seed rest =>
   fc (sumF seed) fun W =>
@@ -4466,9 +4433,9 @@ noncomputable def coverBuildF {α : Type} (K : ℕ) (fs : qF) (u T : ℕ)
   fc (lowOfF bits W) fun C =>
   fc (Nat.sub W C) fun hi =>
   k seed (growAscF u C (Nat.div T 2) rest hi) C hi (findGF bits C 64 1 bits)
-    (nsScanF (Nat.xor (Nat.sub (Nat.pow 2 C) 1) (Nat.land (Nat.sub (Nat.pow 2 C) 1) bits)) C [])
+    (nsScanF (Nat.xor (Nat.sub (Nat.pow 2 C) 1) (𝓵 (Nat.sub (Nat.pow 2 C) 1) bits)) C [])
 
-noncomputable def mkCoverF (K : ℕ) (fs : qF) (u s : ℕ) : Option CoverCtx :=
+noncomputable def mkCoverF (K : ℕ) (fs : Coordinates) (u s : ℕ) : Option CoverCtx :=
   fc (Nat.sub s u) fun T =>
   coverBuildF K fs u T fun seed growth C hi G NS =>
     bif coverOkF u T seed growth C hi G NS then
@@ -4480,7 +4447,7 @@ noncomputable def mkCoverF (K : ℕ) (fs : qF) (u s : ℕ) : Option CoverCtx :=
 noncomputable def ctxLeafF (B u s P : ℕ) (c : CoverCtx) : Bool :=
   x1F B u s P c.C c.G c.NS || xsF B u s P 1 c.C c.G c.NS
 
-noncomputable def leafF (B K : ℕ) (fs : qF) (u s P : ℕ) (cc : Option CoverCtx) : Bool :=
+noncomputable def leafF (B K : ℕ) (fs : Coordinates) (u s P : ℕ) (cc : Option CoverCtx) : Bool :=
   Nat.ble (Nat.mul 2 u) s ||
     (Nat.ble (Nat.mul s P) (Nat.mul 2 (Nat.mul u (Nat.sub P 1))) ||
       (match cc with
@@ -4498,31 +4465,31 @@ noncomputable def tailsK {α : Type} (r : ℕ) : ℕ → (ℕ → ℕ → α) �
       fc (Nat.mul p tm) fun tm1 => fc (Nat.mul (Nat.sub p 1) td) fun td1 => k tm1 td1)
     r
 
-noncomputable def expLoopF (B : ℕ) (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (s q q2 tm : ℕ) (cc : Option CoverCtx) (fuel : ℕ) : ℕ → ℕ → ℕ → Bool :=
+noncomputable def expLoopF (B : ℕ) (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (s q q2 tm : ℕ) (cc : Option CoverCtx) (fuel : ℕ) : ℕ → ℕ → ℕ → Bool :=
   Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → Bool)
     (fun _ _ _ => false)
     (fun _ ih a u2 s2 =>
       Nat.ble B (Nat.mul u2 tm) ||
         (child (fs ++ [(q, a)]) u2 s2 q2 cc &&
           (fc (Nat.mul u2 q) fun u3 => fc (Nat.add (Nat.mul s2 q) s) fun s3 =>
-            ih (Nat.succ a) u3 s3)))
+            ih (𝒡 a) u3 s3)))
     fuel
 
-noncomputable def takeOkF (B : ℕ) (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s T : ℕ) (cc : Option CoverCtx) (q q2 tm : ℕ) : Bool :=
-  fc (Nat.mul u q) fun u2 => fc (Nat.mul s (Nat.succ q)) fun s2 =>
+noncomputable def takeOkF (B : ℕ) (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s T : ℕ) (cc : Option CoverCtx) (q q2 tm : ℕ) : Bool :=
+  fc (Nat.mul u q) fun u2 => fc (Nat.mul s (𝒡 q)) fun s2 =>
     match cc with
     | none => expLoopF B child fs s q q2 tm none 70 1 u2 s2
     | some c =>
-      bif Nat.ble (Nat.add (Nat.mul q c.G) (Nat.mul 2 c.C)) (Nat.succ T) &&
-          Nat.ble (Nat.add u (Nat.mul 2 c.C)) (Nat.succ (Nat.mul (Nat.succ q) T)) then
+      bif Nat.ble (Nat.add (Nat.mul q c.G) (Nat.mul 2 c.C)) (𝒡 T) &&
+          Nat.ble (Nat.add u (Nat.mul 2 c.C)) (𝒡 (Nat.mul (𝒡 q) T)) then
         expLoopF B child fs s q q2 tm (some c) 70 1 u2 s2
       else expLoopF B child fs s q q2 tm none 70 1 u2 s2
 
 noncomputable def branchLoopF (B r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s T : ℕ) (cc : Option CoverCtx) (stop fuel : ℕ) : ℕ → Bool :=
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s T : ℕ) (cc : Option CoverCtx) (stop fuel : ℕ) : ℕ → Bool :=
   Nat.rec (motive := fun _ => ℕ → Bool)
     (fun _ => false)
     (fun _ ih q =>
@@ -4536,24 +4503,23 @@ noncomputable def branchLoopF (B r1 skip : ℕ)
             (takeOkF B child fs u s T cc q q2 tm && ih q2))))
     fuel
 
-noncomputable def thrF (u2 s : ℕ) : ℕ :=
-  Nat.succ (Nat.mul 2 (Nat.div (Nat.succ (Nat.div s (Nat.sub u2 s))) 2))
+noncomputable def thrF (u2 s : ℕ) : ℕ := 𝒡 (Nat.mul 2 (Nat.div (𝒡 (Nat.div s (Nat.sub u2 s))) 2))
 
 noncomputable def ctxBranchF (B r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s T P1 : ℕ) (c : CoverCtx) : Bool :=
-  xsF B u s P1 (Nat.succ r1) c.C c.G c.NS ||
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s T P1 : ℕ) (c : CoverCtx) : Bool :=
+  xsF B u s P1 (𝒡 r1) c.C c.G c.NS ||
     branchLoopF B r1 skip child fs u s T (some c) B 4000000 P1
 
 noncomputable def nodeStepF (B K r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s P : ℕ) (cc : Option CoverCtx) : Bool :=
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s P : ℕ) (cc : Option CoverCtx) : Bool :=
   fc (Nat.mul 2 u) fun u2 =>
   Nat.ble u2 s ||
     (fc (Nat.sub s u) fun T =>
      fc (thrF u2 s) fun t =>
      fc (bif Nat.ble P t then t else P) fun P1 =>
-      tailsK (Nat.succ r1) P1 fun tm td =>
+      tailsK (𝒡 r1) P1 fun tm td =>
         Nat.ble B (Nat.mul u tm) ||
         (Nat.ble (Nat.mul s tm) (Nat.mul u2 td) ||
         (match cc with
@@ -4570,10 +4536,10 @@ noncomputable def nodeF4 (B K skip : ℕ) := nodeStepF B K 3 skip (nodeF3 B K sk
 noncomputable def nodeF5 (B K skip : ℕ) := nodeStepF B K 4 skip (nodeF4 B K skip)
 
 noncomputable def rangeStepF (B K r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s q0 stop : ℕ) : Bool :=
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s q0 stop : ℕ) : Bool :=
   fc (Nat.mul 2 u) fun u2 =>
-  Nat.ble (Nat.succ s) u2 && (Nat.beq (Nat.mod q0 2) 1 && (Nat.ble 2 q0 &&
+  Nat.ble (𝒡 s) u2 && (Nat.beq (Nat.mod q0 2) 1 && (Nat.ble 2 q0 &&
     (fc (Nat.sub s u) fun T =>
      fc (thrF u2 s) fun t =>
      fc (bif Nat.ble q0 t then t else q0) fun P1 =>
@@ -4583,8 +4549,8 @@ noncomputable def rangeStepF (B K r1 skip : ℕ)
 
 /-- One block: all members with exact prefix fs, r further primes, first of them in
 [q0, stop). -/
-noncomputable def rangeF (B K skip r : ℕ) (fs : qF) (q0 stop : ℕ) : Bool :=
-  fc (number fs) fun u => fc (qI fs) fun s =>
+noncomputable def rangeF (B K skip r : ℕ) (fs : Coordinates) (q0 stop : ℕ) : Bool :=
+  fc (number fs) fun u => fc (divisorSum fs) fun s =>
     match r with
     | 2 => rangeStepF B K 1 skip (nodeF1 B K) fs u s q0 stop
     | 3 => rangeStepF B K 2 skip (nodeF2 B K skip) fs u s q0 stop
@@ -4594,15 +4560,14 @@ noncomputable def rangeF (B K skip r : ℕ) (fs : qF) (q0 stop : ℕ) : Bool :=
     | _ => false
 
 /-- A list of blocks (r, fs, q0, stop), with one sieve for all of them. -/
-noncomputable def blocksF (B K lg : ℕ) (l : List (ℕ × qF × ℕ × ℕ)) : Bool :=
-  fc (za lg) fun skip =>
-    List.rec (motive := fun _ => Bool) true
+noncomputable def blocksF (B K lg : ℕ) (l : List (ℕ × Coordinates × ℕ × ℕ)) : Bool :=
+  fc (sieveMask lg) fun skip => 𝒳 (motive := fun _ => Bool) true
       (fun b _ ih => rangeF B K skip b.1 b.2.1 b.2.2.1 b.2.2.2 && ih) l
 
 /-- What a successful list of blocks proves. -/
-def qK (B : ℕ) : List (ℕ × qF × ℕ × ℕ) → Prop
+def BlocksClosed (B : ℕ) : List (ℕ × Coordinates × ℕ × ℕ) → Prop
   | [] => True
-  | b :: l => qB B b.2.1 b.2.2.1 b.2.2.2 b.1 ∧ qK B l
+  | b :: l => RangeClosed B b.2.1 b.2.2.1 b.2.2.2 b.1 ∧ BlocksClosed B l
 
 /-!
 Wave 4: soundness of the fast kernel path.
@@ -4627,24 +4592,23 @@ theorem tb_eq (m x : ℕ) : tb m x = m.testBit x := by
   rw [Nat.and_one_is_mod, Nat.one_and_eq_mod_two]
   rcases Nat.mod_two_eq_zero_or_one (m >>> x) with h | h <;> simp [h] <;> rfl
 
-theorem zz {NS : List ℕ} {x : ℕ} (h : x ∈ NS) :
+theorem nsMask_testBit_of_mem {NS : List ℕ} {x : ℕ} (h : x ∈ NS) :
     (nsMask NS).testBit x = true := by
   induction NS with
   | nil => simp at h
   | cons y ys ih =>
-    simp only [nsMask, Nat.testBit_or, Bool.or_eq_true, Nat.one_shiftLeft,
-      Nat.testBit_two_pow, decide_eq_true_eq]
-    rcases List.mem_cons.mp h with h1 | h1
+    simp only [nsMask, 𝓄, 𝒤, 𝔦, 𝔜, decide_eq_true_eq]
+    rcases 𝒯.mp h with h1 | h1
     · exact Or.inl h1.symm
     · exact Or.inr (ih h1)
 
 theorem lt_succ_log2_of_testBit {m x : ℕ} (h : m.testBit x = true) :
-    x < Nat.succ (Nat.log2 m) := by
+    x < 𝒡 (𝓘 m) := by
   have h1 := Nat.ge_two_pow_of_testBit h
   have hpos : 0 < 2 ^ x := by positivity
   have hm : m ≠ 0 := by omega
   have h2 := (Nat.le_log2 hm).mpr h1
-  show x < Nat.log2 m + 1
+  show x < 𝓘 m + 1
   omega
 
 /-! Helpers for the last-prime rule. -/
@@ -4652,11 +4616,11 @@ theorem lt_succ_log2_of_testBit {m x : ℕ} (h : m.testBit x = true) :
 theorem fx1_holesF_succ (B u d P M bd n x qx : ℕ) :
     holesF B u d P M bd (n + 1) x qx =
       (bif Nat.ble bd x then true
-       else bif (tb M x && (Nat.ble P qx && Nat.ble (Nat.succ (Nat.mul u qx)) B)) then false
+       else bif (tb M x && (Nat.ble P qx && Nat.ble (𝒡 (Nat.mul u qx)) B)) then false
        else holesF B u d P M bd n (Nat.add x d) (Nat.sub qx 1)) := by
   have h : holesF B u d P M bd (n + 1) x qx =
       (bif Nat.ble bd x then true
-       else bif (tb M x && (Nat.ble P qx && Nat.ble (Nat.succ (Nat.mul u qx)) B)) then false
+       else bif (tb M x && (Nat.ble P qx && Nat.ble (𝒡 (Nat.mul u qx)) B)) then false
        else fc (Nat.add x d) fun x1 => fc (Nat.sub qx 1) fun q1 =>
          holesF B u d P M bd n x1 q1) := rfl
   rw [h]
@@ -4670,26 +4634,26 @@ theorem fx1_holes_loop (B u d P M bd : ℕ) : ∀ (fuel x qx : ℕ),
   | zero =>
     intro x qx h
     change false = true at h
-    exact Bool.noConfusion h
+    exact 𝒾 h
   | succ n ih =>
     intro x qx h j hj hbit hP hB
     rw [fx1_holesF_succ] at h
     have hnb : Nat.ble bd x = false := by
       cases hb : Nat.ble bd x
       · rfl
-      · have := Nat.le_of_ble_eq_true hb
+      · have := 𝒲 hb
         omega
     rw [hnb, cond_false] at h
-    cases hc : (tb M x && (Nat.ble P qx && Nat.ble (Nat.succ (Nat.mul u qx)) B))
+    cases hc : (tb M x && (Nat.ble P qx && Nat.ble (𝒡 (Nat.mul u qx)) B))
     · rw [hc, cond_false] at h
       rcases j with _ | j
       · exfalso
         simp only [Nat.zero_mul, Nat.add_zero, Nat.sub_zero] at hbit hP hB
-        have hall : (tb M x && (Nat.ble P qx && Nat.ble (Nat.succ (Nat.mul u qx)) B)) = true := by
-          simp only [Bool.and_eq_true]
-          exact ⟨(tb_eq M x).trans hbit, Nat.ble_eq_true_of_le hP, Nat.ble_eq_true_of_le hB⟩
+        have hall : (tb M x && (Nat.ble P qx && Nat.ble (𝒡 (Nat.mul u qx)) B)) = true := by
+          simp only [𝒞]
+          exact ⟨(tb_eq M x).trans hbit, 𝒹 hP, 𝒹 hB⟩
         rw [hc] at hall
-        exact Bool.noConfusion hall
+        exact 𝒾 hall
       · have e1 : x + d + j * d = x + (j + 1) * d := by ring
         have e2 : qx - 1 - j = qx - (j + 1) := by omega
         refine ih (x + d) (qx - 1) h j ?_ ?_ ?_ ?_
@@ -4698,7 +4662,7 @@ theorem fx1_holes_loop (B u d P M bd : ℕ) : ∀ (fuel x qx : ℕ),
         · rw [e2]; exact hP
         · rw [e2]; exact hB
     · rw [hc, cond_true] at h
-      exact Bool.noConfusion h
+      exact 𝒾 h
 
 theorem fx1_holesOk {B u s P M bound d k rho : ℕ} {NS : List ℕ}
     (hd0 : 0 < d) (hd : 2 * u - s = d) (hrho : rho < d) (hsk : d * k + rho = s)
@@ -4707,29 +4671,29 @@ theorem fx1_holesOk {B u s P M bound d k rho : ℕ} {NS : List ℕ}
     x1HolesOk B u s P NS = true := by
   unfold x1HolesOk
   rw [hd]
-  simp only [List.all_eq_true]
+  simp only [𝒷]
   intro y hy
   cases hh : (decide (y ≤ s) && decide (d ∣ s - y) && decide (P ≤ (s - y) / d) &&
       decide (u * ((s - y) / d) < B))
   · rfl
   · exfalso
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hh
+    simp only [𝒞, decide_eq_true_eq] at hh
     obtain ⟨⟨⟨ha, hb⟩, hc⟩, he⟩ := hh
     obtain ⟨m0, hm0⟩ := hb
     have hm : (s - y) / d = m0 := by
       rw [hm0]
-      exact Nat.mul_div_cancel_left m0 hd0
+      exact 𝔒 m0 hd0
     rw [hm] at hc he
     have hmk : m0 ≤ k := by
       by_contra hlt
       have hge : k + 1 ≤ m0 := by omega
-      have h3 := Nat.mul_le_mul_left d hge
-      rw [Nat.mul_add, Nat.mul_one] at h3
+      have h3 := 𝒠 d hge
+      rw [𝒨, 𝓍] at h3
       omega
     obtain ⟨t, ht⟩ : ∃ t, k = m0 + t := ⟨k - m0, by omega⟩
     have hy' : y = rho + t * d := by
-      have e1 : d * k = d * m0 + d * t := by rw [ht, Nat.mul_add]
-      have e2 : d * t = t * d := Nat.mul_comm d t
+      have e1 : d * k = d * m0 + d * t := by rw [ht, 𝒨]
+      have e2 : d * t = t * d := 𝒦 d t
       omega
     obtain ⟨hylt, hbit⟩ := hNS y hy
     have hkt : k - t = m0 := by omega
@@ -4742,14 +4706,14 @@ theorem fx1_holesOk {B u s P M bound d k rho : ℕ} {NS : List ℕ}
 theorem fx1_zoneF_succ (B u s qz M bound n pw sig : ℕ) :
     zoneF B u s qz M bound (n + 1) pw sig =
       (bif Nat.ble B (Nat.mul u pw) then true
-       else bif (Nat.ble (Nat.succ (Nat.sub (Nat.mul s sig) (Nat.mul 2 (Nat.mul u pw)))) bound
+       else bif (Nat.ble (𝒡 (Nat.sub (Nat.mul s sig) (Nat.mul 2 (Nat.mul u pw)))) bound
           && tb M (Nat.sub (Nat.mul s sig) (Nat.mul 2 (Nat.mul u pw)))) then false
        else zoneF B u s qz M bound n (Nat.mul pw qz) (Nat.add sig (Nat.mul pw qz))) := by
   have h : zoneF B u s qz M bound (n + 1) pw sig =
       (fc (Nat.mul u pw) fun nn =>
         bif Nat.ble B nn then true
         else fc (Nat.sub (Nat.mul s sig) (Nat.mul 2 nn)) fun e =>
-          bif (Nat.ble (Nat.succ e) bound && tb M e) then false
+          bif (Nat.ble (𝒡 e) bound && tb M e) then false
           else fc (Nat.mul pw qz) fun pw1 => fc (Nat.add sig pw1) fun sig1 =>
             zoneF B u s qz M bound n pw1 sig1) := rfl
   rw [h]
@@ -4757,64 +4721,64 @@ theorem fx1_zoneF_succ (B u s qz M bound n pw sig : ℕ) :
 
 theorem fx1_zone {B u s qz M bound : ℕ} {NS : List ℕ}
     (hNS : ∀ x ∈ NS, x < bound ∧ M.testBit x = true) :
-    ∀ (fuel b : ℕ), zoneF B u s qz M bound fuel (qz ^ b) (qO qz b) = true →
-      zT         B u s qz NS fuel b = true := by
+    ∀ (fuel b : ℕ), zoneF B u s qz M bound fuel (qz ^ b) (powerSum qz b) = true →
+      zoneLoopOk B u s qz NS fuel b = true := by
   intro fuel
   induction fuel with
   | zero =>
     intro b h
     change false = true at h
-    exact Bool.noConfusion h
+    exact 𝒾 h
   | succ n ih =>
     intro b h
     rw [fx1_zoneF_succ] at h
-    simp only [zT]
+    simp only [zoneLoopOk]
     by_cases hB : B ≤ u * qz ^ b
     · rw [if_pos hB]
     · rw [if_neg hB]
       have hnb : Nat.ble B (Nat.mul u (qz ^ b)) = false := by
         cases hb : Nat.ble B (Nat.mul u (qz ^ b))
         · rfl
-        · exact absurd (Nat.le_of_ble_eq_true hb) hB
+        · exact absurd (𝒲 hb) hB
       rw [hnb, cond_false] at h
-      cases hc : (Nat.ble (Nat.succ (Nat.sub (Nat.mul s (qO qz b))
+      cases hc : (Nat.ble (𝒡 (Nat.sub (Nat.mul s (powerSum qz b))
           (Nat.mul 2 (Nat.mul u (qz ^ b))))) bound
-          && tb M (Nat.sub (Nat.mul s (qO qz b)) (Nat.mul 2 (Nat.mul u (qz ^ b)))))
+          && tb M (Nat.sub (Nat.mul s (powerSum qz b)) (Nat.mul 2 (Nat.mul u (qz ^ b)))))
       · rw [hc, cond_false] at h
-        have h2 : zT         B u s qz NS n (b + 1) = true := by
+        have h2 : zoneLoopOk B u s qz NS n (b + 1) = true := by
           apply ih (b + 1)
           have e1 : qz ^ (b + 1) = qz ^ b * qz := pow_succ qz b
-          have e2 : qO       qz (b + 1) = qO       qz b + qz ^ b * qz := by
+          have e2 : powerSum qz (b + 1) = powerSum qz b + qz ^ b * qz := by
             rw [← e1]
-            first | rfl | simp [qO]
+            first | rfl | simp [powerSum]
           rw [e1, e2]
           exact h
-        have hn : ¬ (s * qO       qz b - 2 * (u * qz ^ b)) ∈ NS := by
+        have hn : ¬ (s * powerSum qz b - 2 * (u * qz ^ b)) ∈ NS := by
           intro hm
           obtain ⟨hlt, hbit⟩ := hNS _ hm
-          have hall : (Nat.ble (Nat.succ (Nat.sub (Nat.mul s (qO qz b))
+          have hall : (Nat.ble (𝒡 (Nat.sub (Nat.mul s (powerSum qz b))
               (Nat.mul 2 (Nat.mul u (qz ^ b))))) bound
-              && tb M (Nat.sub (Nat.mul s (qO qz b))
+              && tb M (Nat.sub (Nat.mul s (powerSum qz b))
                 (Nat.mul 2 (Nat.mul u (qz ^ b))))) = true := by
-            simp only [Bool.and_eq_true]
-            exact ⟨Nat.ble_eq_true_of_le hlt, (tb_eq M _).trans hbit⟩
+            simp only [𝒞]
+            exact ⟨𝒹 hlt, (tb_eq M _).trans hbit⟩
           rw [hc] at hall
-          exact Bool.noConfusion hall
+          exact 𝒾 hall
         simp [hn, h2]
       · rw [hc, cond_true] at h
-        exact Bool.noConfusion h
+        exact 𝒾 h
 
 theorem fx1_cond_min (a b : ℕ) : (bif Nat.ble a b then a else b) = min a b := by
   by_cases h : a ≤ b
-  · rw [Nat.ble_eq_true_of_le h, cond_true, min_eq_left h]
+  · rw [𝒹 h, cond_true, min_eq_left h]
   · have hb : Nat.ble a b = false := by
       cases hb : Nat.ble a b
       · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) h
+      · exact absurd (𝒲 hb) h
     rw [hb, cond_false, min_eq_right (by omega)]
 
-theorem fx1_powerSum_two (q : ℕ) : qO       q 2 = q + q * q + 1 := by
-  simp [qO]
+theorem fx1_powerSum_two (q : ℕ) : powerSum q 2 = q + q * q + 1 := by
+  simp [powerSum]
   try ring
 
 theorem fx1_x1M_unfold (B u s P C G M bound d k rho : ℕ) (hd : d = 2 * u - s) (hk : k = s / d)
@@ -4843,21 +4807,21 @@ theorem x1M_imp {B u s P C G M bound : ℕ} {NS : List ℕ}
   obtain ⟨rho, hrho⟩ : ∃ rho, rho = s - k * d := ⟨_, rfl⟩
   rw [fx1_x1M_unfold B u s P C G M bound d k rho hd hk hrho] at h
   by_cases hs : 2 * u ≤ s
-  · rw [Nat.ble_eq_true_of_le hs, cond_true] at h
-    exact Bool.noConfusion h
+  · rw [𝒹 hs, cond_true] at h
+    exact 𝒾 h
   · have hs' : Nat.ble (2 * u) s = false := by
       cases hb : Nat.ble (2 * u) s
       · rfl
-      · exact absurd (Nat.le_of_ble_eq_true hb) hs
+      · exact absurd (𝒲 hb) hs
     rw [hs', cond_false] at h
-    simp only [Bool.and_eq_true, Bool.or_eq_true] at h
+    simp only [𝒞, 𝒤] at h
     obtain ⟨hA, hB, hH, hD⟩ := h
     have hd0 : 0 < d := by omega
     have h1 : d * k + s % d = s := by
       rw [hk]
-      exact Nat.div_add_mod s d
+      exact 𝔲 s d
     have hr : rho = s % d := by
-      have := Nat.mul_comm d k
+      have := 𝒦 d k
       omega
     have hrd : rho < d := by
       rw [hr]
@@ -4866,42 +4830,41 @@ theorem x1M_imp {B u s P C G M bound : ℕ} {NS : List ℕ}
     have hHo := fx1_holesOk hd0 hd.symm hrd hsk hNS hH
     have hA' : min ((2 * u - 1) / d) ((B - 1) / u) * G + 2 * C ≤ s - u + 1 := by
       rw [← fx1_cond_min]
-      exact Nat.le_of_ble_eq_true hA
-    have hB' : u + 2 * C ≤ (P + 1) * (s - u) + 1 := Nat.le_of_ble_eq_true hB
+      exact 𝒲 hA
+    have hB' : u + 2 * C ≤ (P + 1) * (s - u) + 1 := 𝒲 hB
     unfold x1Ok
     rw [← hd, ← hk]
-    simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]
+    simp only [𝒞, 𝒤, decide_eq_true_eq]
     refine ⟨⟨⟨⟨by omega, hA'⟩, hB'⟩, hHo⟩, ?_⟩
     rcases hD with h0 | h2 | h3
     · left
       left
-      have h00 : rho = 0 := Nat.eq_of_beq_eq_true h0
-      exact Nat.dvd_of_mod_eq_zero (by omega)
+      have h00 : rho = 0 := 𝓧 h0
+      exact 𝓠 (by omega)
     · left
       right
-      have := Nat.le_of_ble_eq_true h2
+      have := 𝒲 h2
       omega
     · right
       have e1 : (k + 1) ^ 2 = (k + 1) * (k + 1) := Nat.pow_two _
-      have hz : zT B u s (k + 1) NS 80 2 = true :=
+      have hz : zoneLoopOk B u s (k + 1) NS 80 2 = true :=
         fx1_zone hNS 80 2 (by rw [e1, fx1_powerSum_two]; exact h3)
       exact hz
 
 theorem x1F_imp {B u s P C G : ℕ} {NS : List ℕ} (h : x1F B u s P C G NS = true) :
     x1Ok B u s P C G NS = true := by
   simp only [x1F, fc_eq] at h
-  exact x1M_imp (M := nsMask NS) (bound := Nat.succ (Nat.log2 (nsMask NS)))
-    (fun x hx => ⟨lt_succ_log2_of_testBit (zz hx),
-      zz hx⟩) h
+  exact x1M_imp (M := nsMask NS) (bound := 𝒡 (𝓘 (nsMask NS)))
+    (fun x hx => ⟨lt_succ_log2_of_testBit (nsMask_testBit_of_mem hx),
+      nsMask_testBit_of_mem hx⟩) h
 
 /-! Group FXS -/
 
 theorem fxs_ble (a b : ℕ) : Nat.ble a b = decide (a ≤ b) := by
-  rw [Bool.eq_iff_iff]
+  rw [𝓣]
   simp
 
-theorem fxs_scan1 (g : ℕ) : ∀ (NS : List ℕ),
-    List.rec (motive := fun _ => Bool) true
+theorem fxs_scan1 (g : ℕ) : ∀ (NS : List ℕ), 𝒳 (motive := fun _ => Bool) true
       (fun x _ ih => bif Nat.beq (Nat.mod x g) 0 then false else ih) NS = true ↔
     ∀ x ∈ NS, x % g ≠ 0 := by
   intro NS
@@ -4911,26 +4874,25 @@ theorem fxs_scan1 (g : ℕ) : ∀ (NS : List ℕ),
     show (bif Nat.beq (Nat.mod y g) 0 then false else _) = true ↔ _
     by_cases hy : y % g = 0
     · have hb : Nat.beq (Nat.mod y g) 0 = true := by
-        rw [Nat.beq_eq]; exact hy
+        rw [𝓳]; exact hy
       rw [hb]
       simp only [cond_true, Bool.false_eq_true, false_iff]
       intro hall
       exact hall y (by simp) hy
     · have hb : Nat.beq (Nat.mod y g) 0 = false :=
-        Bool.eq_false_iff.2 (fun h => hy (by rw [Nat.beq_eq] at h; exact h))
+        𝔪.2 (fun h => hy (by rw [𝓳] at h; exact h))
       rw [hb]
       simp only [cond_false]
       refine ih.trans ?_
       constructor
       · intro h x hx
-        rcases List.mem_cons.1 hx with hxy | hxt
+        rcases 𝒯.1 hx with hxy | hxt
         · rw [hxy]; exact hy
         · exact h x hxt
       · intro h x hx
-        exact h x (List.mem_cons_of_mem _ hx)
+        exact h x (𝒣 _ hx)
 
-theorem fxs_scan2 (B u g A inv : ℕ) : ∀ (NS : List ℕ),
-    List.rec (motive := fun _ => Bool) true
+theorem fxs_scan2 (B u g A inv : ℕ) : ∀ (NS : List ℕ), 𝒳 (motive := fun _ => Bool) true
       (fun x _ ih => bif Nat.beq (Nat.mod x g) 0 then
         (Nat.ble B (Nat.mul u (Nat.mod (Nat.mul (Nat.sub A (Nat.mod (Nat.div x g) A)) inv) A))
           && ih) else ih) NS = true →
@@ -4943,30 +4905,30 @@ theorem fxs_scan2 (B u g A inv : ℕ) : ∀ (NS : List ℕ),
     change (bif Nat.beq (Nat.mod y g) 0 then
       (Nat.ble B (Nat.mul u (Nat.mod (Nat.mul (Nat.sub A (Nat.mod (Nat.div y g) A)) inv) A))
         && _) else _) = true at h
-    rcases List.mem_cons.1 hx with hxy | hxt
+    rcases 𝒯.1 hx with hxy | hxt
     · rw [hxy] at hxg ⊢
       have hb : Nat.beq (Nat.mod y g) 0 = true := by
-        rw [Nat.beq_eq]; exact hxg
+        rw [𝓳]; exact hxg
       rw [hb] at h
-      simp only [cond_true, Bool.and_eq_true, Nat.ble_eq] at h
+      simp only [cond_true, 𝒞, 𝔈] at h
       exact h.1
     · by_cases hy : y % g = 0
       · have hb : Nat.beq (Nat.mod y g) 0 = true := by
-          rw [Nat.beq_eq]; exact hy
+          rw [𝓳]; exact hy
         rw [hb] at h
-        simp only [cond_true, Bool.and_eq_true, Nat.ble_eq] at h
+        simp only [cond_true, 𝒞, 𝔈] at h
         exact ih h.2 x hxt hxg
       · have hb : Nat.beq (Nat.mod y g) 0 = false :=
-          Bool.eq_false_iff.2 (fun h => hy (by rw [Nat.beq_eq] at h; exact h))
+          𝔪.2 (fun h => hy (by rw [𝓳] at h; exact h))
         rw [hb] at h
         simp only [cond_false] at h
         exact ih h x hxt hxg
 
 theorem fxs_core (B u g A D inv : ℕ) (NS : List ℕ)
-    (h : (bif List.rec (motive := fun _ => Bool) true
+    (h : (bif 𝒳 (motive := fun _ => Bool) true
         (fun x _ ih => bif Nat.beq (Nat.mod x g) 0 then false else ih) NS then true
       else Nat.beq (Nat.mod (Nat.mul D inv) A) (Nat.mod 1 A) &&
-        List.rec (motive := fun _ => Bool) true
+        𝒳 (motive := fun _ => Bool) true
           (fun x _ ih => bif Nat.beq (Nat.mod x g) 0 then
             (Nat.ble B (Nat.mul u
               (Nat.mod (Nat.mul (Nat.sub A (Nat.mod (Nat.div x g) A)) inv) A)) && ih)
@@ -4980,9 +4942,9 @@ theorem fxs_core (B u g A D inv : ℕ) (NS : List ℕ)
   · left
     exact (fxs_scan1 g NS).1 h1
   · right
-    simp only [Bool.and_eq_true] at h2
+    simp only [𝒞] at h2
     obtain ⟨h3, h4⟩ := h2
-    exact ⟨Nat.eq_of_beq_eq_true h3, fxs_scan2 B u g A inv NS h4⟩
+    exact ⟨𝓧 h3, fxs_scan2 B u g A inv NS h4⟩
 
 theorem fxs_holes (B u s : ℕ) (NS : List ℕ) (h : xsHolesF B u s NS = true) :
     (∀ x ∈ NS, ¬ Nat.gcd (2 * u) s ∣ x) ∨
@@ -4996,59 +4958,59 @@ theorem fxs_holes (B u s : ℕ) (NS : List ℕ) (h : xsHolesF B u s NS = true) :
   rcases fxs_core B u _ _ _ _ NS h with h1 | ⟨h2, h3⟩
   · left
     intro x hx hd
-    exact h1 x hx (Nat.mod_eq_zero_of_dvd hd)
+    exact h1 x hx (𝔔 hd)
   · right
-    exact ⟨_, h2, fun x hx hd => h3 x hx (Nat.mod_eq_zero_of_dvd hd)⟩
+    exact ⟨_, h2, fun x hx hd => h3 x hx (𝔔 hd)⟩
 
 theorem sizeLiftF_eq (B C G : ℕ) : ∀ (r base Tl P : ℕ),
-    sizeLiftF B (2 * C) G r base Tl P = zO         B C G base Tl P r := by
+    sizeLiftF B (2 * C) G r base Tl P = sizeLiftOk B C G base Tl P r := by
   intro r
   induction r with
   | zero => intro base Tl P; rfl
   | succ n ih =>
     intro base Tl P
     show (Nat.ble B (Nat.mul base
-          (Nat.pow (Nat.succ (Nat.div (Nat.sub (Nat.succ Tl) (2 * C)) G)) (Nat.succ n))) &&
+          (Nat.pow (𝒡 (Nat.div (Nat.sub (𝒡 Tl) (2 * C)) G)) (𝒡 n))) &&
         (fc (Nat.mul base P) fun b1 => fc (Nat.mul Tl P) fun t1 => fc (Nat.add P 2) fun p1 =>
-          sizeLiftF B (2 * C) G n b1 t1 p1)) = zO B C G base Tl P (n + 1)
-    simp only [fc_eq, ih, fxs_ble, zO] <;> rfl
+          sizeLiftF B (2 * C) G n b1 t1 p1)) = sizeLiftOk B C G base Tl P (n + 1)
+    simp only [fc_eq, ih, fxs_ble, sizeLiftOk] <;> rfl
 
 theorem fxs_xsF_unfold (B u s P r C G : ℕ) (NS : List ℕ) :
     xsF B u s P r C G NS = (decide (u + 2 * C ≤ (P + 1) * (s - u) + 1) &&
-      (zO         B C G u (s - u) P r && xsHolesF B u s NS)) := by
+      (sizeLiftOk B C G u (s - u) P r && xsHolesF B u s NS)) := by
   unfold xsF
   simp only [fc_eq]
   change (Nat.ble (u + 2 * C) ((P + 1) * (s - u) + 1) &&
     (sizeLiftF B (2 * C) G r u (s - u) P && xsHolesF B u s NS)) = _
   rw [sizeLiftF_eq, fxs_ble]
 
-theorem xsF_sound {B u s P C G : ℕ} {NS : List ℕ} {ys : qF}
-    (hs : ∑ d ∈ u.divisors, d = s) (hinv : qX u C G NS)
+theorem xsF_sound {B u s P C G : ℕ} {NS : List ℕ} {ys : Coordinates}
+    (hs : ∑ d ∈ u.divisors, d = s) (hinv : CoverInv u C G NS)
     (hok : xsF B u s P ys.length C G NS = true)
-    (hv : qJ ys) (htail : qq P ys) (hcop : u.Coprime (number ys))
+    (hv : PrimeCoordinates ys) (htail : TailFits P ys) (hcop : u.Coprime (number ys))
     (hlt : u * number ys < B) (hA : (u * number ys).Abundant) :
     (u * number ys).Pseudoperfect := by
   have hu : 0 < u := lt_of_lt_of_le hinv.1 hinv.2.2.1
   have hT : ∑ d ∈ u.properDivisors, d = s - u := by
-    have := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u)
+    have := 𝒜 (n := u)
     omega
   have hspos : 0 < s := by
-    have := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u)
+    have := 𝒜 (n := u)
     omega
   rw [fxs_xsF_unfold] at hok
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+  simp only [𝒞, decide_eq_true_eq] at hok
   obtain ⟨hA2, hlift, hholes⟩ := hok
   rw [← hT] at hA2 hlift
   have hc := fxs_holes B u s NS hholes
-  have hinvn := zX hinv hv htail hcop hlt hA2 hlift
-  apply zG hinvn hA
+  have hinvn := coverInv_tail_of_sizeLiftOk hinv hv htail hcop hlt hA2 hlift
+  apply pseudoperfect_of_coverInv hinvn hA
   intro hE
   have hsig : ∑ d ∈ (u * number ys).divisors, d
       = s * ∑ d ∈ (number ys).divisors, d := by
-    rw [Nat.Coprime.sum_divisors_mul hcop, hs]
+    rw [𝔆 hcop, hs]
   rw [hsig] at hE
   have hlt2 : 2 * (u * number ys) < s * ∑ d ∈ (number ys).divisors, d := by
-    have h1 := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * number ys)
+    have h1 := 𝒜 (n := u * number ys)
     unfold Nat.Abundant at hA
     rw [hsig] at h1
     omega
@@ -5057,71 +5019,71 @@ theorem xsF_sound {B u s P C G : ℕ} {NS : List ℕ} {ys : qF}
   generalize hEd : s * sw - 2 * (u * w) = E at *
   have heq : s * sw = 2 * u * w + E := by
     rw [mul_assoc, ← hEd]
-    exact (Nat.add_sub_of_le hlt2.le).symm
+    exact (𝔧 hlt2.le).symm
   have hg1 : Nat.gcd (2 * u) s ∣ 2 * u * w :=
-    Dvd.dvd.mul_right (Nat.gcd_dvd_left _ _) w
+    Dvd.dvd.mul_right (𝓌 _ _) w
   have hg2 : Nat.gcd (2 * u) s ∣ s * sw :=
-    Dvd.dvd.mul_right (Nat.gcd_dvd_right _ _) sw
+    Dvd.dvd.mul_right (𝓇 _ _) sw
   rw [heq] at hg2
-  have hgE : Nat.gcd (2 * u) s ∣ E := (Nat.dvd_add_right hg1).mp hg2
-  have hgpos : 0 < Nat.gcd (2 * u) s := Nat.gcd_pos_of_pos_right _ hspos
+  have hgE : Nat.gcd (2 * u) s ∣ E := (𝓷 hg1).mp hg2
+  have hgpos : 0 < Nat.gcd (2 * u) s := 𝔐 _ hspos
   rcases hc with h | ⟨inv, hinvc, hall⟩
   · exact absurd hgE (h E hE)
   · have hB := hall E hE hgE
     have hsA : s = Nat.gcd (2 * u) s * (s / Nat.gcd (2 * u) s) :=
-      (Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)).symm
+      (𝒽 (𝓇 _ _)).symm
     have hDA : 2 * u = Nat.gcd (2 * u) s * (2 * u / Nat.gcd (2 * u) s) :=
-      (Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)).symm
+      (𝒽 (𝓌 _ _)).symm
     have heq' : s * sw = 2 * u * w + Nat.gcd (2 * u) s * (E / Nat.gcd (2 * u) s) := by
-      rw [Nat.mul_div_cancel' hgE]
+      rw [𝒽 hgE]
       exact heq
-    have := ze hgpos hsA hDA hinvc heq' hB
+    have := hole_excluded_of_inverse hgpos hsA hDA hinvc heq' hB
     omega
 
-theorem qC {B r : ℕ} {fs : qF} {q0 stop : ℕ}
-    {l : List (ℕ × qF × ℕ × ℕ)} (h : qK B ((r, fs, q0, stop) :: l)) :
-    qB          B fs q0 stop r := by
-  unfold qK at h
+theorem blocksClosed_head {B r : ℕ} {fs : Coordinates} {q0 stop : ℕ}
+    {l : List (ℕ × Coordinates × ℕ × ℕ)} (h : BlocksClosed B ((r, fs, q0, stop) :: l)) :
+    RangeClosed B fs q0 stop r := by
+  unfold BlocksClosed at h
   exact h.1
 
-theorem qA {B : ℕ} {b : ℕ × qF × ℕ × ℕ}
-    {l : List (ℕ × qF × ℕ × ℕ)} (h : qK B (b :: l)) :
-    qK           B l := by
-  unfold qK at h
+theorem blocksClosed_tail {B : ℕ} {b : ℕ × Coordinates × ℕ × ℕ}
+    {l : List (ℕ × Coordinates × ℕ × ℕ)} (h : BlocksClosed B (b :: l)) :
+    BlocksClosed B l := by
+  unfold BlocksClosed at h
   exact h.2
 
-theorem qE {B : ℕ} {fs : qF} {q E P r : ℕ}
-    (h0 : qG B (fs ++ [(q, E)]) P r)
-    (h : ∀ e, E + 1 ≤ e → qG B (fs ++ [(q, e)]) P r) :
-    ∀ e, E ≤ e → qG B (fs ++ [(q, e)]) P r :=
-  forall_ge_cons (Q := fun e => qG B (fs ++ [(q, e)]) P r) h0 h
+theorem nodeClosed_exp_cons {B : ℕ} {fs : Coordinates} {q E P r : ℕ}
+    (h0 : NodeClosed B (fs ++ [(q, E)]) P r)
+    (h : ∀ e, E + 1 ≤ e → NodeClosed B (fs ++ [(q, e)]) P r) :
+    ∀ e, E ≤ e → NodeClosed B (fs ++ [(q, e)]) P r :=
+  forall_ge_cons (Q := fun e => NodeClosed B (fs ++ [(q, e)]) P r) h0 h
 
-theorem qH {B : ℕ} {fs : qF} {p E P stop r : ℕ}
-    (h0 : qB B (fs ++ [(p, E)]) P stop r)
-    (h : ∀ e, E + 1 ≤ e → qB B (fs ++ [(p, e)]) P stop r) :
-    ∀ e, E ≤ e → qB B (fs ++ [(p, e)]) P stop r :=
-  forall_ge_cons (Q := fun e => qB B (fs ++ [(p, e)]) P stop r) h0 h
+theorem rangeClosed_exp_cons {B : ℕ} {fs : Coordinates} {p E P stop r : ℕ}
+    (h0 : RangeClosed B (fs ++ [(p, E)]) P stop r)
+    (h : ∀ e, E + 1 ≤ e → RangeClosed B (fs ++ [(p, e)]) P stop r) :
+    ∀ e, E ≤ e → RangeClosed B (fs ++ [(p, e)]) P stop r :=
+  forall_ge_cons (Q := fun e => RangeClosed B (fs ++ [(p, e)]) P stop r) h0 h
 
-theorem qD {B : ℕ} {fs : qF} {P r : ℕ}
-    (h : qB B fs P B (r + 1)) : qG B fs P (r + 1) :=
-  qo (Nat.succ_pos _) h
+theorem nodeClosed_of_block {B : ℕ} {fs : Coordinates} {P r : ℕ}
+    (h : RangeClosed B fs P B (r + 1)) : NodeClosed B fs P (r + 1) :=
+  nodeClosed_of_rangeClosed (𝓎 _) h
 
 /-! Group FCOVER -/
 
-theorem zt (a b : ℕ) : Nat.ble a b = true ↔ a ≤ b :=
-  ⟨Nat.le_of_ble_eq_true, Nat.ble_eq_true_of_le⟩
+theorem fcover_ble_iff (a b : ℕ) : Nat.ble a b = true ↔ a ≤ b :=
+  ⟨𝒲, 𝒹⟩
 
 theorem fcover_beq_iff (a b : ℕ) : Nat.beq a b = true ↔ a = b :=
-  ⟨Nat.eq_of_beq_eq_true, fun h => by rw [h]; exact Nat.beq_refl _⟩
+  ⟨𝓧, fun h => by rw [h]; exact Nat.beq_refl _⟩
 
 theorem andB_eq (x y : Bool) : andB x y = (x && y) := by
   cases x <;> rfl
 
-theorem subsetBitsF_eq (l : List ℕ) : subsetBitsF l = qi         l := by
+theorem subsetBitsF_eq (l : List ℕ) : subsetBitsF l = subsetBits l := by
   induction l with
   | nil => rfl
   | cons w ws ih =>
-    show Nat.lor (subsetBitsF ws) (Nat.shiftLeft (subsetBitsF ws) w) = bitsStep (qi ws) w
+    show Nat.lor (subsetBitsF ws) (Nat.shiftLeft (subsetBitsF ws) w) = bitsStep (subsetBits ws) w
     rw [ih]
     rfl
 
@@ -5129,10 +5091,10 @@ theorem fcover_divChain_nil (u : ℕ) (fin : ℕ → Bool) (lo : ℕ) :
     divChainF u fin [] lo = fin lo :=
   rfl
 
-theorem zZ (u : ℕ) (fin : ℕ → Bool) (d lo : ℕ) (l : List ℕ) :
+theorem fcover_divChain_cons (u : ℕ) (fin : ℕ → Bool) (d lo : ℕ) (l : List ℕ) :
     divChainF u fin (d :: l) lo =
       andB (Nat.ble lo d) (andB (Nat.beq (Nat.mod u d) 0)
-        (andB (Nat.ble (Nat.succ d) u) (divChainF u fin l (Nat.succ d)))) :=
+        (andB (Nat.ble (𝒡 d) u) (divChainF u fin l (𝒡 d)))) :=
   rfl
 
 theorem divChainF_append (u : ℕ) (fin : ℕ → Bool) : ∀ (l1 l2 : List ℕ) (lo : ℕ),
@@ -5143,11 +5105,11 @@ theorem divChainF_append (u : ℕ) (fin : ℕ → Bool) : ∀ (l1 l2 : List ℕ)
   | cons d l1 ih =>
     intro l2 lo
     have e : (d :: l1) ++ l2 = d :: (l1 ++ l2) := rfl
-    rw [e, zZ, zZ, ih]
+    rw [e, fcover_divChain_cons, fcover_divChain_cons, ih]
 
 theorem divChainF_spec {u : ℕ} : ∀ (l : List ℕ) (lo : ℕ),
     divChainF u (fun _ => true) l lo = true →
-    qt            l = true ∧ ∀ d ∈ l, lo ≤ d ∧ d ∣ u ∧ d < u := by
+    tightlySorted l = true ∧ ∀ d ∈ l, lo ≤ d ∧ d ∣ u ∧ d < u := by
   intro l
   induction l with
   | nil =>
@@ -5155,26 +5117,26 @@ theorem divChainF_spec {u : ℕ} : ∀ (l : List ℕ) (lo : ℕ),
     exact ⟨rfl, fun d hd => by simp at hd⟩
   | cons d l ih =>
     intro lo h
-    rw [zZ] at h
-    simp only [andB_eq, Bool.and_eq_true, zt, fcover_beq_iff] at h
+    rw [fcover_divChain_cons] at h
+    simp only [andB_eq, 𝒞, fcover_ble_iff, fcover_beq_iff] at h
     obtain ⟨h1, h2, h3, h4⟩ := h
-    obtain ⟨hts, hall⟩ := ih (Nat.succ d) h4
+    obtain ⟨hts, hall⟩ := ih (𝒡 d) h4
     refine ⟨?_, ?_⟩
     · cases l with
       | nil => rfl
       | cons e t =>
         have he := (hall e (by simp)).1
-        simp only [qt, Bool.and_eq_true, decide_eq_true_eq]
+        simp only [tightlySorted, 𝒞, decide_eq_true_eq]
         exact ⟨by omega, hts⟩
     · intro x hx
-      rcases List.mem_cons.mp hx with rfl | hx
-      · exact ⟨h1, Nat.dvd_of_mod_eq_zero h2, by omega⟩
+      rcases 𝒯.mp hx with rfl | hx
+      · exact ⟨h1, 𝓠 h2, by omega⟩
       · have := hall x hx
         exact ⟨by omega, this.2⟩
 
 theorem fcover_grow_cons (C T w b : ℕ) (l : List ℕ) :
     growChainF C T (w :: l) b =
-      andB (Nat.ble (Nat.add C w) (Nat.succ b)) (growChainF C T l (Nat.add b w)) :=
+      andB (Nat.ble (Nat.add C w) (𝒡 b)) (growChainF C T l (Nat.add b w)) :=
   rfl
 
 theorem fcover_grow_nil (C T hi : ℕ) :
@@ -5183,24 +5145,24 @@ theorem fcover_grow_nil (C T hi : ℕ) :
   rfl
 
 theorem fcover_grow : ∀ (C T : ℕ) (l : List ℕ) (b : ℕ), growChainF C T l b = true →
-    qY             C b l = true ∧ C ≤ b + l.sum ∧ b + l.sum ≤ T ∧ T / 2 ≤ b + l.sum := by
+    growIntervalOk C b l = true ∧ C ≤ b + l.sum ∧ b + l.sum ≤ T ∧ T / 2 ≤ b + l.sum := by
   intro C T l
   induction l with
   | nil =>
     intro b h
     rw [fcover_grow_nil] at h
-    simp only [andB_eq, Bool.and_eq_true, zt] at h
+    simp only [andB_eq, 𝒞, fcover_ble_iff] at h
     obtain ⟨h1, h2, h3⟩ := h
     exact ⟨rfl, by simpa using h1, by simpa using h2,
       by simp only [List.sum_nil, Nat.add_zero]; exact h3⟩
   | cons w l ih =>
     intro b h
     rw [fcover_grow_cons] at h
-    simp only [andB_eq, Bool.and_eq_true, zt] at h
+    simp only [andB_eq, 𝒞, fcover_ble_iff] at h
     obtain ⟨h1, h2⟩ := h
     obtain ⟨g1, g2, g3, g4⟩ := ih (b + w) h2
-    have hs : (w :: l).sum = w + l.sum := List.sum_cons
-    have hg : qY C b (w :: l) = (decide (C + w ≤ b + 1) && qY C (b + w) l) :=
+    have hs : (w :: l).sum = w + l.sum := 𝔍
+    have hg : growIntervalOk C b (w :: l) = (decide (C + w ≤ b + 1) && growIntervalOk C (b + w) l) :=
       rfl
     refine ⟨?_, ?_, ?_, ?_⟩
     · rw [hg, g1]; simpa using h1
@@ -5210,21 +5172,21 @@ theorem fcover_grow : ∀ (C T : ℕ) (l : List ℕ) (b : ℕ), growChainF C T l
 
 theorem coverOkF_imp {u T : ℕ} {seed growth : List ℕ} {C hi G : ℕ} {NS : List ℕ}
     (h : coverOkF u T seed growth C hi G NS = true) :
-    zm          u T ⟨seed, growth, C, hi⟩ G NS = true := by
+    coverCtxOk3 u T ⟨seed, growth, C, hi⟩ G NS = true := by
   unfold coverOkF at h
-  simp only [andB_eq, fc_eq, subsetBitsF_eq, Bool.and_eq_true, zt,
+  simp only [andB_eq, fc_eq, subsetBitsF_eq, 𝒞, fcover_ble_iff,
     fcover_beq_iff] at h
   obtain ⟨hd, hbit, hg, h1, h2, h3, h4, hdense, hns⟩ := h
   rw [divChainF_append] at hd
   obtain ⟨hts, hall⟩ := divChainF_spec _ _ hd
   obtain ⟨g1, g2, g3, g4⟩ := fcover_grow C T growth hi hg
-  have hdl : qg            u (seed ++ growth) = true := by
-    simp only [qg, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
+  have hdl : divisorListOk u (seed ++ growth) = true := by
+    simp only [divisorListOk, 𝒞, 𝒷, decide_eq_true_eq]
     exact ⟨hts, fun d hd => ⟨(hall d hd).2.1, (hall d hd).2.2⟩⟩
-  have hbi : qh            seed C hi = true := by
-    simp only [qh, decide_eq_true_eq]
+  have hbi : bitIntervalOk seed C hi = true := by
+    simp only [bitIntervalOk, decide_eq_true_eq]
     exact hbit
-  simp only [zm, CentralCoverData.ok, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [coverCtxOk3, CentralCoverData.ok, 𝒞, decide_eq_true_eq]
   exact ⟨⟨⟨⟨⟨⟨hdl, hbi⟩, g1⟩, ⟨g2, g3, g4⟩⟩, ⟨h1, h2, h3, h4⟩⟩, hdense⟩, hns⟩
 
 theorem fcover_splitK_spec {α : Type} (u : ℕ) (l : List ℕ) :
@@ -5233,17 +5195,16 @@ theorem fcover_splitK_spec {α : Type} (u : ℕ) (l : List ℕ) :
   | nil => intro room k; exact ⟨[], [], rfl⟩
   | cons d t ih =>
     intro room k
-    have e : splitK u (d :: t) room k =
-        Bool.rec (motive := fun _ => α) (k [] (d :: t))
+    have e : splitK u (d :: t) room k = 𝓒 (motive := fun _ => α) (k [] (d :: t))
           (splitK u t (Nat.sub room d) fun sd rest => k (d :: sd) rest)
-          (andB (Nat.ble d room) (Nat.ble (Nat.succ d) u)) := rfl
+          (andB (Nat.ble d room) (Nat.ble (𝒡 d) u)) := rfl
     rw [e]
-    cases hc : andB (Nat.ble d room) (Nat.ble (Nat.succ d) u)
+    cases hc : andB (Nat.ble d room) (Nat.ble (𝒡 d) u)
     · exact ⟨[], d :: t, rfl⟩
     · obtain ⟨sd, rest, h⟩ := ih (Nat.sub room d) (fun sd rest => k (d :: sd) rest)
       exact ⟨d :: sd, rest, h⟩
 
-theorem fcover_coverBuild_spec {α : Type} (K : ℕ) (fs : qF) (u T : ℕ)
+theorem fcover_coverBuild_spec {α : Type} (K : ℕ) (fs : Coordinates) (u T : ℕ)
     (k : List ℕ → List ℕ → ℕ → ℕ → ℕ → List ℕ → α) :
     ∃ seed growth C hi G NS, coverBuildF K fs u T k = k seed growth C hi G NS := by
   unfold coverBuildF
@@ -5254,15 +5215,15 @@ theorem fcover_coverBuild_spec {α : Type} (K : ℕ) (fs : qF) (u T : ℕ)
       fc (lowOfF bits W) fun C =>
       fc (Nat.sub W C) fun hi =>
       k seed (growAscF u C (Nat.div T 2) rest hi) C hi (findGF bits C 64 1 bits)
-        (nsScanF (Nat.xor (Nat.sub (Nat.pow 2 C) 1) (Nat.land (Nat.sub (Nat.pow 2 C) 1) bits))
+        (nsScanF (Nat.xor (Nat.sub (Nat.pow 2 C) 1) (𝓵 (Nat.sub (Nat.pow 2 C) 1) bits))
           C []))
   rw [h]
   simp only [fc_eq]
   exact ⟨_, _, _, _, _, _, rfl⟩
 
-theorem mkCoverF_sound {K : ℕ} {fs : qF} {u s : ℕ} {c : CoverCtx}
-    (hv : qJ fs) (hu : number fs = u) (hs : qI fs = s)
-    (h : mkCoverF K fs u s = some c) : qX       u c.C c.G c.NS := by
+theorem mkCoverF_sound {K : ℕ} {fs : Coordinates} {u s : ℕ} {c : CoverCtx}
+    (hv : PrimeCoordinates fs) (hu : number fs = u) (hs : divisorSum fs = s)
+    (h : mkCoverF K fs u s = some c) : CoverInv u c.C c.G c.NS := by
   unfold mkCoverF at h
   rw [fc_eq] at h
   obtain ⟨seed, growth, C, hi, G, NS, hb⟩ := fcover_coverBuild_spec K fs u (s - u)
@@ -5284,17 +5245,17 @@ theorem mkCoverF_sound {K : ℕ} {fs : qF} {u s : ℕ} {c : CoverCtx}
     simp only [cond_true, fc_eq, fcList_eq] at h'
     have hc' := Option.some.inj h'
     subst hc'
-    exact zl                      hv hu (by rw [hs]) (data := ⟨seed, growth, C, hi⟩)
+    exact coverInv_of_coverCtxOk3 hv hu (by rw [hs]) (data := ⟨seed, growth, C, hi⟩)
       (coverOkF_imp hc)
 
 /-! Group FLEAF -/
 
 theorem fleaf_ble (a b : ℕ) : Nat.ble a b = decide (a ≤ b) := by
-  rw [Bool.eq_iff_iff]
-  simp only [Nat.ble_eq, decide_eq_true_eq]
+  rw [𝓣]
+  simp only [𝔈, decide_eq_true_eq]
 
 @[simp] theorem fleaf_tmin_succ (q r : ℕ) :
-    qQ q (r + 1) = q * qQ (q + 2) r := rfl
+    tailMinimum q (r + 1) = q * tailMinimum (q + 2) r := rfl
 
 @[simp] theorem fleaf_tden_succ (q r : ℕ) :
     tailDen q (r + 1) = (q - 1) * tailDen (q + 2) r := rfl
@@ -5302,14 +5263,14 @@ theorem fleaf_ble (a b : ℕ) : Nat.ble a b = decide (a ≤ b) := by
 theorem fleaf_tnum_succ (q r : ℕ) :
     tailNum q (r + 1) = q * tailNum (q + 2) r := rfl
 
-theorem zn                     (p r : ℕ) : tailNum p r = qQ          p r := by
+theorem tailNum_eq_tailMinimum (p r : ℕ) : tailNum p r = tailMinimum p r := by
   induction r generalizing p with
   | zero => rfl
   | succ r ih =>
     rw [fleaf_tnum_succ, fleaf_tmin_succ, ih]
 
 theorem tailsK_eq {α : Type} : ∀ (r p : ℕ) (k : ℕ → ℕ → α),
-    tailsK r p k = k (qQ          p r) (tailDen p r) := by
+    tailsK r p k = k (tailMinimum p r) (tailDen p r) := by
   intro r
   induction r with
   | zero => intro p k; rfl
@@ -5322,46 +5283,46 @@ theorem tailsK_eq {α : Type} : ∀ (r p : ℕ) (k : ℕ → ℕ → α),
 
 theorem thrF_eq (u s : ℕ) : thrF (2 * u) s = thr u s := Eq.trans rfl rfl
 
-theorem fleaf_ctxLeaf_sound {B u s P : ℕ} {c : CoverCtx} {fs : qF}
-    (hu : number fs = u) (hs : qI fs = s) (hP : 1 < P)
-    (hinv : qJ fs → qX u c.C c.G c.NS)
-    (h : ctxLeafF B u s P c = true) : qG         B fs P 1 := by
+theorem fleaf_ctxLeaf_sound {B u s P : ℕ} {c : CoverCtx} {fs : Coordinates}
+    (hu : number fs = u) (hs : divisorSum fs = s) (hP : 1 < P)
+    (hinv : PrimeCoordinates fs → CoverInv u c.C c.G c.NS)
+    (h : ctxLeafF B u s P c = true) : NodeClosed B fs P 1 := by
   intro ys hfit hlen hv hlt hA hprim
   rcases ys with _ | ⟨⟨q, b⟩, _ | ⟨y2, ys⟩⟩
   · simp at hlen
   · obtain ⟨hPq, hq2, hq, hodd, hb, -⟩ := hfit
-    have hfs := qM hv
+    have hfs := primeCoordinates_left hv
     have hqu : ¬ q ∣ u := by rw [← hu]; exact leaf_not_dvd hq hv
     have hnum : number (fs ++ [(q, b)]) = u * number [(q, b)] := by
-      rw [qP, hu]
+      rw [number_append, hu]
     have hnum1 : number (fs ++ [(q, b)]) = u * q ^ b := by
-      rw [hnum, zr]
+      rw [hnum, leaf_number1]
     have hsum : ∑ d ∈ u.divisors, d = s := by
-      rw [← hu, ← qc hfs]; exact hs
-    simp only [ctxLeafF, Bool.or_eq_true] at h
+      rw [← hu, ← divisorSum_eq hfs]; exact hs
+    simp only [ctxLeafF, 𝒤] at h
     rcases h with h | h
     · rw [hnum1] at hlt hA hprim ⊢
       exact x1_sound hsum (hinv hfs) (x1F_imp h) hq hPq hb hqu hlt hA hprim
     · rw [hnum] at hlt hA hprim ⊢
       have hcop : u.Coprime (number [(q, b)]) := by
-        rw [zr]
-        exact Nat.Coprime.pow_right b ((Nat.Prime.coprime_iff_not_dvd hq).2 hqu).symm
-      have hv1 : qJ               [(q, b)] := ⟨by simp [hq], by simp⟩
+        rw [leaf_number1]
+        exact 𝔘 b ((𝔃 hq).2 hqu).symm
+      have hv1 : PrimeCoordinates [(q, b)] := ⟨by simp [hq], by simp⟩
       exact xsF_sound (ys := [(q, b)]) hsum (hinv hfs) h hv1
         ⟨hPq, hq2, hq, hodd, hb, trivial⟩ hcop hlt hA
   · simp at hlen
 
-theorem leafF_sound (B K : ℕ) : qS         B 1 (leafF B K) := by
+theorem leafF_sound (B K : ℕ) : ChildSound B 1 (leafF B K) := by
   intro fs u s P cc hu hs hP hodd hcc h
   have e1 : tailNum P 1 = P := by
     rw [fleaf_tnum_succ]; simp [tailNum]
   have e2 : tailDen P 1 = P - 1 := by
     rw [fleaf_tden_succ]; simp [tailDen]
   unfold leafF at h
-  simp only [Bool.or_eq_true, Nat.ble_eq] at h
+  simp only [𝒤, 𝔈] at h
   rcases h with h | h | h
-  · exact qk                         (by norm_num) (by rw [hu, hs]; exact h)
-  · refine qy hP ?_
+  · exact nodeClosed_of_nondeficient (by norm_num) (by rw [hu, hs]; exact h)
+  · refine nodeClosed_of_upper hP ?_
     rw [hu, hs, e1, e2]
     exact h
   · cases cc with
@@ -5378,8 +5339,8 @@ theorem leafF_sound (B K : ℕ) : qS         B 1 (leafF B K) := by
       · rw [hm] at h'
         exact fleaf_ctxLeaf_sound hu hs hP (fun hv => mkCoverF_sound hv hu hs hm) h'
 
-theorem expLoopF_eq (B : ℕ) (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (s q tm : ℕ) (cc : Option CoverCtx) : ∀ (fuel a u2 s2 : ℕ),
+theorem expLoopF_eq (B : ℕ) (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (s q tm : ℕ) (cc : Option CoverCtx) : ∀ (fuel a u2 s2 : ℕ),
     expLoopF B child fs s q (q + 2) tm cc fuel a u2 s2 =
       expLoop B child fs s q tm cc fuel a u2 s2 := by
   intro fuel
@@ -5398,23 +5359,23 @@ theorem expLoopF_eq (B : ℕ) (child : qF → ℕ → ℕ → ℕ → Option Cov
             force (a + 1) fun a1 => force (u2 * q) fun u3 => force (s2 * q + s) fun s3 =>
               expLoop B child fs s q tm cc fuel a1 u3 s3)) := rfl
     rw [e1, e2]
-    simp only [fc_eq, zD, ih, fleaf_ble]
+    simp only [fc_eq, force_eq, ih, fleaf_ble]
 
-theorem takeOkF_eq (B r1 : ℕ) (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s : ℕ) (cc : Option CoverCtx) (q : ℕ) :
-    takeOkF B child fs u s (s - u) cc q (q + 2) (qQ (q + 2) r1) =
+theorem takeOkF_eq (B r1 : ℕ) (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s : ℕ) (cc : Option CoverCtx) (q : ℕ) :
+    takeOkF B child fs u s (s - u) cc q (q + 2) (tailMinimum (q + 2) r1) =
       takeOk B r1 child fs u s cc q := by
   cases cc with
   | none =>
-    simp only [takeOkF, takeOk, fc_eq, zD, expLoopF_eq]
+    simp only [takeOkF, takeOk, fc_eq, force_eq, expLoopF_eq]
     rfl
   | some c =>
-    simp only [takeOkF, takeOk, fc_eq, zD, liftOk, fleaf_ble, expLoopF_eq]
+    simp only [takeOkF, takeOk, fc_eq, force_eq, liftOk, fleaf_ble, expLoopF_eq]
     rfl
 
 theorem branchLoopF_eq (B r1 skip : ℕ)
-    (child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
-    (fs : qF) (u s : ℕ) (cc : Option CoverCtx) (stop : ℕ) : ∀ (fuel q : ℕ),
+    (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
+    (fs : Coordinates) (u s : ℕ) (cc : Option CoverCtx) (stop : ℕ) : ∀ (fuel q : ℕ),
     branchLoopF B r1 skip child fs u s (s - u) cc stop fuel q =
       branchLoop B r1 skip child fs u s cc stop fuel q := by
   intro fuel
@@ -5422,7 +5383,7 @@ theorem branchLoopF_eq (B r1 skip : ℕ)
   | zero => intro q; rfl
   | succ fuel ih =>
     intro q
-    rw [zv]
+    rw [engine_branchLoop_succ]
     have e1 : branchLoopF B r1 skip child fs u s (s - u) cc stop (fuel + 1) q =
         (Nat.ble stop q ||
           (fc (q + 2) fun q2 =>
@@ -5433,210 +5394,210 @@ theorem branchLoopF_eq (B r1 skip : ℕ)
               (takeOkF B child fs u s (s - u) cc q q2 tm &&
                 branchLoopF B r1 skip child fs u s (s - u) cc stop fuel q2)))) := rfl
     rw [e1]
-    simp only [fc_eq, tailsK_eq, tb_eq, ih, takeOkF_eq, fleaf_ble, zn,
+    simp only [fc_eq, tailsK_eq, tb_eq, ih, takeOkF_eq, fleaf_ble, tailNum_eq_tailMinimum,
       fleaf_tmin_succ, fleaf_tden_succ, Bool.or_assoc]
     rfl
 
 /-! Group FENGINE -/
 
 theorem fengine_ble (a b : ℕ) : Nat.ble a b = decide (a ≤ b) := by
-  apply Bool.eq_iff_iff.mpr
+  apply 𝓣.mpr
   simp
 
 theorem fengine_beq (a b : ℕ) : Nat.beq a b = decide (a = b) := by
-  apply Bool.eq_iff_iff.mpr
+  apply 𝓣.mpr
   simp
 
 theorem fengine_cond_max (P t : ℕ) : cond (decide (P ≤ t)) t P = max P t := by
   by_cases hh : P ≤ t <;> simp [Nat.max_def, hh]
 
-theorem zM {B r1 skip : ℕ}
-    {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
-    (hchild : qS B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
-    {fs : qF} {u s : ℕ} {cc : Option CoverCtx} {stop fuel q0 : ℕ}
-    (hu : number fs = u) (hs : qI fs = s) (hodd : Odd q0) (hq0 : 1 < q0)
-    (hcc : qJ fs → CtxValid u cc)
+theorem fengine_branch_sound {B r1 skip : ℕ}
+    {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
+    (hchild : ChildSound B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
+    {fs : Coordinates} {u s : ℕ} {cc : Option CoverCtx} {stop fuel q0 : ℕ}
+    (hu : number fs = u) (hs : divisorSum fs = s) (hodd : Odd q0) (hq0 : 1 < q0)
+    (hcc : PrimeCoordinates fs → CtxValid u cc)
     (h : branchLoopF B r1 skip child fs u s (s - u) cc stop fuel q0 = true) :
-    qB          B fs q0 stop (r1 + 1) := by
-  apply zb hchild hskip hu hs hodd hq0 hcc
+    RangeClosed B fs q0 stop (r1 + 1) := by
+  apply branchLoop_sound hchild hskip hu hs hodd hq0 hcc
   rw [← branchLoopF_eq B r1 skip child fs u s cc stop fuel q0]
   exact h
 
 theorem fengine_ctxBranch {B r1 skip : ℕ}
-    {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
-    (hchild : qS B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
-    {fs : qF} {u s P1 : ℕ} {c : CoverCtx}
-    (hu : number fs = u) (hs : qI fs = s) (hP1 : 1 < P1) (hodd : Odd P1)
-    (hcc : qJ fs → qX u c.C c.G c.NS)
+    {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool}
+    (hchild : ChildSound B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
+    {fs : Coordinates} {u s P1 : ℕ} {c : CoverCtx}
+    (hu : number fs = u) (hs : divisorSum fs = s) (hP1 : 1 < P1) (hodd : Odd P1)
+    (hcc : PrimeCoordinates fs → CoverInv u c.C c.G c.NS)
     (h : ctxBranchF B r1 skip child fs u s (s - u) P1 c = true) :
-    qG         B fs P1 (r1 + 1) := by
+    NodeClosed B fs P1 (r1 + 1) := by
   unfold ctxBranchF at h
-  simp only [Bool.or_eq_true] at h
+  simp only [𝒤] at h
   rcases h with hx | hb
   · intro ys hfit hlen hpc hlt hab hprim
-    have hv := qM hpc
-    have hinv : qX u c.C c.G c.NS := hcc hv
-    have hys : qJ ys :=
-      ⟨fun x hx => hpc.1 x (List.mem_append_right _ hx),
-        (List.pairwise_append.mp hpc.2).2.1⟩
+    have hv := primeCoordinates_left hpc
+    have hinv : CoverInv u c.C c.G c.NS := hcc hv
+    have hys : PrimeCoordinates ys :=
+      ⟨fun x hx => hpc.1 x (𝓨 _ hx),
+        (𝒶.mp hpc.2).2.1⟩
     have hcop : u.Coprime (number ys) := by
       have key : ∀ x ∈ fs, (x.1 ^ x.2).Coprime (number ys) := by
         intro x hx
-        apply Nat.Coprime.pow_left
-        apply qp (hv.1 x hx) hys.1
+        apply 𝓭
+        apply coprime_coordinateProduct (hv.1 x hx) hys.1
         intro y hy heq
-        have := (List.pairwise_append.mp hpc.2).2.2 x hx y hy
+        have := (𝒶.mp hpc.2).2.2 x hx y hy
         omega
       rw [← hu]
       show (List.prod (fs.map fun x : ℕ × ℕ => x.1 ^ x.2)).Coprime _
-      apply Nat.coprime_list_prod_left_iff.mpr
+      apply 𝓿.mpr
       intro w hw
-      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hw
+      obtain ⟨x, hx, rfl⟩ := 𝒻.mp hw
       exact key x hx
     have hsum : ∑ d ∈ u.divisors, d = s := by
       rw [← hu, ← hs]
-      exact (qc hv).symm
+      exact (divisorSum_eq hv).symm
     have hok : xsF B u s P1 ys.length c.C c.G c.NS = true := by
       rw [hlen]
       exact hx
     have hlt' : u * number ys < B := by
-      rw [qP, hu] at hlt
+      rw [number_append, hu] at hlt
       exact hlt
     have hab' : (u * number ys).Abundant := by
-      rw [qP, hu] at hab
+      rw [number_append, hu] at hab
       exact hab
     have := xsF_sound hsum hinv hok hys hfit hcop hlt' hab'
-    rw [qP, hu]
+    rw [number_append, hu]
     exact this
-  · exact qo (Nat.succ_pos _)
-      (zM (cc := some c) hchild hskip hu hs hodd hP1 hcc hb)
+  · exact nodeClosed_of_rangeClosed (𝓎 _)
+      (fengine_branch_sound (cc := some c) hchild hskip hu hs hodd hP1 hcc hb)
 
-theorem zf {B K r1 skip : ℕ}
-    {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool} (hr1 : 0 < r1)
-    (hchild : qS B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime) :
-    qS         B (r1 + 1) (nodeStepF B K r1 skip child) := by
+theorem nodeStepF_sound {B K r1 skip : ℕ}
+    {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool} (hr1 : 0 < r1)
+    (hchild : ChildSound B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime) :
+    ChildSound B (r1 + 1) (nodeStepF B K r1 skip child) := by
   intro fs u s P cc hu hs hP hPodd hcc h
   subst hu hs
   unfold nodeStepF at h
   simp only [fc_eq, tailsK_eq, thrF_eq, fengine_ble, fengine_cond_max, Nat.mul_eq,
-    Nat.sub_eq, Nat.succ_eq_add_one, Bool.or_eq_true, decide_eq_true_eq] at h
-  by_cases hnd : 2 * number fs ≤ qI fs
-  · exact qk (Nat.succ_pos _) hnd
-  · have hdef : qI         fs < 2 * number fs := by omega
-    have hodd1 : Odd (max P (thr (number fs) (qI fs))) :=
-      zu hPodd (thr_odd _ _)
-    have hgt1 : 1 < max P (thr (number fs) (qI fs)) :=
+    Nat.sub_eq, 𝔝, 𝒤, decide_eq_true_eq] at h
+  by_cases hnd : 2 * number fs ≤ divisorSum fs
+  · exact nodeClosed_of_nondeficient (𝓎 _) hnd
+  · have hdef : divisorSum fs < 2 * number fs := by omega
+    have hodd1 : Odd (max P (thr (number fs) (divisorSum fs))) :=
+      engine_odd_max hPodd (thr_odd _ _)
+    have hgt1 : 1 < max P (thr (number fs) (divisorSum fs)) :=
       lt_of_lt_of_le hP (le_max_left _ _)
-    have key : qG         B fs (max P (thr (number fs) (qI         fs))) (r1 + 1) := by
-      generalize max P (thr (number fs) (qI fs)) = P1 at h hodd1 hgt1 ⊢
+    have key : NodeClosed B fs (max P (thr (number fs) (divisorSum fs))) (r1 + 1) := by
+      generalize max P (thr (number fs) (divisorSum fs)) = P1 at h hodd1 hgt1 ⊢
       rcases h with h | h | h | h
       · exact absurd h hnd
-      · exact zi h
-      · refine qy hgt1 ?_
-        rw [zn, ← Nat.mul_assoc]
+      · exact nodeClosed_of_size h
+      · refine nodeClosed_of_upper hgt1 ?_
+        rw [tailNum_eq_tailMinimum, ← 𝒩]
         exact h
       · cases cc with
         | some c =>
-          have h' : ctxBranchF B r1 skip child fs (number fs) (qI fs)
-              (qI fs - number fs) P1 c = true := h
+          have h' : ctxBranchF B r1 skip child fs (number fs) (divisorSum fs)
+              (divisorSum fs - number fs) P1 c = true := h
           exact fengine_ctxBranch hchild hskip rfl rfl hgt1 hodd1 hcc h'
         | none =>
-          cases hm : mkCoverF K fs (number fs) (qI fs) with
+          cases hm : mkCoverF K fs (number fs) (divisorSum fs) with
           | none =>
             rw [hm] at h
-            have h' : branchLoopF B r1 skip child fs (number fs) (qI fs)
-                (qI fs - number fs) none B 4000000 P1 = true := h
-            exact qo (Nat.succ_pos _)
-              (zM (cc := none) hchild hskip rfl rfl hodd1 hgt1
+            have h' : branchLoopF B r1 skip child fs (number fs) (divisorSum fs)
+                (divisorSum fs - number fs) none B 4000000 P1 = true := h
+            exact nodeClosed_of_rangeClosed (𝓎 _)
+              (fengine_branch_sound (cc := none) hchild hskip rfl rfl hodd1 hgt1
                 (fun _ => True.intro) h')
           | some c =>
             rw [hm] at h
-            have h' : ctxBranchF B r1 skip child fs (number fs) (qI fs)
-                (qI fs - number fs) P1 c = true := h
+            have h' : ctxBranchF B r1 skip child fs (number fs) (divisorSum fs)
+                (divisorSum fs - number fs) P1 c = true := h
             exact fengine_ctxBranch hchild hskip rfl rfl hgt1 hodd1
               (fun hv => mkCoverF_sound hv rfl rfl hm) h'
     exact nodeClosed_of_jump (by omega) hdef key
 
-theorem zQ {B K r1 skip : ℕ}
-    {child : qF → ℕ → ℕ → ℕ → Option CoverCtx → Bool} (hr1 : 0 < r1)
-    (hchild : qS B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
-    {fs : qF} {u s q0 stop : ℕ} (hu : number fs = u) (hs : qI fs = s)
+theorem rangeStepF_sound {B K r1 skip : ℕ}
+    {child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool} (hr1 : 0 < r1)
+    (hchild : ChildSound B r1 child) (hskip : ∀ q, skip.testBit q = true → ¬ q.Prime)
+    {fs : Coordinates} {u s q0 stop : ℕ} (hu : number fs = u) (hs : divisorSum fs = s)
     (h : rangeStepF B K r1 skip child fs u s q0 stop = true) :
-    qB          B fs q0 stop (r1 + 1) := by
+    RangeClosed B fs q0 stop (r1 + 1) := by
   subst hu hs
   unfold rangeStepF at h
   simp only [fc_eq, thrF_eq, fengine_ble, fengine_beq, fengine_cond_max, Nat.mul_eq,
-    Nat.sub_eq, Nat.succ_eq_add_one, Bool.and_eq_true, decide_eq_true_eq] at h
+    Nat.sub_eq, 𝔝, 𝒞, decide_eq_true_eq] at h
   obtain ⟨hdef, hq, hq1, h⟩ := h
   have hq' : q0 % 2 = 1 := hq
   have hq1' : 1 < q0 := by omega
-  have hodd1 : Odd (max q0 (thr (number fs) (qI fs))) :=
-    zu (Nat.odd_iff.mpr hq') (thr_odd _ _)
-  have hgt1 : 1 < max q0 (thr (number fs) (qI fs)) :=
+  have hodd1 : Odd (max q0 (thr (number fs) (divisorSum fs))) :=
+    engine_odd_max (Nat.odd_iff.mpr hq') (thr_odd _ _)
+  have hgt1 : 1 < max q0 (thr (number fs) (divisorSum fs)) :=
     lt_of_lt_of_le hq1' (le_max_left _ _)
-  apply rangeClosed_of_jump (by omega) (by omega : qI fs < 2 * number fs)
-  cases hm : mkCoverF K fs (number fs) (qI fs) with
+  apply rangeClosed_of_jump (by omega) (by omega : divisorSum fs < 2 * number fs)
+  cases hm : mkCoverF K fs (number fs) (divisorSum fs) with
   | none =>
     rw [hm] at h
-    have h' : branchLoopF B r1 skip child fs (number fs) (qI fs)
-        (qI fs - number fs) none stop 4000000
-        (max q0 (thr (number fs) (qI fs))) = true := h
-    exact zM (cc := none) hchild hskip rfl rfl hodd1 hgt1
+    have h' : branchLoopF B r1 skip child fs (number fs) (divisorSum fs)
+        (divisorSum fs - number fs) none stop 4000000
+        (max q0 (thr (number fs) (divisorSum fs))) = true := h
+    exact fengine_branch_sound (cc := none) hchild hskip rfl rfl hodd1 hgt1
       (fun _ => True.intro) h'
   | some c =>
     rw [hm] at h
-    have h' : branchLoopF B r1 skip child fs (number fs) (qI fs)
-        (qI fs - number fs) (some c) stop 4000000
-        (max q0 (thr (number fs) (qI fs))) = true := h
-    exact zM (cc := some c) hchild hskip rfl rfl hodd1 hgt1
+    have h' : branchLoopF B r1 skip child fs (number fs) (divisorSum fs)
+        (divisorSum fs - number fs) (some c) stop 4000000
+        (max q0 (thr (number fs) (divisorSum fs))) = true := h
+    exact fengine_branch_sound (cc := some c) hchild hskip rfl rfl hodd1 hgt1
       (fun hv => mkCoverF_sound hv rfl rfl hm) h'
 
-theorem rangeF_sound {B K lg r : ℕ} {fs : qF} {q0 stop : ℕ}
-    (h : rangeF B K (za        lg) r fs q0 stop = true) : qB          B fs q0 stop r := by
+theorem rangeF_sound {B K lg r : ℕ} {fs : Coordinates} {q0 stop : ℕ}
+    (h : rangeF B K (sieveMask lg) r fs q0 stop = true) : RangeClosed B fs q0 stop r := by
   unfold rangeF at h
   simp only [fc_eq] at h
-  generalize hsk : za lg = skip at h
+  generalize hsk : sieveMask lg = skip at h
   have hskip : ∀ q, skip.testBit q = true → ¬ q.Prime := by
     rw [← hsk]
     exact fun q hq => sieveMask_sound hq
-  have c1 : qS B 1 (nodeF1 B K) := leafF_sound B K
-  have c2 : qS         B 2 (nodeF2 B K skip) := zf              (by norm_num) c1 hskip
-  have c3 : qS         B 3 (nodeF3 B K skip) := zf              (by norm_num) c2 hskip
-  have c4 : qS         B 4 (nodeF4 B K skip) := zf              (by norm_num) c3 hskip
-  have c5 : qS         B 5 (nodeF5 B K skip) := zf              (by norm_num) c4 hskip
+  have c1 : ChildSound B 1 (nodeF1 B K) := leafF_sound B K
+  have c2 : ChildSound B 2 (nodeF2 B K skip) := nodeStepF_sound (by norm_num) c1 hskip
+  have c3 : ChildSound B 3 (nodeF3 B K skip) := nodeStepF_sound (by norm_num) c2 hskip
+  have c4 : ChildSound B 4 (nodeF4 B K skip) := nodeStepF_sound (by norm_num) c3 hskip
+  have c5 : ChildSound B 5 (nodeF5 B K skip) := nodeStepF_sound (by norm_num) c4 hskip
   rcases r with _ | _ | _ | _ | _ | _ | _ | r
   · cases h
   · cases h
-  · exact zQ               (r1 := 1) (by norm_num) c1 hskip rfl rfl h
-  · exact zQ               (r1 := 2) (by norm_num) c2 hskip rfl rfl h
-  · exact zQ               (r1 := 3) (by norm_num) c3 hskip rfl rfl h
-  · exact zQ               (r1 := 4) (by norm_num) c4 hskip rfl rfl h
-  · exact zQ               (r1 := 5) (by norm_num) c5 hskip rfl rfl h
+  · exact rangeStepF_sound (r1 := 1) (by norm_num) c1 hskip rfl rfl h
+  · exact rangeStepF_sound (r1 := 2) (by norm_num) c2 hskip rfl rfl h
+  · exact rangeStepF_sound (r1 := 3) (by norm_num) c3 hskip rfl rfl h
+  · exact rangeStepF_sound (r1 := 4) (by norm_num) c4 hskip rfl rfl h
+  · exact rangeStepF_sound (r1 := 5) (by norm_num) c5 hskip rfl rfl h
   · cases h
 
-theorem fengine_blocks (B K lg : ℕ) (l : List (ℕ × qF × ℕ × ℕ))
-    (h : List.rec (motive := fun _ => Bool) true
-      (fun b _ ih => rangeF B K (za lg) b.1 b.2.1 b.2.2.1 b.2.2.2 && ih) l = true) :
-    qK           B l := by
+theorem fengine_blocks (B K lg : ℕ) (l : List (ℕ × Coordinates × ℕ × ℕ))
+    (h : 𝒳 (motive := fun _ => Bool) true
+      (fun b _ ih => rangeF B K (sieveMask lg) b.1 b.2.1 b.2.2.1 b.2.2.2 && ih) l = true) :
+    BlocksClosed B l := by
   induction l with
   | nil => exact True.intro
   | cons b l ih =>
-    have h' : (rangeF B K (za lg) b.1 b.2.1 b.2.2.1 b.2.2.2 &&
-        List.rec (motive := fun _ => Bool) true
-          (fun b _ ih => rangeF B K (za lg) b.1 b.2.1 b.2.2.1 b.2.2.2 && ih) l)
+    have h' : (rangeF B K (sieveMask lg) b.1 b.2.1 b.2.2.1 b.2.2.2 &&
+        𝒳 (motive := fun _ => Bool) true
+          (fun b _ ih => rangeF B K (sieveMask lg) b.1 b.2.1 b.2.2.1 b.2.2.2 && ih) l)
         = true := h
-    rw [Bool.and_eq_true] at h'
+    rw [𝒞] at h'
     exact ⟨rangeF_sound h'.1, ih h'.2⟩
 
-theorem qL {B K lg : ℕ} {l : List (ℕ × qF × ℕ × ℕ)}
-    (h : blocksF B K lg l = true) : qK           B l := by
+theorem blocksF_sound {B K lg : ℕ} {l : List (ℕ × Coordinates × ℕ × ℕ)}
+    (h : blocksF B K lg l = true) : BlocksClosed B l := by
   unfold blocksF at h
   rw [fc_eq] at h
   exact fengine_blocks B K lg l h
 
 -- chunk famA_1: units A1..A18
 
-theorem h3_b1 : qK (10 ^ 21)
+theorem h3_b1 : BlocksClosed (10 ^ 21)
     [(4, [(3, 1), (7, 1)], 11, 13),
      (4, [(3, 1), (7, 2)], 11, 13),
      (4, [(3, 1), (7, 3)], 11, 13),
@@ -5652,145 +5613,145 @@ theorem h3_b1 : qK (10 ^ 21)
      (4, [(3, 1), (7, 13)], 11, 13),
      (4, [(3, 1), (7, 14)], 11, 13),
      (4, [(3, 1), (7, 15)], 11, 13)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b2 : qK (10 ^ 21)
+theorem h3_b2 : BlocksClosed (10 ^ 21)
     [(4, [(3, 1), (7, 16)], 11, 13),
      (4, [(3, 1), (7, 17)], 11, 13),
      (4, [(3, 1), (7, 18)], 11, 13)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_rc_0 : qB (10 ^ 21) [(3, 1), (7, 1)] 11 13 4 :=
-  qC (h3_b1)
+theorem h3_rc_0 : RangeClosed (10 ^ 21) [(3, 1), (7, 1)] 11 13 4 :=
+  blocksClosed_head (h3_b1)
 
-theorem h3_rc_1 : qB (10 ^ 21) [(3, 1), (7, 2)] 11 13 4 :=
-  qC (qA (h3_b1))
+theorem h3_rc_1 : RangeClosed (10 ^ 21) [(3, 1), (7, 2)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b1))
 
-theorem h3_rc_2 : qB (10 ^ 21) [(3, 1), (7, 3)] 11 13 4 :=
-  qC (qA (qA (h3_b1)))
+theorem h3_rc_2 : RangeClosed (10 ^ 21) [(3, 1), (7, 3)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b1)))
 
-theorem h3_rc_3 : qB (10 ^ 21) [(3, 1), (7, 4)] 11 13 4 :=
-  qC (qA (qA (qA (h3_b1))))
+theorem h3_rc_3 : RangeClosed (10 ^ 21) [(3, 1), (7, 4)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1))))
 
-theorem h3_rc_4 : qB (10 ^ 21) [(3, 1), (7, 5)] 11 13 4 :=
-  qC (qA (qA (qA (qA (h3_b1)))))
+theorem h3_rc_4 : RangeClosed (10 ^ 21) [(3, 1), (7, 5)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1)))))
 
-theorem h3_rc_5 : qB (10 ^ 21) [(3, 1), (7, 6)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (h3_b1))))))
+theorem h3_rc_5 : RangeClosed (10 ^ 21) [(3, 1), (7, 6)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1))))))
 
-theorem h3_rc_6 : qB (10 ^ 21) [(3, 1), (7, 7)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b1)))))))
+theorem h3_rc_6 : RangeClosed (10 ^ 21) [(3, 1), (7, 7)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1)))))))
 
-theorem h3_rc_7 : qB (10 ^ 21) [(3, 1), (7, 8)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (h3_b1))))))))
+theorem h3_rc_7 : RangeClosed (10 ^ 21) [(3, 1), (7, 8)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1))))))))
 
-theorem h3_rc_8 : qB (10 ^ 21) [(3, 1), (7, 9)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (h3_b1)))))))))
+theorem h3_rc_8 : RangeClosed (10 ^ 21) [(3, 1), (7, 9)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1)))))))))
 
-theorem h3_rc_9 : qB (10 ^ 21) [(3, 1), (7, 10)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b1))))))))))
+theorem h3_rc_9 : RangeClosed (10 ^ 21) [(3, 1), (7, 10)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1))))))))))
 
-theorem h3_rc_10 : qB (10 ^ 21) [(3, 1), (7, 11)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b1)))))))))))
+theorem h3_rc_10 : RangeClosed (10 ^ 21) [(3, 1), (7, 11)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1)))))))))))
 
-theorem h3_rc_11 : qB (10 ^ 21) [(3, 1), (7, 12)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b1))))))))))))
+theorem h3_rc_11 : RangeClosed (10 ^ 21) [(3, 1), (7, 12)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1))))))))))))
 
-theorem h3_rc_12 : qB (10 ^ 21) [(3, 1), (7, 13)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b1)))))))))))))
+theorem h3_rc_12 : RangeClosed (10 ^ 21) [(3, 1), (7, 13)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1)))))))))))))
 
-theorem h3_rc_13 : qB (10 ^ 21) [(3, 1), (7, 14)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b1))))))))))))))
+theorem h3_rc_13 : RangeClosed (10 ^ 21) [(3, 1), (7, 14)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1))))))))))))))
 
-theorem h3_rc_14 : qB (10 ^ 21) [(3, 1), (7, 15)] 11 13 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b1)))))))))))))))
+theorem h3_rc_14 : RangeClosed (10 ^ 21) [(3, 1), (7, 15)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b1)))))))))))))))
 
-theorem h3_rc_15 : qB (10 ^ 21) [(3, 1), (7, 16)] 11 13 4 :=
-  qC (h3_b2)
+theorem h3_rc_15 : RangeClosed (10 ^ 21) [(3, 1), (7, 16)] 11 13 4 :=
+  blocksClosed_head (h3_b2)
 
-theorem h3_rc_16 : qB (10 ^ 21) [(3, 1), (7, 17)] 11 13 4 :=
-  qC (qA (h3_b2))
+theorem h3_rc_16 : RangeClosed (10 ^ 21) [(3, 1), (7, 17)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b2))
 
-theorem h3_rc_17 : qB (10 ^ 21) [(3, 1), (7, 18)] 11 13 4 :=
-  qC (qA (qA (h3_b2)))
+theorem h3_rc_17 : RangeClosed (10 ^ 21) [(3, 1), (7, 18)] 11 13 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b2)))
 
-theorem h3_rootA_1 : qB (10 ^ 21) [(3, 1), (7, 1)] 11 13 4 :=
+theorem h3_rootA_1 : RangeClosed (10 ^ 21) [(3, 1), (7, 1)] 11 13 4 :=
   h3_rc_0
 
-theorem h3_rootA_2 : qB (10 ^ 21) [(3, 1), (7, 2)] 11 13 4 :=
+theorem h3_rootA_2 : RangeClosed (10 ^ 21) [(3, 1), (7, 2)] 11 13 4 :=
   h3_rc_1
 
-theorem h3_rootA_3 : qB (10 ^ 21) [(3, 1), (7, 3)] 11 13 4 :=
+theorem h3_rootA_3 : RangeClosed (10 ^ 21) [(3, 1), (7, 3)] 11 13 4 :=
   h3_rc_2
 
-theorem h3_rootA_4 : qB (10 ^ 21) [(3, 1), (7, 4)] 11 13 4 :=
+theorem h3_rootA_4 : RangeClosed (10 ^ 21) [(3, 1), (7, 4)] 11 13 4 :=
   h3_rc_3
 
-theorem h3_rootA_5 : qB (10 ^ 21) [(3, 1), (7, 5)] 11 13 4 :=
+theorem h3_rootA_5 : RangeClosed (10 ^ 21) [(3, 1), (7, 5)] 11 13 4 :=
   h3_rc_4
 
-theorem h3_rootA_6 : qB (10 ^ 21) [(3, 1), (7, 6)] 11 13 4 :=
+theorem h3_rootA_6 : RangeClosed (10 ^ 21) [(3, 1), (7, 6)] 11 13 4 :=
   h3_rc_5
 
-theorem h3_rootA_7 : qB (10 ^ 21) [(3, 1), (7, 7)] 11 13 4 :=
+theorem h3_rootA_7 : RangeClosed (10 ^ 21) [(3, 1), (7, 7)] 11 13 4 :=
   h3_rc_6
 
-theorem h3_rootA_8 : qB (10 ^ 21) [(3, 1), (7, 8)] 11 13 4 :=
+theorem h3_rootA_8 : RangeClosed (10 ^ 21) [(3, 1), (7, 8)] 11 13 4 :=
   h3_rc_7
 
-theorem h3_rootA_9 : qB (10 ^ 21) [(3, 1), (7, 9)] 11 13 4 :=
+theorem h3_rootA_9 : RangeClosed (10 ^ 21) [(3, 1), (7, 9)] 11 13 4 :=
   h3_rc_8
 
-theorem h3_rootA_10 : qB (10 ^ 21) [(3, 1), (7, 10)] 11 13 4 :=
+theorem h3_rootA_10 : RangeClosed (10 ^ 21) [(3, 1), (7, 10)] 11 13 4 :=
   h3_rc_9
 
-theorem h3_rootA_11 : qB (10 ^ 21) [(3, 1), (7, 11)] 11 13 4 :=
+theorem h3_rootA_11 : RangeClosed (10 ^ 21) [(3, 1), (7, 11)] 11 13 4 :=
   h3_rc_10
 
-theorem h3_rootA_12 : qB (10 ^ 21) [(3, 1), (7, 12)] 11 13 4 :=
+theorem h3_rootA_12 : RangeClosed (10 ^ 21) [(3, 1), (7, 12)] 11 13 4 :=
   h3_rc_11
 
-theorem h3_rootA_13 : qB (10 ^ 21) [(3, 1), (7, 13)] 11 13 4 :=
+theorem h3_rootA_13 : RangeClosed (10 ^ 21) [(3, 1), (7, 13)] 11 13 4 :=
   h3_rc_12
 
-theorem h3_rootA_14 : qB (10 ^ 21) [(3, 1), (7, 14)] 11 13 4 :=
+theorem h3_rootA_14 : RangeClosed (10 ^ 21) [(3, 1), (7, 14)] 11 13 4 :=
   h3_rc_13
 
-theorem h3_rootA_15 : qB (10 ^ 21) [(3, 1), (7, 15)] 11 13 4 :=
+theorem h3_rootA_15 : RangeClosed (10 ^ 21) [(3, 1), (7, 15)] 11 13 4 :=
   h3_rc_14
 
-theorem h3_rootA_16 : qB (10 ^ 21) [(3, 1), (7, 16)] 11 13 4 :=
+theorem h3_rootA_16 : RangeClosed (10 ^ 21) [(3, 1), (7, 16)] 11 13 4 :=
   h3_rc_15
 
-theorem h3_rootA_17 : qB (10 ^ 21) [(3, 1), (7, 17)] 11 13 4 :=
+theorem h3_rootA_17 : RangeClosed (10 ^ 21) [(3, 1), (7, 17)] 11 13 4 :=
   h3_rc_16
 
-theorem h3_rootA_18 : qB (10 ^ 21) [(3, 1), (7, 18)] 11 13 4 :=
+theorem h3_rootA_18 : RangeClosed (10 ^ 21) [(3, 1), (7, 18)] 11 13 4 :=
   h3_rc_17
 
 -- chunk famB_1: units B2.e1..B3.e1
 
-theorem h3_b3 : qK (10 ^ 21)
+theorem h3_b3 : BlocksClosed (10 ^ 21)
     [(4, [(3, 2), (7, 1)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b4 : qK (10 ^ 21)
+theorem h3_b4 : BlocksClosed (10 ^ 21)
     [(4, [(3, 2), (7, 2)], 9, 13)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b5 : qK (10 ^ 21)
+theorem h3_b5 : BlocksClosed (10 ^ 21)
     [(4, [(3, 2), (7, 2)], 13, (10 ^ 21)),
      (4, [(3, 2), (7, 3)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b6 : qK (10 ^ 21)
+theorem h3_b6 : BlocksClosed (10 ^ 21)
     [(4, [(3, 2), (7, 4)], 9, (10 ^ 21)),
      (4, [(3, 2), (7, 5)], 9, (10 ^ 21)),
      (4, [(3, 2), (7, 6)], 9, (10 ^ 21)),
      (4, [(3, 2), (7, 7)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b7 : qK (10 ^ 21)
+theorem h3_b7 : BlocksClosed (10 ^ 21)
     [(4, [(3, 2), (7, 8)], 9, (10 ^ 21)),
      (4, [(3, 2), (7, 9)], 9, (10 ^ 21)),
      (4, [(3, 2), (7, 10)], 9, (10 ^ 21)),
@@ -5802,194 +5763,194 @@ theorem h3_b7 : qK (10 ^ 21)
      (4, [(3, 2), (7, 16)], 9, (10 ^ 21)),
      (4, [(3, 2), (7, 17)], 9, (10 ^ 21)),
      (4, [(3, 2), (7, 18)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b8 : qK (10 ^ 21)
+theorem h3_b8 : BlocksClosed (10 ^ 21)
     [(4, [(3, 3), (7, 1)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_rc_18 : qB (10 ^ 21) [(3, 2), (7, 1)] 9 (10 ^ 21) 4 :=
-  qC (h3_b3)
+theorem h3_rc_18 : RangeClosed (10 ^ 21) [(3, 2), (7, 1)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b3)
 
-theorem h3_rc_19 : qB (10 ^ 21) [(3, 2), (7, 2)] 9 13 4 :=
-  qC (h3_b4)
+theorem h3_rc_19 : RangeClosed (10 ^ 21) [(3, 2), (7, 2)] 9 13 4 :=
+  blocksClosed_head (h3_b4)
 
-theorem h3_rc_20 : qB (10 ^ 21) [(3, 2), (7, 2)] 13 (10 ^ 21) 4 :=
-  qC (h3_b5)
+theorem h3_rc_20 : RangeClosed (10 ^ 21) [(3, 2), (7, 2)] 13 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b5)
 
-theorem h3_rc_21 : qB (10 ^ 21) [(3, 2), (7, 3)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b5))
+theorem h3_rc_21 : RangeClosed (10 ^ 21) [(3, 2), (7, 3)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b5))
 
-theorem h3_rc_22 : qB (10 ^ 21) [(3, 2), (7, 4)] 9 (10 ^ 21) 4 :=
-  qC (h3_b6)
+theorem h3_rc_22 : RangeClosed (10 ^ 21) [(3, 2), (7, 4)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b6)
 
-theorem h3_rc_23 : qB (10 ^ 21) [(3, 2), (7, 5)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b6))
+theorem h3_rc_23 : RangeClosed (10 ^ 21) [(3, 2), (7, 5)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b6))
 
-theorem h3_rc_24 : qB (10 ^ 21) [(3, 2), (7, 6)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b6)))
+theorem h3_rc_24 : RangeClosed (10 ^ 21) [(3, 2), (7, 6)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b6)))
 
-theorem h3_rc_25 : qB (10 ^ 21) [(3, 2), (7, 7)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b6))))
+theorem h3_rc_25 : RangeClosed (10 ^ 21) [(3, 2), (7, 7)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b6))))
 
-theorem h3_rc_26 : qB (10 ^ 21) [(3, 2), (7, 8)] 9 (10 ^ 21) 4 :=
-  qC (h3_b7)
+theorem h3_rc_26 : RangeClosed (10 ^ 21) [(3, 2), (7, 8)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b7)
 
-theorem h3_rc_27 : qB (10 ^ 21) [(3, 2), (7, 9)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b7))
+theorem h3_rc_27 : RangeClosed (10 ^ 21) [(3, 2), (7, 9)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b7))
 
-theorem h3_rc_28 : qB (10 ^ 21) [(3, 2), (7, 10)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b7)))
+theorem h3_rc_28 : RangeClosed (10 ^ 21) [(3, 2), (7, 10)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b7)))
 
-theorem h3_rc_29 : qB (10 ^ 21) [(3, 2), (7, 11)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b7))))
+theorem h3_rc_29 : RangeClosed (10 ^ 21) [(3, 2), (7, 11)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b7))))
 
-theorem h3_rc_30 : qB (10 ^ 21) [(3, 2), (7, 12)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (h3_b7)))))
+theorem h3_rc_30 : RangeClosed (10 ^ 21) [(3, 2), (7, 12)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b7)))))
 
-theorem h3_rc_31 : qB (10 ^ 21) [(3, 2), (7, 13)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (h3_b7))))))
+theorem h3_rc_31 : RangeClosed (10 ^ 21) [(3, 2), (7, 13)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b7))))))
 
-theorem h3_rc_32 : qB (10 ^ 21) [(3, 2), (7, 14)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b7)))))))
+theorem h3_rc_32 : RangeClosed (10 ^ 21) [(3, 2), (7, 14)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b7)))))))
 
-theorem h3_rc_33 : qB (10 ^ 21) [(3, 2), (7, 15)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (h3_b7))))))))
+theorem h3_rc_33 : RangeClosed (10 ^ 21) [(3, 2), (7, 15)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b7))))))))
 
-theorem h3_rc_34 : qB (10 ^ 21) [(3, 2), (7, 16)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (h3_b7)))))))))
+theorem h3_rc_34 : RangeClosed (10 ^ 21) [(3, 2), (7, 16)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b7)))))))))
 
-theorem h3_rc_35 : qB (10 ^ 21) [(3, 2), (7, 17)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b7))))))))))
+theorem h3_rc_35 : RangeClosed (10 ^ 21) [(3, 2), (7, 17)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b7))))))))))
 
-theorem h3_rc_36 : qB (10 ^ 21) [(3, 2), (7, 18)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b7)))))))))))
+theorem h3_rc_36 : RangeClosed (10 ^ 21) [(3, 2), (7, 18)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b7)))))))))))
 
-theorem h3_rc_37 : qB (10 ^ 21) [(3, 3), (7, 1)] 9 (10 ^ 21) 4 :=
-  qC (h3_b8)
+theorem h3_rc_37 : RangeClosed (10 ^ 21) [(3, 3), (7, 1)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b8)
 
-theorem h3_nd_1 : qG (10 ^ 21) [(3, 2), (7, 1)] 9 4 :=
-  qD (r := 3) h3_rc_18
+theorem h3_nd_1 : NodeClosed (10 ^ 21) [(3, 2), (7, 1)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_18
 
-theorem h3_rg_1 : qB (10 ^ 21) [(3, 2), (7, 2)] 9 (10 ^ 21) 4 :=
-  zh h3_rc_19 h3_rc_20
+theorem h3_rg_1 : RangeClosed (10 ^ 21) [(3, 2), (7, 2)] 9 (10 ^ 21) 4 :=
+  rangeClosed_append h3_rc_19 h3_rc_20
 
-theorem h3_nd_2 : qG (10 ^ 21) [(3, 2), (7, 2)] 9 4 :=
-  qD (r := 3) h3_rg_1
+theorem h3_nd_2 : NodeClosed (10 ^ 21) [(3, 2), (7, 2)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rg_1
 
-theorem h3_nd_3 : qG (10 ^ 21) [(3, 2), (7, 3)] 9 4 :=
-  qD (r := 3) h3_rc_21
+theorem h3_nd_3 : NodeClosed (10 ^ 21) [(3, 2), (7, 3)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_21
 
-theorem h3_nd_4 : qG (10 ^ 21) [(3, 2), (7, 4)] 9 4 :=
-  qD (r := 3) h3_rc_22
+theorem h3_nd_4 : NodeClosed (10 ^ 21) [(3, 2), (7, 4)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_22
 
-theorem h3_nd_5 : qG (10 ^ 21) [(3, 2), (7, 5)] 9 4 :=
-  qD (r := 3) h3_rc_23
+theorem h3_nd_5 : NodeClosed (10 ^ 21) [(3, 2), (7, 5)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_23
 
-theorem h3_nd_6 : qG (10 ^ 21) [(3, 2), (7, 6)] 9 4 :=
-  qD (r := 3) h3_rc_24
+theorem h3_nd_6 : NodeClosed (10 ^ 21) [(3, 2), (7, 6)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_24
 
-theorem h3_nd_7 : qG (10 ^ 21) [(3, 2), (7, 7)] 9 4 :=
-  qD (r := 3) h3_rc_25
+theorem h3_nd_7 : NodeClosed (10 ^ 21) [(3, 2), (7, 7)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_25
 
-theorem h3_nd_8 : qG (10 ^ 21) [(3, 2), (7, 8)] 9 4 :=
-  qD (r := 3) h3_rc_26
+theorem h3_nd_8 : NodeClosed (10 ^ 21) [(3, 2), (7, 8)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_26
 
-theorem h3_nd_9 : qG (10 ^ 21) [(3, 2), (7, 9)] 9 4 :=
-  qD (r := 3) h3_rc_27
+theorem h3_nd_9 : NodeClosed (10 ^ 21) [(3, 2), (7, 9)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_27
 
-theorem h3_nd_10 : qG (10 ^ 21) [(3, 2), (7, 10)] 9 4 :=
-  qD (r := 3) h3_rc_28
+theorem h3_nd_10 : NodeClosed (10 ^ 21) [(3, 2), (7, 10)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_28
 
-theorem h3_nd_11 : qG (10 ^ 21) [(3, 2), (7, 11)] 9 4 :=
-  qD (r := 3) h3_rc_29
+theorem h3_nd_11 : NodeClosed (10 ^ 21) [(3, 2), (7, 11)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_29
 
-theorem h3_nd_12 : qG (10 ^ 21) [(3, 2), (7, 12)] 9 4 :=
-  qD (r := 3) h3_rc_30
+theorem h3_nd_12 : NodeClosed (10 ^ 21) [(3, 2), (7, 12)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_30
 
-theorem h3_nd_13 : qG (10 ^ 21) [(3, 2), (7, 13)] 9 4 :=
-  qD (r := 3) h3_rc_31
+theorem h3_nd_13 : NodeClosed (10 ^ 21) [(3, 2), (7, 13)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_31
 
-theorem h3_nd_14 : qG (10 ^ 21) [(3, 2), (7, 14)] 9 4 :=
-  qD (r := 3) h3_rc_32
+theorem h3_nd_14 : NodeClosed (10 ^ 21) [(3, 2), (7, 14)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_32
 
-theorem h3_nd_15 : qG (10 ^ 21) [(3, 2), (7, 15)] 9 4 :=
-  qD (r := 3) h3_rc_33
+theorem h3_nd_15 : NodeClosed (10 ^ 21) [(3, 2), (7, 15)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_33
 
-theorem h3_nd_16 : qG (10 ^ 21) [(3, 2), (7, 16)] 9 4 :=
-  qD (r := 3) h3_rc_34
+theorem h3_nd_16 : NodeClosed (10 ^ 21) [(3, 2), (7, 16)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_34
 
-theorem h3_nd_17 : qG (10 ^ 21) [(3, 2), (7, 17)] 9 4 :=
-  qD (r := 3) h3_rc_35
+theorem h3_nd_17 : NodeClosed (10 ^ 21) [(3, 2), (7, 17)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_35
 
-theorem h3_nd_18 : qG (10 ^ 21) [(3, 2), (7, 18)] 9 4 :=
-  qD (r := 3) h3_rc_36
+theorem h3_nd_18 : NodeClosed (10 ^ 21) [(3, 2), (7, 18)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_36
 
-theorem h3_ex_1 : ∀ e, 0 < e → qG (10 ^ 21) ([(3, 2)] ++ [(7, e)]) 9 4 :=
-  qE (fs := [(3, 2)]) (q := 7) (E := 1) (P := 9) (r := 4)
+theorem h3_ex_1 : ∀ e, 0 < e → NodeClosed (10 ^ 21) ([(3, 2)] ++ [(7, e)]) 9 4 :=
+  nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 1) (P := 9) (r := 4)
     h3_nd_1
-    (qE (fs := [(3, 2)]) (q := 7) (E := 2) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 2) (P := 9) (r := 4)
     h3_nd_2
-    (qE (fs := [(3, 2)]) (q := 7) (E := 3) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 3) (P := 9) (r := 4)
     h3_nd_3
-    (qE (fs := [(3, 2)]) (q := 7) (E := 4) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 4) (P := 9) (r := 4)
     h3_nd_4
-    (qE (fs := [(3, 2)]) (q := 7) (E := 5) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 5) (P := 9) (r := 4)
     h3_nd_5
-    (qE (fs := [(3, 2)]) (q := 7) (E := 6) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 6) (P := 9) (r := 4)
     h3_nd_6
-    (qE (fs := [(3, 2)]) (q := 7) (E := 7) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 7) (P := 9) (r := 4)
     h3_nd_7
-    (qE (fs := [(3, 2)]) (q := 7) (E := 8) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 8) (P := 9) (r := 4)
     h3_nd_8
-    (qE (fs := [(3, 2)]) (q := 7) (E := 9) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 9) (P := 9) (r := 4)
     h3_nd_9
-    (qE (fs := [(3, 2)]) (q := 7) (E := 10) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 10) (P := 9) (r := 4)
     h3_nd_10
-    (qE (fs := [(3, 2)]) (q := 7) (E := 11) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 11) (P := 9) (r := 4)
     h3_nd_11
-    (qE (fs := [(3, 2)]) (q := 7) (E := 12) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 12) (P := 9) (r := 4)
     h3_nd_12
-    (qE (fs := [(3, 2)]) (q := 7) (E := 13) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 13) (P := 9) (r := 4)
     h3_nd_13
-    (qE (fs := [(3, 2)]) (q := 7) (E := 14) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 14) (P := 9) (r := 4)
     h3_nd_14
-    (qE (fs := [(3, 2)]) (q := 7) (E := 15) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 15) (P := 9) (r := 4)
     h3_nd_15
-    (qE (fs := [(3, 2)]) (q := 7) (E := 16) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 16) (P := 9) (r := 4)
     h3_nd_16
-    (qE (fs := [(3, 2)]) (q := 7) (E := 17) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 17) (P := 9) (r := 4)
     h3_nd_17
-    (qE (fs := [(3, 2)]) (q := 7) (E := 18) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 2)]) (q := 7) (E := 18) (P := 9) (r := 4)
     h3_nd_18
-    (qR                     (fs := [(3, 2)]) (q := 7) (E := 19) (P := 9) (r := 4) (by decide) (by decide +kernel)))))))))))))))))))
+    (nodeClosed_exp_of_size (fs := [(3, 2)]) (q := 7) (E := 19) (P := 9) (r := 4) (by decide) (by decide +kernel)))))))))))))))))))
 
-theorem h3_rg_2 : qB (10 ^ 21) [(3, 2)] 7 9 5 :=
-  qe                 (fs := [(3, 2)]) (q := 7) (r := 4) (by decide) h3_ex_1
+theorem h3_rg_2 : RangeClosed (10 ^ 21) [(3, 2)] 7 9 5 :=
+  rangeClosed_single (fs := [(3, 2)]) (q := 7) (r := 4) (by decide) h3_ex_1
 
-theorem h3_rootB_2 : qB (10 ^ 21) [(3, 2)] 7 9 5 :=
+theorem h3_rootB_2 : RangeClosed (10 ^ 21) [(3, 2)] 7 9 5 :=
   h3_rg_2
 
-theorem h3_nd_19 : qG (10 ^ 21) [(3, 3), (7, 1)] 9 4 :=
-  qD (r := 3) h3_rc_37
+theorem h3_nd_19 : NodeClosed (10 ^ 21) [(3, 3), (7, 1)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_37
 
 -- chunk famB_2: units B3.e2..B4.e2
 
-theorem h3_b9 : qK (10 ^ 21)
+theorem h3_b9 : BlocksClosed (10 ^ 21)
     [(4, [(3, 3), (7, 2)], 9, 17),
      (4, [(3, 3), (7, 2)], 17, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b10 : qK (10 ^ 21)
+theorem h3_b10 : BlocksClosed (10 ^ 21)
     [(4, [(3, 3), (7, 3)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b11 : qK (10 ^ 21)
+theorem h3_b11 : BlocksClosed (10 ^ 21)
     [(4, [(3, 3), (7, 4)], 9, (10 ^ 21)),
      (4, [(3, 3), (7, 5)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b12 : qK (10 ^ 21)
+theorem h3_b12 : BlocksClosed (10 ^ 21)
     [(4, [(3, 3), (7, 6)], 9, (10 ^ 21)),
      (4, [(3, 3), (7, 7)], 9, (10 ^ 21)),
      (4, [(3, 3), (7, 8)], 9, (10 ^ 21)),
@@ -6003,201 +5964,201 @@ theorem h3_b12 : qK (10 ^ 21)
      (4, [(3, 3), (7, 16)], 9, (10 ^ 21)),
      (4, [(3, 3), (7, 17)], 9, (10 ^ 21)),
      (4, [(3, 3), (7, 18)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b13 : qK (10 ^ 21)
+theorem h3_b13 : BlocksClosed (10 ^ 21)
     [(4, [(3, 4), (7, 1)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b14 : qK (10 ^ 21)
+theorem h3_b14 : BlocksClosed (10 ^ 21)
     [(4, [(3, 4), (7, 2)], 9, 17),
      (4, [(3, 4), (7, 2)], 17, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_rc_38 : qB (10 ^ 21) [(3, 3), (7, 2)] 9 17 4 :=
-  qC (h3_b9)
+theorem h3_rc_38 : RangeClosed (10 ^ 21) [(3, 3), (7, 2)] 9 17 4 :=
+  blocksClosed_head (h3_b9)
 
-theorem h3_rc_39 : qB (10 ^ 21) [(3, 3), (7, 2)] 17 (10 ^ 21) 4 :=
-  qC (qA (h3_b9))
+theorem h3_rc_39 : RangeClosed (10 ^ 21) [(3, 3), (7, 2)] 17 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b9))
 
-theorem h3_rc_40 : qB (10 ^ 21) [(3, 3), (7, 3)] 9 (10 ^ 21) 4 :=
-  qC (h3_b10)
+theorem h3_rc_40 : RangeClosed (10 ^ 21) [(3, 3), (7, 3)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b10)
 
-theorem h3_rc_41 : qB (10 ^ 21) [(3, 3), (7, 4)] 9 (10 ^ 21) 4 :=
-  qC (h3_b11)
+theorem h3_rc_41 : RangeClosed (10 ^ 21) [(3, 3), (7, 4)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b11)
 
-theorem h3_rc_42 : qB (10 ^ 21) [(3, 3), (7, 5)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b11))
+theorem h3_rc_42 : RangeClosed (10 ^ 21) [(3, 3), (7, 5)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b11))
 
-theorem h3_rc_43 : qB (10 ^ 21) [(3, 3), (7, 6)] 9 (10 ^ 21) 4 :=
-  qC (h3_b12)
+theorem h3_rc_43 : RangeClosed (10 ^ 21) [(3, 3), (7, 6)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b12)
 
-theorem h3_rc_44 : qB (10 ^ 21) [(3, 3), (7, 7)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b12))
+theorem h3_rc_44 : RangeClosed (10 ^ 21) [(3, 3), (7, 7)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b12))
 
-theorem h3_rc_45 : qB (10 ^ 21) [(3, 3), (7, 8)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b12)))
+theorem h3_rc_45 : RangeClosed (10 ^ 21) [(3, 3), (7, 8)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b12)))
 
-theorem h3_rc_46 : qB (10 ^ 21) [(3, 3), (7, 9)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b12))))
+theorem h3_rc_46 : RangeClosed (10 ^ 21) [(3, 3), (7, 9)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12))))
 
-theorem h3_rc_47 : qB (10 ^ 21) [(3, 3), (7, 10)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (h3_b12)))))
+theorem h3_rc_47 : RangeClosed (10 ^ 21) [(3, 3), (7, 10)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12)))))
 
-theorem h3_rc_48 : qB (10 ^ 21) [(3, 3), (7, 11)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (h3_b12))))))
+theorem h3_rc_48 : RangeClosed (10 ^ 21) [(3, 3), (7, 11)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12))))))
 
-theorem h3_rc_49 : qB (10 ^ 21) [(3, 3), (7, 12)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b12)))))))
+theorem h3_rc_49 : RangeClosed (10 ^ 21) [(3, 3), (7, 12)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12)))))))
 
-theorem h3_rc_50 : qB (10 ^ 21) [(3, 3), (7, 13)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (h3_b12))))))))
+theorem h3_rc_50 : RangeClosed (10 ^ 21) [(3, 3), (7, 13)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12))))))))
 
-theorem h3_rc_51 : qB (10 ^ 21) [(3, 3), (7, 14)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (h3_b12)))))))))
+theorem h3_rc_51 : RangeClosed (10 ^ 21) [(3, 3), (7, 14)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12)))))))))
 
-theorem h3_rc_52 : qB (10 ^ 21) [(3, 3), (7, 15)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b12))))))))))
+theorem h3_rc_52 : RangeClosed (10 ^ 21) [(3, 3), (7, 15)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12))))))))))
 
-theorem h3_rc_53 : qB (10 ^ 21) [(3, 3), (7, 16)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b12)))))))))))
+theorem h3_rc_53 : RangeClosed (10 ^ 21) [(3, 3), (7, 16)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12)))))))))))
 
-theorem h3_rc_54 : qB (10 ^ 21) [(3, 3), (7, 17)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b12))))))))))))
+theorem h3_rc_54 : RangeClosed (10 ^ 21) [(3, 3), (7, 17)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12))))))))))))
 
-theorem h3_rc_55 : qB (10 ^ 21) [(3, 3), (7, 18)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b12)))))))))))))
+theorem h3_rc_55 : RangeClosed (10 ^ 21) [(3, 3), (7, 18)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b12)))))))))))))
 
-theorem h3_rc_56 : qB (10 ^ 21) [(3, 4), (7, 1)] 9 (10 ^ 21) 4 :=
-  qC (h3_b13)
+theorem h3_rc_56 : RangeClosed (10 ^ 21) [(3, 4), (7, 1)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b13)
 
-theorem h3_rc_57 : qB (10 ^ 21) [(3, 4), (7, 2)] 9 17 4 :=
-  qC (h3_b14)
+theorem h3_rc_57 : RangeClosed (10 ^ 21) [(3, 4), (7, 2)] 9 17 4 :=
+  blocksClosed_head (h3_b14)
 
-theorem h3_rc_58 : qB (10 ^ 21) [(3, 4), (7, 2)] 17 (10 ^ 21) 4 :=
-  qC (qA (h3_b14))
+theorem h3_rc_58 : RangeClosed (10 ^ 21) [(3, 4), (7, 2)] 17 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b14))
 
-theorem h3_rg_3 : qB (10 ^ 21) [(3, 3), (7, 2)] 9 (10 ^ 21) 4 :=
-  zh h3_rc_38 h3_rc_39
+theorem h3_rg_3 : RangeClosed (10 ^ 21) [(3, 3), (7, 2)] 9 (10 ^ 21) 4 :=
+  rangeClosed_append h3_rc_38 h3_rc_39
 
-theorem h3_nd_20 : qG (10 ^ 21) [(3, 3), (7, 2)] 9 4 :=
-  qD (r := 3) h3_rg_3
+theorem h3_nd_20 : NodeClosed (10 ^ 21) [(3, 3), (7, 2)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rg_3
 
-theorem h3_nd_21 : qG (10 ^ 21) [(3, 3), (7, 3)] 9 4 :=
-  qD (r := 3) h3_rc_40
+theorem h3_nd_21 : NodeClosed (10 ^ 21) [(3, 3), (7, 3)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_40
 
-theorem h3_nd_22 : qG (10 ^ 21) [(3, 3), (7, 4)] 9 4 :=
-  qD (r := 3) h3_rc_41
+theorem h3_nd_22 : NodeClosed (10 ^ 21) [(3, 3), (7, 4)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_41
 
-theorem h3_nd_23 : qG (10 ^ 21) [(3, 3), (7, 5)] 9 4 :=
-  qD (r := 3) h3_rc_42
+theorem h3_nd_23 : NodeClosed (10 ^ 21) [(3, 3), (7, 5)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_42
 
-theorem h3_nd_24 : qG (10 ^ 21) [(3, 3), (7, 6)] 9 4 :=
-  qD (r := 3) h3_rc_43
+theorem h3_nd_24 : NodeClosed (10 ^ 21) [(3, 3), (7, 6)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_43
 
-theorem h3_nd_25 : qG (10 ^ 21) [(3, 3), (7, 7)] 9 4 :=
-  qD (r := 3) h3_rc_44
+theorem h3_nd_25 : NodeClosed (10 ^ 21) [(3, 3), (7, 7)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_44
 
-theorem h3_nd_26 : qG (10 ^ 21) [(3, 3), (7, 8)] 9 4 :=
-  qD (r := 3) h3_rc_45
+theorem h3_nd_26 : NodeClosed (10 ^ 21) [(3, 3), (7, 8)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_45
 
-theorem h3_nd_27 : qG (10 ^ 21) [(3, 3), (7, 9)] 9 4 :=
-  qD (r := 3) h3_rc_46
+theorem h3_nd_27 : NodeClosed (10 ^ 21) [(3, 3), (7, 9)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_46
 
-theorem h3_nd_28 : qG (10 ^ 21) [(3, 3), (7, 10)] 9 4 :=
-  qD (r := 3) h3_rc_47
+theorem h3_nd_28 : NodeClosed (10 ^ 21) [(3, 3), (7, 10)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_47
 
-theorem h3_nd_29 : qG (10 ^ 21) [(3, 3), (7, 11)] 9 4 :=
-  qD (r := 3) h3_rc_48
+theorem h3_nd_29 : NodeClosed (10 ^ 21) [(3, 3), (7, 11)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_48
 
-theorem h3_nd_30 : qG (10 ^ 21) [(3, 3), (7, 12)] 9 4 :=
-  qD (r := 3) h3_rc_49
+theorem h3_nd_30 : NodeClosed (10 ^ 21) [(3, 3), (7, 12)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_49
 
-theorem h3_nd_31 : qG (10 ^ 21) [(3, 3), (7, 13)] 9 4 :=
-  qD (r := 3) h3_rc_50
+theorem h3_nd_31 : NodeClosed (10 ^ 21) [(3, 3), (7, 13)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_50
 
-theorem h3_nd_32 : qG (10 ^ 21) [(3, 3), (7, 14)] 9 4 :=
-  qD (r := 3) h3_rc_51
+theorem h3_nd_32 : NodeClosed (10 ^ 21) [(3, 3), (7, 14)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_51
 
-theorem h3_nd_33 : qG (10 ^ 21) [(3, 3), (7, 15)] 9 4 :=
-  qD (r := 3) h3_rc_52
+theorem h3_nd_33 : NodeClosed (10 ^ 21) [(3, 3), (7, 15)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_52
 
-theorem h3_nd_34 : qG (10 ^ 21) [(3, 3), (7, 16)] 9 4 :=
-  qD (r := 3) h3_rc_53
+theorem h3_nd_34 : NodeClosed (10 ^ 21) [(3, 3), (7, 16)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_53
 
-theorem h3_nd_35 : qG (10 ^ 21) [(3, 3), (7, 17)] 9 4 :=
-  qD (r := 3) h3_rc_54
+theorem h3_nd_35 : NodeClosed (10 ^ 21) [(3, 3), (7, 17)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_54
 
-theorem h3_nd_36 : qG (10 ^ 21) [(3, 3), (7, 18)] 9 4 :=
-  qD (r := 3) h3_rc_55
+theorem h3_nd_36 : NodeClosed (10 ^ 21) [(3, 3), (7, 18)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_55
 
-theorem h3_ex_2 : ∀ e, 0 < e → qG (10 ^ 21) ([(3, 3)] ++ [(7, e)]) 9 4 :=
-  qE (fs := [(3, 3)]) (q := 7) (E := 1) (P := 9) (r := 4)
+theorem h3_ex_2 : ∀ e, 0 < e → NodeClosed (10 ^ 21) ([(3, 3)] ++ [(7, e)]) 9 4 :=
+  nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 1) (P := 9) (r := 4)
     h3_nd_19
-    (qE (fs := [(3, 3)]) (q := 7) (E := 2) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 2) (P := 9) (r := 4)
     h3_nd_20
-    (qE (fs := [(3, 3)]) (q := 7) (E := 3) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 3) (P := 9) (r := 4)
     h3_nd_21
-    (qE (fs := [(3, 3)]) (q := 7) (E := 4) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 4) (P := 9) (r := 4)
     h3_nd_22
-    (qE (fs := [(3, 3)]) (q := 7) (E := 5) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 5) (P := 9) (r := 4)
     h3_nd_23
-    (qE (fs := [(3, 3)]) (q := 7) (E := 6) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 6) (P := 9) (r := 4)
     h3_nd_24
-    (qE (fs := [(3, 3)]) (q := 7) (E := 7) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 7) (P := 9) (r := 4)
     h3_nd_25
-    (qE (fs := [(3, 3)]) (q := 7) (E := 8) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 8) (P := 9) (r := 4)
     h3_nd_26
-    (qE (fs := [(3, 3)]) (q := 7) (E := 9) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 9) (P := 9) (r := 4)
     h3_nd_27
-    (qE (fs := [(3, 3)]) (q := 7) (E := 10) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 10) (P := 9) (r := 4)
     h3_nd_28
-    (qE (fs := [(3, 3)]) (q := 7) (E := 11) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 11) (P := 9) (r := 4)
     h3_nd_29
-    (qE (fs := [(3, 3)]) (q := 7) (E := 12) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 12) (P := 9) (r := 4)
     h3_nd_30
-    (qE (fs := [(3, 3)]) (q := 7) (E := 13) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 13) (P := 9) (r := 4)
     h3_nd_31
-    (qE (fs := [(3, 3)]) (q := 7) (E := 14) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 14) (P := 9) (r := 4)
     h3_nd_32
-    (qE (fs := [(3, 3)]) (q := 7) (E := 15) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 15) (P := 9) (r := 4)
     h3_nd_33
-    (qE (fs := [(3, 3)]) (q := 7) (E := 16) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 16) (P := 9) (r := 4)
     h3_nd_34
-    (qE (fs := [(3, 3)]) (q := 7) (E := 17) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 17) (P := 9) (r := 4)
     h3_nd_35
-    (qE (fs := [(3, 3)]) (q := 7) (E := 18) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 3)]) (q := 7) (E := 18) (P := 9) (r := 4)
     h3_nd_36
-    (qR                     (fs := [(3, 3)]) (q := 7) (E := 19) (P := 9) (r := 4) (by decide) (by decide +kernel)))))))))))))))))))
+    (nodeClosed_exp_of_size (fs := [(3, 3)]) (q := 7) (E := 19) (P := 9) (r := 4) (by decide) (by decide +kernel)))))))))))))))))))
 
-theorem h3_rg_4 : qB (10 ^ 21) [(3, 3)] 7 9 5 :=
-  qe                 (fs := [(3, 3)]) (q := 7) (r := 4) (by decide) h3_ex_2
+theorem h3_rg_4 : RangeClosed (10 ^ 21) [(3, 3)] 7 9 5 :=
+  rangeClosed_single (fs := [(3, 3)]) (q := 7) (r := 4) (by decide) h3_ex_2
 
-theorem h3_rootB_3 : qB (10 ^ 21) [(3, 3)] 7 9 5 :=
+theorem h3_rootB_3 : RangeClosed (10 ^ 21) [(3, 3)] 7 9 5 :=
   h3_rg_4
 
-theorem h3_nd_37 : qG (10 ^ 21) [(3, 4), (7, 1)] 9 4 :=
-  qD (r := 3) h3_rc_56
+theorem h3_nd_37 : NodeClosed (10 ^ 21) [(3, 4), (7, 1)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_56
 
-theorem h3_rg_5 : qB (10 ^ 21) [(3, 4), (7, 2)] 9 (10 ^ 21) 4 :=
-  zh h3_rc_57 h3_rc_58
+theorem h3_rg_5 : RangeClosed (10 ^ 21) [(3, 4), (7, 2)] 9 (10 ^ 21) 4 :=
+  rangeClosed_append h3_rc_57 h3_rc_58
 
-theorem h3_nd_38 : qG (10 ^ 21) [(3, 4), (7, 2)] 9 4 :=
-  qD (r := 3) h3_rg_5
+theorem h3_nd_38 : NodeClosed (10 ^ 21) [(3, 4), (7, 2)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rg_5
 
 -- chunk famB_3: units B4.e3..B6.e1
 
-theorem h3_b15 : qK (10 ^ 21)
+theorem h3_b15 : BlocksClosed (10 ^ 21)
     [(4, [(3, 4), (7, 3)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b16 : qK (10 ^ 21)
+theorem h3_b16 : BlocksClosed (10 ^ 21)
     [(4, [(3, 4), (7, 4)], 9, (10 ^ 21)),
      (4, [(3, 4), (7, 5)], 9, (10 ^ 21)),
      (4, [(3, 4), (7, 6)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b17 : qK (10 ^ 21)
+theorem h3_b17 : BlocksClosed (10 ^ 21)
     [(4, [(3, 4), (7, 7)], 9, (10 ^ 21)),
      (4, [(3, 4), (7, 8)], 9, (10 ^ 21)),
      (4, [(3, 4), (7, 9)], 9, (10 ^ 21)),
@@ -6210,20 +6171,20 @@ theorem h3_b17 : qK (10 ^ 21)
      (4, [(3, 4), (7, 16)], 9, (10 ^ 21)),
      (4, [(3, 4), (7, 17)], 9, (10 ^ 21)),
      (4, [(3, 5), (7, 1)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b18 : qK (10 ^ 21)
+theorem h3_b18 : BlocksClosed (10 ^ 21)
     [(4, [(3, 5), (7, 2)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b19 : qK (10 ^ 21)
+theorem h3_b19 : BlocksClosed (10 ^ 21)
     [(4, [(3, 5), (7, 3)], 9, (10 ^ 21)),
      (4, [(3, 5), (7, 4)], 9, (10 ^ 21)),
      (4, [(3, 5), (7, 5)], 9, (10 ^ 21)),
      (4, [(3, 5), (7, 6)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b20 : qK (10 ^ 21)
+theorem h3_b20 : BlocksClosed (10 ^ 21)
     [(4, [(3, 5), (7, 7)], 9, (10 ^ 21)),
      (4, [(3, 5), (7, 8)], 9, (10 ^ 21)),
      (4, [(3, 5), (7, 9)], 9, (10 ^ 21)),
@@ -6235,295 +6196,295 @@ theorem h3_b20 : qK (10 ^ 21)
      (4, [(3, 5), (7, 15)], 9, (10 ^ 21)),
      (4, [(3, 5), (7, 16)], 9, (10 ^ 21)),
      (4, [(3, 6), (7, 1)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_rc_59 : qB (10 ^ 21) [(3, 4), (7, 3)] 9 (10 ^ 21) 4 :=
-  qC (h3_b15)
+theorem h3_rc_59 : RangeClosed (10 ^ 21) [(3, 4), (7, 3)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b15)
 
-theorem h3_rc_60 : qB (10 ^ 21) [(3, 4), (7, 4)] 9 (10 ^ 21) 4 :=
-  qC (h3_b16)
+theorem h3_rc_60 : RangeClosed (10 ^ 21) [(3, 4), (7, 4)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b16)
 
-theorem h3_rc_61 : qB (10 ^ 21) [(3, 4), (7, 5)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b16))
+theorem h3_rc_61 : RangeClosed (10 ^ 21) [(3, 4), (7, 5)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b16))
 
-theorem h3_rc_62 : qB (10 ^ 21) [(3, 4), (7, 6)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b16)))
+theorem h3_rc_62 : RangeClosed (10 ^ 21) [(3, 4), (7, 6)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b16)))
 
-theorem h3_rc_63 : qB (10 ^ 21) [(3, 4), (7, 7)] 9 (10 ^ 21) 4 :=
-  qC (h3_b17)
+theorem h3_rc_63 : RangeClosed (10 ^ 21) [(3, 4), (7, 7)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b17)
 
-theorem h3_rc_64 : qB (10 ^ 21) [(3, 4), (7, 8)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b17))
+theorem h3_rc_64 : RangeClosed (10 ^ 21) [(3, 4), (7, 8)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b17))
 
-theorem h3_rc_65 : qB (10 ^ 21) [(3, 4), (7, 9)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b17)))
+theorem h3_rc_65 : RangeClosed (10 ^ 21) [(3, 4), (7, 9)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b17)))
 
-theorem h3_rc_66 : qB (10 ^ 21) [(3, 4), (7, 10)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b17))))
+theorem h3_rc_66 : RangeClosed (10 ^ 21) [(3, 4), (7, 10)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b17))))
 
-theorem h3_rc_67 : qB (10 ^ 21) [(3, 4), (7, 11)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (h3_b17)))))
+theorem h3_rc_67 : RangeClosed (10 ^ 21) [(3, 4), (7, 11)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b17)))))
 
-theorem h3_rc_68 : qB (10 ^ 21) [(3, 4), (7, 12)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (h3_b17))))))
+theorem h3_rc_68 : RangeClosed (10 ^ 21) [(3, 4), (7, 12)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b17))))))
 
-theorem h3_rc_69 : qB (10 ^ 21) [(3, 4), (7, 13)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b17)))))))
+theorem h3_rc_69 : RangeClosed (10 ^ 21) [(3, 4), (7, 13)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b17)))))))
 
-theorem h3_rc_70 : qB (10 ^ 21) [(3, 4), (7, 14)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (h3_b17))))))))
+theorem h3_rc_70 : RangeClosed (10 ^ 21) [(3, 4), (7, 14)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b17))))))))
 
-theorem h3_rc_71 : qB (10 ^ 21) [(3, 4), (7, 15)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (h3_b17)))))))))
+theorem h3_rc_71 : RangeClosed (10 ^ 21) [(3, 4), (7, 15)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b17)))))))))
 
-theorem h3_rc_72 : qB (10 ^ 21) [(3, 4), (7, 16)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b17))))))))))
+theorem h3_rc_72 : RangeClosed (10 ^ 21) [(3, 4), (7, 16)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b17))))))))))
 
-theorem h3_rc_73 : qB (10 ^ 21) [(3, 4), (7, 17)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b17)))))))))))
+theorem h3_rc_73 : RangeClosed (10 ^ 21) [(3, 4), (7, 17)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b17)))))))))))
 
-theorem h3_rc_74 : qB (10 ^ 21) [(3, 5), (7, 1)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b17))))))))))))
+theorem h3_rc_74 : RangeClosed (10 ^ 21) [(3, 5), (7, 1)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b17))))))))))))
 
-theorem h3_rc_75 : qB (10 ^ 21) [(3, 5), (7, 2)] 9 (10 ^ 21) 4 :=
-  qC (h3_b18)
+theorem h3_rc_75 : RangeClosed (10 ^ 21) [(3, 5), (7, 2)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b18)
 
-theorem h3_rc_76 : qB (10 ^ 21) [(3, 5), (7, 3)] 9 (10 ^ 21) 4 :=
-  qC (h3_b19)
+theorem h3_rc_76 : RangeClosed (10 ^ 21) [(3, 5), (7, 3)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b19)
 
-theorem h3_rc_77 : qB (10 ^ 21) [(3, 5), (7, 4)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b19))
+theorem h3_rc_77 : RangeClosed (10 ^ 21) [(3, 5), (7, 4)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b19))
 
-theorem h3_rc_78 : qB (10 ^ 21) [(3, 5), (7, 5)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b19)))
+theorem h3_rc_78 : RangeClosed (10 ^ 21) [(3, 5), (7, 5)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b19)))
 
-theorem h3_rc_79 : qB (10 ^ 21) [(3, 5), (7, 6)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b19))))
+theorem h3_rc_79 : RangeClosed (10 ^ 21) [(3, 5), (7, 6)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b19))))
 
-theorem h3_rc_80 : qB (10 ^ 21) [(3, 5), (7, 7)] 9 (10 ^ 21) 4 :=
-  qC (h3_b20)
+theorem h3_rc_80 : RangeClosed (10 ^ 21) [(3, 5), (7, 7)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b20)
 
-theorem h3_rc_81 : qB (10 ^ 21) [(3, 5), (7, 8)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b20))
+theorem h3_rc_81 : RangeClosed (10 ^ 21) [(3, 5), (7, 8)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b20))
 
-theorem h3_rc_82 : qB (10 ^ 21) [(3, 5), (7, 9)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b20)))
+theorem h3_rc_82 : RangeClosed (10 ^ 21) [(3, 5), (7, 9)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b20)))
 
-theorem h3_rc_83 : qB (10 ^ 21) [(3, 5), (7, 10)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b20))))
+theorem h3_rc_83 : RangeClosed (10 ^ 21) [(3, 5), (7, 10)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b20))))
 
-theorem h3_rc_84 : qB (10 ^ 21) [(3, 5), (7, 11)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (h3_b20)))))
+theorem h3_rc_84 : RangeClosed (10 ^ 21) [(3, 5), (7, 11)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b20)))))
 
-theorem h3_rc_85 : qB (10 ^ 21) [(3, 5), (7, 12)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (h3_b20))))))
+theorem h3_rc_85 : RangeClosed (10 ^ 21) [(3, 5), (7, 12)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b20))))))
 
-theorem h3_rc_86 : qB (10 ^ 21) [(3, 5), (7, 13)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b20)))))))
+theorem h3_rc_86 : RangeClosed (10 ^ 21) [(3, 5), (7, 13)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b20)))))))
 
-theorem h3_rc_87 : qB (10 ^ 21) [(3, 5), (7, 14)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (h3_b20))))))))
+theorem h3_rc_87 : RangeClosed (10 ^ 21) [(3, 5), (7, 14)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b20))))))))
 
-theorem h3_rc_88 : qB (10 ^ 21) [(3, 5), (7, 15)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (h3_b20)))))))))
+theorem h3_rc_88 : RangeClosed (10 ^ 21) [(3, 5), (7, 15)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b20)))))))))
 
-theorem h3_rc_89 : qB (10 ^ 21) [(3, 5), (7, 16)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b20))))))))))
+theorem h3_rc_89 : RangeClosed (10 ^ 21) [(3, 5), (7, 16)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b20))))))))))
 
-theorem h3_rc_90 : qB (10 ^ 21) [(3, 6), (7, 1)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b20)))))))))))
+theorem h3_rc_90 : RangeClosed (10 ^ 21) [(3, 6), (7, 1)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b20)))))))))))
 
-theorem h3_nd_39 : qG (10 ^ 21) [(3, 4), (7, 3)] 9 4 :=
-  qD (r := 3) h3_rc_59
+theorem h3_nd_39 : NodeClosed (10 ^ 21) [(3, 4), (7, 3)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_59
 
-theorem h3_nd_40 : qG (10 ^ 21) [(3, 4), (7, 4)] 9 4 :=
-  qD (r := 3) h3_rc_60
+theorem h3_nd_40 : NodeClosed (10 ^ 21) [(3, 4), (7, 4)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_60
 
-theorem h3_nd_41 : qG (10 ^ 21) [(3, 4), (7, 5)] 9 4 :=
-  qD (r := 3) h3_rc_61
+theorem h3_nd_41 : NodeClosed (10 ^ 21) [(3, 4), (7, 5)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_61
 
-theorem h3_nd_42 : qG (10 ^ 21) [(3, 4), (7, 6)] 9 4 :=
-  qD (r := 3) h3_rc_62
+theorem h3_nd_42 : NodeClosed (10 ^ 21) [(3, 4), (7, 6)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_62
 
-theorem h3_nd_43 : qG (10 ^ 21) [(3, 4), (7, 7)] 9 4 :=
-  qD (r := 3) h3_rc_63
+theorem h3_nd_43 : NodeClosed (10 ^ 21) [(3, 4), (7, 7)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_63
 
-theorem h3_nd_44 : qG (10 ^ 21) [(3, 4), (7, 8)] 9 4 :=
-  qD (r := 3) h3_rc_64
+theorem h3_nd_44 : NodeClosed (10 ^ 21) [(3, 4), (7, 8)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_64
 
-theorem h3_nd_45 : qG (10 ^ 21) [(3, 4), (7, 9)] 9 4 :=
-  qD (r := 3) h3_rc_65
+theorem h3_nd_45 : NodeClosed (10 ^ 21) [(3, 4), (7, 9)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_65
 
-theorem h3_nd_46 : qG (10 ^ 21) [(3, 4), (7, 10)] 9 4 :=
-  qD (r := 3) h3_rc_66
+theorem h3_nd_46 : NodeClosed (10 ^ 21) [(3, 4), (7, 10)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_66
 
-theorem h3_nd_47 : qG (10 ^ 21) [(3, 4), (7, 11)] 9 4 :=
-  qD (r := 3) h3_rc_67
+theorem h3_nd_47 : NodeClosed (10 ^ 21) [(3, 4), (7, 11)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_67
 
-theorem h3_nd_48 : qG (10 ^ 21) [(3, 4), (7, 12)] 9 4 :=
-  qD (r := 3) h3_rc_68
+theorem h3_nd_48 : NodeClosed (10 ^ 21) [(3, 4), (7, 12)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_68
 
-theorem h3_nd_49 : qG (10 ^ 21) [(3, 4), (7, 13)] 9 4 :=
-  qD (r := 3) h3_rc_69
+theorem h3_nd_49 : NodeClosed (10 ^ 21) [(3, 4), (7, 13)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_69
 
-theorem h3_nd_50 : qG (10 ^ 21) [(3, 4), (7, 14)] 9 4 :=
-  qD (r := 3) h3_rc_70
+theorem h3_nd_50 : NodeClosed (10 ^ 21) [(3, 4), (7, 14)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_70
 
-theorem h3_nd_51 : qG (10 ^ 21) [(3, 4), (7, 15)] 9 4 :=
-  qD (r := 3) h3_rc_71
+theorem h3_nd_51 : NodeClosed (10 ^ 21) [(3, 4), (7, 15)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_71
 
-theorem h3_nd_52 : qG (10 ^ 21) [(3, 4), (7, 16)] 9 4 :=
-  qD (r := 3) h3_rc_72
+theorem h3_nd_52 : NodeClosed (10 ^ 21) [(3, 4), (7, 16)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_72
 
-theorem h3_nd_53 : qG (10 ^ 21) [(3, 4), (7, 17)] 9 4 :=
-  qD (r := 3) h3_rc_73
+theorem h3_nd_53 : NodeClosed (10 ^ 21) [(3, 4), (7, 17)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_73
 
-theorem h3_ex_3 : ∀ e, 0 < e → qG (10 ^ 21) ([(3, 4)] ++ [(7, e)]) 9 4 :=
-  qE (fs := [(3, 4)]) (q := 7) (E := 1) (P := 9) (r := 4)
+theorem h3_ex_3 : ∀ e, 0 < e → NodeClosed (10 ^ 21) ([(3, 4)] ++ [(7, e)]) 9 4 :=
+  nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 1) (P := 9) (r := 4)
     h3_nd_37
-    (qE (fs := [(3, 4)]) (q := 7) (E := 2) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 2) (P := 9) (r := 4)
     h3_nd_38
-    (qE (fs := [(3, 4)]) (q := 7) (E := 3) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 3) (P := 9) (r := 4)
     h3_nd_39
-    (qE (fs := [(3, 4)]) (q := 7) (E := 4) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 4) (P := 9) (r := 4)
     h3_nd_40
-    (qE (fs := [(3, 4)]) (q := 7) (E := 5) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 5) (P := 9) (r := 4)
     h3_nd_41
-    (qE (fs := [(3, 4)]) (q := 7) (E := 6) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 6) (P := 9) (r := 4)
     h3_nd_42
-    (qE (fs := [(3, 4)]) (q := 7) (E := 7) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 7) (P := 9) (r := 4)
     h3_nd_43
-    (qE (fs := [(3, 4)]) (q := 7) (E := 8) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 8) (P := 9) (r := 4)
     h3_nd_44
-    (qE (fs := [(3, 4)]) (q := 7) (E := 9) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 9) (P := 9) (r := 4)
     h3_nd_45
-    (qE (fs := [(3, 4)]) (q := 7) (E := 10) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 10) (P := 9) (r := 4)
     h3_nd_46
-    (qE (fs := [(3, 4)]) (q := 7) (E := 11) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 11) (P := 9) (r := 4)
     h3_nd_47
-    (qE (fs := [(3, 4)]) (q := 7) (E := 12) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 12) (P := 9) (r := 4)
     h3_nd_48
-    (qE (fs := [(3, 4)]) (q := 7) (E := 13) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 13) (P := 9) (r := 4)
     h3_nd_49
-    (qE (fs := [(3, 4)]) (q := 7) (E := 14) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 14) (P := 9) (r := 4)
     h3_nd_50
-    (qE (fs := [(3, 4)]) (q := 7) (E := 15) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 15) (P := 9) (r := 4)
     h3_nd_51
-    (qE (fs := [(3, 4)]) (q := 7) (E := 16) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 16) (P := 9) (r := 4)
     h3_nd_52
-    (qE (fs := [(3, 4)]) (q := 7) (E := 17) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 4)]) (q := 7) (E := 17) (P := 9) (r := 4)
     h3_nd_53
-    (qR                     (fs := [(3, 4)]) (q := 7) (E := 18) (P := 9) (r := 4) (by decide) (by decide +kernel))))))))))))))))))
+    (nodeClosed_exp_of_size (fs := [(3, 4)]) (q := 7) (E := 18) (P := 9) (r := 4) (by decide) (by decide +kernel))))))))))))))))))
 
-theorem h3_rg_6 : qB (10 ^ 21) [(3, 4)] 7 9 5 :=
-  qe                 (fs := [(3, 4)]) (q := 7) (r := 4) (by decide) h3_ex_3
+theorem h3_rg_6 : RangeClosed (10 ^ 21) [(3, 4)] 7 9 5 :=
+  rangeClosed_single (fs := [(3, 4)]) (q := 7) (r := 4) (by decide) h3_ex_3
 
-theorem h3_rootB_4 : qB (10 ^ 21) [(3, 4)] 7 9 5 :=
+theorem h3_rootB_4 : RangeClosed (10 ^ 21) [(3, 4)] 7 9 5 :=
   h3_rg_6
 
-theorem h3_nd_54 : qG (10 ^ 21) [(3, 5), (7, 1)] 9 4 :=
-  qD (r := 3) h3_rc_74
+theorem h3_nd_54 : NodeClosed (10 ^ 21) [(3, 5), (7, 1)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_74
 
-theorem h3_nd_55 : qG (10 ^ 21) [(3, 5), (7, 2)] 9 4 :=
-  qD (r := 3) h3_rc_75
+theorem h3_nd_55 : NodeClosed (10 ^ 21) [(3, 5), (7, 2)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_75
 
-theorem h3_nd_56 : qG (10 ^ 21) [(3, 5), (7, 3)] 9 4 :=
-  qD (r := 3) h3_rc_76
+theorem h3_nd_56 : NodeClosed (10 ^ 21) [(3, 5), (7, 3)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_76
 
-theorem h3_nd_57 : qG (10 ^ 21) [(3, 5), (7, 4)] 9 4 :=
-  qD (r := 3) h3_rc_77
+theorem h3_nd_57 : NodeClosed (10 ^ 21) [(3, 5), (7, 4)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_77
 
-theorem h3_nd_58 : qG (10 ^ 21) [(3, 5), (7, 5)] 9 4 :=
-  qD (r := 3) h3_rc_78
+theorem h3_nd_58 : NodeClosed (10 ^ 21) [(3, 5), (7, 5)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_78
 
-theorem h3_nd_59 : qG (10 ^ 21) [(3, 5), (7, 6)] 9 4 :=
-  qD (r := 3) h3_rc_79
+theorem h3_nd_59 : NodeClosed (10 ^ 21) [(3, 5), (7, 6)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_79
 
-theorem h3_nd_60 : qG (10 ^ 21) [(3, 5), (7, 7)] 9 4 :=
-  qD (r := 3) h3_rc_80
+theorem h3_nd_60 : NodeClosed (10 ^ 21) [(3, 5), (7, 7)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_80
 
-theorem h3_nd_61 : qG (10 ^ 21) [(3, 5), (7, 8)] 9 4 :=
-  qD (r := 3) h3_rc_81
+theorem h3_nd_61 : NodeClosed (10 ^ 21) [(3, 5), (7, 8)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_81
 
-theorem h3_nd_62 : qG (10 ^ 21) [(3, 5), (7, 9)] 9 4 :=
-  qD (r := 3) h3_rc_82
+theorem h3_nd_62 : NodeClosed (10 ^ 21) [(3, 5), (7, 9)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_82
 
-theorem h3_nd_63 : qG (10 ^ 21) [(3, 5), (7, 10)] 9 4 :=
-  qD (r := 3) h3_rc_83
+theorem h3_nd_63 : NodeClosed (10 ^ 21) [(3, 5), (7, 10)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_83
 
-theorem h3_nd_64 : qG (10 ^ 21) [(3, 5), (7, 11)] 9 4 :=
-  qD (r := 3) h3_rc_84
+theorem h3_nd_64 : NodeClosed (10 ^ 21) [(3, 5), (7, 11)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_84
 
-theorem h3_nd_65 : qG (10 ^ 21) [(3, 5), (7, 12)] 9 4 :=
-  qD (r := 3) h3_rc_85
+theorem h3_nd_65 : NodeClosed (10 ^ 21) [(3, 5), (7, 12)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_85
 
-theorem h3_nd_66 : qG (10 ^ 21) [(3, 5), (7, 13)] 9 4 :=
-  qD (r := 3) h3_rc_86
+theorem h3_nd_66 : NodeClosed (10 ^ 21) [(3, 5), (7, 13)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_86
 
-theorem h3_nd_67 : qG (10 ^ 21) [(3, 5), (7, 14)] 9 4 :=
-  qD (r := 3) h3_rc_87
+theorem h3_nd_67 : NodeClosed (10 ^ 21) [(3, 5), (7, 14)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_87
 
-theorem h3_nd_68 : qG (10 ^ 21) [(3, 5), (7, 15)] 9 4 :=
-  qD (r := 3) h3_rc_88
+theorem h3_nd_68 : NodeClosed (10 ^ 21) [(3, 5), (7, 15)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_88
 
-theorem h3_nd_69 : qG (10 ^ 21) [(3, 5), (7, 16)] 9 4 :=
-  qD (r := 3) h3_rc_89
+theorem h3_nd_69 : NodeClosed (10 ^ 21) [(3, 5), (7, 16)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_89
 
-theorem h3_ex_4 : ∀ e, 0 < e → qG (10 ^ 21) ([(3, 5)] ++ [(7, e)]) 9 4 :=
-  qE (fs := [(3, 5)]) (q := 7) (E := 1) (P := 9) (r := 4)
+theorem h3_ex_4 : ∀ e, 0 < e → NodeClosed (10 ^ 21) ([(3, 5)] ++ [(7, e)]) 9 4 :=
+  nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 1) (P := 9) (r := 4)
     h3_nd_54
-    (qE (fs := [(3, 5)]) (q := 7) (E := 2) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 2) (P := 9) (r := 4)
     h3_nd_55
-    (qE (fs := [(3, 5)]) (q := 7) (E := 3) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 3) (P := 9) (r := 4)
     h3_nd_56
-    (qE (fs := [(3, 5)]) (q := 7) (E := 4) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 4) (P := 9) (r := 4)
     h3_nd_57
-    (qE (fs := [(3, 5)]) (q := 7) (E := 5) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 5) (P := 9) (r := 4)
     h3_nd_58
-    (qE (fs := [(3, 5)]) (q := 7) (E := 6) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 6) (P := 9) (r := 4)
     h3_nd_59
-    (qE (fs := [(3, 5)]) (q := 7) (E := 7) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 7) (P := 9) (r := 4)
     h3_nd_60
-    (qE (fs := [(3, 5)]) (q := 7) (E := 8) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 8) (P := 9) (r := 4)
     h3_nd_61
-    (qE (fs := [(3, 5)]) (q := 7) (E := 9) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 9) (P := 9) (r := 4)
     h3_nd_62
-    (qE (fs := [(3, 5)]) (q := 7) (E := 10) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 10) (P := 9) (r := 4)
     h3_nd_63
-    (qE (fs := [(3, 5)]) (q := 7) (E := 11) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 11) (P := 9) (r := 4)
     h3_nd_64
-    (qE (fs := [(3, 5)]) (q := 7) (E := 12) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 12) (P := 9) (r := 4)
     h3_nd_65
-    (qE (fs := [(3, 5)]) (q := 7) (E := 13) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 13) (P := 9) (r := 4)
     h3_nd_66
-    (qE (fs := [(3, 5)]) (q := 7) (E := 14) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 14) (P := 9) (r := 4)
     h3_nd_67
-    (qE (fs := [(3, 5)]) (q := 7) (E := 15) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 15) (P := 9) (r := 4)
     h3_nd_68
-    (qE (fs := [(3, 5)]) (q := 7) (E := 16) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 5)]) (q := 7) (E := 16) (P := 9) (r := 4)
     h3_nd_69
-    (qR                     (fs := [(3, 5)]) (q := 7) (E := 17) (P := 9) (r := 4) (by decide) (by decide +kernel)))))))))))))))))
+    (nodeClosed_exp_of_size (fs := [(3, 5)]) (q := 7) (E := 17) (P := 9) (r := 4) (by decide) (by decide +kernel)))))))))))))))))
 
-theorem h3_rg_7 : qB (10 ^ 21) [(3, 5)] 7 9 5 :=
-  qe                 (fs := [(3, 5)]) (q := 7) (r := 4) (by decide) h3_ex_4
+theorem h3_rg_7 : RangeClosed (10 ^ 21) [(3, 5)] 7 9 5 :=
+  rangeClosed_single (fs := [(3, 5)]) (q := 7) (r := 4) (by decide) h3_ex_4
 
-theorem h3_rootB_5 : qB (10 ^ 21) [(3, 5)] 7 9 5 :=
+theorem h3_rootB_5 : RangeClosed (10 ^ 21) [(3, 5)] 7 9 5 :=
   h3_rg_7
 
-theorem h3_nd_70 : qG (10 ^ 21) [(3, 6), (7, 1)] 9 4 :=
-  qD (r := 3) h3_rc_90
+theorem h3_nd_70 : NodeClosed (10 ^ 21) [(3, 6), (7, 1)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_90
 
 -- chunk famB_4: units B6.e2..B8.e1
 
-theorem h3_b21 : qK (10 ^ 21)
+theorem h3_b21 : BlocksClosed (10 ^ 21)
     [(4, [(3, 6), (7, 2)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b22 : qK (10 ^ 21)
+theorem h3_b22 : BlocksClosed (10 ^ 21)
     [(4, [(3, 6), (7, 3)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b23 : qK (10 ^ 21)
+theorem h3_b23 : BlocksClosed (10 ^ 21)
     [(4, [(3, 6), (7, 4)], 9, (10 ^ 21)),
      (4, [(3, 6), (7, 5)], 9, (10 ^ 21)),
      (4, [(3, 6), (7, 6)], 9, (10 ^ 21)),
@@ -6537,22 +6498,22 @@ theorem h3_b23 : qK (10 ^ 21)
      (4, [(3, 6), (7, 14)], 9, (10 ^ 21)),
      (4, [(3, 6), (7, 15)], 9, (10 ^ 21)),
      (4, [(3, 6), (7, 16)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b24 : qK (10 ^ 21)
+theorem h3_b24 : BlocksClosed (10 ^ 21)
     [(4, [(3, 7), (7, 1)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b25 : qK (10 ^ 21)
+theorem h3_b25 : BlocksClosed (10 ^ 21)
     [(4, [(3, 7), (7, 2)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b26 : qK (10 ^ 21)
+theorem h3_b26 : BlocksClosed (10 ^ 21)
     [(4, [(3, 7), (7, 3)], 9, (10 ^ 21)),
      (4, [(3, 7), (7, 4)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b27 : qK (10 ^ 21)
+theorem h3_b27 : BlocksClosed (10 ^ 21)
     [(4, [(3, 7), (7, 5)], 9, (10 ^ 21)),
      (4, [(3, 7), (7, 6)], 9, (10 ^ 21)),
      (4, [(3, 7), (7, 7)], 9, (10 ^ 21)),
@@ -6565,277 +6526,277 @@ theorem h3_b27 : qK (10 ^ 21)
      (4, [(3, 7), (7, 14)], 9, (10 ^ 21)),
      (4, [(3, 7), (7, 15)], 9, (10 ^ 21)),
      (4, [(3, 8), (7, 1)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_rc_91 : qB (10 ^ 21) [(3, 6), (7, 2)] 9 (10 ^ 21) 4 :=
-  qC (h3_b21)
+theorem h3_rc_91 : RangeClosed (10 ^ 21) [(3, 6), (7, 2)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b21)
 
-theorem h3_rc_92 : qB (10 ^ 21) [(3, 6), (7, 3)] 9 (10 ^ 21) 4 :=
-  qC (h3_b22)
+theorem h3_rc_92 : RangeClosed (10 ^ 21) [(3, 6), (7, 3)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b22)
 
-theorem h3_rc_93 : qB (10 ^ 21) [(3, 6), (7, 4)] 9 (10 ^ 21) 4 :=
-  qC (h3_b23)
+theorem h3_rc_93 : RangeClosed (10 ^ 21) [(3, 6), (7, 4)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b23)
 
-theorem h3_rc_94 : qB (10 ^ 21) [(3, 6), (7, 5)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b23))
+theorem h3_rc_94 : RangeClosed (10 ^ 21) [(3, 6), (7, 5)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b23))
 
-theorem h3_rc_95 : qB (10 ^ 21) [(3, 6), (7, 6)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b23)))
+theorem h3_rc_95 : RangeClosed (10 ^ 21) [(3, 6), (7, 6)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b23)))
 
-theorem h3_rc_96 : qB (10 ^ 21) [(3, 6), (7, 7)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b23))))
+theorem h3_rc_96 : RangeClosed (10 ^ 21) [(3, 6), (7, 7)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23))))
 
-theorem h3_rc_97 : qB (10 ^ 21) [(3, 6), (7, 8)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (h3_b23)))))
+theorem h3_rc_97 : RangeClosed (10 ^ 21) [(3, 6), (7, 8)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23)))))
 
-theorem h3_rc_98 : qB (10 ^ 21) [(3, 6), (7, 9)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (h3_b23))))))
+theorem h3_rc_98 : RangeClosed (10 ^ 21) [(3, 6), (7, 9)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23))))))
 
-theorem h3_rc_99 : qB (10 ^ 21) [(3, 6), (7, 10)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b23)))))))
+theorem h3_rc_99 : RangeClosed (10 ^ 21) [(3, 6), (7, 10)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23)))))))
 
-theorem h3_rc_100 : qB (10 ^ 21) [(3, 6), (7, 11)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (h3_b23))))))))
+theorem h3_rc_100 : RangeClosed (10 ^ 21) [(3, 6), (7, 11)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23))))))))
 
-theorem h3_rc_101 : qB (10 ^ 21) [(3, 6), (7, 12)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (h3_b23)))))))))
+theorem h3_rc_101 : RangeClosed (10 ^ 21) [(3, 6), (7, 12)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23)))))))))
 
-theorem h3_rc_102 : qB (10 ^ 21) [(3, 6), (7, 13)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b23))))))))))
+theorem h3_rc_102 : RangeClosed (10 ^ 21) [(3, 6), (7, 13)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23))))))))))
 
-theorem h3_rc_103 : qB (10 ^ 21) [(3, 6), (7, 14)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b23)))))))))))
+theorem h3_rc_103 : RangeClosed (10 ^ 21) [(3, 6), (7, 14)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23)))))))))))
 
-theorem h3_rc_104 : qB (10 ^ 21) [(3, 6), (7, 15)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b23))))))))))))
+theorem h3_rc_104 : RangeClosed (10 ^ 21) [(3, 6), (7, 15)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23))))))))))))
 
-theorem h3_rc_105 : qB (10 ^ 21) [(3, 6), (7, 16)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b23)))))))))))))
+theorem h3_rc_105 : RangeClosed (10 ^ 21) [(3, 6), (7, 16)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b23)))))))))))))
 
-theorem h3_rc_106 : qB (10 ^ 21) [(3, 7), (7, 1)] 9 (10 ^ 21) 4 :=
-  qC (h3_b24)
+theorem h3_rc_106 : RangeClosed (10 ^ 21) [(3, 7), (7, 1)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b24)
 
-theorem h3_rc_107 : qB (10 ^ 21) [(3, 7), (7, 2)] 9 (10 ^ 21) 4 :=
-  qC (h3_b25)
+theorem h3_rc_107 : RangeClosed (10 ^ 21) [(3, 7), (7, 2)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b25)
 
-theorem h3_rc_108 : qB (10 ^ 21) [(3, 7), (7, 3)] 9 (10 ^ 21) 4 :=
-  qC (h3_b26)
+theorem h3_rc_108 : RangeClosed (10 ^ 21) [(3, 7), (7, 3)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b26)
 
-theorem h3_rc_109 : qB (10 ^ 21) [(3, 7), (7, 4)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b26))
+theorem h3_rc_109 : RangeClosed (10 ^ 21) [(3, 7), (7, 4)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b26))
 
-theorem h3_rc_110 : qB (10 ^ 21) [(3, 7), (7, 5)] 9 (10 ^ 21) 4 :=
-  qC (h3_b27)
+theorem h3_rc_110 : RangeClosed (10 ^ 21) [(3, 7), (7, 5)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b27)
 
-theorem h3_rc_111 : qB (10 ^ 21) [(3, 7), (7, 6)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b27))
+theorem h3_rc_111 : RangeClosed (10 ^ 21) [(3, 7), (7, 6)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b27))
 
-theorem h3_rc_112 : qB (10 ^ 21) [(3, 7), (7, 7)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b27)))
+theorem h3_rc_112 : RangeClosed (10 ^ 21) [(3, 7), (7, 7)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b27)))
 
-theorem h3_rc_113 : qB (10 ^ 21) [(3, 7), (7, 8)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b27))))
+theorem h3_rc_113 : RangeClosed (10 ^ 21) [(3, 7), (7, 8)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b27))))
 
-theorem h3_rc_114 : qB (10 ^ 21) [(3, 7), (7, 9)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (h3_b27)))))
+theorem h3_rc_114 : RangeClosed (10 ^ 21) [(3, 7), (7, 9)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b27)))))
 
-theorem h3_rc_115 : qB (10 ^ 21) [(3, 7), (7, 10)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (h3_b27))))))
+theorem h3_rc_115 : RangeClosed (10 ^ 21) [(3, 7), (7, 10)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b27))))))
 
-theorem h3_rc_116 : qB (10 ^ 21) [(3, 7), (7, 11)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b27)))))))
+theorem h3_rc_116 : RangeClosed (10 ^ 21) [(3, 7), (7, 11)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b27)))))))
 
-theorem h3_rc_117 : qB (10 ^ 21) [(3, 7), (7, 12)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (h3_b27))))))))
+theorem h3_rc_117 : RangeClosed (10 ^ 21) [(3, 7), (7, 12)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b27))))))))
 
-theorem h3_rc_118 : qB (10 ^ 21) [(3, 7), (7, 13)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (h3_b27)))))))))
+theorem h3_rc_118 : RangeClosed (10 ^ 21) [(3, 7), (7, 13)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b27)))))))))
 
-theorem h3_rc_119 : qB (10 ^ 21) [(3, 7), (7, 14)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b27))))))))))
+theorem h3_rc_119 : RangeClosed (10 ^ 21) [(3, 7), (7, 14)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b27))))))))))
 
-theorem h3_rc_120 : qB (10 ^ 21) [(3, 7), (7, 15)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b27)))))))))))
+theorem h3_rc_120 : RangeClosed (10 ^ 21) [(3, 7), (7, 15)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b27)))))))))))
 
-theorem h3_rc_121 : qB (10 ^ 21) [(3, 8), (7, 1)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b27))))))))))))
+theorem h3_rc_121 : RangeClosed (10 ^ 21) [(3, 8), (7, 1)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b27))))))))))))
 
-theorem h3_nd_71 : qG (10 ^ 21) [(3, 6), (7, 2)] 9 4 :=
-  qD (r := 3) h3_rc_91
+theorem h3_nd_71 : NodeClosed (10 ^ 21) [(3, 6), (7, 2)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_91
 
-theorem h3_nd_72 : qG (10 ^ 21) [(3, 6), (7, 3)] 9 4 :=
-  qD (r := 3) h3_rc_92
+theorem h3_nd_72 : NodeClosed (10 ^ 21) [(3, 6), (7, 3)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_92
 
-theorem h3_nd_73 : qG (10 ^ 21) [(3, 6), (7, 4)] 9 4 :=
-  qD (r := 3) h3_rc_93
+theorem h3_nd_73 : NodeClosed (10 ^ 21) [(3, 6), (7, 4)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_93
 
-theorem h3_nd_74 : qG (10 ^ 21) [(3, 6), (7, 5)] 9 4 :=
-  qD (r := 3) h3_rc_94
+theorem h3_nd_74 : NodeClosed (10 ^ 21) [(3, 6), (7, 5)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_94
 
-theorem h3_nd_75 : qG (10 ^ 21) [(3, 6), (7, 6)] 9 4 :=
-  qD (r := 3) h3_rc_95
+theorem h3_nd_75 : NodeClosed (10 ^ 21) [(3, 6), (7, 6)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_95
 
-theorem h3_nd_76 : qG (10 ^ 21) [(3, 6), (7, 7)] 9 4 :=
-  qD (r := 3) h3_rc_96
+theorem h3_nd_76 : NodeClosed (10 ^ 21) [(3, 6), (7, 7)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_96
 
-theorem h3_nd_77 : qG (10 ^ 21) [(3, 6), (7, 8)] 9 4 :=
-  qD (r := 3) h3_rc_97
+theorem h3_nd_77 : NodeClosed (10 ^ 21) [(3, 6), (7, 8)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_97
 
-theorem h3_nd_78 : qG (10 ^ 21) [(3, 6), (7, 9)] 9 4 :=
-  qD (r := 3) h3_rc_98
+theorem h3_nd_78 : NodeClosed (10 ^ 21) [(3, 6), (7, 9)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_98
 
-theorem h3_nd_79 : qG (10 ^ 21) [(3, 6), (7, 10)] 9 4 :=
-  qD (r := 3) h3_rc_99
+theorem h3_nd_79 : NodeClosed (10 ^ 21) [(3, 6), (7, 10)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_99
 
-theorem h3_nd_80 : qG (10 ^ 21) [(3, 6), (7, 11)] 9 4 :=
-  qD (r := 3) h3_rc_100
+theorem h3_nd_80 : NodeClosed (10 ^ 21) [(3, 6), (7, 11)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_100
 
-theorem h3_nd_81 : qG (10 ^ 21) [(3, 6), (7, 12)] 9 4 :=
-  qD (r := 3) h3_rc_101
+theorem h3_nd_81 : NodeClosed (10 ^ 21) [(3, 6), (7, 12)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_101
 
-theorem h3_nd_82 : qG (10 ^ 21) [(3, 6), (7, 13)] 9 4 :=
-  qD (r := 3) h3_rc_102
+theorem h3_nd_82 : NodeClosed (10 ^ 21) [(3, 6), (7, 13)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_102
 
-theorem h3_nd_83 : qG (10 ^ 21) [(3, 6), (7, 14)] 9 4 :=
-  qD (r := 3) h3_rc_103
+theorem h3_nd_83 : NodeClosed (10 ^ 21) [(3, 6), (7, 14)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_103
 
-theorem h3_nd_84 : qG (10 ^ 21) [(3, 6), (7, 15)] 9 4 :=
-  qD (r := 3) h3_rc_104
+theorem h3_nd_84 : NodeClosed (10 ^ 21) [(3, 6), (7, 15)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_104
 
-theorem h3_nd_85 : qG (10 ^ 21) [(3, 6), (7, 16)] 9 4 :=
-  qD (r := 3) h3_rc_105
+theorem h3_nd_85 : NodeClosed (10 ^ 21) [(3, 6), (7, 16)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_105
 
-theorem h3_ex_5 : ∀ e, 0 < e → qG (10 ^ 21) ([(3, 6)] ++ [(7, e)]) 9 4 :=
-  qE (fs := [(3, 6)]) (q := 7) (E := 1) (P := 9) (r := 4)
+theorem h3_ex_5 : ∀ e, 0 < e → NodeClosed (10 ^ 21) ([(3, 6)] ++ [(7, e)]) 9 4 :=
+  nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 1) (P := 9) (r := 4)
     h3_nd_70
-    (qE (fs := [(3, 6)]) (q := 7) (E := 2) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 2) (P := 9) (r := 4)
     h3_nd_71
-    (qE (fs := [(3, 6)]) (q := 7) (E := 3) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 3) (P := 9) (r := 4)
     h3_nd_72
-    (qE (fs := [(3, 6)]) (q := 7) (E := 4) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 4) (P := 9) (r := 4)
     h3_nd_73
-    (qE (fs := [(3, 6)]) (q := 7) (E := 5) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 5) (P := 9) (r := 4)
     h3_nd_74
-    (qE (fs := [(3, 6)]) (q := 7) (E := 6) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 6) (P := 9) (r := 4)
     h3_nd_75
-    (qE (fs := [(3, 6)]) (q := 7) (E := 7) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 7) (P := 9) (r := 4)
     h3_nd_76
-    (qE (fs := [(3, 6)]) (q := 7) (E := 8) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 8) (P := 9) (r := 4)
     h3_nd_77
-    (qE (fs := [(3, 6)]) (q := 7) (E := 9) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 9) (P := 9) (r := 4)
     h3_nd_78
-    (qE (fs := [(3, 6)]) (q := 7) (E := 10) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 10) (P := 9) (r := 4)
     h3_nd_79
-    (qE (fs := [(3, 6)]) (q := 7) (E := 11) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 11) (P := 9) (r := 4)
     h3_nd_80
-    (qE (fs := [(3, 6)]) (q := 7) (E := 12) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 12) (P := 9) (r := 4)
     h3_nd_81
-    (qE (fs := [(3, 6)]) (q := 7) (E := 13) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 13) (P := 9) (r := 4)
     h3_nd_82
-    (qE (fs := [(3, 6)]) (q := 7) (E := 14) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 14) (P := 9) (r := 4)
     h3_nd_83
-    (qE (fs := [(3, 6)]) (q := 7) (E := 15) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 15) (P := 9) (r := 4)
     h3_nd_84
-    (qE (fs := [(3, 6)]) (q := 7) (E := 16) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 6)]) (q := 7) (E := 16) (P := 9) (r := 4)
     h3_nd_85
-    (qR                     (fs := [(3, 6)]) (q := 7) (E := 17) (P := 9) (r := 4) (by decide) (by decide +kernel)))))))))))))))))
+    (nodeClosed_exp_of_size (fs := [(3, 6)]) (q := 7) (E := 17) (P := 9) (r := 4) (by decide) (by decide +kernel)))))))))))))))))
 
-theorem h3_rg_8 : qB (10 ^ 21) [(3, 6)] 7 9 5 :=
-  qe                 (fs := [(3, 6)]) (q := 7) (r := 4) (by decide) h3_ex_5
+theorem h3_rg_8 : RangeClosed (10 ^ 21) [(3, 6)] 7 9 5 :=
+  rangeClosed_single (fs := [(3, 6)]) (q := 7) (r := 4) (by decide) h3_ex_5
 
-theorem h3_rootB_6 : qB (10 ^ 21) [(3, 6)] 7 9 5 :=
+theorem h3_rootB_6 : RangeClosed (10 ^ 21) [(3, 6)] 7 9 5 :=
   h3_rg_8
 
-theorem h3_nd_86 : qG (10 ^ 21) [(3, 7), (7, 1)] 9 4 :=
-  qD (r := 3) h3_rc_106
+theorem h3_nd_86 : NodeClosed (10 ^ 21) [(3, 7), (7, 1)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_106
 
-theorem h3_nd_87 : qG (10 ^ 21) [(3, 7), (7, 2)] 9 4 :=
-  qD (r := 3) h3_rc_107
+theorem h3_nd_87 : NodeClosed (10 ^ 21) [(3, 7), (7, 2)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_107
 
-theorem h3_nd_88 : qG (10 ^ 21) [(3, 7), (7, 3)] 9 4 :=
-  qD (r := 3) h3_rc_108
+theorem h3_nd_88 : NodeClosed (10 ^ 21) [(3, 7), (7, 3)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_108
 
-theorem h3_nd_89 : qG (10 ^ 21) [(3, 7), (7, 4)] 9 4 :=
-  qD (r := 3) h3_rc_109
+theorem h3_nd_89 : NodeClosed (10 ^ 21) [(3, 7), (7, 4)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_109
 
-theorem h3_nd_90 : qG (10 ^ 21) [(3, 7), (7, 5)] 9 4 :=
-  qD (r := 3) h3_rc_110
+theorem h3_nd_90 : NodeClosed (10 ^ 21) [(3, 7), (7, 5)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_110
 
-theorem h3_nd_91 : qG (10 ^ 21) [(3, 7), (7, 6)] 9 4 :=
-  qD (r := 3) h3_rc_111
+theorem h3_nd_91 : NodeClosed (10 ^ 21) [(3, 7), (7, 6)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_111
 
-theorem h3_nd_92 : qG (10 ^ 21) [(3, 7), (7, 7)] 9 4 :=
-  qD (r := 3) h3_rc_112
+theorem h3_nd_92 : NodeClosed (10 ^ 21) [(3, 7), (7, 7)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_112
 
-theorem h3_nd_93 : qG (10 ^ 21) [(3, 7), (7, 8)] 9 4 :=
-  qD (r := 3) h3_rc_113
+theorem h3_nd_93 : NodeClosed (10 ^ 21) [(3, 7), (7, 8)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_113
 
-theorem h3_nd_94 : qG (10 ^ 21) [(3, 7), (7, 9)] 9 4 :=
-  qD (r := 3) h3_rc_114
+theorem h3_nd_94 : NodeClosed (10 ^ 21) [(3, 7), (7, 9)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_114
 
-theorem h3_nd_95 : qG (10 ^ 21) [(3, 7), (7, 10)] 9 4 :=
-  qD (r := 3) h3_rc_115
+theorem h3_nd_95 : NodeClosed (10 ^ 21) [(3, 7), (7, 10)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_115
 
-theorem h3_nd_96 : qG (10 ^ 21) [(3, 7), (7, 11)] 9 4 :=
-  qD (r := 3) h3_rc_116
+theorem h3_nd_96 : NodeClosed (10 ^ 21) [(3, 7), (7, 11)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_116
 
-theorem h3_nd_97 : qG (10 ^ 21) [(3, 7), (7, 12)] 9 4 :=
-  qD (r := 3) h3_rc_117
+theorem h3_nd_97 : NodeClosed (10 ^ 21) [(3, 7), (7, 12)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_117
 
-theorem h3_nd_98 : qG (10 ^ 21) [(3, 7), (7, 13)] 9 4 :=
-  qD (r := 3) h3_rc_118
+theorem h3_nd_98 : NodeClosed (10 ^ 21) [(3, 7), (7, 13)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_118
 
-theorem h3_nd_99 : qG (10 ^ 21) [(3, 7), (7, 14)] 9 4 :=
-  qD (r := 3) h3_rc_119
+theorem h3_nd_99 : NodeClosed (10 ^ 21) [(3, 7), (7, 14)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_119
 
-theorem h3_nd_100 : qG (10 ^ 21) [(3, 7), (7, 15)] 9 4 :=
-  qD (r := 3) h3_rc_120
+theorem h3_nd_100 : NodeClosed (10 ^ 21) [(3, 7), (7, 15)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_120
 
-theorem h3_ex_6 : ∀ e, 0 < e → qG (10 ^ 21) ([(3, 7)] ++ [(7, e)]) 9 4 :=
-  qE (fs := [(3, 7)]) (q := 7) (E := 1) (P := 9) (r := 4)
+theorem h3_ex_6 : ∀ e, 0 < e → NodeClosed (10 ^ 21) ([(3, 7)] ++ [(7, e)]) 9 4 :=
+  nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 1) (P := 9) (r := 4)
     h3_nd_86
-    (qE (fs := [(3, 7)]) (q := 7) (E := 2) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 2) (P := 9) (r := 4)
     h3_nd_87
-    (qE (fs := [(3, 7)]) (q := 7) (E := 3) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 3) (P := 9) (r := 4)
     h3_nd_88
-    (qE (fs := [(3, 7)]) (q := 7) (E := 4) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 4) (P := 9) (r := 4)
     h3_nd_89
-    (qE (fs := [(3, 7)]) (q := 7) (E := 5) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 5) (P := 9) (r := 4)
     h3_nd_90
-    (qE (fs := [(3, 7)]) (q := 7) (E := 6) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 6) (P := 9) (r := 4)
     h3_nd_91
-    (qE (fs := [(3, 7)]) (q := 7) (E := 7) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 7) (P := 9) (r := 4)
     h3_nd_92
-    (qE (fs := [(3, 7)]) (q := 7) (E := 8) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 8) (P := 9) (r := 4)
     h3_nd_93
-    (qE (fs := [(3, 7)]) (q := 7) (E := 9) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 9) (P := 9) (r := 4)
     h3_nd_94
-    (qE (fs := [(3, 7)]) (q := 7) (E := 10) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 10) (P := 9) (r := 4)
     h3_nd_95
-    (qE (fs := [(3, 7)]) (q := 7) (E := 11) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 11) (P := 9) (r := 4)
     h3_nd_96
-    (qE (fs := [(3, 7)]) (q := 7) (E := 12) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 12) (P := 9) (r := 4)
     h3_nd_97
-    (qE (fs := [(3, 7)]) (q := 7) (E := 13) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 13) (P := 9) (r := 4)
     h3_nd_98
-    (qE (fs := [(3, 7)]) (q := 7) (E := 14) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 14) (P := 9) (r := 4)
     h3_nd_99
-    (qE (fs := [(3, 7)]) (q := 7) (E := 15) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 7)]) (q := 7) (E := 15) (P := 9) (r := 4)
     h3_nd_100
-    (qR                     (fs := [(3, 7)]) (q := 7) (E := 16) (P := 9) (r := 4) (by decide) (by decide +kernel))))))))))))))))
+    (nodeClosed_exp_of_size (fs := [(3, 7)]) (q := 7) (E := 16) (P := 9) (r := 4) (by decide) (by decide +kernel))))))))))))))))
 
-theorem h3_rg_9 : qB (10 ^ 21) [(3, 7)] 7 9 5 :=
-  qe                 (fs := [(3, 7)]) (q := 7) (r := 4) (by decide) h3_ex_6
+theorem h3_rg_9 : RangeClosed (10 ^ 21) [(3, 7)] 7 9 5 :=
+  rangeClosed_single (fs := [(3, 7)]) (q := 7) (r := 4) (by decide) h3_ex_6
 
-theorem h3_rootB_7 : qB (10 ^ 21) [(3, 7)] 7 9 5 :=
+theorem h3_rootB_7 : RangeClosed (10 ^ 21) [(3, 7)] 7 9 5 :=
   h3_rg_9
 
-theorem h3_nd_101 : qG (10 ^ 21) [(3, 8), (7, 1)] 9 4 :=
-  qD (r := 3) h3_rc_121
+theorem h3_nd_101 : NodeClosed (10 ^ 21) [(3, 8), (7, 1)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_121
 
 -- chunk famB_5: units B8.e2..B14
 
-theorem h3_b28 : qK (10 ^ 21)
+theorem h3_b28 : BlocksClosed (10 ^ 21)
     [(4, [(3, 8), (7, 2)], 9, (10 ^ 21)),
      (4, [(3, 8), (7, 3)], 9, (10 ^ 21)),
      (4, [(3, 8), (7, 4)], 9, (10 ^ 21)),
@@ -6843,9 +6804,9 @@ theorem h3_b28 : qK (10 ^ 21)
      (4, [(3, 8), (7, 6)], 9, (10 ^ 21)),
      (4, [(3, 8), (7, 7)], 9, (10 ^ 21)),
      (4, [(3, 8), (7, 8)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b29 : qK (10 ^ 21)
+theorem h3_b29 : BlocksClosed (10 ^ 21)
     [(4, [(3, 8), (7, 9)], 9, (10 ^ 21)),
      (4, [(3, 8), (7, 10)], 9, (10 ^ 21)),
      (4, [(3, 8), (7, 11)], 9, (10 ^ 21)),
@@ -6853,200 +6814,200 @@ theorem h3_b29 : qK (10 ^ 21)
      (4, [(3, 8), (7, 13)], 9, (10 ^ 21)),
      (4, [(3, 8), (7, 14)], 9, (10 ^ 21)),
      (4, [(3, 8), (7, 15)], 9, (10 ^ 21))] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b30 : qK (10 ^ 21)
+theorem h3_b30 : BlocksClosed (10 ^ 21)
     [(5, [(3, 9)], 7, 9)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b31 : qK (10 ^ 21)
+theorem h3_b31 : BlocksClosed (10 ^ 21)
     [(5, [(3, 10)], 7, 9)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b32 : qK (10 ^ 21)
+theorem h3_b32 : BlocksClosed (10 ^ 21)
     [(5, [(3, 11)], 7, 9)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b33 : qK (10 ^ 21)
+theorem h3_b33 : BlocksClosed (10 ^ 21)
     [(5, [(3, 12)], 7, 9)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b34 : qK (10 ^ 21)
+theorem h3_b34 : BlocksClosed (10 ^ 21)
     [(5, [(3, 13)], 7, 9),
      (5, [(3, 14)], 7, 9)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_rc_122 : qB (10 ^ 21) [(3, 8), (7, 2)] 9 (10 ^ 21) 4 :=
-  qC (h3_b28)
+theorem h3_rc_122 : RangeClosed (10 ^ 21) [(3, 8), (7, 2)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b28)
 
-theorem h3_rc_123 : qB (10 ^ 21) [(3, 8), (7, 3)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b28))
+theorem h3_rc_123 : RangeClosed (10 ^ 21) [(3, 8), (7, 3)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b28))
 
-theorem h3_rc_124 : qB (10 ^ 21) [(3, 8), (7, 4)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b28)))
+theorem h3_rc_124 : RangeClosed (10 ^ 21) [(3, 8), (7, 4)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b28)))
 
-theorem h3_rc_125 : qB (10 ^ 21) [(3, 8), (7, 5)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b28))))
+theorem h3_rc_125 : RangeClosed (10 ^ 21) [(3, 8), (7, 5)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b28))))
 
-theorem h3_rc_126 : qB (10 ^ 21) [(3, 8), (7, 6)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (h3_b28)))))
+theorem h3_rc_126 : RangeClosed (10 ^ 21) [(3, 8), (7, 6)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b28)))))
 
-theorem h3_rc_127 : qB (10 ^ 21) [(3, 8), (7, 7)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (h3_b28))))))
+theorem h3_rc_127 : RangeClosed (10 ^ 21) [(3, 8), (7, 7)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b28))))))
 
-theorem h3_rc_128 : qB (10 ^ 21) [(3, 8), (7, 8)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b28)))))))
+theorem h3_rc_128 : RangeClosed (10 ^ 21) [(3, 8), (7, 8)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b28)))))))
 
-theorem h3_rc_129 : qB (10 ^ 21) [(3, 8), (7, 9)] 9 (10 ^ 21) 4 :=
-  qC (h3_b29)
+theorem h3_rc_129 : RangeClosed (10 ^ 21) [(3, 8), (7, 9)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (h3_b29)
 
-theorem h3_rc_130 : qB (10 ^ 21) [(3, 8), (7, 10)] 9 (10 ^ 21) 4 :=
-  qC (qA (h3_b29))
+theorem h3_rc_130 : RangeClosed (10 ^ 21) [(3, 8), (7, 10)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (h3_b29))
 
-theorem h3_rc_131 : qB (10 ^ 21) [(3, 8), (7, 11)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (h3_b29)))
+theorem h3_rc_131 : RangeClosed (10 ^ 21) [(3, 8), (7, 11)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b29)))
 
-theorem h3_rc_132 : qB (10 ^ 21) [(3, 8), (7, 12)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (h3_b29))))
+theorem h3_rc_132 : RangeClosed (10 ^ 21) [(3, 8), (7, 12)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b29))))
 
-theorem h3_rc_133 : qB (10 ^ 21) [(3, 8), (7, 13)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (h3_b29)))))
+theorem h3_rc_133 : RangeClosed (10 ^ 21) [(3, 8), (7, 13)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b29)))))
 
-theorem h3_rc_134 : qB (10 ^ 21) [(3, 8), (7, 14)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (h3_b29))))))
+theorem h3_rc_134 : RangeClosed (10 ^ 21) [(3, 8), (7, 14)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b29))))))
 
-theorem h3_rc_135 : qB (10 ^ 21) [(3, 8), (7, 15)] 9 (10 ^ 21) 4 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b29)))))))
+theorem h3_rc_135 : RangeClosed (10 ^ 21) [(3, 8), (7, 15)] 9 (10 ^ 21) 4 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b29)))))))
 
-theorem h3_rc_136 : qB (10 ^ 21) [(3, 9)] 7 9 5 :=
-  qC (h3_b30)
+theorem h3_rc_136 : RangeClosed (10 ^ 21) [(3, 9)] 7 9 5 :=
+  blocksClosed_head (h3_b30)
 
-theorem h3_rc_137 : qB (10 ^ 21) [(3, 10)] 7 9 5 :=
-  qC (h3_b31)
+theorem h3_rc_137 : RangeClosed (10 ^ 21) [(3, 10)] 7 9 5 :=
+  blocksClosed_head (h3_b31)
 
-theorem h3_rc_138 : qB (10 ^ 21) [(3, 11)] 7 9 5 :=
-  qC (h3_b32)
+theorem h3_rc_138 : RangeClosed (10 ^ 21) [(3, 11)] 7 9 5 :=
+  blocksClosed_head (h3_b32)
 
-theorem h3_rc_139 : qB (10 ^ 21) [(3, 12)] 7 9 5 :=
-  qC (h3_b33)
+theorem h3_rc_139 : RangeClosed (10 ^ 21) [(3, 12)] 7 9 5 :=
+  blocksClosed_head (h3_b33)
 
-theorem h3_rc_140 : qB (10 ^ 21) [(3, 13)] 7 9 5 :=
-  qC (h3_b34)
+theorem h3_rc_140 : RangeClosed (10 ^ 21) [(3, 13)] 7 9 5 :=
+  blocksClosed_head (h3_b34)
 
-theorem h3_rc_141 : qB (10 ^ 21) [(3, 14)] 7 9 5 :=
-  qC (qA (h3_b34))
+theorem h3_rc_141 : RangeClosed (10 ^ 21) [(3, 14)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (h3_b34))
 
-theorem h3_nd_102 : qG (10 ^ 21) [(3, 8), (7, 2)] 9 4 :=
-  qD (r := 3) h3_rc_122
+theorem h3_nd_102 : NodeClosed (10 ^ 21) [(3, 8), (7, 2)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_122
 
-theorem h3_nd_103 : qG (10 ^ 21) [(3, 8), (7, 3)] 9 4 :=
-  qD (r := 3) h3_rc_123
+theorem h3_nd_103 : NodeClosed (10 ^ 21) [(3, 8), (7, 3)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_123
 
-theorem h3_nd_104 : qG (10 ^ 21) [(3, 8), (7, 4)] 9 4 :=
-  qD (r := 3) h3_rc_124
+theorem h3_nd_104 : NodeClosed (10 ^ 21) [(3, 8), (7, 4)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_124
 
-theorem h3_nd_105 : qG (10 ^ 21) [(3, 8), (7, 5)] 9 4 :=
-  qD (r := 3) h3_rc_125
+theorem h3_nd_105 : NodeClosed (10 ^ 21) [(3, 8), (7, 5)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_125
 
-theorem h3_nd_106 : qG (10 ^ 21) [(3, 8), (7, 6)] 9 4 :=
-  qD (r := 3) h3_rc_126
+theorem h3_nd_106 : NodeClosed (10 ^ 21) [(3, 8), (7, 6)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_126
 
-theorem h3_nd_107 : qG (10 ^ 21) [(3, 8), (7, 7)] 9 4 :=
-  qD (r := 3) h3_rc_127
+theorem h3_nd_107 : NodeClosed (10 ^ 21) [(3, 8), (7, 7)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_127
 
-theorem h3_nd_108 : qG (10 ^ 21) [(3, 8), (7, 8)] 9 4 :=
-  qD (r := 3) h3_rc_128
+theorem h3_nd_108 : NodeClosed (10 ^ 21) [(3, 8), (7, 8)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_128
 
-theorem h3_nd_109 : qG (10 ^ 21) [(3, 8), (7, 9)] 9 4 :=
-  qD (r := 3) h3_rc_129
+theorem h3_nd_109 : NodeClosed (10 ^ 21) [(3, 8), (7, 9)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_129
 
-theorem h3_nd_110 : qG (10 ^ 21) [(3, 8), (7, 10)] 9 4 :=
-  qD (r := 3) h3_rc_130
+theorem h3_nd_110 : NodeClosed (10 ^ 21) [(3, 8), (7, 10)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_130
 
-theorem h3_nd_111 : qG (10 ^ 21) [(3, 8), (7, 11)] 9 4 :=
-  qD (r := 3) h3_rc_131
+theorem h3_nd_111 : NodeClosed (10 ^ 21) [(3, 8), (7, 11)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_131
 
-theorem h3_nd_112 : qG (10 ^ 21) [(3, 8), (7, 12)] 9 4 :=
-  qD (r := 3) h3_rc_132
+theorem h3_nd_112 : NodeClosed (10 ^ 21) [(3, 8), (7, 12)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_132
 
-theorem h3_nd_113 : qG (10 ^ 21) [(3, 8), (7, 13)] 9 4 :=
-  qD (r := 3) h3_rc_133
+theorem h3_nd_113 : NodeClosed (10 ^ 21) [(3, 8), (7, 13)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_133
 
-theorem h3_nd_114 : qG (10 ^ 21) [(3, 8), (7, 14)] 9 4 :=
-  qD (r := 3) h3_rc_134
+theorem h3_nd_114 : NodeClosed (10 ^ 21) [(3, 8), (7, 14)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_134
 
-theorem h3_nd_115 : qG (10 ^ 21) [(3, 8), (7, 15)] 9 4 :=
-  qD (r := 3) h3_rc_135
+theorem h3_nd_115 : NodeClosed (10 ^ 21) [(3, 8), (7, 15)] 9 4 :=
+  nodeClosed_of_block (r := 3) h3_rc_135
 
-theorem h3_ex_7 : ∀ e, 0 < e → qG (10 ^ 21) ([(3, 8)] ++ [(7, e)]) 9 4 :=
-  qE (fs := [(3, 8)]) (q := 7) (E := 1) (P := 9) (r := 4)
+theorem h3_ex_7 : ∀ e, 0 < e → NodeClosed (10 ^ 21) ([(3, 8)] ++ [(7, e)]) 9 4 :=
+  nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 1) (P := 9) (r := 4)
     h3_nd_101
-    (qE (fs := [(3, 8)]) (q := 7) (E := 2) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 2) (P := 9) (r := 4)
     h3_nd_102
-    (qE (fs := [(3, 8)]) (q := 7) (E := 3) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 3) (P := 9) (r := 4)
     h3_nd_103
-    (qE (fs := [(3, 8)]) (q := 7) (E := 4) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 4) (P := 9) (r := 4)
     h3_nd_104
-    (qE (fs := [(3, 8)]) (q := 7) (E := 5) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 5) (P := 9) (r := 4)
     h3_nd_105
-    (qE (fs := [(3, 8)]) (q := 7) (E := 6) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 6) (P := 9) (r := 4)
     h3_nd_106
-    (qE (fs := [(3, 8)]) (q := 7) (E := 7) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 7) (P := 9) (r := 4)
     h3_nd_107
-    (qE (fs := [(3, 8)]) (q := 7) (E := 8) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 8) (P := 9) (r := 4)
     h3_nd_108
-    (qE (fs := [(3, 8)]) (q := 7) (E := 9) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 9) (P := 9) (r := 4)
     h3_nd_109
-    (qE (fs := [(3, 8)]) (q := 7) (E := 10) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 10) (P := 9) (r := 4)
     h3_nd_110
-    (qE (fs := [(3, 8)]) (q := 7) (E := 11) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 11) (P := 9) (r := 4)
     h3_nd_111
-    (qE (fs := [(3, 8)]) (q := 7) (E := 12) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 12) (P := 9) (r := 4)
     h3_nd_112
-    (qE (fs := [(3, 8)]) (q := 7) (E := 13) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 13) (P := 9) (r := 4)
     h3_nd_113
-    (qE (fs := [(3, 8)]) (q := 7) (E := 14) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 14) (P := 9) (r := 4)
     h3_nd_114
-    (qE (fs := [(3, 8)]) (q := 7) (E := 15) (P := 9) (r := 4)
+    (nodeClosed_exp_cons (fs := [(3, 8)]) (q := 7) (E := 15) (P := 9) (r := 4)
     h3_nd_115
-    (qR                     (fs := [(3, 8)]) (q := 7) (E := 16) (P := 9) (r := 4) (by decide) (by decide +kernel))))))))))))))))
+    (nodeClosed_exp_of_size (fs := [(3, 8)]) (q := 7) (E := 16) (P := 9) (r := 4) (by decide) (by decide +kernel))))))))))))))))
 
-theorem h3_rg_10 : qB (10 ^ 21) [(3, 8)] 7 9 5 :=
-  qe                 (fs := [(3, 8)]) (q := 7) (r := 4) (by decide) h3_ex_7
+theorem h3_rg_10 : RangeClosed (10 ^ 21) [(3, 8)] 7 9 5 :=
+  rangeClosed_single (fs := [(3, 8)]) (q := 7) (r := 4) (by decide) h3_ex_7
 
-theorem h3_rootB_8 : qB (10 ^ 21) [(3, 8)] 7 9 5 :=
+theorem h3_rootB_8 : RangeClosed (10 ^ 21) [(3, 8)] 7 9 5 :=
   h3_rg_10
 
-theorem h3_rootB_9 : qB (10 ^ 21) [(3, 9)] 7 9 5 :=
+theorem h3_rootB_9 : RangeClosed (10 ^ 21) [(3, 9)] 7 9 5 :=
   h3_rc_136
 
-theorem h3_rootB_10 : qB (10 ^ 21) [(3, 10)] 7 9 5 :=
+theorem h3_rootB_10 : RangeClosed (10 ^ 21) [(3, 10)] 7 9 5 :=
   h3_rc_137
 
-theorem h3_rootB_11 : qB (10 ^ 21) [(3, 11)] 7 9 5 :=
+theorem h3_rootB_11 : RangeClosed (10 ^ 21) [(3, 11)] 7 9 5 :=
   h3_rc_138
 
-theorem h3_rootB_12 : qB (10 ^ 21) [(3, 12)] 7 9 5 :=
+theorem h3_rootB_12 : RangeClosed (10 ^ 21) [(3, 12)] 7 9 5 :=
   h3_rc_139
 
-theorem h3_rootB_13 : qB (10 ^ 21) [(3, 13)] 7 9 5 :=
+theorem h3_rootB_13 : RangeClosed (10 ^ 21) [(3, 13)] 7 9 5 :=
   h3_rc_140
 
-theorem h3_rootB_14 : qB (10 ^ 21) [(3, 14)] 7 9 5 :=
+theorem h3_rootB_14 : RangeClosed (10 ^ 21) [(3, 14)] 7 9 5 :=
   h3_rc_141
 
 -- chunk famB_6: units B15..B33
 
-theorem h3_b35 : qK (10 ^ 21)
+theorem h3_b35 : BlocksClosed (10 ^ 21)
     [(5, [(3, 15)], 7, 9),
      (5, [(3, 16)], 7, 9),
      (5, [(3, 17)], 7, 9),
      (5, [(3, 18)], 7, 9),
      (5, [(3, 19)], 7, 9),
      (5, [(3, 20)], 7, 9)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_b36 : qK (10 ^ 21)
+theorem h3_b36 : BlocksClosed (10 ^ 21)
     [(5, [(3, 21)], 7, 9),
      (5, [(3, 22)], 7, 9),
      (5, [(3, 23)], 7, 9),
@@ -7060,336 +7021,336 @@ theorem h3_b36 : qK (10 ^ 21)
      (5, [(3, 31)], 7, 9),
      (5, [(3, 32)], 7, 9),
      (5, [(3, 33)], 7, 9)] :=
-  qL            (K := 8192) (lg := 16) (by decide +kernel)
+  blocksF_sound (K := 8192) (lg := 16) (by decide +kernel)
 
-theorem h3_rc_142 : qB (10 ^ 21) [(3, 15)] 7 9 5 :=
-  qC (h3_b35)
+theorem h3_rc_142 : RangeClosed (10 ^ 21) [(3, 15)] 7 9 5 :=
+  blocksClosed_head (h3_b35)
 
-theorem h3_rc_143 : qB (10 ^ 21) [(3, 16)] 7 9 5 :=
-  qC (qA (h3_b35))
+theorem h3_rc_143 : RangeClosed (10 ^ 21) [(3, 16)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (h3_b35))
 
-theorem h3_rc_144 : qB (10 ^ 21) [(3, 17)] 7 9 5 :=
-  qC (qA (qA (h3_b35)))
+theorem h3_rc_144 : RangeClosed (10 ^ 21) [(3, 17)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b35)))
 
-theorem h3_rc_145 : qB (10 ^ 21) [(3, 18)] 7 9 5 :=
-  qC (qA (qA (qA (h3_b35))))
+theorem h3_rc_145 : RangeClosed (10 ^ 21) [(3, 18)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b35))))
 
-theorem h3_rc_146 : qB (10 ^ 21) [(3, 19)] 7 9 5 :=
-  qC (qA (qA (qA (qA (h3_b35)))))
+theorem h3_rc_146 : RangeClosed (10 ^ 21) [(3, 19)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b35)))))
 
-theorem h3_rc_147 : qB (10 ^ 21) [(3, 20)] 7 9 5 :=
-  qC (qA (qA (qA (qA (qA (h3_b35))))))
+theorem h3_rc_147 : RangeClosed (10 ^ 21) [(3, 20)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b35))))))
 
-theorem h3_rc_148 : qB (10 ^ 21) [(3, 21)] 7 9 5 :=
-  qC (h3_b36)
+theorem h3_rc_148 : RangeClosed (10 ^ 21) [(3, 21)] 7 9 5 :=
+  blocksClosed_head (h3_b36)
 
-theorem h3_rc_149 : qB (10 ^ 21) [(3, 22)] 7 9 5 :=
-  qC (qA (h3_b36))
+theorem h3_rc_149 : RangeClosed (10 ^ 21) [(3, 22)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (h3_b36))
 
-theorem h3_rc_150 : qB (10 ^ 21) [(3, 23)] 7 9 5 :=
-  qC (qA (qA (h3_b36)))
+theorem h3_rc_150 : RangeClosed (10 ^ 21) [(3, 23)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (h3_b36)))
 
-theorem h3_rc_151 : qB (10 ^ 21) [(3, 24)] 7 9 5 :=
-  qC (qA (qA (qA (h3_b36))))
+theorem h3_rc_151 : RangeClosed (10 ^ 21) [(3, 24)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36))))
 
-theorem h3_rc_152 : qB (10 ^ 21) [(3, 25)] 7 9 5 :=
-  qC (qA (qA (qA (qA (h3_b36)))))
+theorem h3_rc_152 : RangeClosed (10 ^ 21) [(3, 25)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36)))))
 
-theorem h3_rc_153 : qB (10 ^ 21) [(3, 26)] 7 9 5 :=
-  qC (qA (qA (qA (qA (qA (h3_b36))))))
+theorem h3_rc_153 : RangeClosed (10 ^ 21) [(3, 26)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36))))))
 
-theorem h3_rc_154 : qB (10 ^ 21) [(3, 27)] 7 9 5 :=
-  qC (qA (qA (qA (qA (qA (qA (h3_b36)))))))
+theorem h3_rc_154 : RangeClosed (10 ^ 21) [(3, 27)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36)))))))
 
-theorem h3_rc_155 : qB (10 ^ 21) [(3, 28)] 7 9 5 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (h3_b36))))))))
+theorem h3_rc_155 : RangeClosed (10 ^ 21) [(3, 28)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36))))))))
 
-theorem h3_rc_156 : qB (10 ^ 21) [(3, 29)] 7 9 5 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (h3_b36)))))))))
+theorem h3_rc_156 : RangeClosed (10 ^ 21) [(3, 29)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36)))))))))
 
-theorem h3_rc_157 : qB (10 ^ 21) [(3, 30)] 7 9 5 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b36))))))))))
+theorem h3_rc_157 : RangeClosed (10 ^ 21) [(3, 30)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36))))))))))
 
-theorem h3_rc_158 : qB (10 ^ 21) [(3, 31)] 7 9 5 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b36)))))))))))
+theorem h3_rc_158 : RangeClosed (10 ^ 21) [(3, 31)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36)))))))))))
 
-theorem h3_rc_159 : qB (10 ^ 21) [(3, 32)] 7 9 5 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b36))))))))))))
+theorem h3_rc_159 : RangeClosed (10 ^ 21) [(3, 32)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36))))))))))))
 
-theorem h3_rc_160 : qB (10 ^ 21) [(3, 33)] 7 9 5 :=
-  qC (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (qA (h3_b36)))))))))))))
+theorem h3_rc_160 : RangeClosed (10 ^ 21) [(3, 33)] 7 9 5 :=
+  blocksClosed_head (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (blocksClosed_tail (h3_b36)))))))))))))
 
-theorem h3_rootB_15 : qB (10 ^ 21) [(3, 15)] 7 9 5 :=
+theorem h3_rootB_15 : RangeClosed (10 ^ 21) [(3, 15)] 7 9 5 :=
   h3_rc_142
 
-theorem h3_rootB_16 : qB (10 ^ 21) [(3, 16)] 7 9 5 :=
+theorem h3_rootB_16 : RangeClosed (10 ^ 21) [(3, 16)] 7 9 5 :=
   h3_rc_143
 
-theorem h3_rootB_17 : qB (10 ^ 21) [(3, 17)] 7 9 5 :=
+theorem h3_rootB_17 : RangeClosed (10 ^ 21) [(3, 17)] 7 9 5 :=
   h3_rc_144
 
-theorem h3_rootB_18 : qB (10 ^ 21) [(3, 18)] 7 9 5 :=
+theorem h3_rootB_18 : RangeClosed (10 ^ 21) [(3, 18)] 7 9 5 :=
   h3_rc_145
 
-theorem h3_rootB_19 : qB (10 ^ 21) [(3, 19)] 7 9 5 :=
+theorem h3_rootB_19 : RangeClosed (10 ^ 21) [(3, 19)] 7 9 5 :=
   h3_rc_146
 
-theorem h3_rootB_20 : qB (10 ^ 21) [(3, 20)] 7 9 5 :=
+theorem h3_rootB_20 : RangeClosed (10 ^ 21) [(3, 20)] 7 9 5 :=
   h3_rc_147
 
-theorem h3_rootB_21 : qB (10 ^ 21) [(3, 21)] 7 9 5 :=
+theorem h3_rootB_21 : RangeClosed (10 ^ 21) [(3, 21)] 7 9 5 :=
   h3_rc_148
 
-theorem h3_rootB_22 : qB (10 ^ 21) [(3, 22)] 7 9 5 :=
+theorem h3_rootB_22 : RangeClosed (10 ^ 21) [(3, 22)] 7 9 5 :=
   h3_rc_149
 
-theorem h3_rootB_23 : qB (10 ^ 21) [(3, 23)] 7 9 5 :=
+theorem h3_rootB_23 : RangeClosed (10 ^ 21) [(3, 23)] 7 9 5 :=
   h3_rc_150
 
-theorem h3_rootB_24 : qB (10 ^ 21) [(3, 24)] 7 9 5 :=
+theorem h3_rootB_24 : RangeClosed (10 ^ 21) [(3, 24)] 7 9 5 :=
   h3_rc_151
 
-theorem h3_rootB_25 : qB (10 ^ 21) [(3, 25)] 7 9 5 :=
+theorem h3_rootB_25 : RangeClosed (10 ^ 21) [(3, 25)] 7 9 5 :=
   h3_rc_152
 
-theorem h3_rootB_26 : qB (10 ^ 21) [(3, 26)] 7 9 5 :=
+theorem h3_rootB_26 : RangeClosed (10 ^ 21) [(3, 26)] 7 9 5 :=
   h3_rc_153
 
-theorem h3_rootB_27 : qB (10 ^ 21) [(3, 27)] 7 9 5 :=
+theorem h3_rootB_27 : RangeClosed (10 ^ 21) [(3, 27)] 7 9 5 :=
   h3_rc_154
 
-theorem h3_rootB_28 : qB (10 ^ 21) [(3, 28)] 7 9 5 :=
+theorem h3_rootB_28 : RangeClosed (10 ^ 21) [(3, 28)] 7 9 5 :=
   h3_rc_155
 
-theorem h3_rootB_29 : qB (10 ^ 21) [(3, 29)] 7 9 5 :=
+theorem h3_rootB_29 : RangeClosed (10 ^ 21) [(3, 29)] 7 9 5 :=
   h3_rc_156
 
-theorem h3_rootB_30 : qB (10 ^ 21) [(3, 30)] 7 9 5 :=
+theorem h3_rootB_30 : RangeClosed (10 ^ 21) [(3, 30)] 7 9 5 :=
   h3_rc_157
 
-theorem h3_rootB_31 : qB (10 ^ 21) [(3, 31)] 7 9 5 :=
+theorem h3_rootB_31 : RangeClosed (10 ^ 21) [(3, 31)] 7 9 5 :=
   h3_rc_158
 
-theorem h3_rootB_32 : qB (10 ^ 21) [(3, 32)] 7 9 5 :=
+theorem h3_rootB_32 : RangeClosed (10 ^ 21) [(3, 32)] 7 9 5 :=
   h3_rc_159
 
-theorem h3_rootB_33 : qB (10 ^ 21) [(3, 33)] 7 9 5 :=
+theorem h3_rootB_33 : RangeClosed (10 ^ 21) [(3, 33)] 7 9 5 :=
   h3_rc_160
 
 -- top level glue
 
-theorem h3_famA_ge_19 : ∀ b, 19 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  zj (fs := [(3, 1)]) (p := 7) (E := 19) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_19 : ∀ b, 19 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_of_size (fs := [(3, 1)]) (p := 7) (E := 19) (P := 11) (stop := 13) (r := 4)
     (by decide) (by decide +kernel)
 
-theorem h3_famA_ge_18 : ∀ b, 18 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 18) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_18 : ∀ b, 18 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 18) (P := 11) (stop := 13) (r := 4)
     h3_rootA_18 h3_famA_ge_19
 
-theorem h3_famA_ge_17 : ∀ b, 17 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 17) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_17 : ∀ b, 17 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 17) (P := 11) (stop := 13) (r := 4)
     h3_rootA_17 h3_famA_ge_18
 
-theorem h3_famA_ge_16 : ∀ b, 16 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 16) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_16 : ∀ b, 16 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 16) (P := 11) (stop := 13) (r := 4)
     h3_rootA_16 h3_famA_ge_17
 
-theorem h3_famA_ge_15 : ∀ b, 15 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 15) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_15 : ∀ b, 15 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 15) (P := 11) (stop := 13) (r := 4)
     h3_rootA_15 h3_famA_ge_16
 
-theorem h3_famA_ge_14 : ∀ b, 14 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 14) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_14 : ∀ b, 14 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 14) (P := 11) (stop := 13) (r := 4)
     h3_rootA_14 h3_famA_ge_15
 
-theorem h3_famA_ge_13 : ∀ b, 13 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 13) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_13 : ∀ b, 13 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 13) (P := 11) (stop := 13) (r := 4)
     h3_rootA_13 h3_famA_ge_14
 
-theorem h3_famA_ge_12 : ∀ b, 12 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 12) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_12 : ∀ b, 12 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 12) (P := 11) (stop := 13) (r := 4)
     h3_rootA_12 h3_famA_ge_13
 
-theorem h3_famA_ge_11 : ∀ b, 11 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 11) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_11 : ∀ b, 11 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 11) (P := 11) (stop := 13) (r := 4)
     h3_rootA_11 h3_famA_ge_12
 
-theorem h3_famA_ge_10 : ∀ b, 10 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 10) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_10 : ∀ b, 10 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 10) (P := 11) (stop := 13) (r := 4)
     h3_rootA_10 h3_famA_ge_11
 
-theorem h3_famA_ge_9 : ∀ b, 9 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 9) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_9 : ∀ b, 9 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 9) (P := 11) (stop := 13) (r := 4)
     h3_rootA_9 h3_famA_ge_10
 
-theorem h3_famA_ge_8 : ∀ b, 8 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 8) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_8 : ∀ b, 8 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 8) (P := 11) (stop := 13) (r := 4)
     h3_rootA_8 h3_famA_ge_9
 
-theorem h3_famA_ge_7 : ∀ b, 7 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 7) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_7 : ∀ b, 7 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 7) (P := 11) (stop := 13) (r := 4)
     h3_rootA_7 h3_famA_ge_8
 
-theorem h3_famA_ge_6 : ∀ b, 6 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 6) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_6 : ∀ b, 6 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 6) (P := 11) (stop := 13) (r := 4)
     h3_rootA_6 h3_famA_ge_7
 
-theorem h3_famA_ge_5 : ∀ b, 5 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 5) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_5 : ∀ b, 5 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 5) (P := 11) (stop := 13) (r := 4)
     h3_rootA_5 h3_famA_ge_6
 
-theorem h3_famA_ge_4 : ∀ b, 4 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 4) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_4 : ∀ b, 4 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 4) (P := 11) (stop := 13) (r := 4)
     h3_rootA_4 h3_famA_ge_5
 
-theorem h3_famA_ge_3 : ∀ b, 3 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 3) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_3 : ∀ b, 3 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 3) (P := 11) (stop := 13) (r := 4)
     h3_rootA_3 h3_famA_ge_4
 
-theorem h3_famA_ge_2 : ∀ b, 2 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 2) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_2 : ∀ b, 2 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 2) (P := 11) (stop := 13) (r := 4)
     h3_rootA_2 h3_famA_ge_3
 
-theorem h3_famA_ge_1 : ∀ b, 1 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
-  qH (fs := [(3, 1)]) (p := 7) (E := 1) (P := 11) (stop := 13) (r := 4)
+theorem h3_famA_ge_1 : ∀ b, 1 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+  rangeClosed_exp_cons (fs := [(3, 1)]) (p := 7) (E := 1) (P := 11) (stop := 13) (r := 4)
     h3_rootA_1 h3_famA_ge_2
 
-theorem h3_famA : ∀ b, 1 ≤ b → qB (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
+theorem h3_famA : ∀ b, 1 ≤ b → RangeClosed (10 ^ 21) [(3, 1), (7, b)] 11 13 4 :=
   h3_famA_ge_1
 
-theorem h3_famB_ge_34 : ∀ a, 34 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  zj (fs := []) (p := 3) (E := 34) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_34 : ∀ a, 34 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_of_size (fs := []) (p := 3) (E := 34) (P := 7) (stop := 9) (r := 5)
     (by decide) (by decide +kernel)
 
-theorem h3_famB_ge_33 : ∀ a, 33 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 33) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_33 : ∀ a, 33 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 33) (P := 7) (stop := 9) (r := 5)
     h3_rootB_33 h3_famB_ge_34
 
-theorem h3_famB_ge_32 : ∀ a, 32 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 32) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_32 : ∀ a, 32 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 32) (P := 7) (stop := 9) (r := 5)
     h3_rootB_32 h3_famB_ge_33
 
-theorem h3_famB_ge_31 : ∀ a, 31 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 31) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_31 : ∀ a, 31 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 31) (P := 7) (stop := 9) (r := 5)
     h3_rootB_31 h3_famB_ge_32
 
-theorem h3_famB_ge_30 : ∀ a, 30 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 30) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_30 : ∀ a, 30 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 30) (P := 7) (stop := 9) (r := 5)
     h3_rootB_30 h3_famB_ge_31
 
-theorem h3_famB_ge_29 : ∀ a, 29 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 29) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_29 : ∀ a, 29 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 29) (P := 7) (stop := 9) (r := 5)
     h3_rootB_29 h3_famB_ge_30
 
-theorem h3_famB_ge_28 : ∀ a, 28 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 28) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_28 : ∀ a, 28 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 28) (P := 7) (stop := 9) (r := 5)
     h3_rootB_28 h3_famB_ge_29
 
-theorem h3_famB_ge_27 : ∀ a, 27 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 27) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_27 : ∀ a, 27 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 27) (P := 7) (stop := 9) (r := 5)
     h3_rootB_27 h3_famB_ge_28
 
-theorem h3_famB_ge_26 : ∀ a, 26 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 26) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_26 : ∀ a, 26 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 26) (P := 7) (stop := 9) (r := 5)
     h3_rootB_26 h3_famB_ge_27
 
-theorem h3_famB_ge_25 : ∀ a, 25 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 25) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_25 : ∀ a, 25 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 25) (P := 7) (stop := 9) (r := 5)
     h3_rootB_25 h3_famB_ge_26
 
-theorem h3_famB_ge_24 : ∀ a, 24 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 24) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_24 : ∀ a, 24 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 24) (P := 7) (stop := 9) (r := 5)
     h3_rootB_24 h3_famB_ge_25
 
-theorem h3_famB_ge_23 : ∀ a, 23 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 23) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_23 : ∀ a, 23 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 23) (P := 7) (stop := 9) (r := 5)
     h3_rootB_23 h3_famB_ge_24
 
-theorem h3_famB_ge_22 : ∀ a, 22 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 22) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_22 : ∀ a, 22 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 22) (P := 7) (stop := 9) (r := 5)
     h3_rootB_22 h3_famB_ge_23
 
-theorem h3_famB_ge_21 : ∀ a, 21 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 21) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_21 : ∀ a, 21 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 21) (P := 7) (stop := 9) (r := 5)
     h3_rootB_21 h3_famB_ge_22
 
-theorem h3_famB_ge_20 : ∀ a, 20 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 20) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_20 : ∀ a, 20 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 20) (P := 7) (stop := 9) (r := 5)
     h3_rootB_20 h3_famB_ge_21
 
-theorem h3_famB_ge_19 : ∀ a, 19 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 19) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_19 : ∀ a, 19 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 19) (P := 7) (stop := 9) (r := 5)
     h3_rootB_19 h3_famB_ge_20
 
-theorem h3_famB_ge_18 : ∀ a, 18 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 18) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_18 : ∀ a, 18 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 18) (P := 7) (stop := 9) (r := 5)
     h3_rootB_18 h3_famB_ge_19
 
-theorem h3_famB_ge_17 : ∀ a, 17 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 17) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_17 : ∀ a, 17 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 17) (P := 7) (stop := 9) (r := 5)
     h3_rootB_17 h3_famB_ge_18
 
-theorem h3_famB_ge_16 : ∀ a, 16 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 16) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_16 : ∀ a, 16 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 16) (P := 7) (stop := 9) (r := 5)
     h3_rootB_16 h3_famB_ge_17
 
-theorem h3_famB_ge_15 : ∀ a, 15 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 15) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_15 : ∀ a, 15 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 15) (P := 7) (stop := 9) (r := 5)
     h3_rootB_15 h3_famB_ge_16
 
-theorem h3_famB_ge_14 : ∀ a, 14 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 14) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_14 : ∀ a, 14 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 14) (P := 7) (stop := 9) (r := 5)
     h3_rootB_14 h3_famB_ge_15
 
-theorem h3_famB_ge_13 : ∀ a, 13 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 13) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_13 : ∀ a, 13 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 13) (P := 7) (stop := 9) (r := 5)
     h3_rootB_13 h3_famB_ge_14
 
-theorem h3_famB_ge_12 : ∀ a, 12 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 12) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_12 : ∀ a, 12 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 12) (P := 7) (stop := 9) (r := 5)
     h3_rootB_12 h3_famB_ge_13
 
-theorem h3_famB_ge_11 : ∀ a, 11 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 11) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_11 : ∀ a, 11 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 11) (P := 7) (stop := 9) (r := 5)
     h3_rootB_11 h3_famB_ge_12
 
-theorem h3_famB_ge_10 : ∀ a, 10 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 10) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_10 : ∀ a, 10 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 10) (P := 7) (stop := 9) (r := 5)
     h3_rootB_10 h3_famB_ge_11
 
-theorem h3_famB_ge_9 : ∀ a, 9 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 9) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_9 : ∀ a, 9 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 9) (P := 7) (stop := 9) (r := 5)
     h3_rootB_9 h3_famB_ge_10
 
-theorem h3_famB_ge_8 : ∀ a, 8 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 8) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_8 : ∀ a, 8 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 8) (P := 7) (stop := 9) (r := 5)
     h3_rootB_8 h3_famB_ge_9
 
-theorem h3_famB_ge_7 : ∀ a, 7 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 7) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_7 : ∀ a, 7 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 7) (P := 7) (stop := 9) (r := 5)
     h3_rootB_7 h3_famB_ge_8
 
-theorem h3_famB_ge_6 : ∀ a, 6 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 6) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_6 : ∀ a, 6 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 6) (P := 7) (stop := 9) (r := 5)
     h3_rootB_6 h3_famB_ge_7
 
-theorem h3_famB_ge_5 : ∀ a, 5 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 5) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_5 : ∀ a, 5 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 5) (P := 7) (stop := 9) (r := 5)
     h3_rootB_5 h3_famB_ge_6
 
-theorem h3_famB_ge_4 : ∀ a, 4 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 4) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_4 : ∀ a, 4 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 4) (P := 7) (stop := 9) (r := 5)
     h3_rootB_4 h3_famB_ge_5
 
-theorem h3_famB_ge_3 : ∀ a, 3 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 3) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_3 : ∀ a, 3 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 3) (P := 7) (stop := 9) (r := 5)
     h3_rootB_3 h3_famB_ge_4
 
-theorem h3_famB_ge_2 : ∀ a, 2 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
-  qH (fs := []) (p := 3) (E := 2) (P := 7) (stop := 9) (r := 5)
+theorem h3_famB_ge_2 : ∀ a, 2 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
+  rangeClosed_exp_cons (fs := []) (p := 3) (E := 2) (P := 7) (stop := 9) (r := 5)
     h3_rootB_2 h3_famB_ge_3
 
-theorem h3_famB : ∀ a, 2 ≤ a → qB (10 ^ 21) [(3, a)] 7 9 5 :=
+theorem h3_famB : ∀ a, 2 ≤ a → RangeClosed (10 ^ 21) [(3, a)] 7 9 5 :=
   h3_famB_ge_2
 
 theorem h3_all : ∀ n : ℕ, n < 10 ^ 21 → Odd n → n.Abundant →
