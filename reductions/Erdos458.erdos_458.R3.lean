@@ -20,7 +20,7 @@ def H2 : Prop := ∀ k : ℕ,
   let S := (Ioo (Nat.nth Nat.Prime k) (Nat.nth Nat.Prime (k+1))).filter IsPrimePow
   3 ≤ S.card → (∏ n ∈ S, Nat.minFac n) < Nat.nth Nat.Prime k
 
-private theorem posL (a : ℕ) : 0 < lcm_upto a := by
+theorem posL (a : ℕ) : 0 < lcm_upto a := by
   apply Nat.pos_of_ne_zero
   intro hz
   obtain ⟨x,hx,h⟩ := (Finset.lcm_eq_zero_iff (s:=Icc 1 a) (f:=id)).mp hz
@@ -28,7 +28,7 @@ private theorem posL (a : ℕ) : 0 < lcm_upto a := by
   change x = 0 at h
   omega
 
-private theorem support (a b : ℕ) (_ha : 2 ≤ a) (hb2 : b ≤ 2*a) :
+theorem support (a b : ℕ) (_ha : 2 ≤ a) (hb2 : b ≤ 2*a) :
     lcm_upto (b-1) ∣ (∏ n ∈ (Ioo a b).filter IsPrimePow, Nat.minFac n) * lcm_upto a := by
   let S := (Ioo a b).filter IsPrimePow
   let D := ∏ n ∈ S, Nat.minFac n
@@ -63,7 +63,7 @@ private theorem support (a b : ℕ) (_ha : 2 ≤ a) (hb2 : b ≤ 2*a) :
   obtain ⟨lo,hi⟩ := mem_Icc.mp h
   exact aux x lo (by omega)
 
-private theorem classifyPow {a b n : ℕ} (ha : 2 ≤ a)
+theorem classifyPow {a b n : ℕ} (ha : 2 ≤ a)
     (gap : ∀ t : ℕ, t.Prime → t < b → t ≤ a)
     (h : n ∈ (Ioo a b).filter IsPrimePow) :
     n.minFac.Prime ∧ n.minFac^2 ≤ n ∧ (n.minFac^2 = n ∨ n.minFac^3 ≤ n) := by
@@ -85,7 +85,7 @@ private theorem classifyPow {a b n : ℕ} (ha : 2 ≤ a)
   · left; rwa [h2] at eq
   · right; exact (Nat.pow_le_pow_right hr.pos (by omega : 3 ≤ j)).trans eq.le
 
-private theorem pairBound {a x y : ℕ} (ha : 32 ≤ a)
+theorem pairBound {a x y : ℕ} (ha : 32 ≤ a)
     (hx : x^2 < 2*a) (hy : y^3 < 2*a) : x*y < a := by
   have ht := Nat.mul_lt_mul_of_lt_of_lt (Nat.pow_lt_pow_left hx (by decide : 3 ≠ 0))
     (Nat.pow_lt_pow_left hy (by decide : 2 ≠ 0))
@@ -98,7 +98,7 @@ private theorem pairBound {a x y : ℕ} (ha : 32 ≤ a)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 2000000 in
-private theorem small (k : ℕ) (h : Nat.nth Nat.Prime k < 32) :
+theorem small (k : ℕ) (h : Nat.nth Nat.Prime k < 32) :
     lcm_upto (Nat.nth Nat.Prime (k+1)-1) < Nat.nth Nat.Prime k * lcm_upto (Nat.nth Nat.Prime k) := by
   have e0 : Nat.nth Nat.Prime 0 = 2 := Nat.nth_count (by decide : Nat.Prime 2)
   have e1 : Nat.nth Nat.Prime 1 = 3 := Nat.nth_count (by decide : Nat.Prime 3)
@@ -115,7 +115,7 @@ private theorem small (k : ℕ) (h : Nat.nth Nat.Prime k < 32) :
   have hk : k < 11 := (Nat.nth_lt_nth Nat.infinite_setOf_prime).mp (by rw [e11];exact lt_trans h (by decide : 32 < 37))
   interval_cases k <;> simp only [e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11] <;> decide
 
-private theorem large (h1 : H1) (h2 : H2) (k : ℕ)
+theorem large (h1 : H1) (h2 : H2) (k : ℕ)
     (ha : 32 ≤ Nat.nth Nat.Prime k) :
     lcm_upto (Nat.nth Nat.Prime (k+1)-1) < Nat.nth Nat.Prime k * lcm_upto (Nat.nth Nat.Prime k) := by
   let a := Nat.nth Nat.Prime k
