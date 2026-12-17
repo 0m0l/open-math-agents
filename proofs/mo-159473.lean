@@ -9,7 +9,7 @@ Set.range f = K.faces, and Monotone (fun i => (f i).card), take any
 F : ∀ i : Fin r, ThresholdSectorFamily n K ε (f i).
 For every L : Complex m with IsSubdivision L K and EdgeStellarRefinement K L,
 assume that for every i : Fin r and a : Fin (F i).count, the space of
-regionComplex L (thresholdSector K ε (f i) ((F i).direction a)) equals that
+qi L (qE K ε (f i) ((F i).direction a)) equals that
 threshold sector. Order the dependent pairs (i, a) lexicographically. For every
 such pair let Q be its sector complex, P the unionWithin L of the sector
 complexes at all strictly earlier pairs, and N the unionWithin L of the sector
@@ -54,7 +54,7 @@ private def unionWithin {m : ℕ} (L : Complex m) {ι : Type*}
     obtain ⟨j, hj⟩ := mem_iUnion.mp ht
     exact L.inter_subset_convexHull (h i hi) (h j hj)
 
-private theorem unionWithin_le {m : ℕ} {L : Complex m} {ι : Type*}
+private theorem zI {m : ℕ} {L : Complex m} {ι : Type*}
     {A : ι → Complex m} (h : ∀ i, A i ≤ L) : unionWithin L A h ≤ L :=
   iUnion_subset h
 
@@ -87,7 +87,7 @@ private theorem faceComplex_space {m : ℕ} {K : Complex m} {s} (hs : s ∈ K.fa
   · apply SimplicialComplex.convexHull_subset_space
     exact ⟨K.nonempty_of_mem_faces hs, Finset.Subset.refl _⟩
 
-private theorem linkSpace_empty_of_maximal {m : ℕ} {K : Complex m} {s}
+private theorem qz {m : ℕ} {K : Complex m} {s}
     (h : ∀ t ∈ K.faces, s ⊆ t → t ⊆ s) : linkSpace K s = ∅ := by
   classical
   apply Set.eq_empty_of_forall_notMem
@@ -111,8 +111,8 @@ private theorem manifold_zero_subcomplex {m : ℕ} {K P : Complex m}
   have hmax : ∀ t ∈ K.faces, s ⊆ t → t ⊆ s := fun t ht hst =>
     (Finset.eq_of_subset_of_card_le hst (by rw [hcard _ ht, hcard _ (hP hs)])).ge
   have hlink : linkSpace P s = linkSpace K s := by
-    rw [linkSpace_empty_of_maximal (fun t ht => hmax t (hP ht)),
-      linkSpace_empty_of_maximal hmax]
+    rw [qz (fun t ht => hmax t (hP ht)),
+      qz hmax]
   rcases (hK.2 s (hP hs)).2 with hb | hb
   · exact (by have := hb.1; have := hcard _ (hP hs); omega)
   · exact Or.inr (hlink.symm ▸ hb)
@@ -158,7 +158,7 @@ private theorem solve_zero {m : ℕ} {K : Complex m} (hK : IsPLManifold 0 K) :
   · intro i
     let H := fun j : {j : Fin k // j < i} => hQ j.val
     let P := unionWithin K (fun j : {j : Fin k // j < i} => Q j.val) H
-    have hP : P ≤ K := unionWithin_le H
+    have hP : P ≤ K := zI H
     have hdis : P ⊓ Q i = ⊥ := by
       apply SimplicialComplex.ext
       apply Set.eq_empty_of_forall_notMem
@@ -224,7 +224,7 @@ private theorem discrete_map_mem {m : ℕ} {A : Set (Coord m)} {ι : Type*}
     obtain ⟨i, rfl⟩ := card_eq_one.mp hs
     exact ⟨e i, he i, (Finset.map_singleton _ _).symm⟩
 
-private theorem plHomeomorphic_of_encard {m p : ℕ} {A : Set (Coord m)}
+private theorem qj {m p : ℕ} {A : Set (Coord m)}
     {B : Set (Coord p)} (hA : A.Finite) (heq : A.encard = B.encard) :
     PLHomeomorphic A B := by
   classical
@@ -258,7 +258,7 @@ private theorem vertices_eq_space_of_finite {m : ℕ} {K : Complex m}
     (K.down_closed hs (Finset.singleton_subset_iff.mpr hy) (Finset.singleton_nonempty _))
   exact (hss (subset_convexHull ℝ _ hy) hxs) ▸ hyv
 
-private theorem encard_plHomeomorphic {m p : ℕ} {A : Set (Coord m)}
+private theorem zm {m p : ℕ} {A : Set (Coord m)}
     {B : Set (Coord p)} (h : PLHomeomorphic A B)
     (hA : A.Finite) (hB : B.Finite) : A.encard = B.encard := by
   obtain ⟨K, L, _, _, rfl, rfl, e, _⟩ := h
@@ -344,40 +344,40 @@ private theorem linkSpace_vertex_finite {m : ℕ} {K : Complex m}
     exact Finset.mem_singleton.mp ((Finset.mem_insert.mp ham).resolve_left ha.1))]
   exact hK.subset (by rintro _ ⟨w, hw, rfl⟩; exact hw.2)
 
-private theorem pure_card_le {m n : ℕ} {K : Complex m} (h : IsPLManifold n K)
+private theorem qu {m n : ℕ} {K : Complex m} (h : IsPLManifold n K)
     {s : Finset (Coord m)} (hs : s ∈ K.faces) : s.card ≤ n+1 := by
   obtain ⟨t, ht, hst, he⟩ := (h.2 s hs).1
   exact he ▸ Finset.card_le_card hst
 
 private theorem linkSpace_vertex_encard_le_two {m : ℕ} {K : Complex m} (hK : IsPLManifold 1 K)
     {v : Coord m} (hv : {v} ∈ K.faces) : (linkSpace K {v}).encard ≤ 2 := by
-  have hfin := linkSpace_vertex_finite hK.1 (fun _ => pure_card_le hK) v
+  have hfin := linkSpace_vertex_finite hK.1 (fun _ => qu hK) v
   rcases (hK.2 {v} hv).2 with hb | hb
   · have hpl : PLHomeomorphic (linkSpace K {v}) (stdSimplex ℝ (Fin 1)) := hb.2
-    have heq := encard_plHomeomorphic hpl hfin (by rw [stdSimplex_unique]; exact finite_singleton _)
+    have heq := zm hpl hfin (by rw [stdSimplex_unique]; exact finite_singleton _)
     rw [stdSimplex_unique, encard_singleton] at heq
     rw [heq]
     norm_num
   · have hpl : PLHomeomorphic (linkSpace K {v}) (simplexBoundary 2) := hb
-    rw [encard_plHomeomorphic hpl hfin (by rw [boundary_two]; exact (finite_singleton _).insert _),
+    rw [zm hpl hfin (by rw [boundary_two]; exact (finite_singleton _).insert _),
       boundary_two_encard]
 
 private theorem ballLink_of_encard_one {m : ℕ} {K : Complex m}
     {v : Coord m} (h : (linkSpace K {v}).encard = 1) : HasBallLink 1 K {v} := by
   refine ⟨by simp, ?_⟩
   change PLHomeomorphic _ (stdSimplex ℝ (Fin 1))
-  apply plHomeomorphic_of_encard (finite_of_encard_eq_coe (k := 1) h)
+  apply qj (finite_of_encard_eq_coe (k := 1) h)
   rw [stdSimplex_unique, encard_singleton, h]
 
 private theorem manifold_of_discrete_faces {m : ℕ} {K : Complex m} (hK : K.faces.Finite)
     (hd : ∀ s ∈ K.faces, s.card = 1) : IsPLManifold 0 K := by
   classical
   refine ⟨hK, fun s hs => ⟨⟨s, hs, Finset.Subset.refl _, hd s hs⟩, Or.inr ?_⟩⟩
-  rw [linkSpace_empty_of_maximal (fun t ht hst =>
+  rw [qz (fun t ht hst =>
     (Finset.eq_of_subset_of_card_le hst (by rw [hd _ ht, hd _ hs])).ge)]
   have hsub : 0 + 2 - s.card = 1 := by rw [hd _ hs]
   rw [hsub, boundary_one]
-  exact plHomeomorphic_of_encard finite_empty (by simp)
+  exact qj finite_empty (by simp)
 
 
 private theorem linkSpace_vertex_nonempty {m : ℕ} {P : Complex m}
@@ -397,11 +397,11 @@ private theorem manifold_one_subcomplex {m : ℕ} {K P : Complex m}
     (hpure : ∀ s ∈ P.faces, ∃ t ∈ P.faces, s ⊆ t ∧ t.card = 2) : IsPLManifold 1 P := by
   classical
   refine ⟨hK.1.subset hP, fun s hs => ⟨hpure s hs, ?_⟩⟩
-  have hcard := pure_card_le hK (hP hs)
+  have hcard := qu hK (hP hs)
   have hpos := card_pos.mpr (P.nonempty_of_mem_faces hs)
   rcases (show s.card = 1 ∨ s.card = 2 by omega) with h | h
   · obtain ⟨v, rfl⟩ := card_eq_one.mp h
-    have hd : ∀ s ∈ P.faces, s.card ≤ 2 := fun _ hs => pure_card_le hK (hP hs)
+    have hd : ∀ s ∈ P.faces, s.card ≤ 2 := fun _ hs => qu hK (hP hs)
     have hnonempty := linkSpace_vertex_nonempty hd (hpure _ hs)
     have hlo := one_le_encard_iff_nonempty.mpr hnonempty
     have hhi := (encard_le_encard (linkSpace_mono hP {v})).trans
@@ -415,15 +415,15 @@ private theorem manifold_one_subcomplex {m : ℕ} {K P : Complex m}
     · exact Or.inl (ballLink_of_encard_one h₁)
     · right
       simp only [Finset.card_singleton, Nat.reduceAdd, Nat.reduceSub]
-      exact plHomeomorphic_of_encard (finite_of_encard_eq_coe (k := 2) h₂)
+      exact qj (finite_of_encard_eq_coe (k := 2) h₂)
         (h₂.trans boundary_two_encard.symm)
   · have hmax : ∀ t ∈ P.faces, s ⊆ t → t ⊆ s := fun t ht hst =>
-      (Finset.eq_of_subset_of_card_le hst (h ▸ pure_card_le hK (hP ht))).ge
+      (Finset.eq_of_subset_of_card_le hst (h ▸ qu hK (hP ht))).ge
     right
-    rw [linkSpace_empty_of_maximal hmax, h]
+    rw [qz hmax, h]
     change PLHomeomorphic (∅ : Set (Coord m)) (simplexBoundary 1)
     rw [boundary_one]
-    exact plHomeomorphic_of_encard finite_empty (by simp)
+    exact qj finite_empty (by simp)
 
 private theorem nice_one_of_no_shared_edge {m : ℕ} {K P Q : Complex m}
     (hK : IsPLManifold 1 K) (hP : P ≤ K) (hQ : Q ≤ K)
@@ -439,8 +439,8 @@ private theorem nice_one_of_no_shared_edge {m : ℕ} {K P Q : Complex m}
     intro s hs
     obtain ⟨v, rfl⟩ := card_eq_one.mp (hcard s hs)
     change {v} ∈ P.faces ∧ {v} ∈ Q.faces at hs
-    have hpDim : ∀ t ∈ P.faces, t.card ≤ 2 := fun _ ht => pure_card_le hK (hP ht)
-    have hqDim : ∀ t ∈ Q.faces, t.card ≤ 2 := fun _ ht => pure_card_le hK (hQ ht)
+    have hpDim : ∀ t ∈ P.faces, t.card ≤ 2 := fun _ ht => qu hK (hP ht)
+    have hqDim : ∀ t ∈ Q.faces, t.card ≤ 2 := fun _ ht => qu hK (hQ ht)
     have hdisLinks : Disjoint (linkSpace P {v}) (linkSpace Q {v}) := by
       rw [linkSpace_vertex hpDim, linkSpace_vertex hqDim]
       refine Set.disjoint_left.mpr fun w hwP hwQ => ?_
@@ -485,7 +485,7 @@ private theorem solve_one {m : ℕ} {K : Complex m} (hK : IsPLManifold 1 K) :
   · intro i
     let H := fun j : {j : Fin k // j < i} => hQ j.val
     let P := unionWithin K (fun j : {j : Fin k // j < i} => Q j.val) H
-    have hP : P ≤ K := unionWithin_le H
+    have hP : P ≤ K := zI H
     refine ⟨P, hP, space_unionWithin H, nice_one_of_no_shared_edge hK hP (hQ i) ?_ (hqPure i) ?_⟩
     · intro s hs
       obtain ⟨j, hj⟩ := mem_iUnion.mp hs
@@ -523,7 +523,7 @@ private theorem space_inf_eq {m : ℕ} {L P Q : Complex m} (hP : P ≤ L) (hQ : 
       Q.down_closed ht Finset.inter_subset_right hn⟩, hx⟩
 
 open scoped Classical in
-private def linkComplex {m : ℕ} (K : Complex m) (s : Finset (Coord m)) :
+private def qB {m : ℕ} (K : Complex m) (s : Finset (Coord m)) :
     Complex m where
   faces := {t ∈ K.faces | Disjoint s t ∧ s ∪ t ∈ K.faces}
   indep := fun ht => K.indep ht.1
@@ -535,8 +535,8 @@ private def linkComplex {m : ℕ} (K : Complex m) (s : Finset (Coord m)) :
         (hne.mono Finset.subset_union_right)
   inter_subset_convexHull := fun ht hu => K.inter_subset_convexHull ht.1 hu.1
 
-private theorem space_linkComplex {m : ℕ} (K : Complex m) (s : Finset (Coord m)) :
-    (linkComplex K s).space = linkSpace K s := rfl
+private theorem qN {m : ℕ} (K : Complex m) (s : Finset (Coord m)) :
+    (qB K s).space = linkSpace K s := rfl
 
 private structure Barycentric {m : ℕ} (s : Finset (Coord m))
     (x : Coord m) (w : Coord m → ℝ) : Prop where
@@ -545,7 +545,7 @@ private structure Barycentric {m : ℕ} (s : Finset (Coord m))
   mass : ∑ v ∈ s, w v = 1
   point : ∑ v ∈ s, w v • v = x
 
-private theorem barycentric_exists {m : ℕ} {s : Finset (Coord m)}
+private theorem qD {m : ℕ} {s : Finset (Coord m)}
     {x : Coord m} (hx : x ∈ convexHull ℝ (s : Set (Coord m))) :
     ∃ w, Barycentric s x w := by
   classical
@@ -573,14 +573,14 @@ private theorem Barycentric.mono {m : ℕ} {s t : Finset (Coord m)}
   · rw [← sum_subset hst (fun v _ hv => by simp [hw.zero_off v hv])]
     exact hw.point
 
-private theorem barycentric_weights_eq {m : ℕ} {K : Complex m}
+private theorem qS {m : ℕ} {K : Complex m}
     {s t : Finset (Coord m)} (hs : s ∈ K.faces) (ht : t ∈ K.faces)
     {x : Coord m} {w w' : Coord m → ℝ}
     (hw : Barycentric s x w) (hw' : Barycentric t x w') : w = w' := by
   classical
   have hx := K.inter_subset_convexHull hs ht ⟨hw.mem_convexHull, hw'.mem_convexHull⟩
   rw [← coe_inter] at hx
-  obtain ⟨u, hu⟩ := barycentric_exists hx
+  obtain ⟨u, hu⟩ := qD hx
   have unique {r : Finset (Coord m)} (hr : r ∈ K.faces)
       {a b : Coord m → ℝ} (ha : Barycentric r x a) (hb : Barycentric r x b) :
       a = b := by
@@ -592,13 +592,13 @@ private theorem barycentric_weights_eq {m : ℕ} {K : Complex m}
   exact (unique hs hw (hu.mono Finset.inter_subset_left)).trans
     (unique ht hw' (hu.mono Finset.inter_subset_right)).symm
 
-private def FitsThreshold {m : ℕ} (ε : ℝ) (s : Finset (Coord m))
+private def zv {m : ℕ} (ε : ℝ) (s : Finset (Coord m))
     (w : Coord m → ℝ) : Prop :=
   (∀ v ∈ s, ε ≤ w v) ∧ ∀ v ∉ s, w v ≤ ε
 
-private def thresholdBlock {m : ℕ} (K : Complex m) (ε : ℝ)
+private def zc {m : ℕ} (K : Complex m) (ε : ℝ)
     (s : Finset (Coord m)) : Set (Coord m) :=
-  {x | ∃ t ∈ K.faces, ∃ w, Barycentric t x w ∧ FitsThreshold ε s w}
+  {x | ∃ t ∈ K.faces, ∃ w, Barycentric t x w ∧ zv ε s w}
 
 private theorem exists_weight_gt_threshold {m : ℕ} {ε : ℝ}
     {t : Finset (Coord m)} {x : Coord m}
@@ -611,7 +611,7 @@ private theorem exists_weight_gt_threshold {m : ℕ} {ε : ℝ}
 
 private theorem thresholdBlocks_cover {m n : ℕ} {K : Complex m} (hK : IsPLManifold n K)
     {ε : ℝ} (hε : 0 < ε) (hsmall : (n + 1 : ℝ) * ε < 1) :
-    (⋃ s ∈ K.faces, thresholdBlock K ε s) = K.space := by
+    (⋃ s ∈ K.faces, zc K ε s) = K.space := by
   classical
   ext x
   constructor
@@ -620,8 +620,8 @@ private theorem thresholdBlocks_cover {m n : ℕ} {K : Complex m} (hK : IsPLMani
     exact mem_space_iff.mpr ⟨t, ht, hw.mem_convexHull⟩
   · intro hx
     obtain ⟨t, ht, hxt⟩ := mem_space_iff.mp hx
-    obtain ⟨w, hw⟩ := barycentric_exists hxt
-    have hcard : (t.card : ℝ) ≤ n + 1 := by exact_mod_cast (pure_card_le hK ht)
+    obtain ⟨w, hw⟩ := qD hxt
+    have hcard : (t.card : ℝ) ≤ n + 1 := by exact_mod_cast (qu hK ht)
     have hsmall' := (mul_le_mul_of_nonneg_right hcard hε.le).trans_lt hsmall
     obtain ⟨v, hvt, hv⟩ := exists_weight_gt_threshold hw hsmall'
     let s := t.filter (fun v => ε < w v)
@@ -641,20 +641,20 @@ private theorem thresholdBlock_attachment {m n : ℕ} {K : Complex m} (hK : IsPL
     (U : Set (Finset (Coord m)))
     (hEarlier : ∀ r ∈ U, ¬ s ⊆ r)
     (hSubfaces : ∀ r ∈ K.faces, r ⊂ s → r ∈ U) :
-    thresholdBlock K ε s ∩ (⋃ r ∈ U, thresholdBlock K ε r) =
-      {x | ∃ t ∈ K.faces, ∃ w, Barycentric t x w ∧ FitsThreshold ε s w ∧ ∃ v ∈ s, w v = ε} := by
+    zc K ε s ∩ (⋃ r ∈ U, zc K ε r) =
+      {x | ∃ t ∈ K.faces, ∃ w, Barycentric t x w ∧ zv ε s w ∧ ∃ v ∈ s, w v = ε} := by
   classical
   ext x
   constructor
   · rintro ⟨⟨t, ht, w, hw, hfit⟩, hx⟩
     obtain ⟨r, hr, u, hu, w', hw', hfit'⟩ := mem_iUnion₂.mp hx
     obtain ⟨v, hvs, hvr⟩ := Finset.not_subset.mp (hEarlier r hr)
-    have heq := barycentric_weights_eq ht hu hw hw'
+    have heq := qS ht hu hw hw'
     exact ⟨t, ht, w, hw, hfit, v, hvs,
       le_antisymm (heq.symm ▸ hfit'.2 v hvr) (hfit.1 v hvs)⟩
   · rintro ⟨t, ht, w, hw, hfit, v, hvs, hv⟩
     refine ⟨⟨t, ht, w, hw, hfit⟩, ?_⟩
-    have hcard : (t.card : ℝ) ≤ n + 1 := by exact_mod_cast (pure_card_le hK ht)
+    have hcard : (t.card : ℝ) ≤ n + 1 := by exact_mod_cast (qu hK ht)
     have hsmall' := (mul_le_mul_of_nonneg_right hcard hε.le).trans_lt hsmall
     obtain ⟨a, _, ha⟩ := exists_weight_gt_threshold hw hsmall'
     have has : a ∈ s := by
@@ -690,40 +690,40 @@ private theorem Barycentric.replace_face {m : ℕ} {s t : Finset (Coord m)}
       · exact hzero v (fun hs => hv (Finset.mem_inter.mpr ⟨ht, hs⟩))
       · exact hw.zero_off v ht)).mono Finset.inter_subset_right
 
-private theorem FitsThreshold.subset {m : ℕ} {s t : Finset (Coord m)}
+private theorem zv.subset {m : ℕ} {s t : Finset (Coord m)}
     {ε : ℝ} (hε : 0 < ε) {x : Coord m} {w : Coord m → ℝ}
-    (hw : Barycentric t x w) (hfit : FitsThreshold ε s w) : s ⊆ t := by
+    (hw : Barycentric t x w) (hfit : zv ε s w) : s ⊆ t := by
   intro v hv
   by_contra hvt
   exact hε.not_ge ((hfit.1 v hv).trans_eq (hw.zero_off v hvt))
 
-private def transverseMass {m : ℕ} (s : Finset (Coord m))
+private def qO {m : ℕ} (s : Finset (Coord m))
     (w : Coord m → ℝ) : ℝ :=
   1 - ∑ v ∈ s, w v
 
-private def transverseVector {m : ℕ} (s : Finset (Coord m))
+private def zE {m : ℕ} (s : Finset (Coord m))
     (x : Coord m) (w : Coord m → ℝ) : Coord m :=
   x - ∑ v ∈ s, w v • v
 
 open scoped Classical in
-private theorem transverseMass_eq {m : ℕ} {s t : Finset (Coord m)}
+private theorem zO {m : ℕ} {s t : Finset (Coord m)}
     {x : Coord m} {w : Coord m → ℝ} (hw : Barycentric t x w)
-    (hst : s ⊆ t) : transverseMass s w = ∑ v ∈ t \ s, w v := by
-  rw [transverseMass, ← hw.mass, ← sum_sdiff hst]
+    (hst : s ⊆ t) : qO s w = ∑ v ∈ t \ s, w v := by
+  rw [qO, ← hw.mass, ← sum_sdiff hst]
   exact add_sub_cancel_right _ _
 
 open scoped Classical in
 private theorem transverseVector_eq {m : ℕ} {s t : Finset (Coord m)}
     {x : Coord m} {w : Coord m → ℝ} (hw : Barycentric t x w)
-    (hst : s ⊆ t) : transverseVector s x w = ∑ v ∈ t \ s, w v • v := by
-  rw [transverseVector, ← hw.point, ← sum_sdiff hst]
+    (hst : s ⊆ t) : zE s x w = ∑ v ∈ t \ s, w v • v := by
+  rw [zE, ← hw.point, ← sum_sdiff hst]
   exact add_sub_cancel_right _ _
 
 open scoped Classical in
-private theorem transverse_zero_weights {m : ℕ} {s t : Finset (Coord m)}
+private theorem qy {m : ℕ} {s t : Finset (Coord m)}
     {x : Coord m} {w : Coord m → ℝ} (hw : Barycentric t x w)
-    (hst : s ⊆ t) (hzero : transverseMass s w = 0) : ∀ v ∉ s, w v = 0 := by
-  rw [transverseMass_eq hw hst] at hzero
+    (hst : s ⊆ t) (hzero : qO s w = 0) : ∀ v ∉ s, w v = 0 := by
+  rw [zO hw hst] at hzero
   intro v hv
   by_cases hvt : v ∈ t
   · exact (sum_eq_zero_iff_of_nonneg (fun a _ => hw.nonneg a)).mp hzero
@@ -731,21 +731,21 @@ private theorem transverse_zero_weights {m : ℕ} {s t : Finset (Coord m)}
   · exact hw.zero_off v hvt
 
 open scoped Classical in
-private theorem transverse_direction_weights {m : ℕ} {K : Complex m}
+private theorem qo {m : ℕ} {K : Complex m}
     {s t : Finset (Coord m)} {x : Coord m}
     {w : Coord m → ℝ} (hw : Barycentric t x w) (hst : s ⊆ t)
-    (ht : t ∈ K.faces) (hzero : transverseMass s w ≠ 0) :
-    t \ s ∈ (linkComplex K s).faces ∧
-      Barycentric (t \ s) ((transverseMass s w)⁻¹ • transverseVector s x w)
-        (fun v => if v ∈ s then 0 else w v / transverseMass s w) := by
-  have hm : 0 ≤ transverseMass s w := by
-    rw [transverseMass_eq hw hst]
+    (ht : t ∈ K.faces) (hzero : qO s w ≠ 0) :
+    t \ s ∈ (qB K s).faces ∧
+      Barycentric (t \ s) ((qO s w)⁻¹ • zE s x w)
+        (fun v => if v ∈ s then 0 else w v / qO s w) := by
+  have hm : 0 ≤ qO s w := by
+    rw [zO hw hst]
     exact sum_nonneg fun v _ => hw.nonneg v
   have hne : (t \ s).Nonempty := by
     by_contra hn
     rw [Finset.not_nonempty_iff_eq_empty] at hn
     apply hzero
-    simp [transverseMass_eq hw hst, hn]
+    simp [zO hw hst, hn]
   refine ⟨⟨K.down_closed ht Finset.sdiff_subset hne, ?_, ?_⟩, ?_⟩
   · exact Finset.disjoint_left.mpr fun v hv hvs => (Finset.mem_sdiff.mp hvs).2 hv
   · rwa [Finset.union_sdiff_of_subset hst]
@@ -761,26 +761,26 @@ private theorem transverse_direction_weights {m : ℕ} {K : Complex m}
       rw [hw.zero_off v (fun hvt => hv (Finset.mem_sdiff.mpr ⟨hvt, hvs⟩)), zero_div]
   · rw [sum_congr rfl
       (fun v hv => if_neg (Finset.mem_sdiff.mp hv).2), ← sum_div,
-      ← transverseMass_eq hw hst, div_self hzero]
+      ← zO hw hst, div_self hzero]
   · rw [transverseVector_eq hw hst, smul_sum]
     apply sum_congr rfl
     intro v hv
     rw [if_neg (Finset.mem_sdiff.mp hv).2, smul_smul, div_eq_inv_mul]
 
-private def HasTransverseDirection {m : ℕ} (s : Finset (Coord m))
+private def zM {m : ℕ} (s : Finset (Coord m))
     (x : Coord m) (w : Coord m → ℝ)
     (D : Set (Coord m)) : Prop :=
-  transverseMass s w = 0 ∨ (transverseMass s w)⁻¹ • transverseVector s x w ∈ D
+  qO s w = 0 ∨ (qO s w)⁻¹ • zE s x w ∈ D
 
-private def thresholdSector {m : ℕ} (K : Complex m) (ε : ℝ)
+private def qE {m : ℕ} (K : Complex m) (ε : ℝ)
     (s : Finset (Coord m)) (D : Set (Coord m)) :
     Set (Coord m) :=
-  {x | ∃ t ∈ K.faces, ∃ w, Barycentric t x w ∧ FitsThreshold ε s w ∧
-    HasTransverseDirection s x w D}
+  {x | ∃ t ∈ K.faces, ∃ w, Barycentric t x w ∧ zv ε s w ∧
+    zM s x w D}
 
 private theorem thresholdSector_subset_block {m : ℕ} {K : Complex m} {ε : ℝ}
     {s : Finset (Coord m)} {D : Set (Coord m)} :
-    thresholdSector K ε s D ⊆ thresholdBlock K ε s := by
+    qE K ε s D ⊆ zc K ε s := by
   rintro x ⟨t, ht, w, hw, hfit, _⟩
   exact ⟨t, ht, w, hw, hfit⟩
 
@@ -788,27 +788,27 @@ private theorem thresholdSector_cover {m : ℕ} {K : Complex m} {ε : ℝ} (hε 
     {s : Finset (Coord m)} {ι : Type*} [Nonempty ι]
     (D : ι → Set (Coord m))
     (hD : linkSpace K s ⊆ ⋃ i, D i) :
-    (⋃ i, thresholdSector K ε s (D i)) = thresholdBlock K ε s := by
+    (⋃ i, qE K ε s (D i)) = zc K ε s := by
   classical
   apply Set.Subset.antisymm
   · exact iUnion_subset fun _ => thresholdSector_subset_block
   · rintro x ⟨t, ht, w, hw, hfit⟩
-    by_cases hzero : transverseMass s w = 0
+    by_cases hzero : qO s w = 0
     · obtain ⟨i⟩ := ‹Nonempty ι›
       exact mem_iUnion.mpr ⟨i, t, ht, w, hw, hfit, Or.inl hzero⟩
-    · obtain ⟨hl, hb⟩ := transverse_direction_weights hw (hfit.subset hε hw) ht hzero
-      have hx : (transverseMass s w)⁻¹ • transverseVector s x w ∈ linkSpace K s := by
-        rw [← space_linkComplex]
+    · obtain ⟨hl, hb⟩ := qo hw (hfit.subset hε hw) ht hzero
+      have hx : (qO s w)⁻¹ • zE s x w ∈ linkSpace K s := by
+        rw [← qN]
         exact mem_space_iff.mpr ⟨t \ s, hl, hb.mem_convexHull⟩
       obtain ⟨i, hi⟩ := mem_iUnion.mp (hD hx)
       exact mem_iUnion.mpr ⟨i, t, ht, w, hw, hfit, Or.inr hi⟩
 
 open scoped Classical in
-private theorem thresholdSector_subset_simplex {m : ℕ} {K : Complex m} {ε : ℝ} (hε : 0 < ε)
-    {s u : Finset (Coord m)} (hu : u ∈ (linkComplex K s).faces)
+private theorem zo {m : ℕ} {K : Complex m} {ε : ℝ} (hε : 0 < ε)
+    {s u : Finset (Coord m)} (hu : u ∈ (qB K s).faces)
     {D : Set (Coord m)}
     (hD : D ⊆ convexHull ℝ (u : Set (Coord m))) :
-    thresholdSector K ε s D ⊆ convexHull ℝ ((s ∪ u : Finset _) : Set (Coord m)) := by
+    qE K ε s D ⊆ convexHull ℝ ((s ∪ u : Finset _) : Set (Coord m)) := by
   classical
   rintro x ⟨t, ht, w, hw, hfit, hdir⟩
   have hst := hfit.subset hε hw
@@ -816,26 +816,26 @@ private theorem thresholdSector_subset_simplex {m : ℕ} {K : Complex m} {ε : �
   refine hw.replace_face fun v hv => ?_
   have hvs : v ∉ s := fun hs => hv (Finset.mem_union_left _ hs)
   have hvu : v ∉ u := fun hu => hv (Finset.mem_union_right _ hu)
-  by_cases hzero : transverseMass s w = 0
-  · exact transverse_zero_weights hw hst hzero v hvs
-  · obtain ⟨hl, hb⟩ := transverse_direction_weights hw hst ht hzero
-    obtain ⟨q, hq⟩ := barycentric_exists (hD (hdir.resolve_left hzero))
-    have hsame := barycentric_weights_eq hl.1 hu.1 hb hq
+  by_cases hzero : qO s w = 0
+  · exact qy hw hst hzero v hvs
+  · obtain ⟨hl, hb⟩ := qo hw hst ht hzero
+    obtain ⟨q, hq⟩ := qD (hD (hdir.resolve_left hzero))
+    have hsame := qS hl.1 hu.1 hb hq
     have heq := congrFun hsame v
     rw [if_neg hvs, hq.zero_off v hvu, div_eq_zero_iff] at heq
     exact heq.resolve_right hzero
 
 private theorem thresholdSector_inter {m : ℕ} {K : Complex m} {ε : ℝ}
     {s : Finset (Coord m)} (D E : Set (Coord m)) :
-    thresholdSector K ε s D ∩ thresholdSector K ε s E =
-      thresholdSector K ε s (D ∩ E) := by
+    qE K ε s D ∩ qE K ε s E =
+      qE K ε s (D ∩ E) := by
   ext x
   constructor
   · rintro ⟨⟨t, ht, w, hw, hf, hd⟩, ⟨u, hu, q, hq, _, he⟩⟩
-    have hsame := barycentric_weights_eq ht hu hw hq
+    have hsame := qS ht hu hw hq
     subst q
     refine ⟨t, ht, w, hw, hf, ?_⟩
-    by_cases hzero : transverseMass s w = 0
+    by_cases hzero : qO s w = 0
     · exact Or.inl hzero
     · exact Or.inr ⟨hd.resolve_left hzero, he.resolve_left hzero⟩
   · rintro ⟨t, ht, w, hw, hf, hz | ⟨hd, he⟩⟩
@@ -889,7 +889,7 @@ private theorem card_order_predecessors {m k : ℕ} {K : Complex m}
 private theorem thresholdSector_iUnion {m : ℕ} {K : Complex m} {ε : ℝ}
     {s : Finset (Coord m)} {ι : Type*} [Nonempty ι]
     (D : ι → Set (Coord m)) :
-    (⋃ i, thresholdSector K ε s (D i)) = thresholdSector K ε s (⋃ i, D i) := by
+    (⋃ i, qE K ε s (D i)) = qE K ε s (⋃ i, D i) := by
   ext x
   constructor
   · intro hx
@@ -902,9 +902,9 @@ private theorem thresholdSector_iUnion {m : ℕ} {K : Complex m} {ε : ℝ}
     · obtain ⟨i, hi⟩ := mem_iUnion.mp hd
       exact mem_iUnion.mpr ⟨i, t, ht, w, hw, hf, Or.inr hi⟩
 
-private def thresholdWall {m : ℕ} (K : Complex m) (ε : ℝ)
+private def zt {m : ℕ} (K : Complex m) (ε : ℝ)
     (s : Finset (Coord m)) : Set (Coord m) :=
-  {x | ∃ t ∈ K.faces, ∃ w, Barycentric t x w ∧ FitsThreshold ε s w ∧ ∃ v ∈ s, w v = ε}
+  {x | ∃ t ∈ K.faces, ∃ w, Barycentric t x w ∧ zv ε s w ∧ ∃ v ∈ s, w v = ε}
 
 private theorem thresholdSector_attachment {m n : ℕ} {K : Complex m} (hK : IsPLManifold n K)
     {ε : ℝ} (hε : 0 < ε) (hsmall : (n + 1 : ℝ) * ε < 1)
@@ -913,41 +913,41 @@ private theorem thresholdSector_attachment {m n : ℕ} {K : Complex m} (hK : IsP
     (hEarlier : ∀ r ∈ U, ¬ s ⊆ r)
     (hSubfaces : ∀ r ∈ K.faces, r ⊂ s → r ∈ U)
     {ι : Type*} (D : ι → Set (Coord m)) (E : Set (Coord m)) :
-    thresholdSector K ε s E ∩
-        ((⋃ r ∈ U, thresholdBlock K ε r) ∪ (⋃ j, thresholdSector K ε s (D j))) =
-      (thresholdSector K ε s E ∩ thresholdWall K ε s) ∪
-        ⋃ j, thresholdSector K ε s (E ∩ D j) := by
+    qE K ε s E ∩
+        ((⋃ r ∈ U, zc K ε r) ∪ (⋃ j, qE K ε s (D j))) =
+      (qE K ε s E ∩ zt K ε s) ∪
+        ⋃ j, qE K ε s (E ∩ D j) := by
   rw [Set.inter_union_distrib_left]
   congr 1
   · have he := thresholdBlock_attachment hK hε hsmall hs U hEarlier hSubfaces
-    change thresholdBlock K ε s ∩ _ = thresholdWall K ε s at he
+    change zc K ε s ∩ _ = zt K ε s at he
     rw [← he, ← Set.inter_assoc,
       Set.inter_eq_left.mpr (thresholdSector_subset_block (D := E))]
   · rw [Set.inter_iUnion]
     exact congrArg Set.iUnion (funext fun j => thresholdSector_inter E (D j))
 
-private def stellarFacet {V : Type*} [DecidableEq V]
+private def qI {V : Type*} [DecidableEq V]
     (T : Finset V) (p a : V) : Finset V :=
   insert p (T.erase a)
 
-private def stellarDeletedVertices {V : Type*} [DecidableEq V]
+private def zC {V : Type*} [DecidableEq V]
     (A D E : Finset V) (p a : V) : Finset V :=
   ((D \ A) ∪ E) ∪ if a ∈ D then {p} else ∅
 
 private theorem stellar_attachment_vertices {V : Type*} [DecidableEq V]
     {T A D E σ : Finset V} {p a : V}
-    (hbefore : a ∉ D → A ∩ D ⊆ E) (hσ : σ ⊆ stellarFacet T p a) :
+    (hbefore : a ∉ D → A ∩ D ⊆ E) (hσ : σ ⊆ qI T p a) :
     ((∃ d ∈ D, d ∉ σ ∧ (d ∈ A → p ∉ σ)) ∨ ∃ b ∈ E, b ∉ σ) ↔
-      ∃ v ∈ stellarDeletedVertices A D E p a, v ∉ σ := by
+      ∃ v ∈ zC A D E p a, v ∉ σ := by
   constructor
   · rintro (⟨d, hd, hdσ, hdp⟩ | ⟨b, hb, hbσ⟩)
     · by_cases hdA : d ∈ A
       · by_cases haD : a ∈ D
-        · exact ⟨p, by simp [stellarDeletedVertices, haD], hdp hdA⟩
+        · exact ⟨p, by simp [zC, haD], hdp hdA⟩
         · have hdE := hbefore haD (Finset.mem_inter.mpr ⟨hdA, hd⟩)
-          exact ⟨d, by simp [stellarDeletedVertices, hdE], hdσ⟩
-      · exact ⟨d, by simp [stellarDeletedVertices, hd, hdA], hdσ⟩
-    · exact ⟨b, by simp [stellarDeletedVertices, hb], hbσ⟩
+          exact ⟨d, by simp [zC, hdE], hdσ⟩
+      · exact ⟨d, by simp [zC, hd, hdA], hdσ⟩
+    · exact ⟨b, by simp [zC, hb], hbσ⟩
   · rintro ⟨v, hv, hvσ⟩
     rcases Finset.mem_union.mp hv with hv | hv
     · rcases Finset.mem_union.mp hv with hv | hv
@@ -968,7 +968,7 @@ private theorem stellar_attachment_vertices {V : Type*} [DecidableEq V]
 private theorem stellar_deleted_subset {V : Type*} [DecidableEq V]
     {T A D E : Finset V} {p a : V}
     (hAT : A ⊆ T) (hDT : D ⊆ T) (ha : a ∈ A) (hE : E ⊆ A.erase a) :
-    stellarDeletedVertices A D E p a ⊆ stellarFacet T p a := by
+    zC A D E p a ⊆ qI T p a := by
   intro v hv
   rcases Finset.mem_union.mp hv with hv | hv
   · apply Finset.mem_insert_of_mem
@@ -980,14 +980,14 @@ private theorem stellar_deleted_subset {V : Type*} [DecidableEq V]
       exact ⟨hne, hAT hmem⟩
   · by_cases haD : a ∈ D
     · have hvp : v = p := by simpa [haD] using hv
-      simp [stellarFacet, hvp]
+      simp [qI, hvp]
     · simp [haD] at hv
 
 open scoped Classical in
 private theorem stellar_expand_weights {m : ℕ} {T : Finset (Coord m)}
     {p a x : Coord m} {q w : Coord m → ℝ}
     (hp : p ∉ T) (hq : Barycentric T p q)
-    (hw : Barycentric (stellarFacet T p a) x w) :
+    (hw : Barycentric (qI T p a) x w) :
     Barycentric T x (fun v => if v = p then 0 else w v + w p * q v) := by
   have hw' : Barycentric (insert p T) x w :=
     hw.mono (Finset.insert_subset_insert _ (erase_subset _ _))
@@ -1013,7 +1013,7 @@ private theorem stellar_contract_weights {m : ℕ} {T : Finset (Coord m)}
     {p a x : Coord m} {q w : Coord m → ℝ}
     (hp : p ∉ T) (ha : a ∈ T) (hq : Barycentric T p q) (hw : Barycentric T x w)
     {r : ℝ} (hr : 0 ≤ r) (hmin : ∀ v ∈ T, r * q v ≤ w v) (heq : w a = r * q a) :
-    Barycentric (stellarFacet T p a) x
+    Barycentric (qI T p a) x
       (fun v => if v = p then r else w v - r * q v) := by
   let u := fun v => if v = p then r else w v - r * q v
   have hne : ∀ v ∈ T, v ≠ p := fun v hv he => hp (he ▸ hv)
@@ -1024,9 +1024,9 @@ private theorem stellar_contract_weights {m : ℕ} {T : Finset (Coord m)}
     · by_cases hv : v ∈ T
       · simpa [u, hvp] using (sub_nonneg.mpr (hmin v hv))
       · simp [u, hvp, hw.zero_off v hv, hq.zero_off v hv]
-  have hzero : ∀ v ∉ stellarFacet T p a, u v = 0 := by
+  have hzero : ∀ v ∉ qI T p a, u v = 0 := by
     intro v hv
-    have hvp : v ≠ p := fun h => hv (by simp [stellarFacet, h])
+    have hvp : v ≠ p := fun h => hv (by simp [qI, h])
     by_cases hvt : v ∈ T
     · have hva : v = a := by
         by_contra hn
@@ -1053,15 +1053,15 @@ private theorem stellarFacet_cover {m : ℕ} {A T : Finset (Coord m)}
     {p : Coord m} {q : Coord m → ℝ}
     (hp : p ∉ T) (hAT : A ⊆ T) (hA : A.Nonempty)
     (hq : Barycentric A p q) (hpos : ∀ v ∈ A, 0 < q v) :
-    (⋃ a ∈ A, convexHull ℝ (stellarFacet T p a : Set (Coord m))) =
+    (⋃ a ∈ A, convexHull ℝ (qI T p a : Set (Coord m))) =
       convexHull ℝ (T : Set (Coord m)) := by
   apply Set.Subset.antisymm
   · apply Set.iUnion₂_subset
     intro a ha x hx
-    obtain ⟨w, hw⟩ := barycentric_exists hx
+    obtain ⟨w, hw⟩ := qD hx
     exact (stellar_expand_weights hp (hq.mono hAT) hw).mem_convexHull
   · intro x hx
-    obtain ⟨w, hw⟩ := barycentric_exists hx
+    obtain ⟨w, hw⟩ := qD hx
     obtain ⟨a, ha, hmin⟩ := Finset.exists_min_image A (fun v => w v / q v) hA
     let r := w a / q a
     have hr : 0 ≤ r := div_nonneg (hw.nonneg a) (hpos a ha).le
@@ -1076,7 +1076,7 @@ private theorem stellarFacet_cover {m : ℕ} {A T : Finset (Coord m)}
       (stellar_contract_weights hp (hAT ha) (hq.mono hAT) hw hr hmin' heq).mem_convexHull⟩
 
 open scoped Classical in
-private theorem barycentric_notMem_affineSpan_erase {m : ℕ}
+private theorem zT {m : ℕ}
     {T : Finset (Coord m)} {p a : Coord m}
     {q : Coord m → ℝ} (hq : Barycentric T p q)
     (hT : AffineIndependent ℝ ((↑) : T → Coord m))
@@ -1112,9 +1112,9 @@ private theorem stellarFacet_indep {m : ℕ} {T : Finset (Coord m)}
     {p a : Coord m} {q : Coord m → ℝ}
     (hq : Barycentric T p q) (hT : AffineIndependent ℝ ((↑) : T → Coord m))
     (ha : a ∈ T) (hqa : q a ≠ 0) :
-    AffineIndependent ℝ ((↑) : stellarFacet T p a → Coord m) := by
+    AffineIndependent ℝ ((↑) : qI T p a → Coord m) := by
   classical
-  let U := stellarFacet T p a
+  let U := qI T p a
   let f : U → Coord m := (↑)
   let i : U := ⟨p, Finset.mem_insert_self _ _⟩
   have hsub (j : U) (hj : j ≠ i) : f j ∈ T.erase a :=
@@ -1128,7 +1128,7 @@ private theorem stellarFacet_indep {m : ℕ} {T : Finset (Coord m)}
   have hinc : f '' {j | j ≠ i} ⊆ (T.erase a : Set (Coord m)) := by
     rintro _ ⟨j, hj, rfl⟩
     exact hsub j hj
-  exact fun h => barycentric_notMem_affineSpan_erase hq hT ha hqa (affineSpan_mono ℝ hinc h)
+  exact fun h => zT hq hT ha hqa (affineSpan_mono ℝ hinc h)
 
 open scoped Classical in
 private theorem stellarFacet_inter {m : ℕ} {K : Complex m}
@@ -1136,23 +1136,23 @@ private theorem stellarFacet_inter {m : ℕ} {K : Complex m}
     {q : Coord m → ℝ} (hAT : A ⊆ T) (hAU : A ⊆ U)
     (hT : T ∈ K.faces) (hU : U ∈ K.faces) (hpT : p ∉ T) (hpU : p ∉ U)
     (hq : Barycentric A p q) (ha : a ∈ A) (hb : b ∈ A) (hqa : 0 < q a) (hqb : 0 < q b) :
-    convexHull ℝ (stellarFacet T p a : Set (Coord m)) ∩
-        convexHull ℝ (stellarFacet U p b : Set (Coord m)) ⊆
-      convexHull ℝ ((stellarFacet T p a ∩ stellarFacet U p b : Finset _) :
+    convexHull ℝ (qI T p a : Set (Coord m)) ∩
+        convexHull ℝ (qI U p b : Set (Coord m)) ⊆
+      convexHull ℝ ((qI T p a ∩ qI U p b : Finset _) :
         Set (Coord m)) := by
   classical
   rintro x ⟨hxT, hxU⟩
-  obtain ⟨w, hw⟩ := barycentric_exists hxT
-  obtain ⟨z, hz⟩ := barycentric_exists hxU
-  have he := barycentric_weights_eq hT hU
+  obtain ⟨w, hw⟩ := qD hxT
+  obtain ⟨z, hz⟩ := qD hxU
+  have he := qS hT hU
     (stellar_expand_weights hpT (hq.mono hAT) hw) (stellar_expand_weights hpU (hq.mono hAU) hz)
   have he' : ∀ v ≠ p, w v + w p * q v = z v + z p * q v := by
     intro v hv
     simpa only [if_neg hv] using congrFun he v
   have hap : a ≠ p := fun h => hpT (h ▸ hAT ha)
   have hbp : b ≠ p := fun h => hpU (h ▸ hAU hb)
-  have hwa : w a = 0 := hw.zero_off a (by simp [stellarFacet, hap])
-  have hzb : z b = 0 := hz.zero_off b (by simp [stellarFacet, hbp])
+  have hwa : w a = 0 := hw.zero_off a (by simp [qI, hap])
+  have hzb : z b = 0 := hz.zero_off b (by simp [qI, hbp])
   have hzp : z p ≤ w p := by
     have h := he' a hap
     rw [hwa, zero_add] at h
@@ -1169,7 +1169,7 @@ private theorem stellarFacet_inter {m : ℕ} {K : Complex m}
     · exact add_right_cancel (by simpa only [hp] using he' v hv)
   apply (hw.replace_face ?_).mem_convexHull
   intro v hv
-  by_cases h : v ∈ stellarFacet T p a
+  by_cases h : v ∈ qI T p a
   · rw [hwz]
     exact hz.zero_off v fun hu => hv (Finset.mem_inter.mpr ⟨h, hu⟩)
   · exact hw.zero_off v h
@@ -1180,14 +1180,14 @@ private theorem stellarFacet_inter_unstarred {m : ℕ} {K : Complex m}
     {q : Coord m → ℝ} (hAT : A ⊆ T) (hAU : ¬ A ⊆ U)
     (hT : T ∈ K.faces) (hU : U ∈ K.faces) (hpT : p ∉ T) (hpU : p ∉ U)
     (hq : Barycentric A p q) (hpos : ∀ v ∈ A, 0 < q v) :
-    convexHull ℝ (stellarFacet T p a : Set (Coord m)) ∩
+    convexHull ℝ (qI T p a : Set (Coord m)) ∩
         convexHull ℝ (U : Set (Coord m)) ⊆
-      convexHull ℝ ((stellarFacet T p a ∩ U : Finset _) : Set (Coord m)) := by
+      convexHull ℝ ((qI T p a ∩ U : Finset _) : Set (Coord m)) := by
   classical
   rintro x ⟨hxT, hxU⟩
-  obtain ⟨w, hw⟩ := barycentric_exists hxT
-  obtain ⟨z, hz⟩ := barycentric_exists hxU
-  have he := barycentric_weights_eq hT hU (stellar_expand_weights hpT (hq.mono hAT) hw) hz
+  obtain ⟨w, hw⟩ := qD hxT
+  obtain ⟨z, hz⟩ := qD hxU
+  have he := qS hT hU (stellar_expand_weights hpT (hq.mono hAT) hw) hz
   obtain ⟨v, hvA, hvU⟩ := Finset.not_subset.mp hAU
   have hvp : v ≠ p := fun e => hpT (e ▸ hAT hvA)
   have hsum : w v + w p * q v = 0 := by
@@ -1204,7 +1204,7 @@ private theorem stellarFacet_inter_unstarred {m : ℕ} {K : Complex m}
     · simpa only [if_neg hv, hwp, zero_mul, add_zero] using congrFun he v
   apply (hw.replace_face ?_).mem_convexHull
   intro v hv
-  by_cases h : v ∈ stellarFacet T p a
+  by_cases h : v ∈ qI T p a
   · rw [hwz]
     exact hz.zero_off v fun hu => hv (Finset.mem_inter.mpr ⟨h, hu⟩)
   · exact hw.zero_off v h
@@ -1248,19 +1248,19 @@ private def stellarGenerators {m : ℕ}
     (K : Complex m) (A : Finset (Coord m)) (p : Coord m) :
     Set (Finset (Coord m)) :=
   {u | u ∈ K.faces ∧ ¬ A ⊆ u} ∪
-    {u | ∃ t ∈ K.faces, A ⊆ t ∧ ∃ a ∈ A, u = stellarFacet t p a}
+    {u | ∃ t ∈ K.faces, A ⊆ t ∧ ∃ a ∈ A, u = qI t p a}
 
 open scoped Classical in
 private theorem stellarGenerators_finite {m : ℕ} {K : Complex m} (hK : K.faces.Finite)
     (A : Finset (Coord m)) (p : Coord m) :
     (stellarGenerators K A p).Finite := by
   apply Set.Finite.union (hK.subset fun _ h => h.1)
-  apply ((hK.prod A.finite_toSet).image (fun z => stellarFacet z.1 p z.2)).subset
+  apply ((hK.prod A.finite_toSet).image (fun z => qI z.1 p z.2)).subset
   rintro _ ⟨t, ht, _, a, ha, rfl⟩
   exact ⟨(t, a), ⟨ht, ha⟩, rfl⟩
 
 open scoped Classical in
-private theorem stellar_point_notMem_vertices {m : ℕ} {K : Complex m}
+private theorem qV {m : ℕ} {K : Complex m}
     {A : Finset (Coord m)} (hA : A ∈ K.faces) (hcard : 1 < A.card)
     {p : Coord m} {q : Coord m → ℝ} (hq : Barycentric A p q)
     (hpos : ∀ a ∈ A, 0 < q a) : p ∉ K.vertices := by
@@ -1271,17 +1271,17 @@ private theorem stellar_point_notMem_vertices {m : ℕ} {K : Complex m}
   have hne : (A.erase p).Nonempty := card_pos.mp (by omega)
   obtain ⟨a, ha⟩ := hne
   obtain ⟨hne, haA⟩ := mem_erase.mp ha
-  exact barycentric_notMem_affineSpan_erase hq (K.indep hA) haA (hpos a haA).ne'
+  exact zT hq (K.indep hA) haA (hpos a haA).ne'
     (mem_affineSpan ℝ (mem_erase.mpr ⟨hne.symm, hpA⟩))
 
 open scoped Classical in
-private def stellarComplex {m : ℕ} (K : Complex m)
+private def qT {m : ℕ} (K : Complex m)
     {A : Finset (Coord m)} (hA : A ∈ K.faces) (hcard : 1 < A.card)
     {p : Coord m} {q : Coord m → ℝ} (hq : Barycentric A p q)
     (hpos : ∀ a ∈ A, 0 < q a) : Complex m := by
   classical
   have hp (T) (hT : T ∈ K.faces) : p ∉ T := fun h =>
-    stellar_point_notMem_vertices hA hcard hq hpos
+    qV hA hcard hq hpos
       (K.mem_vertices.mpr (K.down_closed hT (Finset.singleton_subset_iff.mpr h)
         (Finset.singleton_nonempty p)))
   refine complexOfGenerators (stellarGenerators K A p) ?_ ?_
@@ -1297,14 +1297,14 @@ private def stellarComplex {m : ℕ} (K : Complex m)
     · exact stellarFacet_inter hAT hAU hT hU (hp _ hT) (hp _ hU) hq ha hb (hpos a ha) (hpos b hb)
 
 open scoped Classical in
-private theorem stellarComplex_isSubdivision {m : ℕ} {K : Complex m} (hK : K.faces.Finite)
+private theorem zU {m : ℕ} {K : Complex m} (hK : K.faces.Finite)
     {A : Finset (Coord m)} (hA : A ∈ K.faces) (hcard : 1 < A.card)
     {p : Coord m} {q : Coord m → ℝ} (hq : Barycentric A p q)
-    (hpos : ∀ a ∈ A, 0 < q a) : IsSubdivision (stellarComplex K hA hcard hq hpos) K := by
+    (hpos : ∀ a ∈ A, 0 < q a) : IsSubdivision (qT K hA hcard hq hpos) K := by
   classical
-  let L := stellarComplex K hA hcard hq hpos
+  let L := qT K hA hcard hq hpos
   have hp (T) (hT : T ∈ K.faces) : p ∉ T := fun h =>
-    stellar_point_notMem_vertices hA hcard hq hpos
+    qV hA hcard hq hpos
       (K.mem_vertices.mpr (K.down_closed hT (Finset.singleton_subset_iff.mpr h)
         (Finset.singleton_nonempty p)))
   have hcover : ∀ t ∈ L.faces, ∃ s ∈ K.faces,
@@ -1334,7 +1334,7 @@ private theorem stellarComplex_isSubdivision {m : ℕ} {K : Complex m} (hK : K.f
     by_cases hAt : A ⊆ t
     · rw [← stellarFacet_cover (hp _ ht) hAt (K.nonempty_of_mem_faces hA) hq hpos] at hxt
       obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.mp hxt
-      refine ⟨stellarFacet t p a, ?_, hxa⟩
+      refine ⟨qI t p a, ?_, hxa⟩
       exact ⟨Finset.insert_nonempty _ _, _, Or.inr ⟨t, ht, hAt, a, ha, rfl⟩, Finset.Subset.rfl⟩
     · exact ⟨t, ⟨K.nonempty_of_mem_faces ht, t, Or.inl ⟨ht, hAt⟩, Finset.Subset.rfl⟩, hxt⟩
 
@@ -1343,7 +1343,7 @@ private theorem stellarComplex_old_faces {m : ℕ} {K : Complex m}
     {A : Finset (Coord m)} (hA : A ∈ K.faces) (hcard : 1 < A.card)
     {p : Coord m} {q : Coord m → ℝ} (hq : Barycentric A p q)
     (hpos : ∀ a ∈ A, 0 < q a) {s : Finset (Coord m)} (hps : p ∉ s) :
-    s ∈ (stellarComplex K hA hcard hq hpos).faces ↔ s ∈ K.faces ∧ ¬ A ⊆ s := by
+    s ∈ (qT K hA hcard hq hpos).faces ↔ s ∈ K.faces ∧ ¬ A ⊆ s := by
   classical
   constructor
   · rintro ⟨hne, u, hu, hsu⟩
@@ -1356,7 +1356,7 @@ private theorem stellarComplex_old_faces {m : ℕ} {K : Complex m}
   · rintro ⟨hs, hn⟩
     exact ⟨K.nonempty_of_mem_faces hs, s, Or.inl ⟨hs, hn⟩, Finset.Subset.rfl⟩
 
-private theorem subdivision_trans {m : ℕ} {K L M : Complex m}
+private theorem zd {m : ℕ} {K L M : Complex m}
     (hML : IsSubdivision M L) (hLK : IsSubdivision L K) : IsSubdivision M K := by
   refine ⟨hML.1, hML.2.1.trans hLK.2.1, ?_⟩
   intro u hu
@@ -1373,11 +1373,11 @@ private theorem stellarComplex_crossing_edges {m : ℕ} {K : Complex m}
     {A : Finset (Coord m)} (hA : A ∈ K.faces) (hcard : A.card = 2)
     {p : Coord m} {q : Coord m → ℝ} (hq : Barycentric A p q)
     (hpos : ∀ a ∈ A, 0 < q a) {f : Coord m → ℝ} (hf : f p = 0) :
-    {s ∈ (stellarComplex K hA (by omega) hq hpos).faces | s.card = 2 ∧ crossesCut f s} =
+    {s ∈ (qT K hA (by omega) hq hpos).faces | s.card = 2 ∧ crossesCut f s} =
       {s ∈ K.faces | s.card = 2 ∧ crossesCut f s} \ {A} := by
   classical
   ext s
-  change (s ∈ (stellarComplex K hA (by omega) hq hpos).faces ∧ s.card = 2 ∧ crossesCut f s) ↔
+  change (s ∈ (qT K hA (by omega) hq hpos).faces ∧ s.card = 2 ∧ crossesCut f s) ↔
     (s ∈ K.faces ∧ s.card = 2 ∧ crossesCut f s) ∧ s ≠ A
   have hps (hs : s.card = 2) (hc : crossesCut f s) : p ∉ s := by
     obtain ⟨a, ha, b, hb, hfa, hfb⟩ := hc
@@ -1396,16 +1396,16 @@ private theorem stellarComplex_crossing_edges {m : ℕ} {K : Complex m}
     intro h
     exact hn (Finset.eq_of_subset_of_card_le h (by omega)).symm
 
-private def simplexwiseAffine {m : ℕ} (K : Complex m) (f : Coord m → ℝ) : Prop :=
+private def zF {m : ℕ} (K : Complex m) (f : Coord m → ℝ) : Prop :=
   ∀ t ∈ K.faces, ∃ g : Coord m →ᵃ[ℝ] ℝ,
     EqOn f g (convexHull ℝ (t : Set (Coord m)))
 
 private def cutSeparated {m : ℕ} (K : Complex m) (f : Coord m → ℝ) : Prop :=
   ∀ t ∈ K.faces, ¬ crossesCut f t
 
-private theorem simplexwiseAffine_of_subdivision {m : ℕ} {K L : Complex m}
-    (hKL : IsSubdivision L K) {f : Coord m → ℝ} (hf : simplexwiseAffine K f) :
-    simplexwiseAffine L f := by
+private theorem qe {m : ℕ} {K L : Complex m}
+    (hKL : IsSubdivision L K) {f : Coord m → ℝ} (hf : zF K f) :
+    zF L f := by
   intro t ht
   obtain ⟨s, hs, hts⟩ := hKL.2.2 t ht
   obtain ⟨g, hg⟩ := hf s hs
@@ -1421,7 +1421,7 @@ private theorem side_of_not_crossesCut {m : ℕ} {f : Coord m → ℝ}
     exact Or.inr fun b hb => le_of_not_gt fun hvb => h ⟨a, ha, b, hb, hva, hvb⟩
 
 private theorem cutSeparated_of_subdivision {m : ℕ} {K L : Complex m}
-    (hKL : IsSubdivision L K) {f : Coord m → ℝ} (hf : simplexwiseAffine K f)
+    (hKL : IsSubdivision L K) {f : Coord m → ℝ} (hf : zF K f)
     (hsep : cutSeparated K f) : cutSeparated L f := by
   intro t ht hc
   obtain ⟨s, hs, hts⟩ := hKL.2.2 t ht
@@ -1449,7 +1449,7 @@ private theorem cutSeparated_of_subdivision {m : ℕ} {K L : Complex m}
 
 open scoped Classical in
 private theorem crossingEdge_point {m : ℕ} {K : Complex m} {f : Coord m → ℝ}
-    (hf : simplexwiseAffine K f) {A : Finset (Coord m)}
+    (hf : zF K f) {A : Finset (Coord m)}
     (hA : A ∈ K.faces) (hcard : A.card = 2) (hc : crossesCut f A) :
     ∃ (p : Coord m) (q : Coord m → ℝ),
       Barycentric A p q ∧ (∀ a ∈ A, 0 < q a) ∧ f p = 0 := by
@@ -1505,13 +1505,13 @@ private theorem crossingEdge_point {m : ℕ} {K : Complex m} {f : Coord m → �
     exact hr0
 
 open scoped Classical in
-private def crossingEdges {m : ℕ} (K : Complex m) (f : Coord m → ℝ) :
+private def zu {m : ℕ} (K : Complex m) (f : Coord m → ℝ) :
     Set (Finset (Coord m)) :=
   {s ∈ K.faces | s.card = 2 ∧ crossesCut f s}
 
 private theorem cutSeparated_iff_crossingEdges_empty {m : ℕ} {K : Complex m}
     {f : Coord m → ℝ} :
-    cutSeparated K f ↔ crossingEdges K f = ∅ := by
+    cutSeparated K f ↔ zu K f = ∅ := by
   classical
   refine ⟨fun h => eq_empty_iff_forall_notMem.mpr (fun a ha => h a ha.1 ha.2.2), ?_⟩
   intro h s hs hc
@@ -1519,7 +1519,7 @@ private theorem cutSeparated_iff_crossingEdges_empty {m : ℕ} {K : Complex m}
   have hab : a ≠ b := fun e => hfa.not_ge (e ▸ hfb.le)
   have hsub : {a, b} ⊆ s :=
     Finset.insert_subset_iff.mpr ⟨ha, Finset.singleton_subset_iff.mpr hb⟩
-  have hmem : ({a, b} : Finset _) ∈ crossingEdges K f :=
+  have hmem : ({a, b} : Finset _) ∈ zu K f :=
     ⟨K.down_closed hs hsub (Finset.insert_nonempty _ _), by simp [hab],
       a, by simp, b, by simp, hfa, hfb⟩
   exact (eq_empty_iff_forall_notMem.mp h) _ hmem
@@ -1533,7 +1533,7 @@ private inductive EdgeStellarRefinement {m : ℕ} : Complex m → Complex m → 
       (hA : A ∈ K.faces) (hcard : A.card = 2) {p : Coord m}
       {q : Coord m → ℝ} (hq : Barycentric A p q)
       (hpos : ∀ v ∈ A, 0 < q v) {L : Complex m}
-      (hL : EdgeStellarRefinement (stellarComplex K hA (by omega) hq hpos) L) :
+      (hL : EdgeStellarRefinement (qT K hA (by omega) hq hpos) L) :
       EdgeStellarRefinement K L
 
 private theorem EdgeStellarRefinement.trans {m : ℕ} {K L M : Complex m}
@@ -1544,37 +1544,37 @@ private theorem EdgeStellarRefinement.trans {m : ℕ} {K L M : Complex m}
   | step hA hcard hq hpos _ ih => exact .step hA hcard hq hpos (ih hLM)
 
 private theorem exists_separated_subdivision {m : ℕ} {K : Complex m} (hK : K.faces.Finite)
-    {f : Coord m → ℝ} (hf : simplexwiseAffine K f) :
+    {f : Coord m → ℝ} (hf : zF K f) :
     ∃ L : Complex m, IsSubdivision L K ∧ EdgeStellarRefinement K L ∧ cutSeparated L f := by
   classical
-  generalize hc : (crossingEdges K f).ncard = c
+  generalize hc : (zu K f).ncard = c
   induction c using Nat.strong_induction_on generalizing K with
   | h c ih =>
     by_cases hsep : cutSeparated K f
     · exact ⟨K, subdivision_refl hK, .refl _, hsep⟩
-    have hn : (crossingEdges K f).Nonempty := (Set.nonempty_iff_ne_empty).mpr
+    have hn : (zu K f).Nonempty := (Set.nonempty_iff_ne_empty).mpr
       (mt cutSeparated_iff_crossingEdges_empty.mpr hsep)
     obtain ⟨A, hA, hcard, hcross⟩ := hn
     obtain ⟨p, q, hq, hp, hp0⟩ := crossingEdge_point hf hA hcard hcross
-    let M := stellarComplex K hA (by omega) hq hp
-    have hMK : IsSubdivision M K := stellarComplex_isSubdivision hK hA (by omega) hq hp
-    have hM : crossingEdges M f = crossingEdges K f \ {A} :=
+    let M := qT K hA (by omega) hq hp
+    have hMK : IsSubdivision M K := zU hK hA (by omega) hq hp
+    have hM : zu M f = zu K f \ {A} :=
       stellarComplex_crossing_edges hA hcard hq hp hp0
-    have hlt : (crossingEdges M f).ncard < c := by
+    have hlt : (zu M f).ncard < c := by
       rw [hM, ← hc]
       refine Set.ncard_lt_ncard ?_ (hK.subset fun _ h => h.1)
       refine Set.ssubset_iff_subset_ne.mpr ⟨Set.sdiff_subset, ?_⟩
       intro he
-      have hx : A ∈ crossingEdges K f := ⟨hA, hcard, hcross⟩
-      have hx' : A ∈ crossingEdges K f \ {A} := he.symm ▸ hx
+      have hx : A ∈ zu K f := ⟨hA, hcard, hcross⟩
+      have hx' : A ∈ zu K f \ {A} := he.symm ▸ hx
       exact hx'.2 (mem_singleton A)
     obtain ⟨L, hLM, hstep, hsep⟩ :=
-      ih _ hlt hMK.1 (simplexwiseAffine_of_subdivision hMK hf) rfl
-    exact ⟨L, subdivision_trans hLM hMK, .step hA hcard hq hp hstep, hsep⟩
+      ih _ hlt hMK.1 (qe hMK hf) rfl
+    exact ⟨L, zd hLM hMK, .step hA hcard hq hp hstep, hsep⟩
 
-private theorem exists_simultaneously_separated_subdivision {m : ℕ} {K : Complex m}
+private theorem za {m : ℕ} {K : Complex m}
     (hK : K.faces.Finite) {F : Set (Coord m → ℝ)} (hF : F.Finite)
-    (hf : ∀ f ∈ F, simplexwiseAffine K f) :
+    (hf : ∀ f ∈ F, zF K f) :
     ∃ L : Complex m, IsSubdivision L K ∧ EdgeStellarRefinement K L ∧
       ∀ f ∈ F, cutSeparated L f := by
   classical
@@ -1585,13 +1585,13 @@ private theorem exists_simultaneously_separated_subdivision {m : ℕ} {K : Compl
     have hsub : F ⊆ insert f F := Set.subset_insert _ _
     obtain ⟨M, hMK, hKM, hsep⟩ := ih (fun g hg => hf g (hsub hg))
     obtain ⟨L, hLM, hML, hcut⟩ := exists_separated_subdivision hMK.1
-      (simplexwiseAffine_of_subdivision hMK (hf f (Set.mem_insert _ _)))
-    refine ⟨L, subdivision_trans hLM hMK, hKM.trans hML, ?_⟩
+      (qe hMK (hf f (Set.mem_insert _ _)))
+    refine ⟨L, zd hLM hMK, hKM.trans hML, ?_⟩
     intro g hg
     rcases Set.mem_insert_iff.mp hg with rfl | hg
     · exact hcut
     · exact cutSeparated_of_subdivision hLM
-        (simplexwiseAffine_of_subdivision hMK (hf g (hsub hg))) (hsep g hg)
+        (qe hMK (hf g (hsub hg))) (hsep g hg)
 
 
 private theorem Barycentric.affine_apply {m : ℕ} {s : Finset (Coord m)}
@@ -1628,7 +1628,7 @@ private theorem Barycentric.nonneg_on_face_of_nonneg {m : ℕ}
   rw [Finset.sum_neg_distrib] at hle
   linarith [mul_neg_of_pos_of_neg (hpos v hv) hgv]
 
-private def regionComplex {m : ℕ} (L : Complex m) (A : Set (Coord m)) :
+private def qi {m : ℕ} (L : Complex m) (A : Set (Coord m)) :
     Complex m where
   faces := {s ∈ L.faces | convexHull ℝ (s : Set (Coord m)) ⊆ A}
   indep := fun hs => L.indep hs.1
@@ -1640,15 +1640,15 @@ private def regionComplex {m : ℕ} (L : Complex m) (A : Set (Coord m)) :
   inter_subset_convexHull := fun hs ht => L.inter_subset_convexHull hs.1 ht.1
 
 private theorem regionComplex_le {m : ℕ} (L : Complex m) (A : Set (Coord m)) :
-    regionComplex L A ≤ L := fun _ hs => hs.1
+    qi L A ≤ L := fun _ hs => hs.1
 
-private def cutRegion {m : ℕ} (F : Set (Coord m → ℝ)) :
+private def zX {m : ℕ} (F : Set (Coord m → ℝ)) :
     Set (Coord m) := {x | ∀ f ∈ F, 0 ≤ f x}
 
 private theorem space_regionComplex_of_cuts {m : ℕ} {L : Complex m}
     {F : Set (Coord m → ℝ)}
-    (haf : ∀ f ∈ F, simplexwiseAffine L f) (hsep : ∀ f ∈ F, cutSeparated L f) :
-    (regionComplex L (cutRegion F)).space = L.space ∩ cutRegion F := by
+    (haf : ∀ f ∈ F, zF L f) (hsep : ∀ f ∈ F, cutSeparated L f) :
+    (qi L (zX F)).space = L.space ∩ zX F := by
   classical
   refine Set.Subset.antisymm ?_ ?_
   · intro x hx
@@ -1656,7 +1656,7 @@ private theorem space_regionComplex_of_cuts {m : ℕ} {L : Complex m}
     exact ⟨mem_space_iff.mpr ⟨s, hs.1, hxs⟩, hs.2 hxs⟩
   · rintro x ⟨hx, hxf⟩
     obtain ⟨s, hs, hxs⟩ := mem_space_iff.mp hx
-    obtain ⟨w, hw⟩ := barycentric_exists hxs
+    obtain ⟨w, hw⟩ := qD hxs
     let t := s.filter (fun v => 0 < w v)
     have hts : t ⊆ s := Finset.filter_subset _ _
     have hwt : Barycentric t x w := hw.restrict hts fun v hvt => by
@@ -1674,17 +1674,17 @@ private theorem space_regionComplex_of_cuts {m : ℕ} {L : Complex m}
     obtain ⟨g, hg⟩ := haf f hf t ht
     have hpos : ∀ v ∈ t, 0 < w v := fun v hv => (mem_filter.mp hv).2
     have hv := hwt.nonneg_on_face_of_nonneg hpos hg (hsep f hf t ht) (hxf f hf)
-    obtain ⟨q, hq⟩ := barycentric_exists hy
+    obtain ⟨q, hq⟩ := qD hy
     rw [hg hy, hq.affine_apply]
     exact sum_nonneg fun v hvt =>
       mul_nonneg (hq.nonneg v) ((hg (subset_convexHull ℝ _ hvt)) ▸ hv v hvt)
 
-private theorem simplex_convexHull_is_cutRegion {m : ℕ}
+private theorem zl {m : ℕ}
     {s : Finset (Coord m)}
     (hi : AffineIndependent ℝ ((↑) : s → Coord m)) :
     ∃ F : Set (Coord m →ᵃ[ℝ] ℝ),
       F.Finite ∧ convexHull ℝ (s : Set (Coord m)) =
-        cutRegion ((fun f : Coord m →ᵃ[ℝ] ℝ => (f : Coord m → ℝ)) '' F) := by
+        zX ((fun f : Coord m →ᵃ[ℝ] ℝ => (f : Coord m → ℝ)) '' F) := by
   classical
   obtain ⟨U, hsU, hU, htop⟩ := exists_subset_affineIndependent_affineSpan_eq_top hi
   let b : AffineBasis U ℝ (Coord m) :=
@@ -1705,7 +1705,7 @@ private theorem simplex_convexHull_is_cutRegion {m : ℕ}
   ext x
   constructor
   · intro hx
-    obtain ⟨w, hw⟩ := barycentric_exists hx
+    obtain ⟨w, hw⟩ := qD hx
     have hcomb : T.affineCombination ℝ b (w ∘ embed) = x := by
       change T.affineCombination ℝ (id ∘ embed) (w ∘ embed) = x
       rw [← Finset.affineCombination_map, hT, s.affineCombination_eq_linear_combination _ _ hw.mass]
@@ -1757,33 +1757,33 @@ private theorem simplex_convexHull_is_cutRegion {m : ℕ}
     exact hx'
 
 
-private def IsAffineCutRegion {m : ℕ} (A : Set (Coord m)) : Prop :=
+private def qG {m : ℕ} (A : Set (Coord m)) : Prop :=
   ∃ F : Set (Coord m →ᵃ[ℝ] ℝ),
     F.Finite ∧ A =
-      cutRegion ((fun f : Coord m →ᵃ[ℝ] ℝ => (f : Coord m → ℝ)) '' F)
+      zX ((fun f : Coord m →ᵃ[ℝ] ℝ => (f : Coord m → ℝ)) '' F)
 
-private theorem simultaneously_triangulate_cutRegions {m : ℕ} {K : Complex m}
+private theorem qd {m : ℕ} {K : Complex m}
     (hK : K.faces.Finite) {ι : Type*} [Finite ι] (A : ι → Set (Coord m))
-    (hA : ∀ i, IsAffineCutRegion (A i)) :
+    (hA : ∀ i, qG (A i)) :
     ∃ L : Complex m, IsSubdivision L K ∧ EdgeStellarRefinement K L ∧
-      ∀ i, (regionComplex L (A i)).space = K.space ∩ A i := by
+      ∀ i, (qi L (A i)).space = K.space ∩ A i := by
   classical
   choose F hF heq using hA
   let coeAffine : (Coord m →ᵃ[ℝ] ℝ) → (Coord m → ℝ) := fun f => f
   let G := ⋃ i, coeAffine '' F i
   have hG : G.Finite := Set.finite_iUnion fun i => (hF i).image coeAffine
-  have ha : ∀ f ∈ G, simplexwiseAffine K f := by
+  have ha : ∀ f ∈ G, zF K f := by
     intro f hf t ht
     obtain ⟨i, g, hg, rfl⟩ := mem_iUnion.mp hf
     exact ⟨g, fun _ _ => rfl⟩
-  obtain ⟨L, hLK, hstep, hsep⟩ := exists_simultaneously_separated_subdivision hK hG ha
+  obtain ⟨L, hLK, hstep, hsep⟩ := za hK hG ha
   refine ⟨L, hLK, hstep, fun i => ?_⟩
   rw [heq i, ← hLK.2.1]
   have hsub : coeAffine '' F i ⊆ G := Set.subset_iUnion (fun j => coeAffine '' F j) i
-  exact space_regionComplex_of_cuts (fun f hf => simplexwiseAffine_of_subdivision hLK (ha f (hsub hf)))
+  exact space_regionComplex_of_cuts (fun f hf => qe hLK (ha f (hsub hf)))
     (fun f hf => hsep f (hsub hf))
 
-private theorem positiveBarycentric_exists {m : ℕ} {s : Finset (Coord m)}
+private theorem qL {m : ℕ} {s : Finset (Coord m)}
     (hs : s.Nonempty) :
     ∃ (x : Coord m) (w : Coord m → ℝ),
       Barycentric s x w ∧ ∀ v ∈ s, 0 < w v := by
@@ -1800,13 +1800,13 @@ private theorem positiveBarycentric_exists {m : ℕ} {s : Finset (Coord m)}
   · intro v hv
     simp [w, hv, hcard]
 
-private theorem subset_of_mem_convexHull_positive {m : ℕ} {K : Complex m}
+private theorem ql {m : ℕ} {K : Complex m}
     {t s : Finset (Coord m)} (ht : t ∈ K.faces) (hs : s ∈ K.faces)
     {x : Coord m} {w : Coord m → ℝ} (hw : Barycentric t x w)
     (hpos : ∀ v ∈ t, 0 < w v) (hx : x ∈ convexHull ℝ (s : Set (Coord m))) :
     t ⊆ s := by
-  obtain ⟨q, hq⟩ := barycentric_exists hx
-  rw [barycentric_weights_eq ht hs hw hq] at hpos
+  obtain ⟨q, hq⟩ := qD hx
+  rw [qS ht hs hw hq] at hpos
   exact fun v hv => by_contra fun h => (hpos v hv).ne' (hq.zero_off v h)
 
 private theorem exists_common_subdivision {m : ℕ} {K M : Complex m}
@@ -1815,24 +1815,24 @@ private theorem exists_common_subdivision {m : ℕ} {K M : Complex m}
   classical
   letI : Finite M.faces := hM.to_subtype
   let A := fun s : M.faces => convexHull ℝ (s.val : Set (Coord m))
-  obtain ⟨L, hLK, hstep, hregions⟩ := simultaneously_triangulate_cutRegions hK A
-    (fun s => simplex_convexHull_is_cutRegion (M.indep s.property))
+  obtain ⟨L, hLK, hstep, hregions⟩ := qd hK A
+    (fun s => zl (M.indep s.property))
   refine ⟨L, hLK, ⟨hLK.1, hLK.2.1.trans hspace, ?_⟩, hstep⟩
   intro t ht
-  obtain ⟨x, w, hw, hpos⟩ := positiveBarycentric_exists (L.nonempty_of_mem_faces ht)
+  obtain ⟨x, w, hw, hpos⟩ := qL (L.nonempty_of_mem_faces ht)
   have hx : x ∈ M.space := by
     rw [← hspace, ← hLK.2.1]
     exact mem_space_iff.mpr ⟨t, ht, hw.mem_convexHull⟩
   obtain ⟨s, hs, hxs⟩ := mem_space_iff.mp hx
-  have hreg : x ∈ (regionComplex L (A ⟨s, hs⟩)).space := by
+  have hreg : x ∈ (qi L (A ⟨s, hs⟩)).space := by
     rw [hregions]
     exact ⟨hspace.symm ▸ hx, hxs⟩
   obtain ⟨u, hu, hxu⟩ := mem_space_iff.mp hreg
   exact ⟨s, hs, (convexHull_mono (coe_subset.mpr
-    (subset_of_mem_convexHull_positive ht hu.1 hw hpos hxu))).trans hu.2⟩
+    (ql ht hu.1 hw hpos hxu))).trans hu.2⟩
 
 
-private theorem simplex_affine_weights {m : ℕ} {t : Finset (Coord m)}
+private theorem qt {m : ℕ} {t : Finset (Coord m)}
     (hi : AffineIndependent ℝ ((↑) : t → Coord m)) :
     ∃ c : Coord m → (Coord m →ᵃ[ℝ] ℝ),
       ∀ x w, Barycentric t x w → ∀ v, c v x = w v := by
@@ -1858,28 +1858,28 @@ private theorem simplex_affine_weights {m : ℕ} {t : Finset (Coord m)}
 open scoped Classical in
 private theorem thresholdSector_isAffineCutRegion {m : ℕ} {K : Complex m} {ε : ℝ}
     (hε : 0 ≤ ε) {s t : Finset (Coord m)} (ht : t ∈ K.faces) (hst : s ⊆ t)
-    {D : Set (Coord m)} (hD : IsAffineCutRegion D)
-    (hcontainer : thresholdSector K ε s D ⊆ convexHull ℝ (t : Set (Coord m))) :
-    IsAffineCutRegion (thresholdSector K ε s D) := by
+    {D : Set (Coord m)} (hD : qG D)
+    (hcontainer : qE K ε s D ⊆ convexHull ℝ (t : Set (Coord m))) :
+    qG (qE K ε s D) := by
   classical
-  obtain ⟨Ft, hFt, het⟩ := simplex_convexHull_is_cutRegion (K.indep ht)
+  obtain ⟨Ft, hFt, het⟩ := zl (K.indep ht)
   obtain ⟨Fd, hFd, hed⟩ := hD
-  obtain ⟨c, hc⟩ := simplex_affine_weights (K.indep ht)
+  obtain ⟨c, hc⟩ := qt (K.indep ht)
   let C : Coord m →ᵃ[ℝ] ℝ := AffineMap.const ℝ _ ε
   let a := fun v : t => if (v : Coord m) ∈ s then c v - C else C - c v
   let h := fun g : Coord m →ᵃ[ℝ] ℝ => ∑ v ∈ t \ s, g v • c v
   let F := Ft ∪ Set.range a ∪ h '' Fd
   have hF : F.Finite := (hFt.union (finite_range a)).union (hFd.image h)
   let coeAffine : (Coord m →ᵃ[ℝ] ℝ) → (Coord m → ℝ) := fun f => f
-  have hcut (x) : x ∈ cutRegion (coeAffine '' F) ↔
+  have hcut (x) : x ∈ zX (coeAffine '' F) ↔
       x ∈ convexHull ℝ (t : Set (Coord m)) ∧
         (∀ v : t, 0 ≤ a v x) ∧ ∀ g ∈ Fd, 0 ≤ h g x := by
     rw [het]
-    simp only [cutRegion, mem_setOf_eq, forall_mem_image, F, mem_union, or_imp, forall_and,
+    simp only [zX, mem_setOf_eq, forall_mem_image, F, mem_union, or_imp, forall_and,
       Set.forall_mem_range, coeAffine]
     tauto
   have hfit {x w} (hw : Barycentric t x w) :
-      (∀ v : t, 0 ≤ a v x) ↔ FitsThreshold ε s w := by
+      (∀ v : t, 0 ≤ a v x) ↔ zv ε s w := by
     have ha (v : t) : a v x =
         if (v : Coord m) ∈ s then w v - ε else ε - w v := by
       by_cases hv : (v : Coord m) ∈ s <;>
@@ -1902,7 +1902,7 @@ private theorem thresholdSector_isAffineCutRegion {m : ℕ} {K : Complex m} {ε 
       · exact sub_nonneg.mpr (hsign.1 v ‹_›)
       · exact sub_nonneg.mpr (hsign.2 v ‹_›)
   have hdir {x w} (hw : Barycentric t x w) :
-      (∀ g ∈ Fd, 0 ≤ h g x) ↔ HasTransverseDirection s x w D := by
+      (∀ g ∈ Fd, 0 ≤ h g x) ↔ zM s x w D := by
     let eval : (Coord m →ᵃ[ℝ] ℝ) →+ ℝ :=
       ⟨⟨fun f => f x, rfl⟩, fun _ _ => rfl⟩
     have he (g : Coord m →ᵃ[ℝ] ℝ) : h g x = ∑ v ∈ t \ s, w v * g v := by
@@ -1912,22 +1912,22 @@ private theorem thresholdSector_isAffineCutRegion {m : ℕ} {K : Complex m} {ε 
       intro v hv
       change g v * c v x = _
       rw [hc x w hw, mul_comm]
-    by_cases hm : transverseMass s w = 0
+    by_cases hm : qO s w = 0
     · refine ⟨fun _ => Or.inl hm, fun _ g hg => ?_⟩
       rw [he, sum_eq_zero]
-      exact fun v hv => by rw [transverse_zero_weights hw hst hm v (Finset.mem_sdiff.mp hv).2,
+      exact fun v hv => by rw [qy hw hst hm v (Finset.mem_sdiff.mp hv).2,
         zero_mul]
-    · obtain ⟨_, hb⟩ := transverse_direction_weights hw hst ht hm
-      have hpos : 0 < transverseMass s w := lt_of_le_of_ne (by
-        rw [transverseMass_eq hw hst]
+    · obtain ⟨_, hb⟩ := qo hw hst ht hm
+      have hpos : 0 < qO s w := lt_of_le_of_ne (by
+        rw [zO hw hst]
         exact sum_nonneg fun v _ => hw.nonneg v) (Ne.symm hm)
       have hg (g : Coord m →ᵃ[ℝ] ℝ) :
-          g ((transverseMass s w)⁻¹ • transverseVector s x w) = h g x / transverseMass s w := by
+          g ((qO s w)⁻¹ • zE s x w) = h g x / qO s w := by
         rw [hb.affine_apply, he, sum_div]
         apply sum_congr rfl
         intro v hv
         rw [if_neg (Finset.mem_sdiff.mp hv).2, div_mul_eq_mul_div]
-      simp only [HasTransverseDirection, hm, false_or, hed, cutRegion, mem_setOf_eq,
+      simp only [zM, hm, false_or, hed, zX, mem_setOf_eq,
         forall_mem_image]
       exact forall₂_congr fun g _ => by simp [hg, div_nonneg_iff, hpos.not_ge, hpos.le]
   refine ⟨F, hF, ?_⟩
@@ -1935,88 +1935,88 @@ private theorem thresholdSector_isAffineCutRegion {m : ℕ} {K : Complex m} {ε 
   rw [hcut]
   constructor
   · intro hx
-    obtain ⟨q, hq⟩ := barycentric_exists (hcontainer hx)
+    obtain ⟨q, hq⟩ := qD (hcontainer hx)
     obtain ⟨u, hu, w, hw, hwfit, hwdir⟩ := hx
-    have hsame := barycentric_weights_eq hu ht hw hq
+    have hsame := qS hu ht hw hq
     subst q
     exact ⟨hq.mem_convexHull, (hfit hq).mpr hwfit, (hdir hq).mpr hwdir⟩
   · rintro ⟨hx, hf, hd⟩
-    obtain ⟨w, hw⟩ := barycentric_exists hx
+    obtain ⟨w, hw⟩ := qD hx
     exact ⟨t, ht, w, hw, (hfit hw).mp hf, (hdir hw).mp hd⟩
 
 
 private def stellarChildren {V : Type*} [DecidableEq V]
     (A : Finset V) (p : V) (T : Finset V) : Set (Finset V) :=
-  {U | (¬ A ⊆ T ∧ U = T) ∨ (A ⊆ T ∧ ∃ a ∈ A, U = stellarFacet T p a)}
+  {U | (¬ A ⊆ T ∧ U = T) ∨ (A ⊆ T ∧ ∃ a ∈ A, U = qI T p a)}
 
-private def stellarLift {V : Type*} [DecidableEq V] (A : Finset V) (p : V) (σ : Finset V) :
+private def qP {V : Type*} [DecidableEq V] (A : Finset V) (p : V) (σ : Finset V) :
     Finset V :=
   if p ∈ σ then σ.erase p ∪ A else σ
 
-private theorem mem_stellarFacet_iff {V : Type*} [DecidableEq V] {T : Finset V} {p a v : V} :
-    v ∈ stellarFacet T p a ↔ v = p ∨ (v ≠ a ∧ v ∈ T) := by
-  simp [stellarFacet]
+private theorem qK {V : Type*} [DecidableEq V] {T : Finset V} {p a v : V} :
+    v ∈ qI T p a ↔ v = p ∨ (v ≠ a ∧ v ∈ T) := by
+  simp [qI]
 
-private theorem stellarChildren_subset_iff {V : Type*} [DecidableEq V]
+private theorem zJ {V : Type*} [DecidableEq V]
     {A T σ : Finset V} {p : V} (hpT : p ∉ T) (hAσ : ¬ A ⊆ σ) :
-    (∃ U ∈ stellarChildren A p T, σ ⊆ U) ↔ stellarLift A p σ ⊆ T := by
+    (∃ U ∈ stellarChildren A p T, σ ⊆ U) ↔ qP A p σ ⊆ T := by
   constructor
   · rintro ⟨U, (⟨hAu, rfl⟩ | ⟨hAT, a, ha, rfl⟩), hσ⟩
     · have hnp : p ∉ σ := fun h => hpT (hσ h)
-      simpa [stellarLift, hnp] using hσ
+      simpa [qP, hnp] using hσ
     · intro v hv
       by_cases hps : p ∈ σ
-      · rcases Finset.mem_union.mp (by simpa only [stellarLift, if_pos hps] using hv) with hv' | hv'
+      · rcases Finset.mem_union.mp (by simpa only [qP, if_pos hps] using hv) with hv' | hv'
         · obtain ⟨hvp, hvσ⟩ := mem_erase.mp hv'
-          exact ((mem_stellarFacet_iff.mp (hσ hvσ)).resolve_left hvp).2
+          exact ((qK.mp (hσ hvσ)).resolve_left hvp).2
         · exact hAT hv'
-      · have hvσ : v ∈ σ := by simpa [stellarLift, hps] using hv
-        exact ((mem_stellarFacet_iff.mp (hσ hvσ)).resolve_left (fun e => hps (e ▸ hvσ))).2
+      · have hvσ : v ∈ σ := by simpa [qP, hps] using hv
+        exact ((qK.mp (hσ hvσ)).resolve_left (fun e => hps (e ▸ hvσ))).2
   · intro h
     by_cases hAT : A ⊆ T
     · obtain ⟨a, ha, haσ⟩ := Finset.not_subset.mp hAσ
-      refine ⟨stellarFacet T p a, Or.inr ⟨hAT, a, ha, rfl⟩, ?_⟩
+      refine ⟨qI T p a, Or.inr ⟨hAT, a, ha, rfl⟩, ?_⟩
       intro v hv
-      apply mem_stellarFacet_iff.mpr
+      apply qK.mpr
       by_cases hvp : v = p
       · exact Or.inl hvp
       · refine Or.inr ⟨fun e => haσ (e ▸ hv), h ?_⟩
         by_cases hps : p ∈ σ
-        · rw [stellarLift, if_pos hps]
+        · rw [qP, if_pos hps]
           exact Finset.mem_union_left _ (mem_erase.mpr ⟨hvp, hv⟩)
-        · simpa only [stellarLift, if_neg hps] using hv
+        · simpa only [qP, if_neg hps] using hv
     · have hps : p ∉ σ := by
         intro hps
-        exact hAT (Finset.subset_union_right.trans (by simpa [stellarLift, hps] using h))
-      exact ⟨T, Or.inl ⟨hAT, rfl⟩, by simpa [stellarLift, hps] using h⟩
+        exact hAT (Finset.subset_union_right.trans (by simpa [qP, hps] using h))
+      exact ⟨T, Or.inl ⟨hAT, rfl⟩, by simpa [qP, hps] using h⟩
 
 private theorem stellarLift_deleted_iff {V : Type*} [DecidableEq V]
     {A D σ : Finset V} {p : V} (hpD : p ∉ D) :
-    (∃ d ∈ D, d ∉ stellarLift A p σ) ↔
+    (∃ d ∈ D, d ∉ qP A p σ) ↔
       ∃ d ∈ D, d ∉ σ ∧ (d ∈ A → p ∉ σ) := by
   constructor
   · rintro ⟨d, hd, hn⟩
     have hdp : d ≠ p := fun e => hpD (e ▸ hd)
     by_cases hps : p ∈ σ
-    · simp [stellarLift, hps, hdp] at hn
+    · simp [qP, hps, hdp] at hn
       exact ⟨d, hd, hn.1, fun h => (hn.2 h).elim⟩
-    · exact ⟨d, hd, by simpa [stellarLift, hps] using hn, fun _ => hps⟩
+    · exact ⟨d, hd, by simpa [qP, hps] using hn, fun _ => hps⟩
   · rintro ⟨d, hd, hn, hh⟩
     by_cases hps : p ∈ σ
     · exact ⟨d, hd, by
         have hdA : d ∉ A := fun h => hh h hps
-        simp [stellarLift, hps, hn, hdA]⟩
-    · exact ⟨d, hd, by simpa [stellarLift, hps] using hn⟩
+        simp [qP, hps, hn, hdA]⟩
+    · exact ⟨d, hd, by simpa [qP, hps] using hn⟩
 
 private theorem subset_stellarFacet_iff {V : Type*} [DecidableEq V]
     {T σ : Finset V} {p a : V} (ha : a ≠ p) (hσ : σ ⊆ insert p T) :
-    σ ⊆ stellarFacet T p a ↔ a ∉ σ := by
+    σ ⊆ qI T p a ↔ a ∉ σ := by
   constructor
-  · exact fun hs h => (mem_stellarFacet_iff.mp (hs h)).elim ha fun hn => hn.1 rfl
+  · exact fun hs h => (qK.mp (hs h)).elim ha fun hn => hn.1 rfl
   · intro h v hv
     rcases Finset.mem_insert.mp (hσ hv) with e | hvT
-    · exact mem_stellarFacet_iff.mpr (Or.inl e)
-    · exact mem_stellarFacet_iff.mpr (Or.inr ⟨fun e => h (e ▸ hv), hvT⟩)
+    · exact qK.mpr (Or.inl e)
+    · exact qK.mpr (Or.inr ⟨fun e => h (e ▸ hv), hvT⟩)
 
 
 private structure FacetShelling {m : ℕ} (K : Complex m) (d : ℕ)
@@ -2030,7 +2030,7 @@ private structure FacetShelling {m : ℕ} (K : Complex m) (d : ℕ)
   attachment : ∀ i σ, σ ⊆ facet i →
     ((∃ j < i, σ ⊆ facet j) ↔ ∃ a ∈ deleted i, a ∉ σ)
 
-private def HasFacetShelling {m : ℕ} (K : Complex m) (d : ℕ) : Prop :=
+private def qk {m : ℕ} (K : Complex m) (d : ℕ) : Prop :=
   ∃ (I : Type) (lo : LinearOrder I), Finite I ∧ Nonempty (@FacetShelling m K d I lo)
 
 private theorem stellarChildren_not_subset {V : Type*} [DecidableEq V]
@@ -2039,15 +2039,15 @@ private theorem stellarChildren_not_subset {V : Type*} [DecidableEq V]
   rcases hU with ⟨hn, rfl⟩ | ⟨_, a, ha, rfl⟩
   · exact hn
   · intro he
-    exact (mem_stellarFacet_iff.mp (he ha)).elim (fun e => hpA (e ▸ ha)) (fun h => h.1 rfl)
+    exact (qK.mp (he ha)).elim (fun e => hpA (e ▸ ha)) (fun h => h.1 rfl)
 
 open scoped Classical in
 private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
-    (hK : HasFacetShelling K d)
+    (hK : qk K d)
     {A : Finset (Coord m)} (hA : A ∈ K.faces) (hcard : A.card = 2)
     {p : Coord m} {q : Coord m → ℝ} (hq : Barycentric A p q)
     (hpos : ∀ a ∈ A, 0 < q a) :
-    HasFacetShelling (stellarComplex K hA (by omega) hq hpos) d := by
+    qk (qT K hA (by omega) hq hpos) d := by
   classical
   obtain ⟨I, lo, hfinit, ⟨S⟩⟩ := hK
   letI : LinearOrder I := lo
@@ -2073,7 +2073,7 @@ private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
     · simpa [he, first, second, h] using hx
     · simpa [he, first, second, h, or_comm] using hx
   have hp (T) (hT : T ∈ K.faces) : p ∉ T := fun h =>
-    stellar_point_notMem_vertices hA (by omega) hq hpos
+    qV hA (by omega) hq hpos
       (K.mem_vertices.mpr (K.down_closed hT (Finset.singleton_subset_iff.mpr h)
         (Finset.singleton_nonempty p)))
   let J := {j : I ×ₗ Fin 2 // (ofLex j).2 = 0 ∨ A ⊆ S.facet (ofLex j).1}
@@ -2082,11 +2082,11 @@ private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
   let old := fun j : J => (ofLex j.val).1
   let rank := fun j : J => (ofLex j.val).2
   let child := fun (i : I) (r : Fin 2) =>
-    if A ⊆ S.facet i then stellarFacet (S.facet i) p (remove i r) else S.facet i
+    if A ⊆ S.facet i then qI (S.facet i) p (remove i r) else S.facet i
   let sib := fun j : J =>
     if rank j = 0 then (∅ : Finset (Coord m)) else {first (old j)}
   let del := fun j : J => if A ⊆ S.facet (old j) then
-    stellarDeletedVertices A (S.deleted (old j)) (sib j) p (remove (old j) (rank j))
+    zC A (S.deleted (old j)) (sib j) p (remove (old j) (rank j))
     else S.deleted (old j)
   have hchild (j : J) : child (old j) (rank j) ∈ stellarChildren A p (S.facet (old j)) := by
     by_cases hstar : A ⊆ S.facet (old j)
@@ -2105,13 +2105,13 @@ private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
     Prod.Lex.lt_iff
   have hold (j : J) (σ) (hσ : ¬ A ⊆ σ) :
       (∃ i : J, old i < old j ∧ σ ⊆ child (old i) (rank i)) ↔
-        ∃ i < old j, stellarLift A p σ ⊆ S.facet i := by
+        ∃ i < old j, qP A p σ ⊆ S.facet i := by
     constructor
     · rintro ⟨i, hi, hsi⟩
-      exact ⟨old i, hi, (stellarChildren_subset_iff (hp _ (S.mem_faces _)) hσ).mp
+      exact ⟨old i, hi, (zJ (hp _ (S.mem_faces _)) hσ).mp
         ⟨_, hchild i, hsi⟩⟩
     · rintro ⟨i, hi, hsi⟩
-      obtain ⟨U, hU, hsu⟩ := (stellarChildren_subset_iff (hp _ (S.mem_faces _)) hσ).mpr hsi
+      obtain ⟨U, hU, hsu⟩ := (zJ (hp _ (S.mem_faces _)) hσ).mpr hsi
       obtain ⟨ii, he, hu⟩ := hchildren i U hU
       exact ⟨ii, he.symm ▸ hi, hu.symm ▸ hsu⟩
   have hEs (j : J) : sib j ⊆ A.erase (remove (old j) (rank j)) := by
@@ -2126,17 +2126,17 @@ private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
       (hσ : σ ⊆ child (old j) (rank j)) :
       (∃ i < j, σ ⊆ child (old i) (rank i)) ↔ ∃ x ∈ del j, x ∉ σ := by
     have hnσ : ¬ A ⊆ σ := fun h => stellarChildren_not_subset (hp A hA) (hchild j) (h.trans hσ)
-    have hh : stellarLift A p σ ⊆ S.facet (old j) :=
-      (stellarChildren_subset_iff (hp _ (S.mem_faces _)) hnσ).mp ⟨_, hchild j, hσ⟩
+    have hh : qP A p σ ⊆ S.facet (old j) :=
+      (zJ (hp _ (S.mem_faces _)) hnσ).mp ⟨_, hchild j, hσ⟩
     have hreform :
         (∃ i < j, σ ⊆ child (old i) (rank i)) ↔
-          ((∃ i < old j, stellarLift A p σ ⊆ S.facet i) ∨
+          ((∃ i < old j, qP A p σ ⊆ S.facet i) ∨
             ∃ i : J, (old i = old j ∧ rank i < rank j) ∧ σ ⊆ child (old i) (rank i)) := by
       simp only [hlt, exists_prop, or_and_right, exists_or, hold j σ hnσ]
     rw [hreform, S.attachment _ _ hh]
     by_cases hstar : A ⊆ S.facet (old j)
     · simp only [del, hstar, if_true]
-      have hstarσ : σ ⊆ stellarFacet (S.facet (old j)) p (remove (old j) (rank j)) := by
+      have hstarσ : σ ⊆ qI (S.facet (old j)) p (remove (old j) (rank j)) := by
         simpa [child, hstar] using hσ
       have hwithin :
           (∃ i : J, (old i = old j ∧ rank i < rank j) ∧ σ ⊆ child (old i) (rank i)) ↔
@@ -2147,12 +2147,12 @@ private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
           have hsp : first (old j) ≠ p := fun e =>
             hp A hA (e ▸ (by simpa [remove] using hremove (old j) 0))
           have hsub : σ ⊆ insert p (S.facet (old j)) := fun v hv =>
-            (mem_stellarFacet_iff.mp (hstarσ hv)).elim (fun e => Finset.mem_insert.mpr (Or.inl e))
+            (qK.mp (hstarσ hv)).elim (fun e => Finset.mem_insert.mpr (Or.inl e))
               (fun h => Finset.mem_insert_of_mem h.2)
           constructor
           · rintro ⟨i, ⟨hi, hij⟩, hsi⟩
             have hi0 : rank i = 0 := by omega
-            have hsf : σ ⊆ stellarFacet (S.facet (old j)) p (first (old j)) := by
+            have hsf : σ ⊆ qI (S.facet (old j)) p (first (old j)) := by
               simpa [child, hi, hi0, hstar, remove] using hsi
             exact ⟨first (old j), by simp [sib, hj], (subset_stellarFacet_iff hsp hsub).mp hsf⟩
           · rintro ⟨x, hx, hn⟩
@@ -2179,7 +2179,7 @@ private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
     · have hj0 : rank j = 0 := j.property.resolve_right hstar
       have hσold : σ ⊆ S.facet (old j) := by simpa [child, hstar] using hσ
       have hnp : p ∉ σ := fun h => hp _ (S.mem_faces (old j)) (hσold h)
-      simp [hj0, del, hstar, stellarLift, hnp]
+      simp [hj0, del, hstar, qP, hnp]
 
   refine ⟨J, inferInstance, inferInstance, ⟨⟨fun j => child (old j) (rank j), del, ?_, ?_, ?_, ?_, hattach⟩⟩⟩
   · intro j
@@ -2194,7 +2194,7 @@ private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
     by_cases hstar : A ⊆ S.facet (old j)
     · have hr := hstar (hremove (old j) (rank j))
       dsimp only [child]
-      rw [if_pos hstar, stellarFacet,
+      rw [if_pos hstar, qI,
         card_insert_of_notMem (fun h => hp _ (S.mem_faces (old j)) (Finset.mem_of_mem_erase h)),
         card_erase_of_mem hr, S.card_facet]
       omega
@@ -2206,9 +2206,9 @@ private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
       · exact ⟨T, hT, Or.inr ⟨hAT, x, hx, rfl⟩⟩
     have hnσ : ¬ A ⊆ σ := fun h =>
       stellarChildren_not_subset (hp A hA) hchildU (h.trans hσ)
-    have hσT := (stellarChildren_subset_iff (hp _ hT) hnσ).mp ⟨U, hchildU, hσ⟩
+    have hσT := (zJ (hp _ hT) hnσ).mp ⟨U, hchildU, hσ⟩
     obtain ⟨i, hTi⟩ := S.covers T hT
-    obtain ⟨V, hV, hσV⟩ := (stellarChildren_subset_iff (hp _ (S.mem_faces i)) hnσ).mpr
+    obtain ⟨V, hV, hσV⟩ := (zJ (hp _ (S.mem_faces i)) hnσ).mpr
       (hσT.trans hTi)
     obtain ⟨j, _, hj⟩ := hchildren i V hV
     exact ⟨j, hj.symm ▸ hσV⟩
@@ -2219,7 +2219,7 @@ private theorem stellarComplex_edge_hasFacetShelling {m d : ℕ} {K : Complex m}
     · simpa [del, child, hstar] using S.deleted_subset (old j)
 
 private theorem EdgeStellarRefinement.hasFacetShelling {m d : ℕ} {K L : Complex m}
-    (h : EdgeStellarRefinement K L) (hK : HasFacetShelling K d) : HasFacetShelling L d := by
+    (h : EdgeStellarRefinement K L) (hK : qk K d) : qk L d := by
   induction h with
   | refl => exact hK
   | step hA hcard hq hpos _ ih =>
@@ -2257,42 +2257,42 @@ private theorem space_simplexSubcomplex {m : ℕ} (T : Finset (Coord m))
       simp [Finset.not_nonempty_iff_eq_empty.mp hn] at hxU
     exact mem_space_iff.mpr ⟨U, ⟨hne, U, hU, Finset.Subset.rfl⟩, hxU⟩
 
-private def standardVertex (k : ℕ) : Fin k ↪ Coord k :=
+private def qU (k : ℕ) : Fin k ↪ Coord k :=
   ⟨fun i => Pi.single i 1, (Pi.linearIndependent_single_one (Fin k) ℝ).injective⟩
 
-private def standardVertices (k : ℕ) : Finset (Coord k) :=
-  Finset.univ.map (standardVertex k)
+private def qW (k : ℕ) : Finset (Coord k) :=
+  Finset.univ.map (qU k)
 
-private theorem standardVertices_indep (k : ℕ) :
-    AffineIndependent ℝ (fun v : standardVertices k => (v : Coord k)) := by
+private theorem qs (k : ℕ) :
+    AffineIndependent ℝ (fun v : qW k => (v : Coord k)) := by
   apply (Pi.linearIndependent_single_one (Fin k) ℝ).affineIndependent.range.mono
   intro x hx
   obtain ⟨i, _, rfl⟩ := mem_map.mp hx
   exact ⟨i, rfl⟩
 
-private theorem standardVertices_card (k : ℕ) : (standardVertices k).card = k := by
-  simp [standardVertices]
+private theorem qa (k : ℕ) : (qW k).card = k := by
+  simp [qW]
 
-private theorem convexHull_standardVertices (k : ℕ) :
-    convexHull ℝ (standardVertices k : Set (Coord k)) = stdSimplex ℝ (Fin k) := by
+private theorem qb (k : ℕ) :
+    convexHull ℝ (qW k : Set (Coord k)) = stdSimplex ℝ (Fin k) := by
   convert convexHull_rangle_single_eq_stdSimplex ℝ (Fin k) using 2
-  simp [standardVertices, standardVertex, Set.image_univ]
+  simp [qW, qU, Set.image_univ]
 
 private theorem stdSimplex_has_shelling (d : ℕ) :
     ∃ K : Complex (d + 1), K.faces.Finite ∧ K.space = stdSimplex ℝ (Fin (d + 1)) ∧
-      HasFacetShelling K d := by
-  let T := standardVertices (d + 1)
-  have hT := standardVertices_indep (d + 1)
+      qk K d := by
+  let T := qW (d + 1)
+  have hT := qs (d + 1)
   let G : Set (Finset (Coord (d + 1))) := {T}
   have hG : ∀ U ∈ G, U ⊆ T := by
     rintro U (rfl : U = T)
     exact Finset.Subset.rfl
   let K := simplexSubcomplex T hT G hG
-  have hcard : T.card = d + 1 := standardVertices_card _
+  have hcard : T.card = d + 1 := qa _
   have hne : T.Nonempty := card_pos.mp (by omega)
   refine ⟨K, simplexSubcomplex_finite _ _ _ _, ?_, ?_⟩
   · rw [space_simplexSubcomplex]
-    simpa [G, T] using convexHull_standardVertices (d + 1)
+    simpa [G, T] using qb (d + 1)
   · refine ⟨Fin 1, inferInstance, inferInstance, ⟨{
       facet := fun _ => T
       deleted := fun _ => ∅
@@ -2310,11 +2310,11 @@ private theorem stdSimplex_has_shelling (d : ℕ) :
 open scoped Classical in
 private theorem simplexBoundary_has_shelling (d : ℕ) :
     ∃ K : Complex (d + 2), K.faces.Finite ∧ K.space = simplexBoundary (d + 2) ∧
-      HasFacetShelling K d := by
+      qk K d := by
   classical
-  let T := standardVertices (d + 2)
-  let v := standardVertex (d + 2)
-  have hT := standardVertices_indep (d + 2)
+  let T := qW (d + 2)
+  let v := qU (d + 2)
+  have hT := qs (d + 2)
   have hv (i) : v i ∈ T := mem_map.mpr ⟨i, Finset.mem_univ _, rfl⟩
   let F := fun i => T.erase (v i)
   let G := Set.range F
@@ -2324,7 +2324,7 @@ private theorem simplexBoundary_has_shelling (d : ℕ) :
   have hcard (i) : (F i).card = d + 1 := by
     change (T.erase (v i)).card = d + 1
     rw [card_erase_of_mem (hv i)]
-    have := standardVertices_card (d + 2)
+    have := qa (d + 2)
     change T.card = _ at this
     omega
   let K := simplexSubcomplex T hT G hG
@@ -2335,28 +2335,28 @@ private theorem simplexBoundary_has_shelling (d : ℕ) :
     · intro hx
       obtain ⟨U, ⟨i, rfl⟩, hxU⟩ := mem_iUnion₂.mp hx
       have hxT := convexHull_mono (coe_subset.mpr (erase_subset (v i) T)) hxU
-      refine ⟨(convexHull_standardVertices _).subset hxT, i, ?_⟩
-      obtain ⟨w, hw⟩ := barycentric_exists hxU
+      refine ⟨(qb _).subset hxT, i, ?_⟩
+      obtain ⟨w, hw⟩ := qD hxU
       rw [← hw.point]
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       apply sum_eq_zero
       intro u hu
       obtain ⟨j, _, rfl⟩ := mem_map.mp (Finset.mem_of_mem_erase hu)
       have hji : j ≠ i := fun e => (mem_erase.mp hu).1 (congrArg v e)
-      simp [v, standardVertex, Pi.single_eq_of_ne hji.symm]
+      simp [v, qU, Pi.single_eq_of_ne hji.symm]
     · rintro ⟨hx, i, hxi⟩
       have hxT : x ∈ convexHull ℝ (T : Set (Coord (d + 2))) :=
-        (convexHull_standardVertices _).symm.subset hx
-      obtain ⟨w, hw⟩ := barycentric_exists hxT
+        (qb _).symm.subset hx
+      obtain ⟨w, hw⟩ := qD hxT
       have hw_i : w (v i) = 0 := by
         rw [← hw.point] at hxi
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hxi
         rw [Finset.sum_eq_single (v i)] at hxi
-        · simpa [v, standardVertex] using hxi
+        · simpa [v, qU] using hxi
         · intro u hu hne
           obtain ⟨j, _, rfl⟩ := mem_map.mp hu
           have hji : j ≠ i := fun e => hne (congrArg v e)
-          simp [v, standardVertex, Pi.single_eq_of_ne hji.symm]
+          simp [v, qU, Pi.single_eq_of_ne hji.symm]
         · exact fun h => (h (hv i)).elim
       refine mem_iUnion₂.mpr ⟨F i, ⟨i, rfl⟩, (hw.replace_face ?_).mem_convexHull⟩
       intro u hu
@@ -2392,7 +2392,7 @@ private theorem simplexBoundary_has_shelling (d : ℕ) :
         exact ⟨j, (mem_filter.mp hj).2,
           fun u hu => mem_erase.mpr ⟨fun e => hn (e ▸ hu), Finset.mem_of_mem_erase (hσ hu)⟩⟩
 
-private theorem image_hull_eq_of_eqOn_affine {m p : ℕ}
+private theorem zD {m p : ℕ}
     {f : Coord m → Coord p}
     {A : Coord m →ᵃ[ℝ] Coord p}
     {t : Finset (Coord m)}
@@ -2413,7 +2413,7 @@ private theorem AffineComplexMap.mapsHull {m p : ℕ} {K : Complex m} {N : Compl
     f '' convexHull ℝ (t : Set (Coord m)) =
       convexHull ℝ ((t.image f : Finset _) : Set (Coord p)) := by
   obtain ⟨A, hA⟩ := h.affineOn t ht
-  rw [coe_image, image_hull_eq_of_eqOn_affine hA]
+  rw [coe_image, zD hA]
 
 private theorem AffineComplexMap.mapsSpace {m p : ℕ} {K : Complex m} {N : Complex p}
     {f : Coord m → Coord p} (h : AffineComplexMap K N f) :
@@ -2425,7 +2425,7 @@ private theorem AffineComplexMap.mapsSpace {m p : ℕ} {K : Complex m} {N : Comp
   exact mem_image_of_mem _ hxt
 
 open scoped Classical in
-private def transportComplex {m p : ℕ} {K : Complex m} {N : Complex p}
+private def zn {m p : ℕ} {K : Complex m} {N : Complex p}
     {f : Coord m → Coord p}
     {g : Coord p → Coord m}
     (hf : AffineComplexMap K N f) (hg : AffineComplexMap N K g)
@@ -2440,7 +2440,7 @@ private def transportComplex {m p : ℕ} {K : Complex m} {N : Complex p}
         convexHull ℝ ((t.image f : Finset _) : Set (Coord p)) := by
     obtain ⟨u, hu, htu⟩ := hM.2.2 t ht
     obtain ⟨A, hA⟩ := hf.affineOn u hu
-    rw [coe_image, image_hull_eq_of_eqOn_affine (hA.mono htu)]
+    rw [coe_image, zD (hA.mono htu)]
   refine {
     faces := (fun t : Finset (Coord m) => t.image f) '' M.faces
     indep := ?_
@@ -2520,20 +2520,20 @@ private def transportComplex {m p : ℕ} {K : Complex m} {N : Complex p}
     simpa only [coe_inter] using convexHull_mono (coe_subset.mpr hss) hxy'
 
 open scoped Classical in
-private theorem transportComplex_subdivision {m p : ℕ} {K : Complex m} {N : Complex p}
+private theorem qp {m p : ℕ} {K : Complex m} {N : Complex p}
     {f : Coord m → Coord p}
     {g : Coord p → Coord m}
     (hf : AffineComplexMap K N f) (hg : AffineComplexMap N K g)
     (hgf : ∀ x ∈ K.space, g (f x) = x) (hfg : ∀ y ∈ N.space, f (g y) = y)
     {M : Complex m} (hM : IsSubdivision M K) :
-    IsSubdivision (transportComplex hf hg hgf hM) N := by
+    IsSubdivision (zn hf hg hgf hM) N := by
   classical
   have hHull {t} (ht : t ∈ M.faces) :
       f '' convexHull ℝ (t : Set (Coord m)) =
         convexHull ℝ ((t.image f : Finset _) : Set (Coord p)) := by
     obtain ⟨u, hu, htu⟩ := hM.2.2 t ht
     obtain ⟨A, hA⟩ := hf.affineOn u hu
-    rw [coe_image, image_hull_eq_of_eqOn_affine (hA.mono htu)]
+    rw [coe_image, zD (hA.mono htu)]
   refine ⟨?_, Set.Subset.antisymm ?_ ?_, ?_⟩
   · change ((fun t : Finset (Coord m) => t.image f) '' M.faces).Finite
     exact hM.1.image _
@@ -2554,40 +2554,40 @@ private theorem transportComplex_subdivision {m p : ℕ} {K : Complex m} {N : Co
     rw [← hHull ht, ← hf.mapsHull hu]
     exact image_mono htu
 
-private theorem complex_face_vertex {m : ℕ} {K : Complex m}
+private theorem qR {m : ℕ} {K : Complex m}
     {t : Finset (Coord m)} (ht : t ∈ K.faces)
     {v : Coord m} (hv : v ∈ t) : v ∈ K.vertices :=
   K.mem_vertices.mpr (K.down_closed ht (Finset.singleton_subset_iff.mpr hv) (Finset.singleton_nonempty _))
 
-private theorem exists_face_barycentric {m : ℕ} {K : Complex m}
+private theorem qZ {m : ℕ} {K : Complex m}
     {x : Coord m} (hx : x ∈ K.space) :
     ∃ t ∈ K.faces, ∃ w, Barycentric t x w := by
   obtain ⟨t, ht, hxt⟩ := mem_space_iff.mp hx
-  exact ⟨t, ht, barycentric_exists hxt⟩
+  exact ⟨t, ht, qD hxt⟩
 
 open scoped Classical in
 private noncomputable def simplexwiseExtension {m p : ℕ} (K : Complex m)
     (f : Coord m → Coord p) (x : Coord m) :
     Coord p :=
   if hx : x ∈ K.space then
-    let t := (exists_face_barycentric hx).choose
-    let w := (exists_face_barycentric hx).choose_spec.2.choose
+    let t := (qZ hx).choose
+    let w := (qZ hx).choose_spec.2.choose
     ∑ v ∈ t, w v • f v
   else 0
 
-private theorem simplexwiseExtension_apply {m p : ℕ} {K : Complex m}
+private theorem ze {m p : ℕ} {K : Complex m}
     (f : Coord m → Coord p)
     {t : Finset (Coord m)} (ht : t ∈ K.faces)
     {x : Coord m} {w : Coord m → ℝ} (hw : Barycentric t x w) :
     simplexwiseExtension K f x = ∑ v ∈ t, w v • f v := by
   classical
   have hx := K.convexHull_subset_space ht hw.mem_convexHull
-  let u := (exists_face_barycentric hx).choose
-  have hu := (exists_face_barycentric hx).choose_spec.1
-  let z := (exists_face_barycentric hx).choose_spec.2.choose
-  have hz := (exists_face_barycentric hx).choose_spec.2.choose_spec
+  let u := (qZ hx).choose
+  have hu := (qZ hx).choose_spec.1
+  let z := (qZ hx).choose_spec.2.choose
+  have hz := (qZ hx).choose_spec.2.choose_spec
   change Barycentric u x z at hz
-  have he : z = w := barycentric_weights_eq hu ht hz hw
+  have he : z = w := qS hu ht hz hw
   rw [simplexwiseExtension, dif_pos hx]
   change (∑ v ∈ u, z v • f v) = _
   rw [he]
@@ -2607,23 +2607,23 @@ private theorem simplexwiseExtension_vertex {m p : ℕ} {K : Complex m}
     refine ⟨fun x => by by_cases h : x = v <;> simp [w, h], fun x hx => by simpa [w] using hx, ?_, ?_⟩
     · simp [w]
     · simp [w]
-  rw [simplexwiseExtension_apply f (K.mem_vertices.mp hv) hw]
+  rw [ze f (K.mem_vertices.mp hv) hw]
   simp [w]
 
 open scoped Classical in
-private theorem simplexwiseExtension_isAffineComplexMap {m p : ℕ} {K : Complex m}
+private theorem zr {m p : ℕ} {K : Complex m}
     {N : Complex p} (f : Coord m → Coord p)
     (h : ∀ t ∈ K.faces, t.image f ∈ N.faces) :
     AffineComplexMap K N (simplexwiseExtension K f) := by
   refine ⟨?_, ?_⟩
   · intro t ht
-    obtain ⟨c, hc⟩ := simplex_affine_weights (K.indep ht)
+    obtain ⟨c, hc⟩ := qt (K.indep ht)
     let A : Coord m →ᵃ[ℝ] Coord p :=
       ∑ v ∈ t, (LinearMap.toAffineMap (LinearMap.smulRight (LinearMap.id : ℝ →ₗ[ℝ] ℝ) (f v))).comp
         (c v)
     refine ⟨A, fun x hx => ?_⟩
-    obtain ⟨w, hw⟩ := barycentric_exists hx
-    rw [simplexwiseExtension_apply f ht hw]
+    obtain ⟨w, hw⟩ := qD hx
+    rw [ze f ht hw]
     let eval : (Coord m →ᵃ[ℝ] Coord p) →+ Coord p :=
       ⟨⟨fun B => B x, rfl⟩, fun _ _ => rfl⟩
     change _ = eval (∑ v ∈ t, (LinearMap.toAffineMap
@@ -2633,7 +2633,7 @@ private theorem simplexwiseExtension_isAffineComplexMap {m p : ℕ} {K : Complex
       change w v • f v = c v x • f v
       rw [hc x w hw])
   · intro t ht
-    rw [Finset.image_congr (fun x hx => simplexwiseExtension_vertex f (complex_face_vertex ht hx))]
+    rw [Finset.image_congr (fun x hx => simplexwiseExtension_vertex f (qR ht hx))]
     exact h t ht
 
 open scoped Classical in
@@ -2661,7 +2661,7 @@ private theorem vertexExtension_mapsFace {m p : ℕ} {K : Complex m} {N : Comple
     {t : Finset (Coord m)} (ht : t ∈ K.faces) :
     t.image (vertexExtension e) ∈ N.faces := by
   classical
-  let v : t ↪ K.vertices := ⟨fun x => ⟨x.val, complex_face_vertex ht x.property⟩,
+  let v : t ↪ K.vertices := ⟨fun x => ⟨x.val, qR ht x.property⟩,
     fun x y h => Subtype.ext (congrArg (fun z : K.vertices => z.val) h)⟩
   let s := t.attach.map v
   have hs : s.map (Function.Embedding.subtype _) = t := by
@@ -2679,9 +2679,9 @@ private theorem vertexExtension_mapsFace {m p : ℕ} {K : Complex m} {N : Comple
       Equiv.toEmbedding_apply, Function.Embedding.subtype_apply]
     constructor
     · rintro ⟨x, ⟨u, _, rfl⟩, rfl⟩
-      exact ⟨u.val, u.property, vertexExtension_apply e (complex_face_vertex ht u.property)⟩
+      exact ⟨u.val, u.property, vertexExtension_apply e (qR ht u.property)⟩
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨v ⟨x, hx⟩, ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩, (vertexExtension_apply e (complex_face_vertex ht hx)).symm⟩
+      exact ⟨v ⟨x, hx⟩, ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩, (vertexExtension_apply e (qR ht hx)).symm⟩
   rw [← him]
   exact (he s).mp (hs.symm ▸ ht)
 
@@ -2714,18 +2714,18 @@ private theorem simplexwiseExtension_inverse {m p : ℕ} {K : Complex m} {N : Co
     (hfg : ∀ v ∈ K.vertices, g (f v) = v) {x : Coord m} (hx : x ∈ K.space) :
     simplexwiseExtension N g (simplexwiseExtension K f x) = x := by
   classical
-  obtain ⟨t, ht, w, hw⟩ := exists_face_barycentric hx
-  have hgf (v) (hv : v ∈ t) := hfg v (complex_face_vertex ht hv)
+  obtain ⟨t, ht, w, hw⟩ := qZ hx
+  have hgf (v) (hv : v ∈ t) := hfg v (qR ht hv)
   obtain ⟨z, hz, hval⟩ := hw.image_of_leftInverse hgf
   have he : InjOn f (t : Set (Coord m)) := by
     intro a ha b hb h
     rw [← hgf a ha, ← hgf b hb, h]
-  rw [simplexwiseExtension_apply f ht hw, simplexwiseExtension_apply g (hf t ht) hz,
+  rw [ze f ht hw, ze g (hf t ht) hz,
     sum_image (fun _ ha _ hb h => he ha hb h)]
   rw [← hw.point]
   exact sum_congr rfl (fun v hv => by rw [hval v hv, hgf v hv])
 
-private theorem simpliciallyIsomorphic_affineMaps {m p : ℕ} {K : Complex m} {N : Complex p}
+private theorem qm {m p : ℕ} {K : Complex m} {N : Complex p}
     (h : SimpliciallyIsomorphic K N) :
     ∃ (f : Coord m → Coord p)
       (g : Coord p → Coord m),
@@ -2746,8 +2746,8 @@ private theorem simpliciallyIsomorphic_affineMaps {m p : ℕ} {K : Complex m} {N
     exact he.symm
   have hf (t) (ht : t ∈ K.faces) := vertexExtension_mapsFace e he ht
   have hg (t) (ht : t ∈ N.faces) := vertexExtension_mapsFace e.symm he' ht
-  exact ⟨_, _, simplexwiseExtension_isAffineComplexMap _ hf,
-    simplexwiseExtension_isAffineComplexMap _ hg,
+  exact ⟨_, _, zr _ hf,
+    zr _ hg,
     fun x hx => simplexwiseExtension_inverse hf (fun _ hv => vertexExtension_inverse e hv) hx,
     fun y hy => simplexwiseExtension_inverse hg (fun _ hv => vertexExtension_inverse e.symm hv) hy⟩
 
@@ -2758,7 +2758,7 @@ private theorem transport_hull_subdivision {m p : ℕ} {K M : Complex m} {N : Co
       convexHull ℝ ((t.image f : Finset _) : Set (Coord p)) := by
   obtain ⟨u, hu, htu⟩ := hM.2.2 t ht
   obtain ⟨A, hA⟩ := hf.affineOn u hu
-  rw [coe_image, image_hull_eq_of_eqOn_affine (hA.mono htu)]
+  rw [coe_image, zD (hA.mono htu)]
 
 open scoped Classical in
 private theorem transportComplex_hasFacetShelling {m p d : ℕ} {K : Complex m} {N : Complex p}
@@ -2766,8 +2766,8 @@ private theorem transportComplex_hasFacetShelling {m p d : ℕ} {K : Complex m} 
     {g : Coord p → Coord m}
     (hf : AffineComplexMap K N f) (hg : AffineComplexMap N K g)
     (hgf : ∀ x ∈ K.space, g (f x) = x)
-    {M : Complex m} (hM : IsSubdivision M K) (hS : HasFacetShelling M d) :
-    HasFacetShelling (transportComplex hf hg hgf hM) d := by
+    {M : Complex m} (hM : IsSubdivision M K) (hS : qk M d) :
+    qk (zn hf hg hgf hM) d := by
   classical
   obtain ⟨I, lo, hI, ⟨S⟩⟩ := hS
   letI := lo
@@ -2830,12 +2830,12 @@ private theorem transportComplex_back_subdivision {m p : ℕ} {K : Complex m} {N
     (hf : AffineComplexMap K N f) (hg : AffineComplexMap N K g)
     (hgf : ∀ x ∈ K.space, g (f x) = x) (hfg : ∀ y ∈ N.space, f (g y) = y)
     {U : Complex m} (hU : IsSubdivision U K) {R : Complex p}
-    (hR : IsSubdivision R (transportComplex hf hg hgf hU)) :
-    IsSubdivision (transportComplex hg hf hfg
-      (subdivision_trans hR (transportComplex_subdivision hf hg hgf hfg hU))) U := by
+    (hR : IsSubdivision R (zn hf hg hgf hU)) :
+    IsSubdivision (zn hg hf hfg
+      (zd hR (qp hf hg hgf hfg hU))) U := by
   classical
-  let hRN := subdivision_trans hR (transportComplex_subdivision hf hg hgf hfg hU)
-  have hsub := transportComplex_subdivision hg hf hfg hgf hRN
+  let hRN := zd hR (qp hf hg hgf hfg hU)
+  have hsub := qp hg hf hfg hgf hRN
   refine ⟨hsub.1, hsub.2.1.trans hU.2.1.symm, ?_⟩
   rintro _ ⟨r, hr, rfl⟩
   obtain ⟨_, ⟨u, hu, rfl⟩, hru⟩ := hR.2.2 r hr
@@ -2852,51 +2852,51 @@ private theorem transportComplex_back_subdivision {m p : ℕ} {K : Complex m} {N
   change g (f x) ∈ _
   rwa [hgf x hxK]
 
-private theorem exists_shellable_subdivision_of_plHomeomorphic {m p d : ℕ}
+private theorem zS {m p d : ℕ}
     {C : Complex m} (hC : C.faces.Finite) {T : Complex p}
-    (hT : T.faces.Finite) (hshell : HasFacetShelling T d) (hpl : PLHomeomorphic C.space T.space) :
-    ∃ S : Complex m, IsSubdivision S C ∧ HasFacetShelling S d := by
+    (hT : T.faces.Finite) (hshell : qk T d) (hpl : PLHomeomorphic C.space T.space) :
+    ∃ S : Complex m, IsSubdivision S C ∧ qk S d := by
   obtain ⟨K, N, hK, hN, heK, heN, hiso⟩ := hpl
   obtain ⟨U, hUC, hUK, _⟩ := exists_common_subdivision hC hK heK.symm
-  obtain ⟨f, g, hf, hg, hgf, hfg⟩ := simpliciallyIsomorphic_affineMaps hiso
-  let V := transportComplex hf hg hgf hUK
-  have hVN : IsSubdivision V N := transportComplex_subdivision hf hg hgf hfg hUK
+  obtain ⟨f, g, hf, hg, hgf, hfg⟩ := qm hiso
+  let V := zn hf hg hgf hUK
+  have hVN : IsSubdivision V N := qp hf hg hgf hfg hUK
   obtain ⟨R, _, hRV, hstep⟩ := exists_common_subdivision hT hVN.1 (hVN.2.1.trans heN).symm
-  have hRN := subdivision_trans hRV hVN
-  let S := transportComplex hg hf hfg hRN
+  have hRN := zd hRV hVN
+  let S := zn hg hf hfg hRN
   have hSU : IsSubdivision S U := transportComplex_back_subdivision hf hg hgf hfg hUK hRV
-  exact ⟨S, subdivision_trans hSU hUC,
+  exact ⟨S, zd hSU hUC,
     transportComplex_hasFacetShelling hg hf hfg hRN (hstep.hasFacetShelling hshell)⟩
 
 private theorem exists_shellable_subdivision {m d : ℕ} {C : Complex m} (hC : C.faces.Finite)
     (hpl : PLHomeomorphic C.space (stdSimplex ℝ (Fin (d + 1))) ∨
       PLHomeomorphic C.space (simplexBoundary (d + 2))) :
-    ∃ S : Complex m, IsSubdivision S C ∧ HasFacetShelling S d := by
+    ∃ S : Complex m, IsSubdivision S C ∧ qk S d := by
   rcases hpl with hb | hs
   · obtain ⟨T, hT, he, ht⟩ := stdSimplex_has_shelling d
-    exact exists_shellable_subdivision_of_plHomeomorphic hC hT ht (he.symm ▸ hb)
+    exact zS hC hT ht (he.symm ▸ hb)
   · obtain ⟨T, hT, he, ht⟩ := simplexBoundary_has_shelling d
-    exact exists_shellable_subdivision_of_plHomeomorphic hC hT ht (he.symm ▸ hs)
+    exact zS hC hT ht (he.symm ▸ hs)
 
 open scoped Classical in
 private noncomputable def complexWeight {m : ℕ} (K : Complex m)
     (v x : Coord m) : ℝ :=
-  if hx : x ∈ K.space then (exists_face_barycentric hx).choose_spec.2.choose v else 0
+  if hx : x ∈ K.space then (qZ hx).choose_spec.2.choose v else 0
 
-private theorem complexWeight_eq {m : ℕ} {K : Complex m}
+private theorem qq {m : ℕ} {K : Complex m}
     {t : Finset (Coord m)} (ht : t ∈ K.faces)
     {x : Coord m} {w : Coord m → ℝ} (hw : Barycentric t x w)
     (v : Coord m) : complexWeight K v x = w v := by
   classical
   have hx := K.convexHull_subset_space ht hw.mem_convexHull
   simp only [complexWeight, dif_pos hx]
-  exact congrFun (barycentric_weights_eq (exists_face_barycentric hx).choose_spec.1 ht
-    (exists_face_barycentric hx).choose_spec.2.choose_spec hw) v
+  exact congrFun (qS (qZ hx).choose_spec.1 ht
+    (qZ hx).choose_spec.2.choose_spec hw) v
 
 open scoped Classical in
 private theorem exists_shelling_with_maximal_weight {m d : ℕ} {K M : Complex m}
-    (hK : K.faces.Finite) (hM : IsSubdivision M K) (hS : HasFacetShelling M d) :
-    ∃ L : Complex m, IsSubdivision L K ∧ HasFacetShelling L d ∧
+    (hK : K.faces.Finite) (hM : IsSubdivision M K) (hS : qk M d) :
+    ∃ L : Complex m, IsSubdivision L K ∧ qk L d ∧
       ∀ t ∈ L.faces, ∃ u ∈ K.faces,
         convexHull ℝ (t : Set (Coord m)) ⊆
           convexHull ℝ (u : Set (Coord m)) ∧
@@ -2910,33 +2910,33 @@ private theorem exists_shelling_with_maximal_weight {m d : ℕ} {K M : Complex m
     exact Subtype.ext (Finset.singleton_injective he))
   let G := fun a : K.vertices × K.vertices => fun x =>
     complexWeight K a.1.val x - complexWeight K a.2.val x
-  have hG (a : K.vertices × K.vertices) : simplexwiseAffine K (G a) := by
+  have hG (a : K.vertices × K.vertices) : zF K (G a) := by
     intro t ht
-    obtain ⟨c, hc⟩ := simplex_affine_weights (K.indep ht)
+    obtain ⟨c, hc⟩ := qt (K.indep ht)
     refine ⟨c a.1.val - c a.2.val, ?_⟩
     intro x hx
-    obtain ⟨w, hw⟩ := barycentric_exists hx
-    simp [G, complexWeight_eq ht hw, hc x w hw, AffineMap.coe_sub]
+    obtain ⟨w, hw⟩ := qD hx
+    simp [G, qq ht hw, hc x w hw, AffineMap.coe_sub]
   obtain ⟨L, hLM, hStep, hcuts⟩ :=
-    exists_simultaneously_separated_subdivision hM.1 (finite_range G)
+    za hM.1 (finite_range G)
       (by
         intro g hg
         obtain ⟨a, rfl⟩ := mem_range.mp hg
-        exact simplexwiseAffine_of_subdivision hM (hG a))
-  have hLK := subdivision_trans hLM hM
+        exact qe hM (hG a))
+  have hLK := zd hLM hM
   refine ⟨L, hLK, hStep.hasFacetShelling hS, fun t ht => ?_⟩
   obtain ⟨u, hu, htu⟩ := hLK.2.2 t ht
-  obtain ⟨x, q, hq, hqpos⟩ := positiveBarycentric_exists (L.nonempty_of_mem_faces ht)
+  obtain ⟨x, q, hq, hqpos⟩ := qL (L.nonempty_of_mem_faces ht)
   obtain ⟨a, ha, hamax⟩ := Finset.exists_max_image u (fun v => complexWeight K v x)
     (K.nonempty_of_mem_faces hu)
   refine ⟨u, hu, htu, a, ha, fun y hy v hv => ?_⟩
   let b : K.vertices × K.vertices :=
-    (⟨a, complex_face_vertex hu ha⟩, ⟨v, complex_face_vertex hu hv⟩)
-  obtain ⟨A, hA⟩ := simplexwiseAffine_of_subdivision hLK (hG b) t ht
+    (⟨a, qR hu ha⟩, ⟨v, qR hu hv⟩)
+  obtain ⟨A, hA⟩ := qe hLK (hG b) t ht
   have hn : 0 ≤ G b x := sub_nonneg.mpr (hamax v hv)
   have hs : ¬ crossesCut (G b) t := hcuts _ (mem_range_self b) t ht
   have hsign := hq.nonneg_on_face_of_nonneg hqpos hA hs hn
-  obtain ⟨w, hw⟩ := barycentric_exists hy
+  obtain ⟨w, hw⟩ := qD hy
   have hsignY : 0 ≤ G b y := by
     rw [hA hy, hw.affine_apply]
     exact sum_nonneg fun z hz => mul_nonneg (hw.nonneg z)
@@ -2945,29 +2945,29 @@ private theorem exists_shelling_with_maximal_weight {m d : ℕ} {K M : Complex m
 
 private theorem transverse_weight_le_max {m : ℕ} {K : Complex m}
     {s t u : Finset (Coord m)} (ht : t ∈ K.faces)
-    (hst : s ⊆ t) (hu : u ∈ (linkComplex K s).faces)
+    (hst : s ⊆ t) (hu : u ∈ (qB K s).faces)
     {D : Set (Coord m)} (hD : D ⊆ convexHull ℝ (u : Set (Coord m)))
     {a : Coord m} (ha : a ∈ u)
-    (hMax : ∀ x ∈ D, ∀ v ∈ u, complexWeight (linkComplex K s) v x ≤ complexWeight (linkComplex K s) a x)
+    (hMax : ∀ x ∈ D, ∀ v ∈ u, complexWeight (qB K s) v x ≤ complexWeight (qB K s) a x)
     {x : Coord m} {w : Coord m → ℝ}
-    (hw : Barycentric t x w) (hdir : HasTransverseDirection s x w D) :
+    (hw : Barycentric t x w) (hdir : zM s x w D) :
     ∀ v ∉ s, w v ≤ w a := by
   classical
   intro v hvs
-  by_cases hm : transverseMass s w = 0
-  · rw [transverse_zero_weights hw hst hm v hvs]
+  by_cases hm : qO s w = 0
+  · rw [qy hw hst hm v hvs]
     exact hw.nonneg a
-  · obtain ⟨hface, hb⟩ := transverse_direction_weights hw hst ht hm
+  · obtain ⟨hface, hb⟩ := qo hw hst ht hm
     have hdz := hdir.resolve_left hm
-    obtain ⟨q, hq⟩ := barycentric_exists (hD hdz)
-    have he := barycentric_weights_eq hface hu hb hq
-    have htpos : 0 < transverseMass s w := lt_of_le_of_ne (by
-      rw [transverseMass_eq hw hst]
+    obtain ⟨q, hq⟩ := qD (hD hdz)
+    have he := qS hface hu hb hq
+    have htpos : 0 < qO s w := lt_of_le_of_ne (by
+      rw [zO hw hst]
       exact sum_nonneg fun v _ => hw.nonneg v) (Ne.symm hm)
     have has : a ∉ s := fun h => (Finset.disjoint_left.mp hu.2.1) h ha
     by_cases hvu : v ∈ u
     · have h := hMax _ hdz v hvu
-      rw [complexWeight_eq hu hq, complexWeight_eq hu hq, ← he] at h
+      rw [qq hu hq, qq hu hq, ← he] at h
       simp only [if_neg hvs, if_neg has] at h
       exact (div_le_div_iff_of_pos_right htpos).mp h
     · have h := congrFun he v
@@ -2977,13 +2977,13 @@ private theorem transverse_weight_le_max {m : ℕ} {K : Complex m}
 
 private theorem threshold_maximum_inequality {m : ℕ} {K : Complex m}
     {s t u : Finset (Coord m)} (ht : t ∈ K.faces)
-    (hst : s ⊆ t) (hu : u ∈ (linkComplex K s).faces)
+    (hst : s ⊆ t) (hu : u ∈ (qB K s).faces)
     {D : Set (Coord m)} (hD : D ⊆ convexHull ℝ (u : Set (Coord m)))
     {a : Coord m} (ha : a ∈ u)
-    (hMax : ∀ x ∈ D, ∀ v ∈ u, complexWeight (linkComplex K s) v x ≤ complexWeight (linkComplex K s) a x)
+    (hMax : ∀ x ∈ D, ∀ v ∈ u, complexWeight (qB K s) v x ≤ complexWeight (qB K s) a x)
     {x : Coord m} {w : Coord m → ℝ}
-    (hw : Barycentric t x w) (hdir : HasTransverseDirection s x w D) {ε : ℝ} :
-    FitsThreshold ε s w ↔ (∀ v ∈ s, ε ≤ w v) ∧ w a ≤ ε := by
+    (hw : Barycentric t x w) (hdir : zM s x w D) {ε : ℝ} :
+    zv ε s w ↔ (∀ v ∈ s, ε ≤ w v) ∧ w a ≤ ε := by
   constructor
   · intro h
     exact ⟨h.1, h.2 a (fun h => (Finset.disjoint_left.mp hu.2.1) h ha)⟩
@@ -2994,10 +2994,10 @@ private theorem complexWeight_affineOn {m : ℕ} {K : Complex m}
     {u : Finset (Coord m)} (hu : u ∈ K.faces) (a : Coord m) :
     ∃ c : Coord m →ᵃ[ℝ] ℝ,
       EqOn (complexWeight K a) c (convexHull ℝ (u : Set (Coord m))) := by
-  obtain ⟨c, hc⟩ := simplex_affine_weights (K.indep hu)
+  obtain ⟨c, hc⟩ := qt (K.indep hu)
   refine ⟨c a, fun x hx => ?_⟩
-  obtain ⟨w, hw⟩ := barycentric_exists hx
-  rw [complexWeight_eq hu hw, hc x w hw]
+  obtain ⟨w, hw⟩ := qD hx
+  rw [qq hu hw, hc x w hw]
 
 open scoped Classical in
 private theorem Barycentric.join_of_coefficients {m : ℕ}
@@ -3028,30 +3028,30 @@ private theorem Barycentric.join_of_coefficients {m : ℕ}
           sum_congr rfl fun v hv => by rw [if_neg (hnot v hv), smul_smul]
         _ = r • z := by rw [← smul_sum, hq.point]
 
-private def SectorCoordinates {m : ℕ} (K : Complex m) (ε : ℝ)
+private def qf {m : ℕ} (K : Complex m) (ε : ℝ)
     (s σ : Finset (Coord m)) (a x : Coord m)
     (A B : Coord m → ℝ) : Prop :=
   (∀ v ∈ s, ε ≤ A v) ∧ (∀ z ∈ σ, 0 ≤ B z) ∧
   (∑ v ∈ s, A v) + (∑ z ∈ σ, B z) = 1 ∧
-  (∑ z ∈ σ, B z * complexWeight (linkComplex K s) a z) ≤ ε ∧
+  (∑ z ∈ σ, B z * complexWeight (qB K s) a z) ≤ ε ∧
   (∑ v ∈ s, A v • v) + (∑ z ∈ σ, B z • z) = x ∧
   (∀ v ∈ s, A v = complexWeight K v x)
 
 open scoped Classical in
-private theorem thresholdSector_of_parameters {m : ℕ} {K : Complex m}
-    {s u σ : Finset (Coord m)} (hu : u ∈ (linkComplex K s).faces)
+private theorem zP {m : ℕ} {K : Complex m}
+    {s u σ : Finset (Coord m)} (hu : u ∈ (qB K s).faces)
     (hD : convexHull ℝ (σ : Set (Coord m)) ⊆
       convexHull ℝ (u : Set (Coord m)))
     {a : Coord m} (ha : a ∈ u)
     (hMax : ∀ z ∈ convexHull ℝ (σ : Set (Coord m)), ∀ v ∈ u,
-      complexWeight (linkComplex K s) v z ≤ complexWeight (linkComplex K s) a z)
+      complexWeight (qB K s) v z ≤ complexWeight (qB K s) a z)
     {ε : ℝ} (hε : 0 < ε)
     {A B : Coord m → ℝ}
     (hA : ∀ v ∈ s, ε ≤ A v) (hB : ∀ z ∈ σ, 0 ≤ B z)
     (hsum : (∑ v ∈ s, A v) + (∑ z ∈ σ, B z) = 1)
-    (hcap : (∑ z ∈ σ, B z * complexWeight (linkComplex K s) a z) ≤ ε) :
+    (hcap : (∑ z ∈ σ, B z * complexWeight (qB K s) a z) ≤ ε) :
     let x := (∑ v ∈ s, A v • v) + (∑ z ∈ σ, B z • z)
-    x ∈ thresholdSector K ε s (convexHull ℝ (σ : Set (Coord m))) ∧
+    x ∈ qE K ε s (convexHull ℝ (σ : Set (Coord m))) ∧
       ∀ v ∈ s, A v = complexWeight K v x := by
   dsimp only
   let D := convexHull ℝ (σ : Set (Coord m))
@@ -3062,8 +3062,8 @@ private theorem thresholdSector_of_parameters {m : ℕ} {K : Complex m}
   have hr : 0 ≤ r := sum_nonneg hB
   have hrepr : ∃ z ∈ convexHull ℝ (u : Set (Coord m)),
       (r = 0 ∨ z ∈ D) ∧ r • z = ∑ y ∈ σ, B y • y ∧
-      r * complexWeight (linkComplex K s) a z =
-        ∑ y ∈ σ, B y * complexWeight (linkComplex K s) a y := by
+      r * complexWeight (qB K s) a z =
+        ∑ y ∈ σ, B y * complexWeight (qB K s) a y := by
     by_cases hz : r = 0
     · have hzero := (sum_eq_zero_iff_of_nonneg hB).mp hz
       refine ⟨a, subset_convexHull ℝ _ ha, Or.inl hz, ?_, ?_⟩
@@ -3093,20 +3093,20 @@ private theorem thresholdSector_of_parameters {m : ℕ} {K : Complex m}
         rw [show b v = _ from if_pos hv, ← mul_assoc, mul_div_cancel₀ _ hz,
           ← hc (hD (subset_convexHull ℝ _ hv))]
   obtain ⟨z, hzu, hzD, hpoint, hval⟩ := hrepr
-  obtain ⟨q, hq⟩ := barycentric_exists hzu
+  obtain ⟨q, hq⟩ := qD hzu
   let w := fun v => if v ∈ s then A v else r * q v
   have hw := hq.join_of_coefficients hu.2.1 (fun v hv => hε.le.trans (hA v hv)) hr hsum
   have hdir :
-      HasTransverseDirection s ((∑ v ∈ s, A v • v) + r • z) w D := by
+      zM s ((∑ v ∈ s, A v • v) + r • z) w D := by
     have hAeq (v) (hv : v ∈ s) : w v = A v := if_pos hv
-    have hm : transverseMass s w = r := by
-      unfold transverseMass
+    have hm : qO s w = r := by
+      unfold qO
       rw [sum_congr rfl hAeq]
       linarith
     by_cases hz : r = 0
     · exact Or.inl (hm.trans hz)
     · right
-      unfold transverseVector
+      unfold zE
       have he : (∑ v ∈ s, w v • v) = ∑ v ∈ s, A v • v :=
         sum_congr rfl fun v hv => by rw [hAeq v hv]
       rw [hm, he, add_sub_cancel_left, smul_smul, inv_mul_cancel₀ hz, one_smul]
@@ -3114,63 +3114,63 @@ private theorem thresholdSector_of_parameters {m : ℕ} {K : Complex m}
   have hfit := (threshold_maximum_inequality hu.2.2 hst hu hD ha hMax hw hdir).mpr (by
     refine ⟨fun v hv => (if_pos hv : w v = A v).symm ▸ hA v hv, ?_⟩
     change (if a ∈ s then A a else r * q a) ≤ ε
-    rw [if_neg has, ← complexWeight_eq hu hq a, hval]
+    rw [if_neg has, ← qq hu hq a, hval]
     exact hcap)
   rw [← hpoint]
   refine ⟨⟨s ∪ u, hu.2.2, w, hw, hfit, hdir⟩, fun v hv => ?_⟩
-  rw [complexWeight_eq hu.2.2 hw, if_pos hv]
+  rw [qq hu.2.2 hw, if_pos hv]
 
 open scoped Classical in
-private theorem thresholdSector_join_coordinates {m : ℕ} {K : Complex m}
-    {s u σ : Finset (Coord m)} (hu : u ∈ (linkComplex K s).faces)
+private theorem qr {m : ℕ} {K : Complex m}
+    {s u σ : Finset (Coord m)} (hu : u ∈ (qB K s).faces)
     (hD : convexHull ℝ (σ : Set (Coord m)) ⊆
       convexHull ℝ (u : Set (Coord m)))
     {a : Coord m} (ha : a ∈ u)
     (hMax : ∀ z ∈ convexHull ℝ (σ : Set (Coord m)), ∀ v ∈ u,
-      complexWeight (linkComplex K s) v z ≤ complexWeight (linkComplex K s) a z)
+      complexWeight (qB K s) v z ≤ complexWeight (qB K s) a z)
     {ε : ℝ} (hε : 0 < ε) {x : Coord m} :
-    x ∈ thresholdSector K ε s (convexHull ℝ (σ : Set (Coord m))) ↔
-      ∃ A B, SectorCoordinates K ε s σ a x A B := by
+    x ∈ qE K ε s (convexHull ℝ (σ : Set (Coord m))) ↔
+      ∃ A B, qf K ε s σ a x A B := by
   let D := convexHull ℝ (σ : Set (Coord m))
   have hst : s ⊆ s ∪ u := Finset.subset_union_left
   have has : a ∉ s := fun hs => (Finset.disjoint_left.mp hu.2.1) hs ha
   obtain ⟨c, hc⟩ := complexWeight_affineOn hu a
   constructor
   · intro hx
-    have hxt := thresholdSector_subset_simplex hε hu hD hx
+    have hxt := zo hε hu hD hx
     obtain ⟨t, ht, w, hw, hfit, hdir⟩ := hx
-    obtain ⟨q, hq⟩ := barycentric_exists hxt
-    have heq := barycentric_weights_eq ht hu.2.2 hw hq
+    obtain ⟨q, hq⟩ := qD hxt
+    have heq := qS ht hu.2.2 hw hq
     subst q
     have hweights (v) (_ : v ∈ s) : w v = complexWeight K v x :=
-      (complexWeight_eq ht hw v).symm
-    let r := transverseMass s w
+      (qq ht hw v).symm
+    let r := qO s w
     have hr : 0 ≤ r := by
       dsimp [r]
-      rw [transverseMass_eq hq hst]
+      rw [zO hq hst]
       exact sum_nonneg fun v _ => hq.nonneg v
     by_cases hz : r = 0
     · refine ⟨w, 0, hfit.1, by simp, ?_, by simpa using hε.le, ?_, hweights⟩
       · have hm := hz
-        simp only [r, transverseMass, sub_eq_zero] at hm
+        simp only [r, qO, sub_eq_zero] at hm
         simpa using hm.symm
       · have hm := transverseVector_eq hq hst
         have hv : ∀ v ∈ (s ∪ u) \ s, w v • v = 0 := by
           intro v hv
-          rw [transverse_zero_weights hq hst hz v (Finset.mem_sdiff.mp hv).2, zero_smul]
-        rw [sum_eq_zero hv, transverseVector, sub_eq_zero] at hm
+          rw [qy hq hst hz v (Finset.mem_sdiff.mp hv).2, zero_smul]
+        rw [sum_eq_zero hv, zE, sub_eq_zero] at hm
         simpa using hm.symm
-    · let z := r⁻¹ • transverseVector s x w
+    · let z := r⁻¹ • zE s x w
       have hzD : z ∈ D := hdir.resolve_left hz
-      obtain ⟨b, hb⟩ := barycentric_exists hzD
-      obtain ⟨hl, hqz⟩ := transverse_direction_weights hq hst hu.2.2 hz
-      have hwz : complexWeight (linkComplex K s) a z = w a / r := by
-        rw [complexWeight_eq hl hqz, if_neg has]
-      have he (y) (hy : y ∈ σ) : complexWeight (linkComplex K s) a y = c y :=
+      obtain ⟨b, hb⟩ := qD hzD
+      obtain ⟨hl, hqz⟩ := qo hq hst hu.2.2 hz
+      have hwz : complexWeight (qB K s) a z = w a / r := by
+        rw [qq hl hqz, if_neg has]
+      have he (y) (hy : y ∈ σ) : complexWeight (qB K s) a y = c y :=
         hc (hD (subset_convexHull ℝ _ hy))
       refine ⟨w, fun p => r * b p, hfit.1, fun p _ => mul_nonneg hr (hb.nonneg p), ?_, ?_, ?_, hweights⟩
       · rw [← mul_sum, hb.mass, mul_one]
-        dsimp [r, transverseMass]
+        dsimp [r, qO]
         ring
       · rw [sum_congr rfl (fun p hp => by rw [he p hp, mul_assoc]), ← mul_sum,
           ← hb.affine_apply c, ← hc (hD hzD), hwz, mul_div_cancel₀ _ hz]
@@ -3182,35 +3182,35 @@ private theorem thresholdSector_join_coordinates {m : ℕ} {K : Complex m}
             _ = r • z := by rw [← smul_sum, hb.point]
         rw [hsum]
         change _ + r • (r⁻¹ • _) = _
-        rw [smul_smul, mul_inv_cancel₀ hz, one_smul, transverseVector]
+        rw [smul_smul, mul_inv_cancel₀ hz, one_smul, zE]
         abel
   · rintro ⟨A, B, hA, hB, hsum, hcap, rfl, _⟩
-    exact (thresholdSector_of_parameters hu hD ha hMax hε hA hB hsum hcap).1
+    exact (zP hu hD ha hMax hε hA hB hsum hcap).1
 
-private theorem thresholdWall_at_sector {m : ℕ} {K : Complex m} {ε : ℝ}
+private theorem zH {m : ℕ} {K : Complex m} {ε : ℝ}
     {s : Finset (Coord m)} {D : Set (Coord m)}
-    {x : Coord m} (hx : x ∈ thresholdSector K ε s D) :
-    x ∈ thresholdWall K ε s ↔ ∃ v ∈ s, complexWeight K v x = ε := by
+    {x : Coord m} (hx : x ∈ qE K ε s D) :
+    x ∈ zt K ε s ↔ ∃ v ∈ s, complexWeight K v x = ε := by
   obtain ⟨t, ht, w, hw, hfit, _⟩ := hx
   constructor
   · rintro ⟨u, hu, q, hq, _, v, hv, he⟩
-    exact ⟨v, hv, (complexWeight_eq hu hq v).trans he⟩
+    exact ⟨v, hv, (qq hu hq v).trans he⟩
   · rintro ⟨v, hv, he⟩
-    exact ⟨t, ht, w, hw, hfit, v, hv, (complexWeight_eq ht hw v).symm.trans he⟩
+    exact ⟨t, ht, w, hw, hfit, v, hv, (qq ht hw v).symm.trans he⟩
 
 open scoped Classical in
-private theorem SectorCoordinates.erase_iff {m : ℕ} {K : Complex m} {ε : ℝ}
+private theorem qf.erase_iff {m : ℕ} {K : Complex m} {ε : ℝ}
     {s σ : Finset (Coord m)} {a x z : Coord m}
     {A B : Coord m → ℝ} (hz : z ∈ σ) (hB : B z = 0) :
-    SectorCoordinates K ε s (σ.erase z) a x A B ↔ SectorCoordinates K ε s σ a x A B := by
+    qf K ε s (σ.erase z) a x A B ↔ qf K ε s σ a x A B := by
   have hsum {U : Type} [AddCommMonoid U] (f : Coord m → U)
       (hf : f z = 0) : (∑ y ∈ σ.erase z, f y) = ∑ y ∈ σ, f y := by
     have h := Finset.sum_erase_add _ f hz
     rwa [hf, add_zero] at h
   have h1 := hsum B hB
-  have h2 := hsum (fun y => B y * complexWeight (linkComplex K s) a y) (by simp [hB])
+  have h2 := hsum (fun y => B y * complexWeight (qB K s) a y) (by simp [hB])
   have h3 := hsum (fun y => B y • y) (by simp [hB])
-  unfold SectorCoordinates
+  unfold qf
   rw [h1, h2, h3]
   have hn : (∀ y ∈ σ.erase z, 0 ≤ B y) ↔ ∀ y ∈ σ, 0 ≤ B y := by
     constructor
@@ -3223,25 +3223,25 @@ private theorem SectorCoordinates.erase_iff {m : ℕ} {K : Complex m} {ε : ℝ}
 
 open scoped Classical in
 private theorem thresholdSector_erase_coordinates {m : ℕ} {K : Complex m}
-    {s u σ : Finset (Coord m)} (hu : u ∈ (linkComplex K s).faces)
+    {s u σ : Finset (Coord m)} (hu : u ∈ (qB K s).faces)
     (hD : convexHull ℝ (σ : Set (Coord m)) ⊆
       convexHull ℝ (u : Set (Coord m)))
     {a : Coord m} (ha : a ∈ u)
     (hMax : ∀ y ∈ convexHull ℝ (σ : Set (Coord m)), ∀ v ∈ u,
-      complexWeight (linkComplex K s) v y ≤ complexWeight (linkComplex K s) a y)
+      complexWeight (qB K s) v y ≤ complexWeight (qB K s) a y)
     {ε : ℝ} (hε : 0 < ε) {x z : Coord m} (hz : z ∈ σ) :
-    x ∈ thresholdSector K ε s (convexHull ℝ ((σ.erase z : Finset _) : Set (Coord m))) ↔
-      ∃ A B, SectorCoordinates K ε s σ a x A B ∧ B z = 0 := by
+    x ∈ qE K ε s (convexHull ℝ ((σ.erase z : Finset _) : Set (Coord m))) ↔
+      ∃ A B, qf K ε s σ a x A B ∧ B z = 0 := by
   have hs : convexHull ℝ ((σ.erase z : Finset _) : Set (Coord m)) ⊆
       convexHull ℝ (σ : Set (Coord m)) :=
     convexHull_mono (coe_subset.mpr (erase_subset _ _))
-  rw [thresholdSector_join_coordinates hu (hs.trans hD) ha (fun y hy => hMax y (hs hy)) hε]
+  rw [qr hu (hs.trans hD) ha (fun y hy => hMax y (hs hy)) hε]
   constructor
   · rintro ⟨A, B, h⟩
     let B' := fun y => if y = z then 0 else B y
     have hz' : B' z = 0 := if_pos rfl
     have he (y) (hy : y ∈ σ.erase z) : B' y = B y := if_neg (mem_erase.mp hy).1
-    have h' : SectorCoordinates K ε s (σ.erase z) a x A B' := by
+    have h' : qf K ε s (σ.erase z) a x A B' := by
       obtain ⟨hA, hB, hm, hc, hp, hw⟩ := h
       refine ⟨hA, fun y hy => (he y hy).symm ▸ hB y hy, ?_, ?_, ?_, hw⟩
       · rw [sum_congr rfl he]
@@ -3251,38 +3251,38 @@ private theorem thresholdSector_erase_coordinates {m : ℕ} {K : Complex m}
       · have hsum : (∑ y ∈ σ.erase z, B' y • y) = ∑ y ∈ σ.erase z, B y • y :=
           sum_congr rfl fun y hy => by rw [he y hy]
         rwa [hsum]
-    exact ⟨A, B', (SectorCoordinates.erase_iff hz hz').mp h', hz'⟩
+    exact ⟨A, B', (qf.erase_iff hz hz').mp h', hz'⟩
   · rintro ⟨A, B, h, hz'⟩
-    exact ⟨A, B, (SectorCoordinates.erase_iff hz hz').mpr h⟩
+    exact ⟨A, B, (qf.erase_iff hz hz').mpr h⟩
 
 open scoped Classical in
 private theorem thresholdSector_attachment_coordinates {m : ℕ} {K : Complex m}
-    {s u σ : Finset (Coord m)} (hu : u ∈ (linkComplex K s).faces)
+    {s u σ : Finset (Coord m)} (hu : u ∈ (qB K s).faces)
     (hD : convexHull ℝ (σ : Set (Coord m)) ⊆
       convexHull ℝ (u : Set (Coord m)))
     {a : Coord m} (ha : a ∈ u)
     (hMax : ∀ y ∈ convexHull ℝ (σ : Set (Coord m)), ∀ v ∈ u,
-      complexWeight (linkComplex K s) v y ≤ complexWeight (linkComplex K s) a y)
+      complexWeight (qB K s) v y ≤ complexWeight (qB K s) a y)
     {ε : ℝ} (hε : 0 < ε) {x : Coord m}
     {D : Finset (Coord m)} (hDσ : D ⊆ σ) :
-    x ∈ (thresholdSector K ε s (convexHull ℝ (σ : Set (Coord m))) ∩
-          thresholdWall K ε s) ∪
-        (⋃ z ∈ D, thresholdSector K ε s
+    x ∈ (qE K ε s (convexHull ℝ (σ : Set (Coord m))) ∩
+          zt K ε s) ∪
+        (⋃ z ∈ D, qE K ε s
           (convexHull ℝ ((σ.erase z : Finset _) : Set (Coord m)))) ↔
-      ∃ A B, SectorCoordinates K ε s σ a x A B ∧
+      ∃ A B, qf K ε s σ a x A B ∧
         ((∃ v ∈ s, A v = ε) ∨ ∃ z ∈ D, B z = 0) := by
   constructor
   · intro hx
     rcases hx with ⟨h, hw⟩ | h
-    · obtain ⟨A, B, hC⟩ := (thresholdSector_join_coordinates hu hD ha hMax hε).mp h
-      obtain ⟨v, hv, he⟩ := (thresholdWall_at_sector h).mp hw
+    · obtain ⟨A, B, hC⟩ := (qr hu hD ha hMax hε).mp h
+      obtain ⟨v, hv, he⟩ := (zH h).mp hw
       exact ⟨A, B, hC, Or.inl ⟨v, hv, (hC.2.2.2.2.2 v hv).trans he⟩⟩
     · obtain ⟨z, hz, h⟩ := mem_iUnion₂.mp h
       obtain ⟨A, B, hC, hb⟩ := (thresholdSector_erase_coordinates hu hD ha hMax hε (hDσ hz)).mp h
       exact ⟨A, B, hC, Or.inr ⟨z, hz, hb⟩⟩
   · rintro ⟨A, B, hC, (⟨v, hv, he⟩ | ⟨z, hz, he⟩)⟩
-    · have h := (thresholdSector_join_coordinates hu hD ha hMax hε).mpr ⟨A, B, hC⟩
-      exact Or.inl ⟨h, (thresholdWall_at_sector h).mpr ⟨v, hv, (hC.2.2.2.2.2 v hv).symm.trans he⟩⟩
+    · have h := (qr hu hD ha hMax hε).mpr ⟨A, B, hC⟩
+      exact Or.inl ⟨h, (zH h).mpr ⟨v, hv, (hC.2.2.2.2.2 v hv).symm.trans he⟩⟩
     · exact Or.inr (mem_iUnion₂.mpr ⟨z, hz,
         (thresholdSector_erase_coordinates hu hD ha hMax hε (hDσ hz)).mpr ⟨A, B, hC, he⟩⟩)
 
@@ -3300,7 +3300,7 @@ private theorem barycentric_vertex {m : ℕ} {t : Finset (Coord m)}
 
 open scoped Classical in
 private theorem transverseJoin_independent {m : ℕ} {K : Complex m}
-    {s u σ : Finset (Coord m)} (hu : u ∈ (linkComplex K s).faces)
+    {s u σ : Finset (Coord m)} (hu : u ∈ (qB K s).faces)
     (hD : convexHull ℝ (σ : Set (Coord m)) ⊆
       convexHull ℝ (u : Set (Coord m)))
     (hi : AffineIndependent ℝ ((↑) : σ → Coord m)) :
@@ -3309,11 +3309,11 @@ private theorem transverseJoin_independent {m : ℕ} {K : Complex m}
   have hd : Disjoint s σ := Finset.disjoint_left.mpr (by
     intro v hv hvσ
     exact (Finset.disjoint_left.mp hdu) hv
-      ((K.vertex_mem_convexHull_iff (complex_face_vertex hu.2.2 (Finset.mem_union_left u hv)) hu.1).mp
+      ((K.vertex_mem_convexHull_iff (qR hu.2.2 (Finset.mem_union_left u hv)) hu.1).mp
         (hD (subset_convexHull ℝ _ hvσ))))
   refine ⟨hd, ?_⟩
-  obtain ⟨c, hc⟩ := simplex_affine_weights (K.indep hu.2.2)
-  obtain ⟨b, hb⟩ := simplex_affine_weights hi
+  obtain ⟨c, hc⟩ := qt (K.indep hu.2.2)
+  obtain ⟨b, hb⟩ := qt hi
   let f (i : (s ∪ σ : Finset _)) : Coord m →ᵃ[ℝ] ℝ :=
     if (i : Coord m) ∈ s then c i else ∑ v ∈ u, b i v • c v
   let F := AffineMap.pi f
@@ -3344,7 +3344,7 @@ private theorem transverseJoin_independent {m : ℕ} {K : Complex m}
         rw [hcv, if_neg hvj, mul_zero]
     · have hjσ : (j : Coord m) ∈ σ :=
         (Finset.mem_union.mp j.property).resolve_left hj
-      obtain ⟨q, hq⟩ := barycentric_exists (hD (subset_convexHull ℝ _ hjσ))
+      obtain ⟨q, hq⟩ := qD (hD (subset_convexHull ℝ _ hjσ))
       have hcq (v : Coord m) : c v j = q v :=
         hc _ _ (hq.mono Finset.subset_union_right) v
       by_cases hi' : (i : Coord m) ∈ s
@@ -3370,47 +3370,47 @@ private theorem transverseJoin_independent {m : ℕ} {K : Complex m}
   exact (Pi.linearIndependent_single_one _ ℝ).affineIndependent
 
 private theorem maximal_transverse_weight_pos {m : ℕ} {K : Complex m}
-    {s u : Finset (Coord m)} (hu : u ∈ (linkComplex K s).faces)
+    {s u : Finset (Coord m)} (hu : u ∈ (qB K s).faces)
     {z a : Coord m} (hz : z ∈ convexHull ℝ (u : Set (Coord m)))
-    (hMax : ∀ v ∈ u, complexWeight (linkComplex K s) v z ≤ complexWeight (linkComplex K s) a z) :
-    (u.card : ℝ)⁻¹ ≤ complexWeight (linkComplex K s) a z := by
-  obtain ⟨w, hw⟩ := barycentric_exists hz
-  have hsum := sum_le_sum (fun v hv => (complexWeight_eq hu hw v) ▸ hMax v hv)
+    (hMax : ∀ v ∈ u, complexWeight (qB K s) v z ≤ complexWeight (qB K s) a z) :
+    (u.card : ℝ)⁻¹ ≤ complexWeight (qB K s) a z := by
+  obtain ⟨w, hw⟩ := qD hz
+  have hsum := sum_le_sum (fun v hv => (qq hu hw v) ▸ hMax v hv)
   rw [hw.mass, sum_const, nsmul_eq_mul] at hsum
   have hc : 0 < (u.card : ℝ) := by
-    exact_mod_cast card_pos.mpr ((linkComplex K s).nonempty_of_mem_faces hu)
+    exact_mod_cast card_pos.mpr ((qB K s).nonempty_of_mem_faces hu)
   rw [← one_div, div_le_iff₀ hc, mul_comm]
   exact hsum
 
 private theorem clipped_sector_separates_vertices {m n : ℕ} {K : Complex m}
     (hK : IsPLManifold n K) {s u : Finset (Coord m)}
-    (hu : u ∈ (linkComplex K s).faces)
+    (hu : u ∈ (qB K s).faces)
     {z a : Coord m} (hz : z ∈ convexHull ℝ (u : Set (Coord m)))
-    (hMax : ∀ v ∈ u, complexWeight (linkComplex K s) v z ≤ complexWeight (linkComplex K s) a z)
+    (hMax : ∀ v ∈ u, complexWeight (qB K s) v z ≤ complexWeight (qB K s) a z)
     {ε : ℝ} (hε : 0 < ε) (hsmall : (n + 1 : ℝ) * ε < 1) :
-    ε < (1 - (s.card : ℝ) * ε) * complexWeight (linkComplex K s) a z := by
-  have hc := pure_card_le hK hu.2.2
+    ε < (1 - (s.card : ℝ) * ε) * complexWeight (qB K s) a z := by
+  have hc := qu hK hu.2.2
   rw [card_union_of_disjoint hu.2.1] at hc
   have hc' : (s.card : ℝ) + (u.card : ℝ) ≤ n + 1 := by exact_mod_cast hc
   have hs : ((s.card : ℝ) + (u.card : ℝ)) * ε < 1 :=
     (mul_le_mul_of_nonneg_right hc' hε.le).trans_lt hsmall
   have hp : 0 < (u.card : ℝ) := by
-    exact_mod_cast card_pos.mpr ((linkComplex K s).nonempty_of_mem_faces hu)
+    exact_mod_cast card_pos.mpr ((qB K s).nonempty_of_mem_faces hu)
   have hε' : ε * (u.card : ℝ) < 1 - (s.card : ℝ) * ε := by nlinarith
   have hr : 0 ≤ 1 - (s.card : ℝ) * ε := le_trans (mul_nonneg hε.le hp.le) hε'.le
   apply lt_of_lt_of_le _ (mul_le_mul_of_nonneg_left (maximal_transverse_weight_pos hu hz hMax) hr)
   rw [← div_eq_mul_inv, lt_div_iff₀ hp]
   exact hε'
 
-private def PureComplex {m : ℕ} (n : ℕ) (K : Complex m) : Prop :=
+private def qM {m : ℕ} (n : ℕ) (K : Complex m) : Prop :=
   ∀ s ∈ K.faces, ∃ t ∈ K.faces, s ⊆ t ∧ t.card = n + 1
 
-private theorem PureComplex.card_le {m n : ℕ} {K : Complex m}
-    (hK : PureComplex n K) {s} (hs : s ∈ K.faces) : s.card ≤ n + 1 := by
+private theorem qM.card_le {m n : ℕ} {K : Complex m}
+    (hK : qM n K) {s} (hs : s ∈ K.faces) : s.card ≤ n + 1 := by
   obtain ⟨t, _, hst, ht⟩ := hK s hs
   exact ht ▸ Finset.card_le_card hst
 
-private def incidentFacets {m : ℕ} (n : ℕ) (K : Complex m)
+private def qJ {m : ℕ} (n : ℕ) (K : Complex m)
     (s : Finset (Coord m)) : Set (Finset (Coord m)) :=
   {t | t ∈ K.faces ∧ s ⊆ t ∧ t.card = n + 1}
 
@@ -3440,11 +3440,11 @@ private theorem linkSpace_ridge {m n : ℕ} {K : Complex m}
 
 private theorem ridge_encard_eq {m n : ℕ} {K : Complex m}
     (hK : ∀ t ∈ K.faces, t.card ≤ n + 1) {s : Finset (Coord m)}
-    (hs : s.card = n) : (linkSpace K s).encard = (incidentFacets n K s).encard := by
+    (hs : s.card = n) : (linkSpace K s).encard = (qJ n K s).encard := by
   classical
   rw [linkSpace_ridge hK hs]
   let V : Set (Coord m) := {v | v ∉ s ∧ insert v s ∈ K.faces}
-  have himg : (fun v => insert v s) '' V = incidentFacets n K s := by
+  have himg : (fun v => insert v s) '' V = qJ n K s := by
     ext t
     constructor
     · rintro ⟨v, hv, rfl⟩
@@ -3467,48 +3467,48 @@ private theorem ridge_encard_eq {m n : ℕ} {K : Complex m}
 
 private theorem ridge_bound_of_manifold {m n : ℕ} {K : Complex m}
     (hK : IsPLManifold n K) {s} (hs : s ∈ K.faces) (hc : s.card = n) :
-    (incidentFacets n K s).encard ≤ 2 := by
+    (qJ n K s).encard ≤ 2 := by
   classical
   have hfinite : (linkSpace K s).Finite := by
-    rw [← encard_ne_top_iff, ridge_encard_eq (fun _ => pure_card_le hK) hc]
+    rw [← encard_ne_top_iff, ridge_encard_eq (fun _ => qu hK) hc]
     exact encard_ne_top_iff.mpr (hK.1.subset (by
       intro t ht
-      exact ht.1 : incidentFacets n K s ⊆ K.faces))
-  rw [← ridge_encard_eq (fun _ => pure_card_le hK) hc]
+      exact ht.1 : qJ n K s ⊆ K.faces))
+  rw [← ridge_encard_eq (fun _ => qu hK) hc]
   rcases (hK.2 s hs).2 with hb | hsph
   · have hh : PLHomeomorphic (linkSpace K s) (stdSimplex ℝ (Fin 1)) := by
       rw [← show n + 1 - s.card = 1 by omega]
       exact hb.2
-    rw [encard_plHomeomorphic hh hfinite (by rw [stdSimplex_unique]; exact finite_singleton _),
+    rw [zm hh hfinite (by rw [stdSimplex_unique]; exact finite_singleton _),
       stdSimplex_unique, encard_singleton]
     norm_num
   · have hh : PLHomeomorphic (linkSpace K s) (simplexBoundary 2) := by
       rw [← show n + 2 - s.card = 2 by omega]
       exact hsph
-    rw [encard_plHomeomorphic hh hfinite (by rw [boundary_two]; exact (finite_singleton _).insert _),
+    rw [zm hh hfinite (by rw [boundary_two]; exact (finite_singleton _).insert _),
       boundary_two_encard]
 
 private theorem boundary_of_pure_interface {m n : ℕ} {L P Q : Complex m}
     (hn : 0 < n) (hP : P ≤ L) (hQ : Q ≤ L)
-    (hp : PureComplex n P) (hq : PureComplex n Q) (hi : PureComplex (n - 1) (P ⊓ Q))
-    (hL : ∀ s ∈ L.faces, s.card = n → (incidentFacets n L s).encard ≤ 2) :
+    (hp : qM n P) (hq : qM n Q) (hi : qM (n - 1) (P ⊓ Q))
+    (hL : ∀ s ∈ L.faces, s.card = n → (qJ n L s).encard ≤ 2) :
     (P ⊓ Q).space ⊆ manifoldBoundary n P ∩ manifoldBoundary n Q := by
   classical
   have hno (t) (htP : t ∈ P.faces) (htQ : t ∈ Q.faces) (ht : t.card = n + 1) : False := by
     have hh := hi.card_le (show t ∈ (P ⊓ Q).faces from ⟨htP, htQ⟩)
     omega
   have ball {X Y : Complex m} (hX : X ≤ L) (hY : Y ≤ L)
-      (hXp : PureComplex n X) (hYp : PureComplex n Y)
+      (hXp : qM n X) (hYp : qM n Y)
       (hXY : ∀ t ∈ X.faces, t ∈ Y.faces → t.card = n + 1 → False)
       {s} (hsX : s ∈ X.faces) (hsY : s ∈ Y.faces) (hs : s.card = n) :
       HasBallLink n X s := by
     obtain ⟨u, huY, hsu, hu⟩ := hYp s hsY
     obtain ⟨t, htX, hst, ht⟩ := hXp s hsX
     have htu : t ≠ u := fun e => hXY _ htX (e.symm ▸ huY) ht
-    have htop : incidentFacets n L s ⊆ {t, u} := by
+    have htop : qJ n L s ⊆ {t, u} := by
       intro v hv
       by_contra hvn
-      have h3 : (({v, t, u} : Finset _) : Set _) ⊆ incidentFacets n L s := by
+      have h3 : (({v, t, u} : Finset _) : Set _) ⊆ qJ n L s := by
         intro w hw
         change w ∈ ({v, t, u} : Finset _) at hw
         rcases Finset.mem_insert.mp hw with rfl | hw
@@ -3524,7 +3524,7 @@ private theorem boundary_of_pure_interface {m n : ℕ} {L P Q : Complex m}
       have he : ({v, t, u} : Finset _).card = 3 := by simp [hv'.1, hv'.2, htu]
       rw [he] at hh
       norm_num at hh
-    have hx : incidentFacets n X s = {t} := by
+    have hx : qJ n X s = {t} := by
       ext v
       constructor
       · intro hv
@@ -3540,7 +3540,7 @@ private theorem boundary_of_pure_interface {m n : ℕ} {L P Q : Complex m}
     rw [hs, show n + 1 - n = 1 by omega, stdSimplex_unique]
     have he : (linkSpace X s).encard = 1 := by
       rw [ridge_encard_eq (fun _ => hXp.card_le) hs, hx, encard_singleton]
-    refine plHomeomorphic_of_encard (encard_ne_top_iff.mp (by rw [he]; simp)) ?_
+    refine qj (encard_ne_top_iff.mp (by rw [he]; simp)) ?_
     rw [he, encard_singleton]
   intro x hx
   obtain ⟨s, hs, hxs⟩ := mem_space_iff.mp hx
@@ -3555,30 +3555,30 @@ private theorem boundary_of_pure_interface {m n : ℕ} {L P Q : Complex m}
 
 open scoped Classical in
 private theorem stellarLift_mono {V : Type*} [DecidableEq V]
-    (A : Finset V) (p : V) : Monotone (stellarLift A p) := by
+    (A : Finset V) (p : V) : Monotone (qP A p) := by
   intro s t hst v hv
   by_cases hpt : p ∈ t
-  · rw [stellarLift, if_pos hpt]
+  · rw [qP, if_pos hpt]
     by_cases hps : p ∈ s
-    · rw [stellarLift, if_pos hps] at hv
+    · rw [qP, if_pos hps] at hv
       rcases Finset.mem_union.mp hv with hv | hv
       · obtain ⟨hn, hm⟩ := mem_erase.mp hv
         exact Finset.mem_union_left _ (mem_erase.mpr ⟨hn, hst hm⟩)
       · exact Finset.mem_union_right _ hv
-    · rw [stellarLift, if_neg hps] at hv
+    · rw [qP, if_neg hps] at hv
       exact Finset.mem_union_left _ (mem_erase.mpr ⟨fun he => hps (he ▸ hv), hst hv⟩)
   · have hps : p ∉ s := fun h => hpt (hst h)
-    rw [stellarLift, if_neg hps] at hv
-    simpa only [stellarLift, if_neg hpt] using hst hv
+    rw [qP, if_neg hps] at hv
+    simpa only [qP, if_neg hpt] using hst hv
 
 open scoped Classical in
 private theorem stellarFacet_card_and_lift {V : Type*} [DecidableEq V]
     {A T : Finset V} {p a : V} (hp : p ∉ T) (hAT : A ⊆ T) (ha : a ∈ A) :
-    (stellarFacet T p a).card = T.card ∧ stellarLift A p (stellarFacet T p a) = T := by
+    (qI T p a).card = T.card ∧ qP A p (qI T p a) = T := by
   have hp' : p ∉ T.erase a := fun h => hp (Finset.mem_of_mem_erase h)
   constructor
-  · rw [stellarFacet, card_insert_of_notMem hp', Finset.card_erase_add_one (hAT ha)]
-  · rw [stellarLift, stellarFacet, if_pos (Finset.mem_insert_self _ _), Finset.erase_insert hp']
+  · rw [qI, card_insert_of_notMem hp', Finset.card_erase_add_one (hAT ha)]
+  · rw [qP, qI, if_pos (Finset.mem_insert_self _ _), Finset.erase_insert hp']
     ext v
     simp only [Finset.mem_union, mem_erase]
     exact ⟨fun h => h.elim And.right (fun hv => hAT hv), fun h => by
@@ -3588,13 +3588,13 @@ private theorem stellarFacet_card_and_lift {V : Type*} [DecidableEq V]
 
 open scoped Classical in
 private theorem stellarComplex_pure {m n : ℕ} {K : Complex m}
-    (hK : PureComplex n K) {A : Finset (Coord m)}
+    (hK : qM n K) {A : Finset (Coord m)}
     (hA : A ∈ K.faces) (hcard : 1 < A.card)
     {p : Coord m} {q : Coord m → ℝ}
     (hq : Barycentric A p q) (hpos : ∀ a ∈ A, 0 < q a) :
-    PureComplex n (stellarComplex K hA hcard hq hpos) := by
+    qM n (qT K hA hcard hq hpos) := by
   have hp (T) (hT : T ∈ K.faces) : p ∉ T := fun h =>
-    stellar_point_notMem_vertices hA hcard hq hpos (complex_face_vertex hT h)
+    qV hA hcard hq hpos (qR hT h)
   intro s hs
   change s.Nonempty ∧ ∃ u ∈ stellarGenerators K A p, s ⊆ u at hs
   obtain ⟨hne, u, hu, hsu⟩ := hs
@@ -3602,43 +3602,43 @@ private theorem stellarComplex_pure {m n : ℕ} {K : Complex m}
   · obtain ⟨t, ht, hut, hct⟩ := hK u hu
     by_cases hAt : A ⊆ t
     · obtain ⟨a, ha, hau⟩ := Finset.not_subset.mp hAu
-      refine ⟨stellarFacet t p a, ⟨Finset.insert_nonempty _ _, _, Or.inr
+      refine ⟨qI t p a, ⟨Finset.insert_nonempty _ _, _, Or.inr
         ⟨t, ht, hAt, a, ha, rfl⟩, Finset.Subset.rfl⟩, ?_, ?_⟩
       · intro v hv
         have hvo := hsu hv
-        exact mem_stellarFacet_iff.mpr (Or.inr ⟨fun e => hau (e ▸ hvo), hut hvo⟩)
+        exact qK.mpr (Or.inr ⟨fun e => hau (e ▸ hvo), hut hvo⟩)
       · exact (stellarFacet_card_and_lift (hp t ht) hAt ha).1.trans hct
     · exact ⟨t, ⟨K.nonempty_of_mem_faces ht, _, Or.inl ⟨ht, hAt⟩, Finset.Subset.rfl⟩,
         hsu.trans hut, hct⟩
   · obtain ⟨t, ht, hvt, hct⟩ := hK v hv
     have hAt := hAv.trans hvt
-    refine ⟨stellarFacet t p a, ⟨Finset.insert_nonempty _ _, _, Or.inr
+    refine ⟨qI t p a, ⟨Finset.insert_nonempty _ _, _, Or.inr
       ⟨t, ht, hAt, a, ha, rfl⟩, Finset.Subset.rfl⟩, ?_,
       (stellarFacet_card_and_lift (hp t ht) hAt ha).1.trans hct⟩
     intro w hw
-    exact mem_stellarFacet_iff.mpr ((mem_stellarFacet_iff.mp (hsu hw)).imp_right
+    exact qK.mpr ((qK.mp (hsu hw)).imp_right
       fun h => ⟨h.1, hvt h.2⟩)
 
 open scoped Classical in
 private theorem stellarComplex_facet_lift {m n : ℕ} {K : Complex m}
-    (hK : PureComplex n K) {A : Finset (Coord m)}
+    (hK : qM n K) {A : Finset (Coord m)}
     (hA : A ∈ K.faces) (hcard : 1 < A.card)
     {p : Coord m} {q : Coord m → ℝ}
     (hq : Barycentric A p q) (hpos : ∀ a ∈ A, 0 < q a)
-    {t} (ht : t ∈ (stellarComplex K hA hcard hq hpos).faces) (hc : t.card = n + 1) :
-    let T := stellarLift A p t
+    {t} (ht : t ∈ (qT K hA hcard hq hpos).faces) (hc : t.card = n + 1) :
+    let T := qP A p t
     T ∈ K.faces ∧ T.card = n + 1 ∧ t ∈ stellarChildren A p T := by
   have hp (T) (hT : T ∈ K.faces) : p ∉ T := fun h =>
-    stellar_point_notMem_vertices hA hcard hq hpos (complex_face_vertex hT h)
+    qV hA hcard hq hpos (qR hT h)
   change t.Nonempty ∧ ∃ u ∈ stellarGenerators K A p, t ⊆ u at ht
   obtain ⟨_, u, hu, htu⟩ := ht
   rcases hu with ⟨hu, huA⟩ | ⟨T, hT, hAT, a, ha, rfl⟩
   · have he : t = u := Finset.eq_of_subset_of_card_le htu (hc ▸ hK.card_le hu)
     subst t
-    rw [stellarLift, if_neg (hp u hu)]
+    rw [qP, if_neg (hp u hu)]
     exact ⟨hu, hc, Or.inl ⟨huA, rfl⟩⟩
   · have h := stellarFacet_card_and_lift (hp T hT) hAT ha
-    have he : t = stellarFacet T p a := Finset.eq_of_subset_of_card_le htu
+    have he : t = qI T p a := Finset.eq_of_subset_of_card_le htu
       (by rw [h.1, hc]; exact hK.card_le hT)
     subst t
     rw [h.2]
@@ -3646,52 +3646,52 @@ private theorem stellarComplex_facet_lift {m n : ℕ} {K : Complex m}
 
 open scoped Classical in
 private theorem edgeStellar_ridges {m n : ℕ} {K : Complex m}
-    (hK : PureComplex n K)
-    (hKR : ∀ s ∈ K.faces, s.card = n → (incidentFacets n K s).encard ≤ 2)
+    (hK : qM n K)
+    (hKR : ∀ s ∈ K.faces, s.card = n → (qJ n K s).encard ≤ 2)
     {A : Finset (Coord m)} (hA : A ∈ K.faces) (hcard : A.card = 2)
     {p : Coord m} {q : Coord m → ℝ}
     (hq : Barycentric A p q) (hpos : ∀ a ∈ A, 0 < q a) :
-    let L := stellarComplex K hA (by omega) hq hpos
-    ∀ s ∈ L.faces, s.card = n → (incidentFacets n L s).encard ≤ 2 := by
+    let L := qT K hA (by omega) hq hpos
+    ∀ s ∈ L.faces, s.card = n → (qJ n L s).encard ≤ 2 := by
   classical
-  let L := stellarComplex K hA (by omega) hq hpos
+  let L := qT K hA (by omega) hq hpos
   have hp (T) (hT : T ∈ K.faces) : p ∉ T := fun h =>
-    stellar_point_notMem_vertices hA (by omega) hq hpos (complex_face_vertex hT h)
-  change ∀ s ∈ L.faces, s.card = n → (incidentFacets n L s).encard ≤ 2
+    qV hA (by omega) hq hpos (qR hT h)
+  change ∀ s ∈ L.faces, s.card = n → (qJ n L s).encard ≤ 2
   intro s hs hsCard
-  let S := stellarLift A p s
-  let lift := stellarLift A p
-  have hchild (t) (ht : t ∈ incidentFacets n L s) :
+  let S := qP A p s
+  let lift := qP A p
+  have hchild (t) (ht : t ∈ qJ n L s) :
       lift t ∈ K.faces ∧ (lift t).card = n + 1 ∧ t ∈ stellarChildren A p (lift t) :=
     stellarComplex_facet_lift hK hA (by omega) hq hpos ht.1 ht.2.2
-  have hsub (t) (ht : t ∈ incidentFacets n L s) : S ⊆ lift t :=
+  have hsub (t) (ht : t ∈ qJ n L s) : S ⊆ lift t :=
     stellarLift_mono A p ht.2.1
   obtain ⟨t, ht, hst, hct⟩ := stellarComplex_pure hK hA (by omega) hq hpos s hs
-  have htt : t ∈ incidentFacets n L s := ⟨ht, hst, hct⟩
+  have htt : t ∈ qJ n L s := ⟨ht, hst, hct⟩
   have hSK : S ∈ K.faces := by
     apply K.down_closed (hchild t htt).1 (hsub t htt)
     by_cases hps : p ∈ s
     · exact (K.nonempty_of_mem_faces hA).mono (by
-        rw [show S = stellarLift A p s from rfl, stellarLift, if_pos hps]
+        rw [show S = qP A p s from rfl, qP, if_pos hps]
         exact Finset.subset_union_right)
-    · simpa [S, stellarLift, hps] using L.nonempty_of_mem_faces hs
+    · simpa [S, qP, hps] using L.nonempty_of_mem_faces hs
   have hpA := hp A hA
   have hAn : ¬ A ⊆ s := by
     rcases (hchild t htt).2.2 with ⟨hn, he⟩ | ⟨hAt, a, ha, he⟩
     · exact fun h => hn (he ▸ h.trans hst)
     · intro h
       have hmem := hst (h ha)
-      rw [he, mem_stellarFacet_iff] at hmem
+      rw [he, qK] at hmem
       exact hmem.elim (fun eq => hpA (eq ▸ ha)) (fun hh => hh.1 rfl)
   by_cases hspecial : p ∈ s ∧ Disjoint s A
   · have hScard : S.card = n + 1 := by
       have hd : Disjoint (s.erase p) A :=
         Finset.disjoint_of_subset_left (erase_subset _ _) hspecial.2
       have ha' := Finset.card_erase_add_one hspecial.1
-      dsimp [S, stellarLift]
+      dsimp [S, qP]
       rw [if_pos hspecial.1, card_union_of_disjoint hd, hcard]
       omega
-    have himage : incidentFacets n L s ⊆ (fun a => stellarFacet S p a) '' (A : Set _) := by
+    have himage : qJ n L s ⊆ (fun a => qI S p a) '' (A : Set _) := by
       intro u hu
       have hcu := hchild u hu
       have he : S = lift u := Finset.eq_of_subset_of_card_le (hsub u hu) (by
@@ -3699,7 +3699,7 @@ private theorem edgeStellar_ridges {m n : ℕ} {K : Complex m}
       have hps : p ∈ u := hu.2.1 hspecial.1
       rcases hcu.2.2 with ⟨ha, h⟩ | ⟨ha, a, haa, h⟩
       · exact (hp _ hcu.1 (h ▸ hps)).elim
-      · exact ⟨a, haa, (congrArg (fun T => stellarFacet T p a) he).trans h.symm⟩
+      · exact ⟨a, haa, (congrArg (fun T => qI T p a) he).trans h.symm⟩
     refine (encard_le_encard himage).trans ?_
     exact (Set.encard_image_le _ _).trans (by rw [Set.encard_coe_eq_coe_finsetCard, hcard]; norm_num)
   · have hScard : S.card = n := by
@@ -3719,10 +3719,10 @@ private theorem edgeStellar_ridges {m n : ℕ} {K : Complex m}
         have h := Finset.card_union_add_card_inter (s.erase p) A
         rw [he, hcardI, hcard] at h
         have herase := Finset.card_erase_add_one hps
-        simpa only [S, stellarLift, if_pos hps] using
+        simpa only [S, qP, if_pos hps] using
           (show (s.erase p ∪ A).card = n by omega)
-      · simpa only [S, stellarLift, if_neg hps] using hsCard
-    have hinj : InjOn lift (incidentFacets n L s) := by
+      · simpa only [S, qP, if_neg hps] using hsCard
+    have hinj : InjOn lift (qJ n L s) := by
       intro u hu v hv he
       have hcu := hchild u hu
       have hcv := he.symm ▸ (hchild v hv).2.2
@@ -3741,8 +3741,8 @@ private theorem edgeStellar_ridges {m n : ℕ} {K : Complex m}
             intro w hw
             have h1 := hu.2.1 hw
             have h2 := hv.2.1 hw
-            rw [hu', mem_stellarFacet_iff] at h1
-            rw [hv', mem_stellarFacet_iff] at h2
+            rw [hu', qK] at h1
+            rw [hv', qK] at h2
             rcases h1 with rfl | h1
             · exact Finset.mem_insert_self _ _
             rcases h2 with rfl | h2
@@ -3765,13 +3765,13 @@ private theorem edgeStellar_ridges {m n : ℕ} {K : Complex m}
             · exact hpA hwA
             · exact (Finset.mem_sdiff.mp hh).2 hwA)⟩
     exact (Set.encard_le_encard_of_injOn
-      (f := lift) (t := incidentFacets n K S)
+      (f := lift) (t := qJ n K S)
       (fun u hu => ⟨(hchild u hu).1, hsub u hu, (hchild u hu).2.1⟩) hinj).trans (hKR _ hSK hScard)
 
 private theorem EdgeStellarRefinement.pure_ridges {m n : ℕ} {K L : Complex m}
-    (hKL : EdgeStellarRefinement K L) (hK : PureComplex n K)
-    (hR : ∀ s ∈ K.faces, s.card = n → (incidentFacets n K s).encard ≤ 2) :
-    PureComplex n L ∧ ∀ s ∈ L.faces, s.card = n → (incidentFacets n L s).encard ≤ 2 := by
+    (hKL : EdgeStellarRefinement K L) (hK : qM n K)
+    (hR : ∀ s ∈ K.faces, s.card = n → (qJ n K s).encard ≤ 2) :
+    qM n L ∧ ∀ s ∈ L.faces, s.card = n → (qJ n L s).encard ≤ 2 := by
   induction hKL with
   | refl => exact ⟨hK, hR⟩
   | step hA hc hq hp _ ih =>
@@ -3803,18 +3803,18 @@ private theorem FacetShelling.geometricAttachment {m d : ℕ} {K : Complex m}
 
 private theorem exists_link_shelling {m n : ℕ} {K : Complex m} (hK : IsPLManifold n K)
     {s : Finset (Coord m)} (hs : s ∈ K.faces) (hcard : s.card ≤ n) :
-    ∃ (L : Complex m) (k : ℕ), IsSubdivision L (linkComplex K s) ∧ 0 < k ∧
+    ∃ (L : Complex m) (k : ℕ), IsSubdivision L (qB K s) ∧ 0 < k ∧
       Nonempty (FacetShelling L (n - s.card) (Fin k)) ∧
-      (∀ t ∈ L.faces, ∃ u ∈ (linkComplex K s).faces,
+      (∀ t ∈ L.faces, ∃ u ∈ (qB K s).faces,
         convexHull ℝ (t : Set (Coord m)) ⊆
           convexHull ℝ (u : Set (Coord m)) ∧
         ∃ a ∈ u, ∀ x ∈ convexHull ℝ (t : Set (Coord m)),
-          ∀ v ∈ u, complexWeight (linkComplex K s) v x ≤ complexWeight (linkComplex K s) a x) := by
+          ∀ v ∈ u, complexWeight (qB K s) v x ≤ complexWeight (qB K s) a x) := by
   classical
-  have hfin : (linkComplex K s).faces.Finite := hK.1.subset fun _ h => h.1
-  have hpl : PLHomeomorphic (linkComplex K s).space (stdSimplex ℝ (Fin (n - s.card + 1))) ∨
-      PLHomeomorphic (linkComplex K s).space (simplexBoundary (n - s.card + 2)) := by
-    rw [space_linkComplex, show n - s.card + 1 = n + 1 - s.card by omega,
+  have hfin : (qB K s).faces.Finite := hK.1.subset fun _ h => h.1
+  have hpl : PLHomeomorphic (qB K s).space (stdSimplex ℝ (Fin (n - s.card + 1))) ∨
+      PLHomeomorphic (qB K s).space (simplexBoundary (n - s.card + 2)) := by
+    rw [qN, show n - s.card + 1 = n + 1 - s.card by omega,
       show n - s.card + 2 = n + 2 - s.card by omega]
     rcases (hK.2 s hs).2 with hb | hs
     · exact Or.inl hb.2
@@ -3827,13 +3827,13 @@ private theorem exists_link_shelling {m n : ℕ} {K : Complex m} (hK : IsPLManif
   have hi : Nonempty I := by
     obtain ⟨t, ht, hst, htc⟩ := (hK.2 s hs).1
     have hne : (t \ s).Nonempty := card_pos.mp (by rw [card_sdiff_of_subset hst]; omega)
-    have hu : t \ s ∈ (linkComplex K s).faces := by
+    have hu : t \ s ∈ (qB K s).faces := by
       refine ⟨K.down_closed ht Finset.sdiff_subset hne, ?_, ?_⟩
       · exact Finset.disjoint_left.mpr fun _ hv hw => (Finset.mem_sdiff.mp hw).2 hv
       · rwa [Finset.union_sdiff_of_subset hst]
     obtain ⟨v, hv⟩ := hne
     have hx : v ∈ L.space := hL.2.1.symm ▸
-      (linkComplex K s).convexHull_subset_space hu (subset_convexHull ℝ _ hv)
+      (qB K s).convexHull_subset_space hu (subset_convexHull ℝ _ hv)
     obtain ⟨u, hu, _⟩ := mem_space_iff.mp hx
     obtain ⟨i, _⟩ := S.covers u hu
     exact ⟨i⟩
@@ -3859,15 +3859,15 @@ private theorem exists_link_shelling {m n : ℕ} {K : Complex m} (hK : IsPLManif
 
 private theorem thresholdSector_empty_subset {m : ℕ} {K : Complex m} {ε : ℝ}
     (hε : 0 < ε) {s : Finset (Coord m)} :
-    thresholdSector K ε s ∅ ⊆ convexHull ℝ (s : Set (Coord m)) := by
+    qE K ε s ∅ ⊆ convexHull ℝ (s : Set (Coord m)) := by
   rintro x ⟨t, ht, w, hw, hfit, hdir⟩
-  exact (hw.replace_face (transverse_zero_weights hw (hfit.subset hε hw) (hdir.resolve_right id))).mem_convexHull
+  exact (hw.replace_face (qy hw (hfit.subset hε hw) (hdir.resolve_right id))).mem_convexHull
 
-private theorem empty_isAffineCutRegion (m : ℕ) : IsAffineCutRegion (∅ : Set (Coord m)) := by
+private theorem empty_isAffineCutRegion (m : ℕ) : qG (∅ : Set (Coord m)) := by
   let a : Coord m →ᵃ[ℝ] ℝ := AffineMap.const ℝ _ (-1)
   refine ⟨{a}, finite_singleton _, ?_⟩
   ext x
-  simp [cutRegion, a]
+  simp [zX, a]
 
 private structure ThresholdSectorFamily {m : ℕ} (n : ℕ) (K : Complex m) (ε : ℝ)
     (s : Finset (Coord m)) where
@@ -3876,15 +3876,15 @@ private structure ThresholdSectorFamily {m : ℕ} (n : ℕ) (K : Complex m) (ε 
   positive : 0 < count
   order : (s.card = n + 1 ∧ count = 1 ∧ ∀ i, direction i = ∅) ∨
     ∃ (L : Complex m) (S : FacetShelling L (n - s.card) (Fin count)),
-      IsSubdivision L (linkComplex K s) ∧
+      IsSubdivision L (qB K s) ∧
         (∀ i, direction i = convexHull ℝ (S.facet i : Set (Coord m))) ∧
-        ∀ i, ∃ u ∈ (linkComplex K s).faces,
+        ∀ i, ∃ u ∈ (qB K s).faces,
           direction i ⊆ convexHull ℝ (u : Set (Coord m)) ∧
           ∃ a ∈ u, ∀ x ∈ direction i,
-            ∀ v ∈ u, complexWeight (linkComplex K s) v x ≤ complexWeight (linkComplex K s) a x
-  cover : (⋃ i, thresholdSector K ε s (direction i)) = thresholdBlock K ε s
-  cuts : ∀ i, IsAffineCutRegion (thresholdSector K ε s (direction i))
-  carrier : ∀ i, ∃ t ∈ K.faces, thresholdSector K ε s (direction i) ⊆
+            ∀ v ∈ u, complexWeight (qB K s) v x ≤ complexWeight (qB K s) a x
+  cover : (⋃ i, qE K ε s (direction i)) = zc K ε s
+  cuts : ∀ i, qG (qE K ε s (direction i))
+  carrier : ∀ i, ∃ t ∈ K.faces, qE K ε s (direction i) ⊆
     convexHull ℝ (t : Set (Coord m))
 
 private theorem exists_threshold_sectors {m n : ℕ} {K : Complex m} (hK : IsPLManifold n K)
@@ -3896,7 +3896,7 @@ private theorem exists_threshold_sectors {m n : ℕ} {K : Complex m} (hK : IsPLM
     let D := fun i => convexHull ℝ (S.facet i : Set (Coord m))
     letI : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
     have hcover : linkSpace K s ⊆ ⋃ i, D i := by
-      rw [← space_linkComplex, ← hL.2.1]
+      rw [← qN, ← hL.2.1]
       intro x hx
       obtain ⟨t, ht, hxt⟩ := mem_space_iff.mp hx
       obtain ⟨i, hi⟩ := S.covers t ht
@@ -3906,15 +3906,15 @@ private theorem exists_threshold_sectors {m n : ℕ} {K : Complex m} (hK : IsPLM
     · intro i
       obtain ⟨u, hu, hDu⟩ := hL.2.2 (S.facet i) (S.mem_faces i)
       exact thresholdSector_isAffineCutRegion hε.le hu.2.2 Finset.subset_union_left
-        (simplex_convexHull_is_cutRegion (L.indep (S.mem_faces i)))
-        (thresholdSector_subset_simplex hε hu hDu)
+        (zl (L.indep (S.mem_faces i)))
+        (zo hε hu hDu)
     · intro i
       obtain ⟨u, hu, hDu⟩ := hL.2.2 (S.facet i) (S.mem_faces i)
-      exact ⟨s ∪ u, hu.2.2, thresholdSector_subset_simplex hε hu hDu⟩
-  · have hsc : s.card = n + 1 := by have := pure_card_le hK hs; omega
-    have hlink : linkSpace K s = ∅ := linkSpace_empty_of_maximal (by
+      exact ⟨s ∪ u, hu.2.2, zo hε hu hDu⟩
+  · have hsc : s.card = n + 1 := by have := qu hK hs; omega
+    have hlink : linkSpace K s = ∅ := qz (by
       intro t ht hst
-      exact (Finset.eq_of_subset_of_card_le hst (by rw [hsc]; exact pure_card_le hK ht)).ge)
+      exact (Finset.eq_of_subset_of_card_le hst (by rw [hsc]; exact qu hK ht)).ge)
     let D : Fin 1 → Set (Coord m) := fun _ => ∅
     exact ⟨⟨1, D, by decide, Or.inl ⟨hsc, rfl, fun _ => rfl⟩,
       thresholdSector_cover hε D (by simp [hlink]),
@@ -3929,23 +3929,23 @@ private theorem exists_threshold_piece_cover {m n : ℕ} {K : Complex m} (hK : I
       Function.Injective f ∧ Set.range f = K.faces ∧ Monotone (fun i => (f i).card) ∧
       IsSubdivision L K ∧ EdgeStellarRefinement K L ∧
       (∀ j : Σ i, Fin (F i).count,
-        (regionComplex L (thresholdSector K ε (f j.1) ((F j.1).direction j.2))).space =
-          thresholdSector K ε (f j.1) ((F j.1).direction j.2)) ∧
+        (qi L (qE K ε (f j.1) ((F j.1).direction j.2))).space =
+          qE K ε (f j.1) ((F j.1).direction j.2)) ∧
       (⋃ j : Σ i, Fin (F i).count,
-        (regionComplex L (thresholdSector K ε (f j.1) ((F j.1).direction j.2))).space) = K.space := by
+        (qi L (qE K ε (f j.1) ((F j.1).direction j.2))).space) = K.space := by
   classical
   obtain ⟨r, f, hfi, hfr, hfm⟩ := faces_enum_by_card hK.1
   have hf (i) : f i ∈ K.faces := hfr ▸ mem_range_self i
   let F := fun i => Classical.choice (exists_threshold_sectors hK (hf i) hε)
-  let A := fun j : Σ i, Fin (F i).count => thresholdSector K ε (f j.1) ((F j.1).direction j.2)
-  obtain ⟨L, hL, hRef, he⟩ := simultaneously_triangulate_cutRegions hK.1 A
+  let A := fun j : Σ i, Fin (F i).count => qE K ε (f j.1) ((F j.1).direction j.2)
+  obtain ⟨L, hL, hRef, he⟩ := qd hK.1 A
     (fun j => (F j.1).cuts j.2)
-  have hspace (j) : (regionComplex L (A j)).space = A j := by
+  have hspace (j) : (qi L (A j)).space = A j := by
     rw [he, Set.inter_eq_right.mpr]
     rintro x ⟨t, ht, w, hw, _, _⟩
     exact K.convexHull_subset_space ht hw.mem_convexHull
   refine ⟨r, f, F, L, hfi, hfr, hfm, hL, hRef, hspace, ?_⟩
-  change (⋃ j, (regionComplex L (A j)).space) = K.space
+  change (⋃ j, (qi L (A j)).space) = K.space
   simp only [hspace, A, Set.iUnion_sigma]
   simp only [ThresholdSectorFamily.cover]
   rw [← thresholdBlocks_cover hK hε hsmall, ← hfr]
@@ -3958,26 +3958,26 @@ private theorem thresholdSector_prefix_space {m n r : ℕ} {K : Complex m} (hK :
     (hfm : Monotone (fun i => (f i).card))
     (F : ∀ i, ThresholdSectorFamily n K ε (f i))
     (i : Fin r) (a : Fin (F i).count) :
-    (thresholdSector K ε (f i) ((F i).direction a)) ∩
+    (qE K ε (f i) ((F i).direction a)) ∩
       (⋃ j : {j : (Σₗ l, Fin (F l).count) // j < toLex ⟨i, a⟩},
-        thresholdSector K ε (f (ofLex j.val).1) ((F (ofLex j.val).1).direction (ofLex j.val).2)) =
-      (thresholdSector K ε (f i) ((F i).direction a) ∩ thresholdWall K ε (f i)) ∪
+        qE K ε (f (ofLex j.val).1) ((F (ofLex j.val).1).direction (ofLex j.val).2)) =
+      (qE K ε (f i) ((F i).direction a) ∩ zt K ε (f i)) ∪
         ⋃ j : {j : Fin (F i).count // j < a},
-          thresholdSector K ε (f i) ((F i).direction a ∩ (F i).direction j.val) := by
+          qE K ε (f i) ((F i).direction a ∩ (F i).direction j.val) := by
   classical
   let U := f '' Set.Iio i
   have hU := card_order_predecessors hfi hfr hfm i
   have hi : f i ∈ K.faces := hfr ▸ mem_range_self i
   have hsplit :
       (⋃ j : {j : (Σₗ l, Fin (F l).count) // j < toLex ⟨i, a⟩},
-        thresholdSector K ε (f (ofLex j.val).1) ((F (ofLex j.val).1).direction (ofLex j.val).2)) =
-      (⋃ s ∈ U, thresholdBlock K ε s) ∪
-        ⋃ j : {j : Fin (F i).count // j < a}, thresholdSector K ε (f i) ((F i).direction j.val) := by
+        qE K ε (f (ofLex j.val).1) ((F (ofLex j.val).1).direction (ofLex j.val).2)) =
+      (⋃ s ∈ U, zc K ε s) ∪
+        ⋃ j : {j : Fin (F i).count // j < a}, qE K ε (f i) ((F i).direction j.val) := by
     ext x
     constructor
     · intro hx
       obtain ⟨⟨⟨l, b⟩, hj⟩, h⟩ := mem_iUnion.mp hx
-      change x ∈ thresholdSector K ε (f l) ((F l).direction b) at h
+      change x ∈ qE K ε (f l) ((F l).direction b) at h
       change Sigma.Lex (· < ·) (fun l : Fin r => ((· < ·) : Fin (F l).count → Fin (F l).count → Prop)) ⟨l, b⟩ ⟨i, a⟩ at hj
       cases hj with
       | left _ _ hj =>
@@ -3998,34 +3998,34 @@ private theorem thresholdSector_shelling_interface {m d : ℕ} {K L : Complex m}
     {ε : ℝ} {s : Finset (Coord m)} {I : Type} [LinearOrder I]
     (S : FacetShelling L d I) (i : I) [Nonempty {j : I // j < i}] :
     (⋃ j : {j : I // j < i},
-      thresholdSector K ε s
+      qE K ε s
         (convexHull ℝ (S.facet i : Set (Coord m)) ∩
           convexHull ℝ (S.facet j.val : Set (Coord m)))) =
-      thresholdSector K ε s
+      qE K ε s
         (⋃ a ∈ S.deleted i, convexHull ℝ ((S.facet i).erase a : Set (Coord m))) := by
   rw [thresholdSector_iUnion, ← Set.inter_iUnion, S.geometricAttachment]
 
 open scoped Classical in
 private theorem thresholdSector_shelling_coordinates {m n : ℕ} {K L : Complex m}
     (hK : IsPLManifold n K) {s u : Finset (Coord m)}
-    (hu : u ∈ (linkComplex K s).faces) {I : Type} [LinearOrder I]
+    (hu : u ∈ (qB K s).faces) {I : Type} [LinearOrder I]
     {d : ℕ} (S : FacetShelling L d I) (i : I)
     (hD : convexHull ℝ ((S.facet i : Finset _) : Set (Coord m)) ⊆
       convexHull ℝ (u : Set (Coord m)))
     {a : Coord m} (ha : a ∈ u)
     (hMax : ∀ y ∈ convexHull ℝ ((S.facet i : Finset _) : Set (Coord m)),
-      ∀ v ∈ u, complexWeight (linkComplex K s) v y ≤ complexWeight (linkComplex K s) a y)
+      ∀ v ∈ u, complexWeight (qB K s) v y ≤ complexWeight (qB K s) a y)
     {ε : ℝ} (hε : 0 < ε) (hsmall : (n + 1 : ℝ) * ε < 1) :
     let σ : Finset (Coord m) := S.facet i
     let D := convexHull ℝ (σ : Set (Coord m))
     ∃ E : Finset (Coord m), E ⊆ σ ∧ Disjoint s σ ∧
       AffineIndependent ℝ ((↑) : (s ∪ σ : Finset _) → Coord m) ∧
-      (∀ z ∈ σ, ε < (1 - (s.card : ℝ) * ε) * complexWeight (linkComplex K s) a z) ∧
-      (∀ x, x ∈ thresholdSector K ε s D ↔ ∃ A B, SectorCoordinates K ε s σ a x A B) ∧
-      ∀ x, x ∈ (thresholdSector K ε s D ∩ thresholdWall K ε s) ∪
-          (⋃ j : {j : I // j < i}, thresholdSector K ε s
+      (∀ z ∈ σ, ε < (1 - (s.card : ℝ) * ε) * complexWeight (qB K s) a z) ∧
+      (∀ x, x ∈ qE K ε s D ↔ ∃ A B, qf K ε s σ a x A B) ∧
+      ∀ x, x ∈ (qE K ε s D ∩ zt K ε s) ∪
+          (⋃ j : {j : I // j < i}, qE K ε s
             (D ∩ convexHull ℝ (S.facet j.val : Set (Coord m)))) ↔
-        ∃ A B, SectorCoordinates K ε s σ a x A B ∧
+        ∃ A B, qf K ε s σ a x A B ∧
           ((∃ v ∈ s, A v = ε) ∨ ∃ z ∈ E, B z = 0) := by
   dsimp only
   let σ : Finset (Coord m) := S.facet i
@@ -4034,7 +4034,7 @@ private theorem thresholdSector_shelling_coordinates {m n : ℕ} {K L : Complex 
   have hsep (z) (hz : z ∈ σ) :=
     clipped_sector_separates_vertices hK hu (hD (subset_convexHull ℝ _ hz))
       (hMax z (subset_convexHull ℝ _ hz)) hε hsmall
-  have hcoord (x) := thresholdSector_join_coordinates (x := x) hu hD ha hMax hε
+  have hcoord (x) := qr (x := x) hu hD ha hMax hε
   by_cases h : Nonempty {j : I // j < i}
   · letI := h
     refine ⟨S.deleted i, S.deleted_subset i, hd, hi, hsep, hcoord, ?_⟩
@@ -4046,9 +4046,9 @@ private theorem thresholdSector_shelling_coordinates {m n : ℕ} {K L : Complex 
       exact ⟨⟨z, hz⟩⟩
     letI := hn
     have he :
-        thresholdSector K ε s (⋃ z ∈ S.deleted i,
+        qE K ε s (⋃ z ∈ S.deleted i,
           convexHull ℝ ((σ.erase z : Finset _) : Set (Coord m))) =
-        ⋃ z ∈ S.deleted i, thresholdSector K ε s
+        ⋃ z ∈ S.deleted i, qE K ε s
           (convexHull ℝ ((σ.erase z : Finset _) : Set (Coord m))) := by
       have hEq (A : Coord m → Set (Coord m)) :
           (⋃ z : {z // z ∈ S.deleted i}, A z.val) = ⋃ z ∈ S.deleted i, A z := by
@@ -4059,7 +4059,7 @@ private theorem thresholdSector_shelling_coordinates {m n : ℕ} {K L : Complex 
           obtain ⟨z, hz, h⟩ := mem_iUnion₂.mp hx
           exact mem_iUnion.mpr ⟨⟨z, hz⟩, h⟩⟩
       rw [← hEq (fun z => convexHull ℝ ((σ.erase z : Finset _) : Set (Coord m))),
-        ← hEq (fun z => thresholdSector K ε s
+        ← hEq (fun z => qE K ε s
           (convexHull ℝ ((σ.erase z : Finset _) : Set (Coord m)))),
         thresholdSector_iUnion]
     rw [thresholdSector_shelling_interface S i, he]
@@ -4072,21 +4072,21 @@ private theorem thresholdSector_shelling_coordinates {m n : ℕ} {K L : Complex 
     constructor
     · rintro ⟨hq, hw⟩
       obtain ⟨A, B, hc⟩ := (hcoord x).mp hq
-      obtain ⟨v, hv, he⟩ := (thresholdWall_at_sector hq).mp hw
+      obtain ⟨v, hv, he⟩ := (zH hq).mp hw
       exact ⟨A, B, hc, v, hv, (hc.2.2.2.2.2 v hv).trans he⟩
     · rintro ⟨A, B, hc, v, hv, he⟩
       have hq := (hcoord x).mpr ⟨A, B, hc⟩
-      exact ⟨hq, (thresholdWall_at_sector hq).mpr ⟨v, hv, (hc.2.2.2.2.2 v hv).symm.trans he⟩⟩
+      exact ⟨hq, (zH hq).mpr ⟨v, hv, (hc.2.2.2.2.2 v hv).symm.trans he⟩⟩
 
 
 private def shiftedSimplexMap {m : ℕ} (ε : ℝ) (s : Finset (Coord m))
     (x : Coord m) : Coord m :=
   (∑ v ∈ s, ε • v) + (1 - (s.card : ℝ) * ε) • x
 
-private theorem thresholdSector_empty_convexHull {m : ℕ} {K : Complex m}
+private theorem zb {m : ℕ} {K : Complex m}
     {s : Finset (Coord m)} (hs : s ∈ K.faces)
     {ε : ℝ} (hε : 0 < ε) (hcap : (s.card : ℝ) * ε < 1) :
-    thresholdSector K ε s ∅ =
+    qE K ε s ∅ =
       shiftedSimplexMap ε s '' convexHull ℝ (s : Set (Coord m)) := by
   classical
   let R : ℝ := 1 - (s.card : ℝ) * ε
@@ -4096,7 +4096,7 @@ private theorem thresholdSector_empty_convexHull {m : ℕ} {K : Complex m}
   ext x
   constructor
   · rintro ⟨t, ht, w, hw, hf, hz⟩
-    have hs' := hw.replace_face (transverse_zero_weights hw (hf.subset hε hw)
+    have hs' := hw.replace_face (qy hw (hf.subset hε hw)
       (hz.resolve_right fun h => h))
     let b := fun v => (w v - ε) / R
     have hmass : ∑ v ∈ s, b v = 1 := by
@@ -4116,10 +4116,10 @@ private theorem thresholdSector_empty_convexHull {m : ℕ} {K : Complex m}
     intro v hv
     rw [← add_smul, add_sub_cancel]
   · rintro ⟨y, hy, rfl⟩
-    obtain ⟨b, hb⟩ := barycentric_exists hy
+    obtain ⟨b, hb⟩ := qD hy
     let w := fun v => if v ∈ s then ε + R * b v else 0
     have he (v) (hv : v ∈ s) : w v = ε + R * b v := if_pos hv
-    have hfit : FitsThreshold ε s w := by
+    have hfit : zv ε s w := by
       constructor
       · intro v hv
         rw [he v hv]
@@ -4170,8 +4170,8 @@ private theorem convex_complex_space_subset_affineSpan {m : ℕ} {C : Complex m}
   have hxY : x ∉ Y := by
     intro h
     obtain ⟨t, ⟨ht, hst⟩, hxt⟩ := mem_iUnion₂.mp h
-    obtain ⟨q, hq⟩ := barycentric_exists hxt
-    have he := barycentric_weights_eq hs ht hw hq
+    obtain ⟨q, hq⟩ := qD hxt
+    have he := qS hs ht hw hq
     apply hst
     intro v hv
     by_contra h
@@ -4205,7 +4205,7 @@ private theorem convex_complex_space_subset_affineSpan {m : ℕ} {C : Complex m}
 
 private theorem convex_complex_pure {m d : ℕ} {C : Complex m}
     (hfin : C.faces.Finite) (hconv : Convex ℝ C.space)
-    (hd : Module.finrank ℝ (vectorSpan ℝ C.space) = d) : PureComplex d C := by
+    (hd : Module.finrank ℝ (vectorSpan ℝ C.space) = d) : qM d C := by
   classical
   intro s hs
   let T := hfin.toFinset.filter (fun t => s ⊆ t)
@@ -4231,9 +4231,9 @@ private theorem convex_complex_pure {m d : ℕ} {C : Complex m}
   exact ⟨t, htC, hst, hc.symm⟩
 
 
-private theorem manifold_of_pure_and_lower_links {m n : ℕ} {C : Complex m}
-    (hfin : C.faces.Finite) (hp : PureComplex n C)
-    (hR : ∀ s ∈ C.faces, s.card = n → (incidentFacets n C s).encard ≤ 2)
+private theorem zh {m n : ℕ} {C : Complex m}
+    (hfin : C.faces.Finite) (hp : qM n C)
+    (hR : ∀ s ∈ C.faces, s.card = n → (qJ n C s).encard ≤ 2)
     (hLinks : ∀ s ∈ C.faces, s.card < n →
       HasBallLink n C s ∨ PLHomeomorphic (linkSpace C s) (simplexBoundary (n + 2 - s.card))) :
     IsPLManifold n C := by
@@ -4260,23 +4260,23 @@ private theorem manifold_of_pure_and_lower_links {m n : ℕ} {C : Complex m}
     · left
       refine ⟨hr.le, ?_⟩
       rw [show n + 1 - s.card = 1 by omega]
-      exact plHomeomorphic_of_encard (finite_of_encard_eq_coe (k := 1) h₁)
+      exact qj (finite_of_encard_eq_coe (k := 1) h₁)
         (by rw [stdSimplex_unique, encard_singleton, h₁])
     · right
       rw [show n + 2 - s.card = 2 by omega]
-      exact plHomeomorphic_of_encard (finite_of_encard_eq_coe (k := 2) h₂)
+      exact qj (finite_of_encard_eq_coe (k := 2) h₂)
         (h₂.trans boundary_two_encard.symm)
   · have hmax (t) (ht : t ∈ C.faces) (hst : s ⊆ t) : t ⊆ s :=
       (Finset.eq_of_subset_of_card_le hst (hf ▸ hp.card_le ht)).ge
     right
-    rw [linkSpace_empty_of_maximal hmax, show n + 2 - s.card = 1 by omega, boundary_one]
-    exact plHomeomorphic_of_encard finite_empty (by simp)
+    rw [qz hmax, show n + 2 - s.card = 1 by omega, boundary_one]
+    exact qj finite_empty (by simp)
 
 private theorem subcomplex_ridge_bound {m n : ℕ} {C L : Complex m} (hC : C ≤ L)
-    (hL : ∀ s ∈ L.faces, s.card = n → (incidentFacets n L s).encard ≤ 2) :
-    ∀ s ∈ C.faces, s.card = n → (incidentFacets n C s).encard ≤ 2 := by
+    (hL : ∀ s ∈ L.faces, s.card = n → (qJ n L s).encard ≤ 2) :
+    ∀ s ∈ C.faces, s.card = n → (qJ n C s).encard ≤ 2 := by
   intro s hs hc
-  have hsub : incidentFacets n C s ⊆ incidentFacets n L s :=
+  have hsub : qJ n C s ⊆ qJ n L s :=
     fun _ ht => ⟨hC ht.1, ht.2⟩
   exact (encard_le_encard hsub).trans (hL s (hC hs) hc)
 
@@ -4286,7 +4286,7 @@ private theorem shiftedSimplex_pure {m n : ℕ} {C : Complex m}
     (hi : AffineIndependent ℝ ((↑) : s → Coord m)) (hs : s.card = n + 1)
     {ε : ℝ} (hcap : (s.card : ℝ) * ε < 1)
     (hC : C.space = shiftedSimplexMap ε s '' convexHull ℝ (s : Set (Coord m))) :
-    PureComplex n C := by
+    qM n C := by
   classical
   let R : ℝ := 1 - (s.card : ℝ) * ε
   let v : Coord m := ∑ v ∈ s, ε • v
@@ -4318,13 +4318,13 @@ private theorem shiftedSimplex_pure {m n : ℕ} {C : Complex m}
     omega
 
 
-private def cappedHull {m : ℕ} (T : Finset (Coord m))
+private def qn {m : ℕ} (T : Finset (Coord m))
     (q : Coord m → ℝ) (h : ℝ) : Set (Coord m) :=
   {x | ∃ w, Barycentric T x w ∧ (∑ v ∈ T, w v * q v) ≤ h}
 
 private theorem cappedHull_convex {m : ℕ} {T : Finset (Coord m)}
     {q : Coord m → ℝ} {h : ℝ} :
-    Convex ℝ (cappedHull T q h) := by
+    Convex ℝ (qn T q h) := by
   intro x ⟨w, hw, hq⟩ y ⟨z, hz, hq'⟩ a b ha hb hab
   refine ⟨fun v => a * w v + b * z v, ⟨fun v => add_nonneg (mul_nonneg ha (hw.nonneg v)) (mul_nonneg hb (hz.nonneg v)), ?_, ?_, ?_⟩, ?_⟩
   · intro v hv
@@ -4341,7 +4341,7 @@ private theorem cappedHull_convex {m : ℕ} {T : Finset (Coord m)}
 private theorem affineSpan_cappedHull {m : ℕ} {T : Finset (Coord m)}
     {q : Coord m → ℝ} {h : ℝ} {p : Coord m}
     (hp : p ∈ T) (hqp : q p < h) :
-    affineSpan ℝ (cappedHull T q h) = affineSpan ℝ (T : Set (Coord m)) := by
+    affineSpan ℝ (qn T q h) = affineSpan ℝ (T : Set (Coord m)) := by
   classical
   apply le_antisymm
   · exact affineSpan_le.mpr fun _ ⟨w, hw, _⟩ =>
@@ -4350,7 +4350,7 @@ private theorem affineSpan_cappedHull {m : ℕ} {T : Finset (Coord m)}
     intro v hv
     let F := AffineMap.lineMap (k := ℝ) p v
     have hmem (a : ℝ) (ha : 0 ≤ a) (ha' : a ≤ 1)
-        (hq : (1 - a) * q p + a * q v ≤ h) : F a ∈ cappedHull T q h := by
+        (hq : (1 - a) * q p + a * q v ≤ h) : F a ∈ qn T q h := by
       have h1 := barycentric_vertex hp
       have h2 := barycentric_vertex (show v ∈ T from hv)
       refine ⟨fun i => (1 - a) * (if i = p then 1 else 0) +
@@ -4368,7 +4368,7 @@ private theorem affineSpan_cappedHull {m : ℕ} {T : Finset (Coord m)}
       · simp only [add_mul, mul_assoc, sum_add_distrib, ← mul_sum,
           ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', if_pos hp, if_pos (show v ∈ T from hv)]
         exact hq
-    have hp' : p ∈ affineSpan ℝ (cappedHull T q h) := by
+    have hp' : p ∈ affineSpan ℝ (qn T q h) := by
       apply subset_affineSpan ℝ
       simpa [F] using hmem 0 le_rfl zero_le_one (by simpa using hqp.le)
     let a : ℝ := min 1 ((h - q p) / (|q v - q p| + 1))
@@ -4380,8 +4380,8 @@ private theorem affineSpan_cappedHull {m : ℕ} {T : Finset (Coord m)}
       have hmul := mul_le_mul_of_nonneg_left (le_abs_self (q v - q p)) ha.le
       nlinarith
     have haq := subset_affineSpan ℝ _ (hmem a ha.le ha' hqa)
-    have hw := (affineSpan ℝ (cappedHull T q h)).smul_vsub_vadd_mem a⁻¹ haq hp' hp'
-    change v ∈ affineSpan ℝ (cappedHull T q h)
+    have hw := (affineSpan ℝ (qn T q h)).smul_vsub_vadd_mem a⁻¹ haq hp' hp'
+    change v ∈ affineSpan ℝ (qn T q h)
     simpa only [F, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, add_sub_cancel_right,
       smul_smul, inv_mul_cancel₀ ha.ne', one_smul, sub_add_cancel] using hw
 
@@ -4391,7 +4391,7 @@ private theorem affine_cappedHull_pure {m n : ℕ} {C : Complex m}
     {q : Coord m → ℝ} {h : ℝ} {p : Coord m}
     (hp : p ∈ T) (hqp : q p < h)
     (F : Coord m →ᵃ[ℝ] Coord m) (hf : Function.Injective F)
-    (he : C.space = F '' cappedHull T q h) : PureComplex n C := by
+    (he : C.space = F '' qn T q h) : qM n C := by
   classical
   have hSpan : affineSpan ℝ C.space =
       affineSpan ℝ (F '' (T : Set (Coord m))) := by
@@ -4409,13 +4409,13 @@ private theorem affine_cappedHull_pure {m n : ℕ} {C : Complex m}
     omega
 
 
-private def shiftedSectorAffine {m : ℕ} (ε : ℝ) (s : Finset (Coord m)) :
+private def qg {m : ℕ} (ε : ℝ) (s : Finset (Coord m)) :
     Coord m →ᵃ[ℝ] Coord m :=
   AffineMap.const ℝ _ (∑ v ∈ s, ε • v) + (1 - (s.card : ℝ) * ε) • AffineMap.id ℝ _
 
 private theorem shiftedSectorAffine_injective {m : ℕ} {ε : ℝ}
     {s : Finset (Coord m)} (hR : 0 < 1 - (s.card : ℝ) * ε) :
-    Function.Injective (shiftedSectorAffine ε s) := by
+    Function.Injective (qg ε s) := by
   intro x y h
   let R : ℝ := 1 - (s.card : ℝ) * ε
   change (∑ v ∈ s, ε • v) + R • x = (∑ v ∈ s, ε • v) + R • y at h
@@ -4430,11 +4430,11 @@ private noncomputable def sectorCost {m : ℕ} (ε : ℝ) (s : Finset (Coord m))
   if v ∈ s then 0 else (1 - (s.card : ℝ) * ε) * c v
 
 open scoped Classical in
-private theorem mem_shifted_cappedHull_iff {m : ℕ}
+private theorem zK {m : ℕ}
     {s t σ τ : Finset (Coord m)} (ht : t ⊆ s) (hτ : τ ⊆ σ)
     (hd : Disjoint s σ) {ε : ℝ} (hR : 0 < 1 - (s.card : ℝ) * ε)
     {c : Coord m → ℝ} {x : Coord m} :
-    x ∈ shiftedSectorAffine ε s '' cappedHull (t ∪ τ) (sectorCost ε s c) ε ↔
+    x ∈ qg ε s '' qn (t ∪ τ) (sectorCost ε s c) ε ↔
       ∃ A B : Coord m → ℝ,
         (∀ v ∈ s, ε ≤ A v) ∧ (∀ z ∈ σ, 0 ≤ B z) ∧
         (∑ v ∈ s, A v) + (∑ z ∈ σ, B z) = 1 ∧
@@ -4465,7 +4465,7 @@ private theorem mem_shifted_cappedHull_iff {m : ℕ}
     exact sum_congr rfl (fun v hv => by simp only [sectorCost, if_neg (hnot v hv), R]; ring)
   have hpoint (w : Coord m → ℝ) :
       (∑ v ∈ s, (ε + R * w v) • v) + (∑ z ∈ σ, (R * w z) • z) =
-        shiftedSectorAffine ε s (∑ v ∈ s ∪ σ, w v • v) := by
+        qg ε s (∑ v ∈ s ∪ σ, w v • v) := by
     change _ = (∑ v ∈ s, ε • v) + R • (∑ v ∈ s ∪ σ, w v • v)
     simp only [sum_union hd, add_smul, mul_smul, sum_add_distrib, ← smul_sum, smul_add]
     abel
@@ -4526,8 +4526,8 @@ private theorem mem_shifted_cappedHull_iff {m : ℕ}
 
 
 private theorem unionWithin_pure {m n : ℕ} {L : Complex m} {ι : Type*}
-    {A : ι → Complex m} (hA : ∀ i, A i ≤ L) (hp : ∀ i, PureComplex n (A i)) :
-    PureComplex n (unionWithin L A hA) := by
+    {A : ι → Complex m} (hA : ∀ i, A i ≤ L) (hp : ∀ i, qM n (A i)) :
+    qM n (unionWithin L A hA) := by
   intro t ht
   obtain ⟨i, hi⟩ := mem_iUnion.mp ht
   obtain ⟨u, hu, htu, hcu⟩ := hp i t hi
@@ -4535,27 +4535,27 @@ private theorem unionWithin_pure {m n : ℕ} {L : Complex m} {ι : Type*}
 
 open scoped Classical in
 private theorem thresholdSector_eq_shifted_cappedHull {m : ℕ} {K : Complex m}
-    {s u σ : Finset (Coord m)} (hu : u ∈ (linkComplex K s).faces)
+    {s u σ : Finset (Coord m)} (hu : u ∈ (qB K s).faces)
     (hD : convexHull ℝ (σ : Set (Coord m)) ⊆
       convexHull ℝ (u : Set (Coord m)))
     (hd : Disjoint s σ) {a : Coord m} (ha : a ∈ u)
     (hMax : ∀ z ∈ convexHull ℝ (σ : Set (Coord m)), ∀ v ∈ u,
-      complexWeight (linkComplex K s) v z ≤ complexWeight (linkComplex K s) a z)
+      complexWeight (qB K s) v z ≤ complexWeight (qB K s) a z)
     {ε : ℝ} (hε : 0 < ε) (hR : 0 < 1 - (s.card : ℝ) * ε) :
-    thresholdSector K ε s (convexHull ℝ (σ : Set (Coord m))) =
-      shiftedSectorAffine ε s '' cappedHull (s ∪ σ)
-        (sectorCost ε s (complexWeight (linkComplex K s) a)) ε := by
+    qE K ε s (convexHull ℝ (σ : Set (Coord m))) =
+      qg ε s '' qn (s ∪ σ)
+        (sectorCost ε s (complexWeight (qB K s) a)) ε := by
   ext x
-  rw [mem_shifted_cappedHull_iff (t := s) (τ := σ)
+  rw [zK (t := s) (τ := σ)
     Finset.Subset.rfl Finset.Subset.rfl hd hR]
   constructor
   · intro hx
     obtain ⟨A, B, hA, hB, hsum, hcap, hpt, _⟩ :=
-      (thresholdSector_join_coordinates hu hD ha hMax hε).mp hx
+      (qr hu hD ha hMax hε).mp hx
     exact ⟨A, B, hA, hB, hsum, hcap, hpt, fun _ h h' => (h' h).elim,
       fun _ h h' => (h' h).elim⟩
   · rintro ⟨A, B, hA, hB, hsum, hcap, rfl, _⟩
-    exact (thresholdSector_of_parameters hu hD ha hMax hε hA hB hsum hcap).1
+    exact (zP hu hD ha hMax hε hA hB hsum hcap).1
 
 open scoped Classical in
 private theorem threshold_family_sector_pure {m n : ℕ} {K C : Complex m}
@@ -4563,22 +4563,22 @@ private theorem threshold_family_sector_pure {m n : ℕ} {K C : Complex m}
     (hε : 0 < ε) (hsmall : (n + 1 : ℝ) * ε < 1)
     {s : Finset (Coord m)} (hs : s ∈ K.faces)
     (F : ThresholdSectorFamily n K ε s) (i : Fin F.count)
-    (hspace : C.space = thresholdSector K ε s (F.direction i)) : PureComplex n C := by
-  have hsc := pure_card_le hK hs
+    (hspace : C.space = qE K ε s (F.direction i)) : qM n C := by
+  have hsc := qu hK hs
   have hR : 0 < 1 - (s.card : ℝ) * ε := by
     have h' : (s.card : ℝ) ≤ n + 1 := by exact_mod_cast hsc
     exact sub_pos.mpr ((mul_le_mul_of_nonneg_right h' hε.le).trans_lt hsmall)
   rcases F.order with ⟨hcard, _, hdir⟩ | ⟨M, S, _, hdir, hmax⟩
   · apply shiftedSimplex_pure hC (K.indep hs) hcard (sub_pos.mp hR)
-    rw [hspace, hdir, thresholdSector_empty_convexHull hs hε (sub_pos.mp hR)]
+    rw [hspace, hdir, zb hs hε (sub_pos.mp hR)]
   · obtain ⟨u, hu, hD, a, ha, hMax⟩ := hmax i
     rw [hdir i] at hD hMax hspace
     obtain ⟨hd, hind⟩ := transverseJoin_independent hu hD (M.indep (S.mem_faces i))
     obtain ⟨p, hp⟩ := K.nonempty_of_mem_faces hs
     have hsize : (s ∪ S.facet i).card = n + 1 := by
-      have hsu := pure_card_le hK hu.2.2
+      have hsu := qu hK hu.2.2
       rw [card_union_of_disjoint hu.2.1] at hsu
-      have hpos := card_pos.mpr ((linkComplex K s).nonempty_of_mem_faces hu)
+      have hpos := card_pos.mpr ((qB K s).nonempty_of_mem_faces hu)
       rw [card_union_of_disjoint hd, S.card_facet]
       omega
     rw [thresholdSector_eq_shifted_cappedHull hu hD hd ha hMax hε hR] at hspace
@@ -4590,15 +4590,15 @@ private theorem threshold_family_sector_pure {m n : ℕ} {K C : Complex m}
 private theorem subcomplex_le_of_space_subset {m : ℕ} {L P Q : Complex m}
     (hP : P ≤ L) (hQ : Q ≤ L) (h : P.space ⊆ Q.space) : P ≤ Q := by
   intro t ht
-  obtain ⟨x, w, hw, hpos⟩ := positiveBarycentric_exists (P.nonempty_of_mem_faces ht)
+  obtain ⟨x, w, hw, hpos⟩ := qL (P.nonempty_of_mem_faces ht)
   obtain ⟨u, hu, hxu⟩ := mem_space_iff.mp
     (h (P.convexHull_subset_space ht hw.mem_convexHull))
-  exact Q.down_closed hu (subset_of_mem_convexHull_positive (hP ht) (hQ hu) hw hpos hxu)
+  exact Q.down_closed hu (ql (hP ht) (hQ hu) hw hpos hxu)
     (P.nonempty_of_mem_faces ht)
 
 private theorem regionComplex_exposed_space {m : ℕ} {Q : Complex m}
     (f : Coord m →ᵃ[ℝ] ℝ) (hf : ∀ x ∈ Q.space, 0 ≤ f x) :
-    (regionComplex Q {x | f x = 0}).space = {x ∈ Q.space | f x = 0} := by
+    (qi Q {x | f x = 0}).space = {x ∈ Q.space | f x = 0} := by
   classical
   ext x
   constructor
@@ -4607,7 +4607,7 @@ private theorem regionComplex_exposed_space {m : ℕ} {Q : Complex m}
     exact ⟨Q.convexHull_subset_space ht.1 hxt, ht.2 hxt⟩
   · rintro ⟨hx, hf₀⟩
     obtain ⟨t, ht, hxt⟩ := mem_space_iff.mp hx
-    obtain ⟨w, hw⟩ := barycentric_exists hxt
+    obtain ⟨w, hw⟩ := qD hxt
     let u := t.filter (fun v => f v = 0)
     have hut : u ⊆ t := Finset.filter_subset _ _
     have hf' (v) (hv : v ∈ t) : 0 ≤ f v :=
@@ -4625,14 +4625,14 @@ private theorem regionComplex_exposed_space {m : ℕ} {Q : Complex m}
       simpa [h] using hu.mass
     refine mem_space_iff.mpr ⟨u, ⟨Q.down_closed ht hut hne, ?_⟩, hu.mem_convexHull⟩
     intro y hy
-    obtain ⟨z, hz⟩ := barycentric_exists hy
+    obtain ⟨z, hz⟩ := qD hy
     change f y = 0
     rw [hz.affine_apply f]
     exact sum_eq_zero fun v hv => by rw [(mem_filter.mp hv).2, mul_zero]
 
-private theorem cappedHull_erase_iff {m : ℕ} {T : Finset (Coord m)}
+private theorem zY {m : ℕ} {T : Finset (Coord m)}
     {q : Coord m → ℝ} {h : ℝ} {v x : Coord m} :
-    x ∈ cappedHull (T.erase v) q h ↔
+    x ∈ qn (T.erase v) q h ↔
       ∃ w, Barycentric T x w ∧ (∑ u ∈ T, w u * q u) ≤ h ∧ w v = 0 := by
   classical
   have hs := erase_subset v T
@@ -4659,14 +4659,14 @@ private theorem affine_cappedHull_interface_pure {m n : ℕ} {Q J : Complex m}
     (habove : ∀ v ∈ T, v ∉ s → h < q v)
     (F G : Coord m →ᵃ[ℝ] Coord m)
     (hGF : Function.LeftInverse G F)
-    (hspace : Q.space = F '' cappedHull T q h)
-    (hspaceJ : J.space = ⋃ v ∈ E, F '' cappedHull (T.erase v) q h) :
-    PureComplex (n - 1) J := by
+    (hspace : Q.space = F '' qn T q h)
+    (hspaceJ : J.space = ⋃ v ∈ E, F '' qn (T.erase v) q h) :
+    qM (n - 1) J := by
   classical
-  obtain ⟨f, hf⟩ := simplex_affine_weights hi
-  let A := fun v : E => regionComplex Q {x | f v.val (G x) = 0}
+  obtain ⟨f, hf⟩ := qt hi
+  let A := fun v : E => qi Q {x | f v.val (G x) = 0}
   have hA (v : E) : A v ≤ Q := regionComplex_le _ _
-  have hAs (v : E) : (A v).space = F '' cappedHull (T.erase v.val) q h := by
+  have hAs (v : E) : (A v).space = F '' qn (T.erase v.val) q h := by
     have hnneg : ∀ x ∈ Q.space, 0 ≤ (f v.val).comp G x := by
       rw [hspace]
       rintro _ ⟨y, ⟨w, hw, _⟩, rfl⟩
@@ -4680,13 +4680,13 @@ private theorem affine_cappedHull_interface_pure {m n : ℕ} {Q J : Complex m}
     · rintro ⟨⟨y, ⟨w, hw, hq⟩, rfl⟩, hf₀⟩
       change f v.val (G (F y)) = 0 at hf₀
       rw [hGF y, hf y w hw] at hf₀
-      exact ⟨y, cappedHull_erase_iff.mpr ⟨w, hw, hq, hf₀⟩, rfl⟩
+      exact ⟨y, zY.mpr ⟨w, hw, hq, hf₀⟩, rfl⟩
     · rintro ⟨y, hy, rfl⟩
-      obtain ⟨w, hw, hq, hv⟩ := cappedHull_erase_iff.mp hy
+      obtain ⟨w, hw, hq, hv⟩ := zY.mp hy
       refine ⟨⟨y, ⟨w, hw, hq⟩, rfl⟩, ?_⟩
       change f v.val (G (F y)) = 0
       rw [hGF y, hf y w hw, hv]
-  have hAp (v : E) : PureComplex (n - 1) (A v) := by
+  have hAp (v : E) : qM (n - 1) (A v) := by
     by_cases hn' : (s.erase v.val).Nonempty
     · obtain ⟨p, hp⟩ := hn'
       obtain ⟨hnp, hps⟩ := mem_erase.mp hp
@@ -4696,7 +4696,7 @@ private theorem affine_cappedHull_interface_pure {m n : ℕ} {Q J : Complex m}
       exact affine_cappedHull_pure (hQ.subset (hA v)) (hi.comp_embedding e)
         (by rw [card_erase_of_mem (hE v.property), hc]; omega)
         (mem_erase.mpr ⟨hnp, hs hps⟩) (hbelow p hps) F hGF.injective (hAs v)
-    · have he : cappedHull (T.erase v.val) q h = ∅ := by
+    · have he : qn (T.erase v.val) q h = ∅ := by
         apply eq_empty_iff_forall_notMem.mpr
         rintro x ⟨w, hw, hq⟩
         obtain ⟨u, hu, hwu⟩ := Finset.exists_ne_zero_of_sum_ne_zero (by
@@ -4725,8 +4725,8 @@ private theorem affine_cappedHull_interface_pure {m n : ℕ} {Q J : Complex m}
       obtain ⟨v, hv, hx⟩ := mem_iUnion₂.mp h
       exact mem_iUnion.mpr ⟨⟨v, hv⟩, hx⟩⟩
   have heq : unionWithin Q A hA = J := le_antisymm
-    (subcomplex_le_of_space_subset (unionWithin_le _) hJ hU.subset)
-    (subcomplex_le_of_space_subset hJ (unionWithin_le _) hU.symm.subset)
+    (subcomplex_le_of_space_subset (zI _) hJ hU.subset)
+    (subcomplex_le_of_space_subset hJ (zI _) hU.symm.subset)
   rw [← heq]
   exact unionWithin_pure hA hAp
 
@@ -4737,7 +4737,7 @@ private noncomputable def unshiftedSectorAffine {m : ℕ} (ε : ℝ) (s : Finset
 
 private theorem shiftedSectorAffine_leftInverse {m : ℕ} {ε : ℝ}
     {s : Finset (Coord m)} (hR : 0 < 1 - (s.card : ℝ) * ε) :
-    Function.LeftInverse (unshiftedSectorAffine ε s) (shiftedSectorAffine ε s) := by
+    Function.LeftInverse (unshiftedSectorAffine ε s) (qg ε s) := by
   intro x
   let R : ℝ := 1 - (s.card : ℝ) * ε
   let p : Coord m := ∑ v ∈ s, ε • v
@@ -4747,20 +4747,20 @@ private theorem shiftedSectorAffine_leftInverse {m : ℕ} {ε : ℝ}
 
 open scoped Classical in
 private theorem threshold_marked_cappedHull_interface {m : ℕ} {K : Complex m}
-    {s u σ E : Finset (Coord m)} (hu : u ∈ (linkComplex K s).faces)
+    {s u σ E : Finset (Coord m)} (hu : u ∈ (qB K s).faces)
     (hD : convexHull ℝ (σ : Set (Coord m)) ⊆
       convexHull ℝ (u : Set (Coord m)))
     (hd : Disjoint s σ) (hE : E ⊆ σ) {a : Coord m} (ha : a ∈ u)
     (hMax : ∀ z ∈ convexHull ℝ (σ : Set (Coord m)), ∀ v ∈ u,
-      complexWeight (linkComplex K s) v z ≤ complexWeight (linkComplex K s) a z)
+      complexWeight (qB K s) v z ≤ complexWeight (qB K s) a z)
     {ε : ℝ} (hε : 0 < ε) (hR : 0 < 1 - (s.card : ℝ) * ε)
     {W : Set (Coord m)}
-    (hW : ∀ x, x ∈ W ↔ ∃ A B, SectorCoordinates K ε s σ a x A B ∧
+    (hW : ∀ x, x ∈ W ↔ ∃ A B, qf K ε s σ a x A B ∧
       ((∃ v ∈ s, A v = ε) ∨ ∃ z ∈ E, B z = 0)) :
-    W = ⋃ v ∈ s ∪ E, shiftedSectorAffine ε s '' cappedHull ((s ∪ σ).erase v)
-      (sectorCost ε s (complexWeight (linkComplex K s) a)) ε := by
+    W = ⋃ v ∈ s ∪ E, qg ε s '' qn ((s ∪ σ).erase v)
+      (sectorCost ε s (complexWeight (qB K s) a)) ε := by
   classical
-  let c := complexWeight (linkComplex K s) a
+  let c := complexWeight (qB K s) a
   have hs (v) (hv : v ∈ s) :
       (s ∪ σ).erase v = s.erase v ∪ σ := by
     rw [Finset.erase_union_distrib, Finset.erase_eq_of_notMem
@@ -4776,7 +4776,7 @@ private theorem threshold_marked_cappedHull_interface {m : ℕ} {K : Complex m}
     rcases h with ⟨v, hv, hv'⟩ | ⟨z, hzE, hz'⟩
     · apply mem_iUnion₂.mpr
       refine ⟨v, Finset.mem_union_left _ hv, ?_⟩
-      rw [hs v hv, mem_shifted_cappedHull_iff (erase_subset v s) Finset.Subset.rfl hd hR]
+      rw [hs v hv, zK (erase_subset v s) Finset.Subset.rfl hd hR]
       refine ⟨A, B, hA, hB, hsum, hcap, hpoint, ?_, fun _ h h' => (h' h).elim⟩
       intro w hw hw'
       by_cases he : w = v
@@ -4784,7 +4784,7 @@ private theorem threshold_marked_cappedHull_interface {m : ℕ} {K : Complex m}
       · exact (hw' (mem_erase.mpr ⟨he, hw⟩)).elim
     · apply mem_iUnion₂.mpr
       refine ⟨z, Finset.mem_union_right _ hzE, ?_⟩
-      rw [hz z hzE, mem_shifted_cappedHull_iff Finset.Subset.rfl (erase_subset z σ) hd hR]
+      rw [hz z hzE, zK Finset.Subset.rfl (erase_subset z σ) hd hR]
       refine ⟨A, B, hA, hB, hsum, hcap, hpoint, fun _ h h' => (h' h).elim, ?_⟩
       intro w hw hw'
       by_cases he : w = z
@@ -4793,37 +4793,37 @@ private theorem threshold_marked_cappedHull_interface {m : ℕ} {K : Complex m}
   · intro hx
     obtain ⟨v, hv, hx⟩ := mem_iUnion₂.mp hx
     rcases Finset.mem_union.mp hv with hv | hv
-    · rw [hs v hv, mem_shifted_cappedHull_iff (erase_subset v s) Finset.Subset.rfl hd hR] at hx
+    · rw [hs v hv, zK (erase_subset v s) Finset.Subset.rfl hd hR] at hx
       obtain ⟨A, B, hA, hB, hsum, hcap, rfl, hAt, _⟩ := hx
       exact ⟨A, B, ⟨hA, hB, hsum, hcap, rfl,
-        (thresholdSector_of_parameters hu hD ha hMax hε hA hB hsum hcap).2⟩,
+        (zP hu hD ha hMax hε hA hB hsum hcap).2⟩,
         Or.inl ⟨v, hv, hAt v hv (Finset.notMem_erase _ _)⟩⟩
-    · rw [hz v hv, mem_shifted_cappedHull_iff Finset.Subset.rfl (erase_subset v σ) hd hR] at hx
+    · rw [hz v hv, zK Finset.Subset.rfl (erase_subset v σ) hd hR] at hx
       obtain ⟨A, B, hA, hB, hsum, hcap, rfl, _, hBτ⟩ := hx
       exact ⟨A, B, ⟨hA, hB, hsum, hcap, rfl,
-        (thresholdSector_of_parameters hu hD ha hMax hε hA hB hsum hcap).2⟩,
+        (zP hu hD ha hMax hε hA hB hsum hcap).2⟩,
         Or.inr ⟨v, hv, hBτ v (hE hv) (Finset.notMem_erase _ _)⟩⟩
 
 private theorem cappedHull_zero {m : ℕ} {T : Finset (Coord m)}
     {ε : ℝ} (hε : 0 ≤ ε) :
-    cappedHull T 0 ε = convexHull ℝ (T : Set (Coord m)) := by
+    qn T 0 ε = convexHull ℝ (T : Set (Coord m)) := by
   ext x
   refine ⟨fun ⟨w, hw, _⟩ => hw.mem_convexHull, fun hx => ?_⟩
-  obtain ⟨w, hw⟩ := barycentric_exists hx
+  obtain ⟨w, hw⟩ := qD hx
   exact ⟨w, hw, by simpa using hε⟩
 
 open scoped Classical in
 private theorem threshold_maximal_cappedHull_interface {m : ℕ} {K : Complex m}
     {s : Finset (Coord m)} (hs : s ∈ K.faces) {ε : ℝ} (hε : 0 < ε)
     (hR : 0 < 1 - (s.card : ℝ) * ε) :
-    thresholdSector K ε s ∅ ∩ thresholdWall K ε s =
-      ⋃ v ∈ s, shiftedSectorAffine ε s '' cappedHull (s.erase v) 0 ε := by
+    qE K ε s ∅ ∩ zt K ε s =
+      ⋃ v ∈ s, qg ε s '' qn (s.erase v) 0 ε := by
   classical
   let R : ℝ := 1 - (s.card : ℝ) * ε
   have hR' : 0 < R := hR
-  let F := shiftedSectorAffine ε s
-  have he : thresholdSector K ε s ∅ = F '' convexHull ℝ (s : Set (Coord m)) :=
-    thresholdSector_empty_convexHull hs hε (sub_pos.mp hR)
+  let F := qg ε s
+  have he : qE K ε s ∅ = F '' convexHull ℝ (s : Set (Coord m)) :=
+    zb hs hε (sub_pos.mp hR)
   have hweight {y w} (hw : Barycentric s y w) (v) (hv : v ∈ s) :
       complexWeight K v (F y) = ε + R * w v := by
     let q := fun u => if u ∈ s then ε + R * w u else 0
@@ -4838,30 +4838,30 @@ private theorem threshold_maximal_cappedHull_interface {m : ℕ} {K : Complex m}
       · rw [sum_congr rfl (fun u hu => by rw [show q u = _ from if_pos hu])]
         simp only [add_smul, mul_smul, sum_add_distrib, ← smul_sum, hw.point]
         rfl
-    rw [complexWeight_eq hs hq]
+    rw [qq hs hq]
     exact if_pos hv
   ext x
   constructor
   · rintro ⟨hx, hw⟩
-    obtain ⟨v, hv, hvis⟩ := (thresholdWall_at_sector hx).mp hw
+    obtain ⟨v, hv, hvis⟩ := (zH hx).mp hw
     rw [he] at hx
     obtain ⟨y, hy, rfl⟩ := hx
-    obtain ⟨w, hw⟩ := barycentric_exists hy
+    obtain ⟨w, hw⟩ := qD hy
     rw [hweight hw v hv] at hvis
     have hz : w v = 0 := (mul_eq_zero.mp (by linarith : R * w v = 0)).resolve_left hR'.ne'
-    exact mem_iUnion₂.mpr ⟨v, hv, y, cappedHull_erase_iff.mpr
+    exact mem_iUnion₂.mpr ⟨v, hv, y, zY.mpr
       ⟨w, hw, by simpa using hε.le, hz⟩, rfl⟩
   · intro hx
     obtain ⟨v, hv, y, hy, rfl⟩ := mem_iUnion₂.mp hx
-    obtain ⟨w, hw, _, hv₀⟩ := cappedHull_erase_iff.mp hy
-    have hs' : F y ∈ thresholdSector K ε s ∅ := he.symm ▸
+    obtain ⟨w, hw, _, hv₀⟩ := zY.mp hy
+    have hs' : F y ∈ qE K ε s ∅ := he.symm ▸
       mem_image_of_mem F hw.mem_convexHull
-    refine ⟨hs', (thresholdWall_at_sector hs').mpr ⟨v, hv, ?_⟩⟩
+    refine ⟨hs', (zH hs').mpr ⟨v, hv, ?_⟩⟩
     rw [hweight hw v hv, hv₀, mul_zero, add_zero]
 
 
 open scoped Classical in
-private theorem simpliciallyIsomorphic_of_image_faces {m p : ℕ} {K : Complex m} {N : Complex p}
+private theorem qx {m p : ℕ} {K : Complex m} {N : Complex p}
     {f : Coord m → Coord p}
     (hf : InjOn f K.vertices) (hN : N.faces = (fun t => t.image f) '' K.faces) :
     SimpliciallyIsomorphic K N := by
@@ -4876,7 +4876,7 @@ private theorem simpliciallyIsomorphic_of_image_faces {m p : ℕ} {K : Complex m
         rw [he]
         exact Finset.mem_singleton_self _
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-      exact ⟨x, complex_face_vertex ht hx, rfl⟩
+      exact ⟨x, qR ht hx, rfl⟩
     · rintro ⟨x, hx, rfl⟩
       exact ⟨{x}, SimplicialComplex.mem_vertices.mp hx, Finset.image_singleton f x⟩
   have hmaps (x : K.vertices) : f x.val ∈ N.vertices := hNv.symm ▸ mem_image_of_mem _ x.property
@@ -4905,12 +4905,12 @@ private theorem simpliciallyIsomorphic_of_image_faces {m p : ℕ} {K : Complex m
     have hx : f hv'.val ∈ u.image f := hEq.symm ▸ Finset.mem_image_of_mem _ hv
     obtain ⟨x, hx, h⟩ := Finset.mem_image.mp hx
     change hv'.val ∈ u
-    exact (hf (complex_face_vertex hu hx) hv'.property h) ▸ hx
+    exact (hf (qR hu hx) hv'.property h) ▸ hx
   · intro hv
     have hx : f v ∈ T.image f := hEq ▸ Finset.mem_image_of_mem _ hv
     obtain ⟨x, hx, h⟩ := Finset.mem_image.mp hx
     obtain ⟨x', hxt, rfl⟩ := mem_map.mp hx
-    have he : x'.val = v := hf x'.property (complex_face_vertex hu hv) h
+    have he : x'.val = v := hf x'.property (qR hu hv) h
     change x'.val ∈ T at hx
     exact he ▸ hx
 
@@ -4940,24 +4940,24 @@ private theorem transportComplex_iso {m p : ℕ} {K : Complex m} {N : Complex p}
     {g : Coord p → Coord m} (hf : AffineComplexMap K N f)
     (hg : AffineComplexMap N K g) (hgf : ∀ x ∈ K.space, g (f x) = x)
     {M : Complex m} (hM : IsSubdivision M K) :
-    SimpliciallyIsomorphic M (transportComplex hf hg hgf hM) := by
-  apply simpliciallyIsomorphic_of_image_faces ?_ rfl
+    SimpliciallyIsomorphic M (zn hf hg hgf hM) := by
+  apply qx ?_ rfl
   intro x hx y hy he
   have hxs : x ∈ K.space := hM.2.1 ▸ M.vertices_subset_space hx
   have hys : y ∈ K.space := hM.2.1 ▸ M.vertices_subset_space hy
   rw [← hgf x hxs, ← hgf y hys, he]
 
-private theorem plHomeomorphic_trans {m p q : ℕ}
+private theorem qQ {m p q : ℕ}
     {A : Set (Coord m)} {B : Set (Coord p)}
     {D : Set (Coord q)}
     (h : PLHomeomorphic A B) (h' : PLHomeomorphic B D) : PLHomeomorphic A D := by
   obtain ⟨K, N, hK, hN, hKA, hNB, hiso⟩ := h
   obtain ⟨U, V, hU, _, hUB, hVD, hiso'⟩ := h'
   obtain ⟨R, hRN, hRU, _⟩ := exists_common_subdivision hN hU (hNB.trans hUB.symm)
-  obtain ⟨f, g, hf, hg, hgf, hfg⟩ := simpliciallyIsomorphic_affineMaps hiso
-  obtain ⟨u, v, hu, hv, hvu, huv⟩ := simpliciallyIsomorphic_affineMaps hiso'
-  have hRK := transportComplex_subdivision hg hf hfg hgf hRN
-  have hRV := transportComplex_subdivision hu hv hvu huv hRU
+  obtain ⟨f, g, hf, hg, hgf, hfg⟩ := qm hiso
+  obtain ⟨u, v, hu, hv, hvu, huv⟩ := qm hiso'
+  have hRK := qp hg hf hfg hgf hRN
+  have hRV := qp hu hv hvu huv hRU
   refine ⟨_, _, hRK.1, hRV.1, hRK.2.1.trans hKA, hRV.2.1.trans hVD, ?_⟩
   exact simpliciallyIsomorphic_trans (simpliciallyIsomorphic_symm (transportComplex_iso hg hf hfg hRN))
     (transportComplex_iso hu hv hvu hRU)
@@ -4984,7 +4984,7 @@ private theorem HullEmbedding.independent {m p : ℕ} {K : Complex m}
     AffineIndependent ℝ ((↑) : t.image f → Coord p) := by
   classical
   by_contra hi
-  obtain ⟨b, w, hw, hwpos⟩ := positiveBarycentric_exists (K.nonempty_of_mem_faces ht)
+  obtain ⟨b, w, hw, hwpos⟩ := qL (K.nonempty_of_mem_faces ht)
   have hb : f b ∈ convexHull ℝ ((t.image f : Finset _) : Set (Coord p)) :=
     h.map_hull _ ht ▸ mem_image_of_mem f hw.mem_convexHull
   obtain ⟨⟨y, hy⟩, hyh⟩ := Caratheodory.mem_convexHull_erase hi hb
@@ -5010,7 +5010,7 @@ private theorem HullEmbedding.independent {m p : ℕ} {K : Complex m}
   obtain ⟨z, hz, he⟩ := hyh
   have hzb := h.injOn (K.convexHull_subset_space ht' hz)
     (K.convexHull_subset_space ht hw.mem_convexHull) he
-  exact barycentric_notMem_affineSpan_erase hw (K.indep ht) hx
+  exact zT hw (K.indep ht) hx
     (hwpos x hx).ne' (convexHull_subset_affineSpan _ (hzb ▸ hz))
 
 open scoped Classical in
@@ -5082,7 +5082,7 @@ private theorem HullEmbedding.plHomeomorphic {m p : ℕ} {K : Complex m}
   refine ⟨K, h.imageComplex, hfin, ?_, rfl, h.imageComplex_space, ?_⟩
   · rw [h.imageComplex_faces]
     exact hfin.image _
-  · exact simpliciallyIsomorphic_of_image_faces
+  · exact qx
       (h.injOn.mono K.vertices_subset_space) h.imageComplex_faces
 
 
@@ -5193,16 +5193,16 @@ private theorem projectiveMap_image_convexHull {m p : ℕ}
     exact image_mono ((convex_convexHull ℝ S).segment_subset hx hy)
 
 
-private def radialRegion {m : ℕ} (u : Finset (Coord m)) :
+private def qh {m : ℕ} (u : Finset (Coord m)) :
     Set (Coord m) :=
   {x | ∃ r : ℝ, 0 ≤ r ∧ ∃ y ∈ convexHull ℝ (u : Set (Coord m)), r • y = x}
 
-private theorem radialRegion_coordinates {m : ℕ} {u : Finset (Coord m)}
+private theorem zR {m : ℕ} {u : Finset (Coord m)}
     (hu : LinearIndependent ℝ ((↑) : u → Coord m))
     (hne : u.Nonempty) :
-    IsAffineCutRegion (radialRegion u) ∧
+    qG (qh u) ∧
       ∃ d : Coord m →ₗ[ℝ] ℝ,
-        ∀ x ∈ radialRegion u, x ≠ 0 →
+        ∀ x ∈ qh u, x ≠ 0 →
           0 < d x ∧ (d x)⁻¹ • x ∈ convexHull ℝ (u : Set (Coord m)) := by
   classical
   let I := Fintype.linearCombination ℝ ((↑) : u → Coord m)
@@ -5224,7 +5224,7 @@ private theorem radialRegion_coordinates {m : ℕ} {u : Finset (Coord m)}
     rw [hd, hgi]
     exact hw.2
   have hcoord (x : Coord m) :
-      x ∈ radialRegion u ↔ (∀ i : u, 0 ≤ g x i) ∧ I (g x) = x := by
+      x ∈ qh u ↔ (∀ i : u, 0 ≤ g x i) ∧ I (g x) = x := by
     constructor
     · rintro ⟨r, hr, y, hy, rfl⟩
       rw [hHull] at hy
@@ -5274,22 +5274,22 @@ private theorem radialRegion_coordinates {m : ℕ} {u : Finset (Coord m)}
     rw [map_smul, smul_eq_mul, hdy y hy, mul_one, smul_smul, inv_mul_cancel₀ hne, one_smul]
     exact ⟨lt_of_le_of_ne hr (Ne.symm hne), hy⟩
 
-private def IsRadialSection {m : ℕ} (S : Set (Coord m)) : Prop :=
+private def qF {m : ℕ} (S : Set (Coord m)) : Prop :=
   0 ∉ S ∧ ∀ x ∈ S, ∀ y ∈ S, ∀ r : ℝ, 0 < r → r • x = y → x = y
 
 private theorem plHomeomorphic_of_same_positive_rays {m : ℕ} {K N : Complex m}
     (hK : K.faces.Finite) (hN : N.faces.Finite)
-    (hKs : IsRadialSection K.space) (hNs : IsRadialSection N.space)
+    (hKs : qF K.space) (hNs : qF N.space)
     (hlin : ∀ u ∈ N.faces, LinearIndependent ℝ ((↑) : u → Coord m))
     (hcover : ∀ x ∈ K.space, ∃ y ∈ N.space, ∃ r : ℝ, 0 < r ∧ r • y = x)
     (honto : ∀ y ∈ N.space, ∃ x ∈ K.space, ∃ r : ℝ, 0 < r ∧ r • y = x) :
     PLHomeomorphic K.space N.space := by
   classical
   letI : Finite N.faces := hN.to_subtype
-  let A (u : N.faces) := radialRegion u.val
-  have hc (u : N.faces) := radialRegion_coordinates (hlin u.val u.property)
+  let A (u : N.faces) := qh u.val
+  have hc (u : N.faces) := zR (hlin u.val u.property)
     (N.nonempty_of_mem_faces u.property)
-  obtain ⟨L, hLK, _, hregions⟩ := simultaneously_triangulate_cutRegions hK A (fun u => (hc u).1)
+  obtain ⟨L, hLK, _, hregions⟩ := qd hK A (fun u => (hc u).1)
   have hex (x) (hx : x ∈ K.space) : ∃ y, y ∈ N.space ∧ ∃ r : ℝ, 0 < r ∧ r • y = x := by
     obtain ⟨y, hy, r, hr, he⟩ := hcover x hx
     exact ⟨y, hy, r, hr, he⟩
@@ -5311,19 +5311,19 @@ private theorem plHomeomorphic_of_same_positive_rays {m : ℕ} {K N : Complex m}
       apply hKs.2 _ hx _ hy (s * r⁻¹) (mul_pos hs (inv_pos.mpr hr))
       rw [← he, smul_smul, mul_assoc, inv_mul_cancel₀ hr.ne', mul_one, h, hs']
     · intro t ht
-      obtain ⟨x, w, hw, hp⟩ := positiveBarycentric_exists (L.nonempty_of_mem_faces ht)
+      obtain ⟨x, w, hw, hp⟩ := qL (L.nonempty_of_mem_faces ht)
       have hx : x ∈ K.space :=
         hLK.2.1 ▸ L.convexHull_subset_space ht hw.mem_convexHull
       obtain ⟨y, hy, r, hr, he⟩ := hcover x hx
       obtain ⟨u, hu, hyu⟩ := mem_space_iff.mp hy
       let U : N.faces := ⟨u, hu⟩
-      have hreg : x ∈ (regionComplex L (A U)).space := by
+      have hreg : x ∈ (qi L (A U)).space := by
         rw [hregions]
         exact ⟨hx, r, hr.le, y, hyu, he⟩
       obtain ⟨v, hv, hxv⟩ := mem_space_iff.mp hreg
-      have hsub : convexHull ℝ (t : Set (Coord m)) ⊆ radialRegion u :=
+      have hsub : convexHull ℝ (t : Set (Coord m)) ⊆ qh u :=
         (convexHull_mono (coe_subset.mpr
-          (subset_of_mem_convexHull_positive ht hv.1 hw hp hxv))).trans hv.2
+          (ql ht hv.1 hw hp hxv))).trans hv.2
       obtain ⟨d, hd⟩ := (hc U).2
       let p := projectiveMap (AffineMap.id ℝ _) d.toAffineMap
       have hagree (z) (hz : z ∈ convexHull ℝ (t : Set (Coord m))) :
@@ -5352,16 +5352,16 @@ private theorem plHomeomorphic_of_same_positive_rays {m : ℕ} {K N : Complex m}
 
 
 open scoped Classical in
-private theorem mem_linkComplex_stellarPoint_iff {m : ℕ} {K : Complex m}
+private theorem zg {m : ℕ} {K : Complex m}
     {A : Finset (Coord m)} (hA : A ∈ K.faces) (hcard : 1 < A.card)
     {p : Coord m} {q : Coord m → ℝ} (hq : Barycentric A p q)
     (hpos : ∀ a ∈ A, 0 < q a) {t : Finset (Coord m)} :
-    t ∈ (linkComplex (stellarComplex K hA hcard hq hpos) {p}).faces ↔
+    t ∈ (qB (qT K hA hcard hq hpos) {p}).faces ↔
       t.Nonempty ∧ A ∪ t ∈ K.faces ∧ ¬ A ⊆ t := by
   classical
   have hp (s) (hs : s ∈ K.faces) : p ∉ s := fun h =>
-    stellar_point_notMem_vertices hA hcard hq hpos (complex_face_vertex hs h)
-  let L := stellarComplex K hA hcard hq hpos
+    qV hA hcard hq hpos (qR hs h)
+  let L := qT K hA hcard hq hpos
   constructor
   · intro ht
     have hn := L.nonempty_of_mem_faces ht.1
@@ -5371,18 +5371,18 @@ private theorem mem_linkComplex_stellarPoint_iff {m : ℕ} {K : Complex m}
     rcases hs with ⟨hs, _⟩ | ⟨T, hT, hAT, a, ha, rfl⟩
     · exact (hp s hs hps).elim
     · have hsub (v) (hv : v ∈ t) : v ≠ a ∧ v ∈ T :=
-        (mem_stellarFacet_iff.mp (hts (Finset.mem_union_right _ hv))).resolve_left
+        (qK.mp (hts (Finset.mem_union_right _ hv))).resolve_left
           (fun e => hpt (e ▸ hv))
       exact ⟨hn, K.down_closed hT (Finset.union_subset hAT (fun _ hv => (hsub _ hv).2))
         (hn.mono Finset.subset_union_right), fun h => (hsub a (h ha)).1 rfl⟩
   · rintro ⟨hne, ht, hn⟩
     obtain ⟨a, ha, hat⟩ := Finset.not_subset.mp hn
-    have hG : stellarFacet (A ∪ t) p a ∈ stellarGenerators K A p :=
+    have hG : qI (A ∪ t) p a ∈ stellarGenerators K A p :=
       Or.inr ⟨A ∪ t, ht, Finset.subset_union_left, a, ha, rfl⟩
-    have hsub : t ⊆ stellarFacet (A ∪ t) p a := fun v hv =>
-      mem_stellarFacet_iff.mpr (Or.inr ⟨fun e => hat (e ▸ hv), Finset.mem_union_right _ hv⟩)
-    have hsub' : {p} ∪ t ⊆ stellarFacet (A ∪ t) p a :=
-      Finset.union_subset (Finset.singleton_subset_iff.mpr (mem_stellarFacet_iff.mpr (Or.inl rfl))) hsub
+    have hsub : t ⊆ qI (A ∪ t) p a := fun v hv =>
+      qK.mpr (Or.inr ⟨fun e => hat (e ▸ hv), Finset.mem_union_right _ hv⟩)
+    have hsub' : {p} ∪ t ⊆ qI (A ∪ t) p a :=
+      Finset.union_subset (Finset.singleton_subset_iff.mpr (qK.mpr (Or.inl rfl))) hsub
     refine ⟨⟨hne, _, hG, hsub⟩, Finset.disjoint_left.mpr ?_,
       ⟨hne.mono Finset.subset_union_right, _, hG, hsub'⟩⟩
     intro v hv hvt
@@ -5391,7 +5391,7 @@ private theorem mem_linkComplex_stellarPoint_iff {m : ℕ} {K : Complex m}
 
 open Filter
 open scoped Topology
-private theorem signed_weights_of_mem_vectorSpan {m : ℕ}
+private theorem zf {m : ℕ}
     {s : Finset (Coord m)} {d : Coord m}
     (hd : d ∈ vectorSpan ℝ (s : Set (Coord m))) :
     ∃ w : Coord m → ℝ, (∑ v ∈ s, w v) = 0 ∧ (∑ v ∈ s, w v • v) = d := by
@@ -5417,7 +5417,7 @@ private theorem signed_weights_of_mem_vectorSpan {m : ℕ}
       Finset.weightedVSubOfPoint_apply]
     simp
 
-private theorem eventually_pos_of_face_weights {m : ℕ}
+private theorem zp {m : ℕ}
     {s : Finset (Coord m)} {a : Coord m → ℝ}
     (ha : ∀ v ∈ s, 0 < a v) (b : Coord m → ℝ) :
     ∀ᶠ t : ℝ in 𝓝 0, ∀ v ∈ s, 0 < a v + t * b v := by
@@ -5460,15 +5460,15 @@ private theorem face_link_projected_ray_unique {m : ℕ} {K : Complex m}
     {r : ℝ} (hr : 0 < r) (he : r • p (x - o) = p (y - o)) :
     r = 1 ∧ x = y := by
   classical
-  rw [← space_linkComplex] at hx hy
+  rw [← qN] at hx hy
   obtain ⟨u, hu, hxu⟩ := mem_space_iff.mp hx
   obtain ⟨v, hv, hyv⟩ := mem_space_iff.mp hy
-  obtain ⟨b, hb⟩ := barycentric_exists hxu
-  obtain ⟨c, hc⟩ := barycentric_exists hyv
+  obtain ⟨b, hb⟩ := qD hxu
+  obtain ⟨c, hc⟩ := qD hyv
   have hd : r • (x - o) - (y - o) ∈ vectorSpan ℝ (s : Set (Coord m)) := by
     rw [← hp, LinearMap.mem_ker, map_sub, map_smul, he, sub_self]
-  obtain ⟨δ, hδ, hd⟩ := signed_weights_of_mem_vectorSpan hd
-  have hnear := eventually_pos_of_face_weights hpos (fun v => δ v - a v)
+  obtain ⟨δ, hδ, hd⟩ := zf hd
+  have hnear := zp hpos (fun v => δ v - a v)
   have hsmall : ∀ᶠ t : ℝ in 𝓝 0, t * r < 1 := by
     apply (isOpen_lt (continuous_id.mul continuous_const) continuous_const).mem_nhds
     simp
@@ -5487,7 +5487,7 @@ private theorem face_link_projected_ray_unique {m : ℕ} {K : Complex m}
     simpa only [zero_smul, Finset.sum_const_zero, add_zero] using hx'
   have hpoint : y - o + (∑ z ∈ s, δ z • z) = r • (x - o) := by rw [hd]; abel
   rw [hpoint, smul_smul] at hy' 
-  have hw := barycentric_weights_eq hu.2.2 hv.2.2 hx'' hy'
+  have hw := qS hu.2.2 hv.2.2 hx'' hy'
   have hbc (z : Coord m) : r * b z = c z := by
     by_cases hz : z ∈ s
     · rw [hb.zero_off z (fun h => Finset.disjoint_left.mp hu.2.1 hz h),
@@ -5524,8 +5524,8 @@ private theorem exists_open_face_star {m : ℕ} {K : Complex m} (hK : K.faces.Fi
   refine ⟨Yᶜ, hY.isOpen_compl, ?_, fun t ht x hx hxt => ?_⟩
   · intro ho
     obtain ⟨t, ⟨ht, hst⟩, hot⟩ := mem_iUnion₂.mp ho
-    obtain ⟨b, hb⟩ := barycentric_exists hot
-    have he := barycentric_weights_eq hs ht ha hb
+    obtain ⟨b, hb⟩ := qD hot
+    have he := qS hs ht ha hb
     apply hst
     intro v hv
     by_contra hn
@@ -5543,13 +5543,13 @@ private theorem eventually_mem_face_normal_slice {m : ℕ} {K : Complex m}
     {y : Coord m} (hy : y ∈ linkSpace K s) :
     ∀ᶠ t : ℝ in 𝓝[Set.Ioi 0] 0, o + t • p (y - o) ∈ K.space := by
   classical
-  rw [← space_linkComplex] at hy
+  rw [← qN] at hy
   obtain ⟨u, hu, hyu⟩ := mem_space_iff.mp hy
-  obtain ⟨b, hb⟩ := barycentric_exists hyu
+  obtain ⟨b, hb⟩ := qD hyu
   have hd : p (y - o) - (y - o) ∈ vectorSpan ℝ (s : Set (Coord m)) := by
     rw [← hp, LinearMap.mem_ker, map_sub, hproj, sub_self]
-  obtain ⟨δ, hδ, hd⟩ := signed_weights_of_mem_vectorSpan hd
-  have he := (eventually_pos_of_face_weights hpos (fun v => δ v - a v)).filter_mono
+  obtain ⟨δ, hδ, hd⟩ := zf hd
+  have he := (zp hpos (fun v => δ v - a v)).filter_mono
     (show 𝓝[Set.Ioi 0] (0 : ℝ) ≤ 𝓝 0 from nhdsWithin_le_nhds)
   filter_upwards [he, (self_mem_nhdsWithin : ∀ᶠ t : ℝ in 𝓝[Set.Ioi 0] 0, t ∈ Set.Ioi 0)]
     with t hnear ht
@@ -5583,9 +5583,9 @@ private theorem projected_face_link_direction {m : ℕ} {K : Complex m}
   have hpx : p (x - o) = ∑ v ∈ u \ s, w v • p (v - o) := by
     rw [hw.map_sub_sum p, ← sum_sdiff hsu, show (∑ v ∈ s, w v • p (v - o)) = 0 from
       sum_eq_zero (fun v hv => by rw [hz v hv, smul_zero]), add_zero]
-  let t := transverseMass s w
+  let t := qO s w
   have ht : 0 ≤ t := by
-    rw [show t = transverseMass s w from rfl, transverseMass_eq hw hsu]
+    rw [show t = qO s w from rfl, zO hw hsu]
     exact sum_nonneg fun v _ => hw.nonneg v
   have ht0 : t ≠ 0 := by
     intro he
@@ -5593,10 +5593,10 @@ private theorem projected_face_link_direction {m : ℕ} {K : Complex m}
     rw [hpx]
     apply sum_eq_zero
     intro v hv
-    rw [transverse_zero_weights hw hsu he v (Finset.mem_sdiff.mp hv).2, zero_smul]
-  obtain ⟨hv, hb⟩ := transverse_direction_weights hw hsu hu ht0
-  refine ⟨_, space_linkComplex K s ▸
-    (linkComplex K s).convexHull_subset_space hv hb.mem_convexHull,
+    rw [qy hw hsu he v (Finset.mem_sdiff.mp hv).2, zero_smul]
+  obtain ⟨hv, hb⟩ := qo hw hsu hu ht0
+  refine ⟨_, qN K s ▸
+    (qB K s).convexHull_subset_space hv hb.mem_convexHull,
     t, lt_of_le_of_ne ht ht0.symm, ?_⟩
   rw [hb.map_sub_sum p, hpx, smul_sum]
   apply sum_congr rfl
@@ -5673,7 +5673,7 @@ private theorem cappedSimplex_projective_coordinates {ι : Type*} [Fintype ι]
 
 private theorem isAffineCutRegion_normal_plane {m : ℕ} (o : Coord m)
     (p : Coord m →ₗ[ℝ] Coord m) :
-    IsAffineCutRegion {x | p (x - o) = x - o} := by
+    qG {x | p (x - o) = x - o} := by
   let d : Coord m →ᵃ[ℝ] Coord m :=
     AffineMap.id ℝ _ - AffineMap.const ℝ _ o
   let F (i : Fin m) : Coord m →ᵃ[ℝ] ℝ :=
@@ -5765,14 +5765,14 @@ private theorem existsUnique_markedLinearCone_line {m : ℕ} {ι : Type*}
       rw [heval, heM i hi, mul_one] at hi0
       linarith [hmin i hi]
 
-private def fullSimplex {m : ℕ} (T : Finset (Coord m))
+private def qv {m : ℕ} (T : Finset (Coord m))
     (hT : AffineIndependent ℝ ((↑) : T → Coord m)) : Complex m :=
   simplexSubcomplex T hT {T} (fun _ h => (Set.mem_singleton_iff.mp h).le)
 
-private theorem mem_fullSimplex_faces {m : ℕ} {T : Finset (Coord m)}
+private theorem qH {m : ℕ} {T : Finset (Coord m)}
     {hT : AffineIndependent ℝ ((↑) : T → Coord m)}
     {u : Finset (Coord m)} :
-    u ∈ (fullSimplex T hT).faces ↔ u.Nonempty ∧ u ⊆ T := by
+    u ∈ (qv T hT).faces ↔ u.Nonempty ∧ u ⊆ T := by
   constructor
   · rintro ⟨hn, _, rfl, hu⟩
     exact ⟨hn, hu⟩
@@ -5781,13 +5781,13 @@ private theorem mem_fullSimplex_faces {m : ℕ} {T : Finset (Coord m)}
 
 private theorem fullSimplex_finite {m : ℕ} {T : Finset (Coord m)}
     (hT : AffineIndependent ℝ ((↑) : T → Coord m)) :
-    (fullSimplex T hT).faces.Finite :=
+    (qv T hT).faces.Finite :=
   simplexSubcomplex_finite _ _ _ _
 
 private theorem fullSimplex_space {m : ℕ} {T : Finset (Coord m)}
     (hT : AffineIndependent ℝ ((↑) : T → Coord m)) :
-    (fullSimplex T hT).space = convexHull ℝ (T : Set (Coord m)) := by
-  rw [fullSimplex, space_simplexSubcomplex]
+    (qv T hT).space = convexHull ℝ (T : Set (Coord m)) := by
+  rw [qv, space_simplexSubcomplex]
   simp
 
 private theorem plHomeomorphic_convexHull_affineIndependent {m : ℕ}
@@ -5796,12 +5796,12 @@ private theorem plHomeomorphic_convexHull_affineIndependent {m : ℕ}
     PLHomeomorphic (convexHull ℝ (T : Set (Coord m)))
       (stdSimplex ℝ (Fin T.card)) := by
   classical
-  let U := standardVertices T.card
-  let hU := standardVertices_indep T.card
-  let K := fullSimplex T hT
-  let N := fullSimplex U hU
+  let U := qW T.card
+  let hU := qs T.card
+  let K := qv T hT
+  let N := qv U hU
   have hcT : Fintype.card T = T.card := by simp
-  have hcU : Fintype.card U = T.card := by simp [U, standardVertices_card]
+  have hcU : Fintype.card U = T.card := by simp [U, qa]
   let e : T ≃ U := (Fintype.equivFinOfCardEq hcT).trans (Fintype.equivFinOfCardEq hcU).symm
   let f (x : Coord m) := if hx : x ∈ T then (e ⟨x, hx⟩).val else 0
   have hf (x) (hx : x ∈ T) : f x = (e ⟨x, hx⟩).val := dif_pos hx
@@ -5813,19 +5813,19 @@ private theorem plHomeomorphic_convexHull_affineIndependent {m : ℕ}
     have he : (⟨g x, hgm x hx⟩ : T) = e.symm ⟨x, hx⟩ := Subtype.ext (hg x hx)
     rw [hf _ (hgm x hx), he, e.apply_symm_apply]
   refine ⟨K, N, fullSimplex_finite hT, fullSimplex_finite hU, fullSimplex_space hT,
-    (fullSimplex_space hU).trans (convexHull_standardVertices T.card), ?_⟩
-  apply simpliciallyIsomorphic_of_image_faces (f := f)
+    (fullSimplex_space hU).trans (qb T.card), ?_⟩
+  apply qx (f := f)
   · intro x hx y hy h
-    have hxT := (mem_fullSimplex_faces.mp (K.mem_vertices.mp hx)).2 (Finset.mem_singleton_self x)
-    have hyT := (mem_fullSimplex_faces.mp (K.mem_vertices.mp hy)).2 (Finset.mem_singleton_self y)
+    have hxT := (qH.mp (K.mem_vertices.mp hx)).2 (Finset.mem_singleton_self x)
+    have hyT := (qH.mp (K.mem_vertices.mp hy)).2 (Finset.mem_singleton_self y)
     have he : e ⟨x, hxT⟩ = e ⟨y, hyT⟩ := Subtype.ext ((hf x hxT).symm.trans (h.trans (hf y hyT)))
     exact congrArg Subtype.val (e.injective he)
   · ext s
-    change s ∈ (fullSimplex U hU).faces ↔ _
+    change s ∈ (qv U hU).faces ↔ _
     constructor
     · intro hs
-      obtain ⟨hne, hsU⟩ := mem_fullSimplex_faces.mp hs
-      refine ⟨s.image g, mem_fullSimplex_faces.mpr ⟨hne.image _, ?_⟩, ?_⟩
+      obtain ⟨hne, hsU⟩ := qH.mp hs
+      refine ⟨s.image g, qH.mpr ⟨hne.image _, ?_⟩, ?_⟩
       · intro z hz
         obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz
         exact hgm x (hsU hx)
@@ -5833,74 +5833,74 @@ private theorem plHomeomorphic_convexHull_affineIndependent {m : ℕ}
         rw [Finset.image_image]
         exact Finset.image_congr (fun x hx => hinv x (hsU hx)) |>.trans Finset.image_id
     · rintro ⟨u, hu, rfl⟩
-      obtain ⟨hne, huT⟩ := mem_fullSimplex_faces.mp hu
-      exact mem_fullSimplex_faces.mpr ⟨hne.image _, fun _ hz => by
+      obtain ⟨hne, huT⟩ := qH.mp hu
+      exact qH.mpr ⟨hne.image _, fun _ hz => by
         obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz
         exact hfm x (huT hx)⟩
 
 open scoped Classical in
 private theorem mem_stellar_fullSimplex_faces {m : ℕ} {T A : Finset (Coord m)}
     (hT : AffineIndependent ℝ ((↑) : T → Coord m))
-    (hA : A ∈ (fullSimplex T hT).faces) (hc : 1 < A.card)
+    (hA : A ∈ (qv T hT).faces) (hc : 1 < A.card)
     {p : Coord m} {a : Coord m → ℝ}
     (ha : Barycentric A p a) (hpos : ∀ v ∈ A, 0 < a v)
     {u : Finset (Coord m)} :
-    u ∈ (stellarComplex (fullSimplex T hT) hA hc ha hpos).faces ↔
+    u ∈ (qT (qv T hT) hA hc ha hpos).faces ↔
       u.Nonempty ∧ u ⊆ insert p T ∧ ¬ A ⊆ u := by
   classical
-  have hAT := (mem_fullSimplex_faces.mp hA).2
-  have hTT : T ∈ (fullSimplex T hT).faces :=
-    mem_fullSimplex_faces.mpr ⟨(mem_fullSimplex_faces.mp hA).1.mono hAT, Finset.Subset.rfl⟩
-  have hp : p ∉ T := fun h => stellar_point_notMem_vertices hA hc ha hpos (complex_face_vertex hTT h)
+  have hAT := (qH.mp hA).2
+  have hTT : T ∈ (qv T hT).faces :=
+    qH.mpr ⟨(qH.mp hA).1.mono hAT, Finset.Subset.rfl⟩
+  have hp : p ∉ T := fun h => qV hA hc ha hpos (qR hTT h)
   constructor
   · rintro ⟨hne, U, hU, hu⟩
     refine ⟨hne, ?_, ?_⟩
     all_goals
       rcases hU with ⟨hU, hAU⟩ | ⟨V, hV, _, v, hv, rfl⟩
-    · exact hu.trans ((mem_fullSimplex_faces.mp hU).2.trans (Finset.subset_insert _ _))
+    · exact hu.trans ((qH.mp hU).2.trans (Finset.subset_insert _ _))
     · intro x hx
-      rcases mem_stellarFacet_iff.mp (hu hx) with rfl | ⟨_, hx⟩
+      rcases qK.mp (hu hx) with rfl | ⟨_, hx⟩
       · exact Finset.mem_insert_self _ _
-      · exact Finset.mem_insert_of_mem ((mem_fullSimplex_faces.mp hV).2 hx)
+      · exact Finset.mem_insert_of_mem ((qH.mp hV).2 hx)
     · exact fun h => hAU (h.trans hu)
     · intro h
-      rcases mem_stellarFacet_iff.mp (hu (h hv)) with h | ⟨h, _⟩
+      rcases qK.mp (hu (h hv)) with h | ⟨h, _⟩
       · exact hp (h ▸ hAT hv)
       · exact h rfl
   · rintro ⟨hne, hu, hAu⟩
     obtain ⟨v, hv, hvu⟩ := Finset.not_subset.mp hAu
-    refine ⟨hne, stellarFacet T p v, Or.inr ⟨T, hTT, hAT, v, hv, rfl⟩, fun x hx => ?_⟩
+    refine ⟨hne, qI T p v, Or.inr ⟨T, hTT, hAT, v, hv, rfl⟩, fun x hx => ?_⟩
     rcases Finset.mem_insert.mp (hu hx) with rfl | hxT
-    · exact mem_stellarFacet_iff.mpr (Or.inl rfl)
-    · exact mem_stellarFacet_iff.mpr (Or.inr ⟨fun h => hvu (h ▸ hx), hxT⟩)
+    · exact qK.mpr (Or.inl rfl)
+    · exact qK.mpr (Or.inr ⟨fun h => hvu (h ▸ hx), hxT⟩)
 
 open scoped Classical in
 private theorem stellar_fullSimplex_properFace_link_ball {m : ℕ}
     {T A : Finset (Coord m)}
     (hT : AffineIndependent ℝ ((↑) : T → Coord m))
-    (hA : A ∈ (fullSimplex T hT).faces) (hc : 1 < A.card)
+    (hA : A ∈ (qv T hT).faces) (hc : 1 < A.card)
     {p : Coord m} {a : Coord m → ℝ}
     (ha : Barycentric A p a) (hpos : ∀ v ∈ A, 0 < a v)
     {v : Coord m} (hv : v ∈ T) (hvA : v ∉ A) :
-    PLHomeomorphic (linkSpace (stellarComplex (fullSimplex T hT) hA hc ha hpos) {p})
+    PLHomeomorphic (linkSpace (qT (qv T hT) hA hc ha hpos) {p})
       (stdSimplex ℝ (Fin (T.card - 1))) := by
   classical
   let U := T.erase v
   have hAU : A ⊆ U := fun x hx => mem_erase.mpr
-    ⟨fun h => hvA (h ▸ hx), (mem_fullSimplex_faces.mp hA).2 hx⟩
+    ⟨fun h => hvA (h ▸ hx), (qH.mp hA).2 hx⟩
   have hU : AffineIndependent ℝ ((↑) : U → Coord m) :=
     hT.mono (coe_subset.mpr (erase_subset _ _))
-  have hA' : A ∈ (fullSimplex U hU).faces :=
-    mem_fullSimplex_faces.mpr ⟨(mem_fullSimplex_faces.mp hA).1, hAU⟩
-  let K := fullSimplex T hT
-  let L := stellarComplex K hA hc ha hpos
-  let S := stellarComplex (fullSimplex U hU) hA' hc ha hpos
-  let J := linkComplex L {p}
-  have hS := stellarComplex_isSubdivision (fullSimplex_finite hU) hA' hc ha hpos
-  have hL := stellarComplex_isSubdivision (fullSimplex_finite hT) hA hc ha hpos
+  have hA' : A ∈ (qv U hU).faces :=
+    qH.mpr ⟨(qH.mp hA).1, hAU⟩
+  let K := qv T hT
+  let L := qT K hA hc ha hpos
+  let S := qT (qv U hU) hA' hc ha hpos
+  let J := qB L {p}
+  have hS := zU (fullSimplex_finite hU) hA' hc ha hpos
+  have hL := zU (fullSimplex_finite hT) hA hc ha hpos
   have hp : p ∉ T := fun hp =>
-    stellar_point_notMem_vertices hA hc ha hpos (complex_face_vertex
-      (mem_fullSimplex_faces.mpr ⟨⟨v, hv⟩, Finset.Subset.rfl⟩) hp)
+    qV hA hc ha hpos (qR
+      (qH.mpr ⟨⟨v, hv⟩, Finset.Subset.rfl⟩) hp)
   let f := Equiv.swap v p
   have hff (x : Coord m) : f (f x) = x := Equiv.swap_apply_self _ _ _
   have hfx (x) : f x ∈ insert p U ↔ x ∈ T := by
@@ -5913,14 +5913,14 @@ private theorem stellar_fullSimplex_properFace_link_ball {m : ℕ}
     rw [show f x = x from Equiv.swap_apply_of_ne_of_ne hxv hxp]
     simp [U, hxv, hxp]
   have hfix (x) (hx : x ∈ A) : f x = x := Equiv.swap_apply_of_ne_of_ne
-    (fun h => hvA (h ▸ hx)) (fun h => hp (h ▸ (mem_fullSimplex_faces.mp hA).2 hx))
+    (fun h => hvA (h ▸ hx)) (fun h => hp (h ▸ (qH.mp hA).2 hx))
   have him (t : Finset (Coord m)) : (t.image f).image f = t := by
     rw [Finset.image_image]
     exact Finset.image_congr (fun x _ => hff x) |>.trans Finset.image_id
   have hmem (t : Finset (Coord m)) : t.image f ∈ S.faces ↔ t ∈ J.faces := by
-    change t.image f ∈ (stellarComplex _ hA' hc ha hpos).faces ↔
-      t ∈ (linkComplex (stellarComplex K hA hc ha hpos) {p}).faces
-    rw [mem_stellar_fullSimplex_faces, mem_linkComplex_stellarPoint_iff hA hc ha hpos]
+    change t.image f ∈ (qT _ hA' hc ha hpos).faces ↔
+      t ∈ (qB (qT K hA hc ha hpos) {p}).faces
+    rw [mem_stellar_fullSimplex_faces, zg hA hc ha hpos]
     have hsub : t.image f ⊆ insert p U ↔ t ⊆ T := by
       constructor
       · exact fun h _ hx => (hfx _).mp (h (Finset.mem_image_of_mem f hx))
@@ -5934,12 +5934,12 @@ private theorem stellar_fullSimplex_properFace_link_ball {m : ℕ}
         exact (f.injective (hxy.trans (hfix x hx).symm)) ▸ hy
       · intro h x hx
         exact Finset.mem_image.mpr ⟨x, h hx, hfix x hx⟩
-    change _ ↔ _ ∧ A ∪ t ∈ (fullSimplex T hT).faces ∧ _
-    rw [hsub, hAt, mem_fullSimplex_faces, Finset.union_subset_iff, Finset.image_nonempty]
-    have hAne := (mem_fullSimplex_faces.mp hA).1
-    simp [hAne.mono Finset.subset_union_left, (mem_fullSimplex_faces.mp hA).2]
+    change _ ↔ _ ∧ A ∪ t ∈ (qv T hT).faces ∧ _
+    rw [hsub, hAt, qH, Finset.union_subset_iff, Finset.image_nonempty]
+    have hAne := (qH.mp hA).1
+    simp [hAne.mono Finset.subset_union_left, (qH.mp hA).2]
   have hJS : SimpliciallyIsomorphic J S := by
-    apply simpliciallyIsomorphic_of_image_faces f.injective.injOn
+    apply qx f.injective.injOn
     ext t
     constructor
     · intro ht
@@ -5947,10 +5947,10 @@ private theorem stellar_fullSimplex_properFace_link_ball {m : ℕ}
     · rintro ⟨u, hu, rfl⟩
       exact (hmem _).mpr hu
   have hPL : PLHomeomorphic (linkSpace L {p}) (convexHull ℝ (U : Set (Coord m))) :=
-    ⟨J, S, hL.1.subset (fun _ h => h.1), hS.1, space_linkComplex _ _,
+    ⟨J, S, hL.1.subset (fun _ h => h.1), hS.1, qN _ _,
       hS.2.1.trans (fullSimplex_space hU), hJS⟩
   have hcard : U.card = T.card - 1 := card_erase_of_mem hv
-  exact plHomeomorphic_trans hPL (hcard ▸ plHomeomorphic_convexHull_affineIndependent hU)
+  exact qQ hPL (hcard ▸ plHomeomorphic_convexHull_affineIndependent hU)
 
 open scoped Classical in
 private theorem cappedSimplex_prescribed_active_derivatives {ι : Type*} [Fintype ι]
@@ -6047,11 +6047,11 @@ private theorem face_link_radial_model {m : ℕ} {K : Complex m}
     (hB : ∀ (r : ℝ), 0 < r → ∀ x : Coord m, r • x ∈ B ↔ x ∈ B)
     (q : Coord m →ₗ[ℝ] Coord m)
     (hq : InjOn q B) :
-    ∃ R : Complex m, R.faces.Finite ∧ IsRadialSection R.space ∧
+    ∃ R : Complex m, R.faces.Finite ∧ qF R.space ∧
       PLHomeomorphic (linkSpace K s) R.space ∧ R.space ⊆ q '' B ∧
         ∀ y ∈ q '' B, y ≠ 0 → ∃ x ∈ R.space, ∃ r : ℝ, 0 < r ∧ r • x = y := by
   classical
-  let C := linkComplex K s
+  let C := qB K s
   let g : Coord m →ᵃ[ℝ] Coord m :=
     AffineMap.id ℝ _ - AffineMap.const ℝ _ o
   let f := p.toAffineMap.comp g
@@ -6079,13 +6079,13 @@ private theorem face_link_radial_model {m : ℕ} {K : Complex m}
   let emb : HullEmbedding C h := by
     constructor
     · intro x hx y hy he
-      rw [space_linkComplex] at hx hy
+      rw [qN] at hx hy
       exact (hray x hx y hy 1 zero_lt_one (by simpa using he)).2
     · intro t _
       rw [coe_image]
       exact h.image_convexHull _
   have hspace : emb.imageComplex.space = h '' linkSpace K s := by
-    rw [emb.imageComplex_space, space_linkComplex]
+    rw [emb.imageComplex_space, qN]
   refine ⟨emb.imageComplex, ?_, ?_, ?_, ?_, ?_⟩
   · rw [emb.imageComplex_faces]
     exact hC.image _
@@ -6098,7 +6098,7 @@ private theorem face_link_radial_model {m : ℕ} {K : Complex m}
     · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ r hr hxy
       exact congrArg h (hray x hx y hy r hr hxy).2
   · rw [hspace]
-    simpa only [C, space_linkComplex] using emb.plHomeomorphic hC
+    simpa only [C, qN] using emb.plHomeomorphic hC
   · rw [hspace]
     rintro _ ⟨x, hx, rfl⟩
     exact ⟨f x, hface x hx, rfl⟩
@@ -6113,7 +6113,7 @@ private theorem face_link_radial_model {m : ℕ} {K : Complex m}
     have hz : z - o = t • y := add_sub_cancel_left _ _
     obtain ⟨hzK, hzproj⟩ := (hEq z htE).mp (hz.symm ▸ (hB t ht0 y).mpr hy)
     obtain ⟨u, hu, hzu⟩ := mem_space_iff.mp hzK
-    obtain ⟨w, hw⟩ := barycentric_exists hzu
+    obtain ⟨w, hw⟩ := qD hzu
     have hznon : p (z - o) ≠ 0 := by
       rw [hzproj, hz]
       exact smul_ne_zero ht0.ne' hne
@@ -6157,7 +6157,7 @@ private theorem marked_face_link_convex_radial_model {m : ℕ} {K : Complex m}
     (heI : ∀ i ∈ I, i ∉ M → f i e = 0)
     {j : ι} (hj : j ∈ M) :
     let D := {y ∈ V | f j y = 0 ∧ ∀ i ∈ I, i ∉ M → 0 ≤ f i y}
-    ∃ R : Complex m, R.faces.Finite ∧ IsRadialSection R.space ∧
+    ∃ R : Complex m, R.faces.Finite ∧ qF R.space ∧
       PLHomeomorphic (linkSpace K s) R.space ∧ R.space ⊆ D ∧
         ∀ y ∈ D, y ≠ 0 → ∃ x ∈ R.space, ∃ r : ℝ, 0 < r ∧ r • x = y := by
   obtain ⟨q, hq, hq'⟩ := markedLinearCone_projection I M hMI f V heV heM heI hj
@@ -6188,7 +6188,7 @@ private theorem simplex_affine_weights_on_span {m : ℕ}
         (∑ v ∈ T, c v x) = 1 ∧ (∑ v ∈ T, c v x • v) = x ∧
           ∀ v ∉ T, c v x = 0 := by
   classical
-  obtain ⟨c, hc⟩ := simplex_affine_weights hi
+  obtain ⟨c, hc⟩ := qt hi
   refine ⟨c, hc, ?_⟩
   have hδ (v : Coord m) (hv : v ∈ T) :
       Barycentric T v (fun u => if u = v then 1 else 0) := by
@@ -6292,7 +6292,7 @@ private theorem finiteLinearCone_flattening {m : ℕ} {ι : Type*}
 
 open scoped Classical in
 private theorem finiteLinearCone_radial_halfspace {m : ℕ} {ι : Type*} {K : Complex m}
-    (hK : K.faces.Finite) (hKs : IsRadialSection K.space)
+    (hK : K.faces.Finite) (hKs : qF K.space)
     (I : Finset ι) {j : ι} (hj : j ∈ I)
     (f : ι → Coord m →ₗ[ℝ] ℝ)
     (V : Submodule ℝ (Coord m)) {e : Coord m} (heV : e ∈ V)
@@ -6301,13 +6301,13 @@ private theorem finiteLinearCone_radial_halfspace {m : ℕ} {ι : Type*} {K : Co
     (hcover : ∀ y ∈ {x ∈ V | ∀ i ∈ I, 0 ≤ f i x}, y ≠ 0 →
       ∃ x ∈ K.space, ∃ r : ℝ, 0 < r ∧ r • x = y) :
     let H := {x ∈ V | 0 ≤ f j x}
-    ∃ N : Complex m, N.faces.Finite ∧ IsRadialSection N.space ∧
+    ∃ N : Complex m, N.faces.Finite ∧ qF N.space ∧
       PLHomeomorphic K.space N.space ∧ N.space ⊆ H ∧
         ∀ y ∈ H, y ≠ 0 → ∃ x ∈ N.space, ∃ r : ℝ, 0 < r ∧ r • x = y := by
   classical
   obtain ⟨g, hgi, hgimage, hgsmul, hgcell⟩ := finiteLinearCone_flattening I hj f V heV he
   let A (i : I) : Set (Coord m) := {x | ∀ k ∈ I, f i.val x ≤ f k x}
-  have hA (i : I) : IsAffineCutRegion (A i) := by
+  have hA (i : I) : qG (A i) := by
     let F (k : I) := (f k.val - f i.val).toAffineMap
     refine ⟨Set.range F, finite_range F, ?_⟩
     ext x
@@ -6316,17 +6316,17 @@ private theorem finiteLinearCone_radial_halfspace {m : ℕ} {ι : Type*} {K : Co
       exact sub_nonneg.mpr (hx k.val k.property)
     · intro hx k hk
       exact sub_nonneg.mp (hx (F ⟨k, hk⟩) ⟨_, ⟨⟨k, hk⟩, rfl⟩, rfl⟩)
-  obtain ⟨L, hLK, _, hL⟩ := simultaneously_triangulate_cutRegions hK A hA
+  obtain ⟨L, hLK, _, hL⟩ := qd hK A hA
   let emb : HullEmbedding L g := by
     refine ⟨hgi.injOn, fun t ht => ?_⟩
-    obtain ⟨x, w, hw, hpos⟩ := positiveBarycentric_exists (L.nonempty_of_mem_faces ht)
+    obtain ⟨x, w, hw, hpos⟩ := qL (L.nonempty_of_mem_faces ht)
     have hx : x ∈ K.space := hLK.2.1 ▸ L.convexHull_subset_space ht hw.mem_convexHull
     obtain ⟨i, hiI, hiMin⟩ := I.exists_min_image (fun i => f i x) ⟨j, hj⟩
     let i' : I := ⟨i, hiI⟩
-    have hxr : x ∈ (regionComplex L (A i')).space := (hL i').symm ▸ ⟨hx, hiMin⟩
+    have hxr : x ∈ (qi L (A i')).space := (hL i').symm ▸ ⟨hx, hiMin⟩
     obtain ⟨u, hu, hxu⟩ := mem_space_iff.mp hxr
     have htA := (convexHull_mono (coe_subset.mpr
-      (subset_of_mem_convexHull_positive ht hu.1 hw hpos hxu))).trans hu.2
+      (ql ht hu.1 hw hpos hxu))).trans hu.2
     obtain ⟨b, hb⟩ := hgcell i hiI
     rw [(hb.mono htA).image_eq, LinearMap.image_convexHull, ← coe_image]
     have heq : t.image b = t.image g := by
@@ -6404,69 +6404,69 @@ private theorem cappedSimplex_prescribed_affine_derivatives {m : ℕ} {ι : Type
     simp only [hf₀, mul_sub, sum_sub_distrib]
     rw [← sum_mul, hd, zero_mul, zero_sub, hcut hact, neg_neg]
 
-private theorem standard_barycentric_coordinate {k : ℕ}
-    {A : Finset (Coord k)} (hA : A ⊆ standardVertices k)
+private theorem zk {k : ℕ}
+    {A : Finset (Coord k)} (hA : A ⊆ qW k)
     {x : Coord k} {w : Coord k → ℝ}
-    (hw : Barycentric A x w) (i : Fin k) : x i = w (standardVertex k i) := by
+    (hw : Barycentric A x w) (i : Fin k) : x i = w (qU k i) := by
   classical
-  let v := standardVertex k
+  let v := qU k
   rw [← hw.point]
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   by_cases hi : v i ∈ A
   · rw [Finset.sum_eq_single (v i)]
-    · simp [v, standardVertex]
+    · simp [v, qU]
     · intro z hz hne
       obtain ⟨j, _, rfl⟩ := mem_map.mp (hA hz)
       have hji : j ≠ i := fun e => hne (congrArg v e)
-      simp [v, standardVertex, Pi.single_eq_of_ne hji.symm]
+      simp [v, qU, Pi.single_eq_of_ne hji.symm]
     · exact fun h => (h hi).elim
   · rw [hw.zero_off _ hi]
     apply sum_eq_zero
     intro z hz
     obtain ⟨j, _, rfl⟩ := mem_map.mp (hA hz)
     have hji : j ≠ i := fun e => hi (e ▸ hz)
-    simp [v, standardVertex, Pi.single_eq_of_ne hji.symm]
+    simp [v, qU, Pi.single_eq_of_ne hji.symm]
 
 open scoped Classical in
 private theorem linkSpace_stellar_standard_full {k : ℕ} (hk : 1 < k)
     {o : Coord k} {w : Coord k → ℝ}
-    (hw : Barycentric (standardVertices k) o w)
-    (hpos : ∀ v ∈ standardVertices k, 0 < w v) :
-    let T := standardVertices k
-    let C := fullSimplex T (standardVertices_indep k)
-    let hT : T ∈ C.faces := mem_fullSimplex_faces.mpr
-      ⟨card_pos.mp (by rw [standardVertices_card]; omega), Finset.Subset.rfl⟩
-    let L := stellarComplex C hT (by change 1 < (standardVertices k).card; rwa [standardVertices_card]) hw hpos
+    (hw : Barycentric (qW k) o w)
+    (hpos : ∀ v ∈ qW k, 0 < w v) :
+    let T := qW k
+    let C := qv T (qs k)
+    let hT : T ∈ C.faces := qH.mpr
+      ⟨card_pos.mp (by rw [qa]; omega), Finset.Subset.rfl⟩
+    let L := qT C hT (by change 1 < (qW k).card; rwa [qa]) hw hpos
     linkSpace L {o} = simplexBoundary k := by
   classical
   dsimp only
-  let T := standardVertices k
-  let v := standardVertex k
+  let T := qW k
+  let v := qU k
   have hv (i : Fin k) : v i ∈ T := mem_map.mpr ⟨i, Finset.mem_univ _, rfl⟩
-  have hT : T ∈ (fullSimplex T (standardVertices_indep k)).faces :=
-    mem_fullSimplex_faces.mpr ⟨card_pos.mp (by rw [standardVertices_card]; omega), Finset.Subset.rfl⟩
-  have hc : 1 < T.card := by change 1 < (standardVertices k).card; rwa [standardVertices_card]
-  let L := stellarComplex _ hT hc hw hpos
+  have hT : T ∈ (qv T (qs k)).faces :=
+    qH.mpr ⟨card_pos.mp (by rw [qa]; omega), Finset.Subset.rfl⟩
+  have hc : 1 < T.card := by change 1 < (qW k).card; rwa [qa]
+  let L := qT _ hT hc hw hpos
   change linkSpace L {o} = _
-  rw [← space_linkComplex]
+  rw [← qN]
   ext x
   rw [mem_space_iff]
   constructor
   · rintro ⟨u, hu, hx⟩
-    obtain ⟨hne, huT, hproper⟩ := (mem_linkComplex_stellarPoint_iff hT hc hw hpos).mp hu
-    have hsub : u ⊆ T := fun z hz => (mem_fullSimplex_faces.mp huT).2 (Finset.mem_union_right _ hz)
+    obtain ⟨hne, huT, hproper⟩ := (zg hT hc hw hpos).mp hu
+    have hsub : u ⊆ T := fun z hz => (qH.mp huT).2 (Finset.mem_union_right _ hz)
     obtain ⟨a, haT, hau⟩ := Finset.not_subset.mp hproper
     obtain ⟨i, _, rfl⟩ := mem_map.mp haT
-    obtain ⟨b, hb⟩ := barycentric_exists hx
-    exact ⟨(convexHull_standardVertices k).subset ((convexHull_mono (coe_subset.mpr hsub)) hx),
-      i, (standard_barycentric_coordinate hsub hb i).trans (hb.zero_off _ hau)⟩
+    obtain ⟨b, hb⟩ := qD hx
+    exact ⟨(qb k).subset ((convexHull_mono (coe_subset.mpr hsub)) hx),
+      i, (zk hsub hb i).trans (hb.zero_off _ hau)⟩
   · rintro ⟨hx, i, hi⟩
-    obtain ⟨b, hb⟩ := barycentric_exists ((convexHull_standardVertices k).symm.subset hx)
-    have hbi : b (v i) = 0 := (standard_barycentric_coordinate Finset.Subset.rfl hb i).symm.trans hi
+    obtain ⟨b, hb⟩ := qD ((qb k).symm.subset hx)
+    have hbi : b (v i) = 0 := (zk Finset.Subset.rfl hb i).symm.trans hi
     let u := T.erase (v i)
     have hu : u ⊆ T := erase_subset _ _
     have hne : u.Nonempty := card_pos.mp (by
-      rw [card_erase_of_mem (hv i), standardVertices_card]
+      rw [card_erase_of_mem (hv i), qa]
       omega)
     have hbu := hb.restrict hu (fun z hz => by
       by_cases h : z ∈ T
@@ -6475,66 +6475,66 @@ private theorem linkSpace_stellar_standard_full {k : ℕ} (hk : 1 < k)
           exact hz (mem_erase.mpr ⟨h', h⟩)
         exact hzv ▸ hbi
       · exact hb.zero_off z h)
-    refine ⟨u, (mem_linkComplex_stellarPoint_iff hT hc hw hpos).mpr
-      ⟨hne, mem_fullSimplex_faces.mpr ⟨hne.mono Finset.subset_union_right, Finset.union_subset Finset.Subset.rfl hu⟩,
+    refine ⟨u, (zg hT hc hw hpos).mpr
+      ⟨hne, qH.mpr ⟨hne.mono Finset.subset_union_right, Finset.union_subset Finset.Subset.rfl hu⟩,
         fun h => (Finset.notMem_erase _ _) (h (hv i))⟩, hbu.mem_convexHull⟩
 
-private def coordinateSum (k : ℕ) : Coord k →ₗ[ℝ] ℝ :=
+private def qc (k : ℕ) : Coord k →ₗ[ℝ] ℝ :=
   ∑ i : Fin k, LinearMap.proj i
 
 private theorem coordinateSum_apply (k : ℕ) (x : Coord k) :
-    coordinateSum k x = ∑ i, x i := by
-  simp [coordinateSum, LinearMap.sum_apply]
+    qc k x = ∑ i, x i := by
+  simp [qc, LinearMap.sum_apply]
 
-private theorem coordinateSum_standardVertex {k : ℕ} (i : Fin k) :
-    coordinateSum k (standardVertex k i) = 1 := by
+private theorem zW {k : ℕ} (i : Fin k) :
+    qc k (qU k i) = 1 := by
   classical
-  simp [coordinateSum_apply, standardVertex, Pi.single_apply]
+  simp [coordinateSum_apply, qU, Pi.single_apply]
 
-private def standardRadialTarget (k : ℕ) (j : Option (Fin k)) :
+private def zA (k : ℕ) (j : Option (Fin k)) :
     Set (Coord (if j.isSome then k - 1 else k)) := by
   cases j with
   | none => exact simplexBoundary k
   | some _ => exact stdSimplex ℝ (Fin (k - 1))
 
 private theorem standard_radial_model {k : ℕ} (hk : 2 < k) (j : Option (Fin k)) :
-    let W := (coordinateSum k).ker
+    let W := (qc k).ker
     let D : Set (Coord k) := {x ∈ W | ∀ i, j = some i → 0 ≤ x i}
-    let X := standardRadialTarget k j
-    ∃ R : Complex k, R.faces.Finite ∧ IsRadialSection R.space ∧
+    let X := zA k j
+    ∃ R : Complex k, R.faces.Finite ∧ qF R.space ∧
       PLHomeomorphic R.space X ∧ R.space ⊆ D ∧
       ∀ y ∈ D, y ≠ 0 → ∃ x ∈ R.space, ∃ r : ℝ, 0 < r ∧ r • x = y := by
   classical
-  let W := (coordinateSum k).ker
-  let T := standardVertices k
-  let v := standardVertex k
+  let W := (qc k).ker
+  let T := qW k
+  let v := qU k
   let A := j.elim T (fun i => T.erase (v i))
   have hv (i : Fin k) : v i ∈ T := mem_map.mpr ⟨i, Finset.mem_univ _, rfl⟩
   have hA : A ⊆ T := by cases j <;> simp [A, erase_subset]
   have hAc : 1 < A.card := by
     cases j with
-    | none => simpa [A, T, standardVertices_card] using (show 1 < k by omega)
+    | none => simpa [A, T, qa] using (show 1 < k by omega)
     | some i =>
       change 1 < (T.erase (v i)).card
-      rw [card_erase_of_mem (hv i), standardVertices_card]
+      rw [card_erase_of_mem (hv i), qa]
       omega
   have hiA (i : Fin k) : v i ∈ A ↔ j ≠ some i := by
     cases j with
     | none => simpa [A] using hv i
     | some a =>
       change v i ∈ T.erase (v a) ↔ some a ≠ some i
-      simp [(standardVertex k).injective.ne_iff, hv, ne_comm]
-  obtain ⟨o, w, hw, hpos⟩ := positiveBarycentric_exists (card_pos.mp (by omega : 0 < A.card))
-  let C := fullSimplex T (standardVertices_indep k)
-  have hAf : A ∈ C.faces := mem_fullSimplex_faces.mpr ⟨card_pos.mp (by omega), hA⟩
-  let L := stellarComplex C hAf hAc hw hpos
-  have hLC := stellarComplex_isSubdivision (fullSimplex_finite (standardVertices_indep k)) hAf hAc hw hpos
+      simp [(qU k).injective.ne_iff, hv, ne_comm]
+  obtain ⟨o, w, hw, hpos⟩ := qL (card_pos.mp (by omega : 0 < A.card))
+  let C := qv T (qs k)
+  have hAf : A ∈ C.faces := qH.mpr ⟨card_pos.mp (by omega), hA⟩
+  let L := qT C hAf hAc hw hpos
+  have hLC := zU (fullSimplex_finite (qs k)) hAf hAc hw hpos
   have hL : L.space = stdSimplex ℝ (Fin k) := hLC.2.1.trans
-    ((fullSimplex_space _).trans (convexHull_standardVertices k))
+    ((fullSimplex_space _).trans (qb k))
   have ho : o ∈ stdSimplex ℝ (Fin k) :=
-    (convexHull_standardVertices k).subset ((convexHull_mono (coe_subset.mpr hA)) hw.mem_convexHull)
+    (qb k).subset ((convexHull_mono (coe_subset.mpr hA)) hw.mem_convexHull)
   have ho0 (i : Fin k) : o i = 0 ↔ j = some i := by
-    rw [standard_barycentric_coordinate hA hw i]
+    rw [zk hA hw i]
     constructor
     · intro h
       by_contra hn
@@ -6543,25 +6543,25 @@ private theorem standard_radial_model {k : ℕ} (hk : 2 < k) (j : Option (Fin k)
       exact hw.zero_off _ (fun hx => ((hiA i).mp hx) h)
   have hvo : {o} ∈ L.faces := by
     obtain ⟨a, ha⟩ := card_pos.mp (by omega : 0 < A.card)
-    exact ⟨Finset.singleton_nonempty _, stellarFacet A o a, Or.inr ⟨A, hAf, Finset.Subset.rfl, a, ha, rfl⟩,
-      Finset.singleton_subset_iff.mpr (mem_stellarFacet_iff.mpr (Or.inl rfl))⟩
-  have hPL : PLHomeomorphic (linkSpace L {o}) (standardRadialTarget k j) := by
+    exact ⟨Finset.singleton_nonempty _, qI A o a, Or.inr ⟨A, hAf, Finset.Subset.rfl, a, ha, rfl⟩,
+      Finset.singleton_subset_iff.mpr (qK.mpr (Or.inl rfl))⟩
+  have hPL : PLHomeomorphic (linkSpace L {o}) (zA k j) := by
     cases j with
     | none =>
       change PLHomeomorphic (linkSpace L {o}) (simplexBoundary k)
       have h' := linkSpace_stellar_standard_full (k := k) (by omega) (o := o) (w := w)
-        (show Barycentric (standardVertices k) o w from hw)
-        (show ∀ v ∈ standardVertices k, 0 < w v from hpos)
+        (show Barycentric (qW k) o w from hw)
+        (show ∀ v ∈ qW k, 0 < w v from hpos)
       change linkSpace L {o} = simplexBoundary k at h'
       rw [h']
-      exact ⟨linkComplex L {o}, linkComplex L {o}, hLC.1.subset (fun _ h => h.1),
-        hLC.1.subset (fun _ h => h.1), by rwa [space_linkComplex], by rwa [space_linkComplex],
+      exact ⟨qB L {o}, qB L {o}, hLC.1.subset (fun _ h => h.1),
+        hLC.1.subset (fun _ h => h.1), by rwa [qN], by rwa [qN],
         ⟨Equiv.refl _, fun _ => Iff.rfl⟩⟩
     | some i =>
       have hn : v i ∉ A := fun h => ((hiA i).mp h) rfl
-      have hb := stellar_fullSimplex_properFace_link_ball (standardVertices_indep k)
+      have hb := stellar_fullSimplex_properFace_link_ball (qs k)
         hAf hAc hw hpos (hv i) hn
-      rw [standardVertices_card] at hb
+      rw [qa] at hb
       exact hb
   let f (i : Fin k) : Coord k →ᵃ[ℝ] ℝ := (LinearMap.proj i).toAffineMap
   obtain ⟨E, hE, hoE, hlocal⟩ := affine_cut_local_active f (show ∀ i, 0 ≤ f i o from ho.1)
@@ -6575,7 +6575,7 @@ private theorem standard_radial_model {k : ℕ} (hk : 2 < k) (j : Option (Fin k)
   let D : Set (Coord k) := {x ∈ W | ∀ i, j = some i → 0 ≤ x i}
   have hEq (x) (hx : x ∈ E) : x - o ∈ D ↔ x ∈ L.space ∧ p (x - o) = x - o := by
     have hmass : x - o ∈ W ↔ (∑ i, x i) = 1 := by
-      change coordinateSum k (x - o) = 0 ↔ _
+      change qc k (x - o) = 0 ↔ _
       rw [map_sub, coordinateSum_apply, coordinateSum_apply, ho.2, sub_eq_zero]
     have hsign : (∀ i : Fin k, 0 ≤ x i) ↔ ∀ i, j = some i → 0 ≤ (x - o) i := by
       apply forall_congr'
@@ -6589,7 +6589,7 @@ private theorem standard_radial_model {k : ℕ} (hk : 2 < k) (j : Option (Fin k)
     simp [p]
   have hD (r : ℝ) (hr : 0 < r) (x : Coord k) :
       r • x ∈ D ↔ x ∈ D := by
-    change (coordinateSum k (r • x) = 0 ∧ _) ↔ (coordinateSum k x = 0 ∧ _)
+    change (qc k (r • x) = 0 ∧ _) ↔ (qc k x = 0 ∧ _)
     simp only [map_smul, Pi.smul_apply, smul_eq_mul, mul_eq_zero, hr.ne', false_or,
       mul_nonneg_iff_of_pos_left hr]
   obtain ⟨R, hR, hRs, hRP, hRd, hRf⟩ :=
@@ -6597,26 +6597,26 @@ private theorem standard_radial_model {k : ℕ} (hk : 2 < k) (j : Option (Fin k)
       p hp (fun _ => rfl) hE hoE hEq hD LinearMap.id (fun _ _ _ _ h => h)
   have he : (LinearMap.id : Coord k →ₗ[ℝ] Coord k) '' D = D := Set.image_id D
   rw [he] at hRd hRf
-  change ∃ R : Complex k, R.faces.Finite ∧ IsRadialSection R.space ∧
-    PLHomeomorphic R.space (standardRadialTarget k j) ∧ R.space ⊆ D ∧
+  change ∃ R : Complex k, R.faces.Finite ∧ qF R.space ∧
+    PLHomeomorphic R.space (zA k j) ∧ R.space ⊆ D ∧
     ∀ y ∈ D, y ≠ 0 → ∃ x ∈ R.space, ∃ r : ℝ, 0 < r ∧ r • x = y
-  exact ⟨R, hR, hRs, plHomeomorphic_trans (plHomeomorphic_symm hRP) hPL, hRd, hRf⟩
+  exact ⟨R, hR, hRs, qQ (plHomeomorphic_symm hRP) hPL, hRd, hRf⟩
 
-private theorem radial_simplex_linearIndependent {m : ℕ} {K : Complex m}
-    (hK : IsRadialSection K.space) {s : Finset (Coord m)}
+private theorem qY {m : ℕ} {K : Complex m}
+    (hK : qF K.space) {s : Finset (Coord m)}
     (hs : s ∈ K.faces) : LinearIndependent ℝ ((↑) : s → Coord m) := by
   classical
   have hn : (0 : Coord m) ∉ affineSpan ℝ (s : Set (Coord m)) := by
     intro hz
-    obtain ⟨x, a, ha, hpos⟩ := positiveBarycentric_exists (K.nonempty_of_mem_faces hs)
+    obtain ⟨x, a, ha, hpos⟩ := qL (K.nonempty_of_mem_faces hs)
     have hx := K.convexHull_subset_space hs ha.mem_convexHull
     have hx0 : x ≠ 0 := fun h => hK.1 (h ▸ hx)
     have hxspan := convexHull_subset_affineSpan _ ha.mem_convexHull
     have hd : x ∈ vectorSpan ℝ (s : Set (Coord m)) := by
       rw [← direction_affineSpan]
       simpa using (affineSpan ℝ (s : Set (Coord m))).vsub_mem_direction hxspan hz
-    obtain ⟨b, hb, hbpoint⟩ := signed_weights_of_mem_vectorSpan hd
-    have he := (eventually_pos_of_face_weights hpos b).filter_mono
+    obtain ⟨b, hb, hbpoint⟩ := zf hd
+    have he := (zp hpos b).filter_mono
       (show 𝓝[Set.Ioi 0] (0 : ℝ) ≤ 𝓝 0 from nhdsWithin_le_nhds)
     have hpos' : ∀ᶠ t : ℝ in 𝓝[Set.Ioi 0] 0, 0 < t := self_mem_nhdsWithin
     obtain ⟨t, ht, ht0⟩ := (he.and hpos').exists
@@ -6658,13 +6658,13 @@ private theorem radial_simplex_linearIndependent {m : ℕ} {K : Complex m}
 private theorem plHomeomorphic_radial_sections {m : ℕ} {K N : Complex m}
     {D : Set (Coord m)}
     (hK : K.faces.Finite) (hN : N.faces.Finite)
-    (hKs : IsRadialSection K.space) (hNs : IsRadialSection N.space)
+    (hKs : qF K.space) (hNs : qF N.space)
     (hKD : K.space ⊆ D) (hND : N.space ⊆ D)
     (hKcov : ∀ y ∈ D, y ≠ 0 → ∃ x ∈ K.space, ∃ r : ℝ, 0 < r ∧ r • x = y)
     (hNcov : ∀ y ∈ D, y ≠ 0 → ∃ x ∈ N.space, ∃ r : ℝ, 0 < r ∧ r • x = y) :
     PLHomeomorphic K.space N.space :=
   plHomeomorphic_of_same_positive_rays hK hN hKs hNs
-    (fun _ hs => radial_simplex_linearIndependent hNs hs)
+    (fun _ hs => qY hNs hs)
     (fun x hx => hNcov x (hKD hx) (fun h => hKs.1 (h ▸ hx)))
     (fun x hx => by
       obtain ⟨y, hy, r, hr, h⟩ := hKcov x (hND hx) (fun h => hNs.1 (h ▸ hx))
@@ -6672,12 +6672,12 @@ private theorem plHomeomorphic_radial_sections {m : ℕ} {K N : Complex m}
 
 private theorem radial_section_linear_image {m p : ℕ} {K : Complex m}
     {V : Submodule ℝ (Coord m)} {D : Set (Coord m)}
-    (hK : K.faces.Finite) (hKs : IsRadialSection K.space) (hDV : D ⊆ V)
+    (hK : K.faces.Finite) (hKs : qF K.space) (hDV : D ⊆ V)
     (hKD : K.space ⊆ D)
     (hKcov : ∀ y ∈ D, y ≠ 0 → ∃ x ∈ K.space, ∃ r : ℝ, 0 < r ∧ r • x = y)
     (g : Coord m →ₗ[ℝ] Coord p)
     (hg : InjOn g V) :
-    ∃ N : Complex p, N.faces.Finite ∧ IsRadialSection N.space ∧
+    ∃ N : Complex p, N.faces.Finite ∧ qF N.space ∧
       PLHomeomorphic K.space N.space ∧ N.space ⊆ g '' D ∧
       ∀ y ∈ g '' D, y ≠ 0 → ∃ x ∈ N.space, ∃ r : ℝ, 0 < r ∧ r • x = y := by
   classical
@@ -6738,10 +6738,10 @@ private theorem linearEquiv_align_functionals {V : Type*} [AddCommGroup V] [Modu
   exact ⟨LinearEquiv.ofInjectiveOfFinrankEq B hBi rfl, hBg⟩
 
 private theorem coordinateSum_ker_finrank {k : ℕ} (hk : 0 < k) :
-    Module.finrank ℝ (coordinateSum k).ker = k - 1 := by
-  have hn : coordinateSum k ≠ 0 := by
+    Module.finrank ℝ (qc k).ker = k - 1 := by
+  have hn : qc k ≠ 0 := by
     intro h
-    have hh := coordinateSum_standardVertex ⟨0, hk⟩
+    have hh := zW ⟨0, hk⟩
     simp [h] at hh
   have h := Module.Dual.finrank_ker_add_one_of_ne_zero hn
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
@@ -6750,12 +6750,12 @@ private theorem coordinateSum_ker_finrank {k : ℕ} (hk : 0 < k) :
 private theorem radial_section_standard {m d : ℕ} {K : Complex m}
     (hd : 2 ≤ d) (V : Submodule ℝ (Coord m)) (hV : Module.finrank ℝ V = d)
     (j : Option (Fin (d + 1))) (f : V →ₗ[ℝ] ℝ) (hf : j.isSome = true → f ≠ 0)
-    (hK : K.faces.Finite) (hKs : IsRadialSection K.space)
+    (hK : K.faces.Finite) (hKs : qF K.space)
     (hKD : K.space ⊆ {x | ∃ hx : x ∈ V, ∀ i, j = some i → 0 ≤ f ⟨x, hx⟩})
     (hKcov : ∀ y ∈ {x | ∃ hx : x ∈ V, ∀ i, j = some i → 0 ≤ f ⟨x, hx⟩},
       y ≠ 0 → ∃ x ∈ K.space, ∃ r : ℝ, 0 < r ∧ r • x = y) :
-    PLHomeomorphic K.space (standardRadialTarget (d + 1) j) := by
-  let W := (coordinateSum (d + 1)).ker
+    PLHomeomorphic K.space (zA (d + 1) j) := by
+  let W := (qc (d + 1)).ker
   have hW : Module.finrank ℝ W = d := coordinateSum_ker_finrank (by omega)
   let E₀ : V ≃ₗ[ℝ] W := LinearEquiv.ofFinrankEq _ _ (hV.trans hW.symm)
   have hE : ∃ E : V ≃ₗ[ℝ] W, ∀ x i, j = some i → (E x).val i = f x := by
@@ -6773,11 +6773,11 @@ private theorem radial_section_standard {m d : ℕ} {K : Complex m}
               nomatch hz⟩
           · exact ⟨a, h⟩
         obtain ⟨a, ha⟩ := he
-        let z := standardVertex (d + 1) i - standardVertex (d + 1) a
+        let z := qU (d + 1) i - qU (d + 1) a
         have hz : z ∈ W := by
-          change coordinateSum (d + 1) z = 0
-          simp [z, coordinateSum_standardVertex]
-        have hzi : z i = 1 := by simp [z, standardVertex, Pi.single_eq_of_ne ha.symm]
+          change qc (d + 1) z = 0
+          simp [z, zW]
+        have hzi : z i = 1 := by simp [z, qU, Pi.single_eq_of_ne ha.symm]
         intro hl
         have hvan := LinearMap.congr_fun hl (E₀.symm ⟨z, hz⟩)
         change ((E₀ (E₀.symm ⟨z, hz⟩)).val) i = 0 at hvan
@@ -6816,10 +6816,10 @@ private theorem radial_section_standard {m d : ℕ} {K : Complex m}
     radial_section_linear_image hK hKs (show C ⊆ V from fun _ h => h.choose) hKD hKcov g hgInj
   rw [hCD] at hND hNcov
   obtain ⟨R, hR, hRs, hRX, hRD, hRcov⟩ := standard_radial_model (by omega : 2 < d + 1) j
-  exact plHomeomorphic_trans hKN
-    (plHomeomorphic_trans (plHomeomorphic_radial_sections hN hR hNs hRs hND hRD hNcov hRcov) hRX)
+  exact qQ hKN
+    (qQ (plHomeomorphic_radial_sections hN hR hNs hRs hND hRD hNcov hRcov) hRX)
 
-private theorem affineMap_linear_zero_on_faceSpan {m : ℕ}
+private theorem zZ {m : ℕ}
     {s : Finset (Coord m)} {o : Coord m}
     {a : Coord m → ℝ} (ha : Barycentric s o a)
     (hpos : ∀ v ∈ s, 0 < a v) (f : Coord m →ᵃ[ℝ] ℝ)
@@ -6839,7 +6839,7 @@ private theorem linearCut_radial_standard {m d : ℕ} {ι : Type*}
     {K : Complex m} (hd : 2 ≤ d) (I : Finset ι)
     (f : ι → Coord m →ₗ[ℝ] ℝ)
     (V : Submodule ℝ (Coord m)) (hV : Module.finrank ℝ V = d)
-    (hK : K.faces.Finite) (hKs : IsRadialSection K.space)
+    (hK : K.faces.Finite) (hKs : qF K.space)
     (he : ∃ e ∈ V, ∀ i ∈ I, f i e = 1)
     (hsub : K.space ⊆ {x ∈ V | ∀ i ∈ I, 0 ≤ f i x})
     (hcov : ∀ y ∈ {x ∈ V | ∀ i ∈ I, 0 ≤ f i x}, y ≠ 0 →
@@ -6865,7 +6865,7 @@ private theorem linearCut_radial_standard {m d : ℕ} {ι : Type*}
     have h := radial_section_standard hd V hV (some a) g (fun _ => hg) hN hNs
       (hD.symm ▸ hND) (hD.symm ▸ hNcov)
     left
-    exact plHomeomorphic_trans hKN h
+    exact qQ hKN h
   · have hI0 := Finset.not_nonempty_iff_eq_empty.mp hI
     have hD : {x | ∃ hx : x ∈ V, ∀ i : Fin (d + 1), (none : Option (Fin (d + 1))) = some i →
         0 ≤ (0 : V →ₗ[ℝ] ℝ) ⟨x, hx⟩} = {x ∈ V | ∀ i ∈ I, 0 ≤ f i x} := by
@@ -6886,7 +6886,7 @@ private theorem affineCut_low_links {m n : ℕ} {ι : Type*} [Fintype ι]
     {s : Finset (Coord m)} (hs : s ∈ K.faces) (hsc : s.card < n) :
     HasBallLink n K s ∨ PLHomeomorphic (linkSpace K s) (simplexBoundary (n + 2 - s.card)) := by
   classical
-  obtain ⟨o, a, ha, hpos⟩ := positiveBarycentric_exists (K.nonempty_of_mem_faces hs)
+  obtain ⟨o, a, ha, hpos⟩ := qL (K.nonempty_of_mem_faces hs)
   have hoK := K.convexHull_subset_space hs ha.mem_convexHull
   obtain ⟨hoA, hof⟩ := (hspace o).mp hoK
   let S := vectorSpan ℝ (s : Set (Coord m))
@@ -6931,7 +6931,7 @@ private theorem affineCut_low_links {m n : ℕ} {ι : Type*} [Fintype ι]
   have hI (i) : i ∈ I ↔ f i o = 0 := by simp [I]
   let g (i) := (f i).linear
   have hSzero (i) (hi : i ∈ I) : ∀ x ∈ S, g i x = 0 :=
-    affineMap_linear_zero_on_faceSpan ha hpos (f i)
+    zZ ha hpos (f i)
       (fun v hv => ((hspace v).mp (K.convexHull_subset_space hs
         (subset_convexHull ℝ _ hv))).2 i) ((hI i).mp hi)
   have he : ∃ e ∈ V, ∀ i ∈ I, g i e = 1 := by
@@ -6961,10 +6961,10 @@ private theorem affineCut_low_links {m n : ℕ} {ι : Type*} [Fintype ι]
       LinearMap.id (fun _ _ _ _ h => h)
   rw [show (LinearMap.id : Coord m →ₗ[ℝ] Coord m) '' B = B from Set.image_id B] at hRD hRcov
   rcases linearCut_radial_standard (by dsimp [d]; omega) I g V hV hR hRs he hRD hRcov with h | h
-  · exact Or.inl ⟨hsc.le, plHomeomorphic_trans hLR h⟩
+  · exact Or.inl ⟨hsc.le, qQ hLR h⟩
   · right
     rw [show n + 2 - s.card = d + 1 by dsimp [d]; omega]
-    exact plHomeomorphic_trans hLR h
+    exact qQ hLR h
 
 open scoped Classical in
 private theorem affine_cappedHull_cut_model {m n : ℕ} {Q : Complex m}
@@ -6974,7 +6974,7 @@ private theorem affine_cappedHull_cut_model {m n : ℕ} {Q : Complex m}
     (hq₀ : ∀ v ∈ s, q v = 0) (hq₁ : ∀ v ∈ T, v ∉ s → h < q v)
     (F G : Coord m →ᵃ[ℝ] Coord m)
     (hGF : Function.LeftInverse G F) (hFG : Function.RightInverse G F)
-    (hQ : Q.space = F '' cappedHull T q h) :
+    (hQ : Q.space = F '' qn T q h) :
     ∃ (A : AffineSubspace ℝ (Coord m))
       (f : Option T → Coord m →ᵃ[ℝ] ℝ),
       Module.finrank ℝ A.direction = n ∧
@@ -6982,7 +6982,7 @@ private theorem affine_cappedHull_cut_model {m n : ℕ} {Q : Complex m}
       (∀ o ∈ Q.space, ∀ b : Option T → ℝ,
         ∃ e ∈ A.direction, ∀ i, f i o = 0 → (f i).linear e = b i) ∧
       ∀ (M : Finset (Coord m)), M ⊆ T → ∀ x,
-        x ∈ (⋃ v ∈ M, F '' cappedHull (T.erase v) q h) ↔
+        x ∈ (⋃ v ∈ M, F '' qn (T.erase v) q h) ↔
         x ∈ Q.space ∧ ∃ i : T, i.val ∈ M ∧ f (some i) x = 0 := by
   classical
   obtain ⟨c, hcweight, hspan⟩ := simplex_affine_weights_on_span hi
@@ -6992,7 +6992,7 @@ private theorem affine_cappedHull_cut_model {m n : ℕ} {Q : Complex m}
     fun i => i.elim cap (fun v => c v.val)
   have hcap (x : Coord m) : u none x = h - ∑ v ∈ T, c v x * q v := by
     simp [u, cap, affineMap_sum_apply, smul_eq_mul, mul_comm]
-  have hineq (x) : x ∈ cappedHull T q h ↔
+  have hineq (x) : x ∈ qn T q h ↔
       x ∈ affineSpan ℝ (T : Set (Coord m)) ∧ ∀ i, 0 ≤ u i x := by
     constructor
     · rintro ⟨w, hw, hwcap⟩
@@ -7095,15 +7095,15 @@ private theorem affine_cappedHull_cut_model {m n : ℕ} {Q : Complex m}
     constructor
     · intro hx
       obtain ⟨v, hv, hxv⟩ := mem_iUnion₂.mp hx
-      obtain ⟨w, hw, hcost, hv0⟩ := cappedHull_erase_iff.mp ((hg_mem x _).mp hxv)
+      obtain ⟨w, hw, hcost, hv0⟩ := zY.mp ((hg_mem x _).mp hxv)
       exact ⟨⟨w, hw, hcost⟩, ⟨v, hM hv⟩, hv, (hcweight _ _ hw v).trans hv0⟩
     · rintro ⟨⟨w, hw, hcost⟩, i, hiM, hi0⟩
       exact mem_iUnion₂.mpr ⟨i.val, hiM,
-        (hg_mem x _).mpr (cappedHull_erase_iff.mpr ⟨w, hw, hcost, (hcweight _ _ hw i.val).symm.trans hi0⟩)⟩
+        (hg_mem x _).mpr (zY.mpr ⟨w, hw, hcost, (hcweight _ _ hw i.val).symm.trans hi0⟩)⟩
 
 private theorem shiftedSectorAffine_rightInverse {m : ℕ} {ε : ℝ}
     {s : Finset (Coord m)} (hR : 0 < 1 - (s.card : ℝ) * ε) :
-    Function.RightInverse (unshiftedSectorAffine ε s) (shiftedSectorAffine ε s) := by
+    Function.RightInverse (unshiftedSectorAffine ε s) (qg ε s) := by
   intro x
   let R : ℝ := 1 - (s.card : ℝ) * ε
   let p : Coord m := ∑ v ∈ s, ε • v
@@ -7124,14 +7124,14 @@ private theorem affineCut_marked_link_model {m n : ℕ} {ι : Type*} [Fintype ι
     {s : Finset (Coord m)} (hs : s ∈ J.faces) (hsc : s.card < n) :
     ∃ (W : Submodule ℝ (Coord m)) (I : Finset ι)
       (g : ι → Coord m →ₗ[ℝ] ℝ) (R : Complex m),
-      Module.finrank ℝ W = n - s.card ∧ R.faces.Finite ∧ IsRadialSection R.space ∧
+      Module.finrank ℝ W = n - s.card ∧ R.faces.Finite ∧ qF R.space ∧
       PLHomeomorphic (linkSpace J s) R.space ∧
       (∃ e ∈ W, ∀ i ∈ I, g i e = 1) ∧
       R.space ⊆ {x ∈ W | ∀ i ∈ I, 0 ≤ g i x} ∧
       ∀ y ∈ {x ∈ W | ∀ i ∈ I, 0 ≤ g i x}, y ≠ 0 →
         ∃ x ∈ R.space, ∃ r : ℝ, 0 < r ∧ r • x = y := by
   classical
-  obtain ⟨o, a, ha, hpos⟩ := positiveBarycentric_exists (J.nonempty_of_mem_faces hs)
+  obtain ⟨o, a, ha, hpos⟩ := qL (J.nonempty_of_mem_faces hs)
   have hoJ := J.convexHull_subset_space hs ha.mem_convexHull
   obtain ⟨hoK, hoM⟩ := (hJspace o).mp hoJ
   obtain ⟨hoA, hof⟩ := (hspace o).mp hoK
@@ -7177,7 +7177,7 @@ private theorem affineCut_marked_link_model {m n : ℕ} {ι : Type*} [Fintype ι
   have hI (i) : i ∈ I ↔ f i o = 0 := by simp [I]
   let g (i) := (f i).linear
   have hSzero (i) (hi : i ∈ I) : ∀ x ∈ S, g i x = 0 :=
-    affineMap_linear_zero_on_faceSpan ha hpos (f i)
+    zZ ha hpos (f i)
       (fun v hv => ((hspace v).mp (K.convexHull_subset_space (hJ hs)
         (subset_convexHull ℝ _ hv))).2 i) ((hI i).mp hi)
   have hprescribed (b : ι → ℝ) : ∃ e ∈ V, ∀ i ∈ I, g i e = b i := by
@@ -7248,7 +7248,7 @@ private theorem affineCut_marked_link_model {m n : ℕ} {ι : Type*} [Fintype ι
 
 private theorem radialSection_encard_le_two_of_finrank_one {m : ℕ}
     {V : Submodule ℝ (Coord m)} (hV : Module.finrank ℝ V = 1)
-    {D : Set (Coord m)} (hD : IsRadialSection D) (hDV : D ⊆ V) :
+    {D : Set (Coord m)} (hD : qF D) (hDV : D ⊆ V) :
     D.encard ≤ 2 := by
   classical
   by_cases h : D.Nonempty
@@ -7286,7 +7286,7 @@ private theorem radialSection_encard_le_two_of_finrank_one {m : ℕ}
 open scoped Classical in
 private theorem affineCut_marked_manifold {m n : ℕ} {ι : Type*} [Fintype ι]
     {K J : Complex m} (hfin : J.faces.Finite) (hJ : J ≤ K) (hn : 0 < n)
-    (hpur : PureComplex (n - 1) J)
+    (hpur : qM (n - 1) J)
     (A : AffineSubspace ℝ (Coord m)) (hA : Module.finrank ℝ A.direction = n)
     (f : ι → Coord m →ᵃ[ℝ] ℝ) (F : Finset ι)
     (hspace : ∀ x, x ∈ K.space ↔ x ∈ A ∧ ∀ i, 0 ≤ f i x)
@@ -7294,7 +7294,7 @@ private theorem affineCut_marked_manifold {m n : ℕ} {ι : Type*} [Fintype ι]
     (hderiv : ∀ o ∈ K.space, ∀ b : ι → ℝ,
       ∃ e ∈ A.direction, ∀ i, f i o = 0 → (f i).linear e = b i) :
     IsPLManifold (n - 1) J := by
-  apply manifold_of_pure_and_lower_links hfin hpur
+  apply zh hfin hpur
   · intro s hs hc
     obtain ⟨W, I, g, R, hW, hR, hRs, hPL, he, hRD, hRcov⟩ :=
       affineCut_marked_link_model hfin hJ A hA f F hspace hJspace hderiv hs (by omega)
@@ -7305,7 +7305,7 @@ private theorem affineCut_marked_manifold {m n : ℕ} {ι : Type*} [Fintype ι]
       apply encard_ne_top_iff.mp
       rw [ridge_encard_eq (fun _ h => hpur.card_le h) hc]
       exact encard_ne_top_iff.mpr (hfin.subset (fun _ h => h.1))
-    rw [← ridge_encard_eq (fun _ h => hpur.card_le h) hc, encard_plHomeomorphic hPL hLs hRL]
+    rw [← ridge_encard_eq (fun _ h => hpur.card_le h) hc, zm hPL hLs hRL]
     exact hec
   · intro s hs hc
     obtain ⟨W, I, g, R, hW, hR, hRs, hPL, he, hRD, hRcov⟩ :=
@@ -7314,10 +7314,10 @@ private theorem affineCut_marked_manifold {m n : ℕ} {ι : Type*} [Fintype ι]
     · left
       refine ⟨hc.le, ?_⟩
       rw [show n - 1 + 1 - s.card = n - s.card by omega]
-      exact plHomeomorphic_trans hPL h
+      exact qQ hPL h
     · right
       rw [show n - 1 + 2 - s.card = n - s.card + 1 by omega]
-      exact plHomeomorphic_trans hPL h
+      exact qQ hPL h
 
 private def HasMarkedCutModel {m : ℕ} (n : ℕ) (Q J : Complex m) : Prop :=
   ∃ (ι : Type) (_ : Fintype ι) (A : AffineSubspace ℝ (Coord m))
@@ -7337,9 +7337,9 @@ private theorem affine_cappedHull_links {m n : ℕ} {Q J : Complex m}
     (hq₀ : ∀ v ∈ s, q v = 0) (hq₁ : ∀ v ∈ T, v ∉ s → h < q v)
     (F G : Coord m →ᵃ[ℝ] Coord m)
     (hGF : Function.LeftInverse G F) (hFG : Function.RightInverse G F)
-    (hQ : Q.space = F '' cappedHull T q h)
-    (hJspace : J.space = ⋃ v ∈ M, F '' cappedHull (T.erase v) q h) :
-    PureComplex (n - 1) J ∧
+    (hQ : Q.space = F '' qn T q h)
+    (hJspace : J.space = ⋃ v ∈ M, F '' qn (T.erase v) q h) :
+    qM (n - 1) J ∧
       (∀ t ∈ Q.faces, t.card < n →
         HasBallLink n Q t ∨ PLHomeomorphic (linkSpace Q t) (simplexBoundary (n + 2 - t.card))) ∧
       IsPLManifold (n - 1) J ∧ HasMarkedCutModel n Q J := by
@@ -7362,12 +7362,12 @@ private theorem affine_cappedHull_links {m n : ℕ} {Q J : Complex m}
     affineCut_marked_manifold (hfin.subset hJ) hJ hn hpure A hA f I hspace hJs hderiv,
     ⟨Option T, inferInstance, A, f, I, hA, hspace, hJs, hderiv⟩⟩
 
-private def radialCone {m : ℕ} (S : Set (Coord m)) :
+private def qA {m : ℕ} (S : Set (Coord m)) :
     Set (Coord m) :=
   {z | z = 0 ∨ ∃ x ∈ S, ∃ r : ℝ, 0 < r ∧ r • x = z}
 
-private theorem radial_representation_unique {m : ℕ}
-    {S : Set (Coord m)} (hS : IsRadialSection S)
+private theorem zV {m : ℕ}
+    {S : Set (Coord m)} (hS : qF S)
     {x y : Coord m} (hx : x ∈ S) (hy : y ∈ S)
     {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (he : a • x = b • y) :
     a = b ∧ x = y := by
@@ -7379,14 +7379,14 @@ private theorem radial_representation_unique {m : ℕ}
   exact ⟨sub_eq_zero.mp ((smul_eq_zero.mp hab).resolve_right hx0), h⟩
 
 private theorem affineComplexMap_radialLift {m p : ℕ} {K : Complex m}
-    {N : Complex p} (hK : IsRadialSection K.space)
+    {N : Complex p} (hK : qF K.space)
     {f : Coord m → Coord p}
     (hf : AffineComplexMap K N f) :
     ∃ F : Coord m → Coord p,
       F 0 = 0 ∧
       (∀ x ∈ K.space, ∀ (r : ℝ), 0 < r → F (r • x) = r • f x) ∧
       ∀ t ∈ K.faces, ∃ L : Coord m →ₗ[ℝ] Coord p,
-        EqOn F L (radialCone (convexHull ℝ (t : Set (Coord m)))) := by
+        EqOn F L (qA (convexHull ℝ (t : Set (Coord m)))) := by
   classical
   let Rep (z : Coord m) :=
     ∃ x ∈ K.space, ∃ r : ℝ, 0 < r ∧ r • x = z
@@ -7399,7 +7399,7 @@ private theorem affineComplexMap_radialLift {m p : ℕ} {K : Complex m}
   have hF (x) (hx : x ∈ K.space) (r : ℝ) (hr : 0 < r) :
       F (r • x) = r • f x := by
     have h : Rep (r • x) := ⟨x, hx, r, hr, rfl⟩
-    have he := radial_representation_unique hK hx h.choose_spec.1 hr
+    have he := zV hK hx h.choose_spec.1 hr
       h.choose_spec.2.choose_spec.1 h.choose_spec.2.choose_spec.2.symm
     change (if h' : Rep (r • x) then h'.choose_spec.2.choose • f h'.choose else 0) = _
     rw [dif_pos h]
@@ -7410,7 +7410,7 @@ private theorem affineComplexMap_radialLift {m p : ℕ} {K : Complex m}
   obtain ⟨W, hVW⟩ := V.exists_isCompl
   let q : Coord m →ₗ[ℝ] V :=
     (V.projection W hVW).codRestrict V (V.projection_apply_mem hVW)
-  let a := radial_simplex_linearIndependent hK ht
+  let a := qY hK ht
   let L : Coord m →ₗ[ℝ] Coord p :=
     (Finsupp.linearCombination ℝ (f ∘ v)).comp (a.repr.comp q)
   have hL (i : t) : L (v i) = f (v i) := by
@@ -7434,11 +7434,11 @@ private theorem affineComplexMap_radialLift {m p : ℕ} {K : Complex m}
 
 private theorem radialLift_bijOn {m p : ℕ} {S : Set (Coord m)}
     {T : Set (Coord p)}
-    (hT : IsRadialSection T)
+    (hT : qF T)
     {f : Coord m → Coord p} (hf : BijOn f S T)
     {F : Coord m → Coord p} (h0 : F 0 = 0)
     (hF : ∀ x ∈ S, ∀ (r : ℝ), 0 < r → F (r • x) = r • f x) :
-    BijOn F (radialCone S) (radialCone T) := by
+    BijOn F (qA S) (qA T) := by
   have hne (x) (hx : x ∈ S) {r : ℝ} (hr : 0 < r) : r • f x ≠ 0 :=
     smul_ne_zero hr.ne' (fun h => hT.1 (h ▸ hf.mapsTo hx))
   refine ⟨?_, ?_, ?_⟩
@@ -7452,14 +7452,14 @@ private theorem radialLift_bijOn {m p : ℕ} {S : Set (Coord m)}
     · rw [hF x hx r hr, h0] at he
       exact False.elim (hne x hx hr he)
     · rw [hF x hx r hr, hF y hy s hs] at he
-      obtain ⟨rfl, hxy⟩ := radial_representation_unique hT (hf.mapsTo hx) (hf.mapsTo hy) hr hs he
+      obtain ⟨rfl, hxy⟩ := zV hT (hf.mapsTo hx) (hf.mapsTo hy) hr hs he
       rw [hf.injOn hx hy hxy]
   · rintro _ (rfl | ⟨y, hy, r, hr, rfl⟩)
     · exact ⟨0, Or.inl rfl, h0⟩
     · obtain ⟨x, hx, hxy⟩ := hf.surjOn hy
       exact ⟨r • x, Or.inr ⟨x, hx, r, hr, rfl⟩, (hF x hx r hr).trans (by rw [hxy])⟩
 
-private theorem projectedLink_hullEmbedding {m : ℕ} {L : Complex m}
+private theorem zG {m : ℕ} {L : Complex m}
     {s : Finset (Coord m)} {o : Coord m}
     {a : Coord m → ℝ}
     (ha : Barycentric s o a) (hpos : ∀ v ∈ s, 0 < a v)
@@ -7467,21 +7467,21 @@ private theorem projectedLink_hullEmbedding {m : ℕ} {L : Complex m}
     (hp : p.ker = vectorSpan ℝ (s : Set (Coord m)))
     {K : Complex m} (hKL : K ≤ L) :
     let g := p.toAffineMap.comp (AffineMap.id ℝ _ - AffineMap.const ℝ _ o)
-    ∃ e : HullEmbedding (linkComplex K s) g, IsRadialSection e.imageComplex.space := by
+    ∃ e : HullEmbedding (qB K s) g, qF e.imageComplex.space := by
   classical
   intro g
   have hg (x : Coord m) : g x = p (x - o) := rfl
-  have hl : linkComplex K s ≤ linkComplex L s := fun _ ht =>
+  have hl : qB K s ≤ qB L s := fun _ ht =>
     ⟨hKL ht.1, ht.2.1, hKL ht.2.2⟩
-  have hray (x) (hx : x ∈ (linkComplex K s).space) (y) (hy : y ∈ (linkComplex K s).space)
+  have hray (x) (hx : x ∈ (qB K s).space) (y) (hy : y ∈ (qB K s).space)
       (r : ℝ) (hr : 0 < r) (he : r • g x = g y) : r = 1 ∧ x = y := by
-    have hs : (linkComplex K s).space ⊆ linkSpace L s :=
+    have hs : (qB K s).space ⊆ linkSpace L s :=
       by
         intro x hx
         obtain ⟨t, ht, hxt⟩ := mem_space_iff.mp hx
         exact mem_space_iff.mpr ⟨t, hl ht, hxt⟩
     exact face_link_projected_ray_unique ha hpos p hp (hs hx) (hs hy) hr (by simpa only [hg] using he)
-  let e : HullEmbedding (linkComplex K s) g :=
+  let e : HullEmbedding (qB K s) g :=
     ⟨fun x hx y hy he => (hray x hx y hy 1 zero_lt_one (by simpa using he)).2,
       fun _ _ => by rw [coe_image]; exact g.image_convexHull _⟩
   refine ⟨e, ?_⟩
@@ -7499,24 +7499,24 @@ private theorem projectedLink_cones_inter {m : ℕ} {L P Q : Complex m}
     {s : Finset (Coord m)}
     {g : Coord m → Coord m}
     (hg : InjOn g (linkSpace L s))
-    (hRad : IsRadialSection (g '' linkSpace L s)) :
-    radialCone (g '' linkSpace (P ⊓ Q) s) =
-      radialCone (g '' linkSpace P s) ∩ radialCone (g '' linkSpace Q s) := by
+    (hRad : qF (g '' linkSpace L s)) :
+    qA (g '' linkSpace (P ⊓ Q) s) =
+      qA (g '' linkSpace P s) ∩ qA (g '' linkSpace Q s) := by
   have hle {K : Complex m} (h : K ≤ L) : linkSpace K s ⊆ linkSpace L s := by
     intro x hx
     obtain ⟨t, ht, hxt⟩ := mem_space_iff.mp
-      (show x ∈ (linkComplex K s).space from hx)
-    show x ∈ (linkComplex L s).space
+      (show x ∈ (qB K s).space from hx)
+    show x ∈ (qB L s).space
     exact mem_space_iff.mpr ⟨t, ⟨h ht.1, ht.2.1, h ht.2.2⟩, hxt⟩
   have he : linkSpace (P ⊓ Q) s = linkSpace P s ∩ linkSpace Q s := by
-    have hKP : linkComplex P s ≤ linkComplex L s := fun _ ht => ⟨hP ht.1, ht.2.1, hP ht.2.2⟩
-    have hKQ : linkComplex Q s ≤ linkComplex L s := fun _ ht => ⟨hQ ht.1, ht.2.1, hQ ht.2.2⟩
-    have hK : linkComplex (P ⊓ Q) s = linkComplex P s ⊓ linkComplex Q s := by
+    have hKP : qB P s ≤ qB L s := fun _ ht => ⟨hP ht.1, ht.2.1, hP ht.2.2⟩
+    have hKQ : qB Q s ≤ qB L s := fun _ ht => ⟨hQ ht.1, ht.2.1, hQ ht.2.2⟩
+    have hK : qB (P ⊓ Q) s = qB P s ⊓ qB Q s := by
       apply SimplicialComplex.ext
       ext t
       exact ⟨fun h => ⟨⟨h.1.1, h.2.1, h.2.2.1⟩, ⟨h.1.2, h.2.1, h.2.2.2⟩⟩,
         fun h => ⟨⟨h.1.1, h.2.1⟩, h.1.2.1, ⟨h.1.2.2, h.2.2.2⟩⟩⟩
-    simp only [← space_linkComplex]
+    simp only [← qN]
     rw [hK, space_inf_eq hKP hKQ]
   rw [he, hg.image_inter (hle hP) (hle hQ)]
   ext z
@@ -7528,7 +7528,7 @@ private theorem projectedLink_cones_inter {m : ℕ} {L P Q : Complex m}
     · exact Or.inl h
     · exact Or.inl h
     · exact Or.inl h'
-    · have h := radial_representation_unique hRad (image_mono (hle hP) hx)
+    · have h := zV hRad (image_mono (hle hP) hx)
         (image_mono (hle hQ) hy) hr ht (hrz.trans htz.symm)
       exact Or.inr ⟨x, ⟨hx, h.2.symm ▸ hy⟩, r, hr, hrz⟩
 
@@ -7542,7 +7542,7 @@ private theorem projectedLink_cone_eq_local {m : ℕ} {K : Complex m}
     {E B : Set (Coord m)} (hE : IsOpen E) (ho : o ∈ E)
     (hEq : ∀ x ∈ E, x - o ∈ B ↔ x ∈ K.space ∧ p (x - o) = x - o)
     (hB : ∀ (r : ℝ), 0 < r → ∀ x : Coord m, r • x ∈ B ↔ x ∈ B) :
-    radialCone ((fun x => p (x - o)) '' linkSpace K s) = B := by
+    qA ((fun x => p (x - o)) '' linkSpace K s) = B := by
   have htpos : ∀ᶠ t : ℝ in 𝓝[Set.Ioi 0] 0, 0 < t := self_mem_nhdsWithin
   have hzero : 0 ∈ B := by
     have hx := (hEq o ho).mpr ⟨K.convexHull_subset_space hs ha.mem_convexHull, by simp⟩
@@ -7572,7 +7572,7 @@ private theorem projectedLink_cone_eq_local {m : ℕ} {K : Complex m}
     have hz : z - o = t • y := add_sub_cancel_left _ _
     obtain ⟨hzK, hzproj⟩ := (hEq z htE).mp (hz.symm ▸ (hB t ht0 y).mpr hy)
     obtain ⟨u, hu, hzu⟩ := mem_space_iff.mp hzK
-    obtain ⟨w, hw⟩ := barycentric_exists hzu
+    obtain ⟨w, hw⟩ := qD hzu
     have hznon : p (z - o) ≠ 0 := by
       rw [hzproj, hz]
       exact smul_ne_zero ht0.ne' hy0
@@ -7616,12 +7616,12 @@ private theorem affineCut_projected_marked_pair {m n : ℕ} {ι : Type*} [Fintyp
       p.ker = vectorSpan ℝ (s : Set (Coord m)) ∧
       Module.finrank ℝ V = n + 1 - s.card ∧ M ⊆ I ∧ M.Nonempty ∧
       (∀ b : ι → ℝ, ∃ e ∈ V, ∀ i ∈ I, (f i).linear e = b i) ∧
-      radialCone ((fun x => p (x - o)) '' linkSpace Q s) =
+      qA ((fun x => p (x - o)) '' linkSpace Q s) =
         {x ∈ V | ∀ i ∈ I, 0 ≤ (f i).linear x} ∧
-      radialCone ((fun x => p (x - o)) '' linkSpace J s) =
+      qA ((fun x => p (x - o)) '' linkSpace J s) =
         {x ∈ V | (∀ i ∈ I, 0 ≤ (f i).linear x) ∧ ∃ i ∈ M, (f i).linear x = 0} := by
   classical
-  obtain ⟨o, a, ha, hpos⟩ := positiveBarycentric_exists (J.nonempty_of_mem_faces hs)
+  obtain ⟨o, a, ha, hpos⟩ := qL (J.nonempty_of_mem_faces hs)
   have hoJ := J.convexHull_subset_space hs ha.mem_convexHull
   obtain ⟨hoK, hoM⟩ := (hJspace o).mp hoJ
   obtain ⟨hoA, hof⟩ := (hspace o).mp hoK
@@ -7667,7 +7667,7 @@ private theorem affineCut_projected_marked_pair {m n : ℕ} {ι : Type*} [Fintyp
   have hI (i) : i ∈ I ↔ f i o = 0 := by simp [I]
   let g (i) := (f i).linear
   have hSzero (i) (hi : i ∈ I) : ∀ x ∈ S, g i x = 0 :=
-    affineMap_linear_zero_on_faceSpan ha hpos (f i)
+    zZ ha hpos (f i)
       (fun v hv => ((hspace v).mp (Q.convexHull_subset_space (hJ hs)
         (subset_convexHull ℝ _ hv))).2 i) ((hI i).mp hi)
   have hprescribed (b : ι → ℝ) : ∃ e ∈ V, ∀ i ∈ I, g i e = b i := by
@@ -7723,31 +7723,31 @@ private theorem affineCut_projected_marked_pair {m n : ℕ} {ι : Type*} [Fintyp
 
 private theorem affineCutMap_triangulation {m p : ℕ} {K : Complex m}
     (hK : K.faces.Finite) {ι : Type*} [Finite ι] (A : ι → Set (Coord m))
-    (hA : ∀ i, IsAffineCutRegion (A i)) (hcov : K.space ⊆ ⋃ i, A i)
+    (hA : ∀ i, qG (A i)) (hcov : K.space ⊆ ⋃ i, A i)
     (f : Coord m → Coord p) (hf : InjOn f K.space)
     (hlin : ∀ i, ∃ g : Coord m →ᵃ[ℝ] Coord p,
       EqOn f g (K.space ∩ A i)) :
     ∃ N : Complex p, N.faces.Finite ∧ N.space = f '' K.space ∧
       PLHomeomorphic K.space N.space := by
   classical
-  obtain ⟨L, hL, _, hregions⟩ := simultaneously_triangulate_cutRegions hK A hA
+  obtain ⟨L, hL, _, hregions⟩ := qd hK A hA
   have hHull (t) (ht : t ∈ L.faces) :
       f '' convexHull ℝ (t : Set (Coord m)) =
         convexHull ℝ ((t.image f : Finset _) : Set (Coord p)) := by
-    obtain ⟨x, w, hw, hpos⟩ := positiveBarycentric_exists (L.nonempty_of_mem_faces ht)
+    obtain ⟨x, w, hw, hpos⟩ := qL (L.nonempty_of_mem_faces ht)
     have hx : x ∈ K.space := hL.2.1 ▸ L.convexHull_subset_space ht hw.mem_convexHull
     obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov hx)
-    have hxi : x ∈ (regionComplex L (A i)).space := by
+    have hxi : x ∈ (qi L (A i)).space := by
       rw [hregions i]
       exact ⟨hx, hi⟩
     obtain ⟨u, hu, hxu⟩ := mem_space_iff.mp hxi
-    have hsub := subset_of_mem_convexHull_positive ht hu.1 hw hpos hxu
+    have hsub := ql ht hu.1 hw hpos hxu
     obtain ⟨g, hg⟩ := hlin i
     have he : EqOn f g (convexHull ℝ (t : Set (Coord m))) := by
       intro y hy
       exact hg ⟨hL.2.1 ▸ L.convexHull_subset_space ht hy,
         hu.2 (convexHull_mono (coe_subset.mpr hsub) hy)⟩
-    rw [coe_image, image_hull_eq_of_eqOn_affine he]
+    rw [coe_image, zD he]
   let e : HullEmbedding L f := ⟨hL.2.1.symm ▸ hf, hHull⟩
   have he : e.imageComplex.space = f '' K.space := e.imageComplex_space.trans (by rw [hL.2.1])
   refine ⟨e.imageComplex, ?_, he, ?_⟩
@@ -7758,23 +7758,23 @@ private theorem affineCutMap_triangulation {m p : ℕ} {K : Complex m}
 
 private theorem radialCone_mapped_sections {m p : ℕ} {K : Complex m} {N : Complex p}
     (hK : K.faces.Finite) (hN : N.faces.Finite)
-    (hKs : IsRadialSection K.space) (hNs : IsRadialSection N.space)
+    (hKs : qF K.space) (hNs : qF N.space)
     {ι : Type*} [Finite ι] (A : ι → Set (Coord m))
-    (hA : ∀ i, IsAffineCutRegion (A i)) (hcov : K.space ⊆ ⋃ i, A i)
+    (hA : ∀ i, qG (A i)) (hcov : K.space ⊆ ⋃ i, A i)
     (f : Coord m → Coord p) (hf : f 0 = 0)
     (hfc : ∀ x ∈ K.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x)
-    (hbij : BijOn f (radialCone K.space) (radialCone N.space))
+    (hbij : BijOn f (qA K.space) (qA N.space))
     (hlin : ∀ i, ∃ g : Coord m →ᵃ[ℝ] Coord p,
       EqOn f g (K.space ∩ A i)) :
     PLHomeomorphic K.space N.space := by
-  have hmem (x) (hx : x ∈ K.space) : x ∈ radialCone K.space :=
+  have hmem (x) (hx : x ∈ K.space) : x ∈ qA K.space :=
     Or.inr ⟨x, hx, 1, zero_lt_one, one_smul _ _⟩
   have hinj : InjOn f K.space := fun x hx y hy => hbij.injOn (hmem x hx) (hmem y hy)
   obtain ⟨R, hR, hRs, hPR⟩ := affineCutMap_triangulation hK A hA hcov f hinj hlin
   have h0 (x) (hx : x ∈ K.space) : f x ≠ 0 := by
     intro h
     exact hKs.1 ((hbij.injOn (hmem x hx) (Or.inl rfl) (h.trans hf.symm)) ▸ hx)
-  have hRad : IsRadialSection R.space := by
+  have hRad : qF R.space := by
     rw [hRs]
     constructor
     · rintro ⟨x, hx, he⟩
@@ -7783,16 +7783,16 @@ private theorem radialCone_mapped_sections {m p : ℕ} {K : Complex m} {N : Comp
       rw [← hfc x hx r hr] at he
       have hxy := hbij.injOn (Or.inr ⟨x, hx, r, hr, rfl⟩) (hmem y hy) he
       exact congrArg f (hKs.2 x hx y hy r hr hxy)
-  have hRD : R.space ⊆ radialCone N.space := by
+  have hRD : R.space ⊆ qA N.space := by
     rw [hRs]
     rintro _ ⟨x, hx, rfl⟩
     exact hbij.mapsTo (hmem x hx)
-  have hRcov (y) (hy : y ∈ radialCone N.space) (hy0 : y ≠ 0) :
+  have hRcov (y) (hy : y ∈ qA N.space) (hy0 : y ≠ 0) :
       ∃ x ∈ R.space, ∃ r : ℝ, 0 < r ∧ r • x = y := by
     obtain ⟨x, (hx | ⟨z, hz, r, hr, rfl⟩), hxy⟩ := hbij.surjOn hy
     · exact (hy0 (hxy.symm.trans (hx ▸ hf))).elim
     · exact ⟨f z, hRs.symm ▸ mem_image_of_mem f hz, r, hr, (hfc z hz r hr).symm.trans hxy⟩
-  exact plHomeomorphic_trans hPR
+  exact qQ hPR
     (plHomeomorphic_radial_sections hR hN hRad hNs hRD
       (fun x hx => Or.inr ⟨x, hx, 1, zero_lt_one, one_smul _ _⟩)
       hRcov (fun y hy hy0 => hy.resolve_left hy0))
@@ -7961,8 +7961,8 @@ private theorem affineCut_projected_tent {m n : ℕ} {ι : Type*} [Fintype ι]
         0 ≤ z.2 ∧ ∀ i ∈ I, i ∉ M → z.2 ≤ (f i).linear z.1}
       Barycentric s o a ∧ (∀ w ∈ s, 0 < a w) ∧
       p.ker = vectorSpan ℝ (s : Set (Coord m)) ∧ Function.Injective g ∧
-      g '' radialCone ((fun x => p (x - o)) '' linkSpace Q s) = T ∧
-      g '' radialCone ((fun x => p (x - o)) '' linkSpace J s) =
+      g '' qA ((fun x => p (x - o)) '' linkSpace Q s) = T ∧
+      g '' qA ((fun x => p (x - o)) '' linkSpace J s) =
         {z : Coord m × ℝ | z.1 ∈ B ∧ z.2 = 0} ∧
       (∀ (r : ℝ), 0 < r → ∀ x : Coord m, g (r • x) = r • g x) ∧
       (∀ y ∈ B, g (b y) = (y, 0)) ∧
@@ -7992,82 +7992,82 @@ private theorem affineCut_projected_tent {m n : ℕ} {ι : Type*} [Fintype ι]
     exact finrank_inf_ker_of_level_one (f j).linear heV ((he j (hMI hj)).trans (if_pos hj))
 
 private theorem affineCut_nonneg {m : ℕ} (f : Coord m →ᵃ[ℝ] ℝ) :
-    IsAffineCutRegion {x | 0 ≤ f x} := by
+    qG {x | 0 ≤ f x} := by
   refine ⟨{f}, finite_singleton _, ?_⟩
-  simp [cutRegion]
+  simp [zX]
 
-private theorem affineCut_inter {m : ℕ} {A B : Set (Coord m)}
-    (hA : IsAffineCutRegion A) (hB : IsAffineCutRegion B) :
-    IsAffineCutRegion (A ∩ B) := by
+private theorem zj {m : ℕ} {A B : Set (Coord m)}
+    (hA : qG A) (hB : qG B) :
+    qG (A ∩ B) := by
   obtain ⟨F, hF, rfl⟩ := hA
   obtain ⟨G, hG, rfl⟩ := hB
   refine ⟨F ∪ G, hF.union hG, ?_⟩
   rw [Set.image_union]
   ext x
-  simp only [cutRegion, mem_inter_iff, mem_setOf_eq, mem_union]
+  simp only [zX, mem_inter_iff, mem_setOf_eq, mem_union]
   exact ⟨fun ⟨h, h'⟩ f hf => hf.elim (h f) (h' f),
     fun h => ⟨fun f hf => h f (Or.inl hf), fun f hf => h f (Or.inr hf)⟩⟩
 
 private theorem affineCut_preimage {m p : ℕ} {B : Set (Coord p)}
-    (hB : IsAffineCutRegion B) (f : Coord m →ᵃ[ℝ] Coord p) :
-    IsAffineCutRegion (f ⁻¹' B) := by
+    (hB : qG B) (f : Coord m →ᵃ[ℝ] Coord p) :
+    qG (f ⁻¹' B) := by
   obtain ⟨G, hG, rfl⟩ := hB
   refine ⟨(fun g => g.comp f) '' G, hG.image _, ?_⟩
   ext x
-  simp only [Set.mem_preimage, cutRegion, mem_setOf_eq, forall_mem_image]
+  simp only [Set.mem_preimage, zX, mem_setOf_eq, forall_mem_image]
   rfl
 
 private theorem affineCut_univ (m : ℕ) :
-    IsAffineCutRegion (Set.univ : Set (Coord m)) :=
-  ⟨∅, finite_empty, by simp [cutRegion]⟩
+    qG (Set.univ : Set (Coord m)) :=
+  ⟨∅, finite_empty, by simp [zX]⟩
 
 private theorem affineCut_iInter {m : ℕ} {ι : Type*} [Finite ι]
-    (A : ι → Set (Coord m)) (hA : ∀ i, IsAffineCutRegion (A i)) :
-    IsAffineCutRegion (⋂ i, A i) := by
+    (A : ι → Set (Coord m)) (hA : ∀ i, qG (A i)) :
+    qG (⋂ i, A i) := by
   choose F hF h using hA
   refine ⟨⋃ i, F i, Set.finite_iUnion hF, ?_⟩
   ext x
-  simp only [mem_iInter, h, cutRegion, mem_setOf_eq, forall_mem_image]
+  simp only [mem_iInter, h, zX, mem_setOf_eq, forall_mem_image]
   exact ⟨fun h f hf =>
     let ⟨i, hi⟩ := mem_iUnion.mp hf
     h i hi, fun h i f hf => h (mem_iUnion.mpr ⟨i, hf⟩)⟩
 
-private def FiniteLinearOn {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] (D : Set (Coord m))
+private def qC {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] (D : Set (Coord m))
     (f : Coord m → E) : Prop :=
   ∃ I : Type, ∃ _ : Finite I,
     ∃ (A : I → Set (Coord m))
       (g : I → Coord m →ₗ[ℝ] E),
-      (∀ i, IsAffineCutRegion (A i)) ∧ D ⊆ ⋃ i, A i ∧
+      (∀ i, qG (A i)) ∧ D ⊆ ⋃ i, A i ∧
         ∀ i, EqOn f (g i) (D ∩ A i)
 
-private theorem FiniteLinearOn.mono {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] {D D' : Set (Coord m)}
+private theorem qC.mono {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] {D D' : Set (Coord m)}
     {f : Coord m → E}
-    (h : FiniteLinearOn D f) (hD : D' ⊆ D) : FiniteLinearOn D' f := by
+    (h : qC D f) (hD : D' ⊆ D) : qC D' f := by
   obtain ⟨I, hI, A, g, hA, hcov, hlin⟩ := h
   exact ⟨I, hI, A, g, hA, hD.trans hcov, fun i x hx => hlin i ⟨hD hx.1, hx.2⟩⟩
 
-private theorem FiniteLinearOn.congr {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] {D : Set (Coord m)}
+private theorem qC.congr {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] {D : Set (Coord m)}
     {f g : Coord m → E}
-    (h : FiniteLinearOn D f) (he : EqOn f g D) : FiniteLinearOn D g := by
+    (h : qC D f) (he : EqOn f g D) : qC D g := by
   obtain ⟨I, hI, A, L, hA, hcov, hlin⟩ := h
   exact ⟨I, hI, A, L, hA, hcov, fun i x hx => (he hx.1).symm.trans (hlin i hx)⟩
 
 private theorem finiteLinearOn_linear {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] (D : Set (Coord m))
-    (f : Coord m →ₗ[ℝ] E) : FiniteLinearOn D f :=
+    (f : Coord m →ₗ[ℝ] E) : qC D f :=
   ⟨Unit, inferInstance, fun _ => Set.univ, fun _ => f, fun _ => affineCut_univ m,
     fun x _ => mem_iUnion.mpr ⟨(), Set.mem_univ x⟩, fun _ _ _ => rfl⟩
 
-private theorem FiniteLinearOn.comp {m p : ℕ} {G₀ : Type*} [AddCommGroup G₀] [Module ℝ G₀]
+private theorem qC.comp {m p : ℕ} {G₀ : Type*} [AddCommGroup G₀] [Module ℝ G₀]
     {D : Set (Coord m)} {E : Set (Coord p)}
     {f : Coord m → Coord p}
     {g : Coord p → G₀}
-    (hf : FiniteLinearOn D f) (hg : FiniteLinearOn E g) (he : MapsTo f D E) :
-    FiniteLinearOn D (g ∘ f) := by
+    (hf : qC D f) (hg : qC E g) (he : MapsTo f D E) :
+    qC D (g ∘ f) := by
   obtain ⟨I, hI, A, F, hA, hcov, hF⟩ := hf
   obtain ⟨J, hJ, B, G, hB, hcov', hG⟩ := hg
   refine ⟨I × J, inferInstance, fun i => A i.1 ∩ (F i.1) ⁻¹' B i.2,
     fun i => (G i.2).comp (F i.1),
-    fun i => affineCut_inter (hA _) (affineCut_preimage (hB _) (F i.1).toAffineMap),
+    fun i => zj (hA _) (affineCut_preimage (hB _) (F i.1).toAffineMap),
     ?_, ?_⟩
   · intro x hx
     obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov hx)
@@ -8081,14 +8081,14 @@ private theorem FiniteLinearOn.comp {m p : ℕ} {G₀ : Type*} [AddCommGroup G�
     have h := hG i.2 ⟨he hx.1, hv.symm ▸ hx.2.2⟩
     exact h.trans (congrArg (G i.2) hv)
 
-private theorem FiniteLinearOn.add {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] {D : Set (Coord m)}
+private theorem qC.add {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] {D : Set (Coord m)}
     {f g : Coord m → E}
-    (hf : FiniteLinearOn D f) (hg : FiniteLinearOn D g) :
-    FiniteLinearOn D (fun x => f x + g x) := by
+    (hf : qC D f) (hg : qC D g) :
+    qC D (fun x => f x + g x) := by
   obtain ⟨I, hI, A, F, hA, hcov, hF⟩ := hf
   obtain ⟨J, hJ, B, G, hB, hcov', hG⟩ := hg
   refine ⟨I × J, inferInstance, fun i => A i.1 ∩ B i.2, fun i => F i.1 + G i.2,
-    fun i => affineCut_inter (hA _) (hB _), ?_, ?_⟩
+    fun i => zj (hA _) (hB _), ?_, ?_⟩
   · intro x hx
     obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov hx)
     obtain ⟨j, hj⟩ := mem_iUnion.mp (hcov' hx)
@@ -8098,7 +8098,7 @@ private theorem FiniteLinearOn.add {m : ℕ} {E : Type*} [AddCommGroup E] [Modul
 
 private theorem radialCone_convexHull {m : ℕ} {t : Finset (Coord m)}
     (ht : t.Nonempty) :
-    radialCone (convexHull ℝ (t : Set (Coord m))) = radialRegion t := by
+    qA (convexHull ℝ (t : Set (Coord m))) = qh t := by
   ext x
   constructor
   · rintro (rfl | ⟨y, hy, r, hr, rfl⟩)
@@ -8112,7 +8112,7 @@ private theorem radialCone_convexHull {m : ℕ} {t : Finset (Coord m)}
 
 private theorem radialCone_mem_iff_faces {m : ℕ} {K : Complex m}
     (hne : K.space.Nonempty) (x : Coord m) :
-    x ∈ radialCone K.space ↔ ∃ t ∈ K.faces, x ∈ radialRegion t := by
+    x ∈ qA K.space ↔ ∃ t ∈ K.faces, x ∈ qh t := by
   constructor
   · rintro (rfl | ⟨y, hy, r, hr, rfl⟩)
     · obtain ⟨y, hy⟩ := hne
@@ -8128,15 +8128,15 @@ private theorem radialCone_mem_iff_faces {m : ℕ} {K : Complex m}
 
 private theorem radialLift_finiteLinearOn {m p : ℕ}
     {K : Complex m} (hK : K.faces.Finite) (hne : K.space.Nonempty)
-    (hRad : IsRadialSection K.space)
+    (hRad : qF K.space)
     (f : Coord m → Coord p)
     (hlin : ∀ t ∈ K.faces, ∃ L : Coord m →ₗ[ℝ] Coord p,
-      EqOn f L (radialCone (convexHull ℝ (t : Set (Coord m))))) :
-    FiniteLinearOn (radialCone K.space) f := by
+      EqOn f L (qA (convexHull ℝ (t : Set (Coord m))))) :
+    qC (qA K.space) f := by
   classical
   choose L hL using hlin
-  refine ⟨K.faces, hK.to_subtype, fun t => radialRegion t.val, fun t => L t.val t.property,
-    fun t => ((radialRegion_coordinates (radial_simplex_linearIndependent hRad t.property)
+  refine ⟨K.faces, hK.to_subtype, fun t => qh t.val, fun t => L t.val t.property,
+    fun t => ((zR (qY hRad t.property)
       (K.nonempty_of_mem_faces t.property))).1, ?_, ?_⟩
   · intro x hx
     obtain ⟨t, ht, hxt⟩ := (radialCone_mem_iff_faces hne x).mp hx
@@ -8146,41 +8146,41 @@ private theorem radialLift_finiteLinearOn {m p : ℕ}
     rw [radialCone_convexHull (K.nonempty_of_mem_faces t.property)]
     exact hx.2
 
-private theorem plHomeomorphic_of_radial_FiniteLinearOn {m p : ℕ}
+private theorem zs {m p : ℕ}
     {K : Complex m} {N : Complex p}
     (hK : K.faces.Finite) (hN : N.faces.Finite)
-    (hKs : IsRadialSection K.space) (hNs : IsRadialSection N.space)
+    (hKs : qF K.space) (hNs : qF N.space)
     (f : Coord m → Coord p) (hf : f 0 = 0)
     (hscale : ∀ x ∈ K.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x)
-    (hbij : BijOn f (radialCone K.space) (radialCone N.space))
-    (hlin : FiniteLinearOn (radialCone K.space) f) :
+    (hbij : BijOn f (qA K.space) (qA N.space))
+    (hlin : qC (qA K.space) f) :
     PLHomeomorphic K.space N.space := by
   obtain ⟨I, hI, A, F, hA, hcov, hF⟩ := hlin
-  have hmem : K.space ⊆ radialCone K.space := fun x hx =>
+  have hmem : K.space ⊆ qA K.space := fun x hx =>
     Or.inr ⟨x, hx, 1, zero_lt_one, one_smul _ _⟩
   exact radialCone_mapped_sections hK hN hKs hNs A hA (hmem.trans hcov) f hf hscale hbij
     (fun i => ⟨(F i).toAffineMap, fun x hx => hF i ⟨hmem hx.1, hx.2⟩⟩)
 
-private def FinitelyCut {m : ℕ} (D : Set (Coord m)) : Prop :=
+private def zQ {m : ℕ} (D : Set (Coord m)) : Prop :=
   ∃ I : Type, ∃ _ : Finite I, ∃ A : I → Set (Coord m),
-    (∀ i, IsAffineCutRegion (A i)) ∧ D = ⋃ i, A i
+    (∀ i, qG (A i)) ∧ D = ⋃ i, A i
 
 private theorem finitelyCut_radialCone {m : ℕ} {K : Complex m}
-    (hK : K.faces.Finite) (hne : K.space.Nonempty) (hRad : IsRadialSection K.space) :
-    FinitelyCut (radialCone K.space) := by
-  refine ⟨K.faces, hK.to_subtype, fun t => radialRegion t.val,
-    fun t => (radialRegion_coordinates (radial_simplex_linearIndependent hRad t.property)
+    (hK : K.faces.Finite) (hne : K.space.Nonempty) (hRad : qF K.space) :
+    zQ (qA K.space) := by
+  refine ⟨K.faces, hK.to_subtype, fun t => qh t.val,
+    fun t => (zR (qY hRad t.property)
       (K.nonempty_of_mem_faces t.property)).1, ?_⟩
   ext x
   rw [radialCone_mem_iff_faces hne]
   simp only [mem_iUnion, Subtype.exists]
   exact ⟨fun ⟨t, ht, hx⟩ => ⟨t, ht, hx⟩, fun ⟨t, ht, hx⟩ => ⟨t, ht, hx⟩⟩
 
-private theorem FiniteLinearOn.union {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] {D D' : Set (Coord m)}
+private theorem qC.union {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E] {D D' : Set (Coord m)}
     {f : Coord m → E}
-    (hD : FinitelyCut D) (hE : FinitelyCut D')
-    (hf : FiniteLinearOn D f) (hg : FiniteLinearOn D' f) :
-    FiniteLinearOn (D ∪ D') f := by
+    (hD : zQ D) (hE : zQ D')
+    (hf : qC D f) (hg : qC D' f) :
+    qC (D ∪ D') f := by
   obtain ⟨I, hI, A, hA, hDA⟩ := hD
   obtain ⟨J, hJ, B, hB, hEB⟩ := hE
   obtain ⟨I', hI', A', F, hA', hcov, hF⟩ := hf
@@ -8191,8 +8191,8 @@ private theorem FiniteLinearOn.union {m : ℕ} {E : Type*} [AddCommGroup E] [Mod
     Sum.elim (fun i => F i.2) (fun i => G i.2)
   refine ⟨_, inferInstance, C, H, ?_, ?_, ?_⟩
   · rintro (i | i)
-    · exact affineCut_inter (hA _) (hA' _)
-    · exact affineCut_inter (hB _) (hB' _)
+    · exact zj (hA _) (hA' _)
+    · exact zj (hB _) (hB' _)
   · rintro x (hx | hx)
     · obtain ⟨i, hi⟩ := mem_iUnion.mp (hDA ▸ hx)
       obtain ⟨j, hj⟩ := mem_iUnion.mp (hcov hx)
@@ -8205,7 +8205,7 @@ private theorem FiniteLinearOn.union {m : ℕ} {E : Type*} [AddCommGroup E] [Mod
     · exact hG i.2 ⟨hEB.symm ▸ mem_iUnion.mpr ⟨i.1, hx.2.1⟩, hx.2.2⟩
 
 private theorem radialCone_union {m : ℕ} (S T : Set (Coord m)) :
-    radialCone (S ∪ T) = radialCone S ∪ radialCone T := by
+    qA (S ∪ T) = qA S ∪ qA T := by
   ext x
   constructor
   · rintro (rfl | ⟨y, hy | hy, r, hr, rfl⟩)
@@ -8220,7 +8220,7 @@ private theorem radialCone_union {m : ℕ} (S T : Set (Coord m)) :
 
 private theorem radialCone_smul_iff {m : ℕ} (S : Set (Coord m))
     {r : ℝ} (hr : 0 < r) (x : Coord m) :
-    r • x ∈ radialCone S ↔ x ∈ radialCone S := by
+    r • x ∈ qA S ↔ x ∈ qA S := by
   constructor
   · rintro (h | ⟨y, hy, a, ha, he⟩)
     · exact Or.inl ((smul_eq_zero.mp h).resolve_left hr.ne')
@@ -8233,34 +8233,34 @@ private theorem radialCone_smul_iff {m : ℕ} (S : Set (Coord m))
 private theorem radialCone_glue {m p : ℕ}
     {P Q K : Complex m}
     (hP : P.faces.Finite) (hQ : Q.faces.Finite)
-    (hPs : IsRadialSection P.space) (hQs : IsRadialSection Q.space)
+    (hPs : qF P.space) (hQs : qF Q.space)
     (hneP : P.space.Nonempty) (hneQ : Q.space.Nonempty)
     (hUnion : K.space = P.space ∪ Q.space)
     {A B : Set (Coord p)}
     (f g : Coord m → Coord p)
-    (hf : BijOn f (radialCone P.space) A) (hg : BijOn g (radialCone Q.space) B)
-    (hf' : FiniteLinearOn (radialCone P.space) f) (hg' : FiniteLinearOn (radialCone Q.space) g)
+    (hf : BijOn f (qA P.space) A) (hg : BijOn g (qA Q.space) B)
+    (hf' : qC (qA P.space) f) (hg' : qC (qA Q.space) g)
     (hf0 : f 0 = 0)
-    (hfscale : ∀ x ∈ radialCone P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x)
-    (hgscale : ∀ x ∈ radialCone Q.space, ∀ r : ℝ, 0 < r → g (r • x) = r • g x)
-    (he : EqOn f g (radialCone P.space ∩ radialCone Q.space))
-    (hA : A ∩ B ⊆ f '' (radialCone P.space ∩ radialCone Q.space)) :
+    (hfscale : ∀ x ∈ qA P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x)
+    (hgscale : ∀ x ∈ qA Q.space, ∀ r : ℝ, 0 < r → g (r • x) = r • g x)
+    (he : EqOn f g (qA P.space ∩ qA Q.space))
+    (hA : A ∩ B ⊆ f '' (qA P.space ∩ qA Q.space)) :
     ∃ F : Coord m → Coord p,
-      F 0 = 0 ∧ (∀ x ∈ radialCone K.space, ∀ r : ℝ, 0 < r → F (r • x) = r • F x) ∧
-      BijOn F (radialCone K.space) (A ∪ B) ∧ FiniteLinearOn (radialCone K.space) F := by
+      F 0 = 0 ∧ (∀ x ∈ qA K.space, ∀ r : ℝ, 0 < r → F (r • x) = r • F x) ∧
+      BijOn F (qA K.space) (A ∪ B) ∧ qC (qA K.space) F := by
   classical
-  let F (x : Coord m) := if x ∈ radialCone P.space then f x else g x
-  have hFP : EqOn F f (radialCone P.space) := fun _ hx => if_pos hx
-  have hFQ : EqOn F g (radialCone Q.space) := by
+  let F (x : Coord m) := if x ∈ qA P.space then f x else g x
+  have hFP : EqOn F f (qA P.space) := fun _ hx => if_pos hx
+  have hFQ : EqOn F g (qA Q.space) := by
     intro x hx
-    by_cases h : x ∈ radialCone P.space
+    by_cases h : x ∈ qA P.space
     · exact (hFP h).trans (he ⟨h, hx⟩)
     · exact if_neg h
-  have hF : FiniteLinearOn (radialCone K.space) F := by
+  have hF : qC (qA K.space) F := by
     rw [hUnion, radialCone_union]
-    exact FiniteLinearOn.union (finitelyCut_radialCone hP hneP hPs)
+    exact qC.union (finitelyCut_radialCone hP hneP hPs)
       (finitelyCut_radialCone hQ hneQ hQs) (hf'.congr hFP.symm) (hg'.congr hFQ.symm)
-  have hcross : ∀ x ∈ radialCone P.space, ∀ y ∈ radialCone Q.space, F x = F y → x = y := by
+  have hcross : ∀ x ∈ qA P.space, ∀ y ∈ qA Q.space, F x = F y → x = y := by
     intro x hx y hy hxy
     have hfgy : f x = g y := (hFP hx).symm.trans (hxy.trans (hFQ hy))
     obtain ⟨z, hz, hzx⟩ := hA ⟨hf.mapsTo hx, hfgy.symm ▸ hg.mapsTo hy⟩
@@ -8288,18 +8288,18 @@ private theorem radialCone_glue {m p : ℕ}
       · obtain ⟨x, hx, h⟩ := hg.surjOn hy
         exact ⟨x, Or.inr hx, (hFQ hx).trans h⟩
 
-private theorem FiniteLinearOn.postcomp {m : ℕ}
+private theorem qC.postcomp {m : ℕ}
     {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
     {D : Set (Coord m)} {f : Coord m → V}
-    (hf : FiniteLinearOn D f) (g : V →ₗ[ℝ] W) :
-    FiniteLinearOn D (g ∘ f) := by
+    (hf : qC D f) (g : V →ₗ[ℝ] W) :
+    qC D (g ∘ f) := by
   obtain ⟨I, hI, A, F, hA, hcov, hF⟩ := hf
   exact ⟨I, hI, A, fun i => g.comp (F i), hA, hcov, fun i x hx => congrArg g (hF i hx)⟩
 
 private theorem finiteLinearOn_min {m : ℕ} {ι : Type} (I : Finset ι) (hI : I.Nonempty)
     (f : ι → Coord m →ₗ[ℝ] ℝ) :
     ∃ μ : Coord m → ℝ,
-      FiniteLinearOn Set.univ μ ∧
+      qC Set.univ μ ∧
       (∀ x i, i ∈ I → μ x ≤ f i x) ∧
       (∀ x, ∃ i ∈ I, μ x = f i x) := by
   classical
@@ -8308,7 +8308,7 @@ private theorem finiteLinearOn_min {m : ℕ} {ι : Type} (I : Finset ι) (hI : I
   have hmin (x) (i) (hi : i ∈ I) : μ x ≤ f i x := (hex x).choose_spec.2 i hi
   refine ⟨μ, ?_, hmin, fun x => ⟨(hex x).choose, (hex x).choose_spec.1, rfl⟩⟩
   let A (i : I) : Set (Coord m) := {x | ∀ k ∈ I, f i x ≤ f k x}
-  have hA (i : I) : IsAffineCutRegion (A i) := by
+  have hA (i : I) : qG (A i) := by
     have he : A i = ⋂ k : I, {x | 0 ≤ (f k - f i).toAffineMap x} := by
       ext x
       simpa [A, Subtype.forall, sub_nonneg]
@@ -8320,15 +8320,15 @@ private theorem finiteLinearOn_min {m : ℕ} {ι : Type} (I : Finset ι) (hI : I
   · intro i x hx
     exact le_antisymm (hmin x i i.property) (hx.2 _ (hex x).choose_spec.1)
 
-private theorem FiniteLinearOn.smul_const {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
+private theorem qC.smul_const {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
     {D : Set (Coord m)} {f : Coord m → ℝ}
-    (h : FiniteLinearOn D f) (v : E) :
-    FiniteLinearOn D (fun x => f x • v) := by
+    (h : qC D f) (v : E) :
+    qC D (fun x => f x • v) := by
   exact h.postcomp (LinearMap.id.smulRight v)
 
-private theorem FiniteLinearOn.neg {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
+private theorem qC.neg {m : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
     {D : Set (Coord m)} {f : Coord m → E}
-    (h : FiniteLinearOn D f) : FiniteLinearOn D (fun x => -f x) := by
+    (h : qC D f) : qC D (fun x => -f x) := by
   exact h.postcomp (-LinearMap.id)
 
 private theorem tentPush_bijOn {m p : ℕ}
@@ -8441,41 +8441,41 @@ private theorem tentShear_bijOn {p : ℕ}
       rw [hxb, show x = z + H (base z) • e from rfl, add_sub_cancel_right]
 
 private theorem coordinateSum_level {d : ℕ} (hd : 2 ≤ d) (j : Fin (d + 1)) :
-    ∃ e : Coord (d + 1), e ∈ (coordinateSum (d + 1)).ker ∧ e j = 1 := by
+    ∃ e : Coord (d + 1), e ∈ (qc (d + 1)).ker ∧ e j = 1 := by
   classical
   have hcard : 1 < Fintype.card (Fin (d + 1)) := by simp; omega
   letI := Fintype.one_lt_card_iff_nontrivial.mp hcard
   obtain ⟨k, hk⟩ := exists_ne j
-  let e := standardVertex (d + 1) j - standardVertex (d + 1) k
+  let e := qU (d + 1) j - qU (d + 1) k
   refine ⟨e, ?_, ?_⟩
-  · change coordinateSum (d + 1) e = 0
-    rw [map_sub, coordinateSum_standardVertex, coordinateSum_standardVertex, sub_self]
-  · simp [e, standardVertex, Pi.single_eq_of_ne, hk, Ne.symm hk]
+  · change qc (d + 1) e = 0
+    rw [map_sub, zW, zW, sub_self]
+  · simp [e, qU, Pi.single_eq_of_ne, hk, Ne.symm hk]
 
-private theorem radialCone_contains_space {m : ℕ} (S : Set (Coord m)) :
-    S ⊆ radialCone S :=
+private theorem zB {m : ℕ} (S : Set (Coord m)) :
+    S ⊆ qA S :=
   fun x hx => Or.inr ⟨x, hx, 1, zero_lt_one, one_smul _ _⟩
 
-private def planeProjection {p : ℕ} (ell : Coord p →ₗ[ℝ] ℝ)
+private def zL {p : ℕ} (ell : Coord p →ₗ[ℝ] ℝ)
     (e : Coord p) : Coord p →ₗ[ℝ] Coord p :=
   LinearMap.id - ell.smulRight e
 
 private theorem planeProjection_apply {p : ℕ} (ell : Coord p →ₗ[ℝ] ℝ)
-    (e z : Coord p) : planeProjection ell e z = z - ell z • e := rfl
+    (e z : Coord p) : zL ell e z = z - ell z • e := rfl
 
 private theorem planeProjection_mem {p : ℕ} {V : Submodule ℝ (Coord p)}
     (ell : Coord p →ₗ[ℝ] ℝ) {e : Coord p}
     (he : e ∈ V) (he' : ell e = 1) {z : Coord p} (hz : z ∈ V) :
-    planeProjection ell e z ∈ V ⊓ ell.ker := by
+    zL ell e z ∈ V ⊓ ell.ker := by
   refine ⟨V.sub_mem hz (V.smul_mem _ he), ?_⟩
-  change ell (planeProjection ell e z) = 0
+  change ell (zL ell e z) = 0
   simp [planeProjection_apply, he']
 
 private theorem radialCone_section_eq {p : ℕ} {R : Complex p}
     {D : Set (Coord p)} (hsub : R.space ⊆ D)
     (h0 : 0 ∈ D) (hsmul : ∀ r : ℝ, 0 < r → ∀ x ∈ D, r • x ∈ D)
     (hcov : ∀ y ∈ D, y ≠ 0 → ∃ x ∈ R.space, ∃ r : ℝ, 0 < r ∧ r • x = y) :
-    radialCone R.space = D := by
+    qA R.space = D := by
   ext x
   constructor
   · rintro (rfl | ⟨y, hy, r, hr, rfl⟩)
@@ -8488,7 +8488,7 @@ private theorem radialCone_section_eq {p : ℕ} {R : Complex p}
 
 private theorem radial_tent_push {m p : ℕ} {P Q K : Complex m}
     (hP : P.faces.Finite) (hQ : Q.faces.Finite)
-    (hPs : IsRadialSection P.space) (hQs : IsRadialSection Q.space)
+    (hPs : qF P.space) (hQs : qF Q.space)
     (hneP : P.space.Nonempty) (hneQ : Q.space.Nonempty)
     (hUnion : K.space = P.space ∪ Q.space)
     (V : Submodule ℝ (Coord p))
@@ -8498,27 +8498,27 @@ private theorem radial_tent_push {m p : ℕ} {P Q K : Complex m}
     (Top : Coord m → ℝ → Prop) (Top' : Coord p → ℝ → Prop)
     (f : Coord m → Coord p)
     (g : Coord m → Coord m × ℝ)
-    (hf : BijOn f (radialCone P.space) {x ∈ V | ell x ≤ 0})
-    (hf' : FiniteLinearOn (radialCone P.space) f)
+    (hf : BijOn f (qA P.space) {x ∈ V | ell x ≤ 0})
+    (hf' : qC (qA P.space) f)
     (hf0 : f 0 = 0)
-    (hfscale : ∀ x ∈ radialCone P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x)
-    (hg : BijOn g (radialCone Q.space) {z | z.1 ∈ B ∧ 0 ≤ z.2 ∧ Top z.1 z.2})
-    (hg' : FiniteLinearOn (radialCone Q.space) g)
-    (hgscale : ∀ x ∈ radialCone Q.space, ∀ r : ℝ, 0 < r → g (r • x) = r • g x)
+    (hfscale : ∀ x ∈ qA P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x)
+    (hg : BijOn g (qA Q.space) {z | z.1 ∈ B ∧ 0 ≤ z.2 ∧ Top z.1 z.2})
+    (hg' : qC (qA Q.space) g)
+    (hgscale : ∀ x ∈ qA Q.space, ∀ r : ℝ, 0 < r → g (r • x) = r • g x)
     (b : Coord m → Coord p)
-    (hb : InjOn b B) (hb' : FiniteLinearOn B b)
+    (hb : InjOn b B) (hb' : qC B b)
     (hbscale : ∀ x ∈ B, ∀ r : ℝ, 0 < r → b (r • x) = r • b x)
     (hB : b '' B ⊆ V ⊓ ell.ker)
-    (hshared : ∀ x ∈ radialCone Q.space, x ∈ radialCone P.space →
+    (hshared : ∀ x ∈ qA Q.space, x ∈ qA P.space →
       (g x).2 = 0 ∧ b (g x).1 = f x)
-    (hbase : ∀ x ∈ radialCone Q.space, (g x).2 = 0 → x ∈ radialCone P.space)
+    (hbase : ∀ x ∈ qA Q.space, (g x).2 = 0 → x ∈ qA P.space)
     (hTop : ∀ y ∈ B, ∀ t, Top' (b y) t ↔ Top y t) :
-    let base := planeProjection ell e
+    let base := zL ell e
     let D : Set (Coord p) :=
       {x ∈ V | ell x ≤ 0} ∪ {z | base z ∈ b '' B ∧ 0 ≤ ell z ∧ Top' (base z) (ell z)}
     ∃ F : Coord m → Coord p,
-      F 0 = 0 ∧ (∀ x ∈ radialCone K.space, ∀ r : ℝ, 0 < r → F (r • x) = r • F x) ∧
-      BijOn F (radialCone K.space) D ∧ FiniteLinearOn (radialCone K.space) F := by
+      F 0 = 0 ∧ (∀ x ∈ qA K.space, ∀ r : ℝ, 0 < r → F (r • x) = r • F x) ∧
+      BijOn F (qA K.space) D ∧ qC (qA K.space) F := by
   intro base D
   let P' : Set (Coord p) := {x ∈ V | ell x ≤ 0}
   let Q' : Set (Coord p) :=
@@ -8526,23 +8526,23 @@ private theorem radial_tent_push {m p : ℕ} {P Q K : Complex m}
   let q (x : Coord m) := b (g x).1 + (g x).2 • e
   have hbBij : BijOn b B (b '' B) :=
     ⟨Set.mapsTo_image _ _, hb, Set.surjOn_image _ _⟩
-  have hq : BijOn q (radialCone Q.space) Q' :=
+  have hq : BijOn q (qA Q.space) Q' :=
     tentPush_bijOn (W := V ⊓ ell.ker) ell he' (fun y hy => hy.2) g b hB hbBij Top Top' hTop hg
-  have hq' : FiniteLinearOn (radialCone Q.space) q :=
+  have hq' : qC (qA Q.space) q :=
     ((hg'.postcomp (LinearMap.fst ℝ _ _)).comp hb'
       (fun x hx => (hg.mapsTo hx).1)).add
       ((hg'.postcomp (LinearMap.snd ℝ _ _)).smul_const e)
-  have hqscale (x) (hx : x ∈ radialCone Q.space) (r : ℝ) (hr : 0 < r) :
+  have hqscale (x) (hx : x ∈ qA Q.space) (r : ℝ) (hr : 0 < r) :
       q (r • x) = r • q x := by
     change b (g (r • x)).1 + (g (r • x)).2 • e = r • (b (g x).1 + (g x).2 • e)
     rw [hgscale x hx r hr]
     change b (r • (g x).1) + (r * (g x).2) • e = _
     rw [hbscale _ (hg.mapsTo hx).1 r hr, smul_add, mul_smul]
-  have hAgree : EqOn f q (radialCone P.space ∩ radialCone Q.space) := by
+  have hAgree : EqOn f q (qA P.space ∩ qA Q.space) := by
     intro x hx
     change f x = b (g x).1 + (g x).2 • e
     rw [(hshared x hx.2 hx.1).1, zero_smul, add_zero, (hshared x hx.2 hx.1).2]
-  have hcross : P' ∩ Q' ⊆ f '' (radialCone P.space ∩ radialCone Q.space) := by
+  have hcross : P' ∩ Q' ⊆ f '' (qA P.space ∩ qA Q.space) := by
     intro y hy
     have hzero : ell y = 0 := le_antisymm hy.1.2 hy.2.2.1
     obtain ⟨x, hx, hxy⟩ := hq.surjOn hy.2
@@ -8559,8 +8559,8 @@ private theorem radial_tent_push {m p : ℕ} {P Q K : Complex m}
 
 private theorem radial_tent_glue {m p : ℕ} {P Q K : Complex m} {R : Complex p}
     (hP : P.faces.Finite) (hQ : Q.faces.Finite) (hK : K.faces.Finite) (hR : R.faces.Finite)
-    (hPs : IsRadialSection P.space) (hQs : IsRadialSection Q.space)
-    (hKs : IsRadialSection K.space) (hRs : IsRadialSection R.space)
+    (hPs : qF P.space) (hQs : qF Q.space)
+    (hKs : qF K.space) (hRs : qF R.space)
     (hneP : P.space.Nonempty) (hneQ : Q.space.Nonempty)
     (hUnion : K.space = P.space ∪ Q.space)
     (V : Submodule ℝ (Coord p))
@@ -8571,28 +8571,28 @@ private theorem radial_tent_glue {m p : ℕ} {P Q K : Complex m} {R : Complex p}
     (hTop : ∀ y ∈ B, 0 ≤ Top y)
     (f : Coord m → Coord p)
     (g : Coord m → Coord m × ℝ)
-    (hf : BijOn f (radialCone P.space) {x ∈ V | ell x ≤ 0})
-    (hf' : FiniteLinearOn (radialCone P.space) f)
+    (hf : BijOn f (qA P.space) {x ∈ V | ell x ≤ 0})
+    (hf' : qC (qA P.space) f)
     (hf0 : f 0 = 0)
-    (hfscale : ∀ x ∈ radialCone P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x)
-    (hg : BijOn g (radialCone Q.space) {z | z.1 ∈ B ∧ 0 ≤ z.2 ∧ z.2 ≤ Top z.1})
-    (hg' : FiniteLinearOn (radialCone Q.space) g)
-    (hgscale : ∀ x ∈ radialCone Q.space, ∀ r : ℝ, 0 < r → g (r • x) = r • g x)
+    (hfscale : ∀ x ∈ qA P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x)
+    (hg : BijOn g (qA Q.space) {z | z.1 ∈ B ∧ 0 ≤ z.2 ∧ z.2 ≤ Top z.1})
+    (hg' : qC (qA Q.space) g)
+    (hgscale : ∀ x ∈ qA Q.space, ∀ r : ℝ, 0 < r → g (r • x) = r • g x)
     (b : Coord m → Coord p)
-    (hb : InjOn b B) (hb' : FiniteLinearOn B b)
+    (hb : InjOn b B) (hb' : qC B b)
     (hbscale : ∀ x ∈ B, ∀ r : ℝ, 0 < r → b (r • x) = r • b x)
     (hB : b '' B ⊆ V ⊓ ell.ker)
-    (hshared : ∀ x ∈ radialCone Q.space, x ∈ radialCone P.space →
+    (hshared : ∀ x ∈ qA Q.space, x ∈ qA P.space →
       (g x).2 = 0 ∧ b (g x).1 = f x)
-    (hbase : ∀ x ∈ radialCone Q.space, (g x).2 = 0 → x ∈ radialCone P.space)
+    (hbase : ∀ x ∈ qA Q.space, (g x).2 = 0 → x ∈ qA P.space)
     (hH : ∀ y ∈ B, H (b y) = Top y)
     (hH₀ : ∀ y ∈ V ⊓ ell.ker, y ∉ b '' B → H y = 0)
     (hH0 : H 0 = 0)
     (hHscale : ∀ y ∈ V ⊓ ell.ker, ∀ r : ℝ, 0 < r → H (r • y) = r * H y)
-    (hH' : FiniteLinearOn (V ⊓ ell.ker : Submodule ℝ (Coord p)) H)
-    (hRcone : radialCone R.space = {x ∈ V | ell x ≤ 0}) :
+    (hH' : qC (V ⊓ ell.ker : Submodule ℝ (Coord p)) H)
+    (hRcone : qA R.space = {x ∈ V | ell x ≤ 0}) :
     PLHomeomorphic K.space R.space := by
-  let base := planeProjection ell e
+  let base := zL ell e
   let P' : Set (Coord p) := {x ∈ V | ell x ≤ 0}
   let Q' : Set (Coord p) :=
     {z | base z ∈ b '' B ∧ 0 ≤ ell z ∧ ell z ≤ H (base z)}
@@ -8613,15 +8613,15 @@ private theorem radial_tent_glue {m p : ℕ} {P Q K : Complex m} {R : Complex p}
       simpa only [base, planeProjection_apply, sub_add_cancel] using h
   have hbaseM : MapsTo base (P' ∪ Q') (V ⊓ ell.ker : Submodule ℝ _) :=
     fun _ hx => planeProjection_mem ell he he' (hdom hx)
-  have hS' : FiniteLinearOn (P' ∪ Q') shear :=
+  have hS' : qC (P' ∪ Q') shear :=
     (finiteLinearOn_linear _ LinearMap.id).add
       (((finiteLinearOn_linear _ base).comp hH' hbaseM).smul_const e).neg
-  refine plHomeomorphic_of_radial_FiniteLinearOn hK hR hKs hRs (shear ∘ F) ?_ ?_ ?_
+  refine zs hK hR hKs hRs (shear ∘ F) ?_ ?_ ?_
     (hF'.comp hS' hFb.mapsTo)
   · change F 0 - H (base (F 0)) • e = 0
     rw [hF0, map_zero, hH0, zero_smul, sub_zero]
   · intro x hx r hr
-    have hx' := radialCone_contains_space _ hx
+    have hx' := zB _ hx
     change F (r • x) - H (base (F (r • x))) • e = r • (F x - H (base (F x)) • e)
     rw [hFs _ hx' _ hr, map_smul, hHscale _ (hbaseM (hFb.mapsTo hx')) _ hr, smul_sub, mul_smul]
   · rw [hRcone]
@@ -8631,13 +8631,13 @@ private theorem tent_full_base_union {p : ℕ}
     {V : Submodule ℝ (Coord p)}
     (ell : Coord p →ₗ[ℝ] ℝ) {e : Coord p}
     (he : e ∈ V) (he' : ell e = 1) :
-    {x ∈ V | ell x ≤ 0} ∪ {z | planeProjection ell e z ∈ V ⊓ ell.ker ∧ 0 ≤ ell z} =
+    {x ∈ V | ell x ≤ 0} ∪ {z | zL ell e z ∈ V ⊓ ell.ker ∧ 0 ≤ ell z} =
       (V : Set (Coord p)) := by
   ext x
   constructor
   · rintro (hx | hx)
     · exact hx.1
-    · have h : planeProjection ell e x + ell x • e ∈ V :=
+    · have h : zL ell e x + ell x • e ∈ V :=
         V.add_mem hx.1.1 (V.smul_mem _ he)
       change x ∈ V
       simpa only [planeProjection_apply, sub_add_cancel] using h
@@ -8802,20 +8802,20 @@ private theorem interior_of_local_image_at
     exact hinj (hCD hz) hD hzy ▸ hz
   rwa [nhdsWithin_eq_nhds.mpr (mem_interior_iff_mem_nhds.mp hint)] at he
 
-private theorem affineCut_isClosed {m : ℕ} {D : Set (Coord m)}
-    (h : IsAffineCutRegion D) : IsClosed D := by
+private theorem zq {m : ℕ} {D : Set (Coord m)}
+    (h : qG D) : IsClosed D := by
   obtain ⟨F, _, rfl⟩ := h
-  have he : cutRegion ((fun f : Coord m →ᵃ[ℝ] ℝ => ⇑f) '' F) =
+  have he : zX ((fun f : Coord m →ᵃ[ℝ] ℝ => ⇑f) '' F) =
       ⋂ f : F, {x | 0 ≤ f.val x} := by
     ext x
-    simp [cutRegion]
+    simp [zX]
   rw [he]
   exact isClosed_iInter fun f => isClosed_le continuous_const f.val.continuous_of_finiteDimensional
 
 open scoped Convex in
 private theorem finitelyCut_closure_diff {m : ℕ}
-    {D B : Set (Coord m)} (hD : IsAffineCutRegion D) (hDC : Convex ℝ D)
-    (hB : FinitelyCut B) : FinitelyCut (closure (D \ B)) := by
+    {D B : Set (Coord m)} (hD : qG D) (hDC : Convex ℝ D)
+    (hB : zQ B) : zQ (closure (D \ B)) := by
   classical
   obtain ⟨I, hI, A, hA, rfl⟩ := hB
   choose F hF hAf using hA
@@ -8827,8 +8827,8 @@ private theorem finitelyCut_closure_diff {m : ℕ}
   have hOC (g : J) : O g.val ⊆ C g := by
     intro x hx
     exact ⟨hx.1, mem_iInter.mpr fun i => by exact neg_nonneg.mpr (hx.2 i).le⟩
-  have hCC (g : J) : IsAffineCutRegion (C g) :=
-    affineCut_inter hD (affineCut_iInter _ fun i => affineCut_nonneg (-(g.val i).val))
+  have hCC (g : J) : qG (C g) :=
+    zj hD (affineCut_iInter _ fun i => affineCut_nonneg (-(g.val i).val))
   have hO (g : G) : O g ⊆ D \ ⋃ i, A i := by
     intro x hx
     refine ⟨hx.1, ?_⟩
@@ -8852,54 +8852,54 @@ private theorem finitelyCut_closure_diff {m : ℕ}
     exact add_neg_of_nonpos_of_neg (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr ht.2.le) hxi)
       (mul_neg_of_pos_of_neg ht.1 (hy.2 i))
   refine ⟨J, inferInstance, C, hCC, Set.Subset.antisymm ?_ ?_⟩
-  · apply closure_minimal _ (isClosed_iUnion_of_finite fun g => affineCut_isClosed (hCC g))
+  · apply closure_minimal _ (isClosed_iUnion_of_finite fun g => zq (hCC g))
     intro x hx
     have hfail (i : I) : ∃ f ∈ F i, f x < 0 := by
       have hnot : x ∉ A i := fun h => hx.2 (mem_iUnion.mpr ⟨i, h⟩)
-      rw [hAf, cutRegion] at hnot
+      rw [hAf, zX] at hnot
       simpa only [mem_setOf_eq, forall_mem_image, not_forall, not_le, exists_prop] using hnot
     choose g hg hg' using hfail
     let j : J := ⟨fun i => ⟨g i, hg i⟩, x, hx.1, hg'⟩
     exact mem_iUnion.mpr ⟨j, hOC j ⟨hx.1, hg'⟩⟩
   · exact iUnion_subset fun g => (hC g).trans (closure_mono (hO g.val))
 
-private theorem FiniteLinearOn.extend_zero {m : ℕ}
+private theorem qC.extend_zero {m : ℕ}
     {D B : Set (Coord m)} {f : Coord m → ℝ}
-    (hD : IsAffineCutRegion D) (hDC : Convex ℝ D) (hB : FinitelyCut B)
-    (hBD : B ⊆ D) (hf : FiniteLinearOn B f)
+    (hD : qG D) (hDC : Convex ℝ D) (hB : zQ B)
+    (hBD : B ⊆ D) (hf : qC B f)
     (hzero : ∀ x ∈ B ∩ closure (D \ B), f x = 0) :
-    ∃ H : Coord m → ℝ, FiniteLinearOn D H ∧ EqOn H f B ∧
+    ∃ H : Coord m → ℝ, qC D H ∧ EqOn H f B ∧
       ∀ x ∉ B, H x = 0 := by
   classical
   let H (x : Coord m) := if x ∈ B then f x else 0
   have he : EqOn H f B := fun _ hx => if_pos hx
   have hz (x) (hx : x ∉ B) : H x = 0 := if_neg hx
-  have hC : FinitelyCut (closure (D \ B)) := finitelyCut_closure_diff hD hDC hB
+  have hC : zQ (closure (D \ B)) := finitelyCut_closure_diff hD hDC hB
   have hc : EqOn H (0 : Coord m →ₗ[ℝ] ℝ) (closure (D \ B)) := by
     intro x hx
     by_cases hxB : x ∈ B
     · exact (he hxB).trans (hzero x ⟨hxB, hx⟩)
     · exact hz x hxB
   refine ⟨H, ?_, he, hz⟩
-  apply (FiniteLinearOn.union hB hC (hf.congr he.symm)
+  apply (qC.union hB hC (hf.congr he.symm)
     ((finiteLinearOn_linear _ 0).congr hc.symm)).mono
   intro x hx
   by_cases hxB : x ∈ B
   · exact Or.inl hxB
   · exact Or.inr (subset_closure ⟨hx, hxB⟩)
 
-private theorem FiniteLinearOn.finitelyCut_preimage {m p : ℕ}
+private theorem qC.finitelyCut_preimage {m p : ℕ}
     {D : Set (Coord m)} {B : Set (Coord p)}
     {f : Coord m → Coord p}
-    (hf : FiniteLinearOn D f) (hD : FinitelyCut D) (hB : FinitelyCut B) :
-    FinitelyCut (D ∩ f ⁻¹' B) := by
+    (hf : qC D f) (hD : zQ D) (hB : zQ B) :
+    zQ (D ∩ f ⁻¹' B) := by
   classical
   obtain ⟨I, hI, A, F, hA, hcov, hF⟩ := hf
   obtain ⟨J, hJ, C, hC, hDeq⟩ := hD
   obtain ⟨K, hK, E, hE, hBeq⟩ := hB
   let R (i : I × J × K) := (C i.2.1 ∩ A i.1) ∩ F i.1 ⁻¹' E i.2.2
   refine ⟨I × J × K, inferInstance, R,
-    fun i => affineCut_inter (affineCut_inter (hC _) (hA _))
+    fun i => zj (zj (hC _) (hA _))
       (affineCut_preimage (hE _) (F i.1).toAffineMap), ?_⟩
   ext x
   constructor
@@ -8918,15 +8918,15 @@ private theorem FiniteLinearOn.finitelyCut_preimage {m p : ℕ}
     rw [hBeq, hF i ⟨hxD, hi⟩]
     exact mem_iUnion.mpr ⟨k, hk⟩
 
-private theorem FiniteLinearOn.extend_zero_cone {m : ℕ}
+private theorem qC.extend_zero_cone {m : ℕ}
     {W : Submodule ℝ (Coord m)}
     {B : Set (Coord m)} {f : Coord m → ℝ}
-    (hD : IsAffineCutRegion (W : Set (Coord m))) (hB : FinitelyCut B)
-    (hBW : B ⊆ W) (hf : FiniteLinearOn B f) (h0 : 0 ∈ B) (hf0 : f 0 = 0)
+    (hD : qG (W : Set (Coord m))) (hB : zQ B)
+    (hBW : B ⊆ W) (hf : qC B f) (h0 : 0 ∈ B) (hf0 : f 0 = 0)
     (hBsmul : ∀ (x : Coord m) (r : ℝ), 0 < r → (r • x ∈ B ↔ x ∈ B))
     (hfscale : ∀ x ∈ B, ∀ r : ℝ, 0 < r → f (r • x) = r * f x)
     (hzero : ∀ x ∈ B ∩ closure ((W : Set (Coord m)) \ B), f x = 0) :
-    ∃ H : Coord m → ℝ, FiniteLinearOn (W : Set (Coord m)) H ∧
+    ∃ H : Coord m → ℝ, qC (W : Set (Coord m)) H ∧
       EqOn H f B ∧ (∀ x ∉ B, H x = 0) ∧ H 0 = 0 ∧
       ∀ x ∈ W, ∀ r : ℝ, 0 < r → H (r • x) = r * H x := by
   obtain ⟨H, hH, he, hz⟩ := hf.extend_zero hD W.convex hB hBW hzero
@@ -8937,22 +8937,22 @@ private theorem FiniteLinearOn.extend_zero_cone {m : ℕ}
   · rw [hz _ (fun h => hx ((hBsmul x r hr).mp h)), hz _ hx, mul_zero]
 
 private theorem plHomeomorphic_radial_charts {m p : ℕ} {P : Complex m} {R : Complex p}
-    (hP : IsRadialSection P.space) (hR : IsRadialSection R.space)
+    (hP : qF P.space) (hR : qF R.space)
     (hneP : P.space.Nonempty) (hneR : R.space.Nonempty)
     (h : PLHomeomorphic P.space R.space) :
     ∃ (f : Coord m → Coord p)
       (g : Coord p → Coord m),
-      BijOn f (radialCone P.space) (radialCone R.space) ∧
-      BijOn g (radialCone R.space) (radialCone P.space) ∧
-      LeftInvOn g f (radialCone P.space) ∧ RightInvOn g f (radialCone R.space) ∧
-      FiniteLinearOn (radialCone P.space) f ∧ FiniteLinearOn (radialCone R.space) g ∧
+      BijOn f (qA P.space) (qA R.space) ∧
+      BijOn g (qA R.space) (qA P.space) ∧
+      LeftInvOn g f (qA P.space) ∧ RightInvOn g f (qA R.space) ∧
+      qC (qA P.space) f ∧ qC (qA R.space) g ∧
       f 0 = 0 ∧ g 0 = 0 ∧
-      (∀ x ∈ radialCone P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x) ∧
-      (∀ y ∈ radialCone R.space, ∀ r : ℝ, 0 < r → g (r • y) = r • g y) := by
+      (∀ x ∈ qA P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x) ∧
+      (∀ y ∈ qA R.space, ∀ r : ℝ, 0 < r → g (r • y) = r • g y) := by
   obtain ⟨K, N, hK, hN, hKS, hNS, hIso⟩ := h
   rw [← hKS] at hP hneP ⊢
   rw [← hNS] at hR hneR ⊢
-  obtain ⟨a, b, ha, hb, hba, hab⟩ := simpliciallyIsomorphic_affineMaps hIso
+  obtain ⟨a, b, ha, hb, hba, hab⟩ := qm hIso
   obtain ⟨f, hf0, hfs, hfl⟩ := affineComplexMap_radialLift hP ha
   obtain ⟨g, hg0, hgs, hgl⟩ := affineComplexMap_radialLift hR hb
   have hba' : LeftInvOn b a K.space := hba
@@ -8988,11 +8988,11 @@ private theorem finiteLinearOn_of_min_chambers {m : ℕ} {ι : Type}
     (f : Coord m → E)
     (h : ∀ i ∈ M, ∃ L : Coord m →ₗ[ℝ] E,
       EqOn f L {x | ∀ j ∈ M, l i x ≤ l j x}) :
-    FiniteLinearOn Set.univ f := by
+    qC Set.univ f := by
   classical
   choose L hL using h
   let A (i : M) : Set (Coord m) := {x | ∀ j ∈ M, l i x ≤ l j x}
-  have hA (i : M) : IsAffineCutRegion (A i) := by
+  have hA (i : M) : qG (A i) := by
     have he : A i = ⋂ j : M, {x | 0 ≤ (l j - l i).toAffineMap x} := by
       ext x
       simp [A, Subtype.forall, sub_nonneg]
@@ -9017,15 +9017,15 @@ private theorem projected_face_link_configuration {m : ℕ}
       P'.faces.Finite ∧ Q'.faces.Finite ∧ N'.faces.Finite ∧
       P'.space = φ '' linkSpace P s ∧ Q'.space = φ '' linkSpace Q s ∧
       N'.space = φ '' linkSpace N s ∧
-      IsRadialSection P'.space ∧ IsRadialSection Q'.space ∧ IsRadialSection N'.space ∧
+      qF P'.space ∧ qF Q'.space ∧ qF N'.space ∧
       N'.space = P'.space ∪ Q'.space ∧
-      radialCone (φ '' linkSpace (P ⊓ Q) s) = radialCone P'.space ∩ radialCone Q'.space ∧
+      qA (φ '' linkSpace (P ⊓ Q) s) = qA P'.space ∩ qA Q'.space ∧
       PLHomeomorphic (linkSpace P s) P'.space ∧ PLHomeomorphic (linkSpace N s) N'.space := by
   intro φ
-  obtain ⟨eL, hRL⟩ := projectedLink_hullEmbedding ha hpos p hp (le_refl L)
-  obtain ⟨eP, hRP⟩ := projectedLink_hullEmbedding ha hpos p hp hP
-  obtain ⟨eQ, hRQ⟩ := projectedLink_hullEmbedding ha hpos p hp hQ
-  obtain ⟨eN, hRN⟩ := projectedLink_hullEmbedding ha hpos p hp hN
+  obtain ⟨eL, hRL⟩ := zG ha hpos p hp (le_refl L)
+  obtain ⟨eP, hRP⟩ := zG ha hpos p hp hP
+  obtain ⟨eQ, hRQ⟩ := zG ha hpos p hp hQ
+  obtain ⟨eN, hRN⟩ := zG ha hpos p hp hN
   have heL := eL.imageComplex_space
   have heP := eP.imageComplex_space
   have heQ := eQ.imageComplex_space
@@ -9034,9 +9034,9 @@ private theorem projected_face_link_configuration {m : ℕ}
   change eP.imageComplex.space = φ '' linkSpace P s at heP
   change eQ.imageComplex.space = φ '' linkSpace Q s at heQ
   change eN.imageComplex.space = φ '' linkSpace N s at heN
-  have hfin {A : Complex m} (hA : A ≤ L) : (linkComplex A s).faces.Finite :=
+  have hfin {A : Complex m} (hA : A ≤ L) : (qB A s).faces.Finite :=
     hL.subset fun _ ht => hA ht.1
-  have hfi {A : Complex m} (hA : A ≤ L) {g : Coord m → Coord m} (e : HullEmbedding (linkComplex A s) g) :
+  have hfi {A : Complex m} (hA : A ≤ L) {g : Coord m → Coord m} (e : HullEmbedding (qB A s) g) :
       e.imageComplex.faces.Finite := by
     rw [e.imageComplex_faces]
     exact (hfin hA).image _
@@ -9044,7 +9044,7 @@ private theorem projected_face_link_configuration {m : ℕ}
     hfi hQ eQ, hfi hN eN, heP, heQ, heN, hRP, hRQ, hRN, ?_, ?_, ?_, ?_⟩
   · have h : linkSpace N s = linkSpace P s ∪ linkSpace Q s := by
       ext x
-      simp only [← space_linkComplex, mem_space_iff, mem_union]
+      simp only [← qN, mem_space_iff, mem_union]
       constructor
       · rintro ⟨t, ⟨ht, hdis, hst⟩, hx⟩
         rcases hUnion ▸ hst with hst | hst
@@ -9053,10 +9053,10 @@ private theorem projected_face_link_configuration {m : ℕ}
         · exact Or.inr ⟨t, ⟨Q.down_closed hst Finset.subset_union_right
             (N.nonempty_of_mem_faces ht), hdis, hst⟩, hx⟩
       · rintro (⟨t, ⟨ht, hdis, hst⟩, hx⟩ | ⟨t, ⟨ht, hdis, hst⟩, hx⟩)
-        · exact ⟨t, show t ∈ (linkComplex N s).faces from
+        · exact ⟨t, show t ∈ (qB N s).faces from
             ⟨(show t ∈ N.faces by rw [hUnion]; exact Or.inl ht), hdis,
               (show s ∪ t ∈ N.faces by rw [hUnion]; exact Or.inl hst)⟩, hx⟩
-        · exact ⟨t, show t ∈ (linkComplex N s).faces from
+        · exact ⟨t, show t ∈ (qB N s).faces from
             ⟨(show t ∈ N.faces by rw [hUnion]; exact Or.inr ht), hdis,
               (show s ∪ t ∈ N.faces by rw [hUnion]; exact Or.inr hst)⟩, hx⟩
     rw [heN, heP, heQ, h, Set.image_union]
@@ -9103,25 +9103,25 @@ private theorem tent_base_transport {m p : ℕ}
     exact (hC ▸ he ▸ h).1
 
 private theorem finitelyCut_isClosed {m : ℕ} {D : Set (Coord m)}
-    (h : FinitelyCut D) : IsClosed D := by
+    (h : zQ D) : IsClosed D := by
   obtain ⟨I, hI, A, hA, rfl⟩ := h
-  exact isClosed_iUnion_of_finite fun i => affineCut_isClosed (hA i)
+  exact isClosed_iUnion_of_finite fun i => zq (hA i)
 
-private theorem FiniteLinearOn.continuousOn {m : ℕ} {E : Type*}
+private theorem qC.continuousOn {m : ℕ} {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {D : Set (Coord m)}
-    {f : Coord m → E} (hf : FiniteLinearOn D f) (hD : IsClosed D) :
+    {f : Coord m → E} (hf : qC D f) (hD : IsClosed D) :
     ContinuousOn f D := by
   obtain ⟨I, hI, A, F, hA, hcov, hF⟩ := hf
   have hEq : D = ⋃ i, D ∩ A i := by
     rw [← Set.inter_iUnion, Set.inter_eq_left.mpr hcov]
   have h : ContinuousOn f (⋃ i, D ∩ A i) := by
     apply (locallyFinite_of_finite (fun i => D ∩ A i)).continuousOn_iUnion
-    · exact fun i => hD.inter (affineCut_isClosed (hA i))
+    · exact fun i => hD.inter (zq (hA i))
     · intro i
       exact (F i).continuous_of_finiteDimensional.continuousOn.congr (hF i)
   exact hEq.symm ▸ h
 
-private def prefixComplex {m k : ℕ} (L : Complex m)
+private def qX {m k : ℕ} (L : Complex m)
     (pieces : Fin k → Complex m) (hP : ∀ i, pieces i ≤ L) (a : ℕ) : Complex m :=
   unionWithin L (fun j : {j : Fin k // j.val < a} => pieces j.val) (fun j => hP j.val)
 
@@ -9158,7 +9158,7 @@ private theorem cutPlane_inf_codim {E : Type*} [NormedAddCommGroup E] [NormedSpa
   have hr := Submodule.finrank_lt_finrank_of_lt hlt
   omega
 
-private theorem cutDirection_proportional {E : Type*} [AddCommGroup E] [Module ℝ E]
+private theorem zN {E : Type*} [AddCommGroup E] [Module ℝ E]
     (l k : E →ₗ[ℝ] ℝ) (h : l.ker = k.ker) {e : E} (he : l e = 1) (x : E) :
     k x = l x * k e := by
   have hx : x - l x • e ∈ l.ker := by
@@ -9196,7 +9196,7 @@ private theorem affineCutFamily_local_side
     rw [AffineMap.linearMap_vsub, vsub_eq_sub, hi, sub_zero]
   have hcoef (i) (hi : a i o = 0) (hn : (a i).linear ≠ 0) :
       0 < l (y - o) * (a i).linear e := by
-    rw [← cutDirection_proportional _ _ (hker i hi hn) he, ← hform i hi]
+    rw [← zN _ _ (hker i hi hn) he, ← hform i hi]
     exact hy i hn
   by_cases hactive : ∃ i, a i o = 0 ∧ (a i).linear ≠ 0
   · obtain ⟨i₀, hi₀, hi₀n⟩ := hactive
@@ -9211,7 +9211,7 @@ private theorem affineCutFamily_local_side
       constructor
       · intro hs
         have h := hs i₀
-        rw [hform i₀ hi₀, cutDirection_proportional _ _ (hker i₀ hi₀ hi₀n) he] at h
+        rw [hform i₀ hi₀, zN _ _ (hker i₀ hi₀ hi₀n) he] at h
         exact nonpos_of_mul_nonneg_left h (hc i₀ hi₀ hi₀n)
       · intro hs i
         rcases (ho i).eq_or_lt with hi | hi
@@ -9219,7 +9219,7 @@ private theorem affineCutFamily_local_side
           rw [hform i hi]
           by_cases h0 : (a i).linear = 0
           · simp [h0]
-          · rw [cutDirection_proportional _ _ (hker i hi h0) he]
+          · rw [zN _ _ (hker i hi h0) he]
             exact mul_nonneg_of_nonpos_of_nonpos hs (hc i hi h0).le
         · exact hz ⟨i, hi⟩
     · right; left
@@ -9229,7 +9229,7 @@ private theorem affineCutFamily_local_side
       constructor
       · intro hs
         have h := hs i₀
-        rw [hform i₀ hi₀, cutDirection_proportional _ _ (hker i₀ hi₀ hi₀n) he] at h
+        rw [hform i₀ hi₀, zN _ _ (hker i₀ hi₀ hi₀n) he] at h
         exact nonneg_of_mul_nonneg_left h (hc i₀ hi₀ hi₀n)
       · intro hs i
         rcases (ho i).eq_or_lt with hi | hi
@@ -9237,7 +9237,7 @@ private theorem affineCutFamily_local_side
           rw [hform i hi]
           by_cases h0 : (a i).linear = 0
           · simp [h0]
-          · rw [cutDirection_proportional _ _ (hker i hi h0) he]
+          · rw [zN _ _ (hker i hi h0) he]
             exact mul_nonneg hs (hc i hi h0).le
         · exact hz ⟨i, hi⟩
   · left
@@ -9547,11 +9547,11 @@ private theorem finite_affineCells_interior_image
   exact mem_iUnion.mpr ⟨i, t, interior_subset ht, heq i (interior_subset ht)⟩
 
 
-private theorem FiniteLinearOn.relative_interior_image {m p : ℕ}
+private theorem qC.relative_interior_image {m p : ℕ}
     {V : Submodule ℝ (Coord m)} {W : Submodule ℝ (Coord p)}
     (hd : Module.finrank ℝ V = Module.finrank ℝ W)
     {D : Set (Coord m)} {f : Coord m → Coord p}
-    (hf : FiniteLinearOn D f) (hclosed : IsClosed D) (hDV : D ⊆ V) (hW : MapsTo f D W) (hi : InjOn f D)
+    (hf : qC D f) (hclosed : IsClosed D) (hDV : D ⊆ V) (hW : MapsTo f D W) (hi : InjOn f D)
     {x : Coord m} (hx : x ∈ D) (hnear : D ∈ nhdsWithin x V) :
     f '' D ∈ nhdsWithin (f x) W := by
   classical
@@ -9577,7 +9577,7 @@ private theorem FiniteLinearOn.relative_interior_image {m p : ℕ}
   have hii : InjOn f' D' := fun y hy z hz he =>
     Subtype.ext (hi hy hz ((hf' y hy).symm.trans ((congrArg Subtype.val he).trans (hf' z hz))))
   have hform (j : J) (z : V) : (∀ i, 0 ≤ a j i z) ↔ (z : Coord m) ∈ A j := by
-    rw [hEq, cutRegion]
+    rw [hEq, zX]
     simp only [mem_setOf_eq, forall_mem_image]
     change (∀ i : I j, 0 ≤ i.val (z : Coord m)) ↔
       (∀ i ∈ I j, 0 ≤ i (z : Coord m))
@@ -9599,25 +9599,25 @@ private theorem FiniteLinearOn.relative_interior_image {m p : ℕ}
 
 
 private theorem radial_unique_facet_germ {m : ℕ} {K : Complex m}
-    (hK : K.faces.Finite) (hR : IsRadialSection K.space)
+    (hK : K.faces.Finite) (hR : qF K.space)
     {t u : Finset (Coord m)} (ht : t ∈ K.faces)
     (hstar : ∀ w ∈ K.faces, t ⊆ w → w ⊆ u)
     {x : Coord m} {a : Coord m → ℝ}
     (ha : Barycentric t x a) (hpos : ∀ v ∈ t, 0 < a v) :
-    ∀ᶠ y in nhds x, y ∈ radialCone K.space → y ∈ radialRegion u := by
+    ∀ᶠ y in nhds x, y ∈ qA K.space → y ∈ qh u := by
   have hx := K.convexHull_subset_space ht ha.mem_convexHull
   obtain ⟨O, _, hxO, hO⟩ := exists_open_face_star hK ht ha hpos
-  let C := ⋃ w : {w ∈ K.faces | ¬ t ⊆ w}, radialRegion w.val
+  let C := ⋃ w : {w ∈ K.faces | ¬ t ⊆ w}, qh w.val
   letI : Finite {w ∈ K.faces | ¬ t ⊆ w} :=
     (hK.subset (fun _ h => h.1 : {w ∈ K.faces | ¬ t ⊆ w} ⊆ K.faces)).to_subtype
   have hC : IsClosed C := isClosed_iUnion_of_finite fun w =>
-    affineCut_isClosed (radialRegion_coordinates (radial_simplex_linearIndependent hR w.property.1)
+    zq (zR (qY hR w.property.1)
       (K.nonempty_of_mem_faces w.property.1)).1
   have hxC : x ∉ C := by
     intro h
     obtain ⟨w, r, hr, z, hz, rfl⟩ := mem_iUnion.mp h
     have h0 : r ≠ 0 := fun hr => hR.1 (by simpa [hr] using hx)
-    have he := (radial_representation_unique hR (K.convexHull_subset_space w.property.1 hz)
+    have he := (zV hR (K.convexHull_subset_space w.property.1 hz)
       hx (lt_of_le_of_ne hr (Ne.symm h0)) zero_lt_one (by simp)).2
     exact w.property.2 (hO w w.property.1 _ hxO (he ▸ hz))
   filter_upwards [hC.isOpen_compl.mem_nhds hxC] with y hy hyK
@@ -9627,16 +9627,16 @@ private theorem radial_unique_facet_germ {m : ℕ} {K : Complex m}
   · exact (hy (mem_iUnion.mpr ⟨⟨w, hw, hd⟩, r, hr, z, hz, rfl⟩)).elim
 
 private theorem radial_facet_not_nhds {m : ℕ} {K : Complex m}
-    (hR : IsRadialSection K.space) {t u : Finset (Coord m)}
+    (hR : qF K.space) {t u : Finset (Coord m)}
     (hu : u ∈ K.faces) (htu : t ⊆ u) (hne : t ≠ u)
     {x : Coord m} (hx : x ∈ convexHull ℝ (t : Set (Coord m))) :
     let V := Submodule.span ℝ (u : Set (Coord m))
-    radialRegion u ⊆ V ∧ radialRegion u ∉ nhdsWithin x V ∧
+    qh u ⊆ V ∧ qh u ∉ nhdsWithin x V ∧
       Module.finrank ℝ V = u.card := by
   classical
   intro V
   let I := Fintype.linearCombination ℝ ((↑) : u → Coord m)
-  have hInd := radial_simplex_linearIndependent hR hu
+  have hInd := qY hR hu
   have hI : Function.Injective I := linearIndependent_iff_injective_fintypeLinearCombination.mp hInd
   obtain ⟨g, hg⟩ := I.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hI)
   obtain ⟨v, hv, hvt⟩ := Finset.not_subset.mp (fun h => hne (Finset.Subset.antisymm htu h))
@@ -9660,14 +9660,14 @@ private theorem radial_facet_not_nhds {m : ℕ} {K : Complex m}
     convexHull_min (Submodule.subset_span) V.convex
   have hxV := hHull (convexHull_mono (coe_subset.mpr htu) hx)
   have hzero : l x = 0 := by
-    obtain ⟨b, hb⟩ := barycentric_exists hx
+    obtain ⟨b, hb⟩ := qD hx
     rw [← hb.point, map_sum]
     apply sum_eq_zero
     intro w hw
     rw [map_smul, hl ⟨w, htu hw⟩, if_neg (fun he : w = v => hvt (he ▸ hw)), smul_zero]
-  have hnon (z : Coord m) (hz : z ∈ radialRegion u) : 0 ≤ l z := by
+  have hnon (z : Coord m) (hz : z ∈ qh u) : 0 ≤ l z := by
     obtain ⟨r, hr, y, hy, rfl⟩ := hz
-    obtain ⟨b, hb⟩ := barycentric_exists hy
+    obtain ⟨b, hb⟩ := qD hy
     rw [map_smul, smul_eq_mul, ← hb.point, map_sum]
     exact mul_nonneg hr (sum_nonneg fun w hw => by
       rw [map_smul, smul_eq_mul, hl ⟨w, hw⟩]
@@ -9680,7 +9680,7 @@ private theorem radial_facet_not_nhds {m : ℕ} {K : Complex m}
     have hc : Continuous z := Continuous.subtype_mk (by fun_prop) _
     have hz0 : z 0 = ⟨x, hxV⟩ := by ext; simp [z]
     rw [nhdsWithin_eq_map_subtype_coe hxV] at hh
-    have hh' : ∀ᶠ r : ℝ in nhds 0, (z r : Coord m) ∈ radialRegion u :=
+    have hh' : ∀ᶠ r : ℝ in nhds 0, (z r : Coord m) ∈ qh u :=
       hc.continuousAt.eventually (hz0.symm ▸ hh)
     obtain ⟨r, hr, hr'⟩ := ((hh'.filter_mono (show nhdsWithin (0 : ℝ) (Ioi 0) ≤ _ from
       nhdsWithin_le_nhds)).and self_mem_nhdsWithin).exists
@@ -9693,32 +9693,32 @@ private theorem radial_facet_not_nhds {m : ℕ} {K : Complex m}
     simpa [V] using h
 
 private theorem radial_chart_at_unique_facet {m p : ℕ} {K : Complex m}
-    (hK : K.faces.Finite) (hR : IsRadialSection K.space)
+    (hK : K.faces.Finite) (hR : qF K.space)
     {t u : Finset (Coord m)} (ht : t ∈ K.faces) (hu : u ∈ K.faces)
     (htu : t ⊆ u) (hne : t ≠ u) (hstar : ∀ w ∈ K.faces, t ⊆ w → w ⊆ u)
     (V : Submodule ℝ (Coord p)) (hd : Module.finrank ℝ V = u.card)
     {D : Set (Coord p)} (hDV : D ⊆ V) (hDcl : IsClosed D)
     {f : Coord m → Coord p}
     {g : Coord p → Coord m}
-    (hf : MapsTo f (radialCone K.space) D)
-    (hg : MapsTo g D (radialCone K.space)) (hgi : InjOn g D)
-    (hgf : LeftInvOn g f (radialCone K.space)) (hgL : FiniteLinearOn D g)
+    (hf : MapsTo f (qA K.space) D)
+    (hg : MapsTo g D (qA K.space)) (hgi : InjOn g D)
+    (hgf : LeftInvOn g f (qA K.space)) (hgL : qC D g)
     {x : Coord m} {a : Coord m → ℝ}
     (ha : Barycentric t x a) (hpos : ∀ v ∈ t, 0 < a v) :
     D ∉ nhdsWithin (f x) V := by
   intro hdnh
   let U := Submodule.span ℝ (u : Set (Coord m))
   obtain ⟨hU, hUnh, hr⟩ := radial_facet_not_nhds hR hu htu hne ha.mem_convexHull
-  have hx := radialCone_contains_space _ (K.convexHull_subset_space ht ha.mem_convexHull)
-  let E := D ∩ g ⁻¹' radialRegion u
+  have hx := zB _ (K.convexHull_subset_space ht ha.mem_convexHull)
+  let E := D ∩ g ⁻¹' qh u
   have hy : f x ∈ D := hf hx
   have hgC := hgL.continuousOn hDcl
-  have hucl := affineCut_isClosed (radialRegion_coordinates (radial_simplex_linearIndependent hR hu)
+  have hucl := zq (zR (qY hR hu)
     (K.nonempty_of_mem_faces hu)).1
   have hEcl : IsClosed E := (hgC.preimage_isClosed_of_isClosed hDcl hucl)
-  have hge : ∀ᶠ y in nhdsWithin (f x) D, g y ∈ radialRegion u := by
+  have hge : ∀ᶠ y in nhdsWithin (f x) D, g y ∈ qh u := by
     have hh := (hgC (f x) hy).eventually
-      (show ∀ᶠ z in nhds (g (f x)), z ∈ radialCone K.space → z ∈ radialRegion u by
+      (show ∀ᶠ z in nhds (g (f x)), z ∈ qA K.space → z ∈ qh u by
         rw [hgf hx]
         exact radial_unique_facet_germ hK hR ht hstar ha hpos)
     filter_upwards [hh, self_mem_nhdsWithin] with y hy hy'
@@ -9731,7 +9731,7 @@ private theorem radial_chart_at_unique_facet {m p : ℕ} {K : Complex m}
     exact ⟨hy, h⟩
   have hey : f x ∈ E := by
     refine ⟨hy, ?_⟩
-    change g (f x) ∈ radialRegion u
+    change g (f x) ∈ qh u
     rw [hgf hx]
     exact ⟨1, zero_le_one, x, convexHull_mono (coe_subset.mpr htu) ha.mem_convexHull,
       one_smul _ _⟩
@@ -9743,28 +9743,28 @@ private theorem radial_chart_at_unique_facet {m p : ℕ} {K : Complex m}
 
 
 private theorem standard_link_radial_chart {m d : ℕ} {P : Complex m}
-    (hd : 2 ≤ d) (hPs : IsRadialSection P.space) (hne : P.space.Nonempty)
-    (j : Option (Fin (d + 1))) (h : PLHomeomorphic P.space (standardRadialTarget (d + 1) j)) :
+    (hd : 2 ≤ d) (hPs : qF P.space) (hne : P.space.Nonempty)
+    (j : Option (Fin (d + 1))) (h : PLHomeomorphic P.space (zA (d + 1) j)) :
     let D : Set (Coord (d + 1)) :=
-      {x ∈ (coordinateSum (d + 1)).ker | ∀ i, j = some i → 0 ≤ x i}
+      {x ∈ (qc (d + 1)).ker | ∀ i, j = some i → 0 ≤ x i}
     ∃ (f : Coord m → Coord (d + 1))
       (g : Coord (d + 1) → Coord m),
-      BijOn f (radialCone P.space) D ∧ BijOn g D (radialCone P.space) ∧
-      LeftInvOn g f (radialCone P.space) ∧ RightInvOn g f D ∧
-      FiniteLinearOn (radialCone P.space) f ∧ FiniteLinearOn D g ∧
+      BijOn f (qA P.space) D ∧ BijOn g D (qA P.space) ∧
+      LeftInvOn g f (qA P.space) ∧ RightInvOn g f D ∧
+      qC (qA P.space) f ∧ qC D g ∧
       f 0 = 0 ∧ g 0 = 0 ∧
-      (∀ x ∈ radialCone P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x) ∧
+      (∀ x ∈ qA P.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x) ∧
       (∀ y ∈ D, ∀ r : ℝ, 0 < r → g (r • y) = r • g y) := by
   intro D
   obtain ⟨R, hR, hRs, hRp, hsub, hcov⟩ := standard_radial_model (show 2 < d + 1 by omega) j
-  have hPR := plHomeomorphic_trans h (plHomeomorphic_symm hRp)
+  have hPR := qQ h (plHomeomorphic_symm hRp)
   have hneR : R.space.Nonempty := by
     obtain ⟨K, N, _, _, hK, hN, hIso⟩ := hPR
-    obtain ⟨f, _, hf, _, _, _⟩ := simpliciallyIsomorphic_affineMaps hIso
+    obtain ⟨f, _, hf, _, _, _⟩ := qm hIso
     rw [← hK] at hne
     obtain ⟨x, hx⟩ := hne
     exact ⟨f x, hN ▸ hf.mapsSpace hx⟩
-  have hD : radialCone R.space = D := by
+  have hD : qA R.space = D := by
     apply radialCone_section_eq hsub _ _ hcov
     · exact ⟨Submodule.zero_mem _, fun _ _ => le_rfl⟩
     · intro r hr x hx
@@ -9809,10 +9809,10 @@ private theorem tent_height_zero_on_frontier_of_open_positive {E : Type*}
 
 private theorem shared_ridge_unique_facet {m n : ℕ} {L X Y : Complex m}
     (hn : 0 < n) (hX : X ≤ L) (hY : Y ≤ L)
-    (hXp : PureComplex n X) (hYp : PureComplex n Y) (hi : PureComplex (n - 1) (X ⊓ Y))
-    (hL : ∀ s ∈ L.faces, s.card = n → (incidentFacets n L s).encard ≤ 2)
+    (hXp : qM n X) (hYp : qM n Y) (hi : qM (n - 1) (X ⊓ Y))
+    (hL : ∀ s ∈ L.faces, s.card = n → (qJ n L s).encard ≤ 2)
     {s} (hsX : s ∈ X.faces) (hsY : s ∈ Y.faces) (hs : s.card = n) :
-    ∃ t, incidentFacets n X s = {t} := by
+    ∃ t, qJ n X s = {t} := by
   classical
   have hXY (t) (htX : t ∈ X.faces) (htY : t ∈ Y.faces) (ht : t.card = n + 1) : False := by
     have hh := hi.card_le (show t ∈ (X ⊓ Y).faces from ⟨htX, htY⟩)
@@ -9820,10 +9820,10 @@ private theorem shared_ridge_unique_facet {m n : ℕ} {L X Y : Complex m}
   obtain ⟨u, huY, hsu, hu⟩ := hYp s hsY
   obtain ⟨t, htX, hst, ht⟩ := hXp s hsX
   have htu : t ≠ u := fun e => hXY _ htX (e.symm ▸ huY) ht
-  have htop : incidentFacets n L s ⊆ {t, u} := by
+  have htop : qJ n L s ⊆ {t, u} := by
     intro v hv
     by_contra hvn
-    have h3 : (({v, t, u} : Finset _) : Set _) ⊆ incidentFacets n L s := by
+    have h3 : (({v, t, u} : Finset _) : Set _) ⊆ qJ n L s := by
       intro w hw
       change w ∈ ({v, t, u} : Finset _) at hw
       rcases Finset.mem_insert.mp hw with rfl | hw
@@ -9839,7 +9839,7 @@ private theorem shared_ridge_unique_facet {m n : ℕ} {L X Y : Complex m}
     have he : ({v, t, u} : Finset _).card = 3 := by simp [hv'.1, hv'.2, htu]
     rw [he] at hh
     norm_num at hh
-  have hx : incidentFacets n X s = {t} := by
+  have hx : qJ n X s = {t} := by
     ext v
     constructor
     · intro hv
@@ -9875,39 +9875,39 @@ private theorem HullEmbedding.image_subset_iff {m p : ℕ} {K : Complex m}
 
 private theorem sdiff_mem_linkComplex {m : ℕ} {K : Complex m}
     {s t : Finset (Coord m)} (ht : t ∈ K.faces) (hst : s ⊆ t)
-    (hne : (t \ s).Nonempty) : t \ s ∈ (linkComplex K s).faces := by
+    (hne : (t \ s).Nonempty) : t \ s ∈ (qB K s).faces := by
   classical
   refine ⟨K.down_closed ht Finset.sdiff_subset hne, ?_, ?_⟩
   · exact Finset.disjoint_left.mpr fun _ hv hw => (Finset.mem_sdiff.mp hw).2 hv
   · rwa [Finset.union_sdiff_of_subset hst]
 
-private theorem linkSpace_nonempty_of_pure {m n : ℕ} {K : Complex m}
-    (hK : PureComplex n K) {s : Finset (Coord m)} (hs : s ∈ K.faces)
+private theorem zi {m n : ℕ} {K : Complex m}
+    (hK : qM n K) {s : Finset (Coord m)} (hs : s ∈ K.faces)
     (hsc : s.card ≤ n) : (linkSpace K s).Nonempty := by
   classical
   obtain ⟨t, ht, hst, hc⟩ := hK s hs
   have hne : (t \ s).Nonempty := card_pos.mp (by rw [card_sdiff_of_subset hst]; omega)
   have hface := sdiff_mem_linkComplex ht hst hne
   obtain ⟨v, hv⟩ := hne
-  rw [← space_linkComplex]
-  exact ⟨v, (linkComplex K s).convexHull_subset_space hface
+  rw [← qN]
+  exact ⟨v, (qB K s).convexHull_subset_space hface
     (subset_convexHull ℝ _ hv)⟩
 
 private theorem link_shared_ridge_extension {m n : ℕ} {L P Q : Complex m}
     (hP : P ≤ L) (hQ : Q ≤ L)
-    (hp : PureComplex n P) (hq : PureComplex n Q) (hi : PureComplex (n - 1) (P ⊓ Q))
-    (hL : ∀ s ∈ L.faces, s.card = n → (incidentFacets n L s).encard ≤ 2)
+    (hp : qM n P) (hq : qM n Q) (hi : qM (n - 1) (P ⊓ Q))
+    (hL : ∀ s ∈ L.faces, s.card = n → (qJ n L s).encard ≤ 2)
     {s v : Finset (Coord m)} (hsc : s.card < n)
-    (hv : v ∈ (linkComplex (P ⊓ Q) s).faces) :
-    ∃ t ∈ (linkComplex P s).faces, ∃ u ∈ (linkComplex P s).faces,
+    (hv : v ∈ (qB (P ⊓ Q) s).faces) :
+    ∃ t ∈ (qB P s).faces, ∃ u ∈ (qB P s).faces,
       v ⊆ t ∧ t ⊆ u ∧ t ≠ u ∧ u.card = n + 1 - s.card ∧
-      ∀ w ∈ (linkComplex P s).faces, t ⊆ w → w ⊆ u := by
+      ∀ w ∈ (qB P s).faces, t ⊆ w → w ⊆ u := by
   classical
   obtain ⟨r, hr, hsr, hrc⟩ := hi _ hv.2.2
   have hrc' : r.card = n := by omega
   have hsub : s ⊆ r := Finset.subset_union_left.trans hsr
   obtain ⟨r', huniq⟩ := shared_ridge_unique_facet (by omega) hP hQ hp hq hi hL hr.1 hr.2 hrc'
-  have hr' : r' ∈ incidentFacets n P r := by rw [huniq]; exact mem_singleton _
+  have hr' : r' ∈ qJ n P r := by rw [huniq]; exact mem_singleton _
   let t := r \ s
   let u := r' \ s
   have htc : t.card = n - s.card := by rw [card_sdiff_of_subset hsub, hrc']
@@ -9929,7 +9929,7 @@ private theorem link_shared_ridge_extension {m n : ℕ} {L P Q : Complex m}
       rw [← Finset.union_sdiff_of_subset hsub]
       exact Finset.union_subset_union Finset.Subset.rfl htw
     obtain ⟨z, hz, hwz, hzc⟩ := hp _ hw.2.2
-    have hh : z ∈ incidentFacets n P r := ⟨hz, hru.trans hwz, hzc⟩
+    have hh : z ∈ qJ n P r := ⟨hz, hru.trans hwz, hzc⟩
     rw [huniq] at hh
     change z = r' at hh
     exact Finset.mem_sdiff.mpr ⟨hh ▸ hwz (Finset.mem_union_right _ hx),
@@ -9940,9 +9940,9 @@ private theorem convexHull_subset_closure_positiveBarycentric {m : ℕ}
     {t : Finset (Coord m)} (ht : t.Nonempty) :
     convexHull ℝ (t : Set (Coord m)) ⊆
       closure {x | ∃ a, Barycentric t x a ∧ ∀ v ∈ t, 0 < a v} := by
-  obtain ⟨z, b, hb, hz⟩ := positiveBarycentric_exists ht
+  obtain ⟨z, b, hb, hz⟩ := qL ht
   intro x hx
-  obtain ⟨a, ha⟩ := barycentric_exists hx
+  obtain ⟨a, ha⟩ := qD hx
   apply closure_mono (show openSegment ℝ x z ⊆ _ from ?_)
     (segment_subset_closure_openSegment (left_mem_segment ℝ x z))
   rintro y ⟨r, q, hr, hq, hsum, rfl⟩
@@ -9988,28 +9988,28 @@ private theorem standardCone_boundary {p : ℕ} (V : Submodule ℝ (Coord p))
 
 private theorem projected_prefix_interface_boundary {m n d : ℕ} {L P Q : Complex m}
     (hLfin : L.faces.Finite) (hPL : P ≤ L) (hQL : Q ≤ L)
-    (hp : PureComplex n P) (hq : PureComplex n Q)
-    (hi : PureComplex (n - 1) (P ⊓ Q))
-    (hL : ∀ s ∈ L.faces, s.card = n → (incidentFacets n L s).encard ≤ 2)
+    (hp : qM n P) (hq : qM n Q)
+    (hi : qM (n - 1) (P ⊓ Q))
+    (hL : ∀ s ∈ L.faces, s.card = n → (qJ n L s).encard ≤ 2)
     {s : Finset (Coord m)} (hs : s ∈ (P ⊓ Q).faces) (hsc : s.card < n)
     {φ : Coord m → Coord m}
-    (eP : HullEmbedding (linkComplex P s) φ)
-    (hR : IsRadialSection eP.imageComplex.space)
+    (eP : HullEmbedding (qB P s) φ)
+    (hR : qF eP.imageComplex.space)
     (V : Submodule ℝ (Coord d)) (hd : Module.finrank ℝ V = n + 1 - s.card)
     (j : Option (Fin d))
     {f : Coord m → Coord d}
     {g : Coord d → Coord m}
-    (hf : MapsTo f (radialCone eP.imageComplex.space)
+    (hf : MapsTo f (qA eP.imageComplex.space)
       {x ∈ V | ∀ i, j = some i → 0 ≤ x i})
     (hg : BijOn g {x ∈ V | ∀ i, j = some i → 0 ≤ x i}
-      (radialCone eP.imageComplex.space))
-    (hgf : LeftInvOn g f (radialCone eP.imageComplex.space))
-    (hfL : FiniteLinearOn (radialCone eP.imageComplex.space) f)
-    (hgL : FiniteLinearOn {x ∈ V | ∀ i, j = some i → 0 ≤ x i} g)
+      (qA eP.imageComplex.space))
+    (hgf : LeftInvOn g f (qA eP.imageComplex.space))
+    (hfL : qC (qA eP.imageComplex.space) f)
+    (hgL : qC {x ∈ V | ∀ i, j = some i → 0 ≤ x i} g)
     (hf0 : f 0 = 0)
-    (hfs : ∀ x ∈ radialCone eP.imageComplex.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x) :
+    (hfs : ∀ x ∈ qA eP.imageComplex.space, ∀ r : ℝ, 0 < r → f (r • x) = r • f x) :
     ∃ i, j = some i ∧
-      MapsTo f (radialCone (φ '' linkSpace (P ⊓ Q) s))
+      MapsTo f (qA (φ '' linkSpace (P ⊓ Q) s))
         (V ⊓ (LinearMap.proj i : Coord d →ₗ[ℝ] ℝ).ker : Submodule ℝ _) := by
   classical
   let K := eP.imageComplex
@@ -10017,18 +10017,18 @@ private theorem projected_prefix_interface_boundary {m n d : ℕ} {L P Q : Compl
   have hDcl : IsClosed D := standardCone_isClosed V j
   have hKfin : K.faces.Finite := by
     rw [eP.imageComplex_faces]
-    exact (hLfin.subset (fun _ ht => hPL ht.1) : (linkComplex P s).faces.Finite).image _
+    exact (hLfin.subset (fun _ ht => hPL ht.1) : (qB P s).faces.Finite).image _
   have hKne : K.space.Nonempty := by
-    rw [eP.imageComplex_space, space_linkComplex]
-    exact (linkSpace_nonempty_of_pure hp hs.1 (by omega)).image _
+    rw [eP.imageComplex_space, qN]
+    exact (zi hp hs.1 (by omega)).image _
   have hKcl := finitelyCut_isClosed (finitelyCut_radialCone hKfin hKne hR)
   have hJne : (linkSpace (P ⊓ Q) s).Nonempty :=
-    linkSpace_nonempty_of_pure hi hs (by omega)
+    zi hi hs (by omega)
   have hex (x : Coord m) (hx : x ∈ φ '' linkSpace (P ⊓ Q) s) :
       ∃ t ∈ K.faces, ∃ u ∈ K.faces, t ⊆ u ∧ t ≠ u ∧ u.card = n + 1 - s.card ∧
         (∀ w ∈ K.faces, t ⊆ w → w ⊆ u) ∧ x ∈ convexHull ℝ (t : Set _) := by
     obtain ⟨y, hy, rfl⟩ := hx
-    rw [← space_linkComplex] at hy
+    rw [← qN] at hy
     obtain ⟨v, hv, hyv⟩ := mem_space_iff.mp hy
     obtain ⟨t, ht, u, hu, hvt, htu, hne, huc, hstar⟩ :=
       link_shared_ridge_extension hPL hQL hp hq hi hL hsc hv
@@ -10051,24 +10051,24 @@ private theorem projected_prefix_interface_boundary {m n d : ℕ} {L P Q : Compl
       (x : Coord m) (a : Coord m → ℝ)
       (ha : Barycentric t x a) (ha' : ∀ v ∈ t, 0 < a v) :
       ∃ i, j = some i ∧ f x i = 0 := by
-    apply standardCone_boundary V j (hf (radialCone_contains_space _ (K.convexHull_subset_space ht ha.mem_convexHull)))
+    apply standardCone_boundary V j (hf (zB _ (K.convexHull_subset_space ht ha.mem_convexHull)))
     exact radial_chart_at_unique_facet hKfin hR ht hu htu hne hstar V (hd.trans hc.symm)
       (fun _ hx => hx.1) hDcl hf hg.mapsTo hg.injOn hgf hgL ha ha'
   obtain ⟨x, hx⟩ := hJne.image φ
   obtain ⟨t, ht, u, hu, htu, hne, hc, hstar, _⟩ := hex x hx
-  obtain ⟨z, a, ha, hapos⟩ := positiveBarycentric_exists (K.nonempty_of_mem_faces ht)
+  obtain ⟨z, a, ha, hapos⟩ := qL (K.nonempty_of_mem_faces ht)
   obtain ⟨i, hj, _⟩ := hpos t ht u hu htu hne hc hstar z a ha hapos
   let Z : Submodule ℝ (Coord d) := V ⊓ (LinearMap.proj i).ker
   have hZcl : IsClosed (Z : Set (Coord d)) := Z.closed_of_finiteDimensional
-  have hfC : ContinuousOn f (radialCone K.space) := hfL.continuousOn hKcl
-  have hcl : IsClosed (radialCone K.space ∩ f ⁻¹' (Z : Set _)) :=
+  have hfC : ContinuousOn f (qA K.space) := hfL.continuousOn hKcl
+  have hcl : IsClosed (qA K.space ∩ f ⁻¹' (Z : Set _)) :=
     (hfC.preimage_isClosed_of_isClosed hKcl hZcl)
   have hbase (x) (hx : x ∈ φ '' linkSpace (P ⊓ Q) s) : f x ∈ Z := by
     obtain ⟨t, ht, u, hu, htu, hne, hc, hstar, hxt⟩ := hex x hx
     have hh := convexHull_subset_closure_positiveBarycentric (K.nonempty_of_mem_faces ht) hxt
-    have hc' : x ∈ radialCone K.space ∩ f ⁻¹' (Z : Set _) := closure_minimal (by
+    have hc' : x ∈ qA K.space ∩ f ⁻¹' (Z : Set _) := closure_minimal (by
       rintro y ⟨a, ha, ha'⟩
-      have hy := radialCone_contains_space _ (K.convexHull_subset_space ht ha.mem_convexHull)
+      have hy := zB _ (K.convexHull_subset_space ht ha.mem_convexHull)
       obtain ⟨l, hl, hy'⟩ := hpos t ht u hu htu hne hc hstar y a ha ha'
       have he := Option.some.inj (hl.symm.trans hj)
       exact ⟨hy, (hf hy).1, he ▸ hy'⟩) hcl hh
@@ -10077,15 +10077,15 @@ private theorem projected_prefix_interface_boundary {m n d : ℕ} {L P Q : Compl
   rintro x (rfl | ⟨y, hy, r, hr, rfl⟩)
   · rw [hf0]
     exact Z.zero_mem
-  · have hyK : y ∈ radialCone K.space := by
+  · have hyK : y ∈ qA K.space := by
       obtain ⟨t, ht, u, hu, htu, hne, hc, hstar, hyt⟩ := hex y hy
-      exact radialCone_contains_space _ (K.convexHull_subset_space ht hyt)
+      exact zB _ (K.convexHull_subset_space ht hyt)
     rw [hfs _ hyK r hr]
     exact Z.smul_mem r (hbase _ hy)
 
 
 private theorem affineCut_submodule {m : ℕ} (V : Submodule ℝ (Coord m)) :
-    IsAffineCutRegion (V : Set (Coord m)) := by
+    qG (V : Set (Coord m)) := by
   obtain ⟨U, hU⟩ := V.exists_isCompl
   have he : {x | V.projection U hU (x - 0) = x - 0} = (V : Set (Coord m)) := by
     ext x
@@ -10095,7 +10095,7 @@ private theorem affineCut_submodule {m : ℕ} (V : Submodule ℝ (Coord m)) :
   exact isAffineCutRegion_normal_plane 0 (V.projection U hU)
 
 private theorem finitelyCut_of_affineCut {m : ℕ} {D : Set (Coord m)}
-    (hD : IsAffineCutRegion D) : FinitelyCut D :=
+    (hD : qG D) : zQ D :=
   ⟨Unit, inferInstance, fun _ => D, fun _ => hD, by ext x; simp⟩
 
 private theorem submodule_subset_of_conic_nhds_zero {m : ℕ}
@@ -10114,9 +10114,9 @@ private theorem submodule_subset_of_conic_nhds_zero {m : ℕ}
 
 private theorem standard_radial_cone_model {d : ℕ} (hd : 2 ≤ d)
     (j : Option (Fin (d + 1))) :
-    ∃ R : Complex (d + 1), R.faces.Finite ∧ IsRadialSection R.space ∧
-      PLHomeomorphic R.space (standardRadialTarget (d + 1) j) ∧
-      radialCone R.space = {x ∈ (coordinateSum (d + 1)).ker | ∀ i, j = some i → 0 ≤ x i} := by
+    ∃ R : Complex (d + 1), R.faces.Finite ∧ qF R.space ∧
+      PLHomeomorphic R.space (zA (d + 1) j) ∧
+      qA R.space = {x ∈ (qc (d + 1)).ker | ∀ i, j = some i → 0 ≤ x i} := by
   obtain ⟨R, hR, hRs, hRp, hsub, hcov⟩ := standard_radial_model (show 2 < d + 1 by omega) j
   refine ⟨R, hR, hRs, hRp, radialCone_section_eq hsub ?_ ?_ hcov⟩
   · exact ⟨Submodule.zero_mem _, fun _ _ => le_rfl⟩
@@ -10125,7 +10125,7 @@ private theorem standard_radial_cone_model {d : ℕ} (hd : 2 ≤ d)
 
 private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤ d)
     (hP : P.faces.Finite) (hQ : Q.faces.Finite) (hK : K.faces.Finite)
-    (hPs : IsRadialSection P.space) (hQs : IsRadialSection Q.space) (hKs : IsRadialSection K.space)
+    (hPs : qF P.space) (hQs : qF Q.space) (hKs : qF K.space)
     (hneP : P.space.Nonempty) (hneQ : Q.space.Nonempty)
     (hUnion : K.space = P.space ∪ Q.space)
     (j : Fin (d + 1))
@@ -10135,23 +10135,23 @@ private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤
     {ι : Type} (I M : Finset ι) (l : ι → Coord m →ₗ[ℝ] ℝ)
     (g : Coord m → Coord m × ℝ)
     (b : Coord m → Coord m)
-    (C₀ : Set (Coord m)) (hC₀ : C₀ = radialCone P.space ∩ radialCone Q.space) :
-    let V := (coordinateSum (d + 1)).ker
+    (C₀ : Set (Coord m)) (hC₀ : C₀ = qA P.space ∩ qA Q.space) :
+    let V := (qc (d + 1)).ker
     let D : Set (Coord (d + 1)) := {x ∈ V | 0 ≤ x j}
     let W' := V ⊓ (LinearMap.proj j : Coord (d + 1) →ₗ[ℝ] ℝ).ker
     let B : Set (Coord m) := {y ∈ W | ∀ i ∈ I, i ∉ M → 0 ≤ l i y}
     let T : Set (Coord m × ℝ) :=
       {z | z.1 ∈ W ∧ 0 ≤ z.2 ∧ ∀ i ∈ I, i ∉ M → z.2 ≤ l i z.1}
-    BijOn F (radialCone P.space) D →
-    MapsTo G D (radialCone P.space) →
-    LeftInvOn G F (radialCone P.space) → RightInvOn G F D →
-    FiniteLinearOn (radialCone P.space) F → FiniteLinearOn D G → F 0 = 0 → G 0 = 0 →
-    (∀ x ∈ radialCone P.space, ∀ r : ℝ, 0 < r → F (r • x) = r • F x) →
+    BijOn F (qA P.space) D →
+    MapsTo G D (qA P.space) →
+    LeftInvOn G F (qA P.space) → RightInvOn G F D →
+    qC (qA P.space) F → qC D G → F 0 = 0 → G 0 = 0 →
+    (∀ x ∈ qA P.space, ∀ r : ℝ, 0 < r → F (r • x) = r • F x) →
     (∀ y ∈ D, ∀ r : ℝ, 0 < r → G (r • y) = r • G y) →
     MapsTo F C₀ W' →
-    Function.Injective g → g '' radialCone Q.space = T →
+    Function.Injective g → g '' qA Q.space = T →
     g '' C₀ = {z | z.1 ∈ B ∧ z.2 = 0} →
-    FiniteLinearOn (radialCone Q.space) g → FiniteLinearOn B b →
+    qC (qA Q.space) g → qC B b →
     (∀ r : ℝ, 0 < r → ∀ x, g (r • x) = r • g x) →
     (∀ r : ℝ, 0 < r → ∀ y, b (r • y) = r • b y) →
     (∀ y ∈ B, g (b y) = (y, 0)) →
@@ -10163,7 +10163,7 @@ private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤
   have hD : D = {x ∈ V | ell x ≤ 0} := by
     ext x
     simp [D, ell]
-  have hF' : BijOn F (radialCone P.space) {x ∈ V | ell x ≤ 0} := hD ▸ hF
+  have hF' : BijOn F (qA P.space) {x ∈ V | ell x ≤ 0} := hD ▸ hF
   obtain ⟨e₀, he₀, he₀'⟩ := coordinateSum_level hd j
   let e := -e₀
   have he : e ∈ V := V.neg_mem he₀
@@ -10179,17 +10179,17 @@ private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤
     rw [← hW', hVr] at h
     omega
   have hWD : (W' : Set _) ⊆ D := fun x hx => ⟨hx.1, (show x j = 0 from hx.2).ge⟩
-  have hgQb : BijOn g (radialCone Q.space) T :=
+  have hgQb : BijOn g (qA Q.space) T :=
     ⟨fun _ hx => hgQ ▸ mem_image_of_mem _ hx, hgi.injOn,
-      fun _ hx => (hgQ.symm ▸ hx : _ ∈ g '' radialCone Q.space)⟩
+      fun _ hx => (hgQ.symm ▸ hx : _ ∈ g '' qA Q.space)⟩
   have hgQB (z) (hz : z ∈ T) : z.1 ∈ B :=
     ⟨hz.1, fun i hi hm => hz.2.1.trans (hz.2.2 i hi hm)⟩
   let b' := F ∘ b
   let C := b' '' B
   obtain ⟨hb, hb'i, hshared, hbase⟩ := tent_base_transport hC₀ hgi hbg hgC F hF.injOn
-  have hbase' (x) (hx : x ∈ radialCone Q.space) (hx0 : (g x).2 = 0) :
-      x ∈ radialCone P.space := hbase x hx hx0 (hgQB _ (hgQb.mapsTo hx))
-  have hb'L : FiniteLinearOn B b' := hbL.comp hFL (fun _ hx => (hC₀ ▸ hb.mapsTo hx).1)
+  have hbase' (x) (hx : x ∈ qA Q.space) (hx0 : (g x).2 = 0) :
+      x ∈ qA P.space := hbase x hx hx0 (hgQB _ (hgQb.mapsTo hx))
+  have hb'L : qC B b' := hbL.comp hFL (fun _ hx => (hC₀ ▸ hb.mapsTo hx).1)
   have hb's (x) (hx : x ∈ B) (r : ℝ) (hr : 0 < r) : b' (r • x) = r • b' x := by
     change F (b (r • x)) = r • F (b x)
     rw [hbs r hr, hFs _ (hC₀ ▸ hb.mapsTo hx).1 r hr]
@@ -10227,24 +10227,24 @@ private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤
       rw [hb's _ hy _ (inv_pos.mpr hr), hyx, smul_smul, inv_mul_cancel₀ hr.ne', one_smul]
     · rintro ⟨y, hy, rfl⟩
       exact ⟨r • y, (hBs y r hr).mpr hy, hb's y hy r hr⟩
-  have hBcut : IsAffineCutRegion B := by
+  have hBcut : qG B := by
     have hEq : B = (W : Set _) ∩ ⋂ i : (↑(I \ M) : Type), {x | 0 ≤ l i.val x} := by
       ext x
       simp [B, Subtype.forall, Finset.mem_sdiff, and_imp]
     rw [hEq]
-    exact affineCut_inter (affineCut_submodule W) (affineCut_iInter _ (fun i => affineCut_nonneg (l i.val).toAffineMap))
+    exact zj (affineCut_submodule W) (affineCut_iInter _ (fun i => affineCut_nonneg (l i.val).toAffineMap))
   have hopen (x) (hx : x ∈ B) (hnear : B ∈ nhdsWithin x W) :
       C ∈ nhdsWithin (b' x) W' :=
-    hb'L.relative_interior_image hWW (affineCut_isClosed hBcut) (fun _ hy => hy.1)
+    hb'L.relative_interior_image hWW (zq hBcut) (fun _ hy => hy.1)
       (fun _ hy => hCW (mem_image_of_mem _ hy)) hb'i hx hnear
-  have hCeq : C = (W' : Set _) ∩ G ⁻¹' radialCone Q.space := by
+  have hCeq : C = (W' : Set _) ∩ G ⁻¹' qA Q.space := by
     ext y
     constructor
     · rintro ⟨z, hz, rfl⟩
       have hzC := hb.mapsTo hz
       have hzPQ := hC₀ ▸ hzC
       refine ⟨hFW hzC, ?_⟩
-      change G (F (b z)) ∈ radialCone Q.space
+      change G (F (b z)) ∈ qA Q.space
       rw [hGF hzPQ.1]
       exact hzPQ.2
     · rintro ⟨hy, hyQ⟩
@@ -10252,7 +10252,7 @@ private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤
       have hyC : G y ∈ C₀ := by rw [hC₀]; exact ⟨hGD, hyQ⟩
       obtain ⟨x, hx, hxy⟩ := hb.surjOn hyC
       exact ⟨x, hx, (congrArg F hxy).trans (hFG (hWD hy))⟩
-  have hCcut : FinitelyCut C := by
+  have hCcut : zQ C := by
     rw [hCeq]
     exact (hGL.mono hWD).finitelyCut_preimage (finitelyCut_of_affineCut (affineCut_submodule W'))
       (finitelyCut_radialCone hQ hneQ hQs)
@@ -10263,7 +10263,7 @@ private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤
   have hvB : MapsTo v C B := by
     rintro _ ⟨x, hx, rfl⟩
     simpa only [hv x hx] using hx
-  have hvL : FiniteLinearOn C v :=
+  have hvL : qC C v :=
     ((hGL.mono (hCW.trans hWD)).comp (hgL.postcomp (LinearMap.fst ℝ _ _)) (fun _ hx => (hCeq ▸ hx).2))
   have hv0 : v 0 = 0 := hb'0 ▸ hv 0 hb0
   have hvs (x) (hx : x ∈ C) (r : ℝ) (hr : 0 < r) : v (r • x) = r • v x := by
@@ -10295,7 +10295,7 @@ private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤
         exact ⟨hgQB z hz, hz.2.1, heq.symm ▸ hz.2.2 i (Finset.mem_sdiff.mp hi).1 (Finset.mem_sdiff.mp hi).2⟩
       · exact fun hz => ⟨hz.1.1, hz.2.1, fun i hi hm => hz.2.2.trans (hμle _ _ (Finset.mem_sdiff.mpr ⟨hi, hm⟩))⟩
     let H₀ := μ ∘ v
-    have hH₀ : FiniteLinearOn C H₀ := hvL.comp hμL (fun _ _ => Set.mem_univ _)
+    have hH₀ : qC C H₀ := hvL.comp hμL (fun _ _ => Set.mem_univ _)
     have hH₀zero : ∀ x ∈ C ∩ closure ((W' : Set _) \ C), H₀ x = 0 := by
       apply tent_height_zero_on_frontier_of_open_positive (fun _ hx => hμnon _ (hvB hx))
       rintro _ ⟨y, hy, rfl⟩ ht
@@ -10309,12 +10309,12 @@ private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤
       (fun x hx r hr => by change μ (v (r • x)) = r * μ (v x); rw [hvs x hx r hr, hμs _ r hr])
       hH₀zero
     obtain ⟨R, hR, hRs, hRp, hRc⟩ := standard_radial_cone_model hd (some j)
-    have hRc' : radialCone R.space = {x ∈ V | ell x ≤ 0} := by
+    have hRc' : qA R.space = {x ∈ V | ell x ≤ 0} := by
       rw [← hD, hRc]
       ext x
       simp [D, V]
     left
-    exact plHomeomorphic_trans (radial_tent_glue hP hQ hK hR hPs hQs hKs hRs hneP hneQ
+    exact qQ (radial_tent_glue hP hQ hK hR hPs hQs hKs hRs hneP hneQ
       hUnion V ell he he' μ H hμnon F g hF' hFL hF0 hFs (hT ▸ hgQb) hgL
       (fun x _ r hr => hgs r hr x) b' hb'i hb'L hb's hCW' hshared hbase'
       (fun y hy => (hHagree (mem_image_of_mem b' hy)).trans (congrArg μ (hv y hy)))
@@ -10338,26 +10338,26 @@ private theorem radial_tent_complete {m d : ℕ} {P Q K : Complex m} (hd : 2 ≤
       (fun _ _ => True) (fun _ _ => True) F g hF' hFL hF0 hFs (hT ▸ hgQb) hgL
       (fun x _ r hr => hgs r hr x) b' hb'i hb'L hb's hCW' hshared hbase' (fun _ _ _ => Iff.rfl)
     have htarget : {x ∈ V | ell x ≤ 0} ∪
-        {z | planeProjection ell e z ∈ b' '' B ∧ 0 ≤ ell z ∧ True} = (V : Set _) := by
-      change _ ∪ {z | planeProjection ell e z ∈ C ∧ 0 ≤ ell z ∧ True} = _
+        {z | zL ell e z ∈ b' '' B ∧ 0 ≤ ell z ∧ True} = (V : Set _) := by
+      change _ ∪ {z | zL ell e z ∈ C ∧ 0 ≤ ell z ∧ True} = _
       rw [hC, hW']
-      change _ ∪ {z | planeProjection ell e z ∈ (V ⊓ ell.ker : Submodule ℝ _) ∧ 0 ≤ ell z ∧ True} = _
+      change _ ∪ {z | zL ell e z ∈ (V ⊓ ell.ker : Submodule ℝ _) ∧ 0 ≤ ell z ∧ True} = _
       simpa only [and_true] using (tent_full_base_union (V := V) ell he he')
     obtain ⟨R, hR, hRs, hRp, hRc⟩ := standard_radial_cone_model hd none
-    have hRc' : radialCone R.space = (V : Set _) := by
+    have hRc' : qA R.space = (V : Set _) := by
       rw [hRc]
       ext y
       exact ⟨fun hy => hy.1, fun hy => ⟨hy, fun _ h => (show False by cases h).elim⟩⟩
     rw [htarget, ← hRc'] at hf'b
     right
-    exact plHomeomorphic_trans (plHomeomorphic_of_radial_FiniteLinearOn hK hR hKs hRs f' hf'0
-      (fun x hx r hr => hf's x (radialCone_contains_space _ hx) r hr) hf'b hf'L) hRp
+    exact qQ (zs hK hR hKs hRs f' hf'0
+      (fun x hx r hr => hf's x (zB _ hx) r hr) hf'b hf'L) hRp
 
 
-private theorem prefixComplex_step_faces {m k : ℕ} {L : Complex m}
+private theorem qw {m k : ℕ} {L : Complex m}
     {pieces : Fin k → Complex m} (hP : ∀ i, pieces i ≤ L) (i : Fin k) :
-    (prefixComplex L pieces hP (i.val + 1)).faces =
-      (prefixComplex L pieces hP i.val).faces ∪ (pieces i).faces := by
+    (qX L pieces hP (i.val + 1)).faces =
+      (qX L pieces hP i.val).faces ∪ (pieces i).faces := by
   ext t
   change (t ∈ ⋃ j : {j : Fin k // j.val < i.val + 1}, (pieces j.val).faces) ↔
     (t ∈ ⋃ j : {j : Fin k // j.val < i.val}, (pieces j.val).faces) ∨ t ∈ (pieces i).faces
@@ -10375,32 +10375,32 @@ private theorem prefixComplex_step_faces {m k : ℕ} {L : Complex m}
 private theorem linkSpace_prefixComplex_step {m k : ℕ} {L : Complex m}
     {pieces : Fin k → Complex m} (hP : ∀ i, pieces i ≤ L) (i : Fin k)
     (s : Finset (Coord m)) :
-    linkSpace (prefixComplex L pieces hP (i.val + 1)) s =
-      linkSpace (prefixComplex L pieces hP i.val) s ∪ linkSpace (pieces i) s := by
+    linkSpace (qX L pieces hP (i.val + 1)) s =
+      linkSpace (qX L pieces hP i.val) s ∪ linkSpace (pieces i) s := by
   classical
-  simp only [← space_linkComplex]
+  simp only [← qN]
   ext x
   simp only [mem_union, mem_space_iff]
   constructor
   · rintro ⟨t, ht, hx⟩
     obtain ⟨htN, hdis, huv⟩ := ht
-    rw [prefixComplex_step_faces hP i, mem_union] at huv
+    rw [qw hP i, mem_union] at huv
     have hn : t.Nonempty :=
-      (prefixComplex L pieces hP (i.val + 1)).nonempty_of_mem_faces htN
+      (qX L pieces hP (i.val + 1)).nonempty_of_mem_faces htN
     rcases huv with h | h
-    · exact Or.inl ⟨t, ⟨(prefixComplex L pieces hP i.val).down_closed h Finset.subset_union_right hn, hdis, h⟩, hx⟩
+    · exact Or.inl ⟨t, ⟨(qX L pieces hP i.val).down_closed h Finset.subset_union_right hn, hdis, h⟩, hx⟩
     · exact Or.inr ⟨t, ⟨(pieces i).down_closed h Finset.subset_union_right hn, hdis, h⟩, hx⟩
   · rintro (⟨t, ⟨ht, hdis, huv⟩, hx⟩ | ⟨t, ⟨ht, hdis, huv⟩, hx⟩)
-    · exact ⟨t, ⟨(prefixComplex_step_faces hP i).symm ▸ Or.inl ht, hdis,
-        (prefixComplex_step_faces hP i).symm ▸ Or.inl huv⟩, hx⟩
-    · exact ⟨t, ⟨(prefixComplex_step_faces hP i).symm ▸ Or.inr ht, hdis,
-        (prefixComplex_step_faces hP i).symm ▸ Or.inr huv⟩, hx⟩
+    · exact ⟨t, ⟨(qw hP i).symm ▸ Or.inl ht, hdis,
+        (qw hP i).symm ▸ Or.inl huv⟩, hx⟩
+    · exact ⟨t, ⟨(qw hP i).symm ▸ Or.inr ht, hdis,
+        (qw hP i).symm ▸ Or.inr huv⟩, hx⟩
 
 private theorem linkSpace_empty_of_not_face {m : ℕ} {K : Complex m}
     {s : Finset (Coord m)} (hne : s.Nonempty) (hs : s ∉ K.faces) :
     linkSpace K s = ∅ := by
   classical
-  rw [← space_linkComplex]
+  rw [← qN]
   apply eq_empty_iff_forall_notMem.mpr
   intro x hx
   obtain ⟨t, ht, _⟩ := mem_space_iff.mp hx
@@ -10408,21 +10408,21 @@ private theorem linkSpace_empty_of_not_face {m : ℕ} {K : Complex m}
 
 private theorem manifold_prefixComplex_induction {m n k : ℕ} {L : Complex m}
     (hL : L.faces.Finite)
-    (hR : ∀ s ∈ L.faces, s.card = n → (incidentFacets n L s).encard ≤ 2)
+    (hR : ∀ s ∈ L.faces, s.card = n → (qJ n L s).encard ≤ 2)
     {pieces : Fin k → Complex m} (hP : ∀ i, pieces i ≤ L)
     (hq : ∀ i, IsPLManifold n (pieces i))
-    (hstep : ∀ i : Fin k, IsPLManifold n (prefixComplex L pieces hP i.val) →
-      ∀ s ∈ (prefixComplex L pieces hP i.val ⊓ pieces i).faces, s.card < n →
-        HasBallLink n (prefixComplex L pieces hP (i.val + 1)) s ∨
-          PLHomeomorphic (linkSpace (prefixComplex L pieces hP (i.val + 1)) s)
+    (hstep : ∀ i : Fin k, IsPLManifold n (qX L pieces hP i.val) →
+      ∀ s ∈ (qX L pieces hP i.val ⊓ pieces i).faces, s.card < n →
+        HasBallLink n (qX L pieces hP (i.val + 1)) s ∨
+          PLHomeomorphic (linkSpace (qX L pieces hP (i.val + 1)) s)
             (simplexBoundary (n + 2 - s.card))) :
-    ∀ a ≤ k, IsPLManifold n (prefixComplex L pieces hP a) := by
+    ∀ a ≤ k, IsPLManifold n (qX L pieces hP a) := by
   classical
   intro a
   induction a with
   | zero =>
     intro _
-    refine ⟨hL.subset (unionWithin_le _), fun s hs => ?_⟩
+    refine ⟨hL.subset (zI _), fun s hs => ?_⟩
     obtain ⟨⟨j, hj⟩, _⟩ := mem_iUnion.mp hs
     omega
   | succ a ih =>
@@ -10430,12 +10430,12 @@ private theorem manifold_prefixComplex_induction {m n k : ℕ} {L : Complex m}
     let i : Fin k := ⟨a, by omega⟩
     have hprev := ih (by omega)
     have hq' := hq i
-    let P := prefixComplex L pieces hP a
+    let P := qX L pieces hP a
     let Q := pieces i
-    let N := prefixComplex L pieces hP (a + 1)
-    have hfaces : N.faces = P.faces ∪ Q.faces := prefixComplex_step_faces hP i
-    have hNL : N ≤ L := unionWithin_le _
-    have hpur : PureComplex n N := by
+    let N := qX L pieces hP (a + 1)
+    have hfaces : N.faces = P.faces ∪ Q.faces := qw hP i
+    have hNL : N ≤ L := zI _
+    have hpur : qM n N := by
       intro s hs
       rw [hfaces, mem_union] at hs
       rcases hs with hs | hs
@@ -10443,7 +10443,7 @@ private theorem manifold_prefixComplex_induction {m n k : ℕ} {L : Complex m}
         exact ⟨t, hfaces.symm ▸ Or.inl ht, hsub, hc⟩
       · obtain ⟨t, ht, hsub, hc⟩ := (hq'.2 s hs).1
         exact ⟨t, hfaces.symm ▸ Or.inr ht, hsub, hc⟩
-    refine manifold_of_pure_and_lower_links (hL.subset hNL) hpur (subcomplex_ridge_bound hNL hR)
+    refine zh (hL.subset hNL) hpur (subcomplex_ridge_bound hNL hR)
       (fun s hs hsc => ?_)
     have hne := N.nonempty_of_mem_faces hs
     have hlinks : linkSpace N s = linkSpace P s ∪ linkSpace Q s := linkSpace_prefixComplex_step hP i s
@@ -10482,24 +10482,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_159473.main := by
   letI : Finite I := Finite.of_equiv (Σ i, Fin (F i).count) (Equiv.refl _)
   letI : Fintype I := Fintype.ofFinite I
   let e := Fintype.orderIsoFinOfCardEq I (rfl : Fintype.card I = Fintype.card I)
-  let A := fun j : I => thresholdSector K ε (f (ofLex j).1) ((F (ofLex j).1).direction (ofLex j).2)
-  let pieces := fun j => regionComplex L (A (e j))
+  let A := fun j : I => qE K ε (f (ofLex j).1) ((F (ofLex j).1).direction (ofLex j).2)
+  let pieces := fun j => qi L (A (e j))
   have hP (j) : pieces j ≤ L := regionComplex_le L _
   have hR := (hRef.pure_ridges (fun s hs => (hK.2 s hs).1)
     (fun s hs hc => ridge_bound_of_manifold hK hs hc)).2
   have hsmall' : (((n + 2 : ℕ) : ℝ) + 1) * ε < 1 := by
     simpa only [Nat.add_assoc] using hsmall
-  have hpure (i) : PureComplex (n + 2) (pieces i) :=
+  have hpure (i) : qM (n + 2) (pieces i) :=
     threshold_family_sector_pure hK (hL.1.subset (hP i)) hε hsmall'
       (hfr ▸ mem_range_self _) (F (ofLex (e i)).1) (ofLex (e i)).2 (hspaces (ofLex (e i)))
   have sector (i : Fin (Fintype.card I)) :
-    PureComplex (n + 1) (prefixComplex L pieces hP i.val ⊓ pieces i) ∧
+    qM (n + 1) (qX L pieces hP i.val ⊓ pieces i) ∧
     (∀ t ∈ (pieces i).faces, t.card < n + 2 →
       HasBallLink (n + 2) (pieces i) t ∨
         PLHomeomorphic (linkSpace (pieces i) t) (simplexBoundary (n + 4 - t.card))) ∧
-    IsPLManifold (n + 1) (prefixComplex L pieces hP i.val ⊓ pieces i) ∧
-    HasMarkedCutModel (n + 2) (pieces i) (prefixComplex L pieces hP i.val ⊓ pieces i) := by
-    let P := prefixComplex L pieces hP i.val
+    IsPLManifold (n + 1) (qX L pieces hP i.val ⊓ pieces i) ∧
+    HasMarkedCutModel (n + 2) (pieces i) (qX L pieces hP i.val ⊓ pieces i) := by
+    let P := qX L pieces hP i.val
     have hprefix :
         P.space =
           ⋃ j : {j : I // j < e i}, A j.val := by
@@ -10514,34 +10514,34 @@ theorem OMA.solution : type_of% @OMA.S_mo_159473.main := by
         obtain ⟨⟨j, hj⟩, hxj⟩ := mem_iUnion.mp hx
         have hl : e.symm j < i := e.lt_iff_lt.mp (by simpa only [e.apply_symm_apply] using hj)
         refine mem_iUnion.mpr ⟨⟨e.symm j, hl⟩, ?_⟩
-        change x ∈ (regionComplex L (A (e (e.symm j)))).space
+        change x ∈ (qi L (A (e (e.symm j)))).space
         rw [e.apply_symm_apply]
         exact (hspaces (ofLex j)).symm.subset hxj
     have hinterface :
         (P ⊓ pieces i).space =
-          (A (e i) ∩ thresholdWall K ε (f (ofLex (e i)).1)) ∪
+          (A (e i) ∩ zt K ε (f (ofLex (e i)).1)) ∪
             ⋃ b : {b : Fin (F (ofLex (e i)).1).count // b < (ofLex (e i)).2},
-              thresholdSector K ε (f (ofLex (e i)).1)
+              qE K ε (f (ofLex (e i)).1)
                 ((F (ofLex (e i)).1).direction (ofLex (e i)).2 ∩ (F (ofLex (e i)).1).direction b.val) := by
-      rw [space_inf_eq (show P ≤ L from unionWithin_le _) (hP i), hprefix,
+      rw [space_inf_eq (show P ≤ L from zI _) (hP i), hprefix,
         show (pieces i).space = A (e i) from hspaces (ofLex (e i)), Set.inter_comm]
       exact thresholdSector_prefix_space hK hε hsmall hfi hfr hfm F (ofLex (e i)).1 (ofLex (e i)).2
     let j := (ofLex (e i)).1
     let b := (ofLex (e i)).2
     let s := f j
     have hs : s ∈ K.faces := hfr ▸ mem_range_self j
-    have hQ : (pieces i).space = thresholdSector K ε s ((F j).direction b) :=
+    have hQ : (pieces i).space = qE K ε s ((F j).direction b) :=
       hspaces (ofLex (e i))
     have hcut : 0 < 1 - (s.card : ℝ) * ε := by
-      have hcard : (s.card : ℝ) ≤ ((n + 2 : ℕ) : ℝ) + 1 := by exact_mod_cast pure_card_le hK hs
+      have hcard : (s.card : ℝ) ≤ ((n + 2 : ℕ) : ℝ) + 1 := by exact_mod_cast qu hK hs
       exact sub_pos.mpr ((mul_le_mul_of_nonneg_right hcard hε.le).trans_lt hsmall')
     have hJ : P ⊓ pieces i ≤ pieces i := inf_le_right
     have hfin := hL.1.subset (hP i)
     have hp : 0 < n + 2 := by omega
     change (P ⊓ pieces i).space =
-      (thresholdSector K ε s ((F j).direction b) ∩ thresholdWall K ε s) ∪
+      (qE K ε s ((F j).direction b) ∩ zt K ε s) ∪
         ⋃ c : {c : Fin (F j).count // c < b},
-          thresholdSector K ε s ((F j).direction b ∩ (F j).direction c.val) at hinterface
+          qE K ε s ((F j).direction b ∩ (F j).direction c.val) at hinterface
     rcases (F j).order with ⟨hcard, hc, hdir⟩ | ⟨M, S, hM, hdir, hmax⟩
     · letI : IsEmpty {c : Fin (F j).count // c < b} := ⟨fun c => by
         have h := c.property
@@ -10553,10 +10553,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_159473.main := by
       apply affine_cappedHull_links hfin hJ hp
         (T := s) (M := s) (s := s) Finset.Subset.rfl Finset.Subset.rfl
         (K.indep hs) hcard (q := 0) (h := ε) hε (fun _ _ => rfl) (fun _ h h' => (h' h).elim)
-        (shiftedSectorAffine ε s) (unshiftedSectorAffine ε s)
+        (qg ε s) (unshiftedSectorAffine ε s)
         (shiftedSectorAffine_leftInverse hcut) (shiftedSectorAffine_rightInverse hcut)
       · rw [hQ, hdir, cappedHull_zero hε.le]
-        exact thresholdSector_empty_convexHull hs hε (sub_pos.mp hcut)
+        exact zb hs hε (sub_pos.mp hcut)
       · exact hinterface.trans (threshold_maximal_cappedHull_interface hs hε hcut)
     · obtain ⟨u, hu, hdu, a, ha, hma⟩ := hmax b
       have hdu' := hdu
@@ -10566,21 +10566,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_159473.main := by
         thresholdSector_shelling_coordinates hK hu S b hdu' ha hma' hε hsmall'
       have hcard : (s ∪ S.facet b).card = n + 2 + 1 := by
         rw [card_union_of_disjoint hd, S.card_facet]
-        have hsu := pure_card_le hK hu.2.2
+        have hsu := qu hK hu.2.2
         rw [card_union_of_disjoint hu.2.1] at hsu
         change s.card + u.card ≤ n + 2 + 1 at hsu
-        have hpos := card_pos.mpr ((linkComplex K s).nonempty_of_mem_faces hu)
+        have hpos := card_pos.mpr ((qB K s).nonempty_of_mem_faces hu)
         change s.card + ((n + 2) - s.card + 1) = n + 2 + 1
         omega
       apply affine_cappedHull_links hfin hJ hp
         (T := s ∪ S.facet b) (M := s ∪ E) (s := s)
         (Finset.union_subset_union Finset.Subset.rfl hE) Finset.subset_union_left
-        hi hcard (q := sectorCost ε s (complexWeight (linkComplex K s) a)) (h := ε)
+        hi hcard (q := sectorCost ε s (complexWeight (qB K s) a)) (h := ε)
         hε (fun v hv => by simp [sectorCost, hv])
         (fun v hv hvs => by
           have hv' := (Finset.mem_union.mp hv).resolve_left hvs
           simpa [sectorCost, hvs] using hsep v hv')
-        (shiftedSectorAffine ε s) (unshiftedSectorAffine ε s)
+        (qg ε s) (unshiftedSectorAffine ε s)
         (shiftedSectorAffine_leftInverse hcut) (shiftedSectorAffine_rightInverse hcut)
       · rw [hQ, hdir]
         exact thresholdSector_eq_shifted_cappedHull hu hdu' hd ha hma' hε hcut
@@ -10590,23 +10590,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_159473.main := by
         simp only [hdir]
         exact hbdd x
   have hQman (i : Fin (Fintype.card I)) : IsPLManifold (n + 2) (pieces i) :=
-    manifold_of_pure_and_lower_links (hL.1.subset (hP i)) (hpure i)
+    zh (hL.1.subset (hP i)) (hpure i)
       (subcomplex_ridge_bound (hP i) hR) (sector i).2.1
   have hBoundary (i : Fin (Fintype.card I)) :
-      (prefixComplex L pieces hP i.val ⊓ pieces i).space ⊆
-        manifoldBoundary (n + 2) (prefixComplex L pieces hP i.val) ∩
+      (qX L pieces hP i.val ⊓ pieces i).space ⊆
+        manifoldBoundary (n + 2) (qX L pieces hP i.val) ∩
           manifoldBoundary (n + 2) (pieces i) :=
-    boundary_of_pure_interface (by omega) (unionWithin_le _) (hP i)
+    boundary_of_pure_interface (by omega) (zI _) (hP i)
       (unionWithin_pure _ (fun j => hpure j.val)) (hpure i) (sector i).1 hR
-  have hPrefixes : ∀ a ≤ Fintype.card I, IsPLManifold (n + 2) (prefixComplex L pieces hP a) := by
+  have hPrefixes : ∀ a ≤ Fintype.card I, IsPLManifold (n + 2) (qX L pieces hP a) := by
     apply manifold_prefixComplex_induction hL.1 hR hP hQman
     intro i hPrev s hs hsc
-    let P := prefixComplex L pieces hP i.val
+    let P := qX L pieces hP i.val
     let Q := pieces i
-    let N := prefixComplex L pieces hP (i.val + 1)
-    have hPL : P ≤ L := unionWithin_le _
+    let N := qX L pieces hP (i.val + 1)
+    have hPL : P ≤ L := zI _
     have hQL : Q ≤ L := hP i
-    have hNL : N ≤ L := unionWithin_le _
+    have hNL : N ≤ L := zI _
     have hJ := (sector i).2.2.1
     have hB := hBoundary i
     obtain ⟨ι, hι, A, cuts, marked, hdim, hCuts, hJcuts, hDirections⟩ := (sector i).2.2.2
@@ -10617,56 +10617,56 @@ theorem OMA.solution : type_of% @OMA.S_mo_159473.main := by
         A hdim cuts marked hCuts hJcuts hDirections hs
     obtain ⟨P', Q', N', hP'fin, hQ'fin, hN'fin, hP'space, hQ'space, hN'space,
       hP'rad, hQ'rad, hN'rad, hUnion, hInter, hP'pl, hN'pl⟩ :=
-      projected_face_link_configuration hL.1 hPL hQL hNL (prefixComplex_step_faces hP i) ha hpos p hker
+      projected_face_link_configuration hL.1 hPL hQL hNL (qw hP i) ha hpos p hker
     rw [← hQ'space] at hgQ
-    have hgQb := BijOn.mk (Set.mapsTo_image g (radialCone Q'.space))
-      (hginj.injOn : InjOn g (radialCone Q'.space)) (Set.surjOn_image g (radialCone Q'.space))
+    have hgQb := BijOn.mk (Set.mapsTo_image g (qA Q'.space))
+      (hginj.injOn : InjOn g (qA Q'.space)) (Set.surjOn_image g (qA Q'.space))
     rw [hgQ] at hgQb
     have hgf := (finiteLinearOn_of_min_chambers M hM (fun u => (cuts u).linear) g hgl).mono
-      (Set.subset_univ (radialCone Q'.space))
+      (Set.subset_univ (qA Q'.space))
     have hbf := finiteLinearOn_of_min_chambers M hM (fun u => (cuts u).linear) b hbl
     have hPstandard := (hPrev.2 s hs.1).2
-    have hPrevPure : PureComplex (n + 2) P := fun t ht => (hPrev.2 t ht).1
+    have hPrevPure : qM (n + 2) P := fun t ht => (hPrev.2 t ht).1
     let d := n + 2 + 1 - s.card
     have hd : 2 ≤ d := by dsimp [d]; omega
-    have hV : Module.finrank ℝ (coordinateSum (d + 1)).ker = d := by
+    have hV : Module.finrank ℝ (qc (d + 1)).ker = d := by
       simpa using (coordinateSum_ker_finrank (k := d + 1) (by omega))
     have hd' : d + 1 = n + 4 - s.card := by dsimp [d]; omega
     have hPne : P'.space.Nonempty := by
       rw [hP'space]
-      exact (linkSpace_nonempty_of_pure hPrevPure hs.1 (by omega)).image _
+      exact (zi hPrevPure hs.1 (by omega)).image _
     have hQne : Q'.space.Nonempty := by
       rw [hQ'space]
-      exact (linkSpace_nonempty_of_pure (hpure i) hs.2 (by omega)).image _
+      exact (zi (hpure i) hs.2 (by omega)).image _
     have hshape : ∃ j : Option (Fin (d + 1)),
-        PLHomeomorphic P'.space (standardRadialTarget (d + 1) j) := by
+        PLHomeomorphic P'.space (zA (d + 1) j) := by
       rcases hPstandard with hb | hSphere
       · refine ⟨some 0, ?_⟩
-        have h := plHomeomorphic_trans (plHomeomorphic_symm hP'pl) hb.2
-        simpa [HasBallLink, standardRadialTarget, d] using h
+        have h := qQ (plHomeomorphic_symm hP'pl) hb.2
+        simpa [HasBallLink, zA, d] using h
       · refine ⟨none, ?_⟩
-        have h := plHomeomorphic_trans (plHomeomorphic_symm hP'pl) hSphere
+        have h := qQ (plHomeomorphic_symm hP'pl) hSphere
         change PLHomeomorphic P'.space (simplexBoundary (d + 1))
         rwa [hd']
     obtain ⟨j, hj⟩ := hshape
     obtain ⟨F, G, hF, hG, hGF, hFG, hFL, hGL, hF0, hG0, hFs, hGs⟩ :=
       standard_link_radial_chart hd hP'rad hPne j hj
-    let V := (coordinateSum (d + 1)).ker
+    let V := (qc (d + 1)).ker
     let D : Set (Coord (d + 1)) := {x ∈ V | ∀ l, j = some l → 0 ≤ x l}
-    change BijOn F (radialCone P'.space) D at hF
-    change BijOn G D (radialCone P'.space) at hG
+    change BijOn F (qA P'.space) D at hF
+    change BijOn G D (qA P'.space) at hG
     change RightInvOn G F D at hFG
-    change FiniteLinearOn D G at hGL
+    change qC D G at hGL
     change ∀ y ∈ D, ∀ r : ℝ, 0 < r → G (r • y) = r • G y at hGs
-    obtain ⟨eP, heRad⟩ := projectedLink_hullEmbedding ha hpos p hker hPL
+    obtain ⟨eP, heRad⟩ := zG ha hpos p hker hPL
     have heP : eP.imageComplex.space = P'.space := by
-      rw [eP.imageComplex_space, space_linkComplex, hP'space] <;> rfl
+      rw [eP.imageComplex_space, qN, hP'space] <;> rfl
     have hboundary :
         ∃ l, j = some l ∧ MapsTo F
-          (radialCone ((fun x => p (x - o)) '' linkSpace (P ⊓ Q) s))
+          (qA ((fun x => p (x - o)) '' linkSpace (P ⊓ Q) s))
           (V ⊓ (LinearMap.proj l : Coord (d + 1) →ₗ[ℝ] ℝ).ker : Submodule ℝ _) := by
       have h := projected_prefix_interface_boundary (f := F) (g := G) hL.1 hPL hQL hPrevPure (hpure i)
-        (show PureComplex (n + 2 - 1) (P ⊓ Q) from (sector i).1) hR hs hsc eP heRad V hV j
+        (show qM (n + 2 - 1) (P ⊓ Q) from (sector i).1) hR hs hsc eP heRad V hV j
       rw [heP] at h
       exact h hF.mapsTo hG hGF hFL hGL hF0 hFs
     obtain ⟨l, rfl, hbound⟩ := hboundary
@@ -10680,10 +10680,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_159473.main := by
       hF hG' hGF hFG hFL hGL hF0 hG0 hFs hGs hbound hginj hgQ hgJ hgf (hbf.mono (Set.subset_univ _)) hgs hbs hbg
     rcases hOut with hball | hSphere
     · left
-      exact ⟨hsc.le, plHomeomorphic_trans hN'pl hball⟩
+      exact ⟨hsc.le, qQ hN'pl hball⟩
     · right
       rw [← hd']
-      exact plHomeomorphic_trans hN'pl hSphere
+      exact qQ hN'pl hSphere
   refine ⟨L, Fintype.card I, pieces, hL, hP, ?_, ?_, ?_⟩
   · rw [← hcover]
     ext x
@@ -10694,11 +10694,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_159473.main := by
     · intro hx
       obtain ⟨j, hj⟩ := mem_iUnion.mp hx
       refine mem_iUnion.mpr ⟨e.symm (toLex j), ?_⟩
-      change x ∈ (regionComplex L (A (e (e.symm (toLex j))))).space
+      change x ∈ (qi L (A (e (e.symm (toLex j))))).space
       rw [e.apply_symm_apply]
       exact hj
   · intro i
-    refine ⟨prefixComplex L pieces hP i.val, unionWithin_le _, space_unionWithin _, ?_⟩
+    refine ⟨qX L pieces hP i.val, zI _, space_unionWithin _, ?_⟩
     exact ⟨hPrefixes i.val i.isLt.le, hQman i, hBoundary i, by simpa using (sector i).2.2.1⟩
   · intro i
     rw [show (pieces i).space = A (e i) from hspaces (ofLex (e i))]
