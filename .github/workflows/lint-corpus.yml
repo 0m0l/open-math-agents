@@ -1,0 +1,40 @@
+name: lint-corpus
+# Corpus regression gate for lint rules: a candidate gate must flag <0.1% of already-merged
+# statements/proofs/reductions before it ships. Path-filtered so the test lanes stay fast;
+# full checkout because the corpus is the input (blobless would fetch sampled blobs one by one).
+on:
+  pull_request:
+    paths: ["tools/lint.py", "tools/lint_corpus_regression.py", "tests/test_lint*.py", ".github/workflows/lint-corpus.yml"]
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: "Corpus sample size (0 = whole corpus)"
+        default: "2000"
+permissions:
+  contents: read
+concurrency:
+  group: lint-corpus-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint-corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Harness tests
+        run: python3 -I tests/test_lint_corpus_regression.py
+      # Baseline = main's lint: only flags the candidate ADDS count, so grandfathered
+      # corpus files cannot block a new rule (and an unchanged lint always passes).
+      - name: Corpus regression (candidate vs main baseline, merged corpus)
+        run: |
+          git fetch --depth=1 origin main
+          git show origin/main:tools/lint.py > /tmp/lint-baseline.py
+          python3 -I tools/lint_corpus_regression.py \
+            --sample ${{ inputs.sample || 2000 }} --threshold 0.001 \
+            --baseline-lint /tmp/lint-baseline.py \
+            --json lint-corpus-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-corpus-report
+          path: lint-corpus-report.json
