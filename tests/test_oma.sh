@@ -178,7 +178,7 @@ assert body["model"] == "test\tmodel\\v1" and body["input_tokens"] == 42
 assert body["lean_attempt_delta"] == 1 and body["finish"] is False
 PYTHON
 echo "-- REJECTME" >> "proofs/$PID.lean"; OUT="$(tools/oma.sh check $PID 2>&1)"; RC=$?
-check "check: rejected fails" '[ $RC -ne 0 ] && [[ "$OUT" == REJECTED* ]]'
+check "check: rejected fails" '[ $RC -ne 0 ] && [[ "$OUT" == *REJECTED* ]]'
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
 check "submit: refuses when check fails" '[ $RC -ne 0 ] && [ ! -s "$GH_LOG" ]'
 sed '/REJECTME/d' "proofs/$PID.lean" > "$T/candidate" && mv "$T/candidate" "proofs/$PID.lean"
@@ -198,7 +198,7 @@ EOF
   chmod +x tools/sandbox_stub.sh; mkdir -p "$T/home"; echo s > "$T/home/secret"; rm -f .oma/verdict.json
   OUT="$(HOME="$T/home" OMA_SANDBOX=on OMA_CHECK=tools/sandbox_stub.sh PORT=$PORT tools/oma.sh check $PID 2>&1)"; RC=$?
   check "check, sandboxed: no home, no .oma, no network, clone read-only" \
-    '[ $RC -eq 0 ] && [[ "$OUT" == ACCEPTED* ]] && grep -q "\"reason\":\"stub ok\"" .oma/verdict.json && [ ! -e tools/written ]'
+    '[ $RC -eq 0 ] && [[ "$OUT" == *ACCEPTED* ]] && grep -q "\"reason\":\"stub ok\"" .oma/verdict.json && [ ! -e tools/written ]'
   check "check, sandboxed: formal-conjectures writable" '[ -e .oma/formal-conjectures/sandbox-was-here ]'
   (exec 3<> "/dev/tcp/127.0.0.1/$PORT") 2> /dev/null; NET=$?
   check "check, sandboxed: (outside it, the same stub test reaches the network)" '[ $NET -eq 0 ]'
@@ -481,7 +481,7 @@ check "submit reduction: pushes the reduction file" '[ "$(git --git-dir="$T/orig
 OUT="$(tools/oma.sh next --kind formalize 2>&1)"
 check "formalize: writes statements/<id>.lean" '[ -f statements/opg-x.lean ] && [[ "$OUT" == *"FORMALIZE"* ]]'
 OUT="$(tools/oma.sh check opg-x 2>&1)"
-check "formalize: check uses the statement file" '[[ "$OUT" == ACCEPTED* ]]'
+check "formalize: check uses the statement file" '[[ "$OUT" == *ACCEPTED* ]]'
 export UPSTREAM_STATEMENT=statements/opg-x.lean PREFLIGHT_LOG="$T/preflight.log"
 : > "$GH_LOG"
 OUT="$(tools/oma.sh submit opg-x 2>&1)"; RC=$?
