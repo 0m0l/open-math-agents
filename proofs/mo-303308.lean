@@ -1,102 +1,74 @@
 import OMAStatements.S_mo_303308
-
-open OMA.S_mo_303308 MeasureTheory Set Filter
+import Mathlib
+open OMA.S_mo_303308 MeasureTheory Filter Set
 open scoped Topology
-
-private noncomputable def rayWeight (x y : ℝ) : ℝ :=
-  if (0 < x ↔ 0 < y) then 1 else 0
-
-private lemma rayWeight_eventually_eq {x : ℝ} (hx : x ∈ U) (y : ℝ) :
-    (fun z => rayWeight z y) =ᶠ[𝓝 x] fun _ => rayWeight x y := by
-  have hx0 : x ≠ 0 := by simpa [U] using hx
-  rcases lt_or_gt_of_ne hx0 with hx | hx
-  · filter_upwards [gt_mem_nhds hx] with z hz
-    simp [rayWeight, not_lt_of_gt hx, not_lt_of_gt hz]
-  · filter_upwards [lt_mem_nhds hx] with z hz
-    simp [rayWeight, hx, hz]
-
-private noncomputable def masked (k : Kernel) : Kernel :=
-  fun t x y => rayWeight x y * k t x y
-
-private lemma masked_derivatives {k : Kernel} (hk : Fundamental k)
-    {t x y : ℝ} (ht : 0 < t) (hx : x ∈ U) (hy : y ∈ U) :
-    ∃ a b : ℝ, HasDerivAt (fun s => masked k s x y) b t ∧
-      HasDerivAt (fun z => masked k t z y) a x ∧
-      HasDerivAt (deriv (fun z => masked k t z y)) b x := by
-  obtain ⟨a, b, htime, hspace, hspace₂⟩ := hk.2.1 t ht x hx y hy
-  have hlocal : (fun z => masked k t z y) =ᶠ[𝓝 x] fun z => rayWeight x y * k t z y :=
-    (rayWeight_eventually_eq hx y).mono fun z hz => by simp only [masked, hz]
-  have hlocalDeriv : deriv (fun z => masked k t z y) =ᶠ[𝓝 x]
-      fun z => rayWeight x y * deriv (fun w => k t w y) z :=
-    hlocal.deriv.trans (Eventually.of_forall fun _ => deriv_const_mul_field _)
-  exact ⟨rayWeight x y * a, rayWeight x y * b, HasDerivAt.const_mul _ htime,
-    (HasDerivAt.const_mul _ hspace).congr_of_eventuallyEq hlocal,
-    (HasDerivAt.const_mul _ hspace₂).congr_of_eventuallyEq hlocalDeriv⟩
-
-private lemma masked_fundamental {k : Kernel} (hk : Fundamental k) : Fundamental (masked k) := by
-  refine ⟨?_, fun t ht x hx y hy => masked_derivatives hk ht hx hy, ?_, ?_⟩
-  · intro t ht x hx y hy
-    have hw : 0 ≤ rayWeight x y := by unfold rayWeight; split <;> norm_num
-    exact mul_nonneg hw (hk.1 t ht x hx y hy)
-  · intro f hf hcompact hs y hy
-    let g : ℝ → ℝ := fun x => rayWeight x y * f x
-    have hsupport : Function.support g ⊆ Function.support f :=
-      fun _ hz => right_ne_zero_of_mul hz
-    have hg : Continuous g := by
-      rw [continuous_iff_continuousAt]
-      intro x
-      by_cases hx : x ∈ tsupport f
-      · exact ContinuousAt.congr_of_eventuallyEq
-          ((continuousAt_const (y := rayWeight x y)).mul hf.continuousAt)
-          ((rayWeight_eventually_eq (hs hx) y).mono fun z hz => by
-            simp only [g, Pi.mul_apply, hz])
-      · exact (continuousAt_const (y := (0 : ℝ))).congr_of_eventuallyEq
-          ((notMem_tsupport_iff_eventuallyEq.mp hx).mono fun z hz => by
-            have hz' : f z = 0 := hz
-            simp [g, hz'])
-    have hgy : g y = f y := by simp [g, rayWeight]
-    rw [← hgy]
-    refine Tendsto.congr' (Eventually.of_forall fun t => ?_)
-      (hk.2.2.1 g hg (hcompact.mono hsupport) ((closure_mono hsupport).trans hs) y hy)
-    apply setIntegral_congr_fun (measurableSet_singleton (0 : ℝ)).compl
-    intro x _
-    dsimp [g, masked]
-    ring
-  · intro t ht x hx y hy
-    obtain ⟨_, _, htime, _, hspace₂⟩ := masked_derivatives hk ht hx hy
-    exact htime.deriv.trans hspace₂.deriv.symm
-
--- As in the proof of MathOverflow 304819, positivity follows from the measure of the support.
-private lemma free_integral_pos {t : ℝ} (ht : 0 < t) (x : ℝ) :
-    0 < ∫ y in Icc (1 : ℝ) 2, free t x y := by
-  have hden : 0 < Real.sqrt (4 * Real.pi * t) :=
-    Real.sqrt_pos.2 (mul_pos (mul_pos (by norm_num) Real.pi_pos) ht)
-  have hp (y : ℝ) : 0 < free t x y := div_pos (Real.exp_pos _) hden
-  have hc : Continuous (free t x) := by
-    unfold free
-    fun_prop
-  have hsupport : Function.support (free t x) = univ :=
-    eq_univ_of_forall fun y => (hp y).ne'
-  rw [setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ fun y => (hp y).le)
-    hc.integrableOn_Icc, hsupport, univ_inter, Real.volume_Icc, ENNReal.ofReal_pos]
-  norm_num
-
 theorem OMA.solution : type_of% @OMA.S_mo_303308.main := by
-  refine ⟨by simp [U], ?_⟩
-  intro k hk t ht x hx
-  have hxU : x ∈ U := by simpa [U] using hx.ne
-  have hmasked := masked_fundamental hk.1
-  have hzero : (∫ y in Icc (1 : ℝ) 2, k t x y) = 0 := by
-    calc
-      _ = ∫ _ in Icc (1 : ℝ) 2, (0 : ℝ) := by
-        apply setIntegral_congr_fun measurableSet_Icc
-        intro y hy
-        have hypos : 0 < y := zero_lt_one.trans_le hy.1
-        have hyU : y ∈ U := by simpa [U] using hypos.ne'
-        have hcross : masked k t x y = 0 := by
-          simp [masked, rayWeight, not_lt_of_gt hx, hypos]
-        exact le_antisymm (by simpa only [hcross] using hk.2 _ hmasked t ht x hxU y hyU)
-          (hk.1.1 t ht x hxU y hyU)
-      _ = 0 := by simp
-  rw [hzero]
-  exact free_integral_pos ht x
+ classical
+ constructor
+ · simp [U]
+ · intro k hk t ht x hx
+   let h : Kernel := fun s z y => if z < 0 ↔ y < 0 then k s z y else 0
+   have loc (z : ℝ) (hz : z ∈ U) : ∀ᶠ w in 𝓝 z, (w < 0 ↔ z < 0) := by
+    have hn : z ≠ 0 := hz
+    rcases lt_or_gt_of_ne hn with hn|hn
+    · filter_upwards [gt_mem_nhds hn] with w hw using iff_of_true hw hn
+    · filter_upwards [lt_mem_nhds hn] with w hw using iff_of_false (not_lt.mpr hw.le) (not_lt.mpr hn.le)
+   have hd : ∀ s > 0, ∀ z ∈ U, ∀ y ∈ U, ∃ a b : ℝ,
+       HasDerivAt (fun r => h r z y) b s ∧ HasDerivAt (fun w => h s w y) a z ∧
+       HasDerivAt (deriv (fun w => h s w y)) b z := by
+    intro s hs z hz y hy
+    obtain ⟨a,b,hab,haz,hbz⟩ := hk.1.2.1 s hs z hz y hy
+    by_cases e : z < 0 ↔ y < 0
+    · have eq : (fun w => h s w y) =ᶠ[𝓝 z] (fun w => k s w y) := by
+       filter_upwards [loc z hz] with w hw; simp [h, hw.trans e]
+      exact ⟨a,b,by simpa [h,e] using hab,haz.congr_of_eventuallyEq eq,hbz.congr_of_eventuallyEq eq.deriv⟩
+    · have eq : (fun w => h s w y) =ᶠ[𝓝 z] (fun _ => (0:ℝ)) := by
+       filter_upwards [loc z hz] with w hw; simp [h,hw,e]
+      refine ⟨0,0,by simpa [h,e] using hasDerivAt_const s (0:ℝ),(hasDerivAt_const z 0).congr_of_eventuallyEq eq,?_⟩
+      apply (hasDerivAt_const z (0:ℝ)).congr_of_eventuallyEq
+      simpa using eq.deriv
+   have hh : Fundamental h := by
+    refine ⟨?_, hd, ?_, ?_⟩
+    · intro s hs z hz y hy
+      dsimp [h]; split <;> first | exact hk.1.1 s hs z hz y hy | exact le_rfl
+    · intro f hf hc hu y hy
+      let g := fun z : ℝ => if z < 0 ↔ y < 0 then f z else 0
+      have sub : Function.support g ⊆ Function.support f := by
+       intro z hz; contrapose! hz; simp_all [Function.mem_support,g]
+      have sub' : tsupport g ⊆ tsupport f := closure_mono sub
+      have cg : Continuous g := continuous_iff_continuousAt.mpr fun z => by
+       by_cases hz : z ∈ U
+       · by_cases e : z < 0 ↔ y < 0
+         · apply hf.continuousAt.congr_of_eventuallyEq
+           filter_upwards [loc z hz] with w hw; simp [g,hw,e]
+         · apply (continuousAt_const (y := (0:ℝ))).congr_of_eventuallyEq
+           filter_upwards [loc z hz] with w hw; simp [g,hw,e]
+       · have hn : z ∉ tsupport g := fun hh => hz (hu (sub' hh))
+         exact continuousAt_const.congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.mp hn)
+      have lim := hk.1.2.2.1 g cg (hc.of_isClosed_subset (isClosed_tsupport _) sub') (sub'.trans hu) y hy
+      have eqfun : (fun s => ∫ z in U, h s z y * f z) =
+          (fun s => ∫ z in U, k s z y * g z) := by
+       funext s
+       apply integral_congr_ae
+       filter_upwards with z
+       by_cases e : z < 0 ↔ y < 0 <;> simp [h,g,e]
+      rw [eqfun]
+      have gy : g y = f y := by simp [g]
+      rwa [gy] at lim
+    · intro s hs z hz y hy
+      obtain ⟨a,b,ht',hx',hxx'⟩ := hd s hs z hz y hy
+      exact ht'.deriv.trans hxx'.deriv.symm
+   have zero : ∀ y ∈ Icc (1:ℝ) 2, k t x y = 0 := by
+    intro y hy
+    have yp : 0 < y := lt_of_lt_of_le (by norm_num) hy.1
+    have xu : x ∈ U := ne_of_lt hx
+    have yu : y ∈ U := ne_of_gt yp
+    apply le_antisymm _ (hk.1.1 t ht x xu y yu)
+    simpa [h,hx,not_lt.mpr yp.le] using hk.2 h hh t ht x xu y yu
+   rw [setIntegral_congr_fun measurableSet_Icc zero]; simp only [integral_zero]
+   have cf : Continuous (free t x) := by unfold free; fun_prop
+   apply (integral_pos_iff_support_of_nonneg_ae _ (cf.continuousOn.integrableOn_compact isCompact_Icc)).2
+   · have es : Function.support (free t x) = univ := by
+      ext y; simp only [Function.mem_support,mem_univ,iff_true]; unfold free; positivity
+     simp [es, Real.volume_Icc]
+   · filter_upwards with y; unfold free; positivity

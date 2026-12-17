@@ -13,7 +13,7 @@ mkdir -p "$D/bin" "$D/ws/base/.github" "$D/slot/base/.github"
 # the gh binary on PATH must never be used (it would spend the shared GITHUB_TOKEN)
 printf '#!/bin/sh\necho BIN >> "%s/gh.log"; exit 1\n' "$D" > "$D/bin/gh"
 # git: ls-remote of main answers $LS; anything else fails
-printf '#!/bin/sh\necho "git $*" >> "%s/git.log"\n[ "$*" = "-C base ls-remote --refs origin refs/heads/main" ] && [ -n "$LS" ] && printf "%%s\\trefs/heads/main\\n" "$LS"\n' "$D" > "$D/bin/git"
+printf '#!/bin/sh\necho "git $*" >> "%s/git.log"\n[ "$*" = "-C base ls-remote --refs --heads origin refs/heads/main" ] && [ -n "$LS" ] && printf "%%s\\trefs/heads/main\\n" "$LS"\n' "$D" > "$D/bin/git"
 chmod +x "$D/bin/gh" "$D/bin/git"
 post() {  # $1 FPATH; remaining args: VAR=value overrides. Prints EARLY_ON_MAIN, lint_main, ticket path, ticks.
   ( cd "$D/slot"; rm -f "$D/ticket.path" "$D/gh.log" "$D/git.log"; ticks=""
@@ -50,6 +50,18 @@ echo on > "$D/ws/base/.github/merger-post-order-on-main"; echo off > "$D/slot/ba
 # placed after the merger_hold.txt check; decided early, the rest is the early-on-main path
 v="$root/tools/verdict_one.sh"
 awk '/held before merge/{h=NR} /# Waited behind an earlier review of the same file/{w=NR} END{exit !(h && w && h < w)}' "$v"
-grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ -n ${OMA_WRITER_TURN:-}' "$v"
+grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ ${PUBLISHER_MODE:-} != use && -n ${OMA_WRITER_TURN:-}' "$v"
 grep -q '^      (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2$' "$v"
+# Round 3: under the sole publisher (PUBLISHER_MODE=use) every exit 75 saves the review's file turn, the draft that
+# could not be marked ready included (7107831 kept the row but dropped the turn: a younger review could pass it).
+awk '/^    save_writer_turn\(\) \{$/{f=1} f{print} f && /^    }$/{exit}' "$v" > "$D/turn.sh"
+awk '/^    if \[\[ \$\{PUBLISHER_MODE:-\} == use \]\] && \(\( ! \$\{EARLY_ON_MAIN:-0\} \)\); then$/{f=1} f{print} f && /^    fi$/{exit}' "$v" > "$D/use.sh"
+grep -q 'draft not marked ready' "$D/use.sh"
+mkdir -p "$D/draft"
+rc=0
+( cd "$D/draft"; printf '{"draft": true}\n' > pr.json
+  gh() { return 1; }   # "gh pr ready" fails
+  PR=19 FPATH=proofs/exact.lean REPO=o/r PUBLISHER_MODE=use EARLY_ON_MAIN=0 OMA_WRITER_TURN="$D/turns/7.1"
+  source "$D/turn.sh"; source "$D/use.sh" ) > /dev/null || rc=$?
+[[ $rc == 75 && $(cat "$D/turns/7.1") == $'19\tproofs/exact.lean' ]] || { echo "draft exit: rc $rc, no file turn"; exit 1; }
 echo "test_verdict_post_order: ok"

@@ -47,6 +47,7 @@ setup() {  # $1 case name: a work dir with base/ (main's tools) and artifact/
 }
 run() {  # $1 work dir, rest: env (and an outer command); prints the exit code
   local w=$1; shift
+  echo "prepath: starting ${w##*/}" >&2
   ( cd "$w" && env PATH="$T/bin:$PATH" REPO=o/r RUN_URL=u RUN_ID=1 RUN_ATTEMPT=1 HEAD_SHA=$(printf 'a%.0s' {1..40}) \
       PREPATH_TEST_CASE="$w" MERGER_V2=1 MERGER_V3=1 OMA_ORDER_MODE=use OMA_ORDER_TICKET="$w/ticket" GH_GET_PAUSE=0 OMA_COMMENT_EVERY=0 \
       "$@" bash "$ROOT/tools/verdict_one.sh" ) > "$w/log.txt" 2>&1 \
@@ -57,7 +58,7 @@ gone() { sleep 1; local l; l=$(left "$1"); [[ -z $l ]] || { ps -o pid,pgid,args 
 
 # 1. A read that hangs: the turn is given up after the deadline, exit 75, no path, nothing left running.
 setup hang; t0=$SECONDS
-rc=$(run "$T/hang" MERGER_PREPATH_DEADLINE=3 timeout 60)
+rc=$(run "$T/hang" MERGER_PREPATH_DEADLINE=3 timeout -k 30 60)
 (( rc == 75 )) || { cat "$T/hang/log.txt"; fail "hung read: exit $rc, want 75"; }
 (( SECONDS - t0 <= 12 )) || fail "hung read took $(( SECONDS - t0 ))s"
 grep -q 'filing order: no path published within 3s, gave up the turn' "$T/hang/log.txt" || { cat "$T/hang/log.txt"; fail "no give-up line"; }
@@ -68,7 +69,7 @@ echo "ok 1 hung read gives the turn up"
 
 # 2. A read that ignores TERM, in a session of its own whose parent dies: KILLed after the grace, still exit 75.
 setup stubborn; t0=$SECONDS
-rc=$(run "$T/stubborn" GH_STUB=stubborn MERGER_PREPATH_DEADLINE=2 timeout 60)
+rc=$(run "$T/stubborn" GH_STUB=stubborn MERGER_PREPATH_DEADLINE=2 timeout -k 30 60)
 (( rc == 75 )) || { cat "$T/stubborn/log.txt"; fail "stubborn read: exit $rc, want 75"; }
 (( SECONDS - t0 <= 11 )) || fail "stubborn read took $(( SECONDS - t0 ))s (the watchdog's KILL comes ~5 s after the deadline)"
 gone stubborn
@@ -76,7 +77,7 @@ echo "ok 2 a read that ignores TERM is killed"
 
 # 2b. A launcher starting reads while it is being stopped: none of them is left behind.
 setup spawner; t0=$SECONDS
-rc=$(run "$T/spawner" GH_STUB=spawner MERGER_PREPATH_DEADLINE=1 timeout 60)
+rc=$(run "$T/spawner" GH_STUB=spawner MERGER_PREPATH_DEADLINE=1 timeout -k 30 60)
 (( rc == 75 )) || { cat "$T/spawner/log.txt"; fail "spawner: exit $rc, want 75"; }
 (( SECONDS - t0 <= 14 )) || fail "spawner took $(( SECONDS - t0 ))s"
 gone spawner
@@ -85,7 +86,7 @@ echo "ok 2b reads started during the stop are stopped too"
 # 2c. A TERM-resistant launcher that outlives its parent and keeps starting reads: all of it is gone, the worker's
 #     pipe is closed (it exits) and the lock it held is free.
 setup resistant; t0=$SECONDS
-rc=$(run "$T/resistant" GH_STUB=resistant MERGER_PREPATH_DEADLINE=1 timeout 60)
+rc=$(run "$T/resistant" GH_STUB=resistant MERGER_PREPATH_DEADLINE=1 timeout -k 30 60)
 (( rc == 75 )) || { cat "$T/resistant/log.txt"; fail "resistant: exit $rc, want 75"; }
 (( SECONDS - t0 <= 14 )) || fail "resistant took $(( SECONDS - t0 ))s"
 gone resistant
@@ -93,30 +94,36 @@ flock -n "$T/resistant/held.lock" true || fail "resistant: the lock is still hel
 echo "ok 2c a TERM-resistant launcher and everything it starts are killed"
 
 # 2d. The merger's own timeout ends the worker while the watchdog is stopping its reads: nothing is left stopped.
+# Bound a wedged watchdog as the real dispatcher does. A forced kill
+# must still fail the exit-code assertion, and case 8 tests TERM alone.
 setup outer
-rc=$(run "$T/outer" GH_STUB=resistant MERGER_PREPATH_DEADLINE=1 timeout 3)
+rc=$(run "$T/outer" GH_STUB=resistant MERGER_PREPATH_DEADLINE=1 timeout -k 30 3.25)
 (( rc == 124 )) || { cat "$T/outer/log.txt"; fail "outer: exit $rc, want 124"; }
 gone outer
 echo "ok 2d the merger's timeout during the stop leaves nothing stopped"
 
+# Do not align a simulated outer TERM with the watchdog's one-second
+# polling boundary. Two CI runs stalled during these timing tests.
+# Keep TERM inside the same window and bound cleanup as in merger_loop.
+# A forced kill returns 137 and must fail the existing 124/75 assertions.
 # 3. Path already published (an early rejection release): no watchdog, the slow read is the worker timeout's.
 setup published; : > "$T/published/ticket.path"
-rc=$(run "$T/published" MERGER_PREPATH_DEADLINE=2 timeout 6)
+rc=$(run "$T/published" MERGER_PREPATH_DEADLINE=2 timeout -k 30 6.25)
 (( rc == 124 )) || fail "published path: exit $rc, want 124 (the outer timeout)"
 echo "ok 3 no deadline once the path is published"
 
 # 4. Off when the deadline is 0 or the order is not waited on (observe); armed in settle; "08" is a number.
 setup off
-rc=$(run "$T/off" MERGER_PREPATH_DEADLINE=0 timeout 6)
+rc=$(run "$T/off" MERGER_PREPATH_DEADLINE=0 timeout -k 30 6.25)
 (( rc == 124 )) || fail "deadline 0: exit $rc, want 124"
 setup observe
-rc=$(run "$T/observe" OMA_ORDER_MODE=observe MERGER_PREPATH_DEADLINE=2 timeout 6)
+rc=$(run "$T/observe" OMA_ORDER_MODE=observe MERGER_PREPATH_DEADLINE=2 timeout -k 30 6.25)
 (( rc == 124 )) || fail "observe: exit $rc, want 124"
 setup settle
-rc=$(run "$T/settle" OMA_ORDER_MODE=settle MERGER_PREPATH_DEADLINE=02 timeout 30)
+rc=$(run "$T/settle" OMA_ORDER_MODE=settle MERGER_PREPATH_DEADLINE=02 timeout -k 30 30)
 (( rc == 75 )) || fail "settle: exit $rc, want 75"
 setup octal
-rc=$(run "$T/octal" MERGER_PREPATH_DEADLINE=08 timeout 4)
+rc=$(run "$T/octal" MERGER_PREPATH_DEADLINE=08 timeout -k 30 4.25)
 (( rc == 124 )) || fail "deadline 08: exit $rc, want 124 (8 s, not an error or the default)"
 gone settle   # (octal ends by the outer timeout, which leaves its read to gh_get's own timeout, as before)
 echo "ok 4 off at 0 and in observe, on in settle, decimal deadline"
@@ -135,7 +142,7 @@ echo "ok 5 quick review untouched"
 seen0=0 seen75=0
 for d in 0.6 0.8 0.9 1.0 1.1 1.2 1.4 1.7; do
   setup "race$d"
-  rc=$(run "$T/race$d" GH_STUB=title GH_TITLE='[infra]' GH_DELAY=$d MERGER_PREPATH_DEADLINE=1 timeout 30)
+  rc=$(run "$T/race$d" GH_STUB=title GH_TITLE='[infra]' GH_DELAY=$d MERGER_PREPATH_DEADLINE=1 timeout -k 30 30)
   if [[ -e $T/race$d/ticket.path ]]; then
     (( rc == 0 )) || { cat "$T/race$d/log.txt"; fail "race $d: path published but exit $rc"; }
   else
@@ -150,14 +157,14 @@ echo "ok 6 never a path and a give-up together"
 # 7. Path published ([site] title), then the deadline passes while its comment is being sent: the comment finishes.
 setup site
 rc=$(run "$T/site" GH_STUB=title GH_TITLE='[site]' GH_COMMENT_DELAY=4 OMA_SITE_YIELD_MARKS="$T/site/marks" \
-  MERGER_PREPATH_DEADLINE=2 timeout 30)
+  MERGER_PREPATH_DEADLINE=2 timeout -k 30 30)
 (( rc == 0 )) || { cat "$T/site/log.txt"; fail "site: exit $rc, want 0"; }
 [[ -e $T/site/commented && $(cat "$T/site/ticket.path") == none ]] || { cat "$T/site/log.txt"; fail "site: comment cut or no path"; }
 echo "ok 7 nothing after a publish is stopped"
 
 # 8. The merger's own timeout (TERM, no -k) still ends a worker inside the window.
 setup term; t0=$SECONDS
-rc=$(run "$T/term" MERGER_PREPATH_DEADLINE=100 timeout 3)
+rc=$(run "$T/term" MERGER_PREPATH_DEADLINE=100 timeout 3.25)
 (( rc == 124 )) || fail "outer timeout: exit $rc, want 124"
 (( SECONDS - t0 <= 8 )) || fail "outer timeout took $(( SECONDS - t0 ))s"
 echo "ok 8 TERM still ends the worker"

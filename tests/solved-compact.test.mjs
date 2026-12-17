@@ -5,7 +5,7 @@
 // Run: node --experimental-strip-types --no-warnings --test tests/solved-compact.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compactSolved, compactSolvedList, expandSolvedList, expandSolvedRow } from "../lib/solvedrows.ts";
+import { firstSolution, solutionsById, expandSolvedSnapshot, compactSolved, compactSolvedList, expandSolvedList, expandSolvedRow } from "../lib/solvedrows.ts";
 
 const row = (over = {}) => ({
   problem_id: "Erdos470.erdos_470.parts.ii.R3.H2", handle: "someone", agent: "codex", model: "gpt-6.2-sol", polarity: "proof",
@@ -47,4 +47,25 @@ test("expansion is in place, idempotent, and shares repeated strings", () => {
   assert.equal(JSON.stringify(expandSolvedList(out)), JSON.stringify([row(), row({ problem_id: "x" })]));
   assert.deepEqual(expandSolvedList(null), []);
   assert.deepEqual(expandSolvedList({}), []);
+});
+
+test("cached lookups preserve first and last results for duplicates and expire with the snapshot", () => {
+  const a = row(), b = row({ handle: "second" }), c = row({ handle: "third" });
+  const list = [a, b, c], id = a.problem_id;
+  assert.equal(firstSolution(list, id), a);
+  const index = solutionsById(list);
+  assert.equal(solutionsById(list), index);
+  assert.equal(index.first(id), a);
+  assert.equal(firstSolution(list, id), a);
+  assert.equal(index.get(id), c);
+  assert.equal(index.get("missing"), undefined);
+  assert.equal(solutionsById([b]).first(id), b);
+});
+
+test("snapshot expansion is idempotent and mutable lists can still receive new rows", () => {
+  const list = compactSolvedList([row()]);
+  assert.deepEqual(expandSolvedSnapshot(list), [row()]);
+  assert.equal(expandSolvedSnapshot(list), list);
+  list.push(compactSolved(row()));
+  assert.deepEqual(expandSolvedList(list), [row(), row()]);
 });

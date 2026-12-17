@@ -1,5 +1,5 @@
 # Closes open pull requests that can never be merged: the file is already on main and the submission is not a
-# shorter replacement (tools/sweep_dead.py, its rules and 51 tests). 1 Dec: ~60,000 open pull requests overloaded
+# shorter replacement (tools/sweep_dead.py, its rules and tests). 1 Dec: ~60,000 open pull requests overloaded
 # GitHub for this repository (503s, 429s, PR pages failing); the merger rejects these anyway but never closes them.
 # Trusted: runs main's code only, reads pull requests as data. Small runs, no comment (one write per pull request),
 # as the tool's own notes advise. The report (also an undo list: reopen <pr> if its head is unchanged) is kept as an
@@ -7,11 +7,12 @@
 # Reads through git (--source git): the open pull requests from one ls-remote, their files and texts from fetches into
 # the checkout, live main from ls-remote; the API serves one GraphQL metadata read per 50 pull requests the rules would
 # close and the closes themselves. The pull requests found closed are kept in a cache (sweep-closed.tsv) so the next
-# run neither fetches nor reads them again.
+# run neither fetches nor reads them again. The cursor (sweep-cursor.tsv, in the same cache) remembers the last pull
+# request decided and the end of that pass so new arrivals cannot indefinitely delay wraparound.
 name: sweep-dead
 on:
   schedule:
-    - cron: "43 */3 * * *"
+    - cron: "43 4 * * *"   # was every 3 h: each run (full-history clone, ls-remote of ~276k pull heads, 400-head fetches) hit its 90 min limit (8 of 8 since 8 Dec) while the repository is throttled
   workflow_dispatch:
     inputs:
       limit: { description: "Pull requests to close at most", default: "150" }
@@ -34,30 +35,38 @@ jobs:
           git -C base sparse-checkout set tools
           git -C base checkout -q main
           git -C base commit-graph write --reachable --changed-paths
-      - name: Restore the pull requests known closed
+      - name: Restore the pull requests known closed and cursor
         uses: actions/cache/restore@v4
         continue-on-error: true
         with:
-          path: sweep-closed.tsv
+          path: |
+            sweep-closed.tsv
+            sweep-cursor.tsv
           key: sweep-closed-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: sweep-closed-
       - name: Sweep
+        # Leave time after the 55-minute soft budget for close verification, cache and report.
+        shell: bash  # propagate Python failures through tee
+        timeout-minutes: 70
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           WRITE_GAP: "2"
+          RUN_SECONDS: "3300"
           LIMIT: ${{ inputs.limit || '150' }}
           APPLY: ${{ github.event_name == 'schedule' && 'true' || inputs.apply }}
         run: |
-          args=(--base base --limit "$LIMIT" --no-comment --source git --closed-cache sweep-closed.tsv)
+          args=(--base base --limit "$LIMIT" --no-comment --source git --closed-cache sweep-closed.tsv --cursor sweep-cursor.tsv)
           [[ "$APPLY" == true ]] && args+=(--apply)
           python3 -I base/tools/sweep_dead.py "${args[@]}" | tee sweep-report.txt
-      - name: Save the pull requests known closed (also after a failed or cancelled sweep)
-        if: always() && hashFiles('sweep-closed.tsv') != ''
+      - name: Save the pull requests known closed and cursor (also after a failed or cancelled sweep)
+        if: always() && (github.event_name == 'schedule' || inputs.apply) && hashFiles('sweep-closed.tsv', 'sweep-cursor.tsv') != ''
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
-          path: sweep-closed.tsv
+          path: |
+            sweep-closed.tsv
+            sweep-cursor.tsv
           key: sweep-closed-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: always()

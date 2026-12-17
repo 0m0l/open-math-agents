@@ -94,7 +94,7 @@ export type Credit = Solved & { first: boolean; held?: number };
 export const ESCROW_FROM = Date.parse("2026-11-30T16:00:00Z");
 /** The part of a solution the escrow looks at. */
 type Payable = { problem_id: string; handle: string; polarity: string; created_at: string };
-type LStep = { id: string; reduction: string; parent: string; k: number; points: number };
+type LStep = { reduction: string; points: number };
 type LReduction = { id: string; target: string; handle: string; pr_url: string; steps: string[] };
 /** An event for a profile; pr: the credit it stands for (accepted), to match the solutions it belongs to. */
 type LEvent = Event & { handle: string; pr: string };
@@ -176,10 +176,15 @@ export function computeWorld(
     if (p) return pointsOf({ ...p, id, kind: kindOf(id)! }, at);
     return dbSteps.get(id)?.points ?? steps.get(id)?.points ?? null;
   };
+  // Historical reductions may lack a hypothesis count. Count the deduplicated
+  // database rows once per replay, and only if a missing count is encountered.
+  let counts: Map<string, number> | undefined;
   const dbHyps = (rid: string) => {
-    let n = 0;
-    for (const s of dbSteps.values()) if (s.reduction === rid) n++;
-    return n;
+    if (!counts) {
+      counts = new Map();
+      for (const { reduction } of dbSteps.values()) counts.set(reduction, (counts.get(reduction) ?? 0) + 1);
+    }
+    return counts.get(rid) ?? 0;
   };
 
   for (const e of sorted) {
@@ -210,7 +215,7 @@ export function computeWorld(
       const red: LReduction = { id: rid, target, handle: e.handle, pr_url: pr, steps: [] };
       for (let k = 1; k <= n; k++) {
         const id = `${rid}.H${k}`;
-        steps.set(id, { id, reduction: rid, parent: target, k, points: dbSteps.get(id)?.points ?? Math.max(1, Math.floor(pts / n)) });
+        steps.set(id, { reduction: rid, points: dbSteps.get(id)?.points ?? Math.max(1, Math.floor(pts / n)) });
         red.steps.push(id);
       }
       reductions.set(rid, red);
@@ -642,7 +647,11 @@ export type ProfileSlice = {
 export type SliceContext = { world: World; dbSolved0: Solved[]; dbSolved: Solved[]; dbRow: Map<string, number>; extraPr: Set<string> };
 export function sliceContext(world: World, dbSolved0: Solved[], extra: Credit[]): SliceContext {
   const dbSolved = escrowSolved(world, dbSolved0);
-  return { world, dbSolved0, dbSolved, dbRow: new Map(dbSolved.map((s, i) => [prKey(s.pr_url), i])), extraPr: new Set(extra.map((c) => prKey(c.pr_url))) };
+  const dbRow = new Map<string, number>();
+  for (let i = 0; i < dbSolved.length; i++) dbRow.set(prKey(dbSolved[i].pr_url), i);
+  const extraPr = new Set<string>();
+  for (const c of extra) extraPr.add(prKey(c.pr_url));
+  return { world, dbSolved0, dbSolved, dbRow, extraPr };
 }
 const isRecordIn = (ctx: SliceContext, c: Credit) => ctx.dbRow.has(prKey(c.pr_url)) || ctx.extraPr.has(prKey(c.pr_url));
 /** The closures (credits of reductions closed by their steps) that name `k` (lower case) as a contributor, not as lead. */
@@ -739,10 +748,16 @@ export function applyProfileSlice(p0: Profile | null, handle: string, slice: Pro
   // The database's history is its latest 80 events: ledger events are added for the solutions it lacks, and for any
   // other merged work after its newest event (what it missed while it was down).
   const newest = p.events.reduce((a, e) => (e.created_at > a ? e.created_at : a), "");
-  const details = new Set(p.events.map((e) => `${e.kind} ${e.problem_id} ${e.detail}`));
+  const oldest = p.events.reduce((a, e) => (a === "" || e.created_at < a ? e.created_at : a), "");
+  // A pull request link may carry "#<path>" (batch pull requests): compare the link without it.
+  const stem = (d: string | null) => (d ?? "").replace(/#.*$/, "");
+  const key = (e: { kind: string; problem_id: string; detail: string | null }) => `${e.kind} ${e.problem_id} ${stem(e.detail)}`;
+  const details = new Set(p.events.map(key));
   const addedPr = new Set(added.map((s) => s.pr_url));
+  // A "shorter" replacement the database never logged (the verdict route logs it only when it runs for that pull request)
+  // is added when it falls inside the window the database shows, not only after its newest event.
   const extraEvents = evs
-    .filter((e) => (e.kind === "accepted" ? addedPr.has(e.pr) : e.created_at > newest && !details.has(`${e.kind} ${e.problem_id} ${e.detail}`)))
+    .filter((e) => (e.kind === "accepted" ? addedPr.has(e.pr) : (e.created_at > newest || (e.kind === "shorter" && e.created_at >= oldest)) && !details.has(key(e))))
     .map(asEvent);
   const contributed = [...(p.contributed ?? [])];
   const haveContrib = new Set(contributed.map((c) => c.problem_id));
