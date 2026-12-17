@@ -106,67 +106,6 @@ lemma V_diag (h : R) (h2 : (2 : R) * h = 1) (n : ℕ) : ∀ t : R,
         ring
 
 /-- The symmetry, valid for every `γ`. -/
-lemma V_sym (h : R) (n : ℕ) : ∀ (γ : R) (a : ℕ → R),
-    V R h n (fun j => γ ^ (2 ^ j) * a j) = γ ^ n * V R h n a := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro γ a
-    match n, ih with
-    | 0, _ => simp [V_zero]
-    | 1, _ => simp [V_one]
-    | (n+2), ih =>
-      rw [V_rec, V_rec]
-      have hsum : ∀ k ∈ Finset.range (n + 1),
-          V R h (k + 1) (fun j => γ ^ (2 ^ j) * a j) * V R h (n + 1 - k) (fun j => γ ^ (2 ^ j) * a j)
-            = γ ^ (n + 2) * (V R h (k + 1) a * V R h (n + 1 - k) a) := by
-        intro k hk
-        have hk' := Finset.mem_range.mp hk
-        rw [ih (k+1) (by omega), ih (n+1-k) (by omega)]
-        have : n + 2 = (k + 1) + (n + 1 - k) := by omega
-        rw [this, pow_add]
-        ring
-      rw [Finset.sum_congr rfl hsum, ← Finset.mul_sum]
-      split_ifs with hev
-      · obtain ⟨r, hr⟩ := hev
-        have hhalf : (n + 2) / 2 = r := by omega
-        rw [hhalf]
-        have hshift : (fun j => (fun j => γ ^ (2 ^ j) * a j) (j + 1))
-            = (fun j => (γ ^ 2) ^ (2 ^ j) * a (j + 1)) := by
-          funext j
-          simp only
-          rw [← pow_mul, pow_succ, mul_comm 2 (2 ^ j)]
-        rw [hshift, ih r (by omega) (γ ^ 2) (fun j => a (j + 1))]
-        have : γ ^ (n + 2) = (γ ^ 2) ^ r := by rw [← pow_mul]; congr 1; omega
-        rw [this]
-        ring
-      · ring
-
-/-- `V n a` only depends on the levels `j` with `2^j ≤ n`. -/
-lemma V_local (h : R) (n : ℕ) : ∀ (a b : ℕ → R), (∀ j, 2 ^ j ≤ n → a j = b j) →
-    V R h n a = V R h n b := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro a b hab
-    match n, ih with
-    | 0, _ => simp [V_zero]
-    | 1, _ => simp [V_one, hab 0 (by norm_num)]
-    | (n+2), ih =>
-      rw [V_rec, V_rec]
-      congr 2
-      · split_ifs with hev
-        · apply ih ((n+2)/2) (by omega)
-          intro j hj
-          apply hab (j + 1)
-          rw [pow_succ]
-          omega
-        · rfl
-      · apply Finset.sum_congr rfl
-        intro k hk
-        have hk' := Finset.mem_range.mp hk
-        rw [ih (k+1) (by omega) a b (fun j hj => hab j (by omega)),
-          ih (n+1-k) (by omega) a b (fun j hj => hab j (by omega))]
-
-/-- The base point: all variables `-1`. -/
 lemma V_neg_one (h : R) (n : ℕ) :
     V R h n (fun _ => -1) = if n = 1 then -1 else 0 := by
   induction n using Nat.strong_induction_on with
@@ -295,41 +234,6 @@ lemma sectionAt_mul_one (f g : PowerSeries R) :
     sectionAt 1 (f * g) = sectionAt 0 f * sectionAt 1 g + sectionAt 1 f * sectionAt 0 g := by
   simpa only [sectionAt_add, sectionAt_expand_one, sectionAt_X_expand_one, zero_add]
     using congrArg (sectionAt 1) (mul_sections f g)
-
-lemma X_mul_sections (f : PowerSeries R) :
-    (PowerSeries.X : PowerSeries R) * f = (PowerSeries.expand 2 two_ne_zero) ((PowerSeries.X : PowerSeries R) * sectionAt 1 f) + (PowerSeries.X : PowerSeries R) * (PowerSeries.expand 2 two_ne_zero) (sectionAt 0 f) := by
-  conv_lhs => rw [← expand_sections f]
-  rw [map_mul, PowerSeries.expand_X]
-  ring
-
-lemma sectionAt_X_mul_zero (f : PowerSeries R) :
-    sectionAt 0 ((PowerSeries.X : PowerSeries R) * f) = (PowerSeries.X : PowerSeries R) * sectionAt 1 f := by
-  simpa only [sectionAt_add, sectionAt_expand_zero, sectionAt_X_expand_zero, add_zero]
-    using congrArg (sectionAt 0) (X_mul_sections f)
-
-lemma sectionAt_X_mul_one (f : PowerSeries R) :
-    sectionAt 1 ((PowerSeries.X : PowerSeries R) * f) = sectionAt 0 f := by
-  simpa only [sectionAt_add, sectionAt_expand_one, sectionAt_X_expand_one, zero_add]
-    using congrArg (sectionAt 1) (X_mul_sections f)
-
-lemma sectionAt_sum {ι : Type*} (b : ℕ) (s : Finset ι) (f : ι → PowerSeries R) :
-    sectionAt b (∑ i ∈ s, f i) = ∑ i ∈ s, sectionAt b (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => simp [ha, ih]
-
-lemma sectionAt_X_pow_expand (b e : ℕ) (hb : b < 2) (f : PowerSeries R) :
-    sectionAt b ((PowerSeries.X : PowerSeries R)^e * (PowerSeries.expand 2 two_ne_zero) f) = if e % 2 = b then (PowerSeries.X : PowerSeries R)^(e/2) * f else 0 := by
-  have he : e = 2*(e/2) + e%2 := by omega
-  have hprod : (PowerSeries.X : PowerSeries R)^e * (PowerSeries.expand 2 two_ne_zero) f = (PowerSeries.X : PowerSeries R)^(e%2) * (PowerSeries.expand 2 two_ne_zero) ((PowerSeries.X : PowerSeries R)^(e/2) * f) := by
-    simp only [map_mul, map_pow, PowerSeries.expand_X, ← pow_mul]
-    rw [← mul_assoc, ← pow_add, show e%2 + 2*(e/2) = e by omega]
-  rw [hprod]
-  have hm : e % 2 < 2 := Nat.mod_lt _ (by decide)
-  interval_cases b <;> interval_cases h : e%2 <;>
-    simp only [pow_zero, pow_one, one_mul, sectionAt_expand_zero, sectionAt_expand_one,
-      sectionAt_X_expand_zero, sectionAt_X_expand_one, if_true, if_false, Nat.reduceEqDiff]
 
 lemma coefficient_after_block (n : ℕ) (f : PowerSeries R) :
     PowerSeries.coeff n (sectionAt 0 (sectionAt 0 (sectionAt 0 f))) =
@@ -1177,31 +1081,8 @@ def caseOK (L : List Pr) (s : Elt) (fac eps : ℕ) (Gam : List ℕ) (c : Case) :
 
 def F0 (k : ℕ) : Elt := [([k], 0, [1, q - 1])]
 
-def stList (L : List Pr) : Elt → ℕ → ℕ → List Elt
-  | _, _, 0 => []
-  | t, d, n + 1 => t :: stList L (iterE q L t d) d n
-
-def allCases (L : List Pr) (eps : ℕ) (Gam : List ℕ) : List Case → List Elt → ℕ → Bool
-  | [], _, _ => true
-  | _ :: _, [], _ => false
-  | c :: cs, s :: ss, j => caseOK q L s ((j + 1) % q) eps Gam c && allCases L eps Gam cs ss (j + 1)
-
-def fullAux (d eps : ℕ) (Gam : List ℕ) (cases : List Case) (i : ℕ) (L : List Pr) (sts : List Elt) : Bool :=
-  decide (2 ≤ q ∧ eps ≤ 1 ∧ eps < d ∧ 2 ^ d % q = 1 ∧ i < cases.length ∧
-      (cases.length - i) % q = 0) &&
-  allCases q L eps Gam cases sts 0 &&
-  eltEq q (sts.getD cases.length []) (sts.getD i [])
-
-def fullOK (k d eps : ℕ) (Gam : List ℕ) (cases : List Case) (i : ℕ) : Bool :=
-  fullAux q d eps Gam cases i (secUs q k)
-    (stList q (secUs q k)
-      (iterE q (secUs q k) (if eps = 1 then (secElt q (secUs q k) (F0 q k)).2 else F0 q k) (d - eps))
-      d (cases.length + 1))
-
 def t0Of (k d eps : ℕ) : Elt :=
   iterE q (secUs q k) (if eps = 1 then (secElt q (secUs q k) (F0 q k)).2 else F0 q k) (d - eps)
-
-def stSt (k d eps j : ℕ) : Elt := iterE q (secUs q k) (t0Of q k d eps) (d * j)
 
 def fullHyp (k d eps : ℕ) (Gam : List ℕ) (cases : List Case) (i : ℕ) (sts : List Elt) : Prop :=
   (2 ≤ q ∧ eps ≤ 1 ∧ eps < d ∧ 2 ^ d % q = 1 ∧ i < cases.length ∧ (cases.length - i) % q = 0) ∧
@@ -1267,35 +1148,6 @@ lemma case_val (hq : 1 ≤ q) (hq2 : 2 ≤ q)
   simp only [startVec] at hg
   rw [← hs, getD_startVec hq] at hg
   exact hg
-
-lemma iterE_add (L : List Pr) : ∀ (m n : ℕ) (a : Elt),
-    iterE q L a (m + n) = iterE q L (iterE q L a m) n
-  | 0, n, a => by simp [iterE]
-  | m + 1, n, a => by
-      rw [show m + 1 + n = (m + n) + 1 by omega]
-      simp only [iterE]
-      exact iterE_add L m n _
-
-lemma stList_getD (L : List Pr) (d : ℕ) : ∀ (n j : ℕ) (t : Elt), j < n →
-    (stList q L t d n).getD j [] = iterE q L t (d * j)
-  | 0, j, t, h => by omega
-  | n + 1, 0, t, _ => by simp [stList, iterE]
-  | n + 1, j + 1, t, h => by
-      simp only [stList, List.getD_cons_succ]
-      rw [stList_getD L d n j _ (by omega), ← iterE_add, Nat.mul_succ, Nat.add_comm]
-
-lemma allCases_sound (L : List Pr) (eps : ℕ) (Gam : List ℕ) : ∀ (cases : List Case) (sts : List Elt)
-    (j0 : ℕ), allCases q L eps Gam cases sts j0 = true → ∀ j < cases.length,
-    caseOK q L (sts.getD j []) ((j0 + j + 1) % q) eps Gam (cases.getD j ([], [], [], [])) = true
-  | [], _, _, _, j, hj => by simp at hj
-  | c :: cs, [], j0, h, _, _ => by simp [allCases] at h
-  | c :: cs, s :: ss, j0, h, 0, _ => by
-      simp only [allCases, Bool.and_eq_true] at h
-      simpa using h.1
-  | c :: cs, s :: ss, j0, h, j + 1, hj => by
-      simp only [allCases, Bool.and_eq_true] at h
-      have := allCases_sound L eps Gam cs ss (j0 + 1) h.2 j (by simpa using hj)
-      simpa [show j0 + 1 + j + 1 = j0 + (j + 1) + 1 by omega] using this
 
 theorem full_sound (hq : 1 ≤ q) (hq2 : 2 ≤ q)
     (hU : ∀ k, 1 ≤ k → U k = hs q * (PowerSeries.expand 2 two_ne_zero) (U k) + hs q * fk q U k) (hU0 : U 0 = 0)
@@ -1668,19 +1520,9 @@ lemma bridge (q : ℕ) (hodd : q % 2 = 1) (hq2 : 2 ≤ q) (k d eps : ℕ) (Gam :
   rw [← hn, one_sub_Uq k hk, coeff_Gs, aV_eq_zero hodd _ hc] at hfs
   simpa using hfs.symm
 
-lemma pow2_mod3 (K : ℕ) : 2 ^ K % 3 = 2 ^ (K % 2) % 3 := by
-  conv_lhs => rw [← Nat.div_add_mod K 2, pow_add, pow_mul, Nat.mul_mod, Nat.pow_mod]
-  norm_num
-
 lemma pow2_mod5 (K : ℕ) : 2 ^ K % 5 = 2 ^ (K % 4) % 5 := by
   conv_lhs => rw [← Nat.div_add_mod K 4, pow_add, pow_mul, Nat.mul_mod, Nat.pow_mod]
   norm_num
-
-lemma even_of_dvd3 (K : ℕ) (h : 3 ∣ 2 ^ K - 1) : K % 2 = 0 := by
-  have h1 := Nat.one_le_two_pow (n := K)
-  have h2 := pow2_mod3 K
-  have h3 : K % 2 < 2 := Nat.mod_lt _ (by norm_num)
-  interval_cases hr : K % 2 <;> omega
 
 lemma four_of_dvd5 (K : ℕ) (h : 5 ∣ 2 ^ K - 1) : K % 4 = 0 := by
   have h1 := Nat.one_le_two_pow (n := K)
@@ -1692,23 +1534,6 @@ lemma cast_ne_zero_of_not_dvd (q : ℕ) [Fact q.Prime] (a : ℕ) (h : ¬ q ∣ a
   rwa [Ne, ZMod.natCast_eq_zero_iff]
 
 /-- The common shape of the final steps for `q = 3` (`k = 4`, `d = 6`). -/
-theorem finalE (eps : ℕ) (Gam : List ℕ) (cases : List Case) (i : ℕ)
-    (sts : List Elt) (h : fullHyp 3 4 6 eps Gam cases i sts) (hG : Gam.getD 2 0 % 3 ≠ 0) (m : ℕ) (hm : 1 ≤ m)
-    (hdiv : 3 ∣ 2 ^ (padicValNat 2 m + 1) - 1) (h3 : 3 ∣ padicValNat 2 m + 1)
-    (h18 : ¬ 18 ∣ padicValNat 2 m + 1) (hn : (2 * m + eps) % 3 = 2) :
-    ¬ (3 : ℤ) ∣ (P (2 * m + eps)).content := by
-  intro hc
-  have h2 := even_of_dvd3 _ hdiv
-  obtain ⟨K', hK'⟩ : ∃ K', padicValNat 2 m + 1 = 6 * K' := ⟨(padicValNat 2 m + 1) / 6, by omega⟩
-  have hK1 : 1 ≤ K' := by omega
-  have hb := bridge 3 (by norm_num) (by norm_num) 4 6 eps Gam cases i sts h (by norm_num) m K' hm hK' hK1 hc
-  haveI : Fact (Nat.Prime 3) := ⟨by norm_num⟩
-  rw [hn] at hb
-  have h1 : (K' : ZMod 3) ≠ 0 := cast_ne_zero_of_not_dvd 3 K' (by omega)
-  have h2' : ((Gam.getD 2 0 : ℕ) : ZMod 3) ≠ 0 := cast_ne_zero_of_not_dvd 3 _ (by omega)
-  exact mul_ne_zero h1 h2' hb
-
-/-- Theorem D, part `n = 3` (mod 5): `k = 4`, `d = 4`. -/
 theorem finalD4 (eps : ℕ) (Gam4 : List ℕ) (cases4 : List Case) (i4 : ℕ)
     (sts4 : List Elt) (h4 : fullHyp 5 4 4 eps Gam4 cases4 i4 sts4) (hG4 : Gam4.getD 3 0 % 5 ≠ 0)
     (m : ℕ) (hm : 1 ≤ m) (hdiv : 5 ∣ 2 ^ (padicValNat 2 m + 1) - 1)
