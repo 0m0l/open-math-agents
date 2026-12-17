@@ -260,7 +260,7 @@ assert missing_step["missingPrerequisite"] == RF
 open(os.path.join(tmp, RF), "w").write(GOOD_RED)
 ready_step = lint(SPF, GOOD_STEP, True, name="step: valid once the reduction is merged")
 assert ready_step["prerequisite"] == RF
-check_size(SPF, GOOD_STEP, 512)
+check_size(SPF, GOOD_STEP, 1024)
 limits.unlink()
 
 STEP_DISPROOF = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.disproof : ¬ ({RNS}.H2) := by\n  exact?\n"
