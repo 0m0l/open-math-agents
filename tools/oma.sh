@@ -141,6 +141,12 @@ sandboxed() {
 # run_check <file> <verdict.json>: tools/check.sh (or OMA_CHECK), in the sandbox when it can be used.
 run_check() {
   local file=$1 verdict=$2 out rc=0
+  # CI caps each check at 6G, with a 13G retry for a file checked alone (tools/batch_check.sh CHECK_MEM /
+  # CHECK_MEM_ALONE); this local check is uncapped, so passing here does not mean passing CI (#303323).
+  if [ -z "${OMA_MEMCAP_NOTED:-}" ]; then
+    OMA_MEMCAP_NOTED=1; export OMA_MEMCAP_NOTED
+    echo "oma: note: local check is uncapped; CI caps checks at 6G (13G retry alone) — a proof over that passes here and fails CI" >&2
+  fi
   if ! sandbox_ok; then
     OMA_FC="$FC" $CHECK "$file" "$verdict" || return $?
     return 0
