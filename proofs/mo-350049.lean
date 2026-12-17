@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_350049
-import Mathlib
-
 namespace OMA.MO350049
 
 open OMA.S_mo_350049
 
-open OMA.S_mo_350049
 
 theorem main' : 
     ∀ (F₁ F₂ : Type) [Field F₁] [Fintype F₁] [Field F₂] [Fintype F₂],
@@ -26,5 +23,5 @@ theorem main' :
 
 end OMA.MO350049
 
-theorem OMA.solution : type_of% @OMA.S_mo_350049.main := by
-  exact OMA.MO350049.main'
+theorem OMA.solution : type_of% @OMA.S_mo_350049.main :=
+  OMA.MO350049.main'
