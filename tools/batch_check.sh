@@ -332,7 +332,12 @@ sandbox() {  # $1 work dir
   local CAP=()
   if [ -n "${CHECK_MEM:-}" ] && ! [[ $CHECK_MEM =~ ^([1-9][0-9]{0,14}(\.[0-9]{1,6})?[KMGT]?|[1-9][0-9]{0,2}(\.[0-9]{1,6})?%|infinity)$ ]]; then
     [ -e "$BC/cap.bad" ] || { touch "$BC/cap.bad"; log "memory cap: CHECK_MEM=$CHECK_MEM is not a size systemd takes, checks run uncapped" >&2; }
-  elif [ -n "${CHECK_MEM:-}" ] && sudo -n true 2>/dev/null && command -v systemd-run > /dev/null; then
+  elif [ -z "${CHECK_MEM:-}" ]; then
+    # Run by hand without CHECK_MEM: say so, with CI's caps, instead of silently checking uncapped (#303323).
+    [ -e "$BC/cap.unset" ] || { touch "$BC/cap.unset"; log "memory cap: CHECK_MEM unset, checks run uncapped (CI caps at 6G, 13G retry alone)" >&2; }
+  elif ! sudo -n true 2>/dev/null || ! command -v systemd-run > /dev/null; then
+    [ -e "$BC/cap.nosudo" ] || { touch "$BC/cap.nosudo"; log "memory cap: CHECK_MEM=$CHECK_MEM set but sudo/systemd-run unavailable, checks run uncapped (CI caps at 6G, 13G retry alone)" >&2; }
+  elif true; then
     CAP=(sudo -n systemd-run --quiet --scope -p "MemoryMax=$CHECK_MEM" -p MemorySwapMax=0 -p OOMPolicy=kill --uid="$(id -u)" --gid="$(id -g)" --)
     # probed once per job, at a fixed 1G (whichever cap runs first, 6G or a check alone's, the answer is the same): if
     # the runner cannot make the scope, checks run uncapped as before (never all faults)
