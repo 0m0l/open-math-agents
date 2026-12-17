@@ -573,30 +573,6 @@ theorem order_concentration (n : ℕ) (hn : 64 ≤ n) :
 
 /-- Most tuples are never used. The support occupies at most a fraction 2^(-n)
 of the tuple space as soon as the threshold exponent is positive. -/
-theorem sparse (n : ℕ) (ht : 0 < threshold n) :
-    (((univ.filter fun x : Fin (lengthFor n) → Sym n => band n (size x) ≠ 0).card : ℝ) /
-      (n.factorial : ℝ)^lengthFor n) ≤ (1/2 : ℝ)^n := by
-  have hsub : (univ.filter fun x : Fin (lengthFor n) → Sym n => band n (size x) ≠ 0)
-      ⊆ fails (Sym n) (lengthFor n) := by
-    intro x hx
-    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-    intro h
-    have hm := (mem_filter.mp hx).2
-    rw [size_eq, h, Subgroup.card_top, Nat.card_perm, Nat.card_fin] at hm
-    have hh : n.factorial < n.factorial * 2 ^ threshold n :=
-      lt_mul_of_one_lt_right n.factorial_pos (one_lt_pow₀ (by decide) ht.ne')
-    exact hm (if_neg (fun H => hh.not_ge H.2))
-  have hu := fail_bound (Sym n) (lengthFor n)
-  have he : Nat.card (Sym n) = n.factorial := by rw [Sym, Nat.card_perm, Nat.card_fin]
-  rw [he] at hu
-  refine (div_le_div_of_nonneg_right (by exact_mod_cast card_le_card hsub)
-    (by positivity)).trans (hu.trans ?_)
-  have hk : (n.factorial : ℝ) < 2 ^ (Nat.log 2 n.factorial).succ := by
-    exact_mod_cast Nat.lt_pow_succ_log_self (by decide : 1 < 2) n.factorial
-  rw [lengthFor, pow_add, div_le_iff₀ (by positivity), one_div, inv_pow, mul_comm, mul_assoc,
-    mul_inv_cancel₀ (by positivity), mul_one]
-  linarith
-
 theorem sparse_error (n : ℕ) (hn : 64 ≤ n) :
     |sparseFormula n - (Erdos1162.f n : ℝ)| ≤ 4 * (1/2:ℝ)^n * (Erdos1162.f n : ℝ) := by
   have h := order_estimate n (band n) (band_nn n)
