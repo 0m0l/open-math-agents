@@ -327,3 +327,83 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   : > "$ROOT/writer-pending.tsv"; load_durable_writer_hints
   expect "$legacy" ''; expect "$valid_batch" "10.$SHA_A"; expect "$check" "10.$SHA_A"
 )
+
+# Queue metadata cannot identify every conflict. Hold a real verdict invocation
+# just before disposition and send other rows through artifact resolution.
+(
+  repo=$(cd "$(dirname "$0")/.." && pwd)
+  ROOT=$(mktemp -d); export ROOT REPO=fixture/repository
+  trap 'touch "$ROOT/release"; wait; rm -rf "$ROOT"' EXIT
+  cd "$ROOT"; mkdir -p done base_1/tools base_2/tools batch/owner
+  eval "$(sed -n '/^verdict() {/,/^}/p' "$repo/tools/merger_loop.sh")"
+  echo 7 > batch/owner/pr.txt; echo '{"verdict":"accepted"}' > batch/owner/verdict.json
+  cat > base_1/tools/verdict_one.sh <<'SH'
+echo "$RUN_ID" >> "$ROOT/entered"
+if [[ $RUN_ID == owner ]]; then
+  echo "$$" > "$ROOT/ready"
+  for _ in {1..1000}; do [[ -e $ROOT/release ]] && break; sleep .02; done
+  [[ -e $ROOT/release ]] || exit 1
+fi
+echo 'Tphases=end=0'
+SH
+  cp base_1/tools/verdict_one.sh base_2/tools/
+  gh() {
+    [[ $1 == run && $2 == download ]] || return 1
+    mkdir -p "$W/artifact"
+    echo "${resolved:-7}" > "$W/artifact/pr.txt"
+    echo '{"verdict":"rejected"}' > "$W/artifact/verdict.json"
+  }
+  owner() { verdict owner "$SHA_A" 3 url 0 1 success 'batch #7' batch; }
+  contender() { verdict 111 "${head:-$SHA_A}" 2 url 0 2 "$1" "$2" "${3:-}"; }
+  start_owner() {
+    owner & pid=$!
+    for _ in {1..300}; do [[ -s ready ]] && return 0; sleep .01; done
+    return 1
+  }
+  start_owner
+  deferred() {
+    ORDER_RETRY=0
+    contender "$@"
+    [[ $ORDER_RETRY == 1 && ! -e done/pr.7.$SHA_A && $(cat entered) == owner ]]
+  }
+  for OMA_ORDER_MODE in use off observe; do
+    deferred failure 'legacy title'
+    deferred failure 'check-proof #8'
+    deferred timed_out 'check-proof #7'
+    deferred success 'check-proof #7'
+    deferred failure 'check-proof #7' remerge
+  done
+  # The same SHA on another PR and a different SHA with the same prefix proceed.
+  resolved=8 contender failure 'legacy title'
+  head="${SHA_A%?}b" contender failure 'legacy title'
+  [[ -e done/pr.8.$SHA_A && -e done/pr.7.${SHA_A%?}b ]]
+  touch release; wait "$pid"
+  ORDER_RETRY=0; contender failure 'legacy title'
+  [[ $ORDER_RETRY == 0 && -e done/pr.7.$SHA_A && $(wc -l < entered) == 3 ]]
+
+  # Kill the supervising shell. The still-running child must keep the lock.
+  # A contended review survives checkpointing and can decide after the child exits.
+  rm release ready entered "done/pr.7.$SHA_A"
+  start_owner
+  kill -KILL "$pid"; wait "$pid" 2>/dev/null || :
+  source "$repo/tools/merger_order.sh"
+  ORDER_ROWS="$ROOT/review-rows"; ORDER_DIR=""; ORDER_SEQ=0
+  row=$(printf '111\t%s\t2\turl\twhen\tsuccess\tlegacy title' "$SHA_A")
+  reserve_merger_turn "$row" 111.2
+  touch done/111.2
+  OMA_DEDICATED_WRITER_STORE=1 ordered_verdict 111 "$SHA_A" 2 url 0 2 success 'legacy title' '' & peer=$!
+  exec {ORDER_FD}>&-
+  wait "$peer"
+  [[ -s $ORDER_ROWS/111.2 && $(cat "$ORDER_ROWS/.pr/111.2") == 7 && $(cat entered) == owner ]]
+  mkdir snapshot; : > snapshot/queue.tsv; ls done > snapshot/done.list
+  python3 -I "$repo/tools/merger_turn.py" checkpoint "$ORDER_ROWS" snapshot
+  [[ $(cat snapshot/queue.tsv) == "$row" ]]
+  if grep -Fxq 111.2 snapshot/done.list; then exit 1; fi
+  touch release
+  for _ in {1..300}; do
+    ORDER_RETRY=0; contender success 'legacy title'
+    (( ORDER_RETRY )) || break
+    sleep .01
+  done
+  [[ -e done/pr.7.$SHA_A && $(wc -l < entered) == 2 ]]
+)

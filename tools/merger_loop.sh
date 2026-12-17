@@ -1106,7 +1106,22 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     echo "$ID" >> "$ROOT/watch.txt"; rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   PR=$(head -c 12 "$W/artifact/pr.txt" 2>/dev/null | tr -cd '0-9'); [ -n "$PR" ] || return 0
-  [ -e "$ROOT/done/pr.$PR.$SHA" ] && return 0   # this head already has its verdict (from check-proof or the batch checker)
+  # Titles and conclusions are scheduling hints. Only now do we know the
+  # receipt key, including for legacy artifacts and checks rejected by re-lint.
+  [[ $PR =~ ^[1-9][0-9]*$ && $SHA =~ ^[0-9a-f]{40}$ ]] || return 1
+  [[ ! -e $ROOT/done/pr.$PR.$SHA ]] || return 0  # avoid locking already settled rows
+  # A deferred legacy row must still identify its PR to the writer.
+  if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
+    local pr_record="$ORDER_ROWS/.pr/$ID.$ATT"
+    mkdir -p "$ORDER_ROWS/.pr" && printf '%s\n' "$PR" > "$pr_record.tmp" &&
+      mv "$pr_record.tmp" "$pr_record" || return 1
+  fi
+  [[ -d $ROOT/review-locks ]] || mkdir -p "$ROOT/review-locks" || return 1
+  # Never wait while holding a filing-order turn. Recovery retries the saved
+  # row even if the owner dies. Keep the same inode across retries and let
+  # the worker inherit the descriptor until it can no longer publish.
+  { flock -n 8 || { ORDER_RETRY=1; return 0; }
+  [[ ! -e $ROOT/done/pr.$PR.$SHA ]] || return 0  # recheck under the lock
   # Held by the land audit's stop (tools/verdict_one.sh land_audit_hold: done/landhold.<pr>.<head>, below): while the stop
   # is still on main as this merger reads it, kept again (row and file turn) without a worker or a read; the batch
   # checker's new verdict for this head (the census lists it at once) is a new row, whose receipt retires this one above.
@@ -1159,9 +1174,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     [ "$RM" = 0 ] && RM=1
   fi
   if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
-    local durable pr_record="$ORDER_ROWS/.pr/$ID.$ATT"
-    mkdir -p "$ORDER_ROWS/.pr" && printf '%s\n' "$PR" > "$pr_record.tmp" &&
-      mv "$pr_record.tmp" "$pr_record" || return 1
+    local durable
     if [[ -e "$ROOT/writer-has-claims" || -e "$ROOT/writer-block-main" ]]; then
       durable=$(python3 -I "$B/tools/writer_admission.py" state "$PR" "$SHA") || return 1
     else
@@ -1255,6 +1268,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     echo "$(date -u +%s) $PR" >> "$ROOT/verdicts.log"
   fi
   git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true
+  } 8>> "$ROOT/review-locks/$PR.$SHA"
 }
 refresh   # LAST_REFRESH stays 0: the first pass refreshes again and sees a new merger_loop.sh at once
 configure_durable_writer || exit 1
