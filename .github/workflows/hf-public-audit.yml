@@ -1,0 +1,37 @@
+name: Cross-check public proof revisions
+on:
+  workflow_dispatch:
+    inputs:
+      revisions:
+        description: 'Public rows only. One per line, separated by spaces. PR HEAD RUN ATTEMPT SOURCE_SHA256'
+        required: true
+        type: string
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+jobs:
+  audit:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/hf_public_audit.py
+            /tests/test_hf_public_audit.py
+      - run: python3 -IB tests/test_hf_public_audit.py
+      - name: Compare exact public revisions with completed GitHub checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLIC_REVISIONS: ${{ inputs.revisions }}
+        run: python3 -IB tools/hf_public_audit.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: crosscheck-${{ github.run_id }}
+          path: crosscheck.json
+          if-no-files-found: error
+          retention-days: 7
