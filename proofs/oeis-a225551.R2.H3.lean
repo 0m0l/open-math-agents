@@ -2885,3 +2885,4 @@ end OMA.KQK.SmallBoards
 
 
 theorem OMA.solution : OMA.R_oeis_a225551_R2.H3 := OMA.KQK.SmallBoards.small_boards
+
