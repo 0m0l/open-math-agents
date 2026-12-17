@@ -11,7 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, acceptSubmission, gitBlobId, parseKeys, sha256hex } from "../lib/submitcore.ts";
 import { blobKey, HfBucket } from "../lib/hfbucket.ts";
-import { BACKFILL_BATCH, BACKFILL_RETRY_MINUTES, backfillBatch, blobBackfillStep, D1SubmitStore } from "../lib/submitstore.ts";
+import { BACKFILL_BATCH, BACKFILL_BUDGET_MS, BACKFILL_RETRY_MINUTES, BACKFILL_RUN_SUBREQUESTS, BACKFILL_STEPS, BACKFILL_SUBREQUESTS_PER_ROW, backfillBatch, backfillSteps,
+  blobBackfillRun, blobBackfillStep, D1SubmitStore } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-hfbackfill-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -342,4 +343,88 @@ test("race: claims and backfill steps running together never hand out an empty o
   assert.equal(served.length, bodies.length);
   for (const f of served) assert.equal(await sha256hex(f.content), f.sha256);
   assert.ok(blobs(db).every((r) => r.store === "hf" && r.content === ""));
+});
+
+// --- several steps per cron run (SUBMIT_BLOB_BACKFILL_STEPS: blobBackfillRun) -------------------------------------
+test("a run: SUBMIT_BLOB_BACKFILL_STEPS steps back to back, each one a whole step; 1 by default", { skip }, async () => {
+  const bodies = Array.from({ length: 7 }, (_, i) => `theorem r${i} : True := trivial\n`);
+  const db = await seeded(bodies), g = gateway(), s = hfStore(db, g);
+  // default (no variable): one step, as before
+  const one = await blobBackfillRun(s, { flag: "1", mode: "hf", batch: "2" });
+  assert.deepEqual([one.ran, one.steps, one.moved, one.stopped], [true, 1, 2, "steps"]);
+  const seen = [];
+  const run = await blobBackfillRun(s, { flag: "1", mode: "hf", batch: "2", steps: "2", onStep: (x) => seen.push(x.moved) });
+  assert.deepEqual([run.steps, run.moved, run.created, run.failed, run.stopped, run.done], [2, 4, 4, 0, "steps", false]);
+  assert.deepEqual(seen, [2, 2]);
+  assert.equal(blobs(db).filter((r) => r.store === "hf").length, 6);
+  // the last row: the run stops at the end, done
+  const end = await blobBackfillRun(s, { flag: "1", mode: "hf", batch: "2", steps: "6" });
+  assert.deepEqual([end.steps, end.moved, end.stopped, end.done, end.remainingAtMost], [1, 1, "end", true, 0]);
+  // every row read back and checked before it was cleared (one PUT each), steps counted one by one in D1
+  assert.ok(blobs(db).every((r) => r.content === "" && r.store === "hf"));
+  for (const b of bodies) assert.equal(new TextDecoder().decode(g.objects.get(blobKey(await sha256hex(b)))), b);
+  assert.equal(g.puts(), 7);
+  assert.equal(db.prepare("SELECT steps FROM sub_blob_backfill").get().steps, 4);
+  assert.equal(db.prepare("SELECT lease_until FROM sub_blob_backfill").get().lease_until, null);
+  // off or another mode: nothing
+  assert.deepEqual(await blobBackfillRun(s, { flag: "0", mode: "hf", steps: "6" }), { ran: false, reason: "off" });
+  assert.deepEqual(await blobBackfillRun(s, { flag: "1", mode: "shadow", steps: "6" }), { ran: false, reason: "mode" });
+  assert.deepEqual([backfillSteps("6"), backfillSteps("20"), backfillSteps("0"), backfillSteps("21"), backfillSteps("x"), backfillSteps(undefined), backfillSteps(" 3 ")],
+    [6, 20, BACKFILL_STEPS, BACKFILL_STEPS, BACKFILL_STEPS, BACKFILL_STEPS, 3]);
+});
+
+test("a run stops at the first failure (counted, the row kept in D1 and retried later), and when another run holds the lease", { skip }, async () => {
+  const bodies = Array.from({ length: 6 }, (_, i) => `theorem f${i} : True := trivial\n`);
+  const db = await seeded(bodies), g = gateway(), s = hfStore(db, g);
+  const badKey = blobKey(await sha256hex(bodies[1]));
+  g.failPutFor.add(badKey);
+  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "2", steps: "5" }));
+  assert.deepEqual([run.steps, run.moved, run.failed, run.stopped], [1, 1, 1, "failed"]);
+  const bad = blobs(db).find((r) => r.content === bodies[1]);
+  assert.equal(bad.store, "d1", "a row whose PUT failed keeps its body in D1");
+  assert.equal(db.prepare("SELECT reason FROM sub_blob_backfill_retry").get().reason, "put_503");
+  assert.equal(db.prepare("SELECT failed FROM sub_blob_backfill").get().failed, 1);
+  assert.equal(blobs(db).filter((r) => r.store === "hf").length, 1, "no step after the failing one");
+  g.failPutFor.clear();
+  // another run takes the lease between two steps: this one stops, nothing done twice
+  const busy = await blobBackfillRun(s, {
+    flag: "1", mode: "hf", batch: "1", steps: "5",
+    onStep: () => db.prepare("UPDATE sub_blob_backfill SET lease_until = ? WHERE k = 1").run(FAR),
+  });
+  assert.deepEqual([busy.steps, busy.moved, busy.stopped], [1, 1, "busy"]);
+  assert.deepEqual(await blobBackfillRun(s, { flag: "1", mode: "hf", steps: "5" }), { ran: false, reason: "busy" });
+  db.prepare("UPDATE sub_blob_backfill SET lease_until = NULL WHERE k = 1").run();
+  // the restore guard closing mid-run stops it before the next step
+  let open = true;
+  const closed = await blobBackfillRun(s, { flag: "1", mode: "hf", batch: "1", steps: "5", onStep: () => { open = false; }, stillOpen: async () => open });
+  assert.deepEqual([closed.steps, closed.moved, closed.stopped], [1, 1, "closed"]);
+});
+
+test("a run keeps to its time and subrequest budgets: no step starts late, each step's budget cut to what is left", { skip }, async () => {
+  // a fake step: records what it was given, moves the whole batch, takes 30 s
+  const t = clockAt(Date.parse("2026-12-18T00:00:00Z"));
+  const given = [];
+  const fake = (mins = 30_000) => ({
+    blobBackfillStep: async (opts) => {
+      given.push({ batch: opts.batch, budgetMs: opts.budgetMs });
+      t.t += mins;
+      return { ran: true, picked: opts.batch, attempted: opts.batch, moved: opts.batch, bytes: opts.batch, created: opts.batch, existed: 0, failed: 0, mismatch: 0,
+        retried: 0, stopped: "batch", ms: mins, cursor: 0, end: 1e9, remainingAtMost: 1e9, done: false };
+    },
+  });
+  const run = await blobBackfillRun(fake(), { flag: "1", mode: "hf", batch: "300", steps: "6", now: t });
+  assert.deepEqual([run.steps, run.stopped, run.ms], [2, "time", 60_000]);
+  assert.deepEqual(given, [{ batch: 300, budgetMs: BACKFILL_BUDGET_MS }, { batch: 300, budgetMs: 15_000 }]);
+  // with steps = 1, the step gets exactly what it got before the runs (the batch, BACKFILL_BUDGET_MS)
+  given.length = 0;
+  await blobBackfillRun(fake(), { flag: "1", mode: "hf", batch: "300", now: t });
+  assert.deepEqual(given, [{ batch: 300, budgetMs: BACKFILL_BUDGET_MS }]);
+  // fast steps: the rows tried stay under the subrequest budget (the last batch cut to fit)
+  given.length = 0;
+  const big = await blobBackfillRun(fake(1), { flag: "1", mode: "hf", batch: "1000", steps: "20", now: t });
+  const rowsMax = Math.floor(BACKFILL_RUN_SUBREQUESTS / BACKFILL_SUBREQUESTS_PER_ROW);
+  assert.equal(big.stopped, "subrequests");
+  assert.equal(big.attempted, rowsMax);
+  assert.ok(big.attempted * BACKFILL_SUBREQUESTS_PER_ROW <= 10_000 - 100);
+  assert.deepEqual(given.map((x) => x.batch), [1000, rowsMax - 1000]);
 });
