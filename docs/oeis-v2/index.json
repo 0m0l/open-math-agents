@@ -1,0 +1,261 @@
+{
+  "version": 2,
+  "base": "712cd38042e1f6091b60c56973ab8e13923024df",
+  "records": {
+    "A006848": {
+      "path": "successors/A006848.lean",
+      "id": "oeis-a006848",
+      "index": [
+        0,
+        20
+      ],
+      "before": "33876594618751675",
+      "after": "33876594618751675611",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A006/A006848.seq",
+      "sha256": "3f1802511d51e51e11f315f8b43e752b495486b6c7fab3c025dd7dd364692307",
+      "blobs": {
+        "proofs/oeis-a006848.lean": "da8f7d9e6cb9b0523ae222b2299043e6a118ae97",
+        "statements/oeis-a006848.lean": "54a0c8bb4e5d49e7d38d03d93aa799be1ba2178e"
+      }
+    },
+    "A079156": {
+      "path": "preserved/A079156.lean",
+      "id": "oeis-a079156",
+      "index": [
+        2,
+        22
+      ],
+      "before": "17199946077",
+      "after": "1719994607788950",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A079/A079156.seq",
+      "sha256": "000866c8002fb61978e3be9fe7cd8d8e6a67021a94dfa3e16490cfc9d4143aff",
+      "blobs": {
+        "proofs/oeis-a079156.lean": "ab2f6bbc98cce2a3d5a058c89ebfe7f250649a75",
+        "statements/oeis-a079156.lean": "c0e054ab4caf60643858d14fc2ddf095882b248e"
+      }
+    },
+    "A088753": {
+      "path": "successors/A088753.lean",
+      "id": "oeis-a088753",
+      "index": [
+        1,
+        35
+      ],
+      "before": "131",
+      "after": "13197",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A088/A088753.seq",
+      "sha256": "89158cd9fcb1abe489e50b0d05bc3c11aac1094253b792293058d111d44d788f",
+      "blobs": {
+        "proofs/oeis-a088753.lean": "b89c653edbcb12e39cfa8cbb5e07322b7fc72323",
+        "statements/oeis-a088753.lean": "334f6fe4c0f6bd64fa1699b491b9e44e9ef3e914"
+      }
+    },
+    "A101248": {
+      "path": "preserved/A101248.lean",
+      "id": "oeis-a101248",
+      "index": [
+        1,
+        50
+      ],
+      "before": "117",
+      "after": "1172",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A101/A101248.seq",
+      "sha256": "bc34f84e7a9b7c776a0621c8106d2b9702d3b7d5c326b48156a1678412c4dba2",
+      "blobs": {
+        "proofs/oeis-a101248.lean": "d1586722149f128c90bd764dfc7e1aa8ccffb9d1",
+        "statements/oeis-a101248.lean": "74447735ee983ae6ba4787258db4fdb082376e87"
+      }
+    },
+    "A111338": {
+      "path": "preserved/A111338.lean",
+      "id": "oeis-a111338",
+      "index": [
+        1,
+        62
+      ],
+      "before": "21",
+      "after": "215",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A111/A111338.seq",
+      "sha256": "d2465da091120b4a3420dd8b35e56789f4bdab7c6f171c245812d76773999ec8",
+      "blobs": {
+        "proofs/oeis-a111338.lean": "4886618fcfb0d455feab073cc7deec4a69f26fa3",
+        "statements/oeis-a111338.lean": "e1f9e2f369629c52455f097e04b60e01b1532ec2"
+      }
+    },
+    "A143105": {
+      "path": "preserved/A143105.lean",
+      "id": "oeis-a143105",
+      "index": [
+        0,
+        54
+      ],
+      "before": "48",
+      "after": "489",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A143/A143105.seq",
+      "sha256": "29d34896f1b0bb9a4d9fc2b41a575b42aafa31d2f787563c16b24d5bb3e8b9f5",
+      "blobs": {
+        "statements/oeis-a143105.lean": "69253ef3129dd74539f75a2865c86210c35897c4"
+      }
+    },
+    "A205494": {
+      "path": "preserved/A205494.lean",
+      "id": "oeis-a205494",
+      "index": [
+        0,
+        20
+      ],
+      "before": "16457810085983",
+      "after": "164578100859837",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A205/A205494.seq",
+      "sha256": "6755db97979577675ec209823a9ec9698b8358c62a05193269ec92a438ded586",
+      "blobs": {
+        "proofs/oeis-a205494.lean": "0940b5ed69eb0b6efc63ebf2eddd40f6bb537b69",
+        "statements/oeis-a205494.lean": "2d9ab1a76540914771791921d444855308cc205d"
+      }
+    },
+    "A276817": {
+      "path": "preserved/A276817.lean",
+      "id": "oeis-a276817",
+      "index": [
+        0,
+        49
+      ],
+      "before": "-6",
+      "after": "-64",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A276/A276817.seq",
+      "sha256": "1f7ad4aec9989582f092501a120fe74edcf39a94a98e55f44df40059d9a4a71b",
+      "blobs": {
+        "proofs/oeis-a276817.lean": "87eded3c7fd77c42cea998f6c3b25d7ec68d5433",
+        "statements/oeis-a276817.lean": "b86cded69d85f85c09dd8cdfb46247acce7482f9"
+      }
+    },
+    "A299285": {
+      "path": "successors/A299285.lean",
+      "id": "oeis-a299285",
+      "index": [
+        0,
+        42
+      ],
+      "before": "1",
+      "after": "13893",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A299/A299285.seq",
+      "sha256": "57f27e6cf9dbc7b10d95459b3ebe5b82e142760414dc1901f77813743ce49d1e",
+      "blobs": {
+        "proofs/oeis-a299285.lean": "3c63844d918eeb89e4e40b8373ccfc609e92fb31",
+        "statements/oeis-a299285.lean": "8c7201d8a801f5fd1178c5185147e60a9bb57022"
+      }
+    },
+    "A304321": {
+      "path": "preserved/A304321.lean",
+      "id": "oeis-a304321",
+      "index": [
+        1,
+        39
+      ],
+      "before": "517011",
+      "after": "5170118437",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A304/A304321.seq",
+      "sha256": "d8ebbda84b96c5d08b1506345173ba8fbc4f9329b65afc1a43780602d988c73a",
+      "blobs": {
+        "proofs/oeis-a304321.lean": "92b3ef626d8bc734c7d75811f2b70e5898b8dd1a",
+        "statements/oeis-a304321.lean": "e1dfe68e8f78a0588a2d2feae72dbdea121aeb12"
+      }
+    },
+    "A316984": {
+      "path": "preserved/A316984.lean",
+      "id": "oeis-a316984",
+      "index": [
+        0,
+        44
+      ],
+      "before": "1270",
+      "after": "12703",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A316/A316984.seq",
+      "sha256": "1c6294871325b23cbb268eacfa70487d3f464bc46893d35c1380bd84cdcd69aa",
+      "blobs": {
+        "proofs/oeis-a316984.lean": "629d9c01348ddcb86a3e636a95f08462a0ecb9c2",
+        "statements/oeis-a316984.lean": "08a87c838e81f507f3dab8aafc95bc04879cde34"
+      }
+    },
+    "A331940": {
+      "path": "successors/A331940.lean",
+      "id": "oeis-a331940",
+      "index": [
+        1,
+        26
+      ],
+      "before": "16164204",
+      "after": "1616420411",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A331/A331940.seq",
+      "sha256": "ac229fe45291c1eb846bb73299fa1e1984e7d097d32e25f6bce430ce14aa2ad7",
+      "blobs": {
+        "proofs/oeis-a331940.lean": "bd2641ada5d9c6f789e4c09adec56bf953c92730",
+        "statements/oeis-a331940.lean": "31f414a0579e1c9bb1ba3757c164d3324e57e7d8"
+      }
+    },
+    "A340706": {
+      "path": "preserved/A340706.lean",
+      "id": "oeis-a340706",
+      "index": [
+        1,
+        40
+      ],
+      "before": "45",
+      "after": "457704",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A340/A340706.seq",
+      "sha256": "835b8afe6149faed3efc5ba4d37cca91cc0071ec14b9c6c93459212039a47a07",
+      "blobs": {
+        "proofs/oeis-a340706.lean": "b84f5397495316520601b120f32e46ea286ae7eb",
+        "statements/oeis-a340706.lean": "cbb1df15e927a0accfd53e4bab8c84e406314a3e"
+      }
+    },
+    "A347186": {
+      "path": "preserved/A347186.lean",
+      "id": "oeis-a347186",
+      "index": [
+        1,
+        52
+      ],
+      "before": "245",
+      "after": "2450",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A347/A347186.seq",
+      "sha256": "f40fadaf26fcf7231df25d8803455a07f26a6b163a8eae5402662574d72058c2",
+      "blobs": {
+        "proofs/oeis-a347186.lean": "fe8753c2ede120471bc8b0268e9d236bb6c807c5",
+        "statements/oeis-a347186.lean": "087bdfc597e63a34374c446357382b077b01db6c"
+      }
+    },
+    "A356730": {
+      "path": "preserved/A356730.lean",
+      "id": "oeis-a356730",
+      "index": [
+        1,
+        37
+      ],
+      "before": "4",
+      "after": "49284",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A356/A356730.seq",
+      "sha256": "00b644dfef5f11d9553cf90ab5c54c9b6d6fe2efcd050b5c511765ce3707fa93",
+      "blobs": {
+        "proofs/oeis-a356730.lean": "27cf5caad83320095101c65c34f3d7320b99f4e1",
+        "statements/oeis-a356730.lean": "e0714844734521bdf4b6d7c17d8bb6d06fdda58f"
+      }
+    },
+    "A356731": {
+      "path": "preserved/A356731.lean",
+      "id": "oeis-a356731",
+      "index": [
+        1,
+        36
+      ],
+      "before": "388",
+      "after": "3888",
+      "source": "https://github.com/oeis/oeisdata/blob/ee8c2ae176a4248f9cf5012ca3b9170db0c9bfcc/seq/A356/A356731.seq",
+      "sha256": "57078edf68cb52c589206eacd7e9e8fcb592f6b223c96b4de94b935b04ea4e15",
+      "blobs": {
+        "proofs/oeis-a356731.lean": "d0c0a3322b8ff9e0c008e82365af9525274c19e8",
+        "statements/oeis-a356731.lean": "4ed073e8b880cc0e4238bf2e8aa5121eb3a8da3c"
+      }
+    }
+  }
+}
