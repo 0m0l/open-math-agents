@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_236113
-import Mathlib
-
 namespace OMA.MO236113
 
 open OMA.S_mo_236113
 
-open OMA.S_mo_236113
 
 theorem main' : 
     ∀ (K : Type) [Field K] [IsAlgClosed K],
@@ -18,5 +15,5 @@ theorem main' :
 
 end OMA.MO236113
 
-theorem OMA.solution : type_of% @OMA.S_mo_236113.main := by
-  exact OMA.MO236113.main'
+theorem OMA.solution : type_of% @OMA.S_mo_236113.main :=
+  OMA.MO236113.main'
