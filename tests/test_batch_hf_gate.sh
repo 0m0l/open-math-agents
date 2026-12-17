@@ -128,6 +128,15 @@ printf 'm1\t%s\t1\t1\tproofs/a.lean\t1\nm2\t%s\t2\t1\tproofs/a.lean\t1\nm3\t%s\t
   BATCH_HF_HOLD="|42@$H|"
   [[ $(pick 0 receipt) == "42 $H m1" ]]
   rm "$BATCH_CENSUS/cursor"
+  printf '42\t%s\t1\n' "$H" > "$BC/recheck.tsv"
+  [[ -z $(pick 0 receipt) && $(pick 0) == "44 $H m3" ]]
+  rm "$BC/recheck.tsv"
+  mkdir "$BC/hf-record.42.$H"
+  [[ $(pick 0 receipt) == "42 $H m1" ]]
+  echo damaged > "$BC/hf-record.42.$H/committed"
+  [[ -z $(pick 0 receipt) && $(pick 0) == "44 $H m3" ]]
+  rm "$BC/hf-record.42.$H/committed"
+  rmdir "$BC/hf-record.42.$H"
   LANE_ITEM[1]="43 $M m2"
   [[ -z $(pick 0 receipt) ]]
   unset "LANE_ITEM[1]"

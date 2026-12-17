@@ -523,6 +523,9 @@ class Gate(unittest.TestCase):
     def test_delivery_write_fsync_error(self):
         self.record_once(self.dynamic(), write_failure='fsync')
 
+    def test_delivery_rename_failure(self):
+        self.record_once(self.dynamic(), write_failure='rename')
+
     def test_delivery_write_io_success(self):
         self.record_once(self.dynamic(), write_failure='success')
 
@@ -572,7 +575,7 @@ class Gate(unittest.TestCase):
             end = shell.index('\n', start+1) if name=='log' else shell.index('\n}',start)+2
             functions.append(shell[start:end])
         cmd = '\n'.join(functions) + '''
-pick() { [[ -s $BC/done.tsv ]] || echo "42 $REV $REV"; }
+pick() { [[ -s $BC/hf-record.42.$REV/committed ]] || echo "42 $REV $REV"; }
 prepare() { return 1; }
 sandbox() { touch "$BC/unexpected-compile"; }
 hf_delivery_tick
@@ -582,7 +585,7 @@ hf_delivery_tick
             # Repeat with a fresh work file, as prepare would, against the same journals.
             cmd = cmd.replace('prepare() { return 1; }',
                               'prepare() { rm -f "$BC/remote.accept" "$BC/verdict.json"; return 1; }')
-            cmd = cmd.replace('[[ -s $BC/done.tsv ]] || echo', 'echo')
+            cmd = cmd.replace('[[ -s $BC/hf-record.42.$REV/committed ]] || echo', 'echo')
             attacks = {
                 'missing': 'rm "$w/file"',
                 'unreadable': 'chmod 000 "$w/file"',
@@ -600,10 +603,11 @@ hf_delivery_tick
             anchor = 'def append(fd, line):'
             self.assertIn(anchor, cmd)
             fault = {
-                'verdict': "if fd == v: raise OSError('injected verdict failure')",
-                'done': "if fd == d: raise OSError('injected done failure')",
-                'short': "os.write = lambda fd, line: 0",
+                'verdict': "if line == verdict: raise OSError('injected verdict failure')",
+                'done': "if line == done: raise OSError('injected done failure')",
+                'short': "os.write(fd, line[:5]); raise OSError()",
                 'fsync': "os.fsync = lambda fd: sys.exit(1)",
+                'rename': "os.rename = lambda *args: sys.exit(1)",
                 'success': 'pass',
             }.get(write_failure, 'pass')
             cmd = cmd.replace(anchor, anchor+'\n    '+fault)
@@ -639,10 +643,11 @@ hf_delivery_tick
                 else:
                     self.assertFalse((self.work/'done.tsv').exists())
                 return
-            verdicts = (self.work/'verdicts.jsonl').read_bytes().splitlines()
-            marks = (self.work/'done.tsv').read_bytes().splitlines()
+            pub = self.publish_pairs(shell)
+            verdicts = (pub/'verdicts.jsonl').read_bytes().splitlines()
+            marks = (pub/'done.tsv').read_bytes().splitlines()
             valid = write_failure == 'success'
-            self.assertEqual(len(verdicts), int(write_failure in ('done','fsync','success')))
+            self.assertEqual(len(verdicts), int(valid))
             self.assertEqual(len(marks), int(valid))
             self.assertEqual(proc.stdout.count(b'reviewed HF acceptance'), int(valid))
             self.assertTrue((self.work/'hf-wait.tsv').exists())
@@ -657,14 +662,42 @@ hf_delivery_tick
             self.assertFalse((self.work/'done.tsv').exists())
             return
         self.assertFalse((self.work/'hf-wait.tsv').exists(),proc.stdout)
-        lines=(self.work/'verdicts.jsonl').read_text().splitlines()
+        pub = self.publish_pairs(shell)
+        lines=(pub/'verdicts.jsonl').read_text().splitlines()
         self.assertEqual(len(lines),1)
         verdict=json.loads(lines[0])
         self.assertEqual((verdict.get('checker'), verdict.get('env_commit')), ('remote', self.base))
         audit=runpy.run_path(str(TOOLS/'land_audit.py'))['census_remote']
-        self.assertEqual(audit(self.work/'verdicts.jsonl'), {(42,self.merge):(verdict['t'],self.base)})
+        self.assertEqual(audit(pub/'verdicts.jsonl'), {(42,self.merge):(verdict['t'],self.base)})
         self.assertEqual((verdict['pr'],verdict['head'],verdict['verdict']),(42,self.merge,'accepted'))
-        self.assertEqual(len((self.work/'done.tsv').read_text().splitlines()),1)
+        self.assertEqual(len((pub/'done.tsv').read_text().splitlines()),1)
+
+    def publish_pairs(self, shell):
+        # Both views must be built from one snapshot. Neither shared input is mutated.
+        for filename in ('verdicts.jsonl', 'done.tsv'):
+            self.assertEqual((self.work/filename).read_bytes(), b'')
+        pub = self.work/'pub'
+        pub.mkdir()
+        (self.work/'open.txt').write_text('43 head merge\n')  # partial refresh
+        start = shell.index('publish_now() {')
+        block = shell[start:shell.index('\n}', start)+2]
+        cmd = 'set -e\nlog() { :; }\n' + block + '\npublish_now\npublish_now'
+        sp.run(['bash','-c',cmd], check=True, timeout=8,
+               env=dict(self.env, WS=str(TOOLS.parent), BC=str(self.work), SHARD='0', SHARDS='1'))
+        if (pub/'verdicts.jsonl').stat().st_size:
+            # Even a restored half alongside the committed pair must export one pair.
+            for name in ('verdicts.jsonl', 'done.tsv'):
+                before = (pub/'verdicts.jsonl').read_bytes(), (pub/'done.tsv').read_bytes()
+                (self.work/name).write_bytes((pub/name).read_bytes())
+                sp.run(['bash','-c',cmd], check=True, timeout=8,
+                       env=dict(self.env, WS=str(TOOLS.parent), BC=str(self.work), SHARD='0', SHARDS='1'))
+                self.assertEqual(before, ((pub/'verdicts.jsonl').read_bytes(), (pub/'done.tsv').read_bytes()))
+                (self.work/name).write_bytes(b'')
+        else:
+            self.assertEqual((pub/'done.tsv').read_bytes(), b'')
+        self.assertGreaterEqual(int((self.work/'published.count').read_text()),
+                         len((pub/'verdicts.jsonl').read_bytes().splitlines()))
+        return pub
 
     def test_exact_native_and_hold(self):
         self.init()

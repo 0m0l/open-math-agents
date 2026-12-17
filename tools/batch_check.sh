@@ -482,10 +482,10 @@ PY
 )
   [ -n "$OUT" ] || return 0
   if [[ ${5:-} == hf ]]; then
-    # Append only. Never replace a shared journal or roll it back over another writer.
-    # An ambiguous write quarantines this revision for reconciliation, never retry it here.
+    # One immutable file commits the pair. No partial HF write can enter either
+    # native journal. A failed stage leaves the reservation pending.
     python3 -IB - "$BC" "$W" "$OUT" <<'PY' || return 0
-import json, os, re, stat, sys, time
+import fcntl, hashlib, json, os, re, stat, sys, tempfile, time
 from contextlib import ExitStack
 from pathlib import Path
 root, work = map(Path, sys.argv[1:3])
@@ -502,11 +502,13 @@ if not re.fullmatch(r"(?:proofs|reductions)/[A-Za-z0-9_.'-]{1,204}\.lean", path)
     sys.exit(1)
 if json.loads((work / 'verdict.json').read_bytes()).get('file') != path:
     sys.exit(1)
+if row.get('rechecked'):
+    sys.exit(1)  # a requested native recheck cannot be satisfied by an HF receipt
 mark = '\t' + path if path.startswith('proofs/') else ''
-done = f"{pr}\t{head}\t{int(time.time())}{mark}\n".encode()
+done = f"{pr}\t{head}\t{row['t']}{mark}\n".encode()
 verdict = (sys.argv[3] + '\n').encode()
 def journal(name):
-    fd = os.open(root / name, os.O_CREAT | os.O_RDWR | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    fd = os.open(root / name, os.O_CREAT | os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
     stack.callback(os.close, fd)
     info = os.fstat(fd)
     if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
@@ -526,11 +528,14 @@ with ExitStack() as stack:
         for line in previous:
             if line.startswith(pair + b'\t'):
                 sys.exit(1)
-    # Same-worker retries cannot produce a second verdict, even if done.tsv failed.
+    # A terminated process releases its lock. A fresh, verified receipt may
+    # retry an interrupted stage, but never replace a committed answer.
     guard = root / ('hf-record.' + pr + '.' + head)
-    try:
-        guard.mkdir(mode=0o700)
-    except FileExistsError:
+    guard.mkdir(mode=0o700, exist_ok=True)
+    lock = os.open(guard, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    stack.callback(os.close, lock)
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    if os.path.lexists(guard / 'committed'):
         sys.exit(1)
     v = journal('verdicts.jsonl')
     if os.path.samestat(os.fstat(v), os.fstat(d)):
@@ -543,8 +548,13 @@ with ExitStack() as stack:
                 old = json.loads(line)
                 if old.get('head') == head and str(old.get('pr')) == pr:
                     sys.exit(1)
-    append(v, verdict)
-    append(d, done)
+    # Stage in the same directory. The rename is the only commit point.
+    fd, stage = tempfile.mkstemp(dir=guard)
+    with os.fdopen(fd, 'wb', buffering=0) as pending:
+        append(fd, hashlib.sha256(verdict + done).digest())
+        append(fd, verdict)
+        append(fd, done)
+    os.rename(stage, guard / 'committed')
 PY
     RECORDED=1
     return 0
@@ -1225,6 +1235,25 @@ recheck_heads = {tuple(r[:2]) for r in recheck}
 sys.path.insert(0, os.path.join(os.environ["WS"], "tools"))
 from batch_routes import latest_answers
 answered = latest_answers(bc, active)
+# A committed local pair has the same filing-order effect as a native answer.
+import hashlib
+from pathlib import Path
+for pair in Path(bc).glob("hf-record.*.*/committed"):
+    try:
+        _, pr, head = pair.parent.name.split(".")
+        if pr in active:
+            packet = pair.read_bytes()
+            raw = packet[32:]
+            if hashlib.sha256(raw).digest() != packet[:32]:
+                raise ValueError()
+            verdict, line = raw.decode().splitlines()
+            p, h, stamp, *mark = line.split("\t")
+            if (p, h) != (pr, head):
+                raise ValueError()
+            answered[p, h] = int(stamp), mark[0] if mark else ""
+    except (ValueError, OSError):
+        # The reservation and guard still block retries on this revision.
+        continue
 done = set(answered)
 done.update((p, h) for p, h, *fields in rows("rej.tsv", 2, active) if fields[-1:] != ["green"])
 for p, h, stamp in recheck:
@@ -1296,6 +1325,11 @@ for key, items in groups.items():
         continue   # one check per file at a time
     items.sort()
     p, h, m, _ = items[0]
+    if f'|{p}@{h}|' in os.environ.get('BATCH_HF_HOLD', ''):
+        # Never try to satisfy a native recheck with a receipt, or re-enter a
+        # quarantined transaction. Keep the oldest filing in place until release.
+        if (str(p), h) in recheck_heads or (Path(bc) / f'hf-record.{p}.{h}' / "committed").exists():
+            continue
     if (str(p), h) in deferred:
         continue   # an uncertain first filing still holds its place
     if key in unreported and unreported[key] < p:
@@ -1846,7 +1880,7 @@ worker() {
 # pub/verdicts.jsonl: every verdict of the last 3 hours (this job's and the ones it inherited), so a merger that was
 # slow to read one round still finds them in the next; pub/done.tsv: what the next job of this shard must not redo.
 publish_now() {
-  python3 -I - "$BC" <<'PY'
+  python3 -I - "$BC" <<'PY' || return 1
 import json, os, sys, time
 bc = sys.argv[1]; now = time.time(); keep = []; n = 0
 for line in open(os.path.join(bc, "verdicts.jsonl"), encoding="utf-8"):
@@ -1859,7 +1893,6 @@ for line in open(os.path.join(bc, "verdicts.jsonl"), encoding="utf-8"):
         continue
     if now - d.get("t", 0) <= 10800:
         keep.append(line)
-open(os.path.join(bc, "pub", "verdicts.jsonl"), "w", encoding="utf-8").writelines(keep)
 # heads answered, kept while their pull request is open (a rejected one can stay open for days)
 openp = None
 if os.path.exists(os.path.join(bc, "open.txt")):
@@ -1867,6 +1900,46 @@ if os.path.exists(os.path.join(bc, "open.txt")):
 sys.path.insert(0, os.path.join(os.environ["WS"], "tools"))
 from batch_routes import latest_answers
 rows = latest_answers(bc, openp or None)
+# Take one snapshot for both outputs and the publication cursor. Each pair
+# is immutable, even when a worker commits the next one during this read.
+from pathlib import Path
+pairs = sorted(Path(bc).glob("hf-record.*.*/committed"))
+if pairs:
+    seen = {(str(d.get("pr")), d.get("head")) for d in map(json.loads, keep) if isinstance(d, dict)}
+    import hashlib
+    for pair in pairs:
+        n += 1
+        try:
+            _, pr, head = pair.parent.name.split(".")
+            packet = pair.read_bytes()
+            raw = packet[32:]
+            if hashlib.sha256(raw).digest() != packet[:32]:
+                raise ValueError("HF pair digest mismatch")
+            verdict, answer = raw.decode().splitlines(keepends=True)
+            d = json.loads(verdict)
+            p, h, stamp, *mark = answer.rstrip("\n").split("\t")
+            if not (verdict.endswith("\n") and answer.endswith("\n") and
+                    (pr, head) == (p, h) == (str(d["pr"]), d["head"]) and
+                    int(stamp) == d["t"] and len(mark) <= 1 and
+                    d["checker"] == "remote" and d["verdict"] == "accepted"):
+                raise ValueError("invalid HF pair")
+            # A partial open.txt snapshot must not swallow a committed pair.
+            # If an identical half was restored, supply only its missing partner.
+            if now - d["t"] > 10800:
+                continue
+            if (pr, head) in rows and rows[pr, head] != (int(stamp), mark[0] if mark else ""):
+                raise ValueError("conflicting HF receipt")
+            if (pr, head) in seen:
+                if verdict not in keep:
+                    raise ValueError("conflicting HF verdict")
+            else:
+                keep.append(verdict)
+            rows[pr, head] = (int(stamp), mark[0] if mark else "")
+            seen.add((pr, head))
+        except (OSError, ValueError, TypeError, KeyError):
+            print("::warning::HF pair quarantined, reconciliation required", file=sys.stderr)
+            continue
+open(os.path.join(bc, "pub", "verdicts.jsonl"), "w", encoding="utf-8").writelines(keep)
 with open(os.path.join(bc, "pub", "done.tsv"), "w") as f:
     for (pr, head), (stamp, mark) in rows.items():
         f.write(f"{pr}\t{head}\t{stamp}" + ("\t" + mark if mark else "") + "\n")
@@ -1885,6 +1958,10 @@ publish() {  # one round: new verdicts go out at most once a minute; a round wai
   local START; START=$(date -u +%s)
   while :; do
     local N P NOW LASTP; N=$(wc -l < "$BC/verdicts.jsonl"); P=$(cat "$BC/published.count" 2>/dev/null || echo 0)
+    local pair
+    for pair in "$BC"/hf-record.*.*/committed; do
+      if [[ -f $pair ]]; then N=$((N + 1)); fi
+    done
     NOW=$(date -u +%s); LASTP=$(stat -c %Y "$BC/published.count" 2>/dev/null || echo 0)
     if [ "$N" -gt "$P" ] && { [ $(( NOW - LASTP )) -ge "${PUBLISH_EVERY:-60}" ] || [ -e "$BC/worker.done" ] || [ $(( NOW - START )) -ge "${PUBLISH_WAIT:-120}" ]; }; then
       publish_now; break
