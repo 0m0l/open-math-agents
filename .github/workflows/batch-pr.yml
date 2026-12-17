@@ -39,6 +39,10 @@ permissions:
 # for the slowest shard (4-5 Dec: runs waited a median 54 minutes for the previous one, the lanes idle 10% of the time).
 # The lanes stay in this workflow: the site takes the queue's OIDC token from batch-pr.yml on main only (lib/ghoidc.ts,
 # app/api/queue).
+# Phase B bulk credit (tools/credit_batch.py, /api/verdict/batch; step 2, 17 Dec, owner's go): every job sends its
+# credit in bulk. "0" turns it off (one by one, as before). The merger (backlog.yml) does not read this.
+env:
+  OMA_CREDIT_BATCH: "1"
 concurrency:
   group: ${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}
   cancel-in-progress: false

@@ -69,6 +69,10 @@ export default defineConfig({
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV
       // credit:merged-source-trust-off:v1) keeps it off whatever this says.
       OMA_MERGED_SOURCE_TRUST: bindings.text("0"),
+      // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
+      // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
+      // hourly deploy (--force) replaces variables set in the dashboard.
+      OMA_CREDIT_BATCH: bindings.text("1"),
       // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
       // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).
       // Namespaces 7301-7305 are production's; the preview uses 7401-7405.
