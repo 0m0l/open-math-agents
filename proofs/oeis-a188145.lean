@@ -1,90 +1,89 @@
 import OMAStatements.S_oeis_a188145
-import Mathlib
 
-namespace OMA.Aux188145
+open OMA.S_oeis_a188145
 
-theorem pf1 : (4748929206 : ℕ).primeFactors = {2, 3, 7, 37, 1669, 1831} := by
-  have e : (4748929206 : ℕ) = 2 * (3 * (7 * (37 * (1669 * 1831)))) := by norm_num
-  have h2 : Nat.Prime 2 := by norm_num
-  have h3 : Nat.Prime 3 := by norm_num
-  have h7 : Nat.Prime 7 := by norm_num
-  have h37 : Nat.Prime 37 := by norm_num
-  have h1669 : Nat.Prime 1669 := by norm_num
-  have h1831 : Nat.Prime 1831 := by norm_num
-  rw [e, Nat.primeFactors_mul (by norm_num) (by norm_num),
-    Nat.primeFactors_mul (by norm_num) (by norm_num),
-    Nat.primeFactors_mul (by norm_num) (by norm_num),
-    Nat.primeFactors_mul (by norm_num) (by norm_num),
-    Nat.primeFactors_mul (by norm_num) (by norm_num),
-    h2.primeFactors, h3.primeFactors, h7.primeFactors, h37.primeFactors,
-    h1669.primeFactors, h1831.primeFactors]
-  decide
+set_option maxRecDepth 4096 in
+lemma counter_primeA : Nat.Prime 1446001 := by norm_num
 
-theorem fac1 (p : ℕ) (hp : p ∈ ({2, 3, 7, 37, 1669, 1831} : Finset ℕ)) :
-    (4748929206 : ℕ).factorization p = 1 := by
-  have e : (4748929206 : ℕ) = 2 * (3 * (7 * (37 * (1669 * 1831)))) := by norm_num
-  have h2 : Nat.Prime 2 := by norm_num
-  have h3 : Nat.Prime 3 := by norm_num
-  have h7 : Nat.Prime 7 := by norm_num
-  have h37 : Nat.Prime 37 := by norm_num
-  have h1669 : Nat.Prime 1669 := by norm_num
-  have h1831 : Nat.Prime 1831 := by norm_num
-  rw [e, Nat.factorization_mul (by norm_num) (by norm_num),
-    Nat.factorization_mul (by norm_num) (by norm_num),
-    Nat.factorization_mul (by norm_num) (by norm_num),
-    Nat.factorization_mul (by norm_num) (by norm_num),
-    Nat.factorization_mul (by norm_num) (by norm_num),
-    h2.factorization, h3.factorization, h7.factorization, h37.factorization,
-    h1669.factorization, h1831.factorization]
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp [Finsupp.single_apply]
+set_option maxRecDepth 4096 in
+lemma counter_primeB : Nat.Prime 1015661 := by norm_num
 
-theorem pf2 : (4769647901 : ℕ).primeFactors = {347, 709, 19387} := by
-  have e : (4769647901 : ℕ) = 347 * (709 * 19387) := by norm_num
-  have h347 : Nat.Prime 347 := by norm_num
-  have h709 : Nat.Prime 709 := by norm_num
-  have h19387 : Nat.Prime 19387 := by norm_num
-  rw [e, Nat.primeFactors_mul (by norm_num) (by norm_num),
-    Nat.primeFactors_mul (by norm_num) (by norm_num),
-    h347.primeFactors, h709.primeFactors, h19387.primeFactors]
-  decide
+lemma counter_primeI : Nat.Prime 1109101813 := by
+  apply lucas_primality _ 2
+  · reduce_mod_char
+  · intro q hq hd
+    have hfac : 1109101813 - 1 = 2 * 2 * 3 * 7 * 13 * 1015661 := by decide
+    rw [hfac] at hd
+    simp only [hq.dvd_mul, Nat.prime_dvd_prime_iff_eq hq Nat.prime_two,
+      Nat.prime_dvd_prime_iff_eq hq Nat.prime_three,
+      Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 7),
+      Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 13),
+      Nat.prime_dvd_prime_iff_eq hq counter_primeB] at hd
+    rcases hd with ((((rfl | rfl) | rfl) | rfl) | rfl) | rfl <;> (reduce_mod_char; decide)
 
-theorem fac2 (p : ℕ) (hp : p ∈ ({347, 709, 19387} : Finset ℕ)) :
-    (4769647901 : ℕ).factorization p = 1 := by
-  have e : (4769647901 : ℕ) = 347 * (709 * 19387) := by norm_num
-  have h347 : Nat.Prime 347 := by norm_num
-  have h709 : Nat.Prime 709 := by norm_num
-  have h19387 : Nat.Prime 19387 := by norm_num
-  rw [e, Nat.factorization_mul (by norm_num) (by norm_num),
-    Nat.factorization_mul (by norm_num) (by norm_num),
-    h347.factorization, h709.factorization, h19387.factorization]
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-  rcases hp with rfl | rfl | rfl <;>
-    simp [Finsupp.single_apply]
+lemma counter_primeP : Nat.Prime 4737099277 := by
+  apply lucas_primality _ 5
+  · reduce_mod_char
+  · intro q hq hd
+    have hfac : 4737099277 - 1 = 2 * 2 * 3 * 3 * 7 * 13 * 1446001 := by decide
+    rw [hfac] at hd
+    simp only [hq.dvd_mul, Nat.prime_dvd_prime_iff_eq hq Nat.prime_two,
+      Nat.prime_dvd_prime_iff_eq hq Nat.prime_three,
+      Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 7),
+      Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 13),
+      Nat.prime_dvd_prime_iff_eq hq counter_primeA] at hd
+    rcases hd with (((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl <;> (reduce_mod_char; decide)
 
-theorem d1 : OMA.S_oeis_a188145.arithDeriv 4748929206 = 4769647901 := by
-  unfold OMA.S_oeis_a188145.arithDeriv
-  rw [Finset.sum_congr pf1 (fun p hp => by rw [fac1 p hp, one_mul])]
-  decide
+lemma counter_primeT : Nat.Prime 4436407253 := by
+  apply lucas_primality _ 2
+  · reduce_mod_char
+  · intro q hq hd
+    have hfac : 4436407253 - 1 = 2 * 2 * 1109101813 := by decide
+    rw [hfac] at hd
+    simp only [hq.dvd_mul, Nat.prime_dvd_prime_iff_eq hq Nat.prime_two,
+      Nat.prime_dvd_prime_iff_eq hq counter_primeI] at hd
+    rcases hd with (rfl | rfl) | rfl <;> (reduce_mod_char; decide)
 
-theorem d2 : OMA.S_oeis_a188145.arithDeriv 4769647901 = 20718695 := by
-  unfold OMA.S_oeis_a188145.arithDeriv
-  rw [Finset.sum_congr pf2 (fun p hp => by rw [fac2 p hp, one_mul])]
-  decide
+lemma counter_sum_add (n : ℕ) (f g : ℕ →₀ ℕ) :
+    (f + g).sum (fun p e => e * (n / p)) =
+      f.sum (fun p e => e * (n / p)) + g.sum (fun p e => e * (n / p)) :=
+  Finsupp.sum_add_index' (fun _ => zero_mul _) (fun _ _ _ => add_mul _ _ _)
 
-theorem np : ¬ Nat.Prime 4769647901 := by
-  have e : (4769647901 : ℕ) = 347 * 13745383 := by norm_num
-  rw [e]
-  exact Nat.not_prime_mul (by norm_num) (by norm_num)
+lemma counter_sum_single (n p : ℕ) :
+    (Finsupp.single p (1 : ℕ)).sum (fun q e => e * (n / q)) = n / p := by
+  rw [Finsupp.sum_single_index, one_mul]
+  exact zero_mul _
 
-end OMA.Aux188145
+lemma counter_arithDeriv (n : ℕ) :
+    arithDeriv n = n.factorization.sum (fun p e => e * (n / p)) := by
+  unfold Finsupp.sum
+  rw [Nat.support_factorization]
+  rfl
+
+lemma counter_derivN : arithDeriv 2228757838835730 = 2303191880245721 := by
+  have f : Nat.factorization 2228757838835730 =
+      Finsupp.single 2 1 + Finsupp.single 3 1 + Finsupp.single 5 1 +
+        Finsupp.single 15683 1 + Finsupp.single 4737099277 1 := by
+    change Nat.factorization (2 * 3 * 5 * 15683 * 4737099277) = _
+    simp (disch := decide) only [Nat.factorization_mul, Nat.prime_two.factorization,
+      Nat.prime_three.factorization, (show Nat.Prime 5 by norm_num).factorization,
+      (show Nat.Prime 15683 by norm_num).factorization, counter_primeP.factorization]
+  rw [counter_arithDeriv, f]
+  simp only [counter_sum_add, counter_sum_single]
+
+lemma counter_derivM : arithDeriv 2303191880245721 = 74434041409991 := by
+  have f : Nat.factorization 2303191880245721 =
+      Finsupp.single 31 1 + Finsupp.single 16747 1 + Finsupp.single 4436407253 1 := by
+    change Nat.factorization (31 * 16747 * 4436407253) = _
+    simp (disch := decide) only [Nat.factorization_mul,
+      (show Nat.Prime 31 by norm_num).factorization,
+      (show Nat.Prime 16747 by norm_num).factorization, counter_primeT.factorization]
+  rw [counter_arithDeriv, f]
+  simp only [counter_sum_add, counter_sum_single]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a188145.main) := by
   intro h
-  have hl : OMA.S_oeis_a188145.arithDeriv (OMA.S_oeis_a188145.arithDeriv 4748929206)
-      + 4748929206 = OMA.S_oeis_a188145.arithDeriv 4748929206 := by
-    rw [OMA.Aux188145.d1, OMA.Aux188145.d2]
-  have hr := ((h 4748929206 (by norm_num)).mp hl).2
-  rw [OMA.Aux188145.d1] at hr
-  exact OMA.Aux188145.np hr
+  have H := h 2228757838835730 (by decide)
+  rw [counter_derivN, counter_derivM] at H
+  have hp := (H.mp (by decide)).2
+  rcases (Nat.dvd_prime hp).mp (show 31 ∣ 2303191880245721 by decide) with he | he <;> omega

@@ -1,33 +1,4 @@
 import OMAStatements.S_mo_342810
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.GCDMonoid.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-import Mathlib.Algebra.Order.Field.Rat
-import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Data.Finset.Prod
-import Mathlib.Data.Fintype.Fin
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Data.Int.ModEq
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Data.Nat.GCD.BigOperators
-import Mathlib.Data.Nat.ModEq
-import Mathlib.Data.Rat.BigOperators
-import Mathlib.Data.Rat.Cast.Order
-import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.NumberTheory.ArithmeticFunction.Misc
-import Mathlib.NumberTheory.Divisors
-import Mathlib.NumberTheory.FactorisationProperties
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.NormNum.Prime
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 The elementary missing-residue lift is related to Lemma 3.1 of Nathan McNew and
@@ -51,7 +22,6 @@ def V (n : ℕ) : ℚ := ∏ p ∈ n.primeFactors, (1 - W n p)
 
 end Cover342810
 
-open scoped BigOperators
 open Finset
 namespace Cover342810
 
@@ -206,10 +176,6 @@ lemma ratio_gt_two (n : ℕ) (hn : n.Abundant) : 2 < R n := by
   rw [ratio_sigma n hn.pos]
   exact Nat.abundant_iff_two_lt_abundancyIndex.mp hn
 
-lemma ratio_le_two_of_not_abundant (n : ℕ) (hn : 0 < n) (ha : ¬ n.Abundant) : R n ≤ 2 := by
-  rw [ratio_sigma n hn]
-  exact le_of_not_gt (fun h ↦ ha (Nat.abundant_iff_two_lt_abundancyIndex.mpr h))
-
 lemma ratio_del_le (n p : ℕ) (hn : 0 < n) (hp : p ∈ n.primeFactors)
     (hproper : ∀ d ∈ n.properDivisors, ¬d.Abundant) :
     R n - (∏ x ∈ n.primeFactors.erase p, (1 + W n x)) / (Q n p : ℚ) ≤ 2 := by
@@ -226,24 +192,24 @@ lemma ratio_del_le (n p : ℕ) (hn : 0 < n) (hp : p ∈ n.primeFactors)
 
 theorem ratio_excess_le (n p : ℕ) (hn : 0 < n)
     (hp : p ∈ n.primeFactors) (hproper : ∀ d ∈ n.properDivisors, ¬ d.Abundant) :
-    Cover342810.R n - 2 ≤ 2 / ((Cover342810.Q n p : ℚ) - 1) := by
+    R n - 2 ≤ 2 / ((Q n p : ℚ) - 1) := by
   have hQ : (1 : ℚ) < Q n p := by
     exact_mod_cast (Nat.one_lt_pow (exppos hp).ne' (Nat.prime_of_mem_primeFactors hp).one_lt)
-  have ht : (1 : ℚ) ≤ 1 + Cover342810.W n p := by
-    linarith [Cover342810.w_nonneg n p]
-  let T : ℚ := ∏ x ∈ n.primeFactors.erase p, (1 + Cover342810.W n x)
-  have hT : 0 ≤ T := Finset.prod_nonneg fun x _ ↦ by linarith [Cover342810.w_nonneg n x]
-  have hRT : Cover342810.R n = (1 + Cover342810.W n p) * T := by
-    exact (Finset.mul_prod_erase n.primeFactors (fun x ↦ 1 + Cover342810.W n x) hp).symm
-  have hdel := Cover342810.ratio_del_le n p hn hp hproper
-  change Cover342810.R n - T / (Cover342810.Q n p : ℚ) ≤ 2 at hdel
-  have hTR : T ≤ Cover342810.R n := by
+  have ht : (1 : ℚ) ≤ 1 + W n p := by
+    linarith [w_nonneg n p]
+  let T : ℚ := ∏ x ∈ n.primeFactors.erase p, (1 + W n x)
+  have hT : 0 ≤ T := Finset.prod_nonneg fun x _ ↦ by linarith [w_nonneg n x]
+  have hRT : R n = (1 + W n p) * T := by
+    exact (Finset.mul_prod_erase n.primeFactors (fun x ↦ 1 + W n x) hp).symm
+  have hdel := ratio_del_le n p hn hp hproper
+  change R n - T / (Q n p : ℚ) ≤ 2 at hdel
+  have hTR : T ≤ R n := by
     calc
       T = 1 * T := (one_mul _).symm
       _ ≤ (1 + W n p) * T := mul_le_mul_of_nonneg_right ht hT
       _ = R n := hRT.symm
-  have hQpos : 0 < (Cover342810.Q n p : ℚ) := zero_lt_one.trans hQ
-  have hex : Cover342810.R n - 2 ≤ Cover342810.R n / (Cover342810.Q n p : ℚ) := by
+  have hQpos : 0 < (Q n p : ℚ) := zero_lt_one.trans hQ
+  have hex : R n - 2 ≤ R n / (Q n p : ℚ) := by
     have h := div_le_div_of_nonneg_right hTR hQpos.le
     linarith
   apply (le_div_iff₀ (sub_pos.mpr hQ)).2
@@ -253,7 +219,6 @@ end Cover342810
 
 namespace Cover342810
 open Finset
-open scoped BigOperators
 
 section WeightBounds
 
@@ -261,10 +226,6 @@ variable {ι : Type*}
 
 def defect (A : Finset ι) (w : ι → ℚ) : ℚ :=
   (∑ i ∈ A, w i) - 1 + ∏ i ∈ A, (1 - w i)
-
-private theorem sum_nonneg' (A : Finset ι) (w : ι → ℚ)
-    (h0 : ∀ i ∈ A, 0 ≤ w i) : 0 ≤ ∑ i ∈ A, w i :=
-  Finset.sum_nonneg h0
 
 private theorem defect_insert [DecidableEq ι] {A : Finset ι} {i : ι} (hi : i ∉ A) (w : ι → ℚ) :
     defect (insert i A) w =
@@ -287,7 +248,7 @@ theorem defect_bounds (A : Finset ι) (w : ι → ℚ)
     have h0' : ∀ j ∈ A, 0 ≤ w j := fun j hj => h0 j (mem_insert_of_mem hj)
     have h1' : ∀ j ∈ A, w j ≤ 1 := fun j hj => h1 j (mem_insert_of_mem hj)
     obtain ⟨hd0, hd2⟩ := ih h0' h1'
-    have hs0 := sum_nonneg' A w h0'
+    have hs0 := Finset.sum_nonneg h0'
     rw [defect_insert hi, sum_insert hi]
     constructor
     · exact add_nonneg (mul_nonneg (sub_nonneg.mpr hw1) hd0) (mul_nonneg hw0 hs0)
@@ -306,7 +267,7 @@ theorem defect_lower (A : Finset ι) (w : ι → ℚ) (m : ℚ) (hm : m ≤ 1)
     have hwm := h1 i (mem_insert_self i A)
     have h0' : ∀ j ∈ A, 0 ≤ w j := fun j hj => h0 j (mem_insert_of_mem hj)
     have h1' : ∀ j ∈ A, w j ≤ m := fun j hj => h1 j (mem_insert_of_mem hj)
-    have hs0 := sum_nonneg' A w h0'
+    have hs0 := Finset.sum_nonneg h0'
     have hd2 := (defect_bounds A w h0' fun j hj => (h1' j hj).trans hm).2
     have hind := ih h0' h1'
     dsimp only at hind ⊢
@@ -332,7 +293,7 @@ theorem one_add_sum_le_prod (A : Finset ι) (w : ι → ℚ)
   | @insert i A hi ih =>
     have h0' : ∀ j ∈ A, 0 ≤ w j := fun j hj => h0 j (mem_insert_of_mem hj)
     have hw0 := h0 i (mem_insert_self i A)
-    have hs0 := sum_nonneg' A w h0'
+    have hs0 := Finset.sum_nonneg h0'
     have hmul := mul_le_mul_of_nonneg_left (ih h0') (show 0 ≤ 1 + w i by linarith)
     rw [Finset.sum_insert hi, Finset.prod_insert hi]
     nlinarith [mul_nonneg hw0 hs0]
@@ -387,7 +348,7 @@ private theorem prod_le_quadratic (A : Finset ι) (w : ι → ℚ)
     have h0' : ∀ j ∈ A, 0 ≤ w j := fun j hj => h0 j (mem_insert_of_mem hj)
     have ht := h0 i (mem_insert_self i A)
     let s : ℚ := ∑ j ∈ A, w j
-    have hS : 0 ≤ s := sum_nonneg' A w h0'
+    have hS : 0 ≤ s := Finset.sum_nonneg h0'
     rw [sum_insert hi] at hs
     change w i + s ≤ 2/3 at hs
     have hlo : s ≤ 2/3 := by linarith
@@ -408,7 +369,7 @@ private theorem sum_gt_two_thirds (A : Finset ι) (w : ι → ℚ)
   change s ≤ 2/3 at h
   have hbound := prod_le_quadratic A w h0 h
   change (∏ i ∈ A, (1+w i)) ≤ 1+s+(3/4)*s^2 at hbound
-  have h0s : 0 ≤ s := sum_nonneg' A w h0
+  have h0s : 0 ≤ s := Finset.sum_nonneg h0
   nlinarith only [h, hR, hbound, mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ (2/3:ℚ)+s by linarith)]
 
 /-- If all the weights are at most 1/4 and the product is barely greater than 2,
@@ -447,24 +408,7 @@ theorem defect_gt_of_third_weight (A : Finset ι) (w : ι → ℚ) (i : ι) (hi 
 end WeightBounds
 end Cover342810
 
-open scoped BigOperators
 namespace Cover342810
-
-theorem even_one_add_sum_le_prod {ι : Type*} (t : Finset ι) (f : ι → ℚ)
-    (hf : ∀ i ∈ t, 0 ≤ f i) :
-    1 + ∑ i ∈ t, f i ≤ ∏ i ∈ t, (1 + f i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simp
-  | @insert i t hi ih =>
-    have hfi := hf i (Finset.mem_insert_self _ _)
-    have hft : ∀ j ∈ t, 0 ≤ f j := fun j hj => hf j (Finset.mem_insert_of_mem hj)
-    have hs : 0 ≤ ∑ j ∈ t, f j := Finset.sum_nonneg hft
-    rw [Finset.sum_insert hi, Finset.prod_insert hi]
-    calc
-      1 + (f i + ∑ j ∈ t, f j) ≤ (1 + f i) * (1 + ∑ j ∈ t, f j) := by
-        nlinarith [mul_nonneg hfi hs]
-      _ ≤ _ := mul_le_mul_of_nonneg_left (ih hft) (by positivity)
 
 theorem large_even_q_cap (a q δ E : ℚ) (ha : 8 ≤ a) (hq : 1 < q)
     (hd : (1 - 1/a)/(2*a) < δ) (hde : δ ≤ E) (he : E ≤ 2/(q-1)) :
@@ -507,7 +451,6 @@ theorem prime_powers_even_small (a q δ E : ℚ) (ha : a = 2 ∨ a = 4)
 
 end Cover342810
 
-open scoped BigOperators
 namespace Cover342810
 
 /-- Only these nine primes can occur after the cap argument. -/
@@ -552,8 +495,6 @@ theorem boxCertificate :
 
 end Cover342810
 
-open Finset
-open scoped BigOperators
 namespace Cover342810
 
 private lemma weight_le_one (n p : ℕ) (hp : p ∈ n.primeFactors) : W n p ≤ 1 := by
@@ -641,16 +582,10 @@ private lemma two_pow_growth : ∀ e : ℕ, 4 ≤ e → 4*(e+1) < 2*(2^e)-1 := b
 
 private lemma two_pow_growth_small : ∀ e : ℕ, 3 ≤ e → e+1 < 2^e-1 := by
   intro e he
-  induction e with
-  | zero => omega
-  | succ e ih =>
-    by_cases h : 3 ≤ e
-    · have hi := ih h
-      rw [pow_succ]
-      omega
-    · have : e = 2 := by omega
-      subst e
-      decide
+  rcases eq_or_lt_of_le he with rfl | h4
+  · decide
+  · have h := two_pow_growth e (by omega)
+    omega
 
 private lemma fixed_two_lower (a x y : ℚ) (ha : 8 ≤ a) (hx : 0 < x) (hy : 1/x ≤ y)
     (h : (2-1/a)*(1+y) ≤ 2) : 2*a-1 ≤ x := by
@@ -729,7 +664,7 @@ private lemma even_card_odd_le_three (n : ℕ) (hn : 0 < n) (h2 : 2 ∈ n.primeF
     have hm := mul_le_mul_of_nonneg_right hcast (show (0:ℚ) ≤ 1/c by positivity)
     rw [show (3:ℚ)/c = 3*(1/c) by ring]
     exact hm.trans_lt hh
-  have hprod' := Cover342810.even_one_add_sum_le_prod B (W n) (fun p _ => w_nonneg n p)
+  have hprod' := one_add_sum_le_prod B (W n) (fun p _ => w_nonneg n p)
   have hlt : 1+3/c ≤ ∏ p ∈ B, (1+W n p) := by linarith
   have hfac : 0 ≤ 2-1/a := by
     have hi : 1/a ≤ 1 := (div_le_iff₀ (by linarith : 0<a)).2 (by linarith)
@@ -959,15 +894,12 @@ theorem cap_odd (n : ℕ) (hn : 0 < n) (h2 : 2 ∉ n.primeFactors)
   linarith
 end Cover342810
 
-open Finset
-open scoped BigOperators
 namespace Cover342810
 
 private lemma box_prime_inj : Function.Injective boxPrime := by
   intro i j
   fin_cases i <;> fin_cases j <;> decide
 
-private lemma box_prime_lower : ∀ i : Fin 9, 2 ≤ boxPrime i := by decide
 private lemma box_prime_large : ∀ i : Fin 9, 3 ≤ i.val → 7 ≤ boxPrime i := by decide
 private lemma box_prime_two : boxPrime (0 : Fin 9) = 2 := by decide
 private lemma box_prime_three : boxPrime (1 : Fin 9) = 3 := by decide
@@ -1265,8 +1197,6 @@ theorem coverLifts (n p : ℕ) (hn : 0 < n) (hp : p ∈ n.primeFactors)
 
 end Cover342810
 
-open scoped BigOperators
-open Finset
 
 namespace Cover342810
 noncomputable section
@@ -1342,9 +1272,6 @@ private def avoid (n : ℕ) (F : Finset ℕ) (r : ℕ → ℕ) (x : Fin n) : Pro
 
 private def density (n : ℕ) (P : Fin n → Prop) : ℚ :=
   ((univ.filter P).card : ℚ) / n
-
-private lemma density_nonneg (n : ℕ) (P : Fin n → Prop) : 0 ≤ density n P :=
-  div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
 private lemma density_nonavoid {n : ℕ} (hn : 0 < n)
     (F : Finset ℕ) (r : ℕ → ℕ) (h : ∀ d ∈ F, 0 < d ∧ d ∣ n) :
@@ -1474,7 +1401,7 @@ private lemma pureProd_density (n : ℕ) (r : ℕ → ℕ)
     rw [avoidCRT hQ (pureProd_pos hA') hc (pure n p) (A.biUnion (pure n)) r
       (fun d hd => pure_dvd_Q hd) (fun d hd => pureProd_dvd hd)]
     exact mul_le_mul (pure_density n p hp' r) (ih hA') (Finset.prod_nonneg fun q hq =>
-      sub_nonneg.mpr (hw q (hA' hq))) (density_nonneg _ _)
+      sub_nonneg.mpr (hw q (hA' hq))) (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
 
 private lemma pure_disjoint {n p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hne : p ≠ q) :
     Disjoint (pure n p) (pure n q) := by
@@ -1611,10 +1538,6 @@ private theorem lift_as_product (n p : ℕ) (hn : 0 < n) (hp : p ∈ n.primeFact
   intro x hx
   rw [he, Finsupp.erase_ne (Finset.mem_erase.mp hx).1]
 
-private theorem weight_le_unit (n p : ℕ) (hp : p ∈ n.primeFactors) : W n p ≤ 1 := by
-  have h : (2 : ℚ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).two_le
-  exact (w_bounds n p hp).2.trans ((div_le_iff₀ (by linarith : 0 < (p : ℚ)-1)).2 (by linarith))
-
 theorem final_result (n : ℕ) (hc : IsMinimalCoveringNumber n) (ha : IsPrimitiveAbundant n) : n = 12 := by
   have hn : 0 < n := by
     by_contra! hh
@@ -1626,7 +1549,7 @@ theorem final_result (n : ℕ) (hc : IsMinimalCoveringNumber n) (ha : IsPrimitiv
   have htau := fun p hp => lift_as_product n p hn hp hc
   have hdef : defect n.primeFactors (W n) ≤ R n-2 := by
     obtain ⟨M,r,⟨hM,hcover⟩,hlcm⟩ := hc.1
-    exact coverOverlapFinset n hn M r hM hcover hlcm (ratio_sum n hn) (weight_le_unit n)
+    exact coverOverlapFinset n hn M r hM hcover hlcm (ratio_sum n hn) (weight_le_one n)
   have hcap : n.factorization 2 ≤ 2 ∧ ∀ p ∈ n.primeFactors, p ≠ 2 → Q n p ≤ 25 := by
     by_cases h2 : 2 ∈ n.primeFactors
     · obtain ⟨h2e, hc⟩ := cap_even n hn h2 hR ha.2 htau hdef

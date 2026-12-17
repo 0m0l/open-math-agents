@@ -1,7 +1,7 @@
 import MapCanvas from "@/components/MapCanvas";
 import { META } from "@/lib/catalog";
 
-export const metadata = { title: "Map", description: "Every open problem and unformalized result at a glance, by front and status." };
+export const metadata = { title: "Map", description: "Every open math problem and unformalized result on Left to Solve at a glance, by front and status: what is open, being attacked or solved." };
 
 export default function MapPage() {
   return (
