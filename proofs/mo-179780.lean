@@ -1,112 +1,98 @@
 import OMAStatements.S_mo_179780
-import Mathlib
 
-open scoped OnePoint
-open Set Filter Topology
+open Filter Set
+open scoped OnePoint Topology
+
+-- Compact subsets meet finitely many slices, and finite unions of slices are compact.
+private theorem eventually_coclosedCompact_sigma_iff {X : ℕ → Type*}
+    [∀ n, TopologicalSpace (X n)] [∀ n, CompactSpace (X n)] [∀ n, T2Space (X n)]
+    {p : (Σ n, X n) → Prop} :
+    (∀ᶠ z in coclosedCompact (Σ n, X n), p z) ↔
+      ∃ N : ℕ, ∀ n ≥ N, ∀ x : X n, p ⟨n, x⟩ := by
+  rw [hasBasis_coclosedCompact.eventually_iff]
+  constructor
+  · rintro ⟨K, ⟨_, hK⟩, h⟩
+    have hfst : Continuous (Sigma.fst : (Σ n, X n) → ℕ) :=
+      continuous_sigma fun _ => continuous_const
+    have hfinite : (Sigma.fst '' K).Finite := isCompact_iff_finite.mp (hK.image hfst)
+    obtain ⟨M, hM⟩ := hfinite.bddAbove
+    refine ⟨M + 1, fun n hn x => h (x := ⟨n, x⟩) ?_⟩
+    intro hx
+    have hnM : n ≤ M := hM (mem_image_of_mem Sigma.fst hx)
+    exact Nat.not_succ_le_self M (hn.trans hnM)
+  · rintro ⟨N, h⟩
+    let K : Set (Σ n, X n) := (Iio N).sigma (fun _ => univ)
+    have hK : IsCompact K := Set.isCompact_sigma (Iio N).toFinite fun _ _ => isCompact_univ
+    refine ⟨K, ⟨hK.isClosed, hK⟩, ?_⟩
+    rintro ⟨n, x⟩ hx
+    exact h n (by simpa [K, not_lt] using hx) x
+
+private theorem exists_slice_extension {X : Type*} [TopologicalSpace X] [DiscreteTopology X]
+    (f : X → ℂ) {C : ℝ} (hf : ∀ x, ‖f x‖ ≤ C) :
+    ∃ g : C(StoneCech X, ℂ), ∀ x, g (stoneCechUnit x) = f x := by
+  let K := Metric.closedBall (0 : ℂ) C
+  let : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : ℂ) C)
+  let g : X → K := fun x => ⟨f x, by simpa [K, Metric.mem_closedBall] using hf x⟩
+  have hg : Continuous g := continuous_of_discreteTopology
+  refine ⟨⟨fun x => ↑(stoneCechExtend hg x),
+    continuous_subtype_val.comp (continuous_stoneCechExtend hg)⟩, ?_⟩
+  intro x
+  change (↑(stoneCechExtend hg (stoneCechUnit x)) : ℂ) = f x
+  rw [stoneCechExtend_stoneCechUnit]
 
 theorem OMA.solution : type_of% @OMA.S_mo_179780.main := by
+  classical
   intro slice _ _ f
   constructor
-  · rintro ⟨⟨C, hC0, hC⟩, htail⟩
-    -- Stone-Cech extension of each slice into a closed ball
-    haveI hcomp : CompactSpace (Metric.closedBall (0 : ℂ) C) :=
-      isCompact_iff_compactSpace.mp (isCompact_closedBall 0 C)
-    let g : ∀ n, slice n → Metric.closedBall (0 : ℂ) C := fun n x =>
-      ⟨f ⟨n, x⟩, by simpa using hC ⟨n, x⟩⟩
-    have hg : ∀ n, Continuous (g n) := fun n => continuous_of_discreteTopology
-    let Gn : ∀ n, StoneCech (slice n) → ℂ := fun n z => (stoneCechExtend (hg n) z).val
-    have hGn : ∀ n, Continuous (Gn n) := fun n =>
-      continuous_subtype_val.comp (continuous_stoneCechExtend (hg n))
-    have hGunit : ∀ n (x : slice n), Gn n (stoneCechUnit x) = f ⟨n, x⟩ := by
-      intro n x
-      simp only [Gn, stoneCechExtend_stoneCechUnit, g]
-    let G : (Σ n, StoneCech (slice n)) → ℂ := fun y => Gn y.1 y.2
-    have hG : Continuous G := continuous_sigma fun n => hGn n
-    have hbound : ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, ∀ z, ‖Gn n z‖ ≤ ε := by
+  · rintro ⟨⟨C, _, hbound⟩, htail⟩
+    choose G hG using fun n =>
+      exists_slice_extension (fun x : slice n => f ⟨n, x⟩) (fun x => hbound ⟨n, x⟩)
+    let g : C((Σ n, StoneCech (slice n)), ℂ) :=
+      ⟨fun z => G z.1 z.2, continuous_sigma fun n => (G n).continuous⟩
+    have hlim : Tendsto g (coclosedCompact _) (𝓝 (0 : ℂ)) := by
+      apply Metric.tendsto_nhds.mpr
       intro ε hε
-      obtain ⟨N, hN⟩ := htail ε hε
-      refine ⟨N, fun n hn => ?_⟩
-      have hcl : IsClosed {z : StoneCech (slice n) | ‖Gn n z‖ ≤ ε} :=
-        isClosed_le (continuous_norm.comp (hGn n)) continuous_const
-      have hsub : range (stoneCechUnit : slice n → StoneCech (slice n)) ⊆
-          {z | ‖Gn n z‖ ≤ ε} := by
-        rintro _ ⟨x, rfl⟩
-        simp only [mem_setOf_eq, hGunit]
-        exact (hN n hn x).le
-      have := hcl.closure_subset_iff.mpr hsub
-      rw [denseRange_stoneCechUnit.closure_range] at this
-      intro z
-      exact this (mem_univ z)
-    let F : OnePoint (Σ n, StoneCech (slice n)) → ℂ := fun p => Option.elim p 0 G
-    have hF : Continuous F := by
-      rw [continuous_iff_continuousAt]
-      intro p
-      induction p using OnePoint.rec with
-      | infty =>
-        rw [OnePoint.continuousAt_infty]
-        intro s hs
-        obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hs
-        obtain ⟨N, hN⟩ := hbound (ε / 2) (by positivity)
-        refine ⟨⋃ n ∈ Finset.range N, range (@Sigma.mk ℕ (fun n => StoneCech (slice n)) n), ?_, ?_, ?_⟩
-        · exact isClosed_biUnion_finset (fun n _ => isClosed_range_sigmaMk)
-        · exact (Finset.range N).isCompact_biUnion (fun n _ => isCompact_range continuous_sigmaMk)
-        · rintro ⟨n, z⟩ hy
-          have hn : N ≤ n := by
-            by_contra h
-            apply hy
-            exact mem_biUnion (Finset.mem_range.mpr (by omega)) ⟨z, rfl⟩
-          apply hball
-          rw [Metric.mem_ball, dist_eq_norm]
-          have h1 := hN n hn z
-          show ‖G ⟨n, z⟩ - F ∞‖ < ε
-          simp only [F, G]
-          change ‖Gn n z - 0‖ < ε
-          rw [sub_zero]
-          linarith
-      | coe y =>
-        rw [OnePoint.continuousAt_coe]
-        exact hG.continuousAt
-    refine ⟨⟨F, hF⟩, ⟨rfl, fun n x => hGunit n x⟩, ?_⟩
-    rintro F' ⟨hF'0, hF'⟩
-    ext p
-    induction p using OnePoint.rec with
-    | infty => exact hF'0
-    | coe y =>
-      obtain ⟨n, z⟩ := y
-      have hext := stoneCech_hom_ext
-        (g₁ := fun z : StoneCech (slice n) => F' ↑(⟨n, z⟩ : Σ n, StoneCech (slice n)))
-        (g₂ := Gn n)
-        (F'.continuous.comp (OnePoint.continuous_coe.comp continuous_sigmaMk)) (hGn n)
-        (by funext x; simp only [Function.comp, hF', hGunit])
-      exact congr_fun hext z
-  · rintro ⟨F, ⟨hF0, hF⟩, -⟩
-    obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn F.continuous.continuousOn
-    refine ⟨⟨max C 0, le_max_right _ _, fun ⟨n, x⟩ => ?_⟩, ?_⟩
-    · rw [← hF n x]
-      exact (hC _ (mem_univ _)).trans (le_max_left _ _)
+      simp only [dist_zero_right]
+      apply eventually_coclosedCompact_sigma_iff.mpr
+      obtain ⟨N, hN⟩ := htail (ε / 2) (half_pos hε)
+      refine ⟨N, fun n hn x => ?_⟩
+      change ‖G n x‖ < ε
+      refine lt_of_le_of_lt ?_ (half_lt_self hε)
+      refine denseRange_stoneCechUnit.induction_on x
+        (isClosed_le (G n).continuous.norm continuous_const) ?_
+      intro y
+      rw [hG]
+      exact (hN n hn y).le
+    let F := OnePoint.continuousMapMk g 0 hlim
+    refine ⟨F, ⟨rfl, hG⟩, ?_⟩
+    intro H hH
+    ext z
+    induction z using OnePoint.rec with
+    | infty => exact hH.1
+    | coe z =>
+      obtain ⟨n, x⟩ := z
+      let incl (y : StoneCech (slice n)) : OnePoint (Σ n, StoneCech (slice n)) :=
+        ↑(⟨n, y⟩ : Σ n, StoneCech (slice n))
+      have hcont : Continuous incl := OnePoint.continuous_coe.comp continuous_sigmaMk
+      have heq : (H ∘ incl) = (F ∘ incl) := by
+        apply stoneCech_hom_ext (H.continuous.comp hcont) (F.continuous.comp hcont)
+        funext y
+        exact (hH.2 n y).trans (hG n y).symm
+      exact congrFun heq x
+  · rintro ⟨F, ⟨hzero, hrestrict⟩, _⟩
+    constructor
+    · refine ⟨‖F‖, norm_nonneg _, ?_⟩
+      rintro ⟨n, x⟩
+      rw [← hrestrict n x]
+      exact F.norm_coe_le_norm _
     · intro ε hε
-      have hU : IsOpen {p : OnePoint (Σ n, StoneCech (slice n)) | ‖F p‖ < ε} :=
-        isOpen_lt (continuous_norm.comp F.continuous) continuous_const
-      have hinf : (∞ : OnePoint (Σ n, StoneCech (slice n))) ∈
-          {p : OnePoint (Σ n, StoneCech (slice n)) | ‖F p‖ < ε} := by
-        simp [hF0, hε]
-      obtain ⟨-, hK⟩ := (OnePoint.isOpen_iff_of_mem hinf).mp hU
-      obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun n => range (@Sigma.mk ℕ (fun n => StoneCech (slice n)) n))
-        (fun n => isOpen_range_sigmaMk) (fun y _ => by
-          obtain ⟨i, z⟩ := y
-          exact mem_iUnion.mpr ⟨i, z, rfl⟩)
-      refine ⟨t.sup id + 1, fun n hn x => ?_⟩
-      have hnot : (⟨n, stoneCechUnit x⟩ : Σ n, StoneCech (slice n)) ∉
-          ((↑) ⁻¹' {p : OnePoint (Σ n, StoneCech (slice n)) | ‖F p‖ < ε})ᶜ := by
-        intro hmem
-        have := ht hmem
-        simp only [mem_iUnion, mem_range] at this
-        obtain ⟨i, hi, w, hw⟩ := this
-        have hin : i = n := congrArg Sigma.fst hw
-        subst hin
-        have := Finset.le_sup (f := id) hi
-        simp at this
-        omega
-      simp only [mem_compl_iff, mem_preimage, mem_setOf_eq, not_not] at hnot
-      rw [← hF n x]
-      exact hnot
+      -- adapted from `cofinite_of_continuous_at_infty` in proofs/mo-430097.lean
+      have hlim : Tendsto (fun z : Σ n, StoneCech (slice n) => F ↑z)
+          (coclosedCompact _) (𝓝 (0 : ℂ)) := by
+        rw [← hzero]
+        exact F.continuous.continuousAt.tendsto.comp OnePoint.tendsto_coe_infty
+      have hevent : ∀ᶠ z : (Σ n, StoneCech (slice n)) in coclosedCompact _, ‖F ↑z‖ < ε := by
+        simpa only [dist_zero_right] using Metric.tendsto_nhds.mp hlim ε hε
+      obtain ⟨N, hN⟩ := eventually_coclosedCompact_sigma_iff.mp hevent
+      refine ⟨N, fun n hn x => ?_⟩
+      simpa only [hrestrict] using hN n hn (stoneCechUnit x)
