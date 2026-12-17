@@ -22,7 +22,7 @@ open scoped Classical
 variable {V : Type} [Fintype V] {A : V → V → Prop} {k c : ℕ}
 
 /- A positive rank r has a predecessor at rank r-1 unless r=1.
-   Its certificate at q<r ignores targets at ranks 1 through q. -/
+   Its certificate at q < r ignores targets at ranks 1 through q. -/
 noncomputable def supply (A : V → V → Prop) (f : V → ℕ) (q : ℕ) (x : V) :=
   univ.filter fun y => A x y ∧ (f y = 0 ∨ q < f y)
 
@@ -218,9 +218,9 @@ lemma reachesTop (ori : ∀ x y, A x y → ¬ A y x) (hk : 2 ≤ k)
     exact strict.ne (OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1.sum_degrees A ori U).symm
   obtain ⟨paint,mem,diff⟩ :=
     OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1.listColor G
-      (show 0<p by unfold p;omega) L B sparse
+      (show 0 < p by unfold p;omega) L B sparse
   let color x := if x∈B then paint x else label x
-  have positive (x) (hx : x∉B) : 0<f x :=
+  have positive (x) (hx : x∉B) : 0 < f x :=
     Nat.pos_of_ne_zero fun e => hx (mem_filter.mpr ⟨mem_univ _,e⟩)
   have cross (x y) (hx : x∈B) (hy : y∉B) (adj : G.Adj x y) : paint x ≠ label y := by
     intro eq
@@ -246,8 +246,8 @@ lemma reachesTop (ori : ∀ x y, A x y → ¬ A y x) (hk : 2 ≤ k)
   omega
 
 lemma traceRanks (ok : Feasible A k f) (n : ℕ) (x) (eq : f x=n+1) :
-    ∃ p : ℕ → V, p n=x ∧ (∀ i, i≤n → f (p i)=i+1) ∧
-      ∀ i, i<n → A (p i) (p (i+1)) := by
+    ∃ p : ℕ → V, p n=x ∧ (∀ i, i ≤ n → f (p i)=i+1) ∧
+      ∀ i, i < n → A (p i) (p (i+1)) := by
   induction n generalizing x with
   | zero =>
     exact ⟨fun _ => x,rfl,fun i hi => by simp [show i=0 by omega,eq],fun i hi => by omega⟩
@@ -269,12 +269,12 @@ lemma traceRanks (ok : Feasible A k f) (n : ℕ) (x) (eq : f x=n+1) :
 lemma freePath (ori : ∀ x y, A x y → ¬ A y x) (hk : 2 ≤ k)
     (chi : ((2*k-2 : ℕ) : ℕ∞) ≤ (fromRel A).chromaticNumber) (ck : c ≤ k) :
     ∃ p : ℕ → V, Set.InjOn p (range c : Set ℕ) ∧
-      (∀ i, i+1<c → A (p i) (p (i+1))) ∧
-      ∀ i, i<c → k ≤ (univ.filter fun z => z ∉ (range c).image p ∧ A (p i) z).card + c := by
+      (∀ i, i+1 < c → A (p i) (p (i+1))) ∧
+      ∀ i, i < c → k ≤ (univ.filter fun z => z ∉ (range c).image p ∧ A (p i) z).card + c := by
   obtain ⟨f,peak⟩ := choosePeak A k
   obtain ⟨x,large⟩ := reachesTop ori hk chi peak
   obtain ⟨p,_,rank,step⟩ := traceRanks peak.1 (f x-1) x (by omega)
-  have lab (i) (hi : i<c) : f (p i) = i+1 := rank _ (by omega)
+  have lab (i) (hi : i < c) : f (p i) = i+1 := rank _ (by omega)
   refine ⟨p,?_,fun i hi => step _ (by omega),?_⟩
   · intro i hi j hj eq
     have same := congrArg f eq
@@ -287,7 +287,7 @@ lemma freePath (ori : ∀ x y, A x y → ¬ A y x) (hk : 2 ≤ k)
   let I := (range c \ range q).erase i
   have size : I.card + q + 1 = c := by
     have ci : i ∈ range c \ range q := mem_sdiff.mpr ⟨mem_range.mpr hi,by simp;omega⟩
-    have := card_sdiff_add_card_eq_card (range_mono (show q≤c by omega))
+    have := card_sdiff_add_card_eq_card (range_mono (show q ≤ c by omega))
     rw [card_range,card_range] at this
     have := card_erase_add_one ci
     unfold I
@@ -360,7 +360,7 @@ lemma parents {T : Digraph (Fin k)} (tree : IsOrientedTree T) {r : Fin k}
   exact card_le_one.mp ((tight z).trans (by unfold need;split <;> omega)) x (mem_filter.mpr ⟨mem_univ _,e⟩)
     y (mem_filter.mpr ⟨mem_univ _,h⟩)
 
-lemma rootLive {T : Digraph (Fin k)} (hk : 2≤k) {r : Fin k}
+lemma rootLive {T : Digraph (Fin k)} (hk : 2 ≤ k) {r : Fin k}
     (root : ∀ v, Relation.ReflTransGen T.Adj r v) : r∈OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T := by
   have other : ∃ v : Fin k, r ≠ v := by
     by_cases z : r.val = 0
@@ -400,7 +400,7 @@ lemma simpleTrace {T : Digraph (Fin k)} (tree : IsOrientedTree T) {r : Fin k}
       rw [eq] at e
       exact congrArg Nat.succ (ih (unique _ _ _ e (step j small')) (by omega) (by omega))
 
-lemma indexCore {T : Digraph (Fin k)} (hk : 2≤k) (tree : IsOrientedTree T) {r : Fin k}
+lemma indexCore {T : Digraph (Fin k)} (hk : 2 ≤ k) (tree : IsOrientedTree T) {r : Fin k}
     (root : ∀ v, Relation.ReflTransGen T.Adj r v) (linear : ¬OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.Branch T) :
     ∃ d : Fin k → ℕ, Set.InjOn d (OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T : Set (Fin k)) ∧
       (∀ x∈OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T, d x < (OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T).card) ∧
@@ -418,7 +418,7 @@ lemma indexCore {T : Digraph (Fin k)} (hk : 2≤k) (tree : IsOrientedTree T) {r 
   have base : 1∈C := mem 1 (fun _ => r) ⟨rfl,fun _ _ => rootLive hk root,by intros;omega⟩
   obtain ⟨m,hm,top⟩ := C.exists_max_image id ⟨1,base⟩
   obtain ⟨_,b,ok⟩ := mem_filter.mp hm
-  have pos : 1≤m := top _ base
+  have pos : 1 ≤ m := top _ base
   have mon := simpleTrace tree root b ok.1 ok.2.2
   have next (i) (hi : i < m) (y) (e : T.Adj (b i) y) (ys : y∈S) :
       i+1 < m ∧ b (i+1)=y := by
@@ -441,7 +441,7 @@ lemma indexCore {T : Digraph (Fin k)} (hk : 2≤k) (tree : IsOrientedTree T) {r 
         simpa only [a,if_neg (show i≠m by omega),if_pos last] using e
       simp only [a,if_neg last,if_neg (show j≠m by omega)]
       exact ok.2.2 _ (by omega)
-    have : m+1≤m := top _ (mem _ _ longer)
+    have : m+1 ≤ m := top _ (mem _ _ longer)
     omega
   have cover (x) (h : Relation.ReflTransGen T.Adj r x) (hx : x∈S) : ∃ i < m,b i=x := by
     induction h with
@@ -464,7 +464,7 @@ lemma indexCore {T : Digraph (Fin k)} (hk : 2≤k) (tree : IsOrientedTree T) {r 
   obtain ⟨lt,ne⟩ := next (d x) hi y (by rw [eq];exact e) hy
   exact mon (mem_range.mpr lt) (mem_range.mpr (hd y hy).1) (ne.trans (hd y hy).2.symm)
 
-lemma placeLeaves (hk : 2≤k) {T : Digraph (Fin k)} (tree : IsOrientedTree T) {r : Fin k}
+lemma placeLeaves (hk : 2 ≤ k) {T : Digraph (Fin k)} (tree : IsOrientedTree T) {r : Fin k}
     (root : ∀ v, Relation.ReflTransGen T.Adj r v)
     (g : Fin k → V) (inj : Set.InjOn g (OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T : Set (Fin k)))
     (arcs : ∀ i j, T.Adj i j → j ∈ OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.internal T → A (g i) (g j))
@@ -494,7 +494,7 @@ lemma placeLeaves (hk : 2≤k) {T : Digraph (Fin k)} (tree : IsOrientedTree T) {
     omega
   simp [not_nonempty_iff_eq_empty.mp live]
 
-lemma chainExpansion (hk : 2≤k) (ori : ∀ x y, A x y → ¬ A y x)
+lemma chainExpansion (hk : 2 ≤ k) (ori : ∀ x y, A x y → ¬ A y x)
     (chi : ((2*k-2 : ℕ) : ℕ∞) ≤ (fromRel A).chromaticNumber)
     {T : Digraph (Fin k)} (tree : IsOrientedTree T) {r : Fin k}
     (root : ∀ v, Relation.ReflTransGen T.Adj r v) (linear : ¬OMA.R_opg_oriented_trees_in_n_chromatic_digraphs_R1_H2_R1_H1_R2.Branch T) :
