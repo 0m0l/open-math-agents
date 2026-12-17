@@ -153,8 +153,17 @@ case "${1:-}" in
           > "$b" 2>/dev/null || : > "$b"
       fi
       # first only once per run: a blocker already taken in this run (left open: a fault, a push refused) goes back to the
-      # order as before, so one that fails every time does not take every pass's first turn
-      while IFS=$'\t' read -r n _; do [[ $n =~ ^[1-9][0-9]*$ && -z ${blk_done[$n]:-} ]] && printf '%s\n' "$n"; done < "$b" > "$b.new"
+      # order as before, so one that fails every time does not take every pass's first turn. Never first: a batch this
+      # pass's map found cannot land ($BC.open-paths.nohead: no head on GitHub, or one unrelated to main): its check
+      # fails at once and frees no receipt (the site's claims no longer hold receipts behind it either, tools/site_batch.sh
+      # dead_batches); it keeps its place in the order below
+      local -A dead=()
+      if [[ -f $BC.open-paths.nohead ]]; then
+        while read -r n _; do [[ $n =~ ^[1-9][0-9]*$ ]] && dead[$n]=1; done < "$BC.open-paths.nohead"
+      fi
+      while IFS=$'\t' read -r n _; do [[ $n =~ ^[1-9][0-9]*$ && -z ${blk_done[$n]:-} && -z ${dead[$n]:-} ]] && printf '%s\n' "$n"; done < "$b" > "$b.new"
+      (( ${#dead[@]} )) && n=$(awk -F'\t' 'FILENAME == ARGV[1] { d[$1] = 1; next } ($1 in d)' "$BC.open-paths.nohead" "$b" | wc -l) && (( n )) &&
+        echo "$(date -u +%H:%M:%S) blockers: $n listed by the site cannot land (no head, or unrelated to main): not taken first" >&2
       mv -f "$b.new" "$b"
       awk -F'\t' 'FILENAME == ARGV[1] { if ($1 ~ /^[1-9][0-9]*$/ && !($1 in r)) r[$1] = FNR; next }
         { split($0, f, /[ \t]+/); if (f[1] in r) print r[f[1]] "\t" $0 }' "$b" "$1" | sort -t$'\t' -k1,1n | cut -f2- > "$2"

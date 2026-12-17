@@ -176,8 +176,32 @@ build_open_paths() {
   echo "open batches map: $used heads from the kept file lists, $fresh read now (heads listed and checked $(( t_start - t0_map ))s, fetched $(( t_fetch - t_start ))s, read $(( t_read - t_fetch ))s)" >&2
   [[ -s $out.missing ]] && echo "open batches with a head not in the map this pass (not fetched in time): $(wc -l < "$out.missing")" >&2
   [[ -s $out.nohead ]] && echo "open batches with no head on GitHub, or a head sharing no history with main (cannot land, not mapped): $(wc -l < "$out.nohead")" >&2
+  # (kept for the site's next claims, tools/site_batch.sh dead_batches: only from a whole listing of the heads, so "no
+  # head" is GitHub's answer, not a listing that failed)
+  if (( listed )); then
+    { printf 'oma-nohead 1 %s\n' "$(date +%s)" && sort -un "$out.nohead"; } > "$kept/.nohead.tmp" 2>/dev/null &&
+      mv -f "$kept/.nohead.tmp" "$kept/.nohead" 2>/dev/null || rm -f "$kept/.nohead.tmp" 2>/dev/null
+  fi
   unset GIT_NO_LAZY_FETCH
   return 0
+}
+
+# The open batches that cannot land (build_open_paths' <map>.nohead: no head on GitHub, or a head sharing no history
+# with main), as kept in <kept>/.nohead ("oma-nohead 1 <epoch>", then "<number>" lines) by the last map built on this
+# runner: a JSON array for the site's claim (dead, app/api/queue/route.ts), so receipts deferred behind such a batch are
+# not held there (lib/submitstore.ts holdBlocked) and come back to the job, whose map decides as before. [] when it is
+# off (SITE_DEAD_BATCHES=0), missing, damaged, older than SITE_DEAD_MAX_AGE (3600 s) or dated ahead, or over 5,000
+# batches (the site's DEAD_BATCHES_MAX): every hold then stands, as before.
+dead_batches() {
+  local kept=${BATCH_MAP_KEEP:-$WS/.git/oma-open-map} max=${SITE_DEAD_MAX_AGE:-3600} f
+  f=$kept/.nohead
+  [[ ${SITE_DEAD_BATCHES:-1} != 0 && -f $f && ! -L $f && -r $f ]] || { echo '[]'; return 0; }
+  [[ $max =~ ^[0-9]{1,6}$ ]] || max=3600
+  awk -v now="$(date +%s)" -v max=$(( 10#$max )) '
+    NR == 1 { if (NF != 3 || $1 != "oma-nohead" || $2 != "1" || $3 !~ /^[1-9][0-9]*$/ || length($3) > 11 || $3 + 0 > now + 60 || now - $3 > max) bad = 1; next }
+    { if ($0 !~ /^[1-9][0-9]*$/ || length($0) > 9) bad = 1; else n[++k] = $0 }
+    END { if (NR < 1 || bad || k > 5000) { print "[]"; exit }
+      s = "["; for (i = 1; i <= k; i++) s = s (i > 1 ? "," : "") n[i]; print s "]" }' "$f" 2>/dev/null || echo '[]'
 }
 
 # The kept file lists (BATCH_MAP_KEEP, the shared open-batch map): "<kept>/<head sha>" files of the form
@@ -250,14 +274,15 @@ _open_map_valid() {
 }
 
 # The kept file lists, before the workflow saves them: only the entries of the heads in the last complete list
-# (<kept>/.live, written by build_open_paths) stay, and nothing else (temporary files, links, directories). Prints
+# (<kept>/.live, written by build_open_paths) stay, and <kept>/.nohead (dead_batches), and nothing else (temporary files,
+# links, directories). Prints
 # "<entries> <live heads> <live heads with an entry>" (the workflow saves the map only when it covers most of them).
 prune_open_map() {
   local kept=${BATCH_MAP_KEEP:-$WS/.git/oma-open-map} x entries=0 live=0 covered=0
   [[ -d $kept ]] || { echo "0 0 0"; return 0; }
   [[ -s $kept/.live && -f $kept/.live && ! -L $kept/.live ]] || rm -rf -- "$kept/.live"
   find "$kept" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | while IFS= read -r x; do
-    if [[ $x == .live ]]; then continue
+    if [[ $x == .live || ( $x == .nohead && -f $kept/.nohead && ! -L $kept/.nohead ) ]]; then continue
     elif [[ ! $x =~ ^[0-9a-f]{40}$ || ! -f $kept/$x || -L $kept/$x ]]; then rm -rf -- "${kept:?}/$x"
     elif [[ -f $kept/.live ]] && ! grep -qxF -- "$x" "$kept/.live"; then rm -f -- "$kept/$x"; fi
   done
