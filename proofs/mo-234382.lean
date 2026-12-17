@@ -9,17 +9,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_234382.main := by
   dsimp only
   letI : DiscreteTopology I := ⟨rfl⟩
   letI : CompactSpace (Simplex (n+1)) := isCompact_iff_compactSpace.mp (isCompact_stdSimplex _ _)
-  have cp (m : Matching ε f) : CompactSpace (Realization m) := by infer_instance
-  letI := cp p
-  letI := cp q
   have cw : CompactSpace (Bordism p q) := by infer_instance
   have hbase : Continuous (fun a : I × Simplex (n+1) => f a.1 a.2) := by
     rw [continuous_prod_of_discrete_left]
     exact fun i => (f i).continuous
   have he (m : Matching ε f) : ∀ a b, FaceRel m a b → f a.1 a.2 = f b.1 b.2 := by
-    intro a b h
-    cases h with
-    | glue a x => exact m.agrees a x
+    rintro _ _ ⟨a, x⟩
+    exact m.agrees a x
   let A (m : Matching ε f) : C(Realization m, X) :=
     ⟨Quot.lift (fun a => f a.1 a.2) (he m), continuous_quot_lift (he m) hbase⟩
   let B : Realization p × unitInterval ⊕ Realization q × unitInterval → X :=
@@ -27,8 +23,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_234382.main := by
   have hB : Continuous B := ((A p).continuous.comp continuous_fst).sumElim
     ((A q).continuous.comp continuous_fst)
   have hS : ∀ a b, Seam p q a b → B a = B b := by
-    intro a b h
-    cases h
+    rintro _ _ ⟨⟩
     rfl
   let F : C(Bordism p q, X) := ⟨Quot.lift B hS, continuous_quot_lift hS hB⟩
   let D := Realization p × unitInterval ⊕ Realization q × unitInterval
@@ -45,11 +40,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_234382.main := by
     | trans a b c _ _ ih₁ ih₂ =>
       constructor
       · intro ha
-        have hab := ih₁.1 ha
-        exact hab.trans (ih₂.1 (hab ▸ ha))
+        obtain rfl := ih₁.1 ha
+        exact ih₂.1 ha
       · intro hc
-        have hbc := ih₂.2 hc
-        exact (ih₁.2 (hbc.symm ▸ hc)).trans hbc
+        obtain rfl := ih₂.2 hc
+        exact ih₁.2 hc
   have embed {Z : Type} [TopologicalSpace Z] (g : Z → D) (hg : IsOpenEmbedding g)
       (ht : ∀ z, tOf (g z) ≠ 1) : IsOpenEmbedding (Quot.mk (Seam p q) ∘ g) := by
     apply IsOpenEmbedding.of_continuous_injective_isOpenMap
@@ -77,5 +72,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_234382.main := by
   · rw [Set.disjoint_left]
     rintro w ⟨a, rfl⟩ ⟨b, hb⟩
     exact Sum.inr_ne_inl ((isolated _ _ (Quot.eq.mp hb)).1 b.2.property)
-  · intro i x t
-    exact ⟨rfl, rfl⟩
+  · exact fun i x t => ⟨rfl, rfl⟩
