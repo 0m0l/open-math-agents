@@ -8,7 +8,8 @@ trap 'rm -rf -- "$ROOT"' EXIT
 cd "$ROOT"
 source "$repo/tools/merger_workers.sh"
 source "$repo/tools/merger_backoff.sh"
-sed -n '/^backlog_due() {/,/^}/p; /^backlog_ready() {/,/^}/p' "$src" > backlog.sh
+sed -n '/^BACKLOG_PID_FILE=/p; /^proc_start_token() {/,/^}/p; /^backlog_pass_pid() {/,/^}/p
+  /^backlog_due() {/,/^}/p; /^backlog_ready() {/,/^}/p' "$src" > backlog.sh
 source ./backlog.sh
 grep -q '^    if backlog_ready; then' "$src"
 remaining() {
@@ -35,6 +36,9 @@ echo row > queue.tsv
 NOW=13599; check_backlog 0 0
 NOW=13600; check_backlog 1 1
 BPID=$$; check_backlog 0 0; BPID=""
+# C1e round 2: a pass recorded by slow_poll (pid and start token) holds the next one; a stale token does not.
+echo "$$ $(proc_start_token $$)" > backlog.pid; check_backlog 0 0
+echo "$$ 1" > backlog.pid; check_backlog 1 1; rm backlog.pid
 LAST_BACKLOG_COPY=13541; check_backlog 0 0
 LAST_BACKLOG_COPY=13540; check_backlog 1 1
 for reply in '' 'error' '999 0' '1500 0'; do check_backlog 0 1; done

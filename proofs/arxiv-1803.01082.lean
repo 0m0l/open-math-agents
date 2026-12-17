@@ -1,107 +1,105 @@
 import OMAStatements.S_arxiv_1803_01082
 import Mathlib
+-- Credit: @AbelCz
+open MeasureTheory Set in
+theorem exp_moment_int (r : ℝ) (hr : 0 < r) (k : ℕ) :
+    IntegrableOn (fun x : ℝ => r * (x ^ k * Real.exp (-(r * x)))) (Ioi 0) ∧
+    ∫ x in Ioi (0 : ℝ), r * (x ^ k * Real.exp (-(r * x))) = (k.factorial : ℝ) / r ^ k := by
+  have hint : IntegrableOn (fun x : ℝ => x ^ k * Real.exp (-(r * x))) (Ioi 0) := by
+    have := integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := (k : ℝ)) (b := r)
+      (by have : (0 : ℝ) ≤ k := Nat.cast_nonneg k; linarith) one_pos hr
+    refine this.congr_fun (fun x hx => ?_) measurableSet_Ioi
+    simp [Real.rpow_natCast]
+  refine ⟨hint.const_mul r, ?_⟩
+  rw [integral_const_mul]
+  have := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := (k : ℝ) + 1) (r := r)
+    (by positivity) hr
+  have e : ∫ x in Ioi (0 : ℝ), x ^ k * Real.exp (-(r * x)) =
+      ∫ x in Ioi (0 : ℝ), x ^ ((k : ℝ) + 1 - 1) * Real.exp (-(r * x)) := by
+    apply setIntegral_congr_fun measurableSet_Ioi
+    intro x _
+    simp [Real.rpow_natCast]
+  rw [e, this, Real.Gamma_nat_eq_factorial]
+  have e2 : (1 / r) ^ ((k : ℝ) + 1) = (1 / r) ^ (k + 1) := by
+    exact_mod_cast Real.rpow_natCast (1 / r) (k + 1)
+  rw [e2, one_div, inv_pow, pow_succ]
+  field_simp
 
--- Problem: Large deviations analysis for the $M/H_2/n + M$ queue in the Halfin-Whitt regime
--- Upstream: formal-conjectures statements/arxiv-1803.01082.lean:0 (declaration OMA.S_arxiv_1803_01082.main)
--- Credit: @shingokmg (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+open OMA.S_arxiv_1803_01082 in
+open MeasureTheory Set in
+theorem moment_eq (p r s : ℝ) (hr : 0 < r) (hs : 0 < s) (k : ℕ) :
+    moment p r s k = p * ((k.factorial : ℝ) / r ^ k) + (1 - p) * ((k.factorial : ℝ) / s ^ k) := by
+  unfold moment momentDensity
+  obtain ⟨h1, h2⟩ := exp_moment_int r hr k
+  obtain ⟨h3, h4⟩ := exp_moment_int s hs k
+  rw [integral_add (h1.const_mul p) (h3.const_mul (1 - p)), integral_const_mul p _, integral_const_mul (1 - p) _,
+    h2, h4]
 
+open OMA.S_arxiv_1803_01082 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1803_01082.main := by
   intro a b p c d q θ
-  set s : ℝ := Real.sqrt 2 with hs
-  have hs2 : s ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hslo : 1.414 < s := by
-    rw [hs, Real.lt_sqrt (by norm_num)]; norm_num
-  have hshi : s < 1.4143 := by
-    rw [hs, Real.sqrt_lt' (by norm_num)]; norm_num
-  -- integral of x^k e^{-rx}
-  have hI : ∀ r : ℝ, 0 < r → ∀ k : ℕ,
-      (∫ x in Set.Ioi (0:ℝ), x ^ k * Real.exp (-(r * x))) = k.factorial / r ^ (k + 1) := by
-    intro r hr k
-    have h := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := (k:ℝ) + 1) (by positivity) hr
-    rw [show ((k:ℝ) + 1) - 1 = (k:ℝ) by ring] at h
-    have hc : (∫ x in Set.Ioi (0:ℝ), x ^ k * Real.exp (-(r * x))) =
-        ∫ x in Set.Ioi (0:ℝ), x ^ (k:ℝ) * Real.exp (-(r * x)) := by
-      refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi (fun x _ => ?_)
-      simp only [Real.rpow_natCast]
-    rw [hc, h, Real.Gamma_nat_eq_factorial, show ((k:ℝ) + 1) = ((k + 1 : ℕ) : ℝ) by push_cast; ring,
-      Real.rpow_natCast]
-    rw [one_div, inv_pow]
-    field_simp
-  have hInt : ∀ r : ℝ, 0 < r → ∀ k : ℕ,
-      MeasureTheory.Integrable (fun x => x ^ k * Real.exp (-(r * x)))
-        (MeasureTheory.volume.restrict (Set.Ioi (0:ℝ))) := by
-    intro r hr k
-    apply MeasureTheory.Integrable.of_integral_ne_zero
-    rw [hI r hr k]
-    positivity
-  have hM : ∀ (pp r t : ℝ) (k : ℕ), 0 < r → 0 < t →
-      OMA.S_arxiv_1803_01082.moment pp r t k =
-        pp * r * (k.factorial / r ^ (k + 1)) + (1 - pp) * t * (k.factorial / t ^ (k + 1)) := by
-    intro pp r t k hr ht
-    unfold OMA.S_arxiv_1803_01082.moment OMA.S_arxiv_1803_01082.momentDensity
-    have hf : (fun x : ℝ => pp * (r * (x ^ k * Real.exp (-(r * x)))) +
-        (1 - pp) * (t * (x ^ k * Real.exp (-(t * x))))) =
-        fun x => (pp * r) * (x ^ k * Real.exp (-(r * x))) +
-          ((1 - pp) * t) * (x ^ k * Real.exp (-(t * x))) := by
-      funext x; ring
-    rw [hf, MeasureTheory.integral_add ((hInt r hr k).const_mul _) ((hInt t ht k).const_mul _),
-      MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul, hI r hr k, hI t ht k]
-  have ha : a = (15 - 2 * s) / 31 := rfl
-  have hb : b = 2 * s := rfl
-  have hp : p = (121 - 32 * s) / 257 := rfl
-  have hc : c = (3 - s) / 7 := rfl
-  have hd : d = s := rfl
-  have hq : q = (7 - 4 * s) / 17 := rfl
+  obtain ⟨s, hsd⟩ : ∃ s, s = Real.sqrt 2 := ⟨_, rfl⟩
+  have hs2 : s ^ 2 = 2 := by rw [hsd]; exact Real.sq_sqrt (by norm_num)
+  have hs0 : 0 < s := by rw [hsd]; positivity
+  have hs1 : 1.41 < s := by nlinarith
+  have hs3 : s < 1.42 := by nlinarith
+  have h3 : s ^ 3 = 2 * s := by nlinarith
+  have h4 : s ^ 4 = 4 := by nlinarith
+  have h5 : s ^ 5 = 4 * s := by nlinarith
+  have h6 : s ^ 6 = 8 := by nlinarith
+  have ha : a = (15 - 2 * s) / 31 := by simp only [a, hsd]
+  have hb : b = 2 * s := by simp only [b, hsd]
+  have hp : p = (121 - 32 * s) / 257 := by simp only [p, hsd]
+  have hc : c = (3 - s) / 7 := by simp only [c, hsd]
+  have hd : d = s := by simp only [d, hsd]
+  have hq : q = (7 - 4 * s) / 17 := by simp only [q, hsd]
   have hθ : θ = 1 / 5 := rfl
   have ha0 : 0 < a := by rw [ha]; linarith
   have hb0 : 0 < b := by rw [hb]; linarith
   have hc0 : 0 < c := by rw [hc]; linarith
   have hd0 : 0 < d := by rw [hd]; linarith
-  have hia : 1 / a = (15 + 2 * s) / 7 := by
-    rw [ha, div_div_eq_mul_div, one_mul, div_eq_div_iff (by linarith) (by norm_num)]
-    nlinarith [hs2]
-  have hib : 1 / b = s / 4 := by
-    rw [hb, div_eq_div_iff (by linarith) (by norm_num)]; nlinarith [hs2]
-  have hic : 1 / c = 3 + s := by
-    rw [hc, div_div_eq_mul_div, one_mul, div_eq_iff (by linarith)]; nlinarith [hs2]
-  have hid : 1 / d = s / 2 := by
-    rw [hd, div_eq_div_iff (by linarith) (by norm_num)]; nlinarith [hs2]
-  have m1 : ∀ (pp r t : ℝ), 0 < r → 0 < t →
-      OMA.S_arxiv_1803_01082.moment pp r t 1 = pp * (1 / r) + (1 - pp) * (1 / t) := by
-    intro pp r t hr ht
-    rw [hM pp r t 1 hr ht]
-    have hr' := hr.ne'
-    have ht' := ht.ne'
-    simp only [Nat.factorial_one, Nat.cast_one]
+  have hp0 : 0 < p := by rw [hp]; linarith
+  have hp1 : p < 1 := by rw [hp]; linarith
+  have hq0 : 0 < q := by rw [hq]; linarith
+  have hq1 : q < 1 := by rw [hq]; linarith
+  have hn1 : (15 - 2 * s) ≠ 0 := (by linarith : (0 : ℝ) < 15 - 2 * s).ne'
+  have hn2 : (3 - s) ≠ 0 := (by linarith : (0 : ℝ) < 3 - s).ne'
+  have hn3 : s ≠ 0 := hs0.ne'
+  have hn1' : (15 - s * 2) ≠ 0 := (by linarith : (0 : ℝ) < 15 - s * 2).ne'
+  refine ⟨by rw [hθ]; norm_num, ?_, ?_, ?_, ?_, hp0, hp1, hq0, hq1, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hθ, ha]; linarith
+  · rw [hθ, hb]; linarith
+  · rw [hθ, hc]; linarith
+  · rw [hθ, hd]; linarith
+  · rw [moment_eq _ _ _ ha0 hb0]
+    simp only [Nat.factorial, pow_one]
+    rw [ha, hb, hp]
     field_simp
-    all_goals ring
-  have m2 : ∀ (pp r t : ℝ), 0 < r → 0 < t →
-      OMA.S_arxiv_1803_01082.moment pp r t 2 = 2 * pp * (1 / r) ^ 2 + 2 * (1 - pp) * (1 / t) ^ 2 := by
-    intro pp r t hr ht
-    rw [hM pp r t 2 hr ht]
-    have hr' := hr.ne'
-    have ht' := ht.ne'
-    simp only [Nat.factorial_two, Nat.cast_ofNat]
+    ring_nf
+    nlinarith
+  · rw [moment_eq _ _ _ hc0 hd0]
+    simp only [Nat.factorial, pow_one]
+    rw [hc, hd, hq]
     field_simp
-    all_goals ring
-  refine ⟨by rw [hθ]; norm_num, by rw [hθ, ha]; linarith, by rw [hθ, hb]; linarith,
-    by rw [hθ, hc]; linarith, by rw [hθ, hd]; linarith, by rw [hp]; linarith,
-    by rw [hp]; linarith, by rw [hq]; linarith, by rw [hq]; linarith, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [m1 p a b ha0 hb0, hia, hib, hp]; linear_combination (-8/1799 : ℝ) * hs2
-  · rw [m1 q c d hc0 hd0, hic, hid, hq]; linear_combination (-2/17 : ℝ) * hs2
-  · rw [m2 p a b ha0 hb0, hia, hib, hp]
-    linear_combination ((-60/12593 : ℝ) * s + (-2039/12593 : ℝ)) * hs2
-  · rw [m2 q c d hc0 hd0, hic, hid, hq]
-    linear_combination ((-6/17 : ℝ) * s + (-29/17 : ℝ)) * hs2
-  · unfold OMA.S_arxiv_1803_01082.rateFormula
-    have hab : a * b = (30 * s - 8) / 31 := by rw [ha, hb]; nlinarith [hs2]
-    have hcd : c * d = (3 * s - 2) / 7 := by rw [hc, hd]; nlinarith [hs2]
-    rw [hab, hcd, ha, hb, hc, hd, hθ]
-    intro heq
-    have hD1 : 0 < 2 * (1 / 5 + (15 - 2 * s) / 31 + 2 * s - 1) := by linarith
-    have hD2 : 0 < 2 * (1 / 5 + (3 - s) / 7 + s - 1) := by linarith
-    rw [div_eq_div_iff hD1.ne' hD2.ne'] at heq
-    have hlin : (-12 - 234 * s) / 5425 = 0 := by linear_combination heq
-    linarith
-
+    ring_nf
+    nlinarith
+  · rw [moment_eq _ _ _ ha0 hb0]
+    simp only [Nat.factorial]
+    rw [ha, hb, hp]
+    field_simp
+    ring_nf
+    nlinarith
+  · rw [moment_eq _ _ _ hc0 hd0]
+    simp only [Nat.factorial]
+    rw [hc, hd, hq]
+    field_simp
+    ring_nf
+    nlinarith
+  · unfold rateFormula
+    rw [hθ, ha, hb, hc, hd]
+    intro h
+    have hden1 : 0 < 1 / 5 + (15 - 2 * s) / 31 + 2 * s - 1 := by linarith
+    have hden2 : 0 < 1 / 5 + (3 - s) / 7 + s - 1 := by linarith
+    rw [div_eq_div_iff (by positivity) (by positivity)] at h
+    ring_nf at h
+    nlinarith

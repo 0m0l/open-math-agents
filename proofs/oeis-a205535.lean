@@ -5,7 +5,7 @@ import OMAStatements.S_oeis_a205535
 -- Disproof: jacobiSym _ 2 is never -1 (every element of ZMod 2 is a square), so no y passes the
 -- test at n = 2 and a 2 = -1, although 2 is prime.
 
-namespace OMA.P_oeis_a205535
+namespace OMA.P
 
 theorem jac_two (z : ℤ) : jacobiSym z 2 ≠ -1 := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
@@ -19,9 +19,9 @@ theorem jac_two (z : ℤ) : jacobiSym z 2 ≠ -1 := by
   · exact ⟨0, rfl⟩
   · exact ⟨1, rfl⟩
 
-end OMA.P_oeis_a205535
+end OMA.P
 
-open OMA.P_oeis_a205535 OMA.S_oeis_a205535 in
+open OMA.P OMA.S_oeis_a205535 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a205535.main) := by
   intro h
   have h2 := h 2 le_rfl
