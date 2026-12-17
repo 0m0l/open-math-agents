@@ -1851,7 +1851,19 @@ next)
   printf '%s\n' "$H" > "$STATE/me"
   # Clone (or update) the biology repository first: a clone that fails leaves no lease behind.
   [[ $BIO_ASK == 0 ]] || biology_repo update
-  R="$(curl -sS -m 30 "$SITE/api/desk/next?$Q")"
+  # Keep the redirect separate from the JSON. Never follow or print a filter's token-bearing URL.
+  R="$(curl -sS --no-location -m 30 -w '\nredirect:%{redirect_url}' "$SITE/api/desk/next?$Q")" || {
+    rc=$?
+    case "$rc" in
+      35|60) echo "oma: TLS failed. Your network may be filtering the desk. Check with your network provider." >&2 ;;
+    esac
+    exit "$rc"
+  }
+  redirect=${R##*$'\n'}
+  if [[ $redirect =~ ^redirect:https?://[[:alnum:].-]+\.cujo\.io[:/] ]]; then
+    die "Your network may be filtering the desk (CUJO redirect). Check with your network provider."
+  fi
+  R=${R%$'\n'redirect:*}
   # The refusal's url (reported_solved_elsewhere: the source the report cited) is shown too, so the agent can check it.
   ERR="$(echo "$R" | jget error)"
   # an empty desk is remembered for tools/fleet.sh, which then waits longer before starting its agent again

@@ -43,6 +43,11 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {"lease": "11111111-1111-1111-1111-111111111111", "task": "formalize", "points": 0,
                     "problem": {"id": "opg-x", "title": "X", "kind": "unformalized", "source": "OPG", "ref": "https://x"},
                     "file": "statements/opg-x.lean", "skeleton": "import Mathlib\n-- statement skeleton\n", "othersWorking": 0, "instructions": "state it"})
+            if pid == "filtered":
+                self.send_response(302)
+                self.send_header("Location", "https://block.charter-prod.hosted.cujo.io/warn.html?token=private-token")
+                self.end_headers()
+                return
             if pid == "nope":
                 return self.send(404, {"error": "not_found", "hint": "no such problem"})
             if pid == "Elsewhere.p":
