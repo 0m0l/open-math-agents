@@ -1,27 +1,10 @@
 import OMAStatements.S_mo_471469
-import Mathlib
- theorem OMA.solution : type_of% @OMA.S_mo_471469.main := by
-  intro K A B C D _ _ _ _ _ _ _ _ _ p q r f g hp hq hc s t hs ht hf hg x y
-  constructor
-  · rintro ⟨hx,hy⟩
-    obtain ⟨b,hb⟩ := hg x hx
-    have h : - (q y + q b) = t • x :=
-      neg_eq_iff_add_eq_zero.mpr (by rw [hb] at hy; rw [← hy]; abel)
-    let u := t⁻¹ • (-(y+b))
-    have hu : q u = x := by
-      change q (t⁻¹ • (-(y+b))) = x
-      rw [map_smul, map_neg, map_add, h, smul_smul, inv_mul_cancel₀ ht, one_smul]
-    let z := y - f u
-    have hz : q z = 0 := by
-      have he := hc u
-      rw [hu] at he
-      simp [z, map_sub, eq_neg_of_add_eq_zero_left hy, eq_neg_of_add_eq_zero_left he]
-    obtain ⟨a,ha⟩ := hf z hz
-    refine ⟨u + s⁻¹ • z, -(s⁻¹ • a), ?_, ?_⟩
-    · simp [hz, hu]
-    · simp only [map_neg,map_smul,map_add,ha,smul_add,smul_smul,inv_mul_cancel₀ hs,one_smul]
-      dsimp [z]
-      abel
-  · rintro ⟨u,v,rfl,rfl⟩
-    exact ⟨hq u, by simp [hp, hc]⟩
-
+-- Lift x to u = -t⁻¹ • (y + b), so y - f u is a cycle; hf corrects it, and simp [*] checks both equations.
+theorem OMA.solution : type_of% @OMA.S_mo_471469.main := by
+  intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ q _ f _ _ _ hc s t _ _ hf hg x y
+  refine ⟨fun ⟨hx, hy⟩ => ?_, by rintro ⟨u, v, rfl, rfl⟩; simp [*]⟩
+  obtain ⟨u, rfl⟩ : ∃ u, q u = x := let ⟨b, hb⟩ := hg x hx; ⟨-t⁻¹ • (y + b), by simp [*, eq_neg_of_add_eq_zero_left (hb ▸ hy)]⟩
+  have hz : q (y - f u) = 0 := by simpa using congr($hy - $(hc u))
+  obtain ⟨a, ha⟩ := hf _ hz
+  refine ⟨u + s⁻¹ • (y - f u), -s⁻¹ • a, ?_, ?_⟩ <;> simp [*]
+  abel

@@ -1,23 +1,26 @@
 import OMAStatements.S_mo_456872
-import Mathlib
+
+namespace Mo456872Counterexample
 
 open OMA.S_mo_456872
 
-private def pick (k : ℕ) (w : Word 2) : ℂ := if deg w = 0 ∧ w.length = k then 1 else 0
+private def s (w : Word 2) : ℂ := if w = [] then 1 else 0
 
-private theorem tracePick (k : ℕ) : Trace (pick k) := by
+private def t (w : Word 2) : ℂ := if w = [(1, false)] then 1 else 0
+
+private theorem trace_s : Trace s := by
   intro a b
-  simp only [pick, List.length_append, deg, List.filter_append]
-  by_cases ha : (List.filter (fun a : Letter 2 => a.2) a).length = 0
-  · by_cases hb : (List.filter (fun a : Letter 2 => a.2) b).length = 0
-    · simp [ha, hb, signC]
-      grind
-    · simp [ha, hb, signC]
-  · by_cases hb : (List.filter (fun a : Letter 2 => a.2) b).length = 0
-    · simp [ha, hb, signC]
-    · simp [ha, hb, signC]
+  cases a <;> cases b <;> simp [s, deg, signC]
 
+private theorem trace_t : Trace t := by
+  intro a b
+  cases a <;> cases b
+  all_goals simp [t, deg, signC, List.append_eq_nil_iff]
+
+end Mo456872Counterexample
+
+open OMA.S_mo_456872 Mo456872Counterexample in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_456872.main) := by
   intro h
-  specialize h 2 (by decide) [(0,false),(1,false),(0,true),(1,false),(1,false)] (pick 2) (pick 1) (tracePick 2) (tracePick 1)
-  norm_num [nu, Fin.sum_univ_two, twice, cut, flipped, pick, signC, deg] at h
+  have he := h 2 (by decide) [(0, false), (0, true), (1, false)] s t trace_s trace_t
+  norm_num [nu, Fin.sum_univ_two, twice, cut, flipped, s, t, deg, signC] at he

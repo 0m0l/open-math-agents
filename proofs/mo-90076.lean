@@ -15,13 +15,13 @@ private structure CentExt {G : Type} [Group G] (A : Type) [CommRing A] where
   fst : (G × G →₀ A) ⧸ boundaries₂ (Rep.trivial A G A)
   snd : G
 
-private noncomputable def canCocycle {G : Type} [Group G] (A : Type) [CommRing A] (g h : G) :
+private noncomputable def q0 {G : Type} [Group G] (A : Type) [CommRing A] (g h : G) :
     (G × G →₀ A) ⧸ boundaries₂ (Rep.trivial A G A) :=
   Submodule.Quotient.mk (single (g, h) (1 : A))
 
-private lemma canCocycle_eq {G : Type} [Group G] (A : Type) [CommRing A] (g h k : G) :
-    canCocycle A h k - canCocycle A (g * h) k + canCocycle A g (h * k) - canCocycle A g h = 0 := by
-  unfold canCocycle
+private lemma q1 {G : Type} [Group G] (A : Type) [CommRing A] (g h k : G) :
+    q0 A h k - q0 A (g * h) k + q0 A g (h * k) - q0 A g h = 0 := by
+  unfold q0
   rw [← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_add, ← Submodule.Quotient.mk_sub,
     Submodule.Quotient.mk_eq_zero]
   refine ⟨single (g, h, k) (1 : A), ?_⟩
@@ -29,112 +29,112 @@ private lemma canCocycle_eq {G : Type} [Group G] (A : Type) [CommRing A] (g h k 
   rw [d₃₂_single]
   simp
 
-private lemma canCocycle_cocycle {G : Type} [Group G] (A : Type) [CommRing A] (g h k : G) :
-    canCocycle A g h + canCocycle A (g * h) k = canCocycle A h k + canCocycle A g (h * k) := by
-  have h0 := canCocycle_eq A g h k
+private lemma q2 {G : Type} [Group G] (A : Type) [CommRing A] (g h k : G) :
+    q0 A g h + q0 A (g * h) k = q0 A h k + q0 A g (h * k) := by
+  have h0 := q1 A g h k
   exact eq_of_sub_eq_zero (by rw [← neg_eq_zero.mpr h0]; abel)
 
-private lemma canCocycle_one_left {G : Type} [Group G] (A : Type) [CommRing A] (g : G) :
-    canCocycle A 1 g = canCocycle A 1 1 := by
-  have h := canCocycle_cocycle A 1 1 g
+private lemma q3 {G : Type} [Group G] (A : Type) [CommRing A] (g : G) :
+    q0 A 1 g = q0 A 1 1 := by
+  have h := q2 A 1 1 g
   simp only [one_mul] at h
   exact eq_of_sub_eq_zero (by rw [← sub_eq_zero.mpr h.symm]; abel)
 
-private lemma canCocycle_one_right {G : Type} [Group G] (A : Type) [CommRing A] (g : G) :
-    canCocycle A g 1 = canCocycle A 1 1 := by
-  have h := canCocycle_cocycle A g 1 1
+private lemma q4 {G : Type} [Group G] (A : Type) [CommRing A] (g : G) :
+    q0 A g 1 = q0 A 1 1 := by
+  have h := q2 A g 1 1
   simp only [mul_one] at h
   exact eq_of_sub_eq_zero (by rw [← sub_eq_zero.mpr h]; abel)
 
-private lemma canCocycle_inv_comm {G : Type} [Group G] (A : Type) [CommRing A] (g : G) :
-    canCocycle A g⁻¹ g = canCocycle A g g⁻¹ := by
-  have h := canCocycle_cocycle A g g⁻¹ g
-  rw [mul_inv_cancel, inv_mul_cancel, canCocycle_one_left A g, canCocycle_one_right A g] at h
+private lemma q5 {G : Type} [Group G] (A : Type) [CommRing A] (g : G) :
+    q0 A g⁻¹ g = q0 A g g⁻¹ := by
+  have h := q2 A g g⁻¹ g
+  rw [mul_inv_cancel, inv_mul_cancel, q3 A g, q4 A g] at h
   exact eq_of_sub_eq_zero (by rw [← sub_eq_zero.mpr h.symm]; abel)
 
 private noncomputable instance centExtGroup {G : Type} [Group G] (A : Type) [CommRing A] :
     Group (CentExt (G := G) A) where
-  mul x y := ⟨x.1 + y.1 + canCocycle A x.2 y.2, x.2 * y.2⟩
-  one := ⟨-canCocycle A 1 1, 1⟩
-  inv x := ⟨-x.1 - canCocycle A x.2 x.2⁻¹ - canCocycle A 1 1, x.2⁻¹⟩
+  mul x y := ⟨x.1 + y.1 + q0 A x.2 y.2, x.2 * y.2⟩
+  one := ⟨-q0 A 1 1, 1⟩
+  inv x := ⟨-x.1 - q0 A x.2 x.2⁻¹ - q0 A 1 1, x.2⁻¹⟩
   mul_assoc x y z := by
     cases x with | mk m₁ g₁ =>
     cases y with | mk m₂ g₂ =>
     cases z with | mk m₃ g₃ =>
-    change CentExt.mk ((m₁ + m₂ + canCocycle A g₁ g₂) + m₃ + canCocycle A (g₁ * g₂) g₃)
+    change CentExt.mk ((m₁ + m₂ + q0 A g₁ g₂) + m₃ + q0 A (g₁ * g₂) g₃)
         ((g₁ * g₂) * g₃) =
-      CentExt.mk (m₁ + (m₂ + m₃ + canCocycle A g₂ g₃) + canCocycle A g₁ (g₂ * g₃))
+      CentExt.mk (m₁ + (m₂ + m₃ + q0 A g₂ g₃) + q0 A g₁ (g₂ * g₃))
         (g₁ * (g₂ * g₃))
     rw [mul_assoc]
     congr 1
-    have h := canCocycle_cocycle A g₁ g₂ g₃
-    calc (m₁ + m₂ + canCocycle A g₁ g₂) + m₃ + canCocycle A (g₁ * g₂) g₃
-        = (m₁ + m₂ + m₃) + (canCocycle A g₁ g₂ + canCocycle A (g₁ * g₂) g₃) := by abel
-      _ = (m₁ + m₂ + m₃) + (canCocycle A g₂ g₃ + canCocycle A g₁ (g₂ * g₃)) := by rw [h]
-      _ = m₁ + (m₂ + m₃ + canCocycle A g₂ g₃) + canCocycle A g₁ (g₂ * g₃) := by abel
+    have h := q2 A g₁ g₂ g₃
+    calc (m₁ + m₂ + q0 A g₁ g₂) + m₃ + q0 A (g₁ * g₂) g₃
+        = (m₁ + m₂ + m₃) + (q0 A g₁ g₂ + q0 A (g₁ * g₂) g₃) := by abel
+      _ = (m₁ + m₂ + m₃) + (q0 A g₂ g₃ + q0 A g₁ (g₂ * g₃)) := by rw [h]
+      _ = m₁ + (m₂ + m₃ + q0 A g₂ g₃) + q0 A g₁ (g₂ * g₃) := by abel
   one_mul x := by
     cases x with | mk m g =>
-    change CentExt.mk (-canCocycle A 1 1 + m + canCocycle A 1 g) (1 * g) = CentExt.mk m g
-    rw [one_mul, canCocycle_one_left A g]; congr 1; abel
+    change CentExt.mk (-q0 A 1 1 + m + q0 A 1 g) (1 * g) = CentExt.mk m g
+    rw [one_mul, q3 A g]; congr 1; abel
   mul_one x := by
     cases x with | mk m g =>
-    change CentExt.mk (m + -canCocycle A 1 1 + canCocycle A g 1) (g * 1) = CentExt.mk m g
-    rw [mul_one, canCocycle_one_right A g]; congr 1; abel
+    change CentExt.mk (m + -q0 A 1 1 + q0 A g 1) (g * 1) = CentExt.mk m g
+    rw [mul_one, q4 A g]; congr 1; abel
   inv_mul_cancel x := by
     cases x with | mk m g =>
-    change CentExt.mk ((-m - canCocycle A g g⁻¹ - canCocycle A 1 1) + m + canCocycle A g⁻¹ g)
-        (g⁻¹ * g) = CentExt.mk (-canCocycle A 1 1) 1
-    rw [inv_mul_cancel, canCocycle_inv_comm A g]; congr 1; abel
+    change CentExt.mk ((-m - q0 A g g⁻¹ - q0 A 1 1) + m + q0 A g⁻¹ g)
+        (g⁻¹ * g) = CentExt.mk (-q0 A 1 1) 1
+    rw [inv_mul_cancel, q5 A g]; congr 1; abel
 
-private lemma centExt_central {G : Type} [Group G] (A : Type) [CommRing A]
+private lemma q6 {G : Type} [Group G] (A : Type) [CommRing A]
     (m : (G × G →₀ A) ⧸ boundaries₂ (Rep.trivial A G A)) (x : CentExt (G := G) A) :
     x * ⟨m, 1⟩ = ⟨m, 1⟩ * x := by
   cases x with | mk m' g =>
-  change CentExt.mk (m' + m + canCocycle A g 1) (g * 1) =
-    CentExt.mk (m + m' + canCocycle A 1 g) (1 * g)
-  rw [mul_one, one_mul, canCocycle_one_left A g, canCocycle_one_right A g, add_comm m' m]
+  change CentExt.mk (m' + m + q0 A g 1) (g * 1) =
+    CentExt.mk (m + m' + q0 A 1 g) (1 * g)
+  rw [mul_one, one_mul, q3 A g, q4 A g, add_comm m' m]
 
 /-- Descended boundary `d₂₁ : C₂ ⧸ B₂ →ₗ[A] C₁`. -/
-private noncomputable def d21Bar {G : Type} [Group G] (A : Type) [CommRing A] :
+private noncomputable def q7 {G : Type} [Group G] (A : Type) [CommRing A] :
     ((G × G →₀ A) ⧸ boundaries₂ (Rep.trivial A G A)) →ₗ[A] (G →₀ A) :=
   Submodule.liftQ (boundaries₂ (Rep.trivial A G A)) (d₂₁ (Rep.trivial A G A)).hom (by
     intro x hx
     exact LinearMap.mem_ker.mpr (mem_cycles₂_of_mem_boundaries₂ x hx))
 
-private lemma d21Bar_canCocycle {G : Type} [Group G] (A : Type) [CommRing A] (g h : G) :
-    d21Bar A (canCocycle A g h) = single h (1 : A) - single (g * h) 1 + single g 1 := by
-  unfold d21Bar canCocycle
+private lemma q8 {G : Type} [Group G] (A : Type) [CommRing A] (g h : G) :
+    q7 A (q0 A g h) = single h (1 : A) - single (g * h) 1 + single g 1 := by
+  unfold q7 q0
   rw [Submodule.liftQ_apply]
   change d₂₁ (Rep.trivial A G A) (single (g, h) (1 : A)) = _
   rw [d₂₁_single]
   simp
 
 /-- The group homomorphism `δ : CentExt A →* Multiplicative (G →₀ A)`. -/
-private noncomputable def centExtDelta {G : Type} [Group G] (A : Type) [CommRing A] :
+private noncomputable def q9 {G : Type} [Group G] (A : Type) [CommRing A] :
     CentExt (G := G) A →* Multiplicative (G →₀ A) where
-  toFun x := Multiplicative.ofAdd (d21Bar A x.1 + single x.2 (1 : A))
+  toFun x := Multiplicative.ofAdd (q7 A x.1 + single x.2 (1 : A))
   map_one' := by
-    change Multiplicative.ofAdd (d21Bar A (-canCocycle A 1 1) + single 1 (1 : A)) =
+    change Multiplicative.ofAdd (q7 A (-q0 A 1 1) + single 1 (1 : A)) =
       Multiplicative.ofAdd 0
     congr 1
-    rw [map_neg, d21Bar_canCocycle]
+    rw [map_neg, q8]
     simp
   map_mul' x y := by
-    change Multiplicative.ofAdd (d21Bar A (x.1 + y.1 + canCocycle A x.2 y.2) +
+    change Multiplicative.ofAdd (q7 A (x.1 + y.1 + q0 A x.2 y.2) +
       single (x.2 * y.2) (1 : A)) =
-      Multiplicative.ofAdd ((d21Bar A x.1 + single x.2 (1 : A)) +
-      (d21Bar A y.1 + single y.2 (1 : A)))
+      Multiplicative.ofAdd ((q7 A x.1 + single x.2 (1 : A)) +
+      (q7 A y.1 + single y.2 (1 : A)))
     congr 1
-    rw [map_add, map_add, d21Bar_canCocycle]
+    rw [map_add, map_add, q8]
     abel
 
-/-- Canonical isomorphism `H₂(G, A) ≃ₗ[A] ker(d21Bar A)`. -/
-private noncomputable def h2EquivKerD21Bar {G : Type} [Group G] (A : Type) [CommRing A] :
-    groupHomology (Rep.trivial A G A) 2 ≃ₗ[A] LinearMap.ker (d21Bar (G := G) A) := by
+/-- Canonical isomorphism `H₂(G, A) ≃ₗ[A] ker(q7 A)`. -/
+private noncomputable def q10 {G : Type} [Group G] (A : Type) [CommRing A] :
+    groupHomology (Rep.trivial A G A) 2 ≃ₗ[A] LinearMap.ker (q7 (G := G) A) := by
   let B := boundaries₂ (Rep.trivial A G A)
   let Z := cycles₂ (Rep.trivial A G A)
-  let qZ : Z →ₗ[A] LinearMap.ker (d21Bar (G := G) A) :=
-    LinearMap.codRestrict (LinearMap.ker (d21Bar (G := G) A))
+  let qZ : Z →ₗ[A] LinearMap.ker (q7 (G := G) A) :=
+    LinearMap.codRestrict (LinearMap.ker (q7 (G := G) A))
       ((Submodule.mkQ B).comp Z.subtype) (fun z => by
         rw [LinearMap.mem_ker]
         exact z.2)
@@ -159,14 +159,14 @@ private noncomputable def h2EquivKerD21Bar {G : Type} [Group G] (A : Type) [Comm
   let e2 := qZ.quotKerEquivOfSurjective hsurj_qZ
   exact e1.symm.trans ((Submodule.quotEquivOfEq _ _ hker_qZ.symm).trans e2)
 
-private lemma comm_top_le_self {G : Type*} [Group G] (R : Subgroup G) [hR : R.Normal] :
+private lemma q11 {G : Type*} [Group G] (R : Subgroup G) [hR : R.Normal] :
     ⁅(⊤ : Subgroup G), R⁆ ≤ R := by
   rw [Subgroup.commutator_le]
   intro x _ r hr
   rw [commutatorElement_def]
   exact Subgroup.mul_mem _ (hR.conj_mem r hr x) (Subgroup.inv_mem _ hr)
 
-private lemma central_mod_comm {G : Type*} [Group G] (R K : Subgroup G) [hK : K.Normal]
+private lemma q12 {G : Type*} [Group G] (R K : Subgroup G) [hK : K.Normal]
     (hcomm : ⁅(⊤ : Subgroup G), R⁆ ≤ K) (x : G) {r : G} (hr : r ∈ R) :
     (QuotientGroup.mk' K) x * (QuotientGroup.mk' K) r =
       (QuotientGroup.mk' K) r * (QuotientGroup.mk' K) x := by
@@ -178,14 +178,14 @@ private lemma central_mod_comm {G : Type*} [Group G] (R K : Subgroup G) [hK : K.
   rw [heq]
   exact hK.conj_mem' _ (Subgroup.inv_mem _ hc) _
 
-private lemma mul_comm_subquot {G : Type*} [Group G] (R K H : Subgroup G) [K.Normal]
+private lemma q13 {G : Type*} [Group G] (R K H : Subgroup G) [K.Normal]
     (hcomm : ⁅(⊤ : Subgroup G), R⁆ ≤ K) (hHR : H ≤ R)
     (a b : H ⧸ K.subgroupOf H) : a * b = b * a := by
   induction a using QuotientGroup.induction_on with | H a =>
   induction b using QuotientGroup.induction_on with | H b =>
   apply QuotientGroup.eq.mpr
   change (a.1 * b.1)⁻¹ * (b.1 * a.1) ∈ K
-  have h := central_mod_comm R K hcomm a.1 (hHR b.2)
+  have h := q12 R K hcomm a.1 (hHR b.2)
   rw [← map_mul, ← map_mul] at h
   exact QuotientGroup.eq.mp h
 
@@ -193,7 +193,7 @@ private lemma mul_comm_subquot {G : Type*} [Group G] (R K H : Subgroup G) [K.Nor
 private structure AbQuot (Q : Type*) where
   val : Q
 
-private def abQuotAddCommGroup {Q : Type*} [Group Q] (hcomm : ∀ a b : Q, a * b = b * a) :
+private def q14 {Q : Type*} [Group Q] (hcomm : ∀ a b : Q, a * b = b * a) :
     AddCommGroup (AbQuot Q) where
   add x y := ⟨x.1 * y.1⟩
   zero := ⟨1⟩
@@ -220,7 +220,7 @@ private def abQuotAddCommGroup {Q : Type*} [Group Q] (hcomm : ∀ a b : Q, a * b
   add_comm a b := by cases a; cases b; exact congr_arg AbQuot.mk (hcomm _ _)
 
 /-- Upgrade an `AddMonoidHom` to an `A`-linear map when `ℤ → A` is surjective. -/
-private def addMonoidHomToLinear {A M₁ M₂ : Type*} [CommRing A]
+private def q15 {A M₁ M₂ : Type*} [CommRing A]
     [AddCommGroup M₁] [Module A M₁] [AddCommGroup M₂] [Module A M₂]
     (hsurj : Function.Surjective ((↑) : ℤ → A)) (f : M₁ →+ M₂) : M₁ →ₗ[A] M₂ where
   toFun := f
@@ -232,13 +232,13 @@ private def addMonoidHomToLinear {A M₁ M₂ : Type*} [CommRing A]
 
 /-- Unified Hopf's formula over a ring `A` with surjective `ℤ → A`. Returns an `AddEquiv`
 `H₂(F ⧸ R; A) ≃+ AbQuot (H ⧸ K.subgroupOf H)`. -/
-private theorem hopf_general {ι A : Type} [CommRing A]
+private theorem q16 {ι A : Type} [CommRing A]
     (hA_surj : Function.Surjective ((↑) : ℤ → A))
     (R K H : Subgroup (FreeGroup ι)) [R.Normal] [K.Normal]
     (hcommK : ⁅(⊤ : Subgroup (FreeGroup ι)), R⁆ ≤ K)
     (hKH : K ≤ H) (hHR : H ≤ R)
     (hA_mod : @Module A (AbQuot (R ⧸ K.subgroupOf R)) _
-      (abQuotAddCommGroup (mul_comm_subquot R K R hcommK le_rfl)).toAddCommMonoid)
+      (q14 (q13 R K R hcommK le_rfl)).toAddCommMonoid)
     (hK_ann : ∀ (f : FreeGroup ι →* CentExt (G := FreeGroup ι ⧸ R) A),
       (∀ x, (f x).2 = QuotientGroup.mk' R x) →
       ∀ r : R, r.1 ∈ K → f r.1 = 1)
@@ -251,7 +251,7 @@ private theorem hopf_general {ι A : Type} [CommRing A]
       (x : (FreeGroup ι ⧸ R) × (FreeGroup ι ⧸ R) →₀ A),
       d₂₁ (Rep.trivial A (FreeGroup ι ⧸ R) A) x = 0 →
       letI : AddCommGroup (AbQuot (R ⧸ K.subgroupOf R)) :=
-        abQuotAddCommGroup (mul_comm_subquot R K R hcommK le_rfl)
+        q14 (q13 R K R hcommK le_rfl)
       letI : Module A (AbQuot (R ⧸ K.subgroupOf R)) := hA_mod
       let f : (FreeGroup ι ⧸ R) × (FreeGroup ι ⧸ R) → R := fun p =>
         ⟨s p.1 * s p.2 * (s (p.1 * p.2))⁻¹, by
@@ -267,15 +267,15 @@ private theorem hopf_general {ι A : Type} [CommRing A]
           ((QuotientGroup.mk' (K.subgroupOf R)).comp (Subgroup.inclusion hHR))
           (fun r hr => (QuotientGroup.eq_one_iff _).mpr hr) y = (Φ0 x).1) :
     letI : AddCommGroup (AbQuot (H ⧸ K.subgroupOf H)) :=
-      abQuotAddCommGroup (mul_comm_subquot R K H hcommK hHR)
+      q14 (q13 R K H hcommK hHR)
     Nonempty (groupHomology (Rep.trivial A (FreeGroup ι ⧸ R) A) 2 ≃+
       AbQuot (H ⧸ K.subgroupOf H)) := by
   classical
   let : AddCommGroup (AbQuot (R ⧸ K.subgroupOf R)) :=
-    abQuotAddCommGroup (mul_comm_subquot R K R hcommK le_rfl)
+    q14 (q13 R K R hcommK le_rfl)
   let : Module A (AbQuot (R ⧸ K.subgroupOf R)) := hA_mod
   let : AddCommGroup (AbQuot (H ⧸ K.subgroupOf H)) :=
-    abQuotAddCommGroup (mul_comm_subquot R K H hcommK hHR)
+    q14 (q13 R K H hcommK hHR)
   let F := FreeGroup ι
   let G := F ⧸ R
   let π : F →* G := QuotientGroup.mk' R
@@ -307,7 +307,7 @@ private theorem hopf_general {ι A : Type} [CommRing A]
     change qK ((f (h, k)).1 * (f (g * h, k)).1⁻¹ * (f (g, h * k)).1 * (f (g, h)).1⁻¹) = 1
     have hfg : ∀ a b : G, qK (s a) * qK (s b) = qK (f (a, b)).1 * qK (s (a * b)) := by
       intro a b; rw [← map_mul, ← map_mul]; congr 1; exact (inv_mul_cancel_right (s a * s b) (s (a * b))).symm
-    have hcent := central_mod_comm R K hcommK
+    have hcent := q12 R K hcommK
     have hassoc : qK (f (g, h)).1 * qK (f (g * h, k)).1 * qK (s (g * h * k)) =
         qK (f (h, k)).1 * qK (f (g, h * k)).1 * qK (s (g * (h * k))) := by
       calc qK (f (g, h)).1 * qK (f (g * h, k)).1 * qK (s (g * h * k))
@@ -376,18 +376,18 @@ private theorem hopf_general {ι A : Type} [CommRing A]
       simp [πtilde]
     exact DFunLike.congr_fun hhom x
   let ψ : R →* Multiplicative M :=
-    { toFun := fun r => Multiplicative.ofAdd ((πtilde r.1).1 + canCocycle A 1 1)
+    { toFun := fun r => Multiplicative.ofAdd ((πtilde r.1).1 + q0 A 1 1)
       map_one' := by
-        change Multiplicative.ofAdd ((-canCocycle A 1 1) + canCocycle A 1 1) =
+        change Multiplicative.ofAdd ((-q0 A 1 1) + q0 A 1 1) =
           Multiplicative.ofAdd 0
         congr 1; abel
       map_mul' := fun r₁ r₂ => by
         rw [Subgroup.coe_mul, map_mul]
         change Multiplicative.ofAdd
-          ((πtilde r₁.1).1 + (πtilde r₂.1).1 + canCocycle A (πtilde r₁.1).2 (πtilde r₂.1).2 +
-            canCocycle A 1 1) =
-          Multiplicative.ofAdd (((πtilde r₁.1).1 + canCocycle A 1 1) +
-            ((πtilde r₂.1).1 + canCocycle A 1 1))
+          ((πtilde r₁.1).1 + (πtilde r₂.1).1 + q0 A (πtilde r₁.1).2 (πtilde r₂.1).2 +
+            q0 A 1 1) =
+          Multiplicative.ofAdd (((πtilde r₁.1).1 + q0 A 1 1) +
+            ((πtilde r₂.1).1 + q0 A 1 1))
         congr 1
         have h1 : (πtilde r₁.1).2 = 1 := by rw [hπtilde_snd]; exact (QuotientGroup.eq_one_iff _).mpr r₁.2
         have h2 : (πtilde r₂.1).2 = 1 := by rw [hπtilde_snd]; exact (QuotientGroup.eq_one_iff _).mpr r₂.2
@@ -395,23 +395,23 @@ private theorem hopf_general {ι A : Type} [CommRing A]
   have hψ_K : ∀ r : R, r.1 ∈ K → ψ r = 1 := by
     intro r hr
     have h := hK_ann πtilde hπtilde_snd r hr
-    change Multiplicative.ofAdd ((πtilde r.1).1 + canCocycle A 1 1) = Multiplicative.ofAdd 0
-    rw [h]; change Multiplicative.ofAdd ((-canCocycle A 1 1) + canCocycle A 1 1) = _
+    change Multiplicative.ofAdd ((πtilde r.1).1 + q0 A 1 1) = Multiplicative.ofAdd 0
+    rw [h]; change Multiplicative.ofAdd ((-q0 A 1 1) + q0 A 1 1) = _
     congr 1; abel
-  have hψ_ker : ∀ r : H, d21Bar A (Multiplicative.toAdd (ψ ⟨r.1, hHR r.2⟩)) = 0 := by
+  have hψ_ker : ∀ r : H, q7 A (Multiplicative.toAdd (ψ ⟨r.1, hHR r.2⟩)) = 0 := by
     intro r
-    have hcomp : (centExtDelta (G := G) A).comp πtilde r.1 = 1 :=
-      hH_delta ((centExtDelta (G := G) A).comp πtilde) r.1 r.2
+    have hcomp : (q9 (G := G) A).comp πtilde r.1 = 1 :=
+      hH_delta ((q9 (G := G) A).comp πtilde) r.1 r.2
     have hr2 : (πtilde r.1).2 = 1 := by rw [hπtilde_snd]; exact (QuotientGroup.eq_one_iff _).mpr (hHR r.2)
-    change Multiplicative.ofAdd (d21Bar A (πtilde r.1).1 + single (πtilde r.1).2 (1 : A)) =
+    change Multiplicative.ofAdd (q7 A (πtilde r.1).1 + single (πtilde r.1).2 (1 : A)) =
       Multiplicative.ofAdd 0 at hcomp
-    have h0 : d21Bar A (πtilde r.1).1 + single 1 (1 : A) = 0 := by
+    have h0 : q7 A (πtilde r.1).1 + single 1 (1 : A) = 0 := by
       rw [hr2] at hcomp; exact Multiplicative.ofAdd.injective hcomp
-    change d21Bar A ((πtilde r.1).1 + canCocycle A 1 1) = 0
-    rw [map_add, d21Bar_canCocycle]
+    change q7 A ((πtilde r.1).1 + q0 A 1 1) = 0
+    rw [map_add, q8]
     simp only [mul_one, sub_self, zero_add]
     exact h0
-  let ψH : H →* Multiplicative (LinearMap.ker (d21Bar (G := G) A)) :=
+  let ψH : H →* Multiplicative (LinearMap.ker (q7 (G := G) A)) :=
     { toFun := fun r => Multiplicative.ofAdd ⟨Multiplicative.toAdd (ψ ⟨r.1, hHR r.2⟩), hψ_ker r⟩
       map_one' := by
         apply Multiplicative.toAdd.injective; ext
@@ -420,7 +420,7 @@ private theorem hopf_general {ι A : Type} [CommRing A]
         apply Multiplicative.toAdd.injective; ext
         change Multiplicative.toAdd (ψ (⟨a.1, hHR a.2⟩ * ⟨b.1, hHR b.2⟩)) = _
         rw [map_mul]; rfl }
-  let Ψ_mul : (H ⧸ K.subgroupOf H) →* Multiplicative (LinearMap.ker (d21Bar (G := G) A)) :=
+  let Ψ_mul : (H ⧸ K.subgroupOf H) →* Multiplicative (LinearMap.ker (q7 (G := G) A)) :=
     QuotientGroup.lift (K.subgroupOf H) ψH (fun r hr => by
       apply Multiplicative.toAdd.injective; ext
       change Multiplicative.toAdd (ψ ⟨r.1, hHR r.2⟩) = 0
@@ -449,8 +449,8 @@ private theorem hopf_general {ι A : Type} [CommRing A]
     intro y z
     induction y using QuotientGroup.induction_on with | H r =>
     induction z using QuotientGroup.induction_on with | H x =>
-    exact central_mod_comm R K hcommK x r.2
-  have h11 : Φbar (canCocycle A 1 1) = 0 := by
+    exact q12 R K hcommK x r.2
+  have h11 : Φbar (q0 A 1 1) = 0 := by
     change Φ0 (single (1, 1) (1 : A)) = 0
     simp only [Φ0, lsum_single, LinearMap.smulRight_apply, LinearMap.id_apply, one_smul]
     apply congr_arg AbQuot.mk
@@ -460,17 +460,17 @@ private theorem hopf_general {ι A : Type} [CommRing A]
   let σ : CentExt (G := G) A →* F ⧸ K :=
     { toFun := fun p => inclRK (Φbar p.1).1 * qK (s p.2)
       map_one' := by
-        change inclRK (Φbar (-canCocycle A 1 1)).1 * qK (s 1) = 1
+        change inclRK (Φbar (-q0 A 1 1)).1 * qK (s 1) = 1
         rw [map_neg, h11, neg_zero, hs1, map_one, mul_one]; exact map_one inclRK
       map_mul' := fun p₁ p₂ => by
-        change inclRK (Φbar (p₁.1 + p₂.1 + canCocycle A p₁.2 p₂.2)).1 * qK (s (p₁.2 * p₂.2)) =
+        change inclRK (Φbar (p₁.1 + p₂.1 + q0 A p₁.2 p₂.2)).1 * qK (s (p₁.2 * p₂.2)) =
           (inclRK (Φbar p₁.1).1 * qK (s p₁.2)) * (inclRK (Φbar p₂.1).1 * qK (s p₂.2))
         rw [map_add, map_add]
-        have hcc : inclRK (Φbar (canCocycle A p₁.2 p₂.2)).1 = qK (f (p₁.2, p₂.2)).1 := by
+        have hcc : inclRK (Φbar (q0 A p₁.2 p₂.2)).1 = qK (f (p₁.2, p₂.2)).1 := by
           change inclRK (Φ0 (single (p₁.2, p₂.2) (1 : A))).1 = _
           simp only [Φ0, lsum_single, LinearMap.smulRight_apply, LinearMap.id_apply, one_smul]
           rfl
-        change inclRK ((Φbar p₁.1).1 * (Φbar p₂.1).1 * (Φbar (canCocycle A p₁.2 p₂.2)).1) *
+        change inclRK ((Φbar p₁.1).1 * (Φbar p₂.1).1 * (Φbar (q0 A p₁.2 p₂.2)).1) *
             qK (s (p₁.2 * p₂.2)) = _
         rw [map_mul, map_mul, hcc]
         have hf_eq : qK (f (p₁.2, p₂.2)).1 * qK (s (p₁.2 * p₂.2)) = qK (s p₁.2) * qK (s p₂.2) := by
@@ -535,13 +535,13 @@ private theorem hopf_general {ι A : Type} [CommRing A]
       rw [hη_H, map_one] at hspec
       exact eq_of_mul_inv_eq_one hspec.symm
     have hr2 : (πtilde r.1).2 = 1 := by rw [hπtilde_snd]; exact (QuotientGroup.eq_one_iff _).mpr (hHR r.2)
-    change inclRK (Φbar ((πtilde r.1).1 + canCocycle A 1 1)).1 = qK r.1
+    change inclRK (Φbar ((πtilde r.1).1 + q0 A 1 1)).1 = qK r.1
     rw [map_add, h11, add_zero, hq_eq]
     change _ = inclRK (Φbar (πtilde r.1).1).1 * qK (s (πtilde r.1).2)
     rw [hr2, hs1, map_one, mul_one]
   have hΨ_surj : Function.Surjective Ψ_mul := by
     intro m0
-    let m : LinearMap.ker (d21Bar (G := G) A) := Multiplicative.toAdd m0
+    let m : LinearMap.ker (q7 (G := G) A) := Multiplicative.toAdd m0
     obtain ⟨x, hx_eq⟩ := Submodule.Quotient.mk_surjective (boundaries₂ (Rep.trivial A G A)) m.1
     have hx_cyc : d₂₁ (Rep.trivial A G A) x = 0 := by
       have hm := m.2
@@ -554,18 +554,18 @@ private theorem hopf_general {ι A : Type} [CommRing A]
     let u : G → M := fun g => (πtilde (s g)).1
     have hψ_f : ∀ p : G × G,
         Multiplicative.toAdd (ψ (f p)) =
-          canCocycle A p.1 p.2 + u p.1 + u p.2 - u (p.1 * p.2) := by
+          q0 A p.1 p.2 + u p.1 + u p.2 - u (p.1 * p.2) := by
       intro p
       have heq : πtilde (s p.1) * πtilde (s p.2) = πtilde (f p).1 * πtilde (s (p.1 * p.2)) := by
         rw [← map_mul, ← map_mul]; congr 1; exact (inv_mul_cancel_right (s p.1 * s p.2) (s (p.1 * p.2))).symm
       have h1 := congr_arg CentExt.fst heq
-      change u p.1 + u p.2 + canCocycle A (πtilde (s p.1)).2 (πtilde (s p.2)).2 =
+      change u p.1 + u p.2 + q0 A (πtilde (s p.1)).2 (πtilde (s p.2)).2 =
         (πtilde (f p).1).1 + u (p.1 * p.2) +
-          canCocycle A (πtilde (f p).1).2 (πtilde (s (p.1 * p.2))).2 at h1
+          q0 A (πtilde (f p).1).2 (πtilde (s (p.1 * p.2))).2 at h1
       have hf1 : π (f p).1 = 1 := (QuotientGroup.eq_one_iff _).mpr (f p).2
       rw [hπtilde_snd, hπtilde_snd, hπtilde_snd, hπtilde_snd, hπs, hπs, hπs, hf1,
-        canCocycle_one_left] at h1
-      change (πtilde (f p).1).1 + canCocycle A 1 1 = _
+        q3] at h1
+      change (πtilde (f p).1).1 + q0 A 1 1 = _
       exact eq_of_sub_eq_zero (by rw [← sub_eq_zero.mpr h1.symm]; abel)
     let ψRK_add : AbQuot (R ⧸ K.subgroupOf R) →+ M :=
       { toFun := fun q => Multiplicative.toAdd (QuotientGroup.lift (K.subgroupOf R) ψ hψ_K q.1)
@@ -573,7 +573,7 @@ private theorem hopf_general {ι A : Type} [CommRing A]
         map_add' := fun a b => by
           change Multiplicative.toAdd (QuotientGroup.lift _ ψ hψ_K (a.1 * b.1)) = _
           rw [map_mul]; rfl }
-    let ψRK_lin : AbQuot (R ⧸ K.subgroupOf R) →ₗ[A] M := addMonoidHomToLinear hA_surj ψRK_add
+    let ψRK_lin : AbQuot (R ⧸ K.subgroupOf R) →ₗ[A] M := q15 hA_surj ψRK_add
     have hval : (Multiplicative.toAdd (Ψ_mul y)).1 = ψRK_lin (Φ0 x) := by
       have h1 : ψRK_lin ⟨inclH y⟩ = (Multiplicative.toAdd (Ψ_mul y)).1 := by
         induction y using QuotientGroup.induction_on with | H r => rfl
@@ -594,7 +594,7 @@ private theorem hopf_general {ι A : Type} [CommRing A]
         rw [d₂₁_single]; simp
       rw [hd, map_add, map_sub]
       simp only [lsum_single, LinearMap.smulRight_apply, LinearMap.id_apply, one_smul]
-      change Multiplicative.toAdd (ψ (f p)) = canCocycle A p.1 p.2 + (u p.2 - u (p.1 * p.2) + u p.1)
+      change Multiplicative.toAdd (ψ (f p)) = q0 A p.1 p.2 + (u p.2 - u (p.1 * p.2) + u p.1)
       rw [hψ_f p]; abel
     have hres := LinearMap.congr_fun hcomp x
     simp only [LinearMap.comp_apply, LinearMap.add_apply, Submodule.mkQ_apply] at hres
@@ -603,7 +603,7 @@ private theorem hopf_general {ι A : Type} [CommRing A]
     intro y₁ y₂ h
     apply hinclH_inj
     rw [← hΦΨ y₁, ← hΦΨ y₂, h]
-  let Ψ_add : AbQuot (H ⧸ K.subgroupOf H) →+ LinearMap.ker (d21Bar (G := G) A) :=
+  let Ψ_add : AbQuot (H ⧸ K.subgroupOf H) →+ LinearMap.ker (q7 (G := G) A) :=
     { toFun := fun q => Multiplicative.toAdd (Ψ_mul q.1)
       map_zero' := by change Multiplicative.toAdd (Ψ_mul 1) = 0; rw [map_one]; rfl
       map_add' := fun a b => by change Multiplicative.toAdd (Ψ_mul (a.1 * b.1)) = _; rw [map_mul]; rfl }
@@ -612,24 +612,24 @@ private theorem hopf_general {ι A : Type} [CommRing A]
     · rintro ⟨a⟩ ⟨b⟩ h; congr 1; exact hΨ_inj (Multiplicative.toAdd.injective h)
     · intro m; obtain ⟨y, hy⟩ := hΨ_surj (Multiplicative.ofAdd m)
       exact ⟨⟨y⟩, by change Multiplicative.toAdd (Ψ_mul y) = m; rw [hy]; rfl⟩
-  let eΨ : AbQuot (H ⧸ K.subgroupOf H) ≃+ LinearMap.ker (d21Bar (G := G) A) :=
+  let eΨ : AbQuot (H ⧸ K.subgroupOf H) ≃+ LinearMap.ker (q7 (G := G) A) :=
     AddEquiv.ofBijective Ψ_add hΨ_add_bij
-  exact ⟨(h2EquivKerD21Bar (G := G) A).toAddEquiv.trans eΨ.symm⟩
+  exact ⟨(q10 (G := G) A).toAddEquiv.trans eΨ.symm⟩
 
 /-- Hopf's formula over `ℤ`: `H₂(F ⧸ R; ℤ) ≃+ AbQuot ((R ⊓ [F, F]) ⧸ [F, R])`. -/
-theorem hopf_integral {ι : Type} (R : Subgroup (FreeGroup ι)) [R.Normal] :
+theorem q17 {ι : Type} (R : Subgroup (FreeGroup ι)) [R.Normal] :
     let F := FreeGroup ι
     let K : Subgroup F := ⁅(⊤ : Subgroup F), R⁆
     let H : Subgroup F := R ⊓ commutator F
     letI : AddCommGroup (AbQuot (H ⧸ K.subgroupOf H)) :=
-      abQuotAddCommGroup (mul_comm_subquot R K H le_rfl inf_le_left)
+      q14 (q13 R K H le_rfl inf_le_left)
     Nonempty (groupHomology (Rep.trivial ℤ (F ⧸ R) ℤ) 2 ≃+
       AbQuot (H ⧸ K.subgroupOf H)) := by
   intro F K H
-  have hKH : K ≤ H := le_inf (comm_top_le_self R) (Subgroup.commutator_mono le_top le_top)
+  have hKH : K ≤ H := le_inf (q11 R) (Subgroup.commutator_mono le_top le_top)
   let : AddCommGroup (AbQuot (R ⧸ K.subgroupOf R)) :=
-    abQuotAddCommGroup (mul_comm_subquot R K R le_rfl le_rfl)
-  exact hopf_general (A := ℤ) (fun z => ⟨z, rfl⟩) R K H le_rfl hKH inf_le_left
+    q14 (q13 R K R le_rfl le_rfl)
+  exact q16 (A := ℤ) (fun z => ⟨z, rfl⟩) R K H le_rfl hKH inf_le_left
     inferInstance
     (fun f hf r hr => by
       have hle : K ≤ f.ker := by
@@ -638,7 +638,7 @@ theorem hopf_integral {ι : Type} (R : Subgroup (FreeGroup ι)) [R.Normal] :
         rw [MonoidHom.mem_ker, map_commutatorElement]
         have hy2 : (f y).2 = 1 := by rw [hf]; exact (QuotientGroup.eq_one_iff _).mpr hy
         have hcy : f y = ⟨(f y).1, 1⟩ := by cases h : f y; simp_all
-        rw [commutatorElement_def, hcy, centExt_central, mul_assoc (⟨(f y).1, 1⟩ : CentExt ℤ),
+        rw [commutatorElement_def, hcy, q6, mul_assoc (⟨(f y).1, 1⟩ : CentExt ℤ),
           mul_inv_cancel, mul_one, mul_inv_cancel]
       exact hle hr)
     (fun f h hh => by
@@ -655,7 +655,7 @@ theorem hopf_integral {ι : Type} (R : Subgroup (FreeGroup ι)) [R.Normal] :
         rw [Subgroup.commutator_le]
         intro a _ b _
         rw [MonoidHom.mem_ker, map_commutatorElement, commutatorElement_def,
-          mul_comm_subquot R K R le_rfl le_rfl (f a) (f b), mul_inv_cancel_right, mul_inv_cancel]
+          q13 R K R le_rfl le_rfl (f a) (f b), mul_inv_cancel_right, mul_inv_cancel]
       exact hle hh.2)
     (fun s hπs x hx => by
       dsimp only
@@ -678,7 +678,7 @@ theorem hopf_integral {ι : Type} (R : Subgroup (FreeGroup ι)) [R.Normal] :
           rw [commutatorElement_def, inv_inv, inv_inv, mul_inv_rev]; simp only [mul_assoc]
         rw [heq]
         exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
-      let : AddCommGroup (AbQuot (F ⧸ commutator F)) := abQuotAddCommGroup hab_comm
+      let : AddCommGroup (AbQuot (F ⧸ commutator F)) := q14 hab_comm
       let abRK : (R ⧸ K.subgroupOf R) →* (F ⧸ commutator F) :=
         QuotientGroup.lift (K.subgroupOf R) (ab.comp R.subtype) (fun a ha => by
           change (QuotientGroup.mk a.1 : F ⧸ commutator F) = 1
@@ -717,11 +717,11 @@ theorem hopf_integral {ι : Type} (R : Subgroup (FreeGroup ι)) [R.Normal] :
       exact ⟨QuotientGroup.mk ⟨r.1, r.2, hr_comm⟩, hr⟩)
 
 /-- Subgroup generated by `p`-th powers. -/
-private def sPow {G : Type*} [Group G] (H : Subgroup G) (p : ℕ) : Subgroup G :=
+private def q18 {G : Type*} [Group G] (H : Subgroup G) (p : ℕ) : Subgroup G :=
   Subgroup.closure {g : G | ∃ x ∈ H, x ^ p = g}
 
 private instance sPow_normal {G : Type*} [Group G] (H : Subgroup G) [hH : H.Normal] (p : ℕ) :
-    (sPow H p).Normal := by
+    (q18 H p).Normal := by
   refine ⟨fun g hg h => ?_⟩
   induction hg using Subgroup.closure_induction with
   | mem y hy =>
@@ -737,21 +737,21 @@ private instance sPow_normal {G : Type*} [Group G] (H : Subgroup G) [hH : H.Norm
 
 /-- Hopf's formula over `ZMod p` when `R ≤ F^p [F, F]`:
 `H₂(F ⧸ R; ZMod p) ≃+ AbQuot (R ⧸ (R^p [F, R]))`. -/
-theorem hopf_modp {ι : Type} (p : ℕ) [NeZero p] (R : Subgroup (FreeGroup ι)) [R.Normal]
-    (hR : R ≤ sPow (⊤ : Subgroup (FreeGroup ι)) p ⊔ commutator (FreeGroup ι)) :
+theorem q19 {ι : Type} (p : ℕ) [NeZero p] (R : Subgroup (FreeGroup ι)) [R.Normal]
+    (hR : R ≤ q18 (⊤ : Subgroup (FreeGroup ι)) p ⊔ commutator (FreeGroup ι)) :
     let F := FreeGroup ι
-    let K : Subgroup F := sPow R p ⊔ ⁅(⊤ : Subgroup F), R⁆
+    let K : Subgroup F := q18 R p ⊔ ⁅(⊤ : Subgroup F), R⁆
     letI : AddCommGroup (AbQuot (R ⧸ K.subgroupOf R)) :=
-      abQuotAddCommGroup (mul_comm_subquot R K R le_sup_right le_rfl)
+      q14 (q13 R K R le_sup_right le_rfl)
     Nonempty (groupHomology (Rep.trivial (ZMod p) (F ⧸ R) (ZMod p)) 2 ≃+
       AbQuot (R ⧸ K.subgroupOf R)) := by
   intro F K
   have hcommK : ⁅(⊤ : Subgroup F), R⁆ ≤ K := le_sup_right
   have hKR : K ≤ R := sup_le
     ((Subgroup.closure_le R).mpr fun _ ⟨x, hx, hxp⟩ => hxp ▸ Subgroup.pow_mem R hx p)
-    (comm_top_le_self R)
+    (q11 R)
   let : AddCommGroup (AbQuot (R ⧸ K.subgroupOf R)) :=
-    abQuotAddCommGroup (mul_comm_subquot R K R hcommK le_rfl)
+    q14 (q13 R K R hcommK le_rfl)
   have hpow_p : ∀ a : AbQuot (R ⧸ K.subgroupOf R), p • a = 0 := by
     rintro ⟨a⟩
     induction a using QuotientGroup.induction_on with | H r =>
@@ -760,33 +760,33 @@ theorem hopf_modp {ι : Type} (p : ℕ) [NeZero p] (R : Subgroup (FreeGroup ι))
     rw [← map_pow (QuotientGroup.mk' (K.subgroupOf R))]
     change (QuotientGroup.mk (r ^ p) : R ⧸ K.subgroupOf R) = 1
     rw [QuotientGroup.eq_one_iff]
-    exact (le_sup_left : sPow R p ≤ K) (Subgroup.subset_closure ⟨r.1, r.2, rfl⟩)
+    exact (le_sup_left : q18 R p ≤ K) (Subgroup.subset_closure ⟨r.1, r.2, rfl⟩)
   let modRK : Module (ZMod p) (AbQuot (R ⧸ K.subgroupOf R)) :=
     AddCommGroup.zmodModule hpow_p
-  exact hopf_general (A := ZMod p) ZMod.intCast_surjective R K R hcommK hKR le_rfl modRK
+  exact q16 (A := ZMod p) ZMod.intCast_surjective R K R hcommK hKR le_rfl modRK
     (fun f hf r hr => by
       have hle : K ≤ f.ker := by
         refine sup_le ?_ ?_
-        · rw [sPow, Subgroup.closure_le]
+        · rw [q18, Subgroup.closure_le]
           rintro _ ⟨x, hx, rfl⟩
           rw [SetLike.mem_coe, MonoidHom.mem_ker, map_pow]
           have hx2 : (f x).2 = 1 := by rw [hf]; exact (QuotientGroup.eq_one_iff _).mpr hx
           have hcx : f x = ⟨(f x).1, 1⟩ := by cases h : f x; simp_all
           have hpow_ext : ∀ n : ℕ, (⟨(f x).1, (1 : F ⧸ R)⟩ : CentExt (ZMod p)) ^ n =
-              ⟨n • ((f x).1 + canCocycle (ZMod p) 1 1) - canCocycle (ZMod p) 1 1, 1⟩ := by
+              ⟨n • ((f x).1 + q0 (ZMod p) 1 1) - q0 (ZMod p) 1 1, 1⟩ := by
             intro n
             induction n with
             | zero =>
-              change CentExt.mk (-canCocycle (ZMod p) 1 1) 1 = _
+              change CentExt.mk (-q0 (ZMod p) 1 1) 1 = _
               simp
             | succ n ih =>
               rw [pow_succ, ih]
-              change CentExt.mk ((n • ((f x).1 + canCocycle (ZMod p) 1 1) - canCocycle (ZMod p) 1 1) +
-                  (f x).1 + canCocycle (ZMod p) 1 1) (1 * 1) = _
+              change CentExt.mk ((n • ((f x).1 + q0 (ZMod p) 1 1) - q0 (ZMod p) 1 1) +
+                  (f x).1 + q0 (ZMod p) 1 1) (1 * 1) = _
               rw [mul_one, succ_nsmul]
               congr 1; abel
           rw [hcx, hpow_ext p]
-          have hpm : p • ((f x).1 + canCocycle (ZMod p) 1 1) = 0 := by
+          have hpm : p • ((f x).1 + q0 (ZMod p) 1 1) = 0 := by
             rw [← Nat.cast_smul_eq_nsmul (ZMod p), ZMod.natCast_self, zero_smul]
           rw [hpm, zero_sub]
           rfl
@@ -795,13 +795,13 @@ theorem hopf_modp {ι : Type} (p : ℕ) [NeZero p] (R : Subgroup (FreeGroup ι))
           rw [MonoidHom.mem_ker, map_commutatorElement]
           have hy2 : (f y).2 = 1 := by rw [hf]; exact (QuotientGroup.eq_one_iff _).mpr hy
           have hcy : f y = ⟨(f y).1, 1⟩ := by cases h : f y; simp_all
-          rw [commutatorElement_def, hcy, centExt_central, mul_assoc (⟨(f y).1, 1⟩ : CentExt (ZMod p)),
+          rw [commutatorElement_def, hcy, q6, mul_assoc (⟨(f y).1, 1⟩ : CentExt (ZMod p)),
             mul_inv_cancel, mul_one, mul_inv_cancel]
       exact hle hr)
     (fun f h hh => by
-      have hle : sPow (⊤ : Subgroup F) p ⊔ commutator F ≤ f.ker := by
+      have hle : q18 (⊤ : Subgroup F) p ⊔ commutator F ≤ f.ker := by
         refine sup_le ?_ ?_
-        · rw [sPow, Subgroup.closure_le]
+        · rw [q18, Subgroup.closure_le]
           rintro _ ⟨x, _, rfl⟩
           rw [SetLike.mem_coe, MonoidHom.mem_ker, map_pow]
           change Multiplicative.ofAdd (p • Multiplicative.toAdd (f x)) = Multiplicative.ofAdd 0
@@ -814,9 +814,9 @@ theorem hopf_modp {ι : Type} (p : ℕ) [NeZero p] (R : Subgroup (FreeGroup ι))
             mul_comm (f a) (f b), mul_inv_cancel_right, mul_inv_cancel]
       exact hle (hR hh))
     (fun f h hh => by
-      have hle : sPow (⊤ : Subgroup F) p ⊔ commutator F ≤ f.ker := by
+      have hle : q18 (⊤ : Subgroup F) p ⊔ commutator F ≤ f.ker := by
         refine sup_le ?_ ?_
-        · rw [sPow, Subgroup.closure_le]
+        · rw [q18, Subgroup.closure_le]
           rintro _ ⟨x, _, rfl⟩
           rw [SetLike.mem_coe, MonoidHom.mem_ker, map_pow]
           exact congr_arg AbQuot.val (hpow_p ⟨f x⟩)
@@ -824,7 +824,7 @@ theorem hopf_modp {ι : Type} (p : ℕ) [NeZero p] (R : Subgroup (FreeGroup ι))
           rw [Subgroup.commutator_le]
           intro a _ b _
           rw [MonoidHom.mem_ker, map_commutatorElement, commutatorElement_def,
-            mul_comm_subquot R K R hcommK le_rfl (f a) (f b), mul_inv_cancel_right, mul_inv_cancel]
+            q13 R K R hcommK le_rfl (f a) (f b), mul_inv_cancel_right, mul_inv_cancel]
       exact hle (hR hh))
     (fun s hπs x _ => by
       dsimp only
@@ -848,18 +848,18 @@ section Lyndon
 
 /-- A nonempty word `w` is Lyndon if it is strictly lexicographically smaller than every
 proper nonempty suffix of `w`. -/
-def IsLyndon {n : ℕ} (w : List (Fin n)) : Prop :=
+def q20 {n : ℕ} (w : List (Fin n)) : Prop :=
   w ≠ [] ∧ ∀ u v, u ≠ [] → v ≠ [] → w = u ++ v → w < v
 
-private lemma list_lt_iff_lex {α : Type*} [LinearOrder α] {a b : List α} :
+private lemma q21 {α : Type*} [LinearOrder α] {a b : List α} :
     a < b ↔ List.Lex (· < ·) a b := Iff.rfl
 
-private lemma lex_append_left {α : Type*} [LinearOrder α] (u a b : List α) :
+private lemma q22 {α : Type*} [LinearOrder α] (u a b : List α) :
     u ++ a < u ++ b ↔ a < b := by
   induction u with
   | nil => simp
   | cons x xs ih =>
-    simp only [List.cons_append, list_lt_iff_lex]
+    simp only [List.cons_append, q21]
     constructor
     · intro h
       cases h with
@@ -868,7 +868,7 @@ private lemma lex_append_left {α : Type*} [LinearOrder α] (u a b : List α) :
     · intro h
       exact List.Lex.cons (ih.mpr h)
 
-private lemma lex_append_right_of_same_length {α : Type*} [LinearOrder α]
+private lemma q23 {α : Type*} [LinearOrder α]
     {a₁ a₂ b₁ b₂ : List α} (hlen : a₁.length = a₂.length) :
     a₁ ++ b₁ < a₂ ++ b₂ ↔ a₁ < a₂ ∨ (a₁ = a₂ ∧ b₁ < b₂) := by
   induction a₁ generalizing a₂ with
@@ -881,7 +881,7 @@ private lemma lex_append_right_of_same_length {α : Type*} [LinearOrder α]
     | nil => simp at hlen
     | cons y ys =>
       simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
-      simp only [List.cons_append, list_lt_iff_lex]
+      simp only [List.cons_append, q21]
       constructor
       · intro h
         cases h with
@@ -897,25 +897,25 @@ private lemma lex_append_right_of_same_length {α : Type*} [LinearOrder α]
         · cases heq
           exact List.Lex.cons ((ih hlen).mpr (Or.inr ⟨rfl, hb⟩))
 
-private lemma lex_le_append_of_same_length {α : Type*} [LinearOrder α]
+private lemma q24 {α : Type*} [LinearOrder α]
     {a₁ a₂ b₁ b₂ : List α} (hlen : a₁.length = a₂.length) (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) :
     a₁ ++ b₁ ≤ a₂ ++ b₂ := by
   rcases eq_or_lt_of_le ha with rfl | hlt
   · rcases eq_or_lt_of_le hb with rfl | hblt
     · exact le_rfl
-    · exact le_of_lt ((lex_append_left a₁ b₁ b₂).mpr hblt)
-  · exact le_of_lt ((lex_append_right_of_same_length hlen).mpr (Or.inl hlt))
+    · exact le_of_lt ((q22 a₁ b₁ b₂).mpr hblt)
+  · exact le_of_lt ((q23 hlen).mpr (Or.inl hlt))
 
-private lemma lex_append_of_lt_not_prefix {α : Type*} [LinearOrder α]
+private lemma q25 {α : Type*} [LinearOrder α]
     {a b : List α} (hlt : a < b) (hnp : ¬ a <+: b) (c d : List α) :
     a ++ c < b ++ d := by
   induction a generalizing b with
   | nil => exact absurd (List.nil_prefix) hnp
   | cons x xs ih =>
     cases b with
-    | nil => exact absurd hlt (by simp [list_lt_iff_lex])
+    | nil => exact absurd hlt (by simp [q21])
     | cons y ys =>
-      simp only [List.cons_append, list_lt_iff_lex] at hlt ⊢
+      simp only [List.cons_append, q21] at hlt ⊢
       cases hlt with
       | rel hxy => exact List.Lex.rel hxy
       | cons h' =>
@@ -924,7 +924,7 @@ private lemma lex_append_of_lt_not_prefix {α : Type*} [LinearOrder α]
         intro hp
         exact hnp (List.cons_prefix_cons.mpr ⟨rfl, hp⟩)
 
-private lemma lex_prefix_le {α : Type*} [LinearOrder α] (a b : List α) :
+private lemma q26 {α : Type*} [LinearOrder α] (a b : List α) :
     a ≤ a ++ b := by
   induction a with
   | nil =>
@@ -936,9 +936,9 @@ private lemma lex_prefix_le {α : Type*} [LinearOrder α] (a b : List α) :
     · rw [List.cons_append, ← heq]
     · exact le_of_lt (List.Lex.cons hlt)
 
-private lemma lex_prefix_lt {α : Type*} [LinearOrder α] (a : List α) {b : List α} (hb : b ≠ []) :
+private lemma q27 {α : Type*} [LinearOrder α] (a : List α) {b : List α} (hb : b ≠ []) :
     a < a ++ b := by
-  rcases eq_or_lt_of_le (lex_prefix_le a b) with heq | hlt
+  rcases eq_or_lt_of_le (q26 a b) with heq | hlt
   · exfalso
     have hlen := congr_arg List.length heq
     rw [List.length_append] at hlen
@@ -946,8 +946,8 @@ private lemma lex_prefix_lt {α : Type*} [LinearOrder α] (a : List α) {b : Lis
     exact hb (List.length_eq_zero_iff.mp this)
   · exact hlt
 
-private lemma isLyndon_iff_lt_rotate {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) :
-    IsLyndon w ↔ ∀ i, 0 < i → i < w.length → w < w.rotate i := by
+private lemma q28 {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) :
+    q20 w ↔ ∀ i, 0 < i → i < w.length → w < w.rotate i := by
   constructor
   · rintro ⟨_, hL⟩ i hi hlt
     have htake : w.take i ≠ [] := by
@@ -964,7 +964,7 @@ private lemma isLyndon_iff_lt_rotate {n : ℕ} (w : List (Fin n)) (hw : w ≠ []
     have hrot : w.rotate i = w.drop i ++ w.take i := by
       rw [List.rotate_eq_drop_append_take (le_of_lt hlt)]
     rw [hrot]
-    simpa using lex_append_of_lt_not_prefix hlt_v hnp [] (w.take i)
+    simpa using q25 hlt_v hnp [] (w.take i)
   · intro hrot
     refine ⟨hw, fun u v hu hv huv => ?_⟩
     by_contra hle
@@ -982,7 +982,7 @@ private lemma isLyndon_iff_lt_rotate {n : ℕ} (w : List (Fin n)) (hw : w ≠ []
       by_contra hnp
       rcases eq_or_lt_of_le hle with rfl | hvlt
       · omega
-      · have := lex_append_of_lt_not_prefix hvlt hnp u []
+      · have := q25 hvlt hnp u []
         simp only [List.append_nil] at this
         exact absurd (lt_trans hlt_vu this) (lt_irrefl w)
     -- Periodicity of w with period j = u.length using getElem?
@@ -1059,20 +1059,20 @@ private lemma isLyndon_iff_lt_rotate {n : ℕ} (w : List (Fin n)) (hw : w ≠ []
       rw [List.rotate_eq_drop_append_take (le_of_lt hqj_lt), hdrop_eq_take] at hlt1
       have hlt1' : w.take r ++ w.drop r < w.take r ++ w.take (q * j) := by
         rwa [List.take_append_drop]
-      have hlt2 : w.drop r < w.take (q * j) := (lex_append_left (w.take r) _ _).mp hlt1'
+      have hlt2 : w.drop r < w.take (q * j) := (q22 (w.take r) _ _).mp hlt1'
       have hsame : (w.drop r).length = (w.take (q * j)).length := by
         simp [le_of_lt hqj_lt]; omega
       have hlt3 : w.drop r ++ w.take r < w.take (q * j) ++ w.take r :=
-        (lex_append_right_of_same_length hsame).mpr (Or.inl hlt2)
+        (q23 hsame).mpr (Or.inl hlt2)
       have hrot_r : w.rotate r = w.drop r ++ w.take r := List.rotate_eq_drop_append_take (le_of_lt hr_lt)
       have hw_r : w.take (q * j) ++ w.take r = w := by
         rw [← hdrop_eq_take, List.take_append_drop]
       rw [← hrot_r, hw_r] at hlt3
       exact absurd (lt_trans (hrot r hr_pos hr_lt) hlt3) (lt_irrefl w)
 
-private lemma isLyndon_append {n : ℕ} {u v : List (Fin n)}
-    (hu : IsLyndon u) (hv : IsLyndon v) (huv : u < v) :
-    IsLyndon (u ++ v) := by
+private lemma q29 {n : ℕ} {u v : List (Fin n)}
+    (hu : q20 u) (hv : q20 v) (huv : u < v) :
+    q20 (u ++ v) := by
   refine ⟨by simp [hu.1], fun a b ha hb hab => ?_⟩
   by_cases h1 : a.length < u.length
   · have hb_split : b = u.drop a.length ++ v := by
@@ -1091,7 +1091,7 @@ private lemma isLyndon_append {n : ℕ} {u v : List (Fin n)}
       intro hp; have := hp.length_le; simp at this
       have := List.length_pos_of_ne_nil ha; omega
     rw [hb_split]
-    exact lex_append_of_lt_not_prefix hlt_u hnp v v
+    exact q25 hlt_u hnp v v
   · by_cases h2 : a.length = u.length
     · have hb_eq : b = v := by
         have := congr_arg (List.drop a.length) hab
@@ -1103,9 +1103,9 @@ private lemma isLyndon_append {n : ℕ} {u v : List (Fin n)}
         have ht_ne : t ≠ [] := by
           intro h; subst h; simp at ht; subst ht; exact lt_irrefl _ huv
         have hlt_t : v < t := hv.2 u t hu.1 ht_ne ht.symm
-        calc u ++ v < u ++ t := (lex_append_left u v t).mpr hlt_t
+        calc u ++ v < u ++ t := (q22 u v t).mpr hlt_t
           _ = v := ht
-      · simpa using lex_append_of_lt_not_prefix huv hpu v []
+      · simpa using q25 huv hpu v []
     · have hlt_ua : u.length < a.length := by omega
       let c := a.drop u.length
       have hc_ne : c ≠ [] := by
@@ -1121,9 +1121,9 @@ private lemma isLyndon_append {n : ℕ} {u v : List (Fin n)}
           have ht_ne : t ≠ [] := by
             intro h; subst h; simp at ht; subst ht; exact lt_irrefl _ huv
           have hlt_t : v < t := hv.2 u t hu.1 ht_ne ht.symm
-          calc u ++ v < u ++ t := (lex_append_left u v t).mpr hlt_t
+          calc u ++ v < u ++ t := (q22 u v t).mpr hlt_t
             _ = v := ht
-        · simpa using lex_append_of_lt_not_prefix huv hpu v []
+        · simpa using q25 huv hpu v []
       exact lt_trans huv_lt_v hvb
 
 /-- The Witt rank `ℓ_n(m) = (1/m) ∑_{d ∣ m} μ(m/d) n^d`. -/
@@ -1131,28 +1131,28 @@ def wittRank (n m : ℕ) : ℕ :=
   Int.toNat ((∑ d ∈ m.divisors, ArithmeticFunction.moebius (m / d) * (n : ℤ) ^ d) / (m : ℤ))
 
 /-- Minimal positive period of a nonempty word `w`: smallest `d ≥ 1` with `w.rotate d = w`. -/
-private noncomputable def minPeriod {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) : ℕ :=
+private noncomputable def q31 {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) : ℕ :=
   Nat.find (⟨w.length, List.length_pos_of_ne_nil hw, List.rotate_length w⟩ :
     ∃ d, 0 < d ∧ w.rotate d = w)
 
-private lemma minPeriod_pos {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) : 0 < minPeriod w hw :=
+private lemma q32 {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) : 0 < q31 w hw :=
   (Nat.find_spec (⟨w.length, List.length_pos_of_ne_nil hw, List.rotate_length w⟩ :
     ∃ d, 0 < d ∧ w.rotate d = w)).1
 
-private lemma minPeriod_rotate {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) :
-    w.rotate (minPeriod w hw) = w :=
+private lemma q33 {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) :
+    w.rotate (q31 w hw) = w :=
   (Nat.find_spec (⟨w.length, List.length_pos_of_ne_nil hw, List.rotate_length w⟩ :
     ∃ d, 0 < d ∧ w.rotate d = w)).2
 
-private lemma minPeriod_le {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) {d : ℕ}
-    (hd : 0 < d) (hrot : w.rotate d = w) : minPeriod w hw ≤ d :=
+private lemma q34 {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) {d : ℕ}
+    (hd : 0 < d) (hrot : w.rotate d = w) : q31 w hw ≤ d :=
   Nat.find_min' _ ⟨hd, hrot⟩
 
-private lemma minPeriod_dvd {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) {k : ℕ}
-    (hrot : w.rotate k = w) : minPeriod w hw ∣ k := by
-  let d := minPeriod w hw
-  have hd : 0 < d := minPeriod_pos w hw
-  have hrot_d : w.rotate d = w := minPeriod_rotate w hw
+private lemma q35 {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) {k : ℕ}
+    (hrot : w.rotate k = w) : q31 w hw ∣ k := by
+  let d := q31 w hw
+  have hd : 0 < d := q32 w hw
+  have hrot_d : w.rotate d = w := q33 w hw
   have hrot_mul : ∀ q, w.rotate (q * d) = w := by
     intro q
     induction q with
@@ -1166,13 +1166,13 @@ private lemma minPeriod_dvd {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) {k : �
   by_contra hndvd
   have hmod_pos : 0 < k % d := Nat.pos_of_ne_zero (fun h => hndvd (Nat.dvd_of_mod_eq_zero h))
   have hmod_lt : k % d < d := Nat.mod_lt k hd
-  exact absurd (minPeriod_le w hw hmod_pos hrem) (not_le_of_gt hmod_lt)
+  exact absurd (q34 w hw hmod_pos hrem) (not_le_of_gt hmod_lt)
 
-private lemma minPeriod_dvd_length {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) :
-    minPeriod w hw ∣ w.length :=
-  minPeriod_dvd w hw (List.rotate_length w)
+private lemma q36 {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) :
+    q31 w hw ∣ w.length :=
+  q35 w hw (List.rotate_length w)
 
-private lemma rotate_mod_len {α : Type*} (u : List α) (k : ℕ) :
+private lemma q37 {α : Type*} (u : List α) (k : ℕ) :
     u.rotate (k % u.length) = u.rotate k := by
   by_cases hu : u.length = 0
   · rw [List.length_eq_zero_iff.mp hu]; simp
@@ -1183,8 +1183,8 @@ private lemma rotate_mod_len {α : Type*} (u : List α) (k : ℕ) :
       | succ q ih => rw [Nat.succ_mul, ← List.rotate_rotate, ih, List.rotate_length]
     conv_rhs => rw [← Nat.div_add_mod' k u.length, ← List.rotate_rotate, hq]
 
-private lemma rotate_inj_of_primitive {n : ℕ} (u : List (Fin n)) (hu : u ≠ [])
-    (hprim : minPeriod u hu = u.length) {i j : ℕ} (hi : i < u.length) (hj : j < u.length)
+private lemma q38 {n : ℕ} (u : List (Fin n)) (hu : u ≠ [])
+    (hprim : q31 u hu = u.length) {i j : ℕ} (hi : i < u.length) (hj : j < u.length)
     (heq : u.rotate i = u.rotate j) : i = j := by
   wlog hij : i ≤ j generalizing i j
   · exact (this hj hi heq.symm (le_of_not_ge hij)).symm
@@ -1199,39 +1199,39 @@ private lemma rotate_inj_of_primitive {n : ℕ} (u : List (Fin n)) (hu : u ≠ [
     rw [show i + ((j - i) + (u.length - i)) = u.length + (j - i) by omega,
       ← List.rotate_rotate, List.rotate_length] at h2
     exact h2
-  have hdvd : u.length ∣ j - i := by rw [← hprim]; exact minPeriod_dvd u hu hdiff
+  have hdvd : u.length ∣ j - i := by rw [← hprim]; exact q35 u hu hdiff
   have hlt : j - i < u.length := by omega
   have hz : j - i = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hlt
   omega
 
-private lemma isLyndon_primitive {n : ℕ} {w : List (Fin n)} (hw : IsLyndon w) :
-    minPeriod w hw.1 = w.length := by
-  have hle : minPeriod w hw.1 ≤ w.length :=
-    minPeriod_le w hw.1 (List.length_pos_of_ne_nil hw.1) (List.rotate_length w)
+private lemma q39 {n : ℕ} {w : List (Fin n)} (hw : q20 w) :
+    q31 w hw.1 = w.length := by
+  have hle : q31 w hw.1 ≤ w.length :=
+    q34 w hw.1 (List.length_pos_of_ne_nil hw.1) (List.rotate_length w)
   by_contra hne
-  have hlt : minPeriod w hw.1 < w.length := lt_of_le_of_ne hle hne
-  have := (isLyndon_iff_lt_rotate w hw.1).mp hw (minPeriod w hw.1) (minPeriod_pos w hw.1) hlt
-  rw [minPeriod_rotate] at this
+  have hlt : q31 w hw.1 < w.length := lt_of_le_of_ne hle hne
+  have := (q28 w hw.1).mp hw (q31 w hw.1) (q32 w hw.1) hlt
+  rw [q33] at this
   exact lt_irrefl w this
 
 /-- Repeating a list `k` times. -/
-private def listRepeat {α : Type*} (u : List α) : ℕ → List α
+private def q40 {α : Type*} (u : List α) : ℕ → List α
   | 0 => []
-  | k + 1 => u ++ listRepeat u k
+  | k + 1 => u ++ q40 u k
 
-private lemma listRepeat_length {α : Type*} (u : List α) (k : ℕ) :
-    (listRepeat u k).length = k * u.length := by
+private lemma q41 {α : Type*} (u : List α) (k : ℕ) :
+    (q40 u k).length = k * u.length := by
   induction k with
-  | zero => simp [listRepeat]
-  | succ k ih => simp [listRepeat, ih, Nat.succ_mul, add_comm]
+  | zero => simp [q40]
+  | succ k ih => simp [q40, ih, Nat.succ_mul, add_comm]
 
-private lemma listRepeat_getElem? {α : Type*} (u : List α) (_hu : 0 < u.length) (k : ℕ)
+private lemma q42? {α : Type*} (u : List α) (_hu : 0 < u.length) (k : ℕ)
     (i : ℕ) (hi : i < k * u.length) :
-    (listRepeat u k)[i]? = u[i % u.length]? := by
+    (q40 u k)[i]? = u[i % u.length]? := by
   induction k generalizing i with
   | zero => simp at hi
   | succ k ih =>
-    simp only [listRepeat]
+    simp only [q40]
     by_cases h : i < u.length
     · rw [List.getElem?_append_left h, Nat.mod_eq_of_lt h]
     · rw [List.getElem?_append_right (le_of_not_gt h)]
@@ -1241,15 +1241,15 @@ private lemma listRepeat_getElem? {α : Type*} (u : List α) (_hu : 0 < u.length
       have : i = (i - u.length) + u.length := by omega
       conv_rhs => rw [this, Nat.add_mod_right]
 
-private lemma listRepeat_eq_of_rotate {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) :
-    let d := minPeriod w hw
-    w = listRepeat (w.take d) (w.length / d) := by
+private lemma q43 {n : ℕ} (w : List (Fin n)) (hw : w ≠ []) :
+    let d := q31 w hw
+    w = q40 (w.take d) (w.length / d) := by
   intro d
-  have hd_pos : 0 < d := minPeriod_pos w hw
-  have hd_dvd : d ∣ w.length := minPeriod_dvd_length w hw
+  have hd_pos : 0 < d := q32 w hw
+  have hd_dvd : d ∣ w.length := q36 w hw
   have hd_le : d ≤ w.length := Nat.le_of_dvd (List.length_pos_of_ne_nil hw) hd_dvd
   have htake_len : (w.take d).length = d := List.length_take_of_le hd_le
-  have hrot_d : w.rotate d = w := minPeriod_rotate w hw
+  have hrot_d : w.rotate d = w := q33 w hw
   have hstep : ∀ i, i + d < w.length → w[i]? = w[i + d]? := by
     intro i hi
     have h1 := congr_arg (fun l => l[i]?) hrot_d
@@ -1277,19 +1277,19 @@ private lemma listRepeat_eq_of_rotate {n : ℕ} (w : List (Fin n)) (hw : w ≠ [
   by_cases hi : i < w.length
   · have hi' : i < w.length / d * (w.take d).length := by
       rw [htake_len, Nat.div_mul_cancel hd_dvd]; exact hi
-    rw [listRepeat_getElem? (w.take d) (by omega) (w.length / d) i hi', htake_len,
+    rw [q42? (w.take d) (by omega) (w.length / d) i hi', htake_len,
       List.getElem?_take_of_lt (Nat.mod_lt i hd_pos)]
     exact hmod i hi
-  · have hlen : (listRepeat (w.take d) (w.length / d)).length = w.length := by
-      rw [listRepeat_length, htake_len, Nat.div_mul_cancel hd_dvd]
+  · have hlen : (q40 (w.take d) (w.length / d)).length = w.length := by
+      rw [q41, htake_len, Nat.div_mul_cancel hd_dvd]
     rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by omega)]
 
-private lemma listRepeat_rotate {α : Type*} (u : List α) (k : ℕ) (r : ℕ) :
-    (listRepeat u k).rotate r = listRepeat (u.rotate r) k := by
+private lemma q44 {α : Type*} (u : List α) (k : ℕ) (r : ℕ) :
+    (q40 u k).rotate r = q40 (u.rotate r) k := by
   by_cases hu : u = []
   · subst hu
-    have h0 : ∀ m, listRepeat ([] : List α) m = [] := fun m => by
-      induction m with | zero => rfl | succ m ih => simp [listRepeat, ih]
+    have h0 : ∀ m, q40 ([] : List α) m = [] := fun m => by
+      induction m with | zero => rfl | succ m ih => simp [q40, ih]
     simp [h0]
   · have hulen : 0 < u.length := List.length_pos_of_ne_nil hu
     apply List.ext_getElem?
@@ -1297,34 +1297,34 @@ private lemma listRepeat_rotate {α : Type*} (u : List α) (k : ℕ) (r : ℕ) :
     by_cases hi : i < k * u.length
     · have hk_pos : 0 < k := by
         cases k with | zero => simp at hi | succ _ => exact Nat.succ_pos _
-      have hi1 : i < ((listRepeat u k).rotate r).length := by
-        rw [List.length_rotate, listRepeat_length]; exact hi
-      have hi2 : i < (listRepeat (u.rotate r) k).length := by
-        rw [listRepeat_length, List.length_rotate]; exact hi
-      have hr1 : ((listRepeat u k).rotate r)[i]? = (listRepeat u k)[(i + r) % (k * u.length)]? := by
-        have hlen_rep : (listRepeat u k).length = k * u.length := listRepeat_length u k
+      have hi1 : i < ((q40 u k).rotate r).length := by
+        rw [List.length_rotate, q41]; exact hi
+      have hi2 : i < (q40 (u.rotate r) k).length := by
+        rw [q41, List.length_rotate]; exact hi
+      have hr1 : ((q40 u k).rotate r)[i]? = (q40 u k)[(i + r) % (k * u.length)]? := by
+        have hlen_rep : (q40 u k).length = k * u.length := q41 u k
         rw [List.getElem?_eq_getElem hi1, List.getElem_rotate,
           List.getElem?_eq_getElem (by rw [hlen_rep]; exact Nat.mod_lt _ (Nat.mul_pos hk_pos hulen))]
         congr 1
         simp only [hlen_rep]
-      have hr2 : (listRepeat (u.rotate r) k)[i]? = (u.rotate r)[i % u.length]? := by
-        have := listRepeat_getElem? (u.rotate r) (by simp [hulen]) k i (by simp [hi])
+      have hr2 : (q40 (u.rotate r) k)[i]? = (u.rotate r)[i % u.length]? := by
+        have := q42? (u.rotate r) (by simp [hulen]) k i (by simp [hi])
         simpa [List.length_rotate] using this
       have hr3 : (u.rotate r)[i % u.length]? = u[(i % u.length + r) % u.length]? := by
         rw [List.getElem?_eq_getElem (by rw [List.length_rotate]; exact Nat.mod_lt _ hulen),
           List.getElem_rotate,
           List.getElem?_eq_getElem (Nat.mod_lt _ hulen)]
-      rw [hr1, hr2, hr3, listRepeat_getElem? u hulen k _ (Nat.mod_lt _ (Nat.mul_pos hk_pos hulen))]
+      rw [hr1, hr2, hr3, q42? u hulen k _ (Nat.mod_lt _ (Nat.mul_pos hk_pos hulen))]
       congr 1
       have hdvd : u.length ∣ k * u.length := dvd_mul_left u.length k
       rw [Nat.mod_mod_of_dvd _ hdvd]
       conv_lhs => rw [Nat.add_mod]
       conv_rhs => rw [Nat.add_mod, Nat.mod_mod]
-    · rw [List.getElem?_eq_none (by rw [List.length_rotate, listRepeat_length]; omega),
-        List.getElem?_eq_none (by rw [listRepeat_length, List.length_rotate]; omega)]
+    · rw [List.getElem?_eq_none (by rw [List.length_rotate, q41]; omega),
+        List.getElem?_eq_none (by rw [q41, List.length_rotate]; omega)]
 
 /-- Words of length `m` on `Fin n`, as a `Fintype` via `List.ofFn`. -/
-private def wordEquiv (n m : ℕ) : (Fin m → Fin n) ≃ {w : List (Fin n) // w.length = m} where
+private def q45 (n m : ℕ) : (Fin m → Fin n) ≃ {w : List (Fin n) // w.length = m} where
   toFun f := ⟨List.ofFn f, List.length_ofFn⟩
   invFun w i := w.1[i.1]'(by rw [w.2]; exact i.2)
   left_inv f := by ext i; simp
@@ -1335,76 +1335,76 @@ private def wordEquiv (n m : ℕ) : (Fin m → Fin n) ≃ {w : List (Fin n) // w
     · intro i hi1 hi2; simp
 
 private noncomputable instance wordFintype (n m : ℕ) : Fintype {w : List (Fin n) // w.length = m} :=
-  Fintype.ofEquiv (Fin m → Fin n) (wordEquiv n m)
+  Fintype.ofEquiv (Fin m → Fin n) (q45 n m)
 
-private lemma card_words (n m : ℕ) :
+private lemma q46 (n m : ℕ) :
     Fintype.card {w : List (Fin n) // w.length = m} = n ^ m := by
-  rw [← Fintype.card_of_bijective (wordEquiv n m).bijective]
+  rw [← Fintype.card_of_bijective (q45 n m).bijective]
   simp
 
 /-- Counting Lyndon words of length `m` on `Fin n` equals `wittRank n m`. -/
-theorem card_lyndon_eq_wittRank (n m : ℕ) (hm : 0 < m) :
-    @Fintype.card {w : {w : List (Fin n) // w.length = m} // IsLyndon w.1}
+theorem q47 (n m : ℕ) (hm : 0 < m) :
+    @Fintype.card {w : {w : List (Fin n) // w.length = m} // q20 w.1}
       (by classical exact inferInstance) = wittRank n m := by
   classical
-  let L : ℕ → ℕ := fun d => Fintype.card {w : {w : List (Fin n) // w.length = d} // IsLyndon w.1}
+  let L : ℕ → ℕ := fun d => Fintype.card {w : {w : List (Fin n) // w.length = d} // q20 w.1}
   have hsum_all : ∀ k : ℕ, 0 < k → ∑ d ∈ k.divisors, d * L d = n ^ k := by
     intro k hk
-    let Dom := Σ d : k.divisors, {w : {w : List (Fin n) // w.length = d.1} // IsLyndon w.1} × Fin d.1
+    let Dom := Σ d : k.divisors, {w : {w : List (Fin n) // w.length = d.1} // q20 w.1} × Fin d.1
     let toWord : Dom → {w : List (Fin n) // w.length = k} := fun ⟨⟨d, hd⟩, ⟨⟨⟨u, hu_len⟩, hu⟩, r⟩⟩ =>
-      ⟨listRepeat (u.rotate r.1) (k / d), by
-        rw [listRepeat_length, List.length_rotate, hu_len,
+      ⟨q40 (u.rotate r.1) (k / d), by
+        rw [q41, List.length_rotate, hu_len,
           Nat.div_mul_cancel (Nat.dvd_of_mem_divisors hd)]⟩
     have hmp_rep : ∀ (d : ℕ) (hd : d ∈ k.divisors) (u : List (Fin n)) (hu_len : u.length = d)
-        (hu : IsLyndon u) (r : Fin d),
-        minPeriod (listRepeat (u.rotate r.1) (k / d)) (by
+        (hu : q20 u) (r : Fin d),
+        q31 (q40 (u.rotate r.1) (k / d)) (by
           intro h; have := congr_arg List.length h
-          rw [listRepeat_length, List.length_rotate, hu_len,
+          rw [q41, List.length_rotate, hu_len,
             Nat.div_mul_cancel (Nat.dvd_of_mem_divisors hd)] at this; simp at this; omega) = d := by
       intro d hd u hu_len hu r
-      set w := listRepeat (u.rotate r.1) (k / d) with hw_def
+      set w := q40 (u.rotate r.1) (k / d) with hw_def
       have hw_ne : w ≠ [] := by
         intro h; have := congr_arg List.length h
-        rw [hw_def, listRepeat_length, List.length_rotate, hu_len,
+        rw [hw_def, q41, List.length_rotate, hu_len,
           Nat.div_mul_cancel (Nat.dvd_of_mem_divisors hd)] at this; simp at this; omega
       have hrot_d : w.rotate d = w := by
-        rw [hw_def, listRepeat_rotate, List.rotate_rotate, Nat.add_comm, ← List.rotate_rotate]
+        rw [hw_def, q44, List.rotate_rotate, Nat.add_comm, ← List.rotate_rotate]
         have hu_d : u.rotate d = u := by rw [← hu_len]; exact List.rotate_length u
         rw [hu_d]
-      have hle : minPeriod w hw_ne ≤ d :=
-        minPeriod_le w hw_ne (Nat.pos_of_mem_divisors hd) hrot_d
-      have hrot_m : (listRepeat (u.rotate r.1) (k / d)).rotate (minPeriod w hw_ne) =
-          listRepeat (u.rotate r.1) (k / d) := minPeriod_rotate w hw_ne
-      rw [listRepeat_rotate] at hrot_m
+      have hle : q31 w hw_ne ≤ d :=
+        q34 w hw_ne (Nat.pos_of_mem_divisors hd) hrot_d
+      have hrot_m : (q40 (u.rotate r.1) (k / d)).rotate (q31 w hw_ne) =
+          q40 (u.rotate r.1) (k / d) := q33 w hw_ne
+      rw [q44] at hrot_m
       have hq_pos : 0 < k / d :=
         Nat.div_pos (Nat.le_of_dvd hk (Nat.dvd_of_mem_divisors hd)) (Nat.pos_of_mem_divisors hd)
-      have htk : ∀ l : List (Fin n), l.length = d → (listRepeat l (k / d)).take d = l := by
+      have htk : ∀ l : List (Fin n), l.length = d → (q40 l (k / d)).take d = l := by
         intro l hl
         cases hq : k / d with
         | zero => omega
-        | succ q' => simp [listRepeat, ← hl]
-      have hu_rot_eq : (u.rotate r.1).rotate (minPeriod w hw_ne) = u.rotate r.1 := by
+        | succ q' => simp [q40, ← hl]
+      have hu_rot_eq : (u.rotate r.1).rotate (q31 w hw_ne) = u.rotate r.1 := by
         have := congr_arg (List.take d) hrot_m
         rw [htk _ (by simp [hu_len]), htk _ (by simp [hu_len])] at this
         exact this
-      have hu_eq : u.rotate (minPeriod w hw_ne) = u := by
-        have h1 : ((u.rotate r.1).rotate (minPeriod w hw_ne)).rotate (d - r.1) =
+      have hu_eq : u.rotate (q31 w hw_ne) = u := by
+        have h1 : ((u.rotate r.1).rotate (q31 w hw_ne)).rotate (d - r.1) =
             (u.rotate r.1).rotate (d - r.1) := by rw [hu_rot_eq]
         have hu_d : u.rotate d = u := by rw [← hu_len]; exact List.rotate_length u
         rw [List.rotate_rotate, List.rotate_rotate, List.rotate_rotate,
           Nat.add_sub_cancel' (le_of_lt r.2), hu_d] at h1
-        rw [show r.1 + (minPeriod w hw_ne + (d - r.1)) = d + minPeriod w hw_ne by omega,
+        rw [show r.1 + (q31 w hw_ne + (d - r.1)) = d + q31 w hw_ne by omega,
           ← List.rotate_rotate, hu_d] at h1
         exact h1
-      have hge : d ≤ minPeriod w hw_ne := by
-        rw [← hu_len, ← isLyndon_primitive hu]
-        exact minPeriod_le u hu.1 (minPeriod_pos w hw_ne) hu_eq
+      have hge : d ≤ q31 w hw_ne := by
+        rw [← hu_len, ← q39 hu]
+        exact q34 u hu.1 (q32 w hw_ne) hu_eq
       exact le_antisymm hle hge
     have hbij : Function.Bijective toWord := by
       constructor
       · rintro ⟨⟨d₁, hd₁⟩, ⟨⟨⟨u₁, hu₁_len⟩, hu₁⟩, r₁⟩⟩ ⟨⟨d₂, hd₂⟩, ⟨⟨⟨u₂, hu₂_len⟩, hu₂⟩, r₂⟩⟩ heq
-        have hlist : listRepeat (u₁.rotate r₁.1) (k / d₁) =
-            listRepeat (u₂.rotate r₂.1) (k / d₂) := congr_arg Subtype.val heq
+        have hlist : q40 (u₁.rotate r₁.1) (k / d₁) =
+            q40 (u₂.rotate r₂.1) (k / d₂) := congr_arg Subtype.val heq
         have hd₁_pos : 0 < d₁ := Nat.pos_of_mem_divisors hd₁
         have hd_eq : d₁ = d₂ := by
           have h1 := hmp_rep d₁ hd₁ u₁ hu₁_len hu₁ r₁
@@ -1414,11 +1414,11 @@ theorem card_lyndon_eq_wittRank (n m : ℕ) (hm : 0 < m) :
         subst hd_eq
         have hq_pos : 0 < k / d₁ :=
           Nat.div_pos (Nat.le_of_dvd hk (Nat.dvd_of_mem_divisors hd₁)) hd₁_pos
-        have htk : ∀ l : List (Fin n), l.length = d₁ → (listRepeat l (k / d₁)).take d₁ = l := by
+        have htk : ∀ l : List (Fin n), l.length = d₁ → (q40 l (k / d₁)).take d₁ = l := by
           intro l hl
           cases hq : k / d₁ with
           | zero => omega
-          | succ q' => simp [listRepeat, ← hl]
+          | succ q' => simp [q40, ← hl]
         have hrot_eq : u₁.rotate r₁.1 = u₂.rotate r₂.1 := by
           have := congr_arg (List.take d₁) hlist
           rw [htk _ (by simp [hu₁_len]), htk _ (by simp [hu₂_len])] at this
@@ -1434,7 +1434,7 @@ theorem card_lyndon_eq_wittRank (n m : ℕ) (hm : 0 < m) :
             rw [List.rotate_rotate, List.rotate_rotate, Nat.add_sub_cancel' (le_of_lt r₂.2),
               hu₂_d] at h1
             have hmod : u₁.rotate ((r₁.1 + (d₁ - r₂.1)) % d₁) = u₁.rotate (r₁.1 + (d₁ - r₂.1)) := by
-              simpa [hu₁_l] using rotate_mod_len u₁ (r₁.1 + (d₁ - r₂.1))
+              simpa [hu₁_l] using q37 u₁ (r₁.1 + (d₁ - r₂.1))
             rw [hmod, h1]
           obtain ⟨t, ht, h2eq⟩ := h2_in_orb
           have ht0 : t = 0 := by
@@ -1442,42 +1442,42 @@ theorem card_lyndon_eq_wittRank (n m : ℕ) (hm : 0 < m) :
             have htpos : 0 < t := Nat.pos_of_ne_zero htne
             have hlt1 : u₁ < u₂ := by
               rw [h2eq]
-              exact (isLyndon_iff_lt_rotate u₁ hu₁.1).mp hu₁ t htpos (by omega)
+              exact (q28 u₁ hu₁.1).mp hu₁ t htpos (by omega)
             have hlt2 : u₂ < u₁ := by
               have hu₁_d : u₁.rotate d₁ = u₁ := by rw [← hu₁_l]; exact List.rotate_length u₁
               have hback : u₁ = u₂.rotate (d₁ - t) := by
                 rw [h2eq, List.rotate_rotate, Nat.add_sub_cancel' (le_of_lt ht), hu₁_d]
               rw [hback]
-              exact (isLyndon_iff_lt_rotate u₂ hu₂.1).mp hu₂ (d₁ - t) (by omega) (by rw [hu₂_l]; omega)
+              exact (q28 u₂ hu₂.1).mp hu₂ (d₁ - t) (by omega) (by rw [hu₂_l]; omega)
             exact absurd (lt_trans hlt1 hlt2) (lt_irrefl _)
           subst ht0
           simpa using h2eq.symm
         subst hu_eq
         have hr_eq : r₁ = r₂ := by
           apply Fin.ext
-          exact rotate_inj_of_primitive u₁ hu₁.1 (isLyndon_primitive hu₁)
+          exact q38 u₁ hu₁.1 (q39 hu₁)
             (by omega) (by omega) hrot_eq
         subst hr_eq
         rfl
       · rintro ⟨w, hw_len⟩
         have hw_ne : w ≠ [] := by intro h; subst h; simp at hw_len; omega
-        let d := minPeriod w hw_ne
-        have hd_pos : 0 < d := minPeriod_pos w hw_ne
-        have hd_dvd : d ∣ k := by rw [← hw_len]; exact minPeriod_dvd_length w hw_ne
+        let d := q31 w hw_ne
+        have hd_pos : 0 < d := q32 w hw_ne
+        have hd_dvd : d ∣ k := by rw [← hw_len]; exact q36 w hw_ne
         have hd_mem : d ∈ k.divisors := Nat.mem_divisors.mpr ⟨hd_dvd, Nat.ne_of_gt hk⟩
         have hd_le : d ≤ k := Nat.le_of_dvd hk hd_dvd
         let v : List (Fin n) := w.take d
         have hv_len : v.length = d := List.length_take_of_le (by omega)
         have hv_ne : v ≠ [] := by intro h; rw [h] at hv_len; simp at hv_len; omega
-        have hw_rep : w = listRepeat v (k / d) := by
-          rw [← hw_len]; exact listRepeat_eq_of_rotate w hw_ne
-        have hv_prim : minPeriod v hv_ne = d := by
-          have hle : minPeriod v hv_ne ≤ d :=
-            minPeriod_le v hv_ne hd_pos (by rw [← hv_len, List.rotate_length])
-          have hrot_w : w.rotate (minPeriod v hv_ne) = w := by
-            rw [hw_rep, listRepeat_rotate, minPeriod_rotate]
-          have hge : d ≤ minPeriod v hv_ne :=
-            minPeriod_le w hw_ne (minPeriod_pos v hv_ne) hrot_w
+        have hw_rep : w = q40 v (k / d) := by
+          rw [← hw_len]; exact q43 w hw_ne
+        have hv_prim : q31 v hv_ne = d := by
+          have hle : q31 v hv_ne ≤ d :=
+            q34 v hv_ne hd_pos (by rw [← hv_len, List.rotate_length])
+          have hrot_w : w.rotate (q31 v hv_ne) = w := by
+            rw [hw_rep, q44, q33]
+          have hge : d ≤ q31 v hv_ne :=
+            q34 w hw_ne (q32 v hv_ne) hrot_w
           exact le_antisymm hle hge
         have : Nonempty (Fin d) := ⟨⟨0, hd_pos⟩⟩
         obtain ⟨i₀, _, hi₀_min⟩ := Finset.exists_min_image Finset.univ (fun i : Fin d => v.rotate i.1)
@@ -1485,22 +1485,22 @@ theorem card_lyndon_eq_wittRank (n m : ℕ) (hm : 0 < m) :
         let u : List (Fin n) := v.rotate i₀.1
         have hu_len : u.length = d := by simp [u, hv_len]
         have hu_ne : u ≠ [] := by intro h; rw [h] at hu_len; simp at hu_len; omega
-        have hu_lyndon : IsLyndon u := by
-          rw [isLyndon_iff_lt_rotate u hu_ne]
+        have hu_lyndon : q20 u := by
+          rw [q28 u hu_ne]
           intro j hj hj_lt
           rw [hu_len] at hj_lt
           let idx : Fin d := ⟨(i₀.1 + j) % d, Nat.mod_lt _ hd_pos⟩
           have hrot_idx : u.rotate j = v.rotate idx.1 := by
             simp only [u, idx, List.rotate_rotate]
             have hmod : v.rotate ((i₀.1 + j) % d) = v.rotate (i₀.1 + j) := by
-              simpa [hv_len] using rotate_mod_len v (i₀.1 + j)
+              simpa [hv_len] using q37 v (i₀.1 + j)
             exact hmod.symm
           rw [hrot_idx]
           have hle : u ≤ v.rotate idx.1 := hi₀_min idx (Finset.mem_univ idx)
           refine lt_of_le_of_ne hle ?_
           intro heq
           have hidx_eq : i₀.1 = idx.1 :=
-            rotate_inj_of_primitive v hv_ne (by rw [hv_len, hv_prim]) (by omega) (by omega) heq
+            q38 v hv_ne (by rw [hv_len, hv_prim]) (by omega) (by omega) heq
           have hj0 : j % d = 0 := by
             have h1 : (i₀.1 + j) % d = i₀.1 % d := by
               change idx.1 = i₀.1 % d
@@ -1515,14 +1515,14 @@ theorem card_lyndon_eq_wittRank (n m : ℕ) (hm : 0 < m) :
         let r : Fin d := ⟨(d - i₀.1) % d, Nat.mod_lt _ hd_pos⟩
         refine ⟨⟨⟨d, hd_mem⟩, ⟨⟨⟨u, hu_len⟩, hu_lyndon⟩, r⟩⟩, ?_⟩
         ext : 1
-        change listRepeat (u.rotate r.1) (k / d) = w
+        change q40 (u.rotate r.1) (k / d) = w
         rw [hw_rep]
         congr 1
         simp only [u, r, List.rotate_rotate]
-        rw [← rotate_mod_len v, hv_len, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
+        rw [← q37 v, hv_len, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
           Nat.add_sub_cancel' (le_of_lt i₀.2), Nat.mod_self, List.rotate_zero]
     have hcard := Fintype.card_of_bijective hbij
-    rw [card_words] at hcard
+    rw [q46] at hcard
     simp only [Dom, Fintype.card_sigma, Fintype.card_prod, Fintype.card_fin] at hcard
     rw [Finset.sum_coe_sort k.divisors (fun d => L d * d)] at hcard
     calc ∑ d ∈ k.divisors, d * L d
@@ -1558,18 +1558,18 @@ section LyndonBasis
 
 /-- A nonempty word `w` is Lyndon if it is strictly lexicographically smaller than every
 proper nonempty suffix of `w`. -/
-def IsLyndon {n : ℕ} (w : List (Fin n)) : Prop :=
+def q20 {n : ℕ} (w : List (Fin n)) : Prop :=
   w ≠ [] ∧ ∀ u v, u ≠ [] → v ≠ [] → w = u ++ v → w < v
 
-private lemma list_lt_iff_lex {α : Type*} [LinearOrder α] {a b : List α} :
+private lemma q21 {α : Type*} [LinearOrder α] {a b : List α} :
     a < b ↔ List.Lex (· < ·) a b := Iff.rfl
 
-private lemma lex_append_left {α : Type*} [LinearOrder α] (u a b : List α) :
+private lemma q22 {α : Type*} [LinearOrder α] (u a b : List α) :
     u ++ a < u ++ b ↔ a < b := by
   induction u with
   | nil => simp
   | cons x xs ih =>
-    simp only [List.cons_append, list_lt_iff_lex]
+    simp only [List.cons_append, q21]
     constructor
     · intro h
       cases h with
@@ -1578,7 +1578,7 @@ private lemma lex_append_left {α : Type*} [LinearOrder α] (u a b : List α) :
     · intro h
       exact List.Lex.cons (ih.mpr h)
 
-private lemma lex_append_right_of_same_length {α : Type*} [LinearOrder α]
+private lemma q23 {α : Type*} [LinearOrder α]
     {a₁ a₂ b₁ b₂ : List α} (hlen : a₁.length = a₂.length) :
     a₁ ++ b₁ < a₂ ++ b₂ ↔ a₁ < a₂ ∨ (a₁ = a₂ ∧ b₁ < b₂) := by
   induction a₁ generalizing a₂ with
@@ -1591,7 +1591,7 @@ private lemma lex_append_right_of_same_length {α : Type*} [LinearOrder α]
     | nil => simp at hlen
     | cons y ys =>
       simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
-      simp only [List.cons_append, list_lt_iff_lex]
+      simp only [List.cons_append, q21]
       constructor
       · intro h
         cases h with
@@ -1607,25 +1607,25 @@ private lemma lex_append_right_of_same_length {α : Type*} [LinearOrder α]
         · cases heq
           exact List.Lex.cons ((ih hlen).mpr (Or.inr ⟨rfl, hb⟩))
 
-private lemma lex_le_append_of_same_length {α : Type*} [LinearOrder α]
+private lemma q24 {α : Type*} [LinearOrder α]
     {a₁ a₂ b₁ b₂ : List α} (hlen : a₁.length = a₂.length) (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) :
     a₁ ++ b₁ ≤ a₂ ++ b₂ := by
   rcases eq_or_lt_of_le ha with rfl | hlt
   · rcases eq_or_lt_of_le hb with rfl | hblt
     · exact le_rfl
-    · exact le_of_lt ((lex_append_left a₁ b₁ b₂).mpr hblt)
-  · exact le_of_lt ((lex_append_right_of_same_length hlen).mpr (Or.inl hlt))
+    · exact le_of_lt ((q22 a₁ b₁ b₂).mpr hblt)
+  · exact le_of_lt ((q23 hlen).mpr (Or.inl hlt))
 
-private lemma lex_append_of_lt_not_prefix {α : Type*} [LinearOrder α]
+private lemma q25 {α : Type*} [LinearOrder α]
     {a b : List α} (hlt : a < b) (hnp : ¬ a <+: b) (c d : List α) :
     a ++ c < b ++ d := by
   induction a generalizing b with
   | nil => exact absurd List.nil_prefix hnp
   | cons x xs ih =>
     cases b with
-    | nil => exact absurd hlt (by simp [list_lt_iff_lex])
+    | nil => exact absurd hlt (by simp [q21])
     | cons y ys =>
-      simp only [List.cons_append, list_lt_iff_lex] at hlt ⊢
+      simp only [List.cons_append, q21] at hlt ⊢
       cases hlt with
       | rel hxy => exact List.Lex.rel hxy
       | cons h' =>
@@ -1634,7 +1634,7 @@ private lemma lex_append_of_lt_not_prefix {α : Type*} [LinearOrder α]
         intro hp
         exact hnp (List.cons_prefix_cons.mpr ⟨rfl, hp⟩)
 
-private lemma lex_prefix_le {α : Type*} [LinearOrder α] (a b : List α) :
+private lemma q26 {α : Type*} [LinearOrder α] (a b : List α) :
     a ≤ a ++ b := by
   induction a with
   | nil =>
@@ -1646,9 +1646,9 @@ private lemma lex_prefix_le {α : Type*} [LinearOrder α] (a b : List α) :
     · rw [List.cons_append, ← heq]
     · exact le_of_lt (List.Lex.cons hlt)
 
-private lemma lex_prefix_lt {α : Type*} [LinearOrder α] (a : List α) {b : List α} (hb : b ≠ []) :
+private lemma q27 {α : Type*} [LinearOrder α] (a : List α) {b : List α} (hb : b ≠ []) :
     a < a ++ b := by
-  rcases eq_or_lt_of_le (lex_prefix_le a b) with heq | hlt
+  rcases eq_or_lt_of_le (q26 a b) with heq | hlt
   · exfalso
     have hlen := congr_arg List.length heq
     rw [List.length_append] at hlen
@@ -1656,7 +1656,7 @@ private lemma lex_prefix_lt {α : Type*} [LinearOrder α] (a : List α) {b : Lis
     exact hb (List.length_eq_zero_iff.mp this)
   · exact hlt
 
-private lemma isLyndon_singleton {n : ℕ} (a : Fin n) : IsLyndon [a] := by
+private lemma q48 {n : ℕ} (a : Fin n) : q20 [a] := by
   refine ⟨List.cons_ne_nil _ _, fun u v hu hv hab => ?_⟩
   have hlen := congr_arg List.length hab
   simp only [List.length_singleton, List.length_append] at hlen
@@ -1664,9 +1664,9 @@ private lemma isLyndon_singleton {n : ℕ} (a : Fin n) : IsLyndon [a] := by
   have := List.length_pos_of_ne_nil hv
   omega
 
-private lemma isLyndon_append {n : ℕ} {u v : List (Fin n)}
-    (hu : IsLyndon u) (hv : IsLyndon v) (huv : u < v) :
-    IsLyndon (u ++ v) := by
+private lemma q29 {n : ℕ} {u v : List (Fin n)}
+    (hu : q20 u) (hv : q20 v) (huv : u < v) :
+    q20 (u ++ v) := by
   refine ⟨by simp [hu.1], fun a b ha hb hab => ?_⟩
   by_cases h1 : a.length < u.length
   · have hb_split : b = u.drop a.length ++ v := by
@@ -1685,7 +1685,7 @@ private lemma isLyndon_append {n : ℕ} {u v : List (Fin n)}
       intro hp; have := hp.length_le; simp at this
       have := List.length_pos_of_ne_nil ha; omega
     rw [hb_split]
-    exact lex_append_of_lt_not_prefix hlt_u hnp v v
+    exact q25 hlt_u hnp v v
   · by_cases h2 : a.length = u.length
     · have hb_eq : b = v := by
         have := congr_arg (List.drop a.length) hab
@@ -1697,9 +1697,9 @@ private lemma isLyndon_append {n : ℕ} {u v : List (Fin n)}
         have ht_ne : t ≠ [] := by
           intro h; subst h; simp at ht; subst ht; exact lt_irrefl _ huv
         have hlt_t : v < t := hv.2 u t hu.1 ht_ne ht.symm
-        calc u ++ v < u ++ t := (lex_append_left u v t).mpr hlt_t
+        calc u ++ v < u ++ t := (q22 u v t).mpr hlt_t
           _ = v := ht
-      · simpa using lex_append_of_lt_not_prefix huv hpu v []
+      · simpa using q25 huv hpu v []
     · have hlt_ua : u.length < a.length := by omega
       let c := a.drop u.length
       have hc_ne : c ≠ [] := by
@@ -1715,75 +1715,75 @@ private lemma isLyndon_append {n : ℕ} {u v : List (Fin n)}
           have ht_ne : t ≠ [] := by
             intro h; subst h; simp at ht; subst ht; exact lt_irrefl _ huv
           have hlt_t : v < t := hv.2 u t hu.1 ht_ne ht.symm
-          calc u ++ v < u ++ t := (lex_append_left u v t).mpr hlt_t
+          calc u ++ v < u ++ t := (q22 u v t).mpr hlt_t
             _ = v := ht
-        · simpa using lex_append_of_lt_not_prefix huv hpu v []
+        · simpa using q25 huv hpu v []
       exact lt_trans huv_lt_v hvb
 
-private noncomputable def stdSplitIdx {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) : ℕ :=
+private noncomputable def q49 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) : ℕ :=
   let S : Finset ℕ := Finset.Ico 1 w.length
   have hS : S.Nonempty := ⟨1, Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩
   (Finset.exists_min_image S (fun i => w.drop i) hS).choose
 
-private lemma stdSplitIdx_mem {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
-    1 ≤ stdSplitIdx w hlen ∧ stdSplitIdx w hlen < w.length := by
+private lemma q50 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
+    1 ≤ q49 w hlen ∧ q49 w hlen < w.length := by
   have h := (Finset.exists_min_image (Finset.Ico 1 w.length) (fun i => w.drop i)
     ⟨1, Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩).choose_spec.1
   exact Finset.mem_Ico.mp h
 
-private lemma stdSplitIdx_min {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length)
+private lemma q51 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length)
     {j : ℕ} (hj1 : 1 ≤ j) (hj2 : j < w.length) :
-    w.drop (stdSplitIdx w hlen) ≤ w.drop j :=
+    w.drop (q49 w hlen) ≤ w.drop j :=
   (Finset.exists_min_image (Finset.Ico 1 w.length) (fun i => w.drop i)
     ⟨1, Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩).choose_spec.2 j (Finset.mem_Ico.mpr ⟨hj1, hj2⟩)
 
-private noncomputable def stdLeft {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) : List (Fin n) :=
-  w.take (stdSplitIdx w hlen)
+private noncomputable def q52 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) : List (Fin n) :=
+  w.take (q49 w hlen)
 
-private noncomputable def stdRight {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) : List (Fin n) :=
-  w.drop (stdSplitIdx w hlen)
+private noncomputable def q53 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) : List (Fin n) :=
+  w.drop (q49 w hlen)
 
-private lemma stdFactor_append {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
-    stdLeft w hlen ++ stdRight w hlen = w :=
+private lemma q54 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
+    q52 w hlen ++ q53 w hlen = w :=
   List.take_append_drop _ _
 
-private lemma stdLeft_ne_nil {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
-    stdLeft w hlen ≠ [] := by
-  have ⟨h1, h2⟩ := stdSplitIdx_mem w hlen
-  intro h; have := congr_arg List.length h; simp [stdLeft, le_of_lt h2] at this; omega
+private lemma q55 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
+    q52 w hlen ≠ [] := by
+  have ⟨h1, h2⟩ := q50 w hlen
+  intro h; have := congr_arg List.length h; simp [q52, le_of_lt h2] at this; omega
 
-private lemma stdRight_ne_nil {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
-    stdRight w hlen ≠ [] := by
-  have ⟨_, h2⟩ := stdSplitIdx_mem w hlen
-  intro h; have := congr_arg List.length h; simp [stdRight] at this; omega
+private lemma q56 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
+    q53 w hlen ≠ [] := by
+  have ⟨_, h2⟩ := q50 w hlen
+  intro h; have := congr_arg List.length h; simp [q53] at this; omega
 
-private lemma stdLeft_length_lt {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
-    (stdLeft w hlen).length < w.length := by
-  have ⟨_, h2⟩ := stdSplitIdx_mem w hlen
-  simp [stdLeft, le_of_lt h2]; exact h2
+private lemma q57 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
+    (q52 w hlen).length < w.length := by
+  have ⟨_, h2⟩ := q50 w hlen
+  simp [q52, le_of_lt h2]; exact h2
 
-private lemma stdRight_length_lt {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
-    (stdRight w hlen).length < w.length := by
-  have ⟨h1, _⟩ := stdSplitIdx_mem w hlen
-  simp [stdRight]; omega
+private lemma q58 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
+    (q53 w hlen).length < w.length := by
+  have ⟨h1, _⟩ := q50 w hlen
+  simp [q53]; omega
 
-private lemma stdRight_min_suffix {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length)
+private lemma q59 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length)
     {a b : List (Fin n)} (ha : a ≠ []) (hb : b ≠ []) (hab : w = a ++ b) :
-    stdRight w hlen ≤ b := by
+    q53 w hlen ≤ b := by
   have h1 : 1 ≤ a.length := List.length_pos_of_ne_nil ha
   have h2 : a.length < w.length := by
     rw [hab, List.length_append]; have := List.length_pos_of_ne_nil hb; omega
   have hdrop : w.drop a.length = b := by rw [hab, List.drop_left]
   rw [← hdrop]
-  exact stdSplitIdx_min w hlen h1 h2
+  exact q51 w hlen h1 h2
 
-private lemma stdRight_isLyndon {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
-    IsLyndon (stdRight w hlen) := by
-  refine ⟨stdRight_ne_nil w hlen, fun a b ha hb hab => ?_⟩
-  have hle : stdRight w hlen ≤ b := stdRight_min_suffix w hlen
-    (a := stdLeft w hlen ++ a) (b := b)
-    (by simp [stdLeft_ne_nil w hlen]) hb
-    (by rw [List.append_assoc, ← hab, stdFactor_append w hlen])
+private lemma q60 {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.length) :
+    q20 (q53 w hlen) := by
+  refine ⟨q56 w hlen, fun a b ha hb hab => ?_⟩
+  have hle : q53 w hlen ≤ b := q59 w hlen
+    (a := q52 w hlen ++ a) (b := b)
+    (by simp [q55 w hlen]) hb
+    (by rw [List.append_assoc, ← hab, q54 w hlen])
   refine lt_of_le_of_ne hle ?_
   intro heq
   have hlen_eq := congr_arg List.length hab
@@ -1791,22 +1791,22 @@ private lemma stdRight_isLyndon {n : ℕ} (w : List (Fin n)) (hlen : 2 ≤ w.len
   have := List.length_pos_of_ne_nil ha
   omega
 
-private lemma stdLeft_lt_stdRight {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) (hlen : 2 ≤ w.length) :
-    stdLeft w hlen < stdRight w hlen := by
-  have h1 : stdLeft w hlen < w := by
-    have hlt := lex_prefix_lt (stdLeft w hlen) (stdRight_ne_nil w hlen)
-    rwa [stdFactor_append w hlen] at hlt
-  have h2 : w < stdRight w hlen :=
-    hw.2 (stdLeft w hlen) (stdRight w hlen) (stdLeft_ne_nil w hlen) (stdRight_ne_nil w hlen)
-      (stdFactor_append w hlen).symm
+private lemma q61 {n : ℕ} (w : List (Fin n)) (hw : q20 w) (hlen : 2 ≤ w.length) :
+    q52 w hlen < q53 w hlen := by
+  have h1 : q52 w hlen < w := by
+    have hlt := q27 (q52 w hlen) (q56 w hlen)
+    rwa [q54 w hlen] at hlt
+  have h2 : w < q53 w hlen :=
+    hw.2 (q52 w hlen) (q53 w hlen) (q55 w hlen) (q56 w hlen)
+      (q54 w hlen).symm
   exact lt_trans h1 h2
 
-private lemma stdLeft_isLyndon {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) (hlen : 2 ≤ w.length) :
-    IsLyndon (stdLeft w hlen) := by
-  refine ⟨stdLeft_ne_nil w hlen, fun r s hr hs hrs => ?_⟩
-  set u := stdLeft w hlen
-  set v := stdRight w hlen
-  have huv : w = u ++ v := (stdFactor_append w hlen).symm
+private lemma q62 {n : ℕ} (w : List (Fin n)) (hw : q20 w) (hlen : 2 ≤ w.length) :
+    q20 (q52 w hlen) := by
+  refine ⟨q55 w hlen, fun r s hr hs hrs => ?_⟩
+  set u := q52 w hlen
+  set v := q53 w hlen
+  have huv : w = u ++ v := (q54 w hlen).symm
   by_contra hle
   push Not at hle
   have hlt_sv : w < s ++ v :=
@@ -1821,23 +1821,23 @@ private lemma stdLeft_isLyndon {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) (h
       omega
     have hw_eq : w = s ++ (t ++ v) := by rw [huv, ← ht, List.append_assoc]
     have hlt_w_sv : s ++ (t ++ v) < s ++ v := by rwa [← hw_eq]
-    have htv_lt_v : t ++ v < v := (lex_append_left s (t ++ v) v).mp hlt_w_sv
-    have hv_le_tv : v ≤ t ++ v := stdRight_min_suffix w hlen hs (by simp [ht_ne]) hw_eq
+    have htv_lt_v : t ++ v < v := (q22 s (t ++ v) v).mp hlt_w_sv
+    have hv_le_tv : v ≤ t ++ v := q59 w hlen hs (by simp [ht_ne]) hw_eq
     exact absurd (lt_of_lt_of_le htv_lt_v hv_le_tv) (lt_irrefl _)
   · rcases eq_or_lt_of_le hle with rfl | hlt_su
     · exact hps (List.prefix_refl _)
-    · have hsv_lt_w : s ++ v < u ++ v := lex_append_of_lt_not_prefix hlt_su hps v v
+    · have hsv_lt_w : s ++ v < u ++ v := q25 hlt_su hps v v
       rw [← huv] at hsv_lt_w
       exact absurd (lt_trans hlt_sv hsv_lt_w) (lt_irrefl _)
 
-private lemma stdFactor_eq_iff {n : ℕ} {u v : List (Fin n)}
-    (hu : IsLyndon u) (hv : IsLyndon v) (huv : u < v) :
+private lemma q63 {n : ℕ} {u v : List (Fin n)}
+    (hu : q20 u) (hv : q20 v) (huv : u < v) :
     let hlen : 2 ≤ (u ++ v).length := by
       rw [List.length_append]
       have := List.length_pos_of_ne_nil hu.1
       have := List.length_pos_of_ne_nil hv.1; omega
-    (stdLeft (u ++ v) hlen = u ∧ stdRight (u ++ v) hlen = v) ↔
-      (u.length = 1 ∨ ∃ h2 : 2 ≤ u.length, v ≤ stdRight u h2) := by
+    (q52 (u ++ v) hlen = u ∧ q53 (u ++ v) hlen = v) ↔
+      (u.length = 1 ∨ ∃ h2 : 2 ≤ u.length, v ≤ q53 u h2) := by
   intro hlen
   have hlen_u_pos : 1 ≤ u.length := List.length_pos_of_ne_nil hu.1
   have hlen_v_pos : 1 ≤ v.length := List.length_pos_of_ne_nil hv.1
@@ -1848,24 +1848,24 @@ private lemma stdFactor_eq_iff {n : ℕ} {u v : List (Fin n)}
     · right
       have h2 : 2 ≤ u.length := by omega
       refine ⟨h2, ?_⟩
-      have hv_le : v ≤ stdRight u h2 ++ v := by
-        have h := stdRight_min_suffix (u ++ v) hlen (a := stdLeft u h2) (b := stdRight u h2 ++ v)
-          (stdLeft_ne_nil u h2) (by simp [stdRight_ne_nil u h2])
-          (by rw [← List.append_assoc, stdFactor_append u h2])
+      have hv_le : v ≤ q53 u h2 ++ v := by
+        have h := q59 (u ++ v) hlen (a := q52 u h2) (b := q53 u h2 ++ v)
+          (q55 u h2) (by simp [q56 u h2])
+          (by rw [← List.append_assoc, q54 u h2])
         rwa [hr] at h
       by_contra hlt
       push Not at hlt
-      by_cases hp : stdRight u h2 <+: v
+      by_cases hp : q53 u h2 <+: v
       · obtain ⟨t, ht⟩ := hp
         have ht_ne : t ≠ [] := by
           intro h; subst h; simp at ht; rw [ht] at hlt; exact lt_irrefl _ hlt
-        have hlt_vt : v < t := hv.2 (stdRight u h2) t (stdRight_ne_nil u h2) ht_ne ht.symm
-        have h1 : stdRight u h2 ++ t ≤ stdRight u h2 ++ v := by rwa [ht]
+        have hlt_vt : v < t := hv.2 (q53 u h2) t (q56 u h2) ht_ne ht.symm
+        have h1 : q53 u h2 ++ t ≤ q53 u h2 ++ v := by rwa [ht]
         have h2' : t ≤ v := by
           by_contra hgt; push Not at hgt
-          exact absurd ((lex_append_left (stdRight u h2) v t).mpr hgt) (not_lt_of_ge h1)
+          exact absurd ((q22 (q53 u h2) v t).mpr hgt) (not_lt_of_ge h1)
         exact absurd (lt_of_lt_of_le hlt_vt h2') (lt_irrefl _)
-      · have h1 := lex_append_of_lt_not_prefix hlt hp v []
+      · have h1 := q25 hlt hp v []
         simp only [List.append_nil] at h1
         exact absurd (lt_of_lt_of_le h1 hv_le) (lt_irrefl _)
   · intro hcond
@@ -1880,10 +1880,10 @@ private lemma stdFactor_eq_iff {n : ℕ} {u v : List (Fin n)}
         have h2 : 2 ≤ u.length := by omega
         rcases hcond with hu1 | ⟨_, hv_le_u2⟩
         · omega
-        · have hu2_le : stdRight u h2 ≤ u.drop a.length :=
-            stdSplitIdx_min u h2 ha_len h1
+        · have hu2_le : q53 u h2 ≤ u.drop a.length :=
+            q51 u h2 ha_len h1
           rw [hb_eq]
-          exact le_trans hv_le_u2 (le_trans hu2_le (lex_prefix_le _ _))
+          exact le_trans hv_le_u2 (le_trans hu2_le (q26 _ _))
       · by_cases h2 : a.length = u.length
         · have hb_eq : b = v := by
             have := congr_arg (List.drop a.length) hab
@@ -1899,36 +1899,36 @@ private lemma stdFactor_eq_iff {n : ℕ} {u v : List (Fin n)}
             rw [List.drop_left, List.drop_append_of_le_length (le_of_lt hlt_ua)] at this
             exact this
           exact le_of_lt (hv.2 c b hc_ne hb hv_eq)
-    have hle1 : stdRight (u ++ v) hlen ≤ v :=
-      stdRight_min_suffix (u ++ v) hlen hu.1 hv.1 rfl
-    have hle2 : v ≤ stdRight (u ++ v) hlen :=
-      hmin_v (stdLeft (u ++ v) hlen) (stdRight (u ++ v) hlen)
-        (stdLeft_ne_nil _ _) (stdRight_ne_nil _ _) (stdFactor_append _ _).symm
-    have hreq : stdRight (u ++ v) hlen = v := le_antisymm hle1 hle2
-    have hleq : stdLeft (u ++ v) hlen = u := by
-      have h := stdFactor_append (u ++ v) hlen
+    have hle1 : q53 (u ++ v) hlen ≤ v :=
+      q59 (u ++ v) hlen hu.1 hv.1 rfl
+    have hle2 : v ≤ q53 (u ++ v) hlen :=
+      hmin_v (q52 (u ++ v) hlen) (q53 (u ++ v) hlen)
+        (q55 _ _) (q56 _ _) (q54 _ _).symm
+    have hreq : q53 (u ++ v) hlen = v := le_antisymm hle1 hle2
+    have hleq : q52 (u ++ v) hlen = u := by
+      have h := q54 (u ++ v) hlen
       rw [hreq] at h
       exact List.append_cancel_right h
     exact ⟨hleq, hreq⟩
 
 /-- The free associative algebra on `Fin n` over `ℤ`. -/
-abbrev WordAlg (n : ℕ) : Type := MonoidAlgebra ℤ (FreeMonoid (Fin n))
+abbrev q64 (n : ℕ) : Type := MonoidAlgebra ℤ (FreeMonoid (Fin n))
 
-private noncomputable local instance (priority := 100) wordAlgLieRing (n : ℕ) : LieRing (WordAlg n) :=
+private noncomputable local instance (priority := 100) wordAlgLieRing (n : ℕ) : LieRing (q64 n) :=
   LieRing.ofAssociativeRing
 
-/-- The canonical Lie algebra homomorphism `FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ WordAlg n`. -/
-noncomputable def evalWord (n : ℕ) : FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ WordAlg n :=
-  FreeLieAlgebra.lift ℤ (fun i : Fin n => (MonoidAlgebra.single (FreeMonoid.of i) (1 : ℤ) : WordAlg n))
+/-- The canonical Lie algebra homomorphism `FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ q64 n`. -/
+noncomputable def q65 (n : ℕ) : FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ q64 n :=
+  FreeLieAlgebra.lift ℤ (fun i : Fin n => (MonoidAlgebra.single (FreeMonoid.of i) (1 : ℤ) : q64 n))
 
 /-- Standard Lyndon bracketing `b(w) ∈ FreeLieAlgebra ℤ (Fin n)`. -/
-noncomputable def lyndonLie {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) :
+noncomputable def q66 {n : ℕ} (w : List (Fin n)) (hw : q20 w) :
     FreeLieAlgebra ℤ (Fin n) :=
   if h : 2 ≤ w.length then
-    have : (stdLeft w h).length < w.length := stdLeft_length_lt w h
-    have : (stdRight w h).length < w.length := stdRight_length_lt w h
-    ⁅lyndonLie (stdLeft w h) (stdLeft_isLyndon w hw h),
-     lyndonLie (stdRight w h) (stdRight_isLyndon w h)⁆
+    have : (q52 w h).length < w.length := q57 w h
+    have : (q53 w h).length < w.length := q58 w h
+    ⁅q66 (q52 w h) (q62 w hw h),
+     q66 (q53 w h) (q60 w h)⁆
   else
     match w, hw.1 with
     | [a], _ => FreeLieAlgebra.of ℤ a
@@ -1936,48 +1936,48 @@ noncomputable def lyndonLie {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) :
     | _ :: _ :: _, _ => absurd (by simp : 2 ≤ (_ :: _ :: _).length) h
 termination_by w.length
 
-private lemma lyndonLie_singleton {n : ℕ} (a : Fin n) :
-    lyndonLie [a] (isLyndon_singleton a) = FreeLieAlgebra.of ℤ a := by
-  rw [lyndonLie]; simp
+private lemma q67 {n : ℕ} (a : Fin n) :
+    q66 [a] (q48 a) = FreeLieAlgebra.of ℤ a := by
+  rw [q66]; simp
 
-private lemma lyndonLie_split {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) (h : 2 ≤ w.length) :
-    lyndonLie w hw =
-      ⁅lyndonLie (stdLeft w h) (stdLeft_isLyndon w hw h),
-       lyndonLie (stdRight w h) (stdRight_isLyndon w h)⁆ := by
-  rw [lyndonLie, dif_pos h]
+private lemma q68 {n : ℕ} (w : List (Fin n)) (hw : q20 w) (h : 2 ≤ w.length) :
+    q66 w hw =
+      ⁅q66 (q52 w h) (q62 w hw h),
+       q66 (q53 w h) (q60 w h)⁆ := by
+  rw [q66, dif_pos h]
 
-private lemma lyndonLie_proof_irrel {n : ℕ} {w₁ w₂ : List (Fin n)} (h : w₁ = w₂)
-    (hw₁ : IsLyndon w₁) (hw₂ : IsLyndon w₂) :
-    lyndonLie w₁ hw₁ = lyndonLie w₂ hw₂ := by
+private lemma q69 {n : ℕ} {w₁ w₂ : List (Fin n)} (h : w₁ = w₂)
+    (hw₁ : q20 w₁) (hw₂ : q20 w₂) :
+    q66 w₁ hw₁ = q66 w₂ hw₂ := by
   subst h; rfl
 
-/-- Image of `lyndonLie w hw` in `WordAlg n`. -/
-noncomputable def lyndonWord {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) : WordAlg n :=
-  evalWord n (lyndonLie w hw)
+/-- Image of `q66 w hw` in `q64 n`. -/
+noncomputable def q70 {n : ℕ} (w : List (Fin n)) (hw : q20 w) : q64 n :=
+  q65 n (q66 w hw)
 
-theorem lyndonWord_triangular {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) :
-    (∀ v : List (Fin n), (lyndonWord w hw).coeff (FreeMonoid.toList.symm v) ≠ 0 →
+theorem q71 {n : ℕ} (w : List (Fin n)) (hw : q20 w) :
+    (∀ v : List (Fin n), (q70 w hw).coeff (FreeMonoid.toList.symm v) ≠ 0 →
       v.length = w.length ∧ w ≤ v) ∧
-    (lyndonWord w hw).coeff (FreeMonoid.toList.symm w) = 1 := by
+    (q70 w hw).coeff (FreeMonoid.toList.symm w) = 1 := by
   classical
   induction hn : w.length using Nat.strongRecOn generalizing w with
   | ind m ih =>
     by_cases h2 : 2 ≤ w.length
-    · set u := stdLeft w h2
-      set v := stdRight w h2
-      have huL : IsLyndon u := stdLeft_isLyndon w hw h2
-      have hvL : IsLyndon v := stdRight_isLyndon w h2
-      have huv : u ++ v = w := stdFactor_append w h2
-      have hu_lt : u.length < m := by rw [← hn]; exact stdLeft_length_lt w h2
-      have hv_lt : v.length < m := by rw [← hn]; exact stdRight_length_lt w h2
+    · set u := q52 w h2
+      set v := q53 w h2
+      have huL : q20 u := q62 w hw h2
+      have hvL : q20 v := q60 w h2
+      have huv : u ++ v = w := q54 w h2
+      have hu_lt : u.length < m := by rw [← hn]; exact q57 w h2
+      have hv_lt : v.length < m := by rw [← hn]; exact q58 w h2
       obtain ⟨hu_supp, hu_one⟩ := ih u.length hu_lt u huL rfl
       obtain ⟨hv_supp, hv_one⟩ := ih v.length hv_lt v hvL rfl
-      have hB : lyndonWord w hw = lyndonWord u huL * lyndonWord v hvL -
-          lyndonWord v hvL * lyndonWord u huL := by
-        unfold lyndonWord
-        rw [lyndonLie_split w hw h2, LieHom.map_lie]
+      have hB : q70 w hw = q70 u huL * q70 v hvL -
+          q70 v hvL * q70 u huL := by
+        unfold q70
+        rw [q68 w hw h2, LieHom.map_lie]
         rfl
-      have hmul_apply : ∀ (A B : WordAlg n) (z : List (Fin n)),
+      have hmul_apply : ∀ (A B : q64 n) (z : List (Fin n)),
           (A * B).coeff (FreeMonoid.toList.symm z) =
             A.coeff.sum fun x a => B.coeff.sum fun y b =>
               if FreeMonoid.toList x ++ FreeMonoid.toList y = z then a * b else 0 := by
@@ -1999,9 +1999,9 @@ theorem lyndonWord_triangular {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) :
         have hnp : ¬ w <+: v := by
           intro hp; have := hp.length_le; rw [← huv, List.length_append] at this
           have := List.length_pos_of_ne_nil huL.1; omega
-        simpa using lex_append_of_lt_not_prefix hlt_v hnp [] u
+        simpa using q25 hlt_v hnp [] u
       have hBA_gt : ∀ z : List (Fin n),
-          (lyndonWord v hvL * lyndonWord u huL).coeff (FreeMonoid.toList.symm z) ≠ 0 →
+          (q70 v hvL * q70 u huL).coeff (FreeMonoid.toList.symm z) ≠ 0 →
           z.length = w.length ∧ w < z := by
         intro z hz
         rw [hmul_apply] at hz
@@ -2021,11 +2021,11 @@ theorem lyndonWord_triangular {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) :
             rw [← hxy, ← huv, List.length_append, List.length_append, hy'.1, hx'.1, add_comm]
           have hle_vu : v ++ u ≤ z := by
             rw [← hxy]
-            exact lex_le_append_of_same_length hy'.1.symm hy'.2 hx'.2
+            exact q24 hy'.1.symm hy'.2 hx'.2
           exact hnot ⟨hlen_z, lt_of_lt_of_le hvu_gt hle_vu⟩
         · rfl
       have hAB_ge : ∀ z : List (Fin n),
-          (lyndonWord u huL * lyndonWord v hvL).coeff (FreeMonoid.toList.symm z) ≠ 0 →
+          (q70 u huL * q70 v hvL).coeff (FreeMonoid.toList.symm z) ≠ 0 →
           z.length = w.length ∧ w ≤ z := by
         intro z hz
         rw [hmul_apply] at hz
@@ -2045,20 +2045,20 @@ theorem lyndonWord_triangular {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) :
             rw [← hxy, ← huv, List.length_append, List.length_append, hx'.1, hy'.1]
           have hle_uv : w ≤ z := by
             rw [← huv, ← hxy]
-            exact lex_le_append_of_same_length hx'.1.symm hx'.2 hy'.2
+            exact q24 hx'.1.symm hx'.2 hy'.2
           exact hnot ⟨hlen_z, hle_uv⟩
         · rfl
       constructor
       · intro z hz
         rw [hB, MonoidAlgebra.coeff_sub, Finsupp.sub_apply] at hz
-        by_cases h1 : (lyndonWord u huL * lyndonWord v hvL).coeff (FreeMonoid.toList.symm z) ≠ 0
+        by_cases h1 : (q70 u huL * q70 v hvL).coeff (FreeMonoid.toList.symm z) ≠ 0
         · rw [← hn]; exact hAB_ge z h1
         · push Not at h1
           rw [h1, zero_sub, neg_ne_zero] at hz
           have ⟨hl, hlt⟩ := hBA_gt z hz
           exact ⟨hl.trans hn, le_of_lt hlt⟩
       · rw [hB, MonoidAlgebra.coeff_sub, Finsupp.sub_apply]
-        have hBA_zero : (lyndonWord v hvL * lyndonWord u huL).coeff (FreeMonoid.toList.symm w) = 0 := by
+        have hBA_zero : (q70 v hvL * q70 u huL).coeff (FreeMonoid.toList.symm w) = 0 := by
           by_contra hne
           exact absurd (hBA_gt w hne).2 (lt_irrefl w)
         rw [hBA_zero, sub_zero, hmul_apply]
@@ -2091,9 +2091,9 @@ theorem lyndonWord_triangular {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) :
         · intro _; simp
     · match w, hw.1 with
       | [a], _ =>
-        have hB : lyndonWord [a] hw = MonoidAlgebra.single (FreeMonoid.of a) (1 : ℤ) := by
-          unfold lyndonWord evalWord
-          rw [lyndonLie_singleton]
+        have hB : q70 [a] hw = MonoidAlgebra.single (FreeMonoid.of a) (1 : ℤ) := by
+          unfold q70 q65
+          rw [q67]
           exact FreeLieAlgebra.lift_of_apply _ _
         rw [hB]
         constructor
@@ -2112,8 +2112,8 @@ theorem lyndonWord_triangular {n : ℕ} (w : List (Fin n)) (hw : IsLyndon w) :
       | [], h0 => exact absurd rfl h0
       | _ :: _ :: _, _ => exact absurd (by simp : 2 ≤ (_ :: _ :: _).length) h2
 
-private lemma lyndon_jacobi_cmp1 {n : ℕ} {u₁ u₂ v z : List (Fin n)}
-    (hu₁ : u₁ ≠ []) (hu₂ : IsLyndon u₂) (h12 : u₁ < u₂) :
+private lemma q72 {n : ℕ} {u₁ u₂ v z : List (Fin n)}
+    (hu₁ : u₁ ≠ []) (hu₂ : q20 u₂) (h12 : u₁ < u₂) :
     u₁ ++ u₂ ++ v < u₂ ++ z := by
   by_cases hp : u₁ <+: u₂
   · obtain ⟨t, ht⟩ := hp
@@ -2124,30 +2124,30 @@ private lemma lyndon_jacobi_cmp1 {n : ℕ} {u₁ u₂ v z : List (Fin n)}
       intro hp2; have := hp2.length_le; rw [← ht, List.length_append] at this
       have := List.length_pos_of_ne_nil hu₁; omega
     calc u₁ ++ u₂ ++ v = u₁ ++ (u₂ ++ v) := List.append_assoc _ _ _
-      _ < u₁ ++ (t ++ z) := (lex_append_left u₁ _ _).mpr (lex_append_of_lt_not_prefix hlt_u2t hnp v z)
+      _ < u₁ ++ (t ++ z) := (q22 u₁ _ _).mpr (q25 hlt_u2t hnp v z)
       _ = u₂ ++ z := by rw [← List.append_assoc, ht]
   · rw [List.append_assoc]
-    exact lex_append_of_lt_not_prefix h12 hp (u₂ ++ v) z
+    exact q25 h12 hp (u₂ ++ v) z
 
-private lemma lyndon_jacobi_cmp2 {n : ℕ} {u₁ u₂ v z : List (Fin n)}
-    (hu₂ : IsLyndon u₂) (hv : IsLyndon v) (h2v : u₂ < v)
+private lemma q73 {n : ℕ} {u₁ u₂ v z : List (Fin n)}
+    (hu₂ : q20 u₂) (hv : q20 v) (h2v : u₂ < v)
     (hz_len : z.length = u₁.length + v.length) (hz : u₁ ++ v ≤ z) :
     u₁ ++ u₂ ++ v < z ++ u₂ := by
-  have h2vL : IsLyndon (u₂ ++ v) := isLyndon_append hu₂ hv h2v
+  have h2vL : q20 (u₂ ++ v) := q29 hu₂ hv h2v
   have hlt_v : u₂ ++ v < v := h2vL.2 u₂ v hu₂.1 hv.1 rfl
   have hnp : ¬ (u₂ ++ v) <+: v := by
     intro hp; have := hp.length_le; rw [List.length_append] at this
     have := List.length_pos_of_ne_nil hu₂.1; omega
-  have h2vu : u₂ ++ v < v ++ u₂ := by simpa using lex_append_of_lt_not_prefix hlt_v hnp [] u₂
+  have h2vu : u₂ ++ v < v ++ u₂ := by simpa using q25 hlt_v hnp [] u₂
   have h1 : u₁ ++ u₂ ++ v < u₁ ++ v ++ u₂ := by
     rw [List.append_assoc, List.append_assoc]
-    exact (lex_append_left u₁ _ _).mpr h2vu
+    exact (q22 u₁ _ _).mpr h2vu
   have h2 : u₁ ++ v ++ u₂ ≤ z ++ u₂ :=
-    lex_le_append_of_same_length (by rw [List.length_append, hz_len]) hz le_rfl
+    q24 (by rw [List.length_append, hz_len]) hz le_rfl
   exact lt_of_lt_of_le h1 h2
 
 /-- Words of length `m` on `Fin n` as a `Fintype`. -/
-private def wordEquiv3 (n m : ℕ) : (Fin m → Fin n) ≃ {w : List (Fin n) // w.length = m} where
+private def q74 (n m : ℕ) : (Fin m → Fin n) ≃ {w : List (Fin n) // w.length = m} where
   toFun f := ⟨List.ofFn f, List.length_ofFn⟩
   invFun w i := w.1[i.1]'(by rw [w.2]; exact i.2)
   left_inv f := by ext i; simp
@@ -2157,18 +2157,18 @@ private def wordEquiv3 (n m : ℕ) : (Fin m → Fin n) ≃ {w : List (Fin n) // 
     · intro i hi1 hi2; simp
 
 private noncomputable instance wordFintype3 (n m : ℕ) : Fintype {w : List (Fin n) // w.length = m} :=
-  Fintype.ofEquiv (Fin m → Fin n) (wordEquiv3 n m)
+  Fintype.ofEquiv (Fin m → Fin n) (q74 n m)
 
 /-- Number of words of length `m` strictly greater than `w`. -/
-private noncomputable def higherWordCount {n : ℕ} (m : ℕ) (w : List (Fin n)) : ℕ :=
+private noncomputable def q75 {n : ℕ} (m : ℕ) (w : List (Fin n)) : ℕ :=
   letI := Classical.decPred (fun x : {x : List (Fin n) // x.length = m} => w < x.1)
   (Finset.univ.filter (fun x : {x : List (Fin n) // x.length = m} => w < x.1)).card
 
-private lemma higherWordCount_lt {n : ℕ} {m : ℕ} {w₁ w₂ : List (Fin n)}
+private lemma q76 {n : ℕ} {m : ℕ} {w₁ w₂ : List (Fin n)}
     (hw₂ : w₂.length = m) (hlt : w₁ < w₂) :
-    higherWordCount m w₂ < higherWordCount m w₁ := by
+    q75 m w₂ < q75 m w₁ := by
   classical
-  unfold higherWordCount
+  unfold q75
   apply Finset.card_lt_card
   rw [Finset.ssubset_iff_subset_ne]
   refine ⟨fun x hx => ?_, fun heq => ?_⟩
@@ -2178,38 +2178,38 @@ private lemma higherWordCount_lt {n : ℕ} {m : ℕ} {w₁ w₂ : List (Fin n)}
     simp [hlt] at hmem
 
 /-- The `ℤ`-span of Lyndon bracketings of length `m` with word `≥ bound`. -/
-private noncomputable def lyndonSpanGe (n m : ℕ) (bound : List (Fin n)) :
+private noncomputable def q77 (n m : ℕ) (bound : List (Fin n)) :
     Submodule ℤ (FreeLieAlgebra ℤ (Fin n)) :=
-  Submodule.span ℤ {x | ∃ (w : List (Fin n)) (hw : IsLyndon w),
-    w.length = m ∧ bound ≤ w ∧ x = lyndonLie w hw}
+  Submodule.span ℤ {x | ∃ (w : List (Fin n)) (hw : q20 w),
+    w.length = m ∧ bound ≤ w ∧ x = q66 w hw}
 
-private lemma lyndonSpanGe_mono {n m : ℕ} {b₁ b₂ : List (Fin n)} (h : b₁ ≤ b₂) :
-    lyndonSpanGe n m b₂ ≤ lyndonSpanGe n m b₁ := by
+private lemma q78 {n m : ℕ} {b₁ b₂ : List (Fin n)} (h : b₁ ≤ b₂) :
+    q77 n m b₂ ≤ q77 n m b₁ := by
   apply Submodule.span_mono
   rintro x ⟨w, hw, hl, hb, rfl⟩
   exact ⟨w, hw, hl, le_trans h hb, rfl⟩
 
 /-- Key spanning theorem: for Lyndon words `u < v` of total length `m`,
-`⁅lyndonLie u, lyndonLie v⁆ ∈ lyndonSpanGe n m (u ++ v)`. -/
-theorem lyndon_bracket_mem_span {n : ℕ} (m : ℕ) :
-    ∀ (u v : List (Fin n)) (hu : IsLyndon u) (hv : IsLyndon v),
+`⁅q66 u, q66 v⁆ ∈ q77 n m (u ++ v)`. -/
+theorem q79 {n : ℕ} (m : ℕ) :
+    ∀ (u v : List (Fin n)) (hu : q20 u) (hv : q20 v),
       u.length + v.length = m → u < v →
-      ⁅lyndonLie u hu, lyndonLie v hv⁆ ∈ lyndonSpanGe n m (u ++ v) := by
+      ⁅q66 u hu, q66 v hv⁆ ∈ q77 n m (u ++ v) := by
   induction m using Nat.strongRecOn with
   | ind m ihm =>
-    -- Middle induction on higherWordCount m (u ++ v)
-    suffices hmid : ∀ (c : ℕ) (u v : List (Fin n)) (hu : IsLyndon u) (hv : IsLyndon v),
-        u.length + v.length = m → u < v → higherWordCount m (u ++ v) = c →
-        ⁅lyndonLie u hu, lyndonLie v hv⁆ ∈ lyndonSpanGe n m (u ++ v) by
+    -- Middle induction on q75 m (u ++ v)
+    suffices hmid : ∀ (c : ℕ) (u v : List (Fin n)) (hu : q20 u) (hv : q20 v),
+        u.length + v.length = m → u < v → q75 m (u ++ v) = c →
+        ⁅q66 u hu, q66 v hv⁆ ∈ q77 n m (u ++ v) by
       intro u v hu hv hlen huv
-      exact hmid (higherWordCount m (u ++ v)) u v hu hv hlen huv rfl
+      exact hmid (q75 m (u ++ v)) u v hu hv hlen huv rfl
     intro c
     induction c using Nat.strongRecOn with
     | ind c ihc =>
       -- Inner induction on u.length
-      suffices hinner : ∀ (lu : ℕ) (u v : List (Fin n)) (hu : IsLyndon u) (hv : IsLyndon v),
-          u.length + v.length = m → u < v → higherWordCount m (u ++ v) = c → u.length = lu →
-          ⁅lyndonLie u hu, lyndonLie v hv⁆ ∈ lyndonSpanGe n m (u ++ v) by
+      suffices hinner : ∀ (lu : ℕ) (u v : List (Fin n)) (hu : q20 u) (hv : q20 v),
+          u.length + v.length = m → u < v → q75 m (u ++ v) = c → u.length = lu →
+          ⁅q66 u hu, q66 v hv⁆ ∈ q77 n m (u ++ v) by
         intro u v hu hv hlen huv hc
         exact hinner u.length u v hu hv hlen huv hc rfl
       intro lu
@@ -2217,40 +2217,40 @@ theorem lyndon_bracket_mem_span {n : ℕ} (m : ℕ) :
       | ind lu ihu =>
         intro u v hu hv hlen huv hc hlu
         have hlen_uv : (u ++ v).length = m := by rw [List.length_append, hlen]
-        have huvL : IsLyndon (u ++ v) := isLyndon_append hu hv huv
+        have huvL : q20 (u ++ v) := q29 hu hv huv
         have h2uv : 2 ≤ (u ++ v).length := by
           rw [List.length_append]
           have := List.length_pos_of_ne_nil hu.1
           have := List.length_pos_of_ne_nil hv.1; omega
         -- Check whether (u, v) is the standard factorization of u ++ v
-        by_cases hstd : u.length = 1 ∨ ∃ h2 : 2 ≤ u.length, v ≤ stdRight u h2
-        · have ⟨hL, hR⟩ := (stdFactor_eq_iff hu hv huv).mpr hstd
-          have heq : ⁅lyndonLie u hu, lyndonLie v hv⁆ = lyndonLie (u ++ v) huvL := by
-            rw [lyndonLie_split (u ++ v) huvL h2uv]
+        by_cases hstd : u.length = 1 ∨ ∃ h2 : 2 ≤ u.length, v ≤ q53 u h2
+        · have ⟨hL, hR⟩ := (q63 hu hv huv).mpr hstd
+          have heq : ⁅q66 u hu, q66 v hv⁆ = q66 (u ++ v) huvL := by
+            rw [q68 (u ++ v) huvL h2uv]
             congr 1
-            · exact lyndonLie_proof_irrel hL.symm _ _
-            · exact lyndonLie_proof_irrel hR.symm _ _
+            · exact q69 hL.symm _ _
+            · exact q69 hR.symm _ _
           rw [heq]
           exact Submodule.subset_span ⟨u ++ v, huvL, hlen_uv, le_rfl, rfl⟩
         · push Not at hstd
           have h2u : 2 ≤ u.length := by
             have := List.length_pos_of_ne_nil hu.1; omega
-          have hu2_lt_v : stdRight u h2u < v := hstd.2 h2u
-          set u₁ := stdLeft u h2u
-          set u₂ := stdRight u h2u
-          have hu₁L : IsLyndon u₁ := stdLeft_isLyndon u hu h2u
-          have hu₂L : IsLyndon u₂ := stdRight_isLyndon u h2u
-          have hu_eq : u₁ ++ u₂ = u := stdFactor_append u h2u
-          have hu1_lt_u2 : u₁ < u₂ := stdLeft_lt_stdRight u hu h2u
+          have hu2_lt_v : q53 u h2u < v := hstd.2 h2u
+          set u₁ := q52 u h2u
+          set u₂ := q53 u h2u
+          have hu₁L : q20 u₁ := q62 u hu h2u
+          have hu₂L : q20 u₂ := q60 u h2u
+          have hu_eq : u₁ ++ u₂ = u := q54 u h2u
+          have hu1_lt_u2 : u₁ < u₂ := q61 u hu h2u
           have hu1_lt_v : u₁ < v := lt_trans hu1_lt_u2 hu2_lt_v
-          have hbu : lyndonLie u hu = ⁅lyndonLie u₁ hu₁L, lyndonLie u₂ hu₂L⁆ :=
-            lyndonLie_split u hu h2u
+          have hbu : q66 u hu = ⁅q66 u₁ hu₁L, q66 u₂ hu₂L⁆ :=
+            q68 u hu h2u
           -- Jacobi: ⁅⁅u₁, u₂⁆, v⁆ = ⁅u₁, ⁅u₂, v⁆⁆ - ⁅u₂, ⁅u₁, v⁆⁆
-          have hjac : ⁅lyndonLie u hu, lyndonLie v hv⁆ =
-              ⁅lyndonLie u₁ hu₁L, ⁅lyndonLie u₂ hu₂L, lyndonLie v hv⁆⁆ -
-              ⁅lyndonLie u₂ hu₂L, ⁅lyndonLie u₁ hu₁L, lyndonLie v hv⁆⁆ := by
+          have hjac : ⁅q66 u hu, q66 v hv⁆ =
+              ⁅q66 u₁ hu₁L, ⁅q66 u₂ hu₂L, q66 v hv⁆⁆ -
+              ⁅q66 u₂ hu₂L, ⁅q66 u₁ hu₁L, q66 v hv⁆⁆ := by
             rw [hbu]
-            have := leibniz_lie (lyndonLie u₁ hu₁L) (lyndonLie u₂ hu₂L) (lyndonLie v hv)
+            have := leibniz_lie (q66 u₁ hu₁L) (q66 u₂ hu₂L) (q66 v hv)
             exact eq_sub_of_add_eq this.symm
           rw [hjac]
           refine Submodule.sub_mem _ ?_ ?_
@@ -2258,19 +2258,19 @@ theorem lyndon_bracket_mem_span {n : ℕ} (m : ℕ) :
             have hm2v : u₂.length + v.length < m := by
               have hlen_u : u₁.length + u₂.length = u.length := by rw [← List.length_append, hu_eq]
               have := List.length_pos_of_ne_nil hu₁L.1; omega
-            have hmem2v : ⁅lyndonLie u₂ hu₂L, lyndonLie v hv⁆ ∈
-                lyndonSpanGe n (u₂.length + v.length) (u₂ ++ v) :=
+            have hmem2v : ⁅q66 u₂ hu₂L, q66 v hv⁆ ∈
+                q77 n (u₂.length + v.length) (u₂ ++ v) :=
               ihm (u₂.length + v.length) hm2v u₂ v hu₂L hv rfl hu2_lt_v
-            -- Linear map y ↦ ⁅b(u₁), y⁆ maps each generator b(w) into lyndonSpanGe n m (u ++ v)
+            -- Linear map y ↦ ⁅b(u₁), y⁆ maps each generator b(w) into q77 n m (u ++ v)
             let ad1 : FreeLieAlgebra ℤ (Fin n) →ₗ[ℤ] FreeLieAlgebra ℤ (Fin n) :=
-              LieAlgebra.ad ℤ (FreeLieAlgebra ℤ (Fin n)) (lyndonLie u₁ hu₁L)
-            change ad1 ⁅lyndonLie u₂ hu₂L, lyndonLie v hv⁆ ∈ lyndonSpanGe n m (u ++ v)
-            have hmap : Submodule.map ad1 (lyndonSpanGe n (u₂.length + v.length) (u₂ ++ v)) ≤
-                lyndonSpanGe n m (u ++ v) := by
-              rw [lyndonSpanGe, Submodule.map_span, Submodule.span_le]
+              LieAlgebra.ad ℤ (FreeLieAlgebra ℤ (Fin n)) (q66 u₁ hu₁L)
+            change ad1 ⁅q66 u₂ hu₂L, q66 v hv⁆ ∈ q77 n m (u ++ v)
+            have hmap : Submodule.map ad1 (q77 n (u₂.length + v.length) (u₂ ++ v)) ≤
+                q77 n m (u ++ v) := by
+              rw [q77, Submodule.map_span, Submodule.span_le]
               rintro _ ⟨_, ⟨w, hw, hw_len, hw_ge, rfl⟩, rfl⟩
-              change ⁅lyndonLie u₁ hu₁L, lyndonLie w hw⁆ ∈ lyndonSpanGe n m (u ++ v)
-              have hu1_lt_w : u₁ < w := lt_of_lt_of_le (lt_trans hu1_lt_u2 (lex_prefix_lt u₂ hv.1)) hw_ge
+              change ⁅q66 u₁ hu₁L, q66 w hw⁆ ∈ q77 n m (u ++ v)
+              have hu1_lt_w : u₁ < w := lt_of_lt_of_le (lt_trans hu1_lt_u2 (q27 u₂ hv.1)) hw_ge
               have hlen1w : u₁.length + w.length = m := by
                 have hlen_u : u₁.length + u₂.length = u.length := by rw [← List.length_append, hu_eq]
                 omega
@@ -2278,63 +2278,63 @@ theorem lyndon_bracket_mem_span {n : ℕ} (m : ℕ) :
                 rw [← hu_eq, List.append_assoc]
                 rcases eq_or_lt_of_le hw_ge with heq | hlt
                 · rw [heq]
-                · exact le_of_lt ((lex_append_left u₁ _ _).mpr hlt)
+                · exact le_of_lt ((q22 u₁ _ _).mpr hlt)
               rcases eq_or_lt_of_le hle_uw with heq | hlt
-              · have hu1_lt_lu : u₁.length < lu := by rw [← hlu]; exact stdLeft_length_lt u h2u
-                have hc' : higherWordCount m (u₁ ++ w) = c := by rw [← heq, hc]
+              · have hu1_lt_lu : u₁.length < lu := by rw [← hlu]; exact q57 u h2u
+                have hc' : q75 m (u₁ ++ w) = c := by rw [← heq, hc]
                 have hres := ihu u₁.length hu1_lt_lu u₁ w hu₁L hw hlen1w hu1_lt_w hc' rfl
                 rwa [← heq] at hres
-              · have hc_lt : higherWordCount m (u₁ ++ w) < c := by
+              · have hc_lt : q75 m (u₁ ++ w) < c := by
                   rw [← hc]
-                  exact higherWordCount_lt (by rw [List.length_append, hlen1w]) hlt
-                exact lyndonSpanGe_mono (le_of_lt hlt)
-                  (ihc (higherWordCount m (u₁ ++ w)) hc_lt u₁ w hu₁L hw hlen1w hu1_lt_w rfl)
+                  exact q76 (by rw [List.length_append, hlen1w]) hlt
+                exact q78 (le_of_lt hlt)
+                  (ihc (q75 m (u₁ ++ w)) hc_lt u₁ w hu₁L hw hlen1w hu1_lt_w rfl)
             exact hmap (Submodule.mem_map_of_mem hmem2v)
           · -- Second term: ⁅b(u₂), ⁅b(u₁), b(v)⁆⁆
             have hm1v : u₁.length + v.length < m := by
               have hlen_u : u₁.length + u₂.length = u.length := by rw [← List.length_append, hu_eq]
               have := List.length_pos_of_ne_nil hu₂L.1; omega
-            have hmem1v : ⁅lyndonLie u₁ hu₁L, lyndonLie v hv⁆ ∈
-                lyndonSpanGe n (u₁.length + v.length) (u₁ ++ v) :=
+            have hmem1v : ⁅q66 u₁ hu₁L, q66 v hv⁆ ∈
+                q77 n (u₁.length + v.length) (u₁ ++ v) :=
               ihm (u₁.length + v.length) hm1v u₁ v hu₁L hv rfl hu1_lt_v
             let ad2 : FreeLieAlgebra ℤ (Fin n) →ₗ[ℤ] FreeLieAlgebra ℤ (Fin n) :=
-              LieAlgebra.ad ℤ (FreeLieAlgebra ℤ (Fin n)) (lyndonLie u₂ hu₂L)
-            change ad2 ⁅lyndonLie u₁ hu₁L, lyndonLie v hv⁆ ∈ lyndonSpanGe n m (u ++ v)
-            have hmap : Submodule.map ad2 (lyndonSpanGe n (u₁.length + v.length) (u₁ ++ v)) ≤
-                lyndonSpanGe n m (u ++ v) := by
-              rw [lyndonSpanGe, Submodule.map_span, Submodule.span_le]
+              LieAlgebra.ad ℤ (FreeLieAlgebra ℤ (Fin n)) (q66 u₂ hu₂L)
+            change ad2 ⁅q66 u₁ hu₁L, q66 v hv⁆ ∈ q77 n m (u ++ v)
+            have hmap : Submodule.map ad2 (q77 n (u₁.length + v.length) (u₁ ++ v)) ≤
+                q77 n m (u ++ v) := by
+              rw [q77, Submodule.map_span, Submodule.span_le]
               rintro _ ⟨_, ⟨z, hz, hz_len, hz_ge, rfl⟩, rfl⟩
-              change ⁅lyndonLie u₂ hu₂L, lyndonLie z hz⁆ ∈ lyndonSpanGe n m (u ++ v)
+              change ⁅q66 u₂ hu₂L, q66 z hz⁆ ∈ q77 n m (u ++ v)
               have hlen2z : u₂.length + z.length = m := by
                 have hlen_u : u₁.length + u₂.length = u.length := by rw [← List.length_append, hu_eq]
                 omega
               rcases lt_trichotomy u₂ z with h2z | rfl | hz2
               · have hlt_uv : u ++ v < u₂ ++ z := by
-                  rw [← hu_eq]; exact lyndon_jacobi_cmp1 hu₁L.1 hu₂L hu1_lt_u2
-                have hc_lt : higherWordCount m (u₂ ++ z) < c := by
+                  rw [← hu_eq]; exact q72 hu₁L.1 hu₂L hu1_lt_u2
+                have hc_lt : q75 m (u₂ ++ z) < c := by
                   rw [← hc]
-                  exact higherWordCount_lt (by rw [List.length_append, hlen2z]) hlt_uv
-                exact lyndonSpanGe_mono (le_of_lt hlt_uv)
-                  (ihc (higherWordCount m (u₂ ++ z)) hc_lt u₂ z hu₂L hz hlen2z h2z rfl)
+                  exact q76 (by rw [List.length_append, hlen2z]) hlt_uv
+                exact q78 (le_of_lt hlt_uv)
+                  (ihc (q75 m (u₂ ++ z)) hc_lt u₂ z hu₂L hz hlen2z h2z rfl)
               · rw [lie_self]; exact Submodule.zero_mem _
               · rw [← lie_skew]
                 apply Submodule.neg_mem
                 have hlt_uv : u ++ v < z ++ u₂ := by
-                  rw [← hu_eq]; exact lyndon_jacobi_cmp2 hu₂L hv hu2_lt_v hz_len hz_ge
+                  rw [← hu_eq]; exact q73 hu₂L hv hu2_lt_v hz_len hz_ge
                 have hlenz2 : z.length + u₂.length = m := by omega
-                have hc_lt : higherWordCount m (z ++ u₂) < c := by
+                have hc_lt : q75 m (z ++ u₂) < c := by
                   rw [← hc]
-                  exact higherWordCount_lt (by rw [List.length_append, hlenz2]) hlt_uv
-                exact lyndonSpanGe_mono (le_of_lt hlt_uv)
-                  (ihc (higherWordCount m (z ++ u₂)) hc_lt z u₂ hz hu₂L hlenz2 hz2 rfl)
+                  exact q76 (by rw [List.length_append, hlenz2]) hlt_uv
+                exact q78 (le_of_lt hlt_uv)
+                  (ihc (q75 m (z ++ u₂)) hc_lt z u₂ hz hu₂L hlenz2 hz2 rfl)
             exact hmap (Submodule.mem_map_of_mem hmem1v)
 
 /-- The Lyndon bracketings span all of `FreeLieAlgebra ℤ (Fin n)` over `ℤ`. -/
-theorem lyndonLie_span_top (n : ℕ) :
-    Submodule.span ℤ {x : FreeLieAlgebra ℤ (Fin n) | ∃ (w : List (Fin n)) (hw : IsLyndon w),
-      x = lyndonLie w hw} = ⊤ := by
+theorem q80 (n : ℕ) :
+    Submodule.span ℤ {x : FreeLieAlgebra ℤ (Fin n) | ∃ (w : List (Fin n)) (hw : q20 w),
+      x = q66 w hw} = ⊤ := by
   let S : Submodule ℤ (FreeLieAlgebra ℤ (Fin n)) :=
-    Submodule.span ℤ {x | ∃ (w : List (Fin n)) (hw : IsLyndon w), x = lyndonLie w hw}
+    Submodule.span ℤ {x | ∃ (w : List (Fin n)) (hw : q20 w), x = q66 w hw}
   -- Show S is a LieSubalgebra (closed under bracket)!
   have hlie_mem : ∀ x ∈ S, ∀ y ∈ S, ⁅x, y⁆ ∈ S := by
     intro x hx
@@ -2343,15 +2343,15 @@ theorem lyndonLie_span_top (n : ℕ) :
       refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
       · rintro _ ⟨v, hv, rfl⟩
         rcases lt_trichotomy u v with huv | rfl | hvu
-        · have h := lyndon_bracket_mem_span (u.length + v.length) u v hu hv rfl huv
-          have hle : lyndonSpanGe n (u.length + v.length) (u ++ v) ≤ S := by
+        · have h := q79 (u.length + v.length) u v hu hv rfl huv
+          have hle : q77 n (u.length + v.length) (u ++ v) ≤ S := by
             apply Submodule.span_mono
             rintro _ ⟨w, hw, _, _, rfl⟩; exact ⟨w, hw, rfl⟩
           exact hle h
         · rw [lie_self]; exact Submodule.zero_mem S
         · rw [← lie_skew]; apply Submodule.neg_mem
-          have h := lyndon_bracket_mem_span (v.length + u.length) v u hv hu rfl hvu
-          have hle : lyndonSpanGe n (v.length + u.length) (v ++ u) ≤ S := by
+          have h := q79 (v.length + u.length) v u hv hu rfl hvu
+          have hle : q77 n (v.length + u.length) (v ++ u) ≤ S := by
             apply Submodule.span_mono
             rintro _ ⟨w, hw, _, _, rfl⟩; exact ⟨w, hw, rfl⟩
           exact hle h
@@ -2368,16 +2368,16 @@ theorem lyndonLie_span_top (n : ℕ) :
       FreeLieAlgebra.lift ℤ fun a =>
         ⟨FreeLieAlgebra.of ℤ a, by
           change FreeLieAlgebra.of ℤ a ∈ S
-          rw [← lyndonLie_singleton a]
-          exact Submodule.subset_span ⟨[a], isLyndon_singleton a, rfl⟩⟩
+          rw [← q67 a]
+          exact Submodule.subset_span ⟨[a], q48 a, rfl⟩⟩
     have hcomp : L.incl.comp f = LieHom.id := by
       apply FreeLieAlgebra.hom_ext
       intro a
       change L.incl (f (FreeLieAlgebra.of ℤ a)) = FreeLieAlgebra.of ℤ a
       have hfa : f (FreeLieAlgebra.of ℤ a) = ⟨FreeLieAlgebra.of ℤ a, by
           change FreeLieAlgebra.of ℤ a ∈ S
-          rw [← lyndonLie_singleton a]
-          exact Submodule.subset_span ⟨[a], isLyndon_singleton a, rfl⟩⟩ :=
+          rw [← q67 a]
+          exact Submodule.subset_span ⟨[a], q48 a, rfl⟩⟩ :=
         FreeLieAlgebra.lift_of_apply _ _
       rw [hfa]; rfl
     rw [eq_top_iff]
@@ -2387,14 +2387,14 @@ theorem lyndonLie_span_top (n : ℕ) :
     exact (f x).2
   exact congr_arg LieSubalgebra.toSubmodule htop
 
-/-- Linear independence and unimodularity of `{lyndonWord w}` inside `WordAlg n`! -/
-theorem lyndonWord_linearIndependent (n : ℕ) :
-    LinearIndependent ℤ (fun w : {w : List (Fin n) // IsLyndon w} => lyndonWord w.1 w.2) := by
+/-- Linear independence and unimodularity of `{q70 w}` inside `q64 n`! -/
+theorem q81 (n : ℕ) :
+    LinearIndependent ℤ (fun w : {w : List (Fin n) // q20 w} => q70 w.1 w.2) := by
   rw [linearIndependent_iff']
   intro s g hsum
   by_contra hne
   push Not at hne
-  let T : Finset {w : List (Fin n) // IsLyndon w} := s.filter (fun w => g w ≠ 0)
+  let T : Finset {w : List (Fin n) // q20 w} := s.filter (fun w => g w ≠ 0)
   have hT : T.Nonempty := by
     obtain ⟨w, hws, hgw⟩ := hne
     exact ⟨w, Finset.mem_filter.mpr ⟨hws, hgw⟩⟩
@@ -2402,12 +2402,12 @@ theorem lyndonWord_linearIndependent (n : ℕ) :
   have hw₀s : w₀ ∈ s := (Finset.mem_filter.mp hw₀T).1
   have hgw₀ : g w₀ ≠ 0 := (Finset.mem_filter.mp hw₀T).2
   -- Evaluate hsum at w₀!
-  have heval := congr_arg (fun f : WordAlg n => f.coeff (FreeMonoid.toList.symm w₀.1)) hsum
+  have heval := congr_arg (fun f : q64 n => f.coeff (FreeMonoid.toList.symm w₀.1)) hsum
   simp only [MonoidAlgebra.coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply,
     MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, MonoidAlgebra.coeff_zero,
     Finsupp.zero_apply] at heval
   rw [Finset.sum_eq_single w₀] at heval
-  · rw [(lyndonWord_triangular w₀.1 w₀.2).2, mul_one] at heval
+  · rw [(q71 w₀.1 w₀.2).2, mul_one] at heval
     exact hgw₀ heval
   · intro w hws hw_ne
     by_cases hgw : g w = 0
@@ -2415,50 +2415,50 @@ theorem lyndonWord_linearIndependent (n : ℕ) :
     · have hwT : w ∈ T := Finset.mem_filter.mpr ⟨hws, hgw⟩
       have hle : w₀.1 ≤ w.1 := hw₀_min w hwT
       have hlt : w₀.1 < w.1 := lt_of_le_of_ne hle (fun h => hw_ne (Subtype.ext h.symm))
-      have h0 : (lyndonWord w.1 w.2).coeff (FreeMonoid.toList.symm w₀.1) = 0 := by
+      have h0 : (q70 w.1 w.2).coeff (FreeMonoid.toList.symm w₀.1) = 0 := by
         by_contra hnz
-        have hge := ((lyndonWord_triangular w.1 w.2).1 w₀.1 hnz).2
+        have hge := ((q71 w.1 w.2).1 w₀.1 hnz).2
         exact absurd (lt_of_lt_of_le hlt hge) (lt_irrefl _)
       rw [h0, mul_zero]
   · intro hnot; exact absurd hw₀s hnot
 
-/-- `evalWord n : FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ WordAlg n` is injective! -/
-theorem evalWord_injective (n : ℕ) : Function.Injective (evalWord n) := by
-  let b : {w : List (Fin n) // IsLyndon w} → FreeLieAlgebra ℤ (Fin n) :=
-    fun w => lyndonLie w.1 w.2
+/-- `q65 n : FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ q64 n` is injective! -/
+theorem q82 (n : ℕ) : Function.Injective (q65 n) := by
+  let b : {w : List (Fin n) // q20 w} → FreeLieAlgebra ℤ (Fin n) :=
+    fun w => q66 w.1 w.2
   have hspan : Submodule.span ℤ (Set.range b) = ⊤ := by
-    convert lyndonLie_span_top n using 1
+    convert q80 n using 1
     congr 1; ext x
     exact ⟨fun ⟨⟨a, h⟩, hx⟩ => ⟨a, h, hx.symm⟩, fun ⟨w, hw, hx⟩ => ⟨⟨w, hw⟩, hx.symm⟩⟩
-  have hli : LinearIndependent ℤ (fun w => evalWord n (b w)) := lyndonWord_linearIndependent n
-  change Function.Injective (evalWord n).toLinearMap
+  have hli : LinearIndependent ℤ (fun w => q65 n (b w)) := q81 n
+  change Function.Injective (q65 n).toLinearMap
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro x hx
   have hx_span : x ∈ Submodule.span ℤ (Set.range b) := by rw [hspan]; trivial
   rw [Finsupp.mem_span_range_iff_exists_finsupp] at hx_span
   obtain ⟨c, rfl⟩ := hx_span
-  have hsum0 : Finsupp.linearCombination ℤ (fun w => evalWord n (b w)) c = 0 := by
+  have hsum0 : Finsupp.linearCombination ℤ (fun w => q65 n (b w)) c = 0 := by
     rw [Finsupp.linearCombination_apply]
-    have hmap : (evalWord n).toLinearMap (Finsupp.linearCombination ℤ b c) = 0 := hx
+    have hmap : (q65 n).toLinearMap (Finsupp.linearCombination ℤ b c) = 0 := hx
     rw [Finsupp.linearCombination_apply, map_finsuppSum] at hmap
     simpa [LinearMap.map_smul] using hmap
   have hc0 : c = 0 := linearIndependent_iff.mp hli c hsum0
   rw [hc0]; simp
 
-/-- Degree-`m` homogeneous Lie submodule inside `WordAlg n`. -/
-noncomputable def lieHomog (n m : ℕ) : Submodule ℤ (WordAlg n) :=
-  Submodule.span ℤ {x : WordAlg n | ∃ (w : List (Fin n)) (hw : IsLyndon w),
-    w.length = m ∧ x = lyndonWord w hw}
+/-- Degree-`m` homogeneous Lie submodule inside `q64 n`. -/
+noncomputable def q83 (n m : ℕ) : Submodule ℤ (q64 n) :=
+  Submodule.span ℤ {x : q64 n | ∃ (w : List (Fin n)) (hw : q20 w),
+    w.length = m ∧ x = q70 w hw}
 
-/-- Unimodularity: if `x ∈ lieHomog n m` has all word coefficients divisible by `d : ℤ`,
-then `x = d • y` for some `y ∈ lieHomog n m`. -/
-theorem lieHomog_unimodular {n m : ℕ} {x : WordAlg n} (hx : x ∈ lieHomog n m)
+/-- Unimodularity: if `x ∈ q83 n m` has all word coefficients divisible by `d : ℤ`,
+then `x = d • y` for some `y ∈ q83 n m`. -/
+theorem q84 {n m : ℕ} {x : q64 n} (hx : x ∈ q83 n m)
     {d : ℤ} (hd : ∀ w : FreeMonoid (Fin n), d ∣ x.coeff w) :
-    ∃ y ∈ lieHomog n m, x = d • y := by
-  let I := {w : {w : List (Fin n) // w.length = m} // IsLyndon w.1}
-  let f : I → WordAlg n := fun i => lyndonWord i.1.1 i.2
-  have hset_eq : Set.range f = {x : WordAlg n | ∃ (w : List (Fin n)) (hw : IsLyndon w),
-      w.length = m ∧ x = lyndonWord w hw} := by
+    ∃ y ∈ q83 n m, x = d • y := by
+  let I := {w : {w : List (Fin n) // w.length = m} // q20 w.1}
+  let f : I → q64 n := fun i => q70 i.1.1 i.2
+  have hset_eq : Set.range f = {x : q64 n | ∃ (w : List (Fin n)) (hw : q20 w),
+      w.length = m ∧ x = q70 w hw} := by
     ext z
     exact ⟨fun ⟨⟨⟨w, hlen⟩, hw⟩, h⟩ => ⟨w, hw, hlen, h.symm⟩,
            fun ⟨w, hw, hlen, h⟩ => ⟨⟨⟨w, hlen⟩, hw⟩, h.symm⟩⟩
@@ -2482,7 +2482,7 @@ theorem lieHomog_unimodular {n m : ℕ} {x : WordAlg n} (hx : x ∈ lieHomog n m
       MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul] at hval
     have hi₀_supp : i₀ ∈ c.support := (Finset.mem_filter.mp hi₀T).1
     rw [← Finset.add_sum_erase _ _ hi₀_supp] at hval
-    rw [(lyndonWord_triangular i₀.1.1 i₀.2).2, mul_one] at hval
+    rw [(q71 i₀.1.1 i₀.2).2, mul_one] at hval
     have hrest : d ∣ ∑ j ∈ c.support.erase i₀, c j * (f j).coeff (FreeMonoid.toList.symm i₀.1.1) := by
       apply Finset.dvd_sum
       intro j hj
@@ -2495,7 +2495,7 @@ theorem lieHomog_unimodular {n m : ℕ} {x : WordAlg n} (hx : x ∈ lieHomog n m
         have hlt : i₀.1.1 < j.1.1 := lt_of_le_of_ne hle (fun h => hj_ne (Subtype.ext (Subtype.ext h.symm)))
         have h0 : (f j).coeff (FreeMonoid.toList.symm i₀.1.1) = 0 := by
           by_contra hnz
-          have hge := ((lyndonWord_triangular j.1.1 j.2).1 i₀.1.1 hnz).2
+          have hge := ((q71 j.1.1 j.2).1 i₀.1.1 hnz).2
           exact absurd (lt_of_lt_of_le hlt hge) (lt_irrefl _)
         rw [h0, mul_zero]; exact dvd_zero d
     have := (dvd_add_left hrest).mp hval
@@ -2581,15 +2581,15 @@ instance (n d : ℕ) : Mul (TruncAlg n d) := ⟨mul⟩
 @[simp] lemma neg_apply {n d : ℕ} (a : TruncAlg n d) (w : {w : List (Fin n) // w.length ≤ d}) :
     (-a) w = -a w := rfl
 
-lemma one_apply {n d : ℕ} (w : {w : List (Fin n) // w.length ≤ d}) :
+lemma q88 {n d : ℕ} (w : {w : List (Fin n) // w.length ≤ d}) :
     (1 : TruncAlg n d) w = if w.1 = [] then 1 else 0 := rfl
 
-lemma mul_apply {n d : ℕ} (a b : TruncAlg n d) (w : {w : List (Fin n) // w.length ≤ d}) :
+lemma q89 {n d : ℕ} (a b : TruncAlg n d) (w : {w : List (Fin n) // w.length ≤ d}) :
     (a * b) w = ∑ j : Fin (w.1.length + 1),
       a ⟨w.1.take j.1, le_trans (List.length_take_le' _ _) w.2⟩ *
       b ⟨w.1.drop j.1, le_trans (by simp) w.2⟩ := rfl
 
-private lemma take_drop_sub {α : Type*} (l : List α) {i j : ℕ} (hij : i ≤ j) :
+private lemma q90 {α : Type*} (l : List α) {i j : ℕ} (hij : i ≤ j) :
     (l.drop i).take (j - i) = (l.take j).drop i := by
   apply List.ext_getElem?
   intro k
@@ -2603,10 +2603,10 @@ private lemma take_drop_sub {α : Type*} (l : List α) {i j : ℕ} (hij : i ≤ 
       exact List.getElem?_eq_none (le_trans (List.length_take_le _ _) (by omega))
     rw [h1, h2]
 
-private lemma mul_assoc_aux {n d : ℕ} (a b c : TruncAlg n d) :
+private lemma q91 {n d : ℕ} (a b c : TruncAlg n d) :
     a * b * c = a * (b * c) := by
   apply ext; intro w
-  rw [mul_apply, mul_apply]
+  rw [q89, q89]
   let L := w.1.length
   let F : Fin (L + 1) → Fin (L + 1) → ℤ := fun i j =>
     if i.1 ≤ j.1 then
@@ -2617,7 +2617,7 @@ private lemma mul_assoc_aux {n d : ℕ} (a b c : TruncAlg n d) :
   have hL : ∑ j : Fin (L + 1), (a * b) ⟨w.1.take j.1, le_trans (List.length_take_le' _ _) w.2⟩ *
       c ⟨w.1.drop j.1, le_trans (by simp) w.2⟩ = ∑ j : Fin (L + 1), ∑ i : Fin (L + 1), F i j := by
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [mul_apply, Finset.sum_mul]
+    rw [q89, Finset.sum_mul]
     have hlen_j : (w.1.take j.1).length = j.1 := List.length_take_of_le (by omega)
     rw [← Finset.sum_filter (p := fun i : Fin (L + 1) => i.1 ≤ j.1)]
     refine Finset.sum_bij (fun i _ => ⟨i.1, by have hi := i.2; dsimp only at hi; omega⟩) ?_ ?_ ?_ ?_
@@ -2634,7 +2634,7 @@ private lemma mul_assoc_aux {n d : ℕ} (a b c : TruncAlg n d) :
   have hR : ∑ i : Fin (L + 1), a ⟨w.1.take i.1, le_trans (List.length_take_le' _ _) w.2⟩ *
       (b * c) ⟨w.1.drop i.1, le_trans (by simp) w.2⟩ = ∑ i : Fin (L + 1), ∑ j : Fin (L + 1), F i j := by
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [mul_apply, Finset.mul_sum]
+    rw [q89, Finset.mul_sum]
     have hlen_i : (w.1.drop i.1).length = L - i.1 := by simp [L]
     rw [← Finset.sum_filter (p := fun j : Fin (L + 1) => i.1 ≤ j.1)]
     refine Finset.sum_bij (fun k _ => ⟨i.1 + k.1, by have hk := k.2; dsimp only at hk; omega⟩) ?_ ?_ ?_ ?_
@@ -2648,96 +2648,96 @@ private lemma mul_assoc_aux {n d : ℕ} (a b c : TruncAlg n d) :
       rw [← mul_assoc]
       congr 1
       · congr 1; congr 1; apply Subtype.ext
-        have := take_drop_sub w.1 (i := i.1) (j := i.1 + k.1) (by omega)
+        have := q90 w.1 (i := i.1) (j := i.1 + k.1) (by omega)
         simpa [Nat.add_sub_cancel_left] using this
       · congr 1; apply Subtype.ext; simp [List.drop_drop]
   rw [hL, hR, Finset.sum_comm]
 
 instance (n d : ℕ) : Ring (TruncAlg n d) where
-  mul_assoc := mul_assoc_aux
+  mul_assoc := q91
   one_mul a := by
     apply ext; intro w
-    rw [mul_apply, Finset.sum_eq_single (⟨0, Nat.succ_pos _⟩ : Fin (w.1.length + 1))]
-    · simp [one_apply]
+    rw [q89, Finset.sum_eq_single (⟨0, Nat.succ_pos _⟩ : Fin (w.1.length + 1))]
+    · simp [q88]
     · intro j _ hj
       have hj0 : j.1 ≠ 0 := fun h => hj (Fin.ext h)
       have hne : w.1.take j.1 ≠ [] := by
         intro h; have := congr_arg List.length h
         have hlt := Nat.le_of_lt_succ j.2
         rw [List.length_take_of_le hlt, List.length_nil] at this; omega
-      simp [one_apply, hne]
+      simp [q88, hne]
     · intro h; exact absurd (Finset.mem_univ _) h
   mul_one a := by
     apply ext; intro w
-    rw [mul_apply, Finset.sum_eq_single (⟨w.1.length, Nat.lt_succ_self _⟩ : Fin (w.1.length + 1))]
-    · simp [one_apply]
+    rw [q89, Finset.sum_eq_single (⟨w.1.length, Nat.lt_succ_self _⟩ : Fin (w.1.length + 1))]
+    · simp [q88]
     · intro j _ hj
       have hj_ne : j.1 ≠ w.1.length := fun h => hj (Fin.ext h)
       have hj_lt : j.1 < w.1.length := lt_of_le_of_ne (Nat.le_of_lt_succ j.2) hj_ne
       have hne : w.1.drop j.1 ≠ [] := by
         intro h; have := congr_arg List.length h; simp at this; omega
-      simp [one_apply, hne]
+      simp [q88, hne]
     · intro h; exact absurd (Finset.mem_univ _) h
   left_distrib a b c := by
-    apply ext; intro w; simp only [mul_apply, add_apply, mul_add, Finset.sum_add_distrib]
+    apply ext; intro w; simp only [q89, add_apply, mul_add, Finset.sum_add_distrib]
   right_distrib a b c := by
-    apply ext; intro w; simp only [mul_apply, add_apply, add_mul, Finset.sum_add_distrib]
-  zero_mul a := by apply ext; intro w; simp [mul_apply]
-  mul_zero a := by apply ext; intro w; simp [mul_apply]
+    apply ext; intro w; simp only [q89, add_apply, add_mul, Finset.sum_add_distrib]
+  zero_mul a := by apply ext; intro w; simp [q89]
+  mul_zero a := by apply ext; intro w; simp [q89]
 
 /-- `a ∈ I^m` means `a w = 0` for all words `w` of length `< m`. -/
-def InIdealPow {n d : ℕ} (m : ℕ) (a : TruncAlg n d) : Prop :=
+def q92 {n d : ℕ} (m : ℕ) (a : TruncAlg n d) : Prop :=
   ∀ w : {w : List (Fin n) // w.length ≤ d}, w.1.length < m → a w = 0
 
-lemma inIdealPow_zero {n d : ℕ} (a : TruncAlg n d) : InIdealPow 0 a :=
+lemma q93 {n d : ℕ} (a : TruncAlg n d) : q92 0 a :=
   fun _ h => absurd h (Nat.not_lt_zero _)
 
-lemma inIdealPow_mono {n d : ℕ} {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) {a : TruncAlg n d}
-    (ha : InIdealPow m₂ a) : InIdealPow m₁ a :=
+lemma q94 {n d : ℕ} {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) {a : TruncAlg n d}
+    (ha : q92 m₂ a) : q92 m₁ a :=
   fun w hw => ha w (lt_of_lt_of_le hw h)
 
-lemma inIdealPow_add {n d m : ℕ} {a b : TruncAlg n d}
-    (ha : InIdealPow m a) (hb : InIdealPow m b) : InIdealPow m (a + b) :=
+lemma q95 {n d m : ℕ} {a b : TruncAlg n d}
+    (ha : q92 m a) (hb : q92 m b) : q92 m (a + b) :=
   fun w hw => by simp [ha w hw, hb w hw]
 
-lemma inIdealPow_sub {n d m : ℕ} {a b : TruncAlg n d}
-    (ha : InIdealPow m a) (hb : InIdealPow m b) : InIdealPow m (a - b) :=
+lemma q96 {n d m : ℕ} {a b : TruncAlg n d}
+    (ha : q92 m a) (hb : q92 m b) : q92 m (a - b) :=
   fun w hw => by simp [ha w hw, hb w hw]
 
-lemma inIdealPow_neg {n d m : ℕ} {a : TruncAlg n d}
-    (ha : InIdealPow m a) : InIdealPow m (-a) :=
+lemma q97 {n d m : ℕ} {a : TruncAlg n d}
+    (ha : q92 m a) : q92 m (-a) :=
   fun w hw => by simp [ha w hw]
 
-lemma inIdealPow_mul {n d p q : ℕ} {a b : TruncAlg n d}
-    (ha : InIdealPow p a) (hb : InIdealPow q b) : InIdealPow (p + q) (a * b) := by
+lemma q98 {n d p q : ℕ} {a b : TruncAlg n d}
+    (ha : q92 p a) (hb : q92 q b) : q92 (p + q) (a * b) := by
   intro w hw
-  rw [mul_apply]
+  rw [q89]
   apply Finset.sum_eq_zero
   intro j _
   by_cases hj : j.1 < p
   · rw [ha ⟨w.1.take j.1, _⟩ (by rw [List.length_take_of_le (Nat.le_of_lt_succ j.2)]; exact hj), zero_mul]
   · rw [hb ⟨w.1.drop j.1, _⟩ (by simp; omega), mul_zero]
 
-lemma inIdealPow_pow {n d m : ℕ} {a : TruncAlg n d} (ha : InIdealPow m a) (r : ℕ) :
-    InIdealPow (r * m) (a ^ r) := by
+lemma q99 {n d m : ℕ} {a : TruncAlg n d} (ha : q92 m a) (r : ℕ) :
+    q92 (r * m) (a ^ r) := by
   induction r with
-  | zero => simpa using inIdealPow_zero (1 : TruncAlg n d)
+  | zero => simpa using q93 (1 : TruncAlg n d)
   | succ r ih =>
     rw [pow_succ, Nat.succ_mul]
-    exact inIdealPow_mul ih ha
+    exact q98 ih ha
 
-lemma inIdealPow_succ_eq_zero {n d : ℕ} {a : TruncAlg n d} (ha : InIdealPow (d + 1) a) : a = 0 := by
+lemma q100 {n d : ℕ} {a : TruncAlg n d} (ha : q92 (d + 1) a) : a = 0 := by
   apply ext; intro w
   exact ha w (Nat.lt_succ_of_le w.2)
 
 /-- Any element `1 + a` with `a ∈ I^1` is a unit in `TruncAlg n d`. -/
-def unitOfAug {n d : ℕ} (a : TruncAlg n d) (ha : InIdealPow 1 a) : (TruncAlg n d)ˣ where
+def q101 {n d : ℕ} (a : TruncAlg n d) (ha : q92 1 a) : (TruncAlg n d)ˣ where
   val := 1 + a
   inv := ∑ j ∈ Finset.range (d + 1), (-a) ^ j
   val_inv := by
     have hpow : (-a) ^ (d + 1) = 0 := by
-      apply inIdealPow_succ_eq_zero
-      simpa using inIdealPow_pow (inIdealPow_neg ha) (d + 1)
+      apply q100
+      simpa using q99 (q97 ha) (d + 1)
     have hgeom : ∀ k : ℕ, (1 - (-a)) * ∑ j ∈ Finset.range k, (-a) ^ j = 1 - (-a) ^ k := by
       intro k
       induction k with
@@ -2750,8 +2750,8 @@ def unitOfAug {n d : ℕ} (a : TruncAlg n d) (ha : InIdealPow 1 a) : (TruncAlg n
     exact h
   inv_val := by
     have hpow : (-a) ^ (d + 1) = 0 := by
-      apply inIdealPow_succ_eq_zero
-      simpa using inIdealPow_pow (inIdealPow_neg ha) (d + 1)
+      apply q100
+      simpa using q99 (q97 ha) (d + 1)
     have hgeom : ∀ k : ℕ, (∑ j ∈ Finset.range k, (-a) ^ j) * (1 - (-a)) = 1 - (-a) ^ k := by
       intro k
       induction k with
@@ -2764,46 +2764,46 @@ def unitOfAug {n d : ℕ} (a : TruncAlg n d) (ha : InIdealPow 1 a) : (TruncAlg n
     exact h
 
 /-- Generator `X_i ∈ TruncAlg n d`. -/
-def gen {n d : ℕ} (i : Fin n) : TruncAlg n d :=
+def q102 {n d : ℕ} (i : Fin n) : TruncAlg n d :=
   ⟨fun w => if w.1 = [i] then 1 else 0⟩
 
-lemma gen_inIdealPow {n d : ℕ} (i : Fin n) : InIdealPow 1 (gen (d := d) i) := by
+lemma q103 {n d : ℕ} (i : Fin n) : q92 1 (q102 (d := d) i) := by
   intro w hw
   have hnil : w.1 = [] := List.length_eq_zero_iff.mp (by omega)
   change (if w.1 = [i] then (1 : ℤ) else 0) = 0
   simp [hnil]
 
 /-- The truncated Magnus homomorphism `F_n →* (TruncAlg n d)ˣ`, sending `x_i ↦ 1 + X_i`. -/
-def magnus (n d : ℕ) : FreeGroup (Fin n) →* (TruncAlg n d)ˣ :=
-  FreeGroup.lift fun i => unitOfAug (gen i) (gen_inIdealPow i)
+def q104 (n d : ℕ) : FreeGroup (Fin n) →* (TruncAlg n d)ˣ :=
+  FreeGroup.lift fun i => q101 (q102 i) (q103 i)
 
 /-- Restriction ring homomorphism `TruncAlg n d₂ →+* TruncAlg n d₁` for `d₁ ≤ d₂`. -/
-def restrict {n d₁ d₂ : ℕ} (h : d₁ ≤ d₂) : TruncAlg n d₂ →+* TruncAlg n d₁ where
+def q105 {n d₁ d₂ : ℕ} (h : d₁ ≤ d₂) : TruncAlg n d₂ →+* TruncAlg n d₁ where
   toFun a := ⟨fun w => a ⟨w.1, le_trans w.2 h⟩⟩
   map_one' := rfl
   map_mul' _ _ := rfl
   map_zero' := rfl
   map_add' _ _ := rfl
 
-lemma magnus_restrict {n d₁ d₂ : ℕ} (h : d₁ ≤ d₂) (g : FreeGroup (Fin n))
+lemma q106 {n d₁ d₂ : ℕ} (h : d₁ ≤ d₂) (g : FreeGroup (Fin n))
     (w : {w : List (Fin n) // w.length ≤ d₁}) :
-    ((magnus n d₁ g : TruncAlg n d₁) w) = (magnus n d₂ g : TruncAlg n d₂) ⟨w.1, le_trans w.2 h⟩ := by
-  have hhom : (Units.map (restrict h).toMonoidHom).comp (magnus n d₂) = magnus n d₁ := by
+    ((q104 n d₁ g : TruncAlg n d₁) w) = (q104 n d₂ g : TruncAlg n d₂) ⟨w.1, le_trans w.2 h⟩ := by
+  have hhom : (Units.map (q105 h).toMonoidHom).comp (q104 n d₂) = q104 n d₁ := by
     apply FreeGroup.ext_hom
     intro i
     apply Units.ext
     apply ext; intro w'
-    simp [magnus, unitOfAug, restrict, gen, one_apply]; rfl
+    simp [q104, q101, q105, q102, q88]; rfl
   have h1 := congr_arg (fun f => ((f g : (TruncAlg n d₁)ˣ) : TruncAlg n d₁) w) hhom
   exact h1.symm
 
-lemma unit_inv_aug {n d : ℕ} (u : (TruncAlg n d)ˣ)
-    (hu : InIdealPow 1 ((u : TruncAlg n d) - 1)) :
-    InIdealPow 1 (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) := by
+lemma q107 {n d : ℕ} (u : (TruncAlg n d)ˣ)
+    (hu : q92 1 ((u : TruncAlg n d) - 1)) :
+    q92 1 (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) := by
   intro w hw
   have hnil : w.1 = [] := List.length_eq_zero_iff.mp (by omega)
   have h1 := congr_arg (fun a : TruncAlg n d => a w) (Units.mul_inv u)
-  rw [mul_apply] at h1
+  rw [q89] at h1
   have hsum : ∑ j : Fin (w.1.length + 1),
       (u : TruncAlg n d) ⟨w.1.take j.1, le_trans (List.length_take_le' _ _) w.2⟩ *
       ((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) ⟨w.1.drop j.1, le_trans (by simp) w.2⟩ =
@@ -2814,34 +2814,34 @@ lemma unit_inv_aug {n d : ℕ} (u : (TruncAlg n d)ˣ)
     · intro j _ hj; exfalso; apply hj; apply Fin.ext
       have := j.2; simp [hnil] at this; omega
     · intro h; exact absurd (Finset.mem_univ _) h
-  rw [hsum, one_apply, if_pos hnil] at h1
+  rw [hsum, q88, if_pos hnil] at h1
   have hu1 : (u : TruncAlg n d) w = 1 := by
-    have := hu w hw; simp [one_apply, hnil] at this; linarith
+    have := hu w hw; simp [q88, hnil] at this; linarith
   rw [hu1, one_mul] at h1
-  simp [one_apply, hnil, h1]
+  simp [q88, hnil, h1]
 
-lemma magnus_aug (n d : ℕ) (g : FreeGroup (Fin n)) :
-    InIdealPow 1 ((magnus n d g : TruncAlg n d) - 1) := by
+lemma q108 (n d : ℕ) (g : FreeGroup (Fin n)) :
+    q92 1 ((q104 n d g : TruncAlg n d) - 1) := by
   let S : Subgroup (FreeGroup (Fin n)) :=
-    { carrier := {x | InIdealPow 1 ((magnus n d x : TruncAlg n d) - 1)}
-      one_mem' := by simp [InIdealPow]
+    { carrier := {x | q92 1 ((q104 n d x : TruncAlg n d) - 1)}
+      one_mem' := by simp [q92]
       mul_mem' := fun {a b} ha hb => by
-        change InIdealPow 1 ((magnus n d (a * b) : TruncAlg n d) - 1)
-        have h : (magnus n d (a * b) : TruncAlg n d) - 1 =
-            ((magnus n d a : TruncAlg n d) - 1) + ((magnus n d b : TruncAlg n d) - 1) +
-            ((magnus n d a : TruncAlg n d) - 1) * ((magnus n d b : TruncAlg n d) - 1) := by
+        change q92 1 ((q104 n d (a * b) : TruncAlg n d) - 1)
+        have h : (q104 n d (a * b) : TruncAlg n d) - 1 =
+            ((q104 n d a : TruncAlg n d) - 1) + ((q104 n d b : TruncAlg n d) - 1) +
+            ((q104 n d a : TruncAlg n d) - 1) * ((q104 n d b : TruncAlg n d) - 1) := by
           rw [map_mul, Units.val_mul]; noncomm_ring
         rw [h]
-        exact inIdealPow_add (inIdealPow_add ha hb) (inIdealPow_mono (by omega) (inIdealPow_mul ha hb))
+        exact q95 (q95 ha hb) (q94 (by omega) (q98 ha hb))
       inv_mem' := fun {a} ha => by
-        change InIdealPow 1 ((magnus n d a⁻¹ : TruncAlg n d) - 1)
-        rw [map_inv]; exact unit_inv_aug (magnus n d a) ha }
+        change q92 1 ((q104 n d a⁻¹ : TruncAlg n d) - 1)
+        rw [map_inv]; exact q107 (q104 n d a) ha }
   have hof : ∀ i : Fin n, FreeGroup.of i ∈ S := fun i => by
-    change InIdealPow 1 ((magnus n d (FreeGroup.of i) : TruncAlg n d) - 1)
-    have hval : (magnus n d (FreeGroup.of i) : TruncAlg n d) = 1 + gen i := by
-      simp [magnus, unitOfAug]
+    change q92 1 ((q104 n d (FreeGroup.of i) : TruncAlg n d) - 1)
+    have hval : (q104 n d (FreeGroup.of i) : TruncAlg n d) = 1 + q102 i := by
+      simp [q104, q101]
     rw [hval, add_sub_cancel_left]
-    exact gen_inIdealPow i
+    exact q103 i
   have htop : S = ⊤ := by
     rw [Subgroup.eq_top_iff']
     intro x
@@ -2853,10 +2853,10 @@ lemma magnus_aug (n d : ℕ) (g : FreeGroup (Fin n)) :
   have : g ∈ S := by rw [htop]; trivial
   exact this
 
-lemma mul_sub_one_lead {n d m : ℕ} (hm : 1 ≤ m) {u v : (TruncAlg n d)ˣ}
-    (hu : InIdealPow m ((u : TruncAlg n d) - 1))
-    (hv : InIdealPow m ((v : TruncAlg n d) - 1)) :
-    InIdealPow m (((u * v : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) ∧
+lemma q109 {n d m : ℕ} (hm : 1 ≤ m) {u v : (TruncAlg n d)ˣ}
+    (hu : q92 m ((u : TruncAlg n d) - 1))
+    (hv : q92 m ((v : TruncAlg n d) - 1)) :
+    q92 m (((u * v : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) ∧
     ∀ w : {w : List (Fin n) // w.length ≤ d}, w.1.length = m →
       (((u * v : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) w =
         ((u : TruncAlg n d) - 1) w + ((v : TruncAlg n d) - 1) w := by
@@ -2864,40 +2864,40 @@ lemma mul_sub_one_lead {n d m : ℕ} (hm : 1 ≤ m) {u v : (TruncAlg n d)ˣ}
       ((u : TruncAlg n d) - 1) + ((v : TruncAlg n d) - 1) +
       ((u : TruncAlg n d) - 1) * ((v : TruncAlg n d) - 1) := by
     rw [Units.val_mul]; noncomm_ring
-  have hprod : InIdealPow (m + m) (((u : TruncAlg n d) - 1) * ((v : TruncAlg n d) - 1)) :=
-    inIdealPow_mul hu hv
+  have hprod : q92 (m + m) (((u : TruncAlg n d) - 1) * ((v : TruncAlg n d) - 1)) :=
+    q98 hu hv
   constructor
   · rw [hid]
-    exact inIdealPow_add (inIdealPow_add hu hv) (inIdealPow_mono (by omega) hprod)
+    exact q95 (q95 hu hv) (q94 (by omega) hprod)
   · intro w hw
     rw [hid, add_apply, add_apply, hprod w (by omega), add_zero]
 
-lemma inv_sub_one_lead {n d m : ℕ} (hm : 1 ≤ m) {u : (TruncAlg n d)ˣ}
-    (hu : InIdealPow m ((u : TruncAlg n d) - 1)) :
-    InIdealPow m (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) ∧
+lemma q110 {n d m : ℕ} (hm : 1 ≤ m) {u : (TruncAlg n d)ˣ}
+    (hu : q92 m ((u : TruncAlg n d) - 1)) :
+    q92 m (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) ∧
     ∀ w : {w : List (Fin n) // w.length ≤ d}, w.1.length = m →
       (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) w = -((u : TruncAlg n d) - 1) w := by
-  have haug : InIdealPow 1 (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) :=
-    unit_inv_aug u (inIdealPow_mono hm hu)
+  have haug : q92 1 (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) :=
+    q107 u (q94 hm hu)
   have hid : ((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1 =
       -(((u : TruncAlg n d) - 1) * ((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d)) := by
     rw [sub_mul, one_mul, Units.mul_inv]; abel
-  have h1 : InIdealPow m (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) := by
+  have h1 : q92 m (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) := by
     rw [hid]
-    apply inIdealPow_neg
-    simpa using inIdealPow_mul hu (inIdealPow_zero _)
+    apply q97
+    simpa using q98 hu (q93 _)
   have hid2 : ((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1 =
       -((u : TruncAlg n d) - 1) -
       ((u : TruncAlg n d) - 1) * (((u⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) := by
     rw [mul_sub, mul_one, sub_mul, one_mul, Units.mul_inv]; abel
   refine ⟨h1, fun w hw => ?_⟩
-  rw [hid2, sub_apply, neg_apply, inIdealPow_mul hu haug w (by omega), sub_zero]
+  rw [hid2, sub_apply, neg_apply, q98 hu haug w (by omega), sub_zero]
 
-lemma comm_sub_one_lead {n d a b : ℕ} (ha_pos : 1 ≤ a) (hb_pos : 1 ≤ b)
+lemma q111 {n d a b : ℕ} (ha_pos : 1 ≤ a) (hb_pos : 1 ≤ b)
     {u v : (TruncAlg n d)ˣ}
-    (hu : InIdealPow a ((u : TruncAlg n d) - 1))
-    (hv : InIdealPow b ((v : TruncAlg n d) - 1)) :
-    InIdealPow (a + b) (((⁅u, v⁆ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) ∧
+    (hu : q92 a ((u : TruncAlg n d) - 1))
+    (hv : q92 b ((v : TruncAlg n d) - 1)) :
+    q92 (a + b) (((⁅u, v⁆ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) ∧
     ∀ w : {w : List (Fin n) // w.length ≤ d}, w.1.length = a + b →
       (((⁅u, v⁆ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) w =
         (((u : TruncAlg n d) - 1) * ((v : TruncAlg n d) - 1) -
@@ -2922,18 +2922,18 @@ lemma comm_sub_one_lead {n d a b : ℕ} (ha_pos : 1 ≤ a) (hb_pos : 1 ≤ b)
       noncomm_ring
     rw [hbr_eq, sub_mul, hvu]
     noncomm_ring
-  have hbr : InIdealPow (a + b) (((u : TruncAlg n d) - 1) * ((v : TruncAlg n d) - 1) -
+  have hbr : q92 (a + b) (((u : TruncAlg n d) - 1) * ((v : TruncAlg n d) - 1) -
       ((v : TruncAlg n d) - 1) * ((u : TruncAlg n d) - 1)) := by
-    refine inIdealPow_sub (inIdealPow_mul hu hv) ?_
+    refine q96 (q98 hu hv) ?_
     rw [add_comm]
-    exact inIdealPow_mul hv hu
-  have h1 : InIdealPow (a + b) (((⁅u, v⁆ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) := by
+    exact q98 hv hu
+  have h1 : q92 (a + b) (((⁅u, v⁆ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) := by
     rw [hcomm_id]
-    simpa using inIdealPow_mul hbr (inIdealPow_zero _)
-  have huinv := (inv_sub_one_lead ha_pos hu).1
-  have hvinv := (inv_sub_one_lead hb_pos hv).1
-  have huvinv : InIdealPow 1 (((u⁻¹ * v⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) :=
-    (mul_sub_one_lead (m := 1) le_rfl (inIdealPow_mono ha_pos huinv) (inIdealPow_mono hb_pos hvinv)).1
+    simpa using q98 hbr (q93 _)
+  have huinv := (q110 ha_pos hu).1
+  have hvinv := (q110 hb_pos hv).1
+  have huvinv : q92 1 (((u⁻¹ * v⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) :=
+    (q109 (m := 1) le_rfl (q94 ha_pos huinv) (q94 hb_pos hvinv)).1
   have hcomm_id2 : ((⁅u, v⁆ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1 =
       (((u : TruncAlg n d) - 1) * ((v : TruncAlg n d) - 1) -
        ((v : TruncAlg n d) - 1) * ((u : TruncAlg n d) - 1)) +
@@ -2942,32 +2942,32 @@ lemma comm_sub_one_lead {n d a b : ℕ} (ha_pos : 1 ≤ a) (hb_pos : 1 ≤ b)
       (((u⁻¹ * v⁻¹ : (TruncAlg n d)ˣ) : TruncAlg n d) - 1) := by
     rw [hcomm_id]; noncomm_ring
   refine ⟨h1, fun w hw => ?_⟩
-  rw [hcomm_id2, add_apply, inIdealPow_mul hbr huvinv w (by omega), add_zero]
+  rw [hcomm_id2, add_apply, q98 hbr huvinv w (by omega), add_zero]
 
 end TruncAlg
 
 /-! ### Part 4B: 1-based Lower Central Series and Uniform Associated Graded Lie Ring -/
 
-/-- 1-based lower central series: `gamma G 0 = ⊤`, `gamma G 1 = ⊤`, `gamma G (m + 1) = ⁅gamma G m, ⊤⁆` for `m ≥ 1`. -/
-def gamma (G : Type*) [Group G] : ℕ → Subgroup G
+/-- 1-based lower central series: `q112 G 0 = ⊤`, `q112 G 1 = ⊤`, `q112 G (m + 1) = ⁅q112 G m, ⊤⁆` for `m ≥ 1`. -/
+def q112 (G : Type*) [Group G] : ℕ → Subgroup G
   | 0 => ⊤
   | m + 1 => (⊤ : Subgroup G).lowerCentralSeries m
 
-lemma gamma_zero (G : Type*) [Group G] : gamma G 0 = ⊤ := rfl
-lemma gamma_one (G : Type*) [Group G] : gamma G 1 = ⊤ := rfl
-lemma gamma_two (G : Type*) [Group G] : gamma G 2 = commutator G := Subgroup.top_lowerCentralSeries_one
-lemma gamma_succ {G : Type*} [Group G] (m : ℕ) (hm : 1 ≤ m) :
-    gamma G (m + 1) = ⁅gamma G m, (⊤ : Subgroup G)⁆ := by
+lemma q113 (G : Type*) [Group G] : q112 G 0 = ⊤ := rfl
+lemma q114 (G : Type*) [Group G] : q112 G 1 = ⊤ := rfl
+lemma q115 (G : Type*) [Group G] : q112 G 2 = commutator G := Subgroup.top_lowerCentralSeries_one
+lemma q116 {G : Type*} [Group G] (m : ℕ) (hm : 1 ≤ m) :
+    q112 G (m + 1) = ⁅q112 G m, (⊤ : Subgroup G)⁆ := by
   cases m with
   | zero => omega
   | succ m' => rfl
 
-instance gamma_normal (G : Type*) [Group G] (m : ℕ) : (gamma G m).Normal := by
+instance gamma_normal (G : Type*) [Group G] (m : ℕ) : (q112 G m).Normal := by
   cases m with
   | zero => change (⊤ : Subgroup G).Normal; infer_instance
   | succ m' => change ((⊤ : Subgroup G).lowerCentralSeries m').Normal; infer_instance
 
-lemma gamma_antitone (G : Type*) [Group G] : Antitone (gamma G) := by
+lemma q117 (G : Type*) [Group G] : Antitone (q112 G) := by
   intro a b hab
   cases a with
   | zero => exact le_top
@@ -2976,7 +2976,7 @@ lemma gamma_antitone (G : Type*) [Group G] : Antitone (gamma G) := by
     | zero => exact absurd hab (Nat.not_succ_le_zero a')
     | succ b' => exact Subgroup.lowerCentralSeries_antitone (⊤ : Subgroup G) (Nat.succ_le_succ_iff.mp hab)
 
-private lemma three_subgroups_le {G : Type*} [Group G] {A B C N : Subgroup G} [N.Normal]
+private lemma q118 {G : Type*} [Group G] {A B C N : Subgroup G} [N.Normal]
     (h1 : ⁅⁅B, C⁆, A⁆ ≤ N) (h2 : ⁅⁅C, A⁆, B⁆ ≤ N) :
     ⁅⁅A, B⁆, C⁆ ≤ N := by
   let q := QuotientGroup.mk' N
@@ -2986,78 +2986,78 @@ private lemma three_subgroups_le {G : Type*} [Group G] {A B C N : Subgroup G} [N
   rw [hq, Subgroup.map_commutator, Subgroup.map_commutator] at h1 h2 ⊢
   exact Subgroup.commutator_commutator_eq_bot_of_rotate h1 h2
 
-lemma commutator_gamma_le_pos {G : Type*} [Group G] {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
-    ⁅gamma G a, gamma G b⁆ ≤ gamma G (a + b) := by
+lemma q119 {G : Type*} [Group G] {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
+    ⁅q112 G a, q112 G b⁆ ≤ q112 G (a + b) := by
   induction b generalizing a with
   | zero => omega
   | succ b' ih =>
     by_cases hb0 : b' = 0
     · subst hb0
-      rw [gamma_one, gamma_succ a ha]
+      rw [q114, q116 a ha]
     · have hb' : 1 ≤ b' := by omega
-      rw [gamma_succ b' hb']
-      rw [Subgroup.commutator_comm (gamma G a)]
-      apply three_subgroups_le
-      · rw [Subgroup.commutator_comm (⊤ : Subgroup G), ← gamma_succ a ha]
-        calc ⁅gamma G (a + 1), gamma G b'⁆ ≤ gamma G ((a + 1) + b') := ih (by omega) hb'
-          _ = gamma G (a + (b' + 1)) := by congr 1; omega
-      · rw [← add_assoc, gamma_succ (a + b') (by omega)]
+      rw [q116 b' hb']
+      rw [Subgroup.commutator_comm (q112 G a)]
+      apply q118
+      · rw [Subgroup.commutator_comm (⊤ : Subgroup G), ← q116 a ha]
+        calc ⁅q112 G (a + 1), q112 G b'⁆ ≤ q112 G ((a + 1) + b') := ih (by omega) hb'
+          _ = q112 G (a + (b' + 1)) := by congr 1; omega
+      · rw [← add_assoc, q116 (a + b') (by omega)]
         exact Subgroup.commutator_mono (ih ha hb') le_rfl
 
 /-- Uniform version valid for ALL `a, b : ℕ`! -/
-lemma commutator_gamma_le {G : Type*} [Group G] (a b : ℕ) :
-    ⁅gamma G a, gamma G b⁆ ≤ gamma G (a + b) := by
+lemma q120 {G : Type*} [Group G] (a b : ℕ) :
+    ⁅q112 G a, q112 G b⁆ ≤ q112 G (a + b) := by
   cases a with
   | zero =>
-    rw [zero_add, gamma_zero]
-    exact Subgroup.commutator_le_right ⊤ (gamma G b)
+    rw [zero_add, q113]
+    exact Subgroup.commutator_le_right ⊤ (q112 G b)
   | succ a' =>
     cases b with
     | zero =>
-      rw [add_zero, gamma_zero]
-      exact Subgroup.commutator_le_left (gamma G (a' + 1)) ⊤
-    | succ b' => exact commutator_gamma_le_pos (Nat.succ_pos _) (Nat.succ_pos _)
+      rw [add_zero, q113]
+      exact Subgroup.commutator_le_left (q112 G (a' + 1)) ⊤
+    | succ b' => exact q119 (Nat.succ_pos _) (Nat.succ_pos _)
 
-lemma commutator_gamma_succ_left {G : Type*} [Group G] (a b : ℕ) :
-    ⁅gamma G (a + 1), gamma G b⁆ ≤ gamma G (a + b + 1) := by
+lemma q121 {G : Type*} [Group G] (a b : ℕ) :
+    ⁅q112 G (a + 1), q112 G b⁆ ≤ q112 G (a + b + 1) := by
   cases b with
   | zero =>
-    rw [add_zero, gamma_zero, ← gamma_succ (a + 1) (Nat.succ_pos _)]
-    exact gamma_antitone G (by omega)
+    rw [add_zero, q113, ← q116 (a + 1) (Nat.succ_pos _)]
+    exact q117 G (by omega)
   | succ b' =>
-    have := commutator_gamma_le_pos (G := G) (a := a + 1) (b := b' + 1) (Nat.succ_pos _) (Nat.succ_pos _)
-    exact le_trans this (gamma_antitone G (by omega))
+    have := q119 (G := G) (a := a + 1) (b := b' + 1) (Nat.succ_pos _) (Nat.succ_pos _)
+    exact le_trans this (q117 G (by omega))
 
-lemma commutator_gamma_succ_right {G : Type*} [Group G] (a b : ℕ) :
-    ⁅gamma G a, gamma G (b + 1)⁆ ≤ gamma G (a + b + 1) := by
+lemma q122 {G : Type*} [Group G] (a b : ℕ) :
+    ⁅q112 G a, q112 G (b + 1)⁆ ≤ q112 G (a + b + 1) := by
   rw [Subgroup.commutator_comm, add_comm a b]
-  exact commutator_gamma_succ_left b a
+  exact q121 b a
 
-lemma magnus_gamma_inIdealPow (n d : ℕ) : ∀ m ≥ 1, ∀ g ∈ gamma (FreeGroup (Fin n)) m,
-    TruncAlg.InIdealPow m ((TruncAlg.magnus n d g : TruncAlg n d) - 1) := by
+lemma q123 (n d : ℕ) : ∀ m ≥ 1, ∀ g ∈ q112 (FreeGroup (Fin n)) m,
+    TruncAlg.q92 m ((TruncAlg.q104 n d g : TruncAlg n d) - 1) := by
   intro m hm
   induction m with
   | zero => omega
   | succ m' ih =>
     by_cases hm0 : m' = 0
-    · subst hm0; intro g _; exact TruncAlg.magnus_aug n d g
+    · subst hm0; intro g _; exact TruncAlg.q108 n d g
     · have hm' : 1 ≤ m' := by omega
       intro g hg
-      rw [gamma_succ m' hm'] at hg
-      have hle : ⁅gamma (FreeGroup (Fin n)) m', (⊤ : Subgroup (FreeGroup (Fin n)))⁆ ≤
-          { carrier := {x | TruncAlg.InIdealPow (m' + 1) ((TruncAlg.magnus n d x : TruncAlg n d) - 1)}
-            one_mem' := by simp [TruncAlg.InIdealPow]
+      rw [q116 m' hm'] at hg
+      have hle : ⁅q112 (FreeGroup (Fin n)) m', (⊤ : Subgroup (FreeGroup (Fin n)))⁆ ≤
+          { carrier := {x | TruncAlg.q92 (m' + 1) ((TruncAlg.q104 n d x : TruncAlg n d) - 1)}
+            one_mem' := by simp [TruncAlg.q92]
             mul_mem' := fun {a b} ha hb => by
-              have := (TruncAlg.mul_sub_one_lead (by omega) ha hb).1
+              have := (TruncAlg.q109 (by omega) ha hb).1
               rwa [← map_mul] at this
             inv_mem' := fun {a} ha => by
-              have := (TruncAlg.inv_sub_one_lead (by omega) ha).1
+              have := (TruncAlg.q110 (by omega) ha).1
               rwa [← map_inv] at this : Subgroup (FreeGroup (Fin n)) } := by
         rw [Subgroup.commutator_le]
         intro a ha b _
         have h1 := ih hm' a ha
-        have h2 := TruncAlg.magnus_aug n d b
-        have h3 := (TruncAlg.comm_sub_one_lead hm' le_rfl h1 h2).1
+        have h2 := TruncAlg.q108 n d b
+        have h3 := (TruncAlg.q111 hm' le_rfl h1 h2).1
         rwa [← map_commutatorElement] at h3
       exact hle hg
 
@@ -3065,7 +3065,7 @@ lemma magnus_gamma_inIdealPow (n d : ℕ) : ∀ m ≥ 1, ∀ g ∈ gamma (FreeGr
 private structure AbQuot4 (Q : Type*) where
   val : Q
 
-private def abQuot4AddCommGroup {Q : Type*} [Group Q] (hcomm : ∀ a b : Q, a * b = b * a) :
+private def q124 {Q : Type*} [Group Q] (hcomm : ∀ a b : Q, a * b = b * a) :
     AddCommGroup (AbQuot4 Q) where
   add x y := ⟨x.1 * y.1⟩
   zero := ⟨1⟩
@@ -3092,139 +3092,139 @@ private def abQuot4AddCommGroup {Q : Type*} [Group Q] (hcomm : ∀ a b : Q, a * 
   add_comm a b := by cases a; cases b; exact congr_arg AbQuot4.mk (hcomm _ _)
 
 /-- Uniform graded piece `γ_m(G) / γ_{m+1}(G)` for ALL `m : ℕ` (trivial for `m = 0` since `γ_0 = γ_1 = ⊤`). -/
-def GrPiece (G : Type*) [Group G] (m : ℕ) : Type _ :=
-  AbQuot4 (gamma G m ⧸ (gamma G (m + 1)).subgroupOf (gamma G m))
+def q125 (G : Type*) [Group G] (m : ℕ) : Type _ :=
+  AbQuot4 (q112 G m ⧸ (q112 G (m + 1)).subgroupOf (q112 G m))
 
-private lemma grPiece_mul_comm {G : Type*} [Group G] (m : ℕ)
-    (a b : gamma G m ⧸ (gamma G (m + 1)).subgroupOf (gamma G m)) :
+private lemma q126 {G : Type*} [Group G] (m : ℕ)
+    (a b : q112 G m ⧸ (q112 G (m + 1)).subgroupOf (q112 G m)) :
     a * b = b * a := by
   induction a using QuotientGroup.induction_on with | H a =>
   induction b using QuotientGroup.induction_on with | H b =>
   apply QuotientGroup.eq.mpr
-  change (a.1 * b.1)⁻¹ * (b.1 * a.1) ∈ gamma G (m + 1)
+  change (a.1 * b.1)⁻¹ * (b.1 * a.1) ∈ q112 G (m + 1)
   have heq : (a.1 * b.1)⁻¹ * (b.1 * a.1) = ⁅b.1⁻¹, a.1⁻¹⁆ := by
     rw [commutatorElement_def, inv_inv, inv_inv, mul_inv_rev]; simp only [mul_assoc]
   rw [heq]
   cases m with
-  | zero => rw [gamma_one]; trivial
+  | zero => rw [q114]; trivial
   | succ m' =>
-    exact gamma_antitone G (by omega)
-      (commutator_gamma_le_pos (Nat.succ_pos _) (Nat.succ_pos _)
+    exact q117 G (by omega)
+      (q119 (Nat.succ_pos _) (Nat.succ_pos _)
         (Subgroup.commutator_mem_commutator (Subgroup.inv_mem _ b.2) (Subgroup.inv_mem _ a.2)))
 
-instance grPieceAddCommGroup (G : Type*) [Group G] (m : ℕ) : AddCommGroup (GrPiece G m) :=
-  abQuot4AddCommGroup (grPiece_mul_comm m)
+instance grPieceAddCommGroup (G : Type*) [Group G] (m : ℕ) : AddCommGroup (q125 G m) :=
+  q124 (q126 m)
 
-/-- Associated graded Lie ring `GrLie G = ⨁_{m : ℕ} γ_m(G) / γ_{m+1}(G)`. -/
-abbrev GrLie (G : Type*) [Group G] : Type _ :=
-  DirectSum ℕ (GrPiece G)
+/-- Associated graded Lie ring `q127 G = ⨁_{m : ℕ} γ_m(G) / γ_{m+1}(G)`. -/
+abbrev q127 (G : Type*) [Group G] : Type _ :=
+  DirectSum ℕ (q125 G)
 
-def mkGr {G : Type*} [Group G] (m : ℕ) (x : gamma G m) : GrPiece G m :=
+def q128 {G : Type*} [Group G] (m : ℕ) (x : q112 G m) : q125 G m :=
   ⟨QuotientGroup.mk x⟩
 
-private lemma mkGr_eq_iff {G : Type*} [Group G] (m : ℕ) (x y : gamma G m) :
-    mkGr m x = mkGr m y ↔ x.1⁻¹ * y.1 ∈ gamma G (m + 1) := by
+private lemma q129 {G : Type*} [Group G] (m : ℕ) (x y : q112 G m) :
+    q128 m x = q128 m y ↔ x.1⁻¹ * y.1 ∈ q112 G (m + 1) := by
   constructor
   · intro h
-    unfold mkGr at h
-    exact (@QuotientGroup.eq (gamma G m) _ ((gamma G (m + 1)).subgroupOf (gamma G m)) x y).mp
+    unfold q128 at h
+    exact (@QuotientGroup.eq (q112 G m) _ ((q112 G (m + 1)).subgroupOf (q112 G m)) x y).mp
       (AbQuot4.mk.inj h)
   · intro h
     exact congr_arg AbQuot4.mk
-      ((@QuotientGroup.eq (gamma G m) _ ((gamma G (m + 1)).subgroupOf (gamma G m)) x y).mpr h)
+      ((@QuotientGroup.eq (q112 G m) _ ((q112 G (m + 1)).subgroupOf (q112 G m)) x y).mpr h)
 
-private lemma mkGr_mul {G : Type*} [Group G] (m : ℕ) (x y : gamma G m) :
-    mkGr m (x * y) = mkGr m x + mkGr m y := rfl
+private lemma q130 {G : Type*} [Group G] (m : ℕ) (x y : q112 G m) :
+    q128 m (x * y) = q128 m x + q128 m y := rfl
 
-private lemma mkGr_one {G : Type*} [Group G] (m : ℕ) :
-    mkGr m (1 : gamma G m) = 0 := rfl
+private lemma q131 {G : Type*} [Group G] (m : ℕ) :
+    q128 m (1 : q112 G m) = 0 := rfl
 
-private lemma grPiece_zero_eq_zero {G : Type*} [Group G] (x : GrPiece G 0) : x = 0 := by
+private lemma q132 {G : Type*} [Group G] (x : q125 G 0) : x = 0 := by
   rcases x with ⟨q⟩
   induction q using QuotientGroup.induction_on with | H g =>
-  change mkGr 0 g = mkGr 0 1
-  rw [mkGr_eq_iff, gamma_one]; trivial
+  change q128 0 g = q128 0 1
+  rw [q129, q114]; trivial
 
-private lemma comm_conj_mod {G : Type*} [Group G] {m : ℕ}
-    {c : G} (hc : c ∈ gamma G m) (g : G) :
-    (g * c * g⁻¹)⁻¹ * c ∈ gamma G (m + 1) := by
+private lemma q133 {G : Type*} [Group G] {m : ℕ}
+    {c : G} (hc : c ∈ q112 G m) (g : G) :
+    (g * c * g⁻¹)⁻¹ * c ∈ q112 G (m + 1) := by
   have heq : (g * c * g⁻¹)⁻¹ * c = ⁅g, c⁻¹⁆ := by
     rw [commutatorElement_def, inv_inv]; group
   rw [heq]
   cases m with
-  | zero => rw [gamma_one]; trivial
+  | zero => rw [q114]; trivial
   | succ m' =>
-    rw [gamma_succ (m' + 1) (Nat.succ_pos _), Subgroup.commutator_comm]
+    rw [q116 (m' + 1) (Nat.succ_pos _), Subgroup.commutator_comm]
     exact Subgroup.commutator_mem_commutator (Subgroup.mem_top g) (Subgroup.inv_mem _ hc)
 
-private lemma comm_mul_left_mod {G : Type*} [Group G] {a b : ℕ}
-    (x₁ x₂ : gamma G a) (y : gamma G b) :
-    (⁅x₁.1 * x₂.1, y.1⁆)⁻¹ * (⁅x₁.1, y.1⁆ * ⁅x₂.1, y.1⁆) ∈ gamma G (a + b + 1) := by
+private lemma q134 {G : Type*} [Group G] {a b : ℕ}
+    (x₁ x₂ : q112 G a) (y : q112 G b) :
+    (⁅x₁.1 * x₂.1, y.1⁆)⁻¹ * (⁅x₁.1, y.1⁆ * ⁅x₂.1, y.1⁆) ∈ q112 G (a + b + 1) := by
   have hid : ⁅x₁.1 * x₂.1, y.1⁆ = (x₁.1 * ⁅x₂.1, y.1⁆ * x₁.1⁻¹) * ⁅x₁.1, y.1⁆ := by
     simp only [commutatorElement_def]; group
-  have hc₁ : ⁅x₁.1, y.1⁆ ∈ gamma G (a + b) :=
-    commutator_gamma_le a b (Subgroup.commutator_mem_commutator x₁.2 y.2)
-  have hc₂ : ⁅x₂.1, y.1⁆ ∈ gamma G (a + b) :=
-    commutator_gamma_le a b (Subgroup.commutator_mem_commutator x₂.2 y.2)
-  let N := gamma G (a + b + 1)
+  have hc₁ : ⁅x₁.1, y.1⁆ ∈ q112 G (a + b) :=
+    q120 a b (Subgroup.commutator_mem_commutator x₁.2 y.2)
+  have hc₂ : ⁅x₂.1, y.1⁆ ∈ q112 G (a + b) :=
+    q120 a b (Subgroup.commutator_mem_commutator x₂.2 y.2)
+  let N := q112 G (a + b + 1)
   let q := QuotientGroup.mk' N
   rw [← QuotientGroup.eq]
   change q ⁅x₁.1 * x₂.1, y.1⁆ = q (⁅x₁.1, y.1⁆ * ⁅x₂.1, y.1⁆)
   rw [hid, map_mul (f := q) (x₁.1 * ⁅x₂.1, y.1⁆ * x₁.1⁻¹) ⁅x₁.1, y.1⁆,
     map_mul (f := q) ⁅x₁.1, y.1⁆ ⁅x₂.1, y.1⁆]
   have hconj : q (x₁.1 * ⁅x₂.1, y.1⁆ * x₁.1⁻¹) = q ⁅x₂.1, y.1⁆ :=
-    QuotientGroup.eq.mpr (comm_conj_mod hc₂ x₁.1)
+    QuotientGroup.eq.mpr (q133 hc₂ x₁.1)
   have hcomm : q ⁅x₂.1, y.1⁆ * q ⁅x₁.1, y.1⁆ = q ⁅x₁.1, y.1⁆ * q ⁅x₂.1, y.1⁆ := by
     rw [← map_mul, ← map_mul]
     apply QuotientGroup.eq.mpr
     have heq : (⁅x₂.1, y.1⁆ * ⁅x₁.1, y.1⁆)⁻¹ * (⁅x₁.1, y.1⁆ * ⁅x₂.1, y.1⁆) = ⁅⁅x₁.1, y.1⁆⁻¹, ⁅x₂.1, y.1⁆⁻¹⁆ := by
       simp only [commutatorElement_def]; group
     rw [heq]
-    change _ ∈ gamma G (a + b + 1)
+    change _ ∈ q112 G (a + b + 1)
     cases h : a + b with
-    | zero => rw [gamma_one]; trivial
+    | zero => rw [q114]; trivial
     | succ k =>
-      have hc₁' : ⁅x₁.1, y.1⁆ ∈ gamma G (k + 1) := h ▸ hc₁
-      have hc₂' : ⁅x₂.1, y.1⁆ ∈ gamma G (k + 1) := h ▸ hc₂
-      exact gamma_antitone G (by omega)
-        (commutator_gamma_le_pos (Nat.succ_pos _) (Nat.succ_pos _)
+      have hc₁' : ⁅x₁.1, y.1⁆ ∈ q112 G (k + 1) := h ▸ hc₁
+      have hc₂' : ⁅x₂.1, y.1⁆ ∈ q112 G (k + 1) := h ▸ hc₂
+      exact q117 G (by omega)
+        (q119 (Nat.succ_pos _) (Nat.succ_pos _)
           (Subgroup.commutator_mem_commutator (Subgroup.inv_mem _ hc₁') (Subgroup.inv_mem _ hc₂')))
   rw [hconj, hcomm]
 
-private lemma comm_mul_right_mod {G : Type*} [Group G] {a b : ℕ}
-    (x : gamma G a) (y₁ y₂ : gamma G b) :
-    (⁅x.1, y₁.1 * y₂.1⁆)⁻¹ * (⁅x.1, y₁.1⁆ * ⁅x.1, y₂.1⁆) ∈ gamma G (a + b + 1) := by
+private lemma q135 {G : Type*} [Group G] {a b : ℕ}
+    (x : q112 G a) (y₁ y₂ : q112 G b) :
+    (⁅x.1, y₁.1 * y₂.1⁆)⁻¹ * (⁅x.1, y₁.1⁆ * ⁅x.1, y₂.1⁆) ∈ q112 G (a + b + 1) := by
   have hid : ⁅x.1, y₁.1 * y₂.1⁆ = ⁅x.1, y₁.1⁆ * (y₁.1 * ⁅x.1, y₂.1⁆ * y₁.1⁻¹) := by
     simp only [commutatorElement_def]; group
-  have hc₂ : ⁅x.1, y₂.1⁆ ∈ gamma G (a + b) :=
-    commutator_gamma_le a b (Subgroup.commutator_mem_commutator x.2 y₂.2)
-  let N := gamma G (a + b + 1)
+  have hc₂ : ⁅x.1, y₂.1⁆ ∈ q112 G (a + b) :=
+    q120 a b (Subgroup.commutator_mem_commutator x.2 y₂.2)
+  let N := q112 G (a + b + 1)
   let q := QuotientGroup.mk' N
   rw [← QuotientGroup.eq]
   change q ⁅x.1, y₁.1 * y₂.1⁆ = q (⁅x.1, y₁.1⁆ * ⁅x.1, y₂.1⁆)
   rw [hid, map_mul (f := q) ⁅x.1, y₁.1⁆ (y₁.1 * ⁅x.1, y₂.1⁆ * y₁.1⁻¹),
     map_mul (f := q) ⁅x.1, y₁.1⁆ ⁅x.1, y₂.1⁆]
   congr 1
-  exact QuotientGroup.eq.mpr (comm_conj_mod hc₂ y₁.1)
+  exact QuotientGroup.eq.mpr (q133 hc₂ y₁.1)
 
-/-- Uniform bilinear graded bracket `GrPiece G a →+ GrPiece G b →+ GrPiece G (a + b)` with zero casts! -/
-private def grPieceBracket {G : Type*} [Group G] (a b : ℕ) :
-    GrPiece G a →+ GrPiece G b →+ GrPiece G (a + b) :=
-  let f_raw : gamma G a → gamma G b → GrPiece G (a + b) :=
-    fun x y => mkGr (a + b) ⟨⁅x.1, y.1⁆, commutator_gamma_le a b (Subgroup.commutator_mem_commutator x.2 y.2)⟩
+/-- Uniform bilinear graded bracket `q125 G a →+ q125 G b →+ q125 G (a + b)` with zero casts! -/
+private def q136 {G : Type*} [Group G] (a b : ℕ) :
+    q125 G a →+ q125 G b →+ q125 G (a + b) :=
+  let f_raw : q112 G a → q112 G b → q125 G (a + b) :=
+    fun x y => q128 (a + b) ⟨⁅x.1, y.1⁆, q120 a b (Subgroup.commutator_mem_commutator x.2 y.2)⟩
   have hf_right_mul : ∀ x y₁ y₂, f_raw x (y₁ * y₂) = f_raw x y₁ + f_raw x y₂ := fun x y₁ y₂ => by
-    symm; rw [← mkGr_mul, mkGr_eq_iff]
-    have hinv := Subgroup.inv_mem _ (comm_mul_right_mod x y₁ y₂)
+    symm; rw [← q130, q129]
+    have hinv := Subgroup.inv_mem _ (q135 x y₁ y₂)
     rwa [show ((⁅x.1, y₁.1 * y₂.1⁆)⁻¹ * (⁅x.1, y₁.1⁆ * ⁅x.1, y₂.1⁆))⁻¹ =
         (⁅x.1, y₁.1⁆ * ⁅x.1, y₂.1⁆)⁻¹ * ⁅x.1, y₁.1 * y₂.1⁆ by group] at hinv
-  have hf_right_ker : ∀ x (y : gamma G b), y.1 ∈ gamma G (b + 1) → f_raw x y = 0 := fun x y hy => by
-    rw [← mkGr_one, mkGr_eq_iff]
+  have hf_right_ker : ∀ x (y : q112 G b), y.1 ∈ q112 G (b + 1) → f_raw x y = 0 := fun x y hy => by
+    rw [← q131, q129]
     simp only [OneMemClass.coe_one, mul_one, Subgroup.inv_mem_iff]
-    exact commutator_gamma_succ_right a b (Subgroup.commutator_mem_commutator x.2 hy)
-  let g_right : gamma G a → GrPiece G b →+ GrPiece G (a + b) := fun x =>
-    let hom : (gamma G b ⧸ (gamma G (b + 1)).subgroupOf (gamma G b)) →*
-        Multiplicative (GrPiece G (a + b)) :=
-      QuotientGroup.lift ((gamma G (b + 1)).subgroupOf (gamma G b))
+    exact q122 a b (Subgroup.commutator_mem_commutator x.2 hy)
+  let g_right : q112 G a → q125 G b →+ q125 G (a + b) := fun x =>
+    let hom : (q112 G b ⧸ (q112 G (b + 1)).subgroupOf (q112 G b)) →*
+        Multiplicative (q125 G (a + b)) :=
+      QuotientGroup.lift ((q112 G (b + 1)).subgroupOf (q112 G b))
         { toFun := fun y => Multiplicative.ofAdd (f_raw x y)
           map_one' := by
             change Multiplicative.ofAdd (f_raw x 1) = Multiplicative.ofAdd 0
@@ -3243,20 +3243,20 @@ private def grPieceBracket {G : Type*} [Group G] (a b : ℕ) :
     intro x₁ x₂; ext ⟨q⟩
     induction q using QuotientGroup.induction_on with | H y =>
     change f_raw (x₁ * x₂) y = f_raw x₁ y + f_raw x₂ y
-    symm; rw [← mkGr_mul, mkGr_eq_iff]
-    have hinv := Subgroup.inv_mem _ (comm_mul_left_mod x₁ x₂ y)
+    symm; rw [← q130, q129]
+    have hinv := Subgroup.inv_mem _ (q134 x₁ x₂ y)
     rwa [show ((⁅x₁.1 * x₂.1, y.1⁆)⁻¹ * (⁅x₁.1, y.1⁆ * ⁅x₂.1, y.1⁆))⁻¹ =
         (⁅x₁.1, y.1⁆ * ⁅x₂.1, y.1⁆)⁻¹ * ⁅x₁.1 * x₂.1, y.1⁆ by group] at hinv
-  have hg_left_ker : ∀ (x : gamma G a), x.1 ∈ gamma G (a + 1) → g_right x = 0 := by
+  have hg_left_ker : ∀ (x : q112 G a), x.1 ∈ q112 G (a + 1) → g_right x = 0 := by
     intro x hx; ext ⟨q⟩
     induction q using QuotientGroup.induction_on with | H y =>
     change f_raw x y = 0
-    rw [← mkGr_one, mkGr_eq_iff]
+    rw [← q131, q129]
     simp only [OneMemClass.coe_one, mul_one, Subgroup.inv_mem_iff]
-    exact commutator_gamma_succ_left a b (Subgroup.commutator_mem_commutator hx y.2)
-  let homL : (gamma G a ⧸ (gamma G (a + 1)).subgroupOf (gamma G a)) →*
-      Multiplicative (GrPiece G b →+ GrPiece G (a + b)) :=
-    QuotientGroup.lift ((gamma G (a + 1)).subgroupOf (gamma G a))
+    exact q121 a b (Subgroup.commutator_mem_commutator hx y.2)
+  let homL : (q112 G a ⧸ (q112 G (a + 1)).subgroupOf (q112 G a)) →*
+      Multiplicative (q125 G b →+ q125 G (a + b)) :=
+    QuotientGroup.lift ((q112 G (a + 1)).subgroupOf (q112 G a))
       { toFun := fun x => Multiplicative.ofAdd (g_right x)
         map_one' := by
           change Multiplicative.ofAdd (g_right 1) = Multiplicative.ofAdd 0
@@ -3272,136 +3272,136 @@ private def grPieceBracket {G : Type*} [Group G] (a b : ℕ) :
     map_zero' := by change Multiplicative.toAdd (homL 1) = 0; rw [map_one]; rfl
     map_add' := fun q₁ q₂ => by change Multiplicative.toAdd (homL (q₁.1 * q₂.1)) = _; rw [map_mul]; rfl }
 
-private lemma grPieceBracket_mk {G : Type*} [Group G] (a b : ℕ)
-    (x : gamma G a) (y : gamma G b) :
-    grPieceBracket a b (mkGr a x) (mkGr b y) =
-      mkGr (a + b) ⟨⁅x.1, y.1⁆, commutator_gamma_le a b (Subgroup.commutator_mem_commutator x.2 y.2)⟩ :=
+private lemma q137 {G : Type*} [Group G] (a b : ℕ)
+    (x : q112 G a) (y : q112 G b) :
+    q136 a b (q128 a x) (q128 b y) =
+      q128 (a + b) ⟨⁅x.1, y.1⁆, q120 a b (Subgroup.commutator_mem_commutator x.2 y.2)⟩ :=
   rfl
 
-/-- Lie bracket on `GrLie G = DirectSum ℕ (GrPiece G)`. -/
-private def grLieBracket {G : Type*} [Group G] : GrLie G →+ GrLie G →+ GrLie G :=
+/-- Lie bracket on `q127 G = DirectSum ℕ (q125 G)`. -/
+private def q138 {G : Type*} [Group G] : q127 G →+ q127 G →+ q127 G :=
   DirectSum.toAddMonoid fun a =>
     AddMonoidHom.flip <| DirectSum.toAddMonoid fun b =>
       AddMonoidHom.flip <|
-        (DirectSum.of (GrPiece G) (a + b)).compHom.comp (grPieceBracket a b)
+        (DirectSum.of (q125 G) (a + b)).compHom.comp (q136 a b)
 
-private instance grLieBracketInst (G : Type*) [Group G] : Bracket (GrLie G) (GrLie G) :=
-  ⟨fun x y => grLieBracket x y⟩
+private instance grLieBracketInst (G : Type*) [Group G] : Bracket (q127 G) (q127 G) :=
+  ⟨fun x y => q138 x y⟩
 
-private lemma grLie_bracket_of {G : Type*} [Group G] (a b : ℕ)
-    (x : GrPiece G a) (y : GrPiece G b) :
-    ⁅(DirectSum.of (GrPiece G) a x : GrLie G), DirectSum.of (GrPiece G) b y⁆ =
-      DirectSum.of (GrPiece G) (a + b) (grPieceBracket a b x y) := by
-  change grLieBracket (DirectSum.of (GrPiece G) a x) (DirectSum.of (GrPiece G) b y) = _
-  simp [grLieBracket]
+private lemma q139 {G : Type*} [Group G] (a b : ℕ)
+    (x : q125 G a) (y : q125 G b) :
+    ⁅(DirectSum.of (q125 G) a x : q127 G), DirectSum.of (q125 G) b y⁆ =
+      DirectSum.of (q125 G) (a + b) (q136 a b x y) := by
+  change q138 (DirectSum.of (q125 G) a x) (DirectSum.of (q125 G) b y) = _
+  simp [q138]
 
-private lemma directSum_of_cast {G : Type*} [Group G] {k₁ k₂ : ℕ} (hk : k₁ = k₂) (z : GrPiece G k₁) :
-    DirectSum.of (GrPiece G) k₁ z = DirectSum.of (GrPiece G) k₂ (hk ▸ z) := by
+private lemma q140 {G : Type*} [Group G] {k₁ k₂ : ℕ} (hk : k₁ = k₂) (z : q125 G k₁) :
+    DirectSum.of (q125 G) k₁ z = DirectSum.of (q125 G) k₂ (hk ▸ z) := by
   subst hk; rfl
 
-private lemma mkGr_cast {G : Type*} [Group G] {m₁ m₂ : ℕ} (hm : m₁ = m₂) (z : gamma G m₁) :
-    hm ▸ mkGr m₁ z = mkGr m₂ ⟨z.1, hm ▸ z.2⟩ := by
+private lemma q141 {G : Type*} [Group G] {m₁ m₂ : ℕ} (hm : m₁ = m₂) (z : q112 G m₁) :
+    hm ▸ q128 m₁ z = q128 m₂ ⟨z.1, hm ▸ z.2⟩ := by
   subst hm; rfl
 
-/-- `GrLie G` is a `LieRing` (Jacobi identity via Hall-Witt)! -/
-instance grLieRing (G : Type*) [Group G] : LieRing (GrLie G) where
-  add_lie x y z := congr_arg (fun f => f z) (map_add grLieBracket x y)
-  lie_add x y z := map_add (grLieBracket x) y z
+/-- `q127 G` is a `LieRing` (Jacobi identity via Hall-Witt)! -/
+instance grLieRing (G : Type*) [Group G] : LieRing (q127 G) where
+  add_lie x y z := congr_arg (fun f => f z) (map_add q138 x y)
+  lie_add x y z := map_add (q138 x) y z
   lie_self x := by
-    have haddL : ∀ p q r : GrLie G, ⁅p + q, r⁆ = ⁅p, r⁆ + ⁅q, r⁆ :=
-      fun p q r => congr_arg (fun f => f r) (map_add grLieBracket p q)
-    have haddR : ∀ p q r : GrLie G, ⁅p, q + r⁆ = ⁅p, q⁆ + ⁅p, r⁆ :=
-      fun p q r => map_add (grLieBracket p) q r
-    have hskew : ∀ u v : GrLie G, ⁅u, v⁆ + ⁅v, u⁆ = 0 := by
+    have haddL : ∀ p q r : q127 G, ⁅p + q, r⁆ = ⁅p, r⁆ + ⁅q, r⁆ :=
+      fun p q r => congr_arg (fun f => f r) (map_add q138 p q)
+    have haddR : ∀ p q r : q127 G, ⁅p, q + r⁆ = ⁅p, q⁆ + ⁅p, r⁆ :=
+      fun p q r => map_add (q138 p) q r
+    have hskew : ∀ u v : q127 G, ⁅u, v⁆ + ⁅v, u⁆ = 0 := by
       intro u v
       induction u using DirectSum.induction_on with
       | zero =>
-        change grLieBracket 0 v + grLieBracket v 0 = 0
+        change q138 0 v + q138 v 0 = 0
         rw [map_zero, map_zero]; simp
       | of a u₁ =>
         induction v using DirectSum.induction_on with
         | zero =>
-          change grLieBracket _ 0 + grLieBracket 0 _ = 0
+          change q138 _ 0 + q138 0 _ = 0
           rw [map_zero, map_zero]; simp
         | of b v₁ =>
-          rw [grLie_bracket_of, grLie_bracket_of]
+          rw [q139, q139]
           rcases u₁ with ⟨u₁⟩; rcases v₁ with ⟨v₁⟩
           induction u₁ using QuotientGroup.induction_on with | H g₁ =>
           induction v₁ using QuotientGroup.induction_on with | H g₂ =>
-          change DirectSum.of (GrPiece G) (a + b) (grPieceBracket a b (mkGr a g₁) (mkGr b g₂)) +
-            DirectSum.of (GrPiece G) (b + a) (grPieceBracket b a (mkGr b g₂) (mkGr a g₁)) = 0
-          rw [grPieceBracket_mk, grPieceBracket_mk,
-            directSum_of_cast (add_comm b a), mkGr_cast (add_comm b a), ← map_add, ← mkGr_mul]
-          have h0 : mkGr (a + b) (⟨⁅g₁.1, g₂.1⁆, commutator_gamma_le a b (Subgroup.commutator_mem_commutator g₁.2 g₂.2)⟩ *
-              ⟨⁅g₂.1, g₁.1⁆, (add_comm b a) ▸ commutator_gamma_le b a (Subgroup.commutator_mem_commutator g₂.2 g₁.2)⟩) = 0 := by
-            rw [← mkGr_one, mkGr_eq_iff]
+          change DirectSum.of (q125 G) (a + b) (q136 a b (q128 a g₁) (q128 b g₂)) +
+            DirectSum.of (q125 G) (b + a) (q136 b a (q128 b g₂) (q128 a g₁)) = 0
+          rw [q137, q137,
+            q140 (add_comm b a), q141 (add_comm b a), ← map_add, ← q130]
+          have h0 : q128 (a + b) (⟨⁅g₁.1, g₂.1⁆, q120 a b (Subgroup.commutator_mem_commutator g₁.2 g₂.2)⟩ *
+              ⟨⁅g₂.1, g₁.1⁆, (add_comm b a) ▸ q120 b a (Subgroup.commutator_mem_commutator g₂.2 g₁.2)⟩) = 0 := by
+            rw [← q131, q129]
             simp only [Subgroup.coe_mul, OneMemClass.coe_one, mul_one, Subgroup.inv_mem_iff]
             rw [← commutatorElement_inv g₁.1 g₂.1, mul_inv_cancel]
             exact Subgroup.one_mem _
           rw [h0, map_zero]
         | add v₁ v₂ hv₁ hv₂ =>
           rw [haddR, haddL]
-          calc _ = (⁅DirectSum.of (GrPiece G) a u₁, v₁⁆ + ⁅v₁, DirectSum.of (GrPiece G) a u₁⁆) +
-                   (⁅DirectSum.of (GrPiece G) a u₁, v₂⁆ + ⁅v₂, DirectSum.of (GrPiece G) a u₁⁆) := by abel
+          calc _ = (⁅DirectSum.of (q125 G) a u₁, v₁⁆ + ⁅v₁, DirectSum.of (q125 G) a u₁⁆) +
+                   (⁅DirectSum.of (q125 G) a u₁, v₂⁆ + ⁅v₂, DirectSum.of (q125 G) a u₁⁆) := by abel
             _ = 0 := by rw [hv₁, hv₂, add_zero]
       | add u₁ u₂ hu₁ hu₂ =>
         rw [haddL, haddR]
         calc _ = (⁅u₁, v⁆ + ⁅v, u₁⁆) + (⁅u₂, v⁆ + ⁅v, u₂⁆) := by abel
           _ = 0 := by rw [hu₁, hu₂, add_zero]
     induction x using DirectSum.induction_on with
-    | zero => exact map_zero (grLieBracket 0)
+    | zero => exact map_zero (q138 0)
     | of a u =>
-      rw [grLie_bracket_of]
+      rw [q139]
       rcases u with ⟨u⟩
       induction u using QuotientGroup.induction_on with | H g =>
-      change DirectSum.of (GrPiece G) (a + a) (grPieceBracket a a (mkGr a g) (mkGr a g)) = 0
-      rw [grPieceBracket_mk]
-      have h0 : mkGr (a + a) ⟨⁅g.1, g.1⁆,
-          commutator_gamma_le a a (Subgroup.commutator_mem_commutator g.2 g.2)⟩ = 0 := by
-        rw [← mkGr_one, mkGr_eq_iff]; simp [commutatorElement_self]
+      change DirectSum.of (q125 G) (a + a) (q136 a a (q128 a g) (q128 a g)) = 0
+      rw [q137]
+      have h0 : q128 (a + a) ⟨⁅g.1, g.1⁆,
+          q120 a a (Subgroup.commutator_mem_commutator g.2 g.2)⟩ = 0 := by
+        rw [← q131, q129]; simp [commutatorElement_self]
       rw [h0, map_zero]
     | add x y hx hy =>
       calc ⁅x + y, x + y⁆ = ⁅x, x⁆ + (⁅x, y⁆ + ⁅y, x⁆) + ⁅y, y⁆ := by rw [haddL, haddR, haddR]; abel
         _ = 0 := by rw [hx, hy, hskew x y, add_zero, zero_add]
   leibniz_lie x y z := by
-    have haddL : ∀ p q r : GrLie G, ⁅p + q, r⁆ = ⁅p, r⁆ + ⁅q, r⁆ :=
-      fun p q r => congr_arg (fun f => f r) (map_add grLieBracket p q)
-    have haddR : ∀ p q r : GrLie G, ⁅p, q + r⁆ = ⁅p, q⁆ + ⁅p, r⁆ :=
-      fun p q r => map_add (grLieBracket p) q r
+    have haddL : ∀ p q r : q127 G, ⁅p + q, r⁆ = ⁅p, r⁆ + ⁅q, r⁆ :=
+      fun p q r => congr_arg (fun f => f r) (map_add q138 p q)
+    have haddR : ∀ p q r : q127 G, ⁅p, q + r⁆ = ⁅p, q⁆ + ⁅p, r⁆ :=
+      fun p q r => map_add (q138 p) q r
     induction x using DirectSum.induction_on with
     | zero =>
-      change grLieBracket 0 _ = grLieBracket (grLieBracket 0 y) z + grLieBracket y (grLieBracket 0 z)
+      change q138 0 _ = q138 (q138 0 y) z + q138 y (q138 0 z)
       simp
     | add x₁ x₂ hx₁ hx₂ =>
       rw [haddL, haddL, haddL, haddL, haddR, hx₁, hx₂]; abel
     | of a u =>
       induction y using DirectSum.induction_on with
       | zero =>
-        change grLieBracket _ (grLieBracket 0 z) = grLieBracket (grLieBracket _ 0) z + grLieBracket 0 _
+        change q138 _ (q138 0 z) = q138 (q138 _ 0) z + q138 0 _
         simp
       | add y₁ y₂ hy₁ hy₂ =>
         rw [haddL, haddR, haddR, haddL, haddL, hy₁, hy₂]; abel
       | of b v =>
         induction z using DirectSum.induction_on with
         | zero =>
-          change grLieBracket _ (grLieBracket _ 0) = grLieBracket _ 0 + grLieBracket _ (grLieBracket _ 0)
+          change q138 _ (q138 _ 0) = q138 _ 0 + q138 _ (q138 _ 0)
           simp
         | add z₁ z₂ hz₁ hz₂ =>
           rw [haddR, haddR, haddR, haddR, haddR, hz₁, hz₂]; abel
         | of c w =>
-          have hzeroL : ∀ p : GrLie G, ⁅(0 : GrLie G), p⁆ = 0 :=
-            fun p => congr_arg (fun f => f p) (map_zero grLieBracket)
-          have hzeroR : ∀ p : GrLie G, ⁅p, (0 : GrLie G)⁆ = 0 :=
-            fun p => map_zero (grLieBracket p)
+          have hzeroL : ∀ p : q127 G, ⁅(0 : q127 G), p⁆ = 0 :=
+            fun p => congr_arg (fun f => f p) (map_zero q138)
+          have hzeroR : ∀ p : q127 G, ⁅p, (0 : q127 G)⁆ = 0 :=
+            fun p => map_zero (q138 p)
           by_cases ha0 : a = 0
           · subst ha0
-            rw [grPiece_zero_eq_zero u, map_zero, hzeroL, hzeroL, hzeroL, hzeroR, add_zero]
+            rw [q132 u, map_zero, hzeroL, hzeroL, hzeroL, hzeroR, add_zero]
           by_cases hb0 : b = 0
           · subst hb0
-            rw [grPiece_zero_eq_zero v, map_zero, hzeroL, hzeroR, hzeroL, hzeroL, add_zero]
+            rw [q132 v, map_zero, hzeroL, hzeroR, hzeroL, hzeroL, add_zero]
           by_cases hc0 : c = 0
           · subst hc0
-            rw [grPiece_zero_eq_zero w, map_zero, hzeroR, hzeroR, hzeroR, hzeroR, add_zero]
+            rw [q132 w, map_zero, hzeroR, hzeroR, hzeroR, hzeroR, add_zero]
           rcases u with ⟨u⟩; rcases v with ⟨v⟩; rcases w with ⟨w⟩
           induction u using QuotientGroup.induction_on with | H g₁ =>
           induction v using QuotientGroup.induction_on with | H g₂ =>
@@ -3409,19 +3409,19 @@ instance grLieRing (G : Type*) [Group G] : LieRing (GrLie G) where
           have ha1 : 1 ≤ a := Nat.pos_of_ne_zero ha0
           have hb1 : 1 ≤ b := Nat.pos_of_ne_zero hb0
           have hc1 : 1 ≤ c := Nat.pos_of_ne_zero hc0
-          -- Hall-Witt modulo N = gamma G (a + b + c + 1)
+          -- Hall-Witt modulo N = q112 G (a + b + c + 1)
           have hwitt := commutatorElement_commutatorElement_conj_mul g₁.1 g₂.1 g₃.1
           let M := a + b + c
-          let N := gamma G (M + 1)
+          let N := q112 G (M + 1)
           let q := QuotientGroup.mk' N
-          have hconj_eq : ∀ {i j k : ℕ} (hi : i + j + k = M) (p : gamma G i) (r : gamma G j) (s : gamma G k),
+          have hconj_eq : ∀ {i j k : ℕ} (hi : i + j + k = M) (p : q112 G i) (r : q112 G j) (s : q112 G k),
               1 ≤ i → 1 ≤ j → 1 ≤ k →
               q ⁅⁅p.1, r.1⁆, r.1 * s.1 * r.1⁻¹⁆ = q ⁅⁅p.1, r.1⁆, s.1⁆ := by
             intro i j k hi p r s hi1 hj1 hk1
-            have hpr : ⁅p.1, r.1⁆ ∈ gamma G (i + j) :=
-              commutator_gamma_le_pos hi1 hj1 (Subgroup.commutator_mem_commutator p.2 r.2)
-            have hrs : s.1⁻¹ * (r.1 * s.1 * r.1⁻¹) ∈ gamma G (k + 1) := by
-              have hinv := Subgroup.inv_mem _ (comm_conj_mod s.2 r.1)
+            have hpr : ⁅p.1, r.1⁆ ∈ q112 G (i + j) :=
+              q119 hi1 hj1 (Subgroup.commutator_mem_commutator p.2 r.2)
+            have hrs : s.1⁻¹ * (r.1 * s.1 * r.1⁻¹) ∈ q112 G (k + 1) := by
+              have hinv := Subgroup.inv_mem _ (q133 s.2 r.1)
               rwa [show ((r.1 * s.1 * r.1⁻¹)⁻¹ * s.1)⁻¹ = s.1⁻¹ * (r.1 * s.1 * r.1⁻¹) by group] at hinv
             let d := s.1⁻¹ * (r.1 * s.1 * r.1⁻¹)
             have heq : r.1 * s.1 * r.1⁻¹ = s.1 * d := by simp [d]
@@ -3432,8 +3432,8 @@ instance grLieRing (G : Type*) [Group G] : LieRing (GrLie G) where
             have hd0 : q (s.1 * ⁅⁅p.1, r.1⁆, d⁆ * s.1⁻¹) = 1 := by
               change (QuotientGroup.mk _ : G ⧸ N) = 1
               rw [QuotientGroup.eq_one_iff]
-              have hcomm_d : ⁅⁅p.1, r.1⁆, d⁆ ∈ gamma G ((i + j) + (k + 1)) :=
-                commutator_gamma_le_pos (by omega) (by omega) (Subgroup.commutator_mem_commutator hpr hrs)
+              have hcomm_d : ⁅⁅p.1, r.1⁆, d⁆ ∈ q112 G ((i + j) + (k + 1)) :=
+                q119 (by omega) (by omega) (Subgroup.commutator_mem_commutator hpr hrs)
               have hcomm_N : ⁅⁅p.1, r.1⁆, d⁆ ∈ N := by
                 simpa only [N, show M + 1 = (i + j) + (k + 1) by omega] using hcomm_d
               exact Subgroup.Normal.conj_mem (gamma_normal G (M + 1)) _ hcomm_N _
@@ -3443,14 +3443,14 @@ instance grLieRing (G : Type*) [Group G] : LieRing (GrLie G) where
               ← hconj_eq (by omega) g₂ g₃ g₁ hb1 hc1 ha1,
               ← hconj_eq (by omega) g₃ g₁ g₂ hc1 ha1 hb1,
               ← map_mul, ← map_mul, hwitt, map_one]
-          have hq_comm : ∀ x y : G, x ∈ gamma G M → y ∈ gamma G M → q x * q y = q y * q x := by
+          have hq_comm : ∀ x y : G, x ∈ q112 G M → y ∈ q112 G M → q x * q y = q y * q x := by
             intro x y hx hy
             rw [← map_mul, ← map_mul]
             apply QuotientGroup.eq.mpr
             have heq : (x * y)⁻¹ * (y * x) = ⁅y⁻¹, x⁻¹⁆ := by
               rw [commutatorElement_def, inv_inv, inv_inv, mul_inv_rev]; simp only [mul_assoc]
             rw [heq]
-            exact gamma_antitone G (by omega) (commutator_gamma_le_pos (by omega) (by omega)
+            exact q117 G (by omega) (q119 (by omega) (by omega)
               (Subgroup.commutator_mem_commutator (Subgroup.inv_mem _ hy) (Subgroup.inv_mem _ hx)))
           have hq_inv : ∀ x y : G, q ⁅x, y⁆ = (q ⁅y, x⁆)⁻¹ := by
             intro x y; rw [← map_inv, commutatorElement_inv]
@@ -3458,8 +3458,8 @@ instance grLieRing (G : Type*) [Group G] : LieRing (GrLie G) where
             have h31 : ⁅g₃.1, g₁.1⁆ = ⁅g₁.1, g₃.1⁆⁻¹ := (commutatorElement_inv _ _).symm
             have hinv2 : q ⁅⁅g₃.1, g₁.1⁆, g₂.1⁆ = q ⁅g₂.1, ⁅g₁.1, g₃.1⁆⁆ := by
               rw [hq_inv, h31]
-              have h13 : ⁅g₁.1, g₃.1⁆ ∈ gamma G (a + c) :=
-                commutator_gamma_le_pos ha1 hc1 (Subgroup.commutator_mem_commutator g₁.2 g₃.2)
+              have h13 : ⁅g₁.1, g₃.1⁆ ∈ q112 G (a + c) :=
+                q119 ha1 hc1 (Subgroup.commutator_mem_commutator g₁.2 g₃.2)
               have h2 : q ⁅g₂.1, ⁅g₁.1, g₃.1⁆⁻¹⁆ = (q ⁅g₂.1, ⁅g₁.1, g₃.1⁆⁆)⁻¹ := by
                 have hleft : ⁅g₂.1, ⁅g₁.1, g₃.1⁆⁻¹⁆ =
                     ⁅g₁.1, g₃.1⁆⁻¹ * ⁅⁅g₁.1, g₃.1⁆, g₂.1⁆ * (⁅g₁.1, g₃.1⁆⁻¹)⁻¹ := by
@@ -3468,23 +3468,23 @@ instance grLieRing (G : Type*) [Group G] : LieRing (GrLie G) where
                   rw [← map_inv, commutatorElement_inv]
                 rw [hleft, hright]
                 apply QuotientGroup.eq.mpr
-                have hmem : ⁅⁅g₁.1, g₃.1⁆, g₂.1⁆ ∈ gamma G M := by
-                  have := commutator_gamma_le_pos (by omega) hb1
+                have hmem : ⁅⁅g₁.1, g₃.1⁆, g₂.1⁆ ∈ q112 G M := by
+                  have := q119 (by omega) hb1
                     (Subgroup.commutator_mem_commutator h13 g₂.2)
                   simpa only [show M = a + c + b by omega] using this
-                exact comm_conj_mod hmem ⁅g₁.1, g₃.1⁆⁻¹
+                exact q133 hmem ⁅g₁.1, g₃.1⁆⁻¹
               rw [h2, inv_inv]
             rw [hinv2] at hq_witt
             rw [hq_inv g₁.1 ⁅g₂.1, g₃.1⁆]
-            have hB : ⁅⁅g₂.1, g₃.1⁆, g₁.1⁆ ∈ gamma G M := by
-              have := commutator_gamma_le_pos (by omega) ha1
+            have hB : ⁅⁅g₂.1, g₃.1⁆, g₁.1⁆ ∈ q112 G M := by
+              have := q119 (by omega) ha1
                 (Subgroup.commutator_mem_commutator
-                  (commutator_gamma_le_pos hb1 hc1 (Subgroup.commutator_mem_commutator g₂.2 g₃.2)) g₁.2)
+                  (q119 hb1 hc1 (Subgroup.commutator_mem_commutator g₂.2 g₃.2)) g₁.2)
               simpa only [show M = b + c + a by omega] using this
-            have hC : ⁅g₂.1, ⁅g₁.1, g₃.1⁆⁆ ∈ gamma G M := by
-              have := commutator_gamma_le_pos hb1 (by omega)
+            have hC : ⁅g₂.1, ⁅g₁.1, g₃.1⁆⁆ ∈ q112 G M := by
+              have := q119 hb1 (by omega)
                 (Subgroup.commutator_mem_commutator g₂.2
-                  (commutator_gamma_le_pos ha1 hc1 (Subgroup.commutator_mem_commutator g₁.2 g₃.2)))
+                  (q119 ha1 hc1 (Subgroup.commutator_mem_commutator g₁.2 g₃.2)))
               simpa only [show M = b + (a + c) by omega] using this
             have hBC := hq_comm _ _ hB hC
             calc (q ⁅⁅g₂.1, g₃.1⁆, g₁.1⁆)⁻¹
@@ -3496,33 +3496,33 @@ instance grLieRing (G : Type*) [Group G] : LieRing (GrLie G) where
                   (q ⁅⁅g₂.1, g₃.1⁆, g₁.1⁆)⁻¹ := by rw [hBC]
               _ = q ⁅⁅g₁.1, g₂.1⁆, g₃.1⁆ * q ⁅g₂.1, ⁅g₁.1, g₃.1⁆⁆ := by
                   rw [mul_assoc, mul_inv_cancel_right]
-          change ⁅DirectSum.of (GrPiece G) a (mkGr a g₁),
-              ⁅DirectSum.of (GrPiece G) b (mkGr b g₂),
-               DirectSum.of (GrPiece G) c (mkGr c g₃)⁆⁆ =
-            ⁅⁅DirectSum.of (GrPiece G) a (mkGr a g₁),
-              DirectSum.of (GrPiece G) b (mkGr b g₂)⁆,
-              DirectSum.of (GrPiece G) c (mkGr c g₃)⁆ +
-            ⁅DirectSum.of (GrPiece G) b (mkGr b g₂),
-              ⁅DirectSum.of (GrPiece G) a (mkGr a g₁),
-               DirectSum.of (GrPiece G) c (mkGr c g₃)⁆⁆
-          simp only [grLie_bracket_of, grPieceBracket_mk]
-          rw [directSum_of_cast (show a + (b + c) = M by omega),
-            directSum_of_cast (show b + (a + c) = M by omega), ← map_add]
+          change ⁅DirectSum.of (q125 G) a (q128 a g₁),
+              ⁅DirectSum.of (q125 G) b (q128 b g₂),
+               DirectSum.of (q125 G) c (q128 c g₃)⁆⁆ =
+            ⁅⁅DirectSum.of (q125 G) a (q128 a g₁),
+              DirectSum.of (q125 G) b (q128 b g₂)⁆,
+              DirectSum.of (q125 G) c (q128 c g₃)⁆ +
+            ⁅DirectSum.of (q125 G) b (q128 b g₂),
+              ⁅DirectSum.of (q125 G) a (q128 a g₁),
+               DirectSum.of (q125 G) c (q128 c g₃)⁆⁆
+          simp only [q139, q137]
+          rw [q140 (show a + (b + c) = M by omega),
+            q140 (show b + (a + c) = M by omega), ← map_add]
           congr 1
-          rw [mkGr_cast (show a + (b + c) = M by omega),
-            mkGr_cast (show b + (a + c) = M by omega),
-            ← mkGr_mul, mkGr_eq_iff]
+          rw [q141 (show a + (b + c) = M by omega),
+            q141 (show b + (a + c) = M by omega),
+            ← q130, q129]
           rw [← map_mul (f := q)] at hq_leibniz
           exact QuotientGroup.eq.mp hq_leibniz
 
-/-! ### Part 4C: Graded Magnus Homomorphism `grMagnus : GrLie F_n →ₗ⁅ℤ⁆ WordAlg n` -/
+/-! ### Part 4C: Graded Magnus Homomorphism `q148 : q127 F_n →ₗ⁅ℤ⁆ q64 n` -/
 
-abbrev WordAlg4 (n : ℕ) : Type := MonoidAlgebra ℤ (FreeMonoid (Fin n))
+abbrev q142 (n : ℕ) : Type := MonoidAlgebra ℤ (FreeMonoid (Fin n))
 
 private noncomputable local instance (priority := 100) wordAlg4LieRing (n : ℕ) :
-    LieRing (WordAlg4 n) := LieRing.ofAssociativeRing
+    LieRing (q142 n) := LieRing.ofAssociativeRing
 
-private def wordEquiv4 (n m : ℕ) : (Fin m → Fin n) ≃ {w : List (Fin n) // w.length = m} where
+private def q143 (n m : ℕ) : (Fin m → Fin n) ≃ {w : List (Fin n) // w.length = m} where
   toFun f := ⟨List.ofFn f, List.length_ofFn⟩
   invFun w i := w.1[i.1]'(by rw [w.2]; exact i.2)
   left_inv f := by ext i; simp
@@ -3533,21 +3533,21 @@ private def wordEquiv4 (n m : ℕ) : (Fin m → Fin n) ≃ {w : List (Fin n) // 
 
 private noncomputable instance wordFintype4 (n m : ℕ) :
     Fintype {w : List (Fin n) // w.length = m} :=
-  Fintype.ofEquiv (Fin m → Fin n) (wordEquiv4 n m)
+  Fintype.ofEquiv (Fin m → Fin n) (q143 n m)
 
-/-- Degree-`m` homogeneous projection of `magnus n m g - 1` into `WordAlg4 n`. -/
-noncomputable def grMagnusRaw (n m : ℕ) (g : FreeGroup (Fin n)) : WordAlg4 n :=
+/-- Degree-`m` homogeneous projection of `q104 n m g - 1` into `q142 n`. -/
+noncomputable def q144 (n m : ℕ) (g : FreeGroup (Fin n)) : q142 n :=
   if m = 0 then 0
   else ∑ w : {w : List (Fin n) // w.length = m},
     MonoidAlgebra.single (FreeMonoid.toList.symm w.1)
-      (((TruncAlg.magnus n m g : TruncAlg n m) - 1) ⟨w.1, le_of_eq w.2⟩)
+      (((TruncAlg.q104 n m g : TruncAlg n m) - 1) ⟨w.1, le_of_eq w.2⟩)
 
-lemma grMagnusRaw_coeff {n m : ℕ} (hm : 1 ≤ m) (g : FreeGroup (Fin n)) (w : List (Fin n)) :
-    (grMagnusRaw n m g).coeff (FreeMonoid.toList.symm w) =
-      if hw : w.length = m then ((TruncAlg.magnus n m g : TruncAlg n m) - 1) ⟨w, le_of_eq hw⟩
+lemma q145 {n m : ℕ} (hm : 1 ≤ m) (g : FreeGroup (Fin n)) (w : List (Fin n)) :
+    (q144 n m g).coeff (FreeMonoid.toList.symm w) =
+      if hw : w.length = m then ((TruncAlg.q104 n m g : TruncAlg n m) - 1) ⟨w, le_of_eq hw⟩
       else 0 := by
   classical
-  unfold grMagnusRaw
+  unfold q144
   rw [if_neg (by omega), MonoidAlgebra.coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
   by_cases hw : w.length = m
   · rw [dif_pos hw, Finset.sum_eq_single (⟨w, hw⟩ : {w : List (Fin n) // w.length = m})]
@@ -3562,57 +3562,57 @@ lemma grMagnusRaw_coeff {n m : ℕ} (hm : 1 ≤ m) (g : FreeGroup (Fin n)) (w : 
     rw [MonoidAlgebra.coeff_single, Finsupp.single_apply, if_neg]
     intro h; have := FreeMonoid.toList.symm.injective h; rw [← this] at hw; exact hw u.2
 
-/-- Degree-`m` graded Magnus homomorphism `GrPiece (FreeGroup (Fin n)) m →+ WordAlg4 n`. -/
-noncomputable def grMagnusPiece (n m : ℕ) : GrPiece (FreeGroup (Fin n)) m →+ WordAlg4 n :=
+/-- Degree-`m` graded Magnus homomorphism `q125 (FreeGroup (Fin n)) m →+ q142 n`. -/
+noncomputable def q146 (n m : ℕ) : q125 (FreeGroup (Fin n)) m →+ q142 n :=
   if hm : m = 0 then 0
   else
     have hm1 : 1 ≤ m := Nat.pos_of_ne_zero hm
     let F := FreeGroup (Fin n)
-    let hom : (gamma F m ⧸ (gamma F (m + 1)).subgroupOf (gamma F m)) →* Multiplicative (WordAlg4 n) :=
-      QuotientGroup.lift ((gamma F (m + 1)).subgroupOf (gamma F m))
-        { toFun := fun g => Multiplicative.ofAdd (grMagnusRaw n m g.1)
+    let hom : (q112 F m ⧸ (q112 F (m + 1)).subgroupOf (q112 F m)) →* Multiplicative (q142 n) :=
+      QuotientGroup.lift ((q112 F (m + 1)).subgroupOf (q112 F m))
+        { toFun := fun g => Multiplicative.ofAdd (q144 n m g.1)
           map_one' := by
-            change Multiplicative.ofAdd (grMagnusRaw n m 1) = Multiplicative.ofAdd 0
+            change Multiplicative.ofAdd (q144 n m 1) = Multiplicative.ofAdd 0
             refine congr_arg Multiplicative.ofAdd ?_
             apply MonoidAlgebra.ext; ext x
-            rw [← FreeMonoid.toList.symm_apply_apply x, grMagnusRaw_coeff hm1]
+            rw [← FreeMonoid.toList.symm_apply_apply x, q145 hm1]
             simp
           map_mul' := fun g₁ g₂ => by
-            change Multiplicative.ofAdd (grMagnusRaw n m (g₁.1 * g₂.1)) =
-              Multiplicative.ofAdd (grMagnusRaw n m g₁.1 + grMagnusRaw n m g₂.1)
+            change Multiplicative.ofAdd (q144 n m (g₁.1 * g₂.1)) =
+              Multiplicative.ofAdd (q144 n m g₁.1 + q144 n m g₂.1)
             refine congr_arg Multiplicative.ofAdd ?_
             apply MonoidAlgebra.ext; ext x
             rw [← FreeMonoid.toList.symm_apply_apply x, MonoidAlgebra.coeff_add, Finsupp.add_apply,
-              grMagnusRaw_coeff hm1, grMagnusRaw_coeff hm1, grMagnusRaw_coeff hm1]
+              q145 hm1, q145 hm1, q145 hm1]
             split_ifs with hw
-            · have h1 := magnus_gamma_inIdealPow n m m hm1 g₁.1 g₁.2
-              have h2 := magnus_gamma_inIdealPow n m m hm1 g₂.1 g₂.2
-              have h3 := (TruncAlg.mul_sub_one_lead hm1 h1 h2).2 ⟨_, le_of_eq hw⟩ hw
+            · have h1 := q123 n m m hm1 g₁.1 g₁.2
+              have h2 := q123 n m m hm1 g₂.1 g₂.2
+              have h3 := (TruncAlg.q109 hm1 h1 h2).2 ⟨_, le_of_eq hw⟩ hw
               rwa [← map_mul] at h3
             · simp }
         (fun g hg => by
-          change Multiplicative.ofAdd (grMagnusRaw n m g.1) = Multiplicative.ofAdd 0
+          change Multiplicative.ofAdd (q144 n m g.1) = Multiplicative.ofAdd 0
           refine congr_arg Multiplicative.ofAdd ?_
           apply MonoidAlgebra.ext; ext x
-          rw [← FreeMonoid.toList.symm_apply_apply x, grMagnusRaw_coeff hm1]
+          rw [← FreeMonoid.toList.symm_apply_apply x, q145 hm1]
           split_ifs with hw
-          · have h1 := magnus_gamma_inIdealPow n m (m + 1) (by omega) g.1 hg
+          · have h1 := q123 n m (m + 1) (by omega) g.1 hg
             exact h1 ⟨_, le_of_eq hw⟩ (by dsimp only; omega)
           · simp)
     { toFun := fun q => Multiplicative.toAdd (hom q.1)
       map_zero' := by change Multiplicative.toAdd (hom 1) = 0; rw [map_one]; rfl
       map_add' := fun q₁ q₂ => by change Multiplicative.toAdd (hom (q₁.1 * q₂.1)) = _; rw [map_mul]; rfl }
 
-lemma grMagnusPiece_mk {n m : ℕ} (hm : 1 ≤ m) (g : gamma (FreeGroup (Fin n)) m) :
-    grMagnusPiece n m (mkGr m g) = grMagnusRaw n m g.1 := by
-  unfold grMagnusPiece
+lemma q147 {n m : ℕ} (hm : 1 ≤ m) (g : q112 (FreeGroup (Fin n)) m) :
+    q146 n m (q128 m g) = q144 n m g.1 := by
+  unfold q146
   rw [dif_neg (by omega)]
   rfl
 
-/-- Total graded Magnus Lie homomorphism `GrLie (FreeGroup (Fin n)) →ₗ⁅ℤ⁆ WordAlg4 n`. -/
-noncomputable def grMagnus (n : ℕ) : GrLie (FreeGroup (Fin n)) →ₗ⁅ℤ⁆ WordAlg4 n :=
-  let toAdd : GrLie (FreeGroup (Fin n)) →+ WordAlg4 n :=
-    DirectSum.toAddMonoid (grMagnusPiece n)
+/-- Total graded Magnus Lie homomorphism `q127 (FreeGroup (Fin n)) →ₗ⁅ℤ⁆ q142 n`. -/
+noncomputable def q148 (n : ℕ) : q127 (FreeGroup (Fin n)) →ₗ⁅ℤ⁆ q142 n :=
+  let toAdd : q127 (FreeGroup (Fin n)) →+ q142 n :=
+    DirectSum.toAddMonoid (q146 n)
   { toAdd.toIntLinearMap with
     map_lie' := fun {x y} => by
       change toAdd ⁅x, y⁆ = toAdd x * toAdd y - toAdd y * toAdd x
@@ -3628,36 +3628,36 @@ noncomputable def grMagnus (n : ℕ) : GrLie (FreeGroup (Fin n)) →ₗ⁅ℤ⁆
         | of b v =>
           by_cases ha0 : a = 0
           · subst ha0
-            rw [grPiece_zero_eq_zero u, map_zero, zero_lie, map_zero, zero_mul, mul_zero, sub_self]
+            rw [q132 u, map_zero, zero_lie, map_zero, zero_mul, mul_zero, sub_self]
           by_cases hb0 : b = 0
           · subst hb0
-            rw [grPiece_zero_eq_zero v, map_zero, lie_zero, map_zero, mul_zero, zero_mul, sub_self]
+            rw [q132 v, map_zero, lie_zero, map_zero, mul_zero, zero_mul, sub_self]
           have ha1 : 1 ≤ a := Nat.pos_of_ne_zero ha0
           have hb1 : 1 ≤ b := Nat.pos_of_ne_zero hb0
-          rw [grLie_bracket_of]
+          rw [q139]
           rcases u with ⟨u⟩; rcases v with ⟨v⟩
           induction u using QuotientGroup.induction_on with | H g₁ =>
           induction v using QuotientGroup.induction_on with | H g₂ =>
-          change toAdd (DirectSum.of (GrPiece _) (a + b) (grPieceBracket a b (mkGr a g₁) (mkGr b g₂))) =
-            toAdd (DirectSum.of (GrPiece _) a (mkGr a g₁)) *
-              toAdd (DirectSum.of (GrPiece _) b (mkGr b g₂)) -
-            toAdd (DirectSum.of (GrPiece _) b (mkGr b g₂)) *
-              toAdd (DirectSum.of (GrPiece _) a (mkGr a g₁))
-          rw [grPieceBracket_mk]
-          simp only [toAdd, DirectSum.toAddMonoid_of, grMagnusPiece_mk ha1, grMagnusPiece_mk hb1,
-            grMagnusPiece_mk (show 1 ≤ a + b by omega)]
+          change toAdd (DirectSum.of (q125 _) (a + b) (q136 a b (q128 a g₁) (q128 b g₂))) =
+            toAdd (DirectSum.of (q125 _) a (q128 a g₁)) *
+              toAdd (DirectSum.of (q125 _) b (q128 b g₂)) -
+            toAdd (DirectSum.of (q125 _) b (q128 b g₂)) *
+              toAdd (DirectSum.of (q125 _) a (q128 a g₁))
+          rw [q137]
+          simp only [toAdd, DirectSum.toAddMonoid_of, q147 ha1, q147 hb1,
+            q147 (show 1 ≤ a + b by omega)]
           -- Compare coefficients on every word w : FreeMonoid (Fin n)!
           apply MonoidAlgebra.ext; ext w0
           rw [← FreeMonoid.toList.symm_apply_apply w0]
           set w := FreeMonoid.toList w0
-          rw [grMagnusRaw_coeff (by omega), MonoidAlgebra.coeff_sub, Finsupp.sub_apply]
-          -- Helper: coefficient of product of grMagnusRaw p x₁ and grMagnusRaw q x₂
+          rw [q145 (by omega), MonoidAlgebra.coeff_sub, Finsupp.sub_apply]
+          -- Helper: coefficient of product of q144 p x₁ and q144 q x₂
           have hmul_raw : ∀ (d p q : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) (hd : p + q ≤ d)
-              (x₁ : gamma (FreeGroup (Fin n)) p) (x₂ : gamma (FreeGroup (Fin n)) q),
-              (grMagnusRaw n p x₁.1 * grMagnusRaw n q x₂.1).coeff (FreeMonoid.toList.symm w) =
+              (x₁ : q112 (FreeGroup (Fin n)) p) (x₂ : q112 (FreeGroup (Fin n)) q),
+              (q144 n p x₁.1 * q144 n q x₂.1).coeff (FreeMonoid.toList.symm w) =
                 if hw : w.length = p + q then
-                  (((TruncAlg.magnus n d x₁.1 : TruncAlg n d) - 1) *
-                   ((TruncAlg.magnus n d x₂.1 : TruncAlg n d) - 1)) ⟨w, by omega⟩
+                  (((TruncAlg.q104 n d x₁.1 : TruncAlg n d) - 1) *
+                   ((TruncAlg.q104 n d x₂.1 : TruncAlg n d) - 1)) ⟨w, by omega⟩
                 else 0 := by
             intro d p q hp hq hd x₁ x₂
             classical
@@ -3674,26 +3674,26 @@ noncomputable def grMagnus (n : ℕ) : GrLie (FreeGroup (Fin n)) →ₗ⁅ℤ⁆
               have hprod_eq : wp * wq = FreeMonoid.toList.symm w := by
                 apply FreeMonoid.toList.injective
                 simp [wp, wq, List.take_append_drop]
-              have hLHS : ∑ x ∈ (grMagnusRaw n p x₁.1).coeff.support,
-                  ∑ y ∈ (grMagnusRaw n q x₂.1).coeff.support,
+              have hLHS : ∑ x ∈ (q144 n p x₁.1).coeff.support,
+                  ∑ y ∈ (q144 n q x₂.1).coeff.support,
                     (if x * y = FreeMonoid.toList.symm w then
-                      (grMagnusRaw n p x₁.1).coeff x * (grMagnusRaw n q x₂.1).coeff y else 0) =
-                  (grMagnusRaw n p x₁.1).coeff wp * (grMagnusRaw n q x₂.1).coeff wq := by
-                have hinner : ∀ x ∈ (grMagnusRaw n p x₁.1).coeff.support,
-                    ∑ y ∈ (grMagnusRaw n q x₂.1).coeff.support,
+                      (q144 n p x₁.1).coeff x * (q144 n q x₂.1).coeff y else 0) =
+                  (q144 n p x₁.1).coeff wp * (q144 n q x₂.1).coeff wq := by
+                have hinner : ∀ x ∈ (q144 n p x₁.1).coeff.support,
+                    ∑ y ∈ (q144 n q x₂.1).coeff.support,
                       (if x * y = FreeMonoid.toList.symm w then
-                        (grMagnusRaw n p x₁.1).coeff x * (grMagnusRaw n q x₂.1).coeff y else 0) =
-                    if x = wp then (grMagnusRaw n p x₁.1).coeff wp * (grMagnusRaw n q x₂.1).coeff wq else 0 := by
+                        (q144 n p x₁.1).coeff x * (q144 n q x₂.1).coeff y else 0) =
+                    if x = wp then (q144 n p x₁.1).coeff wp * (q144 n q x₂.1).coeff wq else 0 := by
                   intro x hx
                   have hx_len : (FreeMonoid.toList x).length = p := by
                     have hnz := Finsupp.mem_support_iff.mp hx
-                    rw [← FreeMonoid.toList.symm_apply_apply x, grMagnusRaw_coeff hp] at hnz
+                    rw [← FreeMonoid.toList.symm_apply_apply x, q145 hp] at hnz
                     split_ifs at hnz with hl
                     · exact hl
                     · exact absurd rfl hnz
                   by_cases hxw : x = wp
                   · subst hxw; rw [if_pos rfl]
-                    by_cases hwq_supp : wq ∈ (grMagnusRaw n q x₂.1).coeff.support
+                    by_cases hwq_supp : wq ∈ (q144 n q x₂.1).coeff.support
                     · rw [Finset.sum_eq_single wq]
                       · rw [if_pos hprod_eq]
                       · intro y _ hy
@@ -3720,22 +3720,22 @@ noncomputable def grMagnus (n : ℕ) : GrLie (FreeGroup (Fin n)) →ₗ⁅ℤ⁆
                     simp only [FreeMonoid.toList_mul, Equiv.apply_symm_apply, List.take_left' hx_len] at this
                     exact FreeMonoid.toList.injective (by simpa [wp] using this)
                 rw [Finset.sum_congr rfl hinner]
-                by_cases hwp_supp : wp ∈ (grMagnusRaw n p x₁.1).coeff.support
+                by_cases hwp_supp : wp ∈ (q144 n p x₁.1).coeff.support
                 · rw [Finset.sum_eq_single wp (fun _ _ h => if_neg h) (fun h => absurd hwp_supp h), if_pos rfl]
                 · rw [Finsupp.notMem_support_iff.mp hwp_supp, zero_mul]
                   apply Finset.sum_eq_zero; intro x hx
                   rw [if_neg]; rintro rfl; exact hwp_supp hx
-              rw [hLHS, TruncAlg.mul_apply]
+              rw [hLHS, TruncAlg.q89]
               -- RHS: only j = p contributes because x₁ ∈ I^p and x₂ ∈ I^q!
-              have hx₁_I := magnus_gamma_inIdealPow n d p hp x₁.1 x₁.2
-              have hx₂_I := magnus_gamma_inIdealPow n d q hq x₂.1 x₂.2
+              have hx₁_I := q123 n d p hp x₁.1 x₁.2
+              have hx₂_I := q123 n d q hq x₂.1 x₂.2
               rw [Finset.sum_eq_single (⟨p, by omega⟩ : Fin (w.length + 1))]
-              · simp only [wp, wq, grMagnusRaw_coeff hp, grMagnusRaw_coeff hq, dif_pos hwp_len, dif_pos hwq_len]
+              · simp only [wp, wq, q145 hp, q145 hq, dif_pos hwp_len, dif_pos hwq_len]
                 congr 1
-                · simp only [TruncAlg.sub_apply, TruncAlg.one_apply,
-                    TruncAlg.magnus_restrict (show p ≤ d by omega)]
-                · simp only [TruncAlg.sub_apply, TruncAlg.one_apply,
-                    TruncAlg.magnus_restrict (show q ≤ d by omega)]
+                · simp only [TruncAlg.sub_apply, TruncAlg.q88,
+                    TruncAlg.q106 (show p ≤ d by omega)]
+                · simp only [TruncAlg.sub_apply, TruncAlg.q88,
+                    TruncAlg.q106 (show q ≤ d by omega)]
               · intro j _ hj
                 have hj_ne : j.1 ≠ p := fun h => hj (Fin.ext h)
                 by_cases hlt : j.1 < p
@@ -3748,11 +3748,11 @@ noncomputable def grMagnus (n : ℕ) : GrLie (FreeGroup (Fin n)) →ₗ⁅ℤ⁆
               rw [if_neg]; intro hmul
               have hx_len : (FreeMonoid.toList x).length = p := by
                 have hnz := Finsupp.mem_support_iff.mp hx
-                rw [← FreeMonoid.toList.symm_apply_apply x, grMagnusRaw_coeff hp] at hnz
+                rw [← FreeMonoid.toList.symm_apply_apply x, q145 hp] at hnz
                 split_ifs at hnz with hl; exact hl; exact absurd rfl hnz
               have hy_len : (FreeMonoid.toList y).length = q := by
                 have hnz := Finsupp.mem_support_iff.mp hy
-                rw [← FreeMonoid.toList.symm_apply_apply y, grMagnusRaw_coeff hq] at hnz
+                rw [← FreeMonoid.toList.symm_apply_apply y, q145 hq] at hnz
                 split_ifs at hnz with hl; exact hl; exact absurd rfl hnz
               have hlen := congr_arg (fun l => (FreeMonoid.toList l).length) hmul
               simp only [FreeMonoid.toList_mul, List.length_append, Equiv.apply_symm_apply, hx_len, hy_len] at hlen
@@ -3761,50 +3761,50 @@ noncomputable def grMagnus (n : ℕ) : GrLie (FreeGroup (Fin n)) →ₗ⁅ℤ⁆
           by_cases hw : w.length = a + b
           · have hw' : w.length = b + a := by omega
             rw [dif_pos hw, dif_pos hw, dif_pos hw']
-            have h1 := magnus_gamma_inIdealPow n (a + b) a ha1 g₁.1 g₁.2
-            have h2 := magnus_gamma_inIdealPow n (a + b) b hb1 g₂.1 g₂.2
-            have hcomm := (TruncAlg.comm_sub_one_lead ha1 hb1 h1 h2).2 ⟨w, le_of_eq hw⟩ hw
+            have h1 := q123 n (a + b) a ha1 g₁.1 g₁.2
+            have h2 := q123 n (a + b) b hb1 g₂.1 g₂.2
+            have hcomm := (TruncAlg.q111 ha1 hb1 h1 h2).2 ⟨w, le_of_eq hw⟩ hw
             rw [← map_commutatorElement] at hcomm
             rw [hcomm, TruncAlg.sub_apply]
           · have hw' : w.length ≠ b + a := by omega
             rw [dif_neg hw, dif_neg hw, dif_neg hw', sub_self] }
 
-/-- Canonical Lie algebra homomorphism `α : FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ GrLie (FreeGroup (Fin n))`. -/
-noncomputable def freeLieToGrLie (n : ℕ) :
-    FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ GrLie (FreeGroup (Fin n)) :=
+/-- Canonical Lie algebra homomorphism `α : FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ q127 (FreeGroup (Fin n))`. -/
+noncomputable def q149 (n : ℕ) :
+    FreeLieAlgebra ℤ (Fin n) →ₗ⁅ℤ⁆ q127 (FreeGroup (Fin n)) :=
   FreeLieAlgebra.lift ℤ fun i =>
-    DirectSum.of (GrPiece (FreeGroup (Fin n))) 1 (mkGr 1 ⟨FreeGroup.of i, trivial⟩)
+    DirectSum.of (q125 (FreeGroup (Fin n))) 1 (q128 1 ⟨FreeGroup.of i, trivial⟩)
 
-/-- `freeLieToGrLie n` is surjective onto `GrLie (FreeGroup (Fin n))`! -/
-theorem freeLieToGrLie_surjective (n : ℕ) : Function.Surjective (freeLieToGrLie n) := by
+/-- `q149 n` is surjective onto `q127 (FreeGroup (Fin n))`! -/
+theorem q150 (n : ℕ) : Function.Surjective (q149 n) := by
   let F := FreeGroup (Fin n)
-  let R : LieSubalgebra ℤ (GrLie F) := (freeLieToGrLie n).range
-  have hof_deg1 : ∀ g : F, DirectSum.of (GrPiece F) 1 (mkGr 1 ⟨g, trivial⟩) ∈ R := by
+  let R : LieSubalgebra ℤ (q127 F) := (q149 n).range
+  have hof_deg1 : ∀ g : F, DirectSum.of (q125 F) 1 (q128 1 ⟨g, trivial⟩) ∈ R := by
     intro g
     induction g using FreeGroup.induction_on with
     | C1 =>
-      change DirectSum.of (GrPiece F) 1 (mkGr 1 1) ∈ R
-      rw [mkGr_one, map_zero]; exact R.zero_mem
+      change DirectSum.of (q125 F) 1 (q128 1 1) ∈ R
+      rw [q131, map_zero]; exact R.zero_mem
     | of i =>
       exact ⟨FreeLieAlgebra.of ℤ i, FreeLieAlgebra.lift_of_apply _ _⟩
     | inv_of i =>
-      have hmem : DirectSum.of (GrPiece F) 1 (mkGr 1 ⟨FreeGroup.of i, trivial⟩) ∈ R :=
+      have hmem : DirectSum.of (q125 F) 1 (q128 1 ⟨FreeGroup.of i, trivial⟩) ∈ R :=
         ⟨FreeLieAlgebra.of ℤ i, FreeLieAlgebra.lift_of_apply _ _⟩
-      have hneg : DirectSum.of (GrPiece F) 1 (mkGr 1 ⟨(FreeGroup.of i)⁻¹, trivial⟩) =
-          -(DirectSum.of (GrPiece F) 1 (mkGr 1 ⟨FreeGroup.of i, trivial⟩)) := by
+      have hneg : DirectSum.of (q125 F) 1 (q128 1 ⟨(FreeGroup.of i)⁻¹, trivial⟩) =
+          -(DirectSum.of (q125 F) 1 (q128 1 ⟨FreeGroup.of i, trivial⟩)) := by
         rw [← map_neg]; rfl
       rw [hneg]; exact R.neg_mem hmem
     | mul a b ha hb =>
-      have hmul : DirectSum.of (GrPiece F) 1 (mkGr 1 ⟨a * b, trivial⟩) =
-          DirectSum.of (GrPiece F) 1 (mkGr 1 ⟨a, trivial⟩) +
-          DirectSum.of (GrPiece F) 1 (mkGr 1 ⟨b, trivial⟩) := by
+      have hmul : DirectSum.of (q125 F) 1 (q128 1 ⟨a * b, trivial⟩) =
+          DirectSum.of (q125 F) 1 (q128 1 ⟨a, trivial⟩) +
+          DirectSum.of (q125 F) 1 (q128 1 ⟨b, trivial⟩) := by
         rw [← map_add]; rfl
       rw [hmul]; exact R.add_mem ha hb
-  have hof_mem : ∀ m : ℕ, ∀ x : GrPiece F m, DirectSum.of (GrPiece F) m x ∈ R := by
+  have hof_mem : ∀ m : ℕ, ∀ x : q125 F m, DirectSum.of (q125 F) m x ∈ R := by
     intro m
     induction m with
     | zero =>
-      intro x; rw [grPiece_zero_eq_zero x, map_zero]; exact R.zero_mem
+      intro x; rw [q132 x, map_zero]; exact R.zero_mem
     | succ m ih =>
       by_cases hm0 : m = 0
       · subst hm0
@@ -3814,43 +3814,43 @@ theorem freeLieToGrLie_surjective (n : ℕ) : Function.Surjective (freeLieToGrLi
       · have hm1 : 1 ≤ m := Nat.pos_of_ne_zero hm0
         intro x; rcases x with ⟨q⟩
         induction q using QuotientGroup.induction_on with | H g =>
-        change DirectSum.of (GrPiece F) (m + 1) (mkGr (m + 1) g) ∈ R
+        change DirectSum.of (q125 F) (m + 1) (q128 (m + 1) g) ∈ R
         rcases g with ⟨g, hg⟩
-        -- Induction on closure of commutators [gamma m, ⊤]!
-        have hmem_succ : ∀ y ∈ Subgroup.closure {g : F | ∃ g₁ ∈ gamma F m, ∃ g₂ ∈ (⊤ : Subgroup F), ⁅g₁, g₂⁆ = g},
-            ∀ hy : y ∈ gamma F (m + 1), DirectSum.of (GrPiece F) (m + 1) (mkGr (m + 1) ⟨y, hy⟩) ∈ R := by
+        -- Induction on closure of commutators [q112 m, ⊤]!
+        have hmem_succ : ∀ y ∈ Subgroup.closure {g : F | ∃ g₁ ∈ q112 F m, ∃ g₂ ∈ (⊤ : Subgroup F), ⁅g₁, g₂⁆ = g},
+            ∀ hy : y ∈ q112 F (m + 1), DirectSum.of (q125 F) (m + 1) (q128 (m + 1) ⟨y, hy⟩) ∈ R := by
           intro y hy_cl
           induction hy_cl using Subgroup.closure_induction with
           | mem y hy =>
             intro hy'
             rcases hy with ⟨a, ha, b, _, rfl⟩
-            have h1 : DirectSum.of (GrPiece F) m (mkGr m ⟨a, ha⟩) ∈ R := ih (mkGr m ⟨a, ha⟩)
-            have h2 : DirectSum.of (GrPiece F) 1 (mkGr 1 ⟨b, trivial⟩) ∈ R := hof_deg1 b
+            have h1 : DirectSum.of (q125 F) m (q128 m ⟨a, ha⟩) ∈ R := ih (q128 m ⟨a, ha⟩)
+            have h2 : DirectSum.of (q125 F) 1 (q128 1 ⟨b, trivial⟩) ∈ R := hof_deg1 b
             have hbr := R.lie_mem h1 h2
-            rw [grLie_bracket_of, grPieceBracket_mk] at hbr
+            rw [q139, q137] at hbr
             exact hbr
           | one =>
             intro _
-            change DirectSum.of (GrPiece F) (m + 1) (mkGr (m + 1) 1) ∈ R
-            rw [mkGr_one, map_zero]; exact R.zero_mem
+            change DirectSum.of (q125 F) (m + 1) (q128 (m + 1) 1) ∈ R
+            rw [q131, map_zero]; exact R.zero_mem
           | mul a b ha hb iha ihb =>
             intro hab'
-            have ha' : a ∈ gamma F (m + 1) := by rw [gamma_succ m hm1]; exact ha
-            have hb' : b ∈ gamma F (m + 1) := by rw [gamma_succ m hm1]; exact hb
-            have hmul : DirectSum.of (GrPiece F) (m + 1) (mkGr (m + 1) ⟨a * b, hab'⟩) =
-                DirectSum.of (GrPiece F) (m + 1) (mkGr (m + 1) ⟨a, ha'⟩) +
-                DirectSum.of (GrPiece F) (m + 1) (mkGr (m + 1) ⟨b, hb'⟩) := by
+            have ha' : a ∈ q112 F (m + 1) := by rw [q116 m hm1]; exact ha
+            have hb' : b ∈ q112 F (m + 1) := by rw [q116 m hm1]; exact hb
+            have hmul : DirectSum.of (q125 F) (m + 1) (q128 (m + 1) ⟨a * b, hab'⟩) =
+                DirectSum.of (q125 F) (m + 1) (q128 (m + 1) ⟨a, ha'⟩) +
+                DirectSum.of (q125 F) (m + 1) (q128 (m + 1) ⟨b, hb'⟩) := by
               rw [← map_add]; rfl
             rw [hmul]; exact R.add_mem (iha ha') (ihb hb')
           | inv a ha iha =>
             intro ha_inv'
-            have ha' : a ∈ gamma F (m + 1) := by rw [gamma_succ m hm1]; exact ha
-            have hneg : DirectSum.of (GrPiece F) (m + 1) (mkGr (m + 1) ⟨a⁻¹, ha_inv'⟩) =
-                -(DirectSum.of (GrPiece F) (m + 1) (mkGr (m + 1) ⟨a, ha'⟩)) := by
+            have ha' : a ∈ q112 F (m + 1) := by rw [q116 m hm1]; exact ha
+            have hneg : DirectSum.of (q125 F) (m + 1) (q128 (m + 1) ⟨a⁻¹, ha_inv'⟩) =
+                -(DirectSum.of (q125 F) (m + 1) (q128 (m + 1) ⟨a, ha'⟩)) := by
               rw [← map_neg]; rfl
             rw [hneg]; exact R.neg_mem (iha ha')
-        have hg_cl : g ∈ Subgroup.closure {g : F | ∃ g₁ ∈ gamma F m, ∃ g₂ ∈ (⊤ : Subgroup F), ⁅g₁, g₂⁆ = g} := by
-          have := hg; rwa [gamma_succ m hm1] at this
+        have hg_cl : g ∈ Subgroup.closure {g : F | ∃ g₁ ∈ q112 F m, ∃ g₂ ∈ (⊤ : Subgroup F), ⁅g₁, g₂⁆ = g} := by
+          have := hg; rwa [q116 m hm1] at this
         exact hmem_succ g hg_cl hg
   intro y
   have hy : y ∈ R := by
@@ -3868,32 +3868,32 @@ open scoped commutatorElement
 open OMA.S_mo_90076
 
 private noncomputable local instance (priority := 100) wordAlg5LieRing (n : ℕ) :
-    LieRing (Part3.WordAlg n) := LieRing.ofAssociativeRing
+    LieRing (Part3.q64 n) := LieRing.ofAssociativeRing
 
-/-! ### Part 5A: Magnus-Witt Isomorphism between `GrLie F_n` and `lieHomog` -/
+/-! ### Part 5A: Magnus-Witt Isomorphism between `q127 F_n` and `q83` -/
 
-lemma grMagnus_comp_freeLieToGrLie (n : ℕ) :
-    (Part4.grMagnus n).comp (Part4.freeLieToGrLie n) = Part3.evalWord n := by
+lemma q151 (n : ℕ) :
+    (Part4.q148 n).comp (Part4.q149 n) = Part3.q65 n := by
   classical
   apply FreeLieAlgebra.hom_ext
   intro i
-  change Part4.grMagnus n (Part4.freeLieToGrLie n (FreeLieAlgebra.of ℤ i)) =
-    Part3.evalWord n (FreeLieAlgebra.of ℤ i)
-  have h1 : Part4.freeLieToGrLie n (FreeLieAlgebra.of ℤ i) =
-      DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) 1
-        (Part4.mkGr 1 ⟨FreeGroup.of i, trivial⟩) :=
+  change Part4.q148 n (Part4.q149 n (FreeLieAlgebra.of ℤ i)) =
+    Part3.q65 n (FreeLieAlgebra.of ℤ i)
+  have h1 : Part4.q149 n (FreeLieAlgebra.of ℤ i) =
+      DirectSum.of (Part4.q125 (FreeGroup (Fin n))) 1
+        (Part4.q128 1 ⟨FreeGroup.of i, trivial⟩) :=
     FreeLieAlgebra.lift_of_apply _ i
-  have h2 : Part3.evalWord n (FreeLieAlgebra.of ℤ i) =
+  have h2 : Part3.q65 n (FreeLieAlgebra.of ℤ i) =
       MonoidAlgebra.single (FreeMonoid.of i) (1 : ℤ) :=
     FreeLieAlgebra.lift_of_apply _ i
   rw [h1, h2]
-  change DirectSum.toAddMonoid (Part4.grMagnusPiece n)
-      (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) 1
-        (Part4.mkGr 1 ⟨FreeGroup.of i, trivial⟩)) =
+  change DirectSum.toAddMonoid (Part4.q146 n)
+      (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) 1
+        (Part4.q128 1 ⟨FreeGroup.of i, trivial⟩)) =
     MonoidAlgebra.single (FreeMonoid.of i) (1 : ℤ)
-  rw [DirectSum.toAddMonoid_of, Part4.grMagnusPiece_mk le_rfl]
+  rw [DirectSum.toAddMonoid_of, Part4.q147 le_rfl]
   apply MonoidAlgebra.ext; ext x
-  rw [← FreeMonoid.toList.symm_apply_apply x, Part4.grMagnusRaw_coeff le_rfl]
+  rw [← FreeMonoid.toList.symm_apply_apply x, Part4.q145 le_rfl]
   rw [MonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hx : FreeMonoid.of i = FreeMonoid.toList.symm (FreeMonoid.toList x)
   · have hlist : FreeMonoid.toList x = [i] := by
@@ -3901,17 +3901,17 @@ lemma grMagnus_comp_freeLieToGrLie (n : ℕ) :
       simpa using h.symm
     have hlen : (FreeMonoid.toList x).length = 1 := by simp [hlist]
     rw [dif_pos hlen, if_pos hx]
-    have hval : (Part4.TruncAlg.magnus n 1 (FreeGroup.of i) : Part4.TruncAlg n 1) =
-        1 + Part4.TruncAlg.gen i := by
-      simp [Part4.TruncAlg.magnus, Part4.TruncAlg.unitOfAug]
+    have hval : (Part4.TruncAlg.q104 n 1 (FreeGroup.of i) : Part4.TruncAlg n 1) =
+        1 + Part4.TruncAlg.q102 i := by
+      simp [Part4.TruncAlg.q104, Part4.TruncAlg.q101]
     rw [hval, add_sub_cancel_left]
     change (if FreeMonoid.toList x = [i] then (1 : ℤ) else 0) = 1
     rw [if_pos hlist]
   · rw [if_neg hx]
     split_ifs with hlen
-    · have hval : (Part4.TruncAlg.magnus n 1 (FreeGroup.of i) : Part4.TruncAlg n 1) =
-          1 + Part4.TruncAlg.gen i := by
-        simp [Part4.TruncAlg.magnus, Part4.TruncAlg.unitOfAug]
+    · have hval : (Part4.TruncAlg.q104 n 1 (FreeGroup.of i) : Part4.TruncAlg n 1) =
+          1 + Part4.TruncAlg.q102 i := by
+        simp [Part4.TruncAlg.q104, Part4.TruncAlg.q101]
       rw [hval, add_sub_cancel_left]
       change (if FreeMonoid.toList x = [i] then (1 : ℤ) else 0) = 0
       rw [if_neg]
@@ -3921,124 +3921,124 @@ lemma grMagnus_comp_freeLieToGrLie (n : ℕ) :
       simp [hlist]
     · rfl
 
-theorem grMagnus_injective (n : ℕ) : Function.Injective (Part4.grMagnus n) := by
+theorem q152 (n : ℕ) : Function.Injective (Part4.q148 n) := by
   intro x y hxy
-  obtain ⟨a, rfl⟩ := Part4.freeLieToGrLie_surjective n x
-  obtain ⟨b, rfl⟩ := Part4.freeLieToGrLie_surjective n y
-  have h1 : Part3.evalWord n a = Part3.evalWord n b := by
-    rw [← grMagnus_comp_freeLieToGrLie n]; exact hxy
-  rw [Part3.evalWord_injective n h1]
+  obtain ⟨a, rfl⟩ := Part4.q150 n x
+  obtain ⟨b, rfl⟩ := Part4.q150 n y
+  have h1 : Part3.q65 n a = Part3.q65 n b := by
+    rw [← q151 n]; exact hxy
+  rw [Part3.q82 n h1]
 
-lemma grMagnusRaw_eq_zero_iff {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
-    (hg : g ∈ Part4.gamma (FreeGroup (Fin n)) m) :
-    Part4.grMagnusRaw n m g = 0 ↔ g ∈ Part4.gamma (FreeGroup (Fin n)) (m + 1) := by
+lemma q153 {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
+    (hg : g ∈ Part4.q112 (FreeGroup (Fin n)) m) :
+    Part4.q144 n m g = 0 ↔ g ∈ Part4.q112 (FreeGroup (Fin n)) (m + 1) := by
   constructor
   · intro h0
-    have hgm : Part4.grMagnus n (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) m
-        (Part4.mkGr m ⟨g, hg⟩)) = Part4.grMagnus n 0 := by
+    have hgm : Part4.q148 n (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) m
+        (Part4.q128 m ⟨g, hg⟩)) = Part4.q148 n 0 := by
       rw [map_zero]
-      change DirectSum.toAddMonoid (Part4.grMagnusPiece n)
-        (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) m (Part4.mkGr m ⟨g, hg⟩)) = 0
-      rw [DirectSum.toAddMonoid_of, Part4.grMagnusPiece_mk hm]
+      change DirectSum.toAddMonoid (Part4.q146 n)
+        (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) m (Part4.q128 m ⟨g, hg⟩)) = 0
+      rw [DirectSum.toAddMonoid_of, Part4.q147 hm]
       exact h0
-    have hof0 := grMagnus_injective n hgm
-    have hmk0 : Part4.mkGr m ⟨g, hg⟩ = 0 :=
+    have hof0 := q152 n hgm
+    have hmk0 : Part4.q128 m ⟨g, hg⟩ = 0 :=
       DirectSum.of_injective m (by simpa [map_zero] using hof0)
-    rw [← Part4.mkGr_one, Part4.mkGr_eq_iff] at hmk0
+    rw [← Part4.q131, Part4.q129] at hmk0
     simpa [Subgroup.inv_mem_iff] using hmk0
   · intro hmem
-    have hmk0 : Part4.mkGr m ⟨g, hg⟩ = 0 := by
-      rw [← Part4.mkGr_one, Part4.mkGr_eq_iff]
+    have hmk0 : Part4.q128 m ⟨g, hg⟩ = 0 := by
+      rw [← Part4.q131, Part4.q129]
       simpa [Subgroup.inv_mem_iff] using hmem
-    rw [← Part4.grMagnusPiece_mk hm ⟨g, hg⟩, hmk0, map_zero]
+    rw [← Part4.q147 hm ⟨g, hg⟩, hmk0, map_zero]
 
-lemma grMagnusRaw_one {n m : ℕ} (hm : 1 ≤ m) :
-    Part4.grMagnusRaw n m (1 : FreeGroup (Fin n)) = 0 := by
-  change Part4.grMagnusRaw n m (1 : Part4.gamma (FreeGroup (Fin n)) m).1 = 0
-  rw [← Part4.grMagnusPiece_mk hm 1, Part4.mkGr_one, map_zero]
+lemma q154 {n m : ℕ} (hm : 1 ≤ m) :
+    Part4.q144 n m (1 : FreeGroup (Fin n)) = 0 := by
+  change Part4.q144 n m (1 : Part4.q112 (FreeGroup (Fin n)) m).1 = 0
+  rw [← Part4.q147 hm 1, Part4.q131, map_zero]
 
-lemma grMagnusRaw_mul {n m : ℕ} (hm : 1 ≤ m) {g₁ g₂ : FreeGroup (Fin n)}
-    (h₁ : g₁ ∈ Part4.gamma (FreeGroup (Fin n)) m)
-    (h₂ : g₂ ∈ Part4.gamma (FreeGroup (Fin n)) m) :
-    Part4.grMagnusRaw n m (g₁ * g₂) = Part4.grMagnusRaw n m g₁ + Part4.grMagnusRaw n m g₂ := by
-  have h := map_add (Part4.grMagnusPiece n m) (Part4.mkGr m ⟨g₁, h₁⟩) (Part4.mkGr m ⟨g₂, h₂⟩)
-  rw [← Part4.mkGr_mul] at h
-  simpa [Part4.grMagnusPiece_mk hm] using h
+lemma q155 {n m : ℕ} (hm : 1 ≤ m) {g₁ g₂ : FreeGroup (Fin n)}
+    (h₁ : g₁ ∈ Part4.q112 (FreeGroup (Fin n)) m)
+    (h₂ : g₂ ∈ Part4.q112 (FreeGroup (Fin n)) m) :
+    Part4.q144 n m (g₁ * g₂) = Part4.q144 n m g₁ + Part4.q144 n m g₂ := by
+  have h := map_add (Part4.q146 n m) (Part4.q128 m ⟨g₁, h₁⟩) (Part4.q128 m ⟨g₂, h₂⟩)
+  rw [← Part4.q130] at h
+  simpa [Part4.q147 hm] using h
 
-lemma grMagnusRaw_inv {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
-    (hg : g ∈ Part4.gamma (FreeGroup (Fin n)) m) :
-    Part4.grMagnusRaw n m g⁻¹ = -Part4.grMagnusRaw n m g := by
-  have h := grMagnusRaw_mul hm (Subgroup.inv_mem _ hg) hg
-  rw [inv_mul_cancel, grMagnusRaw_one hm] at h
+lemma q156 {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
+    (hg : g ∈ Part4.q112 (FreeGroup (Fin n)) m) :
+    Part4.q144 n m g⁻¹ = -Part4.q144 n m g := by
+  have h := q155 hm (Subgroup.inv_mem _ hg) hg
+  rw [inv_mul_cancel, q154 hm] at h
   exact eq_neg_of_add_eq_zero_left h.symm
 
-lemma grMagnusRaw_pow {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
-    (hg : g ∈ Part4.gamma (FreeGroup (Fin n)) m) (N : ℕ) :
-    Part4.grMagnusRaw n m (g ^ N) = (N : ℤ) • Part4.grMagnusRaw n m g := by
+lemma q157 {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
+    (hg : g ∈ Part4.q112 (FreeGroup (Fin n)) m) (N : ℕ) :
+    Part4.q144 n m (g ^ N) = (N : ℤ) • Part4.q144 n m g := by
   induction N with
-  | zero => simp [grMagnusRaw_one hm]
+  | zero => simp [q154 hm]
   | succ N ih =>
-    rw [pow_succ, grMagnusRaw_mul hm (Subgroup.pow_mem _ hg N) hg, ih]
+    rw [pow_succ, q155 hm (Subgroup.pow_mem _ hg N) hg, ih]
     push_cast; rw [add_smul, one_smul]
 
-lemma grMagnusRaw_zpow {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
-    (hg : g ∈ Part4.gamma (FreeGroup (Fin n)) m) (z : ℤ) :
-    Part4.grMagnusRaw n m (g ^ z) = z • Part4.grMagnusRaw n m g := by
+lemma q158 {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
+    (hg : g ∈ Part4.q112 (FreeGroup (Fin n)) m) (z : ℤ) :
+    Part4.q144 n m (g ^ z) = z • Part4.q144 n m g := by
   cases z with
   | ofNat N =>
-    simpa [Int.ofNat_eq_natCast] using grMagnusRaw_pow hm hg N
+    simpa [Int.ofNat_eq_natCast] using q157 hm hg N
   | negSucc N =>
-    rw [zpow_negSucc, grMagnusRaw_inv hm (Subgroup.pow_mem _ hg (N + 1)), grMagnusRaw_pow hm hg (N + 1)]
+    rw [zpow_negSucc, q156 hm (Subgroup.pow_mem _ hg (N + 1)), q157 hm hg (N + 1)]
     rw [Int.negSucc_eq, neg_smul]; push_cast; rfl
 
-lemma grMagnusRaw_comm {n a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b)
+lemma q159 {n a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b)
     {g₁ g₂ : FreeGroup (Fin n)}
-    (h₁ : g₁ ∈ Part4.gamma (FreeGroup (Fin n)) a)
-    (h₂ : g₂ ∈ Part4.gamma (FreeGroup (Fin n)) b) :
-    Part4.grMagnusRaw n (a + b) ⁅g₁, g₂⁆ =
-      ⁅Part4.grMagnusRaw n a g₁, Part4.grMagnusRaw n b g₂⁆ := by
-  have hlie := (Part4.grMagnus n).map_lie
-    (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) a (Part4.mkGr a ⟨g₁, h₁⟩))
-    (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) b (Part4.mkGr b ⟨g₂, h₂⟩))
-  rw [Part4.grLie_bracket_of, Part4.grPieceBracket_mk] at hlie
-  have heval : ∀ (m : ℕ) (hm : 1 ≤ m) (x : Part4.gamma (FreeGroup (Fin n)) m),
-      Part4.grMagnus n (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) m (Part4.mkGr m x)) =
-      Part4.grMagnusRaw n m x.1 := fun m hm x => by
-    change DirectSum.toAddMonoid (Part4.grMagnusPiece n)
-      (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) m (Part4.mkGr m x)) = _
-    rw [DirectSum.toAddMonoid_of, Part4.grMagnusPiece_mk hm]
+    (h₁ : g₁ ∈ Part4.q112 (FreeGroup (Fin n)) a)
+    (h₂ : g₂ ∈ Part4.q112 (FreeGroup (Fin n)) b) :
+    Part4.q144 n (a + b) ⁅g₁, g₂⁆ =
+      ⁅Part4.q144 n a g₁, Part4.q144 n b g₂⁆ := by
+  have hlie := (Part4.q148 n).map_lie
+    (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) a (Part4.q128 a ⟨g₁, h₁⟩))
+    (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) b (Part4.q128 b ⟨g₂, h₂⟩))
+  rw [Part4.q139, Part4.q137] at hlie
+  have heval : ∀ (m : ℕ) (hm : 1 ≤ m) (x : Part4.q112 (FreeGroup (Fin n)) m),
+      Part4.q148 n (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) m (Part4.q128 m x)) =
+      Part4.q144 n m x.1 := fun m hm x => by
+    change DirectSum.toAddMonoid (Part4.q146 n)
+      (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) m (Part4.q128 m x)) = _
+    rw [DirectSum.toAddMonoid_of, Part4.q147 hm]
   rw [heval (a + b) (by omega), heval a ha, heval b hb] at hlie
   exact hlie
 
-lemma grMagnusRaw_mem_lieHomog {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
-    (hg : g ∈ Part4.gamma (FreeGroup (Fin n)) m) :
-    Part4.grMagnusRaw n m g ∈ Part3.lieHomog n m := by
+lemma q160 {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)}
+    (hg : g ∈ Part4.q112 (FreeGroup (Fin n)) m) :
+    Part4.q144 n m g ∈ Part3.q83 n m := by
   classical
-  obtain ⟨L, hL⟩ := Part4.freeLieToGrLie_surjective n
-    (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) m (Part4.mkGr m ⟨g, hg⟩))
-  have heval : Part4.grMagnusRaw n m g = Part3.evalWord n L := by
-    rw [← grMagnus_comp_freeLieToGrLie n, LieHom.comp_apply, hL]
-    change _ = DirectSum.toAddMonoid (Part4.grMagnusPiece n)
-      (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) m (Part4.mkGr m ⟨g, hg⟩))
-    rw [DirectSum.toAddMonoid_of, Part4.grMagnusPiece_mk hm]
-  let b : {w : List (Fin n) // Part3.IsLyndon w} → FreeLieAlgebra ℤ (Fin n) :=
-    fun w => Part3.lyndonLie w.1 w.2
+  obtain ⟨L, hL⟩ := Part4.q150 n
+    (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) m (Part4.q128 m ⟨g, hg⟩))
+  have heval : Part4.q144 n m g = Part3.q65 n L := by
+    rw [← q151 n, LieHom.comp_apply, hL]
+    change _ = DirectSum.toAddMonoid (Part4.q146 n)
+      (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) m (Part4.q128 m ⟨g, hg⟩))
+    rw [DirectSum.toAddMonoid_of, Part4.q147 hm]
+  let b : {w : List (Fin n) // Part3.q20 w} → FreeLieAlgebra ℤ (Fin n) :=
+    fun w => Part3.q66 w.1 w.2
   have hspan : Submodule.span ℤ (Set.range b) = ⊤ := by
-    convert Part3.lyndonLie_span_top n using 1
+    convert Part3.q80 n using 1
     congr 1; ext x
     exact ⟨fun ⟨⟨a, h⟩, hx⟩ => ⟨a, h, hx.symm⟩, fun ⟨w, hw, hx⟩ => ⟨⟨w, hw⟩, hx.symm⟩⟩
   have hLmem : L ∈ Submodule.span ℤ (Set.range b) := by rw [hspan]; trivial
   rw [Finsupp.mem_span_range_iff_exists_finsupp] at hLmem
   obtain ⟨c, rfl⟩ := hLmem
-  have hsum : Part4.grMagnusRaw n m g =
-      ∑ w ∈ c.support, c w • Part3.lyndonWord w.1 w.2 := by
+  have hsum : Part4.q144 n m g =
+      ∑ w ∈ c.support, c w • Part3.q70 w.1 w.2 := by
     rw [heval]
-    change (Part3.evalWord n).toLinearMap (c.sum fun w a => a • b w) = _
+    change (Part3.q65 n).toLinearMap (c.sum fun w a => a • b w) = _
     rw [map_finsuppSum, Finsupp.sum]
     refine Finset.sum_congr rfl fun w _ => ?_
     rw [LinearMap.map_smul]; rfl
-  have hfilt : Part4.grMagnusRaw n m g =
-      ∑ w ∈ c.support.filter (fun w => w.1.length = m), c w • Part3.lyndonWord w.1 w.2 := by
+  have hfilt : Part4.q144 n m g =
+      ∑ w ∈ c.support.filter (fun w => w.1.length = m), c w • Part3.q70 w.1 w.2 := by
     apply MonoidAlgebra.ext; ext x
     rw [← FreeMonoid.toList.symm_apply_apply x]
     set l := FreeMonoid.toList x
@@ -4050,21 +4050,21 @@ lemma grMagnusRaw_mem_lieHomog {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)
       apply Finset.sum_subset (Finset.filter_subset _ _)
       intro w hw hnot
       have hne : w.1.length ≠ m := fun h => hnot (Finset.mem_filter.mpr ⟨hw, h⟩)
-      have h0 : (Part3.lyndonWord w.1 w.2).coeff (FreeMonoid.toList.symm l) = 0 := by
+      have h0 : (Part3.q70 w.1 w.2).coeff (FreeMonoid.toList.symm l) = 0 := by
         by_contra hnz
-        have hlen := ((Part3.lyndonWord_triangular w.1 w.2).1 l hnz).1
+        have hlen := ((Part3.q71 w.1 w.2).1 l hnz).1
         exact hne (by omega)
       rw [h0, mul_zero]
-    · rw [Part4.grMagnusRaw_coeff hm, dif_neg hl]
+    · rw [Part4.q145 hm, dif_neg hl]
       simp only [MonoidAlgebra.coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply,
         MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
       symm
       apply Finset.sum_eq_zero
       intro w hw
       have hwm : w.1.length = m := (Finset.mem_filter.mp hw).2
-      have h0 : (Part3.lyndonWord w.1 w.2).coeff (FreeMonoid.toList.symm l) = 0 := by
+      have h0 : (Part3.q70 w.1 w.2).coeff (FreeMonoid.toList.symm l) = 0 := by
         by_contra hnz
-        have hlen := ((Part3.lyndonWord_triangular w.1 w.2).1 l hnz).1
+        have hlen := ((Part3.q71 w.1 w.2).1 l hnz).1
         exact hl (by omega)
       rw [h0, mul_zero]
   rw [hfilt]
@@ -4074,22 +4074,22 @@ lemma grMagnusRaw_mem_lieHomog {n m : ℕ} (hm : 1 ≤ m) {g : FreeGroup (Fin n)
   apply Submodule.subset_span
   exact ⟨w.1, w.2, (Finset.mem_filter.mp hw).2, rfl⟩
 
-lemma exists_gamma_grMagnusRaw_eq_lyndon {n : ℕ} :
-    ∀ (m : ℕ) (w : List (Fin n)) (hw : Part3.IsLyndon w), w.length = m →
-      ∃ g ∈ Part4.gamma (FreeGroup (Fin n)) m, Part4.grMagnusRaw n m g = Part3.lyndonWord w hw := by
+lemma q161 {n : ℕ} :
+    ∀ (m : ℕ) (w : List (Fin n)) (hw : Part3.q20 w), w.length = m →
+      ∃ g ∈ Part4.q112 (FreeGroup (Fin n)) m, Part4.q144 n m g = Part3.q70 w hw := by
   intro m
   induction m using Nat.strongRecOn with
   | ind m ih =>
     intro w hw hlen
     by_cases h2 : 2 ≤ w.length
-    · set u := Part3.stdLeft w h2
-      set v := Part3.stdRight w h2
-      have huL : Part3.IsLyndon u := Part3.stdLeft_isLyndon w hw h2
-      have hvL : Part3.IsLyndon v := Part3.stdRight_isLyndon w h2
-      have hu_lt : u.length < m := by rw [← hlen]; exact Part3.stdLeft_length_lt w h2
-      have hv_lt : v.length < m := by rw [← hlen]; exact Part3.stdRight_length_lt w h2
+    · set u := Part3.q52 w h2
+      set v := Part3.q53 w h2
+      have huL : Part3.q20 u := Part3.q62 w hw h2
+      have hvL : Part3.q20 v := Part3.q60 w h2
+      have hu_lt : u.length < m := by rw [← hlen]; exact Part3.q57 w h2
+      have hv_lt : v.length < m := by rw [← hlen]; exact Part3.q58 w h2
       have huv_len : u.length + v.length = m := by
-        have := congr_arg List.length (Part3.stdFactor_append w h2)
+        have := congr_arg List.length (Part3.q54 w h2)
         simpa [List.length_append, hlen] using this
       have hu1 : 1 ≤ u.length := List.length_pos_iff.mpr huL.1
       have hv1 : 1 ≤ v.length := List.length_pos_iff.mpr hvL.1
@@ -4097,10 +4097,10 @@ lemma exists_gamma_grMagnusRaw_eq_lyndon {n : ℕ} :
       obtain ⟨g₂, hg₂, hmg₂⟩ := ih v.length hv_lt v hvL rfl
       refine ⟨⁅g₁, g₂⁆, ?_, ?_⟩
       · rw [← huv_len]
-        exact Part4.commutator_gamma_le u.length v.length (Subgroup.commutator_mem_commutator hg₁ hg₂)
-      · rw [← huv_len, grMagnusRaw_comm hu1 hv1 hg₁ hg₂, hmg₁, hmg₂]
-        unfold Part3.lyndonWord
-        rw [Part3.lyndonLie_split w hw h2, LieHom.map_lie]
+        exact Part4.q120 u.length v.length (Subgroup.commutator_mem_commutator hg₁ hg₂)
+      · rw [← huv_len, q159 hu1 hv1 hg₁ hg₂, hmg₁, hmg₂]
+        unfold Part3.q70
+        rw [Part3.q68 w hw h2, LieHom.map_lie]
     · have hw1 : w.length = 1 := by
         have hpos : 1 ≤ w.length := List.length_pos_iff.mpr hw.1
         omega
@@ -4110,96 +4110,96 @@ lemma exists_gamma_grMagnusRaw_eq_lyndon {n : ℕ} :
         have hm1 : m = 1 := by simpa using hlen.symm
         subst hm1
         refine ⟨FreeGroup.of a, trivial, ?_⟩
-        unfold Part3.lyndonWord
-        rw [Part3.lyndonLie_proof_irrel rfl hw (Part3.isLyndon_singleton a),
-          Part3.lyndonLie_singleton]
-        have hcomp := congr_arg (fun f => f (FreeLieAlgebra.of ℤ a)) (grMagnus_comp_freeLieToGrLie n)
-        change Part4.grMagnus n (Part4.freeLieToGrLie n (FreeLieAlgebra.of ℤ a)) =
-          Part3.evalWord n (FreeLieAlgebra.of ℤ a) at hcomp
-        have h1 : Part4.freeLieToGrLie n (FreeLieAlgebra.of ℤ a) =
-            DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) 1
-              (Part4.mkGr 1 ⟨FreeGroup.of a, trivial⟩) :=
+        unfold Part3.q70
+        rw [Part3.q69 rfl hw (Part3.q48 a),
+          Part3.q67]
+        have hcomp := congr_arg (fun f => f (FreeLieAlgebra.of ℤ a)) (q151 n)
+        change Part4.q148 n (Part4.q149 n (FreeLieAlgebra.of ℤ a)) =
+          Part3.q65 n (FreeLieAlgebra.of ℤ a) at hcomp
+        have h1 : Part4.q149 n (FreeLieAlgebra.of ℤ a) =
+            DirectSum.of (Part4.q125 (FreeGroup (Fin n))) 1
+              (Part4.q128 1 ⟨FreeGroup.of a, trivial⟩) :=
           FreeLieAlgebra.lift_of_apply _ a
         rw [h1] at hcomp
-        have heval : Part4.grMagnus n (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) 1
-            (Part4.mkGr 1 ⟨FreeGroup.of a, trivial⟩)) = Part4.grMagnusRaw n 1 (FreeGroup.of a) := by
-          change DirectSum.toAddMonoid (Part4.grMagnusPiece n)
-            (DirectSum.of (Part4.GrPiece (FreeGroup (Fin n))) 1 (Part4.mkGr 1 ⟨FreeGroup.of a, trivial⟩)) = _
-          rw [DirectSum.toAddMonoid_of, Part4.grMagnusPiece_mk le_rfl]
+        have heval : Part4.q148 n (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) 1
+            (Part4.q128 1 ⟨FreeGroup.of a, trivial⟩)) = Part4.q144 n 1 (FreeGroup.of a) := by
+          change DirectSum.toAddMonoid (Part4.q146 n)
+            (DirectSum.of (Part4.q125 (FreeGroup (Fin n))) 1 (Part4.q128 1 ⟨FreeGroup.of a, trivial⟩)) = _
+          rw [DirectSum.toAddMonoid_of, Part4.q147 le_rfl]
         rw [← heval, hcomp]
       | _ :: _ :: _ => exact absurd (by simp : 2 ≤ (_ :: _ :: _).length) h2
 
-lemma exists_gamma_grMagnusRaw_eq {n m : ℕ} (hm : 1 ≤ m) {v : Part3.WordAlg n}
-    (hv : v ∈ Part3.lieHomog n m) :
-    ∃ g ∈ Part4.gamma (FreeGroup (Fin n)) m, Part4.grMagnusRaw n m g = v := by
+lemma q162 {n m : ℕ} (hm : 1 ≤ m) {v : Part3.q64 n}
+    (hv : v ∈ Part3.q83 n m) :
+    ∃ g ∈ Part4.q112 (FreeGroup (Fin n)) m, Part4.q144 n m g = v := by
   induction hv using Submodule.span_induction with
   | mem x hx =>
     rcases hx with ⟨w, hw, hlen, rfl⟩
-    exact exists_gamma_grMagnusRaw_eq_lyndon m w hw hlen
-  | zero => exact ⟨1, Subgroup.one_mem _, grMagnusRaw_one hm⟩
+    exact q161 m w hw hlen
+  | zero => exact ⟨1, Subgroup.one_mem _, q154 hm⟩
   | add x y _ _ ihx ihy =>
     obtain ⟨g₁, hg₁, hm₁⟩ := ihx
     obtain ⟨g₂, hg₂, hm₂⟩ := ihy
-    exact ⟨g₁ * g₂, Subgroup.mul_mem _ hg₁ hg₂, by rw [grMagnusRaw_mul hm hg₁ hg₂, hm₁, hm₂]⟩
+    exact ⟨g₁ * g₂, Subgroup.mul_mem _ hg₁ hg₂, by rw [q155 hm hg₁ hg₂, hm₁, hm₂]⟩
   | smul c x _ ihx =>
     obtain ⟨g, hg, hmg⟩ := ihx
-    exact ⟨g ^ c, Subgroup.zpow_mem _ hg c, by rw [grMagnusRaw_zpow hm hg c, hmg]⟩
+    exact ⟨g ^ c, Subgroup.zpow_mem _ hg c, by rw [q158 hm hg c, hmg]⟩
 
 /-- For `h ∈ γ_{m+1}(F_n)` (`m ≥ 1`) and `N : ℕ`, there is `z ∈ [F_n, (γ_m(F_n))^N] ∩ γ_{m+1}(F_n)`
-whose degree-`(m+1)` Magnus image is `N • grMagnusRaw n (m + 1) h`. -/
-lemma exists_comm_pow_grMagnusRaw {n m : ℕ} (hm : 1 ≤ m) (N : ℕ) {h : FreeGroup (Fin n)}
-    (hh : h ∈ Part4.gamma (FreeGroup (Fin n)) (m + 1)) :
+whose degree-`(m+1)` Magnus image is `N • q144 n (m + 1) h`. -/
+lemma q163 {n m : ℕ} (hm : 1 ≤ m) (N : ℕ) {h : FreeGroup (Fin n)}
+    (hh : h ∈ Part4.q112 (FreeGroup (Fin n)) (m + 1)) :
     ∃ z ∈ ⁅(⊤ : Subgroup (FreeGroup (Fin n))),
-      subgroupPow (Part4.gamma (FreeGroup (Fin n)) m) N⁆ ⊓
-        Part4.gamma (FreeGroup (Fin n)) (m + 1),
-      Part4.grMagnusRaw n (m + 1) z = (N : ℤ) • Part4.grMagnusRaw n (m + 1) h := by
+      subgroupPow (Part4.q112 (FreeGroup (Fin n)) m) N⁆ ⊓
+        Part4.q112 (FreeGroup (Fin n)) (m + 1),
+      Part4.q144 n (m + 1) z = (N : ℤ) • Part4.q144 n (m + 1) h := by
   let F := FreeGroup (Fin n)
-  let T : Subgroup F := ⁅(⊤ : Subgroup F), subgroupPow (Part4.gamma F m) N⁆ ⊓ Part4.gamma F (m + 1)
-  have hcl : h ∈ Subgroup.closure {g : F | ∃ g₁ ∈ Part4.gamma F m, ∃ g₂ ∈ (⊤ : Subgroup F), ⁅g₁, g₂⁆ = g} := by
-    have := hh; rwa [Part4.gamma_succ m hm] at this
-  suffices ∀ y ∈ Subgroup.closure {g : F | ∃ g₁ ∈ Part4.gamma F m, ∃ g₂ ∈ (⊤ : Subgroup F), ⁅g₁, g₂⁆ = g},
-      ∀ hy : y ∈ Part4.gamma F (m + 1),
-      ∃ z ∈ T, Part4.grMagnusRaw n (m + 1) z = (N : ℤ) • Part4.grMagnusRaw n (m + 1) y by
+  let T : Subgroup F := ⁅(⊤ : Subgroup F), subgroupPow (Part4.q112 F m) N⁆ ⊓ Part4.q112 F (m + 1)
+  have hcl : h ∈ Subgroup.closure {g : F | ∃ g₁ ∈ Part4.q112 F m, ∃ g₂ ∈ (⊤ : Subgroup F), ⁅g₁, g₂⁆ = g} := by
+    have := hh; rwa [Part4.q116 m hm] at this
+  suffices ∀ y ∈ Subgroup.closure {g : F | ∃ g₁ ∈ Part4.q112 F m, ∃ g₂ ∈ (⊤ : Subgroup F), ⁅g₁, g₂⁆ = g},
+      ∀ hy : y ∈ Part4.q112 F (m + 1),
+      ∃ z ∈ T, Part4.q144 n (m + 1) z = (N : ℤ) • Part4.q144 n (m + 1) y by
     exact this h hcl hh
   intro y hy_cl
   induction hy_cl using Subgroup.closure_induction with
   | mem y hy =>
     intro hy'
     rcases hy with ⟨a, ha, b, _, rfl⟩
-    have haN_pow : a ^ N ∈ subgroupPow (Part4.gamma F m) N :=
+    have haN_pow : a ^ N ∈ subgroupPow (Part4.q112 F m) N :=
       Subgroup.subset_closure ⟨a, ha, rfl⟩
-    have haN_gam : a ^ N ∈ Part4.gamma F m := Subgroup.pow_mem _ ha N
+    have haN_gam : a ^ N ∈ Part4.q112 F m := Subgroup.pow_mem _ ha N
     refine ⟨⁅a ^ N, b⁆, ⟨?_, ?_⟩, ?_⟩
-    · have hcomm : ⁅b, a ^ N⁆ ∈ ⁅(⊤ : Subgroup F), subgroupPow (Part4.gamma F m) N⁆ :=
+    · have hcomm : ⁅b, a ^ N⁆ ∈ ⁅(⊤ : Subgroup F), subgroupPow (Part4.q112 F m) N⁆ :=
         Subgroup.commutator_mem_commutator (Subgroup.mem_top b) haN_pow
       rw [← commutatorElement_inv b (a ^ N)]
       exact Subgroup.inv_mem _ hcomm
-    · exact Part4.commutator_gamma_le m 1 (Subgroup.commutator_mem_commutator haN_gam trivial)
-    · rw [grMagnusRaw_comm hm le_rfl haN_gam trivial,
-        grMagnusRaw_comm hm le_rfl ha trivial,
-        grMagnusRaw_pow hm ha N, smul_lie]
+    · exact Part4.q120 m 1 (Subgroup.commutator_mem_commutator haN_gam trivial)
+    · rw [q159 hm le_rfl haN_gam trivial,
+        q159 hm le_rfl ha trivial,
+        q157 hm ha N, smul_lie]
   | one =>
     intro _
-    exact ⟨1, Subgroup.one_mem T, by simp [grMagnusRaw_one (by omega : 1 ≤ m + 1)]⟩
+    exact ⟨1, Subgroup.one_mem T, by simp [q154 (by omega : 1 ≤ m + 1)]⟩
   | mul a b ha hb iha ihb =>
     intro _
-    have ha' : a ∈ Part4.gamma F (m + 1) := by rw [Part4.gamma_succ m hm]; exact ha
-    have hb' : b ∈ Part4.gamma F (m + 1) := by rw [Part4.gamma_succ m hm]; exact hb
+    have ha' : a ∈ Part4.q112 F (m + 1) := by rw [Part4.q116 m hm]; exact ha
+    have hb' : b ∈ Part4.q112 F (m + 1) := by rw [Part4.q116 m hm]; exact hb
     obtain ⟨z₁, hz₁, hmz₁⟩ := iha ha'
     obtain ⟨z₂, hz₂, hmz₂⟩ := ihb hb'
     refine ⟨z₁ * z₂, Subgroup.mul_mem T hz₁ hz₂, ?_⟩
-    rw [grMagnusRaw_mul (by omega) hz₁.2 hz₂.2, grMagnusRaw_mul (by omega) ha' hb',
+    rw [q155 (by omega) hz₁.2 hz₂.2, q155 (by omega) ha' hb',
       hmz₁, hmz₂, smul_add]
   | inv a ha iha =>
     intro _
-    have ha' : a ∈ Part4.gamma F (m + 1) := by rw [Part4.gamma_succ m hm]; exact ha
+    have ha' : a ∈ Part4.q112 F (m + 1) := by rw [Part4.q116 m hm]; exact ha
     obtain ⟨z, hz, hmz⟩ := iha ha'
     refine ⟨z⁻¹, Subgroup.inv_mem T hz, ?_⟩
-    rw [grMagnusRaw_inv (by omega) hz.2, grMagnusRaw_inv (by omega) ha', hmz, smul_neg]
+    rw [q156 (by omega) hz.2, q156 (by omega) ha', hmz, smul_neg]
 
 /-! ### Part 5B: Mod-`p` Lower Central Series & Magnus Ideal `J_r` -/
 
-lemma modPLowerCentralSeries_antitone {G : Type*} [Group G] (p : ℕ) :
+lemma q164 {G : Type*} [Group G] (p : ℕ) :
     Antitone (modPLowerCentralSeries (G := G) p) := by
   refine antitone_nat_of_succ_le fun r => ?_
   have : (modPLowerCentralSeries (G := G) p r).Normal := modPLowerCentralSeries_normal p r
@@ -4208,16 +4208,16 @@ lemma modPLowerCentralSeries_antitone {G : Type*} [Group G] (p : ℕ) :
   rintro _ ⟨x, hx, rfl⟩
   exact Subgroup.pow_mem _ hx p
 
-lemma gamma_succ_le_modP {G : Type*} [Group G] (p : ℕ) :
-    ∀ r : ℕ, Part4.gamma G (r + 1) ≤ modPLowerCentralSeries (G := G) p r
+lemma q165 {G : Type*} [Group G] (p : ℕ) :
+    ∀ r : ℕ, Part4.q112 G (r + 1) ≤ modPLowerCentralSeries (G := G) p r
   | 0 => le_top
   | r + 1 => by
-    rw [Part4.gamma_succ (r + 1) (Nat.succ_pos _), Subgroup.commutator_comm]
-    exact le_trans (Subgroup.commutator_mono le_rfl (gamma_succ_le_modP p r)) le_sup_right
+    rw [Part4.q116 (r + 1) (Nat.succ_pos _), Subgroup.commutator_comm]
+    exact le_trans (Subgroup.commutator_mono le_rfl (q165 p r)) le_sup_right
 
-lemma subgroupPow_gamma_le_modP {G : Type*} [Group G] (p : ℕ) :
+lemma q166 {G : Type*} [Group G] (p : ℕ) :
     ∀ (r i : ℕ), 1 ≤ i → i ≤ r + 1 →
-      subgroupPow (Part4.gamma G i) (p ^ (r + 1 - i)) ≤ modPLowerCentralSeries (G := G) p r := by
+      subgroupPow (Part4.q112 G i) (p ^ (r + 1 - i)) ≤ modPLowerCentralSeries (G := G) p r := by
   intro r
   induction r with
   | zero =>
@@ -4231,7 +4231,7 @@ lemma subgroupPow_gamma_le_modP {G : Type*} [Group G] (p : ℕ) :
       rw [subgroupPow, Subgroup.closure_le]
       rintro _ ⟨x, hx, rfl⟩
       rw [pow_one]
-      exact gamma_succ_le_modP p (r + 1) hx
+      exact q165 p (r + 1) hx
     · have hir' : i ≤ r + 1 := by omega
       have hexp : r + 2 - i = (r + 1 - i) + 1 := by omega
       rw [hexp, pow_succ]
@@ -4246,75 +4246,75 @@ lemma subgroupPow_gamma_le_modP {G : Type*} [Group G] (p : ℕ) :
 
 /-- The mod-`p` Zassenhaus/Stallings ideal `J_r` in `TruncAlg n d`:
 `a [] = 0` and for `1 ≤ |w| ≤ r + 1`, `p^(r + 1 - |w|) ∣ a w`. -/
-def InModPIdeal {n d : ℕ} (p r : ℕ) (a : Part4.TruncAlg n d) : Prop :=
+def q167 {n d : ℕ} (p r : ℕ) (a : Part4.TruncAlg n d) : Prop :=
   a ⟨[], Nat.zero_le _⟩ = 0 ∧
   ∀ w : {w : List (Fin n) // w.length ≤ d}, 1 ≤ w.1.length → w.1.length ≤ r + 1 →
     ((p : ℤ) ^ (r + 1 - w.1.length)) ∣ a w
 
-lemma inModPIdeal_inIdealPow {n d p r : ℕ} {a : Part4.TruncAlg n d}
-    (ha : InModPIdeal p r a) : Part4.TruncAlg.InIdealPow 1 a := by
+lemma q168 {n d p r : ℕ} {a : Part4.TruncAlg n d}
+    (ha : q167 p r a) : Part4.TruncAlg.q92 1 a := by
   intro w hw
   have hnil : w.1 = [] := List.length_eq_zero_iff.mp (by omega)
   have heq : w = ⟨[], Nat.zero_le _⟩ := Subtype.ext hnil
   rw [heq]; exact ha.1
 
-lemma inModPIdeal_zero {n d p r : ℕ} : InModPIdeal p r (0 : Part4.TruncAlg n d) :=
+lemma q169 {n d p r : ℕ} : q167 p r (0 : Part4.TruncAlg n d) :=
   ⟨rfl, fun _ _ _ => dvd_zero _⟩
 
-lemma inModPIdeal_add {n d p r : ℕ} {a b : Part4.TruncAlg n d}
-    (ha : InModPIdeal p r a) (hb : InModPIdeal p r b) : InModPIdeal p r (a + b) :=
+lemma q170 {n d p r : ℕ} {a b : Part4.TruncAlg n d}
+    (ha : q167 p r a) (hb : q167 p r b) : q167 p r (a + b) :=
   ⟨by simp [ha.1, hb.1], fun w h1 h2 => dvd_add (ha.2 w h1 h2) (hb.2 w h1 h2)⟩
 
-lemma inModPIdeal_sub {n d p r : ℕ} {a b : Part4.TruncAlg n d}
-    (ha : InModPIdeal p r a) (hb : InModPIdeal p r b) : InModPIdeal p r (a - b) :=
+lemma q171 {n d p r : ℕ} {a b : Part4.TruncAlg n d}
+    (ha : q167 p r a) (hb : q167 p r b) : q167 p r (a - b) :=
   ⟨by simp [ha.1, hb.1], fun w h1 h2 => dvd_sub (ha.2 w h1 h2) (hb.2 w h1 h2)⟩
 
-lemma inModPIdeal_neg {n d p r : ℕ} {a : Part4.TruncAlg n d}
-    (ha : InModPIdeal p r a) : InModPIdeal p r (-a) :=
+lemma q172 {n d p r : ℕ} {a : Part4.TruncAlg n d}
+    (ha : q167 p r a) : q167 p r (-a) :=
   ⟨by simp [ha.1], fun w h1 h2 => dvd_neg.mpr (ha.2 w h1 h2)⟩
 
-lemma inModPIdeal_mono {n d p r₁ r₂ : ℕ} (h : r₁ ≤ r₂) {a : Part4.TruncAlg n d}
-    (ha : InModPIdeal p r₂ a) : InModPIdeal p r₁ a :=
+lemma q173 {n d p r₁ r₂ : ℕ} (h : r₁ ≤ r₂) {a : Part4.TruncAlg n d}
+    (ha : q167 p r₂ a) : q167 p r₁ a :=
   ⟨ha.1, fun w h1 h2 => dvd_trans (pow_dvd_pow (p : ℤ) (by omega)) (ha.2 w h1 (by omega))⟩
 
-lemma inModPIdeal_of_inIdealPow {n d p : ℕ} {a : Part4.TruncAlg n d}
-    (ha : Part4.TruncAlg.InIdealPow 1 a) : InModPIdeal p 0 a :=
+lemma q174 {n d p : ℕ} {a : Part4.TruncAlg n d}
+    (ha : Part4.TruncAlg.q92 1 a) : q167 p 0 a :=
   ⟨ha ⟨[], Nat.zero_le _⟩ (by simp), fun w h1 h2 => by
     have : 0 + 1 - w.1.length = 0 := by omega
     rw [this, pow_zero]; exact one_dvd _⟩
 
-lemma inModPIdeal_mul_left {n d p r : ℕ} {a b : Part4.TruncAlg n d}
-    (ha : Part4.TruncAlg.InIdealPow 1 a) (hb : InModPIdeal p r b) :
-    InModPIdeal p (r + 1) (a * b) := by
+lemma q175 {n d p r : ℕ} {a b : Part4.TruncAlg n d}
+    (ha : Part4.TruncAlg.q92 1 a) (hb : q167 p r b) :
+    q167 p (r + 1) (a * b) := by
   constructor
-  · rw [Part4.TruncAlg.mul_apply]
+  · rw [Part4.TruncAlg.q89]
     apply Finset.sum_eq_zero; intro j _
     rw [ha ⟨[].take j.1, _⟩ (by simp), zero_mul]
   · intro w h1 h2
-    rw [Part4.TruncAlg.mul_apply]
+    rw [Part4.TruncAlg.q89]
     apply Finset.dvd_sum; intro j _
     by_cases hj0 : j.1 = 0
     · rw [ha ⟨w.1.take j.1, _⟩ (by simp [hj0]), zero_mul]; exact dvd_zero _
     · by_cases hjL : j.1 = w.1.length
-      · rw [inModPIdeal_inIdealPow hb ⟨w.1.drop j.1, _⟩ (by simp [hjL]), mul_zero]; exact dvd_zero _
+      · rw [q168 hb ⟨w.1.drop j.1, _⟩ (by simp [hjL]), mul_zero]; exact dvd_zero _
       · have hlen2 : (w.1.drop j.1).length = w.1.length - j.1 := by simp
         have hdrop1 : 1 ≤ (w.1.drop j.1).length := by omega
         have hdrop2 : (w.1.drop j.1).length ≤ r + 1 := by omega
         have hdvd := hb.2 ⟨w.1.drop j.1, le_trans (by simp) w.2⟩ hdrop1 hdrop2
         exact dvd_mul_of_dvd_right (dvd_trans (pow_dvd_pow (p : ℤ) (by dsimp only at *; omega)) hdvd) _
 
-lemma inModPIdeal_mul_right {n d p r : ℕ} {a b : Part4.TruncAlg n d}
-    (ha : InModPIdeal p r a) (hb : Part4.TruncAlg.InIdealPow 1 b) :
-    InModPIdeal p (r + 1) (a * b) := by
+lemma q176 {n d p r : ℕ} {a b : Part4.TruncAlg n d}
+    (ha : q167 p r a) (hb : Part4.TruncAlg.q92 1 b) :
+    q167 p (r + 1) (a * b) := by
   constructor
-  · rw [Part4.TruncAlg.mul_apply]
+  · rw [Part4.TruncAlg.q89]
     apply Finset.sum_eq_zero; intro j _
-    rw [inModPIdeal_inIdealPow ha ⟨[].take j.1, _⟩ (by simp), zero_mul]
+    rw [q168 ha ⟨[].take j.1, _⟩ (by simp), zero_mul]
   · intro w h1 h2
-    rw [Part4.TruncAlg.mul_apply]
+    rw [Part4.TruncAlg.q89]
     apply Finset.dvd_sum; intro j _
     by_cases hj0 : j.1 = 0
-    · rw [inModPIdeal_inIdealPow ha ⟨w.1.take j.1, _⟩ (by simp [hj0]), zero_mul]; exact dvd_zero _
+    · rw [q168 ha ⟨w.1.take j.1, _⟩ (by simp [hj0]), zero_mul]; exact dvd_zero _
     · by_cases hjL : j.1 = w.1.length
       · rw [hb ⟨w.1.drop j.1, _⟩ (by simp [hjL]), mul_zero]; exact dvd_zero _
       · have hlen1 : (w.1.take j.1).length = j.1 := List.length_take_of_le (Nat.le_of_lt_succ j.2)
@@ -4323,9 +4323,9 @@ lemma inModPIdeal_mul_right {n d p r : ℕ} {a b : Part4.TruncAlg n d}
         have hdvd := ha.2 ⟨w.1.take j.1, le_trans (List.length_take_le' _ _) w.2⟩ htake1 htake2
         exact dvd_mul_of_dvd_left (dvd_trans (pow_dvd_pow (p : ℤ) (by dsimp only at *; omega)) hdvd) _
 
-lemma inModPIdeal_nsmul_mul_p {n d p r : ℕ} {a : Part4.TruncAlg n d}
-    (ha : InModPIdeal p r a) (c : ℕ) (hc : p ∣ c) :
-    InModPIdeal p (r + 1) (c • a) := by
+lemma q177 {n d p r : ℕ} {a : Part4.TruncAlg n d}
+    (ha : q167 p r a) (c : ℕ) (hc : p ∣ c) :
+    q167 p (r + 1) (c • a) := by
   have hnsmul : ∀ (k : ℕ) (x : Part4.TruncAlg n d) (w : {w : List (Fin n) // w.length ≤ d}),
       (k • x) w = (k : ℤ) * x w := by
     intro k x w
@@ -4343,18 +4343,18 @@ lemma inModPIdeal_nsmul_mul_p {n d p r : ℕ} {a : Part4.TruncAlg n d}
     · have hexp : r + 1 + 1 - w.1.length = 0 := by omega
       rw [hexp, pow_zero]; exact one_dvd _
 
-lemma inModPIdeal_pow_succ {n d p r : ℕ} {a : Part4.TruncAlg n d}
-    (ha : InModPIdeal p r a) : ∀ j : ℕ, 1 ≤ j → InModPIdeal p r (a ^ j)
+lemma q178 {n d p r : ℕ} {a : Part4.TruncAlg n d}
+    (ha : q167 p r a) : ∀ j : ℕ, 1 ≤ j → q167 p r (a ^ j)
   | 0, h => absurd h (by omega)
   | 1, _ => by simpa using ha
   | j + 2, _ => by
     rw [pow_succ]
-    exact inModPIdeal_mono (Nat.le_succ r)
-      (inModPIdeal_mul_right (inModPIdeal_pow_succ ha (j + 1) (by omega)) (inModPIdeal_inIdealPow ha))
+    exact q173 (Nat.le_succ r)
+      (q176 (q178 ha (j + 1) (by omega)) (q168 ha))
 
-lemma inModPIdeal_unit_pow_prime {n d p r : ℕ} (hp : Nat.Prime p)
-    {u : (Part4.TruncAlg n d)ˣ} (hu : InModPIdeal p r ((u : Part4.TruncAlg n d) - 1)) :
-    InModPIdeal p (r + 1) (((u ^ p : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) := by
+lemma q179 {n d p r : ℕ} (hp : Nat.Prime p)
+    {u : (Part4.TruncAlg n d)ˣ} (hu : q167 p r ((u : Part4.TruncAlg n d) - 1)) :
+    q167 p (r + 1) (((u ^ p : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) := by
   set a : Part4.TruncAlg n d := (u : Part4.TruncAlg n d) - 1
   have hu_eq : (u : Part4.TruncAlg n d) = a + 1 := by simp [a]
   have hpow : ((u ^ p : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1 =
@@ -4367,15 +4367,15 @@ lemma inModPIdeal_unit_pow_prime {n d p r : ℕ} (hp : Nat.Prime p)
     rw [nsmul_eq_mul]
     exact (Nat.cast_commute (p.choose j) (a ^ j)).symm
   rw [hpow]
-  have hsum_mem : ∀ (s : Finset ℕ), (∀ j ∈ s, InModPIdeal p (r + 1) ((Nat.choose p j) • a ^ j)) →
-      InModPIdeal p (r + 1) (∑ j ∈ s, (Nat.choose p j) • a ^ j) := by
+  have hsum_mem : ∀ (s : Finset ℕ), (∀ j ∈ s, q167 p (r + 1) ((Nat.choose p j) • a ^ j)) →
+      q167 p (r + 1) (∑ j ∈ s, (Nat.choose p j) • a ^ j) := by
     intro s hs
     classical
     induction s using Finset.induction_on with
-    | empty => simpa using inModPIdeal_zero
+    | empty => simpa using q169
     | insert j s hj ih =>
       rw [Finset.sum_insert hj]
-      exact inModPIdeal_add (hs j (Finset.mem_insert_self j s))
+      exact q170 (hs j (Finset.mem_insert_self j s))
         (ih fun k hk => hs k (Finset.mem_insert_of_mem hk))
   apply hsum_mem
   intro j hj
@@ -4387,38 +4387,38 @@ lemma inModPIdeal_unit_pow_prime {n d p r : ℕ} (hp : Nat.Prime p)
       conv_lhs => rw [show p = (p - 1) + 1 by omega]
       rw [pow_succ]
     rw [hpow_split]
-    have hI : Part4.TruncAlg.InIdealPow 1 (a ^ (p - 1)) :=
-      Part4.TruncAlg.inIdealPow_mono (by omega : 1 ≤ (p - 1) * 1)
-        (Part4.TruncAlg.inIdealPow_pow (inModPIdeal_inIdealPow hu) (p - 1))
-    exact inModPIdeal_mul_left hI hu
+    have hI : Part4.TruncAlg.q92 1 (a ^ (p - 1)) :=
+      Part4.TruncAlg.q94 (by omega : 1 ≤ (p - 1) * 1)
+        (Part4.TruncAlg.q99 (q168 hu) (p - 1))
+    exact q175 hI hu
   · have hjlt : j < p := lt_of_le_of_ne hj.2 hjp
-    exact inModPIdeal_nsmul_mul_p (inModPIdeal_pow_succ hu j hj.1) _
+    exact q177 (q178 hu j hj.1) _
       (hp.dvd_choose_self (by omega) hjlt)
 
-lemma inModPIdeal_unit_inv {n d p r : ℕ} {u : (Part4.TruncAlg n d)ˣ}
-    (hu : InModPIdeal p r ((u : Part4.TruncAlg n d) - 1)) :
-    InModPIdeal p r (((u⁻¹ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) := by
-  have haug : Part4.TruncAlg.InIdealPow 1 (((u⁻¹ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) :=
-    Part4.TruncAlg.unit_inv_aug u (inModPIdeal_inIdealPow hu)
+lemma q180 {n d p r : ℕ} {u : (Part4.TruncAlg n d)ˣ}
+    (hu : q167 p r ((u : Part4.TruncAlg n d) - 1)) :
+    q167 p r (((u⁻¹ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) := by
+  have haug : Part4.TruncAlg.q92 1 (((u⁻¹ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) :=
+    Part4.TruncAlg.q107 u (q168 hu)
   have hid : ((u⁻¹ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1 =
       -((u : Part4.TruncAlg n d) - 1) -
       ((u : Part4.TruncAlg n d) - 1) * (((u⁻¹ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) := by
     rw [mul_sub, mul_one, sub_mul, one_mul, Units.mul_inv]; abel
   rw [hid]
-  exact inModPIdeal_sub (inModPIdeal_neg hu)
-    (inModPIdeal_mono (Nat.le_succ r) (inModPIdeal_mul_right hu haug))
+  exact q171 (q172 hu)
+    (q173 (Nat.le_succ r) (q176 hu haug))
 
-lemma inModPIdeal_unit_comm {n d p r : ℕ} {u v : (Part4.TruncAlg n d)ˣ}
-    (hu : Part4.TruncAlg.InIdealPow 1 ((u : Part4.TruncAlg n d) - 1))
-    (hv : InModPIdeal p r ((v : Part4.TruncAlg n d) - 1)) :
-    InModPIdeal p (r + 1) (((⁅u, v⁆ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) := by
-  have hbr : InModPIdeal p (r + 1) (((u : Part4.TruncAlg n d) - 1) * ((v : Part4.TruncAlg n d) - 1) -
+lemma q181 {n d p r : ℕ} {u v : (Part4.TruncAlg n d)ˣ}
+    (hu : Part4.TruncAlg.q92 1 ((u : Part4.TruncAlg n d) - 1))
+    (hv : q167 p r ((v : Part4.TruncAlg n d) - 1)) :
+    q167 p (r + 1) (((⁅u, v⁆ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) := by
+  have hbr : q167 p (r + 1) (((u : Part4.TruncAlg n d) - 1) * ((v : Part4.TruncAlg n d) - 1) -
       ((v : Part4.TruncAlg n d) - 1) * ((u : Part4.TruncAlg n d) - 1)) :=
-    inModPIdeal_sub (inModPIdeal_mul_left hu hv) (inModPIdeal_mul_right hv hu)
-  have huinv := Part4.TruncAlg.unit_inv_aug u hu
-  have hvinv := Part4.TruncAlg.unit_inv_aug v (inModPIdeal_inIdealPow hv)
-  have huvinv : Part4.TruncAlg.InIdealPow 1 (((u⁻¹ * v⁻¹ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) :=
-    (Part4.TruncAlg.mul_sub_one_lead (m := 1) le_rfl huinv hvinv).1
+    q171 (q175 hu hv) (q176 hv hu)
+  have huinv := Part4.TruncAlg.q107 u hu
+  have hvinv := Part4.TruncAlg.q107 v (q168 hv)
+  have huvinv : Part4.TruncAlg.q92 1 (((u⁻¹ * v⁻¹ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1) :=
+    (Part4.TruncAlg.q109 (m := 1) le_rfl huinv hvinv).1
   have hcomm_id : ((⁅u, v⁆ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d) - 1 =
       (((u : Part4.TruncAlg n d) - 1) * ((v : Part4.TruncAlg n d) - 1) -
        ((v : Part4.TruncAlg n d) - 1) * ((u : Part4.TruncAlg n d) - 1)) +
@@ -4457,70 +4457,70 @@ lemma inModPIdeal_unit_comm {n d p r : ℕ} {u v : (Part4.TruncAlg n d)ˣ}
              ((v⁻¹ : (Part4.TruncAlg n d)ˣ) : Part4.TruncAlg n d)) := by rw [hbr_eq]
       _ = _ := by noncomm_ring
   rw [hcomm_id]
-  exact inModPIdeal_add hbr (inModPIdeal_mono (Nat.le_succ (r + 1)) (inModPIdeal_mul_right hbr huvinv))
+  exact q170 hbr (q173 (Nat.le_succ (r + 1)) (q176 hbr huvinv))
 
 /-- Preimage of `1 + J_r` under the truncated Magnus homomorphism. -/
-def magnusModPSubgroup (n d p r : ℕ) : Subgroup (FreeGroup (Fin n)) where
-  carrier := {g | InModPIdeal p r ((Part4.TruncAlg.magnus n d g : Part4.TruncAlg n d) - 1)}
-  one_mem' := by simpa using (inModPIdeal_zero (n := n) (d := d) (p := p) (r := r))
+def q182 (n d p r : ℕ) : Subgroup (FreeGroup (Fin n)) where
+  carrier := {g | q167 p r ((Part4.TruncAlg.q104 n d g : Part4.TruncAlg n d) - 1)}
+  one_mem' := by simpa using (q169 (n := n) (d := d) (p := p) (r := r))
   mul_mem' := fun {a b} ha hb => by
-    change InModPIdeal p r ((Part4.TruncAlg.magnus n d (a * b) : Part4.TruncAlg n d) - 1)
-    have h : (Part4.TruncAlg.magnus n d (a * b) : Part4.TruncAlg n d) - 1 =
-        ((Part4.TruncAlg.magnus n d a : Part4.TruncAlg n d) - 1) +
-        ((Part4.TruncAlg.magnus n d b : Part4.TruncAlg n d) - 1) +
-        ((Part4.TruncAlg.magnus n d a : Part4.TruncAlg n d) - 1) *
-        ((Part4.TruncAlg.magnus n d b : Part4.TruncAlg n d) - 1) := by
+    change q167 p r ((Part4.TruncAlg.q104 n d (a * b) : Part4.TruncAlg n d) - 1)
+    have h : (Part4.TruncAlg.q104 n d (a * b) : Part4.TruncAlg n d) - 1 =
+        ((Part4.TruncAlg.q104 n d a : Part4.TruncAlg n d) - 1) +
+        ((Part4.TruncAlg.q104 n d b : Part4.TruncAlg n d) - 1) +
+        ((Part4.TruncAlg.q104 n d a : Part4.TruncAlg n d) - 1) *
+        ((Part4.TruncAlg.q104 n d b : Part4.TruncAlg n d) - 1) := by
       rw [map_mul, Units.val_mul]; noncomm_ring
     rw [h]
-    exact inModPIdeal_add (inModPIdeal_add ha hb)
-      (inModPIdeal_mono (Nat.le_succ r) (inModPIdeal_mul_right ha (inModPIdeal_inIdealPow hb)))
+    exact q170 (q170 ha hb)
+      (q173 (Nat.le_succ r) (q176 ha (q168 hb)))
   inv_mem' := fun {a} ha => by
-    change InModPIdeal p r ((Part4.TruncAlg.magnus n d a⁻¹ : Part4.TruncAlg n d) - 1)
+    change q167 p r ((Part4.TruncAlg.q104 n d a⁻¹ : Part4.TruncAlg n d) - 1)
     rw [map_inv]
-    exact inModPIdeal_unit_inv ha
+    exact q180 ha
 
-lemma modPLowerCentralSeries_le_magnusModP {n d p : ℕ} (hp : Nat.Prime p) :
-    ∀ r : ℕ, modPLowerCentralSeries (G := FreeGroup (Fin n)) p r ≤ magnusModPSubgroup n d p r
-  | 0 => fun g _ => inModPIdeal_of_inIdealPow (Part4.TruncAlg.magnus_aug n d g)
+lemma q183 {n d p : ℕ} (hp : Nat.Prime p) :
+    ∀ r : ℕ, modPLowerCentralSeries (G := FreeGroup (Fin n)) p r ≤ q182 n d p r
+  | 0 => fun g _ => q174 (Part4.TruncAlg.q108 n d g)
   | r + 1 => by
     refine sup_le ?_ ?_
     · rw [subgroupPow, Subgroup.closure_le]
       rintro _ ⟨x, hx, rfl⟩
-      change InModPIdeal p (r + 1) ((Part4.TruncAlg.magnus n d (x ^ p) : Part4.TruncAlg n d) - 1)
+      change q167 p (r + 1) ((Part4.TruncAlg.q104 n d (x ^ p) : Part4.TruncAlg n d) - 1)
       rw [map_pow]
-      exact inModPIdeal_unit_pow_prime hp (modPLowerCentralSeries_le_magnusModP hp r hx)
+      exact q179 hp (q183 hp r hx)
     · rw [Subgroup.commutator_le]
       intro a _ b hb
-      change InModPIdeal p (r + 1) ((Part4.TruncAlg.magnus n d ⁅a, b⁆ : Part4.TruncAlg n d) - 1)
+      change q167 p (r + 1) ((Part4.TruncAlg.q104 n d ⁅a, b⁆ : Part4.TruncAlg n d) - 1)
       rw [map_commutatorElement]
-      exact inModPIdeal_unit_comm (Part4.TruncAlg.magnus_aug n d a)
-        (modPLowerCentralSeries_le_magnusModP hp r hb)
+      exact q181 (Part4.TruncAlg.q108 n d a)
+        (q183 hp r hb)
 
-/-- Divisibility of `grMagnusRaw n m g` when `g ∈ magnusModPSubgroup n d p r` and `1 ≤ m ≤ r + 1 ≤ d`. -/
-lemma grMagnusRaw_dvd_of_mem_magnusModP {n d p r m : ℕ} (hm1 : 1 ≤ m) (hmr : m ≤ r + 1)
-    (hrd : r + 1 ≤ d) {g : FreeGroup (Fin n)} (hg : g ∈ magnusModPSubgroup n d p r) :
-    ∀ x : FreeMonoid (Fin n), ((p : ℤ) ^ (r + 1 - m)) ∣ (Part4.grMagnusRaw n m g).coeff x := by
+/-- Divisibility of `q144 n m g` when `g ∈ q182 n d p r` and `1 ≤ m ≤ r + 1 ≤ d`. -/
+lemma q184 {n d p r m : ℕ} (hm1 : 1 ≤ m) (hmr : m ≤ r + 1)
+    (hrd : r + 1 ≤ d) {g : FreeGroup (Fin n)} (hg : g ∈ q182 n d p r) :
+    ∀ x : FreeMonoid (Fin n), ((p : ℤ) ^ (r + 1 - m)) ∣ (Part4.q144 n m g).coeff x := by
   intro x
-  rw [← FreeMonoid.toList.symm_apply_apply x, Part4.grMagnusRaw_coeff hm1]
+  rw [← FreeMonoid.toList.symm_apply_apply x, Part4.q145 hm1]
   split_ifs with hlen
-  · have hres := Part4.TruncAlg.magnus_restrict (n := n) (d₁ := m) (d₂ := d) (by omega) g
+  · have hres := Part4.TruncAlg.q106 (n := n) (d₁ := m) (d₂ := d) (by omega) g
       ⟨FreeMonoid.toList x, le_of_eq hlen⟩
-    have hsub : ((Part4.TruncAlg.magnus n m g : Part4.TruncAlg n m) - 1)
+    have hsub : ((Part4.TruncAlg.q104 n m g : Part4.TruncAlg n m) - 1)
           ⟨FreeMonoid.toList x, le_of_eq hlen⟩ =
-        ((Part4.TruncAlg.magnus n d g : Part4.TruncAlg n d) - 1)
+        ((Part4.TruncAlg.q104 n d g : Part4.TruncAlg n d) - 1)
           ⟨FreeMonoid.toList x, by omega⟩ := by
-      simp only [Part4.TruncAlg.sub_apply, Part4.TruncAlg.one_apply, hres]
+      simp only [Part4.TruncAlg.sub_apply, Part4.TruncAlg.q88, hres]
     rw [hsub]
     have hdvd := hg.2 ⟨FreeMonoid.toList x, by omega⟩ (by dsimp only; omega) (by dsimp only; omega)
     simpa [hlen] using hdvd
   · exact dvd_zero _
 
-lemma magnusModP_le_modPLowerCentralSeries {n d p r : ℕ} (hp : Nat.Prime p) (hrd : r + 1 ≤ d) :
-    magnusModPSubgroup n d p r ≤ modPLowerCentralSeries (G := FreeGroup (Fin n)) p r := by
+lemma q185 {n d p r : ℕ} (hp : Nat.Prime p) (hrd : r + 1 ≤ d) :
+    q182 n d p r ≤ modPLowerCentralSeries (G := FreeGroup (Fin n)) p r := by
   let F := FreeGroup (Fin n)
   -- Downward induction on `t = (r + 2) - m` for `1 ≤ m ≤ r + 2`
   have hdown : ∀ (t m : ℕ), 1 ≤ m → m + t = r + 2 →
-      ∀ g ∈ magnusModPSubgroup n d p r ⊓ Part4.gamma F m,
+      ∀ g ∈ q182 n d p r ⊓ Part4.q112 F m,
         g ∈ modPLowerCentralSeries (G := F) p r := by
     intro t
     induction t with
@@ -4528,32 +4528,32 @@ lemma magnusModP_le_modPLowerCentralSeries {n d p r : ℕ} (hp : Nat.Prime p) (h
       intro m _ hm g hg
       have hm_eq : m = r + 2 := by omega
       subst hm_eq
-      exact gamma_succ_le_modP p r (Part4.gamma_antitone F (by omega : r + 1 ≤ r + 2) hg.2)
+      exact q165 p r (Part4.q117 F (by omega : r + 1 ≤ r + 2) hg.2)
     | succ t ih =>
       intro m hm1 hmt g hg
       have hmr : m ≤ r + 1 := by omega
-      have hmemL : Part4.grMagnusRaw n m g ∈ Part3.lieHomog n m :=
-        grMagnusRaw_mem_lieHomog hm1 hg.2
-      have hdvd := grMagnusRaw_dvd_of_mem_magnusModP hm1 hmr hrd hg.1
-      obtain ⟨v, hvL, hv_eq⟩ := Part3.lieHomog_unimodular hmemL hdvd
-      obtain ⟨h, hh, hmh⟩ := exists_gamma_grMagnusRaw_eq hm1 hvL
+      have hmemL : Part4.q144 n m g ∈ Part3.q83 n m :=
+        q160 hm1 hg.2
+      have hdvd := q184 hm1 hmr hrd hg.1
+      obtain ⟨v, hvL, hv_eq⟩ := Part3.q84 hmemL hdvd
+      obtain ⟨h, hh, hmh⟩ := q162 hm1 hvL
       let N : ℕ := p ^ (r + 1 - m)
       let z : F := h ^ N
       have hz_modP : z ∈ modPLowerCentralSeries (G := F) p r :=
-        subgroupPow_gamma_le_modP p r m hm1 hmr (Subgroup.subset_closure ⟨h, hh, rfl⟩)
-      have hz_mag : z ∈ magnusModPSubgroup n d p r :=
-        modPLowerCentralSeries_le_magnusModP hp r hz_modP
-      have hz_gam : z ∈ Part4.gamma F m := Subgroup.pow_mem _ hh N
-      have hg'_mag : z⁻¹ * g ∈ magnusModPSubgroup n d p r :=
+        q166 p r m hm1 hmr (Subgroup.subset_closure ⟨h, hh, rfl⟩)
+      have hz_mag : z ∈ q182 n d p r :=
+        q183 hp r hz_modP
+      have hz_gam : z ∈ Part4.q112 F m := Subgroup.pow_mem _ hh N
+      have hg'_mag : z⁻¹ * g ∈ q182 n d p r :=
         Subgroup.mul_mem _ (Subgroup.inv_mem _ hz_mag) hg.1
-      have hg'_gam : z⁻¹ * g ∈ Part4.gamma F m :=
+      have hg'_gam : z⁻¹ * g ∈ Part4.q112 F m :=
         Subgroup.mul_mem _ (Subgroup.inv_mem _ hz_gam) hg.2
-      have hg'_zero : Part4.grMagnusRaw n m (z⁻¹ * g) = 0 := by
-        rw [grMagnusRaw_mul hm1 (Subgroup.inv_mem _ hz_gam) hg.2,
-          grMagnusRaw_inv hm1 hz_gam, grMagnusRaw_pow hm1 hh N, hmh, hv_eq]
+      have hg'_zero : Part4.q144 n m (z⁻¹ * g) = 0 := by
+        rw [q155 hm1 (Subgroup.inv_mem _ hz_gam) hg.2,
+          q156 hm1 hz_gam, q157 hm1 hh N, hmh, hv_eq]
         simp [N]
-      have hg'_next : z⁻¹ * g ∈ Part4.gamma F (m + 1) :=
-        (grMagnusRaw_eq_zero_iff hm1 hg'_gam).mp hg'_zero
+      have hg'_next : z⁻¹ * g ∈ Part4.q112 F (m + 1) :=
+        (q153 hm1 hg'_gam).mp hg'_zero
       have hg'_modP : z⁻¹ * g ∈ modPLowerCentralSeries (G := F) p r :=
         ih (m + 1) (by omega) (by omega) (z⁻¹ * g) ⟨hg'_mag, hg'_next⟩
       have hmul := Subgroup.mul_mem (modPLowerCentralSeries (G := F) p r) hz_modP hg'_modP
@@ -4562,25 +4562,25 @@ lemma magnusModP_le_modPLowerCentralSeries {n d p r : ℕ} (hp : Nat.Prime p) (h
   intro g hg
   exact hdown (r + 1) 1 le_rfl (by omega) g ⟨hg, trivial⟩
 
-theorem modPLowerCentralSeries_eq_magnusModP {n d p r : ℕ} (hp : Nat.Prime p) (hrd : r + 1 ≤ d) :
-    modPLowerCentralSeries (G := FreeGroup (Fin n)) p r = magnusModPSubgroup n d p r :=
-  le_antisymm (modPLowerCentralSeries_le_magnusModP hp r)
-    (magnusModP_le_modPLowerCentralSeries hp hrd)
+theorem q186 {n d p r : ℕ} (hp : Nat.Prime p) (hrd : r + 1 ≤ d) :
+    modPLowerCentralSeries (G := FreeGroup (Fin n)) p r = q182 n d p r :=
+  le_antisymm (q183 hp r)
+    (q185 hp hrd)
 
 /-- Exact identification of `[F_n, γ_k^p(F_n)] = γ_{k+1}^p(F_n) ∩ [F_n, F_n]`. -/
-theorem comm_top_modPLowerCentralSeries {n p k : ℕ} (hp : Nat.Prime p) :
+theorem q187 {n p k : ℕ} (hp : Nat.Prime p) :
     ⁅(⊤ : Subgroup (FreeGroup (Fin n))), modPLowerCentralSeries (G := FreeGroup (Fin n)) p k⁆ =
       modPLowerCentralSeries (G := FreeGroup (Fin n)) p (k + 1) ⊓
-        Part4.gamma (FreeGroup (Fin n)) 2 := by
+        Part4.q112 (FreeGroup (Fin n)) 2 := by
   let F := FreeGroup (Fin n)
   let d := k + 2
   apply le_antisymm
   · refine le_inf le_sup_right ?_
-    rw [Part4.gamma_two]
+    rw [Part4.q115]
     exact Subgroup.commutator_mono le_rfl le_top
   · -- Downward induction on `t = (k + 2) - m` for `2 ≤ m ≤ k + 2`
     have hdown : ∀ (t m : ℕ), 2 ≤ m → m + t = k + 2 →
-        ∀ g ∈ modPLowerCentralSeries (G := F) p (k + 1) ⊓ Part4.gamma F m,
+        ∀ g ∈ modPLowerCentralSeries (G := F) p (k + 1) ⊓ Part4.q112 F m,
           g ∈ ⁅(⊤ : Subgroup F), modPLowerCentralSeries (G := F) p k⁆ := by
       intro t
       induction t with
@@ -4588,49 +4588,49 @@ theorem comm_top_modPLowerCentralSeries {n p k : ℕ} (hp : Nat.Prime p) :
         intro m _ hm g hg
         have hm_eq : m = k + 2 := by omega
         subst hm_eq
-        have hle : Part4.gamma F (k + 2) ≤ ⁅(⊤ : Subgroup F), modPLowerCentralSeries (G := F) p k⁆ := by
-          rw [Part4.gamma_succ (k + 1) (by omega), Subgroup.commutator_comm]
-          exact Subgroup.commutator_mono le_rfl (gamma_succ_le_modP p k)
+        have hle : Part4.q112 F (k + 2) ≤ ⁅(⊤ : Subgroup F), modPLowerCentralSeries (G := F) p k⁆ := by
+          rw [Part4.q116 (k + 1) (by omega), Subgroup.commutator_comm]
+          exact Subgroup.commutator_mono le_rfl (q165 p k)
         exact hle hg.2
       | succ t ih =>
         intro m hm2 hmt g hg
         have hm1 : 1 ≤ m := by omega
         have hmk : m ≤ (k + 1) + 1 := by omega
-        have hg_mag : g ∈ magnusModPSubgroup n d p (k + 1) :=
-          modPLowerCentralSeries_le_magnusModP hp (k + 1) hg.1
-        have hmemL : Part4.grMagnusRaw n m g ∈ Part3.lieHomog n m :=
-          grMagnusRaw_mem_lieHomog hm1 hg.2
-        have hdvd := grMagnusRaw_dvd_of_mem_magnusModP (d := d) (r := k + 1) hm1 hmk le_rfl hg_mag
-        obtain ⟨v, hvL, hv_eq⟩ := Part3.lieHomog_unimodular hmemL hdvd
-        obtain ⟨h, hh, hmh⟩ := exists_gamma_grMagnusRaw_eq hm1 hvL
+        have hg_mag : g ∈ q182 n d p (k + 1) :=
+          q183 hp (k + 1) hg.1
+        have hmemL : Part4.q144 n m g ∈ Part3.q83 n m :=
+          q160 hm1 hg.2
+        have hdvd := q184 (d := d) (r := k + 1) hm1 hmk le_rfl hg_mag
+        obtain ⟨v, hvL, hv_eq⟩ := Part3.q84 hmemL hdvd
+        obtain ⟨h, hh, hmh⟩ := q162 hm1 hvL
         let m' : ℕ := m - 1
         have hm'1 : 1 ≤ m' := by omega
         have hm'_eq : m' + 1 = m := by omega
         let N : ℕ := p ^ ((k + 1) + 1 - m)
-        obtain ⟨z, hz, hmz⟩ := exists_comm_pow_grMagnusRaw hm'1 N (hm'_eq.symm ▸ hh)
-        have hpow_le : subgroupPow (Part4.gamma F m') N ≤ modPLowerCentralSeries (G := F) p k := by
+        obtain ⟨z, hz, hmz⟩ := q163 hm'1 N (hm'_eq.symm ▸ hh)
+        have hpow_le : subgroupPow (Part4.q112 F m') N ≤ modPLowerCentralSeries (G := F) p k := by
           have hexp : (k + 1) + 1 - m = k + 1 - m' := by omega
-          simpa only [N, hexp] using subgroupPow_gamma_le_modP p k m' hm'1 (by omega)
+          simpa only [N, hexp] using q166 p k m' hm'1 (by omega)
         have hz_comm : z ∈ ⁅(⊤ : Subgroup F), modPLowerCentralSeries (G := F) p k⁆ :=
           Subgroup.commutator_mono le_rfl hpow_le hz.1
         have hz_K : z ∈ modPLowerCentralSeries (G := F) p (k + 1) :=
           (le_sup_right : ⁅(⊤ : Subgroup F), modPLowerCentralSeries (G := F) p k⁆ ≤
             modPLowerCentralSeries (G := F) p (k + 1)) hz_comm
-        have hz_gam : z ∈ Part4.gamma F m := hm'_eq ▸ hz.2
-        have hmz' : Part4.grMagnusRaw n m z = Part4.grMagnusRaw n m g := by
-          have h1 : Part4.grMagnusRaw n m z = (N : ℤ) • Part4.grMagnusRaw n m h := by
+        have hz_gam : z ∈ Part4.q112 F m := hm'_eq ▸ hz.2
+        have hmz' : Part4.q144 n m z = Part4.q144 n m g := by
+          have h1 : Part4.q144 n m z = (N : ℤ) • Part4.q144 n m h := by
             rw [hm'_eq] at hmz; exact hmz
           rw [h1, hmh, hv_eq]
           simp [N]
         have hg'_K : z⁻¹ * g ∈ modPLowerCentralSeries (G := F) p (k + 1) :=
           Subgroup.mul_mem _ (Subgroup.inv_mem _ hz_K) hg.1
-        have hg'_gam : z⁻¹ * g ∈ Part4.gamma F m :=
+        have hg'_gam : z⁻¹ * g ∈ Part4.q112 F m :=
           Subgroup.mul_mem _ (Subgroup.inv_mem _ hz_gam) hg.2
-        have hg'_zero : Part4.grMagnusRaw n m (z⁻¹ * g) = 0 := by
-          rw [grMagnusRaw_mul hm1 (Subgroup.inv_mem _ hz_gam) hg.2,
-            grMagnusRaw_inv hm1 hz_gam, hmz', neg_add_cancel]
-        have hg'_next : z⁻¹ * g ∈ Part4.gamma F (m + 1) :=
-          (grMagnusRaw_eq_zero_iff hm1 hg'_gam).mp hg'_zero
+        have hg'_zero : Part4.q144 n m (z⁻¹ * g) = 0 := by
+          rw [q155 hm1 (Subgroup.inv_mem _ hz_gam) hg.2,
+            q156 hm1 hz_gam, hmz', neg_add_cancel]
+        have hg'_next : z⁻¹ * g ∈ Part4.q112 F (m + 1) :=
+          (q153 hm1 hg'_gam).mp hg'_zero
         have hg'_comm := ih (m + 1) (by omega) (by omega) (z⁻¹ * g) ⟨hg'_K, hg'_next⟩
         have hmul := Subgroup.mul_mem _ hz_comm hg'_comm
         rw [mul_inv_cancel_left] at hmul
@@ -4640,56 +4640,56 @@ theorem comm_top_modPLowerCentralSeries {n p k : ℕ} (hp : Nat.Prime p) :
 
 /-! ### Part 5C: Lyndon Basis Coordinates and `ZMod p`-Finrank Computation -/
 
-abbrev LyndonType (n m : ℕ) : Type :=
-  {w : {w : List (Fin n) // w.length = m} // Part3.IsLyndon w.1}
+abbrev q188 (n m : ℕ) : Type :=
+  {w : {w : List (Fin n) // w.length = m} // Part3.q20 w.1}
 
-private noncomputable instance lyndonTypeFintype (n m : ℕ) : Fintype (LyndonType n m) := by
+private noncomputable instance lyndonTypeFintype (n m : ℕ) : Fintype (q188 n m) := by
   classical
   letI : Fintype {w : List (Fin n) // w.length = m} :=
-    Fintype.ofEquiv (Fin m → Fin n) (Part4.wordEquiv4 n m)
+    Fintype.ofEquiv (Fin m → Fin n) (Part4.q143 n m)
   exact inferInstance
 
-lemma card_lyndonType_eq_wittRank (n m : ℕ) (hm : 0 < m) :
-    Fintype.card (LyndonType n m) = wittRank n m := by
-  have h := Part2.card_lyndon_eq_wittRank n m hm
+lemma q189 (n m : ℕ) (hm : 0 < m) :
+    Fintype.card (q188 n m) = wittRank n m := by
+  have h := Part2.q47 n m hm
   exact (Fintype.card_congr (Equiv.refl _)).trans h
 
-/-- The `ℤ`-basis of `Part3.lieHomog n m` indexed by `LyndonType n m`. -/
-noncomputable def lyndonHomogBasis (n m : ℕ) :
-    Module.Basis (LyndonType n m) ℤ (Part3.lieHomog n m) := by
-  let f : LyndonType n m → Part3.WordAlg n := fun u => Part3.lyndonWord u.1.1 u.2
-  have hli_all := Part3.lyndonWord_linearIndependent n
-  let emb : LyndonType n m → {w : List (Fin n) // Part3.IsLyndon w} := fun u => ⟨u.1.1, u.2⟩
+/-- The `ℤ`-basis of `Part3.q83 n m` indexed by `q188 n m`. -/
+noncomputable def q190 (n m : ℕ) :
+    Module.Basis (q188 n m) ℤ (Part3.q83 n m) := by
+  let f : q188 n m → Part3.q64 n := fun u => Part3.q70 u.1.1 u.2
+  have hli_all := Part3.q81 n
+  let emb : q188 n m → {w : List (Fin n) // Part3.q20 w} := fun u => ⟨u.1.1, u.2⟩
   have hemb_inj : Function.Injective emb := fun u₁ u₂ h => by
-    have hval : u₁.1.1 = u₂.1.1 := congr_arg (fun x : {w : List (Fin n) // Part3.IsLyndon w} => x.1) h
+    have hval : u₁.1.1 = u₂.1.1 := congr_arg (fun x : {w : List (Fin n) // Part3.q20 w} => x.1) h
     exact Subtype.ext (Subtype.ext hval)
   have hli : LinearIndependent ℤ f := hli_all.comp emb hemb_inj
-  have hspan : Part3.lieHomog n m = Submodule.span ℤ (Set.range f) := by
-    unfold Part3.lieHomog
+  have hspan : Part3.q83 n m = Submodule.span ℤ (Set.range f) := by
+    unfold Part3.q83
     congr 1; ext z
     exact ⟨fun ⟨w, hw, hlen, h⟩ => ⟨⟨⟨w, hlen⟩, hw⟩, h.symm⟩,
            fun ⟨⟨⟨w, hlen⟩, hw⟩, h⟩ => ⟨w, hw, hlen, h.symm⟩⟩
   exact (Module.Basis.span hli).map (LinearEquiv.ofEq _ _ hspan.symm)
 
-lemma lyndonHomogBasis_apply (n m : ℕ) (u : LyndonType n m) :
-    (lyndonHomogBasis n m u : Part3.WordAlg n) = Part3.lyndonWord u.1.1 u.2 := by
-  simp [lyndonHomogBasis, Module.Basis.span_apply]
+lemma q191 (n m : ℕ) (u : q188 n m) :
+    (q190 n m u : Part3.q64 n) = Part3.q70 u.1.1 u.2 := by
+  simp [q190, Module.Basis.span_apply]
 
-lemma lyndonHomogBasis_repr_smul (n m : ℕ) (c : ℤ) (x : Part3.lieHomog n m) (u : LyndonType n m) :
-    (lyndonHomogBasis n m).repr (c • x) u = c * (lyndonHomogBasis n m).repr x u := by
+lemma q192 (n m : ℕ) (c : ℤ) (x : Part3.q83 n m) (u : q188 n m) :
+    (q190 n m).repr (c • x) u = c * (q190 n m).repr x u := by
   rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
 
 /-- Exact `ZMod p`-finrank of the filtration pieces `V_m` of `γ_k^p(F_n) / γ_{k+1}^p(F_n)`. -/
-theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ k) :
+theorem q193 (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ k) :
     let F := FreeGroup (Fin n)
     let R := modPLowerCentralSeries (G := F) p k
     let K := modPLowerCentralSeries (G := F) p (k + 1)
     let H := R ⊓ commutator F
     let L := ⁅(⊤ : Subgroup F), R⁆
     letI : AddCommGroup (Part1.AbQuot (H ⧸ L.subgroupOf H)) :=
-      Part1.abQuotAddCommGroup (Part1.mul_comm_subquot R L H le_rfl inf_le_left)
+      Part1.q14 (Part1.q13 R L H le_rfl inf_le_left)
     letI : AddCommGroup (Part1.AbQuot (R ⧸ K.subgroupOf R)) :=
-      Part1.abQuotAddCommGroup (Part1.mul_comm_subquot R K R le_sup_right le_rfl)
+      Part1.q14 (Part1.q13 R K R le_sup_right le_rfl)
     Nonempty (Part1.AbQuot (H ⧸ L.subgroupOf H) ≃+
         (Fin (∑ m ∈ Finset.Icc 2 (k + 1), wittRank n m) → ZMod p)) ∧
     Nonempty (Part1.AbQuot (R ⧸ K.subgroupOf R) ≃+
@@ -4702,9 +4702,9 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
   have : L.Normal := inferInstance
   let V := Part1.AbQuot (R ⧸ K.subgroupOf R)
   letI : AddCommGroup V :=
-    Part1.abQuotAddCommGroup (Part1.mul_comm_subquot R K R le_sup_right le_rfl)
+    Part1.q14 (Part1.q13 R K R le_sup_right le_rfl)
   letI : AddCommGroup (Part1.AbQuot (H ⧸ L.subgroupOf H)) :=
-    Part1.abQuotAddCommGroup (Part1.mul_comm_subquot R L H le_rfl inf_le_left)
+    Part1.q14 (Part1.q13 R L H le_rfl inf_le_left)
   have hpow_V : ∀ v : V, p • v = 0 := by
     intro ⟨q⟩
     induction q using QuotientGroup.induction_on with | H r =>
@@ -4728,7 +4728,7 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
       exact congr_arg Part1.AbQuot.mk ((@QuotientGroup.eq R _ (K.subgroupOf R) r₁ r₂).mpr h)
   -- Filtration submodules `filtSub m : Submodule (ZMod p) V`
   let filtSub (m : ℕ) : Submodule (ZMod p) V :=
-    { carrier := {v : V | ∃ r : R, r.1 ∈ Part4.gamma F m ∧ mkV r = v}
+    { carrier := {v : V | ∃ r : R, r.1 ∈ Part4.q112 F m ∧ mkV r = v}
       zero_mem' := ⟨1, Subgroup.one_mem _, hmkV_one⟩
       add_mem' := by
         rintro _ _ ⟨r₁, hr₁, rfl⟩ ⟨r₂, hr₂, rfl⟩
@@ -4743,7 +4743,7 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
   have hfilt_anti : ∀ (m : ℕ) {v : V}, v ∈ filtSub (m + 1) → v ∈ filtSub m := by
     intro m v hv
     rcases hv with ⟨r, hr, rfl⟩
-    exact ⟨r, Part4.gamma_antitone F (Nat.le_succ m) hr, rfl⟩
+    exact ⟨r, Part4.q117 F (Nat.le_succ m) hr, rfl⟩
   have hfilt_top : filtSub 1 = ⊤ := by
     rw [eq_top_iff]
     intro v _
@@ -4755,82 +4755,82 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
     intro v hv
     rcases hv with ⟨r, hr, rfl⟩
     rw [Submodule.mem_bot, ← hmkV_one, hmkV_eq_iff]
-    simpa [Subgroup.inv_mem_iff] using gamma_succ_le_modP p (k + 1) hr
-  -- Degree-m coordinate map `filtSub m →ₗ[ZMod p] (LyndonType n m → ZMod p)` for `1 ≤ m ≤ k + 1`
+    simpa [Subgroup.inv_mem_iff] using q165 p (k + 1) hr
+  -- Degree-m coordinate map `filtSub m →ₗ[ZMod p] (q188 n m → ZMod p)` for `1 ≤ m ≤ k + 1`
   let d := k + 2
   have hfilt_quot : ∀ m : ℕ, 1 ≤ m → m ≤ k + 1 →
-      ∃ φ : ↥(filtSub m) →ₗ[ZMod p] (LyndonType n m → ZMod p),
+      ∃ φ : ↥(filtSub m) →ₗ[ZMod p] (q188 n m → ZMod p),
         Function.Surjective φ ∧
         LinearMap.ker φ = (filtSub (m + 1)).comap (filtSub m).subtype := by
     intro m hm1 hmk
     let E : ℤ := (p : ℤ) ^ (k + 1 - m)
     have hE_ne : E ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.mpr hp.ne_zero)
-    -- Raw map on elements `g ∈ R ⊓ gamma F m`
-    let rawCoord (g : F) (hgR : g ∈ R) (hgG : g ∈ Part4.gamma F m) (u : LyndonType n m) : ZMod p :=
-      let v : Part3.lieHomog n m := ⟨Part4.grMagnusRaw n m g, grMagnusRaw_mem_lieHomog hm1 hgG⟩
-      (((lyndonHomogBasis n m).repr v u) / E : ℤ)
-    -- Divisibility of basis coordinates for `g ∈ R ⊓ gamma F m`
-    have hcoord_dvd : ∀ (g : F) (hgR : g ∈ R) (hgG : g ∈ Part4.gamma F m) (u : LyndonType n m),
-        E ∣ (lyndonHomogBasis n m).repr ⟨Part4.grMagnusRaw n m g, grMagnusRaw_mem_lieHomog hm1 hgG⟩ u := by
+    -- Raw map on elements `g ∈ R ⊓ q112 F m`
+    let rawCoord (g : F) (hgR : g ∈ R) (hgG : g ∈ Part4.q112 F m) (u : q188 n m) : ZMod p :=
+      let v : Part3.q83 n m := ⟨Part4.q144 n m g, q160 hm1 hgG⟩
+      (((q190 n m).repr v u) / E : ℤ)
+    -- Divisibility of basis coordinates for `g ∈ R ⊓ q112 F m`
+    have hcoord_dvd : ∀ (g : F) (hgR : g ∈ R) (hgG : g ∈ Part4.q112 F m) (u : q188 n m),
+        E ∣ (q190 n m).repr ⟨Part4.q144 n m g, q160 hm1 hgG⟩ u := by
       intro g hgR hgG u
-      have hg_mag : g ∈ magnusModPSubgroup n d p k := modPLowerCentralSeries_le_magnusModP hp k hgR
-      have hdvd := grMagnusRaw_dvd_of_mem_magnusModP (d := d) (r := k) hm1 hmk (by omega) hg_mag
-      obtain ⟨w, hwL, hw_eq⟩ := Part3.lieHomog_unimodular (grMagnusRaw_mem_lieHomog hm1 hgG) hdvd
-      have hsub : (⟨Part4.grMagnusRaw n m g, grMagnusRaw_mem_lieHomog hm1 hgG⟩ : Part3.lieHomog n m) =
+      have hg_mag : g ∈ q182 n d p k := q183 hp k hgR
+      have hdvd := q184 (d := d) (r := k) hm1 hmk (by omega) hg_mag
+      obtain ⟨w, hwL, hw_eq⟩ := Part3.q84 (q160 hm1 hgG) hdvd
+      have hsub : (⟨Part4.q144 n m g, q160 hm1 hgG⟩ : Part3.q83 n m) =
           E • ⟨w, hwL⟩ := Subtype.ext hw_eq
-      rw [hsub, lyndonHomogBasis_repr_smul]
+      rw [hsub, q192]
       exact dvd_mul_right E _
-    -- Vanishing on `K ⊓ gamma F m`
-    have hcoord_zero_K : ∀ (g : F) (hgK : g ∈ K) (hgG : g ∈ Part4.gamma F m) (u : LyndonType n m),
-        rawCoord g (modPLowerCentralSeries_antitone p (Nat.le_succ k) hgK) hgG u = 0 := by
+    -- Vanishing on `K ⊓ q112 F m`
+    have hcoord_zero_K : ∀ (g : F) (hgK : g ∈ K) (hgG : g ∈ Part4.q112 F m) (u : q188 n m),
+        rawCoord g (q164 p (Nat.le_succ k) hgK) hgG u = 0 := by
       intro g hgK hgG u
-      have hg_mag : g ∈ magnusModPSubgroup n d p (k + 1) :=
-        modPLowerCentralSeries_le_magnusModP hp (k + 1) hgK
-      have hdvd := grMagnusRaw_dvd_of_mem_magnusModP (d := d) (r := k + 1) hm1 (by omega) le_rfl hg_mag
-      obtain ⟨w, hwL, hw_eq⟩ := Part3.lieHomog_unimodular (grMagnusRaw_mem_lieHomog hm1 hgG) hdvd
+      have hg_mag : g ∈ q182 n d p (k + 1) :=
+        q183 hp (k + 1) hgK
+      have hdvd := q184 (d := d) (r := k + 1) hm1 (by omega) le_rfl hg_mag
+      obtain ⟨w, hwL, hw_eq⟩ := Part3.q84 (q160 hm1 hgG) hdvd
       have hexp : (k + 1) + 1 - m = (k + 1 - m) + 1 := by omega
-      have hsub : (⟨Part4.grMagnusRaw n m g, grMagnusRaw_mem_lieHomog hm1 hgG⟩ : Part3.lieHomog n m) =
+      have hsub : (⟨Part4.q144 n m g, q160 hm1 hgG⟩ : Part3.q83 n m) =
           (E * (p : ℤ)) • ⟨w, hwL⟩ := Subtype.ext (by
-            change Part4.grMagnusRaw n m g = (E * (p : ℤ)) • w
+            change Part4.q144 n m g = (E * (p : ℤ)) • w
             rw [hw_eq, hexp, pow_succ])
-      simp only [rawCoord, hsub, lyndonHomogBasis_repr_smul]
+      simp only [rawCoord, hsub, q192]
       rw [mul_assoc, Int.mul_ediv_cancel_left _ hE_ne]
       push_cast
       simp
     -- Additivity of rawCoord
-    have hcoord_add : ∀ (g₁ g₂ : F) (hR₁ : g₁ ∈ R) (hG₁ : g₁ ∈ Part4.gamma F m)
-        (hR₂ : g₂ ∈ R) (hG₂ : g₂ ∈ Part4.gamma F m) (u : LyndonType n m),
+    have hcoord_add : ∀ (g₁ g₂ : F) (hR₁ : g₁ ∈ R) (hG₁ : g₁ ∈ Part4.q112 F m)
+        (hR₂ : g₂ ∈ R) (hG₂ : g₂ ∈ Part4.q112 F m) (u : q188 n m),
         rawCoord (g₁ * g₂) (Subgroup.mul_mem R hR₁ hR₂) (Subgroup.mul_mem _ hG₁ hG₂) u =
           rawCoord g₁ hR₁ hG₁ u + rawCoord g₂ hR₂ hG₂ u := by
       intro g₁ g₂ hR₁ hG₁ hR₂ hG₂ u
-      have hsum : (⟨Part4.grMagnusRaw n m (g₁ * g₂),
-            grMagnusRaw_mem_lieHomog hm1 (Subgroup.mul_mem _ hG₁ hG₂)⟩ : Part3.lieHomog n m) =
-          ⟨Part4.grMagnusRaw n m g₁, grMagnusRaw_mem_lieHomog hm1 hG₁⟩ +
-          ⟨Part4.grMagnusRaw n m g₂, grMagnusRaw_mem_lieHomog hm1 hG₂⟩ :=
-        Subtype.ext (grMagnusRaw_mul hm1 hG₁ hG₂)
+      have hsum : (⟨Part4.q144 n m (g₁ * g₂),
+            q160 hm1 (Subgroup.mul_mem _ hG₁ hG₂)⟩ : Part3.q83 n m) =
+          ⟨Part4.q144 n m g₁, q160 hm1 hG₁⟩ +
+          ⟨Part4.q144 n m g₂, q160 hm1 hG₂⟩ :=
+        Subtype.ext (q155 hm1 hG₁ hG₂)
       simp only [rawCoord, hsum, map_add, Finsupp.add_apply]
       rw [Int.add_ediv_of_dvd_left (hcoord_dvd g₁ hR₁ hG₁ u)]
       push_cast; rfl
     -- Well-definedness on `filtSub m`!
-    have hcoord_wd : ∀ (r₁ r₂ : R) (hG₁ : r₁.1 ∈ Part4.gamma F m) (hG₂ : r₂.1 ∈ Part4.gamma F m),
+    have hcoord_wd : ∀ (r₁ r₂ : R) (hG₁ : r₁.1 ∈ Part4.q112 F m) (hG₂ : r₂.1 ∈ Part4.q112 F m),
         mkV r₁ = mkV r₂ →
         (fun u => rawCoord r₁.1 r₁.2 hG₁ u) = (fun u => rawCoord r₂.1 r₂.2 hG₂ u) := by
       intro r₁ r₂ hG₁ hG₂ heq
       have hK : r₁.1⁻¹ * r₂.1 ∈ K := (hmkV_eq_iff r₁ r₂).mp heq
-      have hG_diff : r₁.1⁻¹ * r₂.1 ∈ Part4.gamma F m :=
+      have hG_diff : r₁.1⁻¹ * r₂.1 ∈ Part4.q112 F m :=
         Subgroup.mul_mem _ (Subgroup.inv_mem _ hG₁) hG₂
       funext u
       have hmul := hcoord_add r₁.1 (r₁.1⁻¹ * r₂.1) r₁.2 hG₁
-        (modPLowerCentralSeries_antitone p (Nat.le_succ k) hK) hG_diff u
+        (q164 p (Nat.le_succ k) hK) hG_diff u
       have hcancel : r₁.1 * (r₁.1⁻¹ * r₂.1) = r₂.1 := mul_inv_cancel_left r₁.1 r₂.1
       rw [hcoord_zero_K _ hK hG_diff u, add_zero] at hmul
       simpa only [hcancel] using hmul.symm
-    -- Define `φ_fun : filtSub m → (LyndonType n m → ZMod p)` by choosing a representative
-    let φ_fun : filtSub m → (LyndonType n m → ZMod p) := fun x =>
+    -- Define `φ_fun : filtSub m → (q188 n m → ZMod p)` by choosing a representative
+    let φ_fun : filtSub m → (q188 n m → ZMod p) := fun x =>
       let r := Classical.choose x.2
       let hr := Classical.choose_spec x.2
       fun u => rawCoord r.1 r.2 hr.1 u
-    have hφ_mk : ∀ (r : R) (hr : r.1 ∈ Part4.gamma F m),
+    have hφ_mk : ∀ (r : R) (hr : r.1 ∈ Part4.q112 F m),
         φ_fun ⟨mkV r, ⟨r, hr, rfl⟩⟩ = fun u => rawCoord r.1 r.2 hr u := by
       intro r hr
       have hex : mkV r ∈ filtSub m := ⟨r, hr, rfl⟩
@@ -4842,7 +4842,7 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
       rw [hsum_eq, hφ_mk (r₁ * r₂) (Subgroup.mul_mem _ hr₁ hr₂), hφ_mk r₁ hr₁, hφ_mk r₂ hr₂]
       funext u
       exact hcoord_add r₁.1 r₂.1 r₁.2 hr₁ r₂.2 hr₂ u
-    let φ_add : filtSub m →+ (LyndonType n m → ZMod p) :=
+    let φ_add : filtSub m →+ (q188 n m → ZMod p) :=
       { toFun := φ_fun
         map_zero' := by
           have hz : (0 : filtSub m) = ⟨mkV 1, ⟨1, Subgroup.one_mem _, rfl⟩⟩ := Subtype.ext rfl
@@ -4850,27 +4850,27 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
           funext u
           exact hcoord_zero_K 1 (Subgroup.one_mem K) (Subgroup.one_mem _) u
         map_add' := hφ_add }
-    let φ : filtSub m →ₗ[ZMod p] (LyndonType n m → ZMod p) :=
-      Part1.addMonoidHomToLinear ZMod.intCast_surjective φ_add
+    let φ : filtSub m →ₗ[ZMod p] (q188 n m → ZMod p) :=
+      Part1.q15 ZMod.intCast_surjective φ_add
     refine ⟨φ, ?_, ?_⟩
     · -- Surjectivity
       intro f
-      let v : Part3.lieHomog n m := ∑ u : LyndonType n m, ((f u).val : ℤ) • lyndonHomogBasis n m u
-      obtain ⟨h, hh, hmh⟩ := exists_gamma_grMagnusRaw_eq hm1 v.2
+      let v : Part3.q83 n m := ∑ u : q188 n m, ((f u).val : ℤ) • q190 n m u
+      obtain ⟨h, hh, hmh⟩ := q162 hm1 v.2
       let N : ℕ := p ^ (k + 1 - m)
       have hN_R : h ^ N ∈ R :=
-        subgroupPow_gamma_le_modP p k m hm1 hmk (Subgroup.subset_closure ⟨h, hh, rfl⟩)
-      have hN_G : h ^ N ∈ Part4.gamma F m := Subgroup.pow_mem _ hh N
+        q166 p k m hm1 hmk (Subgroup.subset_closure ⟨h, hh, rfl⟩)
+      have hN_G : h ^ N ∈ Part4.q112 F m := Subgroup.pow_mem _ hh N
       refine ⟨⟨mkV ⟨h ^ N, hN_R⟩, ⟨⟨h ^ N, hN_R⟩, hN_G, rfl⟩⟩, ?_⟩
       change φ_fun ⟨mkV ⟨h ^ N, hN_R⟩, ⟨⟨h ^ N, hN_R⟩, hN_G, rfl⟩⟩ = f
       rw [hφ_mk ⟨h ^ N, hN_R⟩ hN_G]
       funext u
-      have hgr : (⟨Part4.grMagnusRaw n m (h ^ N), grMagnusRaw_mem_lieHomog hm1 hN_G⟩ : Part3.lieHomog n m) =
+      have hgr : (⟨Part4.q144 n m (h ^ N), q160 hm1 hN_G⟩ : Part3.q83 n m) =
           E • v := Subtype.ext (by
-            change Part4.grMagnusRaw n m (h ^ N) = E • (v : Part3.WordAlg n)
-            rw [grMagnusRaw_pow hm1 hh N, hmh]; simp [E, N])
-      simp only [rawCoord, hgr, lyndonHomogBasis_repr_smul, Int.mul_ediv_cancel_left _ hE_ne]
-      have hrepr : (lyndonHomogBasis n m).repr v u = ((f u).val : ℤ) := by
+            change Part4.q144 n m (h ^ N) = E • (v : Part3.q64 n)
+            rw [q157 hm1 hh N, hmh]; simp [E, N])
+      simp only [rawCoord, hgr, q192, Int.mul_ediv_cancel_left _ hE_ne]
+      have hrepr : (q190 n m).repr v u = ((f u).val : ℤ) := by
         simp [v, map_sum, map_smul, Module.Basis.repr_self, Finsupp.single_apply]
       rw [hrepr]
       simp
@@ -4881,46 +4881,46 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
       · intro hker
         change φ_fun ⟨mkV r, ⟨r, hr, rfl⟩⟩ = 0 at hker
         rw [hφ_mk r hr] at hker
-        -- Every basis coordinate of `grMagnusRaw n m r` is divisible by `E * p = p^(k + 2 - m)`!
-        let v_elem : Part3.lieHomog n m := ⟨Part4.grMagnusRaw n m r.1, grMagnusRaw_mem_lieHomog hm1 hr⟩
-        have hdvd_p : ∀ u : LyndonType n m, (E * (p : ℤ)) ∣ (lyndonHomogBasis n m).repr v_elem u := by
+        -- Every basis coordinate of `q144 n m r` is divisible by `E * p = p^(k + 2 - m)`!
+        let v_elem : Part3.q83 n m := ⟨Part4.q144 n m r.1, q160 hm1 hr⟩
+        have hdvd_p : ∀ u : q188 n m, (E * (p : ℤ)) ∣ (q190 n m).repr v_elem u := by
           intro u
-          have h0 : (((lyndonHomogBasis n m).repr v_elem u / E : ℤ) : ZMod p) = 0 := congr_fun hker u
-          have hp_dvd : (p : ℤ) ∣ ((lyndonHomogBasis n m).repr v_elem u) / E :=
+          have h0 : (((q190 n m).repr v_elem u / E : ℤ) : ZMod p) = 0 := congr_fun hker u
+          have hp_dvd : (p : ℤ) ∣ ((q190 n m).repr v_elem u) / E :=
             (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp h0
           have hE_dvd := hcoord_dvd r.1 r.2 hr u
           rw [← Int.mul_ediv_cancel' hE_dvd]
           exact mul_dvd_mul_left E hp_dvd
-        let w : Part3.lieHomog n m :=
-          ∑ u : LyndonType n m, ((lyndonHomogBasis n m).repr v_elem u / (E * (p : ℤ))) •
-            lyndonHomogBasis n m u
+        let w : Part3.q83 n m :=
+          ∑ u : q188 n m, ((q190 n m).repr v_elem u / (E * (p : ℤ))) •
+            q190 n m u
         have hv_eq_w : v_elem = (E * (p : ℤ)) • w := by
-          apply (lyndonHomogBasis n m).repr.injective
+          apply (q190 n m).repr.injective
           ext u
-          rw [lyndonHomogBasis_repr_smul]
-          have hw_repr : (lyndonHomogBasis n m).repr w u =
-              (lyndonHomogBasis n m).repr v_elem u / (E * (p : ℤ)) := by
+          rw [q192]
+          have hw_repr : (q190 n m).repr w u =
+              (q190 n m).repr v_elem u / (E * (p : ℤ)) := by
             simp [w, map_sum, map_smul, Module.Basis.repr_self, Finsupp.single_apply]
           rw [hw_repr, Int.mul_ediv_cancel' (hdvd_p u)]
-        obtain ⟨h, hh, hmh⟩ := exists_gamma_grMagnusRaw_eq hm1 w.2
+        obtain ⟨h, hh, hmh⟩ := q162 hm1 w.2
         let N' : ℕ := p ^ ((k + 1) + 1 - m)
         have hN'_eq : (N' : ℤ) = E * (p : ℤ) := by
           have hexp : (k + 1) + 1 - m = (k + 1 - m) + 1 := by omega
           simp [N', E, hexp, pow_succ]
         have hz_K : h ^ N' ∈ K :=
-          subgroupPow_gamma_le_modP p (k + 1) m hm1 (by omega) (Subgroup.subset_closure ⟨h, hh, rfl⟩)
-        have hz_R : h ^ N' ∈ R := modPLowerCentralSeries_antitone p (Nat.le_succ k) hz_K
-        have hz_G : h ^ N' ∈ Part4.gamma F m := Subgroup.pow_mem _ hh N'
+          q166 p (k + 1) m hm1 (by omega) (Subgroup.subset_closure ⟨h, hh, rfl⟩)
+        have hz_R : h ^ N' ∈ R := q164 p (Nat.le_succ k) hz_K
+        have hz_G : h ^ N' ∈ Part4.q112 F m := Subgroup.pow_mem _ hh N'
         let r' : R := ⟨(h ^ N')⁻¹ * r.1, Subgroup.mul_mem R (Subgroup.inv_mem R hz_R) r.2⟩
-        have hr'_G : r'.1 ∈ Part4.gamma F m := Subgroup.mul_mem _ (Subgroup.inv_mem _ hz_G) hr
-        have hr'_zero : Part4.grMagnusRaw n m r'.1 = 0 := by
-          rw [grMagnusRaw_mul hm1 (Subgroup.inv_mem _ hz_G) hr,
-            grMagnusRaw_inv hm1 hz_G, grMagnusRaw_pow hm1 hh N', hmh, hN'_eq]
-          have hve : Part4.grMagnusRaw n m r.1 = (E * (p : ℤ)) • (w : Part3.WordAlg n) :=
+        have hr'_G : r'.1 ∈ Part4.q112 F m := Subgroup.mul_mem _ (Subgroup.inv_mem _ hz_G) hr
+        have hr'_zero : Part4.q144 n m r'.1 = 0 := by
+          rw [q155 hm1 (Subgroup.inv_mem _ hz_G) hr,
+            q156 hm1 hz_G, q157 hm1 hh N', hmh, hN'_eq]
+          have hve : Part4.q144 n m r.1 = (E * (p : ℤ)) • (w : Part3.q64 n) :=
             congr_arg Subtype.val hv_eq_w
           rw [hve, neg_add_cancel]
-        have hr'_next : r'.1 ∈ Part4.gamma F (m + 1) :=
-          (grMagnusRaw_eq_zero_iff hm1 hr'_G).mp hr'_zero
+        have hr'_next : r'.1 ∈ Part4.q112 F (m + 1) :=
+          (q153 hm1 hr'_G).mp hr'_zero
         have hmk_eq : mkV r' = mkV r := by
           rw [hmkV_eq_iff]
           have hsimp : r'.1⁻¹ * r.1 = r.1⁻¹ * (h ^ N') * r.1 := by
@@ -4933,14 +4933,14 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
       · rintro ⟨r', hr', hmk_eq⟩
         change φ_fun ⟨mkV r, ⟨r, hr, rfl⟩⟩ = 0
         rw [hφ_mk r hr]
-        have heq_f := hcoord_wd r' r (Part4.gamma_antitone F (Nat.le_succ m) hr') hr hmk_eq
+        have heq_f := hcoord_wd r' r (Part4.q117 F (Nat.le_succ m) hr') hr hmk_eq
         rw [← heq_f]
         funext u
-        have h0 : Part4.grMagnusRaw n m r'.1 = 0 :=
-          (grMagnusRaw_eq_zero_iff hm1 (Part4.gamma_antitone F (Nat.le_succ m) hr')).mpr hr'
-        have hv0 : (⟨Part4.grMagnusRaw n m r'.1,
-            grMagnusRaw_mem_lieHomog hm1 (Part4.gamma_antitone F (Nat.le_succ m) hr')⟩ :
-            Part3.lieHomog n m) = 0 := Subtype.ext h0
+        have h0 : Part4.q144 n m r'.1 = 0 :=
+          (q153 hm1 (Part4.q117 F (Nat.le_succ m) hr')).mpr hr'
+        have hv0 : (⟨Part4.q144 n m r'.1,
+            q160 hm1 (Part4.q117 F (Nat.le_succ m) hr')⟩ :
+            Part3.q83 n m) = 0 := Subtype.ext h0
         simp [rawCoord, hv0]
   -- Downward induction on `t = (k + 2) - m` to compute `FiniteDimensional` and `finrank` of `filtSub m`
   have hdim : ∀ (t m : ℕ), 1 ≤ m → m + t = k + 2 →
@@ -4970,7 +4970,7 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
           map_add' := fun _ _ => rfl
           map_smul' := fun _ _ => rfl }
       have hfd_S : FiniteDimensional (ZMod p) S := hS_equiv.symm.finiteDimensional
-      have hQ_equiv : (filtSub m ⧸ S) ≃ₗ[ZMod p] (LyndonType n m → ZMod p) :=
+      have hQ_equiv : (filtSub m ⧸ S) ≃ₗ[ZMod p] (q188 n m → ZMod p) :=
         (Submodule.quotEquivOfEq _ _ hφ_ker.symm).trans (φ.quotKerEquivOfSurjective hφ_surj)
       have hfd_Q : FiniteDimensional (ZMod p) (filtSub m ⧸ S) :=
         hQ_equiv.symm.finiteDimensional
@@ -4979,10 +4979,10 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
       refine ⟨hfd_m, ?_⟩
       have hadd := Submodule.finrank_quotient_add_finrank S
       rw [hQ_equiv.finrank_eq, hS_equiv.finrank_eq, hfr_next] at hadd
-      have hcard_Q : Module.finrank (ZMod p) (LyndonType n m → ZMod p) = wittRank n m := by
+      have hcard_Q : Module.finrank (ZMod p) (q188 n m → ZMod p) = wittRank n m := by
         rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul,
           Module.finrank_self, mul_one]
-        exact card_lyndonType_eq_wittRank n m (by omega)
+        exact q189 n m (by omega)
       rw [hcard_Q] at hadd
       rw [← hadd]
       have hIcc : Finset.Icc m (k + 1) = insert m (Finset.Icc (m + 1) (k + 1)) := by
@@ -5002,12 +5002,12 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
       (Fin (∑ j ∈ Finset.Icc 2 (k + 1), wittRank n j) → ZMod p) :=
     (Module.finBasisOfFinrankEq (ZMod p) (filtSub 2) hfr2).equivFun
   -- Show `AbQuot (H ⧸ L.subgroupOf H) ≃+ filtSub 2` via Second Isomorphism Theorem!
-  have hL_eq : L = K ⊓ Part4.gamma F 2 := comm_top_modPLowerCentralSeries hp
-  have hH_eq : H = R ⊓ Part4.gamma F 2 := by rw [Part4.gamma_two]
+  have hL_eq : L = K ⊓ Part4.q112 F 2 := q187 hp
+  have hH_eq : H = R ⊓ Part4.q112 F 2 := by rw [Part4.q115]
   let toFilt2_mul : (H ⧸ L.subgroupOf H) →* Multiplicative (filtSub 2) :=
     QuotientGroup.lift (L.subgroupOf H)
       { toFun := fun h => Multiplicative.ofAdd
-          ⟨mkV ⟨h.1, h.2.1⟩, ⟨⟨h.1, h.2.1⟩, by rw [Part4.gamma_two]; exact h.2.2, rfl⟩⟩
+          ⟨mkV ⟨h.1, h.2.1⟩, ⟨⟨h.1, h.2.1⟩, by rw [Part4.q115]; exact h.2.2, rfl⟩⟩
         map_one' := rfl
         map_mul' := fun _ _ => rfl }
       (fun h hh => by
@@ -5030,20 +5030,20 @@ theorem modP_quotient_equivalences (p n k : ℕ) (hp : Nat.Prime p) (hk : 1 ≤ 
       induction q₂ using QuotientGroup.induction_on with | H h₂ =>
       have hmk : mkV ⟨h₁.1, h₁.2.1⟩ = mkV ⟨h₂.1, h₂.2.1⟩ := congr_arg Subtype.val h
       have hK : h₁.1⁻¹ * h₂.1 ∈ K := (hmkV_eq_iff ⟨h₁.1, h₁.2.1⟩ ⟨h₂.1, h₂.2.1⟩).mp hmk
-      have hG2 : h₁.1⁻¹ * h₂.1 ∈ Part4.gamma F 2 := by
-        rw [Part4.gamma_two]
+      have hG2 : h₁.1⁻¹ * h₂.1 ∈ Part4.q112 F 2 := by
+        rw [Part4.q115]
         exact Subgroup.mul_mem _ (Subgroup.inv_mem _ h₁.2.2) h₂.2.2
       have hL_mem : h₁.1⁻¹ * h₂.1 ∈ L := by rw [hL_eq]; exact ⟨hK, hG2⟩
       exact congr_arg Part1.AbQuot.mk ((@QuotientGroup.eq H _ (L.subgroupOf H) h₁ h₂).mpr hL_mem)
     · rintro ⟨v, r, hr, rfl⟩
-      have hH_mem : r.1 ∈ H := ⟨r.2, by rw [← Part4.gamma_two]; exact hr⟩
+      have hH_mem : r.1 ∈ H := ⟨r.2, by rw [← Part4.q115]; exact hr⟩
       refine ⟨⟨QuotientGroup.mk ⟨r.1, hH_mem⟩⟩, Subtype.ext rfl⟩
   let eW : Part1.AbQuot (H ⧸ L.subgroupOf H) ≃+ filtSub 2 :=
     AddEquiv.ofBijective toFilt2 htoFilt2_bij
   exact ⟨⟨eW.trans hF2_lin.toAddEquiv⟩, ⟨hV_lin.toAddEquiv⟩⟩
 
 /-- Final assembly proving `OMA.S_mo_90076.main`. -/
-theorem main_proof :
+theorem q194 :
     ∀ (p n k : ℕ), Nat.Prime p → 1 ≤ k →
       Nonempty (groupHomology (Rep.trivial ℤ (freeNilpotentPGroup p n k) ℤ) 2 ≃+
         (Fin (∑ m ∈ Finset.Icc 2 (k + 1), wittRank n m) → ZMod p)) ∧
@@ -5059,19 +5059,19 @@ theorem main_proof :
   have : R.Normal := modPLowerCentralSeries_normal p k
   have : K.Normal := modPLowerCentralSeries_normal p (k + 1)
   let : AddCommGroup (Part1.AbQuot (H ⧸ L.subgroupOf H)) :=
-    Part1.abQuotAddCommGroup (Part1.mul_comm_subquot R L H le_rfl inf_le_left)
+    Part1.q14 (Part1.q13 R L H le_rfl inf_le_left)
   let : AddCommGroup (Part1.AbQuot (R ⧸ K.subgroupOf R)) :=
-    Part1.abQuotAddCommGroup (Part1.mul_comm_subquot R K R le_sup_right le_rfl)
-  obtain ⟨⟨eW⟩, ⟨eV⟩⟩ := modP_quotient_equivalences p n k hp hk
-  have hR_le : R ≤ Part1.sPow (⊤ : Subgroup F) p ⊔ commutator F := by
+    Part1.q14 (Part1.q13 R K R le_sup_right le_rfl)
+  obtain ⟨⟨eW⟩, ⟨eV⟩⟩ := q193 p n k hp hk
+  have hR_le : R ≤ Part1.q18 (⊤ : Subgroup F) p ⊔ commutator F := by
     have h1 : modPLowerCentralSeries (G := F) p 1 =
-        Part1.sPow (⊤ : Subgroup F) p ⊔ commutator F := by
+        Part1.q18 (⊤ : Subgroup F) p ⊔ commutator F := by
       change subgroupPow (⊤ : Subgroup F) p ⊔ ⁅(⊤ : Subgroup F), (⊤ : Subgroup F)⁆ = _
       rfl
     rw [← h1]
-    exact modPLowerCentralSeries_antitone p hk
-  obtain ⟨eInt⟩ := Part1.hopf_integral R
-  obtain ⟨eModP⟩ := Part1.hopf_modp p R hR_le
+    exact q164 p hk
+  obtain ⟨eInt⟩ := Part1.q17 R
+  obtain ⟨eModP⟩ := Part1.q19 p R hR_le
   constructor
   · exact ⟨eInt.trans eW⟩
   · let eModP' : groupHomology (Rep.trivial (ZMod p) (freeNilpotentPGroup p n k) (ZMod p)) 2 ≃+
@@ -5080,7 +5080,7 @@ theorem main_proof :
         (Fin (∑ m ∈ Finset.Icc 1 (k + 1), wittRank n m) → ZMod p) := eModP'.trans eV
     let eLin : groupHomology (Rep.trivial (ZMod p) (freeNilpotentPGroup p n k) (ZMod p)) 2
         ≃ₗ[ZMod p] (Fin (∑ m ∈ Finset.Icc 1 (k + 1), wittRank n m) → ZMod p) :=
-      { (Part1.addMonoidHomToLinear ZMod.intCast_surjective eAdd.toAddMonoidHom) with
+      { (Part1.q15 ZMod.intCast_surjective eAdd.toAddMonoidHom) with
         invFun := eAdd.symm
         left_inv := eAdd.left_inv
         right_inv := eAdd.right_inv }
@@ -5092,4 +5092,4 @@ end Part5
 end OMA.P_mo_90076
 
 theorem OMA.solution : type_of% @OMA.S_mo_90076.main :=
-  OMA.P_mo_90076.Part5.main_proof
+  OMA.P_mo_90076.Part5.q194

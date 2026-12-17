@@ -25,15 +25,15 @@ namespace OMA.ProjectivePartition
 
 open OMA.S_mo_140413
 
-private theorem inner_symm (x y : V) : ⟪x, y⟫ = ⟪y, x⟫ :=
+private theorem q0 (x y : V) : ⟪x, y⟫ = ⟪y, x⟫ :=
   real_inner_comm _ _
 
-private def Rep (S : Set (ℙ ℝ V)) (x : V) : Prop :=
+private def q1 (S : Set (ℙ ℝ V)) (x : V) : Prop :=
   ∃ hx : x ≠ 0, Projectivization.mk ℝ x hx ∈ S
 
-private theorem rep_neg_iff {S : Set (ℙ ℝ V)} {x : V} : Rep S (-x) ↔ Rep S x := by
+private theorem q2 {S : Set (ℙ ℝ V)} {x : V} : q1 S (-x) ↔ q1 S x := by
   classical
-  have step : ∀ v : V, Rep S v → Rep S (-v) := by
+  have step : ∀ v : V, q1 S v → q1 S (-v) := by
     intro v ⟨hv, hS⟩
     refine ⟨neg_ne_zero.mpr hv, ?_⟩
     have heq := (Projectivization.mk_eq_mk_iff ℝ (-v) v (neg_ne_zero.mpr hv) hv).2
@@ -41,7 +41,7 @@ private theorem rep_neg_iff {S : Set (ℙ ℝ V)} {x : V} : Rep S (-x) ↔ Rep S
     rwa [heq]
   exact ⟨fun h => by simpa only [neg_neg] using step (-x) h, step x⟩
 
-private theorem coord_inner (e : OrthonormalBasis (Fin 3) ℝ V) (x y : V) :
+private theorem q3 (e : OrthonormalBasis (Fin 3) ℝ V) (x y : V) :
     ⟪x, y⟫ = ∑ i, ⟪e i, x⟫ * ⟪e i, y⟫ := by
   calc
     ⟪x, y⟫ = ⟪∑ i, (e.repr x).ofLp i • e i, y⟫ :=
@@ -49,7 +49,7 @@ private theorem coord_inner (e : OrthonormalBasis (Fin 3) ℝ V) (x y : V) :
     _ = _ := by
       simp only [sum_inner, real_inner_smul_left, e.repr_apply_apply]
 
-private theorem scaled_triple (u w : V) (a : ℝ) :
+private theorem q4 (u w : V) (a : ℝ) :
     0 ≤ ⟪u, a • u⟫ * ⟪u, w⟫ * ⟪a • u, w⟫ := by
   rw [real_inner_smul_right, real_inner_smul_left]
   calc
@@ -57,8 +57,8 @@ private theorem scaled_triple (u w : V) (a : ℝ) :
       mul_nonneg (mul_nonneg (sq_nonneg a) real_inner_self_nonneg) (sq_nonneg _)
     _ = _ := by ring
 
-private theorem weak_sign {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S)
-    {x y z : V} (hx : Rep S x) (hy : Rep S y) (hz : Rep S z) :
+private theorem q5 {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S)
+    {x y z : V} (hx : q1 S x) (hy : q1 S y) (hz : q1 S z) :
     0 ≤ ⟪x, y⟫ * ⟪x, z⟫ * ⟪y, z⟫ := by
   classical
   obtain ⟨hx, hxS⟩ := hx
@@ -70,15 +70,15 @@ private theorem weak_sign {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S)
   by_cases hab : a = b
   · obtain ⟨r, hr⟩ := (Projectivization.mk_eq_mk_iff ℝ y x hy hx).1 hab.symm
     rw [← hr]
-    exact scaled_triple x z r
+    exact q4 x z r
   by_cases hac : a = c
   · obtain ⟨r, hr⟩ := (Projectivization.mk_eq_mk_iff ℝ z x hz hx).1 hac.symm
-    rw [← hr, inner_symm y (r • x), mul_comm ⟪x, y⟫]
-    exact scaled_triple x y r
+    rw [← hr, q0 y (r • x), mul_comm ⟪x, y⟫]
+    exact q4 x y r
   by_cases hbc : b = c
   · obtain ⟨r, hr⟩ := (Projectivization.mk_eq_mk_iff ℝ z y hz hy).1 hbc.symm
-    rw [← hr, inner_symm x y, inner_symm x (r • y)]
-    convert scaled_triple y x (r : ℝ) using 1
+    rw [← hr, q0 x y, q0 x (r • y)]
+    convert q4 y x (r : ℝ) using 1
     simp only [Units.smul_def]
     ring
   let T : Set (ℙ ℝ V) := {a, b, c}
@@ -103,7 +103,7 @@ private theorem weak_sign {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S)
   obtain ⟨w, t, hzw, hw⟩ := lift z hz (by change c ∈ T; simp [T])
   have nonneg (p q : V) (hp : ∀ i, 0 ≤ ⟪e i, p⟫) (hq : ∀ i, 0 ≤ ⟪e i, q⟫) :
       0 ≤ ⟪p, q⟫ := by
-    rw [coord_inner e]
+    rw [q3 e]
     exact Finset.sum_nonneg (fun i _ => mul_nonneg (hp i) (hq i))
   rw [← hxu, ← hyv, ← hzw]
   simp only [real_inner_smul_left, real_inner_smul_right]
@@ -113,20 +113,20 @@ private theorem weak_sign {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S)
         (nonneg u w hu hw)) (nonneg v w hv hw))
     _ = _ := by ring
 
-private def Large (S : Set (ℙ ℝ V)) : Prop :=
-  ∀ F : Finset V, (∀ v ∈ F, v ≠ 0) → ∃ w, Rep S w ∧ ∀ v ∈ F, ⟪v, w⟫ ≠ 0
+private def q6 (S : Set (ℙ ℝ V)) : Prop :=
+  ∀ F : Finset V, (∀ v ∈ F, v ≠ 0) → ∃ w, q1 S w ∧ ∀ v ∈ F, ⟪v, w⟫ ≠ 0
 
-private def Acute (K : Set V) : Prop :=
+private def q7 (K : Set V) : Prop :=
   ∀ ⦃x y⦄, x ∈ K → y ∈ K → 0 ≤ ⟪x, y⟫
 
-private theorem oriented {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S) (hl : Large S) :
-    ∃ A : Set V, Acute A ∧ ∀ x, Rep S x → x ∈ A ∨ -x ∈ A := by
+private theorem q8 {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S) (hl : q6 S) :
+    ∃ A : Set V, q7 A ∧ ∀ x, q1 S x → x ∈ A ∨ -x ∈ A := by
   classical
   obtain ⟨r, hr, _⟩ := hl ∅ (by simp)
-  let P : Set V := {x | Rep S x ∧ 0 < ⟪r, x⟫}
-  have hP : Acute P := by
+  let P : Set V := {x | q1 S x ∧ 0 < ⟪r, x⟫}
+  have hP : q7 P := by
     intro x y hx hy
-    have h := weak_sign hs hr hx.1 hy.1
+    have h := q5 hs hr hx.1 hy.1
     exact nonneg_of_mul_nonneg_right (by simpa [mul_comm] using h) (mul_pos hx.2 hy.2)
   have generic (F : Finset V) (hn : ∀ v ∈ F, v ≠ 0) :
       ∃ w ∈ P, ∀ v ∈ F, ⟪v, w⟫ ≠ 0 := by
@@ -138,10 +138,10 @@ private theorem oriented {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S) (hl :
     have hwr := h r (by simp)
     have hF (v : V) (hv : v ∈ F) := h v (Finset.mem_insert_of_mem hv)
     rcases lt_or_gt_of_ne hwr with hn | hp
-    · exact ⟨-w, ⟨rep_neg_iff.mpr hw, by simpa using hn⟩, fun v hv => by
+    · exact ⟨-w, ⟨q2.mpr hw, by simpa using hn⟩, fun v hv => by
         simpa only [inner_neg_right, neg_ne_zero] using hF v hv⟩
     · exact ⟨w, ⟨hw, hp⟩, hF⟩
-  let A : Set V := {x | Rep S x ∧ ∀ y ∈ P, 0 ≤ ⟪y, x⟫}
+  let A : Set V := {x | q1 S x ∧ ∀ y ∈ P, 0 ≤ ⟪y, x⟫}
   refine ⟨A, ?_, ?_⟩
   · intro x y hx hy
     obtain ⟨w, hw, hg⟩ := generic {x, y} (by
@@ -150,17 +150,17 @@ private theorem oriented {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S) (hl :
       rcases hv with rfl | rfl
       exacts [hx.1.choose, hy.1.choose])
     have hposx : 0 < ⟪w, x⟫ := lt_of_le_of_ne (hx.2 w hw) (by
-      rw [inner_symm w x]; exact Ne.symm (hg x (by simp)))
+      rw [q0 w x]; exact Ne.symm (hg x (by simp)))
     have hposy : 0 < ⟪w, y⟫ := lt_of_le_of_ne (hy.2 w hw) (by
-      rw [inner_symm w y]; exact Ne.symm (hg y (by simp)))
-    have h := weak_sign hs hw.1 hx.1 hy.1
+      rw [q0 w y]; exact Ne.symm (hg y (by simp)))
+    have h := q5 hs hw.1 hx.1 hy.1
     exact nonneg_of_mul_nonneg_right (by simpa [mul_comm] using h) (mul_pos hposx hposy)
   · intro x hx
     by_cases hall : ∀ y ∈ P, 0 ≤ ⟪y, x⟫
     · exact Or.inl ⟨hx, hall⟩
     push Not at hall
     obtain ⟨v, hv, hneg⟩ := hall
-    refine Or.inr ⟨rep_neg_iff.mpr hx, ?_⟩
+    refine Or.inr ⟨q2.mpr hx, ?_⟩
     intro u hu
     rw [inner_neg_right, neg_nonneg]
     by_contra! hup
@@ -171,46 +171,46 @@ private theorem oriented {S : Set (ℙ ℝ V)} (hs : IsWeaklyOctahedral S) (hl :
       exacts [hu.1.choose, hv.1.choose, hx.choose])
     have hu' : 0 < ⟪u, w⟫ := lt_of_le_of_ne (hP hu hw) (Ne.symm (hg u (by simp)))
     have hv' : 0 < ⟪v, w⟫ := lt_of_le_of_ne (hP hv hw) (Ne.symm (hg v (by simp)))
-    have h₁ := weak_sign hs hu.1 hw.1 hx
-    have h₂ := weak_sign hs hv.1 hw.1 hx
+    have h₁ := q5 hs hu.1 hw.1 hx
+    have h₂ := q5 hs hv.1 hw.1 hx
     have hp : 0 ≤ ⟪w, x⟫ := nonneg_of_mul_nonneg_right (by simpa [mul_comm] using h₁)
       (mul_pos hu' hup)
     have hn : ⟪w, x⟫ ≤ 0 := nonpos_of_mul_nonneg_right (by simpa [mul_comm] using h₂)
       (mul_neg_of_pos_of_neg hv' hneg)
-    exact hg x (by simp) (by rw [← inner_symm w x]; exact le_antisymm hn hp)
+    exact hg x (by simp) (by rw [← q0 w x]; exact le_antisymm hn hp)
 
-private def negSet (A : Set V) : Set V := {x | -x ∈ A}
+private def q9 (A : Set V) : Set V := {x | -x ∈ A}
 
-private def bothSigns (A : Set V) : Set V := A ∪ negSet A
+private def q10 (A : Set V) : Set V := A ∪ q9 A
 
-private theorem closed_negSet {A : Set V} (h : IsClosed A) : IsClosed (negSet A) :=
+private theorem q11 {A : Set V} (h : IsClosed A) : IsClosed (q9 A) :=
   h.preimage continuous_neg
 
-private theorem closed_bothSigns {A : Set V} (h : IsClosed A) : IsClosed (bothSigns A) :=
-  h.union (closed_negSet h)
+private theorem q12 {A : Set V} (h : IsClosed A) : IsClosed (q10 A) :=
+  h.union (q11 h)
 
-private theorem acute_negSet {A : Set V} (h : Acute A) : Acute (negSet A) := by
+private theorem q13 {A : Set V} (h : q7 A) : q7 (q9 A) := by
   intro x y hx hy
   simpa only [inner_neg_left, inner_neg_right, neg_neg] using h hx hy
 
-private theorem no_antipodes {A : Set V} (h : Acute A) {x : V}
+private theorem q14 {A : Set V} (h : q7 A) {x : V}
     (hx : x ∈ A) (hn : -x ∈ A) : x = 0 := by
   have h₁ := h hx hn
   rw [inner_neg_right, neg_nonneg] at h₁
   exact inner_self_eq_zero.mp (le_antisymm h₁ real_inner_self_nonneg)
 
-private def dual (A : Set V) : Set V := {x | ∀ y ∈ A, 0 ≤ ⟪y, x⟫}
+private def q15 (A : Set V) : Set V := {x | ∀ y ∈ A, 0 ≤ ⟪y, x⟫}
 
-private theorem closed_dual (A : Set V) : IsClosed (dual A) := by
-  have h : dual A = ⋂ (y : V) (_ : y ∈ A), {x | 0 ≤ ⟪y, x⟫} := by
+private theorem q16 (A : Set V) : IsClosed (q15 A) := by
+  have h : q15 A = ⋂ (y : V) (_ : y ∈ A), {x | 0 ≤ ⟪y, x⟫} := by
     ext x
-    simp [dual]
+    simp [q15]
   rw [h]
   exact isClosed_iInter fun y => isClosed_iInter fun _ =>
     isClosed_le continuous_const (continuous_const.inner continuous_id)
 
-private def cone_dual (A : Set V) : ConvexCone ℝ V where
-  carrier := dual A
+private def q17 (A : Set V) : ConvexCone ℝ V where
+  carrier := q15 A
   smul_mem' t ht x hx y hy := by
     rw [real_inner_smul_right]
     exact mul_nonneg ht.le (hx y hy)
@@ -218,19 +218,19 @@ private def cone_dual (A : Set V) : ConvexCone ℝ V where
     rw [inner_add_right]
     exact add_nonneg (hx y hy) (hz y hy)
 
-private theorem subset_double_dual (A : Set V) : A ⊆ dual (dual A) := by
+private theorem q18 (A : Set V) : A ⊆ q15 (q15 A) := by
   intro x hx y hy
-  rw [inner_symm y x]
+  rw [q0 y x]
   exact hy x hx
 
-private theorem acute_double_dual {A : Set V} (h : Acute A) : Acute (dual (dual A)) := by
+private theorem q19 {A : Set V} (h : q7 A) : q7 (q15 (q15 A)) := by
   intro x y hx hy
   apply hy x
   intro z hz
   exact hx z (fun w hw => h hw hz)
 
 /-- A closed set contains the limit of every positive perturbation of the given form. -/
-private theorem closed_of_perturb {K : Set V} (hK : IsClosed K) {x u : V}
+private theorem q20 {K : Set V} (hK : IsClosed K) {x u : V}
     (h : ∀ t : ℝ, 0 < t → x + t • u ∈ K) : x ∈ K := by
   obtain ⟨t, _, ht, hlim⟩ := exists_seq_strictAnti_tendsto (0 : ℝ)
   have hc : Continuous (fun a : ℝ => x + a • u) :=
@@ -239,13 +239,13 @@ private theorem closed_of_perturb {K : Set V} (hK : IsClosed K) {x u : V}
   simpa only [Function.comp_def, zero_smul, add_zero] using
     hK.mem_of_tendsto hl (Eventually.of_forall fun n => h (t n) (ht n))
 
-private theorem interior_inner_pos {K : Set V} (hK : Acute K) {x y : V}
+private theorem q21 {K : Set V} (hK : q7 K) {x y : V}
     (hx : x ∈ interior K) (hy : y ∈ K) (hne : y ≠ 0) : 0 < ⟪x, y⟫ := by
   have h0 := hK (interior_subset hx) hy
   by_contra! h
   have hz := le_antisymm h h0
   have hx' : x ∈ (interior K)ᶜ := by
-    apply closed_of_perturb isOpen_interior.isClosed_compl (u := -y)
+    apply q20 isOpen_interior.isClosed_compl (u := -y)
     intro t ht hxt
     have hh := hK (interior_subset hxt) hy
     rw [inner_add_left, real_inner_smul_left, inner_neg_left, hz, zero_add] at hh
@@ -253,7 +253,7 @@ private theorem interior_inner_pos {K : Set V} (hK : Acute K) {x y : V}
     linarith [mul_neg_of_pos_of_neg ht (neg_neg_of_pos hp)]
   exact hx' hx
 
-private theorem submodule_empty_interior (P : Submodule ℝ V) (hP : P ≠ ⊤) :
+private theorem q22 (P : Submodule ℝ V) (hP : P ≠ ⊤) :
     interior (P : Set V) = ∅ := by
   obtain ⟨u, hu⟩ : ∃ u : V, u ∉ P := by
     by_contra! hn
@@ -262,14 +262,14 @@ private theorem submodule_empty_interior (P : Submodule ℝ V) (hP : P ≠ ⊤) 
   intro x hx
   have hm : x ∈ P := interior_subset hx
   have hn : x ∈ (interior (P : Set V))ᶜ := by
-    apply closed_of_perturb isOpen_interior.isClosed_compl (u := u)
+    apply q20 isOpen_interior.isClosed_compl (u := u)
     intro t ht hxt
     have htu := P.sub_mem (interior_subset hxt) hm
     rw [add_sub_cancel_left] at htu
     exact hu ((Submodule.smul_mem_iff _ ht.ne').1 htu)
   exact hn hx
 
-private theorem avoid_finite {ι : Type*} (I : Finset ι) (F : ι → Set V)
+private theorem q23 {ι : Type*} (I : Finset ι) (F : ι → Set V)
     (hc : ∀ j ∈ I, IsClosed (F j)) (he : ∀ j ∈ I, interior (F j) = ∅)
     {U : Set V} (hU : IsOpen U) (hn : U.Nonempty) :
     ∃ x ∈ U, ∀ j ∈ I, x ∉ F j := by
@@ -296,7 +296,7 @@ private theorem avoid_finite {ι : Type*} (I : Finset ι) (F : ι → Set V)
     exact ⟨x, hx.1, fun k hk => (Finset.mem_insert.mp hk).elim
       (fun h => h.symm ▸ hx.2) (ha k)⟩
 
-private theorem punctured_plane (W : Submodule ℝ V) (hd : 1 < Module.finrank ℝ W) :
+private theorem q24 (W : Submodule ℝ V) (hd : 1 < Module.finrank ℝ W) :
     IsPreconnected {x : V | x ∈ W ∧ x ≠ 0} ∧
       ({x : V | x ∈ W ∧ x ≠ 0} : Set V).Nonempty := by
   have hr : 1 < Module.rank ℝ W := by
@@ -314,46 +314,46 @@ private theorem punctured_plane (W : Submodule ℝ V) (hd : 1 < Module.finrank �
   rw [hEq] at hi
   exact ⟨hi.isPreconnected, hi.nonempty⟩
 
-private theorem single_cover_impossible {T A : Set V} (hT : IsPreconnected T)
+private theorem q25 {T A : Set V} (hT : IsPreconnected T)
     (ht : T.Nonempty) (hn : 0 ∉ T) (hs : ∀ x ∈ T, -x ∈ T)
-    (hc : IsClosed A) (ha : Acute A) : ¬T ⊆ bothSigns A := by
+    (hc : IsClosed A) (ha : q7 A) : ¬T ⊆ q10 A := by
   intro h
   obtain ⟨x, hx⟩ := ht
   have aux : (T ∩ A).Nonempty → False := by
     rintro ⟨y, hy, hyA⟩
-    have hyN : -y ∈ negSet A := by simpa [negSet] using hyA
+    have hyN : -y ∈ q9 A := by simpa [q9] using hyA
     obtain ⟨z, hz, hzA, hzN⟩ := isPreconnected_closed_iff.mp hT _ _ hc
-      (closed_negSet hc) h ⟨y, hy, hyA⟩ ⟨-y, hs y hy, hyN⟩
-    exact hn (no_antipodes ha hzA hzN ▸ hz)
+      (q11 hc) h ⟨y, hy, hyA⟩ ⟨-y, hs y hy, hyN⟩
+    exact hn (q14 ha hzA hzN ▸ hz)
   rcases h hx with hA | hN
   · exact aux ⟨x, hx, hA⟩
   · exact aux ⟨-x, hs x hx, hN⟩
 
-private theorem common_on_plane (W : Submodule ℝ V) (hd : 1 < Module.finrank ℝ W)
-    {A B : Set V} (hAc : IsClosed A) (hBc : IsClosed B) (hAa : Acute A) (hBa : Acute B)
-    (hcover : ∀ x ∈ W, x ≠ 0 → x ∈ bothSigns A ∪ bothSigns B) :
-    ∃ u ∈ W, u ≠ 0 ∧ u ∈ A ∧ u ∈ bothSigns B := by
-  obtain ⟨hT, ht⟩ := punctured_plane W hd
+private theorem q26 (W : Submodule ℝ V) (hd : 1 < Module.finrank ℝ W)
+    {A B : Set V} (hAc : IsClosed A) (hBc : IsClosed B) (hAa : q7 A) (hBa : q7 B)
+    (hcover : ∀ x ∈ W, x ≠ 0 → x ∈ q10 A ∪ q10 B) :
+    ∃ u ∈ W, u ≠ 0 ∧ u ∈ A ∧ u ∈ q10 B := by
+  obtain ⟨hT, ht⟩ := q24 W hd
   let T : Set V := {x | x ∈ W ∧ x ≠ 0}
   have hn : 0 ∉ T := by simp [T]
   have hs : ∀ x ∈ T, -x ∈ T := fun x hx => ⟨W.neg_mem hx.1, neg_ne_zero.mpr hx.2⟩
-  have hsub : T ⊆ bothSigns A ∪ bothSigns B := fun x hx => hcover x hx.1 hx.2
-  have hA : (T ∩ bothSigns A).Nonempty := by
+  have hsub : T ⊆ q10 A ∪ q10 B := fun x hx => hcover x hx.1 hx.2
+  have hA : (T ∩ q10 A).Nonempty := by
     by_contra! h
-    exact single_cover_impossible hT ht hn hs hBc hBa
-      (fun x hx => (hsub hx).resolve_left fun ha => (by simpa [h] using (show x ∈ T ∩ bothSigns A from ⟨hx, ha⟩)))
-  have hB : (T ∩ bothSigns B).Nonempty := by
+    exact q25 hT ht hn hs hBc hBa
+      (fun x hx => (hsub hx).resolve_left fun ha => (by simpa [h] using (show x ∈ T ∩ q10 A from ⟨hx, ha⟩)))
+  have hB : (T ∩ q10 B).Nonempty := by
     by_contra! h
-    exact single_cover_impossible hT ht hn hs hAc hAa
-      (fun x hx => (hsub hx).resolve_right fun hb => (by simpa [h] using (show x ∈ T ∩ bothSigns B from ⟨hx, hb⟩)))
+    exact q25 hT ht hn hs hAc hAa
+      (fun x hx => (hsub hx).resolve_right fun hb => (by simpa [h] using (show x ∈ T ∩ q10 B from ⟨hx, hb⟩)))
   obtain ⟨u, hu, huA, huB⟩ := isPreconnected_closed_iff.mp hT _ _
-    (closed_bothSigns hAc) (closed_bothSigns hBc) hsub hA hB
+    (q12 hAc) (q12 hBc) hsub hA hB
   rcases huA with ha | ha
   · exact ⟨u, hu.1, hu.2, ha, huB⟩
-  · exact ⟨-u, W.neg_mem hu.1, neg_ne_zero.mpr hu.2, ha, huB.elim (fun hb => Or.inr (by simpa [negSet] using hb))
+  · exact ⟨-u, W.neg_mem hu.1, neg_ne_zero.mpr hu.2, ha, huB.elim (fun hb => Or.inr (by simpa [q9] using hb))
       (fun hb => Or.inl hb)⟩
 
-private theorem exists_orthogonal_in_plane (W : Submodule ℝ V) (hd : 1 < Module.finrank ℝ W)
+private theorem q27 (W : Submodule ℝ V) (hd : 1 < Module.finrank ℝ W)
     {u : V} (hu : u ∈ W) (hne : u ≠ 0) :
     ∃ v ∈ W, v ≠ 0 ∧ ⟪u, v⟫ = 0 := by
   obtain ⟨w, hw, hwn⟩ : ∃ w ∈ W, w ∉ ℝ ∙ u := by
@@ -370,15 +370,15 @@ private theorem exists_orthogonal_in_plane (W : Submodule ℝ V) (hd : 1 < Modul
     rw [show a * ⟪u, u⟫ = ⟪u, w⟫ from div_mul_cancel₀ _ hh, sub_self]
 
 /-- The two projective closed acute sets have common endpoints of opposite sign in the plane. -/
-private theorem opposite_contacts (W : Submodule ℝ V) (hd : 1 < Module.finrank ℝ W)
-    {A B : Set V} (hAc : IsClosed A) (hBc : IsClosed B) (hAa : Acute A) (hBa : Acute B)
-    (hcover : ∀ x ∈ W, x ≠ 0 → x ∈ bothSigns A ∪ bothSigns B) :
+private theorem q28 (W : Submodule ℝ V) (hd : 1 < Module.finrank ℝ W)
+    {A B : Set V} (hAc : IsClosed A) (hBc : IsClosed B) (hAa : q7 A) (hBa : q7 B)
+    (hcover : ∀ x ∈ W, x ≠ 0 → x ∈ q10 A ∪ q10 B) :
     (∃ u ∈ W, u ≠ 0 ∧ u ∈ A ∧ u ∈ B) ∧ (∃ v ∈ W, v ≠ 0 ∧ v ∈ A ∧ -v ∈ B) := by
-  obtain ⟨u, huW, hu0, huA, huB⟩ := common_on_plane W hd hAc hBc hAa hBa hcover
-  have step {D : Set V} (hDc : IsClosed D) (hDa : Acute D) (huD : u ∈ D)
-      (hcov : ∀ x ∈ W, x ≠ 0 → x ∈ bothSigns A ∪ bothSigns D) :
+  obtain ⟨u, huW, hu0, huA, huB⟩ := q26 W hd hAc hBc hAa hBa hcover
+  have step {D : Set V} (hDc : IsClosed D) (hDa : q7 D) (huD : u ∈ D)
+      (hcov : ∀ x ∈ W, x ≠ 0 → x ∈ q10 A ∪ q10 D) :
       ∃ v ∈ W, v ≠ 0 ∧ v ∈ A ∧ -v ∈ D := by
-    obtain ⟨v, hvW, hv0, huv⟩ := exists_orthogonal_in_plane W hd huW hu0
+    obtain ⟨v, hvW, hv0, huv⟩ := q27 W hd huW hu0
     have pos_mem (x : V) (hxW : x ∈ W) (hx : 0 < ⟪u, x⟫) : x ∈ A ∪ D := by
       have hne : x ≠ 0 := by rintro rfl; simp at hx
       rcases hcov x hxW hne with hA | hD
@@ -393,7 +393,7 @@ private theorem opposite_contacts (W : Submodule ℝ V) (hd : 1 < Module.finrank
         rw [inner_neg_right] at h
         linarith
     have limit (w : V) (hwW : w ∈ W) (huw : ⟪u, w⟫ = 0) : w ∈ A ∪ D := by
-      apply closed_of_perturb (hAc.union hDc) (u := u)
+      apply q20 (hAc.union hDc) (u := u)
       intro a ha
       apply pos_mem _ (W.add_mem hwW (W.smul_mem a huW))
       rw [inner_add_right, real_inner_smul_right, huw, zero_add]
@@ -401,21 +401,21 @@ private theorem opposite_contacts (W : Submodule ℝ V) (hd : 1 < Module.finrank
     have h₁ := limit v hvW huv
     have h₂ := limit (-v) (W.neg_mem hvW) (by simp [huv])
     rcases h₁ with hvA | hvD <;> rcases h₂ with hnA | hnD
-    · exact (hv0 (no_antipodes hAa hvA hnA)).elim
+    · exact (hv0 (q14 hAa hvA hnA)).elim
     · exact ⟨v, hvW, hv0, hvA, hnD⟩
     · exact ⟨-v, W.neg_mem hvW, neg_ne_zero.mpr hv0, hnA, by simpa using hvD⟩
-    · exact (hv0 (no_antipodes hDa hvD hnD)).elim
+    · exact (hv0 (q14 hDa hvD hnD)).elim
   rcases huB with hb | hb
   · exact ⟨⟨u, huW, hu0, huA, hb⟩, step hBc hBa hb hcover⟩
   · refine ⟨?_, ⟨u, huW, hu0, huA, hb⟩⟩
-    obtain ⟨v, hvW, hv0, hvA, hvB⟩ := step (closed_negSet hBc) (acute_negSet hBa) hb
+    obtain ⟨v, hvW, hv0, hvA, hvB⟩ := step (q11 hBc) (q13 hBa) hb
       (fun x hx hn => (hcover x hx hn).imp_right (fun h => h.elim
-        (fun hx => Or.inr (by simpa [negSet] using hx)) Or.inl))
-    exact ⟨v, hvW, hv0, hvA, by simpa [negSet] using hvB⟩
+        (fun hx => Or.inr (by simpa [q9] using hx)) Or.inl))
+    exact ⟨v, hvW, hv0, hvA, by simpa [q9] using hvB⟩
 
-private theorem dimV : Module.finrank ℝ V = 3 := finrank_euclideanSpace_fin
+private theorem q29 : Module.finrank ℝ V = 3 := finrank_euclideanSpace_fin
 
-private theorem spans_orthogonal {A B : Set V}
+private theorem q30 {A B : Set V}
     (h : ∀ x ∈ A, ∀ y ∈ B, ⟪x, y⟫ = 0) :
     Submodule.span ℝ B ≤ (Submodule.span ℝ A)ᗮ := by
   apply Submodule.span_le.mpr
@@ -426,31 +426,31 @@ private theorem spans_orthogonal {A B : Set V}
     Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (h z hz y hy)
   exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (hl hx)
 
-private theorem contact_orthogonal {A B : Set V} (hA : Acute A) (hB : Acute B) :
-    Submodule.span ℝ (A ∩ negSet B) ≤ (Submodule.span ℝ (A ∩ B))ᗮ := by
-  apply spans_orthogonal
+private theorem q31 {A B : Set V} (hA : q7 A) (hB : q7 B) :
+    Submodule.span ℝ (A ∩ q9 B) ≤ (Submodule.span ℝ (A ∩ B))ᗮ := by
+  apply q30
   intro x hx y hy
   have h₁ := hA hx.1 hy.1
   have h₂ := hB hx.2 hy.2
   rw [inner_neg_right] at h₂
   linarith
 
-private theorem rank_one_span {P : Submodule ℝ V} (hP : Module.finrank ℝ P ≤ 1)
+private theorem q32 {P : Submodule ℝ V} (hP : Module.finrank ℝ P ≤ 1)
     {p : V} (hp : p ∈ P) (hp₀ : p ≠ 0) : ℝ ∙ p = P := by
   have hl : ℝ ∙ p ≤ P := (Submodule.span_singleton_le_iff_mem _ _).2 hp
   apply Submodule.eq_of_le_of_finrank_le hl
   simpa only [finrank_span_singleton hp₀] using hP
 
-private theorem orthogonal_nonempty_open_impossible {P : Submodule ℝ V}
+private theorem q33 {P : Submodule ℝ V}
     (hP : Module.finrank ℝ P ≤ 1) {U : Set V} (hU : IsOpen U) (hn : U.Nonempty)
     (h : ∀ x ∈ U, ∃ p ∈ P, p ≠ 0 ∧ ⟪x, p⟫ = 0) : False := by
   obtain ⟨x₀, hx₀⟩ := hn
   obtain ⟨p, hp, hp₀, _⟩ := h x₀ hx₀
-  have hpP := rank_one_span hP hp hp₀
+  have hpP := q32 hP hp hp₀
   have hsub : U ⊆ ((ℝ ∙ p)ᗮ : Set V) := by
     intro x hx
     obtain ⟨q, hq, hq₀, hxq⟩ := h x hx
-    have hqP := rank_one_span hP hq hq₀
+    have hqP := q32 hP hq hq₀
     rw [hpP, ← hqP]
     exact Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hxq
   have hne : (ℝ ∙ p)ᗮ ≠ ⊤ := by
@@ -458,25 +458,25 @@ private theorem orthogonal_nonempty_open_impossible {P : Submodule ℝ V}
     have hpm : p ∈ (ℝ ∙ p)ᗮ := by rw [he]; trivial
     exact hp₀ (inner_self_eq_zero.mp (Submodule.mem_orthogonal_singleton_iff_inner_left.mp hpm))
   have hi := interior_maximal hsub hU hx₀
-  rw [submodule_empty_interior _ hne] at hi
+  rw [q22 _ hne] at hi
   exact hi
 
-private theorem two_plane_cover_impossible {A B U : Set V}
-    (hAc : IsClosed A) (hBc : IsClosed B) (hAa : Acute A) (hBa : Acute B)
+private theorem q34 {A B U : Set V}
+    (hAc : IsClosed A) (hBc : IsClosed B) (hAa : q7 A) (hBa : q7 B)
     (hU : IsOpen U) (hn : U.Nonempty)
-    (hc : ∀ x ∈ U, ∀ v : V, ⟪x, v⟫ = 0 → v ≠ 0 → v ∈ bothSigns A ∪ bothSigns B) :
+    (hc : ∀ x ∈ U, ∀ v : V, ⟪x, v⟫ = 0 → v ≠ 0 → v ∈ q10 A ∪ q10 B) :
     False := by
   let P := Submodule.span ℝ (A ∩ B)
-  let Q := Submodule.span ℝ (A ∩ negSet B)
+  let Q := Submodule.span ℝ (A ∩ q9 B)
   have hdim := Submodule.finrank_add_finrank_orthogonal P
-  rw [dimV] at hdim
-  have hle := Submodule.finrank_mono (contact_orthogonal hAa hBa)
+  rw [q29] at hdim
+  have hle := Submodule.finrank_mono (q31 hAa hBa)
   have step (x : V) (hx : x ∈ U) :
       (∃ p ∈ P, p ≠ 0 ∧ ⟪x, p⟫ = 0) ∧ (∃ q ∈ Q, q ≠ 0 ∧ ⟪x, q⟫ = 0) := by
     let W := (ℝ ∙ x)ᗮ
     have hW : 1 < Module.finrank ℝ W := by
       have hh := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ x)
-      rw [dimV] at hh
+      rw [q29] at hh
       have hspan : Module.finrank ℝ ↥(ℝ ∙ x) ≤ 1 := by
         by_cases hx : x = 0
         · have hb : (ℝ ∙ (0 : V)) = ⊥ := by
@@ -488,7 +488,7 @@ private theorem two_plane_cover_impossible {A B U : Set V}
       change 1 < Module.finrank ℝ ↥((ℝ ∙ x)ᗮ)
       omega
     obtain ⟨⟨p, hpW, hp₀, hpA, hpB⟩, ⟨q, hqW, hq₀, hqA, hqB⟩⟩ :=
-      opposite_contacts W hW hAc hBc hAa hBa (by
+      q28 W hW hAc hBc hAa hBa (by
         intro v hv hv₀
         exact hc x hx v (Submodule.mem_orthogonal_singleton_iff_inner_right.mp hv) hv₀)
     exact ⟨⟨p, Submodule.subset_span ⟨hpA, hpB⟩, hp₀,
@@ -499,34 +499,34 @@ private theorem two_plane_cover_impossible {A B U : Set V}
     change Module.finrank ℝ Q ≤ Module.finrank ℝ Pᗮ at hle
     omega
   exact hsmall.elim
-    (fun hp => orthogonal_nonempty_open_impossible hp hU hn fun x hx => (step x hx).1)
-    (fun hq => orthogonal_nonempty_open_impossible hq hU hn fun x hx => (step x hx).2)
+    (fun hp => q33 hp hU hn fun x hx => (step x hx).1)
+    (fun hq => q33 hq hU hn fun x hx => (step x hx).2)
 
-private theorem bothSigns_negSet (A : Set V) : bothSigns (negSet A) = bothSigns A := by
+private theorem q35 (A : Set V) : q10 (q9 A) = q10 A := by
   ext x
-  simp only [bothSigns, negSet, mem_union, mem_ofPred_eq, neg_neg, or_comm]
+  simp only [q10, q9, mem_union, mem_ofPred_eq, neg_neg, or_comm]
 
-private theorem excluded_by_interior {A : Set V} (hA : Acute A) {x v : V}
-    (hx : x ∈ interior A) (hv : v ≠ 0) (ho : ⟪x, v⟫ = 0) : v ∉ bothSigns A := by
+private theorem q36 {A : Set V} (hA : q7 A) {x v : V}
+    (hx : x ∈ interior A) (hv : v ≠ 0) (ho : ⟪x, v⟫ = 0) : v ∉ q10 A := by
   rintro (h | h)
-  · exact (interior_inner_pos hA hx h hv).ne' ho
-  · exact (interior_inner_pos hA hx h (neg_ne_zero.mpr hv)).ne' (by simp [ho])
+  · exact (q21 hA hx h hv).ne' ho
+  · exact (q21 hA hx h (neg_ne_zero.mpr hv)).ne' (by simp [ho])
 
-private theorem two_remaining (C : Fin 4 → Set V)
-    (hc : ∀ i, IsClosed (C i)) (ha : ∀ i, Acute (C i))
+private theorem q37 (C : Fin 4 → Set V)
+    (hc : ∀ i, IsClosed (C i)) (ha : ∀ i, q7 (C i))
     {i j : Fin 4} (hij : i ≠ j) {U : Set V} (hU : IsOpen U) (hn : U.Nonempty)
     (h : ∀ x ∈ U, ∀ v : V, ⟪x, v⟫ = 0 → v ≠ 0 →
-      ∃ k : Fin 4, k ≠ i ∧ k ≠ j ∧ v ∈ bothSigns (C k)) : False := by
+      ∃ k : Fin 4, k ≠ i ∧ k ≠ j ∧ v ∈ q10 (C k)) : False := by
   have aux : ∀ i j : Fin 4, i ≠ j → ∃ a b : Fin 4, ∀ k,
       k ≠ i → k ≠ j → k = a ∨ k = b := by decide
   obtain ⟨a, b, hab⟩ := aux i j hij
-  apply two_plane_cover_impossible (hc a) (hc b) (ha a) (ha b) hU hn
+  apply q34 (hc a) (hc b) (ha a) (ha b) hU hn
   intro x hx v ho hv
   obtain ⟨k, hki, hkj, hk⟩ := h x hx v ho hv
   rcases hab k hki hkj with rfl | rfl
   exacts [Or.inl hk, Or.inr hk]
 
-private theorem finite_closed_union (C : Fin 4 → Set V) (h : ∀ i, IsClosed (C i))
+private theorem q38 (C : Fin 4 → Set V) (h : ∀ i, IsClosed (C i))
     (J : Finset (Fin 4)) : IsClosed {x | ∃ i ∈ J, x ∈ C i} := by
   have he : {x | ∃ i ∈ J, x ∈ C i} = ⋃ i ∈ (J : Set (Fin 4)), C i := by
     ext x
@@ -534,21 +534,21 @@ private theorem finite_closed_union (C : Fin 4 → Set V) (h : ∀ i, IsClosed (
   rw [he]
   exact J.finite_toSet.isClosed_biUnion fun i _ => h i
 
-private theorem empty_interior_neg {A : Set V} (h : interior A = ∅) :
-    interior (negSet A) = ∅ := by
+private theorem q39 {A : Set V} (h : interior A = ∅) :
+    interior (q9 A) = ∅ := by
   apply Set.eq_empty_iff_forall_notMem.2
   intro x hx
-  have ho : IsOpen (negSet (interior (negSet A))) := isOpen_interior.preimage continuous_neg
-  have hs : negSet (interior (negSet A)) ⊆ A := by
+  have ho : IsOpen (q9 (interior (q9 A))) := isOpen_interior.preimage continuous_neg
+  have hs : q9 (interior (q9 A)) ⊆ A := by
     intro y hy
-    have h' : -y ∈ negSet A := interior_subset hy
-    simpa [negSet] using h'
-  have hi := interior_maximal hs ho (show -x ∈ negSet (interior (negSet A)) from
-    by simpa [negSet] using hx)
+    have h' : -y ∈ q9 A := interior_subset hy
+    simpa [q9] using h'
+  have hi := interior_maximal hs ho (show -x ∈ q9 (interior (q9 A)) from
+    by simpa [q9] using hx)
   rw [h] at hi
   exact hi
 
-private theorem no_interior_union {A B : Set V} (hAc : IsClosed A) (hBc : IsClosed B)
+private theorem q40 {A B : Set V} (hAc : IsClosed A) (hBc : IsClosed B)
     (hAe : interior A = ∅) (hBe : interior B = ∅) : interior (A ∪ B) = ∅ := by
   classical
   let F : Bool → Set V := fun i => if i then A else B
@@ -556,103 +556,103 @@ private theorem no_interior_union {A B : Set V} (hAc : IsClosed A) (hBc : IsClos
   have he : ∀ j : Bool, interior (F j) = ∅ := by intro j; cases j <;> simpa [F]
   apply Set.eq_empty_iff_forall_notMem.2
   intro x hx
-  obtain ⟨y, hy, hn⟩ := avoid_finite Finset.univ F (fun j _ => hc j)
+  obtain ⟨y, hy, hn⟩ := q23 Finset.univ F (fun j _ => hc j)
     (fun j _ => he j) isOpen_interior ⟨x, hx⟩
   exact (interior_subset hy).elim
     (fun h => hn true (by simp) (by simpa [F] using h))
     (fun h => hn false (by simp) (by simpa [F] using h))
 
-private theorem no_interior_both {A : Set V} (hAc : IsClosed A) (hAe : interior A = ∅) :
-    interior (bothSigns A) = ∅ :=
-  no_interior_union hAc (closed_negSet hAc) hAe (empty_interior_neg hAe)
+private theorem q41 {A : Set V} (hAc : IsClosed A) (hAe : interior A = ∅) :
+    interior (q10 A) = ∅ :=
+  q40 hAc (q11 hAc) hAe (q39 hAe)
 
-private theorem each_interior (C : Fin 4 → Set V)
-    (hc : ∀ i, IsClosed (C i)) (ha : ∀ i, Acute (C i))
-    (hcover : ∀ v : V, ∃ i, v ∈ bothSigns (C i)) :
+private theorem q42 (C : Fin 4 → Set V)
+    (hc : ∀ i, IsClosed (C i)) (ha : ∀ i, q7 (C i))
+    (hcover : ∀ v : V, ∃ i, v ∈ q10 (C i)) :
     ∀ i, (interior (C i)).Nonempty := by
   classical
   intro i
   by_contra! he
   let J := Finset.univ.erase i
-  let D : Set V := {x | ∃ j ∈ J, x ∈ bothSigns (C j)}
-  have hd : IsClosed D := finite_closed_union (fun j => bothSigns (C j))
-    (fun j => closed_bothSigns (hc j)) J
+  let D : Set V := {x | ∃ j ∈ J, x ∈ q10 (C j)}
+  have hd : IsClosed D := q38 (fun j => q10 (C j))
+    (fun j => q12 (hc j)) J
   have hD : ∀ x : V, x ∈ D := by
     intro x
     by_contra hx
     have ho : IsOpen (Dᶜ) := hd.isOpen_compl
-    have hs : Dᶜ ⊆ bothSigns (C i) := by
+    have hs : Dᶜ ⊆ q10 (C i) := by
       intro y hy
       obtain ⟨j, hj⟩ := hcover y
       by_cases hji : j = i
       · simpa [hji] using hj
       · exact False.elim (hy ⟨j, Finset.mem_erase.mpr ⟨hji, Finset.mem_univ _⟩, hj⟩)
     have hh := interior_maximal hs ho hx
-    rw [no_interior_both (hc i) he] at hh
+    rw [q41 (hc i) he] at hh
     exact hh
   obtain ⟨j, hjJ, hj⟩ : ∃ j ∈ J, (interior (C j)).Nonempty := by
     by_contra! hn
-    obtain ⟨x, _, hx⟩ := avoid_finite J (fun j => bothSigns (C j))
-      (fun j _ => closed_bothSigns (hc j)) (fun j hj => no_interior_both (hc j) (hn j hj))
+    obtain ⟨x, _, hx⟩ := q23 J (fun j => q10 (C j))
+      (fun j _ => q12 (hc j)) (fun j hj => q41 (hc j) (hn j hj))
       isOpen_univ (⟨0, mem_univ 0⟩ : (univ : Set V).Nonempty)
     obtain ⟨k, hkJ, hk⟩ := hD x
     exact hx k hkJ hk
   have hji : j ≠ i := (Finset.mem_erase.mp hjJ).1
-  apply two_remaining C hc ha hji isOpen_interior hj
+  apply q37 C hc ha hji isOpen_interior hj
   intro x hx v ho hv
   obtain ⟨k, hkJ, hk⟩ := hD v
   have hkj : k ≠ j := by
     rintro rfl
-    exact excluded_by_interior (ha k) hx hv ho hk
+    exact q36 (ha k) hx hv ho hk
   exact ⟨k, hkj, (Finset.mem_erase.mp hkJ).1, hk⟩
 
-private theorem signed_interiors_disjoint (C : Fin 4 → Set V)
-    (hc : ∀ i, IsClosed (C i)) (ha : ∀ i, Acute (C i))
-    (hcover : ∀ v : V, ∃ i, v ∈ bothSigns (C i))
-    {i j : Fin 4} (hij : i ≠ j) {B : Set V} (hB : Acute B)
-    (hSign : bothSigns B = bothSigns (C j)) :
+private theorem q43 (C : Fin 4 → Set V)
+    (hc : ∀ i, IsClosed (C i)) (ha : ∀ i, q7 (C i))
+    (hcover : ∀ v : V, ∃ i, v ∈ q10 (C i))
+    {i j : Fin 4} (hij : i ≠ j) {B : Set V} (hB : q7 B)
+    (hSign : q10 B = q10 (C j)) :
     Disjoint (interior (C i)) (interior B) := by
   rw [Set.disjoint_iff_inter_eq_empty]
   apply Set.eq_empty_iff_forall_notMem.2
   intro x hx
-  apply two_remaining C hc ha hij (isOpen_interior.inter isOpen_interior) ⟨x, hx⟩
+  apply q37 C hc ha hij (isOpen_interior.inter isOpen_interior) ⟨x, hx⟩
   intro y hy v ho hv
   obtain ⟨k, hk⟩ := hcover v
   refine ⟨k, ?_, ?_, hk⟩
   · rintro rfl
-    exact excluded_by_interior (ha k) hy.1 hv ho hk
+    exact q36 (ha k) hy.1 hv ho hk
   · rintro rfl
-    exact excluded_by_interior hB hy.2 hv ho (by rw [hSign]; exact hk)
+    exact q36 hB hy.2 hv ho (by rw [hSign]; exact hk)
 
-private theorem convex_negSet {A : Set V} (h : Convex ℝ A) : Convex ℝ (negSet A) := by
+private theorem q44 {A : Set V} (h : Convex ℝ A) : Convex ℝ (q9 A) := by
   exact h.linear_preimage (-LinearMap.id)
 
-private theorem interior_negSet {A : Set V} : interior (negSet A) = negSet (interior A) := by
-  have step (B : Set V) : negSet (interior (negSet B)) ⊆ interior B := by
+private theorem q45 {A : Set V} : interior (q9 A) = q9 (interior A) := by
+  have step (B : Set V) : q9 (interior (q9 B)) ⊆ interior B := by
     apply interior_maximal ?_ (isOpen_interior.preimage continuous_neg)
     intro x hx
-    have h : -x ∈ negSet B := interior_subset hx
-    simpa [negSet] using h
+    have h : -x ∈ q9 B := interior_subset hx
+    simpa [q9] using h
   apply Set.Subset.antisymm
   · intro x hx
-    exact step A (by simpa [negSet] using hx : -x ∈ negSet (interior (negSet A)))
-  · have hnn : negSet (negSet A) = A := by ext x; simp [negSet]
-    simpa only [hnn] using step (negSet A)
+    exact step A (by simpa [q9] using hx : -x ∈ q9 (interior (q9 A)))
+  · have hnn : q9 (q9 A) = A := by ext x; simp [q9]
+    simpa only [hnn] using step (q9 A)
 
-private theorem closure_int {A : Set V} (hc : IsClosed A) (hv : Convex ℝ A)
+private theorem q46 {A : Set V} (hc : IsClosed A) (hv : Convex ℝ A)
     (hn : (interior A).Nonempty) : closure (interior A) = A :=
   (hv.closure_interior_eq_closure_of_nonempty_interior hn).trans hc.closure_eq
 
-private theorem interior_disjoint_closed {A B : Set V} (hc : IsClosed B) (hv : Convex ℝ B)
+private theorem q47 {A B : Set V} (hc : IsClosed B) (hv : Convex ℝ B)
     (hn : (interior B).Nonempty) (hi : Disjoint (interior A) (interior B)) :
     Disjoint (interior A) B := by
   have hsub : interior B ⊆ (interior A)ᶜ := fun z hzA hzB => Set.disjoint_left.mp hi hzB hzA
   have hcl : B ⊆ (interior A)ᶜ := by
-    rw [← closure_int hc hv hn]
+    rw [← q46 hc hv hn]
     exact closure_minimal hsub isOpen_interior.isClosed_compl
   exact Set.disjoint_left.mpr fun z hzA hzB => hcl hzB hzA
 
-private theorem separate_cells {A B : Set V} (hAc : IsClosed A) (hBc : IsClosed B)
+private theorem q48 {A B : Set V} (hAc : IsClosed A) (hBc : IsClosed B)
     (hAv : Convex ℝ A) (hBv : Convex ℝ B) (hAn : (interior A).Nonempty)
     (hBn : (interior B).Nonempty) (hA0 : 0 ∈ A) (hB0 : 0 ∈ B)
     (hdisj : Disjoint (interior A) (interior B)) :
@@ -660,17 +660,17 @@ private theorem separate_cells {A B : Set V} (hAc : IsClosed A) (hBc : IsClosed 
       (∀ x ∈ B, f x ≤ 0) ∧ ∀ x ∈ interior A, 0 < f x := by
   obtain ⟨g, t, hA, hB⟩ := geometric_hahn_banach_open hAv.interior isOpen_interior hBv.interior hdisj
   have hA' : A ⊆ {x | g x ≤ t} := by
-    rw [← closure_int hAc hAv hAn]
+    rw [← q46 hAc hAv hAn]
     exact closure_minimal (fun x hx => (hA x hx).le) (isClosed_le g.continuous continuous_const)
   have hB' : B ⊆ {x | t ≤ g x} := by
-    rw [← closure_int hBc hBv hBn]
+    rw [← q46 hBc hBv hBn]
     exact closure_minimal (fun x hx => hB x hx) (isClosed_le continuous_const g.continuous)
   have h0 : t = 0 := le_antisymm (by simpa using hB' hB0) (by simpa using hA' hA0)
   subst t
   exact ⟨-g, fun x hx => neg_nonneg.mpr (hA' hx), fun x hx => neg_nonpos.mpr (hB' hx),
     fun x hx => neg_pos.mpr (hA x hx)⟩
 
-private theorem other_three (i : Fin 4) :
+private theorem q49 (i : Fin 4) :
     ∃ j : Fin 3 → Fin 4, (∀ k, i ≠ j k) ∧ ∀ l, l ≠ i → ∃ k, j k = l := by
   fin_cases i
   · exact ⟨![1, 2, 3], by decide, by decide⟩
@@ -678,15 +678,15 @@ private theorem other_three (i : Fin 4) :
   · exact ⟨![0, 1, 3], by decide, by decide⟩
   · exact ⟨![0, 1, 2], by decide, by decide⟩
 
-private theorem small_contact (A B : Set V) (ha : Acute A) (hb : Acute B) :
+private theorem q50 (A B : Set V) (ha : q7 A) (hb : q7 B) :
     Module.finrank ℝ (Submodule.span ℝ (A ∩ B)) ≤ 1 ∨
-      Module.finrank ℝ (Submodule.span ℝ (A ∩ negSet B)) ≤ 1 := by
+      Module.finrank ℝ (Submodule.span ℝ (A ∩ q9 B)) ≤ 1 := by
   have hdim := Submodule.finrank_add_finrank_orthogonal (Submodule.span ℝ (A ∩ B))
-  rw [dimV] at hdim
-  have hle := Submodule.finrank_mono (contact_orthogonal ha hb)
+  rw [q29] at hdim
+  have hle := Submodule.finrank_mono (q31 ha hb)
   omega
 
-private theorem span_pair_rank (x y : V) :
+private theorem q51 (x y : V) :
     Module.finrank ℝ (Submodule.span ℝ ({x, y} : Set V)) ≤ 2 := by
   classical
   let v : Fin 2 → V := ![x, y]
@@ -705,69 +705,69 @@ private theorem span_pair_rank (x y : V) :
   rw [Set.toFinset_range] at hf
   exact hf.trans (by simpa using (Finset.card_image_le (f := v) (s := Finset.univ)))
 
-private theorem containing_line {P : Submodule ℝ V} (hP : Module.finrank ℝ P ≤ 1) :
+private theorem q52 {P : Submodule ℝ V} (hP : Module.finrank ℝ P ≤ 1) :
     ∃ p : V, P ≤ ℝ ∙ p := by
   by_cases hbot : P = ⊥
   · exact ⟨0, hbot ▸ bot_le⟩
   obtain ⟨p, hp, hp₀⟩ : ∃ p ∈ P, p ≠ 0 := by
     by_contra! h
     exact hbot (le_antisymm (fun x hx => by simpa using h x hx) bot_le)
-  exact ⟨p, (rank_one_span hP hp hp₀).ge⟩
+  exact ⟨p, (q32 hP hp hp₀).ge⟩
 
 /-- Each of the three other projective cells gives at most one bounding plane. -/
-private theorem three_halfspaces (C : Fin 4 → Set V)
-    (hc : ∀ i, IsClosed (C i)) (hv : ∀ i, Convex ℝ (C i)) (ha : ∀ i, Acute (C i))
-    (h0 : ∀ i, 0 ∈ C i) (hcover : ∀ v : V, ∃ i, v ∈ bothSigns (C i)) (i : Fin 4) :
+private theorem q53 (C : Fin 4 → Set V)
+    (hc : ∀ i, IsClosed (C i)) (hv : ∀ i, Convex ℝ (C i)) (ha : ∀ i, q7 (C i))
+    (h0 : ∀ i, 0 ∈ C i) (hcover : ∀ v : V, ∃ i, v ∈ q10 (C i)) (i : Fin 4) :
     ∃ f : Fin 3 → V →L[ℝ] ℝ, ∀ x : V, x ∈ C i ↔ ∀ k, 0 ≤ f k x := by
   classical
   let A := C i
-  obtain ⟨j, hj, hjs⟩ := other_three i
+  obtain ⟨j, hj, hjs⟩ := q49 i
   let small (k : Fin 3) := Module.finrank ℝ (Submodule.span ℝ (A ∩ C (j k))) ≤ 1
-  let D (k : Fin 3) := if small k then negSet (C (j k)) else C (j k)
-  let E (k : Fin 3) := if small k then C (j k) else negSet (C (j k))
+  let D (k : Fin 3) := if small k then q9 (C (j k)) else C (j k)
+  let E (k : Fin 3) := if small k then C (j k) else q9 (C (j k))
   have hcD (k) : IsClosed (D k) := by
     by_cases h : small k
-    · simpa [D, h] using closed_negSet (hc (j k))
+    · simpa [D, h] using q11 (hc (j k))
     · simpa [D, h] using hc (j k)
   have hcE (k) : IsClosed (E k) := by
     by_cases h : small k
     · simpa [E, h] using hc (j k)
-    · simpa [E, h] using closed_negSet (hc (j k))
+    · simpa [E, h] using q11 (hc (j k))
   have hvD (k) : Convex ℝ (D k) := by
     by_cases h : small k
-    · simpa [D, h] using convex_negSet (hv (j k))
+    · simpa [D, h] using q44 (hv (j k))
     · simpa [D, h] using hv (j k)
   have hvE (k) : Convex ℝ (E k) := by
     by_cases h : small k
     · simpa [E, h] using hv (j k)
-    · simpa [E, h] using convex_negSet (hv (j k))
-  have haD (k) : Acute (D k) := by
+    · simpa [E, h] using q44 (hv (j k))
+  have haD (k) : q7 (D k) := by
     by_cases h : small k
-    · simpa [D, h] using acute_negSet (ha (j k))
+    · simpa [D, h] using q13 (ha (j k))
     · simpa [D, h] using ha (j k)
-  have haE (k) : Acute (E k) := by
+  have haE (k) : q7 (E k) := by
     by_cases h : small k
     · simpa [E, h] using ha (j k)
-    · simpa [E, h] using acute_negSet (ha (j k))
+    · simpa [E, h] using q13 (ha (j k))
   have h0D (k) : 0 ∈ D k := by
-    by_cases h : small k <;> simpa [D, h, negSet] using h0 (j k)
-  have hsignD (k) : bothSigns (D k) = bothSigns (C (j k)) := by
-    by_cases h : small k <;> simp [D, h, bothSigns_negSet]
-  have hsignE (k) : bothSigns (E k) = bothSigns (C (j k)) := by
-    by_cases h : small k <;> simp [E, h, bothSigns_negSet]
-  have hDE (k) : D k ∪ E k = bothSigns (C (j k)) := by
-    by_cases h : small k <;> simp [D, E, h, bothSigns, union_comm]
+    by_cases h : small k <;> simpa [D, h, q9] using h0 (j k)
+  have hsignD (k) : q10 (D k) = q10 (C (j k)) := by
+    by_cases h : small k <;> simp [D, h, q35]
+  have hsignE (k) : q10 (E k) = q10 (C (j k)) := by
+    by_cases h : small k <;> simp [E, h, q35]
+  have hDE (k) : D k ∪ E k = q10 (C (j k)) := by
+    by_cases h : small k <;> simp [D, E, h, q10, union_comm]
   have hs (k) : Module.finrank ℝ (Submodule.span ℝ (A ∩ E k)) ≤ 1 := by
     by_cases h : small k
     · rw [show E k = C (j k) by simp [E, h]]
       exact h
-    · rw [show E k = negSet (C (j k)) by simp [E, h]]
-      exact (small_contact A (C (j k)) (ha i) (ha (j k))).resolve_left h
-  have hn := each_interior C hc ha hcover
-  have hnneg (k : Fin 4) : (interior (negSet (C k))).Nonempty := by
+    · rw [show E k = q9 (C (j k)) by simp [E, h]]
+      exact (q50 A (C (j k)) (ha i) (ha (j k))).resolve_left h
+  have hn := q42 C hc ha hcover
+  have hnneg (k : Fin 4) : (interior (q9 (C k))).Nonempty := by
     obtain ⟨x, hx⟩ := hn k
     refine ⟨-x, ?_⟩
-    rw [interior_negSet]
+    rw [q45]
     change - -x ∈ interior (C k)
     simpa using hx
   have hnD (k) : (interior (D k)).Nonempty := by
@@ -779,16 +779,16 @@ private theorem three_halfspaces (C : Fin 4 → Set V)
     · simpa [E, h] using hn (j k)
     · simpa [E, h] using hnneg (j k)
   have hdD (k) : Disjoint (interior A) (interior (D k)) :=
-    signed_interiors_disjoint C hc ha hcover (hj k) (haD k) (hsignD k)
+    q43 C hc ha hcover (hj k) (haD k) (hsignD k)
   have hdE (k) : Disjoint (interior A) (interior (E k)) :=
-    signed_interiors_disjoint C hc ha hcover (hj k) (haE k) (hsignE k)
+    q43 C hc ha hcover (hj k) (haE k) (hsignE k)
   choose f hfA hfD hfpos using fun k =>
-    separate_cells (hc i) (hcD k) (hv i) (hvD k) (hn i) (hnD k) (h0 i) (h0D k) (hdD k)
+    q48 (hc i) (hcD k) (hv i) (hvD k) (hn i) (hnD k) (h0 i) (h0D k) (hdD k)
   refine ⟨f, fun x => ⟨fun hx k => hfA k x hx, ?_⟩⟩
   obtain ⟨z, hz⟩ := hn i
   have hzpos (k : Fin 3) : 0 < f k z := hfpos k z hz
   have hzE (k) : z ∉ E k := fun hm =>
-    Set.disjoint_left.mp (interior_disjoint_closed (hcE k) (hvE k) (hnE k) (hdE k)) hz hm
+    Set.disjoint_left.mp (q47 (hcE k) (hvE k) (hnE k) (hdE k)) hz hm
   have strict : ∀ x : V, (∀ k, 0 < f k x) → x ∈ A := by
     intro x hx
     by_contra hxA
@@ -796,19 +796,19 @@ private theorem three_halfspaces (C : Fin 4 → Set V)
     have hU : IsOpen U := (isOpen_iInter_of_finite fun k =>
       isOpen_lt continuous_const (f k).continuous).sdiff (hc i)
     have hUn : U.Nonempty := ⟨x, mem_iInter.mpr hx, hxA⟩
-    choose p hp using fun k => containing_line (hs k)
+    choose p hp using fun k => q52 (hs k)
     let L (k : Fin 3) := Submodule.span ℝ ({z, p k} : Set V)
     have hLne (k) : L k ≠ ⊤ := by
       intro he
-      have hb := span_pair_rank z (p k)
+      have hb := q51 z (p k)
       change Module.finrank ℝ (L k) ≤ 2 at hb
-      rw [he, finrank_top, dimV] at hb
+      rw [he, finrank_top, q29] at hb
       omega
-    obtain ⟨y, hy, hyL⟩ := avoid_finite (Finset.univ : Finset (Fin 3))
+    obtain ⟨y, hy, hyL⟩ := q23 (Finset.univ : Finset (Fin 3))
       (fun k => (L k : Set V)) (fun k _ => (L k).closed_of_finiteDimensional)
-      (fun k _ => submodule_empty_interior (L k) (hLne k)) hU hUn
-    let K : Set V := negSet A ∪ (⋃ k, D k ∪ E k)
-    have hKc : IsClosed K := (closed_negSet (hc i)).union (isClosed_iUnion_of_finite
+      (fun k _ => q22 (L k) (hLne k)) hU hUn
+    let K : Set V := q9 A ∪ (⋃ k, D k ∪ E k)
+    have hKc : IsClosed K := (q11 (hc i)).union (isClosed_iUnion_of_finite
       (fun k => (hcD k).union (hcE k)))
     have hcov : (univ : Set V) ⊆ A ∪ K := by
       intro w _
@@ -851,34 +851,34 @@ private theorem three_halfspaces (C : Fin 4 → Set V)
     rw [add_sub_cancel_left] at hbL
     exact hyL k (Finset.mem_univ _) ((Submodule.smul_mem_iff _ hbne).mp hbL)
   intro hx
-  apply closed_of_perturb (hc i) (u := z)
+  apply q20 (hc i) (u := z)
   intro t ht
   apply strict
   intro k
   rw [map_add, map_smul, smul_eq_mul]
   exact add_pos_of_nonneg_of_pos (hx k) (mul_pos ht (hzpos k))
 
-private noncomputable def unit (v : V) : V := ‖v‖⁻¹ • v
+private noncomputable def q54 (v : V) : V := ‖v‖⁻¹ • v
 
-private theorem norm_unit {v : V} (h : v ≠ 0) : ‖unit v‖ = 1 := by
+private theorem q55 {v : V} (h : v ≠ 0) : ‖q54 v‖ = 1 := by
   have hn := norm_pos_iff.mpr h
-  rw [unit, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hn), inv_mul_cancel₀ hn.ne']
+  rw [q54, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hn), inv_mul_cancel₀ hn.ne']
 
-private theorem inner_unit_left (v w : V) : ⟪unit v, w⟫ = ‖v‖⁻¹ * ⟪v, w⟫ := by
-  rw [unit, real_inner_smul_left]
+private theorem q56 (v w : V) : ⟪q54 v, w⟫ = ‖v‖⁻¹ * ⟪v, w⟫ := by
+  rw [q54, real_inner_smul_left]
 
-private theorem inner_unit_right (v w : V) : ⟪v, unit w⟫ = ‖w‖⁻¹ * ⟪v, w⟫ := by
-  rw [unit, real_inner_smul_right]
+private theorem q57 (v w : V) : ⟪v, q54 w⟫ = ‖w‖⁻¹ * ⟪v, w⟫ := by
+  rw [q54, real_inner_smul_right]
 
-private theorem self_of_norm_one {v : V} (h : ‖v‖ = 1) : ⟪v, v⟫ = 1 := by
+private theorem q58 {v : V} (h : ‖v‖ = 1) : ⟪v, v⟫ = 1 := by
   rw [real_inner_self_eq_norm_sq, h, one_pow]
 
-private theorem third_direction (u p : V) :
+private theorem q59 (u p : V) :
     ∃ q : V, ‖q‖ = 1 ∧ ⟪u, q⟫ = 0 ∧ ⟪p, q⟫ = 0 := by
   let P := Submodule.span ℝ ({u, p} : Set V)
   have hr := Submodule.finrank_add_finrank_orthogonal P
-  rw [dimV] at hr
-  have hb : Module.finrank ℝ P ≤ 2 := span_pair_rank u p
+  rw [q29] at hr
+  have hb : Module.finrank ℝ P ≤ 2 := q51 u p
   obtain ⟨r, hrP, hr₀⟩ : ∃ r ∈ Pᗮ, r ≠ 0 := by
     by_contra! h
     have he : Pᗮ = ⊥ := le_antisymm (fun x hx => by simpa using h x hx) bot_le
@@ -887,28 +887,28 @@ private theorem third_direction (u p : V) :
   have hnU : u ∈ P := Submodule.subset_span (by simp)
   have hnP : p ∈ P := Submodule.subset_span (by simp)
   have ho := (Submodule.mem_orthogonal P r).mp hrP
-  refine ⟨unit r, norm_unit hr₀, ?_, ?_⟩
-  · rw [inner_unit_right, ho u hnU, mul_zero]
-  · rw [inner_unit_right, ho p hnP, mul_zero]
+  refine ⟨q54 r, q55 hr₀, ?_, ?_⟩
+  · rw [q57, ho u hnU, mul_zero]
+  · rw [q57, ho p hnP, mul_zero]
 
 /-- Gram–Schmidt with the pivot for which the residual mixed product is nonnegative. -/
-private theorem three_directions (u v w : V) (hu : ‖u‖ = 1) (hv : v ∉ ℝ ∙ u)
+private theorem q60 (u v w : V) (hu : ‖u‖ = 1) (hv : v ∉ ℝ ∙ u)
     (huv : 0 ≤ ⟪u, v⟫) (huw : 0 ≤ ⟪u, w⟫)
     (hvw : ⟪u, v⟫ * ⟪u, w⟫ ≤ ⟪v, w⟫) :
     ∃ e : OrthonormalBasis (Fin 3) ℝ V, ∀ k,
       0 ≤ ⟪e k, u⟫ ∧ 0 ≤ ⟪e k, v⟫ ∧ 0 ≤ ⟪e k, w⟫ := by
   let a := ⟪u, v⟫
   let p := v - a • u
-  let y := unit p
+  let y := q54 p
   have hp : p ≠ 0 := fun h => hv (Submodule.mem_span_singleton.2
     ⟨a, (sub_eq_zero.mp h).symm⟩)
   have hup : ⟪u, p⟫ = 0 := by
     rw [show p = v - a • u from rfl, inner_sub_right, real_inner_smul_right,
-      self_of_norm_one hu, mul_one, sub_self]
-  have huy : ⟪u, y⟫ = 0 := by rw [show y = unit p from rfl, inner_unit_right, hup, mul_zero]
-  have hyy : ‖y‖ = 1 := norm_unit hp
+      q58 hu, mul_one, sub_self]
+  have huy : ⟪u, y⟫ = 0 := by rw [show y = q54 p from rfl, q57, hup, mul_zero]
+  have hyy : ‖y‖ = 1 := q55 hp
   have hv_eq : v = p + a • u := by dsimp [p]; abel
-  obtain ⟨q, hq, huq, hpq⟩ := third_direction u p
+  obtain ⟨q, hq, huq, hpq⟩ := q59 u p
   let z := if 0 ≤ ⟪q, w⟫ then q else -q
   have hzz : ‖z‖ = 1 := by
     by_cases h : 0 ≤ ⟪q, w⟫ <;> simp [z, h, hq]
@@ -916,29 +916,29 @@ private theorem three_directions (u v w : V) (hu : ‖u‖ = 1) (hv : v ∉ ℝ 
     by_cases h : 0 ≤ ⟪q, w⟫ <;> simp [z, h, huq]
   have hpz : ⟪p, z⟫ = 0 := by
     by_cases h : 0 ≤ ⟪q, w⟫ <;> simp [z, h, hpq]
-  have hyz : ⟪y, z⟫ = 0 := by rw [show y = unit p from rfl, inner_unit_left, hpz, mul_zero]
+  have hyz : ⟪y, z⟫ = 0 := by rw [show y = q54 p from rfl, q56, hpz, mul_zero]
   have hzw : 0 ≤ ⟪z, w⟫ := by
     by_cases h : 0 ≤ ⟪q, w⟫
     · simp [z, h]
     · simpa [z, h] using (le_of_lt (lt_of_not_ge h))
   have hzv : ⟪z, v⟫ = 0 := by
     nth_rw 1 [hv_eq]
-    rw [inner_add_right, real_inner_smul_right, inner_symm z p, inner_symm z u, hpz, huz]
+    rw [inner_add_right, real_inner_smul_right, q0 z p, q0 z u, hpz, huz]
     ring
   have hyv : 0 ≤ ⟪y, v⟫ := by
     nth_rw 1 [hv_eq]
-    rw [inner_add_right, real_inner_smul_right, inner_symm y u, huy, mul_zero, add_zero,
-      show y = unit p from rfl, inner_unit_left]
+    rw [inner_add_right, real_inner_smul_right, q0 y u, huy, mul_zero, add_zero,
+      show y = q54 p from rfl, q56]
     exact mul_nonneg (inv_nonneg.mpr (norm_nonneg _)) real_inner_self_nonneg
   have hyw : 0 ≤ ⟪y, w⟫ := by
-    rw [show y = unit p from rfl, inner_unit_left, show p = v - a • u from rfl,
+    rw [show y = q54 p from rfl, q56, show p = v - a • u from rfl,
       inner_sub_left, real_inner_smul_left]
     exact mul_nonneg (inv_nonneg.mpr (norm_nonneg _)) (sub_nonneg.mpr hvw)
   let vec : Fin 3 → V := ![u, y, z]
   have horth : Orthonormal ℝ vec := by
     rw [orthonormal_iff_ite]
     intro i j
-    fin_cases i <;> fin_cases j <;> simp [vec, hu, hyy, hzz, huy, huz, hyz, ← inner_symm u y, ← inner_symm u z, ← inner_symm y z]
+    fin_cases i <;> fin_cases j <;> simp [vec, hu, hyy, hzz, huy, huz, hyz, ← q0 u y, ← q0 u z, ← q0 y z]
   have hcard : Fintype.card (Fin 3) = Module.finrank ℝ V := by simp
   let b := basisOfOrthonormalOfCardEqFinrank horth hcard
   have hb : (b : Fin 3 → V) = vec := coe_basisOfOrthonormalOfCardEqFinrank horth hcard
@@ -950,11 +950,11 @@ private theorem three_directions (u v w : V) (hu : ‖u‖ = 1) (hv : v ∉ ℝ 
   fin_cases k
   · exact ⟨real_inner_self_nonneg, huv, huw⟩
   · change 0 ≤ ⟪y, u⟫ ∧ 0 ≤ ⟪y, v⟫ ∧ 0 ≤ ⟪y, w⟫
-    exact ⟨by rw [inner_symm y u, huy], hyv, hyw⟩
+    exact ⟨by rw [q0 y u, huy], hyv, hyw⟩
   · change 0 ≤ ⟪z, u⟫ ∧ 0 ≤ ⟪z, v⟫ ∧ 0 ≤ ⟪z, w⟫
-    exact ⟨by rw [inner_symm z u, huz], by rw [hzv], hzw⟩
+    exact ⟨by rw [q0 z u, huz], by rw [hzv], hzw⟩
 
-private theorem cone_in_orthant {A : Set V} (ha : Acute A)
+private theorem q61 {A : Set V} (ha : q7 A)
     (f : Fin 3 → V →L[ℝ] ℝ) (hf : ∀ x : V, x ∈ A ↔ ∀ k, 0 ≤ f k x) :
     ∃ e : OrthonormalBasis (Fin 3) ℝ V, ∀ x ∈ A, ∀ k, 0 ≤ ⟪e k, x⟫ := by
   classical
@@ -966,11 +966,11 @@ private theorem cone_in_orthant {A : Set V} (ha : Acute A)
     intro x hx
     have h := LinearMap.mem_ker.mp hx
     have hz (k : Fin 3) : f k x = 0 := congrFun h k
-    have hzero := no_antipodes ha ((hf x).mpr fun k => (hz k).ge)
+    have hzero := q14 ha ((hf x).mpr fun k => (hz k).ge)
       ((hf (-x)).mpr fun k => by simp [hz k])
     simpa using hzero
   have hrange : Module.finrank ℝ (LinearMap.range F) = Module.finrank ℝ (Fin 3 → ℝ) := by
-    rw [LinearMap.finrank_range_of_inj hi, dimV]
+    rw [LinearMap.finrank_range_of_inj hi, q29]
     simp
   have hsur : Function.Surjective F :=
     LinearMap.range_eq_top.mp (Submodule.eq_top_of_finrank_eq hrange)
@@ -984,8 +984,8 @@ private theorem cone_in_orthant {A : Set V} (ha : Acute A)
     intro h
     have hk := hgcoord k k
     simp [h] at hk
-  let u (k : Fin 3) := unit (g k)
-  have hNu (k : Fin 3) : ‖u k‖ = 1 := norm_unit (hg₀ k)
+  let u (k : Fin 3) := q54 (g k)
+  have hNu (k : Fin 3) : ‖u k‖ = 1 := q55 (hg₀ k)
   have huA (k : Fin 3) : u k ∈ A := (hf _).mpr fun j => by
     change 0 ≤ f j (‖g k‖⁻¹ • g k)
     rw [map_smul, smul_eq_mul]
@@ -994,7 +994,7 @@ private theorem cone_in_orthant {A : Set V} (ha : Acute A)
     intro hm
     obtain ⟨a, ha'⟩ := Submodule.mem_span_singleton.mp hm
     have hj := congrArg (f j) ha'
-    simp [u, unit, map_smul, smul_eq_mul, hgcoord, Ne.symm h] at hj
+    simp [u, q54, map_smul, smul_eq_mul, hgcoord, Ne.symm h] at hj
     exact (norm_ne_zero_iff.mpr (hg₀ j)) hj.symm
   have bnd (i j : Fin 3) : ⟪u i, u j⟫ ≤ 1 := by
     simpa [hNu i, hNu j] using real_inner_le_norm (u i) (u j)
@@ -1004,20 +1004,20 @@ private theorem cone_in_orthant {A : Set V} (ha : Acute A)
     by_cases h : ⟪u 0, u 1⟫ * ⟪u 0, u 2⟫ ≤ ⟪u 1, u 2⟫
     · exact ⟨0, 1, 2, by decide, by decide, h⟩
     · refine ⟨2, 0, 1, by decide, by decide, ?_⟩
-      rw [inner_symm (u 2) (u 0), inner_symm (u 2) (u 1)]
+      rw [q0 (u 2) (u 0), q0 (u 2) (u 1)]
       have h₁ : ⟪u 0, u 1⟫ * ⟪u 0, u 2⟫ ≤ ⟪u 0, u 1⟫ :=
         mul_le_of_le_one_right (hk 0 1) (bnd 0 2)
       have h₂ : ⟪u 0, u 2⟫ * ⟪u 1, u 2⟫ ≤ ⟪u 1, u 2⟫ :=
         mul_le_of_le_one_left (hk 1 2) (bnd 0 2)
       linarith
   obtain ⟨i, j, k, hij, hijk, hh⟩ := good
-  obtain ⟨e, he⟩ := three_directions _ _ _ (hNu i) (not_span i j hij) (hk i j) (hk i k) hh
+  obtain ⟨e, he⟩ := q60 _ _ _ (hNu i) (not_span i j hij) (hk i j) (hk i k) hh
   have hge (l m : Fin 3) : 0 ≤ ⟪e l, g m⟫ := by
     have h : 0 ≤ ⟪e l, u m⟫ := by
       rcases hijk m with rfl | rfl | rfl
       exacts [(he l).1, (he l).2.1, (he l).2.2]
-    change 0 ≤ ⟪e l, unit (g m)⟫ at h
-    rw [inner_unit_right] at h
+    change 0 ≤ ⟪e l, q54 (g m)⟫ at h
+    rw [q57] at h
     exact nonneg_of_mul_nonneg_right (by simpa only [mul_comm] using h)
       (inv_pos.mpr (norm_pos_iff.mpr (hg₀ m)))
   have sum_g (x : V) : (∑ m, f m x • g m) = x := by
@@ -1031,10 +1031,10 @@ private theorem cone_in_orthant {A : Set V} (ha : Acute A)
   rw [real_inner_smul_right]
   exact mul_nonneg ((hf x).mp hx m) (hge l m)
 
-private theorem bad_rec_empty {S : Set (ℙ ℝ V)} (h : ¬Large S) :
-    interior (closure {x : V | Rep S x}) = ∅ := by
+private theorem q62 {S : Set (ℙ ℝ V)} (h : ¬q6 S) :
+    interior (closure {x : V | q1 S x}) = ∅ := by
   classical
-  unfold Large at h
+  unfold q6 at h
   push Not at h
   obtain ⟨F, hF, hn⟩ := h
   let H (x : V) : Set V := {y | ⟪x, y⟫ = 0}
@@ -1043,69 +1043,69 @@ private theorem bad_rec_empty {S : Set (ℙ ℝ V)} (h : ¬Large S) :
     have hH : H x = ((ℝ ∙ x)ᗮ : Set V) :=
       Set.ext fun _ => Submodule.mem_orthogonal_singleton_iff_inner_right.symm
     rw [hH]
-    apply submodule_empty_interior
+    apply q22
     intro htop
     have hm : x ∈ (ℝ ∙ x)ᗮ := by rw [htop]; trivial
     exact hx (inner_self_eq_zero.mp (Submodule.mem_orthogonal_singleton_iff_inner_right.mp hm))
-  have hcover : closure {x : V | Rep S x} ⊆ ⋃ v ∈ (F : Set V), H v := by
+  have hcover : closure {x : V | q1 S x} ⊆ ⋃ v ∈ (F : Set V), H v := by
     apply closure_minimal _ (F.finite_toSet.isClosed_biUnion fun v _ => hc v)
     intro x hx
     obtain ⟨v, hv, hzero⟩ := hn x hx
     exact mem_iUnion.mpr ⟨v, mem_iUnion.mpr ⟨hv, hzero⟩⟩
   apply Set.eq_empty_iff_forall_notMem.mpr
   intro x hx
-  obtain ⟨y, hy, ha⟩ := avoid_finite F H (fun v _ => hc v) (fun v hv => he v (hF v hv))
+  obtain ⟨y, hy, ha⟩ := q23 F H (fun v _ => hc v) (fun v hv => he v (hF v hv))
     isOpen_interior ⟨x, hx⟩
   obtain ⟨v, hv⟩ := mem_iUnion.mp (hcover (interior_subset hy))
   obtain ⟨hvF, hyv⟩ := mem_iUnion.mp hv
   exact ha v hvF hyv
 
-private theorem partition_octahedral (S : Fin 4 → Set (ℙ ℝ V)) (hcover : (⋃ i, S i) = univ)
+private theorem q63 (S : Fin 4 → Set (ℙ ℝ V)) (hcover : (⋃ i, S i) = univ)
     (hweak : ∀ i, IsWeaklyOctahedral (S i)) : ∀ i, IsOctahedral (S i) := by
   classical
-  have orient (i : Fin 4) : ∃ A : Set V, Acute A ∧
-      (Large (S i) → ∀ x, Rep (S i) x → x ∈ A ∨ -x ∈ A) ∧ (¬Large (S i) → A = ∅) := by
-    by_cases h : Large (S i)
-    · obtain ⟨A, ha, hc⟩ := oriented (hweak i) h
+  have orient (i : Fin 4) : ∃ A : Set V, q7 A ∧
+      (q6 (S i) → ∀ x, q1 (S i) x → x ∈ A ∨ -x ∈ A) ∧ (¬q6 (S i) → A = ∅) := by
+    by_cases h : q6 (S i)
+    · obtain ⟨A, ha, hc⟩ := q8 (hweak i) h
       exact ⟨A, ha, fun _ => hc, fun hn => (hn h).elim⟩
-    · exact ⟨∅, by simp [Acute], fun hl => (h hl).elim, fun _ => rfl⟩
+    · exact ⟨∅, by simp [q7], fun hl => (h hl).elim, fun _ => rfl⟩
   choose A hA hrep hempty using orient
-  let C (i : Fin 4) := dual (dual (A i))
-  have hc (i : Fin 4) : IsClosed (C i) := closed_dual _
-  have hv (i : Fin 4) : Convex ℝ (C i) := (cone_dual (dual (A i))).convex
-  have ha (i : Fin 4) : Acute (C i) := acute_double_dual (hA i)
-  have h0 (i : Fin 4) : 0 ∈ C i := by simp [C, dual]
-  have hcov (x : V) : ∃ i, x ∈ bothSigns (C i) := by
+  let C (i : Fin 4) := q15 (q15 (A i))
+  have hc (i : Fin 4) : IsClosed (C i) := q16 _
+  have hv (i : Fin 4) : Convex ℝ (C i) := (q17 (q15 (A i))).convex
+  have ha (i : Fin 4) : q7 (C i) := q19 (hA i)
+  have h0 (i : Fin 4) : 0 ∈ C i := by simp [C, q15]
+  have hcov (x : V) : ∃ i, x ∈ q10 (C i) := by
     by_contra hx
-    let U : Set V := (⋃ i, bothSigns (C i))ᶜ
-    have hu : IsOpen U := (isClosed_iUnion_of_finite fun i => closed_bothSigns (hc i)).isOpen_compl
+    let U : Set V := (⋃ i, q10 (C i))ᶜ
+    have hu : IsOpen U := (isClosed_iUnion_of_finite fun i => q12 (hc i)).isOpen_compl
     have hxU : x ∈ U := by simpa [U, mem_iUnion] using hx
-    let B (i : Fin 4) := if Large (S i) then ∅ else closure {y : V | Rep (S i) y}
+    let B (i : Fin 4) := if q6 (S i) then ∅ else closure {y : V | q1 (S i) y}
     have hb (i : Fin 4) : IsClosed (B i) := by
-      by_cases hi : Large (S i) <;> simp [B, hi, isClosed_closure]
+      by_cases hi : q6 (S i) <;> simp [B, hi, isClosed_closure]
     have he (i : Fin 4) : interior (B i) = ∅ := by
-      by_cases hi : Large (S i) <;> simp [B, hi, bad_rec_empty]
-    obtain ⟨y, hy, hyB⟩ := avoid_finite Finset.univ B (fun i _ => hb i) (fun i _ => he i)
+      by_cases hi : q6 (S i) <;> simp [B, hi, q62]
+    obtain ⟨y, hy, hyB⟩ := q23 Finset.univ B (fun i _ => hb i) (fun i _ => he i)
       hu ⟨x, hxU⟩
     have hy₀ : y ≠ 0 := by
       rintro rfl
       exact hy (mem_iUnion.mpr ⟨0, Or.inl (h0 0)⟩)
     have hmem : Projectivization.mk ℝ y hy₀ ∈ ⋃ i, S i := by simp [hcover]
     obtain ⟨i, hi⟩ := mem_iUnion.mp hmem
-    have hm : Rep (S i) y := ⟨hy₀, hi⟩
-    have hl : Large (S i) := by
+    have hm : q1 (S i) y := ⟨hy₀, hi⟩
+    have hl : q6 (S i) := by
       by_contra h
       apply hyB i (Finset.mem_univ _)
-      have hm' : y ∈ closure {v : V | Rep (S i) v} := subset_closure hm
+      have hm' : y ∈ closure {v : V | q1 (S i) v} := subset_closure hm
       simpa [B, h] using hm'
     exact hy (mem_iUnion.mpr ⟨i, (hrep i hl y hm).imp
-      (fun h => subset_double_dual _ h) (fun h => subset_double_dual _ h)⟩)
+      (fun h => q18 _ h) (fun h => q18 _ h)⟩)
   intro i
-  have hl : Large (S i) := by
+  have hl : q6 (S i) := by
     by_contra h
     have hsub : C i ⊆ ((⊥ : Submodule ℝ V) : Set V) := by
       intro x hx
-      have hdual : -x ∈ dual (A i) := by simp [hempty i h, dual]
+      have hdual : -x ∈ q15 (A i) := by simp [hempty i h, q15]
       have hneg : 0 ≤ ⟪-x, x⟫ := hx (-x) hdual
       rw [inner_neg_left, neg_nonneg] at hneg
       have hzero := inner_self_eq_zero.mp (le_antisymm hneg real_inner_self_nonneg)
@@ -1114,25 +1114,25 @@ private theorem partition_octahedral (S : Fin 4 → Set (ℙ ℝ V)) (hcover : (
       intro e
       have he := congrArg (fun P : Submodule ℝ V => Module.finrank ℝ P) e
       simp at he
-    obtain ⟨x, hx⟩ := each_interior C hc ha hcov i
+    obtain ⟨x, hx⟩ := q42 C hc ha hcov i
     have hbad := interior_mono hsub hx
-    rw [submodule_empty_interior ⊥ hbot] at hbad
+    rw [q22 ⊥ hbot] at hbad
     exact hbad
-  obtain ⟨f, hf⟩ := three_halfspaces C hc hv ha h0 hcov i
-  obtain ⟨e, he⟩ := cone_in_orthant (ha i) f hf
+  obtain ⟨f, hf⟩ := q53 C hc hv ha h0 hcov i
+  obtain ⟨e, he⟩ := q61 (ha i) f hf
   refine ⟨e, ?_⟩
   intro l
   induction l using Projectivization.ind with
   | h x hx =>
     intro hm
     rcases hrep i hl x ⟨hx, hm⟩ with hp | hn
-    · exact ⟨x, hx, rfl, he x (subset_double_dual _ hp)⟩
+    · exact ⟨x, hx, rfl, he x (q18 _ hp)⟩
     · have hnx := neg_ne_zero.mpr hx
       refine ⟨-x, hnx, (Projectivization.mk_eq_mk_iff ℝ _ _ _ _).mpr
-        ⟨-1, neg_one_smul ℝ x⟩, he _ (subset_double_dual _ hn)⟩
+        ⟨-1, neg_one_smul ℝ x⟩, he _ (q18 _ hn)⟩
 
 end OMA.ProjectivePartition
 
 theorem OMA.solution : type_of% @OMA.S_mo_140413.main := by
   intro S _ hcover hweak
-  exact OMA.ProjectivePartition.partition_octahedral S hcover hweak
+  exact OMA.ProjectivePartition.q63 S hcover hweak

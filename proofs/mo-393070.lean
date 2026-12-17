@@ -18,7 +18,7 @@ open OMA.S_mo_393070
 
 /-- Take a local kth root of the nonvanishing analytic factor. The resulting
 coordinate has a nonzero derivative at the center. -/
-private theorem power_normal_form {g : ℂ → ℂ} {a : ℂ} {k : ℕ}
+private theorem q0 {g : ℂ → ℂ} {a : ℂ} {k : ℕ}
     (hg : AnalyticAt ℂ g a) (hk : 0 < k) (ho : analyticOrderAt g a = k) :
     ∃ e : OpenPartialHomeomorph ℂ ℂ, a ∈ e.source ∧ e a = 0 ∧
       ∀ᶠ z in 𝓝 a, g z = e z ^ k := by
@@ -51,7 +51,7 @@ private theorem power_normal_form {g : ℂ → ℂ} {a : ℂ} {k : ℕ}
     change g z = p z ^ k
     simpa [p, mul_pow, hvpow, smul_eq_mul] using hz
 
-private theorem power_fiber_card {k : ℕ} (hk : 0 < k) {w : ℂ} (hw : w ≠ 0) :
+private theorem q1 {k : ℕ} (hk : 0 < k) {w : ℂ} (hw : w ≠ 0) :
     {z : ℂ | z ^ k = w}.ncard = k := by
   classical
   obtain ⟨ζ, hζ⟩ : ∃ ζ : ℂ, IsPrimitiveRoot ζ k := ⟨_, Complex.isPrimitiveRoot_exp k hk.ne'⟩
@@ -60,7 +60,7 @@ private theorem power_fiber_card {k : ℕ} (hk : 0 < k) {w : ℂ} (hw : w ≠ 0)
     ← Multiset.toFinset_eq (hζ.nthRoots_nodup hw), Finset.card_mk, hζ.card_nthRoots,
     if_pos hroot]
 
-private theorem analytic_in_chart {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q2 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     {g : S → ℂ} {x : S} (hg : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω g x) :
     AnalyticAt ℂ (g ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) := by
   have h := (contMDiffAt_iff_source.mp hg)
@@ -68,28 +68,28 @@ private theorem analytic_in_chart {S : Type*} [TopologicalSpace S] [ChartedSpace
     simpa [extChartAt, OpenPartialHomeomorph.extend, ModelWithCorners.range_eq_univ, contMDiffWithinAt_univ] using h
   exact h'.contDiffAt.analyticAt
 
-private noncomputable def sphereCoord (y : Sphere) : Sphere → ℂ := by
+private noncomputable def q3 (y : Sphere) : Sphere → ℂ := by
   classical
   exact if y = OnePoint.infty then reciprocalCoordinate else finiteCoordinate
 
-private noncomputable def sphereOmit (y : Sphere) : Sphere := by
+private noncomputable def q4 (y : Sphere) : Sphere := by
   classical
   exact if y = OnePoint.infty then ((0 : ℂ) : Sphere) else OnePoint.infty
 
-private theorem sphere_ne_omit (y : Sphere) : y ≠ sphereOmit y := by
+private theorem q5 (y : Sphere) : y ≠ q4 y := by
   classical
   by_cases hy : y = OnePoint.infty
-  · simp [sphereOmit, hy, OnePoint.infty_ne_coe]
-  · simp [sphereOmit, hy]
+  · simp [q4, hy, OnePoint.infty_ne_coe]
+  · simp [q4, hy]
 
-private theorem sphereCoord_injOn (y : Sphere) :
-    InjOn (sphereCoord y) {z | z ≠ sphereOmit y} := by
+private theorem q6 (y : Sphere) :
+    InjOn (q3 y) {z | z ≠ q4 y} := by
   classical
   by_cases hy : y = OnePoint.infty
   · subst y
     intro a ha b hb h
-    simp only [mem_ofPred_eq, sphereOmit] at ha hb
-    simp only [sphereCoord] at h
+    simp only [mem_ofPred_eq, q4] at ha hb
+    simp only [q3] at h
     cases a using OnePoint.rec <;> cases b using OnePoint.rec
     · rfl
     · rename_i b
@@ -102,29 +102,29 @@ private theorem sphereCoord_injOn (y : Sphere) :
       exact congrArg OnePoint.some (inv_eq_zero.mp h)
     · exact congrArg OnePoint.some (inv_injective h)
   · intro a ha b hb h
-    simp [sphereOmit, hy] at ha hb
+    simp [q4, hy] at ha hb
     obtain ⟨a, rfl⟩ := OnePoint.ne_infty_iff_exists.mp ha
     obtain ⟨b, rfl⟩ := OnePoint.ne_infty_iff_exists.mp hb
-    exact congrArg OnePoint.some (by simpa [sphereCoord, hy, finiteCoordinate] using h)
+    exact congrArg OnePoint.some (by simpa [q3, hy, finiteCoordinate] using h)
 
-private theorem sphereCoord_continuousAt (y : Sphere) : ContinuousAt (sphereCoord y) y := by
+private theorem q7 (y : Sphere) : ContinuousAt (q3 y) y := by
   classical
   cases y using OnePoint.rec
-  · simp only [sphereCoord, ContinuousAt]
+  · simp only [q3, ContinuousAt]
     change Tendsto reciprocalCoordinate (𝓝 OnePoint.infty) (𝓝 0)
     rw [OnePoint.nhds_infty_eq, tendsto_sup, tendsto_map'_iff]
     refine ⟨?_, pure_le_nhds _⟩
     rw [coclosedCompact_eq_cocompact, ← Metric.cobounded_eq_cocompact]
     exact tendsto_inv₀_cobounded
   · rename_i y
-    change Tendsto (sphereCoord (y : Sphere)) (𝓝 (y : Sphere)) _
-    simp only [sphereCoord, OnePoint.coe_ne_infty, if_false, OnePoint.nhds_coe_eq, tendsto_map'_iff]
+    change Tendsto (q3 (y : Sphere)) (𝓝 (y : Sphere)) _
+    simp only [q3, OnePoint.coe_ne_infty, if_false, OnePoint.nhds_coe_eq, tendsto_map'_iff]
     exact tendsto_id
 
-private theorem chart_sphere_analytic {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q8 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     {g : S → Sphere} (hg : IsHolomorphicToSphere (E := ℂ) g univ)
     {x : S} {y : Sphere} (hxy : g x = y) :
-    AnalyticAt ℂ (fun z => sphereCoord y (g ((chartAt ℂ x).symm z)) - sphereCoord y y)
+    AnalyticAt ℂ (fun z => q3 y (g ((chartAt ℂ x).symm z)) - q3 y y)
       (chartAt ℂ x x) := by
   classical
   have hcont := continuousOn_univ.mp hg.1
@@ -135,19 +135,19 @@ private theorem chart_sphere_analytic {S : Type*} [TopologicalSpace S] [ChartedS
       ⟨mem_univ x, show g x ≠ b from fun he => hby (hxy.symm.trans he)⟩
   apply AnalyticAt.sub _ analyticAt_const
   by_cases hy : y = OnePoint.infty
-  · simpa [sphereCoord, hy, Function.comp_def] using
-      analytic_in_chart (hAt _ _ hg.2.2 (hy ▸ OnePoint.infty_ne_coe 0))
-  · simpa [sphereCoord, hy, Function.comp_def] using analytic_in_chart (hAt _ _ hg.2.1 hy)
+  · simpa [q3, hy, Function.comp_def] using
+      q2 (hAt _ _ hg.2.2 (hy ▸ OnePoint.infty_ne_coe 0))
+  · simpa [q3, hy, Function.comp_def] using q2 (hAt _ _ hg.2.1 hy)
 
-private noncomputable def centered {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private noncomputable def q9 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     (g : S → Sphere) (x : S) (y : Sphere) (z : ℂ) : ℂ :=
-  sphereCoord y (g ((chartAt ℂ x).symm z)) - sphereCoord y y
+  q3 y (g ((chartAt ℂ x).symm z)) - q3 y y
 
-private theorem fiber_local {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q10 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     {g : S → Sphere} (hg : IsHolomorphicToSphere (E := ℂ) g univ)
     {x : S} {y : Sphere} (hxy : g x = y) {W : Set S} (hWo : IsOpen W) (hxW : x ∈ W) :
     (∀ᶠ w in 𝓝 x, g w = y) ∨
-      ∃ k : ℕ, analyticOrderAt (centered g x y) (chartAt ℂ x x) = k ∧
+      ∃ k : ℕ, analyticOrderAt (q9 g x y) (chartAt ℂ x x) = k ∧
         ∃ U : Set S, IsOpen U ∧ x ∈ U ∧ U ⊆ W ∧ U ∩ g ⁻¹' {y} = {x} ∧
           ∀ᶠ b in 𝓝[≠] y, (U ∩ g ⁻¹' {b}).ncard = k := by
   classical
@@ -155,35 +155,35 @@ private theorem fiber_local {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S
   let chart := chartAt ℂ x
   have hxchart : x ∈ chart.source := mem_chart_source ℂ x
   have hc := continuousOn_univ.mp hg.1
-  have hdom : ∀ᶠ w in 𝓝 x, g w ≠ sphereOmit y :=
-    hc.continuousAt.eventually <| isClosed_singleton.isOpen_compl.mem_nhds (hxy ▸ sphere_ne_omit y)
-  have hgerm : ∀ᶠ w in 𝓝 x, centered g x y (chart w) =
-      sphereCoord y (g w) - sphereCoord y y := by
+  have hdom : ∀ᶠ w in 𝓝 x, g w ≠ q4 y :=
+    hc.continuousAt.eventually <| isClosed_singleton.isOpen_compl.mem_nhds (hxy ▸ q5 y)
+  have hgerm : ∀ᶠ w in 𝓝 x, q9 g x y (chart w) =
+      q3 y (g w) - q3 y y := by
     filter_upwards [chart.open_source.mem_nhds hxchart] with w hw
-    change sphereCoord y (g (chart.symm (chart w))) - _ = _
+    change q3 y (g (chart.symm (chart w))) - _ = _
     rw [chart.left_inv hw]
-  have ha : AnalyticAt ℂ (centered g x y) a := chart_sphere_analytic hg hxy
-  have ha0 : centered g x y a = 0 := by
-    rw [show centered g x y a = sphereCoord y (g (chart.symm (chart x))) - sphereCoord y y
+  have ha : AnalyticAt ℂ (q9 g x y) a := q8 hg hxy
+  have ha0 : q9 g x y a = 0 := by
+    rw [show q9 g x y a = q3 y (g (chart.symm (chart x))) - q3 y y
       from rfl, chart.left_inv hxchart, hxy, sub_self]
   have ht : Tendsto chart (𝓝 x) (𝓝 a) := chart.continuousAt hxchart
-  by_cases htop : analyticOrderAt (centered g x y) a = ⊤
+  by_cases htop : analyticOrderAt (q9 g x y) a = ⊤
   · left
     filter_upwards [ht.eventually (analyticOrderAt_eq_top.mp htop), hgerm, hdom] with w hw hw' hwd
-    exact sphereCoord_injOn y hwd (sphere_ne_omit y) (sub_eq_zero.mp (hw' ▸ hw))
+    exact q6 y hwd (q5 y) (sub_eq_zero.mp (hw' ▸ hw))
   · right
-    let k := analyticOrderNatAt (centered g x y) a
-    have hk : analyticOrderAt (centered g x y) a = k := (Nat.cast_analyticOrderNatAt htop).symm
+    let k := analyticOrderNatAt (q9 g x y) a
+    have hk : analyticOrderAt (q9 g x y) a = k := (Nat.cast_analyticOrderNatAt htop).symm
     have hk0 : k ≠ 0 := by
       intro h
       rw [h, Nat.cast_zero, ha.analyticOrderAt_eq_zero] at hk
       exact hk ha0
-    obtain ⟨e, hae, h0, heq⟩ := power_normal_form ha (Nat.pos_of_ne_zero hk0) hk
+    obtain ⟨e, hae, h0, heq⟩ := q0 ha (Nat.pos_of_ne_zero hk0) hk
     let E := chart.trans e
     have hxE : x ∈ E.source := ⟨hxchart, hae⟩
     have hE0 : E x = 0 := h0
-    have hloc : ∀ᶠ w in 𝓝 x, w ∈ W ∧ w ∈ E.source ∧ g w ≠ sphereOmit y ∧
-        sphereCoord y (g w) - sphereCoord y y = E w ^ k := by
+    have hloc : ∀ᶠ w in 𝓝 x, w ∈ W ∧ w ∈ E.source ∧ g w ≠ q4 y ∧
+        q3 y (g w) - q3 y y = E w ^ k := by
       filter_upwards [hWo.mem_nhds hxW, E.open_source.mem_nhds hxE, hdom, hgerm,
         ht.eventually heq] with w hw₁ hw₂ hw₃ hw₄ hw₅
       exact ⟨hw₁, hw₂, hw₃, hw₄.symm.trans hw₅⟩
@@ -207,19 +207,19 @@ private theorem fiber_local {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S
       change E.symm (E x) ∈ U
       rwa [E.left_inv hxE]
     obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.mp hEUo 0 h0U
-    have hrad : ∀ᶠ b in 𝓝 y, ‖sphereCoord y b - sphereCoord y y‖ < r ^ k := by
-      have h := (sphereCoord_continuousAt y).eventually (Metric.ball_mem_nhds (sphereCoord y y)
+    have hrad : ∀ᶠ b in 𝓝 y, ‖q3 y b - q3 y y‖ < r ^ k := by
+      have h := (q7 y).eventually (Metric.ball_mem_nhds (q3 y y)
         (pow_pos hr k))
       simpa only [Metric.mem_ball, dist_eq_norm] using h
-    have hyD : ∀ᶠ b in 𝓝 y, b ≠ sphereOmit y :=
-      isClosed_singleton.isOpen_compl.mem_nhds (sphere_ne_omit y)
+    have hyD : ∀ᶠ b in 𝓝 y, b ≠ q4 y :=
+      isClosed_singleton.isOpen_compl.mem_nhds (q5 y)
     apply eventually_nhdsWithin_iff.mpr
     filter_upwards [hrad, hyD] with b hbR hbD hb
     have hb' : b ≠ y := hb
-    let w := sphereCoord y b - sphereCoord y y
+    let w := q3 y b - q3 y y
     have hw : w ≠ 0 :=
-      fun h => hb' (sphereCoord_injOn y hbD (sphere_ne_omit y) (sub_eq_zero.mp h))
-    rw [← power_fiber_card (Nat.pos_of_ne_zero hk0) hw]
+      fun h => hb' (q6 y hbD (q5 y) (sub_eq_zero.mp h))
+    rw [← q1 (Nat.pos_of_ne_zero hk0) hw]
     apply Set.ncard_congr (fun p _ => E p)
     · rintro p ⟨hp, hpb⟩
       change g p = b at hpb
@@ -239,18 +239,18 @@ private theorem fiber_local {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S
       obtain ⟨hzE, hzU⟩ := hrU hzB
       have hzp := (hU hzU).2.2.2
       rw [E.right_inv hzE, hz, sub_left_inj] at hzp
-      exact ⟨E.symm z, ⟨hzU, sphereCoord_injOn y (hU hzU).2.2.1 hbD hzp⟩, E.right_inv hzE⟩
+      exact ⟨E.symm z, ⟨hzU, q6 y (hU hzU).2.2.1 hbD hzp⟩, E.right_inv hzE⟩
 
-private noncomputable def curveFiberMultiplicity {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private noncomputable def q11 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     (g : S → Sphere) (x : S) (y : Sphere) : ℕ :=
-  analyticOrderNatAt (centered g x y) (chartAt ℂ x x)
+  analyticOrderNatAt (q9 g x y) (chartAt ℂ x x)
 
-private noncomputable def fiberDegree {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private noncomputable def q12 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     (g : S → Sphere) (y : Sphere) : ℕ :=
-  ∑ᶠ x : g ⁻¹' {y}, curveFiberMultiplicity g x y
+  ∑ᶠ x : g ⁻¹' {y}, q11 g x y
 
 /-- A fiber can have interior only if it is the entire connected source. -/
-private theorem fiber_interior_empty {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q13 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     [ConnectedSpace S] {g : S → Sphere} (hg : IsHolomorphicToSphere (E := ℂ) g univ)
     (y : Sphere) (hn : ¬ ∀ x, g x = y) :
     interior (g ⁻¹' {y}) = ∅ := by
@@ -261,7 +261,7 @@ private theorem fiber_interior_empty {S : Type*} [TopologicalSpace S] [ChartedSp
     apply isOpen_iff_mem_nhds.mpr
     intro x hx
     by_cases hxA : x ∈ A
-    · rcases fiber_local hg (show g x = y from hxA) isOpen_univ (mem_univ x) with h | h
+    · rcases q10 hg (show g x = y from hxA) isOpen_univ (mem_univ x) with h | h
       · exact False.elim (hx (mem_interior_iff_mem_nhds.mpr h))
       · obtain ⟨k, hk, U, hUo, hxU, _, hUA, _⟩ := h
         refine mem_of_superset (hUo.mem_nhds hxU) ?_
@@ -278,45 +278,45 @@ private theorem fiber_interior_empty {S : Type*} [TopologicalSpace S] [ChartedSp
     have hmem : x ∈ A := interior_subset hx
     exact hmem
 
-private theorem fiber_neighborhood {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q14 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     [ConnectedSpace S] {g : S → Sphere} (hg : IsHolomorphicToSphere (E := ℂ) g univ)
     {y : Sphere} (hn : ¬ ∀ x, g x = y) {x : S} (hx : x ∈ g ⁻¹' {y})
     {W : Set S} (hWo : IsOpen W) (hxW : x ∈ W) :
     ∃ U : Set S, IsOpen U ∧ x ∈ U ∧ U ⊆ W ∧ U ∩ g ⁻¹' {y} = {x} ∧
-      ∀ᶠ b in 𝓝[≠] y, (U ∩ g ⁻¹' {b}).ncard = curveFiberMultiplicity g x y := by
-  rcases fiber_local hg (show g x = y from hx) hWo hxW with h | ⟨k, hk, U, hUo, hxU, hUW, hUy, hU⟩
+      ∀ᶠ b in 𝓝[≠] y, (U ∩ g ⁻¹' {b}).ncard = q11 g x y := by
+  rcases q10 hg (show g x = y from hx) hWo hxW with h | ⟨k, hk, U, hUo, hxU, hUW, hUy, hU⟩
   · have h' : x ∈ interior (g ⁻¹' {y}) := mem_interior_iff_mem_nhds.mpr h
-    rw [fiber_interior_empty hg y hn] at h'
+    rw [q13 hg y hn] at h'
     exact False.elim h'
-  · have hm : curveFiberMultiplicity g x y = k := by
-      change (analyticOrderAt (centered g x y) (chartAt ℂ x x)).toNat = k
+  · have hm : q11 g x y = k := by
+      change (analyticOrderAt (q9 g x y) (chartAt ℂ x x)).toNat = k
       rw [hk, ENat.toNat_natCast]
     exact ⟨U, hUo, hxU, hUW, hUy, hm.symm ▸ hU⟩
 
-private theorem fiber_finite {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [CompactSpace S]
+private theorem q15 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [CompactSpace S]
     [ConnectedSpace S] {g : S → Sphere} (hg : IsHolomorphicToSphere (E := ℂ) g univ)
     (y : Sphere) (hn : ¬ ∀ x, g x = y) : (g ⁻¹' {y}).Finite := by
   have hcl : IsClosed (g ⁻¹' {y}) := isClosed_singleton.preimage (continuousOn_univ.mp hg.1)
   apply hcl.isCompact.finite
   apply isDiscrete_iff_forall_mem_exists_isOpen.mpr
   intro x hx
-  obtain ⟨U, hUo, _, _, he, _⟩ := fiber_neighborhood hg hn hx isOpen_univ (mem_univ x)
+  obtain ⟨U, hUo, _, _, he, _⟩ := q14 hg hn hx isOpen_univ (mem_univ x)
   exact ⟨U, hUo, he⟩
 
 /-- Disjoint neighborhoods of the center fiber account for every point of a
 nearby fiber, by compactness of their complement. -/
-private theorem nearby_fiber_card {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [T2Space S]
+private theorem q16 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [T2Space S]
     [CompactSpace S] [ConnectedSpace S] {g : S → Sphere}
     (hg : IsHolomorphicToSphere (E := ℂ) g univ) (hn : ∀ y, ¬ ∀ x, g x = y)
     (y : Sphere) :
-    ∀ᶠ b in 𝓝[≠] y, (g ⁻¹' {b}).ncard = fiberDegree g y := by
+    ∀ᶠ b in 𝓝[≠] y, (g ⁻¹' {b}).ncard = q12 g y := by
   let A := g ⁻¹' {y}
-  have : Finite A := (fiber_finite hg y (hn y)).to_subtype
+  have : Finite A := (q15 hg y (hn y)).to_subtype
   have hd : Pairwise (fun a b : A => Disjoint (𝓝 (a : S)) (𝓝 (b : S))) :=
     fun a b hab => pairwise_disjoint_nhds (fun h => hab (Subtype.ext h))
   obtain ⟨W, hW, hWd⟩ := hd.exists_mem_filter_basis_of_disjoint (fun a => nhds_basis_opens a.val)
   choose U hUo haU hUW _ hUN using fun a : A =>
-    fiber_neighborhood hg (hn y) a.property (hW a).2 (hW a).1
+    q14 hg (hn y) a.property (hW a).2 (hW a).1
   let T := ⋃ a, U a
   have hT : IsOpen T := isOpen_iUnion hUo
   have hyT : y ∉ g '' Tᶜ := by
@@ -332,13 +332,13 @@ private theorem nearby_fiber_card {S : Type*} [TopologicalSpace S] [ChartedSpace
     intro a hab
     by_contra h
     exact hb ⟨a, h, hab⟩
-  rw [← hcover, ncard_iUnion_of_finite (fun _ => (fiber_finite hg b (hn b)).subset inter_subset_right)]
+  rw [← hcover, ncard_iUnion_of_finite (fun _ => (q15 hg b (hn b)).subset inter_subset_right)]
   · exact finsum_congr hcount
   · intro a b hab
     exact (hWd hab).mono (inter_subset_left.trans (hUW a)) (inter_subset_left.trans (hUW b))
 
 /-- Punctured limits of fiber cardinalities give a locally constant degree. -/
-private theorem locally_constant_of_punctured {Y : Type*} [TopologicalSpace Y] [T1Space Y]
+private theorem q17 {Y : Type*} [TopologicalSpace Y] [T1Space Y]
     [∀ y : Y, NeBot (𝓝[≠] y)] {F D : Y → ℕ}
     (h : ∀ y, ∀ᶠ b in 𝓝[≠] y, F b = D y) : IsLocallyConstant D := by
   refine (IsLocallyConstant.iff_eventually_eq D).mpr fun y => ?_
@@ -354,32 +354,32 @@ private theorem locally_constant_of_punctured {Y : Type*} [TopologicalSpace Y] [
     obtain ⟨b, hb₁, hb₂⟩ := ((h z).and hz).exists
     exact hb₁.symm.trans hb₂
 
-private theorem order_at_zero {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q18 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     {g : S → Sphere} {x : S} {n : ℤ} (hx : g x = ((0 : ℂ) : Sphere))
-    (ho : HasOrder g x n) : n = (curveFiberMultiplicity g x ((0 : ℂ) : Sphere) : ℤ) := by
+    (ho : HasOrder g x n) : n = (q11 g x ((0 : ℂ) : Sphere) : ℤ) := by
   classical
   have hx' : g x ≠ OnePoint.infty := hx.symm ▸ OnePoint.coe_ne_infty 0
   unfold HasOrder at ho
   rw [if_neg hx'] at ho
   obtain ⟨k, hk, rfl⟩ := ho
-  have he : centered g x ((0 : ℂ) : Sphere) = finiteCoordinate ∘ g ∘ (chartAt ℂ x).symm := by
+  have he : q9 g x ((0 : ℂ) : Sphere) = finiteCoordinate ∘ g ∘ (chartAt ℂ x).symm := by
     funext z
-    simp [centered, sphereCoord, finiteCoordinate, Function.comp_def]
-  simp [curveFiberMultiplicity, analyticOrderNatAt, he, hk]
+    simp [q9, q3, finiteCoordinate, Function.comp_def]
+  simp [q11, analyticOrderNatAt, he, hk]
 
-private theorem order_at_infty {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q19 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     {g : S → Sphere} {x : S} {n : ℤ} (hx : g x = OnePoint.infty)
-    (ho : HasOrder g x n) : n = -(curveFiberMultiplicity g x OnePoint.infty : ℤ) := by
+    (ho : HasOrder g x n) : n = -(q11 g x OnePoint.infty : ℤ) := by
   classical
   unfold HasOrder at ho
   rw [if_pos hx] at ho
   obtain ⟨k, hk, rfl⟩ := ho
-  have he : centered g x OnePoint.infty = reciprocalCoordinate ∘ g ∘ (chartAt ℂ x).symm := by
+  have he : q9 g x OnePoint.infty = reciprocalCoordinate ∘ g ∘ (chartAt ℂ x).symm := by
     funext z
-    simp [centered, sphereCoord, reciprocalCoordinate, Function.comp_def]
-  simp [curveFiberMultiplicity, analyticOrderNatAt, he, hk]
+    simp [q9, q3, reciprocalCoordinate, Function.comp_def]
+  simp [q11, analyticOrderNatAt, he, hk]
 
-private theorem order_at_unit {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q20 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     {g : S → Sphere} {x : S} {n : ℤ} (hxi : g x ≠ OnePoint.infty)
     (hx0 : g x ≠ ((0 : ℂ) : Sphere)) (ho : HasOrder g x n) : n = 0 := by
   classical
@@ -395,7 +395,7 @@ private theorem order_at_unit {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ
   have hk0 : (k : ℕ∞) = 0 := hk.symm.trans (analyticOrderAt_eq_zero.mpr (Or.inr hf))
   exact_mod_cast hk0
 
-private theorem const_order_zero {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q21 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     {g : S → Sphere} {y : Sphere} (hy : ∀ x, g x = y)
     {x : S} {n : ℤ} (ho : HasOrder g x n) : n = 0 := by
   classical
@@ -417,9 +417,9 @@ private theorem const_order_zero {S : Type*} [TopologicalSpace S] [ChartedSpace 
           (chartAt ℂ x x) = ⊤ := analyticOrderAt_eq_top.mpr <| Eventually.of_forall fun z => by
         simp [finiteCoordinate, hy, h0]
       exact False.elim (ENat.top_ne_natCast k (hz.symm.trans hk))
-    · exact order_at_unit hxi (fun h => h0 ((hy x).symm.trans h)) ho
+    · exact q20 hxi (fun h => h0 ((hy x).symm.trans h)) ho
 
-private theorem sum_orders {S : Type*} [TopologicalSpace S] [T2Space S]
+private theorem q22 {S : Type*} [TopologicalSpace S] [T2Space S]
     [ChartedSpace ℂ S] [ConnectedSpace S] [CompactSpace S]
     (g : S → Sphere) (hg : IsHolomorphicToSphere (E := ℂ) g univ)
     (orders : S → ℤ) (ho : ∀ x, HasOrder g x (orders x)) :
@@ -427,55 +427,55 @@ private theorem sum_orders {S : Type*} [TopologicalSpace S] [T2Space S]
   classical
   by_cases hc : ∃ y, ∀ x, g x = y
   · obtain ⟨y, hy⟩ := hc
-    have he : orders = (fun _ => 0) := funext fun x => const_order_zero hy (ho x)
+    have he : orders = (fun _ => 0) := funext fun x => q21 hy (ho x)
     simp [he]
   have hn (y : Sphere) : ¬ ∀ x, g x = y := fun h => hc ⟨y, h⟩
-  have hd : IsLocallyConstant (fiberDegree g) := locally_constant_of_punctured (nearby_fiber_card hg hn)
+  have hd : IsLocallyConstant (q12 g) := q17 (q16 hg hn)
   let z : Sphere := ((0 : ℂ) : Sphere)
   let p : Sphere := OnePoint.infty
-  let M (y : Sphere) : S → ℤ := (g ⁻¹' {y}).indicator (fun x => (curveFiberMultiplicity g x y : ℤ))
+  let M (y : Sphere) : S → ℤ := (g ⁻¹' {y}).indicator (fun x => (q11 g x y : ℤ))
   have hs (y : Sphere) : (Function.support (M y)).Finite :=
-    (fiber_finite hg y (hn y)).subset support_indicator_subset
+    (q15 hg y (hn y)).subset support_indicator_subset
   have he (x : S) : orders x = M z x - M p x := by
     have hzero (y : Sphere) (h : g x ≠ y) : M y x = 0 :=
       Set.indicator_of_notMem (show x ∉ g ⁻¹' {y} from h) _
-    have hvalue (y : Sphere) (h : g x = y) : M y x = (curveFiberMultiplicity g x y : ℤ) :=
+    have hvalue (y : Sphere) (h : g x = y) : M y x = (q11 g x y : ℤ) :=
       Set.indicator_of_mem (show x ∈ g ⁻¹' {y} from h) _
     by_cases hp : g x = p
     · have hz : g x ≠ z := hp.symm ▸ OnePoint.infty_ne_coe 0
       rw [hzero z hz, hvalue p hp, zero_sub]
-      exact order_at_infty hp (ho x)
+      exact q19 hp (ho x)
     · by_cases hz : g x = z
       · rw [hvalue z hz, hzero p hp, sub_zero]
-        exact order_at_zero hz (ho x)
+        exact q18 hz (ho x)
       · rw [hzero z hz, hzero p hp, sub_zero]
-        exact order_at_unit hp hz (ho x)
-  have hcast (y : Sphere) : (∑ᶠ x, M y x) = (fiberDegree g y : ℤ) := by
-    have : Finite (g ⁻¹' {y}) := (fiber_finite hg y (hn y)).to_subtype
+        exact q20 hp hz (ho x)
+  have hcast (y : Sphere) : (∑ᶠ x, M y x) = (q12 g y : ℤ) := by
+    have : Finite (g ⁻¹' {y}) := (q15 hg y (hn y)).to_subtype
     dsimp only [M]
-    rw [← finsum_mem_def, ← finsum_set_coe_eq_finsum_mem, fiberDegree, Nat.cast_finsum]
+    rw [← finsum_mem_def, ← finsum_set_coe_eq_finsum_mem, q12, Nat.cast_finsum]
   calc
     ∑ᶠ x, orders x = ∑ᶠ x, (M z x - M p x) := finsum_congr he
     _ = (∑ᶠ x, M z x) - (∑ᶠ x, M p x) := finsum_sub_distrib (hs z) (hs p)
     _ = 0 := by rw [hcast, hcast, hd.apply_eq_of_preconnectedSpace z p, sub_self]
 
-private theorem principal_transition (z : Sphere)
+private theorem q23 (z : Sphere)
     (hi : z ≠ OnePoint.infty) (hz : z ≠ ((0 : ℂ) : Sphere)) :
     finiteCoordinate z * reciprocalCoordinate z = 1 := by
   obtain ⟨w, rfl⟩ := OnePoint.ne_infty_iff_exists.mp hi
   exact mul_inv_cancel₀ (fun hw : w = 0 => hz (congrArg OnePoint.some hw))
 
-private theorem holomorphic_one {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q24 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     (U : Set S) :
     IsHolomorphicToSphere (E := ℂ) (fun _ : S => ((1 : ℂ) : Sphere)) U := by
   exact ⟨continuousOn_const, contMDiffOn_const, contMDiffOn_const⟩
 
-private theorem order_one {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] (x : S) :
+private theorem q25 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] (x : S) :
     HasOrder (fun _ : S => ((1 : ℂ) : Sphere)) x 0 := by
   simp only [HasOrder, OnePoint.coe_ne_infty, if_false]
   exact ⟨0, analyticOrderAt_eq_zero.mpr (Or.inr one_ne_zero), rfl⟩
 
-private theorem order_congr {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q26 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     {g h : S → Sphere} {x : S} {n : ℤ} (hgh : g =ᶠ[𝓝 x] h)
     (hg : HasOrder g x n) : HasOrder h x n := by
   let e := chartAt ℂ x
@@ -490,7 +490,7 @@ private theorem order_congr {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S
   · obtain ⟨k, hk, hkn⟩ := hg
     exact ⟨k, (analyticOrderAt_congr (h'.fun_comp finiteCoordinate)).symm.trans hk, hkn⟩
 
-private theorem glue_sections {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+private theorem q27 {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
     {U V : Set S} (hU : IsOpen U) (hV : IsOpen V) (hcover : U ∪ V = univ)
     {s t : S → Sphere} (hs : IsHolomorphicToSphere (E := ℂ) s U)
     (ht : IsHolomorphicToSphere (E := ℂ) t V) (heq : EqOn s t (U ∩ V))
@@ -526,9 +526,9 @@ private theorem glue_sections {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ
   intro x
   have hx : x ∈ U ∪ V := hcover.symm ▸ mem_univ _
   rcases hx with hx | hx
-  · exact order_congr (g := s) (h := g)
+  · exact q26 (g := s) (h := g)
       (Filter.Eventually.mono (hU.mem_nhds hx) fun _ hy => (hgs hy).symm) (hsOrd x hx)
-  · exact order_congr (g := t) (h := g)
+  · exact q26 (g := t) (h := g)
       (Filter.Eventually.mono (hV.mem_nhds hx) fun _ hy => (hgt hy).symm) (htOrd x hx)
 
 theorem OMA.solution : type_of% @OMA.S_mo_393070.main := by
@@ -555,14 +555,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_393070.main := by
   · rintro ⟨s, t, orders, hs, ht, hst, hos, hot, _, hd⟩
     have hst' : EqOn s t (U ∩ V) := by
       intro x hx
-      rw [hst x hx, principal_transition _ hx.1 hx.2]
+      rw [hst x hx, q23 _ hx.1 hx.2]
       cases t x using OnePoint.rec <;> simp
-    obtain ⟨g, hg, ho⟩ := glue_sections hU hV hcover hs ht hst' orders hos hot
-    simpa only [mem_singleton_iff, ← hd] using sum_orders g hg orders ho
+    obtain ⟨g, hg, ho⟩ := q27 hU hV hcover hs ht hst' orders hos hot
+    simpa only [mem_singleton_iff, ← hd] using q22 g hg orders ho
   · rintro rfl
     refine ⟨fun _ => ((1 : ℂ) : Sphere), fun _ => ((1 : ℂ) : Sphere), fun _ => 0,
-      holomorphic_one U, holomorphic_one V, ?_, fun x _ => order_one x, fun x _ => order_one x,
+      q24 U, q24 V, ?_, fun x _ => q25 x, fun x _ => q25 x,
       by simp, by simp⟩
     intro x hx
-    rw [principal_transition _ hx.1 hx.2]
+    rw [q23 _ hx.1 hx.2]
     simp

@@ -1,128 +1,81 @@
 import OMAStatements.S_arxiv_2507_22011
 import Mathlib
+open Finset OMA.S_arxiv_2507_22011
 
-theorem qP_succ (q : ℝ) (k : ℕ) :
-    OMA.S_arxiv_2507_22011.qPoch q (k + 1) = OMA.S_arxiv_2507_22011.qPoch q k * (1 - q ^ (k + 1)) := by
-  unfold OMA.S_arxiv_2507_22011.qPoch; rw [Finset.prod_range_succ]
+private lemma ps (q : ℝ) (n : ℕ) : qPoch q (n+1) = qPoch q n * (1-q^(n+1)) := by simp [qPoch, prod_range_succ]
 
-theorem qP_pos (q : ℝ) (h0 : 0 < q) (h1 : q < 1) (k : ℕ) : 0 < OMA.S_arxiv_2507_22011.qPoch q k := by
-  unfold OMA.S_arxiv_2507_22011.qPoch
-  apply Finset.prod_pos
-  intro r _
-  have : q ^ (r + 1) < 1 := pow_lt_one₀ h0.le h1 (by omega)
-  linarith
+private def w (q x : ℝ) (b : ℕ) := (-x)^b * q^(b*(b-1)/2)
 
-theorem ch2 (a : ℕ) : 2 * a.choose 2 + a = a * a := by
-  induction a with
+private lemma pn {q : ℝ} (h : 0 < q) (u : q < 1) (n : ℕ) : qPoch q n ≠ 0 := by
+  induction n with
+  | zero => simp [qPoch]
+  | succ n ih => rw [ps]; exact mul_ne_zero ih (sub_ne_zero.mpr (ne_of_gt (pow_lt_one₀ h.le u (Nat.succ_ne_zero n))))
+
+private lemma termE (a b : ℕ) : (((a:ℤ)-b)^2+a+b)/2 = ((a:ℤ)^2+a)/2 + (1-(a:ℤ))*b + (b*(b-1)/2:ℕ) := by
+  cases b with
   | zero => simp
-  | succ a ih =>
-    rw [Nat.choose_succ_succ, Nat.choose_one_right]
-    nlinarith [ih]
+  | succ b =>
+    simp only [Nat.succ_eq_add_one,Nat.add_sub_cancel]; rw [Int.natCast_ediv]; push_cast
+    obtain ⟨k,hk⟩ := Int.even_mul_succ_self (a:ℤ)
+    obtain ⟨l,hl⟩ := Int.even_mul_succ_self (b:ℤ)
+    have e : (a:ℤ)^2+a = k+k := by linarith only [hk]
+    have d : ((b:ℤ)+1)*b = l+l := by linarith only [hl]
+    have t : ((a:ℤ)-(b+1))^2+a+(b+1) = k+k+2*((1-(a:ℤ))*(b+1))+l+l := by linarith only [hk,hl]
+    rw [e,d,t]; omega
 
-theorem hc (b : ℕ) : (b + 1).choose 2 = b.choose 2 + b := by
-  have := ch2 b; have := ch2 (b + 1); nlinarith
+private lemma ws (q x : ℝ) (b : ℕ) : w q x (b+1) = -x * q^b * w q x b := by
+  have h : (b+1)*((b+1)-1)/2 = b + b*(b-1)/2 := by
+    cases b with
+    | zero => decide
+    | succ b =>
+      simp only [Nat.add_sub_cancel]
+      have H : (b+1+1)*(b+1) = 2*(b+1)+(b+1)*b := by ring
+      omega
+  rw [w,h,pow_add,pow_succ]; unfold w; ring
 
-theorem cauchyQ (q : ℝ) (h0 : 0 < q) (h1 : q < 1) : ∀ (N : ℕ) (x : ℝ),
-    ∑ b ∈ Finset.range (N + 1), (-1) ^ b * q ^ (b.choose 2) * x ^ b /
-      (OMA.S_arxiv_2507_22011.qPoch q b * OMA.S_arxiv_2507_22011.qPoch q (N - b)) =
-    (∏ r ∈ Finset.range N, (1 - x * q ^ r)) / OMA.S_arxiv_2507_22011.qPoch q N := by
-  have hP := qP_pos q h0 h1
-  have hne : ∀ k : ℕ, 1 - q ^ (k + 1) ≠ 0 := by
-    intro k; have : q ^ (k + 1) < 1 := pow_lt_one₀ h0.le h1 (by omega); linarith
-  intro N
-  induction N with
-  | zero => intro x; simp [OMA.S_arxiv_2507_22011.qPoch]
-  | succ N ih =>
-    intro x
-    set P := OMA.S_arxiv_2507_22011.qPoch q with hPdef
-    have hPs : ∀ k, P (k + 1) = P k * (1 - q ^ (k + 1)) := fun k => qP_succ q k
-    have hkey : (∑ b ∈ Finset.range (N + 1 + 1), (-1) ^ b * q ^ (b.choose 2) * x ^ b /
-        (P b * P (N + 1 - b))) * (1 - q ^ (N + 1)) =
-        (1 - x) * ∑ b ∈ Finset.range (N + 1), (-1) ^ b * q ^ (b.choose 2) * (q * x) ^ b /
-        (P b * P (N - b)) := by
-      rw [Finset.sum_mul, sub_mul, one_mul, Finset.mul_sum]
-      rw [Finset.sum_range_succ', Finset.sum_range_succ]
-      rw [Finset.sum_range_succ' (fun b => (-1) ^ b * q ^ (b.choose 2) * (q * x) ^ b / (P b * P (N - b)))]
-      rw [Finset.sum_range_succ (fun b => x * ((-1) ^ b * q ^ (b.choose 2) * (q * x) ^ b / (P b * P (N - b))))]
-      have hmid : ∀ b ∈ Finset.range N,
-          (-1) ^ (b + 1) * q ^ ((b + 1).choose 2) * x ^ (b + 1) / (P (b + 1) * P (N + 1 - (b + 1))) * (1 - q ^ (N + 1))
-          = (-1) ^ (b + 1) * q ^ ((b + 1).choose 2) * (q * x) ^ (b + 1) / (P (b + 1) * P (N - (b + 1)))
-            - x * ((-1) ^ b * q ^ (b.choose 2) * (q * x) ^ b / (P b * P (N - b))) := by
-        intro b hb
-        have hb' := Finset.mem_range.mp hb
-        obtain ⟨e, rfl⟩ : ∃ e, N = b + 1 + e := ⟨N - b - 1, by omega⟩
-        rw [show b + 1 + e + 1 - (b + 1) = e + 1 by omega, show b + 1 + e - (b + 1) = e by omega,
-          show b + 1 + e - b = e + 1 by omega, hc b, hPs b, hPs e]
-        have := hP b; have := hP e; have := hne b; have := hne e
-        field_simp
-        ring
-      rw [Finset.sum_congr rfl hmid, Finset.sum_sub_distrib]
-      have e0 : N + 1 - 0 = N + 1 := rfl
-      have e1 : N + 1 - (N + 1) = 0 := by omega
-      have e2 : N - N = 0 := by omega
-      simp only [Nat.sub_zero, e1, e2, hc]
-      rw [hPs N]
-      have := hP N; have := hne N
-      have hP0 : P 0 = 1 := by simp [hPdef, OMA.S_arxiv_2507_22011.qPoch]
-      rw [hP0]
-      field_simp
-      ring
-    have hih := ih (q * x)
-    have hprod : ∏ r ∈ Finset.range (N + 1), (1 - x * q ^ r) = (1 - x) * ∏ r ∈ Finset.range N, (1 - q * x * q ^ r) := by
-      rw [Finset.prod_range_succ']
-      simp only [pow_zero, mul_one, pow_succ]
-      rw [mul_comm]
-      congr 1
-      apply Finset.prod_congr rfl; intro r _; ring
-    rw [hprod, hPs N]
-    have := hP N; have := hne N
-    rw [eq_div_iff (by positivity)] at hih
-    have hc1 : (1 - q ^ (N + 1)) ≠ 0 := hne N
-    rw [← hih, eq_div_iff (mul_ne_zero (ne_of_gt (hP N)) hc1)]
-    linear_combination (P N) * hkey
+private noncomputable def f (q x : ℝ) (n b : ℕ) := w q x b / (qPoch q (n-b)*qPoch q b)
 
-theorem zexp (a b : ℕ) : (((a:ℤ) - b) ^ 2 + a + b) / 2 =
-    ((a.choose 2 + a + b.choose 2 + b : ℕ) : ℤ) - ((a * b : ℕ) : ℤ) := by
-  have h1' : (2 * (a.choose 2 : ℤ) + a) = a * a := by exact_mod_cast ch2 a
-  have h2' : (2 * (b.choose 2 : ℤ) + b) = b * b := by exact_mod_cast ch2 b
-  have : ((a:ℤ) - b) ^ 2 + a + b = 2 * (((a.choose 2 + a + b.choose 2 + b : ℕ) : ℤ) - ((a * b : ℕ) : ℤ)) := by
-    push_cast
-    linarith
-  rw [this, Int.mul_ediv_cancel_left _ (by norm_num)]
+private lemma gen {q : ℝ} (h : 0 < q) (u : q < 1) (x : ℝ) (n : ℕ) :
+    (∑ b ∈ range (n+1), f q x n b) * qPoch q n = ∏ k ∈ range n, (1-x*q^k) := by
+  induction n with
+  | zero => simp [f,w,qPoch]
+  | succ n ih =>
+    have mid (b : ℕ) (hb : b < n) : f q x (n+1) (b+1) * (1-q^(n+1)) = f q x n (b+1) + (-x*q^n)*f q x n b := by
+      have e : n-b = (n-(b+1))+1 := by omega
+      have p : q^(n+1) = q^(n-b)*q^(b+1) := by rw [←pow_add]; congr 1; omega
+      have r : q^n = q^(n-b)*q^b := by rw [←pow_add]; congr 1; omega
+      unfold f; rw [Nat.add_sub_add_right,ws,p,r,ps q b,e, ps q (n-(b+1))]; field_simp [pn h u, sub_ne_zero.mpr (ne_of_gt (pow_lt_one₀ h.le u (Nat.succ_ne_zero _)))]; ring
+    let A := f q x n
+    let B := fun b => (-x*q^n)*f q x n b
+    let C := fun b => f q x (n+1) b * (1-q^(n+1))
+    have ends : C 0 = A 0 ∧ C (n+1) = B n := by
+      dsimp [C,A,B,f]; simp only [Nat.sub_zero,Nat.sub_self,ps,ws]; constructor <;> field_simp [pn h u, sub_ne_zero.mpr (ne_of_gt (pow_lt_one₀ h.le u (Nat.succ_ne_zero _)))] <;> ring
+    have H : ∑ b ∈ range (n+1+1), C b = (∑ b ∈ range (n+1), A b) + ∑ b ∈ range (n+1), B b := by
+      rw [sum_range_succ C, sum_range_succ' C, sum_range_succ' A, sum_range_succ B, ends.1, ends.2]
+      have M : (∑ k ∈ range n, C (k+1)) = ∑ k ∈ range n, (A (k+1)+B k) := sum_congr rfl (fun k hk => mid k (mem_range.mp hk))
+      rw [M,sum_add_distrib]; ring
+    dsimp [A,B,C] at H
+    rw [←sum_mul, ←mul_sum] at H
+    rw [prod_range_succ, ←ih, ps]; linear_combination (qPoch q n)*H
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2507_22011.main := by
-  intro N q h0 h1
-  have hP := qP_pos q h0 h1
-  have hq0 : q ≠ 0 := h0.ne'
-  set P := OMA.S_arxiv_2507_22011.qPoch q with hPdef
-  have hterm : ∀ a ∈ Finset.range (N + 1), ∀ b ∈ Finset.range (N + 1),
-      (-1) ^ (a + b) * q ^ ((((a : ℤ) - b) ^ 2 + a + b) / 2) / (P (N - a) * P a * P (N - b) * P b)
-      = ((-1) ^ a * q ^ (a.choose 2) * q ^ a / (P a * P (N - a))) *
-        ((-1) ^ b * q ^ (b.choose 2) * (q / q ^ a) ^ b / (P b * P (N - b))) := by
-    intro a _ b _
-    rw [zexp, zpow_sub₀ hq0, zpow_natCast, zpow_natCast, pow_add, pow_add, pow_add, pow_mul, div_pow, pow_add]
-    have := hP a; have := hP b; have := hP (N - a); have := hP (N - b)
-    have : q ^ a ≠ 0 := pow_ne_zero _ hq0
-    field_simp
-  rw [Finset.sum_congr rfl (fun a ha => Finset.sum_congr rfl (hterm a ha))]
-  simp_rw [← Finset.mul_sum]
-  rw [Finset.sum_eq_single 0]
-  · rw [cauchyQ q h0 h1 N (q / q ^ 0)]
-    have hprod : ∏ r ∈ Finset.range N, (1 - q / q ^ 0 * q ^ r) = P N := by
-      rw [hPdef]; unfold OMA.S_arxiv_2507_22011.qPoch
-      apply Finset.prod_congr rfl; intro r _; rw [pow_zero, div_one, pow_succ]; ring
-    rw [hprod]
-    have := hP N
-    have hP0 : P 0 = 1 := by simp [hPdef, OMA.S_arxiv_2507_22011.qPoch]
-    simp only [pow_zero, Nat.choose_zero_succ, Nat.sub_zero, hP0]
-    field_simp
-    exact div_self (ne_of_gt (hP N))
+  intro n q h u
+  let x := fun a : ℕ => q^(1-(a:ℤ))
+  let c := fun a : ℕ => (-1:ℝ)^a*q^(((a:ℤ)^2+a)/2)/(qPoch q (n-a)*qPoch q a)
+  have T (a b : ℕ) : (-1:ℝ)^(a+b)*q^((((a:ℤ)-b)^2+a+b)/2)/(qPoch q (n-a)*qPoch q a*qPoch q (n-b)*qPoch q b) = c a * f q (x a) n b := by
+    dsimp [c,f,x,w]; rw [termE,pow_add,zpow_add₀ h.ne',zpow_add₀ h.ne',zpow_mul]; simp only [zpow_natCast]; rw [show -(q^(1-(a:ℤ))) = (-1:ℝ)*q^(1-(a:ℤ)) by ring, mul_pow]; ring
+  simp_rw [T, ←mul_sum]
+  rw [sum_eq_single 0]
+  · have G := gen h u (x 0) n
+    have E : (∏ k ∈ range n, (1-x 0*q^k)) = qPoch q n := by simp [x,qPoch,pow_succ,mul_comm]
+    rw [E] at G
+    have S := (mul_right_cancel₀ (pn h u n) (G.trans (one_mul _).symm))
+    rw [S]; simp [c,qPoch]
   · intro a ha ha0
-    have ha' := Finset.mem_range.mp ha
-    rw [cauchyQ q h0 h1 N (q / q ^ a)]
-    rw [Finset.prod_eq_zero (i := a - 1) (Finset.mem_range.mpr (by omega))]
-    · simp
-    · have : q * q ^ (a - 1) = q ^ a := by rw [← pow_succ']; congr 1; omega
-      field_simp
-      rw [this]; ring
-  · intro h; exact absurd (Finset.mem_range.mpr (by omega)) h
+    have G := gen h u (x a) n
+    have Z : (∏ k ∈ range n, (1-x a*q^k)) = 0 := by
+      apply prod_eq_zero (mem_range.mpr (show a-1<n by have := mem_range.mp ha; omega))
+      dsimp [x]; rw [←zpow_natCast q (a-1), ←zpow_add₀ h.ne']; have E : 1-(a:ℤ)+((a-1:ℕ):ℤ)=0 := by omega
+      rw [E]; simp
+    rw [Z] at G; rw [(mul_eq_zero.mp G).resolve_right (pn h u n),mul_zero]
+  · simp

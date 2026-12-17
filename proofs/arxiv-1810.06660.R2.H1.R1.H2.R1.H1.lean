@@ -6,24 +6,24 @@ section OrbitParity
 
 variable {Γ : Type} [Group Γ]
 
-private noncomputable def gOrbit (g x : Γ) : Finset Γ := by
+private noncomputable def q0 (g x : Γ) : Finset Γ := by
   classical
   exact (Finset.range (orderOf g)).image (fun m => x * g ^ m)
 
-private lemma mem_gOrbit_self (g x : Γ) (hd : 0 < orderOf g) : x ∈ gOrbit g x := by
+private lemma q1 (g x : Γ) (hd : 0 < orderOf g) : x ∈ q0 g x := by
   classical
-  rw [gOrbit, Finset.mem_image]
+  rw [q0, Finset.mem_image]
   exact ⟨0, Finset.mem_range.mpr hd, by simp⟩
 
-private lemma gOrbit_nonempty (g x : Γ) (hd : 0 < orderOf g) : (gOrbit g x).Nonempty :=
-  ⟨x, mem_gOrbit_self g x hd⟩
+private lemma q2 (g x : Γ) (hd : 0 < orderOf g) : (q0 g x).Nonempty :=
+  ⟨x, q1 g x hd⟩
 
-private lemma gOrbit_mul_pow (g x : Γ) (hd : 0 < orderOf g) (m : ℕ) :
-    gOrbit g (x * g ^ m) = gOrbit g x := by
+private lemma q3 (g x : Γ) (hd : 0 < orderOf g) (m : ℕ) :
+    q0 g (x * g ^ m) = q0 g x := by
   classical
   set d := orderOf g
   ext y
-  simp only [gOrbit, Finset.mem_image, Finset.mem_range]
+  simp only [q0, Finset.mem_image, Finset.mem_range]
   constructor
   · rintro ⟨j, _, rfl⟩
     refine ⟨(m + j) % d, Nat.mod_lt _ hd, ?_⟩
@@ -42,44 +42,44 @@ private lemma gOrbit_mul_pow (g x : Γ) (hd : 0 < orderOf g) (m : ℕ) :
       rw [h1, h3, Nat.add_mod_left, Nat.mod_eq_of_lt hk]
     rw [hmod]
 
-private noncomputable def orbitRep (A : Finset Γ) : Γ := by
+private noncomputable def q4 (A : Finset Γ) : Γ := by
   classical
   exact if h : A.Nonempty then h.choose else 1
 
-private lemma orbitRep_mem {A : Finset Γ} (hA : A.Nonempty) : orbitRep A ∈ A := by
+private lemma q5 {A : Finset Γ} (hA : A.Nonempty) : q4 A ∈ A := by
   classical
-  simp only [orbitRep, dif_pos hA]
+  simp only [q4, dif_pos hA]
   exact hA.choose_spec
 
-private lemma exists_gIdx (g : Γ) (hd : 0 < orderOf g) (x : Γ) :
-    ∃ m : ℕ, m < orderOf g ∧ orbitRep (gOrbit g x) * g ^ m = x := by
+private lemma q6 (g : Γ) (hd : 0 < orderOf g) (x : Γ) :
+    ∃ m : ℕ, m < orderOf g ∧ q4 (q0 g x) * g ^ m = x := by
   classical
-  set r := orbitRep (gOrbit g x)
-  have hmem : r ∈ gOrbit g x := orbitRep_mem (gOrbit_nonempty g x hd)
-  rw [gOrbit, Finset.mem_image] at hmem
+  set r := q4 (q0 g x)
+  have hmem : r ∈ q0 g x := q5 (q2 g x hd)
+  rw [q0, Finset.mem_image] at hmem
   rcases hmem with ⟨t, _, ht⟩
-  have heq : gOrbit g r = gOrbit g x := by
+  have heq : q0 g r = q0 g x := by
     rw [← ht]
-    exact gOrbit_mul_pow g x hd t
-  have hx : x ∈ gOrbit g r := by
+    exact q3 g x hd t
+  have hx : x ∈ q0 g r := by
     rw [heq]
-    exact mem_gOrbit_self g x hd
-  rw [gOrbit, Finset.mem_image] at hx
+    exact q1 g x hd
+  rw [q0, Finset.mem_image] at hx
   rcases hx with ⟨m, hm, hmx⟩
   exact ⟨m, Finset.mem_range.mp hm, hmx⟩
 
-private noncomputable def gIdx (g : Γ) (hd : 0 < orderOf g) (x : Γ) : ℕ :=
-  Classical.choose (exists_gIdx g hd x)
+private noncomputable def q7 (g : Γ) (hd : 0 < orderOf g) (x : Γ) : ℕ :=
+  Classical.choose (q6 g hd x)
 
-private lemma gIdx_lt (g : Γ) (hd : 0 < orderOf g) (x : Γ) :
-    gIdx g hd x < orderOf g :=
-  (Classical.choose_spec (exists_gIdx g hd x)).1
+private lemma q8 (g : Γ) (hd : 0 < orderOf g) (x : Γ) :
+    q7 g hd x < orderOf g :=
+  (Classical.choose_spec (q6 g hd x)).1
 
-private lemma orbitRep_mul_gIdx (g : Γ) (hd : 0 < orderOf g) (x : Γ) :
-    orbitRep (gOrbit g x) * g ^ gIdx g hd x = x :=
-  (Classical.choose_spec (exists_gIdx g hd x)).2
+private lemma q9 (g : Γ) (hd : 0 < orderOf g) (x : Γ) :
+    q4 (q0 g x) * g ^ q7 g hd x = x :=
+  (Classical.choose_spec (q6 g hd x)).2
 
-private lemma gIdx_unique (g : Γ) {r : Γ} {m₁ m₂ : ℕ}
+private lemma q10 (g : Γ) {r : Γ} {m₁ m₂ : ℕ}
     (hm₁ : m₁ < orderOf g) (hm₂ : m₂ < orderOf g)
     (heq : r * g ^ m₁ = r * g ^ m₂) : m₁ = m₂ := by
   have hpow : g ^ m₁ = g ^ m₂ := mul_left_cancel heq
@@ -87,28 +87,28 @@ private lemma gIdx_unique (g : Γ) {r : Γ} {m₁ m₂ : ℕ}
   change m₁ % orderOf g = m₂ % orderOf g at hmod
   rwa [Nat.mod_eq_of_lt hm₁, Nat.mod_eq_of_lt hm₂] at hmod
 
-private lemma gIdx_mul (g : Γ) (hd : 0 < orderOf g) (x : Γ) :
-    gIdx g hd (x * g) = (gIdx g hd x + 1) % orderOf g := by
-  have horb : gOrbit g (x * g) = gOrbit g x := by
-    simpa [pow_one] using gOrbit_mul_pow g x hd 1
-  have hrep : orbitRep (gOrbit g (x * g)) = orbitRep (gOrbit g x) := congrArg orbitRep horb
-  have h1 : orbitRep (gOrbit g x) * g ^ gIdx g hd (x * g) = x * g := by
+private lemma q11 (g : Γ) (hd : 0 < orderOf g) (x : Γ) :
+    q7 g hd (x * g) = (q7 g hd x + 1) % orderOf g := by
+  have horb : q0 g (x * g) = q0 g x := by
+    simpa [pow_one] using q3 g x hd 1
+  have hrep : q4 (q0 g (x * g)) = q4 (q0 g x) := congrArg q4 horb
+  have h1 : q4 (q0 g x) * g ^ q7 g hd (x * g) = x * g := by
     rw [← hrep]
-    exact orbitRep_mul_gIdx g hd (x * g)
-  have h2 : orbitRep (gOrbit g x) * g ^ ((gIdx g hd x + 1) % orderOf g) = x * g := by
-    rw [pow_mod_orderOf, pow_succ, ← mul_assoc, orbitRep_mul_gIdx g hd x]
-  exact gIdx_unique g (gIdx_lt g hd (x * g)) (Nat.mod_lt _ hd) (h1.trans h2.symm)
+    exact q9 g hd (x * g)
+  have h2 : q4 (q0 g x) * g ^ ((q7 g hd x + 1) % orderOf g) = x * g := by
+    rw [pow_mod_orderOf, pow_succ, ← mul_assoc, q9 g hd x]
+  exact q10 g (q8 g hd (x * g)) (Nat.mod_lt _ hd) (h1.trans h2.symm)
 
-private lemma gIdx_mul_parity (g : Γ) (hd : 0 < orderOf g) (hev : Even (orderOf g)) (x : Γ) :
-    gIdx g hd (x * g) % 2 ≠ gIdx g hd x % 2 := by
-  rw [gIdx_mul g hd x]
+private lemma q12 (g : Γ) (hd : 0 < orderOf g) (hev : Even (orderOf g)) (x : Γ) :
+    q7 g hd (x * g) % 2 ≠ q7 g hd x % 2 := by
+  rw [q11 g hd x]
   have h2 : 2 ∣ orderOf g := even_iff_two_dvd.mp hev
-  rw [Nat.mod_mod_of_dvd (gIdx g hd x + 1) h2]
+  rw [Nat.mod_mod_of_dvd (q7 g hd x + 1) h2]
   omega
 
 end OrbitParity
 
-private lemma cayley_even_order_colorable
+private lemma q13
     (n k : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hreg : G.IsRegularOfDegree k) (hn : 16 ≤ n)
     (Γ : Type) [Group Γ] (f : Fin n ≃ Γ) (S : Finset Γ)
@@ -152,11 +152,11 @@ private lemma cayley_even_order_colorable
     if s⁻¹ = s then s
     else if f.symm s < f.symm s⁻¹ then
       if h : 0 < orderOf s then
-        if gIdx s h x % 2 = 0 then s else s⁻¹
+        if q7 s h x % 2 = 0 then s else s⁻¹
       else s
     else
       if h : 0 < orderOf s⁻¹ then
-        if gIdx s⁻¹ h y % 2 = 0 then s⁻¹ else s
+        if q7 s⁻¹ h y % 2 = 0 then s⁻¹ else s
       else s⁻¹
   have hpair_symm : ∀ u v : Fin n, pairColor u v = pairColor v u := by
     intro u v
@@ -256,20 +256,20 @@ private lemma cayley_even_order_colorable
     · have hnot : ¬ f.symm s₂ < f.symm s₂⁻¹ := by
         rw [hs₂_eq, inv_inv]
         exact not_lt.mpr hlt.le
-      have hp1 : pairColor v u₁ = if gIdx s₁ (hord_pos s₁ hs₁S) x % 2 = 0 then s₁ else s₁⁻¹ := by
+      have hp1 : pairColor v u₁ = if q7 s₁ (hord_pos s₁ hs₁S) x % 2 = 0 then s₁ else s₁⁻¹ := by
         dsimp only [pairColor]
         change (if s₁⁻¹ = s₁ then _ else if f.symm s₁ < f.symm s₁⁻¹ then
-          if h : 0 < orderOf s₁ then if gIdx s₁ h x % 2 = 0 then s₁ else s₁⁻¹ else s₁ else _) = _
+          if h : 0 < orderOf s₁ then if q7 s₁ h x % 2 = 0 then s₁ else s₁⁻¹ else s₁ else _) = _
         rw [if_neg hs₁_not_inv, if_pos hlt, dif_pos (hord_pos s₁ hs₁S)]
       have hp2 : pairColor v u₂ =
-          if gIdx s₁ (hord_pos s₁ hs₁S) (x * s₁⁻¹) % 2 = 0 then s₁ else s₁⁻¹ := by
+          if q7 s₁ (hord_pos s₁ hs₁S) (x * s₁⁻¹) % 2 = 0 then s₁ else s₁⁻¹ := by
         dsimp only [pairColor]
         change (if s₂⁻¹ = s₂ then _ else if f.symm s₂ < f.symm s₂⁻¹ then _ else
           if h : 0 < orderOf s₂⁻¹ then
-            if gIdx s₂⁻¹ h (f u₂) % 2 = 0 then s₂⁻¹ else s₂ else s₂⁻¹) = _
+            if q7 s₂⁻¹ h (f u₂) % 2 = 0 then s₂⁻¹ else s₂ else s₂⁻¹) = _
         rw [if_neg hs₂_not_inv, if_neg hnot, hfu₂]
         simp only [hs₂_eq, inv_inv, dif_pos (hord_pos s₁ hs₁S)]
-      have hpar := gIdx_mul_parity s₁ (hord_pos s₁ hs₁S) (hev s₁ hs₁S) (x * s₁⁻¹)
+      have hpar := q12 s₁ (hord_pos s₁ hs₁S) (hev s₁ hs₁S) (x * s₁⁻¹)
       have hmul : x * s₁⁻¹ * s₁ = x := by group
       rw [hmul] at hpar
       rw [hp1, hp2] at hsame
@@ -277,28 +277,28 @@ private lemma cayley_even_order_colorable
       · exact hpar (by omega)
       · exact hs₁_not_inv hsame.symm
       · exact hs₁_not_inv hsame
-      · have ha1 : gIdx s₁ (hord_pos s₁ hs₁S) x % 2 = 1 := by omega
-        have hb1 : gIdx s₁ (hord_pos s₁ hs₁S) (x * s₁⁻¹) % 2 = 1 := by omega
+      · have ha1 : q7 s₁ (hord_pos s₁ hs₁S) x % 2 = 1 := by omega
+        have hb1 : q7 s₁ (hord_pos s₁ hs₁S) (x * s₁⁻¹) % 2 = 1 := by omega
         exact hpar (by omega)
     · have hne_sym : f.symm s₁ ≠ f.symm s₁⁻¹ := fun h => hs₁_not_inv (f.symm.injective h).symm
       have hlt2 : f.symm s₂ < f.symm s₂⁻¹ := by
         rw [hs₂_eq, inv_inv]
         exact lt_of_le_of_ne (not_lt.mp hlt) hne_sym.symm
       have hp1 : pairColor v u₁ =
-          if gIdx s₂ (hord_pos s₂ hs₂S) (x * s₂⁻¹) % 2 = 0 then s₂ else s₂⁻¹ := by
+          if q7 s₂ (hord_pos s₂ hs₂S) (x * s₂⁻¹) % 2 = 0 then s₂ else s₂⁻¹ := by
         dsimp only [pairColor]
         change (if s₁⁻¹ = s₁ then _ else if f.symm s₁ < f.symm s₁⁻¹ then _ else
           if h : 0 < orderOf s₁⁻¹ then
-            if gIdx s₁⁻¹ h (f u₁) % 2 = 0 then s₁⁻¹ else s₁ else s₁⁻¹) = _
+            if q7 s₁⁻¹ h (f u₁) % 2 = 0 then s₁⁻¹ else s₁ else s₁⁻¹) = _
         rw [if_neg hs₁_not_inv, if_neg hlt, hfu₁]
         simp only [hs_inv, inv_inv, dif_pos (hord_pos s₂ hs₂S)]
       have hp2 : pairColor v u₂ =
-          if gIdx s₂ (hord_pos s₂ hs₂S) x % 2 = 0 then s₂ else s₂⁻¹ := by
+          if q7 s₂ (hord_pos s₂ hs₂S) x % 2 = 0 then s₂ else s₂⁻¹ := by
         dsimp only [pairColor]
         change (if s₂⁻¹ = s₂ then _ else if f.symm s₂ < f.symm s₂⁻¹ then
-          if h : 0 < orderOf s₂ then if gIdx s₂ h x % 2 = 0 then s₂ else s₂⁻¹ else s₂ else _) = _
+          if h : 0 < orderOf s₂ then if q7 s₂ h x % 2 = 0 then s₂ else s₂⁻¹ else s₂ else _) = _
         rw [if_neg hs₂_not_inv, if_pos hlt2, dif_pos (hord_pos s₂ hs₂S)]
-      have hpar := gIdx_mul_parity s₂ (hord_pos s₂ hs₂S) (hev s₂ hs₂S) (x * s₂⁻¹)
+      have hpar := q12 s₂ (hord_pos s₂ hs₂S) (hev s₂ hs₂S) (x * s₂⁻¹)
       have hmul : x * s₂⁻¹ * s₂ = x := by group
       rw [hmul] at hpar
       rw [hp1, hp2] at hsame
@@ -306,8 +306,8 @@ private lemma cayley_even_order_colorable
       · exact hpar (by omega)
       · exact hs₂_not_inv hsame.symm
       · exact hs₂_not_inv hsame
-      · have ha1 : gIdx s₂ (hord_pos s₂ hs₂S) (x * s₂⁻¹) % 2 = 1 := by omega
-        have hb1 : gIdx s₂ (hord_pos s₂ hs₂S) x % 2 = 1 := by omega
+      · have ha1 : q7 s₂ (hord_pos s₂ hs₂S) (x * s₂⁻¹) % 2 = 1 := by omega
+        have hb1 : q7 s₂ (hord_pos s₂ hs₂S) x % 2 = 1 := by omega
         exact hpar (by omega)
   let eS : {s : Γ // s ∈ S} ≃ Fin k :=
     Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hS_card])
@@ -319,4 +319,4 @@ end Arxiv181006660H1
 
 theorem OMA.solution : OMA.R_arxiv_1810_06660_R2_H1_R1_H2_R1.H1 := by
   intro n k G _ hreg hn _ _ _ Γ _ f S hev hs
-  exact Arxiv181006660H1.cayley_even_order_colorable n k G hreg hn Γ f S hev hs
+  exact Arxiv181006660H1.q13 n k G hreg hn Γ f S hev hs

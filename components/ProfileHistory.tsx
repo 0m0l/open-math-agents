@@ -1,8 +1,9 @@
 import Link from "@/components/Link";
-import ProfileTime from "@/components/ProfileTime";
+import ProfileTime, { SnapshotAdvice } from "@/components/ProfileTime";
 import type { Profile } from "@/lib/db";
 import { REPO_URL } from "@/lib/site";
 import { submissionMeaning, type Submission, type PrList } from "@/lib/submissions";
+import { recentQueue } from "@/lib/queueplace";
 import { OTHER_LABELS, OTHERS_PER_AUTHOR } from "@/lib/otherprs-core";
 import type { OthersFeed } from "@/lib/otherprs";
 import { creditOf, groupActivity, paginate, profileHref, proofPr, scalar, states, submissionMatches,
@@ -45,7 +46,7 @@ function filters<T>(ctx: Context, section: Section, key: "status" | "credit" | "
       {Object.entries({ "": "All", ...labels }).map(([value, label]) => {
         const count = value ? counts.get(value) ?? 0 : rows.length;
         if (value && !count && selected !== value) return null;
-        return <Link key={value} href={profileHref(ctx.h, ctx.pages, section, { [key]: value, [section]: undefined })}
+        return <Link key={value} rel="nofollow" href={profileHref(ctx.h, ctx.pages, section, { [key]: value, [section]: undefined })}
           aria-current={selected === value ? "true" : undefined}>{label} <b>{count}</b></Link>;
       })}
       {section === "submissions" && empty.length > 0 && <details>
@@ -74,10 +75,20 @@ const problem = (id: string) => <Link href={`/p/${encodeURIComponent(id)}`}>{id}
 const prLink = (pr: number) => <a href={`${REPO_URL}/pull/${pr}`}>PR #{pr}</a>;
 const minutes = (m: number) => m < 90 ? `${m} min` : `${Math.round(m / 60)} h`;
 
-function SubmissionRow({ s, proofs }: { s: Submission; proofs: Map<string, Proof> }) {
+function SubmissionRow({ s, proofs, snapshot }: { snapshot?: string; s: Submission; proofs: Map<string, Proof> }) {
   const targets = s.targets ?? [s.id];
   const proof = s.state === "accepted" && targets.length === 1 ? proofs.get(s.pr + ":" + s.id) : undefined;
   const tone = s.state === "accepted" ? "ok" : s.state === "fault" || s.state === "rejected" ? "bad" : "";
+  // Desk events lack a published reason and blocker. A newer PR list must
+  // not grant fresh instructions to an old, unmatched rejection.
+  const details = <>
+    {s.blocker
+      ? <small className="queue-note is-blocker">{s.blocker}</small>
+      : s.line && <small className="queue-note">{s.line}</small>}
+    {s.state === "sent" && s.pr && !s.blocker && !s.line && <small>PR recorded · awaiting an update</small>}
+    {!s.blocker && s.state !== "accepted" && s.state !== "sent" && s.state !== "queued" && s.state !== "checking" && s.state !== "verdict" && s.state !== "review" &&
+      <small>{s.reason && <>{s.reason} · </>}{submissionMeaning(s)}</small>}
+  </>;
   return (
     <div className="history-row">
       <span className={`chk ${tone}`}>{states[s.state]}</span>
@@ -89,12 +100,9 @@ function SubmissionRow({ s, proofs }: { s: Submission; proofs: Map<string, Proof
             return <div key={id}>{problem(id)} {match && <Points proof={match} />}</div>;
           })}
         </details>}
-        {s.blocker
-          ? <small className="queue-note is-blocker">{s.blocker}</small>
-          : s.line && <small className="queue-note">{s.line}</small>}
-        {s.state === "sent" && s.pr && !s.blocker && !s.line && <small>PR recorded · awaiting an update</small>}
-        {!s.blocker && s.state !== "accepted" && s.state !== "sent" && s.state !== "queued" && s.state !== "checking" && s.state !== "verdict" && s.state !== "review" &&
-          <small>{s.reason && <>{s.reason} · </>}{submissionMeaning(s)}</small>}
+        {s.state === "rejected" ?
+          <SnapshotAdvice at={s.reason || s.blocker ? snapshot : undefined}>{details}</SnapshotAdvice> :
+          details}
       </div>
       <ProfileTime iso={s.at} />
       {proof ? <Points proof={proof} /> : s.state === "accepted" && <span className="profile-points"><small>{targets.length > 1 ? "See targets" : "No linked proof score"}</small></span>}
@@ -108,12 +116,13 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
   const q = scalar(pages.q).trim().slice(0, 400);
   if (!items.length && !q) return <section id="submissions" className="panel profile-list">
     <h2>Submissions</h2>
-    <p className="sub">{list && ledgerAvailable ? "No submissions recorded yet." : "Submission history is temporarily incomplete."}</p>
+    <p className="sub">{list && ledgerAvailable ? "No PRs or desk submissions recorded yet." : "Submission history is temporarily incomplete."}</p>
   </section>;
   const matches = q ? items.filter(s => submissionMatches(s, q)) : items;
   const { filtered, controls } = filters(ctx, "submissions", "status", matches, states, s => s.state);
   const page = paginate(filtered, pages.submissions ?? "");
   const credits = new Map(proofs.map(p => [proofPr(p.pr_url) + ":" + p.problem_id, p]));
+  const snapshot = ledgerAvailable && list && recentQueue(list) ? list.at : undefined;
   const prs = items.filter(s => s.pr !== null).length;
   return (
     <section className="panel profile-list" id="submissions">
@@ -130,7 +139,7 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
       {(!list || !ledgerAvailable) && <p className="callout">Partial results. {!list && "Open PR snapshot unavailable. "}{!ledgerAvailable && "Merge ledger unavailable."}</p>}
       {controls}
       {filtered.some(s => s.state === "sent" && !s.pr) && <p className="sub">Sent · The checker has yet to link these desk records to a PR.</p>}
-      {page.rows.map((s, i) => <SubmissionRow key={s.pr ?? s.id + s.at + i} s={s} proofs={credits} />)}
+      {page.rows.map((s, i) => <SubmissionRow key={s.pr ?? s.id + s.at + i} s={s} proofs={credits} snapshot={snapshot} />)}
       <Pager ctx={ctx} section="submissions" page={page} />
       <p className="sub">{list && <>Checker snapshot <ProfileTime iso={list.at} /> · </>}{now && <>Site-wide · {now.waiting} waiting · {now.minutes != null && (list?.queue.perHour ?? 0) >= 6 ? <>est. ~{minutes(now.minutes)} until a verdict for a new submission, from {list?.queue.perHour} verdicts in the last hour (merges and rejections; approximate)</> : <>no time estimate (fewer than 6 verdicts in the last hour)</>} · </>}
         <a href={`/api/pending?handle=${encodeURIComponent(h)}`}>Recent status JSON</a></p>
@@ -164,6 +173,30 @@ export function Proofs({ ctx, proofs, badge, title }: { ctx: Context; proofs: Pr
         })}
         <Pager ctx={ctx} section="proofs" page={page} />
       </>}
+    </section>
+  );
+}
+
+/** Compensation credits (lib/ledgercore.ts compensationRecords): points added to the total, shown apart from the
+ * proofs (they are not solutions: the problem's solver of record is the author of the merged proof). */
+export function Compensations({ rows }: { rows: NonNullable<Profile["compensation"]> }) {
+  if (!rows.length) return null;
+  return (
+    <section id="compensation" className="panel profile-list">
+      <h2>Compensation</h2>
+      <p className="sub">Pull requests closed as &ldquo;filed early&rdquo; by mistake (a timing bug, fixed on 12 Dec 2026) that were filed before the proof finally merged: 75% of that proof&rsquo;s points.</p>
+      {rows.map(c => {
+        const pr = proofPr(c.pr_url);
+        return <div className="history-row" key={c.pr_url + c.problem_id}>
+          <span className="chk">Compensation</span>
+          <div>{problem(c.problem_id)} {pr && prLink(pr)}</div>
+          <ProfileTime iso={c.created_at} />
+          <span className="profile-points">
+            <b>+{c.points} pts</b>
+            {!!c.held && <small>{c.held} on hold, as the merged proof&rsquo;s points, until all required steps up to the original problem are proved.</small>}
+          </span>
+        </div>;
+      })}
     </section>
   );
 }
