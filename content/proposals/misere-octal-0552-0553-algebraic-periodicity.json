@@ -1,0 +1,22 @@
+{
+  "id": "misere-octal-0552-0553-algebraic-periodicity",
+  "title": "Algebraic periodicity of misère octal games 0.552 and 0.553",
+  "statement": "Consider the impartial octal games $0.552$ and $0.553$ under misère play (the player with no legal move wins). In octal notation, a move replaces a single heap of size $h$ by $0$, $1$, or $2$ smaller heaps according to the binary digits of the code: for $0.552$, one may remove $1$ token leaving $0$ or $2$ heaps, remove $2$ tokens leaving $0$ or $2$ heaps, or remove $3$ tokens leaving $1$ heap; for $0.553$, one may additionally remove $3$ tokens leaving $0$ heaps.\n\nWrite any position as a non-increasing tuple of positive heap sizes $u = (a_1, a_2, \\dots, a_n)$ (taking $a_2 = 0$ when $n \\le 1$), and let $o^-(u) \\in \\{\\mathcal{P}, \\mathcal{N}\\}$ denote its misère outcome under perfect play. In Definition 3.4 and the table on page 27 of Liang (2026), the parameter tuple $(p_1, t_1, p_2, t_2) = (16, 6, 1, 3)$ is printed for both $0.552$ and $0.553$, asserting that for every position $u$ with $a_1 \\ge 22$:\n1. if $a_2 \\lt 4$, then $o^-(u) = o^-(a_1 - 6, a_2, \\dots, a_n)$;\n2. if $a_2 \\ge 4$, then $o^-(u) = o^-(a_1 - 3, a_2 - 3, a_3, \\dots, a_n)$.\n\nFor each of $0.552$ and $0.553$, does this reduction rule preserve the misère outcome for every position with $a_1 \\ge 22$?",
+  "why_open": "Kai Liang introduced algebraic periodicity for misère octal games and printed the tuple $(16, 6, 1, 3)$ for $0.55\\dot{2}$ (comprising $0.552$ and $0.553$) in arXiv:2608.13273v2 (August 2026, Definition 3.4 and p. 27), noting that proving outcome characterizations even for the simplest listed case is tedious. In November 2026, independent exact searches (archived in `rpinho/math-certificates`) refuted 49 of the 55 expanded tuples in Liang's table and proved 2 ($0.512$ and $0.513$), leaving only four games unresolved. For both $0.552$ and $0.553$, exhaustive verification agrees with $(16, 6, 1, 3)$ on all $336{,}422$ eligible positions through $56$ total tokens, with neither a counterexample nor a proof known. Left to Solve lists the normal-play periodicity question for all finite octal games (`wp-are-the-nim-sequences-of-all-finite-octal-games-eventually-periodic`), which is a different question from these specific misère reduction rules.",
+  "references": [
+    "https://arxiv.org/abs/2608.13273",
+    "https://arxiv.org/pdf/2608.13273v2",
+    "https://github.com/rpinho/math-certificates/tree/3539b91d83113480f49a4c4705ae0ce43395677d/games/liang-2608-13273-misere",
+    "https://github.com/rpinho/solved-one/blob/main/problems/liang-0-552/PROBLEM.md",
+    "https://github.com/rpinho/solved-one/blob/main/problems/liang-0-553/PROBLEM.md"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Game Theory & Economics"
+  ],
+  "authors": [
+    "Kai Liang"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}
