@@ -313,55 +313,10 @@ lemma recurrence493
     simp only [pow_add]
     ring
 
-open PowerSeries in
-lemma algebra (ha0 : a 0 = 1)
-    (heven : ∀ m : ℕ, 1 ≤ m → a (2 * m) = (2 : ℤ) ^ m - 1)
-    (hodd : ∀ m : ℕ, a (2 * m + 1) = (4 : ℤ) ^ (m + 1) - (2 : ℤ) ^ (m + 1)) :
-    type_of% @OMA.S_oeis_a288663.main := by
-  have hrec := recurrence493 heven hodd
-  refine ⟨?_, hrec⟩
-  let s := PowerSeries.mk (fun n => (a n : ℚ))
-  change s * _ = _
-  have left : s * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2)) =
-      s - 7 • (s * X ^ 2) + 14 • (s * X ^ 4) - 8 • (s * X ^ 6) := by
-    simp only [nsmul_eq_mul]
-    ring
-  have right : (1 + 2 * X - 6 * X ^ 2 - 2 * X ^ 3 + 10 * X ^ 4 - 8 * X ^ 6 : PowerSeries ℚ) =
-      1 + 2 • X - 6 • X ^ 2 - 2 • X ^ 3 + 10 • X ^ 4 - 8 • X ^ 6 := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
-  rw [left, right]
-  apply PowerSeries.ext
-  intro n
-  simp only [map_add, map_sub, map_nsmul, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_one,
-    s, coeff_mk]
-  simp only [nsmul_eq_mul, Nat.cast_ofNat]
-  by_cases h : 7 ≤ n
-  · simp only [if_pos (show 2 ≤ n by omega), if_pos (show 4 ≤ n by omega),
-      if_pos (show 6 ≤ n by omega), if_neg (show n ≠ 0 by omega),
-      if_neg (show n ≠ 1 by omega), if_neg (show n ≠ 2 by omega),
-      if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 4 by omega),
-      if_neg (show n ≠ 6 by omega)]
-    linarith [hrec n h]
-  · have h1 : a 1 = 2 := by simpa using hodd 0
-    have h2 : a 2 = 1 := by simpa using heven 1 (by decide)
-    have h3 : a 3 = 12 := by convert hodd 1 using 1; norm_num
-    have h4 : a 4 = 3 := by convert heven 2 (by decide) using 1; norm_num
-    have h5 : a 5 = 56 := by convert hodd 2 using 1; norm_num
-    have h6 : a 6 = 7 := by convert heven 3 (by decide) using 1; norm_num
-    have hn : n ≤ 6 := by omega
-    interval_cases n <;> norm_num [ha0, h1, h2, h3, h4, h5, h6]
-
-
-theorem of_diagonal (hd : ∀ t j : ℕ, cell 493 t (j : ℤ) (j : ℤ) = true ↔
-    ((t < 2*j ∧ t % 2 = 1) ∨ (2*j ≤ t ∧ t % 2 = 0 ∧ (2*j < t ∨ j = 0)))) :
-    type_of% @OMA.S_oeis_a288663.main := by
-  obtain ⟨h0, he, ho⟩ := closed493 hd
-  exact algebra h0 he ho
-
 end OMA.A288663
 
-theorem L10Leaf.rootMain : type_of% @OMA.S_oeis_a288663.main :=
-  OMA.A288663.of_diagonal OMA.A288663.diagonal
+open OMA.A288663 in
+theorem OMA.solution : OMA.R_oeis_a288663_R1.H2 := by
+  obtain ⟨_, he, ho⟩ := closed493 diagonal
+  exact recurrence493 he ho
 
-theorem OMA.solution : OMA.R_oeis_a288663_R1.H2 :=
-  L10Leaf.rootMain.2
