@@ -1,736 +1,558 @@
 import OMAReductions.R_oeis_a210722_R1
+import Mathlib
 
-open OMA.S_oeis_a210722
+namespace OeisA210722R1H1
+private def maskB : ℕ := 585619824295159980
+private def primB : ℕ := 1922760350154212639070
 
--- In descending order, a divisor can be added once the smaller divisors
--- already represent all values up to one below it.
-private def covering : List ℕ → Bool
-  | [] => true
-  | d :: ds => decide (d ∉ ds ∧ d ≤ ds.sum+1) && covering ds
+private def isPrime_small (n : ℕ) : Bool :=
+  if n ≤ 59 then Nat.testBit maskB n else (Nat.gcd n primB == 1)
 
-private theorem covers (ds : List ℕ) (h : covering ds = true) (k : ℕ) (hk : k ≤ ds.sum) :
-    ∃ s : Finset ℕ, s ⊆ ds.toFinset ∧ ∑ d ∈ s, d = k := by
-  induction ds generalizing k with
-  | nil =>
-    have : k = 0 := by simpa using hk
-    subst k
-    exact ⟨∅, by simp, by simp⟩
-  | cons d ds ih =>
-    simp only [covering, Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨hf, hd⟩, hds⟩ := h
-    simp only [List.sum_cons] at hk
-    rw [List.toFinset_cons]
-    by_cases ht : k ≤ ds.sum
-    · obtain ⟨s, hs, he⟩ := ih hds k ht
-      exact ⟨s, hs.trans (Finset.subset_insert _ _), he⟩
-    · obtain ⟨s, hs, he⟩ := ih hds (k-d) (by omega)
-      have hn : d ∉ s := fun hm => hf (List.mem_toFinset.mp (hs hm))
-      exact ⟨insert d s, Finset.insert_subset_insert _ hs, by rw [Finset.sum_insert hn, he]; omega⟩
+private lemma isPrime_small_le : (List.range 60).all (fun n => isPrime_small n == decide n.Prime) = true := by
+  decide +kernel
+
+private lemma primB_eq : primB = ∏ p ∈ (Finset.range 60).filter Nat.Prime, p := by
+  decide +kernel
+
+private lemma primB_dvd_of_prime (p : ℕ) (hp : p.Prime) (hle : p ≤ 59) : p ∣ primB := by
+  rw [primB_eq]
+  exact Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hp⟩)
+
+private lemma isPrime_small_iff (n : ℕ) (hn : n ≤ 3720) : isPrime_small n = true ↔ n.Prime := by
+  by_cases hle : n ≤ 59
+  · have h := List.all_eq_true.mp isPrime_small_le n (List.mem_range.mpr (by omega))
+    simp only [beq_iff_eq] at h
+    rw [h, decide_eq_true_eq]
+  · simp only [isPrime_small, hle, ↓reduceIte, beq_iff_eq]
+    constructor
+    · intro hgcd
+      by_contra hnp
+      have hne1 : n ≠ 1 := by omega
+      have hmp : n.minFac.Prime := Nat.minFac_prime hne1
+      have hmd : n.minFac ∣ n := Nat.minFac_dvd n
+      have hmsq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hnp
+      have hmle : n.minFac ≤ 59 := by
+        by_contra hgt
+        have hnext : 61 ≤ n.minFac := by
+          have hgap : (List.range 1).all (fun k => !decide (60 + k).Prime) = true := by decide +kernel
+          by_contra hlt
+          have hk := List.all_eq_true.mp hgap (n.minFac - 60) (List.mem_range.mpr (by omega))
+          simp only [Bool.not_eq_true', decide_eq_false_iff_not] at hk
+          rw [show 60 + (n.minFac - 60) = n.minFac by omega] at hk
+          exact hk hmp
+        nlinarith
+      have hdp : n.minFac ∣ primB := primB_dvd_of_prime _ hmp hmle
+      have hdg : n.minFac ∣ Nat.gcd n primB := Nat.dvd_gcd hmd hdp
+      rw [hgcd] at hdg
+      exact hmp.ne_one (Nat.eq_one_of_dvd_one hdg)
+    · intro hp
+      rw [primB_eq]
+      exact Nat.Coprime.prod_right fun q hq => by
+        have hq' := Finset.mem_filter.mp hq
+        have hql : q < 60 := Finset.mem_range.mp hq'.1
+        exact (Nat.coprime_primes hp hq'.2).mpr (by omega)
+
+private def IsPract (m : ℕ) : Prop :=
+  0 < m ∧ ∀ k : ℕ, k ≤ ∑ d ∈ m.divisors, d → ∃ s : Finset ℕ, s ⊆ m.divisors ∧ ∑ d ∈ s, d = k
+
+private lemma isPract_one : IsPract 1 := by
+  refine ⟨by omega, fun k hk => ?_⟩
+  simp only [Nat.divisors_one, Finset.sum_singleton] at hk
+  have : k = 0 ∨ k = 1 := by omega
+  rcases this with rfl | rfl
+  · exact ⟨∅, Finset.empty_subset _, by simp⟩
+  · exact ⟨{1}, by simp, by simp⟩
+
+private lemma exists_digits_le (S p : ℕ) (hp : 2 ≤ p) (hstep : p ≤ S + 1) :
+    ∀ e k : ℕ, k ≤ S * ∑ j ∈ Finset.range (e + 1), p ^ j →
+      ∃ f : ℕ → ℕ, (∀ j ≤ e, f j ≤ S) ∧ ∑ j ∈ Finset.range (e + 1), f j * p ^ j = k
+  | 0, k, hk => by
+      simp at hk ⊢
+      exact ⟨fun _ => k, hk, rfl⟩
+  | e + 1, k, hk => by
+      have hgeom : ∑ j ∈ Finset.range (e + 2), p ^ j = 1 + p * ∑ j ∈ Finset.range (e + 1), p ^ j := by
+        rw [Finset.sum_range_succ', pow_zero, add_comm]
+        congr 1
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [pow_succ']
+      rw [hgeom, mul_add, mul_one] at hk
+      set M := S * ∑ j ∈ Finset.range (e + 1), p ^ j
+      have hMul : S * (p * ∑ j ∈ Finset.range (e + 1), p ^ j) = p * M := by ring
+      rw [hMul] at hk
+      have hqr : ∃ q r : ℕ, q ≤ M ∧ r ≤ S ∧ r + p * q = k := by
+        by_cases hle : k ≤ p * M
+        · refine ⟨k / p, k % p, ?_, ?_, ?_⟩
+          · exact Nat.div_le_of_le_mul hle
+          · have := Nat.mod_lt k (show 0 < p by omega); omega
+          · have := Nat.div_add_mod k p; omega
+        · refine ⟨M, k - p * M, le_rfl, by omega, by omega⟩
+      rcases hqr with ⟨q, r, hqM, hrS, hkr⟩
+      obtain ⟨g, hgS, hgsum⟩ := exists_digits_le S p hp hstep e q hqM
+      refine ⟨fun j => match j with | 0 => r | j' + 1 => g j', ?_, ?_⟩
+      · intro j hj
+        cases j with
+        | zero => exact hrS
+        | succ j' => exact hgS j' (by omega)
+      · rw [Finset.sum_range_succ', pow_zero, mul_one, add_comm]
+        have htail : ∑ x ∈ Finset.range (e + 1), g x * p ^ (x + 1) = p * q := by
+          rw [← hgsum, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [pow_succ']; ring
+        rw [htail, hkr]
+
+private lemma mul_pow_inj {a p : ℕ} (hp : p.Prime) (hcop : Nat.Coprime a p)
+    {u1 u2 j1 j2 : ℕ} (hu1 : u1 ∣ a) (hu2 : u2 ∣ a) (heq : u1 * p ^ j1 = u2 * p ^ j2) :
+    u1 = u2 ∧ j1 = j2 := by
+  have hc1 : ¬ p ∣ u1 := fun h => hp.ne_one (Nat.eq_one_of_dvd_one (hcop ▸ Nat.dvd_gcd (dvd_trans h hu1) dvd_rfl))
+  have hc2 : ¬ p ∣ u2 := fun h => hp.ne_one (Nat.eq_one_of_dvd_one (hcop ▸ Nat.dvd_gcd (dvd_trans h hu2) dvd_rfl))
+  have hj : j1 = j2 := by
+    rcases lt_trichotomy j1 j2 with hlt | he | hgt
+    · exfalso
+      have h1 : p ^ j1 * u1 = p ^ j1 * (u2 * p ^ (j2 - j1)) := by
+        have : p ^ j2 = p ^ j1 * p ^ (j2 - j1) := by rw [← pow_add, Nat.add_sub_of_le (le_of_lt hlt)]
+        rw [this] at heq; linarith
+      have h2 : u1 = u2 * p ^ (j2 - j1) := Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos j1) h1
+      have h3 : p ∣ p ^ (j2 - j1) := dvd_pow_self p (by omega)
+      exact hc1 (h2 ▸ dvd_mul_of_dvd_right h3 u2)
+    · exact he
+    · exfalso
+      have h1 : p ^ j2 * (u1 * p ^ (j1 - j2)) = p ^ j2 * u2 := by
+        have : p ^ j1 = p ^ j2 * p ^ (j1 - j2) := by rw [← pow_add, Nat.add_sub_of_le (le_of_lt hgt)]
+        rw [this] at heq; linarith
+      have h2 : u1 * p ^ (j1 - j2) = u2 := Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos j2) h1
+      have h3 : p ∣ p ^ (j1 - j2) := dvd_pow_self p (by omega)
+      exact hc2 (h2 ▸ dvd_mul_of_dvd_right h3 u1)
+  subst hj
+  exact ⟨Nat.eq_of_mul_eq_mul_right (pow_pos hp.pos j1) heq, rfl⟩
+
+private lemma divisors_mul_prime_pow_eq {a p e : ℕ} (ha : 0 < a) (hp : p.Prime) (hcop : Nat.Coprime a p) :
+    (a * p ^ e).divisors = (a.divisors ×ˢ Finset.range (e + 1)).image (fun x => x.1 * p ^ x.2) := by
+  ext d
+  simp only [Nat.mem_divisors, Finset.mem_image, Finset.mem_product, Finset.mem_range, Prod.exists]
+  constructor
+  · rintro ⟨hd, _⟩
+    set u := Nat.gcd d a
+    have hud : u ∣ d := Nat.gcd_dvd_left d a
+    have hua : u ∣ a := Nat.gcd_dvd_right d a
+    set v := d / u
+    have huv : u * v = d := Nat.mul_div_cancel' hud
+    have hu_pos : 0 < u := Nat.gcd_pos_of_pos_right d ha
+    have hv_cop : Nat.Coprime v (a / u) := by
+      have h := Nat.coprime_div_gcd_div_gcd hu_pos
+      exact h
+    have hv_dvd : v ∣ (a / u) * p ^ e := by
+      have h1 : u * v ∣ u * ((a / u) * p ^ e) := by
+        rw [huv, ← mul_assoc, Nat.mul_div_cancel' hua]; exact hd
+      exact (mul_dvd_mul_iff_left (by omega)).mp h1
+    have hv_pe : v ∣ p ^ e := hv_cop.dvd_of_dvd_mul_left hv_dvd
+    obtain ⟨j, hje, hv_eq⟩ := (Nat.dvd_prime_pow hp).mp hv_pe
+    exact ⟨u, j, ⟨⟨hua, by omega⟩, by omega⟩, hv_eq ▸ huv⟩
+  · rintro ⟨u, j, ⟨⟨hua, _⟩, hje⟩, rfl⟩
+    refine ⟨mul_dvd_mul hua (pow_dvd_pow p (by omega)), ?_⟩
+    exact mul_ne_zero (by omega) (pow_ne_zero e hp.ne_zero)
+
+private lemma sum_divisors_mul_prime_pow {a p e : ℕ} (ha : 0 < a) (hp : p.Prime) (hcop : Nat.Coprime a p) :
+    ∑ d ∈ (a * p ^ e).divisors, d = (∑ u ∈ a.divisors, u) * ∑ j ∈ Finset.range (e + 1), p ^ j := by
+  rw [divisors_mul_prime_pow_eq ha hp hcop, Finset.sum_image]
+  · rw [Finset.sum_product, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun u _ => ?_
+    rw [Finset.mul_sum]
+  · intro x hx y hy hxy
+    simp only [Finset.mem_coe, Finset.mem_product, Nat.mem_divisors] at hx hy
+    obtain ⟨h1, h2⟩ := mul_pow_inj hp hcop hx.1.1 hy.1.1 hxy
+    exact Prod.ext h1 h2
+
+private lemma isPract_mul_prime_pow {a p e : ℕ} (ha : IsPract a) (hp : p.Prime) (hcop : Nat.Coprime a p)
+    (hstep : p ≤ (∑ d ∈ a.divisors, d) + 1) : IsPract (a * p ^ e) := by
+  classical
+  refine ⟨Nat.mul_pos ha.1 (pow_pos hp.pos e), fun k hk => ?_⟩
+  rw [sum_divisors_mul_prime_pow ha.1 hp hcop] at hk
+  obtain ⟨f, hfS, hfsum⟩ := exists_digits_le (∑ d ∈ a.divisors, d) p hp.two_le hstep e k hk
+  have hchoose : ∀ j : ℕ, ∃ s : Finset ℕ, s ⊆ a.divisors ∧ (j ≤ e → ∑ u ∈ s, u = f j) := by
+    intro j
+    by_cases hj : j ≤ e
+    · obtain ⟨s, hs1, hs2⟩ := ha.2 (f j) (hfS j hj)
+      exact ⟨s, hs1, fun _ => hs2⟩
+    · exact ⟨∅, Finset.empty_subset _, fun h => absurd h hj⟩
+  choose s hs_sub hs_sum using hchoose
+  set T := ((Finset.range (e + 1)).sigma (fun j => s j)).image (fun x => x.2 * p ^ x.1)
+  refine ⟨T, ?_, ?_⟩
+  · intro d hd
+    simp only [T, Finset.mem_image, Finset.mem_sigma, Finset.mem_range] at hd
+    rcases hd with ⟨⟨j, u⟩, ⟨hj, hu⟩, rfl⟩
+    rw [divisors_mul_prime_pow_eq ha.1 hp hcop]
+    exact Finset.mem_image.mpr ⟨(u, j), Finset.mem_product.mpr ⟨hs_sub j hu, Finset.mem_range.mpr hj⟩, rfl⟩
+  · rw [Finset.sum_image]
+    · rw [Finset.sum_sigma, ← hfsum]
+      refine Finset.sum_congr rfl fun j hj => ?_
+      dsimp only
+      rw [← Finset.sum_mul, hs_sum j (by have := Finset.mem_range.mp hj; omega)]
+    · intro x hx y hy hxy
+      simp only [Finset.mem_coe, Finset.mem_sigma] at hx hy
+      have hx1 : x.2 ∣ a := (Nat.mem_divisors.mp (hs_sub x.1 hx.2)).1
+      have hy1 : y.2 ∣ a := (Nat.mem_divisors.mp (hs_sub y.1 hy.2)).1
+      obtain ⟨hu, hj⟩ := mul_pow_inj hp hcop hx1 hy1 hxy
+      exact Sigma.ext hj (heq_of_eq hu)
+
+private def stripPow : ℕ → ℕ → ℕ → ℕ × ℕ × ℕ
+  | 0, m, _ => (0, m, 1)
+  | fuel + 1, m, p =>
+      if p ≤ 1 then (0, m, 1)
+      else if m % p == 0 then
+        let res := stripPow fuel (m / p) p
+        (res.1 + 1, res.2.1, 1 + p * res.2.2)
+      else (0, m, 1)
+
+private lemma stripPow_spec {p : ℕ} (hp : p.Prime) :
+    ∀ fuel m, 0 < m → m < 2 ^ fuel →
+      let res := stripPow fuel m p
+      m = res.2.1 * p ^ res.1 ∧ ¬ p ∣ res.2.1 ∧ 0 < res.2.1 ∧
+      res.2.2 = ∑ j ∈ Finset.range (res.1 + 1), p ^ j
+  | 0, m, hm0, hm => by omega
+  | fuel + 1, m, hm0, hm => by
+      simp only [stripPow]
+      have hp1 : ¬ p ≤ 1 := by have := hp.two_le; omega
+      simp only [hp1, ↓reduceIte]
+      split_ifs with hmod
+      · simp only [beq_iff_eq] at hmod
+        have hpd : p ∣ m := Nat.dvd_of_mod_eq_zero hmod
+        have hmul : p * (m / p) = m := Nat.mul_div_cancel' hpd
+        have hqpos : 0 < m / p := by
+          match h0 : m / p with
+          | 0 => rw [h0, mul_zero] at hmul; omega
+          | _ + 1 => exact Nat.succ_pos _
+        have hqlt : m / p < 2 ^ fuel := by
+          have hp2 := hp.two_le
+          have : 2 * (m / p) ≤ p * (m / p) := Nat.mul_le_mul_right _ hp2
+          have : 2 ^ (fuel + 1) = 2 * 2 ^ fuel := by ring
+          omega
+        obtain ⟨h1, h2, h3, h4⟩ := stripPow_spec hp fuel (m / p) hqpos hqlt
+        refine ⟨?_, h2, h3, ?_⟩
+        · dsimp only
+          rw [pow_succ]
+          calc m = p * (m / p) := hmul.symm
+            _ = p * ((stripPow fuel (m / p) p).2.1 * p ^ (stripPow fuel (m / p) p).1) := by rw [← h1]
+            _ = (stripPow fuel (m / p) p).2.1 * (p ^ (stripPow fuel (m / p) p).1 * p) := by ring
+        · dsimp only
+          rw [h4]
+          symm
+          rw [Finset.sum_range_succ', pow_zero, add_comm]
+          congr 1
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [pow_succ']
+      · simp only [beq_iff_eq] at hmod
+        refine ⟨by simp, fun hd => hmod (Nat.mod_eq_zero_of_dvd hd), hm0, by simp⟩
+
+private def isPractAux : ℕ → ℕ → ℕ → Bool
+  | 0, m, _ => m == 1
+  | fuel + 1, m, sig =>
+      if m == 0 then false
+      else if m == 1 then true
+      else
+        let p := m.minFac
+        if p ≤ sig + 1 then
+          let res := stripPow (fuel + 1) m p
+          isPractAux fuel res.2.1 (sig * res.2.2)
+        else false
+
+private lemma isPractAux_spec :
+    ∀ fuel m acc sig, 0 < m → m < 2 ^ fuel → IsPract acc → Nat.Coprime acc m →
+      sig = ∑ d ∈ acc.divisors, d →
+      isPractAux fuel m sig = true → IsPract (acc * m)
+  | 0, m, acc, sig, hm0, hm, hacc, _, _, _ => by omega
+  | fuel + 1, m, acc, sig, hm0, hm, hacc, hcop, hsig, haux => by
+      simp only [isPractAux] at haux
+      have hm_ne0 : (m == 0) = false := beq_false_of_ne (by omega)
+      simp only [hm_ne0, Bool.false_eq_true, ↓reduceIte] at haux
+      by_cases hm1 : m = 1
+      · subst hm1; simpa using hacc
+      · have hm_ne1 : (m == 1) = false := beq_false_of_ne hm1
+        simp only [hm_ne1, Bool.false_eq_true, ↓reduceIte] at haux
+        set p := m.minFac
+        have hp : p.Prime := Nat.minFac_prime hm1
+        have hpd : p ∣ m := Nat.minFac_dvd m
+        split_ifs at haux with hstep
+        obtain ⟨hm_eq, hndvd, hr_pos, hsum_eq⟩ := stripPow_spec hp (fuel + 1) m hm0 hm
+        set res := stripPow (fuel + 1) m p
+        have hcop_p : Nat.Coprime acc p := hcop.coprime_dvd_right hpd
+        have hacc' : IsPract (acc * p ^ res.1) := isPract_mul_prime_pow hacc hp hcop_p (hsig ▸ hstep)
+        have hsig' : sig * res.2.2 = ∑ d ∈ (acc * p ^ res.1).divisors, d := by
+          rw [sum_divisors_mul_prime_pow hacc.1 hp hcop_p, hsig, hsum_eq]
+        have hcop_r1 : Nat.Coprime acc res.2.1 := hcop.coprime_dvd_right ⟨p ^ res.1, hm_eq⟩
+        have hcop_r2 : Nat.Coprime (p ^ res.1) res.2.1 :=
+          (hp.coprime_iff_not_dvd.mpr hndvd).pow_left res.1
+        have hcop' : Nat.Coprime (acc * p ^ res.1) res.2.1 := hcop_r1.mul_left hcop_r2
+        have hr_lt : res.2.1 < 2 ^ fuel := by
+          have he_pos : 0 < res.1 := by
+            by_contra he0; have : res.1 = 0 := by omega
+            rw [this, pow_zero, mul_one] at hm_eq
+            exact hndvd (hm_eq ▸ hpd)
+          have hp2 : 2 ≤ p ^ res.1 := le_trans hp.two_le (Nat.le_self_pow (by omega) p)
+          have : 2 * res.2.1 ≤ res.2.1 * p ^ res.1 := by
+            rw [mul_comm]; exact Nat.mul_le_mul_left _ hp2
+          have : 2 ^ (fuel + 1) = 2 * 2 ^ fuel := by ring
+          omega
+        have hfinal := isPractAux_spec fuel res.2.1 (acc * p ^ res.1) (sig * res.2.2) hr_pos hr_lt hacc' hcop' hsig' haux
+        have heq_prod : acc * p ^ res.1 * res.2.1 = acc * m := by
+          rw [hm_eq]; ring
+        rwa [heq_prod] at hfinal
+
+private def isPractFast (fuel m : ℕ) : Bool :=
+  (0 < m) && isPractAux fuel m 1
+
+private lemma isPractFast_spec (fuel m : ℕ) (hm : m < 2 ^ fuel) (h : isPractFast fuel m = true) : IsPract m := by
+  simp only [isPractFast, Bool.and_eq_true, decide_eq_true_eq] at h
+  have := isPractAux_spec fuel m 1 1 h.1 hm isPract_one (Nat.coprime_one_left m) (by simp) h.2
+  simpa using this
 
 
-private def Complete (S : Finset ℕ) : Prop :=
-  ∀ k ≤ ∑ d ∈ S, d, ∃ t : Finset ℕ, t ⊆ S ∧ ∑ d ∈ t, d = k
+private lemma practical_of_isPractFast (m : ℕ) (hm : m < 2 ^ 14) (h : isPractFast 14 m = true) :
+    OMA.S_oeis_a210722.Practical m :=
+  isPractFast_spec 14 m hm h
 
-private theorem grow (A E : Finset ℕ) (ha : Complete A)
-    (hb : ∀ d ∈ E, d ≤ (∑ x ∈ A, x)+1) : Complete (E ∪ A) := by
-  induction E using Finset.induction_on with
-  | empty => simpa using ha
-  | @insert d E hd ih =>
-    have h := ih (fun x hx => hb x (Finset.mem_insert_of_mem hx))
-    rw [Finset.insert_union]
-    by_cases hd' : d ∈ E ∪ A
-    · simpa only [Finset.insert_eq_of_mem hd'] using h
-    intro k hk
-    rw [Finset.sum_insert hd'] at hk
-    by_cases hk' : k ≤ ∑ x ∈ E ∪ A, x
-    · obtain ⟨t, ht, hv⟩ := h k hk'
-      exact ⟨t, ht.trans (Finset.subset_insert _ _), hv⟩
-    · have hd0 := hb d (Finset.mem_insert_self d E)
-      have hs : (∑ x ∈ A, x) ≤ ∑ x ∈ E ∪ A, x :=
-        Finset.sum_le_sum_of_subset Finset.subset_union_right
-      obtain ⟨t, ht, hv⟩ := h (k-d) (by omega)
-      have hdt : d ∉ t := fun hh => hd' (ht hh)
-      exact ⟨insert d t, Finset.insert_subset_insert _ ht, by rw [Finset.sum_insert hdt, hv]; omega⟩
+private def sumDivLe (m k : ℕ) : ℕ :=
+  ((List.range (k + 1)).filter (fun d => decide (0 < d) && decide (m % d = 0))).sum
 
-private theorem covered_sum {ds : List ℕ} (h : covering ds = true) :
-    (∑ d ∈ ds.toFinset, d) = ds.sum := by
-  induction ds with
-  | nil => simp
-  | cons d ds ih =>
-    simp only [covering, Bool.and_eq_true, decide_eq_true_eq] at h
-    have hd : d ∉ ds.toFinset := fun hmem => h.1.1 (List.mem_toFinset.mp hmem)
-    rw [List.toFinset_cons, Finset.sum_insert hd, List.sum_cons, ih h.2]
+private lemma sumDivLe_eq (m k : ℕ) (hm : 0 < m) :
+    sumDivLe m k = ∑ d ∈ m.divisors.filter (· ≤ k), d := by
+  unfold sumDivLe
+  have hnodup : ((List.range (k + 1)).filter (fun d => decide (0 < d) && decide (m % d = 0))).Nodup :=
+    (List.nodup_range).filter _
+  have hts := List.sum_toFinset (id : ℕ → ℕ) hnodup
+  simp only [List.map_id, id_eq] at hts
+  rw [← hts]
+  congr 1
+  ext d
+  simp only [List.mem_toFinset, List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq,
+    Finset.mem_filter, Nat.mem_divisors]
+  constructor
+  · rintro ⟨hdlt, hdpos, hmod⟩
+    exact ⟨⟨Nat.dvd_of_mod_eq_zero hmod, Nat.ne_of_gt hm⟩, by omega⟩
+  · rintro ⟨⟨hdvd, _⟩, hdle⟩
+    exact ⟨by omega, Nat.pos_of_dvd_of_pos hdvd hm, Nat.mod_eq_zero_of_dvd hdvd⟩
 
-private def checkDivs (m : ℕ) (ds : List ℕ) := covering ds &&
-  decide (0 < m ∧ m ≤ ds.sum) && ds.all (fun d => decide (d ∣ m))
+private def findGapAux (m : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, _ => 0
+  | fuel + 1, k, acc =>
+    if m % k == 0 then findGapAux m fuel (k + 1) (acc + k)
+    else if acc < k then k
+    else findGapAux m fuel (k + 1) acc
 
-private theorem practicalOf {m : ℕ} {ds : List ℕ} (h : checkDivs m ds = true) : Practical m := by
-  simp only [checkDivs, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
-  obtain ⟨⟨hc, hm, hsum⟩, hdiv⟩ := h
-  have htotal := covered_sum hc
-  rw [← htotal] at hsum
-  have hsub : ds.toFinset ⊆ m.divisors := fun x hx =>
-    Nat.mem_divisors.mpr ⟨hdiv x (List.mem_toFinset.mp hx), hm.ne'⟩
-  have hcover : Complete ds.toFinset := fun k hk => covers ds hc k (hk.trans htotal.le)
-  have he := grow ds.toFinset m.divisors hcover (fun d hd =>
-    (Nat.le_of_dvd hm (Nat.mem_divisors.mp hd).1).trans (by omega))
-  rw [Finset.union_eq_left.mpr hsub] at he
-  exact ⟨hm, he⟩
+private def hasGap (m : ℕ) : Bool :=
+  (m == 0) ||
+    let k := findGapAux m m 1 0
+    decide (1 ≤ k) && decide (k ≤ m) && decide (sumDivLe m k < k)
 
-
-private def MaskSound (P : ℕ → Prop) (v : ℕ) : Prop :=
-  ∀ m, v.testBit m = true → P m
-
-private theorem oneBit {P : ℕ → Prop} (n : ℕ) (hn : P n) : MaskSound P (2^n) := by
-  intro m hm
-  have hh := of_decide_eq_true ((Nat.testBit_two_pow (n:=n) (m:=m)).symm.trans hm)
-  exact hh ▸ hn
-
-private theorem joinBits {P : ℕ → Prop} {a b : ℕ} (ha : MaskSound P a) (hb : MaskSound P b) :
-    MaskSound P (a ||| b) := by
-  intro m hm
-  rw [Nat.testBit_or, Bool.or_eq_true] at hm
-  exact hm.elim (ha m) (hb m)
-
-private def GoodP (n : ℕ) : Prop := n.Prime ∧ Practical (n-1) ∧ Practical (n+1)
-private def GoodQ (n : ℕ) : Prop := (n-1).Prime ∧ (n+1).Prime ∧ Practical n
-
-private def eligible (p : ℕ) : Bool :=
-  if p ≤ 54 then decide (p.Prime)
-  else decide (p ≤ 3000 ∧ p.gcd (Nat.factorial 54) = 1)
-
-private theorem eligible_sound {p : ℕ} (h : eligible p = true) : p.Prime := by
-  unfold eligible at h
-  split at h
-  · exact of_decide_eq_true h
-  · rename_i hp
-    obtain ⟨hle, hgcd⟩ : p ≤ 3000 ∧ p.gcd (Nat.factorial 54) = 1 := of_decide_eq_true h
-    refine Nat.prime_def_le_sqrt.mpr ⟨by omega, ?_⟩
-    intro m htwo hsmall hdvd
-    have hs : p.sqrt < 55 := Nat.sqrt_lt.mpr (by omega)
-    have hfac : m ∣ Nat.factorial 54 := Nat.dvd_factorial (by omega) (by omega)
-    have hdiv := Nat.dvd_gcd hdvd hfac
-    rw [hgcd, Nat.dvd_one] at hdiv
+private lemma not_practical_of_hasGap (m : ℕ) (h : hasGap m = true) :
+    ¬ OMA.S_oeis_a210722.Practical m := by
+  simp only [hasGap, Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq] at h
+  rintro ⟨hmpos, hall⟩
+  rcases h with rfl | ⟨⟨hk1, hkm⟩, hgap⟩
+  · omega
+  · set k := findGapAux m m 1 0
+    rw [sumDivLe_eq m k hmpos] at hgap
+    have hkle : k ≤ ∑ d ∈ m.divisors, d :=
+      le_trans hkm (Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _)
+        (Nat.mem_divisors.mpr ⟨dvd_rfl, Nat.ne_of_gt hmpos⟩))
+    obtain ⟨s, hs, hsum⟩ := hall k hkle
+    have hsub : s ⊆ m.divisors.filter (· ≤ k) := by
+      intro d hd
+      refine Finset.mem_filter.mpr ⟨hs hd, ?_⟩
+      rw [← hsum]
+      exact Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hd
+    have hle : ∑ d ∈ s, d ≤ ∑ d ∈ m.divisors.filter (· ≤ k), d :=
+      Finset.sum_le_sum_of_subset hsub
     omega
 
-private theorem prime3 : Nat.Prime 3 := eligible_sound (p:=3) (by decide +kernel)
-private theorem prime5 : Nat.Prime 5 := eligible_sound (p:=5) (by decide +kernel)
-private theorem prime7 : Nat.Prime 7 := eligible_sound (p:=7) (by decide +kernel)
-private theorem prime11 : Nat.Prime 11 := eligible_sound (p:=11) (by decide +kernel)
-private theorem prime13 : Nat.Prime 13 := eligible_sound (p:=13) (by decide +kernel)
-private theorem prime17 : Nat.Prime 17 := eligible_sound (p:=17) (by decide +kernel)
-private theorem prime19 : Nat.Prime 19 := eligible_sound (p:=19) (by decide +kernel)
-private theorem prime29 : Nat.Prime 29 := eligible_sound (p:=29) (by decide +kernel)
-private theorem prime31 : Nat.Prime 31 := eligible_sound (p:=31) (by decide +kernel)
-private theorem prime41 : Nat.Prime 41 := eligible_sound (p:=41) (by decide +kernel)
-private theorem prime43 : Nat.Prime 43 := eligible_sound (p:=43) (by decide +kernel)
-private theorem prime59 : Nat.Prime 59 := eligible_sound (p:=59) (by decide +kernel)
-private theorem prime61 : Nat.Prime 61 := eligible_sound (p:=61) (by decide +kernel)
-private theorem prime71 : Nat.Prime 71 := eligible_sound (p:=71) (by decide +kernel)
-private theorem prime73 : Nat.Prime 73 := eligible_sound (p:=73) (by decide +kernel)
-private theorem prime79 : Nat.Prime 79 := eligible_sound (p:=79) (by decide +kernel)
-private theorem prime89 : Nat.Prime 89 := eligible_sound (p:=89) (by decide +kernel)
-private theorem prime107 : Nat.Prime 107 := eligible_sound (p:=107) (by decide +kernel)
-private theorem prime109 : Nat.Prime 109 := eligible_sound (p:=109) (by decide +kernel)
-private theorem prime127 : Nat.Prime 127 := eligible_sound (p:=127) (by decide +kernel)
-private theorem prime149 : Nat.Prime 149 := eligible_sound (p:=149) (by decide +kernel)
-private theorem prime151 : Nat.Prime 151 := eligible_sound (p:=151) (by decide +kernel)
-private theorem prime179 : Nat.Prime 179 := eligible_sound (p:=179) (by decide +kernel)
-private theorem prime181 : Nat.Prime 181 := eligible_sound (p:=181) (by decide +kernel)
-private theorem prime191 : Nat.Prime 191 := eligible_sound (p:=191) (by decide +kernel)
-private theorem prime193 : Nat.Prime 193 := eligible_sound (p:=193) (by decide +kernel)
-private theorem prime197 : Nat.Prime 197 := eligible_sound (p:=197) (by decide +kernel)
-private theorem prime199 : Nat.Prime 199 := eligible_sound (p:=199) (by decide +kernel)
-private theorem prime227 : Nat.Prime 227 := eligible_sound (p:=227) (by decide +kernel)
-private theorem prime229 : Nat.Prime 229 := eligible_sound (p:=229) (by decide +kernel)
-private theorem prime239 : Nat.Prime 239 := eligible_sound (p:=239) (by decide +kernel)
-private theorem prime241 : Nat.Prime 241 := eligible_sound (p:=241) (by decide +kernel)
-private theorem prime269 : Nat.Prime 269 := eligible_sound (p:=269) (by decide +kernel)
-private theorem prime271 : Nat.Prime 271 := eligible_sound (p:=271) (by decide +kernel)
-private theorem prime307 : Nat.Prime 307 := eligible_sound (p:=307) (by decide +kernel)
-private theorem prime311 : Nat.Prime 311 := eligible_sound (p:=311) (by decide +kernel)
-private theorem prime313 : Nat.Prime 313 := eligible_sound (p:=313) (by decide +kernel)
-private theorem prime347 : Nat.Prime 347 := eligible_sound (p:=347) (by decide +kernel)
-private theorem prime349 : Nat.Prime 349 := eligible_sound (p:=349) (by decide +kernel)
-private theorem prime379 : Nat.Prime 379 := eligible_sound (p:=379) (by decide +kernel)
-private theorem prime419 : Nat.Prime 419 := eligible_sound (p:=419) (by decide +kernel)
-private theorem prime421 : Nat.Prime 421 := eligible_sound (p:=421) (by decide +kernel)
-private theorem prime431 : Nat.Prime 431 := eligible_sound (p:=431) (by decide +kernel)
-private theorem prime433 : Nat.Prime 433 := eligible_sound (p:=433) (by decide +kernel)
-private theorem prime449 : Nat.Prime 449 := eligible_sound (p:=449) (by decide +kernel)
-private theorem prime461 : Nat.Prime 461 := eligible_sound (p:=461) (by decide +kernel)
-private theorem prime463 : Nat.Prime 463 := eligible_sound (p:=463) (by decide +kernel)
-private theorem prime521 : Nat.Prime 521 := eligible_sound (p:=521) (by decide +kernel)
-private theorem prime523 : Nat.Prime 523 := eligible_sound (p:=523) (by decide +kernel)
-private theorem prime569 : Nat.Prime 569 := eligible_sound (p:=569) (by decide +kernel)
-private theorem prime571 : Nat.Prime 571 := eligible_sound (p:=571) (by decide +kernel)
-private theorem prime599 : Nat.Prime 599 := eligible_sound (p:=599) (by decide +kernel)
-private theorem prime601 : Nat.Prime 601 := eligible_sound (p:=601) (by decide +kernel)
-private theorem prime659 : Nat.Prime 659 := eligible_sound (p:=659) (by decide +kernel)
-private theorem prime661 : Nat.Prime 661 := eligible_sound (p:=661) (by decide +kernel)
-private theorem prime727 : Nat.Prime 727 := eligible_sound (p:=727) (by decide +kernel)
-private theorem prime809 : Nat.Prime 809 := eligible_sound (p:=809) (by decide +kernel)
-private theorem prime811 : Nat.Prime 811 := eligible_sound (p:=811) (by decide +kernel)
-private theorem prime827 : Nat.Prime 827 := eligible_sound (p:=827) (by decide +kernel)
-private theorem prime829 : Nat.Prime 829 := eligible_sound (p:=829) (by decide +kernel)
-private theorem prime857 : Nat.Prime 857 := eligible_sound (p:=857) (by decide +kernel)
-private theorem prime859 : Nat.Prime 859 := eligible_sound (p:=859) (by decide +kernel)
-private theorem prime881 : Nat.Prime 881 := eligible_sound (p:=881) (by decide +kernel)
-private theorem prime883 : Nat.Prime 883 := eligible_sound (p:=883) (by decide +kernel)
-private theorem prime919 : Nat.Prime 919 := eligible_sound (p:=919) (by decide +kernel)
-private theorem prime991 : Nat.Prime 991 := eligible_sound (p:=991) (by decide +kernel)
-private theorem prime1019 : Nat.Prime 1019 := eligible_sound (p:=1019) (by decide +kernel)
-private theorem prime1021 : Nat.Prime 1021 := eligible_sound (p:=1021) (by decide +kernel)
-private theorem prime1031 : Nat.Prime 1031 := eligible_sound (p:=1031) (by decide +kernel)
-private theorem prime1033 : Nat.Prime 1033 := eligible_sound (p:=1033) (by decide +kernel)
-private theorem prime1049 : Nat.Prime 1049 := eligible_sound (p:=1049) (by decide +kernel)
-private theorem prime1051 : Nat.Prime 1051 := eligible_sound (p:=1051) (by decide +kernel)
-private theorem prime1091 : Nat.Prime 1091 := eligible_sound (p:=1091) (by decide +kernel)
-private theorem prime1093 : Nat.Prime 1093 := eligible_sound (p:=1093) (by decide +kernel)
-private theorem prime1151 : Nat.Prime 1151 := eligible_sound (p:=1151) (by decide +kernel)
-private theorem prime1153 : Nat.Prime 1153 := eligible_sound (p:=1153) (by decide +kernel)
-private theorem prime1229 : Nat.Prime 1229 := eligible_sound (p:=1229) (by decide +kernel)
-private theorem prime1231 : Nat.Prime 1231 := eligible_sound (p:=1231) (by decide +kernel)
-private theorem prime1289 : Nat.Prime 1289 := eligible_sound (p:=1289) (by decide +kernel)
-private theorem prime1291 : Nat.Prime 1291 := eligible_sound (p:=1291) (by decide +kernel)
-private theorem prime1301 : Nat.Prime 1301 := eligible_sound (p:=1301) (by decide +kernel)
-private theorem prime1303 : Nat.Prime 1303 := eligible_sound (p:=1303) (by decide +kernel)
-private theorem prime1319 : Nat.Prime 1319 := eligible_sound (p:=1319) (by decide +kernel)
-private theorem prime1321 : Nat.Prime 1321 := eligible_sound (p:=1321) (by decide +kernel)
-private theorem prime1427 : Nat.Prime 1427 := eligible_sound (p:=1427) (by decide +kernel)
-private theorem prime1429 : Nat.Prime 1429 := eligible_sound (p:=1429) (by decide +kernel)
-private theorem prime1451 : Nat.Prime 1451 := eligible_sound (p:=1451) (by decide +kernel)
-private theorem prime1453 : Nat.Prime 1453 := eligible_sound (p:=1453) (by decide +kernel)
-private theorem prime1481 : Nat.Prime 1481 := eligible_sound (p:=1481) (by decide +kernel)
-private theorem prime1483 : Nat.Prime 1483 := eligible_sound (p:=1483) (by decide +kernel)
-private theorem prime1487 : Nat.Prime 1487 := eligible_sound (p:=1487) (by decide +kernel)
-private theorem prime1489 : Nat.Prime 1489 := eligible_sound (p:=1489) (by decide +kernel)
-private theorem prime1619 : Nat.Prime 1619 := eligible_sound (p:=1619) (by decide +kernel)
-private theorem prime1621 : Nat.Prime 1621 := eligible_sound (p:=1621) (by decide +kernel)
-private theorem prime1721 : Nat.Prime 1721 := eligible_sound (p:=1721) (by decide +kernel)
-private theorem prime1723 : Nat.Prime 1723 := eligible_sound (p:=1723) (by decide +kernel)
-private theorem prime1871 : Nat.Prime 1871 := eligible_sound (p:=1871) (by decide +kernel)
-private theorem prime1873 : Nat.Prime 1873 := eligible_sound (p:=1873) (by decide +kernel)
-private theorem prime1931 : Nat.Prime 1931 := eligible_sound (p:=1931) (by decide +kernel)
-private theorem prime1933 : Nat.Prime 1933 := eligible_sound (p:=1933) (by decide +kernel)
-private theorem prime1949 : Nat.Prime 1949 := eligible_sound (p:=1949) (by decide +kernel)
-private theorem prime1951 : Nat.Prime 1951 := eligible_sound (p:=1951) (by decide +kernel)
-private theorem prime1997 : Nat.Prime 1997 := eligible_sound (p:=1997) (by decide +kernel)
-private theorem prime1999 : Nat.Prime 1999 := eligible_sound (p:=1999) (by decide +kernel)
-private theorem prime2027 : Nat.Prime 2027 := eligible_sound (p:=2027) (by decide +kernel)
-private theorem prime2029 : Nat.Prime 2029 := eligible_sound (p:=2029) (by decide +kernel)
-private theorem prime2087 : Nat.Prime 2087 := eligible_sound (p:=2087) (by decide +kernel)
-private theorem prime2089 : Nat.Prime 2089 := eligible_sound (p:=2089) (by decide +kernel)
-private theorem prime2111 : Nat.Prime 2111 := eligible_sound (p:=2111) (by decide +kernel)
-private theorem prime2113 : Nat.Prime 2113 := eligible_sound (p:=2113) (by decide +kernel)
-private theorem prime2129 : Nat.Prime 2129 := eligible_sound (p:=2129) (by decide +kernel)
-private theorem prime2131 : Nat.Prime 2131 := eligible_sound (p:=2131) (by decide +kernel)
-private theorem prime2141 : Nat.Prime 2141 := eligible_sound (p:=2141) (by decide +kernel)
-private theorem prime2143 : Nat.Prime 2143 := eligible_sound (p:=2143) (by decide +kernel)
-private theorem prime2267 : Nat.Prime 2267 := eligible_sound (p:=2267) (by decide +kernel)
-private theorem prime2269 : Nat.Prime 2269 := eligible_sound (p:=2269) (by decide +kernel)
-private theorem prime2309 : Nat.Prime 2309 := eligible_sound (p:=2309) (by decide +kernel)
-private theorem prime2311 : Nat.Prime 2311 := eligible_sound (p:=2311) (by decide +kernel)
-private theorem prime2339 : Nat.Prime 2339 := eligible_sound (p:=2339) (by decide +kernel)
-private theorem prime2341 : Nat.Prime 2341 := eligible_sound (p:=2341) (by decide +kernel)
-private theorem prime2549 : Nat.Prime 2549 := eligible_sound (p:=2549) (by decide +kernel)
-private theorem prime2551 : Nat.Prime 2551 := eligible_sound (p:=2551) (by decide +kernel)
-private theorem prime2591 : Nat.Prime 2591 := eligible_sound (p:=2591) (by decide +kernel)
-private theorem prime2593 : Nat.Prime 2593 := eligible_sound (p:=2593) (by decide +kernel)
-private theorem prime2687 : Nat.Prime 2687 := eligible_sound (p:=2687) (by decide +kernel)
-private theorem prime2689 : Nat.Prime 2689 := eligible_sound (p:=2689) (by decide +kernel)
-private theorem prime2729 : Nat.Prime 2729 := eligible_sound (p:=2729) (by decide +kernel)
-private theorem prime2731 : Nat.Prime 2731 := eligible_sound (p:=2731) (by decide +kernel)
-private theorem prime2789 : Nat.Prime 2789 := eligible_sound (p:=2789) (by decide +kernel)
-private theorem prime2791 : Nat.Prime 2791 := eligible_sound (p:=2791) (by decide +kernel)
-private theorem prime2969 : Nat.Prime 2969 := eligible_sound (p:=2969) (by decide +kernel)
-private theorem prime2971 : Nat.Prime 2971 := eligible_sound (p:=2971) (by decide +kernel)
-private theorem prat2 : Practical 2 := practicalOf (ds := [2, 1]) (by decide +kernel)
-private theorem prat4 : Practical 4 := practicalOf (ds := [4, 2, 1]) (by decide +kernel)
-private theorem prat6 : Practical 6 := practicalOf (ds := [6, 3, 2, 1]) (by decide +kernel)
-private theorem prat8 : Practical 8 := practicalOf (ds := [8, 4, 2, 1]) (by decide +kernel)
-private theorem prat12 : Practical 12 := practicalOf (ds := [12, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat16 : Practical 16 := practicalOf (ds := [16, 8, 4, 2, 1]) (by decide +kernel)
-private theorem prat18 : Practical 18 := practicalOf (ds := [18, 9, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat20 : Practical 20 := practicalOf (ds := [20, 10, 5, 4, 2, 1]) (by decide +kernel)
-private theorem prat28 : Practical 28 := practicalOf (ds := [28, 14, 7, 4, 2, 1]) (by decide +kernel)
-private theorem prat30 : Practical 30 := practicalOf (ds := [30, 15, 10, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat32 : Practical 32 := practicalOf (ds := [32, 16, 8, 4, 2, 1]) (by decide +kernel)
-private theorem prat40 : Practical 40 := practicalOf (ds := [40, 20, 10, 8, 5, 4, 2, 1]) (by decide +kernel)
-private theorem prat42 : Practical 42 := practicalOf (ds := [42, 21, 14, 7, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat60 : Practical 60 := practicalOf (ds := [60, 30, 20, 15, 12, 10, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat72 : Practical 72 := practicalOf (ds := [72, 36, 24, 18, 12, 9, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat78 : Practical 78 := practicalOf (ds := [78, 39, 26, 13, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat80 : Practical 80 := practicalOf (ds := [80, 40, 20, 16, 10, 8, 5, 4, 2, 1]) (by decide +kernel)
-private theorem prat88 : Practical 88 := practicalOf (ds := [88, 44, 22, 11, 8, 4, 2, 1]) (by decide +kernel)
-private theorem prat90 : Practical 90 := practicalOf (ds := [90, 45, 30, 18, 15, 10, 9, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat108 : Practical 108 := practicalOf (ds := [108, 54, 36, 27, 18, 12, 9, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat126 : Practical 126 := practicalOf (ds := [126, 63, 42, 21, 18, 14, 9, 7, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat128 : Practical 128 := practicalOf (ds := [128, 64, 32, 16, 8, 4, 2, 1]) (by decide +kernel)
-private theorem prat150 : Practical 150 := practicalOf (ds := [150, 75, 50, 30, 25, 15, 10, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat180 : Practical 180 := practicalOf (ds := [180, 90, 60, 45, 36, 30, 20, 18, 15, 12, 10, 9, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat192 : Practical 192 := practicalOf (ds := [192, 96, 64, 48, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat196 : Practical 196 := practicalOf (ds := [196, 98, 49, 28, 14, 7, 4, 2, 1]) (by decide +kernel)
-private theorem prat198 : Practical 198 := practicalOf (ds := [198, 99, 66, 33, 22, 18, 11, 9, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat200 : Practical 200 := practicalOf (ds := [200, 100, 50, 40, 25, 20, 10, 8, 5, 4, 2, 1]) (by decide +kernel)
-private theorem prat228 : Practical 228 := practicalOf (ds := [228, 114, 76, 57, 38, 19, 12, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat240 : Practical 240 := practicalOf (ds := [240, 120, 80, 60, 48, 40, 30, 24, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat270 : Practical 270 := practicalOf (ds := [270, 135, 90, 54, 45, 30, 27, 18, 15, 10, 9, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat272 : Practical 272 := practicalOf (ds := [272, 136, 68, 34, 17, 16, 8, 4, 2, 1]) (by decide +kernel)
-private theorem prat306 : Practical 306 := practicalOf (ds := [306, 153, 102, 51, 34, 18, 17, 9, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat308 : Practical 308 := practicalOf (ds := [308, 154, 77, 44, 28, 22, 14, 11, 7, 4, 2, 1]) (by decide +kernel)
-private theorem prat312 : Practical 312 := practicalOf (ds := [312, 156, 104, 78, 52, 39, 26, 24, 13, 12, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat348 : Practical 348 := practicalOf (ds := [348, 174, 116, 87, 58, 29, 12, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat378 : Practical 378 := practicalOf (ds := [378, 189, 126, 63, 54, 42, 27, 21, 18, 14, 9, 7, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat380 : Practical 380 := practicalOf (ds := [380, 190, 95, 76, 38, 20, 19, 10, 5, 4, 2, 1]) (by decide +kernel)
-private theorem prat420 : Practical 420 := practicalOf (ds := [420, 210, 140, 105, 84, 70, 60, 42, 35, 30, 28, 21, 20, 15, 14, 12, 10, 7, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat432 : Practical 432 := practicalOf (ds := [432, 216, 144, 108, 72, 54, 48, 36, 27, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat448 : Practical 448 := practicalOf (ds := [448, 224, 112, 64, 56, 32, 28, 16, 14, 8, 7, 4, 2, 1]) (by decide +kernel)
-private theorem prat450 : Practical 450 := practicalOf (ds := [450, 225, 150, 90, 75, 50, 45, 30, 25, 18, 15, 10, 9, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat460 : Practical 460 := practicalOf (ds := [460, 230, 115, 92, 46, 23, 20, 10, 5, 4, 2, 1]) (by decide +kernel)
-private theorem prat462 : Practical 462 := practicalOf (ds := [462, 231, 154, 77, 66, 42, 33, 22, 21, 14, 11, 7, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat464 : Practical 464 := practicalOf (ds := [464, 232, 116, 58, 29, 16, 8, 4, 2, 1]) (by decide +kernel)
-private theorem prat520 : Practical 520 := practicalOf (ds := [520, 260, 130, 104, 65, 52, 40, 26, 20, 13, 10, 8, 5, 4, 2, 1]) (by decide +kernel)
-private theorem prat522 : Practical 522 := practicalOf (ds := [522, 261, 174, 87, 58, 29, 18, 9, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat570 : Practical 570 := practicalOf (ds := [570, 285, 190, 114, 95, 57, 38, 30, 19, 15, 10, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat600 : Practical 600 := practicalOf (ds := [600, 300, 200, 150, 120, 100, 75, 60, 50, 40, 30, 25, 24, 20, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat660 : Practical 660 := practicalOf (ds := [660, 330, 220, 165, 132, 110, 66, 60, 55, 44, 33, 30, 22, 20, 15, 12, 11, 10, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat726 : Practical 726 := practicalOf (ds := [726, 363, 242, 121, 66, 33, 22, 11, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat728 : Practical 728 := practicalOf (ds := [728, 364, 182, 104, 91, 56, 52, 28, 26, 14, 13, 8, 7, 4, 2, 1]) (by decide +kernel)
-private theorem prat810 : Practical 810 := practicalOf (ds := [810, 405, 270, 162, 135, 90, 81, 54, 45, 30, 27, 18, 15, 10, 9, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat812 : Practical 812 := practicalOf (ds := [812, 406, 203, 116, 58, 29, 28, 14, 7, 4, 2, 1]) (by decide +kernel)
-private theorem prat828 : Practical 828 := practicalOf (ds := [828, 414, 276, 207, 138, 92, 69, 46, 36, 23, 18, 12, 9, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat858 : Practical 858 := practicalOf (ds := [858, 429, 286, 143, 78, 66, 39, 33, 26, 22, 13, 11, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat880 : Practical 880 := practicalOf (ds := [880, 440, 220, 176, 110, 88, 80, 55, 44, 40, 22, 20, 16, 11, 10, 8, 5, 4, 2, 1]) (by decide +kernel)
-private theorem prat882 : Practical 882 := practicalOf (ds := [882, 441, 294, 147, 126, 98, 63, 49, 42, 21, 18, 14, 9, 7, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat918 : Practical 918 := practicalOf (ds := [918, 459, 306, 153, 102, 54, 51, 34, 27, 18, 17, 9, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat920 : Practical 920 := practicalOf (ds := [920, 460, 230, 184, 115, 92, 46, 40, 23, 20, 10, 8, 5, 4, 2, 1]) (by decide +kernel)
-private theorem prat990 : Practical 990 := practicalOf (ds := [990, 495, 330, 198, 165, 110, 99, 90, 66, 55, 45, 33, 30, 22, 18, 15, 11, 10, 9, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat992 : Practical 992 := practicalOf (ds := [992, 496, 248, 124, 62, 32, 31, 16, 8, 4, 2, 1]) (by decide +kernel)
-private theorem prat1020 : Practical 1020 := practicalOf (ds := [1020, 510, 340, 255, 204, 170, 102, 85, 68, 60, 51, 34, 30, 20, 17, 15, 12, 10, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1032 : Practical 1032 := practicalOf (ds := [1032, 516, 344, 258, 172, 129, 86, 43, 24, 12, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1050 : Practical 1050 := practicalOf (ds := [1050, 525, 350, 210, 175, 150, 105, 75, 70, 50, 42, 35, 30, 25, 21, 15, 14, 10, 7, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat1092 : Practical 1092 := practicalOf (ds := [1092, 546, 364, 273, 182, 156, 91, 84, 78, 52, 42, 39, 28, 26, 21, 14, 13, 12, 7, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1152 : Practical 1152 := practicalOf (ds := [1152, 576, 384, 288, 192, 144, 128, 96, 72, 64, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1230 : Practical 1230 := practicalOf (ds := [1230, 615, 410, 246, 205, 123, 82, 41, 30, 15, 10, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat1288 : Practical 1288 := practicalOf (ds := [1288, 644, 322, 184, 161, 92, 56, 46, 28, 23, 14, 8, 7, 4, 2, 1]) (by decide +kernel)
-private theorem prat1290 : Practical 1290 := practicalOf (ds := [1290, 645, 430, 258, 215, 129, 86, 43, 30, 15, 10, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat1302 : Practical 1302 := practicalOf (ds := [1302, 651, 434, 217, 186, 93, 62, 42, 31, 21, 14, 7, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat1320 : Practical 1320 := practicalOf (ds := [1320, 660, 440, 330, 264, 220, 165, 132, 120, 110, 88, 66, 60, 55, 44, 40, 33, 30, 24, 22, 20, 15, 12, 11, 10, 8, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1428 : Practical 1428 := practicalOf (ds := [1428, 714, 476, 357, 238, 204, 119, 102, 84, 68, 51, 42, 34, 28, 21, 17, 14, 12, 7, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1452 : Practical 1452 := practicalOf (ds := [1452, 726, 484, 363, 242, 132, 121, 66, 44, 33, 22, 12, 11, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1482 : Practical 1482 := practicalOf (ds := [1482, 741, 494, 247, 114, 78, 57, 39, 38, 26, 19, 13, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat1488 : Practical 1488 := practicalOf (ds := [1488, 744, 496, 372, 248, 186, 124, 93, 62, 48, 31, 24, 16, 12, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1620 : Practical 1620 := practicalOf (ds := [1620, 810, 540, 405, 324, 270, 180, 162, 135, 108, 90, 81, 60, 54, 45, 36, 30, 27, 20, 18, 15, 12, 10, 9, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1722 : Practical 1722 := practicalOf (ds := [1722, 861, 574, 287, 246, 123, 82, 42, 41, 21, 14, 7, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat1872 : Practical 1872 := practicalOf (ds := [1872, 936, 624, 468, 312, 234, 208, 156, 144, 117, 104, 78, 72, 52, 48, 39, 36, 26, 24, 18, 16, 13, 12, 9, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1932 : Practical 1932 := practicalOf (ds := [1932, 966, 644, 483, 322, 276, 161, 138, 92, 84, 69, 46, 42, 28, 23, 21, 14, 12, 7, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat1950 : Practical 1950 := practicalOf (ds := [1950, 975, 650, 390, 325, 195, 150, 130, 78, 75, 65, 50, 39, 30, 26, 25, 15, 13, 10, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat1998 : Practical 1998 := practicalOf (ds := [1998, 999, 666, 333, 222, 111, 74, 54, 37, 27, 18, 9, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat2028 : Practical 2028 := practicalOf (ds := [2028, 1014, 676, 507, 338, 169, 156, 78, 52, 39, 26, 13, 12, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat2088 : Practical 2088 := practicalOf (ds := [2088, 1044, 696, 522, 348, 261, 232, 174, 116, 87, 72, 58, 36, 29, 24, 18, 12, 9, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat2112 : Practical 2112 := practicalOf (ds := [2112, 1056, 704, 528, 352, 264, 192, 176, 132, 96, 88, 66, 64, 48, 44, 33, 32, 24, 22, 16, 12, 11, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat2130 : Practical 2130 := practicalOf (ds := [2130, 1065, 710, 426, 355, 213, 142, 71, 30, 15, 10, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat2142 : Practical 2142 := practicalOf (ds := [2142, 1071, 714, 357, 306, 238, 153, 126, 119, 102, 63, 51, 42, 34, 21, 18, 17, 14, 9, 7, 6, 3, 2, 1]) (by decide +kernel)
-private theorem prat2268 : Practical 2268 := practicalOf (ds := [2268, 1134, 756, 567, 378, 324, 252, 189, 162, 126, 108, 84, 81, 63, 54, 42, 36, 28, 27, 21, 18, 14, 12, 9, 7, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat2310 : Practical 2310 := practicalOf (ds := [2310, 1155, 770, 462, 385, 330, 231, 210, 165, 154, 110, 105, 77, 70, 66, 55, 42, 35, 33, 30, 22, 21, 15, 14, 11, 10, 7, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat2340 : Practical 2340 := practicalOf (ds := [2340, 1170, 780, 585, 468, 390, 260, 234, 195, 180, 156, 130, 117, 90, 78, 65, 60, 52, 45, 39, 36, 30, 26, 20, 18, 15, 13, 12, 10, 9, 6, 5, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat2550 : Practical 2550 := practicalOf (ds := [2550, 1275, 850, 510, 425, 255, 170, 150, 102, 85, 75, 51, 50, 34, 30, 25, 17, 15, 10, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat2592 : Practical 2592 := practicalOf (ds := [2592, 1296, 864, 648, 432, 324, 288, 216, 162, 144, 108, 96, 81, 72, 54, 48, 36, 32, 27, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat2688 : Practical 2688 := practicalOf (ds := [2688, 1344, 896, 672, 448, 384, 336, 224, 192, 168, 128, 112, 96, 84, 64, 56, 48, 42, 32, 28, 24, 21, 16, 14, 12, 8, 7, 6, 4, 3, 2, 1]) (by decide +kernel)
-private theorem prat2730 : Practical 2730 := practicalOf (ds := [2730, 1365, 910, 546, 455, 390, 273, 210, 195, 182, 130, 105, 91, 78, 70, 65, 42, 39, 35, 30, 26, 21, 15, 14, 13, 10, 7, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat2790 : Practical 2790 := practicalOf (ds := [2790, 1395, 930, 558, 465, 310, 279, 186, 155, 93, 90, 62, 45, 31, 30, 18, 15, 10, 9, 6, 5, 3, 2, 1]) (by decide +kernel)
-private theorem prat2970 : Practical 2970 := practicalOf (ds := [2970, 1485, 990, 594, 495, 330, 297, 270, 198, 165, 135, 110, 99, 90, 66, 55, 54, 45, 33, 30, 27, 22, 18, 15, 11, 10, 9, 6, 5, 3, 2, 1]) (by decide +kernel)
-private def excluded (n : ℕ) : Bool := decide (n ∈ ({1,2,3,4,5,6,7,8,10,520,689,740} : Finset ℕ))
+private def pArr : Array ℕ := #[3, 5, 7, 17, 19, 29, 31, 41, 79, 89, 127, 197, 199, 271, 307, 379, 449, 461, 463, 521, 701, 727, 811, 859, 881, 919, 929, 967, 991, 1217, 1231, 1289, 1301, 1409, 1471, 1481, 1483, 1567, 1721, 1889, 1951, 1999, 2129, 2393, 2441, 2549, 2551, 2729, 2753, 2861, 2969]
+private def qArr : Array ℕ := #[4, 6, 12, 18, 30, 42, 60, 72, 108, 150, 180, 192, 198, 228, 240, 270, 312, 348, 420, 432, 462, 522, 570, 600, 660, 810, 828, 858, 882, 1020, 1032, 1050, 1092, 1152, 1230, 1290, 1302, 1320, 1428, 1452, 1482, 1488, 1620, 1722, 1872, 1932, 1950, 1998, 2028, 2088, 2112, 2130, 2142, 2268, 2310, 2340, 2550, 2592, 2688, 2730, 2790, 2970, 3000]
+
+private lemma pArr_ok : (List.range 51).all (fun i =>
+    let p := pArr[i]!
+    decide (p ≤ 3000) && isPrime_small p && isPractFast 14 (p - 1) && isPractFast 14 (p + 1)) = true := by
+  decide +kernel
+
+private lemma qArr_ok : (List.range 63).all (fun i =>
+    let q := qArr[i]!
+    decide (q ≤ 3000) && isPrime_small (q - 1) && isPrime_small (q + 1) && isPractFast 14 q) = true := by
+  decide +kernel
+
+private def isExc (n : ℕ) : Bool :=
+  n == 1 || n == 2 || n == 3 || n == 4 || n == 5 || n == 6 || n == 7 || n == 8 || n == 10 || n == 520 || n == 689 || n == 740
+
+private def okOne (n v : ℕ) : Bool :=
+  if n == 0 || 3000 < n || isExc n then true
+  else
+    let pi := v % 128
+    let qi := (v >>> 7) % 128
+    let k := v >>> 14
+    decide (pi < 51) && decide (qi < 63) &&
+    decide ((2 - n % 2) * pArr[pi]! + qArr[qi]! + 2 ^ k = n)
+
+private def checkWord : ℕ → ℕ → ℕ → Bool
+  | _, _, 0 => true
+  | base, w, k + 1 => okOne base (w % 262144) && checkWord (base + 1) (w >>> 18) k
+
+private lemma checkWord_spec : ∀ k base w, checkWord base w k = true →
+    ∀ i, base ≤ i → i < base + k → ∃ v, okOne i v = true
+  | 0, _, _, _, _, h1, h2 => by omega
+  | k + 1, base, w, h, i, h1, h2 => by
+    simp only [checkWord, Bool.and_eq_true] at h
+    by_cases hi : i = base
+    · subst hi; exact ⟨w % 262144, h.1⟩
+    · exact checkWord_spec k (base + 1) (w >>> 18) h.2 i (by omega) (by omega)
+
+private def checkWords : ℕ → List ℕ → Bool
+  | _, [] => true
+  | base, w :: ws => checkWord base w 64 && checkWords (base + 64) ws
+
+private lemma checkWords_spec : ∀ base ws, checkWords base ws = true →
+    ∀ i, base ≤ i → i < base + 64 * ws.length → ∃ v, okOne i v = true
+  | _, [], _, _, h1, h2 => by simp at h2; omega
+  | base, w :: ws, h, i, h1, h2 => by
+    simp only [checkWords, Bool.and_eq_true] at h
+    simp only [List.length_cons, Nat.mul_add, mul_one] at h2
+    by_cases hi : i < base + 64
+    · exact checkWord_spec 64 base w h.1 i h1 hi
+    · exact checkWords_spec (base + 64) ws h.2 i (by omega) (by omega)
+
+private def cw0 : List ℕ := [3944206362989692568603700953037944660471675887489444467757379461844061658214090829322827856134360473090214222333357865438859008046353868785235273821270156753197106203143385357418099739412850939953993748344700480741318435121612291400533998133599803167148251249773812958739326178370161805965056658602161348085266104292277042532042447153853185916928, 4062940094978923037313749344761170840327941939369902419796520134720727015707131664888304912803397892815023631610526669875390725073445647326699143321715258696368044658138481919841507217090454334473219464526881756973550507385609429255916361679270467956599054034107229802441286588358831992711667900049783209514171194065683816915000228205184233259013, 7828105326480204576233525372607855300082476450251528740612652237697668644255516549126214735465512717610941377182773803576980381821685578798045210225106490216428174112117176531101921395963948512770544814201221706335950108995827530210426798192178601188404091087096374905745516358034580136369549724389137966709790107693767196542049921186754926248583, 11859075702506833814178381016535808722042707119230952289363974664010352263642826108984904986294071942160753466596478938857730449093885187783157585955455192691426339925647593230980588263277042393680563091586644515383167377669469947900000686745243427819077352912282564155332413994278652459574780478933446707502965660763570567700840776183561328541961, 4213701422290901948294521611025226374271582498217169913640161565464691322980804447851226239006208754943214239409552339473949802483149030063259265910882281832885806308647963565889128618048550151362364593366016156444058628100692101751474498391233676697119746706093550670448732745298509715759363246541386273102553222568319644303197045460655240398214, 7858938577422467459190895664050283673336940364897322060354180712824018269787248729751839325238125812391108725753991379963297124913793285702425516392872437347673097280115339296248491915167860446663268712714256048945884822544036314271402979338687106232571397169305257722190918112487050032218510473812266287543693314893256292997911631092098207860736, 11652558851973258880138142886144605372718344182602513536165545913311359951545002369450227297557857695070493177822606273627080106587884350122617499572904172533787692428234135964742974940118104404517081111762312765708184923735685363923296168598714104749476524334625798594455283061783611813068412652381428849247176311543960004381795279714845770664067, 4006250025644459996540994045049609430076783763250051494968623990520877602583835680191206749528176974088227898521832757792019141137395718053776827665297449761001774231361604050116683516981338495221026216306206304321024003962522986377037860534167455724666112532359838077423980897407531426585434989917079560568535596905525442334687513175385599395210, 4480410132062711409203498141320546339676119346686893010136890089919000230931351850520309345859616297240007135761999502796067971842357801591147611320063893666117965290116755334702955545475183847890447795224226551768814119450059307498650501482085843162812874310642447179759062948185055337557949087677745274235025864898733779683641876507581310372355, 12040159136366488874800047717428714764655490176595910004855210922888223172107135763524505161255431864828220737956369782326920132254018311864007763532718143841853367941887330815469883273780829243811740331350143927051504629520995062298188596501530098091377811114543385281163932983394785030210713500316938125222513754436917155688948332985371987297547, 4126414183478028756049207662007635934299820025537345027395038714799503402756068474939585317819288653687360635304081908625437627168170195448612173342449262441950532496958282184227086750273620156529880487523041250449125329334038010803838258500405381429118383714049052917172331973738865667836304283833698520787880135271133131262993567361444431546124, 23362008099704131156841941346173891986404183795648650486189081189091123696071322458738454281025788446919104901336983043389559771959223811161402234540887836673555554275706526564915016637081658968463284690309723915742653364050745688580280430886248827089277018933369475642707003865996949749578803868547970016141535108221470658665510122963192802478729, 3918043499934684631265314765870722994335949563789159613083002443111404068238288548132337714064997474524444413797006626882107524072366325592843050576541639275595384721626129327837351873222240844354300600513089170533704075347303159410290076373090241804366206885708489247309951766730657185053911422598365480414388754681227561763770811530004881244303, 3888627002742416867127982913921058310850667993239498111297940006733793490602070487785257296019217801977199861923973918913094278339728495596525924864893702769185426768559375994070875394543754433194700676793569116494094411829250595017884039389349381371490829065776712458278457333239676793343522423614063931523829149171144141124649432235506042684303, 8039757332134954780620824920199844442249972238049720717336392403866499826013409986528153880957076082738039566646618032582318139338804277341917492222074755425930287880683084978615740473421486254745668127572028675450233246533591458812558682868474165699772259104960130350162172767086471227778573011520036410015776308829289364147879805788686318603399, 3949340844253500243517594205897303557817343586744272467673284956337781456193319337710349116171059960238528878070262086409676276352416479749121428651897337376126450386984547048961298736075639107284220526145111830306925964390102358264004224161763572350095519732718338459097693198740984207456022815972304659177558588872050986800883397356465183802128]
+private def cw1 : List ℕ := [11744717482744546128123253260491468417532511806157932004339245407919775873546594449207379731465278723430080855575949717902455676336008590923872216374771811873471838861285645321403460443613768605338323636781592625597637643864649210967332170178610426456240022139400189014351589676021321167618815283299658122986370978938171680089731848257564496153992, 7951580883687706845328512370272593052290524070739963147456613759692149983690022325383313728717876268116723731490177672202709087496701511195841819029642904430302143256253528237976605542970145079357281280992526012712409564557836677064552315196612574545211481029844649919144005166726931609284612869900169041834543863651072035249892518483346553864851, 11894313174808465490788355534542850605081662782092049905855507235022292086078089806981105941042391449117239089593420512971996072336840179536642700199891218893700888280485638109837450065157800453003949754575017132589721610493643464482927768171963662952061399766560874098416240523513454650157964892944690674505075836343695706627148493112619049174035, 4009271319817151940295719978085942879386832078557146735131262643821855988839378143721947719342375460937112343068196898905478686787885091393220152586473774328573341010213478578731563847580918564844814998998818266612341544231717587564983629700250122243784502455178603810224045941370117243935371811294652486976682846444368853369437858169622747171726, 7892514648350905337456461887037370286836896236169217598545418649524558276941106896356014210418694787031741118295813915914230033508834666861545607297040137528079330465911642288193324950366444745085744396611577585968581888838559588007937478318295124575183966475090163331516834470927029763063416558752966414635642904375869660004820877687283377802763, 8279430133063303344556181355142301382637952031803259940718474199324397671272741153185548577589702225203057762879156388720427187464420267735182175958428970020795976817656427748891831263077334687545335535284686570943601706671813962740025234378405311621700527389055713868282248165888942564552804754984894812945088358802357095943829033034234776799505, 4010204056373450484996620393023691135300757745111146249629200559927033998937534639775114927816404331630098873738169847265092091554134694190100050477870405256986927357431967630855102238904633417458896722604051187537991756641738471381267031350199190863260973839949430219269587284836157516964624962385279365023669843684467229739714714726772435861524, 7833735342968428285312578696094244034719334480017350989806138170981773190267985599307930206079084825531453800689360511332711738332362055412107991178198551743521169989230140726940009261536208237132835130833010201263851906338293637735461507140328871599153095667418594040247972764726267822841122281033998526360265498565487239276294295255091317869328, 3951412205701434039784290841968870746635998645627681708770480955237918038794360242500594218419576144360726349627854451603768984166923206541446916671333818831717858738625718290124228367744091828090399757773434392780585534486545138722062900789637981922163039348730968207702916482592049006657424392994976475254406718404957428255844261165884673905543, 4130150011163984756824597443620251129304112833168676909356678275836143882404251340840794647117655437784216224687170156821817112295874540054251337886018355935580566508376675740208921536947070430621921417694337047065842646234461321374128626570048900677153035222145242884565028073534486059469273539696668586985629302623999557238881930649351853756301, 3832152635996457157927862931272230970998058930404985185342262112821268634484367985190022337120884356865522157755436502248774556637309746117266214983170567544241150650957437208162792605587255828728117169183762790904046954532273216355561971188624502320266770113132990218997534146848240859819201711440129190795143030845560443298927976117004496049161, 5021368032185244212891419475334336013848956793649072241912472010194386049210530103723707158259432700683594747050987211326679540712991427544132775745717388771076803513077770493897127565894491781404171805737406854021276877968924641449650504148206740217299423226857158351976729918157868818551469610459630671177441544052919040125766051645338661965072, 4813641914334968390740687713547907291543654390201396994439153625770866332613390807096159518892944197800589827005684559883754445813576189570787857473257401651447282818029417967969098791622417860657736297058575956061400283688108814664036157582852378505834988350685023862473188370771052474492315185699861139012461409729169164856822289674841871631255, 8162969112827501961007281955511526864442144889111309129125735246268914766650284798953475879125120008738245958607381161201833682527616353039453342975122655636817909951030181946831371581490645161520811112533508414033922531255622650548972512302404263398184372499097688319743927702144368406549256872521136915798064122581974746635528637117100962385043, 3952141100080329743683447015649787387780967497836662226962216781329397522394810849555395980207666127658556080002046529621190906973500090003419523117882611009968362393979256589990086329100372678290451746269094592898671399100376298939341457307239617145689452126560859174996729968456611774463853025497956086804331367260294566414261901839460019749658, 4606669423510432448396607144661254229015823655029433257863351408831101993873886185256163738620576321041036661088768351802681289263946458191414128538860380096086361644528414102578568974603994278547406494451578227888888368875031354335957224478823068256662662458814333942283017223256262046366093012419006773596586773602952029816040247088110356185755]
+private def cw2 : List ℕ := [7895079167270095292908218752814495831165801818171521588082704306023303795138862783921097989589314980438308446838761605962526246974880184732004630873915921717681398274432165609232506139329430774319096743896782909434023137353073398042672933050376463077475489780619400177306771354603166316453990357648140555724020729829697993523515627394998480471960, 5377905235032242427064769651423136835287189138084465501215006664189286255693897755193765495727254559068106933815977595073077550469155206511254053232727237239262939747884551614762566529612317174335801924940790619768586200542445166975518567451088627510186079205813695723410251085695329196460107491960373703717710434522773970881293726370540174723224, 4072059704318154981800049498998740266385467350198117104399922883662261004369260675681310415043761296712456863879833473103049153408769490034381110187457195517431876147468990488262451453167242129360184765282237828685419115796137799429656265927437040460512772012349387276457394701190369614460970414270593562307312688919428991761625297144400727000476, 8163670087877830856543192504795410139611392916794044267338222156048794586577220538453086078868259309348378360117765243601841999511959277060305317537972936683765762205346195738873394861829888755216487150452935452023259237191916737303502880613793624770597554394561438103941951721849929234395796005065072764007745135954117164464676142439592125336088, 4668043435364005026087709538127882296307627571793635100395192115367367964418326447533454595695470691307271148055749783975872756581537937652450465133906075647075120414004356039290508388378439528412183067650225072480872681486291527194459573560854373243742083343255537338481908455447664364134314738750498233162934736734105608867162435301349931637379, 4697197977440181998285194737902320526659730176305823582984849283361247137181804437139779781697989614234804206567543852658586541324313869788202326412043445980381373068143362549445189648335886050327859002651997615241655371305019555684906337872638811918103595470052686854557566857084512356298378415332526410918105057646193721460684473857273964284315, 8520699752197360964275702356441775947547684912585945634317136539373846811872905519246602881231293652315098880934062154948065098975699676324462914399915046439992364121401175317155353185092439955745134233375647657929897239741038583841214293114608490136746050732067652474182102658244440791735822542048345517859690547770308217805852920739815605177114, 3863895014162008664221809992736465875186892660871881096849926565147376126877268893833647563741807947410383886767256342577103324270896111250638211885456958207363263224911884641477519369342543343909421470176107852963665039142261627729794419540335673954631458487023334093905352637820311929924653792098950366094692810014880937391248538009450760127261, 4042871453063984201400439265335461386587535086767684136959533998530675130855474488749160955073678620205278716257971134722614631806857968033655002107658581132942126546790701646928099470284770565004973856565862850291192915262591190927616662567532610828283974576939169278213276620766338027739084433659732939825559084340464092380569923774954039974912, 8818462752154787557276191345319476935121511055965316067607323451646900404226223306571860640542902808177765987306970497965728844590325729427881508069717188825645965492690714371257129655801502900129849384557371051254702406565173288130373052695517127855879321300479769088861397707606211465554229334007388029839204852762936277491870517414822875267488, 4192467372773999570250811033809504147886624674092668291544778961066660799161068338957689088141022388122538251563306773385830710245725671630788698230280327050318891821785086087501018510337310332879910524974396761409554028015064344191338993957149069661091172869094610618400249342662869150760893858447940607132229412581842521509289066479481768657951, 4013705397523127165201108294868216261184674806445421816160353210001588699059674590366868871898181955867460435320458158980161447648160839119211747389120331233659593206525306598635312509372643938312106510576235419344425416265140725099273458109439127561408853309685752608378714620759353966167260430631745997556118569106757517174256912482795995549463, 15781744803731351490698540823756695921917442851762815801323465595176139282809700263841523336216923229545341965238632361566447198171337860468424464286849849540733174458358877307858847491136979034876207101469537741693094687390354315632690521823160183730810016303857114841142684089340678378157186844234145802345560392207274762849292631557090349191064, 5203851481799762221101522071992318058149563751734819254511088697508299197929971924105874640075855470565344758633343157473097153670995587179026796586976378449890440749758719485645894756342704550965197760050697768936227908547988178111858318932584622605723053510305974009709364721245216298512758926132167274749103150588143892628238778302275235627809, 48544362989976165826524547847063725560585623750801452222865629278646960645642320819642360989826039697130060878266418987890492421891806090484018701308492796332874372805220904617281559528305622464760891806832830908572191757345835693322199129113980008796983294779356913861984841830091975693752664050386236101270]
+private lemma cwl0 : checkWords 0 cw0 = true := by decide +kernel
+private lemma cwl1 : checkWords 1024 cw1 = true := by decide +kernel
+private lemma cwl2 : checkWords 2048 cw2 = true := by decide +kernel
+
+private lemma exists_ok (n : ℕ) (hhi : n < 3008) : ∃ v, okOne n v = true := by
+  by_cases h0 : n < 1024
+  · exact checkWords_spec 0 cw0 cwl0 n (by omega) (by simp only [cw0, List.length_cons, List.length_nil]; omega)
+  · by_cases h1 : n < 2048
+    · exact checkWords_spec 1024 cw1 cwl1 n (by omega) (by simp only [cw1, List.length_cons, List.length_nil]; omega)
+    · exact checkWords_spec 2048 cw2 cwl2 n (by omega) (by simp only [cw2, List.length_cons, List.length_nil]; omega)
 
 
-private theorem shiftBit {P Q : ℕ → Prop} {a d : ℕ} (ha : MaskSound P a)
-    (hd : ∀ x, P x → Q (x+d)) : MaskSound Q (a <<< d) := by
-  intro m h
-  rw [Nat.testBit_shiftLeft,Bool.and_eq_true] at h
-  have hm : d ≤ m := of_decide_eq_true h.1
-  simpa only [Nat.sub_add_cancel hm] using hd (m-d) (ha _ h.2)
+private def excList : List ℕ := [1, 2, 3, 4, 5, 6, 7, 8, 10, 520, 689, 740]
 
-private def shifted (weight : ℕ → ℕ) (a : ℕ) : List ℕ → ℕ
-  | [] => 0
-  | n :: ns => (a <<< weight n) ||| shifted weight a ns
+private lemma exc_no_sol : excList.all (fun n =>
+    (List.range (n + 1)).all (fun q =>
+      !(isPrime_small (q - 1) && isPrime_small (q + 1) && !hasGap q) ||
+      (List.range 10).all (fun k =>
+        let c := 2 - n % 2
+        let pw := 2 ^ k
+        !(decide (q + pw < n) && decide ((n - q - pw) % c = 0)) ||
+        let p := (n - q - pw) / c
+        !(isPrime_small p && !hasGap (p - 1) && !hasGap (p + 1))))) = true := by
+  decide +kernel
 
-private theorem shiftMany {P Q : ℕ → Prop} {a : ℕ} {weight : ℕ → ℕ} {ds : List ℕ}
-    (ha : MaskSound P a) (hd : ∀ d ∈ ds, ∀ x, P x → Q (x+weight d)) :
-    MaskSound Q (shifted weight a ds) := by
-  induction ds with
-  | nil => intro m h; simp [shifted] at h
-  | cons d ds ih =>
-    apply joinBits (shiftBit ha (hd d List.mem_cons_self))
-    exact ih (fun n hn => hd n (List.mem_cons_of_mem _ hn))
+private lemma exc_a_zero (n : ℕ) (hmem : n ∈ excList) : OMA.S_oeis_a210722.a n = 0 := by
+  unfold OMA.S_oeis_a210722.a
+  have hempty : {t : ℕ × ℕ × ℕ | OMA.S_oeis_a210722.P n t.1 t.2.1 t.2.2} = ∅ := by
+    ext ⟨p, q, k⟩
+    simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+    rintro ⟨heq, hp, hqm, hqp, hpm, hpp, hqpr⟩
+    have hnle : n ≤ 740 := by
+      have := List.all_eq_true.mp (by decide +kernel : excList.all (fun m => decide (m ≤ 740)) = true) n hmem
+      exact of_decide_eq_true this
+    have hqle : q ≤ n := by
+      rw [← heq]; exact le_trans (Nat.le_add_left q ((2 - n % 2) * p)) (Nat.le_add_right _ (2 ^ k))
+    have h2kle : 2 ^ k ≤ n := by
+      rw [← heq]; exact Nat.le_add_left (2 ^ k) _
+    have hklt : k < 10 := by
+      by_contra hge
+      have h10 : 2 ^ 10 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) (by omega)
+      omega
+    have h1 := List.all_eq_true.mp exc_no_sol n hmem
+    have h2 := List.all_eq_true.mp h1 q (List.mem_range.mpr (by omega))
+    have hqms : isPrime_small (q - 1) = true := (isPrime_small_iff _ (by omega)).mpr hqm
+    have hqps : isPrime_small (q + 1) = true := (isPrime_small_iff _ (by omega)).mpr hqp
+    have hqg : hasGap q = false := by
+      cases hg : hasGap q
+      · rfl
+      · exact absurd hqpr (not_practical_of_hasGap q hg)
+    simp only [hqms, hqps, hqg, Bool.not_false, Bool.and_self, Bool.not_true, Bool.false_or] at h2
+    have h3 := List.all_eq_true.mp h2 k (List.mem_range.mpr hklt)
+    have hppos : 0 < p := hp.pos
+    have hcpos : 1 ≤ 2 - n % 2 := by omega
+    have hqpw : q + 2 ^ k < n := by
+      have : 1 ≤ (2 - n % 2) * p := Nat.mul_pos hcpos hppos
+      omega
+    have hrem : n - q - 2 ^ k = (2 - n % 2) * p := by omega
+    have hmod : (n - q - 2 ^ k) % (2 - n % 2) = 0 := by
+      rw [hrem, Nat.mul_mod_right]
+    have hdiv : (n - q - 2 ^ k) / (2 - n % 2) = p := by
+      rw [hrem, Nat.mul_div_cancel_left p hcpos]
+    simp only [hqpw, hmod, decide_true, Bool.and_self, Bool.not_true, Bool.false_or, hdiv] at h3
+    have hple : p ≤ n := by
+      calc p ≤ (2 - n % 2) * p := Nat.le_mul_of_pos_left p hcpos
+        _ ≤ (2 - n % 2) * p + q := Nat.le_add_right _ _
+        _ ≤ (2 - n % 2) * p + q + 2 ^ k := Nat.le_add_right _ _
+        _ = n := heq
+    have hps : isPrime_small p = true := (isPrime_small_iff p (by omega)).mpr hp
+    have hpmg : hasGap (p - 1) = false := by
+      cases hg : hasGap (p - 1)
+      · rfl
+      · exact absurd hpm (not_practical_of_hasGap (p - 1) hg)
+    have hppg : hasGap (p + 1) = false := by
+      cases hg : hasGap (p + 1)
+      · rfl
+      · exact absurd hpp (not_practical_of_hasGap (p + 1) hg)
+    simp [hps, hpmg, hppg] at h3
+  rw [hempty]; simp
 
-private def points (ds : List ℕ) := shifted id 1 ds
-private theorem pointSound {P : ℕ → Prop} {ds : List ℕ} (h : ∀ m ∈ ds, P m) :
-    MaskSound P (points ds) := by
-  refine shiftMany (P:=fun x => x=0) (Q:=P) (weight:=id) (a:=1) (ds:=ds) ?_ ?_
-  · exact oneBit 0 rfl
-  · rintro m hm x rfl
-    simpa only [zero_add,id_eq] using h m hm
-
-private theorem consSpec {P : ℕ → Prop} {v : ℕ} {vs : List ℕ}
-    (hv : P v) (hvs : ∀ m ∈ vs, P m) : ∀ m ∈ v::vs, P m := by
-  intro m hm
-  rcases List.mem_cons.mp hm with rfl|h
-  · exact hv
-  · exact hvs m h
-
-private def pValues : List ℕ := [3, 5, 7, 17, 19, 29, 31, 41, 79, 89, 127, 197, 199, 271, 307, 379, 449, 461, 463, 521, 727, 811, 881, 919, 991, 1289]
-private theorem pCert3 : GoodP 3 := ⟨prime3, prat2, prat4⟩
-private theorem pCert5 : GoodP 5 := ⟨prime5, prat4, prat6⟩
-private theorem pCert7 : GoodP 7 := ⟨prime7, prat6, prat8⟩
-private theorem pCert17 : GoodP 17 := ⟨prime17, prat16, prat18⟩
-private theorem pCert19 : GoodP 19 := ⟨prime19, prat18, prat20⟩
-private theorem pCert29 : GoodP 29 := ⟨prime29, prat28, prat30⟩
-private theorem pCert31 : GoodP 31 := ⟨prime31, prat30, prat32⟩
-private theorem pCert41 : GoodP 41 := ⟨prime41, prat40, prat42⟩
-private theorem pCert79 : GoodP 79 := ⟨prime79, prat78, prat80⟩
-private theorem pCert89 : GoodP 89 := ⟨prime89, prat88, prat90⟩
-private theorem pCert127 : GoodP 127 := ⟨prime127, prat126, prat128⟩
-private theorem pCert197 : GoodP 197 := ⟨prime197, prat196, prat198⟩
-private theorem pCert199 : GoodP 199 := ⟨prime199, prat198, prat200⟩
-private theorem pCert271 : GoodP 271 := ⟨prime271, prat270, prat272⟩
-private theorem pCert307 : GoodP 307 := ⟨prime307, prat306, prat308⟩
-private theorem pCert379 : GoodP 379 := ⟨prime379, prat378, prat380⟩
-private theorem pCert449 : GoodP 449 := ⟨prime449, prat448, prat450⟩
-private theorem pCert461 : GoodP 461 := ⟨prime461, prat460, prat462⟩
-private theorem pCert463 : GoodP 463 := ⟨prime463, prat462, prat464⟩
-private theorem pCert521 : GoodP 521 := ⟨prime521, prat520, prat522⟩
-private theorem pCert727 : GoodP 727 := ⟨prime727, prat726, prat728⟩
-private theorem pCert811 : GoodP 811 := ⟨prime811, prat810, prat812⟩
-private theorem pCert881 : GoodP 881 := ⟨prime881, prat880, prat882⟩
-private theorem pCert919 : GoodP 919 := ⟨prime919, prat918, prat920⟩
-private theorem pCert991 : GoodP 991 := ⟨prime991, prat990, prat992⟩
-private theorem pCert1289 : GoodP 1289 := ⟨prime1289, prat1288, prat1290⟩
-private theorem pSound : ∀ m ∈ pValues, GoodP m :=
-  (consSpec pCert3 (consSpec pCert5 (consSpec pCert7 (consSpec pCert17 (consSpec pCert19 (consSpec pCert29 (consSpec pCert31 (consSpec pCert41 (consSpec pCert79 (consSpec pCert89 (consSpec pCert127 (consSpec pCert197 (consSpec pCert199 (consSpec pCert271 (consSpec pCert307 (consSpec pCert379 (consSpec pCert449 (consSpec pCert461 (consSpec pCert463 (consSpec pCert521 (consSpec pCert727 (consSpec pCert811 (consSpec pCert881 (consSpec pCert919 (consSpec pCert991 (consSpec pCert1289 (by simp)))))))))))))))))))))))))))
-
-private def qValues : List ℕ := [4, 6, 12, 18, 30, 42, 60, 72, 108, 150, 180, 192, 198, 228, 240, 270, 312, 348, 420, 432, 462, 522, 570, 600, 660, 810, 828, 858, 882, 1020, 1032, 1050, 1092, 1152, 1230, 1290, 1302, 1320, 1428, 1452, 1482, 1488, 1620, 1722, 1872, 1932, 1950, 1998, 2028, 2088, 2112, 2130, 2142, 2268, 2310, 2340, 2550, 2592, 2688, 2730, 2790, 2970]
-private theorem qCert4 : GoodQ 4 := ⟨prime3, prime5, prat4⟩
-private theorem qCert6 : GoodQ 6 := ⟨prime5, prime7, prat6⟩
-private theorem qCert12 : GoodQ 12 := ⟨prime11, prime13, prat12⟩
-private theorem qCert18 : GoodQ 18 := ⟨prime17, prime19, prat18⟩
-private theorem qCert30 : GoodQ 30 := ⟨prime29, prime31, prat30⟩
-private theorem qCert42 : GoodQ 42 := ⟨prime41, prime43, prat42⟩
-private theorem qCert60 : GoodQ 60 := ⟨prime59, prime61, prat60⟩
-private theorem qCert72 : GoodQ 72 := ⟨prime71, prime73, prat72⟩
-private theorem qCert108 : GoodQ 108 := ⟨prime107, prime109, prat108⟩
-private theorem qCert150 : GoodQ 150 := ⟨prime149, prime151, prat150⟩
-private theorem qCert180 : GoodQ 180 := ⟨prime179, prime181, prat180⟩
-private theorem qCert192 : GoodQ 192 := ⟨prime191, prime193, prat192⟩
-private theorem qCert198 : GoodQ 198 := ⟨prime197, prime199, prat198⟩
-private theorem qCert228 : GoodQ 228 := ⟨prime227, prime229, prat228⟩
-private theorem qCert240 : GoodQ 240 := ⟨prime239, prime241, prat240⟩
-private theorem qCert270 : GoodQ 270 := ⟨prime269, prime271, prat270⟩
-private theorem qCert312 : GoodQ 312 := ⟨prime311, prime313, prat312⟩
-private theorem qCert348 : GoodQ 348 := ⟨prime347, prime349, prat348⟩
-private theorem qCert420 : GoodQ 420 := ⟨prime419, prime421, prat420⟩
-private theorem qCert432 : GoodQ 432 := ⟨prime431, prime433, prat432⟩
-private theorem qCert462 : GoodQ 462 := ⟨prime461, prime463, prat462⟩
-private theorem qCert522 : GoodQ 522 := ⟨prime521, prime523, prat522⟩
-private theorem qCert570 : GoodQ 570 := ⟨prime569, prime571, prat570⟩
-private theorem qCert600 : GoodQ 600 := ⟨prime599, prime601, prat600⟩
-private theorem qCert660 : GoodQ 660 := ⟨prime659, prime661, prat660⟩
-private theorem qCert810 : GoodQ 810 := ⟨prime809, prime811, prat810⟩
-private theorem qCert828 : GoodQ 828 := ⟨prime827, prime829, prat828⟩
-private theorem qCert858 : GoodQ 858 := ⟨prime857, prime859, prat858⟩
-private theorem qCert882 : GoodQ 882 := ⟨prime881, prime883, prat882⟩
-private theorem qCert1020 : GoodQ 1020 := ⟨prime1019, prime1021, prat1020⟩
-private theorem qCert1032 : GoodQ 1032 := ⟨prime1031, prime1033, prat1032⟩
-private theorem qCert1050 : GoodQ 1050 := ⟨prime1049, prime1051, prat1050⟩
-private theorem qCert1092 : GoodQ 1092 := ⟨prime1091, prime1093, prat1092⟩
-private theorem qCert1152 : GoodQ 1152 := ⟨prime1151, prime1153, prat1152⟩
-private theorem qCert1230 : GoodQ 1230 := ⟨prime1229, prime1231, prat1230⟩
-private theorem qCert1290 : GoodQ 1290 := ⟨prime1289, prime1291, prat1290⟩
-private theorem qCert1302 : GoodQ 1302 := ⟨prime1301, prime1303, prat1302⟩
-private theorem qCert1320 : GoodQ 1320 := ⟨prime1319, prime1321, prat1320⟩
-private theorem qCert1428 : GoodQ 1428 := ⟨prime1427, prime1429, prat1428⟩
-private theorem qCert1452 : GoodQ 1452 := ⟨prime1451, prime1453, prat1452⟩
-private theorem qCert1482 : GoodQ 1482 := ⟨prime1481, prime1483, prat1482⟩
-private theorem qCert1488 : GoodQ 1488 := ⟨prime1487, prime1489, prat1488⟩
-private theorem qCert1620 : GoodQ 1620 := ⟨prime1619, prime1621, prat1620⟩
-private theorem qCert1722 : GoodQ 1722 := ⟨prime1721, prime1723, prat1722⟩
-private theorem qCert1872 : GoodQ 1872 := ⟨prime1871, prime1873, prat1872⟩
-private theorem qCert1932 : GoodQ 1932 := ⟨prime1931, prime1933, prat1932⟩
-private theorem qCert1950 : GoodQ 1950 := ⟨prime1949, prime1951, prat1950⟩
-private theorem qCert1998 : GoodQ 1998 := ⟨prime1997, prime1999, prat1998⟩
-private theorem qCert2028 : GoodQ 2028 := ⟨prime2027, prime2029, prat2028⟩
-private theorem qCert2088 : GoodQ 2088 := ⟨prime2087, prime2089, prat2088⟩
-private theorem qCert2112 : GoodQ 2112 := ⟨prime2111, prime2113, prat2112⟩
-private theorem qCert2130 : GoodQ 2130 := ⟨prime2129, prime2131, prat2130⟩
-private theorem qCert2142 : GoodQ 2142 := ⟨prime2141, prime2143, prat2142⟩
-private theorem qCert2268 : GoodQ 2268 := ⟨prime2267, prime2269, prat2268⟩
-private theorem qCert2310 : GoodQ 2310 := ⟨prime2309, prime2311, prat2310⟩
-private theorem qCert2340 : GoodQ 2340 := ⟨prime2339, prime2341, prat2340⟩
-private theorem qCert2550 : GoodQ 2550 := ⟨prime2549, prime2551, prat2550⟩
-private theorem qCert2592 : GoodQ 2592 := ⟨prime2591, prime2593, prat2592⟩
-private theorem qCert2688 : GoodQ 2688 := ⟨prime2687, prime2689, prat2688⟩
-private theorem qCert2730 : GoodQ 2730 := ⟨prime2729, prime2731, prat2730⟩
-private theorem qCert2790 : GoodQ 2790 := ⟨prime2789, prime2791, prat2790⟩
-private theorem qCert2970 : GoodQ 2970 := ⟨prime2969, prime2971, prat2970⟩
-private theorem qSound : ∀ m ∈ qValues, GoodQ m :=
-  (consSpec qCert4 (consSpec qCert6 (consSpec qCert12 (consSpec qCert18 (consSpec qCert30 (consSpec qCert42 (consSpec qCert60 (consSpec qCert72 (consSpec qCert108 (consSpec qCert150 (consSpec qCert180 (consSpec qCert192 (consSpec qCert198 (consSpec qCert228 (consSpec qCert240 (consSpec qCert270 (consSpec qCert312 (consSpec qCert348 (consSpec qCert420 (consSpec qCert432 (consSpec qCert462 (consSpec qCert522 (consSpec qCert570 (consSpec qCert600 (consSpec qCert660 (consSpec qCert810 (consSpec qCert828 (consSpec qCert858 (consSpec qCert882 (consSpec qCert1020 (consSpec qCert1032 (consSpec qCert1050 (consSpec qCert1092 (consSpec qCert1152 (consSpec qCert1230 (consSpec qCert1290 (consSpec qCert1302 (consSpec qCert1320 (consSpec qCert1428 (consSpec qCert1452 (consSpec qCert1482 (consSpec qCert1488 (consSpec qCert1620 (consSpec qCert1722 (consSpec qCert1872 (consSpec qCert1932 (consSpec qCert1950 (consSpec qCert1998 (consSpec qCert2028 (consSpec qCert2088 (consSpec qCert2112 (consSpec qCert2130 (consSpec qCert2142 (consSpec qCert2268 (consSpec qCert2310 (consSpec qCert2340 (consSpec qCert2550 (consSpec qCert2592 (consSpec qCert2688 (consSpec qCert2730 (consSpec qCert2790 (consSpec qCert2970 (by simp)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-
-
-private def pairBits (t : ℕ) := shifted (fun p => (2-t)*p) (points qValues) pValues
-private def allReps (t : ℕ) := shifted (fun k => 2^k) (pairBits t) (List.range 12)
-
-private def HasPair (t n : ℕ) := ∃ p q, GoodP p ∧ GoodQ q ∧ (2-t)*p+q=n
-private def HasRep (t n : ℕ) := ∃ p q k, GoodP p ∧ GoodQ q ∧ (2-t)*p+q+2^k=n
-
-private theorem pairSound (t : ℕ) : MaskSound (HasPair t) (pairBits t) := by
-  refine shiftMany (P:=GoodQ) (Q:=HasPair t) (weight:=fun p => (2-t)*p) (ds:=pValues) (pointSound qSound) ?_
-  intro p hp q hq
-  exact ⟨p,q,pSound p hp,hq,Nat.add_comm _ _⟩
-
-private theorem allRepsSound (t : ℕ) : MaskSound (HasRep t) (allReps t) := by
-  refine shiftMany (P:=HasPair t) (Q:=HasRep t) (weight:=fun k => 2^k) (ds:=List.range 12) (pairSound t) ?_
-  rintro k hk x ⟨p,q,hp,hq,he⟩
-  exact ⟨p,q,k,hp,hq,by rw [he]⟩
-
-private def ignoreValues : List ℕ := [0,1,2,3,4,5,6,7,8,10,520,689,740]
-private theorem ignoreSound : MaskSound (fun n => n=0 ∨ excluded n = true) (points ignoreValues) := by
-  apply pointSound
-  intro m hm
-  simp only [ignoreValues,List.mem_cons,List.not_mem_nil,or_false] at hm
-  rcases hm with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-
--- Eleven doublings produce a mask containing the given parity throughout the interval.
-private def everyOther (t : ℕ) : ℕ → ℕ
-  | 0 => 2^t
-  | i+1 => everyOther t i ||| (everyOther t i <<< (2^(i+1)))
-
-private theorem otherSound (t i : ℕ) : MaskSound (fun n => n%2=t%2) (everyOther t i) := by
-  induction i with
-  | zero => exact oneBit t rfl
-  | succ i ih =>
-    apply joinBits ih (shiftBit ih ?_)
-    intro n hn
-    rw [Nat.pow_succ]
-    omega
-
-private def totalBits (t : ℕ) := (allReps t ||| points ignoreValues) ||| everyOther (1-t) 11
-
-set_option maxRecDepth 12000 in
-private theorem fullEven : totalBits 0 &&& (2^3001-1) = 2^3001-1 := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem fullOdd : totalBits 1 &&& (2^3001-1) = 2^3001-1 := by decide +kernel
-
-private theorem hit (n : ℕ) (hb : n ≤ 3000) : (totalBits (n%2)).testBit n = true := by
-  have hh : totalBits (n%2) &&& (2^3001-1) = 2^3001-1 := by
-    rcases (show n%2=0 ∨ n%2=1 by omega) with he|he
-    · rw [he]; exact fullEven
-    · rw [he]; exact fullOdd
-  have h := congrArg (fun a : ℕ => a.testBit n) hh
-  simpa only [Nat.testBit_and, Nat.testBit_two_pow_sub_one, show n < 3001 by omega,
-    decide_true, Bool.and_true] using h
-
-private theorem finiteReps (n : ℕ) : Set.Finite {t : ℕ × ℕ × ℕ | P n t.1 t.2.1 t.2.2} := by
-  apply ((Set.finite_Iic n).prod ((Set.finite_Iic n).prod (Set.finite_Iic n))).subset
-  intro ⟨p,q,k⟩ ht
-  have he := (show P n p q k from ht).1
-  have hp : p ≤ (2-n%2)*p := Nat.le_mul_of_pos_left _ (by omega)
-  have hk : k < 2^k := Nat.lt_two_pow_self
-  exact ⟨by change p ≤ n; omega, by change q ≤ n; omega, by change k ≤ n; omega⟩
-
-
-private theorem positive {n : ℕ} (hn : 0<n) (hb : n ≤ 3000) (hok : excluded n = false) : 0 < a n := by
-  have h := hit n hb
-  simp only [totalBits,Nat.testBit_or,Bool.or_eq_true] at h
-  rcases h with (h|h)|h
-  · obtain ⟨p,q,k,⟨hp,ha,hb'⟩,⟨hx,hy,hc⟩,he⟩ := allRepsSound (n%2) n h
-    exact (Set.ncard_pos (finiteReps n)).2 ⟨(p,q,k),he,hp,hx,hy,ha,hb',hc⟩
-  · rcases ignoreSound n h with he|he
-    · omega
-    · simp [hok] at he
-  · have he := otherSound (1-n%2) 11 n h
-    omega
-
-private def missWord (j : ℕ) : ℕ :=
-  (if j < 12 then (if j < 6 then (if j < 3 then (if j < 1 then 4722370986469272649728 else (if j < 2 then 5708990770823849665437945712856564556011405312 else 4951760157146024699223867392)) else (if j < 4 then 4722370986483231232000 else (if j < 5 then 5708990792091487456791797844273530208805457920 else 5192296858534836851902537487351808))) else (if j < 9 then (if j < 7 then 18554220005177488594962519428678648746601353216 else (if j < 8 then 4951764879508021565722726400 else 17694688272185658634932331488989425972224)) else (if j < 10 then 11155817117136046586183273130043089052762112 else (if j < 11 then 5444517870739967175571135240007887880192 else 36761867421966343712735034881024)))) else (if j < 18 then (if j < 15 then (if j < 13 then 4722366482869645213696 else (if j < 14 then 4951760157141521103891464192 else 4503599627370496)) else (if j < 16 then 17592186044416 else (if j < 17 then 9223372036854775808 else 9223372036854775808))) else (if j < 21 then (if j < 19 then 18554225449695349188773133016837155681267093504 else (if j < 20 then 21267647932558653966475549667569434624 else 5192296858534836851902533184009216)) else (if j < 22 then 4503599635763200 else (if j < 23 then 0 else 0)))))
-
-private def miss (i : ℕ) := (missWord (i/32) >>> (5*(i%32))) % 32
-
-
-private def possible (m : ℕ) : Bool :=
-  let k := miss m
-  decide (k = 0 ∨ m < k ∨ k ≤ ∑ d ∈ (Finset.range (k+1)).filter (fun d => d ∣ m), d)
-
-private theorem possibleOf {m : ℕ} (hp : Practical m) : possible m = true := by
-  apply decide_eq_true
-  by_cases h : m < miss m
-  · exact Or.inr (Or.inl h)
-  right
-  right
-  have hm : m ∈ m.divisors := Nat.mem_divisors.mpr ⟨dvd_refl _,hp.1.ne'⟩
-  have hsum : m ≤ ∑ d ∈ m.divisors,d := Finset.single_le_sum (fun d _ => Nat.zero_le d) hm
-  obtain ⟨t,hsub,ht⟩ := hp.2 (miss m) (by omega)
-  have hsmall : t ⊆ (Finset.range (miss m+1)).filter (fun d => d ∣ m) := by
-    intro x hx
-    have hle : x ≤ ∑ d ∈ t,d := Finset.single_le_sum (fun d _ => Nat.zero_le d) hx
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),(Nat.mem_divisors.mp (hsub hx)).1⟩
-  exact ht.ge.trans (Finset.sum_le_sum_of_subset hsmall)
-
-private def excludedMask : ℕ := 0x414004010040100044044000004000010000000100000000100000004000004004000004000001040440404000014000010044010440004414440100004004010504100040400004444000404004010100000004408
-private def primeMask : ℕ := 0x820808020200808220028208a00800a20828208020a08200820000a00208808808008a20208828028020220208820808228020800228800200a20a08208028228800800a28028208820a00a08800228a20208828828208a20a08a28ac
-
-private def flagRow (m : ℕ) :=
-  decide (743 ≤ m) || ((decide m.Prime == primeMask.testBit m) &&
-    (!excludedMask.testBit m || !possible m))
-
-private def flagsBlock (j : ℕ) := (List.range 50).all (fun i => flagRow (50*j+i))
-
-private theorem flags_0 : flagsBlock 0 = true := by decide +kernel
-private theorem flags_1 : flagsBlock 1 = true := by decide +kernel
-private theorem flags_2 : flagsBlock 2 = true := by decide +kernel
-private theorem flags_3 : flagsBlock 3 = true := by decide +kernel
-private theorem flags_4 : flagsBlock 4 = true := by decide +kernel
-private theorem flags_5 : flagsBlock 5 = true := by decide +kernel
-private theorem flags_6 : flagsBlock 6 = true := by decide +kernel
-private theorem flags_7 : flagsBlock 7 = true := by decide +kernel
-private theorem flags_8 : flagsBlock 8 = true := by decide +kernel
-private theorem flags_9 : flagsBlock 9 = true := by decide +kernel
-private theorem flags_10 : flagsBlock 10 = true := by decide +kernel
-private theorem flags_11 : flagsBlock 11 = true := by decide +kernel
-private theorem flags_12 : flagsBlock 12 = true := by decide +kernel
-private theorem flags_13 : flagsBlock 13 = true := by decide +kernel
-private theorem flags_14 : flagsBlock 14 = true := by decide +kernel
-
-private theorem flagsBlocks (j : Fin 15) : flagsBlock j.val = true := by
-  fin_cases j
-  · exact flags_0
-  · exact flags_1
-  · exact flags_2
-  · exact flags_3
-  · exact flags_4
-  · exact flags_5
-  · exact flags_6
-  · exact flags_7
-  · exact flags_8
-  · exact flags_9
-  · exact flags_10
-  · exact flags_11
-  · exact flags_12
-  · exact flags_13
-  · exact flags_14
-
-private theorem flagsAt (i : ℕ) (hi : i < 750) : flagRow i = true := by
-  have h := List.all_eq_true.mp (flagsBlocks ⟨i/50, by omega⟩) (i%50) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
-  change flagRow (50*(i/50)+i%50) = true at h
-  rwa [show 50*(i/50)+i%50=i by omega] at h
-
-private theorem flagAt (m : ℕ) (hm : m < 743) :
-    ((decide m.Prime == primeMask.testBit m) && (!excludedMask.testBit m || !possible m)) = true := by
-  have h := flagsAt m (by omega)
-  simpa only [flagRow, show ¬743 ≤ m by omega, decide_false, Bool.false_or] using h
-
-private theorem prime_flag {m : ℕ} (hm : m < 743) (hp : m.Prime) :
-    primeMask.testBit m = true := by
-  have h := (Bool.and_eq_true_iff.mp (flagAt m hm)).1
-  have he : decide m.Prime = primeMask.testBit m := eq_of_beq h
-  simpa only [hp,decide_true] using he.symm
-
-private theorem practical_flag {m : ℕ} (hm : m < 743) (hp : Practical m) :
-    excludedMask.testBit m = false := by
-  have h := (Bool.and_eq_true_iff.mp (flagAt m hm)).2
-  simpa only [possibleOf hp,Bool.not_true,Bool.or_false,Bool.not_eq_true'] using h
-
-private def forbidden (n p k : ℕ) :=
-  let q := n-((2-n%2)*p+2^k)
-  !(decide ((2-n%2)*p+q+2^k=n) && primeMask.testBit p && primeMask.testBit (q-1) &&
-    primeMask.testBit (q+1) && !excludedMask.testBit (p-1) &&
-    !excludedMask.testBit (p+1) && !excludedMask.testBit q)
-
-private def viable (p : ℕ) := primeMask.testBit p &&
-  !excludedMask.testBit (p-1) && !excludedMask.testBit (p+1)
-private def negativeRow (p : ℕ) := !viable p ||
-  [1,2,3,4,5,6,7,8,10,520,689,740].all (fun n =>
-    decide (n < p) || (List.range 10).all (fun k => forbidden n p k))
-
-private def excludeChecksBlock (j : ℕ) := (List.range 50).all (fun i => negativeRow (50*j+i))
-
-private theorem excludeChecks_0 : excludeChecksBlock 0 = true := by decide +kernel
-private theorem excludeChecks_1 : excludeChecksBlock 1 = true := by decide +kernel
-private theorem excludeChecks_2 : excludeChecksBlock 2 = true := by decide +kernel
-private theorem excludeChecks_3 : excludeChecksBlock 3 = true := by decide +kernel
-private theorem excludeChecks_4 : excludeChecksBlock 4 = true := by decide +kernel
-private theorem excludeChecks_5 : excludeChecksBlock 5 = true := by decide +kernel
-private theorem excludeChecks_6 : excludeChecksBlock 6 = true := by decide +kernel
-private theorem excludeChecks_7 : excludeChecksBlock 7 = true := by decide +kernel
-private theorem excludeChecks_8 : excludeChecksBlock 8 = true := by decide +kernel
-private theorem excludeChecks_9 : excludeChecksBlock 9 = true := by decide +kernel
-private theorem excludeChecks_10 : excludeChecksBlock 10 = true := by decide +kernel
-private theorem excludeChecks_11 : excludeChecksBlock 11 = true := by decide +kernel
-private theorem excludeChecks_12 : excludeChecksBlock 12 = true := by decide +kernel
-private theorem excludeChecks_13 : excludeChecksBlock 13 = true := by decide +kernel
-private theorem excludeChecks_14 : excludeChecksBlock 14 = true := by decide +kernel
-
-private theorem excludeChecksBlocks (j : Fin 15) : excludeChecksBlock j.val = true := by
-  fin_cases j
-  · exact excludeChecks_0
-  · exact excludeChecks_1
-  · exact excludeChecks_2
-  · exact excludeChecks_3
-  · exact excludeChecks_4
-  · exact excludeChecks_5
-  · exact excludeChecks_6
-  · exact excludeChecks_7
-  · exact excludeChecks_8
-  · exact excludeChecks_9
-  · exact excludeChecks_10
-  · exact excludeChecks_11
-  · exact excludeChecks_12
-  · exact excludeChecks_13
-  · exact excludeChecks_14
-
-private theorem excludeChecksAt (i : ℕ) (hi : i < 750) : negativeRow i = true := by
-  have h := List.all_eq_true.mp (excludeChecksBlocks ⟨i/50, by omega⟩) (i%50) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
-  change negativeRow (50*(i/50)+i%50) = true at h
-  rwa [show 50*(i/50)+i%50=i by omega] at h
-
-private theorem noReps {n : ℕ} (hm : excluded n = true) : ¬ 0 < a n := by
-  have hin : n ∈ [1,2,3,4,5,6,7,8,10,520,689,740] := by
-    simpa [excluded] using hm
-  have hb : n ≤ 740 := by simp at hin; omega
-  intro ha
-  obtain ⟨⟨p,q,k⟩,he,hp,hx,hy,ha',hb',hc⟩ := (Set.ncard_pos (finiteReps n)).mp ha
-  change (2-n%2)*p+q+2^k=n at he
-  have hple : p ≤ (2-n%2)*p := Nat.le_mul_of_pos_left _ (by omega)
-  have hsum : (2-n%2)*p+q ≤ n := calc
-    (2-n%2)*p+q ≤ (2-n%2)*p+q+2^k := Nat.le_add_right _ _
-    _ = n := he
-  have pq : q ≤ n := (Nat.le_add_left _ _).trans hsum
-  have pp : p ≤ n := hple.trans ((Nat.le_add_right _ _).trans hsum)
-  have hk : k < 10 := by
-    by_contra! hk
-    have hpow : (2:ℕ)^10 ≤ 2^k := Nat.pow_le_pow_right (by decide) hk
-    omega
-  have hq : n-((2-n%2)*p+2^k)=q := by omega
-  have fp := prime_flag (by omega : p < 743) hp
-  have fx := prime_flag (by omega : q-1 < 743) hx
-  have fy := prime_flag (by omega : q+1 < 743) hy
-  have fa := practical_flag (by omega : p-1 < 743) ha'
-  have fb := practical_flag (by omega : p+1 < 743) hb'
-  have fc := practical_flag (by omega : q < 743) hc
-  have hv : viable p = true := by simp [viable,fp,fa,fb]
-  have hh := excludeChecksAt p (by omega)
-  simp only [negativeRow,hv,Bool.not_true,Bool.false_or] at hh
-  have he2 := List.all_eq_true.mp hh n hin
-  simp only [show ¬ n < p by omega, decide_false, Bool.false_or] at he2
-  have he3 := List.all_eq_true.mp he2 k (List.mem_range.mpr hk)
-  simpa [forbidden,hq,he,fp,fx,fy,fa,fb,fc] using he3
+end OeisA210722R1H1
 
 theorem OMA.solution : OMA.R_oeis_a210722_R1.H1 := by
-  intro n hn hb
-  by_cases h : excluded n = true
-  · have he := noReps h
-    simp only [excluded,decide_eq_true_eq] at h
-    simp [h, he]
-  · have hf : excluded n = false := Bool.eq_false_iff.mpr h
-    have hp := positive hn hb hf
-    simp only [excluded,decide_eq_true_eq] at h
-    simp [h,hp]
+  intro n hpos hle
+  constructor
+  · intro ha hmem
+    have hl : n ∈ OeisA210722R1H1.excList := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+      simp only [OeisA210722R1H1.excList, List.mem_cons, List.not_mem_nil, or_false]; exact hmem
+    have := OeisA210722R1H1.exc_a_zero n hl
+    omega
+  · intro hnmem
+    have he : OeisA210722R1H1.isExc n = false := by
+      by_contra hne
+      have ht : OeisA210722R1H1.isExc n = true := by cases h : OeisA210722R1H1.isExc n <;> simp_all
+      apply hnmem
+      simp only [OeisA210722R1H1.isExc, Bool.or_eq_true, beq_iff_eq] at ht
+      simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+    obtain ⟨v, hv⟩ := OeisA210722R1H1.exists_ok n (by omega)
+    unfold OeisA210722R1H1.okOne at hv
+    have hcond : (n == 0 || 3000 < n || OeisA210722R1H1.isExc n) = false := by
+      simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, decide_eq_false_iff_not]
+      exact ⟨⟨by omega, by omega⟩, he⟩
+    rw [hcond] at hv
+    simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hv
+    rcases hv with ⟨⟨hpi, hqi⟩, hsum⟩
+    set pi := v % 128
+    set qi := (v >>> 7) % 128
+    set k := v >>> 14
+    set p := OeisA210722R1H1.pArr[pi]!
+    set q := OeisA210722R1H1.qArr[qi]!
+    have hpok := List.all_eq_true.mp OeisA210722R1H1.pArr_ok pi (List.mem_range.mpr hpi)
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hpok
+    rcases hpok with ⟨⟨⟨hple, hpp⟩, hpm⟩, hppp⟩
+    have hqok := List.all_eq_true.mp OeisA210722R1H1.qArr_ok qi (List.mem_range.mpr hqi)
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hqok
+    rcases hqok with ⟨⟨⟨hqle, hqm⟩, hqp⟩, hqpr⟩
+    have hP : OMA.S_oeis_a210722.P n p q k :=
+      ⟨hsum,
+       (OeisA210722R1H1.isPrime_small_iff _ (by omega)).mp hpp,
+       (OeisA210722R1H1.isPrime_small_iff _ (by omega)).mp hqm,
+       (OeisA210722R1H1.isPrime_small_iff _ (by omega)).mp hqp,
+       OeisA210722R1H1.practical_of_isPractFast _ (by omega) hpm,
+       OeisA210722R1H1.practical_of_isPractFast _ (by omega) hppp,
+       OeisA210722R1H1.practical_of_isPractFast _ (by omega) hqpr⟩
+    have hfin : {t : ℕ × ℕ × ℕ | OMA.S_oeis_a210722.P n t.1 t.2.1 t.2.2}.Finite := by
+      refine ((Set.finite_Iic n).prod ((Set.finite_Iic n).prod (Set.finite_Iic n))).subset ?_
+      rintro ⟨a, b, c⟩ h
+      simp only [Set.mem_ofPred_eq, OMA.S_oeis_a210722.P] at h
+      have h1 : 1 ≤ 2 - n % 2 := by omega
+      have h2 : a ≤ (2 - n % 2) * a := Nat.le_mul_of_pos_left a h1
+      have h3 : c ≤ 2 ^ c := le_of_lt (Nat.lt_two_pow_self)
+      simp only [Set.mem_prod, Set.mem_Iic]
+      exact ⟨by omega, by omega, by omega⟩
+    exact (Set.ncard_pos hfin).mpr ⟨(p, q, k), hP⟩

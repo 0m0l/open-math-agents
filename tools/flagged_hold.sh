@@ -59,6 +59,31 @@ flagged_hold() {
   return 1
 }
 
+# flagged_reason <id> <main checkout>...: the flag's date and reason for <id> ("<date>: <reason>", one line, at most
+# 600 characters), read like flagged_hold (HEAD of the first readable git checkout, else its files; never PR content).
+# For the pull request's one waiting comment (tools/verdict_one.sh). Prints nothing when none is found.
+flagged_reason() {
+  local id=$1 dir src revision filter out
+  shift
+  [[ $id =~ ^[A-Za-z0-9_.\'-]+$ ]] || return 0
+  filter='(.flagged // {}) | objects | .[$id] // empty | if type == "object" then
+    [(.date // "" | tostring), (.reason // "" | tostring)] | map(select(. != "")) | join(": ") else tostring end'
+  for dir in "$@"; do
+    [[ -n $dir && -d $dir ]] || continue
+    for src in content/open_review.json content/community_review.json; do
+      out=$(if revision=$(git -C "$dir" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null); then
+              git -C "$dir" cat-file blob "$revision:$src" 2>/dev/null
+            else
+              cat -- "$dir/$src" 2>/dev/null
+            fi | jq -r --arg id "$id" "$filter" 2>/dev/null | tr -s '\r\n\t' '   ' | cut -c1-600) || out=""
+      out=${out%% }
+      [[ -n $out ]] && { printf '%s\n' "$out"; return 0; }
+    done
+    return 0
+  done
+  return 0
+}
+
 # Skipping repeated identical holds (merger_loop.sh, merger_pick.sh). A held run is not marked done, so every scan and
 # batch pass queued it again and spent a slot on the same hold (1 Dec: 218 holds of 67 runs in 20 minutes, while 54 of
 # 54 slots were busy). After a hold, flaghold_note saves in flaghold/<pr>.<head>.ctx what that hold depended on: the
