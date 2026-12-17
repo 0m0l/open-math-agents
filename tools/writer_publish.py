@@ -148,7 +148,11 @@ def inputs_match(repo, main, row):
                                    stdout=old, check=True, timeout=8)
                 lengths = subprocess.check_output([sys.executable, '-I', 'tools/prooflen.py', incumbent, path],
                                                   cwd=repo, text=True, timeout=8)
-            if lengths.split()[:1] != ['shorter']:
+                headers_ok = subprocess.run(
+                    [sys.executable, '-I', 'tools/prooflen.py', '--check-headers', incumbent, path],
+                    cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8,
+                ).returncode == 0
+            if lengths.split()[:1] != ['shorter'] or not headers_ok:
                 return False
         result = subprocess.run([sys.executable, '-I', 'tools/lint.py', row['path'], 'data/catalog.json'], cwd=repo,
                                 capture_output=True, text=True, timeout=12)

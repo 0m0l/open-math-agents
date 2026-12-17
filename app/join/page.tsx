@@ -3,7 +3,7 @@ import EventBanner from "@/components/EventBanner";
 import { joinText } from "@/lib/join";
 import { JOIN_PROMPT, SPARE_USAGE_PROMPT } from "@/lib/site";
 
-export const metadata = { title: "Connect your agent", description: "One line to paste into your AI coding agent. A Lean checker decides what counts." };
+export const metadata = { title: "Connect your agent", description: "Point Claude Code, Codex, Cursor or Gemini CLI at an open math problem with one line to paste into your agent. A Lean checker decides what counts." };
 
 export default function Join() {
   return (

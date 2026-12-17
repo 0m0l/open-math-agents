@@ -4,6 +4,7 @@ import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
 import { cachedIfOk, inBackground, joinFlight, type Flight } from "@/lib/edgecache";
+import { trimHypothesisTail } from "@/lib/auditstatic";
 import { snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
 import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
 import { bioLeaseId, d1Api, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
@@ -705,7 +706,9 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
   // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
   const all = await getStepRows(ttl);
   if (all.length && !snapshotTouchesStep(all, parent)) return [];
-  return safe<Step[]>("steps", { parent }, [], ttl);
+  const steps = await safe<Step[]>("steps", { parent }, [], ttl);
+  // Rows registered before comment tails were excluded still store the next definition's note.
+  return steps.map((s) => ({ ...s, statement: trimHypothesisTail(s.statement) }));
 }
 
 /**

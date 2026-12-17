@@ -47,14 +47,11 @@ lemma prime_case {k : ℕ} (hk : 40312 < k) (hp : (k + 8).Prime) (hv : (k + 8) �
     False := by
   have := Fact.mk hp
   have hw := @ZMod.wilsons_lemma (k + 8) _
-  have he : (k + 8 - 1)! = (k + 7) * ((k + 6) * ((k + 5) * ((k + 4) * ((k + 3) * ((k + 2) *
-      ((k + 1) * k !)))))) := by
-    rw [show k + 8 - 1 = k + 7 by omega]
-    simp only [Nat.factorial_succ]
-  rw [he] at hw
+  rw [show k + 8 - 1 = k + 7 by omega] at hw
+  simp only [Nat.factorial_succ] at hw
   push_cast at hw
   have hz : ((k + 8 : ℕ) : ZMod (k + 8)) = 0 := ZMod.natCast_self _
-  rw [show (8 ! : ℕ) = 40320 by decide] at hv
+  norm_num at hv
   have hv' : ((k ! + 40320 : ℕ) : ZMod (k + 8)) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hv
   push_cast at hz hv'
   have hk8 : (k : ZMod (k + 8)) = -8 := by linear_combination hz
@@ -74,7 +71,7 @@ lemma no_large (k : ℕ) (hk : 40312 < k) : ¬ OMA.S_oeis_a242747.Valid 8 k := b
   · have h1 := composite_dvd hk hp
     have h2 : (k + 8) ∣ 8 ! := (Nat.dvd_add_right h1).mp hv
     have h3 := Nat.le_of_dvd (Nat.factorial_pos 8) h2
-    rw [show (8 ! : ℕ) = 40320 by decide] at h3
+    norm_num at h3
     omega
 
 end OMA.P_oeis_a242747

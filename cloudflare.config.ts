@@ -19,10 +19,6 @@ export default defineConfig({
     // Workers Logs for 1% of requests (enough to rank the CPU-heavy routes; console.error lines are sampled too). Kept
     // here because a deploy resets what is set in the dashboard.
     observability: { enabled: true, headSamplingRate: 0.01 },
-    // Smart Placement: Cloudflare runs the Worker where requests finish fastest, usually near D1 and Supabase, instead of
-    // the visitor's nearest data centre, and only where that is faster overall (static assets stay at the edge). Fewer,
-    // warmer isolates: far fewer cold catalogue loads (the bulk of the CPU bill). Rollback: remove this line.
-    placement: { mode: "smart" },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -74,6 +70,8 @@ export default defineConfig({
       BIO_RL_NOTE: bindings.rateLimit({ namespace: "7303", simple: { limit: 20, period: 60 } }),
       BIO_RL_BOARD: bindings.rateLimit({ namespace: "7304", simple: { limit: 30, period: 60 } }),
       BIO_RL_RELEASE: bindings.rateLimit({ namespace: "7305", simple: { limit: 10, period: 60 } }),
+      // Uncached /api/problems/<id> answers per address and minute (worker/entry.ts problemLimited; 16 Dec, owner's go).
+      PROBLEM_RL: bindings.rateLimit({ namespace: "7310", simple: { limit: 30, period: 60 } }),
     },
   }),
 });

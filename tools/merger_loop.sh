@@ -356,6 +356,10 @@ note_review_failure() {  # $1 row key, $2 worker log
   if grep -qE ' orderstop=|waiting for an older checked writer|durable group publication not confirmed|writer cooldown' "$2" 2>/dev/null; then
     return 0
   fi
+  # a REST file list decided nothing (verdict_one.sh): the row waits MERGER_REST_WAIT, batch rows too (merger_turn.py)
+  if grep -q 'file list read through the REST API' "$2" 2>/dev/null; then
+    mkdir -p "$rows/.restwait" && : > "$rows/.restwait/$1" || :
+  fi
   f=$rows/.fails/$1
   read -r n at 2>/dev/null < "$f" || n=0
   [[ $n =~ ^[0-9]{1,6}$ ]] || n=0
@@ -677,6 +681,20 @@ budget() {  # never let the repository run dry: other jobs (checks, deploys) nee
   fi
   printf '%s\n' "$CAP" > "$ROOT/slots_cap.new" && mv "$ROOT/slots_cap.new" "$ROOT/slots_cap"; PREV_REM=$rem; PREV_T=$NOWB; PREV_RESET=$reset
 }
+# 16 Dec: .github/merger-api-refs 'on': exact live refs (main, a pull request's head) are read through one GraphQL query
+# first (tools/verify_writer_head.py --api-refs) and through Git only when the API does not confirm them. GitHub refused
+# or timed out most Git reads while the API budget was 97% unused. Absent or 'off': Git only, as before.
+api_refs_on() {  # $1 the runner workspace
+  local ctl=""
+  { read -r ctl < "$1/base/.github/merger-api-refs"; } 2>/dev/null || return 1
+  [[ ${ctl,,} == on ]]
+}
+# Workers append "<epoch> F|S" to $ROOT/git-reads.tsv for each PR head / merge ref Git read (verdict_one.sh); kept short
+trim_git_reads() {
+  local f="$ROOT/git-reads.tsv"
+  [[ -f $f ]] && (( $(wc -l < "$f") > 4000 )) || return 0
+  tail -n 1000 "$f" > "$f.tmp" && mv -f "$f.tmp" "$f" || rm -f "$f.tmp"
+}
 refresh() {  # main moved on (merges): pull it; each verdict slot's copy is synced when the slot next starts (sync_slot)
   # --try: give up at once (return 3) while base.lock is held, so the dispatcher does not wait behind a slot copy or the
   # backlog copy (11 Dec: 12 dispatcher freezes of 28-202 s in 30 min, no review admitted meanwhile).
@@ -696,7 +714,8 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
     # can skip the fetch. Never read a previous fetch's FETCH_HEAD on a hit.
     target=FETCH_HEAD
     if current=$(git -C "$ROOT/base" rev-parse --verify HEAD) && [[ $current =~ ^[0-9a-f]{40}$ ]] &&
-        live=$(cd "$ROOT" && python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) &&
+        live=$(cd "$ROOT" && { { api_refs_on "$ROOT" && python3 -I base/tools/verify_writer_head.py --api-refs refs/heads/main 2>/dev/null; } ||
+                               python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null; }) &&
         [[ $live == "$current"$'\t'refs/heads/main ]]; then
       target=$current
       echo "$(date -u +%H:%M:%S) refresh: unchanged main confirmed by GitHub" >> "$ROOT/merger_out.txt"
@@ -1157,7 +1176,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   fi
   local VT0; VT0=$(date +%s)
   ( cd "$W" && VERDICT_MODE="$MODE" OMA_GONE_DIR="$ROOT/gone-prs" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
-      OMA_SITE_YIELD_DIR="$ROOT/siteyield" OMA_FAILFAST_FILE="$ROOT/gh-failfast.tsv" timeout -k "${MERGER_WORKER_KILL_GRACE:-30}" 1200 bash "$B/tools/verdict_one.sh" ) > "$W/log.txt" 2>&1
+      OMA_SITE_YIELD_DIR="$ROOT/siteyield" OMA_FAILFAST_FILE="$ROOT/gh-failfast.tsv" OMA_GITREAD_FILE="$ROOT/git-reads.tsv" timeout -k "${MERGER_WORKER_KILL_GRACE:-30}" 1200 bash "$B/tools/verdict_one.sh" ) > "$W/log.txt" 2>&1
   local RC=$? SUM VT; VT=$(( $(date +%s) - VT0 ))
   # GitHub health for the dispatcher's back-off (tools/merger_backoff.sh)
   if declare -F github_backoff_record >/dev/null; then github_backoff_record "$RC" "$W/log.txt" || true; fi
@@ -1686,6 +1705,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     NOW=$(date -u +%s)   # read the clock here: NOW can be 20 s old, the length of a fail-fast pause
     github_backoff_update "$NOW" "$TARGET_SLOTS"
     if declare -F github_failfast_update >/dev/null; then github_failfast_update "$NOW"; fi
+    trim_git_reads
   fi
   NEW_CHECKOUT=0
   for (( i=1; i<=HIGH_SLOT; i++ )); do

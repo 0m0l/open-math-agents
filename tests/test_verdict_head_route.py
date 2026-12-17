@@ -19,7 +19,7 @@ GH = """#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 case "$*" in
   "api repos/example/test/pulls/7") cat "$PR_JSON" ;;
-  "api repos/example/test/pulls/7/files") echo '[{"filename":"proofs/New.lean","status":"added"}]' ;;
+  "api repos/example/test/pulls/7/files") echo '[{"filename":"proofs/New.lean","status":"added","contents_url":"https://api.github.com/repos/example/test/contents/proofs/New.lean?ref='"$HEAD_SHA"'"}]' ;;
   "api repos/example/test/contents/proofs/New.lean?ref=$HEAD_SHA --jq "*)
     echo 5389ecd09caee5c664540519f308971acf38f614
     echo base64
