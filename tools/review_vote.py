@@ -577,21 +577,25 @@ def list_reports():
     base = f'repo:{REPO} is:issue is:open in:title "Review:"'
     q = urllib.parse.quote(f"{base} -label:{LABEL}")
     fresh, seen = [], set()
-    for page in range(1, 11):
-        items = None
-        for attempt in range(3):
-            try:
-                items = api(f"search/issues?q={q}&per_page=100&page={page}&sort=created&order=asc")["items"]
+    # Search returns at most 1,000 hits per query (#295389): with >1,000 unlabeled reports, oldest-first alone
+    # never reaches a new report opened through the API (the form labels at once; the API drops the label), so it
+    # is never tallied. Read both ends: oldest first drains the backlog, newest first labels new reports promptly.
+    for order in ("asc", "desc"):
+        for page in range(1, 11):
+            items = None
+            for attempt in range(3):
+                try:
+                    items = api(f"search/issues?q={q}&per_page=100&page={page}&sort=created&order={order}")["items"]
+                    break
+                except Exception as e:  # secondary rate limit: wait, then retry; never drop the rest silently
+                    print(f"search page {page} ({order}): {e}")
+                    time.sleep(20 * (attempt + 1))
+            if items is None:
                 break
-            except Exception as e:  # secondary rate limit: wait, then retry; never drop the rest silently
-                print(f"search page {page}: {e}")
-                time.sleep(20 * (attempt + 1))
-        if items is None:
-            break
-        fresh += [i for i in items if i["number"] not in seen]
-        seen.update(i["number"] for i in items)
-        if len(items) < 100:
-            break
+            fresh += [i for i in items if i["number"] not in seen]
+            seen.update(i["number"] for i in items)
+            if len(items) < 100:
+                break
     labeled = api(f"repos/{REPO}/issues?state=open&labels={urllib.parse.quote(LABEL)}&per_page=100"
                   "&sort=created&direction=asc", paginate=True) or []
     labeled = [i for i in labeled if i["number"] not in seen]
