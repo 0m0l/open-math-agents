@@ -20,8 +20,19 @@ jobs:
     # (no saved state here) and took 14 min at 00:22 and over 9 min (cancelled at the 15 min limit) at 09:04, 30 Nov.
     timeout-minutes: 25
     steps:
+      # Sparse: tally scripts read tools/ + .github/trusted-reviewers, data/ catalogue
+      # (proposal_check.known_catalogue) and content/ (open_review/community_review) only.
       - uses: actions/checkout@v4
-        with: { ref: main, path: base, persist-credentials: false }
+        with:
+          ref: main
+          path: base
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            data
+            content
+            .github
       - name: Tally votes and merge accepted proposals
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
