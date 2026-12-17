@@ -66,7 +66,7 @@ class FiledEarlyTest(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-qm", "prerequisite")
 
-    def run_verdict(self, pid, verdict, reason, created="2026-11-30T07:00:00Z", added="2026-11-30T07:30:00Z", labels=(),
+    def prepare_verdict(self, pid, verdict, reason, created="2026-11-30T07:00:00Z", added="2026-11-30T07:30:00Z", labels=(),
                     merged_at=None, title=None, path=None, extra_env=None, history=None, committed=None,
                     merge_sha="c" * 40):
         path = path or f"proofs/{pid}.lean"
@@ -130,12 +130,24 @@ class FiledEarlyTest(unittest.TestCase):
         # itself is tested (the grandfathering tests below set their own cutoff).
         env["OMA_FILED_EARLY_RULE_AT"] = "2000-01-01T00:00:00Z"
         env.update(extra_env or {})
+        return env
+
+    def run_verdict(self, *args, **kwargs):
+        env = self.prepare_verdict(*args, **kwargs)
         result = subprocess.run(["bash", REPO / "tools/verdict_one.sh"], cwd=self.slot, env=env, text=True,
                                 capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        calls = log.read_text()
+        calls = (self.root / "gh.log").read_text()
         reason_file = self.slot / "reason.txt"
         return result.stdout, calls, reason_file.read_text() if reason_file.exists() else ""
+
+    def test_merger_feedback_recovery(self):
+        env = self.prepare_verdict("Erdos1.erdos_1", "accepted", "kernel accepted")
+        (self.bin / "flock").unlink()  # use the real review lock
+        (self.bin / "curl").write_text("#!/bin/sh\nexit 1\n")
+        (self.bin / "curl").chmod(0o755)
+        env.update(ROOT=str(self.root), repo=str(REPO), OMA_COMMENT_EVERY="0", GIT_ALLOW_PROTOCOL="file")
+        subprocess.run(["bash", REPO / "tests/merger_feedback.sh"], cwd=self.root, env=env, check=True)
 
     def assert_closed(self, out, calls, reason, prerequisite):
         self.assertIn("REJECTED for good (filed early)", out)

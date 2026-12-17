@@ -36,7 +36,12 @@ def passed_checks(root, heads, rejected):
             for receipt in receipts:
                 match = re.fullmatch(r"pr\.([0-9]+)\.([0-9a-f]{40})", receipt.name)
                 if match and match[1] in heads and heads[match[1]] == match[2] and match[1] not in rejected:
-                    passed.add(match[1])
+                    # A queued refusal is already a local receipt but only
+                    # enters rejected.txt after a successful checkpoint.
+                    if receipt.stat().st_size and json.loads(Path(receipt.path).read_bytes() or b"{}").get("reason"):
+                        passed.discard(match[1])
+                    else:
+                        passed.add(match[1])
     except OSError:
         pass
     return passed - rejected

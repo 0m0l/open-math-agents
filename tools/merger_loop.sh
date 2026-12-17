@@ -432,6 +432,7 @@ for line in sys.stdin.buffer:
    done; exit 0) > "$D/remerge.tsv" || return 1
   if [[ -e "$ROOT/rejected.txt" ]]; then cp "$ROOT/rejected.txt" "$D/rejected.txt" || return 1
   else : > "$D/rejected.txt" || return 1; fi
+  python3 -I "$ROOT/base/tools/merger_turn.py" save-notices "$ROOT" "$D" || return 1
   # Snapshot the receipt cursor and credits under the same lock used by
   # recovery. A torn pair can lose a credit or replay a confirmed one.
   (
@@ -469,10 +470,11 @@ for line in sys.stdin.buffer:
   if [[ -f "$ROOT/writer-selection.json" ]]; then
     cp "$ROOT/writer-selection.json" "$D/writer-selection.json" || return 1
   else : > "$D/writer-selection.json" || return 1; fi
-  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json; do
+  T=$(for F in queue.tsv publications.tsv notices.jsonl done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 0
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 0
-  timeout 60 $G push -q --force origin "$C:refs/heads/merger-state" 2>/dev/null && echo "merger: state saved ($(wc -l < "$D/queue.tsv") queued)"
+  timeout 60 $G push -q --force origin "$C:refs/heads/merger-state" 2>/dev/null &&
+    python3 -I "$ROOT/base/tools/merger_turn.py" release-notices "$ROOT" "$D" && echo "merger: state saved ($(wc -l < "$D/queue.tsv") queued)"
   LAST_STATE=$(date -u +%s)
 }
 state_load() {  # a new merger (not a restart in place): what the previous one left, if it is less than 12 hours old
@@ -492,7 +494,7 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   [ $(( $(date -u +%s) - S )) -lt 43200 ] || { echo "merger: saved state too old, ignored"; return 0; }
   D=$(mktemp -d "$ROOT/state-load.XXXXXXXX") || return 1
   files=$($G ls-tree --name-only "$ref") || return 1
-  for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv writer-decisions.log flaghold.tsv; do
+  for F in queue.tsv publications.tsv notices.jsonl done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv writer-decisions.log flaghold.tsv; do
     if grep -Fqx "$F" <<< "$files"; then $G show "$ref:$F" > "$D/$F" || return 1
     elif [[ $F == queue.tsv || $F == done.list ]]; then return 1
     else : > "$D/$F" || return 1; fi   # older checkpoints predate some of the retry files
@@ -531,8 +533,56 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   mv "$D/credit_tries.txt" "$ROOT/credit_tries.txt" || return 1
   # Preserve this immutable list of targets for optional, run-scoped batch recovery.
   mv "$D/queue.tsv" "$ROOT/restored-queue.tsv" || echo "merger: historical batch lookup unavailable" >&2
+  python3 -I "$ROOT/base/tools/merger_turn.py" restore-notices "$ROOT" "$D" || return 1
   rm -rf "$D"
   echo "merger: resumed the saved state of $(iso "$S"): $(wc -l < "$ROOT/queue.tsv") queued, $(ls "$ROOT/done" | wc -l) given"
+}
+deliver_notice() {
+  local row=$1 pr=$2 head=$3 body action current url
+  body=$(jq -er .body <<< "$row") && action=$(jq -er .action <<< "$row") || return 1
+  if ! jq -e '.posted' <<< "$row" >/dev/null; then
+    gh api "repos/$REPO/issues/$pr/comments" -f body="$body" >/dev/null || [[ $action == filed ]] || return 1
+    posted=true
+  fi
+  # The filed-early decision follows the PR. Ordinary opt-in closes must
+  # still match the reviewed head and the author's current instructions.
+  if [[ $action == close ]]; then
+    current=$(gh api "repos/$REPO/pulls/$pr") || return 1
+    jq -e --arg head "$head" '.state=="open" and .head.sha==$head and
+      ((.body // "") | test("(?i)(^|[^A-Za-z0-9_])close_if_rejected[[:space:]]*=[[:space:]]*true([^A-Za-z0-9_]|$)"))' <<< "$current" >/dev/null || return 0
+  fi
+  if [[ $action == close || $action == filed ]]; then
+    gh api -X PATCH "repos/$REPO/pulls/$pr" -f state=closed >/dev/null || return 1
+  fi
+  if [[ $action == close ]]; then
+    url=$(jq -r .url <<< "$row")
+    gh api "repos/$REPO/issues/$pr/comments" -f body="Closed: this pull request set \`close_if_rejected=true\`, so it is closed after this rejection. Open a new pull request if you send a fix. [Run]($url)" >/dev/null || true
+  fi
+}
+deliver_notices() {
+  local row key receipt attempts posted start delay
+  [[ -s "$ROOT/feedback.jsonl" ]] || return 0
+  while IFS= read -r row; do
+    key=$(jq -er '.pr+"."+.head' <<< "$row") && [[ $key =~ ^[1-9][0-9]*\.[0-9a-f]{40}$ ]] || continue
+    receipt="$ROOT/done/pr.$key"
+    [[ -s $receipt && $(< "$receipt") == "$row" ]] || continue
+    # Retry delivery at most twice, never the decision. A lost acknowledgement
+    # may repeat a comment. The receipt stays in place even during a retry.
+    start=$SECONDS
+    posted=$(jq -r '.posted // false' <<< "$row")
+    : > "$ROOT/notice.next" || return 1
+    if ! deliver_notice "$row" "${key%.*}" "${key#*.}"; then
+      attempts=$(jq '(.attempts // 0) + 1' <<< "$row")
+      if (( attempts < 3 )); then
+        jq -c --argjson n "$attempts" --argjson sent "$posted" '.attempts=$n | .posted=$sent' <<< "$row" > "$ROOT/notice.next" || return 1
+      else
+        echo "merger: feedback failed three times for $key" >> "$ROOT/vlog.txt"
+      fi
+    fi
+    [[ -s $receipt && $(< "$receipt") == "$row" ]] && mv "$ROOT/notice.next" "$receipt"
+    delay=$(( ${OMA_COMMENT_EVERY:-8} - (SECONDS - start) ))
+    if (( delay > 0 )); then sleep "$delay"; fi
+  done < "$ROOT/feedback.jsonl"
 }
 LAST_STATE=0
 JQ_RUN='[.id, .head_sha, .run_attempt, .html_url, .updated_at, (.conclusion // ""), (.display_title // "")] | @tsv'
@@ -1187,8 +1237,9 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
       *) return 1 ;;
     esac
   fi
+  : > "$W/notice.json" || return 1
   local VT0; VT0=$(date +%s)
-  ( cd "$W" && VERDICT_MODE="$MODE" OMA_GONE_DIR="$ROOT/gone-prs" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
+  ( cd "$W" && OMA_SAVE_NOTICE=1 VERDICT_MODE="$MODE" OMA_GONE_DIR="$ROOT/gone-prs" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
       OMA_SITE_YIELD_DIR="$ROOT/siteyield" OMA_FAILFAST_FILE="$ROOT/gh-failfast.tsv" OMA_GITREAD_FILE="$ROOT/git-reads.tsv" timeout -k "${MERGER_WORKER_KILL_GRACE:-30}" 1200 bash "$B/tools/verdict_one.sh" ) > "$W/log.txt" 2>&1
   local RC=$? SUM VT; VT=$(( $(date +%s) - VT0 ))
   # GitHub health for the dispatcher's back-off (tools/merger_backoff.sh)
@@ -1229,9 +1280,6 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     return 0
   fi
   [ -e "$W/stale.flag" ] && return 0
-  [[ -e "$W/merged-earlier.flag" ]] || { grep -qE 'REJECTED|already on main' "$W/log.txt" && echo "$PR" >> "$ROOT/rejected.txt"; }
-  # A rejection: verdict_one.sh writes its reason to reason.txt (the grep above only sees what it prints; the verdict
-  # itself goes to a comment). The pull request leaves the pending list and its reason is published (publish_pending).
   if [ -e "$W/order_hold.flag" ]; then
     # held for a flagged statement: remember the id for this head, so the next scans hold it without the API
     if [ -n "$FLAGGED_ID" ]; then
@@ -1240,10 +1288,6 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
       if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FLAGGED_ID" || true; fi
     fi
     rm -f "$ROOT/done/$ID.$ATT"; return 0
-  fi
-  if [ -s "$W/reason.txt" ]; then
-    echo "$PR" >> "$ROOT/rejected.txt"
-    jq -nc --argjson pr "$PR" --arg head "$SHA" --arg r "$(head -c 300 "$W/reason.txt")" '{pr: $pr, head: $head, reason: $r}' >> "$ROOT/reasons.jsonl" 2>/dev/null || true
   fi
   # a batch rejection whose comment waits for the gate: not given yet, it comes back with the next batch pass
   [ -e "$W/defer.flag" ] && { rm -f "$ROOT/done/$ID.$ATT"; git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null; return 0; }
@@ -1262,7 +1306,17 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     # Keep the run marker but let the census recover this exact revision.
     touch "$ROOT/done/fault.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
   elif [[ ! -e "$W/remerge.flag" && ! -e "$W/rerun.flag" ]]; then
-    touch "$ROOT/done/pr.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
+    # Install decision and feedback together. A killed worker leaves either
+    # a retryable row or a complete receipt, never an externally visible half.
+    if [[ -s "$W/reason.txt" ]]; then
+      jq -nc --arg pr "$PR" --arg head "$SHA" --arg reason "$(head -c 300 "$W/reason.txt")" \
+        --slurpfile notice "$W/notice.json" '($notice[0] // {}) + {pr:$pr,head:$head,reason:$reason}' > "$W/receipt" &&
+        mv "$W/receipt" "$ROOT/done/pr.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
+    elif [[ -s "$W/notice.json" ]]; then
+      mv "$W/notice.json" "$ROOT/done/pr.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
+    else
+      touch "$ROOT/done/pr.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
+    fi
     if [[ -e "$ROOT/done/fault.$PR.$SHA" ]]; then rm -f "$ROOT/done/fault.$PR.$SHA"; fi
     rm -f "$ROOT/done/landhold.$PR.$SHA"
     echo "$(date -u +%s) $PR" >> "$ROOT/verdicts.log"
@@ -1626,10 +1680,17 @@ pending_poll() {
     if publish_pending; then sleep 900; else sleep 180; fi
   done
 }
+feedback_poll() {
+  while [[ $(date -u +%s) -lt $END ]]; do
+    deliver_notices
+    sleep 10
+  done
+}
+feedback_poll & NPID=$!
 pending_poll & PNPID=$!
 fast_poll & FPID=$!
 slow_poll & SPPID=$!
-stop_pollers() { kill "$FPID" "$SPPID" "$PNPID" 2>/dev/null; wait "$FPID" "$SPPID" "$PNPID" 2>/dev/null; }
+stop_pollers() { kill "$FPID" "$SPPID" "$PNPID" "$NPID" 2>/dev/null; wait "$FPID" "$SPPID" "$PNPID" "$NPID" 2>/dev/null; }
 mapfile -t QL < <(awk 'NF' queue.tsv); QI=0; LAST_MERGE=0; LAST_QSAVE=0
 while [ "$(date -u +%s)" -lt "$END" ]; do
   NOW=$(date -u +%s)

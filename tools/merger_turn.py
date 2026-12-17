@@ -198,6 +198,62 @@ def restore_writer_turns(source, directory):
     list(saved_writer_turns(directory))
 
 
+def save_notices(root, snapshot):
+    """Only publish decisions whose receipt made this snapshot, even during a concurrent finish."""
+    done = (snapshot / 'done.list').read_text().splitlines()
+    rejected = set((snapshot / 'rejected.txt').read_text().splitlines())
+    with (snapshot / 'notices.jsonl').open('wb') as out, (snapshot / 'rejected.txt').open('a') as refusals:
+        for name in done:
+            if not name.startswith('pr.'):
+                continue
+            receipt = root / 'done' / name
+            try:
+                if not receipt.stat().st_size:
+                    continue
+                data = receipt.read_bytes()
+            except FileNotFoundError:  # explicit redo
+                continue
+            if not data:  # notification delivered during this scan
+                continue
+            item = json.loads(data)
+            if name != f"pr.{item['pr']}.{item['head']}":
+                raise ValueError('wrong verdict receipt')
+            if item.get('reason') and item['pr'] not in rejected:
+                refusals.write(item['pr'] + '\n')
+                rejected.add(item['pr'])
+            out.write(data)
+
+
+def release_notices(root, snapshot, restore):
+    """After a successful push or cold restore, release site feedback and queue the comments."""
+    site_only = []
+    feedback = root / 'feedback.tmp'
+    with feedback.open('wb') as queue, (root / 'reasons.jsonl').open('a') as reasons:
+        for data in (snapshot / 'notices.jsonl').read_bytes().splitlines(keepends=True):
+            item = json.loads(data)
+            key = f"pr.{item['pr']}.{item['head']}"
+            if not re.fullmatch(r'pr\.[1-9][0-9]*\.[0-9a-f]{40}', key):
+                raise ValueError('invalid verdict receipt')
+            receipt = root / 'done' / key
+            if not receipt.exists() or (not restore and receipt.read_bytes() != data):
+                continue
+            if item.get('reason'):
+                reasons.write(json.dumps(dict(pr=int(item['pr']), head=item['head'], reason=item['reason'])) + '\n')
+            if item.get('body'):
+                if restore:
+                    receipt.write_bytes(data)
+                queue.write(data)
+            elif not restore:
+                site_only.append(receipt)
+    rejected = root / 'rejected.tmp'
+    rejected.write_bytes((snapshot / 'rejected.txt').read_bytes())
+    rejected.replace(root / 'rejected.txt')
+    for receipt in site_only:
+        if receipt.exists():
+            receipt.write_bytes(b'')
+    feedback.replace(root / 'feedback.jsonl')
+
+
 def checkpoint(directory, destination):
     # A worker's run marker is provisional until its attempt returns. Preserve
     # the original row across a crash, along with any terminal PR + head marker.
@@ -354,6 +410,10 @@ def recover(root, now, active):
 if __name__ == "__main__":
     if sys.argv[1] == "checkpoint":
         checkpoint(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif sys.argv[1] == 'save-notices':
+        save_notices(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif sys.argv[1] in ('restore-notices', 'release-notices'):
+        release_notices(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[1] == 'restore-notices')
     elif sys.argv[1] == 'restore-writer':
         restore_writer_turns(Path(sys.argv[2]), Path(sys.argv[3]))
     elif sys.argv[1] == 'writer':

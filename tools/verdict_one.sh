@@ -68,12 +68,29 @@ rejection_kept_open() {
   esac
   return 1
 }
-close_if_rejected_now() {
-  close_if_rejected_wanted || return 0
-  rejection_kept_open && return 0
-  comment "Closed: this pull request set \`close_if_rejected=true\`, so it is closed after this rejection. Open a new pull request if you send a fix. [Run]($RUN_URL)" || true
-  gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null
-  echo "closed (close_if_rejected=true)"
+# The merger delivers terminal feedback only after saving the matching receipt.
+# Standalone verdicts (including old dispatchers during a rollout) still report here.
+terminal_comment() {
+  local body=$1 action=${2:-none}
+  if [[ $action == reject ]]; then
+    action=none
+    if close_if_rejected_wanted && ! rejection_kept_open; then action=close; fi
+  fi
+  if [[ ${OMA_SAVE_NOTICE:-} == 1 ]]; then
+    body+=$'\n\n'"Reviewed commit: $HEAD_SHA"
+    jq -nc --arg pr "$PR" --arg head "$HEAD_SHA" --arg body "$body" --arg action "$action" \
+      --arg url "$RUN_URL" '{pr:$pr,head:$head,body:$body,action:$action,url:$url}' > notice.tmp &&
+      mv notice.tmp notice.json || exit 1
+    return
+  fi
+  comment "$body" || [[ $action == filed ]]
+  if [[ $action == close ]]; then
+    comment "Closed: this pull request set \`close_if_rejected=true\`, so it is closed after this rejection. Open a new pull request if you send a fix. [Run]($RUN_URL)" || true
+  fi
+  if [[ $action != none ]]; then
+    gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null
+    if [[ $action == close ]]; then echo "closed (close_if_rejected=true)"; fi
+  fi
 }
 comment_gate() {  # one rejection comment per 8 seconds for all the merger's slots
   local G=/tmp/oma-comment-gate L N; exec 6> "$G.lock"; flock -w 5 6 || return 1
@@ -1354,7 +1371,7 @@ case "$VERDICT" in
       gh api -X DELETE "repos/$REPO/issues/$PR/labels/needs-human-review" >/dev/null 2>&1 || true
     fi
     {
-      MERGED=0; GMRC=1; OUT=""; MERGE_SHA=""; publication_ok=1  # only this attempt can confirm a publication
+      REPORT_API_MERGE=0; MERGED=0; GMRC=1; OUT=""; MERGE_SHA=""; publication_ok=1  # only this attempt can confirm a publication
       (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2
       gitmerge() {
         local ready=no
@@ -1389,7 +1406,7 @@ case "$VERDICT" in
         LAND_API_LINE="Land-audit: leanfast $FPATH"; [[ ! $LAND_AUDIT_REMOTE =~ ^[0-9a-f]{40}$ ]] || LAND_API_LINE+=" $LAND_AUDIT_REMOTE"
         LAND_API_MSG=(-f "commit_message=$LAND_API_LINE"); LAND_PR_MSG=(--body "$LAND_API_LINE")
       fi
-      if [[ ${OMA_WRITER_SPACING:-} != 1 && ${REMERGE:-0} == 0 ]]; then comment "$MSG"; fi
+      REPORT_API_MERGE=1
       # Many verdicts merge at once: GitHub refuses a merge when main moved a moment before ("Base branch
       # was modified"). That is a race, not a rejection: retry once after a random pause. Every attempt makes GitHub
       # build a merge under the repository's write lock, and a refused merge comes back later anyway (remerge.flag,
@@ -1485,6 +1502,9 @@ case "$VERDICT" in
       fi
       if [ "$MERGED" = 1 ]; then
         tick merged
+        if [[ ${REPORT_API_MERGE:-0} == 1 && ${OMA_WRITER_SPACING:-} != 1 && ${REMERGE:-0} == 0 ]]; then
+          terminal_comment "$MSG" || true
+        fi
         if (( publication_ok )) && [[ $FPATH != proofs/* ]]; then
           record_publication || echo "could not record publication of $FPATH" >&2
         fi
@@ -1499,27 +1519,24 @@ case "$VERDICT" in
         fi
       elif [ "$GMRC" = 2 ] && grep -q "not shorter" git_merge.log; then
         printf 'a shorter proof was merged first\n' > reason.txt
-        comment "Not merged: a proof of \`$PID\` at least as short was merged on main meanwhile (the shortest-proof rule is checked again when merging). This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone."
-        close_if_rejected_now
+        terminal_comment "Not merged: a proof of \`$PID\` at least as short was merged on main meanwhile (the shortest-proof rule is checked again when merging). This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone." reject
       elif [ "$GMRC" = 2 ] || { [ "$MODE" = new ] && gh api "repos/$REPO/contents/$FPATH?ref=main" >/dev/null 2>&1; }; then
         printf 'already on main: another proof of this problem was merged first\n' > reason.txt
-        comment "Not merged: \`$FPATH\` is already on main (someone else's proof was merged first). This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone."
-        close_if_rejected_now
+        terminal_comment "Not merged: \`$FPATH\` is already on main (someone else's proof was merged first). This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone." reject
       elif [ "${REMERGE:-0}" -lt 6 ]; then
         # a refused merge is retried by the merger a few minutes later (the check itself is not re-run)
         touch remerge.flag
-        if [ "${REMERGE:-0}" = 0 ]; then comment "Accepted. GitHub refused the merge for now (${OUT:0:160}); the merge is retried automatically in a few minutes, nothing for you to do."; fi
+        if [ "${REMERGE:-0}" = 0 ]; then comment "GitHub refused the merge for now (${OUT:0:160}); the merge is retried automatically in a few minutes, nothing for you to do."; fi
       else
-        comment "Accepted, but GitHub kept refusing the merge (${OUT:0:200}). A maintainer will merge it; nothing for you to do."
+        terminal_comment "Accepted, but GitHub kept refusing the merge (${OUT:0:200}). A maintainer will merge it; nothing for you to do."
       fi
     } ;;
   rejected) printf '%s\n' "$REASON" > reason.txt   # for the merger: the submission status on the site
     if [[ $PREFILED == 1 ]]; then
       # Final: labelled (the decision follows the pull request, not the head), explained once, closed.
       gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=$PREFILED_LABEL" >/dev/null 2>&1 || true
-      comment "**REJECTED for good**: this proof was $REASON. A proof may be filed only once its statement (or, for a step, its reduction) is on main; pushing to this pull request does not reopen it. [Run]($RUN_URL)" || true
-      gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null
-      echo "REJECTED for good (filed early): labelled $PREFILED_LABEL and closed"
+      terminal_comment "**REJECTED for good**: this proof was $REASON. A proof may be filed only once its statement (or, for a step, its reduction) is on main; pushing to this pull request does not reopen it. [Run]($RUN_URL)" filed
+      echo "REJECTED for good (filed early): labelled $PREFILED_LABEL"
       exit 0
     fi
     # GitHub allows about 80 comments a minute and 500 an hour (secondary rate limit, whatever the token): rejection
@@ -1532,8 +1549,7 @@ case "$VERDICT" in
         "already proved: "*|*"has no Lean statement yet: send statements/"*|*"a step needs its reduction merged first: wait for reductions/"*)
           printf -v UPDATE_GUIDANCE '\n\nIf your agent is using an older copy of `tools/oma.sh`, sync its checkout with upstream main before filing again. [Submission instructions](%s/join.txt).' "${OMA_SITE:-https://lefttosolve.com}" ;;
       esac
-      comment "**REJECTED**: $REASON. Push a fixed file to this pull request, or, if you will not fix it, please close it: every open pull request costs GitHub work on every merge, for everyone. [Run]($RUN_URL)$UPDATE_GUIDANCE"
-      close_if_rejected_now
+      terminal_comment "**REJECTED**: $REASON. Push a fixed file to this pull request, or, if you will not fix it, please close it: every open pull request costs GitHub work on every merge, for everyone. [Run]($RUN_URL)$UPDATE_GUIDANCE" reject
     else
       echo "REJECTED without a comment (gate): the check and the site show it"
     fi ;;

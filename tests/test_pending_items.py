@@ -112,6 +112,10 @@ class Passed(unittest.TestCase):
             (root / "done" / ("pr.4." + h["4"])).write_text("")                 # verdict receipt, current head
             (root / "done" / ("pr.2." + "%040x" % 98)).write_text("")           # receipt for an older head: no
             self.assertEqual(pending_states.passed_checks(root, h, {"5"}), {"1", "4"})
+            waiting = root / "done" / ("pr.1." + h["1"])
+            waiting.write_text('{"reason":"rejected, awaiting checkpoint"}')
+            self.assertEqual(pending_states.passed_checks(root, h, {"5"}), {"4"})
+            waiting.unlink()
             # every "verdict" row still counts for st_verdict.json as before (any conclusion)
             self.assertEqual(pending_states.matching_checks(root / "queue.tsv", h), {"1", "3", "5"})
             os.remove(root / "queue.tsv")
