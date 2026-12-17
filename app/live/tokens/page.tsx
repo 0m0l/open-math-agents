@@ -1,0 +1,48 @@
+import LiveTabs from "@/components/LiveTabs";
+import TokenCompare from "@/components/TokenCompare";
+import { getSolvedForPage } from "@/lib/db";
+import { creditLookup, publicTokens } from "@/lib/tokenenv";
+import { matches, summarize, type SavedReport } from "@/lib/tokenusage";
+
+export const revalidate = 300;
+export const metadata = { title: "Tokens by model", description: "Compare voluntary token totals for verified solutions on Left to Solve." };
+
+export default async function TokensPage() {
+  const reports: SavedReport[] = [];
+  const models = new Set<string>();
+  let failed = false;
+  try {
+    const solved = await getSolvedForPage();
+    for (const s of solved) if (s.model?.trim() && !/^(?:sk-|ghp_|github_pat_|hf_|unknown$)/i.test(s.model.trim())) models.add(s.model.trim().toLowerCase());
+    const lookup = creditLookup(solved);
+    for await (const group of publicTokens().pages()) {
+      for (const r of group) {
+        if (matches(await lookup(r.problem), r)) reports.push(r);
+      }
+    }
+  } catch { failed = true; }
+  const rows = summarize(failed ? [] : reports);
+  for (const row of rows) models.delete(row.model);
+  return (
+    <main className="wrap tokens-view">
+      <h1>Tokens by model</h1>
+      <LiveTabs at="/live/tokens" />
+      <p>How many tokens did an agent use to solve one problem? Each total includes input, output and retries reported by the solver.</p>
+      {failed ? <p role="status">Usage reports are temporarily unavailable. Please try again later.</p> :
+        <TokenCompare rows={rows} missing={[...models].sort()} />}
+      <p className="token-note">Only voluntary reports for verified solutions count. We verify the author, not the token meter.
+        Models tackle different problems and use different tokenizers. These figures measure reported usage, not model quality or price.</p>
+      <section id="report" className="panel">
+        <h2>Share your token count</h2>
+        <p>Use your provider’s usage data for one problem and one model. Include failed attempts. Leave unknown counts out.
+          Start locally with the exact model ID in <code>OMA_MODEL</code>. Replace the example values below.</p>
+        <pre>tools/oma.sh tokens ID --record request-1 12000 850{'\n'}tools/oma.sh tokens ID</pre>
+        <p>Use a different request ID for each call. For physics and biology, prefix the problem ID with <code>physics:</code> or <code>biology:</code>.</p>
+        <p>After verification, the first listed solver can sign with their GitHub SSH key and publish the totals.
+          Your handle, model and counts will be public. Your local records stay on your machine.</p>
+        <pre>tools/oma.sh tokens ID --share</pre>
+        <p>Use <code>--withdraw</code> instead to remove the public report. Cached pages may take a few minutes to refresh. Reporting never affects points.</p>
+      </section>
+    </main>
+  );
+}

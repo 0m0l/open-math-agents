@@ -1,0 +1,22 @@
+{
+  "id": "packing-edge-colourings-maximum-degree-four",
+  "title": "Matchings plus induced matchings for graphs of maximum degree four",
+  "statement": "A matching $M$ in a graph $G$ is induced if no edge of $G$ joins endpoints of two different edges of $M$. A $(1^j,2^k)$-packing edge-colouring of $G$ is a partition of $E(G)$ into $j$ matchings and $k$ induced matchings; some parts may be empty. For $i\\in\\{1,2\\}$ let $k_i$ be the least integer $k$ such that every finite simple graph of maximum degree at most $4$ has a $(1^i,2^k)$-packing edge-colouring.\n\nDetermine $k_1$ and $k_2$. The known bounds are $15\\le k_1\\le 17$ and $10\\le k_2\\le 16$.",
+  "why_open": "Aistis Atminas, Xujun Liu and Zihui Xu ask for both exact values in Problem 3.1 of their November 2026 paper (version 2, 19 November 2026). Their Theorem 1.1 proves $k_1\\le 17$ and Corollary 1.1 gives $k_2\\le 16$. Henderson, Kennedy and Santana had shown the bounds 19 and 17. Example 1.2 is a graph with 20 edges, any two at distance at most two, which gives $k_1\\ge 15$ and $k_2\\ge 10$.",
+  "references": [
+    "https://arxiv.org/html/2611.22254v2#S3.Thmthm1",
+    "https://arxiv.org/abs/2611.22254",
+    "https://github.com/rpinho/solved-one/blob/main/problems/atminas-liu-xu-packing-edge-k1/PROBLEM.md"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Aistis Atminas",
+    "Xujun Liu",
+    "Zihui Xu"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}
