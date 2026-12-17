@@ -88,33 +88,33 @@ noncomputable def solutionMoment (w : ν → α → ℝ) (i : ι) : ℝ :=
 noncomputable def solutionCombo (b : ι → ℝ) (v : ν) (q : α) : ℝ :=
   ∑ i, a v i q * b i
 
-lemma solutionComboContinuous (ha : ∀ v i, Continuous (a v i)) (b : ι → ℝ) (v : ν) :
+lemma zc (ha : ∀ v i, Continuous (a v i)) (b : ι → ℝ) (v : ν) :
     Continuous (solutionCombo a b v) := by
   exact continuous_finsetSum _ fun i _ => (ha v i).mul continuous_const
 
-lemma solutionMulIntegrable {f g : α → ℝ} (hf : Integrable f μ) (hg : Continuous g) :
+lemma zb {f g : α → ℝ} (hf : Integrable f μ) (hg : Continuous g) :
     Integrable (fun q => f q * g q) μ := by
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hg.continuousOn
   exact hf.mul_bdd hg.aestronglyMeasurable (Filter.Eventually.of_forall fun q => hC q (Set.mem_univ q))
 
-lemma solutionContinuousIntegrable [IsFiniteMeasure μ] {f : α → ℝ} (hf : Continuous f) :
+lemma za [IsFiniteMeasure μ] {f : α → ℝ} (hf : Continuous f) :
     Integrable f μ := by
-  simpa only [one_mul] using solutionMulIntegrable μ (integrable_const (1 : ℝ)) hf
+  simpa only [one_mul] using zb μ (integrable_const (1 : ℝ)) hf
 
 lemma solutionPair (ha : ∀ v i, Continuous (a v i)) {w : α → ℝ} (hw : Integrable w μ)
     (b : ι → ℝ) (v : ν) :
     (∫ q, w q * solutionCombo a b v q ∂μ) =
       ∑ i, (∫ q, w q * a v i q ∂μ) * b i := by
   simp only [solutionCombo, Finset.mul_sum, ← mul_assoc]
-  rw [integral_finsetSum _ (fun i _ => (solutionMulIntegrable μ hw (ha v i)).mul_const (b i))]
+  rw [integral_finsetSum _ (fun i _ => (zb μ hw (ha v i)).mul_const (b i))]
   simp only [integral_mul_const]
 
-lemma solutionSwap (ha : ∀ v i, Continuous (a v i)) (w : ν → α → ℝ)
+lemma zd (ha : ∀ v i, Continuous (a v i)) (w : ν → α → ℝ)
     (hw : ∀ v, Integrable (w v) μ) (b : ι → ℝ) :
     (∫ q, ∑ v, w v q * solutionCombo a b v q ∂μ) =
       ∑ i, solutionMoment μ a w i * b i := by
-  rw [integral_finsetSum _ (fun v _ => solutionMulIntegrable μ (hw v)
-    (solutionComboContinuous a ha b v))]
+  rw [integral_finsetSum _ (fun v _ => zb μ (hw v)
+    (zc a ha b v))]
   simp_rw [solutionPair μ a ha (hw _) b, solutionMoment, Finset.sum_mul]
   exact Finset.sum_comm
 
@@ -127,23 +127,23 @@ lemma solutionGram [IsFiniteMeasure μ] (ha : ∀ v i, Continuous (a v i))
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro v hv
-  rw [← solutionPair μ a ha (solutionContinuousIntegrable μ (ha v i)) b v]
+  rw [← solutionPair μ a ha (za μ (ha v i)) b v]
   congr 1
   funext q
   exact mul_comm _ _
 
-lemma solutionMomentRange [IsFiniteMeasure μ] (ha : ∀ v i, Continuous (a v i))
+lemma ze [IsFiniteMeasure μ] (ha : ∀ v i, Continuous (a v i))
     (M : Matrix ι ι ℝ) (hM : ∀ i j, M i j = ∑ v, ∫ q, a v i q * a v j q ∂μ)
     (w : ν → α → ℝ) (hw : ∀ v, Integrable (w v) μ) :
     ∃ c, M.mulVec c = solutionMoment μ a w := by
   apply solutionRange
   intro x hx
-  have hcx (v : ν) := solutionComboContinuous a ha x v
+  have hcx (v : ν) := zc a ha x v
   have hz := hx x
-  rw [solutionGram μ a ha x M hM, ← solutionSwap μ a ha _
-    (fun v => solutionContinuousIntegrable μ (hcx v)) x,
+  rw [solutionGram μ a ha x M hM, ← zd μ a ha _
+    (fun v => za μ (hcx v)) x,
     integral_finsetSum (f := fun v q => solutionCombo a x v q * solutionCombo a x v q)
-      _ (fun v _ => solutionContinuousIntegrable μ ((hcx v).mul (hcx v)))] at hz
+      _ (fun v _ => za μ ((hcx v).mul (hcx v)))] at hz
   have hae (v : ν) : ∀ᵐ q ∂μ, solutionCombo a x v q = 0 := by
     have hn (u : ν) : 0 ≤ ∫ q, solutionCombo a x u q * solutionCombo a x u q ∂μ :=
       integral_nonneg fun q => mul_self_nonneg _
@@ -151,11 +151,11 @@ lemma solutionMomentRange [IsFiniteMeasure μ] (ha : ∀ v i, Continuous (a v i)
       rw [← hz]
       exact Finset.single_le_sum (fun u _ => hn u) (Finset.mem_univ v)
     have he := (integral_eq_zero_iff_of_nonneg (fun q => mul_self_nonneg _)
-      (solutionContinuousIntegrable μ ((hcx v).mul (hcx v)))).mp (le_antisymm hle (hn v))
+      (za μ ((hcx v).mul (hcx v)))).mp (le_antisymm hle (hn v))
     filter_upwards [he] with q hq
     exact (mul_eq_zero.mp hq).elim id id
-  rw [← solutionSwap μ a ha w hw x,
-    integral_finsetSum _ (fun v _ => solutionMulIntegrable μ (hw v) (hcx v))]
+  rw [← zd μ a ha w hw x,
+    integral_finsetSum _ (fun v _ => zb μ (hw v) (hcx v))]
   apply Finset.sum_eq_zero
   intro v hv
   apply integral_eq_zero_of_ae
@@ -188,20 +188,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_87817.main := by
         (∑ i : Term m, c i * partialProduct i.1 i.2 (orbit v q).val) = solutionCombo a c v q := by
       simp only [solutionCombo, a, mul_comm]
     have hi (v : Fin m → Bool) : Integrable (solutionCombo a c v) μ :=
-      solutionContinuousIntegrable μ (solutionComboContinuous a ha c v)
+      za μ (zc a ha c v)
     constructor
     · intro v
       simpa only [hfun] using hi v
     · intro R
       simp only [hfun, hexp]
-      rw [solutionSwap μ a ha _ hi, ← solutionGram μ a ha c (gram μ) hM]
+      rw [zd μ a ha _ hi, ← solutionGram μ a ha c (gram μ) hM]
       exact hc R
   refine ⟨⟨?_, fun ⟨c, hc⟩ => ⟨_, hrec c hc⟩⟩, hrec⟩
   rintro ⟨w, hw, he⟩
-  obtain ⟨c, hc⟩ := solutionMomentRange μ a ha (gram μ) hM (fun v q => w (orbit v q)) hw
+  obtain ⟨c, hc⟩ := ze μ a ha (gram μ) hM (fun v q => w (orbit v q)) hw
   refine ⟨c, fun R => ?_⟩
   rw [he R]
   simp only [hexp]
-  rw [solutionSwap μ a ha _ hw (b R)]
+  rw [zd μ a ha _ hw (b R)]
   change _ = ∑ i : Term m, (gram μ).mulVec c i * b R i
   rw [hc]

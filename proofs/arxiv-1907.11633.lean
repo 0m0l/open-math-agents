@@ -1,38 +1,31 @@
 import OMAStatements.S_arxiv_1907_11633
+import Mathlib
 
-open MeasureTheory Set
-
+open MeasureTheory Set in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1907_11633.main := by
   intro ε x hε hx
   congr 1
-  have hset : Ioi (0 : ℝ) ∩ {y : ℝ | |x| > ε * y} = Ioo (0 : ℝ) (|x| / ε) := by
+  have hax : 0 < |x| := abs_pos.mpr hx
+  set b := |x| / ε with hbdef
+  have hb : 0 < b := by positivity
+  have hset : {y : ℝ | |x| > ε * y} = Iio b := by
     ext y
-    simp only [mem_inter_iff, mem_Ioi, mem_ofPred_eq, mem_Ioo, gt_iff_lt, lt_div_iff₀' hε]
-  have hmeas : MeasurableSet {y : ℝ | |x| > ε * y} :=
-    measurableSet_lt (measurable_const.mul measurable_id) measurable_const
-  rw [setIntegral_indicator hmeas, hset]
-  have hpos : 0 < |x| / ε := div_pos (abs_pos.mpr hx) hε
-  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (le_of_lt hpos)]
-  rw [intervalIntegral.integral_const_mul]
-  let F : ℝ → ℝ := fun y => -((1 + y ^ 2)⁻¹)
-  have hderiv : ∀ y ∈ Set.uIcc (0 : ℝ) (|x| / ε),
-      HasDerivAt F (2 * y / (1 + y ^ 2) ^ 2) y := by
+    simp only [mem_setOf_eq, mem_Iio, gt_iff_lt, hbdef]
+    rw [lt_div_iff₀ hε, mul_comm]
+  rw [hset, setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hb.le, intervalIntegral.integral_const_mul]
+  have hderiv : ∀ y ∈ uIcc 0 b, HasDerivAt (fun y : ℝ => -(1 + y ^ 2)⁻¹) (2 * y / (1 + y ^ 2) ^ 2) y := by
     intro y _
-    have hden : 1 + y ^ 2 ≠ 0 := by positivity
-    have h1 : HasDerivAt (fun t : ℝ => 1 + t ^ 2) (2 * y) y := by
+    have h1 : HasDerivAt (fun y : ℝ => 1 + y ^ 2) (2 * y) y := by
       simpa using (hasDerivAt_pow 2 y).const_add 1
-    have h2 : HasDerivAt (fun t : ℝ => (1 + t ^ 2)⁻¹) (-(2 * y) / (1 + y ^ 2) ^ 2) y :=
-      h1.inv hden
-    have h3 : HasDerivAt F (-(-(2 * y) / (1 + y ^ 2) ^ 2)) y := h2.neg
-    rwa [neg_div, neg_neg] at h3
-  have hint : IntervalIntegrable (fun y : ℝ => 2 * y / (1 + y ^ 2) ^ 2) volume 0 (|x| / ε) := by
-    refine ContinuousOn.intervalIntegrable fun y _ => ?_
-    exact ((continuous_const.mul continuous_id).div ((continuous_const.add (continuous_pow 2)).pow 2)
-      fun t => pow_ne_zero 2 (by positivity : (1 : ℝ) + t ^ 2 ≠ 0)).continuousWithinAt
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
-  simp only [F, zero_pow (by norm_num : 2 ≠ 0), add_zero, inv_one, div_pow, sq_abs]
-  have hden1 : ε ^ 2 + x ^ 2 ≠ 0 := by positivity
-  have hε0 : ε ≠ 0 := ne_of_gt hε
-  have hden2 : 1 + x ^ 2 / ε ^ 2 ≠ 0 := by positivity
+    have h2 := (h1.inv (by positivity)).neg
+    refine h2.congr_deriv ?_
+    ring
+  have hcont : Continuous (fun y : ℝ => 2 * y / (1 + y ^ 2) ^ 2) := by
+    refine Continuous.div (by fun_prop) (by fun_prop) (fun y => by positivity)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (hcont.intervalIntegrable _ _)]
+  have hb2 : b ^ 2 = x ^ 2 / ε ^ 2 := by rw [hbdef, div_pow, sq_abs]
+  have hden : (1 + b ^ 2) ≠ 0 := by positivity
+  rw [hb2]
   field_simp
   ring
