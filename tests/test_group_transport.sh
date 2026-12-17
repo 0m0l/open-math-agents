@@ -89,7 +89,7 @@ $G config --unset pack.window
   done
   timeout() {
     local arg stage='' unpack='' config
-    [[ $1 == -k && $2 == 2 && $3 == 15 ]] || return 1
+    [[ $1 == -k && $2 == 5 && $3 == 15 ]] || return 1   # (kill grace 5 s since 17 Dec; 15 s: no SLOT_BATCH_LIMIT given)
     for arg in "$@"; do
       case $arg in
         file://*) stage=${arg#file://} ;;
