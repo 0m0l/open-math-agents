@@ -410,8 +410,9 @@ class Budget(Exception):
 class GitHub:
     def __init__(self, repo, write_token, read_token=None, max_calls=400):
         self.repo, self.wt, self.rt, self.left = repo, write_token, read_token or write_token, max_calls
+        self.throttle_retry = True  # at most one minute of rate-limit waiting per pass
 
-    def _gh(self, args, token, data=None, binary=False):
+    def _gh(self, args, token, data=None, binary=False, *, read_only=False):
         if self.left <= 0:
             raise Budget()
         self.left -= 1
@@ -431,13 +432,18 @@ class GitHub:
             if p.returncode == 0:
                 return p.stdout if binary else (json.loads(p.stdout) if p.stdout.strip() else None)
             err = p.stderr.decode(errors="replace")
-            if not re.search(r"HTTP 5\d\d|timed out|connection", err):
+            throttled = "(HTTP 429)" in err
+            if throttled and read_only and self.throttle_retry and i < 2:
+                self.throttle_retry = False
+                time.sleep(60)
+                continue
+            if throttled or not re.search(r"HTTP 5\d\d|timed out|connection", err):
                 raise RuntimeError(f"gh api {args[0]}: {err.strip()[:300]}")
             time.sleep(4 * (i + 1))
         raise RuntimeError(f"gh api {args[0]}: GitHub keeps failing ({err.strip()[:100]})")
 
     def read(self, path, **kw):
-        return self._gh([path], self.rt, **kw)
+        return self._gh([path], self.rt, read_only=True, **kw)
 
     def write(self, method, path, data=None, token=None):
         return self._gh(["-X", method, path], token or self.wt, data=data)

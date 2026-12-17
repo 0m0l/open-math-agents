@@ -12,6 +12,7 @@ import sys
 import tempfile
 import zipfile
 from fractions import Fraction as F
+from unittest.mock import call, patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
@@ -532,6 +533,24 @@ with tempfile.TemporaryDirectory() as root:
         ok(len(calls) == 3, "robust: a gh timeout is retried, then a RuntimeError (caught per pull request)")
     finally:
         pm.subprocess.run = real
+
+    throttled = subprocess.CompletedProcess([], 1, stderr=b"gh: gitmon refuses to schedule us (HTTP 429)")
+    success = subprocess.CompletedProcess([], 0, stdout=b'{"content":"W10=", "sha":"abc"}')
+    with patch.object(pm.subprocess, "run", side_effect=[throttled, success]) as run, patch.object(pm.time, "sleep") as sleep:
+        gh = pm.GitHub("o/r", "t")
+        ok(gh.results() == ([], "abc") and run.call_count == 2 and sleep.call_args_list == [call(60)],
+           "robust: back off once and recover a throttled results read")
+    fresh = pm.GitHub("o/r", "t")
+    for operation, request, retries in (("read", lambda: fresh.read("x"), 1),
+                                        ("later read", lambda: gh.read("x"), 0),
+                                        ("write", lambda: pm.GitHub("o/r", "t").write("POST", "x"), 0)):
+        with patch.object(pm.subprocess, "run", return_value=throttled) as run, patch.object(pm.time, "sleep") as sleep:
+            try:
+                request()
+                ok(False, "robust: persistent throttling must surface")
+            except RuntimeError as e:
+                ok("HTTP 429" in str(e) and run.call_count == 1 + retries and sleep.call_count == retries,
+                   f"robust: throttled {operation} surfaces after {retries} retries")
 
     real_gh = pm.GitHub("o/r", "t")
     real_gh.read = lambda path, **kw: {"commit": {"sha": "1" * 40}} if "alice/fork/branches/fix%2Fa" in path else (_ for _ in ()).throw(RuntimeError("HTTP 404"))
