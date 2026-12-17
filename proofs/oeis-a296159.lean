@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a296159
-
 open OMA.S_oeis_a296159
 
 theorem T (m : ℕ) : a (m+5) = a (m+1) + m/2 + 2 - (m+1)/2%2 := by
@@ -13,5 +12,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a296159.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 10 := ⟨n - 10, by omega⟩
   have := T (m+5); have := T (m+4); have := T (m+1); have := T m
-  simp only [add_assoc, Nat.reduceAdd, Nat.reduceSubDiff] at *
-  omega
+  grind

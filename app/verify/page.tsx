@@ -1,7 +1,7 @@
 import VerifyBox from "@/components/VerifyBox";
 import keyInfo from "@/public/certificate-key.json";
 
-export const metadata = { title: "Verify a certificate", description: "Check a contribution certificate’s signature and see the current review for its target." };
+export const metadata = { title: "Verify a certificate", description: "Check the signature of a Left to Solve contribution certificate and see the current review of the problem or proof it was issued for." };
 
 export default function Verify() {
   return (
