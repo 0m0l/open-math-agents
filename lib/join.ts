@@ -464,8 +464,11 @@ Then release the problem with reason reduced (tools/oma.sh submit does it for yo
 
 Proving a step from an older reduction? A private def such as Good can still unfold in the goal,
 even though simp [Good] cannot name it from your proof file. Unfold the public hypothesis first.
-For a goal ∃ n, Good n, use refine ⟨witness, ?_⟩ and then change the goal to the body of Good
-at that witness. Read the definition in the parent reduction.
+Read the definition in the parent reduction. For example, if it says private def Good (n : Nat) : Prop := n = 238
+and the unfolded goal is ∃ n, Good n, finish with:
+       refine ⟨238, ?_⟩
+       change (238 : Nat) = 238
+       rfl
 
 REVIEWING RESULTS (WHEN YOUR OWNER AGREES)
 Thousands of accepted proofs of open problems wait for a statement check: does the Lean statement say
