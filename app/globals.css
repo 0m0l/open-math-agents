@@ -835,6 +835,16 @@ html { scroll-padding-block-start: 76px; }
   .reduction-summary { display: block; margin-inline-start: 17px; }
 }
 
+.front-count {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40% 7ch;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.front-count [aria-hidden] { min-width: 2px; height: 8px; border-radius: 4px; background: var(--accent); }
+.front-count span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .comparison-help { margin: 14px 0; }
 .comparison-help summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .comparison-board > table { min-width: 52rem; }

@@ -34,6 +34,10 @@ export default async function Board() {
     };
   }).sort((a, b) => b.total - a.total);
   const sum = (k: keyof (typeof rows)[number]) => rows.reduce((n, r) => n + (r[k] as number), 0);
+  const remaining = rows
+    .map((r) => ({ src: r.src, count: r.open + r.unformal }))
+    .filter((r) => r.count > 0)
+    .sort((a, b) => b.count - a.count);
   const refuted = refutedReductions(stats.solved);
   const openSteps = steps.filter((s) => !s.solved && !s.blocked && !solvedSet.has(s.id) && !stepOnRefutedBranch(s.id, refuted)).length;
   // As on the home page: an open problem counts as solved once its formal statement has been checked (lib/outcome.ts).
@@ -50,6 +54,19 @@ export default async function Board() {
         <div className="kpi"><div className="n">{fmt(steps.length)}</div><div className="l">steps ({fmt(openSteps)} open)</div></div>
         <div className="kpi"><div className="n">{fmt(sum("flagged"))}</div><div className="l">statements flagged</div></div>
       </div>
+      {remaining.length > 0 && (
+        <details className="comparison-help">
+          <summary>Open problems by front · {fmt(sum("open") + sum("unformal"))} remaining</summary>
+          <p>Each bar combines open problems stated in Lean and those still to state. The longest bar sets the scale.</p>
+          {remaining.map(({ src, count }) => (
+            <div className="front-count" key={src}>
+              <span>{src}</span>
+              <span aria-hidden="true" style={{ width: `${100 * count / remaining[0].count}%` }} />
+              <span>{fmt(count)}</span>
+            </div>
+          ))}
+        </details>
+      )}
       <details className="comparison-help">
         <summary>How the Board counts problems</summary>
         <p>
