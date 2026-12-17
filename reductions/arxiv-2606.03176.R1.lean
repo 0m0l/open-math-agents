@@ -111,8 +111,8 @@ private lemma fundamentalForm_contDiffOn {n : ℕ} {U : Set (Coordinates n)}
     (u v : Coordinates n) :
     ContDiffOn ℝ ∞ (fun y => fundamentalForm g y u v) U := by
   have h1 : ContDiffOn ℝ ∞ (fun y => g y (J u)) U :=
-    (ContinuousLinearMap.apply ℝ (Coordinates n →L[ℝ] ℝ) (J u)).contDiff.comp_contDiffOn hcd
-  exact (ContinuousLinearMap.apply ℝ ℝ v).contDiff.comp_contDiffOn h1
+    hcd.clm_apply (contDiffOn_const (c := J u))
+  exact h1.clm_apply (contDiffOn_const (c := v))
 
 private lemma fundamentalForm_diffAt {n : ℕ} {U : Set (Coordinates n)} (hU : IsOpen U)
     {g : Coordinates n → BilinearForm n} (hcd : ContDiffOn ℝ ∞ g U)
