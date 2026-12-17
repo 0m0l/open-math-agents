@@ -238,6 +238,10 @@ done
   stranded_case 12 "$recent"; kept; [[ $(grep -c "row $CASE_ID.3: batch verdict not on this runner yet" "$ROOT/vlog.txt") == 1 ]]
   # older than the reload window and no recovery entry: released to the census (the run marker stays for it)
   stranded_case 13 "$old"; released; grep -q "#13 row $CASE_ID.3: .* left to the census" "$ROOT/vlog.txt"
+  # held by the land audit's stop (done/landhold, a remote accept waiting for its stock check): never released for its
+  # age after a handover, whatever the reload window; its place (row and file turn) is kept (Phase C C1a, round 3)
+  touch "$ROOT/done/landhold.17.$(printf '%040x' 17)"
+  stranded_case 17 "$old"; kept; if grep -q "#17 row $CASE_ID.3: .* left to the census" "$ROOT/vlog.txt"; then exit 1; fi
   # an unexpired recovery entry for its run keeps it; an expired one, another run or a malformed line does not
   echo "4242 $(( $(date +%s) + 3600 ))" > "$recovery"; stranded_case 14 "$old"; kept
   for setting in "4242 $(( $(date +%s) - 60 ))" "4243 $(( $(date +%s) + 3600 ))" "4242 $(( $(date +%s) + 3600 )) extra"; do

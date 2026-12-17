@@ -987,3 +987,370 @@ md_cell() {  # text safe in a table cell: no line break, pipe, backtick, mention
 alone_mem() { local m=${CHECK_MEM_ALONE:-13G}
   [[ ${CHECK_MEM:-} =~ ^([1-9][0-9]{0,14}(\.[0-9]{1,6})?[KMGT]?|[1-9][0-9]{0,2}(\.[0-9]{1,6})?%|infinity)$ ]] || { echo ""; return; }
   [[ $m =~ ^([1-9][0-9]{0,14}(\.[0-9]{1,6})?[KMGT]?|[1-9][0-9]{0,2}(\.[0-9]{1,6})?%|infinity)$ ]] || m=13G; echo "$m"; }
+
+# --- Phase B lanes (PB4): [batch] and [site] landings through the one publisher ------------------------------------------
+# .github/publisher-lanes on main: "use <expiry, epoch seconds>" turns the lanes over to the publisher until then; absent,
+# "off", "shadow", unreadable or expired: the lanes push themselves, as before (byte for byte the same path). Read from
+# the main the lane has just fetched (refs/batch/main or its sha), never from the job's own checkout: a rollback on main
+# (delete the file) reaches every running lane at its next landing.
+# publisher_lanes_on <commit of main>: 0 when the lanes go through the publisher.
+# Round 8: no remote call while the switch is off. $WS is a blob-less partial clone in production: the switch's blob is
+# not in it (its sparse checkout leaves .github out), and reading it fetched it from GitHub, a lazy fetch main's tools
+# never make, at the first claim or landing of every job whenever the file is present (off, shadow or expired). Its
+# content is read with no lazy fetch: from $WS when the blob is there, else from the job's own checkout of main
+# ($ROOT/.github/publisher-lanes: the jobs that land check .github out, batch-pr.yml), believed only when its blob id is
+# the one main's tree names (git hash-object: the same content).
+# Round 9: never a lazy fetch at all. A switch edited on main since the job started (its blob neither here nor in the
+# job's checkout) cannot be read without one (round 8 fetched it then: one GitHub fetch main's tools never make), so it
+# reads as off for the rest of that job: main's behaviour (the lane pushes itself, after the decision of any row it has
+# already offered); the next job reads the new switch from its own checkout. A switch turned off or removed is seen at
+# once (off, or no such file in main's tree).
+# Round 10 (Neon P2): renewing the switch ("use T1" -> "use T2" on main) is routine, and round 9 read the new blob as off
+# for the rest of every running job (neither in the blob-less $WS nor in the job's checkout): every batch-pr shard and
+# site_land job pushed its landings itself while the sole publisher was active. Now a job that STARTED under use (its own
+# checkout's copy reads "use <expiry>" with the expiry after that checkout was written) never falls back to pushing on a
+# switch it cannot read: it may make the one lazy fetch of the new blob (a job under use only: with the switch off,
+# still zero fetches), and when that read fails too it answers 2: stop landing (the files keep their place, the landing
+# is left for a later pass), never "off". A switch turned off or removed is still seen at once.
+# publisher_lanes_on <commit of main>: 0 the lanes go through the publisher; 1 off; 2 unreadable in a job started under
+# use: land nothing now (the callers: tools/batch_pr.sh, tools/site_batch.sh).
+publisher_lanes_on() {
+  local line mode exp oid f started=0 at
+  [[ -n ${1:-} ]] || return 1
+  f=${ROOT:-}/.github/publisher-lanes
+  if [[ -n ${ROOT:-} && -f $f ]]; then
+    read -r mode exp _ < "$f" || :
+    at=$(stat -c %Y -- "$f" 2>/dev/null) || at=$(date +%s)
+    [[ $mode == use && $exp =~ ^[0-9]{1,12}$ ]] && (( 10#$exp > at )) && started=1
+  fi
+  # (ls-tree first, from the trees alone: no such file costs no blob fetch in the blob-less clone)
+  # (a tree not in this clone (a tree-less one): read as before, fetching it)
+  line=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" ls-tree "$1" -- .github/publisher-lanes 2>/dev/null) ||
+    line=$(git -C "$WS" ls-tree "$1" -- .github/publisher-lanes 2>/dev/null) || return $(( started ? 2 : 1 ))
+  oid=$(awk '$2 == "blob" { print $3; exit }' <<< "$line")
+  [[ $oid =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || return 1
+  if GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$oid" 2>/dev/null; then
+    line=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file blob "$oid" 2>/dev/null) || return $(( started ? 2 : 1 ))
+  elif [[ -n ${ROOT:-} && -f $f && $(git -C "$WS" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then
+    line=$(cat -- "$f") || return $(( started ? 2 : 1 ))
+  elif (( started )); then
+    # (the switch changed on main since this job started under use: its one lazy fetch; unreadable: land nothing)
+    line=$(timeout -k 5 60 git -C "$WS" cat-file blob "$oid" 2>/dev/null) || return 2
+  else
+    line=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file blob "$oid" 2>/dev/null) || return 1
+  fi
+  line=${line%%$'\n'*}
+  read -r mode exp _ <<< "$line"
+  [[ $mode == use && $exp =~ ^[0-9]{1,12}$ ]] && (( 10#$exp > $(date +%s) ))
+}
+# Whose landing a commit on main is (round 7). Decided LOCALLY first, from the landing commit itself: every [batch]/[site]
+# commit the sole publisher builds ends with the line "Published-by: oma-sole-publisher" (tools/writer_publish.py
+# PUBLISHED_BY, lane_commit, since round 5), and no lane, nor anything else, writes that line. No publisher has ever run
+# live, so no publisher landing without it exists in production (the assumption this rests on: docs/durable-publisher.md).
+#   * A commit without the line is a lane's own push: main's behaviour, NO store call whatever the secret, the URL or the
+#     store's health (so the switch-off path never depends on Postgres: an outage, a bad CA or a missing grant changes
+#     nothing while no publisher landing is credited).
+#   * A commit with the line may be the publisher's, and only the decision store says whose it is (035
+#     merger_handoff.publisher_landings: "confirmed" once confirm() ran, "staged" while the attempt that pushed it is not
+#     confirmed; any other commit: not the publisher's). Its ownership is REQUIRED: no secret (OMA_WRITER_PG_URL;
+#     PUBLISHER_CLI in tests), a store that cannot be read, or a store that does not name itself 035 revision >= 7 with
+#     publisher_landings() ("store 028", "store unknown": tools/writer_admission.py) is UNKNOWN (2): nothing is settled,
+#     the site's credit stays owed, and the sweep asks again. Never "ordinary" for such a commit.
+# A sweep asks the store ONCE for every line-carrying commit it is about to credit (publisher_landings_load); answers are
+# kept for the run (PUB_LANDING: 0 the publisher's, 1 not, 2 unknown, asked again at the next load; and
+# PUBLISHER_LANDINGS_FILE, exported by a sweep for its CREDIT_ONLY children, which then ask nothing; a sweep whose answer
+# was unknown exports PUBLISHER_STORE=down, so its children do not ask either). An answer "none" from settle-items
+# (staged, not confirmed yet) means not settled: the credit stays owed. (Round 6 asked the store about every commit whenever the secret was set, and took
+# a missing secret or a 028-only store as "ordinary": both let a recovered publisher landing be credited unsettled, and
+# made the switch-off path depend on Postgres.)
+PUBLISHED_BY="Published-by: oma-sole-publisher"
+declare -gA PUB_LANDING=()
+publisher_store_secret() { [[ -n ${PUBLISHER_CLI:-} || -n ${OMA_WRITER_PG_URL:-} ]]; }
+# publisher_line <commit>...: stdout "<commit> 0" for each commit whose message carries the PUBLISHED_BY line, "<commit>
+# 1" for one that does not, "<commit> 2" for one not readable here. Local only (GIT_NO_LAZY_FETCH: never a remote call).
+publisher_line() {
+  local c; local -A ok=()
+  while read -r c _; do ok[$c]=1; done < <(printf '%s\n' "$@" | GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null | awk '$2 == "commit"')
+  local -a have=(); for c; do [[ -n ${ok[$c]:-} ]] && have+=("$c"); done
+  local -A has=()
+  if (( ${#have[@]} )); then
+    while read -r c; do has[$c]=1; done < <(GIT_NO_LAZY_FETCH=1 git -C "$WS" log --no-walk=unsorted --format='%x01%H%n%B' "${have[@]}" 2>/dev/null |
+      awk -v line="$PUBLISHED_BY" 'substr($0, 1, 1) == "\001" && length($0) == 41 { c = substr($0, 2); next } $0 == line && c != "" { print c; c = "" }')
+  fi
+  for c; do
+    if [[ -z ${ok[$c]:-} ]]; then echo "$c 2"; elif [[ -n ${has[$c]:-} ]]; then echo "$c 0"; else echo "$c 1"; fi
+  done
+}
+publisher_landings_load() {  # <commit>...: 0 every one's answer known (PUB_LANDING 0 or 1); 2 some unknown (PUB_LANDING 2)
+  local c out first st rc=0; local -a ask=() line=(); local -A asked=()
+  if [[ -z ${PUB_LANDING_FILE_READ:-} && -n ${PUBLISHER_LANDINGS_FILE:-} && -s $PUBLISHER_LANDINGS_FILE ]]; then
+    while read -r c st; do [[ $c =~ ^[0-9a-f]{40}$ && $st =~ ^[01]$ ]] && PUB_LANDING[$c]=$st; done < "$PUBLISHER_LANDINGS_FILE"
+  fi
+  PUB_LANDING_FILE_READ=1
+  # (an unknown answer, 2, is asked again at the next load: the store may answer by then)
+  for c; do [[ $c =~ ^[0-9a-f]{40}$ && ${PUB_LANDING[$c]:-2} == 2 ]] && ask+=("$c"); done
+  if (( ${#ask[@]} )); then
+    # 1. locally: a commit without the line is a lane's own (main's behaviour, nothing asked)
+    while read -r c st; do
+      case $st in 0) line+=("$c") ;; 1) PUB_LANDING[$c]=1 ;; *) PUB_LANDING[$c]=2 ;; esac
+    done < <(publisher_line "${ask[@]}")
+    # 2. the line-carrying ones: the store's answer is required (no secret, a store not readable, or not 035 rev >= 7:
+    # unknown). (down: a sweep whose question failed; 028 / unknown: the store's schema, kept for the run)
+    if (( ${#line[@]} )); then
+      for c in "${line[@]}"; do PUB_LANDING[$c]=2; asked[$c]=1; done
+      if publisher_store_secret && ! [[ ${PUBLISHER_STORE:-} =~ ^(down|028|unknown)$ ]]; then
+        if out=$(printf '%s\n' "${line[@]}" | sort -u | lane_cli publisher-landings 2>/dev/null); then
+          first=$(head -1 <<< "$out")
+          case $first in
+            "store 035") export PUBLISHER_STORE=035
+              for c in "${line[@]}"; do PUB_LANDING[$c]=1; done
+              while read -r c st; do [[ $c =~ ^[0-9a-f]{40}$ && $st =~ ^(confirmed|staged)$ && -n ${asked[$c]:-} ]] && PUB_LANDING[$c]=0; done < <(tail -n +2 <<< "$out") ;;
+            "store 028") export PUBLISHER_STORE=028 ;;
+            "store unknown") export PUBLISHER_STORE=unknown ;;
+          esac
+        fi
+      fi
+    fi
+    if [[ -n ${PUBLISHER_LANDINGS_FILE:-} ]]; then   # (known answers only: a child asks about an unknown one again)
+      for c in "${ask[@]}"; do [[ ${PUB_LANDING[$c]} == 2 ]] || printf '%s %s\n' "$c" "${PUB_LANDING[$c]}"; done >> "$PUBLISHER_LANDINGS_FILE" 2>/dev/null || :
+    fi
+  fi
+  for c; do [[ $c =~ ^[0-9a-f]{40}$ && ${PUB_LANDING[$c]:-2} == 2 ]] && rc=2; done
+  return $rc
+}
+# publisher_landing <commit>: 0 the publisher's (its store credit is settled by the lane that credits it), 1 not (a lane's
+# own push: nothing asks the store), 2 unknown (a line-carrying commit whose owner the store did not answer for: the
+# caller decides nothing: no settle, the credit stays owed)
+publisher_landing() {
+  local c=${1:-}
+  [[ $c =~ ^[0-9a-f]{40}$ ]] || return 1
+  [[ ${PUB_LANDING[$c]:-2} != 2 ]] || publisher_landings_load "$c"
+  return "${PUB_LANDING[$c]:-2}"
+}
+# settle_answers_ok: stdin, settle-items' "<commit> <key> <answer>" lines; stdout "<commit> <key>" of every row whose
+# answer is settled or partial (every named file of it is settled then). "none" (the row not confirmed yet: staged
+# only; or a named file not a file of that row landed there: round 12, nothing settled) or no answer is not settled.
+settle_answers_ok() { awk '$1 ~ /^[0-9a-f]{40}$/ && $2 ~ /^[0-9]+$/ && ($3 == "settled" || $3 == "partial") { print $1, $2 }'; }
+# final_answers_ok: the same for finalize-items' answers (final or partial)
+final_answers_ok() { awk '$1 ~ /^[0-9a-f]{40}$/ && $2 ~ /^[0-9]+$/ && ($3 == "final" || $3 == "partial") { print $1, $2 }'; }
+# receipt_landed_in <git dir> <commit> <seq> <path> <entry hash or -> <blob or ->: 0 when <commit> is this receipt's
+# own landing (round 12): its message carries the receipt's Receipt: line (its number and path, and its entry hash when
+# the receipt has one), its tree holds the file (that blob, when given) and the commit changed the file against its first
+# parent. Bytes at the path alone are never a landing: an earlier commit may have brought the same blob, and a commit
+# that lands other receipts still holds it (a19d591 took a returned receipt as landed so: credit to the wrong claim).
+receipt_landed_in() {
+  local g=$1 c=$2 s=$3 p=$4 e=${5:--} b=${6:--} m at pa
+  m=$(git -C "$g" log -1 --format=%B "$c" 2>/dev/null) || return 1
+  awk -v s="$s" -v p="$p" -v e="$e" '$1 == "Receipt:" && $2 == s && $3 == p && (e == "-" || $5 == e) { f = 1 } END { exit !f }' <<< "$m" || return 1
+  at=$(git -C "$g" rev-parse -q --verify "$c:$p" 2>/dev/null) || return 1
+  [[ $b == - || $at == "$b" ]] || return 1
+  pa=$(git -C "$g" rev-parse -q --verify "$c^1:$p" 2>/dev/null) || pa=""
+  [[ $pa != "$at" ]]
+}
+# The decision store's CLI (tools/writer_admission.py, track A: offer-lane and wait), or PUBLISHER_CLI (a command, for
+# tests). Its stderr goes to the lane's log.
+lane_cli() {
+  if [[ -n ${PUBLISHER_CLI:-} ]]; then $PUBLISHER_CLI "$@"
+  else python3 -I "${ROOT:-.}/tools/writer_admission.py" "$@"; fi
+}
+# lane_offer_wait <lane> <ref_key> <head> <filing_at ISO> <request.json> <seconds>: the row offered, then its decision
+# waited for, at most <seconds> (BATCH_LANE_WAIT / SITE_LANE_WAIT, 1200). Prints ONE line:
+#   merged <commit>     the publisher landed the row in <commit> (on main)
+#   returned <reason>   decided not landed (a member failed its inputs at current main, the same path filed earlier...):
+#                       the lane plans again on the new main
+#   timeout             offered, not decided in time: the row stays in the store (a later offer of the same key, or the
+#                       outbox's replay, reads its decision)
+#   refused <what>      not offered: full | closed | retry (admission closed or the store full: the lane keeps its work
+#                       and tries again later, exactly as after a refused push) | error (the CLI failed)
+# conflict (the key is in the store already with other inputs) and merged (decided already) are waited on: the row that
+# is in the store is the one that lands, and the wait reads it.
+lane_offer_wait() {
+  local lane=$1 key=$2 head=$3 at=$4 req=$5 budget=$6 d
+  d=$(lane_cli offer-lane "$lane" "$key" "$head" "$at" "$req" | tail -1) || d=error
+  case $d in
+    acknowledged|conflict|merged) ;;
+    full|closed|retry) echo "refused $d"; return 0 ;;
+    *) echo "refused error"; return 0 ;;
+  esac
+  lane_wait "$lane" "$key" "$head" "$budget"
+}
+# lane_wait <lane> <ref_key> <head> <seconds>: the decision of a row already offered, waited for at most <seconds>, in
+# calls of at most LANE_WAIT_SLICE (300) s each: one wait call is at most 3600 s (tools/writer_admission.py refuses a
+# longer one, which a caller then read as "not decided", again every 5 s for its whole budget). Prints ONE line: merged
+# <40-hex commit> (a merged line without a commit id is not believed; [site], round 12: "merged <seq>=<commit>|<seq>=
+# returned:<reason> ...", each receipt of the set with its own row's decision: each receipt file is a row of its own,
+# may land in another turn or be returned while its siblings land), returned [<reason>], or timeout. Every wait of a lane goes through here (the offer's, a row offered earlier in the
+# run, the outbox's replay).
+SITE_MERGED_RE='^[0-9]{1,18}=([0-9a-f]{40}|returned:[a-z][a-z0-9-]{0,39})( [0-9]{1,18}=([0-9a-f]{40}|returned:[a-z][a-z0-9-]{0,39}))*$'
+lane_wait() {
+  local lane=$1 key=$2 head=$3 budget=$4 out t0 t1 left w slice
+  [[ $budget =~ ^[0-9]{1,6}$ ]] || budget=1200; budget=$(( 10#$budget ))
+  slice=${LANE_WAIT_SLICE:-300}; [[ $slice =~ ^[1-9][0-9]{0,3}$ ]] && (( 10#$slice <= 3600 )) || slice=300; slice=$(( 10#$slice ))
+  t0=$(date +%s)
+  while :; do
+    left=$(( budget - ($(date +%s) - t0) ))
+    (( left > 0 )) || { echo timeout; return 0; }
+    w=$left; (( w <= slice )) || w=$slice
+    t1=$(date +%s)
+    out=$(lane_cli wait "$lane" "$key" "$head" "$w" | tail -1) || out=""
+    case $out in
+      "merged "*)
+        if [[ ( $lane != site && ${out#merged } =~ ^[0-9a-f]{40}$ ) || ( $lane == site && ${out#merged } =~ $SITE_MERGED_RE && ${out#merged } =~ =[0-9a-f]{40} ) ]]; then
+          echo "$out"; return 0
+        fi; sleep 2 ;;
+      returned|"returned "*) echo "$out"; return 0 ;;
+      timeout) (( $(date +%s) - t1 >= w )) || sleep 1 ;;   # (a timeout that came back early: never a busy loop)
+      *) sleep 5 ;;   # (the store unreadable for a moment: asked again within the budget)
+    esac
+  done
+}
+lane_iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }   # epoch seconds -> the filing time the store takes
+
+# A [site] landing commit names its claim: "[site] N files (claim c...)" from a lane, "[site] N files (claims c1 c2 ...)"
+# from the publisher's ONE aggregated commit of a turn (several claims' Receipt: lines). site_subject_claims <subject>:
+# the claims it names, comma-joined, or nothing (not a landing subject).
+site_subject_claims() {
+  awk '/^\[site\] [0-9]+ files \(claims? c[0-9]+( c[0-9]+)*\)$/ { s = $0; sub(/^.*\(claims? /, "", s); sub(/\)$/, "", s); gsub(/ /, ",", s); print s }' <<< "$1"
+}
+
+# --- the site handoff's outbox (D1 <-> PG) ------------------------------------------------------------------------------
+# Every receipt a [site] lane offers to the publisher is written here BEFORE the offer, and its fate after: offered ->
+# merged <commit> | returned -> reported (the site's /api/queue acknowledged the landing) -> credited (its credit decided:
+# ok or refused) -> settled (the decision store's credit of that file settled, writer_admission.py settle-items) | handed (the site no longer
+# holds it under that claim: the claim that holds it now recognises the landing on main by its Receipt: line). The
+# durable, Postgres-visible copy is the offered row itself (merger_handoff.review, lane 'site', ref_key the claim, head the
+# receipt set's key, receipts with each entry hash); this file is the lane's cursor between the store and the site: a run
+# that dies, or a reply lost, between "merged" and the site's acknowledgement is replayed (outbox_replay) by the next run
+# on this runner, idempotently by (claim, entry hash): the site answers ok to the same landing sent again (same seq and
+# sha, lib/submitstore.ts report), and the store's row is one per (lane, claim, key). Never written while the lanes are
+# off. SITE_OUTBOX: the file (default <the checkout's git dir>/oma-site-outbox.tsv: kept across runs of a runner that
+# keeps its checkout); lines "<epoch>\t<state>\t<claim>\t<key>\t<seq>\t<entry>\t<path>\t<commit or ->", the last line of
+# a (claim, seq, entry) its state.
+outbox_file() {
+  local g
+  if [[ -n ${SITE_OUTBOX:-} ]]; then printf '%s\n' "$SITE_OUTBOX"; return 0; fi
+  g=$(git -C "$WS" rev-parse --absolute-git-dir 2>/dev/null) || return 1
+  printf '%s\n' "$g/oma-site-outbox.tsv"
+}
+# outbox_put <state> <claim> <key> <commit or -> ; stdin "<seq> <entry> <path>" lines. 1 when it could not be written
+# (the caller does not offer then: an offer the outbox does not hold is the one a lost reply would lose)
+outbox_put() {
+  local f st=$1 cl=$2 key=$3 c=${4:--} now seq e p
+  f=$(outbox_file) || return 1
+  now=$(date +%s)
+  {
+    flock -x 9 || return 1
+    while read -r seq e p; do
+      [[ -n $seq ]] || continue
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$st" "$cl" "$key" "$seq" "${e:--}" "${p:--}" "$c" >> "$f" || return 1
+    done
+  } 9>> "$f.lock"
+}
+outbox_latest() {  # the last line of every (claim, seq, entry), in first-seen order
+  local f; f=$(outbox_file) || return 0; [[ -s $f ]] || return 0
+  awk -F'\t' 'NF >= 8 { k = $3 "\t" $5 "\t" $6; if (!(k in last)) keys[++n] = k; last[k] = $0 } END { for (i = 1; i <= n; i++) print last[keys[i]] }' "$f"
+}
+# outbox_offered_elsewhere <claim> <entry>: the claim and key under which this receipt (its entry hash) is offered and not
+# decided yet, by another claim of this runner; nothing when none (then this claim may offer it)
+outbox_offered_elsewhere() {
+  [[ -n $2 && $2 != - ]] || return 0
+  outbox_latest | awk -F'\t' -v c="$1" -v e="$2" '$6 == e && $3 != c && $2 == "offered" { print $3, $4; exit }'
+}
+# outbox_offered_any <entry>: the claim and key under which this receipt is offered and not decided yet, by ANY claim of
+# this runner, this one included (an earlier run of the same claim: a SITE_SPLIT=land rerun); nothing when none. The
+# push path's guard: a receipt the publisher may still land is never pushed by a lane.
+outbox_offered_any() {
+  [[ -n $1 && $1 != - ]] || return 0
+  outbox_latest | awk -F'\t' -v e="$1" '$6 == e && $2 == "offered" { print $3, $4; exit }'
+}
+# outbox_replay [<wait seconds>]: the rows of earlier runs settled. Offered and undecided: their decision read from the
+# store (wait, a second each); merged and not acknowledged by the site: the landing reported again under its claim
+# (queue_api, the caller's: tools/site_batch.sh), acknowledged -> reported, refused for that claim -> handed. Offered rows
+# older than SITE_OUTBOX_HOURS (72) whose decision cannot be read are dropped (expired): the receipt is back in the
+# site's queue by then, and its landing, if any, is on main under its Receipt: line. The file is compacted to the rows
+# still open. Safe to run any number of times, at once in several processes (flock).
+# outbox_commit_readable <commit>: 0 once the commit is in this clone (main fetched, else the commit itself), 1 if not
+outbox_commit_readable() {
+  git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null && return 0
+  timeout 300 git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null
+  git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null && return 0
+  timeout 120 git -C "$WS" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null
+  git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null
+}
+outbox_replay() {
+  local f w=${1:-1} cl key seq e p c res st now keep ans k r ok rest tok; local -a settle=(); local -A dec=()
+  f=$(outbox_file) || return 0; [[ -s $f ]] || return 0
+  now=$(date +%s); keep=${SITE_OUTBOX_HOURS:-72}; [[ $keep =~ ^[0-9]{1,4}$ ]] || keep=72
+  # 1. offered: the store's decision, once per (claim, key) (lane_wait: a merged answer only with commit ids). Merged:
+  # each receipt by its own row's decision (round 12: "<seq>=<commit>" or "<seq>=returned:<reason>"), and a landing only
+  # when that commit is its own (receipt_landed_in: its Receipt: line by number, path and entry hash, the file there,
+  # changed against the first parent); returned otherwise. A commit that cannot be read here leaves them offered (the
+  # next replay), never merged on the store's word alone
+  while IFS=$'\t' read -r cl key; do
+    res=$(lane_wait site "$cl" "$key" "$w" 2>/dev/null) || res=""
+    case $res in
+      "merged "*)
+        dec=(); rest=0
+        for tok in ${res#merged }; do
+          dec[${tok%%=*}]=${tok#*=}
+          [[ ${tok#*=} =~ ^[0-9a-f]{40}$ ]] || continue
+          outbox_commit_readable "${tok#*=}" || rest=1
+        done
+        (( rest == 0 )) || continue
+        outbox_latest | awk -F'\t' -v c="$cl" -v k="$key" '$2 == "offered" && $3 == c && $4 == k { print $5, $6, $7 }' |
+          while read -r seq e p; do
+            r=${dec[$seq]:--}
+            [[ $r =~ ^[0-9a-f]{40}$ ]] && receipt_landed_in "$WS" "$r" "$seq" "$p" "$e" - || r=-
+            if [[ $r != - ]]; then
+              printf '%s %s %s\n' "$seq" "$e" "$p" | outbox_put merged "$cl" "$key" "$r"
+            else
+              printf '%s %s %s\n' "$seq" "$e" "$p" | outbox_put returned "$cl" "$key" -
+            fi
+          done ;;
+      returned|"returned "*)
+        outbox_latest | awk -F'\t' -v c="$cl" -v k="$key" '$2 == "offered" && $3 == c && $4 == k { print $5, $6, $7 }' | outbox_put returned "$cl" "$key" - ;;
+      *)
+        outbox_latest | awk -F'\t' -v c="$cl" -v k="$key" -v old=$(( now - 10#$keep * 3600 )) '$2 == "offered" && $3 == c && $4 == k && $1 < old { print $5, $6, $7 }' |
+          outbox_put expired "$cl" "$key" - ;;
+    esac
+  done < <(outbox_latest | awk -F'\t' '$2 == "offered" && !s[$3 "\t" $4]++ { print $3 "\t" $4 }')
+  # 2. merged: the landing reported to the site under its claim (the same report again is a no-op the site answers ok)
+  while read -r cl; do
+    r=$(outbox_latest | awk -F'\t' -v c="$cl" '$2 == "merged" && $3 == c { print $5 "\t" $8 }' |
+      jq -Rsc 'split("\n") | map(select(length > 0) | split("\t") | {seq: (.[0] | tonumber), outcome: "landed", sha: .[1]})')
+    [[ $r != "[]" ]] || continue
+    ans=$(queue_api "$(jq -nc --arg c "$cl" --argjson r "$r" '{action: "report", claim: $c, results: $r}')") || continue   # (no answer: next replay)
+    while IFS=$'\t' read -r seq key e p c; do
+      ok=$(jq -r --argjson s "$seq" '[.results[]? | select(.seq == $s) | .ok] | if length == 0 then "none" else (first | tostring) end' <<< "$ans" 2>/dev/null) || ok=none
+      case $ok in
+        true) st=reported ;;
+        false) st=handed ;;
+        *) continue ;;
+      esac
+      printf '%s %s %s\n' "$seq" "$e" "$p" | outbox_put "$st" "$cl" "$key" "$c"
+    done < <(outbox_latest | awk -F'\t' -v c="$cl" '$2 == "merged" && $3 == c { print $5 "\t" $4 "\t" $6 "\t" $7 "\t" $8 }')
+  done < <(outbox_latest | awk -F'\t' '$2 == "merged" && !s[$3]++ { print $3 }')
+  # 3. credited (the run credited them, then died or could not reach the store): the store's credit of exactly those
+  # files settled (writer_admission.py settle-items, by the commit they landed in, their receipt numbers and their
+  # paths), then each one the store settled marked settled (round 12: per receipt, not per commit)
+  while read -r c; do
+    mapfile -t settle < <(outbox_latest | awk -F'\t' -v c="$c" '$2 == "credited" && $8 == c { print $5 " " $7 }' | sort -u)
+    (( ${#settle[@]} )) || continue
+    # (not reachable, or "none": the row not confirmed yet, so there is no credit to settle yet: the next replay)
+    ans=$(for p in "${settle[@]}"; do printf '%s %s\n' "$c" "$p"; done | lane_cli settle-items site - 2>/dev/null) || continue
+    ok=$(settle_answers_ok <<< "$ans")
+    [[ -n $ok ]] || continue
+    outbox_latest | awk -F'\t' -v c="$c" '$2 == "credited" && $8 == c { print $5 "\t" $3 "\t" $4 "\t" $5 " " $6 " " $7 }' |
+      while IFS=$'\t' read -r seq cl key rest; do
+        grep -qxF -- "$c $seq" <<< "$ok" || continue
+        printf '%s\n' "$rest" | outbox_put settled "$cl" "$key" "$c"
+      done
+  done < <(outbox_latest | awk -F'\t' '$2 == "credited" && $8 ~ /^[0-9a-f]{40}$/ && !s[$8]++ { print $8 }')
+  # 4. compacted: only the rows still open (offered, merged, credited) are kept
+  {
+    flock -x 9 || return 0
+    k=$(mktemp "$f.XXXXXX") || return 0
+    awk -F'\t' 'NF >= 8 { kk = $3 "\t" $5 "\t" $6; if (!(kk in last)) keys[++n] = kk; last[kk] = $0 } END { for (i = 1; i <= n; i++) { split(last[keys[i]], a, "\t"); if (a[2] == "offered" || a[2] == "merged" || a[2] == "credited") print last[keys[i]] } }' "$f" > "$k" &&
+      mv -f "$k" "$f" || rm -f "$k"
+  } 9>> "$f.lock"
+}
