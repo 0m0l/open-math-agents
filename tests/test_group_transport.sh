@@ -4,6 +4,7 @@ set -euo pipefail
 writer=$(cd "$(dirname "$0")/.." && pwd)/tools/git_merge.sh
 fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
+unset OMA_SLOT_BATCH_FASTPACK OMA_SLOT_BATCH_FASTPACK_MIN_MB
 export GIT_ALLOW_PROTOCOL=file GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=t@example.test GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=t@example.test
 cd "$fixture"
@@ -60,7 +61,8 @@ remote_growth() {
   [[ $(tail -1 fetched) == "paced-growth $(echo refs/pull/{2..9}/head)" ]]
 }
 wave 60
-[[ $(wc -l < fetched) -eq 1 && $(cat local_fetch) == *'fetch.unpackLimit=8'* ]]
+# FASTPACK is on by default: the sender skips the delta search and the leader keeps the pack
+[[ $(wc -l < fetched) -eq 1 && $(cat local_fetch) == *'fetch.unpackLimit=1'* ]]
 for i in {2..9}; do $G --no-lazy-fetch cat-file -e "${heads[i]}^{commit}"; done
 [[ ! -e $MYREPO/objects/info/alternates && -z $($G show-ref || :) ]]
 [[ ! -e "$Q/res/2" && -e "$Q/req/2" ]]
@@ -69,6 +71,7 @@ finish_group() { echo "$*" > deferred; }
 read_group snapshot
 confirm_paced_refs
 [[ $MAIN == "${heads[1]}" && ${REQS[*]} == '1 3 4 5 6 7 8 9' && $(cat deferred) == 'DEFER 2' ]]
+( OMA_SLOT_BATCH_FASTPACK=0; wave 60; [[ $(cat local_fetch) == *'fetch.unpackLimit=8'* ]] )
 $G config pack.window 3
 wave 60
 [[ -s local_fetch && $(cat local_fetch) != *'fetch.unpackLimit'* ]]
@@ -107,7 +110,8 @@ $G config --unset pack.window
   }
   batch() {
     local expected=$2
-    fetch_slot_batch "${pins[@]:0:$1}"
+    # the old rule (FASTPACK off); FASTPACK itself is covered by test_git_merge_slot_batch.sh
+    OMA_SLOT_BATCH_FASTPACK=0 fetch_slot_batch "${pins[@]:0:$1}"
   }
   batch 7 plain
   for i in 8 11 12 24; do batch "$i" tuned; done

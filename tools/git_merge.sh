@@ -744,10 +744,12 @@ slot_pin_matches() {
 # A successful try took 3-7 s. Locally (Mac): one head on a main 3-5 days old adds ~5 s and ~55 MB with the old pack
 # settings, 40 recent heads take ~2 s. Under the leader's lock the limit is OMA_SLOT_BATCH_TIMEOUT (default 60 s,
 # 5-90; 15 = as before), and the wait budgets (request_can_wait, alone_can_wait) count it; the off-lock prefetch keeps
-# 15 s (its caller's SLOT_BATCH_LIMIT). OMA_SLOT_BATCH_FASTPACK=1 (default 0 = as before): the disposable local sender
+# 15 s (its caller's SLOT_BATCH_LIMIT). OMA_SLOT_BATCH_FASTPACK=1 (the default; 0 = the old rule): the disposable local sender
 # packs without a delta search (window 0, depth 0, compression 1) for every batch size and the leader keeps the pack
 # (unpackLimit 1): 2-4x faster locally, up to ~2.4x bigger (~145 MB for 40 heads, removed by slot_clean). An explicit
 # pack/unpack policy in the leader still wins. Ticks: gmslotfetch, gmslotgot | gmslotfail + gmslotfailrc (124: limit).
+# Default on since 17 Dec: with it off, 25+ heads get git's full delta search (the 8-24 rule stops at 24); at 12:42Z a
+# 27-head copy took exactly the 60 s limit (20 heads 38 s, 9 heads 24 s), so bigger groups would time out again.
 slot_batch_limit() {
   local t=${OMA_SLOT_BATCH_TIMEOUT:-60}
   if [[ $t =~ ^-[0-9]+$ ]]; then t=5
@@ -771,7 +773,17 @@ fetch_slot_batch() (
   # pack/unpack policies alone and retain the original fetch on uncertainty.
   local -a unpack=()
   local policy='^(fetch\.unpacklimit|transfer\.unpacklimit|pack\.(window|threads|windowmemory|depth|compression)|core\.compression)$'
-  if [[ ${OMA_SLOT_BATCH_FASTPACK:-0} == 1 ]]; then
+  # Fastpack keeps bigger packs in the leader until its next slot_clean: only with OMA_SLOT_BATCH_FASTPACK_MIN_MB
+  # (default 4096) free where the leader lives; below that (or unreadable df) the old rule applies.
+  local fast=${OMA_SLOT_BATCH_FASTPACK:-1} free_mb min_mb=${OMA_SLOT_BATCH_FASTPACK_MIN_MB:-4096}
+  [[ $min_mb =~ ^[0-9]{1,7}$ ]] || min_mb=4096
+  if [[ $fast == 1 ]]; then
+    free_mb=$(df -Pm -- "$MYREPO" 2>/dev/null | awk 'NR == 2 { print $4 }') || free_mb=""
+    if ! [[ $free_mb =~ ^[0-9]+$ ]] || (( free_mb < 10#$min_mb )); then
+      fast=0; ! declare -F gm_count >/dev/null || gm_count gmslotlowdisk "${free_mb:-unknown}" || :
+    fi
+  fi
+  if [[ $fast == 1 ]]; then
     if $G config --get-regexp "$policy" >/dev/null 2>&1; then
       : # Existing policy.
     elif [[ $? == 1 ]]; then
@@ -883,7 +895,7 @@ fetch_group() {
   local slot_ok=0
   if (( ${#ready[@]} >= 3 )); then
     gm_tick gmslotfetch
-    gm_count gmslotlimit "$(slot_batch_limit)"; gm_count gmslotfast "${OMA_SLOT_BATCH_FASTPACK:-0}"
+    gm_count gmslotlimit "$(slot_batch_limit)"; gm_count gmslotfast "${OMA_SLOT_BATCH_FASTPACK:-1}"
     rm -f gm-slot-batch.rc
     if SLOT_BATCH_LIMIT=$(slot_batch_limit) fetch_slot_batch "${ready[@]}" 2>/dev/null; then slot_ok=1
     else
