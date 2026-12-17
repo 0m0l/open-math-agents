@@ -1,190 +1,199 @@
 import OMAReductions.R_OeisA166944_conjecture_R2_H2_R2
-import Mathlib
-
-namespace A166944H1
 
 open OeisA166944
 
-def memL : List Nat → Nat → Bool
-  | [], _ => false
-  | x :: l, n => Nat.beq x n || memL l n
+namespace A166944Finite
 
-theorem memL_iff (l : List Nat) (n : Nat) : memL l n = true ↔ n ∈ l := by
-  induction l with
-  | nil => simp [memL]
-  | cons x l ih =>
-    rw [memL, Bool.or_eq_true, Nat.beq_eq, ih, List.mem_cons]
-    exact ⟨fun h => h.elim (fun e => Or.inl e.symm) Or.inr,
-      fun h => h.elim (fun e => Or.inl e.symm) Or.inr⟩
+/-- Between nonunit increments the difference between the sequence and its
+index is constant. The numerical certificate checks every transition. -/
+private def offset (n : ℕ) : ℕ :=
+  if n < 317 then
+    if n < 45 then
+      if n < 9 then
+        if n < 2 then
+          if n < 1 then
+            0
+          else
+            1
+        else
+          if n < 5 then
+            2
+          else
+            if n < 6 then
+              4
+            else
+              6
+      else
+        if n < 18 then
+          if n < 15 then
+            12
+          else
+            if n < 17 then
+              24
+            else
+              28
+        else
+          if n < 20 then
+            36
+          else
+            if n < 24 then
+              40
+            else
+              42
+    else
+      if n < 66 then
+        if n < 48 then
+          if n < 47 then
+            84
+          else
+            88
+        else
+          if n < 51 then
+            90
+          else
+            if n < 60 then
+              96
+            else
+              100
+      else
+        if n < 150 then
+          if n < 79 then
+            132
+          else
+            if n < 141 then
+              138
+            else
+              276
+        else
+          if n < 156 then
+            300
+          else
+            if n < 315 then
+              312
+            else
+              624
+  else
+    if n < 2667 then
+      if n < 348 then
+        if n < 340 then
+          if n < 318 then
+            628
+          else
+            630
+        else
+          if n < 342 then
+            646
+          else
+            if n < 343 then
+              648
+            else
+              658
+      else
+        if n < 1326 then
+          if n < 663 then
+            660
+          else
+            if n < 1323 then
+              1320
+            else
+              2640
+        else
+          if n < 1339 then
+            2652
+          else
+            if n < 2661 then
+              2658
+            else
+              5316
+    else
+      if n < 2682 then
+        if n < 2675 then
+          if n < 2674 then
+            5328
+          else
+            5334
+        else
+          if n < 2676 then
+            5344
+          else
+            if n < 2680 then
+              5346
+            else
+              5350
+      else
+        if n < 2710 then
+          if n < 2705 then
+            5352
+          else
+            if n < 2706 then
+              5404
+            else
+              5406
+        else
+          if n < 2711 then
+            5410
+          else
+            if n < 2712 then
+              5416
+            else
+              5418
 
-def step (n p : Nat) : Nat :=
-  if n % 2 = 0 then p + Nat.gcd n p else p + Nat.gcd (n - 2) p
+private def value (n : ℕ) : ℕ := n + offset n
+private def jump (n : ℕ) : ℕ := value n - value (n - 1)
 
-theorem a_step (n : Nat) : a (n + 2) = step (n + 2) (a (n + 1)) := by
-  first
-  | rfl
-  | (simp only [a, step])
+private def checks (n : ℕ) : Bool :=
+  decide (2 ≤ n → value n = value (n - 1) +
+    (if n % 2 = 0 then n else n - 2).gcd (value (n - 1))) &&
+  decide (661 ≤ n → n ≤ 2659 → jump (n + 2) = n →
+    n = 661 ∨ n = 1321 ∨ n = 2659)
 
-def EL : List Nat := [5, 9, 15, 17, 45, 47, 51, 79, 141, 315, 317, 343, 663, 1323, 1339, 2661, 2667, 2675, 2705, 2711]
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+private theorem checked (n : ℕ) (hn : n ≤ 5318) : checks n = true := by
+  have h : (List.range 5319).all checks = true := by decide +kernel
+  exact List.all_eq_true.mp h n (List.mem_range.mpr (by omega))
 
-def cnd (n p q : Nat) : Bool :=
-  (!(Nat.ble 663 n && Nat.ble n 2661 && !memL [663, 1323, 2661] n) || !(Nat.beq (q - p) (n - 2))) &&
-  (!(Nat.beq (n % 2) 1 && Nat.blt 1 (q - p)) || memL EL n)
+private theorem value_correct (n : ℕ) (hn : n ≤ 5318) : a n = value n := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    cases n with
+    | zero => decide
+    | succ j =>
+      rw [OMA.R_OeisA166944_conjecture_R2_H2_R2.RowlandJumpBudget.step (by omega)]
+      have prev : j.succ.succ - 1 = j.succ := by omega
+      rw [prev, ih (by omega)]
+      have both := checked j.succ.succ hn
+      simp only [checks, Bool.and_eq_true, decide_eq_true_eq] at both
+      simpa only [prev] using (both.1 (by omega)).symm
 
-def H (k0 p : Nat) (m : Nat) : Nat × Bool :=
-  Nat.rec (motive := fun _ => Nat × Bool) (p, true)
-    (fun j ih => (step (k0 + j + 2) ih.1,
-      ih.2 && cnd (k0 + j + 2) ih.1 (step (k0 + j + 2) ih.1))) m
+private theorem jump_correct (n : ℕ) (hn : n ≤ 5318) : d n = jump n := by
+  unfold d jump
+  rw [value_correct n hn, value_correct (n - 1) (by omega)]
 
-theorem H_succ (k0 p m : Nat) : H k0 p (m + 1) =
-    (step (k0 + m + 2) (H k0 p m).1,
-      (H k0 p m).2 && cnd (k0 + m + 2) (H k0 p m).1 (step (k0 + m + 2) (H k0 p m).1)) := rfl
+private def oddCount (r : ℕ) : ℕ :=
+  (((Finset.Ioc (r+2) (2*r)).filter (fun n ↦ 1 < jump n)).filter
+    (fun n ↦ n % 2 ≠ 0)).card
 
-theorem H_spec (k0 : Nat) : ∀ m, (H k0 (a (k0 + 1)) m).1 = a (k0 + m + 1) ∧
-    ((H k0 (a (k0 + 1)) m).2 = true →
-      ∀ n, k0 + 2 ≤ n → n ≤ k0 + m + 1 → cnd n (a (n - 1)) (a n) = true) := by
-  intro m
-  induction m with
-  | zero =>
-    refine ⟨rfl, ?_⟩
-    intro _ n h1 h2
-    omega
-  | succ m ih =>
-    obtain ⟨ih1, ih2⟩ := ih
-    rw [H_succ]
-    have e : k0 + (m + 1) + 1 = k0 + m + 2 := by omega
-    refine ⟨by rw [ih1, e, ← a_step], ?_⟩
-    intro h n hn1 hn2
-    rw [Bool.and_eq_true] at h
-    by_cases hnk : n ≤ k0 + m + 1
-    · exact ih2 h.1 n hn1 hnk
-    · have hn : n = k0 + m + 2 := by omega
-      subst hn
-      have h2 := h.2
-      rw [ih1, ← a_step] at h2
-      exact h2
+end A166944Finite
 
-def chk1 (x y : Nat × Nat) : Bool :=
-  Nat.blt x.1 y.1 && Nat.beq (H x.1 x.2 (y.1 - x.1)).1 y.2 && (H x.1 x.2 (y.1 - x.1)).2
+open A166944Finite
 
-def chainOK (E : Nat) : List (Nat × Nat) → Bool
-  | [] => false
-  | [x] => Nat.beq x.1 E
-  | x :: y :: t => chk1 x y && chainOK E (y :: t)
-
-theorem chain_spec (E : Nat) : ∀ (l : List (Nat × Nat)) (x : Nat × Nat), chainOK E (x :: l) = true →
-    x.2 = a (x.1 + 1) → ∀ n, x.1 + 2 ≤ n → n ≤ E + 1 → cnd n (a (n - 1)) (a n) = true := by
-  intro l
-  induction l with
-  | nil =>
-    intro x h _ n h1 h2
-    rw [chainOK, Nat.beq_eq] at h
-    omega
-  | cons y t ih =>
-    intro x h hx n h1 h2
-    rw [chainOK, Bool.and_eq_true] at h
-    obtain ⟨hc, hrest⟩ := h
-    rw [chk1, Bool.and_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at hc
-    obtain ⟨⟨hlt, hv⟩, hok⟩ := hc
-    rw [hx] at hv hok
-    have hs := H_spec x.1 (y.1 - x.1)
-    have e : x.1 + (y.1 - x.1) + 1 = y.1 + 1 := by omega
-    rw [e] at hs
-    by_cases hny : n ≤ y.1 + 1
-    · exact hs.2 hok n h1 hny
-    · have hy : y.2 = a (y.1 + 1) := by rw [← hv, hs.1]
-      exact ih y hrest hy n (by omega) h2
-
-def CP : List (Nat × Nat) := [(0,2),(250,563),(500,1161),(750,2071),(1000,2321),(1250,2571),(1500,4159),(1750,4409),(2000,4659),(2250,4909),(2500,5159),(2750,8169),(3000,8419),(3250,8669),(3500,8919),(3750,9169),(4000,9419),(4250,9669),(4500,9919),(4750,10169),(5000,10419),(5250,10669),(5317,10736)]
-
-theorem CP_ok : chainOK 5317 CP = true := by decide +kernel
-
-theorem W (n : Nat) (h1 : 2 ≤ n) (h2 : n ≤ 5318) : cnd n (a (n - 1)) (a n) = true :=
-  chain_spec 5317 _ (0, 2) CP_ok rfl n h1 h2
-
-theorem d_eq (n : Nat) : d n = a n - a (n - 1) := rfl
-
-theorem W1 (r : Nat) (h1 : 661 ≤ r) (h2 : r ≤ 2659) (hd : d (r + 2) = r) :
-    r = 661 ∨ r = 1321 ∨ r = 2659 := by
-  have hw := W (r + 2) (by omega) (by omega)
-  unfold cnd at hw
-  rw [Bool.and_eq_true] at hw
-  have hc := hw.1
-  rw [← d_eq] at hc
-  have e : Nat.beq (d (r + 2)) (r + 2 - 2) = true := by rw [Nat.beq_eq, hd]; omega
-  rw [e] at hc
-  have e1 : Nat.ble 663 (r + 2) = true := by rw [Nat.ble_eq]; omega
-  have e2 : Nat.ble (r + 2) 2661 = true := by rw [Nat.ble_eq]; omega
-  rw [e1, e2] at hc
-  cases hm : memL [663, 1323, 2661] (r + 2) with
-  | false => rw [hm] at hc; exact absurd hc (by decide)
-  | true =>
-    rw [memL_iff] at hm
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    omega
-
-theorem W2 (n : Nat) (h1 : 2 ≤ n) (h2 : n ≤ 5318) (hodd : n % 2 ≠ 0) (hd : 1 < d n) : n ∈ EL := by
-  have hw := W n h1 h2
-  unfold cnd at hw
-  rw [Bool.and_eq_true] at hw
-  have hc := hw.2
-  rw [← d_eq] at hc
-  have e1 : Nat.beq (n % 2) 1 = true := by rw [Nat.beq_eq]; omega
-  have e2 : Nat.blt 1 (d n) = true := by rw [Nat.blt_eq]; exact hd
-  rw [e1, e2] at hc
-  rw [← memL_iff]
-  simpa using hc
-
-theorem sqrt_bounds (m s : Nat) (h1 : m < (s + 1) * (s + 1)) (h2 : s * s ≤ m) : m.sqrt = s := by
-  have a1 := Nat.sqrt_le m
-  have a2 : m < (m.sqrt + 1) * (m.sqrt + 1) := Nat.lt_succ_sqrt m
-  rcases Nat.lt_trichotomy m.sqrt s with h | h | h
-  · have : m.sqrt + 1 ≤ s := h
-    have := Nat.mul_le_mul this this
-    omega
-  · exact h
-  · have : s + 1 ≤ m.sqrt := h
-    have := Nat.mul_le_mul this this
-    omega
-
-end A166944H1
-
-namespace A166944H1
-
-open OeisA166944
-
-theorem card_bound (r : ℕ) (F : Finset ℕ) (hF : ∀ n ∈ EL, r + 2 < n → n ≤ 2 * r → n ∈ F)
-    (hr : 2 * r ≤ 5318) :
-    (((Finset.Ioc (r + 2) (2 * r)).filter (fun n ↦ 1 < d n)).filter (fun n ↦ n % 2 ≠ 0)).card
-      ≤ F.card := by
-  apply Finset.card_le_card
-  intro n hn
-  simp only [Finset.mem_filter, Finset.mem_Ioc] at hn
-  obtain ⟨⟨⟨hlo, hhi⟩, hd1⟩, hodd⟩ := hn
-  exact hF n (W2 n (by omega) (by omega) hodd hd1) hlo hhi
-
-end A166944H1
-
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_OeisA166944_conjecture_R2_H2_R2.H1 := by
-  intro r h1 h2 hd
-  show (((Finset.Ioc (r + 2) (2 * r)).filter (fun n ↦ 1 < OeisA166944.d n)).filter
-      (fun n ↦ n % 2 ≠ 0)).card ≤ (r - 2) / (2 * (4 * r + 1).sqrt) -
-      2 * ((r - 2) / (2 * (4 * r + 1).sqrt)) / 3
-  rcases A166944H1.W1 r h1 h2 hd with rfl | rfl | rfl
-  · have hs : (4 * 661 + 1).sqrt = 51 := A166944H1.sqrt_bounds _ _ (by norm_num) (by norm_num)
-    rw [hs]
-    have hc := A166944H1.card_bound 661 ∅ (by decide) (by norm_num)
-    rw [Finset.card_empty] at hc
-    omega
-  · have hs : (4 * 1321 + 1).sqrt = 72 := A166944H1.sqrt_bounds _ _ (by norm_num) (by norm_num)
-    rw [hs]
-    have hc := A166944H1.card_bound 1321 {1339} (by decide) (by norm_num)
-    have h1c : ({1339} : Finset ℕ).card = 1 := by decide
-    rw [h1c] at hc
-    omega
-  · have hs : (4 * 2659 + 1).sqrt = 103 := A166944H1.sqrt_bounds _ _ (by norm_num) (by norm_num)
-    rw [hs]
-    have hc := A166944H1.card_bound 2659 {2667, 2675, 2705, 2711} (by decide) (by norm_num)
-    have h4c : ({2667, 2675, 2705, 2711} : Finset ℕ).card = 4 := by decide
-    rw [h4c] at hc
-    omega
+  intro r hr₀ hr₁ hrecord
+  have both := checked r (by omega)
+  simp only [checks, Bool.and_eq_true, decide_eq_true_eq] at both
+  rw [jump_correct (r + 2) (by omega)] at hrecord
+  have casesR := both.2 hr₀ hr₁ hrecord
+  have same : ((Finset.Ioc (r+2) (2*r)).filter (fun n ↦ 1 < d n)) =
+      ((Finset.Ioc (r+2) (2*r)).filter (fun n ↦ 1 < jump n)) := by
+    apply Finset.filter_congr
+    intro n hn
+    obtain ⟨_, h⟩ := Finset.mem_Ioc.mp hn
+    rw [jump_correct n (by omega)]
+  dsimp only
+  rw [same]
+  change oddCount r ≤ (r-2)/(2*(4*r+1).sqrt) - 2*((r-2)/(2*(4*r+1).sqrt))/3
+  rcases casesR with rfl | rfl | rfl <;> decide +kernel

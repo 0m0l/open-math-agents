@@ -17,7 +17,9 @@ export default defineConfig({
     // sends nothing and Cloudflare keeps the setting it has (on): so it is set here.
     previewUrls: false,
     // Workers Logs for 1% of requests (enough to rank the CPU-heavy routes; console.error lines are sampled too). Kept
-    // here because a deploy resets what is set in the dashboard.
+    // here because a deploy resets what is set in the dashboard. Sampling is per request, so an ALERT line is usually
+    // not kept: what must not be lost is stored, not only logged (the merged-source trust trip: DESK_KV
+    // credit:merged-source-trust-off:v1 and the SUBMISSIONS row merged_source_trust, lib/mergedsource.ts).
     observability: { enabled: true, headSamplingRate: 0.01 },
     assets: {
       htmlHandling: "none",
@@ -62,6 +64,15 @@ export default defineConfig({
       // The size of that database past which /api/submit receives nothing (507 site_full; D1 holds 10 GB): declared
       // here because the deploy (hourly, --force) replaces variables set in the dashboard. lib/submitenv.ts
       SUBMIT_DB_MAX_BYTES: bindings.text("7000000000"),
+      // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy
+      // stand for GitHub's raw read, with a 1% audit. Off ("0") until the owner turns it on here: declared because the
+      // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV
+      // credit:merged-source-trust-off:v1) keeps it off whatever this says.
+      OMA_MERGED_SOURCE_TRUST: bindings.text("0"),
+      // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
+      // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
+      // hourly deploy (--force) replaces variables set in the dashboard.
+      OMA_CREDIT_BATCH: bindings.text("1"),
       // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
       // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).
       // Namespaces 7301-7305 are production's; the preview uses 7401-7405.
@@ -70,6 +81,8 @@ export default defineConfig({
       BIO_RL_NOTE: bindings.rateLimit({ namespace: "7303", simple: { limit: 20, period: 60 } }),
       BIO_RL_BOARD: bindings.rateLimit({ namespace: "7304", simple: { limit: 30, period: 60 } }),
       BIO_RL_RELEASE: bindings.rateLimit({ namespace: "7305", simple: { limit: 10, period: 60 } }),
+      // Uncached /api/problems/<id> answers per address and minute (worker/entry.ts problemLimited; 16 Dec, owner's go).
+      PROBLEM_RL: bindings.rateLimit({ namespace: "7310", simple: { limit: 30, period: 60 } }),
     },
   }),
 });
