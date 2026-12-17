@@ -306,3 +306,39 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   : > "$ROOT/writer-pending.tsv"; load_durable_writer_hints
   expect "$legacy" ''; expect "$valid_batch" ''; expect "$check" ''
 )
+
+# Temporary additions must never transfer to a different run, attempt or route.
+(
+  set -eu
+  ROOT=$(mktemp -d)
+  trap 'rm -rf "$ROOT"' EXIT
+  cd "$ROOT"
+  mkdir done
+  : > pending.txt
+  check_turn() {
+    local expected=$1 NOW=$2
+    printf '%s\t%s\t%s\t%s\twhen\tsuccess\t%s\t%s\n' "$3" "$4" "$5" "$6" "$7" "$8" > all.tsv
+    rank_merger_queue
+    [[ $(cut -f1 next.tsv) == "$expected" ]]
+  }
+  while IFS=: read -r n head run attempt; do
+    url="https://github.com/lefttosolve2/open-math-agents/actions/runs/$run"
+    title="check-proof #$n"
+    check_turn 0 1797551999 "$run" "$head" "$attempt" "$url" "$title" ''
+    check_turn 1 1797552000 "$run" "$head" "$attempt" "$url" "$title" ''
+    check_turn 1 1797551999 "$run" "$SHA_A" "$attempt" "$url" "$title" ''
+    check_turn 1 1797551999 "$run" "$head" 2 "$url" "$title" ''
+    check_turn 1 1797551999 99 "$head" "$attempt" "${url%/*}/99" "$title" ''
+    check_turn 1 1797551999 "$run" "$head" "$attempt" "$url" "$title" batch
+    check_turn 1 1797551999 "$run" "$head" "$attempt" "$url" 'check-proof #10' ''
+    check_turn 1 1797551999 "$run" "$head" "$attempt" "wrong" "$title" ''
+  done <<'PINS'
+303039:6bbf88d65579e391036d2eba1c706c88a0d25924:49836504117:1
+303109:e4a60917376680f7f185a11d614aaf3a375c2086:49843268465:1
+303131:4af1ef7db9476d8c546149109f831c8c3d9d40a2:49843950100:1
+303152:d5ecf3a16059cffe4f9d460129bf31e8744fdcc1:49847595605:1
+303174:e6b4a61d3f9aa1d8d486d530e579b0dec0850cdc:49850366958:1
+303177:3b5d21954e4d7f234423fed96d9dc80397928848:49850542310:1
+303181:e39f0db2d7a504992adc20457ae530846c6fd330:49853484437:1
+PINS
+)
