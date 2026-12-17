@@ -3,9 +3,9 @@ open Filter renaming atTop → z9,eventually_ge_atTop → zc,Tendsto → zo,even
 open Finset renaming mem_filter → z3,sum_le_sum → z4,univ → zd,sum_le_sum_of_subset_of_nonneg → zh,mul_sum → zi,expect → zj,prod_mul_distrib → zm,prod_congr → zp,sum_congr → zr,range → zs,sum_sub_distrib → zx,sum_add_distrib → zy,Icc → x0,sum_comm → x5,mem_Icc → x7,abs_sum_le_sum_abs → x8,sum_filter → xc,prod_le_prod → xd,expect_eq_sum_div_card → xg,prod_pos → xj,mem_univ → xk,sum_erase_add → xn,filter_subset → xo,mem_sdiff → xq,sum_mul → xx,sum_div → xy,single_le_sum → q0,sum_attach → qc,mul_expect → qd,mem_range → qg,mem_erase → qh,prod_div_distrib → qi,squarefree_prod_of_pairwise_isCoprime → qj,subset_univ → qs,prod_filter → qt,sum_nonneg → qw,mem_insert → qx,sum_boole → j0,mem_union → j1,abs_prod → j4,mem_of_mem_erase → jg,ne_of_mem_erase → jo,disjoint_left → jw,sum_coe_sort → jy,card_le_card → jz,sum_mul_sum → k2,prod_le_one → k3,filter_ne' → k6,prod_pair → k9,prod_pow → kb,sum_ite → kd,mem_Ico → ke
 open Fintype renaming expect_eq_sum_div_card → xf,card → xv,prod_sum → xz,card_fin → qf,sum_prod_type → jt,sum_option → k1
 open Function renaming Injective → z7,update → j3,update_of_ne → js,comp_def → k5
-open Nat renaming cast_nonneg → z2,prime_of_mem_primeFactors → z5,mem_primesLE → z8,mem_primeFactors → ze,dvd_of_mem_divisors → zg,pos_of_mem_divisors → zt,Coprime → zu,one_mem_divisors → zw,cast_one → x2,lt_floor_add_one → x3,prod_primeFactors_of_squarefree → x6,floor_le → xb,mem_divisors → xe,dvd_of_mem_primeFactors → xm,mod_eq_of_lt → xp,le_of_dvd → xr,cast_prod → xs,coprime_primes → xt,cast_add → xu,cast_ofNat → xw,cast_mul → q3,mod_lt → q5,pos_of_ne_zero → q6,coprime_iff_isRelPrime → q8,floor_natCast → qb,Prime → qe,le_floor → qk,cast_sub → ql,succ_le_of_lt → qu,lt_succ_of_le → qv,count_eq_card_filter_range → j2,chineseRemainderOfFinset → j5,mem_smoothNumbers_of_lt → j6,floor_mono → j8,prod_primeFactors_dvd → j9,cast_zero → jb,exists_prime_and_dvd → jc,ModEq → jd,le_mul_of_pos_right → je,dvd_div_iff_mul_dvd → jf,primeFactors_prod → jq,floor_div_natCast → jr,count_modEq_card → jv,mul_div_cancel' → jx,mod_mod_of_dvd → k0,totient_prime → k4,totient_mul → ka
+open Nat renaming cast_nonneg → z2,prime_of_mem_primeFactors → z5,mem_primesLE → z8,mem_primeFactors → ze,dvd_of_mem_divisors → zg,pos_of_mem_divisors → zt,Coprime → zu,one_mem_divisors → zw,cast_one → x2,lt_floor_add_one → x3,prod_primeFactors_of_squarefree → x6,floor_le → xb,mem_divisors → xe,dvd_of_mem_primeFactors → xm,mod_eq_of_lt → xp,le_of_dvd → xr,cast_prod → xs,coprime_primes → xt,cast_add → xu,cast_ofNat → xw,cast_mul → q3,mod_lt → q5,pos_of_ne_zero → q6,coprime_iff_isRelPrime → q8,floor_natCast → qb,Prime → qe,le_floor → qk,cast_sub → ql,chineseRemainderOfFinset_lt_prod → qo,succ_le_of_lt → qu,lt_succ_of_le → qv,count_eq_card_filter_range → j2,chineseRemainderOfFinset → j5,mem_smoothNumbers_of_lt → j6,floor_mono → j8,prod_primeFactors_dvd → j9,cast_zero → jb,exists_prime_and_dvd → jc,ModEq → jd,le_mul_of_pos_right → je,dvd_div_iff_mul_dvd → jf,cast_pos → jl,mod_eq_zero_of_dvd → jn,primeFactors_prod → jq,floor_div_natCast → jr,count_modEq_card → jv,mul_div_cancel' → jx,mod_mod_of_dvd → k0,totient_prime → k4,cast_ne_zero → k8,totient_mul → ka
 open Nat.Prime renaming not_coprime_iff_dvd → q1
-open Real renaming log → z0,exp → z1,rpow_lt_one_of_one_lt_of_neg → z6,log_le_log → za,tendsto_log_atTop → zb,rpow_nonneg → zf,rpow_def_of_pos → zk,log_pos → zl,add_one_le_exp → zn,exp_le_exp → zq,tendsto_pow_log_div_mul_add_atTop → zv,exp_nonneg → zz,exp_nat_mul → x1,rpow_neg_one → x4,log_exp → x9,exp_pos → xa,exp_log → xh,exp_add → xi,rpow_le_rpow_of_nonpos → xl,log_pow → q2,sqrt → q4,log_le_sub_one_of_pos → q7,rpow_le_rpow → qa,one_le_exp → qm,log_nonneg → qn,rpow_neg → qp,rpow_add → qq,one_rpow → qr,norm_eq_abs → qz,rpow_zero → j7,log_prod → ja,log_mul → jh,log_div → ji,exp_sum → jj,rpow_pos_of_pos → ju
+open Real renaming log → z0,exp → z1,rpow_lt_one_of_one_lt_of_neg → z6,log_le_log → za,tendsto_log_atTop → zb,rpow_nonneg → zf,rpow_def_of_pos → zk,log_pos → zl,add_one_le_exp → zn,exp_le_exp → zq,tendsto_pow_log_div_mul_add_atTop → zv,exp_nonneg → zz,exp_nat_mul → x1,rpow_neg_one → x4,log_exp → x9,exp_pos → xa,exp_log → xh,exp_add → xi,rpow_le_rpow_of_nonpos → xl,log_pow → q2,sqrt → q4,log_le_sub_one_of_pos → q7,rpow_le_rpow → qa,one_le_exp → qm,log_nonneg → qn,rpow_neg → qp,rpow_add → qq,one_rpow → qr,rpow_le_rpow_of_exponent_le → qy,norm_eq_abs → qz,rpow_zero → j7,log_prod → ja,log_mul → jh,log_div → ji,exp_sum → jj,exp_neg → jk,summable_nat_rpow → jm,rpow_pos_of_pos → ju
 open ZMod renaming natCast_zmod_val → jp
 
 
@@ -47,8 +47,7 @@ noncomputable section
 def iteratedLog (j : ℕ) (x : ℝ) : ℝ := (z0^[j]) x
 
 /-- The function on the right hand side of Theorem 1.1, without its constant. -/
-def gapScale (x : ℝ) : ℝ :=
-  Real.log x * (iteratedLog 2 x) ^ 2 * iteratedLog 4 x / (iteratedLog 3 x) ^ 2
+def gapScale (x : ℝ) : ℝ := z0 x * (iteratedLog 2 x) ^ 2 * iteratedLog 4 x / (iteratedLog 3 x) ^ 2
 
 /-- Consecutive primes, specified without choosing an enumeration. -/
 def ConsecutivePrimes (p q : ℕ) : Prop :=
@@ -148,8 +147,7 @@ def residueFactor {p : ℕ} (a t : Fin p) : ℝ :=
 /-- Sum a constant function with one exceptional value. -/
 lemma sum_one_exception {p : ℕ} (a : Fin p) (c d : ℝ) :
     (∑ t : Fin p, if t = a then c else d) = c + ((p : ℝ) - 1) * d := by
-  simp [kd, Finset.filter_eq', k6,
-    Nat.cast_sub (qu (Fin.pos a))]
+  simp [kd, Finset.filter_eq', k6, ql (qu (Fin.pos a))]
 
 /-- The local mean is zero (Section 3.1). -/
 theorem sum_residueFactor {p : ℕ} (hp : 1 < p) (a : Fin p) :
@@ -470,8 +468,7 @@ theorem greedy_residue_classes (S ps : Finset ℕ) (hpos : ∀ p ∈ ps, 0 < p) 
             intro q hq
             exact js (ne_of_mem_of_not_mem hq hp) r a
           ext n
-          simp (config := { contextual := true }) only [survivors, z3,
-            Finset.mem_insert, forall_eq_or_imp, Function.update_self, T, hupdate]
+          simp (config := { contextual := true }) only [survivors, z3, qx, forall_eq_or_imp, Function.update_self, T, hupdate]
           tauto
         rw [hsurvivors, Finset.prod_insert hp]
         calc
@@ -536,20 +533,17 @@ def productBasis {α : Type*} [Fintype α] {Ω J : α → Type*}
   ∏ p, f p (σ p) (t p)
 
 /-- The residue factor has mean zero. -/
-lemma average_residueFactor {p : ℕ} (hp : 1 < p) (a : Fin p) :
-    Finset.expect zd (residueFactor a) = 0 := by
+lemma average_residueFactor {p : ℕ} (hp : 1 < p) (a : Fin p) : zj zd (residueFactor a) = 0 := by
   simp [zj, sum_residueFactor hp]
 
 /-- The residue factor has second moment `1 / (p - 1)`. -/
-lemma average_residueFactor_sq {p : ℕ} (hp : 1 < p) (a : Fin p) :
-    Finset.expect zd (fun t => residueFactor a t ^ 2) = 1 / ((p : ℝ) - 1) := by
+lemma average_residueFactor_sq {p : ℕ} (hp : 1 < p) (a : Fin p) : zj zd (fun t => residueFactor a t ^ 2) = 1 / ((p : ℝ) - 1) := by
   have hp0 : p ≠ 0 := by omega
   simp [xg, sum_residueFactor_sq hp, div_eq_mul_inv,
     mul_right_comm, hp0]
 
 /-- Distinct residue factors have covariance `-1 / (p - 1)^2`. -/
-lemma average_residueFactor_mul {p : ℕ} (hp : 1 < p) (a b : Fin p) (hab : a ≠ b) :
-    Finset.expect zd (fun t => residueFactor a t * residueFactor b t) =
+lemma average_residueFactor_mul {p : ℕ} (hp : 1 < p) (a b : Fin p) (hab : a ≠ b) : zj zd (fun t => residueFactor a t * residueFactor b t) =
       -1 / ((p : ℝ) - 1) ^ 2 := by
   have hp0 : p ≠ 0 := by omega
   simp [xg, sum_residueFactor_mul hp a b hab,
@@ -571,8 +565,7 @@ def localKernel (p : ℕ) {k : ℕ} (i j : Option (Fin k)) : ℝ :=
 
 /-- The local Gram matrix, with the nonconstant factors normalized to variance one. -/
 theorem average_localBasis_mul {p k : ℕ} (hp : 1 < p) (root : Fin k → Fin p)
-    (hroot : z7 root) (i j : Option (Fin k)) :
-    Finset.expect zd (fun t => localBasis root i t * localBasis root j t) =
+    (hroot : z7 root) (i j : Option (Fin k)) : zj zd (fun t => localBasis root i t * localBasis root j t) =
       localKernel p i j := by
   classical
   have hpR : 0 < (p : ℝ) - 1 := sub_pos.mpr (by exact_mod_cast hp)
@@ -651,13 +644,11 @@ theorem sum_abs_productKernel {α : Type*} [Fintype α] [DecidableEq α]
 lemma average_productBasis_localBasis {α : Type*} [Fintype α] [DecidableEq α]
     (size : α → ℕ) (hsize : ∀ p, 1 < size p) {k : ℕ}
     (root : (p : α) → Fin k → Fin (size p)) (hroot : ∀ p, z7 (root p))
-    (σ τ : α → Option (Fin k)) :
-    Finset.expect zd (fun t => productBasis (fun p => localBasis (root p)) σ t *
+    (σ τ : α → Option (Fin k)) : zj zd (fun t => productBasis (fun p => localBasis (root p)) σ t *
       productBasis (fun p => localBasis (root p)) τ t) = productKernel size σ τ := by
   classical
   simp only [productBasis, ← zm]
-  rw [xg, Finset.card_univ, Fintype.card_pi,
-    Nat.cast_prod, ← xz (fun p t =>
+  rw [xg, Finset.card_univ, Fintype.card_pi, xs, ← xz (fun p t =>
       localBasis (root p) (σ p) t * localBasis (root p) (τ p) t),
     ← qi]
   exact zp rfl fun p _ =>
@@ -678,8 +669,7 @@ theorem assignment_row_bound {α : Type*} [Fintype α]
     (size : α → ℕ) {k : ℕ} (hk : 1 ≤ k) (σ : α → Option (Fin k))
     {z D : ℝ} (hz : 1 < z) (hsize : ∀ p, z ≤ (size p : ℝ))
     (hcut : (assignmentProduct size σ : ℝ) ≤ D) :
-    (∏ p, localRow (size p) k (σ p)) ≤
-      Real.exp ((k : ℝ) * z0 D / ((z - 1) * z0 z)) := by
+    (∏ p, localRow (size p) k (σ p)) ≤ z1 ((k : ℝ) * z0 D / ((z - 1) * z0 z)) := by
   classical
   have hz0 : 0 < z := zero_lt_one.trans hz
   have hz1 : 0 < z - 1 := sub_pos.mpr hz
@@ -688,8 +678,7 @@ theorem assignment_row_bound {α : Type*} [Fintype α]
   have hlog : ((assignmentSupport σ).card : ℝ) * z0 z ≤ z0 D := by
     calc
       _ = ∑ p ∈ assignmentSupport σ, z0 z := by simp
-      _ ≤ ∑ p ∈ assignmentSupport σ, z0 (size p) :=
-        Finset.sum_le_sum fun p _ => za hz0 (hsize p)
+      _ ≤ ∑ p ∈ assignmentSupport σ, z0 (size p) := z4 fun p _ => za hz0 (hsize p)
       _ = z0 (assignmentProduct size σ) := by
         rw [assignmentProduct, xs, ja (fun p _ => (hpos p).ne')]
       _ ≤ z0 D := za (by
@@ -738,8 +727,7 @@ theorem residue_count_error_le_one {m a : ℕ} (ha : a < m) (T : ℕ) :
     simpa only [jr, qb] using x3 ((T : ℝ) / m)
   have hcount := congrArg (fun n : ℕ => (n : ℝ))
     (jv T (by omega : 0 < m) a)
-  simp only [j2, jd, xp ha,
-    Nat.cast_add, Nat.cast_ite, x2, jb] at hcount
+  simp only [j2, jd, xp ha, xu, Nat.cast_ite, x2, jb] at hcount
   simp only [residueIndicator, j0]
   rw [hcount]
   split_ifs <;> rw [abs_le] <;> constructor <;> linarith
@@ -903,8 +891,7 @@ theorem coefficient_prime_incidence {P p : ℕ} (hP : 1 < P) (hsq : Squarefree P
         · simpa [he1, coefficient] using hcoeff
         · exact abs_coefficient_mul_le hP hp.one_le
             (by have := zt he; omega)
-      rw [ka hcop, k4 hp, q3,
-        Nat.cast_sub hp.one_le, x2]
+      rw [ka hcop, k4 hp, q3, ql hp.one_le, x2]
       calc
         _ ≤ |coefficient P e| / (((p : ℝ) - 1) * e.totient) :=
           div_le_div_of_nonneg_right hcoeff' (mul_nonneg hpR.le (z2 _))
@@ -914,8 +901,7 @@ theorem coefficient_prime_incidence {P p : ℕ} (hP : 1 < P) (hsq : Squarefree P
     _ ≤ 2 / ((p : ℝ) - 1) := by
       apply div_le_div_of_nonneg_right _ hpR.le
       calc
-        _ ≤ ∑ e ∈ P.divisors, |coefficient P e| / e.totient :=
-          Finset.sum_le_sum_of_subset_of_nonneg
+        _ ≤ ∑ e ∈ P.divisors, |coefficient P e| / e.totient := zh
             (Nat.divisors_subset_of_dvd hP0 (Nat.div_dvd_of_dvd hpP))
             (fun _ _ _ => by positivity)
         _ = 2 := sum_abs_coefficient_div_totient hP
@@ -932,11 +918,9 @@ lemma sum_log_prime_divisors_le_log {n N : ℕ} (hn : 0 < n) (hnN : n ≤ N) :
     simp only [z3, z8, ze]
     exact ⟨fun h => ⟨h.1.2, h.2, hn.ne'⟩,
       fun h => ⟨⟨(xr hn h.2.1).trans hnN, h.1⟩, h.2.1⟩⟩
-  rw [← xc, hfilter, ← ja (fun p hp =>
-    Nat.cast_ne_zero.mpr (ze.mp hp).1.ne_zero)]
+  rw [← xc, hfilter, ← ja (fun p hp => k8.mpr (ze.mp hp).1.ne_zero)]
   apply za
-  · exact xj fun p hp =>
-      Nat.cast_pos.mpr (ze.mp hp).1.pos
+  · exact xj fun p hp => jl.mpr (ze.mp hp).1.pos
   · rw [← xs]
     exact_mod_cast xr hn (j9 n)
 
@@ -1037,7 +1021,7 @@ theorem tsum_succ_rpow_le {σ : ℝ} (hσ : 1 < σ) :
     show -σ + 1 = -(σ - 1) by ring, neg_div_neg_eq] at htail
   have hs : Summable (fun n : ℕ => ((n : ℝ) + 1) ^ (-σ)) := by
     simpa only [xu, x2] using
-      (summable_nat_add_iff 1).mpr (Real.summable_nat_rpow.mpr hexp)
+      (summable_nat_add_iff 1).mpr (jm.mpr hexp)
   rw [hs.tsum_eq_zero_add]
   simp only [jb, zero_add, qr]
   apply add_le_add le_rfl
@@ -1046,8 +1030,7 @@ theorem tsum_succ_rpow_le {σ : ℝ} (hσ : 1 < σ) :
 /-- For `σ > 1`, the finite Euler product is at most `1 + 1 / (σ - 1)`. -/
 lemma eulerProduct_le_zeta_bound {σ : ℝ} (hσ : 1 < σ) (N : ℕ) :
     eulerProduct N σ ≤ 1 + 1 / (σ - 1) := by
-  have hs : Summable (fun n : ℕ => (n : ℝ) ^ (-σ)) :=
-    Real.summable_nat_rpow.mpr (by linarith)
+  have hs : Summable (fun n : ℕ => (n : ℝ) ^ (-σ)) := jm.mpr (by linarith)
   have ht := Summable.tsum_subtype_le (fun n : ℕ => (n : ℝ) ^ (-σ))
     ((N + 1).smoothNumbers) (fun n => zf (z2 _) _) hs
   have hseries := (EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_geometric
@@ -1097,8 +1080,7 @@ lemma euler_factor_comparison {p r : ℝ} (hp : 2 ≤ p) (hr : 0 ≤ r) :
 
 /-- Moving the Euler product to the right of its pole has bounded cost. -/
 theorem eulerProduct_comparison (N : ℕ) {r : ℝ} (hr : 0 ≤ r) :
-    eulerProduct N 1 ≤ eulerProduct N (1 + r) *
-      Real.exp (2 * r * ∑ p ∈ N.primesLE, z0 p / p) := by
+    eulerProduct N 1 ≤ eulerProduct N (1 + r) * z1 (2 * r * ∑ p ∈ N.primesLE, z0 p / p) := by
   unfold eulerProduct
   calc
     _ ≤ ∏ p ∈ N.primesLE,
@@ -1123,8 +1105,7 @@ theorem eulerProduct_one_le {N : ℕ} (hN : 2 ≤ N) :
   have hNr : (2 : ℝ) ≤ N := by exact_mod_cast hN
   have hlog : 0 < z0 N := zl (by linarith)
   have hlog4 : z0 4 ≤ 2 * z0 N := by
-    simpa only [q2, xw] using
-      Real.log_le_log (by norm_num : (0 : ℝ) < 4)
+    simpa only [q2, xw] using za (by norm_num : (0 : ℝ) < 4)
         (show (4 : ℝ) ≤ (N : ℝ) ^ 2 by nlinarith)
   have hsum : (∑ p ∈ N.primesLE, z0 p / p) ≤ 3 * z0 N := by
     linarith [sum_prime_log_div_le (by omega : 1 ≤ N)]
@@ -1137,8 +1118,7 @@ theorem eulerProduct_one_le {N : ℕ} (hN : 2 ≤ N) :
     simpa using eulerProduct_le_zeta_bound
       (lt_add_of_pos_right 1 (inv_pos.mpr hlog)) N
   calc
-    _ ≤ eulerProduct N (1 + (z0 N)⁻¹) *
-        Real.exp (2 * (z0 N)⁻¹ * ∑ p ∈ N.primesLE, z0 p / p) :=
+    _ ≤ eulerProduct N (1 + (z0 N)⁻¹) * z1 (2 * (z0 N)⁻¹ * ∑ p ∈ N.primesLE, z0 p / p) :=
       eulerProduct_comparison N (inv_nonneg.mpr hlog.le)
     _ ≤ (1 + z0 N) * z1 6 :=
       mul_le_mul hzeta (zq.mpr hcost) (zz _) (by positivity)
@@ -1163,8 +1143,7 @@ lemma divisorEulerMoment_primeProduct (ps : Finset ℕ) (hps : ∀ p ∈ ps, p.P
       rw [ka hab, q3, q3,
         Real.mul_rpow (z2 _) (z2 _)]
       exact (div_mul_div_comm _ _ _ _).symm
-  have hsq : Squarefree (∏ p ∈ ps, p) :=
-    Finset.squarefree_prod_of_pairwise_isCoprime
+  have hsq : Squarefree (∏ p ∈ ps, p) := qj
       (fun p hp q hq hpq => q8.mp
         ((xt (hps p hp) (hps q hq)).mpr hpq))
       (fun p hp => (hps p hp).squarefree)
@@ -1198,7 +1177,7 @@ lemma eulerProduct_antitone (N : ℕ) {σ τ : ℝ} (hσ : 0 < σ) (hστ : σ �
       sub_pos.mpr (z6 hp1 (by linarith))
     rw [← one_div, ← one_div]
     apply one_div_le_one_div_of_le hden
-    have h := Real.rpow_le_rpow_of_exponent_le hp1.le (show -τ ≤ -σ by linarith)
+    have h := qy hp1.le (show -τ ≤ -σ by linarith)
     linarith
 
 /-- Primes in the interval `(Z, Y]`. -/
@@ -1225,8 +1204,7 @@ lemma auxiliaryProduct_squarefree (Z Y : ℕ) : Squarefree (auxiliaryProduct Z Y
     (fun p hp => (auxiliaryPrimes_prime hp).squarefree)
 
 /-- The auxiliary prime product is positive. -/
-lemma auxiliaryProduct_pos (Z Y : ℕ) : 0 < auxiliaryProduct Z Y :=
-  Finset.prod_pos (fun _ hp => (auxiliaryPrimes_prime hp).pos)
+lemma auxiliaryProduct_pos (Z Y : ℕ) : 0 < auxiliaryProduct Z Y := xj (fun _ hp => (auxiliaryPrimes_prime hp).pos)
 
 /-- Split the Euler product at the lower cutoff `Z`. -/
 lemma auxiliary_euler_factorization {Z Y : ℕ} (hZY : Z ≤ Y) (σ : ℝ) :
@@ -1237,8 +1215,7 @@ lemma auxiliary_euler_factorization {Z Y : ℕ} (hZY : Z ≤ Y) (σ : ℝ) :
 lemma squarefree_euler_factor_ge {p t : ℝ} (hp : 1 < p) (ht : 0 < t) :
     (1 - p ^ (-(1 + t)))⁻¹ ≤ 1 + p ^ (-t) / (p - 1) := by
   have hp0 : 0 < p := zero_lt_one.trans hp
-  have hpow : p ^ (-t) < 1 :=
-    Real.rpow_lt_one_of_one_lt_of_neg hp (neg_neg_of_pos ht)
+  have hpow : p ^ (-t) < 1 := z6 hp (neg_neg_of_pos ht)
   have hden : 0 < 1 - p ^ (-(1 + t)) := sub_pos.mpr
     (z6 hp (by linarith))
   rw [← one_div, div_le_iff₀ hden, neg_add, qq hp0, x4]
@@ -1290,8 +1267,7 @@ lemma eulerProduct_ge_one_div_two_mul (Y : ℕ) {t : ℝ} (ht : 0 < t)
     1 / (2 * t) ≤ eulerProduct Y (1 + t) := by
   have hpow : ((Y : ℝ) + 1) ^ (-t) ≤ 1 / 2 := by
     rw [zk (by positivity),
-      show z0 ((Y : ℝ) + 1) * -t = -(t * z0 ((Y : ℝ) + 1)) by ring,
-      Real.exp_neg, ← one_div]
+      show z0 ((Y : ℝ) + 1) * -t = -(t * z0 ((Y : ℝ) + 1)) by ring, jk, ← one_div]
     exact one_div_le_one_div_of_le (by norm_num)
       (by linarith [zn (t * z0 ((Y : ℝ) + 1))])
   calc
@@ -1301,8 +1277,7 @@ lemma eulerProduct_ge_one_div_two_mul (Y : ℕ) {t : ℝ} (ht : 0 < t)
     _ ≤ eulerProduct Y (1 + t) := eulerProduct_ge_power_integral Y ht
 
 /-- The divisor Euler moment is nonnegative. -/
-lemma divisorEulerMoment_nonneg (P : ℕ) (γ : ℝ) : 0 ≤ divisorEulerMoment P γ :=
-  Finset.sum_nonneg (fun _d _ => div_nonneg (zf (z2 _) _)
+lemma divisorEulerMoment_nonneg (P : ℕ) (γ : ℝ) : 0 ≤ divisorEulerMoment P γ := qw (fun _d _ => div_nonneg (zf (z2 _) _)
     (z2 _))
 
 /-- The lower bound whose integral supplies a positive normalization B. -/
@@ -1327,7 +1302,7 @@ lemma continuous_divisorEulerMoment (P : ℕ) :
   unfold divisorEulerMoment
   apply continuous_finsetSum
   intro d hd
-  have hdpos : 0 < (d : ℝ) := Nat.cast_pos.mpr (zt hd)
+  have hdpos : 0 < (d : ℝ) := jl.mpr (zt hd)
   simp only [zk hdpos]
   fun_prop
 
@@ -1365,8 +1340,7 @@ theorem normalizer_integral_le {P : ℕ} (hP : P ≠ 0) {a : ℝ} (ha : 0 ≤ a)
         div_le_div_of_nonneg_right (integral_exp_decay_le hlog ha b) (z2 _)
       _ = 1 / ((d.totient : ℝ) * z0 d) := by ring
   · intro d hd
-    have hdpos : 0 < (d : ℝ) :=
-      Nat.cast_pos.mpr (zt (jg hd))
+    have hdpos : 0 < (d : ℝ) := jl.mpr (zt (jg hd))
     apply Continuous.intervalIntegrable
     simp_rw [zk hdpos]
     fun_prop
@@ -1387,8 +1361,7 @@ theorem normalizer_lower_integral {Z Y : ℕ} (hZY : Z ≤ Y) {A a b : ℝ}
       rw [intervalIntegral.integral_sub (hinv.div_const _) intervalIntegrable_const,
         intervalIntegral.integral_div, integral_one_div (by
           intro ht
-          exact (hpos 0 ht).false),
-        Real.log_div (ha.trans_le hab).ne' ha.ne']
+          exact (hpos 0 ht).false), ji (ha.trans_le hab).ne' ha.ne']
       simp
     _ ≤ ∫ t : ℝ in a..b, divisorEulerMoment (auxiliaryProduct Z Y) (-t) - 1 := by
       apply intervalIntegral.integral_mono_on hab
@@ -1408,8 +1381,7 @@ theorem normalizer_lower_integral {Z Y : ℕ} (hZY : Z ≤ Y) {A a b : ℝ}
 /-- A logarithmic lower bound for the auxiliary normalizer. -/
 lemma normalizer_lower_bound {Z Y : ℕ} (hZY : Z ≤ Y) {A : ℝ}
     (hA : 0 < A) (hZA : eulerProduct Z 1 ≤ A)
-    (hAY : A ≤ z0 ((Y : ℝ) + 1)) :
-    Real.log (z0 ((Y : ℝ) + 1)) - z0 A - 2 ≤
+    (hAY : A ≤ z0 ((Y : ℝ) + 1)) : z0 (z0 ((Y : ℝ) + 1)) - z0 A - 2 ≤
       2 * A * normalizer (auxiliaryProduct Z Y) := by
   have hlog : 0 < z0 ((Y : ℝ) + 1) := hA.trans_le hAY
   have h := normalizer_lower_integral hZY hA (one_div_pos.mpr hlog)
@@ -1464,14 +1436,12 @@ theorem coefficientAbsMoment_le {P Y : ℕ} (hP : 1 < P) (hY : 1 < Y)
         _ ≤ _ := by nlinarith [mul_nonneg hE hf]
   have hsmall : (∑ d ∈ P.divisors.erase 1, |coefficient P d| / d.totient) = 1 := by
     simpa [coefficientAbsMoment] using coefficientAbsMoment_zero hP
-  have hlarge : (∑ d ∈ P.divisors.erase 1, (d : ℝ) ^ γ / d.totient) ≤ divisorEulerMoment P γ :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
+  have hlarge : (∑ d ∈ P.divisors.erase 1, (d : ℝ) ^ γ / d.totient) ≤ divisorEulerMoment P γ := zh (Finset.erase_subset _ _)
       (fun d _ _ => div_nonneg (zf (z2 _) _) (z2 _))
   calc
     coefficientAbsMoment P γ ≤ ∑ d ∈ P.divisors.erase 1,
         (E * (|coefficient P d| / d.totient) +
-          (1 / (normalizer P * z0 Y)) * ((d : ℝ) ^ γ / d.totient)) :=
-      Finset.sum_le_sum hpoint
+          (1 / (normalizer P * z0 Y)) * ((d : ℝ) ^ γ / d.totient)) := z4 hpoint
     _ = E + (1 / (normalizer P * z0 Y)) *
         ∑ d ∈ P.divisors.erase 1, (d : ℝ) ^ γ / d.totient := by
       rw [zy, ← zi, ← zi, hsmall, mul_one]
@@ -1497,8 +1467,7 @@ lemma divisorEulerMoment_zero_factorization {Z Y : ℕ} (hZY : Z ≤ Y) :
 
 /-- Bound the auxiliary zero moment by a ratio of logarithms. -/
 lemma divisorEulerMoment_zero_le {Z Y : ℕ} (hZY : Z ≤ Y) (hZ : 2 ≤ Z) :
-    divisorEulerMoment (auxiliaryProduct Z Y) 0 ≤
-      Real.exp 6 * (1 + z0 Y) / z0 Z := by
+    divisorEulerMoment (auxiliaryProduct Z Y) 0 ≤ z1 6 * (1 + z0 Y) / z0 Z := by
   have hlog : 0 < z0 (Z : ℝ) := zl (by exact_mod_cast (by omega : 1 < Z))
   apply (le_div_iff₀ hlog).mpr
   calc
@@ -1534,8 +1503,7 @@ lemma squarefree_euler_factor_tilt {p γ E : ℝ} (hp : 1 < p)
 lemma divisorEulerMoment_tilt (ps : Finset ℕ) (hps : ∀ p ∈ ps, p.Prime)
     {γ E : ℝ} (hγ : 0 ≤ γ) (hE : ∀ p ∈ ps, (p : ℝ) ^ γ ≤ E) :
     divisorEulerMoment (∏ p ∈ ps, p) γ ≤
-      divisorEulerMoment (∏ p ∈ ps, p) 0 *
-        Real.exp (E * γ * ∑ p ∈ ps, z0 p / p) := by
+      divisorEulerMoment (∏ p ∈ ps, p) 0 * z1 (E * γ * ∑ p ∈ ps, z0 p / p) := by
   have h := xd (s := ps)
     (f := fun p : ℕ => 1 + (p : ℝ) ^ γ / ((p : ℝ) - 1))
     (g := fun p : ℕ => (1 + 1 / ((p : ℝ) - 1)) * z1 (E * γ * z0 p / p))
@@ -1561,13 +1529,11 @@ lemma auxiliary_divisorEulerMoment_tilt {Z Y : ℕ} (hY : 2 ≤ Y)
     rw [zk (by linarith)]
     exact zq.mpr (by linarith [hscale])
   have hlog4 : z0 4 ≤ 2 * z0 Y := by
-    simpa only [q2, xw] using
-      Real.log_le_log (by norm_num : (0 : ℝ) < 4)
+    simpa only [q2, xw] using za (by norm_num : (0 : ℝ) < 4)
         (show (4 : ℝ) ≤ (Y : ℝ) ^ 2 by nlinarith)
   have hsum : (∑ p ∈ auxiliaryPrimes Z Y, z0 p / p) ≤ 3 * z0 Y := by
     calc
-      _ ≤ ∑ p ∈ Y.primesLE, z0 p / p :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.sdiff_subset)
+      _ ≤ ∑ p ∈ Y.primesLE, z0 p / p := zh (Finset.sdiff_subset)
           (fun p hp _ => div_nonneg (z8.mp hp).2.log_pos.le
             (z2 p))
       _ ≤ 3 * z0 Y := by
@@ -1575,8 +1541,7 @@ lemma auxiliary_divisorEulerMoment_tilt {Z Y : ℕ} (hY : 2 ≤ Y)
   have hcost : γ * (∑ p ∈ auxiliaryPrimes Z Y, z0 p / p) ≤ 6 := by
     nlinarith [mul_le_mul_of_nonneg_left hsum hγ]
   calc
-    _ ≤ divisorEulerMoment (auxiliaryProduct Z Y) 0 *
-        Real.exp (z1 2 * γ * ∑ p ∈ auxiliaryPrimes Z Y, z0 p / p) :=
+    _ ≤ divisorEulerMoment (auxiliaryProduct Z Y) 0 * z1 (z1 2 * γ * ∑ p ∈ auxiliaryPrimes Z Y, z0 p / p) :=
       divisorEulerMoment_tilt (auxiliaryPrimes Z Y) (fun _ hp => auxiliaryPrimes_prime hp)
         hγ (fun p hp => (qa (z2 p)
           (by exact_mod_cast (mem_auxiliaryPrimes.mp hp).2.2) hγ).trans hYE)
@@ -1616,8 +1581,7 @@ lemma auxiliary_coefficient_le_one {Z Y : ℕ} (hP : 1 < auxiliaryProduct Z Y)
   simpa using one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 1) hden
 
 /-- An explicit absolute moment bound from a lower bound on the normalizer. -/
-def absoluteMomentBound (b : ℝ) : ℝ :=
-  Real.exp 2 + 2 * z1 6 * z1 (6 * z1 2) / b
+def absoluteMomentBound (b : ℝ) : ℝ := z1 2 + 2 * z1 6 * z1 (6 * z1 2) / b
 
 /-- The absolute moment bound divided by the normalizer lower bound. -/
 def coefficientControl (b : ℝ) : ℝ := absoluteMomentBound b / b
@@ -1742,17 +1706,14 @@ lemma sieve_normalizer_lower_of_bounds {x : ℝ} (hx : 0 < x)
       _ ≤ _ := za (xa _) (x3 _).le
   have hApos : 0 < 7 * z1 6 * z0 x := by positivity
   have hbound := normalizer_lower_bound hZY hApos hZA (hscale.trans hYlog)
-  have hloglog : z0 x - 5 * z0 (z0 x) ≤
-      Real.log (z0 ((sieveY x : ℝ) + 1)) := by
+  have hloglog : z0 x - 5 * z0 (z0 x) ≤ z0 (z0 ((sieveY x : ℝ) + 1)) := by
     calc
       _ = z0 (sieveUpperLog x) := by
         rw [sieveUpperLog, ji hx.ne' (pow_pos hlxpos 5).ne', q2]
         norm_num
       _ ≤ _ := za (hApos.trans_le hscale) hYlog
-  have hlogA : z0 (7 * z1 6 * z0 x) =
-      Real.log 7 + 6 + z0 (z0 x) := by
-    rw [jh (by positivity : (7 * z1 6 : ℝ) ≠ 0) hlxpos.ne',
-      Real.log_mul (by norm_num : (7 : ℝ) ≠ 0) (Real.exp_ne_zero 6), x9]
+  have hlogA : z0 (7 * z1 6 * z0 x) = z0 7 + 6 + z0 (z0 x) := by
+    rw [jh (by positivity : (7 * z1 6 : ℝ) ≠ 0) hlxpos.ne', jh (by norm_num : (7 : ℝ) ≠ 0) (Real.exp_ne_zero 6), x9]
   rw [hlogA] at hbound
   have hlower : z0 x / 2 ≤
       2 * (7 * z1 6 * z0 x) * normalizer (sieveP x) := by
@@ -1768,27 +1729,20 @@ lemma tendsto_sieveZ : zo sieveZ z9 z9 :=
   tendsto_nat_floor_atTop.comp (Filter.tendsto_pow_atTop (by decide : (6 : ℕ) ≠ 0))
 
 /-- The logarithm of the lower sieve cutoff tends to infinity. -/
-lemma tendsto_log_sieveZ :
-    Filter.Tendsto (fun x : ℝ => z0 (sieveZ x)) z9 z9 :=
-  Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp tendsto_sieveZ)
+lemma tendsto_log_sieveZ : zo (fun x : ℝ => z0 (sieveZ x)) z9 z9 := zb.comp (tendsto_natCast_atTop_atTop.comp tendsto_sieveZ)
 
 /-- The unconditional positive lower bound for B for the paper's parameters. -/
 theorem eventually_sieve_normalizer_lower : ∀ᶠ x : ℝ in z9,
     sieveZ x ≤ sieveY x ∧ normalizerLower ≤ normalizer (sieveP x) := by
-  have hpow : zo (fun x : ℝ => (z0 x) ^ 6 / x)
-      Filter.atTop (nhds 0) := by
+  have hpow : zo (fun x : ℝ => (z0 x) ^ 6 / x) z9 (nhds 0) := by
     simpa using zv 1 0 6 one_ne_zero
-  have hlog : zo (fun x : ℝ => z0 (z0 x) / z0 x)
-      Filter.atTop (nhds 0) := by
+  have hlog : zo (fun x : ℝ => z0 (z0 x) / z0 x) z9 (nhds 0) := by
     simpa [k5] using
-      (zv 1 0 1 one_ne_zero).comp
-      Real.tendsto_log_atTop
-  filter_upwards [q9 (0 : ℝ),
-    Real.tendsto_log_atTop.eventually_ge_atTop 1,
+      (zv 1 0 1 one_ne_zero).comp zb
+  filter_upwards [q9 (0 : ℝ), zb.eventually_ge_atTop 1,
     tendsto_sieveZ.eventually_ge_atTop 2,
     hpow.eventually_le_const (by positivity : (0 : ℝ) < 1 / (7 * z1 6)),
-    hlog.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 24),
-    Real.tendsto_log_atTop.eventually_ge_atTop (4 * (z0 7 + 8))]
+    hlog.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 24), zb.eventually_ge_atTop (4 * (z0 7 + 8))]
     with x hx hlx hZ hpow hlog hconst
   apply sieve_normalizer_lower_of_bounds hx hlx hZ
   · simpa [mul_comm] using
@@ -1830,9 +1784,7 @@ lemma eventually_sieve_coefficient_estimates : ∀ᶠ x : ℝ in z9,
     (zc (1 : ℝ))
   filter_upwards [eventually_sieve_normalizer_lower,
     tendsto_sieveZ.eventually (zc 2),
-    tendsto_log_sieveZ.eventually (zc (1 : ℝ)),
-    Filter.eventually_ge_atTop (1 : ℝ),
-    Real.tendsto_log_atTop.eventually (zc (1 : ℝ)), hunit]
+    tendsto_log_sieveZ.eventually (zc (1 : ℝ)), zc (1 : ℝ), zb.eventually (zc (1 : ℝ)), hunit]
     with x hB hZ hlogZ hx hlx hunit'
   obtain ⟨hZY, hB⟩ := hB
   have hx0 : 0 < x := by linarith
@@ -1982,8 +1934,7 @@ theorem diagonal_collision_le {P M k : ℕ} {β C : ℝ}
       _ ≤ 16 * (1 / (M : ℝ)) := by
         apply mul_le_mul_of_nonneg_left _ (by norm_num)
         calc
-          _ ≤ ∑ p ∈ Finset.Ioc M (max M P), 1 / (p : ℝ) ^ 2 :=
-            Finset.sum_le_sum_of_subset_of_nonneg
+          _ ≤ ∑ p ∈ Finset.Ioc M (max M P), 1 / (p : ℝ) ^ 2 := zh
               (fun p hp => Finset.mem_Ioc.mpr ⟨hmin p hp,
                 (xr (q6 hP) (xm hp)).trans
                   (le_max_right _ _)⟩) (fun _ _ _ => by positivity)
@@ -2009,8 +1960,7 @@ theorem diagonal_collision_le {P M k : ℕ} {β C : ℝ}
 def diagonalMass (P k : ℕ) (D : ℝ) : ℝ := ∑ r ∈ tupleRegion P k D, tupleMass r
 
 /-- The total diagonal mass is nonnegative. -/
-lemma diagonalMass_nonneg (P k : ℕ) (D : ℝ) : 0 ≤ diagonalMass P k D :=
-  Finset.sum_nonneg (fun r _ => tupleMass_nonneg r)
+lemma diagonalMass_nonneg (P k : ℕ) (D : ℝ) : 0 ≤ diagonalMass P k D := qw (fun r _ => tupleMass_nonneg r)
 
 /-- The only losses in the diagonal are the product cutoff and shared primes. -/
 theorem diagonalMass_tail_collision {P M k : ℕ} {β C D : ℝ}
@@ -2108,8 +2058,7 @@ lemma tupleAssignment_eq_some {P k : ℕ} (r : DivisorTuple P k)
     exact fun hi => h ⟨i, hi⟩
 
 /-- A truncated tuple is determined by its prime assignment when `P` is squarefree. -/
-lemma tupleAssignment_injective {P k : ℕ} (hP : Squarefree P) (D : ℝ) :
-    Function.Injective (fun r : tupleRegion P k D => tupleAssignment r.val) := by
+lemma tupleAssignment_injective {P k : ℕ} (hP : Squarefree P) (D : ℝ) : z7 (fun r : tupleRegion P k D => tupleAssignment r.val) := by
   classical
   intro r s hrs
   dsimp only at hrs
@@ -2171,8 +2120,7 @@ lemma assignmentProduct_tupleAssignment {P k : ℕ} (hP : Squarefree P) (r : Div
   classical
   unfold assignmentProduct assignmentSupport
   simp_rw [qt, tupleAssignment_isSome]
-  rw [prod_primeIndex_dvd hP.ne_zero (tupleProduct_dvd r hpair) (fun p => p),
-    Nat.prod_primeFactors_of_squarefree
+  rw [prod_primeIndex_dvd hP.ne_zero (tupleProduct_dvd r hpair) (fun p => p), x6
       (hP.squarefree_of_dvd (tupleProduct_dvd r hpair))]
 
 /-- The constant function and unnormalized residue factors. -/
@@ -2327,8 +2275,7 @@ theorem residue_average_bounded_error {m T : ℕ} (hm : 0 < m) (hT : 0 < T)
     (g : Fin m → ℝ) (hg : ∀ a, |g a| ≤ 1) :
     |integerAverage T (fun n => g ⟨n % m, q5 n hm⟩) - zj zd g| ≤
       (m : ℝ) / T := by
-  rw [integerAverage_residue_expansion hm, xf,
-    Fintype.card_fin, div_eq_mul_one_div, xx, ← zx]
+  rw [integerAverage_residue_expansion hm, xf, qf, div_eq_mul_one_div, xx, ← zx]
   calc
     _ ≤ ∑ a : Fin m, |g a * ((∑ n ∈ zs T, residueIndicator m a.val n) / T) -
         g a * (1 / (m : ℝ))| := x8 _ _
@@ -2345,13 +2292,11 @@ theorem residue_average_bounded_error {m T : ℕ} (hm : 0 < m) (hT : 0 < T)
 lemma integerAverage_complete_residues {m q : ℕ} (hm : 0 < m) (hq : 0 < q)
     (hmq : m ∣ q) (g : Fin m → ℝ) :
     integerAverage q (fun n => g ⟨n % m, q5 n hm⟩) = zj zd g := by
-  rw [integerAverage_residue_expansion hm, xf,
-    Fintype.card_fin, xy]
+  rw [integerAverage_residue_expansion hm, xf, qf, xy]
   apply zr rfl
   intro a _
   have hcount : ((zs q).filter fun n => n % m = a.val).card = q / m := by
-    simpa [j2, jd, xp a.isLt,
-      Nat.mod_eq_zero_of_dvd hmq] using jv q hm a.val
+    simpa [j2, jd, xp a.isLt, jn hmq] using jv q hm a.val
   simp only [residueIndicator, j0, hcount,
     Nat.cast_div hmq (by positivity : (m : ℝ) ≠ 0)]
   field_simp
@@ -2463,7 +2408,7 @@ lemma exists_assignment_residue {P k : ℕ} (root : (p : PrimeIndex P) → Fin k
   let a := j5 (fun p => (assignedRoot root σ p).val)
     (fun p : PrimeIndex P => p.val) (assignmentSupport σ)
     (fun p _ => (ze.mp p.property).1.ne_zero) hcop
-  refine ⟨a.val, Nat.chineseRemainderOfFinset_lt_prod _ _ _ _, ?_⟩
+  refine ⟨a.val, qo _ _ _ _, ?_⟩
   intro p hp
   have h := a.property p (z3.mpr ⟨xk _, hp⟩)
   simpa only [jd, xp (assignedRoot root σ p).isLt] using h
@@ -2515,8 +2460,7 @@ theorem card_assignment_family_le {P k : ℕ} {ι : Type*} [Fintype ι]
     (hcut : ∀ i, (assignmentProduct (fun p : PrimeIndex P => p.val) (σ i) : ℝ) ≤ D) :
     (xv ι : ℝ) ≤ 4 * D ^ 2 := by
   let f (i : ι) : Fin (⌊D⌋₊ + 1) × Fin (⌊D⌋₊ + 1) :=
-    (⟨assignmentProduct (fun p : PrimeIndex P => p.val) (σ i),
-      Nat.lt_succ_of_le (qk (hcut i))⟩,
+    (⟨assignmentProduct (fun p : PrimeIndex P => p.val) (σ i), qv (qk (hcut i))⟩,
      ⟨assignmentCode root (σ i), (assignmentCode_lt root (σ i)).trans
       (qv (qk (hcut i)))⟩)
   have hf : z7 f := by
@@ -2681,8 +2625,7 @@ theorem basisWeight_interval_error {P k T : ℕ} (hP : Squarefree P) (hT : 0 < T
     (hcoeff : ∀ d ∈ P.divisors, |coefficient P d| ≤ 1)
     (f : (p : PrimeIndex P) → Option (Fin k) → Fin p.val → ℝ)
     (hfnone : ∀ p t, f p none t = 1) (hf : ∀ p i t, |f p i t| ≤ 1) :
-    |integerAverage T (fun n => basisWeight P k D f (residueVector P n) ^ 2) -
-      Finset.expect zd (fun t => basisWeight P k D f t ^ 2)| ≤ 16 * D ^ 6 / T := by
+    |integerAverage T (fun n => basisWeight P k D f (residueVector P n) ^ 2) - zj zd (fun t => basisWeight P k D f t ^ 2)| ≤ 16 * D ^ 6 / T := by
   rw [← integerAverage_residues hP (fun t => basisWeight P k D f t ^ 2)]
   have hcut (r : tupleRegion P k D) :
       (assignmentProduct (fun p : PrimeIndex P => p.val) (tupleAssignment r.val) : ℝ) ≤ D := by
@@ -2709,8 +2652,7 @@ lemma residueWeight_interval_error {P k T : ℕ} (hP : Squarefree P) (hT : 0 < T
     {D : ℝ} (hD : 1 ≤ D)
     (root : (p : PrimeIndex P) → Fin k → Fin p.val) (hroot : ∀ p, z7 (root p))
     (hcoeff : ∀ d ∈ P.divisors, |coefficient P d| ≤ 1) :
-    |integerAverage T (fun n => residueWeight P k D root (residueVector P n) ^ 2) -
-      Finset.expect zd (fun t => residueWeight P k D root t ^ 2)| ≤ 16 * D ^ 6 / T :=
+    |integerAverage T (fun n => residueWeight P k D root (residueVector P n) ^ 2) - zj zd (fun t => residueWeight P k D root t ^ 2)| ≤ 16 * D ^ 6 / T :=
   basisWeight_interval_error hP hT hD root hroot hcoeff (fun p => rawLocalBasis (root p))
     (fun _ _ => rfl) (fun p i t =>
       abs_rawLocalBasis_le_one (ze.mp p.property).1.one_lt _ i t)
@@ -2730,8 +2672,7 @@ lemma tupleProduct_insertNth {P k : ℕ} (i : Fin (k + 1)) (d : DivisorIndex P)
 /-- Insertion preserves pairwise coprimality iff the new divisor is coprime to the rest. -/
 lemma tuplePairwise_insertNth {P k : ℕ} (i : Fin (k + 1)) (d : DivisorIndex P)
     (r : DivisorTuple P k) :
-    (∀ j l, j ≠ l →
-      Nat.Coprime (i.insertNth (α := fun _ => DivisorIndex P) d r j).val
+    (∀ j l, j ≠ l → zu (i.insertNth (α := fun _ => DivisorIndex P) d r j).val
         (i.insertNth (α := fun _ => DivisorIndex P) d r l).val) ↔
       (∀ j l, j ≠ l → zu (r j).val (r l).val) ∧ d.val.Coprime (tupleProduct r) := by
   simp [Fin.forall_iff_succAbove i, tupleProduct, Nat.coprime_prod_right_iff,
@@ -2910,8 +2851,7 @@ lemma sum_primeFactors_inv_le {P m : ℕ} (hP : Squarefree P) (hm : m ∣ P)
         exact za (by norm_num)
           (by exact_mod_cast (z5 hp).two_le)
       _ = z0 m := by
-        rw [← ja (fun p hp =>
-          Nat.cast_ne_zero.mpr (z5 hp).ne_zero),
+        rw [← ja (fun p hp => k8.mpr (z5 hp).ne_zero),
           ← xs, x6 (hP.squarefree_of_dvd hm)]
   calc
     _ ≤ ∑ p ∈ m.primeFactors, 4 / M := by
@@ -2998,8 +2938,7 @@ lemma assignment_row_bound_all {α : Type*} [Fintype α]
     (size : α → ℕ) {k : ℕ} (σ : α → Option (Fin k))
     {M D : ℝ} (hM : 1 < M) (hsize : ∀ p, M ≤ (size p : ℝ))
     (hcut : (assignmentProduct size σ : ℝ) ≤ D) :
-    (∏ p, localRow (size p) k (σ p)) ≤
-      Real.exp ((k : ℝ) * z0 D / ((M - 1) * z0 M)) := by
+    (∏ p, localRow (size p) k (σ p)) ≤ z1 ((k : ℝ) * z0 D / ((M - 1) * z0 M)) := by
   cases k with
   | zero =>
       have hσ (p : α) : σ p = none := Subsingleton.elim _ _
@@ -3034,9 +2973,7 @@ lemma weightedResidueWeight_eq_sum {P k : ℕ} (D : ℝ)
 lemma weightedResidueWeight_second_moment_le {P k : ℕ} (hP : Squarefree P)
     {D M : ℝ} (hM : 1 < M) (hmin : ∀ p ∈ P.primeFactors, M ≤ (p : ℝ))
     (root : (p : PrimeIndex P) → Fin k → Fin p.val) (hroot : ∀ p, z7 (root p))
-    (b : DivisorTuple P k → ℝ) :
-    Finset.expect zd (fun t => weightedResidueWeight P k D root b t ^ 2) ≤
-      Real.exp ((k : ℝ) * z0 D / ((M - 1) * z0 M)) *
+    (b : DivisorTuple P k → ℝ) : zj zd (fun t => weightedResidueWeight P k D root b t ^ 2) ≤ z1 ((k : ℝ) * z0 D / ((M - 1) * z0 M)) *
         ∑ r ∈ tupleRegion P k D, tupleMass r * b r ^ 2 := by
   classical
   have hsize (p : PrimeIndex P) : 1 < p.val :=
@@ -3056,8 +2993,7 @@ lemma weightedResidueWeight_second_moment_le {P k : ℕ} (hP : Squarefree P)
     simp only [tupleNormalizedCoefficient, mul_assoc,
       assignmentNormalizer_mul_basis _ hsize, weightedResidueWeight]
   have hbound (r : tupleRegion P k D) :
-      (∏ p : PrimeIndex P, localRow p.val k (tupleAssignment r.val p)) - 1 ≤
-        Real.exp ((k : ℝ) * z0 D / ((M - 1) * z0 M)) - 1 := by
+      (∏ p : PrimeIndex P, localRow p.val k (tupleAssignment r.val p)) - 1 ≤ z1 ((k : ℝ) * z0 D / ((M - 1) * z0 M)) - 1 := by
     apply sub_le_sub_right _ 1
     apply assignment_row_bound_all (fun p : PrimeIndex P => p.val)
       (tupleAssignment r.val) hM (fun p => hmin p.val p.property)
@@ -3131,9 +3067,7 @@ lemma replacedResidueWeight_second_moment_le {P k : ℕ} {β C D M : ℝ}
     (h : CoefficientEstimates P β C) (hβ : 0 ≤ β) (hD : 0 < D)
     (hM : 1 < M) (hmin : ∀ p ∈ P.primeFactors, M ≤ (p : ℝ))
     (root : (p : PrimeIndex P) → Fin (k + 1) → Fin p.val) (hroot : ∀ p, z7 (root p))
-    (i : Fin (k + 1)) :
-    Finset.expect zd (fun t => replacedResidueWeight P (k + 1) D root i t ^ 2) ≤
-      Real.exp ((k : ℝ) * z0 D / ((M - 1) * z0 M)) *
+    (i : Fin (k + 1)) : zj zd (fun t => replacedResidueWeight P (k + 1) D root i t ^ 2) ≤ z1 ((k : ℝ) * z0 D / ((M - 1) * z0 M)) *
         ((2 * C ^ 2 * D ^ (-(2 * β))) * coefficientMoment P (2 * β) ^ k +
           2 * (4 * z0 D / (M * z0 2)) ^ 2 * coefficientMoment P 0 ^ k) := by
   classical
@@ -3182,8 +3116,7 @@ lemma replacedResidueWeight_interval_error {P k T : ℕ} (hP : Squarefree P) (hT
     {D : ℝ} (hD : 1 ≤ D)
     (root : (p : PrimeIndex P) → Fin k → Fin p.val) (hroot : ∀ p, z7 (root p))
     (hcoeff : ∀ d ∈ P.divisors, |coefficient P d| ≤ 1) (i : Fin k) :
-    |integerAverage T (fun n => replacedResidueWeight P k D root i (residueVector P n) ^ 2) -
-      Finset.expect zd (fun t => replacedResidueWeight P k D root i t ^ 2)| ≤
+    |integerAverage T (fun n => replacedResidueWeight P k D root i (residueVector P n) ^ 2) - zj zd (fun t => replacedResidueWeight P k D root i t ^ 2)| ≤
         16 * D ^ 6 / T :=
   basisWeight_interval_error hP hT hD root hroot hcoeff (fun p => replacedLocalBasis (root p) i)
     (fun _ _ => rfl)
@@ -3225,8 +3158,7 @@ lemma CoefficientEstimates.one_le_constant {P : ℕ} {β C : ℝ}
   simpa [coefficientAbsMoment_zero h.one_lt] using h.absMoment_le 0 le_rfl (by positivity)
 
 /-- The exponential factor controlling Gram matrix row sums. -/
-def gramBound (k : ℕ) (M D : ℝ) : ℝ :=
-  Real.exp ((k : ℝ) * z0 D / ((M - 1) * z0 M))
+def gramBound (k : ℕ) (M D : ℝ) : ℝ := z1 ((k : ℝ) * z0 D / ((M - 1) * z0 M))
 
 /-- A normalized second-moment bound for a replaced residue weight. -/
 def uncoveredBound (k : ℕ) (β C M D : ℝ) : ℝ :=
@@ -3242,8 +3174,7 @@ lemma replacedResidueWeight_normalized_bound {P k : ℕ} {β C D M : ℝ}
     (h : CoefficientEstimates P β C) (hβ : 0 ≤ β) (hD : 0 < D)
     (hM : 1 < M) (hmin : ∀ p ∈ P.primeFactors, M ≤ (p : ℝ))
     (root : (p : PrimeIndex P) → Fin (k + 1) → Fin p.val) (hroot : ∀ p, z7 (root p))
-    (i : Fin (k + 1)) :
-    Finset.expect zd (fun t => replacedResidueWeight P (k + 1) D root i t ^ 2) ≤
+    (i : Fin (k + 1)) : zj zd (fun t => replacedResidueWeight P (k + 1) D root i t ^ 2) ≤
       uncoveredBound k β C M D * coefficientMoment P 0 ^ k := by
   have hγ : 0 ≤ 2 * β := mul_nonneg (by norm_num) hβ
   have hmoment := coefficientMoment_pow_le h.one_lt
@@ -3324,9 +3255,8 @@ def sieveD (x : ℝ) : ℝ := z1 (x / 8)
 def sieveT (x : ℝ) : ℕ := ⌊z1 x⌋₊
 
 /-- Rewrite `exp (-n * log x)` as `1 / x ^ n`. -/
-lemma exp_neg_nat_mul_log {x : ℝ} (hx : 0 < x) (n : ℕ) :
-    Real.exp (-(n : ℝ) * z0 x) = 1 / x ^ n := by
-  rw [neg_mul, Real.exp_neg, x1, xh hx, one_div]
+lemma exp_neg_nat_mul_log {x : ℝ} (hx : 0 < x) (n : ℕ) : z1 (-(n : ℝ) * z0 x) = 1 / x ^ n := by
+  rw [neg_mul, jk, x1, xh hx, one_div]
 
 /-- The truncation tail is at most `1 / x ^ 3` under the sieve size bounds. -/
 lemma truncated_exponential_le {n : ℕ} {x β C : ℝ} (hx : 0 < x) (hβ : 0 ≤ β)
@@ -3445,8 +3375,7 @@ lemma intervalError_le_simple {x : ℝ} (hx : 2 ≤ x) (hlog : 12 * z0 x ≤ x) 
 /-- The sieve tilt eventually satisfies `48 * log x ≤ x * sieveBeta x`. -/
 lemma eventually_sieve_beta_scale : ∀ᶠ x : ℝ in z9,
     48 * z0 x ≤ x * sieveBeta x := by
-  filter_upwards [q9 (0 : ℝ),
-    Real.tendsto_log_atTop.eventually_ge_atTop 3] with x hx hlog
+  filter_upwards [q9 (0 : ℝ), zb.eventually_ge_atTop 3] with x hx hlog
   have hpow : (48 : ℝ) ≤ (z0 x) ^ 4 := by
     calc
       (48 : ℝ) ≤ 3 ^ 4 := by norm_num
@@ -3459,13 +3388,11 @@ lemma eventually_sieve_beta_scale : ∀ᶠ x : ℝ in z9,
       field_simp
 
 /-- The numerical sieve error bounds hold for all sufficiently large `x`. -/
-lemma eventually_simple_sieve_bounds (C : ℝ) : ∀ᶠ x : ℝ in z9,
-    Real.exp (1 / x ^ 2) ≤ 5 / 4 ∧
+lemma eventually_simple_sieve_bounds (C : ℝ) : ∀ᶠ x : ℝ in z9, z1 (1 / x ^ 2) ≤ 5 / 4 ∧
     1 / x ^ 3 + 16 / x ^ 2 ≤ 1 / 2 ∧
     32 / x ^ 3 ≤ 1 / 8 ∧
     ((5 / 4) * (2 * C ^ 2 + 2 / (z0 2) ^ 2)) / x ^ 5 + 32 / x ^ 2 < 1 / 4 := by
-  have h (n : ℕ) (hn : n ≠ 0) :
-      Filter.Tendsto (fun x : ℝ => 1 / x ^ n) z9 (nhds 0) := by
+  have h (n : ℕ) (hn : n ≠ 0) : zo (fun x : ℝ => 1 / x ^ n) z9 (nhds 0) := by
     simpa [one_div, hn] using (tendsto_inv_atTop_zero (𝕜 := ℝ)).pow n
   have h₂ := h 2 (by decide)
   have h₃ := h 3 (by decide)
@@ -3505,8 +3432,7 @@ lemma eventually_simultaneous_roots : ∀ᶠ x : ℝ in z9,
     (∀ p, z7 (root p)) →
     ∃ n < sieveT x, ∀ i : Fin (k + 1), ∃ p : PrimeIndex (sieveP x),
       residueVector (sieveP x) n p = root p i := by
-  have hlog : zo (fun x : ℝ => z0 x / x)
-      Filter.atTop (nhds 0) := by
+  have hlog : zo (fun x : ℝ => z0 x / x) z9 (nhds 0) := by
     simpa using zv 1 0 1 one_ne_zero
   filter_upwards [eventually_sieve_coefficient_estimates, eventually_sieve_beta_scale,
     eventually_simple_sieve_bounds weightConstant, zc (2 : ℝ),
@@ -3566,19 +3492,15 @@ lemma eventually_simultaneous_roots : ∀ᶠ x : ℝ in z9,
 lemma eventually_sieveY_lt_primorial : ∀ᶠ x : ℝ in z9,
     sieveY x < primorial ⌊x⌋₊ := by
   obtain ⟨C, hC⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
-  have hpower : zo (fun x : ℝ => 1 / (z0 x) ^ 5)
-      Filter.atTop (nhds 0) := by
+  have hpower : zo (fun x : ℝ => 1 / (z0 x) ^ 5) z9 (nhds 0) := by
     simpa [one_div] using
       ((tendsto_inv_atTop_zero (𝕜 := ℝ)).comp zb).pow 5
-  have hconstant : zo (fun x : ℝ => z0 2 / x)
-      Filter.atTop (nhds 0) := tendsto_const_nhds.div_atTop k7
-  have hlog : zo (fun x : ℝ => z0 (x + 2) / x)
-      Filter.atTop (nhds 0) := by
+  have hconstant : zo (fun x : ℝ => z0 2 / x) z9 (nhds 0) := tendsto_const_nhds.div_atTop k7
+  have hlog : zo (fun x : ℝ => z0 (x + 2) / x) z9 (nhds 0) := by
     simpa [k5] using
       (zv 1 (-2) 1 one_ne_zero).comp
         (Filter.tendsto_atTop_add_const_right z9 2 k7)
-  have hsqrt : zo (fun x : ℝ => C / q4 x)
-      Filter.atTop (nhds 0) := tendsto_const_nhds.div_atTop Real.tendsto_sqrt_atTop
+  have hsqrt : zo (fun x : ℝ => C / q4 x) z9 (nhds 0) := tendsto_const_nhds.div_atTop Real.tendsto_sqrt_atTop
   have hsmall := ((hpower.add hconstant).add hlog).add hsqrt
   filter_upwards [zc (1 : ℝ),
     hsmall.eventually_lt_const (by simpa using zl (by norm_num : (1 : ℝ) < 2))]
@@ -3595,8 +3517,7 @@ lemma eventually_sieveY_lt_primorial : ∀ᶠ x : ℝ in z9,
     linarith [Chebyshev.psi_ge' hx0.le, hC x]
   unfold sieveY
   apply (Nat.floor_lt (xa _).le).mpr
-  calc
-    Real.exp (sieveUpperLog x) < z1 (Chebyshev.theta x) :=
+  calc z1 (sieveUpperLog x) < z1 (Chebyshev.theta x) :=
       Real.exp_lt_exp.mpr htheta
     _ = (primorial ⌊x⌋₊ : ℝ) := by
       rw [Chebyshev.theta_eq_log_primorial, xh (by
@@ -3638,8 +3559,7 @@ theorem short_translates_with_sieveDelta : ∀ᶠ x : ℝ in z9,
     ∃ t : ℕ, 1 ≤ t ∧ (t : ℝ) ≤ z1 x ∧
       ∀ s ∈ S, ¬qe (b + primorial ⌊x⌋₊ * t + s) := by
   classical
-  filter_upwards [eventually_simultaneous_roots, eventually_sieveY_lt_primorial,
-    Filter.eventually_ge_atTop (2 : ℝ)] with x hroots hY hx
+  filter_upwards [eventually_simultaneous_roots, eventually_sieveY_lt_primorial, zc (2 : ℝ)] with x hroots hY hx
   intro H hxH hH S hS hcard b hb
   have hx0 : 0 < x := by linarith
   have hx1 : 1 ≤ x := by linarith
@@ -3712,14 +3632,12 @@ lemma smoothScaleConstant_pos : 0 < smoothScaleConstant := by
 
 /-- Bound the cost of shifting an Euler factor to exponent `1 - t`. -/
 lemma euler_factor_left_comparison {p t : ℝ} (hp : 2 ≤ p) (ht : 0 ≤ t) (ht' : t ≤ 1 / 2) :
-    (1 - p ^ (-(1 - t)))⁻¹ ≤ (1 - p ^ (-(1 : ℝ)))⁻¹ *
-      Real.exp (smoothEulerConstant * (p ^ t - 1) / p) := by
+    (1 - p ^ (-(1 - t)))⁻¹ ≤ (1 - p ^ (-(1 : ℝ)))⁻¹ * z1 (smoothEulerConstant * (p ^ t - 1) / p) := by
   have hp0 : 0 < p := by linarith
   have hp1 : 1 ≤ p := by linarith
   have hpow : p ^ (-(1 - t)) ≤ (2 : ℝ) ^ (-(1 / 2 : ℝ)) := by
     calc
-      _ ≤ p ^ (-(1 / 2 : ℝ)) :=
-        Real.rpow_le_rpow_of_exponent_le hp1 (by linarith)
+      _ ≤ p ^ (-(1 / 2 : ℝ)) := qy hp1 (by linarith)
       _ ≤ _ := xl (by norm_num) hp (by norm_num)
   have hcden : 0 < 1 - (2 : ℝ) ^ (-(1 / 2 : ℝ)) :=
     sub_pos.mpr (z6 (by norm_num) (by norm_num))
@@ -3734,8 +3652,7 @@ lemma euler_factor_left_comparison {p t : ℝ} (hp : 2 ≤ p) (ht : 0 ≤ t) (ht
     rw [hsplit]
     field_simp [ne_of_gt hp0, ne_of_gt (sub_pos.mpr hpt)]
     ring
-  have hratio : (1 - p⁻¹) * (1 - p ^ (-(1 - t)))⁻¹ ≤
-      Real.exp (smoothEulerConstant * (p ^ t - 1) / p) := by
+  have hratio : (1 - p⁻¹) * (1 - p ^ (-(1 - t)))⁻¹ ≤ z1 (smoothEulerConstant * (p ^ t - 1) / p) := by
     rw [he]
     calc
       _ ≤ 1 + ((p ^ t - 1) / p) / (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ))) := by
@@ -3744,8 +3661,7 @@ lemma euler_factor_left_comparison {p t : ℝ} (hp : 2 ≤ p) (ht : 0 ≤ t) (ht
       _ = 1 + smoothEulerConstant * (p ^ t - 1) / p := by
         unfold smoothEulerConstant
         ring
-      _ ≤ _ := by simpa only [add_comm] using
-        Real.add_one_le_exp (smoothEulerConstant * (p ^ t - 1) / p)
+      _ ≤ _ := by simpa only [add_comm] using zn (smoothEulerConstant * (p ^ t - 1) / p)
   rw [x4, inv_mul_eq_div]
   apply (le_div_iff₀ (show 0 < 1 - p⁻¹ by
     exact sub_pos.mpr (inv_lt_one_of_one_lt₀ (by linarith)))).mpr
@@ -3753,12 +3669,10 @@ lemma euler_factor_left_comparison {p t : ℝ} (hp : 2 ≤ p) (ht : 0 ≤ t) (ht
 
 /-- Bound the cost of shifting the Euler product to exponent `1 - t`. -/
 lemma eulerProduct_left_comparison (N : ℕ) {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1 / 2) :
-    eulerProduct N (1 - t) ≤ eulerProduct N 1 *
-      Real.exp (smoothEulerConstant * ∑ p ∈ N.primesLE, ((p : ℝ) ^ t - 1) / p) := by
+    eulerProduct N (1 - t) ≤ eulerProduct N 1 * z1 (smoothEulerConstant * ∑ p ∈ N.primesLE, ((p : ℝ) ^ t - 1) / p) := by
   unfold eulerProduct
   calc
-    _ ≤ ∏ p ∈ N.primesLE, (1 - (p : ℝ) ^ (-(1 : ℝ)))⁻¹ *
-        Real.exp (smoothEulerConstant * ((p : ℝ) ^ t - 1) / p) := by
+    _ ≤ ∏ p ∈ N.primesLE, (1 - (p : ℝ) ^ (-(1 : ℝ)))⁻¹ * z1 (smoothEulerConstant * ((p : ℝ) ^ t - 1) / p) := by
       apply xd
       · intro p hp
         exact inv_nonneg.mpr (sub_nonneg.mpr (z6
@@ -3790,16 +3704,13 @@ lemma rpow_secant_log {p z t : ℝ} (hp : 1 ≤ p) (hpz : p ≤ z) (hz : 1 < z)
 /-- Bound the shifted Euler product using the tilt and the largest prime cutoff. -/
 lemma eulerProduct_left_bound {N : ℕ} {z t : ℝ} (hN : 2 ≤ N) (hNz : (N : ℝ) ≤ z)
     (ht : 0 ≤ t) (ht' : t ≤ 1 / 2) :
-    eulerProduct N (1 - t) ≤ eulerProduct N 1 *
-      Real.exp (3 * smoothEulerConstant * z1 (t * z0 z)) := by
+    eulerProduct N (1 - t) ≤ eulerProduct N 1 * z1 (3 * smoothEulerConstant * z1 (t * z0 z)) := by
   have hNr : (2 : ℝ) ≤ N := by exact_mod_cast hN
   have hz : 1 < z := by linarith
   have hlogz := zl hz
-  have hlogN : z0 N ≤ z0 z :=
-    Real.log_le_log (by linarith) hNz
+  have hlogN : z0 N ≤ z0 z := za (by linarith) hNz
   have hlog4 : z0 4 ≤ 2 * z0 z := by
-    simpa only [q2, xw] using
-      Real.log_le_log (by norm_num : (0 : ℝ) < 4)
+    simpa only [q2, xw] using za (by norm_num : (0 : ℝ) < 4)
         (show (4 : ℝ) ≤ z ^ 2 by nlinarith)
   have hlogs : (∑ p ∈ N.primesLE, z0 p / p) ≤ 3 * z0 z := by
     linarith [sum_prime_log_div_le (by omega : 1 ≤ N)]
@@ -3852,8 +3763,7 @@ lemma smooth_count_rankin {N H : ℕ} {σ : ℝ} (hσ : 0 < σ)
     _ ≤ _ := mul_le_mul_of_nonneg_left hsum (zf (z2 H) σ)
 
 /-- The logarithmic smoothness cutoff in the covering construction. -/
-def coverLogZ (x : ℝ) : ℝ :=
-  Real.log x * z0 (z0 (z0 x)) /
+def coverLogZ (x : ℝ) : ℝ := z0 x * z0 (z0 (z0 x)) /
     (smoothScaleConstant * z0 (z0 x))
 
 /-- The smoothness cutoff in the covering construction, rounded down to an integer. -/
@@ -3889,13 +3799,10 @@ lemma eventually_cover_parameters : ∀ᶠ x : ℝ in z9,
     0 ≤ coverTilt x ∧ coverTilt x ≤ 1 / 2 ∧
     4 * z0 (z0 x) ≤ coverLogZ x ∧ coverLogZ x ≤ z0 x := by
   have hlog := zb
-  have hloglog : zo (fun x : ℝ => z0 (z0 x))
-      Filter.atTop z9 := hlog.comp hlog
-  have hlogloglog : zo (fun x : ℝ => z0 (z0 (z0 x)))
-      Filter.atTop z9 := hlog.comp hloglog
+  have hloglog : zo (fun x : ℝ => z0 (z0 x)) z9 z9 := hlog.comp hlog
+  have hlogloglog : zo (fun x : ℝ => z0 (z0 (z0 x))) z9 z9 := hlog.comp hloglog
   have hsmall : zo
-      (fun x : ℝ => 4 * smoothScaleConstant * z0 (z0 x) ^ 2 / z0 x)
-      Filter.atTop (nhds 0) := by
+      (fun x : ℝ => 4 * smoothScaleConstant * z0 (z0 x) ^ 2 / z0 x) z9 (nhds 0) := by
     simpa [mul_div_assoc] using ((zv 1 0 2 one_ne_zero).comp
       hlog).const_mul (4 * smoothScaleConstant)
   filter_upwards [zc (2 : ℝ), hlog.eventually_ge_atTop 2,
@@ -3968,32 +3875,26 @@ lemma eventually_smooth_count : ∀ᶠ x : ℝ in z9,
   have hll0 : 0 < z0 (z0 x) := by linarith
   have hZ : 2 ≤ coverZ x :=
     (coverW_ge_two hl).trans (coverW_le_coverZ hx1 hZlow)
-  have hlogZ : z0 (coverZ x) ≤ z0 x :=
-    Real.log_le_log (by exact_mod_cast (by omega : 0 < coverZ x))
+  have hlogZ : z0 (coverZ x) ≤ z0 x := za (by exact_mod_cast (by omega : 0 < coverZ x))
       ((by exact_mod_cast coverZ_le_floor hx0 hZhigh : (coverZ x : ℝ) ≤ ⌊x⌋₊).trans
         (xb hx0.le))
-  have hEulerOne : eulerProduct (coverZ x) 1 ≤
-      Real.exp (7 * z0 (z0 x)) := by
+  have hEulerOne : eulerProduct (coverZ x) 1 ≤ z1 (7 * z0 (z0 x)) := by
     calc
       _ ≤ z1 6 * (1 + z0 (coverZ x)) := eulerProduct_one_le hZ
       _ ≤ z1 6 * z0 x ^ 2 := by
         gcongr
         nlinarith
       _ = z1 (6 + 2 * z0 (z0 x)) := by
-        rw [xi, show z1 (2 * z0 (z0 x)) =
-          Real.log x ^ 2 by
+        rw [xi, show z1 (2 * z0 (z0 x)) = z0 x ^ 2 by
             simpa [xh hl0] using x1 (z0 (z0 x)) 2]
       _ ≤ _ := zq.mpr (by linarith)
-  have hEuler : eulerProduct (coverZ x) (1 - coverTilt x) ≤
-      Real.exp ((smoothScaleConstant - 3) * z0 (z0 x)) := by
+  have hEuler : eulerProduct (coverZ x) (1 - coverTilt x) ≤ z1 ((smoothScaleConstant - 3) * z0 (z0 x)) := by
     have hbound := eulerProduct_left_bound hZ
       (xb (xa (coverLogZ x)).le) ht ht'
     rw [x9, coverTilt_mul_coverLogZ hx1 hl1, xh hll0] at hbound
     calc
-      _ ≤ eulerProduct (coverZ x) 1 *
-          Real.exp (3 * smoothEulerConstant * z0 (z0 x)) := hbound
-      _ ≤ z1 (7 * z0 (z0 x)) *
-          Real.exp (3 * smoothEulerConstant * z0 (z0 x)) := by
+      _ ≤ eulerProduct (coverZ x) 1 * z1 (3 * smoothEulerConstant * z0 (z0 x)) := hbound
+      _ ≤ z1 (7 * z0 (z0 x)) * z1 (3 * smoothEulerConstant * z0 (z0 x)) := by
         gcongr
       _ = _ := by
         rw [← xi]
@@ -4024,22 +3925,19 @@ lemma eventually_smooth_count : ∀ᶠ x : ℝ in z9,
       intro p hp
       obtain ⟨hp, hpn⟩ := (Nat.mem_primeFactorsList hn0).mp hp
       exact qv (hsmooth n hn p hp hpn)
-    _ ≤ (H * z1 (-smoothScaleConstant * z0 (z0 x))) *
-        Real.exp ((smoothScaleConstant - 3) * z0 (z0 x)) :=
+    _ ≤ (H * z1 (-smoothScaleConstant * z0 (z0 x))) * z1 ((smoothScaleConstant - 3) * z0 (z0 x)) :=
       mul_le_mul hpower hEuler (eulerProduct_pos _ (by linarith)).le (by positivity)
     _ = (H : ℝ) / z0 x ^ 3 := by
       rw [mul_assoc, ← xi,
         show -smoothScaleConstant * z0 (z0 x) +
           (smoothScaleConstant - 3) * z0 (z0 x) =
-          -(3 * z0 (z0 x)) by ring,
-        Real.exp_neg, show z1 (3 * z0 (z0 x)) = z0 x ^ 3 by
+          -(3 * z0 (z0 x)) by ring, jk, show z1 (3 * z0 (z0 x)) = z0 x ^ 3 by
           simpa [xh hl0] using x1 (z0 (z0 x)) 3,
         div_eq_mul_inv]
 
 /-- A logarithmic upper bound for the product of greedy survival factors. -/
 lemma greedy_product_le {W Z : ℕ} (hW : 2 ≤ W) (hWZ : W ≤ Z) :
-    (∏ p ∈ auxiliaryPrimes W Z, (1 - 1 / (p : ℝ))) ≤
-      Real.exp 6 * (1 + z0 W) / z0 Z := by
+    (∏ p ∈ auxiliaryPrimes W Z, (1 - 1 / (p : ℝ))) ≤ z1 6 * (1 + z0 W) / z0 Z := by
   have hprod : 0 < ∏ p ∈ auxiliaryPrimes W Z, (1 - 1 / (p : ℝ)) := by
     apply xj
     intro p hp
@@ -4050,8 +3948,7 @@ lemma greedy_product_le {W Z : ℕ} (hW : 2 ≤ W) (hWZ : W ≤ Z) :
   rw [Finset.prod_inv_distrib, inv_mul_eq_div] at hfactor
   simp only [← one_div] at hfactor
   have hcancel := (div_eq_iff hprod.ne').mp hfactor
-  have hlog : 0 < z0 (Z : ℝ) :=
-    Real.log_pos (by exact_mod_cast (by omega : 1 < Z))
+  have hlog : 0 < z0 (Z : ℝ) := zl (by exact_mod_cast (by omega : 1 < Z))
   apply (le_div_iff₀ hlog).mpr
   calc
     _ ≤ (∏ p ∈ auxiliaryPrimes W Z, (1 - 1 / (p : ℝ))) * eulerProduct Z 1 :=
@@ -4076,8 +3973,7 @@ lemma eventually_greedy_product_bound : ∀ᶠ x : ℝ in z9,
   have hnum : 1 + z0 (coverW x) ≤ 5 * z0 (z0 x) := by
     have hlogW : z0 (coverW x) ≤ 4 * z0 (z0 x) := by
       calc
-        _ ≤ z0 (z0 x ^ 4) :=
-          Real.log_le_log hW0 (xb (by positivity))
+        _ ≤ z0 (z0 x ^ 4) := za hW0 (xb (by positivity))
         _ = _ := by rw [q2]; norm_num
     linarith
   have hlogZ : coverLogZ x / 2 ≤ z0 (coverZ x) := by
@@ -4085,8 +3981,7 @@ lemma eventually_greedy_product_bound : ∀ᶠ x : ℝ in z9,
       linarith [zn (coverLogZ x / 2)]
     have hsquare : z1 (coverLogZ x) = z1 (coverLogZ x / 2) ^ 2 := by
       rw [pow_two, ← xi, add_halves]
-    have hfloor : z1 (coverLogZ x) < (coverZ x : ℝ) + 1 :=
-      Nat.lt_floor_add_one _
+    have hfloor : z1 (coverLogZ x) < (coverZ x : ℝ) + 1 := x3 _
     calc
       _ = z0 (z1 (coverLogZ x / 2)) := (x9 _).symm
       _ ≤ _ := za (xa _) (by nlinarith)
@@ -4146,7 +4041,7 @@ lemma zeroSurvivors_prime_or_smooth {x : ℝ} {H n : ℕ} (hx : 0 < x)
   have h := prime_or_smooth_of_survives hn1 hnH hx hsmall (z := (coverZ x : ℝ))
   apply Or.imp_right (fun hs p hp hpn => by exact_mod_cast hs p hp hpn) (h ?_)
   intro p hp hrange hpn
-  apply hsurvives p ?_ (Nat.mod_eq_zero_of_dvd hpn)
+  apply hsurvives p ?_ (jn hpn)
   simp only [zeroCoverPrimes, j1, xq, z8]
   rcases hrange with hpW | ⟨hpZ, hpx⟩
   · exact Or.inl ⟨by exact_mod_cast hpW, hp⟩
@@ -4252,8 +4147,7 @@ lemma eventually_coverLength_bounds {η : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) 
     ∀ᶠ x : ℝ in z9, x < (coverLength η x : ℝ) ∧
       (coverLength η x : ℝ) ≤ x * z0 x ^ 2 ∧
       (η / 2) * coverScale x ≤ (coverLength η x : ℝ) := by
-  filter_upwards [eventually_cover_parameters,
-    Real.tendsto_log_atTop.eventually_ge_atTop (2 / η)] with x hp hηL
+  filter_upwards [eventually_cover_parameters, zb.eventually_ge_atTop (2 / η)] with x hp hηL
   obtain ⟨hx, hL, hLL, hLLL, hquad, _, _, _, _⟩ := hp
   have hx0 : 0 < x := by linarith
   have hL0 : 0 < z0 x := by linarith
@@ -4300,8 +4194,7 @@ lemma zeroCoverPrimes_subset {x : ℝ} (hx : 0 ≤ x) (hW : coverW x ≤ ⌊x⌋
 /-- The zero-residue and greedy prime sets are disjoint. -/
 lemma zeroCoverPrimes_disjoint (x : ℝ) :
     Disjoint (zeroCoverPrimes x) (auxiliaryPrimes (coverW x) (coverZ x)) := by
-  simp only [zeroCoverPrimes, auxiliaryPrimes, jw, j1,
-    Finset.mem_sdiff]
+  simp only [zeroCoverPrimes, auxiliaryPrimes, jw, j1, xq]
   tauto
 
 /-- For large `x`, residue classes leave at most `sieveDelta * x` integers uncovered. -/
@@ -4375,8 +4268,7 @@ theorem eventually_prime_gaps_in_x : ∀ᶠ x : ℝ in z9,
   let b := j5 (fun p => p - a p) (fun p => p) ⌊x⌋₊.primesLE
     (fun p hp => (z8.mp hp).2.ne_zero) hcop
   have hb : b.val < Q := by
-    simpa only [Q, primorial_eq_prod_primesLE] using
-      Nat.chineseRemainderOfFinset_lt_prod (fun p => p - a p) (fun p => p)
+    simpa only [Q, primorial_eq_prod_primesLE] using qo (fun p => p - a p) (fun p => p)
         (fun p hp => (z8.mp hp).2.ne_zero) hcop
   obtain ⟨t, ht, htbound, htcomposite⟩ := htranslate H hlength.1 hlength.2.1
     (survivors (x0 1 H) ⌊x⌋₊.primesLE a) (xo _ _) hcard b.val hb
@@ -4396,8 +4288,7 @@ theorem eventually_prime_gaps_in_x : ∀ᶠ x : ℝ in z9,
         apply Nat.dvd_of_mod_eq_zero
         calc
           (b.val + s) % p = ((p - a p) + a p) % p := by
-            rw [Nat.add_mod, b.property p hp, hsp, Nat.add_mod (p - a p),
-              Nat.mod_eq_of_lt (ha p hp)]
+            rw [Nat.add_mod, b.property p hp, hsp, Nat.add_mod (p - a p), xp (ha p hp)]
           _ = 0 := by rw [Nat.sub_add_cancel (ha p hp).le, Nat.mod_self]
       have hdiv : p ∣ N + s := by
         change p ∣ b.val + Q * t + s
@@ -4467,15 +4358,13 @@ lemma eventually_coverScale_div_eight : ∀ᶠ y : ℝ in z9,
   have h₂' : z0 (z0 y) / 2 ≤ z0 (z0 (y / 8)) :=
     (half_log_le_log_div hL0 (by norm_num : (0 : ℝ) < 2) h₂).trans
       (za (by positivity) h₁')
-  have h₃' : z0 (z0 (z0 y)) / 2 ≤
-      Real.log (z0 (z0 (y / 8))) :=
+  have h₃' : z0 (z0 (z0 y)) / 2 ≤ z0 (z0 (z0 (y / 8))) :=
     (half_log_le_log_div hLL0 (by norm_num : (0 : ℝ) < 2) h₃).trans
       (za (by positivity) h₂')
   have hL0' : 0 < z0 (y / 8) := by linarith
   have hLL0' : 0 < z0 (z0 (y / 8)) := by linarith
   have hLLL0' : 0 < z0 (z0 (z0 (y / 8))) := by linarith
-  have hden : z0 (z0 (y / 8)) ≤ z0 (z0 y) :=
-    Real.log_le_log hL0' (za (by positivity) (by linarith))
+  have hden : z0 (z0 (y / 8)) ≤ z0 (z0 y) := za hL0' (za (by positivity) (by linarith))
   unfold coverScale
   calc
     _ = (y / 8) * (z0 y / 2) ^ 2 *
@@ -4489,11 +4378,8 @@ lemma gapScale_eq_coverScale_log (X : ℝ) : gapScale X = coverScale (z0 X) := b
 /-- Theorem 1.1: the unconditional long-gap bound in the paper. -/
 theorem long_gap_theorem : LongGapTheorem := by
   refine ⟨coverEta / 128, by have h := coverEta_pos; positivity, ?_⟩
-  have hx : zo (fun X : ℝ => z0 X / 8) z9 z9 :=
-    Filter.Tendsto.atTop_div_const (by norm_num) zb
-  filter_upwards [hx.eventually eventually_prime_gaps_in_x,
-    Real.tendsto_log_atTop.eventually eventually_coverScale_div_eight,
-    Filter.eventually_gt_atTop (0 : ℝ)] with X hgap hscale hX
+  have hx : zo (fun X : ℝ => z0 X / 8) z9 z9 := zo.atTop_div_const (by norm_num) zb
+  filter_upwards [hx.eventually eventually_prime_gaps_in_x, zb.eventually eventually_coverScale_div_eight, q9 (0 : ℝ)] with X hgap hscale hX
   obtain ⟨p, q, hpq, hq, hwidth⟩ := hgap
   refine ⟨p, q, hpq, ?_, ?_⟩
   · have he : 8 * (z0 X / 8) = z0 X := by ring
@@ -4572,8 +4458,7 @@ theorem no_prime_approx (hgap : LongGapTheorem) {f : ℕ → ℕ}
   obtain ⟨N, hN⟩ := eventually_atTop.1 hbound
   obtain ⟨c, hc, hlarge⟩ := hgap
   have himpossible : ∀ᶠ X : ℝ in atTop, False := by
-    filter_upwards [hlarge, eventually_ge_atTop (2 : ℝ),
-      Real.tendsto_log_atTop.eventually_gt_atTop (max (N : ℝ) 1),
+    filter_upwards [hlarge, eventually_ge_atTop (2 : ℝ), zb.eventually_gt_atTop (max (N : ℝ) 1),
       (logIter_grows 2).eventually_gt_atTop 0, (logIter_grows 3).eventually_gt_atTop 0,
       (logIter_grows 4).eventually_gt_atTop ((4 * C + 1) / c)] with X hg hX hlog h2 h3 h4
     have hXpos : 0 < X := by linarith
@@ -4609,8 +4494,7 @@ theorem no_prime_approx (hgap : LongGapTheorem) {f : ℕ → ℕ}
           have hpr : (p : ℝ) ≤ q := by exact_mod_cast hpq.le
           nlinarith [mul_nonneg hXpos.le (sub_nonneg.mpr hX)]
         _ = _ := by rw [jh hXpos.ne' hXpos.ne']; ring
-    have hnonneg : 0 ≤ z0 ((p + q : ℕ) : ℝ) :=
-      Real.log_nonneg (by exact_mod_cast (show 1 ≤ p + q by omega))
+    have hnonneg : 0 ≤ z0 ((p + q : ℕ) : ℝ) := qn (by exact_mod_cast (show 1 ≤ p + q by omega))
     have hb := hN (p + q) hNpq
     simp only [qz, abs_of_nonneg hnonneg] at hb
     have hdist := abs_le.mp (hb.trans (mul_le_mul_of_nonneg_left hlogpq hC.le))
