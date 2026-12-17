@@ -1616,6 +1616,8 @@ open_listed() {
      (( $(date +%s) - SITE_OPEN_QUEUE_AT < 7200 && SITE_OPEN_QUEUE_AT <= $(date +%s) + 60 )) &&
      cp -f "$SITE_OPEN_QUEUE" "$BC/open-queue"; then
     [[ -f $SITE_OPEN_QUEUE.paths ]] && cp -f "$SITE_OPEN_QUEUE.paths" "$BC/open-queue.paths"
+    # (the batches updated since that list: their heads are read again, not taken shared, tools/batch_lib.sh _open_heads_take)
+    rm -f "$BC/open-queue.updated"; [[ -f $SITE_OPEN_QUEUE.updated ]] && cp -f "$SITE_OPEN_QUEUE.updated" "$BC/open-queue.updated"
     at=$SITE_OPEN_QUEUE_AT; from="the loop's list"; OPEN_FROM_LOOP=1
   else
     # none handed over: the list every job shares (tools/batch_lib.sh shared_open_batches: listed by one job for all;
