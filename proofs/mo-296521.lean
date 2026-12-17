@@ -16,19 +16,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_296521.main := by
         smul_mem' := by
           rintro r x hx hd
           exact hx ((dvd_mul_left x r).trans hd) }
-    refine ⟨J, fun hmem => hmem (dvd_refl a), ?_⟩
+    refine ⟨J, by simp [J], ?_⟩
     intro K hk x hx
     rintro ⟨d, rfl⟩
     exact hk (K.mul_mem_right d hx)
   · rintro ⟨J, haJ, hJ⟩ b c hbc
     classical
     by_cases hb : b ∣ a
-    · obtain ⟨r, hr⟩ := hb
-      exact ⟨r, Or.inl (hr.trans (mul_comm b r))⟩
+    · obtain ⟨r, rfl⟩ := hb
+      exact ⟨r, Or.inl (mul_comm b r)⟩
     by_cases hc : c ∣ a
-    · obtain ⟨r, hr⟩ := hc
-      exact ⟨r, Or.inr (hr.trans (mul_comm c r))⟩
+    · obtain ⟨r, rfl⟩ := hc
+      exact ⟨r, Or.inr (mul_comm c r)⟩
     have mem (x : R) (hx : ¬ x ∣ a) : x ∈ J :=
       hJ (Ideal.span {x}) (fun h => hx (Ideal.mem_span_singleton.mp h))
-        (Ideal.subset_span (Set.mem_singleton x))
+        (Ideal.subset_span rfl)
     exact (haJ (hbc ▸ J.add_mem (mem b hb) (mem c hc))).elim
+
