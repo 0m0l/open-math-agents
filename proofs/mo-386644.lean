@@ -20,17 +20,14 @@ lemma reach (k : ℕ) : f^[3*k] 0 = 3*k := by
     omega
 
 lemma reaches (n : ℕ) : ∃ k : ℕ, f^[k] 0 = n := by
-  let t := n / 3
-  have h := reach t
-  have hn : n = 3*t + n%3 := by dsimp [t]; omega
-  have lt := Nat.mod_lt n (by decide : 0 < 3)
+  have h := reach (n/3)
   rcases (by omega : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2) with h0|h1|h2
-  · exact ⟨3*t, by omega⟩
-  · refine ⟨3*t+2,?_⟩
+  · exact ⟨3*(n/3), by omega⟩
+  · refine ⟨3*(n/3)+2,?_⟩
     rw [Function.iterate_succ_apply',Function.iterate_succ_apply',h]
     simp [f, Nat.add_mod]
     omega
-  · refine ⟨3*t+1,?_⟩
+  · refine ⟨3*(n/3)+1,?_⟩
     rw [Function.iterate_succ_apply',h]
     simp [f]
     omega
@@ -56,9 +53,7 @@ lemma eval_nat (n : ℕ) : g n = (f n : ℂ) := by
       (f (3*k+r) : ℝ) := by
     rw [hh]
     interval_cases r <;> norm_num [f,Nat.add_mod,hc,hfour,hthree] <;> ring
-  have hcomplex := congrArg Complex.ofReal hreal
-  push_cast at hcomplex ⊢
-  simpa [g] using hcomplex
+  simpa [g] using congrArg Complex.ofReal hreal
 
 end ThreeCycleSteps
 
