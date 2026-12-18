@@ -218,6 +218,39 @@ class CheckTest(unittest.TestCase):
             data["_src"] = (work / "compiled.src").read_text(encoding="utf-8")
             return data
 
+    def _diagnose_import_timeout(self, checker, env, result):
+        # Keep the original assertion red. Only on failure, retry the same local
+        # fixture with timeout's signal messages and, if present, a process trace.
+        print(f"checker stderr: {result.stderr[-2000:]}", file=sys.stderr)
+        timeout = shutil.which("timeout", path=env["PATH"])
+        print(f"timeout executable: {timeout}", file=sys.stderr)
+        trace = checker.with_suffix(".signals")
+        try:
+            if timeout:
+                version = subprocess.run([timeout, "--version"], env=env, capture_output=True,
+                                         text=True, timeout=3)
+                print(version.stdout.splitlines()[:1], file=sys.stderr)
+            checker.write_text(checker.read_text().replace("timeout -k 0.1 1 ", "timeout -v -k 0.1 1 ", 1))
+            plain = ["bash", str(checker), self.proof]
+            cmd = plain
+            strace = shutil.which("strace", path=env["PATH"])
+            if strace:
+                cmd = [strace, "-f", "-o", str(trace), "-e", "trace=execve,setpgid,kill,wait4",
+                       "-e", "signal=SIGALRM,SIGTERM,SIGKILL", *plain]
+            probe = subprocess.run(cmd, cwd=self.root, env=env, capture_output=True, text=True, timeout=8)
+            if strace and probe.returncode and (not trace.exists() or not trace.stat().st_size):
+                print(f"process tracing unavailable: {probe.stderr[-500:]}", file=sys.stderr)
+                probe = subprocess.run(plain, cwd=self.root, env=env, capture_output=True, text=True, timeout=8)
+            print(f"timeout probe: exit={probe.returncode} stdout={probe.stdout[-2000:]!r} "
+                  f"stderr={probe.stderr[-2000:]!r}", file=sys.stderr)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            print(f"timeout diagnostics did not complete: {exc}", file=sys.stderr)
+        finally:
+            if trace.exists():
+                signals = [line for line in trace.read_text().splitlines()
+                           if any(s in line for s in ("SIGALRM", "SIGTERM", "SIGKILL", "setpgid(", "/lake", "/timeout"))]
+                print("timeout signal trace:\n" + "\n".join(signals[-40:]), file=sys.stderr)
+
     def test_import_build_ignoring_term_returns_fault(self):
         with tempfile.TemporaryDirectory(dir=self.root) as tmp:
             work = Path(tmp)
@@ -239,16 +272,17 @@ echo finished
 exit 1
 """)
             lake.chmod(0o755)
+            env = dict(os.environ, PATH=str(work) + os.pathsep + os.environ["PATH"], OMA_FC=str(self.fc))
             result = subprocess.run(
-                ["bash", str(checker), self.proof], cwd=self.root,
-                env=dict(os.environ, PATH=str(work) + os.pathsep + os.environ["PATH"],
-                         OMA_FC=str(self.fc)),
+                ["bash", str(checker), self.proof], cwd=self.root, env=env,
                 capture_output=True, text=True, timeout=20,
             )
             self.assertEqual(result.returncode, 2, result.stderr)
             data = json.loads(result.stdout)
             self.assertEqual(data["verdict"], "fault")
             self.assertTrue(data["reason"].startswith("could not build imported module "), data)
+            if data["log"] != "building":
+                self._diagnose_import_timeout(checker, env, result)
             self.assertEqual(data["log"], "building")
 
     def test_import_child_ignoring_term_returns_fault(self):
@@ -269,16 +303,17 @@ bash -c 'trap "" TERM; echo building; sleep 3; echo finished' &
 wait "$!"
 """)
             lake.chmod(0o755)
+            env = dict(os.environ, PATH=str(work) + os.pathsep + os.environ["PATH"], OMA_FC=str(self.fc))
             result = subprocess.run(
-                ["bash", str(checker), self.proof], cwd=self.root,
-                env=dict(os.environ, PATH=str(work) + os.pathsep + os.environ["PATH"],
-                         OMA_FC=str(self.fc)),
+                ["bash", str(checker), self.proof], cwd=self.root, env=env,
                 capture_output=True, text=True, timeout=20,
             )
             self.assertEqual(result.returncode, 2, result.stderr)
             data = json.loads(result.stdout)
             self.assertEqual(data["verdict"], "fault")
             self.assertTrue(data["reason"].startswith("could not build imported module "), data)
+            if data["log"] != "building":
+                self._diagnose_import_timeout(checker, env, result)
             self.assertEqual(data["log"], "building")
 
     def test_lint_failure_skips_batch_project_setup(self):
