@@ -1247,10 +1247,16 @@ rm -f "$BC/claim.retried"
 # (dead: the open batches the last map on this runner found cannot land, tools/batch_lib.sh dead_batches: the site holds
 # no receipt behind them at this claim, lib/submitstore.ts holdBlocked; this run's map, below, still decides each one)
 DEAD=$(dead_batches); jq -e 'type == "array"' <<< "$DEAD" > /dev/null 2>&1 || DEAD='[]'
+# SITE_CLAIM_ORDER=oldest: the claim asks for the oldest submissions first, whoever sent them (order: "oldest"; the site's
+# window in filing order alone, without the authors' turns and shares: lib/submitstore.ts claim). The per-path filing
+# order and the prerequisites are the site's rules either way. Anything else (unset, the default): in turns, as before.
+# A Worker from before it ignores the field (its claims stay in turns)
+CLAIM_OLDEST=0; [[ ${SITE_CLAIM_ORDER:-} == oldest ]] && CLAIM_OLDEST=1
 [[ $DEAD == '[]' ]] || log "the claim names $(jq 'length' <<< "$DEAD") open batches that cannot land (no head, or unrelated to main): they hold no receipt at the site"
-ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson n "$claim_n" --arg m "$MAIN_AT" --argjson nl "$NOLOCAL" --argjson lo "$LOCAL_ONLY" --argjson dead "$DEAD" \
+ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson n "$claim_n" --arg m "$MAIN_AT" --argjson nl "$NOLOCAL" --argjson lo "$LOCAL_ONLY" --argjson dead "$DEAD" --argjson old "$CLAIM_OLDEST" \
   '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
-   + (if $lo == 1 then {needsLocalOnly: true} else {} end) + (if ($dead | length) > 0 then {dead: $dead} else {} end)')") || die "cannot claim from the site's queue"
+   + (if $lo == 1 then {needsLocalOnly: true} else {} end) + (if ($dead | length) > 0 then {dead: $dead} else {} end)
+   + (if $old == 1 then {order: "oldest"} else {} end)')") || die "cannot claim from the site's queue"
 SPLIT_AT=$(date +%s)
 # Bounded diagnostic from the server. Keep source files and credentials out of Actions logs.
 claim_diag=$(jq -r 'select((.claimState | IN("assigned","empty","unconfirmed")) and (.claimMs | type == "number")) | "state=\(.claimState) elapsed_ms=\(.claimMs | floor)"' <<< "$ans" 2>/dev/null) || claim_diag=""
@@ -1762,6 +1768,69 @@ for kind in missing nohead; do
     fi
   done
 done
+
+# --- the shortest-proof rule before any check (SITE_SHORTEST_PRECHECK=1; 0, the default: off) -------------------------
+# A proof that replaces one on main (STATUS M) and is not shorter than main's by the shortest-proof rule is rejected here,
+# with tools/batch_check.sh's own verdict (tools/batch_lib.sh shortest_rule_reject: the same tools/prooflen.py on main's
+# file at START and the receipt's bytes, the same reason), instead of being sent to the checking server (lts-check applies
+# the same rule there, "shortest": about half of its verdicts on the site lanes) or checked here (batch_check.sh applies it
+# before Lean). Only the files every rule above let through (not on main with the same bytes, not filed early, not behind
+# an earlier open pull request or batch). Never a rejection on a doubt: main's tree or a blob of it that cannot be read in
+# SITE_SHORTEST_PRECHECK_SECONDS (60, the whole step), a blob whose bytes do not hash to its id, prooflen.py failing or
+# answering anything but "not_shorter": that file is not decided here and goes on to its check as before. Main's blobs
+# are fetched in one request (blob ids, noop negotiation, as tree_ready), then each read without a lazy fetch.
+shortest_precheck() {
+  local i s end mb line rej=0 und=0 v d="$BC/shortest" pl="$ROOT/tools/prooflen.py"
+  local -a idx=() paths=() need=()
+  local -A on=()
+  [[ ${SITE_SHORTEST_PRECHECK:-0} == 1 ]] || return 0
+  for (( i = 0; i < N; i++ )); do
+    [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} && ${STATUS[$i]} == M && ${PATHS[$i]} == proofs/* ]] && idx+=("$i")
+  done
+  (( ${#idx[@]} )) || return 0
+  [[ -f $pl ]] || { log "shortest-proof pre-check: no tools/prooflen.py in this tools tree: nothing decided"; return 0; }
+  s=${SITE_SHORTEST_PRECHECK_SECONDS:-60}; [[ $s =~ ^[0-9]{1,4}$ ]] && (( 10#$s >= 5 )) || s=60; s=$(( 10#$s ))
+  # (the run's deadline: the step, and a minute after it, must fit before it)
+  time_left $(( s + 60 )) || { log "shortest-proof pre-check: no time before the run's deadline: nothing decided"; return 0; }
+  end=$(( $(date +%s) + s ))
+  rm -rf "$d"; mkdir -p "$d" || return 0
+  for i in "${idx[@]}"; do paths+=("${PATHS[$i]}"); done
+  GIT_NO_LAZY_FETCH=1 timeout -k 2 "$s" "${G[@]}" ls-tree -z "$START" -- "${paths[@]}" > "$d/tree" 2> /dev/null ||
+    { log "shortest-proof pre-check: main's tree could not be read: nothing decided"; return 0; }
+  while IFS= read -r -d '' line; do
+    [[ $line =~ ^(100644|100755)\ blob\ ([0-9a-f]{40})$'\t'(.+)$ ]] && on[${BASH_REMATCH[3]}]=${BASH_REMATCH[2]}
+  done < "$d/tree"
+  for mb in $(printf '%s\n' "${on[@]}" | sort -u); do
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$mb" 2> /dev/null || need+=("$mb")
+  done
+  if (( ${#need[@]} )); then
+    timeout -k 2 "$(( end - $(date +%s) > 1 ? end - $(date +%s) : 1 ))" "${G[@]}" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags \
+      --no-write-fetch-head --recurse-submodules=no --refmap= --filter=blob:none origin "${need[@]}" > /dev/null 2>&1 ||
+      log "shortest-proof pre-check: main's ${#need[@]} blobs could not all be fetched in time: those files are not decided here"
+  fi
+  for i in "${idx[@]}"; do
+    mb=${on[${PATHS[$i]}]:-}
+    # (not on main's tree as a regular file: STATUS M said it was; not decided here)
+    [[ -n $mb ]] || { und=$(( und + 1 )); continue; }
+    if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "$mb" > "$d/old.$i" 2> /dev/null ||
+       [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" hash-object --no-filters -t blob "$d/old.$i" 2> /dev/null) != "$mb" ]] ||
+       ! GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "${BLOB[$i]}" > "$d/new.$i" 2> /dev/null ||
+       [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" hash-object --no-filters -t blob "$d/new.$i" 2> /dev/null) != "${BLOB[$i]}" ]]; then
+      und=$(( und + 1 )); continue
+    fi
+    if v=$(shortest_rule_reject "${PATHS[$i]}" "$d/old.$i" "$d/new.$i" "$pl"); then
+      # (as the checks' verdicts are read below: one line, no trailing spaces, at most 300 characters)
+      VERDICT[$i]=rejected
+      REASON[$i]=$(jq -r '.reason // ""' <<< "$v" 2> /dev/null | tr '\n' ' ' | sed 's/ *$//' | cut -c1-300)
+      log "${PATHS[$i]} (receipt ${SEQ[$i]}): rejected before any check: ${REASON[$i]}"
+      rej=$(( rej + 1 ))
+    fi
+  done
+  rm -rf "$d"
+  log "shortest-proof pre-check: ${#idx[@]} proofs replacing one on main: $rej rejected (not shorter) before any check, $und not decided here"
+  return 0
+}
+shortest_precheck
 
 fi   # (SITE_SPLIT=work and land: the rules above are the claim job's)
 

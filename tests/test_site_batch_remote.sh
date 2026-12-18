@@ -2130,6 +2130,44 @@ SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 off: $(tail -5 
   fail "98 off: $(reported 983), $(posts) POSTs"
 
 fi
+# 99. (18 Dec: about half of the checking server's verdicts on the site lanes were the shortest-proof rule's) With
+# SITE_SHORTEST_PRECHECK=1, a proof replacing one on main that is not shorter by the rule is rejected before any check,
+# with tools/batch_check.sh's own reason, never sent to the checking server nor checked here. (b) A shorter one goes on
+# to the server as before and lands. (c) Off (the default): sent, as before. (d) No tools/prooflen.py in the tools
+# tree: nothing decided, sent as before.
+if want 99; then
+seed_long() {   # $1 main's proof of s2
+  printf '%s' "$1" > "$fx/seed/proofs/s2.lean"
+  git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm p2; git -C "$fx/seed" push -q "file://$fx/origin.git" main
+}
+short_main="theorem s2 : True := by trivial -- a long proof"
+setup; seed_long "$short_main"; cp "$here/tools/prooflen.py" "$fx/repo/tools/"
+echo "991 proofs/s2.lean alice p-s2 replacesmain" | claim
+SITE_SHORTEST_PRECHECK=1 SITE_REMOTE_ACCEPT=land run || fail "99: $(tail -5 "$fx/err")"
+want99="rejected already proved: proofs/s2.lean is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: 16, current: 25); otherwise take another problem"
+[[ $(reported 991) == "$want99" && $(posts) == 0 && $(local_checks) == 0 && $(site_commits) == 0 ]] ||
+  fail "99: $(reported 991), $(posts) POSTs, local $(local_checks)"
+grep -q "shortest-proof pre-check: 1 proofs replacing one on main: 1 rejected (not shorter) before any check, 0 not decided here" "$fx/err" ||
+  fail "99: no summary: $(grep -i shortest "$fx/err" | tail -2)"
+long_main="theorem s2 : True := by
+  have h1 : True := trivial
+  have h2 : True := trivial
+  have h3 : True := trivial
+  exact h1"
+setup; seed_long "$long_main"; cp "$here/tools/prooflen.py" "$fx/repo/tools/"
+echo "992 proofs/s2.lean alice theorem s2 : True := trivial -- replacesmain" | claim
+SITE_SHORTEST_PRECHECK=1 SITE_REMOTE_ACCEPT=land run || fail "99b: $(tail -5 "$fx/err")"
+[[ $(reported 992) == landed* && $(posts) == 1 && $(local_checks) == 0 ]] || fail "99b: $(reported 992), $(posts) POSTs, local $(local_checks)"
+grep -q "1 proofs replacing one on main: 0 rejected (not shorter) before any check, 0 not decided here" "$fx/err" || fail "99b: $(grep -i shortest "$fx/err" | tail -2)"
+setup; seed_long "$short_main"; cp "$here/tools/prooflen.py" "$fx/repo/tools/"
+echo "993 proofs/s2.lean alice p-s2 replacesmain" | claim
+SITE_REMOTE_ACCEPT=land run || fail "99c: $(tail -5 "$fx/err")"
+[[ $(reported 993) == landed* && $(posts) == 1 ]] && ! grep -q "shortest-proof pre-check" "$fx/err" || fail "99c: $(reported 993), $(posts) POSTs"
+setup; seed_long "$short_main"; rm -f "$fx/repo/tools/prooflen.py"   # (setup keeps the tools tree: the cases above copied it)
+echo "994 proofs/s2.lean alice p-s2 replacesmain" | claim
+SITE_SHORTEST_PRECHECK=1 SITE_REMOTE_ACCEPT=land run || fail "99d: $(tail -5 "$fx/err")"
+[[ $(reported 994) == landed* && $(posts) == 1 ]] && grep -q "shortest-proof pre-check: no tools/prooflen.py" "$fx/err" || fail "99d: $(reported 994), $(posts) POSTs"
+fi
 case_done
 [[ -z $MINE ]] || (( ${CASES_RUN:-0} == $(wc -w <<< "$MINE") )) || fail "ran ${CASES_RUN:-0} cases of the $(( $(wc -w <<< "$MINE") )) selected"
 if (( FAILS == 0 )); then echo "site batch remote: all checks passed"; else echo "site batch remote: $FAILS FAILED"; exit 1; fi

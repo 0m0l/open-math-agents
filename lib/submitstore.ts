@@ -1210,7 +1210,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------
-  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
+  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; oldestFirst?: boolean; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
@@ -1296,6 +1296,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // (CLAIM_SHARE, CLAIM_STARVE_HOURS, above). Each submission is claimed by one statement, so two
     // jobs never split one.
     let prevOthersWait = false, capOff = false;   // (a fill round: below)
+    // oldestFirst (the job's SITE_CLAIM_ORDER=oldest): the window in filing order alone, the oldest submission first
+    // whoever sent it, with no authors' turns ("turn") and no author's share ("over", authorCap): what has waited longest
+    // goes first. Everything else is as above: whole submissions, the per-path filing order and the prerequisites
+    // (subReady, the filed-early hold), the penalized handles (waste rate) at the back, the refused after the clean
+    // ones, the starvation guard, the claim's files and bytes. Off (the default): in turns, as before
+    const oldest = opts.oldestFirst === true;
+    const windowOrder = oldest ? "penalized, failed, first" : "penalized, over, failed, turn, first";
     for (let round = 0; round < 6 && got < n; round++) {
       // The window: the 200 first in turns (penalized handles last), once the claim has taken something only of those
       // that can still be taken (that fit the room left, not claimed alone), so a later round's window is not filled
@@ -1337,14 +1344,14 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
            WHERE NOT (?6 = 1 AND f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11)),
          picked AS MATERIALIZED (
          SELECT * FROM (SELECT *, 0 AS guard_only, ROW_NUMBER() OVER (PARTITION BY penalized, over, failed, lower(handle) ORDER BY first) AS turn FROM e
-           ORDER BY penalized, over, failed, turn, first LIMIT 200)
+           ORDER BY ${windowOrder} LIMIT 200)
          UNION ALL
          SELECT * FROM (SELECT t.*, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM t WHERE ?6 = 0 AND starved = 1
            AND (NOT EXISTS (SELECT 1 FROM t WHERE ever = 0) OR last_keep <= (SELECT MIN(received) FROM t WHERE ever = 0)) ORDER BY first LIMIT 1)
          UNION ALL
          SELECT * FROM (SELECT c.*, o.others, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM c CROSS JOIN o WHERE ?6 = 0 AND starved = 1 AND first_keep <= ?5 ORDER BY penalized, first LIMIT 1))
          SELECT picked.*, ${windowSize} AS size FROM picked
-         ORDER BY guard_only, penalized, over, failed, turn, first`,
+         ORDER BY guard_only, ${windowOrder}`,
       ).bind(nowIso, receivedBefore, starve, recent, new Date(overdue).toISOString(),
         got > 0 ? 1 : 0, n - got, maxBytes - bytes, LAPSES_ALONE, JSON.stringify(Object.fromEntries(per)), cap, n, refusedTaken, new Date(waited).toISOString(),
         ...(hd ? [hd.since, hd.gen] : [])).all<{ others: number; na: number; cw: number; over: number; submission: string; first: number; files: number; size: number; seqs: string; handle: string; received: string; failed: number; ever: number; starved: number; last_keep: string; first_keep: string | null; lapses: number; penalized: number; guard_only: number; turn: number }>());
@@ -1383,7 +1390,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // (the authors: those with a submission that fits the room left, the whole tier's, not only the window's: the
       // query's na, by which it sorted what is over its share after what is not, `over`)
       const na = win.length ? Math.max(Number(win[0].na), authors.size, 1) : Math.max(authors.size, 1);
-      const authorCap = capOff ? Infinity : Math.max(cap, Math.ceil(n / na));
+      const authorCap = capOff || oldest ? Infinity : Math.max(cap, Math.ceil(n / na));
       let capHeld = false;
       const freshSince = Math.min(...live.filter((g) => !Number(g.ever)).map((g) => Date.parse(g.received)), Infinity);
       // the starvation guard (CLAIM_STARVE_*, above), only for a claim that has taken nothing yet (so its slot is never

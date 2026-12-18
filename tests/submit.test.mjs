@@ -1352,6 +1352,55 @@ test("the queue: fair share, one handle's bulk dump (over the 200 oldest) does n
   assert.deepEqual([two.filter((f) => f.handle === "bulky").length, two.filter((f) => f.handle === "other2").length], [20, 20]);
 });
 
+test("the queue: oldestFirst (SITE_CLAIM_ORDER=oldest), the window in filing order alone; the per-path filing order still holds", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const t0 = new Date(), H = (h) => new Date(t0.getTime() + h * 3600_000).toISOString();
+  for (const h of ["oldbulk", "carol2", "dave2"]) keysOf[h] = OTHER.pub;
+  const bk = await bulk(db, s, "oldbulk", 30, H(-50), "ob");
+  const c = await bulk(db, s, "carol2", 1, H(-1), "cb"), d = await bulk(db, s, "dave2", 3, H(-1), "db");
+  // in turns (the default), carol2 and dave2 get their files into the first claim of 20
+  const turns = await s.claim(20, 8e6, "claimturns01", 3600, t0, FAR);
+  assert.equal(turns.filter((f) => f.handle === "carol2").length, 1);
+  assert.equal(turns.filter((f) => f.handle === "dave2").length, 3);
+  await s.report("claimturns01", turns.map((f) => ({ seq: f.seq, outcome: "defer", reason: "test" })), t0);
+  db.exec("UPDATE sub_queue SET retry_at = NULL, state = 'queued', claim = NULL WHERE state IN ('queued', 'claimed')");
+  db.exec("DELETE FROM sub_keeps");
+  // oldest first: the 20 oldest submissions, all oldbulk's (received 50 hours ago), in filing order
+  const got = await s.claim(20, 8e6, "claimoldest01", 3600, t0, FAR, { oldestFirst: true });
+  assert.equal(got.length, 20);
+  assert.ok(got.every((f) => f.handle === "oldbulk"), JSON.stringify(got.map((f) => f.handle)));
+  assert.deepEqual(got.map((f) => f.seq).sort((a, b) => a - b), bk.slice(0, 20));
+  // then the rest of oldbulk's (older), then carol2's and dave2's
+  const next = await s.claim(20, 8e6, "claimoldest02", 3600, t0, FAR, { oldestFirst: true });
+  assert.deepEqual(next.filter((f) => f.handle === "oldbulk").map((f) => f.seq).sort((a, b) => a - b), bk.slice(20));
+  assert.equal(next.length, 14);
+  assert.ok(c.concat(d).every((q) => next.some((f) => f.seq === q)));
+  // the per-path filing order is the site's either way: a later receipt of a path waits for the earlier one from another
+  // submission, oldest first or not (subReady)
+  await s.report("claimoldest01", got.map((f) => ({ seq: f.seq, outcome: "landed", sha: "e".repeat(40) })), t0);
+  await s.report("claimoldest02", next.map((f) => ({ seq: f.seq, outcome: "landed", sha: "e".repeat(40) })), t0);
+  keysOf.erin2 = OTHER.pub; keysOf.fred2 = OTHER.pub;
+  const e = await bulk(db, s, "erin2", 1, H(-3), "pp");    // statements/pp0.lean, filed 3 hours ago
+  // the same path, other bytes, filed later by another author
+  const tf = await acceptSubmission(s, lookup, await body("fred2", { "statements/pp0.lean": "pp, fred's" }, OTHER.key), new Date(), { live: true });
+  assert.ok(tf.ok && tf.receipts.length === 1, JSON.stringify(tf));
+  const f = [tf.receipts[0].seq];
+  db.exec(`UPDATE sub_receipts SET received_at = '${H(-2)}' WHERE seq = ${f[0]}`);
+  const first = await s.claim(20, 8e6, "claimoldest03", 3600, t0, FAR, { oldestFirst: true });
+  assert.deepEqual(first.map((x) => x.seq), [e[0]]);
+  const second = await s.claim(20, 8e6, "claimoldest04", 3600, t0, FAR, { oldestFirst: true });
+  assert.deepEqual(second.map((x) => x.seq), [], "a later receipt of the same path waits while the earlier one is claimed");
+  await s.report("claimoldest03", first.map((x) => ({ seq: x.seq, outcome: "rejected", reason: "test" })), t0);
+  const third = await s.claim(20, 8e6, "claimoldest05", 3600, t0, FAR, { oldestFirst: true });
+  assert.deepEqual(third.map((x) => x.seq), [f[0]]);
+  // the route: only order "oldest" asks for it (anything else, absent: in turns), passed to the store and echoed
+  const route = readFileSync(new URL("../app/api/queue/route.ts", import.meta.url), "utf8");
+  assert.match(route, /const oldestFirst = b\.order === "oldest";/);
+  assert.match(route, /openPrs, oldestFirst, onReplay/);
+  assert.match(route, /\.\.\.\(oldestFirst \? \{ order: "oldest" \} : \{\}\)/);
+});
+
 test("the queue: waste rate, a handle whose Lean/lint errors are over 90% of 50 decided files in 7 days goes to the back for 72 hours", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const db = new sqlite.DatabaseSync(":memory:");
   const s = new D1SubmitStore(d1(db));

@@ -864,9 +864,11 @@ export interface QueueStore {
    * Claims up to `n` claimable files (queued, or claimed by a job whose lease ran out), oldest receipt first, whole
    * submissions where they fit (a proof travels with its statement), up to `maxBytes`, received at or before
    * `receivedBefore`: for `leaseSeconds` they are this claim's. Two claims never get the same file. opts.main: the commit
-   * of main the job fetched (filed early: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS).
+   * of main the job fetched (filed early: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS). opts.oldestFirst: the window in
+   * filing order alone (the oldest submission first, whoever sent it), without the authors' turns and shares
+   * (lib/submitstore.ts claim; the job's SITE_CLAIM_ORDER=oldest).
    */
-  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
+  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; oldestFirst?: boolean; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
   /**
    * Each file's outcome, only from the claim that holds it: landed, rejected, fault (back to the queue) and defer (back to
    * the queue, claimable from retryAt). A lapsed claim's landing is recognised on main by the claim that holds the file

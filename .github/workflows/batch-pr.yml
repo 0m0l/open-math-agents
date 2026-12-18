@@ -321,6 +321,10 @@ jobs:
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          # the site's claims oldest first, whoever sent them (variable SITE_CLAIM_ORDER=oldest; unset: in turns, as before),
+          # and the shortest-proof rule before any check (variable SITE_SHORTEST_PRECHECK=1; unset: 0, off): tools/site_batch.sh
+          SITE_CLAIM_ORDER: ${{ vars.SITE_CLAIM_ORDER || '' }}
+          SITE_SHORTEST_PRECHECK: ${{ vars.SITE_SHORTEST_PRECHECK || '0' }}
           SITE_REMOTE_ACCEPT: ${{ vars.SITE_REMOTE_ACCEPT || 'check' }}
           SITE_REMOTE_FAULT: ${{ vars.SITE_REMOTE_FAULT || 'defer' }}
           # a land-mode claim's waves (tools/site_batch_remote.sh): every SITE_WAVE_SECONDS, and when the server has nothing
@@ -676,6 +680,10 @@ jobs:
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          # the site's claims oldest first, whoever sent them (variable SITE_CLAIM_ORDER=oldest; unset: in turns, as before),
+          # and the shortest-proof rule before any check (variable SITE_SHORTEST_PRECHECK=1; unset: 0, off): tools/site_batch.sh
+          SITE_CLAIM_ORDER: ${{ vars.SITE_CLAIM_ORDER || '' }}
+          SITE_SHORTEST_PRECHECK: ${{ vars.SITE_SHORTEST_PRECHECK || '0' }}
           # the decision store, for the credit this job sends itself (a claim with no work for the checking server, or
           # one whose receipts all landed earlier, is credited here): a landing that carries the sole publisher's
           # Published-by line is the publisher's only by the store's word (tools/batch_lib.sh publisher_landing), and

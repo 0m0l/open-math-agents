@@ -1280,6 +1280,23 @@ prerequisite_of() {  # the statement or reduction a submission is checked agains
   esac
 }
 
+# shortest_rule_reject <path> <main's file> <the submission's file> <prooflen.py>: the shortest-proof rule of
+# tools/batch_check.sh (commit mode: a proofs/ file that replaces the one on main), applied BEFORE any check, so a proof
+# it rejects is never sent to the checking server nor compiled (tools/site_batch.sh SITE_SHORTEST_PRECHECK). Prints
+# batch_check.sh's own verdict, byte for byte (the same json.dump of the same text: "already proved: <path> is on main.
+# ..."), and returns 0 only when prooflen.py answers exactly "not_shorter <new> <old>" (two whole numbers): the case where
+# batch_check.sh rejects. Anything else returns 1 and prints nothing, so the file goes on to its check as before: a
+# shorter proof (its header rule, Lean, the server's checks are left to the check), a prooflen.py that fails or answers
+# anything else (batch_check.sh would reject that too, with empty lengths: not here), a path outside proofs/, a file
+# missing. It never rejects what tools/batch_check.sh would let through (tests/test_shortest_precheck.sh runs both).
+shortest_rule_reject() {
+  local f=$1 old=$2 new=$3 pl=$4 res
+  [[ $f == proofs/* && -f $old && -f $new && -f $pl ]] || return 1
+  res=$(python3 -I "$pl" "$old" "$new" 2> /dev/null) || return 1
+  [[ $res =~ ^not_shorter\ ([0-9]+)\ ([0-9]+)$ ]] || return 1
+  FILE="$f" NEW="${BASH_REMATCH[1]}" OLD="${BASH_REMATCH[2]}" python3 -I -c 'import json,os,sys; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},sys.stdout)' || return 1
+}
+
 root_of() { local id=$1; while [[ $id =~ ^(.+)\.R[0-9]+(\.H[0-9]+)?$ ]]; do id=${BASH_REMATCH[1]}; done; printf '%s\n' "$id"; }
 
 md_cell() {  # text safe in a table cell: no line break, pipe, backtick, mention or HTML

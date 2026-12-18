@@ -223,6 +223,10 @@ jobs:
           # stock Lean here, the official verdict: no checking server (leanfast) at all
           SITE_REMOTE_WAVES: "0"
           SITE_REMOTE_ACCEPT: check
+          # the site's claims oldest first (variable SITE_CLAIM_ORDER=oldest; unset: in turns, as before), and the
+          # shortest-proof rule before any check (variable SITE_SHORTEST_PRECHECK=1; unset: 0, off): tools/site_batch.sh
+          SITE_CLAIM_ORDER: ${{ vars.SITE_CLAIM_ORDER || '' }}
+          SITE_SHORTEST_PRECHECK: ${{ vars.SITE_SHORTEST_PRECHECK || '0' }}
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
           # files per claim (a soft cap: the site claims whole submissions); 100 at LANES=2 fits a claim's checks in an hour
           SITE_BATCH_MAX: ${{ vars.SITE_GATE_BATCH_MAX || '100' }}
