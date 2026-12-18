@@ -1,6 +1,6 @@
 import OMAStatements.S_mo_139559
 
-open Function Finset Nat Set Fin
+open Function Finset
 open scoped BigOperators ENNReal
 
 namespace OMA.X_mo_139559
@@ -28,7 +28,7 @@ theorem expected_injectivity {A B : Type*} [Fintype A] [Fintype B] [DecidableEq 
 open scoped Classical in
 theorem expected_injectivity_on {A : Type*} [Fintype A] [DecidableEq A] [Nonempty A]
     (s : Finset A) :
-    (𝔼 f : A → A, (if InjOn f (s : Set A) then 1 else 0 : ℝ)) =
+    (𝔼 f : A → A, (if Set.InjOn f (s : Set A) then 1 else 0 : ℝ)) =
       ((Fintype.card A).descFactorial s.card : ℝ) /
         (Fintype.card A : ℝ) ^ s.card := by
   classical
@@ -39,7 +39,7 @@ theorem expected_injectivity_on {A : Type*} [Fintype A] [DecidableEq A] [Nonempt
         (if Injective f.1 then 1 else 0 : ℝ) := by
       apply Fintype.expect_equiv e
       intro f
-      have hi : InjOn f (s : Set A) ↔ Injective (e f).1 := by
+      have hi : Set.InjOn f (s : Set A) ↔ Injective (e f).1 := by
         constructor
         · intro h x y hxy
           exact Subtype.ext (h x.property y.property hxy)
@@ -76,7 +76,7 @@ theorem sum_range_real (r : ℕ) :
   induction r with
   | zero => simp
   | succ r ih =>
-    rw [sum_range_succ, ih, cast_succ]
+    rw [sum_range_succ, ih, Nat.cast_succ]
     ring
 
 theorem no_collision_bound (m r : ℕ) (hm : 0 < m) (hrm : r ≤ m) :
@@ -93,8 +93,8 @@ theorem no_collision_bound (m r : ℕ) (hm : 0 < m) (hrm : r ≤ m) :
       _ = ∏ j ∈ range r, (↑(m - j) : ℝ) / (m : ℝ) := by
         apply prod_congr rfl
         intro j hj
-        rw [cast_sub ((mem_range.mp hj).le.trans hrm), sub_div, div_self hm']
-      _ = _ := by simp [prod_div_distrib, descFactorial_eq_prod_range, cast_prod]
+        rw [Nat.cast_sub ((mem_range.mp hj).le.trans hrm), sub_div, div_self hm']
+      _ = _ := by simp [prod_div_distrib, Nat.descFactorial_eq_prod_range, Nat.cast_prod]
   have hsum : (∑ j ∈ range r, (j : ℝ) / (m : ℝ)) =
       (r : ℝ) * ((r : ℝ) - 1) / (2 * m) := by
     calc
@@ -127,7 +127,7 @@ theorem potential_gap (m r : ℕ) (hr : 1 < r) :
   have h1 : (r : ℝ) ≠ 0 := by positivity
   have h2 : (r : ℝ) - 1 ≠ 0 := by linarith
   unfold potential
-  rw [cast_sub hr.le, cast_one]
+  rw [Nat.cast_sub hr.le, Nat.cast_one]
   field_simp
   ring
 
@@ -165,8 +165,8 @@ theorem average_drop {A : Type*} [Fintype A] [DecidableEq A] [Nonempty A] (s : F
       nlinarith [hp]
     have hpoint (f : A → A) :
         potential m (s.image f).card ≤
-          potential m r - g * (1 - (if InjOn f (s : Set A) then 1 else 0)) := by
-      by_cases hf : InjOn f (s : Set A)
+          potential m r - g * (1 - (if Set.InjOn f (s : Set A) then 1 else 0)) := by
+      by_cases hf : Set.InjOn f (s : Set A)
       · simp only [hf, if_true, sub_self, mul_zero, sub_zero]
         exact potential_monotone m (hpos f) card_image_le
       · have hlt : (s.image f).card < r := lt_of_le_of_ne card_image_le
@@ -175,10 +175,10 @@ theorem average_drop {A : Type*} [Fintype A] [DecidableEq A] [Nonempty A] (s : F
         exact potential_monotone m (hpos f) (by omega)
     have havg := expect_le_expect (s := (univ : Finset (A → A))) (fun f _ => hpoint f)
     have hmean :
-        (𝔼 f : A → A, (potential m r - g * (1 - (if InjOn f (s : Set A) then 1 else 0)))) =
+        (𝔼 f : A → A, (potential m r - g * (1 - (if Set.InjOn f (s : Set A) then 1 else 0)))) =
           potential m r - g * (1 - p) := by
       simp only [expect_sub_distrib, Fintype.expect_const]
-      change potential m r - (𝔼 f : A → A, g • (1 - (if InjOn f (s : Set A) then 1 else 0))) =
+      change potential m r - (𝔼 f : A → A, g • (1 - (if Set.InjOn f (s : Set A) then 1 else 0))) =
         potential m r - g • (1 - p)
       rw [← smul_expect, expect_sub_distrib, Fintype.expect_const, expected_injectivity_on]
     rw [hmean] at havg
@@ -189,11 +189,11 @@ theorem average_drop {A : Type*} [Fintype A] [DecidableEq A] [Nonempty A] (s : F
 
 theorem average_history_succ {A : Type*} [Fintype A] [DecidableEq A] {t : ℕ}
     (f : (A → A) → (Fin t → A → A) → ℝ) :
-    (𝔼 maps : Fin (t + 1) → A → A, f (maps 0) (tail maps)) =
+    (𝔼 maps : Fin (t + 1) → A → A, f (maps 0) (Fin.tail maps)) =
       𝔼 remaining : Fin t → A → A, 𝔼 earliest : A → A, f earliest remaining := by
   classical
   let e : (Fin (t + 1) → A → A) ≃ (Fin t → A → A) × (A → A) :=
-    ((consEquiv (fun _ : Fin (t + 1) => A → A)).symm).trans (Equiv.prodComm _ _)
+    ((Fin.consEquiv (fun _ : Fin (t + 1) => A → A)).symm).trans (Equiv.prodComm _ _)
   calc
     _ = 𝔼 p : (Fin t → A → A) × (A → A), f p.2 p.1 :=
       Fintype.expect_equiv e _ _ fun _ => rfl
@@ -287,7 +287,7 @@ theorem expected_bound (k N : ℕ) (hk : 1 < k) (hN : 0 < N) :
   have hinit : averagePotential (A := A) 0 ≤ (3 * k * N : ℕ) := by
     have hm : Fintype.card A = k * N := by simp [A, Population]
     simp only [averagePotential, ancestors, image_id, card_univ,
-      Fintype.expect_const, hm, potential, cast_mul, cast_ofNat]
+      Fintype.expect_const, hm, potential, Nat.cast_mul, Nat.cast_ofNat]
     calc
       _ ≤ (k : ℝ) * N + 2 * ((k : ℝ) * N) * 1 := by
         gcongr
