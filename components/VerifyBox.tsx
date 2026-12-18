@@ -59,6 +59,7 @@ function VerifiedCertificate({ id, certificate, review }: Verified) {
 export default function VerifyBox() {
   const [text, setText] = useState("");
   const [result, setResult] = useState<Check | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const revision = useRef(0);
 
   function replaceText(value: string) {
@@ -111,7 +112,8 @@ export default function VerifyBox() {
       <textarea className="input" rows={10} aria-label="Signed certificate JSON" placeholder="Paste the content of the certificate file (JSON) here" value={text} onChange={(e) => replaceText(e.target.value)} style={{ fontFamily: "var(--mono)", fontSize: ".85rem" }} />
       <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
         <button type="button" className="btn primary" onClick={check} disabled={!text.trim() || result?.state === "checking"}>Verify</button>
-        <label className="btn" style={{ cursor: "pointer" }}>Open a file<input type="file" accept="application/json,.json" hidden onChange={async (e) => {
+        <button type="button" className="btn" onClick={() => fileInput.current?.click()}>Open a file</button>
+        <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={async (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
           e.target.value = "";
@@ -123,7 +125,7 @@ export default function VerifyBox() {
           } catch {
             if (request === revision.current) setResult(malformed);
           }
-        }} /></label>
+        }} />
       </div>
       <div aria-live="polite">
         {result?.state === "checking" && <p>Checking signature…</p>}

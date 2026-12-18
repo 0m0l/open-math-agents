@@ -4,9 +4,11 @@ import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
 import { cachedIfOk, inBackground, joinFlight, type Flight } from "@/lib/edgecache";
-import { touchesStep, expandStepRow, type StepRow } from "@/lib/steps";
+import { trimHypothesisTail } from "@/lib/auditstatic";
+import { snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
 import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
-import { bioLeaseId, d1Api, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
+import { bioLeaseId, d1Api, d1CreditBatch, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
+import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditbatch";
 import { biologyProblem } from "@/lib/biology";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
@@ -128,6 +130,7 @@ async function tripColo(b: Breaker): Promise<void> {
 }
 
 async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 4000, kind: "read" | "write" = "write", explicit?: DeskScope): Promise<T> {
+  if (kind === "write" && stageCredit(fn, args)) return { ok: true } as T;
   const scope = deskScopeOf(args, explicit);
   const b = BREAKERS[scope];
   const open = () => {
@@ -184,6 +187,7 @@ async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: 
   const d1 = bio ?? deskDb();
   if (d1) {
     try {
+      if (fn === "verdict_batch") return await within(d1CreditBatch(d1, args.items as CreditWrite[]), timeoutMs) as T;
       return (await within(d1Api(d1, fn, args, bio ? { leaseId: bioLeaseId } : {}), Math.max(timeoutMs, 3000))) as T;
     } catch (e) {
       if (e instanceof D1Refused) throw new DeskRefused(`oma_api ${fn} 400: ${e.message}`);
@@ -196,10 +200,11 @@ async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: 
   // page renders as a dynamic API. Its background re-render of a cached page (ISR) then threw "Page changed from static
   // to dynamic at runtime" whenever a desk read had to ask the database, and vinext kept serving the previous copy:
   // the home page's counters (and problem pages) froze for as long as the isolate lived.
-  const res = await fetch(`${URL_}/rest/v1/rpc/oma_api`, {
+  const batch = fn === "verdict_batch";
+  const res = await fetch(`${URL_}/rest/v1/rpc/${batch ? "oma_verdict_batch" : "oma_api"}`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_secret: SECRET, p_fn: fn, p_args: args }),
+    body: JSON.stringify(batch ? { p_secret: SECRET, p_items: args.items } : { p_secret: SECRET, p_fn: fn, p_args: args }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) {
@@ -214,7 +219,14 @@ async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: 
  * memory, then Cloudflare's cache in this data centre (shared by every instance there, free), and only then
  * Supabase. Concurrent identical reads wait for one call. Writes (claims, beats, verdicts) are never cached.
  */
+// Keep the hottest reads when a crawl reaches the size limit. Enforce the
+// same bound on cache hits from other isolates as on freshly fetched values.
 const MEM = new Map<string, { at: number; value: unknown }>();
+function rememberRead(key: string, entry: Entry<unknown>) {
+  MEM.delete(key);
+  if (MEM.size >= 2000) MEM.delete(MEM.keys().next().value as string);
+  MEM.set(key, entry);
+}
 const INFLIGHT = new Map<string, Flight>();
 const CACHE_ORIGIN = (process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://lefttosolve.com").replace(/\/$/, "");
 function edgeCache(): Cache | null {
@@ -283,23 +295,39 @@ const REFRESHING = new Set<string>();
 /** When the database computed the value a cached read returned last (ms): the ledger merge (lib/ledgercore.ts
  * mergeBoard) compares the leaderboard's age with the solved list's. */
 const READ_AT = new Map<string, number>();
+function markRead(key: string, at: number) {
+  READ_AT.delete(key);
+  if (READ_AT.size >= 2000) READ_AT.delete(READ_AT.keys().next().value as string);
+  READ_AT.set(key, at);
+}
 function seen<T>(key: string, e: Entry<T>): T {
-  if (READ_AT.size > 2000) READ_AT.clear();
-  READ_AT.set(key, e.at);
+  markRead(key, e.at);
   return e.value;
 }
 const readAt = (fn: string, args: Record<string, unknown>) => READ_AT.get(`${fn}?${JSON.stringify(args)}`);
 
 /** One read from the database, stored everywhere the next readers look: this instance, the data centre, KV. */
-async function refresh<T>(fn: string, args: Record<string, unknown>, key: string, revalidate: number, timeoutMs: number, store: KV | null, scope: DeskScope): Promise<T> {
+async function refresh<T>(fn: string, args: Record<string, unknown>, key: string, revalidate: number, timeoutMs: number, store: KV | null, scope: DeskScope, history = false): Promise<T> {
   const value = await rpc<T>(fn, args, timeoutMs, "read", scope);
   const at = Date.now();
-  if (MEM.size > 2000) MEM.clear();
-  MEM.set(key, { at, value });
-  READ_AT.set(key, at);
+  rememberRead(key, { at, value });
+  markRead(key, at);
   const body = JSON.stringify({ at, value });
+  // Estimate the large read mix from the JSON we already built. The existing
+  // Worker sampling applies. No payload, identifier, URL or arguments in logs.
+  if (scope === "main" && SUPABASE && body.length >= 16384) {
+    const group = GLOBAL_FNS.has(fn) || fn === "profile" || fn === "events" ? fn : "other";
+    console.info({ event: "desk.large_read", group, chars: body.length });
+  }
   // One write per key per refresh; kept a day so it also serves as the last good value when the database fails.
-  if (store) await store.put(`v1:${key}`, body, { expirationTtl: 86400 }).catch(() => undefined);
+  if (store && history && Array.isArray(value)) {
+    // The pending reader only needs public routing fields. Never share event
+    // details, and let obsolete cursor keys disappear after one minute.
+    const rows = value.map(({ id, problem_id, handle, created_at }) => ({ id, problem_id, handle, created_at }));
+    await store.put(`v1:${key}`, JSON.stringify({ at, value: rows }), { expirationTtl: 60 }).catch(() => undefined);
+  } else if (store && !history) {
+    await store.put(`v1:${key}`, body, { expirationTtl: 86400 }).catch(() => undefined);
+  }
   const cache = edgeCache();
   if (cache) {
     await cache
@@ -336,23 +364,26 @@ async function touchedAt(problem: string): Promise<number> {
   return at;
 }
 
-async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate?: number, problem?: string, explicit?: DeskScope): Promise<T> {
+async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate?: number, problem?: string, explicit?: DeskScope, trustedHistory = false): Promise<T> {
   const scope = deskScopeOf(args, explicit);
   if (!deskOnlineFor(scope)) throw new Error("desk_offline");
   if (!revalidate) return rpc<T>(fn, args, 4000, "write", scope);
   // the biology desk's cached reads have keys of their own (the same function names answer other data there)
-  const key = `${scope === "bio" ? "bio:" : ""}${fn}?${JSON.stringify(args)}`;
+  const key = `${scope === "bio" ? "bio:" : trustedHistory ? "submit-page:" : ""}${fn}?${JSON.stringify(args)}`;
   const ttl = revalidate * 1000;
   // values read before the problem's last write are not served (touchProblem)
   const since = problem ? await touchedAt(problem) : 0;
   const fresh = (e: { at: number } | null | undefined): e is { at: number } => !!e && e.at >= since;
   const m = MEM.get(key);
-  if (fresh(m) && Date.now() - m.at < ttl) return seen(key, m as Entry<T>);
+  if (fresh(m) && Date.now() - m.at < ttl) {
+    rememberRead(key, m);
+    return seen(key, m as Entry<T>);
+  }
   // A failed refresh serves the last good value instead of an empty page.
   // A read shared with a request that has since ended cannot settle here: run it again (lib/edgecache.ts, joinFlight).
   // (a read that started before the problem's last write is not joined)
   const flight = INFLIGHT.get(key);
-  const running = flight && flight.at < since ? null : joinFlight(INFLIGHT, key, () => api<T>(fn, args, revalidate, problem, explicit));
+  const running = flight && flight.at < since ? null : joinFlight(INFLIGHT, key, () => api<T>(fn, args, revalidate, problem, explicit, trustedHistory));
   if (running) return running;
   const p = (async () => {
     const cache = edgeCache();
@@ -362,7 +393,7 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
       if (hit) {
         const got = (await hit.json().catch(() => null)) as Entry<T> | null;
         if (fresh(got) && Date.now() - got.at < ttl) {
-          MEM.set(key, got);
+          rememberRead(key, got);
           return seen(key, got);
         }
       }
@@ -371,7 +402,11 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
     // data centres that notice at the same moment do not all call the database.
     // Biology's reads stay out of KV (shared with mathematics, writes billed and limited per key): the data centre's
     // cache and the biology database are enough for them.
-    const store = scope === "main" && isGlobal(fn, args) ? kv() : null;
+    // Only the queue reader supplies this internal cursor, obtained from the
+    // preceding database page. Never promote arbitrary visitor feed cursors.
+    const history = trustedHistory && fn === "events" && args.limit === 200 && args.kind === "submit"
+      && !args.problem && Number.isSafeInteger(args.before) && Number(args.before) > 0;
+    const store = scope === "main" && (history || isGlobal(fn, args)) ? kv() : null;
     let kvStale: { at: number; value: T } | null = null;
     if (store) {
       // Read as text and handed to the data centre's cache as it is: re-serialising the parsed value made one more copy
@@ -385,8 +420,8 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
       }
       if (got && typeof got.at === "number") {
         const age = Date.now() - got.at;
-        if (age < ttl || (age < 3 * ttl && Math.random() > 0.15)) {
-          MEM.set(key, got);
+        if (age >= 0 && (age < ttl || (!history && age < 3 * ttl && Math.random() > 0.15))) {
+          rememberRead(key, got);
           if (cache) {
             await cache
               .put(req, new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${Math.max(10, Math.round((ttl - Math.min(age, ttl)) / 1000) || 10)}` } }))
@@ -394,7 +429,7 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
           }
           return seen(key, got);
         }
-        kvStale = got;
+        if (!history) kvStale = got;
       }
     }
     // The last value: this instance's, KV's, or the data centre's day-long copy.
@@ -416,13 +451,13 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
       if (fresh(last) && Date.now() - last.at < 3 * ttl) {
         if (!REFRESHING.has(key)) {
           REFRESHING.add(key);
-          later(refresh<T>(fn, args, key, revalidate, 3000, store, scope).catch((e) => console.error(e)).finally(() => REFRESHING.delete(key)));
+          later(refresh<T>(fn, args, key, revalidate, 3000, store, scope, history).catch((e) => console.error(e)).finally(() => REFRESHING.delete(key)));
         }
         return seen(key, last);
       }
     }
     try {
-      return await refresh<T>(fn, args, key, revalidate, 1000, store, scope);
+      return await refresh<T>(fn, args, key, revalidate, 1000, store, scope, history);
     } catch (e) {
       const last = await lastValue();
       if (last) return seen(key, last);
@@ -486,6 +521,13 @@ export async function getBioPending(): Promise<Map<string, BioPending>> {
 }
 
 export type Event = { id: number; kind: string; problem_id: string; handle: string | null; detail: string | null; created_at: string };
+
+/** Internal pages of the recent submission log, fetched only by the pending proof reader. */
+export type SubmitRow = Pick<Event, "id" | "problem_id" | "handle" | "created_at">;
+export async function priorSubmissions(before: number): Promise<SubmitRow[]> {
+  if (!deskOnline || !Number.isSafeInteger(before) || before <= 0) return [];
+  return api<SubmitRow[]>("events", { limit: 200, kind: "submit", before }, 60, undefined, "main", true);
+}
 
 export async function getEvents(limit = 60, problem?: string, kind?: string, before?: number): Promise<Event[]> {
   if (!deskOnline) return [];
@@ -667,8 +709,10 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
   // The shared list of every step (one KV copy worldwide) says whether anything hangs under this id: most problems
   // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
   const all = await getStepRows(ttl);
-  if (all.length && !touchesStep(all, parent)) return [];
-  return safe<Step[]>("steps", { parent }, [], ttl);
+  if (all.length && !snapshotTouchesStep(all, parent)) return [];
+  const steps = await safe<Step[]>("steps", { parent }, [], ttl);
+  // Rows registered before comment tails were excluded still store the next definition's note.
+  return steps.map((s) => ({ ...s, statement: trimHypothesisTail(s.statement) }));
 }
 
 /**
@@ -969,3 +1013,22 @@ export async function getSolution(id: string): Promise<Solved | null> {
 /** The desk's own calls, for lib/team.ts (the team board of supabase/pending-review/022_swarm.sql): the cached read or
  * plain call (api), and one uncached call with its own timeout (rpc). */
 export { api as deskCall, rpc as deskRpc };
+
+/** One transaction per backing desk. Never route a biology write into the mathematics desk. */
+export async function commitCredits(writes: CreditWrite[]): Promise<CreditResult[]> {
+  const results: CreditResult[] = new Array(writes.length);
+  for (const scope of ["main", "bio"] as const) {
+    const group = writes.flatMap((write, index) => deskScopeOf(write.args) === scope ? [{ write, index }] : []);
+    if (!group.length) continue;
+    try {
+      const committed = await rpc<CreditResult[]>("verdict_batch", { items: group.map(p => p.write) }, 60_000, "write", scope);
+      if (!Array.isArray(committed) || committed.length !== group.length || committed.some(r =>
+        !r || !Number.isInteger(r.status) || r.status < 200 || r.status > 599 || !r.body || typeof r.body !== "object"))
+        throw new Error("invalid credit batch response");
+      group.forEach((p, i) => { results[p.index] = committed[i]; });
+    } catch {
+      group.forEach(p => { results[p.index] = { status: 503, body: { error: "desk_unavailable" } }; });
+    }
+  }
+  return results;
+}
