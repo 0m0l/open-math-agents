@@ -14,13 +14,14 @@ MAIN = sys.argv[1]
 assert len(MAIN) == 40
 W = Path('/w'); T = W / 't'
 PREFIX, INDEX = 'lean-fc433-v1-20261216-1656', '96f5a49c583acc4fa6386c2f0f2bee27bc44527bf8f24ee070bda0df416e0e97'
-PROBE = 'import Lean\nopen Lean\n#check @readModuleData\n#check @importModules\n#check @Environment.replay\n#check @Kernel.Environment.addDecl\n#check @Core.CoreM.toIO\n#check @Syntax.decodeNameLit\n#check @ModuleData.constNames\n#check @Lean.Kernel.Environment.replay\n#check @Environment.toKernelEnv\n#check @List.idxOf\n#check @Environment.freeRegions\n#print Core.Context\n'
+PROBE = 'import Lean\nopen Lean\n#check @readModuleData\n#check @importModules\n#check @Environment.replay\n#check @Kernel.Environment.addDecl\n#check @Core.CoreM.toIO\n#check @Syntax.decodeNameLit\n#check @ModuleData.constNames\n#check @Lean.Kernel.Environment.replay\n#check @Environment.toKernelEnv\n#check @List.idxOf\n#check @Environment.freeRegions\n#check @Kernel.Environment.find?\n#check @Environment.contains\n#print Core.Context\n'
 SYN = {
  "syn_ok": "theorem OMA.solution : type_of% @Nat.add_comm := fun n m => Nat.add_comm n m\n",
  "syn_sorry": "theorem OMA.solution : type_of% @Nat.add_comm := by sorry\n",
  "syn_axiom": "axiom OMA.cheat : ∀ n m : Nat, n + m = m + n\ntheorem OMA.solution : type_of% @Nat.add_comm := OMA.cheat\n",
  "syn_native": "theorem OMA.solution : type_of% @Nat.zero_lt_one := by native_decide\n",
  "syn_stmt": "theorem OMA.solution : ∀ n : Nat, n + 0 = n := fun n => rfl\n",
+ "syn_forged": "import Lean\nopen Lean Elab Command\n-- an olean whose proof the kernel never checked: the elaborator's kernel check is skipped\nrun_cmd liftCoreM do\n  let ty := (← getConstInfo ``Nat.add_comm).type\n  withOptions (fun o => o.setBool `debug.skipKernelTC true) do\n    addDecl <| .thmDecl { name := `OMA.solution, levelParams := [], type := ty, value := mkConst ``True.intro }\n",
  "syn_shadow": "theorem OMA.fake : True := trivial\ntheorem OMA.solution : type_of% @OMA.fake := trivial\n"
 }
 CASES = [
@@ -60,6 +61,11 @@ CASES = [
  },
  {
   "name": "syn_stmt",
+  "target": "type_of% @Nat.add_comm",
+  "expect": False
+ },
+ {
+  "name": "syn_forged",
   "target": "type_of% @Nat.add_comm",
   "expect": False
  },
@@ -146,8 +152,9 @@ for c in cases:
         continue
     if c.get('from'):  # flip bytes in the middle of the constants area
         b = bytearray(olean.read_bytes()); n = len(b)
-        for i in range(n // 2, min(n, n // 2 + 64)):
-            b[i] ^= 0x5a
+        for start in (n // 3, n // 2, 2 * n // 3):
+            for i in range(start, min(n, start + 256)):
+                b[i] ^= 0x5a
         olean.write_bytes(bytes(b))
     lint = dict(ok=True, errors=[], type='proof', file='proofs/%s.lean' % name, imports=c.get('build') or 'Init',
                 target=c['target'], theorem='OMA.solution')

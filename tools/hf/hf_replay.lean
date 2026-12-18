@@ -2,9 +2,7 @@ import Lean
 /-!
 tools/hf/hf_replay.lean: the HF witness's own check of one compiled submission (tools/hf/DESIGN.md, step W3).
 
-NOT YET COMPILED on the pinned toolchain. Before any witness key is listed in tools/hf_trusted_keys.json, run it once in
-a cpu-basic job (`lake env lean tools/hf/hf_replay.lean`, then the positive and negative controls) and fix the API
-names that moved (`readModuleData`, `importModules`, `Environment.replay`, `Core.CoreM.toIO`).
+Checked on Lean v4.33.1 (the pinned toolchain) by tools/hf/replay_selftest.py in an HF Job: see DESIGN.md D6.
 
   lake env lean --run tools/hf/hf_replay.lean <olean> <kind> <solution> <target> [args] -- <theorem> [skip ...]
 
@@ -33,14 +31,18 @@ def parseName (s : String) : IO Name := do
   | some n => pure n
   | none => throw <| IO.userError s!"bad name {s}"
 
-def find (env : Environment) (n : Name) : IO ConstantInfo := do
-  match env.find? n with
+/-- Constants are looked up in the submission's replayed constants, then in the trusted imports. (On v4.33.1
+`Environment.find?` of the environment `Environment.replay` returns does not see the replayed constants.) -/
+abbrev Lookup := Name → Option ConstantInfo
+
+def find (look : Lookup) (n : Name) : IO ConstantInfo := do
+  match look n with
   | some c => pure c
   | none => throw <| IO.userError s!"unknown constant {n}"
 
 /-- The constant must come from an imported (trusted) module, never from the submission. -/
-def imported (env : Environment) (c : ConstantInfo) : IO Unit := do
-  if (env.getModuleIdxFor? c.name).isNone then
+def imported (base : Environment) (c : ConstantInfo) : IO Unit := do
+  if (base.getModuleIdxFor? c.name).isNone then
     throw <| IO.userError s!"{c.name} is declared by the submission"
 
 def kernelCheck (env : Environment) (decl : Declaration) : Option Kernel.Exception :=
@@ -62,16 +64,17 @@ def perms {α : Type} : List α → List (List α)
   | x :: xs => (perms xs).flatMap fun l => (List.range (l.length + 1)).map fun i => l.take i ++ x :: l.drop i
 
 /-- tools/oma_guard.lean `elabOmaGuard`, as a function of the replayed environment. -/
-def guard (env : Environment) (kind : String) (solS tgtS : String) (restS : List String) : IO Unit := do
+def guard (env base : Environment) (look : Lookup) (kind : String) (solS tgtS : String) (restS : List String) :
+    IO Unit := do
   let sol ← parseName solS
   let isType := tgtS.startsWith "@"
   let tgt ← parseName tgtS
   let rest ← restS.mapM parseName
-  let s ← find env sol
+  let s ← find look sol
   unless s matches .thmInfo _ do throw <| IO.userError s!"{s.name} is not a theorem"
   let us := s.levelParams.map Level.param
-  let t ← find env tgt
-  imported env t
+  let t ← find look tgt
+  imported base t
   let S := if isType then t.type else mkConst t.name (t.levelParams.map Level.param)
   unless t.levelParams.length == s.levelParams.length do
     throw <| IO.userError "universe parameters differ"
@@ -79,9 +82,9 @@ def guard (env : Environment) (kind : String) (solS tgtS : String) (restS : List
     | "proof", [] => pure id
     | "disproof", [] => pure mkNot
     | "value", [ph] => do
-        let p ← find env ph
-        imported env p
-        let a ← find env `OMA.answer
+        let p ← find look ph
+        imported base p
+        let a ← find look `OMA.answer
         unless p.levelParams.isEmpty && a.levelParams.isEmpty do
           throw <| IO.userError "universe polymorphic value"
         let dv : DefinitionVal :=
@@ -89,12 +92,12 @@ def guard (env : Environment) (kind : String) (solS tgtS : String) (restS : List
             hints := .opaque, safety := .safe }
         if (kernelCheck env (.defnDecl dv)).isSome then
           throw <| IO.userError "OMA.answer does not have the placeholder's type"
-        let lvl ← runMeta env (Meta.getLevel p.type)
+        let lvl ← runMeta base (Meta.getLevel p.type)
         pure fun S => mkForall `h .default (mkApp3 (mkConst ``Eq [lvl]) p.type (mkConst p.name) (mkConst a.name)) S
     | "reduction", hs => do
         let mut cs : Array Name := #[]
         for h in hs do
-          let c ← find env h
+          let c ← find look h
           unless c.levelParams.isEmpty do throw <| IO.userError "universe polymorphic hypothesis"
           cs := cs.push c.name
         pure fun S => cs.foldr (fun c e => mkForall `h .default (mkConst c) e) S
@@ -112,11 +115,11 @@ def guard (env : Environment) (kind : String) (solS tgtS : String) (restS : List
   throw <| IO.userError s!"{s.name} does not have the catalogued statement's type"
 
 /-- tools/oma_audit.lean `omaCollect`, pure. -/
-partial def collect (env : Environment) (skip : NameSet) (c : Name) : StateM (NameSet × Array Name) Unit := do
+partial def collect (look : Lookup) (skip : NameSet) (c : Name) : StateM (NameSet × Array Name) Unit := do
   if (← get).1.contains c then return
   modify fun (v, a) => (v.insert c, a)
-  let go (e : Expr) : StateM (NameSet × Array Name) Unit := e.getUsedConstants.forM (collect env skip)
-  match env.find? c with
+  let go (e : Expr) : StateM (NameSet × Array Name) Unit := e.getUsedConstants.forM (collect look skip)
+  match look c with
   | some (.axiomInfo _) => modify fun (v, a) => (v, a.push c)
   | some (.defnInfo d) => do go d.type; unless skip.contains c do go d.value
   | some (.thmInfo t) => do go t.type; unless skip.contains c do go t.value
@@ -124,7 +127,7 @@ partial def collect (env : Environment) (skip : NameSet) (c : Name) : StateM (Na
   | some (.quotInfo _) => pure ()
   | some (.ctorInfo ct) => go ct.type
   | some (.recInfo r) => go r.type
-  | some (.inductInfo i) => do go i.type; i.ctors.forM (collect env skip)
+  | some (.inductInfo i) => do go i.type; i.ctors.forM (collect look skip)
   | none => modify fun (v, a) => (v, a.push (`missing ++ c))
 
 end HFReplay
@@ -152,10 +155,12 @@ def main (args : List String) : IO UInt32 := do
     let env ← base.replay fresh
     let thm ← parseName thmS
     unless fresh.contains thm do throw <| IO.userError "the theorem is not the submission's"
-    let guardRes ← try guard env kind solS tgtS restS; pure "ok" catch e => pure s!"fail: {e}"
+    let look : Lookup := fun n => fresh[n]? <|> base.find? n
+    IO.eprintln s!"hf_replay: replayed {fresh.size} constants; theorem visible in the replayed env: {env.contains thm}"
+    let guardRes ← try guard env base look kind solS tgtS restS; pure "ok" catch e => pure s!"fail: {e}"
     let mut skip : NameSet := {}
     for s in skipS do skip := skip.insert (← parseName s)
-    let ((), (_, axs)) := (collect env skip thm).run ({}, #[])
+    let ((), (_, axs)) := (collect look skip thm).run ({}, #[])
     let axs := (axs.qsort Name.lt).toList.map (·.toString)
     IO.println <| Json.compress <| Json.mkObj [
       ("schema", "lts/hf-replay/1"), ("replayed", true), ("constants", toJson fresh.size),
