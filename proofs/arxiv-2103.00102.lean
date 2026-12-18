@@ -1,51 +1,45 @@
 import OMAStatements.S_arxiv_2103_00102
 import Mathlib
 
-open Filter Topology in
+open Filter Set OMA.S_arxiv_2103_00102
+open scoped Topology
+
+private lemma bound_piece {X : Type*} [TopologicalSpace X] {V : Set X} {a : X → ℝ}
+    (hc : IsCompact V) (ha : ContinuousOn a V) (hp : ∀ x, 0 < a x) {x : X} (hx : x ∈ V) :
+    |Real.log (a x)| ≤ logBound a V := by
+  have h : ContinuousOn (fun y => |Real.log (a y)|) V := (ha.log fun y _ => (hp y).ne').abs
+  apply le_csSup
+  · exact ((hc.image_of_continuousOn h).insert 0).bddAbove
+  · exact Or.inr ⟨x, hx, rfl⟩
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2103_00102.main := by
-  intro X _ _ F V α hF hV hdisj hU hpos h1 hlim hcont
-  have hbdd : ∀ n, BddAbove (insert 0 ((fun x => |Real.log (α x)|) '' V n)) := by
-    intro n
-    refine BddAbove.insert 0 ?_
-    have hc : IsCompact (V n) := (hV n).1.isClosed.isCompact
-    exact hc.bddAbove_image ((hcont n).log (fun x _ => (hpos x).ne')).abs
-  have hle : ∀ n, ∀ y ∈ V n, |Real.log (α y)| ≤ OMA.S_arxiv_2103_00102.logBound α (V n) :=
-    fun n y hy => le_csSup (hbdd n) (Set.mem_insert_of_mem _ ⟨y, hy, rfl⟩)
-  rw [continuous_iff_continuousAt]
+  intro X _ _ F V a _ hv _ hu hp hF ht hc
+  apply continuous_iff_continuousAt.mpr
   intro x
   by_cases hx : x ∈ F
-  · have hlog : Tendsto (fun y => Real.log (α y)) (𝓝 x) (𝓝 0) := by
-      rw [Metric.tendsto_nhds]
-      intro ε hε
-      obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hlim ε hε
-      have hopen : IsOpen (⋃ n ∈ Finset.range N, V n)ᶜ :=
-        (isClosed_biUnion_finset (fun n _ => (hV n).1.isClosed)).isOpen_compl
-      have hxmem : x ∈ (⋃ n ∈ Finset.range N, V n)ᶜ := by
-        simp only [Set.mem_compl_iff, Set.mem_iUnion, not_exists]
-        intro n _ hxn
-        have : x ∈ ⋃ n, V n := Set.mem_iUnion.2 ⟨n, hxn⟩
-        rw [hU] at this
-        exact this hx
-      filter_upwards [hopen.mem_nhds hxmem] with y hy
+  · have hl : Tendsto (fun y => Real.log (a y)) (𝓝 x) (𝓝 0) := by
+      apply Metric.tendsto_nhds.mpr
+      intro e he
+      obtain ⟨N,hN⟩ := eventually_atTop.mp (ht.eventually (gt_mem_nhds he))
+      have havoid : ∀ i ∈ Finset.range N, ∀ᶠ y in 𝓝 x, y ∉ V i := by
+        intro i _
+        apply (hv i).1.1.isOpen_compl.mem_nhds
+        intro hm
+        have hu' : x ∈ ⋃ n, V n := mem_iUnion.mpr ⟨i,hm⟩
+        rw [hu] at hu'
+        exact hu' hx
+      filter_upwards [(Finset.eventually_all (Finset.range N)).2 havoid] with y hy
+      rw [Real.dist_eq, sub_zero]
       by_cases hyF : y ∈ F
-      · rw [h1 y hyF, Real.log_one, dist_self]; exact hε
-      · have : y ∈ ⋃ n, V n := by rw [hU]; exact hyF
-        obtain ⟨m, hm⟩ := Set.mem_iUnion.1 this
-        have hmN : N ≤ m := by
-          by_contra hlt
-          push Not at hlt
-          simp only [Set.mem_compl_iff, Set.mem_iUnion, not_exists] at hy
-          exact hy m (Finset.mem_range.2 hlt) hm
-        have h2 := hN m hmN
-        rw [Real.dist_eq, sub_zero] at h2 ⊢
-        calc |Real.log (α y)| ≤ OMA.S_arxiv_2103_00102.logBound α (V m) := hle m y hm
-          _ ≤ |OMA.S_arxiv_2103_00102.logBound α (V m)| := le_abs_self _
-          _ < ε := h2
-    have := (Real.continuous_exp.tendsto 0).comp hlog
-    rw [Real.exp_zero] at this
-    rw [ContinuousAt, h1 x hx]
-    refine this.congr (fun y => ?_)
-    simp [Real.exp_log (hpos y)]
-  · have : x ∈ ⋃ n, V n := by rw [hU]; exact hx
-    obtain ⟨m, hm⟩ := Set.mem_iUnion.1 this
-    exact (hcont m).continuousAt ((hV m).1.isOpen.mem_nhds hm)
+      · simpa [hF y hyF] using he
+      · have hym : y ∈ ⋃ n, V n := hu.symm ▸ hyF
+        obtain ⟨i,hi⟩ := mem_iUnion.mp hym
+        have hNi : N ≤ i := by
+          by_contra! hh
+          exact hy i (Finset.mem_range.mpr hh) hi
+        exact (bound_piece (hv i).1.1.isCompact (hc i) hp hi).trans_lt (hN i hNi)
+    have hex := Real.continuous_exp.continuousAt.tendsto.comp hl
+    simpa [ContinuousAt, Function.comp_def, Real.exp_log (hp _), hF x hx] using hex
+  · have hym : x ∈ ⋃ n, V n := hu.symm ▸ hx
+    obtain ⟨i,hi⟩ := mem_iUnion.mp hym
+    exact (hc i x hi).continuousAt ((hv i).1.2.mem_nhds hi)
