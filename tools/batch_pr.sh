@@ -261,16 +261,21 @@ case "${1:-}" in
       else blockers_order "$BC.queue" "$BC.order"; fi
       did=0; declare -A this_pass=(); li=0; blk_taken=0; ord_taken=0
       # Leave the blocker prefix and the filing-order map intact. Rank only
-      # the normal work of this shard after a complete, fresh map.
+      # the normal work of this shard after a complete, fresh map. The dead batches (the map's .nohead: no head, cannot
+      # land, never blockers) are set aside and keep their places (tools/batch_lib.sh order_live, order_put_back): the
+      # map always has some, and the ranking needs every other row's head.
       if (( ! NOLOCAL && ! sweep_only && BATCH_OPEN_PATHS_AT > 0 )) &&
          [[ ! -e $BC.open-paths.partial &&
             -f $BC.open-paths.missing && ! -s $BC.open-paths.missing &&
-            -f $BC.open-paths.nohead && ! -s $BC.open-paths.nohead &&
+            -f $BC.open-paths.nohead &&
             -s $BC.open-paths.heads && -f $ROOT/tools/batch_routes.py ]]; then
-        if python3 -IB "$ROOT/tools/batch_routes.py" priority "$BC.order" "$BC.open-paths.heads" \
-            "$BLOCKERS" "$shards" "$shard" "${BATCH_SWEEP_ALONE:-0}" > "$BC.priority.tmp"; then
-          mv -f "$BC.priority.tmp" "$BC.order" || echo "keeping original batch order" >&2
+        if order_live "$BC.order" "$BC.open-paths.nohead" > "$BC.order.live" &&
+           python3 -IB "$ROOT/tools/batch_routes.py" priority "$BC.order.live" "$BC.open-paths.heads" \
+            "$BLOCKERS" "$shards" "$shard" "${BATCH_SWEEP_ALONE:-0}" > "$BC.priority.tmp" &&
+           order_put_back "$BC.order" "$BC.open-paths.nohead" "$BC.priority.tmp" > "$BC.priority.all"; then
+          mv -f "$BC.priority.all" "$BC.order" || echo "keeping original batch order" >&2
         fi
+        rm -f "$BC.order.live" "$BC.priority.tmp" "$BC.priority.all"
       fi
       blk_cap=${BATCH_BLOCKERS_PER_PASS:-4}; [[ $blk_cap =~ ^[0-9]{1,4}$ ]] || blk_cap=4; blk_cap=$(( 10#$blk_cap ))
       blk_share=${BATCH_BLOCKERS_SHARE:-50}; [[ $blk_share =~ ^[0-9]{1,2}$|^100$ ]] || blk_share=50; blk_share=$(( 10#$blk_share ))
