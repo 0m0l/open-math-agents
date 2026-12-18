@@ -262,7 +262,7 @@ async function seeded(contents) {
   return db;
 }
 
-test("backfill + r2: each row read back from the bucket is put to R2 (same size: skipped); R2 down: still cleared, counted", { skip }, async () => {
+test("backfill + r2: each row read back from the bucket is put to R2 (no head first: R2 checks the bytes); R2 down: still cleared, counted", { skip }, async () => {
   const bodies = ["theorem a : True := trivial\n", "theorem b : 1 = 1 := rfl\n", "-- c\n".repeat(300)];
   const db = await seeded(bodies), g = gateway(), r = r2stub();
   r.objects.set(blobKey(await sha256hex(bodies[1])), enc.encode(bodies[1]));   // already in R2
@@ -270,11 +270,13 @@ test("backfill + r2: each row read back from the bucket is put to R2 (same size:
   const out = await blobBackfillStep(s, { flag: "1", mode: "hf", batch: "100" });
   assert.equal(out.ran, true, JSON.stringify(out));
   assert.deepEqual([out.moved, out.failed, out.done], [3, 0, true]);
-  assert.deepEqual(out.mirror, { created: 2, existed: 1, failed: 0 });
+  // (the backfill puts without a head: the object already there is written again with the same bytes)
+  assert.deepEqual(out.mirror, { created: 3, existed: 0, failed: 0 });
+  assert.deepEqual([r.ops("head"), r.ops("put")], [0, 3]);
   for (const b of bodies) assert.equal(await r.text(b), b);
-  assert.deepEqual([s.mirrorStats.put, s.mirrorStats.exists], [2, 1]);
+  assert.deepEqual([s.mirrorStats.put, s.mirrorStats.exists], [3, 0]);
   const st = await s.blobBackfillState();
-  assert.deepEqual(st.last.mirror, { created: 2, existed: 1, failed: 0 });
+  assert.deepEqual(st.last.mirror, { created: 3, existed: 0, failed: 0 });
   // R2 down: the rows are still moved (the bucket holds them, read back), the failures counted
   const more = ["theorem d : 2 = 2 := rfl\n", "theorem e : 3 = 3 := rfl\n"];
   const db2 = await seeded(more), g2 = gateway(), r2 = r2stub();
