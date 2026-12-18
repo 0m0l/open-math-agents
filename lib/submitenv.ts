@@ -1,7 +1,8 @@
 import "server-only";
 import { env } from "cloudflare:workers";
 import { githubKeyLookup, kvSeqMark, LIMITS, liveStrict, restoreGuardReader, restoreGuardStrict, type GuardKV, type KeyKV, type RestoreGuard, type SeqMark, type SeqMarkKV } from "@/lib/submitcore";
-import { D1SubmitStore, type D1Like } from "@/lib/submitstore";
+import { backfillBatch, backfillSteps, blobBackfillRun, D1SubmitStore, type BackfillRun, type BackfillSkip, type D1Like } from "@/lib/submitstore";
+import { blobMirrorMode, blobStoreMode, HF_INTAKE, HfBucket, R2Mirror, reconcileBlobs, shaOfBlobKey, type BlobMirrorMode, type BlobStoreMode, type R2Like, type ReconcileReport } from "@/lib/hfbucket";
 import { MAIN_GEN_GUARD, MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { prerequisiteOf } from "@/lib/prereq";
 
@@ -20,8 +21,113 @@ export function submitStore(): D1SubmitStore | null {
     keepLoneHours: hours(e.SUBMIT_KEEP_LONE_HOURS), keepMaxHours: hours(e.SUBMIT_KEEP_MAX_HOURS),   // 72, 96
     mainIndexMaxAgeMs: mainIndexMaxAgeMs(),   // (the claim's filed-early rule uses the door's freshness window)
     prereqHold: { prerequisiteOf, mainGenGuard: MAIN_GEN_GUARD },
+    blobStore: { mode: submitBlobMode(), bucket: intakeBucket(), mirror: { write: submitBlobMirror() === "r2", bucket: mirrorBucket() } },
   }) : null;
   return store;
+}
+/**
+ * Where the door puts the files' contents (lib/hfbucket.ts): the Worker variable SUBMIT_BLOB_STORE, "d1" (default, as
+ * before), "shadow" (D1 and a copy in the Hugging Face bucket) or "hf" (the bucket only; D1 keeps a marked row). Declared
+ * in cloudflare.config.ts: the hourly deploy (--force) replaces variables set in the dashboard. Anything else: "d1".
+ */
+export function submitBlobMode(): BlobStoreMode {
+  return blobStoreMode((env as unknown as { SUBMIT_BLOB_STORE?: unknown }).SUBMIT_BLOB_STORE);
+}
+/**
+ * The second copy of the bodies, off Hugging Face (lib/hfbucket.ts R2Mirror): the Worker variable SUBMIT_BLOB_MIRROR,
+ * "off" (default) or "r2" (every body put in the Hugging Face bucket, by the door or the backfill, is put in the R2
+ * bucket bound as BLOB_MIRROR too; a failure there is counted, never fatal). Declared in cloudflare.config.ts (the hourly
+ * deploy, --force, replaces variables set in the dashboard). Anything else: "off".
+ */
+export function submitBlobMirror(): BlobMirrorMode {
+  return blobMirrorMode((env as unknown as { SUBMIT_BLOB_MIRROR?: unknown }).SUBMIT_BLOB_MIRROR);
+}
+/** Whether the R2 binding BLOB_MIRROR is there (GET /api/submit). */
+export function blobMirrorBound(): boolean {
+  return mirrorBucket() !== null;
+}
+/**
+ * The R2 copy when the binding BLOB_MIRROR is there, whatever SUBMIT_BLOB_MIRROR says: a body the Hugging Face bucket
+ * cannot serve is read from it (its SHA-256 checked). Without the binding: null ("r2" then counts every put as failed).
+ */
+function mirrorBucket(): R2Mirror | null {
+  const r2 = (env as unknown as { BLOB_MIRROR?: R2Like }).BLOB_MIRROR;
+  return r2 && typeof r2.put === "function" && typeof r2.get === "function" && typeof r2.head === "function" ? new R2Mirror(r2) : null;
+}
+/**
+ * The backfill of bodies from D1 to the bucket (lib/submitstore.ts blobBackfillStep): the Worker variables
+ * SUBMIT_BLOB_BACKFILL ("1" on; anything else off), SUBMIT_BLOB_BACKFILL_BATCH (rows per step, default 100) and
+ * SUBMIT_BLOB_BACKFILL_STEPS (steps per cron run, default 1), all
+ * declared in cloudflare.config.ts (the hourly deploy, --force, replaces variables set in the dashboard). It runs only
+ * while SUBMIT_BLOB_STORE is "hf".
+ */
+export function submitBlobBackfill(): { on: boolean; batch: number; steps: number } {
+  const e = env as unknown as { SUBMIT_BLOB_BACKFILL?: unknown; SUBMIT_BLOB_BACKFILL_BATCH?: unknown; SUBMIT_BLOB_BACKFILL_STEPS?: unknown };
+  return { on: String(e.SUBMIT_BLOB_BACKFILL ?? "").trim() === "1", batch: backfillBatch(e.SUBMIT_BLOB_BACKFILL_BATCH), steps: backfillSteps(e.SUBMIT_BLOB_BACKFILL_STEPS) };
+}
+/**
+ * The backfill's steps, from the Worker's cron (worker/entry.ts scheduled, every minute; SUBMIT_BLOB_BACKFILL_STEPS of
+ * them back to back, 1 by default): nothing unless switched on
+ * (submitBlobBackfill) in "hf" mode, with the bucket's keys set and submissions not closed by the restore guard (a
+ * database being restored is left alone). Logs counts only.
+ */
+export async function runBlobBackfill(): Promise<BackfillRun | BackfillSkip> {
+  const store = submitStore();
+  if (!store) return { ran: false, reason: "no_store" };
+  const e = env as unknown as { SUBMIT_BLOB_BACKFILL?: unknown; SUBMIT_BLOB_BACKFILL_BATCH?: unknown; SUBMIT_BLOB_BACKFILL_STEPS?: unknown };
+  if (String(e.SUBMIT_BLOB_BACKFILL ?? "").trim() === "1" && submitBlobMode() === "hf" && (await submitRestoreGuard()).closed) {
+    return { ran: false, reason: "closed" };
+  }
+  // (SUBMIT_BLOB_BACKFILL_STEPS steps back to back, within BACKFILL_RUN_MS: lib/submitstore.ts blobBackfillRun)
+  const out = await blobBackfillRun(store, {
+    flag: e.SUBMIT_BLOB_BACKFILL, mode: submitBlobMode(), batch: e.SUBMIT_BLOB_BACKFILL_BATCH, steps: e.SUBMIT_BLOB_BACKFILL_STEPS,
+    onStep: (s) => console.log({ event: "blob_backfill_step", ...s }),
+    // (the restore guard read again before each later step: a restore that starts mid-run stops it)
+    stillOpen: async () => !(await submitRestoreGuard()).closed,
+  });
+  if (out.ran) console.log({ event: "blob_backfill_run", ...out, last: undefined });
+  return out;
+}
+/**
+ * The bucket's reconciliation (lib/hfbucket.ts reconcileBlobs): the bucket listed (ListObjectsV2, prefix blobs/, 1,000
+ * keys a request) and compared, key and size, with D1's rows marked 'hf', in place of one GET per body. Read-only on the
+ * bucket and D1. From the Worker's cron (worker/entry.ts scheduled), once an hour (at minute RECONCILE_MINUTE), only
+ * while the Worker variable SUBMIT_BLOB_RECONCILE is "1" (declared in cloudflare.config.ts; "0", the default: nothing)
+ * and the bucket's keys are set. A pass reads at most RECONCILE_MAX_PAGES pages; where it stopped is kept in DESK_KV
+ * (RECONCILE_KV_KEY, with the last pass's counts) and the next pass carries on from there, from the start once the
+ * listing was read to its end. Logs counts and at most a few hashes (event blob_reconcile; an error when a row marked 'hf'
+ * has no object, or another size): never a body, a key or a header. A row the backfill cleared while a pass ran may show
+ * as missing once (listed before its put, read after): a hash reported missing is confirmed by the next pass.
+ */
+export const RECONCILE_MINUTE = 37, RECONCILE_KV_KEY = "blob:reconcile:v1";
+type ReconcileKV = { get(k: string): Promise<string | null>; put(k: string, v: string): Promise<void> };
+export async function runBlobReconcile(at: number = Date.now()): Promise<ReconcileReport | null> {
+  const e = env as unknown as { SUBMIT_BLOB_RECONCILE?: unknown; DESK_KV?: ReconcileKV };
+  if (String(e.SUBMIT_BLOB_RECONCILE ?? "").trim() !== "1" || new Date(at).getUTCMinutes() !== RECONCILE_MINUTE) return null;
+  const store = submitStore(), bucket = intakeBucket();
+  if (!store || !bucket) return null;
+  let startAfter: string | null = null;
+  try {
+    const saved = JSON.parse((await e.DESK_KV?.get(RECONCILE_KV_KEY)) ?? "null") as { next?: unknown } | null;
+    if (typeof saved?.next === "string" && shaOfBlobKey(saved.next)) startAfter = saved.next;
+  } catch { /* none, or unreadable: from the start */ }
+  const r = await reconcileBlobs((o) => bucket.listPage({ prefix: "blobs/", ...o }), (lo, hi, n) => store.hfBlobRange(lo, hi, n), { startAfter });
+  const line = { event: "blob_reconcile", from: startAfter ? "cursor" : "start", ...r, through: undefined };
+  if (r.missing || r.sizeMismatch) console.error(line); else console.log(line);
+  try {
+    await e.DESK_KV?.put(RECONCILE_KV_KEY, JSON.stringify({ next: r.complete ? null : r.through, at: new Date(at).toISOString(), last: { ...r, through: undefined } }));
+  } catch { /* the next pass starts again from the start */ }
+  return r;
+}
+/**
+ * The intake bucket (HF_INTAKE) when its keys are set (the Worker secrets HF_S3_KEY_ID and HF_S3_SECRET), whatever the
+ * mode: rows already marked 'hf' are read from it even after a switch back to "d1". Without the keys: null (shadow
+ * copies fail, counted; "hf" receives nothing: 503).
+ */
+function intakeBucket(): HfBucket | null {
+  const e = env as unknown as { HF_S3_KEY_ID?: unknown; HF_S3_SECRET?: unknown };
+  const keyId = typeof e.HF_S3_KEY_ID === "string" ? e.HF_S3_KEY_ID.trim() : "", secret = typeof e.HF_S3_SECRET === "string" ? e.HF_S3_SECRET.trim() : "";
+  return keyId && secret ? new HfBucket({ ...HF_INTAKE, keyId, secret }) : null;
 }
 
 const kv = () => (env as unknown as { DESK_KV?: KeyKV }).DESK_KV ?? null;
