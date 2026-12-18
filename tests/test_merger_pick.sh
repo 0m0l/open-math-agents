@@ -249,7 +249,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     printf '%s\n' "$*" >> "$ROOT/api-calls"
     case "$*" in
       'api repos/fixture/repository/pulls/7') cat "$ROOT/pr.json" ;;
-      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added"}]' ;;
+      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added","contents_url":"https://api.github.com/repos/fixture/repository/contents/proofs/example.lean?ref='"$HEAD_SHA"'"}]' ;;
       *) return 1 ;;
     esac
   }
@@ -277,7 +277,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
         if [[ -e "$ROOT/transient" ]]; then echo 'gh: HTTP 503' >&2; return 1; fi
         cat "$ROOT/pr.json"
         ;;
-      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added"}]' ;;
+      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added","contents_url":"https://api.github.com/repos/fixture/repository/contents/proofs/example.lean?ref='"$HEAD_SHA"'"}]' ;;
       *) return 1 ;;
     esac
   }
