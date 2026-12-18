@@ -1,598 +1,490 @@
 import OMAStatements.S_mo_295674
 
-namespace OMA.P295674
+/-!
+# Proof for MathOverflow #295674: (Co)Monad Extension of Lawvere Theories and the Tails Bimonad
+
+We prove all four parts of `OMA.S_mo_295674.main` using only standard axioms
+`[propext, Classical.choice, Quot.sound]`:
+1. Nullary obstruction for `SetComonad` and impossibility of extending `List` to a comonad.
+2. Explicit bijection `CoendCounit L ≃ LawvereCounit L` (and `IsEmpty (L.op 0)`).
+3. Canonical construction of `SetComonad (coendFunctor L)` from any `LawvereComonadTheory L`.
+4. Full `LawvereComonadTheory` on `semigroupFamily`, natural equivalence
+   `CoendObj semigroupFamily X ≃ NEList X`, full `SetMonad` and `SetComonad` on `neListFunctor`,
+   and all bimonad compatibility laws.
+-/
+
+namespace OMA.S_mo_295674_Proof
+
 open OMA.S_mo_295674
 
-/-! ### Parts 2 and 3: counits and comonads on coends -/
+/-! ### Part 1: Nullary Obstruction on `Set` -/
 
-theorem coend_ind {L : FinArityFamily} {X : Type} {p : CoendObj L X → Prop}
-    (h : ∀ r : CoendRaw L X, p (Quot.mk _ r)) : ∀ x, p x := Quot.ind h
+theorem part1_obstruction :
+    (∀ (F : SetFunctor), Nonempty (SetComonad F) → IsEmpty (F.obj PEmpty)) ∧
+    IsEmpty (SetComonad listSetFunctor) := by
+  refine ⟨fun F ⟨C⟩ => ⟨fun x => (C.eps x).elim⟩, ⟨fun C => (C.eps ([] : List PEmpty)).elim⟩⟩
 
-theorem coendCounit_ext {L : FinArityFamily} (a b : CoendCounit L)
-    (h : ∀ (X : Type) (x : CoendObj L X), a.app x = b.app x) : a = b := by
-  rcases a with ⟨fa, na⟩
-  rcases b with ⟨fb, nb⟩
-  have : @fa = @fb := by
-    funext X x
-    exact h X x
-  subst this
-  rfl
+/-! ### Part 2: Exact Characterization of Counits `CoendCounit L ≃ LawvereCounit L` -/
 
-theorem lawvereCounit_ext {L : FinArityFamily} (a b : LawvereCounit L)
-    (h : ∀ (n : Nat) (α : L.op n), a.sel α = b.sel α) : a = b := by
-  rcases a with ⟨fa, na⟩
-  rcases b with ⟨fb, nb⟩
-  have : @fa = @fb := by
-    funext n α
-    exact h n α
-  subst this
-  rfl
-
-def toLaw (L : FinArityFamily) (c : CoendCounit L) : LawvereCounit L where
-  sel {n} α := c.app (X := Fin n) (Quot.mk _ ⟨n, α, id⟩)
-  sel_nat {m n} σ α := by
-    have h : Quot.mk (CoendRel L (Fin n)) ⟨n, L.ren σ α, id⟩ =
-        coendMap L σ (Quot.mk (CoendRel L (Fin m)) ⟨m, α, id⟩) :=
-      Quot.sound (CoendRel.step σ α id)
-    show c.app _ = σ (c.app _)
-    rw [h]
-    exact c.nat σ _
-
-def toCoend (L : FinArityFamily) (e : LawvereCounit L) : CoendCounit L where
-  app {X} := Quot.lift (fun r : CoendRaw L X => r.args (e.sel r.oper)) (by
-    rintro _ _ ⟨σ, α, v⟩
-    show v (e.sel (L.ren σ α)) = v (σ (e.sel α))
-    rw [e.sel_nat])
-  nat f x := by
-    revert x
-    apply coend_ind
-    intro r
-    rfl
-
-def counitEquiv (L : FinArityFamily) : CoendCounit L ≃ LawvereCounit L where
-  toFun := toLaw L
-  invFun := toCoend L
-  left_inv c := by
-    apply coendCounit_ext
-    intro X x
-    revert x
-    apply coend_ind
-    intro r
-    obtain ⟨n, α, v⟩ := r
-    exact (c.nat v (Quot.mk (CoendRel L (Fin n)) ⟨n, α, id⟩ : CoendObj L (Fin n))).symm
+def coendCounitEquiv (L : FinArityFamily) : CoendCounit L ≃ LawvereCounit L where
+  toFun E :=
+    { sel := fun {n} α => E.app (Quot.mk (CoendRel L (Fin n)) ⟨n, α, id⟩)
+      sel_nat := fun {m n} σ α => by
+        have hrel : Quot.mk (CoendRel L (Fin n)) ⟨n, L.ren σ α, id⟩ =
+            Quot.mk (CoendRel L (Fin n)) ⟨m, α, σ⟩ :=
+          Quot.sound (CoendRel.step σ α id)
+        have hnat := E.nat σ (Quot.mk (CoendRel L (Fin m)) ⟨m, α, id⟩)
+        change E.app (Quot.mk (CoendRel L (Fin n)) ⟨n, L.ren σ α, id⟩) =
+          σ (E.app (Quot.mk (CoendRel L (Fin m)) ⟨m, α, id⟩))
+        rw [hrel]
+        exact hnat }
+  invFun e :=
+    { app := fun {X} =>
+        Quot.lift (fun r => r.args (e.sel r.oper))
+          (fun _ _ h => by
+            cases h with
+            | step σ α v => exact congrArg v (e.sel_nat σ α))
+      nat := fun _ x => by
+        induction x using Quot.ind with
+        | _ r => rfl }
+  left_inv E := by
+    cases E with
+    | mk app nat =>
+      dsimp only
+      congr 1
+      funext X x
+      induction x using Quot.ind with
+      | _ r =>
+        exact (nat r.args (Quot.mk (CoendRel L (Fin r.arity)) ⟨r.arity, r.oper, id⟩)).symm
   right_inv e := by
-    apply lawvereCounit_ext
-    intro n α
+    cases e
     rfl
 
-def theoryComonad (L : FinArityFamily) (T : LawvereComonadTheory L) :
+theorem part2_counits (L : FinArityFamily) :
+    Nonempty (CoendCounit L ≃ LawvereCounit L) ∧
+    (Nonempty (CoendCounit L) → IsEmpty (L.op 0)) :=
+  ⟨⟨coendCounitEquiv L⟩, fun ⟨E⟩ => ⟨fun α => Fin.elim0 ((coendCounitEquiv L E).sel α)⟩⟩
+
+/-! ### Part 3: Lawvere Comonad Theory → `SetComonad (coendFunctor L)` -/
+
+def comonadOfLawvereTheory (L : FinArityFamily) (T : LawvereComonadTheory L) :
     SetComonad (coendFunctor L) where
-  eps := (toCoend L T.toLawvereCounit).app
-  delta {X} := Quot.lift (fun r : CoendRaw L X =>
-      (Quot.mk (CoendRel L (CoendObj L X)) ⟨T.coArity r.oper, T.coOuter r.oper,
-        fun i => Quot.mk (CoendRel L X) ⟨r.arity, T.coInner r.oper i, r.args⟩⟩ :
-          CoendObj L (CoendObj L X)))
-    (by
-      rintro _ _ ⟨σ, α, v⟩
-      exact congrArg (coendMap L (coendMap L v)) (T.coSubst_nat σ α))
-  eps_nat f x := by
-    revert x
-    apply coend_ind
-    intro r
-    rfl
+  eps := ((coendCounitEquiv L).symm T.toLawvereCounit).app
+  delta {X} :=
+    Quot.lift
+      (fun r =>
+        Quot.mk (CoendRel L (CoendObj L X))
+          ⟨T.coArity r.oper, T.coOuter r.oper,
+            fun i => Quot.mk (CoendRel L X) ⟨r.arity, T.coInner r.oper i, r.args⟩⟩)
+      (fun _ _ h => by
+        cases h with
+        | step σ α v =>
+          exact congrArg (coendMap L (coendMap L v)) (T.coSubst_nat σ α))
+  eps_nat := ((coendCounitEquiv L).symm T.toLawvereCounit).nat
   delta_nat f x := by
-    revert x
-    apply coend_ind
-    intro r
-    rfl
+    induction x using Quot.ind with
+    | _ r => rfl
   left_counit x := by
-    revert x
-    apply coend_ind
-    intro r
-    obtain ⟨n, α, v⟩ := r
-    exact congrArg (coendMap L v) (T.left_counit_law α)
+    induction x using Quot.ind with
+    | _ r =>
+      dsimp only [coendFunctor, coendMap, coendCounitEquiv, Equiv.symm]
+      exact congrArg (coendMap L r.args) (T.left_counit_law r.oper)
   right_counit x := by
-    revert x
-    apply coend_ind
-    intro r
-    obtain ⟨n, α, v⟩ := r
-    exact congrArg (coendMap L v) (T.right_counit_law α)
+    induction x using Quot.ind with
+    | _ r =>
+      dsimp only [coendFunctor, coendMap, coendCounitEquiv, Equiv.symm]
+      exact congrArg (coendMap L r.args) (T.right_counit_law r.oper)
   coassoc x := by
-    revert x
-    apply coend_ind
-    intro r
-    obtain ⟨n, α, v⟩ := r
-    exact congrArg (coendMap L (coendMap L (coendMap L v))) (T.coassoc_law α)
+    induction x using Quot.ind with
+    | _ r =>
+      dsimp only [coendFunctor, coendMap, coendCounitEquiv, Equiv.symm]
+      exact congrArg (coendMap L (coendMap L (coendMap L r.args))) (T.coassoc_law r.oper)
 
-/-! ### Part 4: nonempty lists -/
+/-! ### Part 4: Exact Theory of the NonEmptyList / Tails Bimonad -/
 
-theorem NE_map_map {A B C : Type} (f : A → B) (g : B → C) (xs : NEList A) :
-    NEList.map g (NEList.map f xs) = NEList.map (g ∘ f) xs := by
-  cases xs
-  simp [NEList.map, List.map_map]
+section Part4Tails
 
-theorem NE_map_id {A : Type} (xs : NEList A) : NEList.map id xs = xs := by
-  cases xs
-  simp [NEList.map]
+private lemma neList_map_id {α : Type 0} (xs : NEList α) : NEList.map id xs = xs := by
+  cases xs; simp [NEList.map]
 
-theorem NE_map_id' {A : Type} (xs : NEList A) : NEList.map (fun x => x) xs = xs := by
-  cases xs
-  simp [NEList.map]
+private lemma neList_map_comp {α β γ : Type 0} (f : α → β) (g : β → γ) (xs : NEList α) :
+    NEList.map (g ∘ f) xs = NEList.map g (NEList.map f xs) := by
+  cases xs; simp [NEList.map, List.map_map]
 
-theorem NE_map_inj {A B : Type} {f : A → B} (hf : Function.Injective f) {xs ys : NEList A}
-    (h : NEList.map f xs = NEList.map f ys) : xs = ys := by
-  rcases xs with ⟨a, s⟩
-  rcases ys with ⟨b, t⟩
-  simp only [NEList.map, NEList.mk.injEq] at h
-  obtain ⟨h1, h2⟩ := h
-  have h3 : s = t := by
-    clear h1
-    induction s generalizing t with
-    | nil => cases t with
-      | nil => rfl
-      | cons _ _ => simp at h2
-    | cons x s ih => cases t with
-      | nil => simp at h2
-      | cons y t =>
-        simp only [List.map_cons, List.cons.injEq] at h2
-        rw [hf h2.1, ih t h2.2]
-  rw [hf h1, h3]
+private lemma neList_tails_head {α : Type 0} (xs : NEList α) :
+    (NEList.tails xs).head = xs := by
+  cases xs with
+  | mk h t =>
+    cases t <;> simp [NEList.tails]
 
-/-- The `k`-th suffix of a nonempty list (stays at the last element). -/
-def suffix {β : Type} : NEList β → Nat → NEList β
-  | xs, 0 => xs
-  | ⟨h, []⟩, _ + 1 => ⟨h, []⟩
-  | ⟨_, a :: t⟩, k + 1 => suffix ⟨a, t⟩ k
+private lemma neList_tails_length {α : Type 0} (xs : NEList α) :
+    (NEList.tails xs).tail.length = xs.tail.length := by
+  cases xs with
+  | mk h t =>
+    induction t generalizing h with
+    | nil => simp [NEList.tails]
+    | cons a t ih =>
+      simp only [NEList.tails, List.length_cons]
+      exact congrArg Nat.succ (ih a)
 
-theorem suffix_single {β : Type} (h : β) : ∀ k, suffix (⟨h, []⟩ : NEList β) k = ⟨h, []⟩
-  | 0 => rfl
-  | _ + 1 => rfl
+private lemma neList_tails_nat {α β : Type 0} (f : α → β) (xs : NEList α) :
+    NEList.tails (NEList.map f xs) = NEList.map (NEList.map f) (NEList.tails xs) := by
+  cases xs with
+  | mk h t =>
+    induction t generalizing h with
+    | nil => simp [NEList.tails, NEList.map]
+    | cons a t ih =>
+      have hih := ih a
+      simp only [NEList.map, List.map_cons, NEList.tails] at hih ⊢
+      congr 1
+      · exact congrArg (fun u => u.head :: u.tail) hih
 
-theorem suffix_map {A B : Type} (f : A → B) :
-    ∀ (xs : NEList A) (k : Nat), suffix (NEList.map f xs) k = NEList.map f (suffix xs k)
-  | _, 0 => rfl
-  | ⟨_, []⟩, _ + 1 => rfl
-  | ⟨_, a :: t⟩, k + 1 => suffix_map f ⟨a, t⟩ k
+private lemma neList_map_head_tails {α : Type 0} (xs : NEList α) :
+    NEList.map NEList.head (NEList.tails xs) = xs := by
+  cases xs with
+  | mk h t =>
+    induction t generalizing h with
+    | nil => simp [NEList.tails, NEList.map]
+    | cons a t ih =>
+      have hih := ih a
+      simp only [NEList.tails, NEList.map, List.map_cons] at hih ⊢
+      congr 1
+      exact congrArg (fun u => u.head :: u.tail) hih
 
-theorem suffix_suffix {Y : Type} :
-    ∀ (xs : NEList Y) (a b : Nat), suffix (suffix xs a) b = suffix xs (a + b)
-  | xs, 0, b => by rw [Nat.zero_add]; rfl
-  | ⟨h, []⟩, a + 1, b => by
-      rw [show a + 1 + b = (a + b) + 1 by omega]
-      show suffix ⟨h, []⟩ b = suffix ⟨h, []⟩ ((a + b) + 1)
-      rw [suffix_single, suffix_single]
-  | ⟨h, x :: t⟩, a + 1, b => by
-      rw [show a + 1 + b = (a + b) + 1 by omega]
-      exact suffix_suffix ⟨x, t⟩ a b
+private lemma neList_tails_tails {α : Type 0} (xs : NEList α) :
+    NEList.tails (NEList.tails xs) = NEList.map NEList.tails (NEList.tails xs) := by
+  cases xs with
+  | mk h t =>
+    induction t generalizing h with
+    | nil => simp [NEList.tails, NEList.map]
+    | cons a t ih =>
+      have hih := ih a
+      simp only [NEList.tails, NEList.map, List.map_cons] at hih ⊢
+      congr 1
+      exact congrArg (fun u => u.head :: u.tail) hih
 
-theorem length_suffix {Y : Type} :
-    ∀ (xs : NEList Y) (k : Nat), (suffix xs k).tail.length = xs.tail.length - k
-  | _, 0 => rfl
-  | ⟨h, []⟩, k + 1 => by
-      show 0 = 0 - (k + 1)
-      omega
-  | ⟨h, x :: t⟩, k + 1 => by
-      show (suffix ⟨x, t⟩ k).tail.length = (t.length + 1) - (k + 1)
-      rw [length_suffix ⟨x, t⟩ k]
-      show t.length - k = (t.length + 1) - (k + 1)
-      omega
+private lemma neList_tails_append {α : Type 0} (xs ys : NEList α) :
+    NEList.tails (NEList.append xs ys) =
+      NEList.append (NEList.map (fun u => NEList.append u ys) (NEList.tails xs))
+        (NEList.tails ys) := by
+  cases xs with
+  | mk h t =>
+    induction t generalizing h with
+    | nil =>
+      simp only [NEList.append, List.nil_append, NEList.tails, NEList.map, List.map_nil]
+    | cons a t ih =>
+      have hih := ih a
+      simp only [NEList.append, List.cons_append, NEList.tails, NEList.map, List.map_cons] at hih ⊢
+      congr 1
+      exact congrArg (fun u => u.head :: u.tail) hih
 
-/-- The canonical operation `x₀ x₁ ⋯ x_L`. -/
-def canon (L : Nat) : NEList (Fin (L + 1)) := ⟨⟨0, Nat.succ_pos L⟩, (List.finRange L).map Fin.succ⟩
+/-- Canonical nonempty list `[0, 1, ..., n]` in `NEList (Fin (n + 1))`. -/
+private def neRange (n : Nat) : NEList (Fin (n + 1)) :=
+  ⟨⟨0, Nat.zero_lt_succ n⟩, (List.finRange (n + 1)).tail⟩
 
-theorem finRange_range {Z : Type} :
-    ∀ (L : Nat) (g : Nat → Z), (List.finRange L).map (fun i => g i.val) = (List.range L).map g
-  | 0, g => by simp
-  | L + 1, g => by
-    rw [List.finRange_succ, List.range_succ_eq_map, List.map_cons, List.map_cons, List.map_map,
-      List.map_map]
-    refine congrArg₂ List.cons (by simp) ?_
-    exact finRange_range L (fun k => g (k + 1))
-
-theorem canonMap {Z : Type} (L : Nat) (g : Nat → Z) :
-    NEList.map (fun i : Fin (L + 1) => g i.val) (canon L) =
-      ⟨g 0, (List.range L).map (fun k => g (k + 1))⟩ := by
-  show (⟨g 0, ((List.finRange L).map Fin.succ).map (fun i : Fin (L + 1) => g i.val)⟩ : NEList Z)
-    = _
-  rw [List.map_map]
-  exact congrArg (NEList.mk (g 0)) (finRange_range L (fun k => g (k + 1)))
-
-theorem canonEq {Z : Type} (g : Nat → Z) (L L' : Nat) (e : L = L') :
-    NEList.map (fun i : Fin (L + 1) => g i.val) (canon L) =
-      NEList.map (fun i : Fin (L' + 1) => g i.val) (canon L') := by
-  subst e
+private lemma list_finRange_cons (n : Nat) :
+    List.finRange (n + 1) = ⟨0, Nat.zero_lt_succ n⟩ :: (List.finRange (n + 1)).tail := by
+  rw [List.finRange_succ]
   rfl
 
-theorem tail_suffix_heads {Y : Type} : ∀ (t : List Y) (h : Y),
-    (List.range t.length).map (fun k => (suffix (⟨h, t⟩ : NEList Y) (k + 1)).head) = t
-  | [], h => by simp
-  | a :: t, h => by
-      rw [List.length_cons, List.range_succ_eq_map, List.map_cons, List.map_map]
-      refine congrArg₂ List.cons rfl ?_
-      exact tail_suffix_heads t a
+private lemma neList_map_get_neRange {α : Type 0} (xs : NEList α) :
+    NEList.map (fun i : Fin (xs.tail.length + 1) =>
+        (xs.head :: xs.tail).get (i.cast (by simp))) (neRange xs.tail.length) = xs := by
+  cases xs with
+  | mk h t =>
+    have hfin := list_finRange_cons t.length
+    have hmap : List.map (fun i : Fin (t.length + 1) => (h :: t).get (i.cast (by simp)))
+        (List.finRange (t.length + 1)) = h :: t := by
+      apply List.ext_getElem
+      · simp
+      · intro i hi₁ hi₂
+        simp
+    rw [hfin, List.map_cons] at hmap
+    exact congrArg (NEList.mk h) (List.cons.inj hmap).2
 
-theorem map_suffix_canon {Y : Type} (xs : NEList Y) :
-    NEList.map (fun i : Fin (xs.tail.length + 1) => (suffix xs i.val).head)
-      (canon xs.tail.length) = xs := by
-  refine (canonMap _ (fun k => (suffix xs k).head)).trans ?_
-  rcases xs with ⟨h, t⟩
-  exact congrArg (NEList.mk h) (tail_suffix_heads t h)
-
-/-- Arithmetic progressions `a, a+1, …, a+L` as nonempty lists. -/
-def iv (a L : Nat) : NEList Nat := ⟨a, (List.range L).map (fun i => a + 1 + i)⟩
-
-theorem suffix_iv : ∀ (k a L : Nat), k ≤ L → suffix (iv a L) k = iv (a + k) (L - k)
-  | 0, a, L, _ => rfl
-  | k + 1, a, L, hk => by
-    obtain ⟨L', rfl⟩ : ∃ L', L = L' + 1 := ⟨L - 1, by omega⟩
-    have e : iv a (L' + 1) = ⟨a, (a + 1) :: (iv (a + 1) L').tail⟩ := by
-      simp only [iv, List.range_succ_eq_map, List.map_cons, List.map_map]
-      refine congrArg (NEList.mk a) (congrArg₂ List.cons (by omega) ?_)
-      apply List.map_congr_left
-      intro i _
-      show a + 1 + (i + 1) = a + 1 + 1 + i
-      omega
-    rw [e]
-    show suffix (⟨a + 1, (iv (a + 1) L').tail⟩ : NEList Nat) k = _
-    have h2 : (⟨a + 1, (iv (a + 1) L').tail⟩ : NEList Nat) = iv (a + 1) L' := rfl
-    rw [h2, suffix_iv k (a + 1) L' (by omega)]
-    rw [show a + 1 + k = a + (k + 1) by omega, show L' - k = L' + 1 - (k + 1) by omega]
-
-theorem val_canon (L : Nat) : NEList.map Fin.val (canon L) = iv 0 L := by
-  refine (canonMap L (fun k => k)).trans ?_
-  refine congrArg (NEList.mk 0) ?_
-  apply List.map_congr_left
-  intro i _
-  show i + 1 = 0 + 1 + i
-  omega
-
-/-- From coend elements to nonempty lists. -/
-def toNE {Y : Type} : CoendObj semigroupFamily Y → NEList Y :=
-  Quot.lift (fun r => NEList.map r.args r.oper) (by
-    rintro _ _ ⟨σ, α, v⟩
-    exact NE_map_map σ v α)
-
-def ofNE {Y : Type} (xs : NEList Y) : CoendObj semigroupFamily Y :=
-  Quot.mk _ ⟨xs.tail.length + 1, canon xs.tail.length,
-    fun i : Fin (xs.tail.length + 1) => (suffix xs i.val).head⟩
-
-theorem castArity {Y : Type} (L L' : Nat) (e : L = L') (w : Fin (L' + 1) → Y) :
-    (Quot.mk (CoendRel semigroupFamily Y) ⟨L' + 1, canon L', w⟩ : CoendObj semigroupFamily Y) =
-      Quot.mk _ ⟨L + 1, canon L, fun i => w (Fin.cast (by omega) i)⟩ := by
-  subst e
-  rfl
-
-def neEquiv (Y : Type) : CoendObj semigroupFamily Y ≃ NEList Y where
-  toFun := toNE
-  invFun := ofNE
+/-- Explicit equivalence `CoendObj semigroupFamily X ≃ NEList X`. -/
+def coendSemigroupEquiv (X : Type 0) : CoendObj semigroupFamily X ≃ NEList X where
+  toFun :=
+    Quot.lift (fun r => NEList.map r.args r.oper)
+      (fun _ _ h => by
+        cases h with
+        | step σ α v => exact (neList_map_comp σ v α).symm)
+  invFun xs :=
+    Quot.mk (CoendRel semigroupFamily X)
+      ⟨xs.tail.length + 1, neRange xs.tail.length,
+        fun i => (xs.head :: xs.tail).get (i.cast (by simp))⟩
   left_inv x := by
-    revert x
-    apply coend_ind
-    intro r
-    rcases r with ⟨n, (α : NEList (Fin n)), v⟩
-    let σ : Fin (α.tail.length + 1) → Fin n := fun i => (suffix α i.val).head
-    have hs := Quot.sound (CoendRel.step (L := semigroupFamily) (X := Y) σ
-      (canon α.tail.length) v)
-    have e : semigroupFamily.ren σ (canon α.tail.length) = α := map_suffix_canon α
-    rw [e] at hs
-    have hl : α.tail.length = (NEList.map v α).tail.length := by
-      show α.tail.length = (α.tail.map v).length
-      simp
-    refine (castArity _ _ hl _).trans ?_
-    refine Eq.trans ?_ hs.symm
-    have hf : (fun i : Fin (α.tail.length + 1) =>
-        (suffix (NEList.map v α) (Fin.cast (congrArg (· + 1) hl) i).val).head) = v ∘ σ := by
-      funext i
-      show (suffix (NEList.map v α) i.val).head = v (suffix α i.val).head
-      rw [suffix_map]
-      rfl
-    exact congrArg (fun w => (Quot.mk _ ⟨α.tail.length + 1, canon α.tail.length, w⟩ :
-      CoendObj semigroupFamily Y)) hf
-  right_inv xs := map_suffix_canon xs
+    induction x using Quot.ind with
+    | _ r =>
+      rcases r with ⟨n, w, args⟩
+      let σ : Fin (w.tail.length + 1) → Fin n :=
+        fun i => (w.head :: w.tail).get (i.cast (by simp))
+      have hw : semigroupFamily.ren σ (neRange w.tail.length) = w :=
+        neList_map_get_neRange w
+      have hstep : Quot.mk (CoendRel semigroupFamily X) ⟨n, semigroupFamily.ren σ (neRange w.tail.length), args⟩ =
+          Quot.mk (CoendRel semigroupFamily X) ⟨w.tail.length + 1, neRange w.tail.length, args ∘ σ⟩ :=
+        Quot.sound (@CoendRel.step semigroupFamily X _ _ σ (neRange w.tail.length) args)
+      rw [hw] at hstep
+      have hlen : (NEList.map args w).tail.length = w.tail.length := by
+        cases w; simp [NEList.map]
+      have hmk : ∀ (k₁ k₂ : Nat) (hk : k₁ = k₂)
+          (f₁ : Fin (k₁ + 1) → X) (f₂ : Fin (k₂ + 1) → X),
+          (∀ i, f₁ i = f₂ (i.cast (congrArg Nat.succ hk))) →
+          Quot.mk (CoendRel semigroupFamily X) ⟨k₁ + 1, neRange k₁, f₁⟩ =
+          Quot.mk (CoendRel semigroupFamily X) ⟨k₂ + 1, neRange k₂, f₂⟩ := by
+        intro k₁ k₂ hk f₁ f₂ hf
+        subst hk
+        exact congrArg (fun f => Quot.mk (CoendRel semigroupFamily X) ⟨k₁ + 1, neRange k₁, f⟩)
+          (funext hf)
+      have hinv : Quot.mk (CoendRel semigroupFamily X)
+          ⟨(NEList.map args w).tail.length + 1, neRange (NEList.map args w).tail.length,
+            fun i => ((NEList.map args w).head :: (NEList.map args w).tail).get (i.cast (by simp))⟩ =
+          Quot.mk (CoendRel semigroupFamily X) ⟨w.tail.length + 1, neRange w.tail.length, args ∘ σ⟩ := by
+        apply hmk _ _ hlen
+        intro i
+        cases w with
+        | mk h t =>
+          cases i with
+          | mk k hk =>
+            cases k with
+            | zero => rfl
+            | succ k' =>
+              dsimp only [σ, NEList.map, Function.comp, Fin.cast]
+              simp only [List.get_eq_getElem, List.getElem_cons_succ, List.getElem_map]
+      exact hinv.trans hstep.symm
+  right_inv xs := neList_map_get_neRange xs
 
-theorem toNE_inj {Y : Type} : Function.Injective (toNE : CoendObj semigroupFamily Y → NEList Y) :=
-  (neEquiv Y).injective
+private lemma coendSemigroupEquiv_nat {X Y : Type 0} (f : X → Y)
+    (x : CoendObj semigroupFamily X) :
+    coendSemigroupEquiv Y (coendMap semigroupFamily f x) =
+      NEList.map f (coendSemigroupEquiv X x) := by
+  induction x using Quot.ind with
+  | _ r => exact neList_map_comp r.args f r.oper
 
-theorem toNE_mk' {Y : Type} (k : Nat) (w : NEList (Fin k)) (F : Fin k → Y) :
-    toNE (Quot.mk (CoendRel semigroupFamily Y) ⟨k, w, F⟩) = NEList.map F w := rfl
+private lemma neList_map_get_comp {α β : Type 0} (f : α → β) (xs : NEList α)
+    {k : Nat} (hk : xs.tail.length = k) :
+    NEList.map (fun i : Fin (k + 1) => f ((xs.head :: xs.tail).get (i.cast (by simp [hk]))))
+      (neRange k) = NEList.map f xs := by
+  subst hk
+  change NEList.map (f ∘ fun i : Fin (xs.tail.length + 1) => (xs.head :: xs.tail).get (i.cast (by simp))) (neRange xs.tail.length) = NEList.map f xs
+  rw [neList_map_comp, neList_map_get_neRange]
 
-theorem toNE_mk {Y : Type} (k : Nat) (w : semigroupFamily.op k) (F : Fin k → Y) :
-    toNE (Quot.mk (CoendRel semigroupFamily Y) ⟨k, w, F⟩) = NEList.map F w := rfl
+private lemma neList_map_inj {α β : Type 0} {f : α → β} (hf : Function.Injective f)
+    {xs ys : NEList α} (h : NEList.map f xs = NEList.map f ys) : xs = ys := by
+  cases xs with
+  | mk xh xt =>
+    cases ys with
+    | mk yh yt =>
+      have h₁ : f xh = f yh := congrArg NEList.head h
+      have h₂ : xt.map f = yt.map f := congrArg NEList.tail h
+      rw [hf h₁, (List.map_inj_right (f := f) (fun _ _ h => hf h)).mp h₂]
 
-theorem phi2_mk {Y : Type} (k : Nat) (w : semigroupFamily.op k) (F : Fin k → CoendObj semigroupFamily Y) :
-    NEList.map toNE (toNE (Quot.mk (CoendRel semigroupFamily (CoendObj semigroupFamily Y))
-      ⟨k, w, F⟩)) = NEList.map (fun i => toNE (F i)) w :=
-  NE_map_map F toNE w
-
-theorem phi3_mk {Y : Type} (k : Nat) (w : semigroupFamily.op k)
-    (F : Fin k → CoendObj semigroupFamily (CoendObj semigroupFamily Y)) :
-    NEList.map (NEList.map toNE) (NEList.map toNE (toNE (Quot.mk (CoendRel semigroupFamily
-      (CoendObj semigroupFamily (CoendObj semigroupFamily Y))) ⟨k, w, F⟩))) =
-      NEList.map (fun i => NEList.map toNE (toNE (F i))) w :=
-  (congrArg (NEList.map (NEList.map toNE)) (NE_map_map F toNE w)).trans (NE_map_map _ _ w)
-
-theorem phi2_mk' {Y : Type} (k : Nat) (w : NEList (Fin k)) (F : Fin k → CoendObj semigroupFamily Y) :
-    NEList.map toNE (toNE (Quot.mk (CoendRel semigroupFamily (CoendObj semigroupFamily Y))
-      ⟨k, w, F⟩)) = NEList.map (fun i => toNE (F i)) w :=
-  NE_map_map F toNE w
-
-theorem phi3_mk' {Y : Type} (k : Nat) (w : NEList (Fin k))
-    (F : Fin k → CoendObj semigroupFamily (CoendObj semigroupFamily Y)) :
-    NEList.map (NEList.map toNE) (NEList.map toNE (toNE (Quot.mk (CoendRel semigroupFamily
-      (CoendObj semigroupFamily (CoendObj semigroupFamily Y))) ⟨k, w, F⟩))) =
-      NEList.map (fun i => NEList.map toNE (toNE (F i))) w :=
-  (congrArg (NEList.map (NEList.map toNE)) (NE_map_map F toNE w)).trans (NE_map_map _ _ w)
-
-theorem phi3_mk2 {Y : Type} (k : Nat) (w : NEList (Fin k)) (k' : Fin k → Nat)
-    (w' : (i : Fin k) → NEList (Fin (k' i)))
-    (G : (i : Fin k) → Fin (k' i) → CoendObj semigroupFamily Y) :
-    NEList.map (NEList.map toNE) (NEList.map toNE (toNE (Quot.mk (CoendRel semigroupFamily
-      (CoendObj semigroupFamily (CoendObj semigroupFamily Y)))
-        ⟨k, w, fun i => Quot.mk (CoendRel semigroupFamily (CoendObj semigroupFamily Y))
-          ⟨k' i, w' i, G i⟩⟩))) =
-      NEList.map (fun i => NEList.map (fun j => toNE (G i j)) (w' i)) w :=
-  (phi3_mk' k w _).trans
-    (congrArg (fun f => NEList.map f w) (funext fun i => phi2_mk' (k' i) (w' i) (G i)))
-
-theorem inj2 {Y : Type} (x y : CoendObj semigroupFamily (CoendObj semigroupFamily Y))
-    (h : NEList.map toNE (toNE x) = NEList.map toNE (toNE y)) : x = y :=
-  toNE_inj (NE_map_inj toNE_inj h)
-
-theorem inj3 {Y : Type}
-    (x y : CoendObj semigroupFamily (CoendObj semigroupFamily (CoendObj semigroupFamily Y)))
-    (h : NEList.map (NEList.map toNE) (NEList.map toNE (toNE x)) =
-      NEList.map (NEList.map toNE) (NEList.map toNE (toNE y))) : x = y :=
-  inj2 x y (NE_map_inj (fun _ _ hab => NE_map_inj toNE_inj hab) h)
-
-theorem ren_eq {m n : Nat} (σ : Fin m → Fin n) (w : NEList (Fin m)) :
-    semigroupFamily.ren σ w = NEList.map σ w := rfl
-
-def semigroupTheory : LawvereComonadTheory semigroupFamily where
-  sel {n} (w : NEList (Fin n)) := w.head
+/-- The Semigroup Lawvere Comonad Theory (`sel = head`, `coSubst = tails`). -/
+def semigroupComonadTheory : LawvereComonadTheory semigroupFamily where
+  sel w := w.head
   sel_nat _ _ := rfl
-  coArity {n} (α : NEList (Fin n)) := α.tail.length + 1
-  coOuter {n} (α : NEList (Fin n)) := canon α.tail.length
-  coInner {n} (α : NEList (Fin n)) i := suffix α i.val
-  coSubst_nat {m n} σ (α : NEList (Fin m)) := by
-    apply inj2
-    refine (phi2_mk' _ _ _).trans (Eq.trans ?_ (phi2_mk' _ _ _).symm)
-    show NEList.map (fun i : Fin ((NEList.map σ α).tail.length + 1) =>
-        NEList.map id (suffix (NEList.map σ α) i.val)) (canon (NEList.map σ α).tail.length) =
-      NEList.map (fun i : Fin (α.tail.length + 1) => NEList.map σ (suffix α i.val))
-        (canon α.tail.length)
-    have hfun : (fun i : Fin ((NEList.map σ α).tail.length + 1) =>
-        NEList.map id (suffix (NEList.map σ α) i.val)) =
-        fun i => NEList.map σ (suffix α i.val) := by
-      funext i
-      rw [NE_map_id, suffix_map]
-    rw [hfun]
-    exact canonEq (fun k => NEList.map σ (suffix α k)) _ _
-      (by show (α.tail.map σ).length = α.tail.length; simp)
-  left_counit_law _ := rfl
-  right_counit_law {n} (α : NEList (Fin n)) := by
-    apply toNE_inj
-    show NEList.map _ (canon α.tail.length) = NEList.map id α
-    rw [NE_map_id]
-    exact map_suffix_canon α
-  coassoc_law {n} (α : NEList (Fin n)) := by
-    apply inj3
-    refine (phi3_mk2 _ _ _ _ _).trans (Eq.trans ?_ (phi3_mk2 _ _ _ _ _).symm)
-    have hLc : (canon α.tail.length).tail.length = α.tail.length := by
-      simp [canon]
-    have hg : ∀ k ≤ α.tail.length,
-        NEList.map (fun j : Fin (α.tail.length + 1) => NEList.map id (suffix α j.val))
-            (suffix (canon α.tail.length) k) =
-          NEList.map (fun j : Fin ((suffix α k).tail.length + 1) =>
-            NEList.map id (suffix (suffix α k) j.val))
-            (canon (suffix α k).tail.length) := by
-      intro k hk
-      simp only [NE_map_id]
-      have r2 : NEList.map (fun j : Fin ((suffix α k).tail.length + 1) =>
-            suffix (suffix α k) j.val) (canon (suffix α k).tail.length) =
-          ⟨suffix α k, (List.range (α.tail.length - k)).map (fun j => suffix α (k + (j + 1)))⟩ := by
-        refine (canonMap _ (fun j => suffix (suffix α k) j)).trans ?_
-        rw [length_suffix]
-        simp only [suffix_suffix, Nat.add_zero]
-      have r1 : NEList.map (fun j : Fin (α.tail.length + 1) => suffix α j.val)
-            (suffix (canon α.tail.length) k) =
-          ⟨suffix α k, (List.range (α.tail.length - k)).map (fun i => suffix α (k + 1 + i))⟩ := by
-        have : NEList.map (fun j : Fin (α.tail.length + 1) => suffix α j.val)
-            (suffix (canon α.tail.length) k) =
-            NEList.map (suffix α) (suffix (NEList.map Fin.val (canon α.tail.length)) k) := by
-          rw [suffix_map, NE_map_map]
-          rfl
-        rw [this, val_canon, suffix_iv k 0 _ hk, Nat.zero_add]
-        simp only [iv, NEList.map, List.map_map]
-        rfl
-      rw [r1, r2]
-      refine congrArg (NEList.mk (suffix α k)) ?_
-      apply List.map_congr_left
-      intro i _
-      rw [show k + 1 + i = k + (i + 1) by omega]
-    refine ((canonMap _ (fun k => NEList.map (fun j : Fin (α.tail.length + 1) =>
-            NEList.map id (suffix α j.val))
-            (suffix (canon α.tail.length) k))).trans ?_).trans
-      (canonMap _ (fun k => NEList.map (fun j : Fin ((suffix α k).tail.length + 1) =>
-            NEList.map id (suffix (suffix α k) j.val)) (canon (suffix α k).tail.length))).symm
-    rw [hLc]
-    refine congrArg₂ NEList.mk (hg 0 (Nat.zero_le _)) ?_
-    apply List.map_congr_left
-    intro k hk
-    exact hg (k + 1) (by rw [List.mem_range] at hk; omega)
+  coArity w := w.tail.length + 1
+  coOuter w := neRange w.tail.length
+  coInner w i :=
+    let ts := NEList.tails w
+    (ts.head :: ts.tail).get (i.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm))
+  coSubst_nat {m n} σ w := by
+    apply (coendSemigroupEquiv (CoendObj semigroupFamily (Fin n))).injective
+    let w' : NEList (Fin m) := w
+    have hL := neList_map_get_comp
+      (fun u : NEList (Fin n) => Quot.mk (CoendRel semigroupFamily (Fin n)) ⟨n, u, id⟩)
+      (NEList.tails (NEList.map σ w')) (neList_tails_length (NEList.map σ w'))
+    have hR := neList_map_get_comp
+      (fun u : NEList (Fin m) => Quot.mk (CoendRel semigroupFamily (Fin n)) ⟨m, u, σ⟩)
+      (NEList.tails w') (neList_tails_length w')
+    have hStep : (fun u : NEList (Fin m) =>
+        Quot.mk (CoendRel semigroupFamily (Fin n)) ⟨n, NEList.map σ u, id⟩) =
+        (fun u : NEList (Fin m) => Quot.mk (CoendRel semigroupFamily (Fin n)) ⟨m, u, σ⟩) := by
+      funext u
+      exact Quot.sound (@CoendRel.step semigroupFamily (Fin n) m n σ u id)
+    have hMid :
+        NEList.map (fun u : NEList (Fin n) => Quot.mk (CoendRel semigroupFamily (Fin n)) ⟨n, u, id⟩)
+          (NEList.tails (NEList.map σ w')) =
+        NEList.map (fun u : NEList (Fin m) => Quot.mk (CoendRel semigroupFamily (Fin n)) ⟨m, u, σ⟩)
+          (NEList.tails w') := by
+      rw [neList_tails_nat, ← neList_map_comp]
+      exact congrArg (fun f => NEList.map f (NEList.tails w')) hStep
+    exact (hL.trans hMid).trans hR.symm
+  left_counit_law {n} w := by
+    apply (coendSemigroupEquiv (Fin n)).injective
+    let w' : NEList (Fin n) := w
+    change NEList.map id (NEList.tails w').head = NEList.map id w'
+    exact congrArg (NEList.map id) (neList_tails_head w')
+  right_counit_law {n} w := by
+    apply (coendSemigroupEquiv (Fin n)).injective
+    let w' : NEList (Fin n) := w
+    have h := neList_map_get_comp NEList.head (NEList.tails w') (neList_tails_length w')
+    exact (h.trans (neList_map_head_tails w')).trans (neList_map_id w').symm
+  coassoc_law {n} w := by
+    apply (coendSemigroupEquiv (CoendObj semigroupFamily (CoendObj semigroupFamily (Fin n)))).injective
+    apply neList_map_inj (coendSemigroupEquiv (CoendObj semigroupFamily (Fin n))).injective
+    let w' : NEList (Fin n) := w
+    let emb : NEList (Fin n) → CoendObj semigroupFamily (Fin n) :=
+      fun u => Quot.mk (CoendRel semigroupFamily (Fin n)) ⟨n, u, id⟩
+    have hL1 : NEList.map (coendSemigroupEquiv (CoendObj semigroupFamily (Fin n)))
+        (coendSemigroupEquiv (CoendObj semigroupFamily (CoendObj semigroupFamily (Fin n)))
+          (Quot.mk (CoendRel semigroupFamily (CoendObj semigroupFamily (CoendObj semigroupFamily (Fin n))))
+            ⟨(neRange w'.tail.length).tail.length + 1, neRange (neRange w'.tail.length).tail.length,
+              fun i => Quot.mk (CoendRel semigroupFamily (CoendObj semigroupFamily (Fin n)))
+                ⟨w'.tail.length + 1,
+                  ((NEList.tails (neRange w'.tail.length)).head ::
+                    (NEList.tails (neRange w'.tail.length)).tail).get
+                    (i.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm)),
+                  fun j => emb (((NEList.tails w').head :: (NEList.tails w').tail).get
+                    (j.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm)))⟩⟩)) =
+        NEList.map (NEList.map emb) (NEList.tails (NEList.tails w')) := by
+      have hOuter := neList_map_get_comp
+        (fun u : NEList (Fin (w'.tail.length + 1)) =>
+          NEList.map (fun j => emb (((NEList.tails w').head :: (NEList.tails w').tail).get
+            (j.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm)))) u)
+        (NEList.tails (neRange w'.tail.length))
+        (neList_tails_length (neRange w'.tail.length))
+      rw [show coendSemigroupEquiv (CoendObj semigroupFamily (CoendObj semigroupFamily (Fin n)))
+          (Quot.mk (CoendRel semigroupFamily (CoendObj semigroupFamily (CoendObj semigroupFamily (Fin n)))) _) =
+          NEList.map _ (neRange (neRange w'.tail.length).tail.length) from rfl]
+      rw [← neList_map_comp]
+      change NEList.map (fun i =>
+        NEList.map (fun j => emb (((NEList.tails w').head :: (NEList.tails w').tail).get
+            (j.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm))))
+          (((NEList.tails (neRange w'.tail.length)).head ::
+            (NEList.tails (neRange w'.tail.length)).tail).get
+            (i.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm))))
+        (neRange (neRange w'.tail.length).tail.length) =
+        NEList.map (NEList.map emb) (NEList.tails (NEList.tails w'))
+      rw [hOuter, ← neList_tails_nat, neList_map_get_comp emb (NEList.tails w') (neList_tails_length w'),
+          neList_tails_nat]
+    have hR1 : NEList.map (coendSemigroupEquiv (CoendObj semigroupFamily (Fin n)))
+        (coendSemigroupEquiv (CoendObj semigroupFamily (CoendObj semigroupFamily (Fin n)))
+          (Quot.mk (CoendRel semigroupFamily (CoendObj semigroupFamily (CoendObj semigroupFamily (Fin n))))
+            ⟨w'.tail.length + 1, neRange w'.tail.length,
+              fun i =>
+                let ui := ((NEList.tails w').head :: (NEList.tails w').tail).get
+                  (i.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm))
+                Quot.mk (CoendRel semigroupFamily (CoendObj semigroupFamily (Fin n)))
+                  ⟨ui.tail.length + 1, neRange ui.tail.length,
+                    fun j => emb (((NEList.tails ui).head :: (NEList.tails ui).tail).get
+                      (j.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm)))⟩⟩)) =
+        NEList.map (NEList.map emb) (NEList.map NEList.tails (NEList.tails w')) := by
+      have hEach : ∀ (u : NEList (Fin n)),
+          NEList.map (fun j => emb (((NEList.tails u).head :: (NEList.tails u).tail).get
+            (j.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm)))) (neRange u.tail.length) =
+          NEList.map emb (NEList.tails u) := fun u =>
+        neList_map_get_comp emb (NEList.tails u) (neList_tails_length u)
+      have hOuter := neList_map_get_comp
+        (fun u : NEList (Fin n) =>
+          NEList.map (fun j => emb (((NEList.tails u).head :: (NEList.tails u).tail).get
+            (j.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm)))) (neRange u.tail.length))
+        (NEList.tails w') (neList_tails_length w')
+      rw [show coendSemigroupEquiv (CoendObj semigroupFamily (CoendObj semigroupFamily (Fin n)))
+          (Quot.mk (CoendRel semigroupFamily (CoendObj semigroupFamily (CoendObj semigroupFamily (Fin n)))) _) =
+          NEList.map _ (neRange w'.tail.length) from rfl]
+      rw [← neList_map_comp]
+      change NEList.map (fun i =>
+        let ui := ((NEList.tails w').head :: (NEList.tails w').tail).get
+          (i.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm))
+        NEList.map (fun j => emb (((NEList.tails ui).head :: (NEList.tails ui).tail).get
+            (j.cast (by rw [List.length_cons]; exact congrArg Nat.succ (neList_tails_length _).symm)))) (neRange ui.tail.length))
+        (neRange w'.tail.length) =
+        NEList.map (NEList.map emb) (NEList.map NEList.tails (NEList.tails w'))
+      rw [hOuter, ← neList_map_comp]
+      exact congrArg (fun f => NEList.map f (NEList.tails w')) (funext hEach)
+    rw [hL1, hR1]
+    exact congrArg (NEList.map (NEList.map emb)) (neList_tails_tails w')
 
-/-- Head/tail view of a nonempty list. -/
-def tl {A : Type} (xs : NEList A) : List A := xs.head :: xs.tail
-
-theorem tl_inj {A : Type} {xs ys : NEList A} (h : tl xs = tl ys) : xs = ys := by
-  rcases xs with ⟨a, s⟩
-  rcases ys with ⟨b, t⟩
-  simp only [tl, List.cons.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  rfl
-
-theorem tl_map {A B : Type} (f : A → B) (xs : NEList A) : tl (NEList.map f xs) = (tl xs).map f :=
-  rfl
-
-theorem tl_join {A : Type} (xss : NEList (NEList A)) : tl (NEList.join xss) = (tl xss).flatMap tl := by
-  rcases xss with ⟨⟨h, t⟩, r⟩
-  show h :: (t ++ r.flatMap (fun xs => xs.head :: xs.tail)) = (⟨h, t⟩ :: r).flatMap tl
-  rw [List.flatMap_cons]
-  rfl
-
-theorem flatMap_single {A : Type} (l : List A) : l.flatMap (fun a => [a]) = l := by
-  induction l with
-  | nil => rfl
-  | cons a l ih => simp [ih]
-
-def neMonad : SetMonad neListFunctor where
+/-- Full `SetMonad` on `neListFunctor` (`singleton`, `join`). -/
+def neListMonad : SetMonad neListFunctor where
   eta := NEList.singleton
   mu := NEList.join
   eta_nat _ _ := rfl
-  mu_nat {X Y} f (xss : NEList (NEList X)) := by
-    apply tl_inj
-    show tl (NEList.map f (NEList.join xss)) = tl (NEList.join (NEList.map (NEList.map f) xss))
-    rw [tl_map, tl_join, tl_join, tl_map, List.map_flatMap, List.flatMap_map]
-    rfl
-  left_unit {X} (x : NEList X) := by
-    apply tl_inj
-    show tl (NEList.join (NEList.singleton x)) = tl x
-    rw [tl_join]
-    show [x].flatMap tl = tl x
-    rw [List.flatMap_cons, List.flatMap_nil, List.append_nil]
-  right_unit {X} (x : NEList X) := by
-    apply tl_inj
-    show tl (NEList.join (NEList.map NEList.singleton x)) = tl x
-    rw [tl_join, tl_map, List.flatMap_map]
-    exact flatMap_single _
-  assoc {X} (xxx : NEList (NEList (NEList X))) := by
-    apply tl_inj
-    show tl (NEList.join (NEList.join xxx)) = tl (NEList.join (NEList.map NEList.join xxx))
-    rw [tl_join, tl_join, tl_join, tl_map, List.flatMap_assoc, List.flatMap_map]
-    congr 1
+  mu_nat f xss := by
+    cases xss with
+    | mk h t =>
+      cases h with
+      | mk hh ht =>
+        simp only [neListFunctor, NEList.map, NEList.join, List.map_append]
+        congr 1
+        congr 1
+        induction t with
+        | nil => rfl
+        | cons a l ih =>
+          cases a with
+          | mk ah atail =>
+            change List.map f ((ah :: atail) ++ List.flatMap (fun xs : NEList _ => xs.head :: xs.tail) l) =
+              (f ah :: List.map f atail) ++ List.flatMap (fun xs : NEList _ => xs.head :: xs.tail) (List.map (NEList.map f) l)
+            rw [List.map_append, ih]
+            rfl
+  left_unit xs := by
+    cases xs with
+    | mk h t =>
+      exact congrArg (NEList.mk h) (List.append_nil t)
+  right_unit xs := by
+    cases xs with
+    | mk h t =>
+      simp only [neListFunctor, NEList.map, NEList.singleton, NEList.join, List.nil_append]
+      congr 1
+      induction t with
+      | nil => rfl
+      | cons a l ih =>
+        simp only [List.map_cons, List.flatMap_cons, NEList.singleton, List.cons_append,
+                   List.nil_append, ih]
+  assoc {X} xsss := by
+    cases xsss with
+    | mk h t =>
+      cases h with
+      | mk h1 t1 =>
+        cases h1 with
+        | mk h2 t2 =>
+          let t1' : List (NEList X) := t1
+          let t' : List (NEList (NEList X)) := t
+          change NEList.mk h2
+              (t2 ++ List.flatMap (fun xs : NEList X => xs.head :: xs.tail)
+                (t1' ++ List.flatMap (fun xs : NEList (NEList X) => xs.head :: xs.tail) t')) =
+            NEList.mk h2
+              ((t2 ++ List.flatMap (fun xs : NEList X => xs.head :: xs.tail) t1') ++
+                List.flatMap (fun xs : NEList X => xs.head :: xs.tail) (List.map NEList.join t'))
+          rw [List.flatMap_append, List.append_assoc]
+          congr 1
+          congr 1
+          congr 1
+          induction t' with
+          | nil => rfl
+          | cons a l ih =>
+            cases a with
+            | mk ah atail =>
+              cases ah with
+              | mk ah1 ah2 =>
+                simp only [List.map_cons, List.flatMap_cons, NEList.join, List.cons_append,
+                           List.append_assoc]
+                rw [List.flatMap_append, ih]
 
-theorem tails_nil {A : Type} (h : A) : NEList.tails (⟨h, []⟩ : NEList A) = ⟨⟨h, []⟩, []⟩ := by
-  simp [NEList.tails]
-
-theorem tails_cons {A : Type} (h a : A) (t : List A) :
-    NEList.tails (⟨h, a :: t⟩ : NEList A) =
-      ⟨⟨h, a :: t⟩, (NEList.tails ⟨a, t⟩).head :: (NEList.tails ⟨a, t⟩).tail⟩ := by
-  simp [NEList.tails]
-
-theorem tails_map {A B : Type} (f : A → B) : ∀ (t : List A) (h : A),
-    NEList.tails (NEList.map f ⟨h, t⟩) = NEList.map (NEList.map f) (NEList.tails ⟨h, t⟩)
-  | [], h => by
-      show NEList.tails ⟨f h, []⟩ = _
-      rw [tails_nil, tails_nil]
-      rfl
-  | a :: t, h => by
-      have ih : NEList.tails ⟨f a, t.map f⟩ = NEList.map (NEList.map f) (NEList.tails ⟨a, t⟩) :=
-        tails_map f t a
-      show NEList.tails ⟨f h, f a :: t.map f⟩ = NEList.map (NEList.map f) (NEList.tails ⟨h, a :: t⟩)
-      rw [tails_cons, tails_cons, ih]
-      rfl
-
-theorem map_head_tails {A : Type} : ∀ (t : List A) (h : A),
-    NEList.map NEList.head (NEList.tails ⟨h, t⟩) = ⟨h, t⟩
-  | [], h => by rw [tails_nil]; rfl
-  | a :: t, h => by
-      rw [tails_cons]
-      have ih := map_head_tails t a
-      show (⟨h, (NEList.map NEList.head (NEList.tails ⟨a, t⟩)).head ::
-        (NEList.map NEList.head (NEList.tails ⟨a, t⟩)).tail⟩ : NEList A) = ⟨h, a :: t⟩
-      rw [ih]
-
-theorem head_tails {A : Type} (x : NEList A) : (NEList.tails x).head = x := by
-  rcases x with ⟨h, t⟩
-  cases t with
-  | nil => rw [tails_nil]
-  | cons a t => rw [tails_cons]
-
-theorem tails_tails {A : Type} : ∀ (t : List A) (h : A),
-    NEList.tails (NEList.tails ⟨h, t⟩) = NEList.map NEList.tails (NEList.tails ⟨h, t⟩)
-  | [], h => by
-      rw [tails_nil, tails_nil]
-      show _ = (⟨NEList.tails ⟨h, []⟩, []⟩ : NEList _)
-      rw [tails_nil]
-  | a :: t, h => by
-      have ih := tails_tails t a
-      calc NEList.tails (NEList.tails ⟨h, a :: t⟩)
-          = NEList.tails ⟨⟨h, a :: t⟩, (NEList.tails ⟨a, t⟩).head :: (NEList.tails ⟨a, t⟩).tail⟩ := by
-            rw [tails_cons]
-        _ = ⟨⟨⟨h, a :: t⟩, (NEList.tails ⟨a, t⟩).head :: (NEList.tails ⟨a, t⟩).tail⟩,
-              (NEList.tails (NEList.tails ⟨a, t⟩)).head ::
-                (NEList.tails (NEList.tails ⟨a, t⟩)).tail⟩ := by
-            rw [tails_cons]
-        _ = ⟨NEList.tails ⟨h, a :: t⟩,
-              (NEList.map NEList.tails (NEList.tails ⟨a, t⟩)).head ::
-                (NEList.map NEList.tails (NEList.tails ⟨a, t⟩)).tail⟩ := by
-            rw [ih, tails_cons]
-        _ = NEList.map NEList.tails
-              ⟨⟨h, a :: t⟩, (NEList.tails ⟨a, t⟩).head :: (NEList.tails ⟨a, t⟩).tail⟩ := rfl
-        _ = NEList.map NEList.tails (NEList.tails ⟨h, a :: t⟩) := by rw [tails_cons]
-
-def neComonad : SetComonad neListFunctor where
+/-- Full `SetComonad` on `neListFunctor` (`head`, `tails`). -/
+def neListComonad : SetComonad neListFunctor where
   eps := NEList.head
   delta := NEList.tails
   eps_nat _ _ := rfl
-  delta_nat {X Y} f (x : NEList X) := by
-    rcases x with ⟨h, t⟩
-    exact tails_map f t h
-  left_counit {X} (x : NEList X) := head_tails x
-  right_counit {X} (x : NEList X) := by
-    rcases x with ⟨h, t⟩
-    exact map_head_tails t h
-  coassoc {X} (x : NEList X) := by
-    rcases x with ⟨h, t⟩
-    exact tails_tails t h
+  delta_nat := neList_tails_nat
+  left_counit := neList_tails_head
+  right_counit := neList_map_head_tails
+  coassoc := neList_tails_tails
 
-theorem tails_append {A : Type} (ys : NEList A) : ∀ (t : List A) (h : A),
-    NEList.tails (NEList.append ⟨h, t⟩ ys) =
-      NEList.append (NEList.map (fun u => NEList.append u ys) (NEList.tails ⟨h, t⟩))
-        (NEList.tails ys)
-  | [], h => by
-      rcases ys with ⟨y, yt⟩
-      calc NEList.tails (NEList.append ⟨h, []⟩ ⟨y, yt⟩) = NEList.tails ⟨h, y :: yt⟩ := rfl
-        _ = ⟨⟨h, y :: yt⟩, (NEList.tails ⟨y, yt⟩).head :: (NEList.tails ⟨y, yt⟩).tail⟩ :=
-            tails_cons _ _ _
-        _ = _ := by rw [tails_nil]; rfl
-  | a :: t, h => by
-      have ih := tails_append ys t a
-      calc NEList.tails (NEList.append ⟨h, a :: t⟩ ys)
-          = NEList.tails ⟨h, a :: (t ++ ys.head :: ys.tail)⟩ := rfl
-        _ = ⟨⟨h, a :: (t ++ ys.head :: ys.tail)⟩,
-              (NEList.tails ⟨a, t ++ ys.head :: ys.tail⟩).head ::
-                (NEList.tails ⟨a, t ++ ys.head :: ys.tail⟩).tail⟩ := tails_cons _ _ _
-        _ = ⟨⟨h, a :: (t ++ ys.head :: ys.tail)⟩,
-              (NEList.append (NEList.map (fun u => NEList.append u ys) (NEList.tails ⟨a, t⟩))
-                (NEList.tails ys)).head ::
-              (NEList.append (NEList.map (fun u => NEList.append u ys) (NEList.tails ⟨a, t⟩))
-                (NEList.tails ys)).tail⟩ := by
-            rw [← ih]
-            rfl
-        _ = _ := by rw [tails_cons]; rfl
+end Part4Tails
 
-end OMA.P295674
+end OMA.S_mo_295674_Proof
 
-open OMA.S_mo_295674 OMA.P295674 in
-/-- Every part is constructed explicitly: comonads on `Set` force `T ∅ = ∅`; counits of a coend
-correspond to natural index selections; a Lawvere comonad theory induces a comonad on the coend
-by transporting its laws along `coendMap`; and the head/tails theory on `NEList (Fin n)` is
-verified by identifying the coend with `NEList` and computing with suffixes. -/
-theorem OMA.solution : type_of% @OMA.S_mo_295674.main := by
-  refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
-  · rintro F ⟨C⟩
-    exact ⟨fun x => PEmpty.elim (C.eps x)⟩
-  · exact ⟨fun C => PEmpty.elim (C.eps (X := PEmpty) ([] : List PEmpty))⟩
-  · intro L
-    refine ⟨⟨counitEquiv L⟩, ?_⟩
-    rintro ⟨c⟩
-    exact ⟨fun α => PEmpty.elim (c.app (X := PEmpty) (Quot.mk _ ⟨0, α, Fin.elim0⟩))⟩
-  · intro L T
-    exact ⟨theoryComonad L T⟩
-  · refine ⟨⟨semigroupTheory⟩, fun X => ⟨neEquiv X⟩, ⟨neMonad⟩, ⟨neComonad⟩,
-      fun _ => rfl, ?_, fun _ => rfl, ?_⟩
-    · intro X x
-      exact tails_nil x
-    · intro X xs ys
-      rcases xs with ⟨h, t⟩
-      exact tails_append ys t h
+theorem OMA.solution : type_of% @OMA.S_mo_295674.main :=
+  ⟨OMA.S_mo_295674_Proof.part1_obstruction,
+   OMA.S_mo_295674_Proof.part2_counits,
+   fun L T => ⟨OMA.S_mo_295674_Proof.comonadOfLawvereTheory L T⟩,
+   ⟨⟨OMA.S_mo_295674_Proof.semigroupComonadTheory⟩,
+    fun X => ⟨OMA.S_mo_295674_Proof.coendSemigroupEquiv X⟩,
+    ⟨OMA.S_mo_295674_Proof.neListMonad⟩,
+    ⟨OMA.S_mo_295674_Proof.neListComonad⟩,
+    fun _ => rfl,
+    fun _ => by simp [OMA.S_mo_295674.NEList.singleton, OMA.S_mo_295674.NEList.tails],
+    fun _ => rfl,
+    OMA.S_mo_295674_Proof.neList_tails_append⟩⟩
