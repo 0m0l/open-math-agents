@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, acceptSubmission, gitBlobId, parseKeys, sha256hex } from "../lib/submitcore.ts";
 import { blobKey, HfBucket, R2Mirror } from "../lib/hfbucket.ts";
-import { BACKFILL_SAMPLE_PREFIX, BACKFILL_BATCH, BACKFILL_BUDGET_MS, BACKFILL_RETRY_MINUTES, BACKFILL_RUN_SUBREQUESTS, BACKFILL_STEPS, BACKFILL_SUBREQUESTS_PER_ROW, backfillBatch, backfillSteps,
+import { BACKFILL_RUN_MS, BACKFILL_THROTTLE_PAUSES, BACKFILL_THROTTLE_PAUSE_MS, BACKFILL_SAMPLE_PREFIX, BACKFILL_BATCH, BACKFILL_BUDGET_MS, BACKFILL_RETRY_MINUTES, BACKFILL_RUN_SUBREQUESTS, BACKFILL_STEPS, BACKFILL_SUBREQUESTS_PER_ROW, backfillBatch, backfillSteps,
   blobBackfillRun, blobBackfillStep, D1SubmitStore } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-hfbackfill-"));
@@ -392,8 +392,8 @@ test("a run stops at the first failure (counted, the row kept in D1 and retried 
   const db = await seeded(bodies), g = gateway(), s = hfStore(db, g);
   const badKey = blobKey(await sha256hex(bodies[1]));
   g.failPutFor.add(badKey);
-  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "2", steps: "5" }));
-  // (a 503: the gateway's "slow down", so "throttled"; any other failure stops it as "failed")
+  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "2", steps: "5", throttlePauses: 0 }));
+  // (a 503: the gateway's "slow down", so "throttled" (with no pause left); any other failure stops it as "failed")
   assert.deepEqual([run.steps, run.moved, run.failed, run.stopped], [1, 1, 1, "throttled"]);
   const bad = blobs(db).find((r) => r.content === bodies[1]);
   assert.equal(bad.store, "d1", "a row whose PUT failed keeps its body in D1");
@@ -428,8 +428,10 @@ test("a run keeps to its time and subrequest budgets: no step starts late, each 
     },
   });
   const run = await blobBackfillRun(fake(), { flag: "1", mode: "hf", batch: "300", steps: "6", now: t });
-  assert.deepEqual([run.steps, run.stopped, run.ms], [2, "time", 60_000]);
-  assert.deepEqual(given, [{ batch: 300, budgetMs: BACKFILL_BUDGET_MS }, { batch: 300, budgetMs: 15_000 }]);
+  // (BACKFILL_RUN_MS, 110 s: steps start at 0, 30, 60 and 90 s; the last one's budget cut to the 20 s left)
+  assert.equal(BACKFILL_RUN_MS, 110_000);
+  assert.deepEqual([run.steps, run.stopped, run.ms], [4, "time", 120_000]);
+  assert.deepEqual(given, [{ batch: 300, budgetMs: BACKFILL_BUDGET_MS }, { batch: 300, budgetMs: BACKFILL_BUDGET_MS }, { batch: 300, budgetMs: BACKFILL_BUDGET_MS }, { batch: 300, budgetMs: 20_000 }]);
   // with steps = 1, the step gets exactly what it got before the runs (the batch, BACKFILL_BUDGET_MS)
   given.length = 0;
   await blobBackfillRun(fake(), { flag: "1", mode: "hf", batch: "300", now: t });
@@ -494,7 +496,7 @@ test("throttled (503 SlowDown): the step starts no more rows; those left are tri
   const st = await s.blobBackfillState();
   assert.equal(st.last.throttle.code, "SlowDown");
   // a run stops there too (stopped "throttled"); once the gateway takes PUTs again the rest goes on from the cursor
-  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", steps: "5" }));
+  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", steps: "5", throttlePauses: 0 }));
   assert.deepEqual([run.steps, run.moved, run.stopped], [1, 0, "throttled"]);
   assert.equal(blobs(db).filter((r) => r.store === "d1").length, 10 - out.moved, "nothing cleared while throttled");
   g.throttleAfter = Infinity;
@@ -507,6 +509,41 @@ test("throttled (503 SlowDown): the step starts no more rows; those left are tri
   g2.throttleAfter = 1;
   const one = await quiet(() => hfStore(db2, g2).blobBackfillStep({ concurrency: 1 }));
   assert.deepEqual([one.moved, one.failed, one.attempted, one.stopped, g2.puts()], [1, 1, 2, "throttled", 2]);
+});
+
+test("a throttled step pauses the run (doubling), then the next step goes on; never past the pauses, the steps or the time; a mismatch still stops it", { skip }, async () => {
+  const bodies = Array.from({ length: 12 }, (_, i) => `theorem p${i} : True := trivial\n`);
+  const db = await seeded(bodies), g = gateway(), s = hfStore(db, g);
+  g.throttleAfter = 2;
+  const slept = [];
+  // the gateway takes PUTs again after the first pause (as SlowDown does once the rate drops)
+  const sleep = async (ms) => { slept.push(ms); g.throttleAfter = Infinity; };
+  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "4", steps: "10", sleep }));
+  assert.deepEqual(slept, [BACKFILL_THROTTLE_PAUSE_MS]);
+  assert.equal(run.pauses, 1);
+  assert.equal(run.mismatch, 0);
+  // every row put after the pause is read back and cleared; the throttled ones wait for their retry (never cleared unproved)
+  const left = blobs(db).filter((r) => r.store === "d1");
+  assert.equal(left.length, run.failed);
+  assert.ok(blobs(db).every((r) => (r.store === "hf" && r.content === "") || (r.store === "d1" && bodies.includes(r.content))));
+  assert.ok(run.moved >= 12 - run.failed && run.steps >= 2, JSON.stringify({ ...run, last: undefined }));
+  // a gateway that keeps throttling: BACKFILL_THROTTLE_PAUSES pauses (8 s, 16 s, 32 s), then the run stops "throttled"
+  const many = Array.from({ length: 40 }, (_, i) => `theorem q${i} : True := trivial\n`);
+  const db2 = await seeded(many), g2 = gateway(), s2 = hfStore(db2, g2);
+  g2.throttleAfter = 0;
+  const slept2 = [];
+  const t = clockAt(Date.now());
+  const run2 = await quiet(() => blobBackfillRun(s2, { flag: "1", mode: "hf", batch: "4", steps: "20", now: t, sleep: async (ms) => { slept2.push(ms); t.t += ms; } }));
+  assert.equal(BACKFILL_THROTTLE_PAUSES, 3);
+  assert.deepEqual(slept2, [8_000, 16_000, 32_000]);
+  assert.deepEqual([run2.pauses, run2.moved, run2.stopped], [3, 0, "throttled"]);
+  assert.ok(blobs(db2).every((r) => r.store === "d1"), "nothing cleared while throttled");
+  // no pause that would end past the run's time
+  const db3 = await seeded(bodies), g3 = gateway(), s3 = hfStore(db3, g3);
+  g3.throttleAfter = 0;
+  const slept3 = [];
+  const run3 = await quiet(() => blobBackfillRun(s3, { flag: "1", mode: "hf", batch: "4", steps: "20", runMs: 9_000, sleep: async (ms) => { slept3.push(ms); } }));
+  assert.deepEqual([slept3, run3.stopped], [[], "throttled"]);
 });
 
 test("attested: the gateway checks and echoes x-amz-checksum-sha256 and R2 holds a copy: cleared without a GET, but 1 in 16 still read back", { skip }, async () => {
