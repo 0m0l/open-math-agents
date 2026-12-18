@@ -1,37 +1,27 @@
 import OMAStatements.S_mo_489088
 
-/- References:
-Boris Bilich, MathOverflow answer on the commutator for a Hilbert C-star module, 2025,
-https://mathoverflow.net/a/489180 (using a supplied left action).
--/
-
 open CStarModule
+open scoped ComplexOrder
 
 theorem OMA.solution : type_of% @OMA.S_mo_489088.main := by
-  intro A E _ _ _ _ _ _ _ _ P Q _ hQ D Dadj hAdj a _
+  intro A E _ _ _ _ _ _ _ _ P Q _ hQ D Dadj hadj a _
   constructor
   · intro x hx
-    have inner_smul (u v : E) : inner A (a • u) v = inner A u v * star a := by
-      rw [← CStarModule.star_inner v (a • u), CStarModule.inner_op_smul_right,
-        star_mul, CStarModule.star_inner]
-    let z : E := D ⟨a • (x : E), hx⟩ - a • D x
-    have hz : Set.EqOn (fun y : E => inner A z y) (fun _ => (0 : A)) (Q : Set E) := by
+    let z := D ⟨a • (x : E),hx⟩ - a • D x
+    have hzero : ∀ y ∈ (Q : Set E), inner A z y = 0 := by
       intro y hy
-      change inner A (D ⟨a • (x : E), hx⟩ - a • D x) y = 0
-      rw [CStarModule.inner_sub_left, hAdj ⟨a • (x : E), hx⟩ ⟨y, hy⟩,
-        inner_smul, inner_smul, hAdj x ⟨y, hy⟩, sub_self]
+      change inner A (D ⟨_,hx⟩ - a • D x) y = 0
+      rw [CStarModule.inner_sub_left, inner_op_smul_left, hadj _ (⟨y,hy⟩ : Q), hadj x (⟨y,hy⟩ : Q)]
+      simp
     have hcont : Continuous (fun y : E => inner A z y) :=
       CStarModule.continuous_inner.comp (continuous_const.prodMk continuous_id)
-    have hall := hz.closure hcont continuous_const
-    rw [hQ.closure_eq] at hall
-    exact sub_eq_zero.mp (CStarModule.inner_self.mp (hall (Set.mem_univ z)))
+    have heq : ∀ y : E, inner A z y = 0 := fun y => (closure_minimal (t := {v | inner A z v = 0}) hzero (isClosed_eq hcont continuous_const)) (hQ y)
+    exact sub_eq_zero.mp (CStarModule.inner_self.mp (heq z))
   · intro L
-    let T := (L a).toLinearMap
-    let R := P.comap T ⊓ P
-    let toP : R →ₗ[ℂ] P := Submodule.inclusion inf_le_right
-    let throughT : R →ₗ[ℂ] P := T.restrict (fun _ hx => hx.1)
-    let C := D.comp throughT - T.comp (D.comp toP)
-    refine ⟨C, fun _ => rfl, ?_⟩
-    intro C' hC'
-    ext x
-    exact hC' x
+    let S := P.comap (L a).toLinearMap ⊓ P
+    let left : S →ₗ[ℂ] P := ((L a).toLinearMap.comp S.subtype).codRestrict P (fun x => x.property.1)
+    let right : S →ₗ[ℂ] P := S.subtype.codRestrict P (fun x => x.property.2)
+    refine ⟨D.comp left - (L a).toLinearMap.comp (D.comp right), fun _ => rfl, ?_⟩
+    intro C hC
+    exact LinearMap.ext hC
+

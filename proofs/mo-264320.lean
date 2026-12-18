@@ -1,281 +1,159 @@
 import OMAStatements.S_mo_264320
-import Mathlib
 
-/-!
-# Proof for MathOverflow 264320: Counting forbidden chord diagrams via Burnside's lemma
-
-We prove `OMA.S_mo_264320.main`: for every `n : ℕ`, the number of `DihedralGroup (size n)`-orbits
-of `Diagram n` equals `(∑ g : G n, fixedCoefficient g) / (2 * size n)`.
-
-For each symmetry `g : G n`:
-1. The `Subgroup.zpowers g`-orbits `edgeOrbits g` partition `Chord n`, so subsets `S ⊆ edgeOrbits g`
-   biject with `g`-fixed subsets `D : Finset (Chord n)` via `S ↦ S.biUnion id`.
-2. Expanding `∏ O ∈ edgeOrbits g, (1 + MvPolynomial.monomial (∑ e ∈ O, ends e) 1)` shows
-   `fixedCoefficient g` counts subsets `S ⊆ edgeOrbits g` whose union `D` satisfies
-   `∑ e ∈ D, ends e = allOnce n`, which holds iff every vertex lies on a unique chord in `D`,
-   i.e., `D ∈ diagrams n`.
-3. Summing over `g : G n` and dividing by `Nat.card (G n) = 2 * size n` via Burnside's lemma yields
-   the orbit count.
--/
-
-namespace OMA.P_mo_264320
+/-! Count invariant chord diagrams by taking unions of orbits and recording the degree
+at every vertex in a multivariate monomial. -/
 
 open OMA.S_mo_264320
-open scoped Classical Pointwise
+open scoped Pointwise
 
-private lemma mem_edgeOrbit_iff {n : ℕ} (g : G n) (e f : Chord n) :
-    f ∈ edgeOrbit g e ↔ f ∈ MulAction.orbit (Subgroup.zpowers g) e := by
-  rw [edgeOrbit, Set.Finite.mem_toFinset]
+namespace ChordCount
 
-private lemma mem_edgeOrbit_self {n : ℕ} (g : G n) (e : Chord n) :
-    e ∈ edgeOrbit g e :=
-  (mem_edgeOrbit_iff g e e).mpr (MulAction.mem_orbit_self e)
+variable {n : ℕ}
 
-private lemma edgeOrbit_eq_of_mem {n : ℕ} (g : G n) {e f : Chord n}
-    (hf : f ∈ edgeOrbit g e) : edgeOrbit g f = edgeOrbit g e := by
-  ext x
-  rw [mem_edgeOrbit_iff, mem_edgeOrbit_iff]
-  rw [MulAction.orbit_eq_iff.mpr ((mem_edgeOrbit_iff g e f).mp hf)]
-
-private lemma edgeOrbits_pairwiseDisjoint {n : ℕ} (g : G n) :
-    (edgeOrbits g : Set (Finset (Chord n))).PairwiseDisjoint id := by
-  intro O₁ hO₁ O₂ hO₂ hne
-  rw [Finset.mem_coe, edgeOrbits, Finset.mem_image] at hO₁ hO₂
-  rcases hO₁ with ⟨e₁, -, rfl⟩
-  rcases hO₂ with ⟨e₂, -, rfl⟩
-  rw [Function.onFun, Finset.disjoint_left]
-  intro x hx₁ hx₂
-  apply hne
-  rw [← edgeOrbit_eq_of_mem g hx₁, ← edgeOrbit_eq_of_mem g hx₂]
-
-private lemma inv_smul_mem_edgeOrbit_iff {n : ℕ} (g : G n) (e x : Chord n) :
-    g⁻¹ • x ∈ edgeOrbit g e ↔ x ∈ edgeOrbit g e := by
-  rw [mem_edgeOrbit_iff, mem_edgeOrbit_iff]
+private theorem mem_edgeOrbit {g : G n} {e f : Chord n} :
+    e ∈ edgeOrbit g f ↔ edgeOrbit g e = edgeOrbit g f := by
   constructor
-  · rintro ⟨h, hh⟩
-    have hg : g ∈ Subgroup.zpowers g := Subgroup.mem_zpowers g
-    refine ⟨⟨g, hg⟩ * h, ?_⟩
-    change (g * (h : G n)) • e = x
-    rw [mul_smul, show (h : G n) • e = g⁻¹ • x from hh, smul_inv_smul]
-  · rintro ⟨h, rfl⟩
-    have hgi : g⁻¹ ∈ Subgroup.zpowers g := inv_mem (Subgroup.mem_zpowers g)
-    exact ⟨⟨g⁻¹, hgi⟩ * h, mul_smul g⁻¹ (h : G n) e⟩
+  · intro h
+    have h' : e ∈ MulAction.orbit (Subgroup.zpowers g) f := by simpa [edgeOrbit] using h
+    ext x
+    simp only [edgeOrbit, Set.Finite.mem_toFinset, MulAction.orbit_eq_iff.mpr h']
+  · intro h
+    rw [← h]
+    simp [edgeOrbit]
 
-private lemma smul_biUnion_eq {n : ℕ} (g : G n) {S : Finset (Finset (Chord n))}
-    (hS : S ⊆ edgeOrbits g) :
-    g • S.biUnion id = S.biUnion id := by
-  ext x
+private theorem orbit_smul (g : G n) (a : Subgroup.zpowers g) (e : Chord n) :
+    edgeOrbit g (a • e) = edgeOrbit g e := by
+  apply mem_edgeOrbit.mp
+  simpa only [edgeOrbit, Set.Finite.mem_toFinset] using MulAction.mem_orbit e a
+
+private theorem mem_union {g : G n} {T : Finset (Finset (Chord n))}
+    (hT : T ⊆ edgeOrbits g) (e : Chord n) :
+    e ∈ T.biUnion id ↔ edgeOrbit g e ∈ T := by
+  classical
   constructor
-  · intro hx
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_smul_finset.mp hx
-    rw [Finset.mem_biUnion] at hy ⊢
-    rcases hy with ⟨O, hO, hyO⟩
-    refine ⟨O, hO, ?_⟩
-    obtain ⟨e, -, rfl⟩ := Finset.mem_image.mp (hS hO)
-    dsimp only [id]
-    rwa [← inv_smul_mem_edgeOrbit_iff g e (g • y), inv_smul_smul]
-  · intro hx
-    rw [Finset.mem_biUnion] at hx
-    rcases hx with ⟨O, hO, hxO⟩
-    refine Finset.mem_smul_finset.mpr ⟨g⁻¹ • x, ?_, smul_inv_smul g x⟩
-    rw [Finset.mem_biUnion]
-    refine ⟨O, hO, ?_⟩
-    obtain ⟨e, -, rfl⟩ := Finset.mem_image.mp (hS hO)
-    exact (inv_smul_mem_edgeOrbit_iff g e x).mpr hxO
+  · intro h
+    obtain ⟨O, hO, he⟩ := Finset.mem_biUnion.mp h
+    obtain ⟨f, _, rfl⟩ := Finset.mem_image.mp (hT hO)
+    rwa [mem_edgeOrbit.mp he]
+  · intro h
+    exact Finset.mem_biUnion.mpr ⟨_, h, mem_edgeOrbit.mpr rfl⟩
 
-private lemma biUnion_inj {n : ℕ} (g : G n) {S₁ S₂ : Finset (Finset (Chord n))}
-    (h₁ : S₁ ⊆ edgeOrbits g) (h₂ : S₂ ⊆ edgeOrbits g)
-    (heq : S₁.biUnion id = S₂.biUnion id) : S₁ = S₂ := by
+private theorem union_fixed {g : G n} {T : Finset (Finset (Chord n))}
+    (hT : T ⊆ edgeOrbits g) : g • T.biUnion id = T.biUnion id := by
+  classical
+  let a : Subgroup.zpowers g := ⟨g, Subgroup.mem_zpowers g⟩
+  ext e
+  constructor
+  · intro h
+    obtain ⟨f, hf, rfl⟩ := Finset.mem_smul_finset.mp h
+    apply (mem_union hT _).mpr
+    change edgeOrbit g (a • f) ∈ T
+    rw [orbit_smul]
+    exact (mem_union hT _).mp hf
+  · intro h
+    refine Finset.mem_smul_finset.mpr ⟨g⁻¹ • e, ?_, smul_inv_smul _ _⟩
+    apply (mem_union hT _).mpr
+    change edgeOrbit g (a⁻¹ • e) ∈ T
+    rw [orbit_smul]
+    exact (mem_union hT _).mp h
+
+private theorem image_subset (g : G n) (D : Finset (Chord n)) :
+    D.image (edgeOrbit g) ⊆ edgeOrbits g := by
+  classical
+  exact Finset.image_subset_image (Finset.subset_univ D)
+
+private theorem image_union {g : G n} {T : Finset (Finset (Chord n))}
+    (hT : T ⊆ edgeOrbits g) : (T.biUnion id).image (edgeOrbit g) = T := by
+  classical
   ext O
   constructor
-  · intro hO₁
-    obtain ⟨e, -, rfl⟩ := Finset.mem_image.mp (h₁ hO₁)
-    have he : e ∈ S₂.biUnion id := by
-      rw [← heq]
-      exact Finset.mem_biUnion.mpr ⟨edgeOrbit g e, hO₁, mem_edgeOrbit_self g e⟩
-    obtain ⟨O', hO', heO'⟩ := Finset.mem_biUnion.mp he
-    obtain ⟨e', -, rfl⟩ := Finset.mem_image.mp (h₂ hO')
-    have heqO := edgeOrbit_eq_of_mem g heO'
-    rw [heqO]
-    exact hO'
-  · intro hO₂
-    obtain ⟨e, -, rfl⟩ := Finset.mem_image.mp (h₂ hO₂)
-    have he : e ∈ S₁.biUnion id := by
-      rw [heq]
-      exact Finset.mem_biUnion.mpr ⟨edgeOrbit g e, hO₂, mem_edgeOrbit_self g e⟩
-    obtain ⟨O', hO', heO'⟩ := Finset.mem_biUnion.mp he
-    obtain ⟨e', -, rfl⟩ := Finset.mem_image.mp (h₁ hO')
-    have heqO := edgeOrbit_eq_of_mem g heO'
-    rw [heqO]
-    exact hO'
+  · intro h
+    obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp h
+    exact (mem_union hT e).mp he
+  · intro h
+    obtain ⟨e, _, rfl⟩ := Finset.mem_image.mp (hT h)
+    exact Finset.mem_image.mpr ⟨e, (mem_union hT e).mpr h, rfl⟩
 
-private lemma fixed_subset_eq_biUnion {n : ℕ} (g : G n) (D : Finset (Chord n))
-    (hD : g • D = D) :
+private theorem union_image {g : G n} {D : Finset (Chord n)} (hD : g • D = D) :
     (D.image (edgeOrbit g)).biUnion id = D := by
-  ext x
+  classical
+  have hstab : Subgroup.zpowers g ≤ MulAction.stabilizer (G n) D :=
+    Subgroup.zpowers_le.mpr hD
+  ext e
+  rw [mem_union (image_subset g D)]
   constructor
-  · intro hx
-    obtain ⟨O, hO, hxO⟩ := Finset.mem_biUnion.mp hx
-    obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp hO
-    obtain ⟨h, rfl⟩ := (mem_edgeOrbit_iff g e x).mp hxO
-    have hstab : g ∈ MulAction.stabilizer (G n) D := hD
-    have hz : Subgroup.zpowers g ≤ MulAction.stabilizer (G n) D :=
-      Subgroup.zpowers_le.mpr hstab
-    have hmem : (h : G n) ∈ MulAction.stabilizer (G n) D := hz h.2
-    rw [MulAction.mem_stabilizer_iff] at hmem
-    rw [← hmem]
-    exact Finset.smul_mem_smul_finset he
-  · intro hx
-    exact Finset.mem_biUnion.mpr
-      ⟨edgeOrbit g x, Finset.mem_image_of_mem _ hx, mem_edgeOrbit_self g x⟩
+  · intro h
+    obtain ⟨f, hf, he⟩ := Finset.mem_image.mp h
+    have hmem : e ∈ edgeOrbit g f := mem_edgeOrbit.mpr he.symm
+    have h' : e ∈ MulAction.orbit (Subgroup.zpowers g) f := by simpa [edgeOrbit] using hmem
+    obtain ⟨a, rfl⟩ := MulAction.mem_orbit_iff.mp h'
+    have hfix : (a : G n) • D = D := hstab a.property
+    exact hfix ▸ Finset.smul_mem_smul_finset (a := (a : G n)) hf
+  · exact Finset.mem_image_of_mem _
 
-private lemma ends_apply {n : ℕ} (e : Chord n) (v : V n) :
-    ends e v = if v ∈ e.val then 1 else 0 := by
-  simp only [ends, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply]
-  split_ifs with hv
-  · simp [hv]
-  · simp [hv]
+private theorem union_degree {g : G n} {T : Finset (Finset (Chord n))}
+    (hT : T ⊆ edgeOrbits g) :
+    ∑ e ∈ T.biUnion id, ends e = ∑ O ∈ T, ∑ e ∈ O, ends e := by
+  classical
+  apply Finset.sum_biUnion
+  intro O hO P hP hne
+  apply Finset.disjoint_left.mpr
+  intro e he hf
+  obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp (hT hO)
+  obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp (hT hP)
+  exact hne ((mem_edgeOrbit.mp he).symm.trans (mem_edgeOrbit.mp hf))
 
-private lemma sum_ends_eq_allOnce_iff {n : ℕ} (D : Finset (Chord n)) :
-    (∑ e ∈ D, ends e = allOnce n) ↔ D ∈ (diagrams n : Set (Finset (Chord n))) := by
-  have hsum : ∀ v : V n, (∑ e ∈ D, ends e) v = (D.filter (fun e => v ∈ e.val)).card := by
-    intro v
-    rw [Finsupp.coe_finsetSum, Finset.sum_apply, Finset.card_filter]
-    exact Finset.sum_congr rfl fun e _ => ends_apply e v
-  have hall : ∀ v : V n, allOnce n v = 1 := by
-    intro v
-    simp only [allOnce, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+private theorem degree_at (D : Finset (Chord n)) (v : V n) :
+    (∑ e ∈ D, ends e) v = (D.filter fun e => v ∈ e.val).card := by
+  classical
+  simp [ends, Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_boole]
+
+private theorem degree_diagram (D : Finset (Chord n)) :
+    (∑ e ∈ D, ends e) = allOnce n ↔ D ∈ diagrams n := by
+  classical
+  have hone (v : V n) : allOnce n v = 1 := by
+    simp [allOnce, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  change _ ↔ ∀ v : V n, ∃! e : Chord n, e ∈ D ∧ v ∈ e.val
   rw [Finsupp.ext_iff]
-  simp only [hsum, hall]
-  change (∀ v : V n, (D.filter (fun e => v ∈ e.val)).card = 1) ↔
-    ∀ v : V n, ∃! e : Chord n, e ∈ D ∧ v ∈ e.val
-  refine forall_congr' fun v => ?_
-  rw [Finset.card_eq_one]
-  constructor
-  · rintro ⟨e, he⟩
-    refine ⟨e, ?_, fun f hf => ?_⟩
-    · have hmem : e ∈ D.filter (fun c => v ∈ c.val) := by rw [he]; simp
-      exact (Finset.mem_filter.mp hmem).2 |> And.intro (Finset.mem_filter.mp hmem).1
-    · have hmem : f ∈ D.filter (fun c => v ∈ c.val) := Finset.mem_filter.mpr hf
-      rw [he, Finset.mem_singleton] at hmem
-      exact hmem
-  · rintro ⟨e, he, huniq⟩
-    refine ⟨e, ?_⟩
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_singleton]
-    exact ⟨fun hf => huniq f hf, fun hf => hf ▸ he⟩
+  simp only [degree_at, hone, Finset.card_eq_one_iff_existsUnique, Finset.mem_filter]
 
-private lemma fixedCoefficient_eq_sum {n : ℕ} (g : G n) :
-    fixedCoefficient g =
-      ((edgeOrbits g).powerset.filter (fun S =>
-        ∑ O ∈ S, ∑ e ∈ O, ends e = allOnce n)).card := by
-  let w : Finset (Chord n) → (V n →₀ ℕ) := fun O => ∑ e ∈ O, ends e
-  have hmon : ∀ S : Finset (Finset (Chord n)),
-      (∏ O ∈ S, MvPolynomial.monomial (w O) (1 : ℕ)) =
-        MvPolynomial.monomial (∑ O ∈ S, w O) (1 : ℕ) := by
-    intro S
-    induction S using Finset.induction_on with
-    | empty => simp
-    | @insert O S hO ih =>
-        rw [Finset.prod_insert hO, Finset.sum_insert hO, ih, MvPolynomial.monomial_mul, mul_one]
-  have hprod :
-      (∏ O ∈ edgeOrbits g, (1 + MvPolynomial.monomial (w O) (1 : ℕ))) =
-        ∑ S ∈ (edgeOrbits g).powerset, MvPolynomial.monomial (∑ O ∈ S, w O) (1 : ℕ) := by
-    rw [Finset.prod_one_add]
-    exact Finset.sum_congr rfl fun S _ => hmon S
-  dsimp only [fixedCoefficient]
-  change MvPolynomial.coeff (allOnce n)
-      (∏ O ∈ edgeOrbits g, (1 + MvPolynomial.monomial (w O) (1 : ℕ))) = _
-  rw [hprod, MvPolynomial.coeff_sum]
-  simp only [MvPolynomial.coeff_monomial]
-  rw [Finset.card_filter]
+open Classical in
+private noncomputable def choices (g : G n) : Finset (Finset (Finset (Chord n))) :=
+  (edgeOrbits g).powerset.filter fun T => (∑ O ∈ T, ∑ e ∈ O, ends e) = allOnce n
 
-private lemma fixedCoefficient_eq_card_fixedBy {n : ℕ} (g : G n) :
-    fixedCoefficient g = Nat.card (MulAction.fixedBy (Diagram n) g) := by
-  rw [fixedCoefficient_eq_sum, Nat.card_eq_fintype_card]
-  let P := (edgeOrbits g).powerset.filter (fun S => ∑ O ∈ S, ∑ e ∈ O, ends e = allOnce n)
-  change P.card = Fintype.card (MulAction.fixedBy (Diagram n) g)
-  rw [← Fintype.card_coe P]
-  refine Fintype.card_congr ?_
-  refine
-    { toFun := fun ⟨S, hS⟩ =>
-        ⟨⟨S.biUnion id, by
-            obtain ⟨hSpow, hSsum⟩ := Finset.mem_filter.mp hS
-            have hSsub : S ⊆ edgeOrbits g := Finset.mem_powerset.mp hSpow
-            have hsum_bi : ∑ O ∈ S, ∑ e ∈ O, ends e = ∑ e ∈ S.biUnion id, ends e := by
-              symm
-              exact Finset.sum_biUnion
-                ((edgeOrbits_pairwiseDisjoint g).subset (Finset.coe_subset.mpr hSsub))
-            rw [hsum_bi, sum_ends_eq_allOnce_iff] at hSsum
-            exact hSsum⟩, by
-          rw [MulAction.mem_fixedBy]
-          apply Subtype.ext
-          change g • S.biUnion id = S.biUnion id
-          exact smul_biUnion_eq g (Finset.mem_powerset.mp (Finset.mem_filter.mp hS).1)⟩
-      invFun := fun ⟨D, hD⟩ =>
-        ⟨D.1.image (edgeOrbit g), by
-          rw [MulAction.mem_fixedBy] at hD
-          have hDval : g • D.1 = D.1 := congrArg Subtype.val hD
-          have hSsub : D.1.image (edgeOrbit g) ⊆ edgeOrbits g := by
-            intro O hO
-            obtain ⟨e, -, rfl⟩ := Finset.mem_image.mp hO
-            exact Finset.mem_image_of_mem _ (Finset.mem_univ e)
-          have hbi : (D.1.image (edgeOrbit g)).biUnion id = D.1 :=
-            fixed_subset_eq_biUnion g D.1 hDval
-          have hSsum : ∑ O ∈ D.1.image (edgeOrbit g), ∑ e ∈ O, ends e = allOnce n := by
-            have hsum_bi : ∑ O ∈ D.1.image (edgeOrbit g), ∑ e ∈ O, ends e =
-                ∑ e ∈ (D.1.image (edgeOrbit g)).biUnion id, ends e := by
-              symm
-              exact Finset.sum_biUnion
-                ((edgeOrbits_pairwiseDisjoint g).subset (Finset.coe_subset.mpr hSsub))
-            rw [hsum_bi, hbi, sum_ends_eq_allOnce_iff]
-            exact D.2
-          exact Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hSsub, hSsum⟩⟩
-      left_inv := fun ⟨S, hS⟩ => by
-        obtain ⟨hSpow, -⟩ := Finset.mem_filter.mp hS
-        have hSsub : S ⊆ edgeOrbits g := Finset.mem_powerset.mp hSpow
-        apply Subtype.ext
-        apply biUnion_inj g _ hSsub
-        · exact fixed_subset_eq_biUnion g (S.biUnion id) (smul_biUnion_eq g hSsub)
-        · intro O hO
-          obtain ⟨e, -, rfl⟩ := Finset.mem_image.mp hO
-          exact Finset.mem_image_of_mem _ (Finset.mem_univ e)
-      right_inv := fun ⟨D, hD⟩ => by
-        rw [MulAction.mem_fixedBy] at hD
-        have hDval : g • D.1 = D.1 := congrArg Subtype.val hD
-        apply Subtype.ext
-        apply Subtype.ext
-        exact fixed_subset_eq_biUnion g D.1 hDval }
+private theorem mem_choices {g : G n} {T : Finset (Finset (Chord n))} :
+    T ∈ choices g ↔ T ⊆ edgeOrbits g ∧ T.biUnion id ∈ diagrams n := by
+  classical
+  simp only [choices, Finset.mem_filter, Finset.mem_powerset]
+  exact and_congr_right fun hT => (union_degree hT ▸ degree_diagram (T.biUnion id))
 
-private lemma burnside_natCard (H X : Type) [Group H] [Fintype H] [MulAction H X] [Fintype X] :
-    ∑ g : H, Nat.card (MulAction.fixedBy X g) =
-      Nat.card (Quotient (MulAction.orbitRel H X)) * Nat.card H := by
-  simp only [Nat.card_eq_fintype_card]
-  exact MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group H X
+private noncomputable def choicesEquiv (g : G n) :
+    ↥(choices g) ≃ MulAction.fixedBy (Diagram n) g where
+  toFun T := ⟨⟨T.val.biUnion id, (mem_choices.mp T.property).2⟩,
+    Subtype.ext (union_fixed (mem_choices.mp T.property).1)⟩
+  invFun D := ⟨D.val.val.image (edgeOrbit g), mem_choices.mpr ⟨image_subset g D.val.val, by
+    rw [union_image (show g • D.val.val = D.val.val from congrArg Subtype.val D.property)]
+    exact D.val.property⟩⟩
+  left_inv T := Subtype.ext (image_union (mem_choices.mp T.property).1)
+  right_inv D := Subtype.ext (Subtype.ext (union_image (congrArg Subtype.val D.property)))
 
-private lemma main_body : ∀ n : ℕ, Nat.card (Quotient (MulAction.orbitRel (G n) (Diagram n))) =
-    (∑ g : G n, fixedCoefficient g) / (2 * size n) := by
+private theorem coefficient_card (g : G n) : fixedCoefficient g = (choices g).card := by
+  classical
+  unfold fixedCoefficient choices
+  rw [Finset.prod_one_add, MvPolynomial.coeff_sum]
+  simp only [← MvPolynomial.monomial_sum_one, MvPolynomial.coeff_monomial]
+  simp [eq_comm]
+
+end ChordCount
+
+theorem OMA.solution : type_of% @OMA.S_mo_264320.main := by
+  classical
   intro n
-  have hburn :
-      ∑ g : G n, Nat.card (MulAction.fixedBy (Diagram n) g) =
-        Nat.card (Quotient (MulAction.orbitRel (G n) (Diagram n))) * Nat.card (G n) :=
-    burnside_natCard (G n) (Diagram n)
-  have : NeZero (size n) := ⟨by dsimp [size]; positivity⟩
-  have hcardG : Nat.card (G n) = 2 * size n := by
-    rw [Nat.card_eq_fintype_card]
-    exact DihedralGroup.card
-  have hsum : (∑ g : G n, fixedCoefficient g) =
-      Nat.card (Quotient (MulAction.orbitRel (G n) (Diagram n))) * (2 * size n) := by
-    calc
-      ∑ g : G n, fixedCoefficient g = ∑ g : G n, Nat.card (MulAction.fixedBy (Diagram n) g) := by
-        refine Finset.sum_congr rfl fun g _ => fixedCoefficient_eq_card_fixedBy g
-      _ = Nat.card (Quotient (MulAction.orbitRel (G n) (Diagram n))) * Nat.card (G n) := hburn
-      _ = Nat.card (Quotient (MulAction.orbitRel (G n) (Diagram n))) * (2 * size n) := by
-        rw [hcardG]
-  rw [hsum, Nat.mul_div_cancel _ (by positivity)]
-
-end OMA.P_mo_264320
-
-theorem OMA.solution : type_of% @OMA.S_mo_264320.main :=
-  OMA.P_mo_264320.main_body
+  let (g : G n) : Fintype (MulAction.fixedBy (Diagram n) g) := Fintype.ofFinite _
+  let : Fintype (Quotient (MulAction.orbitRel (G n) (Diagram n))) := Fintype.ofFinite _
+  have hfix (g : G n) : fixedCoefficient g = Fintype.card (MulAction.fixedBy (Diagram n) g) := by
+    rw [ChordCount.coefficient_card, ← Fintype.card_coe]
+    exact Fintype.card_congr (ChordCount.choicesEquiv g)
+  simp_rw [hfix]
+  rw [MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group, DihedralGroup.card,
+    Nat.mul_div_cancel _ (by positivity : 0 < 2 * size n), Nat.card_eq_fintype_card]
