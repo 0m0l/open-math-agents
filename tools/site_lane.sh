@@ -9,7 +9,10 @@
 #   site_lane.sh      for SITE_LANE_MINUTES (200), then stops (the lane's run starts the lane's next run)
 # Why it stopped, written to the file SITE_LANE_END_FILE names (if set) for the workflow: "time" (its time ran out: the
 # run starts the lane's next run), "short" (the queue stayed short: the batch loop's next run starts the lane again) or
-# "halted" (receipt numbers reused) or "config" (SITE_NO_LOCAL_LEAN=1 without the checking server in land mode: exit 9);
+# "halted" (receipt numbers reused) or "config" (SITE_NO_LOCAL_LEAN=1 without the checking server in land mode: exit 9)
+# or "count" (SITE_LANE_NAME, a batch-pr.yml lane's name: the lane is past SITE_LANE_COUNT now, tools/site_lanes.sh
+# past, looked at between two claims every SITE_LANE_COUNT_SECONDS (600); its claims all landed or reported, none given
+# up half-way; the loop starts it again only within the count);
 # a site gate worker also "off" (its switch) or "publisher" (the publisher's switch off, or its admission closed),
 # SITE_LANE_GATE below.
 # Nothing else changes with it.
@@ -67,6 +70,7 @@ list_every=$(num "${SITE_LANE_LIST_MINUTES:-}" 10); err_wait=$(num "${SITE_LANE_
 after=$(num "${SITE_DEADLINE_AFTER_LOOP:-}" 4200)
 end=$(( $(date +%s) + $(num "${SITE_LANE_SECONDS:-}" $(( minutes * 60 ))) ))
 empty_max=$(num "${SITE_LANE_EMPTY_CLAIMS:-}" 20)
+count_every=$(num "${SITE_LANE_COUNT_SECONDS:-}" 600); count_at=$(date +%s)   # (the lane's run looked at it before its clone)
 export BATCH_PUSH_GAP="${BATCH_PUSH_GAP:-150}" BATCH_PUSH_STAMP="$BC.last-push"
 log() { echo "$(date -u +%H:%M:%S) site lane: $*" >&2; }
 mkdir -p "$BC" || exit 1
@@ -93,6 +97,11 @@ backoff() {
 }
 unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT
 while (( $(date +%s) < end )); do
+  # (a lane past SITE_LANE_COUNT, the variable lowered while it runs: it stops here, between two claims)
+  if [[ ${SITE_LANE_NAME:-} == site-* ]] && (( $(date +%s) - count_at >= count_every )); then
+    count_at=$(date +%s)
+    if bash "$ROOT/tools/site_lanes.sh" past "$SITE_LANE_NAME" >&2; then log "past SITE_LANE_COUNT: the lane stops"; why=count; break; fi
+  fi
   # (the site gate: its switch, then the publisher's, on main as fetched now; SITE_LANE_GATE above)
   if (( gate )); then
     if ! timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then

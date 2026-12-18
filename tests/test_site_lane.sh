@@ -24,6 +24,8 @@ mkdir -p "$fx/bin" "$fx/repo/tools" "$fx/ws"
 cat > "$fx/bin/gh" <<EOF
 #!/usr/bin/env bash
 if [[ " \$* " == *" search/issues "* ]]; then echo x >> "$fx/searches"; jq -r "\${!#}" "$fx/search.json"; exit \$?; fi
+if [[ \$1 == api && \$2 == repos/*/actions/variables/SITE_LANE_COUNT ]]; then echo x >> "$fx/varreads"
+  [[ -r "$fx/var" ]] && { cat "$fx/var"; exit 0; }; echo "gh: Resource not accessible by integration (HTTP 403)" >&2; exit 1; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 chmod +x "$fx/bin/gh"; export PATH="$fx/bin:$PATH"
@@ -32,11 +34,12 @@ cat > "$fx/search.json" <<'EOF'
 {"total_count": 1, "incomplete_results": false, "items": [{"number": 7, "title": "[batch] 1 files", "user": {"login": "bob"},
  "created_at": "2026-11-01T00:00:00Z", "updated_at": "2026-11-01T00:00:00Z", "body": "| `proofs/x.lean` | x |"}]}
 EOF
-cp "$here/tools/site_lane.sh" "$here/tools/batch_lib.sh" "$fx/repo/tools/"
+cp "$here/tools/site_lane.sh" "$here/tools/batch_lib.sh" "$here/tools/site_lanes.sh" "$fx/repo/tools/"
 # the stub claim: records what it was given, then behaves as $fx/mode says (exit code, landed count)
 cat > "$fx/repo/tools/site_batch.sh" <<EOF
 #!/usr/bin/env bash
 n=\$(( \$(cat "$fx/calls" 2>/dev/null || echo 0) + 1 )); echo "\$n" > "$fx/calls"
+[[ -r "$fx/var-after" ]] && cp "$fx/var-after" "$fx/var"   # (SITE_LANE_COUNT changed while the claim ran)
 printf '%s %s %s %s %s\n' "\${SITE_DEADLINE:-none}" "\${SITE_OPEN_QUEUE_AT:-none}" "\${BATCH_PUSH_GAP:-none}" "\${BC}" \
   "\$( [[ -r \${SITE_OPEN_QUEUE:-/none} ]] && cat "\$SITE_OPEN_QUEUE" "\$SITE_OPEN_QUEUE.paths" | tr '\n\t' '  ' )" >> "$fx/given"
 read -r rc landed < "$fx/mode"
@@ -115,6 +118,20 @@ echo "empty 0" > "$fx/mode"
 lane env SITE_LANE_SECONDS=2 SITE_LANE_IDLE_SECONDS=3
 (( $(calls) == 1 )) || fail "an empty claim: $(calls) claims (want 1, then the pause)"
 [[ $(why) == time ]] || fail "why the lane stopped after a pause: $(why)"
+# (review round 3) a lane past SITE_LANE_COUNT stops between two claims, never in one: "count"
+echo "0 3" > "$fx/mode"; rm -f "$fx/var" "$fx/var-after" "$fx/varreads"
+lane env SITE_LANE_SECONDS=2 SITE_LANE_NAME=site-3 SITE_LANE_COUNT_SECONDS=0 LANE_COUNT=2
+(( $(calls) == 0 )) && [[ $(why) == count ]] || fail "site-3 past SITE_LANE_COUNT 2: $(calls) claims, $(why)"
+lane env SITE_LANE_SECONDS=2 SITE_LANE_NAME=site-3 SITE_LANE_COUNT_SECONDS=0 LANE_COUNT=6
+(( $(calls) >= 2 )) && [[ $(why) == time ]] || fail "site-3 within SITE_LANE_COUNT 6: $(calls) claims, $(why)"
+echo 3 > "$fx/var-after"   # the variable lowered to 3 during the first claim, read through the API
+lane env SITE_LANE_SECONDS=5 SITE_LANE_NAME=site-3 SITE_LANE_COUNT_SECONDS=0 LANE_COUNT=6 REPO=o/r
+(( $(calls) == 1 )) && [[ $(why) == count ]] && grep -q 'past SITE_LANE_COUNT (3, read now)' "$fx/err" || fail "site-3, the count lowered mid-claim: $(calls) claims, $(why)"
+rm -f "$fx/var" "$fx/var-after" "$fx/varreads"
+lane env SITE_LANE_SECONDS=2 SITE_LANE_NAME=site-1 SITE_LANE_COUNT_SECONDS=0 REPO=o/r
+(( $(calls) >= 2 )) && [[ $(why) == time && ! -e $fx/varreads ]] || fail "site-1 (count default 2): $(calls) claims, $(why), API reads $(cat "$fx/varreads" 2>/dev/null | wc -l)"
+lane env SITE_LANE_SECONDS=2 SITE_LANE_COUNT_SECONDS=0 LANE_COUNT=1
+(( $(calls) >= 2 )) && [[ $(why) == time ]] || fail "no SITE_LANE_NAME: $(calls) claims, $(why)"
 # without SITE_LANE_END_FILE nothing is written (and the lane is as before)
 lane env -u SITE_LANE_END_FILE SITE_LANE_SECONDS=1
 (( RC == 0 )) && [[ $(why) == none ]] || fail "no SITE_LANE_END_FILE: rc $RC, $(why)"
@@ -176,7 +193,8 @@ assert "!inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-')" in nx
 assert "inputs.lane && startsWith(format('{0}', matrix.shard), 'site-')" in again["if"] and "!cancelled()" in again["if"]
 assert again["env"]["LANE"] == "${{ matrix.shard }}"
 # the step scripts, for the stub gh below
-sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github.run_id }}", "9")
+root = sys.argv[1].rsplit("/.github/", 1)[0]
+sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github.run_id }}", "9").replace("bash tools/site_lanes.sh", f"bash {root}/tools/site_lanes.sh")
 # the merger (backlog.yml): the same guard, first, with the same script
 b = yaml.safe_load(open(sys.argv[1].replace("batch-pr.yml", "backlog.yml")))["jobs"]["merge"]
 assert b["steps"][0] == guard, b["steps"][0]
@@ -189,6 +207,9 @@ cat > "$fx/bin/gh" <<EOF
 #!/usr/bin/env bash
 if [[ \$1 == run && \$2 == list ]]; then [[ -r "$fx/runs.json" ]] || exit 1; jq -r "\${!#}" "$fx/runs.json"; exit \$?; fi
 if [[ \$1 == workflow && \$2 == run ]]; then echo "\$*" >> "$fx/dispatched"; exit 0; fi
+if [[ \$1 == api && \$2 == repos/*/actions/variables/SITE_LANE_COUNT ]]; then echo x >> "$fx/varreads"
+  [[ -r "$fx/var" ]] && { cat "$fx/var"; exit 0; }; [[ -e "$fx/var404" ]] && { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
+  echo "gh: Resource not accessible by integration (HTTP 403)" >&2; exit 1; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 runs() { printf '[%s]\n' "$(IFS=,; echo "$*")" > "$fx/runs.json"; }
@@ -204,13 +225,43 @@ mkdir -p "$fx/rt"
 # site-1 5.5, site-2 6.5, site-3 11.5, site-4 16.5 and site-5 21.5 steps; the wait is handed to the work step
 # (LOOP_START_DELAY). (sleep stubbed: it records its seconds)
 mkdir -p "$fx/nosleep"; printf '#!/usr/bin/env bash\necho "$1" >> "%s"\n' "$fx/slept" > "$fx/nosleep/sleep"; chmod +x "$fx/nosleep/sleep"
-for c in "0 60 0" "3 60 180" "5 60 300" "site-0 60 150" "site-1 60 330" "4 0 0" "2 junk 120" "1 999 120" "site-1 30 165" "site-2 60 390" "site-3 60 690" "site-4 60 990" "site-5 60 1290" "site-5 120 2580" "site-3 0 0" "site-7 60 0"; do
+for c in "0 60 0" "3 60 180" "5 60 300" "site-0 60 150" "site-1 60 330" "4 0 0" "2 junk 120" "1 999 120" "site-1 30 165"; do
   read -r sh st want <<< "$c"; rm -f "$fx/slept"; : > "$fx/rt/env"
-  step stagger PATH="$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" SHARD="$sh" STEP="$st"
+  step stagger PATH="$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" GITHUB_OUTPUT="$fx/rt/out" SHARD="$sh" STEP="$st"
   got=$(cat "$fx/slept" 2> /dev/null || echo 0)
   (( RC == 0 )) && [[ $got == "$want" ]] && grep -qx "LOOP_START_DELAY=$want" "$fx/rt/env" ||
     fail "stagger: shard $sh, step $st: rc $RC, slept $got (want $want), $(cat "$fx/rt/env")"
 done
+# (review round 3) the lanes past two wait for their own clone slot on the wall clock (tools/site_lanes.sh slot: 5 steps
+# wide, a cycle of 4; less than half a window into its own: at once), so lanes restarting at different times never clone
+# together; a lane past SITE_LANE_COUNT ends at once (past=1: no clone, no claim), and again after its wait
+mkdir -p "$fx/clock"; printf '#!/usr/bin/env bash\n[[ $1 == +%%s ]] && { cat "%s"; exit 0; }\nexec %s "$@"\n' "$fx/now" "$(command -v date)" > "$fx/clock/date"; chmod +x "$fx/clock/date"
+stag() { rm -f "$fx/slept" "$fx/varreads"; : > "$fx/rt/env"; : > "$fx/rt/out"; echo "$1" > "$fx/now"; shift
+  step stagger PATH="$fx/clock:$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" GITHUB_OUTPUT="$fx/rt/out" "$@"; got=$(cat "$fx/slept" 2> /dev/null || echo 0); }
+for c in "site-2 60 1800000000 0" "site-2 60 1800000149 0" "site-2 60 1800000150 1050" "site-2 60 1800001199 1" \
+         "site-3 60 1800000000 300" "site-4 60 1800000000 600" "site-5 60 1800000000 900" "site-4 60 1800000749 0" \
+         "site-4 60 1800000750 1050" "site-5 120 1800000000 1800" "site-3 0 1800000000 0" "site-3 junk 1800000000 300"; do
+  read -r sh st now want <<< "$c"
+  stag "$now" SHARD="$sh" STEP="$st" LANE_COUNT=6
+  (( RC == 0 )) && [[ $got == "$want" && ! -s $fx/rt/out ]] && grep -qx "LOOP_START_DELAY=$want" "$fx/rt/env" ||
+    fail "clone slot: $sh, step $st, at $now: rc $RC, slept $got (want $want), $(cat "$fx/rt/out")"
+done
+for c in "site-2 -" "site-5 5" "site-7 6" "site-1 1" "site-3 junk"; do
+  read -r sh n <<< "$c"; if [[ $n == - ]]; then stag 1800000150 SHARD="$sh" STEP=60; else stag 1800000150 SHARD="$sh" STEP=60 LANE_COUNT="$n"; fi
+  (( RC == 0 )) && [[ $got == 0 && $(cat "$fx/rt/out") == past=1 && ! -s $fx/rt/env ]] && grep -q 'past SITE_LANE_COUNT' "$fx/out" ||
+    fail "stagger past SITE_LANE_COUNT $n: $sh: rc $RC, slept $got, $(cat "$fx/rt/out") $(cat "$fx/out")"
+done
+# read again through the API after the wait (GH_TOKEN, REPO): lowered to 3 meanwhile, site-3 ends there; site-0 and
+# site-1 never read it (count 2, unset: as before); a token that cannot read it (403): the value at the job's start
+rm -f "$fx/var"; stag 1800000150 SHARD=site-3 STEP=60 LANE_COUNT=6 REPO=o/r
+[[ $RC == 0 && $got == 150 && ! -s $fx/rt/out && $(wc -l < "$fx/varreads") == 2 ]] || fail "site-3, 403: rc $RC, slept $got, $(cat "$fx/rt/out")"
+echo 3 > "$fx/var"; stag 1800000150 SHARD=site-4 STEP=60 LANE_COUNT=6 REPO=o/r
+[[ $RC == 0 && $got == 0 && $(cat "$fx/rt/out") == past=1 ]] && grep -q 'past SITE_LANE_COUNT (3, read now)' "$fx/out" || fail "site-4, the variable read as 3: rc $RC, $(cat "$fx/out")"
+rm -f "$fx/var"; touch "$fx/var404"; stag 1800000150 SHARD=site-2 STEP=60 LANE_COUNT=6 REPO=o/r
+[[ $RC == 0 && $got == 0 && $(cat "$fx/rt/out") == past=1 ]] && grep -q 'past SITE_LANE_COUNT (2, unset now)' "$fx/out" || fail "site-2, the variable deleted: rc $RC, $(cat "$fx/out")"
+rm -f "$fx/var404"
+for sh in site-0 site-1; do stag 1800000150 SHARD=$sh STEP=60 REPO=o/r
+  [[ $RC == 0 && ! -e $fx/varreads && ! -s $fx/rt/out ]] || fail "$sh read the variable or stopped: rc $RC, $(cat "$fx/rt/out")"; done
 # SITE_NO_LOCAL_LEAN: on unless GitHub-hosted (an unknown kind: on); with it on, the job stops for a pull request's
 # run or a dry run, and without the checking server in land mode; it goes on in land mode, the switch in the job's env
 nl_step() { : > "$fx/rt/env"; : > "$fx/rt/out"; step nolocal GITHUB_ENV="$fx/rt/env" GITHUB_OUTPUT="$fx/rt/out" "$@"; }
@@ -479,6 +530,8 @@ echo time > "$fx/rt/lane-end"
 step again LANE=site-3; (( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q 'past SITE_LANE_COUNT' "$fx/out" || fail "site-3 restarted past SITE_LANE_COUNT 2: $(dispatched)"
 step again LANE=site-3 LANE_COUNT=6; (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-3" ]] || fail "site-3 under SITE_LANE_COUNT 6: $(dispatched) ($(cat "$fx/out"))"
 step again LANE=site-5 LANE_COUNT=5; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "site-5 restarted past SITE_LANE_COUNT 5: $(dispatched)"
+echo 3 > "$fx/var"; step again LANE=site-3 LANE_COUNT=6 REPO=o/r; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "site-3 restarted, the variable read as 3: $(dispatched)"
+rm -f "$fx/var"; step again LANE=site-3 LANE_COUNT=6 REPO=o/r; [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-3" ]] || fail "site-3, 403: $(dispatched) ($(cat "$fx/out"))"
 rm -f "$fx/rt/lane-end"; step again LANE=site-0
 (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the lane restarted with no reason written: rc $RC, $(dispatched) ($(cat "$fx/out"))"
 
