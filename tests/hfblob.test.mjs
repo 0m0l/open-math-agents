@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, acceptSubmission, gitBlobId, parseKeys, sha256hex } from "../lib/submitcore.ts";
-import { blobKey, blobStoreMode, HfBucket, signV4 } from "../lib/hfbucket.ts";
+import { BucketError, blobKey, blobStoreMode, HfBucket, redirectAllowed, signV4 } from "../lib/hfbucket.ts";
 import { BLOB_RETRY_MINUTES, D1SubmitStore } from "../lib/submitstore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
 
@@ -63,7 +63,7 @@ function gateway() {
   g.fetch = async (url, init = {}) => {
     const u = new URL(url), method = init.method ?? "GET", headers = Object.fromEntries(Object.entries(init.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
     g.calls.push({ url, method, headers });
-    if (u.host === "cdn.example") {   // the signed CDN address the gateway redirects a GET to
+    if (u.host === "cas-bridge.xethub.hf.co") {   // the signed CDN address the gateway redirects a GET to
       const k = u.searchParams.get("k");
       return g.objects.has(k) ? new Response(g.objects.get(k), { status: 200 }) : new Response("", { status: 404 });
     }
@@ -79,7 +79,7 @@ function gateway() {
       return new Response("", { status: 200 });
     }
     if (!g.objects.has(key)) return new Response("", { status: 404 });
-    return new Response(null, { status: 302, headers: { location: `https://cdn.example/o?k=${encodeURIComponent(key)}&sig=x` } });
+    return new Response(null, { status: 302, headers: { location: g.redirect ? g.redirect(key) : `https://cas-bridge.xethub.hf.co/o?k=${encodeURIComponent(key)}&sig=x` } });
   };
   g.bucket = (o = {}) => new HfBucket({ endpoint: "https://left-to-solve.s3.hf.co", bucket: "proof-intake", region: "us-east-1", keyId: "KEYID", secret: SECRET, fetch: g.fetch, ...o });
   return g;
@@ -94,7 +94,7 @@ test("the bucket client: keys, If-None-Match (412 = there), the 302 followed wit
   assert.equal(g.calls[0].url, `https://left-to-solve.s3.hf.co/proof-intake/blobs/${sha.slice(0, 2)}/${sha}.lean`);
   assert.equal(await b.put(sha, body), "exists");
   assert.equal(await b.get(sha), body);
-  const cdn = g.calls.find((c) => c.url.startsWith("https://cdn.example/"));
+  const cdn = g.calls.find((c) => c.url.startsWith("https://cas-bridge.xethub.hf.co/"));
   assert.ok(cdn && !("authorization" in cdn.headers), "the redirect target got the Authorization header");
   assert.ok(!JSON.stringify(g.calls).includes(SECRET), "the secret left the Worker");
   assert.equal(await b.get("0".repeat(64)), null);
@@ -103,6 +103,31 @@ test("the bucket client: keys, If-None-Match (412 = there), the 302 followed wit
   await assert.rejects(b.get(sha), /sha256 mismatch/);
   g.fail = 1;
   await assert.rejects(b.put(await sha256hex("x"), "x"), (e) => e.status === 503 && !String(e.message).includes(SECRET));
+});
+
+test("the bucket client follows a GET's redirect only to https on Hugging Face's hosts; any other target: an error naming no URL", async () => {
+  const ok = ["https://hf.co/x", "https://huggingface.co/x", "https://cas-bridge.xethub.hf.co/o?sig=1", "https://cdn-lfs.huggingface.co/a",
+    "https://left-to-solve.s3.hf.co/p", "https://HF.CO./x"];
+  const no = ["http://cas-bridge.xethub.hf.co/o", "https://evil.example/o", "https://hf.co.evil.example/o", "https://xhf.co/o",
+    "https://evilhuggingface.co/o", "https://user:pw@hf.co/o", "https://hf.co:8443/o", "ftp://hf.co/o", "data:text/plain,x", "file:///etc/passwd"];
+  for (const u of ok) assert.equal(redirectAllowed(new URL(u)), true, u);
+  for (const u of no) assert.equal(redirectAllowed(new URL(u)), false, u);
+  const g = gateway(), b = g.bucket(), body = "theorem r : True := trivial\n", sha = await sha256hex(body);
+  assert.equal(await b.put(sha, body), "created");
+  // a relative Location: resolved against the gateway (a Hugging Face host): followed
+  g.redirect = (key) => `/cas?k=${encodeURIComponent(key)}`;
+  const seen = g.calls.length;
+  await assert.rejects(b.get(sha), (e) => e instanceof BucketError);   // (the mock serves objects only on the CDN host)
+  assert.ok(g.calls.slice(seen).some((c) => c.url.startsWith("https://left-to-solve.s3.hf.co/cas?")));
+  for (const to of ["https://evil.example/steal?k=", "http://cas-bridge.xethub.hf.co/o?k=", "https://hf.co.evil.example/o?k=", "javascript:alert(1)//"]) {
+    g.redirect = (key) => to + encodeURIComponent(key);
+    const before = g.calls.length;
+    await assert.rejects(b.get(sha), (e) => e instanceof BucketError && e.op === "get" && e.status === 302
+      && !/https?:|evil|blobs\/|cas-bridge/.test(e.message) && !e.message.includes(sha), to);
+    assert.equal(g.calls.length, before + 1, `the client went on to ${to}`);   // the gateway's GET only, never the target
+  }
+  g.redirect = null;
+  assert.equal(await b.get(sha), body);
 });
 
 // --- the D1 store in each mode ---------------------------------------------------------------------------------------
