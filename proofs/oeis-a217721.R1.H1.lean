@@ -1,196 +1,200 @@
 import OMAReductions.R_oeis_a217721_R1
-import Mathlib
 
-namespace OeisA217721R1H1
-private def maskS1 : ℕ := 585619824295159980
-private def primS1 : ℕ := 1922760350154212639070
+-- Step oeis-a217721.R1.H1: hypothesis H1 of reduction oeis-a217721.R1
+-- Credit: @58trgrgy2s-oss
+-- For 2 <= n <= 3000: with 2^k <= n, logb 2 n >= k, and an explicit prime n^2 - d with d <= k^2
+-- (wheel trial division, chunked by k); n = 3, 6 use logb 2 9 >= 3, logb 2 36 >= 5.
 
-private def isPrimeS1 (n : ℕ) : Bool :=
-  if n ≤ 59 then Nat.testBit maskS1 n else (Nat.gcd n primS1 == 1)
+namespace OMA.P_oeis_a217721_R1_H1
 
-private lemma isPrimeS1_le : (List.range 60).all (fun n => isPrimeS1 n == decide n.Prime) = true := by
-  decide +kernel
-
-private lemma primS1_eq : primS1 = ∏ p ∈ (Finset.range 60).filter Nat.Prime, p := by
-  decide +kernel
-
-private lemma primS1_dvd_of_prime (p : ℕ) (hp : p.Prime) (hle : p ≤ 59) : p ∣ primS1 := by
-  rw [primS1_eq]
-  exact Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hp⟩)
-
-private lemma isPrimeS1_iff (n : ℕ) (hn : n ≤ 3720) : isPrimeS1 n = true ↔ n.Prime := by
-  by_cases hle : n ≤ 59
-  · have h := List.all_eq_true.mp isPrimeS1_le n (List.mem_range.mpr (by omega))
-    simp only [beq_iff_eq] at h
-    rw [h, decide_eq_true_eq]
-  · simp only [isPrimeS1, hle, ↓reduceIte, beq_iff_eq]
-    constructor
-    · intro hgcd
-      by_contra hnp
-      have hne1 : n ≠ 1 := by omega
-      have hmp : n.minFac.Prime := Nat.minFac_prime hne1
-      have hmd : n.minFac ∣ n := Nat.minFac_dvd n
-      have hmsq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hnp
-      have hmle : n.minFac ≤ 59 := by
-        by_contra hgt
-        have hnext : 61 ≤ n.minFac := by
-          have hgap : (List.range 1).all (fun k => !decide (60 + k).Prime) = true := by decide +kernel
-          by_contra hlt
-          have hk := List.all_eq_true.mp hgap (n.minFac - 60) (List.mem_range.mpr (by omega))
-          simp only [Bool.not_eq_true', decide_eq_false_iff_not] at hk
-          rw [show 60 + (n.minFac - 60) = n.minFac by omega] at hk
-          exact hk hmp
-        nlinarith
-      have hdp : n.minFac ∣ primS1 := primS1_dvd_of_prime _ hmp hmle
-      have hdg : n.minFac ∣ Nat.gcd n primS1 := Nat.dvd_gcd hmd hdp
-      rw [hgcd] at hdg
-      exact hmp.ne_one (Nat.eq_one_of_dvd_one hdg)
-    · intro hp
-      rw [primS1_eq]
-      exact Nat.Coprime.prod_right fun q hq => by
-        have hq' := Finset.mem_filter.mp hq
-        have hql : q < 60 := Finset.mem_range.mp hq'.1
-        exact (Nat.coprime_primes hp hq'.2).mpr (by omega)
-
-
-private def maskB : ℕ := 615115963954015209624249655058701755054409009644069724097928745935511433694483754841473430857928790629622607076360612365554068718037597375227404914608928200800207582329395774490827329265491753202202193985069832100280894282829895610905532032985447386929681110051127099309117984052318257446290512137320421341651375993919743529393940332703544978295842796604681157612830617816147441563180370599453891242446531666776542384697979279248918917153507610164300805095450234117991931855274987439668423638977294634463539618876877188304288668656469780644256162349589129621426182918689571037910429842717895996425368051996418302035214156761003425019969436865083388532952592498928426806378768225671525760470839622146056740661625695097690610502171131144421839426711904585778798337729449528726194728203117818395871346533433471556181319639944879527718432404275941351464919022279495359775473056761118535897057482334702020780
-private def primB : ℕ := 32168045701294620640542784528790339948233877194320691942185145891299282267301827858653888571839060683272964561610584928186988417578628002164703214171886786674939229756995037948648764395815023828302075665575157444314888026597263860661329372914653569353793099298110675747350882790738560504203040701810341941708299622684490034096044813598620265415917639053746497235391136440302245789388254695779136731649800394506848929333145878530882213856197884249924547399964854198069822375137903081024076929384147929193137113526392755836579289549478579290452268939901979700471063927494017934966444321544366172821328331594633610382125706058876853547226087239883300617652283490533003594791263352959054462749797306249090980395611964267800503252038457335033313795602693077546698568637990958724330204623439796907591665382645834031069255935284471220807454228319296688920584085335472718329592051095415453044678394165684806378988279115886003157346770618086197177915711919073761067762851185521820721234741469743161977521133701014646127271467607781556452183022747304328968569762845560612547433674751786878599906965681440208752545256167893937149981302815649814189368936710313993410230722909653878077249333284817971697995680522014814159427306342163589001701963174986335625857360402348009648300874365370
-
-private def isPrime_small (n : ℕ) : Bool :=
-  if n ≤ 2999 then Nat.testBit maskB n else (Nat.gcd n primB == 1)
-
-private lemma maskB_ok : (List.range 3000).all (fun n => Nat.testBit maskB n == isPrimeS1 n) = true := by
-  decide +kernel
-
-private lemma primB_ok : (List.range 3000).all (fun p => !isPrimeS1 p || decide (primB % p = 0)) = true := by
-  decide +kernel
-
-private lemma primB_dvd_of_prime (p : ℕ) (hp : p.Prime) (hle : p ≤ 2999) : p ∣ primB := by
-  have h := List.all_eq_true.mp primB_ok p (List.mem_range.mpr (by omega))
-  have hps : isPrimeS1 p = true := (isPrimeS1_iff p (by omega)).mpr hp
-  simp only [hps, Bool.not_true, Bool.false_or, decide_eq_true_eq] at h
-  exact Nat.dvd_of_mod_eq_zero h
-
-private lemma isPrime_small_prime (n : ℕ) (hn : n ≤ 9006000) (h : isPrime_small n = true) : n.Prime := by
-  by_cases hle : n ≤ 2999
-  · simp only [isPrime_small, hle, ↓reduceIte] at h
-    have hm := List.all_eq_true.mp maskB_ok n (List.mem_range.mpr (by omega))
-    rw [beq_iff_eq] at hm
-    rw [h] at hm
-    exact (isPrimeS1_iff n (by omega)).mp hm.symm
-  · simp only [isPrime_small, hle, ↓reduceIte, beq_iff_eq] at h
-    by_contra hnp
-    set m := n.minFac
-    have hm : m.Prime := Nat.minFac_prime (by omega)
-    have hmdvd : m ∣ n := Nat.minFac_dvd n
-    have hmsq : m ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hnp
-    have hmlt : m < 3001 := by nlinarith
-    have hmle : m ≤ 2999 := by
-      have hne3000 : m ≠ 3000 := fun h => absurd (h ▸ hm) (by norm_num)
+/-- trial division by `d, d + 2, d + 6, d + 8, …` (the numbers `≡ ±1 mod 6` from `d ≡ 5`) -/
+def pw (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | f + 1, d => Nat.blt n (d * d) ||
+      (!(Nat.beq (n % d) 0) && !(Nat.beq (n % (d + 2)) 0) && pw n f (d + 6))
+theorem pw_sound (n : ℕ) : ∀ (f d : ℕ), d % 6 = 5 → pw n f d = true →
+    ∀ e, d ≤ e → e * e ≤ n → (e % 6 = 1 ∨ e % 6 = 5) → n % e ≠ 0 := by
+  intro f
+  induction f with
+  | zero => intro d _ h; simp [pw] at h
+  | succ f ih =>
+    intro d hd h e hde hen he6
+    simp only [pw, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true, Bool.not_eq_true',
+      Bool.eq_false_iff, Nat.beq_eq, ne_eq] at h
+    rcases h with h | ⟨⟨h1, h2⟩, h3⟩
+    · exfalso
+      have : d * d ≤ e * e := Nat.mul_le_mul hde hde
       omega
-    have hmprim : m ∣ primB := primB_dvd_of_prime m hm hmle
-    have hd1 : m ∣ 1 := by rw [← h]; exact Nat.dvd_gcd hmdvd hmprim
-    exact hm.not_dvd_one hd1
+    · have hc : e = d ∨ e = d + 2 ∨ d + 6 ≤ e := by omega
+      rcases hc with rfl | rfl | hc
+      · exact h1
+      · exact h2
+      · exact ih (d + 6) (by omega) h3 e hc hen he6
 
+/-- primality from the 6-wheel trial division -/
+def pt (n : ℕ) : Bool :=
+  Nat.ble 5 n && !(Nat.beq (n % 2) 0) && !(Nat.beq (n % 3) 0) && pw n 1000 5
 
-private def okOne (n d : ℕ) : Bool :=
-  if n ≤ 1 || n == 3 || n == 6 || 3000 < n then true
-  else
-    let s := Nat.size n - 1
-    decide (d ≤ s * s) && decide (d ≤ n * n) && isPrime_small (n * n - d)
+theorem pt_sound (n : ℕ) (h : pt n = true) : n.Prime := by
+  simp only [pt, Bool.and_eq_true, Nat.ble_eq, Bool.not_eq_true', Bool.eq_false_iff, Nat.beq_eq,
+    ne_eq] at h
+  obtain ⟨⟨⟨h5, h2⟩, h3⟩, hw⟩ := h
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hmp := Nat.minFac_prime (show n ≠ 1 by omega)
+  have hdvd := Nat.minFac_dvd n
+  have hm2 : n.minFac ≠ 2 := fun h => h2 (Nat.mod_eq_zero_of_dvd (h ▸ hdvd))
+  have hm3 : n.minFac ≠ 3 := fun h => h3 (Nat.mod_eq_zero_of_dvd (h ▸ hdvd))
+  have hm5 : 5 ≤ n.minFac := by
+    have := hmp.two_le
+    rcases (show n.minFac = 2 ∨ n.minFac = 3 ∨ n.minFac = 4 ∨ 5 ≤ n.minFac by omega) with
+      h | h | h | h
+    · exact absurd h hm2
+    · exact absurd h hm3
+    · exfalso; rw [h] at hmp; norm_num at hmp
+    · exact h
+  have h6 : n.minFac % 6 = 1 ∨ n.minFac % 6 = 5 := by
+    have a2 : ¬ 2 ∣ n.minFac := fun hd =>
+      hm2 ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hmp).mp hd).symm
+    have a3 : ¬ 3 ∣ n.minFac := fun hd =>
+      hm3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hmp).mp hd).symm
+    omega
+  exact pw_sound n 1000 5 rfl hw n.minFac hm5 (by nlinarith) h6
+    (Nat.mod_eq_zero_of_dvd hdvd)
 
-private def checkWord : ℕ → ℕ → ℕ → Bool
-  | _, _, 0 => true
-  | base, w, k + 1 => okOne base (w % 128) && checkWord (base + 1) (w >>> 7) k
-
-private lemma checkWord_spec : ∀ k base w, checkWord base w k = true →
-    ∀ i, base ≤ i → i < base + k → ∃ v, okOne i v = true
-  | 0, _, _, _, _, h1, h2 => by omega
-  | k + 1, base, w, h, i, h1, h2 => by
-    simp only [checkWord, Bool.and_eq_true] at h
-    by_cases hi : i = base
-    · subst hi; exact ⟨w % 128, h.1⟩
-    · exact checkWord_spec k (base + 1) (w >>> 7) h.2 i (by omega) (by omega)
-
-private def checkWords : ℕ → List ℕ → Bool
+def go (k : ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
-  | base, w :: ws => checkWord base w 64 && checkWords (base + 64) ws
+  | n, d :: l => Nat.ble d (k * k) && Nat.ble d (n * n) && pt (n * n - d) && go k (n + 1) l
 
-private lemma checkWords_spec : ∀ base ws, checkWords base ws = true →
-    ∀ i, base ≤ i → i < base + 64 * ws.length → ∃ v, okOne i v = true
-  | _, [], _, _, h1, h2 => by simp at h2; omega
-  | base, w :: ws, h, i, h1, h2 => by
-    simp only [checkWords, Bool.and_eq_true] at h
-    simp only [List.length_cons, Nat.mul_add, mul_one] at h2
-    by_cases hi : i < base + 64
-    · exact checkWord_spec 64 base w h.1 i h1 hi
-    · exact checkWords_spec (base + 64) ws h.2 i (by omega) (by omega)
+theorem go_sound (k : ℕ) : ∀ (l : List ℕ) (n b : ℕ), go k n l = true → n + l.length = b →
+    ∀ m, n ≤ m → m < b → ∃ d, d ≤ k * k ∧ d ≤ m * m ∧ (m * m - d).Prime := by
+  intro l
+  induction l with
+  | nil => intro n b _ hb m h1 h2; simp at hb; omega
+  | cons d l ih =>
+    intro n b h hb m h1 h2
+    simp only [go, Bool.and_eq_true, Nat.ble_eq] at h
+    obtain ⟨⟨⟨hk, hn⟩, hp⟩, hg⟩ := h
+    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
+    · exact ⟨d, hk, hn, pt_sound _ hp⟩
+    · exact ih (n + 1) b hg (by simp at hb; omega) m hlt h2
 
-private def cw0 : List ℕ := [11845557308871646394321189224269329118004521047231840036272137167397506365476732305489643150332156819627504592854531052477978479968256, 12113109019305395749041772055123673001295943124883463333813114140755141726337200640803121446335655751596421706502142668797482172007171, 11505206561940007647652498780047453025592360946210872777855514325453848258694542157246300584888171600095004719307556184062980520068099, 79631780575353880154543256448470516658838117448132659981500932883483332315752129340811887793607011368239120216546028818217211382514439, 68365069557274029562358780828033539150717442740163830682079865015894892678314486046475214307720393320604636883384443047585619374162191, 35009853346560411578142674980320138088028031621090474412611850757531739846986841847688881034541172819993904879480276761696159628579075, 12025103706446716559168422442962524465733518504521117213463761380332326746672154863974820677716915473441881014866735456053906257299717, 114073185355994127319621799954355768546901881548038432746418361916923274683638205543596548150032853253746724289167313987014206192468229, 11490650300214208567149555239814658008451211910139554801421567743539552124706190186424362832825992829231710711060389767129108933001477, 57716604601468168715963137288600401324736251772073510560922605269703610021500905776602650527297253874966721040723020638988498167383047, 102441857568376479398794743437312504090363628836308652227652524504061551943693189512058549127293753918019160875216514199232955832978435, 68809406118893567863593137461707079537006081382096333183943186476394827615576657825977137101562067776928892071784079325861359095563267, 45918283118423864046948307219144343823703652968486206305128460487745876115273290203507443036848344232007041129763911300616005087185421, 34654220595678755663141266301976926349099708938009492818084086046851808951165566036325390280950089061267177162260900155566544518890499, 11582142984762608958745964628929715415226400106591509239018459120422079480733598309676975479820026050795025997498467515455430191202565, 11579397518508144666808834739244999908987974906951562180800772537870317508115493395315521955648102059894001120818185758547509994931211]
-private def cw1 : List ℕ := [34381843871060448455888253960949666015292830572661849975829551193129880424043616033391190216766040658297963363650280812454575320811267, 102966601002108269202519028293300606945302489894695795498041102811765754473573038954432667106666450056237190276332139910738491036059397, 45563294667704659716983145697483682813348190938481571432647396974693915783868593505621460119370467734541870576607259628767368196473093, 79811306073001596251211509162825031200776507726826683185160064578043514973890759079357193724367595662260925394892847146964184677304593, 11492762083838608866629833920150717846217940544396155717890339724472283563522805826047769866452304704751247420669189598222456595858479, 181940524911137240632563161891819482489055017437010870802731151289249809045924174525435717997977067553542070951631763496722857630126085, 68908507568211952334759574134310551953986784945851017143834330324127874669165867610079947002886037017428248643191348235728692325826833, 35271193710699788876695344276441543779533044714990304996869581589391730331055102858697555918491456382322701117037550624852780859312917, 45561215416650851080299937199865928415535663537647167088208274811691772235229726409359982451208719011730779368602725880021237211677469, 102706706711447166315108454067281006600873435877101328866582756155608745941837348714136947521462413991851281283409685639658569038643467, 11501047688610811472850238323406110602709176650721476455208770809103174761775111866212784591171194674720744687390479732244420667460867, 216982905420930590558389262827384299393856551082208402535847375454651817030688008018077098467303524918379626985922147094192184170464773, 34828899165487794378945669652140202531547140987205480328037538093060881735163204353558094058102435403845016868272297944308704352486963, 102708775298686862415429475303734447740109506764600752373831176377878151226221615646107019094843463420280860034057269847153929154282775, 45652052587185671383086961315704079255163902471040139940385457918213603357394642243029893288427932879448808017511286342843504649389069, 114147359053405501188884637303268473547332869776019498223576552459828558933813291308002465678679307103206140260659392586647455974671375]
-private def cw2 : List ℕ := [114767066982079215581776345147087220467513806908538036723139889639462986188191614960175199160986876919100599362180329748535827553766147, 125597103969643387108551165563239074933124922347291084081659119456778192629728725892015459060257219657953778602704164004272894715904263, 13002443119522379241001533414550640487728877479185808026524944645964418787493306842468513682487464520142496897465620732859050381918491, 11848367886466410289481798490995197581846217211958585904376520482363750613180901043509131731314675776705138763225747729783251465158923, 56919456650360008912472998762799912811951965443547314928618818720882704870692197186091076951371548254275846511923431071907264940231973, 13013533506112122881545431237315711667606089777801534789883371770281708045574870426252900414751635099396222596839560364739140713039375, 69608579422210785982201889125551745220122232522494605911128992365863478167313486132842041885513477434489059026339267340775035521551119, 125157652068242561209726091457264585249242263868479007359559330023969045596640924598658885660129195461283895116680466294282499846621755, 11670212816045887340791399635773215608222084061525996709670512744793129964377659321563382897257033504967564829574521138921293217974039, 35095773487266393483234069236762756294777253838655738920547151987599527256974865214167183723394183125352385872891459530655133513863429, 56918070443122634779733752242708941162234344171300171392592082821528295153213102646055461742261385021265260793233085491772868556375569, 81855504909699322892543857711840639126718796856414727281844389031392800959239886859226667464314437829468670068444431612915297315767063, 45918889637944011314537417176744286309279928223593460838355025944363179118203671473945778687309212644649814953612850641264302945782551, 46093584373582654932420861365136573637783331850976492415660724278732080313641184219807388835908332507584265607901483028949685598799635, 72198645635173720208047232469475474777819302888794104732017871984814605875343243418218644187243003598296905713618993935]
-private lemma cwl0 : checkWords 0 cw0 = true := by decide +kernel
-private lemma cwl1 : checkWords 1024 cw1 = true := by decide +kernel
-private lemma cwl2 : checkWords 2048 cw2 = true := by decide +kernel
+theorem key (n d : ℕ) (hL : (d : ℝ) ≤ Real.logb 2 n ^ 2) (hdn : d ≤ n * n)
+    (hp : (n * n - d).Prime) :
+    ∃ p : ℕ, p.Prime ∧ (n : ℝ) ^ 2 - Real.logb 2 n ^ 2 ≤ p ∧ p ≤ n ^ 2 := by
+  refine ⟨n * n - d, hp, ?_, by rw [sq]; omega⟩
+  rw [Nat.cast_sub hdn]
+  push_cast
+  nlinarith
 
-private lemma exists_ok (n : ℕ) (hhi : n < 3008) : ∃ v, okOne n v = true := by
-  by_cases h0 : n < 1024
-  · exact checkWords_spec 0 cw0 cwl0 n (by omega) (by simp only [cw0, List.length_cons, List.length_nil]; omega)
-  · by_cases h1 : n < 2048
-    · exact checkWords_spec 1024 cw1 cwl1 n (by omega) (by simp only [cw1, List.length_cons, List.length_nil]; omega)
-    · exact checkWords_spec 2048 cw2 cwl2 n (by omega) (by simp only [cw2, List.length_cons, List.length_nil]; omega)
+theorem keyk (n k d : ℕ) (hn : 0 < n) (hk : 2 ^ k ≤ n) (hd : d ≤ k * k) (hdn : d ≤ n * n)
+    (hp : (n * n - d).Prime) :
+    ∃ p : ℕ, p.Prime ∧ (n : ℝ) ^ 2 - Real.logb 2 n ^ 2 ≤ p ∧ p ≤ n ^ 2 := by
+  apply key n d _ hdn hp
+  have h1 : (k : ℝ) ≤ Real.logb 2 n := by
+    rw [Real.le_logb_iff_rpow_le (by norm_num) (by exact_mod_cast hn), Real.rpow_natCast]
+    exact_mod_cast hk
+  have h0 : (0 : ℝ) ≤ k := by positivity
+  have : (d : ℝ) ≤ (k : ℝ) * k := by exact_mod_cast hd
+  nlinarith
 
+theorem sp3 : ∃ p : ℕ, p.Prime ∧ ((3 : ℕ) : ℝ) ^ 2 - Real.logb 2 (3 : ℕ) ^ 2 ≤ p ∧ p ≤ 3 ^ 2 := by
+  apply key 3 2 _ (by norm_num) (by norm_num)
+  have h9 : Real.logb 2 (9 : ℝ) = 2 * Real.logb 2 3 := by
+    rw [show (9 : ℝ) = 3 ^ 2 by norm_num, Real.logb_pow]; push_cast; ring
+  have h8 : (3 : ℝ) ≤ Real.logb 2 9 := by
+    rw [Real.le_logb_iff_rpow_le (by norm_num) (by norm_num)]; norm_num
+  push_cast
+  nlinarith
 
-private lemma size_sub_one_le_logb (n : ℕ) (hn : 2 ≤ n) : ((Nat.size n - 1 : ℕ) : ℝ) ≤ Real.logb 2 (n : ℝ) := by
-  have hpos : 0 < Nat.size n := Nat.size_pos.mpr (by omega)
-  have h2pow : 2 ^ (Nat.size n - 1) ≤ n := by
-    have hlt := Nat.lt_size.mp (show Nat.size n - 1 < Nat.size n by omega)
-    exact hlt
-  have h2r : (2 : ℝ) ^ (Nat.size n - 1) ≤ (n : ℝ) := by exact_mod_cast h2pow
-  rw [Real.le_logb_iff_rpow_le (by norm_num) (by positivity), Real.rpow_natCast]
-  exact h2r
+theorem sp6 : ∃ p : ℕ, p.Prime ∧ ((6 : ℕ) : ℝ) ^ 2 - Real.logb 2 (6 : ℕ) ^ 2 ≤ p ∧ p ≤ 6 ^ 2 := by
+  apply key 6 5 _ (by norm_num) (by norm_num)
+  have h9 : Real.logb 2 (36 : ℝ) = 2 * Real.logb 2 6 := by
+    rw [show (36 : ℝ) = 6 ^ 2 by norm_num, Real.logb_pow]; push_cast; ring
+  have h8 : (5 : ℝ) ≤ Real.logb 2 36 := by
+    rw [Real.le_logb_iff_rpow_le (by norm_num) (by norm_num)]; norm_num
+  push_cast
+  nlinarith
 
-end OeisA217721R1H1
+set_option maxHeartbeats 2000000 in
+theorem ch0 : ∀ m, 8 ≤ m → m < 16 → ∃ d, d ≤ 3 * 3 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 3 [3, 2, 3, 8, 5, 2, 3, 2] 8 _ (by decide +kernel) (by decide +kernel)
 
+set_option maxHeartbeats 2000000 in
+theorem ch1 : ∀ m, 16 ≤ m → m < 32 → ∃ d, d ≤ 4 * 4 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 4 [5, 6, 7, 2, 3, 2, 5, 6, 5, 6, 3, 2, 11, 2, 13, 8] 16 _ (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 2000000 in
+theorem ch2 : ∀ m, 32 ≤ m → m < 64 → ∃ d, d ≤ 5 * 5 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 5 [3, 2, 3, 2, 5, 2, 5, 10, 3, 12, 5, 2, 3, 8, 3, 2, 7, 2, 23, 8, 5, 6, 7, 2, 15, 20, 3, 12, 7, 2, 11, 2] 32 _ (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 2000000 in
+theorem ch3 : ∀ m, 64 ≤ m → m < 128 → ∃ d, d ≤ 6 * 6 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 6 [3, 6, 7, 6, 3, 2, 11, 2, 5, 6, 5, 2, 27, 2, 5, 12, 3, 8, 5, 6, 13, 6, 3, 8, 3, 2, 7, 8, 3, 2, 5, 12, 7, 6, 3, 10, 27, 8, 5, 2, 17, 22, 23, 2, 7, 14, 3, 20, 3, 6, 13, 6, 5, 2, 3, 2, 11, 2, 5, 8, 3, 6, 17, 2] 64 _ (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 2000000 in
+theorem ch4 : ∀ m, 128 ≤ m → m < 256 → ∃ d, d ≤ 7 * 7 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 7 [3, 8, 11, 2, 5, 6, 17, 2, 3, 12, 7, 2, 3, 14, 3, 6, 5, 2, 3, 8, 11, 8, 17, 14, 5, 10, 27, 2, 7, 18, 11, 20, 11, 2, 7, 8, 3, 14, 5, 6, 5, 2, 21, 10, 3, 2, 5, 32, 5, 2, 17, 12, 19, 12, 5, 2, 5, 8, 5, 6, 5, 44, 3, 2, 7, 6, 3, 14, 23, 6, 5, 20, 11, 14, 3, 6, 5, 2, 3, 8, 3, 12, 11, 2, 5, 8, 17, 6, 7, 2, 3, 10, 3, 18, 5, 2, 17, 26, 5, 8, 7, 8, 11, 2, 5, 2, 5, 6, 5, 2, 11, 2, 7, 8, 15, 20, 23, 8, 7, 2, 11, 10, 3, 12, 5, 2, 3, 14] 128 _ (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 2000000 in
+theorem ch5 : ∀ m, 256 ≤ m → m < 512 → ∃ d, d ≤ 8 * 8 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 8 [15, 2, 11, 2, 11, 8, 5, 6, 5, 2, 3, 2, 3, 8, 7, 8, 11, 2, 35, 6, 13, 12, 5, 2, 33, 20, 31, 12, 5, 2, 23, 8, 5, 24, 11, 8, 5, 2, 13, 12, 3, 32, 3, 2, 11, 2, 5, 2, 3, 24, 7, 20, 15, 2, 3, 18, 17, 2, 23, 2, 17, 6, 5, 12, 3, 34, 3, 2, 5, 6, 3, 8, 3, 8, 7, 14, 3, 8, 17, 2, 19, 2, 15, 8, 3, 2, 5, 6, 39, 52, 15, 8, 23, 12, 3, 10, 17, 8, 5, 2, 3, 2, 5, 2, 7, 14, 3, 10, 5, 12, 7, 6, 15, 22, 3, 2, 11, 6, 5, 8, 5, 6, 11, 12, 17, 22, 21, 6, 5, 18, 5, 2, 11, 18, 7, 2, 15, 10, 5, 6, 17, 30, 11, 2, 21, 12, 5, 18, 5, 2, 5, 32, 7, 12, 11, 8, 11, 12, 13, 2, 3, 22, 3, 18, 11, 2, 15, 8, 27, 2, 17, 20, 17, 2, 21, 8, 5, 12, 5, 2, 3, 48, 7, 24, 3, 2, 5, 2, 13, 8, 15, 2, 5, 2, 7, 8, 3, 8, 33, 8, 5, 6, 21, 10, 3, 14, 37, 6, 17, 8, 35, 2, 5, 2, 3, 10, 5, 18, 7, 6, 5, 10, 5, 8, 7, 2, 17, 10, 17, 14, 29, 6, 3, 2, 11, 2, 5, 18, 3, 2, 5, 2, 5, 14, 11, 8, 3, 6, 13, 2, 3, 32, 3, 48, 11, 20] 256 _ (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 2000000 in
+theorem ch6 : ∀ m, 512 ≤ m → m < 1024 → ∃ d, d ≤ 9 * 9 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 9 [5, 2, 17, 18, 17, 12, 27, 10, 21, 12, 7, 2, 47, 2, 3, 26, 17, 18, 3, 2, 15, 6, 5, 26, 5, 8, 5, 12, 31, 2, 15, 20, 27, 2, 17, 12, 3, 20, 17, 8, 17, 6, 3, 8, 5, 6, 5, 12, 3, 2, 15, 8, 19, 2, 17, 20, 11, 2, 7, 18, 5, 2, 3, 2, 7, 8, 15, 20, 3, 18, 7, 2, 15, 14, 3, 2, 5, 18, 3, 40, 5, 6, 5, 2, 5, 10, 11, 8, 13, 18, 11, 20, 15, 6, 5, 2, 3, 2, 33, 20, 7, 8, 27, 2, 5, 32, 7, 8, 17, 2, 33, 12, 7, 44, 3, 8, 15, 14, 13, 12, 15, 8, 3, 6, 7, 2, 21, 10, 3, 24, 7, 6, 5, 2, 5, 6, 11, 12, 21, 10, 3, 2, 5, 8, 3, 28, 3, 14, 7, 8, 3, 2, 3, 8, 5, 2, 3, 20, 17, 2, 5, 6, 23, 22, 17, 2, 7, 24, 23, 8, 5, 6, 23, 6, 3, 10, 17, 12, 11, 12, 3, 40, 3, 8, 5, 32, 17, 28, 11, 24, 5, 18, 3, 8, 27, 30, 7, 12, 27, 8, 3, 2, 13, 2, 15, 8, 5, 2, 11, 24, 3, 10, 5, 18, 5, 2, 3, 58, 33, 20, 13, 2, 5, 8, 3, 6, 13, 12, 17, 10, 11, 2, 7, 48, 3, 2, 21, 24, 7, 2, 15, 10, 23, 12, 5, 2, 17, 32, 11, 2, 5, 2, 23, 8, 15, 12, 13, 20, 3, 14, 3, 6, 7, 2, 23, 10, 23, 2, 7, 32, 27, 28, 17, 2, 5, 6, 11, 2, 3, 18, 7, 8, 3, 32, 3, 2, 23, 30, 3, 20, 5, 8, 5, 6, 3, 2, 11, 42, 23, 2, 11, 20, 5, 14, 13, 2, 3, 22, 21, 24, 41, 6, 5, 2, 17, 6, 37, 8, 11, 8, 3, 8, 47, 8, 5, 8, 5, 14, 41, 2, 5, 8, 5, 38, 17, 12, 3, 8, 11, 14, 7, 20, 15, 26, 5, 6, 5, 8, 21, 38, 17, 2, 13, 6, 15, 20, 3, 14, 13, 8, 11, 8, 17, 2, 17, 6, 3, 10, 23, 2, 5, 26, 3, 28, 15, 6, 7, 30, 27, 14, 3, 20, 13, 6, 5, 2, 15, 14, 7, 2, 3, 8, 5, 8, 43, 18, 5, 10, 29, 38, 5, 6, 5, 22, 5, 26, 23, 8, 3, 14, 3, 30, 13, 6, 5, 8, 17, 24, 13, 2, 11, 10, 3, 8, 17, 20, 5, 10, 21, 8, 31, 2, 3, 2, 23, 6, 13, 8, 17, 2, 11, 12, 7, 18, 3, 10, 5, 2, 11, 8, 21, 8, 3, 12, 5, 18, 15, 8, 11, 14, 7, 2, 5, 8, 3, 12, 7, 2, 11, 20, 15, 18, 5, 6, 33, 2, 17, 8, 19, 14, 5, 2, 3, 2, 5, 12, 3, 10, 17, 12, 41, 2, 3, 22, 5, 12, 11, 24, 21, 8, 41, 2, 5, 6, 23, 8, 5, 24, 13, 2, 5, 2] 512 _ (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 2000000 in
+theorem ch7 : ∀ m, 1024 ≤ m → m < 1536 → ∃ d, d ≤ 10 * 10 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 10 [3, 14, 13, 6, 5, 2, 17, 12, 5, 6, 15, 2, 17, 12, 23, 12, 17, 22, 11, 6, 17, 2, 15, 8, 3, 14, 17, 2, 15, 8, 3, 6, 5, 2, 5, 28, 3, 8, 7, 6, 5, 32, 17, 6, 5, 2, 11, 2, 17, 2, 13, 6, 3, 10, 3, 20, 7, 8, 3, 22, 17, 2, 7, 6, 5, 14, 27, 2, 11, 18, 23, 26, 15, 48, 41, 32, 21, 2, 3, 6, 29, 6, 5, 40, 5, 8, 11, 12, 3, 2, 5, 14, 5, 26, 3, 2, 23, 20, 7, 8, 3, 2, 3, 6, 5, 8, 3, 20, 17, 6, 13, 12, 5, 32, 11, 8, 17, 2, 27, 2, 5, 24, 5, 2, 17, 2, 17, 18, 5, 2, 5, 26, 3, 2, 5, 18, 17, 2, 15, 12, 7, 24, 27, 10, 3, 12, 31, 12, 21, 8, 5, 2, 17, 2, 3, 14, 21, 8, 5, 12, 33, 14, 3, 6, 13, 30, 3, 28, 17, 6, 7, 12, 3, 2, 3, 20, 11, 8, 3, 20, 5, 56, 17, 12, 3, 10, 21, 2, 5, 8, 3, 8, 17, 18, 5, 14, 21, 8, 3, 2, 23, 6, 17, 8, 63, 12, 23, 2, 5, 2, 23, 6, 7, 12, 5, 2, 39, 2, 13, 6, 15, 28, 3, 20, 5, 12, 29, 2, 5, 2, 5, 14, 3, 8, 15, 48, 13, 2, 5, 20, 3, 2, 5, 2, 3, 8, 41, 8, 7, 6, 5, 38, 3, 8, 7, 14, 47, 8, 11, 56, 43, 6, 5, 2, 3, 2, 17, 24, 5, 68, 3, 6, 7, 2, 3, 8, 33, 12, 13, 6, 33, 32, 35, 2, 7, 12, 11, 2, 5, 8, 5, 18, 3, 26, 21, 14, 7, 2, 23, 10, 23, 26, 7, 6, 5, 10, 27, 2, 7, 8, 15, 14, 5, 8, 11, 8, 17, 8, 3, 2, 5, 32, 33, 26, 5, 20, 7, 8, 3, 10, 47, 14, 17, 2, 11, 2, 21, 14, 5, 2, 17, 2, 17, 2, 7, 8, 41, 20, 15, 60, 19, 8, 3, 20, 3, 2, 89, 8, 15, 8, 5, 6, 5, 6, 3, 10, 11, 2, 5, 2, 5, 8, 15, 6, 13, 14, 27, 14, 27, 6, 7, 26, 5, 32, 17, 2, 11, 14, 15, 10, 17, 2, 17, 6, 3, 8, 3, 18, 7, 12, 17, 8, 15, 6, 5, 2, 17, 20, 3, 30, 13, 2, 5, 8, 21, 12, 37, 12, 11, 2, 3, 12, 43, 2, 11, 8, 3, 20, 5, 20, 3, 28, 15, 6, 7, 12, 27, 2, 3, 2, 17, 6, 5, 10, 15, 38, 17, 12, 21, 22, 3, 24, 5, 26, 11, 20, 11, 8, 17, 12, 3, 26, 65, 8, 7, 8, 11, 2, 23, 6, 13, 32, 3, 32, 17, 2, 13, 18, 5, 22, 23, 6, 5, 8, 15, 10, 3, 12, 5, 6, 3, 46, 33, 2, 5, 54, 11, 2, 3, 8, 5, 2, 23, 32, 3, 20, 7, 12, 23, 8, 27, 6] 1024 _ (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 2000000 in
+theorem ch8 : ∀ m, 1536 ≤ m → m < 2048 → ∃ d, d ≤ 10 * 10 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 10 [29, 6, 5, 10, 57, 32, 7, 8, 3, 2, 5, 20, 47, 2, 3, 10, 15, 12, 5, 18, 17, 8, 15, 12, 31, 2, 5, 2, 5, 6, 13, 2, 15, 28, 3, 14, 5, 8, 5, 8, 23, 56, 5, 8, 17, 10, 5, 26, 19, 6, 17, 8, 11, 8, 23, 14, 5, 22, 5, 14, 5, 2, 3, 8, 11, 2, 37, 2, 5, 22, 15, 6, 5, 12, 11, 2, 21, 6, 19, 6, 17, 2, 17, 2, 13, 14, 5, 10, 3, 44, 5, 18, 3, 8, 11, 24, 31, 6, 5, 8, 3, 6, 31, 2, 27, 10, 27, 20, 13, 8, 3, 22, 5, 8, 23, 18, 3, 2, 3, 8, 13, 6, 11, 10, 33, 20, 11, 18, 3, 26, 5, 12, 7, 48, 11, 22, 17, 2, 19, 6, 17, 10, 15, 2, 13, 2, 3, 32, 5, 8, 5, 2, 5, 10, 3, 8, 5, 2, 15, 2, 5, 6, 7, 8, 21, 2, 5, 2, 13, 12, 3, 38, 3, 32, 13, 48, 33, 8, 3, 2, 19, 2, 11, 14, 17, 2, 31, 12, 5, 32, 3, 2, 5, 12, 21, 14, 5, 8, 19, 6, 5, 2, 27, 20, 61, 2, 3, 10, 5, 6, 5, 6, 3, 2, 3, 2, 5, 26, 5, 8, 17, 18, 13, 8, 53, 52, 3, 6, 17, 24, 15, 8, 3, 38, 13, 8, 5, 52, 15, 6, 23, 18, 11, 14, 29, 14, 7, 2, 3, 2, 3, 6, 5, 14, 27, 38, 51, 12, 5, 18, 77, 2, 5, 24, 11, 12, 5, 8, 23, 24, 5, 2, 3, 8, 17, 12, 5, 12, 3, 34, 15, 8, 5, 2, 11, 34, 45, 18, 5, 8, 3, 2, 5, 8, 7, 24, 15, 20, 15, 12, 13, 12, 15, 2, 11, 2, 5, 30, 3, 26, 23, 18, 5, 2, 17, 32, 3, 12, 17, 6, 23, 10, 21, 8, 13, 2, 5, 26, 17, 24, 19, 2, 11, 10, 23, 48, 7, 18, 15, 2, 15, 18, 17, 12, 3, 10, 3, 60, 19, 2, 5, 10, 15, 14, 23, 14, 15, 32, 33, 2, 19, 2, 11, 34, 3, 12, 5, 6, 3, 34, 3, 18, 13, 2, 21, 2, 3, 2, 13, 6, 29, 26, 11, 18, 13, 8, 21, 2, 3, 2, 19, 6, 11, 8, 17, 2, 37, 12, 17, 8, 17, 50, 7, 8, 11, 10, 17, 48, 5, 18, 17, 2, 57, 8, 7, 54, 5, 2, 23, 8, 5, 6, 17, 20, 27, 24, 7, 48, 29, 2, 3, 20, 13, 2, 3, 8, 21, 32, 19, 2, 29, 26, 3, 2, 17, 8, 5, 8, 15, 8, 7, 6, 17, 2, 17, 20, 11, 12, 5, 8, 17, 2, 7, 12, 29, 2, 3, 18, 13, 8, 15, 40, 5, 12, 7, 44, 15, 62, 3, 6, 13, 6, 15, 10, 41, 2, 13, 6, 39, 14, 3, 12, 7, 18, 11, 2, 17, 20, 7, 2, 3, 2, 11, 8, 7, 20, 17, 2, 5, 6, 13, 20] 1536 _ (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 2000000 in
+theorem ch9 : ∀ m, 2048 ≤ m → m < 2524 → ∃ d, d ≤ 11 * 11 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 11 [3, 22, 11, 8, 11, 2, 15, 22, 27, 2, 13, 2, 3, 14, 15, 6, 19, 6, 17, 8, 3, 14, 7, 30, 11, 2, 15, 6, 19, 2, 3, 20, 17, 2, 5, 6, 27, 28, 39, 2, 5, 24, 17, 2, 3, 2, 13, 2, 15, 10, 3, 12, 19, 2, 15, 10, 3, 2, 53, 2, 11, 2, 27, 20, 7, 2, 17, 14, 3, 6, 17, 14, 17, 8, 5, 30, 7, 18, 5, 32, 15, 2, 7, 8, 21, 2, 5, 8, 77, 2, 11, 32, 33, 12, 5, 20, 5, 14, 5, 12, 11, 18, 11, 2, 11, 6, 7, 14, 3, 26, 17, 18, 47, 8, 5, 2, 33, 8, 17, 8, 5, 10, 11, 2, 7, 18, 15, 22, 27, 2, 7, 2, 21, 10, 3, 2, 67, 24, 3, 8, 5, 68, 11, 30, 23, 40, 15, 12, 23, 12, 11, 28, 3, 14, 17, 6, 47, 22, 35, 6, 5, 12, 3, 2, 3, 6, 23, 18, 5, 22, 17, 8, 11, 14, 3, 20, 45, 2, 17, 2, 17, 14, 3, 20, 13, 6, 3, 22, 3, 12, 37, 2, 11, 2, 33, 8, 7, 26, 3, 2, 3, 12, 11, 8, 3, 10, 33, 6, 17, 6, 5, 10, 51, 2, 17, 8, 3, 46, 5, 18, 17, 2, 23, 20, 17, 2, 5, 38, 5, 2, 15, 24, 13, 44, 5, 2, 33, 8, 5, 2, 17, 10, 23, 44, 47, 20, 57, 28, 3, 2, 5, 12, 21, 10, 11, 2, 37, 26, 17, 22, 17, 2, 43, 14, 21, 22, 15, 2, 7, 6, 5, 14, 17, 8, 5, 30, 3, 26, 17, 42, 11, 8, 17, 8, 5, 30, 13, 8, 17, 2, 11, 12, 29, 12, 11, 10, 35, 2, 55, 8, 11, 22, 21, 12, 11, 6, 5, 26, 3, 48, 7, 2, 11, 8, 11, 6, 5, 6, 3, 10, 15, 12, 7, 24, 11, 8, 3, 2, 29, 8, 3, 14, 3, 2, 13, 20, 3, 34, 33, 8, 5, 2, 39, 10, 5, 2, 29, 14, 17, 10, 5, 14, 19, 2, 17, 22, 17, 6, 7, 12, 5, 14, 3, 14, 11, 2, 23, 8, 3, 6, 7, 18, 21, 2, 11, 2, 13, 6, 27, 8, 3, 44, 37, 2, 15, 22, 5, 14, 5, 12, 3, 8, 11, 8, 13, 18, 3, 22, 33, 6, 7, 2, 11, 14, 21, 20, 29, 2, 5, 32, 5, 12, 13, 48, 3, 28, 29, 2, 13, 26, 75, 2, 11, 12, 7, 12, 39, 26, 27, 6, 11, 12, 23, 8, 3, 6, 5, 2, 3, 10, 3, 8, 19, 2, 5, 10, 33, 12, 59, 20, 3, 32, 11, 8, 31, 8, 3, 32, 3, 2, 17, 18, 3, 2, 11, 2, 7, 2, 3, 28, 27, 14, 47, 60, 15, 8] 2048 _ (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 2000000 in
+theorem ch10 : ∀ m, 2524 ≤ m → m < 3001 → ∃ d, d ≤ 11 * 11 ∧ d ≤ m * m ∧ (m * m - d).Prime :=
+  go_sound 11 [5, 8, 7, 110, 21, 2, 27, 18, 5, 2, 15, 44, 23, 8, 5, 8, 27, 2, 3, 2, 17, 6, 15, 28, 17, 2, 13, 14, 5, 8, 5, 2, 13, 30, 5, 22, 23, 14, 11, 2, 3, 8, 3, 8, 5, 2, 17, 52, 3, 20, 17, 18, 27, 2, 35, 18, 7, 8, 5, 8, 27, 2, 5, 12, 3, 2, 11, 2, 17, 6, 3, 8, 17, 2, 11, 2, 11, 20, 15, 2, 47, 56, 5, 20, 11, 44, 23, 2, 11, 10, 3, 8, 5, 30, 3, 2, 17, 8, 7, 2, 5, 34, 3, 20, 41, 8, 17, 14, 3, 20, 5, 6, 15, 2, 11, 8, 13, 14, 5, 8, 15, 6, 5, 2, 17, 38, 33, 30, 11, 2, 3, 52, 17, 18, 7, 14, 3, 14, 3, 20, 5, 2, 23, 2, 5, 12, 67, 8, 3, 26, 17, 14, 5, 8, 17, 2, 23, 2, 7, 6, 5, 14, 23, 6, 17, 12, 57, 10, 21, 12, 7, 12, 5, 8, 5, 32, 7, 2, 3, 2, 23, 48, 29, 2, 11, 40, 59, 8, 5, 6, 5, 2, 5, 2, 65, 8, 3, 2, 11, 18, 7, 2, 27, 20, 3, 2, 23, 48, 15, 10, 39, 2, 5, 2, 5, 2, 3, 8, 35, 18, 17, 28, 15, 12, 5, 2, 3, 10, 23, 6, 19, 6, 17, 10, 3, 2, 7, 8, 15, 8, 33, 6, 17, 8, 3, 28, 17, 32, 17, 2, 27, 22, 15, 6, 37, 2, 3, 10, 3, 12, 59, 2, 23, 20, 15, 12, 61, 12, 3, 10, 3, 2, 7, 6, 21, 20, 39, 14, 7, 6, 39, 26, 3, 2, 7, 2, 11, 8, 21, 18, 53, 14, 23, 22, 3, 14, 11, 2, 21, 8, 15, 8, 7, 32, 3, 10, 23, 8, 41, 6, 33, 34, 33, 2, 5, 42, 17, 14, 3, 18, 5, 8, 3, 8, 3, 2, 79, 14, 3, 20, 17, 2, 13, 12, 3, 10, 3, 20, 47, 12, 17, 26, 5, 32, 17, 2, 17, 2, 3, 8, 5, 6, 5, 10, 11, 8, 19, 14, 23, 2, 3, 12, 7, 12, 11, 2, 11, 8, 11, 8, 47, 22, 47, 2, 11, 12, 59, 8, 17, 6, 5, 18, 5, 8, 45, 18, 23, 2, 3, 52, 5, 6, 17, 8, 17, 34, 11, 8, 7, 8, 3, 2, 5, 18, 17, 38, 17, 2, 5, 2, 23, 44, 27, 8, 21, 20, 11, 2, 15, 8, 15, 6, 13, 20, 21, 20, 3, 8, 13, 18, 15, 2, 3, 6, 11, 14, 53, 10, 5, 48, 29, 6, 3, 32, 11, 20, 13, 8, 5, 2, 17, 12, 7, 2, 5, 22, 21, 14, 47, 6, 3, 22, 5, 6, 13, 38, 3, 20, 41, 8, 5, 14, 15, 2, 23, 20, 7] 2524 _ (by decide +kernel) (by decide +kernel)
+end OMA.P_oeis_a217721_R1_H1
+
+open OMA.P_oeis_a217721_R1_H1 in
 theorem OMA.solution : OMA.R_oeis_a217721_R1.H1 := by
   intro n h1 h2
-  by_cases h3 : n = 3
-  · subst h3
-    refine ⟨7, by norm_num, ?_, by norm_num⟩
-    have hlog : (3 / 2 : ℝ) ≤ Real.logb 2 3 := by
-      rw [Real.le_logb_iff_rpow_le (by norm_num) (by norm_num)]
-      have hsq : ((2 : ℝ) ^ (3 / 2 : ℝ)) ^ 2 ≤ (3 : ℝ) ^ 2 := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-        norm_num
-      nlinarith [Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 2) (3 / 2 : ℝ)]
-    push_cast; nlinarith
-  · by_cases h6 : n = 6
-    · subst h6
-      refine ⟨31, by norm_num, ?_, by norm_num⟩
-      have hlog : (5 / 2 : ℝ) ≤ Real.logb 2 6 := by
-        rw [Real.le_logb_iff_rpow_le (by norm_num) (by norm_num)]
-        have hsq : ((2 : ℝ) ^ (5 / 2 : ℝ)) ^ 2 ≤ (6 : ℝ) ^ 2 := by
-          rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-          norm_num
-        nlinarith [Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 2) (5 / 2 : ℝ)]
-      push_cast; nlinarith
-    · obtain ⟨d, hd⟩ := OeisA217721R1H1.exists_ok n (by omega)
-      unfold OeisA217721R1H1.okOne at hd
-      have hcond : (n ≤ 1 || n == 3 || n == 6 || 3000 < n) = false := by
-        simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not, beq_eq_false_iff_ne]
-        exact ⟨⟨⟨by omega, h3⟩, h6⟩, by omega⟩
-      rw [hcond] at hd
-      simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hd
-      rcases hd with ⟨⟨hdle, hdnn⟩, hpr⟩
-      have hnn : n * n ≤ 9006000 := by nlinarith
-      refine ⟨n * n - d, OeisA217721R1H1.isPrime_small_prime _ (by omega) hpr, ?_, by rw [sq]; exact Nat.sub_le _ _⟩
-      have hlog := OeisA217721R1H1.size_sub_one_le_logb n (by omega)
-      have hlog_sq : ((Nat.size n - 1 : ℕ) : ℝ) ^ 2 ≤ Real.logb 2 (n : ℝ) ^ 2 := by
-        nlinarith [Nat.cast_nonneg (α := ℝ) (Nat.size n - 1)]
-      have hdr : (d : ℝ) ≤ ((Nat.size n - 1 : ℕ) : ℝ) ^ 2 := by
-        have : (d : ℝ) ≤ ((Nat.size n - 1 : ℕ) : ℝ) * ((Nat.size n - 1 : ℕ) : ℝ) := by exact_mod_cast hdle
-        linarith
-      have hcast : ((n * n - d : ℕ) : ℝ) = (n : ℝ) ^ 2 - (d : ℝ) := by
-        rw [Nat.cast_sub hdnn]; push_cast; ring
-      rw [hcast]
-      linarith
+  by_cases s3 : n = 3
+  · subst s3; exact sp3
+  by_cases s6 : n = 6
+  · subst s6; exact sp6
+  have small : n = 2 ∨ n = 4 ∨ n = 5 ∨ n = 7 ∨ 8 ≤ n := by omega
+  rcases small with rfl | rfl | rfl | rfl | h8
+  · exact keyk 2 1 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact keyk 4 2 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact keyk 5 2 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · exact keyk 7 2 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hc : ∃ k, 2 ^ k ≤ n ∧ ∃ d, d ≤ k * k ∧ d ≤ n * n ∧ (n * n - d).Prime := by
+    by_cases h0 : n < 16
+    · exact ⟨3, by norm_num; omega, ch0 n (by omega) h0⟩
+    by_cases h1 : n < 32
+    · exact ⟨4, by norm_num; omega, ch1 n (by omega) h1⟩
+    by_cases h2 : n < 64
+    · exact ⟨5, by norm_num; omega, ch2 n (by omega) h2⟩
+    by_cases h3 : n < 128
+    · exact ⟨6, by norm_num; omega, ch3 n (by omega) h3⟩
+    by_cases h4 : n < 256
+    · exact ⟨7, by norm_num; omega, ch4 n (by omega) h4⟩
+    by_cases h5 : n < 512
+    · exact ⟨8, by norm_num; omega, ch5 n (by omega) h5⟩
+    by_cases h6 : n < 1024
+    · exact ⟨9, by norm_num; omega, ch6 n (by omega) h6⟩
+    by_cases h7 : n < 1536
+    · exact ⟨10, by norm_num; omega, ch7 n (by omega) h7⟩
+    by_cases h8 : n < 2048
+    · exact ⟨10, by norm_num; omega, ch8 n (by omega) h8⟩
+    by_cases h9 : n < 2524
+    · exact ⟨11, by norm_num; omega, ch9 n (by omega) h9⟩
+    exact ⟨11, by norm_num; omega, ch10 n (by omega) (by omega)⟩
+  obtain ⟨k, hk, d, hd, hdn, hp⟩ := hc
+  exact keyk n k d (by omega) hk hd hdn hp
