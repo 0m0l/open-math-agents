@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -1957,6 +1957,154 @@ yield_stamp; [[ $yield_t0 == "$t" ]] || fail "91i: a later wait moved the start"
 yield_t0=$(( $(date +%s) - 5 )); SITE_LAND_YIELD_CAP=2 yield_capped && fail "91i: not capped 5 s after its first wait (cap 2)"
 SITE_LAND_YIELD_CAP=0 yield_capped || fail "91i: SITE_LAND_YIELD_CAP=0 capped"
 yield_t0=0
+
+fi
+# 92. The land audit (C1a): each file the checking server's accept lands is named on a "Land-audit: leanfast <path>" line
+# of its landing commit (tools/land_audit.py reads them); a file checked here before it lands (check mode, a lint
+# fault) is not. Without the stop (.github/land-audit-stop), land mode lands as before.
+if want 92; then
+setup
+printf '%s\n' "921 proofs/s2.lean alice p-s2" "922 statements/f2.lean bob lintbad" | claim
+SITE_REMOTE_ACCEPT=land run || fail "92: $(tail -5 "$fx/err")"
+[[ $(reported 921) == landed* && $(reported 922) == landed* ]] || fail "92: $(reported 921) / $(reported 922)"
+msg=$(git --git-dir="$fx/origin.git" log --format=%B "$main0..main")
+grep -qxE 'Land-audit: leanfast proofs/s2.lean [0-9a-f]{40}' <<< "$msg" || fail "92: no Land-audit line (with the main the server checked on) for the server's accept: $msg"
+! grep -q 'Land-audit: leanfast statements/f2.lean' <<< "$msg" || fail "92: a file checked here is named for the audit"
+grep -qx 'Receipt: 921 proofs/s2.lean alice' <<< "$msg" || grep -q '^Receipt: 921 proofs/s2.lean alice' <<< "$msg" || fail "92: the Receipt line changed: $msg"
+! grep -q "land audit" "$fx/err" || fail "92: a stop read with none on main: $(grep "land audit" "$fx/err")"
+setup; echo "923 proofs/s2.lean alice p-s2" | claim
+run || fail "92 check: $(tail -5 "$fx/err")"
+[[ $(reported 923) == landed* && $(local_checks) == 1 ]] || fail "92 check: $(reported 923), local $(local_checks)"
+! git --git-dir="$fx/origin.git" log --format=%B "$main0..main" | grep -q '^Land-audit:' || fail "92 check: check mode named a file for the audit"
+! git --git-dir="$fx/ws/.git" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "92 check: main fetched for the stop in check mode"
+
+fi
+# 93. The land audit's stop on main: land mode runs as check mode (the server's accept checked here before it lands, no
+# Land-audit line); a runner with no Lean (SITE_NO_LOCAL_LEAN=1, OMA_NO_LOCAL_CHECKS=1) claims nothing (exit 0, the
+# lanes' "nothing claimed" line); main unreadable counts as the stop.
+if want 93; then
+stop_on_main() {
+  git clone -q "file://$fx/origin.git" "$fx/stopper" 2>/dev/null && mkdir -p "$fx/stopper/.github" &&
+    echo "stop 1 x y site" > "$fx/stopper/.github/land-audit-stop" && git -C "$fx/stopper" add -A &&
+    git -C "$fx/stopper" commit -qm "Land audit stop" && git -C "$fx/stopper" push -q origin HEAD:main; rm -rf "$fx/stopper"
+}
+setup; stop_on_main; echo "931 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_ACCEPT=land run || fail "93: $(tail -5 "$fx/err")"
+[[ $(reported 931) == landed* && $(local_checks) == 1 ]] || fail "93: $(reported 931), local $(local_checks)"
+grep -q "land audit stop (.github/land-audit-stop on main" "$fx/err" || fail "93: the stop not logged"
+! git --git-dir="$fx/origin.git" log --format=%B "$main0..main" | grep -q '^Land-audit:' || fail "93: a Land-audit line under the stop"
+grep -q "checking server: accepted files are checked here too" "$fx/err" || fail "93: not check mode: $(grep 'checking server:' "$fx/err" | head -2)"
+for v in SITE_NO_LOCAL_LEAN OMA_NO_LOCAL_CHECKS; do
+  setup; stop_on_main; echo "932 proofs/s2.lean alice p-s2" | claim
+  eval "$v=1 SITE_REMOTE_ACCEPT=land run"; (( RC == 0 )) || fail "93 $v: exit $RC: $(tail -5 "$fx/err")"
+  ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "93 $v: claimed under the stop"
+  grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} the checking server[^:]*: nothing claimed" "$fx/err" || fail "93 $v: not the lanes' nothing-claimed line: $(tail -3 "$fx/err")"
+  (( $(posts) == 0 && $(local_checks) == 0 )) || fail "93 $v: posts $(posts), local $(local_checks)"
+done
+# (land_stop_at: a tree that cannot be read counts as the stop; no stop file: not stopped; the answer kept per commit)
+eval "$(sed -n '/^land_stop_at() {/,/^}/p' "$here/tools/site_batch.sh")"; declare -F land_stop_at > /dev/null || fail "93: land_stop_at not found"
+G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=1
+land_stop_at 0123456789012345678901234567890123456789 || fail "93: an unreadable commit is not taken as stopped (the auditor on)"
+land_stop_at "$main0" && fail "93: main without the stop taken as stopped"
+git -C "$fx/ws" fetch -q origin main && land_stop_at "$(git -C "$fx/ws" rev-parse FETCH_HEAD)" || fail "93: the stop on main not seen"
+
+fi
+# 94. The stop reaching main while a land-mode run lands in waves: the accepts not landed yet go back (keeping their
+# place; with no Lean on the runner, for a hosted runner, needsLocal); those landed before it stay.
+if want 94; then
+setup; echo 8 > "$MOCK_LF/delay"
+printf '%s\n' "941 statements/w1.lean alice straggler" "942 proofs/s2.lean bob p-s2" | claim
+( for _ in $(seq 1 600); do
+    if git --git-dir="$fx/origin.git" log --format=%s "$main0..main" 2>/dev/null | grep -q '^\[site\]'; then
+      git clone -q "file://$fx/origin.git" "$fx/stopper" 2>/dev/null && mkdir -p "$fx/stopper/.github" &&
+        echo "stop 1 x y site" > "$fx/stopper/.github/land-audit-stop" && git -C "$fx/stopper" add -A &&
+        git -C "$fx/stopper" commit -qm "Land audit stop" && git -C "$fx/stopper" push -q origin HEAD:main; break
+    fi; sleep 0.1; done ) & stopper=$!
+SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=2 BATCH_PUSH_GAP=0 run || fail "94: $(tail -5 "$fx/err")"
+wait "$stopper"
+[[ $(reported 942) == landed* ]] || fail "94: the first wave: $(reported 942)"
+[[ $(reported 941) == "defer land audit stop (.github/land-audit-stop): the checking server's accept is checked with the stock check first: tried again" ]] ||
+  fail "94: the straggler after the stop: $(reported 941)"
+(( $(site_commits) == 1 )) || fail "94: $(site_commits) landing commits (want 1)"
+
+fi
+# 95. retip (a landing made again on a newer main right before its push) never rebuilds a checking server's accept on
+# a main that has the land audit's stop: planned again (plan() then sends it back); a main that moved otherwise is
+# still taken (round 1, P1).
+if want 95; then
+setup
+for f in retip land_stop_at message; do
+  eval "$(sed -n "/^$f() {/,/^}/p" "$here/tools/site_batch.sh")"; declare -F "$f" > /dev/null || fail "95: $f not found"
+done
+G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0; land_until=0; SPLIT=""
+gap_wait_for() { echo 0; }; prerequisite_of() { return 1; }; with_files() { "${G[@]}" rev-parse "$1^{tree}"; }
+log() { echo "$*" >> "$fx/retip.log"; }; : > "$fx/retip.log"
+BOT_NAME=b BOT_EMAIL=b@b CLAIM=c95; LANDED=(0); PATHS=(statements/w9.lean); SEQ=(951); HANDLE=(alice); ENTRY=(""); AGENT=(a); MODEL=(m)
+declare -A ENVC=([0]=$main0)
+git -C "$fx/ws" fetch -q origin "+refs/heads/main:refs/batch/main"; LIVE=$main0; C=none
+push_main() {  # $1 file to add on main
+  git clone -q "file://$fx/origin.git" "$fx/pusher" 2>/dev/null && mkdir -p "$fx/pusher/$(dirname "$1")" && echo x > "$fx/pusher/$1" &&
+    git -C "$fx/pusher" add -A && git -C "$fx/pusher" commit -qm "$1" && git -C "$fx/pusher" push -q origin HEAD:main; rm -rf "$fx/pusher"
+}
+push_main data/other.json; m1=$(git --git-dir="$fx/origin.git" rev-parse main)
+retip; rc=$?
+(( rc == 0 )) && [[ $LIVE == "$m1" && $C != none ]] || fail "95: a main that moved without the stop not taken: rc $rc $(cat "$fx/retip.log")"
+push_main .github/land-audit-stop; m2=$(git --git-dir="$fx/origin.git" rev-parse main); C=none
+retip; rc=$?
+(( rc == 2 )) && [[ $LIVE == "$m1" && $C == none ]] || fail "95: rebuilt on a main with the stop: rc $rc"
+grep -q "land audit stop" "$fx/retip.log" || fail "95: not said: $(cat "$fx/retip.log")"
+# (a file checked here, not on the server's word: the stop reaching main is still a change of a watched path: planned
+# again, where plan() lets it land)
+unset 'ENVC[0]'; LIVE=$m1; retip; rc=$?
+(( rc == 2 )) || fail "95: the stop path not watched: rc $rc"
+unset -f gap_wait_for prerequisite_of with_files push_main
+
+fi
+# 96. The auditor's switch (.github/land-audit) off or absent: land mode as on main: no fetch of main of its own, and an
+# unreadable tree is no stop; a stop file on main as fetched still holds. On: main fetched for the stop (round 1, P2).
+if want 96; then
+setup; echo "961 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_ACCEPT=land run || fail "96: $(tail -5 "$fx/err")"
+[[ $(reported 961) == landed* ]] || fail "96: $(reported 961)"
+! git --git-dir="$fx/ws/.git" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "96: main fetched for the stop with the auditor absent"
+eval "$(sed -n '/^land_stop_at() {/,/^}/p' "$here/tools/site_batch.sh")"
+G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0
+land_stop_at 0123456789012345678901234567890123456789 && fail "96: the auditor off, an unreadable tree taken as the stop"
+for sw in off on; do
+  setup
+  git clone -q "file://$fx/origin.git" "$fx/sw" 2>/dev/null && mkdir -p "$fx/sw/.github" && echo "$sw" > "$fx/sw/.github/land-audit" &&
+    git -C "$fx/sw" add -A && git -C "$fx/sw" commit -qm switch && git -C "$fx/sw" push -q origin HEAD:main; rm -rf "$fx/sw"
+  echo "962 proofs/s2.lean alice p-s2" | claim
+  SITE_REMOTE_ACCEPT=land run || fail "96 $sw: $(tail -5 "$fx/err")"
+  if [[ $sw == on ]]; then git --git-dir="$fx/ws/.git" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "96 on: main not fetched for the stop"
+  else ! git --git-dir="$fx/ws/.git" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "96 off: main fetched for the stop"; fi
+done
+
+fi
+# 97. The switch unreadable (a fresh split job: no main fetched yet, no .github/land-audit in the checkout): off, as on
+# main (no fetch of main of its own); a stop file already in the checkout is honoured all the same (round 2, item 9).
+if want 97; then
+setup
+eval "$(sed -n '/^land_audit_switch() {/,/^}/p' "$here/tools/site_batch.sh")"; declare -F land_audit_switch > /dev/null || fail "97: land_audit_switch not found"
+eval "$(sed -n '/^land_stop_at() {/,/^}/p' "$here/tools/site_batch.sh")"
+blk=$(sed -n '/^if \[\[ \$SPLIT != work && \${SITE_REMOTE_ACCEPT:-check} == land \]\]; then$/,/^fi$/p' "$here/tools/site_batch.sh")
+[[ -n $blk ]] || fail "97: the land-mode stop block not found"
+r97=$(mktemp -d "$fx/r97.XXXX"); git init -q "$r97/ws"
+G=(git -C "$r97/ws"); ROOT="$r97/root"; mkdir -p "$ROOT/.github"
+land_audit_switch && fail "97: an unreadable switch (no main, no checkout file) taken as on"
+echo on > "$ROOT/.github/land-audit"; land_audit_switch || fail "97: the checkout's switch (on) not read"
+echo off > "$ROOT/.github/land-audit"; land_audit_switch && fail "97: the checkout's switch (off) taken as on"
+rm -f "$ROOT/.github/land-audit"
+for stop in 0 1; do
+  rm -f "$ROOT/.github/land-audit-stop"; (( stop )) && echo "stop 1 x y site" > "$ROOT/.github/land-audit-stop"
+  out=$(LAND_STOP_FILE=.github/land-audit-stop; LAND_STOP=0; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0; ! land_audit_switch || LAND_AUDIT_ON=1
+        SPLIT=land; SITE_REMOTE_ACCEPT=land; nl_src=x; log() { :; }
+        eval "$blk"; echo "$LAND_STOP $SITE_REMOTE_ACCEPT $LAND_AUDIT_ON") || fail "97 stop=$stop: the block failed"
+  if (( stop )); then [[ $out == "1 check 0" ]] || fail "97: the checkout's stop not honoured with the switch unreadable: $out"
+  else [[ $out == "0 land 0" ]] || fail "97: no stop, switch unreadable: not as main: $out"; fi
+done
+! git -C "$r97/ws" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "97: main fetched for the stop with the switch unreadable"
+rm -rf "$r97"; unset -f land_audit_switch land_stop_at
 
 fi
 case_done
