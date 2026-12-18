@@ -125,7 +125,10 @@ built = set()
 results = []
 for c in cases:
     name = c['name']
-    lean = T / (name + '.lean'); olean = T / (name + '.olean')
+    # `lean -o` only takes a file inside the project root
+    CT = FC / 'OMASelftest'
+    CT.mkdir(exist_ok=True)
+    lean = CT / (name + '.lean'); olean = CT / (name + '.olean')
     base = c.get('from') or name
     if base in SYN:
         lean.write_text(SYN[base])
