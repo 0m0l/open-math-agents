@@ -1,39 +1,31 @@
 import OMAStatements.S_mo_210042
 import Mathlib
 
-open Polynomial in
-theorem OMA.unit_210042 {K : Type*} [Field K] (c : K) :
-    Function.Surjective (fun f : K[X] => (C c * X - 1) * f) ↔ c = 0 := by
+open Polynomial Set
+
+private lemma fiber {F : Type*} [Field F] (a : F) :
+    Function.Surjective (fun f : F[X] => (C a * X - 1) * f) ↔ a = 0 := by
   constructor
   · intro h
     obtain ⟨f, hf⟩ := h 1
-    have hu : IsUnit (C c * X - 1) := IsUnit.of_mul_eq_one _ hf
-    obtain ⟨r, -, hr⟩ := Polynomial.isUnit_iff.1 hu
-    have := congrArg (fun p : K[X] => p.coeff 1) hr
-    simpa [Polynomial.coeff_C, Polynomial.coeff_one] using this.symm
+    by_contra hn
+    have hh := congrArg (Polynomial.eval a⁻¹) hf
+    simp [eval_mul, eval_sub, hn] at hh
   · rintro rfl g
-    refine ⟨-g, ?_⟩
-    simp
+    exact ⟨-g, by simp⟩
 
-open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_210042.main := by
-  intro k _ t locus
-  have hloc : locus = {p | t ∈ p.asIdeal} := by
+  intro k _
+  dsimp only
+  have heq : {p : PrimeSpectrum k[X] | Function.Surjective (fun f : p.asIdeal.ResidueField[X] => (C (algebraMap k[X] p.asIdeal.ResidueField X) * X - 1) * f)} = {p | X ∈ p.asIdeal} := by
     ext p
-    change Function.Surjective _ ↔ _
-    rw [OMA.unit_210042, Ideal.algebraMap_residueField_eq_zero]
-    rfl
-  have hXp : (Ideal.span {(X : k[X])}).IsPrime :=
-    (Ideal.span_singleton_prime Polynomial.X_ne_zero).2 Polynomial.prime_X
-  refine ⟨hloc, ⟨⟨Ideal.span {X}, hXp⟩, ?_⟩, ?_⟩
-  · rw [hloc]; exact Ideal.subset_span (Set.mem_singleton _)
-  · rw [hloc]
-    intro hopen
-    have hirr := (IrreducibleSpace.isIrreducible_univ (PrimeSpectrum k[X])).isPreirreducible
-    have h1 : (Set.univ ∩ {p : PrimeSpectrum k[X] | t ∈ p.asIdeal}).Nonempty :=
-      ⟨⟨Ideal.span {X}, hXp⟩, trivial, Ideal.subset_span (Set.mem_singleton _)⟩
-    have h2 : (Set.univ ∩ (PrimeSpectrum.basicOpen t : Set (PrimeSpectrum k[X]))).Nonempty := by
-      refine ⟨⟨⊥, Ideal.isPrime_bot⟩, trivial, ?_⟩
-      simp [PrimeSpectrum.mem_basicOpen, t, Polynomial.X_ne_zero]
-    obtain ⟨p, -, hp1, hp2⟩ := hirr _ _ hopen (PrimeSpectrum.basicOpen t).isOpen h1 h2
-    exact hp2 hp1
+    exact (fiber _).trans Ideal.algebraMap_residueField_eq_zero
+  rw [heq]
+  let p : PrimeSpectrum k[X] := ⟨Ideal.span {X}, (Ideal.span_singleton_prime X_ne_zero).2 prime_X⟩
+  have hp : X ∈ p.asIdeal := Ideal.subset_span (Set.mem_singleton _)
+  refine ⟨rfl, ⟨p, hp⟩, ?_⟩
+  intro ho
+  let q : PrimeSpectrum k[X] := ⟨⊥, Ideal.bot_prime⟩
+  have hs : q ⤳ p := (PrimeSpectrum.le_iff_specializes q p).1 ((PrimeSpectrum.asIdeal_le_asIdeal q p).1 bot_le)
+  have hq := hs.mem_open ho hp
+  exact X_ne_zero (show (X : k[X]) ∈ (⊥ : Ideal k[X]) from hq)
