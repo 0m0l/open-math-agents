@@ -2,7 +2,7 @@ import Link from "@/components/Link";
 import MathTitle from "@/components/MathTitle";
 import { writeupsWanted } from "@/lib/writeups";
 
-export const metadata = { title: "Write-ups wanted", description: "Every machine-checked, review-confirmed result still waiting for a human exposition." };
+export const metadata = { title: "Write-ups wanted", description: "Every result on Left to Solve that Lean checked and reviewers confirmed, still waiting for a mathematician to write it up for human readers." };
 
 export default function Wanted() {
   const all = writeupsWanted();

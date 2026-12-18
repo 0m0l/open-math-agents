@@ -1,35 +1,29 @@
 import OMAStatements.S_mo_177761
 import Mathlib
+open Polynomial
 
-open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_177761.main := by
   intro K _ _ _ f
-  have hq : 1 < Fintype.card K := Fintype.one_lt_card
-  have hX : (X ^ Fintype.card K - X : K[X]) ≠ 0 := FiniteField.X_pow_card_sub_X_ne_zero K hq
-  have hg : gcd f (X ^ Fintype.card K - X) ≠ 0 := by
+  let p : K[X] := X ^ Fintype.card K - X
+  have hc : 1 < Fintype.card K := Fintype.one_lt_card
+  have hp : p.natDegree = Fintype.card K := FiniteField.X_pow_card_sub_X_natDegree_eq K hc
+  have hn : p ≠ 0 := by
     intro h
-    rw [gcd_eq_zero_iff] at h
-    exact hX h.2
+    simp [h] at hp
+    omega
+  have hg : gcd f p ≠ 0 := fun h => hn (by simpa [h] using gcd_dvd_right f p)
+  change _ ↔ 0 < (gcd f p).natDegree
   constructor
   · rintro ⟨a, ha⟩
-    have h1 : X - C a ∣ f := dvd_iff_isRoot.2 ha
-    have h2 : X - C a ∣ X ^ Fintype.card K - X :=
-      dvd_iff_isRoot.2 (by simp [IsRoot, FiniteField.pow_card])
-    have h3 : X - C a ∣ gcd f (X ^ Fintype.card K - X) := dvd_gcd h1 h2
-    have := natDegree_le_of_dvd h3 hg
-    rw [natDegree_X_sub_C] at this
+    have hd : X - C a ∣ gcd f p := dvd_gcd (dvd_iff_isRoot.mpr ha) (dvd_iff_isRoot.mpr (by simp [IsRoot, p, FiniteField.pow_card]))
+    have hh := natDegree_le_of_dvd hd hg
+    simp at hh
     omega
   · intro h
-    have hs : Splits (X ^ Fintype.card K - X : K[X]) := by
-      rw [splits_iff_card_roots, FiniteField.roots_X_pow_card_sub_X,
-        FiniteField.X_pow_card_sub_X_natDegree_eq K hq]
-      rfl
-    have hs2 : Splits (gcd f (X ^ Fintype.card K - X)) := hs.of_dvd hX (gcd_dvd_right _ _)
-    obtain ⟨a, ha⟩ := hs2.exists_eval_eq_zero (by
-      intro hd
-      rw [degree_eq_natDegree hg] at hd
-      norm_cast at hd
-      omega)
-    refine ⟨a, ?_⟩
-    have := dvd_iff_isRoot.2 ha
-    exact dvd_iff_isRoot.1 (this.trans (gcd_dvd_left _ _))
+    have hs : p.Splits := by
+      apply splits_iff_card_roots.mpr
+      rw [hp]
+      simp [p, FiniteField.roots_X_pow_card_sub_X]
+    have ht := hs.of_dvd hn (gcd_dvd_right f p)
+    obtain ⟨a, ha⟩ := ht.exists_eval_eq_zero (by first | exact ne_of_gt h | exact ne_of_gt (natDegree_pos_iff_degree_pos.mp h))
+    exact ⟨a, dvd_iff_isRoot.mp (dvd_trans (dvd_iff_isRoot.mpr ha) (gcd_dvd_left f p))⟩
