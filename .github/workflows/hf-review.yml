@@ -1,0 +1,426 @@
+# HF reviewer (tools/hf/DESIGN.md §5 R0-R7, §7): the second key, off the HF account. OFF unless the repository
+# variable BATCH_HF_MODE is `reuse` (every job checks it), and only on main.
+#
+# After an hf-campaign run (or by hand with its run id), three jobs:
+#   draw    (environment hf-reviewer): verifies the HF job record from the HF API (R3, read-only token), the witness
+#           part and every record (R1-R4), binds the campaign (R0) and draws the pre-signature sample (R5), all in
+#           the reviewer state; prints the plan: [{pr, head, path, blob, base}]
+#   native  (no secret, read-only token, one runner per sampled PR): stages the file at the campaign's head on the
+#           campaign's main and checks it with tools/batch_check.sh `commit` (bubblewrap, tools/check.sh: the native
+#           path), giving {pr: {verdict, lint, head, blob}} (hf_review.py native-result)
+#   finish  (environment hf-reviewer): feeds the native results back to hf_review.py review: signs (R6, R7) and
+#           publishes the packet to the hf-receipts branch (campaigns/<campaign sha256>.json, what tools/hf_gate.py
+#           fetches), or fails
+# Daily (schedule, or by hand with no run id): the stock re-check of the last 24 h of HF accepts (§7), same three jobs.
+#
+# Any alert fails the job visibly (an ::error annotation, the alert JSON in the job summary): exit 4 (a native
+# re-check disagrees, or a re-rolled witness part: set BATCH_HF_MODE=off at once and commit the revoked key list, the
+# artifact hf-revoked-keys), exit 5 (hf-job-mismatch, hf-job-unreadable, hf-sample-expired,
+# hf-stock-recheck-missing), exit 3 (anything else: nothing signed), or re-checks still missing in `finish` (re-run the
+# failed native jobs before the campaign window closes: context.expiry, 1 h by default).
+#
+# Input: the hf-campaign run's artifact `hf-witness` = campaign.json, context.json, witness.wire, records.jsonl and
+# job_id (the 24-hex HF job id). All of it is untrusted data: hf_review.py verifies it against the HF API, the
+# signatures and main's tools/hf_trusted_keys.json.
+#
+# To turn it on (D1, option a):
+#   - environment `hf-reviewer` (Settings > Environments): deployment branches = main only; required reviewers = the
+#     maintainers (each run then waits for an approval at `draw` and again at `finish`, inside the window);
+#     secrets HF_REVIEWER_KEY (the reviewer's 32-byte Ed25519 seed, base64; its public key listed as reviewer in
+#     tools/hf_trusted_keys.json) and HF_JOBS_READ_TOKEN (an HF fine-grained token with job.read on Left-To-Solve only)
+#   - a ruleset on the branches hf-review-state and hf-receipts: block force pushes, restrict deletions
+#   - repository variable HF_REVIEW_STATE_INIT=1 for the very first run only (it creates hf-review-state; unset it
+#     after: a missing branch is then an error, never a fresh state); HF_REVIEW_RETIRED_KEYS (optional): reviewer
+#     public keys retired by a rotation, space-separated, so that the older snapshots still verify
+#   - BATCH_HF_MODE=reuse (with the campaign and the listed keys)
+# The reviewer state (--state: bindings, samples and their native results, signed campaigns, daily stock samples,
+# accepted rows) lives on the branch hf-review-state as signed append-only snapshots (hf_review.py state_load): only
+# the reviewer key can extend it, any other commit makes the next load refuse, and the ruleset keeps its history.
+name: hf-review
+on:
+  workflow_run:
+    workflows: [hf-campaign]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "hf-campaign run id whose hf-witness artifact to review (empty: the daily stock re-check)"
+        type: string
+        default: ""
+      day:
+        description: "stock re-check only: complete an earlier UTC day (YYYY-MM-DD) already drawn"
+        type: string
+        default: ""
+  schedule:
+    - cron: "41 3 * * *"
+permissions:
+  contents: read
+jobs:
+  draw:
+    if: >-
+      vars.BATCH_HF_MODE == 'reuse' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: hf-reviewer
+    permissions:
+      contents: write   # the hf-review-state and hf-receipts branches
+      actions: read     # the campaign run's artifact
+    concurrency:
+      group: hf-review-state
+      cancel-in-progress: false
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      run_id: ${{ steps.mode.outputs.run_id }}
+      plan: ${{ steps.report.outputs.plan }}
+    steps:
+      - &checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Mode
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_FROM_EVENT: ${{ github.event.workflow_run.id }}
+          RUN_FROM_INPUT: ${{ inputs.run_id }}
+        run: |
+          run="${RUN_FROM_EVENT:-$RUN_FROM_INPUT}"
+          if [[ $EVENT == schedule || -z $run ]]; then echo "mode=recheck" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [[ $run =~ ^[0-9]{1,20}$ ]] || { echo "::error::bad run id"; exit 1; }
+          { echo "mode=review"; echo "run_id=$run"; } >> "$GITHUB_OUTPUT"
+      - name: The campaign's witness part, records and job id
+        if: steps.mode.outputs.mode == 'review'
+        uses: actions/download-artifact@v4
+        with:
+          name: hf-witness
+          run-id: ${{ steps.mode.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/in
+      - &load
+        name: Load the reviewer state (hf-review-state)
+        id: load
+        env:
+          HF_REVIEW_STATE_INIT: ${{ vars.HF_REVIEW_STATE_INIT || '' }}
+          HF_REVIEW_RETIRED_KEYS: ${{ vars.HF_REVIEW_RETIRED_KEYS || '' }}
+        run: |
+          set -euo pipefail
+          S=$(mktemp -d /tmp/hfr.XXXXXXXX)   # an ancestor chain the state's trusted_dir() accepts (/tmp is sticky)
+          echo "S=$S" >> "$GITHUB_ENV"
+          mkdir -m 700 "$S/state" "$S/history"
+          git init -q "$S/branch"
+          cd "$S/branch"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          rc=0; git ls-remote --exit-code origin refs/heads/hf-review-state > /dev/null || rc=$?
+          if [[ $rc == 0 ]]; then
+            git fetch -q origin +refs/heads/hf-review-state:refs/remotes/origin/hf-review-state
+            git checkout -q -B hf-review-state origin/hf-review-state
+            n=0
+            for c in $(git rev-list --reverse --first-parent HEAD); do
+              n=$((n + 1)); h="$S/history/$(printf %06d "$n")"; mkdir "$h"
+              git show "$c:snapshot.json" > "$h/snapshot.json"
+              git show "$c:manifest.json" > "$h/manifest.json"
+            done
+          elif [[ $rc == 2 && $HF_REVIEW_STATE_INIT == 1 ]]; then
+            git symbolic-ref HEAD refs/heads/hf-review-state
+          else
+            echo "::error title=HF review state::the branch hf-review-state is missing or unreadable (git ls-remote exit $rc); a fresh state needs HF_REVIEW_STATE_INIT=1 (first run only)"
+            exit 1
+          fi
+          cd "$GITHUB_WORKSPACE"
+          out=$(python3 -I tools/hf/hf_review.py state-load --branch "$S/branch" --history "$S/history" \
+                --keys tools/hf_trusted_keys.json --state "$S/state" --retired "$HF_REVIEW_RETIRED_KEYS")
+          echo "$out"
+          echo "seq=$(python3 -I -c 'import json,sys; print(json.loads(sys.argv[1])["seq"])' "$out")" >> "$GITHUB_OUTPUT"
+      - name: Draw (R0-R5, or the daily stock sample)
+        # quiet: nothing about the sample is printed before the state that binds it is pushed (R0)
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+          DAY: ${{ inputs.day }}
+          HF_REVIEWER_KEY: ${{ secrets.HF_REVIEWER_KEY }}
+          HF_TOKEN: ${{ secrets.HF_JOBS_READ_TOKEN }}
+        run: |
+          set -uo pipefail
+          IN="$RUNNER_TEMP/in"
+          echo '{}' > "$S/native.json"
+          rc=0
+          if [[ $MODE == review ]]; then
+            for f in campaign.json context.json witness.wire records.jsonl job_id; do
+              [[ -s $IN/$f ]] || { echo "::error title=HF review::the hf-witness artifact has no $f"; exit 1; }
+            done
+            job=$(tr -d '[:space:]' < "$IN/job_id")
+            [[ $job =~ ^[0-9a-f]{24}$ ]] || { echo "::error title=HF review::bad HF job id"; exit 1; }
+            printf '%s\n' "$HF_REVIEWER_KEY" | python3 -I tools/hf/hf_review.py review --campaign "$IN/campaign.json" \
+              --context "$IN/context.json" --witness "$IN/witness.wire" --hf-job "$job" --records "$IN/records.jsonl" \
+              --rechecks "$S/native.json" --keys tools/hf_trusted_keys.json --state "$S/state" \
+              --revoked-out "$S/revoked.json" --packet-out "$S/packet.json" > "$S/out.json" 2> "$S/err.txt" || rc=$?
+          else
+            python3 -I tools/hf/hf_review.py recheck --native "$S/native.json" --keys tools/hf_trusted_keys.json \
+              --state "$S/state" ${DAY:+--day "$DAY"} > "$S/out.json" 2> "$S/err.txt" || rc=$?
+          fi
+          echo "$rc" > "$S/rc"
+          if [[ $rc == 2 ]]; then
+            prs=$(python3 -I -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["pending"]))' "$S/out.json")
+            if [[ $MODE == review ]]; then
+              python3 -I tools/hf/hf_review.py plan --prs "$prs" --campaign "$IN/campaign.json" --context "$IN/context.json" > "$S/plan.json"
+            else
+              python3 -I tools/hf/hf_review.py plan --prs "$prs" --state "$S/state" > "$S/plan.json"
+            fi
+          fi
+          exit 0
+      - &save
+        name: Save the reviewer state (hf-review-state)
+        id: save
+        if: always() && steps.load.outcome == 'success'
+        env:
+          SEQ: ${{ steps.load.outputs.seq }}
+          GH_TOKEN: ${{ github.token }}
+          HF_REVIEWER_KEY: ${{ secrets.HF_REVIEWER_KEY }}
+        run: |
+          set -euo pipefail
+          new=$(printf '%s\n' "$HF_REVIEWER_KEY" | python3 -I tools/hf/hf_review.py state-save --branch "$S/branch" \
+                --state "$S/state" --seq "$SEQ" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["seq"])')
+          [[ $new != "$SEQ" ]] || { echo "state unchanged"; exit 0; }
+          cd "$S/branch"
+          git add -A
+          git -c user.name=hf-reviewer -c user.email=hf-reviewer@users.noreply.github.com commit -q -m "hf-review state $new"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" push -q origin HEAD:refs/heads/hf-review-state
+          echo "state saved: snapshot $new"
+      - &report
+        name: Report (alerts fail the job)
+        id: report
+        if: always() && steps.load.outcome == 'success' && steps.save.outcome == 'success'
+        run: |
+          set -uo pipefail
+          [[ -s $S/rc ]] || { echo "::error title=HF review::no result"; exit 3; }
+          rc=$(cat "$S/rc")
+          cat "$S/err.txt" "$S/out.json" 2> /dev/null || true
+          if [[ $rc == 4 && -s $S/revoked.json ]]; then mkdir -p "$RUNNER_TEMP/revoked" && cp "$S/revoked.json" "$RUNNER_TEMP/revoked/"; fi
+          case $rc in
+            0) echo "### HF review (${{ github.job }}): done" >> "$GITHUB_STEP_SUMMARY" ;;
+            2)
+              if [[ ${{ github.job }} == draw ]]; then
+                echo "plan=$(cat "$S/plan.json")" >> "$GITHUB_OUTPUT"
+                echo "native re-checks to run: $(cat "$S/plan.json")"
+              else
+                echo "::error title=HF review: native re-checks missing::$(head -c 1000 "$S/out.json"): re-run the failed native jobs before the window closes"
+                exit 2
+              fi ;;
+            *)
+              { echo "### HF review alert (exit $rc)"; echo '```'; cat "$S/out.json" "$S/err.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error title=HF review alert (exit $rc)::$(cat "$S/out.json" "$S/err.txt" | head -c 2000 | tr '\n' ' ')"
+              exit "$rc" ;;
+          esac
+      - &publish
+        name: Publish the packet (hf-receipts)
+        if: steps.report.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          P="$S/packet.json"
+          [[ -s $P ]] || { echo "nothing signed in this job"; exit 0; }
+          C=$(sha256sum < "$RUNNER_TEMP/in/campaign.json" | cut -c1-64)
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git init -q "$S/receipts"; cd "$S/receipts"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          rc=0; git ls-remote --exit-code origin refs/heads/hf-receipts > /dev/null || rc=$?
+          case $rc in
+            0) git fetch -q --depth 1 origin hf-receipts && git checkout -q -B hf-receipts FETCH_HEAD ;;
+            2) git symbolic-ref HEAD refs/heads/hf-receipts ;;
+            *) echo "::error::cannot read the hf-receipts branch"; exit 1 ;;
+          esac
+          mkdir -p campaigns
+          if [[ -e campaigns/$C.json ]]; then
+            cmp -s "campaigns/$C.json" "$P" && { echo "already published"; exit 0; }
+            echo "::error title=HF review::another packet is already published for campaign $C"; exit 1
+          fi
+          cp "$P" "campaigns/$C.json"
+          git add "campaigns/$C.json"
+          git -c user.name=hf-reviewer -c user.email=hf-reviewer@users.noreply.github.com commit -q -m "HF receipt for campaign $C"
+          git -c http.extraheader="$auth" push -q origin HEAD:refs/heads/hf-receipts
+          echo "published campaigns/$C.json on hf-receipts" >> "$GITHUB_STEP_SUMMARY"
+      - &revoked
+        name: The key list without the witness key (commit it; BATCH_HF_MODE=off)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf-revoked-keys-${{ github.job }}
+          path: ${{ runner.temp }}/revoked/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  native:
+    needs: draw
+    if: >-
+      vars.BATCH_HF_MODE == 'reuse' && github.ref == 'refs/heads/main' &&
+      needs.draw.outputs.plan != '' && needs.draw.outputs.plan != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 24
+      matrix:
+        entry: ${{ fromJSON(needs.draw.outputs.plan) }}
+    env:
+      PR: ${{ matrix.entry.pr }}
+      HEAD_SHA: ${{ matrix.entry.head }}
+      FILE: ${{ matrix.entry.path }}
+      BLOB: ${{ matrix.entry.blob }}
+      BASE: ${{ matrix.entry.base }}
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+      BC: /mnt/oma/batch
+      WS: /mnt/oma/ws
+      LANES: "1"
+      CHECK_MEM: "12G"
+      BATCH_REMOTE: "0"
+    steps:
+      - *checkout
+      - name: Sandbox (bubblewrap) and work directory
+        run: |
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          command -v bwrap > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap > /dev/null; }
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
+            --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true
+          mkdir -p "$BC" && cp tools/batch_check.sh "$BC/batch_check.sh"
+      - name: The campaign's main, plus the file at the campaign's head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $PR =~ ^[1-9][0-9]{0,8}$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ && $BLOB =~ ^[0-9a-f]{40}$ && $BASE =~ ^[0-9a-f]{40}$ ]]
+          [[ $FILE =~ ^proofs/[A-Za-z0-9_.\'-]{1,204}\.lean$ ]]
+          # the campaign's main is a commit of main (the checker that runs is main's, as on the native path)
+          st=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...main" --jq .status)
+          [[ $st == ahead || $st == identical ]] || { echo "::error::$BASE is not on main ($st)"; exit 1; }
+          git init -q "$WS"; cd "$WS"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git sparse-checkout set tools data reductions statements .github
+          git fetch -q --depth 1 --filter=blob:none origin "$BASE"
+          git checkout -q --detach "$BASE"
+          # the file at the head the witness checked: its blob must be the campaign's
+          git fetch -q --depth 1 --filter=blob:none origin "$HEAD_SHA"
+          [[ $(git rev-parse "$HEAD_SHA:$FILE") == "$BLOB" ]] || { echo "::error::$FILE at $HEAD_SHA is not $BLOB"; exit 1; }
+          git cat-file blob "$BLOB" > /dev/null
+          # a commit = the campaign's main plus that one file, as tools/batch_pr.sh stages each file of a batch
+          if git cat-file -e "$BASE:$FILE" 2> /dev/null; then echo "::error::$FILE is already on $BASE"; exit 1; fi
+          export GIT_INDEX_FILE="$RUNNER_TEMP/hf-index"
+          git read-tree "$BASE"
+          git update-index --add --cacheinfo "100644,$BLOB,$FILE"
+          tree=$(git write-tree)
+          unset GIT_INDEX_FILE
+          c=$(GIT_AUTHOR_NAME=hf-review GIT_AUTHOR_EMAIL=hf-review@invalid GIT_COMMITTER_NAME=hf-review \
+              GIT_COMMITTER_EMAIL=hf-review@invalid GIT_AUTHOR_DATE=@0 GIT_COMMITTER_DATE=@0 \
+              git commit-tree "$tree" -p "$BASE" -m "hf-review: #$PR at $HEAD_SHA")
+          echo "C=$c" >> "$GITHUB_ENV"
+      - name: Pinned formal-conjectures
+        id: fc
+        run: |
+          C=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["meta"]["upstreamCommit"])' "$WS/data/catalog.json")
+          echo "commit=$C" >> "$GITHUB_OUTPUT"
+          git init -q "$OMA_FC" && cd "$OMA_FC"
+          git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        id: pinned_cache
+        continue-on-error: true
+        with:
+          path: /mnt/oma/fc-pinned-build
+          key: lean-pinned-v1-${{ runner.arch }}-${{ steps.fc.outputs.commit }}-${{ hashFiles('tools/lean_warm_modules.txt') }}
+      - name: Stage trusted pinned builds
+        if: steps.pinned_cache.outputs.cache-hit == 'true'
+        continue-on-error: true
+        run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
+      - name: Re-check natively (tools/batch_check.sh commit -> tools/check.sh in bubblewrap)
+        run: |
+          set -uo pipefail
+          export BATCH_DEADLINE=$(( $(date -u +%s) + 60 * 60 ))
+          bash "$BC/batch_check.sh" commit "$BC/w" "$PR" "$C" > "$RUNNER_TEMP/verdict.out" || true
+          tail -n 1 "$RUNNER_TEMP/verdict.out" > "$RUNNER_TEMP/verdict.json"
+          cat "$RUNNER_TEMP/verdict.json"
+          mkdir -p "$RUNNER_TEMP/native"
+          python3 -I tools/hf/hf_review.py native-result --pr "$PR" --head "$HEAD_SHA" --blob "$BLOB" \
+            --verdict "$RUNNER_TEMP/verdict.json" > "$RUNNER_TEMP/native/native-$PR.json"
+          cat "$RUNNER_TEMP/native/native-$PR.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hf-native-${{ matrix.entry.pr }}
+          path: ${{ runner.temp }}/native/
+          retention-days: 7
+
+  finish:
+    needs: [draw, native]
+    if: >-
+      always() && vars.BATCH_HF_MODE == 'reuse' && github.ref == 'refs/heads/main' &&
+      needs.draw.result == 'success' && needs.draw.outputs.plan != '' && needs.draw.outputs.plan != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: hf-reviewer
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: hf-review-state
+      cancel-in-progress: false
+    steps:
+      - *checkout
+      - name: The campaign's witness part, records and job id
+        if: needs.draw.outputs.mode == 'review'
+        uses: actions/download-artifact@v4
+        with:
+          name: hf-witness
+          run-id: ${{ needs.draw.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/in
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hf-native-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/native
+      - *load
+      - name: Sign (R6, R7), or complete the stock re-check
+        env:
+          MODE: ${{ needs.draw.outputs.mode }}
+          DAY: ${{ inputs.day }}
+          HF_REVIEWER_KEY: ${{ secrets.HF_REVIEWER_KEY }}
+          HF_TOKEN: ${{ secrets.HF_JOBS_READ_TOKEN }}
+        run: |
+          set -uo pipefail
+          IN="$RUNNER_TEMP/in"
+          shopt -s nullglob
+          rc=0
+          python3 -I tools/hf/hf_review.py native-merge "$RUNNER_TEMP"/native/native-*.json > "$S/native.json" 2> "$S/err.txt" || rc=3
+          if [[ $rc == 0 && $MODE == review ]]; then
+            job=$(tr -d '[:space:]' < "$IN/job_id")
+            printf '%s\n' "$HF_REVIEWER_KEY" | python3 -I tools/hf/hf_review.py review --campaign "$IN/campaign.json" \
+              --context "$IN/context.json" --witness "$IN/witness.wire" --hf-job "$job" --records "$IN/records.jsonl" \
+              --rechecks "$S/native.json" --keys tools/hf_trusted_keys.json --state "$S/state" \
+              --revoked-out "$S/revoked.json" --packet-out "$S/packet.json" > "$S/out.json" 2> "$S/err.txt" || rc=$?
+          elif [[ $rc == 0 ]]; then
+            python3 -I tools/hf/hf_review.py recheck --native "$S/native.json" --keys tools/hf_trusted_keys.json \
+              --state "$S/state" ${DAY:+--day "$DAY"} > "$S/out.json" 2> "$S/err.txt" || rc=$?
+          fi
+          echo "$rc" > "$S/rc"
+          cat "$S/native.json"
+      - *save
+      - *report
+      - *publish
+      - *revoked
