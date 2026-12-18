@@ -22,7 +22,7 @@ private lemma mono_card (n k a d : ℕ) (hd : 1 ≤ d) (hk : 1 ≤ k) (h : a + (
   let Φ : (Fin (n + 1) → Bool) → Bool × ((Sᶜ : Finset (Fin (n + 1))) → Bool) := fun g => (g ⟨a, ha⟩, fun j => g j.1)
   have hinj : Set.InjOn Φ ((univ.filter fun g : Fin (n + 1) → Bool =>
       ∀ i < k, extC n g (a + i * d) = extC n g a : Finset _) : Set _) := fun g hg g' hg' hΦ => by
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hg hg'
+    simp at hg hg'
     obtain ⟨h0, hr⟩ := Prod.mk.inj hΦ
     funext x
     by_cases hx : x ∈ S
@@ -41,11 +41,11 @@ private lemma aps_card (m n : ℕ) (hm : 1 ≤ m) : (aps m n).card * m * 2 ≤ n
   let L := (Icc 1 n ×ˢ Icc 1 n).filter fun p : ℕ × ℕ => p.1 < p.2
   have hle : (aps m n ×ˢ range m).card ≤ L.card := card_le_card_of_injOn
     (fun x : (ℕ × ℕ) × ℕ => (x.1.1, x.1.1 + m * x.1.2 - x.2))
-    (by rintro ⟨⟨a, d⟩, j⟩ hx; simp only [coe_product, Set.mem_prod, mem_coe, aps, mem_filter, mem_product, mem_Icc, mem_range, L] at hx ⊢
+    (by rintro ⟨⟨a, d⟩, j⟩ hx; simp [aps, L] at hx ⊢
         have := Nat.le_mul_of_pos_right m hx.1.1.2.1; omega)
     (by rintro ⟨⟨a, d⟩, j⟩ hx ⟨⟨a', d'⟩, j'⟩ hx' hF
-        simp only [coe_product, Set.mem_prod, mem_coe, aps, mem_filter, mem_product, mem_Icc, mem_range] at hx hx'
-        dsimp only at hF; obtain ⟨rfl, hy⟩ := Prod.mk.inj hF
+        simp [aps] at hx hx'
+        dsimp at hF; obtain ⟨rfl, hy⟩ := Prod.mk.inj hF
         have := Nat.le_mul_of_pos_right m hx.1.1.2.1; have := Nat.le_mul_of_pos_right m hx'.1.1.2.1
         have hd : d = d' := by
           rcases lt_trichotomy d d' with h | h | h
@@ -76,7 +76,7 @@ theorem OMA.solution : type_of% @Erdos1186.erdos_1186.variants.probabilistic := 
         (aps (k - 1) n).card * (2 * 2 ^ (n + 1)) := by
       simp only [hsum]; rw [sum_comm, sum_mul]
       calc _ ≤ ∑ _p ∈ aps (k - 1) n, 2 * 2 ^ (n + 1) := sum_le_sum fun p hp => by
-            simp only [aps, mem_filter, mem_product, mem_Icc] at hp
+            simp [aps] at hp
             rw [← card_filter]; exact mono_card n k p.1 p.2 hp.1.2.1 (by omega) hp.2
         _ = _ := by rw [sum_const, smul_eq_mul]
     have hmin : 2 ^ (n + 1) * Erdos1186.minMonoCount k n ≤ ∑ g : Fin (n + 1) → Bool, Erdos1186.monoCount k n (extC n g) := by
