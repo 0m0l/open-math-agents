@@ -31,7 +31,9 @@
  *   path_landed         another receipt of the same path is landed or accepted (the live path would not credit this one as new)
  *   earlier_outstanding a lower receipt of the same path is still queued or claimed (the live path would defer)
  *   earlier_pr          the PR intake ledger (merger_handoff.pr_ingest_pending, filing_at: the writer Postgres) has an open
- *                       pull request on the path filed before this receipt was received (filing order across lanes)
+ *                       pull request on the path filed before this receipt was received (filing order across lanes). The
+ *                       owner's decision (18 Dec 2026, final; the only behaviour, no switch): the EARLIER filing wins, so
+ *                       such a file is never credited at acceptance and stays on the normal landing path
  *   pr_ledger_unknown   that ledger could not be read (not reachable from the Worker today: AcceptDeps.prLedger null);
  *                       never credited without it
  * The commit a receipt was checked on: its snapshot_commit when non-null (hz1 reuses a snapshot whose tools/, data/,
