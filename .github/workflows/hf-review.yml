@@ -61,14 +61,23 @@ jobs:
   # No secret and no environment: every job that enters the hf-reviewer environment needs this one to succeed with
   # ready=true, which it gives only when main's tools/hf_trusted_keys.json lists a witness and a reviewer key (as
   # hf-campaign.yml's build job checks). So with BATCH_HF_MODE=reuse but an empty list, no secret is exposed to any job.
+  # The run to review must be an hf-campaign.yml run of this repository's main started by its schedule or by hand
+  # (workflow_run: from the event; by hand with a run id: read back from the API), never a run whose workflow file or
+  # artifact a pull request could shape; anything else stops here, before any job holds a key or reads the artifact.
   gate:
     if: >-
       vars.BATCH_HF_MODE == 'reuse' && github.ref == 'refs/heads/main' &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name != 'workflow_run' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.path == '.github/workflows/hf-campaign.yml' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main' &&
+        (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read   # the run named by hand (its workflow file, event, branch and repository)
     outputs:
       ready: ${{ steps.keys.outputs.ready }}
     steps:
@@ -78,6 +87,24 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: tools
+      - name: The run named by hand is an hf-campaign run of main (schedule or by hand)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ $RUN_ID =~ ^[0-9]{1,20}$ ]] || { echo "::error::bad run id"; exit 1; }
+          got=$(gh api "repos/$REPO/actions/runs/$RUN_ID" \
+                --jq '[.path, .event, .head_branch, .head_repository.full_name, .conclusion] | join(" ")')
+          read -r path event branch repo conclusion <<< "$got"
+          if [[ $path == .github/workflows/hf-campaign.yml && ($event == schedule || $event == workflow_dispatch) &&
+                $branch == main && $repo == "$REPO" && $conclusion == success ]]; then
+            echo "run $RUN_ID: $got"
+          else
+            echo "::error title=HF review::run $RUN_ID is not a successful hf-campaign run of main ($got)"; exit 1
+          fi
       - name: Listed keys
         id: keys
         run: |
