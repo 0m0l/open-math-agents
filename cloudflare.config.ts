@@ -23,7 +23,8 @@ export default defineConfig({
     observability: { enabled: true, headSamplingRate: 0.01 },
     // The Worker's cron (worker/entry.ts scheduled), every minute: bounded steps of the bodies' backfill from D1 to the
     // Hugging Face bucket while SUBMIT_BLOB_BACKFILL is "1" (lib/submitenv.ts runBlobBackfill; SUBMIT_BLOB_BACKFILL_STEPS
-    // of them, within 45 s); otherwise it returns at once. Declared here because a forced deploy re-applies this file.
+    // of them, within 110 s: the next minute's run finds the lease taken); otherwise it returns at once. Declared here
+    // because a forced deploy re-applies this file.
     triggers: [triggers.scheduled({ schedule: "* * * * *" })],
     assets: {
       htmlHandling: "none",
@@ -82,13 +83,15 @@ export default defineConfig({
       SUBMIT_BLOB_BACKFILL: bindings.text("1"),
       SUBMIT_BLOB_BACKFILL_BATCH: bindings.text("300"),
       // Steps per cron run (lib/submitstore.ts blobBackfillRun; 1 to 20, default 1 = one step a minute): run back to back,
-      // each one whole (its lease, its read-back check), none started 45 s after the run began, the run stopped by any
-      // failure, at most 1,800 rows a run (the Workers subrequest limit). "6": up to 1,800 rows a minute.
-      SUBMIT_BLOB_BACKFILL_STEPS: bindings.text("6"),
+      // each one whole (its lease, its read-back check), none started 110 s after the run began, the run stopped by any
+      // failure but the gateway's throttling (a pause, then on: BACKFILL_THROTTLE_PAUSES), at most 1,800 rows a run (the
+      // Workers subrequest limit). "20": steps of at most 4 MB of bodies each (BACKFILL_MAX_BYTES) leave a run room.
+      SUBMIT_BLOB_BACKFILL_STEPS: bindings.text("20"),
       // A second copy of the bodies off Hugging Face (lib/hfbucket.ts R2Mirror, lib/submitenv.ts submitBlobMirror): "r2"
       // puts every body written to the bucket above (the door in "shadow"/"hf", each backfill step) in the R2 bucket
-      // lts-proof-bodies too (one of the same size already there: skipped); a failure there is counted (GET /api/submit
-      // blobStore.mirror), never fatal. Claims and credit read it when the Hugging Face bucket cannot serve a body. "off"
+      // lts-proof-bodies too (one of the same size and stored SHA-256 already there: skipped); a failure there is counted
+      // (GET /api/submit blobStore.mirror), never fatal to a submission; a backfill row whose R2 put failed stays in D1,
+      // retried later. Claims and credit read it when the Hugging Face bucket cannot serve a body. "off"
       // (default): no writes. Declared because the hourly deploy (--force) replaces variables set in the dashboard.
       SUBMIT_BLOB_MIRROR: bindings.text("r2"),
       // The R2 bucket itself (created 17 Dec 2026, owner's go).
