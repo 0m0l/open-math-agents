@@ -59,7 +59,7 @@ private lemma isClosed_cyl (k : ℕ) (u : Fin k → Bool) : IsClosed (Cyl k u) :
   refine isClosed_iInter fun i => ?_
   exact isClosed_eq (continuous_apply i.1) continuous_const
 
-private lemma isOpen_iff_exists_cyl {U : Set P} (hU : IsOpen U) {e : P} (he : e ∈ U) :
+private lemma zv {U : Set P} (hU : IsOpen U) {e : P} (he : e ∈ U) :
     ∃ k : ℕ, Cyl k (prefixOf e k) ⊆ U := by
   rw [isOpen_pi_iff] at hU
   obtain ⟨I, u, hu, hIU⟩ := hU e he
@@ -73,7 +73,7 @@ private lemma isOpen_iff_exists_cyl {U : Set P} (hU : IsOpen U) {e : P} (he : e 
   rw [hEq]
   exact (hu i hi).2
 
-private lemma tendsto_of_prefixOf_eq {seq : ℕ → P} {e : P}
+private lemma zu {seq : ℕ → P} {e : P}
     (h : ∀ k : ℕ, prefixOf (seq k) k = prefixOf e k) :
     Tendsto seq atTop (𝓝 e) := by
   rw [tendsto_pi_nhds]
@@ -86,16 +86,16 @@ private def IsAnalytic (A : Set P) : Prop :=
   ∃ T : Set PrefixCode, ∀ e : P, e ∈ A ↔
     ∃ α : ℕ → ℕ, ∀ k : ℕ, (⟨k, prefixOf e k, prefixOf α k⟩ : PrefixCode) ∈ T
 
-private lemma isAnalytic_of_isClosed {K : Set P} (hK : IsClosed K) : IsAnalytic K := by
+private lemma za {K : Set P} (hK : IsClosed K) : IsAnalytic K := by
   refine ⟨{c | ∃ e ∈ K, prefixOf e c.1 = c.2.1}, fun e => ?_⟩
   constructor
   · intro he
     exact ⟨fun _ => 0, fun k => ⟨e, he, rfl⟩⟩
   · rintro ⟨_, hα⟩
     choose seq hseqK hseqP using hα
-    exact hK.mem_of_tendsto (tendsto_of_prefixOf_eq hseqP) (Eventually.of_forall hseqK)
+    exact hK.mem_of_tendsto (zu hseqP) (Eventually.of_forall hseqK)
 
-private lemma isAnalytic_iUnion {A : ℕ → Set P} (hA : ∀ m, IsAnalytic (A m)) :
+private lemma zr {A : ℕ → Set P} (hA : ∀ m, IsAnalytic (A m)) :
     IsAnalytic (⋃ m, A m) := by
   choose T hT using hA
   let Tall : Set PrefixCode :=
@@ -151,7 +151,7 @@ private lemma isAnalytic_iInter {A : ℕ → Set P} (hA : ∀ m, IsAnalytic (A m
       omega
     exact hα k m d hd hp
 
-private lemma isAnalytic_of_isOpen {U : Set P} (hU : IsOpen U) : IsAnalytic U := by
+private lemma zz {U : Set P} (hU : IsOpen U) : IsAnalytic U := by
   classical
   obtain ⟨f, hf⟩ := exists_surjective_nat (Σ k : ℕ, Fin k → Bool)
   let A : ℕ → Set P := fun m =>
@@ -161,7 +161,7 @@ private lemma isAnalytic_of_isOpen {U : Set P} (hU : IsOpen U) : IsAnalytic U :=
     simp only [Set.mem_iUnion, A]
     constructor
     · intro he
-      obtain ⟨k, hk⟩ := isOpen_iff_exists_cyl hU he
+      obtain ⟨k, hk⟩ := zv hU he
       obtain ⟨m, hm⟩ := hf ⟨k, prefixOf e k⟩
       refine ⟨m, ?_⟩
       rw [hm, if_pos hk]
@@ -173,28 +173,28 @@ private lemma isAnalytic_of_isOpen {U : Set P} (hU : IsOpen U) : IsAnalytic U :=
       · rw [if_neg hsub] at hm
         exact False.elim hm
   rw [hEq]
-  refine isAnalytic_iUnion fun m => ?_
+  refine zr fun m => ?_
   by_cases hsub : Cyl (f m).1 (f m).2 ⊆ U
   · change IsAnalytic (if Cyl (f m).1 (f m).2 ⊆ U then Cyl (f m).1 (f m).2 else ∅)
     rw [if_pos hsub]
-    exact isAnalytic_of_isClosed (isClosed_cyl _ _)
+    exact za (isClosed_cyl _ _)
   · change IsAnalytic (if Cyl (f m).1 (f m).2 ⊆ U then Cyl (f m).1 (f m).2 else ∅)
     rw [if_neg hsub]
-    exact isAnalytic_of_isClosed isClosed_empty
+    exact za isClosed_empty
 
 private lemma isAnalytic_of_borel {A : Set P} (hA : @MeasurableSet P (@borel P _) A) :
     IsAnalytic A ∧ IsAnalytic Aᶜ := by
   induction hA with
   | basic U hU =>
     have hU' : IsOpen U := hU
-    exact ⟨isAnalytic_of_isOpen hU', isAnalytic_of_isClosed hU'.isClosed_compl⟩
+    exact ⟨zz hU', za hU'.isClosed_compl⟩
   | empty =>
-    exact ⟨isAnalytic_of_isClosed isClosed_empty,
-           by rw [Set.compl_empty]; exact isAnalytic_of_isClosed isClosed_univ⟩
+    exact ⟨za isClosed_empty,
+           by rw [Set.compl_empty]; exact za isClosed_univ⟩
   | compl B _ ih =>
     exact ⟨ih.2, by rw [compl_compl]; exact ih.1⟩
   | iUnion f _ ih =>
-    exact ⟨isAnalytic_iUnion fun n => (ih n).1,
+    exact ⟨zr fun n => (ih n).1,
            by rw [Set.compl_iUnion]; exact isAnalytic_iInter fun n => (ih n).2⟩
 
 /-! ### Part 2: Universal coanalytic diagonal `D` is not Borel -/
@@ -202,7 +202,7 @@ private lemma isAnalytic_of_borel {A : Set P} (hA : @MeasurableSet P (@borel P _
 private noncomputable def code : PrefixCode → ℕ :=
   Classical.choose (Countable.exists_injective_nat PrefixCode)
 
-private lemma code_injective : Function.Injective code :=
+private lemma zA : Function.Injective code :=
   Classical.choose_spec (Countable.exists_injective_nat PrefixCode)
 
 private def D : Set P :=
@@ -216,7 +216,7 @@ private lemma not_isAnalytic_D : ¬ IsAnalytic D := by
     simp only [e₀, decide_eq_true_eq]
     constructor
     · rintro ⟨c', hcc, hcT⟩
-      rw [← code_injective hcc]
+      rw [← zA hcc]
       exact hcT
     · intro hcT
       exact ⟨c, rfl, hcT⟩
@@ -239,11 +239,11 @@ private lemma not_borel_D : ¬ @MeasurableSet P (@borel P _) D :=
 private noncomputable def cantorTerm (x : P) (n : ℕ) : ℝ :=
   (if x n then (2 : ℝ) else 0) / (3 : ℝ) ^ (n + 1)
 
-private lemma cantorTerm_nonneg (x : P) (n : ℕ) : 0 ≤ cantorTerm x n := by
+private lemma zf (x : P) (n : ℕ) : 0 ≤ cantorTerm x n := by
   unfold cantorTerm
   split_ifs <;> positivity
 
-private lemma cantorTerm_le (x : P) (n : ℕ) : cantorTerm x n ≤ 2 / (3 : ℝ) ^ (n + 1) := by
+private lemma zl (x : P) (n : ℕ) : cantorTerm x n ≤ 2 / (3 : ℝ) ^ (n + 1) := by
   unfold cantorTerm
   split_ifs
   · exact le_rfl
@@ -261,7 +261,7 @@ private lemma summable_cantorBound : Summable (fun n : ℕ => (2 : ℝ) / (3 : �
   rw [hEq]
   exact h.mul_left _
 
-private lemma tsum_cantorBound : (∑' n : ℕ, (2 : ℝ) / (3 : ℝ) ^ (n + 1)) = 1 := by
+private lemma zs : (∑' n : ℕ, (2 : ℝ) / (3 : ℝ) ^ (n + 1)) = 1 := by
   have hEq : (fun n : ℕ => (2 : ℝ) / (3 : ℝ) ^ (n + 1)) =
       fun n : ℕ => (2 / 3 : ℝ) * ((1 : ℝ) / 3) ^ n := by
     ext n
@@ -270,16 +270,16 @@ private lemma tsum_cantorBound : (∑' n : ℕ, (2 : ℝ) / (3 : ℝ) ^ (n + 1))
   rw [hEq, tsum_mul_left, tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
   norm_num
 
-private lemma summable_cantorTerm (x : P) : Summable (cantorTerm x) :=
-  Summable.of_nonneg_of_le (cantorTerm_nonneg x) (cantorTerm_le x) summable_cantorBound
+private lemma ze (x : P) : Summable (cantorTerm x) :=
+  Summable.of_nonneg_of_le (zf x) (zl x) summable_cantorBound
 
 private noncomputable def gammaVal (x : P) : ℝ :=
   ∑' n : ℕ, cantorTerm x n
 
 private lemma gammaVal_mem_Icc (x : P) : gammaVal x ∈ Set.Icc (0 : ℝ) 1 := by
-  refine ⟨tsum_nonneg (cantorTerm_nonneg x), ?_⟩
-  rw [← tsum_cantorBound]
-  exact (summable_cantorTerm x).tsum_le_tsum (cantorTerm_le x) summable_cantorBound
+  refine ⟨tsum_nonneg (zf x), ?_⟩
+  rw [← zs]
+  exact (ze x).tsum_le_tsum (zl x) summable_cantorBound
 
 private noncomputable def gamma (x : P) : Set.Icc (0 : ℝ) 1 :=
   ⟨gammaVal x, gammaVal_mem_Icc x⟩
@@ -292,8 +292,8 @@ private lemma continuous_gamma : Continuous gamma := by
       Continuous.comp (continuous_of_discreteTopology (f := fun b : Bool => if b then (2 : ℝ) else 0))
         (continuous_apply n)
     exact hcont.div_const _
-  · rw [Real.norm_of_nonneg (cantorTerm_nonneg x n)]
-    exact cantorTerm_le x n
+  · rw [Real.norm_of_nonneg (zf x n)]
+    exact zl x n
 
 private lemma tsum_tail_bound (m : ℕ) :
     (∑' j : ℕ, (2 : ℝ) / (3 : ℝ) ^ (m + 1 + j + 1)) = 1 / (3 : ℝ) ^ (m + 1) := by
@@ -304,13 +304,13 @@ private lemma tsum_tail_bound (m : ℕ) :
       rw [← pow_add, add_assoc]
     rw [hpow]
     ring
-  rw [hEq, tsum_mul_left, tsum_cantorBound, mul_one]
+  rw [hEq, tsum_mul_left, zs, mul_one]
 
-private lemma gammaVal_lt_of_first_diff {x y : P} {m : ℕ}
+private lemma zi {x y : P} {m : ℕ}
     (hpre : ∀ i < m, x i = y i) (hx : x m = false) (hy : y m = true) :
     gammaVal x < gammaVal y := by
-  have hsum_x := (summable_cantorTerm x).sum_add_tsum_nat_add (m + 1)
-  have hsum_y := (summable_cantorTerm y).sum_add_tsum_nat_add (m + 1)
+  have hsum_x := (ze x).sum_add_tsum_nat_add (m + 1)
+  have hsum_y := (ze y).sum_add_tsum_nat_add (m + 1)
   have hpre_sum : (∑ i ∈ Finset.range m, cantorTerm x i) = ∑ i ∈ Finset.range m, cantorTerm y i := by
     refine Finset.sum_congr rfl fun i hi => ?_
     simp only [cantorTerm, hpre i (Finset.mem_range.mp hi)]
@@ -323,11 +323,11 @@ private lemma gammaVal_lt_of_first_diff {x y : P} {m : ℕ}
   have hxm : cantorTerm x m = 0 := by simp [cantorTerm, hx]
   have hym : cantorTerm y m = 2 / (3 : ℝ) ^ (m + 1) := by simp [cantorTerm, hy]
   have htail_y : 0 ≤ ∑' j : ℕ, cantorTerm y (j + (m + 1)) :=
-    tsum_nonneg fun j => cantorTerm_nonneg y _
+    tsum_nonneg fun j => zf y _
   have htail_x : (∑' j : ℕ, cantorTerm x (j + (m + 1))) ≤ 1 / (3 : ℝ) ^ (m + 1) := by
     rw [← tsum_tail_bound m]
     have hsum_tail_x : Summable (fun j : ℕ => cantorTerm x (j + (m + 1))) :=
-      (summable_cantorTerm x).comp_injective (add_left_injective (m + 1))
+      (ze x).comp_injective (add_left_injective (m + 1))
     have hsum_tail_b : Summable (fun j : ℕ => (2 : ℝ) / (3 : ℝ) ^ (m + 1 + j + 1)) := by
       have hEq : (fun j : ℕ => (2 : ℝ) / (3 : ℝ) ^ (m + 1 + j + 1)) =
           fun j : ℕ => (2 : ℝ) / (3 : ℝ) ^ (j + (m + 1) + 1) := by
@@ -337,12 +337,12 @@ private lemma gammaVal_lt_of_first_diff {x y : P} {m : ℕ}
     refine hsum_tail_x.tsum_le_tsum (fun j => ?_) hsum_tail_b
     have hpow : (m + 1 + j + 1) = (j + (m + 1) + 1) := by omega
     rw [hpow]
-    exact cantorTerm_le x (j + (m + 1))
+    exact zl x (j + (m + 1))
   have hpos : (0 : ℝ) < 1 / (3 : ℝ) ^ (m + 1) := by positivity
   have h2 : (2 : ℝ) / (3 : ℝ) ^ (m + 1) = 2 * (1 / (3 : ℝ) ^ (m + 1)) := by ring
   linarith
 
-private lemma gamma_injective : Function.Injective gamma := by
+private lemma zw : Function.Injective gamma := by
   intro x y hxy
   by_contra hne
   have hex : ∃ n : ℕ, x n ≠ y n := by
@@ -358,11 +358,11 @@ private lemma gamma_injective : Function.Injective gamma := by
   have hval : gammaVal x = gammaVal y := congrArg Subtype.val hxy
   cases hxm : x m <;> cases hym : y m
   · exact hm_ne (by rw [hxm, hym])
-  · exact ne_of_lt (gammaVal_lt_of_first_diff hpre hxm hym) hval
-  · exact ne_of_gt (gammaVal_lt_of_first_diff (fun i hi => (hpre i hi).symm) hym hxm) hval
+  · exact ne_of_lt (zi hpre hxm hym) hval
+  · exact ne_of_gt (zi (fun i hi => (hpre i hi).symm) hym hxm) hval
   · exact hm_ne (by rw [hxm, hym])
 
-private lemma isClosed_gamma_image {S : Set P} (hS : IsClosed S) : IsClosed (gamma '' S) :=
+private lemma zg {S : Set P} (hS : IsClosed S) : IsClosed (gamma '' S) :=
   (hS.isCompact.image continuous_gamma).isClosed
 
 /-! ### Part 4: Unary coding of Baire space `ℕ → ℕ` inside `P` -/
@@ -370,7 +370,7 @@ private lemma isClosed_gamma_image {S : Set P} (hS : IsClosed S) : IsClosed (gam
 private def unaryPos (α : ℕ → ℕ) (m : ℕ) : ℕ :=
   ∑ i ∈ Finset.range m, (α i + 1)
 
-private lemma unaryPos_strictMono (α : ℕ → ℕ) : StrictMono (unaryPos α) := by
+private lemma zc (α : ℕ → ℕ) : StrictMono (unaryPos α) := by
   refine strictMono_nat_of_lt_succ fun m => ?_
   simp only [unaryPos, Finset.sum_range_succ]
   omega
@@ -387,18 +387,18 @@ private noncomputable def unary (α : ℕ → ℕ) : P :=
     classical
     exact decide (∃ m : ℕ, n + 1 = unaryPos α (m + 1))
 
-private lemma unary_eq_true_iff (α : ℕ → ℕ) (n : ℕ) :
+private lemma zd (α : ℕ → ℕ) (n : ℕ) :
     unary α n = true ↔ ∃ m : ℕ, n + 1 = unaryPos α (m + 1) := by
   classical
   simp [unary]
 
-private lemma unary_infinitely_many_true (α : ℕ → ℕ) :
+private lemma zp (α : ℕ → ℕ) :
     ∀ N : ℕ, ∃ n ≥ N, unary α n = true := by
   intro N
   have hge : N + 1 ≤ unaryPos α (N + 1) := unaryPos_ge α (N + 1)
-  refine ⟨unaryPos α (N + 1) - 1, by omega, (unary_eq_true_iff α _).mpr ⟨N, by omega⟩⟩
+  refine ⟨unaryPos α (N + 1) - 1, by omega, (zd α _).mpr ⟨N, by omega⟩⟩
 
-private lemma exists_unary_of_infinitely_many_true {x : P}
+private lemma zh {x : P}
     (hx : ∀ N : ℕ, ∃ n ≥ N, x n = true) : ∃ α : ℕ → ℕ, unary α = x := by
   classical
   let nextIdx : ℕ → ℕ :=
@@ -453,7 +453,7 @@ private lemma exists_unary_of_infinitely_many_true {x : P}
       omega
   refine ⟨α, ?_⟩
   ext n
-  rw [Bool.eq_iff_iff, unary_eq_true_iff]
+  rw [Bool.eq_iff_iff, zd]
   constructor
   · rintro ⟨m, hm⟩
     rw [hpos m] at hm
@@ -464,12 +464,12 @@ private lemma exists_unary_of_infinitely_many_true {x : P}
     obtain ⟨m, rfl⟩ := hnext_surj n hn
     exact ⟨m, (hpos m).symm⟩
 
-private lemma mem_range_unary_iff (x : P) :
+private lemma zn (x : P) :
     x ∈ Set.range unary ↔ ∀ N : ℕ, ∃ n ≥ N, x n = true := by
   constructor
   · rintro ⟨α, rfl⟩
-    exact unary_infinitely_many_true α
-  · exact exists_unary_of_infinitely_many_true
+    exact zp α
+  · exact zh
 
 /-- Length and finite prefix of the unary encoding of `v : Fin k → ℕ`. -/
 private def unaryLen {k : ℕ} (v : Fin k → ℕ) : ℕ :=
@@ -479,7 +479,7 @@ private def unaryWord {k : ℕ} (v : Fin k → ℕ) : Fin (unaryLen v) → Bool 
   fun j =>
     decide (∃ m : Fin k, j.1 + 1 = ∑ i : Fin k with i.1 ≤ m.1, (v i + 1))
 
-private lemma unaryPos_eq_fin_sum {k : ℕ} (α : ℕ → ℕ) (m : Fin k) :
+private lemma zm {k : ℕ} (α : ℕ → ℕ) (m : Fin k) :
     unaryPos α (m.1 + 1) = ∑ i : Fin k with i.1 ≤ m.1, (prefixOf α k i + 1) := by
   unfold unaryPos
   let embFin : {x : ℕ // x ∈ Finset.range (m.1 + 1)} ↪ Fin k :=
@@ -503,12 +503,12 @@ private lemma unaryPos_eq_fin_sum {k : ℕ} (α : ℕ → ℕ) (m : Fin k) :
     refine Finset.sum_congr rfl fun x _ => rfl
   rw [hsum, Finset.sum_attach (Finset.range (m.1 + 1)) (fun i => α i + 1)]
 
-private lemma unaryLen_eq_unaryPos {k : ℕ} (α : ℕ → ℕ) :
+private lemma zx {k : ℕ} (α : ℕ → ℕ) :
     unaryLen (prefixOf α k) = unaryPos α k := by
   unfold unaryLen unaryPos prefixOf
   exact Fin.sum_univ_eq_sum_range (fun i => α i + 1) k
 
-private lemma unary_matches_word_iff {k : ℕ} (α : ℕ → ℕ) (v : Fin k → ℕ) :
+private lemma zj {k : ℕ} (α : ℕ → ℕ) (v : Fin k → ℕ) :
     (∀ j : Fin (unaryLen v), unary α j.1 = unaryWord v j) ↔ prefixOf α k = v := by
   have hfin_pos : ∀ (v : Fin k → ℕ) (m : Fin k),
       (∑ i : Fin k with i.1 ≤ m.1, (v i + 1)) ≤ unaryLen v := fun v m =>
@@ -554,7 +554,7 @@ private lemma unary_matches_word_iff {k : ℕ} (α : ℕ → ℕ) (v : Fin k →
         simp only [unaryWord, decide_eq_true_eq]
         exact ⟨m, hjval⟩
       have ha : unary α j.1 = true := (hmatch j).trans hw
-      obtain ⟨r, hr⟩ := (unary_eq_true_iff α j.1).mp ha
+      obtain ⟨r, hr⟩ := (zd α j.1).mp ha
       exact ⟨r, hjval.symm.trans hr⟩
     have halpha_in_s : ∀ r : ℕ, unaryPos α (r + 1) ≤ unaryLen v →
         ∃ m : Fin k, unaryPos α (r + 1) = s m := fun r hr => by
@@ -564,7 +564,7 @@ private lemma unary_matches_word_iff {k : ℕ} (α : ℕ → ℕ) (v : Fin k →
       let j : Fin (unaryLen v) := ⟨unaryPos α (r + 1) - 1, by omega⟩
       have hjval : j.1 + 1 = unaryPos α (r + 1) := by
         show unaryPos α (r + 1) - 1 + 1 = unaryPos α (r + 1); omega
-      have ha : unary α j.1 = true := (unary_eq_true_iff α j.1).mpr ⟨r, hjval⟩
+      have ha : unary α j.1 = true := (zd α j.1).mpr ⟨r, hjval⟩
       have hw : unaryWord v j = true := (hmatch j).symm.trans ha
       simp only [unaryWord, decide_eq_true_eq] at hw
       obtain ⟨m, hm⟩ := hw
@@ -577,7 +577,7 @@ private lemma unary_matches_word_iff {k : ℕ} (α : ℕ → ℕ) (v : Fin k →
         obtain ⟨r, hr⟩ := hs_in_alpha ⟨0, ht⟩
         have hle1 : unaryPos α 1 ≤ s ⟨0, ht⟩ := by
           rw [hr]
-          exact (unaryPos_strictMono α).monotone (by omega)
+          exact (zc α).monotone (by omega)
         obtain ⟨m', hm'⟩ := halpha_in_s 0 (hle1.trans (hfin_pos v ⟨0, ht⟩))
         have hle2 : s ⟨0, ht⟩ ≤ unaryPos α 1 := by
           rw [hm']
@@ -591,15 +591,15 @@ private lemma unary_matches_word_iff {k : ℕ} (α : ℕ → ℕ) (v : Fin k →
           rw [iht, ← hr]
           exact hs_lt ⟨t, by omega⟩ ⟨t + 1, ht⟩ (Nat.lt_succ_self t)
         have htr : t + 1 ≤ r := by
-          have := (unaryPos_strictMono α).lt_iff_lt.mp hlt_r
+          have := (zc α).lt_iff_lt.mp hlt_r
           omega
         have hle1 : unaryPos α (t + 2) ≤ s ⟨t + 1, ht⟩ := by
           rw [hr]
-          exact (unaryPos_strictMono α).monotone (by omega)
+          exact (zc α).monotone (by omega)
         obtain ⟨m', hm'⟩ := halpha_in_s (t + 1) (hle1.trans (hfin_pos v ⟨t + 1, ht⟩))
         have hlt_m : s ⟨t, by omega⟩ < s m' := by
           rw [← iht, ← hm']
-          exact unaryPos_strictMono α (Nat.lt_succ_self (t + 1))
+          exact zc α (Nat.lt_succ_self (t + 1))
         have htm : t + 1 ≤ m'.1 := by
           by_contra hle_m
           have hge : m'.1 ≤ t := by omega
@@ -644,34 +644,34 @@ private lemma unary_matches_word_iff {k : ℕ} (α : ℕ → ℕ) (v : Fin k →
       simp only [prefixOf, hm]
       omega
   · rintro rfl j
-    rw [Bool.eq_iff_iff, unary_eq_true_iff]
+    rw [Bool.eq_iff_iff, zd]
     simp only [unaryWord, decide_eq_true_eq]
     constructor
     · rintro ⟨m, hm⟩
-      have hlen : unaryLen (prefixOf α k) = unaryPos α k := unaryLen_eq_unaryPos α
+      have hlen : unaryLen (prefixOf α k) = unaryPos α k := zx α
       have hj : j.1 + 1 ≤ unaryLen (prefixOf α k) := j.2
       have hlt : unaryPos α (m + 1) ≤ unaryPos α k := by omega
       have hmk : m < k := by
         by_contra hge
         have hlt2 : unaryPos α k < unaryPos α (m + 1) :=
-          unaryPos_strictMono α (by omega)
+          zc α (by omega)
         omega
       refine ⟨⟨m, hmk⟩, ?_⟩
-      rw [← unaryPos_eq_fin_sum α ⟨m, hmk⟩]
+      rw [← zm α ⟨m, hmk⟩]
       exact hm
     · rintro ⟨m, hm⟩
       refine ⟨m.1, ?_⟩
-      rw [unaryPos_eq_fin_sum α m]
+      rw [zm α m]
       exact hm
 
 /-! ### Part 5: Covering `[0, 1] \ γ '' range unary` by fixed closed sets `B n` -/
 
-private lemma range_gamma_nonempty : (Set.range gamma).Nonempty :=
+private lemma zy : (Set.range gamma).Nonempty :=
   ⟨gamma (fun _ => false), ⟨fun _ => false, rfl⟩⟩
 
 private lemma isClosed_range_gamma : IsClosed (Set.range gamma) := by
   rw [← Set.image_univ]
-  exact isClosed_gamma_image isClosed_univ
+  exact zg isClosed_univ
 
 private noncomputable def B : ℕ → Set (Set.Icc (0 : ℝ) 1) := fun n =>
   if n % 2 = 0 then
@@ -683,7 +683,7 @@ private lemma isClosed_B (n : ℕ) : IsClosed (B n) := by
   unfold B
   split_ifs
   · exact isClosed_le continuous_const (Metric.continuous_infDist_pt (Set.range gamma))
-  · refine isClosed_gamma_image ?_
+  · refine zg ?_
     have hEq : {y : P | ∀ j ≥ n / 2, y j = false} =
         ⋂ j : ℕ, ⋂ (_ : j ≥ n / 2), {y : P | y j = false} := by
       ext y; simp
@@ -691,7 +691,7 @@ private lemma isClosed_B (n : ℕ) : IsClosed (B n) := by
     exact isClosed_iInter fun j => isClosed_iInter fun _ =>
       isClosed_eq (continuous_apply j) continuous_const
 
-private lemma mem_iUnion_B_iff (x : Set.Icc (0 : ℝ) 1) :
+private lemma zt (x : Set.Icc (0 : ℝ) 1) :
     (∃ n : ℕ, x ∈ B n) ↔ x ∉ gamma '' Set.range unary := by
   constructor
   · rintro ⟨n, hn⟩ ⟨y, hy, rfl⟩
@@ -705,9 +705,9 @@ private lemma mem_iUnion_B_iff (x : Set.Icc (0 : ℝ) 1) :
       linarith
     · rw [if_neg heven] at hn
       obtain ⟨y', hy', hgy⟩ := hn
-      have hyEq : y' = y := gamma_injective hgy
+      have hyEq : y' = y := zw hgy
       subst hyEq
-      obtain ⟨k, hkge, hkt⟩ := (mem_range_unary_iff y').mp hy (n / 2)
+      obtain ⟨k, hkge, hkt⟩ := (zn y').mp hy (n / 2)
       have hkf := hy' k hkge
       rw [hkt] at hkf
       exact Bool.noConfusion hkf
@@ -715,7 +715,7 @@ private lemma mem_iUnion_B_iff (x : Set.Icc (0 : ℝ) 1) :
     by_cases hrg : x ∈ Set.range gamma
     · obtain ⟨y, rfl⟩ := hrg
       have hy : y ∉ Set.range unary := fun h => hx ⟨y, h, rfl⟩
-      rw [mem_range_unary_iff] at hy
+      rw [zn] at hy
       push Not at hy
       obtain ⟨N, hN⟩ := hy
       refine ⟨2 * N + 1, ?_⟩
@@ -727,7 +727,7 @@ private lemma mem_iUnion_B_iff (x : Set.Icc (0 : ℝ) 1) :
       rw [hdiv] at hj
       exact Bool.eq_false_iff.mpr (hN j hj)
     · have hpos : 0 < Metric.infDist x (Set.range gamma) :=
-        (isClosed_range_gamma.notMem_iff_infDist_pos range_gamma_nonempty).mp hrg
+        (isClosed_range_gamma.notMem_iff_infDist_pos zy).mp hrg
       obtain ⟨m, hm⟩ := exists_nat_one_div_lt hpos
       refine ⟨2 * m, ?_⟩
       unfold B
@@ -756,7 +756,7 @@ private lemma isClosed_E_slice (n : ℕ) (e : P) : IsClosed (E_slice n e) := by
     set c := Classical.choose h
     by_cases hcond : prefixOf e c.1 = c.2.1 ∧ e n = false
     · rw [if_pos hcond]
-      refine isClosed_gamma_image ?_
+      refine zg ?_
       have hEq : {x : P | ∀ j : Fin (unaryLen c.2.2), x j.1 = unaryWord c.2.2 j} =
           ⋂ j : Fin (unaryLen c.2.2), {x : P | x j.1 = unaryWord c.2.2 j} := by
         ext x; simp
@@ -786,7 +786,7 @@ private lemma E_slice_depends_fin (n : ℕ) :
     unfold E_slice
     rw [dif_neg h, dif_neg h]
 
-private lemma mem_iUnion_E_slice_iff (e : P) (α : ℕ → ℕ) :
+private lemma zk (e : P) (α : ℕ → ℕ) :
     (∃ n : ℕ, gamma (unary α) ∈ E_slice n e) ↔
       ∃ k : ℕ, e (code ⟨k, prefixOf e k, prefixOf α k⟩) = false := by
   classical
@@ -800,9 +800,9 @@ private lemma mem_iUnion_E_slice_iff (e : P) (α : ℕ → ℕ) :
       by_cases hcond : prefixOf e c.1 = c.2.1 ∧ e n = false
       · rw [if_pos hcond] at hn
         obtain ⟨x, hx, hgx⟩ := hn
-        have hxEq : x = unary α := gamma_injective hgx
+        have hxEq : x = unary α := zw hgx
         subst hxEq
-        have hv : prefixOf α c.1 = c.2.2 := (unary_matches_word_iff α c.2.2).mp hx
+        have hv : prefixOf α c.1 = c.2.2 := (zj α c.2.2).mp hx
         refine ⟨c.1, ?_⟩
         have hcEq : (⟨c.1, prefixOf e c.1, prefixOf α c.1⟩ : PrefixCode) = c :=
           Sigma.ext rfl (heq_of_eq (Prod.ext hcond.1 hv))
@@ -818,11 +818,11 @@ private lemma mem_iUnion_E_slice_iff (e : P) (α : ℕ → ℕ) :
     unfold E_slice
     have h : ∃ c : PrefixCode, code c = code c₀ := ⟨c₀, rfl⟩
     rw [dif_pos h]
-    have hcEq : Classical.choose h = c₀ := code_injective (Classical.choose_spec h)
+    have hcEq : Classical.choose h = c₀ := zA (Classical.choose_spec h)
     rw [hcEq]
     have hcond : prefixOf e c₀.1 = c₀.2.1 ∧ e (code c₀) = false := ⟨rfl, hk⟩
     rw [if_pos hcond]
-    exact ⟨unary α, (unary_matches_word_iff α (prefixOf α k)).mpr rfl, rfl⟩
+    exact ⟨unary α, (zj α (prefixOf α k)).mpr rfl, rfl⟩
 
 private noncomputable def F_slice (n : ℕ) (e : P) : Set (Set.Icc (0 : ℝ) 1) :=
   B n ∪ E_slice n e
@@ -830,7 +830,7 @@ private noncomputable def F_slice (n : ℕ) (e : P) : Set (Set.Icc (0 : ℝ) 1) 
 private lemma isClosed_F_slice (n : ℕ) (e : P) : IsClosed (F_slice n e) :=
   (isClosed_B n).union (isClosed_E_slice n e)
 
-private lemma F_slice_depends_fin (n : ℕ) :
+private lemma zo (n : ℕ) :
     ∃ M : ℕ, ∀ e₁ e₂ : P, (∀ i < M, e₁ i = e₂ i) → F_slice n e₁ = F_slice n e₂ := by
   obtain ⟨M, hM⟩ := E_slice_depends_fin n
   exact ⟨M, fun e₁ e₂ h => by simp [F_slice, hM e₁ e₂ h]⟩
@@ -838,7 +838,7 @@ private lemma F_slice_depends_fin (n : ℕ) :
 private noncomputable def phiVal (e : P) (x : Set.Icc (0 : ℝ) 1) : ℝ≥0∞ :=
   ⨅ (n : ℕ) (_ : x ∈ F_slice n e), (n : ℝ≥0∞)
 
-private lemma phiVal_le_coe_iff (e : P) (x : Set.Icc (0 : ℝ) 1) (y : ℝ≥0) :
+private lemma zb (e : P) (x : Set.Icc (0 : ℝ) 1) (y : ℝ≥0) :
     phiVal e x ≤ (y : ℝ≥0∞) ↔ ∃ n : ℕ, (n : ℝ≥0∞) ≤ (y : ℝ≥0∞) ∧ x ∈ F_slice n e := by
   constructor
   · intro hle
@@ -873,12 +873,12 @@ private lemma phiVal_ne_top_iff (e : P) (x : Set.Icc (0 : ℝ) 1) :
   · intro hne
     have hle : phiVal e x ≤ ((phiVal e x).toNNReal : ℝ≥0∞) := by
       rw [ENNReal.coe_toNNReal hne]
-    obtain ⟨n, _, hnx⟩ := (phiVal_le_coe_iff e x (phiVal e x).toNNReal).mp hle
+    obtain ⟨n, _, hnx⟩ := (zb e x (phiVal e x).toNNReal).mp hle
     exact ⟨n, hnx⟩
   · rintro ⟨n, hnx⟩
     exact ne_top_of_le_ne_top (ENNReal.natCast_ne_top n) (iInf₂_le n hnx)
 
-private lemma lowerSemicontinuous_phiVal (e : P) : LowerSemicontinuous (phiVal e) := by
+private lemma zq (e : P) : LowerSemicontinuous (phiVal e) := by
   rw [lowerSemicontinuous_iff_isClosed_preimage]
   intro y
   cases y with
@@ -891,7 +891,7 @@ private lemma lowerSemicontinuous_phiVal (e : P) : LowerSemicontinuous (phiVal e
     have hEq : {x | phiVal e x ≤ (r : ℝ≥0∞)} =
         ⋃ n ∈ Finset.range (Nat.floor (r : ℝ) + 1), F_slice n e := by
       ext x
-      simp only [Set.mem_ofPred_eq, phiVal_le_coe_iff, Set.mem_iUnion, Finset.mem_range]
+      simp only [Set.mem_ofPred_eq, zb, Set.mem_iUnion, Finset.mem_range]
       constructor
       · rintro ⟨n, hnr, hnx⟩
         have hnrR : (n : ℝ) ≤ (r : ℝ) := by
@@ -912,7 +912,7 @@ private lemma lowerSemicontinuous_phiVal (e : P) : LowerSemicontinuous (phiVal e
     exact (Finset.finite_toSet _).isClosed_biUnion fun n _ => isClosed_F_slice n e
 
 private noncomputable def Phi (e : P) : LSC :=
-  ⟨phiVal e, lowerSemicontinuous_phiVal e⟩
+  ⟨phiVal e, zq e⟩
 
 private lemma continuous_Phi : @Continuous P LSC _ epiTopology Phi := by
   unfold epiTopology
@@ -920,12 +920,12 @@ private lemma continuous_Phi : @Continuous P LSC _ epiTopology Phi := by
   rintro s (⟨U, _, rfl⟩ | ⟨K, hK, rfl⟩)
   · rw [isOpen_iff_forall_mem_open]
     intro e ⟨z, hzEpi, hzU⟩
-    obtain ⟨n, hny, hnx⟩ := (phiVal_le_coe_iff e z.1 z.2).mp hzEpi
-    obtain ⟨M, hM⟩ := F_slice_depends_fin n
+    obtain ⟨n, hny, hnx⟩ := (zb e z.1 z.2).mp hzEpi
+    obtain ⟨M, hM⟩ := zo n
     refine ⟨Cyl M (prefixOf e M), ?_, isOpen_cyl M _, rfl⟩
     intro e' he'
     refine ⟨z, ?_, hzU⟩
-    refine (phiVal_le_coe_iff e' z.1 z.2).mpr ⟨n, hny, ?_⟩
+    refine (zb e' z.1 z.2).mpr ⟨n, hny, ?_⟩
     rw [← hM e e' fun i hi => (congrFun he' ⟨i, hi⟩).symm]
     exact hnx
   · rw [isOpen_iff_forall_mem_open]
@@ -944,7 +944,7 @@ private lemma continuous_Phi : @Continuous P LSC _ epiTopology Phi := by
         linarith
       have hleNN : z.2 ≤ (N : ℝ≥0) := by exact_mod_cast hleR
       simpa using ENNReal.coe_le_coe.mpr hleNN
-    choose Mf hMf using F_slice_depends_fin
+    choose Mf hMf using zo
     let M : ℕ := (Finset.range (N + 1)).sup Mf
     refine ⟨Cyl M (prefixOf e M), ?_, isOpen_cyl M _, rfl⟩
     intro e' he'
@@ -952,7 +952,7 @@ private lemma continuous_Phi : @Continuous P LSC _ epiTopology Phi := by
     change Disjoint (epi (Phi e')) K
     rw [Set.disjoint_left] at hdisj ⊢
     intro z hzEpi hzK
-    obtain ⟨n, hnz, hnx⟩ := (phiVal_le_coe_iff e' z.1 z.2).mp hzEpi
+    obtain ⟨n, hnz, hnx⟩ := (zb e' z.1 z.2).mp hzEpi
     have hnN : n ≤ N := by
       have h1 : (n : ℝ≥0∞) ≤ (N : ℝ≥0∞) := hnz.trans (hKN z hzK)
       exact Nat.cast_le.mp h1
@@ -961,7 +961,7 @@ private lemma continuous_Phi : @Continuous P LSC _ epiTopology Phi := by
     have hEqF : F_slice n e = F_slice n e' :=
       hMf n e e' fun i hi => (congrFun he' ⟨i, lt_of_lt_of_le hi hMn⟩).symm
     have hzEpi_e : z ∈ epi (Phi e) :=
-      (phiVal_le_coe_iff e z.1 z.2).mpr ⟨n, hnz, hEqF.symm ▸ hnx⟩
+      (zb e z.1 z.2).mpr ⟨n, hnz, hEqF.symm ▸ hnx⟩
     exact hdisj hzEpi_e hzK
 
 private lemma preimage_Phi : Phi ⁻¹' {f : LSC | ∀ x, f.1 x ≠ ⊤} = D := by
@@ -972,14 +972,14 @@ private lemma preimage_Phi : Phi ⁻¹' {f : LSC | ∀ x, f.1 x ≠ ⊤} = D := 
     obtain ⟨n, hn⟩ := h (gamma (unary α))
     rcases hn with hB | hE
     · exfalso
-      exact (mem_iUnion_B_iff (gamma (unary α))).mp ⟨n, hB⟩ ⟨unary α, ⟨α, rfl⟩, rfl⟩
-    · exact (mem_iUnion_E_slice_iff e α).mp ⟨n, hE⟩
+      exact (zt (gamma (unary α))).mp ⟨n, hB⟩ ⟨unary α, ⟨α, rfl⟩, rfl⟩
+    · exact (zk e α).mp ⟨n, hE⟩
   · intro he x
     by_cases hx : x ∈ gamma '' Set.range unary
     · rcases hx with ⟨_, ⟨α, rfl⟩, rfl⟩
-      obtain ⟨n, hn⟩ := (mem_iUnion_E_slice_iff e α).mpr (he α)
+      obtain ⟨n, hn⟩ := (zk e α).mpr (he α)
       exact ⟨n, Or.inr hn⟩
-    · obtain ⟨n, hn⟩ := (mem_iUnion_B_iff x).mpr hx
+    · obtain ⟨n, hn⟩ := (zt x).mpr hx
       exact ⟨n, Or.inl hn⟩
 
 private lemma measurable_of_continuous_borel {X Y : Type*}

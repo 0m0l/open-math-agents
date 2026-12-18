@@ -11,3 +11,7 @@ python3 -I "$repo/tools/batch_check_yml.py" > "$out"
 diff -u "$repo/.github/workflows/batch-check.yml" "$out" ||
   { echo "batch-check.yml differs from tools/batch_check_yml.py's output: edit the generator and regenerate" >&2; exit 1; }
 echo "batch-check.yml: matches its generator."
+# The worker hook is off by default. Check both fallback and explicitly reviewed fixtures.
+python3 -IB "$repo/tests/test_hf_gate.py"
+bash "$repo/tests/test_batch_hf_gate.sh"
+python3 -IB "$repo/tests/test_hf_receipt.py"
