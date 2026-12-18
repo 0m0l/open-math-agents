@@ -72,6 +72,11 @@ log() { echo "$(date -u +%H:%M:%S) site lane: $*" >&2; }
 mkdir -p "$BC" || exit 1
 low_since=0; list_at=0; list_checked=0; claims=0; landed=0; empty=0; why=time
 gate=0; gate_backs=0; adm_since=0
+# SITE_LANE_OVERLAP=1 (not in the site gate): the next claim is taken and checked while the one before still lands (the
+# landing waits for the merger's turn and the push gap; the checks are quick on the checking server). At most two
+# claims at once, landing in the order they were claimed (the loop's overlap, below; tools/site_batch.sh
+# SITE_LAND_AFTER). 0 (the default): one claim at a time, as before.
+overlap=0
 if [[ ${SITE_LANE_GATE:-0} == 1 ]]; then
   gate=1; export SITE_PUBLISHER_ONLY=1
   empty_max=$(num "${SITE_LANE_EMPTY_CLAIMS:-}" 3)
@@ -82,6 +87,7 @@ if [[ ${SITE_LANE_GATE:-0} == 1 ]]; then
   export SITE_LANE_WAIT=$lane_wait_max OMA_WAIT_POLL_SECONDS="${OMA_WAIT_POLL_SECONDS:-10}" OMA_WAIT_ONE_SHOT=1
   unset BATCH_OPEN_PATHS BATCH_OPEN_PATHS_AT SITE_MAP_REUSE_SECONDS   # (every claim builds its own map: above)
 fi
+[[ ${SITE_LANE_OVERLAP:-0} == 1 ]] && (( ! gate )) && overlap=1
 # (the site gate) back off: SITE_GATE_BACKOFF_SECONDS doubled at each backoff in a row, capped, jittered (half to whole)
 backoff() {
   local b=$back_base k=0 s
@@ -92,26 +98,28 @@ backoff() {
   log "gate: $1: backing off ${s}s (backoff $gate_backs in a row)"; sleep "$s"
 }
 unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT
-while (( $(date +%s) < end )); do
+# pre_claim: what comes before each claim (the gate's switches, the queue's length, the list of open batches): 0 claim
+# now, 1 not now (looked at again, after its pause), 2 the lane stops ($why says why)
+pre_claim() {
   # (the site gate: its switch, then the publisher's, on main as fetched now; SITE_LANE_GATE above)
   if (( gate )); then
     if ! timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
-      log "gate: main could not be fetched: again in ${err_wait}s"; sleep "$err_wait"; continue
+      log "gate: main could not be fetched: again in ${err_wait}s"; sleep "$err_wait"; return 1
     fi
     gm=$("${G[@]}" rev-parse -q --verify refs/batch/main) || gm=""
-    if ! site_gate_on "$gm"; then log "gate: .github/site-gate on main (${gm:0:12}) is not \"use <expiry>\": the worker stops"; why=off; break; fi
+    if ! site_gate_on "$gm"; then log "gate: .github/site-gate on main (${gm:0:12}) is not \"use <expiry>\": the worker stops"; why=off; return 2; fi
     plo=0; publisher_lanes_on "$gm" || plo=$?
     if (( plo )); then
-      log "gate: .github/publisher-lanes on main (${gm:0:12}) is not \"use <expiry>\": the worker stops (it lands only through the publisher, never pushing to main itself, and frees its runner)"; why=publisher; break
+      log "gate: .github/publisher-lanes on main (${gm:0:12}) is not \"use <expiry>\": the worker stops (it lands only through the publisher, never pushing to main itself, and frees its runner)"; why=publisher; return 2
     fi
     # the publisher's admission (035 publisher.admit_until, its heartbeat): a worker holds no runner while nothing lands
     adm=""; publisher_store_secret && { adm=$(lane_cli admission 2>/dev/null | tail -1) || adm=""; }
     if [[ $adm != open ]]; then
       (( adm_since )) || adm_since=$(date +%s)
       if (( $(date +%s) - adm_since >= adm_grace )); then
-        log "gate: the publisher's admission is ${adm:-unreadable} (for ${adm_grace}s or more): the worker stops (it lands only through the publisher, and frees its runner)"; why=publisher; break
+        log "gate: the publisher's admission is ${adm:-unreadable} (for ${adm_grace}s or more): the worker stops (it lands only through the publisher, and frees its runner)"; why=publisher; return 2
       fi
-      log "gate: the publisher's admission is ${adm:-unreadable}: no claim; looking again in ${err_wait}s"; sleep "$err_wait"; continue
+      log "gate: the publisher's admission is ${adm:-unreadable}: no claim; looking again in ${err_wait}s"; sleep "$err_wait"; return 1
     fi
     adm_since=0
   fi
@@ -120,8 +128,8 @@ while (( $(date +%s) < end )); do
   queued=$(curl -sS -m 20 "$SITE/api/queue" 2>/dev/null | jq -r '.counts.queued // empty | numbers' 2>/dev/null) || queued=""
   if [[ $queued =~ ^[0-9]+$ ]] && (( queued < min_queued )); then
     (( low_since )) || low_since=$(date +%s)
-    if (( $(date +%s) - low_since >= idle_exit * 60 )); then log "the queue has stayed under $min_queued receipts for ${idle_exit} minutes ($queued now): the lane stops"; why=short; break; fi
-    log "$queued receipts queued (under $min_queued): looking again in ${idle}s"; sleep "$idle"; continue
+    if (( $(date +%s) - low_since >= idle_exit * 60 )); then log "the queue has stayed under $min_queued receipts for ${idle_exit} minutes ($queued now): the lane stops"; why=short; return 2; fi
+    log "$queued receipts queued (under $min_queued): looking again in ${idle}s"; sleep "$idle"; return 1
   fi
   low_since=0
   # the open batches, taken again when the list is older than SITE_LANE_LIST_MINUTES (10): the list every job shares
@@ -135,37 +143,94 @@ while (( $(date +%s) < end )); do
       log "the open batches: $(wc -l < "$BC.queue") listed"
     else log "the open batches could not all be listed: the claim lists them itself"; fi
   fi
-  claims=$(( claims + 1 ))
-  rm -rf "$BC.site"; BC="$BC.site" SITE_DEADLINE=$(( end + after )) bash "$ROOT/tools/site_batch.sh" 2> "$BC.site.log"; src=$?
-  cat "$BC.site.log" >&2
+  return 0
+}
+# post_claim <the claim's exit> <its log>: what follows a claim (its files landed counted; the lane stopped; the pause
+# before the next): 0 the lane goes on, 2 it stops ($why says why)
+post_claim() {
+  local src=$1 clog=$2
   # (the claim's own log lines only, whole lines: "HH:MM:SS <message>"; a file's or the checking server's text appears
   # inside other lines, never as one of these)
-  n=$(grep -oxE '[0-9]{2}:[0-9]{2}:[0-9]{2} claim c[0-9]+: [0-9]+ files, [0-9]+ landed' "$BC.site.log" | tail -1 | awk '{ print $(NF-1) }')
+  n=$(grep -oxE '[0-9]{2}:[0-9]{2}:[0-9]{2} claim c[0-9]+: [0-9]+ files, [0-9]+ landed' "$clog" | tail -1 | awk '{ print $(NF-1) }')
   [[ $n =~ ^[0-9]+$ ]] && landed=$(( landed + n ))
   if (( src == 5 )); then
-    echo "::error title=Site queue halted::site_batch.sh: $(grep -m1 'receipt numbers are reused' "$BC.site.log" | cut -c1-300)"
-    log "receipt numbers reused: the lane stops"; why=halted; break
+    echo "::error title=Site queue halted::site_batch.sh: $(grep -m1 'receipt numbers are reused' "$clog" | cut -c1-300)"
+    log "receipt numbers reused: the lane stops"; why=halted; return 2
   fi
   if (( src == 9 )); then   # (SITE_NO_LOCAL_LEAN=1 without the checking server in land mode: nothing can be checked)
-    echo "::error title=Site lane stopped::site_batch.sh: $(grep -m1 'SITE_NO_LOCAL_LEAN=1' "$BC.site.log" | cut -c1-300)"
-    log "SITE_NO_LOCAL_LEAN=1 without the checking server in land mode: the lane stops"; why=config; break
+    echo "::error title=Site lane stopped::site_batch.sh: $(grep -m1 'SITE_NO_LOCAL_LEAN=1' "$clog" | cut -c1-300)"
+    log "SITE_NO_LOCAL_LEAN=1 without the checking server in land mode: the lane stops"; why=config; return 2
   fi
   # nothing reached a check (all decided or deferred first): the next claim at once, up to SITE_LANE_EMPTY_CLAIMS (20)
   # in a row (then a pause: the queue's claimable head is all deferred for now)
   if (( src == 6 )); then
-    empty=$(( empty + 1 )); (( empty < empty_max )) && continue
-    if (( gate )); then empty=0; backoff "$empty_max claims in a row with nothing to check"; continue; fi
-    log "$empty claims in a row with nothing to check: again in ${idle}s"; empty=0; sleep "$idle"; continue
+    empty=$(( empty + 1 )); (( empty < empty_max )) && return 0
+    if (( gate )); then empty=0; backoff "$empty_max claims in a row with nothing to check"; return 0; fi
+    log "$empty claims in a row with nothing to check: again in ${idle}s"; empty=0; sleep "$idle"; return 0
   fi
   empty=0
-  if grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} (the site is not live: nothing to take|the site's queue is empty|the run's deadline is too near for a claim's checks: nothing claimed|the checking server[^:]*: nothing claimed)" "$BC.site.log"; then
+  if grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} (the site is not live: nothing to take|the site's queue is empty|the run's deadline is too near for a claim's checks: nothing claimed|the checking server[^:]*: nothing claimed)" "$clog"; then
     if (( gate )); then backoff "nothing to claim now"; else log "nothing to claim now: again in ${idle}s"; sleep "$idle"; fi
   elif (( gate && src == 0 )); then gate_backs=0
   elif (( src != 0 )); then
     (( src == 4 )) && { list_at=0; list_checked=0; }   # the open batches could not be read: listed again before the next claim
     log "the claim failed (exit $src): again in ${err_wait}s"; sleep "$err_wait"
   fi
+  return 0
+}
+if (( ! overlap )); then
+while (( $(date +%s) < end )); do
+  pre_claim; r=$?; (( r == 1 )) && continue; (( r == 2 )) && break
+  claims=$(( claims + 1 ))
+  rm -rf "$BC.site"; BC="$BC.site" SITE_DEADLINE=$(( end + after )) bash "$ROOT/tools/site_batch.sh" 2> "$BC.site.log"; src=$?
+  cat "$BC.site.log" >&2
+  post_claim "$src" "$BC.site.log" || break
 done
+else
+# The overlap (SITE_LANE_OVERLAP=1, above): each claim runs in the background in a slot of its own ($BC.site.0 or
+# $BC.site.1: its work directory; <slot>.log, its log; <slot>.checked, <slot>.landed, <slot>.rc, its markers). A claim
+# starts only when none runs, or when the one running has ended its checks (<slot>.checked: it is landing), so at most
+# two at once: one checking, one landing. Each is a process of its own, with its own lease renewals (tools/site_batch.sh
+# renews its claim while it lives, whatever the other does). Each is told the slot of the claim before it
+# (SITE_LAND_AFTER: that claim's <slot>.landed, written by tools/site_batch.sh once its landing is over, and by the
+# slot's own shell when the claim ends, however it ended), so the lane's claims land in the order they were claimed. A
+# claim that ends is read as in the loop above (post_claim, its pauses included), oldest first; the lane's time out, or a
+# stop, starts nothing more and waits for the claims still running (their deadline, SITE_DEADLINE, bounds them as above).
+OV_PID=(); OV_DIR=(); ov_stop=0
+ov_poll=$(num "${SITE_LANE_OVERLAP_POLL:-}" 5); (( ov_poll >= 1 )) || ov_poll=1
+ov_start() {
+  local d="$BC.site.0" prev=""
+  (( ${#OV_DIR[@]} )) && { [[ ${OV_DIR[0]} == "$d" ]] && d="$BC.site.1"; prev="${OV_DIR[${#OV_DIR[@]} - 1]}.landed"; }
+  rm -rf "$d" "$d.log" "$d.checked" "$d.landed" "$d.rc"
+  ( BC="$d" SITE_DEADLINE=$(( end + after )) SITE_CHECKED_FILE="$d.checked" SITE_LANDED_FILE="$d.landed" SITE_LAND_AFTER="$prev" \
+      bash "$ROOT/tools/site_batch.sh" 2> "$d.log"; rc=$?
+    : > "$d.checked"; : > "$d.landed"; echo "$rc" > "$d.rc" ) &
+  OV_PID+=("$!"); OV_DIR+=("$d")
+  log "claim $claims started in ${d##*/}${prev:+ (it lands after ${prev##*/}: FIFO)}"
+}
+ov_reap() {   # the claims that ended, oldest first: read as in the loop above; 2 when one stops the lane
+  local k src d keep_p=() keep_d=() r=0
+  for k in "${!OV_PID[@]}"; do
+    d=${OV_DIR[$k]}
+    if [[ -e $d.rc ]]; then
+      wait "${OV_PID[$k]}" 2> /dev/null; src=$(cat "$d.rc" 2> /dev/null); [[ $src =~ ^[0-9]+$ ]] || src=1
+      cat "$d.log" >&2
+      post_claim "$src" "$d.log" || r=2
+    else keep_p+=("${OV_PID[$k]}"); keep_d+=("$d"); fi
+  done
+  OV_PID=("${keep_p[@]}"); OV_DIR=("${keep_d[@]}")
+  return "$r"
+}
+while :; do
+  ov_reap || ov_stop=1
+  if (( ov_stop || $(date +%s) >= end )); then (( ${#OV_PID[@]} )) || break; sleep "$ov_poll"; continue; fi
+  # (two running, or the one running still checking: nothing more now)
+  if (( ${#OV_PID[@]} >= 2 )) || { (( ${#OV_PID[@]} == 1 )) && [[ ! -e ${OV_DIR[0]}.checked ]]; }; then sleep "$ov_poll"; continue; fi
+  pre_claim; r=$?; (( r == 1 )) && continue; (( r == 2 )) && { ov_stop=1; continue; }
+  claims=$(( claims + 1 ))
+  ov_start
+done
+fi
 log "$claims claims, $landed files landed"
 [[ -z ${SITE_LANE_END_FILE:-} ]] || echo "$why" > "$SITE_LANE_END_FILE" || log "cannot write $SITE_LANE_END_FILE"
 exit 0
