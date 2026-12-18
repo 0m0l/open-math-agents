@@ -26,7 +26,7 @@ on:
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
-      lane: { description: "A site lane alone (site-0 or site-1, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml). mirror: the accept mirror (tools/accept_mirror.sh; off unless the variable SITE_ACCEPT_MIRROR is 1)", required: false }
+      lane: { description: "A site lane alone (site-0 or site-1, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml). mirror: the accept mirror (tools/accept_mirror.sh; off unless the variable SITE_ACCEPT_MIRROR is 1). ledger: the PR ledger sender (tools/pr_ledger_push.py; off unless the variable SITE_PR_LEDGER is 1)", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
   contents: write        # one push to main per batch
@@ -59,7 +59,7 @@ jobs:
     # or site_release runs this job only so that its input check, "The site lane asked for", refuses it: nothing claimed;
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
     # (the input lane=mirror: the accept mirror, the job accept_mirror below, instead; the same rule as gate)
-    if: ${{ (inputs.lane != 'gate' && inputs.lane != 'mirror' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
+    if: ${{ (inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'ledger' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'ledger' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -165,6 +165,7 @@ jobs:
         # seconds, never the shard's failure; a lane not started now is started by the next loop run. The site gate too
         # (lane gate, site-gate.yml) while the repository variable SITE_GATE_WORKERS is over 0: its plan reads its switches.
         # The accept mirror too (lane mirror, the job accept_mirror) while the repository variable SITE_ACCEPT_MIRROR is 1.
+        # The PR ledger sender too (lane ledger, the job pr_ledger) while the repository variable SITE_PR_LEDGER is 1.
         if: ${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 3
@@ -172,6 +173,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
           ACCEPT_MIRROR: ${{ vars.SITE_ACCEPT_MIRROR || '0' }}
+          PR_LEDGER: ${{ vars.SITE_PR_LEDGER || '0' }}
         run: |
           if ! runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json displayTitle,status --jq \
             '.[] | select(.status != "completed") | .displayTitle'); then
@@ -179,7 +181,8 @@ jobs:
           fi
           gate=""; [[ ${GATE_WORKERS:-0} =~ ^0*[1-9][0-9]{0,5}$ ]] && gate=gate
           mirror=""; [[ $ACCEPT_MIRROR == 1 ]] && mirror=mirror
-          for lane in $SITE_LANES $gate $mirror; do
+          ledger=""; [[ $PR_LEDGER == 1 ]] && ledger=ledger
+          for lane in $SITE_LANES $gate $mirror $ledger; do
             if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
             for t in 1 2; do
               if timeout 30 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$lane"; then
@@ -476,6 +479,11 @@ jobs:
           SITE_WAVE_MIN_SECONDS: ${{ vars.SITE_WAVE_MIN_SECONDS || '0' }}
           # a landing's wait for the merger's turn, at most (tools/site_batch.sh yield_capped; variable, 0: the 90 waits' cap alone, as before)
           SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}
+          # credit at hz1 acceptance (tools/site_batch.sh accept_shadow / recheck_report, docs/accept-live-runbook.md): the
+          # site's 'accept' call before a landing (variable SITE_ACCEPT_SHADOW=1; default 0: no call), and one accept in
+          # RECHECK_ONE_IN checked here as well (0: none)
+          SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}
+          RECHECK_ONE_IN: ${{ vars.RECHECK_ONE_IN || '0' }}
           # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
           # BATCH_LIST_SHARE=0 turns it off (each job lists by itself, as before) if its tags stay unreadable
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
@@ -797,6 +805,94 @@ jobs:
             timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane=mirror && { echo "started the mirror's next run"; exit 0; }
           fi
           echo "could not start the mirror's next run; the loop's next run starts it" >&2
+  # The PR ledger sender (the input lane=ledger: a run of its own, group batch-pr-ledger, "batch-pr site lane ledger";
+  # tools/pr_ledger_push.py, docs/accept-live-runbook.md): the earliest OPEN pull request per path, read from the writer
+  # store (merger_handoff.pr_ingest_pending, complete through pr_ingest_state.through_at), pushed to the site's D1 copy
+  # with the queue's pr_ledger_put, the complete set every pass (paths that dropped out: null). The accept credits nothing
+  # while that copy is more than 60 minutes old, so a pass every 10 minutes. Never credit. OFF unless the repository
+  # variable SITE_PR_LEDGER is 1 (then the loop's shard 0 starts it, and it starts its own next run); "dry": one pass that
+  # reads the store and logs the counts, sends nothing (started by hand: gh workflow run batch-pr.yml -f lane=ledger). In this workflow:
+  # the site takes the queue's OIDC token from batch-pr.yml on main only. Owner secret OMA_WRITER_PG_URL (never logged).
+  pr_ledger:
+    name: pr-ledger
+    if: ${{ inputs.lane == 'ledger' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    permissions:
+      contents: read    # main's tools
+      id-token: write   # the site's queue: pr_ledger_put (lib/ghoidc.ts)
+      actions: write    # its next run
+    env:
+      SITE_PR_LEDGER: ${{ vars.SITE_PR_LEDGER || '0' }}
+    steps:
+      - name: The job's start
+        id: on
+        run: |
+          echo "LEDGER_T0=$(date +%s)" >> "$GITHUB_ENV"
+          echo "LEDGER_STAMP=$(date -u +%Y%m%d%H%M)" >> "$GITHUB_ENV"
+          case $SITE_PR_LEDGER in
+            1) echo "on=1" >> "$GITHUB_OUTPUT" ;;
+            dry) echo "on=1" >> "$GITHUB_OUTPUT"; echo "dry=1" >> "$GITHUB_OUTPUT"; echo "SITE_PR_LEDGER is dry: one pass, read and counted, nothing sent" ;;
+            *) echo "SITE_PR_LEDGER is not 1 (or dry): nothing read, nothing sent" ;;
+          esac
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: ${{ steps.on.outputs.on == '1' }}
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+      # (the paths of the last complete put, so the ones that dropped out are sent null; lost: nothing nulled, which
+      # only refuses those paths, earlier_pr, never credits them wrongly)
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        if: ${{ steps.on.outputs.on == '1' }}
+        with:
+          path: ${{ runner.temp }}/pr-ledger
+          key: pr-ledger-v1-${{ env.LEDGER_STAMP }}-${{ github.run_id }}
+          restore-keys: pr-ledger-v1-
+      - name: Send the PR ledger
+        id: ledger
+        if: ${{ steps.on.outputs.on == '1' }}
+        env:
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          DRY: ${{ steps.on.outputs.dry }}
+        run: |
+          if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          [[ -n ${OMA_WRITER_PG_URL:-} ]] || { echo "::error title=PR ledger::the secret OMA_WRITER_PG_URL is not set: nothing sent"; exit 1; }
+          command -v psql > /dev/null || { sudo apt-get install -y -q postgresql-client > /dev/null || exit 1; }
+          if [[ $DRY == 1 ]]; then python3 -I tools/pr_ledger_push.py --dry-run --state "$RUNNER_TEMP/pr-ledger/state.json"; exit $?; fi
+          [[ $LEDGER_T0 =~ ^[0-9]{10}$ ]] || LEDGER_T0=$(date +%s)
+          end=$(( LEDGER_T0 + 115 * 60 )); fails=0; ok=0
+          # (a pass every 10 minutes until the run's end; 3 failed passes in a row: the job fails, the next run tries again)
+          while :; do
+            if python3 -I tools/pr_ledger_push.py --state "$RUNNER_TEMP/pr-ledger/state.json"; then fails=0; ok=1; else fails=$(( fails + 1 )); fi
+            (( fails < 3 )) || { echo "::error title=PR ledger::3 passes in a row failed (the accept reads the ledger as unknown after 60 minutes: no credit)"; exit 1; }
+            (( $(date +%s) + 660 < end )) || break
+            sleep 600
+          done
+          (( ok )) || exit 1
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        if: ${{ !cancelled() && steps.on.outputs.on == '1' && steps.on.outputs.dry != '1' }}
+        with:
+          path: ${{ runner.temp }}/pr-ledger
+          key: pr-ledger-v1-${{ env.LEDGER_STAMP }}-${{ github.run_id }}
+      - name: Start this lane again
+        if: ${{ !cancelled() && steps.on.outputs.on == '1' && steps.on.outputs.dry != '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
+            "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane ledger\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
+            if (( others > 0 )); then echo "another run of the ledger sender is queued or running: not starting one"; exit 0; fi
+            timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane=ledger && { echo "started the ledger sender's next run"; exit 0; }
+          fi
+          echo "could not start the ledger sender's next run; the loop's next run starts it" >&2
   # The site lane split (tools/site_split.sh says what each job does and what the land job checks): with the repository
   # variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a site lane's run is ONE claim, and the rented runner holds no
   # write access, no OIDC token, no cache of main's and nothing that can land a file. Every job here is GitHub-hosted.
@@ -813,7 +909,7 @@ jobs:
   # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
   # job does. Every action pinned to a commit.
   site_claim:
-    if: ${{ inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
+    if: ${{ inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'ledger' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
     runs-on: ubuntu-latest
     timeout-minutes: 100   # (the claim's tries for an empty answer, 300 s apart: below)
     permissions:
@@ -1101,6 +1197,8 @@ jobs:
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}   # (a landing's wait for the merger's turn, at most; 0: no cap of its own)
+          SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}   # (credit at hz1 acceptance: the site's 'accept' call, as the work job above)
+          RECHECK_ONE_IN: ${{ vars.RECHECK_ONE_IN || '0' }}
           # the decision store (tools/writer_admission.py offer-lane / wait / settle), read only while
           # .github/publisher-lanes is "use" on main: this job's [site] landing goes to the publisher; and by the credit
           # of a landing that carries the publisher's Published-by line (else that credit stays owed). Owner secret

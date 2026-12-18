@@ -1,6 +1,6 @@
 # Credit at hz1 acceptance (lib/acceptshadow.ts)
 
-Status: on a branch (`claude/shadow-accept-r1`). Every switch is OFF by default (cloudflare.config.ts declares them
+Status: every switch is OFF by default (cloudflare.config.ts declares them
 `"0"` / `"{}"`). Shadow only records; going live needs both the owner's and Julian's yes.
 
 ## Switches (Worker variables)
@@ -58,9 +58,12 @@ OPEN pull request per path into D1 (table `pr_ledger`, migration `0003_pr_ledger
 - The accept reads it as unknown (`pr_ledger_unknown`, never credited) while `through_at` is unset or more than 60 min
   behind now; else `earlier_pr` when the path's open PR was filed at or before the receipt was received.
 
-Today `merger_handoff.pr_ingest_pending` is empty (the ingester is not running), so nothing sends puts yet.
+The sender is `tools/pr_ledger_push.py` (batch-pr.yml job `pr_ledger`, lane `ledger`, repository variable
+`SITE_PR_LEDGER`): the complete set every 10 minutes, in chunks that keep the ledger unknown until the last one is in.
+It needs the PR ingester to fill `merger_handoff.pr_ingest_pending` (empty on 18 Dec 2026: the ingester was not
+running). Go-live order: `docs/accept-live-runbook.md`.
 
-## Mirror actions (tools/accept_mirror.sh, docs/accept-mirror.md on `claude/accept-mirror-r1`)
+## Mirror actions (tools/accept_mirror.sh, docs/accept-mirror.md)
 
 - `mirror_pending {limit, after?}` (read only): `{ok, more, files: [{seq, path, sha256, gitBlob, content, acceptedAt,
   envCommit, receipt: {record, sig, key_id}}]}`, rows `accepted` with mirror pending, `seq > after`, ascending, at most
