@@ -1,494 +1,503 @@
--- Credit: @henry200803
 import OMAReductions.R_Erdos78_erdos_78_variants_li_strongly_explicit_R1_H1_R1
-import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Computability.TuringMachine.Computable
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Data.Fintype.Sum
+import Mathlib.Data.Nat.Size
 import Mathlib.Data.Num.Lemmas
+import Mathlib.Tactic.FinCases
 
-namespace Erdos78PolyTimePad
+/-!
+A linear-time input transducer for the binary length padding used in Erdős 78.
+The original-machine simulation is adapted from nijv's Apache-2.0 proof of
+Erdos78.erdos_78.variants.li_strongly_explicit.R1.H2
+(https://github.com/lefttosolve2/open-math-agents/pull/33695).
+-/
 
-open Computability Turing ComplexityTheory BitstringEncoding
+namespace Erdos78LengthPadding
 
-/-! ### Part 1: Binary encoding of `n` and `2 ^ Nat.size n` -/
+open Computability Turing Turing.TM2 StateTransition ComplexityTheory BitstringEncoding
 
-private lemma length_encodePosNum : ∀ p : PosNum, (encodePosNum p).length = p.natSize
-  | .one => rfl
-  | .bit0 m => by simp [encodePosNum, PosNum.natSize, length_encodePosNum m]
-  | .bit1 m => by simp [encodePosNum, PosNum.natSize, length_encodePosNum m]
+private theorem length_encodePosNum (p : PosNum) :
+    (encodePosNum p).length = p.natSize := by
+  induction p with
+  | one => rfl
+  | bit0 p ih => simp [encodePosNum, PosNum.natSize, ih]
+  | bit1 p ih => simp [encodePosNum, PosNum.natSize, ih]
 
-private lemma length_encodeNum : ∀ m : Num, (encodeNum m).length = Nat.size (m : ℕ)
-  | .zero => rfl
-  | .pos p => (length_encodePosNum p).trans (PosNum.natSize_to_nat p)
+private theorem length_encodeNat (n : ℕ) :
+    (encodeNat n).length = Nat.size n := by
+  calc
+    (encodeNat n).length = (n : Num).natSize := by
+      unfold encodeNat
+      cases (n : Num) with
+      | zero => rfl
+      | pos p => exact length_encodePosNum p
+    _ = Nat.size n := by rw [Num.natSize_to_nat, Num.to_of_nat]
 
-private lemma length_encodeNat (n : ℕ) : (encodeNat n).length = Nat.size n := by
-  unfold encodeNat
-  rw [length_encodeNum (n : Num), Num.to_of_nat]
-
-private def powTwoPos : ℕ → PosNum
+private def binaryPower : ℕ → PosNum
   | 0 => .one
-  | w + 1 => .bit0 (powTwoPos w)
+  | k + 1 => .bit0 (binaryPower k)
 
-private lemma powTwoPos_to_nat : ∀ w : ℕ, ((powTwoPos w : PosNum) : ℕ) = 2 ^ w
-  | 0 => rfl
-  | w + 1 => by
-    rw [powTwoPos, PosNum.cast_bit0, ← two_mul, powTwoPos_to_nat w, pow_succ']
+private theorem cast_binaryPower (k : ℕ) : (binaryPower k : ℕ) = 2 ^ k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [binaryPower, PosNum.cast_bit0, ih, pow_succ]
+    omega
 
-private lemma encodePosNum_powTwoPos :
-    ∀ w : ℕ, encodePosNum (powTwoPos w) = List.replicate w false ++ [true]
-  | 0 => rfl
-  | w + 1 => by
-    simp [powTwoPos, encodePosNum, List.replicate_succ, encodePosNum_powTwoPos w]
-
-private lemma encodeNat_two_pow (w : ℕ) :
-    encodeNat (2 ^ w) = List.replicate w false ++ [true] := by
+private theorem encodeNat_power (k : ℕ) :
+    encodeNat (2 ^ k) = List.replicate k false ++ [true] := by
+  conv_lhs => rw [← cast_binaryPower k]
   unfold encodeNat
-  have hcast : ((2 ^ w : ℕ) : Num) = Num.pos (powTwoPos w) := by
-    rw [← powTwoPos_to_nat w]
-    exact PosNum.of_to_nat' (powTwoPos w)
-  rw [hcast]
-  exact encodePosNum_powTwoPos w
+  rw [PosNum.of_to_nat]
+  change encodePosNum (binaryPower k) = _
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [binaryPower, encodePosNum, List.replicate_succ, ih]
 
-/-! ### Part 2: 2-label FinTM2 preprocessor (`Bool`: `true` = scan, `false` = rebuild) -/
+private inductive PreK where
+  | inp
+  | bak
+  deriving DecidableEq
 
-private lemma flip_bind_some {α : Type*} (g : α → Option α) (x : α) :
-    flip bind g (some x) = g x :=
-  rfl
+private def preKEquiv : PreK ≃ Fin 2 where
+  toFun
+    | .inp => 0
+    | .bak => 1
+  invFun
+    | ⟨0, _⟩ => .inp
+    | ⟨1, _⟩ => .bak
+  left_inv k := by cases k <;> rfl
+  right_inv k := by fin_cases k <;> rfl
 
-private lemma cfg_eq {K : Type*} {Γ : K → Type*} {Λ σ : Type*}
-    {c₁ c₂ : TM2.Cfg Γ Λ σ} (hl : c₁.l = c₂.l) (hv : c₁.var = c₂.var) (hs : c₁.stk = c₂.stk) :
-    c₁ = c₂ := by
-  cases c₁; cases c₂; cases hl; cases hv; cases hs; rfl
+private instance : Fintype PreK := Fintype.ofEquiv (Fin 2) preKEquiv.symm
 
-section Machine
+private inductive PreΛ where
+  | pad
+  | copyRest
+  | feedM
+  deriving DecidableEq
+
+private def preΛEquiv : PreΛ ≃ Fin 3 where
+  toFun
+    | .pad => 0
+    | .copyRest => 1
+    | .feedM => 2
+  invFun
+    | ⟨0, _⟩ => .pad
+    | ⟨1, _⟩ => .copyRest
+    | ⟨2, _⟩ => .feedM
+  left_inv l := by cases l <;> rfl
+  right_inv i := by fin_cases i <;> rfl
+
+private instance : Fintype PreΛ := Fintype.ofEquiv (Fin 3) preΛEquiv.symm
+
+private abbrev Preσ := Option Bool
+
+private def preσInit : Preσ := none
+
+
+
+section Wrapper
 
 variable {f : ℕ × ℕ × ℕ → Bool}
 variable (M : TM2ComputableInPolyTime
   (BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode
   (BitstringEncoding.toEncoding (α := Bool)).encode f)
 
-private abbrev K' (tm : FinTM2) := tm.K ⊕ Unit
+private abbrev WK : Type := Sum PreK M.tm.K
 
-private abbrev Γ' (tm : FinTM2) : K' tm → Type
-  | Sum.inl k => tm.Γ k
-  | Sum.inr _ => Unit
+private abbrev WΓ : WK M → Type
+  | Sum.inl _ => Bool
+  | Sum.inr k => M.tm.Γ k
 
-private abbrev Λ' (tm : FinTM2) := Bool ⊕ tm.Λ
-private abbrev σ' (tm : FinTM2) := tm.σ × Bool
+private abbrev WΛ : Type := Sum PreΛ M.tm.Λ
+private abbrev Wσ : Type := Preσ × M.tm.σ
 
-private def liftStmt (tm : FinTM2) :
-    TM2.Stmt tm.Γ tm.Λ tm.σ → TM2.Stmt (Γ' tm) (Λ' tm) (σ' tm)
-  | .push k g q => .push (Sum.inl k) (fun v => g v.1) (liftStmt tm q)
-  | .peek k g q => .peek (Sum.inl k) (fun v x => (g v.1 x, v.2)) (liftStmt tm q)
-  | .pop k g q => .pop (Sum.inl k) (fun v x => (g v.1 x, v.2)) (liftStmt tm q)
-  | .load a q => .load (fun v => (a v.1, v.2)) (liftStmt tm q)
-  | .branch g q₁ q₂ => .branch (fun v => g v.1) (liftStmt tm q₁) (liftStmt tm q₂)
-  | .goto l => .goto (fun v => Sum.inr (l v.1))
+private def liftStmt :
+    TM2.Stmt M.tm.Γ M.tm.Λ M.tm.σ → TM2.Stmt (WΓ M) (WΛ M) (Wσ M)
+  | .push k g q => .push (Sum.inr k) (fun v => g v.2) (liftStmt q)
+  | .peek k g q => .peek (Sum.inr k) (fun v o => (v.1, g v.2 o)) (liftStmt q)
+  | .pop k g q => .pop (Sum.inr k) (fun v o => (v.1, g v.2 o)) (liftStmt q)
+  | .load g q => .load (fun v => (v.1, g v.2)) (liftStmt q)
+  | .branch g q₁ q₂ => .branch (fun v => g v.2) (liftStmt q₁) (liftStmt q₂)
+  | .goto g => .goto (fun v => Sum.inr (g v.2))
   | .halt => .halt
 
-private def padStmt :
-    Λ' M.tm → TM2.Stmt (Γ' M.tm) (Λ' M.tm) (σ' M.tm)
-  | Sum.inr l => liftStmt M.tm (M.tm.m l)
-  | Sum.inl true =>
-    let sym : Bool → M.tm.Γ M.tm.k₀ := M.inputAlphabet.invFun
-    let unSym : M.tm.Γ M.tm.k₀ → Bool := M.inputAlphabet.toFun
-    .pop (Sum.inl M.tm.k₀)
-      (fun v opt => (v.1, match opt with | some x => unSym x | none => false))
-      (.branch (fun v => v.2)
-        (.pop (Sum.inl M.tm.k₀) (fun v _ => v)
-          (.push (Sum.inr ()) (fun _ => ())
-            (.goto (fun _ => Sum.inl true))))
-        (.push (Sum.inl M.tm.k₀) (fun _ => sym false)
-          (.push (Sum.inl M.tm.k₀) (fun _ => sym true)
-            (.push (Sum.inl M.tm.k₀) (fun _ => sym true)
-              (.goto (fun _ => Sum.inl false))))))
-  | Sum.inl false =>
-    let sym : Bool → M.tm.Γ M.tm.k₀ := M.inputAlphabet.invFun
-    .pop (Sum.inr ())
-      (fun v opt => (v.1, opt.isSome))
-      (.branch (fun v => v.2)
-        (.push (Sum.inl M.tm.k₀) (fun _ => sym false)
-          (.push (Sum.inl M.tm.k₀) (fun _ => sym true)
-            (.goto (fun _ => Sum.inl false))))
-        (.load (fun _ => (M.tm.initialState, false))
-          (.goto (fun _ => Sum.inr M.tm.main))))
+private def preProg : PreΛ → TM2.Stmt (WΓ M) (WΛ M) (Wσ M)
+  | .pad =>
+      .pop (Sum.inl .inp) (fun v o => (o, v.2)) <|
+      .branch (fun v => decide (v.1 = some true))
+        (.pop (Sum.inl .inp) (fun v _ => v) <|
+         .push (Sum.inl .bak) (fun _ => true) <|
+         .push (Sum.inl .bak) (fun _ => false) <|
+         .goto (fun _ => Sum.inl .pad))
+        (.push (Sum.inl .bak) (fun _ => true) <|
+         .push (Sum.inl .bak) (fun _ => true) <|
+         .push (Sum.inl .bak) (fun _ => false) <|
+         .goto (fun _ => Sum.inl .copyRest))
+  | .copyRest =>
+      .pop (Sum.inl .inp) (fun v o => (o, v.2)) <|
+      .branch (fun v => v.1.isSome)
+        (.push (Sum.inl .bak) (fun v => v.1.getD false) <|
+         .goto (fun _ => Sum.inl .copyRest))
+        (.goto (fun _ => Sum.inl .feedM))
+  | .feedM =>
+      .pop (Sum.inl .bak) (fun v o => (o, v.2)) <|
+      .branch (fun v => v.1.isSome)
+        (.push (Sum.inr M.tm.k₀) (fun v => M.inputAlphabet.symm (v.1.getD false)) <|
+         .goto (fun _ => Sum.inl .feedM))
+        (.load (fun v => (preσInit, v.2)) <|
+         .goto (fun _ => Sum.inr M.tm.main))
 
-private abbrev padTM : FinTM2 where
-  K := K' M.tm
-  kDecidableEq := @instDecidableEqSum M.tm.K Unit M.tm.kDecidableEq inferInstance
-  kFin := @instFintypeSum M.tm.K Unit M.tm.kFin Unit.fintype
-  k₀ := Sum.inl M.tm.k₀
-  k₁ := Sum.inl M.tm.k₁
-  Γ := Γ' M.tm
-  Λ := Λ' M.tm
-  main := Sum.inl true
-  ΛFin := @instFintypeSum Bool M.tm.Λ Bool.fintype M.tm.ΛFin
-  σ := σ' M.tm
-  initialState := (M.tm.initialState, false)
-  σFin := @instFintypeProd M.tm.σ Bool M.tm.σFin Bool.fintype
-  Γk₀Fin := M.tm.Γk₀Fin
-  m := padStmt M
 
-private def liftStk (tm : FinTM2) (S : ∀ k, List (tm.Γ k)) : ∀ k', List (Γ' tm k')
-  | Sum.inl k => S k
-  | Sum.inr _ => []
 
-private def liftCfg (c : M.tm.Cfg) : (padTM M).Cfg where
+private def wrapProg : WΛ M → TM2.Stmt (WΓ M) (WΛ M) (Wσ M)
+  | Sum.inl l => preProg M l
+  | Sum.inr l => liftStmt M (M.tm.m l)
+
+private abbrev wrapTM : FinTM2 where
+  K := WK M
+  kDecidableEq := inferInstance
+  kFin := @instFintypeSum PreK M.tm.K _ M.tm.kFin
+  k₀ := Sum.inl .inp
+  k₁ := Sum.inr M.tm.k₁
+  Γ := WΓ M
+  Λ := WΛ M
+  main := Sum.inl .pad
+  ΛFin := @instFintypeSum PreΛ M.tm.Λ _ M.tm.ΛFin
+  σ := Wσ M
+  initialState := (preσInit, M.tm.initialState)
+  σFin := @instFintypeProd Preσ M.tm.σ _ M.tm.σFin
+  Γk₀Fin := inferInstanceAs (Fintype Bool)
+  m := wrapProg M
+
+/- ### Section 3: Helper Stack Builder and Step/Simulation Lemmas -/
+
+private lemma cfg_ext {K : Type*} {Γ : K → Type*} {Λ σ : Type*}
+    {c₁ c₂ : TM2.Cfg Γ Λ σ}
+    (hl : c₁.l = c₂.l) (hvar : c₁.var = c₂.var) (hstk : c₁.stk = c₂.stk) : c₁ = c₂ := by
+  cases c₁; cases c₂; cases hl; cases hvar; cases hstk; rfl
+
+private def mkPreStk (inp bak : List Bool) (rhs : ∀ k : M.tm.K, List (M.tm.Γ k)) :
+    ∀ k : WK M, List (WΓ M k)
+  | Sum.inl .inp => inp
+  | Sum.inl .bak => bak
+  | Sum.inr k => rhs k
+
+private def emptyRhs : ∀ k : M.tm.K, List (M.tm.Γ k) := fun _ => []
+
+private def mkInitRhs (s : List (M.tm.Γ M.tm.k₀)) : ∀ k : M.tm.K, List (M.tm.Γ k) :=
+  fun k => @dite (List (M.tm.Γ k)) (k = M.tm.k₀) (M.tm.kDecidableEq k M.tm.k₀)
+    (fun h => by rw [h]; exact s) (fun _ => [])
+
+private lemma update_mkPreStk_inp (inp' inp bak : List Bool) (rhs : ∀ k, List (M.tm.Γ k)) :
+    Function.update (mkPreStk M inp bak rhs) (Sum.inl .inp) inp' =
+      mkPreStk M inp' bak rhs := by
+  funext k; cases k with
+  | inl pk => cases pk <;> simp [Function.update, mkPreStk]
+  | inr rk => simp [Function.update, mkPreStk]
+
+private lemma update_mkPreStk_bak (bak' inp bak : List Bool) (rhs : ∀ k, List (M.tm.Γ k)) :
+    Function.update (mkPreStk M inp bak rhs) (Sum.inl .bak) bak' =
+      mkPreStk M inp bak' rhs := by
+  funext k; cases k with
+  | inl pk => cases pk <;> simp [Function.update, mkPreStk]
+  | inr rk => simp [Function.update, mkPreStk]
+
+private lemma update_mkPreStk_inr (k₀ : M.tm.K) (v : List (M.tm.Γ k₀))
+    (inp bak : List Bool) (rhs : ∀ k, List (M.tm.Γ k)) :
+    Function.update (mkPreStk M inp bak rhs) (Sum.inr k₀) v =
+      mkPreStk M inp bak (Function.update rhs k₀ v) := by
+  funext k; cases k with
+  | inl pk => cases pk <;> simp [Function.update, mkPreStk]
+  | inr rk =>
+    by_cases h : rk = k₀
+    · subst h; simp [Function.update, mkPreStk]
+    · simp [Function.update, mkPreStk, h]
+
+private def evalsStep {α : Type*} (step : α → Option α) {a b : α} (h : step a = some b) :
+    EvalsToInTime step a (some b) 1 where
+  steps := 1
+  evals_in_steps := by simpa [Function.iterate_one, flip] using h
+  steps_le_m := le_refl 1
+
+private def evalsTrans {α : Type*} {step : α → Option α} {a b : α} {c : Option α} {m₁ m₂ : ℕ}
+    (h₁ : EvalsToInTime step a (some b) m₁) (h₂ : EvalsToInTime step b c m₂) :
+    EvalsToInTime step a c (m₂ + m₁) :=
+  EvalsToInTime.trans step m₁ m₂ a b c h₁ h₂
+
+private def evalsMono {α : Type*} {step : α → Option α} {a : α} {b : Option α} {m₁ m₂ : ℕ}
+    (h : EvalsToInTime step a b m₁) (hle : m₁ ≤ m₂) : EvalsToInTime step a b m₂ where
+  steps := h.steps
+  evals_in_steps := h.evals_in_steps
+  steps_le_m := h.steps_le_m.trans hle
+
+private def liftCfg (c : M.tm.Cfg) : (wrapTM M).Cfg where
   l := c.l.map Sum.inr
-  var := (c.var, false)
-  stk := liftStk M.tm c.stk
-
-private lemma update_liftStk (S : ∀ k, List (M.tm.Γ k)) (k : M.tm.K) (val : List (M.tm.Γ k)) :
-    @Function.update (K' M.tm) (fun k' => List (Γ' M.tm k'))
-      (padTM M).decidableEqK (liftStk M.tm S) (Sum.inl k) val =
-      liftStk M.tm (@Function.update M.tm.K (fun j => List (M.tm.Γ j)) M.tm.decidableEqK S k val) := by
-  funext x
-  cases x with
-  | inr u =>
-    exact @Function.update_of_ne (K' M.tm) (fun k' => List (Γ' M.tm k'))
-      (padTM M).decidableEqK _ _ Sum.inr_ne_inl val (liftStk M.tm S)
-  | inl j =>
-    rcases @eq_or_ne M.tm.K j k with rfl | h
-    · rw [@Function.update_self (K' M.tm) (fun k' => List (Γ' M.tm k'))
-        (padTM M).decidableEqK (Sum.inl j) val (liftStk M.tm S)]
-      change val = @Function.update M.tm.K (fun i => List (M.tm.Γ i)) M.tm.decidableEqK S j val j
-      exact (@Function.update_self M.tm.K (fun i => List (M.tm.Γ i)) M.tm.decidableEqK j val S).symm
-    · have h' : (Sum.inl j : K' M.tm) ≠ Sum.inl k := fun heq => h (Sum.inl.inj heq)
-      rw [@Function.update_of_ne (K' M.tm) (fun k' => List (Γ' M.tm k'))
-        (padTM M).decidableEqK _ _ h' val (liftStk M.tm S)]
-      change S j = @Function.update M.tm.K (fun i => List (M.tm.Γ i)) M.tm.decidableEqK S k val j
-      exact (@Function.update_of_ne M.tm.K (fun i => List (M.tm.Γ i)) M.tm.decidableEqK _ _ h val S).symm
+  var := (preσInit, c.var)
+  stk := mkPreStk M [] [] c.stk
 
 private lemma stepAux_liftStmt (q : TM2.Stmt M.tm.Γ M.tm.Λ M.tm.σ)
-    (v : M.tm.σ) (S : ∀ k, List (M.tm.Γ k)) :
-    @TM2.stepAux (K' M.tm) (Γ' M.tm) (Λ' M.tm) (σ' M.tm) (padTM M).decidableEqK
-      (liftStmt M.tm q) (v, false) (liftStk M.tm S) =
-      liftCfg M (@TM2.stepAux M.tm.K M.tm.Γ M.tm.Λ M.tm.σ M.tm.decidableEqK q v S) := by
+    (v : M.tm.σ) (S : ∀ k : M.tm.K, List (M.tm.Γ k)) :
+    TM2.stepAux (liftStmt M q) (preσInit, v) (mkPreStk M [] [] S) =
+      liftCfg M (TM2.stepAux q v S) := by
   induction q generalizing v S with
   | push k g q ih =>
-    change @TM2.stepAux (K' M.tm) (Γ' M.tm) (Λ' M.tm) (σ' M.tm) (padTM M).decidableEqK
-      (liftStmt M.tm q) (v, false)
-      (@Function.update (K' M.tm) (fun k' => List (Γ' M.tm k')) (padTM M).decidableEqK
-        (liftStk M.tm S) (Sum.inl k) (g v :: S k)) = _
-    rw [update_liftStk]
-    exact ih v _
+    dsimp only [liftStmt, TM2.stepAux, mkPreStk]
+    rw [update_mkPreStk_inr]
+    exact ih v (Function.update S k (g v :: S k))
   | peek k g q ih =>
+    dsimp only [liftStmt, TM2.stepAux, mkPreStk]
     exact ih (g v (S k).head?) S
   | pop k g q ih =>
-    change @TM2.stepAux (K' M.tm) (Γ' M.tm) (Λ' M.tm) (σ' M.tm) (padTM M).decidableEqK
-      (liftStmt M.tm q) (g v (S k).head?, false)
-      (@Function.update (K' M.tm) (fun k' => List (Γ' M.tm k')) (padTM M).decidableEqK
-        (liftStk M.tm S) (Sum.inl k) (S k).tail) = _
-    rw [update_liftStk]
-    exact ih (g v (S k).head?) _
-  | load a q ih =>
-    exact ih (a v) S
+    dsimp only [liftStmt, TM2.stepAux, mkPreStk]
+    rw [update_mkPreStk_inr]
+    exact ih (g v (S k).head?) (Function.update S k (S k).tail)
+  | load g q ih =>
+    dsimp only [liftStmt, TM2.stepAux]
+    exact ih (g v) S
   | branch g q₁ q₂ ih₁ ih₂ =>
-    change cond (g v)
-      (@TM2.stepAux _ _ _ _ (padTM M).decidableEqK (liftStmt M.tm q₁) (v, false) (liftStk M.tm S))
-      (@TM2.stepAux _ _ _ _ (padTM M).decidableEqK (liftStmt M.tm q₂) (v, false) (liftStk M.tm S)) = _
-    cases h : g v
-    · simp only [TM2.stepAux, h, cond_false]
-      exact ih₂ v S
-    · simp only [TM2.stepAux, h, cond_true]
-      exact ih₁ v S
-  | goto l =>
-    rfl
-  | halt =>
-    rfl
+    dsimp only [liftStmt, TM2.stepAux]
+    cases g v
+    · exact ih₂ v S
+    · exact ih₁ v S
+  | goto g => rfl
+  | halt => rfl
 
 private lemma step_liftCfg (c : M.tm.Cfg) :
-    (padTM M).step (liftCfg M c) = (M.tm.step c).map (liftCfg M) := by
-  rcases c with ⟨_ | l, v, S⟩
-  · rfl
-  · simp only [FinTM2.step, liftCfg, Option.map_some, TM2.step, padTM, padStmt]
-    exact congrArg some (stepAux_liftStmt M (M.tm.m l) v S)
+    (wrapTM M).step (liftCfg M c) = (M.tm.step c).map (liftCfg M) := by
+  rcases c with ⟨l, var, stk⟩
+  cases l with
+  | none => rfl
+  | some l =>
+    exact congrArg some (stepAux_liftStmt M (M.tm.m l) var stk)
 
-private lemma iterate_step_liftCfg (n : ℕ) (o : Option M.tm.Cfg) :
-    (flip bind (padTM M).step)^[n] (o.map (liftCfg M)) =
-      ((flip bind M.tm.step)^[n] o).map (liftCfg M) := by
-  induction n generalizing o with
+private lemma iterate_step_liftCfg (n : ℕ) (c : M.tm.Cfg) :
+    (flip Option.bind (wrapTM M).step)^[n] (some (liftCfg M c)) =
+      ((flip Option.bind M.tm.step)^[n] (some c)).map (liftCfg M) := by
+  induction n generalizing c with
   | zero => rfl
   | succ n ih =>
     rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
-    have h1 : flip bind (padTM M).step (o.map (liftCfg M)) =
-        (flip bind M.tm.step o).map (liftCfg M) := by
-      cases o with
-      | none => rfl
-      | some c => exact step_liftCfg M c
-    rw [h1, ih]
+    simp only [flip, Option.bind_some, step_liftCfg]
+    cases h : M.tm.step c with
+    | none =>
+      simp only [Option.map_none]
+      clear ih h c
+      induction n with
+      | zero => rfl
+      | succ k ihk =>
+        rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
+        simp only [flip, Option.bind_none]
+        exact ihk
+    | some c' =>
+      simp only [Option.map_some]
+      exact ih c'
+
+private lemma liftCfg_initList (s : List (M.tm.Γ M.tm.k₀)) :
+    liftCfg M (initList M.tm s) =
+      ⟨some (Sum.inr M.tm.main), (preσInit, M.tm.initialState),
+        mkPreStk M [] [] (mkInitRhs M s)⟩ := by
+  rfl
 
 private lemma liftCfg_haltList (s : List (M.tm.Γ M.tm.k₁)) :
-    liftCfg M (haltList M.tm s) = haltList (padTM M) s := by
-  refine cfg_eq rfl rfl (funext fun x => ?_)
-  cases x with
-  | inr u =>
-    dsimp only [liftCfg, liftStk, haltList, padTM]
-    rw [dif_neg Sum.inr_ne_inl]
-  | inl k =>
-    dsimp only [liftCfg, liftStk, haltList, padTM]
-    rcases @eq_or_ne M.tm.K k M.tm.k₁ with h | h
-    · cases h
-      rw [dif_pos rfl, dif_pos rfl]
-    · have h' : (Sum.inl k : K' M.tm) ≠ Sum.inl M.tm.k₁ := fun heq => h (Sum.inl.inj heq)
-      rw [dif_neg h, dif_neg h']
+    liftCfg M (haltList M.tm s) = haltList (wrapTM M) s := by
+  apply cfg_ext
+  · rfl
+  · rfl
+  · funext k
+    cases k with
+    | inl pk => cases pk <;> simp [liftCfg, haltList, mkPreStk]
+    | inr rk =>
+      simp only [liftCfg, haltList, mkPreStk]
+      by_cases hrk : rk = M.tm.k₁
+      · subst hrk; simp
+      · simp [hrk]
 
-private def mkStk (s₀ : List (M.tm.Γ M.tm.k₀)) (sAux : List Unit) :
-    ∀ k', List (Γ' M.tm k')
-  | Sum.inl k =>
-    @dite (List (M.tm.Γ k)) (k = M.tm.k₀) (M.tm.kDecidableEq k M.tm.k₀)
-      (fun h => by rw [h]; exact s₀) (fun _ => [])
-  | Sum.inr _ => sAux
+private def simulateM {s : List (M.tm.Γ M.tm.k₀)} {out : List (M.tm.Γ M.tm.k₁)} {m : ℕ}
+    (h : TM2OutputsInTime M.tm s (some out) m) :
+    EvalsToInTime (wrapTM M).step
+      ⟨some (Sum.inr M.tm.main), (preσInit, M.tm.initialState),
+        mkPreStk M [] [] (mkInitRhs M s)⟩
+      (some (haltList (wrapTM M) out)) m where
+  steps := h.steps
+  evals_in_steps := by
+    rw [← liftCfg_initList]
+    have hstep := iterate_step_liftCfg M h.steps (initList M.tm s)
+    change (flip Option.bind (wrapTM M).step)^[h.steps] (some (liftCfg M (initList M.tm s))) = _
+    rw [hstep]
+    have hev := h.evals_in_steps
+    change (flip Option.bind M.tm.step)^[h.steps] (some (initList M.tm s)) =
+      some (haltList M.tm out) at hev
+    rw [hev, Option.map_some, liftCfg_haltList]
+  steps_le_m := h.steps_le_m
 
-private def mkCfg (lbl : Option (Λ' M.tm)) (v : σ' M.tm)
-    (s₀ : List (M.tm.Γ M.tm.k₀)) (sAux : List Unit) : (padTM M).Cfg where
-  l := lbl
-  var := v
-  stk := mkStk M s₀ sAux
+private def paddedField (k : ℕ) : List Bool :=
+  delimit (List.replicate k false ++ [true])
 
-private lemma initList_eq_mkCfg (s₀ : List (M.tm.Γ M.tm.k₀)) :
-    initList (padTM M) s₀ = mkCfg M (some (Sum.inl true)) (M.tm.initialState, false) s₀ [] := by
-  refine cfg_eq rfl rfl (funext fun x => ?_)
-  cases x with
-  | inr u =>
-    dsimp only [initList, mkCfg, mkStk, padTM]
-    rw [dif_neg Sum.inr_ne_inl]
-  | inl k =>
-    dsimp only [initList, mkCfg, mkStk, padTM]
-    rcases @eq_or_ne M.tm.K k M.tm.k₀ with h | h
-    · cases h
-      rw [dif_pos rfl, dif_pos rfl]
-    · have h' : (Sum.inl k : K' M.tm) ≠ Sum.inl M.tm.k₀ := fun heq => h (Sum.inl.inj heq)
-      rw [dif_neg h', dif_neg h]
+private def runRewrite (a rest bak : List Bool) (p : Preσ) :
+    EvalsToInTime (wrapTM M).step
+      ⟨some (Sum.inl .pad), (p, M.tm.initialState),
+        mkPreStk M (delimit a ++ rest) bak (emptyRhs M)⟩
+      (some ⟨some (Sum.inl .copyRest), (some false, M.tm.initialState),
+        mkPreStk M rest ((paddedField a.length).reverse ++ bak) (emptyRhs M)⟩)
+      (a.length + 1) := by
+  induction a generalizing bak p with
+  | nil =>
+    refine evalsStep (wrapTM M).step ?_
+    simp [FinTM2.step, wrapProg, preProg, delimit, TM2.step, TM2.stepAux, mkPreStk,
+      update_mkPreStk_inp, update_mkPreStk_bak, paddedField] <;> rfl
+  | cons b a ih =>
+    have hstep : (wrapTM M).step
+        ⟨some (Sum.inl .pad), (p, M.tm.initialState),
+          mkPreStk M (delimit (b :: a) ++ rest) bak (emptyRhs M)⟩ =
+        some ⟨some (Sum.inl .pad), (some true, M.tm.initialState),
+          mkPreStk M (delimit a ++ rest) (false :: true :: bak) (emptyRhs M)⟩ := by
+      simp [FinTM2.step, wrapProg, preProg, delimit, TM2.step, TM2.stepAux, mkPreStk,
+        update_mkPreStk_inp, update_mkPreStk_bak] <;> rfl
+    have hrest := ih (false :: true :: bak) (some true)
+    have hcat : (paddedField a.length).reverse ++ (false :: true :: bak) =
+        (paddedField (b :: a).length).reverse ++ bak := by
+      simp [paddedField, List.replicate_succ, delimit, List.append_assoc]
+    rw [hcat] at hrest
+    exact evalsMono (evalsTrans (evalsStep _ hstep) hrest) (by simp)
 
-private lemma mkCfg_eq_liftCfg_initList (s₀ : List (M.tm.Γ M.tm.k₀)) :
-    mkCfg M (some (Sum.inr M.tm.main)) (M.tm.initialState, false) s₀ [] =
-      liftCfg M (initList M.tm s₀) := by
-  refine cfg_eq rfl rfl (funext fun x => ?_)
-  cases x <;> rfl
+private def runCopyRest (rest bak : List Bool) (p : Preσ) :
+    EvalsToInTime (wrapTM M).step
+      ⟨some (Sum.inl .copyRest), (p, M.tm.initialState), mkPreStk M rest bak (emptyRhs M)⟩
+      (some ⟨some (Sum.inl .feedM), (none, M.tm.initialState),
+        mkPreStk M [] (rest.reverse ++ bak) (emptyRhs M)⟩)
+      (rest.length + 1) := by
+  induction rest generalizing bak p with
+  | nil =>
+    refine evalsStep (wrapTM M).step ?_
+    simp [FinTM2.step, wrapProg, preProg, TM2.step, TM2.stepAux, mkPreStk,
+      update_mkPreStk_inp] <;> rfl
+  | cons b rest ih =>
+    have hstep : (wrapTM M).step
+        ⟨some (Sum.inl .copyRest), (p, M.tm.initialState),
+          mkPreStk M (b :: rest) bak (emptyRhs M)⟩ =
+        some ⟨some (Sum.inl .copyRest), (some b, M.tm.initialState),
+          mkPreStk M rest (b :: bak) (emptyRhs M)⟩ := by
+      simp [FinTM2.step, wrapProg, preProg, TM2.step, TM2.stepAux, mkPreStk,
+        update_mkPreStk_inp, update_mkPreStk_bak] <;> rfl
+    have hrest := ih (b :: bak) (some b)
+    have hcat : rest.reverse ++ (b :: bak) = (b :: rest).reverse ++ bak := by
+      simp [List.append_assoc]
+    rw [hcat] at hrest
+    exact evalsMono (evalsTrans (evalsStep _ hstep) hrest) (by simp)
 
-private lemma mkStk_k0 (s₀ : List (M.tm.Γ M.tm.k₀)) (sAux : List Unit) :
-    mkStk M s₀ sAux (Sum.inl M.tm.k₀) = s₀ := by
-  dsimp only [mkStk]
-  rw [dif_pos rfl]
-  rfl
 
-private lemma mkStk_aux (s₀ : List (M.tm.Γ M.tm.k₀)) (sAux : List Unit) :
-    mkStk M s₀ sAux (Sum.inr ()) = sAux :=
-  rfl
 
-private lemma update_mkStk_k0 (s₀ s₀' : List (M.tm.Γ M.tm.k₀)) (sAux : List Unit) :
-    @Function.update (K' M.tm) (fun k' => List (Γ' M.tm k'))
-      (padTM M).decidableEqK (mkStk M s₀ sAux) (Sum.inl M.tm.k₀) s₀' =
-      mkStk M s₀' sAux := by
-  funext x
-  cases x with
-  | inr u =>
-    exact @Function.update_of_ne (K' M.tm) (fun k' => List (Γ' M.tm k'))
-      (padTM M).decidableEqK _ _ Sum.inr_ne_inl s₀' (mkStk M s₀ sAux)
-  | inl k =>
-    rcases @eq_or_ne M.tm.K k M.tm.k₀ with h | h
-    · cases h
-      rw [@Function.update_self (K' M.tm) (fun k' => List (Γ' M.tm k'))
-        (padTM M).decidableEqK (Sum.inl M.tm.k₀) s₀' (mkStk M s₀ sAux), mkStk_k0]
-    · have h' : (Sum.inl k : K' M.tm) ≠ Sum.inl M.tm.k₀ := fun heq => h (Sum.inl.inj heq)
-      rw [@Function.update_of_ne (K' M.tm) (fun k' => List (Γ' M.tm k'))
-        (padTM M).decidableEqK _ _ h' s₀' (mkStk M s₀ sAux)]
-      dsimp only [mkStk]
-      rw [dif_neg h, dif_neg h]
+private lemma update_mkInitRhs (a : M.tm.Γ M.tm.k₀) (acc : List (M.tm.Γ M.tm.k₀)) :
+    Function.update (mkInitRhs M acc) M.tm.k₀ (a :: acc) = mkInitRhs M (a :: acc) := by
+  funext k
+  by_cases h : k = M.tm.k₀
+  · subst h; simp [Function.update, mkInitRhs]
+  · simp [Function.update, mkInitRhs, h]
 
-private lemma update_mkStk_aux (s₀ : List (M.tm.Γ M.tm.k₀)) (sAux sAux' : List Unit) :
-    @Function.update (K' M.tm) (fun k' => List (Γ' M.tm k'))
-      (padTM M).decidableEqK (mkStk M s₀ sAux) (Sum.inr ()) sAux' =
-      mkStk M s₀ sAux' := by
-  funext x
-  cases x with
-  | inr u =>
-    cases u
-    rw [@Function.update_self (K' M.tm) (fun k' => List (Γ' M.tm k'))
-      (padTM M).decidableEqK (Sum.inr ()) sAux' (mkStk M s₀ sAux)]
-    rfl
-  | inl k =>
-    exact @Function.update_of_ne (K' M.tm) (fun k' => List (Γ' M.tm k'))
-      (padTM M).decidableEqK _ _ Sum.inl_ne_inr sAux' (mkStk M s₀ sAux)
+private def runFeedM (bak : List Bool) (acc : List (M.tm.Γ M.tm.k₀)) (p : Preσ) :
+    EvalsToInTime (wrapTM M).step
+      ⟨some (Sum.inl .feedM), (p, M.tm.initialState),
+        mkPreStk M [] bak (mkInitRhs M acc)⟩
+      (some ⟨some (Sum.inr M.tm.main), (preσInit, M.tm.initialState),
+        mkPreStk M [] [] (mkInitRhs M (List.map M.inputAlphabet.symm bak.reverse ++ acc))⟩)
+      (bak.length + 1) := by
+  induction bak generalizing acc p with
+  | nil =>
+    refine evalsStep (wrapTM M).step ?_
+    simp [FinTM2.step, wrapProg, preProg, TM2.step, TM2.stepAux, mkPreStk,
+      update_mkPreStk_bak]; rfl
+  | cons b s ih =>
+    have h1 : (wrapTM M).step
+        ⟨some (Sum.inl .feedM), (p, M.tm.initialState),
+          mkPreStk M [] (b :: s) (mkInitRhs M acc)⟩ =
+        some ⟨some (Sum.inl .feedM), ((some b), M.tm.initialState),
+          mkPreStk M [] s (mkInitRhs M (M.inputAlphabet.symm b :: acc))⟩ := by
+      simp only [FinTM2.step, wrapProg, preProg, TM2.step, TM2.stepAux, mkPreStk,
+        update_mkPreStk_bak, List.head?_cons, List.tail_cons, Option.isSome_some, Bool.cond_true,
+        Option.getD_some]
+      rw [update_mkPreStk_inr]
+      have hmk : mkInitRhs M acc M.tm.k₀ = acc := by simp [mkInitRhs]
+      rw [hmk, update_mkInitRhs]; rfl
+    have h2 := ih (M.inputAlphabet.symm b :: acc) (some b)
+    have hcat : List.map M.inputAlphabet.symm s.reverse ++ (M.inputAlphabet.symm b :: acc) =
+        List.map M.inputAlphabet.symm (b :: s).reverse ++ acc := by
+      simp [List.append_assoc]
+    rw [hcat] at h2
+    exact evalsMono (evalsTrans (evalsStep _ h1) h2) (by simp)
 
-private lemma step_scan_cons (v : σ' M.tm) (b : Bool) (t rest : List Bool) (sAux : List Unit) :
-    (padTM M).step
-      (mkCfg M (some (Sum.inl true)) v
-        ((delimit (b :: t)).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun) sAux) =
-      some (mkCfg M (some (Sum.inl true)) (v.1, true)
-        ((delimit t).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun) (() :: sAux)) := by
-  have hinv : M.inputAlphabet.toFun (M.inputAlphabet.invFun true) = true :=
-    M.inputAlphabet.right_inv true
-  change some (@TM2.stepAux _ _ _ _ (padTM M).decidableEqK (padStmt M (Sum.inl true)) v
-    (mkStk M ((delimit (b :: t)).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun)
-      sAux)) = _
-  simp only [delimit, List.map_cons, List.cons_append, padStmt, TM2.stepAux,
-    mkStk_k0, List.head?_cons, List.tail_cons, update_mkStk_k0, mkStk_aux, update_mkStk_aux,
-    hinv, cond_true]
-  rfl
+private lemma emptyRhs_eq_mkInitRhs_nil : emptyRhs M = mkInitRhs M [] := by
+  funext k
+  by_cases h : k = M.tm.k₀
+  · subst h; simp [emptyRhs, mkInitRhs]
+  · simp [emptyRhs, mkInitRhs, h]
 
-private lemma step_scan_nil (v : σ' M.tm) (rest : List Bool) (sAux : List Unit) :
-    (padTM M).step
-      (mkCfg M (some (Sum.inl true)) v
-        ((delimit []).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun) sAux) =
-      some (mkCfg M (some (Sum.inl false)) (v.1, false)
-        ((delimit [true]).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun) sAux) := by
-  have hinv : M.inputAlphabet.toFun (M.inputAlphabet.invFun false) = false :=
-    M.inputAlphabet.right_inv false
-  change some (@TM2.stepAux _ _ _ _ (padTM M).decidableEqK (padStmt M (Sum.inl true)) v
-    (mkStk M ((delimit []).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun)
-      sAux)) = _
-  simp only [delimit, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-    padStmt, TM2.stepAux, mkStk_k0, List.head?_cons, List.tail_cons, update_mkStk_k0,
-    hinv, cond_false]
-  rfl
+private lemma initList_wrapTM (L : List Bool) :
+    initList (wrapTM M) L =
+      ⟨some (Sum.inl .pad), (preσInit, M.tm.initialState),
+        mkPreStk M L [] (emptyRhs M)⟩ := by
+  apply cfg_ext
+  · rfl
+  · rfl
+  · funext k
+    cases k with
+    | inl pk => cases pk <;> simp [initList, mkPreStk]
+    | inr rk => simp [initList, mkPreStk, emptyRhs]
 
-private lemma step_rebuild_succ (v : σ' M.tm) (acc rest : List Bool) (k : ℕ) :
-    (padTM M).step
-      (mkCfg M (some (Sum.inl false)) v
-        ((delimit acc).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun)
-        (List.replicate (k + 1) ())) =
-      some (mkCfg M (some (Sum.inl false)) (v.1, true)
-        ((delimit (false :: acc)).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun)
-        (List.replicate k ())) := by
-  change some (@TM2.stepAux _ _ _ _ (padTM M).decidableEqK (padStmt M (Sum.inl false)) v
-    (mkStk M ((delimit acc).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun)
-      (List.replicate (k + 1) ()))) = _
-  simp only [List.replicate_succ, delimit, List.map_cons, List.cons_append,
-    padStmt, TM2.stepAux, mkStk_aux, List.head?_cons, List.tail_cons, update_mkStk_aux,
-    Option.isSome_some, cond_true, mkStk_k0, update_mkStk_k0]
-  rfl
-
-private lemma step_rebuild_zero (v : σ' M.tm) (acc rest : List Bool) :
-    (padTM M).step
-      (mkCfg M (some (Sum.inl false)) v
-        ((delimit acc).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun) []) =
-      some (liftCfg M (initList M.tm
-        ((delimit acc).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun))) := by
-  change some (@TM2.stepAux _ _ _ _ (padTM M).decidableEqK (padStmt M (Sum.inl false)) v
-    (mkStk M ((delimit acc).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun) [])) = _
-  simp only [padStmt, TM2.stepAux, mkStk_aux, List.head?_nil, List.tail_nil, update_mkStk_aux,
-    Option.isSome_none, cond_false]
-  exact congrArg some (mkCfg_eq_liftCfg_initList M _)
-
-private lemma iterate_scan :
-    ∀ (l : List Bool) (v : σ' M.tm) (rest : List Bool) (sAux : List Unit),
-      (flip bind (padTM M).step)^[l.length + 1]
-        (some (mkCfg M (some (Sum.inl true)) v
-          ((delimit l).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun) sAux)) =
-        some (mkCfg M (some (Sum.inl false)) (v.1, false)
-          ((delimit [true]).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun)
-          (List.replicate l.length () ++ sAux))
-  | [], v, rest, sAux => by
-    rw [List.length_nil, Nat.zero_add, Function.iterate_one, flip_bind_some]
-    exact step_scan_nil M v rest sAux
-  | b :: t, v, rest, sAux => by
-    rw [show (b :: t).length + 1 = (t.length + 1) + 1 from rfl,
-      Function.iterate_succ_apply, flip_bind_some,
-      step_scan_cons M v b t rest sAux, iterate_scan t (v.1, true) rest (() :: sAux)]
-    have hrep : List.replicate t.length () ++ (() :: sAux) =
-        List.replicate (b :: t).length () ++ sAux := by
-      rw [List.length_cons, List.replicate_succ', List.append_assoc]
-      rfl
-    rw [hrep]
-
-private lemma iterate_rebuild :
-    ∀ (k : ℕ) (v : σ' M.tm) (acc rest : List Bool),
-      (flip bind (padTM M).step)^[k + 1]
-        (some (mkCfg M (some (Sum.inl false)) v
-          ((delimit acc).map M.inputAlphabet.invFun ++ rest.map M.inputAlphabet.invFun)
-          (List.replicate k ()))) =
-        some (liftCfg M (initList M.tm
-          ((delimit (List.replicate k false ++ acc)).map M.inputAlphabet.invFun ++
-            rest.map M.inputAlphabet.invFun)))
-  | 0, v, acc, rest => by
-    rw [Nat.zero_add, Function.iterate_one, flip_bind_some]
-    exact step_rebuild_zero M v acc rest
-  | k + 1, v, acc, rest => by
-    rw [Function.iterate_succ_apply, flip_bind_some,
-      step_rebuild_succ M v acc rest k, iterate_rebuild k (v.1, true) (false :: acc) rest]
-    have hrep : List.replicate k false ++ (false :: acc) =
-        List.replicate (k + 1) false ++ acc := by
-      rw [List.replicate_succ', List.append_assoc]
-      rfl
-    rw [hrep]
-
-private noncomputable def padComputable :
+private noncomputable def wrapComputable :
     TM2ComputableInPolyTime
       (BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode
       (BitstringEncoding.toEncoding (α := Bool)).encode
       (fun p : ℕ × ℕ × ℕ => f (2 ^ Nat.size p.1, p.2)) where
-  tm := padTM M
-  inputAlphabet := M.inputAlphabet
+  tm := wrapTM M
+  inputAlphabet := Equiv.refl Bool
   outputAlphabet := M.outputAlphabet
-  time := Polynomial.X + Polynomial.C 2 + M.time.comp (Polynomial.X + Polynomial.C 2)
-  outputsFun p := by
-    let l := encodeNat p.1
-    let w := l.length
-    let rest := bitEncode p.2
-    have hw : w = Nat.size p.1 := length_encodeNat p.1
-    have henc_in : (BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode p =
-        delimit l ++ rest := rfl
-    have henc_pad : (BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode (2 ^ Nat.size p.1, p.2) =
-        delimit (List.replicate w false ++ [true]) ++ rest := by
-      change delimit (encodeNat (2 ^ Nat.size p.1)) ++ rest = _
-      rw [← hw, encodeNat_two_pow w]
-    have hlen_in : ((BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode p).length =
-        2 * w + 1 + rest.length := by
-      rw [henc_in, List.length_append, length_delimit]
-    have hlen_pad : ((BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode
-        (2 ^ Nat.size p.1, p.2)).length =
-        ((BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode p).length + 2 := by
-      rw [henc_pad, hlen_in, List.length_append, length_delimit, List.length_append,
-        List.length_replicate, List.length_singleton]
-      omega
-    let hM : StateTransition.EvalsToInTime M.tm.step _ _ _ := M.outputsFun (2 ^ Nat.size p.1, p.2)
-    refine
-      { steps := hM.steps + ((w + 1) + (w + 1))
-        evals_in_steps := ?_
-        steps_le_m := ?_ }
-    · rw [Function.iterate_add_apply, Function.iterate_add_apply]
-      change (flip bind (padTM M).step)^[hM.steps]
-        ((flip bind (padTM M).step)^[w + 1]
-          ((flip bind (padTM M).step)^[w + 1]
-            (some (initList (padTM M)
-              (((BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode p).map
-                M.inputAlphabet.invFun))))) = _
-      rw [initList_eq_mkCfg, henc_in, List.map_append]
-      have hscan := iterate_scan M l (M.tm.initialState, false) rest []
-      rw [List.append_nil] at hscan
-      rw [hscan, iterate_rebuild M w (M.tm.initialState, false) [true] rest]
-      rw [← List.map_append, ← henc_pad]
-      change (flip bind (padTM M).step)^[hM.steps]
-        ((some (initList M.tm _)).map (liftCfg M)) = _
-      rw [iterate_step_liftCfg]
-      have hev : (flip bind M.tm.step)^[hM.steps]
-          (some (initList M.tm
-            (((BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode
-              (2 ^ Nat.size p.1, p.2)).map M.inputAlphabet.invFun))) =
-          some (haltList M.tm
-            (((BitstringEncoding.toEncoding (α := Bool)).encode
-              (f (2 ^ Nat.size p.1, p.2))).map M.outputAlphabet.invFun)) :=
-        hM.evals_in_steps
-      rw [hev, Option.map_some, liftCfg_haltList]
-      rfl
-    · have hm : hM.steps ≤ M.time.eval
-          (((BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode p).length + 2) := by
-        simpa [hlen_pad] using hM.steps_le_m
-      simp only [Polynomial.eval_add, Polynomial.eval_comp, Polynomial.eval_X, Polynomial.eval_C]
-      omega
+  time := Polynomial.C 2 * Polynomial.X + Polynomial.C 5 +
+    M.time.comp (Polynomial.X + Polynomial.C 2)
+  outputsFun x := by
+    rcases x with ⟨n, u, v⟩
+    let en := encodeNat n
+    let rest := delimit (encodeNat u) ++ encodeNat v
+    let L := delimit en ++ rest
+    let L' := paddedField en.length ++ rest
+    have henc : (BitstringEncoding.toEncoding (α := ℕ × ℕ × ℕ)).encode
+        (2 ^ Nat.size n, u, v) = L' := by
+      change delimit (encodeNat (2 ^ Nat.size n)) ++ rest = L'
+      rw [encodeNat_power, ← length_encodeNat n] <;> rfl
+    have hL : L.length = 2 * en.length + 1 + rest.length := by
+      simp [L]
+    have hL' : L'.length = L.length + 2 := by
+      simp [L', paddedField, hL] <;> omega
+    have h1 := runRewrite M en rest [] preσInit
+    rw [List.append_nil] at h1
+    have h2 := runCopyRest M rest (paddedField en.length).reverse (some false)
+    have hrev : rest.reverse ++ (paddedField en.length).reverse = L'.reverse := by
+      simp [L']
+    rw [hrev] at h2
+    have h3 := runFeedM M L'.reverse [] none
+    rw [List.reverse_reverse, List.append_nil, ← emptyRhs_eq_mkInitRhs_nil] at h3
+    have hpre := evalsTrans (evalsTrans h1 h2) h3
+    have hM : TM2OutputsInTime M.tm (List.map M.inputAlphabet.invFun L')
+        (some (List.map M.outputAlphabet.invFun
+          ((BitstringEncoding.toEncoding (α := Bool)).encode
+            (f (2 ^ Nat.size n, u, v))))) (M.time.eval L'.length) := by
+      simpa only [henc] using M.outputsFun (2 ^ Nat.size n, u, v)
+    have hfull := evalsTrans hpre (simulateM M hM)
+    change TM2OutputsInTime (wrapTM M) (List.map id L)
+      (some (List.map M.outputAlphabet.invFun
+        ((BitstringEncoding.toEncoding (α := Bool)).encode (f (2 ^ Nat.size n, u, v)))))
+      ((Polynomial.C 2 * Polynomial.X + Polynomial.C 5 +
+        M.time.comp (Polynomial.X + Polynomial.C 2)).eval L.length)
+    rw [List.map_id]
+    unfold TM2OutputsInTime
+    rw [initList_wrapTM]
+    apply evalsMono hfull
+    simp [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_comp, hL', List.length_reverse] <;> omega
 
-end Machine
+end Wrapper
 
-theorem isPolyTime_two_pow_size :
-    ∀ f : ℕ × ℕ × ℕ → Bool, IsPolyTime f →
-      IsPolyTime (fun p : ℕ × ℕ × ℕ => f (2 ^ Nat.size p.1, p.2)) := by
-  rintro f ⟨M⟩
-  exact ⟨padComputable M⟩
+end Erdos78LengthPadding
 
-end Erdos78PolyTimePad
-
-theorem OMA.solution :
-    OMA.R_Erdos78_erdos_78_variants_li_strongly_explicit_R1_H1_R1.H2 :=
-  Erdos78PolyTimePad.isPolyTime_two_pow_size
+theorem OMA.solution : OMA.R_Erdos78_erdos_78_variants_li_strongly_explicit_R1_H1_R1.H2 := by
+  intro f hf
+  rcases hf with ⟨M⟩
+  exact ⟨Erdos78LengthPadding.wrapComputable M⟩

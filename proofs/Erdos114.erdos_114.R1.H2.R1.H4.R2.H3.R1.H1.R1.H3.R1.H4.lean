@@ -20,43 +20,6 @@ private def pochhammerCoefficient (a : ℝ) : ℕ → ℝ
 private theorem pochhammerCoefficient_succ (a : ℝ) (j : ℕ) :
     pochhammerCoefficient a (j + 1) = pochhammerCoefficient a j * (a + j) / (j + 1) := rfl
 
-private theorem pochhammerCoefficient_nonneg {a : ℝ} (ha : 0 ≤ a) (j : ℕ) :
-    0 ≤ pochhammerCoefficient a j := by
-  induction j with
-  | zero => simp [pochhammerCoefficient]
-  | succ j ih =>
-    rw [pochhammerCoefficient_succ]
-    positivity
-
-
-
-
-
-
-
-
-theorem continuousAt_eventuallyEq_of_punctured (f g : ℂ → ℂ)
-    (hf : ContinuousAt f 0) (hg : ContinuousAt g 0)
-    (he : f =ᶠ[𝓝[≠] (0 : ℂ)] g) : f =ᶠ[𝓝 (0 : ℂ)] g := by
-  have h0 : f 0 = g 0 := tendsto_nhds_unique
-    (hf.tendsto.mono_left nhdsWithin_le_nhds)
-    ((hg.tendsto.mono_left nhdsWithin_le_nhds).congr' he.symm)
-  change ∀ᶠ t in 𝓝[≠] (0 : ℂ), f t = g t at he
-  rw [eventually_nhdsWithin_iff] at he
-  filter_upwards [he] with t ht
-  by_cases ht0 : t = 0
-  · simpa only [ht0] using h0
-  · exact ht (by simpa using ht0)
-
-theorem iteratedDeriv_power_mul_zero (n m : ℕ) (hnm : n < m)
-    (f : ℂ → ℂ) (hf : AnalyticAt ℂ f 0) :
-    iteratedDeriv n (fun t : ℂ => t ^ m * f t) 0 = 0 := by
-  rw [iteratedDeriv_fun_mul (by fun_prop) hf.contDiffAt]
-  apply Finset.sum_eq_zero
-  intro i hi
-  have him : i ≠ m := by have := Finset.mem_range.mp hi; omega
-  simp only [iteratedDeriv_fun_pow_zero, if_neg him, Nat.cast_zero, mul_zero, zero_mul]
-
 theorem iteratedDeriv_id_mul_deriv_zero (n : ℕ)
     (f : ℂ → ℂ) (hf : AnalyticAt ℂ f 0) :
     iteratedDeriv n (fun t : ℂ => t * deriv f t) 0 =
@@ -72,25 +35,6 @@ theorem iteratedDeriv_id_mul_deriv_zero (n : ℕ)
   · intro hnot
     exact False.elim (hnot (Finset.mem_range.mpr (by omega)))
 
-theorem coefficient_of_analytic_power_remainder
-    (n m : ℕ) (hnm : n < m) (f g R : ℂ → ℂ)
-    (hg : AnalyticAt ℂ g 0) (hR : AnalyticAt ℂ R 0)
-    (he : f =ᶠ[𝓝 (0 : ℂ)] (fun t => g t + t ^ m * R t)) :
-    iteratedDeriv n f 0 = iteratedDeriv n g 0 := by
-  have hRa : AnalyticAt ℂ (fun t : ℂ => t ^ m * R t) 0 :=
-    (analyticAt_id.pow m).mul hR
-  rw [he.iteratedDeriv_eq n, iteratedDeriv_fun_add hg.contDiffAt hRa.contDiffAt,
-    iteratedDeriv_power_mul_zero n m hnm R hR, add_zero]
-
-
-
-
-
-
-
-
-/-- Formal coefficients obtained from the actual analytic derivatives
-at zero. Algebraic operations below require analyticity where needed. -/
 def analyticTaylorSeries (f : ℂ → ℂ) : PowerSeries ℂ :=
   PowerSeries.mk fun n => iteratedDeriv n f 0 / (n.factorial : ℂ)
 
@@ -126,12 +70,6 @@ theorem analyticTaylorSeries_add (f g : ℂ → ℂ) (hf : AnalyticAt ℂ f 0) (
   ext n
   simp only [analyticTaylorSeries_coeff, map_add,
     iteratedDeriv_fun_add hf.contDiffAt hg.contDiffAt, add_div]
-
-theorem analyticTaylorSeries_sub (f g : ℂ → ℂ) (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
-    analyticTaylorSeries (fun t => f t - g t) = analyticTaylorSeries f - analyticTaylorSeries g := by
-  ext n
-  simp only [analyticTaylorSeries_coeff, map_sub,
-    iteratedDeriv_fun_sub hf.contDiffAt hg.contDiffAt, sub_div]
 
 theorem analyticTaylorSeries_mul (f g : ℂ → ℂ) (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
     analyticTaylorSeries (fun t => f t * g t) = analyticTaylorSeries f * analyticTaylorSeries g := by
@@ -189,11 +127,6 @@ theorem circle_parseval (f : ℂ → ℂ) (r : ℝ)
     exact hB θ ⟨hθ.1.le, hθ.2⟩
   simpa only [circleFourierCoeff, Real.circleAverage, sub_zero]
     using hasSum_sq_fourierCoeffOn (mul_pos (by norm_num : (0 : ℝ) < 2) Real.pi_pos) hlp
-
-theorem circleFourierCoeff_zero (f : ℂ → ℂ) (r : ℝ) :
-    circleFourierCoeff f r 0 = Real.circleAverage f 0 r := by
-  rw [circleFourierCoeff, fourierCoeffOn_eq_integral, Real.circleAverage]
-  simp only [neg_zero, fourier_zero, one_smul, sub_zero, one_div]
 
 theorem fourier_two_pi_one (θ : ℝ) :
     fourier 1 (θ : AddCircle (2 * Real.pi)) = Complex.exp (θ * I) := by
