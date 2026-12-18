@@ -60,20 +60,25 @@ def pot (v : V) (i : Fin 10) : ℤ := Ac i * v.1 + Bc i * v.2.1 + Cc v.2.2 i
 /-- The largest facet potential at v. -/
 def F (v : V) : ℤ := max (max (max (max (max (max (max (max (max (pot v 0) (pot v 1)) (pot v 2)) (pot v 3)) (pot v 4)) (pot v 5)) (pot v 6)) (pot v 7)) (pot v 8)) (pot v 9)
 
-theorem le_F0 (v : V) : pot v 0 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_refl _)))))))))
-theorem le_F1 (v : V) : pot v 1 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))))))
-theorem le_F2 (v : V) : pot v 2 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))))))
-theorem le_F3 (v : V) : pot v 3 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))))
-theorem le_F4 (v : V) : pot v 4 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))))
-theorem le_F5 (v : V) : pot v 5 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))
-theorem le_F6 (v : V) : pot v 6 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))
-theorem le_F7 (v : V) : pot v 7 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_right _ _))
-theorem le_F8 (v : V) : pot v 8 ≤ F v := le_max_of_le_left (le_max_right _ _)
-theorem le_F9 (v : V) : pot v 9 ≤ F v := le_max_right _ _
+private abbrev lm {a b c : ℤ} (h : a ≤ b) : a ≤ max b c := le_max_of_le_left h
+
+private abbrev rm (a b : ℤ) : b ≤ max a b := le_max_right a b
+
+theorem le_F0 (v : V) : pot v 0 ≤ F v := lm (lm (lm (lm (lm (lm (lm (lm (lm (le_refl _)))))))))
+theorem le_F1 (v : V) : pot v 1 ≤ F v := lm (lm (lm (lm (lm (lm (lm (lm (rm _ _))))))))
+theorem le_F2 (v : V) : pot v 2 ≤ F v := lm (lm (lm (lm (lm (lm (lm (rm _ _)))))))
+theorem le_F3 (v : V) : pot v 3 ≤ F v := lm (lm (lm (lm (lm (lm (rm _ _))))))
+theorem le_F4 (v : V) : pot v 4 ≤ F v := lm (lm (lm (lm (lm (rm _ _)))))
+theorem le_F5 (v : V) : pot v 5 ≤ F v := lm (lm (lm (lm (rm _ _))))
+theorem le_F6 (v : V) : pot v 6 ≤ F v := lm (lm (lm (rm _ _)))
+theorem le_F7 (v : V) : pot v 7 ≤ F v := lm (lm (rm _ _))
+theorem le_F8 (v : V) : pot v 8 ≤ F v := lm (rm _ _)
+theorem le_F9 (v : V) : pot v 9 ≤ F v := rm _ _
 
 theorem le_F (v : V) (i : Fin 10) : pot v i ≤ F v := by
   fin_cases i
   exacts [le_F0 v, le_F1 v, le_F2 v, le_F3 v, le_F4 v, le_F5 v, le_F6 v, le_F7 v, le_F8 v, le_F9 v]
+
 
 theorem F_le (v : V) (t : ℤ) (h0 : pot v 0 ≤ t) (h1 : pot v 1 ≤ t) (h2 : pot v 2 ≤ t) (h3 : pot v 3 ≤ t) (h4 : pot v 4 ≤ t) (h5 : pot v 5 ≤ t) (h6 : pot v 6 ≤ t) (h7 : pot v 7 ≤ t) (h8 : pot v 8 ≤ t) (h9 : pot v 9 ≤ t) : F v ≤ t :=
   max_le (max_le (max_le (max_le (max_le (max_le (max_le (max_le (max_le (h0) h1) h2) h3) h4) h5) h6) h7) h8) h9
@@ -89,12 +94,6 @@ theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩
 
 /-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 12 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11]
-
-/-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 12 × Fin 12 × ℤ × ℤ) (j : Fin 10) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
 theorem E_step : ∀ e ∈ E, ∀ j : Fin 10, dl e j ≤ 1 ∧ -dl e j ≤ 1 := by
@@ -1567,14 +1566,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 84) = b n + 12 * dv (n - 1) :=
   ring
 
 /-- b on the residue class of 1 + j mod 7. -/
-theorem b_res (k j : ℕ) (hj : j < 7) : b (7 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (7 * k + (1 + j) < 1) by omega),
-    show 7 * k + (1 + j) - 1 = j + 7 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 7), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
-/-- The window at n = 9 + r: every piece length is nonnegative, the closed form agrees with b, and
-the growth over 84 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
   (allR 12 fun s => allR 10 fun i => !divN s i r || Nat.ble (wN s i) (lenN s i r)) &&
     Nat.beq (sumR 12 fun s => sumR 10 fun i => cond (divN s i r) (Nat.sub (lenN s i r) (wN s i)) 0)
@@ -1845,58 +1836,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     exact_mod_cast h1
 
 /-- The step a(n + 7) = a(n) + dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 7) = a n + dv (n - 1) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
-
-/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
-per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 38 ∧ tblV 0 = 6 ∧ dv 1 = 37 ∧ tblV 1 = 12 ∧ dv 2 = 37 ∧ tblV 2 = 16 ∧ dv 3 = 37 ∧ tblV 3 = 21 ∧ dv 4 = 37 ∧ tblV 4 = 25 ∧ dv 5 = 38 ∧ tblV 5 = 32 ∧ dv 6 = 38 ∧ tblV 6 = 38) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (7 * k + 1) = 38 * k + 6 ∧
-    a (7 * k + 2) = 37 * k + 12 ∧
-    a (7 * k + 3) = 37 * k + 16 ∧
-    a (7 * k + 4) = 37 * k + 21 ∧
-    a (7 * k + 5) = 37 * k + 25 ∧
-    a (7 * k + 6) = 38 * k + 32 ∧
-    a (7 * k + 7) = 38 * k + 38 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 7 * k + 1 = 7 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 7 * k + 2 = 7 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 7 * k + 3 = 7 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 7 * k + 4 = 7 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 7 * k + 5 = 7 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 7 * k + 6 = 7 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 7 * k + 7 = 7 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-
-/-- The closed form per residue of n mod 7, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (7 * k + 1) = 38 * k + 6 ∧
-    a (7 * k + 2) = 37 * k + 12 ∧
-    a (7 * k + 3) = 37 * k + 16 ∧
-    a (7 * k + 4) = 37 * k + 21 ∧
-    a (7 * k + 5) = 37 * k + 25 ∧
-    a (7 * k + 6) = 38 * k + 32 ∧
-    a (7 * k + 7) = 38 * k + 38 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6⟩ := a_closed0 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 6, 12, 16, 21, 25, 32, 38, 44, 49, 53, 58, 62, 70, 76, 82, 86, 90, 95, 99, 108, 114, 120, 123, 127, 132, 136, 146, 152, 158, 160, 164, 169, 173, 184, 190, 196, 197, 201, 206, 210, 222, 228, 234, 234, 238, 243, 247, 260, 266]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 12, 16, 21, 25, 32, 38, 44, 49, 53, 58, 62, 70, 76, 82, 86, 90, 95, 99, 108, 114, 120, 123, 127, 132, 136, 146, 152, 158, 160, 164, 169, 173, 184, 190, 196, 197, 201, 206, 210, 222, 228, 234, 234, 238, 243, 247, 260, 266] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
-
-/-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
-
 def drec_baseK : PLift (∀ t : ℕ, t < 7 → dv (t + 14) + dv (t + 0) = 2 * dv (t + 7)) :=
   ⟨by decide +kernel⟩
 
@@ -2004,7 +1943,7 @@ theorem gf_high (q : ℕ) :
   have h : (b (q + 15) : ℤ) = 2 * b (q + 8) - b (q + 1) := b_recur (q + 0)
   have hq := congrArg (fun z : ℤ => (z : ℚ)) h
   push_cast at hq
-  simp only [show q + 15 - 7 = q + 8 from Nat.add_sub_assoc (by decide : 7 ≤ 15) q, show q + 15 - 14 = q + 1 from Nat.add_sub_assoc (by decide : 14 ≤ 15) q, show 7 ≤ q + 15 from le_trans (by decide : 7 ≤ 15) (Nat.le_add_left 15 q), show 14 ≤ q + 15 from le_trans (by decide : 14 ≤ 15) (Nat.le_add_left 15 q), show ¬ q + 15 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 11 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 11 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 12 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 12 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 13 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 13 < 15) (Nat.le_add_left 15 q)), show ¬ q + 15 = 14 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 14 < 15) (Nat.le_add_left 15 q)), if_true, if_false]
+  simp only [show q + 15 - 7 = q + 8 from by omega, show q + 15 - 14 = q + 1 from by omega, show 7 ≤ q + 15 from by omega, show 14 ≤ q + 15 from by omega, show ¬ q + 15 = 0 from by omega, show ¬ q + 15 = 1 from by omega, show ¬ q + 15 = 2 from by omega, show ¬ q + 15 = 3 from by omega, show ¬ q + 15 = 4 from by omega, show ¬ q + 15 = 5 from by omega, show ¬ q + 15 = 6 from by omega, show ¬ q + 15 = 7 from by omega, show ¬ q + 15 = 8 from by omega, show ¬ q + 15 = 9 from by omega, show ¬ q + 15 = 10 from by omega, show ¬ q + 15 = 11 from by omega, show ¬ q + 15 = 12 from by omega, show ¬ q + 15 = 13 from by omega, show ¬ q + 15 = 14 from by omega, if_true, if_false]
   linear_combination (1) * hq
 
 open PowerSeries in
@@ -2043,25 +1982,8 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 14 - 2 * X ^ 7 + 1) =
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 14 < n → (a n : ℤ) = 2 * a (n - 7) - a (n - 14) := Count.recur
 
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 12, 16, 21, 25, 32, 38, 44, 49, 53, 58, 62, 70, 76, 82, 86, 90, 95, 99, 108, 114, 120, 123, 127, 132, 136, 146, 152, 158, 160, 164, 169, 173, 184, 190, 196, 197, 201, 206, 210, 222, 228, 234, 234, 238, 243, 247, 260, 266] := Count.controls
-
-/-- The step a(n + 7) = a(n) + Count.dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 7) = a n + Count.dv (n - 1) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 7, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (7 * k + 1) = 38 * k + 6 ∧
-    a (7 * k + 2) = 37 * k + 12 ∧
-    a (7 * k + 3) = 37 * k + 16 ∧
-    a (7 * k + 4) = 37 * k + 21 ∧
-    a (7 * k + 5) = 37 * k + 25 ∧
-    a (7 * k + 6) = 38 * k + 32 ∧
-    a (7 * k + 7) = 38 * k + 38 := Count.a_closed k
-
 open PowerSeries in
-/-- main of the statement, word for word. -/
+/-- Controls: the entry's data a(0..49). -/
 theorem conjecture :
     PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 14 - 2 * X ^ 7 + 1) =
       X ^ 14 + 6 * X ^ 13 + 12 * X ^ 12 + 16 * X ^ 11 + 21 * X ^ 10 + 25 * X ^ 9 + 32 * X ^ 8 + 36 * X ^ 7 + 32 * X ^ 6 + 25 * X ^ 5 + 21 * X ^ 4 + 16 * X ^ 3 + 12 * X ^ 2 + 6 * X + 1 ∧

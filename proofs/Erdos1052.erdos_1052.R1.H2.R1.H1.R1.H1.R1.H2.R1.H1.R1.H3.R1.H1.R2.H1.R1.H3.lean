@@ -127,27 +127,6 @@ theorem inc_valid {T : Finset ℕ} (H : Hyp T) {O : List ℕ} {b pn pd L t : ℕ
     push_cast
     ring
 
-theorem prod_ge {T : Finset ℕ} (H : Hyp T) (L : ℕ) :
-    ∏ q ∈ T.filter (fun q => q ≤ L), (((q:ℚ)+1)/q) ≤ ∏ q ∈ T, (((q:ℚ)+1)/q) := by
-  have hpos : ∀ q ∈ T, (0:ℚ) ≤ ((q:ℚ)+1)/q := fun q _ => by positivity
-  have hone : ∀ q ∈ T, (1:ℚ) ≤ ((q:ℚ)+1)/q := by
-    intro q hq
-    have : (0:ℚ) < q := by exact_mod_cast (H.pr q hq).1.pos
-    rw [le_div_iff₀ this]; linarith
-  rw [← Finset.prod_filter_mul_prod_filter_not T (fun q => q ≤ L)]
-  have h1 : (1:ℚ) ≤ ∏ q ∈ T.filter (fun q => ¬ q ≤ L), (((q:ℚ)+1)/q) := by
-    have := Finset.prod_le_prod (s := T.filter (fun q : ℕ => ¬ q ≤ L)) (f := fun _ : ℕ => (1:ℚ))
-      (g := fun q : ℕ => ((q:ℚ)+1)/q) (fun _ _ => zero_le_one)
-      (fun q hq => hone q (Finset.mem_filter.mp hq).1)
-    simpa using this
-  have h0 : (0:ℚ) ≤ ∏ q ∈ T.filter (fun q => q ≤ L), (((q:ℚ)+1)/q) :=
-    Finset.prod_nonneg (fun q hq => hpos q (Finset.mem_filter.mp hq).1)
-  exact le_mul_of_one_le_right h0 h1
-
-
-
-
-/-- A sum of positive charges below one controls the multiplicative path corrections. -/
 theorem product_charge {ι : Type*} (S : Finset ι) (u : ι → ℚ)
     (hu : ∀ p ∈ S, 0 ≤ u p) (hs : ∑ p ∈ S,u p < 1) :
     ∏ p ∈ S, (1 + u p) ≤ 1 / (1 - ∑ p ∈ S, u p) := by
@@ -170,32 +149,6 @@ theorem product_charge {ι : Type*} (S : Finset ι) (u : ι → ℚ)
         nlinarith [mul_nonneg h hsum, sq_nonneg (u p)]
 
 /-- A common charge covers every path, with explicit corrections for the short paths. -/
-theorem sum_charge {ι : Type*} [DecidableEq ι] (S candidates : Finset ι)
-    (w : ι → ℚ) (base : ℚ) (N : ℕ) (count : S.card ≤ N) (base_nn : 0 ≤ base)
-    (hbig : ∀ u ∈ S, u ∉ candidates → w u ≤ base)
-    (hsmall : ∀ u ∈ candidates, base ≤ w u) :
-    ∑ u ∈ S, w u ≤ N * base + ∑ u ∈ candidates, (w u - base) := by
-  classical
-  have hind (p : ι) (hp : p ∈ S) : w p ≤ base + (if p ∈ candidates then w p - base else 0) := by
-    split_ifs with h
-    · linarith
-    · simpa using hbig p hp h
-  have hrest : ∑ u ∈ S.filter (fun p => p ∈ candidates), (w u - base) ≤
-      ∑ u ∈ candidates, (w u-base) := by
-    apply sum_le_sum_of_subset_of_nonneg
-    · intro u h; exact (mem_filter.mp h).2
-    · intro u hu _; exact sub_nonneg.mpr (hsmall u hu)
-  have hcount : (S.card:ℚ) * base ≤ (N:ℚ) * base :=
-    mul_le_mul_of_nonneg_right (by exact_mod_cast count) base_nn
-  calc
-    _ ≤ ∑ u ∈ S, (base + (if u ∈ candidates then w u - base else 0)) := sum_le_sum hind
-    _ = (S.card:ℚ)*base + ∑ u ∈ S.filter (fun p => p ∈ candidates), (w u - base) := by
-      rw [sum_add_distrib, sum_ite_mem, sum_const, nsmul_eq_mul]
-      have eqs : S ∩ candidates = S.filter (fun p => p ∈ candidates) := by ext p; simp
-      rw [eqs]
-    _ ≤ _ := add_le_add hcount hrest
-
-/-- The combination of the ordinary paths and the Mersenne paths cannot reach the required mass. -/
 theorem combined_charge {pref target cap tail mers : ℚ} (hp : 0 ≤ pref) (ht : 0 < target)
     (hc : 0 ≤ cap) (hm : 0 ≤ mers) (hm1 : mers < 1)
     (hmB : tail ≤ 1 / (1-mers)) (hroom : cap+mers < 1-pref/target) :
@@ -1041,28 +994,6 @@ theorem adaptiveStep_realizes_child (terminal : AdaptiveTerminal) {T : Finset �
     adaptiveChild_valid H s V ht hl least⟩
 
 /-- A completed preorder replay excludes every realizable node on its input stack. -/
-theorem adaptiveTreeCheck_sound (terminal : AdaptiveTerminal) {T : Finset ℕ} (H : Hyp T)
-    {keep : ℕ → Bool} (good : ∀ p∈T, keep p=true) (steps tags : ℕ) (todo : List AdaptiveState)
-    (checked : adaptiveTreeCheck keep steps tags todo = true) : ∀ s ∈ todo, ¬ AdaptiveReal T s := by
-  induction steps generalizing tags todo with
-  | zero =>
-    simp only [adaptiveTreeCheck, Bool.and_eq_true, List.isEmpty_iff] at checked
-    simp [checked.1]
-  | succ n ih =>
-    cases todo with
-    | nil => simp
-    | cons s ss =>
-      simp only [adaptiveTreeCheck] at checked
-      split at checked
-      · contradiction
-      next kids hs =>
-        have discard := ih _ _ checked
-        intro v hv hvReal
-        rcases List.mem_cons.mp hv with eq | hss
-        · subst v
-          obtain ⟨c, hc, cr⟩ := adaptiveStep_realizes_child terminal H good hs hvReal
-          exact discard c (List.mem_append_left _ hc) cr
-        · exact discard v (List.mem_append_right _ hss) hvReal
 
 
 private theorem original_window80 {a : ℕ} (large : 82≤a) (R : Finset ℕ)

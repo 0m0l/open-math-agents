@@ -1,173 +1,107 @@
 import OMAStatements.S_oeis_a364746
 import Mathlib
 
-/-!
-# A364746: column `n` of A364639 is 1 followed by copies of row `n` of A364746
-
-Write `H = n (n + 1) / 2`. For a row `N = H + m` the two ceilings in `A N n` are
-`c N n = ⌈(m + 1) / n⌉` and `c N (n + 1) = ⌈(m - n) / (n + 1)⌉`, because
-`2 (N + 1) - n (n + 1) = 2 (m + 1)` and `2 (N + 1) - (n + 1) (n + 2) = 2 (m - n)`.
-
-A ceiling `⌈(Q b + r) / b⌉` with `0 < r ≤ b` equals `Q + 1` (`ceil364746`, stated for `c`).
-Write `i = t n (n + 1) + κ (n + 1) + ρ` with `ρ ≤ n` and `κ < n`. Then
-`i + 1 = (t (n + 1) + κ) n + (κ + ρ + 1)` and `i + 1 = (t n + κ) (n + 1) + (ρ + 1)`, which gives
-the four ceilings in `T (H + 1 + i) n` in each of the five cases
-`κ + ρ + 1 < n`, `= n`, `> n` (with `ρ < n`), and `ρ = n` with `κ + 1 < n` or `κ + 1 = n`.
-The result is `1`, `-1` or `0` exactly as in the definition of `S`.
--/
-
 open OMA.S_oeis_a364746
 
-/-- If `2 (N + 1) - k (k + 1) = Q (2 k) + r` with `0 < r ≤ 2 k`, then `c N k = Q + 1`. -/
-theorem OMA.ceil364746 (N k : ℕ) (hk : 0 < k) (Q r : ℤ) (h1 : 0 < r) (h2 : r ≤ 2 * (k : ℤ))
-    (hD : 2 * ((N : ℤ) + 1) - (k : ℤ) * ((k : ℤ) + 1) = Q * (2 * (k : ℤ)) + r) :
-    c N k = Q + 1 := by
-  unfold c
-  have hk' : (0 : ℚ) < (k : ℚ) := by exact_mod_cast hk
-  have hDq : 2 * ((N : ℚ) + 1) - (k : ℚ) * ((k : ℚ) + 1) = (Q : ℚ) * (2 * (k : ℚ)) + (r : ℚ) := by
-    exact_mod_cast hD
-  have e : ((N : ℚ) + 1) / k - ((k : ℚ) + 1) / 2 =
-      ((Q : ℚ) * (2 * (k : ℚ)) + (r : ℚ)) / (2 * (k : ℚ)) := by
-    rw [← hDq]
-    field_simp
-  rw [e, Int.ceil_eq_iff]
-  have h2k : (0 : ℚ) < 2 * (k : ℚ) := by positivity
-  have h1q : (0 : ℚ) < (r : ℚ) := by exact_mod_cast h1
-  have h2q : (r : ℚ) ≤ 2 * (k : ℚ) := by exact_mod_cast h2
-  constructor
-  · rw [lt_div_iff₀ h2k]
-    push_cast
-    linarith
-  · rw [div_le_iff₀ h2k]
-    push_cast
-    linarith
+private lemma c_eq (N k : ℕ) (hk : 0 < k) :
+    c N k = ⌈(((N : ℤ) + 1 - (k * (k + 1) / 2 : ℕ) : ℤ) : ℚ) / k⌉ := by
+  have h2q : (2 : ℚ) * (k * (k + 1) / 2 : ℕ) = k * (k + 1) := by
+    exact_mod_cast Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self k)
+  have hk0 : (k : ℚ) ≠ 0 := by positivity
+  unfold c; congr 1; field_simp; simp only [Int.cast_sub, Int.cast_add, Int.cast_one, Int.cast_natCast]; linarith
+
+private lemma ceil_step (x : ℤ) (k : ℕ) (hk : 0 < k) :
+    ⌈((x + 1 : ℤ) : ℚ) / k⌉ - ⌈(x : ℚ) / k⌉ = if (k : ℤ) ∣ x then 1 else 0 := by
+  have hk' : (0 : ℚ) < k := by exact_mod_cast hk
+  have hkz : (0 : ℤ) < k := by exact_mod_cast hk
+  have ce (y q : ℤ) (h1 : q * k < y) (h2 : y ≤ (q + 1) * k) : ⌈(y : ℚ) / k⌉ = q + 1 := by
+    rw [Int.ceil_eq_iff, lt_div_iff₀ hk', div_le_iff₀ hk']
+    have h1' : (q : ℚ) * k < y := by exact_mod_cast h1
+    have h2' : (y : ℚ) ≤ (q + 1) * k := by exact_mod_cast h2
+    push_cast; constructor <;> linarith
+  by_cases hd : (k : ℤ) ∣ x
+  · obtain ⟨q, rfl⟩ := hd
+    rw [if_pos ⟨q, rfl⟩]
+    have h1 : ⌈(((k : ℤ) * q : ℤ) : ℚ) / k⌉ = q := by
+      rw [Int.ceil_eq_iff, lt_div_iff₀ hk', div_le_iff₀ hk']; push_cast; constructor <;> nlinarith
+    rw [h1, ce ((k : ℤ) * q + 1) q (by nlinarith) (by nlinarith)]; ring
+  · rw [if_neg hd]
+    have hdiv := Int.mul_ediv_add_emod x k
+    have h0 : 1 ≤ x % k := by
+      have := Int.emod_nonneg x hkz.ne'
+      have : x % k ≠ 0 := fun h => hd (Int.dvd_of_emod_eq_zero h)
+      omega
+    have h1 := Int.emod_lt_of_pos x hkz
+    rw [ce x (x / k) (by nlinarith) (by nlinarith),
+        ce (x + 1) (x / k) (by nlinarith) (by nlinarith)]; ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a364746.main := by
   intro n hn
-  have hH : 2 * (n * (n + 1) / 2) = n * (n + 1) :=
-    Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self n)
-  obtain ⟨H, hHdef⟩ : ∃ H, H = n * (n + 1) / 2 := ⟨_, rfl⟩
-  rw [← hHdef] at hH ⊢
-  have hHz : 2 * (H : ℤ) = (n : ℤ) * ((n : ℤ) + 1) := by exact_mod_cast hH
-  have hnz : (1 : ℤ) ≤ n := by exact_mod_cast hn
+  set H := n * (n + 1) / 2
+  have hH : 2 * H = n * (n + 1) := Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self n)
   have hHpos : 1 ≤ H := by nlinarith
-  have hn1 : 0 < n + 1 := Nat.succ_pos n
-  refine ⟨?_, ?_⟩
+  have hH1 : (n + 1) * (n + 2) / 2 = H + n + 1 := by
+    have h := Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self (n + 1))
+    change 2 * ((n + 1) * (n + 2) / 2) = (n + 1) * (n + 2) at h; nlinarith
+  have hnq : (1 : ℚ) ≤ n := by exact_mod_cast hn
+  refine ⟨?_, fun i => ?_⟩
   · unfold T A
-    have c1 : 1 ≤ n ∧ n * (n + 1) ≤ 2 * H := ⟨hn, by omega⟩
-    have c2 : ¬ (1 ≤ n ∧ n * (n + 1) ≤ 2 * (H - 1)) := by
-      rintro ⟨_, h⟩
-      omega
-    rw [if_pos c1, if_neg c2]
-    have e1 : c H n = 0 + 1 :=
-      OMA.ceil364746 H n (by omega) 0 2 (by norm_num) (by linarith) (by linarith)
-    have e2 : c H (n + 1) = -1 + 1 :=
-      OMA.ceil364746 H (n + 1) hn1 (-1) 2 (by norm_num) (by push_cast; linarith)
-        (by push_cast; linarith)
-    rw [e1, e2]
-    norm_num
-  · intro i
-    obtain ⟨t, j, hij, hj⟩ : ∃ t j, i = t * (n * (n + 1)) + j ∧ j = i % (n * (n + 1)) :=
-      ⟨i / (n * (n + 1)), i % (n * (n + 1)), by
-        rw [mul_comm]
-        exact (Nat.div_add_mod i _).symm, rfl⟩
-    rw [← hj]
-    have hjlt : j < n * (n + 1) := by
-      rw [hj]
-      exact Nat.mod_lt _ (by positivity)
-    obtain ⟨κ, ρ, hκ, hρ, hjκ⟩ : ∃ κ ρ, κ = j / (n + 1) ∧ ρ = j % (n + 1) ∧
-        j = κ * (n + 1) + ρ :=
-      ⟨_, _, rfl, rfl, by
-        rw [mul_comm]
-        exact (Nat.div_add_mod j _).symm⟩
-    have hρn : ρ ≤ n := by
-      have h := Nat.mod_lt j hn1
-      rw [← hρ] at h
-      omega
-    have hκn : κ < n := by
-      rw [hκ]
-      exact Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact hjlt)
+    rw [if_pos ⟨hn, by omega⟩, if_neg (by omega), c_eq H n (by omega), c_eq H (n + 1) (by omega), hH1]
+    have e1 : ⌈(((H : ℤ) + 1 - (H : ℕ) : ℤ) : ℚ) / n⌉ = 1 := by
+      rw [Int.ceil_eq_iff, lt_div_iff₀ (by linarith), div_le_iff₀ (by linarith)]; push_cast; constructor <;> linarith
+    have e2 : ⌈(((H : ℤ) + 1 - (H + n + 1 : ℕ) : ℤ) : ℚ) / (n + 1 : ℕ)⌉ = 0 := by
+      rw [Int.ceil_eq_iff, lt_div_iff₀ (by positivity), div_le_iff₀ (by positivity)]; push_cast; constructor <;> linarith
+    rw [e1, e2]; ring
+  · unfold T A
+    rw [if_pos ⟨hn, by omega⟩, if_pos ⟨hn, by omega⟩, show H + 1 + i - 1 = H + i by omega]
+    rw [show c (H + 1 + i) n - c (H + 1 + i) (n + 1) - (c (H + i) n - c (H + i) (n + 1)) =
+        (c (H + 1 + i) n - c (H + i) n) - (c (H + 1 + i) (n + 1) - c (H + i) (n + 1)) by ring]
+    rw [c_eq (H + 1 + i) n (by omega), c_eq (H + i) n (by omega),
+        c_eq (H + 1 + i) (n + 1) (by omega), c_eq (H + i) (n + 1) (by omega), hH1]
+    have a1 : ((H + 1 + i : ℕ) : ℤ) + 1 - (H : ℕ) = ((i : ℤ) + 1) + 1 := by push_cast; ring
+    have a2 : ((H + i : ℕ) : ℤ) + 1 - (H : ℕ) = (i : ℤ) + 1 := by push_cast; ring
+    have b1 : ((H + 1 + i : ℕ) : ℤ) + 1 - (H + n + 1 : ℕ) = ((i : ℤ) - n) + 1 := by push_cast; ring
+    have b2 : ((H + i : ℕ) : ℤ) + 1 - (H + n + 1 : ℕ) = (i : ℤ) - n := by push_cast; ring
+    rw [a1, a2, b1, b2, ceil_step _ n (by omega), ceil_step _ (n + 1) (by omega)]
+    set t := i / (n * (n + 1))
+    set j := i % (n * (n + 1))
     unfold S
-    rw [← hκ, ← hρ]
-    unfold T A
-    have c1 : 1 ≤ n ∧ n * (n + 1) ≤ 2 * (H + 1 + i) := ⟨hn, by omega⟩
-    have c2 : 1 ≤ n ∧ n * (n + 1) ≤ 2 * (H + 1 + i - 1) := ⟨hn, by omega⟩
-    rw [if_pos c1, if_pos c2]
-    have eN : H + 1 + i - 1 = H + i := by omega
-    rw [eN]
-    have hi : (i : ℤ) = t * ((n : ℤ) * ((n : ℤ) + 1)) + ((κ : ℤ) * ((n : ℤ) + 1) + ρ) := by
-      rw [hij, hjκ]
-      push_cast
-      ring
-    have hρz : (ρ : ℤ) ≤ n := by exact_mod_cast hρn
-    have hκz : (κ : ℤ) + 1 ≤ n := by exact_mod_cast hκn
-    have hρ0 : (0 : ℤ) ≤ ρ := Int.natCast_nonneg _
-    have hκ0 : (0 : ℤ) ≤ κ := Int.natCast_nonneg _
-    have G0 : c (H + i) (n + 1) = ((t : ℤ) * n + κ - 1) + 1 :=
-      OMA.ceil364746 (H + i) (n + 1) hn1 _ (2 * ((ρ : ℤ) + 1)) (by linarith)
-        (by push_cast; linarith) (by push_cast; linarith)
-    have G1a : ρ < n → c (H + 1 + i) (n + 1) = ((t : ℤ) * n + κ - 1) + 1 := by
-      intro h
-      have h' : (ρ : ℤ) + 1 ≤ n := by exact_mod_cast h
-      exact OMA.ceil364746 (H + 1 + i) (n + 1) hn1 _ (2 * ((ρ : ℤ) + 2)) (by linarith)
-        (by push_cast; linarith) (by push_cast; linarith)
-    have G1b : ρ = n → c (H + 1 + i) (n + 1) = ((t : ℤ) * n + κ) + 1 := by
-      intro h
-      have h' : (ρ : ℤ) = n := by exact_mod_cast h
-      exact OMA.ceil364746 (H + 1 + i) (n + 1) hn1 _ 2 (by norm_num)
-        (by push_cast; linarith) (by push_cast; linarith)
-    have F0a : κ + ρ + 1 ≤ n → c (H + i) n = ((t : ℤ) * (n + 1) + κ) + 1 := by
-      intro h
-      have h' : (κ : ℤ) + ρ + 1 ≤ n := by exact_mod_cast h
-      exact OMA.ceil364746 (H + i) n (by omega) _ (2 * ((κ : ℤ) + ρ + 1)) (by linarith)
-        (by linarith) (by push_cast; linarith)
-    have F0b : n < κ + ρ + 1 → c (H + i) n = ((t : ℤ) * (n + 1) + κ + 1) + 1 := by
-      intro h
-      have h' : (n : ℤ) + 1 ≤ (κ : ℤ) + ρ + 1 := by exact_mod_cast h
-      exact OMA.ceil364746 (H + i) n (by omega) _ (2 * ((κ : ℤ) + ρ + 1 - n)) (by linarith)
-        (by linarith) (by push_cast; linarith)
-    have F1a : κ + ρ + 2 ≤ n → c (H + 1 + i) n = ((t : ℤ) * (n + 1) + κ) + 1 := by
-      intro h
-      have h' : (κ : ℤ) + ρ + 2 ≤ n := by exact_mod_cast h
-      exact OMA.ceil364746 (H + 1 + i) n (by omega) _ (2 * ((κ : ℤ) + ρ + 2)) (by linarith)
-        (by linarith) (by push_cast; linarith)
-    have F1b : n < κ + ρ + 2 → κ + ρ + 2 ≤ 2 * n →
-        c (H + 1 + i) n = ((t : ℤ) * (n + 1) + κ + 1) + 1 := by
-      intro h hh
-      have h' : (n : ℤ) + 1 ≤ (κ : ℤ) + ρ + 2 := by exact_mod_cast h
-      have hh' : (κ : ℤ) + ρ + 2 ≤ 2 * n := by exact_mod_cast hh
-      exact OMA.ceil364746 (H + 1 + i) n (by omega) _ (2 * ((κ : ℤ) + ρ + 2 - n)) (by linarith)
-        (by linarith) (by push_cast; linarith)
-    have F1c : κ + ρ + 2 = 2 * n + 1 →
-        c (H + 1 + i) n = ((t : ℤ) * (n + 1) + κ + 2) + 1 := by
-      intro h
-      have h' : (κ : ℤ) + ρ + 2 = 2 * n + 1 := by exact_mod_cast h
-      exact OMA.ceil364746 (H + 1 + i) n (by omega) _ 2 (by norm_num)
-        (by linarith) (by push_cast; linarith)
-    rcases Nat.lt_or_ge ρ n with hρlt | hρge
-    · rw [G1a hρlt, G0]
-      have s2 : ¬ (ρ = n ∧ κ + 1 < n) := by
-        rintro ⟨h, _⟩
+    set q := j / (n + 1)
+    set r := j % (n + 1)
+    have hj : j < n * (n + 1) := Nat.mod_lt _ (by positivity)
+    have hq : q < n := Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact hj)
+    have hr : r ≤ n := by have := Nat.mod_lt j (show 0 < n + 1 by omega); omega
+    have hjeq : j = q * (n + 1) + r := by rw [mul_comm]; exact (Nat.div_add_mod j _).symm
+    have hieq : i = t * (n * (n + 1)) + j := by rw [mul_comm]; exact (Nat.div_add_mod i _).symm
+    have hdn : (n : ℤ) ∣ (i : ℤ) + 1 ↔ r + q + 1 = n ∨ (r = n ∧ q + 1 = n) := by
+      have hi1 : (i : ℤ) + 1 = ((t * (n + 1) + q : ℕ) : ℤ) * n + (r + q + 1 : ℕ) := by
+        rw [hieq, hjeq]; push_cast; ring
+      rw [hi1, Int.dvd_add_right (dvd_mul_left _ _), Int.ofNat_dvd]
+      constructor
+      · rintro ⟨k, hk⟩
+        have h1 : 1 ≤ k := by nlinarith
+        have h2 : k ≤ 2 := by nlinarith
+        have : k = 1 ∨ k = 2 := by omega
+        rcases this with rfl | rfl <;> omega
+      · rintro (h | ⟨h1, h2⟩)
+        · exact ⟨1, by omega⟩
+        · exact ⟨2, by omega⟩
+    have hdn1 : ((n + 1 : ℕ) : ℤ) ∣ (i : ℤ) - n ↔ r = n := by
+      have hi1 : (i : ℤ) - n = (((t * n + q : ℕ) : ℤ) - 1) * (n + 1 : ℕ) + (r + 1 : ℕ) := by
+        rw [hieq, hjeq]; push_cast; ring
+      rw [hi1, Int.dvd_add_right (dvd_mul_left _ _), Int.ofNat_dvd]
+      constructor
+      · rintro ⟨k, hk⟩
+        have h1 : 1 ≤ k := by nlinarith
+        have h2 : k ≤ 1 := by nlinarith
+        obtain rfl : k = 1 := by omega
         omega
-      rcases Nat.lt_trichotomy (κ + ρ + 1) n with hw | hw | hw
-      · have s1 : ¬ (ρ + κ + 1 = n) := by omega
-        rw [F1a (by omega), F0a (by omega), if_neg s1, if_neg s2]
-        ring
-      · have s1 : ρ + κ + 1 = n := by omega
-        rw [F1b (by omega) (by omega), F0a (by omega), if_pos s1]
-        ring
-      · have s1 : ¬ (ρ + κ + 1 = n) := by omega
-        rw [F1b (by omega) (by omega), F0b hw, if_neg s1, if_neg s2]
-        ring
-    · have hρeq : ρ = n := by omega
-      rw [G1b hρeq, G0]
-      have s1 : ¬ (ρ + κ + 1 = n) := by omega
-      rcases Nat.lt_or_ge (κ + 1) n with hk | hk
-      · have s2 : ρ = n ∧ κ + 1 < n := ⟨hρeq, hk⟩
-        rw [F1b (by omega) (by omega), F0b (by omega), if_neg s1, if_pos s2]
-        ring
-      · have s2 : ¬ (ρ = n ∧ κ + 1 < n) := by
-          rintro ⟨_, h⟩
-          omega
-        rw [F1c (by omega), F0b (by omega), if_neg s1, if_neg s2]
-        ring
+      · intro h; exact ⟨1, by omega⟩
+    simp only [hdn, hdn1]
+    by_cases h1 : r + q + 1 = n
+    · rw [if_pos (Or.inl h1), if_pos h1, if_neg (show r ≠ n by intro; linarith)]; norm_num
+    · by_cases h2 : r = n
+      · by_cases h3 : q + 1 < n
+        · rw [if_neg (show ¬(r + q + 1 = n ∨ r = n ∧ q + 1 = n) by rintro (h | ⟨-, h⟩) <;> linarith), if_pos h2, if_neg h1, if_pos ⟨h2, h3⟩]; norm_num
+        · rw [if_pos (Or.inr ⟨h2, by omega⟩), if_pos h2, if_neg h1, if_neg (show ¬(r = n ∧ q + 1 < n) by rintro ⟨-, h⟩; linarith)]; norm_num
+      · rw [if_neg (show ¬(r + q + 1 = n ∨ r = n ∧ q + 1 = n) by tauto), if_neg h2, if_neg h1, if_neg (show ¬(r = n ∧ q + 1 < n) by tauto)]; norm_num

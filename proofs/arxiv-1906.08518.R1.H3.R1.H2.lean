@@ -452,17 +452,6 @@ theorem unit_slice_interval (a x y : ℝ) (ha : 0 < a) :
     exact positive_slice a x y ha hy
   · simp only [SliceLower, SliceUpper, if_neg hy]
     exact negative_slice a x y ha (le_of_lt (lt_of_not_ge hy))
-theorem unit_slice_nonempty (a y : ℝ) (ha : 0 < a) :
-    (∃ x, InPolygon a 1 x y) ↔ 0 ≤ UnitSliceWidth a y := by
-  constructor
-  · rintro ⟨x, hx⟩
-    obtain ⟨hl, hu⟩ := (unit_slice_interval a x y ha).mp hx
-    rw [← unit_slice_width a y ha]
-    linarith
-  · intro h
-    refine ⟨SliceLower a y, (unit_slice_interval a _ y ha).mpr ⟨le_rfl, ?_⟩⟩
-    rw [← unit_slice_width a y ha] at h
-    linarith
 theorem unit_width_le_one (a y : ℝ) (ha : 0 < a) : UnitSliceWidth a y ≤ 1 := by
   unfold UnitSliceWidth
   split_ifs with hy
@@ -608,9 +597,6 @@ theorem mem_thetaIndices_iff {U : ℝ} {n K : ℤ}
     refine ⟨Int.floor_lt.mpr hK, ?_⟩
     have hle : K ≤ ⌊U + (n : ℝ)⌋ := Int.le_floor.mpr hKn.le
     simpa only [Int.floor_add_intCast] using hle
-theorem card_thetaIndices (U : ℝ) (n : ℤ) :
-    (thetaIndices U n).card = n.toNat := by
-  simp only [thetaIndices, Int.card_Ioc, add_sub_cancel_left]
 end Nagata.W09
 end
 section
@@ -826,44 +812,6 @@ theorem monotone_sort (f : Fin n → α) : Monotone (f ∘ sort f) := by
 end Nagata.Workers.W10.LocalTupleSort
 namespace Nagata.Workers.W10
 section
-theorem initial_rows_le_distribution (N : ℕ → ℕ) (s i : ℕ) (hi : i < s)
-    (horder : ∀ j, j ≤ i → N i ≤ N j) :
-    i + 1 ≤ ((Finset.range s).filter fun j => N i ≤ N j).card := by
-  calc
-    i + 1 = (Finset.range (i + 1)).card := (Finset.card_range _).symm
-    _ ≤ ((Finset.range s).filter fun j => N i ≤ N j).card := by
-      apply Finset.card_le_card
-      intro j hj
-      have hji : j ≤ i := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
-      exact Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr (lt_of_le_of_lt hji hi), horder j hji⟩
-theorem ordered_row_bound (N : ℕ → ℕ) (s q m : ℕ)
-    (horder : ∀ i < s, ∀ j ≤ i, N i ≤ N j)
-    (hpos : ∀ i < s, 1 ≤ N i)
-    (hsize : ∀ i < s, N i ≤ m)
-    (hdistribution : ∀ t, 1 ≤ t → t ≤ m →
-      ((Finset.range s).filter fun j => t ≤ N j).card ≤ q * (m - t + 1))
-    (i : ℕ) (hi : i < s) : i + 1 ≤ q * (m - N i + 1) :=
-  (initial_rows_le_distribution N s i hi (horder i hi)).trans
-    (hdistribution (N i) (hpos i hi) (hsize i hi))
-theorem correction_exponent_bound (q m n i b ell : ℕ)
-    (hsize : n ≤ m) (horder : i + 1 ≤ q * (m - n + 1))
-    (hb : b < n) (hell : ell ≤ i) : b < m ∧ ell < q * (m - b) := by
-  constructor
-  · exact lt_of_lt_of_le hb hsize
-  · have hsub : m - n + 1 ≤ m - b := by omega
-    have hmul := Nat.mul_le_mul_left q hsub
-    exact lt_of_le_of_lt hell (lt_of_lt_of_le (Nat.lt_of_succ_le horder) hmul)
-theorem distributed_correction_exponent_bound (N : ℕ → ℕ) (s q m : ℕ)
-    (horder : ∀ i < s, ∀ j ≤ i, N i ≤ N j)
-    (hpos : ∀ i < s, 1 ≤ N i)
-    (hsize : ∀ i < s, N i ≤ m)
-    (hdistribution : ∀ t, 1 ≤ t → t ≤ m →
-      ((Finset.range s).filter fun j => t ≤ N j).card ≤ q * (m - t + 1))
-    (i b ell : ℕ) (hi : i < s) (hb : b < N i) (hell : ell ≤ i) :
-    b < m ∧ ell < q * (m - b) :=
-  correction_exponent_bound q m (N i) i b ell (hsize i hi)
-    (ordered_row_bound N s q m horder hpos hsize hdistribution i hi) hb hell
 theorem distribution_card_permutation {s : ℕ} (N : Fin s → ℕ)
     (σ : Equiv.Perm (Fin s)) (t : ℕ) :
     (Finset.univ.filter fun i => t ≤ N (σ i)).card =
@@ -1046,19 +994,6 @@ variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-theorem comp_coeff_eq_zero_below
-    (q : FormalMultilinearSeries 𝕜 F G) (p : FormalMultilinearSeries 𝕜 E F)
-    (m : ℕ) (hq : ∀ n < m, q n = 0) :
-    ∀ n < m, (q.comp p) n = 0 := by
-  intro n hn
-  ext v
-  simp only [FormalMultilinearSeries.comp, sum_apply,
-    FormalMultilinearSeries.compAlongComposition_apply,
-    zero_apply]
-  apply Finset.sum_eq_zero
-  intro c hc
-  rw [hq c.length (lt_of_le_of_lt c.length_le hn)]
-  rfl
 def HasAnalyticOrderAtLeast (f : E → F) (x : E) (m : ℕ) : Prop :=
   ∃ p : FormalMultilinearSeries 𝕜 E F,
     HasFPowerSeriesAt f p x ∧ ∀ n < m, p n = 0
@@ -1278,17 +1213,6 @@ theorem automorphicSections_ext {τ γ : ℂ} {n : ℤ}
   · subst z
     exact f.property.1.trans g.property.1.symm
   · exact h z hz
-def sectionRestriction (τ : ℂ) (n : ℤ) (γ : ℂ) :
-    automorphicSections τ n γ →ₗ[ℂ] ({z : ℂ // z ≠ 0} → ℂ) where
-  toFun f z := f.val z.val
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-theorem sectionRestriction_injective (τ : ℂ) (n : ℤ) (γ : ℂ) :
-    Function.Injective (sectionRestriction τ n γ) := by
-  intro f g h
-  apply automorphicSections_ext
-  intro z hz
-  exact congrFun h ⟨z, hz⟩
 noncomputable def normalizeAtZero (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   if z = 0 then 0 else f z
 @[simp] theorem normalizeAtZero_zero (f : ℂ → ℂ) : normalizeAtZero f 0 = 0 := by
@@ -1340,23 +1264,12 @@ theorem triangular_add_one (p : Int) : triangular (p + 1) = triangular p + p := 
     omega
   rw [h]
   omega
-theorem triangular_sub_one (p : Int) : triangular (p - 1) = triangular p - (p - 1) := by
-  have h := triangular_add_one (p - 1)
-  have he : p - 1 + 1 = p := by omega
-  rw [he] at h
-  omega
 def laurentExponent (n K p : Int) : Int := p * K + n * triangular p
 @[simp] theorem laurentExponent_zero (n K : Int) : laurentExponent n K 0 = 0 := by
   simp [laurentExponent]
 theorem laurentExponent_add_one (n K p : Int) :
     laurentExponent n K (p + 1) = laurentExponent n K p + (K + n * p) := by
   simp only [laurentExponent, triangular_add_one, Int.add_mul, Int.one_mul, Int.mul_add]
-  omega
-theorem laurentExponent_sub_one (n K p : Int) :
-    laurentExponent n K (p - 1) = laurentExponent n K p - (K + n * (p - 1)) := by
-  have h := laurentExponent_add_one n K (p - 1)
-  have he : p - 1 + 1 = p := by omega
-  rw [he] at h
   omega
 theorem biInfinite_unique {α : Type u} (step : Int → α → α)
     (injective_step : ∀ p x y, step p x = step p y → x = y)
@@ -1398,12 +1311,6 @@ theorem two_mul_triangular (p : Int) : 2 * triangular p = p * (p - 1) := by
       omega
     · decide
   exact congrFun heq p
-theorem two_dvd_mul_pred (p : Int) : (2 : Int) ∣ p * (p - 1) :=
-  ⟨triangular p, (two_mul_triangular p).symm⟩
-theorem laurentExponent_eq_source (n K p : Int) :
-    laurentExponent n K p = p * K + n * p * (p - 1) / 2 := by
-  unfold laurentExponent triangular
-  rw [← Int.mul_ediv_assoc n (two_dvd_mul_pred p), Int.mul_assoc]
 end Nagata.W08
 end
 section
@@ -1512,14 +1419,6 @@ theorem laurent_recurrence_all_int (τ γ : F) (hτ : τ ≠ 0) (hγ : γ ≠ 0)
   have hvalue := congrFun horbit p
   simpa only [orbitValue, laurentExponent, triangular, mul_assoc, mul_comm, mul_left_comm]
     using hvalue
-theorem laurent_recurrence_source_formula (τ γ : F) (hτ : τ ≠ 0) (hγ : γ ≠ 0)
-    (n : ℤ) (c : ℤ → F)
-    (hc : ∀ K, c (K + n) = γ⁻¹ * τ ^ K * c K) (K p : ℤ) :
-    c (K + n * p) = c K * γ ^ (-p) * τ ^ (p * K + n * p * (p - 1) / 2) := by
-  have h := laurent_recurrence_all_int τ γ hτ hγ n c hc K p
-  change c (K + n * p) = c K * γ ^ (-p) * τ ^ (laurentExponent n K p) at h
-  rw [laurentExponent_eq_source] at h
-  exact h
 theorem recurrence_of_coefficient_balance (τ γ : F) (hγ : γ ≠ 0)
     (n : ℤ) (c : ℤ → F)
     (hbalance : ∀ K, τ ^ K * c K = γ * c (K + n)) :
@@ -1542,24 +1441,6 @@ noncomputable def multiplyPower (P : ℂ → ℂ) (e : ℕ) :
   toFun f z := P z ^ e * f z
   map_add' f g := by funext z; simp [mul_add]
   map_smul' a f := by funext z; simp; ring
-theorem multiplyPower_mem_sections {τ γ δ : ℂ} {n s : ℤ} {P f : ℂ → ℂ}
-    (hP : P ∈ Nagata.W08.automorphicSections τ s δ)
-    (hf : f ∈ Nagata.W08.automorphicSections τ n γ) (e : ℕ) :
-    multiplyPower P e f ∈ Nagata.W08.automorphicSections τ
-      (n + (e : ℤ) * s) (γ * δ ^ e) := by
-  refine ⟨?_, ?_, ?_⟩
-  · change P 0 ^ e * f 0 = 0
-    rw [hf.1, mul_zero]
-  · intro z hz
-    exact ((hP.2.1 z hz).pow e).mul (hf.2.1 z hz)
-  · intro z hz
-    change P (τ * z) ^ e * f (τ * z) =
-      (γ * δ ^ e) * z ^ (-(n + (e : ℤ) * s)) * (P z ^ e * f z)
-    rw [hP.2.2 z hz, hf.2.2 z hz]
-    have he : -(n + (e : ℤ) * s) = -n + (-s) * (e : ℤ) := by ring
-    rw [he, zpow_add₀ hz, zpow_mul, zpow_natCast]
-    simp only [mul_pow]
-    ring
 noncomputable def normalMinusMarkedMultiplier (γL γP : ℂ) : ℂ := γL ^ 3 / γP
 noncomputable def coefficientSpace (τ γL γP : ℂ) (d m j : ℤ) (P : ℂ → ℂ) :
     Submodule ℂ (ℂ → ℂ) :=
@@ -1586,14 +1467,6 @@ theorem coefficientSpace_differentiableAt {τ γL γP : ℂ} {d m j : ℤ}
     exact hf.2.1 z hz
   · obtain ⟨g, hg, rfl⟩ := (mem_coefficientSpace_second (lt_of_not_ge hj)).mp hf
     exact ((hP z hz).pow (j - m).toNat).mul (hg.2.1 z hz)
-theorem coefficientSpace_zero_value {τ γL γP : ℂ} {d m j : ℤ}
-    {P f : ℂ → ℂ} (hf : f ∈ coefficientSpace τ γL γP d m j P) : f 0 = 0 := by
-  by_cases hj : j ≤ m
-  · rw [coefficientSpace, if_pos hj] at hf
-    exact hf.1
-  · obtain ⟨g, hg, rfl⟩ := (mem_coefficientSpace_second (lt_of_not_ge hj)).mp hf
-    change P 0 ^ (j - m).toNat * g 0 = 0
-    rw [hg.1, mul_zero]
 noncomputable def polynomialSections (τ γL γP : ℂ) (d m : ℤ) (P : ℂ → ℂ) :
     Submodule ℂ (Polynomial (ℂ → ℂ)) where
   carrier := {F | (∀ j : ℕ, (d / 3).toNat < j → F.coeff j = 0) ∧
@@ -1729,16 +1602,6 @@ end
 section
 namespace Nagata.W19
 open scoped BigOperators
-theorem exists_holomorphic_finset_factorization
-    {I : Type*} (s : Finset I) {U : Set ℂ} (hU : IsOpen U)
-    (h : ℂ → ℂ) (hh : DifferentiableOn ℂ h U)
-    (ξ : I → ℂ) (hξ : Function.Injective ξ) (hmem : ∀ i ∈ s, ξ i ∈ U)
-    (k : ℕ) (ho : ∀ i ∈ s, (k : ℕ∞) ≤ analyticOrderAt h (ξ i)) :
-    ∃ g : ℂ → ℂ, DifferentiableOn ℂ g U ∧
-      ∀ z, h z = (∏ i ∈ s, (z - ξ i) ^ k) * g z := by
-  obtain ⟨g, hg, heq⟩ := exists_analytic_finset_factorization s hU h
-    (hh.analyticOnNhd hU) ξ hξ hmem k ho
-  exact ⟨g, hg.differentiableOn, heq⟩
 theorem exists_holomorphic_factorization
     {q : ℕ} {U : Set ℂ} (hU : IsOpen U) (h : ℂ → ℂ)
     (hh : DifferentiableOn ℂ h U) (ξ : Fin q → ℂ)
@@ -1872,19 +1735,6 @@ theorem collision_product_tendsto {ι : Type*} [Fintype ι]
   have hp := tendsto_finsetProd (Finset.univ : Finset ι)
     (fun i _ => ((tendsto_const_nhds (x := z)).sub (hξ i)).pow k)
   simpa only [sub_zero, Finset.prod_const, Finset.card_univ, ← pow_mul] using hp
-theorem collision_limit_growth {ι : Type*} [Fintype ι]
-    (ξ : ℕ → ι → 𝕜) (k : ℕ) (hξ : ∀ i, Tendsto (fun n => ξ n i) atTop (𝓝 0))
-    (H G : ℕ → 𝕜 → 𝕜) (f : 𝕜 → 𝕜) (z : 𝕜) (C : ℝ)
-    (hlim : Tendsto (fun n => H n z) atTop (𝓝 (f z)))
-    (hfactor : ∀ n, H n z = (∏ i, (z - ξ n i) ^ k) * G n z)
-    (hbound : ∀ n, ‖G n z‖ ≤ C) :
-    ‖f z‖ ≤ ‖z‖ ^ (k * Fintype.card ι) * C := by
-  have hp := (collision_product_tendsto ξ k hξ z).norm.mul
-    (tendsto_const_nhds (x := C))
-  apply le_of_tendsto_of_tendsto' hlim.norm (by simpa only [norm_pow] using hp)
-  intro n
-  rw [hfactor n, norm_mul]
-  exact mul_le_mul_of_nonneg_left (hbound n) (norm_nonneg _)
 theorem collision_limit_growth_eventually {ι : Type*} [Fintype ι]
     (ξ : ℕ → ι → 𝕜) (k : ℕ) (hξ : ∀ i, Tendsto (fun n => ξ n i) atTop (𝓝 0))
     (H G : ℕ → 𝕜 → 𝕜) (f : 𝕜 → 𝕜) (z : 𝕜) (C : ℝ)
@@ -3339,10 +3189,6 @@ def thetaMargin (n a : ℝ) : ℝ := min a (n - a)
 theorem thetaMargin_pos {n a : ℝ} (ha : 0 < a) (han : a < n) :
     0 < thetaMargin n a := by
   exact lt_min ha (sub_pos.mpr han)
-theorem thetaExponent_negative_index (n a t : ℝ) :
-    thetaExponent n a (-t) = t * (n - a) + n * t * (t - 1) / 2 := by
-  unfold thetaExponent
-  ring
 theorem thetaExponent_quadratic_lower (n a p : ℝ) :
     thetaMargin n a * |p| + n * |p| * (|p| - 1) / 2 ≤
       thetaExponent n a p := by
@@ -3507,26 +3353,6 @@ theorem normalizedLaurentCoefficient_eq_orbitValue {τ : ℝ} (hτ : 0 < τ)
   simp only [normalizedLaurentCoefficient, Real.rpow_add hτ, Complex.ofReal_mul,
     Int.cast_neg, mul_neg, neg_mul]
   ring
-theorem normalizedLaurentCoefficient_of_recurrence {τ : ℝ} (hτ : 0 < τ)
-    (σ x₀ : ℝ) {ε : ℂ} (hε : ε ≠ 0) (n K : ℤ) (c : ℤ → ℂ)
-    (hc : ∀ L : ℤ, c (L + n) =
-      (ε * ((τ ^ σ : ℝ) : ℂ))⁻¹ * (τ : ℂ) ^ L * c L)
-    (hstart : c K = ((τ ^ (-x₀ * (K : ℝ)) : ℝ) : ℂ)) (p : ℤ) :
-    c (K + n * p) = normalizedLaurentCoefficient τ σ x₀ ε n K p := by
-  have hτC : (τ : ℂ) ≠ 0 := by exact_mod_cast hτ.ne'
-  have hτσ : ((τ ^ σ : ℝ) : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.rpow_pos_of_pos hτ σ).ne'
-  have hγ : ε * ((τ ^ σ : ℝ) : ℂ) ≠ 0 := mul_ne_zero hε hτσ
-  have h := Nagata.W08.laurent_recurrence_all_int (τ : ℂ)
-    (ε * ((τ ^ σ : ℝ) : ℂ)) hτC hγ n c hc K p
-  change c (K + n * p) = c K * (ε * ((τ ^ σ : ℝ) : ℂ)) ^ (-p) *
-    (τ : ℂ) ^ Nagata.W08.laurentExponent n K p at h
-  rw [hstart, mul_zpow, complex_rpow_zpow hτ.le] at h
-  rw [← Complex.ofReal_zpow, ← Real.rpow_intCast] at h
-  rw [h]
-  simp only [normalizedLaurentCoefficient, Real.rpow_add hτ, Complex.ofReal_mul,
-    Int.cast_neg, mul_neg, neg_mul]
-  ring
 theorem normalizedLaurentCoefficient_eval {τ : ℝ} (hτ : 0 < τ)
     (σ x₀ : ℝ) (ε x : ℂ) (n K p : ℤ) :
     normalizedLaurentCoefficient τ σ x₀ ε n K p *
@@ -3551,16 +3377,6 @@ theorem normalizedLaurentCoefficient_eval {τ : ℝ} (hτ : 0 < τ)
       rw [hscalar]
       simp only [normalizedThetaTerm, Int.cast_add, Int.cast_mul, Complex.ofReal_add,
         Complex.ofReal_mul, Complex.ofReal_intCast]
-theorem normalized_recurrence_eval {τ : ℝ} (hτ : 0 < τ)
-    (σ x₀ : ℝ) {ε : ℂ} (hε : ε ≠ 0) (n K : ℤ) (c : ℤ → ℂ)
-    (hc : ∀ L : ℤ, c (L + n) =
-      (ε * ((τ ^ σ : ℝ) : ℂ))⁻¹ * (τ : ℂ) ^ L * c L)
-    (hstart : c K = ((τ ^ (-x₀ * (K : ℝ)) : ℝ) : ℂ)) (p : ℤ) (x : ℂ) :
-    c (K + n * p) * (((τ ^ x₀ : ℝ) : ℂ) * Complex.exp x) ^ (K + n * p) =
-      normalizedThetaTerm (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ))
-        (K : ℝ) ε τ p x := by
-  rw [normalizedLaurentCoefficient_of_recurrence hτ σ x₀ hε n K c hc hstart p]
-  exact normalizedLaurentCoefficient_eval hτ σ x₀ ε x n K p
 theorem normalizedThetaTerm_shift {τ : ℝ} (hτ : 0 < τ)
     (n a K x₀ : ℝ) (ε x : ℂ) (p : ℤ) :
     ((τ ^ (-x₀ * K) : ℝ) : ℂ) *
@@ -3670,12 +3486,6 @@ theorem tendsto_weighted_tail_zero {α : Type*} {l : Filter α} {z : α → ℝ}
     (hzrange.mono fun a ha => tsum_nonneg fun t => mul_nonneg (hw t) (pow_nonneg ha.1 _))
     (hzrange.mono fun a ha => weighted_tail_le hw hs ha.1 ha.2)
   simpa using hz.mul_const (∑' t, w t * (1 / 2 : ℝ) ^ t)
-theorem tendsto_polynomial_tail_zero {α : Type*} {l : Filter α} {z : α → ℝ}
-    (c : ℕ) (hz : Tendsto z l (𝓝 0))
-    (hzrange : ∀ᶠ a in l, 0 ≤ z a ∧ z a ≤ 1 / 2) :
-    Tendsto (fun a => ∑' t : ℕ, ((t + 1 : ℕ) : ℝ) ^ c * z a ^ (t + 1))
-      l (𝓝 0) :=
-  tendsto_weighted_tail_zero (fun t => by positivity) (summable_weighted_half c) hz hzrange
 theorem affine_weight_le {A n : ℝ} (hA : 0 ≤ A) (hn : 0 ≤ n)
     (c t : ℕ) :
     (A + n * ((t + 1 : ℕ) : ℝ)) ^ c ≤
@@ -3695,14 +3505,6 @@ theorem summable_affine_weighted_half {A n : ℝ} (hA : 0 ≤ A) (hn : 0 ≤ n)
       _ ≤ ((A + n) ^ c * ((t + 1 : ℕ) : ℝ) ^ c) * (1 / 2 : ℝ) ^ t :=
         mul_le_mul_of_nonneg_right (affine_weight_le hA hn c t) (by positivity)
       _ = _ := by ring
-theorem tendsto_affine_weighted_tail_zero {α : Type*} {l : Filter α} {z : α → ℝ}
-    {A n : ℝ} (hA : 0 ≤ A) (hn : 0 ≤ n) (c : ℕ)
-    (hz : Tendsto z l (𝓝 0))
-    (hzrange : ∀ᶠ a in l, 0 ≤ z a ∧ z a ≤ 1 / 2) :
-    Tendsto (fun a => ∑' t : ℕ,
-      (A + n * ((t + 1 : ℕ) : ℝ)) ^ c * z a ^ (t + 1)) l (𝓝 0) :=
-  tendsto_weighted_tail_zero (fun t => by positivity)
-    (summable_affine_weighted_half hA hn c) hz hzrange
 theorem summable_of_weighted_bound {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
     {f : ℕ → E} {w : ℕ → ℝ} (hw : ∀ t, 0 ≤ w t)
     (hs : Summable (fun t => w t * (1 / 2 : ℝ) ^ t))
@@ -3954,25 +3756,6 @@ end
 open Filter Topology
 section
 open Nagata.W07
-theorem summable_normalizedThetaTerm_norm_on_disk
-    {n a K τ R : ℝ} {ε x : ℂ}
-    (hn : 0 ≤ n) (hτ : 0 < τ) (hτone : τ ≤ 1) (hε : ‖ε‖ = 1)
-    (hR : 0 ≤ R) (hzhalf : Real.exp (n * R) * τ ^ thetaMargin n a ≤ 1 / 2)
-    (hx : ‖x‖ ≤ R) :
-    Summable (fun p : ℤ => ‖normalizedThetaTerm n a K ε τ p x‖) := by
-  have hz : 0 ≤ Real.exp (n * R) * τ ^ thetaMargin n a :=
-    mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg hτ.le _)
-  exact (summable_thetaDiskMajorant hn hz hzhalf K R 0).of_nonneg_of_le
-    (fun p => norm_nonneg _) (fun p => by
-      simpa [thetaDiskMajorant] using norm_normalizedThetaTerm_le hn hτ hτone hε hR hx p)
-theorem hasSum_normalizedThetaTerm_on_disk
-    {n a K τ R : ℝ} {ε x : ℂ}
-    (hn : 0 ≤ n) (hτ : 0 < τ) (hτone : τ ≤ 1) (hε : ‖ε‖ = 1)
-    (hR : 0 ≤ R) (hzhalf : Real.exp (n * R) * τ ^ thetaMargin n a ≤ 1 / 2)
-    (hx : ‖x‖ ≤ R) :
-    HasSum (fun p : ℤ => normalizedThetaTerm n a K ε τ p x)
-      (normalizedThetaSeries n a K ε τ x) :=
-  (summable_normalizedThetaTerm_norm_on_disk hn hτ hτone hε hR hzhalf hx).of_norm.hasSum
 theorem tendstoUniformlyOn_normalizedThetaSeries_partialSums
     {n a K τ R : ℝ} {ε : ℂ}
     (hn : 0 ≤ n) (hτ : 0 < τ) (hτone : τ ≤ 1) (hε : ‖ε‖ = 1)
@@ -4142,13 +3925,6 @@ theorem summable_thetaGaussianMajorant {n τ : ℝ} (hn : 0 < n)
     simpa using summable_pow_mul_gaussian (thetaGaussianDecay n τ)
       (thetaGaussianLinear n a τ R ε + N) 0 hc
   exact (summable_natAbs hs).mul_left (Real.exp (|K| * R) * (|K| + n) ^ N)
-theorem summable_normalizedThetaDerivativeTerm_allTau
-    {n a K τ : ℝ} {ε : ℂ} (hn : 0 < n) (hτ : 0 < τ) (hτ1 : τ < 1)
-    (hε : ε ≠ 0) (N : ℕ) (x : ℂ) :
-    Summable (fun p : ℤ => ‖normalizedThetaDerivativeTerm n a K ε τ N p x‖) := by
-  exact (summable_thetaGaussianMajorant hn hτ hτ1 a K ‖x‖ ε N).of_nonneg_of_le
-    (fun _ => norm_nonneg _) (fun p => norm_normalizedThetaDerivativeTerm_le_gaussian
-      hn hτ hτ1 hε (norm_nonneg x) le_rfl N p)
 theorem tendstoUniformlyOn_normalizedThetaDerivativeSeries_allTau
     {n a K τ R : ℝ} {ε : ℂ} (hn : 0 < n) (hτ : 0 < τ) (hτ1 : τ < 1)
     (hε : ε ≠ 0) (hR : 0 ≤ R) (N : ℕ) :
@@ -4202,22 +3978,6 @@ section
 noncomputable section
 namespace Nagata.W08
 open Nagata.W07
-def thetaJacobiParameter (n τ : ℝ) : ℂ :=
-  ((n * Real.log τ : ℝ) : ℂ) / (2 * (Real.pi : ℂ) * Complex.I)
-theorem thetaJacobiParameter_im_pos {n τ : ℝ}
-    (hn : 0 < n) (hτ : 0 < τ) (hτone : τ < 1) :
-    0 < (thetaJacobiParameter n τ).im := by
-  have hnlog : n * Real.log τ < 0 := mul_neg_of_pos_of_neg hn (Real.log_neg hτ hτone)
-  have htwoPi : 0 < 2 * Real.pi := mul_pos (by norm_num) Real.pi_pos
-  have hden : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 :=
-    mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
-      Complex.I_ne_zero
-  have hdenpos := Complex.normSq_pos.mpr hden
-  have hquot : n * Real.log τ * (2 * Real.pi) /
-      Complex.normSq (2 * (Real.pi : ℂ) * Complex.I) < 0 :=
-    div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos hnlog htwoPi) hdenpos
-  simpa [thetaJacobiParameter, Complex.div_im, Complex.mul_re, Complex.mul_im] using
-    neg_pos.mpr hquot
 theorem normalizedThetaTerm_integerPeriod (n K k : ℤ) (a : ℝ) (ε : ℂ) (τ : ℝ)
     (p : ℤ) (x : ℂ) :
     normalizedThetaTerm (n : ℝ) a (K : ℝ) ε τ p
@@ -4353,10 +4113,6 @@ def torusOrbitSetoid {G : Type*} [CommGroup G] (τ : G) : Setoid G where
       exact ⟨l + k, by rw [zpow_add, mul_assoc, hk, hl]⟩ }
 def TorusPoint {G : Type*} [CommGroup G] (τ : G) : Type _ :=
   Quotient (torusOrbitSetoid τ)
-def torusPointMk {G : Type*} [CommGroup G] (τ z : G) : TorusPoint τ :=
-  Quotient.mk _ z
-instance {G : Type*} [CommGroup G] (τ : G) : Nonempty (TorusPoint τ) :=
-  ⟨torusPointMk τ 1⟩
 end Nagata.W21
 end
 section
@@ -4379,19 +4135,6 @@ namespace Nagata.W21
 section TopologicalAction
 variable {R : Type*} [CommMonoid R] [TopologicalSpace R] [TopologicalSpace Rˣ]
   [IsTopologicalGroup Rˣ] [ContinuousSMul Rˣ R]
- theorem continuous_multiplierStep (τ γ : Rˣ) (n : ℤ) :
-    Continuous (multiplierStep τ γ n) := by
-  change Continuous (fun p : MultiplicativeLineCover R ↦
-    (τ * p.1, (γ * p.1 ^ (-n)) • p.2))
-  exact (continuous_const.mul continuous_fst).prodMk
-    ((continuous_const.mul (continuous_fst.zpow (-n))).smul continuous_snd)
- theorem continuous_multiplierStep_inv (τ γ : Rˣ) (n : ℤ) :
-    Continuous ((multiplierStep τ γ n)⁻¹ : Equiv.Perm (MultiplicativeLineCover R)) := by
-  change Continuous (fun p : MultiplicativeLineCover R ↦
-    (τ⁻¹ * p.1, (γ * (τ⁻¹ * p.1) ^ (-n))⁻¹ • p.2))
-  exact (continuous_const.mul continuous_fst).prodMk
-    ((continuous_const.mul ((continuous_const.mul continuous_fst).zpow (-n))).inv.smul
-      continuous_snd)
 end TopologicalAction
 section LocalChart
 variable {R : Type*} [CommMonoid R] [TopologicalSpace R] [TopologicalSpace Rˣ]
@@ -4406,59 +4149,11 @@ namespace OAI
 section
 namespace Nagata.LocalDivision
 open Filter Topology
-theorem exists_analytic_quotient_at_simple_zero {f P : ℂ → ℂ} {z₀ : ℂ}
-    (hf : AnalyticAt ℂ f z₀) (hP : AnalyticAt ℂ P z₀)
-    (hP0 : P z₀ = 0) (hP' : deriv P z₀ ≠ 0) (k : ℕ)
-    (horder : (k : ℕ∞) ≤ analyticOrderAt f z₀) :
-    ∃ g : ℂ → ℂ, AnalyticAt ℂ g z₀ ∧
-      ∀ᶠ z in 𝓝 z₀, f z = P z ^ k * g z := by
-  have hPo : analyticOrderAt P z₀ = (1 : ℕ) :=
-    hP.analyticOrderAt_eq_one_of_zero_deriv_ne_zero hP0 hP'
-  obtain ⟨u, hu, hu0, hPu⟩ := hP.analyticOrderAt_eq_natCast.mp hPo
-  obtain ⟨v, hv, hfv⟩ := (natCast_le_analyticOrderAt hf).mp horder
-  refine ⟨fun z => v z / u z ^ k, hv.div (hu.pow k) (pow_ne_zero k hu0), ?_⟩
-  have hune : ∀ᶠ z in 𝓝 z₀, u z ≠ 0 := hu.continuousAt.eventually_ne hu0
-  filter_upwards [hPu, hfv, hune] with z hPu hfv hu
-  simp only [pow_one, smul_eq_mul] at hPu hfv
-  rw [hPu, hfv, mul_pow]
-  field_simp
-theorem analytic_quotient_at_nonzero {f P : ℂ → ℂ} {z₀ : ℂ}
-    (hf : AnalyticAt ℂ f z₀) (hP : AnalyticAt ℂ P z₀)
-    (hP0 : P z₀ ≠ 0) (k : ℕ) :
-    AnalyticAt ℂ (fun z => f z / P z ^ k) z₀ :=
-  hf.div (hP.pow k) (pow_ne_zero k hP0)
-theorem exists_analytic_quotient {f P : ℂ → ℂ} {z₀ : ℂ}
-    (hf : AnalyticAt ℂ f z₀) (hP : AnalyticAt ℂ P z₀) (k : ℕ)
-    (hzero : P z₀ = 0 → deriv P z₀ ≠ 0 ∧
-      (k : ℕ∞) ≤ analyticOrderAt f z₀) :
-    ∃ g : ℂ → ℂ, AnalyticAt ℂ g z₀ ∧
-      ∀ᶠ z in 𝓝 z₀, f z = P z ^ k * g z := by
-  by_cases hP0 : P z₀ = 0
-  · exact exists_analytic_quotient_at_simple_zero hf hP hP0 (hzero hP0).1 k
-      (hzero hP0).2
-  · refine ⟨fun z => f z / P z ^ k, analytic_quotient_at_nonzero hf hP hP0 k, ?_⟩
-    have hPne : ∀ᶠ z in 𝓝 z₀, P z ≠ 0 := hP.continuousAt.eventually_ne hP0
-    filter_upwards [hPne] with z hz
-    field_simp
 end Nagata.LocalDivision
 end
 section
 namespace Nagata.LocalDivision
 open Filter Topology
-theorem analytic_quotient_germ_unique {f P g h : ℂ → ℂ} {z₀ : ℂ} (k : ℕ)
-    (hP : AnalyticAt ℂ P z₀) (hPfin : analyticOrderAt P z₀ ≠ ⊤)
-    (hg : AnalyticAt ℂ g z₀) (hh : AnalyticAt ℂ h z₀)
-    (hfg : ∀ᶠ z in 𝓝 z₀, f z = P z ^ k * g z)
-    (hfh : ∀ᶠ z in 𝓝 z₀, f z = P z ^ k * h z) :
-    g =ᶠ[𝓝 z₀] h := by
-  have hPn : ∀ᶠ z in 𝓝[≠] z₀, P z ≠ 0 :=
-    hP.eventually_eq_zero_or_eventually_ne_zero.resolve_left
-      (fun hz => hPfin (analyticOrderAt_eq_top.mpr hz))
-  have heq : g =ᶠ[𝓝[≠] z₀] h := by
-    filter_upwards [hPn, hfg.filter_mono nhdsWithin_le_nhds,
-      hfh.filter_mono nhdsWithin_le_nhds] with z hz hfg hfh
-    exact mul_left_cancel₀ (pow_ne_zero k hz) (hfg.symm.trans hfh)
-  exact (hg.frequently_eq_iff_eventually_eq hh).mp heq.frequently
 theorem continuous_eq_at_of_eq_off_divisor {P g h : ℂ → ℂ} {U : Set ℂ} {z₀ : ℂ}
     (hU : IsOpen U) (hz₀ : z₀ ∈ U) (hP : AnalyticAt ℂ P z₀)
     (hPfin : analyticOrderAt P z₀ ≠ ⊤) (hg : ContinuousAt g z₀)
@@ -4485,45 +4180,6 @@ theorem multiply_power_injective_on {P f g : ℂ → ℂ} {U : Set ℂ}
     (hf z hz) (hg z hz)
   intro w hw hPw
   exact mul_left_cancel₀ (pow_ne_zero k hPw) (hmul w hw)
-theorem glue_analytic_quotients {f P : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (k : ℕ) (hP : AnalyticOnNhd ℂ P U)
-    (hPfin : ∀ z ∈ U, analyticOrderAt P z ≠ ⊤)
-    (hlocal : ∀ z ∈ U, ∃ g : ℂ → ℂ, AnalyticAt ℂ g z ∧
-      ∀ᶠ w in 𝓝 z, f w = P w ^ k * g w) :
-    ∃ G : ℂ → ℂ, AnalyticOnNhd ℂ G U ∧
-      (∀ z ∈ U, f z = P z ^ k * G z) ∧ (∀ z ∉ U, G z = 0) := by
-  classical
-  choose g hg hfg using hlocal
-  let G : ℂ → ℂ := fun z => if hz : z ∈ U then g z hz z else 0
-  refine ⟨G, ?_, ?_, ?_⟩
-  · intro z hz
-    have heq : G =ᶠ[𝓝 z] g z hz := by
-      filter_upwards [hU.mem_nhds hz, (hg z hz).eventually_analyticAt,
-        (hfg z hz).eventually_nhds] with w hw hgw hfw
-      have huniq := analytic_quotient_germ_unique k (hP w hw) (hPfin w hw)
-        hgw (hg w hw) hfw (hfg w hw)
-      simp only [G, dif_pos hw]
-      exact huniq.self_of_nhds.symm
-    exact (hg z hz).congr heq.symm
-  · intro z hz
-    simpa only [G, dif_pos hz] using (hfg z hz).self_of_nhds
-  · intro z hz
-    simp only [G, dif_neg hz]
-theorem exists_global_analytic_quotient {f P : ℂ → ℂ} {U : Set ℂ}
-    (hU : IsOpen U) (hf : AnalyticOnNhd ℂ f U) (hP : AnalyticOnNhd ℂ P U)
-    (k : ℕ) (hzero : ∀ z ∈ U, P z = 0 → deriv P z ≠ 0 ∧
-      (k : ℕ∞) ≤ analyticOrderAt f z) :
-    ∃ G : ℂ → ℂ, AnalyticOnNhd ℂ G U ∧
-      (∀ z ∈ U, f z = P z ^ k * G z) ∧ (∀ z ∉ U, G z = 0) := by
-  apply glue_analytic_quotients hU k hP
-  · intro z hz
-    by_cases hPz : P z = 0
-    · rw [(hP z hz).analyticOrderAt_eq_one_of_zero_deriv_ne_zero hPz (hzero z hz hPz).1]
-      simp
-    · rw [(hP z hz).analyticOrderAt_eq_zero.mpr hPz]
-      simp
-  · intro z hz
-    exact exists_analytic_quotient (hf z hz) (hP z hz) k (hzero z hz)
 end Nagata.LocalDivision
 end
 section
@@ -4538,40 +4194,6 @@ end Nagata.FiberCoordinateChange
 end
 section
 namespace Nagata.LocalDivision
-theorem quotient_transition_off_zero {T : ℂ → ℂ} {f P G A B : ℂ → ℂ}
-    (k : ℕ) (z : ℂ) (hP : P z ≠ 0) (hB : B z ≠ 0)
-    (hfz : f z = P z ^ k * G z) (hfT : f (T z) = P (T z) ^ k * G (T z))
-    (htf : f (T z) = A z * f z) (htP : P (T z) = B z * P z) :
-    G (T z) = (A z / B z ^ k) * G z := by
-  have heq : P (T z) ^ k * G (T z) = A z * (P z ^ k * G z) := by
-    rw [← hfT, htf, hfz]
-  rw [htP, mul_pow] at heq
-  have hcancel : B z ^ k * G (T z) = A z * G z := by
-    apply mul_left_cancel₀ (pow_ne_zero k hP)
-    calc
-      P z ^ k * (B z ^ k * G (T z)) = (B z ^ k * P z ^ k) * G (T z) := by ring
-      _ = A z * (P z ^ k * G z) := heq
-      _ = P z ^ k * (A z * G z) := by ring
-  rw [div_mul_eq_mul_div]
-  apply (eq_div_iff (pow_ne_zero k hB)).mpr
-  rw [mul_comm]
-  exact hcancel
-theorem quotient_transition_global {T : ℂ → ℂ} {f P G A B : ℂ → ℂ}
-    {U : Set ℂ} (hU : IsOpen U) (k : ℕ)
-    (hP : AnalyticOnNhd ℂ P U) (hPfin : ∀ z ∈ U, analyticOrderAt P z ≠ ⊤)
-    (hTU : Set.MapsTo T U U) (hB : ∀ z ∈ U, B z ≠ 0)
-    (hfactor : ∀ z ∈ U, f z = P z ^ k * G z)
-    (htf : ∀ z ∈ U, f (T z) = A z * f z)
-    (htP : ∀ z ∈ U, P (T z) = B z * P z)
-    (hleft : ∀ z ∈ U, ContinuousAt (fun w => G (T w)) z)
-    (hright : ∀ z ∈ U, ContinuousAt (fun w => (A w / B w ^ k) * G w) z) :
-    ∀ z ∈ U, G (T z) = (A z / B z ^ k) * G z := by
-  intro z hz
-  apply continuous_eq_at_of_eq_off_divisor hU hz (hP z hz) (hPfin z hz)
-    (hleft z hz) (hright z hz)
-  intro w hw hPw
-  exact quotient_transition_off_zero k w hPw (hB w hw) (hfactor w hw)
-    (hfactor (T w) (hTU hw)) (htf w hw) (htP w hw)
 end Nagata.LocalDivision
 end
 section
@@ -4597,54 +4219,6 @@ end Nagata.CoefficientSpaces
 end
 section
 namespace Nagata.CoefficientSpaces
-theorem quotient_multiplier_identity {γ δ z : ℂ} (hδ : δ ≠ 0) (hz : z ≠ 0)
-    (n s : ℤ) (k : ℕ) :
-    (γ * z ^ (-n)) / (δ * z ^ (-s)) ^ k =
-      (γ / δ ^ k) * z ^ (-(n - (k : ℤ) * s)) := by
-  have he : -(n - (k : ℤ) * s) = -n - (-s) * (k : ℤ) := by ring
-  rw [he, zpow_sub₀ hz, zpow_mul, zpow_natCast, mul_pow]
-  field_simp
-theorem exists_automorphic_quotient {τ γ δ : ℂ} {n s : ℤ}
-    (hτ : τ ≠ 0) (hδ : δ ≠ 0)
-    (f : Nagata.W08.automorphicSections τ n γ)
-    (P : Nagata.W08.automorphicSections τ s δ)
-    (hf : AnalyticOnNhd ℂ f.val {z | z ≠ 0})
-    (hP : AnalyticOnNhd ℂ P.val {z | z ≠ 0}) (k : ℕ)
-    (hzero : ∀ z ≠ 0, P.val z = 0 → deriv P.val z ≠ 0 ∧
-      (k : ℕ∞) ≤ analyticOrderAt f.val z) :
-    ∃ G : Nagata.W08.automorphicSections τ (n - (k : ℤ) * s) (γ / δ ^ k),
-      ∀ z ≠ 0, f.val z = P.val z ^ k * G.val z := by
-  obtain ⟨G, hG, hfactor, hGoutside⟩ :=
-    Nagata.LocalDivision.exists_global_analytic_quotient isOpen_ne hf hP k hzero
-  have hPfin : ∀ z ≠ 0, analyticOrderAt P.val z ≠ ⊤ := by
-    intro z hz
-    by_cases hPz : P.val z = 0
-    · rw [(hP z hz).analyticOrderAt_eq_one_of_zero_deriv_ne_zero hPz (hzero z hz hPz).1]
-      simp
-    · rw [(hP z hz).analyticOrderAt_eq_zero.mpr hPz]
-      simp
-  have heq : ∀ z ≠ 0, G (τ * z) =
-      ((γ * z ^ (-n)) / (δ * z ^ (-s)) ^ k) * G z := by
-    apply Nagata.LocalDivision.quotient_transition_global isOpen_ne k hP hPfin
-      (fun z hz => mul_ne_zero hτ hz)
-      (fun z hz => mul_ne_zero hδ (zpow_ne_zero _ hz)) hfactor
-      (fun z hz => f.property.2.2 z hz) (fun z hz => P.property.2.2 z hz)
-    · intro z hz
-      exact (hG (τ * z) (mul_ne_zero hτ hz)).continuousAt.comp
-        (continuousAt_const.mul continuousAt_id)
-    · intro z hz
-      have hA : ContinuousAt (fun w : ℂ => γ * w ^ (-n)) z :=
-        continuousAt_const.mul (continuousAt_zpow₀ z (-n) (Or.inl hz))
-      have hB : ContinuousAt (fun w : ℂ => δ * w ^ (-s)) z :=
-        continuousAt_const.mul (continuousAt_zpow₀ z (-s) (Or.inl hz))
-      exact (hA.div (hB.pow k) (pow_ne_zero k
-        (mul_ne_zero hδ (zpow_ne_zero _ hz)))).mul (hG z hz).continuousAt
-  refine ⟨⟨G, ?_⟩, hfactor⟩
-  refine ⟨hGoutside 0 (by simp), ?_, ?_⟩
-  · intro z hz
-    exact (hG z hz).differentiableAt
-  · intro z hz
-    rw [heq z hz, quotient_multiplier_identity hδ hz]
 end Nagata.CoefficientSpaces
 end
 end OAI
@@ -4654,63 +4228,11 @@ namespace OAI
 section
 noncomputable section
 namespace Nagata.W02
-def multiplierSigma (τ : ℝ) (γ : ℂ) : ℝ := Real.log ‖γ‖ / Real.log τ
-def multiplierPhase (γ : ℂ) : ℂ := γ / (‖γ‖ : ℂ)
-theorem rpow_multiplierSigma {τ : ℝ} {γ : ℂ}
-    (hτ : 0 < τ) (hτ1 : τ < 1) (hγ : γ ≠ 0) :
-    τ ^ multiplierSigma τ γ = ‖γ‖ := by
-  have hl : Real.log τ ≠ 0 := ne_of_lt (Real.log_neg hτ hτ1)
-  rw [Real.rpow_def_of_pos hτ, multiplierSigma]
-  have hm : Real.log τ * (Real.log ‖γ‖ / Real.log τ) = Real.log ‖γ‖ :=
-    mul_div_cancel₀ _ hl
-  rw [hm, Real.exp_log (norm_pos_iff.mpr hγ)]
-theorem norm_multiplierPhase {γ : ℂ} (hγ : γ ≠ 0) : ‖multiplierPhase γ‖ = 1 := by
-  unfold multiplierPhase
-  rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_norm,
-    div_self (norm_ne_zero_iff.mpr hγ)]
-theorem multiplier_factorization {τ : ℝ} {γ : ℂ}
-    (hτ : 0 < τ) (hτ1 : τ < 1) (hγ : γ ≠ 0) :
-    γ = multiplierPhase γ * ((τ ^ multiplierSigma τ γ : ℝ) : ℂ) := by
-  rw [rpow_multiplierSigma hτ hτ1 hγ]
-  unfold multiplierPhase
-  have hnorm : (‖γ‖ : ℂ) ≠ 0 := by
-    exact_mod_cast (norm_ne_zero_iff.mpr hγ)
-  exact (div_mul_cancel₀ γ hnorm).symm
-def thetaFrameCenter (n σ : ℝ) : ℝ := (σ - 1 / 2) / n
-theorem thetaFrameCenter_endpoint {n : ℝ} (hn : 0 < n) (σ : ℝ) :
-    σ - thetaFrameCenter n σ * n = 1 / 2 := by
-  unfold thetaFrameCenter
-  rw [div_mul_cancel₀ _ (ne_of_gt hn)]
-  ring
-theorem half_not_integer : (1 / 2 : ℝ) ∉ Set.range (Int.cast : ℤ → ℝ) := by
-  rintro ⟨z, hz⟩
-  have hz0 : (0 : ℤ) < z := by
-    exact_mod_cast (show (0 : ℝ) < (z : ℝ) by rw [hz]; norm_num)
-  have hz1 : z < (1 : ℤ) := by
-    exact_mod_cast (show (z : ℝ) < 1 by rw [hz]; norm_num)
-  omega
-theorem thetaFrameCenter_nonintegral {n : ℝ} (hn : 0 < n) (σ : ℝ) :
-    σ - thetaFrameCenter n σ * n ∉ Set.range (Int.cast : ℤ → ℝ) := by
-  rw [thetaFrameCenter_endpoint hn]
-  exact half_not_integer
-theorem exists_normalized_multiplier_frame {n τ : ℝ} {γ : ℂ}
-    (hn : 0 < n) (hτ : 0 < τ) (hτ1 : τ < 1) (hγ : γ ≠ 0) :
-    ∃ (σ x0 : ℝ) (ε : ℂ), ‖ε‖ = 1 ∧
-      γ = ε * ((τ ^ σ : ℝ) : ℂ) ∧
-      σ - x0 * n = 1 / 2 ∧
-      σ - x0 * n ∉ Set.range (Int.cast : ℤ → ℝ) := by
-  exact ⟨multiplierSigma τ γ, thetaFrameCenter n (multiplierSigma τ γ), multiplierPhase γ,
-    norm_multiplierPhase hγ, multiplier_factorization hτ hτ1 hγ,
-    thetaFrameCenter_endpoint hn _, thetaFrameCenter_nonintegral hn _⟩
 end Nagata.W02
 end
 end
 section
 namespace Nagata.BundleArithmetic
-theorem twisted_source_exponent (d m j s a : ℝ) :
-    (d - 3 * j) * ((s + a) / 3) + (j - m) * s =
-      (d - 3 * m) * ((s + a) / 3) + (m - j) * a := by
-  ring
 theorem first_interval_parameter (d m j s a Δ x₀ : ℝ)
     (hs : s = 9 * x₀ - Δ) :
     ((d - 3 * m) * ((s + a) / 3) + (m - j) * a) -
@@ -4752,29 +4274,6 @@ variable {R : Type*} [CommRing R] [IsDomain R]
 section
 local instance oaiLocInst8 {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] : Algebra (Polynomial R) (Polynomial A) := Polynomial.algebra R A
 noncomputable local instance oaiLocInst9 {R : Type*} [CommSemiring R] {S : Submonoid R} {A : Type*} [CommSemiring A] [Algebra R A] [IsLocalization S A] : IsLocalization (S.map Polynomial.C) (Polynomial A) := Polynomial.isLocalization S A
-theorem polynomial_height_le_one (I : Ideal R[X]) [I.IsPrime]
-    (hC : I.comap Polynomial.C = ⊥) : I.height ≤ 1 := by
-  let K := FractionRing R
-  let M : Submonoid R[X] := (nonZeroDivisors R).map Polynomial.C
-  have hd : Disjoint (M : Set R[X]) (I : Set R[X]) := by
-    refine Set.disjoint_left.mpr ?_
-    rintro p ⟨r, hr, rfl⟩ hp
-    have hr0 : r = 0 := by
-      have : r ∈ I.comap Polynomial.C := hp
-      simpa [hC] using this
-    exact (mem_nonZeroDivisors_iff_ne_zero.mp hr) hr0
-  let J : Ideal K[X] := I.map (algebraMap R[X] K[X])
-  have : J.IsPrime := IsLocalization.isPrime_of_isPrime_disjoint M K[X] I inferInstance hd
-  have he : J.height = I.height := IsLocalization.height_map_of_disjoint M I hd
-  rw [← he]
-  apply (Ideal.height_le_iff (n := 1)).mpr
-  intro Q hQ hQJ
-  have : Q.IsPrime := hQ
-  have hQ0 : Q = ⊥ := by
-    by_contra hQ0
-    have : Q.IsMaximal := IsPrime.to_maximal_ideal hQ0
-    exact hQJ.ne (Ideal.IsMaximal.eq_of_le inferInstance Ideal.IsPrime.ne_top' hQJ.le)
-  simp [hQ0]
 end
 end Nagata.W04.Dimension
 end
@@ -4799,55 +4298,8 @@ section
 noncomputable section
 namespace Nagata.W04.ReducibleSquare
 open Polynomial
-def markTail {K : Type*} [CommSemiring K] (k : ℕ) : K[X] :=
-  ∏ j ∈ Finset.range (k - 1), (X + C ((j + 2 : ℕ) : K))
-def firstMark (k i : ℕ) : ℕ := if i = 0 then k + 1 else 1
-def markPolynomial {K : Type*} [CommSemiring K] (k i : ℕ) : K[X] :=
-  (X + C ((firstMark k i : ℕ) : K)) * markTail k
 variable {K : Type*} [Field K]
- theorem markTail_monic (k : ℕ) : (markTail k : K[X]).Monic := by
-  exact monic_prod_of_monic _ _ (fun j _ => monic_X_add_C _)
- theorem markTail_natDegree (k : ℕ) : (markTail k : K[X]).natDegree = k - 1 := by
-  unfold markTail
-  rw [natDegree_prod_of_monic _ _ (fun j _ => monic_X_add_C _)]
-  simp_rw [natDegree_X_add_C]
-  simp
- theorem markPolynomial_monic (k i : ℕ) : (markPolynomial k i : K[X]).Monic :=
-  (monic_X_add_C _).mul (markTail_monic k)
- theorem markPolynomial_natDegree (k i : ℕ) (hk : 0 < k) :
-    (markPolynomial k i : K[X]).natDegree = k := by
-  unfold markPolynomial
-  rw [(monic_X_add_C _).natDegree_mul (markTail_monic k), natDegree_X_add_C,
-    markTail_natDegree]
-  omega
 variable [CharZero K]
- theorem markTail_eval_nat_ne_zero (k n : ℕ) : (markTail k : K[X]).eval (n : K) ≠ 0 := by
-  unfold markTail
-  rw [eval_prod]
-  apply Finset.prod_ne_zero_iff.mpr
-  intro j hj
-  simp only [eval_add, eval_X, eval_C]
-  exact_mod_cast (show n + (j + 2) ≠ 0 by omega)
- theorem firstMark_pos (k i : ℕ) : 0 < firstMark k i := by
-  unfold firstMark
-  split <;> omega
- theorem markPolynomial_eval_nat_ne_zero (k i n : ℕ) :
-    (markPolynomial k i : K[X]).eval (n : K) ≠ 0 := by
-  unfold markPolynomial
-  rw [eval_mul, eval_add, eval_X, eval_C]
-  apply mul_ne_zero _ (markTail_eval_nat_ne_zero k n)
-  exact_mod_cast (show n + firstMark k i ≠ 0 by have := firstMark_pos k i; omega)
- theorem marked_linear_factors_coprime (u v : ℕ) (huv : u ≠ v) :
-    IsCoprime (X + C (u : K)) (X + C (v : K)) := by
-  have huv' : -(u : K) ≠ -(v : K) := by
-    intro h
-    have h' : (u : K) = (v : K) := neg_injective h
-    exact huv (Nat.cast_injective h')
-  simpa only [C_neg, sub_neg_eq_add] using
-    (isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr huv').isUnit)
- theorem firstMark_ne_tail (k i j : ℕ) (hj : j < k - 1) : firstMark k i ≠ j + 2 := by
-  unfold firstMark
-  split <;> omega
 end Nagata.W04.ReducibleSquare
 end
 end
@@ -4869,35 +4321,15 @@ section
 noncomputable section
 namespace Nagata.W06.LineArrangement
 open scoped BigOperators
-def markedCoordinate (k i : ℕ) (s : Fin k) : ℕ :=
-  if s.val = 0 then Nagata.W04.ReducibleSquare.firstMark k i else s.val + 1
 variable {K : Type*} [Field K]
-def graphValue (i : ℕ) (U : K) : K := (i : K) ^ 2 - (i : K) * U
-def lineValue (i : ℕ) (U Y : K) : K := Y - graphValue i U
-def markedPoint (K : Type*) [Field K] (k : ℕ) (i s : Fin k) : K × K :=
-  let U : K := -(markedCoordinate k i.val s : K)
-  (U, graphValue i.val U)
 variable [CharZero K]
-omit [CharZero K] in
-theorem markedPoint_on_line (k : ℕ) (i s : Fin k) :
-    lineValue i.val (markedPoint K k i s).1 (markedPoint K k i s).2 = 0 := by
-  simp [markedPoint, lineValue]
-def markedPoints (K : Type*) [Field K] (k : ℕ) : Finset (K × K) := by
-  classical
-  exact Finset.univ.image (fun p : Fin k × Fin k => markedPoint K k p.1 p.2)
 end Nagata.W06.LineArrangement
 end
 end
 section
 noncomputable section
 namespace Nagata.W06.LineArrangement
-def additionalPoint (K : Type*) [Field K] (k : ℕ) : K × K :=
-  (-((k + 2 : ℕ) : K), 0)
 variable {K : Type*} [Field K] [CharZero K]
-omit [CharZero K] in
-theorem additionalPoint_on_zero (k : ℕ) :
-    lineValue 0 (additionalPoint K k).1 (additionalPoint K k).2 = 0 := by
-  simp [additionalPoint, lineValue, graphValue]
 end Nagata.W06.LineArrangement
 end
 end
@@ -4909,7 +4341,6 @@ section
 noncomputable section
 namespace Nagata.ProjectiveGeometry
 open scoped BigOperators
-abbrev PlanePoint := Projectivization ℂ (Fin 3 → ℂ)
 structure MultihomogeneousEquation (r : ℕ) where
   polynomial : MvPolynomial (Fin r × Fin 3) ℂ
   multidegree : Fin r → ℕ
@@ -4985,17 +4416,6 @@ section
 noncomputable section
 namespace Nagata.W16
 abbrev PlanePolynomial := MvPolynomial (Fin 3) ℂ
-theorem homogeneous_eval_scale {σ K : Type*} [CommSemiring K]
-    {F : MvPolynomial σ K} {d : ℕ} (hF : F.IsHomogeneous d)
-    (x : σ → K) (a : K) :
-    MvPolynomial.eval (fun i => a * x i) F = a ^ d * MvPolynomial.eval x F := by
-  classical
-  simp only [MvPolynomial.eval_eq, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro u hu
-  simp only [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-  rw [← hF.degree_eq_sum_deg_support hu]
-  ac_rfl
 structure NonzeroHomogeneousForm (d : ℕ) where
   polynomial : PlanePolynomial
   homogeneous : polynomial.IsHomogeneous d
@@ -5114,15 +4534,6 @@ theorem basisJetMatrix_mulVec_repr (e : Basis ι K V) (J : V →ₗ[K] (κ → K
   have h := congrFun (congrArg J (e.sum_repr v)) row
   simpa only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
     basisJetMatrix, Matrix.mulVec, dotProduct, mul_comm] using h
-theorem injective_of_basisJetMatrix (e : Basis ι K V) (J : V →ₗ[K] (κ → K))
-    (h : Function.Injective (basisJetMatrix e J).mulVec) : Function.Injective J := by
-  intro v w hvw
-  apply e.repr.injective
-  apply Finsupp.ext
-  intro i
-  have hc : (fun i => e.repr v i) = (fun i => e.repr w i) := h (by
-    rw [basisJetMatrix_mulVec_repr, basisJetMatrix_mulVec_repr, hvw])
-  exact congrFun hc i
 theorem basisJetMatrix_nonzero_kernel (e : Basis ι K V) (J : V →ₗ[K] (κ → K))
     (v : V) (hv : v ≠ 0) (hJ : J v = 0) :
     ∃ c : ι → K, c ≠ 0 ∧ (basisJetMatrix e J).mulVec c = 0 := by
@@ -5159,17 +4570,6 @@ theorem eventually_injective_of_entrywise {l : Filter α}
   exact (eventually_det_ne_zero_of_entrywise hB h₀).mono fun t ht =>
     Matrix.mulVec_injective_of_isUnit
       ((B t).isUnit_iff_isUnit_det.mpr (isUnit_iff_ne_zero.mpr ht))
-theorem eventually_injective_of_nonzero_minor {l : Filter α}
-    {B : α → Matrix κ ι ℂ} {B₀ : Matrix κ ι ℂ} (row : ι → κ)
-    (hB : ∀ i j, Tendsto (fun t => B t i j) l (𝓝 (B₀ i j)))
-    (h₀ : (B₀.submatrix row id).det ≠ 0) :
-    ∀ᶠ t in l, Function.Injective (B t).mulVec := by
-  have hminor : ∀ᶠ t in l,
-      Function.Injective ((B t).submatrix row id).mulVec :=
-    eventually_injective_of_entrywise (fun i j => hB (row i) j) h₀
-  exact hminor.mono fun t ht x y hxy => ht (by
-    funext i
-    exact congrFun hxy (row i))
 theorem eventually_injective_of_left_inverse [Fintype κ]
     {l : Filter α} {B : α → Matrix κ ι ℂ} {B₀ : Matrix κ ι ℂ}
     (C : Matrix ι κ ℂ) (hC : C * B₀ = 1)
@@ -5200,19 +4600,6 @@ end
 section
 namespace Nagata.Workers.W11
 variable {ρ κ K : Type*} [Fintype ρ] [Fintype κ] [DecidableEq κ]
-omit [Fintype ρ] [DecidableEq κ] in
-theorem not_nonzero_kernel_of_isEmpty_columns [CommRing K] [IsEmpty κ]
-    (A : Matrix ρ κ K) : ¬ ∃ c : κ → K, c ≠ 0 ∧ A.mulVec c = 0 := by
-  rintro ⟨c, hc, _⟩
-  exact hc (Subsingleton.elim _ _)
-omit [Fintype ρ] in
-theorem not_all_maximal_minors_zero_of_isEmpty_columns
-    [CommRing K] [Nontrivial K] [IsEmpty κ]
-    (A : Matrix ρ κ K) :
-    ¬ ∀ s : κ → ρ, Matrix.det (fun i j => A (s i) j) = 0 := by
-  intro h
-  have hz := h (fun i => isEmptyElim i)
-  exact (one_ne_zero : (1 : K) ≠ 0) (Matrix.det_isEmpty.symm.trans hz)
 end Nagata.Workers.W11
 end
 end OAI
@@ -6351,36 +5738,7 @@ end
 section
 noncomputable section
 namespace Nagata.W06.LineArrangement
-def extraPoint (K : Type*) [Field K] (k t : ℕ) : K × K :=
-  (-((k + 2 + t : ℕ) : K), 0)
 variable {K : Type*} [Field K] [CharZero K]
-omit [CharZero K] in
-theorem extraPoint_zero (k : ℕ) : extraPoint K k 0 = additionalPoint K k := by
-  simp [extraPoint, additionalPoint]
-omit [CharZero K] in
-theorem extraPoint_on_zero (k t : ℕ) :
-    lineValue 0 (extraPoint K k t).1 (extraPoint K k t).2 = 0 := by
-  simp [extraPoint, lineValue, graphValue]
-def manyMarkedPoints (K : Type*) [Field K] (k n : ℕ) : Finset (K × K) := by
-  classical
-  exact markedPoints K k ∪ (Finset.range n).image (extraPoint K k)
-omit [CharZero K] in
-theorem markedPoint_mem_manyMarkedPoints (k n : ℕ) (i s : Fin k) :
-    markedPoint K k i s ∈ manyMarkedPoints K k n := by
-  classical
-  apply Finset.mem_union_left
-  exact Finset.mem_image.mpr ⟨(i, s), Finset.mem_univ _, rfl⟩
-omit [CharZero K] in
-theorem extraPoint_mem_manyMarkedPoints (k n t : ℕ) (ht : t < n) :
-    extraPoint K k t ∈ manyMarkedPoints K k n := by
-  classical
-  apply Finset.mem_union_right
-  exact Finset.mem_image.mpr ⟨t, Finset.mem_range.mpr ht, rfl⟩
-omit [CharZero K] in
-theorem triangle_additionalPoint_mem (r : ℕ) (hr : 10 ≤ r) :
-    additionalPoint K 3 ∈ manyMarkedPoints K 3 (r - 9) := by
-  rw [← extraPoint_zero]
-  exact extraPoint_mem_manyMarkedPoints 3 (r - 9) 0 (by omega)
 end Nagata.W06.LineArrangement
 end
 end
@@ -6682,17 +6040,6 @@ end
 end
 section
 namespace Nagata.CoefficientSpaces
-theorem exists_holomorphic_quotient {τ γ δ : ℂ} {n s : ℤ}
-    (hτ : τ ≠ 0) (hδ : δ ≠ 0)
-    (f : Nagata.W08.automorphicSections τ n γ)
-    (P : Nagata.W08.automorphicSections τ s δ) (k : ℕ)
-    (hzero : ∀ z ≠ 0, P.val z = 0 → deriv P.val z ≠ 0 ∧
-      (k : ℕ∞) ≤ analyticOrderAt f.val z) :
-    ∃ G : Nagata.W08.automorphicSections τ (n - (k : ℤ) * s) (γ / δ ^ k),
-      ∀ z ≠ 0, f.val z = P.val z ^ k * G.val z :=
-  exists_automorphic_quotient hτ hδ f P
-    (Nagata.W08.automorphicSection_analyticOnNhd f)
-    (Nagata.W08.automorphicSection_analyticOnNhd P) k hzero
 end Nagata.CoefficientSpaces
 end
 section
@@ -6726,10 +6073,6 @@ theorem thetaPositive_multipliable {τ : ℂ} (hτ : ‖τ‖ < 1) (z : ℂ) :
   simpa only [mul_neg, sub_eq_add_neg] using
     Complex.multipliable_one_add_of_summable
       ((summable_geometric_of_norm_lt_one hτ).mul_right (-z))
-theorem thetaProduct_eq_source (τ z : ℂ) :
-    thetaProduct τ z = (∏' n : ℕ, (1 - τ ^ n * z)) *
-      ∏' n : ℕ, (1 - τ ^ (n + 1) / z) := by
-  simp only [thetaProduct, thetaPositive, div_eq_mul_inv, pow_succ, mul_assoc]
 theorem thetaPositive_shift {τ : ℂ} (hτ : ‖τ‖ < 1) (z : ℂ) :
     thetaPositive τ z = (1 - z) * thetaPositive τ (τ * z) := by
   have hm : Multipliable (fun n : ℕ ↦ 1 - τ ^ (n + 1) * z) := by
@@ -6756,13 +6099,6 @@ theorem thetaProduct_automorphy {τ z : ℂ} (hτ : ‖τ‖ < 1)
           thetaPositive τ (τ * z⁻¹)) := by ac_rfl
     _ = -z⁻¹ * (thetaPositive τ z * thetaPositive τ (τ * z⁻¹)) := by
       rw [← thetaPositive_shift hτ z]
-theorem thetaProduct_automorphy_real {τ : ℝ} (hτ0 : 0 < τ) (hτ1 : τ < 1)
-    {z : ℂ} (hz : z ≠ 0) :
-    thetaProduct (τ : ℂ) ((τ : ℂ) * z) = -z⁻¹ * thetaProduct (τ : ℂ) z := by
-  apply thetaProduct_automorphy
-  · simpa only [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hτ0] using hτ1
-  · exact Complex.ofReal_ne_zero.mpr (ne_of_gt hτ0)
-  · exact hz
 theorem thetaProduct_scaled_automorphy {τ a z : ℂ} (hτ : ‖τ‖ < 1)
     (hτ0 : τ ≠ 0) (ha : a ≠ 0) (hz : z ≠ 0) :
     thetaProduct τ ((τ * z) / a) = (-a) * z⁻¹ * thetaProduct τ (z / a) := by
@@ -6818,22 +6154,6 @@ theorem thetaPositive_hasProdUniformlyOn_comp {α : Type*} [TopologicalSpace α]
     fun n ↦ (continuousOn_const.mul hg).neg
   simpa only [sub_eq_add_neg, thetaPositive] using
     Summable.hasProdUniformlyOn_nat_one_add hK hu hb hc
-theorem thetaNegative_hasProdUniformlyOn {τ : ℂ} (hτ : ‖τ‖ < 1)
-    {K : Set ℂ} (hK : IsCompact K) (hz : ∀ z ∈ K, z ≠ 0) :
-    HasProdUniformlyOn (fun (n : ℕ) (z : ℂ) ↦ 1 - τ ^ (n + 1) / z)
-      (fun z ↦ thetaPositive τ (τ * z⁻¹)) K := by
-  have hg : ContinuousOn (fun z : ℂ ↦ τ * z⁻¹) K :=
-    continuousOn_const.mul (continuousOn_id.inv₀ hz)
-  obtain ⟨R, hR⟩ := (hK.image_of_continuousOn hg).isBounded.exists_norm_le
-  have hu := thetaPositive_hasProdUniformlyOn_comp hτ hK
-    (fun z : ℂ ↦ τ * z⁻¹) hg R (fun z hz ↦ hR _ ⟨z, hz, rfl⟩)
-  simpa only [pow_succ, div_eq_mul_inv, mul_assoc] using hu
-theorem thetaNegative_hasProdLocallyUniformlyOn {τ : ℂ} (hτ : ‖τ‖ < 1) :
-    HasProdLocallyUniformlyOn (fun (n : ℕ) (z : ℂ) ↦ 1 - τ ^ (n + 1) / z)
-      (fun z ↦ thetaPositive τ (τ * z⁻¹)) {z : ℂ | z ≠ 0} := by
-  apply hasProdLocallyUniformlyOn_of_forall_compact isOpen_ne
-  intro K hKs hK
-  exact thetaNegative_hasProdUniformlyOn hτ hK (fun z hz ↦ hKs hz)
 theorem thetaPositive_hasProdLocallyUniformlyOn {τ : ℂ} (hτ : ‖τ‖ < 1) :
     HasProdLocallyUniformlyOn (fun (n : ℕ) (z : ℂ) ↦ 1 - τ ^ n * z)
       (thetaPositive τ) Set.univ := by
@@ -6927,15 +6247,6 @@ theorem thetaProduct_eq_zero_iff_zpow {τ z : ℂ} (hτ : ‖τ‖ < 1)
       | zero => exact Or.inl ⟨0, by simp⟩
       | succ n => exact Or.inr ⟨n, zpow_natCast τ (n + 1)⟩
     | negSucc n => exact Or.inl ⟨n + 1, by simp only [zpow_negSucc]⟩
-theorem thetaProduct_scaled_eq_zero_iff {τ a z : ℂ} (hτ : ‖τ‖ < 1)
-    (hτ0 : τ ≠ 0) (ha : a ≠ 0) (hz : z ≠ 0) :
-    thetaProduct τ (z / a) = 0 ↔ ∃ k : ℤ, z = a * τ ^ k := by
-  rw [thetaProduct_eq_zero_iff_zpow hτ hτ0 (div_ne_zero hz ha)]
-  constructor
-  · rintro ⟨k, hk⟩
-    exact ⟨k, by simpa only [mul_comm] using (div_eq_iff ha).mp hk⟩
-  · rintro ⟨k, hk⟩
-    exact ⟨k, (div_eq_iff ha).mpr (by simpa only [mul_comm] using hk)⟩
 end Nagata.W21
 end
 section
@@ -7019,13 +6330,6 @@ theorem markedThetaProduct_differentiableAt {ι : Type*} [Fintype ι]
   classical
   exact DifferentiableAt.fun_finsetProd fun i _ ↦
     thetaProduct_scaled_differentiableAt hτ (ha i) hz
-theorem markedThetaProduct_eq_zero_iff {ι : Type*} [Fintype ι]
-    {τ : ℂ} {a : ι → ℂ} {z : ℂ} (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0)
-    (ha : ∀ i, a i ≠ 0) (hz : z ≠ 0) :
-    markedThetaProduct τ a z = 0 ↔ ∃ i, ∃ k : ℤ, z = a i * τ ^ k := by
-  classical
-  simp only [markedThetaProduct, Finset.prod_eq_zero_iff, Finset.mem_univ, true_and,
-    thetaProduct_scaled_eq_zero_iff hτ hτ0 (ha _) hz]
 theorem thetaProduct_scaled_zero_has_nonzero_deriv {τ a z : ℂ}
     (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0) (hz : z ≠ 0)
     (hf : thetaProduct τ (z / a) = 0) :
@@ -7046,56 +6350,6 @@ namespace OAI
 section
 noncomputable section
 namespace Nagata.W08
-theorem exists_complex_nonroot {ι : Type*} [Countable ι]
-    (p : ι → Polynomial ℂ) (hp : ∀ i, p i ≠ 0) :
-    ∃ b : ℂ, ∀ i, (p i).eval b ≠ 0 := by
-  let : Uncountable ℂ := Cardinal.aleph0_lt_mk_iff.mp (by
-    rw [Cardinal.mk_complex]
-    exact Cardinal.cantor Cardinal.aleph0)
-  let B : Set ℂ := ⋃ i, {b | (p i).IsRoot b}
-  have hB : B.Countable := Set.countable_iUnion fun i =>
-    (Polynomial.finite_setOfPred_isRoot (hp i)).countable
-  have hex : ∃ b : ℂ, b ∉ B := by
-    by_contra h
-    have hu : B = Set.univ := Set.eq_univ_of_forall fun b =>
-      Classical.not_not.mp (fun hb => h ⟨b, hb⟩)
-    exact Set.not_countable_univ (hu ▸ hB)
-  obtain ⟨b, hb⟩ := hex
-  exact ⟨b, fun i hi => hb (Set.mem_iUnion.mpr ⟨i, hi⟩)⟩
-open Polynomial in
-theorem exists_cubic_second_mark {τ a γ : ℂ} (hτ : τ ≠ 0) (ha : a ≠ 0) :
-    ∃ b : ℂ, b ≠ 0 ∧
-      (∀ k : ℤ, b ≠ a * τ ^ k) ∧
-      (∀ k : ℤ, a ^ 2 * b * τ ^ k + γ ≠ 0) ∧
-      (∀ k : ℤ, a * b ^ 2 * τ ^ k + γ ≠ 0) := by
-  let p : Fin 4 × ℤ → Polynomial ℂ := fun i =>
-    if i.1 = 0 then X else if i.1 = 1 then X - C (a * τ ^ i.2)
-    else if i.1 = 2 then C (a ^ 2 * τ ^ i.2) * X + C γ
-    else C (a * τ ^ i.2) * X ^ 2 + C γ
-  have hp : ∀ i, p i ≠ 0 := by
-    rintro ⟨j, k⟩ he
-    fin_cases j
-    · have hc := congrArg (fun q : Polynomial ℂ => q.coeff 1) he
-      norm_num [p] at hc
-    · have hc := congrArg (fun q : Polynomial ℂ => q.coeff 1) he
-      norm_num [p] at hc
-    · have hc := congrArg (fun q : Polynomial ℂ => q.coeff 1) he
-      change (C (a ^ 2 * τ ^ k) * X + C γ).coeff 1 = (0 : Polynomial ℂ).coeff 1 at hc
-      simp only [coeff_add, coeff_C_mul_X, coeff_C, coeff_zero] at hc
-      norm_num [ha, zpow_ne_zero k hτ] at hc
-    · have hc := congrArg (fun q : Polynomial ℂ => q.coeff 2) he
-      change (C (a * τ ^ k) * X ^ 2 + C γ).coeff 2 = (0 : Polynomial ℂ).coeff 2 at hc
-      simp only [coeff_add, coeff_C_mul_X_pow, coeff_C, coeff_zero] at hc
-      norm_num [ha, zpow_ne_zero k hτ] at hc
-  obtain ⟨b, hb⟩ := exists_complex_nonroot p hp
-  refine ⟨b, ?_, ?_, ?_, ?_⟩
-  · simpa [p] using hb (0, 0)
-  · intro k
-    simpa [p, sub_ne_zero] using hb (1, k)
-  · intro k
-    simpa [p, mul_assoc, mul_left_comm, mul_comm] using hb (2, k)
-  · intro k
-    simpa [p, mul_assoc, mul_left_comm, mul_comm] using hb (3, k)
 end Nagata.W08
 end
 end
@@ -7172,29 +6426,11 @@ end
 section
 namespace Nagata.W08
 open Nagata.W21 Filter Topology
-theorem thetaProductSection_zero_iff {τ a z : ℂ}
-    (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0) (hz : z ≠ 0) :
-    (thetaProductSection hτ hτ0 ha).val z = 0 ↔ ∃ k : ℤ, z = a * τ ^ k := by
-  rw [thetaProductSection_apply hτ hτ0 ha hz]
-  exact thetaProduct_scaled_eq_zero_iff hτ hτ0 ha hz
 @[simp] theorem thetaProductSection_at_mark {τ a : ℂ}
     (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0) :
     (thetaProductSection hτ hτ0 ha).val a = 0 := by
   rw [thetaProductSection_apply hτ hτ0 ha ha, div_self ha]
   exact thetaProduct_one hτ
-theorem thetaProductSection_deriv {τ a z : ℂ}
-    (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0) (hz : z ≠ 0) :
-    deriv (thetaProductSection hτ hτ0 ha).val z =
-      deriv (fun w ↦ thetaProduct τ (w / a)) z := by
-  apply Filter.EventuallyEq.deriv_eq
-  exact normalizeAtZero_eventuallyEq (fun w ↦ thetaProduct τ (w / a)) hz
-theorem thetaProductSection_zero_has_nonzero_deriv {τ a z : ℂ}
-    (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0) (hz : z ≠ 0)
-    (hf : (thetaProductSection hτ hτ0 ha).val z = 0) :
-    deriv (thetaProductSection hτ hτ0 ha).val z ≠ 0 := by
-  rw [thetaProductSection_deriv hτ hτ0 ha hz]
-  apply thetaProduct_scaled_zero_has_nonzero_deriv hτ hτ0 ha hz
-  simpa only [thetaProductSection_apply hτ hτ0 ha hz] using hf
 end Nagata.W08
 end
 section
@@ -7261,118 +6497,6 @@ section
 namespace Nagata.W09
 open Complex Metric
 open Nagata.W07 Nagata.W22
-noncomputable def thetaCircleMajorant (τ σ x₀ : ℝ) (n K : ℤ) (p : ℤ) : ℝ :=
-  thetaDiskMajorant (n : ℝ) (K : ℝ) (2 * Real.pi)
-    (Real.exp ((n : ℝ) * (2 * Real.pi)) *
-      τ ^ thetaMargin (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ))) 0 p
-theorem thetaCircleMajorant_summable {τ : ℝ} (hτ : 0 < τ)
-    (σ x₀ : ℝ) {n : ℤ} (hn : 0 ≤ n) (K : ℤ)
-    (hhalf : Real.exp ((n : ℝ) * (2 * Real.pi)) *
-      τ ^ thetaMargin (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ)) ≤ 1 / 2) :
-    Summable (thetaCircleMajorant τ σ x₀ n K) := by
-  exact summable_thetaDiskMajorant (by exact_mod_cast hn)
-    (mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg hτ.le _)) hhalf _ _ _
-theorem normalizedLaurentMonomial_circle_bound {τ : ℝ} (hτ : 0 < τ) (hτone : τ ≤ 1)
-    (σ x₀ : ℝ) {ε : ℂ} (hε : ‖ε‖ = 1) {n : ℤ} (hn : 0 ≤ n)
-    (K p : ℤ) {z : ℂ} (hz : z ∈ sphere 0 (τ ^ x₀)) :
-    ‖normalizedLaurentCoefficient τ σ x₀ ε n K p * z ^ (K + n * p)‖ ≤
-      thetaCircleMajorant τ σ x₀ n K p := by
-  obtain ⟨θ, hθ, rfl⟩ := exists_circle_angle_of_mem_sphere (Real.rpow_pos_of_pos hτ _) hz
-  have hx : ‖(θ : ℂ) * Complex.I‖ ≤ 2 * Real.pi := by
-    simpa only [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_I, mul_one,
-      abs_of_pos hθ.1] using hθ.2
-  have heval : circleMap 0 (τ ^ x₀) θ = ((τ ^ x₀ : ℝ) : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) := by
-    simp only [circleMap, zero_add]
-  rw [heval, normalizedLaurentCoefficient_eval hτ]
-  simpa only [thetaCircleMajorant, thetaDiskMajorant, pow_zero, mul_one] using
-    norm_normalizedThetaTerm_le (by exact_mod_cast hn) hτ hτone hε
-      (by positivity : 0 ≤ 2 * Real.pi) hx p
-theorem normalizedLaurentMonomial_hasSum_on_circle
-    {τ : ℝ} (hτ : 0 < τ) (hτone : τ ≤ 1) (σ x₀ : ℝ)
-    {ε : ℂ} (hε : ‖ε‖ = 1) {n : ℤ} (hn : 0 ≤ n) (K : ℤ)
-    (hhalf : Real.exp ((n : ℝ) * (2 * Real.pi)) *
-      τ ^ thetaMargin (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ)) ≤ 1 / 2)
-    (f : ℂ → ℂ)
-    (hlocal : ∀ x : ℂ, f (((τ ^ x₀ : ℝ) : ℂ) * Complex.exp x) =
-      ∑' p : ℤ, normalizedThetaTerm (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ))
-        (K : ℝ) ε τ p x)
-    {z : ℂ} (hz : z ∈ sphere 0 (τ ^ x₀)) :
-    HasSum (fun p : ℤ => normalizedLaurentCoefficient τ σ x₀ ε n K p * z ^ (K + n * p)) (f z) := by
-  obtain ⟨θ, hθ, rfl⟩ := exists_circle_angle_of_mem_sphere (Real.rpow_pos_of_pos hτ _) hz
-  have hx : ‖(θ : ℂ) * Complex.I‖ ≤ 2 * Real.pi := by
-    simpa only [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_I, mul_one,
-      abs_of_pos hθ.1] using hθ.2
-  have heval : circleMap 0 (τ ^ x₀) θ = ((τ ^ x₀ : ℝ) : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) := by
-    simp only [circleMap, zero_add]
-  rw [heval, hlocal]
-  simpa only [normalizedLaurentCoefficient_eval hτ, normalizedThetaSeries] using
-    hasSum_normalizedThetaTerm_on_disk (by exact_mod_cast hn) hτ hτone hε
-      (by positivity : 0 ≤ 2 * Real.pi) hhalf hx
-theorem analyticLaurentCoeff_of_local_theta_series
-    {τ : ℝ} (hτ : 0 < τ) (hτone : τ ≤ 1) (σ x₀ : ℝ)
-    {ε : ℂ} (hε : ‖ε‖ = 1) {n : ℤ} (hn : 0 < n) (K : ℤ)
-    (hhalf : Real.exp ((n : ℝ) * (2 * Real.pi)) *
-      τ ^ thetaMargin (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ)) ≤ 1 / 2)
-    (f : ℂ → ℂ)
-    (hlocal : ∀ x : ℂ, f (((τ ^ x₀ : ℝ) : ℂ) * Complex.exp x) =
-      ∑' p : ℤ, normalizedThetaTerm (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ))
-        (K : ℝ) ε τ p x) (p : ℤ) :
-    analyticLaurentCoeff (τ ^ x₀) f (K + n * p) = normalizedLaurentCoefficient τ σ x₀ ε n K p := by
-  refine analyticLaurentCoeff_monomial_series_at (Real.rpow_pos_of_pos hτ _)
-    (normalizedLaurentCoefficient τ σ x₀ ε n K) (fun p : ℤ => K + n * p)
-    ?_ f (thetaCircleMajorant τ σ x₀ n K)
-    (thetaCircleMajorant_summable hτ σ x₀ hn.le K hhalf) ?_ ?_ p
-  · intro a b hab
-    exact mul_left_cancel₀ hn.ne' (add_left_cancel hab)
-  · intro i z hz
-    exact normalizedLaurentMonomial_circle_bound hτ hτone σ x₀ hε hn.le K i hz
-  · intro z hz
-    exact normalizedLaurentMonomial_hasSum_on_circle hτ hτone σ x₀ hε hn.le K hhalf f hlocal hz
-theorem analyticLaurentCoeff_local_theta_off_residue
-    {τ : ℝ} (hτ : 0 < τ) (hτone : τ ≤ 1) (σ x₀ : ℝ)
-    {ε : ℂ} (hε : ‖ε‖ = 1) {n : ℤ} (hn : 0 ≤ n) (K : ℤ)
-    (hhalf : Real.exp ((n : ℝ) * (2 * Real.pi)) *
-      τ ^ thetaMargin (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ)) ≤ 1 / 2)
-    (f : ℂ → ℂ)
-    (hlocal : ∀ x : ℂ, f (((τ ^ x₀ : ℝ) : ℂ) * Complex.exp x) =
-      ∑' p : ℤ, normalizedThetaTerm (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ))
-        (K : ℝ) ε τ p x) (k : ℤ) (hk : k % n ≠ K % n) :
-    analyticLaurentCoeff (τ ^ x₀) f k = 0 := by
-  refine analyticLaurentCoeff_monomial_series_eq_zero (Real.rpow_pos_of_pos hτ _)
-    (normalizedLaurentCoefficient τ σ x₀ ε n K) (fun p : ℤ => K + n * p)
-    f (thetaCircleMajorant τ σ x₀ n K)
-    (thetaCircleMajorant_summable hτ σ x₀ hn K hhalf) ?_ ?_ k ?_
-  · intro i z hz
-    exact normalizedLaurentMonomial_circle_bound hτ hτone σ x₀ hε hn K i hz
-  · intro z hz
-    exact normalizedLaurentMonomial_hasSum_on_circle hτ hτone σ x₀ hε hn K hhalf f hlocal hz
-  · rintro ⟨p, hp⟩
-    apply hk
-    rw [← hp]
-    simp
-theorem analyticLaurentCoeff_local_theta_eq_supportedOrbit
-    {τ : ℝ} (hτ : 0 < τ) (hτone : τ ≤ 1) (σ x₀ : ℝ)
-    {ε : ℂ} (hε : ‖ε‖ = 1) {n : ℤ} (hn : 0 < n) (K : ℤ)
-    (hhalf : Real.exp ((n : ℝ) * (2 * Real.pi)) *
-      τ ^ thetaMargin (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ)) ≤ 1 / 2)
-    (f : ℂ → ℂ)
-    (hlocal : ∀ x : ℂ, f (((τ ^ x₀ : ℝ) : ℂ) * Complex.exp x) =
-      ∑' p : ℤ, normalizedThetaTerm (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ))
-        (K : ℝ) ε τ p x) (k : ℤ) :
-    analyticLaurentCoeff (τ ^ x₀) f k =
-      supportedOrbitCoefficient (τ : ℂ) (ε * ((τ ^ σ : ℝ) : ℂ)) n K
-        ((τ ^ (-x₀ * (K : ℝ)) : ℝ) : ℂ) k := by
-  by_cases hdiv : n ∣ k - K
-  · let p := (k - K) / n
-    have hp : n * p = k - K := Int.mul_ediv_cancel_of_dvd hdiv
-    have hk : k = K + n * p := by omega
-    rw [hk, analyticLaurentCoeff_of_local_theta_series hτ hτone σ x₀ hε hn K hhalf f hlocal,
-      supportedOrbitCoefficient_on_orbit _ _ hn.ne', normalizedLaurentCoefficient_eq_orbitValue hτ]
-  · have hres : k % n ≠ K % n := by
-      intro heq
-      exact hdiv (Int.dvd_of_emod_eq_zero (Int.emod_eq_emod_iff_emod_sub_eq_zero.mp heq))
-    rw [analyticLaurentCoeff_local_theta_off_residue hτ hτone σ x₀ hε hn.le K hhalf f hlocal k hres]
-    simp only [supportedOrbitCoefficient, if_neg hdiv]
 end Nagata.W09
 end
 section
@@ -7560,22 +6684,6 @@ section
 noncomputable section
 namespace Nagata.W09
 open Nagata.W07
-theorem laurentCoefficientMap_normalizedSourceThetaSection
-    (n K : ℤ) (hn : 0 < n) (σ x₀ : ℝ)
-    {ε : ℂ} (hε : ε ≠ 0) (hunit : ‖ε‖ = 1)
-    {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    (hhalf : Real.exp ((n : ℝ) * (2 * Real.pi)) *
-      τ ^ thetaMargin (n : ℝ) ((K : ℝ) - σ + x₀ * (n : ℝ)) ≤ 1 / 2) (k : ℤ) :
-    laurentCoefficientMap (τ : ℂ) n (ε * ((τ ^ σ : ℝ) : ℂ))
-      (normalizedSourceThetaSection n K hn σ x₀ hε hτ hτone) k =
-      supportedOrbitCoefficient (τ : ℂ) (ε * ((τ ^ σ : ℝ) : ℂ)) n K
-        ((τ ^ (-x₀ * (K : ℝ)) : ℝ) : ℂ) k := by
-  let f := normalizedSourceThetaSection n K hn σ x₀ hε hτ hτone
-  change analyticLaurentCoeff 1 f.val k = _
-  rw [← analyticLaurentCoeff_radius_independent (Real.rpow_pos_of_pos hτ x₀)
-    zero_lt_one f.property.2.1 k]
-  exact analyticLaurentCoeff_local_theta_eq_supportedOrbit hτ hτone.le σ x₀ hunit hn K hhalf
-    f.val (normalizedSourceThetaSection_centered n K hn σ x₀ hε hτ hτone) k
 theorem laurentCoefficientMap_normalizedSourceThetaSection_all_tau
     (n K : ℤ) (hn : 0 < n) (σ x₀ : ℝ)
     {ε : ℂ} (hε : ε ≠ 0) (hunit : ‖ε‖ = 1)
@@ -8100,31 +7208,6 @@ noncomputable section
 open Module
 namespace Nagata.Workers.W10
 open Nagata.W08 Nagata.W09
-theorem positiveSectionBasis_exists {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    (hC : ∀ (n : ℤ) (γ : ℂ), Function.Injective (laurentCoefficientMap (τ : ℂ) n γ))
-    {n : ℤ} (hn : 0 < n) {γ : ℂ} (hγ : γ ≠ 0) :
-    Nonempty (Basis (Fin n.toNat) ℂ (automorphicSections (τ : ℂ) n γ)) := by
-  obtain ⟨σ, x₀, ε, heps, hgamma, _, hU⟩ :=
-    Nagata.W02.exists_normalized_multiplier_frame (show (0 : ℝ) < (n : ℝ) by exact_mod_cast hn) hτ hτone hγ
-  have heps0 : ε ≠ 0 := by intro hz; simp [hz] at heps
-  let b := centeredThetaSectionBasis n hn σ x₀ heps0 heps hτ hτone (hC _ _) hU
-  have hc : Fintype.card (thetaIndices (σ - x₀ * (n : ℝ)) n) = n.toNat := by
-    rw [Fintype.card_coe, card_thetaIndices]
-  let e : thetaIndices (σ - x₀ * (n : ℝ)) n ≃ Fin n.toNat :=
-    (Fintype.equivFin _).trans (finCongr hc)
-  let E : automorphicSections (τ : ℂ) n (ε * ((τ ^ σ : ℝ) : ℂ)) ≃ₗ[ℂ]
-      automorphicSections (τ : ℂ) n γ := LinearEquiv.ofEq _ _ (by rw [hgamma])
-  exact ⟨(b.map E).reindex e⟩
-def positiveSectionBasisFin {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    (hC : ∀ (n : ℤ) (γ : ℂ), Function.Injective (laurentCoefficientMap (τ : ℂ) n γ))
-    {n : ℤ} (hn : 0 < n) {γ : ℂ} (hγ : γ ≠ 0) :
-    Basis (Fin n.toNat) ℂ (automorphicSections (τ : ℂ) n γ) :=
-  Classical.choice (positiveSectionBasis_exists hτ hτone hC hn hγ)
-theorem positiveSection_finrank {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    (hC : ∀ (n : ℤ) (γ : ℂ), Function.Injective (laurentCoefficientMap (τ : ℂ) n γ))
-    {n : ℤ} (hn : 0 < n) {γ : ℂ} (hγ : γ ≠ 0) :
-    Module.finrank ℂ (automorphicSections (τ : ℂ) n γ) = n.toNat := by
-  rw [Module.finrank_eq_card_basis (positiveSectionBasisFin hτ hτone hC hn hγ), Fintype.card_fin]
 end Nagata.Workers.W10
 end
 end
@@ -8527,48 +7610,6 @@ section
 noncomputable section
 namespace Nagata.Workers.W14
 open scoped BigOperators
- theorem homogeneous_one_eq_sum {K : Type*} [Field K]
-    (L : MvPolynomial (Fin 3) K) (hL : L.IsHomogeneous 1) :
-    L = ∑ i : Fin 3, MvPolynomial.monomial (Finsupp.single i 1)
-      (L.coeff (Finsupp.single i 1)) := by
-  classical
-  ext e
-  by_cases he : e.degree = 1
-  · have hr : e ∈ Set.range (fun i : Fin 3 => Finsupp.single i (1 : ℕ)) := by
-      rw [Finsupp.range_single_one]
-      exact he
-    obtain ⟨i,rfl⟩ := hr
-    rw [MvPolynomial.coeff_sum]
-    simp [MvPolynomial.coeff_monomial, Finsupp.single_left_inj (one_ne_zero : (1 : ℕ) ≠ 0)]
-  · have hcoeff : L.coeff e = 0 := by
-      by_contra hc
-      exact he (by simpa only [Finsupp.degree_eq_weight_one, Pi.one_def] using hL hc)
-    rw [hcoeff, MvPolynomial.coeff_sum]
-    symm
-    apply Finset.sum_eq_zero
-    intro i _
-    have hne : Finsupp.single i 1 ≠ e := by
-      intro hi
-      apply he
-      rw [← hi]
-      simp
-    simp [MvPolynomial.coeff_monomial, hne]
- def homogeneousLinearMap {K : Type*} [Field K] (L : MvPolynomial (Fin 3) K) :
-    (Fin 3 → K) →ₗ[K] K :=
-  ∑ i : Fin 3, L.coeff (Finsupp.single i 1) • LinearMap.proj i
- theorem homogeneousLinearMap_apply {K : Type*} [Field K]
-    (L : MvPolynomial (Fin 3) K) (hL : L.IsHomogeneous 1) (v : Fin 3 → K) :
-    homogeneousLinearMap L v = MvPolynomial.eval v L := by
-  conv_rhs => rw [homogeneous_one_eq_sum L hL]
-  simp [homogeneousLinearMap, MvPolynomial.eval_monomial]
- theorem homogeneousLinearMap_ne_zero (L : MvPolynomial (Fin 3) ℂ)
-    (hL : L.IsHomogeneous 1) (hne : L ≠ 0) : homogeneousLinearMap L ≠ 0 := by
-  intro hz
-  apply hne
-  apply hL.eq_zero_of_forall_eval_eq_zero
-  intro v
-  rw [← homogeneousLinearMap_apply L hL, hz]
-  rfl
 end Nagata.Workers.W14
 end
 end
@@ -8581,62 +7622,6 @@ end
 section
 noncomputable section
 namespace Nagata.Workers.W14
- def coordinateLineRestriction : MvPolynomial (Fin 3) ℂ →+* MvPolynomial (Fin 2) ℂ :=
-  MvPolynomial.eval₂Hom MvPolynomial.C ![MvPolynomial.X 0,MvPolynomial.X 1,0]
- theorem coordinateLineRestriction_eval (Q : MvPolynomial (Fin 3) ℂ) (v : Fin 2 → ℂ) :
-    MvPolynomial.eval v (coordinateLineRestriction Q) =
-      MvPolynomial.eval ![v 0,v 1,0] Q := by
-  have h : (MvPolynomial.eval v).comp coordinateLineRestriction =
-      MvPolynomial.eval ![v 0,v 1,0] := by
-    apply MvPolynomial.ringHom_ext
-    · intro c
-      simp [coordinateLineRestriction]
-    · intro i
-      fin_cases i <;> simp [coordinateLineRestriction]
-  exact RingHom.congr_fun h Q
- theorem coordinateLineRestriction_homogeneous {Q : MvPolynomial (Fin 3) ℂ} {d : ℕ}
-    (hQ : Q.IsHomogeneous d) : (coordinateLineRestriction Q).IsHomogeneous d := by
-  have hcoords : ∀ i : Fin 3,
-      (![MvPolynomial.X 0,MvPolynomial.X 1,0] i : MvPolynomial (Fin 2) ℂ).IsHomogeneous 1 := by
-    intro i
-    fin_cases i
-    · exact MvPolynomial.isHomogeneous_X ℂ 0
-    · exact MvPolynomial.isHomogeneous_X ℂ 1
-    · exact MvPolynomial.isHomogeneous_zero (Fin 2) ℂ 1
-  simpa only [coordinateLineRestriction, MvPolynomial.coe_eval₂Hom, one_mul] using hQ.eval₂ MvPolynomial.C
-    ![MvPolynomial.X 0,MvPolynomial.X 1,0]
-    (fun c => MvPolynomial.isHomogeneous_C (Fin 2) c) hcoords
- def polynomialInLastCoordinate : MvPolynomial (Fin 3) ℂ ≃ₐ[ℂ]
-    Polynomial (MvPolynomial (Fin 2) ℂ) :=
-  (MvPolynomial.renameEquiv ℂ (Equiv.swap (0 : Fin 3) 2)).trans
-    (MvPolynomial.finSuccEquiv ℂ 2)
- theorem polynomialInLastCoordinate_X : polynomialInLastCoordinate (MvPolynomial.X 2) =
-    Polynomial.X := by
-  simp [polynomialInLastCoordinate, MvPolynomial.renameEquiv_apply,
-    MvPolynomial.finSuccEquiv_apply]
- theorem polynomialInLastCoordinate_eval_zero (Q : MvPolynomial (Fin 3) ℂ) :
-    (polynomialInLastCoordinate Q).eval 0 =
-      MvPolynomial.rename (Equiv.swap (0 : Fin 2) 1) (coordinateLineRestriction Q) := by
-  have h : (Polynomial.evalRingHom (0 : MvPolynomial (Fin 2) ℂ)).comp
-      polynomialInLastCoordinate.toRingHom =
-      (MvPolynomial.rename (Equiv.swap (0 : Fin 2) 1)).toRingHom.comp coordinateLineRestriction := by
-    apply MvPolynomial.ringHom_ext
-    · intro c
-      simp [polynomialInLastCoordinate, coordinateLineRestriction,
-        MvPolynomial.renameEquiv_apply, MvPolynomial.finSuccEquiv_apply]
-    · intro i
-      fin_cases i <;> simp [polynomialInLastCoordinate, coordinateLineRestriction,
-        MvPolynomial.renameEquiv_apply, MvPolynomial.finSuccEquiv_apply, Equiv.swap_apply_def]
-      all_goals
-        change Polynomial.eval 0 (Polynomial.C _) = _
-        simp
-  exact RingHom.congr_fun h Q
- theorem coordinateLine_dvd_of_restriction_zero (Q : MvPolynomial (Fin 3) ℂ)
-    (hQ : coordinateLineRestriction Q = 0) : MvPolynomial.X 2 ∣ Q := by
-  rw [← map_dvd_iff polynomialInLastCoordinate, polynomialInLastCoordinate_X]
-  apply Polynomial.X_dvd_iff.mpr
-  rw [Polynomial.coeff_zero_eq_eval_zero,polynomialInLastCoordinate_eval_zero,hQ]
-  simp
 end Nagata.Workers.W14
 end
 end
@@ -9135,12 +8120,6 @@ open Nagata.FiniteExponents Nagata.Workers.W30
 def B0 (d : ℤ) (q m : ℕ) (a delta : ℝ) :
     Matrix (JetIndex q m) (Column d (m : ℤ) a delta) ℂ :=
   fun row col => (col.val.2 : ℂ) ^ row.2.val * (col.val.1 : ℂ) ^ row.1.val
-theorem B0_column_nonempty (d : ℤ) (m : ℕ) (a delta : ℝ)
-    (hd : 3 * (m : ℤ) < d)
-    (hU : firstLower d (m : ℤ) 0 a delta ∉ Set.range (Int.cast : ℤ → ℝ)) :
-    Nonempty (Column d (m : ℤ) a delta) := by
-  obtain ⟨p, hp⟩ := exponentSet_nonempty (Int.natCast_nonneg m) hd hU
-  exact ⟨⟨p, hp⟩⟩
 def columnToComplex (d m : ℤ) (a delta : ℝ) (col : Column d m a delta) :
     Nagata.W29.complexSet (exponentSet d m a delta) := by
   classical
@@ -9753,44 +8732,6 @@ def basisCoefficient (d m : ℤ) (ρ Δ : ℝ) (marks : Fin 9 → ℝ)
       ((K : ℝ) - secondLower d j ρ Δ) (K : ℝ) 1 (Int.toNat (j - m)) τ
   else
     fun x => markedPi marks τ x ^ Int.toNat (j - m)
-theorem eventually_differentiableOn_basisCoefficient_disk
-    {α : Type*} {l : Filter α} {τ : α → ℝ} {d m : ℤ} {ρ Δ : ℝ}
-    (marks : Fin 9 → ℝ) (hτ : Tendsto τ l (𝓝 0))
-    (hτpos : ∀ᶠ t in l, 0 < τ t) :
-    ∀ᶠ t in l, ∀ col : Column d m ρ Δ,
-      DifferentiableOn ℂ (basisCoefficient d m ρ Δ marks (τ t) col)
-        {x : ℂ | ‖x‖ < 1} := by
-  classical
-  apply Filter.eventually_all.mpr
-  rintro ⟨⟨j, K⟩, hcol⟩
-  have hone : ∀ᶠ t in l, τ t < 1 := hτ.eventually (gt_mem_nhds zero_lt_one)
-  change (j, K) ∈ exponentSet d m ρ Δ at hcol
-  rcases mem_exponentSet_iff.mp hcol with hfirst | hsecond | hzero
-  · rcases hfirst with ⟨hj0, hjm, hlo, hhi⟩
-    simp only [basisCoefficient, if_pos hjm]
-    exact Nagata.Workers.W11.eventually_differentiableOn_normalizedThetaSeries_disk
-      (by linarith) (by linarith) (by simp) hτ hτpos
-  · rcases hsecond with ⟨hmj, hjd, hdpos, hlo, hhi⟩
-    simp only [basisCoefficient, if_neg (not_le.mpr hmj), if_pos hdpos]
-    have ht := Nagata.Workers.W11.eventually_differentiableOn_normalizedThetaSeries_disk
-      (n := (sourceDegree d j : ℝ)) (a := (K : ℝ) - secondLower d j ρ Δ)
-      (K := (K : ℝ)) (ε := 1) (by linarith) (by linarith) (by simp) hτ hτpos
-    filter_upwards [hτpos, hone, ht] with t hpos hone htheta
-    exact (((markedPi_differentiable hpos hone marks).pow (Int.toNat (j-m))).differentiableOn).mul htheta
-  · rcases hzero with ⟨hmj, hjd, hd0, rfl⟩
-    simp only [basisCoefficient, if_neg (not_le.mpr hmj), hd0, lt_self_iff_false, ite_false]
-    filter_upwards [hτpos, hone] with t hpos hone
-    exact ((markedPi_differentiable hpos hone marks).pow (Int.toNat (j-m))).differentiableOn
-theorem eventually_contDiffAt_basisCoefficient
-    {α : Type*} {l : Filter α} {τ : α → ℝ} {d m : ℤ} {ρ Δ : ℝ}
-    (marks : Fin 9 → ℝ) (hτ : Tendsto τ l (𝓝 0))
-    (hτpos : ∀ᶠ j in l, 0 < τ j) :
-    ∀ᶠ j in l, ∀ col : Column d m ρ Δ, ∀ c : ℕ,
-      ContDiffAt ℂ c (basisCoefficient d m ρ Δ marks (τ j) col) 0 := by
-  filter_upwards [eventually_differentiableOn_basisCoefficient_disk
-    (d := d) (m := m) (ρ := ρ) (Δ := Δ) marks hτ hτpos] with j hj col c
-  exact ((hj col).contDiffOn (isOpen_lt continuous_norm continuous_const)).contDiffAt
-    ((isOpen_lt continuous_norm continuous_const).mem_nhds (by simp))
 theorem tendsto_iteratedDeriv_basisCoefficient_zero
     {α : Type*} {l : Filter α} {τ : α → ℝ} {d m : ℤ} {ρ Δ : ℝ}
     {marks : Fin 9 → ℝ}
@@ -10079,34 +9020,6 @@ section
 noncomputable section
 namespace Nagata.W07
 open Nagata.W08
-def sectionEval (τ : ℂ) (n : ℤ) (γ z : ℂ) :
-    automorphicSections τ n γ →ₗ[ℂ] ℂ where
-  toFun f := f.val z
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-theorem linearMap_surjective_of_kernel_codimension
-    {V W : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    [AddCommGroup W] [Module ℂ W] [FiniteDimensional ℂ W]
-    (L : V →ₗ[ℂ] W)
-    (hdim : Module.finrank ℂ (LinearMap.ker L) + Module.finrank ℂ W =
-      Module.finrank ℂ V) : Function.Surjective L := by
-  apply LinearMap.range_eq_top.mp
-  apply Submodule.eq_top_of_finrank_eq
-  have hr := L.finrank_range_add_finrank_ker
-  omega
-theorem cubic_eval_surjective (τ γ z : ℂ)
-    (h3 : Module.finrank ℂ (automorphicSections τ 3 γ) = 3)
-    (hker : Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2) :
-    Function.Surjective (sectionEval τ 3 γ z) := by
-  let : FiniteDimensional ℂ (automorphicSections τ 3 γ) :=
-    FiniteDimensional.of_finrank_pos (by omega)
-  apply linearMap_surjective_of_kernel_codimension
-  simp [h3, hker]
-theorem cubic_exists_section_eval_one (τ γ z : ℂ)
-    (h3 : Module.finrank ℂ (automorphicSections τ 3 γ) = 3)
-    (hker : Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2) :
-    ∃ f : automorphicSections τ 3 γ, f.val z = 1 :=
-  cubic_eval_surjective τ γ z h3 hker 1
 end Nagata.W07
 end
 end
@@ -10118,38 +9031,6 @@ section
 noncomputable section
 namespace Nagata.W07
 open Nagata.W08 Filter Topology
-theorem section_zero_mul_iff {τ γ z : ℂ} {n : ℤ} (hγ : γ ≠ 0) (hz : z ≠ 0)
-    (f : automorphicSections τ n γ) : f.val (τ * z) = 0 ↔ f.val z = 0 := by
-  rw [f.property.2.2 z hz]
-  simp only [mul_eq_zero, hγ, zpow_ne_zero _ hz, false_or]
-theorem invariant_zpow {G α : Type*} [CommGroup G] (τ : G) (F : G → α)
-    (hstep : ∀ z, F (τ * z) = F z) (z : G) (k : ℤ) : F (τ ^ k * z) = F z := by
-  have he : (fun k : ℤ => F (τ ^ k * z)) = (fun _ : ℤ => F z) := by
-    apply Nagata.W08.biInfinite_unique (fun _ x => x)
-    · intro _ _ _ h
-      exact h
-    · intro j
-      rw [zpow_add, zpow_one, mul_comm (τ ^ j) τ, mul_assoc]
-      exact hstep (τ ^ j * z)
-    · intro _
-      rfl
-    · simp
-  exact congrFun he k
-theorem section_zero_orbit_iff {τ γ a : ℂ} {n : ℤ}
-    (hτ : τ ≠ 0) (hγ : γ ≠ 0) (ha : a ≠ 0)
-    (f : automorphicSections τ n γ) (k : ℤ) :
-    f.val (τ ^ k * a) = 0 ↔ f.val a = 0 := by
-  let τu : ℂˣ := Units.mk0 τ hτ
-  let au : ℂˣ := Units.mk0 a ha
-  have h := invariant_zpow τu (fun z : ℂˣ => f.val (z : ℂ) = 0)
-    (fun z => propext (section_zero_mul_iff hγ z.ne_zero f)) au k
-  simpa [τu, au] using Iff.of_eq h
-theorem section_order_one_iff {τ γ z : ℂ} {n : ℤ}
-    (f : automorphicSections τ n γ) (hz : z ≠ 0) :
-    (1 : ℕ∞) ≤ analyticOrderAt f.val z ↔ f.val z = 0 := by
-  have h := natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero
-    (n := 1) (automorphicSection_analyticAt f hz)
-  simpa using h
 end Nagata.W07
 end
 end
@@ -10157,76 +9038,6 @@ section
 noncomputable section
 namespace Nagata.W07
 open Nagata.W08 Nagata.CoefficientSpaces
-def pointThetaMultiply {τ a : ℂ} (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0)
-    (n : ℤ) (γ : ℂ) (k : ℕ) :
-    automorphicSections τ (n - (k : ℤ)) (γ / (-a) ^ k) →ₗ[ℂ]
-      automorphicSections τ n γ :=
-  LinearMap.codRestrict (automorphicSections τ n γ)
-    (multiplySection τ (γ / (-a) ^ k) (n - (k : ℤ))
-      (thetaProductSection hτ hτ0 ha).val k) (by
-    intro G
-    change multiplyPower (thetaProductSection hτ hτ0 ha).val k G.val ∈
-      automorphicSections τ n γ
-    have h := multiplyPower_mem_sections (thetaProductSection hτ hτ0 ha).property G.property k
-    have hdeg : n - (k : ℤ) + (k : ℤ) * 1 = n := by ring
-    have hgam : (γ / (-a) ^ k) * (-a) ^ k = γ :=
-      div_mul_cancel₀ γ (pow_ne_zero k (neg_ne_zero.mpr ha))
-    simpa only [hdeg, hgam] using h)
-theorem pointTheta_order_ne_top {τ a z : ℂ}
-    (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0) (hz : z ≠ 0) :
-    analyticOrderAt (thetaProductSection hτ hτ0 ha).val z ≠ ⊤ := by
-  by_cases hP : (thetaProductSection hτ hτ0 ha).val z = 0
-  · rw [(automorphicSection_analyticAt _ hz).analyticOrderAt_eq_one_of_zero_deriv_ne_zero
-      hP (thetaProductSection_zero_has_nonzero_deriv hτ hτ0 ha hz hP)]
-    simp
-  · rw [(automorphicSection_analyticAt _ hz).analyticOrderAt_eq_zero.mpr hP]
-    simp
-theorem pointThetaMultiply_injective {τ a : ℂ}
-    (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0) (n : ℤ) (γ : ℂ) (k : ℕ) :
-    Function.Injective (pointThetaMultiply hτ hτ0 ha n γ k) := by
-  have hinj := multiplySection_injective τ (γ / (-a) ^ k) (n - (k : ℤ))
-    (thetaProductSection hτ hτ0 ha).val k
-    (automorphicSection_analyticOnNhd _) (fun z hz => pointTheta_order_ne_top hτ hτ0 ha hz)
-  intro f g hfg
-  apply hinj
-  exact congrArg Subtype.val hfg
-theorem pointThetaMultiply_range_eq_eval_kernel {τ a γ : ℂ}
-    (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0) (hγ : γ ≠ 0) (n : ℤ) :
-    LinearMap.range (pointThetaMultiply hτ hτ0 ha n γ 1) =
-      LinearMap.ker (sectionEval τ n γ a) := by
-  ext f
-  constructor
-  · rintro ⟨G, rfl⟩
-    change (thetaProductSection hτ hτ0 ha).val a ^ 1 * G.val a = 0
-    simp
-  · intro hf
-    have hfa : f.val a = 0 := hf
-    have hzero : ∀ z ≠ 0, (thetaProductSection hτ hτ0 ha).val z = 0 →
-        deriv (thetaProductSection hτ hτ0 ha).val z ≠ 0 ∧
-          (1 : ℕ∞) ≤ analyticOrderAt f.val z := by
-      intro z hz hP
-      refine ⟨thetaProductSection_zero_has_nonzero_deriv hτ hτ0 ha hz hP, ?_⟩
-      apply (section_order_one_iff f hz).mpr
-      obtain ⟨k, hk⟩ := (thetaProductSection_zero_iff hτ hτ0 ha hz).mp hP
-      rw [hk, mul_comm a]
-      exact (section_zero_orbit_iff hτ0 hγ ha f k).mpr hfa
-    obtain ⟨G, hG⟩ : ∃ G : automorphicSections τ (n - (1 : ℤ)) (γ / (-a) ^ 1),
-        ∀ z ≠ 0, f.val z = (thetaProductSection hτ hτ0 ha).val z ^ 1 * G.val z := by
-      obtain ⟨G, hG⟩ := exists_holomorphic_quotient hτ0 (neg_ne_zero.mpr ha)
-        f (thetaProductSection hτ hτ0 ha) 1 hzero
-      refine ⟨⟨G.val, ?_⟩, hG⟩
-      simpa only [Nat.cast_one, mul_one] using G.property
-    refine ⟨G, automorphicSections_ext _ _ ?_⟩
-    intro z hz
-    exact (hG z hz).symm
-theorem sectionEval_kernel_finrank {τ a γ : ℂ}
-    (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (ha : a ≠ 0) (hγ : γ ≠ 0) (n : ℤ) :
-    Module.finrank ℂ (LinearMap.ker (sectionEval τ n γ a)) =
-      Module.finrank ℂ (automorphicSections τ (n - 1) (γ / (-a))) := by
-  rw [← pointThetaMultiply_range_eq_eval_kernel hτ hτ0 ha hγ n,
-    LinearMap.finrank_range_of_inj (pointThetaMultiply_injective hτ hτ0 ha n γ 1)]
-  rw [pow_one]
-  rfl
 end Nagata.W07
 end
 end
@@ -10245,68 +9056,6 @@ section
 noncomputable section
 namespace Nagata.W07
 open Nagata.W08 Nagata.W21
-def cubicEvaluationVector {τ γ : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections τ 3 γ)) (z : ℂ) : Fin 3 → ℂ :=
-  fun i => (b i).val z
-theorem cubic_basis_finrank {τ γ : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections τ 3 γ)) :
-    Module.finrank ℂ (automorphicSections τ 3 γ) = 3 := by
-  simpa using Module.finrank_eq_card_basis b
-theorem cubicEvaluationVector_ne_zero {τ γ z : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections τ 3 γ))
-    (hker : Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2) :
-    cubicEvaluationVector b z ≠ 0 := by
-  intro hv
-  obtain ⟨f, hf⟩ := cubic_exists_section_eval_one τ γ z (cubic_basis_finrank b) hker
-  have heval : sectionEval τ 3 γ z = 0 := by
-    apply b.ext
-    intro i
-    exact congrFun hv i
-  have hf0 : f.val z = 0 := congrArg (fun L : automorphicSections τ 3 γ →ₗ[ℂ] ℂ => L f) heval
-  exact one_ne_zero (hf.symm.trans hf0)
-def cubicCoverMap {τ γ : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections τ 3 γ))
-    (hbase : ∀ z : ℂ, z ≠ 0 →
-      Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2)
-    (z : ℂˣ) : Projectivization ℂ (Fin 3 → ℂ) :=
-  Projectivization.mk ℂ (cubicEvaluationVector b (z : ℂ))
-    (cubicEvaluationVector_ne_zero b (hbase z z.ne_zero))
-theorem cubicCoverMap_period (τ : ℂˣ) {γ : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections (τ : ℂ) 3 γ))
-    (hbase : ∀ z : ℂ, z ≠ 0 →
-      Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2)
-    (z : ℂˣ) : cubicCoverMap b hbase (τ * z) = cubicCoverMap b hbase z := by
-  apply (Projectivization.mk_eq_mk_iff' ℂ _ _ _ _).mpr
-  refine ⟨γ * (z : ℂ) ^ (-3 : ℤ), ?_⟩
-  funext i
-  exact ((b i).property.2.2 (z : ℂ) z.ne_zero).symm
-theorem cubicCoverMap_zpow (τ : ℂˣ) {γ : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections (τ : ℂ) 3 γ))
-    (hbase : ∀ z : ℂ, z ≠ 0 →
-      Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2)
-    (z : ℂˣ) (k : ℤ) :
-    cubicCoverMap b hbase (τ ^ k * z) = cubicCoverMap b hbase z := by
-  have he : (fun k : ℤ => cubicCoverMap b hbase (τ ^ k * z)) =
-      (fun _ : ℤ => cubicCoverMap b hbase z) := by
-    apply Nagata.W08.biInfinite_unique (fun _ x => x)
-    · intro _ _ _ h
-      exact h
-    · intro j
-      rw [zpow_add, zpow_one, mul_comm (τ ^ j) τ, mul_assoc]
-      exact cubicCoverMap_period τ b hbase (τ ^ j * z)
-    · intro _
-      rfl
-    · simp
-  exact congrFun he k
-def cubicTorusMap (τ : ℂˣ) {γ : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections (τ : ℂ) 3 γ))
-    (hbase : ∀ z : ℂ, z ≠ 0 →
-      Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2) :
-    TorusPoint τ → Projectivization ℂ (Fin 3 → ℂ) :=
-  Quotient.lift (cubicCoverMap b hbase) (by
-    intro z w h
-    obtain ⟨k, rfl⟩ := h
-    exact (cubicCoverMap_zpow τ b hbase z k).symm)
 end Nagata.W07
 end
 end
@@ -10314,12 +9063,6 @@ section
 noncomputable section
 namespace Nagata.W07
 open Nagata.W08 Nagata.W21
-theorem cubic_eval_kernel_dimension {τ γ z : ℂ}
-    (hτ : ‖τ‖ < 1) (hτ0 : τ ≠ 0) (hγ : γ ≠ 0) (hz : z ≠ 0)
-    (h2 : ∀ δ : ℂ, δ ≠ 0 → Module.finrank ℂ (automorphicSections τ 2 δ) = 2) :
-    Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2 := by
-  rw [sectionEval_kernel_finrank hτ hτ0 hz hγ 3]
-  exact h2 _ (div_ne_zero hγ (neg_ne_zero.mpr hz))
 end Nagata.W07
 end
 end
@@ -10355,32 +9098,6 @@ section
 noncomputable section
 namespace Nagata.W07
 open Nagata.W08 Nagata.W21 Nagata.ProjectiveGeometry
-def cubicPeriod {τ : ℝ} (hτ : 0 < τ) : ℂˣ :=
-  Units.mk0 (τ : ℂ) (by exact_mod_cast ne_of_gt hτ)
-theorem realPeriod_norm_lt_one {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1) :
-    ‖(τ : ℂ)‖ < 1 := by
-  simpa only [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hτ] using hτone
-theorem actualPositiveSection_finrank {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    {n : ℤ} (hn : 0 < n) {γ : ℂ} (hγ : γ ≠ 0) :
-    Module.finrank ℂ (automorphicSections (τ : ℂ) n γ) = n.toNat :=
-  Nagata.Workers.W10.positiveSection_finrank hτ hτone
-    (fun n γ => Nagata.W01.laurentCoefficientMap_injective _ n γ) hn hγ
-def actualCubicBasis {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    {γ : ℂ} (hγ : γ ≠ 0) :
-    Module.Basis (Fin 3) ℂ (automorphicSections (τ : ℂ) 3 γ) :=
-  Nagata.Workers.W10.positiveSectionBasisFin hτ hτone
-    (fun n γ => Nagata.W01.laurentCoefficientMap_injective _ n γ)
-    (show (0 : ℤ) < 3 by decide) hγ
-theorem actualCubic_eval_kernel_dimension {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    {γ : ℂ} (hγ : γ ≠ 0) {z : ℂ} (hz : z ≠ 0) :
-    Module.finrank ℂ (LinearMap.ker (sectionEval (τ : ℂ) 3 γ z)) = 2 :=
-  cubic_eval_kernel_dimension (realPeriod_norm_lt_one hτ hτone)
-    (cubicPeriod hτ).ne_zero hγ hz
-    (fun _ hd => actualPositiveSection_finrank hτ hτone (by decide) hd)
-def actualCubicMap {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    {γ : ℂ} (hγ : γ ≠ 0) : TorusPoint (cubicPeriod hτ) → PlanePoint :=
-  cubicTorusMap (cubicPeriod hτ) (actualCubicBasis hτ hτone hγ)
-    (fun _ hz => actualCubic_eval_kernel_dimension hτ hτone hγ hz)
 end Nagata.W07
 end
 end
@@ -10538,32 +9255,6 @@ end
 section
 namespace Nagata.W21
 open Nagata.W07 Nagata.W08
- theorem continuous_cubicEvaluationVector {τ γ : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections τ 3 γ)) :
-    Continuous (fun z : ℂˣ ↦ cubicEvaluationVector b (z : ℂ)) := by
-  apply continuous_pi
-  intro i
-  apply continuous_iff_continuousAt.mpr
-  intro z
-  exact ((b i).property.2.1 (z : ℂ) z.ne_zero).continuousAt.comp
-    Units.continuous_val.continuousAt
-theorem continuous_cubicCoverMap {τ γ : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections τ 3 γ))
-    (hbase : ∀ z : ℂ, z ≠ 0 →
-      Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2) :
-    Continuous (cubicCoverMap b hbase) := by
-  have hc : Continuous (fun z : ℂˣ ↦
-      (⟨cubicEvaluationVector b (z : ℂ),
-        cubicEvaluationVector_ne_zero b (hbase z z.ne_zero)⟩ :
-        {v : Fin 3 → ℂ // v ≠ 0})) :=
-    (continuous_cubicEvaluationVector b).subtype_mk _
-  exact (continuous_projectivization_mk' ℂ (Fin 3 → ℂ)).comp hc
-theorem continuous_cubicTorusMap (τ : ℂˣ) {γ : ℂ}
-    (b : Module.Basis (Fin 3) ℂ (automorphicSections (τ : ℂ) 3 γ))
-    (hbase : ∀ z : ℂ, z ≠ 0 →
-      Module.finrank ℂ (LinearMap.ker (sectionEval τ 3 γ z)) = 2) :
-    Continuous (cubicTorusMap τ b hbase) :=
-  (continuous_cubicCoverMap b hbase).quotient_lift _
 end Nagata.W21
 end
 section
@@ -10588,42 +9279,12 @@ section
 noncomputable section
 namespace Nagata.W21
 open Nagata.W07 Nagata.W08 Nagata.W16
- theorem continuous_actualCubicMap {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    {γ : ℂ} (hγ : γ ≠ 0) : Continuous (actualCubicMap hτ hτone hγ) :=
-  continuous_cubicTorusMap _ _ _
 end Nagata.W21
 end
 end
 section
 namespace Nagata.W21
 open Nagata.W07 Nagata.W08 Nagata.W16
- theorem cubic_gradient_scale_iff (G : MvPolynomial (Fin 3) ℂ)
-    (hG : G.IsHomogeneous 3) (x : Fin 3 → ℂ) (u : ℂ) (hu : u ≠ 0) :
-    (∃ i, MvPolynomial.eval (u • x) (MvPolynomial.pderiv i G) ≠ 0) ↔
-      ∃ i, MvPolynomial.eval x (MvPolynomial.pderiv i G) ≠ 0 := by
-  have he (i : Fin 3) :
-      MvPolynomial.eval (u • x) (MvPolynomial.pderiv i G) =
-        u ^ 2 * MvPolynomial.eval x (MvPolynomial.pderiv i G) := by
-    exact homogeneous_eval_scale (show (MvPolynomial.pderiv i G).IsHomogeneous 2 from hG.pderiv) x u
-  simp only [he, ne_eq, mul_eq_zero, pow_eq_zero_iff (by decide : 2 ≠ 0), hu,
-    false_or]
- theorem cubic_gradient_mk_rep_iff (G : MvPolynomial (Fin 3) ℂ)
-    (hG : G.IsHomogeneous 3) (x : Fin 3 → ℂ) (hx : x ≠ 0) :
-    (∃ i, MvPolynomial.eval (Projectivization.mk ℂ x hx).rep
-      (MvPolynomial.pderiv i G) ≠ 0) ↔
-      ∃ i, MvPolynomial.eval x (MvPolynomial.pderiv i G) ≠ 0 := by
-  obtain ⟨u, hu⟩ := Projectivization.exists_smul_eq_mk_rep ℂ x hx
-  rw [← hu]
-  exact cubic_gradient_scale_iff G hG x (u : ℂ) u.ne_zero
- theorem actualCubicMap_gradient_iff {τ : ℝ} (hτ : 0 < τ) (hτone : τ < 1)
-    {γ : ℂ} (hγ : γ ≠ 0) (G : MvPolynomial (Fin 3) ℂ)
-    (hG : G.IsHomogeneous 3) (z : ℂˣ) :
-    (∃ i, MvPolynomial.eval
-      (actualCubicMap hτ hτone hγ (torusPointMk (cubicPeriod hτ) z)).rep
-      (MvPolynomial.pderiv i G) ≠ 0) ↔
-      ∃ i, MvPolynomial.eval (cubicEvaluationVector (actualCubicBasis hτ hτone hγ) z)
-        (MvPolynomial.pderiv i G) ≠ 0 :=
-  cubic_gradient_mk_rep_iff G hG _ _
 end Nagata.W21
 end
 section

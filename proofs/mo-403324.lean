@@ -11,12 +11,12 @@ section
 open MeasureTheory ProbabilityTheory Polynomial Finset
 open scoped Polynomial
 noncomputable section
-namespace BetaNormalization
+namespace N0
 
 def weighted (n : ℕ) (f : ℕ → ℝ) : ℝ[X] :=
   ∑ j ∈ range (n+1), C (f j) * bernsteinPolynomial ℝ n j
 
-theorem derivative_weighted (n : ℕ) (f : ℕ → ℝ) :
+lemma Q13 (n : ℕ) (f : ℕ → ℝ) :
     (weighted (n+1) f).derivative =
       (n+1 : ℕ) * weighted n (fun j => f (j+1)-f j) := by
   unfold weighted
@@ -41,9 +41,9 @@ theorem derivative_weighted (n : ℕ) (f : ℕ → ℝ) :
 def excess (n k : ℕ) := weighted n (fun j => (↑(j-k) : ℝ))
 def tail (n k : ℕ) := weighted n (fun j => if k ≤ j then 1 else 0)
 
-theorem derivative_excess (n k : ℕ) :
+lemma Q8 (n k : ℕ) :
     (excess (n+1) k).derivative = (n+1:ℕ) * tail n k := by
-  rw [excess, derivative_weighted, tail]
+  rw [excess, Q13, tail]
   congr 2
   funext j
   split_ifs with h
@@ -51,9 +51,9 @@ theorem derivative_excess (n k : ℕ) :
     simp [he]
   · simp [Nat.sub_eq_zero_of_le (show j+1≤k by omega), Nat.sub_eq_zero_of_le (by omega : j≤k)]
 
-theorem derivative_tail (n k : ℕ) (hk : k ≤ n) :
+lemma Q30 (n k : ℕ) (hk : k ≤ n) :
     (tail (n+1) (k+1)).derivative = (n+1:ℕ) * bernsteinPolynomial ℝ n k := by
-  rw [tail, derivative_weighted, weighted]
+  rw [tail, Q13, weighted]
   congr 1
   rw [Finset.sum_eq_single k]
   · simp
@@ -63,19 +63,19 @@ theorem derivative_tail (n k : ℕ) (hk : k ≤ n) :
     · simp [show k+1≤b+1 by omega, show k+1≤b by omega]
   · simp [show k<n+1 by omega]
 
-theorem eval_zero_weighted (n : ℕ) (f : ℕ → ℝ) : (weighted n f).eval 0 = f 0 := by
+lemma Q2 (n : ℕ) (f : ℕ → ℝ) : (weighted n f).eval 0 = f 0 := by
   simp [weighted, Polynomial.eval_finsetSum, bernsteinPolynomial.eval_at_0]
 
-theorem eval_one_weighted (n : ℕ) (f : ℕ → ℝ) : (weighted n f).eval 1 = f n := by
+lemma Q67 (n : ℕ) (f : ℕ → ℝ) : (weighted n f).eval 1 = f n := by
   simp [weighted, Polynomial.eval_finsetSum, bernsteinPolynomial.eval_at_1]
 
-theorem expectedExcess_eq (n k : ℕ) (p : Set.Icc (0:ℝ) 1) :
+lemma Q9 (n k : ℕ) (p : Set.Icc (0:ℝ) 1) :
     OMA.S_mo_403324.expectedExcess n k p = (excess n k).eval (p:ℝ) := by
   simp [OMA.S_mo_403324.expectedExcess, excess, weighted, Polynomial.eval_finsetSum,
     bernsteinPolynomial, binomial_real_singleton, mul_comm]
 
 
-theorem cdf_beta_int {a b t : ℝ} (ha : 0<a) (hb : 0<b) (ht : 0≤t) :
+lemma Q53 {a b t : ℝ} (ha : 0<a) (hb : 0<b) (ht : 0≤t) :
     cdf (betaMeasure a b) t = ∫ x in (0:ℝ)..t, betaPDFReal a b x := by
   let := isProbabilityMeasureBeta ha hb
   rw [cdf_eq_real, MeasureTheory.measureReal_def, betaMeasure, withDensity_apply _ measurableSet_Iic]
@@ -89,10 +89,10 @@ theorem cdf_beta_int {a b t : ℝ} (ha : 0<a) (hb : 0<b) (ht : 0≤t) :
     · simp [betaPDFReal,h]
   · fun_prop
 
-theorem tail_derivative_density (a b : ℕ) {t : ℝ} (ht : 0<t ∧ t<1) :
+lemma Q21 (a b : ℕ) {t : ℝ} (ht : 0<t ∧ t<1) :
     ((tail (a+b+1) (a+1)).derivative).eval t =
       betaPDFReal (a+1) (b+1) t := by
-  rw [derivative_tail (a+b) a (by omega)]
+  rw [Q30 (a+b) a (by omega)]
   simp only [bernsteinPolynomial, Polynomial.eval_mul, Polynomial.eval_natCast,
     Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_sub, Polynomial.eval_one,
     Nat.add_sub_cancel_left, betaPDFReal, if_pos ht, add_sub_cancel_right,
@@ -105,56 +105,56 @@ theorem tail_derivative_density (a b : ℕ) {t : ℝ} (ht : 0<t ∧ t<1) :
   field_simp
   linear_combination t^a*(1-t)^b*h
 
-theorem cdf_succ (a b : ℕ) {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
+lemma Q72 (a b : ℕ) {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
     cdf (betaMeasure (a+1) (b+1)) t = (tail (a+b+1) (a+1)).eval t := by
-  rw [cdf_beta_int (by positivity) (by positivity) ht.1]
+  rw [Q53 (by positivity) (by positivity) ht.1]
   let P := tail (a+b+1) (a+1)
   have hi : (∫ x in (0:ℝ)..t, P.derivative.eval x) = P.eval t - P.eval 0 :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => P.hasDerivAt x)
       (P.derivative.continuous.intervalIntegrable ..)
   rw [intervalIntegral.integral_congr_Ioo_of_le ht.1 (g := fun x => P.derivative.eval x)
-    (fun x hx => (tail_derivative_density a b ⟨hx.1, lt_of_lt_of_le hx.2 ht.2⟩).symm), hi]
-  simp [P, tail, eval_zero_weighted]
+    (fun x hx => (Q21 a b ⟨hx.1, lt_of_lt_of_le hx.2 ht.2⟩).symm), hi]
+  simp [P, tail, Q2]
 
-theorem cdf_tail (n k : ℕ) (hk : 0<k) (hn : k<n) {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
+lemma Q47 (n k : ℕ) (hk : 0<k) (hn : k<n) {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
     cdf (betaMeasure k (↑(n-k) :ℝ)) t = (tail (n-1) k).eval t := by
   obtain ⟨a, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
   obtain ⟨b, he⟩ : ∃ b, n = a+b+2 := ⟨n-a-2, by omega⟩
   subst n
-  simpa [show a+b+2-(a+1)=b+1 by omega, show a+b+2-1=a+b+1 by omega] using cdf_succ a b ht
+  simpa [show a+b+2-(a+1)=b+1 by omega, show a+b+2-1=a+b+1 by omega] using Q72 a b ht
 
-theorem expectedExcess_integral (n k : ℕ) (hk : 0<k) (hn : k<n) (p : Set.Icc (0:ℝ) 1) :
+lemma Q7 (n k : ℕ) (hk : 0<k) (hn : k<n) (p : Set.Icc (0:ℝ) 1) :
     OMA.S_mo_403324.expectedExcess n k p =
       n * ∫ t in (0:ℝ)..(p:ℝ), cdf (betaMeasure k (↑(n-k):ℝ)) t := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n≠0 by omega)
-  rw [expectedExcess_eq, ← intervalIntegral.integral_const_mul]
+  rw [Q9, ← intervalIntegral.integral_const_mul]
   let P := excess (m+1) k
   have hi : (∫ x in (0:ℝ)..(p:ℝ), P.derivative.eval x) = P.eval p.val - P.eval 0 :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => P.hasDerivAt x)
       (P.derivative.continuous.intervalIntegrable ..)
   rw [intervalIntegral.integral_congr_Ioo_of_le p.2.1 (g := fun x => P.derivative.eval x)
-    (fun x hx => by rw [cdf_tail _ _ hk hn ⟨hx.1.le, (hx.2.trans_le p.2.2).le⟩]
-                    simp [P, derivative_excess]), hi]
-  simp [P, excess, eval_zero_weighted]
+    (fun x hx => by rw [Q47 _ _ hk hn ⟨hx.1.le, (hx.2.trans_le p.2.2).le⟩]
+                    simp [P, Q8]), hi]
+  simp [P, excess, Q2]
 
 
-theorem cdf_binomial_tail (n k : ℕ) (hk : 0<k) (hn : k<n) {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
+lemma Q18 (n k : ℕ) (hk : 0<k) (hn : k<n) {t : ℝ} (ht : t ∈ Set.Icc 0 1) :
     cdf (betaMeasure k (↑(n-k):ℝ)) t =
       ∑ x ∈ range n, if k≤x then ((n-1).choose x:ℝ)*t^x*(1-t)^(n-1-x) else 0 := by
-  rw [cdf_tail n k hk hn ht]
+  rw [Q47 n k hk hn ht]
   simp [tail, weighted, Polynomial.eval_finsetSum, bernsteinPolynomial,
     show n-1+1=n by omega, apply_ite, ite_mul]
 
-end BetaNormalization
+end N0
 
 open Set Polynomial MeasureTheory Real
 open scoped Polynomial
 noncomputable section
-namespace BetaNormalization
+namespace N0
 
-def logSlope (P : ℝ[X]) (t : ℝ) : ℝ := P.derivative.eval t / P.eval t
+def Q22 (P : ℝ[X]) (t : ℝ) : ℝ := P.derivative.eval t / P.eval t
 
-theorem primitive_pos (P : ℝ[X]) (hp : ∀ t ∈ Ioo (0:ℝ) 1, 0<P.derivative.eval t)
+lemma Q20 (P : ℝ[X]) (hp : ∀ t ∈ Ioo (0:ℝ) 1, 0<P.derivative.eval t)
     (h0 : P.eval 0 = 0) : ∀ t ∈ Ioc (0:ℝ) 1, 0<P.eval t := by
   have hmono : StrictMonoOn (fun x => P.eval x) (Icc (0:ℝ) 1) := by
     apply strictMonoOn_of_deriv_pos (convex_Icc ..) P.continuous.continuousOn
@@ -165,13 +165,13 @@ theorem primitive_pos (P : ℝ[X]) (hp : ∀ t ∈ Ioo (0:ℝ) 1, 0<P.derivative
   rw [← h0]
   exact hmono ⟨le_rfl,zero_le_one⟩ ⟨ht.1.le,ht.2⟩ ht.1
 
-theorem logSlope_primitive (P : ℝ[X]) (hp : ∀ t ∈ Ioo (0:ℝ) 1, 0<P.derivative.eval t)
+lemma Q16 (P : ℝ[X]) (hp : ∀ t ∈ Ioo (0:ℝ) 1, 0<P.derivative.eval t)
     (h0 : P.eval 0 = 0) (hd0 : 0≤P.derivative.eval 0)
-    (hanti : AntitoneOn (logSlope P.derivative) (Ioo (0:ℝ) 1)) :
-    AntitoneOn (logSlope P) (Ioo (0:ℝ) 1) := by
-  have hpos := primitive_pos P hp h0
+    (hanti : AntitoneOn (Q22 P.derivative) (Ioo (0:ℝ) 1)) :
+    AntitoneOn (Q22 P) (Ioo (0:ℝ) 1) := by
+  have hpos := Q20 P hp h0
   have hd (x : ℝ) (hx : x ∈ Ioo (0:ℝ) 1) :
-      HasDerivAt (logSlope P)
+      HasDerivAt (Q22 P)
         ((P.derivative.derivative.eval x * P.eval x -
           P.derivative.eval x * P.derivative.eval x)/(P.eval x)^2) x :=
     (P.derivative.hasDerivAt x).div (P.hasDerivAt x) (hpos x ⟨hx.1,hx.2.le⟩).ne'
@@ -198,10 +198,10 @@ theorem logSlope_primitive (P : ℝ[X]) (hp : ∀ t ∈ Ioo (0:ℝ) 1, 0<P.deriv
     intD P.derivative, h0, sub_zero] at hi
   nlinarith [mul_nonneg (hp x hx').le hd0]
 
-theorem logConcave_primitive (P : ℝ[X]) (hp : ∀ t ∈ Ioo (0:ℝ) 1, 0<P.derivative.eval t)
-    (h0 : P.eval 0 = 0) (hanti : AntitoneOn (logSlope P) (Ioo (0:ℝ) 1)) :
+lemma Q35 (P : ℝ[X]) (hp : ∀ t ∈ Ioo (0:ℝ) 1, 0<P.derivative.eval t)
+    (h0 : P.eval 0 = 0) (hanti : AntitoneOn (Q22 P) (Ioo (0:ℝ) 1)) :
     ConcaveOn ℝ (Ioc (0:ℝ) 1) (fun t => log (P.eval t)) := by
-  have hpos := primitive_pos P hp h0
+  have hpos := Q20 P hp h0
   apply AntitoneOn.concaveOn_of_deriv (convex_Ioc ..)
   · exact P.continuous.continuousOn.log fun x hx => (hpos x hx).ne'
   · rw [interior_Ioc];intro x hx
@@ -211,11 +211,11 @@ theorem logConcave_primitive (P : ℝ[X]) (hp : ∀ t ∈ Ioo (0:ℝ) 1, 0<P.der
       ((P.hasDerivAt y).log (hpos y ⟨hy.1,hy.2.le⟩).ne').deriv]
     exact hanti hx hy hxy
 
-theorem betaShapeSlope (Q : ℝ[X]) (a b : ℕ) {c : ℝ} (hc : 0<c)
+lemma Q48 (Q : ℝ[X]) (a b : ℕ) {c : ℝ} (hc : 0<c)
     (hform : ∀ x, Q.eval x = c*x^a*(1-x)^b) :
-    AntitoneOn (logSlope Q) (Ioo (0:ℝ) 1) := by
+    AntitoneOn (Q22 Q) (Ioo (0:ℝ) 1) := by
   have hder (x : ℝ) (hx : x ∈ Ioo (0:ℝ) 1) :
-      logSlope Q x = a/x - b/(1-x) := by
+      Q22 Q x = a/x - b/(1-x) := by
     have hx0 := hx.1
     have hx1 : 0<1-x := sub_pos.mpr hx.2
     have hQ : 0 < Q.eval x := by rw [hform]; positivity
@@ -239,43 +239,43 @@ theorem betaShapeSlope (Q : ℝ[X]) (a b : ℕ) {c : ℝ} (hc : 0<c)
   · exact div_le_div_of_nonneg_left (Nat.cast_nonneg a) hx.1 hxy
   · exact div_le_div_of_nonneg_left (Nat.cast_nonneg b) (sub_pos.mpr hy.2) (by linarith)
 
-theorem excess_shape (a b : ℕ) :
+lemma Q25 (a b : ℕ) :
     ∀ t : ℝ, ((excess (a+b+2) (a+1)).derivative.derivative).eval t =
       (((a+b+2:ℕ):ℝ)*(a+b+1:ℕ)*(a+b).choose a)*t^a*(1-t)^b := by
   intro t
-  rw [derivative_excess, Polynomial.derivative_mul, Polynomial.derivative_natCast,
-    zero_mul, zero_add, derivative_tail (a+b) a (by omega)]
+  rw [Q8, Polynomial.derivative_mul, Polynomial.derivative_natCast,
+    zero_mul, zero_add, Q30 (a+b) a (by omega)]
   simp [bernsteinPolynomial]
   ring
 
-theorem excess_logConcave (a b : ℕ) :
+lemma Q41 (a b : ℕ) :
     ConcaveOn ℝ (Ioc (0:ℝ) 1) (fun t => log ((excess (a+b+2) (a+1)).eval t)) := by
   let P := excess (a+b+2) (a+1)
   have hc : 0 < (((a+b+2:ℕ):ℝ)*(a+b+1:ℕ)*(a+b).choose a) := by
     positivity [Nat.choose_pos (show a≤a+b by omega)]
-  have hshape := betaShapeSlope P.derivative.derivative a b hc (excess_shape a b)
+  have hshape := Q48 P.derivative.derivative a b hc (Q25 a b)
   have hpp (x : ℝ) (hx : x ∈ Ioo (0:ℝ) 1) : 0<P.derivative.derivative.eval x := by
     dsimp only [P]
-    rw [excess_shape]
+    rw [Q25]
     exact mul_pos (mul_pos hc (pow_pos hx.1 _)) (pow_pos (sub_pos.mpr hx.2) _)
-  have hzero : P.eval 0 = 0 := by simp [P,excess,eval_zero_weighted]
+  have hzero : P.eval 0 = 0 := by simp [P,excess,Q2]
   have hd0 : P.derivative.eval 0 = 0 := by
-    simp [P,derivative_excess,tail,eval_zero_weighted]
+    simp [P,Q8,tail,Q2]
   have hdd0 : 0≤P.derivative.derivative.eval 0 := by
-    dsimp only [P]; rw [excess_shape]; positivity
+    dsimp only [P]; rw [Q25]; positivity
   have hp (x : ℝ) (hx : x ∈ Ioo (0:ℝ) 1) : 0<P.derivative.eval x :=
-    primitive_pos P.derivative hpp hd0 x ⟨hx.1,hx.2.le⟩
-  exact logConcave_primitive P hp hzero (logSlope_primitive P hp hzero hd0.ge
-    (logSlope_primitive P.derivative hpp hd0 hdd0 hshape))
+    Q20 P.derivative hpp hd0 x ⟨hx.1,hx.2.le⟩
+  exact Q35 P hp hzero (Q16 P hp hzero hd0.ge
+    (Q16 P.derivative hpp hd0 hdd0 hshape))
 
-end BetaNormalization
+end N0
 
 open Set Polynomial MeasureTheory ProbabilityTheory Real Finset OMA.S_mo_403324
 open scoped Polynomial
 noncomputable section
-namespace BetaNormalization
+namespace N0
 
-theorem excess_positive {n k : ℕ} (hn : k<n) {t : ℝ} (ht : t ∈ Ioc (0:ℝ) 1) :
+lemma Q12 {n k : ℕ} (hn : k<n) {t : ℝ} (ht : t ∈ Ioc (0:ℝ) 1) :
     0<(excess n k).eval t := by
   simp only [excess, weighted, Polynomial.eval_finsetSum, Polynomial.eval_mul,
     Polynomial.eval_C, bernsteinPolynomial, Polynomial.eval_natCast, Polynomial.eval_pow,
@@ -284,27 +284,27 @@ theorem excess_positive {n k : ℕ} (hn : k<n) {t : ℝ} (ht : t ∈ Ioc (0:ℝ)
     (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg ht.1.le _)) (pow_nonneg (sub_nonneg.mpr ht.2) _)))
   exact ⟨n, by simp, by simp [Nat.sub_pos_of_lt hn, ht.1]⟩
 
-theorem excessLog (n k : ℕ) (hk : 0<k) (hn : k<n) :
+lemma Q68 (n k : ℕ) (hk : 0<k) (hn : k<n) :
     ConcaveOn ℝ (Ioc (0:ℝ) 1) (fun t => log ((excess n k).eval t)) := by
   obtain ⟨a, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
   obtain ⟨b, he⟩ : ∃ b, n = a+b+2 := ⟨n-a-2, by omega⟩
-  exact he ▸ excess_logConcave a b
+  exact he ▸ Q41 a b
 
-def markedDensity (n k : ℕ) (p : Icc (0:ℝ) 1) (z : ℝ) : ℝ :=
+def Q5 (n k : ℕ) (p : Icc (0:ℝ) 1) (z : ℝ) : ℝ :=
   (n:ℝ)*p / expectedExcess n k p * cdf (betaMeasure k (↑(n-k):ℝ)) (p*(1-z))
 
-theorem marked_survival (n k : ℕ) (p : Icc (0:ℝ) 1) (hk : 0<k) (hn : k<n)
+lemma Q31 (n k : ℕ) (p : Icc (0:ℝ) 1) (hk : 0<k) (hn : k<n)
     {z : ℝ} (hz : z ∈ Icc (0:ℝ) 1) :
-    (∫ t in z..1, markedDensity n k p t) =
+    (∫ t in z..1, Q5 n k p t) =
       (excess n k).eval ((p:ℝ)*(1-z)) / expectedExcess n k p := by
   let F := cdf (betaMeasure k (↑(n-k):ℝ))
   let q : Icc (0:ℝ) 1 := ⟨p*(1-z), mul_nonneg p.2.1 (sub_nonneg.mpr hz.2),
     (mul_le_mul_of_nonneg_right p.2.2 (sub_nonneg.mpr hz.2)).trans (by linarith [hz.1])⟩
-  have hi := expectedExcess_integral n k hk hn q
-  rw [expectedExcess_eq] at hi
+  have hi := Q7 n k hk hn q
+  rw [Q9] at hi
   have changeVar := intervalIntegral.smul_integral_comp_sub_mul (a := z) (b := 1) F p.val p.val
   simp only [mul_one, sub_self, smul_eq_mul] at changeVar
-  unfold markedDensity
+  unfold Q5
   rw [intervalIntegral.integral_const_mul]
   change _ = (excess n k).eval (↑q) / _
   rw [hi]
@@ -313,41 +313,41 @@ theorem marked_survival (n k : ℕ) (p : Icc (0:ℝ) 1) (hk : 0<k) (hn : k<n)
   rw [← changeVar]
   ring
 
-theorem marked_survival_concave (n k : ℕ) (p : Icc (0:ℝ) 1) (hk : 0<k) (hn : k<n)
+lemma Q23 (n k : ℕ) (p : Icc (0:ℝ) 1) (hk : 0<k) (hn : k<n)
     (hp : 0<(p:ℝ)) :
-    ConcaveOn ℝ (Ico (0:ℝ) 1) (fun z => log (∫ t in z..1, markedDensity n k p t)) := by
+    ConcaveOn ℝ (Ico (0:ℝ) 1) (fun z => log (∫ t in z..1, Q5 n k p t)) := by
   have qmem {z : ℝ} (hz : z ∈ Ico (0:ℝ) 1) : (p:ℝ)*(1-z) ∈ Ioc (0:ℝ) 1 :=
     ⟨mul_pos hp (sub_pos.mpr hz.2), (mul_le_mul_of_nonneg_right p.2.2 (sub_nonneg.mpr hz.2.le)).trans
       (by linarith [hz.1])⟩
   have ha : 0<expectedExcess n k p := by
-    rw [expectedExcess_eq];exact excess_positive hn ⟨hp,p.2.2⟩
+    rw [Q9];exact Q12 hn ⟨hp,p.2.2⟩
   have form {z : ℝ} (hz : z ∈ Ico (0:ℝ) 1) :
-      log (∫ t in z..1, markedDensity n k p t) =
+      log (∫ t in z..1, Q5 n k p t) =
         log ((excess n k).eval ((p:ℝ)*(1-z))) - log (expectedExcess n k p) := by
-    rw [marked_survival n k p hk hn ⟨hz.1,hz.2.le⟩, log_div (excess_positive hn (qmem hz)).ne' ha.ne']
+    rw [Q31 n k p hk hn ⟨hz.1,hz.2.le⟩, log_div (Q12 hn (qmem hz)).ne' ha.ne']
   refine ⟨convex_Ico .., ?_⟩
   intro x hx y hy a b ha' hb' hab
   have hxy := (convex_Ico (𝕜:=ℝ) 0 1) hx hy ha' hb' hab
   dsimp only
   rw [form hx,form hy,form hxy]
-  have h := (excessLog n k hk hn).2 (qmem hx) (qmem hy) ha' hb' hab
+  have h := (Q68 n k hk hn).2 (qmem hx) (qmem hy) ha' hb' hab
   simp only [smul_eq_mul] at h ⊢
   rw [show a*((p:ℝ)*(1-x))+b*(p*(1-y)) = p*(1-(a*x+b*y)) by
     linear_combination (p:ℝ) * hab] at h
   linear_combination h - log (expectedExcess n k p) * hab
 
-end BetaNormalization
+end N0
 end
 end
 end
 end
 
 section
-namespace MO403324Entropy
+namespace N2
 open MeasureTheory intervalIntegral Finset Real
 noncomputable section
 
-theorem beta_poly_integral (m i : ℕ) :
+lemma Q17 (m i : ℕ) :
     (∫ z : ℝ in 0..1, z^m*(1-z)^i) =
       (m.factorial:ℝ)*i.factorial/(m+i+1).factorial := by
   apply Complex.ofReal_injective
@@ -358,11 +358,11 @@ theorem beta_poly_integral (m i : ℕ) :
     Complex.Gamma_nat_eq_factorial,Complex.Gamma_nat_eq_factorial,Complex.Gamma_nat_eq_factorial] at h
   simpa [Complex.betaIntegral,Complex.cpow_natCast] using h
 
-def rankPDF (m i : ℕ) (z : ℝ) : ℝ :=
+def Q0 (m i : ℕ) (z : ℝ) : ℝ :=
   ((m+i+1:ℕ):ℝ)*(m+i).choose m * (z^m*(1-z)^i)
 
-theorem rank_norm (m i : ℕ) : (∫ z in (0:ℝ)..1, rankPDF m i z) = 1 := by
-  simp only [rankPDF,intervalIntegral.integral_const_mul,beta_poly_integral]
+lemma Q52 (m i : ℕ) : (∫ z in (0:ℝ)..1, Q0 m i z) = 1 := by
+  simp only [Q0,intervalIntegral.integral_const_mul,Q17]
   rw [Nat.factorial_succ]
   push_cast
   have c : ((m+i).choose m:ℝ)*m.factorial*i.factorial=(m+i).factorial := by
@@ -370,12 +370,12 @@ theorem rank_norm (m i : ℕ) : (∫ z in (0:ℝ)..1, rankPDF m i z) = 1 := by
   field_simp
   nlinarith
 
-theorem rank_mean (m i : ℕ) : (∫ z in (0:ℝ)..1, z*rankPDF m i z) =
+lemma Q69 (m i : ℕ) : (∫ z in (0:ℝ)..1, z*Q0 m i z) =
     ((m:ℝ)+1)/(m+i+2) := by
-  have eq (z : ℝ) : z*rankPDF m i z =
+  have eq (z : ℝ) : z*Q0 m i z =
       ((m+i+1:ℕ):ℝ)*(m+i).choose m * (z^(m+1)*(1-z)^i) := by
-    simp only [rankPDF,pow_succ];ring
-  simp only [eq,intervalIntegral.integral_const_mul,beta_poly_integral]
+    simp only [Q0,pow_succ];ring
+  simp only [eq,intervalIntegral.integral_const_mul,Q17]
   rw [show m+1+i+1=(m+i+1)+1 by omega,Nat.factorial_succ (m+i+1),Nat.factorial_succ (m+i),Nat.factorial_succ m]
   push_cast
   have c : ((m+i).choose m:ℝ)*m.factorial*i.factorial=(m+i).factorial := by
@@ -383,39 +383,39 @@ theorem rank_mean (m i : ℕ) : (∫ z in (0:ℝ)..1, z*rankPDF m i z) =
   field_simp
   nlinarith
 
-theorem rank_log_integrable (m i : ℕ) :
-    IntervalIntegrable (fun z : ℝ => -Real.log z*rankPDF m i z) volume 0 1 :=
-  intervalIntegrable_log'.neg.mul_continuousOn (by unfold rankPDF; fun_prop)
+lemma Q14 (m i : ℕ) :
+    IntervalIntegrable (fun z : ℝ => -Real.log z*Q0 m i z) volume 0 1 :=
+  intervalIntegrable_log'.neg.mul_continuousOn (by unfold Q0; fun_prop)
 
-theorem rank_entropy (m i : ℕ) :
-    Real.log (((m:ℝ)+i+2)/(m+1)) ≤ ∫ z in (0:ℝ)..1, -Real.log z * rankPDF m i z := by
+lemma Q54 (m i : ℕ) :
+    Real.log (((m:ℝ)+i+2)/(m+1)) ≤ ∫ z in (0:ℝ)..1, -Real.log z * Q0 m i z := by
   let q : ℝ := ((m:ℝ)+1)/(m+i+2)
   have hq : 0 < q := by dsimp [q];positivity
   have hlog : Real.log (((m:ℝ)+i+2)/(m+1)) = -Real.log q := by
     dsimp [q]; rw [←Real.log_inv,inv_div]
   rw [hlog]
   have term (z : ℝ) (hz : z ∈ Set.Ioo (0:ℝ) 1) :
-      (1-Real.log q)*rankPDF m i z-(1/q)*(z*rankPDF m i z) ≤
-      -Real.log z*rankPDF m i z := by
+      (1-Real.log q)*Q0 m i z-(1/q)*(z*Q0 m i z) ≤
+      -Real.log z*Q0 m i z := by
     have h := Real.log_le_sub_one_of_pos (div_pos hz.1 hq)
     rw [Real.log_div hz.1.ne' hq.ne'] at h
-    have hw : 0 ≤ rankPDF m i z := by unfold rankPDF;positivity [hz.1,sub_pos.mpr hz.2]
+    have hw : 0 ≤ Q0 m i z := by unfold Q0;positivity [hz.1,sub_pos.mpr hz.2]
     have hc : 1-Real.log q-z/q ≤ -Real.log z := by linarith
     calc
-      _ = (1-Real.log q-z/q)*rankPDF m i z := by ring
+      _ = (1-Real.log q-z/q)*Q0 m i z := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right hc hw
-  have h1 : IntervalIntegrable (fun z : ℝ => (1-Real.log q)*rankPDF m i z) volume 0 1 :=
-    (show Continuous _ by unfold rankPDF; fun_prop).intervalIntegrable _ _
-  have h2 : IntervalIntegrable (fun z : ℝ => (1/q)*(z*rankPDF m i z)) volume 0 1 :=
-    (show Continuous _ by unfold rankPDF; fun_prop).intervalIntegrable _ _
+  have h1 : IntervalIntegrable (fun z : ℝ => (1-Real.log q)*Q0 m i z) volume 0 1 :=
+    (show Continuous _ by unfold Q0; fun_prop).intervalIntegrable _ _
+  have h2 : IntervalIntegrable (fun z : ℝ => (1/q)*(z*Q0 m i z)) volume 0 1 :=
+    (show Continuous _ by unfold Q0; fun_prop).intervalIntegrable _ _
   have h := intervalIntegral.integral_mono_on_of_le_Ioo (by norm_num : (0:ℝ)≤1)
-    (h1.sub h2) (rank_log_integrable m i) term
+    (h1.sub h2) (Q14 m i) term
   rw [intervalIntegral.integral_sub h1 h2,intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul,rank_norm,rank_mean] at h
+    intervalIntegral.integral_const_mul,Q52,Q69] at h
   change (1-Real.log q)*1-1/q*q ≤ _ at h
   simpa [hq.ne'] using h
 
-theorem log_choose_le (x j : ℕ) (hj : j ≤ x) :
+lemma Q50 (x j : ℕ) (hj : j ≤ x) :
     Real.log (x.choose j) ≤ ∑ r ∈ range j, Real.log (((x:ℝ)+1)/(r+1)) := by
   induction j with
   | zero => simp
@@ -430,54 +430,54 @@ theorem log_choose_le (x j : ℕ) (hj : j ≤ x) :
     rw [sum_range_succ]
     exact (Real.log_le_log hD le).trans (by rw [Real.log_mul hC.ne' (by positivity : (((x:ℝ)+1)/(j+1)) ≠ 0)];gcongr;exact ih (by omega))
 /-- The conditional ranked contribution when exactly x sample points fall below p. -/
-def rankSum (k x : ℕ) (z : ℝ) : ℝ :=
-  ∑ m ∈ range (x-k), rankPDF m (x-1-m) z
+def Q3 (k x : ℕ) (z : ℝ) : ℝ :=
+  ∑ m ∈ range (x-k), Q0 m (x-1-m) z
 
-theorem rankSum_log_integrable (k x : ℕ) :
-    IntervalIntegrable (fun z : ℝ => -Real.log z*rankSum k x z) volume 0 1 := by
-  exact intervalIntegrable_log'.neg.mul_continuousOn (by unfold rankSum rankPDF; fun_prop)
+lemma Q26 (k x : ℕ) :
+    IntervalIntegrable (fun z : ℝ => -Real.log z*Q3 k x z) volume 0 1 := by
+  exact intervalIntegrable_log'.neg.mul_continuousOn (by unfold Q3 Q0; fun_prop)
 
-theorem log_choose_le_rankSum (k x : ℕ) :
-    Real.log (x.choose (x-k)) ≤ ∫ z in (0:ℝ)..1, -Real.log z*rankSum k x z := by
-  simp only [rankSum,Finset.mul_sum]
-  rw [intervalIntegral.integral_finsetSum (fun m _ => rank_log_integrable m (x-1-m))]
-  apply (log_choose_le x (x-k) (by omega)).trans
+lemma Q32 (k x : ℕ) :
+    Real.log (x.choose (x-k)) ≤ ∫ z in (0:ℝ)..1, -Real.log z*Q3 k x z := by
+  simp only [Q3,Finset.mul_sum]
+  rw [intervalIntegral.integral_finsetSum (fun m _ => Q14 m (x-1-m))]
+  apply (Q50 x (x-k) (by omega)).trans
   apply Finset.sum_le_sum
   intro m hm
   have hmx := mem_range.mp hm
   have hi : m+(x-1-m)+1=x := by omega
-  have H := rank_entropy m (x-1-m)
+  have H := Q54 m (x-1-m)
   have E : (m:ℝ)+(↑(x-1-m):ℝ)+2=x+1 := by exact_mod_cast (by omega : m+(x-1-m)+2=x+1)
   rwa [E] at H
 
-theorem weighted_entropy (N k : ℕ) (w : ℕ → ℝ) (hw : ∀ x, 0 ≤ w x) :
+lemma Q43 (N k : ℕ) (w : ℕ → ℝ) (hw : ∀ x, 0 ≤ w x) :
     (∑ x ∈ range (N+1), w x*Real.log (x.choose (x-k))) ≤
-      ∫ z in (0:ℝ)..1, -Real.log z*(∑ x ∈ range (N+1), w x*rankSum k x z) := by
+      ∫ z in (0:ℝ)..1, -Real.log z*(∑ x ∈ range (N+1), w x*Q3 k x z) := by
   simp only [Finset.mul_sum]
-  have eq (z : ℝ) (x : ℕ) : -Real.log z*(w x*rankSum k x z) = w x*(-Real.log z*rankSum k x z) := by ring
+  have eq (z : ℝ) (x : ℕ) : -Real.log z*(w x*Q3 k x z) = w x*(-Real.log z*Q3 k x z) := by ring
   simp_rw [eq]
-  rw [intervalIntegral.integral_finsetSum (fun x _ => (rankSum_log_integrable k x).const_mul (w x))]
+  rw [intervalIntegral.integral_finsetSum (fun x _ => (Q26 k x).const_mul (w x))]
   simp only [intervalIntegral.integral_const_mul]
-  exact Finset.sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (log_choose_le_rankSum k x) (hw x)
+  exact Finset.sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (Q32 k x) (hw x)
 
 def weight (n : ℕ) (p : ℝ) (x : ℕ) : ℝ := (n.choose x)*p^x*(1-p)^(n-x)
 def tail (n k : ℕ) (t : ℝ) : ℝ := ∑ i ∈ range (n+1), if k ≤ i then weight n t i else 0
 
-private lemma choose_split (N i m : ℕ) :
+lemma Q55 (N i m : ℕ) :
     (N+1)*N.choose i*(N-i).choose m =
     (N+1).choose (i+m+1)*(i+m+1)*(i+m).choose m := by
   rw [←Nat.add_one_mul_choose_eq N (i+m),mul_assoc,mul_assoc,←Nat.choose_symm_add (a:=i) (b:=m),Nat.choose_mul (s:=i) (by omega : i ≤ i+m),Nat.add_sub_cancel_left]
 
 /-- Grouping the same trinomial masses first by the number below the mark, then by the total count. -/
-theorem mixture (N k : ℕ) (p z : ℝ) :
+lemma mixture (N k : ℕ) (p z : ℝ) :
     ((N:ℝ)+1)*p *tail N k (p*(1-z)) =
-      ∑ x ∈ range (N+2), weight (N+1) p x*rankSum k x z := by
-  let f (i m : ℕ) := if k ≤ i then weight (N+1) p (i+m+1)*rankPDF m i z else 0
+      ∑ x ∈ range (N+2), weight (N+1) p x*Q3 k x z := by
+  let f (i m : ℕ) := if k ≤ i then weight (N+1) p (i+m+1)*Q0 m i z else 0
   have split (i : ℕ) (hi : i ≤ N) :
       ((N:ℝ)+1)*p*(if k ≤ i then weight N (p*(1-z)) i else 0) =
       ∑ m ∈ range (N+1-i), f i m := by
     by_cases eligible : k ≤ i
-    · simp only [f,if_pos eligible,weight,rankPDF]
+    · simp only [f,if_pos eligible,weight,Q0]
       rw [show 1-p*(1-z)=p*z+(1-p) by ring,add_pow,show N+1-i=N-i+1 by omega]
       simp only [Finset.mul_sum]
       apply Finset.sum_congr rfl
@@ -486,7 +486,7 @@ theorem mixture (N k : ℕ) (p z : ℝ) :
       rw [h1,show m+i=i+m by omega,pow_succ,pow_add,mul_pow,mul_pow]
       have cs : ((N:ℝ)+1)*(N.choose i:ℝ)*((N-i).choose m:ℝ) =
           ((N+1).choose (i+m+1):ℝ)*(i+m+1)*((i+m).choose m:ℝ) := by
-        exact_mod_cast choose_split N i m
+        exact_mod_cast Q55 N i m
       push_cast
       linear_combination (norm := ring_nf) p*p^i*p^m*(1-z)^i*z^m*(1-p)^(N-i-m)*cs
     · simp [f,eligible]
@@ -497,14 +497,14 @@ theorem mixture (N k : ℕ) (p z : ℝ) :
       Finset.sum_congr rfl (fun i hi => split i (by have := mem_range.mp hi;omega))
     _ = ∑ s ∈ range (N+1), ∑ i ∈ range (s+1), f i (s-i) := (Finset.sum_range_diag_flip (N+1) f).symm
     _ = _ := by
-      rw [Finset.sum_range_succ' (fun x => weight (N+1) p x*rankSum k x z)]
-      simp only [rankSum, Nat.zero_sub,range_zero,sum_empty,mul_zero,add_zero]
+      rw [Finset.sum_range_succ' (fun x => weight (N+1) p x*Q3 k x z)]
+      simp only [Q3, Nat.zero_sub,range_zero,sum_empty,mul_zero,add_zero]
       apply Finset.sum_congr rfl
       intro s hs
       rw [←Finset.sum_range_reflect (fun i => f i (s-i)) (s+1),Finset.mul_sum]
       have incl : range (s+1-k) ⊆ range (s+1) := range_mono (Nat.sub_le ..)
       calc
-        _ = ∑ m ∈ range (s+1), if m < s+1-k then weight (N+1) p (s+1)*rankPDF m (s-m) z else 0 := by
+        _ = ∑ m ∈ range (s+1), if m < s+1-k then weight (N+1) p (s+1)*Q0 m (s-m) z else 0 := by
           apply Finset.sum_congr rfl
           intro m hm
           have h := mem_range.mp hm
@@ -514,28 +514,28 @@ theorem mixture (N k : ℕ) (p z : ℝ) :
           · simp [E,show m < s+1-k by omega]
           · simp [E,show ¬m < s+1-k by omega]
         _ = _ := by
-          rw [←Finset.sum_subset incl (f:=fun m => if m < s+1-k then weight (N+1) p (s+1)*rankPDF m (s-m) z else 0) (fun m _ h => by simp [show ¬m < s+1-k by simpa using h])]
+          rw [←Finset.sum_subset incl (f:=fun m => if m < s+1-k then weight (N+1) p (s+1)*Q0 m (s-m) z else 0) (fun m _ h => by simp [show ¬m < s+1-k by simpa using h])]
           apply Finset.sum_congr rfl
           intro m hm; simp [mem_range.mp hm]
 
 /-- The unnormalized excess density integrates to the expected excess. -/
-theorem mixture_mass (N k : ℕ) (p : ℝ) :
+lemma Q74 (N k : ℕ) (p : ℝ) :
     (∫ z in (0:ℝ)..1, ((N:ℝ)+1)*p*tail N k (p*(1-z))) =
     ∑ x ∈ range (N+2), weight (N+1) p x*((x-k:ℕ):ℝ) := by
   simp_rw [mixture]
-  have c (x : ℕ) : Continuous (fun z => weight (N+1) p x * rankSum k x z) := by
-    unfold rankSum rankPDF;fun_prop
+  have c (x : ℕ) : Continuous (fun z => weight (N+1) p x * Q3 k x z) := by
+    unfold Q3 Q0;fun_prop
   rw [intervalIntegral.integral_finsetSum (fun x _ => (c x).intervalIntegrable _ _)]
   apply Finset.sum_congr rfl
   intro x _
-  simp only [intervalIntegral.integral_const_mul,rankSum]
-  rw [intervalIntegral.integral_finsetSum (fun m _ => (show Continuous (rankPDF m (x-1-m)) by unfold rankPDF;fun_prop).intervalIntegrable _ _)]
-  simp [rank_norm]
+  simp only [intervalIntegral.integral_const_mul,Q3]
+  rw [intervalIntegral.integral_finsetSum (fun m _ => (show Continuous (Q0 m (x-1-m)) by unfold Q0;fun_prop).intervalIntegrable _ _)]
+  simp [Q52]
 
 open ProbabilityTheory
 
 /-- This includes p=1. The only premise about F is the standard binomial-tail formula for its CDF. -/
-theorem finite_entropy_bridge (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hkn : k < n)
+lemma Q33 (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hkn : k < n)
     (hp : 0 < (p:ℝ)) (F : ℝ → ℝ)
     (hF : ∀ t ∈ Set.Icc (0:ℝ) 1, F t=tail (n-1) k t) :
     let a := ∑ x ∈ range (n+1), (binomial n p).real {x} * ((x-k:ℕ):ℝ)
@@ -561,8 +561,8 @@ theorem finite_entropy_bridge (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hkn : k < n)
         p.val*(1-z) ≤ p.val*1 := mul_le_mul_of_nonneg_left (by linarith [hz.1]) hp.le
         _ ≤ 1 := by simpa using p.property.2⟩
   calc
-    _ ≤ (∫ z in (0:ℝ)..1, -Real.log z*(∑ x ∈ range (N+2), weight (N+1) p x*rankSum k x z))/a :=
-      div_le_div_of_nonneg_right (weighted_entropy (N+1) k (weight (N+1) p) wpos) a0.le
+    _ ≤ (∫ z in (0:ℝ)..1, -Real.log z*(∑ x ∈ range (N+2), weight (N+1) p x*Q3 k x z))/a :=
+      div_le_div_of_nonneg_right (Q43 (N+1) k (weight (N+1) p) wpos) a0.le
     _ = _ := by
       rw [←intervalIntegral.integral_div]
       apply intervalIntegral.integral_congr
@@ -572,31 +572,31 @@ theorem finite_entropy_bridge (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hkn : k < n)
       push_cast
       ring
 end
-end MO403324Entropy
+end N2
 end
 
 section
 open ProbabilityTheory MeasureTheory OMA.S_mo_403324
-namespace MO403324Entropy
+namespace N2
 
-theorem source_bridge (n k : ℕ) (p : Set.Icc (0 : ℝ) 1) (hk : 0 < k)
+lemma Q51 (n k : ℕ) (p : Set.Icc (0 : ℝ) 1) (hk : 0 < k)
     (hn : k < n) (hp : 0 < (p : ℝ)) :
     0 < expectedExcess n k p ∧
       expectedLogChoose n k p / expectedExcess n k p ≤
         ∫ z in (0 : ℝ)..1, -Real.log z *
           ((n:ℝ)*p*cdf (betaMeasure k (↑(n-k):ℝ)) (p*(1-z)) / expectedExcess n k p) := by
-  apply finite_entropy_bridge n k p hn hp
+  apply Q33 n k p hn hp
   intro t ht
-  simpa only [tail,weight,show n-1+1=n by omega] using BetaNormalization.cdf_binomial_tail n k hk hn ht
+  simpa only [tail,weight,show n-1+1=n by omega] using N0.Q18 n k hk hn ht
 
-end MO403324Entropy
+end N2
 end
 
 section
 open MeasureTheory Real
-namespace BetaFinal
+namespace N5
 
-theorem weighted (f : ℝ → ℝ) {m : ℝ} (hm : 0 < m)
+lemma weighted (f : ℝ → ℝ) {m : ℝ} (hm : 0 < m)
     (hf : ∀ z ∈ Set.Icc (0:ℝ) 1, 0 ≤ f z)
     (hi : IntervalIntegrable (fun z => exp (z / (2*m)) * f z) volume 0 1)
     (hg : (∫ z in (0:ℝ)..1, exp (z / (2*m)) * f z) ≤ 2) :
@@ -631,7 +631,7 @@ theorem weighted (f : ℝ → ℝ) {m : ℝ} (hm : 0 < m)
   · rw [intervalIntegral.integral_undef hs]
     positivity
 
-theorem finalScalar {m q I : ℝ} (hm : 0 < m) (hI : I ≤ 2 * sqrt m)
+lemma Q61 {m q I : ℝ} (hm : 0 < m) (hI : I ≤ 2 * sqrt m)
     (hq : q ≤ eulerMascheroniConstant - log m) : I ≤ 3 * exp (-q/2) := by
   have hl := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < (3/2)⁻¹)
   rw [Real.log_inv] at hl
@@ -648,7 +648,7 @@ theorem finalScalar {m q I : ℝ} (hm : 0 < m) (hI : I ≤ 2 * sqrt m)
   rw [← Real.exp_add, show (q + log m)/2 + -q/2 = log m/2 by ring, hs] at hh
   linarith
 
-theorem changeVariables (F : ℝ → ℝ) {N p a : ℝ} (hN : 0 ≤ N) (hp : 0 < p) (ha : 0 < a) :
+lemma Q44 (F : ℝ → ℝ) {N p a : ℝ} (hN : 0 ≤ N) (hp : 0 < p) (ha : 0 < a) :
     sqrt N * (∫ t in (0:ℝ)..p, sqrt (F t)) =
       sqrt (a*p) * (∫ z in (0:ℝ)..1, sqrt ((N*p/a)*F (p*(1-z)))) := by
   have hh := intervalIntegral.smul_integral_comp_sub_mul (a := 0) (b := 1)
@@ -660,14 +660,14 @@ theorem changeVariables (F : ℝ → ℝ) {N p a : ℝ} (hN : 0 ≤ N) (hp : 0 <
     Real.sqrt_sq hp.le, ← hh]
   ring
 
-theorem finalBound (F : ℝ → ℝ) {N p a b m : ℝ} (hN : 0 ≤ N) (hp : 0 < p) (ha : 0 < a)
+lemma Q66 (F : ℝ → ℝ) {N p a b m : ℝ} (hN : 0 ≤ N) (hp : 0 < p) (ha : 0 < a)
     (hm : 0 < m) (hq : b/a ≤ eulerMascheroniConstant - log m)
     (hf : ∀ z ∈ Set.Icc (0:ℝ) 1, 0 ≤ (N*p/a)*F (p*(1-z)))
     (hi : IntervalIntegrable (fun z => exp (z/(2*m))*((N*p/a)*F (p*(1-z)))) volume 0 1)
     (hg : (∫ z in (0:ℝ)..1, exp (z/(2*m))*((N*p/a)*F (p*(1-z)))) ≤ 2) :
     sqrt N * (∫ t in (0:ℝ)..p, sqrt (F t)) ≤ 3 * sqrt (a*p) * exp (b/(-2*a)) := by
-  rw [changeVariables F hN hp ha]
-  have hb := finalScalar hm (weighted _ hm hf hi hg) hq
+  rw [Q44 F hN hp ha]
+  have hb := Q61 hm (weighted _ hm hf hi hg) hq
   have he : -(b/a)/2 = b/(-2*a) := by ring
   rw [he] at hb
   calc
@@ -675,13 +675,13 @@ theorem finalBound (F : ℝ → ℝ) {N p a b m : ℝ} (hN : 0 ≤ N) (hp : 0 < 
     _ = _ := by ring
 
 
-end BetaFinal
+end N5
 end
 
 section
 open ProbabilityTheory MeasureTheory Real Finset OMA.S_mo_403324
 
-theorem excess_pos {n k : ℕ} (p : Set.Icc (0:ℝ) 1) (hkn : k<n) (hp : 0<(p:ℝ)) :
+lemma Q27 {n k : ℕ} (p : Set.Icc (0:ℝ) 1) (hkn : k<n) (hp : 0<(p:ℝ)) :
     0 < expectedExcess n k p := by
   unfold expectedExcess
   apply Finset.sum_pos'
@@ -692,7 +692,7 @@ theorem excess_pos {n k : ℕ} (p : Set.Icc (0:ℝ) 1) (hkn : k<n) (hp : 0<(p:�
     simp only [Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one, one_mul]
     exact mul_pos (by positivity) (by exact_mod_cast Nat.sub_pos_of_lt hkn)
 
-theorem cdf_integrable_weight (D : Measure ℝ) {p m c : ℝ} (hp : 0≤p) :
+lemma Q34 (D : Measure ℝ) {p m c : ℝ} (hp : 0≤p) :
     IntervalIntegrable (fun z => exp (z/(2*m))*(c*cdf D (p*(1-z)))) volume 0 1 := by
   have h : Antitone (fun z : ℝ => cdf D (p*(1-z))) := by
     intro x y hxy
@@ -703,7 +703,7 @@ end
 
 section
 open MeasureTheory ProbabilityTheory Real OMA.S_mo_403324
-namespace MO403324Glue
+namespace N4
 noncomputable section
 
 def density (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (z : ℝ) : ℝ :=
@@ -712,10 +712,10 @@ def density (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (z : ℝ) : ℝ :=
 def mean (n k : ℕ) (p : Set.Icc (0:ℝ) 1) : ℝ :=
   ∫ z in (0:ℝ)..1, z*density n k p z
 
-theorem density_norm (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hk : 0 < k) (hn : k < n)
+lemma Q56 (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hk : 0 < k) (hn : k < n)
     (hp : 0 < (p:ℝ)) : (∫ z in (0:ℝ)..1, density n k p z)=1 := by
   let F := cdf (betaMeasure k (↑(n-k):ℝ))
-  have he := BetaNormalization.expectedExcess_integral n k hk hn p
+  have he := N0.Q7 n k hk hn p
   change expectedExcess n k p=(n:ℝ)*(∫ t in (0:ℝ)..(p:ℝ), F t) at he
   have q := intervalIntegral.smul_integral_comp_sub_mul (a:=0) (b:=1) (fun t => F t) p.val p.val
   simp only [mul_one,sub_self,mul_zero,sub_zero,smul_eq_mul] at q
@@ -723,67 +723,67 @@ theorem density_norm (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hk : 0 < k) (hn : k < 
   rw [intervalIntegral.integral_const_mul]
   have eq (z : ℝ) : p.val-p.val*z=p.val*(1-z) := by ring
   simp_rw [eq] at q
-  have ha := excess_pos p hn hp
+  have ha := Q27 p hn hp
   field_simp
   linear_combination (n:ℝ)*q - he
 
-theorem density_continuousOn (n k : ℕ) (p : Set.Icc (0:ℝ) 1)
+lemma Q11 (n k : ℕ) (p : Set.Icc (0:ℝ) 1)
     (hk : 0 < k) (hn : k < n) :
     ContinuousOn (density n k p) (Set.Icc 0 1) := by
-  let P := BetaNormalization.tail (n-1) k
+  let P := N0.tail (n-1) k
   apply (show ContinuousOn (fun z : ℝ => ((n:ℝ)*p/expectedExcess n k p)*P.eval (p*(1-z))) (Set.Icc 0 1) by fun_prop).congr
   intro z hz
   have ht : p.val*(1-z) ∈ Set.Icc (0:ℝ) 1 := ⟨mul_nonneg p.property.1 (sub_nonneg.mpr hz.2),
     (mul_le_mul_of_nonneg_left (show 1-z≤1 by linarith [hz.1]) p.property.1).trans (by simpa using p.property.2)⟩
-  simp only [density,BetaNormalization.cdf_tail n k hk hn ht,P]
+  simp only [density,N0.Q47 n k hk hn ht,P]
 
-theorem density_pos (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hk : 0 < k) (hn : k < n)
+lemma Q62 (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hk : 0 < k) (hn : k < n)
     (hp : 0 < (p:ℝ)) (z : ℝ) (hz : z ∈ Set.Ioo (0:ℝ) 1) : 0 < density n k p z := by
   have hn0 : 0 < (n:ℝ) := by exact_mod_cast (by omega : 0 < n)
   have ht0 : 0 < p.val*(1-z) := mul_pos hp (sub_pos.mpr hz.2)
   have ht1 : p.val*(1-z) ≤ 1 :=
     (mul_le_mul_of_nonneg_left (show 1-z≤1 by linarith [hz.1]) hp.le).trans (by simpa using p.property.2)
   unfold density
-  apply mul_pos (div_pos (mul_pos hn0 hp) (excess_pos p hn hp))
-  rw [BetaNormalization.cdf_binomial_tail n k hk hn ⟨ht0.le,ht1⟩]
+  apply mul_pos (div_pos (mul_pos hn0 hp) (Q27 p hn hp))
+  rw [N0.Q18 n k hk hn ⟨ht0.le,ht1⟩]
   apply Finset.sum_pos'
   · intro i hi;split_ifs <;> positivity [ht0,sub_nonneg.mpr ht1]
   · refine ⟨n-1,Finset.mem_range.mpr (by omega),?_⟩
     simp [show k≤n-1 by omega]; positivity
 
-theorem mean_pos (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hk : 0 < k) (hn : k < n)
+lemma Q63 (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hk : 0 < k) (hn : k < n)
     (hp : 0 < (p:ℝ)) : 0 < mean n k p := by
   apply intervalIntegral.intervalIntegral_pos_of_pos_on _ _ (by norm_num)
-  · exact ((continuousOn_id.mul (density_continuousOn n k p hk hn))).intervalIntegrable_of_Icc (by norm_num)
-  · intro z hz;exact mul_pos hz.1 (density_pos n k p hk hn hp z hz)
+  · exact ((continuousOn_id.mul (Q11 n k p hk hn))).intervalIntegrable_of_Icc (by norm_num)
+  · intro z hz;exact mul_pos hz.1 (Q62 n k p hk hn hp z hz)
 
 /-- The two moment comparisons suffice for the original question, without any further side conditions. -/
-theorem source_conditional (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hk : 0 < k) (hn : k < n)
+lemma Q39 (n k : ℕ) (p : Set.Icc (0:ℝ) 1) (hk : 0 < k) (hn : k < n)
     (hp : 0 < (p:ℝ))
     (hlog : (∫ z in (0:ℝ)..1, -Real.log z*density n k p z) ≤
         eulerMascheroniConstant -Real.log (mean n k p))
     (htilt : (∫ z in (0:ℝ)..1, Real.exp (z/(2*mean n k p))*density n k p z) ≤ 2) :
     sqrt (n:ℝ)*(∫ t in (0:ℝ)..(p:ℝ), sqrt (cdf (betaMeasure k (↑(n-k):ℝ)) t)) ≤
       3*sqrt (expectedExcess n k p*p)*exp (expectedLogChoose n k p/(-2*expectedExcess n k p)) := by
-  have H := MO403324Entropy.source_bridge n k p hk hn hp
-  apply BetaFinal.finalBound _ (Nat.cast_nonneg n) hp H.1 (mean_pos n k p hk hn hp) _ _ _ htilt
+  have H := N2.Q51 n k p hk hn hp
+  apply N5.Q66 _ (Nat.cast_nonneg n) hp H.1 (Q63 n k p hk hn hp) _ _ _ htilt
   · refine H.2.trans (le_trans ?_ hlog)
     apply le_of_eq
     apply intervalIntegral.integral_congr
     intro z _;dsimp [density];ring
   · intro z _;exact mul_nonneg (div_nonneg (mul_nonneg (Nat.cast_nonneg n) hp.le) H.1.le) (cdf_nonneg _ _)
-  · exact cdf_integrable_weight _ hp.le
+  · exact Q34 _ hp.le
 
 end
-end MO403324Glue
+end N4
 end
 
 section
 open Set Filter MeasureTheory Real
 open scoped Topology
-namespace BetaExponential
+namespace N3
 
-theorem unitLog :
+lemma Q75 :
     (∫ x : ℝ in Ioi 0, log x * exp (-x)) = -eulerMascheroniConstant := by
   have hh := Complex.hasDerivAt_GammaIntegral (s := 1) (by norm_num)
   have hn : Complex.Gamma =ᶠ[𝓝 1] Complex.GammaIntegral := by
@@ -797,11 +797,11 @@ theorem unitLog :
   rw [integral_complex_ofReal] at he
   exact_mod_cast he
 
-theorem logMoment {a : ℝ} (ha : 0 < a) :
+lemma Q70 {a : ℝ} (ha : 0 < a) :
     IntegrableOn (fun x : ℝ => (-log x)*(a⁻¹*exp (-x/a))) (Ioi 0) ∧
     (∫ x : ℝ in Ioi 0, (-log x)*(a⁻¹*exp (-x/a))) = eulerMascheroniConstant - log a := by
   have hc := integral_comp_mul_left_Ioi (fun x : ℝ => log x * exp (-x)) 0 (inv_pos.mpr ha)
-  simp only [mul_zero, inv_inv, smul_eq_mul, unitLog] at hc
+  simp only [mul_zero, inv_inv, smul_eq_mul, Q75] at hc
   have hi : IntegrableOn (fun x : ℝ => log (a⁻¹*x) * exp (-(a⁻¹*x))) (Ioi 0) := by
     by_contra h
     rw [integral_undef h] at hc
@@ -826,7 +826,7 @@ theorem logMoment {a : ℝ} (ha : 0 < a) :
     field_simp
     ring
 
-theorem expMoment {a : ℝ} (ha : 0 < a) :
+lemma Q71 {a : ℝ} (ha : 0 < a) :
     IntegrableOn (fun x : ℝ => exp (x/(2*a))*(a⁻¹*exp (-x/a))) (Ioi 0) ∧
     (∫ x : ℝ in Ioi 0, exp (x/(2*a))*(a⁻¹*exp (-x/a))) = 2 := by
   have hneg : -(2*a)⁻¹ < 0 := by exact neg_lt_zero.mpr (by positivity)
@@ -840,17 +840,17 @@ theorem expMoment {a : ℝ} (ha : 0 < a) :
   simp
   field_simp
 
-end BetaExponential
+end N3
 end
 
 section
 open Filter Set MeasureTheory Real
 open scoped Topology
 
-namespace BetaIFR
+namespace N1
 
 /-- The strict split permits a jump or a flat region of equality at the cutoff. -/
-theorem survival_crossing {S : ℝ → ℝ} {L m : ℝ} (hL : 0 < L)
+lemma Q42 {S : ℝ → ℝ} {L m : ℝ} (hL : 0 < L)
     (hzero : S 0 = 1) (hpos : ∀ x ∈ Ico 0 L, 0 < S x)
     (hend : ∀ x, L ≤ x → S x = 0)
     (hlog : ConcaveOn ℝ (Ico 0 L) (fun x ↦ log (S x))) :
@@ -886,20 +886,20 @@ theorem survival_crossing {S : ℝ → ℝ} {L m : ℝ} (hL : 0 < L)
     exact (not_lt_of_ge (le_csSup hb (show x ∈ A from
       ⟨(le_csSup hb h0).trans hx.le,h⟩))) hx
 
-theorem exp_tail_integral {m : ℝ} (hm : 0 < m) (a : ℝ) :
+lemma Q19 {m : ℝ} (hm : 0 < m) (a : ℝ) :
     (∫ x in Ioi a, exp (-x / m)) = m * exp (-a / m) := by
   simp_rw [show ∀ x : ℝ, -x / m = (-m⁻¹) * x by intro x; ring]
   rw [integral_exp_mul_Ioi (neg_lt_zero.mpr (inv_pos.mpr hm))]
   field_simp
 
-theorem exp_tail_integrable {m : ℝ} (hm : 0 < m) (a : ℝ) :
+lemma Q15 {m : ℝ} (hm : 0 < m) (a : ℝ) :
     IntegrableOn (fun x ↦ exp (-x / m)) (Ioi a) := by
   simp_rw [show ∀ x : ℝ, -x / m = -m⁻¹ * x by intro x; ring]
   exact
     exp_neg_integrableOn_Ioi a (inv_pos.mpr hm)
 
 /-- Equal means and the strictly positive exponential tail beyond L force c > 0. -/
-theorem crossing_pos {S : ℝ → ℝ} {m L c : ℝ} (hm : 0 < m) (hL : 0 < L)
+lemma Q57 {S : ℝ → ℝ} {m L c : ℝ} (hm : 0 < m) (hL : 0 < L)
     (hc : 0 ≤ c) (hr : ∀ x, c < x → S x ≤ exp (-x / m))
     (hend : ∀ x, L ≤ x → S x = 0) (hS : IntegrableOn S (Ioi 0))
     (hmean : (∫ x in Ioi 0, S x) = m) : 0 < c := by
@@ -915,26 +915,26 @@ theorem crossing_pos {S : ℝ → ℝ} {m L c : ℝ} (hm : 0 < m) (hL : 0 < L)
       Ioc_union_Ioi_eq_Ioi hL.le]
   have hmono : (∫ x in Ioc 0 L, S x) ≤ ∫ x in Ioc 0 L, exp (-x / m) := by
     apply setIntegral_mono_on (hS.mono_set Ioc_subset_Ioi_self)
-      ((exp_tail_integrable hm 0).mono_set Ioc_subset_Ioi_self) measurableSet_Ioc
+      ((Q15 hm 0).mono_set Ioc_subset_Ioi_self) measurableSet_Ioc
     exact fun x hx ↦ hr x (hc0 ▸ hx.1)
   have h1 := part S hS
-  have h2 := part _ (exp_tail_integrable hm 0)
+  have h2 := part _ (Q15 hm 0)
   rw [hSL,hmean] at h1
-  rw [exp_tail_integral hm L,exp_tail_integral hm 0] at h2
+  rw [Q19 hm L,Q19 hm 0] at h2
   simp at h2
   linarith [mul_pos hm (exp_pos (-L/m))]
 
-end BetaIFR
+end N1
 end
 
 section
 open Filter Set MeasureTheory Real
 open scoped ENNReal Topology
 
-namespace BetaIFR
+namespace N1
 
 /-- A single crossing concentrates probability in every open interval containing the cutoff. -/
-theorem central_mass {P Q : Measure ℝ} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+lemma Q58 {P Q : Measure ℝ} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {c : ℝ} (hleft : ∀ x ∈ Ioo 0 c, Q (Ioi x) ≤ P (Ioi x))
     (hright : ∀ x, c < x → P (Ioi x) ≤ Q (Ioi x))
     {U : Set ℝ} (ho : IsOpen U) (hv : Convex ℝ U) (hc : c ∈ U) (hp : U ⊆ Ioi 0) :
@@ -966,7 +966,7 @@ theorem central_mass {P Q : Measure ℝ} [IsProbabilityMeasure P] [IsProbability
 
 /-- Remove a supporting affine function at the cutoff. Positive strict sublevel sets of the
 remaining nonnegative convex function are central intervals. -/
-theorem convex_expectation_of_crossing {P Q : Measure ℝ}
+lemma Q10 {P Q : Measure ℝ}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     (hP : ∀ᵐ x ∂P, 0 < x) (hQ : ∀ᵐ x ∂Q, 0 < x)
     (iP : Integrable id P) (iQ : Integrable id Q)
@@ -1002,7 +1002,7 @@ theorem convex_expectation_of_crossing {P Q : Measure ℝ}
     let U := {x ∈ Ioi 0 | g x < t}
     have ho : IsOpen U := (gv.continuousOn isOpen_Ioi).isOpen_inter_preimage isOpen_Ioi isOpen_Iio
     have hcu : c ∈ U := ⟨hc, by dsimp [g,d]; linarith⟩
-    have hle := central_mass hl hr ho (gv.convex_lt t) hcu fun _ hx ↦ hx.1
+    have hle := Q58 hl hr ho (gv.convex_lt t) hcu fun _ hx ↦ hx.1
     have heq (M : Measure ℝ) (hM : ∀ᵐ x ∂M, 0 < x) : M {x | t ≤ g x} = M Uᶜ := by
       apply measure_congr
       filter_upwards [hM] with x hx
@@ -1040,91 +1040,91 @@ theorem convex_expectation_of_crossing {P Q : Measure ℝ}
   rw [eqn P iP iphi,eqn Q iQ iφ,hm] at comp
   linarith
 
-end BetaIFR
+end N1
 end
 
 section
 open MeasureTheory Set Filter
 open scoped ENNReal
 
-namespace BetaIFR
+namespace N1
 
-noncomputable def densityLaw (A : Set ℝ) (w : ℝ → ℝ) : Measure ℝ :=
+noncomputable def Q1 (A : Set ℝ) (w : ℝ → ℝ) : Measure ℝ :=
   (volume.restrict A).withDensity (fun x ↦ ENNReal.ofReal (w x))
 
-theorem density_integral {A : Set ℝ} {w : ℝ → ℝ} (hw : AEMeasurable w (volume.restrict A))
+lemma Q4 {A : Set ℝ} {w : ℝ → ℝ} (hw : AEMeasurable w (volume.restrict A))
     (hn : 0 ≤ᵐ[volume.restrict A] w) (f : ℝ → ℝ) :
-    (∫ x, f x ∂densityLaw A w) = ∫ x in A, f x * w x := by
-  rw [densityLaw,integral_withDensity_eq_integral_toReal_smul₀ hw.ennreal_ofReal
+    (∫ x, f x ∂Q1 A w) = ∫ x in A, f x * w x := by
+  rw [Q1,integral_withDensity_eq_integral_toReal_smul₀ hw.ennreal_ofReal
     (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
   apply integral_congr_ae
   filter_upwards [hn] with x hx
   simp [ENNReal.toReal_ofReal hx, mul_comm]
 
-theorem density_integrable {A : Set ℝ} {w f : ℝ → ℝ} (hw : AEMeasurable w (volume.restrict A))
+lemma Q6 {A : Set ℝ} {w f : ℝ → ℝ} (hw : AEMeasurable w (volume.restrict A))
     (hn : 0 ≤ᵐ[volume.restrict A] w) :
-    Integrable f (densityLaw A w) ↔ IntegrableOn (fun x ↦ f x * w x) A := by
-  rw [densityLaw,integrable_withDensity_iff_integrable_smul₀' hw.ennreal_ofReal
+    Integrable f (Q1 A w) ↔ IntegrableOn (fun x ↦ f x * w x) A := by
+  rw [Q1,integrable_withDensity_iff_integrable_smul₀' hw.ennreal_ofReal
     (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
   apply integrable_congr
   filter_upwards [hn] with x hx
   simp [ENNReal.toReal_ofReal hx,mul_comm]
 
-theorem density_probability {A : Set ℝ} {w : ℝ → ℝ} (hn : 0 ≤ᵐ[volume.restrict A] w)
-    (h1 : (∫ x in A, w x) = 1) : IsProbabilityMeasure (densityLaw A w) := by
+lemma Q38 {A : Set ℝ} {w : ℝ → ℝ} (hn : 0 ≤ᵐ[volume.restrict A] w)
+    (h1 : (∫ x in A, w x) = 1) : IsProbabilityMeasure (Q1 A w) := by
   have hi : IntegrableOn w A := Integrable.of_integral_ne_zero (h1.trans_ne one_ne_zero)
   constructor
-  rw [densityLaw,withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+  rw [Q1,withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
     ← ofReal_integral_eq_lintegral_ofReal hi hn,h1,ENNReal.ofReal_one]
 
-theorem density_mem {A : Set ℝ} (hA : MeasurableSet A) (w : ℝ → ℝ) :
-    ∀ᵐ x ∂densityLaw A w, x ∈ A :=
+lemma Q64 {A : Set ℝ} (hA : MeasurableSet A) (w : ℝ → ℝ) :
+    ∀ᵐ x ∂Q1 A w, x ∈ A :=
   (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem hA)
 
-end BetaIFR
+end N1
 end
 
 section
 open Filter Set MeasureTheory ProbabilityTheory Real
 open scoped ENNReal Topology
 
-namespace BetaIFR
+namespace N1
 
-theorem exp_survival {m : ℝ} (hm : 0 < m) {x : ℝ} (hx : 0 ≤ x) :
+lemma Q28 {m : ℝ} (hm : 0 < m) {x : ℝ} (hx : 0 ≤ x) :
     (expMeasure m⁻¹).real (Ioi x) = exp (-x / m) := by
   have := isProbabilityMeasure_expMeasure (inv_pos.mpr hm)
   rw [← compl_Iic, probReal_compl_eq_one_sub measurableSet_Iic, ← cdf_eq_real,
     cdf_expMeasure_eq (inv_pos.mpr hm),if_pos hx]
   ring_nf
 
-theorem exp_positive {m : ℝ} (hm : 0 < m) : ∀ᵐ x ∂expMeasure m⁻¹, 0 < x := by
+lemma Q59 {m : ℝ} (hm : 0 < m) : ∀ᵐ x ∂expMeasure m⁻¹, 0 < x := by
   have := isProbabilityMeasure_expMeasure (inv_pos.mpr hm)
   apply (mem_ae_iff_prob_eq_one (measurableSet_Ioi (a := (0 : ℝ)))).mpr
-  have h := exp_survival hm (x := 0) le_rfl
+  have h := Q28 hm (x := 0) le_rfl
   simpa [Measure.real, ENNReal.toReal_eq_one_iff] using h
 
 /-- Identify mathlib's exponential probability with its Lebesgue density. -/
-theorem exp_eq_density {m : ℝ} :
-    expMeasure m⁻¹ = densityLaw (Ici 0) (fun x ↦ m⁻¹ * exp (-x / m)) := by
+lemma Q36 {m : ℝ} :
+    expMeasure m⁻¹ = Q1 (Ici 0) (fun x ↦ m⁻¹ * exp (-x / m)) := by
   change volume.withDensity (exponentialPDF m⁻¹) = _
-  rw [densityLaw, ← withDensity_indicator measurableSet_Ici]
+  rw [Q1, ← withDensity_indicator measurableSet_Ici]
   congr 1
   ext x
   rw [exponentialPDF_eq]
   by_cases hx : 0 ≤ x <;> simp [hx, div_eq_inv_mul]
 
-theorem exp_integral {m : ℝ} (hm : 0 < m) (f : ℝ → ℝ) :
+lemma Q29 {m : ℝ} (hm : 0 < m) (f : ℝ → ℝ) :
     (∫ x, f x ∂expMeasure m⁻¹) = ∫ x in Ioi 0, f x * (m⁻¹ * exp (-x / m)) := by
-  rw [exp_eq_density, density_integral (by fun_prop) (ae_of_all _ fun x ↦ by positivity),
+  rw [Q36, Q4 (by fun_prop) (ae_of_all _ fun x ↦ by positivity),
     integral_Ici_eq_integral_Ioi]
 
-theorem exp_integrable {m : ℝ} (hm : 0 < m) (f : ℝ → ℝ) :
+lemma Q37 {m : ℝ} (hm : 0 < m) (f : ℝ → ℝ) :
     Integrable f (expMeasure m⁻¹) ↔ IntegrableOn (fun x ↦ f x * (m⁻¹ * exp (-x / m))) (Ioi 0) := by
-  rw [exp_eq_density,density_integrable (by fun_prop) (ae_of_all _ fun x ↦ by positivity),
+  rw [Q36,Q6 (by fun_prop) (ae_of_all _ fun x ↦ by positivity),
     integrableOn_Ici_iff_integrableOn_Ioi]
 
-theorem exp_mean {m : ℝ} (hm : 0 < m) : (∫ x, x ∂expMeasure m⁻¹) = m := by
-  rw [exp_integral hm]
+lemma Q73 {m : ℝ} (hm : 0 < m) : (∫ x, x ∂expMeasure m⁻¹) = m := by
+  rw [Q29 hm]
   have h := integral_rpow_mul_exp_neg_mul_Ioi (a := 2) (by norm_num) (inv_pos.mpr hm)
   norm_num at h
   simp_rw [show ∀ x : ℝ, x * (m⁻¹ * exp (-x/m)) = m⁻¹ * (x * exp (-(m⁻¹*x))) by
@@ -1132,35 +1132,35 @@ theorem exp_mean {m : ℝ} (hm : 0 < m) : (∫ x, x ∂expMeasure m⁻¹) = m :=
   rw [h]
   field_simp
 
-theorem exp_half_moment {m : ℝ} (hm : 0 < m) :
+lemma Q45 {m : ℝ} (hm : 0 < m) :
     Integrable (fun x ↦ exp (x/(2*m))) (expMeasure m⁻¹) ∧
     (∫ x, exp (x / (2*m)) ∂expMeasure m⁻¹) = 2 := by
-  rw [exp_integral hm,exp_integrable hm]
-  exact BetaExponential.expMoment hm
+  rw [Q29 hm,Q37 hm]
+  exact N3.Q71 hm
 
-theorem exp_neg_log_moment {m : ℝ} (hm : 0 < m) :
+lemma Q40 {m : ℝ} (hm : 0 < m) :
     Integrable (fun x ↦ -log x) (expMeasure m⁻¹) ∧
     (∫ x, -log x ∂expMeasure m⁻¹) = eulerMascheroniConstant - log m := by
-  rw [exp_integral hm,exp_integrable hm]
-  exact BetaExponential.logMoment hm
+  rw [Q29 hm,Q37 hm]
+  exact N3.Q70 hm
 
-theorem euler_lt_log_nine_fourths : eulerMascheroniConstant < log (9/4) := by
+lemma Q49 : eulerMascheroniConstant < log (9/4) := by
   calc eulerMascheroniConstant < 2 / 3 := eulerMascheroniConstant_lt_two_thirds
        _ < log 2 := by linarith [log_two_gt_d9]
        _ < _ := log_lt_log (by norm_num) (by norm_num)
 
-end BetaIFR
+end N1
 end
 
 section
 open Set Filter MeasureTheory ProbabilityTheory Real
 open scoped ENNReal Topology
 
-namespace BetaIFR
+namespace N1
 
 /-- A probability on (0,L] with positive log-concave survival on [0,L) is below the
 exponential of its own mean in convex order. -/
-theorem ifr_convex_order {P : Measure ℝ} [IsProbabilityMeasure P] {L m : ℝ}
+lemma Q24 {P : Measure ℝ} [IsProbabilityMeasure P] {L m : ℝ}
     (hL : 0 < L) (hm : 0 < m) (hP : ∀ᵐ x ∂P, 0 < x) (hme : (∫ x, x ∂P) = m)
     (hpos : ∀ x ∈ Ico 0 L, 0 < P.real (Ioi x)) (hend : P (Ioi L) = 0)
     (hlog : ConcaveOn ℝ (Ico 0 L) (fun x ↦ log (P.real (Ioi x))))
@@ -1170,7 +1170,7 @@ theorem ifr_convex_order {P : Measure ℝ} [IsProbabilityMeasure P] {L m : ℝ}
   let S : ℝ → ℝ := fun x ↦ P.real (Ioi x)
   have hi : Integrable id P := Integrable.of_integral_ne_zero (hme.trans_ne hm.ne')
   have hQ := isProbabilityMeasure_expMeasure (inv_pos.mpr hm)
-  have hQm := exp_mean hm
+  have hQm := Q73 hm
   have him : Integrable id (expMeasure m⁻¹) := Integrable.of_integral_ne_zero (hQm.trans_ne hm.ne')
   have h0 : S 0 = 1 := by
     have := (mem_ae_iff_prob_eq_one (μ := P) measurableSet_Ioi).mp hP
@@ -1181,53 +1181,53 @@ theorem ifr_convex_order {P : Measure ℝ} [IsProbabilityMeasure P] {L m : ℝ}
     have he := hi.integral_eq_integral_meas_lt (hP.mono fun _ hx ↦ hx.le)
     exact he.symm.trans hme
   have hiS : IntegrableOn S (Ioi 0) := Integrable.of_integral_ne_zero (harea.trans_ne hm.ne')
-  obtain ⟨c,hc,hl,hr⟩ := survival_crossing (m := m) hL h0 hpos hfin hlog
-  have hcpos := crossing_pos hm hL hc.1 (fun x hx ↦ (hr x hx).le) hfin hiS harea
-  refine convex_expectation_of_crossing hP (exp_positive hm) hi him (hme.trans hQm.symm)
+  obtain ⟨c,hc,hl,hr⟩ := Q42 (m := m) hL h0 hpos hfin hlog
+  have hcpos := Q57 hm hL hc.1 (fun x hx ↦ (hr x hx).le) hfin hiS harea
+  refine Q10 hP (Q59 hm) hi him (hme.trans hQm.symm)
     hcpos ?_ ?_ hv hφ iφ
   · intro x hx
     apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
     change (expMeasure m⁻¹).real (Ioi x) ≤ S x
-    rw [exp_survival hm hx.1.le]
+    rw [Q28 hm hx.1.le]
     exact hl x hx
   · intro x hx
     apply (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp
     change S x ≤ (expMeasure m⁻¹).real (Ioi x)
-    rw [exp_survival hm (hcpos.trans hx).le]
+    rw [Q28 hm (hcpos.trans hx).le]
     exact (hr x hx).le
 
-theorem ifr_moments {P : Measure ℝ} [IsProbabilityMeasure P] {L m : ℝ}
+lemma Q65 {P : Measure ℝ} [IsProbabilityMeasure P] {L m : ℝ}
     (hL : 0 < L) (hm : 0 < m) (hP : ∀ᵐ x ∂P, 0 < x) (hme : (∫ x, x ∂P) = m)
     (hpos : ∀ x ∈ Ico 0 L, 0 < P.real (Ioi x)) (hend : P (Ioi L) = 0)
     (hlog : ConcaveOn ℝ (Ico 0 L) (fun x ↦ log (P.real (Ioi x)))) :
     (Integrable (fun x ↦ -log x) P ∧ (∫ x, -log x ∂P) ≤ eulerMascheroniConstant - log m) ∧
     (Integrable (fun x ↦ exp (x/(2*m))) P ∧ (∫ x, exp (x/(2*m)) ∂P) ≤ 2) := by
-  have hl := exp_neg_log_moment hm
-  have hg := exp_half_moment hm
-  have h1 := ifr_convex_order hL hm hP hme hpos hend hlog
+  have hl := Q40 hm
+  have hg := Q45 hm
+  have h1 := Q24 hL hm hP hme hpos hend hlog
     strictConcaveOn_log_Ioi.concaveOn.neg (by fun_prop) hl.1
   have hv : ConvexOn ℝ (Ioi 0) (fun x ↦ exp (x / (2*m))) := by
     have he := convexOn_exp.comp_linearMap (LinearMap.mul ℝ ℝ (2*m)⁻¹)
     exact (he.subset (by simp) (convex_Ioi 0)).congr fun x _ ↦ by
       simp [div_eq_inv_mul]
-  have h2 := ifr_convex_order hL hm hP hme hpos hend hlog hv (by fun_prop) hg.1
+  have h2 := Q24 hL hm hP hme hpos hend hlog hv (by fun_prop) hg.1
   exact ⟨⟨h1.1,h1.2.trans_eq hl.2⟩,⟨h2.1,h2.2.trans_eq hg.2⟩⟩
 
-end BetaIFR
+end N1
 end
 
 section
 open Set Filter MeasureTheory Real
 open scoped ENNReal Topology
 
-namespace BetaIFR
+namespace N1
 
 /-- For the finite-interval density, Lean's real-valued tail measure is the ordinary tail integral. -/
-theorem density_tail {f : ℝ → ℝ} {L x : ℝ}
+lemma Q60 {f : ℝ → ℝ} {L x : ℝ}
     (hf : ContinuousOn f (Icc 0 L)) (hn : ∀ y ∈ Icc 0 L, 0 ≤ f y)
     (hx : x ∈ Icc 0 L) :
-    (densityLaw (Ioc 0 L) f).real (Ioi x) = ∫ y in x..L, f y := by
-  rw [Measure.real, densityLaw,withDensity_apply _ measurableSet_Ioi,
+    (Q1 (Ioc 0 L) f).real (Ioi x) = ∫ y in x..L, f y := by
+  rw [Measure.real, Q1,withDensity_apply _ measurableSet_Ioi,
     Measure.restrict_restrict measurableSet_Ioi,inter_comm,Ioc_inter_Ioi,sup_eq_right.mpr hx.1,
     intervalIntegral.integral_of_le hx.2]
   symm
@@ -1237,7 +1237,7 @@ theorem density_tail {f : ℝ → ℝ} {L x : ℝ}
 
 /-- The two moment bounds as interval integrals. Both integrability assertions are proved,
 including at the logarithmic singularity at zero. -/
-theorem density_moments {f : ℝ → ℝ} {L m : ℝ} (hL : 0 < L) (hm : 0 < m)
+lemma Q46 {f : ℝ → ℝ} {L m : ℝ} (hL : 0 < L) (hm : 0 < m)
     (hf : ContinuousOn f (Icc 0 L)) (hn : ∀ x ∈ Icc 0 L, 0 ≤ f x)
     (h1 : (∫ x in 0..L, f x) = 1) (hme : (∫ x in 0..L, x * f x) = m)
     (hpos : ∀ x ∈ Ico 0 L, 0 < ∫ y in x..L, f y)
@@ -1246,54 +1246,54 @@ theorem density_moments {f : ℝ → ℝ} {L m : ℝ} (hL : 0 < L) (hm : 0 < m)
       (∫ x in 0..L, (-log x) * f x) ≤ eulerMascheroniConstant - log m) ∧
     (IntervalIntegrable (fun x ↦ exp (x/(2*m)) * f x) volume 0 L ∧
       (∫ x in 0..L, exp (x/(2*m)) * f x) ≤ 2) := by
-  let P := densityLaw (Ioc 0 L) f
+  let P := Q1 (Ioc 0 L) f
   have hae : 0 ≤ᵐ[volume.restrict (Ioc 0 L)] f := (ae_restrict_mem measurableSet_Ioc).mono
     fun x hx ↦ hn x ⟨hx.1.le,hx.2⟩
   have hmeas : AEMeasurable f (volume.restrict (Ioc 0 L)) := ((hf.mono Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc).aemeasurable
   rw [intervalIntegral.integral_of_le hL.le] at h1 hme
-  have hi : IsProbabilityMeasure P := density_probability hae h1
-  have hmem : ∀ᵐ x ∂P, x ∈ Ioc 0 L := density_mem measurableSet_Ioc f
+  have hi : IsProbabilityMeasure P := Q38 hae h1
+  have hmem : ∀ᵐ x ∂P, x ∈ Ioc 0 L := Q64 measurableSet_Ioc f
   have hp : P (Ioi L) = 0 := by
     simpa only [not_le, Ioi] using (ae_iff.mp (hmem.mono fun x hx ↦ hx.2))
   have hs (x : ℝ) (hx : x ∈ Ico 0 L) : P.real (Ioi x) = ∫ y in x..L, f y :=
-    density_tail hf hn ⟨hx.1,hx.2.le⟩
-  have hg := ifr_moments hL hm (hmem.mono fun _ hx ↦ hx.1)
-    ((density_integral hmeas hae id).trans hme) (fun x hx ↦ (hs x hx).symm ▸ hpos x hx) hp
+    Q60 hf hn ⟨hx.1,hx.2.le⟩
+  have hg := Q65 hL hm (hmem.mono fun _ hx ↦ hx.1)
+    ((Q4 hmeas hae id).trans hme) (fun x hx ↦ (hs x hx).symm ▸ hpos x hx) hp
     (hlog.congr fun x hx ↦ congrArg log (hs x hx).symm)
   simp only [intervalIntegrable_iff_integrableOn_Ioc_of_le hL.le,intervalIntegral.integral_of_le hL.le]
-  exact ⟨⟨(density_integrable hmeas hae).mp hg.1.1, (density_integral hmeas hae _).symm.le.trans hg.1.2⟩,
-    ⟨(density_integrable hmeas hae).mp hg.2.1, (density_integral hmeas hae _).symm.le.trans hg.2.2⟩⟩
+  exact ⟨⟨(Q6 hmeas hae).mp hg.1.1, (Q4 hmeas hae _).symm.le.trans hg.1.2⟩,
+    ⟨(Q6 hmeas hae).mp hg.2.1, (Q4 hmeas hae _).symm.le.trans hg.2.2⟩⟩
 
-end BetaIFR
+end N1
 end
 
 section
 open Set MeasureTheory Real OMA.S_mo_403324
-namespace MO403324Glue
+namespace N4
 
-theorem final :
+lemma final :
     type_of% @OMA.S_mo_403324.main := by
   intro n k p hk hn hp
   have hk' : 0 < k := by omega
-  have hm := mean_pos n k p hk' hn hp
+  have hm := Q63 n k p hk' hn hp
   have hn0 (z : ℝ) (_hz : z ∈ Icc (0:ℝ) 1) : 0 ≤ density n k p z := by
-    exact mul_nonneg (div_nonneg (mul_nonneg (Nat.cast_nonneg n) hp.le) (excess_pos p hn hp).le)
+    exact mul_nonneg (div_nonneg (mul_nonneg (Nat.cast_nonneg n) hp.le) (Q27 p hn hp).le)
       (ProbabilityTheory.cdf_nonneg _ _)
   have hpos (x : ℝ) (hx : x ∈ Ico (0:ℝ) 1) : 0 < ∫ z in x..1, density n k p z := by
-    change 0 < ∫ z in x..1, BetaNormalization.markedDensity n k p z
-    rw [BetaNormalization.marked_survival n k p hk' hn ⟨hx.1,hx.2.le⟩]
-    exact div_pos (BetaNormalization.excess_positive hn ⟨mul_pos hp (sub_pos.mpr hx.2),
+    change 0 < ∫ z in x..1, N0.Q5 n k p z
+    rw [N0.Q31 n k p hk' hn ⟨hx.1,hx.2.le⟩]
+    exact div_pos (N0.Q12 hn ⟨mul_pos hp (sub_pos.mpr hx.2),
       (mul_le_mul_of_nonneg_right p.2.2 (sub_nonneg.mpr hx.2.le)).trans (by linarith [hx.1])⟩)
-      (excess_pos p hn hp)
-  have moments := BetaIFR.density_moments (by norm_num : (0:ℝ) < 1) hm
-    (density_continuousOn n k p hk' hn) hn0 (density_norm n k p hk' hn hp) rfl hpos
-    (BetaNormalization.marked_survival_concave n k p hk' hn hp)
-  exact source_conditional n k p hk' hn hp moments.1.2 moments.2.2
+      (Q27 p hn hp)
+  have moments := N1.Q46 (by norm_num : (0:ℝ) < 1) hm
+    (Q11 n k p hk' hn) hn0 (Q56 n k p hk' hn hp) rfl hpos
+    (N0.Q23 n k p hk' hn hp)
+  exact Q39 n k p hk' hn hp moments.1.2 moments.2.2
 
-end MO403324Glue
+end N4
 end
 
 section
 theorem OMA.solution : type_of% @OMA.S_mo_403324.main :=
-  MO403324Glue.final
+  N4.final
 end

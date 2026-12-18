@@ -29,37 +29,53 @@ Ported part (the sections before namespace RRglue), NOT the work of the submitte
 The namespace RRglue (limit argument, transport, assembly) is new.
 -/
 
+-- Note on this revision (shortening). Nothing from Chapter02 is used any more: all of its
+-- declarations, now empty sections, were removed, as were the empty CommRing and ComplexLimits
+-- sections of Chapter03 and the empty Ch02 namespace block after it.
+-- Removed as unused (Basic): IsPartition, partitionWeight, partitionWeight_nil,
+--   partitionWeight_cons, triangular_one, pentagonalNumber, pentagonalNumber_zero,
+--   pentagonalNumber_one, qPoch_q_eq_qPochhammer, qPochhammer_one_succ, qPochhammer_five.
+-- Removed as unused (Chapter02): jacobiProductTrunc, jacobiProductTrunc_zero,
+--   jacobiProductTrunc_succ, jacobiSeriesTrunc, jacobiSeriesTrunc_zero, jacobiSeriesTrunc_succ,
+--   SatisfiesFunctionalEquation, jacobiInfiniteProduct, jacobiProductEvenFactor,
+--   jacobiProductOddFactor, jacobiProductNatFactor, jacobiProductPartial,
+--   jacobiProductPartial_zero, jacobiInfiniteSeries, jacobiSeriesSymmetricPartial,
+--   jacobiSeriesSymmetricPairTerm, jacobiSeriesSymmetricPairNormMajorant,
+--   jacobiSeriesSymmetricPairPartial, jacobiSeriesSymmetricPairPartial_zero,
+--   jacobiSeriesSymmetricPairTail, jacobiSeriesSymmetricPartial_zero, jacobiDifference.
+-- Removed as unused (Chapter03): qPochhammer_six, qBinomialLHS_one, qBinomialRHS_one,
+--   gaussianWeightedPairTerm, gaussianWeightedPairPartial, gaussianWeightedPairPartial_zero,
+--   gaussianWeightedPairTail, gaussianWeightedTailSummand, gaussianWeightedSymmetricPartial,
+--   gaussianWeightedLaurentSummand; int_two_dvd_mul_pred removed (its one use in
+--   finiteJTP_exponent_shift now cites Int.even_mul_pred_self directly; proof-only change).
+-- Removed (Chapter08): D_partialSum, D_partialSum_succ, D_trunc, D_trunc_zero, D_trunc_four ..
+--   D_trunc_eighteen (fifteen lemmas), DFinite_zero_zero, DFinite_zero_one, DFinite_one_zero,
+--   DFinite_one_one, DFinite_zero_two, DFinite_one_two, DFiniteExponent_nonneg_of_le_one,
+--   DFiniteExponent_nonneg_a2_of_ne_one, DFiniteExponent_shift_pow_of_le_two,
+--   DFinite_recurrence_of_a_le_two, DFinite_recurrence_of_a_le_one, DFinite_a0_recurrence,
+--   DFinite_a1_recurrence, second_order_recurrence_unique, EFinite_eq_of_recurrence,
+--   EFinite_eq_DFinite_of_recurrence, EFinite_eq_DFinite_a0_of_recurrence,
+--   EFinite_eq_DFinite_a1_of_recurrence, EFinite_eq_DFinite_a0, EFinite_eq_DFinite_a1.
+-- Added (Chapter08, only the case a <= 1 is kept): DFiniteExponent_shift_pow (the a <= 1 branch
+--   of DFiniteExponent_shift_pow_of_le_two), DFinite_recurrence (DFinite_recurrence_of_a_le_two
+--   with hypothesis a <= 1), EFinite_eq_DFinite (EFinite = DFinite for a <= 1, by a direct
+--   two-step induction).
+-- Rewritten (Chapter08): DFiniteResidual_eq_carry_sub (statement: a <= 1 instead of a <= 2;
+--   proof: calls DFiniteExponent_shift_pow), DFiniteResidual_sum_zero (statement: a <= 1).
+-- Moved from RRglue into Chapter08 (after DFiniteExponent), unchanged: two_dvd_l, two_dvd_v,
+--   DE_two, DE_ge, DE_nonneg.
+-- RRglue: zpow_toNat removed (uses now cite zpow_eq_pow_toNat_of_nonneg); rewritten: D_tr
+--   (proof-only), jtp_side (proof-only), G_eq_H (proof-only), sum_side and RR (statement: the
+--   hypothesis hE is dropped, sum_side uses EFinite_eq_DFinite directly).
+
 section
 
 namespace QseriesFormalization
-
-def IsPartition (l : List Nat) : Prop :=
-  l.Pairwise (fun a b => b ≤ a)
-
-def partitionWeight : List Nat → Nat
-  | [] => 0
-  | n :: l => n + partitionWeight l
-
-@[simp] theorem partitionWeight_nil : partitionWeight [] = 0 := rfl
-
-@[simp] theorem partitionWeight_cons (n : Nat) (l : List Nat) :
-    partitionWeight (n :: l) = n + partitionWeight l := rfl
 
 def triangular (n : Nat) : Nat :=
   n * (n + 1) / 2
 
 @[simp] theorem triangular_zero : triangular 0 = 0 := rfl
-
-@[simp] theorem triangular_one : triangular 1 = 1 := by
-  simp [triangular]
-
-def pentagonalNumber (k : Nat) : Nat :=
-  k * (3 * k - 1) / 2
-
-@[simp] theorem pentagonalNumber_zero : pentagonalNumber 0 = 0 := rfl
-
-@[simp] theorem pentagonalNumber_one : pentagonalNumber 1 = 1 := by
-  simp [pentagonalNumber]
 
 section CommRing
 
@@ -82,22 +98,6 @@ def qPoch (a q : R) : Nat → R
 
 @[simp] theorem qPoch_succ (a q : R) (n : Nat) :
     qPoch a q (Nat.succ n) = qPoch a q n * (1 - a * q ^ n) := rfl
-
-@[simp] theorem qPoch_q_eq_qPochhammer (q : R) (n : Nat) : qPoch q q n = qPochhammer q n := by
-  induction n with
-  | zero =>
-      rfl
-  | succ n ih =>
-      rw [qPoch_succ, qPochhammer_succ, ih, pow_succ]
-      ring
-
-@[simp] theorem qPochhammer_one_succ (n : Nat) :
-    qPochhammer (R := R) 1 (Nat.succ n) = 0 := by
-  simp [qPochhammer]
-
-theorem qPochhammer_five (q : R) :
-    qPochhammer q 5 = (1 - q) * (1 - q ^ 2) * (1 - q ^ 3) * (1 - q ^ 4) * (1 - q ^ 5) := by
-  simp [qPochhammer]
 
 end CommRing
 
@@ -165,210 +165,8 @@ end
 section
 
 namespace QseriesFormalization
-namespace PartII
-namespace Ch08
-
-section Field
-
-variable {R : Type*} [Field R]
-
-noncomputable def D_partialSum (q : R) (a : Nat) (N : Nat) : R :=
-  natSum (fun n => q ^ (n * n + a * n) / qPochhammer q n) N
-
-@[simp] theorem D_partialSum_succ (q : R) (a : Nat) (N : Nat) :
-    D_partialSum q a (N + 1) =
-      D_partialSum q a N +
-      q ^ ((N + 1) * (N + 1) + a * (N + 1)) / qPochhammer q (N + 1) := by
-  simp [D_partialSum]
-
-noncomputable def D_trunc (q : R) (a : Nat) (N : Nat) : R :=
-  D_partialSum q a N
-
-@[simp] theorem D_trunc_zero (q : R) (a : Nat) : D_trunc q a 0 = 1 := by
-  simp [D_trunc, D_partialSum, natSum]
-
-theorem D_trunc_four (q : R) (a : Nat) :
-    D_trunc q a 4 = D_partialSum q a 4 := rfl
-
-theorem D_trunc_five (q : R) (a : Nat) :
-    D_trunc q a 5 = D_partialSum q a 5 := rfl
-
-theorem D_trunc_six (q : R) (a : Nat) :
-    D_trunc q a 6 = D_partialSum q a 6 := rfl
-
-theorem D_trunc_seven (q : R) (a : Nat) :
-    D_trunc q a 7 = D_partialSum q a 7 := rfl
-
-theorem D_trunc_eight (q : R) (a : Nat) :
-    D_trunc q a 8 = D_partialSum q a 8 := rfl
-
-theorem D_trunc_nine (q : R) (a : Nat) :
-    D_trunc q a 9 = D_partialSum q a 9 := rfl
-
-theorem D_trunc_ten (q : R) (a : Nat) :
-    D_trunc q a 10 = D_partialSum q a 10 := rfl
-
-theorem D_trunc_eleven (q : R) (a : Nat) :
-    D_trunc q a 11 = D_partialSum q a 11 := rfl
-
-theorem D_trunc_twelve (q : R) (a : Nat) :
-    D_trunc q a 12 = D_partialSum q a 12 := rfl
-
-theorem D_trunc_thirteen (q : R) (a : Nat) :
-    D_trunc q a 13 = D_partialSum q a 13 := rfl
-
-theorem D_trunc_fourteen (q : R) (a : Nat) :
-    D_trunc q a 14 = D_partialSum q a 14 := rfl
-
-theorem D_trunc_fifteen (q : R) (a : Nat) :
-    D_trunc q a 15 = D_partialSum q a 15 := rfl
-
-theorem D_trunc_sixteen (q : R) (a : Nat) :
-    D_trunc q a 16 = D_partialSum q a 16 := rfl
-
-theorem D_trunc_seventeen (q : R) (a : Nat) :
-    D_trunc q a 17 = D_partialSum q a 17 := rfl
-
-theorem D_trunc_eighteen (q : R) (a : Nat) :
-    D_trunc q a 18 = D_partialSum q a 18 := rfl
-end Field
-
-end Ch08
-end PartII
-end QseriesFormalization
-
-end
-
-section
-
-namespace QseriesFormalization
-namespace PartI
-namespace Ch02
-
-section Field
-
-variable {R : Type*} [Field R]
-
-def jacobiProductTrunc (q z : R) : Nat → R
-  | 0 => 1
-  | Nat.succ n =>
-      jacobiProductTrunc q z n *
-        (1 - q ^ (Nat.succ n)) *
-        (1 + z * q ^ n) *
-        (1 + (q ^ (Nat.succ n)) / z)
-
-@[simp] theorem jacobiProductTrunc_zero (q z : R) : jacobiProductTrunc q z 0 = 1 := rfl
-
-@[simp] theorem jacobiProductTrunc_succ (q z : R) (n : Nat) :
-    jacobiProductTrunc q z (Nat.succ n) =
-      jacobiProductTrunc q z n *
-        (1 - q ^ (Nat.succ n)) *
-        (1 + z * q ^ n) *
-        (1 + (q ^ (Nat.succ n)) / z) := rfl
-
-def jacobiSeriesTrunc (q z : R) : Nat → R
-  | 0 => 1
-  | Nat.succ n =>
-      jacobiSeriesTrunc q z n +
-        z ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) +
-        (Inv.inv z) ^ (Nat.succ n) * q ^ (triangular (Nat.succ n))
-
-@[simp] theorem jacobiSeriesTrunc_zero (q z : R) : jacobiSeriesTrunc q z 0 = 1 := rfl
-
-@[simp] theorem jacobiSeriesTrunc_succ (q z : R) (n : Nat) :
-    jacobiSeriesTrunc q z (Nat.succ n) =
-      jacobiSeriesTrunc q z n +
-        z ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) +
-        (Inv.inv z) ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) := rfl
-
-def SatisfiesFunctionalEquation (F : R → R) (q : R) : Prop :=
-  ∀ z : R, F (q * z) = (1 + z) * F z
-
-end Field
-
-section InfiniteForms
-
-open Filter
-open scoped Topology
-
-noncomputable def jacobiInfiniteProduct (q z : ℂ) : ℂ :=
-  ∏' n : ℕ+, (1 - q ^ (2 * n.val)) *
-    (1 + z * q ^ (2 * n.val - 1)) *
-    (1 + z⁻¹ * q ^ (2 * n.val - 1))
-
-def jacobiProductEvenFactor (q : ℂ) (n : ℕ) : ℂ :=
-  1 - q ^ (2 * (n + 1))
-
-def jacobiProductOddFactor (q c : ℂ) (n : ℕ) : ℂ :=
-  1 + c * q ^ (2 * (n + 1) - 1)
-
-noncomputable def jacobiProductNatFactor (q z : ℂ) (n : ℕ) : ℂ :=
-  jacobiProductEvenFactor q n * jacobiProductOddFactor q z n *
-    jacobiProductOddFactor q z⁻¹ n
-
-noncomputable def jacobiProductPartial (q z : ℂ) (N : ℕ) : ℂ :=
-  ∏ n ∈ Finset.range N, jacobiProductNatFactor q z n
-
-@[simp] theorem jacobiProductPartial_zero (q z : ℂ) :
-    jacobiProductPartial q z 0 = 1 := by
-  simp [jacobiProductPartial]
-
-noncomputable def jacobiInfiniteSeries (q z : ℂ) : ℂ :=
-  ∑' n : ℤ, z ^ n * q ^ (n ^ 2)
-
-noncomputable def jacobiSeriesSymmetricPartial (q z : ℂ) (N : ℕ) : ℂ :=
-  ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), z ^ n * q ^ (n ^ 2)
-
-noncomputable def jacobiSeriesSymmetricPairTerm (q z : ℂ) (n : ℕ) : ℂ :=
-  z ^ (-(((n + 1 : ℕ) : ℤ))) * q ^ ((-(((n + 1 : ℕ) : ℤ))) ^ 2) +
-    z ^ (((n + 1 : ℕ) : ℤ)) * q ^ ((((n + 1 : ℕ) : ℤ)) ^ 2)
-
-noncomputable def jacobiSeriesSymmetricPairNormMajorant (q z : ℂ) (n : ℕ) : ℝ :=
-  ‖z ^ (-(((n + 1 : ℕ) : ℤ))) * q ^ ((-(((n + 1 : ℕ) : ℤ))) ^ 2)‖ +
-    ‖z ^ (((n + 1 : ℕ) : ℤ)) * q ^ ((((n + 1 : ℕ) : ℤ)) ^ 2)‖
-
-noncomputable def jacobiSeriesSymmetricPairPartial (q z : ℂ) (N : ℕ) : ℂ :=
-  ∑ n ∈ Finset.range N, jacobiSeriesSymmetricPairTerm q z n
-
-@[simp] theorem jacobiSeriesSymmetricPairPartial_zero (q z : ℂ) :
-    jacobiSeriesSymmetricPairPartial q z 0 = 0 := by
-  simp [jacobiSeriesSymmetricPairPartial]
-
-noncomputable def jacobiSeriesSymmetricPairTail (q z : ℂ) (M K : ℕ) : ℂ :=
-  ∑ n ∈ Finset.Ico M K, jacobiSeriesSymmetricPairTerm q z n
-
-@[simp] theorem jacobiSeriesSymmetricPartial_zero (q z : ℂ) :
-    jacobiSeriesSymmetricPartial q z 0 = 1 := by
-  simp [jacobiSeriesSymmetricPartial]
-
-noncomputable def jacobiDifference (q z : ℂ) : ℂ :=
-  jacobiInfiniteProduct q z - jacobiInfiniteSeries q z
-
-end InfiniteForms
-
-end Ch02
-end PartI
-end QseriesFormalization
-
-end
-
-section
-
-namespace QseriesFormalization
 namespace PartI
 namespace Ch03
-
-section CommRing
-
-variable {R : Type*} [CommRing R]
-
-theorem qPochhammer_six (q : R) :
-    qPochhammer q 6 =
-      (1 - q) * (1 - q ^ 2) * (1 - q ^ 3) * (1 - q ^ 4) * (1 - q ^ 5) *
-        (1 - q ^ 6) := by
-  simp [qPochhammer]
-
-end CommRing
 
 section CommSemiring
 
@@ -388,12 +186,6 @@ def qBinomialRHS (q x : R) (n : Nat) : R :=
 
 @[simp] theorem qBinomialRHS_zero (q x : R) : qBinomialRHS q x 0 = 1 := by
   simp [qBinomialRHS, qBinomialTerm]
-
-@[simp] theorem qBinomialLHS_one (q x : R) : qBinomialLHS q x 1 = 1 + x := by
-  simp [qBinomialLHS]
-
-@[simp] theorem qBinomialRHS_one (q x : R) : qBinomialRHS q x 1 = 1 + x := by
-  simp [qBinomialRHS, qBinomialTerm, gaussianBinom, natSum]
 
 lemma natSum_congr_le {f g : Nat → R} :
     ∀ n, (∀ k, k ≤ n → f k = g k) → natSum f n = natSum g n
@@ -706,42 +498,6 @@ theorem qBinomialTheorem_chanForm (q z : R) (n : Nat) :
 
 end CommRing
 
-section ComplexLimits
-
-open Filter
-open scoped Topology
-
-noncomputable def gaussianWeightedPairTerm (q z : ℂ) (N r : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) (N - (r + 1)) *
-      z ^ (-(((r + 1 : ℕ) : ℤ))) * q ^ ((-(((r + 1 : ℕ) : ℤ))) ^ 2) +
-    gaussianBinom (q ^ 2) (2 * N) (N + (r + 1)) *
-      z ^ (((r + 1 : ℕ) : ℤ)) * q ^ ((((r + 1 : ℕ) : ℤ)) ^ 2)
-
-noncomputable def gaussianWeightedPairPartial (q z : ℂ) (N M : ℕ) : ℂ :=
-  ∑ r ∈ Finset.range M, gaussianWeightedPairTerm q z N r
-
-@[simp] theorem gaussianWeightedPairPartial_zero (q z : ℂ) (N : ℕ) :
-    gaussianWeightedPairPartial q z N 0 = 0 := by
-  simp [gaussianWeightedPairPartial]
-
-noncomputable def gaussianWeightedPairTail (q z : ℂ) (N M K : ℕ) : ℂ :=
-  ∑ r ∈ Finset.Ico M K, gaussianWeightedPairTerm q z N r
-
-noncomputable def gaussianWeightedTailSummand (q z : ℂ) (N M k : ℕ) : ℂ :=
-  if M + k < N then
-    qPoch (q ^ 2) (q ^ 2) N * gaussianWeightedPairTerm q z N (M + k)
-  else
-    0
-
-noncomputable def gaussianWeightedSymmetricPartial (q z : ℂ) (N M : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) N + gaussianWeightedPairPartial q z N M
-
-noncomputable def gaussianWeightedLaurentSummand (q z : ℂ) (N k : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) k * z ^ ((k : Int) - (N : Int)) *
-    q ^ (((k : Int) - (N : Int)) ^ 2)
-
-end ComplexLimits
-
 section FiniteJTP
 
 open Filter
@@ -849,11 +605,6 @@ private lemma int_l_mul_l_sub_one_div_two_nonneg (l : Int) : 0 ≤ l * (l - 1) /
   apply Int.ediv_nonneg _ (by omega)
   nlinarith [sq_nonneg (2 * l - 1)]
 
-private lemma int_two_dvd_mul_pred (l : Int) : (2 : Int) ∣ l * (l - 1) := by
-  rcases Int.even_or_odd l with ⟨m, hm⟩ | ⟨m, hm⟩
-  · exact ⟨m * (l - 1), by rw [hm]; ring⟩
-  · exact ⟨l * m, by rw [hm]; ring⟩
-
 private lemma finiteJTP_exponent_shift (n k : Nat) :
     ((((k : Int) - (n : Int)) * (((k : Int) - (n : Int)) - 1) / 2).toNat) + n * k =
       k * (k - 1) / 2 + triangular n := by
@@ -870,7 +621,7 @@ private lemma finiteJTP_exponent_shift (n k : Nat) :
           ((l * (l - 1) / 2 : Int) : Rat)) := by
       exact_mod_cast hto_int
     rw [hto_rat]
-    rw [Int.cast_div (int_two_dvd_mul_pred l)
+    rw [Int.cast_div (Int.even_mul_pred_self l).two_dvd
       (by norm_num : ((2 : Int) : Rat) ≠ 0)]
     push_cast
     ring
@@ -965,10 +716,6 @@ theorem finite_jacobi_triple_product (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) (n 
 end FiniteJTP
 
 end Ch03
-
-namespace Ch02
-
-end Ch02
 
 end PartI
 end QseriesFormalization
@@ -1094,6 +841,30 @@ theorem EFinite_recurrence (q : R) (a N : Nat) :
 def DFiniteExponent (a : Nat) (j : Int) : Int :=
   (j * (5 * j + 1)) / 2 - 2 * (a : Int) * j
 
+theorem two_dvd_l (l : ℤ) : 2 ∣ l * (l - 1) := (Int.even_mul_pred_self l).two_dvd
+
+theorem two_dvd_v (j : ℤ) : 2 ∣ j * (5 * j + 1) := by
+  obtain ⟨k, hk⟩ := two_dvd_l j
+  exact ⟨k + 2 * j * j + j, by linear_combination hk⟩
+
+theorem DE_two (a : ℕ) (j : ℤ) :
+    2 * DFiniteExponent a j = j * (5 * j + 1) - 4 * (a : ℤ) * j := by
+  unfold DFiniteExponent
+  rw [mul_sub, Int.mul_ediv_cancel' (two_dvd_v j)]
+  ring
+
+theorem DE_ge (a : ℕ) (ha : a ≤ 1) (j : ℤ) : |j| ≤ DFiniteExponent a j := by
+  have h := DE_two a j
+  rcases (show a = 0 ∨ a = 1 by omega) with rfl | rfl <;> push_cast at h <;>
+  rcases (show j ≤ -1 ∨ j = 0 ∨ 1 ≤ j by omega) with hj | rfl | hj
+  all_goals first
+    | (rw [abs_of_neg (by omega)]; nlinarith)
+    | (simp at h ⊢; omega)
+    | (rw [abs_of_pos (by omega)]; nlinarith)
+
+theorem DE_nonneg (a : ℕ) (ha : a ≤ 1) (j : ℤ) : 0 ≤ DFiniteExponent a j :=
+  le_trans (abs_nonneg j) (DE_ge a ha j)
+
 def DFiniteLower (a N : Nat) (j : Int) : Int :=
   ((N : Int) + 3 * (a : Int) - 5 * j) / 2
 
@@ -1109,37 +880,6 @@ noncomputable def DFiniteTerm (q : R) (a N : Nat) (j : Int) : R :=
 
 noncomputable def DFinite (q : R) (a N : Nat) : R :=
   bilateralSum (DFiniteTerm q a N) (DFiniteBound a N)
-
-@[simp] theorem DFinite_zero_zero (q : R) :
-    DFinite q 0 0 = 1 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum]
-
-@[simp] theorem DFinite_zero_one (q : R) :
-    DFinite q 0 1 = 1 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum]
-
-@[simp] theorem DFinite_one_zero (q : R) :
-    DFinite q 1 0 = 1 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum]
-
-@[simp] theorem DFinite_one_one (q : R) :
-    DFinite q 1 1 = 1 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum]
-
-@[simp] theorem DFinite_zero_two (q : R) :
-    DFinite q 0 2 = 1 + q := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum, gaussianBinom]
-
-@[simp] theorem DFinite_one_two (q : R) :
-    DFinite q 1 2 = 1 + q ^ 2 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum, gaussianBinom]
-  ring
 
 @[simp] private theorem gaussianBinomIntLower_neg (q : R) (top : Nat) (k : Int)
     (hk : k < 0) : gaussianBinomIntLower q top k = 0 := by
@@ -1305,51 +1045,12 @@ private theorem DFiniteExponent_succ (a : Nat) (j : Int) :
   rw [hdiv]
   ring
 
-private theorem DFiniteExponent_nonneg_of_le_one (a : Nat) (ha : a ≤ 1) (j : Int) :
-    0 ≤ DFiniteExponent a j := by
-  have ha_cases : a = 0 ∨ a = 1 := by omega
-  rcases ha_cases with rfl | rfl
-  · unfold DFiniteExponent
-    have hprod : 0 ≤ j * (5 * j + 1) := by
-      nlinarith [sq_nonneg j, sq_nonneg (j + 1)]
-    omega
-  · unfold DFiniteExponent
-    norm_num
-    have hrewrite :
-        j * (5 * j + 1) / 2 - 2 * j =
-          j * (5 * j - 3) / 2 := by
-      have hring : j * (5 * j + 1) = j * (5 * j - 3) + 2 * (2 * j) := by
-        ring
-      omega
-    have hprod : 0 ≤ j * (5 * j - 3) := by
-      by_cases hj0 : j ≤ 0
-      · exact mul_nonneg_of_nonpos_of_nonpos hj0 (by omega)
-      · have hj1 : 1 ≤ j := by omega
-        exact mul_nonneg (by omega) (by omega)
-    omega
-
-private theorem DFiniteExponent_nonneg_a2_of_ne_one (j : Int) (hj : j ≠ 1) :
-    0 ≤ DFiniteExponent 2 j := by
-  unfold DFiniteExponent
-  norm_num
-  have hcases : j ≤ 0 ∨ 2 ≤ j := by omega
-  have hprod : 0 ≤ j * (5 * j - 7) := by
-    rcases hcases with hj0 | hj2
-    · exact mul_nonneg_of_nonpos_of_nonpos hj0 (by omega)
-    · exact mul_nonneg (by omega) (by omega)
-  have hrew : j * (5 * j + 1) / 2 = j * (5 * j - 7) / 2 + 4 * j := by
-    have hring : j * (5 * j + 1) = j * (5 * j - 7) + 2 * (4 * j) := by
-      ring
-    omega
-  rw [hrew]
-  omega
-
 private lemma zpow_eq_pow_toNat_of_nonneg (q : R) {e : Int} (he : 0 ≤ e) :
     q ^ e = q ^ e.toNat := by
   rw [← Int.toNat_of_nonneg he]
   exact zpow_natCast q e.toNat
 
-private lemma DFiniteExponent_shift_pow_of_le_two (q : R) (a N : Nat) (ha : a ≤ 2)
+private lemma DFiniteExponent_shift_pow (q : R) (a N : Nat) (ha : a ≤ 1)
     (j : Int)
     (hpar : ((N : Int) + 3 * (a : Int) - 5 * j) % 2 ≠ 0)
     (hb1 : 1 ≤ DFiniteLower a N j)
@@ -1357,67 +1058,14 @@ private lemma DFiniteExponent_shift_pow_of_le_two (q : R) (a N : Nat) (ha : a �
     q ^ DFiniteExponent a (j + 1) * q ^ (DFiniteLower a N j - 1).toNat =
       q ^ DFiniteExponent a j *
         q ^ (((N + a : Nat) : Int) + 1 - DFiniteLower a N j).toNat := by
-  by_cases ha1 : a ≤ 1
-  · have hexp :
-        (DFiniteExponent a j).toNat +
-            (((N + a : Nat) : Int) + 1 - DFiniteLower a N j).toNat =
-          (DFiniteExponent a (j + 1)).toNat + (DFiniteLower a N j - 1).toNat := by
-      have hnonneg_j := DFiniteExponent_nonneg_of_le_one a ha1 j
-      have hnonneg_next := DFiniteExponent_nonneg_of_le_one a ha1 (j + 1)
-      have hsucc := DFiniteExponent_succ a j
-      simp only [DFiniteExponent, DFiniteLower] at hnonneg_j hnonneg_next hsucc hpar hb1 hb2 ⊢
-      omega
-    rw [zpow_eq_pow_toNat_of_nonneg q (DFiniteExponent_nonneg_of_le_one a ha1 (j + 1)),
-      zpow_eq_pow_toNat_of_nonneg q (DFiniteExponent_nonneg_of_le_one a ha1 j)]
-    rw [← pow_add, ← pow_add]
-    rw [← hexp]
-  · have ha2 : a = 2 := by omega
-    subst a
-    by_cases hq : q = 0
-    · subst q
-      by_cases hj0 : j = 0
-      · subst j
-        have hcpos : 0 < (((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N 0).toNat := by
-          unfold DFiniteLower
-          omega
-        have hcne : (((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N 0).toNat ≠ 0 := by
-          omega
-        simp [DFiniteExponent]
-        exact (pow_eq_zero_iff'.mpr ⟨rfl, hcne⟩).symm
-      · by_cases hj1 : j = 1
-        · subst j
-          rw [show DFiniteExponent 2 ((1 : Int) + 1) = 3 by rfl,
-            show DFiniteExponent 2 (1 : Int) = -1 by rfl]
-          rw [zero_zpow (3 : Int) (by norm_num),
-            zero_zpow (-1 : Int) (by norm_num)]
-          ring
-        · have hjnext : j + 1 ≠ 1 := by omega
-          have hnonneg_j := DFiniteExponent_nonneg_a2_of_ne_one j hj1
-          have hnonneg_next := DFiniteExponent_nonneg_a2_of_ne_one (j + 1) hjnext
-          have hexp :
-              (DFiniteExponent 2 j).toNat +
-                  (((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N j).toNat =
-                (DFiniteExponent 2 (j + 1)).toNat + (DFiniteLower 2 N j - 1).toNat := by
-            have hsucc := DFiniteExponent_succ 2 j
-            simp only [DFiniteExponent, DFiniteLower] at hnonneg_j hnonneg_next hsucc hpar hb1 hb2 ⊢
-            omega
-          rw [zpow_eq_pow_toNat_of_nonneg (0 : R) hnonneg_next,
-            zpow_eq_pow_toNat_of_nonneg (0 : R) hnonneg_j]
-          rw [← pow_add, ← pow_add]
-          rw [← hexp]
-    · have hexp :
-          DFiniteExponent 2 (j + 1) + ((DFiniteLower 2 N j - 1).toNat : Int) =
-            DFiniteExponent 2 j +
-              ((((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N j).toNat : Int) := by
-        have hsucc := DFiniteExponent_succ 2 j
-        rw [Int.toNat_of_nonneg (by omega : 0 ≤ DFiniteLower 2 N j - 1),
-          Int.toNat_of_nonneg
-            (by omega : 0 ≤ ((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N j)]
-        simp only [DFiniteExponent, DFiniteLower] at hsucc hpar hb1 hb2 ⊢
-        omega
-      rw [← zpow_natCast q (DFiniteLower 2 N j - 1).toNat,
-        ← zpow_natCast q (((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N j).toNat]
-      rw [← zpow_add₀ hq, ← zpow_add₀ hq, hexp]
+  have hnonneg_j := DE_nonneg a ha j
+  have hnonneg_next := DE_nonneg a ha (j + 1)
+  have hsucc := DFiniteExponent_succ a j
+  rw [zpow_eq_pow_toNat_of_nonneg q hnonneg_next,
+    zpow_eq_pow_toNat_of_nonneg q hnonneg_j, ← pow_add, ← pow_add]
+  congr 1
+  simp only [DFiniteExponent, DFiniteLower] at hnonneg_j hnonneg_next hsucc hpar hb1 hb2 ⊢
+  omega
 
 private lemma DFiniteTerm_right_zero (q : R) (a n : Nat) (j : Int)
     (hj : (n : Int) + 3 * (a : Int) + 2 < j) :
@@ -1490,7 +1138,7 @@ private noncomputable def DFiniteCarry (q : R) (a N : Nat) (j : Int) : R :=
       gaussianBinomIntLower q (N + a) (DFiniteLower a N j + 1)
   else 0
 
-private lemma DFiniteResidual_eq_carry_sub (q : R) (a N : Nat) (ha : a ≤ 2) (j : Int) :
+private lemma DFiniteResidual_eq_carry_sub (q : R) (a N : Nat) (ha : a ≤ 1) (j : Int) :
     DFiniteResidual q a N j = DFiniteCarry q a N j - DFiniteCarry q a N (j + 1) := by
   have hB2 : DFiniteLower a (N + 2) j = DFiniteLower a N j + 1 := by
     unfold DFiniteLower
@@ -1538,7 +1186,7 @@ private lemma DFiniteResidual_eq_carry_sub (q : R) (a N : Nat) (ha : a ≤ 2) (j
           q ^ DFiniteExponent a (j + 1) * q ^ (DFiniteLower a N j - 1).toNat =
             q ^ DFiniteExponent a j *
               q ^ (((N + a : Nat) : Int) + 1 - DFiniteLower a N j).toNat := by
-        exact DFiniteExponent_shift_pow_of_le_two q a N ha j hpar hb1 hb2
+        exact DFiniteExponent_shift_pow q a N ha j hpar hb1 hb2
       have hcarrypow :
           -((-1 : R) ^ j) * q ^ DFiniteExponent a (j + 1) *
               q ^ (DFiniteLower a N j - 1).toNat *
@@ -1595,7 +1243,7 @@ private lemma DFiniteCarry_right_zero (q : R) (a N : Nat) :
       omega
   · rw [if_neg h]
 
-private lemma DFiniteResidual_sum_zero (q : R) (a N : Nat) (ha : a ≤ 2) :
+private lemma DFiniteResidual_sum_zero (q : R) (a N : Nat) (ha : a ≤ 1) :
     bilateralSum (DFiniteResidual q a N) (DFiniteBound a (N + 2)) = 0 := by
   have hcongr :
       bilateralSum (DFiniteResidual q a N) (DFiniteBound a (N + 2)) =
@@ -1608,7 +1256,7 @@ private lemma DFiniteResidual_sum_zero (q : R) (a N : Nat) (ha : a ≤ 2) :
     DFiniteCarry_right_zero]
   ring
 
-theorem DFinite_recurrence_of_a_le_two (q : R) (a N : Nat) (ha : a ≤ 2) :
+theorem DFinite_recurrence (q : R) (a N : Nat) (ha : a ≤ 1) :
     DFinite q a (N + 2) =
       DFinite q a (N + 1) + q ^ (N + a + 1) * DFinite q a N := by
   let B := DFiniteBound a (N + 2)
@@ -1631,90 +1279,15 @@ theorem DFinite_recurrence_of_a_le_two (q : R) (a N : Nat) (ha : a ≤ 2) :
   rw [hD2, hD1, hD0]
   linear_combination h
 
-theorem DFinite_recurrence_of_a_le_one (q : R) (a N : Nat) (ha : a ≤ 1) :
-    DFinite q a (N + 2) =
-      DFinite q a (N + 1) + q ^ (N + a + 1) * DFinite q a N := by
-  exact DFinite_recurrence_of_a_le_two q a N (by omega)
-
-theorem DFinite_a0_recurrence (q : R) (N : Nat) :
-    DFinite q 0 (N + 2) = DFinite q 0 (N + 1) + q ^ (N + 1) * DFinite q 0 N := by
-  simpa using DFinite_recurrence_of_a_le_one q 0 N (by omega)
-
-theorem DFinite_a1_recurrence (q : R) (N : Nat) :
-    DFinite q 1 (N + 2) = DFinite q 1 (N + 1) + q ^ (N + 2) * DFinite q 1 N := by
-  simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
-    DFinite_recurrence_of_a_le_one q 1 N (by omega)
-
-theorem second_order_recurrence_unique (F G c : Nat → R)
-    (h0 : F 0 = G 0) (h1 : F 1 = G 1)
-    (hF : ∀ N, F (N + 2) = F (N + 1) + c N * F N)
-    (hG : ∀ N, G (N + 2) = G (N + 1) + c N * G N) :
-    ∀ N, F N = G N := by
-  intro N
-  refine Nat.strong_induction_on N ?_
-  intro n ih
-  cases n with
-  | zero =>
-      exact h0
-  | succ n =>
-      cases n with
-      | zero =>
-          exact h1
-      | succ n =>
-          have hprev1 : F (n + 1) = G (n + 1) := ih (n + 1) (by omega)
-          have hprev0 : F n = G n := ih n (by omega)
-          calc
-            F (n + 2) = F (n + 1) + c n * F n := hF n
-            _ = G (n + 1) + c n * G n := by rw [hprev1, hprev0]
-            _ = G (n + 2) := (hG n).symm
-
-theorem EFinite_eq_of_recurrence (q : R) (a : Nat) (G : Nat → R)
-    (hG0 : G 0 = 1) (hG1 : G 1 = 1)
-    (hGrec : ∀ N, G (N + 2) = G (N + 1) + q ^ (N + a + 1) * G N) :
-    ∀ N, EFinite q a N = G N := by
-  exact second_order_recurrence_unique (EFinite q a) G
-    (fun N => q ^ (N + a + 1))
-    (by rw [EFinite_zero q a, hG0])
-    (by rw [EFinite_one q a, hG1])
-    (EFinite_recurrence q a) hGrec
-
-theorem EFinite_eq_DFinite_of_recurrence (q : R) (a : Nat)
-    (hD0 : DFinite q a 0 = 1) (hD1 : DFinite q a 1 = 1)
-    (hDrec : ∀ N,
-      DFinite q a (N + 2) =
-        DFinite q a (N + 1) + q ^ (N + a + 1) * DFinite q a N) :
-    ∀ N, EFinite q a N = DFinite q a N := by
-  exact EFinite_eq_of_recurrence q a (DFinite q a) hD0 hD1 hDrec
-
-theorem EFinite_eq_DFinite_a0_of_recurrence (q : R)
-    (hDrec : ∀ N,
-      DFinite q 0 (N + 2) =
-        DFinite q 0 (N + 1) + q ^ (N + 1) * DFinite q 0 N) :
-    ∀ N, EFinite q 0 N = DFinite q 0 N := by
-  refine EFinite_eq_DFinite_of_recurrence q 0 ?_ ?_ ?_
-  · simp
-  · simp
-  · intro N
-    simpa using hDrec N
-
-theorem EFinite_eq_DFinite_a1_of_recurrence (q : R)
-    (hDrec : ∀ N,
-      DFinite q 1 (N + 2) =
-        DFinite q 1 (N + 1) + q ^ (N + 2) * DFinite q 1 N) :
-    ∀ N, EFinite q 1 N = DFinite q 1 N := by
-  refine EFinite_eq_DFinite_of_recurrence q 1 ?_ ?_ ?_
-  · simp
-  · simp
-  · intro N
-    simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hDrec N
-
-theorem EFinite_eq_DFinite_a0 (q : R) :
-    ∀ N, EFinite q 0 N = DFinite q 0 N :=
-  EFinite_eq_DFinite_a0_of_recurrence q (DFinite_a0_recurrence q)
-
-theorem EFinite_eq_DFinite_a1 (q : R) :
-    ∀ N, EFinite q 1 N = DFinite q 1 N :=
-  EFinite_eq_DFinite_a1_of_recurrence q (DFinite_a1_recurrence q)
+theorem EFinite_eq_DFinite (q : R) (a : Nat) (ha : a ≤ 1) :
+    ∀ N, EFinite q a N = DFinite q a N
+  | 0 | 1 => by
+    rcases (show a = 0 ∨ a = 1 by omega) with rfl | rfl <;>
+      simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
+        gaussianBinomIntLower, bilateralSum]
+  | N + 2 => by
+    rw [EFinite_recurrence, DFinite_recurrence q a N ha, EFinite_eq_DFinite q a ha N,
+      EFinite_eq_DFinite q a ha (N + 1)]
 
 end Field
 
@@ -2085,35 +1658,9 @@ theorem neg_one_zpow_eq (j : ℤ) : ((-1 : F) ^ j) = (-1) ^ j.natAbs := by
   · conv_lhs => rw [h]
     rw [zpow_neg, zpow_natCast, ← inv_pow, inv_neg_one]
 
-theorem zpow_toNat (y : F) {e : ℤ} (he : 0 ≤ e) : y ^ e = y ^ e.toNat := by
-  conv_lhs => rw [← Int.toNat_of_nonneg he]
-  exact zpow_natCast y _
-
 /-! ### Exponent arithmetic -/
-
-theorem two_dvd_l (l : ℤ) : 2 ∣ l * (l - 1) := (Int.even_mul_pred_self l).two_dvd
-
-theorem two_dvd_v (j : ℤ) : 2 ∣ j * (5 * j + 1) := by
-  obtain ⟨k, hk⟩ := two_dvd_l j
-  exact ⟨k + 2 * j * j + j, by linear_combination hk⟩
-
-theorem DE_two (a : ℕ) (j : ℤ) :
-    2 * DFiniteExponent a j = j * (5 * j + 1) - 4 * (a : ℤ) * j := by
-  unfold DFiniteExponent
-  rw [mul_sub, Int.mul_ediv_cancel' (two_dvd_v j)]
-  ring
-
-theorem DE_ge (a : ℕ) (ha : a ≤ 1) (j : ℤ) : |j| ≤ DFiniteExponent a j := by
-  have h := DE_two a j
-  rcases (show a = 0 ∨ a = 1 by omega) with rfl | rfl <;> push_cast at h <;>
-  rcases (show j ≤ -1 ∨ j = 0 ∨ 1 ≤ j by omega) with hj | rfl | hj
-  all_goals first
-    | (rw [abs_of_neg (by omega)]; nlinarith)
-    | (simp at h ⊢; omega)
-    | (rw [abs_of_pos (by omega)]; nlinarith)
-
-theorem DE_nonneg (a : ℕ) (ha : a ≤ 1) (j : ℤ) : 0 ≤ DFiniteExponent a j :=
-  le_trans (abs_nonneg j) (DE_ge a ha j)
+-- Note: two_dvd_l, two_dvd_v, DE_two, DE_ge and DE_nonneg moved from here into Chapter08;
+-- zpow_toNat removed.
 
 /-- If the exponent is at most `n`, then `|j| ≤ n`. -/
 theorem small_j (a : ℕ) (ha : a ≤ 1) {n : ℕ} {j : ℤ} (h : (DFiniteExponent a j).toNat ≤ n) :
@@ -2165,14 +1712,13 @@ theorem D_tr (a : ℕ) (ha : a ≤ 1) (N : ℕ) :
   congr 1
   funext j
   unfold DFiniteTerm gaussianBinomIntLower dt
-  rw [neg_one_zpow_eq, zpow_toNat _ (DE_nonneg a ha j)]
+  rw [neg_one_zpow_eq, zpow_eq_pow_toNat_of_nonneg _ (DE_nonneg a ha j)]
   split_ifs <;> simp [map_gB]
 
-theorem sum_side (a : ℕ) (ha : a ≤ 1) (n : ℕ)
-    (hE : ∀ N, EFinite (ι X) a N = DFinite (ι X) a N) :
+theorem sum_side (a : ℕ) (ha : a ≤ 1) (n : ℕ) :
     π n (H a) * π n (qPochhammer (X : A) n) = π n (Θ a n) := by
   set N := 8 * n + 8 with hN
-  have h := hE N
+  have h := EFinite_eq_DFinite (ι X) a ha N
   rw [E_tr, D_tr a ha] at h
   have h' := ι_inj h
   -- the Schur side
@@ -2250,10 +1796,7 @@ theorem jtp_side (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1)) (n 
     set l : ℤ := (k : ℤ) - m with hl
     have hkl : (l + m).toNat = k := by omega
     rw [hkl]
-    have hT : 0 ≤ l * (l - 1) / 2 := by
-      have : 0 ≤ l * (l - 1) := by
-        rcases (show l ≤ 0 ∨ 1 ≤ l by omega) with h | h <;> nlinarith
-      exact Int.ediv_nonneg this (by norm_num)
+    have hT := int_l_mul_l_sub_one_div_two_nonneg l
     have hexp : 5 * (l * (l - 1) / 2) + (r : ℤ) * l = DFiniteExponent a l := by
       have h1 := DE_two a l
       have h2 := Int.mul_ediv_cancel' (two_dvd_l l)
@@ -2265,7 +1808,7 @@ theorem jtp_side (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1)) (n 
       norm_num
     have e3 : (ι X) ^ ((5 : ℤ) * (l * (l - 1) / 2)) * (ι X) ^ ((r : ℤ) * l) =
         (ι X) ^ (DFiniteExponent a l).toNat := by
-      rw [← zpow_add₀ x_ne, hexp, zpow_toNat _ (DE_nonneg a ha l)]
+      rw [← zpow_add₀ x_ne, hexp, zpow_eq_pow_toNat_of_nonneg _ (DE_nonneg a ha l)]
     rw [e1, e2]
     simp only [map_mul, map_pow, map_neg, map_one, map_gB]
     rw [← e3]
@@ -2307,8 +1850,7 @@ theorem combine {Q : Type*} [CommRing Q] {g h u v θ : Q} (hv : IsUnit v) (h1 : 
 /-- Rogers-Ramanujan, both identities, in the form `G = H` coefficientwise. -/
 theorem RR (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1))
     (p : ℕ → Prop) [DecidablePred p]
-    (hp : ∀ i, p i ↔ ¬ (i % 5 = 5 % 5 ∨ i % 5 = r % 5 ∨ i % 5 = (5 - r) % 5))
-    (hE : ∀ N, EFinite (ι X) a N = DFinite (ι X) a N) :
+    (hp : ∀ i, p i ↔ ¬ (i % 5 = 5 % 5 ∨ i % 5 = r % 5 ∨ i % 5 = (5 - r) % 5)) :
     H a = PowerSeries.mk fun m => ((Nat.Partition.restricted m p).card : ℤ) := by
   have ha : a ≤ 1 := by omega
   have hr1 : 1 ≤ r := by omega
@@ -2331,7 +1873,7 @@ theorem RR (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1))
     Eu_stable _ (show n ≤ 5 * (2 * n + 2) by omega),
     Eu_stable _ (show n ≤ 5 * (2 * n + 2) by omega), qPochhammer_X_pow,
     block 5 (by norm_num) le_rfl, Eu_stable _ (show n ≤ 5 * n by omega)] at hj
-  have hs := sum_side a ha n hE
+  have hs := sum_side a ha n
   rw [hsplit, map_mul] at hs
   refine combine (isUnit_pi_of_cc (constantCoeff_Eu q n)) (prod_side p n) hs ?_
   rw [← hj, hq, map_mul, map_mul]
@@ -2347,11 +1889,9 @@ theorem G_eq_H : ∀ i, G (i + 1) = H i ∧ G (i + 2) = H (i + 1)
   | 0 => by
     refine ⟨?_, ?_⟩
     · exact (RR 0 3 (Or.inl ⟨rfl, rfl⟩) (fun i => i % 5 = 1 ∨ i % 5 = 4)
-        (by intro i; constructor <;> intro h <;> omega)
-        (PartII.Ch08.EFinite_eq_DFinite_a0 _)).symm
+        (by intro i; constructor <;> intro h <;> omega)).symm
     · exact (RR 1 1 (Or.inr ⟨rfl, rfl⟩) (fun i => i % 5 = 2 ∨ i % 5 = 3)
-        (by intro i; constructor <;> intro h <;> omega)
-        (PartII.Ch08.EFinite_eq_DFinite_a1 _)).symm
+        (by intro i; constructor <;> intro h <;> omega)).symm
   | i + 1 => by
     obtain ⟨h1, h2⟩ := G_eq_H i
     refine ⟨h2, ?_⟩

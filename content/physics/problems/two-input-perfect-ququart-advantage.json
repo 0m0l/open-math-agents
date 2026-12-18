@@ -1,0 +1,19 @@
+{
+  "id": "two-input-perfect-ququart-advantage",
+  "title": "Perfect ququart advantage with two measurement settings",
+  "statement": "In a prepare-and-measure game Alice receives an input $x$ from a nonempty finite set $X$. Bob receives $y\\in\\{0,1\\}$ and returns an output $b$ from a nonempty finite set $B$. A promise set $P\\subseteq X\\times\\{0,1\\}$ specifies the input pairs to be tested, and each $(x,y)\\in P$ has a nonempty winning set $A_{xy}\\subseteq B$. Alice sends one message to Bob. The players share no entanglement.\n\nA perfect quantum strategy in dimension four consists of a positive semidefinite trace-one matrix $\\rho_x$ on $\\mathbb C^4$ for each $x$, and positive semidefinite matrices $M_{b\\mid y}$ with $\\sum_{b\\in B}M_{b\\mid y}=I_4$ for each $y$. It satisfies $\\operatorname{Tr}(\\rho_x M_{b\\mid y})=0$ whenever $(x,y)\\in P$ and $b\\notin A_{xy}$. A perfect classical strategy with four possible messages consists of functions $f:X\\to\\{1,2,3,4\\}$ and $g:\\{1,2,3,4\\}\\times\\{0,1\\}\\to B$ such that $g(f(x),y)\\in A_{xy}$ for every $(x,y)\\in P$. Allowing shared randomness leaves perfect classical feasibility unchanged.\n\nDoes there exist a game with a perfect dimension-four quantum strategy and no perfect classical strategy with four possible messages?",
+  "why_open": "Cruzeiro (2026), Section IV.3 after Eq. (53), writes, “Whether a four-dimensional two-input perfect same-dimensional separation exists remains open.” Theorems 6 and 8 rule out such a separation for qubits and qutrits, respectively. Theorem 10 gives a two-setting separation in dimension five.",
+  "references": [
+    "https://arxiv.org/html/2608.05092v2#S4.SS3"
+  ],
+  "fields": [
+    "Quantum Information"
+  ],
+  "verify": "lean",
+  "verify_note": "Formalize the finite input and output sets, the density matrices and POVMs, and the classical encoding and response functions in Lean 4 with Mathlib. An affirmative answer must verify one game’s exact zero probabilities and exclude all four-message classical strategies for that game. A negative answer must prove that every such game with a perfect dimension-four quantum strategy has a perfect four-message classical strategy.",
+  "authors": [
+    "Emmanuel Zambrini Cruzeiro"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

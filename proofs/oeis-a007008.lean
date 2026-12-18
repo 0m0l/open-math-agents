@@ -1,25 +1,15 @@
 import OMAStatements.S_oeis_a007008
 
-open OMA.S_oeis_a007008
+/-! For n = k + 1 the claim unfolds to
+`2 ^ (2k+3) / 4 - C(2k+2, k+1) / 2 = 2 ^ (2k+1) - C(2k+1, k)`, and
+`C(2k+2, k+1) = C(2k+1, k) + C(2k+1, k+1) = 2 * C(2k+1, k)` by Pascal and symmetry. -/
 
-theorem a007008_choose_mid (k : ℕ) : Nat.choose (2 * k + 2) (k + 1) = 2 * Nat.choose (2 * k + 1) k := by
-  have h1 : Nat.choose (2 * k + 2) (k + 1) = Nat.choose (2 * k + 1) k + Nat.choose (2 * k + 1) (k + 1) := by
-    rw [show 2 * k + 2 = (2 * k + 1) + 1 by ring, Nat.choose_succ_succ]
-  have h2 : Nat.choose (2 * k + 1) (k + 1) = Nat.choose (2 * k + 1) k := by
-    have := Nat.choose_symm (n := 2 * k + 1) (k := k) (by omega)
-    rw [show 2 * k + 1 - k = k + 1 by omega] at this
-    exact this
-  rw [h1, h2]; ring
-
+open OMA.S_oeis_a007008 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a007008.main := by
-  intro n hn
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  simp only [a, a000346]
-  have e1 : 2 * (k + 1) + 1 - 1 = 2 * k + 2 := by omega
-  have e2 : (2 * k + 2) / 2 = k + 1 := by omega
-  have e3 : k + 1 - 1 = k := by omega
-  have e4 : 2 ^ (2 * (k + 1) + 1) / 4 = 2 ^ (2 * k + 1) := by
-    rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by ring, pow_add]
-    norm_num
-  rw [e1, e2, e3, e4, a007008_choose_mid]
-  rw [Nat.mul_div_cancel_left _ (by norm_num : 0 < 2)]
+  rintro (_ | k) h
+  · cases h
+  · have d : (2 * k + 1 + 1) / 2 = k + 1 := by omega
+    show 2 ^ (2 * k + 1 + 2) / 4 - (2 * k + 1 + 1).choose ((2 * k + 1 + 1) / 2) / 2 =
+      2 ^ (2 * k + 1) - (2 * k + 1).choose k
+    rw [d, Nat.choose_succ_succ', Nat.choose_symm_half, ← two_mul, pow_add]
+    simp

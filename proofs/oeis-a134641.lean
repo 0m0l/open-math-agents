@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a134641
-import Mathlib
 
 open OMA.S_oeis_a134641 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a134641.main := by
@@ -26,46 +25,28 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a134641.main := by
         congr 1
         omega
       rw [h3, h0, zero_add]
-    have hmod : p % (b - 1) = (∑ i : Fin b, ((σ i : Fin b) : ℕ)) % (b - 1) := by
+    have hmod : p ≡ (∑ i : Fin b, ((σ i : Fin b) : ℕ)) [MOD b - 1] := by
+      change p % (b - 1) = _ % (b - 1)
       rw [← ZMod.natCast_eq_natCast_iff', hσ]
       push_cast
       simp [hb1]
     generalize (∑ i : Fin b, ((σ i : Fin b) : ℕ)) = S at hS hlow hmod
+    have hd : (b - 1) ∣ 2 * p := ((hmod.mul_left 2).dvd_iff (dvd_refl _)).mpr (by
+      rw [mul_comm 2, hS]
+      exact dvd_mul_left _ _)
     have key : b = 2 ∨ b = 3 := by
-      obtain ⟨m, hm⟩ : ∃ m, b = m + 1 := ⟨b - 1, by omega⟩
-      have hm1 : b - 1 = m := by omega
-      rw [hm1] at hmod hS
-      rw [hm] at hS
-      rcases Nat.even_or_odd' m with ⟨c, hc | hc⟩
-      · subst hc
-        have hS' : S = 2 * c * c + c := by nlinarith
-        rcases Nat.eq_zero_or_pos c with h0 | hcpos
-        · subst h0
-          exfalso
-          have hS0 : S = 0 := by simpa using hS'
-          have hpS : p = S := by simpa using hmod
-          exact hp.ne_zero (hpS.trans hS0)
-        · have hm2 : S % (2 * c) = c := by
-            rw [hS', show 2 * c * c + c = c + c * (2 * c) by ring, Nat.add_mul_mod_self_right]
-            exact Nat.mod_eq_of_lt (by omega)
-          have hd : c ∣ p := by
-            have hdm := Nat.div_add_mod p (2 * c)
-            rw [hmod, hm2] at hdm
-            exact ⟨2 * (p / (2 * c)) + 1, by first | linarith [hdm] | nlinarith [hdm]⟩
-          rcases Nat.Prime.eq_one_or_self_of_dvd hp c hd with h3 | h3
-          · right; omega
-          · exfalso; nlinarith
-      · subst hc
-        have hS' : S = (c + 1) * (2 * c + 1) := by nlinarith
-        have hm2 : S % (2 * c + 1) = 0 := by
-          rw [hS']
-          exact Nat.mod_eq_zero_of_dvd (dvd_mul_left _ _)
-        have hd : (2 * c + 1) ∣ p := Nat.dvd_of_mod_eq_zero (by rw [hmod, hm2])
-        rcases Nat.Prime.eq_one_or_self_of_dvd hp _ hd with h3 | h3
-        · left; omega
-        · exfalso
-          have := hp.two_le
-          nlinarith
+      have hb2 : 2 ≤ b := by
+        by_contra! h
+        rw [show b = 1 by omega] at hS hmod
+        simp [Nat.ModEq] at hS hmod
+        exact hp.ne_zero (hmod.trans hS)
+      by_contra! h
+      have hb4 : 4 ≤ b := by omega
+      have hlt : b - 1 < p := by nlinarith [show 3 ≤ b - 1 by omega]
+      have hcop : (b - 1).Coprime p :=
+        ((hp.coprime_iff_not_dvd).mpr (fun h => (not_le_of_gt hlt) (Nat.le_of_dvd (by omega) h))).symm
+      have := Nat.le_of_dvd (by decide : 0 < 2) (hcop.dvd_of_dvd_mul_right hd)
+      omega
     rcases key with rfl | rfl
     · have h0 := (σ 0).isLt
       have h1' := (σ 1).isLt
@@ -89,12 +70,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a134641.main := by
   · intro hmem
     simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
     rcases hmem with rfl | rfl | rfl | rfl | rfl
-    · exact ⟨2, by norm_num, 1, by first | rfl | decide | simp [Fin.sum_univ_two]⟩
-    · exact ⟨3, by norm_num, Equiv.swap 0 2, by
-        first | rfl | decide | simp [Fin.sum_univ_three, Equiv.swap_apply_def]⟩
-    · exact ⟨3, by norm_num, Equiv.swap 0 1 * Equiv.swap 1 2, by
-        first | rfl | decide | simp [Fin.sum_univ_three, Equiv.swap_apply_def, Equiv.Perm.mul_apply]⟩
-    · exact ⟨3, by norm_num, Equiv.swap 0 2 * Equiv.swap 1 2, by
-        first | rfl | decide | simp [Fin.sum_univ_three, Equiv.swap_apply_def, Equiv.Perm.mul_apply]⟩
-    · exact ⟨3, by norm_num, Equiv.swap 0 1, by
-        first | rfl | decide | simp [Fin.sum_univ_three, Equiv.swap_apply_def]⟩
+    · exact ⟨2, by norm_num, 1, rfl⟩
+    · exact ⟨3, by norm_num, Equiv.swap 0 2, rfl⟩
+    · exact ⟨3, by norm_num, Equiv.swap 0 1 * Equiv.swap 1 2, rfl⟩
+    · exact ⟨3, by norm_num, Equiv.swap 0 2 * Equiv.swap 1 2, rfl⟩
+    · exact ⟨3, by norm_num, Equiv.swap 0 1, rfl⟩

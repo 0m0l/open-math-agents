@@ -38,37 +38,38 @@ instance decIsTerm : DecidablePred IsTerm := fun k => decidable_of_iff _ (isTerm
 lemma sqrt_block (m j : ℕ) (hj : j ≤ m + m) : Nat.sqrt (m * m + j) = m := Nat.sqrt_add_eq m hj
 
 lemma isTerm_block (m j : ℕ) (hj : j ≤ m + m) : IsTerm (m * m + j) ↔ j ≤ m := by
-  rw [isTerm_iff, sqrt_block m j hj]
+  rw [isTerm_iff, sqrt_block _ _ hj]
   omega
 
 lemma tri_succ (m : ℕ) : (m + 1) * (m + 1 + 1) / 2 = m * (m + 1) / 2 + (m + 1) := by
   have : (m + 1) * (m + 1 + 1) = m * (m + 1) + (m + 1) * 2 := by ring
-  rw [this, Nat.add_mul_div_right _ _ (by norm_num)]
+  rw [this, Nat.add_mul_div_right _ _ (by decide)]
 
 lemma count_in_block (m : ℕ) (h0 : Nat.count IsTerm (m * m) = m * (m + 1) / 2) :
     ∀ j, j ≤ m + 1 → Nat.count IsTerm (m * m + j) = m * (m + 1) / 2 + j := by
   intro j
   induction j with
-  | zero => intro _; simpa using h0
+  | zero => intro _; exact h0
   | succ j ih =>
     intro hj
     rw [← Nat.add_assoc, Nat.count_succ, ih (by omega),
-      if_pos ((isTerm_block m j (by omega)).mpr (by omega))]
-    ring
+      if_pos ((isTerm_block _ _ (by omega)).mpr (by omega))]
+    rfl
 
 lemma count_gap (m : ℕ) (h1 : Nat.count IsTerm (m * m + (m + 1)) = (m + 1) * (m + 1 + 1) / 2) :
     ∀ i, i ≤ m → Nat.count IsTerm (m * m + (m + 1) + i) = (m + 1) * (m + 1 + 1) / 2 := by
   intro i
   induction i with
-  | zero => intro _; simpa using h1
+  | zero => intro _; exact h1
   | succ i ih =>
     intro hi
     have hnot : ¬ IsTerm (m * m + (m + 1) + i) := by
       intro h
       rw [Nat.add_assoc] at h
-      have := (isTerm_block m (m + 1 + i) (by omega)).mp h
+      have := (isTerm_block _ _ (by omega)).mp h
       omega
-    rw [← Nat.add_assoc, Nat.count_succ, ih (by omega), if_neg hnot, Nat.add_zero]
+    rw [← Nat.add_assoc, Nat.count_succ, ih (by omega), if_neg hnot]
+    rfl
 
 lemma count_square (m : ℕ) : Nat.count IsTerm (m * m) = m * (m + 1) / 2 := by
   induction m with
@@ -82,16 +83,16 @@ lemma count_square (m : ℕ) : Nat.count IsTerm (m * m) = m * (m + 1) / 2 := by
 
 lemma a_block (m j : ℕ) (hj : j ≤ m) : a (m * (m + 1) / 2 + j) = m * m + j := by
   unfold a
-  rw [← count_in_block m (count_square m) j (by omega)]
-  exact Nat.nth_count ((isTerm_block m j (by omega)).mpr hj)
+  rw [← count_in_block _ (count_square m) j (by omega)]
+  exact Nat.nth_count ((isTerm_block _ _ (by omega)).mpr hj)
 
 lemma decompose (n : ℕ) : ∃ m j, j ≤ m ∧ n = m * (m + 1) / 2 + j := by
   induction n with
-  | zero => exact ⟨0, 0, le_rfl, by simp⟩
+  | zero => exact ⟨0, 0, le_rfl, rfl⟩
   | succ n ih =>
     obtain ⟨m, j, hj, rfl⟩ := ih
     rcases Nat.lt_or_ge j m with h | h
-    · exact ⟨m, j + 1, by omega, by ring⟩
+    · exact ⟨m, j + 1, by omega, rfl⟩
     · have hjm : j = m := le_antisymm hj h
       subst hjm
       exact ⟨j + 1, 0, Nat.zero_le _, by rw [tri_succ]; ring⟩
@@ -121,8 +122,7 @@ theorem conjecture : a 1 = 1 ∧ ∀ n, 2 ≤ n →
     a (n - 1) < a n ∧ (IsSquare (a n) ↔ IsTri n) ∧
       ∀ m, a (n - 1) < m → m < a n → ¬ (IsSquare m ↔ IsTri n) := by
   refine ⟨?_, ?_⟩
-  · have := a_block 1 0 (Nat.zero_le 1)
-    simpa using this
+  · exact a_block 1 0 (Nat.zero_le 1)
   intro n hn
   obtain ⟨m, j, hj, rfl⟩ := decompose n
   rcases Nat.eq_zero_or_pos j with h0 | hpos
@@ -132,7 +132,6 @@ theorem conjecture : a 1 = 1 ∧ ∀ n, 2 ≤ n →
       by_contra hlt
       interval_cases m <;> simp at hn
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-    have hprev : k + 1 + 0 = k + 1 := rfl
     have hidx : (k + 1) * (k + 1 + 1) / 2 + 0 - 1 = k * (k + 1) / 2 + k := by
       rw [tri_succ]; omega
     have hcur := a_block (k + 1) 0 (by omega)
@@ -152,13 +151,6 @@ theorem conjecture : a 1 = 1 ∧ ∀ n, 2 ≤ n →
     refine ⟨by omega, ⟨fun h => absurd h hns, fun h => absurd h hnt⟩, ?_⟩
     intro x hx1 hx2
     omega
-
-/-- Control: the first terms 0, 1, 2, 4, 5, 6, 9. -/
-theorem control : a 0 = 0 ∧ a 3 = 4 ∧ a 6 = 9 := by
-  refine ⟨?_, ?_, ?_⟩
-  · simpa using a_block 0 0 (Nat.zero_le 0)
-  · simpa using a_block 2 0 (by norm_num)
-  · simpa using a_block 3 0 (by norm_num)
 
 end OMA.S_oeis_a063656
 

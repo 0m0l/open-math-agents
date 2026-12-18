@@ -1,173 +1,129 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R32_H2_R1
 import Mathlib
 
--- Step Erdos142.erdos_142.variants.lower.R32.H2.R1.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R32.H2.R1
--- Credit: @futurum-dev
+open Set.IsAPOfLengthFree
+/-!
+Erdős 142, step lower.R1.H2.R14.H1: the extremal density is almost decreasing,
+r_k(N) * M ≤ 2 * (r_k(M) * N) for M ≤ N and every k.
 
-/-! Cut [1, N] into q = N / M + 1 blocks of length M; the part of a progression-free set in each block
-translates into [1, M], so r k N <= q * r k M, and M q <= N + M. For k <= 1 one has r k n = n.
+Proof. If M = 0 the left side is 0. Otherwise put q = N / M + 1, so that N ≤ q * M ≤ 2 * N
+(the second inequality uses M ≤ N). By monotonicity r_k(N) ≤ r_k(q * M), and by subadditivity
+r_k(q * M) ≤ q * r_k(M) (induction on q). Hence
+r_k(N) * M ≤ q * r_k(M) * M = r_k(M) * (q * M) ≤ r_k(M) * (2 * N).
 
-Source: the lemmas in namespace A below (interval covering submultiplicativity of r) are taken from the
-merged proof file proofs/Erdos142.erdos_142.variants.lower.R3.H2.R2.H1.R3.H1.lean of this repository,
-by that file's author. -/
+Subadditivity r_k(M + N) ≤ r_k(M) + r_k(N): split a progression-free subset of [1, M + N] at M
+and translate the upper part by -M; translation preserves progressions. The four lemmas
+card_le_maxCard, maxCard_monotone, isAPOfLength_translate and maxCard_add_le are those of the
+merged reduction Erdos142.erdos_142.variants.lower.R2, reproduced here because this file only
+sees reduction R1.
+-/
 
-namespace A
+namespace E142Dens
 
-open Erdos142 Finset
+theorem card_le_maxCard {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
+    (hfree : (S : Set ℕ).IsAPOfLengthFree k) :
+    S.card ≤ maxCard k N := by
+  unfold maxCard
+  apply le_csSup
+  · refine ⟨N, ?_⟩
+    rintro _ ⟨U, hU, _, rfl⟩
+    exact (Finset.card_mono hU).trans_eq (Nat.card_Icc 1 N)
+  · exact ⟨S, hS, hfree, rfl⟩
 
-lemma af {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
-    A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
-  have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
-  constructor
-  · rintro hA ⟨a, d, hd, tt⟩
-    let f (i : ℕ) := a + i * d
-    let T := (range k).image f
-    have hf : Function.Injective f := fun i j hij =>
-      Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
-    have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (k : ℕ∞))} := by
-      ext x; simp [T, f]
-    have zc : T.card = k := by simp [T, card_image_of_injective _ hf]
-    have zs : (T : Set ℕ) ⊆ A := by
-      intro x hx
-      obtain ⟨i, hi, rfl⟩ := mem_image.1 hx
-      exact tt i (mem_range.1 hi)
-    exact hk'.not_ge (hA _ zs ⟨a, d, by simp [zc], hT⟩)
-  · intro hno T zs hT
-    obtain ⟨a, d, zc, tt⟩ := hT
-    have zm (i : ℕ) (hi : i < k) : a + i * d ∈ T := by
-      rw [tt]; exact ⟨i, by exact_mod_cast hi, by simp⟩
-    have hd : 0 < d := by
-      by_contra! h
-      have he : d = 0 := Nat.eq_zero_of_le_zero h
-      have hs : T = {a} := by
-        apply Set.Subset.antisymm
-        · rw [tt, he]; rintro _ ⟨i, -, rfl⟩; simp
-        · apply Set.singleton_subset_iff.2; simpa using zm 0 (by omega)
-      rw [hs] at zc
-      exact hk'.ne (by simpa using zc)
-    exact (hno ⟨a, d, hd, fun i hi => zs (zm i hi)⟩).elim
-
-lemma em {k : ℕ} (hk : 1 < k) (N : ℕ) :
-    ∃ S : Finset ℕ, S ⊆ Icc 1 N ∧ (S : Set ℕ).IsAPOfLengthFree k ∧
-      r k N = S.card := by
-  let C : Set ℕ := {m | ∃ S : Finset ℕ, ∃ _ : S ⊆ Icc 1 N,
-    ∃ _ : (S : Set ℕ).IsAPOfLengthFree k, S.card = m}
-  have hz : 0 ∈ C := by
-    refine ⟨∅, empty_subset _, (af hk).2 ?_, rfl⟩
-    rintro ⟨a, d, -, h⟩
-    simpa using h 0 (by omega)
-  have hb : BddAbove C := by
-    refine ⟨N, ?_⟩
-    rintro _ ⟨S, hS, -, rfl⟩
-    simpa using card_le_card hS
-  obtain ⟨S, hS, hf, he⟩ := Nat.sSup_mem ⟨0, hz⟩ hb
-  exact ⟨S, hS, hf, he.symm⟩
-
-lemma cr {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 N)
-    (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ r k N := by
-  unfold r Set.IsAPOfLengthFree.maxCard
-  refine le_csSup ?_ ⟨S, hS, hf, rfl⟩
-  refine ⟨N, ?_⟩
-  rintro _ ⟨U, hU, -, rfl⟩
-  simpa using card_le_card hU
-
-lemma rm {k : ℕ} (hk : 1 < k) : Monotone (r k) := by
+theorem maxCard_monotone (k : ℕ) : Monotone (maxCard k) := by
   intro M N hMN
-  obtain ⟨S, hS, hf, zc⟩ := em hk M
-  rw [zc]
-  exact cr (hS.trans (Icc_subset_Icc_right hMN)) hf
+  apply csSup_le'
+  rintro _ ⟨S, hS, hfree, rfl⟩
+  exact card_le_maxCard (hS.trans (Finset.Icc_subset_Icc_right hMN)) hfree
 
-lemma ra {k : ℕ} (hk : 1 < k) (M N : ℕ) :
-    r k (M + N) ≤ r k M + r k N := by
+theorem isAPOfLength_translate {t : Set ℕ} {k : ℕ} (ht : t.IsAPOfLength k) (M : ℕ) :
+    ((fun x : ℕ ↦ M + x) '' t).IsAPOfLength k := by
+  obtain ⟨a, d, hc, ht⟩ := ht
+  refine ⟨M + a, d, ?_, ?_⟩
+  · have hi : Function.Injective (fun x : ℕ ↦ M + x) := fun _ _ h ↦ Nat.add_left_cancel h
+    simpa only [ENat.card_coe_set_eq, hi.encard_image] using hc
+  · rw [ht]
+    ext x
+    constructor
+    · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
+      exact ⟨i, hi, by simp [Nat.add_assoc]⟩
+    · rintro ⟨i, hi, rfl⟩
+      exact ⟨a + i • d, ⟨i, hi, rfl⟩, by simp [Nat.add_assoc]⟩
+
+theorem maxCard_add_le (k M N : ℕ) :
+    maxCard k (M + N) ≤
+      maxCard k M + maxCard k N := by
   classical
-  obtain ⟨S, hS, hf, zc⟩ := em hk (M + N)
-  let L := S.filter (· ≤ M)
-  let R := S.filter (fun x => ¬ x ≤ M)
-  let U := (Icc 1 N).filter (fun x => M + x ∈ S)
-  have hL : L.card ≤ r k M := by
-    apply cr
+  apply csSup_le'
+  rintro _ ⟨S, hS, hfree, rfl⟩
+  let L := S.filter fun x ↦ x ≤ M
+  let R := S.filter fun x ↦ ¬ x ≤ M
+  let T := R.image fun x ↦ x - M
+  have hL : L.card ≤ maxCard k M := by
+    apply card_le_maxCard
     · intro x hx
-      obtain ⟨hxS, hxM⟩ := mem_filter.1 hx
-      exact mem_Icc.2 ⟨(mem_Icc.1 (hS hxS)).1, hxM⟩
-    · exact fun T hT hAP => hf T (hT.trans (filter_subset _ _)) hAP
-  have hU : U.card ≤ r k N := by
-    apply cr (filter_subset _ _)
-    rw [af hk] at hf ⊢
-    rintro ⟨a, d, hd, h⟩
-    refine hf ⟨M + a, d, hd, fun i hi => ?_⟩
-    have hm := (mem_filter.1 (h i hi)).2
-    simpa [Nat.add_assoc] using hm
-  have hRU : R.card ≤ U.card := by
-    have hinj : Set.InjOn (fun x : ℕ => x - M) (R : Set ℕ) := by
-      intro x hx y hy hxy
-      dsimp at hxy
-      have hxM : ¬ x ≤ M := (mem_filter.1 hx).2
-      have hyM : ¬ y ≤ M := (mem_filter.1 hy).2
-      omega
-    rw [← card_image_of_injOn hinj]
-    apply card_le_card
-    intro z hz
-    obtain ⟨x, hxR, rfl⟩ := mem_image.1 hz
-    obtain ⟨hxS, hxM⟩ := mem_filter.1 hxR
-    have hxI := mem_Icc.1 (hS hxS)
-    refine mem_filter.2 ⟨mem_Icc.2 ⟨by omega, by omega⟩, ?_⟩
-    have hadd : M + (x - M) = x := by omega
-    rwa [hadd]
-  have zp : S.card = L.card + R.card :=
-    (card_filter_add_card_filter_not (· ≤ M)).symm
+      obtain ⟨hxS, hxM⟩ := Finset.mem_filter.mp hx
+      exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (hS hxS)).1, hxM⟩
+    · intro t ht h
+      apply hfree t _ h
+      exact ht.trans (fun _ hx ↦ (Finset.mem_filter.mp hx).1)
+  have hT : T.card ≤ maxCard k N := by
+    apply card_le_maxCard
+    · intro x hx
+      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
+      obtain ⟨hyS, hyM⟩ := Finset.mem_filter.mp hy
+      have hyMN := (Finset.mem_Icc.mp (hS hyS)).2
+      exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    · intro t ht h
+      apply hfree ((fun x : ℕ ↦ M + x) '' t) _ (isAPOfLength_translate h M)
+      rintro _ ⟨x, hx, rfl⟩
+      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp (ht hx)
+      obtain ⟨hyS, hyM⟩ := Finset.mem_filter.mp hy
+      change M + (y - M) ∈ S
+      rwa [Nat.add_sub_of_le (by omega : M ≤ y)]
+  have hRT : T.card = R.card := by
+    apply Finset.card_image_of_injOn
+    intro x hx y hy h
+    have hxM := (Finset.mem_filter.mp hx).2
+    have hyM := (Finset.mem_filter.mp hy).2
+    change x - M = y - M at h
+    omega
+  have hLR : L.card + R.card = S.card := Finset.card_filter_add_card_filter_not _
   omega
 
-theorem rl {k q M N : ℕ} (hk : 2 ≤ k) (hN : N ≤ q * M) :
-    r k N ≤ q * r k M := by
-  have hk1 : 1 < k := by omega
-  have zq : ∀ m : ℕ, r k (m * M) ≤ m * r k M := by
-    intro m
-    induction m with
-    | zero =>
-      simp
-      obtain ⟨S, hS, -, zc⟩ := em hk1 0
-      have hemp : S = ∅ := by
-        ext x
-        simp only [notMem_empty, iff_false]
-        intro hx
-        have := mem_Icc.1 (hS hx)
-        omega
-      rw [zc, hemp]
-      rfl
-    | succ m ih =>
-      calc
-        r k ((m + 1) * M) = r k (m * M + M) := by ring
-        _ ≤ r k (m * M) + r k M := ra hk1 (m * M) M
-        _ ≤ m * r k M + r k M := Nat.add_le_add_right ih _
-        _ = (m + 1) * r k M := by ring
-  exact (rm hk1 hN).trans (zq q)
+/-- Subadditivity iterated: `r_k(q * M) ≤ q * r_k(M)`. -/
+lemma maxCard_mul_le (k M : ℕ) : ∀ q : ℕ, 1 ≤ q →
+    maxCard k (q * M) ≤ q * maxCard k M := by
+  intro q hq
+  induction q, hq using Nat.le_induction with
+  | base => simp
+  | succ q _ ih =>
+    rw [Nat.succ_mul, Nat.succ_mul]
+    exact (maxCard_add_le k (q * M) M).trans (Nat.add_le_add_right ih _)
 
-end A
-
-theorem dens_block_aux (k M N : ℕ) (hM : 0 < M) :
-    M * Erdos142.r k N ≤ (N + M) * Erdos142.r k M := by
-  rcases Nat.lt_or_ge k 2 with hk | hk
-  · have h1 : ∀ n, Erdos142.r k n = n := by
-      intro n
-      interval_cases k
-      · exact Set.IsAPOfLengthFree.maxCard_zero n
-      · exact Set.IsAPOfLengthFree.maxCard_one n
-    rw [h1 N, h1 M]
-    nlinarith [Nat.zero_le (M * M)]
-  · have h := A.rl (k := k) (q := N / M + 1) (M := M) (N := N) hk (by
-      rw [Nat.add_mul, one_mul]
-      exact (Nat.lt_div_mul_add hM).le)
-    calc M * Erdos142.r k N ≤ M * ((N / M + 1) * Erdos142.r k M) := Nat.mul_le_mul_left _ h
-      _ = (M * (N / M) + M) * Erdos142.r k M := by ring
-      _ ≤ (N + M) * Erdos142.r k M :=
-          Nat.mul_le_mul_right _ (by have := Nat.mul_div_le N M; omega)
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R32_H2_R1.H1 := by
-  intro k M N hMN
+/-- The extremal density is almost decreasing. -/
+lemma density_almost_decreasing (k : ℕ) {M N : ℕ} (hMN : M ≤ N) :
+    maxCard k N * M ≤ 2 * (maxCard k M * N) := by
   rcases Nat.eq_zero_or_pos M with rfl | hM
   · simp
-  · have h := dens_block_aux k M N hM
-    calc Erdos142.r k N * M = M * Erdos142.r k N := Nat.mul_comm _ _
-      _ ≤ (N + M) * Erdos142.r k M := h
-      _ ≤ (2 * N) * Erdos142.r k M := Nat.mul_le_mul_right _ (by omega)
-      _ = 2 * (Erdos142.r k M * N) := by ring
+  have hNq : N ≤ (N / M + 1) * M := by
+    have := Nat.lt_div_mul_add (a := N) hM
+    rw [add_mul, one_mul]
+    omega
+  have hqM : (N / M + 1) * M ≤ 2 * N := by
+    have := Nat.div_mul_le_self N M
+    rw [add_mul, one_mul]
+    omega
+  have h1 := (maxCard_monotone k hNq).trans (maxCard_mul_le k M (N / M + 1) (Nat.le_add_left 1 _))
+  calc maxCard k N * M
+      ≤ ((N / M + 1) * maxCard k M) * M := Nat.mul_le_mul_right _ h1
+    _ = maxCard k M * ((N / M + 1) * M) := by ring
+    _ ≤ maxCard k M * (2 * N) := Nat.mul_le_mul_left _ hqM
+    _ = 2 * (maxCard k M * N) := by ring
+
+end E142Dens
+
+/-- Monotonicity and subadditivity of `r_k` give `r_k(N) / N ≤ 2 r_k(M) / M` for `M ≤ N`. -/
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R32_H2_R1.H1 := by
+  intro k M N hMN
+  exact E142Dens.density_almost_decreasing k hMN

@@ -38,8 +38,6 @@ section
 
 open Finset
 
-def A060957 (n : ℕ) : ℕ :=
-  (Icc 1 n).powerset.image (fun s : Finset ℕ => s.prod id) |>.card
 
 def products (n : ℕ) : Finset ℕ :=
   (Icc 1 n).powerset.image (fun s : Finset ℕ => s.prod id)
@@ -328,7 +326,6 @@ lemma Supp_prodA : Supp (∏ j, A j) := by
 lemma Supp_R : Supp R :=
   Supp_mul (pow_ne_zero _ p0_prime.ne_zero) prodA_ne_zero (Supp_p0pow 4) Supp_prodA
 
-lemma kk_le_two (a : Fin 6) : kk a ≤ 2 := by fin_cases a <;> decide
 
 lemma kk_cases (a : Fin 6) : kk a = 1 ∨ kk a = 2 := by fin_cases a <;> decide
 
@@ -360,44 +357,16 @@ lemma ell_zero {t : ℕ} (hb : ∀ a b, v t a b ≤ kk a) (hL : L t = 0) :
   simpa [hr, hc] using this
 
 lemma A_ge (j : Fin 6) : 1301640063365904427 ≤ A j := by
-  obtain ⟨h0, h1, h2, h3, h4, h5⟩ := A_vals
-  fin_cases j
-  · rw [show ((⟨0, by omega⟩ : Fin 6)) = 0 from rfl, h0]
-  · rw [show ((⟨1, by omega⟩ : Fin 6)) = 1 from rfl, h1]; norm_num
-  · rw [show ((⟨2, by omega⟩ : Fin 6)) = 2 from rfl, h2]; norm_num
-  · rw [show ((⟨3, by omega⟩ : Fin 6)) = 3 from rfl, h3]; norm_num
-  · rw [show ((⟨4, by omega⟩ : Fin 6)) = 4 from rfl, h4]; norm_num
-  · rw [show ((⟨5, by omega⟩ : Fin 6)) = 5 from rfl, h5]; norm_num
+  fin_cases j <;> simp [A_vals]
 
 lemma A_le (j : Fin 6) : A j ≤ n0 := by
-  obtain ⟨h0, h1, h2, h3, h4, h5⟩ := A_vals
-  fin_cases j
-  · rw [show ((⟨0, by omega⟩ : Fin 6)) = 0 from rfl, h0]; norm_num [n0]
-  · rw [show ((⟨1, by omega⟩ : Fin 6)) = 1 from rfl, h1]; norm_num [n0]
-  · rw [show ((⟨2, by omega⟩ : Fin 6)) = 2 from rfl, h2]; norm_num [n0]
-  · rw [show ((⟨3, by omega⟩ : Fin 6)) = 3 from rfl, h3]; norm_num [n0]
-  · rw [show ((⟨4, by omega⟩ : Fin 6)) = 4 from rfl, h4]; norm_num [n0]
-  · rw [show ((⟨5, by omega⟩ : Fin 6)) = 5 from rfl, h5]; norm_num [n0]
+  fin_cases j <;> simp [A_vals, n0]
 
 lemma D_ge (i : Fin 6) : 7677377409 ≤ D i := by
-  obtain ⟨h0, h1, h2, h3, h4, h5⟩ := D_vals
-  fin_cases i
-  · rw [show ((⟨0, by omega⟩ : Fin 6)) = 0 from rfl, h0]
-  · rw [show ((⟨1, by omega⟩ : Fin 6)) = 1 from rfl, h1]; norm_num
-  · rw [show ((⟨2, by omega⟩ : Fin 6)) = 2 from rfl, h2]; norm_num
-  · rw [show ((⟨3, by omega⟩ : Fin 6)) = 3 from rfl, h3]; norm_num
-  · rw [show ((⟨4, by omega⟩ : Fin 6)) = 4 from rfl, h4]; norm_num
-  · rw [show ((⟨5, by omega⟩ : Fin 6)) = 5 from rfl, h5]; norm_num
+  fin_cases i <;> simp [D_vals]
 
 lemma D_le (i : Fin 6) : D i ≤ 8078630659 := by
-  obtain ⟨h0, h1, h2, h3, h4, h5⟩ := D_vals
-  fin_cases i
-  · rw [show ((⟨0, by omega⟩ : Fin 6)) = 0 from rfl, h0]; norm_num
-  · rw [show ((⟨1, by omega⟩ : Fin 6)) = 1 from rfl, h1]; norm_num
-  · rw [show ((⟨2, by omega⟩ : Fin 6)) = 2 from rfl, h2]; norm_num
-  · rw [show ((⟨3, by omega⟩ : Fin 6)) = 3 from rfl, h3]; norm_num
-  · rw [show ((⟨4, by omega⟩ : Fin 6)) = 4 from rfl, h4]
-  · rw [show ((⟨5, by omega⟩ : Fin 6)) = 5 from rfl, h5]; norm_num
+  fin_cases i <;> simp [D_vals]
 
 lemma p0_le_n0 : p0 ≤ n0 := by norm_num [p0, n0]
 lemma p0sq_le_n0 : p0 ^ 2 ≤ n0 := by norm_num [p0, n0]
@@ -1038,9 +1007,6 @@ theorem p0pow1_mkM_not_mem {T : Finset ℕ} (hT : IsForced T) : p0 ^ 1 * mkM T �
   rw [pow_one]
   exact p0_mkM_not_mem hT
 
-theorem counterexample :
-    mkM Tneg ∈ products n0 ∧ p0 ^ 2 * mkM Tneg ∈ products n0 ∧ p0 * mkM Tneg ∉ products n0 :=
-  ⟨mkM_mem isForced_Tneg, p0sq_mkM_mem isForced_Tneg, p0_mkM_not_mem isForced_Tneg⟩
 
 end Ang
 

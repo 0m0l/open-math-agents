@@ -1,6 +1,11 @@
 import OMAStatements.S_oeis_a280364
 import Mathlib
 
+/- Barker proposed the formulas, and Sela Fried proved the coefficient formulas.
+The first Lean proof was contributed by @justusklocke-cloud in PR 12966.
+OpenAI Codex for @follperson simplified the classification using the absolute
+difference between the diagonal and antidiagonal products. -/
+
 namespace A280364
 
 open Finset PowerSeries OMA.S_oeis_a280364
@@ -44,74 +49,43 @@ lemma no_two (n : ℕ) (hn : 1 ≤ n) (u v s t : ℕ) (hu : u ≤ n) (hv : v ≤
 lemma accept_fwd (n : ℕ) (hn : 1 ≤ n) (u v s t : ℕ) (hu : u ≤ n) (hv : v ≤ n) (hs : s ≤ n)
     (ht : t ≤ n) (h : accept n (u * v) (s * t)) :
     (u * v = 0 ∧ s * t = 0) ∨ (u * v = 1 ∧ s * t = 0) ∨ (Even n ∧ u * v = 0 ∧ s * t = 1) := by
-  unfold accept at h
-  have hx : u * v ≤ n * n := Nat.mul_le_mul hu hv
-  have hy : s * t ≤ n * n := Nat.mul_le_mul hs ht
-  obtain ⟨x, hxe⟩ : ∃ x, x = u * v := ⟨_, rfl⟩
-  obtain ⟨y, hye⟩ : ∃ y, y = s * t := ⟨_, rfl⟩
-  rw [← hxe] at h hx ⊢
-  rw [← hye] at h hy ⊢
-  have hb := three_pow_bound n hn
-  have hd : -2 ≤ (x:ℤ) - y ∧ (x:ℤ) - y ≤ 2 := by
-    by_contra hcon
-    have h9 : (9:ℤ) ≤ ((x:ℤ) - y) * ((x:ℤ) - y) := by
-      rcases not_and_or.mp hcon with h' | h'
-      · have h3 : (x:ℤ) - y ≤ -3 := by omega
-        nlinarith [mul_self_nonneg ((x:ℤ) - y + 3)]
-      · have h3 : 3 ≤ (x:ℤ) - y := by omega
-        nlinarith [mul_self_nonneg ((x:ℤ) - y - 3)]
-    have h9n : (9:ℤ) ^ n ≤ (((x:ℤ) - y) * ((x:ℤ) - y)) ^ n :=
-      pow_le_pow_left₀ (by norm_num) h9 n
-    have hlt : (x:ℤ) + y < 3 ^ n := by
-      have hsq : n ^ 2 = n * n := sq n
-      have h3 : x + y < 3 ^ n := by omega
-      exact_mod_cast h3
-    have hnn : (0:ℤ) ≤ (x:ℤ) + y := by positivity
-    have hsq : ((x:ℤ) + y) * ((x:ℤ) + y) < 3 ^ n * 3 ^ n := mul_lt_mul'' hlt hlt hnn hnn
-    rw [h] at hsq
-    have e1 : ((x:ℤ) - y) ^ n * ((x:ℤ) - y) ^ n = (((x:ℤ) - y) * ((x:ℤ) - y)) ^ n :=
-      (mul_pow _ _ _).symm
-    have e2 : (3:ℤ) ^ n * 3 ^ n = 9 ^ n := by
-      rw [← mul_pow]
-      norm_num
-    rw [e1, e2] at hsq
-    linarith
-  obtain ⟨hd1, hd2⟩ := hd
-  have hcases : (x:ℤ) - y = -2 ∨ (x:ℤ) - y = -1 ∨ (x:ℤ) - y = 0 ∨ (x:ℤ) - y = 1 ∨
-      (x:ℤ) - y = 2 := by omega
-  rcases hcases with hc | hc | hc | hc | hc
-  · rw [hc] at h
-    rcases Nat.even_or_odd n with he | ho
-    · rw [he.neg_pow] at h
-      exfalso
-      have h1 : x + y = 2 ^ n := by exact_mod_cast h
-      have h2 : y = x + 2 := by omega
-      exact no_two n hn s t u v hs ht hu hv (by rw [← hxe, ← hye]; omega)
-        (by rw [← hxe, ← hye]; exact h2)
-    · rw [ho.neg_pow] at h
-      have hpos : (0:ℤ) < 2 ^ n := by positivity
-      omega
+  let x := u * v
+  let y := s * t
+  change (x : ℤ) + y = ((x : ℤ) - y) ^ n at h
+  change (x = 0 ∧ y = 0) ∨ (x = 1 ∧ y = 0) ∨ (Even n ∧ x = 0 ∧ y = 1)
+  have hx : x ≤ n * n := Nat.mul_le_mul hu hv
+  have hy : y ≤ n * n := Nat.mul_le_mul hs ht
+  have hp : |(x : ℤ) - y| ^ n = (x : ℤ) + y := by
+    rw [← abs_pow, ← h, abs_of_nonneg (by positivity)]
+  have hb : |(x : ℤ) - y| < 3 := by
+    by_contra! hb
+    have hb' := pow_le_pow_left₀ (by norm_num : (0 : ℤ) ≤ 3) hb n
+    have ht : x + y < 3 ^ n := by nlinarith [three_pow_bound n hn]
+    have ht' : (x : ℤ) + y < 3 ^ n := by exact_mod_cast ht
+    omega
+  have htwo : |(x : ℤ) - y| ≠ 2 := by
+    intro he
+    rw [he] at hp
+    have hsum : x + y = 2 ^ n := by exact_mod_cast hp.symm
+    rcases (abs_eq (by norm_num : (0 : ℤ) ≤ 2)).mp he with hd | hd
+    · exact no_two n hn u v s t hu hv hs ht hsum (by omega)
+    · exact no_two n hn s t u v hs ht hu hv (by omega) (by omega)
+  have hd : -1 ≤ (x : ℤ) - y ∧ (x : ℤ) - y ≤ 1 := by
+    have := le_abs_self ((x : ℤ) - y)
+    have := neg_abs_le ((x : ℤ) - y)
+    omega
+  have hcases : (x : ℤ) - y = -1 ∨ (x : ℤ) - y = 0 ∨ (x : ℤ) - y = 1 := by omega
+  rcases hcases with hc | hc | hc
   · rw [hc] at h
     rcases Nat.even_or_odd n with he | ho
     · rw [he.neg_one_pow] at h
-      right
-      right
-      exact ⟨he, by omega, by omega⟩
+      exact Or.inr (Or.inr ⟨he, by omega, by omega⟩)
     · rw [ho.neg_one_pow] at h
       omega
   · rw [hc, zero_pow (by omega)] at h
-    left
-    exact ⟨by omega, by omega⟩
+    exact Or.inl ⟨by omega, by omega⟩
   · rw [hc, one_pow] at h
-    right
-    left
-    exact ⟨by omega, by omega⟩
-  · rw [hc] at h
-    exfalso
-    have h1 : x + y = 2 ^ n := by exact_mod_cast h
-    have h2 : x = y + 2 := by omega
-    exact no_two n hn u v s t hu hv hs ht (by rw [← hxe, ← hye]; exact h1)
-      (by rw [← hxe, ← hye]; exact h2)
+    exact Or.inr (Or.inl ⟨by omega, by omega⟩)
 
 lemma accept_bwd (n : ℕ) (hn : 1 ≤ n) (x y : ℕ)
     (h : (x = 0 ∧ y = 0) ∨ (x = 1 ∧ y = 0) ∨ (Even n ∧ x = 0 ∧ y = 1)) : accept n x y := by

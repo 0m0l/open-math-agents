@@ -1,42 +1,28 @@
 import FormalConjectures.ErdosProblems.«1114»
 
--- Shorter proof of Erdos1114.erdos_1114.variants.rolle via exact root-set equality
--- Credit: @raider99k
+/-! Rolle supplies one derivative root in every gap. Taking the floor of the scaled coordinate recovers its gap index. The root-cardinality argument is retained from the merged proof. -/
 
 open Finset Polynomial
 
 theorem OMA.solution : type_of% @Erdos1114.erdos_1114.variants.rolle := by
   intro N a d hd f hdeg hr
-  have hstep {j k : ℕ} (h : j < k) : a + d * (j + 1) ≤ a + d * k := by
-    nlinarith [show (j : ℝ) + 1 ≤ k by exact_mod_cast h]
-  have hex (k : Fin N) : ∃ x ∈ Set.Ioo (a + d * k) (a + d * (k + 1)), f.derivative.eval x = 0 :=
-    exists_hasDerivAt_eq_zero (by linarith) f.continuous.continuousOn
+  choose c hI hc using fun k : Fin N =>
+    exists_hasDerivAt_eq_zero (a := a + d * k) (b := a + d * (k + 1))
+      (by linarith) f.continuous.continuousOn
       (by rw [hr k k.2.le, ← Nat.cast_succ, hr (k + 1) k.2]) fun x _ => f.hasDerivAt x
-  choose c hc0 hc1 using hex
-  have hinj : Function.Injective c := fun i j hij => by
-    by_contra hne
-    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
-    · grind
-    · grind
-  have hf' : f.derivative ≠ 0 := fun h => by
-    have := derivative_eq_zero.mp h; omega
-  have hsub : univ.image c ⊆ f.derivative.roots.toFinset := by
-    intro x hx
-    obtain ⟨k, _, rfl⟩ := mem_image.mp hx
-    exact Multiset.mem_toFinset.mpr ((mem_roots hf').mpr (hc1 k))
+  have slot {k : ℕ} {x : ℝ} (hx : x ∈ Set.Ioo (a+d*k) (a+d*(k+1))) :
+      ⌊(x-a)/d⌋₊ = k := Nat.floor_eq_on_Ico k _ ⟨(le_div_iff₀ hd).2 (by linarith [hx.1]),
+        (div_lt_iff₀ hd).2 (by linarith [hx.2])⟩
+  have inj : Function.Injective c := fun i j h => Fin.ext (by rw [← slot (hI i), ← slot (hI j), h])
+  have hf' : f.derivative ≠ 0 := by simp [hdeg]
   have heq : univ.image c = f.derivative.roots.toFinset :=
-    eq_of_subset_of_card_le hsub <| by
-      rw [card_image_of_injective _ hinj, card_fin]
-      have := natDegree_derivative_le f
-      have := card_roots' f.derivative
-      exact (Multiset.toFinset_card_le _).trans (by omega)
-  have hall : ∀ x, f.derivative.eval x = 0 → ∃ k : Fin N, c k = x := fun x hx => by
-    simpa [← heq] using Multiset.mem_toFinset.mpr ((mem_roots hf').mpr hx)
-  refine ⟨fun k hk => ⟨c ⟨k, hk⟩, ⟨hc0 ⟨k, hk⟩, hc1 ⟨k, hk⟩⟩, fun y ⟨hy, hy0⟩ => ?_⟩, fun x hx => ?_⟩
-  · obtain ⟨j, rfl⟩ := hall y hy0
-    rcases lt_trichotomy j.1 k with h | h | h
-    · grind
-    · grind
-    · grind
-  · obtain ⟨k, rfl⟩ := hall x hx
-    exact ⟨k, k.2, hc0 k⟩
+    eq_of_subset_of_card_le (by simpa [subset_iff, mem_roots hf'] using hc) <| by
+      simpa [card_image_of_injective _ inj, natDegree_derivative, hdeg] using
+        (Multiset.toFinset_card_le _).trans (card_roots' f.derivative)
+  replace heq := Finset.ext_iff.mp heq
+  simp [mem_roots hf'] at heq
+  refine ⟨fun k hk => ⟨_, ⟨hI ⟨k, hk⟩, hc _⟩, fun y ⟨hy, hy0⟩ => ?_⟩, fun x hx => ?_⟩
+  · obtain ⟨j, rfl⟩ := (heq _).2 hy0
+    exact congrArg c (Fin.ext ((slot (hI j)).symm.trans (slot hy)))
+  · obtain ⟨k, rfl⟩ := (heq _).2 hx
+    exact ⟨k, k.2, hI k⟩

@@ -18,6 +18,11 @@ open private OMA.R_mo_452847_R1.Icosahedron.K.csearchD OMA.R_mo_452847_R1.Icosah
   OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk
   from OMAReductions.R_mo_452847_R1
 
+private abbrev rs := OMA.R_mo_452847_R1.Icosahedron.K.rsearch
+private abbrev rc := OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk
+private abbrev cs := OMA.R_mo_452847_R1.Icosahedron.K.csearchD
+private abbrev cc := OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk
+
 namespace OMA.IcoStepH1
 
 /-- Position of a chart pair of this step in the table. -/
@@ -41,530 +46,532 @@ def tree (ch1 ch2 ju jv ku kv : ℕ) : ℕ :=
   (tbl.getD (pairIdx ch1 ch2) []).getD (64 * ju + 16 * jv + 4 * ku + kv) 0
 
 theorem node_uv {ch : ℕ} {sg : Bool} {n a b m1 t m2 : ℕ} (h : Nat.ble m1 m2 = true)
-    (h1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch ch sg n (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk (a + a) (b + b) (m1 + 1) t m2) = true)
-    (h2 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch ch sg n (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk (a + a + 1) (b + b) (m1 + 1) t m2) = true)
-    (h3 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch ch sg n (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk (a + a) (b + b + 1) (m1 + 1) t m2) = true)
-    (h4 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch ch sg n (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk (a + a + 1) (b + b + 1) (m1 + 1) t m2) = true) :
-    OMA.R_mo_452847_R1.Icosahedron.K.rsearch ch sg (n + 1) (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk a b m1 t m2) = true := by
+    (h1 : rs ch sg n (rc (a + a) (b + b) (m1 + 1) t m2) = true)
+    (h2 : rs ch sg n (rc (a + a + 1) (b + b) (m1 + 1) t m2) = true)
+    (h3 : rs ch sg n (rc (a + a) (b + b + 1) (m1 + 1) t m2) = true)
+    (h4 : rs ch sg n (rc (a + a + 1) (b + b + 1) (m1 + 1) t m2) = true) :
+    rs ch sg (n + 1) (rc a b m1 t m2) = true := by
+  simp only [rs, rc] at *
   rw [OMA.R_mo_452847_R1.Icosahedron.K.rsearch_succ]
   dsimp only
   rw [h, cond_true, h1, h2, h3, h4]
   simp only [Bool.and_self, Bool.or_true]
 
 theorem node_t {ch : ℕ} {sg : Bool} {n a b m1 t m2 : ℕ} (h : Nat.ble m1 m2 = false)
-    (h1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch ch sg n (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk a b m1 (t + t) (m2 + 1)) = true)
-    (h2 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch ch sg n (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk a b m1 (t + t + 1) (m2 + 1)) = true) :
-    OMA.R_mo_452847_R1.Icosahedron.K.rsearch ch sg (n + 1) (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk a b m1 t m2) = true := by
+    (h1 : rs ch sg n (rc a b m1 (t + t) (m2 + 1)) = true)
+    (h2 : rs ch sg n (rc a b m1 (t + t + 1) (m2 + 1)) = true) :
+    rs ch sg (n + 1) (rc a b m1 t m2) = true := by
+  simp only [rs, rc] at *
   rw [OMA.R_mo_452847_R1.Icosahedron.K.rsearch_succ]
   dsimp only
   rw [h, cond_false, h1, h2]
   simp only [Bool.and_self, Bool.or_true]
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_0_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 2 0 1) = true := by
+theorem rn_0_false_0_0_2_0_1 : rs 0 false 37 (rc 0 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_1_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 2 0 1) = true := by
+theorem rn_0_false_1_0_2_0_1 : rs 0 false 37 (rc 1 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_0_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 2 0 1) = true := by
+theorem rn_0_false_0_1_2_0_1 : rs 0 false 37 (rc 0 1 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_1_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 2 0 1) = true := by
+theorem rn_0_false_1_1_2_0_1 : rs 0 false 37 (rc 1 1 2 0 1) = true := by
   decide +kernel
 
-theorem rn_0_false_0_0_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 1 0 1) = true :=
+theorem rn_0_false_0_0_1_0_1 : rs 0 false 38 (rc 0 0 1 0 1) = true :=
   node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_0_false_0_0_2_0_1 rn_0_false_1_0_2_0_1 rn_0_false_0_1_2_0_1 rn_0_false_1_1_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_0_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 2 1 1) = true := by
+theorem rn_0_false_0_0_2_1_1 : rs 0 false 37 (rc 0 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_1_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 2 1 1) = true := by
+theorem rn_0_false_1_0_2_1_1 : rs 0 false 37 (rc 1 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_0_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 2 1 1) = true := by
+theorem rn_0_false_0_1_2_1_1 : rs 0 false 37 (rc 0 1 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_1_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 2 1 1) = true := by
+theorem rn_0_false_1_1_2_1_1 : rs 0 false 37 (rc 1 1 2 1 1) = true := by
   decide +kernel
 
-theorem rn_0_false_0_0_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 1 1 1) = true :=
+theorem rn_0_false_0_0_1_1_1 : rs 0 false 38 (rc 0 0 1 1 1) = true :=
   node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_0_false_0_0_2_1_1 rn_0_false_1_0_2_1_1 rn_0_false_0_1_2_1_1 rn_0_false_1_1_2_1_1
 
-theorem rn_0_false_0_0_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 1 0 0) = true :=
+theorem rn_0_false_0_0_1_0_0 : rs 0 false 39 (rc 0 0 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_0_false_0_0_1_0_1 rn_0_false_0_0_1_1_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_2_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 0 2 0 1) = true := by
+theorem rn_0_false_2_0_2_0_1 : rs 0 false 37 (rc 2 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_3_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 0 2 0 1) = true := by
+theorem rn_0_false_3_0_2_0_1 : rs 0 false 37 (rc 3 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_2_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 1 2 0 1) = true := by
+theorem rn_0_false_2_1_2_0_1 : rs 0 false 37 (rc 2 1 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_3_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 1 2 0 1) = true := by
+theorem rn_0_false_3_1_2_0_1 : rs 0 false 37 (rc 3 1 2 0 1) = true := by
   decide +kernel
 
-theorem rn_0_false_1_0_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 1 0 1) = true :=
+theorem rn_0_false_1_0_1_0_1 : rs 0 false 38 (rc 1 0 1 0 1) = true :=
   node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_0_false_2_0_2_0_1 rn_0_false_3_0_2_0_1 rn_0_false_2_1_2_0_1 rn_0_false_3_1_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_2_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 0 2 1 1) = true := by
+theorem rn_0_false_2_0_2_1_1 : rs 0 false 37 (rc 2 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_3_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 0 2 1 1) = true := by
+theorem rn_0_false_3_0_2_1_1 : rs 0 false 37 (rc 3 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_2_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 1 2 1 1) = true := by
+theorem rn_0_false_2_1_2_1_1 : rs 0 false 37 (rc 2 1 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_3_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 1 2 1 1) = true := by
+theorem rn_0_false_3_1_2_1_1 : rs 0 false 37 (rc 3 1 2 1 1) = true := by
   decide +kernel
 
-theorem rn_0_false_1_0_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 1 1 1) = true :=
+theorem rn_0_false_1_0_1_1_1 : rs 0 false 38 (rc 1 0 1 1 1) = true :=
   node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_0_false_2_0_2_1_1 rn_0_false_3_0_2_1_1 rn_0_false_2_1_2_1_1 rn_0_false_3_1_2_1_1
 
-theorem rn_0_false_1_0_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 1 0 0) = true :=
+theorem rn_0_false_1_0_1_0_0 : rs 0 false 39 (rc 1 0 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_0_false_1_0_1_0_1 rn_0_false_1_0_1_1_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_0_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 2 2 0 1) = true := by
+theorem rn_0_false_0_2_2_0_1 : rs 0 false 37 (rc 0 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_1_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 2 2 0 1) = true := by
+theorem rn_0_false_1_2_2_0_1 : rs 0 false 37 (rc 1 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_0_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 3 2 0 1) = true := by
+theorem rn_0_false_0_3_2_0_1 : rs 0 false 37 (rc 0 3 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_1_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 3 2 0 1) = true := by
+theorem rn_0_false_1_3_2_0_1 : rs 0 false 37 (rc 1 3 2 0 1) = true := by
   decide +kernel
 
-theorem rn_0_false_0_1_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 1 0 1) = true :=
+theorem rn_0_false_0_1_1_0_1 : rs 0 false 38 (rc 0 1 1 0 1) = true :=
   node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_0_false_0_2_2_0_1 rn_0_false_1_2_2_0_1 rn_0_false_0_3_2_0_1 rn_0_false_1_3_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_0_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 2 2 1 1) = true := by
+theorem rn_0_false_0_2_2_1_1 : rs 0 false 37 (rc 0 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_1_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 2 2 1 1) = true := by
+theorem rn_0_false_1_2_2_1_1 : rs 0 false 37 (rc 1 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_0_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 3 2 1 1) = true := by
+theorem rn_0_false_0_3_2_1_1 : rs 0 false 37 (rc 0 3 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_1_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 3 2 1 1) = true := by
+theorem rn_0_false_1_3_2_1_1 : rs 0 false 37 (rc 1 3 2 1 1) = true := by
   decide +kernel
 
-theorem rn_0_false_0_1_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 1 1 1) = true :=
+theorem rn_0_false_0_1_1_1_1 : rs 0 false 38 (rc 0 1 1 1 1) = true :=
   node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_0_false_0_2_2_1_1 rn_0_false_1_2_2_1_1 rn_0_false_0_3_2_1_1 rn_0_false_1_3_2_1_1
 
-theorem rn_0_false_0_1_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 1 0 0) = true :=
+theorem rn_0_false_0_1_1_0_0 : rs 0 false 39 (rc 0 1 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_0_false_0_1_1_0_1 rn_0_false_0_1_1_1_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_2_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 2 2 0 1) = true := by
+theorem rn_0_false_2_2_2_0_1 : rs 0 false 37 (rc 2 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_3_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 2 2 0 1) = true := by
+theorem rn_0_false_3_2_2_0_1 : rs 0 false 37 (rc 3 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_2_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 3 2 0 1) = true := by
+theorem rn_0_false_2_3_2_0_1 : rs 0 false 37 (rc 2 3 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_3_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 3 2 0 1) = true := by
+theorem rn_0_false_3_3_2_0_1 : rs 0 false 37 (rc 3 3 2 0 1) = true := by
   decide +kernel
 
-theorem rn_0_false_1_1_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 1 0 1) = true :=
+theorem rn_0_false_1_1_1_0_1 : rs 0 false 38 (rc 1 1 1 0 1) = true :=
   node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_0_false_2_2_2_0_1 rn_0_false_3_2_2_0_1 rn_0_false_2_3_2_0_1 rn_0_false_3_3_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_2_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 2 2 1 1) = true := by
+theorem rn_0_false_2_2_2_1_1 : rs 0 false 37 (rc 2 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_3_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 2 2 1 1) = true := by
+theorem rn_0_false_3_2_2_1_1 : rs 0 false 37 (rc 3 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_2_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 3 2 1 1) = true := by
+theorem rn_0_false_2_3_2_1_1 : rs 0 false 37 (rc 2 3 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_false_3_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 3 2 1 1) = true := by
+theorem rn_0_false_3_3_2_1_1 : rs 0 false 37 (rc 3 3 2 1 1) = true := by
   decide +kernel
 
-theorem rn_0_false_1_1_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 1 1 1) = true :=
+theorem rn_0_false_1_1_1_1_1 : rs 0 false 38 (rc 1 1 1 1 1) = true :=
   node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_0_false_2_2_2_1_1 rn_0_false_3_2_2_1_1 rn_0_false_2_3_2_1_1 rn_0_false_3_3_2_1_1
 
-theorem rn_0_false_1_1_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 1 0 0) = true :=
+theorem rn_0_false_1_1_1_0_0 : rs 0 false 39 (rc 1 1 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_0_false_1_1_1_0_1 rn_0_false_1_1_1_1_1
 
-theorem rn_0_false_0_0_0_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 false 40 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 0 0 0) = true :=
+theorem rn_0_false_0_0_0_0_0 : rs 0 false 40 (rc 0 0 0 0 0) = true :=
   node_uv (n := 39) (a := 0) (b := 0) (m1 := 0) (t := 0) (m2 := 0) rfl rn_0_false_0_0_1_0_0 rn_0_false_1_0_1_0_0 rn_0_false_0_1_1_0_0 rn_0_false_1_1_1_0_0
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_0_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 2 0 1) = true := by
+theorem rn_0_true_0_0_2_0_1 : rs 0 true 37 (rc 0 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_1_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 2 0 1) = true := by
+theorem rn_0_true_1_0_2_0_1 : rs 0 true 37 (rc 1 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_0_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 2 0 1) = true := by
+theorem rn_0_true_0_1_2_0_1 : rs 0 true 37 (rc 0 1 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_1_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 2 0 1) = true := by
+theorem rn_0_true_1_1_2_0_1 : rs 0 true 37 (rc 1 1 2 0 1) = true := by
   decide +kernel
 
-theorem rn_0_true_0_0_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 1 0 1) = true :=
+theorem rn_0_true_0_0_1_0_1 : rs 0 true 38 (rc 0 0 1 0 1) = true :=
   node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_0_true_0_0_2_0_1 rn_0_true_1_0_2_0_1 rn_0_true_0_1_2_0_1 rn_0_true_1_1_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_0_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 2 1 1) = true := by
+theorem rn_0_true_0_0_2_1_1 : rs 0 true 37 (rc 0 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_1_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 2 1 1) = true := by
+theorem rn_0_true_1_0_2_1_1 : rs 0 true 37 (rc 1 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_0_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 2 1 1) = true := by
+theorem rn_0_true_0_1_2_1_1 : rs 0 true 37 (rc 0 1 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_1_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 2 1 1) = true := by
+theorem rn_0_true_1_1_2_1_1 : rs 0 true 37 (rc 1 1 2 1 1) = true := by
   decide +kernel
 
-theorem rn_0_true_0_0_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 1 1 1) = true :=
+theorem rn_0_true_0_0_1_1_1 : rs 0 true 38 (rc 0 0 1 1 1) = true :=
   node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_0_true_0_0_2_1_1 rn_0_true_1_0_2_1_1 rn_0_true_0_1_2_1_1 rn_0_true_1_1_2_1_1
 
-theorem rn_0_true_0_0_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 1 0 0) = true :=
+theorem rn_0_true_0_0_1_0_0 : rs 0 true 39 (rc 0 0 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_0_true_0_0_1_0_1 rn_0_true_0_0_1_1_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_2_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 0 2 0 1) = true := by
+theorem rn_0_true_2_0_2_0_1 : rs 0 true 37 (rc 2 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_3_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 0 2 0 1) = true := by
+theorem rn_0_true_3_0_2_0_1 : rs 0 true 37 (rc 3 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_2_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 1 2 0 1) = true := by
+theorem rn_0_true_2_1_2_0_1 : rs 0 true 37 (rc 2 1 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_3_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 1 2 0 1) = true := by
+theorem rn_0_true_3_1_2_0_1 : rs 0 true 37 (rc 3 1 2 0 1) = true := by
   decide +kernel
 
-theorem rn_0_true_1_0_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 1 0 1) = true :=
+theorem rn_0_true_1_0_1_0_1 : rs 0 true 38 (rc 1 0 1 0 1) = true :=
   node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_0_true_2_0_2_0_1 rn_0_true_3_0_2_0_1 rn_0_true_2_1_2_0_1 rn_0_true_3_1_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_2_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 0 2 1 1) = true := by
+theorem rn_0_true_2_0_2_1_1 : rs 0 true 37 (rc 2 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_3_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 0 2 1 1) = true := by
+theorem rn_0_true_3_0_2_1_1 : rs 0 true 37 (rc 3 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_2_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 1 2 1 1) = true := by
+theorem rn_0_true_2_1_2_1_1 : rs 0 true 37 (rc 2 1 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_3_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 1 2 1 1) = true := by
+theorem rn_0_true_3_1_2_1_1 : rs 0 true 37 (rc 3 1 2 1 1) = true := by
   decide +kernel
 
-theorem rn_0_true_1_0_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 1 1 1) = true :=
+theorem rn_0_true_1_0_1_1_1 : rs 0 true 38 (rc 1 0 1 1 1) = true :=
   node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_0_true_2_0_2_1_1 rn_0_true_3_0_2_1_1 rn_0_true_2_1_2_1_1 rn_0_true_3_1_2_1_1
 
-theorem rn_0_true_1_0_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 1 0 0) = true :=
+theorem rn_0_true_1_0_1_0_0 : rs 0 true 39 (rc 1 0 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_0_true_1_0_1_0_1 rn_0_true_1_0_1_1_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_0_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 2 2 0 1) = true := by
+theorem rn_0_true_0_2_2_0_1 : rs 0 true 37 (rc 0 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_1_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 2 2 0 1) = true := by
+theorem rn_0_true_1_2_2_0_1 : rs 0 true 37 (rc 1 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_0_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 3 2 0 1) = true := by
+theorem rn_0_true_0_3_2_0_1 : rs 0 true 37 (rc 0 3 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_1_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 3 2 0 1) = true := by
+theorem rn_0_true_1_3_2_0_1 : rs 0 true 37 (rc 1 3 2 0 1) = true := by
   decide +kernel
 
-theorem rn_0_true_0_1_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 1 0 1) = true :=
+theorem rn_0_true_0_1_1_0_1 : rs 0 true 38 (rc 0 1 1 0 1) = true :=
   node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_0_true_0_2_2_0_1 rn_0_true_1_2_2_0_1 rn_0_true_0_3_2_0_1 rn_0_true_1_3_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_0_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 2 2 1 1) = true := by
+theorem rn_0_true_0_2_2_1_1 : rs 0 true 37 (rc 0 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_1_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 2 2 1 1) = true := by
+theorem rn_0_true_1_2_2_1_1 : rs 0 true 37 (rc 1 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_0_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 3 2 1 1) = true := by
+theorem rn_0_true_0_3_2_1_1 : rs 0 true 37 (rc 0 3 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_1_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 3 2 1 1) = true := by
+theorem rn_0_true_1_3_2_1_1 : rs 0 true 37 (rc 1 3 2 1 1) = true := by
   decide +kernel
 
-theorem rn_0_true_0_1_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 1 1 1) = true :=
+theorem rn_0_true_0_1_1_1_1 : rs 0 true 38 (rc 0 1 1 1 1) = true :=
   node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_0_true_0_2_2_1_1 rn_0_true_1_2_2_1_1 rn_0_true_0_3_2_1_1 rn_0_true_1_3_2_1_1
 
-theorem rn_0_true_0_1_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 1 0 0) = true :=
+theorem rn_0_true_0_1_1_0_0 : rs 0 true 39 (rc 0 1 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_0_true_0_1_1_0_1 rn_0_true_0_1_1_1_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_2_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 2 2 0 1) = true := by
+theorem rn_0_true_2_2_2_0_1 : rs 0 true 37 (rc 2 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_3_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 2 2 0 1) = true := by
+theorem rn_0_true_3_2_2_0_1 : rs 0 true 37 (rc 3 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_2_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 3 2 0 1) = true := by
+theorem rn_0_true_2_3_2_0_1 : rs 0 true 37 (rc 2 3 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_3_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 3 2 0 1) = true := by
+theorem rn_0_true_3_3_2_0_1 : rs 0 true 37 (rc 3 3 2 0 1) = true := by
   decide +kernel
 
-theorem rn_0_true_1_1_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 1 0 1) = true :=
+theorem rn_0_true_1_1_1_0_1 : rs 0 true 38 (rc 1 1 1 0 1) = true :=
   node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_0_true_2_2_2_0_1 rn_0_true_3_2_2_0_1 rn_0_true_2_3_2_0_1 rn_0_true_3_3_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_2_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 2 2 1 1) = true := by
+theorem rn_0_true_2_2_2_1_1 : rs 0 true 37 (rc 2 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_3_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 2 2 1 1) = true := by
+theorem rn_0_true_3_2_2_1_1 : rs 0 true 37 (rc 3 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_2_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 3 2 1 1) = true := by
+theorem rn_0_true_2_3_2_1_1 : rs 0 true 37 (rc 2 3 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_0_true_3_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 3 2 1 1) = true := by
+theorem rn_0_true_3_3_2_1_1 : rs 0 true 37 (rc 3 3 2 1 1) = true := by
   decide +kernel
 
-theorem rn_0_true_1_1_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 1 1 1) = true :=
+theorem rn_0_true_1_1_1_1_1 : rs 0 true 38 (rc 1 1 1 1 1) = true :=
   node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_0_true_2_2_2_1_1 rn_0_true_3_2_2_1_1 rn_0_true_2_3_2_1_1 rn_0_true_3_3_2_1_1
 
-theorem rn_0_true_1_1_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 1 0 0) = true :=
+theorem rn_0_true_1_1_1_0_0 : rs 0 true 39 (rc 1 1 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_0_true_1_1_1_0_1 rn_0_true_1_1_1_1_1
 
-theorem rn_0_true_0_0_0_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 0 true 40 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 0 0 0) = true :=
+theorem rn_0_true_0_0_0_0_0 : rs 0 true 40 (rc 0 0 0 0 0) = true :=
   node_uv (n := 39) (a := 0) (b := 0) (m1 := 0) (t := 0) (m2 := 0) rfl rn_0_true_0_0_1_0_0 rn_0_true_1_0_1_0_0 rn_0_true_0_1_1_0_0 rn_0_true_1_1_1_0_0
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_0_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 2 0 1) = true := by
+theorem rn_1_false_0_0_2_0_1 : rs 1 false 37 (rc 0 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_1_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 2 0 1) = true := by
+theorem rn_1_false_1_0_2_0_1 : rs 1 false 37 (rc 1 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_0_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 2 0 1) = true := by
+theorem rn_1_false_0_1_2_0_1 : rs 1 false 37 (rc 0 1 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_1_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 2 0 1) = true := by
+theorem rn_1_false_1_1_2_0_1 : rs 1 false 37 (rc 1 1 2 0 1) = true := by
   decide +kernel
 
-theorem rn_1_false_0_0_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 1 0 1) = true :=
+theorem rn_1_false_0_0_1_0_1 : rs 1 false 38 (rc 0 0 1 0 1) = true :=
   node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_1_false_0_0_2_0_1 rn_1_false_1_0_2_0_1 rn_1_false_0_1_2_0_1 rn_1_false_1_1_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_0_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 2 1 1) = true := by
+theorem rn_1_false_0_0_2_1_1 : rs 1 false 37 (rc 0 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_1_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 2 1 1) = true := by
+theorem rn_1_false_1_0_2_1_1 : rs 1 false 37 (rc 1 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_0_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 2 1 1) = true := by
+theorem rn_1_false_0_1_2_1_1 : rs 1 false 37 (rc 0 1 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_1_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 2 1 1) = true := by
+theorem rn_1_false_1_1_2_1_1 : rs 1 false 37 (rc 1 1 2 1 1) = true := by
   decide +kernel
 
-theorem rn_1_false_0_0_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 1 1 1) = true :=
+theorem rn_1_false_0_0_1_1_1 : rs 1 false 38 (rc 0 0 1 1 1) = true :=
   node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_1_false_0_0_2_1_1 rn_1_false_1_0_2_1_1 rn_1_false_0_1_2_1_1 rn_1_false_1_1_2_1_1
 
-theorem rn_1_false_0_0_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 1 0 0) = true :=
+theorem rn_1_false_0_0_1_0_0 : rs 1 false 39 (rc 0 0 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_1_false_0_0_1_0_1 rn_1_false_0_0_1_1_1
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_2_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 0 2 0 1) = true := by
+theorem rn_1_false_2_0_2_0_1 : rs 1 false 37 (rc 2 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_3_0_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 0 2 0 1) = true := by
+theorem rn_1_false_3_0_2_0_1 : rs 1 false 37 (rc 3 0 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_2_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 1 2 0 1) = true := by
+theorem rn_1_false_2_1_2_0_1 : rs 1 false 37 (rc 2 1 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_3_1_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 1 2 0 1) = true := by
+theorem rn_1_false_3_1_2_0_1 : rs 1 false 37 (rc 3 1 2 0 1) = true := by
   decide +kernel
 
-theorem rn_1_false_1_0_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 1 0 1) = true :=
+theorem rn_1_false_1_0_1_0_1 : rs 1 false 38 (rc 1 0 1 0 1) = true :=
   node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_1_false_2_0_2_0_1 rn_1_false_3_0_2_0_1 rn_1_false_2_1_2_0_1 rn_1_false_3_1_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_2_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 0 2 1 1) = true := by
+theorem rn_1_false_2_0_2_1_1 : rs 1 false 37 (rc 2 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_3_0_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 0 2 1 1) = true := by
+theorem rn_1_false_3_0_2_1_1 : rs 1 false 37 (rc 3 0 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_2_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 1 2 1 1) = true := by
+theorem rn_1_false_2_1_2_1_1 : rs 1 false 37 (rc 2 1 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_3_1_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 1 2 1 1) = true := by
+theorem rn_1_false_3_1_2_1_1 : rs 1 false 37 (rc 3 1 2 1 1) = true := by
   decide +kernel
 
-theorem rn_1_false_1_0_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 1 1 1) = true :=
+theorem rn_1_false_1_0_1_1_1 : rs 1 false 38 (rc 1 0 1 1 1) = true :=
   node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_1_false_2_0_2_1_1 rn_1_false_3_0_2_1_1 rn_1_false_2_1_2_1_1 rn_1_false_3_1_2_1_1
 
-theorem rn_1_false_1_0_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 0 1 0 0) = true :=
+theorem rn_1_false_1_0_1_0_0 : rs 1 false 39 (rc 1 0 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_1_false_1_0_1_0_1 rn_1_false_1_0_1_1_1
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_0_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 2 2 0 1) = true := by
+theorem rn_1_false_0_2_2_0_1 : rs 1 false 37 (rc 0 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_1_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 2 2 0 1) = true := by
+theorem rn_1_false_1_2_2_0_1 : rs 1 false 37 (rc 1 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_0_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 3 2 0 1) = true := by
+theorem rn_1_false_0_3_2_0_1 : rs 1 false 37 (rc 0 3 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_1_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 3 2 0 1) = true := by
+theorem rn_1_false_1_3_2_0_1 : rs 1 false 37 (rc 1 3 2 0 1) = true := by
   decide +kernel
 
-theorem rn_1_false_0_1_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 1 0 1) = true :=
+theorem rn_1_false_0_1_1_0_1 : rs 1 false 38 (rc 0 1 1 0 1) = true :=
   node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_1_false_0_2_2_0_1 rn_1_false_1_2_2_0_1 rn_1_false_0_3_2_0_1 rn_1_false_1_3_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_0_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 2 2 1 1) = true := by
+theorem rn_1_false_0_2_2_1_1 : rs 1 false 37 (rc 0 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_1_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 2 2 1 1) = true := by
+theorem rn_1_false_1_2_2_1_1 : rs 1 false 37 (rc 1 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_0_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 3 2 1 1) = true := by
+theorem rn_1_false_0_3_2_1_1 : rs 1 false 37 (rc 0 3 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_1_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 3 2 1 1) = true := by
+theorem rn_1_false_1_3_2_1_1 : rs 1 false 37 (rc 1 3 2 1 1) = true := by
   decide +kernel
 
-theorem rn_1_false_0_1_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 1 1 1) = true :=
+theorem rn_1_false_0_1_1_1_1 : rs 1 false 38 (rc 0 1 1 1 1) = true :=
   node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_1_false_0_2_2_1_1 rn_1_false_1_2_2_1_1 rn_1_false_0_3_2_1_1 rn_1_false_1_3_2_1_1
 
-theorem rn_1_false_0_1_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 1 1 0 0) = true :=
+theorem rn_1_false_0_1_1_0_0 : rs 1 false 39 (rc 0 1 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_1_false_0_1_1_0_1 rn_1_false_0_1_1_1_1
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_2_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 2 2 0 1) = true := by
+theorem rn_1_false_2_2_2_0_1 : rs 1 false 37 (rc 2 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_3_2_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 2 2 0 1) = true := by
+theorem rn_1_false_3_2_2_0_1 : rs 1 false 37 (rc 3 2 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_2_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 3 2 0 1) = true := by
+theorem rn_1_false_2_3_2_0_1 : rs 1 false 37 (rc 2 3 2 0 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_3_3_2_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 3 2 0 1) = true := by
+theorem rn_1_false_3_3_2_0_1 : rs 1 false 37 (rc 3 3 2 0 1) = true := by
   decide +kernel
 
-theorem rn_1_false_1_1_1_0_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 1 0 1) = true :=
+theorem rn_1_false_1_1_1_0_1 : rs 1 false 38 (rc 1 1 1 0 1) = true :=
   node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_1_false_2_2_2_0_1 rn_1_false_3_2_2_0_1 rn_1_false_2_3_2_0_1 rn_1_false_3_3_2_0_1
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_2_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 2 2 1 1) = true := by
+theorem rn_1_false_2_2_2_1_1 : rs 1 false 37 (rc 2 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_3_2_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 2 2 1 1) = true := by
+theorem rn_1_false_3_2_2_1_1 : rs 1 false 37 (rc 3 2 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_2_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 2 3 2 1 1) = true := by
+theorem rn_1_false_2_3_2_1_1 : rs 1 false 37 (rc 2 3 2 1 1) = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem rn_1_false_3_3_2_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 37 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 3 3 2 1 1) = true := by
+theorem rn_1_false_3_3_2_1_1 : rs 1 false 37 (rc 3 3 2 1 1) = true := by
   decide +kernel
 
-theorem rn_1_false_1_1_1_1_1 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 38 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 1 1 1) = true :=
+theorem rn_1_false_1_1_1_1_1 : rs 1 false 38 (rc 1 1 1 1 1) = true :=
   node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_1_false_2_2_2_1_1 rn_1_false_3_2_2_1_1 rn_1_false_2_3_2_1_1 rn_1_false_3_3_2_1_1
 
-theorem rn_1_false_1_1_1_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 39 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 1 1 1 0 0) = true :=
+theorem rn_1_false_1_1_1_0_0 : rs 1 false 39 (rc 1 1 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_1_false_1_1_1_0_1 rn_1_false_1_1_1_1_1
 
-theorem rn_1_false_0_0_0_0_0 : OMA.R_mo_452847_R1.Icosahedron.K.rsearch 1 false 40 (OMA.R_mo_452847_R1.Icosahedron.K.RCell.mk 0 0 0 0 0) = true :=
+theorem rn_1_false_0_0_0_0_0 : rs 1 false 40 (rc 0 0 0 0 0) = true :=
   node_uv (n := 39) (a := 0) (b := 0) (m1 := 0) (t := 0) (m2 := 0) rfl rn_1_false_0_0_1_0_0 rn_1_false_1_0_1_0_0 rn_1_false_0_1_1_0_0 rn_1_false_1_1_1_0_0
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem pair_0_2 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
-    ∃ s s', OMA.R_mo_452847_R1.Icosahedron.K.csearchD 0 2 36 (OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk ju jv 2 ku kv 2) s = some s' := by
+    ∃ s s', cs 0 2 36 (cc ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
   refine ⟨tree 0 2 ju jv ku kv, Option.isSome_iff_exists.mp ?_⟩
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
@@ -573,7 +580,7 @@ theorem pair_0_2 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem pair_0_4 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
-    ∃ s s', OMA.R_mo_452847_R1.Icosahedron.K.csearchD 0 4 36 (OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk ju jv 2 ku kv 2) s = some s' := by
+    ∃ s s', cs 0 4 36 (cc ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
   refine ⟨tree 0 4 ju jv ku kv, Option.isSome_iff_exists.mp ?_⟩
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
@@ -582,7 +589,7 @@ theorem pair_0_4 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem pair_1_0 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
-    ∃ s s', OMA.R_mo_452847_R1.Icosahedron.K.csearchD 1 0 36 (OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk ju jv 2 ku kv 2) s = some s' := by
+    ∃ s s', cs 1 0 36 (cc ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
   refine ⟨tree 1 0 ju jv ku kv, Option.isSome_iff_exists.mp ?_⟩
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
@@ -591,7 +598,7 @@ theorem pair_1_0 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem pair_2_0 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
-    ∃ s s', OMA.R_mo_452847_R1.Icosahedron.K.csearchD 2 0 36 (OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk ju jv 2 ku kv 2) s = some s' := by
+    ∃ s s', cs 2 0 36 (cc ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
   refine ⟨tree 2 0 ju jv ku kv, Option.isSome_iff_exists.mp ?_⟩
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
@@ -600,7 +607,7 @@ theorem pair_2_0 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem pair_2_3 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
-    ∃ s s', OMA.R_mo_452847_R1.Icosahedron.K.csearchD 2 3 36 (OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk ju jv 2 ku kv 2) s = some s' := by
+    ∃ s s', cs 2 3 36 (cc ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
   refine ⟨tree 2 3 ju jv ku kv, Option.isSome_iff_exists.mp ?_⟩
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
@@ -609,7 +616,7 @@ theorem pair_2_3 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem pair_2_5 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
-    ∃ s s', OMA.R_mo_452847_R1.Icosahedron.K.csearchD 2 5 36 (OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk ju jv 2 ku kv 2) s = some s' := by
+    ∃ s s', cs 2 5 36 (cc ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
   refine ⟨tree 2 5 ju jv ku kv, Option.isSome_iff_exists.mp ?_⟩
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
@@ -618,7 +625,7 @@ theorem pair_2_5 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem pair_3_3 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
-    ∃ s s', OMA.R_mo_452847_R1.Icosahedron.K.csearchD 3 3 36 (OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk ju jv 2 ku kv 2) s = some s' := by
+    ∃ s s', cs 3 3 36 (cc ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
   refine ⟨tree 3 3 ju jv ku kv, Option.isSome_iff_exists.mp ?_⟩
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
@@ -627,7 +634,7 @@ theorem pair_3_3 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem pair_4_2 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
-    ∃ s s', OMA.R_mo_452847_R1.Icosahedron.K.csearchD 4 2 36 (OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk ju jv 2 ku kv 2) s = some s' := by
+    ∃ s s', cs 4 2 36 (cc ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
   refine ⟨tree 4 2 ju jv ku kv, Option.isSome_iff_exists.mp ?_⟩
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
@@ -636,7 +643,7 @@ theorem pair_4_2 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem pair_5_1 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
-    ∃ s s', OMA.R_mo_452847_R1.Icosahedron.K.csearchD 5 1 36 (OMA.R_mo_452847_R1.Icosahedron.K.CCell.mk ju jv 2 ku kv 2) s = some s' := by
+    ∃ s s', cs 5 1 36 (cc ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
   refine ⟨tree 5 1 ju jv ku kv, Option.isSome_iff_exists.mp ?_⟩
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>

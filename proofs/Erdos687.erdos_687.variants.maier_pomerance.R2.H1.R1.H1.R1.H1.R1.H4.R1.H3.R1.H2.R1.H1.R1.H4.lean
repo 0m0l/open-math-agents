@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H1_R1_H4_R1_H3_R1_H2_R1_H1_R1
 import Mathlib
+-- Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H4.R1.H3.R1.H2.R1.H1.R1.H4: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-! # From interval occupation counts to signed compact tests -/
 
@@ -167,35 +169,6 @@ theorem admissible_terminal_gaps_eventually (w : ℝ → ℝ) (Y : ℝ → ℕ)
   intro p hp
   obtain ⟨hpI,hpP⟩ := mem_filter.mp ((mem_powerset.mp hs) hp)
   exact ⟨hpP.pos, (Nat.le_floor_iff (by linarith : 0 ≤ z)).1 (mem_Icc.mp hpI).2⟩
-
-theorem cast_suffix (s : Finset ℕ) (p : ℕ) :
-    (s.filter (fun q : ℝ => (p:ℝ) ≤ q)) =
-      (s.filter (p ≤ ·)).image (fun n : ℕ => (n:ℝ)) := by
-  change ((s.sup fun n => ({(n:ℝ)} : Finset ℝ)).filter (fun q => (p:ℝ) ≤ q)) = _
-  rw [Finset.sup_eq_biUnion,Finset.biUnion_singleton,Finset.filter_image]
-  simp
-
-theorem logTest_real_suffix (w Y : ℝ) (s : Finset ℕ) :
-    logTest w Y s ↔
-      ∀ p ∈ s, let t : Finset ℝ := s.filter fun q => (p:ℝ) ≤ q
-        Even t.card → max (2*primeExponent w p) (primeExponent w p+2) ≤
-          Real.log (Y/(∏ q ∈ t,q))/Real.log w+2-1/100 := by
-  unfold logTest
-  have hinj : Function.Injective (fun n : ℕ => (n:ℝ)) := Nat.cast_injective
-  simp only [cast_suffix, Finset.card_image_of_injective _ hinj, Finset.prod_image hinj.injOn]
-
-theorem parent_terminal_gaps_eventually (w : ℝ → ℝ) (Y : ℝ → ℕ)
-    (hw : Tendsto w atTop atTop)
-    (hB : Tendsto (fun z => log z / log (w z)) atTop atTop)
-    (hroot : Tendsto (fun z => ((log (Y z)/log (w z)+2-1/100)/(log z/log (w z)))) atTop (𝓝 2)) :
-    ∀ᶠ z : ℝ in atTop, ∀ s ∈ ((Finset.Icc (⌊(w z)^2⌋₊+1) ⌊z⌋₊).filter Nat.Prime).powerset.filter
-      (fun s => ∀ p : ℕ, p ∈ s → let t := s.filter fun q => p ≤ q
-       Even t.card → max (2*(log p/log (w z))) (log p/log (w z)+2) ≤
-         log ((Y z:ℝ)/(∏ q ∈ t,(q:ℝ)))/log (w z)+2-1/100), 2 ≤ log ((Y z:ℝ)/(∏ p ∈ s, (p:ℝ)))/log (w z)+2-1/100 := by
-  filter_upwards [admissible_terminal_gaps_eventually w Y hw hB hroot] with z h
-  intro s hs
-  obtain ⟨hsub,had⟩ := mem_filter.mp hs
-  exact h s (mem_filter.mpr ⟨hsub,(logTest_real_suffix (w z) (Y z) s).2 had⟩)
 
 end SprintAudit
 

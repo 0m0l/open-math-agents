@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a000051
-import Mathlib
 
 -- Problem: A000051: a(n) = 2^n + 1.
 -- Upstream: formal-conjectures statements/oeis-a000051.lean:0 (declaration OMA.S_oeis_a000051.main)
@@ -53,64 +52,53 @@ lemma w_decomp_succ {m : ℕ} (q : Fin (m+1)) (e : Perm (Fin (m+1))) :
       rw [← h0]; simp
     simp [this]
 
-lemma W_succ (m : ℕ) : ∑ σ : Perm (Fin (m+2)), w σ = 2 * ∑ σ : Perm (Fin (m+1)), w σ := by
-  rw [← (Perm.decomposeFin).symm.sum_comp, Fintype.sum_prod_type, Fin.sum_univ_succ]
-  simp only [w_decomp_zero, w_decomp_succ]
-  rw [Finset.sum_comm]
-  simp [Finset.sum_ite_eq]
-  ring
+lemma sum_weighted {m : ℕ} (f : Fin (m + 2) → ℤ) :
+    ∑ σ : Perm (Fin (m + 2)), f (σ 0) * w σ =
+      ∑ e : Perm (Fin (m + 1)), (f 0 + f (e 0).succ) * w e := by
+  rw [← Perm.decomposeFin.symm.sum_comp, Fintype.sum_prod_type, Fin.sum_univ_succ]
+  simp only [Perm.decomposeFin_symm_apply_zero, w_decomp_zero, w_decomp_succ]
+  rw [sum_comm]
+  simp only [mul_ite, mul_zero, Fintype.sum_ite_eq, add_mul, sum_add_distrib]
 
 lemma W_eq (m : ℕ) : ∑ σ : Perm (Fin (m+1)), w σ = 2 ^ m := by
   induction m with
   | zero => simp [w, H]
-  | succ m ih => rw [W_succ, ih]; ring
-
-lemma V_succ (m : ℕ) : ∑ σ : Perm (Fin (m+2)), (if σ 0 = Fin.last (m+1) then w σ else 0)
-    = ∑ σ : Perm (Fin (m+1)), (if σ 0 = Fin.last m then w σ else 0) := by
-  rw [← (Perm.decomposeFin).symm.sum_comp, Fintype.sum_prod_type, Fin.sum_univ_succ]
-  simp only [Perm.decomposeFin_symm_apply_zero, w_decomp_succ, ← Fin.succ_last, Fin.succ_inj]
-  have h0 : (0 : Fin (m+2)) ≠ (Fin.last m).succ := (Fin.succ_ne_zero _).symm
-  simp only [h0, if_false, Finset.sum_const_zero, zero_add]
-  rw [Finset.sum_comm]
-  simp [Finset.sum_ite_eq']
+  | succ m ih =>
+    have step := sum_weighted (m := m) (fun _ => 1)
+    simp only [one_mul, one_add_one_eq_two, ← mul_sum, ih] at step
+    rw [step, pow_succ, mul_comm]
 
 lemma V_eq (m : ℕ) : ∑ σ : Perm (Fin (m+1)), (if σ 0 = Fin.last m then w σ else 0) = 1 := by
   induction m with
   | zero => simp [w, H, Fin.fin_one_eq_zero]
-  | succ m ih => rw [V_succ, ih]
+  | succ m ih =>
+    rw [← ih]
+    simpa [← Fin.succ_last, (Fin.succ_ne_zero _).symm, ite_mul] using
+      sum_weighted (m := m) (fun i => if i = Fin.last (m+1) then 1 else 0)
 
 lemma entry (n j k : ℕ) (hj : j ≤ n) (hk : k ≤ n) :
     -⌊(((j:ℚ)+1) - ((k:ℚ)+1) - 2)/((n:ℚ)+1)⌋ = H j k * (if j = 0 ∧ k = n then 2 else 1) := by
   have hn : (0:ℚ) < (n:ℚ)+1 := by positivity
   have hj' : (j:ℚ) ≤ n := by exact_mod_cast hj
   have hk' : (k:ℚ) ≤ n := by exact_mod_cast hk
+  rw [neg_eq_iff_eq_neg, Int.floor_eq_iff]
+  push_cast
+  rw [le_div_iff₀ hn, div_lt_iff₀ hn]
   unfold H
   by_cases h1 : j ≤ k + 1
   · by_cases h2 : j = 0 ∧ k = n
     · obtain ⟨rfl, rfl⟩ := h2
-      have : ⌊(((0:ℕ):ℚ)+1 - (((k:ℕ):ℚ)+1) - 2)/((k:ℚ)+1)⌋ = -2 := by
-        rw [Int.floor_eq_iff]
-        constructor
-        · rw [le_div_iff₀ hn]; push_cast; linarith
-        · rw [div_lt_iff₀ hn]; push_cast; linarith
-      rw [this]; simp
-    · rw [if_pos h1, if_neg h2]
-      have h3 : (k:ℚ) + 1 ≤ j + n := by exact_mod_cast (by omega : k + 1 ≤ j + n)
+      norm_num
+      constructor <;> linarith
+    · have h3 : (k:ℚ) + 1 ≤ j + n := by exact_mod_cast (by omega : k + 1 ≤ j + n)
       have h4 : (j:ℚ) ≤ k + 1 := by exact_mod_cast h1
-      have : ⌊(((j:ℚ)+1) - ((k:ℚ)+1) - 2)/((n:ℚ)+1)⌋ = -1 := by
-        rw [Int.floor_eq_iff]
-        constructor
-        · rw [le_div_iff₀ hn]; push_cast; linarith
-        · rw [div_lt_iff₀ hn]; push_cast; linarith
-      rw [this]; simp
-  · rw [if_neg h1]
-    have h4 : (k:ℚ) + 2 ≤ j := by exact_mod_cast (by omega : k + 2 ≤ j)
-    have : ⌊(((j:ℚ)+1) - ((k:ℚ)+1) - 2)/((n:ℚ)+1)⌋ = 0 := by
-      rw [Int.floor_eq_iff]
-      constructor
-      · push_cast; apply div_nonneg <;> linarith
-      · rw [div_lt_iff₀ hn]; push_cast; linarith
-    rw [this]; simp
+      simp only [if_pos h1, if_neg h2]
+      norm_num
+      constructor <;> linarith
+  · have h4 : (k:ℚ) + 2 ≤ j := by exact_mod_cast (by omega : k + 2 ≤ j)
+    simp only [if_neg h1]
+    norm_num
+    constructor <;> linarith
 
 end OMA.A000051Aux
 
@@ -124,10 +112,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000051.main := by
     have hM : ∀ j k : Fin (n+1), M j k = H j.val k.val * (if j = 0 ∧ k = Fin.last n then 2 else 1) := by
       intro j k
       have := entry n j.val k.val (Nat.lt_succ_iff.mp j.isLt) (Nat.lt_succ_iff.mp k.isLt)
-      have e1 : (j = 0 ∧ k = Fin.last n) ↔ (j.val = 0 ∧ k.val = n) := by
-        rw [Fin.ext_iff, Fin.ext_iff, Fin.val_zero, Fin.val_last]
-      simp only [e1]
-      exact this
+      simpa only [Fin.ext_iff, Fin.val_zero, Fin.val_last] using this
     simp only [hM]
     rw [Finset.prod_mul_distrib, Fin.prod_univ_succ (fun i => if i = 0 ∧ σ i = Fin.last n then (2:ℤ) else 1)]
     simp only [Fin.succ_ne_zero, false_and, if_false, Finset.prod_const_one, mul_one, true_and]

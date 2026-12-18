@@ -918,55 +918,6 @@ theorem chunk_sound {z m K K' : ℕ} {cl : List ℕ} {P : Finset ℕ} (C : Ctx z
 
 -- Section 7. The evaluations, one for each of the nine primes.
 
-set_option maxHeartbeats 0 in
-theorem c7 : search 7 [5] 1000 [5, 3] [7] 3 (opens [5] [5, 3]) (succProd [5, 3]) ([5, 3] : List ℕ).prod
-    (cands 7 [5] [5, 3] 3) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-theorem c13 : search 13 [5, 7] 1000 [5, 3, 7] [13] 3 (opens [5, 7] [5, 3, 7]) (succProd [5, 3, 7])
-    ([5, 3, 7] : List ℕ).prod (cands 13 [5, 7] [5, 3, 7] 3) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-theorem c31 : search 31 [5] 1000 [5, 3, 7] [31] 3 (opens [5] [5, 3, 7]) (succProd [5, 3, 7])
-    ([5, 3, 7] : List ℕ).prod (cands 31 [5] [5, 3, 7] 3) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-theorem c61 : search 61 [5, 31] 1000 [31, 5, 3, 7] [61] 3 (opens [5, 31] [31, 5, 3, 7]) (succProd [31, 5, 3, 7])
-    ([31, 5, 3, 7] : List ℕ).prod (cands 61 [5, 31] [31, 5, 3, 7] 3) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-theorem c103 : search 103 [5, 13] 1000 [13, 5, 3, 7] [103] 3 (opens [5, 13] [13, 5, 3, 7])
-    (succProd [13, 5, 3, 7]) ([13, 5, 3, 7] : List ℕ).prod (cands 103 [5, 13] [13, 5, 3, 7] 3) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-theorem c127 : search 127 [5] 1000 [5, 3, 7] [127] 3 (opens [5] [5, 3, 7]) (succProd [5, 3, 7])
-    ([5, 3, 7] : List ℕ).prod (cands 127 [5] [5, 3, 7] 3) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-theorem c487 : search 487 [5, 61] 1000 [61, 5, 3, 7] [487] 3 (opens [5, 61] [61, 5, 3, 7])
-    (succProd [61, 5, 3, 7]) ([61, 5, 3, 7] : List ℕ).prod (cands 487 [5, 61] [61, 5, 3, 7] 3) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-theorem c991 : search 991 [5, 31] 1000 [31, 5, 3, 7] [991] 3 (opens [5, 31] [31, 5, 3, 7])
-    (succProd [31, 5, 3, 7]) ([31, 5, 3, 7] : List ℕ).prod (cands 991 [5, 31] [31, 5, 3, 7] 3) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-theorem c1951 : search 1951 [5, 61] 1000 [61, 5, 3, 7] [1951] 3 (opens [5, 61] [61, 5, 3, 7])
-    (succProd [61, 5, 3, 7]) ([61, 5, 3, 7] : List ℕ).prod (cands 1951 [5, 61] [61, 5, 3, 7] 3) = true := by
-  decide +kernel
-
--- Section 8. The setting for a prime z with odd exponent, and the step.
-
-/-- The setting: the closed primes are `5` (which divides `2 ^ a + 1`) and odd primes of `1 + z` (which divides
-`1 + z ^ e` as `e` is odd). -/
 theorem setup {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (hz7 : 7 ≤ z)
     (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = z) (heo : Odd (n.factorization z))
     (ha : padicValNat 2 n % 4 = 2) (hm : 20 ≤ padicValNat 2 n)
@@ -1026,6 +977,7 @@ theorem start_state {P : Finset ℕ} {X : List ℕ} {z : ℕ} (hPp : ∀ p ∈ P
     have hp2 := (hPp p hp).2
     interval_cases p <;> first | exact absurd rfl hp2 | exact absurd hpp (by norm_num)
 
+set_option maxHeartbeats 0 in
 theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R2_H1_R1.H2 := by
   refine ⟨19, fun n h z hzmem hS heo _ ha _ _ h7 _ => ?_⟩
   by_contra hlt
@@ -1034,100 +986,76 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R2_H1_R1.H2 :=
   rcases hzmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · -- z = 7: no root, 7 is not simple
     obtain ⟨P, m, K, K', C, h3P, h5P, hzP, -, -, hPp⟩ :=
-      setup h (by norm_num) (by norm_num) hS heo ha hm [5] (fun c hc => Or.inl (List.mem_singleton.mp hc))
-    refine chunk_sound C 1000 [5, 3] [7] 3 (by norm_num) c7 (start_state hPp (fun x hx => ?_) (by decide) hzP)
+      setup h (by norm_num) (by norm_num) hS heo ha hm [5] (by decide)
+    refine chunk_sound C 1000 [5, 3] [7] 3 (by norm_num) (by decide +kernel) (start_state hPp (fun x hx => ?_) (by decide) hzP)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl <;> assumption
   · -- z = 13: the root 7 of 1 + 13 = 14
     obtain ⟨P, m, K, K', C, h3P, h5P, hzP, -, hrP, hPp⟩ :=
-      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 7] (fun c hc => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩)
+      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 7] (by decide)
     have h7P : 7 ∈ P := hrP 7 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    refine chunk_sound C 1000 [5, 3, 7] [13] 3 (by norm_num) c13
+    refine chunk_sound C 1000 [5, 3, 7] [13] 3 (by norm_num) (by decide +kernel)
       (start_state hPp (fun x hx => ?_) (by decide) hzP)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl <;> assumption
   · -- z = 31: no root
     obtain ⟨P, m, K, K', C, h3P, h5P, hzP, hnP, -, hPp⟩ :=
-      setup h (by norm_num) (by norm_num) hS heo ha hm [5] (fun c hc => Or.inl (List.mem_singleton.mp hc))
+      setup h (by norm_num) (by norm_num) hS heo ha hm [5] (by decide)
     have h7P : 7 ∈ P := hnP 7 (by norm_num) (by norm_num) (by norm_num) (h7 (by norm_num))
-    refine chunk_sound C 1000 [5, 3, 7] [31] 3 (by norm_num) c31
+    refine chunk_sound C 1000 [5, 3, 7] [31] 3 (by norm_num) (by decide +kernel)
       (start_state hPp (fun x hx => ?_) (by decide) hzP)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl <;> assumption
   · -- z = 61: the root 31 of 1 + 61 = 62
     obtain ⟨P, m, K, K', C, h3P, h5P, hzP, hnP, hrP, hPp⟩ :=
-      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 31] (fun c hc => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩)
+      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 31] (by decide)
     have h7P : 7 ∈ P := hnP 7 (by norm_num) (by norm_num) (by norm_num) (h7 (by norm_num))
     have h31P : 31 ∈ P := hrP 31 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    refine chunk_sound C 1000 [31, 5, 3, 7] [61] 3 (by norm_num) c61
+    refine chunk_sound C 1000 [31, 5, 3, 7] [61] 3 (by norm_num) (by decide +kernel)
       (start_state hPp (fun x hx => ?_) (by decide) hzP)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl <;> assumption
   · -- z = 103: the root 13 of 1 + 103 = 104
     obtain ⟨P, m, K, K', C, h3P, h5P, hzP, hnP, hrP, hPp⟩ :=
-      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 13] (fun c hc => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩)
+      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 13] (by decide)
     have h7P : 7 ∈ P := hnP 7 (by norm_num) (by norm_num) (by norm_num) (h7 (by norm_num))
     have h13P : 13 ∈ P := hrP 13 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    refine chunk_sound C 1000 [13, 5, 3, 7] [103] 3 (by norm_num) c103
+    refine chunk_sound C 1000 [13, 5, 3, 7] [103] 3 (by norm_num) (by decide +kernel)
       (start_state hPp (fun x hx => ?_) (by decide) hzP)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl <;> assumption
   · -- z = 127: no root
     obtain ⟨P, m, K, K', C, h3P, h5P, hzP, hnP, -, hPp⟩ :=
-      setup h (by norm_num) (by norm_num) hS heo ha hm [5] (fun c hc => Or.inl (List.mem_singleton.mp hc))
+      setup h (by norm_num) (by norm_num) hS heo ha hm [5] (by decide)
     have h7P : 7 ∈ P := hnP 7 (by norm_num) (by norm_num) (by norm_num) (h7 (by norm_num))
-    refine chunk_sound C 1000 [5, 3, 7] [127] 3 (by norm_num) c127
+    refine chunk_sound C 1000 [5, 3, 7] [127] 3 (by norm_num) (by decide +kernel)
       (start_state hPp (fun x hx => ?_) (by decide) hzP)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl <;> assumption
   · -- z = 487: the root 61 of 1 + 487 = 488
     obtain ⟨P, m, K, K', C, h3P, h5P, hzP, hnP, hrP, hPp⟩ :=
-      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 61] (fun c hc => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩)
+      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 61] (by decide)
     have h7P : 7 ∈ P := hnP 7 (by norm_num) (by norm_num) (by norm_num) (h7 (by norm_num))
     have h61P : 61 ∈ P := hrP 61 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    refine chunk_sound C 1000 [61, 5, 3, 7] [487] 3 (by norm_num) c487
+    refine chunk_sound C 1000 [61, 5, 3, 7] [487] 3 (by norm_num) (by decide +kernel)
       (start_state hPp (fun x hx => ?_) (by decide) hzP)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl <;> assumption
   · -- z = 991: the root 31 of 1 + 991 = 992
     obtain ⟨P, m, K, K', C, h3P, h5P, hzP, hnP, hrP, hPp⟩ :=
-      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 31] (fun c hc => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩)
+      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 31] (by decide)
     have h7P : 7 ∈ P := hnP 7 (by norm_num) (by norm_num) (by norm_num) (h7 (by norm_num))
     have h31P : 31 ∈ P := hrP 31 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    refine chunk_sound C 1000 [31, 5, 3, 7] [991] 3 (by norm_num) c991
+    refine chunk_sound C 1000 [31, 5, 3, 7] [991] 3 (by norm_num) (by decide +kernel)
       (start_state hPp (fun x hx => ?_) (by decide) hzP)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl <;> assumption
   · -- z = 1951: the root 61 of 1 + 1951 = 1952
     obtain ⟨P, m, K, K', C, h3P, h5P, hzP, hnP, hrP, hPp⟩ :=
-      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 61] (fun c hc => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩)
+      setup h (by norm_num) (by norm_num) hS heo ha hm [5, 61] (by decide)
     have h7P : 7 ∈ P := hnP 7 (by norm_num) (by norm_num) (by norm_num) (h7 (by norm_num))
     have h61P : 61 ∈ P := hrP 61 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    refine chunk_sound C 1000 [61, 5, 3, 7] [1951] 3 (by norm_num) c1951
+    refine chunk_sound C 1000 [61, 5, 3, 7] [1951] 3 (by norm_num) (by decide +kernel)
       (start_state hPp (fun x hx => ?_) (by decide) hzP)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl <;> assumption

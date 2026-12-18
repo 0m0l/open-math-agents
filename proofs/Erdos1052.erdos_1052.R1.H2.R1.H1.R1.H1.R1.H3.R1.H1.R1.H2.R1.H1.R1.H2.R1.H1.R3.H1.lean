@@ -5,14 +5,14 @@ import Mathlib
 The disjoint source components and Graham leaf estimates adapt VestigeClub PRs
 46557 and 54273, using the ordinary-source square lemma from adammcarter PR 1834.
 The cyclotomic divisor budget is the x2 result recorded in desk note 297204. -/
-namespace X2ForestSource
+namespace q65
 
 open Finset
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 4000000 in
 /-- Group the simple primes descending from one divisor C of the binary source. -/
-theorem component_set {P : Finset ℕ} {C S D : ℕ} (hCS : C ∣ S)
+theorem q23 {P : Finset ℕ} {C S D : ℕ} (hCS : C ∣ S)
     (unique : ∀ q ∈ P, ∀ r ∈ P, ∀ s ∈ P, q ∣ r+1 → q ∣ s+1 → r=s)
     (separate : ∀ q ∈ P, q ∣ S → ∀ r ∈ P, ¬q ∣ r+1)
     (seeds : ∀ q ∈ P, q ∣ D → ¬q ∣ S)
@@ -59,32 +59,8 @@ theorem component_set {P : Finset ℕ} {C S D : ℕ} (hCS : C ∣ S)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 4000000 in
-/-- After grouping, only two and three can occur outside the simple component. -/
-theorem component_primes {P T : Finset ℕ} {C S : ℕ} (hCS : C ∣ S)
-    (hTP : T ⊆ P)
-    (rootMem : ∀ q, q.Prime → q ≠ 2 → q ≠ 3 → q ∣ S → q ∈ P)
-    (childMem : ∀ q, q.Prime → q ≠ 2 → q ≠ 3 → ∀ r ∈ P, q ∣ r+1 → q ∈ P)
-    (roots : ∀ q ∈ P, q ∣ S → (q ∈ T ↔ q ∣ C))
-    (edge : ∀ q ∈ P, ∀ r ∈ P, q ∣ r+1 → (q ∈ T ↔ r ∈ T))
-    (incoming : ∀ q ∈ T, q ∣ C ∨ ∃ r ∈ T, q ∣ r+1)
-    {q : ℕ} (pr : q.Prime) (h2 : q ≠ 2) (h3 : q ≠ 3) :
-    q ∣ C * ∏ r ∈ T, (r+1) ↔ q ∈ T := by
-  constructor
-  · intro hd
-    rcases pr.dvd_mul.mp hd with hc | hp
-    · have hs := hc.trans hCS
-      exact (roots q (rootMem q pr h2 h3 hs) hs).mpr hc
-    · obtain ⟨r,hr,hrd⟩ := (pr.prime.dvd_finsetProd_iff _).mp hp
-      exact (edge q (childMem q pr h2 h3 r (hTP hr) hrd) r (hTP hr) hrd).mpr hr
-  · intro h
-    rcases incoming q h with hc | ⟨r,hr,hrd⟩
-    · exact hc.mul_right _
-    · exact (hrd.trans (Finset.dvd_prod_of_mem (fun r : ℕ => r+1) hr)).mul_left _
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Factor a component product into its powers of two and three and its simple primes. -/
-theorem component_factorization {X : ℕ} {T : Finset ℕ} (hX : X ≠ 0)
+theorem q38 {X : ℕ} {T : Finset ℕ} (hX : X ≠ 0)
     (two : 2 ∣ X) (three : 3 ∣ X)
     (entries : ∀ p ∈ T, p.Prime ∧ p ≠ 2 ∧ p ≠ 3)
     (support : ∀ q, q.Prime → q ≠ 2 → q ≠ 3 → (q ∣ X ↔ q ∈ T))
@@ -123,16 +99,16 @@ theorem component_factorization {X : ℕ} {T : Finset ℕ} (hX : X ≠ 0)
   rw [heq, Finset.prod_insert hn, Finset.prod_insert ht3, hp] at hprod
   simpa only [mul_assoc] using hprod.symm
 
-end X2ForestSource
+end q65
 
-namespace X2ForestTail
+namespace q70
 
 open scoped BigOperators
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (geom_bound)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 4000000 in
-private theorem progression {q b : ℕ} (hq : q.Prime) (hb : Odd b) (hb3 : 3 ≤ b)
+private theorem q52 {q b : ℕ} (hq : q.Prime) (hb : Odd b) (hb3 : 3 ≤ b)
     (hsize : 2^b < q) (hm : ∃ e, q+1 = 2^e) :
     ∃ j : ℕ, q+1 = (4*2^b)*4^j := by
   obtain ⟨e,he⟩ := hm
@@ -165,14 +141,14 @@ private theorem progression {q b : ℕ} (hq : q.Prime) (hb : Odd b) (hb3 : 3 ≤
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 4000000 in
 /-- The Graham bound on a set of Mersenne leaves strictly above a binary threshold.
-The exponents are odd, so the admissible powers form a progression of ratio four. -/
-theorem leaf_bound {b : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (L : Finset ℕ)
+The exponents are odd, so the admissible powers form a q52 of ratio four. -/
+theorem q53 {b : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (L : Finset ℕ)
     (leaves : ∀ q ∈ L, q.Prime ∧ 2^b < q ∧ ∃ e, q+1=2^e) :
     (∏ q ∈ L, (((q:ℚ)+1)/(q-1:ℚ))) ≤
       (4*(2:ℚ)^b)/(4*(2:ℚ)^b-3) := by
   classical
   have witnesses : ∀ q ∈ L, ∃ j : ℕ, q+1=(4*2^b)*4^j := fun q hq =>
-    progression (leaves q hq).1 hb hb3 (leaves q hq).2.1 (leaves q hq).2.2
+    q52 (leaves q hq).1 hb hb3 (leaves q hq).2.1 (leaves q hq).2.2
   choose! J hJ using witnesses
   let f (j : ℕ) : ℚ := (4*(2:ℚ)^b*4^j)/(4*(2:ℚ)^b*4^j-2)
   have hinj : Set.InjOn J L := by
@@ -195,13 +171,13 @@ theorem leaf_bound {b : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (L : Finset ℕ)
           simpa using (show 4 ≤ 4*2^b by omega)) (fun _ _ => Nat.zero_le _)
       simpa [f, show (2:ℚ)+1=3 by norm_num] using h
 
-end X2ForestTail
+end q70
 
-namespace X2Forest
+namespace q67
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
-namespace Generic
+namespace q63
 open Finset
-theorem S_mem {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+theorem q37 {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
     (E : V * K' * ∏ p ∈ P, (p + 1) = 2 ^ k * K * ∏ p ∈ P, p)
     {c : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) (hcz : c ∉ N)
@@ -214,13 +190,13 @@ theorem S_mem {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
   · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).mp h
     rwa [(Nat.prime_dvd_prime_iff_eq hc (hP p hp).1).mp hcp]
 
-theorem S_sq {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+theorem q34 {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
     (E : V * K' * ∏ p ∈ P, (p + 1) = 2 ^ k * K * ∏ p ∈ P, p)
     {c : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) (hcz : c ∉ N) :
     ¬ c * c ∣ V * K' * ∏ p ∈ P, (p + 1) := by
   intro hd
-  have hcP : c ∈ P := S_mem hP hK E hc hc2 hcz ((dvd_mul_right c c).trans hd)
+  have hcP : c ∈ P := q37 hP hK E hc hc2 hcz ((dvd_mul_right c c).trans hd)
   rw [E, ← Finset.mul_prod_erase P (fun p => p) hcP, mul_left_comm] at hd
   have h1 : c ∣ 2 ^ k * K * ∏ p ∈ P.erase c, p := Nat.dvd_of_mul_dvd_mul_left hc.pos hd
   rcases (Nat.Prime.dvd_mul hc).mp h1 with h | h
@@ -231,7 +207,7 @@ theorem S_sq {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ 
     have := (Nat.prime_dvd_prime_iff_eq hc (hP p (Finset.mem_of_mem_erase hp)).1).mp hcp
     exact (Finset.ne_of_mem_erase hp) this.symm
 
-theorem facts {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+theorem q14 {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
     (E : V * K' * ∏ p ∈ P, (p + 1) = 2 ^ k * K * ∏ p ∈ P, p) :
     (∀ c : ℕ, c.Prime → c ≠ 2 → c ∉ N → ∀ p ∈ P, c ∣ p + 1 → c ∈ P) ∧
@@ -244,13 +220,13 @@ theorem facts {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
     (∀ c : ℕ, c.Prime → c ≠ 2 → c ∉ N → c ∣ K' → ∀ p ∈ P, ¬ c ∣ p + 1) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c hc hc2 hcz p hp hd
-    exact S_mem hP hK E hc hc2 hcz
+    exact q37 hP hK E hc hc2 hcz
       ((hd.trans (Finset.dvd_prod_of_mem (fun p => p + 1) hp)).mul_left _)
   · intro c hc hc2 hcz hd
-    exact S_mem hP hK E hc hc2 hcz ((hd.mul_right _).mul_right _)
+    exact q37 hP hK E hc hc2 hcz ((hd.mul_right _).mul_right _)
   · intro c hc hc2 hcz p hp p' hp' hd hd'
     by_contra hne
-    apply S_sq hP hK E hc hc2 hcz
+    apply q34 hP hK E hc hc2 hcz
     have hsub : ({p, p'} : Finset ℕ) ⊆ P := by
       intro x hx
       rcases Finset.mem_insert.mp hx with rfl | hx
@@ -261,61 +237,61 @@ theorem facts {V k K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧
       rwa [Finset.prod_pair hne] at this
     exact ((mul_dvd_mul hd hd').trans h1).mul_left _
   · intro c hc hc2 hcz hd p hp hd'
-    apply S_sq hP hK E hc hc2 hcz
+    apply q34 hP hK E hc hc2 hcz
     have h := (mul_dvd_mul hd (hd'.trans (Finset.dvd_prod_of_mem (fun p => p + 1) hp))).mul_left K'
     have e : K' * (V * ∏ p ∈ P, (p + 1)) = V * K' * ∏ p ∈ P, (p + 1) := by ring
     rwa [e] at h
   · intro c hc hc2 hcz hd
-    exact S_sq hP hK E hc hc2 hcz ((hd.mul_right _).mul_right _)
+    exact q34 hP hK E hc hc2 hcz ((hd.mul_right _).mul_right _)
   · intro c hc hc2 hcz p hp hd
-    exact S_sq hP hK E hc hc2 hcz
+    exact q34 hP hK E hc hc2 hcz
       ((hd.trans (Finset.dvd_prod_of_mem (fun p => p + 1) hp)).mul_left _)
   · intro c hc hc2 hcz hd
-    exact S_mem hP hK E hc hc2 hcz ((hd.mul_left _).mul_right _)
+    exact q37 hP hK E hc hc2 hcz ((hd.mul_left _).mul_right _)
   · intro c hc hc2 hcz hd p hp hd'
-    apply S_sq hP hK E hc hc2 hcz
+    apply q34 hP hK E hc hc2 hcz
     have h := (mul_dvd_mul hd (hd'.trans (Finset.dvd_prod_of_mem (fun p => p + 1) hp))).mul_left
       V
     rwa [← mul_assoc] at h
 
-end Generic
-end X2Forest
+end q63
+end q67
 
 
 /-! The first nonzero Möbius term of an odd cyclotomic factor, with a uniform estimate for the remaining terms. -/
-namespace DivisorCharge
+namespace q68
 open Finset Polynomial ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
 
-noncomputable def packet (n : ℕ) := (Polynomial.eval (-2 : ℤ) (cyclotomic n ℤ)).natAbs
-def total (n : ℕ) := (((-2 : ℤ)^n)-1).natAbs
-noncomputable def normPacket (n : ℕ) : ℚ := packet n / (2:ℚ)^n.totient
-def bump (n : ℕ) : ℚ := 1+1/(2:ℚ)^n
+noncomputable def q31 (n : ℕ) := (Polynomial.eval (-2 : ℤ) (cyclotomic n ℤ)).natAbs
+def q59 (n : ℕ) := (((-2 : ℤ)^n)-1).natAbs
+noncomputable def q35 (n : ℕ) : ℚ := q31 n / (2:ℚ)^n.totient
+def q39 (n : ℕ) : ℚ := 1+1/(2:ℚ)^n
 
-theorem packets (n : ℕ) (pos : 0 < n) : ∏i∈n.divisors,packet i = total n := by
+theorem q22 (n : ℕ) (pos : 0 < n) : ∏i∈n.divisors,q31 i = q59 n := by
   have h := congrArg (evalRingHom (-2:ℤ)) (prod_cyclotomic_eq_X_pow_sub_one pos ℤ)
   simp only [map_prod,map_sub,map_pow,map_one,coe_evalRingHom,eval_X] at h
   exact (map_prod Int.natAbsHom _ _).symm.trans (congrArg Int.natAbs h)
 
-theorem total_odd {n : ℕ} (odd : Odd n) : total n=2^n+1 := by
-  unfold total
+theorem q24 {n : ℕ} (odd : Odd n) : q59 n=2^n+1 := by
+  unfold q59
   rw [odd.neg_pow,show -(2:ℤ)^n-1= -((2^n+1:ℕ):ℤ) by push_cast; ring]
   exact Int.natAbs_neg _ |>.trans (Int.natAbs_natCast _)
 
-private theorem total_ne {n : ℕ} (pos : 0 < n) : total n ≠ 0 := by
+private theorem q32 {n : ℕ} (pos : 0 < n) : q59 n ≠ 0 := by
   have high : (1:ℤ) < 2^n := one_lt_pow₀ (by norm_num) pos.ne'
-  rw [total,ne_eq,Int.natAbs_eq_zero]
+  rw [q59,ne_eq,Int.natAbs_eq_zero]
   rcases Nat.even_or_odd n with he|ho
   · rw [he.neg_pow]; omega
   · rw [ho.neg_pow]; omega
 
-theorem mobius_product {n : ℕ} (odd : Odd n) :
-    normPacket n = ∏ x∈n.divisorsAntidiagonal, (bump x.2)^(μ x.1) := by
-  let g (n : ℕ) : ℚ := (total n:ℚ)/2^n
-  have prod (m : ℕ) (hm : 0 < m) : ∏i∈m.divisors,normPacket i=g m := by
-    simp only [normPacket,prod_div_distrib,←Nat.cast_prod,packets m hm,Finset.prod_pow_eq_pow_sum,Nat.sum_totient,g]
-  have gn (m : ℕ) (hm : 0 < m) : g m ≠ 0 := div_ne_zero (Nat.cast_ne_zero.mpr (total_ne hm)) (by positivity)
-  have fn (m : ℕ) (hm : 0 < m) : normPacket m ≠ 0 := by
+theorem q57 {n : ℕ} (odd : Odd n) :
+    q35 n = ∏ x∈n.divisorsAntidiagonal, (q39 x.2)^(μ x.1) := by
+  let g (n : ℕ) : ℚ := (q59 n:ℚ)/2^n
+  have prod (m : ℕ) (hm : 0 < m) : ∏i∈m.divisors,q35 i=g m := by
+    simp only [q35,prod_div_distrib,←Nat.cast_prod,q22 m hm,Finset.prod_pow_eq_pow_sum,Nat.sum_totient,g]
+  have gn (m : ℕ) (hm : 0 < m) : g m ≠ 0 := div_ne_zero (Nat.cast_ne_zero.mpr (q32 hm)) (by positivity)
+  have fn (m : ℕ) (hm : 0 < m) : q35 m ≠ 0 := by
     have hn := prod m hm ▸ gn m hm
     exact (prod_ne_zero_iff.mp hn) m (Nat.mem_divisors_self _ hm.ne')
   rw [← (prod_eq_iff_prod_pow_moebius_eq_of_nonzero fn gn).mp prod n odd.pos]
@@ -323,25 +299,25 @@ theorem mobius_product {n : ℕ} (odd : Odd n) :
   intro x hx
   have eq := (Nat.mem_divisorsAntidiagonal.mp hx).1
   have od := (Nat.odd_mul.mp (eq ▸ odd)).2
-  have val : g x.2=bump x.2 := by dsimp [g,bump]; rw [total_odd od]; push_cast; field_simp
+  have val : g x.2=q39 x.2 := by dsimp [g,q39]; rw [q24 od]; push_cast; field_simp
   rw [val]
 
-private theorem tail_bound (S : Finset ℕ) (i : ℕ) (lower : 2 ≤ i) (large : ∀ j∈S,i ≤ j) :
-    (∏ j∈S,bump j) ≤ (2:ℚ)^i/(2^i-2) := by
+private theorem q48 (S : Finset ℕ) (i : ℕ) (lower : 2 ≤ i) (large : ∀ j∈S,i ≤ j) :
+    (∏ j∈S,q39 j) ≤ (2:ℚ)^i/(2^i-2) := by
   have H := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.geom_bound (z:=2) (v:=1) (c:=1)
     (by decide) S.card S i rfl (by simp only [one_mul]; exact (by decide : 3 ≤ 2^2).trans (Nat.pow_le_pow_right (by decide) lower)) large
   simp only [Nat.cast_one,Nat.cast_ofNat,one_mul] at H
   rw [show (1:ℚ)+1=2 by norm_num] at H
   apply le_trans _ H
-  apply prod_le_prod (fun j _ => by unfold bump; positivity)
+  apply prod_le_prod (fun j _ => by unfold q39; positivity)
   intro j hj
   have big : (1:ℚ) < 2^j := one_lt_pow₀ (by norm_num) (by have := large j hj; omega)
-  unfold bump
+  unfold q39
   apply (le_div_iff₀ (by linarith)).mpr
   field_simp
   nlinarith
 
-private theorem base_factor {n : ℕ} (odd : Odd n) :
+private theorem q43 {n : ℕ} (odd : Odd n) :
     ∃ r b : ℕ, r*b=n ∧ Squarefree r ∧ Odd b ∧
       ∀ x ∈ n.divisorsAntidiagonal, μ x.1 ≠ 0 → x ≠ (r,b) → 3*b ≤ x.2 := by
   let r := n.primeFactors.prod id
@@ -371,7 +347,7 @@ private theorem base_factor {n : ℕ} (odd : Odd n) :
   have three : 3 ≤ w := by have := Nat.odd_iff.mp ow; omega
   exact de ▸ Nat.mul_le_mul_right b three
 
-private theorem zbound (w : ℚ) (hw : 1 ≤ w) (m : ℤ) (hm : |m|≤1) : w^m ≤ w := by
+private theorem q60 (w : ℚ) (hw : 1 ≤ w) (m : ℤ) (hm : |m|≤1) : w^m ≤ w := by
   have bounds := abs_le.mp hm
   have h : m = -1 ∨ m=0 ∨ m=1 := by omega
   rcases h with rfl|rfl|rfl
@@ -379,26 +355,26 @@ private theorem zbound (w : ℚ) (hw : 1 ≤ w) (m : ℤ) (hm : |m|≤1) : w^m �
   · simpa
   · simp
 
-theorem correction {n : ℕ} (odd : Odd n) (nsq : ¬Squarefree n) :
+theorem q54 {n : ℕ} (odd : Odd n) (nsq : ¬Squarefree n) :
     ∃ b : ℕ, Odd b ∧ 3 ≤ b ∧ ∃ F : ℚ,
-      (F=normPacket n ∨ F=(normPacket n)⁻¹) ∧
+      (F=q35 n ∨ F=(q35 n)⁻¹) ∧
       let B := (2:ℚ)^b
       (1+1/B)/(B^3/(B^3-2)) ≤ F ∧ F ≤ (1+1/B)*(B^3/(B^3-2)) := by
   classical
-  obtain ⟨r,b,eq,sq,ob,base⟩ := base_factor odd
+  obtain ⟨r,b,eq,sq,ob,base⟩ := q43 odd
   have b1 : b ≠ 1 := by rintro rfl; simp at eq; exact nsq (eq ▸ sq)
   have big : 3 ≤ b := by have := Nat.odd_iff.mp ob; omega
   let I := n.divisorsAntidiagonal.erase (r,b)
   let T := I.filter (fun x => μ x.1 ≠ 0)
-  let E := ∏x∈T,(bump x.2)^(μ x.1)
+  let E := ∏x∈T,(q39 x.2)^(μ x.1)
   let B := (2:ℚ)^b
   let U := B^3/(B^3-2)
-  have pos (j : ℕ) : 0 < bump j := by unfold bump; positivity
-  have one (j : ℕ) : 1 ≤ bump j := le_add_of_nonneg_right (by positivity : (0:ℚ) ≤ 1/2^j)
+  have pos (j : ℕ) : 0 < q39 j := by unfold q39; positivity
+  have one (j : ℕ) : 1 ≤ q39 j := le_add_of_nonneg_right (by positivity : (0:ℚ) ≤ 1/2^j)
   have ep : 0 < E := prod_pos fun x _ => zpow_pos (pos _) _
   have member : (r,b) ∈ n.divisorsAntidiagonal := Nat.mem_divisorsAntidiagonal.mpr ⟨eq,odd.pos.ne'⟩
-  have fac : normPacket n = (bump b)^(μ r)*E := by
-    rw [mobius_product odd,←mul_prod_erase _ _ member]
+  have fac : q35 n = (q39 b)^(μ r)*E := by
+    rw [q57 odd,←mul_prod_erase _ _ member]
     congr 1
     dsimp [E,T,I]
     rw [prod_filter]
@@ -416,25 +392,25 @@ theorem correction {n : ℕ} (odd : Odd n) (nsq : ¬Squarefree n) :
     change x.2=y.2 at h
     rw [h] at xx
     exact Prod.ext (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero yp) (xx.trans yy.symm)) h
-  have bound : (∏x∈T,bump x.2) ≤ U := by
-    rw [←prod_image (f:=bump) inj]
-    have h := tail_bound (T.image Prod.snd) (b*3) (by omega) (by
+  have bound : (∏x∈T,q39 x.2) ≤ U := by
+    rw [←prod_image (f:=q39) inj]
+    have h := q48 (T.image Prod.snd) (b*3) (by omega) (by
       intro j hj
       obtain ⟨x,hx,rfl⟩ := mem_image.mp hj
       simpa [Nat.mul_comm] using base x (ts x hx).2 (mem_filter.mp hx).2 (ts x hx).1)
     simpa only [U,B,pow_mul] using h
   have ub : E ≤ U := (prod_le_prod (fun i _ => (zpow_pos (pos i.2) _).le)
-    (fun i _ => zbound _ (one i.2) _ (abs_moebius_le_one (n:=i.1)))).trans bound
+    (fun i _ => q60 _ (one i.2) _ (abs_moebius_le_one (n:=i.1)))).trans bound
   have ib : E⁻¹ ≤ U := by
     dsimp [E]; rw [←prod_inv_distrib]
     apply le_trans _ bound
     apply prod_le_prod (fun i _ => (inv_pos.mpr (zpow_pos (pos i.2) _)).le)
     intro i _
     rw [←zpow_neg]
-    exact zbound _ (one _) _ (by simp [abs_moebius_le_one])
+    exact q60 _ (one _) _ (by simp [abs_moebius_le_one])
   have Upos := lt_of_lt_of_le ep ub
   have lo (w : ℚ) (wp : 0 < w) (hi : w ≤ U) (inv : w⁻¹ ≤ U) :
-      bump b / U ≤ bump b*w ∧ bump b*w ≤ bump b*U := by
+      q39 b / U ≤ q39 b*w ∧ q39 b*w ≤ q39 b*U := by
     constructor
     · apply (div_le_iff₀ Upos).mpr
       have v := (inv_le_iff_one_le_mul₀ wp).mp inv
@@ -442,20 +418,20 @@ theorem correction {n : ℕ} (odd : Odd n) (nsq : ¬Squarefree n) :
     · exact mul_le_mul_of_nonneg_left hi (pos b).le
   have m := abs_moebius_eq_one_of_squarefree sq
   rcases (abs_eq (by decide : (0:ℤ) ≤ 1)).mp m with em|em
-  · refine ⟨b,ob,big,bump b*E,Or.inl ?_,lo E ep ub ib⟩
+  · refine ⟨b,ob,big,q39 b*E,Or.inl ?_,lo E ep ub ib⟩
     simp [fac,em]
-  · refine ⟨b,ob,big,bump b*E⁻¹,Or.inr ?_,lo _ (inv_pos.mpr ep) ib (by simpa using ub)⟩
+  · refine ⟨b,ob,big,q39 b*E⁻¹,Or.inr ?_,lo _ (inv_pos.mpr ep) ib (by simpa using ub)⟩
     simp [fac,em,mul_comm]
 
-end DivisorCharge
+end q68
 
 
 /-! A gap in the possible abundancies of an ordinary prime forest with no ternary charge. -/
-namespace DivisorCharge
+namespace q68
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-theorem gap_numeric (B : ℚ) (big : 8 ≤ B) :
+theorem q3 (B : ℚ) (big : 8 ≤ B) :
     4*B/(4*B-3) < (1+1/B)/(B^3/(B^3-2)) ∧
     (1+1/B)*(B^3/(B^3-2)) < B/(B-1) := by
   have p : 0<B := by linarith
@@ -467,7 +443,7 @@ theorem gap_numeric (B : ℚ) (big : 8 ≤ B) :
   have bx : B=8+x := by dsimp [x]; ring
   constructor <;> field_simp [p,p1,p3,p4] <;> apply sub_pos.mp <;> rw [bx] <;> ring_nf <;> positivity
 
-theorem forest_leaves (Q : Finset ℕ) (hQ : ∀ q ∈ Q, q.Prime ∧ q ≠ 2)
+theorem q19 (Q : Finset ℕ) (hQ : ∀ q ∈ Q, q.Prime ∧ q ≠ 2)
     (closed : ∀ p ∈ Q, ∀ q, q.Prime → q ≠ 2 → q ∣ p+1 → q ∈ Q)
     (unique : ∀ q ∈ Q, ∀ p ∈ Q, ∀ r ∈ Q, q ∣ p+1 → q ∣ r+1 → p=r) :
     ∃ L : Finset ℕ, L ⊆ Q ∧ (∀ q ∈ L, q.Prime ∧ ∃ e, q+1=2^e) ∧
@@ -498,7 +474,7 @@ theorem forest_leaves (Q : Finset ℕ) (hQ : ∀ q ∈ Q, q.Prime ∧ q ≠ 2)
     exact Finset.notMem_empty c ((hg q).2.1 hg1 c hc hc2 hcd)
   exact ⟨L,Finset.filter_subset ..,hleaves,path⟩
 
-theorem forest_gap {b : ℕ} (bo : Odd b) (big : 3≤b)
+theorem q30 {b : ℕ} (bo : Odd b) (big : 3≤b)
     (Q : Finset ℕ) (pr : ∀ q∈Q,q.Prime ∧ q≠2)
     (closed : ∀ p∈Q, ∀ q, q.Prime → q≠2 → q∣p+1 → q∈Q)
     (unique : ∀ q∈Q,∀ p∈Q,∀ r∈Q,q∣p+1 → q∣r+1 → p=r) :
@@ -508,8 +484,8 @@ theorem forest_gap {b : ℕ} (bo : Odd b) (big : 3≤b)
   classical
   intro A B bounds
   have hB : 8 ≤ B := by exact pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2) big
-  have gap := gap_numeric B hB
-  obtain ⟨L,sub,leaf,cap⟩ := forest_leaves Q pr closed unique
+  have gap := q3 B hB
+  obtain ⟨L,sub,leaf,cap⟩ := q19 Q pr closed unique
   have late (q : ℕ) (mem : q∈L) : 2^b<q := by
     have all := Finset.prod_le_prod_of_subset_of_one_le (f:=fun p:ℕ => 1+1/(p:ℚ))
       (show ({q}:Finset ℕ) ⊆ Q by simpa using sub mem) (fun p _ => by positivity)
@@ -527,18 +503,18 @@ theorem forest_gap {b : ℕ} (bo : Odd b) (big : 3≤b)
     have inv := one_div_le_one_div_of_le qp small
     have H : B/(B-1)=1+1/(B-1) := by field_simp [show B-1≠0 by linarith]; ring
     linarith [H,gap.2,bounds.2]
-  have bound := X2ForestTail.leaf_bound bo big L (fun q h => ⟨(leaf q h).1,late q h,(leaf q h).2⟩)
+  have bound := q70.q53 bo big L (fun q h => ⟨(leaf q h).1,late q h,(leaf q h).2⟩)
   exact (not_lt_of_ge (cap.trans bound)) (gap.1.trans_le bounds.1)
-end DivisorCharge
+end q68
 
 
 /-! Each divisor of an odd exponent forces a distinct charge in the odd core. -/
-namespace CycloPackets
+namespace q64
 open Finset Polynomial
 
-noncomputable def packet (S : Finset ℕ) := (eval (-2 : ℤ) (cyclotomic (S.prod id) ℤ)).natAbs
+noncomputable def q31 (S : Finset ℕ) := (eval (-2 : ℤ) (cyclotomic (S.prod id) ℤ)).natAbs
 
-theorem subset_divisors (S : Finset ℕ) (pr : ∀ p∈S, p.Prime) :
+theorem q61 (S : Finset ℕ) (pr : ∀ p∈S, p.Prime) :
     S.powerset.image (fun T => T.prod id) = (S.prod id).divisors := by
   classical
   have nz : S.prod id ≠ 0 := prod_ne_zero_iff.mpr fun p hp => (pr p hp).ne_zero
@@ -559,8 +535,8 @@ theorem subset_divisors (S : Finset ℕ) (pr : ∀ p∈S, p.Prime) :
     rw [Nat.primeFactors_prod pr] at sub
     exact mem_image.mpr ⟨d.primeFactors,mem_powerset.mpr sub,Nat.prod_primeFactors_of_squarefree (sq.squarefree_of_dvd div)⟩
 
-theorem packet_product (S : Finset ℕ) (pr : ∀ p∈S, p.Prime) (od : Odd (S.prod id)) :
-    ∏ T ∈ S.powerset, packet T = 2^(S.prod id)+1 := by
+theorem q45 (S : Finset ℕ) (pr : ∀ p∈S, p.Prime) (od : Odd (S.prod id)) :
+    ∏ T ∈ S.powerset, q31 T = 2^(S.prod id)+1 := by
   classical
   let f (d : ℕ) := (eval (-2:ℤ) (cyclotomic d ℤ)).natAbs
   have inj : Set.InjOn (fun T : Finset ℕ => T.prod id) S.powerset := by
@@ -579,17 +555,17 @@ theorem packet_product (S : Finset ℕ) (pr : ∀ p∈S, p.Prime) (od : Odd (S.p
     rw [show -(2:ℤ)^(S.prod id)-1= -((2^(S.prod id)+1:ℕ):ℤ) by push_cast; ring]
     exact Int.natAbs_neg _ |>.trans (Int.natAbs_natCast _)
   change (∏ i ∈ (S.prod id).divisors, f i) = _ at n
-  calc ∏ T ∈ S.powerset, packet T = ∏ i ∈ S.powerset.image (fun T => T.prod id), f i := (prod_image (f:=f) inj).symm
-       _ = _ := by rw [subset_divisors S pr]; exact n.trans val
+  calc ∏ T ∈ S.powerset, q31 T = ∏ i ∈ S.powerset.image (fun T => T.prod id), f i := (prod_image (f:=f) inj).symm
+       _ = _ := by rw [q61 S pr]; exact n.trans val
 
-theorem residue (S : Finset ℕ) (pr : ∀ p∈S, p.Prime ∧ Odd p) :
-    packet S % 4=3 := by
+theorem q18 (S : Finset ℕ) (pr : ∀ p∈S, p.Prime ∧ Odd p) :
+    q31 S % 4=3 := by
   classical
   induction S using Finset.strongInductionOn with
   | _ S ih =>
     by_cases empty : S=∅
     · subst S
-      norm_num [packet,cyclotomic_one]
+      norm_num [q31,cyclotomic_one]
     obtain ⟨p,hp⟩ := nonempty_iff_ne_empty.mpr empty
     have odd : Odd (S.prod id) := by
       apply Nat.odd_iff.mpr
@@ -600,7 +576,7 @@ theorem residue (S : Finset ℕ) (pr : ∀ p∈S, p.Prime ∧ Odd p) :
       dsimp [A]; rw [card_erase_add_one (mem_powerset.mpr (by rfl)),card_powerset]
     have poweven : 2 ∣ 2^S.card := dvd_pow_self 2 (card_pos.mpr ⟨p,hp⟩).ne'
     have oa : Odd A.card := Nat.odd_iff.mpr (by omega)
-    have modprod := Nat.ModEq.prod (n:=4) (f:=packet) (g:=fun _ => 3) (s:=A) (by
+    have modprod := Nat.ModEq.prod (n:=4) (f:=q31) (g:=fun _ => 3) (s:=A) (by
       intro T hT
       obtain ⟨diff,sub⟩ := mem_erase.mp hT
       have hsub := mem_powerset.mp sub
@@ -610,23 +586,23 @@ theorem residue (S : Finset ℕ) (pr : ∀ p∈S, p.Prime ∧ Odd p) :
       rw [hv,pow_succ,pow_mul]
       exact (show (3^2:ℕ) ≡ 1 [MOD 4] by decide).pow v |>.mul_right 3 |>.trans (by simp [Nat.ModEq])
     simp only [prod_const] at modprod
-    have other : (∏ T ∈ A, packet T)%4=3 := modprod.trans eqpow
-    have eq := packet_product S (fun q hq => (pr q hq).1) odd
-    rw [←mul_prod_erase S.powerset packet (mem_powerset.mpr (by rfl))] at eq
-    change packet S*(∏ T ∈ A, packet T)=_ at eq
+    have other : (∏ T ∈ A, q31 T)%4=3 := modprod.trans eqpow
+    have eq := q45 S (fun q hq => (pr q hq).1) odd
+    rw [←mul_prod_erase S.powerset q31 (mem_powerset.mpr (by rfl))] at eq
+    change q31 S*(∏ T ∈ A, q31 T)=_ at eq
     have even : 4∣2^S.prod id := pow_dvd_pow 2 big
     have m := congrArg (fun x : ℕ => x%4) eq
-    change (packet S*(∏ T ∈ A, packet T))%4=(2^S.prod id+1)%4 at m
+    change (q31 S*(∏ T ∈ A, q31 T))%4=(2^S.prod id+1)%4 at m
     rw [Nat.mul_mod,other] at m
     omega
-end CycloPackets
-namespace GoodSeed
+end q64
+namespace q71
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_R1_H1_R1_H2_R1
 
-theorem prime_three_mod_four (n : ℕ) (hn : n%4=3) : ∃ p, p.Prime ∧ p∣n ∧ p%4=3 := by
+theorem q16 (n : ℕ) (hn : n%4=3) : ∃ p, p.Prime ∧ p∣n ∧ p%4=3 := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     let p := n.minFac
@@ -648,7 +624,7 @@ theorem prime_three_mod_four (n : ℕ) (hn : n%4=3) : ∃ p, p.Prime ∧ p∣n �
     obtain ⟨z,hz,dz,mz⟩ := ih k lt km
     exact ⟨z,hz,dz.trans ⟨p,hk.trans (Nat.mul_comm ..)⟩,mz⟩
 
-theorem seed_mod_eight {p t : ℕ} (ho : Odd p) (pr : t.Prime) (nt : t ≠ 2)
+theorem q20 {p t : ℕ} (ho : Odd p) (pr : t.Prime) (nt : t ≠ 2)
     (div : t ∣ 2^p+1) : t%8=1 ∨ t%8=3 := by
   let _ : Fact t.Prime := ⟨pr⟩
   obtain ⟨j,hj⟩ := ho
@@ -659,7 +635,7 @@ theorem seed_mod_eight {p t : ℕ} (ho : Odd p) (pr : t.Prime) (nt : t ≠ 2)
   rw [←pow_add,show j+1+(j+1)=p+1 by omega,pow_succ]
   linear_combination -2*v
 
-theorem ternary_child {t : ℕ} (pr : t.Prime) (mod : t%8=3) (bt : 3<t) :
+theorem q36 {t : ℕ} (pr : t.Prime) (mod : t%8=3) (bt : 3<t) :
     (t%3=2) ∨ ∃ s : ℕ, s.Prime ∧ s%3=2 ∧ s≠2 ∧ s ∣ t+1 := by
   by_cases m : t%3=2
   · exact Or.inl m
@@ -670,12 +646,12 @@ theorem ternary_child {t : ℕ} (pr : t.Prime) (mod : t%8=3) (bt : 3<t) :
   obtain ⟨s,ps,d,sm⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1.exists_prime_mod3 b bm
   have odd : s≠2 := by rintro rfl; dsimp [b] at d; omega
   exact Or.inr ⟨s,ps,sm,odd,d.trans (eq ▸ dvd_mul_left b 4)⟩
-end GoodSeed
+end q71
 
-namespace DivisorCharge
-open Finset X2ForestSource X2Forest
+namespace q68
+open Finset q65 q67
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
-private theorem away_six {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬q∣6 := by
+private theorem q55 {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬q∣6 := by
   intro h
   change q ∣ 2*3 at h
   rcases hq.dvd_mul.mp h with h | h
@@ -684,20 +660,20 @@ private theorem away_six {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 4000000 in
-private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
+private theorem q50 {X : ℕ} {T : Finset ℕ} (hX : X≠0)
     (entries : ∀ q∈T, q.Prime ∧ q≠2 ∧ q≠3)
     (support : ∀ q, q.Prime → q≠2 → q≠3 → (q∣X ↔ q∈T))
     (simple : ∀ q∈T, ¬q^2∣X) :
     X = 2^X.factorization 2 * 3^X.factorization 3 * ∏ q∈T,q := by
   have h6 : 6*X≠0 := Nat.mul_ne_zero (by decide) hX
   have s6 (q : ℕ) (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : q∣6*X ↔ q∈T := by
-    rw [hq.dvd_mul, or_iff_right (away_six hq h2 h3)]
+    rw [hq.dvd_mul, or_iff_right (q55 hq h2 h3)]
     exact support q hq h2 h3
   have sim6 (q : ℕ) (hq : q∈T) : ¬q^2∣6*X := by
     obtain ⟨hpr,h2,h3⟩ := entries q hq
-    have cop := (hpr.coprime_iff_not_dvd.mpr (away_six hpr h2 h3)).pow_left 2
+    have cop := (hpr.coprime_iff_not_dvd.mpr (q55 hpr h2 h3)).pow_left 2
     exact fun hd => simple q hq (cop.dvd_of_dvd_mul_left hd)
-  have h := component_factorization h6 ((by decide : 2∣6).mul_right X)
+  have h := q38 h6 ((by decide : 2∣6).mul_right X)
     ((by decide : 3∣6).mul_right X) entries s6 sim6 (prod_primeFactors_pow_self h6)
   have hv (p : ℕ) (hp : (6:ℕ).factorization p=1) :
       (6*X).factorization p=X.factorization p+1 := by
@@ -706,7 +682,7 @@ private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
   nlinarith only [h]
 
 
-private theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
+private theorem q6 {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
     (∏ q∈T,(1+1/(q:ℚ))) =
       ((∏ q∈T,(q+1) : ℕ):ℚ)/((∏ q∈T,q : ℕ):ℚ) := by
   push_cast
@@ -718,14 +694,14 @@ private theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
 
 
 
-private theorem pure_bound (Q : Finset ℕ) (hp : ∀q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
+private theorem q13 (Q : Finset ℕ) (hp : ∀q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
     (closed : ∀p∈Q,∀q,q.Prime → q≠2 → q∣p+1 → q∈Q)
     (unique : ∀q∈Q,∀p∈Q,∀r∈Q,q∣p+1 → q∣r+1 → p=r) :
     (∏p∈Q,(1+1/(p:ℚ)))≤3/2 := by
   classical
   let β (p : ℕ) : ℚ := ((p:ℚ)+1)/(p-1:ℚ)
-  obtain ⟨L,sub,hleaves,path⟩ := forest_leaves Q (fun q h => ⟨(hp q h).1,(hp q h).2.1⟩) closed unique
-  have late := X2ForestTail.leaf_bound (b:=3) (by decide) (by decide) (L.erase 7) (by
+  obtain ⟨L,sub,hleaves,path⟩ := q19 Q (fun q h => ⟨(hp q h).1,(hp q h).2.1⟩) closed unique
+  have late := q70.q53 (b:=3) (by decide) (by decide) (L.erase 7) (by
     intro q hq
     obtain ⟨ne,mem⟩ := mem_erase.mp hq
     obtain ⟨pr,e,eq⟩ := hleaves q mem
@@ -747,7 +723,7 @@ private theorem pure_bound (Q : Finset ℕ) (hp : ∀q∈Q,q.Prime ∧ q≠2 ∧
       linarith
   exact (path.trans bound).trans (by norm_num)
 
-private theorem dyadic_is_one (x : ℚ) (hlo : 1/2<x) (hhi : x<2) {t k : ℕ}
+private theorem q29 (x : ℚ) (hlo : 1/2<x) (hhi : x<2) {t k : ℕ}
     (eq : x*(2:ℚ)^k=2^t) : x=1 := by
   have pos : 0<(2:ℚ)^k := by positivity
   rcases lt_trichotomy k t with h|rfl|h
@@ -759,21 +735,21 @@ private theorem dyadic_is_one (x : ℚ) (hlo : 1/2<x) (hhi : x<2) {t k : ℕ}
     rw [pow_succ] at h'
     nlinarith only [eq,h',mul_lt_mul_of_pos_right hlo pos]
 
-private theorem packet_impossible {a d t : ℕ} (odd : Odd a) (hd : d∈a.divisors)
+private theorem q46 {a d t : ℕ} (odd : Odd a) (hd : d∈a.divisors)
     (T : Finset ℕ) (pr : ∀ q∈T, q.Prime ∧ q≠2 ∧ q≠3)
     (closed : ∀ p∈T,∀ q,q.Prime → q≠2 → q∣p+1 → q∈T)
     (unique : ∀ q∈T,∀ p∈T,∀ r∈T,q∣p+1 → q∣r+1 → p=r)
-    (eq : packet d*(∏ p∈T,(p+1)) = 2^t*(∏ p∈T,p)) : False := by
+    (eq : q31 d*(∏ p∈T,(p+1)) = 2^t*(∏ p∈T,p)) : False := by
   have da := Nat.dvd_of_mem_divisors hd
   obtain ⟨w,hw⟩ := da
   have od := (Nat.odd_mul.mp (hw ▸ odd)).1
   by_cases sq : Squarefree d
-  · have mod : packet d % 4=3 := by
-      have val := CycloPackets.residue d.primeFactors (fun p hp => ⟨Nat.prime_of_mem_primeFactors hp,
+  · have mod : q31 d % 4=3 := by
+      have val := q64.q18 d.primeFactors (fun p hp => ⟨Nat.prime_of_mem_primeFactors hp,
         (Nat.prime_of_mem_primeFactors hp).odd_of_ne_two (fun he => (Nat.not_even_iff_odd.mpr od)
           (even_iff_two_dvd.mpr (he ▸ Nat.dvd_of_mem_primeFactors hp)))⟩)
-      simpa only [CycloPackets.packet,id_eq,Nat.prod_primeFactors_of_squarefree sq,packet] using val
-    obtain ⟨q,pq,dq,q4⟩ := GoodSeed.prime_three_mod_four _ mod
+      simpa only [q64.q31,id_eq,Nat.prod_primeFactors_of_squarefree sq,q31] using val
+    obtain ⟨q,pq,dq,q4⟩ := q71.q16 _ mod
     have n2 : q≠2 := by omega
     have qmem : q∈T := by
       have dv := dq.mul_right (∏ p∈T,(p+1))
@@ -782,47 +758,47 @@ private theorem packet_impossible {a d t : ℕ} (odd : Odd a) (hd : d∈a.diviso
       · exact False.elim (n2 ((Nat.prime_dvd_prime_iff_eq pq Nat.prime_two).mp (pq.dvd_of_dvd_pow h)))
       · obtain ⟨s,hs,ds⟩ := (pq.prime.dvd_finsetProd_iff (fun s : ℕ => s)).mp h
         rwa [(Nat.prime_dvd_prime_iff_eq pq (pr s hs).1).mp ds]
-    have packetdiv : packet d ∣ 2^a+1 := by
-      rw [←total_odd odd,←packets _ odd.pos]; exact dvd_prod_of_mem packet hd
-    have e := GoodSeed.seed_mod_eight odd pq n2 (dq.trans packetdiv)
+    have packetdiv : q31 d ∣ 2^a+1 := by
+      rw [←q24 odd,←q22 _ odd.pos]; exact dvd_prod_of_mem q31 hd
+    have e := q71.q20 odd pq n2 (dq.trans packetdiv)
     have no (s : ℕ) (st : s∈T) (res : s%3=2) : False := by
       have m := closed s st 3 Nat.prime_three (by decide) (by omega)
       exact (pr 3 m).2.2 rfl
-    rcases GoodSeed.ternary_child pq (by omega) (by have := (pr q qmem).2.2; omega) with p|⟨s,ps,m,s2,ds⟩
+    rcases q71.q36 pq (by omega) (by have := (pr q qmem).2.2; omega) with p|⟨s,ps,m,s2,ds⟩
     · exact no q qmem p
     · exact no s (closed q qmem s ps s2 ds) m
   · let A := ∏p∈T,(1+1/(p:ℚ))
     have lower : 1≤A := one_le_prod (fun _ _ => le_add_of_nonneg_right (by positivity))
-    have upper : A≤3/2 := pure_bound T pr closed unique
+    have upper : A≤3/2 := q13 T pr closed unique
     have prodpos : (0:ℚ)<((∏p∈T,p : ℕ):ℚ) := by exact_mod_cast prod_pos (fun p h => (pr p h).1.pos)
-    have raw : A*(packet d:ℚ)=(2:ℚ)^t := by
-      dsimp [A]; rw [abundance (fun p h => (pr p h).1)]
+    have raw : A*(q31 d:ℚ)=(2:ℚ)^t := by
+      dsimp [A]; rw [q6 (fun p h => (pr p h).1)]
       rw [div_mul_eq_mul_div]; apply (div_eq_iff prodpos.ne').mpr
-      rw [mul_comm _ (packet d : ℚ)]
+      rw [mul_comm _ (q31 d : ℚ)]
       exact_mod_cast eq
-    have balance : (A*normPacket d)*(2:ℚ)^d.totient = (2:ℚ)^t := by
-      rw [←raw]; dsimp [normPacket]; field_simp
-    obtain ⟨b,bo,big,F,sign,lo,hi⟩ := correction od sq
+    have balance : (A*q35 d)*(2:ℚ)^d.totient = (2:ℚ)^t := by
+      rw [←raw]; dsimp [q35]; field_simp
+    obtain ⟨b,bo,big,F,sign,lo,hi⟩ := q54 od sq
     let B := (2:ℚ)^b
     have hB : 8≤B := pow_le_pow_right₀ (by norm_num : (1:ℚ)≤2) big
-    have gap := gap_numeric B hB
+    have gap := q3 B hB
     have f1 : 1<F := (by dsimp [B] at *; apply (lt_div_iff₀ (by linarith)).mpr; linarith : 1<4*B/(4*B-3)).trans (gap.1.trans_le lo)
     have f2 : F<4/3 := (hi.trans_lt gap.2).trans (by apply (div_lt_iff₀ (by linarith)).mpr; linarith)
     rcases sign with rfl|sign
-    · have high : A*normPacket d<2 := by nlinarith only [mul_lt_mul_of_pos_left f2 (by linarith : 0<A),upper]
-      have low : 1<A*normPacket d := by nlinarith only [mul_lt_mul_of_pos_left f1 (by linarith : 0<A),lower]
-      exact (ne_of_gt low) (dyadic_is_one _ (by linarith) high balance)
+    · have high : A*q35 d<2 := by nlinarith only [mul_lt_mul_of_pos_left f2 (by linarith : 0<A),upper]
+      have low : 1<A*q35 d := by nlinarith only [mul_lt_mul_of_pos_left f1 (by linarith : 0<A),lower]
+      exact (ne_of_gt low) (q29 _ (by linarith) high balance)
     · have ep : 0<F := by linarith
-      have inv : normPacket d=1/F := by rw [sign]; simp
+      have inv : q35 d=1/F := by rw [sign]; simp
       rw [inv] at balance
       have hlo : 1/2<A/F := (lt_div_iff₀ ep).mpr (by linarith)
       have hhi : A/F<2 := (div_lt_iff₀ ep).mpr (by linarith)
-      have val := dyadic_is_one _ hlo hhi (by simpa only [div_eq_mul_inv,one_mul] using balance)
+      have val := q29 _ hlo hhi (by simpa only [div_eq_mul_inv,one_mul] using balance)
       have same : A=F := by simpa using (div_eq_iff ep.ne').mp val
-      exact forest_gap bo big T (fun q h => ⟨(pr q h).1,(pr q h).2.1⟩) closed unique ⟨lo.trans_eq same.symm,same.trans_le hi⟩
+      exact q30 bo big T (fun q h => ⟨(pr q h).1,(pr q h).2.1⟩) closed unique ⟨lo.trans_eq same.symm,same.trans_le hi⟩
 
 set_option maxHeartbeats 1200000 in
-private theorem family_budget {a k c extra : ℕ} (co : Odd c) (has3 : 3∣c) {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ ¬q∣c)
+private theorem q40 {a k c extra : ℕ} (co : Odd c) (has3 : 3∣c) {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ ¬q∣c)
     (divides : (2^a+1)*extra*(∏ q∈Q,(q+1))∣2^k*c*(∏ q∈Q,q))
     {ι : Type*} [DecidableEq ι] (I : Finset ι) (C : ι→ℕ)
     (src : (∏ i∈I,C i) ∣ 2^a+1)
@@ -840,14 +816,14 @@ private theorem family_budget {a k c extra : ℕ} (co : Odd c) (has3 : 3∣c) {Q
   have kernel : ∀ q : ℕ, q.Prime → q∣c → q∈c.primeFactors :=
     fun q pr d => Nat.mem_primeFactors.mpr ⟨pr,d,cnz⟩
   have off {q : ℕ} (h : ¬q∣c) : q∉c.primeFactors := fun hq => h (Nat.dvd_of_mem_primeFactors hq)
-  obtain ⟨child,root,uni,sep,sq,_,_,_⟩ := Generic.facts pair kernel E
+  obtain ⟨child,root,uni,sep,sq,_,_,_⟩ := q63.q14 pair kernel E
   have unique (q : ℕ) (hq : q∈Q) := uni q (hQ q hq).1 (hQ q hq).2.1 (off (hQ q hq).2.2)
   have separ (q : ℕ) (hq : q∈Q) := sep q (hQ q hq).1 (hQ q hq).2.1 (off (hQ q hq).2.2)
   have divis (i : ι) (hi : i∈I) := (dvd_prod_of_mem C hi).trans src
-  have groups (i : ι) (hi : i∈I) := component_set (P:=Q) (D:=1) (divis i hi) unique separ
+  have groups (i : ι) (hi : i∈I) := q23 (P:=Q) (D:=1) (divis i hi) unique separ
     (fun q hq h => False.elim ((hQ q hq).1.not_dvd_one h))
     (fun q hq h => False.elim ((hQ q hq).1.not_dvd_one h))
-  choose! T sub roots edge _ inc using groups
+  choose! T sub q9 edge _ inc using groups
   let X (i : ι) := C i * ∏ p∈T i,(p+1)
   have dis : ∀ i∈I,∀ j∈I,i≠j → Disjoint (T i) (T j) := by
     intro i hi j hj ne
@@ -860,7 +836,7 @@ private theorem family_budget {a k c extra : ℕ} (co : Odd c) (has3 : 3∣c) {Q
     have hq := sub i hi qi
     rcases inc i hi q qi with d|⟨p,pi,dp⟩
     · have s := d.trans (divis i hi)
-      have dj := (roots j hj q hq s).mp qj
+      have dj := (q9 j hj q hq s).mp qj
       have both : ({i,j}:Finset ι) ⊆ I := insert_subset hi (singleton_subset_iff.mpr hj)
       have dv := prod_dvd_prod_of_subset {i,j} I C both
       rw [prod_pair ne] at dv
@@ -897,15 +873,15 @@ private theorem family_budget {a k c extra : ℕ} (co : Odd c) (has3 : 3∣c) {Q
         have no := off (corefree pr hd)
         rcases pr.dvd_mul.mp hd with hd|dp
         · have hs := hd.trans (divis i hi)
-          exact (roots i hi q (root q pr n2 no hs) hs).mpr hd
+          exact (q9 i hi q (root q pr n2 no hs) hs).mpr hd
         · obtain ⟨r,hr,dr⟩ := (pr.prime.dvd_finsetProd_iff _).mp dp
           exact (edge i hi q (child q pr n2 no r (sub i hi hr) dr) r (sub i hi hr) dr).mpr hr
       · intro hq
         rcases inc i hi q hq with ds|⟨r,hr,dr⟩
         · exact ds.mul_right _
         · exact updiv hr dr
-    have EQ := component_factor_all (xpos i hi).ne' entries support
-      (fun q hq hd => Generic.S_sq pair kernel E (hQ q (sub i hi hq)).1 (hQ q (sub i hi hq)).2.1
+    have EQ := q50 (xpos i hi).ne' entries support
+      (fun q hq hd => q63.q34 pair kernel E (hQ q (sub i hi hq)).1 (hQ q (sub i hi hq)).2.1
         (off (hQ q (sub i hi hq)).2.2) ((show q*q∣X i by simpa [pow_two] using hd).trans subX))
     have z : (X i).factorization 3 = 0 := Nat.factorization_eq_zero_of_not_dvd
       (none 3 Nat.prime_three has3)
@@ -946,43 +922,43 @@ private theorem family_budget {a k c extra : ℕ} (co : Odd c) (has3 : 3∣c) {Q
   omega
 
 
-theorem divisor_budget {a k c D : ℕ} (odd : Odd a) (co : Odd c) (has3 : 3∣c)
+theorem q42 {a k c D : ℕ} (odd : Odd a) (co : Odd c) (has3 : 3∣c)
     {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ ¬q∣c)
     (full : (2^a+1)*D*(∏ q∈Q,(q+1))∣2^k*c*(∏ q∈Q,q)) :
     a.divisors.card ≤ ArithmeticFunction.cardFactors c := by
-  apply family_budget co has3 hQ full a.divisors packet
-  · rw [packets _ odd.pos,total_odd odd]
+  apply q40 co has3 hQ full a.divisors q31
+  · rw [q22 _ odd.pos,q24 odd]
   · intro i hi T pr closed unique t eq
-    exact packet_impossible odd hi T pr closed unique eq
+    exact q46 odd hi T pr closed unique eq
 
-end DivisorCharge
+end q68
 
 
-namespace BinaryOrder
+namespace q66
 open Finset Filter
 open scoped BigOperators Topology
 
-noncomputable def ord (q : ℕ) : ℕ := orderOf (-2 : ZMod q)
-noncomputable def packet (d : ℕ) : Finset ℕ := by
+noncomputable def q62 (q : ℕ) : ℕ := orderOf (-2 : ZMod q)
+noncomputable def q31 (d : ℕ) : Finset ℕ := by
   classical
-  exact (2^d+1).primeFactors.filter (fun q => q ≠ 3 ∧ ord q = d)
+  exact (2^d+1).primeFactors.filter (fun q => q ≠ 3 ∧ q62 q = d)
 
-theorem ord_dvd {a q : ℕ} (odd : Odd a) (div : q ∣ 2^a+1) : ord q ∣ a := by
+theorem q25 {a q : ℕ} (odd : Odd a) (div : q ∣ 2^a+1) : q62 q ∣ a := by
   apply orderOf_dvd_of_pow_eq_one
   have z := (ZMod.natCast_eq_zero_iff _ _).mpr div
   push_cast at z
   rw [odd.neg_pow]
   linear_combination -z
 
-theorem root_of_ord {q d : ℕ} (odd : Odd d) (hd : ord q = d) : q ∣ 2^d+1 := by
+theorem q41 {q d : ℕ} (odd : Odd d) (hd : q62 q = d) : q ∣ 2^d+1 := by
   apply (ZMod.natCast_eq_zero_iff _ _).mp
   push_cast
   have h := pow_orderOf_eq_one (-2 : ZMod q)
-  change (-2 : ZMod q)^(ord q) = 1 at h
+  change (-2 : ZMod q)^(q62 q) = 1 at h
   rw [hd, odd.neg_pow] at h
   linear_combination -h
 
-theorem ord_progression {q : ℕ} (pr : q.Prime) (no : q ≠ 2) : ord q ∣ q-1 := by
+theorem q44 {q : ℕ} (pr : q.Prime) (no : q ≠ 2) : q62 q ∣ q-1 := by
   let _ : Fact q.Prime := ⟨pr⟩
   apply orderOf_dvd_of_pow_eq_one
   apply ZMod.pow_card_sub_one_eq_one
@@ -991,20 +967,20 @@ theorem ord_progression {q : ℕ} (pr : q.Prime) (no : q ≠ 2) : ord q ∣ q-1 
   have dvd : q ∣ 2 := (ZMod.natCast_eq_zero_iff _ _).mp (by exact_mod_cast z)
   exact no ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp dvd)
 
-private theorem packet_card {d : ℕ} (hd : 0<d) : (packet d).card ≤ d := by
+private theorem q49 {d : ℕ} (hd : 0<d) : (q31 d).card ≤ d := by
   classical
-  have sub : packet d ⊆ (2^d+1).primeFactors := filter_subset ..
+  have sub : q31 d ⊆ (2^d+1).primeFactors := filter_subset ..
   have dv := (prod_dvd_prod_of_subset _ _ (fun i : ℕ => i) sub).trans (Nat.prod_primeFactors_dvd _)
   have cap := Nat.le_of_dvd (by positivity : 0<2^d+1) dv
-  have lo : (2:ℕ)^(packet d).card ≤ ∏ q∈packet d,q := by
-    simpa using prod_le_prod' (fun q (hq : q∈packet d) => (Nat.prime_of_mem_primeFactors (sub hq)).two_le)
+  have lo : (2:ℕ)^(q31 d).card ≤ ∏ q∈q31 d,q := by
+    simpa using prod_le_prod' (fun q (hq : q∈q31 d) => (Nat.prime_of_mem_primeFactors (sub hq)).two_le)
   by_contra! bad
-  have more := Nat.pow_le_pow_right (by decide : 0<2) (show d+1 ≤ (packet d).card by omega)
+  have more := Nat.pow_le_pow_right (by decide : 0<2) (show d+1 ≤ (q31 d).card by omega)
   have big : 1 < (2:ℕ)^d := one_lt_pow₀ (by decide) hd.ne'
   rw [pow_succ] at more
   omega
 
-theorem packet_progression {d q : ℕ} (hd : 0<d) (hq : q∈packet d) :
+theorem q10 {d q : ℕ} (hd : 0<d) (hq : q∈q31 d) :
     ∃ j : ℕ, 0<j ∧ q = d*j+1 := by
   obtain ⟨mem,_,ho⟩ := mem_filter.mp hq
   obtain ⟨pr,dv,_⟩ := Nat.mem_primeFactors.mp mem
@@ -1012,85 +988,85 @@ theorem packet_progression {d q : ℕ} (hd : 0<d) (hq : q∈packet d) :
     rintro rfl
     have hh : Odd ((2:ℕ)^d+1) := (even_two.pow_of_ne_zero hd.ne').add_one
     exact (Nat.not_even_iff_odd.mpr hh) (even_iff_two_dvd.mpr dv)
-  obtain ⟨j,hit⟩ := ho ▸ ord_progression pr no
+  obtain ⟨j,hit⟩ := ho ▸ q44 pr no
   have := pr.two_le
   exact ⟨j,by by_contra! bad; simp [show j=0 by omega] at hit; omega,by omega⟩
 
-noncomputable def weight (q : ℕ) : ℝ := Real.log (1+1/(q:ℝ))
-noncomputable def packetWeight (d : ℕ) : ℝ := ∑ q∈packet d,weight q
+noncomputable def q7 (q : ℕ) : ℝ := Real.log (1+1/(q:ℝ))
+noncomputable def q8 (d : ℕ) : ℝ := ∑ q∈q31 d,q7 q
 
-theorem weight_nonneg (q : ℕ) : 0 ≤ weight q :=
+theorem q21 (q : ℕ) : 0 ≤ q7 q :=
   Real.log_nonneg (le_add_of_nonneg_right (by positivity))
 
-theorem weight_le (q : ℕ) : weight q ≤ 1/(q:ℝ) := by
-  simpa [weight] using Real.log_le_sub_one_of_pos (by positivity : (0:ℝ)<1+1/(q:ℝ))
+theorem q33 (q : ℕ) : q7 q ≤ 1/(q:ℝ) := by
+  simpa [q7] using Real.log_le_sub_one_of_pos (by positivity : (0:ℝ)<1+1/(q:ℝ))
 
-theorem packet_small {J d : ℕ} (jpos : 0<J) (large : J*J ≤ d) :
-    packetWeight d ≤ 2/(J:ℝ) := by
+theorem q1 {J d : ℕ} (jpos : 0<J) (large : J*J ≤ d) :
+    q8 d ≤ 2/(J:ℝ) := by
   classical
   have dp : 0<d := (Nat.mul_pos jpos jpos).trans_le large
-  let U := (packet d).filter (fun q => q≤d*J)
-  let V := packet d \ U
-  have usub : U ⊆ packet d := filter_subset ..
+  let U := (q31 d).filter (fun q => q≤d*J)
+  let V := q31 d \ U
+  have usub : U ⊆ q31 d := filter_subset ..
   have sub : U ⊆ (range J).image (fun j => d*j+1) := by
     intro q hq
-    obtain ⟨j,_,rfl⟩ := packet_progression dp (usub hq)
+    obtain ⟨j,_,rfl⟩ := q10 dp (usub hq)
     have lim := (mem_filter.mp hq).2
     exact mem_image.mpr ⟨j,mem_range.mpr (Nat.lt_of_mul_lt_mul_left (by omega : d*j<d*J)),rfl⟩
   have uc : U.card ≤ J := (card_le_card sub).trans (card_image_le.trans_eq (card_range J))
-  have vc : V.card ≤ d := (card_le_card sdiff_subset).trans (packet_card dp)
+  have vc : V.card ≤ d := (card_le_card sdiff_subset).trans (q49 dp)
   have jp : (0:ℝ)<J := by exact_mod_cast jpos
   have dp' : (0:ℝ)<d := by exact_mod_cast dp
   have ju : (J:ℝ)*J≤d := by exact_mod_cast large
-  have u : ∑q∈U,weight q ≤ (J:ℝ)/d := by
+  have u : ∑q∈U,q7 q ≤ (J:ℝ)/d := by
     calc
       _ ≤ ∑_q∈U,(1/(d:ℝ)) := by
         apply sum_le_sum; intro q hq
-        obtain ⟨j,hj,rfl⟩ := packet_progression dp (usub hq)
+        obtain ⟨j,hj,rfl⟩ := q10 dp (usub hq)
         have h := Nat.le_mul_of_pos_right d hj
-        exact (weight_le _).trans (one_div_le_one_div_of_le dp' (by exact_mod_cast (show d≤d*j+1 by omega)))
+        exact (q33 _).trans (one_div_le_one_div_of_le dp' (by exact_mod_cast (show d≤d*j+1 by omega)))
       _ ≤ _ := by simp only [sum_const,nsmul_eq_mul]; simp only [div_eq_mul_inv, one_mul]; gcongr
-  have v : ∑q∈V,weight q ≤ (d:ℝ)/(d*J) := by
+  have v : ∑q∈V,q7 q ≤ (d:ℝ)/(d*J) := by
     calc
       _ ≤ ∑_q∈V,(1/((d:ℝ)*J)) := by
         apply sum_le_sum; intro q hq
         obtain ⟨mem,out⟩ := mem_sdiff.mp hq
         have lim : d*J<q := by by_contra! le; exact out (mem_filter.mpr ⟨mem,le⟩)
-        exact (weight_le _).trans (one_div_le_one_div_of_le (mul_pos dp' jp) (by exact_mod_cast lim.le))
+        exact (q33 _).trans (one_div_le_one_div_of_le (mul_pos dp' jp) (by exact_mod_cast lim.le))
       _ ≤ _ := by simp only [sum_const,nsmul_eq_mul]; simp only [div_eq_mul_inv, one_mul]; gcongr
-  have eq := sum_sdiff usub (f:=weight)
-  change (∑q∈V,weight q)+(∑q∈U,weight q)=packetWeight d at eq
+  have eq := sum_sdiff usub (f:=q7)
+  change (∑q∈V,q7 q)+(∑q∈U,q7 q)=q8 d at eq
   have h₁ : (J:ℝ)/d ≤ 1/J := (div_le_div_iff₀ dp' jp).mpr (by simpa)
   have h₂ : (d:ℝ)/(d*J)=1/J := by field_simp
   rw [show (2:ℝ)/J = 1/J + 1/J by ring]
   linarith [eq,u,v,h₁,h₂]
 
 
-noncomputable def roots (a : ℕ) := (2^a+1).primeFactors.erase 3
+noncomputable def q9 (a : ℕ) := (2^a+1).primeFactors.erase 3
 
-theorem weight_split {a : ℕ} (odd : Odd a) :
-    (∑q∈roots a,weight q) = ∑d∈a.divisors,packetWeight d := by
+theorem q56 {a : ℕ} (odd : Odd a) :
+    (∑q∈q9 a,q7 q) = ∑d∈a.divisors,q8 d := by
   classical
-  have maps (q : ℕ) (hq : q∈roots a) : ord q ∈ a.divisors :=
-    Nat.mem_divisors.mpr ⟨ord_dvd odd (Nat.dvd_of_mem_primeFactors (mem_erase.mp hq).2),odd.pos.ne'⟩
-  rw [←sum_fiberwise_of_maps_to maps weight]
+  have maps (q : ℕ) (hq : q∈q9 a) : q62 q ∈ a.divisors :=
+    Nat.mem_divisors.mpr ⟨q25 odd (Nat.dvd_of_mem_primeFactors (mem_erase.mp hq).2),odd.pos.ne'⟩
+  rw [←sum_fiberwise_of_maps_to maps q7]
   apply sum_congr rfl
   intro d hd
   have dv := (Nat.mem_divisors.mp hd).1
   have od := odd.of_dvd_nat dv
-  have eq : (roots a).filter (fun q => ord q = d) = packet d := by
+  have eq : (q9 a).filter (fun q => q62 q = d) = q31 d := by
     ext q
     constructor
     · intro h
       obtain ⟨mem,ho⟩ := mem_filter.mp h
       obtain ⟨ne,pr⟩ := mem_erase.mp mem
       exact mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors pr,
-        root_of_ord od ho,by positivity⟩,ne,ho⟩
+        q41 od ho,by positivity⟩,ne,ho⟩
     · intro h
       obtain ⟨mem,ne,ho⟩ := mem_filter.mp h
       obtain ⟨k,hk⟩ := dv
       have seed := pow_orderOf_eq_one (-2 : ZMod q)
-      change (-2 : ZMod q)^(ord q) = 1 at seed
+      change (-2 : ZMod q)^(q62 q) = 1 at seed
       have value : (-2 : ZMod q)^a=1 := by rw [hk,←ho,pow_mul,seed,one_pow]
       rw [odd.neg_pow] at value
       have div : q ∣ 2^a+1 := by
@@ -1102,14 +1078,14 @@ theorem weight_split {a : ℕ} (odd : Odd a) :
   rw [eq]
   rfl
 
-end BinaryOrder
+end q66
 
 
-namespace BoundedWeights
+namespace q69
 open Finset Set
 open scoped Pointwise
 
-theorem negative_range (f : ℕ → ℝ) (pos : ∀ n, 0≤f n)
+theorem q5 (f : ℕ → ℝ) (pos : ∀ n, 0≤f n)
     (small : ∀ ε : ℝ, 0<ε → ∃ N : ℕ, ∀ n≥N, f n<ε) :
     (Set.range (fun n => -f n)).IsWF := by
   classical
@@ -1128,22 +1104,22 @@ theorem negative_range (f : ℕ → ℝ) (pos : ∀ n, 0≤f n)
   exact Set.isWF_iff_no_descending_seq.mp T.finite_toSet.isWF (fun n => g (n+1))
     (fun _ _ h => anti (Nat.succ_lt_succ h)) contained
 
-def layers (S : Set ℝ) : ℕ → Set ℝ
+def q47 (S : Set ℝ) : ℕ → Set ℝ
   | 0 => {0}
-  | k+1 => layers S k ∪ (S + layers S k)
+  | k+1 => q47 S k ∪ (S + q47 S k)
 
-theorem layers_wf {S : Set ℝ} (wf : S.IsWF) (k : ℕ) : (layers S k).IsWF := by
+theorem q26 {S : Set ℝ} (wf : S.IsWF) (k : ℕ) : (q47 S k).IsWF := by
   induction k with
   | zero => exact (Set.finite_singleton (0:ℝ)).isWF
   | succ k ih => exact ih.union (wf.add ih)
 
-theorem sum_mem_layers {ι : Type*} {S : Set ℝ} (I : Finset ι) (f : ι → ℝ)
-    (mem : ∀ i∈I, f i∈S) (k : ℕ) (le : I.card ≤ k) : (∑i∈I,f i) ∈ layers S k := by
+theorem q2 {ι : Type*} {S : Set ℝ} (I : Finset ι) (f : ι → ℝ)
+    (mem : ∀ i∈I, f i∈S) (k : ℕ) (le : I.card ≤ k) : (∑i∈I,f i) ∈ q47 S k := by
   classical
   induction k generalizing I with
   | zero =>
     have := Finset.card_eq_zero.mp (show I.card=0 by omega)
-    simp [this,layers]
+    simp [this,q47]
   | succ k ih =>
     by_cases small : I.card ≤ k
     · exact Or.inl (ih _ mem small)
@@ -1153,7 +1129,7 @@ theorem sum_mem_layers {ι : Type*} {S : Set ℝ} (I : Finset ι) (f : ι → �
         (fun j h => mem j (Finset.mem_of_mem_erase h))
         (by have := Finset.card_erase_add_one hi; omega),rfl⟩)
 
-theorem bounded_indices {T : Set ℝ} (wt : T.IsWF) (g : ℕ → ℝ) (anti : StrictAnti g) :
+theorem q58 {T : Set ℝ} (wt : T.IsWF) (g : ℕ → ℝ) (anti : StrictAnti g) :
     ∃ A : ℕ, ∀ a, g a ∈ T → a ≤ A := by
   classical
   let U := T ∩ Set.range g
@@ -1167,60 +1143,60 @@ theorem bounded_indices {T : Set ℝ} (wt : T.IsWF) (g : ℕ → ℝ) (anti : St
     linarith
   · exact ⟨0,fun a ha => (non ⟨g a,ha,a,rfl⟩).elim⟩
 
-end BoundedWeights
+end q69
 
 
-namespace BinaryOrder
+namespace q66
 open Finset Set
 open scoped Pointwise
 
-private theorem regular_support : (Set.range (fun n => -weight n)).IsWF := by
-  apply BoundedWeights.negative_range _ weight_nonneg
+private theorem q15 : (Set.range (fun n => -q7 n)).IsWF := by
+  apply q69.q5 _ q21
   intro ε pos
   obtain ⟨B,hB⟩ := exists_nat_gt (1/ε)
-  refine ⟨B,fun n hn => (weight_le n).trans_lt ?_⟩
+  refine ⟨B,fun n hn => (q33 n).trans_lt ?_⟩
   have low : (1:ℝ)/ε<n := hB.trans_le (by exact_mod_cast hn)
   have pn : (0:ℝ)<n := (by positivity : 0<(1:ℝ)/ε).trans low
   exact (div_lt_iff₀ pn).mpr (by linarith [(div_lt_iff₀ pos).mp low])
 
-private theorem packet_support : (Set.range (fun n => -packetWeight n)).IsWF := by
-  apply BoundedWeights.negative_range _ (fun _ => sum_nonneg (fun q _ => weight_nonneg q))
+private theorem q12 : (Set.range (fun n => -q8 n)).IsWF := by
+  apply q69.q5 _ (fun _ => sum_nonneg (fun q _ => q21 q))
   intro ε pos
   obtain ⟨J,hJ⟩ := exists_nat_gt (2/ε)
   have jp : (0:ℝ)<J := (by positivity : (0:ℝ)<2/ε).trans hJ
-  refine ⟨J*J,fun n hn => (packet_small (by exact_mod_cast jp) hn).trans_lt ?_⟩
+  refine ⟨J*J,fun n hn => (q1 (by exact_mod_cast jp) hn).trans_lt ?_⟩
   exact (div_lt_iff₀ jp).mpr (by linarith [(div_lt_iff₀ pos).mp hJ])
 
-theorem bounded_exponent (K L : ℕ) (w : ℝ) :
-    ∃ A : ℕ, ∀ (a : ℕ) (Q : Finset ℕ), Odd a → roots a ⊆ Q →
-      a.divisors.card ≤ K → (Q \ roots a).card ≤ L →
-      weight (2^a) + ∑q∈Q,weight q = w → a ≤ A := by
+theorem q11 (K L : ℕ) (w : ℝ) :
+    ∃ A : ℕ, ∀ (a : ℕ) (Q : Finset ℕ), Odd a → q9 a ⊆ Q →
+      a.divisors.card ≤ K → (Q \ q9 a).card ≤ L →
+      q7 (2^a) + ∑q∈Q,q7 q = w → a ≤ A := by
   classical
-  let T := BoundedWeights.layers (Set.range (fun n => -packetWeight n)) K +
-    BoundedWeights.layers (Set.range (fun n => -weight n)) L
-  have wf : T.IsWF := (BoundedWeights.layers_wf packet_support K).add
-    (BoundedWeights.layers_wf regular_support L)
-  have dec : StrictAnti (fun a : ℕ => weight (2^a)-w) := by
+  let T := q69.q47 (Set.range (fun n => -q8 n)) K +
+    q69.q47 (Set.range (fun n => -q7 n)) L
+  have wf : T.IsWF := (q69.q26 q12 K).add
+    (q69.q26 q15 L)
+  have dec : StrictAnti (fun a : ℕ => q7 (2^a)-w) := by
     intro a b lt
     apply sub_lt_sub_right
     apply Real.log_lt_log (by positivity)
     apply add_lt_add_right
     apply one_div_lt_one_div_of_lt (by positivity)
     exact_mod_cast Nat.pow_lt_pow_right (by decide : 1<2) lt
-  obtain ⟨A,cap⟩ := BoundedWeights.bounded_indices wf _ dec
+  obtain ⟨A,cap⟩ := q69.q58 wf _ dec
   refine ⟨A,fun a Q odd sub dc qc eq => cap a ?_⟩
-  have x := BoundedWeights.sum_mem_layers a.divisors (fun d => -packetWeight d)
+  have x := q69.q2 a.divisors (fun d => -q8 d)
     (fun i _ => Set.mem_range_self i) K dc
-  have y := BoundedWeights.sum_mem_layers (Q \ roots a) (fun q => -weight q)
+  have y := q69.q2 (Q \ q9 a) (fun q => -q7 q)
     (fun i _ => Set.mem_range_self i) L qc
   refine Set.mem_add.mpr ⟨_,x,_,y,?_⟩
   simp only [Finset.sum_neg_distrib]
-  linarith [sum_sdiff sub (f:=weight),weight_split odd]
+  linarith [sum_sdiff sub (f:=q7),q56 odd]
 
-theorem roots_subset {a e k D : ℕ} (odd : Odd a) {Q : Finset ℕ}
+theorem q17 {a e k D : ℕ} (odd : Odd a) {Q : Finset ℕ}
     (pr : ∀q∈Q,q.Prime)
     (full : (2^a+1)*D*(∏q∈Q,(q+1)) ∣ 2^k*3^e*(∏q∈Q,q)) :
-    roots a ⊆ Q := by
+    q9 a ⊆ Q := by
   intro q hq
   obtain ⟨ne,mem⟩ := mem_erase.mp hq
   obtain ⟨pq,dv,_⟩ := Nat.mem_primeFactors.mp mem
@@ -1235,9 +1211,9 @@ theorem roots_subset {a e k D : ℕ} (odd : Odd a) {Q : Finset ℕ}
   · obtain ⟨r,hr,d⟩ := (pq.prime.dvd_finsetProd_iff _).mp right
     exact ((Nat.prime_dvd_prime_iff_eq pq (pr r hr)).mp d) ▸ hr
 
-theorem balance_log {a e : ℕ} {Q : Finset ℕ} (pr : ∀q∈Q,q.Prime)
+theorem q27 {a e : ℕ} {Q : Finset ℕ} (pr : ∀q∈Q,q.Prime)
     (eq : (2^a+1)*(1+3^e)*(∏q∈Q,(q+1)) = 2^(a+1)*3^e*(∏q∈Q,q)) :
-    weight (2^a) + ∑q∈Q,weight q = Real.log (2*(3:ℝ)^e/(1+3^e)) := by
+    q7 (2^a) + ∑q∈Q,q7 q = Real.log (2*(3:ℝ)^e/(1+3^e)) := by
   have pp : (0:ℝ)< ∏q∈Q,(q:ℝ) := prod_pos (fun q h => by exact_mod_cast (pr q h).pos)
   have prod : (∏q∈Q,(1+1/(q:ℝ))) = (∏q∈Q,((q:ℝ)+1))/(∏q∈Q,(q:ℝ)) := by
     rw [←prod_div_distrib]
@@ -1255,16 +1231,16 @@ theorem balance_log {a e : ℕ} {Q : Finset ℕ} (pr : ∀q∈Q,q.Prime)
   have h := congrArg Real.log ratio
   rw [Real.log_mul (by positivity) (by exact (prod_pos (fun q h => by positivity)).ne'),
     Real.log_prod (fun q h => by positivity)] at h
-  simpa only [weight,Nat.cast_pow,Nat.cast_ofNat] using h
+  simpa only [q7,Nat.cast_pow,Nat.cast_ofNat] using h
 
-end BinaryOrder
+end q66
 
 
 /-! Finiteness with boundedly many uncharged secondary primes. -/
-namespace BinaryOrder
+namespace q66
 open Finset
 
-private theorem charged_count {a e : ℕ} {Q : Finset ℕ}
+private theorem q28 {a e : ℕ} {Q : Finset ℕ}
     (good : ∀q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
     (eq : (2^a+1)*(1+3^e)*(∏q∈Q,(q+1)) = 2^(a+1)*3^e*(∏q∈Q,q)) :
     (Q.filter (fun q => 3∣q+1)).card ≤ e := by
@@ -1282,28 +1258,28 @@ private theorem charged_count {a e : ℕ} {Q : Finset ℕ}
   have dvd : 3^T.card ∣ 3^e := strip.dvd_of_dvd_mul_left (by simpa only [mul_right_comm] using full)
   exact (Nat.pow_le_pow_iff_right (by decide : 1<3)).mp (Nat.le_of_dvd (by positivity) dvd)
 
-theorem secondary_criterion (e K : ℕ) (positive : 0<e) :
+theorem q51 (e K : ℕ) (positive : 0<e) :
     ∃ A : ℕ, ∀ (a : ℕ) (Q : Finset ℕ), Odd a →
     (∀ q∈Q, q.Prime ∧ q≠2 ∧ q≠3) →
     (2^a+1)*(1+3^e)*(∏q∈Q,(q+1)) = 2^(a+1)*3^e*(∏q∈Q,q) →
     (Q.filter (fun q => ¬ q ∣ (2^a+1)*(1+3^e) ∧ ¬ 3 ∣ q+1)).card ≤ K → a ≤ A := by
   classical
-  obtain ⟨A,cap⟩ := bounded_exponent e (((1+3^e:ℕ).primeFactors.card+e)+K)
+  obtain ⟨A,cap⟩ := q11 e (((1+3^e:ℕ).primeFactors.card+e)+K)
     (Real.log (2*(3:ℝ)^e/(1+3^e)))
   refine ⟨A,fun a Q oa good eq count => ?_⟩
   have full := dvd_of_eq eq
   have primes := fun q h => (good q h).1
-  have sub := roots_subset oa primes full
-  have budget := DivisorCharge.divisor_budget oa ((by decide : Odd 3).pow) (dvd_pow_self 3 positive.ne')
+  have sub := q17 oa primes full
+  have budget := q68.q42 oa ((by decide : Odd 3).pow) (dvd_pow_self 3 positive.ne')
     (fun q h => ⟨(good q h).1,(good q h).2.1,fun hd =>
       (good q h).2.2 ((Nat.prime_dvd_prime_iff_eq (good q h).1 Nat.prime_three).mp
         ((good q h).1.dvd_of_dvd_pow hd))⟩) full
   rw [ArithmeticFunction.cardFactors_apply_prime_pow Nat.prime_three] at budget
-  apply cap a Q oa sub budget _ (balance_log primes eq)
+  apply cap a Q oa sub budget _ (q27 primes eq)
   let C := (1+3^e:ℕ).primeFactors
   let T := Q.filter (fun q => 3∣q+1)
   let F := Q.filter (fun q => ¬q ∣ (2^a+1)*(1+3^e) ∧ ¬3∣q+1)
-  have cover : Q \ roots a ⊆ (C∪T)∪F := by
+  have cover : Q \ q9 a ⊆ (C∪T)∪F := by
     intro q hq
     obtain ⟨mem,out⟩ := mem_sdiff.mp hq
     have np : ¬q∣2^a+1 := fun dv => out (mem_erase.mpr
@@ -1313,10 +1289,10 @@ theorem secondary_criterion (e K : ℕ) (positive : 0<e) :
     by_cases charge : 3∣q+1
     · exact mem_union_left _ (mem_union_right _ (mem_filter.mpr ⟨mem,charge⟩))
     exact mem_union_right _ (mem_filter.mpr ⟨mem,fun h => ((primes q mem).dvd_mul.mp h).elim np d,charge⟩)
-  have ht : T.card≤e := charged_count good eq
+  have ht : T.card≤e := q28 good eq
   exact (card_le_card cover).trans ((card_union_le ..).trans
     (Nat.add_le_add ((card_union_le ..).trans (Nat.add_le_add_left ht _)) count))
 
-end BinaryOrder
+end q66
 
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_R1_H1_R1_H2_R1_H1_R3.H1 := BinaryOrder.secondary_criterion
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_R1_H1_R1_H2_R1_H1_R3.H1 := q66.q51

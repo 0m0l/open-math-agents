@@ -1,12 +1,13 @@
 import OMAStatements.S_oeis_a325696
 import Mathlib
 
--- Problem: A325696, length-3 strict compositions of n with no part the sum of the other two.
--- Proof: sorting the three parts maps each such composition to a strict partition a < b < c
--- with c /= a + b, and every fibre of the sorting map has exactly 6 elements, so the count
--- is 6 times the count of A325695. For that count the inner sum has a closed form with a
--- period-12 step identity, which gives the order-9 recurrence by induction and the
--- generating function coefficientwise.
+/-!
+Sort the three parts as a < b < c. Each sorted triple has six orderings.
+Writing a = u+1 and b = a+v+1 gives n = 3u+2v+6+w for a free w ≥ 0.
+The forbidden case c = a+b gives n = 4u+2v+6. Summing by u therefore
+introduces periods 3 and 4 in the two generating functions. Subtract these
+series and extract the coefficient of degree k+10 to obtain the recurrence.
+-/
 
 namespace OMA.P_a325696
 open PowerSeries
@@ -49,128 +50,6 @@ lemma card_eq (n u : ℕ) :
       simp only [Finset.mem_filter, Finset.mem_range, allowedP_iff]
       omega
     rw [hs, Finset.card_range, add_zero]
-
-lemma term_eq (n : ℕ) :
-    termP n + ∑ u ∈ Finset.range (n+1), B' n u = ∑ u ∈ Finset.range (n+1), A' n u := by
-  simp only [termP, ← Finset.sum_add_distrib, card_eq]
-
-lemma sumA_ext (n j : ℕ) :
-    ∑ u ∈ Finset.range (n+1+j), A' n u = ∑ u ∈ Finset.range (n+1), A' n u := by
-  induction j with
-  | zero => rfl
-  | succ j ih =>
-    rw [show n+1+(j+1) = (n+1+j)+1 by omega, Finset.sum_range_succ, ih]
-    have : A' n (n+1+j) = 0 := by unfold A'; omega
-    rw [this, add_zero]
-
-lemma sumB_ext (n j : ℕ) :
-    ∑ u ∈ Finset.range (n+1+j), B' n u = ∑ u ∈ Finset.range (n+1), B' n u := by
-  induction j with
-  | zero => rfl
-  | succ j ih =>
-    rw [show n+1+(j+1) = (n+1+j)+1 by omega, Finset.sum_range_succ, ih]
-    have : B' n (n+1+j) = 0 := by unfold B'; split_ifs <;> omega
-    rw [this, add_zero]
-
-lemma sumA_shift (n : ℕ) :
-    ∑ u ∈ Finset.range (n+12+1), A' (n+12) u = ∑ u ∈ Finset.range (n+1), A' n u +
-      (A' (n+12) 0 + A' (n+12) 1 + A' (n+12) 2 + A' (n+12) 3) := by
-  rw [show n+12+1 = 4 + (n+1+8) by omega, Finset.sum_range_add]
-  have : ∀ u, A' (n+12) (4+u) = A' n u := by intro u; unfold A'; omega
-  simp only [this]
-  rw [sumA_ext]
-  have hs : ∑ u ∈ Finset.range 4, A' (n+12) u =
-      A' (n+12) 0 + A' (n+12) 1 + A' (n+12) 2 + A' (n+12) 3 := by
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  rw [hs]
-  ring
-
-lemma sumB_shift (n : ℕ) :
-    ∑ u ∈ Finset.range (n+12+1), B' (n+12) u = ∑ u ∈ Finset.range (n+1), B' n u +
-      (B' (n+12) 0 + B' (n+12) 1 + B' (n+12) 2) := by
-  rw [show n+12+1 = 3 + (n+1+9) by omega, Finset.sum_range_add]
-  have : ∀ u, B' (n+12) (3+u) = B' n u := by
-    intro u; unfold B'
-    have : (4*(3+u)+6 ≤ n+12) ↔ 4*u+6 ≤ n := by omega
-    have h2 : (n+12) % 2 = n % 2 := by omega
-    simp only [this, h2]
-  simp only [this]
-  rw [sumB_ext]
-  have hs : ∑ u ∈ Finset.range 3, B' (n+12) u = B' (n+12) 0 + B' (n+12) 1 + B' (n+12) 2 := by
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  rw [hs]
-  ring
-
-lemma key (n : ℕ) (hn : 1 ≤ n) :
-    termP (n+12) + 3*((n+1)%2) = termP n + ((n+8)/2 + (n+5)/2 + (n+2)/2 + (n-2+1)/2) := by
-  have h1 := term_eq (n+12)
-  have h2 := term_eq n
-  rw [sumA_shift, sumB_shift] at h1
-  have hB : B' (n+12) 0 + B' (n+12) 1 + B' (n+12) 2 = 3*((n+1)%2) := by
-    unfold B'; split_ifs <;> omega
-  have hA : A' (n+12) 0 + A' (n+12) 1 + A' (n+12) 2 + A' (n+12) 3 =
-      (n+8)/2 + (n+5)/2 + (n+2)/2 + (n-2+1)/2 := by
-    unfold A'; omega
-  omega
-
-set_option maxRecDepth 100000 in
-lemma base (k : ℕ) (hk : k < 12) :
-    termP (k+10)+termP (k+5)+termP (k+4)+termP (k+3) =
-      termP (k+8)+termP (k+7)+termP (k+6)+termP (k+1) := by
-  interval_cases k <;> decide +kernel
-
-lemma recur : ∀ k : ℕ, termP (k+10)+termP (k+5)+termP (k+4)+termP (k+3) =
-      termP (k+8)+termP (k+7)+termP (k+6)+termP (k+1) := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    by_cases hk : k < 12
-    · exact base k hk
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 12 := ⟨k - 12, by omega⟩
-      have IH := ih j (by omega)
-      have e1 := key (j+10) (by omega)
-      have e2 := key (j+5) (by omega)
-      have e3 := key (j+4) (by omega)
-      have e4 := key (j+3) (by omega)
-      have e5 := key (j+8) (by omega)
-      have e6 := key (j+7) (by omega)
-      have e7 := key (j+6) (by omega)
-      have e8 := key (j+1) (by omega)
-      rw [show j+12+10 = j+10+12 by omega, show j+12+5 = j+5+12 by omega,
-        show j+12+4 = j+4+12 by omega, show j+12+3 = j+3+12 by omega,
-        show j+12+8 = j+8+12 by omega, show j+12+7 = j+7+12 by omega,
-        show j+12+6 = j+6+12 by omega, show j+12+1 = j+1+12 by omega]
-      omega
-
-set_option maxRecDepth 100000 in
-lemma small : termP 0 = 0 ∧ termP 1 = 0 ∧ termP 2 = 0 ∧ termP 3 = 0 ∧ termP 4 = 0 ∧
-    termP 5 = 0 ∧ termP 6 = 0 ∧ termP 7 = 1 ∧ termP 8 = 1 ∧ termP 9 = 3 := by
-  decide +kernel
-
-lemma poly_eq : ((1-X)^3*(1+X)^2*(1+X^2)*(1+X+X^2) : PowerSeries ℚ) =
-    1 - X^2 - X^3 - X^4 + X^5 + X^6 + X^7 - X^9 := by ring
-
-lemma gf : ((1-X)^3*(1+X)^2*(1+X^2)*(1+X+X^2))*seriesP =
-    (X^7*(1+X+2*X^2) : PowerSeries ℚ) := by
-  rw [poly_eq, show (X^7*(1+X+2*X^2) : PowerSeries ℚ) = X^7 + X^8 + X^9 + X^9 by ring]
-  ext n
-  simp only [sub_mul, add_mul, one_mul, map_sub, map_add, coeff_X_pow_mul', seriesP, coeff_mk,
-    coeff_X_pow]
-  obtain ⟨s0, s1, s2, s3, s4, s5, s6, s7, s8, s9⟩ := small
-  by_cases hn : 10 ≤ n
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-    have h := recur k
-    have h' : ((termP (k+10) : ℚ) + termP (k+5) + termP (k+4) + termP (k+3)) =
-        termP (k+8) + termP (k+7) + termP (k+6) + termP (k+1) := by exact_mod_cast h
-    simp only [show 2 ≤ k+10 by omega, show 3 ≤ k+10 by omega, show 4 ≤ k+10 by omega,
-      show 5 ≤ k+10 by omega, show 6 ≤ k+10 by omega, show 7 ≤ k+10 by omega,
-      show 9 ≤ k+10 by omega, if_true, show k+10 ≠ 7 by omega, show k+10 ≠ 8 by omega,
-      show k+10 ≠ 9 by omega, if_false,
-      show k+10-2 = k+8 by omega, show k+10-3 = k+7 by omega, show k+10-4 = k+6 by omega,
-      show k+10-5 = k+5 by omega, show k+10-6 = k+4 by omega, show k+10-7 = k+3 by omega,
-      show k+10-9 = k+1 by omega]
-    linarith
-  · interval_cases n <;> simp [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9] <;> norm_num
 
 
 def S (n : ℕ) : Finset (ℕ × ℕ) :=
@@ -215,11 +94,7 @@ lemma fiber (n : ℕ) : ∀ t ∈ T n, ((S n).filter (fun p => psi n p.1 p.2 = t
       Prod.mk.injEq, Finset.mem_insert, Finset.mem_singleton, min_def, max_def]
     constructor
     · rintro ⟨h1, h2⟩
-      split_ifs at h2 <;>
-        first
-          | (left; omega) | (right; left; omega) | (right; right; left; omega)
-          | (right; right; right; left; omega) | (right; right; right; right; left; omega)
-          | (right; right; right; right; right; omega) | omega
+      split_ifs at h2 <;> omega
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
         split_ifs <;> omega
   rw [hs]
@@ -240,14 +115,122 @@ lemma series_eq : OMA.S_oeis_a325696.series = C (6 : ℚ) * seriesP := by
   push_cast
   ring
 
+noncomputable def seq (f : ℕ → ℚ) : PowerSeries ℚ := PowerSeries.mk f
+
+def layers (d : ℕ) (f : ℕ → ℚ) (n : ℕ) : ℚ :=
+  ∑ u ∈ Finset.range (n+1), if d*u ≤ n then f (n-d*u) else 0
+
+private theorem layers_eq (d : ℕ) (f : ℕ → ℚ) (hd : 0 < d) (n : ℕ) :
+    layers d f n = ∑ u ∈ Finset.range (n/d+1), f (n-d*u) := by
+  have h : (Finset.range (n+1)).filter (fun u => d*u ≤ n) = Finset.range (n/d+1) := by
+    ext u
+    simp only [Finset.mem_filter, Finset.mem_range, Nat.lt_succ_iff,
+      Nat.mul_comm d u, ← Nat.le_div_iff_mul_le hd]
+    exact and_iff_right_of_imp (fun hu => hu.trans (Nat.div_le_self n d))
+  rw [layers, ← Finset.sum_filter, h]
+
+theorem layers_add (d : ℕ) (f : ℕ → ℚ) (hd : 0 < d) (n : ℕ) :
+    layers d f (n+d) = f (n+d) + layers d f n := by
+  rw [layers_eq d f hd, layers_eq d f hd, Nat.add_div_right n hd, Finset.sum_range_succ']
+  simp only [Nat.mul_zero, Nat.sub_zero, Nat.mul_succ, Nat.add_sub_add_right]
+  exact add_comm _ _
+
+theorem layers_series (d : ℕ) (f : ℕ → ℚ) (hd : 0 < d) :
+    (1 - PowerSeries.X^d) * seq (layers d f) = seq f := by
+  apply PowerSeries.ext
+  intro n
+  rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_X_pow_mul']
+  simp only [seq, PowerSeries.coeff_mk]
+  by_cases h : d ≤ n
+  · have step := layers_add d f hd (n-d)
+    rw [Nat.sub_add_cancel h] at step
+    rw [if_pos h, step, add_sub_cancel_right]
+  · rw [if_neg h, sub_zero, layers_eq d f hd, Nat.div_eq_of_lt (by omega)]
+    simp
+
+def fa (n : ℕ) : ℚ := (((n - 5 + 1) / 2 : ℕ) : ℚ)
+def fb (n : ℕ) : ℚ := if n % 2 = 0 ∧ 6 ≤ n then 1 else 0
+
+private lemma coeff_difference (f : ℕ → ℚ) (h n : ℕ) :
+    coeff n ((1 - X ^ h) * mk f) = f n - (if h ≤ n then f (n - h) else 0) := by
+  simp only [sub_mul, one_mul, map_sub, coeff_mk, coeff_X_pow_mul']
+
+lemma fa_difference : (1 - X) * mk fa = mk fb := by
+  ext n
+  rw [← pow_one (X : PowerSeries ℚ), coeff_difference, coeff_mk]
+  cases n with
+  | zero => norm_num [fa, fb]
+  | succ n =>
+    rw [if_pos (by omega), Nat.succ_sub_one, sub_eq_iff_eq_add]
+    unfold fa fb
+    split_ifs <;> norm_cast <;> omega
+
+lemma fb_series : (1 - X ^ 2) * mk fb = (X ^ 6 : PowerSeries ℚ) := by
+  ext n
+  rw [coeff_difference, coeff_X_pow]
+  unfold fb
+  split_ifs <;> norm_num <;> omega
+
+lemma fa_series : ((1 - X) * (1 - X ^ 2)) * mk fa = (X ^ 6 : PowerSeries ℚ) := by
+  rw [mul_comm (1 - X) (1 - X ^ 2), mul_assoc, fa_difference, fb_series]
+
+lemma sorted_layers : seriesP = seq (layers 3 fa) - seq (layers 4 fb) := by
+  ext n
+  simp only [map_sub, seriesP, seq, coeff_mk, termP, Nat.cast_sum, layers,
+    ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro u _
+  have ha : (A' n u : ℚ) = if 3*u ≤ n then fa (n-3*u) else 0 := by
+    split_ifs <;> (simp only [A', fa]; norm_cast <;> omega)
+  have hb : (B' n u : ℚ) = if 4*u ≤ n then fb (n-4*u) else 0 := by
+    unfold B' fb
+    split_ifs <;> norm_num <;> omega
+  rw [← ha, ← hb]
+  exact eq_sub_of_add_eq (by exact_mod_cast card_eq n u)
+
+lemma sorted_series :
+    ((1-X)^3*(1+X)^2*(1+X^2)*(1+X+X^2))*seriesP = (X^7*(1+X+2*X^2) : PowerSeries ℚ) := by
+  let A := seq (layers 3 fa)
+  let B := seq (layers 4 fb)
+  have ha : ((1-X)*(1-X^2)*(1-X^3)) * A = X^6 := by
+    rw [mul_assoc, show (1-X^3)*A = PowerSeries.mk fa from layers_series 3 fa (by decide),
+      fa_series]
+  have hb : ((1-X^2)*(1-X^4)) * B = X^6 := by
+    rw [mul_assoc, show (1-X^4)*B = PowerSeries.mk fb from layers_series 4 fb (by decide),
+      fb_series]
+  rw [sorted_layers]
+  change _ * (A - B) = _
+  calc
+    _ = (1+X)*(1+X^2) * (((1-X)*(1-X^2)*(1-X^3))*A) -
+          (1-X^3) * (((1-X^2)*(1-X^4))*B) := by ring
+    _ = _ := by rw [ha, hb]; ring
+
+/-- Extract the coefficient of degree `k + 10` from the generating function identity. -/
+theorem recurrence_of_series (f : ℕ → ℕ)
+    (h : ((1-X)^3 * (1+X)^2 * (1+X^2) * (1+X+X^2)) *
+      mk (fun n => (f n : ℚ)) = 6*X^7 * (1+X+2*X^2)) :
+    ∀ k : ℕ, f (k+10) + f (k+5) + f (k+4) + f (k+3) =
+      f (k+8) + f (k+7) + f (k+6) + f (k+1) := by
+  let G : PowerSeries ℚ := mk (fun n => (f n : ℚ))
+  change _ * G = _ at h
+  have expanded : G + X^5*G + X^6*G + X^7*G =
+      X^2*G + X^3*G + X^4*G + X^9*G +
+      ((6 : ℕ) • X^7 + (6 : ℕ) • X^8 + (12 : ℕ) • X^9) := by
+    simp only [nsmul_eq_mul]
+    linear_combination h
+  intro k
+  have hc := congrArg (coeff (R := ℚ) (k+10)) expanded
+  simp only [map_add, map_nsmul] at hc
+  simp (disch := omega) [coeff_X_pow_mul', Nat.add_sub_assoc, G] at hc
+  exact_mod_cast hc
+
 end OMA.P_a325696
 
+open PowerSeries OMA.P_a325696 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a325696.main := by
-  refine ⟨?_, ?_⟩
-  · intro k
-    have h := OMA.P_a325696.recur k
-    simp only [OMA.P_a325696.term_eq_six]
-    omega
-  · rw [OMA.P_a325696.series_eq, mul_left_comm, OMA.P_a325696.gf,
-      show (PowerSeries.C (6 : ℚ) : PowerSeries ℚ) = 6 from map_ofNat _ 6]
+  have h : ((1-X)^3*(1+X)^2*(1+X^2)*(1+X+X^2))*OMA.S_oeis_a325696.series =
+      (6*X^7*(1+X+2*X^2) : PowerSeries ℚ) := by
+    rw [series_eq, mul_left_comm, sorted_series,
+      show (C (6 : ℚ) : PowerSeries ℚ) = 6 from map_ofNat _ 6]
     ring
+  exact ⟨recurrence_of_series OMA.S_oeis_a325696.term h, h⟩

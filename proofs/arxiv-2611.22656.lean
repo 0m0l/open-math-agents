@@ -45,13 +45,6 @@ private lemma sum_ge_of_sep {ι : Type*} [DecidableEq ι] (f : ι → ℝ) (S : 
       nlinarith
   exact (key S le_rfl).1
 
-/-- The marks of a real ruler increase weakly. -/
-private lemma mono_of_ruler {n : ℕ} {x : ℕ → ℝ} (h : IsRealRuler n x) {i j : ℕ} (hij : i ≤ j)
-    (hj : j < n) : x i ≤ x j := by
-  rcases hij.lt_or_eq with hlt | heq
-  · have := h.1 i j hlt hj; linarith
-  · rw [heq]
-
 /-- The differences of marks at distance `k + 1` sum to at most `(k + 1)` times the length. -/
 private lemma window_sum {n : ℕ} {x : ℕ → ℝ} (h : IsRealRuler n x) (k : ℕ) (hk : k + 1 < n) :
     ∑ i ∈ range (n - (k + 1)), (x (i + (k + 1)) - x i) ≤ (k + 1) * (x (n - 1) - x 0) := by
@@ -76,25 +69,17 @@ private lemma window_sum {n : ℕ} {x : ℕ → ℝ} (h : IsRealRuler n x) (k : 
       refine Finset.sum_congr rfl fun i _ => ?_
       congr 2; ring
     rw [e]
-    have h1 : x (n - (k + 1) + j) ≤ x (n - 1) := mono_of_ruler h (by omega) (by omega)
-    have h2 : x 0 ≤ x j := mono_of_ruler h (Nat.zero_le _) (by omega)
+    have h1 : x (n - (k + 1) + j) ≤ x (n - 1) := by rcases (show n - (k + 1) + j ≤ n - 1 by omega).lt_or_eq with h' | h' <;> [linarith [h.1 _ _ h' (by omega)]; rw [h']]
+    have h2 : x 0 ≤ x j := by rcases j.eq_zero_or_pos with rfl | h' <;> [rfl; linarith [h.1 0 j h' (by omega)]]
     linarith
   calc ∑ j ∈ range (k + 1), ∑ i ∈ range (n - (k + 1)), (x (i + j + 1) - x (i + j))
       ≤ ∑ j ∈ range (k + 1), (x (n - 1) - x 0) := Finset.sum_le_sum inner
     _ = (k + 1) * (x (n - 1) - x 0) := by
       rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; push_cast; ring
 
-private lemma sum_range_sub_succ (m : ℕ) (a : ℝ) :
-    ∑ k ∈ range m, (a - ((k : ℝ) + 1)) = m * a - m * (m + 1) / 2 := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
-
-private lemma sum_range_succ_mul (m : ℕ) (L : ℝ) :
-    ∑ k ∈ range m, ((k : ℝ) + 1) * L = m * (m + 1) / 2 * L := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+private lemma gs (m : ℕ) (a b : ℝ) :
+    ∑ k ∈ range m, (a + (k + 1) * b) = m * a + m * (m + 1) / 2 * b := by
+  induction m <;> simp [sum_range_succ, *] <;> ring
 
 private theorem lower_bound (n : ℕ) (x : ℕ → ℝ) (h : IsRealRuler n x) :
     (n : ℝ) * (Real.sqrt n - 1) ^ 2 ≤ x (n - 1) - x 0 := by
@@ -130,65 +115,40 @@ private theorem lower_bound (n : ℕ) (x : ℕ → ℝ) (h : IsRealRuler n x) :
     have e1 : p1 = q1 := by omega
     subst e1 e2; rfl
   have hcardP : (P.card : ℝ) = m * n - m * (m + 1) / 2 := by
-    simp only [P, Finset.card_sigma, Finset.card_range]
-    push_cast
-    rw [← sum_range_sub_succ m n]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    rw [Finset.mem_range] at hk
-    rw [Nat.cast_sub (by omega)]
-    push_cast; ring
+    trans ∑ k ∈ range m, ((n : ℝ) + (k + 1) * -1)
+    · push_cast [P, card_sigma, card_range]
+      exact sum_congr rfl fun k hk => by rw [Nat.cast_sub (by simp at hk; omega)]; push_cast; ring
+    · rw [gs]; ring
   have hsumP : ∑ p ∈ P, f p ≤ m * (m + 1) / 2 * L := by
     simp only [P, f, Finset.sum_sigma]
-    calc ∑ k ∈ range m, ∑ i ∈ range (n - (k + 1)), (x (i + (k + 1)) - x i)
-        ≤ ∑ k ∈ range m, ((k : ℝ) + 1) * L := by
-          refine Finset.sum_le_sum fun k hk => ?_
-          rw [Finset.mem_range] at hk
-          exact window_sum h k (by omega)
-      _ = m * (m + 1) / 2 * L := sum_range_succ_mul m L
+    calc _ ≤ ∑ k ∈ range m, (0 + ((k : ℝ) + 1) * L) := sum_le_sum fun k hk => by
+          simp at hk; simpa using window_sum h k (by omega)
+      _ = _ := by rw [gs]; ring
   have hlow := sum_ge_of_sep f P hf1 hf2
   rw [hcardP] at hlow
-  set N : ℝ := m * n - m * (m + 1) / 2 with hN
   set s := Real.sqrt n with hs
   have hs2 : s ^ 2 = n := Real.sq_sqrt (Nat.cast_nonneg n)
   have hms : (m : ℝ) ≤ s := Real.nat_sqrt_le_real_sqrt
   have hsm : s < m + 1 := Real.real_sqrt_lt_nat_sqrt_succ
   have hm1' : (1 : ℝ) ≤ m := by exact_mod_cast hm1
-  have hNN : N * (N + 1) ≤ m * (m + 1) * L := by nlinarith
-  have hid : N * (N + 1) - m * (m + 1) * (n * (s - 1) ^ 2)
+  have hu : 0 ≤ 1 - (m + 1 - s) ^ 2 := by nlinarith
+  have hid : (m * n - m * (m + 1) / 2) * (m * n - m * (m + 1) / 2 + 1) - m * (m + 1) * (n * (s - 1) ^ 2)
       = m * (s ^ 2 * (1 - (m + 1 - s) ^ 2) + (m + 1) * (m + 2) * (m - 1) / 4) := by
-    rw [hN, ← hs2]; ring
-  have hu0 : 0 ≤ m + 1 - s := by linarith
-  have hu1 : m + 1 - s ≤ 1 := by linarith
-  have hpos : 0 ≤ s ^ 2 * (1 - (m + 1 - s) ^ 2) + (m + 1) * (m + 2) * (m - 1) / 4 := by
-    have : 0 ≤ 1 - (m + 1 - s) ^ 2 := by nlinarith
-    have h4 : 0 ≤ ((m : ℝ) + 1) * (m + 2) * (m - 1) / 4 := by
-      apply div_nonneg _ (by norm_num)
-      apply mul_nonneg (mul_nonneg (by linarith) (by linarith)) (by linarith)
-    have := mul_nonneg (sq_nonneg s) this
-    linarith
-  have hmm : (0 : ℝ) < m * (m + 1) := by positivity
-  have key : m * (m + 1) * (n * (s - 1) ^ 2) ≤ m * (m + 1) * L := by
-    have := mul_nonneg (by linarith : (0 : ℝ) ≤ m) hpos
-    nlinarith
-  exact le_of_mul_le_mul_left key hmm
+    rw [← hs2]; ring
+  refine le_of_mul_le_mul_left ?_ (by positivity : (0 : ℝ) < m * (m + 1))
+  nlinarith [mul_nonneg (mul_nonneg (Nat.cast_nonneg m) (sq_nonneg s)) hu,
+    mul_nonneg (by positivity : (0 : ℝ) ≤ m * (m + 1) * (m + 2)) (sub_nonneg.2 hm1')]
 
 private theorem golomb_real (n : ℕ) (a : ℕ → ℤ) (h : IsGolombRuler n a) :
     IsRealRuler n (fun i => (a i : ℝ)) := by
   refine ⟨fun i j hij hj => ?_, fun i j k l hij hj hkl hl hne => ?_⟩
   · have := h.1 i j hij hj
-    have h' : (1 : ℤ) ≤ a j - a i := by omega
-    show (1 : ℝ) ≤ (a j : ℝ) - a i
-    exact_mod_cast h'
-  · have hne' : a j - a i - (a l - a k) ≠ 0 := by
-      intro he
-      have := h.2 i j k l hij hj hkl hl (by omega)
-      exact hne (by rw [this.1, this.2])
-    have h1 : (1 : ℤ) ≤ |a j - a i - (a l - a k)| := Int.one_le_abs hne'
-    have h2 : ((|a j - a i - (a l - a k)| : ℤ) : ℝ) = |(a j - a i : ℝ) - (a l - a k)| := by
-      push_cast; rfl
-    show (1 : ℝ) ≤ |((a j : ℝ) - a i) - ((a l : ℝ) - a k)|
-    rw [← h2]
-    exact_mod_cast h1
+    dsimp only
+    norm_cast
+    omega
+  · have := h.2 i j k l hij hj hkl hl
+    dsimp only
+    exact_mod_cast Int.one_le_abs (sub_ne_zero.2 fun e => hne (by rw [(this e).1, (this e).2]))
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2611_22656.main :=
   ⟨lower_bound, golomb_real⟩

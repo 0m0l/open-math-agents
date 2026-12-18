@@ -1,290 +1,174 @@
 import OMAStatements.S_oeis_a297443
 
-namespace OMA.S_oeis_a297443
+-- Clark Kimberling's conjecture, formalized in #12895 and first proved in #16780.
+-- Appending a ternary digit increases variation by at most two. Track the
+-- first two possible inputs at each variation as the final digit is appended.
+namespace OMA.TernaryVariation
+open OMA.S_oeis_a297443
 
+-- The base-nine repunit counts pairs of alternating ternary digits.
+def rep : ℕ → ℕ
+  | 0 => 0
+  | j+1 => 9 * rep j + 1
 
+-- At variations 1,2,3,4 the first words are 10,20,102,202 in base three.
+-- The runners-up are 12,101,120,1021. Each block of four more variation
+-- units inserts another alternating pair of digits; t = (9^j-1)/8.
+def row (t : ℕ) : ℕ → ℕ × ℕ
+  | 0 => (30*t+3, 42*t+5)
+  | 1 => (54*t+6, 90*t+10)
+  | 2 => (90*t+11, 126*t+15)
+  | _ => (162*t+20, 270*t+34)
 
+def ranks : ℕ → ℕ × ℕ
+  | 0 => (1,2)
+  | n+1 => row (rep (n/4)) (n%4)
 
-/-! ## The explicit solution b -/
+private theorem block_ranks (j i : ℕ) :
+    ranks (4*j+i+1) = row (rep (j+i/4)) (i%4) := by
+  simp only [ranks]
+  rw [show (4*j+i)/4 = j+i/4 by omega, show (4*j+i)%4=i%4 by omega]
 
-def cb (n : ℕ) : ℕ := if n % 4 = 1 ∨ n % 4 = 2 then 2 else 0
-
-def b : ℕ → ℕ
-  | 0 => 1
-  | 1 => 3
-  | 2 => 6
-  | n + 3 => 3 * b (n + 1) + cb (n + 1)
-
-lemma b_rec (n : ℕ) (hn : 1 ≤ n) : b (n + 2) = 3 * b n + cb n := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rfl
-
-lemma cb_alt (m : ℕ) : (cb m : ℤ) - cb (m + 1) + cb (m + 2) - cb (m + 3) = 0 := by
-  unfold cb
-  have : m % 4 < 4 := Nat.mod_lt _ (by norm_num)
-  have h1 : (m + 1) % 4 = (m % 4 + 1) % 4 := by omega
-  have h2 : (m + 2) % 4 = (m % 4 + 2) % 4 := by omega
-  have h3 : (m + 3) % 4 = (m % 4 + 3) % 4 := by omega
-  rw [h1, h2, h3]
-  interval_cases (m % 4) <;> simp
-
-lemma a_eq_b (n : ℕ) : a n = b n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases Nat.lt_or_ge n 6 with h | h
-    · interval_cases n <;> rfl
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-      rw [a, ih (m + 5) (by omega), ih (m + 4) (by omega), ih (m + 3) (by omega),
-        ih (m + 2) (by omega), ih (m + 1) (by omega)]
-      have e6 := b_rec (m + 4) (by omega)
-      have e5 := b_rec (m + 3) (by omega)
-      have e4 := b_rec (m + 2) (by omega)
-      have e3 := b_rec (m + 1) (by omega)
-      have hc := cb_alt (m + 1)
-      rw [show m + 4 + 2 = m + 6 by omega] at e6
-      rw [show m + 3 + 2 = m + 5 by omega] at e5
-      rw [show m + 2 + 2 = m + 4 by omega] at e4
-      rw [show m + 1 + 2 = m + 3 by omega] at e3
-      rw [show m + 1 + 1 = m + 2 by omega, show m + 1 + 2 = m + 3 by omega,
-        show m + 1 + 3 = m + 4 by omega] at hc
-      rw [e6, e5, e4, e3]
-      push_cast
-      linarith
-
-lemma b_pos (n : ℕ) : 1 ≤ b n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases n with _ | _ | _ | n
-    · simp [b]
-    · simp [b]
-    · simp [b]
-    · rw [show n + 1 + 1 + 1 = (n + 1) + 2 by omega, b_rec _ (by omega)]
-      have := ih (n + 1) (by omega)
-      omega
-
-/-! ## Total variation -/
-
-lemma totVar_step (q r : ℕ) (hq : 1 ≤ q) (hr : r < 3) :
-    totVar (3 * q + r) = ((r - q % 3) + (q % 3 - r)) + totVar q := by
+private theorem append_digit (q r : ℕ) (hq : 0 < q) (hr : r < 3) :
+    totVar (3*q+r) = totVar q + ((r-q%3)+(q%3-r)) := by
   unfold totVar
-  have h1 : Nat.digits 3 (3 * q + r) = r :: Nat.digits 3 q := by
-    rw [Nat.digits_def' (by norm_num) (by omega)]
-    congr 2 <;> omega
-  have h2 : Nat.digits 3 q = q % 3 :: Nat.digits 3 (q / 3) := Nat.digits_def' (by norm_num) (by omega)
-  rw [h1, h2, tvar]
+  rw [Nat.digits_def' (by decide : 1 < 3) (by omega : 0 < 3*q+r)]
+  rw [show (3*q+r)%3=r by omega, show (3*q+r)/3=q by omega]
+  rw [Nat.digits_def' (by decide : 1 < 3) hq, tvar]
+  omega
 
-lemma totVar_small (m : ℕ) (h1 : 1 ≤ m) (h3 : m < 3) : totVar m = 0 := by
-  unfold totVar
-  rw [Nat.digits_def' (by norm_num) (by omega), Nat.div_eq_of_lt h3]
-  simp [tvar]
+private theorem digit (q r n v k : ℕ) (hq : 0 < q) (hr : r < 3)
+    (hm : n = 3*q+r) (h : totVar q = v) (hv : k = v + ((r-q%3)+(q%3-r))) :
+    totVar n = k := by rw [hm,append_digit q r hq hr,h,hv]
 
-lemma b_mod3 (n : ℕ) (hn : 1 ≤ n) : b n % 3 = if n % 4 = 1 ∨ n % 4 = 2 then 0 else 2 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases n with _ | _ | _ | n
-    · omega
-    · simp [b]
-    · simp [b]
-    · rw [show n + 1 + 1 + 1 = (n + 1) + 2 by omega, b_rec _ (by omega)]
-      unfold cb
-      have : (n + 1) % 4 < 4 := Nat.mod_lt _ (by norm_num)
-      have e : (n + 1 + 2) % 4 = ((n + 1) % 4 + 2) % 4 := by omega
-      rw [e]
-      interval_cases h : (n + 1) % 4 <;> simp <;> omega
-
-lemma totVar_b (n : ℕ) : totVar (b n) = n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases n with _ | _ | _ | n
-    · decide
-    · decide
-    · decide
-    · have hb := b_pos (n + 1)
-      have hm := b_mod3 (n + 1) (by omega)
-      rw [show n + 1 + 1 + 1 = (n + 1) + 2 by omega, b_rec _ (by omega)]
-      have hc : cb (n + 1) < 3 := by unfold cb; split_ifs <;> norm_num
-      rw [totVar_step _ _ hb hc, ih (n + 1) (by omega), hm]
-      unfold cb
-      split_ifs <;> omega
-
-/-! ## Lower bounds Phi(n, d) = 8 * (least m with TV(m) = n and last digit d) -/
-
-/-- The correction term c(d, rho). -/
-def c : ℕ → ℕ → ℤ
-  | 0, _ => 6
-  | 1, ρ => if ρ ≤ 1 then -2 else 10
-  | _, _ => 2
-
-/-- G0(rho, d) = 8 Phi... at n = 4 + rho, plus c(d, rho). -/
-def G0 : ℕ → ℕ → ℤ
-  | 0, 0 => 462
-  | 1, 0 => 270
-  | 2, 0 => 486
-  | 3, 0 => 1134
-  | 0, 1 => 270
-  | 1, 1 => 486
-  | 2, 1 => 810
-  | 3, 1 => 1458
-  | 0, _ => 162
-  | 1, _ => 378
-  | 2, _ => 1386
-  | _, _ => 810
-
-/-- Eight times the least m with TV(m) = n and m mod 3 = d, for n < 4 (0 for the impossible
-pair n = 0, d = 0). -/
-def T : ℕ → ℕ → ℤ
-  | 0, 0 => 0
-  | 0, 1 => 8
-  | 0, _ => 16
-  | 1, 0 => 24
-  | 1, 1 => 56
-  | 1, _ => 40
-  | 2, 0 => 48
-  | 2, 1 => 80
-  | 2, _ => 184
-  | _, 0 => 120
-  | _, 1 => 152
-  | _, _ => 88
-
-def Phi (n d : ℕ) : ℤ :=
-  if n < 4 then T n d else 9 ^ ((n - 4) / 4) * G0 ((n - 4) % 4) d - c d ((n - 4) % 4)
-
-lemma Phi_big (j ρ d : ℕ) (hρ : ρ < 4) : Phi (4 + 4 * j + ρ) d = 9 ^ j * G0 ρ d - c d ρ := by
-  unfold Phi
-  rw [if_neg (by omega), show (4 + 4 * j + ρ - 4) / 4 = j by omega,
-    show (4 + 4 * j + ρ - 4) % 4 = ρ by omega]
-
-lemma step_big (X : ℤ) (hX : 1 ≤ X) (ρ d r : ℕ) (hρ : ρ < 4) (hd : d < 3) (hr : r < 3) :
-    (if ρ + ((r - d) + (d - r)) < 4 then
-        X * G0 (ρ + ((r - d) + (d - r))) r - c r (ρ + ((r - d) + (d - r)))
-      else 9 * X * G0 (ρ + ((r - d) + (d - r)) - 4) r - c r (ρ + ((r - d) + (d - r)) - 4)) ≤
-      3 * (X * G0 ρ d - c d ρ) + 8 * r := by
-  interval_cases ρ <;> interval_cases d <;> interval_cases r <;> simp [G0, c] <;> omega
-
-lemma step_small : ∀ k < 4, ∀ d < 3, ∀ r < 3, ¬ (k = 0 ∧ d = 0) →
-    Phi (k + ((r - d) + (d - r))) r ≤ 3 * Phi k d + 8 * r := by
-  decide
-
-lemma step (k d r : ℕ) (hd : d < 3) (hr : r < 3) (h00 : ¬ (k = 0 ∧ d = 0)) :
-    Phi (k + ((r - d) + (d - r))) r ≤ 3 * Phi k d + 8 * r := by
-  rcases Nat.lt_or_ge k 4 with hk | hk
-  · exact step_small k hk d hd r hr h00
-  · obtain ⟨j, ρ, hρ, rfl⟩ : ∃ j ρ, ρ < 4 ∧ k = 4 + 4 * j + ρ :=
-      ⟨(k - 4) / 4, (k - 4) % 4, Nat.mod_lt _ (by norm_num), by omega⟩
-    have hs := step_big (9 ^ j) (one_le_pow₀ (by norm_num)) ρ d r hρ hd hr
-    rw [Phi_big j ρ d hρ]
-    split_ifs at hs with h
-    · rw [show 4 + 4 * j + ρ + ((r - d) + (d - r)) = 4 + 4 * j + (ρ + ((r - d) + (d - r))) by omega,
-        Phi_big j _ r h]
-      exact hs
-    · have hρ' : ρ + ((r - d) + (d - r)) - 4 < 4 := by omega
-      rw [show 4 + 4 * j + ρ + ((r - d) + (d - r)) =
-          4 + 4 * (j + 1) + (ρ + ((r - d) + (d - r)) - 4) by omega,
-        Phi_big (j + 1) _ r hρ', pow_succ]
-      linarith
-
-/-! ## b is below every bound -/
-
-def cbb (ρ : ℕ) : ℤ := if ρ = 1 ∨ ρ = 2 then 6 else 2
-
-def Gb0 : ℕ → ℤ
-  | 0 => 162
-  | 1 => 270
-  | 2 => 486
-  | _ => 810
-
-lemma b_four (n : ℕ) (hn : 1 ≤ n) : (b (n + 4) : ℤ) = 9 * b n + cbb (n % 4) := by
-  have e1 := b_rec (n + 2) (by omega)
-  have e2 := b_rec n hn
-  rw [show n + 2 + 2 = n + 4 by omega] at e1
-  rw [e1, e2]
-  unfold cb cbb
-  have : n % 4 < 4 := Nat.mod_lt _ (by norm_num)
-  have e : (n + 2) % 4 = (n % 4 + 2) % 4 := by omega
-  rw [e]
-  interval_cases (n % 4) <;> simp <;> ring
-
-lemma b_closed (j ρ : ℕ) (hρ : ρ < 4) :
-    8 * (b (4 + 4 * j + ρ) : ℤ) + cbb ρ = 9 ^ j * Gb0 ρ := by
+private theorem seeds (j : ℕ) :
+    totVar (30*rep j+3) = 4*j+1 ∧ totVar (54*rep j+6) = 4*j+2 ∧
+    totVar (42*rep j+5) = 4*j+1 := by
   induction j with
-  | zero =>
-    interval_cases ρ <;> simp [b, cb, cbb, Gb0]
+  | zero => decide
   | succ j ih =>
-    have h := b_four (4 + 4 * j + ρ) (by omega)
-    rw [show 4 + 4 * j + ρ + 4 = 4 + 4 * (j + 1) + ρ by omega,
-      show (4 + 4 * j + ρ) % 4 = ρ by omega] at h
-    rw [h, pow_succ]
-    linarith
+    obtain ⟨u,v,w⟩ := ih
+    simp only [rep]
+    have up (q k : ℕ) (hq : 0 < q) (hd : q%3=0) (h : totVar q=k) :
+        totVar (9*q+6) = k+4 := by
+      have e := digit q 2 (3*q+2) k (k+2) hq (by decide) rfl h (by omega)
+      exact digit (3*q+2) 0 _ _ _ (by omega) (by decide) (by omega) e (by omega)
+    have down (q k : ℕ) (hq : 0 < q) (hd : q%3=2) (h : totVar q=k) :
+        totVar (9*q+2) = k+4 := by
+      have e := digit q 0 (3*q) k (k+2) hq (by decide) (by omega) h (by omega)
+      exact digit (3*q) 2 _ _ _ (by omega) (by decide) (by omega) e (by omega)
+    constructor
+    · convert up _ _ (by omega) (by omega) u using 1 <;> first | omega | (congr 1; omega)
+    constructor
+    · convert up _ _ (by omega) (by omega) v using 1 <;> first | omega | (congr 1; omega)
+    · convert down _ _ (by omega) (by omega) w using 1 <;> first | omega | (congr 1; omega)
 
-lemma b_le_Phi (n d : ℕ) (hd : d < 3) (h00 : ¬ (n = 0 ∧ d = 0)) : 8 * (b n : ℤ) ≤ Phi n d := by
-  rcases Nat.lt_or_ge n 4 with hn | hn
-  · interval_cases n <;> interval_cases d <;> simp_all [b, cb, Phi, T]
-  · obtain ⟨j, ρ, hρ, rfl⟩ : ∃ j ρ, ρ < 4 ∧ n = 4 + 4 * j + ρ :=
-      ⟨(n - 4) / 4, (n - 4) % 4, Nat.mod_lt _ (by norm_num), by omega⟩
-    have hb := b_closed j ρ hρ
-    rw [Phi_big j ρ d hρ]
-    have hX : (1 : ℤ) ≤ 9 ^ j := one_le_pow₀ (by norm_num)
-    generalize (9 : ℤ) ^ j = X at hb hX ⊢
-    interval_cases ρ <;> interval_cases d <;> simp [G0, c, cbb, Gb0] at hb ⊢ <;> omega
+private theorem attained (n : ℕ) :
+    totVar (ranks n).1 = n ∧ totVar (ranks n).2 = n ∧
+    0 < (ranks n).1 ∧ (ranks n).1 < (ranks n).2 := by
+  cases n with
+  | zero => decide
+  | succ n =>
+    obtain ⟨j,i,hi,rfl⟩ : ∃ j i, i < 4 ∧ n = 4*j+i :=
+      ⟨n/4,n%4,by omega,by omega⟩
+    obtain ⟨u,v,w⟩ := seeds j
+    have x := digit _ 2 (90*rep j+11) _ (4*j+3) (by omega) (by decide) (by omega) u (by omega)
+    have y := digit _ 2 (162*rep j+20) _ (4*j+4) (by omega) (by decide) (by omega) v (by omega)
+    have z := digit _ 0 (126*rep j+15) _ (4*j+3) (by omega) (by decide) (by omega) w (by omega)
+    have b := digit _ 1 (90*rep j+10) _ (4*j+2) (by omega) (by decide) (by omega) u (by omega)
+    have c := digit _ 1 (270*rep j+34) _ (4*j+4) (by omega) (by decide) (by omega) x (by omega)
+    rw [block_ranks]
+    interval_cases i <;> norm_num [row] <;> omega
 
-/-! ## The invariant -/
+-- Increasing a terminal 1 to 2 changes the variation by exactly one.
+private theorem next_ne (s : ℕ) (hs : 3 ≤ s) (hd : s%3=1) : totVar (s+1) ≠ totVar s := by
+  have a := append_digit (s/3) 1 (by omega) (by decide)
+  have b := append_digit (s/3) 2 (by omega) (by decide)
+  rw [show 3*(s/3)+1=s by omega] at a
+  rw [show 3*(s/3)+2=s+1 by omega] at b
+  omega
 
-lemma totVar_zero_mod (q : ℕ) (hq : 1 ≤ q) (h0 : totVar q = 0) : q % 3 ≠ 0 := by
-  induction q using Nat.strong_induction_on with
-  | _ q ih =>
-    intro hmod
-    rcases Nat.lt_or_ge q 3 with h3 | h3
-    · omega
-    · have hq' : 1 ≤ q / 3 := by omega
-      have e := totVar_step (q / 3) 0 hq' (by norm_num)
-      rw [show 3 * (q / 3) + 0 = q by omega, h0] at e
-      have h1 : totVar (q / 3) = 0 := by omega
-      have h2 : q / 3 % 3 = 0 := by omega
-      exact ih (q / 3) (by omega) hq' h1 h2
+def OutsideGap (p : ℕ × ℕ) (x : ℕ) : Prop := x = p.1 ∨ p.2 ≤ x
 
-lemma Phi_le (m : ℕ) (hm : 1 ≤ m) : Phi (totVar m) (m % 3) ≤ 8 * m := by
+-- An admissible prefix is either the first word or at least the runner-up.
+-- The only extra boundary to rule out is its immediate successor; if the
+-- runner-up ends in 1, changing it to 2 changes the variation.
+private theorem transition (k q r : ℕ) (hr : r < 3) (hq : OutsideGap (ranks k) q)
+    (hex : 3 ≤ (ranks k).2 → (ranks k).2%3=1 → q ≠ (ranks k).2+1)
+    (hthree : k=0 → q≠3) :
+    OutsideGap (ranks (k+((r-q%3)+(q%3-r)))) (3*q+r) := by
+  generalize hd : q%3 = d
+  have hdlt : d < 3 := by omega
+  cases k with
+  | zero =>
+    interval_cases d <;> interval_cases r <;>
+      norm_num [ranks,row,rep,OutsideGap] at hq hex hthree ⊢ <;> omega
+  | succ n =>
+    obtain ⟨j,i,hi,rfl⟩ : ∃ j i, i < 4 ∧ n = 4*j+i :=
+      ⟨n/4,n%4,by omega,by omega⟩
+    change OutsideGap (ranks (4*j+i+1+((r-d)+(d-r)))) (3*q+r)
+    rw [show 4*j+i+1+((r-d)+(d-r)) = 4*j+(i+((r-d)+(d-r)))+1 by omega]
+    simp only [block_ranks] at hq hex ⊢
+    interval_cases i <;> interval_cases d <;> interval_cases r <;>
+      norm_num [row,rep,OutsideGap] at hq hex ⊢ <;> omega
+
+theorem gap (m : ℕ) (hm : 0 < m) : OutsideGap (ranks (totVar m)) m := by
   induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.lt_or_ge m 3 with h3 | h3
-    · rw [totVar_small m hm h3]
-      interval_cases m <;> decide
-    · have hq : 1 ≤ m / 3 := by omega
-      have hr : m % 3 < 3 := Nat.mod_lt _ (by norm_num)
-      have hm' : m = 3 * (m / 3) + m % 3 := by omega
-      have ih' := ih (m / 3) (by omega) hq
-      have h00 : ¬ (totVar (m / 3) = 0 ∧ m / 3 % 3 = 0) := fun h =>
-        totVar_zero_mod (m / 3) hq h.1 h.2
-      have hs := step (totVar (m / 3)) (m / 3 % 3) (m % 3) (Nat.mod_lt _ (by norm_num)) hr h00
-      have e := totVar_step (m / 3) (m % 3) hq hr
-      rw [← hm'] at e
-      rw [e, show m % 3 - m / 3 % 3 + (m / 3 % 3 - m % 3) + totVar (m / 3) =
-        totVar (m / 3) + (m % 3 - m / 3 % 3 + (m / 3 % 3 - m % 3)) by ring]
-      have : (8 : ℤ) * m = 3 * (8 * ↑(m / 3)) + 8 * ↑(m % 3) := by
-        conv_lhs => rw [hm']
-        push_cast
-        ring
-      rw [this]
-      linarith
+  | h m ih =>
+    by_cases h : m < 3
+    · interval_cases m <;> unfold OutsideGap <;> decide
+    let q := m/3
+    let r := m%3
+    have hq : 0 < q := by dsimp [q]; omega
+    have hr : r < 3 := Nat.mod_lt _ (by decide)
+    have eqm : m=3*q+r := by dsimp [q,r]; omega
+    have e := transition (totVar q) q r hr (ih q (by dsimp [q]; omega) hq)
+    have witness := (attained (totVar q)).2.1
+    rw [eqm,append_digit q r hq hr]
+    apply e
+    · intro hs hd he
+      exact next_ne _ hs hd (by simpa only [← he] using witness.symm)
+    · intro h0 he
+      exact (by decide : totVar 3 ≠ 0) (he ▸ h0)
 
-/-- Kimberling's conjecture: a(n) is the least positive integer whose base-3 total variation
-is n. -/
-theorem conjecture (n : ℕ) :
-    ∃ m : ℕ, (m : ℤ) = a n ∧ IsLeast {k : ℕ | 0 < k ∧ totVar k = n} m := by
-  refine ⟨b n, (a_eq_b n).symm, ⟨b_pos n, totVar_b n⟩, ?_⟩
-  rintro k ⟨hk, hkn⟩
-  have h1 := Phi_le k hk
-  rw [hkn] at h1
-  have h00 : ¬ (n = 0 ∧ k % 3 = 0) := by
-    rintro ⟨rfl, h⟩
-    exact totVar_zero_mod k hk hkn h
-  have h2 := b_le_Phi n (k % 3) (Nat.mod_lt _ (by norm_num)) h00
-  have : (8 : ℤ) * b n ≤ 8 * k := le_trans h2 h1
-  exact_mod_cast (by linarith : (b n : ℤ) ≤ k)
+private theorem recurrence (n : ℕ) : ((ranks (n+6)).1 : ℤ) =
+    (ranks (n+5)).1 + 2*((ranks (n+4)).1 : ℤ) - 2*((ranks (n+3)).1 : ℤ) +
+    3*((ranks (n+2)).1 : ℤ) - 3*((ranks (n+1)).1 : ℤ) := by
+  obtain ⟨j,i,hi,rfl⟩ : ∃ j i, i < 4 ∧ n = 4*j+i := ⟨n/4,n%4,by omega,by omega⟩
+  have val (s : ℕ) : ranks (4*j+i+(s+1)) = row (rep (j+(i+s)/4)) ((i+s)%4) := by
+    rw [show 4*j+i+(s+1) = 4*j+(i+s)+1 by omega,block_ranks]
+  simp only [val]
+  interval_cases i <;> norm_num [row,rep] <;> ring
 
-/-- Controls: a(0..9) = 1, 3, 6, 11, 20, 33, 60, 101, 182, 303 as in the entry. -/
-lemma controls : (List.range 10).map a = [1, 3, 6, 11, 20, 33, 60, 101, 182, 303] := by decide
+private theorem first_eq (n : ℕ) : a n = (ranks n).1 := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases hn : n < 6
+    · interval_cases n <;> rfl
+    obtain ⟨m,rfl⟩ : ∃ m, n=m+6 := ⟨n-6,by omega⟩
+    rw [a,recurrence m]
+    simp only [ih (m+5) (by omega), ih (m+4) (by omega), ih (m+3) (by omega),
+      ih (m+2) (by omega), ih (m+1) (by omega)]
 
-end OMA.S_oeis_a297443
+-- Both entries are attained, and every positive input other than the first
+-- lies at or beyond the second.
+theorem first_two (n : ℕ) : IsLeast {m : ℕ | 0 < m ∧ totVar m = n} (ranks n).1 ∧
+    IsLeast {m : ℕ | 0 < m ∧ totVar m = n ∧ m ≠ (ranks n).1} (ranks n).2 := by
+  obtain ⟨h₁,h₂,hp,hs⟩ := attained n
+  constructor
+  · refine ⟨⟨hp,h₁⟩,?_⟩
+    rintro m ⟨hm,he⟩
+    have h := gap m hm
+    rw [he] at h
+    rcases h with h|h <;> omega
+  · refine ⟨⟨by omega,h₂,by omega⟩,?_⟩
+    rintro m ⟨hm,he,hn⟩
+    have h := gap m hm
+    rw [he] at h
+    exact h.resolve_left hn
 
+end OMA.TernaryVariation
+
+open OMA.TernaryVariation in
 theorem OMA.solution : type_of% @OMA.S_oeis_a297443.main :=
-  fun n => OMA.S_oeis_a297443.conjecture n
+  fun n => ⟨(ranks n).1,(first_eq n).symm,(first_two n).1⟩

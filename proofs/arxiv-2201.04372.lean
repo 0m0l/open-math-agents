@@ -7,34 +7,13 @@ namespace QuotientsOfForms
 
 variable {p : ℕ} [hp : Fact p.Prime] {m d : ℕ} {F : MvPolynomial (Fin m) ℤ}
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/ddcec1dc226f213b248f851b08e1c305b81e7c17/proofs/mo-128072.lean#L15-L22 (via LTS Wiki)
 lemma eval_scale (hF : F.IsHomogeneous d) (a : ℤ) (x : Fin m → ℤ) :
     eval (fun i => a*x i) F = a^d * eval x F := by
-  classical
-  simp only [eval_eq', Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro t ht
-  have hh := hF (Finsupp.mem_support_iff.mp ht)
-  rw [Finsupp.weight_apply] at hh
-  simp only [Finsupp.sum, Pi.one_apply, smul_eq_mul, mul_one] at hh
-  have ht' : ∑ i, t i = d := by
-    rw [← hh]
-    exact (Finset.sum_subset (Finset.subset_univ _) (by
-      intro i _ hi
-      exact Finsupp.notMem_support_iff.mp hi)).symm
-  simp only [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, ht']
+  simp only [eval_eq, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun t ht => ?_
+  simp only [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, ← hF.degree_eq_sum_deg_support ht]
   ring
-
-lemma scale_rat (hF : F.IsHomogeneous d) {r : ℚ_[p]} (hr : r ∈ ratios p F)
-    (q : ℚ) (hq : q ≠ 0) : r*(q:ℚ_[p])^d ∈ ratios p F := by
-  obtain ⟨x,y,hx,hy,rfl⟩ := hr
-  refine ⟨fun i => q.num*x i, fun i => (q.den:ℤ)*y i, ?_, ?_, ?_⟩
-  all_goals rw [eval_scale hF]
-  · exact mul_ne_zero (pow_ne_zero _ (Rat.num_ne_zero.mpr hq)) hx
-  · exact mul_ne_zero (pow_ne_zero _ (by exact_mod_cast q.den_nz)) hy
-  · rw [eval_scale hF]
-    push_cast
-    rw [Rat.cast_def q, div_pow]
-    ring
 
 noncomputable def near (p : ℕ) [Fact p.Prime] (e : ℝ) (c : ℚ) : Set ℚ_[p] :=
   {z | ‖z - (c:ℚ_[p])‖ < e*‖(c:ℚ_[p])‖}
@@ -87,10 +66,7 @@ lemma finite_cover (hd : 0 < d) {e : ℝ} (he : 0 < e) :
     (isClosed_le continuous_const continuous_norm)
   have hcov : A ⊆ ⋃ c : ℚ, near p e c := by
     intro z hz
-    have hz0 : z ≠ 0 := by
-      have hl : 0 < L := by dsimp [L]; exact zpow_pos (by exact_mod_cast hp.out.pos) _
-      have := hz.2
-      intro h; simp [h] at this; linarith
+    have hz0 := norm_pos_iff.mp ((zpow_pos (by exact_mod_cast hp.out.pos) _).trans_le hz.2)
     let U := {v : ℚ_[p] | ‖z-v‖ < e*‖v‖}
     have ho : IsOpen U := isOpen_lt (by fun_prop) (by fun_prop)
     have hzU : z ∈ U := by simpa [U] using mul_pos he (norm_pos_iff.mpr hz0)
@@ -110,7 +86,13 @@ lemma power_orbit_closure (hF : F.IsHomogeneous d) {r : ℚ_[p]} (hr : r ∈ rat
   have hmap : Set.MapsTo (fun t : ℚ_[p] => r*t^d)
       (Set.range ((↑) : ℚ → ℚ_[p]) ∩ {0}ᶜ) (ratios p F) := by
     rintro _ ⟨⟨q,rfl⟩,hq⟩
-    exact scale_rat hF hr q (by rintro rfl; simp at hq)
+    have hq : q ≠ 0 := by rintro rfl; simp at hq
+    obtain ⟨x,y,hx,hy,rfl⟩ := hr
+    refine ⟨fun i => q.num*x i, fun i => (q.den:ℤ)*y i, by simp [eval_scale hF, *], by simp [eval_scale hF, *], ?_⟩
+    simp only [eval_scale hF]
+    push_cast
+    rw [Rat.cast_def q, div_pow]
+    ring
   have hden := (Padic.denseRange_ratCast p).inter_of_isOpen_right
     (dense_compl_singleton (0:ℚ_[p])) isOpen_compl_singleton
   exact hmap.closure (by fun_prop) (hden a)

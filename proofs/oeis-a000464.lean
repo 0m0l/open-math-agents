@@ -14,9 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-Adapted the even-index sum decomposition and list evaluator from Wentao Li's
-FCPalomar/OeisA000464/Solution.lean. The coefficient recurrence below is proved
-directly for the statement's power series.
+The list evaluator is adapted from Wentao Li's
+FCPalomar/OeisA000464/Solution.lean. Here the recurrence applies to every
+scaled coefficient of the statement's power series.
 -/
 import OMAStatements.S_oeis_a000464
 
@@ -41,99 +41,72 @@ private theorem scaled_mul (F G : ℚ⟦X⟧) (n : ℕ) :
   rw [← hFactorial]
   ring
 
-private theorem sumPairs (f : ℕ → ℚ) (m : ℕ) :
-    ∑ i ∈ range (2 * m), f i = ∑ k ∈ range m, (f (2 * k) + f (2 * k + 1)) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, sum_range_succ, sum_range_succ,
-      ih, sum_range_succ, add_assoc]
+private def cosTerm (n : ℕ) : ℤ :=
+  if n % 2 = 0 then 2 ^ n * (-1) ^ (n / 2) else 0
 
-private theorem scaled_cos_even (k : ℕ) :
-    scaled (rescale (2 : ℚ) (cos ℚ)) (2 * k) = (-4) ^ k := by
-  simp [scaled, coeff_rescale, PowerSeries.cos, Nat.even_iff,
-    show 2 * k / 2 = k by omega, pow_mul]
+private def sinTerm (n : ℕ) : ℤ :=
+  if n % 2 = 0 then 0 else (-1) ^ (n / 2)
+
+private theorem scaled_cos (n : ℕ) :
+    scaled (rescale (2 : ℚ) (cos ℚ)) n = (cosTerm n : ℚ) := by
+  by_cases h : n % 2 = 0 <;>
+    simp [scaled, coeff_rescale, PowerSeries.cos, Nat.even_iff, cosTerm, h]
   field_simp
-  rw [← mul_pow]
-  norm_num
 
-private theorem scaled_cos_odd (k : ℕ) :
-    scaled (rescale (2 : ℚ) (cos ℚ)) (2 * k + 1) = 0 := by
-  have h : (2 * k + 1) % 2 = 1 := by omega
-  simp [scaled, coeff_rescale, PowerSeries.cos, Nat.even_iff, h]
-
-private theorem scaled_sin_odd (k : ℕ) : scaled (sin ℚ) (2 * k + 1) = (-1) ^ k := by
-  simp [scaled, PowerSeries.sin, Nat.even_iff, show (2 * k + 1) % 2 = 1 by omega,
-    show (2 * k + 1) / 2 = k by omega]
+private theorem scaled_sin (n : ℕ) : scaled (sin ℚ) n = (sinTerm n : ℚ) := by
+  by_cases h : n % 2 = 0 <;>
+    simp [scaled, PowerSeries.sin, Nat.even_iff, sinTerm, h]
   field_simp
 
 private theorem recurrence (n : ℕ) :
-    a n + ∑ j ∈ range n, ((2 * n + 1).choose (2 * (j + 1)) : ℚ) *
-      (-4) ^ (j + 1) * a (n - 1 - j) = (-1) ^ n := by
+    scaled egf n + ∑ j ∈ range n, (n.choose (j + 1) : ℚ) * (cosTerm (j + 1) : ℚ) *
+      scaled egf (n - 1 - j) = sinTerm n := by
   let C := rescale (2 : ℚ) (cos ℚ)
   have h0 : constantCoeff C ≠ 0 := by
     simp [C, ← coeff_zero_eq_constantCoeff_apply, coeff_rescale, PowerSeries.cos]
   have hmul : C * egf = sin ℚ := by
     change C * (sin ℚ * C⁻¹) = sin ℚ
     rw [mul_left_comm, PowerSeries.mul_inv_cancel C h0, mul_one]
-  have h := scaled_mul C egf (2 * n + 1)
-  rw [hmul, scaled_sin_odd, show 2 * n + 1 + 1 = 2 * (n + 1) by ring,
-    sumPairs, sum_range_succ'] at h
-  rw [h, add_comm]
-  congr 1
-  · apply sum_congr rfl
-    intro j hj
-    have hj' := mem_range.mp hj
-    dsimp [C]
-    rw [scaled_cos_even, scaled_cos_odd, mul_zero, zero_mul, add_zero,
-      show 2 * n + 1 - 2 * (j + 1) = 2 * (n - 1 - j) + 1 by omega]
-    rfl
-  · dsimp [C]
-    have he : scaled (rescale (2 : ℚ) (cos ℚ)) 0 = 1 := by
-      simpa only [Nat.mul_zero, pow_zero] using scaled_cos_even 0
-    have ho : scaled (rescale (2 : ℚ) (cos ℚ)) 1 = 0 := by
-      simpa only [Nat.mul_zero, Nat.zero_add] using scaled_cos_odd 0
-    rw [he, ho]
-    simp [a, scaled]
+  have h := scaled_mul C egf n
+  rw [hmul, scaled_sin, sum_range_succ'] at h
+  dsimp [C] at h
+  simp_rw [scaled_cos] at h
+  simpa only [show cosTerm 0 = 1 by rfl, Int.cast_one, Nat.choose_zero_right,
+    Nat.cast_one, mul_one, one_mul, Nat.sub_zero, Nat.sub_sub, add_comm] using h.symm
 
 private def chooseFast (n k : ℕ) : ℕ :=
   n.factorial / (k.factorial * (n - k).factorial)
 
 private def step (n : ℕ) (l : List ℤ) : ℤ :=
-  (-1) ^ n - ((List.range n).map fun j =>
-    (chooseFast (2 * n + 1) (2 * (j + 1)) : ℤ) * (-4) ^ (j + 1) * l.getD j 0).sum
+  sinTerm n - ∑ j ∈ range n, (chooseFast n (j + 1) : ℤ) * cosTerm (j + 1) * l.getD j 0
 
 private def values : ℕ → List ℤ
   | 0 => []
-  | n + 1 => step n (values n) :: values n
+  | n + 1 =>
+    let previous := values n
+    step n previous :: previous
 
 private theorem values_getD (n : ℕ) :
-    ∀ j < n, ((values n).getD j 0 : ℚ) = a (n - 1 - j) := by
+    ∀ j < n, ((values n).getD j 0 : ℚ) = scaled egf (n - 1 - j) := by
   induction n with
   | zero => intro j hj; omega
   | succ n ih =>
     intro j hj
     rcases j with _ | j
-    · have hL :
-          (∑ j ∈ range n, (chooseFast (2 * n + 1) (2 * (j + 1)) : ℚ) *
-            (-4) ^ (j + 1) * ((values n).getD j 0 : ℚ)) =
-          ∑ j ∈ range n,
-            ((2 * n + 1).choose (2 * (j + 1)) : ℚ) * (-4) ^ (j + 1) * a (n - 1 - j) := by
-        refine sum_congr rfl fun j hj => ?_
-        have hj' := mem_range.mp hj
-        rw [ih j hj', chooseFast, ← Nat.choose_eq_factorial_div_factorial (by omega)]
-      show (step n (values n) : ℚ) = a (n + 1 - 1 - 0)
-      rw [step, show n + 1 - 1 - 0 = n by omega,
-        show ∀ f : ℕ → ℤ, ((List.range n).map f).sum = ∑ j ∈ range n, f j from fun _ => rfl]
+    · change (step n (values n) : ℚ) = scaled egf n
+      rw [step, Int.cast_sub, Int.cast_sum, sub_eq_iff_eq_add, ← recurrence n]
+      congr 1
+      apply sum_congr rfl
+      intro j hj
+      have hj' := mem_range.mp hj
       push_cast
-      rw [hL]
-      linear_combination (-1 : ℚ) * recurrence n
-    · show ((values n).getD j 0 : ℚ) = a (n + 1 - 1 - (j + 1))
+      rw [chooseFast, ← Nat.choose_eq_factorial_div_factorial (by omega), ih j hj']
+    · show ((values n).getD j 0 : ℚ) = scaled egf (n + 1 - 1 - (j + 1))
       rw [ih j (by omega), show n + 1 - 1 - (j + 1) = n - 1 - j by omega]
 
 private def computed (n : ℕ) : ℤ := (values (n + 1)).getD 0 0
 
-private theorem computed_eq (n : ℕ) : (computed n : ℚ) = a n := by
+private theorem computed_eq (n : ℕ) : (computed n : ℚ) = scaled egf n := by
   simpa [computed] using values_getD (n + 1) 0 (by omega)
 
 end OMA.A000464Proof
@@ -147,9 +120,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a000464.main) := by
   have htotient : Nat.totient 81 = 54 := by decide +kernel
   obtain ⟨z, hz⟩ := h 81 (by norm_num) 1 (by norm_num)
   rw [htotient] at hz
-  change a 55 - a 1 = (81 : ℚ) * z at hz
-  rw [← computed_eq 55, ← computed_eq 1] at hz
-  have hzInt : computed 55 - computed 1 = 81 * z := by exact_mod_cast hz
-  have h1 : computed 1 = 11 := by decide +kernel
-  have h55 : computed 55 % 81 = 65 := by decide +kernel
+  change scaled egf 111 - scaled egf 3 = (81 : ℚ) * z at hz
+  rw [← computed_eq, ← computed_eq] at hz
+  have hzInt : computed 111 - computed 3 = 81 * z := by exact_mod_cast hz
+  have h3 : computed 3 = 11 := by decide +kernel
+  have h111 : computed 111 % 81 = 65 := by decide +kernel
   omega

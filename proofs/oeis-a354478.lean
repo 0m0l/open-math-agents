@@ -14,16 +14,9 @@ private theorem stirlingFirst_lower (n k : ℕ) (hn : 4 ≤ n) (hk₀ : 0 < k)
       rw [Nat.stirlingFirst_succ_succ]
       by_cases hj : j + 1 < n
       · have h := ih (j + 1) hn' (by omega) hj
-        have hcompare : n + 1 ≤ n * (n - 1) := by
-          have h₁ := Nat.mul_le_mul_left n (show 2 ≤ n - 1 by omega)
-          omega
-        calc
-          (n + 1) * (n + 1 - 1) = n * (n + 1) := by simp [Nat.mul_comm]
-          _ ≤ n * (n * (n - 1)) := Nat.mul_le_mul_left n hcompare
-          _ ≤ n * (2 * n.stirlingFirst (j + 1)) := Nat.mul_le_mul_left n h
-          _ ≤ 2 * (n * n.stirlingFirst (j + 1) + n.stirlingFirst j) := by
-            rw [← mul_assoc, mul_comm n 2, mul_assoc]
-            omega
+        have := Nat.mul_le_mul_left (n * n) (show 2 ≤ n - 1 by omega)
+        simp only [Nat.add_sub_cancel]
+        nlinarith [Nat.mul_le_mul_left n h]
       · have hj' : j + 1 = n := by omega
         have h := ih j hn' (by omega) (by omega)
         rw [hj', Nat.stirlingFirst_self, mul_one]

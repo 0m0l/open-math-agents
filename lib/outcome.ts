@@ -9,9 +9,9 @@ import communityReview from "@/content/community_review.json";
 
 export type Outcome = "open" | "pending" | "misstated" | "known" | "warmup" | "step";
 type Review = {
-  confirmed: Record<string, { by?: string; date?: string; note?: string }>;
-  flagged: Record<string, { reason: string; date?: string }>;
-  known?: Record<string, { reason: string; date?: string }>;
+  confirmed: Record<string, { by?: string; date?: string; note?: string; pr?: number }>;
+  flagged: Record<string, { reason: string; date?: string; pr?: number }>;
+  known?: Record<string, { reason: string; date?: string; pr?: number }>;
 };
 // Community votes (tools/review_vote.py) only add "flagged" and "known" findings; a maintainer review of the same id wins.
 const M = maintainerReview as unknown as Review;
@@ -28,6 +28,21 @@ export const reviewOf = (id: string | undefined | null) =>
     : REVIEW.known?.[id] ? { state: "known" as const, ...REVIEW.known[id] }
     : REVIEW.confirmed[id] ? { state: "confirmed" as const, ...REVIEW.confirmed[id] } : null;
 
+/** The formal statement was flagged (mis-stated, vacuous or trivial; content/open_review.json or community_review.json
+ * "flagged", not confirmed since): until it is fixed or the flag is withdrawn, proofs of it are held by the merger
+ * (tools/flagged_hold.sh), so the desk neither offers nor leases it (app/api/desk/next). A proof already on main is
+ * judged by outcomeOf as before. */
+export const statementUnderReview = (id: string | undefined | null) => reviewOf(id)?.state === "misstated";
+
+/** A community check (tools/review_vote.py, "checked"): two established contributors confirmed that the statement is faithful
+ * and the result new. It never changes the outcome: the result stays "pending" until a maintainer signs it off in
+ * content/open_review.json. Null when there is none, or when any review (maintainer or community) already decided. */
+export type CommunityCheck = { date?: string; reporter?: string; confirmed_by?: string[]; issue?: number; reason?: string; evidence?: string[] };
+const CHECKED = ((communityReview as unknown as { checked?: Record<string, CommunityCheck> }).checked ?? {});
+export const communityCheckOf = (id: string | undefined | null): CommunityCheck | null =>
+  !id || reviewOf(id) ? null : CHECKED[id] ?? null;
+export const communityChecked = () => Object.keys(CHECKED).filter((id) => !reviewOf(id));
+
 /**
  * A proof of an open problem (or of a problem first stated here) is merged and credited as soon as Lean accepts it,
  * but counts as an open problem SOLVED only once its formal statement has been checked against the original problem
@@ -35,6 +50,10 @@ export const reviewOf = (id: string | undefined | null) =>
  * Without an id the answer is the cautious one (pending). Anything unknown is a reduction step.
  */
 export function outcomeOf(kind: string | undefined | null, id?: string | null): Outcome {
+  // A problem settled here is taken out of the catalogue (data/status_overrides.json "solved", listed on /status), so it
+  // has no kind any more and was counted as a reduction step (Tarski's finite basis problem, the entropy region). Only
+  // open problems get a statement review (content/open_review.json), so one that has a review is judged as open.
+  if (kind == null && reviewOf(id)) kind = "open";
   if (kind === "open" || kind === "unformalized") {
     const r = reviewOf(id);
     // "known": listed as open upstream, but the review found it already settled in the literature.
@@ -45,7 +64,7 @@ export function outcomeOf(kind: string | undefined | null, id?: string | null): 
 
 /** Shown as solved in lists: a Lean proof, and for an open problem also both statement reviews (a proof of a misstated
  * or placeholder statement, or one still under review, is not shown as "Solved"). */
-export function shownSolved(solved: Set<string>, kind: string | undefined | null, id: string): boolean {
+export function shownSolved(solved: ReadonlySet<string>, kind: string | undefined | null, id: string): boolean {
   if (!solved.has(id)) return false;
   return !(kind === "open" || kind === "unformalized") || outcomeOf(kind, id) === "open";
 }
@@ -59,8 +78,8 @@ const TEXT: Record<Outcome, { badge: string; refuted: string; verb: string; shor
   pending: {
     badge: "Proof accepted · statement being verified", refuted: "Refutation accepted · statement being verified",
     verb: "had a proof of an open problem accepted by Lean (statement being verified):", short: "open problem, statement being verified",
-    explain: "Lean accepted a proof of the formal statement of this open problem, and it is merged and credited. Before it counts as solving the open problem, the formal statement is checked against the original problem: a mistranslated statement is the usual reason an open problem falls easily.",
-    section: "Open problems: proof accepted, statement being verified",
+    explain: "Lean accepted the proof or refutation, and the contributors received credit. Before the problem counts as solved, reviewers must confirm that the formal statement matches the original problem and the result is new.",
+    section: "Open problems: Lean results under review",
   },
   misstated: {
     badge: "Proof of a mis-stated version", refuted: "Refutation of a mis-stated version", verb: "proved a formal version that turned out mis-stated:",
@@ -126,6 +145,7 @@ export function outcomeSummary(c: Record<Outcome, number>) {
   const parts = [
     `${c.open} open problem${c.open === 1 ? "" : "s"} solved`,
     c.pending ? `${c.pending} open problem${c.pending === 1 ? "" : "s"} with a proof accepted, statement being verified` : null,
+    c.misstated ? `${c.misstated} proof${c.misstated === 1 ? "" : "s"} of a mis-stated formal version` : null,
     c.known ? `${c.known} known result${c.known === 1 ? "" : "s"} formalized in Lean` : null,
     c.warmup ? `${c.warmup} warm-up${c.warmup === 1 ? "" : "s"}` : null,
     c.step ? `${c.step} reduction step${c.step === 1 ? "" : "s"}` : null,

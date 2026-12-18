@@ -1,27 +1,16 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R3
 import Mathlib
-
 -- Step Erdos101.erdos_101.R3.H2.R2.H2.R3.H2.R3.H1: hypothesis H1 of reduction Erdos101.erdos_101.R3.H2.R2.H2.R3.H2.R3
 -- Credit: @futurum-dev
 -- four_lines_finite, four_points, line_through and line_mem_four_of_subset are copied from the merged reduction
 -- Erdos101.erdos_101.R5.
-
 /-! Choose L inside A maximizing 2 m |L| - |T| |V(L)|, V(L) the points of T on lines of L: then
 2 m |L| >= 2 m |A| - |T|^2 >= |T|^2 and every point of U = V(L) lies on at least |T| / (2 m) lines of L (removing its
 lines cannot increase the functional). Every line of L keeps its four points in U. Finally the lines of L through a
 point p of U carry pairwise distinct further points of U, so |T| <= 2 m deg(p) <= 2 m |U|. -/
-
 namespace OMA101Core
-
 open EuclideanGeometry
 open scoped Classical
-
-lemma four_lines_finite (S : Finset ℝ²) :
-    (linesWithPointsFor 4 (S : Set ℝ²)).Finite := by
-  apply (S.finite_toSet.image2 (fun p q => line[ℝ, p, q]) S.finite_toSet).subset
-  rintro L ⟨⟨p, hp, q, hq, _, he⟩, _⟩
-  exact ⟨p, hp, q, hq, he⟩
-
 lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (fun p => p ∈ L)).card = 4 := by
@@ -30,13 +19,11 @@ lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     simp [and_comm]
   rw [← Set.ncard_coe_finset, he]
   exact hL.2
-
 lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
     (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) : line[ℝ, p, q] = L := by
   obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
   exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
-
 lemma line_mem_four_of_subset {V S : Finset ℝ²} (hVS : V ⊆ S)
     {L : AffineSubspace ℝ ℝ²} (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²))
     (hsub : S.filter (fun p => p ∈ L) ⊆ V) :
@@ -50,18 +37,14 @@ lemma line_mem_four_of_subset {V S : Finset ℝ²} (hVS : V ⊆ S)
       exact ⟨hVS hpV, hpL⟩
     · rintro ⟨hpS, hpL⟩
       exact ⟨hsub (Finset.mem_filter.mpr ⟨hpS, hpL⟩), hpL⟩
-  have hgt : 1 < (S.filter (fun p => p ∈ L)).card := by omega
-  obtain ⟨p, hp, q, hq, hne⟩ := Finset.one_lt_card.mp hgt
-  have hpV : p ∈ V := hsub hp
-  have hqV : q ∈ V := hsub hq
-  have hpL : p ∈ L := (Finset.mem_filter.mp hp).2
-  have hqL : q ∈ L := (Finset.mem_filter.mp hq).2
-  refine ⟨⟨p, hpV, q, hqV, hne, line_through hL hpL hqL hne⟩, ?_⟩
+  obtain ⟨p, hp, q, hq, hne⟩ :=
+    Finset.one_lt_card.mp (by omega : 1 < (S.filter (fun p => p ∈ L)).card)
+  refine ⟨⟨p, hsub hp, q, hsub hq, hne,
+    line_through hL (Finset.mem_filter.mp hp).2 (Finset.mem_filter.mp hq).2 hne⟩, ?_⟩
   have he : ((V.filter (fun r => r ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ V := by
     ext r
     simp [and_comm]
   rw [← he, Set.ncard_coe_finset, hflt, hcardS]
-
 lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) :
     ∃ A' ⊆ G, m * G.card ≤ m * A'.card + T.card * T.card ∧
       ∀ p ∈ T, (∃ L ∈ A', p ∈ L) → T.card ≤ m * (A'.filter (fun L => p ∈ L)).card := by
@@ -69,13 +52,12 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
     fun L' => T.filter (fun p => ∃ L ∈ L', p ∈ L)
   let f : Finset (AffineSubspace ℝ ℝ²) → ℤ :=
     fun L' => (m : ℤ) * (L'.card : ℤ) - (T.card : ℤ) * ((V L').card : ℤ)
-  obtain ⟨Ls, hLs, hmax⟩ := Finset.exists_max_image G.powerset f
-    ⟨G, Finset.mem_powerset.mpr (Finset.Subset.refl _)⟩
+  obtain ⟨Ls, hLs, hmax⟩ := Finset.exists_max_image G.powerset f ⟨G, Finset.mem_powerset_self _⟩
   rw [Finset.mem_powerset] at hLs
   refine ⟨Ls, hLs, ?_, ?_⟩
   · have h1 : (m : ℤ) * (G.card : ℤ) - (T.card : ℤ) * ((V G).card : ℤ)
         ≤ (m : ℤ) * (Ls.card : ℤ) - (T.card : ℤ) * ((V Ls).card : ℤ) :=
-      hmax G (Finset.mem_powerset.mpr (Finset.Subset.refl _))
+      hmax G (Finset.mem_powerset_self _)
     have hV' : ((V G).card : ℤ) ≤ (T.card : ℤ) := by
       exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
     have a : (T.card : ℤ) * ((V G).card : ℤ) ≤ (T.card : ℤ) * (T.card : ℤ) :=
@@ -124,9 +106,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
     have hfin : (T.card : ℤ) ≤ (m : ℤ) * ((Ls.filter (fun L => p ∈ L)).card : ℤ) := by
       linarith
     exact_mod_cast hfin
-
 end OMA101Core
-
 open EuclideanGeometry OMA101Core in
 open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R3.H1 := by

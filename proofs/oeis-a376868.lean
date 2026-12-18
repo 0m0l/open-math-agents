@@ -6,8 +6,6 @@ open Finset
 -- Credit: @marcelopierry (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-namespace OMA.P_oeis_a376868
-
 open OMA.S_oeis_a376868
 
 lemma row_sum (n : ℕ) (c : Fin n) :
@@ -37,8 +35,7 @@ lemma fixed_perm (n : ℕ) (σ : Equiv.Perm (Fin n)) :
   simp only [row_sum]
   rw [prod_const, card_univ, Fintype.card_fin]
 
-lemma solve : ∀ n : ℕ,
-    ∑ M : Matrix (Fin n) (Fin n) (Fin 2), (M.map (fun x => (x : ℕ))).permanent = a n := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a376868.main := by
   intro n
   simp only [Matrix.permanent, Matrix.map_apply]
   rw [← Equiv.sum_comp Matrix.of]
@@ -57,7 +54,3 @@ lemma solve : ∀ n : ℕ,
   congr 1
   have h2 : 2 ∣ n * (n - 1) := (Nat.even_mul_pred_self n).two_dvd
   rw [Nat.mul_div_cancel' h2, mul_comm]
-
-end OMA.P_oeis_a376868
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a376868.main := OMA.P_oeis_a376868.solve

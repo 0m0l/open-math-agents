@@ -154,11 +154,7 @@ lemma s_mul : PowerSeries.mk (fun m => (S m : ℤ)) * (1 - X) ^ 4 = 1 + X := by
   rcases Nat.lt_or_ge n 4 with hn | hn
   · interval_cases n <;> simp_all
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 4 := ⟨n - 4, by omega⟩
-    simp only [show q + 4 - 1 = q + 3 by omega, show q + 4 - 2 = q + 2 by omega,
-      show q + 4 - 3 = q + 1 by omega, show q + 4 - 4 = q by omega,
-      show 1 ≤ q + 4 by omega, show 2 ≤ q + 4 by omega, show 3 ≤ q + 4 by omega,
-      show 4 ≤ q + 4 by omega, show ¬ q + 4 = 0 by omega, show ¬ q + 4 = 1 by omega,
-      if_true, if_false]
+    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     have d3 : (S (q + 4) : ℤ) = S (q + 3) + ((q : ℤ) + 5) ^ 2 := by
       rw [show q + 4 = (q + 3) + 1 from rfl, S_succ]; push_cast; ring
     have d2 : (S (q + 3) : ℤ) = S (q + 2) + ((q : ℤ) + 4) ^ 2 := by
@@ -209,10 +205,7 @@ theorem recurrence (n : ℕ) (hn : 8 < n) :
     (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5)
       - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-  simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega,
-    show q + 9 - 3 = q + 6 by omega, show q + 9 - 4 = q + 5 by omega,
-    show q + 9 - 5 = q + 4 by omega, show q + 9 - 6 = q + 3 by omega,
-    show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q + 1 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   have hG := gfull
   set G : ℤ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℤ)) with hGdef
   have e1 : G * (1 - X) ^ 8 =
@@ -225,27 +218,8 @@ theorem recurrence (n : ℕ) (hn : 8 < n) :
   have h := congrArg (coeff (q + 9)) hG
   have hc : ∀ k, coeff k G = (a k : ℤ) := fun k => by rw [hGdef, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow', coeff_one, hc] at h
-  simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega,
-    show q + 9 - 3 = q + 6 by omega, show q + 9 - 4 = q + 5 by omega,
-    show q + 9 - 5 = q + 4 by omega, show q + 9 - 6 = q + 3 by omega,
-    show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q + 1 by omega,
-    show 1 ≤ q + 9 by omega, show 2 ≤ q + 9 by omega, show 3 ≤ q + 9 by omega,
-    show 4 ≤ q + 9 by omega, show 5 ≤ q + 9 by omega, show 6 ≤ q + 9 by omega,
-    show 7 ≤ q + 9 by omega, show 8 ≤ q + 9 by omega, show ¬ q + 9 = 0 by omega,
-    show ¬ q + 9 = 1 by omega, show ¬ q + 9 = 2 by omega, if_true, if_false] at h
+  simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at h
   linarith
-
-/-- Controls: the entry's data a(1..30). -/
-theorem controls : a 1 = 10 ∧ a 2 = 53 ∧ a 3 = 200 ∧ a 4 = 606 ∧ a 5 = 1572 ∧ a 6 = 3630 ∧
-    a 7 = 7656 ∧ a 8 = 15015 ∧ a 9 = 27742 ∧ a 10 = 48763 ∧ a 11 = 82160 ∧ a 12 = 133484 ∧
-    a 13 = 210120 ∧ a 14 = 321708 ∧ a 15 = 480624 ∧ a 16 = 702525 ∧ a 17 = 1006962 ∧
-    a 18 = 1418065 ∧ a 19 = 1965304 ∧ a 20 = 2684330 ∧ a 21 = 3617900 ∧ a 22 = 4816890 ∧
-    a 23 = 6341400 ∧ a 24 = 8261955 ∧ a 25 = 10660806 ∧ a 26 = 13633335 ∧ a 27 = 17289568 ∧
-    a 28 = 21755800 ∧ a 29 = 27176336 ∧ a 30 = 33715352 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [a_conv]
-    decide +kernel
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

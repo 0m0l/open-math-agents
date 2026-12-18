@@ -19,7 +19,7 @@ so `a n = ∏_{k < n} Λ n (gcd k n)`.
    than `n`.
 -/
 
-open OMA.S_oeis_a228884
+open OMA.S_oeis_a228884 Finset Matrix
 
 namespace OMA.Proof_oeis_a228884
 
@@ -79,7 +79,7 @@ private lemma zeta_star_eq_inv {n : ℕ} : star (zeta n) = (zeta n)⁻¹ := by
   ring
 
 private lemma geom_sum_root_of_unity {m : ℕ} {w : ℂ} (hw : w ^ m = 1) :
-    ∑ t ∈ Finset.range m, w ^ t = if w = 1 then (m : ℂ) else 0 := by
+    ∑ t ∈ range m, w ^ t = if w = 1 then (m : ℂ) else 0 := by
   by_cases h1 : w = 1
   · subst h1; simp
   · rw [if_neg h1, geom_sum_eq h1, hw, sub_self, zero_div]
@@ -97,59 +97,59 @@ private lemma eigenvalue_eq_Lambda {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
     intro r
     have hnat : Nat.gcd r.val n = ∑ d ∈ n.divisors, if d ∣ r.val then Nat.totient d else 0 := by
       rw [← Nat.sum_totient (Nat.gcd r.val n)]
-      rw [← Finset.sum_filter]
+      rw [← sum_filter]
       congr 1
       ext d
-      simp only [Nat.mem_divisors, Finset.mem_filter, Nat.dvd_gcd_iff]
+      simp only [Nat.mem_divisors, mem_filter, Nat.dvd_gcd_iff]
       constructor
       · rintro ⟨⟨h1, h2⟩, _⟩; exact ⟨⟨h2, by omega⟩, h1⟩
       · rintro ⟨⟨h2, _⟩, h1⟩; exact ⟨⟨h1, h2⟩, Nat.ne_of_gt (Nat.gcd_pos_of_pos_right r.val (by omega))⟩
     rw [hnat]
     push_cast
-    refine Finset.sum_congr rfl fun d _ => ?_
+    refine sum_congr rfl fun d _ => ?_
     split_ifs <;> simp
   calc
     ∑ r : Fin n, ((Nat.gcd r.val n : ℕ) : ℂ) * zeta n ^ (r.val * k)
         = ∑ r : Fin n, (∑ d ∈ n.divisors, if d ∣ r.val then (Nat.totient d : ℂ) else 0) *
             zeta n ^ (r.val * k) := by
-          refine Finset.sum_congr rfl fun r _ => by rw [hgcd_sum r]
+          refine sum_congr rfl fun r _ => by rw [hgcd_sum r]
     _ = ∑ r : Fin n, ∑ d ∈ n.divisors,
           if d ∣ r.val then (Nat.totient d : ℂ) * zeta n ^ (r.val * k) else 0 := by
-          refine Finset.sum_congr rfl fun r _ => ?_
-          rw [Finset.sum_mul]
-          refine Finset.sum_congr rfl fun d _ => by split_ifs <;> ring
+          refine sum_congr rfl fun r _ => ?_
+          rw [sum_mul]
+          refine sum_congr rfl fun d _ => by split_ifs <;> ring
     _ = ∑ d ∈ n.divisors, ∑ r : Fin n,
           if d ∣ r.val then (Nat.totient d : ℂ) * zeta n ^ (r.val * k) else 0 :=
-          Finset.sum_comm
+          sum_comm
     _ = ∑ d ∈ n.divisors,
           if (n / d) ∣ k then (Nat.totient d : ℂ) * ((n / d : ℕ) : ℂ) else 0 := by
-          refine Finset.sum_congr rfl fun d hd => ?_
+          refine sum_congr rfl fun d hd => ?_
           have hdn : d ∣ n := (Nat.mem_divisors.mp hd).1
           have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdn (by omega)
           have hmul_eq : d * (n / d) = n := Nat.mul_div_cancel' hdn
-          rw [← Finset.sum_filter, ← Finset.mul_sum]
+          rw [← sum_filter, ← mul_sum]
           have hbij :
-              (∑ r ∈ Finset.univ.filter (fun r : Fin n => d ∣ r.val), zeta n ^ (r.val * k)) =
-                ∑ t ∈ Finset.range (n / d), (zeta n ^ (d * k)) ^ t := by
-            refine Finset.sum_nbij (fun r : Fin n => r.val / d) ?_ ?_ ?_ ?_
+              (∑ r ∈ univ.filter (fun r : Fin n => d ∣ r.val), zeta n ^ (r.val * k)) =
+                ∑ t ∈ range (n / d), (zeta n ^ (d * k)) ^ t := by
+            refine sum_nbij (fun r : Fin n => r.val / d) ?_ ?_ ?_ ?_
             · intro r hr
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hr ⊢
+              simp only [mem_filter, mem_univ, true_and, mem_range] at hr ⊢
               exact (Nat.div_lt_iff_lt_mul hdpos).mpr (by rw [mul_comm, hmul_eq]; exact r.isLt)
             · intro r1 hr1 r2 hr2 heq
               dsimp only at heq
-              simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hr1 hr2
+              simp only [mem_coe, mem_filter, mem_univ, true_and] at hr1 hr2
               apply Fin.ext
               rw [← Nat.mul_div_cancel' hr1, ← Nat.mul_div_cancel' hr2, heq]
             · intro t ht
-              simp only [Finset.mem_coe, Finset.mem_range] at ht
+              simp only [mem_coe, mem_range] at ht
               have hlt : d * t < n := by
                 rw [← hmul_eq]; exact Nat.mul_lt_mul_of_pos_left ht hdpos
               refine ⟨⟨d * t, hlt⟩, ?_, ?_⟩
-              · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
+              · simp only [mem_coe, mem_filter, mem_univ, true_and]
                 exact dvd_mul_right d t
               · exact Nat.mul_div_cancel_left t hdpos
             · intro r hr
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+              simp only [mem_filter, mem_univ, true_and] at hr
               rw [← pow_mul]
               congr 1
               calc r.val * k = d * (r.val / d) * k := by rw [Nat.mul_div_cancel' hr]
@@ -179,16 +179,16 @@ private lemma eigenvalue_eq_Lambda {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
           · rw [if_neg (fun h => hdiv (hiff.mp h)), if_neg hdiv, mul_zero]
     _ = ((Λ n (Nat.gcd k n) : ℕ) : ℂ) := by
           unfold Λ
-          rw [← Finset.sum_filter]
+          rw [← sum_filter]
           push_cast
-          refine Finset.sum_nbij (fun d => n / d) ?_ ?_ ?_ ?_
+          refine sum_nbij (fun d => n / d) ?_ ?_ ?_ ?_
           · intro d hd
-            simp only [Finset.mem_filter, Nat.mem_divisors, Nat.dvd_gcd_iff] at hd ⊢
+            simp only [mem_filter, Nat.mem_divisors, Nat.dvd_gcd_iff] at hd ⊢
             exact ⟨⟨hd.2, Nat.div_dvd_of_dvd hd.1.1⟩,
               Nat.ne_of_gt (Nat.gcd_pos_of_pos_right k (by omega))⟩
           · intro d1 hd1 d2 hd2 heq
             dsimp only at heq
-            simp only [Finset.mem_coe, Finset.mem_filter, Nat.mem_divisors] at hd1 hd2
+            simp only [mem_coe, mem_filter, Nat.mem_divisors] at hd1 hd2
             have h1 := Nat.mul_div_cancel' hd1.1.1
             have h2 := Nat.mul_div_cancel' hd2.1.1
             have hpos : 0 < n / d1 := Nat.div_pos (Nat.le_of_dvd (by omega) hd1.1.1)
@@ -196,13 +196,13 @@ private lemma eigenvalue_eq_Lambda {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
             rw [heq] at h1
             exact Nat.eq_of_mul_eq_mul_right (by rwa [← heq]) (h1.trans h2.symm)
           · intro e he
-            simp only [Finset.mem_coe, Nat.mem_divisors, Nat.dvd_gcd_iff] at he
+            simp only [mem_coe, Nat.mem_divisors, Nat.dvd_gcd_iff] at he
             refine ⟨n / e, ?_, Nat.div_div_self he.1.2 (by omega)⟩
-            simp only [Finset.mem_coe, Finset.mem_filter, Nat.mem_divisors]
+            simp only [mem_coe, mem_filter, Nat.mem_divisors]
             refine ⟨⟨Nat.div_dvd_of_dvd he.1.2, by omega⟩, ?_⟩
             rw [Nat.div_div_self he.1.2 (by omega)]; exact he.1.1
           · intro d hd
-            simp only [Finset.mem_filter, Nat.mem_divisors] at hd
+            simp only [mem_filter, Nat.mem_divisors] at hd
             rw [Nat.div_div_self hd.1.1 (by omega)]
             ring
 
@@ -210,29 +210,29 @@ private lemma a_eq_prod_Lambda {n : ℕ} (hn : 1 ≤ n) :
     a n = ∏ k : Fin n, ((Λ n (Nat.gcd k.val n) : ℕ) : ℤ) := by
   have hC : ((a n : ℤ) : ℂ) = ∏ k : Fin n, ((Λ n (Nat.gcd k.val n) : ℕ) : ℂ) := by
     let M : Matrix (Fin n) (Fin n) ℂ :=
-      Matrix.of fun i j : Fin n => ((Int.gcd ((i.val : ℤ) - (j.val : ℤ)) n : ℕ) : ℂ)
+      of fun i j : Fin n => ((Int.gcd ((i.val : ℤ) - (j.val : ℤ)) n : ℕ) : ℂ)
     let F : Matrix (Fin n) (Fin n) ℂ :=
-      Matrix.of fun i k : Fin n => zeta n ^ (i.val * k.val)
+      of fun i k : Fin n => zeta n ^ (i.val * k.val)
     let D : Matrix (Fin n) (Fin n) ℂ :=
-      Matrix.diagonal fun k : Fin n => ((Λ n (Nat.gcd k.val n) : ℕ) : ℂ)
+      diagonal fun k : Fin n => ((Λ n (Nat.gcd k.val n) : ℕ) : ℂ)
     have hMa : ((a n : ℤ) : ℂ) = M.det := by
       unfold a
-      change (Int.castRingHom ℂ) (Matrix.det _) = M.det
+      change (Int.castRingHom ℂ) (det _) = M.det
       rw [RingHom.map_det]
       congr 1
       ext i j
-      simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, eq_intCast, M]
+      simp only [RingHom.mapMatrix_apply, map_apply, of_apply, eq_intCast, M]
       rw [show ((i : ℕ) : ℤ) + 1 - (((j : ℕ) : ℤ) + 1) = (i.val : ℤ) - (j.val : ℤ) by ring]; push_cast; rfl
     -- Step 1: F * Fᴴ = n • 1 so det F ≠ 0
     have hFF : F * F.conjTranspose = (n : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ) := by
       ext i j
-      simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, F, Matrix.of_apply,
-        Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+      simp only [mul_apply, conjTranspose_apply, F, of_apply,
+        Matrix.smul_apply, one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
       have hterm :
           ∑ k : Fin n, zeta n ^ (i.val * k.val) * star (zeta n ^ (j.val * k.val)) =
-            ∑ t ∈ Finset.range n, (zeta n ^ i.val * (zeta n ^ j.val)⁻¹) ^ t := by
+            ∑ t ∈ range n, (zeta n ^ i.val * (zeta n ^ j.val)⁻¹) ^ t := by
         rw [← Fin.sum_univ_eq_sum_range]
-        refine Finset.sum_congr rfl fun k _ => ?_
+        refine sum_congr rfl fun k _ => ?_
         rw [star_pow, zeta_star_eq_inv, mul_pow, ← pow_mul, ← inv_pow, ← pow_mul]
       rw [hterm]
       have hpow : (zeta n ^ i.val * (zeta n ^ j.val)⁻¹) ^ n = 1 := by
@@ -287,8 +287,8 @@ private lemma a_eq_prod_Lambda {n : ℕ} (hn : 1 ≤ n) :
       · rw [if_neg (fun h => hij (hiff.mp h)), if_neg hij]
     have hdetF_ne : F.det ≠ 0 := by
       intro h0
-      have hdet := congrArg Matrix.det hFF
-      rw [Matrix.det_mul, h0, zero_mul, Matrix.det_smul, Fintype.card_fin, Matrix.det_one,
+      have hdet := congrArg det hFF
+      rw [det_mul, h0, zero_mul, det_smul, Fintype.card_fin, det_one,
         mul_one] at hdet
       have hnC : (n : ℂ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
       exact pow_ne_zero n hnC hdet.symm
@@ -296,12 +296,12 @@ private lemma a_eq_prod_Lambda {n : ℕ} (hn : 1 ≤ n) :
     have hMF : M * F = F * D := by
       ext i k
       dsimp only [D]
-      rw [Matrix.mul_diagonal]
-      simp only [Matrix.mul_apply, M, F, Matrix.of_apply]
-      rw [← eigenvalue_eq_Lambda hn k.val, Finset.mul_sum]
-      refine Finset.sum_nbij (fun j : Fin n => (⟨(j.val + n - i.val) % n, Nat.mod_lt _ (by omega)⟩ : Fin n))
+      rw [mul_diagonal]
+      simp only [mul_apply, M, F, of_apply]
+      rw [← eigenvalue_eq_Lambda hn k.val, mul_sum]
+      refine sum_nbij (fun j : Fin n => (⟨(j.val + n - i.val) % n, Nat.mod_lt _ (by omega)⟩ : Fin n))
         ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
+      · intro _ _; exact mem_univ _
       · intro j1 _ j2 _ heq
         have hv := congrArg Fin.val heq
         dsimp at hv
@@ -319,7 +319,7 @@ private lemma a_eq_prod_Lambda {n : ℕ} (hn : 1 ≤ n) :
         rw [h1, h2] at hv
         split_ifs at hv <;> omega
       · intro r _
-        refine ⟨⟨(i.val + r.val) % n, Nat.mod_lt _ (by omega)⟩, Finset.mem_univ _, ?_⟩
+        refine ⟨⟨(i.val + r.val) % n, Nat.mod_lt _ (by omega)⟩, mem_univ _, ?_⟩
         apply Fin.ext; dsimp
         by_cases h : i.val + r.val < n
         · rw [Nat.mod_eq_of_lt h, show i.val + r.val + n - i.val = r.val + n by omega,
@@ -359,8 +359,8 @@ private lemma a_eq_prod_Lambda {n : ℕ} (hn : 1 ≤ n) :
             Nat.mul_mod, hr_mod, Nat.mod_eq_of_lt k.isLt, zeta_pow_mod hn]
         rw [hgcd_eq, hzeta_eq]
         ring
-    have hdet := congrArg Matrix.det hMF
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal] at hdet
+    have hdet := congrArg det hMF
+    rw [det_mul, det_mul, det_diagonal] at hdet
     rw [hMa]
     exact mul_right_cancel₀ hdetF_ne (by rw [hdet, mul_comm])
   exact_mod_cast hC
@@ -370,7 +370,7 @@ private lemma a_eq_prod_Lambda {n : ℕ} (hn : 1 ≤ n) :
 private lemma Lambda_pos {n g : ℕ} (hn : 1 ≤ n) (hg : 1 ≤ g) : 0 < Λ n g := by
   unfold Λ
   have h1mem : 1 ∈ g.divisors := Nat.mem_divisors.mpr ⟨one_dvd g, by omega⟩
-  have hle := Finset.single_le_sum (f := fun e => e * Nat.totient (n / e))
+  have hle := single_le_sum (f := fun e => e * Nat.totient (n / e))
     (fun _ _ => Nat.zero_le _) h1mem
   simp only [one_mul, Nat.div_one] at hle
   have hphi : 0 < Nat.totient n := Nat.totient_pos.mpr (by omega)
@@ -382,13 +382,13 @@ private lemma Lambda_one (n : ℕ) : Λ n 1 = Nat.totient n := by
 private lemma Lambda_self {n : ℕ} (hn : 1 ≤ n) :
     Λ n n = ∑ d ∈ n.divisors, Nat.totient d * (n / d) := by
   unfold Λ
-  refine Finset.sum_nbij (fun e => n / e) ?_ ?_ ?_ ?_
+  refine sum_nbij (fun e => n / e) ?_ ?_ ?_ ?_
   · intro e he
     have hen := (Nat.mem_divisors.mp he).1
     exact Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd hen, by omega⟩
   · intro e1 he1 e2 he2 heq
     dsimp only at heq
-    simp only [Finset.mem_coe, Nat.mem_divisors] at he1 he2
+    simp only [mem_coe, Nat.mem_divisors] at he1 he2
     have h1 := Nat.mul_div_cancel' he1.1
     have h2 := Nat.mul_div_cancel' he2.1
     have hpos : 0 < n / e1 := Nat.div_pos (Nat.le_of_dvd (by omega) he1.1)
@@ -396,9 +396,9 @@ private lemma Lambda_self {n : ℕ} (hn : 1 ≤ n) :
     rw [heq] at h1
     exact Nat.eq_of_mul_eq_mul_right (by rwa [← heq]) (h1.trans h2.symm)
   · intro d hd
-    simp only [Finset.mem_coe, Nat.mem_divisors] at hd
+    simp only [mem_coe, Nat.mem_divisors] at hd
     refine ⟨n / d, ?_, Nat.div_div_self hd.1 (by omega)⟩
-    simp only [Finset.mem_coe, Nat.mem_divisors]
+    simp only [mem_coe, Nat.mem_divisors]
     exact ⟨Nat.div_dvd_of_dvd hd.1, by omega⟩
   · intro e he
     have hen := (Nat.mem_divisors.mp he).1
@@ -409,15 +409,15 @@ private lemma Lambda_mul {n1 n2 g1 g2 : ℕ} (hcop : Nat.Coprime n1 n2)
     Λ (n1 * n2) (g1 * g2) = Λ n1 g1 * Λ n2 g2 := by
   unfold Λ
   have hgcop : Nat.Coprime g1 g2 := hcop.coprime_dvd_left hg1 |>.coprime_dvd_right hg2
-  rw [Finset.sum_mul_sum]
-  rw [← Finset.sum_product']
-  refine (Finset.sum_nbij (fun p : ℕ × ℕ => p.1 * p.2) ?_ ?_ ?_ ?_).symm
+  rw [sum_mul_sum]
+  rw [← sum_product']
+  refine (sum_nbij (fun p : ℕ × ℕ => p.1 * p.2) ?_ ?_ ?_ ?_).symm
   · intro p hp
-    simp only [Finset.mem_product, Nat.mem_divisors] at hp ⊢
+    simp only [mem_product, Nat.mem_divisors] at hp ⊢
     exact ⟨mul_dvd_mul hp.1.1 hp.2.1, mul_ne_zero hp.1.2 hp.2.2⟩
   · intro p1 hp1 p2 hp2 heq
     dsimp only at heq
-    simp only [Finset.mem_coe, Finset.mem_product, Nat.mem_divisors] at hp1 hp2
+    simp only [mem_coe, mem_product, Nat.mem_divisors] at hp1 hp2
     have hc1 : Nat.Coprime p1.1 p2.2 := (hgcop.coprime_dvd_left hp1.1.1).coprime_dvd_right hp2.2.1
     have hc2 : Nat.Coprime p2.1 p1.2 := (hgcop.coprime_dvd_left hp2.1.1).coprime_dvd_right hp1.2.1
     have hd1 : p1.1 ∣ p2.1 := hc1.dvd_of_dvd_mul_right ⟨p1.2, heq.symm⟩
@@ -427,16 +427,16 @@ private lemma Lambda_mul {n1 n2 g1 g2 : ℕ} (hcop : Nat.Coprime n1 n2)
     have hsnd : p1.2 = p2.2 := Nat.eq_of_mul_eq_mul_left hp1pos (by rwa [← hfst] at heq)
     exact Prod.ext hfst hsnd
   · intro e he
-    simp only [Finset.mem_coe, Nat.mem_divisors] at he
+    simp only [mem_coe, Nat.mem_divisors] at he
     refine ⟨(Nat.gcd e g1, Nat.gcd e g2), ?_, ?_⟩
-    · simp only [Finset.mem_coe, Finset.mem_product, Nat.mem_divisors]
+    · simp only [mem_coe, mem_product, Nat.mem_divisors]
       exact ⟨⟨Nat.gcd_dvd_right e g1, left_ne_zero_of_mul he.2⟩,
         ⟨Nat.gcd_dvd_right e g2, right_ne_zero_of_mul he.2⟩⟩
     · have h1 : Nat.gcd e (g1 * g2) = e := Nat.gcd_eq_left he.1
       dsimp only
       rw [← hgcop.gcd_mul e, h1]
   · intro p hp
-    simp only [Finset.mem_product, Nat.mem_divisors] at hp
+    simp only [mem_product, Nat.mem_divisors] at hp
     have hd1 : p.1 ∣ n1 := hp.1.1.trans hg1
     have hd2 : p.2 ∣ n2 := hp.2.1.trans hg2
     have hdiv : (n1 * n2) / (p.1 * p.2) = (n1 / p.1) * (n2 / p.2) :=
@@ -451,7 +451,7 @@ private lemma Lambda_prime_pow {q a b : ℕ} (hq : q.Prime) (ha : 1 ≤ a) (hba 
       if b < a then (b + 1) * q ^ (a - 1) * (q - 1)
       else q ^ (a - 1) * ((a + 1) * q - a) := by
   unfold Λ
-  rw [Nat.divisors_prime_pow hq, Finset.sum_map]
+  rw [Nat.divisors_prime_pow hq, sum_map]
   simp only [Function.Embedding.coeFn_mk]
   have hterm_lt : ∀ j : ℕ, j < a → q ^ j * Nat.totient (q ^ a / q ^ j) = q ^ (a - 1) * (q - 1) := by
     intro j hj
@@ -463,19 +463,19 @@ private lemma Lambda_prime_pow {q a b : ℕ} (hq : q.Prime) (ha : 1 ≤ a) (hba 
   by_cases hlt : b < a
   · rw [if_pos hlt]
     have hsum :
-        ∑ j ∈ Finset.range (b + 1), q ^ j * Nat.totient (q ^ a / q ^ j) =
-          ∑ _j ∈ Finset.range (b + 1), q ^ (a - 1) * (q - 1) :=
-      Finset.sum_congr rfl fun j hj => hterm_lt j (by have := Finset.mem_range.mp hj; omega)
-    rw [hsum, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_assoc]
+        ∑ j ∈ range (b + 1), q ^ j * Nat.totient (q ^ a / q ^ j) =
+          ∑ _j ∈ range (b + 1), q ^ (a - 1) * (q - 1) :=
+      sum_congr rfl fun j hj => hterm_lt j (by have := mem_range.mp hj; omega)
+    rw [hsum, sum_const, card_range, smul_eq_mul, mul_assoc]
   · rw [if_neg hlt]
     have hba_eq : b = a := by omega
     subst hba_eq
-    rw [Finset.sum_range_succ, Nat.div_self (pow_pos hq.pos b), Nat.totient_one, mul_one]
+    rw [sum_range_succ, Nat.div_self (pow_pos hq.pos b), Nat.totient_one, mul_one]
     have hsum :
-        ∑ j ∈ Finset.range b, q ^ j * Nat.totient (q ^ b / q ^ j) =
-          ∑ _j ∈ Finset.range b, q ^ (b - 1) * (q - 1) :=
-      Finset.sum_congr rfl fun j hj => hterm_lt j (Finset.mem_range.mp hj)
-    rw [hsum, Finset.sum_const, Finset.card_range, smul_eq_mul]
+        ∑ j ∈ range b, q ^ j * Nat.totient (q ^ b / q ^ j) =
+          ∑ _j ∈ range b, q ^ (b - 1) * (q - 1) :=
+      sum_congr rfl fun j hj => hterm_lt j (mem_range.mp hj)
+    rw [hsum, sum_const, card_range, smul_eq_mul]
     have hqb : q ^ b = q ^ (b - 1) * q := by
       have : b = (b - 1) + 1 := by omega
       conv_lhs => rw [this, pow_succ]
@@ -649,71 +649,73 @@ end
 
 end OMA.Proof_oeis_a228884
 
+open OMA.Proof_oeis_a228884
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a228884.main := by
   constructor
   · intro n hn
-    rw [OMA.Proof_oeis_a228884.a_eq_prod_Lambda hn]
+    rw [a_eq_prod_Lambda hn]
     constructor
-    · refine Finset.prod_pos fun k _ => ?_
-      have hpos : 0 < OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n) :=
-        OMA.Proof_oeis_a228884.Lambda_pos hn (Nat.gcd_pos_of_pos_right k.val (by omega))
+    · refine prod_pos fun k _ => ?_
+      have hpos : 0 < Λ n (Nat.gcd k.val n) :=
+        Lambda_pos hn (Nat.gcd_pos_of_pos_right k.val (by omega))
       exact_mod_cast hpos
     · rcases eq_or_lt_of_le hn with rfl | hn2
-      · simp [b, OMA.Proof_oeis_a228884.Λ]
-      · -- For n ≥ 2, k = 0 and {k | Coprime k n} are disjoint subsets of Finset.univ!
-        have hnat_dvd : b n ∣ ∏ k : Fin n, OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n) := by
-          let S_cop : Finset (Fin n) := Finset.univ.filter fun k : Fin n => Nat.Coprime k.val n
+      · simp [b, Λ]
+      · -- For n ≥ 2, k = 0 and {k | Coprime k n} are disjoint subsets of univ!
+        have hnat_dvd : b n ∣ ∏ k : Fin n, Λ n (Nat.gcd k.val n) := by
+          let S_cop : Finset (Fin n) := univ.filter fun k : Fin n => Nat.Coprime k.val n
           let v0 : Fin n := ⟨0, by omega⟩
           have hv0_not : v0 ∉ S_cop := by
-            simp only [S_cop, Finset.mem_filter, Finset.mem_univ, true_and, v0, Nat.coprime_zero_left]
+            simp only [S_cop, mem_filter, mem_univ, true_and, v0, Nat.coprime_zero_left]
             omega
-          have hsub : insert v0 S_cop ⊆ Finset.univ := Finset.subset_univ _
+          have hsub : insert v0 S_cop ⊆ univ := subset_univ _
           have hprod_dvd :
-              (∏ k ∈ insert v0 S_cop, OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n)) ∣
-                ∏ k : Fin n, OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n) :=
-            Finset.prod_dvd_prod_of_subset _ _ _ hsub
+              (∏ k ∈ insert v0 S_cop, Λ n (Nat.gcd k.val n)) ∣
+                ∏ k : Fin n, Λ n (Nat.gcd k.val n) :=
+            prod_dvd_prod_of_subset _ _ _ hsub
           refine dvd_trans ?_ hprod_dvd
-          rw [Finset.prod_insert hv0_not]
-          have h0 : OMA.Proof_oeis_a228884.Λ n (Nat.gcd v0.val n) =
+          rw [prod_insert hv0_not]
+          have h0 : Λ n (Nat.gcd v0.val n) =
               ∑ d ∈ n.divisors, Nat.totient d * (n / d) := by
             simp only [v0, Nat.gcd_zero_left]
-            exact OMA.Proof_oeis_a228884.Lambda_self hn
+            exact Lambda_self hn
           have hcop_prod :
-              ∏ k ∈ S_cop, OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n) =
+              ∏ k ∈ S_cop, Λ n (Nat.gcd k.val n) =
                 Nat.totient n ^ Nat.totient n := by
             have hconst :
-                ∏ k ∈ S_cop, OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n) =
+                ∏ k ∈ S_cop, Λ n (Nat.gcd k.val n) =
                   ∏ _k ∈ S_cop, Nat.totient n := by
-              refine Finset.prod_congr rfl fun k hk => ?_
-              have hkc : Nat.Coprime k.val n := (Finset.mem_filter.mp hk).2
-              rw [hkc.gcd_eq_one, OMA.Proof_oeis_a228884.Lambda_one]
-            rw [hconst, Finset.prod_const]
+              refine prod_congr rfl fun k hk => ?_
+              have hkc : Nat.Coprime k.val n := (mem_filter.mp hk).2
+              rw [hkc.gcd_eq_one, Lambda_one]
+            rw [hconst, prod_const]
             congr 1
             have hcard : S_cop.card = Nat.totient n := by
               rw [Nat.totient_eq_card_coprime]
-              refine Finset.card_bij (fun k _ => k.val) ?_ ?_ ?_
+              refine card_bij (fun k _ => k.val) ?_ ?_ ?_
               · intro k hk
-                simp only [S_cop, Finset.mem_filter, Finset.mem_univ, true_and,
-                  Finset.mem_range] at hk ⊢
+                simp only [S_cop, mem_filter, mem_univ, true_and,
+                  mem_range] at hk ⊢
                 exact ⟨k.isLt, hk.symm⟩
               · intro k1 _ k2 _ heq; exact Fin.ext heq
               · intro j hj
-                simp only [Finset.mem_filter, Finset.mem_range] at hj
-                exact ⟨⟨j, hj.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj.2.symm⟩, rfl⟩
+                simp only [mem_filter, mem_range] at hj
+                exact ⟨⟨j, hj.1⟩, mem_filter.mpr ⟨mem_univ _, hj.2.symm⟩, rfl⟩
             exact hcard
           rw [h0, hcop_prod]
           unfold b
           rw [mul_comm]
-        have hcast : (∏ k : Fin n, ((OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n) : ℕ) : ℤ)) =
-            ((∏ k : Fin n, OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n) : ℕ) : ℤ) := by
+        have hcast : (∏ k : Fin n, ((Λ n (Nat.gcd k.val n) : ℕ) : ℤ)) =
+            ((∏ k : Fin n, Λ n (Nat.gcd k.val n) : ℕ) : ℤ) := by
           push_cast; rfl
         rw [hcast]
         exact Int.natCast_dvd_natCast.mpr hnat_dvd
   · intro n hn hcomp p hp hpdvd
-    rw [OMA.Proof_oeis_a228884.a_eq_prod_Lambda (by omega)] at hpdvd
-    have hcast : (∏ k : Fin n, ((OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n) : ℕ) : ℤ)) =
-        ((∏ k : Fin n, OMA.Proof_oeis_a228884.Λ n (Nat.gcd k.val n) : ℕ) : ℤ) := by
+    rw [a_eq_prod_Lambda (by omega)] at hpdvd
+    have hcast : (∏ k : Fin n, ((Λ n (Nat.gcd k.val n) : ℕ) : ℤ)) =
+        ((∏ k : Fin n, Λ n (Nat.gcd k.val n) : ℕ) : ℤ) := by
       push_cast; rfl
     rw [hcast, Int.natCast_dvd_natCast] at hpdvd
     obtain ⟨k, _, hpk⟩ := (Prime.dvd_finsetProd_iff hp.prime _).mp hpdvd
-    exact OMA.Proof_oeis_a228884.prime_dvd_Lambda_lt hn hcomp (Nat.gcd_dvd_right k.val n) hp hpk
+    exact prime_dvd_Lambda_lt hn hcomp (Nat.gcd_dvd_right k.val n) hp hpk

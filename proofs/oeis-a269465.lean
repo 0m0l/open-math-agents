@@ -91,16 +91,10 @@ private theorem a_succ (n : ℕ) : a (n + 1) = 7 * (cnt 7 n).1 := by
     fun c => F_eq (α := Fin 7) n none c
   simp [h]
 
-private theorem cnt_rec (n : ℕ) :
-    (cnt 7 (n + 3)).1 + 18 * (cnt 7 (n + 1)).1 + 72 * (cnt 7 n).1 = 11 * (cnt 7 (n + 2)).1 := by
-  simp only [cnt]
+private theorem a_rec (n : ℕ) : a (n + 4) + 18 * a (n + 2) + 72 * a (n + 1) = 11 * a (n + 3) := by
+  simp only [a_succ, cnt]
   norm_num
   ring
-
-private theorem a_rec (n : ℕ) : a (n + 4) + 18 * a (n + 2) + 72 * a (n + 1) = 11 * a (n + 3) := by
-  rw [a_succ, a_succ, a_succ, a_succ]
-  have := cnt_rec n
-  omega
 
 private theorem a1 : a 1 = 7 := by rw [a_succ]; rfl
 private theorem a2 : a 2 = 49 := by rw [a_succ]; rfl
@@ -121,34 +115,18 @@ private theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  match n with
+  | 0 | 1 | 2 | 3 => simp [a1, a2, a3]
+  | m + 4 => have := a_rec m; simp; omega
 
 private noncomputable def S (n : ℕ) : ℝ :=
   -73 * 3 ^ n * 4 ^ (1 + n) + (949 - 103 * Real.sqrt 73) * (5 - Real.sqrt 73) ^ n +
     (5 + Real.sqrt 73) ^ n * (949 + 103 * Real.sqrt 73)
 
-private theorem root_step (y : ℝ) (h : y ^ 2 = 10 * y + 48) (j : ℕ) :
-    y ^ (j + 3) = 22 * y ^ (j + 2) - 72 * y ^ (j + 1) - 576 * y ^ j := by
-  linear_combination (y ^ j * (y - 12)) * h
-
 private theorem S_rec (j : ℕ) :
     S (j + 4) = 22 * S (j + 3) - 72 * S (j + 2) - 576 * S (j + 1) := by
-  have hs : Real.sqrt 73 ^ 2 = 73 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step (5 - Real.sqrt 73) (by linear_combination hs) (j + 1)
-  have h2 := root_step (5 + Real.sqrt 73) (by linear_combination hs) (j + 1)
   unfold S
-  rw [h1, h2]
-  ring
+  linear_combination ((949 - 103 * √73) * (5 - √73) ^ (j + 1) * (-7 - √73) + (949 + 103 * √73) * (5 + √73) ^ (j + 1) * (√73 - 7)) * Real.sq_sqrt (show (0:ℝ) ≤ 73 by norm_num)
 
 private theorem closed (m : ℕ) :
     (a (m + 1) : ℝ) * (10512 * 2 ^ (m + 1)) = 7 * S (m + 1) ∧

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a345013
 
+open Polynomial
+
 -- Credit: @LordMike. Shortened from the proof by @Volkopat.
 
 namespace OMA.P_oeis_a345013
@@ -39,33 +41,33 @@ private lemma W2 (m : ℕ) (x : ℤ) :
   ring
 
 private lemma coeff_one_sub_X_sq_pow (m k : ℕ) :
-    ((1 - Polynomial.X ^ 2 : Polynomial ℤ) ^ m).coeff k =
+    ((1 - X ^ 2 : Polynomial ℤ) ^ m).coeff k =
       if k % 2 = 0 then (-1 : ℤ) ^ (k / 2) * (Nat.choose m (k / 2) : ℤ) else 0 := by
-  have hbin : (1 - Polynomial.X ^ 2 : Polynomial ℤ) ^ m =
+  have hbin : (1 - X ^ 2 : Polynomial ℤ) ^ m =
       ∑ j ∈ Finset.range (m + 1),
-        Polynomial.C ((-1 : ℤ) ^ j * (Nat.choose m j : ℤ)) * Polynomial.X ^ (2 * j) := by
-    have h := add_pow (-(Polynomial.X ^ 2) : Polynomial ℤ) 1 m
-    have hsub : (1 - Polynomial.X ^ 2 : Polynomial ℤ) = -(Polynomial.X ^ 2) + 1 := by ring
+        C ((-1 : ℤ) ^ j * (Nat.choose m j : ℤ)) * X ^ (2 * j) := by
+    have h := add_pow (-(X ^ 2) : Polynomial ℤ) 1 m
+    have hsub : (1 - X ^ 2 : Polynomial ℤ) = -(X ^ 2) + 1 := by ring
     rw [hsub, h]
     refine Finset.sum_congr rfl (fun j _ => ?_)
     rw [one_pow, mul_one, neg_pow, ← pow_mul, map_mul, map_pow, map_neg, map_one, map_natCast]
     ring
-  rw [hbin, Polynomial.finsetSum_coeff]
+  rw [hbin, finsetSum_coeff]
   by_cases hev : k % 2 = 0
   · rw [if_pos hev]
     by_cases hkm : k / 2 ≤ m
     · rw [Finset.sum_eq_single (k / 2)]
-      · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos (by omega), mul_one]
+      · rw [coeff_C_mul, coeff_X_pow, if_pos (by omega), mul_one]
       · intro j _ hne
-        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+        rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
       · intro h; exfalso; exact h (Finset.mem_range.mpr (by omega))
     · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
       refine Finset.sum_eq_zero (fun j hj => ?_)
       have hjle : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+      rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
   · rw [if_neg hev]
     refine Finset.sum_eq_zero (fun j _ => ?_)
-    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+    rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
 
 private lemma choose_two_mul_eq (r : ℕ) :
     2 * Nat.choose (2 * r + 1) r = Nat.choose (2 * r + 2) (r + 1) := by
@@ -94,28 +96,28 @@ private lemma identity2_succ (m : ℕ) :
   have h1 := W2 m (-1)
   rw [show (-1 : ℤ) - 1 = -2 by norm_num] at h1
   rw [← h1]
-  have hfac : (1 + Polynomial.X : Polynomial ℤ) ^ (m + 2) * (Polynomial.X + Polynomial.C (-1 : ℤ)) ^ m =
-      Polynomial.C ((-1 : ℤ) ^ m) * ((1 + Polynomial.C 2 * Polynomial.X + Polynomial.X ^ 2) *
-        (1 - Polynomial.X ^ 2) ^ m) := by
-    have hneg : (Polynomial.X + Polynomial.C (-1 : ℤ) : Polynomial ℤ) = -(1 - Polynomial.X) := by
+  have hfac : (1 + X : Polynomial ℤ) ^ (m + 2) * (X + C (-1 : ℤ)) ^ m =
+      C ((-1 : ℤ) ^ m) * ((1 + C 2 * X + X ^ 2) *
+        (1 - X ^ 2) ^ m) := by
+    have hneg : (X + C (-1 : ℤ) : Polynomial ℤ) = -(1 - X) := by
       rw [map_neg, map_one]; ring
     rw [hneg, neg_pow, show m + 2 = 2 + m by omega, pow_add]
-    have hmul : (1 + Polynomial.X : Polynomial ℤ) ^ m * (1 - Polynomial.X) ^ m = (1 - Polynomial.X ^ 2) ^ m := by
+    have hmul : (1 + X : Polynomial ℤ) ^ m * (1 - X) ^ m = (1 - X ^ 2) ^ m := by
       rw [← mul_pow]; congr 1; ring
-    have hsq : (1 + Polynomial.X : Polynomial ℤ) ^ 2 = 1 + Polynomial.C 2 * Polynomial.X + Polynomial.X ^ 2 := by
-      have hc2 : Polynomial.C (2 : ℤ) = 1 + 1 := by rw [← map_one Polynomial.C, ← map_add]; norm_num
+    have hsq : (1 + X : Polynomial ℤ) ^ 2 = 1 + C 2 * X + X ^ 2 := by
+      have hc2 : C (2 : ℤ) = 1 + 1 := by rw [← map_one C, ← map_add]; norm_num
       rw [hc2]; ring
     rw [map_pow, map_neg, map_one]
     calc
-      (1 + Polynomial.X : Polynomial ℤ) ^ 2 * (1 + Polynomial.X) ^ m * ((-1) ^ m * (1 - Polynomial.X) ^ m)
-        = (-1 : Polynomial ℤ) ^ m * ((1 + Polynomial.X) ^ 2 * ((1 + Polynomial.X) ^ m * (1 - Polynomial.X) ^ m)) := by ring
-      _ = (-1 : Polynomial ℤ) ^ m * ((1 + Polynomial.C 2 * Polynomial.X + Polynomial.X ^ 2) * (1 - Polynomial.X ^ 2) ^ m) := by
+      (1 + X : Polynomial ℤ) ^ 2 * (1 + X) ^ m * ((-1) ^ m * (1 - X) ^ m)
+        = (-1 : Polynomial ℤ) ^ m * ((1 + X) ^ 2 * ((1 + X) ^ m * (1 - X) ^ m)) := by ring
+      _ = (-1 : Polynomial ℤ) ^ m * ((1 + C 2 * X + X ^ 2) * (1 - X ^ 2) ^ m) := by
           rw [hmul, hsq]
-  rw [hfac, Polynomial.coeff_C_mul]
-  have hexp : ((1 + Polynomial.C 2 * Polynomial.X + Polynomial.X ^ 2) * (1 - Polynomial.X ^ 2 : Polynomial ℤ) ^ m) =
-      (1 - Polynomial.X ^ 2) ^ m + Polynomial.C 2 * (Polynomial.X * (1 - Polynomial.X ^ 2) ^ m) +
-        Polynomial.X ^ 2 * (1 - Polynomial.X ^ 2) ^ m := by ring
-  rw [hexp, Polynomial.coeff_add, Polynomial.coeff_add, Polynomial.coeff_C_mul]
+  rw [hfac, coeff_C_mul]
+  have hexp : ((1 + C 2 * X + X ^ 2) * (1 - X ^ 2 : Polynomial ℤ) ^ m) =
+      (1 - X ^ 2) ^ m + C 2 * (X * (1 - X ^ 2) ^ m) +
+        X ^ 2 * (1 - X ^ 2) ^ m := by ring
+  rw [hexp, coeff_add, coeff_add, coeff_C_mul]
   rcases Nat.even_or_odd' m with ⟨r, rfl | rfl⟩
   · -- m = 2*r, so m + 1 = 2*r + 1 (odd), (m + 1) / 2 = r
     have hneg2r : (-1 : ℤ) ^ (2 * r) = 1 := by rw [pow_mul]; norm_num
@@ -126,12 +128,12 @@ private lemma identity2_succ (m : ℕ) :
     | zero =>
       simp
     | succ r' =>
-      have hX1 : (Polynomial.X * (1 - Polynomial.X ^ 2 : Polynomial ℤ) ^ (2 * (r' + 1))).coeff (2 * (r' + 1)) = 0 := by
-        rw [show 2 * (r' + 1) = (2 * r' + 1) + 1 by omega, Polynomial.coeff_X_mul,
+      have hX1 : (X * (1 - X ^ 2 : Polynomial ℤ) ^ (2 * (r' + 1))).coeff (2 * (r' + 1)) = 0 := by
+        rw [show 2 * (r' + 1) = (2 * r' + 1) + 1 by omega, coeff_X_mul,
           coeff_one_sub_X_sq_pow, if_neg (by omega)]
-      have hX2 : (Polynomial.X ^ 2 * (1 - Polynomial.X ^ 2 : Polynomial ℤ) ^ (2 * (r' + 1))).coeff (2 * (r' + 1)) =
+      have hX2 : (X ^ 2 * (1 - X ^ 2 : Polynomial ℤ) ^ (2 * (r' + 1))).coeff (2 * (r' + 1)) =
           (-1 : ℤ) ^ r' * (Nat.choose (2 * (r' + 1)) r' : ℤ) := by
-        rw [show 2 * (r' + 1) = 2 * r' + 2 by omega, Polynomial.coeff_X_pow_mul,
+        rw [show 2 * (r' + 1) = 2 * r' + 2 by omega, coeff_X_pow_mul,
           coeff_one_sub_X_sq_pow, if_pos (by omega), show (2 * r') / 2 = r' by omega]
       rw [hX1, mul_zero, add_zero, hX2]
       rw [← catalan_eq_diff r', pow_succ]
@@ -139,15 +141,15 @@ private lemma identity2_succ (m : ℕ) :
   · -- m = 2*r + 1, so m + 1 = 2*r + 2 (even), (m + 1) / 2 = r + 1
     have hneg2r1 : (-1 : ℤ) ^ (2 * r + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
     rw [hneg2r1, coeff_one_sub_X_sq_pow, if_neg (by omega), zero_add]
-    have hX1 : (Polynomial.X * (1 - Polynomial.X ^ 2 : Polynomial ℤ) ^ (2 * r + 1)).coeff (2 * r + 1) =
+    have hX1 : (X * (1 - X ^ 2 : Polynomial ℤ) ^ (2 * r + 1)).coeff (2 * r + 1) =
         (-1 : ℤ) ^ r * (Nat.choose (2 * r + 1) r : ℤ) := by
-      rw [Polynomial.coeff_X_mul, coeff_one_sub_X_sq_pow, if_pos (by omega), show (2 * r) / 2 = r by omega]
-    have hX2 : (Polynomial.X ^ 2 * (1 - Polynomial.X ^ 2 : Polynomial ℤ) ^ (2 * r + 1)).coeff (2 * r + 1) = 0 := by
+      rw [coeff_X_mul, coeff_one_sub_X_sq_pow, if_pos (by omega), show (2 * r) / 2 = r by omega]
+    have hX2 : (X ^ 2 * (1 - X ^ 2 : Polynomial ℤ) ^ (2 * r + 1)).coeff (2 * r + 1) = 0 := by
       cases r with
       | zero =>
-        rw [sq, mul_assoc, Polynomial.coeff_X_mul, Polynomial.coeff_X_mul_zero]
+        rw [sq, mul_assoc, coeff_X_mul, coeff_X_mul_zero]
       | succ r' =>
-        rw [show 2 * (r' + 1) + 1 = (2 * r' + 1) + 2 by omega, Polynomial.coeff_X_pow_mul,
+        rw [show 2 * (r' + 1) + 1 = (2 * r' + 1) + 2 by omega, coeff_X_pow_mul,
           coeff_one_sub_X_sq_pow, if_neg (by omega)]
     rw [hX1, hX2, add_zero]
     unfold A089849

@@ -2,19 +2,7 @@ import OMAStatements.S_oeis_a277867
 
 namespace OMA.S_oeis_a277867
 
-
-
-
-
-
-
-
 /-! ## A finite certificate: stages `0..2` on the window `[-2, 2]²` -/
-
-/-- The background (the state of every cell far from the origin). -/
-def bg : ℕ → Bool
-  | 0 => false
-  | t + 1 => rule (bg t) (cond (bg t) 4 0)
 
 lemma countP_const (p : ℤ × ℤ) (f : ℤ × ℤ → Bool) (b : Bool) (h : ∀ q ∈ nbrs p, f q = b) :
     (nbrs p).countP f = cond b 4 0 := by
@@ -23,27 +11,6 @@ lemma countP_const (p : ℤ × ℤ) (f : ℤ × ℤ → Bool) (b : Bool) (h : �
   have h3 := h (p.1, p.2 + 1) (by simp [nbrs])
   have h4 := h (p.1, p.2 - 1) (by simp [nbrs])
   cases b <;> simp [nbrs, h1, h2, h3, h4]
-
-/-- `p` lies outside the light cone of the origin at time `t`: `t < |x| + |y|`. -/
-def far (t : ℕ) (p : ℤ × ℤ) : Prop :=
-  (t : ℤ) < p.1 + p.2 ∨ (t : ℤ) < p.1 - p.2 ∨ (t : ℤ) < -p.1 + p.2 ∨ (t : ℤ) < -p.1 - p.2
-
-lemma light_cone (t : ℕ) : ∀ p, far t p → state t p = bg t := by
-  induction t with
-  | zero =>
-    intro p hp
-    simp only [state, bg, decide_eq_false_iff_not]
-    rintro rfl
-    simp [far] at hp
-  | succ t ih =>
-    intro p hp
-    have hp' : far t p := by unfold far at *; push_cast at hp; omega
-    show rule (state t p) _ = rule (bg t) _
-    rw [ih p hp', countP_const p _ (bg t) (fun q hq => ih q ?_)]
-    simp only [nbrs, List.mem_cons, List.mem_nil_iff, or_false] at hq
-    unfold far at *
-    push_cast at hp
-    rcases hq with rfl | rfl | rfl | rfl <;> simp only <;> omega
 
 def W : ℕ := 2
 
@@ -89,31 +56,13 @@ lemma init_ok (s : Bool × List ℕ) (h : initOK s = true) : ∀ p, state 0 p = 
     rintro rfl
     exact hw ⟨by simp, by simp, by simp, by simp⟩
 
-lemma step_ok (t : ℕ) (s s' : Bool × List ℕ) (ht : t + 1 ≤ W) (hs : ∀ p, state t p = decode s p)
-    (hb : s.1 = bg t) (hok : stepOK s s' = true) : ∀ p, state (t + 1) p = decode s' p := by
-  simp only [stepOK, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range] at hok
-  obtain ⟨hbg, hcells⟩ := hok
-  intro p
-  by_cases hw : -(W : ℤ) ≤ p.1 ∧ p.1 ≤ W ∧ -(W : ℤ) ≤ p.2 ∧ p.2 ≤ W
-  · obtain ⟨i, hi, j, hj, rfl⟩ := in_window p hw
-    rw [hcells i hi j hj]
-    show rule (state t (cell i j)) ((nbrs (cell i j)).countP (fun q => state t q)) = _
-    rw [hs, show (fun q => state t q) = decode s from funext hs]
-  · have hfar : far (t + 1) p := by unfold far; push_cast; omega
-    rw [light_cone (t + 1) p hfar]
-    unfold decode
-    rw [if_neg hw, hbg, hb]
-    rfl
-
 /-- The stages `0..2`, computed outside Lean and checked cell by cell below. -/
 def stages : List (Bool × List ℕ) :=
   [(false, [0, 0, 4, 0, 0]),
     (true, [31, 27, 21, 27, 31]),
     (false, [0, 0, 4, 0, 0])]
 
-
-
-/-! ## The periodic regime: the window border shows the background -/
+/-! ## Every step: the window border shows the background -/
 
 def borderOK (s : Bool × List ℕ) : Bool :=
   (List.range (2 * W + 1)).all fun i => (List.range (2 * W + 1)).all fun j =>
@@ -152,62 +101,37 @@ lemma step_border (t : ℕ) (s s' : Bool × List ℕ) (hs : ∀ p, state t p = d
     unfold decode
     rw [if_neg hw, hbg]
 
-
 lemma stages_ok : initOK (stages.getD 0 default) = true ∧
-    (∀ t < 2, stepOK (stages.getD t default) (stages.getD (t + 1) default) = true) ∧
-    (∀ r < 2, borderOK (stages.getD (0 + r) default) = true) ∧
+    (∀ t < 2, stepOK (stages.getD t default) (stages.getD (t + 1) default) = true ∧
+      borderOK (stages.getD t default) = true) ∧
     stages.getD 2 default = stages.getD 0 default := by
   decide +kernel
 
-lemma certified (t : ℕ) (ht : t ≤ 2) :
-    (stages.getD t default).1 = bg t ∧ ∀ p, state t p = decode (stages.getD t default) p := by
-  induction t with
-  | zero =>
-    have h := stages_ok.1
-    refine ⟨?_, init_ok _ h⟩
-    simp only [initOK, Bool.and_eq_true, beq_iff_eq] at h
-    exact h.1
-  | succ t ih =>
-    obtain ⟨hb, hs⟩ := ih (by omega)
-    have hok := stages_ok.2.1 t (by omega)
-    refine ⟨?_, step_ok t _ _ (by unfold W; omega) hs hb hok⟩
-    simp only [stepOK, Bool.and_eq_true, beq_iff_eq] at hok
-    rw [hok.1, hb]
-    rfl
-
-lemma periodic_all (m : ℕ) :
-    ∀ p, state (0 + m) p = decode (stages.getD (0 + m % 2) default) p := by
-  induction m with
-  | zero => simpa using (certified 0 (by norm_num)).2
-  | succ m ih =>
-    have hr : m % 2 < 2 := Nat.mod_lt _ (by norm_num)
-    have hb := stages_ok.2.2.1 (m % 2) hr
-    have hok := stages_ok.2.1 (0 + m % 2) (by omega)
-    rcases (by omega : m % 2 + 1 < 2 ∨ m % 2 + 1 = 2) with h | h
-    · rw [show (m + 1) % 2 = m % 2 + 1 by omega]
-      exact step_border (0 + m) _ _ ih hb hok
-    · rw [show (m + 1) % 2 = 0 by omega, Nat.add_zero, ← stages_ok.2.2.2]
-      rw [show 2 = 0 + m % 2 + 1 by omega]
-      exact step_border (0 + m) _ _ ih hb hok
+/-- The index of the stage shown at time `t`. -/
+def idx (t : ℕ) : ℕ := if t < 0 then t else 0 + (t - 0) % 2
 
 /-- The stage shown at time `t`. -/
-def stageOf (t : ℕ) : Bool × List ℕ :=
-  if t < 0 then stages.getD t default else stages.getD (0 + (t - 0) % 2) default
+def stageOf (t : ℕ) : Bool × List ℕ := stages.getD (idx t) default
 
 def sim (t : ℕ) : ℤ × ℤ → Bool := decode (stageOf t)
 
 lemma state_eq (t : ℕ) : state t = sim t := by
-  funext p
-  unfold sim stageOf
-  split_ifs with h
-  · exact (certified t (by omega)).2 p
-  · obtain ⟨m, rfl⟩ : ∃ m, t = 0 + m := ⟨t - 0, by omega⟩
-    rw [periodic_all m p, Nat.add_sub_cancel_left]
+  induction t with
+  | zero => exact funext (init_ok _ stages_ok.1)
+  | succ t ih =>
+    obtain ⟨h1, h2⟩ := stages_ok.2.1 (idx t) (by unfold idx; split_ifs <;> omega)
+    have h : stages.getD (idx t + 1) default = stageOf (t + 1) := by
+      rcases (by unfold idx; split_ifs <;> omega :
+        idx t + 1 = idx (t + 1) ∨ idx t + 1 = 2 ∧ idx (t + 1) = 0) with h | ⟨h, h'⟩
+      · rw [h, stageOf]
+      · rw [h, stages_ok.2.2, stageOf, h']
+    funext p
+    rw [sim, ← h]
+    exact step_border t (stageOf t) _ (congrFun ih) h2 h1 p
 
 lemma period (t : ℕ) (ht : 0 ≤ t) : state (t + 2) = state t := by
-  rw [state_eq, state_eq]
-  unfold sim stageOf
-  rw [if_neg (by omega), if_neg (by omega), show (t + 2 - 0) % 2 = (t - 0) % 2 by omega]
+  rw [state_eq, state_eq, sim, sim, stageOf, stageOf,
+    show idx (t + 2) = idx t by unfold idx; split_ifs <;> omega]
 
 /-- The background bit shown at time `t ≥ 0`. -/
 def bgOf (t : ℕ) : Bool := (stages.getD (0 + (t - 0) % 2) default).1
@@ -215,7 +139,7 @@ def bgOf (t : ℕ) : Bool := (stages.getD (0 + (t - 0) % 2) default).1
 lemma outside (t : ℕ) (ht : 0 ≤ t) (p : ℤ × ℤ)
     (hp : ¬ (-(W : ℤ) ≤ p.1 ∧ p.1 ≤ W ∧ -(W : ℤ) ≤ p.2 ∧ p.2 ≤ W)) : state t p = bgOf t := by
   rw [state_eq]
-  unfold sim stageOf decode bgOf
+  unfold sim stageOf decode bgOf idx
   rw [if_neg hp, if_neg (show ¬ (t < 0) by omega)]
 
 def aSim (n : ℕ) : ℕ :=
@@ -239,16 +163,6 @@ lemma v3 : a 3 = 11 := vals 3 (by norm_num)
 lemma v4 : a 4 = 16 := vals 4 (by norm_num)
 lemma v5 : a 5 = 47 := vals 5 (by norm_num)
 lemma v6 : a 6 = 64 := vals 6 (by norm_num)
-lemma v7 : a 7 = 191 := vals 7 (by norm_num)
-lemma v8 : a 8 = 256 := vals 8 (by norm_num)
-lemma v9 : a 9 = 767 := vals 9 (by norm_num)
-lemma v10 : a 10 = 1024 := vals 10 (by norm_num)
-lemma v11 : a 11 = 3071 := vals 11 (by norm_num)
-lemma v12 : a 12 = 4096 := vals 12 (by norm_num)
-lemma v13 : a 13 = 12287 := vals 13 (by norm_num)
-lemma v14 : a 14 = 16384 := vals 14 (by norm_num)
-lemma v15 : a 15 = 49151 := vals 15 (by norm_num)
-
 lemma rel (n : ℕ) (hn : 2 ≤ n) :
     a (n + 2) = 2 ^ 2 * a n + (if bgOf n then ∑ j ∈ Finset.range 2, 2 ^ (2 - 1 - j) else 0) := by
   unfold a
@@ -268,7 +182,6 @@ lemma rel (n : ℕ) (hn : 2 ≤ n) :
         show n + 2 - (n + 1 + j) = 2 - 1 - j by omega]
     rw [Finset.sum_congr rfl h]
     cases bgOf n <;> simp
-
 
 lemma cf0 (m : ℕ) : ((2 : ℚ) - 1) * (a (2 + 2 * m) : ℚ) + 0 = (4 : ℚ) * (2 : ℚ) ^ (2 * m) := by
   have hb : ∀ m, bgOf (2 + 2 * m) = false := by
@@ -292,7 +205,6 @@ lemma cfn0 (n : ℕ) (h1 : 2 ≤ n) (h2 : n % 2 = 0) : (2 : ℚ) ^ 2 * (((2 : �
   rw [pow_add]
   linear_combination (2 : ℚ) ^ 2 * h
 
-
 lemma cf1 (m : ℕ) : ((2 : ℚ) - 1) * (a (3 + 2 * m) : ℚ) + 1 = (12 : ℚ) * (2 : ℚ) ^ (2 * m) := by
   have hb : ∀ m, bgOf (3 + 2 * m) = true := by
     intro m
@@ -314,7 +226,6 @@ lemma cfn1 (n : ℕ) (h1 : 2 ≤ n) (h2 : n % 2 = 1) : (2 : ℚ) ^ 3 * (((2 : �
   have h := cf1 m
   rw [pow_add]
   linear_combination (2 : ℚ) ^ 3 * h
-
 
 lemma gfrec0 (n : ℕ) (hn : 4 ≤ n) : (a n : ℚ) = ((5 : ℚ)) * (a (n - 2) : ℚ) + ((-4 : ℚ)) * (a (n - 4) : ℚ) := by
   rcases Nat.lt_or_ge n 6 with hlt | hge
@@ -359,7 +270,6 @@ theorem gf0 : PowerSeries.mk (fun n => (a n : ℚ)) = ((1+2*X-X ^ 2+X ^ 3)) * ((
       linear_combination ((1 : ℚ)) * hr
   rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
 
-
 /-- a(n) = (-2-(-2)^n+2*(-1)^n+5*2^n)/4 -/
 theorem closed1 (n : ℕ)  : (a n : ℚ) = (((((-(2 : ℚ)) - ((-(2 : ℚ)) ^ n)) + ((2 : ℚ) * ((-(1 : ℚ)) ^ n))) + ((5 : ℚ) * ((2 : ℚ) ^ n))) / (4 : ℚ)) := by
   rcases Nat.lt_or_ge n 2 with hlt | hge
@@ -376,19 +286,9 @@ theorem closed1 (n : ℕ)  : (a n : ℚ) = (((((-(2 : ℚ)) - ((-(2 : ℚ)) ^ n)
       push_cast at c0 ⊢
       linear_combination (1 / ((2 : ℚ) ^ 3 * ((2 : ℚ) - 1))) * c0
 
-
-open PowerSeries in
-/-- All the proved formula lines of the entry, together. -/
-theorem formulas :
-    (PowerSeries.mk (fun n => (a n : ℚ)) = ((1+2*X-X ^ 2+X ^ 3)) * (((1-X)*(1+X)*(1-2*X)*(1+2*X)))⁻¹) ∧
-    (∀ n : ℕ, (a n : ℚ) = (((((-(2 : ℚ)) - ((-(2 : ℚ)) ^ n)) + ((2 : ℚ) * ((-(1 : ℚ)) ^ n))) + ((5 : ℚ) * ((2 : ℚ) ^ n))) / (4 : ℚ))) :=
-  ⟨gf0, closed1⟩
-
-
 /-! ## The statement's definitions and the bridge -/
 
 open PowerSeries
-
 
 /-- The site's problem, as stated in `main`. -/
 theorem conj :

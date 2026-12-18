@@ -24,31 +24,20 @@ lemma cc_rec (m : ℕ) :
   split_ifs <;> omega
 
 lemma four_a (n : ℕ) (hn : 1 ≤ n) : 4 * a n = 3 * (n : ℤ) ^ 2 + n - cc n := by
-  unfold cc
   obtain ⟨k, hk⟩ : ∃ k, n = 4 * k + n % 4 := ⟨n / 4, by omega⟩
   have hr : n % 4 < 4 := Nat.mod_lt _ (by norm_num)
   generalize n % 4 = r at hk hr
-  interval_cases r
-  · have h := floor_val n hn (12 * (k : ℤ) ^ 2 + k - 1) 4 (Or.inr rfl)
-      (by rw [hk]; push_cast; ring)
-    rw [h, hk]
-    push_cast
-    ring
-  · have h := floor_val n hn (12 * (k : ℤ) ^ 2 + 7 * k) 4 (Or.inr rfl)
-      (by rw [hk]; push_cast; ring)
-    rw [h, hk]
-    push_cast
-    ring
-  · have h := floor_val n hn (12 * (k : ℤ) ^ 2 + 13 * k + 3) 2 (Or.inl rfl)
-      (by rw [hk]; push_cast; ring)
-    rw [h, hk]
-    push_cast
-    ring
-  · have h := floor_val n hn (12 * (k : ℤ) ^ 2 + 19 * k + 7) 2 (Or.inl rfl)
-      (by rw [hk]; push_cast; ring)
-    rw [h, hk]
-    push_cast
-    ring
+  let c : ℚ := if r < 2 then 4 else 2
+  let z : ℤ := 12 * (k : ℤ) ^ 2 + (6 * (r : ℤ) + 1) * k +
+    ((r * (3 * r + 1) / 4 : ℕ) : ℤ) - (if r < 2 then 1 else 0)
+  have hc : c = 2 ∨ c = 4 := by dsimp [c]; split_ifs <;> norm_num
+  have hz : 4 * (z : ℚ) = 3 * (n : ℚ) ^ 2 + n - c := by
+    rw [hk]
+    dsimp [z, c]
+    interval_cases r <;> norm_num <;> ring
+  rw [floor_val n hn z c hc hz, hk]
+  dsimp [z, c, cc]
+  interval_cases r <;> norm_num [Nat.add_mod, Nat.mul_mod_right] <;> ring
 
 lemma rec_shift (m : ℕ) :
     a (m + 6) - 3 * a (m + 5) + 4 * a (m + 4) - 4 * a (m + 3) + 3 * a (m + 2) - a (m + 1) = 0 := by
@@ -84,4 +73,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a024219.main := by
   · simp only [F]
     ring_nf
     ext n
-    rcases n with _ | _ | _ | _ | _ | _ | n <;> simp [coeff_mul_X_pow', coeff_X_pow, coeff_X, ← map_ofNat C, coeff_mul_C, coeff_succ_mul_X, coeff_X_pow_mul', coeff_succ_X_mul, coeff_C_mul, -eq_intCast, r, a0, a1, a2, a3, a4, a5] <;> ring
+    rcases n with _ | _ | _ | _ | _ | _ | n <;> simp [coeff_X_pow, ← map_ofNat C, coeff_mul_C, coeff_X_pow_mul', coeff_succ_X_mul, -eq_intCast, r, a0, a1, a2, a3, a4, a5] <;> ring

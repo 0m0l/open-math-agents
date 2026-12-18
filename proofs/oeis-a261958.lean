@@ -1,71 +1,18 @@
 import OMAStatements.S_oeis_a261958
 
-/-! Credit: @unserus
-
-For n >= 3, a(n) - a(n-2) is the increment inc(n), which has period 8. Hence
-a(n) - a(n-2) = a(n-8) - a(n-10) for n > 10, and the g.f. identity (denominator
-(1 - X^2)(1 - X^8)) follows coefficientwise, with the first eleven terms computed. -/
-
-namespace OMAA261958Helpers
-open OMA.S_oeis_a261958 PowerSeries
-
-theorem inc8 (m : ℕ) : inc (m + 8) = inc m := by
-  unfold inc
-  rw [show (m + 8) % 2 = m % 2 by omega, show (m + 8) % 8 = m % 8 by omega]
-
-theorem rec (m : ℕ) : (a (m + 11) : ℤ) = a (m + 9) + a (m + 3) - a (m + 1) := by
-  have h1 : a (m + 11) = a (m + 9) + inc (m + 11) := by
-    rw [show m + 11 = (m + 8) + 3 by ring]; rfl
-  have h2 : a (m + 3) = a (m + 1) + inc (m + 3) := rfl
-  have h3 : inc (m + 11) = inc (m + 3) := by rw [show m + 11 = (m + 3) + 8 by ring, inc8]
-  rw [h1, h2, h3]
-  push_cast
-  ring
-
-theorem small : a 0 = 1 ∧ a 1 = 4 ∧ a 2 = 12 ∧ a 3 = 16 ∧ a 4 = 24 ∧ a 5 = 32 ∧ a 6 = 28 ∧
-    a 7 = 36 ∧ a 8 = 32 ∧ a 9 = 44 ∧ a 10 = 44 := by
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-end OMAA261958Helpers
-
-open OMAA261958Helpers OMA.S_oeis_a261958 PowerSeries in
+open OMA.S_oeis_a261958 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a261958.main := by
-  refine ⟨?_, ?_⟩
-  · intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
-    rw [show m + 11 - 2 = m + 9 by omega, show m + 11 - 8 = m + 3 by omega,
-      show m + 11 - 10 = m + 1 by omega]
-    exact rec m
-  · have hL : (PowerSeries.mk (fun n => (a n : ℤ)) *
-        ((X - 1) ^ 2 * (X + 1) ^ 2 * (X ^ 2 + 1) * (X ^ 4 + 1)) : ℤ⟦X⟧) =
-        PowerSeries.mk (fun n => (a n : ℤ)) - X ^ 2 * PowerSeries.mk (fun n => (a n : ℤ))
-          - X ^ 8 * PowerSeries.mk (fun n => (a n : ℤ)) + X ^ 10 * PowerSeries.mk (fun n => (a n : ℤ)) := by
-      ring
-    have hR : (X ^ 10 + 4 * X ^ 9 + 3 * X ^ 8 + 4 * X ^ 7 + 4 * X ^ 6 + 16 * X ^ 5 + 12 * X ^ 4 +
-        12 * X ^ 3 + 11 * X ^ 2 + 4 * X + 1 : ℤ⟦X⟧) =
-        X ^ 10 + C (4 : ℤ) * X ^ 9 + C (3 : ℤ) * X ^ 8 + C (4 : ℤ) * X ^ 7 + C (4 : ℤ) * X ^ 6
-          + C (16 : ℤ) * X ^ 5 + C (12 : ℤ) * X ^ 4 + C (12 : ℤ) * X ^ 3 + C (11 : ℤ) * X ^ 2
-          + C (4 : ℤ) * X ^ 1 + X ^ 0 := by
-      simp only [map_ofNat]; ring
-    rw [hL, hR]
+  have r (m : ℕ) : (a (m + 11) : ℤ) = a (m + 9) + a (m + 3) - a (m + 1) := by
+    simp only [a, inc]; rw [show (m + 11) % 2 = (m + 3) % 2 by omega, show (m + 11) % 8 = (m + 3) % 8 by omega]; push_cast; ring
+  refine ⟨fun n hn => ?_, ?_⟩
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
+    simpa using r m
+  · rw [show (X - 1) ^ 2 * (X + 1) ^ 2 * (X ^ 2 + 1) * (X ^ 4 + 1) = (1 - X ^ 2 - X ^ 8 + X ^ 10 : ℤ⟦X⟧) by ring]
     ext k
-    simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow]
+    simp only [← map_ofNat (C (R := ℤ))]
+    simp [-eq_intCast, coeff_C, mul_sub, mul_add, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_one]
     rcases Nat.lt_or_ge k 11 with hk | hk
-    · obtain ⟨s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10⟩ := small
-      interval_cases k <;> simp [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10]
+    · interval_cases k <;> simp [a, inc]
     · obtain ⟨m, rfl⟩ : ∃ m, k = m + 11 := ⟨k - 11, by omega⟩
-      rw [if_pos (by omega : 2 ≤ m + 11), if_pos (by omega : 8 ≤ m + 11), if_pos (by omega : 10 ≤ m + 11),
-        if_neg (by omega : ¬ m + 11 = 10), if_neg (by omega : ¬ m + 11 = 9),
-        if_neg (by omega : ¬ m + 11 = 8), if_neg (by omega : ¬ m + 11 = 7),
-        if_neg (by omega : ¬ m + 11 = 6), if_neg (by omega : ¬ m + 11 = 5),
-        if_neg (by omega : ¬ m + 11 = 4), if_neg (by omega : ¬ m + 11 = 3),
-        if_neg (by omega : ¬ m + 11 = 2), if_neg (by omega : ¬ m + 11 = 1),
-        if_neg (by omega : ¬ m + 11 = 0),
-        show m + 11 - 2 = m + 9 by omega, show m + 11 - 8 = m + 3 by omega,
-        show m + 11 - 10 = m + 1 by omega]
-      have h := rec m
-      generalize (a (m + 11) : ℤ) = x11 at *
-      generalize (a (m + 9) : ℤ) = x9 at *
-      generalize (a (m + 3) : ℤ) = x3 at *
-      generalize (a (m + 1) : ℤ) = x1 at *
-      linear_combination h
+      simp [r m]
+      ring

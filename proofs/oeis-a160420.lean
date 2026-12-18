@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a160420
+open Finset
 
 /-! Every toothpick of the structure is vertical exactly when its midpoint has even coordinate
 sum (a new toothpick sits one step from the old midpoint and is perpendicular to it). The
@@ -18,12 +19,12 @@ def Inv (S : Finset Toothpick) : Prop :=
 
 theorem inv_step (S : Finset Toothpick) (h : Inv S) : Inv (step S) := by
   intro x hx
-  simp only [step, Finset.mem_union, Finset.mem_biUnion, Finset.mem_image] at hx
+  simp only [step, mem_union, mem_biUnion, mem_image] at hx
   rcases hx with hx | ⟨t, ht, e, he, rfl⟩
   · exact h x hx
   · have h1 := h t ht
-    simp only [exposedEnds, Finset.mem_filter, Finset.mem_insert,
-      Finset.mem_singleton] at he
+    simp only [exposedEnds, mem_filter, mem_insert,
+      mem_singleton] at he
     obtain ⟨⟨c1, c2⟩, v⟩ := t
     rcases he.1 with rfl | rfl <;> cases v <;> simp [pt] at h1 ⊢ <;> omega
 
@@ -48,8 +49,8 @@ theorem decomp (S : Finset Toothpick) :
     (S.biUnion fun t => cover 2 (2 * t.1.1, 2 * t.1.2) t.2) =
       (S.biUnion fun t => cover 1 t.1 t.2).image dbl ∪ oddPts S := by
   ext p
-  simp only [cover, oddPts, Finset.mem_biUnion, Finset.mem_union, Finset.mem_image,
-    Finset.mem_range, Finset.mem_product, Finset.mem_insert, Finset.mem_singleton]
+  simp only [cover, oddPts, mem_biUnion, mem_union, mem_image,
+    mem_range, mem_product, mem_insert, mem_singleton]
   constructor
   · rintro ⟨⟨⟨c1, c2⟩, v⟩, ht, i, hi, rfl⟩
     interval_cases i
@@ -67,20 +68,20 @@ theorem decomp (S : Finset Toothpick) :
 
 theorem disj (S : Finset Toothpick) :
     Disjoint ((S.biUnion fun t => cover 1 t.1 t.2).image dbl) (oddPts S) := by
-  rw [Finset.disjoint_left]
+  rw [disjoint_left]
   rintro p hp1 hp2
-  simp only [cover, oddPts, Finset.mem_biUnion, Finset.mem_image, Finset.mem_range,
-    Finset.mem_product, Finset.mem_insert, Finset.mem_singleton] at hp1 hp2
+  simp only [cover, oddPts, mem_biUnion, mem_image, mem_range,
+    mem_product, mem_insert, mem_singleton] at hp1 hp2
   obtain ⟨q, ⟨⟨⟨c1, c2⟩, v⟩, -, i, -, rfl⟩, rfl⟩ := hp1
   obtain ⟨⟨⟨⟨d1, d2⟩, w⟩, s⟩, ⟨-, hs⟩, h⟩ := hp2
   cases v <;> cases w <;> simp [pt, dbl, Prod.ext_iff] at h <;> omega
 
 theorem card_odd (S : Finset Toothpick) (h : Inv S) : (oddPts S).card = 2 * S.card := by
-  rw [oddPts, Finset.card_image_of_injOn, Finset.card_product]
+  rw [oddPts, card_image_of_injOn, card_product]
   · simp [mul_comm]
   · rintro ⟨⟨⟨c1, c2⟩, v⟩, s⟩ hx ⟨⟨⟨d1, d2⟩, w⟩, t⟩ hy hxy
-    simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_insert,
-      Finset.mem_singleton] at hx hy
+    simp only [coe_product, Set.mem_prod, mem_coe, mem_insert,
+      mem_singleton] at hx hy
     have h1 := h _ hx.1
     have h2 := h _ hy.1
     have hs := hx.2
@@ -91,7 +92,7 @@ theorem card_odd (S : Finset Toothpick) (h : Inv S) : (oddPts S).card = 2 * S.ca
 theorem count (S : Finset Toothpick) (h : Inv S) :
     (S.biUnion fun t => cover 2 (2 * t.1.1, 2 * t.1.2) t.2).card =
       (S.biUnion fun t => cover 1 t.1 t.2).card + 2 * S.card := by
-  rw [decomp, Finset.card_union_of_disjoint (disj S), Finset.card_image_of_injective _ dbl_inj,
+  rw [decomp, card_union_of_disjoint (disj S), card_image_of_injective _ dbl_inj,
     card_odd S h]
 
 end OMAA160420Helpers
