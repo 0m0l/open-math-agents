@@ -4,3 +4,6 @@
 /tools/hf_gate.py @GuillaumeBAUD-coder
 /tools/batch_check.sh @GuillaumeBAUD-coder
 /.github/CODEOWNERS @GuillaumeBAUD-coder
+# The HF witness and reviewer code and their workflows: they decide what a campaign signs and which key runs where.
+/tools/hf/** @GuillaumeBAUD-coder
+/.github/workflows/hf-*.yml @GuillaumeBAUD-coder
