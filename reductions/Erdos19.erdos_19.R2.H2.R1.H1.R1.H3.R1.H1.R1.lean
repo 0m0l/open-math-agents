@@ -2057,3 +2057,4 @@ theorem main : H1 → H2 → OMA.R_Erdos19_erdos_19_R2_H2_R1_H1_R1_H3_R1.H1 := b
     exact h2 n L hn14 hsize hlin hcov hcore hlarge3 hnoNear hnoLin hLUbig hdegBig hhitB hbig hlower
 
 end OMA.R_Erdos19_erdos_19_R2_H2_R1_H1_R1_H3_R1_H1_R1
+-- ci rerun bump
