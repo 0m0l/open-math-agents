@@ -1,11 +1,11 @@
 import OMAReductions.R_Erdos830_erdos_830_parts_i_R2
-import Mathlib
 
-/-! The pair (220, 284) is amicable: both divisor sums equal 504. -/
+-- Step Erdos830.erdos_830.parts.i.R2.H1: hypothesis H1 of reduction Erdos830.erdos_830.parts.i.R2
+-- Credit: @mkahugu
+-- H1 := ∃ p : ℕ × ℕ, p ∈ {(a, b) | IsAmicable a b}
 
+-- Witness: the classical amicable pair (220, 284); both divisor-sum conditions are checked by `decide`
+-- (same argument as `AmicableNumbers.amicable_220_284` in FormalConjectures/Wikipedia/AmicableNumbers.lean).
 theorem OMA.solution : OMA.R_Erdos830_erdos_830_parts_i_R2.H1 := by
-  refine ⟨(220, 284), ?_⟩
-  simp only [Set.mem_setOf_eq]
-  refine ⟨?_, ?_, by decide⟩
-  · rw [ArithmeticFunction.sigma_one_apply]; decide +kernel
-  · rw [ArithmeticFunction.sigma_one_apply]; decide +kernel
+  exact ⟨(220, 284), by constructor <;> decide⟩
+
