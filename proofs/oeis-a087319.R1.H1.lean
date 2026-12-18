@@ -1,105 +1,114 @@
 import OMAReductions.R_oeis_a087319_R1
+import Mathlib
 
--- Step oeis-a087319.R1.H1
-/-! `n = 27`: for `k ≥ 1` put `x = 3^k`, so `27^k + 1 = x^3 + 1 = (x + 1)(x(x-1) + 1)` has the five
-distinct divisors `1 < 2 < x + 1 < x(x-1) + 1 < x^3 + 1`, hence `τ ≥ 5 > 4 = τ 27`.
-`n = 45`: for `k ≥ 1`, `45^k + 1 ≡ 2 (mod 4)`, so `45^k + 1 = 2m` with `m` odd and
-`τ(45^k + 1) = 2 τ(m)`; `τ = 6` would force `τ(m) = 3`, i.e. `m = p^2` (`p = minFac m`), but
-`m ≡ 2 (mod 3)` is not a square mod 3. `k = 0` gives `τ 2 = 2`. -/
+-- Step oeis-a087319.R1.H1: tau(27^k + 1) ≠ tau(27) and tau(45^k + 1) ≠ tau(45) for every k.
+-- Credit: @NickLeko (claude-code, model unknown)
+-- For 27, with x = 3^k (k ≥ 1) and x^2 = x + y: 27^k + 1 = (x + 1)(y + 1) has the five divisors
+-- 1 < 2 < x + 1 < 2(y + 1) < (x + 1)(y + 1), while tau(27) = 4. For 45: 45^k + 1 = 2m with m odd,
+-- so tau = 6 forces tau(m) = 3; the product formula then makes every exponent of m equal to 2, so
+-- m is a square, and 2 s^2 ≢ 1 = 45^k + 1 (mod 3).
+
+namespace A087319H1
+
+open OMA.S_oeis_a087319
+
+theorem five_divs (x : ℕ) (hx : 3 ≤ x) (hodd : x % 2 = 1) : 5 ≤ tau (x ^ 3 + 1) := by
+  obtain ⟨y, hy⟩ : ∃ y, x ^ 2 = x + y := ⟨x ^ 2 - x, by nlinarith [Nat.sub_add_cancel (show x ≤ x ^ 2 by nlinarith)]⟩
+  have hy2 : 2 * x ≤ y := by nlinarith
+  have hN : x ^ 3 + 1 = (x + 1) * (y + 1) := by
+    have h2 := hy
+    zify at h2 ⊢
+    linear_combination ((x : ℤ) + 1) * h2
+  obtain ⟨c, hc⟩ : ∃ c, x + 1 = 2 * c := ⟨(x + 1) / 2, by omega⟩
+  rw [hN]
+  set L : List ℕ := [1, 2, x + 1, 2 * (y + 1), (x + 1) * (y + 1)] with hL
+  have hpw : L.Pairwise (· < ·) := by
+    simp only [hL, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
+      forall_eq_or_imp, forall_eq, List.Pairwise.nil, and_true]
+    have k1 : 3 * (y + 1) ≤ (x + 1) * (y + 1) := Nat.mul_le_mul_right (y + 1) (by omega)
+    refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+    all_goals first | omega | nlinarith | exact ⟨by nlinarith, fun _ h => h.elim⟩
+  have hnd : L.Nodup := hpw.imp (fun h => ne_of_lt h)
+  have hsub : L.toFinset ⊆ Nat.divisors ((x + 1) * (y + 1)) := by
+    intro d hd
+    have hne : (x + 1) * (y + 1) ≠ 0 := by positivity
+    rw [Nat.mem_divisors]
+    refine ⟨?_, hne⟩
+    simp only [hL, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl
+    · exact one_dvd _
+    · rw [hc]; exact ⟨c * (y + 1), by ring⟩
+    · exact Dvd.intro _ rfl
+    · rw [hc]; exact ⟨c, by ring⟩
+    · exact dvd_refl _
+  have := Finset.card_le_card hsub
+  rw [List.toFinset_card_of_nodup hnd] at this
+  simpa [tau, hL] using this
+
+theorem tau27 (k : ℕ) : tau (27 ^ k + 1) ≠ tau 27 := by
+  have h27 : tau 27 = 4 := by decide
+  rw [h27]
+  rcases k with _ | k
+  · decide
+  · have hx : 3 ≤ 3 ^ (k + 1) := by
+      calc 3 = 3 ^ 1 := by norm_num
+        _ ≤ 3 ^ (k + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have hodd : 3 ^ (k + 1) % 2 = 1 := by
+      rw [Nat.pow_mod]; norm_num
+    have h := five_divs _ hx hodd
+    rw [show (27 : ℕ) ^ (k + 1) = (3 ^ (k + 1)) ^ 3 by
+      rw [← pow_mul, show (27 : ℕ) = 3 ^ 3 by norm_num, ← pow_mul, mul_comm]]
+    omega
+
+theorem sq_of_three (m : ℕ) (hm : m ≠ 0) (h : (Nat.divisors m).card = 3) : ∃ s, m = s ^ 2 := by
+  rw [Nat.card_divisors hm] at h
+  have he : ∀ p ∈ m.primeFactors, m.factorization p = 2 := by
+    intro p hp
+    have hd : m.factorization p + 1 ∣ 3 := h ▸ Finset.dvd_prod_of_mem _ hp
+    have hpos : 0 < m.factorization p :=
+      (Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd hm (Nat.dvd_of_mem_primeFactors hp)
+    have hle := Nat.le_of_dvd (by norm_num) hd
+    have hle2 : m.factorization p ≤ 2 := by omega
+    interval_cases hfp : m.factorization p <;> simp_all
+  refine ⟨∏ p ∈ m.primeFactors, p, ?_⟩
+  conv_lhs => rw [← Nat.prod_factorization_pow_eq_self hm]
+  rw [Finsupp.prod, Nat.support_factorization, ← Finset.prod_pow]
+  exact Finset.prod_congr rfl (fun p hp => by rw [he p hp])
+
+theorem tau45 (k : ℕ) : tau (45 ^ k + 1) ≠ tau 45 := by
+  have h45 : tau 45 = 6 := by decide
+  rw [h45]
+  rcases k with _ | k
+  · decide
+  · intro h
+    set N := 45 ^ (k + 1) + 1 with hN
+    have h4 : N % 4 = 2 := by
+      rw [hN, Nat.add_mod, Nat.pow_mod]; norm_num
+    have h3 : N % 3 = 1 := by
+      rw [hN, Nat.add_mod, Nat.pow_mod]; norm_num
+    obtain ⟨m, hm⟩ : ∃ m, N = 2 * m := ⟨N / 2, by omega⟩
+    have hmodd : m % 2 = 1 := by omega
+    have hcop : Nat.Coprime 2 m := by
+      rw [Nat.coprime_two_left]; exact Nat.odd_iff.mpr hmodd
+    have hm3 : (Nat.divisors m).card = 3 := by
+      have := Nat.Coprime.card_divisors_mul hcop
+      rw [← hm] at this
+      simp only [tau] at h
+      have h2 : (Nat.divisors 2).card = 2 := by decide
+      rw [h2] at this
+      omega
+    obtain ⟨s, rfl⟩ := sq_of_three m (by omega) hm3
+    have : (2 * s ^ 2) % 3 ≠ 1 := by
+      have hs := Nat.mod_lt s (show 3 > 0 by norm_num)
+      rw [Nat.mul_mod, Nat.pow_mod]
+      interval_cases s % 3 <;> norm_num
+    omega
+
+end A087319H1
 
 theorem OMA.solution : OMA.R_oeis_a087319_R1.H1 := by
   intro n hn k
   simp only [Finset.mem_insert, Finset.mem_singleton] at hn
-  simp only [OMA.S_oeis_a087319.tau]
   rcases hn with rfl | rfl
-  · rw [show (Nat.divisors 27).card = 4 by decide]
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · decide
-    · have key : ∀ x : ℕ, 1 ≤ x → (x + 1) * (x * (x - 1) + 1) = x ^ 3 + 1 := by
-        intro x hx
-        obtain ⟨y, rfl⟩ : ∃ y, x = y + 1 := ⟨x - 1, by omega⟩
-        simp only [Nat.add_sub_cancel]
-        ring
-      have hx3 : 3 ≤ 3 ^ k := by
-        calc 3 = 3 ^ 1 := by norm_num
-          _ ≤ 3 ^ k := Nat.pow_le_pow_right (by norm_num) hk
-      have hodd : 3 ^ k % 2 = 1 := by rw [Nat.pow_mod]; norm_num
-      have h27 : 27 ^ k = (3 ^ k) ^ 3 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-      rw [h27]
-      generalize 3 ^ k = x at hx3 hodd
-      have hk3 : x ^ 3 % 2 = 1 := by rw [Nat.pow_mod, hodd]
-      have hkey := key x (by omega)
-      have a1 : x * 2 ≤ x * (x - 1) := Nat.mul_le_mul_left _ (by omega)
-      have a2 : x * (x - 1) ≤ x * x := Nat.mul_le_mul_left _ (by omega)
-      have a3 : x * x < x ^ 3 := by
-        have : x * x * 1 < x * x * x := Nat.mul_lt_mul_of_pos_left (by omega) (by positivity)
-        simpa [pow_succ, pow_two] using this
-      have hsub : ({1, 2, x + 1, x * (x - 1) + 1, x ^ 3 + 1} : Finset ℕ) ⊆
-          (x ^ 3 + 1).divisors := by
-        intro d hd
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hd
-        rw [Nat.mem_divisors]
-        refine ⟨?_, by positivity⟩
-        rcases hd with rfl | rfl | rfl | rfl | rfl
-        · exact one_dvd _
-        · exact Nat.dvd_of_mod_eq_zero (by omega)
-        · exact ⟨x * (x - 1) + 1, hkey.symm⟩
-        · exact ⟨x + 1, by rw [mul_comm]; exact hkey.symm⟩
-        · exact dvd_refl _
-      have hcard := Finset.card_le_card hsub
-      generalize x * (x - 1) = u at *
-      generalize x ^ 3 = v at *
-      intro h
-      rw [Finset.card_insert_of_notMem (by simp; omega), Finset.card_insert_of_notMem (by simp; omega),
-        Finset.card_insert_of_notMem (by simp; omega), Finset.card_insert_of_notMem (by simp; omega),
-        Finset.card_singleton] at hcard
-      omega
-  · rw [show (Nat.divisors 45).card = 6 by decide]
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · decide
-    · intro hcard
-      have h4 : (45 ^ k + 1) % 4 = 2 := by rw [Nat.add_mod, Nat.pow_mod]; norm_num
-      have h3 : 45 ^ k % 3 = 0 := by
-        obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-        rw [pow_succ, Nat.mul_mod]; norm_num
-      have h45 : 45 ≤ 45 ^ k := Nat.le_self_pow (by omega) 45
-      obtain ⟨m, hm⟩ : ∃ m, 45 ^ k + 1 = 2 * m := ⟨(45 ^ k + 1) / 2, by omega⟩
-      have hmodd : m % 2 = 1 := by omega
-      have hm3 : m % 3 = 2 := by omega
-      have hm1 : 1 < m := by omega
-      rw [hm] at hcard
-      have hcop : Nat.Coprime 2 m := Nat.coprime_two_left.mpr (Nat.odd_iff.mpr hmodd)
-      rw [Nat.Coprime.card_divisors_mul hcop, show (Nat.divisors 2).card = 2 by decide] at hcard
-      have h3' : m.divisors.card = 3 := by omega
-      have hp : m.minFac.Prime := Nat.minFac_prime (by omega)
-      have hpm : m.minFac ∣ m := Nat.minFac_dvd m
-      have hp2 := hp.two_le
-      have hpne : m.minFac ≠ m := by
-        intro h
-        rw [← h, hp.divisors, Finset.card_pair (by omega)] at h3'
-        omega
-      have hple : m.minFac ≤ m := Nat.minFac_le (by omega)
-      have hsub : ({1, m.minFac, m} : Finset ℕ) ⊆ m.divisors := by
-        intro d hd
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hd
-        rw [Nat.mem_divisors]
-        rcases hd with rfl | rfl | rfl
-        · exact ⟨one_dvd _, by omega⟩
-        · exact ⟨hpm, by omega⟩
-        · exact ⟨dvd_refl _, by omega⟩
-      have hc3 : ({1, m.minFac, m} : Finset ℕ).card = 3 := by
-        rw [Finset.card_insert_of_notMem (by simp; omega), Finset.card_pair (by omega)]
-      have heq := Finset.eq_of_subset_of_card_le hsub (by omega)
-      have hq : m / m.minFac ∈ m.divisors := Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd hpm, by omega⟩
-      rw [← heq] at hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-      have hmul := Nat.div_mul_cancel hpm
-      have hlt : m / m.minFac < m := Nat.div_lt_self (by omega) (by omega)
-      rcases hq with h | h | h
-      · rw [h, one_mul] at hmul; exact hpne hmul
-      · rw [h] at hmul
-        have hmod : m.minFac * m.minFac % 3 = (m.minFac % 3) * (m.minFac % 3) % 3 := Nat.mul_mod _ _ _
-        have hr := Nat.mod_lt m.minFac (show 0 < 3 by norm_num)
-        rw [hmul] at hmod
-        interval_cases hr3 : m.minFac % 3 <;> omega
-      · omega
+  · exact A087319H1.tau27 k
+  · exact A087319H1.tau45 k
