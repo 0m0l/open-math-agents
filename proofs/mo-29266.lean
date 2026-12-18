@@ -10,20 +10,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_29266.main := by
     omega
   let δ : Fin n → ℂ := fun t =>
     (t.val : ℂ) * k ((P * Equiv.swap i j) t) - (t.val : ℂ) * k (P t)
-  have hδ : (∑ t, δ t) = δ i + δ j := by
-    calc
-      (∑ t, δ t) =
-          ∑ t, ((if t = i then δ i else 0) + (if t = j then δ j else 0)) := by
-        apply Finset.sum_congr rfl
-        intro t _
-        by_cases hti : t = i
-        · subst t
-          simp [hij]
-        by_cases htj : t = j
-        · subst t
-          simp [hij.symm]
-        simp [δ, hti, htj, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne]
-      _ = _ := by simp [Finset.sum_add_distrib]
+  have hδ : ∑ t, δ t = δ i + δ j := by
+    rw [← Finset.sum_pair hij, Finset.sum_subset (Finset.subset_univ {i, j})]
+    intro t _ ht
+    simp at ht
+    simp [δ, ht.1, ht.2, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne]
   have hdiff :
       (∑ t : Fin n, (t.val : ℂ) * k ((P * Equiv.swap i j) t)) -
         (∑ t : Fin n, (t.val : ℂ) * k (P t)) = k (P i) - k (P j) := by
