@@ -2399,32 +2399,52 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     }
   }
   /**
-   * The bulk mirror's report (the queue's 'mirrored' action; tools/accept_mirror*): each receipt credited at acceptance
-   * whose file is now on main at `sha`: its sub_accept row mirror_sha = sha, mirror_state 'done'. Only a row in state
-   * 'accepted' whose mirror is pending (or done at the same sha: a retry). Never a credit, a state or points. The count.
+   * The bulk mirror's report (the queue's 'mirrored' action; tools/accept_mirror.sh): the receipts credited at acceptance
+   * whose bytes are now on main in `sha` (already: they were on main before the mirror ran; sha then main's tip as it
+   * looked): their sub_accept rows mirror_sha = sha, mirror_state 'done', mirror_at now. Only rows in state 'accepted'
+   * whose mirror is pending, never while the kill switch's D1 row is set; idempotent (a row done already is left as it
+   * is). Never a credit, a state or points. How many rows it changed.
    */
-  async mirrored(items: { seq: number; sha: string }[], now: Date): Promise<{ seq: number; ok: boolean }[]> {
+  async mirrored(seqs: number[], sha: string, now: Date): Promise<number> {
     await this.init();
-    const out: { seq: number; ok: boolean }[] = [];
-    for (const it of items) {
-      await this.db.prepare(
-        `UPDATE sub_accept SET mirror_sha = ?2, mirror_state = 'done', mirror_at = ?3, updated_at = ?3 WHERE seq = ?1 AND mirror_state = 'pending'
-           AND EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = ?1 AND q.state = 'accepted') AND ${ACCEPT_NOT_KILLED}`,
-      ).bind(it.seq, it.sha, now.toISOString()).run();
-      const r = await this.db.prepare("SELECT mirror_state, mirror_sha FROM sub_accept WHERE seq = ?").bind(it.seq).first<{ mirror_state: string | null; mirror_sha: string | null }>();
-      out.push({ seq: it.seq, ok: r?.mirror_state === "done" && r.mirror_sha === it.sha });
-    }
-    return out;
+    return changes(await this.db.prepare(
+      `UPDATE sub_accept SET mirror_sha = ?2, mirror_state = 'done', mirror_at = ?3, updated_at = ?3
+         WHERE seq IN (SELECT value FROM json_each(?1)) AND mirror_state = 'pending'
+         AND EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = sub_accept.seq AND q.state = 'accepted') AND ${ACCEPT_NOT_KILLED}`,
+    ).bind(JSON.stringify(seqs), sha, now.toISOString()).run());
   }
-  /** The bulk mirror's work list (the queue's 'mirror_pending' action): receipts credited at acceptance whose file is not
-   *  on main yet, oldest first, with what the mirror commits (the bodies: the claim's own files, by seq). Read only. */
-  async mirrorPending(limit: number): Promise<{ seq: number; path: string; sha256: string; gitBlob: string | null; envCommit: string | null; acceptedAt: string }[]> {
+  /**
+   * The bulk mirror's work list (the queue's 'mirror_pending' action; read only): receipts credited at acceptance whose
+   * file is not on main yet, seq > after, ascending, at most `limit`, and no more bodies than maxBytes (at least one row):
+   * each with its content (served as a claim's: the files' bucket for a body kept there; a body that cannot be served
+   * now leaves the page there, more: true, so the mirror never skips a row) and its signed receipt.
+   */
+  async mirrorPending(limit: number, after: number, maxBytes: number): Promise<{ more: boolean; files: { seq: number; path: string; sha256: string; gitBlob: string | null;
+    content: string; acceptedAt: string; envCommit: string | null; receipt: { record: string | null; sig: string | null; key_id: string | null } }[] }> {
     await this.init();
     const r = await this.db.prepare(
-      `SELECT a.seq, a.path, a.sha256, a.git_blob, a.env_commit, a.accepted_at FROM sub_accept a JOIN sub_queue q ON q.seq = a.seq
-       WHERE a.mirror_state = 'pending' AND q.state = 'accepted' ORDER BY a.seq LIMIT ?`,
-    ).bind(limit).all<{ seq: number; path: string; sha256: string; git_blob: string | null; env_commit: string | null; accepted_at: string }>();
-    return r.results.map((x) => ({ seq: Number(x.seq), path: x.path, sha256: x.sha256, gitBlob: x.git_blob, envCommit: x.env_commit, acceptedAt: x.accepted_at }));
+      `SELECT a.seq, a.path, a.sha256, COALESCE(a.git_blob, r.git_blob) AS git_blob, a.env_commit, a.accepted_at, a.record, a.verdict_sig, a.key_id,
+         b.content, b.store AS blob_store, b.size
+       FROM sub_accept a JOIN sub_queue q ON q.seq = a.seq JOIN sub_receipts r ON r.seq = a.seq LEFT JOIN sub_blobs b ON b.sha256 = a.sha256
+       WHERE a.mirror_state = 'pending' AND q.state = 'accepted' AND a.seq > ?2 ORDER BY a.seq LIMIT ?1`,
+    ).bind(limit + 1, after).all<{ seq: number; path: string; sha256: string; git_blob: string | null; env_commit: string | null; accepted_at: string;
+      record: string | null; verdict_sig: string | null; key_id: string | null; content: string | null; blob_store: string | null; size: number | null }>();
+    let more = r.results.length > limit;
+    const page: typeof r.results = [];
+    let bytes = 0;
+    for (const x of r.results.slice(0, limit)) {
+      const n = Number(x.size ?? 0);
+      if (page.length && bytes + n > maxBytes) { more = true; break; }
+      page.push(x); bytes += n;
+    }
+    const { rows, missing } = await this.fillBodies(page.map((x) => ({ ...x, content: x.content ?? "" })));
+    const files = [];
+    for (const x of rows) {
+      if (x.content === "" || missing.has(x.sha256)) { more = true; break; }   // (never past a row whose body is not served)
+      files.push({ seq: Number(x.seq), path: x.path, sha256: x.sha256, gitBlob: x.git_blob, content: x.content, acceptedAt: x.accepted_at, envCommit: x.env_commit,
+        receipt: { record: x.record, sig: x.verdict_sig, key_id: x.key_id } });
+    }
+    return { more, files };
   }
   async credit(results: CreditState[], now: Date) {
     await this.init();
