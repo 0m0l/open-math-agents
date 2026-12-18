@@ -1,207 +1,191 @@
 import OMAStatements.S_mo_303340
-import Mathlib
 
-open Filter MeasureTheory Set Topology
-open scoped ENNReal RealInnerProductSpace
+open MeasureTheory Filter TopologicalSpace
+open scoped ENNReal Topology InnerProductSpace BigOperators
 
-namespace NormingCounterexample
+namespace OMA.Mo303340
 
-private abbrev H := lp (fun _ : ℕ => ℝ) 2
-private abbrev Dom := EuclideanSpace ℝ (Fin 1)
-private noncomputable abbrev mu : Measure Dom := volume
+abbrev H := ↥(lp (fun _ : ℕ => ℝ) 2)
+abbrev X := EuclideanSpace ℝ (Fin 1)
+noncomputable abbrev Y := Lp ℝ ⊤ (volume : Measure X)
+noncomputable def e (n : ℕ) : H := lp.single 2 n 1
+noncomputable def w (n : ℕ) : H := e 0 + e (n + 1)
 
-local instance : Fact (1 ≤ (∞ : ℝ≥0∞)) := ⟨le_top⟩
+@[simp] lemma e_apply (n k : ℕ) : (e n : H) k = if n = k then 1 else 0 := by
+  rw [e, lp.single_apply]
+  split_ifs with h
+  · subst k
+    simp
+  · rw [Pi.single_eq_of_ne]
+    simpa [eq_comm] using h
 
-private noncomputable def e (n : ℕ) : H := lp.single 2 n (1 : ℝ)
-private noncomputable def z (n : ℕ) : H := e 0 + e (n + 1)
+@[simp] lemma e_norm (n : ℕ) : ‖(e n : H)‖ = 1 := by
+  simp [e, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 2)]
 
-private theorem inner_e (n : ℕ) (x : H) : ⟪e n, x⟫ = x n := by
-  simp [e, lp.inner_single_left, Real.inner_apply]
+lemma inner_e (n : ℕ) (x : H) : ⟪e n, x⟫_ℝ = x n := by
+  simp [e, lp.inner_single_left, RCLike.inner_apply]
 
-private theorem e_same (n : ℕ) : e n n = 1 := by
-  simp [e, lp.coeFn_single]
+lemma inner_e_right (n : ℕ) (x : H) : ⟪x, e n⟫_ℝ = x n := by
+  rw [← inner_e]
+  exact real_inner_comm _ _
 
-private theorem e_other {i j : ℕ} (h : j ≠ i) : e i j = 0 := by
-  simp [e, lp.coeFn_single, Pi.single_eq_of_ne h]
-
-private theorem e_norm (n : ℕ) : ‖e n‖ = 1 := by
-  rw [e, lp.norm_single (by norm_num : 0 < (2 : ℝ≥0∞))]
-  norm_num
-
-private theorem separable : TopologicalSpace.SeparableSpace H := by
-  let S := Submodule.span ℚ (Set.range e)
-  let C := S.topologicalClosure
-  have hc : IsClosed (C : Set H) := S.isClosed_topologicalClosure
-  have hsingle (n : ℕ) (a : ℝ) : lp.single 2 n a ∈ C := by
-    have ha : a ∈ closure (Set.range ((↑) : ℚ → ℝ)) := Rat.denseRange_cast a
-    have hcont : Continuous (fun r : ℝ => lp.single (E := fun _ : ℕ => ℝ) 2 n r) :=
-      (lp.isometry_single (E := fun _ : ℕ => ℝ) (p := 2) n).continuous
-    have hmaps : MapsTo (fun r : ℝ => lp.single (E := fun _ : ℕ => ℝ) 2 n r)
-        (Set.range ((↑) : ℚ → ℝ)) (S : Set H) := by
-      rintro _ ⟨q, rfl⟩
-      have hq : q • e n ∈ S := S.smul_mem q (Submodule.subset_span ⟨n, rfl⟩)
-      rw [← Rat.cast_smul_eq_qsmul ℝ, e, ← lp.single_smul, smul_eq_mul, mul_one] at hq
-      exact hq
-    exact map_mem_closure hcont ha hmaps
-  refine ⟨⟨(S : Set H), Set.countable_coe_iff.mp (inferInstanceAs (Countable S)), ?_⟩⟩
-  intro x
-  change x ∈ (C : Set H)
-  exact hc.mem_of_tendsto (lp.hasSum_single (by simp : (2 : ℝ≥0∞) ≠ ∞) x)
-    (Eventually.of_forall fun s => C.sum_mem fun n _ => hsingle n (x n))
-
-private theorem z_norm (n : ℕ) : ‖z n‖ = Real.sqrt 2 := by
-  have hs : ‖z n‖ ^ 2 = 2 := by
-    rw [z, norm_add_sq_real, inner_e, e_other (by omega : 0 ≠ n + 1),
-      e_norm, e_norm]
+lemma w_norm (n : ℕ) : ‖(w n : H)‖ = Real.sqrt 2 := by
+  have hs : ‖(w n : H)‖ ^ 2 = 2 := by
+    rw [w, norm_add_sq_real, e_norm, e_norm, inner_e, e_apply]
     norm_num
-  simpa only [Real.sqrt_sq (norm_nonneg (z n))] using congrArg Real.sqrt hs
+  nlinarith [norm_nonneg (w n : H), Real.sqrt_nonneg 2, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
-private def coord (u : Dom) : ℝ := u 0
+lemma H_sep : SeparableSpace H := by
+  classical
+  let F (s : Finset ℕ) (a : ℕ → ℝ) : H := ∑ i ∈ s, lp.single 2 i (a i)
+  let S : Set H := ⋃ s, Set.range (F s)
+  have hS : IsSeparable S := IsSeparable.iUnion fun s ↦ isSeparable_range (by
+    unfold F
+    apply continuous_finsetSum
+    intro i _
+    exact (lp.singleContinuousLinearMap ℝ (fun _ : ℕ => ℝ) 2 i).continuous.comp (continuous_apply i))
+  have hd : Dense S := by
+    intro x
+    exact mem_closure_of_tendsto (lp.hasSum_single (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) x)
+      (Eventually.of_forall fun s ↦ Set.mem_iUnion.mpr ⟨s, ⟨fun i ↦ x i, rfl⟩⟩)
+  exact isSeparable_univ_iff.mp (hd.closure_eq ▸ hS.closure)
 
-private theorem coord_cont : Continuous coord :=
-  PiLp.continuous_apply 2 (fun _ : Fin 1 => ℝ) 0
-
-private noncomputable def raw (x : H) (u : Dom) : ℝ := ⟪z ⌊coord u⌋₊, x⟫
-
-private theorem raw_meas (x : H) : Measurable (raw x) :=
-  (measurable_of_countable (fun n : ℕ => ⟪z n, x⟫)).comp
-    (Nat.measurable_floor.comp coord_cont.measurable)
-
-private theorem raw_bound (x : H) (u : Dom) :
-    ‖raw x u‖ ≤ Real.sqrt 2 * ‖x‖ := by
-  simpa only [raw, z_norm] using norm_inner_le_norm (𝕜 := ℝ) (z ⌊coord u⌋₊) x
-
-private theorem raw_mem (x : H) : MemLp (raw x) ∞ mu :=
-  memLp_top_of_bound (raw_meas x).aestronglyMeasurable _
-    (Eventually.of_forall (raw_bound x))
-
-private theorem raw_add (x y : H) : raw (x + y) = raw x + raw y := by
-  funext u
-  exact inner_add_right _ _ _
-
-private theorem raw_smul (c : ℝ) (x : H) : raw (c • x) = c • raw x := by
-  funext u
-  exact inner_smul_right _ _ _
-
-private noncomputable def linear : H →ₗ[ℝ] Lp ℝ ∞ mu where
-  toFun x := (raw_mem x).toLp (raw x)
-  map_add' x y := by
-    simpa only [raw_add] using MemLp.toLp_add (raw_mem x) (raw_mem y)
-  map_smul' c x := by
-    simpa only [RingHom.id_apply, raw_smul] using MemLp.toLp_const_smul c (raw_mem x)
-
-private theorem lp_upper (x : H) (C : ℝ) (hC : 0 ≤ C)
-    (h : ∀ u, ‖raw x u‖ ≤ C) : ‖linear x‖ ≤ C := by
-  change ‖(raw_mem x).toLp (raw x)‖ ≤ C
-  rw [Lp.norm_toLp, eLpNorm_exponent_top]
-  exact ENNReal.toReal_le_of_le_ofReal hC (eLpNormEssSup_le_of_ae_bound (Eventually.of_forall h))
-
-private theorem linear_bound (x : H) : ‖linear x‖ ≤ Real.sqrt 2 * ‖x‖ :=
-  lp_upper x _ (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)) (raw_bound x)
-
-private noncomputable def T : H →L[ℝ] Lp ℝ ∞ mu :=
-  linear.mkContinuous (Real.sqrt 2) linear_bound
-
-private theorem point_bound (x : H) : ∀ᵐ u ∂mu, ‖raw x u‖ ≤ ‖T x‖ := by
-  filter_upwards [ae_le_eLpNormEssSup (f := raw x) (μ := mu)] with u hu
-  rw [← eLpNorm_exponent_top] at hu
-  have h := ENNReal.toReal_mono (raw_mem x).2.ne hu
-  change ‖raw x u‖ ≤ ‖(raw_mem x).toLp (raw x)‖
-  simpa only [toReal_enorm, Lp.norm_toLp] using h
-
-private theorem lower_band (n : ℕ) (x : H) : ‖⟪z n, x⟫‖ ≤ ‖T x‖ := by
-  by_contra! h
-  let U : Set Dom := coord ⁻¹' Ioo (n : ℝ) ((n : ℝ) + 1)
-  have hU : IsOpen U := isOpen_Ioo.preimage coord_cont
-  have hn : U.Nonempty := by
-    refine ⟨WithLp.toLp 2 (fun _ : Fin 1 => (n : ℝ) + 1 / 2), ?_⟩
-    change (n : ℝ) < (n : ℝ) + 1 / 2 ∧ (n : ℝ) + 1 / 2 < (n : ℝ) + 1
-    constructor <;> linarith
-  have hpos := hU.measure_pos mu hn
-  have hz := point_bound x
-  rw [ae_iff] at hz
-  have hsub : U ⊆ {u | ¬ ‖raw x u‖ ≤ ‖T x‖} := by
-    intro u hu
-    change (n : ℝ) < coord u ∧ coord u < (n : ℝ) + 1 at hu
-    have hf : ⌊coord u⌋₊ = n :=
-      (Nat.floor_eq_iff ((Nat.cast_nonneg n).trans hu.1.le)).2 ⟨hu.1.le, hu.2⟩
-    change ¬ ‖⟪z ⌊coord u⌋₊, x⟫‖ ≤ ‖T x‖
-    simpa only [hf, not_le] using h
-  exact hpos.not_ge ((measure_mono hsub).trans_eq hz)
-
-private theorem sqrt_two_sq : Real.sqrt 2 * Real.sqrt 2 = 2 := by
-  rw [← pow_two, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-
-private theorem z_image_norm (n : ℕ) : ‖T (z n)‖ = 2 := by
-  apply le_antisymm
-  · change ‖linear (z n)‖ ≤ 2
-    simpa only [z_norm, sqrt_two_sq] using linear_bound (z n)
-  · simpa only [real_inner_self_eq_norm_sq, z_norm, pow_two, sqrt_two_sq, Real.norm_ofNat]
-      using lower_band n (z n)
-
-private theorem sqrt_two_pos : 0 < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
-
-private theorem T_norm : ‖T‖ = Real.sqrt 2 := by
-  apply le_antisymm (LinearMap.mkContinuous_norm_le linear (Real.sqrt_nonneg _) linear_bound)
-  have hle : (2 : ℝ) ≤ ‖T‖ * Real.sqrt 2 := by
-    simpa only [z_norm, z_image_norm] using T.le_opNorm (z 0)
-  apply le_of_not_gt
-  intro h
-  have hlt := mul_lt_mul_of_pos_right h sqrt_two_pos
-  rw [sqrt_two_sq] at hlt
-  exact (not_lt_of_ge hle) hlt
-
-private theorem z_norming (n : ℕ) : ‖T (z n)‖ = ‖T‖ * ‖z n‖ := by
-  rw [z_image_norm, T_norm, z_norm, sqrt_two_sq]
-
-private theorem e_not_norming : ‖T (e 0)‖ ≠ ‖T‖ * ‖e 0‖ := by
-  have h : ‖T (e 0)‖ ≤ 1 := by
-    change ‖linear (e 0)‖ ≤ 1
-    apply lp_upper _ 1 zero_le_one
-    intro u
-    have hr : raw (e 0) u = 1 := by
-      rw [raw, z, inner_add_left, inner_e, inner_e, e_same,
-        e_other (by omega : ⌊coord u⌋₊ + 1 ≠ 0), add_zero]
-    simp [hr]
-  rw [T_norm, e_norm, mul_one]
-  exact ne_of_lt (h.trans_lt (Real.lt_sqrt_of_sq_lt (by norm_num : (1 : ℝ) ^ 2 < 2)))
-
-private theorem coordinates_tendsto (x : H) : Tendsto (fun n : ℕ => x n) atTop (𝓝 0) := by
-  have hs : Summable (fun n : ℕ => ‖x n‖ ^ 2) := by
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
-      x.property.summable (by norm_num : 0 < (2 : ℝ≥0∞).toReal)
-  have hr : Tendsto (fun n : ℕ => Real.sqrt (‖x n‖ ^ (2 : ℕ))) atTop
-      (𝓝 (Real.sqrt 0)) :=
-    (Real.continuous_sqrt.continuousAt (x := (0 : ℝ)).tendsto).comp hs.tendsto_atTop_zero
-  apply tendsto_zero_iff_norm_tendsto_zero.mpr
-  simpa only [Real.sqrt_sq_eq_abs, abs_of_nonneg (norm_nonneg _), Real.sqrt_zero] using hr
-
-private theorem z_weak : Tendsto (fun n => toWeakSpace ℝ H (z n)) atTop
-    (𝓝 (toWeakSpace ℝ H (e 0))) := by
-  have hInj : Function.Injective (topDualPairing ℝ H).flip := by
-    intro x y hxy
-    by_contra hne
-    obtain ⟨f, hf⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) hne
-    exact hf (DFunLike.congr_fun hxy f)
-  refine (WeakBilin.tendsto_iff_forall_eval_tendsto _ hInj).2 ?_
+lemma w_weak : Tendsto (fun n ↦ toWeakSpace ℝ H (w n)) atTop (𝓝 (toWeakSpace ℝ H (e 0))) := by
+  have hi : Function.Injective (topDualPairing ℝ H).flip := by
+    intro a b hab
+    apply lp.ext
+    funext i
+    have hval := LinearMap.congr_fun hab (innerSL ℝ (e i : H))
+    change ⟪e i, a⟫_ℝ = ⟪e i, b⟫_ℝ at hval
+    simpa only [inner_e] using hval
+  apply (WeakBilin.tendsto_iff_forall_eval_tendsto _ hi).mpr
   intro f
   obtain ⟨x, rfl⟩ := (InnerProductSpace.toDual ℝ H).surjective f
-  change Tendsto (fun n => (InnerProductSpace.toDual ℝ H x) (z n)) atTop
+  change Tendsto (fun n ↦ (InnerProductSpace.toDual ℝ H x) (w n)) atTop
     (𝓝 ((InnerProductSpace.toDual ℝ H x) (e 0)))
-  have her (n : ℕ) : ⟪x, e n⟫ = x n := (real_inner_comm (e n) x).trans (inner_e n x)
-  simp only [InnerProductSpace.toDual_apply_apply, z, inner_add_right, her]
-  simpa only [Function.comp_apply, add_zero] using
-    (tendsto_const_nhds (x := x 0)).add ((coordinates_tendsto x).comp (tendsto_add_atTop_nat 1))
+  simp only [InnerProductSpace.toDual_apply_apply, w, inner_add_right, inner_e_right]
+  have ho : Orthonormal ℝ (e : ℕ → H) := ⟨e_norm, fun i j hij ↦ by simp [inner_e, Ne.symm hij]⟩
+  have hs : Summable (fun n : ℕ ↦ ‖x n‖ ^ 2) := by
+    simpa only [inner_e] using ho.inner_products_summable x
+  have hz := hs.tendsto_atTop_zero
+  have hlim : Tendsto (fun n : ℕ ↦ x (n + 1)) atTop (𝓝 0) := by
+    apply tendsto_zero_iff_norm_tendsto_zero.mpr
+    have hsqrt := (hz.comp (tendsto_add_atTop_nat 1)).sqrt
+    simpa [Function.comp_def, Real.sqrt_sq_eq_abs] using hsqrt
+  have hc : Tendsto (fun _ : ℕ ↦ x 0) atTop (𝓝 (x 0)) := tendsto_const_nhds
+  simpa using hc.add hlim
 
-private theorem refutes : ¬ (type_of% @OMA.S_mo_303340.main) := by
+noncomputable def k (x : X) : ℕ := ⌊x 0⌋₊
+
+lemma k_meas : Measurable k := (EuclideanSpace.proj (0 : Fin 1)).continuous.measurable.nat_floor
+
+lemma row_pos (n : ℕ) : (volume : Measure X) {x | k x = n} ≠ 0 := by
+  let U := (EuclideanSpace.proj (0 : Fin 1)) ⁻¹' Set.Ioo (n : ℝ) (n + 1)
+  have hop : IsOpen U := isOpen_Ioo.preimage (EuclideanSpace.proj (0 : Fin 1)).continuous
+  have hne : U.Nonempty := by
+    refine ⟨WithLp.toLp 2 (fun _ ↦ (n : ℝ) + 1/2), ?_⟩
+    change (n : ℝ) < (n : ℝ) + 1/2 ∧ (n : ℝ) + 1/2 < (n : ℝ) + 1
+    constructor <;> linarith
+  have hsub : U ⊆ {x | k x = n} := by
+    intro x hx
+    change (n : ℝ) < x 0 ∧ x 0 < (n : ℝ) + 1 at hx
+    have hnn : 0 ≤ x 0 := (Nat.cast_nonneg n).trans hx.1.le
+    exact (Nat.floor_eq_iff hnn).2 ⟨hx.1.le, hx.2⟩
+  exact ne_of_gt ((hop.measure_pos volume hne).trans_le (measure_mono hsub))
+
+lemma norm_upper {g : Y} {C : ℝ} (hC : 0 ≤ C) (h : ∀ᵐ x : X ∂volume, ‖g x‖ ≤ C) : ‖g‖ ≤ C := by
+  rw [Lp.norm_def, eLpNorm_exponent_top]
+  exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top (eLpNormEssSup_le_of_ae_bound h)).trans_eq (ENNReal.toReal_ofReal hC)
+
+lemma norm_lower {g : Y} {n : ℕ} {C : ℝ} (h : ∀ᵐ x : X ∂volume, k x = n → C ≤ ‖g x‖) : C ≤ ‖g‖ := by
+  have h' : ∀ᵐ x : X ∂volume, ‖g x‖ ≤ ‖g‖ := by
+    have hb : ∀ᵐ x : X ∂volume, ‖g x‖ₑ ≤ eLpNorm g ⊤ volume := by
+      rw [eLpNorm_exponent_top]
+      exact ae_le_eLpNormEssSup
+    filter_upwards [hb] with x hx
+    rw [Lp.norm_def]
+    exact (ENNReal.toReal_mono (Lp.eLpNorm_ne_top g) hx)
+  by_contra! hn
+  apply row_pos n
+  rw [show {x : X | k x = n} = {x : X | ¬ k x ≠ n} by ext; simp, ← ae_iff]
+  filter_upwards [h, h'] with x hx hx' hk
+  exact (not_le_of_gt hn) ((hx hk).trans hx')
+
+noncomputable def funRep (v : H) (x : X) : ℝ := ⟪w (k x), v⟫_ℝ
+
+lemma funRep_bound (v : H) (x : X) : ‖funRep v x‖ ≤ Real.sqrt 2 * ‖v‖ := by
+  simpa only [funRep, w_norm] using (norm_inner_le_norm (𝕜 := ℝ) (w (k x)) v)
+
+lemma funRep_mem (v : H) : MemLp (funRep v) ⊤ (volume : Measure X) := by
+  have hm : Measurable (fun n : ℕ ↦ ⟪w n, v⟫_ℝ) := measurable_of_countable _
+  exact memLp_top_of_bound (hm.comp k_meas).aestronglyMeasurable _ (Eventually.of_forall (funRep_bound v))
+
+noncomputable def asLp (v : H) : Y := (funRep_mem v).toLp _
+
+lemma asLp_ae (v : H) : (asLp v : X → ℝ) =ᵐ[volume] funRep v := (funRep_mem v).coeFn_toLp
+
+noncomputable def operL : H →ₗ[ℝ] Y where
+  toFun := asLp
+  map_add' v z := by
+    apply Lp.ext
+    filter_upwards [asLp_ae (v + z), asLp_ae v, asLp_ae z, Lp.coeFn_add (asLp v) (asLp z)] with x h₁ h₂ h₃ h₄
+    simp only [h₁, h₂, h₃, h₄, Pi.add_apply, funRep, inner_add_right]
+  map_smul' a v := by
+    apply Lp.ext
+    filter_upwards [asLp_ae (a • v), asLp_ae v, Lp.coeFn_smul a (asLp v)] with x h₁ h₂ h₃
+    simp only [RingHom.id_apply, h₁, h₂, h₃, Pi.smul_apply, funRep, inner_smul_right, smul_eq_mul]
+
+lemma asLp_bound (v : H) : ‖asLp v‖ ≤ Real.sqrt 2 * ‖v‖ := by
+  apply norm_upper (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
+  filter_upwards [asLp_ae v] with x hx
+  rw [hx]
+  exact funRep_bound v x
+
+noncomputable def oper : H →L[ℝ] Y := operL.mkContinuous (Real.sqrt 2) asLp_bound
+
+lemma oper_upper : ‖(oper : H →L[ℝ] Y)‖ ≤ Real.sqrt 2 :=
+  ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) asLp_bound
+
+lemma w_lower (n : ℕ) : 2 ≤ ‖oper (w n : H)‖ := by
+  apply norm_lower (n := n)
+  change ∀ᵐ x : X ∂volume, k x = n → 2 ≤ ‖asLp (w n : H) x‖
+  filter_upwards [asLp_ae (w n : H)] with x hx hk
+  rw [hx, funRep, hk, real_inner_self_eq_norm_sq, w_norm, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+  norm_num
+
+lemma oper_norm : ‖(oper : H →L[ℝ] Y)‖ = Real.sqrt 2 := by
+  apply le_antisymm oper_upper
+  have hb := (w_lower 0).trans ((oper : H →L[ℝ] Y).le_opNorm (w 0))
+  rw [w_norm] at hb
+  apply le_of_mul_le_mul_right _ (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2))
+  calc
+    Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+    _ ≤ _ := hb
+
+lemma w_eq (n : ℕ) : ‖oper (w n : H)‖ = ‖(oper : H →L[ℝ] Y)‖ * ‖(w n : H)‖ := by
+  apply le_antisymm (oper.le_opNorm _)
+  simpa only [oper_norm, w_norm, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)] using (w_lower n)
+
+lemma e_upper : ‖oper (e 0 : H)‖ ≤ 1 := by
+  apply norm_upper zero_le_one
+  change ∀ᵐ x : X ∂volume, ‖asLp (e 0 : H) x‖ ≤ 1
+  filter_upwards [asLp_ae (e 0 : H)] with x hx
+  rw [hx, funRep, w, inner_add_left, inner_e, inner_e, e_apply, e_apply]
+  simp
+
+end OMA.Mo303340
+
+open OMA.Mo303340
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_303340.main) := by
   intro h
-  haveI : TopologicalSpace.SeparableSpace H := separable
-  have hc := h H 1 ∞ (by decide) le_top T
-  have he := hc.mem_of_tendsto z_weak (Eventually.of_forall fun n => ⟨z n, z_norming n, rfl⟩)
-  obtain ⟨y, hy, hye⟩ := he
-  have hye' : y = e 0 := (toWeakSpace ℝ H).injective hye
-  exact e_not_norming (hye' ▸ hy)
-
-end NormingCounterexample
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_303340.main) := NormingCounterexample.refutes
+  have hC := @h H inferInstance inferInstance inferInstance H_sep 1 ⊤ inferInstance (by norm_num) le_top oper
+  have hm := hC.mem_of_tendsto w_weak (Eventually.of_forall fun n ↦ ⟨w n, w_eq n, rfl⟩)
+  obtain ⟨v, hv, he⟩ := hm
+  have hv' := (toWeakSpace ℝ H).injective he
+  subst v
+  change ‖oper (e 0 : H)‖ = ‖(oper : H →L[ℝ] Y)‖ * ‖(e 0 : H)‖ at hv
+  rw [e_norm, mul_one, oper_norm] at hv
+  have hs : (1 : ℝ) < Real.sqrt 2 := by
+    nlinarith [Real.sqrt_nonneg 2, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+  exact (not_le_of_gt hs) (hv ▸ e_upper)

@@ -418,10 +418,9 @@ class Backfill(unittest.TestCase):
     NEW_ID = "2026-12-11-parents-registered"
     TWELVE = (78509, 79324, 95896, 101075, 104440, 108265, 111484, 120066, 120087, 120156, 120167, 120173)
 
-    def test_control_file_on_main_is_the_twelve_parents_registered(self):
-        # The control file this repository ships: the new id, the 12 receipts given up on step_not_registered_yet
-        # whose parents are now registered, and not 99617 (its chain starts at a 5th reduction of its target, which the
-        # site refuses for good: too_many_reductions).
+    def test_control_file_on_main_records_mo_432360(self):
+        # The same control ID keeps the status of 226396. Only the two missing
+        # parent reductions are appended. All three use the normal ledger check.
         import importlib.util
         spec = importlib.util.spec_from_file_location("credit_backfill", HELPER)
         module = importlib.util.module_from_spec(spec)
@@ -431,9 +430,12 @@ class Backfill(unittest.TestCase):
         (work / "base/.github").mkdir(parents=True)
         shutil.copy(root / ".github/merger-credit-backfill", work / "base/.github/merger-credit-backfill")
         ident, receipts = module.load_control(work)
-        self.assertEqual(ident, self.NEW_ID)
-        self.assertEqual(tuple(sorted(receipts)), self.TWELVE)
-        self.assertNotIn(99617, receipts)
+        self.assertEqual(ident, "2026-12-15-mo-432360")
+        self.assertEqual(receipts, {
+            226396: ("3fe16c70e8d786008bfa1ae3379f80d585ebf3c2", "1ee3e1d6531bcd6d950e88b493a5e80e61831ae2"),
+            242636: ("55936f340fbd234ad532cb14e4aa9469df947ab7", "79cf681f9cd090c3654443a5aa9c286700bb6919"),
+            242637: ("c5e1bf78036b000b8b8a6a98400dfbb3cc33ccb0", "a3a6ace09013deecce8131d6c9aa89405f86d3ba"),
+        })
         self.assertEqual(module.NO_LEDGER_CHECK, frozenset({self.NEW_ID}))
 
     def test_old_id_still_trusts_a_ledger_entry_before_its_first_attempt(self):
