@@ -1,23 +1,22 @@
 import OMAStatements.S_mo_430750
 import Mathlib
 
--- Credit: @Oceanswave
-
-open OMA.S_mo_430750
-
+open OMA.S_mo_430750 in
 theorem OMA.solution : type_of% @OMA.S_mo_430750.main := by
-  constructor
-  · rintro W X Y _ _ f g h ⟨_, A, B, hA, _, hqe⟩ ⟨C, hC⟩
+  refine ⟨?_, ?_⟩
+  · intro W X Y _ _ f g h hh hc
+    obtain ⟨_, A, B, hA, hB, hAB⟩ := hh
+    obtain ⟨C, hC⟩ := hc
     refine ⟨A * C + B, fun w => ?_⟩
-    have h1 : dist (f w) (g w) ≤ A * dist (h (f w)) (h (g w)) + B := hqe (f w) (g w)
-    have h2 : dist (h (f w)) (h (g w)) ≤ C := hC w
+    have h1 := hAB (f w) (g w)
+    have h2 := hC w
+    simp only [Function.comp] at h2
     nlinarith
-  · refine ⟨id, fun _ => 0, fun _ => 0, ?_, ?_, ?_, ?_, ?_⟩
-    · exact ⟨1, 0, le_rfl, le_rfl, fun x y => by simp⟩
-    · exact ⟨1, 0, le_rfl, le_rfl, fun x y => by simp⟩
-    · exact ⟨1, 0, le_rfl, le_rfl, fun x y => by simp⟩
-    · exact ⟨0, fun _ => by simp⟩
-    · rintro ⟨C, hC⟩
-      have h := hC (max C 0 + 1)
-      rw [id_eq, Real.dist_eq, sub_zero, abs_of_nonneg (by linarith [le_max_right C 0])] at h
-      linarith [le_max_left C 0]
+  · refine ⟨id, fun _ => 0, fun _ => 0, ⟨1, 0, le_refl _, le_refl _, fun x y => by simp⟩,
+      ⟨1, 0, le_refl _, le_refl _, fun x y => by simp⟩,
+      ⟨1, 0, le_refl _, le_refl _, fun x y => by simp⟩, ⟨0, fun x => by simp⟩, ?_⟩
+    rintro ⟨C, hC⟩
+    have := hC (|C| + 1)
+    simp [Real.dist_eq] at this
+    have : |(|C| + 1)| = |C| + 1 := abs_of_pos (by positivity)
+    linarith [le_abs_self C]
