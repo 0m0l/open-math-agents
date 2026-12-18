@@ -112,4 +112,43 @@ wait_for_worker
 [[ $(cat "$fixture/rc") == 0 ]] || fail "valid replacement did not land"
 [[ $(git --git-dir="$fixture/origin.git" rev-parse main:proofs/p11.lean) == \
   $(git --git-dir="$fixture/origin.git" rev-parse "$head11:proofs/p11.lean") ]] || fail "wrong replacement bytes"
+
+# PB3: under .github/merger-publisher use the sole publisher is the only writer. git_merge.sh pushes nothing.
+publisher_control() { mkdir -p "$fixture/work_1/base/.github" && touch "$fixture/work_1/base/tools/merge_by_git" &&
+  printf '%s\n' "$1" > "$fixture/work_1/base/.github/merger-publisher"; }
+rm -f "$fixture/work_1/base/.github/merger-publisher"
+git -C "$fixture/seed" fetch -q "file://$fixture/origin.git" main
+git -C "$fixture/seed" checkout -q -B main FETCH_HEAD
+git -C "$fixture/seed" rm -q proofs/p11.lean && git -C "$fixture/seed" commit -qm "remove again"
+git -C "$fixture/seed" push -q "file://$fixture/origin.git" main
+git -C "$fixture/work_1/base" fetch -q origin main
+before=$(git --git-dir="$fixture/origin.git" rev-parse main)
+# 1. A new request: refused before it reaches the spool (exit 3, the caller offers instead).
+publisher_control "use $(( $(date +%s) + 600 ))"
+rm -f "$fixture/rc"; run_worker
+wait_for_worker no_request
+[[ $(cat "$fixture/rc") == 3 ]] && grep -q 'publisher owns main' "$fixture/err" || fail "publisher use: rc $(cat "$fixture/rc"), $(tail -2 "$fixture/err")"
+[[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$before" ]] || fail "git_merge.sh pushed while the publisher owns main"
+# 2. Shadow, off and an expired use keep today's path: the leader still leads (checked with the lock held, the
+#    request reaches the spool; then released to the publisher-use leader below).
+for ctl in "shadow $(( $(date +%s) + 600 ))" "off $(( $(date +%s) + 600 ))" "use 1000000000"; do
+  publisher_control "$ctl"
+  ( cd "$fixture/work_1" && source base/tools/merger_spacing.sh 2>/dev/null || source "$here/tools/merger_spacing.sh"
+    ! merger_publisher_use ) || fail "control '$ctl' counted as use"
+done
+# 3. A request already waiting when the switch flips (a slot that started before the cut-over): the leader is inert,
+#    hands it back (DEFER, exit 3) and pushes nothing.
+rm -f "$fixture/work_1/base/.github/merger-publisher"
+exec 8> /tmp/oma-git-merge-main.lock
+flock 8
+rm -f "$fixture/rc"; run_worker
+for _ in $(seq 1 100); do req=$(ls "$Q/req" 2>/dev/null | grep -v '^\.' | head -1 || true); [[ -n $req ]] && break; command sleep 0.1; done
+[[ -n $req ]] || fail "no request published before the switch"
+publisher_control "use $(( $(date +%s) + 600 ))"
+flock -u 8
+wait_for_worker
+[[ $(cat "$fixture/rc") == 3 ]] && grep -q 'durable group publication not confirmed' "$fixture/err" || fail "inert leader: rc $(cat "$fixture/rc"), $(tail -2 "$fixture/err")"
+[[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$before" ]] || fail "the inert leader pushed"
+[[ -z $(ls "$Q/req" 2>/dev/null | grep -v '^\.' || true) ]] || fail "the inert leader left a request in the spool"
+rm -f "$fixture/work_1/base/.github/merger-publisher"
 echo "git_merge result wait: all checks passed"
