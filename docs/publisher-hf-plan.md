@@ -1,6 +1,7 @@
 # Publisher for the HF intake (Julian's steps 4 and 5): design
 
-Draft for review by Julian Ibarz. Read against main `4bb97a8` (18 Dec 2026). Nothing here is switched on.
+Draft for review by Julian Ibarz. Read against main `4bb97a8` (18 Dec 2026); refreshed against `3a6b4c9` after review
+(hosted `LANES`, the intake, lane claim size, the publisher's checks, runner capacity). Nothing here is switched on.
 
 ## 0. Short version
 
@@ -8,7 +9,8 @@ Draft for review by Julian Ibarz. Read against main `4bb97a8` (18 Dec 2026). Not
   `tools/writer_publish.py`, switch `.github/merger-publisher`), the lanes through it (PB4, `.github/publisher-lanes`)
   and merged-source trust (C1b, `OMA_MERGED_SOURCE_TRUST`). `docs/durable-publisher.md` is the runbook (12 review
   rounds). Writing a second publisher would duplicate several thousand reviewed lines (`writer_publish.py` alone is
-  3,159; plus `writer_admission.py` and store 035: filing order, crossed rows, holds, receipts, credit settlement). This design reuses them as they are.
+  3,159; plus `writer_admission.py` and store 035: filing order, holds, receipts, credit settlement; the old
+  `crossed()` check is gone from main). This design reuses them as they are.
 - **"Big commits" already exist too.** A `[site]` claim lands as ONE commit (`[site] N files`, a `Receipt:` line per
   file). Under `publisher-lanes`, the publisher folds every lane's rows of a turn into ONE `[site]` commit
   (`(claims c1 c2 ...)`), after the PR chain and the `[batch]` merges.
@@ -36,7 +38,7 @@ Site path (`docs/site-submissions.md`, `tools/site_batch.sh`):
 4. Check, by kind (statements, then reductions, then proofs): `tools/batch_check.sh commit`, which runs the trusted lint
    (`tools/lint.py`), the guard/audit (`oma_guard.lean`, `oma_audit.lean`), the shortest-proof rule (`prooflen.py`), and
    Lean in bwrap. The backend is one of:
-   - local, on the hosted runner (`LANES=2` checks at once);
+   - local, on the hosted runner (`LANES=3` checks at once, `batch-pr.yml`);
    - leanfast, remote (`SITE_REMOTE_WAVES=1`, `site_batch_remote.sh`): in check mode its accepts are re-checked
      locally; in land mode they land with a `Land-audit: leanfast` line, and `land-audit.yml` re-checks them;
    - the split (`SITE_LANE_SPLIT=1`): claim on hosted, work on a rented runner against leanfast, land on hosted. The
@@ -73,8 +75,9 @@ against main as it is now (prerequisites, lint inputs, flags, duplicates, not-sh
 
 ## 3. Existing drafts of steps 4 and 5
 
-- Step 3, "merger-intake" (`tools/merger_intake.sh`, `.github/merger-intake`, absent from main = off). This is PB2: the
-  merger reads queued PRs 32 at a time over GraphQL. It is **not** the HF intake. The HF intake is
+- Step 3, "merger-intake" (`tools/merger_intake.sh`, `.github/merger-intake`): **on**, the file reads
+  `use 1798156800` (expires 25 Dec 2026 00:00 UTC). This is PB2: the merger reads queued PRs 32 at a time over
+  GraphQL. It is **not** the HF intake. The HF intake is
   `SUBMIT_BLOB_STORE=hf`, which is live. The two names are easy to mix up in the plan.
 - Step 4 = PB3 sole publisher: on main, **off** (`.github/merger-publisher` absent). Needs migrations 035 (rev 12),
   036 and 037 (applied 17 Dec, step 1) and `OMA_WRITER_PG_URL` / `OMA_WRITER_PG_CA_PEM` on the merger and lane jobs.
@@ -108,7 +111,8 @@ against main as it is now (prerequisites, lint inputs, flags, duplicates, not-sh
 **4.1 Reuse, not rewrite.** The design adds no new landing code. Lanes, checks and rules stay in `site_batch.sh` /
 `batch_check.sh`. Ordering, rechecks, aggregation and the push are the publisher's
 (`writer_publish.py`, `writer_admission.py`, store 035). Credit is the lanes' (`credit_batch.py`, `lib/creditbatch.ts`).
-Claims are 200 files under `publisher-lanes` (`SITE_BATCH_MAX_LANES`).
+A site lane's claims stay 100 files (`site_batch.sh`'s `SITE_BATCH_MAX` default), with or without `publisher-lanes`;
+only the shards' claims go from 10 to 200 under it (`SITE_BATCH_MAX_LANES`).
 
 **4.2 Check backends (how it scales).** A backend is anything whose accept the land step can verify without trusting
 the machine that ran contributor Lean:
@@ -130,9 +134,16 @@ CODEOWNERS on `hf_trusted_keys.json` and `hf_gate.py`.
 
 **4.3 Throughput.** Landings are not the limit: one push per gap (`.github/merger-push-gap`, at least 30 s under PB3) can carry hundreds of files.
 Capacity ≈ lanes × parallel checks per lane ÷ seconds per check. Measure seconds per check from the lanes' `log_times`
-lines before choosing N. A hosted lane with `SITE_REMOTE_WAVES=0` claims 100 files and checks 2 at a time. Doubling
-lanes roughly doubles the rate until the org's concurrent-job limit (shared with the 6 shards, the merger and
-batch-check) or GitHub's read limits (clones, `ls-remote`) bind. `BATCH_STAGGER_SECONDS` spreads the starts.
+lines before choosing N. A hosted lane with `SITE_REMOTE_WAVES=0` claims 100 files and checks 3 at a time (`LANES=3`).
+Doubling lanes roughly doubles the rate until the org's concurrent-job limit (shared with the 6 shards, the merger and
+batch-check) or GitHub's read limits (clones, `ls-remote`) bind. `BATCH_STAGGER_SECONDS` spreads the starts, the
+split's claim jobs included.
+
+**Runner capacity.** The org has about 20 hosted runners. 8 unsplit lanes + 6 shards + the merger (+ batch-check) are
+15-16 of them. Under the split each lane's run holds about two hosted jobs at once (`site_claim`, then `site_renew`
+beside `site_land`), so 8 split lanes come to 23-24: over the limit, and jobs queue. Order: `BATCH_HEADS_SHARE=1`
+first (one `ls-remote` of the heads shared by every job, not one per job and pass), then `SITE_LANE_COUNT=4`, watch
+the runner queue (jobs waiting for a runner, GitHub 429s), and only then 8.
 
 ## 5. Failure modes
 
@@ -145,19 +156,20 @@ batch-check) or GitHub's read limits (clones, `ls-remote`) bind. `BATCH_STAGGER_
 | Main moved under a row | stale check | publisher re-check: `prerequisite-changed`, `lint`, `path-on-main`, `not-shorter`, `flagged` |
 | Wrong remote accept | bad file could land | land audit; stop file forces the stock check |
 | More lanes than runners | lanes queue | no correctness effect; lower `SITE_LANE_COUNT` |
-| `SITE_LANE_COUNT` lowered | lanes above the count | validation step refuses the run (error annotation); the lane is not restarted |
+| `SITE_LANE_COUNT` lowered | lanes above the count | a running lane finishes its run (the count is the run's own, fixed at its start) and may start its next; that next run's check of the input lane refuses it (error annotation) and does nothing else, so the lane stops |
 | Many lanes without PB4 | each lane pushes its own `[site]` commit | push gap and merger quiet/yield serialize them; turn on PB4 first |
 
 ## 6. Rollout (each step reversible, owner's GO each time)
 
 0. Now, no code: while leanfast is down, `SITE_REMOTE_WAVES=0` (or `SITE_REMOTE_FAULT=local`) so hosted lanes claim
    full submissions again, not 10 needsLocal files. Revert: back to 1 when leanfast answers.
-1. Step 3: `.github/merger-intake shadow <expiry>`, then `use`.
+1. Step 3: done, `.github/merger-intake` is `use` (expires 25 Dec): renew the expiry or let it lapse.
 2. Step 4: PB1 shadow (`.github/merger-publisher shadow <expiry>`) ≥ 2 h with parity ≥ 99.9 %. Then one PR:
    `merger-publisher use <expiry> 60`, delete the expired `merger-dedicated-writer`. Watch for 2 h (`sole publisher:`
    lines, `publisher-status.json`).
 3. Step 5: `.github/publisher-lanes use <expiry>` (shard claims become 200). Later, `OMA_MERGED_SOURCE_TRUST=1`.
-4. This branch: `SITE_LANE_COUNT=4`, then up to 8, watching runner queueing and GitHub 429s.
+4. This branch: `BATCH_HEADS_SHARE=1` first; then `SITE_LANE_COUNT=4`; watch the runner queue and GitHub 429s; then 8
+   (unsplit only: 8 split lanes need more runners than the org has, see 4.3).
 5. leanfast on Hetzner: `SITE_REMOTE_WAVES=1`, `SITE_REMOTE_ACCEPT=land`, `.github/land-audit on`. Then the split.
 6. HF Jobs verdicts for site receipts, after 4.2's conditions.
 
@@ -167,11 +179,17 @@ Rollback at any point: delete the control file or the variable. PB3/PB4 drain as
 
 `SITE_LANE_COUNT` (repository variable). Unset, `2`, junk or out of 3..8: `site-0 site-1`, exactly as today. `3`..`8`:
 lanes `site-0` .. `site-<n-1>`. It is read where `batch-pr.yml` uses `SITE_LANES`: the lane check (batch job and split
-`site_claim` job) and the shard-0 start. The batch job's "Start this lane again" does not restart a lane above the
-count. The loop's stagger gives `site-2`.. their own start (`STEP × (6+n) + 30` s, at most 840 s, inside the step's
-15 minutes; `STEP=0` none). `site-0` and `site-1` keep 2.5 and 5.5 steps. Tests: `tests/test_site_lane.sh` (count
-unset / 2 / junk / 9 → two lanes; 4 → `site-3` ok, `site-4` refused; start dispatches every lane; stagger of extra
-lanes; restart refused above the count).
+`site_claim` job) and the shard-0 start. The loop's stagger gives `site-2`.. their own start: `b = STEP×11/2` (site-1's wait), `a = min(STEP, (840−b)/6)`
+(at least 1), `site-n` waits `b + (n−1)×a` s (integer arithmetic; `STEP=0` none). At `STEP` 60: 390, 450, ... 690 s; at
+120: 690, 720, ... 840 s: every lane apart, the last at 840 s, inside the step's 15 minutes. `site-0` and `site-1` keep
+2.5 and 5.5 steps. Under the split (`SITE_LANE_SPLIT=1`) the claim job waits the same before its clone of main, only
+with `SITE_LANE_COUNT` 3..8 and only for a run its lane's previous run did not start (no `empties` input: the loop's
+dispatch); unset, no wait, as today. The shard-0 start step's limit is 10 minutes (8 lanes: ~550 s at worst). The
+restart ("Start this lane again") does not read the count: it is the run's own, fixed at its start, and the lane
+passed its check then; a lane above a lowered count is refused by its next run's input check. Tests:
+`tests/test_site_lane.sh` (count unset / 2 / junk / 9 → two lanes; 4 → `site-3` ok, `site-4` refused; start
+dispatches every lane; every job's wait apart and at most 840 s at steps 60 and 120; the split's wait equal to the
+batch job's, and none without more lanes or with `empties`; the next run refused above a lowered count).
 
 ## 8. Decisions for Julian
 
@@ -190,6 +208,6 @@ lanes; restart refused above the count).
   the code plus the 17 Dec landing counts, not from a run log.
 - No per-file check timings, so I give no throughput numbers.
 - The slice is a workflow change. Only its step scripts are tested, by `tests/test_site_lane.sh` running them against
-  a stub `gh`; it has not run on Actions. The split jobs' `site_land` restart step is unchanged: a lane above a lowered
-  count dies at its next `site_claim` lane check.
+  a stub `gh`; it has not run on Actions. Neither restart step (the batch job's, the split's `site_land`) reads the
+  count: a lane above a lowered count dies at its next run's lane check (`batch` or `site_claim`).
 - Nothing about PB3/PB4 correctness was re-reviewed here. This design relies on rounds 1-12 as merged.

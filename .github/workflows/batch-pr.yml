@@ -84,7 +84,8 @@ jobs:
       SITE_LANES: "site-0 site-1"   # the lanes the loop's shard 0 starts, and the only values of the input lane
       # more lanes (the repository variable SITE_LANE_COUNT, 3 to 8: site-0 .. site-<n-1>, read by each step that reads
       # SITE_LANES; unset, 2 or anything else: the two above). Each lane checks on its own hosted runner; under
-      # .github/publisher-lanes their accepted files reach main in the sole publisher's one [site] commit per turn
+      # .github/publisher-lanes their accepted files reach main in the sole publisher's one [site] commit per turn. (Fixed
+      # for the run, as it started: a count lowered meanwhile refuses a lane above it at that lane's next run's check)
       SITE_LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '' }}
     steps:
       # A runner that is not GitHub-hosted (a rented one) takes only this repository's own runs from main: a schedule, a
@@ -159,10 +160,12 @@ jobs:
         # The loop's shard 0 starts each site lane that has no run queued or running (a run of this workflow with the
         # input lane, in its own concurrency group): when the loop starts, and so again after a lane stopped on a short
         # queue. A lane whose time ran out starts its next run itself (Start this lane again). Best effort: a few
-        # seconds, never the shard's failure; a lane not started now is started by the next loop run.
+        # seconds, never the shard's failure; a lane not started now is started by the next loop run. (The limit, 10
+        # minutes: the worst case is 30 s to list the runs and, per lane, two 30 s tries and a 5 s pause, ~550 s with
+        # SITE_LANE_COUNT=8; 3 minutes covered only the two lanes)
         if: ${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -235,8 +238,14 @@ jobs:
             [0-9]) d=$(( SHARD * STEP )) ;;
             site-0) d=$(( STEP * 5 / 2 )) ;;
             site-1) d=$(( STEP * 11 / 2 )) ;;
-            # (more lanes, SITE_LANE_COUNT: site-n waits 6 + n steps and 30 s, at most 840 s, inside this step's 15 minutes)
-            site-[2-7]) d=0; (( STEP == 0 )) || d=$(( STEP * (6 + ${SHARD#site-}) + 30 )); (( d <= 840 )) || d=840 ;;
+            # (more lanes, SITE_LANE_COUNT: site-n waits site-1's 5.5 steps and n - 1 gaps of a, where a is a step or, when
+            # 6 steps would pass 840 s, the room left to 840 s in 6 (STEP 120: 30 s): every lane its own wait, the last at
+            # most 840 s, inside this step's 15 minutes; STEP 0: none)
+            site-[2-7]) d=0
+              if (( STEP > 0 )); then
+                b=$(( STEP * 11 / 2 )); a=$(( (840 - b) / 6 )); (( a <= STEP )) || a=$STEP; (( a >= 1 )) || a=1
+                d=$(( b + (${SHARD#site-} - 1) * a )); (( d <= 840 )) || d=840
+              fi ;;
             *) d=0 ;;
           esac
           echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
@@ -448,11 +457,9 @@ jobs:
           why=$(cat "$RUNNER_TEMP/lane-end" 2>/dev/null) || why=""   # none: the lane did not stop by itself
           if [[ $why != time ]]; then echo "the lane stopped (${why:-no reason written}): its next run is left to the loop"; exit 0; fi
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
-          # SITE_LANE_COUNT (the repository variable): 3 to 8 runs that many lanes, site-0 .. site-<n-1>; unset, 2, junk
-          # or out of range: site-0 and site-1, as before
-          if [[ ${SITE_LANE_COUNT:-} =~ ^[3-8]$ ]]; then SITE_LANES=""; for (( i = 0; i < SITE_LANE_COUNT; i++ )); do SITE_LANES+="${SITE_LANES:+ }site-$i"; done; fi
-          ok=0; for l in $SITE_LANES; do [[ $LANE == "$l" ]] && ok=1; done
-          (( ok )) || { echo "the lane $LANE is not one of $SITE_LANES now (SITE_LANE_COUNT): its next run is not started"; exit 0; }
+          # (SITE_LANE_COUNT is not read here: the job's env holds it as the run started, and this run's lane passed its
+          # check then (The site lane asked for). A lane above a count lowered meanwhile is refused by its next run's check
+          # of the input lane, with an error annotation; that run does nothing else, so the lane stops there)
           js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( $(date +%s) - 280 * 60 ))
           deadline=$(( js + 293 * 60 )); t=0
           while :; do
@@ -642,6 +649,36 @@ jobs:
             tools
             data
             .github
+      # The lanes' start, spread out under the split too (more lanes only: SITE_LANE_COUNT 3 to 8): the loop's shard 0
+      # dispatches every lane at once, and each claim job clones main's history below, so 8 lanes made 8 clones at once
+      # (the loop's own spread: Stagger the loop's start, in the batch job). A lane waits there what it would wait in the
+      # batch job (site-0 2.5 steps, site-1 5.5, site-n after it, at most 840 s; the step BATCH_STAGGER_SECONDS, 60, at
+      # most 120; 0: none). Only a run the lane's previous run did not start (that one passes empties): the loop's, or a
+      # maintainer's; a lane's next run starts when its last ended, already apart from the others. SITE_LANE_COUNT unset,
+      # 2 or junk: no wait, as before. The wait counts in the job's 100 minutes (CLAIM_T0: fewer tries for an empty claim).
+      - name: Stagger the lane's start (more lanes)
+        timeout-minutes: 15
+        env:
+          SHARD: ${{ inputs.lane }}
+          EMPTIES: ${{ inputs.empties }}
+          STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
+        run: |
+          if ! [[ ${SITE_LANE_COUNT:-} =~ ^[3-8]$ ]]; then echo "SITE_LANE_COUNT unset, 2 or out of 3..8: no wait"; exit 0; fi
+          if [[ -n $EMPTIES ]]; then echo "started by the lane's previous run (empties $EMPTIES): no wait"; exit 0; fi
+          [[ $STEP =~ ^[0-9]{1,3}$ ]] && STEP=$(( 10#$STEP )) || STEP=60
+          (( STEP <= 120 )) || STEP=120
+          # (as Stagger the loop's start, the batch job's, for the lanes)
+          case $SHARD in
+            site-0) d=$(( STEP * 5 / 2 )) ;;
+            site-1) d=$(( STEP * 11 / 2 )) ;;
+            site-[2-7]) d=0
+              if (( STEP > 0 )); then
+                b=$(( STEP * 11 / 2 )); a=$(( (840 - b) / 6 )); (( a <= STEP )) || a=$STEP; (( a >= 1 )) || a=1
+                d=$(( b + (${SHARD#site-} - 1) * a )); (( d <= 840 )) || d=840
+              fi ;;
+            *) d=0 ;;
+          esac
+          if (( d > 0 )); then echo "lane start spread out: $SHARD waits ${d}s before cloning main"; sleep "$d"; fi
       - name: Main with history, for the rules
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma

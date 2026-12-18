@@ -136,6 +136,12 @@ assert job["env"]["SITE_LANE_COUNT"] == "${{ vars.SITE_LANE_COUNT || '' }}", job
 sc = w["jobs"]["site_claim"]
 assert sc["env"]["SITE_LANES"] == "site-0 site-1" and sc["env"]["SITE_LANE_COUNT"] == job["env"]["SITE_LANE_COUNT"], sc["env"]
 split_check = {s.get("name"): s for s in sc["steps"]}["The site lane asked for"]
+# the split's lanes spread out before main's clone (more lanes only; a run its lane's previous run started does not wait)
+split_names = [s.get("name") or s.get("uses") for s in sc["steps"]]
+split_stagger = {s.get("name"): s for s in sc["steps"]}["Stagger the lane's start (more lanes)"]
+assert split_names.index("The checking server (the split has no Lean)") < split_names.index("Stagger the lane's start (more lanes)") == split_names.index("Main with history, for the rules") - 1, split_names
+assert "if" not in split_stagger and split_stagger["timeout-minutes"] <= 15, split_stagger
+assert split_stagger["env"] == {"SHARD": "${{ inputs.lane }}", "EMPTIES": "${{ inputs.empties }}", "STEP": "${{ vars.BATCH_STAGGER_SECONDS || '60' }}"}, split_stagger["env"]
 m = job["strategy"]["matrix"]["shard"]
 assert "inputs.lane && format('[{0}]', toJSON(inputs.lane))" in m and "'[0]'" in m and "'[0, 1, 2, 3, 4, 5]'" in m and "site-" not in m, m
 steps = {s.get("name"): s for s in job["steps"]}
@@ -163,7 +169,8 @@ assert names.index("Work directory") + 1 == names.index("Sandbox (bubblewrap)") 
 check, start = steps["The site lane asked for"], steps["Start the site lanes"]
 assert check["if"] == "${{ inputs.lane }}"
 assert start["if"] == "${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}"
-assert start["continue-on-error"] is True and start["timeout-minutes"] <= 3
+# (10 minutes: listing the runs and two tries for each of up to 8 lanes, ~550 s at worst)
+assert start["continue-on-error"] is True and start["timeout-minutes"] == 10, start
 work = steps["Check and land the batch"]
 assert work["env"]["SHARD"] == "${{ matrix.shard }}"
 run = work["run"]
@@ -181,12 +188,15 @@ nxt, again = steps["Start the next loop"], steps["Start this lane again"]
 assert "!inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-')" in nxt["if"]
 assert "inputs.lane && startsWith(format('{0}', matrix.shard), 'site-')" in again["if"] and "!cancelled()" in again["if"]
 assert again["env"]["LANE"] == "${{ matrix.shard }}"
+# (the restart does not read SITE_LANE_COUNT: it is the run's, fixed as it started, and the lane passed its check then;
+# a lane above a count lowered meanwhile is refused by its next run's check)
+assert not any("SITE_LANE_COUNT" in l or "SITE_LANES" in l for l in again["run"].splitlines() if not l.lstrip().startswith("#")), again["run"]
 # the step scripts, for the stub gh below
 sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github.run_id }}", "9")
 # the merger (backlog.yml): the same guard, first, with the same script
 b = yaml.safe_load(open(sys.argv[1].replace("batch-pr.yml", "backlog.yml")))["jobs"]["merge"]
 assert b["steps"][0] == guard, b["steps"][0]
-for n, f in ((split_check, "check_split"), (check, "check"), (start, "start"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger")):
+for n, f in ((split_check, "check_split"), (check, "check"), (start, "start"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger"), (split_stagger, "split_stagger")):
     assert "${{" not in sub(n["run"]), n["run"]
     open(f"{sys.argv[2]}/{f}.sh", "w").write(sub(n["run"]).replace("/mnt/oma", "${MNT_OMA:?}"))
 EOF
@@ -209,12 +219,41 @@ mkdir -p "$fx/rt"
 # Stagger the loop's start: shard s waits s steps (BATCH_STAGGER_SECONDS, 60; junk: 60; at most 120; 0: none), site-0 2.5
 # and site-1 5.5 steps; the wait is handed to the work step (LOOP_START_DELAY). (sleep stubbed: it records its seconds)
 mkdir -p "$fx/nosleep"; printf '#!/usr/bin/env bash\necho "$1" >> "%s"\n' "$fx/slept" > "$fx/nosleep/sleep"; chmod +x "$fx/nosleep/sleep"
-for c in "0 60 0" "3 60 180" "5 60 300" "site-0 60 150" "site-1 60 330" "4 0 0" "2 junk 120" "1 999 120" "site-1 30 165" "site-7 60 810" "site-2 60 510" "site-3 0 0" "site-5 120 840" "site-8 60 0"; do
+for c in "0 60 0" "3 60 180" "5 60 300" "site-0 60 150" "site-1 60 330" "4 0 0" "2 junk 120" "1 999 120" "site-1 30 165" "site-7 60 690" "site-2 60 390" "site-3 0 0" "site-5 120 780" "site-7 120 840" "site-2 1 6" "site-8 60 0"; do
   read -r sh st want <<< "$c"; rm -f "$fx/slept"; : > "$fx/rt/env"
   step stagger PATH="$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" SHARD="$sh" STEP="$st"
   got=$(cat "$fx/slept" 2> /dev/null || echo 0)
   (( RC == 0 )) && [[ $got == "$want" ]] && grep -qx "LOOP_START_DELAY=$want" "$fx/rt/env" ||
     fail "stagger: shard $sh, step $st: rc $RC, slept $got (want $want), $(cat "$fx/rt/env")"
+done
+# more lanes (SITE_LANE_COUNT 8): every job of the loop its own wait, all within 840 s (the step's 15 minutes), at the
+# steps 60 and 120 (the default and the cap); at any step the eight lanes' waits apart; the split's claim job waits as
+# the batch job's lane does (Stagger the lane's start, with SITE_LANE_COUNT 3 to 8 and no empties)
+waited() { rm -f "$fx/slept"; : > "$fx/rt/env"; step "$1" PATH="$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" "${@:2}"   # (the wait: $W)
+  (( RC == 0 )) || fail "$1 ${*:2}: rc $RC $(cat "$fx/out")"; W=$(cat "$fx/slept" 2> /dev/null || echo 0); }
+for st in 60 120 1 2 7 30 61 99; do
+  seen=" "; lanes=""
+  for sh in 0 1 2 3 4 5 site-0 site-1 site-2 site-3 site-4 site-5 site-6 site-7; do
+    [[ $sh == site-* || $st == 60 || $st == 120 ]] || continue   # (other steps: the lanes alone)
+    waited stagger SHARD="$sh" STEP="$st"; got=$W
+    [[ $got =~ ^[0-9]+$ ]] && (( got <= 840 )) || fail "stagger, step $st: $sh waits '$got' (at most 840)"
+    [[ $seen != *" $got "* ]] || fail "stagger, step $st: $sh waits ${got}s as another job does (${seen# })"
+    seen+="$got "
+    if [[ $sh == site-* ]]; then
+      lanes+="$sh=$got "
+      waited split_stagger SHARD="$sh" STEP="$st" SITE_LANE_COUNT=8 EMPTIES=; sg=$W
+      [[ $sg == "$got" ]] || fail "split stagger, step $st: $sh waits $sg, the batch job's lane $got"
+    fi
+  done
+  [[ $st == 60 || $st == 120 ]] && echo "stagger, step $st: ${lanes% }"
+done
+# the split: no wait without more lanes (SITE_LANE_COUNT unset, 2, junk), for a run its lane's previous run started
+# (empties, 0 included), or with the step 0; else the lane's wait
+for c in "site-1 60 - _ 0" "site-0 60 2 _ 0" "site-1 60 junk _ 0" "site-1 60 9 _ 0" "site-3 60 8 0 0" "site-7 120 8 3 0" "site-7 0 8 _ 0" \
+    "site-0 60 3 _ 150" "site-1 60 4 _ 330" "site-7 120 8 _ 840" "site-2 60 3 _ 390" "site-4 junk 5 _ 510"; do
+  read -r sh st n e want <<< "$c"; [[ $n == - ]] && n=""; [[ $e == _ ]] && e=""
+  waited split_stagger SHARD="$sh" STEP="$st" SITE_LANE_COUNT="$n" EMPTIES="$e"; got=$W
+  [[ $got == "$want" ]] || fail "split stagger: $sh, step $st, SITE_LANE_COUNT '$n', empties '$e': waits $got (want $want) ($(cat "$fx/out"))"
 done
 # SITE_NO_LOCAL_LEAN: on unless GitHub-hosted (an unknown kind: on); with it on, the job stops for a pull request's
 # run or a dry run, and without the checking server in land mode; it goes on in land mode, the switch in the job's env
@@ -486,12 +525,16 @@ for w in short halted; do
 done
 rm -f "$fx/rt/lane-end"; step again LANE=site-0
 (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the lane restarted with no reason written: rc $RC, $(dispatched) ($(cat "$fx/out"))"
-# a lane above SITE_LANE_COUNT (the variable lowered while it ran) does not start its next run; within it, it does
+# a lane of more lanes (site-3) starts its next run as the two do; SITE_LANE_COUNT is not read there (the run's own,
+# fixed as it started, and the lane passed its check then): a count lowered meanwhile refuses the lane at its next
+# run's check of the input lane (an error annotation; that run does nothing else, so the lane stops)
 echo time > "$fx/rt/lane-end"; runs "$(run 9 in_progress 'batch-pr site lane site-3')"
-step again LANE=site-3 SITE_LANE_COUNT=
-(( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q 'is not one of site-0 site-1 now' "$fx/out" || fail "a lane above the count restarted: rc $RC, $(dispatched) ($(cat "$fx/out"))"
-step again LANE=site-3 SITE_LANE_COUNT=4
-(( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-3" ]] || fail "lane site-3 of 4 not restarted: rc $RC, $(dispatched) ($(cat "$fx/out"))"
+for n in 4 ""; do
+  step again LANE=site-3 SITE_LANE_COUNT="$n"
+  (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-3" ]] || fail "lane site-3, SITE_LANE_COUNT '$n': not restarted: rc $RC, $(dispatched) ($(cat "$fx/out"))"
+done
+step check LANE=site-3 OTHER= SITE_LANE_COUNT=3
+(( RC != 0 )) && grep -q "^::error title=batch-pr::input lane: 'site-3' is not one of: site-0 site-1 site-2" "$fx/out" || fail "the next run of site-3, the count lowered to 3: not refused: rc $RC ($(cat "$fx/out"))"
 rm -f "$fx/rt/lane-end"
 
 (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
