@@ -114,6 +114,15 @@ async function errorInfo(res: Response): Promise<BucketErrorInfo> {
 /** A hex SHA-256 as base64 (the x-amz-checksum-sha256 value). */
 const b64OfHex = (h: string) => btoa(String.fromCharCode(...h.match(/../g)!.map((x) => parseInt(x, 16))));
 
+/** Hugging Face's hosts a GET may be redirected to: hf.co, huggingface.co and their subdomains (cas-bridge.xethub.hf.co). */
+const REDIRECT_DOMAINS = ["hf.co", "huggingface.co"] as const;
+/** Whether a redirect target may be followed: https, no credentials in the URL, a Hugging Face host (REDIRECT_DOMAINS). */
+export function redirectAllowed(u: URL): boolean {
+  if (u.protocol !== "https:" || u.username !== "" || u.password !== "") return false;
+  if (u.port !== "") return false;   // (443 is the default: URL gives "")
+  const host = u.hostname.toLowerCase().replace(/\.$/, "");
+  return REDIRECT_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
+}
 /** The intake bucket through the S3 gateway. */
 export class HfBucket implements BodyBucket {
   private c: Required<Omit<BucketConfig, "fetch" | "now">> & { fetch: typeof fetch; now: () => Date };
@@ -173,14 +182,21 @@ export class HfBucket implements BodyBucket {
     try {
       res = await this.request("GET", sha256);
       // the gateway answers 302 to a signed CDN address: followed here without the Authorization header (a presigned
-      // URL with another auth header is refused, and the key must not leave for another host)
+      // URL with another auth header is refused, and the key must not leave for another host), and only to an https
+      // address on Hugging Face's own hosts (redirectAllowed); any other target is an error that names no URL
       for (let hop = 0; hop < 3 && res.status >= 300 && res.status < 400; hop++) {
         const to = res.headers.get("location");
         if (!to) break;
         try { await res.body?.cancel(); } catch { /* */ }
-        res = await this.c.fetch(new URL(to, this.c.endpoint).toString(), { method: "GET", redirect: "manual", signal: AbortSignal.timeout(this.c.timeoutMs) });
+        let next: URL | null = null;
+        try { next = new URL(to, this.c.endpoint); } catch { /* unparsable: refused below */ }
+        if (!next || !redirectAllowed(next)) throw new BucketError("get", res.status, "redirect to a host that is not Hugging Face's");
+        res = await this.c.fetch(next.toString(), { method: "GET", redirect: "manual", signal: AbortSignal.timeout(this.c.timeoutMs) });
       }
-    } catch (e) { throw new BucketError("get", null, e instanceof Error && e.name === "TimeoutError" ? "timeout" : "network"); }
+    } catch (e) {
+      if (e instanceof BucketError) throw e;
+      throw new BucketError("get", null, e instanceof Error && e.name === "TimeoutError" ? "timeout" : "network");
+    }
     if (res.status === 404) { try { await res.body?.cancel(); } catch { /* */ } return null; }
     if (res.status !== 200) throw new BucketError("get", res.status, `HTTP ${res.status}`, await errorInfo(res));
     const bytes = new Uint8Array(await res.arrayBuffer());
@@ -196,8 +212,9 @@ export class HfBucket implements BodyBucket {
  *
  * The Worker variable SUBMIT_BLOB_MIRROR (lib/submitenv.ts, cloudflare.config.ts): "off" (default) or "r2". When "r2",
  * every body written to the Hugging Face bucket (the door in "shadow" or "hf" mode, each backfill step) is also put here;
- * an object already here with the same size is left as it is. A failure here is counted, never fatal: it never fails or
- * holds up a submission (each operation is bounded by MIRROR_TIMEOUT_MS). Whatever the variable, while the binding is
+ * an object already here with the same size and the same stored SHA-256 (R2's checksums.sha256) is left as it is. A
+ * failure here is counted, never fatal: it never fails or holds up a submission (each operation is bounded by
+ * MIRROR_TIMEOUT_MS); a backfill row whose put failed stays in D1 (lib/submitstore.ts blobBackfillStep). Whatever the variable, while the binding is
  * there, a claim, a credit or the purge reads a body from here when the Hugging Face bucket cannot serve it (its
  * SHA-256 checked, as the bucket's).
  */
@@ -211,7 +228,7 @@ export const MIRROR_TIMEOUT_MS = 5_000;
 
 /** What this needs of the R2 binding (a subset of the Workers R2Bucket API). */
 export interface R2Like {
-  head(key: string): Promise<{ size: number } | null>;
+  head(key: string): Promise<{ size: number; checksums?: { sha256?: ArrayBuffer } } | null>;
   put(key: string, value: Uint8Array, options?: { sha256?: string; httpMetadata?: { contentType?: string } }): Promise<unknown>;
   get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
 }
@@ -230,15 +247,21 @@ async function bounded<T>(p: Promise<T>, ms: number, op: "put" | "get"): Promise
 export class R2Mirror implements BodyBucket {
   private r2: R2Like; private timeoutMs: number;
   constructor(r2: R2Like, timeoutMs = MIRROR_TIMEOUT_MS) { this.r2 = r2; this.timeoutMs = timeoutMs; }
-  /** "exists" when an object of the same size is there (nothing written), else "created". Throws on any failure. */
+  /**
+   * "exists" when an object of the same size whose stored SHA-256 (checksums.sha256, kept by R2 from a put that gave
+   * one) is this body's is there (nothing written), else "created": the object is written, or written over, with
+   * sha256 (R2 checks the bytes against it). Throws on any failure.
+   */
   async put(sha256: string, content: string): Promise<"created" | "exists"> {
     const bytes = enc.encode(content);
     if ((await sha256Hex(bytes)) !== sha256) throw new MirrorError("put", "content does not match its sha256");
     const key = blobKey(sha256);
-    let head: { size: number } | null;
+    let head: { size: number; checksums?: { sha256?: ArrayBuffer } } | null;
     try { head = await bounded(this.r2.head(key), this.timeoutMs, "put"); }
     catch (e) { throw e instanceof MirrorError ? e : new MirrorError("put", "head failed"); }
-    if (head && Number(head.size) === bytes.length) return "exists";
+    // (the same size with no stored SHA-256, or another one, is written over: its bytes are not known to be these)
+    const stored = head?.checksums?.sha256;
+    if (head && Number(head.size) === bytes.length && stored && stored.byteLength === 32 && hex(stored) === sha256) return "exists";
     // (sha256: R2 checks the bytes it received against it and refuses the write otherwise)
     try { await bounded(this.r2.put(key, bytes, { sha256, httpMetadata: { contentType: "application/octet-stream" } }), this.timeoutMs, "put"); }
     catch (e) { throw e instanceof MirrorError ? e : new MirrorError("put", "put failed"); }
