@@ -478,6 +478,32 @@ class FiledEarlyTest(unittest.TestCase):
         self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
         self.assertEqual(records.read_text().splitlines(), [f"{stamp}\t{sha}\t{path}"])
 
+    def test_publisher_landed_statement_records_confirmation_for_dependent_proof(self):
+        # The sole publisher (tools/writer_publish.py) lands a statement and records it (record_publications, in
+        # settled()); a dependent proof opened after that landing is not filed early when GitHub reports the merge late.
+        import sys
+        sys.path.insert(0, str(REPO / "tools"))
+        import writer_publish
+        path = "statements/mo-56.lean"
+        self.on_main(path)
+        sha = self.git("rev-parse", "main")
+        stamp = self.publication_clock(days_later=0)
+        env = {"GITHUB_WORKSPACE": str(self.root)}
+
+        def check():
+            return self.run_verdict("mo-56", "accepted", "ok", created="2026-12-08T08:18:08Z",
+                                    merged_at="2026-12-08T08:55:37Z", committed="2026-12-08T08:14:08Z",
+                                    merge_sha=sha, extra_env=env)
+
+        self.assert_closed(*check(), path)  # Without the publisher's record: filed early.
+        plan = dict(members=[dict(id=1, head="a" * 40, merge=sha)])
+        self.assertEqual(writer_publish.record_publications(self.root, self.source, plan, now=stamp),
+                         [f"{stamp}\t{sha}\t{path}\n"])
+        self.assertEqual((self.root / "publications.tsv").read_text(), f"{stamp}\t{sha}\t{path}\n")
+        _, calls, _ = check()
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
     def test_unconfirmed_rest_response_cannot_record_a_sha(self):
         (self.bin / "gh").write_text(GH.replace('"merged": true', '"merged": false'))
         (self.bin / "flock").write_text("#!/bin/sh\nexit 0\n")
