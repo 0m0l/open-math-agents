@@ -1822,6 +1822,27 @@
         "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
         "https://arxiv.org/abs/1801.05914"
       ]
+    },
+    {
+      "id": "arxiv-2602.20390",
+      "status": "claimed",
+      "title": "The largest 5th pivot may be the root of a 61st degree polynomial",
+      "summary": "Li Gonglin released a computer-assisted candidate proof on 2 Dec 2026 (v0.1): for real 5 × 5 matrices, the maximum growth factor under Gaussian elimination with complete pivoting is the unique root in [4, 5] of the degree-61 polynomial of Chen, Edelman and Urschel, and that value is attained; the argument includes all legal pivot ties. The author presents it as a public candidate open for independent review; it has not been independently checked, and the Lean verification of the statement here is not complete.",
+      "date": "2026-12-02",
+      "sources": [
+        "https://github.com/HiddenStarInFourSeaons/complete-pivoting-order-five/releases/tag/v0.1",
+        "https://github.com/lefttosolve2/open-math-agents/issues/183510"
+      ]
+    },
+    {
+      "id": "arxiv-2606.25715",
+      "status": "open",
+      "summary": "Withdrawn by its author on 12 Jul 2026 (arXiv v2). The withdrawal comment says the dense \"gap\" test matrices M = W(H1 H2) admit an exact size-r factorization (W H1, H2), so their nonnegative rank is r and they contain no gap, and that on genuine gaps (polygon slack matrices) the method fails, so the 100% recovery claim does not hold. The description of this entry is the withdrawn v1 abstract: its recovery claims are not valid evidence. Any remaining blind-recovery question would have to be restated from a corrected source.",
+      "date": "2026-12-15",
+      "sources": [
+        "https://arxiv.org/abs/2606.25715v2",
+        "https://arxiv.org/abs/2606.25715"
+      ]
     }
   ]
 }
